@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{# PLATZHALTER - die Startseite füllt der Bau der öffentlichen Seiten (Ranglisten, Städte,
+   Bann- und Teamliste). #}
+{% block inhalt %}
+<section class="buehne">
+  <p class="vorzeile">Der Freimarkenbund</p>
+  <h1>Willkommen in den Freimarken</h1>
+  <p class="einleitung">Marktstadt und Freistädte, Inseln auf dem Meer und in den Wolken,
+    eine eigene Mark – hier siehst du, was im Bund vor sich geht. Nach der Verknüpfung
+    mit deinem Minecraft-Konto auch deinen eigenen Stand.</p>
+  <p class="knoepfe">
+    {% if angemeldet %}
+    <a class="knopf" href="/profil">Zum Profil</a>
+    {% else %}
+    <a class="knopf" href="/verknuepfen">Konto verknüpfen</a>
+    {% endif %}
+    <a class="knopf leise" href="/karte/">Zur Karte</a>
+  </p>
+</section>
+
+<section class="raster" aria-label="Bereiche">
+  <article class="tafel">
+    <h2><a href="/ranglisten">Ranglisten</a></h2>
+    <p>Spielzeit, Vermögen in Mark, Wolkenwerder und die größten Freistädte.</p>
+  </article>
+  <article class="tafel">
+    <h2><a href="/staedte">Städte</a></h2>
+    <p>Jede Freistadt mit Besitzer, Bürgern und freien Grundstücken.</p>
+  </article>
+  <article class="tafel">
+    <h2><a href="/bannliste">Bannliste</a></h2>
+    <p>Wer gerade gebannt ist, aus welchem Grund und bis wann.</p>
+  </article>
+  <article class="tafel">
+    <h2><a href="/team">Team</a></h2>
+    <p>Wer im Team welche Aufgabe hat.</p>
+  </article>
+</section>
+{% endblock %}

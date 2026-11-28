@@ -189,6 +189,10 @@ class HilfeplanTest {
                         Map.entry("lotterie", LotterieBefehle.RECHT),
                         Map.entry("wettbewerb", WettbewerbBefehle.RECHT),
                         Map.entry("freimarken", Hilfeplan.JEDER),
+                        // Schritt 17: /verknuepfen traegt sein eigenes Recht, wie
+                        // /rang - und nicht JEDER: Die Zeile soll nur sehen, wer den
+                        // Befehl auch tippen kann, denn das requires fragt dasselbe.
+                        Map.entry("verknuepfen", VerknuepfBefehle.RECHT),
                         // Schritt 16a Teil A: /team traegt das LESE-Recht und
                         // nicht freimarken.team.vergeben. Der Eintrag entscheidet,
                         // wer die ZEILE sieht, und sehen darf sie, wer das Team

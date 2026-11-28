@@ -98,6 +98,8 @@ class SchemaTest {
         // Getrennt, weil ein Schemaschritt entweder ganz oder gar nicht laeuft.
         1271553219, // Schritt 42 - blockbuch.vorzustand
         1531590179, // Schritt 43 - blockbuch.zurueckgenommen
+        1664804064, // Schritt 44 - Tabelle spielernamen [Schritt 17]
+        -1485982947, // Schritt 45 - Tabelle verknuepfcodes [Schritt 17]
     };
 
     private static String datenbanktext() {

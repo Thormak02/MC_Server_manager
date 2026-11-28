@@ -3,6 +3,8 @@ package de.freimarken.paper;
 import de.freimarken.daten.Datenbank;
 import de.freimarken.daten.MariaAbholfach;
 import de.freimarken.daten.MariaAnmeldungen;
+import de.freimarken.daten.MariaSpielernamen;
+import de.freimarken.daten.MariaVerknuepfungen;
 import de.freimarken.daten.MariaRundgang;
 import de.freimarken.daten.MariaBerufe;
 import de.freimarken.daten.Kassentabellen;
@@ -83,6 +85,11 @@ import de.freimarken.kern.Rangschau;
 import de.freimarken.kern.SpeicherBerufe;
 import de.freimarken.kern.SpeicherBlockbuch;
 import de.freimarken.kern.SpeicherAnmeldungen;
+import de.freimarken.kern.Namensablage;
+import de.freimarken.kern.SpeicherSpielernamen;
+import de.freimarken.kern.SpeicherVerknuepfungen;
+import de.freimarken.kern.Verknuepfablage;
+import de.freimarken.kern.Verknuepfung;
 import de.freimarken.kern.SpeicherRundgang;
 import de.freimarken.kern.SpeicherRaenge;
 import de.freimarken.kern.SpeicherTeam;
@@ -128,6 +135,7 @@ import de.freimarken.kern.ZwischenspeicherShops;
 import de.freimarken.kern.Zustaendigkeit;
 import de.freimarken.kern.ZwischenspeicherWolken;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -770,6 +778,30 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * zugestimmt hat - und gerade die darf es nicht geben.
      */
     private Anmeldeablage anmeldeablage;
+
+    /**
+     * Wo die zuletzt gesehenen Namen liegen - fuer die Spielerseite [Schritt 17].
+     *
+     * <p>Das Plugin liest sie nie; geschrieben wird beim Beitritt von der
+     * {@link Namenswache}. Kein Zwischenspeicher - es gibt nichts zu lesen, das er sparen
+     * koennte.
+     */
+    private Namensablage namensablage;
+
+    /**
+     * Wo die ausgestellten Verknuepfungscodes liegen - als Hash [Schritt 17].
+     *
+     * <p>Kein Zwischenspeicher: Der Leser ist die Spielerseite, und die fragt die
+     * Datenbank. Ein gemerkter Stand hier saehe sie nie.
+     */
+    private Verknuepfablage verknuepfablage;
+
+    /**
+     * Die Regel hinter {@code /verknuepfen} - EIN Exemplar fuer den Befehl und den
+     * Tageslauf. Gebaut in {@link #richteSpielzeitEin}; {@code null}, wenn der Start
+     * vorher abgebrochen ist.
+     */
+    private Verknuepfung verknuepfung;
 
     /**
      * Die EINE Stelle, die sagt, ob ein Spieler noch annehmen muss.
@@ -1967,6 +1999,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 () -> wirtschaft.werte().melden(), MeldungBefehle.RECHT), sprache,
                 Spielername::von, getLogger());
         getServer().getPluginManager().registerEvents(meldewache, this);
+        // DIE NAMENSWACHE [Schritt 17]. OHNE DIESE ZEILE bleibt die Tabelle
+        // spielernamen leer, und die Spielerseite zeigt in jeder Liste nur Kennungen.
+        // Im Spiel faellt das nie auf - das Plugin liest die Namen nicht. IMMER
+        // angemeldet, ohne Schalter: Ein Name ist keine Einstellung.
+        getServer().getPluginManager().registerEvents(new Namenswache(namensablage,
+                uhr::instant, getLogger()), this);
 
         // OHNE DIESE ZEILE IST TEIL B UNSICHTBAR WIRKUNGSLOS. Der Kern prueft die
         // Rechte, die Ablage haelt die Strafe, /bannliste zeigt sie - und ein
@@ -2012,12 +2050,24 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     + "\" - wer sie noch nicht angenommen hat, bekommt beim Beitritt das"
                     + " Formular und kann bis dahin am Bundesmarkt nicht handeln.");
         }
+        // /VERKNUEPFEN [Schritt 17]: die Regel und ihr Tageslauf, HIER und vor dem
+        // Takt gebaut - der Takt nimmt die Raeumung mit, der Befehl die Regel. EIN
+        // Exemplar fuer beide: Zwei Regeln mit zwei Ablagen waeren zwei Wahrheiten
+        // ueber denselben Code.
+        //
+        // Der Zufall ist ein SecureRandom - ein vorhersagbarer Code waere ein Zugang
+        // zum Konto eines anderen. Die Werte werden beim Gebrauch gefragt, damit ein
+        // Neuladen die Frist sofort aendert.
+        verknuepfung = new Verknuepfung(verknuepfablage,
+                () -> wirtschaft.werte().verknuepfung(), new SecureRandom()::nextInt);
+        Verknuepfraeumung verknuepfraeumung = new Verknuepfraeumung(verknuepfung,
+                wirtschaft, uhr, getLogger());
         // blockraeumung darf null sein - ohne Datenbank gibt es kein Blockbuch und
         // nichts zu raeumen. richteBlockbuchEin() laeuft VOR dieser Methode und hat es
         // dann gesetzt; die Reihenfolge sichert 31ai.
         spielzeitwache = new Spielzeitwache(this, buch, bonuswache, rangwache, mietwache,
                 blockraeumung, truhenlauf, besuchslauf, verfallslauf,
-                ladengebuehrlauf, wettbewerbswache,
+                ladengebuehrlauf, wettbewerbswache, verknuepfraeumung,
                 wirtschaft, getLogger());
         getServer().getPluginManager().registerEvents(spielzeitwache, this);
         spielzeitwache.starte();
@@ -2299,6 +2349,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // Zustimmung ist weg. Die Warnung darunter sagt es; wer die Zustimmung als
             // Nachweis braucht, braucht eine Datenbank.
             anmeldeablage = new SpeicherAnmeldungen();
+            // Die Spielernamen [Schritt 17] - fluechtig, und das ist hier billig: Ohne
+            // Datenbank gibt es keine Spielerseite, die sie lesen koennte, und der
+            // naechste Beitritt schreibt den Namen ohnehin neu.
+            namensablage = new SpeicherSpielernamen();
+            // Die Verknuepfungscodes [Schritt 17] - fluechtig, und damit wirkungslos:
+            // Die Spielerseite liest die Datenbank, und ohne sie sieht sie keinen Code.
+            // /verknuepfen antwortet trotzdem gleich, damit sich der fluechtige Betrieb
+            // nicht anders verhaelt; die Warnung darunter sagt es.
+            verknuepfablage = new SpeicherVerknuepfungen();
             // Der Rundgangsfortschritt - fluechtig. Leichter zu verkraften als die
             // Anmeldung: Verloren ist kein Nachweis, sondern ein Weg, den man noch
             // einmal gehen kann. Wer den Rundgang als Rangbedingung gesetzt hat, sollte
@@ -2317,6 +2376,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     + " mehr eine, und ein Moderator ohne Rechte haelt das fuer einen"
                     + " Fehler. Eine Rolle wird gegeben und nicht gemessen - kein Takt"
                     + " holt sie zurueck.");
+            getLogger().warning("Und /verknuepfen: Die Codes liegen nur im Speicher, die"
+                    + " Spielerseite liest die Datenbank - kein Code laesst sich dort"
+                    + " einloesen.");
             getLogger().warning("Zum Festhalten datenbank.url in plugins/"
                     + getName() + "/config.yml ausfuellen.");
             return true;
@@ -2421,6 +2483,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // strenger: Ein gemerktes "hat zugestimmt" waere eine zweite Wahrheit ueber
             // einen Nachweis.
             anmeldeablage = new MariaAnmeldungen(datenbank);
+            // KEIN Zwischenspeicher: Das Plugin liest die Namen nie, es schreibt sie
+            // nur - einmal je Beitritt, auf den Hauptschluessel. Der Leser ist die
+            // Spielerseite [Schritt 17].
+            namensablage = new MariaSpielernamen(datenbank);
+            // KEIN Zwischenspeicher: Geschrieben wird je /verknuepfen, gelesen von der
+            // Spielerseite. Das Ersetzen ist eine Transaktion (MariaVerknuepfungen).
+            verknuepfablage = new MariaVerknuepfungen(datenbank);
             // KEIN Zwischenspeicher: eine Abfrage auf den Hauptschluessel, und nur
             // solange der Spieler in einem Stationsbereich steht.
             rundgangsablage = new MariaRundgang(datenbank);
@@ -2706,6 +2775,17 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     /**
+     * Baut den Befehlsbaum von {@code /verknuepfen} - im Ereignis, nicht im onEnable
+     * [Schritt 17].
+     *
+     * <p>Er braucht die Regel aus {@link #richteSpielzeitEin} - dieselbe, deren
+     * Tageslauf im Takt mitfaehrt -, die Sprache und die Uhr.
+     */
+    private VerknuepfBefehle verknuepfBefehle() {
+        return new VerknuepfBefehle(verknuepfung, sprache, uhr::instant, getLogger());
+    }
+
+    /**
      * Baut die Befehlsbaeume von {@code /strafe} und {@code /bannliste} - im Ereignis,
      * nicht im onEnable.
      *
@@ -2953,6 +3033,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
             angemeldet.addAll(verzeichnis.register(einsichtBefehle().einsehen(),
                     sprache.wort(BundSatz.BEFEHL_EINSEHEN, Einsatz.keine()),
                     List.of()));
+            // /verknuepfen [Schritt 17] - der Einmalcode fuer die Spielerseite. KEIN
+            // Zweitname: "link" belegen andere Plugins, und eine Verwechslung hiesse
+            // hier, dass ein Spieler einen fremden Dienst mit seinem Konto verbindet.
+            // Die Pruefung auf null faengt den abgebrochenen Start, wie bei /team.
+            if (verknuepfung != null) {
+                angemeldet.addAll(verzeichnis.register(verknuepfBefehle().verknuepfen(),
+                        sprache.wort(BundSatz.BEFEHL_VERKNUEPFEN, Einsatz.keine()),
+                        List.of()));
+            }
             // /portal [25.11.2026] - ein eigener Wurzelbefehl und kein Zweig von
             // /freimarken: Er wird IM SPIEL getippt, an dem Ort, an dem das Tor
             // stehen soll. Ein Verwaltungszweig, den man nur mit einem Ort tippen

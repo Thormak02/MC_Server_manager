@@ -1,0 +1,145 @@
+"""Die Einstellungen der Spielerseite - eigene, mit eigenem Präfix und eigener Datei.
+
+Präfix ``FMS_`` und die Datei ``data/spielerseite/.env`` (``data/`` steht in .gitignore).
+Nichts davon wird mit dem Manager geteilt: nicht dessen ``.env``, nicht ``MCSM_`` und
+nicht dessen Geheimnis (Plan 12b.6, Abschnitt "nicht teilen").
+
+Jede Zahl, die das Verhalten bestimmt, steht hier und nicht im Code: die Bremse, die
+Dauer einer Sitzung, die Aufbewahrung der eingelösten Codes, der Name der untersten
+Rangstufe. Die Proben setzen ihre Werte selbst und hängen nicht an diesen Vorgaben.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+WURZEL = Path(__file__).resolve().parent.parent
+DATENORDNER = WURZEL / "data" / "spielerseite"
+
+_MUSTER_SCHEMA = re.compile(r"^[A-Za-z0-9_]{1,64}$")
+
+
+def herkunft_von(adresse: str | None) -> str | None:
+    """``schema://rechner[:port]`` einer Adresse in Kleinbuchstaben - oder None.
+
+    So vergleicht ein Browser die Herkunft: ohne Pfad, und der Standardport (443 bei
+    https, 80 bei http) fällt weg. Ein ``Origin: null`` oder eine Adresse ohne Rechner
+    ergibt None und passt damit auf nichts.
+    """
+    if not adresse:
+        return None
+    try:
+        teile = urlsplit(adresse.strip())
+        port = teile.port
+    except ValueError:
+        return None
+    schema = (teile.scheme or "").lower()
+    rechner = (teile.hostname or "").lower()
+    if schema not in ("http", "https") or not rechner:
+        return None
+    if port is None or (schema, port) in (("https", 443), ("http", 80)):
+        return schema + "://" + rechner
+    return schema + "://" + rechner + ":" + str(port)
+
+
+class Einstellungen(BaseSettings):
+    """Alles, was der Betreiber ohne Codeänderung einstellt."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="FMS_",
+        env_file=DATENORDNER / ".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # --- Auftritt -----------------------------------------------------------------
+    seitenname: str = "Die Freimarken"
+    # Die öffentliche Adresse. Gegen sie prüft die Same-Origin-Prüfung JEDEN POST.
+    adresse: str = "https://die-freimarken.mc.friedrich-dietrich.de"
+    # Das Impressum steht auf der Hauptseite (Plan 12b.6, Pflichtseiten).
+    impressum: str = "https://friedrich-dietrich.de/impressum.html"
+    # Muss zu zeit.zone in der config.yml des Plugins passen: spielzeit.tag ist ein
+    # ORTSDATUM unter dieser Zone, und "heute" heißt auf der Seite dasselbe wie im Spiel.
+    zeitzone: str = "Europe/Berlin"
+
+    # --- Datenbank ----------------------------------------------------------------
+    # url, url.test, benutzer, passwort - siehe zugang.py. Liegt nie im Repo.
+    zugang_datei: Path = DATENORDNER / "zugang.properties"
+    # Aus diesem Schema wird NUR gelesen.
+    spielschema: str = "freimarken"
+    # Probenbetrieb: url.test für das eigene Schema und spielschema_probe für das
+    # Spielschema. Beide müssen dann auf _test enden, sonst verbindet sich die Seite nicht.
+    probenbetrieb: bool = False
+    spielschema_probe: str = "freimarken_test"
+
+    # --- Sitzung ------------------------------------------------------------------
+    # Abschalten NUR für Proben ohne https; im Betrieb bleibt das Cookie Secure.
+    cookie_sicher: bool = True
+    sitzung_leerlauf_tage: int = Field(default=14, gt=0)
+    sitzung_hoechstdauer_tage: int = Field(default=60, gt=0)
+    # Wie lange der Hash eines eingelösten Codes aufgehoben wird. Muss länger sein als
+    # verknuepfung.frist-minuten im Plugin, sonst wäre ein Code nach dem Aufräumen ein
+    # zweites Mal einlösbar.
+    codes_aufbewahren_tage: int = Field(default=7, gt=0)
+
+    # --- Bremse der Code-Eingabe ----------------------------------------------------
+    bremse_fenster_sekunden: int = Field(default=900, gt=0)
+    bremse_je_adresse: int = Field(default=5, gt=0)
+    bremse_gesamt: int = Field(default=50, gt=0)
+    # Obergrenze der gemerkten Adressen - damit der Speicher nicht unbegrenzt wächst.
+    bremse_adressen_hoechstens: int = Field(default=10000, gt=0)
+
+    # --- Anzeige ------------------------------------------------------------------
+    # KEINE Zeile in raenge heißt: unterste Stufe der Leiter. Ihr Anzeigename steht hier,
+    # weil die Leiter in der config.yml des Plugins steht und sich ändern kann.
+    unterste_stufe: str = "Reisender"
+    # Anzeigenamen für Rangschlüssel; fehlt einer, gilt der Schlüssel mit großem Anfang.
+    rangnamen: dict[str, str] = Field(default_factory=lambda: {"buerger": "Bürger"})
+
+    @field_validator("adresse")
+    @classmethod
+    def _adresse_pruefen(cls, wert: str) -> str:
+        if herkunft_von(wert) is None:
+            raise ValueError("FMS_ADRESSE muss eine http- oder https-Adresse mit Rechner sein")
+        return wert.strip()
+
+    @field_validator("zeitzone")
+    @classmethod
+    def _zone_pruefen(cls, wert: str) -> str:
+        try:
+            ZoneInfo(wert)
+        except (ZoneInfoNotFoundError, ValueError) as fehler:
+            raise ValueError("FMS_ZEITZONE ist keine bekannte Zeitzone: " + wert) from fehler
+        return wert
+
+    @field_validator("spielschema", "spielschema_probe")
+    @classmethod
+    def _schema_pruefen(cls, wert: str) -> str:
+        if not _MUSTER_SCHEMA.match(wert):
+            raise ValueError("Ein Schemaname besteht nur aus Buchstaben, Ziffern und _")
+        return wert
+
+    @property
+    def herkunft(self) -> str:
+        """Die erwartete Herkunft jedes POST - aus ``adresse`` gerechnet."""
+        ergebnis = herkunft_von(self.adresse)
+        assert ergebnis is not None  # der Prüfer oben lässt nichts anderes durch
+        return ergebnis
+
+    @property
+    def zone(self) -> ZoneInfo:
+        return ZoneInfo(self.zeitzone)
+
+    def rangname(self, schluessel: str | None) -> str:
+        """Der Anzeigename eines Rangs; None heißt unterste Stufe (keine Zeile)."""
+        if not schluessel:
+            return self.unterste_stufe
+        if schluessel in self.rangnamen:
+            return self.rangnamen[schluessel]
+        return schluessel[:1].upper() + schluessel[1:]

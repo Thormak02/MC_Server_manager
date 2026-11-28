@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="same-origin">
+<title>{% if titel %}{{ titel }} – {% endif %}{{ seitenname }}</title>
+{# Alles kommt von dieser Seite selbst: keine fremden Schriften, Skripte oder Bilder.
+   Die Content-Security-Policy (default-src 'self') ließe anderes auch nicht zu - darum
+   stehen auch keine style-Attribute in den Vorlagen. #}
+<link rel="icon" href="/statisch/wappen.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/statisch/css/schriften.css">
+<link rel="stylesheet" href="/statisch/css/seite.css">
+</head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+{% set konto = ("/profil", "Profil") if angemeldet else ("/verknuepfen", "Verknüpfen") %}
+{% set eintraege = [
+    ("/", "Start"),
+    ("/ranglisten", "Ranglisten"),
+    ("/staedte", "Städte"),
+    ("/bannliste", "Bannliste"),
+    ("/team", "Team"),
+    ("/karte/", "Karte"),
+    konto,
+] %}
+<header class="kopf">
+  <div class="kopf-innen">
+    <a class="marke" href="/">
+      <img src="/statisch/wappen.svg" alt="" width="26" height="32">
+      <span>{{ seitenname }}</span>
+    </a>
+    <nav class="navigation" aria-label="Hauptnavigation">
+      <ul>
+      {% for ziel, wort in eintraege %}
+        {% set aktiv = (pfad == ziel) or (ziel != "/" and pfad.startswith(ziel)) or (ziel == "/profil" and pfad == "/meldungen") %}
+        <li><a href="{{ ziel }}"{% if aktiv %} aria-current="page"{% endif %}>{{ wort }}</a></li>
+      {% endfor %}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="inhalt" class="inhalt">
+{% block inhalt %}{% endblock %}
+</main>
+
+<footer class="fuss">
+  <div class="fuss-innen">
+    <nav class="fuss-verweise" aria-label="Rechtliches">
+      <a href="{{ impressum }}">Impressum</a>
+      <a href="/datenschutz">Datenschutz</a>
+    </nav>
+    <p>{{ seitenname }} – ein Minecraft-Server. Kein offizielles Minecraft-Produkt; nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.</p>
+  </div>
+</footer>
+</body>
+</html>

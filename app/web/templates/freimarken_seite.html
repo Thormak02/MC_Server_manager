@@ -568,6 +568,158 @@
     {% endif %}
 </section>
 
+{% elif inhalt.seite.quelle == "blockbuch" %}
+<section class="card">
+    <h2>Blockbuch</h2>
+    <p class="hint">
+        Alles auf dieser Seite ist <strong>nur zur Anzeige</strong>. Zurueckgesetzt
+        wird ueber <code>/freimarken blockbuch zurueck &lt;radius&gt;
+        &lt;minuten&gt;</code> am laufenden Server &ndash; dort haengen
+        Rueckfrage, Rechteriegel und Protokollzeile daran. Ein Knopf hier daneben
+        waere der eine Weg, der daran vorbeigeht.
+    </p>
+    <p class="hint">
+        Gefragt wird wie im Spiel: nach einem <strong>Ort</strong>, nach einem
+        <strong>Spieler</strong>, oder nach einem Bereich samt Zeitfenster. Ohne
+        Angabe kommen die neuesten Zeilen &ndash; die Frage, die es im Spiel nicht
+        gibt, weil dort jede einen Ort oder einen Namen braucht.
+    </p>
+</section>
+
+<section class="card">
+    <h2>Suchen</h2>
+    <form method="get" action="/freimarken/{{ server.id }}/blockbuch"
+          class="form-grid">
+        <label>Welt
+            <select name="welt">
+                <option value="">(alle)</option>
+                {% for eine in blockbuch.welten %}
+                <option value="{{ eine }}"
+                        {% if eine == blockbuch.gefragt.welt %}selected{% endif %}>
+                    {{ eine }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {#
+          KEIN inputmode="numeric" bei den Koordinaten: Jene Tastatur hat auf
+          einem Telefon kein Minuszeichen, und in Altfurt sind die Koordinaten
+          negativ (Boden y -61). Bei Umkreis und Minuten bleibt es - die sind
+          nie negativ.
+        #}
+        <label>X <input type="text" name="x"
+                       value="{{ blockbuch.gefragt.x }}"></label>
+        <label>Y <input type="text" name="y"
+                       value="{{ blockbuch.gefragt.y }}"></label>
+        <label>Z <input type="text" name="z"
+                       value="{{ blockbuch.gefragt.z }}"></label>
+        <label>Umkreis
+            <input type="text" name="umkreis" inputmode="numeric"
+                   value="{{ blockbuch.gefragt.umkreis }}">
+        </label>
+        <label>Spieler oder Kennung
+            <input type="text" name="spieler"
+                   value="{{ blockbuch.gefragt.spieler }}">
+        </label>
+        <label>Tat
+            <select name="tat">
+                <option value="">(alle)</option>
+                {% for eine in blockbuch.taten %}
+                <option value="{{ eine }}"
+                        {% if eine == blockbuch.gefragt.tat %}selected{% endif %}>
+                    {{ eine }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Letzte Minuten
+            <input type="text" name="minuten" inputmode="numeric"
+                   value="{{ blockbuch.gefragt.minuten }}">
+        </label>
+        <label>
+            <input type="checkbox" name="abgewiesen" value="1"
+                   {% if blockbuch.gefragt.nur_abgewiesen %}checked{% endif %}>
+            nur abgewiesene
+        </label>
+        <button type="submit">Suchen</button>
+        <a class="hint" href="/freimarken/{{ server.id }}/blockbuch">zuruecksetzen</a>
+    </form>
+    <p class="hint">
+        Der Umkreis gilt waagrecht, ueber X und Z &ndash; die Hoehe bleibt ganz,
+        genau wie beim Rueckweg im Spiel. <strong>Kolben</strong> und
+        <strong>Fluessigkeit</strong> stehen nur als abgewiesene im Buch; fuer sie
+        ist der Haken die ganze Liste.
+    </p>
+</section>
+
+{% if blockbuch.klagen %}
+<section class="card">
+    <h2>Zur Suche</h2>
+    <ul>
+        {% for klage in blockbuch.klagen %}
+        <li>{{ klage }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+<section class="card">
+    <h2>Zeilen</h2>
+    {% if blockbuch.unaufloesbar %}
+    {#
+      KEINE LEERE TABELLE. Eine leere Liste unter dem Namen eines Spielers heisst
+      "der hat nichts angefasst" - und entlastet damit jemanden, den niemand
+      geprueft hat. Die Klage darueber sagt, was wirklich los ist.
+    #}
+    <p>Es wurde <strong>nicht gesucht</strong>: Die Kennung zu
+        <code>{{ blockbuch.gefragt.spieler }}</code> ist auf diesem Server nicht
+        zu finden. Das ist <strong>keine Aussage darueber</strong>, ob dieser
+        Spieler etwas angefasst hat.</p>
+    {% elif blockbuch.zeilen %}
+    <table class="table">
+        <thead>
+            <tr><th>Nr.</th><th>Wann (UTC)</th><th>Wer</th><th>Welt</th>
+                <th>X</th><th>Y</th><th>Z</th><th>Tat</th><th>Block</th>
+                <th>Ausgang</th></tr>
+        </thead>
+        <tbody>
+            {% for zeile in blockbuch.zeilen %}
+            <tr>
+                <td>{{ zeile.id }}</td>
+                <td>{{ zeile.zeitpunkt.strftime("%d.%m.%Y %H:%M:%S")
+                       if zeile.zeitpunkt else "" }}</td>
+                <td title="{{ zeile.spieler }}">{{ zeile.name }}</td>
+                <td>{{ zeile.welt }}</td>
+                <td>{{ zeile.x }}</td>
+                <td>{{ zeile.y }}</td>
+                <td>{{ zeile.z }}</td>
+                <td>{{ zeile.tat }}</td>
+                <td>{{ zeile.block }}</td>
+                <td>{% if zeile.gelungen %}gelungen{% else %}<strong>abgewiesen
+                    </strong>{% endif %}{% if zeile.zurueckgenommen %},
+                    <strong>zurueckgenommen</strong>{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if blockbuch.abgeschnitten %}
+    {#
+      Die Zahl kommt vom DIENST und nicht aus zeilen|length >= grenze: Jener
+      Vergleich behauptet genau bei 200 Treffern einen Rest, den es nicht gibt.
+    #}
+    <p class="hint">Mehr als {{ blockbuch.grenze }} Zeilen &ndash; hier stehen die
+        neuesten. Enger suchen: eine Welt, ein Umkreis oder ein Zeitfenster.</p>
+    {% endif %}
+    {% elif blockbuch.gefiltert %}
+    <p>Zu dieser Suche steht nichts im Blockbuch. Das kann zweierlei heissen:
+        dort ist nichts geschehen &ndash; oder die Aufbewahrungsfrist hat es
+        geholt. Wie lange das Buch haelt, steht unter Wirtschaft im Abschnitt
+        <code>blockbuch</code> als <code>aufbewahrung-tage</code>.</p>
+    {% else %}
+    <p>Das Blockbuch ist leer. Es fuellt sich, sobald jemand baut &ndash; welche
+        Taten es fuehrt, steht unter Wirtschaft im Abschnitt
+        <code>blockbuch</code>.</p>
+    {% endif %}
+</section>
+
 {% elif inhalt.seite.quelle == "mitglieder" %}
 <section class="card">
     <h2>Mitgliedschaften</h2>

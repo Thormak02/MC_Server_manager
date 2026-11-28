@@ -558,8 +558,8 @@ bauten:
   #
   # Beide Ecken sind EINGESCHLOSSEN. Vertauschst du von und bis, wird sortiert statt
   # geklagt - das ist ein Tippfehler und keine Absicht. Hoechstens zwanzig Bauten,
-  # hoechstens 64 Bloecke je Kante (dieselbe Grenze wie bei einer Rundgangsstation, damit
-  # jeder Bau eine werden kann), mindestens 3 - darunter hat ein Haus kein Inneres.
+  # hoechstens 64 x 64 x 64 Bloecke im Ganzen (dieselbe Grenze wie bei einer
+  # Rundgangsstation, damit jeder Bau eine werden kann), mindestens 3 - darunter hat ein Haus kein Inneres.
   #
   # NUR BEIM START GELESEN.
   haeuser:
@@ -799,10 +799,10 @@ bauten:
     # wieder nur ein Ring um einen Platz; zwei sind eine Stadt mit einer Gasse darin, die
     # nicht am Rand liegt.
     #
-    # HOECHSTENS ZEHN, und das ist gerechnet: Der aeussere Ring liegt auf 33 + 27 je
-    # Quartier, und die Mitte ist nicht der Nullpunkt, sondern 72 / 13. Bei zehn reicht
-    # die Stadt bis x 375 und damit 25 Bloecke an die Weltgrenze (kante: 800, also -400
-    # bis 400); bei elf laege die letzte Gasse jenseits davon. Eine groessere Zahl wird
+    # HOECHSTENS NEUN, und das ist Arbeit, nicht Platz: Neun Quartiere sind eine gute
+    # Viertelminute Serverstillstand beim Start. Platz waere fuer mehr - seit die Mitte
+    # auf 0/0 liegt, passen zwoelf in kante: 800. Reicht die Stadt doch ueber die
+    # Weltgrenze, wird ein Quartier weniger gebaut. Eine groessere Zahl als neun wird
     # geklagt, und es gilt die Zwei.
     #
     # DIE STADT WAECHST SCHNELLER ALS DIE ZAHL, denn jeder Ring ist laenger als der
@@ -4481,3 +4481,34 @@ moderation:
     # Einstellung: Die Einsichtswache sagt jeden Klick in einem offenen Behaelter
     # ab, ohne Ausnahme. Plan 12c.3 - "hinsehen duerfen, anfassen nicht."
     dauer-sekunden: 300
+
+# /verknuepfen - der Einmalcode fuer die Spielerseite (Plan 12b.2).
+#
+# Ein Spieler tippt /verknuepfen und bekommt einen Code wie 4F2K-9XQP. Den gibt er auf
+# der Spielerseite ein, und sein Minecraft-Konto ist dort angemeldet - ohne Passwort und
+# ohne Mailadresse. Abgelegt wird nur ein Hash des Codes, nie der Code selbst.
+#
+# Ohne Datenbank (datenbank.url leer) liegt der Code nur im Speicher des Plugins, und
+# die Spielerseite kann ihn nicht lesen. Der Startbericht sagt es dann.
+#
+# /freimarken neuladen uebernimmt beide Werte sofort.
+verknuepfung:
+  # Wie lange ein Code nach dem Ausstellen gilt, in Minuten.
+  #
+  # DAS IST DIE BREMSE GEGEN DAS RATEN: Je laenger ein Code gilt, desto mehr Versuche
+  # hat jemand, der ihn nicht kennt. Zehn Minuten reichen, um die Seite zu oeffnen und
+  # acht Zeichen abzutippen; wer laenger braucht, tippt /verknuepfen noch einmal - der
+  # neue Code ersetzt den alten.
+  #
+  # Erlaubt sind 1 bis 60. Eine andere Zahl wird beklagt, und es gilt die 10. Der
+  # Startbericht meldet eine Frist ab einer halben Stunde.
+  frist-minuten: 10
+
+  # Wo die Spielerseite den Code annimmt - so, wie der Spieler die Adresse liest.
+  #
+  # Sie steht in jeder Antwort auf /verknuepfen. Erlaubt ist eine Adresse, die mit
+  # https:// beginnt (http:// geht auch, steht dann aber im Startbericht: Der Code
+  # ginge unverschluesselt durchs Netz), ohne Leerzeichen, hoechstens 200 Zeichen.
+  # Einen Vertipper im Namen faengt keine Grenze - der Startbericht nennt die Adresse,
+  # damit du ihn dort siehst.
+  adresse: "https://die-freimarken.mc.friedrich-dietrich.de/verknuepfen"

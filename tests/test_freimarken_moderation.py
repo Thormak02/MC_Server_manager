@@ -108,11 +108,18 @@ def test_die_seite_hat_kein_formular():
     waere ein zweiter Weg zur selben Tat - und der eine, der an allen drei vorbeigeht.
     Geprueft wird der Block der Vorlage und nicht die ganze Datei: Der Einrichtungsblock
     darueber hat sein Formular zu Recht.
+
+    DER SCHNITT NENNT SEINEN NACHBARN NICHT MEHR [28.11.2026]: Er ging bis zur
+    Marke der MITGLIEDERseite, und als die Blockbuchseite dazwischen kam, lag
+    deren Suchformular im Schnitt - die Probe wurde rot, ohne dass sich an der
+    Moderationsseite etwas geaendert hatte. Jetzt endet er an der naechsten
+    Verteilungsmarke, welche auch immer das ist.
     """
     vorlage = Path("app/web/templates/freimarken_seite.html").read_text(
         encoding="utf-8")
-    anfang = vorlage.index('{% elif inhalt.seite.quelle == "moderation" %}')
-    ende = vorlage.index('{% elif inhalt.seite.quelle == "mitglieder" %}', anfang)
+    marke = '{% elif inhalt.seite.quelle == "moderation" %}'
+    anfang = vorlage.index(marke)
+    ende = vorlage.index('{% elif inhalt.seite.quelle', anfang + len(marke))
     block = vorlage[anfang:ende]
 
     assert "<form" not in block, "Die Moderationsseite darf nichts senden"

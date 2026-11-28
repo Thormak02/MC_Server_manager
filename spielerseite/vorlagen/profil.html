@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block inhalt %}
+{% if fehler %}
+<section class="blatt schmal">
+  <h1>Dein Profil</h1>
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+</section>
+{% else %}
+{% set p = profil %}
+<section class="profilkopf">
+  <p class="vorzeile">Dein Profil</p>
+  <h1>{{ p.name }}</h1>
+  <p class="leise">
+    {% if p.dabei_seit %}Dabei seit {{ p.dabei_seit|datum }}{% else %}Regeln noch nicht angenommen{% endif %}
+    · Kennung <code class="kennung">{{ p.kennung }}</code>
+  </p>
+</section>
+
+{% if p.gekuerzt %}
+<p class="hinweis">Gekürzt auf die ersten Einträge: {{ p.gekuerzt|join(", ") }}.</p>
+{% endif %}
+
+<section class="raster kennzahlen" aria-label="Überblick">
+  <article class="tafel">
+    <h2>Rang</h2>
+    <p class="wert">{{ p.rang }}</p>
+    <p class="leise">{% if p.rang_seit %}seit {{ p.rang_seit|zeit }}{% else %}die erste Stufe{% endif %}</p>
+  </article>
+  <article class="tafel">
+    <h2>Spielzeit</h2>
+    <p class="wert">{{ p.spielzeit.gesamt|dauer }}</p>
+    <p class="leise">davon aktiv {{ p.spielzeit.taetig_gesamt|dauer }}</p>
+  </article>
+  <article class="tafel">
+    <h2>Heute</h2>
+    <p class="wert">{{ p.spielzeit.heute|dauer }}</p>
+    <p class="leise">davon aktiv {{ p.spielzeit.taetig_heute|dauer }}</p>
+  </article>
+  <article class="tafel geld">
+    <h2>Mark</h2>
+    {% if p.mark is none %}
+    <p class="wert">keins</p>
+    <p class="leise">Noch kein Konto im Münzhaus.</p>
+    {% else %}
+    <p class="wert">{{ p.mark|zahl }} <span class="einheit">Mark</span></p>
+    {% endif %}
+  </article>
+  <article class="tafel geld">
+    <h2>Goldmark</h2>
+    {% if p.goldmark is none %}
+    <p class="wert">keins</p>
+    <p class="leise">Kein Goldmark-Konto.</p>
+    {% else %}
+    <p class="wert">{{ p.goldmark|zahl }} <span class="einheit">Goldmark</span></p>
+    {% endif %}
+  </article>
+  <article class="tafel">
+    <h2>Tagesbonus</h2>
+    {% if p.tagesbonus is none %}
+    <p class="wert">noch keiner</p>
+    {% else %}
+    <p class="wert">{{ p.tagesbonus.serie }} {{ "Tag" if p.tagesbonus.serie == 1 else "Tage" }} in Folge</p>
+    <p class="leise">längste Serie {{ p.tagesbonus.laengste }}{% if p.tagesbonus.letzter_tag %}, zuletzt am {{ p.tagesbonus.letzter_tag|datum }}{% endif %}</p>
+    {% endif %}
+  </article>
+</section>
+
+<section class="blatt">
+  <h2>Berufe</h2>
+  {% if p.berufe %}
+  <ul class="marken">
+    {% for b in p.berufe %}
+    <li>{{ b.beruf|grossanfang }}{% if b.seit %} <span class="leise">seit {{ b.seit|datum }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="leise">Kein aktiver Beruf – im Zunfthaus in Altfurt kannst du einen wählen.</p>
+  {% endif %}
+</section>
+
+<section class="blatt">
+  <h2>Parzellen</h2>
+  {% if p.parzellen %}
+  <div class="tabelle"><table>
+    <thead><tr><th>Welt</th><th>Art</th><th>Feld</th><th>Seit</th></tr></thead>
+    <tbody>
+    {% for z in p.parzellen %}
+      <tr>
+        <td>{{ z.welt }}{% if z.name %} – {{ z.name }}{% endif %}</td>
+        <td>{% if z.gruppe %}Gruppe aus {{ z.felder }} {{ "Feld" if z.felder == 1 else "Feldern" }}{% else %}Parzelle{% endif %}</td>
+        <td>{{ z.stelle or "–" }}</td>
+        <td>{{ z.seit|datum }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="leise">Noch keine Parzelle.</p>
+  {% endif %}
+</section>
+
+<section class="blatt">
+  <h2>Freistädte und Grundstücke</h2>
+  {% if p.staedte %}
+  <h3>Deine Freistädte</h3>
+  <ul class="marken">
+    {% for s in p.staedte %}
+    <li>{{ s.name }} <span class="leise">gegründet {{ s.seit|datum }}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if p.grundstuecke %}
+  <h3>Deine Grundstücke</h3>
+  <div class="tabelle"><table>
+    <thead><tr><th>Stadt</th><th>Größe</th><th>Seit</th></tr></thead>
+    <tbody>
+    {% for g in p.grundstuecke %}
+      <tr><td>{{ g.stadt }}</td><td>{{ g.zellen }} {{ "Zelle" if g.zellen == 1 else "Zellen" }}</td><td>{{ g.seit|datum }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+  {% if not p.staedte and not p.grundstuecke %}
+  <p class="leise">Keine eigene Freistadt und kein Grundstück.</p>
+  {% endif %}
+</section>
+
+<section class="blatt">
+  <h2>Inseln</h2>
+  {% if p.inseln %}
+  <div class="tabelle"><table>
+    <thead><tr><th>Insel</th><th>Stufe</th><th>Punkte</th><th>Seit</th></tr></thead>
+    <tbody>
+    {% for i in p.inseln %}
+      <tr>
+        <td>{{ i.art }}{% if i.name %} – {{ i.name }}{% endif %}</td>
+        <td>{% if i.wolke %}{{ i.stufe }}{% else %}–{% endif %}</td>
+        <td>{% if i.wolke %}{{ i.punkte|zahl }}{% else %}–{% endif %}</td>
+        <td>{{ i.seit|datum }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="leise">Noch keine Insel – am Hafen und am Wolkenturm in Altfurt gibt es welche.</p>
+  {% endif %}
+</section>
+
+<section class="blatt aktionen">
+  <a class="knopf leise" href="/meldungen">Deine Meldungen</a>
+  <form method="post" action="/abmelden">
+    <button type="submit" class="leise">Abmelden</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

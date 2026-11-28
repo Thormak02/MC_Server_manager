@@ -317,6 +317,13 @@ final class Wirtschaftsliste {
         klagen.addAll(einsehen.klagen());
         bericht.addAll(einsehen.bericht());
 
+        // /verknuepfen (Plan 12b.6): Frist und Adresse der Spielerseite. Die
+        // Rechenprobe steht im Bericht und nennt die Adresse - ein Vertipper im
+        // Hostnamen ist eine gueltige Adresse, und keine Grenze faengt ihn.
+        Verknuepfliste.Ergebnis verknuepfung = Verknuepfliste.ausKonfiguration(wurzel);
+        klagen.addAll(verknuepfung.klagen());
+        bericht.addAll(verknuepfung.bericht());
+
         Preisstaffel preise = new Preisstaffel(grundpreis, jeFeld);
         if (grundpreis == 0L) {
             bericht.add(Wirtschaftswerte.PFAD_GRUNDPREIS + " ist 0 - jede weitere Parzelle"
@@ -359,7 +366,8 @@ final class Wirtschaftsliste {
             // Leser kennt beide nicht. Hier steht die Vorgabe, und das Plugin
             // setzt die gelesenen mit mitWeltregeln ein - an EINER Stelle
             // fuer Start und Neuladen.
-            de.freimarken.kern.Weltregelwerte.VORGABE), klagen, bericht);
+            de.freimarken.kern.Weltregelwerte.VORGABE,
+                verknuepfung.werte()), klagen, bericht);
     }
 
     /**

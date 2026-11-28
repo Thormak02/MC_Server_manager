@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block inhalt %}
+<section class="blatt">
+  <p class="vorzeile"><a href="/profil">Profil</a></p>
+  <h1>Deine Meldungen</h1>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif not meldungen %}
+  <p>Du hast noch niemanden gemeldet. Siehst du im Spiel einen Regelverstoß, geht das mit
+    <code>/melden</code> – hier steht dann, wie weit das Team damit ist.</p>
+  {% else %}
+  <p class="leise">Neueste zuerst. Ändern lässt sich hier nichts; das Team bearbeitet
+    Meldungen im Spiel.</p>
+  {% if gekuerzt %}
+  <p class="hinweis">Gezeigt sind die neuesten {{ meldungen|length }} Meldungen.</p>
+  {% endif %}
+  <ol class="meldungen">
+    {% for m in meldungen %}
+    <li class="meldung">
+      <div class="meldung-kopf">
+        <span class="nummer">Nr. {{ m.nummer }}</span>
+        <span class="stand stand-{{ m.stand_roh|lower }}">{{ m.stand }}</span>
+      </div>
+      <p class="grund">{{ m.grund }}</p>
+      <p class="leise">gemeldet {{ m.gemeldet_am|zeit }}{% if m.erledigt_am %} · erledigt {{ m.erledigt_am|zeit }}{% endif %}</p>
+      {% if m.vermerk %}
+      <p class="vermerk"><span class="leise">Vermerk des Teams:</span> {{ m.vermerk }}</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+</section>
+{% endblock %}

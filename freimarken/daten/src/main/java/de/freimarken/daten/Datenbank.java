@@ -1663,6 +1663,71 @@ public final class Datenbank implements AutoCloseable {
             """
             ALTER TABLE blockbuch
               ADD COLUMN IF NOT EXISTS zurueckgenommen TINYINT(1) NOT NULL DEFAULT 0
+            """,
+
+            // DIE SPIELERNAMEN [Schritt 17, 28.11.2026]: der zuletzt gesehene Name
+            // je Spieler, geschrieben bei jedem Beitritt.
+            //
+            // WARUM ES SIE GIBT: Keine andere Tabelle fuehrt einen Namen - das
+            // Plugin fragt Bukkit. Die Spielerseite liest aber NUR die Datenbank
+            // (Plan 12b.5), und ohne diese Tabelle zeigte jede ihrer Listen nur
+            // Kennungen.
+            //
+            // EINE ZEILE JE SPIELER, der letzte Beitritt gewinnt: Ein Namenswechsel
+            // ueberschreibt den alten Namen. Kein Verlauf - wer einen braucht,
+            // bekommt eine eigene Tabelle.
+            //
+            // ix_spielername ist NICHT eindeutig, und das ist Absicht: Wer seinen
+            // Namen abgibt, dessen Zeile nennt ihn weiter, bis er wiederkommt, und
+            // ein anderer kann ihn inzwischen tragen. Ein UNIQUE liesse den Beitritt
+            // des neuen Traegers scheitern. Wer nachschlaegt, nimmt die Zeile mit
+            // dem juengsten zuletzt.
+            //
+            // name VARCHAR(16): die Grenze von Minecraft, dieselbe Zahl wie
+            // Namenseintrag.HOECHSTE_NAMENSLAENGE. zuletzt in UTC wie jede
+            // Zeitspalte dieses Schemas. KEIN Fremdschluessel auf kassen: Ein Name
+            // haengt an einem Menschen und nicht an einem Guthaben.
+            """
+            CREATE TABLE IF NOT EXISTS spielernamen (
+              spieler  CHAR(36)    NOT NULL,
+              name     VARCHAR(16) NOT NULL,
+              zuletzt  DATETIME(3) NOT NULL,
+              PRIMARY KEY (spieler),
+              KEY ix_spielername (name)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DIE VERKNUEPFUNGSCODES [Schritt 17, 28.11.2026]: /verknuepfen stellt
+            // einen Einmalcode aus, die Spielerseite loest ihn ein (Plan 12b.2).
+            //
+            // NUR DER HASH, NIE DER KLARTEXT: code_hash ist SHA-256 ueber die acht
+            // Zeichen, hexadezimal klein (Verknuepfcode.hash). Der Manager liest
+            // diese Datenbank mit vollen Rechten mit, und ihre Sicherungen liegen
+            // anderswo - ein Klartext waere dort ein gueltiger Zugang.
+            //
+            // code_hash IST DER PRIMAERSCHLUESSEL: Die Seite sucht genau danach.
+            // uq_verknuepf_spieler haelt EINEN Code je Spieler - ein neuer ERSETZT
+            // den alten, in einer Transaktion (MariaVerknuepfungen.ersetze). Zwei
+            // eindeutige Schluessel sind auch der Grund, warum dort KEIN REPLACE und
+            // kein ON DUPLICATE KEY UPDATE steht: Beide wuerden bei einem
+            // zusammenstossenden Hash die Zeile eines ANDEREN Spielers treffen.
+            //
+            // ix_verknuepf_gilt traegt das Aufraeumen im Tageslauf
+            // (DELETE ... WHERE gilt_bis <= ?). Beide Zeiten in UTC. KEIN
+            // Fremdschluessel auf kassen: Ein Code haengt an einem Menschen.
+            //
+            // EINGELOEST wird NICHT hier: Die Seite traegt den Hash in ihre eigene
+            // Tabelle ein und schreibt in keine Tabelle des Plugins (Plan 12b.6).
+            """
+            CREATE TABLE IF NOT EXISTS verknuepfcodes (
+              code_hash       CHAR(64)    NOT NULL,
+              spieler         CHAR(36)    NOT NULL,
+              ausgestellt_am  DATETIME(3) NOT NULL,
+              gilt_bis        DATETIME(3) NOT NULL,
+              PRIMARY KEY (code_hash),
+              UNIQUE KEY uq_verknuepf_spieler (spieler),
+              KEY ix_verknuepf_gilt (gilt_bis)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """);
 
     /**
@@ -2013,6 +2078,14 @@ public final class Datenbank implements AutoCloseable {
             // und dass sie steigt.
             anweisung.execute("DELETE FROM meldungen");
             anweisung.execute("DELETE FROM strafen");
+            // Die Spielernamen [Schritt 17] haengen an keinem Fremdschluessel, ihre
+            // Stelle ist also frei. Ohne diese Zeile faende eine Probe ueber den
+            // ERSTEN Beitritt einen Namen aus der vorigen vor.
+            anweisung.execute("DELETE FROM spielernamen");
+            // Die Verknuepfungscodes [Schritt 17], ebenfalls ohne Fremdschluessel. Ohne
+            // diese Zeile stiesse ein fester Probencode auf den Hash der vorigen Probe -
+            // und der eindeutige Schluessel liesse das Ausstellen scheitern.
+            anweisung.execute("DELETE FROM verknuepfcodes");
             // DIE GOLDMARK, und zwar das Buch VOR den Konten: fk_goldbuchung_kasse steht
             // auf RESTRICT, genau wie bei der Mark. Beide Zeilen sind Pflicht - ohne sie
             // wandern Goldmarkstaende von einer Probe in die naechste, und weil "ein

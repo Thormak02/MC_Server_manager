@@ -96,6 +96,10 @@ package de.freimarken.kern;
  *                      aus demselben Grund wie die Strafen: Wer sie kuerzer stellt,
  *                      weil ein Moderator sie vergessen hat, braucht die Wirkung
  *                      jetzt und nicht nach dem naechsten Neustart
+ * @param verknuepfung  /verknuepfen (Plan 12b.6) - wie lange ein Code gilt und
+ *                      wo die Spielerseite steht. Hier und aus demselben Grund
+ *                      wie das Einsehen: Wer die Frist enger zieht, weil Codes
+ *                      erraten werden, braucht die Wirkung jetzt
  */
 public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoechstzahl,
                                int gruppenFelder, String rangWerbung, Zeitwerte zeit,
@@ -111,7 +115,8 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                                Wettbewerbswerte wettbewerb, Teamwerte team,
                                Meldewerte melden, Strafwerte strafen,
                                Einsichtswerte einsehen,
-                               Weltregelwerte weltregeln) {
+                               Weltregelwerte weltregeln,
+                               Verknuepfwerte verknuepfung) {
 
     /**
      * Die Schluessel in der Einstellungsdatei - hier und nicht an jeder Stelle, die klagt.
@@ -185,7 +190,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
             Wechselwerte.VORGABE, Muenzwerte.VORGABE, Anmeldewerte.VORGABE,
             Lotteriewerte.VORGABE, Wettbewerbswerte.VORGABE, Teamwerte.VORGABE,
             Meldewerte.VORGABE, Strafwerte.VORGABE, Einsichtswerte.VORGABE,
-            Weltregelwerte.VORGABE);
+            Weltregelwerte.VORGABE, Verknuepfwerte.VORGABE);
 
     public Wirtschaftswerte {
         if (preise == null) {
@@ -279,6 +284,11 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                     + " Wer keine Strafen will, entzieht die Rechte; ein null hier"
                     + " waere ein Wurf beim ersten /strafe, also mitten im Vorfall.");
         }
+        if (verknuepfung == null) {
+            throw new IllegalArgumentException("Ohne Verknuepfwerte gibt es keine"
+                    + " Frist fuer /verknuepfen - wer den Befehl nicht will,"
+                    + " entzieht das Recht.");
+        }
         if (einsehen == null) {
             throw new IllegalArgumentException("Ohne Einsichtswerte gibt es keine FRIST"
                     + " fuer das Einsehen - und ohne Frist bliebe sie nach einem"
@@ -337,7 +347,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /**
@@ -352,7 +362,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, andere);
+                einsehen, andere, verknuepfung);
     }
 
     /** Dieselben Werte mit anderem Startguthaben. */
@@ -361,7 +371,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderer Parzellenhoechstzahl. */
@@ -370,7 +380,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderer Gruppengroesse. */
@@ -379,7 +389,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderer Rangwerbung. */
@@ -388,7 +398,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 andere, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Zeitwerten. */
@@ -397,7 +407,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, andere, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Berufswerten. */
@@ -406,7 +416,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, andere, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Verdienstwerten. */
@@ -415,7 +425,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, andere, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Marktwerten. */
@@ -424,7 +434,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, andere, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Messwerten. */
@@ -433,7 +443,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, andere, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Bonuswerten. */
@@ -442,7 +452,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, andere, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Mietwerten. */
@@ -451,7 +461,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, andere,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Handelsgebuehren. */
@@ -460,7 +470,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 andere, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Zahlen der Freien Truhe. */
@@ -469,7 +479,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, andere, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Zahlen der Freistaedte. */
@@ -478,7 +488,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, andere, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Zahlen der Meerinseln. */
@@ -487,7 +497,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, andere, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit einer anderen Angeltabelle. */
@@ -496,7 +506,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, andere, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Wolkenwerten. */
@@ -505,7 +515,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, andere, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit einer anderen Anmeldung. */
@@ -514,7 +524,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, andere, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderem Muenzhauskatalog. */
@@ -523,7 +533,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, andere, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Kursen und anderem Wechseldeckel. */
@@ -532,7 +542,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 andere, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit einer anderen Rangleiter. */
@@ -541,7 +551,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, andere,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit einer anderen Lotterie. */
@@ -550,7 +560,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, andere, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit einem anderen Angelwettbewerb. */
@@ -559,7 +569,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, andere, team, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Teamrollen. */
@@ -568,7 +578,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, andere, melden, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderem Meldewesen. */
@@ -577,7 +587,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, andere, strafen,
-                einsehen, weltregeln);
+                einsehen, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderer Einsichtsfrist. */
@@ -586,7 +596,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
-                strafen, andere, weltregeln);
+                strafen, andere, weltregeln, verknuepfung);
     }
 
     /** Dieselben Werte mit anderen Strafen. */
@@ -595,7 +605,16 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
-                andere, einsehen, weltregeln);
+                andere, einsehen, weltregeln, verknuepfung);
+    }
+
+    /** Dieselben Werte mit anderer Frist und Adresse fuer /verknuepfen. */
+    public Wirtschaftswerte mitVerknuepfung(Verknuepfwerte andere) {
+        return new Wirtschaftswerte(preise, startguthaben, hoechstzahl, gruppenFelder,
+                rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
+                handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
+                wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
+                strafen, einsehen, weltregeln, andere);
     }
 
     /** Ob aus dieser Zahl ein Startguthaben werden kann; 0 heisst: mit nichts anfangen. */

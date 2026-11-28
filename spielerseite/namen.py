@@ -1,0 +1,52 @@
+"""Spielernamen - aus der Plugin-Tabelle ``spielernamen``.
+
+Keine andere Plugin-Tabelle führt einen Namen, nur Kennungen (UUID als CHAR(36)). Das
+Plugin schreibt ``spielernamen`` beim Beitritt (Plan 12b.6). Wer dort fehlt, wird mit den
+ersten acht Zeichen seiner Kennung gezeigt - so hält es auch der Manager.
+
+Namen kommen aus einer fremden Quelle und gelten als NICHT vertrauenswürdig: Die
+Vorlagen maskieren sie (Autoescape bleibt an), nie ``|safe``.
+"""
+from __future__ import annotations
+
+from typing import Iterable
+
+from spielerseite.datenbank import Quelle
+
+SQL_NAME = "SELECT name FROM spielernamen WHERE spieler = :ich"
+# Der Platzhalter wird aus der Zahl der Kennungen gerechnet: ``IN :liste`` mit einem
+# Tupel fände nie etwas, weil die Lesefunktion nur ein einfaches Wörterbuch nimmt.
+SQL_NAMEN = "SELECT spieler, name FROM spielernamen WHERE spieler IN ({platzhalter})"
+
+# So viele Kennungen je Abfrage - und GENAU so viele Zeilen darf die Lesefunktion holen.
+JE_ABFRAGE = 200
+
+
+def anzeigename(kennung: str, name: str | None) -> str:
+    """Der Name - oder, wenn keiner bekannt ist, die ersten acht Zeichen der Kennung."""
+    if name:
+        return str(name)
+    return str(kennung or "")[:8]
+
+
+def name_von(quelle: Quelle, kennung: str) -> str:
+    zeilen = quelle.frage(SQL_NAME, {"ich": kennung}, grenze=1)
+    return anzeigename(kennung, zeilen[0].get("name") if zeilen else None)
+
+
+def namen_fuer(quelle: Quelle, kennungen: Iterable[str]) -> dict[str, str]:
+    """``{kennung: anzeigename}`` für viele Kennungen - für Ranglisten und Listen.
+
+    Jede Kennung bekommt einen Eintrag, auch eine ohne Zeile in ``spielernamen``.
+    """
+    alle = sorted({str(k) for k in kennungen if k})
+    bekannt: dict[str, str] = {}
+    for anfang in range(0, len(alle), JE_ABFRAGE):
+        teil = alle[anfang:anfang + JE_ABFRAGE]
+        werte = {"k" + str(i): kennung for i, kennung in enumerate(teil)}
+        platzhalter = ", ".join(":" + schluessel for schluessel in werte)
+        for zeile in quelle.frage(SQL_NAMEN.format(platzhalter=platzhalter), werte,
+                                  grenze=len(teil)):
+            if zeile.get("name"):
+                bekannt[str(zeile.get("spieler"))] = str(zeile["name"])
+    return {kennung: anzeigename(kennung, bekannt.get(kennung)) for kennung in alle}

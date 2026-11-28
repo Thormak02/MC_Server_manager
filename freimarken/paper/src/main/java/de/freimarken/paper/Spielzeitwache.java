@@ -193,6 +193,20 @@ final class Spielzeitwache implements Listener {
      */
     private final Ladengebuehrlauf ladengebuehrlauf;
 
+    /**
+     * Der neunte Mitfahrer: das taegliche Raeumen der abgelaufenen Verknuepfungscodes
+     * [Schritt 17].
+     *
+     * <p>EINMAL je Taktschlag, wie die anderen Raeumungen: Geraeumt wird eine Tabelle,
+     * nicht ein Spieler. Ganz am Ende des Taktes, denn sein Ausfall kostet nichts - ein
+     * abgelaufener Code oeffnet auf der Seite ohnehin nichts mehr.
+     *
+     * <p><b>Darf {@code null} sein</b>, wie die Laeufe darueber, und genau darum ist
+     * ein vergessener Aufruf stumm: Es gaebe keinen NullPointer und keine Zeile im
+     * Protokoll. Im Plugin wird er immer gebaut - die Ablage gibt es auch ohne Datenbank.
+     */
+    private final Verknuepfraeumung verknuepfraeumung;
+
     private final Wirtschaftsstand wirtschaft;
     private final Logger protokoll;
 
@@ -205,6 +219,7 @@ final class Spielzeitwache implements Listener {
                    Truhenlauf truhenlauf, Besuchslauf besuchslauf,
                    Verfallslauf verfallslauf, Ladengebuehrlauf ladengebuehrlauf,
                    Wettbewerbswache wettbewerbswache,
+                   Verknuepfraeumung verknuepfraeumung,
                    Wirtschaftsstand wirtschaft, Logger protokoll) {
         if (rangwache == null) {
             // DIE EINE PRUEFUNG IN DIESEM KONSTRUKTOR, und sie steht hier, weil das
@@ -231,6 +246,7 @@ final class Spielzeitwache implements Listener {
         this.verfallslauf = verfallslauf;
         this.wettbewerbswache = wettbewerbswache;
         this.ladengebuehrlauf = ladengebuehrlauf;
+        this.verknuepfraeumung = verknuepfraeumung;
         this.wirtschaft = wirtschaft;
         this.protokoll = protokoll;
     }
@@ -453,6 +469,13 @@ final class Spielzeitwache implements Listener {
             // selbst; dies ist die zweite Schranke.
             if (wettbewerbswache != null) {
                 wettbewerbswache.imTakt();
+            }
+            // UND DIE VERKNUEPFUNGSCODES, ganz zuletzt [Schritt 17]: Ihr Ausfall kostet
+            // am wenigsten von allen - ein abgelaufener Code oeffnet auf der Seite
+            // ohnehin nichts mehr. In DEMSELBEN try, aus demselben Grund wie alle davor;
+            // die Raeumung faengt ihre Fehler selbst, dies ist die zweite Schranke.
+            if (verknuepfraeumung != null) {
+                verknuepfraeumung.imTakt();
             }
         } catch (Throwable fehler) {
             protokoll.log(Level.SEVERE, "Der Spielzeittakt ist in einen Fehler gelaufen."

@@ -410,6 +410,14 @@ public final class Wirtschaftsstand {
         // Einsicht anliess - ein stummes Neuladen waere genau dann stumm.
         nenneZahl(geaendert, Einsichtswerte.PFAD_DAUER,
                 alt.einsehen().dauerSekunden(), neu.einsehen().dauerSekunden());
+        // /VERKNUEPFEN [Schritt 17]: die Frist und die Adresse der Seite. Die Frist ist
+        // die Bremse gegen das Raten - wer sie enger zieht, tut es, weil gerade jemand
+        // probiert. Die Adresse steht in jeder Antwort; eine umgezogene Seite, die das
+        // Neuladen stumm uebernimmt, liesse den Betreiber an der falschen Stelle suchen.
+        nenneZahl(geaendert, Verknuepfwerte.PFAD_FRIST,
+                alt.verknuepfung().fristMinuten(), neu.verknuepfung().fristMinuten());
+        nenneWort(geaendert, Verknuepfwerte.PFAD_ADRESSE,
+                alt.verknuepfung().adresse(), neu.verknuepfung().adresse());
         // DIE WELTREGELN [Schritt 16d]: was eine Welt an Zerstoerung OHNE Spieler
         // zulaesst - Explosionen, Feuer, Wesen, Kolben, Fluessigkeit.
         //

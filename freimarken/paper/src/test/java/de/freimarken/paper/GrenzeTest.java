@@ -396,7 +396,10 @@ class GrenzeTest {
             // Schritt 16a Teil D: /einsehen und seine Wache. Die Wache hat
             // EINE Sendestelle, und sie ist die Zusage des Teils: "hinsehen
             // duerfen, anfassen nicht" muss man LESEN koennen.
-            "EinsichtBefehle.java", "Einsichtswache.java"));
+            "EinsichtBefehle.java", "Einsichtswache.java",
+            // Schritt 17: /verknuepfen. EINE Sendestelle - die Antwort mit dem
+            // Code und die Absage an die Konsole laufen beide durch sende().
+            "VerknuepfBefehle.java"));
 
     /**
      * Wo ein Satz aus Text werden darf - zwei Dateien, und das ist der ganze Weg
@@ -627,7 +630,10 @@ class GrenzeTest {
             // nurSpieler(). Jene geht an den Sender und nicht an einen Player,
             // denn von der Konsole gibt es keinen.
             Map.entry("PortalBefehle.java", 2),
-            Map.entry("Einsichtswache.java", 1));
+            Map.entry("Einsichtswache.java", 1),
+            // Schritt 17: EINE, in sende() - sie nimmt eine Audience, also auch die
+            // Konsole. Der Code geht nur hier hinaus und sonst nirgends.
+            Map.entry("VerknuepfBefehle.java", 1));
 
     /**
      * Wie oft jede reine Zeilen-Methode von {@code ParzellenBefehle} AUFGERUFEN wird.
@@ -1231,6 +1237,7 @@ class GrenzeTest {
             "BEFEHL_MELDUNG -> WORT", "BEFEHL_STRAFE -> WORT",
             "BEFEHL_BANNLISTE -> WORT",
             "BEFEHL_EINSEHEN -> WORT",
+            "BEFEHL_VERKNUEPFEN -> WORT",
             "BEFEHL_PORTAL -> WORT",
             "STAND_KOPF -> SATZ",
             "STAND_VERSION -> SATZ",
@@ -4274,8 +4281,16 @@ class GrenzeTest {
         // Die NEGATIVE Umschau ist noetig: Ohne sie faende das Muster auch
         // "de.freimarken.paper.FreimarkenPlugin" in der main-Zeile der plugin.yml - ein
         // Klassenname und kein Recht.
+        //
+        // GESCHAERFT am 28.11.2026 [Schritt 17]: auch nicht nach Bindestrich, Ziffer
+        // oder Schraegstrich. Die Adresse der Spielerseite in verknuepfung.adresse
+        // ("https://die-freimarken.mc.friedrich-...") traf sonst als Recht
+        // "freimarken.mc.friedrich" - ein Hostname und kein Recht. Gemessen am selben
+        // Tag: Ueber alle drei Dateien verliert das Muster damit GENAU diesen einen
+        // Treffer und keinen sonst (config.yml 35 -> 34, plugin.yml 81, Vorlage 11).
+        // Ein Recht steht in diesen Dateien nie hinter einem dieser Zeichen.
         var muster = Pattern.compile(
-                "(?<![a-zA-Z.])freimarken\\.[a-z][a-z0-9.]*(?:<[a-z]+>)?");
+                "(?<![a-zA-Z0-9.\\-/])freimarken\\.[a-z][a-z0-9.]*(?:<[a-z]+>)?");
         for (String name : List.of("config.yml", "plugin.yml", "sprache-vorlage.yml")) {
             var suche = muster.matcher(ausgelieferte(name));
             while (suche.find()) {
@@ -6308,6 +6323,9 @@ class GrenzeTest {
                                 + "team()>ARGUMENT>ROLLEN; "
                                 + "team()>ARGUMENT>ZEIGEN; "
                                 + "team()>ARGUMENT>ZEIGEN>\"spieler\""),
+                // Schritt 17: EIN Knoten, ohne Argument - der Code betrifft immer den
+                // Tippenden selbst.
+                Map.entry("VerknuepfBefehle", "verknuepfen()>ARGUMENT"),
                 Map.entry("WarpBefehle",
                         "warp()>\"warp\"; warp()>\"warp\">\"freistadt\"; "
                                 + "warp()>\"warp\">\"freistadt\">\"stadt\"; "
@@ -6574,6 +6592,9 @@ class GrenzeTest {
                                 + "team()>ARGUMENT>NIMM=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT_VERGEB"
                                 + "EN)"),
+                Map.entry("VerknuepfBefehle",
+                        "verknuepfen()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
                 Map.entry("WarpBefehle",
                         "warp()>\"warp\"=quelle -> q"
                                 + "uelle.getExecutor() instanceof Player && q"
@@ -6704,6 +6725,7 @@ class GrenzeTest {
             "StrafBefehle.RECHT_BANNLISTE=freimarken.bannliste",
             "TeamBefehle.RECHT=freimarken.team",
             "TeamBefehle.RECHT_VERGEBEN=freimarken.team.vergeben",
+            "VerknuepfBefehle.RECHT=freimarken.verknuepfen",
             "WarpBefehle.RECHT_REISEN=freimarken.reisen",
             "WerderBefehle.RECHT=freimarken.werder",
             "WerderBefehle.RECHT_NEHMEN=freimarken.werder.nehmen",
@@ -6825,6 +6847,9 @@ class GrenzeTest {
             "freimarken.team.vergeben=op",
             "freimarken.team=op",
             "freimarken.tpa=true",
+            // Schritt 17: true mit Absicht - die Spielerseite ist fuer jeden Spieler,
+            // und der Code betrifft nur das eigene Konto.
+            "freimarken.verknuepfen=true",
             "freimarken.verwalten=op",
             "freimarken.werder.nehmen=true",
             "freimarken.werder=true",
@@ -6931,6 +6956,7 @@ class GrenzeTest {
             "tpaccept()",
             "tpahere()",
             "tpdeny()",
+            "verknuepfen()",
             "warp()",
             "werder()",
             "wettbewerb()",

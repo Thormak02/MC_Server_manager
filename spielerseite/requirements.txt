@@ -1,0 +1,13 @@
+# Abhaengigkeiten der Spielerseite - in denselben Fassungen wie requirements.txt des Managers.
+# Eigene Datei, damit die Seite ein eigenes .venv bekommen kann (Plan 12b.6).
+fastapi==0.116.0
+uvicorn[standard]==0.35.0
+jinja2==3.1.6
+pydantic-settings==2.11.0
+python-multipart==0.0.20
+sqlalchemy==2.0.43
+pymysql==1.1.1
+# zoneinfo braucht unter Windows die Zeitzonendaten als Paket (Europe/Berlin). Im Manager
+# kommen sie ueber apscheduler/tzlocal mit; hier steht die Fassung aus dessen .venv.
+tzdata==2025.3
+# Nur fuer die Proben (spielerseite/tests): pytest und httpx (TestClient).

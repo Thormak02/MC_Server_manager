@@ -460,6 +460,9 @@ befehl:
     # steht in der Vervollstaendigung hinter dem Befehlsnamen.
     portal: "Tore am Bundesmarkt setzen und entfernen"
     einsehen: "In fremde Behaelter sehen, ohne etwas zu nehmen"
+    # Schritt 17: die Spielerseite. /verknuepfen ist fuer JEDEN Spieler, darum steht
+    #   die Beschreibung in jeder Befehlsliste.
+    verknuepfen: "Ein Code, um dein Konto mit der Spielerseite zu verknuepfen"
 
 parzelle:
   # Das Wort fuer den Preis 0 - es wird in info.frei, info.frei-am-limit und
@@ -3908,3 +3911,25 @@ portal:
   # Von der Konsole geht es nicht - /portal ecke braucht einen Ort, und die
   # Konsole steht nirgends.
   nur-spieler: "<warnung>/portal geht nur im Spiel - die Konsole steht nirgends.</warnung>"
+
+# ============================================================================
+# /VERKNUEPFEN - DER EINMALCODE FUER DIE SPIELERSEITE
+# ============================================================================
+# Ein Spieler tippt /verknuepfen und gibt den Code auf der Spielerseite ein -
+# kein Passwort, keine Mailadresse. Frist und Adresse stehen in der
+# config.yml unter verknuepfung.
+verknuepfen:
+  # {code} der Code als XXXX-XXXX, {minuten} ZAEHLT die Frist, {adresse} die
+  # Eingabeseite. Die Zeile, in der {code} steht, KOPIERT den Code beim
+  # Anklicken - das setzt das Plugin, nicht diese Datei, und es gilt auch, wenn
+  # du den Code in eine andere Zeile stellst. Ohne {code} gibt es nichts zu
+  # kopieren und nichts einzugeben.
+  code:
+    eins: "<kopf>Dein Code fuer die Spielerseite: </kopf><betont>{code}</betont> <gedaempft>(anklicken kopiert ihn)</gedaempft>\n<fliesstext>Er gilt {minuten} Minute - eingeben unter </fliesstext><betont>{adresse}</betont>"
+    viele: "<kopf>Dein Code fuer die Spielerseite: </kopf><betont>{code}</betont> <gedaempft>(anklicken kopiert ihn)</gedaempft>\n<fliesstext>Er gilt {minuten} Minuten - eingeben unter </fliesstext><betont>{adresse}</betont>"
+  # Von der Konsole gibt es keinen Code: Er verknuepft ein Minecraft-Konto,
+  # und die Konsole hat keines.
+  nur-spieler: "<warnung>/verknuepfen geht nur im Spiel - ein Code gehoert zu einem Minecraft-Konto, und die Konsole hat keines.</warnung>"
+  # Die Datenbank hat nicht geantwortet. Es gibt keinen neuen Code; ein
+  # frueherer gilt bis zu seinem Ablauf weiter.
+  gestoert: "<warnung>Der Code liess sich gerade nicht ausstellen - versuch es noch einmal.</warnung>"

@@ -98,6 +98,14 @@ enum BundSatz implements Satz {
     BEFEHL_EINSEHEN("befehl.beschreibung.einsehen", Art.WORT),
 
     /**
+     * Die Beschreibung von {@code /verknuepfen} in der Befehlsliste [Schritt 17].
+     *
+     * <p>Sie steht in JEDER Befehlsliste - der Befehl ist fuer jeden Spieler, und wer
+     * die Seite kennt, sucht hier, wie er hineinkommt.
+     */
+    BEFEHL_VERKNUEPFEN("befehl.beschreibung.verknuepfen", Art.WORT),
+
+    /**
      * {@code /portal} - das Betreiberwerkzeug fuer die Tore am Bundesmarkt.
      *
      * <p>Auch dieser Name steht in der Sprachdatei, obwohl ihn nur ein Verwalter

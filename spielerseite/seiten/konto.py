@@ -1,0 +1,119 @@
+"""Verknüpfen, Profil, eigene Meldungen, Abmelden - alles, was an EINEM Spieler hängt.
+
+Die Kennung, nach der gefragt wird, kommt IMMER aus der Sitzung. Keine Route nimmt eine
+Kennung, einen Namen oder eine Nummer aus der Anfrage entgegen.
+"""
+from __future__ import annotations
+
+import logging
+
+from fastapi import APIRouter, Form
+from starlette.requests import Request
+from starlette.responses import HTMLResponse, RedirectResponse, Response
+
+from spielerseite.darstellung import zeige
+from spielerseite.datenbank import DatenFehler
+from spielerseite.laufzeit import von
+from spielerseite.meldungen import lies_meldungen
+from spielerseite.profil import lies_profil
+from spielerseite.sitzung import COOKIE, Sitzung
+from spielerseite.verknuepfung import Ausgang, loese_ein
+
+log = logging.getLogger("spielerseite.konto")
+
+router = APIRouter()
+
+
+def _angemeldet(request: Request, vorlage: str, titel: str
+                ) -> tuple[Sitzung | None, Response | None]:
+    """Die geltende Sitzung - oder die Antwort, die statt der Seite geht."""
+    laufzeit = von(request)
+    token = request.cookies.get(COOKIE)
+    try:
+        sitzung = laufzeit.sitzungen.pruefe(token)
+    except DatenFehler as fehler:
+        log.warning("Sitzung nicht pruefbar: %s", fehler.genauer)
+        return None, zeige(request, vorlage, titel=titel, fehler=fehler.satz)
+    if sitzung is None:
+        umleitung = RedirectResponse("/verknuepfen", status_code=303)
+        if token is not None:
+            laufzeit.sitzungen.loesche_cookie(umleitung)
+        return None, umleitung
+    return sitzung, None
+
+
+@router.get("/verknuepfen", response_class=HTMLResponse)
+def verknuepfen(request: Request) -> HTMLResponse:
+    return zeige(request, "verknuepfen.html", titel="Konto verknüpfen", absage="")
+
+
+@router.post("/verknuepfen")
+def verknuepfen_absenden(request: Request, code: str = Form("")) -> Response:
+    laufzeit = von(request)
+    adresse = request.client.host if request.client else "unbekannt"
+    try:
+        ergebnis = loese_ein(code, adresse, quelle=laufzeit.quelle, bremse=laufzeit.bremse,
+                             uhr=laufzeit.uhr,
+                             aufbewahren_tage=laufzeit.einstellungen.codes_aufbewahren_tage)
+        token = None
+        if ergebnis.ausgang is Ausgang.VERKNUEPFT and ergebnis.spieler:
+            token = laufzeit.sitzungen.lege_an(ergebnis.spieler)
+            # Eine ältere Sitzung in diesem Browser endet: kein zweites gültiges Token.
+            laufzeit.sitzungen.beende(request.cookies.get(COOKIE))
+    except DatenFehler as fehler:
+        log.warning("Verknuepfen gescheitert: %s", fehler.genauer)
+        return zeige(request, "verknuepfen.html", titel="Konto verknüpfen", absage="",
+                     fehler=fehler.satz)
+
+    if token is None:
+        status = 429 if ergebnis.ausgang is Ausgang.GESPERRT else 400
+        return zeige(request, "verknuepfen.html", titel="Konto verknüpfen",
+                     absage=ergebnis.satz, status_code=status)
+    antwort = RedirectResponse("/profil", status_code=303)
+    laufzeit.sitzungen.setze_cookie(antwort, token)
+    return antwort
+
+
+@router.post("/abmelden")
+def abmelden(request: Request) -> Response:
+    laufzeit = von(request)
+    try:
+        laufzeit.sitzungen.beende(request.cookies.get(COOKIE))
+    except DatenFehler as fehler:
+        # Das Cookie geht trotzdem; die Zeile verfällt nach dem Leerlauf.
+        log.warning("Abmelden ohne Datenbank: %s", fehler.genauer)
+    antwort = RedirectResponse("/", status_code=303)
+    laufzeit.sitzungen.loesche_cookie(antwort)
+    return antwort
+
+
+@router.get("/profil", response_class=HTMLResponse)
+def profil(request: Request) -> Response:
+    sitzung, sonst = _angemeldet(request, "profil.html", "Dein Profil")
+    if sitzung is None:
+        assert sonst is not None
+        return sonst
+    laufzeit = von(request)
+    try:
+        daten = lies_profil(laufzeit.quelle, sitzung.spieler, jetzt=laufzeit.uhr(),
+                            einstellungen=laufzeit.einstellungen)
+    except DatenFehler as fehler:
+        log.warning("Profil nicht lesbar: %s", fehler.genauer)
+        return zeige(request, "profil.html", titel="Dein Profil", fehler=fehler.satz)
+    return zeige(request, "profil.html", titel="Dein Profil", profil=daten)
+
+
+@router.get("/meldungen", response_class=HTMLResponse)
+def meldungen(request: Request) -> Response:
+    sitzung, sonst = _angemeldet(request, "meldungen.html", "Deine Meldungen")
+    if sitzung is None:
+        assert sonst is not None
+        return sonst
+    laufzeit = von(request)
+    try:
+        liste, gekuerzt = lies_meldungen(laufzeit.quelle, sitzung.spieler)
+    except DatenFehler as fehler:
+        log.warning("Meldungen nicht lesbar: %s", fehler.genauer)
+        return zeige(request, "meldungen.html", titel="Deine Meldungen", fehler=fehler.satz)
+    return zeige(request, "meldungen.html", titel="Deine Meldungen", meldungen=liste,
+                 gekuerzt=gekuerzt)

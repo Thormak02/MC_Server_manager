@@ -34,6 +34,7 @@ from app.models.server import Server
 from app.models.user import User
 from app.services import (
     audit_service,
+    freimarken_blockbuch_service,
     freimarken_db_service,
     freimarken_einrichtung_service,
     freimarken_mitglied_service,
@@ -168,7 +169,17 @@ def freimarken_uebersicht(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/freimarken/{server_id}/{seite}", response_class=HTMLResponse)
 def freimarken_seite(request: Request, server_id: int, seite: str,
-                     abschnitt: str = "", db: Session = Depends(get_db)):
+                     abschnitt: str = "",
+                     # Die Suchfelder des Blockbuchs. ALS TEXT und nicht als
+                     # int: FastAPI wiese ein x=abc mit 422 ab, also mit einer
+                     # weissen Fehlerseite fuer einen Vertipper. Der Dienst
+                     # liest sie selbst und klagt ueber Unsinn, statt die
+                     # Seite wegzuwerfen.
+                     welt: str = "", x: str = "", y: str = "",
+                     z: str = "", umkreis: str = "", spieler: str = "",
+                     tat: str = "", minuten: str = "",
+                     abgewiesen: str = "",
+                     db: Session = Depends(get_db)):
     current_user = _require_stufe(request, db, UserRole.MODERATOR.value)
     if current_user is None:
         return RedirectResponse(url="/login", status_code=303)
@@ -192,6 +203,7 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
     spieldaten: dict = {}
     mitglieder: dict = {}
     moderation: dict = {}
+    blockbuch: dict = {}
 
     if beschreibung.get("quelle") == "audit":
         # Diese Seite liest nicht die config.yml, sondern das Protokoll des Managers.
@@ -262,6 +274,28 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
             "entziehen": freimarken_mitglied_service.zu_entziehen(
                 db, server.id),
         }
+    elif beschreibung.get("quelle") == "blockbuch":
+        # Dieselbe Bauart wie bei der Moderation, und aus demselben Grund: Die
+        # Zeilen kommen aus der Datenbank des PLUGINS, und die kann fehlen,
+        # ohne dass etwas kaputt ist. Ein Server ohne datenbank.url schreibt
+        # kein Blockbuch.
+        #
+        # Im Fehlerfall bleibt blockbuch leer, und die Vorlage endet dann VOR
+        # dem Blockbuchblock. Das ist hier besonders wichtig: Eine leere
+        # Liste unter der Ueberschrift einer Suche hiesse 'da war niemand',
+        # und das ist die eine Auskunft, die ein Blockbuch nie falsch geben
+        # darf.
+        try:
+            blockbuch = freimarken_blockbuch_service.stand(
+                server, welt=welt, x=x, y=y, z=z, umkreis=umkreis,
+                spieler=spieler, tat=tat, minuten=minuten,
+                # Die Regel, was als angehakt zaehlt, steht im DIENST - dort
+                # erreicht sie eine Probe. bool(abgewiesen) waere auch fuer
+                # "?abgewiesen=0" wahr.
+                nur_abgewiesen=freimarken_blockbuch_service.haken_an(
+                    abgewiesen))
+        except freimarken_db_service.FreimarkenDbFehler as problem:
+            fehler = str(problem)
     elif beschreibung.get("quelle"):
         pass   # eine Quelle, die es noch nicht gibt - die Vorlage sagt es dem Nutzer
     else:
@@ -281,7 +315,7 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
                       inhalt=inhalt, lesefehler=fehler, zeilen=zeilen,
                       sprache=sprache, abschnitt=abschnitt,
                       spieldaten=spieldaten, mitglieder=mitglieder,
-                      moderation=moderation,
+                      moderation=moderation, blockbuch=blockbuch,
                       darf_aendern=(has_minimum_role(current_user.role,
                                                      UserRole.ADMIN.value)
                                     and can_edit_server_files(db, current_user, server)),

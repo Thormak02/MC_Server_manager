@@ -77,6 +77,11 @@ class HilfeBefehlTest {
                         "&#e3c57e/regeln&#6e7a82 - &#a5b4bfWas auf diesem Server gilt - mit /regeln chat im Chat",
                         "&#e3c57e/freimarken&#6e7a82 - &#a5b4bfStand, Preise und Welt des "
                                 + "Freimarkenbunds",
+                        // Schritt 17: /verknuepfen haengt an freimarken.verknuepfen
+                        // (default true) und nicht an JEDER - wie /rang. In
+                        // OHNE_RECHTE und NUR_RANG fehlt die Zeile darum, denn dort
+                        // ist das Recht nicht gesetzt.
+                        "&#e3c57e/verknuepfen&#6e7a82 - &#a5b4bfEin Code, um dein Konto mit der Spielerseite zu verknuepfen",
                         // Schritt 16a Teil A: /team, in derselben Gruppe wie
                         // /freimarken. In OHNE_RECHTE und NUR_RANG steht die
                         // Zeile mit Absicht NICHT - dort ist ihr Fehlen die
@@ -231,7 +236,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(38, ALLES.size());
+        assertEquals(39, ALLES.size());
     }
 
     @Test

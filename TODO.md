@@ -1367,8 +1367,18 @@ bestaetigt):
 - NICHT dabei: Truheninhalt, Wesen, Rahmen, Schildtexte, Vorschau. **Bloecke in
   einem Kasten in einem Zeitfenster, umkehrbar, ein Befehl.**
 
-**OFFEN, und es hat mit Prism nichts zu tun - aber es ist groesser:** Dieses Repo
-hat **keine Lizenz** (keine LICENSE-Datei, keine Angabe in README oder
+**~~OFFEN: dieses Repo hat keine Lizenz.~~ ERLEDIGT 26.11.2026** mit `LICENSE.md`
+(95 Zeilen): "Alle Rechte vorbehalten", dazu eine Tabelle der Fremdanteile - der
+Gradle Wrapper mit Apache-2.0, die Paper-Schnittstellen als nur eingebunden und
+nicht mitgeliefert, der MariaDB-Treiber als beim Bauen geholt. Und die
+`MCSMLobby.jar` ist am 26.11. nachgesehen worden: **dreizehn Eintraege, alle aus
+eigenem Code, keine fremde Klasse, insbesondere nichts von PacketEvents** - jenes
+steht nur als `softdepend` in der `plugin.yml`. Mit dieser Jar wird also kein
+fremder Code weitergegeben, und die Befuerchtung darunter ist damit ausgeraeumt.
+Der Absatz bleibt als Messung stehen:
+
+Der Stand am 24.11.2026 war: Dieses Repo
+hatte **keine Lizenz** (keine LICENSE-Datei, keine Angabe in README oder
 `build.gradle.kts`, GitHub meldet `license=null`). Oeffentlich und damit "alle
 Rechte vorbehalten" - nicht gemeinfrei. Und darin liegen zwei Binaerpakete:
 `app/assets/lobby_plugin/MCSMLobby.jar`, dessen `PresenceBridge` sechzehn Klassen
@@ -1488,29 +1498,50 @@ vom Schutz Verhinderte im Buch landet.
 ### ENTSCHIEDEN UND GEMESSEN 26.11.2026: fuenf Punkte
 
 **Spielerseite -> eigene Subdomain** (Betreiber: *"erstmal subdomain
-die-altmarken.friedrich-Dietrich.de fuer spielerseite"*).
+die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
+`die-freimarken.mc.friedrich-dietrich.de`, ohne Cloudflare-Proxy - Plan 12b.6.
 
 - Plan 12b.1 verbietet die Spielerseite im Manager-Prozess - sie braucht einen
   eigenen FastAPI-Prozess und einen zweiten Caddy-Block auf einem neuen Port.
   Dieser Riegel laesst sich nachtraeglich nicht mehr einziehen.
 - Im Manager gibt es heute **fuenf** Pfade ohne Anmeldung (`/`, `/login`,
   `/logout`, `/static`, `/resourcepacks`) und keine Spielerseite.
-- Die bestehende Wildcard deckt `*.mc.friedrich-dietrich.de`
+- ~~Die bestehende Wildcard deckt `*.mc.friedrich-dietrich.de`
   (CNAME -> thormakmc.ddns.net, `docs/reverse_proxy_setup.md:39`). Der gewaehlte
   Name liegt NICHT darunter und braucht einen eigenen Eintrag bei IONOS; Plan 3.1
   hat `mc.friedrich-dietrich.de` als Schema `[entschieden]` - das ist
-  mitzuberichtigen.
+  mitzuberichtigen.~~ 28.11.: Der neue Name liegt unter `*.mc` und passt zu Plan 3.1.
+  Die DNS-Zone liegt inzwischen bei Cloudflare, nicht bei IONOS.
 - Reihenfolge: Huelle zuerst (DNS, Caddy, leerer Prozess), dann die drei Seiten
   ohne Anmeldung (Bannliste, Teamliste, Regeln), dann `/verknuepfen` (Profil und
   Meldungsstand haengen daran). Die **Bannliste ist Abschreiben**: die SQL steht
   samt Begruendung in `MariaStrafen.java:112-118`.
-- OFFEN, vor der ersten Zeile HTML: **Impressum und Datenschutzerklaerung.** Eine
-  oeffentliche Bannliste veroeffentlicht Spielernamen samt Grund.
+- ~~OFFEN, vor der ersten Zeile HTML: **Impressum und Datenschutzerklaerung.**~~
+  Entschieden 28.11.: Impressum per Verweis auf die Hauptseite, eigene Datenschutzseite
+  (die der Hauptseite sagt "keine Cookies"). Eine oeffentliche Bannliste
+  veroeffentlicht Spielernamen samt Grund - das steht darin.
 - Der **Entbannungsantrag** braucht zuerst eine Entscheidung, nicht eine Tabelle:
   Ein Gebannter kommt nicht auf den Server und kann sich keinen Einmalcode holen -
   der Weg aus Plan 12b.2 traegt fuer ihn nicht.
 - **BlueMap** ist entschieden und im Repo null Mal vorhanden: kein Plugin, kein
-  Render, kein Webserver.
+  Render, kein Webserver. 28.11.: 5.29, sechs Welten, Spielermarker an - Plan 12b.6.
+
+### Shop ohne Abo - entschieden 28.11.2026 (Plan 12b.7)
+
+- Goldmark-Pakete, Foerderer/Stifter fuer feste 30 Tage, Geschenke, Gutscheincodes,
+  Kaffeekasse mit Kostenbalken, Abzeichen auf der Spielerseite.
+- Zahlung von Hand ueber das PayPal des Betreibers (Link und QR-Code, Bestellnummer in der
+  Mitteilung), Freischalten im Manager. Sortiment und Preise im Manager pflegbar.
+- Mails und Meldung bei neuer Bestellung kommen aus dem Manager (Mail an den Betreiber und
+  Push ueber ntfy); die Spielerseite haelt keinen Postfachzugang. Der Meldeweg dient
+  spaeter auch fuer Absturz, Start und Stopp.
+- Spaeter, nicht jetzt: eine App fuer den Manager - passt zum Meldeweg.
+- Echte Abos erst mit einem Zahlungsdienst; dann gilt Plan 12b.4 mit Kuendigungsknopf.
+- OFFEN vor dem ersten Verkauf: Mojangs Usage Guidelines im Original lesen (Foerderer- und
+  Stiftervorteile aus Plan 9 liegen nach Drittquellen im Graubereich); Rechtstexte
+  pruefen lassen; Zahlungen als "Waren und Dienstleistungen".
+- Spaeter, Plan 15 Zeile 18a: Kosmetik im Muenzhaus (Titel, Chatfarbe, Laufspuren,
+  Beitrittsfeuerwerk, Stadtbanner, Kartenfarbe).
 
 **~~Zahlungsanbieter~~ entschieden (manuell, PayPal) - OFFEN ist die
 Ablaufpruefung**, und die ist seit dem 25.11. dringender geworden:
@@ -1697,11 +1728,11 @@ Schritt 10.
 - Offen, im Quelltext selbst benannt: `zurueckgeben` fehlt - eine Meldung in `IN_ARBEIT`
   hat keinen Rueckweg (`Meldestand.java:30`). Ein Moderator, der aufhoert, laesst sie
   stehen.
-- Offen, im Quelltext selbst benannt: die **Verwarnung** als vierte Strafart
+- ~~Offen: die **Verwarnung** als vierte Strafart.~~ Keine Luecke, sondern eine ENTSCHEIDUNG - `Strafart.java` sagt im Javadoc, sie sei keines der drei Werkzeuge des Plans, weil sie nichts sperrt. Der Stand von damals war: die **Verwarnung** als vierte Strafart
   (`Strafart.java:23`). Drei Stellen aendern sich mit: Konstante, `ausWort`, Recht je Art.
 - Offen, im Quelltext selbst benannt: mehrteilige Strafdauer (`1d12h`) gibt es nicht
   (`Strafdauer.java:144`) - der Umweg ist `36h`.
-- Offen: **das Blockbuch hat keine Managerseite.** Der Moderator liest es im Spiel
+- ~~Offen: **das Blockbuch hat keine Managerseite.**~~ **GEBAUT 28.11.2026**, siehe das Kapitel unten. Der Moderator liest es im Spiel
   (`config.yml:4017` gibt der Rolle das Recht), im Manager ist nur der
   Einstellungsabschnitt verortet (`freimarken_felder.yml:30`); die Tabelle `blockbuch`
   zeigt keine Seite.
@@ -2228,6 +2259,61 @@ in der Reihenfolge der Erlaubnis:
 - Proben: 7 fuer `kaufeStadtrecht` (jeder Bescheid), 5 fuer die Ortsregel,
   `stadtrechtFehltOhneKauf`. 5716 -> 5728 Proben, beide Module gruen.
 
+#### GEBAUT 28.11.2026: die Managerseite fuer das Blockbuch
+
+Der Moderator las das Blockbuch bisher nur im Spiel. Jetzt gibt es
+`/freimarken/<id>/blockbuch` - **nur lesend**, ueber
+`freimarken_db_service.frage` wie die Spieldaten- und die
+Moderationsseite.
+
+- DIESELBEN FRAGEN WIE IM SPIEL: der Befehl kennt zwei (am Ort, von einem
+  Spieler), die Ablage eine dritte (Bereich samt Zeitfenster). Wer im Spiel nach
+  einem *Ort* fragt und im Manager nach einer *Position*, sucht beim naechsten
+  Mal an der falschen Stelle. Dazu eine, die es im Spiel nicht geben kann: die
+  neuesten Zeilen ueberhaupt - dort braucht jede Frage einen Ort oder einen Namen.
+- KEIN Knopf zum Zurueckrollen. Das bleibt im Spiel, wo Rueckfrage, Rechteriegel
+  und Protokollzeile daran haengen (Plan 12a.2 Regel 2) - dieselbe Begruendung wie
+  bei den Strafen.
+- DIE TRAGENDE ZEILE: Ein Name, den der Server nicht aufloesen kann, fuehrt zu
+  **keiner Abfrage**. Faellt der Riegel, verschwindet die Bedingung
+  `spieler = :spieler`, und die Seite zeigt die neuesten
+  Zeilen ALLER Spieler unter der Ueberschrift einer Suche nach einem einzelnen.
+  Eine leere Tabelle hiesse "der hat nichts angefasst" und entlastete jemanden,
+  den niemand geprueft hat.
+- Die Grenze wird nicht GERATEN: Gefragt wird eine Zeile mehr als gezeigt wird.
+  Die Moderationsseite daneben vergleicht `zeilen|length >= grenze` -
+  das behauptet genau bei 200 Treffern einen Rest, den es nicht gibt.
+- SELBST GEFUNDEN beim Lesen von `frage`: Jene holt mit
+  `fetchmany(grenze)` und hat ein EIGENES Vorgabemass (500).
+  Ohne Weitergabe sind es zwei Grenzen fuer dieselbe Sache - bei einer Grenze
+  ueber 500 fragte das SQL mehr, als der Leser holt, und "abgeschnitten" waere
+  falsch. Keine Probe konnte das finden: Die Attrappe nimmt `grenze`
+  an und ignoriert es. Jetzt bindet eine Probe die zwei Zahlen aneinander.
+
+**Das Gegenlesen (drei Leser, 22 Behauptungen, 13 davon zutreffend)** - drei
+Tatsachen habe ich selbst nachgemessen, bevor ich etwas geaendert habe:
+
+| Fund | Folge |
+| --- | --- |
+| `SELECT DISTINCT tat` las bei JEDEM Seitenaufruf die groesste Tabelle ganz | `tat` steht in keinem Index; die Liste ist geschlossen und steht jetzt fest |
+| mein Javadoc sagte "bis zu sieben" Taten | es sind **acht** - `BENUTZEN` fehlte |
+| `HOECHSTER_UMKREIS = 512` | das Plugin laesst fuer den Rueckweg hoechstens 250 zu, mit Begruendung; jetzt 250 |
+| `zurueckgenommen` wurde nicht gelesen | die Seite schickt zum Rueckweg und konnte eine schon gerollte Zeile nicht von einer stehenden unterscheiden |
+| `tat`/`gelungen` ohne Pflichtfenster | beide ohne Index: jetzt ein Tagesfenster, wenn sonst nichts den Index traegt - und es wird gesagt |
+| `bool(abgewiesen)` | `?abgewiesen=0` schaltete den Haken EIN; die Regel steht jetzt als `haken_an` im Dienst, mit neun Proben |
+| keine einzige Probe rendert die Seite | jetzt drei, eine davon prueft die MASKIERUNG eines Blocknamens aus der Datenbank |
+
+- Eine FREMDE Probe wurde rot, und sie hatte recht: `test_die_seite_hat_kein_formular` schnitt den Moderationsblock "bis zur MITGLIEDERmarke" - sie nannte
+  ihren Nachbarn. Mein Block kam dazwischen, und das Suchformular lag im Schnitt.
+  Geheilt wurde der SCHNITT (bis zur naechsten Verteilungsmarke), nicht die Seite.
+- Einspritzungen: 6 Faelle, 6 gefangen, jeder von der Probe, deren Name ihn nennt.
+- Proben 2323 -> 2343 (44 in der neuen Datei).
+- ENTSCHEIDUNG, die dir gehoert: Im Spiel steht `freimarken.blockbuch` auf
+  `default: op`, und die `plugin.yml` begruendet das mit Datenschutz ("wer wann wo
+  war ... die Vorarbeit fuer einen Einbruch"). Im Manager ist die Seite ab
+  **Moderator** offen - wie die Strafenseite, also dem Hausmuster folgend. Wenn
+  Bewegungsdaten dort eine hoehere Stufe brauchen, ist das eine Zeile.
+
 #### 27.11.2026: die Rechtekette - 31eg bis 31ek, und ein Angriff darauf
 
 Nach 31eg die naechste Frage: Ein Zweig ist DA - aber wer darf ihn benutzen?
@@ -2495,8 +2581,8 @@ derselben Lage**, keinen davon widerlegt:
 - GEBAUT: zweite Stufe `STUFE_SUPER_ADMIN` in `process_service`, an derselben Engstelle, durch die alle fuenf Sendewege gehen. `stufe_fuer_befehl` beantwortet WELCHE Stufe, `braucht_admin` bleibt die Frage "braucht das eine erhoehte Stufe" und behaelt seine vier Aufrufer.
 - Das Kuerzel `fm` steht mit in der Liste. Ohne es waere `/fm geld` der offene Weg - derselbe Grund, aus dem `pardon-ip` neben `pardon` steht.
 - OFFENE LUECKE, bewusst: Der Hauptname des Befehls kommt aus der Sprachdatei des Servers (`BundSatz.BEFEHL_FREIMARKEN`). Wer ihn dort umbenennt, steht nicht mehr in der Liste. Umbenennen kann nur, wer Serverdateien schreiben darf - dieselbe Vollmacht, gegen die hier nicht geschuetzt wird.
-- OFFEN, FUND 25.11.: `team` steht NICHT in `SUPER_ADMIN_ZWEIGE` (`process_service.py:1850`). Wer im Manager Konsolenrecht hat, aber kein Super-Admin ist, schickt `/freimarken team gib <sich> verwalter` und hat damit `freimarken.besitz` im Spiel - genau das Recht, das in der Liste zwei Zeilen hoeher steht. Im Spiel traegt der Weg zwei Riegel (`freimarken.team.vergeben` und "nur, wessen Rechte man selbst hat"), an der Konsole keinen: sie ist `null` und darf alles.
-- OFFEN: Die Konsole gibt NIE eine Antwort zurueck. `send_console_command` liefert hart `(True, "Befehl gesendet.")`, auch bei `UNBEKANNTER_SPIELER`, `NICHTS_ZU_BUCHEN` oder `NICHT_GEDECKT`. Eine Konten-Seite, die Erfolg meldet, meldet ihn also auch fuer eine nicht erfolgte Korrektur. Der Ausgang steht nur als Textzeile im Serverlog, hinter dem Wort `Ausgang `.
+- ~~OFFEN, FUND 25.11.: `team` steht NICHT in `SUPER_ADMIN_ZWEIGE`.~~ **BEHOBEN**, nachgesehen am 28.11.2026: Der Zweig steht dort mit EIGENER Begruendung (`process_service.py:1873`) - "vergibt Teamrollen und damit Rechte - ueber eine Verwalterrolle auch freimarken.besitz". Der Stand von damals war: `team` fehlte in `SUPER_ADMIN_ZWEIGE` (`process_service.py:1850`). Wer im Manager Konsolenrecht hat, aber kein Super-Admin ist, schickt `/freimarken team gib <sich> verwalter` und hat damit `freimarken.besitz` im Spiel - genau das Recht, das in der Liste zwei Zeilen hoeher steht. Im Spiel traegt der Weg zwei Riegel (`freimarken.team.vergeben` und "nur, wessen Rechte man selbst hat"), an der Konsole keinen: sie ist `null` und darf alles.
+- ~~OFFEN: Die Konsole gibt NIE eine Antwort zurueck.~~ **BEHOBEN**, nachgesehen am 28.11.2026: `_antwort_abwarten` wartet die Serverantwort ab und sagt, wenn nichts kam, dass das kein Beweis ist. Der Stand von damals war: `send_console_command` liefert hart `(True, "Befehl gesendet.")`, auch bei `UNBEKANNTER_SPIELER`, `NICHTS_ZU_BUCHEN` oder `NICHT_GEDECKT`. Eine Konten-Seite, die Erfolg meldet, meldet ihn also auch fuer eine nicht erfolgte Korrektur. Der Ausgang steht nur als Textzeile im Serverlog, hinter dem Wort `Ausgang `.
 - OFFEN, nur noch halb: Als Absender steht `CONSOLE` im Plugin-Protokoll, der Mensch nur im Manager-Audit. Das WARUM steht aber nicht mehr nirgends - `_sende` schreibt Befehl, Grund und "gesendet: ja/nein" ins Audit. Plan 12a.2 Regel 3 faellt auf zwei Buecher auseinander, aber keines fehlt.
 - ~~OFFEN: Goldmark laesst sich nicht korrigieren.~~ 23.11. GEBAUT: `/freimarken goldgeld <spieler> <betrag>`, zwei neue Gruende (`betreiber_goldgutschrift`/`-goldabzug`) im Goldbuch, Schranke eine Million statt einer Milliarde. Der Riegel ist der PARAMETERTYP (`bucheGold(Goldkasse ...)`), nicht ein zweiter Wurf. Im Manager: Waehrungsfeld auf der Kontenseite und `goldgeld` in SUPER_ADMIN_ZWEIGE unter BEIDEN Schluesseln - ohne das Kuerzel `fm` waere es ein Gelddruckrecht zum 800fachen Wert. Nebenbefund zur alten Zeile: `pruefeWaehrung` warf nie, weil kein Aufrufer die Goldkasse hereingab - der Wurf war die Mauer, nicht der Fehler.
 - Offen: die Geldwort-Tafel (VorlageTest 10e) sieht nur `\bMark\b` und ist fuer "Goldmark" blind. Eine Schwestertafel braucht dieselbe Aufzaehlung der getroffenen Texte wie die erste.

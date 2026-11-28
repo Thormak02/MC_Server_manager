@@ -74,7 +74,8 @@ class WirtschaftsstandTest {
                 Wechselwerte.VORGABE, Muenzwerte.VORGABE, Anmeldewerte.VORGABE,
                 Lotteriewerte.VORGABE, Wettbewerbswerte.VORGABE, Teamwerte.VORGABE,
                 Meldewerte.VORGABE, Strafwerte.VORGABE,
-                Einsichtswerte.VORGABE, Weltregelwerte.VORGABE);
+                Einsichtswerte.VORGABE, Weltregelwerte.VORGABE,
+                Verknuepfwerte.VORGABE);
     }
 
     /**

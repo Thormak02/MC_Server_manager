@@ -1,0 +1,338 @@
+"""Profil, Meldungen, Namen, Maskierung und die Pflichtseiten."""
+from __future__ import annotations
+
+import re
+from datetime import date, datetime, timezone
+
+import pytest
+
+from spielerseite import meldungen as M
+from spielerseite import namen as N
+from spielerseite import profil as P
+from spielerseite.datenbank import SATZ_NICHT_ERREICHBAR, DatenFehler
+from spielerseite.sitzung import COOKIE
+from spielerseite.tests.hilfen import (SPIELER_A, SPIELER_B, START, Attrappe, Uhr, baue,
+                                       hinweise, naiv, verknuepfe)
+
+PROFILSAETZE = {N.SQL_NAME, P.SQL_DABEI_SEIT, P.SQL_SPIELZEIT, P.SQL_RANG, P.SQL_MARK,
+                P.SQL_GOLDMARK, P.SQL_TAGESBONUS, P.SQL_BERUFE, P.SQL_PARZELLEN,
+                P.SQL_FREISTAEDTE, P.SQL_GRUNDSTUECKE, P.SQL_INSELN}
+LISTENSAETZE = {P.SQL_BERUFE, P.SQL_PARZELLEN, P.SQL_FREISTAEDTE, P.SQL_GRUNDSTUECKE,
+                P.SQL_INSELN}
+
+
+def _tafel(html: str, titel: str) -> str:
+    """Der Inhalt der Kennzahl-Tafel mit dieser Überschrift."""
+    treffer = re.search(r"<h2>" + re.escape(titel) + r"</h2>(.*?)</article>", html, re.S)
+    assert treffer, titel
+    return " ".join(treffer.group(1).split())
+
+
+def _profil(a, **antworten) -> str:
+    for sql, zeilen in antworten.items():
+        a.quelle.spiel[getattr(P, sql) if hasattr(P, sql) else getattr(N, sql)] = zeilen
+    antwort = a.client.get("/profil")
+    assert antwort.status_code == 200, antwort.text
+    return antwort.text
+
+
+# --- ohne Sitzung -------------------------------------------------------------------
+
+@pytest.mark.parametrize("pfad", ["/profil", "/meldungen"])
+def test_ohne_sitzung_geht_es_zur_verknuepfung(pfad):
+    a = baue()
+    antwort = a.client.get(pfad)
+    assert antwort.status_code == 303
+    assert antwort.headers["location"] == "/verknuepfen"
+    assert a.quelle.aufrufe == []
+
+
+# --- nur die eigenen Daten ------------------------------------------------------------
+
+def test_profil_fragt_nur_nach_der_kennung_der_sitzung():
+    a = baue()
+    client_a = a.client
+    client_b = a.neuer_client("10.0.0.2")
+    verknuepfe(a, SPIELER_A, client=client_a)
+    verknuepfe(a, SPIELER_B, client=client_b, code="WXYZ-6789")
+
+    for client, ich in ((client_a, SPIELER_A), (client_b, SPIELER_B)):
+        vorher = len(a.quelle.aufrufe)
+        # Ein Kennungsparameter in der Adresse ändert nichts.
+        andere = SPIELER_B if ich == SPIELER_A else SPIELER_A
+        assert client.get("/profil", params={"spieler": andere, "ich": andere}).status_code == 200
+        fragen = [z for z in a.quelle.aufrufe[vorher:] if z[0] == "frage"]
+        assert {z[1] for z in fragen} == PROFILSAETZE
+        assert len(fragen) == len(PROFILSAETZE)
+        for _, sql, werte, _ in fragen:
+            assert werte["ich"] == ich, sql
+            assert andere not in werte.values()
+
+
+def test_meldungen_fragen_nur_nach_der_kennung_der_sitzung():
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    assert a.client.get("/meldungen", params={"melder": SPIELER_B}).status_code == 200
+    [aufruf] = a.quelle.gefragt(M.SQL_MELDUNGEN)
+    assert aufruf[2]["ich"] == SPIELER_A
+    # Dieselbe Zahl im LIMIT und in der Lesefunktion.
+    assert aufruf[2]["grenze"] == aufruf[3] == M.GRENZE + 1
+
+
+def test_meldungsseite_schreibt_nichts_ins_spielschema():
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    a.quelle.spiel[M.SQL_MELDUNGEN] = [{"nummer": 1, "grund": "x", "stand": "OFFEN",
+                                        "vermerk": "", "gemeldet_am": naiv(START),
+                                        "erledigt_am": None}]
+    vorher = len(a.quelle.aufrufe)
+    a.client.get("/meldungen")
+    neu = a.quelle.aufrufe[vorher:]
+    # Nur die Sitzungspflege im EIGENEN Schema schreibt; ins Spielschema nur SELECT.
+    assert all(z[1].startswith("SELECT ") for z in neu if z[0] == "frage")
+    assert {z[0] for z in neu} <= {"frage", "frage_eigen", "schreibe_eigen"}
+    assert all("meldungen" not in z[1] for z in neu if z[0] == "schreibe_eigen")
+
+
+# --- Inhalt des Profils ---------------------------------------------------------------
+
+def test_profil_zeigt_name_rang_und_konten():
+    a = baue(unterste_stufe="Neuling")
+    verknuepfe(a, SPIELER_A)
+    html = _profil(a,
+                   SQL_NAME=[{"name": "Thormak"}],
+                   SQL_DABEI_SEIT=[{"angenommen_am": datetime(2026, 1, 5, 12, 0)}],
+                   SQL_SPIELZEIT=[{"heute": 1800, "gesamt": 7260, "taetig_heute": 600,
+                                   "taetig_gesamt": 3600}],
+                   SQL_MARK=[{"mark": 1234567}])
+    assert "<h1>Thormak</h1>" in html
+    assert "Dabei seit 05.01.2026" in html
+    assert _tafel(html, "Rang").startswith('<p class="wert">Neuling</p>')
+    assert "2 Std. 1 Min." in _tafel(html, "Spielzeit")
+    assert "davon aktiv 1 Std." in _tafel(html, "Spielzeit")
+    assert "30 Min." in _tafel(html, "Heute")
+    assert "1.234.567" in _tafel(html, "Mark")
+    assert "keins" in _tafel(html, "Goldmark")
+
+
+@pytest.mark.parametrize("schluessel, wort", [("siedler", "Siedler"), ("buerger", "Bürger")])
+def test_rang_mit_zeile(schluessel, wort):
+    a = baue(rangnamen={"buerger": "Bürger"})
+    verknuepfe(a, SPIELER_A)
+    html = _profil(a, SQL_RANG=[{"rang": schluessel,
+                                 "erreicht_am": datetime(2026, 2, 1, 9, 0)}])
+    tafel = _tafel(html, "Rang")
+    assert '<p class="wert">' + wort + "</p>" in tafel
+    # 09:00 UTC ist im Februar 10:00 in Berlin.
+    assert "seit 01.02.2026, 10:00 Uhr" in tafel
+
+
+def test_mark_und_goldmark_getrennt_und_kein_goldkonto_ist_keins():
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    html = _profil(a, SQL_MARK=[{"mark": 1000}], SQL_GOLDMARK=[{"goldmark": 5}])
+    assert "1.000" in _tafel(html, "Mark") and "5 <span" in _tafel(html, "Goldmark")
+    assert "1.005" not in html
+
+    # Gleicher Aufbau, nur die Goldkasse anders: keine Zeile ist "keins", 0 ist 0.
+    for zeilen, erwartet in (([], "keins"), ([{"goldmark": 0}], "0 <span")):
+        a = baue()
+        verknuepfe(a, SPIELER_A)
+        html = _profil(a, SQL_MARK=[{"mark": 1000}], SQL_GOLDMARK=zeilen)
+        assert erwartet in _tafel(html, "Goldmark")
+
+
+def test_heute_ist_das_ortsdatum_der_eingestellten_zone():
+    # 23:30 UTC am 10.03. ist in Berlin (MEZ) schon der 11.03. - nur die Zone ist anders.
+    spaet = datetime(2026, 3, 10, 23, 30, tzinfo=timezone.utc)
+    for zone, erwartet in (("Europe/Berlin", date(2026, 3, 11)), ("UTC", date(2026, 3, 10))):
+        a = baue(uhr=Uhr(spaet), zeitzone=zone)
+        verknuepfe(a, SPIELER_A)
+        a.client.get("/profil")
+        [aufruf] = a.quelle.gefragt(P.SQL_SPIELZEIT)
+        assert aufruf[2]["heute"] == erwartet, zone
+
+
+def test_jede_liste_traegt_dieselbe_grenze_im_limit_und_in_der_lesefunktion():
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    a.client.get("/profil")
+    listen = [z for z in a.quelle.gefragt() if z[1] in LISTENSAETZE]
+    assert {z[1] for z in listen} == LISTENSAETZE
+    for _, sql, werte, grenze in listen:
+        assert "LIMIT :grenze" in sql
+        assert werte["grenze"] == grenze == P.LISTE + 1
+
+
+def test_volle_liste_wird_als_gekuerzt_gemeldet(monkeypatch):
+    monkeypatch.setattr(P, "LISTE", 2)
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    berufe = [{"beruf": b, "geaendert_am": datetime(2026, 1, 1)} for b in ("angler", "bauer", "jaeger")]
+    html = _profil(a, SQL_BERUFE=berufe)
+    assert "Angler" in html and "Bauer" in html and "Jaeger" not in html
+    assert "Gekürzt auf die ersten Einträge: Berufe." in html
+    # Gegenrichtung: genau LISTE Zeilen sind nicht gekürzt.
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    assert "Gekürzt" not in _profil(a, SQL_BERUFE=berufe[:2])
+
+
+def test_kinder_einer_gruppe_zaehlen_zur_gruppe():
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    zeit = datetime(2026, 1, 1)
+    html = _profil(a, SQL_PARZELLEN=[
+        {"id": 10, "welt": "marktstadt", "x": None, "z": None, "art": "gruppe",
+         "eltern_id": None, "name": None, "erworben_am": zeit},
+        {"id": 11, "welt": "marktstadt", "x": 1, "z": 2, "art": "parzelle",
+         "eltern_id": 10, "name": None, "erworben_am": zeit},
+        {"id": 12, "welt": "marktstadt", "x": 1, "z": 3, "art": "parzelle",
+         "eltern_id": 10, "name": None, "erworben_am": zeit},
+        {"id": 13, "welt": "marktstadt", "x": 5, "z": 6, "art": "parzelle",
+         "eltern_id": None, "name": None, "erworben_am": zeit},
+    ])
+    assert "Gruppe aus 2 Feldern" in html
+    assert html.count("<td>Parzelle</td>") == 1
+    assert "<td>5/6</td>" in html and "<td>1/2</td>" not in html
+
+
+def test_inseln_mit_stufe_und_punkten_nur_fuer_wolkenwerder():
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    zeit = datetime(2026, 1, 1)
+    html = _profil(a, SQL_INSELN=[
+        {"id": 1, "art": "wolke", "welt": "wolkenwerder", "name": None, "erworben_am": zeit,
+         "punkte": 1500, "stufe": 3},
+        {"id": 2, "art": "werder", "welt": "hafenwerder", "name": None, "erworben_am": zeit,
+         "punkte": None, "stufe": 0},
+    ])
+    zeilen = re.findall(r"<tr>(.*?)</tr>", html.split("<h2>Inseln</h2>")[1], re.S)
+    wolke = " ".join(zeilen[1].split())
+    werder = " ".join(zeilen[2].split())
+    assert "Wolkenwerder" in wolke and "<td>3</td>" in wolke and "<td>1.500</td>" in wolke
+    assert "Hafenwerder" in werder and werder.count("<td>–</td>") == 2
+
+
+def test_grundstueck_mit_stadtname():
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    html = _profil(a, SQL_GRUNDSTUECKE=[
+        {"id": 7, "welt": "freistaedte", "von_x": 0, "von_z": 0, "bis_x": 1, "bis_z": 2,
+         "erworben_am": datetime(2026, 1, 1), "stadt_id": 4, "stadt": "Neuhafen"}])
+    assert "<td>Neuhafen</td><td>6 Zellen</td>" in html
+
+
+def test_name_faellt_auf_die_ersten_acht_zeichen_zurueck():
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    html = _profil(a, SQL_NAME=[])
+    assert "<h1>" + SPIELER_A[:8] + "</h1>" in html
+
+
+def test_spielername_mit_script_erscheint_maskiert():
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    html = _profil(a, SQL_NAME=[{"name": "<script>alert(1)</script>"}])
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+    assert "<script>alert" not in html
+
+
+def test_meldegrund_erscheint_maskiert_und_stand_als_wort():
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    a.quelle.spiel[M.SQL_MELDUNGEN] = [
+        {"nummer": 4, "grund": "<b>Griefing</b>", "stand": "IN_ARBEIT",
+         "vermerk": "<i>schaue ich mir an</i>", "gemeldet_am": naiv(START), "erledigt_am": None}]
+    html = a.client.get("/meldungen").text
+    assert "&lt;b&gt;Griefing&lt;/b&gt;" in html and "<b>Griefing" not in html
+    assert "&lt;i&gt;schaue" in html
+    assert ">in Arbeit<" in html
+
+
+def test_volle_meldungsliste_wird_als_gekuerzt_gemeldet(monkeypatch):
+    monkeypatch.setattr(M, "GRENZE", 2)
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    a.quelle.spiel[M.SQL_MELDUNGEN] = [
+        {"nummer": n, "grund": "g" + str(n), "stand": "OFFEN", "vermerk": "",
+         "gemeldet_am": naiv(START), "erledigt_am": None} for n in (3, 2, 1)]
+    html = a.client.get("/meldungen").text
+    assert "Gezeigt sind die neuesten 2 Meldungen." in html
+    assert "g3" in html and "g2" in html and "g1" not in html
+
+
+# --- wenn die Datenbank fehlt -----------------------------------------------------------
+
+def test_profil_ohne_datenbank_zeigt_einen_satz():
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    a.quelle.spiel[P.SQL_RANG] = DatenFehler(SATZ_NICHT_ERREICHBAR, "Probe")
+    antwort = a.client.get("/profil")
+    assert antwort.status_code == 200
+    assert hinweise(antwort.text) == [SATZ_NICHT_ERREICHBAR]
+
+
+@pytest.mark.parametrize("pfad", ["/profil", "/meldungen"])
+def test_sitzungspruefung_ohne_datenbank_zeigt_einen_satz(pfad):
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    a.quelle.eigen_fehler = DatenFehler(SATZ_NICHT_ERREICHBAR, "Probe")
+    antwort = a.client.get(pfad)
+    assert antwort.status_code == 200
+    assert hinweise(antwort.text) == [SATZ_NICHT_ERREICHBAR]
+
+
+# --- Namen für die öffentlichen Listen ----------------------------------------------------
+
+def test_namen_fuer_viele_kennungen(monkeypatch):
+    quelle = Attrappe()
+    quelle.spiel[N.SQL_NAMEN.format(platzhalter=":k0, :k1, :k2")] = [
+        {"spieler": SPIELER_A, "name": "Anna"}]
+    kennungen = [SPIELER_B, SPIELER_A, "33333333-cccc-4ccc-8ccc-333333333333"]
+    namen = N.namen_fuer(quelle, kennungen)
+    assert namen == {SPIELER_A: "Anna", SPIELER_B: SPIELER_B[:8],
+                     "33333333-cccc-4ccc-8ccc-333333333333": "33333333"}
+    [aufruf] = quelle.gefragt()
+    assert aufruf[3] == 3 and set(aufruf[2].values()) == set(kennungen)
+
+    # In Teilen: dieselbe Zahl als Teilgröße und als Grenze.
+    monkeypatch.setattr(N, "JE_ABFRAGE", 2)
+    quelle = Attrappe()
+    N.namen_fuer(quelle, kennungen)
+    assert [(len(z[2]), z[3]) for z in quelle.gefragt()] == [(2, 2), (1, 1)]
+
+
+# --- Rahmen und Pflichtseiten -------------------------------------------------------------
+
+def test_navigation_zeigt_verknuepfen_oder_profil():
+    a = baue()
+    html = a.client.get("/").text
+    assert 'href="/verknuepfen"' in html and 'href="/profil"' not in html
+    a.client.cookies.set(COOKIE, "irgendwas", domain="testserver.local")
+    html = a.client.get("/").text
+    assert 'href="/profil"' in html
+
+
+@pytest.mark.parametrize("pfad", ["/", "/datenschutz", "/verknuepfen", "/gibt-es-nicht"])
+def test_impressum_und_datenschutz_im_fuss_jeder_seite(pfad):
+    a = baue(impressum="https://impressum.probe/impressum.html")
+    html = a.client.get(pfad).text
+    fuss = html.split('<footer class="fuss">')[1]
+    assert 'href="https://impressum.probe/impressum.html">Impressum</a>' in fuss
+    assert 'href="/datenschutz">Datenschutz</a>' in fuss
+
+
+def test_datenschutz_nennt_was_die_seite_tut():
+    a = baue(sitzung_leerlauf_tage=9, sitzung_hoechstdauer_tage=33, codes_aufbewahren_tage=4,
+             bremse_fenster_sekunden=1200, impressum="https://impressum.probe/i.html")
+    html = a.client.get("/datenschutz").text
+    text = " ".join(re.sub(r"<[^>]+>", " ", html).split())
+    for stelle in ("Stand: 28.11.2026", "fm_sitzung", "Art. 15", "Art. 21", "Niedersachsen",
+                   "BlueMap", "Positionen der gerade eingeloggten Spieler", "Arbeitsspeicher",
+                   "Keine Zugriffsprotokolle", "Cloudflare", "nicht über Cloudflare",
+                   "Bannliste mit Spielername, Grund und Zeitraum", "Teamliste",
+                   "Städteverzeichnis", "keine fremden Schriften oder Skripte",
+                   "nach 9 Tagen ohne Nutzung", "nach 33 Tagen", "4 Tage", "20 Minuten"):
+        assert stelle in text, stelle
+    assert 'href="https://impressum.probe/i.html"' in html

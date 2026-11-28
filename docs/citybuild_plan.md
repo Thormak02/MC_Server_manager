@@ -116,7 +116,9 @@ möglich bleibt ([Abschnitt 14](#14-wachstum)).
 ### 3.1 Adresse
 
 Vorerst eine Subdomain der Hauptadresse — Standard bleibt `mc.friedrich-dietrich.de`,
-Freimarken hängt als eigener Hostname darunter. [entschieden]
+Freimarken hängt als eigener Hostname darunter. [entschieden] Die Spielerseite heißt
+`die-freimarken.mc.friedrich-dietrich.de` ([12b.6](#12b6-bauplan-für-schritt-17-entschieden-28112026),
+entschieden 28.11.2026).
 
 Perspektivisch bekommt Freimarken eine **eigene Domäne**; der Manager soll das je Server
 und je Umgebung können (siehe TODO). Drei Dinge hängen daran und sind beim Umstellen zu
@@ -2846,6 +2848,10 @@ Kurs, zu dem sie stattfanden. Sonst erzählt der Wirtschaftsbericht aus
 
 ### 12a.5 Zahlungen und Mitgliedschaften
 
+> Bis ein Zahlungsdienst angebunden ist, meldet der Betreiber die Zahlung selbst: Er
+> bestätigt sie auf der Seite Bestellungen im Manager, Schritt 1 entfällt. Siehe
+> [12b.7](#12b7-der-shop-ohne-abo-entschieden-28112026).
+
 Der Manager ist die richtige Stelle dafür — er hat eine öffentliche Adresse, einen
 Zeitplaner und läuft auch dann, wenn der Spielserver schläft.
 
@@ -2924,6 +2930,9 @@ Geldmenge je Spieler über Monate steigt, greifen die Senken aus
 
 ### 12b.4 Shop und Kündigung
 
+> Gilt erst mit einem angebundenen Zahlungsdienst. Bis dahin läuft der Shop von Hand und
+> ohne Abo, siehe [12b.7](#12b7-der-shop-ohne-abo-entschieden-28112026).
+
 - Der Shop zeigt Goldmark-Pakete und die beiden Mitgliedschaften.
 - **Ausgelöst** wird der Kauf auf der Spielerseite, **abgewickelt** über den
   Zahlungsanbieter, **gebucht** im Manager (Webhook, siehe
@@ -2945,6 +2954,170 @@ Geldmenge je Spieler über Monate steigt, greifen die Senken aus
   nicht aus dem Spiel. Nur der Verknüpfungscode braucht einen laufenden Server.
 - Inhalte von Spielern (Stadtbeschreibung, Galerie) sind **nicht vertrauenswürdig**:
   escapen, Bildgrößen begrenzen, Meldefunktion, und keine Verweise ohne Prüfung.
+
+### 12b.6 Bauplan für Schritt 17 [entschieden 28.11.2026]
+
+**Adresse und Betrieb**
+
+- Hostname **`die-freimarken.mc.friedrich-dietrich.de`**, **ohne** Cloudflare-Proxy: Der
+  bestehende `*.mc`-Eintrag löst ihn schon auf, Caddy holt das Zertifikat selbst. Mit
+  Proxy ginge es nicht — das kostenlose Cloudflare-Zertifikat deckt nur eine Ebene unter
+  der Domäne ab. Die DNS-Zone liegt inzwischen bei Cloudflare, nicht bei IONOS.
+- Caddy bekommt einen zweiten Block: `/karte/*` geht an BlueMap auf `127.0.0.1:8100`,
+  alles andere an die Spielerseite auf `127.0.0.1:8001`.
+- Eigener Prozess `uvicorn spielerseite.main:app` auf `127.0.0.1:8001`, eigene geplante
+  Aufgabe, **nicht** als SYSTEM. Die Kommandozeile enthält nie `app.main` — die Stopp- und
+  Neustartwege des Managers beenden jeden Prozess, auf den dieses Muster passt.
+- Eigenes Paket `spielerseite/` neben `app/`, eigene `requirements.txt`, eigene Proben
+  unter `spielerseite/tests/` mit eigenem `conftest.py`. **Kein `import app.`** — schon
+  der Import baut eine Engine auf die Manager-SQLite und liest dessen `.env`.
+
+**Datenbank**
+
+- Eigener Benutzer `spielerseite`: `SELECT` **je Tabelle einzeln** auf die Spieldaten,
+  ausdrücklich nicht auf `abholfach`, `blockbuch`, `kistenshop`, `kistenshop_freigabe` und
+  `ladenmiete`. Alle Rechte auf das eigene Schema `spielerseite`, für Proben
+  `spielerseite_test`. Zugangsdaten in `data/spielerseite/zugang.properties`, nie im Repo.
+- Die eigenen Tabellen legt die Seite selbst an, mit eigener Schrittliste. Sie stehen
+  **nicht** in `Datenbank.SCHRITTE` — sonst legt das Plugin sie an und versioniert sie.
+- Das Plugin bekommt zwei Schemaschritte:
+  - `spielernamen` (spieler, name, zuletzt), beim Beitritt geschrieben. Ohne sie zeigt
+    jede Liste der Seite nur Kennungen, denn keine Plugin-Tabelle führt einen Namen.
+  - `verknuepfcodes` (code_hash, spieler, ausgestellt_am, gilt_bis). `/verknuepfen`
+    schreibt den SHA-256 des Codes, **nie den Klartext**: Der Manager liest mit vollen
+    Rechten mit, und Datenbanksicherungen liegen auf der NAS. Ein neuer Code ersetzt den
+    alten desselben Spielers, der Tageslauf räumt abgelaufene.
+- **Einlösen** liest den Code aus `verknuepfcodes` und trägt seinen Hash in die eigene
+  Tabelle `eingeloeste_codes` ein, Primärschlüssel ist der Hash. So ist der Code
+  einmalig, ohne dass die Seite in eine Tabelle des Plugins schreibt.
+
+**Anmeldung**
+
+- `/verknuepfen` antwortet mit `XXXX-XXXX` aus 32 eindeutigen Zeichen (ohne 0, O, 1, I),
+  gültig `verknuepfung.frist-minuten` Minuten, ab Werk 10.
+- Sitzung: ein zufälliges Token im Cookie (`HttpOnly`, `Secure`, `SameSite=Lax`), in der
+  Tabelle nur sein Hash. Sie endet nach Leerlauf und nach einer festen Höchstdauer.
+- Die Code-Eingabe wird je Adresse gebremst, im Speicher des Prozesses — keine
+  IP-Adresse in der Datenbank. Die Same-Origin-Prüfung gilt für **jeden** POST, auch vor
+  der Anmeldung: Die Code-Eingabe ist selbst einer.
+
+**Seiten in Schritt 17**
+
+- Öffentlich: Start, Ranglisten, Städteverzeichnis (Liste und je Stadt eine Seite),
+  Bannliste, Teamliste, Karte, Datenschutz, Impressum.
+- Nach der Verknüpfung: Profil, eigener Meldungsstand, Abmelden.
+- **Ranglisten**: aktive Spielzeit (heute, 7 Tage, 30 Tage, gesamt), Vermögen in Mark —
+  ohne Stadtkassen, die in derselben Tabelle stehen; Goldmark ist gekaufte Währung und
+  nicht öffentlich —, Wolkenwerder-Inseln in derselben Reihenfolge wie im Spiel,
+  Freistädte nach Bürgerzahl.
+- **Profil**: Spielzeit, Rang und seit wann, Mark und Goldmark getrennt, aktive Berufe,
+  Parzellen, Städte und Grundstücke, Inseln, Tagesbonus-Serie, eigene Meldungen.
+- **Bannliste**: Name, Grund, seit, bis. Es gelten dieselben Banne wie in
+  `MariaStrafen.GELTENDE_ALLE`, also auch befristete, und **ohne** den, der verhängt hat.
+  Die Teamliste steht ohne Vergabezeit und ohne Vergeber.
+- Das **Städteverzeichnis** zeigt nur, was die Datenbank schon hat. Beschreibung und Bild
+  des Besitzers kommen später, zusammen mit Galerie und Meldefunktion.
+
+**Nicht in Schritt 17, und warum**
+
+- *Fortschritt zum nächsten Rang*: Er steht nur in der Messung des Plugins. Die Seite
+  bräuchte einen Stand, den das Plugin schreibt — sie rechnet ihn nicht nach, das wäre ein
+  zweiter Weg zur selben Regel.
+- *Berufe mit Stufen, Beruf-Bestenlisten*: Es gibt keine Berufsstufen.
+- *Mitgliedschaft im Profil*: Sie liegt in der Datenbank des Managers. Schritt 18.
+- *Bündnisse*: noch nicht gebaut.
+- *Entbannungsantrag*: Er braucht zuerst einen Weg für jemanden, der nicht auf den
+  Server kommt und sich darum keinen Code holen kann.
+- *Lage einer Stadt auf der Karte*: Raster in Blöcke umrechnen kann nur das Plugin.
+
+**Karte**
+
+- **BlueMap 5.29** (Paper 26.1.1 bis 26.3, MIT), installiert über die Inhalte-Seite des
+  Managers. `accept-download: true` — zugestimmt am 28.11. Gerendert werden `altfurt`,
+  `marktstadt`, `freistaedte`, `hafenwerder`, `wolkenwerder` und `hochwald`. Die
+  **Live-Spielermarker sind an**, und das steht in der Datenschutzerklärung. Der
+  Webserver von BlueMap lauscht nur auf `127.0.0.1:8100`.
+
+**Pflichtseiten**
+
+- *Impressum*: Verweis auf `https://friedrich-dietrich.de/impressum.html`. Dort sollte
+  stehen, dass es auch für die Spielerseite gilt.
+- *Datenschutz*: eine eigene Seite nach dem Aufbau der Hauptseite. Deren Erklärung sagt
+  ausdrücklich „keine Cookies, nur statische Seiten“ und deckt die Spielerseite darum
+  nicht ab. Der Verantwortliche steht per Verweis aufs Impressum da — keine Anschrift im
+  öffentlichen Repo.
+
+### 12b.7 Der Shop ohne Abo [entschieden 28.11.2026]
+
+Bis ein Zahlungsdienst angebunden ist, läuft **alles von Hand über das PayPal des
+Betreibers**. Erst wenn die Zahlung über die Seite läuft, kommen echte Abos — dann gilt
+wieder [12b.4](#12b4-shop-und-kündigung) mit Kündigungsschaltfläche.
+
+**Was verkauft wird**
+
+| Art | Inhalt |
+|---|---|
+| **Goldmark-Pakete** | 1 € = 5 Goldmark, ab 10 € 10 % mehr ([8.1](#81-zwei-währungen-entschieden)). Kosmetik kauft man damit im Münzhaus, damit alles erspielbar bleibt. |
+| **Förderer, Stifter** | 10 € bzw. 20 € für **feste 30 Tage, kein Abo**. Verlängern heißt neu kaufen, die Tage werden angehängt. Nichts wird abgebucht, nichts muss gekündigt werden. |
+| **Geschenk** | Jedes Paket und jede Mitgliedschaft auch für einen anderen Spieler, genannt per Spielername. |
+| **Gutscheincode** | Ein Goldmark-Paket als Code zum Weitergeben, auch außerhalb des Spiels. Eingelöst wird im Spiel mit `/gutschein`. |
+| **Kaffeekasse** | Freiwillige Unterstützung ohne Gegenleistung, ab 1 €. Ein **Kostenbalken** zeigt, wie viel der Serverkosten im laufenden Monat gedeckt ist; die Kosten trägt der Betreiber im Manager ein. |
+
+**Sortiment und Preise pflegt der Betreiber im Manager** (Seite Shop), ebenso PayPal-Link,
+QR-Code, Bearbeitungszeit, Monatskosten und den Shop-Schalter. Gespeichert wird das in
+Tabellen der Spielerseite, die **nur der Manager schreibt**; ab Werk mit den Preisen aus
+8.1. Jede Bestellung hält den Preis und den Inhalt fest, die sie gezeigt hat — eine
+spätere Preisänderung trifft keine offene Bestellung. **Nie verkauft**: Kits,
+Gegenstände mit Spielwert, Lootboxen ([8.3](#83-was-echtgeld-kaufen-darf-entschieden),
+[8.4](#84-warum-das-die-zusage-nicht-bricht)).
+
+**Der Ablauf**
+
+1. Ein **verknüpfter** Spieler wählt auf der Seite, gibt beim ersten Kauf seine Mailadresse
+   an, bestätigt AGB und Widerruf und klickt „zahlungspflichtig bestellen“.
+2. Die Seite legt eine **Bestellung** mit Bestellnummer an (eigene Tabelle) und zeigt den
+   Betrag, den Link zum PayPal des Betreibers, den QR-Code und die Bitte, die Bestellnummer
+   in die Mitteilung zu schreiben. Dazu die Bearbeitungszeit.
+3. Der **Manager** sieht die neue Bestellung spätestens nach einer Minute. Er schickt dem
+   Käufer die Eingangsbestätigung und meldet sie dem Betreiber **per Mail und als Push
+   über ntfy**. Ein Zähler im Menü zeigt die offenen Bestellungen.
+4. Der Betreiber sieht die Zahlung und bestätigt sie auf der Seite **Bestellungen im
+   Manager**.
+5. Der **Manager** schaltet frei: Goldmark und Gutscheine über einen Konsolenbefehl an das
+   Plugin, das bucht — wie jede Gutschrift im [Buchungsbuch](#86-das-buchungsbuch-erledigt-02112026),
+   mit eigenem Buchungsgrund. Mitgliedschaften legt er wie heute an und spiegelt sie in die
+   Tabelle der Seite, damit dort das Abzeichen steht.
+6. Der Manager schickt die Mail „freigeschaltet“, beim Gutschein mit dem Code.
+
+**Die Spielerseite fasst nie Geld an** und hält keinen Postfachzugang: Sie legt nur die
+Bestellung an. Mails, Meldungen und Freischaltung kommen aus dem Manager, das Plugin
+spricht nie mit PayPal, und gebucht wird nur im Buchungsbuch — wie in
+[12a.5](#12a5-zahlungen-und-mitgliedschaften). Der **Meldeweg** (Mail an den Betreiber,
+Push über ntfy) sitzt im Manager und dient später auch für Absturz, Start und Stopp.
+
+**Gutscheine.** Den Code zieht der Manager beim Freischalten und mailt ihn selbst. Das
+Plugin bekommt per Konsolenbefehl nur seinen Hash und legt ihn in einer eigenen Tabelle
+an. Der Klartext steht in **keiner** Tabelle. Ein Gutschein verfällt nicht.
+
+**Der Shop öffnet erst**, wenn vier Dinge stehen: der Shop-Schalter im Manager, die
+freigegebenen Rechtstexte (bis dahin als **Entwurf** gekennzeichnet), ein im Manager
+eingerichtetes Postfach und der PayPal-Link. Vorher zeigt er das Sortiment ohne
+Bestellknopf.
+
+**Rechtstexte** (Entwurf von Claude, Prüfung durch den Betreiber): AGB, Widerrufsbelehrung
+mit Formular, ausdrückliche Zustimmung zum Erlöschen des Widerrufsrechts bei digitalen
+Inhalten, Preisangabe als Kleinunternehmer, Bestellknopf „zahlungspflichtig bestellen“,
+Hinweis für Minderjährige, Ergänzung der Datenschutzerklärung (Mailadresse, Bestelldaten,
+PayPal, Postfach, Aufbewahrungsfristen). Jede Bestellung speichert, **welche Fassung** der
+Texte bestätigt wurde. Auf jeder Seite steht, dass der Server nicht von Mojang oder
+Microsoft betrieben wird.
+
+**Vor dem ersten Verkauf zu prüfen**:
+
+- Mojangs Usage Guidelines im Original. Drittquellen zählen zusätzliche Homes und größere
+  Grundstücke teils schon zu den gekauften Vorteilen — genau das enthalten Förderer und
+  Stifter nach [9](#9-ränge-entschieden).
+- Zahlungen als „Waren und Dienstleistungen“, nicht „Freunde und Familie“.
 
 ---
 
@@ -3104,10 +3277,11 @@ Jeder Schritt endet mit etwas, in dem man herumlaufen kann. Keine Fristen.
 | 13 | ~~Bürgeramt-Anmeldung, Rundgang, Menüs, Sprachdatei, Farbwelt~~ **gebaut 21.11.2026** in vier Teilen: A Farbwelt, B Menü/Regeln/Hilfe, C Bürgeramt-Anmeldung, D Rundgang | ~~ein Neuling kommt ohne Hilfe zur ersten Parzelle~~ — acht Farbrollen statt fester Farben (ein Satz nennt die Rolle, nie einen Wert), `/menu` mit elf Einträgen und Rechtefilter, `/regeln` als Fenster oder Chat, `/hilfe` mit zwanzig Befehlen in sechs Gruppen, die Annahme der Regeln als `confirmation` mit zwei Knöpfen und einer FASSUNG (wer sie ändert, lässt alle neu zustimmen), der Rundgang als Weg mit Stationen und als sechste Rangbedingung. 4.787 Proben. *Offen ist Handarbeit: die zehn Platzhalterbauten in Altfurt — erst danach bekommt der Rundgang seine Stationen (`rundgang.stationen`) und die Siedlerstufe ihre Zeile* |
 | 14 | ~~Kleine Spiele in Altfurt~~ **Lotterie und Angelwettbewerb gebaut 22.11.2026** | ~~Parkour, Lotterie, Angelwettbewerb laufen~~ — zwei von drei: **Lotterie** (erstes Los am Tag gratis, dann exponentiell; Gewinne mit Gewichten in Mark, Goldmark und Gegenständen, Kosmetik als benannter Gegenstand) und **Angelwettbewerb** (tägliches Zeitfenster aus der Datei, Startgeld in den Topf plus einstellbarem Zuschuss, Punkte je Fang, Siegerliste und Preise). Beide sind **Senken**: Die Lotterie bringt im Mittel 361 Mark je Los und kostet ab dem dritten 1.000; der Wettbewerb verteilt ab Werk genau das, was eingezahlt wurde. *Offen: der **Parkour** — er braucht einen gebauten Ort und wartet auf Altfurt (Schritt 13). Und der Ort für Losschalter und Anmeldung.* |
 | 15 | Spielerhandel, Haustiere, Live-Karte, Event-Kalender | siehe [Anhang B](#anhang-b-übernommen-aus-dem-vorbild-entschieden) |
-| 16 | Mitgliedschaften: Zahlungsanbieter, Webhook, Ablaufprüfung | eine Mitgliedschaft läuft ab und entzieht sauber, ohne Besitz anzufassen |
-| 16a | **Moderation**: Rollen, Melden, Stummschalten, Bannen mit Grund, Protokoll — **Teil A Teamrollen, Teil B Strafen und Teil C Melden gebaut 25.11.2026** | ~~eine Meldung wird angelegt, bearbeitet und beantwortet~~ **erfüllt mit Teil C** — *Teil A: Rollen als Liste in der `config.yml` (ab Werk die fünf aus [12c.2](#12c2-teamrollen-im-spiel)), `/team` mit fünf Zweigen, Vergabe mit Zeit und Vergeber. **Der tragende Riegel: eine Rolle vergibt nur, wer jedes ihrer Rechte selbst hat** — sonst macht ein Moderator einen Komplizen zum Verwalter und hat über ihn `freimarken.besitz`. Rang- und Rollenrechte in **einem** Zug (`Rechtebuendel`), weil Bukkits Anhängsel ersetzt und nicht ergänzt. Teil C: `/melden <spieler> <grund>` für jeden, `/meldung` mit sechs Zweigen für Moderatoren. **Die Rückmeldung ist als ZUSTAND gebaut und nicht als Chatzeile** — ein Moderator erledigt eine Meldung um drei Uhr nachts, und eine Zeile ginge an niemanden; die `Meldewache` liefert sie beim Beitritt nach, in der Folge lesen–senden–vermerken. Zwei Antwortsätze, nicht einer: wer „wurde bearbeitet" liest, weiß nicht, ob man ihm geglaubt hat. Der Riegel gegen zwei Moderatoren an derselben Meldung steht in der WHERE-Bedingung, nicht in Java. 5.640 Proben grün, Startlauf durch. Teil B: `/strafe` mit den Arten als Zweigen, `/bannliste` für jeden. **Der tragende Riegel ist die DAUER, und er braucht zwei Fänger** — die Strafe ohne Ende UND die zu lange: Wer nur auf „unbegrenzt“ prüft, hat einen Moderator, der `3650d` tippt, und das ist formal befristet und praktisch endgültig. Die Grenze steht je Art in der `config.yml` und ist die Linie aus [12c.2](#12c2-teamrollen-im-spiel) zwischen Moderator und Verwalter; die Absage nennt sie. **Wer im Team ist, wird nur vom Team gestraft** — und ob er es ist, sagt die Teamtabelle und nicht Bukkit: Der Betroffene kann offline sein, und offline hat niemand Rechte. Ohne die `Strafwache` wäre alles davon unsichtbar wirkungslos; die mitgesperrten Befehle sind die Lücke, die eine Stummschaltung sonst wertlos macht. Bei einer Datenbankstörung kommt der Spieler HEREIN, mit Warnung — die Gegenrichtung wäre ein Server, der bei einer Störung für alle zu ist. 5.937 Proben grün, drei Startläufe durch. **Nach dem Bau gegengelesen, und das war nötig: neun echte Lücken** — darunter, dass der Bestrafte seine EIGENE Strafe aufhob, und dass Verhängen und Aufheben mit zwei verschiedenen Begriffen von „dauerhaft“ rechneten. Alle behoben, jede mit einer eigenen Probe, und jede Probe durch eine Einspritzung geprüft. **Offen: Teil D Einsehen, Teil E Protokoll im Manager — und der Spieltest zu zweit, der ein Konto OHNE Rechte braucht*** |
+| 16 | ~~Mitgliedschaften: Zahlungsanbieter, Webhook, Ablaufprüfung~~ **Ablaufprüfung gebaut 26.11.2026** — Webhook und Zahlungsanbieter vorerst nicht, die Mitgliedschaft wird im Manager von Hand eingetragen | ~~eine Mitgliedschaft läuft ab und entzieht sauber, ohne Besitz anzufassen~~ **erfüllt** |
+| 16a | **Moderation**: Rollen, Melden, Stummschalten, Bannen mit Grund, Protokoll — **Teil A Teamrollen, Teil B Strafen und Teil C Melden gebaut 25.11.2026** | ~~eine Meldung wird angelegt, bearbeitet und beantwortet~~ **erfüllt mit Teil C** — *Teil A: Rollen als Liste in der `config.yml` (ab Werk die fünf aus [12c.2](#12c2-teamrollen-im-spiel)), `/team` mit fünf Zweigen, Vergabe mit Zeit und Vergeber. **Der tragende Riegel: eine Rolle vergibt nur, wer jedes ihrer Rechte selbst hat** — sonst macht ein Moderator einen Komplizen zum Verwalter und hat über ihn `freimarken.besitz`. Rang- und Rollenrechte in **einem** Zug (`Rechtebuendel`), weil Bukkits Anhängsel ersetzt und nicht ergänzt. Teil C: `/melden <spieler> <grund>` für jeden, `/meldung` mit sechs Zweigen für Moderatoren. **Die Rückmeldung ist als ZUSTAND gebaut und nicht als Chatzeile** — ein Moderator erledigt eine Meldung um drei Uhr nachts, und eine Zeile ginge an niemanden; die `Meldewache` liefert sie beim Beitritt nach, in der Folge lesen–senden–vermerken. Zwei Antwortsätze, nicht einer: wer „wurde bearbeitet" liest, weiß nicht, ob man ihm geglaubt hat. Der Riegel gegen zwei Moderatoren an derselben Meldung steht in der WHERE-Bedingung, nicht in Java. 5.640 Proben grün, Startlauf durch. Teil B: `/strafe` mit den Arten als Zweigen, `/bannliste` für jeden. **Der tragende Riegel ist die DAUER, und er braucht zwei Fänger** — die Strafe ohne Ende UND die zu lange: Wer nur auf „unbegrenzt“ prüft, hat einen Moderator, der `3650d` tippt, und das ist formal befristet und praktisch endgültig. Die Grenze steht je Art in der `config.yml` und ist die Linie aus [12c.2](#12c2-teamrollen-im-spiel) zwischen Moderator und Verwalter; die Absage nennt sie. **Wer im Team ist, wird nur vom Team gestraft** — und ob er es ist, sagt die Teamtabelle und nicht Bukkit: Der Betroffene kann offline sein, und offline hat niemand Rechte. Ohne die `Strafwache` wäre alles davon unsichtbar wirkungslos; die mitgesperrten Befehle sind die Lücke, die eine Stummschaltung sonst wertlos macht. Bei einer Datenbankstörung kommt der Spieler HEREIN, mit Warnung — die Gegenrichtung wäre ein Server, der bei einer Störung für alle zu ist. 5.937 Proben grün, drei Startläufe durch. **Nach dem Bau gegengelesen, und das war nötig: neun echte Lücken** — darunter, dass der Bestrafte seine EIGENE Strafe aufhob, und dass Verhängen und Aufheben mit zwei verschiedenen Begriffen von „dauerhaft“ rechneten. Alle behoben, jede mit einer eigenen Probe, und jede Probe durch eine Einspritzung geprüft. **Teil D Einsehen und Teil E Protokoll im Manager gebaut 25.11.2026. Offen bleibt der Spieltest zu zweit, der ein Konto OHNE Rechte braucht*** |
 | 17 | **Spielerseite**: Verknüpfung, Profil, Ranglisten, Städteverzeichnis, Karte | ein Spieler verknüpft sein Konto und sieht seine Zahlen |
-| 18 | Spielerseite: Shop, Kündigung, Wirtschaftsbericht, Chronik | ein Kauf läuft durch und lässt sich auf derselben Seite kündigen |
+| 18 | Spielerseite: Shop, Kündigung, Wirtschaftsbericht, Chronik — **Shop ohne Abo vorgezogen in Schritt 17** ([12b.7](#12b7-der-shop-ohne-abo-entschieden-28112026)); Kündigung erst mit echtem Abo | ein Kauf läuft durch und lässt sich auf derselben Seite kündigen |
+| 18a | **Kosmetik im Münzhaus**: Titel aus einer festen Liste, Chatfarbe, Laufspuren, Beitrittsfeuerwerk; für Freistädte Stadtbanner und eine eigene Farbe auf der Karte [entschieden 28.11.2026] | ein Spieler kauft einen Titel für Goldmark, und er steht an seinem Namen |
 
 ---
 

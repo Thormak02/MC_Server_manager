@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{# Aufgebaut wie die Datenschutzerklärung der Hauptseite (friedrich-dietrich.de). Jener Text
+   sagt "keine Cookies, nur statische Seiten" und deckt diese Seite darum nicht ab
+   (Plan 12b.6, Pflichtseiten). Der Verantwortliche steht hier nur als Verweis aufs
+   Impressum - keine Anschrift und keine Mailadresse im öffentlichen Repo. Wer an der Seite
+   etwas ändert, das Daten betrifft, ändert diesen Text mit. #}
+{% block inhalt %}
+<article class="blatt text">
+  <h1>Datenschutzerklärung</h1>
+  <p class="leise">für die Spielerseite des Minecraft-Servers {{ seitenname }} unter {{ adresse }}</p>
+
+  <h2>1. Verantwortlicher</h2>
+  <p>Verantwortlich für diese Seite ist der Betreiber, der im
+    <a href="{{ impressum }}">Impressum</a> genannt ist. Dort steht auch, wie Sie ihn
+    erreichen. Ein Datenschutzbeauftragter ist nicht benannt.</p>
+
+  <h2>2. Überblick</h2>
+  <p>Diese Seite zeigt, was auf dem Minecraft-Server {{ seitenname }} geschieht: öffentliche
+    Ranglisten, Städte, die Bann- und die Teamliste, eine Live-Karte und – nach einer
+    Verknüpfung mit Ihrem Minecraft-Konto – Ihr eigenes Profil.</p>
+  <ul>
+    <li>Es gibt kein Tracking, keine Analysewerkzeuge, keine Werbung und keine eingebetteten
+      Inhalte sozialer Netzwerke.</li>
+    <li>Schriften, Bilder und Stylesheets kommen von dieser Seite selbst; es werden keine
+      fremden Schriften oder Skripte geladen.</li>
+    <li>Ohne Verknüpfung setzt die Seite kein Cookie. Nach der Verknüpfung setzt sie genau
+      eines, das Sitzungscookie (Abschnitt 5).</li>
+    <li>Die Seite verlangt kein Passwort und keine Mailadresse.</li>
+  </ul>
+
+  <h2>3. Betrieb, Zugriffsprotokolle und Schutz vor Missbrauch</h2>
+  <p>Die Seite läuft auf einem eigenen Rechner des Betreibers, zusammen mit dem
+    Minecraft-Server. Beim Aufruf überträgt Ihr Browser technisch notwendig Ihre
+    IP-Adresse und die aufgerufene Adresse; ohne sie kann keine Seite ausgeliefert werden.</p>
+  <ul>
+    <li><strong>Keine Zugriffsprotokolle:</strong> Die Seite schreibt keine Protokolle über
+      Seitenaufrufe; das Startprogramm schaltet sie ab.</li>
+    <li><strong>Bremse der Code-Eingabe:</strong> Damit niemand Verknüpfungscodes durchprobiert,
+      merkt sich die Seite bei einer falschen Code-Eingabe Ihre IP-Adresse und den Zeitpunkt –
+      ausschließlich im Arbeitsspeicher, nicht in einer Datenbank und nicht auf der Festplatte.
+      Der Eintrag verfällt nach {{ bremse_minuten }} Minuten und spätestens beim nächsten
+      Neustart der Seite. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte
+      Interesse ist der Schutz der Konten vor fremdem Zugriff.</li>
+    <li><strong>Fehlermeldungen:</strong> Gerät die Seite selbst in einen Fehler, schreibt sie
+      dessen Art in ihr Betriebsprotokoll – ohne IP-Adresse.</li>
+  </ul>
+
+  <h2>4. Cloudflare (nur Namensauflösung)</h2>
+  <p>Die Namensauflösung (DNS) der Domain liegt bei der Cloudflare, Inc. (USA). Sie
+    übersetzt den Namen dieser Seite in die Adresse des Servers. Für diese Seite ist der
+    Cloudflare-Proxy <strong>nicht</strong> eingeschaltet: Ihr Seitenaufruf geht direkt an
+    unseren Server und läuft nicht über Cloudflare. Cloudflare sieht nur die Anfrage zur
+    Namensauflösung, die in der Regel Ihr Internetanbieter oder Ihr DNS-Dienst stellt.</p>
+
+  <h2>5. Verknüpfung mit dem Minecraft-Konto und Sitzungscookie</h2>
+  <p>Zum Verknüpfen tippen Sie im Spiel <code>/verknuepfen</code> und geben den gezeigten Code
+    hier ein. Der Server legt dazu nur eine Prüfsumme des Codes ab, nie den Code selbst; er
+    gilt wenige Minuten und nur einmal. Bei der Einlösung speichert die Seite:</p>
+  <ul>
+    <li>die Prüfsumme des eingelösten Codes, Ihre Minecraft-Kennung (UUID) und den
+      Zeitpunkt – damit derselbe Code kein zweites Mal gilt;</li>
+    <li>eine Sitzung: eine Prüfsumme des Sitzungsschlüssels, Ihre Minecraft-Kennung, wann
+      die Sitzung begann und wann sie zuletzt benutzt wurde.</li>
+  </ul>
+  <p>Den Sitzungsschlüssel selbst trägt nur Ihr Browser, im Cookie <code>fm_sitzung</code>.
+    Es ist technisch notwendig, damit die Seite Sie nach der Verknüpfung wiedererkennt
+    (§ 25 Abs. 2 Nr. 2 TDDDG), wird nur über eine verschlüsselte Verbindung gesendet und
+    ist für Skripte nicht lesbar. Rechtsgrundlage der Verknüpfung ist Art. 6 Abs. 1 lit. b
+    DSGVO: Sie verlangen, Ihr Profil zu sehen, und dafür muss die Seite wissen, welches
+    Konto Ihres ist.</p>
+
+  <h2>6. Welche Spieldaten die Seite zeigt</h2>
+  <p>Die Seite schreibt keine Spieldaten; sie liest sie aus der Datenbank des
+    Minecraft-Servers, wo sie beim Spielen entstehen.</p>
+  <ul>
+    <li><strong>Ihr Profil</strong> (nur für Sie, nach der Verknüpfung): Spielername,
+      seit wann Sie dabei sind, Spielzeit, Rang, Kontostände in Mark und Goldmark, Berufe,
+      Parzellen, Freistädte, Grundstücke, Inseln, Tagesbonus und der Stand Ihrer eigenen
+      Meldungen.</li>
+    <li><strong>Öffentlich, für alle sichtbar:</strong> Ranglisten mit Spielernamen und
+      Werten (etwa Spielzeit oder Vermögen in Mark); die Bannliste mit Spielername, Grund
+      und Zeitraum des Banns; die Teamliste mit Spielernamen und Aufgabe; das
+      Städteverzeichnis mit dem Namen des Besitzers und den Namen der Bürger.</li>
+  </ul>
+  <p>Rechtsgrundlage der öffentlichen Listen ist Art. 6 Abs. 1 lit. f DSGVO: Ein
+    gemeinsames Spiel braucht nachvollziehbare Ranglisten, Regeln und Zuständigkeiten.
+    Goldmark erscheinen in keiner öffentlichen Liste.</p>
+
+  <h2>7. Live-Karte</h2>
+  <p>Unter <a href="/karte/">/karte/</a> zeigt die Seite eine Karte der Spielwelten
+    (BlueMap). Sie wird von unserem Server ausgeliefert und zeigt öffentlich auch die
+    <strong>Positionen der gerade eingeloggten Spieler</strong> mit ihrem Namen. Wer nicht im
+    Spiel ist, erscheint dort nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.</p>
+
+  <h2>8. Speicherdauer</h2>
+  <ul>
+    <li>Sitzung: bis Sie sich abmelden, spätestens nach {{ leerlauf_tage }} Tagen ohne Nutzung
+      und in jedem Fall nach {{ hoechstdauer_tage }} Tagen. Danach wird sie gelöscht; das
+      Cookie läuft ebenfalls ab.</li>
+    <li>Eingelöste Codes: {{ codes_tage }} Tage nach der Einlösung.</li>
+    <li>Bremse der Code-Eingabe: {{ bremse_minuten }} Minuten im Arbeitsspeicher.</li>
+    <li>Spieldaten: Sie liegen beim Minecraft-Server und gehören zum Spielbetrieb; diese
+      Seite hält keine eigene Kopie.</li>
+  </ul>
+
+  <h2>9. Empfänger und Drittländer</h2>
+  <p>Die Seite gibt keine Daten an Dritte weiter. Außer der Namensauflösung bei
+    Cloudflare (Abschnitt 4) ist kein fremder Dienst beteiligt.</p>
+
+  <h2>10. Keine automatisierte Entscheidungsfindung</h2>
+  <p>Die Seite trifft keine Entscheidungen im Sinne von Art. 22 DSGVO.</p>
+
+  <h2>11. Ihre Rechte</h2>
+  <p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16),
+    Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit
+    (Art. 20) und Widerspruch (Art. 21). Einer Verarbeitung, die auf Art. 6 Abs. 1 lit. f
+    DSGVO beruht, können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben,
+    jederzeit widersprechen (Art. 21 DSGVO). Schreiben Sie dafür an den Betreiber; wie,
+    steht im <a href="{{ impressum }}">Impressum</a>. Ihre Sitzung können Sie jederzeit
+    selbst beenden: im Profil über „Abmelden“.</p>
+
+  <h2>12. Beschwerderecht</h2>
+  <p>Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren. Zuständig ist die
+    Landesbeauftragte für den Datenschutz Niedersachsen
+    (<a href="https://www.lfd.niedersachsen.de">www.lfd.niedersachsen.de</a>).</p>
+
+  <h2>13. Änderungen</h2>
+  <p>Ändert sich, was die Seite tut, wird diese Erklärung angepasst.</p>
+  <p class="leise">Stand: 28.11.2026</p>
+</article>
+{% endblock %}

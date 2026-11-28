@@ -157,6 +157,13 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     new Eintrag("hilfe", HilfeBefehle.RECHT, BundSatz.BEFEHL_HILFE),
                     new Eintrag("regeln", RegelnBefehle.RECHT, BundSatz.BEFEHL_REGELN),
                     new Eintrag("freimarken", JEDER, BundSatz.BEFEHL_FREIMARKEN),
+                    // /verknuepfen [Schritt 17] mit seinem Recht davor, wie /rang und
+                    // /beruf: Es steht auf default true, und wer es einem Spieler
+                    // entzieht, soll ihm die Zeile nicht zeigen - sonst tippt er den
+                    // Befehl und liest nichts. Hier in der Bundesgruppe, neben
+                    // /freimarken: Die Seite ist eine Auskunft ueber den Bund.
+                    new Eintrag("verknuepfen", VerknuepfBefehle.RECHT,
+                            BundSatz.BEFEHL_VERKNUEPFEN),
                     // /team steht in derselben Gruppe wie /freimarken und aus demselben
                     // Grund: Es ist eine Auskunft ueber den Bund und keine Taetigkeit
                     // eines Spielers. Mit dem Recht davor bleibt die Zeile einem

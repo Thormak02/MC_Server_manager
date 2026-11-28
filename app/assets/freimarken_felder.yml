@@ -71,7 +71,9 @@ seiten:
     name: Betrieb
     hinweis: >-
       Spielzeit, Messstelle und die Hinweise im Chat. Hier steht nichts, was Geld bewegt.
-    bloecke: [zeit, messstelle, hinweise]
+      Dazu /verknuepfen: wie lange ein Code fuer die Spielerseite gilt und unter welcher
+      Adresse er eingegeben wird - beides uebernimmt /freimarken neuladen sofort.
+    bloecke: [zeit, messstelle, hinweise, verknuepfung]
 
   - schluessel: spiele
     name: Spiele
@@ -145,6 +147,21 @@ seiten:
       ueber /strafe aufheben am laufenden Server, denn dort haengen Ansage,
       Rechteriegel und Protokollzeile daran. Befristete Strafen stehen nur als ZAHL:
       Wer sie einzeln sucht, fragt /strafe verlauf im Spiel.
+    bloecke: []
+
+  - schluessel: blockbuch
+    name: Blockbuch
+    quelle: blockbuch
+    hinweis: >-
+      Wer wann welchen Block angefasst hat - gelesen aus der Datenbank des
+      Plugins, NUR zur Anzeige. Gefragt wird wie im Spiel: nach einem ORT, nach
+      einem SPIELER, oder nach einem Bereich samt Zeitfenster; ohne Angabe kommen
+      die neuesten Zeilen, und das ist die Frage, die es im Spiel nicht gibt
+      (dort braucht jede einen Ort oder einen Namen). Zurueckgesetzt wird ueber
+      /freimarken blockbuch zurueck am laufenden Server - dort haengen Rueckfrage,
+      Rechteriegel und Protokollzeile daran. Kolben und Fluessigkeit stehen nur
+      als ABGEWIESENE im Buch; fuer sie ist der Haken "nur abgewiesene" die ganze
+      Liste.
     bloecke: []
 
   - schluessel: protokoll

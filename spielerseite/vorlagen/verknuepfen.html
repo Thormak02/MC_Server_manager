@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block inhalt %}
+<section class="blatt schmal">
+  <h1>Konto verknüpfen</h1>
+  <p>So verbindest du diese Seite mit deinem Minecraft-Konto – ohne Passwort, ohne
+    Mailadresse:</p>
+  <ol class="schritte">
+    <li>Geh auf den Server und tippe im Chat <code>/verknuepfen</code>.</li>
+    <li>Das Spiel zeigt dir einen Code wie <code>ABCD-2345</code>. Er gilt nur wenige
+      Minuten und nur ein einziges Mal.</li>
+    <li>Gib ihn hier ein.</li>
+  </ol>
+
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% endif %}
+  {% if absage is defined and absage %}
+  <p class="hinweis warnung" role="alert">{{ absage }}</p>
+  {% endif %}
+
+  <form method="post" action="/verknuepfen" class="codeformular">
+    <label for="code">Dein Code</label>
+    <div class="codezeile">
+      <input id="code" name="code" type="text" inputmode="text" autocomplete="one-time-code"
+             autocapitalize="characters" spellcheck="false" maxlength="20"
+             placeholder="XXXX-XXXX" required>
+      <button type="submit">Verknüpfen</button>
+    </div>
+  </form>
+
+  {% if angemeldet %}
+  <p class="leise">In diesem Browser bist du schon verknüpft – <a href="/profil">zum Profil</a>.</p>
+  {% endif %}
+  <p class="leise">Nach der Verknüpfung setzt die Seite ein Sitzungscookie, das nur der
+    Anmeldung dient. Mehr dazu in der <a href="/datenschutz">Datenschutzerklärung</a>.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 32" width="26" height="32">
+  <title>Wappen der Freimarken</title>
+  <path d="M1 1h24v13c0 8.5-5.4 14.2-12 17C6.4 28.2 1 22.5 1 14z" fill="#8C3431" stroke="#C6A15B" stroke-width="1.6"/>
+  <path d="M13 1v30" stroke="#C6A15B" stroke-width="1.2"/>
+  <path d="M1 11h24" stroke="#C6A15B" stroke-width="1.2"/>
+  <circle cx="7" cy="6" r="2.2" fill="#C6A15B"/>
+  <circle cx="19" cy="6" r="2.2" fill="#C6A15B"/>
+</svg>

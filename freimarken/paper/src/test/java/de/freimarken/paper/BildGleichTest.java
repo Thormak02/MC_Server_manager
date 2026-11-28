@@ -3168,7 +3168,24 @@ class BildGleichTest {
                 new Zeile(PortalSatz.NEULADEN_KLAGT, 0L, Einsatz.von("anzahl", 0L),
                         "&#d9564dtore.yml neu gelesen, aber 0 Klagen stehen im Serverprotokoll."),
                 new Zeile(PortalSatz.NUR_SPIELER, 1L, Einsatz.keine(),
-                        "&#d9564d/portal geht nur im Spiel - die Konsole steht nirgends."));
+                        "&#d9564d/portal geht nur im Spiel - die Konsole steht nirgends."),
+                // /verknuepfen [Schritt 17]. Der Code-Satz ZAEHLT die Frist - drei
+                // Zeilen, mit 1, 2 und 0. Die Null kommt im Spiel nicht vor (die Frist
+                // ist mindestens eine Minute), die Tafel prueft den SATZ und nicht den
+                // Weg dorthin. Die Bilder stammen aus einem roten Lauf.
+                new Zeile(VerknuepfSatz.CODE, 1L, Einsatz.von("code", "ABCD-2345")
+                        .mit("minuten", 1L).mit("adresse", "https://a.test/v"),
+                        "&#c6a15bDein Code fuer die Spielerseite: &#edf1f3ABCD-2345&#c6a15b &#6e7a82(anklicken kopiert ihn)\n&#a5b4bfEr gilt 1 Minute - eingeben unter &#edf1f3https://a.test/v"),
+                new Zeile(VerknuepfSatz.CODE, 2L, Einsatz.von("code", "ABCD-2345")
+                        .mit("minuten", 2L).mit("adresse", "https://a.test/v"),
+                        "&#c6a15bDein Code fuer die Spielerseite: &#edf1f3ABCD-2345&#c6a15b &#6e7a82(anklicken kopiert ihn)\n&#a5b4bfEr gilt 2 Minuten - eingeben unter &#edf1f3https://a.test/v"),
+                new Zeile(VerknuepfSatz.CODE, 0L, Einsatz.von("code", "ABCD-2345")
+                        .mit("minuten", 0L).mit("adresse", "https://a.test/v"),
+                        "&#c6a15bDein Code fuer die Spielerseite: &#edf1f3ABCD-2345&#c6a15b &#6e7a82(anklicken kopiert ihn)\n&#a5b4bfEr gilt 0 Minuten - eingeben unter &#edf1f3https://a.test/v"),
+                new Zeile(VerknuepfSatz.NUR_SPIELER, 1L, Einsatz.keine(),
+                        "&#d9564d/verknuepfen geht nur im Spiel - ein Code gehoert zu einem Minecraft-Konto, und die Konsole hat keines."),
+                new Zeile(VerknuepfSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDer Code liess sich gerade nicht ausstellen - versuch es noch einmal."));
     }
 
     @ParameterizedTest(name = "11 - {0}")
