@@ -1,6 +1,7 @@
 ﻿.env
 .env.*
 .venv/
+.venv-spielerseite/
 __pycache__/
 *.pyc
 .pytest_cache/

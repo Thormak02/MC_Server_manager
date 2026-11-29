@@ -62,6 +62,43 @@ ZUSTAENDE = {
     "verfallen": "verfallen",
 }
 
+# Die Buchungsgruende, die das Plugin NUR auf ein Stadtkonto bucht - so geschrieben, wie
+# sie in ``buchungen.grund`` stehen. Die Quelle ist Buchungsgrund.java (freimarken/core),
+# und WELCHE dazugehoeren, entscheiden die Aufrufe an ``Stadtkasse`` (Freistadtbuch.java,
+# Grundstuecksbuch.java). Der Manager kennt die Gruende sonst nirgends. Darum liest
+# ``test_freimarken_spieldaten`` beide Stellen im Java-Quelltext, und zwei Tafeln und ein
+# Riegel halten die Liste dort zusammen. Die erste Tafel wird rot, wenn an einer
+# Stadtkasse, die in derselben Datei mit genau einem Namen als Feld, Variable oder
+# Parameter deklariert ist, ein Grund dazukommt oder ein Grund dort und zugleich anderswo
+# steht. Die zweite wird rot bei Wegen, die die erste nicht sieht: wenn das Plugin
+# ausserhalb von Stadtkasse.java den Typ Stadtkasse in einer anderen Gestalt nennt - etwa
+# die Kontonummer ueber die Klasse, eine Methode, die eine Stadtkasse zurueckgibt, oder
+# eine Deklaration mit einem zweiten Namen hinter dem Typnamen -, wenn Stadtkasse.java
+# ihn anderswo nennt als im Klassenkopf und als Namen eines Konstruktors, oder wenn das
+# Plugin die Kasse einer Parzelle in eine Buchung der Kasse reicht. In Stadtkasse.java
+# haelt der Riegel, dass der Name Buchungsgrund nur als Parameter einer Methode oder
+# eines Konstruktors steht (oder in einer import-Zeile ohne static): Nennt die Datei
+# dort einen Grund selbst - als Konstante, statischer Import, Feld oder Variable -, wird
+# der Riegel rot, auch wenn sie das Konto ueber die Kontonummer der Klasse bildet. Was
+# die Tafeln nicht sehen, zaehlt die Probendatei bei ``_stadtgruende_im_plugin`` auf,
+# was der Riegel nicht sieht, bei
+# ``test_die_stadtkasse_nennt_buchungsgrund_nur_als_parameter``.
+#
+# NICHT dabei ist 'stadtkasse_ausgezahlt'. Er traegt die Stadtkasse im Namen, steht aber
+# auf dem Konto des SPIELERS, der das Geld aus der Kasse bekommt. Mit ihm stuende jeder
+# Stadtbesitzer, der einmal abgehoben hat, als "Stadtkasse" in der Liste.
+STADTKONTO_GRUENDE = (
+    "stadtkasse_gebuehr",
+    "stadtkasse_ladengebuehr",
+    "stadtkasse_zurueck",
+    "stadtkasse_abgehoben",
+    "stadtrecht",
+)
+
+# Hoechstens so viele Stadtkassen je Abfrage, fuer beide Wege in ``_stadtkassen``. Weit
+# ueber jeder denkbaren Zahl an Staedten - die Grenze ist nur da, weil ``frage`` eine will.
+GRENZE_STADTKASSEN = 10_000
+
 
 def art_wort(roh: Any) -> str:
     """Die Art als Wort. Eine unbekannte Art wird BENANNT und nicht geraten."""
@@ -144,13 +181,44 @@ def _stadtkassen(server: Server) -> set[str]:
     ``buchungen.spieler`` steht - eine Stadtkasse sieht in der Kontenliste also wie ein
     Spieler aus, und eine Namensauflesung findet fuer sie niemanden. Ohne diese Frage
     stuenden Staedte als Spieler mit einem achtstelligen Kuerzel in der Liste.
+
+    ZWEI WEGE. Heute genuegt der zweite allein, der erste ist Vorsorge:
+
+    1. ``parzellen.kasse`` fuer die Stadt, die es noch gibt. Heute ist dieser Weg
+       DOPPELT: Jede Kassenzeile einer Stadt entsteht zusammen mit einer Buchung aus
+       ``STADTKONTO_GRUENDE``. ``Stadtkasse.eroeffne`` hat im Plugin keinen Aufrufer, das
+       Konto legt erst die erste Buchung an (``MariaKasse.stelleKontoSicher`` in derselben
+       Transaktion), und ein ungedecktes Abbuchen rollt beides zurueck. Eine Stadt ohne
+       Buchung hat also keine Zeile in ``kassen`` und steht in ``konten`` gar nicht. Der
+       Weg bleibt fuer den Fall, dass ``eroeffne`` einmal beim Gruenden verdrahtet wird:
+       Dann stuende im Buch einer lebenden Stadt nur die Eroeffnung, und die traegt jedes
+       Konto.
+    2. ``buchungen`` mit einem Grund aus ``STADTKONTO_GRUENDE`` - fuer die AUFGELOESTE
+       Stadt der einzige Weg. ``Freistadtbuch.beende`` bucht ihren Stand ab und loescht
+       die Stadtzeile; ihre Zeile in ``kassen`` bleibt, weil das Buch sie per
+       Fremdschluessel festhaelt. Ohne diesen Weg stuende sie als unbekannter Spieler mit
+       0 Mark in der Liste.
+
+    Kosten: ``buchungen`` hat keinen Schluessel auf ``grund``, die zweite Frage liest die
+    Tabelle also ganz. Gefragt wird nur beim Aufruf der Kontenliste.
     """
-    zeilen = fdb.frage(
+    lebende = fdb.frage(
         server,
         "SELECT DISTINCT kasse FROM parzellen WHERE kasse IS NOT NULL",
-        grenze=10_000)
-    return {str(zeile.get("kasse") or "").strip().lower()
-            for zeile in zeilen if zeile.get("kasse")}
+        grenze=GRENZE_STADTKASSEN)
+    # Je Grund ein Platzhalter, die Worte gehen als Parameter mit: Auch feste Konstanten
+    # werden nicht in den SQL-Text geschrieben.
+    gruende = {"grund" + str(nummer): grund
+               for nummer, grund in enumerate(STADTKONTO_GRUENDE)}
+    gebuchte = fdb.frage(
+        server,
+        "SELECT DISTINCT spieler FROM buchungen WHERE grund IN ("
+        + ", ".join(":" + name for name in gruende) + ")",
+        gruende, grenze=GRENZE_STADTKASSEN)
+    return ({str(zeile.get("kasse") or "").strip().lower()
+             for zeile in lebende if zeile.get("kasse")}
+            | {str(zeile.get("spieler") or "").strip().lower()
+               for zeile in gebuchte if zeile.get("spieler")})
 
 
 def besitz(server: Server, *, welt: str = "", eigentuemer: str = "",

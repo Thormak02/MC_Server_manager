@@ -91,7 +91,11 @@ class Einstellungen(BaseSettings):
     # --- Bremse der Code-Eingabe ----------------------------------------------------
     bremse_fenster_sekunden: int = Field(default=900, gt=0)
     bremse_je_adresse: int = Field(default=5, gt=0)
-    bremse_gesamt: int = Field(default=50, gt=0)
+    # Soll verteiltes Durchprobieren über viele Adressen bremsen, darf aber nicht schon von
+    # einer Handvoll Adressen ausgelöst werden - sie sperrt die Code-Eingabe für ALLE.
+    # Gegen das Durchprobieren selbst trägt sie wenig: 32^8 Codes (rund 10^12) machen es
+    # ohnehin aussichtslos.
+    bremse_gesamt: int = Field(default=200, gt=0)
     # Obergrenze der gemerkten Adressen - damit der Speicher nicht unbegrenzt wächst.
     bremse_adressen_hoechstens: int = Field(default=10000, gt=0)
 
@@ -101,6 +105,25 @@ class Einstellungen(BaseSettings):
     unterste_stufe: str = "Reisender"
     # Anzeigenamen für Rangschlüssel; fehlt einer, gilt der Schlüssel mit großem Anfang.
     rangnamen: dict[str, str] = Field(default_factory=lambda: {"buerger": "Bürger"})
+    # Die Adresse, unter der man den Spielserver betritt - für die Startseite. Leer: Die
+    # Zeile entfällt.
+    spieladresse: str = ""
+
+    # --- Öffentliche Seiten -----------------------------------------------------------
+    # So lange gilt eine öffentliche Abfrage als frisch (Plan 12b.5: minütlich erneuert).
+    # 0 schaltet den Zwischenspeicher ab. Die Seiten EINES Spielers gehen nie hindurch.
+    zwischenspeicher_sekunden: int = Field(default=60, ge=0)
+    # Höchstens so viele verschiedene Abfragen merkt er sich - sonst wüchse der Speicher
+    # mit jeder erfundenen Stadtnummer in der Adresszeile.
+    zwischenspeicher_hoechstens: int = Field(default=2000, gt=0)
+    # Plätze je Rangliste (Plan 12b.6).
+    ranglisten_plaetze: int = Field(default=50, gt=0)
+    # Höchstens so viele Zeilen zeigen Städteverzeichnis, Bannliste, Teamliste und die
+    # Listen einer Stadt; was darüber hinausgeht, meldet die Seite als gekürzt.
+    listen_hoechstens: int = Field(default=500, gt=0)
+    # Die Welt der Wolkeninseln - muss zu wolken.welt in der config.yml des Plugins
+    # passen. Die Rangliste im Spiel fragt nach Welt UND Art, und die Seite tut dasselbe.
+    wolkenwelt: str = "wolkenwerder"
 
     @field_validator("adresse")
     @classmethod
@@ -124,6 +147,19 @@ class Einstellungen(BaseSettings):
         if not _MUSTER_SCHEMA.match(wert):
             raise ValueError("Ein Schemaname besteht nur aus Buchstaben, Ziffern und _")
         return wert
+
+    @field_validator("wolkenwelt")
+    @classmethod
+    def _welt_pruefen(cls, wert: str) -> str:
+        wert = wert.strip()
+        if not wert:
+            raise ValueError("FMS_WOLKENWELT darf nicht leer sein")
+        return wert
+
+    @field_validator("spieladresse")
+    @classmethod
+    def _spieladresse_pruefen(cls, wert: str) -> str:
+        return wert.strip()
 
     @property
     def herkunft(self) -> str:

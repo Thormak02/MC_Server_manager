@@ -405,7 +405,7 @@ push benachrichtigungen auf handy und pc zb. bei crash
 
 ai analysen für crashes usw
 
-ai modpack / datapack / pluginpack / server generator und ersteller / modpack ersteller (modpack und quests und custom rezepte usw.) mit claude API -> curseforge code / link für installation
+ai modpack / datapack / pluginpack / server generator und ersteller / modpack ersteller (modpack und quests und custom rezepte usw.) mit claude API -> curseforge code / link für installation - Ki stellt auch rückfragen usw.
 
 
 Automatisches löschen alter backups. komprimieren? zu viel speicherplatz nötig.
@@ -1525,6 +1525,41 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
   der Weg aus Plan 12b.2 traegt fuer ihn nicht.
 - **BlueMap** ist entschieden und im Repo null Mal vorhanden: kein Plugin, kein
   Render, kein Webserver. 28.11.: 5.29, sechs Welten, Spielermarker an - Plan 12b.6.
+
+### Schritt 17 Spielerseite - offen nach der Begutachtung (28.11.2026)
+
+- Server-PC, fuehrt der Betreiber aus: Datenbankskript, eigenes Konto, Aufgabe
+  `freimarken-spielerseite`, Caddy mit `admin off` und `C:\caddy\nssm.exe restart caddy`,
+  BlueMap Schritt 6 Punkte 1-8 (`docs/reverse_proxy_setup.md`). Erst dann stimmt der
+  Datenschutztext zur Karte.
+- Server-PC: `nssm.exe` nach `C:\caddy`, danach das Installationsskript der Spielerseite
+  neu ausfuehren (sperrt den Caddy-Ordner fuer das Konto der Seite).
+- Startlauf des Plugins auf dem Probeserver: Schemaschritte 44/45, Namenswache,
+  `/verknuepfen`.
+- `test_ein_abzug_kommt_wirklich_zurueck` einmal mit lokaler MariaDB fahren (hier
+  uebersprungen).
+- Die EIGEN_-Saetze der Seite laufen gegen keine echte MariaDB - einmal gegen
+  `spielerseite_test` fahren.
+- Karte auf einen eigenen Hostnamen, bevor BlueMap Freitext-Marker zeigt.
+- Datenschutztext und Rechtsgrundlagen pruefen lassen (Mojang, No-IP-Rechtstraeger);
+  Impressum der Hauptseite muss die Spielerseite abdecken.
+- Code-Hash: HMAC mit Geheimnis statt reinem SHA-256? Entscheiden.
+- Vermoegensliste ohne 0-Mark-Konten (Stadtkassen aufgeloester Staedte sonst nicht zu
+  trennen); ~~`_stadtkassen` im Manager hat dieselbe Luecke.~~
+- 28.11.: Skins auf der Karte an - Kopfbilder oeffentlich unter der UUID, der
+  Datenschutztext nennt Mojang.
+- 28.11.: Namen beim abgewiesenen Anmeldeversuch nur bei einem Bann (`KICK_BANNED`).
+  Ein Bann nur in `banned-players.json` schreibt keinen Namen - entschieden.
+- Index auf `buchungen.grund`, falls die Liste der Stadtkonten im Manager langsam wird.
+- Wunsch: Fehlerzeile in `seite.log` nennt zusaetzlich die innerste Stelle der Seite
+  (Vorlagenzeile), heute nur die innerste ueberhaupt.
+- Stadtkassen-Tafeln im Manager: einen Buchungsgriff, den `Stadtkasse.java` ohne den
+  Typnamen herausgibt (innere oder anonyme Klasse, Lambda), sehen sie nicht - steht in der
+  Tafel; entschieden: nicht weiter ausbauen.
+- start.log-Tafel der Spielerseite: Begutachtung nach Runde 12 beendet (Aufwand zu hoch).
+  Rest: Aufruf mit Bereichsvorsilbe (`script:Schreibe-Start`) wird nicht gesammelt -
+  drei Vergleiche mit `-eq` statt `Ist-SchreibeStart`; zwei Docstring-Saetze zu weit
+  (spaetere Zuweisung an `$zeile`, filter mit end-Block).
 
 ### Shop ohne Abo - entschieden 28.11.2026 (Plan 12b.7)
 

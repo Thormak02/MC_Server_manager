@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block inhalt %}
+{% if fehler %}
+<section class="blatt schmal">
+  <p class="vorzeile"><a href="/staedte">Freistädte</a></p>
+  <h1>Freistadt</h1>
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+</section>
+{% else %}
+{% set s = stadt %}
+<section class="profilkopf">
+  <p class="vorzeile"><a href="/staedte">Freistädte</a></p>
+  <h1>{{ s.name }}</h1>
+  <p class="leise">Besitzer {{ s.besitzer }} · gegründet am {{ s.gegruendet|datum }}</p>
+</section>
+
+{% if s.gekuerzt %}
+<p class="hinweis">Gekürzt auf die ersten Einträge: {{ s.gekuerzt|join(", ") }}.</p>
+{% endif %}
+
+<section class="blatt">
+  <h2>Regeln der Stadt</h2>
+  {% if s.regeln %}
+  <p class="regeltext">{{ s.regeln }}</p>
+  <p class="leise">Aufgestellt vom Besitzer der Stadt.</p>
+  {% else %}
+  <p class="leise">Die Stadt hat noch keine Regeln aufgestellt.</p>
+  {% endif %}
+</section>
+
+<section class="blatt">
+  <h2>Stadtbürger</h2>
+  {% if s.buerger %}
+  <div class="tabelle"><table>
+    <thead><tr><th>Name</th><th class="zahlspalte">Grundstücke</th></tr></thead>
+    <tbody>
+    {% for b in s.buerger %}
+      <tr><td>{{ b.name }}</td><td class="zahlspalte">{{ b.grundstuecke }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="leise">Geordnet nach dem ältesten ihrer Grundstücke hier.</p>
+  {% else %}
+  <p class="leise">Noch kein Stadtbürger – Bürger ist, wem hier ein Grundstück gehört.</p>
+  {% endif %}
+</section>
+
+<section class="blatt">
+  <h2>Freie Grundstücke</h2>
+  {% if s.angebote %}
+  <div class="tabelle"><table>
+    <thead><tr><th>Nr.</th><th class="zahlspalte">Größe</th><th class="zahlspalte">Preis</th><th>Angeboten von</th></tr></thead>
+    <tbody>
+    {% for a in s.angebote %}
+      <tr>
+        <td>{{ a.nummer }}</td>
+        <td class="zahlspalte">{{ a.zellen }} {{ "Zelle" if a.zellen == 1 else "Zellen" }}</td>
+        <td class="zahlspalte">{% if a.preis == 0 %}verschenkt{% else %}{{ a.preis|zahl }} Mark{% endif %}</td>
+        <td>{% if a.von_der_stadt %}der Stadt{% else %}{{ a.anbieter }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="leise">Eine Zelle ist 16 × 16 Blöcke. Gekauft wird im Spiel: auf dem Grundstück
+    stehen und <code>/freistadt grundstueck kaufen</code>.</p>
+  {% else %}
+  <p class="leise">Gerade ist hier kein Grundstück zu haben.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

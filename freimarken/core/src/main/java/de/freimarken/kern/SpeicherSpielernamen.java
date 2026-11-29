@@ -34,4 +34,10 @@ public final class SpeicherSpielernamen implements Namensablage {
         Namensablage.pruefePflichten(eintrag);
         namen.put(eintrag.spieler(), eintrag);
     }
+
+    @Override
+    public synchronized boolean schreibeWennNeu(Namenseintrag eintrag) {
+        Namensablage.pruefePflichten(eintrag);
+        return namen.putIfAbsent(eintrag.spieler(), eintrag) == null;
+    }
 }

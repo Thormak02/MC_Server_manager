@@ -44,6 +44,19 @@ public final class MariaSpielernamen implements Namensablage {
             "INSERT INTO spielernamen (spieler, name, zuletzt) VALUES (?, ?, ?)"
                     + " ON DUPLICATE KEY UPDATE name = ?, zuletzt = ?";
 
+    /**
+     * Einfuegen NUR ohne vorhandene Zeile - fuer das Nachtragen beim Start.
+     *
+     * <p>{@code INSERT IGNORE} macht aus jedem Fehler eine Warnung, nicht nur aus dem
+     * Zusammenstoss. Hier ist das vertretbar, weil der {@link Namenseintrag} Laenge,
+     * Leere und Steuerzeichen schon vorher prueft und die Tabelle keinen
+     * Fremdschluessel hat: Der einzige Fehler, der noch kommen kann, ist der
+     * Primaerschluessel - und genau der soll still bleiben. Eine Antwort von 0 Zeilen
+     * heisst darum "stand schon da".
+     */
+    private static final String NACHTRAGEN =
+            "INSERT IGNORE INTO spielernamen (spieler, name, zuletzt) VALUES (?, ?, ?)";
+
     private final Datenbank datenbank;
 
     public MariaSpielernamen(Datenbank datenbank) {
@@ -89,6 +102,22 @@ public final class MariaSpielernamen implements Namensablage {
         } catch (SQLException fehler) {
             throw new IllegalStateException("Datenbankfehler beim Eintragen des Namens von "
                     + eintrag.spieler(), fehler);
+        }
+    }
+
+    @Override
+    public boolean schreibeWennNeu(Namenseintrag eintrag) {
+        Namensablage.pruefePflichten(eintrag);
+        try (PreparedStatement anfrage =
+                     datenbank.verbindung().prepareStatement(NACHTRAGEN)) {
+            anfrage.setString(1, eintrag.spieler().toString());
+            anfrage.setString(2, eintrag.name());
+            anfrage.setTimestamp(3, Timestamp.from(eintrag.zuletzt()),
+                    Datenbank.utcKalender());
+            return anfrage.executeUpdate() == 1;
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Datenbankfehler beim Nachtragen des Namens"
+                    + " von " + eintrag.spieler(), fehler);
         }
     }
 }

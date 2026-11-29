@@ -310,6 +310,47 @@ button.leise, .knopf.leise {
 .grund { font-weight: 500; overflow-wrap: anywhere; }
 .vermerk { overflow-wrap: anywhere; }
 
+/* --- Ranglisten, Staedte, Aushang ------------------------------------------- */
+
+.reiter ul {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.reiter a {
+  display: block;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--rand);
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--text);
+  background: var(--grund);
+  font-weight: 500;
+}
+.reiter a:hover { border-color: var(--linie); }
+.reiter a[aria-current="page"] {
+  background: var(--forstgruen);
+  border-color: var(--forstgruen);
+  color: var(--knopf-text);
+}
+.reiter.klein a { padding: 0.2rem 0.7rem; font-size: 0.92rem; }
+
+.zahlspalte { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.platz { width: 3.5rem; font-family: var(--schrift-fest); color: var(--leise); }
+.rangliste tbody tr:nth-child(-n+3) .platz { color: var(--gold-text); font-weight: 700; }
+td { overflow-wrap: anywhere; }
+
+.regeltext {
+  border-left: 3px solid var(--forstgruen);
+  padding: 0.4rem 0.9rem;
+  background: var(--grund);
+  overflow-wrap: anywhere;
+}
+.spieladresse code { font-size: 1rem; }
+
 /* --- Fuss ------------------------------------------------------------------- */
 
 .fuss {

@@ -93,12 +93,19 @@ class MariaVerknuepfungenTest extends VerknuepfVertrag {
         assertThrows(IllegalStateException.class,
                 () -> codes.ersetze(new Verknuepfeintrag(ERSTER, bert, MITTAGS, ABLAUF)));
 
-        codes.ersetze(new Verknuepfeintrag(ZWEITER, bert, MITTAGS, ABLAUF));
+        // An DERSELBEN Verbindung gefragt, vor jedem weiteren Schreibzug und vor dem
+        // Verwerfen: Eine frisch gebaute Verbindung steht ab Werk auf autoCommit und
+        // saehe den Fehler nie.
+        assertTrue(datenbank.verbindung().getAutoCommit(),
+                "autoCommit muss zurueckstehen, auch wenn das Ersetzen geworfen hat");
+
+        // Der naechste Schreibzug ist eine EINZELANWEISUNG ohne eigenes commit - ein
+        // ersetze bestaetigte sich selbst und hielte das Verwerfen auch ohne den Riegel.
+        assertEquals(1, codes.raeumeAb(ABLAUF), "Annas Code ist zu ABLAUF abgelaufen");
         datenbank.verwerfen();
 
-        assertEquals(1, zeilen(bert), "Berts Code hat das Verwerfen der Verbindung"
-                + " ueberlebt - er war wirklich bestaetigt");
-        assertTrue(datenbank.verbindung().getAutoCommit());
+        assertEquals(0, zeilen(anna), "das Raeumen hat das Verwerfen der Verbindung"
+                + " ueberlebt - es war wirklich bestaetigt");
     }
 
     @Test

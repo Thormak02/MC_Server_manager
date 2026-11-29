@@ -44,6 +44,12 @@ import java.util.UUID;
  * Moeglichkeiten laesst sich durchprobieren; in einer Protokollzeile waere er waehrend
  * der Frist so gut wie der Code. Die Meldungen nennen darum nur den Spieler.
  *
+ * <p><b>Der Hash in der Tabelle schuetzt nur gegen beilaeufiges Lesen.</b> Wer die Zeile
+ * waehrend der Frist liest, probiert sie aus demselben Grund zurueck wie eine
+ * Protokollzeile. Die harte Grenze sind die kurze Frist ({@code Verknuepfwerte}), das
+ * einmalige Einloesen auf der Seite und dass die Sicherung des Managers die Zeilen dieser
+ * Tabelle nicht enthaelt - nur ihr Geruest, damit sie nach einer Wiederherstellung da ist.
+ *
  * <p><b>Zeiten ueber {@link Datenbank#utcKalender()}</b>, wie ueberall in diesem Schema.
  */
 public final class MariaVerknuepfungen implements Verknuepfablage {

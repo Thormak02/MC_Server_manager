@@ -1666,16 +1666,24 @@ public final class Datenbank implements AutoCloseable {
             """,
 
             // DIE SPIELERNAMEN [Schritt 17, 28.11.2026]: der zuletzt gesehene Name
-            // je Spieler, geschrieben bei jedem Beitritt.
+            // je Spieler. Drei Wege schreiben ihn (Namensablage): jeder Beitritt;
+            // ein im Vorab-Ereignis mit KICK_BANNED abgewiesener Anmeldeversuch (im
+            // Plugin setzt das nur die Strafwache, ein Nachbarplugin mit KICK_BANNED
+            // zaehlt mit), sonst kein abgewiesener - ein Bann allein in
+            // banned-players.json schreibt keine Zeile, die Bannliste der Seite
+            // zeigt ohnehin nur Plugin-Strafen; und einmal beim Start das
+            // Nachtragen aus den Spielern, die der Server kennt, nur fuer den, der
+            // noch keine Zeile hat. Die Tabelle fuehrt darum auch, wer zuletzt vor
+            // diesem Schritt da war.
             //
             // WARUM ES SIE GIBT: Keine andere Tabelle fuehrt einen Namen - das
             // Plugin fragt Bukkit. Die Spielerseite liest aber NUR die Datenbank
             // (Plan 12b.5), und ohne diese Tabelle zeigte jede ihrer Listen nur
             // Kennungen.
             //
-            // EINE ZEILE JE SPIELER, der letzte Beitritt gewinnt: Ein Namenswechsel
-            // ueberschreibt den alten Namen. Kein Verlauf - wer einen braucht,
-            // bekommt eine eigene Tabelle.
+            // EINE ZEILE JE SPIELER, die letzte Sichtung gewinnt: Ein Namenswechsel
+            // ueberschreibt den alten Namen; das Nachtragen ueberschreibt nie. Kein
+            // Verlauf - wer einen braucht, bekommt eine eigene Tabelle.
             //
             // ix_spielername ist NICHT eindeutig, und das ist Absicht: Wer seinen
             // Namen abgibt, dessen Zeile nennt ihn weiter, bis er wiederkommt, und
@@ -1701,9 +1709,14 @@ public final class Datenbank implements AutoCloseable {
             // einen Einmalcode aus, die Spielerseite loest ihn ein (Plan 12b.2).
             //
             // NUR DER HASH, NIE DER KLARTEXT: code_hash ist SHA-256 ueber die acht
-            // Zeichen, hexadezimal klein (Verknuepfcode.hash). Der Manager liest
-            // diese Datenbank mit vollen Rechten mit, und ihre Sicherungen liegen
-            // anderswo - ein Klartext waere dort ein gueltiger Zugang.
+            // Zeichen, hexadezimal klein (Verknuepfcode.hash). Das schuetzt nur
+            // gegen BEILAEUFIGES Lesen - der Manager liest diese Datenbank mit
+            // vollen Rechten mit. Gegen einen entschlossenen Leser hilft es kaum:
+            // Ein Hash ohne Salz und Schluessel ueber 2^40 Codes ist waehrend der
+            // Frist in Minuten durchprobiert. Die harte Grenze sind die kurze
+            // Frist, das einmalige Einloesen und dass die Sicherung des Managers
+            // die ZEILEN dieser Tabelle nicht enthaelt, nur ihr Geruest
+            // (TABELLEN_OHNE_ZEILEN in app/services/datenbanksicherung_service.py).
             //
             // code_hash IST DER PRIMAERSCHLUESSEL: Die Seite sucht genau danach.
             // uq_verknuepf_spieler haelt EINEN Code je Spieler - ein neuer ERSETZT

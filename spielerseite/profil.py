@@ -4,7 +4,14 @@ JEDE Abfrage trägt ``:ich``, und ``ich`` ist IMMER die Kennung aus der Sitzung 
 Wert aus der Anfrage. Die Spalten sind in ``Datenbank.java`` des Plugins nachgesehen
 (Schemaschritte in Klammern):
 
-- ``anmeldungen.angenommen_am`` (34) - "dabei seit": die Annahme der Regeln.
+- "dabei seit" ist der FRÜHESTE belegte Tag: der erste Spieltag (``MIN(spielzeit.tag)``)
+  oder, falls früher, die Annahme der Regeln (``anmeldungen.angenommen_am``, 34) als
+  Ortsdatum. Die Annahme ALLEIN trägt es nicht: ``MariaAnmeldungen`` überschreibt
+  ``angenommen_am``, sobald eine neue Fassung angenommen wird - es ist die Annahme der
+  ZULETZT angenommenen Fassung, und "dabei seit" spränge mit jeder Regeländerung nach
+  vorn. ``spielzeit`` löscht das Plugin im Betrieb nie (nur ``Datenbank.leereAlles`` der
+  Proben). Die Annahme bleibt als zweite Quelle für den Neuling, dessen erste Minuten
+  noch nicht geschrieben sind (``Spielzeitwache`` schreibt im Takt).
 - ``spielzeit`` (9, 11) - ``tag`` ist ein ORTSDATUM unter der Zone des Plugins; "heute"
   wird darum in ``FMS_ZEITZONE`` gerechnet. Vorlage: ``MariaSpielzeit.LESEN``.
 - ``raenge`` (31) - KEINE Zeile heißt unterste Stufe.
@@ -12,20 +19,29 @@ Wert aus der Anfrage. Die Spalten sind in ``Datenbank.java`` des Plugins nachges
   ist "keins" und nicht 0.
 - ``berufe`` (10) mit ``zustand = 'aktiv'``. Stufen gibt es nicht.
 - ``parzellen`` (1, 4, 19, 24, 28): Parzellen und Gruppen; die Kinder einer Gruppe tragen
-  ``eltern_id`` und zählen zur Gruppe. Freistädte mit ``zustand = 'aktiv'``. Inseln sind
-  ``werder`` (Hafenwerder) und ``wolke`` (Wolkenwerder).
+  ``eltern_id`` und zählen zur Gruppe. Die EIGENEN Freistädte in jedem Zustand, mit
+  Vermerk: Eine verfallene Stadt bleibt im Spiel Besitz (``staedteVon`` zählt sie gegen
+  die Höchstzahl, ``/freistadt liste`` zeigt sie) und wacht auf, sobald ihr Besitzer sie
+  betritt (``Freistadtbuch.beleb``). Fehlte sie hier, stünden ihre Grundstücke ohne die
+  Stadt da. Das öffentliche Verzeichnis zeigt sie nicht (``staedte.AKTIVE_STADT``).
+  Inseln sind ``werder`` (Hafenwerder) und ``wolke`` (Wolkenwerder).
 - ``grundstuecke`` (20) mit dem Namen der Stadt aus ``parzellen``.
 - ``wolkeninsel`` (29) für die Punkte, ``wolke_herausforderung`` (30) für die Stufe
   (Zahl der Zeilen).
-- ``tagesbonus`` (12) - ``letzter_tag`` ist ein Ortsdatum.
+- ``tagesbonus`` (12) - ``letzter_tag`` ist ein Ortsdatum. Die gespeicherte Serie ist
+  eine Tatsache BIS ZU diesem Tag, keine laufende: Ob sie heute noch gilt, entscheidet
+  ``Serienregel`` im Spiel mit einer frei einstellbaren Lücke. Die Seite rechnet das
+  nicht nach (Plan 12b.6: kein zweiter Weg zur selben Regel), sie zeigt "Serie bis zum
+  ..." und verweist auf ``/mark``.
 
 Die Rangfortschritte, Berufsstufen und Mitgliedschaften stehen NICHT in der Datenbank
 und darum nicht hier (Plan 12b.6, "Nicht in Schritt 17").
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from spielerseite.datenbank import Quelle
 from spielerseite.einstellungen import Einstellungen
@@ -36,7 +52,12 @@ from spielerseite.uhr import ortsdatum
 # LIMIT und in der Lesefunktion -, damit "gekürzt" gewusst und nicht geraten wird.
 LISTE = 100
 
-SQL_DABEI_SEIT = "SELECT angenommen_am FROM anmeldungen WHERE spieler = :ich"
+# Ohne GROUP BY gibt MIN immer genau eine Zeile - auch ohne einen Spieltag; die Annahme
+# kommt als Unterabfrage mit, damit "dabei seit" EIN Satz bleibt.
+SQL_DABEI_SEIT = (
+    "SELECT MIN(z.tag) AS erster_tag, "
+    "(SELECT a.angenommen_am FROM anmeldungen a WHERE a.spieler = :ich) AS angenommen_am "
+    "FROM spielzeit z WHERE z.spieler = :ich")
 
 SQL_SPIELZEIT = (
     "SELECT COALESCE(SUM(CASE WHEN tag = :heute THEN sekunden END), 0) AS heute, "
@@ -58,8 +79,9 @@ SQL_PARZELLEN = ("SELECT id, welt, x, z, art, eltern_id, name, erworben_am FROM 
                  "WHERE eigentuemer = :ich AND art IN ('parzelle', 'gruppe') "
                  "ORDER BY welt, id LIMIT :grenze")
 
-SQL_FREISTAEDTE = ("SELECT id, name, welt, erworben_am FROM parzellen "
-                   "WHERE eigentuemer = :ich AND art = 'freistadt' AND zustand = 'aktiv' "
+# OHNE Bedingung auf zustand - siehe den Kopf: Auch die verfallene Stadt ist seine.
+SQL_FREISTAEDTE = ("SELECT id, name, welt, erworben_am, zustand FROM parzellen "
+                   "WHERE eigentuemer = :ich AND art = 'freistadt' "
                    "ORDER BY name, id LIMIT :grenze")
 
 SQL_GRUNDSTUECKE = (
@@ -68,9 +90,12 @@ SQL_GRUNDSTUECKE = (
     "FROM grundstuecke g JOIN parzellen s ON s.id = g.stadt_id "
     "WHERE g.eigentuemer = :ich ORDER BY s.name, g.id LIMIT :grenze")
 
+# COUNT über die Schlüsselspalte statt COUNT(*): Das Leserecht kann spaltenweise vergeben
+# sein (lesrechte.json), und dann ist eindeutig, welche Spalte gelesen wird.
 SQL_INSELN = (
     "SELECT p.id, p.art, p.welt, p.name, p.erworben_am, w.punkte, "
-    "(SELECT COUNT(*) FROM wolke_herausforderung h WHERE h.parzelle_id = p.id) AS stufe "
+    "(SELECT COUNT(h.parzelle_id) FROM wolke_herausforderung h "
+    "WHERE h.parzelle_id = p.id) AS stufe "
     "FROM parzellen p LEFT JOIN wolkeninsel w ON w.parzelle_id = p.id "
     "WHERE p.eigentuemer = :ich AND p.art IN ('werder', 'wolke') "
     "ORDER BY p.art, p.id LIMIT :grenze")
@@ -78,6 +103,13 @@ SQL_INSELN = (
 SQL_TAGESBONUS = "SELECT serie, laengste_serie, letzter_tag FROM tagesbonus WHERE spieler = :ich"
 
 INSELART = {"werder": "Hafenwerder", "wolke": "Wolkenwerder"}
+
+# Was neben einer eigenen Freistadt steht, die nicht aktiv ist. "gekuendigt" setzt bei
+# Freistädten heute niemand; steht es doch da, wird es genannt und nicht verschwiegen.
+STADTVERMERK = {
+    "verfallen": "verfallen – sie wacht wieder auf, sobald du sie betrittst",
+    "gekuendigt": "gekündigt",
+}
 
 
 def _liste(quelle: Quelle, sql: str, ich: str) -> tuple[list[dict[str, Any]], bool]:
@@ -95,6 +127,27 @@ def _eine(quelle: Quelle, sql: str, werte: dict[str, Any]) -> dict[str, Any] | N
 def _zahl(wert: Any) -> int:
     # SUM liefert bei MariaDB ein Decimal.
     return int(wert or 0)
+
+
+def _dabei_seit(zeile: dict[str, Any] | None, zone: ZoneInfo) -> date | None:
+    """Der früheste belegte Tag - erster Spieltag oder Annahme der Regeln, als Ortsdatum.
+
+    Beide als TAG in der Zone des Plugins: ``spielzeit.tag`` ist schon ein Ortsdatum,
+    ``angenommen_am`` ein Zeitpunkt in UTC. Um 00:30 Uhr in Berlin angenommen ist in UTC
+    noch der Vortag - verglichen wird darum erst nach dem Umrechnen.
+    """
+    if not zeile:
+        return None
+    tage: list[date] = []
+    erster = zeile.get("erster_tag")
+    if isinstance(erster, datetime):
+        tage.append(ortsdatum(erster, zone))
+    elif isinstance(erster, date):
+        tage.append(erster)
+    angenommen = zeile.get("angenommen_am")
+    if isinstance(angenommen, datetime) and angenommen.tzinfo is not None:
+        tage.append(ortsdatum(angenommen, zone))
+    return min(tage) if tage else None
 
 
 def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
@@ -161,7 +214,7 @@ def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
     return {
         "kennung": ich,
         "name": anzeigename(ich, name.get("name") if name else None),
-        "dabei_seit": dabei.get("angenommen_am") if dabei else None,
+        "dabei_seit": _dabei_seit(dabei, einstellungen.zone),
         "spielzeit": {
             "gesamt": _zahl(zeit.get("gesamt")),
             "taetig_gesamt": _zahl(zeit.get("taetig_gesamt")),
@@ -176,7 +229,10 @@ def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
                    for z in berufe],
         "parzellen": parzellen,
         "staedte": [{"name": z.get("name") or ("Freistadt " + str(z.get("id"))),
-                     "welt": z.get("welt") or "", "seit": z.get("erworben_am")}
+                     "welt": z.get("welt") or "", "seit": z.get("erworben_am"),
+                     "vermerk": ("" if z.get("zustand") == "aktiv"
+                                 else STADTVERMERK.get(str(z.get("zustand")),
+                                                       str(z.get("zustand") or "")))}
                     for z in staedte],
         "grundstuecke": [{
             "stadt": z.get("stadt") or ("Freistadt " + str(z.get("stadt_id"))),

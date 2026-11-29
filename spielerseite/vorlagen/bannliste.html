@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block inhalt %}
+<section class="blatt">
+  <h1>Bannliste</h1>
+  <p class="leise">Wer gerade vom Server gebannt ist – unbefristet oder bis zu einem Zeitpunkt.
+    Aufgehobene und abgelaufene Banne stehen hier nicht. Neueste zuerst.</p>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif not banne %}
+  <p class="leise">Gerade ist niemand gebannt.</p>
+  {% else %}
+  {% if gekuerzt %}
+  <p class="hinweis">Gezeigt sind die neuesten {{ banne|length }} Banne.</p>
+  {% endif %}
+  <div class="tabelle"><table>
+    <thead><tr><th>Name</th><th>Grund</th><th>Seit</th><th>Bis</th></tr></thead>
+    <tbody>
+    {% for b in banne %}
+      <tr>
+        <td>{{ b.name }}</td>
+        <td class="grund">{{ b.grund }}</td>
+        <td>{{ b.seit|zeit }}</td>
+        <td>{% if b.bis %}{{ b.bis|zeit }}{% else %}unbefristet{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+</section>
+{% endblock %}

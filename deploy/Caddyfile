@@ -9,9 +9,19 @@
 #   - Router/Firewall: Ports 80 UND 443 aus dem Internet auf diesen PC geforwardet.
 #   - Manager laeuft lokal auf 127.0.0.1:8000 (data/service_config.json).
 #
-# Umstieg auf eine andere Domain: nur die Domainzeile unten aendern.
+# Umstieg auf eine andere Domain: nur die Domainzeile unten aendern, dann den Dienst neu
+# starten (admin off, siehe unten).
 
 {
+	# Keine Admin-Schnittstelle. Ab Werk lauscht sie ohne Anmeldung auf localhost:2019, und
+	# jeder lokale Prozess - auch das eingeschraenkte Konto der Spielerseite - koennte darueber
+	# eine Konfiguration einspielen, die Caddy dann als SYSTEM ausfuehrt (etwa einen
+	# Datei-Server auf den Repo-Ordner). Folge: Ein Neuladen im laufenden Betrieb gibt es
+	# nicht; eine geaenderte Datei liest Caddy erst nach einem Neustart des Dienstes
+	# (C:\caddy\nssm.exe restart caddy, siehe docs/reverse_proxy_setup.md; nssm.exe liegt
+	# neben caddy.exe, wo die Installation der Spielerseite den Ordner sperrt).
+	admin off
+
 	# Empfohlen: E-Mail fuer Ablauf-/Problemhinweise von Let's Encrypt.
 	# email deine-mail@example.com
 }
@@ -19,4 +29,44 @@
 mc.friedrich-dietrich.de {
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:8000
+}
+
+# Spielerseite der Freimarken (Plan 12b.6) - oeffentlich, eigener Prozess.
+#
+# DNS: Der vorhandene Eintrag *.mc (Cloudflare, nur DNS - graue Wolke) loest den Namen
+# schon auf; ein eigener Eintrag ist nicht noetig. Caddy holt das Zertifikat selbst ueber
+# Port 80, wie fuer den Block oben.
+# Warum ohne Cloudflare-Proxy (orange Wolke): Das kostenlose Zertifikat von Cloudflare
+# deckt nur EINE Ebene unter der Domaene ab (*.friedrich-dietrich.de), nicht
+# die-freimarken.mc.friedrich-dietrich.de. Mit Proxy saehe der Browser ein Zertifikat,
+# das nicht passt.
+#
+# Ziele, beide nur lokal erreichbar:
+#   /karte/...    -> BlueMap, Webserver auf 127.0.0.1:8100 (plugins/BlueMap/webserver.conf)
+#   alles andere  -> Spielerseite, uvicorn auf 127.0.0.1:8001 (scripts/spielerseite_starten.ps1)
+# handle_path nimmt /karte vor der Weitergabe ab, BlueMap kennt nur Pfade ab "/". /karte
+# ohne Schraegstrich wird umgeleitet: Sonst loesten die relativen Pfade der Karte gegen
+# "/" auf und landeten bei der Spielerseite.
+#
+# Keine Zugriffsprotokolle: Caddy schreibt sie nur mit einer log-Anweisung, und hier
+# steht keine - die Datenschutzerklaerung der Spielerseite sagt das zu.
+die-freimarken.mc.friedrich-dietrich.de {
+	encode zstd gzip
+	redir /karte /karte/
+	handle_path /karte/* {
+		reverse_proxy 127.0.0.1:8100
+	}
+	handle {
+		# Keine Anfrage mit Upgrade-Kopf an die Seite - sie hat keine WebSocket-Route. Ein
+		# Zusatz, der der Seite nur Arbeit abnimmt: Die Warnung "Unsupported upgrade request.",
+		# die uvicorn sonst je Anfrage nach uvicorn.err.log schriebe, haelt schon der Starter
+		# ab (--log-level error, scripts/spielerseite_starten.ps1); ebenso die Zeile je
+		# Anfrage, die der Parser von uvicorn abweist und die diese Regel nicht faengt. Gefragt
+		# wird am blossen Vorhandensein des Kopfs, nicht an Connection: Der header-Matcher
+		# unterscheidet Gross und Klein, uvicorn und Caddy nicht - "Connection: upgrade" kaeme
+		# an einem Muster *Upgrade* vorbei.
+		@upgrade header Upgrade *
+		respond @upgrade 400
+		reverse_proxy 127.0.0.1:8001
+	}
 }

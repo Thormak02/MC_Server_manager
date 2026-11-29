@@ -3,6 +3,12 @@
 Die Proben bauen die App mit einer eigenen Uhr und einer Attrappe der Datenquelle
 (``create_app(einstellungen, quelle=..., uhr=...)``); die Seiten holen sich beides über
 ``von(request)`` und kennen keinen anderen Weg.
+
+ZWEI WEGE IN DIE DATENBANK, UND WER WELCHEN NIMMT
+- ``oeffentlich`` - der Zwischenspeicher vor der Quelle. Ihn nehmen die öffentlichen
+  Seiten (Start, Ranglisten, Städte, Bann- und Teamliste): höchstens eine Abfrage je Frist.
+- ``quelle`` - unmittelbar. Ihn nehmen die Seiten EINES Spielers (Profil, Meldungen) und
+  die Sitzungen; davon wird nichts geteilt gemerkt.
 """
 from __future__ import annotations
 
@@ -16,6 +22,7 @@ from spielerseite.datenbank import Quelle
 from spielerseite.einstellungen import Einstellungen
 from spielerseite.sitzung import Sitzungen
 from spielerseite.uhr import Uhr
+from spielerseite.zwischenspeicher import Zwischenspeicher
 
 
 @dataclass
@@ -26,6 +33,7 @@ class Laufzeit:
     bremse: Bremse
     sitzungen: Sitzungen
     vorlagen: Jinja2Templates
+    oeffentlich: Zwischenspeicher
 
 
 def von(request: Request) -> Laufzeit:

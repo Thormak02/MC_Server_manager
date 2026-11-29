@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block inhalt %}
+<section class="blatt">
+  <h1>Ranglisten</h1>
+  <nav class="reiter" aria-label="Rangliste wählen">
+    <ul>
+    {% for l in listen %}
+      <li><a href="/ranglisten?liste={{ l.schluessel }}"{% if liste and liste.schluessel == l.schluessel %} aria-current="page"{% endif %}>{{ l.titel }}</a></li>
+    {% endfor %}
+    </ul>
+  </nav>
+
+  {% if unbekannt %}
+  <p class="hinweis warnung" role="alert">{{ unbekannt }}</p>
+  {% else %}
+  {% if liste.schluessel == "spielzeit" %}
+  <nav class="reiter klein" aria-label="Zeitraum wählen">
+    <ul>
+    {% for z in zeitraeume %}
+      <li><a href="/ranglisten?liste=spielzeit&amp;zeitraum={{ z.schluessel }}"{% if zeitraum.schluessel == z.schluessel %} aria-current="page"{% endif %}>{{ z.titel }}</a></li>
+    {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+
+  <h2>{{ liste.titel }}{% if liste.schluessel == "spielzeit" %} – {{ zeitraum.titel }}{% endif %}</h2>
+  {% if liste.schluessel == "spielzeit" %}
+  <p class="leise">Gezählt wird die aktive Zeit im Spiel, nicht die bloße Anwesenheit{% if zeitraum.tage == 1 %}, für den heutigen Tag{% elif zeitraum.tage %}, für heute und die {{ zeitraum.tage - 1 }} Tage davor{% endif %}.</p>
+  {% elif liste.schluessel == "vermoegen" %}
+  <p class="leise">Der Kontostand in Mark. Stadtkassen zählen nicht mit, und wer nichts auf dem Konto hat, steht nicht in der Liste.</p>
+  {% elif liste.schluessel == "wolkenwerder" %}
+  <p class="leise">Die Inseln in Wolkenwerder nach Punkten, in derselben Reihenfolge wie <code>/wolke rangliste</code> im Spiel. Die Stufe ist die Zahl der erfüllten Herausforderungen.</p>
+  {% else %}
+  <p class="leise">Die Freistädte nach der Zahl ihrer Stadtbürger – wer dort ein Grundstück besitzt, ohne den Besitzer der Stadt.</p>
+  {% endif %}
+
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif not zeilen %}
+  <p class="leise">In dieser Liste steht noch niemand.</p>
+  {% else %}
+  <div class="tabelle"><table class="rangliste">
+    <thead><tr>
+      <th class="platz">Platz</th>
+      {% if liste.schluessel == "freistaedte" %}<th>Freistadt</th><th>Besitzer</th>{% else %}<th>{{ liste.zeile }}</th>{% endif %}
+      <th class="zahlspalte">{{ liste.spalte }}</th>
+      {% if liste.schluessel == "wolkenwerder" %}<th class="zahlspalte">Stufe</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for z in zeilen %}
+      <tr>
+        <td class="platz">{{ z.platz }}</td>
+        {% if liste.schluessel == "freistaedte" %}
+        <td><a href="/staedte/{{ z.stadt_id }}">{{ z.stadt }}</a></td><td>{{ z.name }}</td>
+        {% else %}
+        <td>{{ z.name }}</td>
+        {% endif %}
+        <td class="zahlspalte">{% if liste.schluessel == "spielzeit" %}{{ z.wert|dauer }}{% else %}{{ z.wert|zahl }}{% endif %}</td>
+        {% if liste.schluessel == "wolkenwerder" %}<td class="zahlspalte">{{ z.stufe }}</td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="leise">Höchstens {{ plaetze }} Plätze.{% if liste.schluessel == "wolkenwerder" %} Bei Gleichstand steht die ältere Insel vorn.{% elif liste.schluessel == "freistaedte" %} Bei Gleichstand steht die früher gegründete Stadt vorn.{% endif %}</p>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

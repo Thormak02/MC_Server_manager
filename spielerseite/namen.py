@@ -1,7 +1,12 @@
 """Spielernamen - aus der Plugin-Tabelle ``spielernamen``.
 
 Keine andere Plugin-Tabelle führt einen Namen, nur Kennungen (UUID als CHAR(36)). Das
-Plugin schreibt ``spielernamen`` beim Beitritt (Plan 12b.6). Wer dort fehlt, wird mit den
+Plugin schreibt ``spielernamen`` auf drei Wegen (Plan 12b.6): bei jedem Beitritt; bei
+einem im Vorab-Ereignis mit ``KICK_BANNED`` abgewiesenen Anmeldeversuch (im Plugin setzt
+das nur die Strafwache, ein Nachbarplugin mit ``KICK_BANNED`` zählt mit; ein Bann allein
+in ``banned-players.json`` schreibt keine Zeile); und einmal beim Start, nur für die
+Spieler, die der Server kennt und die noch keine Zeile haben - bricht dieses Nachtragen
+ab, fehlen die übrigen bis zum nächsten Start. Wer in ``spielernamen`` fehlt, wird mit den
 ersten acht Zeichen seiner Kennung gezeigt - so hält es auch der Manager.
 
 Namen kommen aus einer fremden Quelle und gelten als NICHT vertrauenswürdig: Die

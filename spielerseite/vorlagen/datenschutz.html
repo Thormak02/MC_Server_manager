@@ -3,7 +3,15 @@
    sagt "keine Cookies, nur statische Seiten" und deckt diese Seite darum nicht ab
    (Plan 12b.6, Pflichtseiten). Der Verantwortliche steht hier nur als Verweis aufs
    Impressum - keine Anschrift und keine Mailadresse im öffentlichen Repo. Wer an der Seite
-   etwas ändert, das Daten betrifft, ändert diesen Text mit. #}
+   etwas ändert, das Daten betrifft, ändert diesen Text mit.
+   Jede Frist und Größe kommt aus dem Kontext (seiten/allgemein.py, fristen) und dort aus
+   einer Einstellung oder Konstante - keine als Ziffer hier. Ziffern im Text sind nur
+   Paragraphen, Abschnittsnummern und das Datum des Stands (test_datenschutz.py). Was die
+   Karte tut, folgt der Einrichtung in docs/reverse_proxy_setup.md (Karte, Punkte 5 bis 8);
+   was der Spielserver mit dem Code tut, dem Plugin (Verknuepfraeumung); was in den
+   Protokollen steht, dem Starter und spielerseite/main.py. Die Nahtproben in
+   test_datenschutz.py halten jeden dieser Sätze gegen seine Stelle. Hat eine Datei keine
+   Grenze, steht dort ein eigener Satz, der sich nicht auf die Grenze einer anderen stützt. #}
 {% block inhalt %}
 <article class="blatt text">
   <h1>Datenschutzerklärung</h1>
@@ -24,33 +32,72 @@
     <li>Schriften, Bilder und Stylesheets kommen von dieser Seite selbst; es werden keine
       fremden Schriften oder Skripte geladen.</li>
     <li>Ohne Verknüpfung setzt die Seite kein Cookie. Nach der Verknüpfung setzt sie genau
-      eines, das Sitzungscookie (Abschnitt 5).</li>
+      eines, das Sitzungscookie (Abschnitt 5). Auch die Karte legt von sich aus nichts in
+      Ihrem Browser ab (Abschnitt 7).</li>
     <li>Die Seite verlangt kein Passwort und keine Mailadresse.</li>
   </ul>
 
-  <h2>3. Betrieb, Zugriffsprotokolle und Schutz vor Missbrauch</h2>
+  <h2>3. Betrieb, Protokolle und Schutz vor Missbrauch</h2>
   <p>Die Seite läuft auf einem eigenen Rechner des Betreibers, zusammen mit dem
     Minecraft-Server. Beim Aufruf überträgt Ihr Browser technisch notwendig Ihre
     IP-Adresse und die aufgerufene Adresse; ohne sie kann keine Seite ausgeliefert werden.</p>
   <ul>
-    <li><strong>Keine Zugriffsprotokolle:</strong> Die Seite schreibt keine Protokolle über
-      Seitenaufrufe; das Startprogramm schaltet sie ab.</li>
+    <li><strong>Keine Zugriffsprotokolle:</strong> Weder die Seite noch der vorgeschaltete
+      Webserver (Caddy) noch der Webserver der Karte schreiben Protokolle über
+      Seitenaufrufe. Das Startprogramm der Seite schaltet sie ab; Caddy und die Karte sind
+      ohne sie eingerichtet.</li>
     <li><strong>Bremse der Code-Eingabe:</strong> Damit niemand Verknüpfungscodes durchprobiert,
-      merkt sich die Seite bei einer falschen Code-Eingabe Ihre IP-Adresse und den Zeitpunkt –
-      ausschließlich im Arbeitsspeicher, nicht in einer Datenbank und nicht auf der Festplatte.
-      Der Eintrag verfällt nach {{ bremse_minuten }} Minuten und spätestens beim nächsten
-      Neustart der Seite. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte
+      merkt sich die Seite bei einer falschen Code-Eingabe Ihre IP-Adresse – bei IPv6 nur
+      ihren vorderen Teil, das /{{ ipv6_praefix }}-Netz – und den Zeitpunkt, ausschließlich
+      im Arbeitsspeicher, nicht in einer Datenbank und nicht auf der Festplatte. Gespeichert
+      bleibt sie, bis Ihre letzte falsche Eingabe {{ bremse_fenster }} zurückliegt; spätestens
+      {{ bremse_takt }} nach Ablauf dieser Frist ist sie gelöscht, bei einem Neustart der
+      Seite sofort. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte
       Interesse ist der Schutz der Konten vor fremdem Zugriff.</li>
-    <li><strong>Fehlermeldungen:</strong> Gerät die Seite selbst in einen Fehler, schreibt sie
-      dessen Art in ihr Betriebsprotokoll – ohne IP-Adresse.</li>
+    <li><strong>Betriebsprotokoll:</strong> Meldungen der Seite selbst – etwa, dass die
+      Datenbank nicht erreichbar war oder ihre Tabellen angelegt wurden – schreibt sie in ihre
+      Protokolldatei <code>seite.log</code>. Seitenaufrufe stehen darin nicht, ebenso wenig
+      IP-Adressen, Codes oder Sitzungsschlüssel; bei einem Programmfehler steht dort nur die
+      Methode der Anfrage (etwa GET), die allgemeine Form der betroffenen Unterseite – etwa
+      <code>/staedte/{nummer}</code>, nicht welche Stadt – und Art und Stelle des Fehlers im
+      Programm.
+      {% if protokoll_groesse %}
+      Die Datei wird höchstens {{ protokoll_groesse }} groß; dann beginnt die Seite eine
+      neue und hebt daneben höchstens {{ protokoll_aeltere }} auf, jede noch ältere löscht
+      sie.
+      {% else %}
+      Ihre Größe ist nicht begrenzt.
+      {% endif %}
+      Warnungen und Fehler der Programmbibliotheken, mit denen die Seite läuft – etwa zu
+      einem Formular, das nach seinem Ende noch Daten trägt –, stehen in einer eigenen Datei
+      <code>bibliotheken.log</code>, ebenfalls ohne Seitenaufrufe und IP-Adressen.
+      {% if bibliotheken_groesse %}
+      Die Seite hält sie bei höchstens {{ bibliotheken_groesse }} und hebt daneben höchstens
+      {{ bibliotheken_aeltere }} auf; neuere Meldungen lösen dort die ältesten ab.
+      {% else %}
+      Die Größe dieser Datei ist nicht begrenzt.
+      {% endif %}
+      Fehler ihres Webservers (uvicorn) – etwa wenn eine Antwort der Seite mitten im Senden
+      abbricht – stehen in einer dritten Datei, ebenfalls ohne Seitenaufrufe und
+      IP-Adressen; dorthin gehen auch die Warnungen und Fehler der Seite, wenn sie
+      <code>seite.log</code> nicht öffnen kann, und die der Programmbibliotheken, wenn sich
+      <code>seite.log</code> oder <code>bibliotheken.log</code> nicht öffnen lässt. Eine
+      feste Größe hat diese Datei nicht; sie beginnt bei jedem Start der Seite neu, die
+      vorige hebt das Startprogramm bis zum nächsten Start auf. Daneben hält das
+      Startprogramm fest, wann es die Seite startet, wann sie endet, während es selbst noch
+      läuft (etwa bei einem Absturz), und warum sie nicht anläuft – ohne Angaben über
+      Besucher.</li>
   </ul>
 
-  <h2>4. Cloudflare (nur Namensauflösung)</h2>
-  <p>Die Namensauflösung (DNS) der Domain liegt bei der Cloudflare, Inc. (USA). Sie
-    übersetzt den Namen dieser Seite in die Adresse des Servers. Für diese Seite ist der
-    Cloudflare-Proxy <strong>nicht</strong> eingeschaltet: Ihr Seitenaufruf geht direkt an
-    unseren Server und läuft nicht über Cloudflare. Cloudflare sieht nur die Anfrage zur
-    Namensauflösung, die in der Regel Ihr Internetanbieter oder Ihr DNS-Dienst stellt.</p>
+  <h2>4. Namensauflösung (Cloudflare und No-IP)</h2>
+  <p>Die Namensauflösung (DNS) der Domain liegt bei der Cloudflare, Inc. (USA). Für diese
+    Seite verweist Cloudflare weiter auf den Namen <code>thormakmc.ddns.net</code> beim Dienst
+    No-IP (USA), der die jeweils aktuelle Adresse unseres Servers kennt. Beide übersetzen nur
+    den Namen dieser Seite in die Adresse des Servers. Der Cloudflare-Proxy ist für diese
+    Seite <strong>nicht</strong> eingeschaltet: Ihr Seitenaufruf geht direkt an unseren
+    Server und läuft nicht über Cloudflare und nicht über No-IP. Beide sehen nur die Anfrage
+    zur Namensauflösung, die in der Regel Ihr Internetanbieter oder Ihr DNS-Dienst
+    stellt.</p>
 
   <h2>5. Verknüpfung mit dem Minecraft-Konto und Sitzungscookie</h2>
   <p>Zum Verknüpfen tippen Sie im Spiel <code>/verknuepfen</code> und geben den gezeigten Code
@@ -65,22 +112,37 @@
   <p>Den Sitzungsschlüssel selbst trägt nur Ihr Browser, im Cookie <code>fm_sitzung</code>.
     Es ist technisch notwendig, damit die Seite Sie nach der Verknüpfung wiedererkennt
     (§ 25 Abs. 2 Nr. 2 TDDDG), wird nur über eine verschlüsselte Verbindung gesendet und
-    ist für Skripte nicht lesbar. Rechtsgrundlage der Verknüpfung ist Art. 6 Abs. 1 lit. b
-    DSGVO: Sie verlangen, Ihr Profil zu sehen, und dafür muss die Seite wissen, welches
-    Konto Ihres ist.</p>
+    ist für Skripte nicht lesbar. Ihr Browser behält es bis zu {{ hoechstdauer_tage }} ab der
+    Verknüpfung. Endet die Sitzung früher (Abschnitt 8), ist das Cookie danach wirkungslos;
+    beim Abmelden löscht die Seite es sofort, sonst beim nächsten Aufruf Ihres Profils.
+    Rechtsgrundlage der Verknüpfung ist Art. 6 Abs. 1 lit. b DSGVO: Sie verlangen, Ihr
+    Profil zu sehen, und dafür muss die Seite wissen, welches Konto Ihres ist.</p>
 
   <h2>6. Welche Spieldaten die Seite zeigt</h2>
   <p>Die Seite schreibt keine Spieldaten; sie liest sie aus der Datenbank des
     Minecraft-Servers, wo sie beim Spielen entstehen.</p>
   <ul>
-    <li><strong>Ihr Profil</strong> (nur für Sie, nach der Verknüpfung): Spielername,
-      seit wann Sie dabei sind, Spielzeit, Rang, Kontostände in Mark und Goldmark, Berufe,
-      Parzellen, Freistädte, Grundstücke, Inseln, Tagesbonus und der Stand Ihrer eigenen
-      Meldungen.</li>
-    <li><strong>Öffentlich, für alle sichtbar:</strong> Ranglisten mit Spielernamen und
-      Werten (etwa Spielzeit oder Vermögen in Mark); die Bannliste mit Spielername, Grund
-      und Zeitraum des Banns; die Teamliste mit Spielernamen und Aufgabe; das
-      Städteverzeichnis mit dem Namen des Besitzers und den Namen der Bürger.</li>
+    <li><strong>Ihr Profil</strong> (nur für Sie, nach der Verknüpfung): Spielername und
+      Minecraft-Kennung, seit wann Sie dabei sind, Spielzeit, Rang, Kontostände in Mark und
+      Goldmark, Berufe, Parzellen, Freistädte, Grundstücke, Inseln, Tagesbonus und Ihre
+      eigenen Meldungen mit ihrem Stand und dem Vermerk des Teams.</li>
+    <li><strong>Öffentlich, für alle sichtbar:</strong>
+      <ul>
+        <li>die Ranglisten mit Spielernamen und Werten: aktive Spielzeit, Vermögen in Mark,
+          Punkte und Stufe der Inseln in Wolkenwerder sowie die Freistädte mit ihrem
+          Besitzer und der Zahl ihrer Stadtbürger;</li>
+        <li>die Bannliste mit Spielername, Grund und Zeitraum des Banns;</li>
+        <li>die Teamliste mit Spielernamen und Aufgabe;</li>
+        <li>das Städteverzeichnis mit Name, Besitzer und Gründungsdatum jeder Stadt, der Zahl
+          ihrer Stadtbürger und ihrer freien Grundstücke und dem niedrigsten Preis;</li>
+        <li>je Stadt eine Seite mit Besitzer, Gründungsdatum und den Regeln der Stadt, mit
+          jedem Bürger und der Zahl seiner Grundstücke dort und mit den freien Grundstücken
+          samt Größe, Preis und anbietendem Spieler;</li>
+        <li>auf der Startseite nur zwei Zahlen: wie viele Spieler schon einmal auf dem Server
+          waren und wie viele Freistädte es gibt.</li>
+      </ul>
+      Ist ein Spielername noch nicht bekannt, erscheint stattdessen der Anfang seiner
+      Minecraft-Kennung.</li>
   </ul>
   <p>Rechtsgrundlage der öffentlichen Listen ist Art. 6 Abs. 1 lit. f DSGVO: Ein
     gemeinsames Spiel braucht nachvollziehbare Ranglisten, Regeln und Zuständigkeiten.
@@ -89,23 +151,73 @@
   <h2>7. Live-Karte</h2>
   <p>Unter <a href="/karte/">/karte/</a> zeigt die Seite eine Karte der Spielwelten
     (BlueMap). Sie wird von unserem Server ausgeliefert und zeigt öffentlich auch die
-    <strong>Positionen der gerade eingeloggten Spieler</strong> mit ihrem Namen. Wer nicht im
-    Spiel ist, erscheint dort nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.</p>
+    <strong>Positionen der gerade eingeloggten Spieler</strong> mit ihrem Namen. Abrufbar
+    sind dabei je Spieler sein Name, seine Minecraft-Kennung (UUID), seine Position und seine
+    Blickrichtung – nur für die Welten, zu denen es eine Karte gibt. Wer in einer anderen
+    Welt oder nicht im Spiel ist, erscheint dort nicht.</p>
+  <ul>
+    <li>Für das Kopfbild auf der Karte ruft der Server beim Beitritt eines Spielers dessen
+      Skin bei Mojang ab und übermittelt dafür seine Minecraft-Kennung (UUID). Das Kopfbild
+      ist danach unter der UUID öffentlich abrufbar, auch wenn der Spieler nicht eingeloggt
+      ist.</li>
+    <li>Die Karte speichert nichts in Ihrem Browser. Nur wenn Sie in ihrem Menü die
+      Einstellungen zurücksetzen, legt sie dort einen Vermerk darüber ab; Angaben über Sie
+      enthält er nicht.</li>
+    <li>Der Webserver der Karte schreibt kein Zugriffsprotokoll.</li>
+  </ul>
+  <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse ist, dass
+    Mitspieler sehen, wer gerade wo spielt, und einander am Kopfbild erkennen.</p>
 
   <h2>8. Speicherdauer</h2>
   <ul>
-    <li>Sitzung: bis Sie sich abmelden, spätestens nach {{ leerlauf_tage }} Tagen ohne Nutzung
-      und in jedem Fall nach {{ hoechstdauer_tage }} Tagen. Danach wird sie gelöscht; das
-      Cookie läuft ebenfalls ab.</li>
-    <li>Eingelöste Codes: {{ codes_tage }} Tage nach der Einlösung.</li>
-    <li>Bremse der Code-Eingabe: {{ bremse_minuten }} Minuten im Arbeitsspeicher.</li>
+    <li>Sitzung: bis Sie sich abmelden, spätestens nach {{ leerlauf_tagen }} ohne Nutzung
+      und in jedem Fall nach {{ hoechstdauer_tagen }}. Danach gilt sie nicht mehr, und die
+      Seite löscht sie spätestens {{ eigen_takt }} später aus ihrer Datenbank (ist die
+      Datenbank in dem Moment nicht erreichbar, beim nächsten Versuch). Scheitert das
+      Abmelden an der
+      Datenbank, löscht die Seite trotzdem das Cookie, und die Sitzung endet wie eine
+      unbenutzte. Das Cookie behält Ihr Browser bis zu {{ hoechstdauer_tage }}
+      (Abschnitt 5).</li>
+    <li>Eingelöste Codes: {{ codes_tage }} nach der Einlösung; spätestens {{ eigen_takt }}
+      danach sind sie gelöscht.</li>
+    <li>Code beim Minecraft-Server: Die Prüfsumme, die der Server mit Ihrer
+      Minecraft-Kennung ablegt (Abschnitt 5), ersetzt er, sobald Sie mit
+      <code>/verknuepfen</code> einen neuen Code anfordern; sonst löscht er sie beim ersten
+      Aufräumen nach Ablauf des Codes. Er räumt einmal am Tag und nach jedem Start auf, aber
+      nur, solange er läuft.</li>
+    <li>Bremse der Code-Eingabe: bis Ihre letzte falsche Eingabe {{ bremse_fenster }}
+      zurückliegt, gelöscht spätestens {{ bremse_takt }} danach; nur im
+      Arbeitsspeicher.</li>
+    <li>Betriebsprotokoll: {% if protokoll_groesse %}bis neuere Meldungen es ablösen{% else %}ohne
+      Grenze{% endif %}; die Datei der Programmbibliotheken{% if bibliotheken_groesse %}, bis
+      neuere Meldungen sie ablösen{% else %} ohne Grenze{% endif %}; die Datei des Webservers
+      bis zum übernächsten Start der Seite. Das gilt auch für die Meldungen, die dorthin
+      gehen, wenn sich <code>seite.log</code> oder <code>bibliotheken.log</code> nicht öffnen
+      lässt (Abschnitt 3).</li>
+    <li>Kopfbilder der Karte: ohne Frist. BlueMap ersetzt ein Kopfbild bei einem späteren
+      Beitritt des Spielers und entfernt es von sich aus nur, wenn es dabei von Mojang keinen
+      Skin bekommt. Auf Wunsch löscht der Betreiber es (Abschnitt 11).</li>
     <li>Spieldaten: Sie liegen beim Minecraft-Server und gehören zum Spielbetrieb; diese
-      Seite hält keine eigene Kopie.</li>
+      Seite hält davon keine dauerhafte Kopie.
+      {% if zwischenspeicher %}
+      Damit nicht jeder Aufruf den Spielserver belastet, merkt sie sich die öffentlichen
+      Listen im Arbeitsspeicher und zeigt jeden Abzug höchstens {{ zwischenspeicher }} lang,
+      dann fragt sie neu. Ältere Abzüge bleiben dort, bis neuere sie ersetzen oder
+      verdrängen, längstens bis zum nächsten Neustart. Ihr Profil und Ihre Meldungen gehen
+      nie in diesen Speicher.
+      {% else %}
+      Die öffentlichen Listen fragt sie bei jedem Aufruf neu ab und merkt sich davon
+      nichts.
+      {% endif %}
+    </li>
   </ul>
 
   <h2>9. Empfänger und Drittländer</h2>
-  <p>Die Seite gibt keine Daten an Dritte weiter. Außer der Namensauflösung bei
-    Cloudflare (Abschnitt 4) ist kein fremder Dienst beteiligt.</p>
+  <p>Die Seite gibt keine Daten an Dritte weiter. Beteiligt sind nur die Namensauflösung
+    (Abschnitt 4) und, für die Kopfbilder der Karte, Mojang (Mojang AB, Schweden, ein
+    Unternehmen von Microsoft): Tritt ein Spieler bei, übermittelt der Server dorthin seine
+    Minecraft-Kennung, um den Skin abzurufen (Abschnitt 7, dort auch Rechtsgrundlage und
+    berechtigtes Interesse).</p>
 
   <h2>10. Keine automatisierte Entscheidungsfindung</h2>
   <p>Die Seite trifft keine Entscheidungen im Sinne von Art. 22 DSGVO.</p>
@@ -126,6 +238,6 @@
 
   <h2>13. Änderungen</h2>
   <p>Ändert sich, was die Seite tut, wird diese Erklärung angepasst.</p>
-  <p class="leise">Stand: 28.11.2026</p>
+  <p class="leise">Stand: 29.11.2026</p>
 </article>
 {% endblock %}

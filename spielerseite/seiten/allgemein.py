@@ -1,27 +1,127 @@
-"""Öffentliche Seiten ohne Daten: Start (Platzhalter) und Datenschutz."""
+"""Start und Datenschutz.
+
+Die Startseite liest zwei Kennzahlen über den Zwischenspeicher. Fehlt die Datenbank,
+erscheint sie trotzdem - ohne die Zahlen und mit dem Satz an ihrer Stelle.
+
+DIE DATENSCHUTZERKLÄRUNG nennt jede Frist und Größe, die der Code einhält, und keine davon
+steht als Ziffer in der Vorlage: ``fristen`` rechnet sie aus den Einstellungen und den
+Konstanten. Die Konstanten liest sie bei JEDEM Aufruf aus dem Modul, das sie festlegt
+(``aufraeumen.BREMSE_TAKT_SEKUNDEN``, nicht ein importierter Name) - eine geänderte Zahl
+ändert den Text mit, und die Proben können sie verstellen (``test_datenschutz.py``).
+
+- Einzahl und Mehrzahl entstehen hier ("1 Tag", "nach 14 Tagen").
+- Eine Dauer steht in Minuten, wenn sie in ganzen Minuten aufgeht, sonst in Sekunden - nie
+  gerundet: Eine Frist, die auf der Seite kürzer stünde als im Code, wäre eine falsche
+  Zusage.
+- Wo es die Größe für einen Fall nicht gibt, steht None, und die Vorlage hat einen eigenen
+  Satz: ohne Zwischenspeicher (0 Sekunden) und ohne Grenze von seite.log oder
+  bibliotheken.log, jede für sich (Größe oder Zahl der älteren Dateien 0 - dann rollt
+  ``RotatingFileHandler`` nie, und die Datei wächst).
+"""
 from __future__ import annotations
+
+import logging
+from typing import Any
 
 from fastapi import APIRouter
 from starlette.requests import Request
 from starlette.responses import HTMLResponse
 
+from spielerseite import aufraeumen, bremse
+from spielerseite.anzeige import zahl
 from spielerseite.darstellung import zeige
+from spielerseite.datenbank import DatenFehler
+from spielerseite.einstellungen import Einstellungen
 from spielerseite.laufzeit import von
+from spielerseite.ueberblick import lies_kennzahlen
+
+log = logging.getLogger("spielerseite.start")
 
 router = APIRouter()
 
 
 @router.get("/", response_class=HTMLResponse)
 def start(request: Request) -> HTMLResponse:
-    return zeige(request, "start.html", titel="Willkommen")
+    laufzeit = von(request)
+    try:
+        kennzahlen = lies_kennzahlen(laufzeit.oeffentlich)
+    except DatenFehler as fehler:
+        log.warning("Kennzahlen nicht lesbar: %s", fehler.genauer)
+        return zeige(request, "start.html", titel="Willkommen", kennzahlen=None,
+                     spieladresse=laufzeit.einstellungen.spieladresse, fehler=fehler.satz)
+    return zeige(request, "start.html", titel="Willkommen", kennzahlen=kennzahlen,
+                 spieladresse=laufzeit.einstellungen.spieladresse)
 
 
 @router.get("/datenschutz", response_class=HTMLResponse)
 def datenschutz(request: Request) -> HTMLResponse:
     einstellungen = von(request).einstellungen
     return zeige(request, "datenschutz.html", titel="Datenschutz",
-                 leerlauf_tage=einstellungen.sitzung_leerlauf_tage,
-                 hoechstdauer_tage=einstellungen.sitzung_hoechstdauer_tage,
-                 codes_tage=einstellungen.codes_aufbewahren_tage,
-                 bremse_minuten=max(1, round(einstellungen.bremse_fenster_sekunden / 60)),
-                 adresse=einstellungen.adresse)
+                 adresse=einstellungen.adresse, **fristen(einstellungen))
+
+
+def _menge(wert: int, einzahl: str, mehrzahl: str) -> str:
+    return zahl(wert) + " " + (einzahl if wert == 1 else mehrzahl)
+
+
+def tage(wert: int) -> str:
+    """"1 Tag", "60 Tage" - für "bis zu ..." und "... nach der Einlösung"."""
+    return _menge(wert, "Tag", "Tage")
+
+
+def tagen(wert: int) -> str:
+    """Dativ: "nach 1 Tag", "nach 14 Tagen"."""
+    return _menge(wert, "Tag", "Tagen")
+
+
+def dauer(sekunden: int) -> str:
+    """Ganze Minuten als Minuten, sonst Sekunden - nie gerundet."""
+    if sekunden % 60 == 0:
+        return _menge(sekunden // 60, "Minute", "Minuten")
+    return _menge(sekunden, "Sekunde", "Sekunden")
+
+
+def groesse(byte: int) -> str:
+    """Wie ``PROTOKOLL_GROESSE`` zählt: 1 MB sind 1.000.000 Byte."""
+    if byte % 1_000_000 == 0:
+        return zahl(byte // 1_000_000) + " MB"
+    if byte % 1000 == 0:
+        return zahl(byte // 1000) + " kB"
+    return zahl(byte) + " Byte"
+
+
+def grenze(byte: int, aeltere: int) -> tuple[str | None, str | None]:
+    """Größe und ältere Dateien einer rollenden Datei als Text - ``(None, None)``, wenn sie
+    nie rollt: Ist eins von beiden 0, wächst die Datei ohne Grenze."""
+    if byte > 0 and aeltere > 0:
+        return groesse(byte), ("eine ältere Datei" if aeltere == 1
+                               else zahl(aeltere) + " ältere Dateien")
+    return None, None
+
+
+def fristen(einstellungen: Einstellungen) -> dict[str, Any]:
+    """Jede Zahl der Datenschutzerklärung - bei jedem Aufruf neu gelesen."""
+    # Erst hier: main bindet die Seiten ein, ein Import oben schlösse den Kreis.
+    from spielerseite import main
+
+    e = einstellungen
+    protokoll_groesse, protokoll_aeltere = grenze(main.PROTOKOLL_GROESSE,
+                                                  main.PROTOKOLL_VORGAENGER)
+    bibliotheken_groesse, bibliotheken_aeltere = grenze(main.BIBLIOTHEKEN_GROESSE,
+                                                        main.BIBLIOTHEKEN_VORGAENGER)
+    return {
+        "leerlauf_tagen": tagen(e.sitzung_leerlauf_tage),
+        "hoechstdauer_tage": tage(e.sitzung_hoechstdauer_tage),
+        "hoechstdauer_tagen": tagen(e.sitzung_hoechstdauer_tage),
+        "codes_tage": tage(e.codes_aufbewahren_tage),
+        "bremse_fenster": dauer(e.bremse_fenster_sekunden),
+        "bremse_takt": dauer(aufraeumen.BREMSE_TAKT_SEKUNDEN),
+        "eigen_takt": dauer(aufraeumen.EIGEN_TAKT_SEKUNDEN),
+        "ipv6_praefix": bremse.IPV6_PRAEFIX,
+        "zwischenspeicher": (dauer(e.zwischenspeicher_sekunden)
+                             if e.zwischenspeicher_sekunden > 0 else None),
+        "protokoll_groesse": protokoll_groesse,
+        "protokoll_aeltere": protokoll_aeltere,
+        "bibliotheken_groesse": bibliotheken_groesse,
+        "bibliotheken_aeltere": bibliotheken_aeltere,
+    }

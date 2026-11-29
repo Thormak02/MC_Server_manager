@@ -1,6 +1,7 @@
 package de.freimarken.kern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -141,5 +142,71 @@ public abstract class NamensVertrag {
         assertThrows(IllegalArgumentException.class,
                 () -> new Namenseintrag(anna, "An" + (char) 7 + "na", MITTAGS));
         assertTrue(ablage.lies(anna).isEmpty(), "und nichts davon steht danach drin");
+    }
+
+    // --- Das Nachtragen beim Start (schreibeWennNeu) -----------------------------
+
+    @Test
+    @DisplayName("Nachtragen fuellt eine LEERE Stelle - mit Namen und Zeitpunkt")
+    void nachtragenFuelltLeereStelle() {
+        Namensablage ablage = ablage();
+        UUID anna = UUID.randomUUID();
+
+        assertTrue(ablage.schreibeWennNeu(new Namenseintrag(anna, "Anna_01", MITTAGS)),
+                "ohne vorhandene Zeile wird eingetragen - und das wird gemeldet");
+
+        Namenseintrag gelesen = ablage.lies(anna).orElseThrow(
+                () -> new AssertionError("das Nachtragen hat nichts eingetragen"));
+        assertEquals("Anna_01", gelesen.name());
+        assertEquals(MITTAGS, gelesen.zuletzt());
+    }
+
+    @Test
+    @DisplayName("Nachtragen ueberschreibt eine vorhandene Zeile NIE - in beiden Zeitrichtungen")
+    void nachtragenUeberschreibtNicht() {
+        // BEIDE RICHTUNGEN: Eine Ablage, die "nur wenn juenger" ueberschreibt, waere
+        // mit der ersten Haelfte allein gruen. Der Beitritt kennt den HEUTIGEN Namen;
+        // was der Server ueber einen alten Besuch weiss, darf ihn nie verdraengen -
+        // auch dann nicht, wenn sein Zeitpunkt spaeter aussieht.
+        Namensablage ablage = ablage();
+        UUID anna = UUID.randomUUID();
+        UUID bert = UUID.randomUUID();
+        ablage.schreibe(new Namenseintrag(anna, "Annabell", SPAETER));
+        ablage.schreibe(new Namenseintrag(bert, "Bert", MITTAGS));
+
+        assertFalse(ablage.schreibeWennNeu(new Namenseintrag(anna, "Anna", MITTAGS)),
+                "es stand schon eine Zeile - gemeldet wird, dass NICHT eingetragen wurde");
+        assertFalse(ablage.schreibeWennNeu(new Namenseintrag(bert, "Bertram", SPAETER)));
+
+        assertEquals("Annabell", ablage.lies(anna).orElseThrow().name());
+        assertEquals(SPAETER, ablage.lies(anna).orElseThrow().zuletzt());
+        assertEquals("Bert", ablage.lies(bert).orElseThrow().name(),
+                "auch ein spaeterer Zeitpunkt verdraengt die vorhandene Zeile nicht");
+        assertEquals(MITTAGS, ablage.lies(bert).orElseThrow().zuletzt());
+    }
+
+    @Test
+    @DisplayName("Nachtragen bei dem einen steht dem anderen nicht im Weg")
+    void nachtragenJeSpieler() {
+        // Derselbe Name an einer zweiten Kennung ist erlaubt (siehe zweiSpielerGetrennt);
+        // die Ablage darf ihn beim Nachtragen nicht fuer "schon da" halten.
+        Namensablage ablage = ablage();
+        UUID anna = UUID.randomUUID();
+        UUID bert = UUID.randomUUID();
+        ablage.schreibe(new Namenseintrag(anna, "Anna", MITTAGS));
+
+        assertTrue(ablage.schreibeWennNeu(new Namenseintrag(bert, "Anna", SPAETER)));
+
+        assertEquals(bert, ablage.lies(bert).orElseThrow().spieler());
+        assertEquals(MITTAGS, ablage.lies(anna).orElseThrow().zuletzt(),
+                "Annas Zeile darf vom Nachtragen bei Bert nichts wissen");
+    }
+
+    @Test
+    @DisplayName("Nachtragen ohne Eintrag wird abgewiesen")
+    void nachtragenPrueftPflichten() {
+        Namensablage ablage = ablage();
+
+        assertThrows(IllegalArgumentException.class, () -> ablage.schreibeWennNeu(null));
     }
 }

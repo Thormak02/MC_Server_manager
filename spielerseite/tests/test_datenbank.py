@@ -148,8 +148,13 @@ def test_doppelter_schluessel_wird_doppelt(monkeypatch):
     class Treiberfehler(Exception):
         pass
 
-    fehler = IntegrityError("INSERT ...", {}, Treiberfehler(1062, "Duplicate entry"))
+    # Wie MariaDB es meldet: Der doppelte WERT steht in der Meldung - hier die Prüfsumme
+    # eines Codes oder einer Sitzung. Ins Protokoll darf er nicht (fehler.genauer).
+    wert = "pruefsumme-4711-doppelt"
+    fehler = IntegrityError("INSERT ...", {"h": wert}, Treiberfehler(
+        1062, "Duplicate entry '" + wert + "' for key 'PRIMARY'"))
     assert D.fehlernummer(fehler) == 1062
+    assert wert in str(fehler.orig)
 
     class Verbindung:
         def execute(self, *args, **kwargs):
@@ -163,8 +168,11 @@ def test_doppelter_schluessel_wird_doppelt(monkeypatch):
     quelle = Datenquelle(zugaenge=lambda: (ZUGANG.mit_schema("spiel_test"), ZUGANG))
     monkeypatch.setattr(quelle, "_sorge_fuer_tabellen", lambda eigen: None)
     monkeypatch.setattr(quelle, "_engine", lambda zugang, nur_lesen: Engine())
-    with pytest.raises(Doppelt):
-        quelle.schreibe_eigen("INSERT INTO eingeloeste_codes VALUES (:h)", {"h": "x"})
+    with pytest.raises(Doppelt) as doppelt:
+        quelle.schreibe_eigen("INSERT INTO eingeloeste_codes VALUES (:h)", {"h": wert})
+    assert doppelt.value.genauer and wert not in doppelt.value.genauer
+    assert wert not in doppelt.value.satz
+    assert wert not in str(doppelt.value)
 
     # Gegenrichtung: ein anderer Schlüsselfehler ist KEIN Duplikat.
     fehler = IntegrityError("INSERT ...", {}, Treiberfehler(1048, "Column cannot be null"))

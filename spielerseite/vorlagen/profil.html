@@ -11,7 +11,7 @@
   <p class="vorzeile">Dein Profil</p>
   <h1>{{ p.name }}</h1>
   <p class="leise">
-    {% if p.dabei_seit %}Dabei seit {{ p.dabei_seit|datum }}{% else %}Regeln noch nicht angenommen{% endif %}
+    {% if p.dabei_seit %}Dabei seit {{ p.dabei_seit|datum }}{% else %}Noch kein Spieltag erfasst{% endif %}
     · Kennung <code class="kennung">{{ p.kennung }}</code>
   </p>
 </section>
@@ -56,11 +56,13 @@
   </article>
   <article class="tafel">
     <h2>Tagesbonus</h2>
-    {% if p.tagesbonus is none %}
+    {# Die gespeicherte Serie ist eine Tatsache BIS ZU ihrem letzten Tag. Ob sie heute
+       weiterläuft, entscheidet die Serienregel im Spiel - die Seite rechnet das nicht nach. #}
+    {% if p.tagesbonus is none or not p.tagesbonus.letzter_tag %}
     <p class="wert">noch keiner</p>
     {% else %}
-    <p class="wert">{{ p.tagesbonus.serie }} {{ "Tag" if p.tagesbonus.serie == 1 else "Tage" }} in Folge</p>
-    <p class="leise">längste Serie {{ p.tagesbonus.laengste }}{% if p.tagesbonus.letzter_tag %}, zuletzt am {{ p.tagesbonus.letzter_tag|datum }}{% endif %}</p>
+    <p class="wert">{{ p.tagesbonus.serie }} {{ "Tag" if p.tagesbonus.serie == 1 else "Tage" }}</p>
+    <p class="leise">Serie bis zum {{ p.tagesbonus.letzter_tag|datum }}, die längste {{ p.tagesbonus.laengste }} {{ "Tag" if p.tagesbonus.laengste == 1 else "Tage" }}. Ob sie heute weiterläuft, zeigt <code>/mark</code> im Spiel.</p>
     {% endif %}
   </article>
 </section>
@@ -105,7 +107,7 @@
   <h3>Deine Freistädte</h3>
   <ul class="marken">
     {% for s in p.staedte %}
-    <li>{{ s.name }} <span class="leise">gegründet {{ s.seit|datum }}</span></li>
+    <li>{{ s.name }} <span class="leise">gegründet {{ s.seit|datum }}{% if s.vermerk %} · {{ s.vermerk }}{% endif %}</span></li>
     {% endfor %}
   </ul>
   {% endif %}

@@ -1,18 +1,21 @@
 """Profil, Meldungen, Namen, Maskierung und die Pflichtseiten."""
 from __future__ import annotations
 
+import html as htmllib
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
 from spielerseite import meldungen as M
 from spielerseite import namen as N
 from spielerseite import profil as P
+from spielerseite import verknuepfung as V
 from spielerseite.datenbank import SATZ_NICHT_ERREICHBAR, DatenFehler
 from spielerseite.sitzung import COOKIE
 from spielerseite.tests.hilfen import (SPIELER_A, SPIELER_B, START, Attrappe, Uhr, baue,
                                        hinweise, naiv, verknuepfe)
+from spielerseite.tests.probenbank import Probenbank
 
 PROFILSAETZE = {N.SQL_NAME, P.SQL_DABEI_SEIT, P.SQL_SPIELZEIT, P.SQL_RANG, P.SQL_MARK,
                 P.SQL_GOLDMARK, P.SQL_TAGESBONUS, P.SQL_BERUFE, P.SQL_PARZELLEN,
@@ -77,6 +80,185 @@ def test_meldungen_fragen_nur_nach_der_kennung_der_sitzung():
     assert aufruf[2]["ich"] == SPIELER_A
     # Dieselbe Zahl im LIMIT und in der Lesefunktion.
     assert aufruf[2]["grenze"] == aufruf[3] == M.GRENZE + 1
+
+
+# --- nur die eigenen Zeilen: dieselben Sätze gegen die Probenbank -------------------------
+#
+# Die Proben oben sehen nur, dass ``:ich`` die Kennung der Sitzung trägt. Ob ``WHERE
+# spieler = :ich`` die Zeilen auch wirklich auswählt, sieht nur echtes SQL. Darum hier Zeilen
+# ZWEIER Spieler in jeder Tabelle, die das Profil liest - die des anderen jeweils ZUERST
+# eingefügt: Ein Satz, der seine Bedingung verliert (oder umdreht), gäbe mit grenze=1 dessen
+# Zeile zurück bzw. zeigte sie in der Liste mit.
+#
+# Das gilt auch für die zwei Tabellen ohne Spalte ``spieler``: Eine Zeile von ``wolkeninsel``
+# und ``wolke_herausforderung`` gehört über ihre Insel einem Spieler, und die Punkte und die
+# Stufe der fremden Wolke hält allein die Bedingung auf ``p.id`` fern - im Join und in der
+# Unterabfrage. Dazu hat A einen ABGELEGTEN Beruf vor dem aktiven, den ``zustand = 'aktiv'``
+# auslassen muss. Welche Tabellen das Profil liest, nimmt die Probe aus den Sätzen selbst.
+
+# Gehört die Stadt, in der B ein Grundstück hat. So kommt ihr Name nur über den Satz der
+# Grundstücke auf die Seite, nicht über den der Freistädte.
+SPIELER_C = "33333333-cccc-4ccc-8ccc-333333333333"
+
+
+def _utc(*teile: int) -> datetime:
+    """Ein Zeitpunkt in UTC, so wie die Spalte ihn führt (naiv)."""
+    return naiv(datetime(*teile, tzinfo=timezone.utc))
+
+
+def _text(html: str) -> str:
+    return " ".join(htmllib.unescape(re.sub(r"<[^>]+>", " ", html)).split())
+
+
+def _eintraege(teil: str) -> list[str]:
+    return [_text(z) for z in re.findall(r"<li>(.*?)</li>", teil, re.S)]
+
+
+def _tabellenzeilen(teil: str) -> list[list[str]]:
+    koerper = teil.split("<tbody>")[1].split("</tbody>")[0]
+    return [[_text(z) for z in re.findall(r"<td>(.*?)</td>", zeile, re.S)]
+            for zeile in re.findall(r"<tr>(.*?)</tr>", koerper, re.S)]
+
+
+def _zwei_spieler() -> Probenbank:
+    bank = Probenbank()
+    a, b = SPIELER_A, SPIELER_B
+    heute = date(2026, 3, 10)                     # START (14:30 UTC) in Berlin
+    bank.lege("spielernamen", {"spieler": b, "name": "Fremdling"},
+              {"spieler": a, "name": "Thormak"})
+    bank.lege("spielzeit",
+              {"spieler": b, "tag": heute, "sekunden": 36000, "taetig_sekunden": 30000},
+              {"spieler": b, "tag": date(2025, 6, 1), "sekunden": 3600, "taetig_sekunden": 0},
+              {"spieler": a, "tag": heute, "sekunden": 1800, "taetig_sekunden": 600},
+              {"spieler": a, "tag": date(2026, 1, 5), "sekunden": 5460, "taetig_sekunden": 3000})
+    bank.lege("anmeldungen", {"spieler": b, "angenommen_am": _utc(2025, 5, 1, 12)},
+              {"spieler": a, "angenommen_am": _utc(2026, 2, 1, 12)})
+    bank.lege("raenge", {"spieler": b, "rang": "siedler", "erreicht_am": _utc(2026, 1, 1, 9)},
+              {"spieler": a, "rang": "buerger", "erreicht_am": _utc(2026, 2, 1, 9)})
+    bank.lege("kassen", {"spieler": b, "mark": 9876543}, {"spieler": a, "mark": 1234})
+    bank.lege("goldkassen", {"spieler": b, "goldmark": 777}, {"spieler": a, "goldmark": 5})
+    bank.lege("tagesbonus",
+              {"spieler": b, "serie": 50, "laengste_serie": 60, "letzter_tag": date(2026, 3, 1)},
+              {"spieler": a, "serie": 3, "laengste_serie": 4, "letzter_tag": date(2026, 3, 9)})
+    bank.lege("berufe",
+              {"spieler": b, "beruf": "jaeger", "zustand": "aktiv",
+               "geaendert_am": _utc(2026, 1, 1, 12)},
+              {"spieler": a, "beruf": "bauer", "zustand": "abgelegt",
+               "geaendert_am": _utc(2025, 12, 1, 12)},
+              {"spieler": a, "beruf": "angler", "zustand": "aktiv",
+               "geaendert_am": _utc(2026, 1, 2, 12)})
+    bank.lege("parzellen",
+              {"id": 11, "art": "parzelle", "welt": "marktstadt", "x": 7, "z": 8,
+               "eigentuemer": b, "erworben_am": _utc(2026, 1, 1, 12)},
+              {"id": 10, "art": "parzelle", "welt": "marktstadt", "x": 1, "z": 2,
+               "eigentuemer": a, "erworben_am": _utc(2026, 1, 3, 12)},
+              {"id": 21, "art": "freistadt", "welt": "freistaedte", "name": "Fremdheim",
+               "zustand": "aktiv", "eigentuemer": b, "erworben_am": _utc(2026, 1, 1, 12)},
+              {"id": 20, "art": "freistadt", "welt": "freistaedte", "name": "Eichhafen",
+               "zustand": "aktiv", "eigentuemer": a, "erworben_am": _utc(2026, 1, 4, 12)},
+              {"id": 22, "art": "freistadt", "welt": "freistaedte", "name": "Grenzhof",
+               "zustand": "aktiv", "eigentuemer": SPIELER_C, "erworben_am": _utc(2026, 1, 1, 12)},
+              {"id": 31, "art": "werder", "welt": "hafenwerder", "eigentuemer": b,
+               "erworben_am": _utc(2026, 1, 1, 12)},
+              {"id": 32, "art": "wolke", "welt": "wolkenwerder", "eigentuemer": b,
+               "erworben_am": _utc(2025, 11, 2, 12)},
+              {"id": 30, "art": "wolke", "welt": "wolkenwerder", "eigentuemer": a,
+               "erworben_am": _utc(2026, 1, 6, 12)})
+    bank.lege("grundstuecke",
+              {"id": 2, "stadt_id": 22, "eigentuemer": b, "welt": "freistaedte", "von_x": 0,
+               "von_z": 0, "bis_x": 0, "bis_z": 0, "erworben_am": _utc(2026, 1, 1, 12)},
+              {"id": 1, "stadt_id": 20, "eigentuemer": a, "welt": "freistaedte", "von_x": 0,
+               "von_z": 0, "bis_x": 1, "bis_z": 2, "erworben_am": _utc(2026, 1, 7, 12)})
+    bank.lege("wolkeninsel", {"parzelle_id": 32, "punkte": 9999},
+              {"parzelle_id": 30, "punkte": 1500})
+    bank.lege("wolke_herausforderung", {"parzelle_id": 32}, {"parzelle_id": 32},
+              {"parzelle_id": 32}, {"parzelle_id": 30}, {"parzelle_id": 30})
+    return bank
+
+
+def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
+    # Die Zusage oben, aus den Sätzen gelesen: Jede Tabelle, die ein Profilsatz nennt, trägt
+    # Zeilen von A UND von B, die erste von B. Liest das Profil eine Tabelle mehr, wird es hier
+    # rot, bis sie belegt ist.
+    belegt = _zwei_spieler()
+    genannt = {t for t in belegt.tabellen for satz in PROFILSAETZE
+               if re.search(r"\b" + t + r"\b", satz)}
+    assert genannt == {"spielernamen", "spielzeit", "anmeldungen", "raenge", "kassen",
+                       "goldkassen", "tagesbonus", "berufe", "parzellen", "grundstuecke",
+                       "wolkeninsel", "wolke_herausforderung"}
+    for tabelle in sorted(genannt):
+        spalten = belegt.tabellen[tabelle]
+        if "spieler" in spalten or "eigentuemer" in spalten:
+            wer = "spieler" if "spieler" in spalten else "eigentuemer"
+            satz = "SELECT " + wer + " AS wer FROM " + tabelle + " ORDER BY rowid"
+        else:
+            assert "parzelle_id" in spalten, tabelle + ": Wem gehört eine Zeile?"
+            satz = ("SELECT p.eigentuemer AS wer FROM " + tabelle + " x LEFT JOIN parzellen p "
+                    "ON p.id = x.parzelle_id ORDER BY x.rowid")
+        besitzer = [z["wer"] for z in belegt.frage(satz, grenze=1000)]
+        assert besitzer[:1] == [SPIELER_B] and SPIELER_A in besitzer, (tabelle, besitzer)
+
+    a = baue(quelle=_zwei_spieler(), rangnamen={"buerger": "Bürger"})
+    verknuepfe(a, SPIELER_A)
+    antwort = a.client.get("/profil")
+    assert antwort.status_code == 200
+    seite = antwort.text
+    # Jeder Satz der Seite lief einmal gegen die Bank - keiner fehlt in diesem Aufbau.
+    assert {z[1] for z in a.quelle.gefragt()} == PROFILSAETZE | {V.SQL_CODE_PRUEFEN}
+    freistaedte = seite.split("<h3>Deine Freistädte</h3>")[1].split("</ul>")[0]
+    grundstuecke = seite.split("<h3>Deine Grundstücke</h3>")[1].split("</table>")[0]
+    ist = {
+        "Name": re.search(r"<h1>(.*?)</h1>", seite).group(1),
+        "Kopf": _text(seite.split('<section class="profilkopf">')[1].split("·")[0]),
+        "Rang": _text(_tafel(seite, "Rang")),
+        "Spielzeit": _text(_tafel(seite, "Spielzeit")),
+        "Heute": _text(_tafel(seite, "Heute")),
+        "Mark": _text(_tafel(seite, "Mark")),
+        "Goldmark": _text(_tafel(seite, "Goldmark")),
+        "Tagesbonus": _text(_tafel(seite, "Tagesbonus")),
+        "Berufe": _eintraege(seite.split("<h2>Berufe</h2>")[1].split("</section>")[0]),
+        "Parzellen": _tabellenzeilen(seite.split("<h2>Parzellen</h2>")[1]),
+        "Freistädte": _eintraege(freistaedte),
+        "Grundstücke": _tabellenzeilen(grundstuecke),
+        "Inseln": _tabellenzeilen(seite.split("<h2>Inseln</h2>")[1]),
+    }
+    assert ist == {
+        "Name": "Thormak",
+        "Kopf": "Dein Profil Thormak Dabei seit 05.01.2026",
+        "Rang": "Bürger seit 01.02.2026, 10:00 Uhr",
+        "Spielzeit": "2 Std. 1 Min. davon aktiv 1 Std.",
+        "Heute": "30 Min. davon aktiv 10 Min.",
+        "Mark": "1.234 Mark",
+        "Goldmark": "5 Goldmark",
+        "Tagesbonus": "3 Tage Serie bis zum 09.03.2026, die längste 4 Tage. Ob sie heute "
+                      "weiterläuft, zeigt /mark im Spiel.",
+        "Berufe": ["Angler seit 02.01.2026"],
+        "Parzellen": [["marktstadt", "Parzelle", "1/2", "03.01.2026"]],
+        "Freistädte": ["Eichhafen gegründet 04.01.2026"],
+        "Grundstücke": [["Eichhafen", "6 Zellen", "07.01.2026"]],
+        "Inseln": [["Wolkenwerder", "2", "1.500", "06.01.2026"]],
+    }
+    text = _text(seite)
+    for fremd in ("Fremdling", "Fremdheim", "Grenzhof", "Jaeger", "Siedler", "Hafenwerder",
+                  "9.876.543", "777", "7/8", "01.05.2025", "01.06.2025", "9.999", "02.11.2025",
+                  "Bauer", "01.12.2025"):
+        assert fremd not in text, fremd
+
+
+def test_meldungen_zeigen_nur_die_eigenen_zeilen_der_bank():
+    bank = Probenbank()
+    # Die fremde Meldung ist die neuere und liegt zuerst in der Tabelle.
+    bank.lege("meldungen",
+              {"nummer": 1, "melder": SPIELER_B, "grund": "Fremde Sache", "stand": "OFFEN",
+               "vermerk": "", "gemeldet_am": naiv(START - timedelta(days=1))},
+              {"nummer": 2, "melder": SPIELER_A, "grund": "Eigene Sache", "stand": "OFFEN",
+               "vermerk": "", "gemeldet_am": naiv(START - timedelta(days=2))})
+    a = baue(quelle=bank)
+    verknuepfe(a, SPIELER_A)
+    antwort = a.client.get("/meldungen")
+    assert antwort.status_code == 200
+    text = _text(antwort.text)
+    assert "Eigene Sache" in text and "Fremde Sache" not in text
 
 
 def test_meldungsseite_schreibt_nichts_ins_spielschema():
@@ -328,7 +510,7 @@ def test_datenschutz_nennt_was_die_seite_tut():
              bremse_fenster_sekunden=1200, impressum="https://impressum.probe/i.html")
     html = a.client.get("/datenschutz").text
     text = " ".join(re.sub(r"<[^>]+>", " ", html).split())
-    for stelle in ("Stand: 28.11.2026", "fm_sitzung", "Art. 15", "Art. 21", "Niedersachsen",
+    for stelle in ("Stand: 29.11.2026", "fm_sitzung", "Art. 15", "Art. 21", "Niedersachsen",
                    "BlueMap", "Positionen der gerade eingeloggten Spieler", "Arbeitsspeicher",
                    "Keine Zugriffsprotokolle", "Cloudflare", "nicht über Cloudflare",
                    "Bannliste mit Spielername, Grund und Zeitraum", "Teamliste",

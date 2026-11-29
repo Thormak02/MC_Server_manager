@@ -21,7 +21,8 @@ import java.util.UUID;
  * @param spieler wessen Name
  * @param name    der Name, wie Bukkit ihn beim Beitritt nennt - nicht kleingeschrieben,
  *                denn er wird angezeigt
- * @param zuletzt wann er zuletzt so beigetreten ist - von aussen, die Ablage hat keine Uhr
+ * @param zuletzt wann er zuletzt so beigetreten ist oder es versucht hat (beim Nachtragen:
+ *                sein letzter Besuch laut Server) - von aussen, die Ablage hat keine Uhr
  */
 public record Namenseintrag(UUID spieler, String name, Instant zuletzt) {
 

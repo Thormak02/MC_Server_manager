@@ -59,6 +59,21 @@ UMGEBUNGSVARIABLE = "MC_MANAGER_MARIADB_DUMP"
 UMGEBUNGSVARIABLE_EINSPIELEN = "MC_MANAGER_MARIADB_CLIENT"
 WERKZEUGNAMEN = ("mariadb-dump", "mysqldump")
 WERKZEUGNAMEN_EINSPIELEN = ("mariadb", "mysql")
+
+# Tabellen, deren ZEILEN nicht in den Abzug gehoeren - ihr Geruest aber schon.
+#
+# verknuepfcodes [28.11.2026]: Dort stehen die SHA-256 der Einmalcodes von /verknuepfen.
+# Ein Code hat nur 2^40 Moeglichkeiten und keinen Schluessel; wer eine Sicherung liest,
+# solange ein Code gilt, probiert den Hash in Minuten zurueck und meldet sich auf der
+# Spielerseite als dieser Spieler an. Nach hoechstens einer Stunde sind die Zeilen
+# ohnehin wertlos - es geht also nichts verloren, wenn sie fehlen.
+#
+# DAS GERUEST BLEIBT, und das ist der Grund fuer die Option mit "-data": Ohne die
+# Tabelle fehlte sie nach einer Wiederherstellung ganz, und das Plugin legte sie NICHT
+# wieder an - schema_stand fuehrt ihren Schritt dann schon als erledigt. Darum nicht die
+# Option, die die ganze Tabelle auslaesst.
+TABELLEN_OHNE_ZEILEN = ("verknuepfcodes",)
+
 SUCHORTE = (
     r"C:\Program Files\MariaDB*\bin",
     r"C:\Program Files\MySQL\*\bin",
@@ -273,11 +288,27 @@ def schreibe_abzug(ziel: Path) -> tuple[bool, str]:
                        " PATH und in " + ", ".join(SUCHORTE) + ". Wo es liegt, sagt die"
                        " Umgebungsvariable " + UMGEBUNGSVARIABLE + ".")
     ziel.parent.mkdir(parents=True, exist_ok=True)
+    # Die Zeilen von TABELLEN_OHNE_ZEILEN bleiben draussen, das Geruest kommt mit -
+    # Grund siehe dort. Gemessen am 28.11.2026 mit mysqldump aus MariaDB 10.4.32:
+    #
+    #   * Die Option wirkt NUR, wenn das GANZE Schema gezogen wird. Mit Tabellennamen
+    #     hinter dem Schema ueberging das Werkzeug sie stumm, und die Zeilen standen
+    #     wieder drin. Darum endet die Liste auf dem Schema und nennt keine Tabelle.
+    #   * Fehlt die Tabelle (ein Schema vor ihrem Schritt), laeuft der Abzug ohne
+    #     Klage durch.
+    #   * Der mysqldump von Oracle-MySQL kennt die Option laut Herstellerdoku nicht
+    #     (nicht gemessen); ein unbekannter Schalter bricht den Aufruf ab. Die Meldung
+    #     reicht _lauf durch, die Dateisicherung gelingt trotzdem; Abhilfe ist ein
+    #     mariadb-dump ueber UMGEBUNGSVARIABLE. Ein stiller Rueckfall auf einen Abzug
+    #     MIT den Codes waere genau die Luecke.
+    ohne_zeilen = ["--ignore-table-data=" + zugang["schema"] + "." + tabelle
+                   for tabelle in TABELLEN_OHNE_ZEILEN]
     gelungen, meldung = _lauf(pfad, zugang, [
         "--single-transaction",
         "--quick",
         "--add-drop-table",
         "--default-character-set=utf8mb4",
+        *ohne_zeilen,
         zugang["schema"],
     ], heraus=ziel)
     if not gelungen:

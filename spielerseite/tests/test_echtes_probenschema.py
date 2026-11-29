@@ -23,7 +23,9 @@ from datetime import date, datetime
 import pytest
 
 from spielerseite.datenbank import DatenFehler, Datenquelle
+from spielerseite.lesrechte import lade as lade_lesrechte
 from spielerseite.tests.hilfen import PAKET, sql_konstanten
+from spielerseite.tests.test_grenzen import ERWARTETE_SQL
 from spielerseite.zugang import Zugang, lies_properties, zugang_aus
 
 PROPERTIES = PAKET.parent / "data" / "freimarken" / "datenbank.properties"
@@ -39,6 +41,10 @@ BEISPIEL = {
     "h": "0" * 64,
     "jetzt": datetime(2026, 1, 1, 12, 0, 0),
     "heute": date(2026, 1, 1),
+    "von": date(2025, 12, 26),
+    "bis": date(2026, 1, 1),
+    "welt": "wolkenwerder",
+    "stadt": 1,
     "grenze": 5,
 }
 
@@ -85,8 +91,31 @@ def probenschema():
 
 
 def test_es_gibt_lesesaetze_zu_pruefen():
-    # Ohne Sätze liefe die Probe unten null Mal und meldete trotzdem grün.
-    assert len(SAETZE) == 15
+    # Ohne Sätze liefe die Probe unten null Mal und meldete trotzdem grün. Gegen die NAMEN
+    # und nicht nur gegen eine Zahl: Ein umbenannter Satz fiele sonst unbemerkt heraus.
+    assert set(SAETZE) == ERWARTETE_SQL
+    assert len(SAETZE) == 28
+
+
+def test_leseliste_steht_im_probenschema(probenschema):
+    """Jede Spalte der Leseliste gibt es wirklich - ein GRANT auf eine fehlende scheiterte.
+
+    Die übrigen Proben halten die Liste gegen die SÄTZE; ob ihre Namen in MariaDB stehen,
+    sieht nur diese.
+    """
+    quelle, tabellen = probenschema
+    geprueft = 0
+    for tabelle, spalten in sorted(lade_lesrechte().items()):
+        if tabelle not in tabellen:
+            assert tabelle in NEU_IM_PLUGIN, "Im Probenschema fehlt die Tabelle " + tabelle
+            continue
+        da = {str(z["c"]).lower() for z in quelle.frage(
+            "SELECT column_name AS c FROM information_schema.columns "
+            "WHERE table_schema = DATABASE() AND table_name = :t", {"t": tabelle}, grenze=200)}
+        fehlt = set(spalten) - da
+        assert not fehlt, tabelle + ": " + ", ".join(sorted(fehlt))
+        geprueft += 1
+    assert geprueft >= len(lade_lesrechte()) - len(NEU_IM_PLUGIN)
 
 
 @pytest.mark.parametrize("name", sorted(SAETZE))

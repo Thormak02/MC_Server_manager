@@ -1,0 +1,98 @@
+"""Der Takt, der wegräumt, was eine Frist hat - unabhängig vom Verkehr.
+
+Ohne ihn hinge jede Löschung an einem Besucher: die Adresse in der Bremse an einem neuen
+Fehlversuch, verfallene Sitzungen und alte Code-Hashes an einer neuen Verknüpfung. Kommt
+keiner, bliebe alles stehen - länger, als die Datenschutzerklärung zusagt.
+
+- Alle ``BREMSE_TAKT_SEKUNDEN`` vergisst die Bremse jede Adresse, deren Fenster vorbei ist
+  (``Bremse.raeume_auf``). Eine Adresse steht also höchstens so lange über ihr Fenster
+  hinaus im Arbeitsspeicher.
+- Gleich nach dem Start und dann alle ``EIGEN_TAKT_SEKUNDEN`` löscht er im eigenen Schema
+  die abgelaufenen Sitzungen (``Sitzungen.raeume_auf``: Leerlauf ODER Höchstdauer) und die
+  Hashes eingelöster Codes nach ``FMS_CODES_AUFBEWAHREN_TAGE`` (``raeume_codes_auf``). Eine
+  Zeile steht also höchstens so lange über ihre Frist hinaus in der Datenbank.
+
+Das ist der EINZIGE Weg dieser Fristen: Das Anlegen einer Sitzung und das Einlösen eines
+Codes räumen nichts weg. Ein Fehler im Takt wird protokolliert (mit seinem Typ, ohne
+Adressen und Kennungen), und der Takt läuft weiter. Die Datenbankarbeit läuft in einem
+Arbeitsfaden, nicht im Eventloop der Seite.
+
+``main.lebenslauf`` startet die Takte (``starte``) und bricht sie beim Herunterfahren ab
+(``beende``).
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+from functools import partial
+from pathlib import Path
+from typing import Callable
+
+from starlette.concurrency import run_in_threadpool
+
+from spielerseite.datenbank import DatenFehler
+from spielerseite.laufzeit import Laufzeit
+from spielerseite.verknuepfung import raeume_codes_auf
+
+log = logging.getLogger("spielerseite.aufraeumen")
+
+# Die Bremse liegt nur im Arbeitsspeicher; der Lauf kostet keine Abfrage.
+BREMSE_TAKT_SEKUNDEN = 60
+# Zwei DELETE im eigenen Schema; die Fristen dort zählen in Tagen.
+EIGEN_TAKT_SEKUNDEN = 3600
+
+
+def starte(laufzeit: Laufzeit) -> list[asyncio.Task[None]]:
+    """Startet beide Takte im laufenden Eventloop - aus ``main.lebenslauf``."""
+    return [asyncio.create_task(_bremse_takt(laufzeit), name="aufraeumen-bremse"),
+            asyncio.create_task(_eigen_takt(laufzeit), name="aufraeumen-eigen")]
+
+
+async def beende(aufgaben: list[asyncio.Task[None]]) -> None:
+    """Bricht die Takte ab und wartet, bis sie wirklich stehen."""
+    for aufgabe in aufgaben:
+        aufgabe.cancel()
+    await asyncio.gather(*aufgaben, return_exceptions=True)
+
+
+async def _bremse_takt(laufzeit: Laufzeit) -> None:
+    while True:
+        await asyncio.sleep(BREMSE_TAKT_SEKUNDEN)
+        await _einmal("der Bremse", laufzeit.bremse.raeume_auf, im_faden=False)
+
+
+async def _eigen_takt(laufzeit: Laufzeit) -> None:
+    codes = partial(raeume_codes_auf, laufzeit.quelle, laufzeit.uhr,
+                    laufzeit.einstellungen.codes_aufbewahren_tage)
+    while True:
+        # Erst räumen, dann schlafen: der erste Lauf kommt gleich nach dem Start.
+        await _einmal("der Sitzungen", laufzeit.sitzungen.raeume_auf, im_faden=True)
+        await _einmal("der eingeloesten Codes", codes, im_faden=True)
+        await asyncio.sleep(EIGEN_TAKT_SEKUNDEN)
+
+
+async def _einmal(was: str, arbeit: Callable[[], object], *, im_faden: bool) -> None:
+    """Ein Lauf; jeder Fehler wird eine Zeile, und der Takt läuft weiter."""
+    try:
+        if im_faden:
+            await run_in_threadpool(arbeit)
+        else:
+            arbeit()
+    except DatenFehler as fehler:
+        log.warning("Aufraeumen %s gescheitert (%s): %s - der Takt laeuft weiter",
+                    was, type(fehler).__name__, fehler.genauer)
+    except Exception as fehler:  # noqa: BLE001 - der Takt darf nicht still enden
+        # Typ und Stelle, NICHT die Meldung: Die Bremse führt Adressen als Schlüssel, und
+        # ein KeyError trüge eine ins Protokoll.
+        log.error("Programmfehler beim Aufraeumen %s: %s bei %s - der Takt laeuft weiter",
+                  was, type(fehler).__name__, _stelle(fehler))
+
+
+def _stelle(fehler: BaseException) -> str:
+    """Datei und Zeile, an der der Fehler entstand."""
+    rahmen = fehler.__traceback__
+    while rahmen is not None and rahmen.tb_next is not None:
+        rahmen = rahmen.tb_next
+    if rahmen is None:
+        return "?"
+    return Path(rahmen.tb_frame.f_code.co_filename).name + ":" + str(rahmen.tb_lineno)

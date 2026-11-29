@@ -5897,6 +5897,55 @@ class GrenzeTest {
                         + " gehoert dieser Weg hier hinein: " + ohneAnmeldung);
     }
 
+    @Test
+    @DisplayName("31el - die Namenswache hoert auf den Anmeldeversuch, und der Start traegt nach")
+    void namenswacheIstVerdrahtet() {
+        // DREI ANSCHLUESSE, DIE KEINE PROBE ERREICHT [28.11.2026, Bannliste]: Ein
+        // Gebannter tritt nie bei, also schreibt der Beitritt seinen Namen nie. Darum
+        // gibt es zwei weitere Wege - und beide haengen an Stellen, die ohne Server
+        // nicht zu betreten sind: AsyncPlayerPreLoginEvent laesst sich nicht bauen
+        // (Server.createProfile), und onEnable laeuft in keiner Probe.
+        // NamenswacheTest prueft nachAnmeldeversuch und trageNach - und genau darum
+        // koennten der Zweig und der Startaufruf stumm leer werden, und die Bannliste
+        // zeigte wieder Kennungen statt Namen. Dieselbe Gestalt wie 31eb.
+        String wache = Quellen.text(Quellen.alle().stream()
+                .filter(datei -> datei.getFileName().toString()
+                        .equals("Namenswache.java"))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Namenswache.java fehlt")))
+                .replaceAll("\\s+", " ");
+        String kopf = "public void beimAnmeldeversuch(AsyncPlayerPreLoginEvent ereignis) {";
+        int zweig = wache.indexOf(kopf);
+        assertTrue(zweig > 0, "der Zuhoerer fuer den Anmeldeversuch fehlt - dann steht"
+                + " ein umbenannter Gebannter fuer immer unter dem alten Namen da");
+        // Der Rumpf bis zur schliessenden Klammer: Er enthaelt keine weitere.
+        String rumpf = wache.substring(zweig + kopf.length(), wache.indexOf("}", zweig));
+        assertTrue(rumpf.contains("nachAnmeldeversuch(ereignis.getLoginResult(),"
+                        + " ereignis.getUniqueId(), ereignis.getName());"),
+                "der Zweig ruft die Entscheidung nicht (oder nicht mit dem ERGEBNIS der"
+                        + " Tuer): " + rumpf.strip());
+        // MONITOR: Erst dort steht fest, ob die Strafwache (NORMAL) abgewiesen hat.
+        // Frueher gefragt, saehe der Zweig jeden Gebannten als zugelassen.
+        String davor = wache.substring(Math.max(0, zweig - 80), zweig);
+        assertTrue(davor.contains("@EventHandler(priority = EventPriority.MONITOR)"),
+                "der Anmeldeversuch muss auf MONITOR hoeren: " + davor.strip());
+
+        String plugin = plugintext().replaceAll("\\s+", " ");
+        int bau = plugin.indexOf("new Namenswache(");
+        assertTrue(bau > 0, "die Namenswache wird nicht gebaut");
+        String bauaufruf = plugin.substring(bau, plugin.indexOf(";", bau));
+        // DER WEG IN DEN HAUPTFADEN: Ein Runnable::run hier schriebe im Netzfaden auf
+        // die eine Verbindung, mitten in eine offene Transaktion des Hauptfadens.
+        assertTrue(bauaufruf.contains("getScheduler().runTask(this, tat)"),
+                "die Namenswache bekommt nicht den Scheduler als Weg in den Hauptfaden: "
+                        + bauaufruf);
+        assertTrue(plugin.contains("namenswache.trageNach(java.util.Arrays.asList("
+                        + "getServer().getOfflinePlayers()));"),
+                "der Start traegt die Namen nicht nach - dann stehen alle, die seit dem"
+                        + " Einspielen nicht mehr da waren, auf der Seite nur als Kennung,"
+                        + " allen voran die Altbanne");
+    }
+
     // --- Die Rechtekette: 31eg bis 31ek [27.11.2026] ---------------------------
 
     /**

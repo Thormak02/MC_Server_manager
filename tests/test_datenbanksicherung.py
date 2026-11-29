@@ -36,6 +36,8 @@ PROBE_SCHEMA_TEST = "mcm_abzugprobe_test"
 PROBE_BENUTZER = "mcm_abzugprobe"
 PROBE_KENNWORT = "nur-fuer-die-probe-28-zeichen"
 PROBE_TABELLE = "probezeilen"
+# Ein Hash, der in keinem Abzug stehen darf - 64 Zeichen wie code_hash im Plugin.
+PROBE_CODEHASH = "c0de" * 16
 
 
 # --------------------------------------------------------------- ohne Datenbank
@@ -430,6 +432,13 @@ def test_ein_abzug_kommt_wirklich_zurueck(monkeypatch, tmp_path):
     assert _als_root(
         "INSERT INTO " + PROBE_SCHEMA + "." + PROBE_TABELLE + " VALUES"
         " (1,'Parzelle'),(2,'Guthaben'),(3,'Blockbuch')")
+    # Die Codetabelle mit EINER Zeile: Ihr Geruest muss mit, die Zeile nicht.
+    assert _als_root(
+        "CREATE TABLE " + PROBE_SCHEMA + ".verknuepfcodes"
+        " (code_hash CHAR(64) PRIMARY KEY, spieler CHAR(36))")
+    assert _als_root(
+        "INSERT INTO " + PROBE_SCHEMA + ".verknuepfcodes VALUES"
+        " ('" + PROBE_CODEHASH + "', 'probe')")
 
     try:
         _zeige_auf_eigene_datei(monkeypatch, tmp_path)
@@ -443,6 +452,11 @@ def test_ein_abzug_kommt_wirklich_zurueck(monkeypatch, tmp_path):
             "ohne --databases - sonst landete das Einspielen IMMER im Betriebsschema")
         assert PROBE_TABELLE in text
         assert "Guthaben" in text, "die Daten gehoeren dazu, nicht nur das Geruest"
+        assert "CREATE TABLE `verknuepfcodes`" in text, (
+            "das Geruest der Codetabelle muss mit - sonst fehlt sie nach dem"
+            " Einspielen, und das Plugin legt sie nicht wieder an")
+        assert PROBE_CODEHASH not in text, (
+            "die Zeilen der Codetabelle gehoeren NICHT in die Sicherung")
 
         # 3. Das Testschema LEEREN. Ohne diesen Schritt beweist ein Treffer nichts -
         #    die Zeilen koennten die alten sein.
@@ -461,6 +475,9 @@ def test_ein_abzug_kommt_wirklich_zurueck(monkeypatch, tmp_path):
 
         assert d.zaehle_im_testschema(PROBE_TABELLE) == 3, (
             "drei Zeilen hinein, drei Zeilen heraus - das ist der ganze Nachweis")
+        # 0 und nicht None: Die Tabelle ist DA, nur leer.
+        assert d.zaehle_im_testschema("verknuepfcodes") == 0, (
+            "die Codetabelle kommt zurueck, aber ohne Zeilen")
 
         # 5. Und ein zweites Einspielen muss auch gehen: --add-drop-table.
         gelungen, meldung = d.spiele_ein_ins_testschema(abzug)
@@ -836,3 +853,76 @@ def test_bei_zwei_fassungen_gewinnt_immer_dieselbe(monkeypatch, tmp_path):
     assert "10.11" in str(erst), (
         "sortiert gewinnt die erste - und das ist eine ENTSCHEIDUNG, nicht der"
         f" Zufall des Dateisystems: {erst}")
+
+
+# ------------------------------------------------------ Verknuepfungscodes
+
+def test_die_verknuepfcodes_kommen_ohne_zeilen_aber_mit_geruest(monkeypatch, tmp_path):
+    """Die Hashes der Einmalcodes gehoeren NICHT in eine Sicherung - ihre Tabelle schon.
+
+    Ein Code hat 2^40 Moeglichkeiten und keinen Schluessel. Wer eine Sicherung liest,
+    solange er gilt, probiert den Hash in Minuten zurueck und meldet sich als dieser
+    Spieler auf der Seite an. Die Zeilen bleiben darum draussen.
+
+    DAS GERUEST BLEIBT: Fehlte die Tabelle nach einer Wiederherstellung, legte das
+    Plugin sie nicht wieder an - schema_stand fuehrt ihren Schritt als erledigt. Darum
+    die Option fuer die DATEN und keine, die die Tabelle auslaesst oder alle Zeilen
+    weglaesst.
+
+    Geprueft wird die Liste, die beim Werkzeug ANKOMMT. Die Erwartung steht woertlich
+    hier und kommt nicht aus dem Dienst.
+    """
+    _zeige_auf_eigene_datei(monkeypatch, tmp_path)
+    from app.services import datenbanksicherung_service as d
+
+    angekommen: list[list[str]] = []
+
+    def beobachtet(werkzeugpfad, zugang, weitere, *, hinein=None, heraus=None):
+        angekommen.append(list(weitere))
+        Path(heraus).write_text("-- gestellt" + chr(10), encoding="utf-8",
+                                newline=chr(10))
+        return True, ""
+
+    monkeypatch.setattr(d, "werkzeug", lambda: tmp_path / "mariadb-dump.exe")
+    monkeypatch.setattr(d, "_lauf", beobachtet)
+
+    gelungen, meldung = d.schreibe_abzug(tmp_path / "abzug.sql")
+
+    assert gelungen, meldung
+    assert len(angekommen) == 1, angekommen
+    weitere = angekommen[0]
+    assert "--ignore-table-data=" + PROBE_SCHEMA + ".verknuepfcodes" in weitere, (
+        "Die Hashes der Verknuepfungscodes stehen sonst in jeder Sicherung: "
+        + repr(weitere))
+    # Mit dem Schema davor, denn das Werkzeug verlangt "schema.tabelle"; ohne es
+    # gaebe es nichts auszulassen.
+    for wort in weitere:
+        assert not wort.startswith("--ignore-table="), (
+            "Diese Option laesst die TABELLE aus, und nach einer Wiederherstellung"
+            " fehlte sie - das Plugin legt sie nicht wieder an: " + wort)
+        assert wort not in ("--no-data", "-d", "--no-create-info", "-t"), (
+            "Das traefe JEDE Tabelle, nicht nur die Codes: " + wort)
+    # Gemessen am 28.11.2026: Mit Tabellennamen hinter dem Schema uebergeht das
+    # Werkzeug die Option stumm. Das Schema muss das LETZTE Wort sein.
+    assert weitere[-1] == PROBE_SCHEMA, (
+        "Hinter dem Schema stehen Tabellennamen - dann wirkt die Option nicht: "
+        + repr(weitere))
+
+
+def test_die_ausgelassene_tabelle_gibt_es_im_plugin():
+    """Ein Name, den das Plugin nicht kennt, laesst NICHTS aus - und zwar stumm.
+
+    Das Werkzeug klagt ueber eine unbekannte Tabelle in der Ausnahmeliste nicht
+    (gemessen 28.11.2026). Benennt das Plugin seine Tabelle um, stuenden die Zeilen
+    wieder in jeder Sicherung, und kein Lauf saehe es. Darum wird jeder Name gegen
+    das Schema des Plugins gehalten.
+    """
+    from app.services import datenbanksicherung_service as d
+
+    schema = Path("freimarken/daten/src/main/java/de/freimarken/daten/Datenbank.java"
+                  ).read_text(encoding="utf-8")
+    assert d.TABELLEN_OHNE_ZEILEN, "die Liste ist leer - dann prueft hier nichts"
+    for tabelle in d.TABELLEN_OHNE_ZEILEN:
+        assert "CREATE TABLE IF NOT EXISTS " + tabelle + " (" in schema, (
+            "Diese Tabelle legt das Plugin nicht an - ausgelassen wird also nichts: "
+            + tabelle)

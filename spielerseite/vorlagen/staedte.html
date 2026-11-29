@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block inhalt %}
+<section class="blatt">
+  <h1>Freistädte</h1>
+  <p class="leise">Jede Freistadt im Bund – von Spielern gegründet und verwaltet. Stadtbürger
+    ist, wem dort ein Grundstück gehört; der Besitzer der Stadt zählt nicht mit.</p>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif not staedte %}
+  <p class="leise">Noch hat niemand eine Freistadt gegründet. Das geht im Spiel mit
+    <code>/freistadt gruenden</code>.</p>
+  {% else %}
+  {% if gekuerzt %}
+  <p class="hinweis">Gezeigt sind die ersten {{ staedte|length }} Freistädte.</p>
+  {% endif %}
+  <div class="tabelle"><table>
+    <thead><tr><th>Freistadt</th><th>Besitzer</th><th>Gegründet</th>
+      <th class="zahlspalte">Stadtbürger</th><th class="zahlspalte">Freie Grundstücke</th>
+      <th class="zahlspalte">ab</th></tr></thead>
+    <tbody>
+    {% for s in staedte %}
+      <tr>
+        <td><a href="/staedte/{{ s.id }}">{{ s.name }}</a></td>
+        <td>{{ s.besitzer }}</td>
+        <td>{{ s.gegruendet|datum }}</td>
+        <td class="zahlspalte">{{ s.buerger }}</td>
+        <td class="zahlspalte">{{ s.frei }}</td>
+        <td class="zahlspalte">{% if s.ab_preis is none %}–{% elif s.ab_preis == 0 %}verschenkt{% else %}{{ s.ab_preis|zahl }} Mark{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+</section>
+{% endblock %}

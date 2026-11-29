@@ -89,6 +89,25 @@ class MariaSpielernamenTest extends NamensVertrag {
     }
 
     @Test
+    @DisplayName("Nachtragen: OHNE Zonenversatz, und ueber eine vorhandene Zeile bleibt es EINE")
+    void nachtragenInDerSpalte() throws SQLException {
+        // Die zweite Anweisung (INSERT IGNORE) bindet ihren Zeitpunkt selbst - sie
+        // braucht den UTC-Kalender genauso wie das Schreiben beim Beitritt.
+        UUID anna = UUID.randomUUID();
+        UUID bert = UUID.randomUUID();
+        namen.schreibe(new Namenseintrag(anna, "Anna", SPAETER));
+
+        namen.schreibeWennNeu(new Namenseintrag(anna, "Alt", MITTAGS));
+        namen.schreibeWennNeu(new Namenseintrag(bert, "Bert", MITTAGS));
+
+        assertEquals(1, zeilen(anna), "das Nachtragen legt keine zweite Zeile an");
+        assertEquals("2026-11-28 13:00:00.000", alsText(anna),
+                "die vorhandene Zeile ist unberuehrt");
+        assertEquals("2026-11-28 12:00:00.000", alsText(bert),
+                "in der Spalte muss die UTC-Zeit stehen und nicht die Ortszeit");
+    }
+
+    @Test
     @DisplayName("leereAlles raeumt die Namen mit weg")
     void leereAllesRaeumtMitWeg() throws SQLException {
         UUID anna = UUID.randomUUID();

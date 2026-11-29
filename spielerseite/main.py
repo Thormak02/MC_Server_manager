@@ -2,9 +2,37 @@
 
 Die App-Fabrik ist die des Managers OHNE dessen Lebenslauf: kein Serverstart, kein
 Gateway, kein Stoppen von Prozessen - die Seite ist öffentlich und darf fast nichts
-(Plan 12b.1). Ihr eigener Lebenslauf legt nur die eigenen Tabellen an; scheitert das
+(Plan 12b.1). Ihr eigener Lebenslauf legt die eigenen Tabellen an; scheitert das
 (Datenbank aus, Zugangsdatei fehlt), startet die Seite trotzdem und versucht es beim
-ersten Gebrauch erneut.
+ersten Gebrauch erneut. Danach startet er den Aufräumtakt (``aufraeumen.py``) und bricht
+ihn beim Herunterfahren ab.
+
+PROTOKOLL
+Beim echten Start (``uvicorn spielerseite.main:app``, siehe ``echter_start``) gehen die
+Meldungen der Seite in ``data/spielerseite/protokoll/seite.log``: höchstens
+``PROTOKOLL_GROESSE`` Bytes, dazu ``PROTOKOLL_VORGAENGER`` ältere Datei. Die Warnungen
+fremder Bibliotheken (etwa ``python_multipart``) gehen über einen EIGENEN Handler an der
+Wurzel nach ``bibliotheken.log`` im selben Ordner, mit eigener Grenze
+(``BIBLIOTHEKEN_GROESSE``, ``BIBLIOTHEKEN_VORGAENGER``): Wer je Anfrage eine solche Warnung
+auslöst, rollt nur diese Datei, nie die Meldungen der Seite hinaus.
+uvicorns eigene Zeilen bleiben in uvicorn.err.log; die Datei hat bis zum nächsten Start von
+uvicorn keine Grenze (der Starter legt sie vor jedem Start beiseite). Darum startet der
+Starter uvicorn mit ``--log-level error`` und dem Parser ``--http httptools``: Auf WARNING
+schriebe uvicorn je Anfrage eine Zeile, die sein Parser abweist (eine Methode, die er nicht
+kennt, ``CONNECT``, rohe Nicht-ASCII-Bytes im Ziel - Caddy reicht all das weiter) oder die
+einen ``Upgrade``-Kopf ohne ``websocket`` trägt. Auf ERROR schreiben diese Anfragen, ein
+WebSocket-Handschlag und ein gewöhnliches GET keine Zeile (gemessen an uvicorn 0.35 mit den
+Argumenten des Starters). Je Anfrage bleibt dort nur ein Programmfehler der Seite, nachdem
+ihre Antwort begonnen hat: ``ASGI callable returned without completing response.``, ohne
+Adresse und Pfad (nach dem Quelltext von httptools und websockets in uvicorn). Mit dem
+Parser h11 gilt das nicht in jedem Fall. Dass Caddy jede Anfrage mit ``Upgrade``-Kopf
+selbst mit 400 beantwortet (deploy/Caddyfile, die Seite hat keine WebSocket-Route), nimmt
+der Seite nur Arbeit ab.
+Eingerichtet wird das auf Modulebene, nicht in ``create_app`` - sonst hinge jede Probe
+einen Handler an, und eine Probe, die ``main`` nur importiert, schriebe in die echte Datei.
+Keine Meldung der Seite nennt eine Adresse, einen Code, ein Token oder einen Hash; ein
+Programmfehler steht nur mit Methode, Schablone der Route, Art und Stelle darin
+(``sicherheit.Kopfzeilen``).
 
 Keine API-Doku: ``/docs``, ``/redoc`` und ``/openapi.json`` gibt es nicht.
 
@@ -15,9 +43,11 @@ nicht enthalten - dessen Stopp- und Neustartwege beenden jeden passenden Prozess
 from __future__ import annotations
 
 import logging
+import sys
 from contextlib import asynccontextmanager
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import AsyncIterator
+from typing import AsyncIterator, Sequence
 
 from fastapi import FastAPI
 from starlette.concurrency import run_in_threadpool
@@ -26,15 +56,16 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.staticfiles import StaticFiles
 
-from spielerseite import seiten
+from spielerseite import aufraeumen, seiten
 from spielerseite.bremse import Bremse
 from spielerseite.darstellung import baue_vorlagen, zeige
 from spielerseite.datenbank import DatenFehler, Datenquelle, Quelle
-from spielerseite.einstellungen import Einstellungen
+from spielerseite.einstellungen import DATENORDNER, Einstellungen
 from spielerseite.laufzeit import Laufzeit
 from spielerseite.sicherheit import GleicheHerkunft, Kopfzeilen
 from spielerseite.sitzung import Sitzungen
 from spielerseite.uhr import Uhr, systemuhr
+from spielerseite.zwischenspeicher import Zwischenspeicher
 
 log = logging.getLogger("spielerseite")
 
@@ -43,6 +74,19 @@ STATISCH = Path(__file__).resolve().parent / "statisch"
 # Seiten mit den Daten EINES Spielers: nie zwischenspeichern (Cache-Control private,
 # no-store). Die Code-Eingabe und das Abmelden setzen bzw. löschen das Sitzungscookie.
 PRIVATE_PFADE = ("/profil", "/meldungen", "/verknuepfen", "/abmelden")
+
+# So startet scripts/spielerseite_starten.ps1 die Seite: python -m uvicorn ZIEL ...
+ZIEL = "spielerseite.main:app"
+# Das Protokoll der Seite - neben den Dateien, die der Starter dort anlegt.
+PROTOKOLL_DATEI = DATENORDNER / "protokoll" / "seite.log"
+# Wie start.log im Starter: 1 MB, dann rollt die Datei nach seite.log.1.
+PROTOKOLL_GROESSE = 1_000_000
+PROTOKOLL_VORGAENGER = 1
+# Die Warnungen fremder Bibliotheken: eigene Datei neben seite.log, eigene Grenze. Teilten
+# sie sich seite.log, rollte ein Schwall davon die Meldungen der Seite hinaus.
+BIBLIOTHEKEN_NAME = "bibliotheken.log"
+BIBLIOTHEKEN_GROESSE = 1_000_000
+BIBLIOTHEKEN_VORGAENGER = 1
 
 
 def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | None = None,
@@ -54,7 +98,7 @@ def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | N
         quelle = Datenquelle(einstellungen, uhr=uhr)
 
     @asynccontextmanager
-    async def lebenslauf(_app: FastAPI) -> AsyncIterator[None]:
+    async def lebenslauf(app_: FastAPI) -> AsyncIterator[None]:
         richte_ein = getattr(quelle, "richte_ein", None)
         if callable(richte_ein):
             try:
@@ -62,10 +106,17 @@ def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | N
             except DatenFehler as fehler:
                 log.warning("Eigene Tabellen nicht angelegt (spaeter erneut): %s",
                             fehler.genauer)
-        yield
-        verwirf = getattr(quelle, "verwirf", None)
-        if eigene_quelle and callable(verwirf):
-            verwirf()
+        # Gleich nach richte_ein: der erste Lauf über das eigene Schema, dann im Takt.
+        aufgaben = aufraeumen.starte(app_.state.laufzeit)
+        app_.state.aufraeumen = aufgaben
+        try:
+            yield
+        finally:
+            # Erst die Takte anhalten, dann die Verbindungen schliessen.
+            await aufraeumen.beende(aufgaben)
+            verwirf = getattr(quelle, "verwirf", None)
+            if eigene_quelle and callable(verwirf):
+                verwirf()
 
     app = FastAPI(title=einstellungen.seitenname, docs_url=None, redoc_url=None,
                   openapi_url=None, lifespan=lebenslauf)
@@ -80,6 +131,9 @@ def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | N
                       uhr=uhr),
         sitzungen=Sitzungen(quelle, einstellungen, uhr),
         vorlagen=baue_vorlagen(einstellungen),
+        oeffentlich=Zwischenspeicher(quelle, uhr,
+                                     sekunden=einstellungen.zwischenspeicher_sekunden,
+                                     hoechstens=einstellungen.zwischenspeicher_hoechstens),
     )
 
     app.mount("/statisch", StaticFiles(directory=str(STATISCH)), name="statisch")
@@ -105,4 +159,60 @@ def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | N
     return app
 
 
+def echter_start(argumente: Sequence[str]) -> bool:
+    """Wurde DIESER Prozess für die Seite gestartet (``python -m uvicorn ZIEL``) - und
+    nicht von einer Probe, die ``main`` nur importiert?"""
+    return ZIEL in argumente[1:]
+
+
+def _rollende_datei(datei: Path, groesse: int, vorgaenger: int) -> RotatingFileHandler:
+    handler = RotatingFileHandler(datei, maxBytes=groesse, backupCount=vorgaenger,
+                                  encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    return handler
+
+
+def richte_protokoll_ein(datei: Path = PROTOKOLL_DATEI) -> RotatingFileHandler | None:
+    """Hängt an den Logger ``spielerseite`` die Datei ``datei`` und an die Wurzel eine
+    zweite, ``BIBLIOTHEKEN_NAME`` im selben Ordner - jede mit eigener fester Größe und
+    Anzahl. Gibt den Handler der Seite zurück.
+
+    An der Wurzel fängt der zweite Handler die Warnungen fremder Bibliotheken ohne eigenen
+    Handler (etwa ``python_multipart``, eine Zeile je Anfrage mit Daten nach der
+    Schlussgrenze, geparst noch vor jeder Bremse). Sonst gingen sie über
+    ``logging.lastResort`` nach stderr, also in uvicorn.err.log, das während eines Laufs
+    ohne Grenze wächst. In seite.log haben sie nichts zu suchen: Dort rollten sie die
+    Meldungen der Seite hinaus. Doppelt steht nichts: ``spielerseite`` hat
+    ``propagate = False``, und uvicorns Logger geben nichts an die Wurzel weiter
+    (``uvicorn`` und ``uvicorn.access`` mit ``propagate`` False in dessen
+    ``LOGGING_CONFIG``, ``uvicorn.error`` darunter). Lässt sich seite.log nicht öffnen,
+    hängt nichts an, und die Seite startet trotzdem. Dann gehen nur Warnungen und Fehler nach
+    stderr (über ``logging.lastResort``, ab WARNING); die INFO-Zeilen der Seite gehen
+    verloren - das sagt dann die erste Zeile dort. Lässt sich nur bibliotheken.log nicht
+    öffnen, gehen nur die fremden Warnungen nach stderr; das steht dann in seite.log.
+    """
+    seite = logging.getLogger("spielerseite")
+    try:
+        datei.parent.mkdir(parents=True, exist_ok=True)
+        handler = _rollende_datei(datei, PROTOKOLL_GROESSE, PROTOKOLL_VORGAENGER)
+    except OSError as fehler:
+        seite.warning("Protokolldatei nicht nutzbar (%s) - nur Warnungen und Fehler gehen nach "
+                      "stderr", type(fehler).__name__)
+        return None
+    seite.addHandler(handler)
+    seite.setLevel(logging.INFO)
+    seite.propagate = False
+    try:
+        fremde = _rollende_datei(datei.with_name(BIBLIOTHEKEN_NAME), BIBLIOTHEKEN_GROESSE,
+                                 BIBLIOTHEKEN_VORGAENGER)
+    except OSError as fehler:
+        seite.warning("%s nicht nutzbar (%s) - die Warnungen fremder Bibliotheken gehen nach "
+                      "stderr", BIBLIOTHEKEN_NAME, type(fehler).__name__)
+    else:
+        logging.getLogger().addHandler(fremde)
+    return handler
+
+
+if echter_start(sys.argv):
+    richte_protokoll_ein()
 app = create_app()

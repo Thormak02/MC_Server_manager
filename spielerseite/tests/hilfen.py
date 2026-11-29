@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import importlib
 import pkgutil
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -20,10 +21,10 @@ from fastapi.testclient import TestClient
 import spielerseite
 from spielerseite import sitzung as S
 from spielerseite import verknuepfung as V
-from spielerseite.datenbank import Doppelt
 from spielerseite.einstellungen import Einstellungen
 from spielerseite.laufzeit import Laufzeit
 from spielerseite.main import create_app
+from spielerseite.tests.probenbank import EigenesSchema, MitEigenemSchema, Probenbank
 from spielerseite.uhr import als_utc
 
 PAKET = Path(spielerseite.__file__).resolve().parent
@@ -57,22 +58,25 @@ class Uhr:
         self.jetzt = self.jetzt + timedelta(**dauer)
 
 
-class Attrappe:
+class Attrappe(MitEigenemSchema):
     """Steht für die Datenquelle. Schreibt JEDEN Aufruf mit, und zwar VOR der Antwort -
     sonst fehlte gerade der Aufruf im Protokoll, der geworfen hat (Notiz
     mitschrift-sieht-keinen-wurf).
 
-    ``spiel`` ordnet einem SQL-Satz seine Antwort zu: Zeilen, eine Funktion der Werte
-    oder eine Ausnahme. Das eigene Schema ist ein kleines Abbild der zwei Tabellen; ein
-    Satz, den die Attrappe nicht kennt, ist ein Fehler der Probe und wirft laut.
+    ``spiel`` ordnet einem Lesesatz des Spielschemas seine Antwort zu: Zeilen, eine
+    Funktion der Werte oder eine Ausnahme. Das EIGENE Schema ist dagegen echt: SQLite mit
+    den Tabellen aus ``schema.SCHRITTE`` (``probenbank.EigenesSchema``). Was ein
+    ``EIGEN_``-Satz löscht oder ändert, entscheidet also sein SQL-Text - kein Nachbau hier.
+    ``sitzungen`` und ``eingeloest`` sind der Blick der Proben auf diese Tabellen.
     """
 
     def __init__(self) -> None:
         self.aufrufe: list[tuple[str, str, dict[str, Any], int | None]] = []
         self.spiel: dict[str, Any] = {}
-        self.sitzungen: dict[str, dict[str, Any]] = {}
-        self.eingeloest: dict[str, dict[str, Any]] = {}
+        self.eigen = EigenesSchema()
         self.eigen_fehler: BaseException | None = None
+        # Ein Fehler nur für EINEN Satz - für die Fehlerstellen nach dem Einlösen.
+        self.eigen_fehler_bei: dict[str, BaseException] = {}
 
     # --- Spielschema ------------------------------------------------------------
 
@@ -96,54 +100,18 @@ class Attrappe:
         self.aufrufe.append(("frage_eigen", sql, werte, grenze))
         if self.eigen_fehler is not None:
             raise self.eigen_fehler
-        if sql == S.EIGEN_SITZUNG_HOLEN:
-            zeile = self.sitzungen.get(werte["h"])
-            if zeile is None:
-                return []
-            return [{k: als_utc(v) for k, v in zeile.items()}][:grenze]
-        raise AssertionError("Unbekannter Lesesatz im eigenen Schema: " + sql)
+        if sql in self.eigen_fehler_bei:
+            raise self.eigen_fehler_bei[sql]
+        return self.eigen.frage(sql, werte, grenze=grenze)
 
     def schreibe_eigen(self, sql: str, werte: dict[str, Any] | None = None) -> int:
         werte = dict(werte or {})
         self.aufrufe.append(("schreibe_eigen", sql, werte, None))
         if self.eigen_fehler is not None:
             raise self.eigen_fehler
-        for name, wert in werte.items():
-            if isinstance(wert, datetime):
-                assert wert.tzinfo is None, "die Datenbank führt naives UTC: " + name
-        if sql == S.EIGEN_SITZUNG_ANLEGEN:
-            if werte["h"] in self.sitzungen:
-                raise Doppelt("doppelt")
-            self.sitzungen[werte["h"]] = {"spieler": werte["spieler"],
-                                          "angelegt_am": werte["jetzt"],
-                                          "zuletzt_am": werte["jetzt"]}
-            return 1
-        if sql == S.EIGEN_SITZUNG_BERUEHREN:
-            if werte["h"] not in self.sitzungen:
-                return 0
-            self.sitzungen[werte["h"]]["zuletzt_am"] = werte["jetzt"]
-            return 1
-        if sql == S.EIGEN_SITZUNG_LOESCHEN:
-            return 1 if self.sitzungen.pop(werte["h"], None) is not None else 0
-        if sql == S.EIGEN_SITZUNGEN_AUFRAEUMEN:
-            weg = [h for h, z in self.sitzungen.items()
-                   if z["zuletzt_am"] < werte["leerlauf_grenze"]
-                   or z["angelegt_am"] < werte["hoechst_grenze"]]
-            for h in weg:
-                del self.sitzungen[h]
-            return len(weg)
-        if sql == V.EIGEN_CODE_EINTRAGEN:
-            if werte["h"] in self.eingeloest:
-                raise Doppelt("doppelt")
-            self.eingeloest[werte["h"]] = {"spieler": werte["spieler"],
-                                           "eingeloest_am": werte["jetzt"]}
-            return 1
-        if sql == V.EIGEN_CODES_AUFRAEUMEN:
-            weg = [h for h, z in self.eingeloest.items() if z["eingeloest_am"] < werte["grenze"]]
-            for h in weg:
-                del self.eingeloest[h]
-            return len(weg)
-        raise AssertionError("Unbekannter Schreibsatz im eigenen Schema: " + sql)
+        if sql in self.eigen_fehler_bei:
+            raise self.eigen_fehler_bei[sql]
+        return self.eigen.schreibe(sql, werte)
 
     # --- Auswertung ---------------------------------------------------------------
 
@@ -156,12 +124,20 @@ class Attrappe:
 
 
 def gilt_bis(spieler: str, bis: datetime, h: str = CODE_HASH) -> Callable[[dict[str, Any]], list]:
-    """Antwort auf SQL_CODE_PRUEFEN: eine Zeile, solange ``gilt_bis > :jetzt``."""
+    """Antwort der ATTRAPPE auf SQL_CODE_PRUEFEN: eine Zeile, solange ``bis`` nach ``:jetzt``
+    liegt - für die Proben, die nicht vom Ablauf handeln. Was der Satz selbst mit
+    ``gilt_bis`` tut, prüfen die Ablaufproben in ``test_verknuepfung`` gegen die
+    Probenbank (``lege_code``), nicht diese Nachbildung."""
     def antwort(werte: dict[str, Any]) -> list[dict[str, Any]]:
         if werte.get("h") == h and naiv(bis) > werte["jetzt"]:
             return [{"spieler": spieler}]
         return []
     return antwort
+
+
+def lege_code(bank: Probenbank, spieler: str, bis: datetime, h: str = CODE_HASH) -> None:
+    """Ein Verknüpfcode im Spielschema der Probenbank - so, wie das Plugin ihn ablegt."""
+    bank.lege("verknuepfcodes", {"code_hash": h, "spieler": spieler, "gilt_bis": naiv(bis)})
 
 
 def einstellungen(**anders: Any) -> Einstellungen:
@@ -179,6 +155,12 @@ def einstellungen(**anders: Any) -> Einstellungen:
         bremse_adressen_hoechstens=50,
         unterste_stufe="Neuling",
         rangnamen={"buerger": "Bürger"},
+        spieladresse="",
+        zwischenspeicher_sekunden=60,
+        zwischenspeicher_hoechstens=100,
+        ranglisten_plaetze=50,
+        listen_hoechstens=500,
+        wolkenwelt="wolkenwerder",
     )
     werte.update(anders)
     return Einstellungen(_env_file=None, **werte)
@@ -203,9 +185,10 @@ class Aufbau:
                           raise_server_exceptions=fehler_durchreichen)
 
 
-def baue(*, uhr: Uhr | None = None, **anders: Any) -> Aufbau:
+def baue(*, uhr: Uhr | None = None, quelle: Any = None, **anders: Any) -> Aufbau:
+    """Die App mit fester Uhr. ``quelle`` ist die Attrappe - oder eine ``Probenbank``."""
     uhr = uhr or Uhr()
-    quelle = Attrappe()
+    quelle = quelle if quelle is not None else Attrappe()
     e = einstellungen(**anders)
     app = create_app(e, quelle=quelle, uhr=uhr)
     client = TestClient(app, base_url="https://testserver", follow_redirects=False)
@@ -224,10 +207,17 @@ def sende(client: TestClient, pfad: str, daten: dict[str, str] | None = None, *,
 
 def verknuepfe(aufbau: Aufbau, spieler: str, client: TestClient | None = None,
                code: str = CODE) -> str:
-    """Der echte Weg: Code im Spielschema hinterlegen, einlösen. Gibt das Token."""
+    """Der echte Weg: Code im Spielschema hinterlegen, einlösen. Gibt das Token.
+
+    Mit einer Probenbank als Quelle steht der Code als Zeile in ``verknuepfcodes``, und
+    ``SQL_CODE_PRUEFEN`` läuft wirklich; mit der Attrappe antwortet ``gilt_bis``."""
     client = client or aufbau.client
     h = hashlib.sha256(code.replace("-", "").upper().encode("ascii")).hexdigest()
-    aufbau.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(spieler, aufbau.uhr() + timedelta(minutes=5), h)
+    bis = aufbau.uhr() + timedelta(minutes=5)
+    if isinstance(aufbau.quelle, Probenbank):
+        lege_code(aufbau.quelle, spieler, bis, h)
+    else:
+        aufbau.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(spieler, bis, h)
     antwort = sende(client, "/verknuepfen", {"code": code})
     assert antwort.status_code == 303, antwort.text
     token = client.cookies.get(S.COOKIE)
@@ -262,3 +252,90 @@ def sql_konstanten(vorsilbe: str = "SQL_") -> dict[str, str]:
                 gesehen.add(wert)
                 gefunden[modul.__name__.rsplit(".", 1)[-1] + "." + name] = wert
     return gefunden
+
+
+# --- Die Argumente von uvicorn im Starter ----------------------------------------------------
+
+# Gemessen unter Windows PowerShell 5.1: $UvicornArgumente und $UVICORNARGUMENTE treffen
+# dieselbe Variable, ein punktloses i statt des i nicht - darum Gross und Klein nur für
+# ASCII. In ${...} steht ein Backtick vor einem Zeichen für das Zeichen selbst, außer bei
+# den Escape-Folgen: vor 0, a, b, f, n, r, t und v wird er mit dem Zeichen dahinter zu
+# einem Steuerzeichen (`t zum Tabulator); auch ${uvicorn`Argumente} traf sie. Eine Zeile ohne
+# ihre Backticks zu zählen, ist darum eine Obermenge, die höchstens zu viel meldet.
+_ARGUMENTE_NAME = re.compile("uvicornargumente", re.IGNORECASE | re.ASCII)
+_BACKTICK = chr(96)
+# Die drei Nennungen, die der Starter haben darf, je als ganze Zeile und jede genau einmal:
+# die Zuweisung des Blocks, die Weitergabe an Start-Process (dahinter nur weitere
+# Parameter) und die Kommandozeile, mit der die Selbstprüfung rechnet und die start.log
+# nennt.
+STARTER_ERLAUBT = {
+    "Zuweisung": r"\$uvicornArgumente = @\(",
+    "Start-Process": r"\s*\$prozess = Start-Process -FilePath \$venvPython "
+                     r"-ArgumentList \$uvicornArgumente( -[A-Za-z].*)?",
+    "Kommandozeile": r"\$kommandozeile = '\"' \+ \$venvPython \+ '\" ' "
+                     r"\+ \(\$uvicornArgumente -join \" \"\)",
+}
+# Ein Eintrag im Block: eine Zeichenkette in doppelter Anführung ohne $ und Backtick - so
+# setzt PowerShell sie ein, wie sie dasteht -, ohne Leerraum und nicht leer, oder genau
+# "$Port". Gemessen unter Windows PowerShell 5.1: Start-Process fügt die Liste mit
+# Leerzeichen und ohne Anführung zu einer Kommandozeile; ein Eintrag mit Leerzeichen oder
+# Tabulator kam als mehrere Argumente an, einen leeren wies Start-Process ab. Anderer
+# Leerraum (gemessen: \v und das geschützte Leerzeichen) kam ungeteilt an und ist trotzdem
+# ein Befund.
+_EINTRAG = re.compile(r'"[^"$`\s]+"|"\$Port"')
+
+
+def starter_argumente(text: str) -> tuple[list[str], list[str]]:
+    """Die Argumente von uvicorn aus dem Starter (``scripts/spielerseite_starten.ps1``) und
+    die Befunde zu ihrem Gebrauch: ``(argumente, befunde)``; ``"$Port"`` bleibt, wie es
+    dasteht.
+
+    Eine geschlossene Welt: Jede Nennung des Namens zählt, in Code, Zeichenkette und
+    Kommentar, auch so geschrieben: Gross/Klein bei ASCII-Buchstaben, ``${...}`` samt
+    Backtick, ``$script:``, ``-Name ...``.
+    Erlaubt sind nur die drei Zeilen in ``STARTER_ERLAUBT``; jede andere Nennung ist ein
+    Befund (etwa ``+=``, eine Zuweisung an ein Element, ``.Add``, die Weitergabe an eine
+    andere Variable, eine zusammengesetzte ``-ArgumentList``), ebenso eine erlaubte Zeile,
+    die fehlt oder doppelt steht, und ein Eintrag im Block, der nicht die Gestalt von
+    ``_EINTRAG`` hat. Dazu zählt ein Eintrag mit Leerraum: Start-Process fügt die Liste unter
+    Windows PowerShell 5.1 mit Leerzeichen und ohne Anführung zusammen, und aus
+    ``"--proxy-headers --log-level info --access-log"`` wurden vier Argumente - der Leser
+    sähe eines, uvicorn eine zweite Stufe und das Zugriffsprotokoll.
+
+    Nicht sieht der Leser einen Namen, der erst beim Lauf entsteht (zusammengesetzt, mit
+    Platzhalter wie ``Get-Variable uvicorn*``, über ``Invoke-Expression``), und was ein
+    eingebundenes anderes Skript tut.
+    """
+    zeilen = re.split(r"\r\n|\r|\n", text)
+    befunde: list[str] = []
+    gefunden: dict[str, list[int]] = {name: [] for name in STARTER_ERLAUBT}
+    for nummer, zeile in enumerate(zeilen, 1):
+        nennungen = len(_ARGUMENTE_NAME.findall(zeile.replace(_BACKTICK, "")))
+        if not nennungen:
+            continue
+        erlaubt = [name for name, muster in STARTER_ERLAUBT.items()
+                   if re.fullmatch(muster, zeile)]
+        if erlaubt:
+            gefunden[erlaubt[0]].append(nummer)
+            nennungen -= 1
+        if nennungen:
+            befunde.append(f"Zeile {nummer} nennt die Argumente: {zeile.strip()}")
+    for name, nummern in gefunden.items():
+        if len(nummern) != 1:
+            befunde.append(f"{name}: {len(nummern)}-mal statt genau einmal")
+    argumente: list[str] = []
+    if len(gefunden["Zuweisung"]) == 1:
+        anfang = gefunden["Zuweisung"][0]
+        rest = zeilen[anfang:]
+        if ")" not in rest:
+            befunde.append("Der Block endet an keiner Zeile )")
+            rest = []
+        for nummer, zeile in enumerate(rest[:rest.index(")")] if rest else [], anfang + 1):
+            for teil in (t.strip() for t in zeile.split(",")):
+                if not teil:
+                    continue
+                if _EINTRAG.fullmatch(teil):
+                    argumente.append(teil[1:-1])
+                else:
+                    befunde.append(f"Zeile {nummer} im Block: {teil}")
+    return argumente, befunde

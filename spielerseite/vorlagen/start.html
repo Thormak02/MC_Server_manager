@@ -1,13 +1,20 @@
 {% extends "base.html" %}
-{# PLATZHALTER - die Startseite füllt der Bau der öffentlichen Seiten (Ranglisten, Städte,
-   Bann- und Teamliste). #}
+{# Nichts versprechen, was nicht gebaut ist: Die Einleitung nennt nur Welten und Dinge, die
+   es im Plugin gibt (Plan 2 und 3). Keine "gerade online"-Zahl - das weiß die Datenbank
+   nicht. #}
 {% block inhalt %}
 <section class="buehne">
   <p class="vorzeile">Der Freimarkenbund</p>
   <h1>Willkommen in den Freimarken</h1>
-  <p class="einleitung">Marktstadt und Freistädte, Inseln auf dem Meer und in den Wolken,
-    eine eigene Mark – hier siehst du, was im Bund vor sich geht. Nach der Verknüpfung
-    mit deinem Minecraft-Konto auch deinen eigenen Stand.</p>
+  <p class="einleitung">Freimarken ist ein Citybuild-Server für Minecraft. Hauptstadt ist
+    Altfurt mit dem Bundesmarkt; von dort geht es in die Marktstadt mit ihren Parzellen,
+    in die Freistädte, die Spieler selbst gründen, nach Hafenwerder und Wolkenwerder mit
+    Inseln im Meer und in den Wolken und hinaus in die Wildnis. Bezahlt wird mit der Mark.</p>
+  <p>Hier siehst du, was im Bund vor sich geht – und nach der Verknüpfung mit deinem
+    Minecraft-Konto auch deinen eigenen Stand.</p>
+  {% if spieladresse %}
+  <p class="spieladresse">Adresse zum Mitspielen: <code>{{ spieladresse }}</code></p>
+  {% endif %}
   <p class="knoepfe">
     {% if angemeldet %}
     <a class="knopf" href="/profil">Zum Profil</a>
@@ -18,14 +25,32 @@
   </p>
 </section>
 
+{% if kennzahlen %}
+<section class="raster kennzahlen" aria-label="Kennzahlen">
+  <article class="tafel">
+    <h2>Spieler</h2>
+    <p class="wert">{{ kennzahlen.spieler|zahl }}</p>
+    <p class="leise">schon einmal im Bund gewesen</p>
+  </article>
+  <article class="tafel">
+    <h2>Freistädte</h2>
+    <p class="wert">{{ kennzahlen.freistaedte|zahl }}</p>
+    <p class="leise">von Spielern gegründet</p>
+  </article>
+</section>
+{% elif fehler %}
+<p class="hinweis" role="status">{{ fehler }}</p>
+{% endif %}
+
 <section class="raster" aria-label="Bereiche">
   <article class="tafel">
     <h2><a href="/ranglisten">Ranglisten</a></h2>
-    <p>Spielzeit, Vermögen in Mark, Wolkenwerder und die größten Freistädte.</p>
+    <p>Aktive Spielzeit, Vermögen in Mark, Wolkenwerder und die Freistädte mit den meisten
+      Stadtbürgern.</p>
   </article>
   <article class="tafel">
     <h2><a href="/staedte">Städte</a></h2>
-    <p>Jede Freistadt mit Besitzer, Bürgern und freien Grundstücken.</p>
+    <p>Jede Freistadt mit Besitzer, Stadtbürgern, Regeln und freien Grundstücken.</p>
   </article>
   <article class="tafel">
     <h2><a href="/bannliste">Bannliste</a></h2>

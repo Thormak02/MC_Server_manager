@@ -8,6 +8,11 @@
 - Eine Sitzung endet nach LEERLAUF (``zuletzt_am`` länger her als die Einstellung) und
   nach einer festen HÖCHSTDAUER (``angelegt_am``). Genau an der Grenze gilt sie noch, eine
   Millisekunde danach nicht mehr. Gerechnet wird in Python mit der Uhr-Naht, nicht im SQL.
+- Verfallene Zeilen löscht ``raeume_auf`` - gerufen vom Takt in ``aufraeumen.py``, gleich
+  nach dem Start und dann alle ``EIGEN_TAKT_SEKUNDEN``. Das ist der einzige Weg dieser
+  Fristen; das Anlegen einer Sitzung räumt nichts weg (nach dem Einlösen eines Codes darf
+  nichts mehr scheitern, was nicht nötig ist). ``pruefe`` löscht zusätzlich die eine
+  verfallene Zeile, deren Cookie gerade hereinkommt.
 - ``/abmelden`` löscht Zeile und Cookie.
 """
 from __future__ import annotations
@@ -68,16 +73,22 @@ class Sitzungen:
                 and jetzt - angelegt_am <= self.hoechstdauer)
 
     def lege_an(self, spieler: str) -> str:
-        """Neue Sitzung; gibt das Token für das Cookie. Räumt verfallene Sitzungen weg."""
+        """Neue Sitzung; gibt das Token für das Cookie. EIN Schreibsatz, sonst nichts."""
         token = neues_token()
         jetzt = fuer_datenbank(self._uhr())
-        self._quelle.schreibe_eigen(EIGEN_SITZUNGEN_AUFRAEUMEN, {
-            "leerlauf_grenze": jetzt - self.leerlauf,
-            "hoechst_grenze": jetzt - self.hoechstdauer,
-        })
         self._quelle.schreibe_eigen(EIGEN_SITZUNG_ANLEGEN,
                                     {"h": token_hash(token), "spieler": spieler, "jetzt": jetzt})
         return token
+
+    def raeume_auf(self) -> int:
+        """Löscht jede Sitzung, deren Leerlauf ODER Höchstdauer vorbei ist; genau an der
+        Grenze bleibt sie (wie in ``gueltig``). Gibt die Zahl der Zeilen. Datenbankfehler
+        gehen an den Aufrufer, den Takt."""
+        jetzt = fuer_datenbank(self._uhr())
+        return self._quelle.schreibe_eigen(EIGEN_SITZUNGEN_AUFRAEUMEN, {
+            "leerlauf_grenze": jetzt - self.leerlauf,
+            "hoechst_grenze": jetzt - self.hoechstdauer,
+        })
 
     def pruefe(self, token: str | None) -> Sitzung | None:
         """Die Sitzung zu diesem Token - oder None. Datenbankfehler gehen nach oben."""

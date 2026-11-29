@@ -2981,12 +2981,22 @@ Geldmenge je Spieler über Monate steigt, greifen die Senken aus
 - Die eigenen Tabellen legt die Seite selbst an, mit eigener Schrittliste. Sie stehen
   **nicht** in `Datenbank.SCHRITTE` — sonst legt das Plugin sie an und versioniert sie.
 - Das Plugin bekommt zwei Schemaschritte:
-  - `spielernamen` (spieler, name, zuletzt), beim Beitritt geschrieben. Ohne sie zeigt
-    jede Liste der Seite nur Kennungen, denn keine Plugin-Tabelle führt einen Namen.
+  - `spielernamen` (spieler, name, zuletzt), beim Beitritt geschrieben, dazu beim
+    Anmeldeversuch, der im Vorab-Ereignis mit `KICK_BANNED` abgewiesen wird (im Plugin
+    setzt das nur die **Strafwache**, Plugin-Bann; ein Nachbarplugin, das mit
+    `KICK_BANNED` abweist, zählt mit), und einmal beim Start für jeden, den der Server
+    kennt und die Tabelle nicht. Ein Bann allein in `banned-players.json`
+    (Zugangslisten des Managers, `/ban`) schreibt keine Zeile: Paper prüft ihn erst nach
+    dem Vorab-Ereignis, und die Bannliste der Seite zeigt ohnehin nur Plugin-Strafen.
+    Wer nur an Whitelist oder vollem Server scheitert, wird nicht vermerkt. Ohne die
+    Tabelle zeigt jede Liste der Seite nur Kennungen, denn keine Plugin-Tabelle führt
+    einen Namen.
   - `verknuepfcodes` (code_hash, spieler, ausgestellt_am, gilt_bis). `/verknuepfen`
-    schreibt den SHA-256 des Codes, **nie den Klartext**: Der Manager liest mit vollen
-    Rechten mit, und Datenbanksicherungen liegen auf der NAS. Ein neuer Code ersetzt den
-    alten desselben Spielers, der Tageslauf räumt abgelaufene.
+    schreibt den SHA-256 des Codes, **nie den Klartext**. Der Hash schützt nur gegen
+    beiläufiges Lesen (der Manager liest mit vollen Rechten mit); die harte Grenze sind
+    die kurze Frist, das einmalige Einlösen und dass die Datenbanksicherung nur das
+    Gerüst der Tabelle enthält, keine Zeilen. Ein neuer Code ersetzt den alten desselben
+    Spielers, der Tageslauf räumt abgelaufene.
 - **Einlösen** liest den Code aus `verknuepfcodes` und trägt seinen Hash in die eigene
   Tabelle `eingeloeste_codes` ein, Primärschlüssel ist der Hash. So ist der Code
   einmalig, ohne dass die Seite in eine Tabelle des Plugins schreibt.

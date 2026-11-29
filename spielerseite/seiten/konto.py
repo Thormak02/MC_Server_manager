@@ -17,7 +17,7 @@ from spielerseite.laufzeit import von
 from spielerseite.meldungen import lies_meldungen
 from spielerseite.profil import lies_profil
 from spielerseite.sitzung import COOKIE, Sitzung
-from spielerseite.verknuepfung import Ausgang, loese_ein
+from spielerseite.verknuepfung import Ausgang, loese_ein, nimm_zurueck
 
 log = logging.getLogger("spielerseite.konto")
 
@@ -49,26 +49,43 @@ def verknuepfen(request: Request) -> HTMLResponse:
 
 @router.post("/verknuepfen")
 def verknuepfen_absenden(request: Request, code: str = Form("")) -> Response:
+    """Nach dem festgeschriebenen Eintrag in eingeloeste_codes darf nichts mehr den Code
+    verbrennen: Scheitert die Sitzung, wird die Einlösung zurückgenommen; scheitert nur
+    das Beenden der alten Sitzung, geht es trotzdem weiter."""
     laufzeit = von(request)
     adresse = request.client.host if request.client else "unbekannt"
     try:
         ergebnis = loese_ein(code, adresse, quelle=laufzeit.quelle, bremse=laufzeit.bremse,
-                             uhr=laufzeit.uhr,
-                             aufbewahren_tage=laufzeit.einstellungen.codes_aufbewahren_tage)
-        token = None
-        if ergebnis.ausgang is Ausgang.VERKNUEPFT and ergebnis.spieler:
-            token = laufzeit.sitzungen.lege_an(ergebnis.spieler)
-            # Eine ältere Sitzung in diesem Browser endet: kein zweites gültiges Token.
-            laufzeit.sitzungen.beende(request.cookies.get(COOKIE))
+                             uhr=laufzeit.uhr)
     except DatenFehler as fehler:
         log.warning("Verknuepfen gescheitert: %s", fehler.genauer)
         return zeige(request, "verknuepfen.html", titel="Konto verknüpfen", absage="",
                      fehler=fehler.satz)
 
-    if token is None:
+    if ergebnis.ausgang is not Ausgang.VERKNUEPFT or not ergebnis.spieler:
         status = 429 if ergebnis.ausgang is Ausgang.GESPERRT else 400
         return zeige(request, "verknuepfen.html", titel="Konto verknüpfen",
                      absage=ergebnis.satz, status_code=status)
+
+    try:
+        token = laufzeit.sitzungen.lege_an(ergebnis.spieler)
+    except DatenFehler as fehler:
+        log.warning("Sitzung nicht angelegt, die Einloesung wird zurueckgenommen: %s",
+                    fehler.genauer)
+        try:
+            nimm_zurueck(laufzeit.quelle, ergebnis)
+        except DatenFehler as zweiter:
+            log.warning("Einloesung nicht zurueckgenommen: %s", zweiter.genauer)
+        return zeige(request, "verknuepfen.html", titel="Konto verknüpfen", absage="",
+                     fehler=fehler.satz)
+
+    # Eine ältere Sitzung in diesem Browser endet: kein zweites gültiges Token. Scheitert
+    # das, bleibt ihre Zeile bis zum Takt (aufraeumen.py) - der Code ist dann schon
+    # eingelöst, und die neue Sitzung steht.
+    try:
+        laufzeit.sitzungen.beende(request.cookies.get(COOKIE))
+    except DatenFehler as fehler:
+        log.warning("Alte Sitzung nicht beendet: %s", fehler.genauer)
     antwort = RedirectResponse("/profil", status_code=303)
     laufzeit.sitzungen.setze_cookie(antwort, token)
     return antwort
@@ -80,7 +97,7 @@ def abmelden(request: Request) -> Response:
     try:
         laufzeit.sitzungen.beende(request.cookies.get(COOKIE))
     except DatenFehler as fehler:
-        # Das Cookie geht trotzdem; die Zeile verfällt nach dem Leerlauf.
+        # Das Cookie geht trotzdem; die Zeile löscht der Takt nach dem Leerlauf.
         log.warning("Abmelden ohne Datenbank: %s", fehler.genauer)
     antwort = RedirectResponse("/", status_code=303)
     laufzeit.sitzungen.loesche_cookie(antwort)

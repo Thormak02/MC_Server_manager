@@ -2003,8 +2003,17 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // spielernamen leer, und die Spielerseite zeigt in jeder Liste nur Kennungen.
         // Im Spiel faellt das nie auf - das Plugin liest die Namen nicht. IMMER
         // angemeldet, ohne Schalter: Ein Name ist keine Einstellung.
-        getServer().getPluginManager().registerEvents(new Namenswache(namensablage,
-                uhr::instant, getLogger()), this);
+        Namenswache namenswache = new Namenswache(namensablage, uhr::instant, getLogger(),
+                // Der gebannte Anmeldeversuch kommt im NETZFADEN an; geschrieben
+                // wird im Hauptfaden, auf derselben einen Verbindung wie alles andere.
+                tat -> getServer().getScheduler().runTask(this, tat));
+        getServer().getPluginManager().registerEvents(namenswache, this);
+        // EINMAL NACHTRAGEN, wen der Server kennt und die Tabelle nicht - allen voran
+        // Gebannte, die nie wieder beitreten und sonst auf der Bannliste nur als
+        // Kennung stuenden. getOfflinePlayers baut die Liste ALLER je angemeldeten
+        // Spieler; das ist hier beim Start einmal vertretbar und in einem Befehl nie
+        // (siehe Spielername.kennung). Vorhandene Zeilen bleiben unberuehrt.
+        namenswache.trageNach(java.util.Arrays.asList(getServer().getOfflinePlayers()));
 
         // OHNE DIESE ZEILE IST TEIL B UNSICHTBAR WIRKUNGSLOS. Der Kern prueft die
         // Rechte, die Ablage haelt die Strafe, /bannliste zeigt sie - und ein

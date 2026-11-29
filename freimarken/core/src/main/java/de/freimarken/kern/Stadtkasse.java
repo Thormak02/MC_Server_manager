@@ -153,11 +153,13 @@ public final class Stadtkasse {
     /**
      * Das Konto der Stadt anlegen, falls es das noch nicht gibt.
      *
-     * <p>Gerufen beim Gruenden. Notwendig ist es nicht - die erste Buchung legt das
-     * Konto ohnehin an -, aber es macht den Unterschied zwischen "diese Stadt hat 0
-     * Mark" und "diese Stadt hat noch nie ein Konto gehabt" im Buch sichtbar. Und es ist
-     * die Zeile, an der eine falsch verdrahtete Kasse auffaellt, bevor echtes Geld
-     * fliesst.
+     * <p><b>Heute ruft sie kein Weg</b>, auch das Gruenden nicht: Das Konto einer Stadt
+     * entsteht mit ihrer ersten Buchung ({@code MariaKasse.stelleKontoSicher}), und eine
+     * Stadt ohne Buchung hat keine Zeile in {@code kassen}. Notwendig ist sie also
+     * nicht. Beim Gruenden verdrahtet, koennte sie den Unterschied zwischen "diese Stadt
+     * hat 0 Mark" und "diese Stadt hat noch nie ein Konto gehabt" im Buch sichtbar
+     * machen - und waere die Zeile, an der eine falsch verdrahtete Kasse auffiele, bevor
+     * echtes Geld fliesst.
      *
      * @return {@code true}, wenn das Konto jetzt entstanden ist
      */

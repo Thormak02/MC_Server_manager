@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block inhalt %}
+<section class="blatt">
+  <h1>Team</h1>
+  <p class="leise">Wer im Team ist und welche Aufgabe hat. Ansprechen kannst du sie im Spiel;
+    einen Regelverstoß meldest du dort mit <code>/melden</code>.</p>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif not team %}
+  <p class="leise">Gerade steht niemand in der Teamliste.</p>
+  {% else %}
+  {% if gekuerzt %}
+  <p class="hinweis">Gezeigt sind die ersten {{ team|length }} Teammitglieder.</p>
+  {% endif %}
+  <div class="tabelle"><table>
+    <thead><tr><th>Name</th><th>Rollen</th></tr></thead>
+    <tbody>
+    {% for m in team %}
+      <tr><td>{{ m.name }}</td><td>{{ m.rollen|join(", ") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -10,11 +10,18 @@ GEMEINSAME FESTLEGUNG MIT DEM PLUGIN (beide Seiten setzen sie gleich um):
 EINLÖSEN (POST /verknuepfen)
 1. Normalisieren: Zwischenraum und Striche heraus, Großbuchstaben. Sind es danach nicht
    genau 8 Zeichen aus dem Alphabet, ist die Eingabe ungültig - ohne Datenbankabfrage.
-2. Bremse fragen (``bremse.py``).
+2. Bremse fragen und den Versuch dabei vormerken (``bremse.versuch``); am Ende
+   ``bremse.fertig`` - nur ein Fehlschlag zählt, ein Datenbankfehler nicht.
 3. Im Spielschema: gibt es den Hash, und gilt er noch (``gilt_bis > :jetzt``)?
 4. Den Hash in ``eingeloeste_codes`` eintragen. Der Primärschlüssel verhindert die zweite
    Einlösung - ein Duplikat heißt: schon benutzt.
-5. Erst dann entsteht die Sitzung.
+5. Erst dann entsteht die Sitzung (``seiten/konto.py``). Scheitert sie, nimmt
+   ``nimm_zurueck`` den Eintrag wieder heraus: Der Code bleibt einlösbar, und ein
+   Fehlversuch war es nicht.
+
+Nach dem festgeschriebenen Eintrag geschieht hier nichts mehr, was scheitern und den Code
+damit verbrennen kann. Alte Hashes räumt der Takt weg (``raeume_codes_auf``, gerufen aus
+``aufraeumen.py``), nicht das Einlösen.
 
 Abgelaufen, unbekannt und schon benutzt bekommen DENSELBEN Satz: Er verrät nicht, ob es
 einen Code je gab.
@@ -22,6 +29,7 @@ einen Code je gab.
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 from dataclasses import dataclass
 from datetime import timedelta
@@ -49,7 +57,9 @@ SQL_CODE_PRUEFEN = ("SELECT spieler FROM verknuepfcodes "
 
 EIGEN_CODE_EINTRAGEN = ("INSERT INTO eingeloeste_codes (code_hash, spieler, eingeloest_am) "
                         "VALUES (:h, :spieler, :jetzt)")
+# Strikt kleiner: Ein Hash genau an der Frist bleibt noch.
 EIGEN_CODES_AUFRAEUMEN = "DELETE FROM eingeloeste_codes WHERE eingeloest_am < :grenze"
+EIGEN_CODE_ZURUECKNEHMEN = "DELETE FROM eingeloeste_codes WHERE code_hash = :h"
 
 SATZ_FORMAT = ("Ein Code hat acht Zeichen wie ABCD-2345 (ohne 0, O, 1 und I) – tippe ihn "
                "so ab, wie das Spiel ihn zeigt.")
@@ -57,12 +67,22 @@ SATZ_UNGUELTIG = ("Der Code ist abgelaufen oder falsch – hol dir im Spiel mit 
                   "einen neuen.")
 
 
+def wartezeit_minuten(fenster_sekunden: float) -> int:
+    """Die Wartezeit fuer den Satz: AUFGERUNDET, mindestens 1.
+
+    Gerundet nach Python-Art naennte der Satz bei 150 Sekunden "2 Minuten" - wer dann
+    wieder versucht, steht noch in der Sperre.
+    """
+    return max(1, math.ceil(fenster_sekunden / 60))
+
+
 def satz_gesperrt(sperre: Sperre, minuten: int) -> str:
+    dauer = str(minuten) + (" Minute" if minuten == 1 else " Minuten")
     if sperre is Sperre.GESAMT:
-        return ("Gerade gehen zu viele falsche Codes ein – versuch es in " + str(minuten)
-                + " Minuten noch einmal.")
-    return ("Zu viele falsche Codes von deinem Anschluss – warte " + str(minuten)
-            + " Minuten und hol dir dann im Spiel mit /verknuepfen einen neuen.")
+        return ("Gerade gehen zu viele falsche Codes ein – versuch es in " + dauer
+                + " noch einmal.")
+    return ("Zu viele falsche Codes von deinem Anschluss – warte " + dauer
+            + " und hol dir dann im Spiel mit /verknuepfen einen neuen.")
 
 
 def normalisiere(eingabe: str | None) -> str | None:
@@ -95,36 +115,57 @@ class Ergebnis:
     ausgang: Ausgang
     spieler: str | None = None
     satz: str = ""
+    # Nur bei VERKNUEPFT: der Hash, der jetzt in eingeloeste_codes steht (für nimm_zurueck).
+    code_hash: str = ""
 
 
 def loese_ein(eingabe: str | None, adresse: str, *, quelle: Quelle, bremse: Bremse,
-              uhr: Uhr, aufbewahren_tage: int) -> Ergebnis:
+              uhr: Uhr) -> Ergebnis:
     """Löst einen Code ein. Datenbankfehler gehen als DatenFehler an den Aufrufer."""
     code = normalisiere(eingabe)
     if code is None:
         return Ergebnis(Ausgang.FORMAT, satz=SATZ_FORMAT)
 
-    sperre = bremse.sperre(adresse)
+    sperre = bremse.versuch(adresse)
     if sperre is not None:
-        minuten = max(1, int(round(bremse.fenster / 60)))
+        minuten = wartezeit_minuten(bremse.fenster)
         return Ergebnis(Ausgang.GESPERRT, satz=satz_gesperrt(sperre, minuten))
 
-    h = hashlib.sha256(code.encode("ascii")).hexdigest()
-    jetzt = fuer_datenbank(uhr())
-    zeilen = quelle.frage(SQL_CODE_PRUEFEN, {"h": h, "jetzt": jetzt}, grenze=1)
-    spieler = str(zeilen[0].get("spieler") or "") if zeilen else ""
-    if not MUSTER_KENNUNG.match(spieler):
-        bremse.merke_fehlschlag(adresse)
-        return Ergebnis(Ausgang.UNGUELTIG, satz=SATZ_UNGUELTIG)
-
+    fehlschlag = False
     try:
-        quelle.schreibe_eigen(EIGEN_CODE_EINTRAGEN, {"h": h, "spieler": spieler, "jetzt": jetzt})
-    except Doppelt:
-        bremse.merke_fehlschlag(adresse)
-        return Ergebnis(Ausgang.UNGUELTIG, satz=SATZ_UNGUELTIG)
+        h = hashlib.sha256(code.encode("ascii")).hexdigest()
+        jetzt = fuer_datenbank(uhr())
+        zeilen = quelle.frage(SQL_CODE_PRUEFEN, {"h": h, "jetzt": jetzt}, grenze=1)
+        spieler = str(zeilen[0].get("spieler") or "") if zeilen else ""
+        if not MUSTER_KENNUNG.match(spieler):
+            fehlschlag = True
+            return Ergebnis(Ausgang.UNGUELTIG, satz=SATZ_UNGUELTIG)
 
-    # Aufräumen bei Gelegenheit: Ein Hash, der älter ist als jede Code-Frist, schützt
-    # nichts mehr.
-    quelle.schreibe_eigen(EIGEN_CODES_AUFRAEUMEN,
-                          {"grenze": jetzt - timedelta(days=aufbewahren_tage)})
-    return Ergebnis(Ausgang.VERKNUEPFT, spieler=spieler)
+        try:
+            quelle.schreibe_eigen(EIGEN_CODE_EINTRAGEN,
+                                  {"h": h, "spieler": spieler, "jetzt": jetzt})
+        except Doppelt:
+            fehlschlag = True
+            return Ergebnis(Ausgang.UNGUELTIG, satz=SATZ_UNGUELTIG)
+        return Ergebnis(Ausgang.VERKNUEPFT, spieler=spieler, code_hash=h)
+    finally:
+        # Genau einmal je durchgelassenem Versuch - auch wenn die Datenbank wirft.
+        bremse.fertig(adresse, fehlschlag)
+
+
+def nimm_zurueck(quelle: Quelle, ergebnis: Ergebnis) -> None:
+    """Nimmt eine Einlösung zurück, nach der die Sitzung nicht entstand - der Code bleibt
+    dann einlösbar. Nur mit ``code_hash``, und den setzt ``loese_ein`` allein bei
+    VERKNUEPFT: Bei jedem anderen Ausgang gehört ein vorhandener Eintrag einem ANDEREN
+    Einlöser. Datenbankfehler gehen an den Aufrufer."""
+    if not ergebnis.code_hash:
+        raise ValueError("Zurückgenommen wird nur eine eigene Einlösung")
+    quelle.schreibe_eigen(EIGEN_CODE_ZURUECKNEHMEN, {"h": ergebnis.code_hash})
+
+
+def raeume_codes_auf(quelle: Quelle, uhr: Uhr, aufbewahren_tage: int) -> int:
+    """Löscht die Hashes, die länger als ``aufbewahren_tage`` eingelöst sind: Älter als
+    jede Code-Frist, schützen sie nichts mehr. Ruft der Takt (``aufraeumen.py``) - der
+    einzige Weg dieser Frist. Datenbankfehler gehen an den Aufrufer."""
+    grenze = fuer_datenbank(uhr()) - timedelta(days=aufbewahren_tage)
+    return quelle.schreibe_eigen(EIGEN_CODES_AUFRAEUMEN, {"grenze": grenze})
