@@ -26,7 +26,16 @@
         {% if current_user.role != "view_only" %}
         <a href="/freimarken" class="{% if path.startswith('/freimarken') %}active{% endif %}">Freimarken</a>
         {% endif %}
+        {# BESTELLUNGEN ab Admin (lesen), SHOP nur Super-Admin. Die Zahl kommt aus dem
+           Zwischenwert des Shop-Takts und NIE aus einer Abfrage: Diese Datei rendert
+           jede Seite. None heisst unbekannt (Takt aus oder steht) - dann keine Zahl,
+           denn eine 0 waere eine Luege. #}
+        {% if current_user.role in ("admin", "super_admin") %}
+        {% set offen = offene_bestellungen() %}
+        <a href="/bestellungen" class="{% if path.startswith('/bestellungen') %}active{% endif %}">Bestellungen{% if offen %} ({{ offen }}){% endif %}</a>
+        {% endif %}
         {% if current_user.role == "super_admin" %}
+        <a href="/shop" class="{% if path == '/shop' or path.startswith('/shop/') %}active{% endif %}">Shop</a>
         <a href="/servers/create" class="{% if path.startswith('/servers/create') %}active{% endif %}">Server erstellen</a>
         <a href="/modpacks/import" class="{% if path.startswith('/modpacks/import') %}active{% endif %}">Modpack importieren</a>
         <a href="/servers/import" class="{% if path.startswith('/servers/import') %}active{% endif %}">Server importieren</a>

@@ -399,7 +399,10 @@ class GrenzeTest {
             "EinsichtBefehle.java", "Einsichtswache.java",
             // Schritt 17: /verknuepfen. EINE Sendestelle - die Antwort mit dem
             // Code und die Absage an die Konsole laufen beide durch sende().
-            "VerknuepfBefehle.java"));
+            "VerknuepfBefehle.java",
+            // Plan 12b.7: /gutschein. EINE Sendestelle - die Antwort jeder Lage und
+            // die Absage an die Konsole laufen durch sende().
+            "GutscheinBefehle.java"));
 
     /**
      * Wo ein Satz aus Text werden darf - zwei Dateien, und das ist der ganze Weg
@@ -534,7 +537,10 @@ class GrenzeTest {
             // [23.11.2026]: 6 fuer die Benutzung von /freimarken altfurt und 8
             // fuer die Antwort auf sichern - zwei Absagen, Kopf, unbekannter
             // Name, Gesichertes, je ein Schon-da, je eine Klage, "nichts zu tun".
-            Map.entry("FreimarkenPlugin.java", 65),
+            // + 5 fuer den Freischaltzweig [Plan 12b.7]: die zwei Zeilen der
+            // Antwort an den Manager (fester Kopf, Erklaerung), die Stoerung, die
+            // Benutzung und die Absage an jeden, der nicht die Konsole ist.
+            Map.entry("FreimarkenPlugin.java", 70),
             // EINE Sendestelle, und das BLEIBT so, obwohl Teil B drei Taten dazugebracht
             // hat: Alle vier Zweige von /laden laufen durch dasselbe sende(). Eine Zwei
             // hiesse, dass ein Zweig sich einen eigenen Weg gebaut hat - und der waere
@@ -633,7 +639,10 @@ class GrenzeTest {
             Map.entry("Einsichtswache.java", 1),
             // Schritt 17: EINE, in sende() - sie nimmt eine Audience, also auch die
             // Konsole. Der Code geht nur hier hinaus und sonst nirgends.
-            Map.entry("VerknuepfBefehle.java", 1));
+            Map.entry("VerknuepfBefehle.java", 1),
+            // Plan 12b.7: EINE, in sende() - auch die Absage an die Konsole und die
+            // Bremse. Der Code geht in keine davon.
+            Map.entry("GutscheinBefehle.java", 1));
 
     /**
      * Wie oft jede reine Zeilen-Methode von {@code ParzellenBefehle} AUFGERUFEN wird.
@@ -1238,6 +1247,7 @@ class GrenzeTest {
             "BEFEHL_BANNLISTE -> WORT",
             "BEFEHL_EINSEHEN -> WORT",
             "BEFEHL_VERKNUEPFEN -> WORT",
+            "BEFEHL_GUTSCHEIN -> WORT",
             "BEFEHL_PORTAL -> WORT",
             "STAND_KOPF -> SATZ",
             "STAND_VERSION -> SATZ",
@@ -6173,6 +6183,23 @@ class GrenzeTest {
                                 + "gen\">\"x\">\"z\"; "
                                 + "freimarken()>\"freimarken\">\"besitz\">\"uebertra"
                                 + "gen\">\"x\">\"z\">\"spieler\"; "
+                                + "freimarken()>\"freimarken\">\"freischaltung\"; "
+                                + "freimarken()>\"freimarken\">\"freischaltung\">\"gold\""
+                                + "; "
+                                + "freimarken()>\"freimarken\">\"freischaltung\">\"gold\""
+                                + ">\"bestellung\"; "
+                                + "freimarken()>\"freimarken\">\"freischaltung\">\"gold\""
+                                + ">\"bestellung\">\"spieler\"; "
+                                + "freimarken()>\"freimarken\">\"freischaltung\">\"gold\""
+                                + ">\"bestellung\">\"spieler\">\"goldmark\"; "
+                                + "freimarken()>\"freimarken\">\"freischaltung\">\"gutsc"
+                                + "hein\"; "
+                                + "freimarken()>\"freimarken\">\"freischaltung\">\"gutsc"
+                                + "hein\">\"bestellung\"; "
+                                + "freimarken()>\"freimarken\">\"freischaltung\">\"gutsc"
+                                + "hein\">\"bestellung\">\"hash\"; "
+                                + "freimarken()>\"freimarken\">\"freischaltung\">\"gutsc"
+                                + "hein\">\"bestellung\">\"hash\">\"goldmark\"; "
                                 + "freimarken()>\"freimarken\">\"messstelle\"; "
                                 + "freimarken()>\"freimarken\">\"neuladen\"; "
                                 + "freimarken()>\"freimarken\">\"parzelle\"; "
@@ -6375,6 +6402,10 @@ class GrenzeTest {
                 // Schritt 17: EIN Knoten, ohne Argument - der Code betrifft immer den
                 // Tippenden selbst.
                 Map.entry("VerknuepfBefehle", "verknuepfen()>ARGUMENT"),
+                // Plan 12b.7: der nackte Befehl (die Benutzung) und der Code als
+                // greedyString - beide unter demselben Riegel.
+                Map.entry("GutscheinBefehle",
+                        "gutschein()>ARGUMENT; gutschein()>ARGUMENT>CODE"),
                 Map.entry("WarpBefehle",
                         "warp()>\"warp\"; warp()>\"warp\">\"freistadt\"; "
                                 + "warp()>\"warp\">\"freistadt\">\"stadt\"; "
@@ -6502,6 +6533,10 @@ class GrenzeTest {
                                 + "> q"
                                 + "uelle.getSender().hasPermission(RECHT_BESITZ"
                                 + "); "
+                                + "freimarken()>\"freimarken\">\"freischaltung\"=quelle -> "
+                                + "q"
+                                + "uelle.getSender().hasPermission(RECHT_FREISCHALTUNG)"
+                                + "; "
                                 + "freimarken()>\"freimarken\">\"messstelle\"=darfV"
                                 + "erwalten(); "
                                 + "freimarken()>\"freimarken\">\"neuladen\"=darfVer"
@@ -6644,6 +6679,9 @@ class GrenzeTest {
                 Map.entry("VerknuepfBefehle",
                         "verknuepfen()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
+                Map.entry("GutscheinBefehle",
+                        "gutschein()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
                 Map.entry("WarpBefehle",
                         "warp()>\"warp\"=quelle -> q"
                                 + "uelle.getExecutor() instanceof Player && q"
@@ -6744,6 +6782,8 @@ class GrenzeTest {
             "BerufeBefehle.RECHT_SPEZIALISIERUNG=freimarken.beruf.spezialisierung",
             "BlockBefehle.RECHT=freimarken.blockbuch",
             "BundBefehle.RECHT_BESITZ=freimarken.besitz",
+            // Plan 12b.7: op, und der Zweig nimmt zusaetzlich nur die Konsole an.
+            "BundBefehle.RECHT_FREISCHALTUNG=freimarken.freischaltung",
             "BundBefehle.RECHT_GELD=freimarken.geld",
             "BundBefehle.RECHT_VERWALTEN=freimarken.verwalten",
             "EinsichtBefehle.RECHT=freimarken.einsehen",
@@ -6755,6 +6795,7 @@ class GrenzeTest {
             "FreistadtBefehle.RECHT_KAUFEN=freimarken.freistadt.kaufen",
             "FreistadtBefehle.RECHT_RAEUMEN=freimarken.freistadt.raeumen",
             "FreistadtBefehle.RECHT_RECHTE=freimarken.freistadt.rechte",
+            "GutscheinBefehle.RECHT=freimarken.gutschein",
             "HilfeBefehle.RECHT=freimarken.hilfe",
             "LadenBefehle.RECHT=freimarken.laden",
             "LadenBefehle.RECHT_MIETEN=freimarken.laden.mieten",
@@ -6859,6 +6900,9 @@ class GrenzeTest {
             "freimarken.blockbuch.zurueck=op",
             "freimarken.blockbuch=op",
             "freimarken.einsehen=op",
+            // Plan 12b.7: op - der Manager sendet von der Konsole, und die Konsole
+            // hat jedes Recht. Im Spiel sagt der Zweig ohnehin jedem ab.
+            "freimarken.freischaltung=op",
             "freimarken.freistadt.aufgeben=true",
             "freimarken.freistadt.gruenden=true",
             "freimarken.freistadt.grundstueck=true",
@@ -6868,6 +6912,10 @@ class GrenzeTest {
             "freimarken.freistadt.rechte=true",
             "freimarken.freistadt=true",
             "freimarken.geld=op",
+            // Plan 12b.7: true mit Absicht - wer einen Gutschein geschenkt bekommt,
+            // hat mit dem Shop nichts zu tun, und der Code betrifft nur das eigene
+            // Konto.
+            "freimarken.gutschein=true",
             "freimarken.hilfe=true",
             "freimarken.laden.mieten=true",
             "freimarken.laden=true",
@@ -6986,6 +7034,7 @@ class GrenzeTest {
             "einsehen()",
             "freimarken()",
             "freistadt()",
+            "gutschein()",
             "hilfe()",
             "laden()",
             "lotterie()",
@@ -7011,6 +7060,71 @@ class GrenzeTest {
             "wettbewerb()",
             "wolke()",
             "zurueck()");
+
+    @Test
+    @DisplayName("31em - Freischaltung und /gutschein haengen an der Ablage beider Betriebsarten und an der EINEN Goldkasse")
+    void freischaltungVerdrahtet() {
+        // DIESELBE GESTALT WIE 31ct und 31cv, fuer den Shop ohne Abo [Plan 12b.7]. Jede
+        // Zeile ist von aussen unsichtbar, wenn sie fehlt:
+        //
+        // 1. OHNE DIE ABLAGE IM FLUECHTIGEN ZWEIG ist freischaltablage dort null - die
+        //    Anmeldung von /gutschein faellt dann still weg (sie fragt auf null), und
+        //    der Freischaltzweig stuerzt beim ersten Befehl des Managers ab.
+        // 2. OHNE DIE MARIADB-FASSUNG liest der Manager seinen Beleg nie - er
+        //    wiederholt den Befehl jeden Takt, und jedes Mal prallt er am Beleg im
+        //    Speicher ab.
+        // 3. DIE GOLDKASSE: Der Parametertyp verhindert die Markkasse, aber nicht eine
+        //    zweite Goldkasse. Eine eigene waere ein zweites Konto in derselben Waehrung
+        //    - der Spieler loeste ein und faende die Goldmark im Muenzhaus nicht.
+        String plugin = plugintext();
+
+        assertTrue(plugin.contains("freischaltablage = new SpeicherFreischaltungen();"),
+                "ohne Datenbank gibt es keine Ablage der Freischaltungen");
+        assertTrue(plugin.contains("freischaltablage = new MariaFreischaltungen(datenbank);"),
+                "mit Datenbank liegt die Ablage nicht in MariaDB - der Manager saehe"
+                        + " keinen Beleg");
+        assertTrue(plugin.contains("new GutscheinBefehle(freischaltablage, goldkasse,"
+                        + " sprache,"),
+                "/gutschein steht nicht auf der Ablage und der Goldkasse des Plugins");
+        assertTrue(plugin.contains("Freischaltung.gold(freischaltablage, goldkasse,"),
+                "die Freischaltung von Gold steht nicht auf der Ablage und der Goldkasse"
+                        + " des Plugins");
+        assertTrue(plugin.contains("Freischaltung.gutschein(freischaltablage,"),
+                "die Freischaltung eines Gutscheins legt ihn nicht in der Ablage an, aus"
+                        + " der /gutschein liest");
+    }
+
+    @Test
+    @DisplayName("31en - der Befehlsfilter haengt in onEnable an der Wurzel und geht in onDisable wieder ab")
+    void befehlsfilterVerdrahtet() {
+        // REGEL OHNE ANSCHLUSS [Plan 12b.7, Reparatur R2]: Befehlszeile und Befehlsfilter
+        // sind mit eigenen Proben gruen - und wirkungslos, wenn onEnable den Filter nie
+        // anhaengt. Dann steht jeder Gutscheincode wieder im Klartext in latest.log und
+        // in der Konsole des Managers, und keine Probe ohne Server merkt es. Fehlt das
+        // Abnehmen, haengt nach jedem Neuladen ein Filter mehr an der Wurzel, und zwar
+        // einer aus einem geschlossenen Klassenlader.
+        //
+        // Der Koerper endet an der schliessenden Klammer auf vier Leerzeichen - der des
+        // Mitglieds, nicht an der ersten Klammer eines Zweigs darin.
+        String plugin = plugintext();
+        String start = koerper(plugin, "public void onEnable()");
+        String ende = koerper(plugin, "public void onDisable()");
+        assertTrue(start.contains("befehlsfilter = Befehlsfilter.haengeAn("),
+                "onEnable haengt den Befehlsfilter nicht an - Paper schreibt jeden"
+                        + " Gutscheincode im Klartext ins Protokoll");
+        assertTrue(ende.contains("befehlsfilter.nimmAb();"),
+                "onDisable nimmt den Befehlsfilter nicht ab - nach einem Neuladen haengen"
+                        + " zwei an der Wurzel, einer davon aus dem alten Klassenlader");
+    }
+
+    /** Der Koerper des Mitglieds, das mit {@code kopf} beginnt, bis zu seiner Klammer. */
+    private static String koerper(String text, String kopf) {
+        int anfang = text.indexOf(kopf);
+        assertTrue(anfang >= 0, kopf + " fehlt in FreimarkenPlugin");
+        int ende = text.indexOf("\n    }\n", anfang);
+        assertTrue(ende >= 0, kopf + " hat keine schliessende Klammer");
+        return text.substring(anfang, ende);
+    }
 
     @Test
     @DisplayName("31ek - jeder Befehlsbaum wird angemeldet, und keiner umgeleitet")

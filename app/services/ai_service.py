@@ -20,6 +20,7 @@ nach einem Klick und durch dieselben Rechtepruefungen wie ein normaler Klick.
 
 from __future__ import annotations
 
+import json
 import re
 
 from sqlalchemy.orm import Session
@@ -79,8 +80,20 @@ def _saeubere_block(block: dict, namen_ersetzen: bool) -> dict:
         return block
     roh = block.get("content")
     text = roh if isinstance(roh, str) else str(roh or "")
-    sauber, _ = ai_privacy_service.saeubere(text, namen_ersetzen=namen_ersetzen)
-    sauber, _ = ai_privacy_service.kuerze_fuer_anfrage(sauber, max_zeichen=12_000)
+    # Ein Werkzeugergebnis ist JSON in EINER Zeile (ai_agent_service._ergebnis_text). Als
+    # Text gesaeubert sahe die Befehlszeilenregel darin eine einzige Zeile und schnitte
+    # hinter der ersten "/gutschein ****"-Zeile alles ab (Fund nB-4). Darum zuerst als
+    # JSON lesen und jeden Text darin einzeln saeubern; nur was kein JSON ist, geht wie
+    # bisher als Text durch.
+    try:
+        daten = json.loads(text)
+    except (ValueError, RecursionError):
+        sauber, _ = ai_privacy_service.saeubere(text, namen_ersetzen=namen_ersetzen)
+        sauber, _ = ai_privacy_service.kuerze_fuer_anfrage(sauber, max_zeichen=12_000)
+    else:
+        sauber = ai_privacy_service.kuerze_werte(
+            ai_privacy_service.saeubere_werte(daten, namen_ersetzen=namen_ersetzen),
+            max_zeichen=12_000)
     neu = dict(block)
     neu["content"] = sauber
     return neu

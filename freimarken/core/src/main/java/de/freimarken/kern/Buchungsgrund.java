@@ -671,7 +671,29 @@ public enum Buchungsgrund {
      * Besitzer - die Stadt kauft das Recht, nicht er. Verkauft er die Stadt, geht es
      * mit; das ist gewollt und der Grund, warum die Buchung an der Kasse haengt.
      */
-    STADTRECHT("stadtrecht", Richtung.AUSGABE);
+    STADTRECHT("stadtrecht", Richtung.AUSGABE),
+
+    /**
+     * Goldmark aus dem Shop ohne Abo - gekauft fuer das eigene Konto oder geschenkt
+     * (Plan 12b.7, Vertrag 9).
+     *
+     * <p>Gebucht vom Konsolenzweig {@code /freimarken freischaltung gold}, den der
+     * Manager nach der bestaetigten Zahlung sendet - und erst NACHDEM der Beleg in
+     * {@code freischaltungen} steht. Ein EIGENER Grund und nicht
+     * {@link #BETREIBER_GOLDGUTSCHRIFT} geborgt: Im Bericht soll die Echtgeldquelle von
+     * der Korrektur von Hand zu trennen sein. EIN Grund fuer Kauf und Geschenk - wer
+     * gezahlt hat, steht in der Bestellung, nicht im Buch des Empfaengers.
+     */
+    GOLDKAUF("goldkauf", Richtung.EINNAHME),
+
+    /**
+     * Ein Gutschein ist eingeloest - {@code /gutschein <code>} (Plan 12b.7).
+     *
+     * <p>Ein eigener Grund neben {@link #GOLDKAUF}: Der Kauf eines Gutscheins bucht
+     * nichts, erst das Einloesen bringt Goldmark ins Buch, und zwar beim Einloesenden.
+     * Gebucht wird erst, NACHDEM der Gutschein atomar beansprucht ist.
+     */
+    GUTSCHEIN_EINGELOEST("gutschein_eingeloest", Richtung.EINNAHME);
 
     /** Ob Geld zum Spieler hin oder von ihm weg fliesst. */
     public enum Richtung {
@@ -744,7 +766,8 @@ public enum Buchungsgrund {
             case WECHSEL_GOLDMARK_HER, WECHSEL_GOLDMARK_WEG, WECHSEL_GOLDMARK_ZURUECK,
                      MUENZHAUS_KAUF, MUENZHAUS_ERSTATTET, LOTTERIE_GOLDGEWINN,
                      BETREIBER_GOLDGUTSCHRIFT,
-                     BETREIBER_GOLDABZUG -> Buch.GOLDMARK;
+                     BETREIBER_GOLDABZUG, GOLDKAUF,
+                     GUTSCHEIN_EINGELOEST -> Buch.GOLDMARK;
             case EROEFFNUNG -> Buch.JEDES;
             case BESTAND, PARZELLE_GEKAUFT, PARZELLE_ERSTATTET,
                      FREISTADT_GEGRUENDET, FREISTADT_ERSTATTET, GRUNDSTUECK_GEKAUFT,

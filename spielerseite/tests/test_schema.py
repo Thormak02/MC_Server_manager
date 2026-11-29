@@ -26,22 +26,21 @@ class Ziel:
 
 def test_leeres_schema_bekommt_alle_schritte_in_der_reihenfolge():
     ziel = Ziel(stand=0)
-    assert schema.migriere(ziel, START) == 2
-    assert ziel.saetze == [
-        (schema.STAND_ANLEGEN, {}),
-        (schema.STAND_LESEN, {}),
-        (schema.SCHRITTE[0], {}),
-        (schema.STAND_SCHREIBEN, {"schritt": 1, "erledigt": naiv(START)}),
-        (schema.SCHRITTE[1], {}),
-        (schema.STAND_SCHREIBEN, {"schritt": 2, "erledigt": naiv(START)}),
-    ]
+    assert schema.migriere(ziel, START) == 7
+    erwartet = [(schema.STAND_ANLEGEN, {}), (schema.STAND_LESEN, {})]
+    for nummer in range(1, 8):
+        erwartet += [(schema.SCHRITTE[nummer - 1], {}),
+                     (schema.STAND_SCHREIBEN, {"schritt": nummer, "erledigt": naiv(START)})]
+    assert ziel.saetze == erwartet
 
 
-def test_ab_stand_eins_nur_der_zweite_schritt():
-    ziel = Ziel(stand=1)
-    assert schema.migriere(ziel, START) == 1
-    assert [s for s, _ in ziel.saetze] == [schema.STAND_ANLEGEN, schema.STAND_LESEN,
-                                           schema.SCHRITTE[1], schema.STAND_SCHREIBEN]
+def test_ab_stand_zwei_nur_die_schritte_des_shops():
+    ziel = Ziel(stand=2)
+    assert schema.migriere(ziel, START) == 5
+    assert [s for s, _ in ziel.saetze] == [schema.STAND_ANLEGEN, schema.STAND_LESEN] + [
+        satz for schritt in schema.SCHRITTE[2:] for satz in (schritt, schema.STAND_SCHREIBEN)]
+    assert [w["schritt"] for s, w in ziel.saetze if s == schema.STAND_SCHREIBEN] == [
+        3, 4, 5, 6, 7]
 
 
 def test_aktuelles_schema_bleibt_unberuehrt():
@@ -73,6 +72,38 @@ def test_sitzungen_wie_festgelegt():
                  "angelegt_am DATETIME(3) NOT NULL", "zuletzt_am DATETIME(3) NOT NULL",
                  "PRIMARY KEY (token_hash)", "KEY ix_sitzung_spieler (spieler)"):
         assert teil in satz, teil
+
+
+@pytest.mark.parametrize("nummer, tabelle, teile", [
+    (3, "shop_einstellungen", ("schluessel VARCHAR(16) NOT NULL", "offen TINYINT NOT NULL",
+                               "paypal_link VARCHAR(200) NOT NULL", "qr_png MEDIUMBLOB NULL",
+                               "qr_geaendert_am DATETIME(3) NULL", "fassung VARCHAR(32) NOT NULL",
+                               "monatskosten_cent INT NOT NULL", "max_offene INT NOT NULL",
+                               "betreiber_mail VARCHAR(254) NOT NULL",
+                               "PRIMARY KEY (schluessel)")),
+    (4, "shop_sortiment", ("artikel VARCHAR(32) NOT NULL", "preis_cent INT NOT NULL",
+                           "inhalt VARCHAR(500) NOT NULL", "rechte VARCHAR(300) NOT NULL",
+                           "verschenkbar TINYINT NOT NULL", "PRIMARY KEY (artikel)")),
+    (5, "bestellungen", ("nummer VARCHAR(16) NOT NULL", "spieler CHAR(36) NOT NULL",
+                         "empfaenger_name VARCHAR(16) NOT NULL",
+                         # Gleicher Typ wie shop_sortiment.rechte, direkt nach stufe (recht-3).
+                         "stufe VARCHAR(16) NOT NULL, rechte VARCHAR(300) NOT NULL, "
+                         "mail VARCHAR(254) NOT NULL",
+                         "zustimmung_alter TINYINT NOT NULL", "angelegt_am DATETIME(3) NOT NULL",
+                         "PRIMARY KEY (nummer)", "KEY ix_bestellungen_spieler (spieler)")),
+    (6, "bestellstand", ("zustand VARCHAR(16) NOT NULL", "bezahlt_am DATETIME(3) NULL",
+                         "freigeschaltet_am DATETIME(3) NULL", "PRIMARY KEY (nummer)")),
+    (7, "mitglieder_spiegel", ("spieler CHAR(36) NOT NULL", "stufe VARCHAR(16) NOT NULL",
+                               "bis DATETIME(3) NOT NULL", "PRIMARY KEY (spieler)")),
+])
+def test_schritte_des_shops_wie_im_vertrag(nummer, tabelle, teile):
+    satz = _flach(schema.SCHRITTE[nummer - 1])
+    assert satz.startswith("CREATE TABLE IF NOT EXISTS " + tabelle + " (")
+    for teil in teile:
+        assert teil in satz, teil
+    # Die Regeln der Seite (Vertrag 3): nur, was SQLite UND MariaDB so verstehen.
+    for verboten in ("AUTO_INCREMENT", "UNIQUE", "DEFAULT CURRENT", "ENUM", "COMMENT"):
+        assert verboten not in satz.upper(), verboten
 
 
 def test_eingeloeste_codes_wie_festgelegt():

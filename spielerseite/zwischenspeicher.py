@@ -24,6 +24,11 @@ DIE OBERGRENZE
 Jede erfundene Stadtnummer wäre ein neuer Schlüssel. Darum behält der Speicher höchstens
 ``FMS_ZWISCHENSPEICHER_HOECHSTENS`` Einträge: Ist er voll, fliegen zuerst die abgelaufenen,
 dann die ältesten.
+
+DAS EIGENE SCHEMA
+``frage_eigen`` tut dasselbe für die öffentlichen Lesesätze des eigenen Schemas (Sortiment
+und Kostenbalken des Shops, die Abzeichen). Ihr Schlüssel trägt den Weg mit; ein Satz des
+einen Schemas trifft nie die Antwort des anderen.
 """
 from __future__ import annotations
 
@@ -42,10 +47,12 @@ class _Eintrag:
     zeilen: tuple[dict[str, Any], ...]
 
 
-def _schluessel(sql: str, werte: dict[str, Any] | None, grenze: int) -> tuple[Any, ...]:
+def _schluessel(weg: str, sql: str, werte: dict[str, Any] | None,
+                grenze: int) -> tuple[Any, ...]:
     # Die Werte sind Kennungen, Zahlen, Tage und Zeitpunkte - alle hashbar. Sortiert, damit
-    # dieselben Werte in anderer Reihenfolge derselbe Schlüssel sind.
-    return (sql, tuple(sorted((werte or {}).items())), grenze)
+    # dieselben Werte in anderer Reihenfolge derselbe Schlüssel sind. Der Weg (Spielschema
+    # oder eigenes Schema) gehört dazu.
+    return (weg, sql, tuple(sorted((werte or {}).items())), grenze)
 
 
 class Zwischenspeicher:
@@ -80,15 +87,36 @@ class Zwischenspeicher:
         Zurück kommt immer eine KOPIE: Wer eine Zeile ändert, ändert nicht die Antwort
         für den nächsten Besucher.
         """
-        schluessel = _schluessel(sql, werte, grenze)
+        schluessel = _schluessel("frage", sql, werte, grenze)
         jetzt = self._uhr()
+        gemerkt = self._gemerkt(schluessel, jetzt)
+        if gemerkt is not None:
+            return gemerkt
+        # Ausserhalb des Schlosses: Eine langsame Datenbank hält sonst jede andere Seite auf.
+        # Wirft die Quelle, wird nichts gemerkt.
+        return self._merke(schluessel, jetzt, self._quelle.frage(sql, werte, grenze=grenze))
+
+    def frage_eigen(self, sql: str, werte: dict[str, Any] | None = None, *,
+                    grenze: int) -> list[dict[str, Any]]:
+        """Wie ``Quelle.frage_eigen`` - mit derselben Frist und denselben Regeln wie ``frage``."""
+        schluessel = _schluessel("frage_eigen", sql, werte, grenze)
+        jetzt = self._uhr()
+        gemerkt = self._gemerkt(schluessel, jetzt)
+        if gemerkt is not None:
+            return gemerkt
+        return self._merke(schluessel, jetzt,
+                           self._quelle.frage_eigen(sql, werte, grenze=grenze))
+
+    def _gemerkt(self, schluessel: tuple[Any, ...], jetzt: datetime
+                 ) -> list[dict[str, Any]] | None:
         with self._schloss:
             eintrag = self._ablage.get(schluessel)
             if eintrag is not None and (jetzt - eintrag.geholt).total_seconds() < self._sekunden:
                 return [dict(zeile) for zeile in eintrag.zeilen]
-        # Ausserhalb des Schlosses: Eine langsame Datenbank hält sonst jede andere Seite auf.
-        # Wirft die Quelle, wird nichts gemerkt.
-        zeilen = self._quelle.frage(sql, werte, grenze=grenze)
+        return None
+
+    def _merke(self, schluessel: tuple[Any, ...], jetzt: datetime,
+               zeilen: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if self._sekunden > 0:
             with self._schloss:
                 self._raeume(jetzt, schluessel)

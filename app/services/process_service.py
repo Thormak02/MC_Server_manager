@@ -1,3 +1,4 @@
+import json
 import re
 import subprocess
 import os
@@ -16,6 +17,7 @@ from app.models.server import Server
 from app.services import audit_service
 from app.services.console_service import console_service
 from app.services.java_runtime_service import prepare_server_java_runtime
+from app.services.log_maske import schwaerze_befehlszeile
 
 try:
     import psutil  # type: ignore[import-not-found]
@@ -44,10 +46,23 @@ _START_LOCK = RLock()
 _START_PROGRESS: dict[int, dict[str, object]] = {}
 _START_PROGRESS_LOCK = RLock()
 
-_INGAME_RESTART_PATTERNS = [
-    re.compile(r"issued server command:\s*/restart\b", re.IGNORECASE),
-    re.compile(r"executed command:\s*/restart\b", re.IGNORECASE),
-]
+# Der Neustart im Spiel: die Befehlszeile, die Paper und Spigot VOR der Ausfuehrung und
+# vor jeder Rechtepruefung auf stdout schreiben (ohne ANSI und ohne Prompt, gemessen an
+# einem Mitschnitt des Managers):
+#     [19:09:34 INFO]: Anna issued server command: /restart
+# Gebunden an den ZEILENANFANG (match, nicht search): Der Vorspann "[...]: " kommt vom
+# Server, alles dahinter kann ein Spieler schreiben. Ohne Anker loeste jede Chatzeile mit
+# dem Text einen Neustart aus, und ein Anker nur am Namen liesse sich in eine /msg-Zeile
+# einbetten ("/msg Bob ]: <Op> issued server command: /restart"). Einen neuen
+# Zeilenanfang schleust kein Spieler ein: Umbrueche und Steuerzeichen lehnt der Client
+# ab. Der Name ist ein Java-Spielername, mit Punkt davor fuer Bedrock (Floodgate);
+# hinter "restart" steht nur Leerraum.
+# "executed command: /restart" stand hier bis zum 29.11.2026 daneben, ohne Quelle -
+# weder Paper noch ein Mitschnitt schreibt diese Form. Gestrichen.
+_INGAME_RESTART = re.compile(
+    r"\[[^\]\r\n]*\]: (?P<name>\.?[A-Za-z0-9_]{1,16}) issued server command: "
+    r"/(?:[a-z0-9_.\-]+:)?restart\s*$",
+    re.IGNORECASE | re.ASCII)
 _PLAYER_JOIN_PATTERN = re.compile(r"]:\s*(?P<name>.+?) joined the game", re.IGNORECASE)
 _PLAYER_LEFT_PATTERN = re.compile(r"]:\s*(?P<name>.+?) left the game", re.IGNORECASE)
 _PLAYER_LIST_PATTERN = re.compile(
@@ -805,12 +820,55 @@ def _mark_server_stopped(server_id: int, exit_code: int | None) -> None:
         )
 
 
-def _looks_like_ingame_restart(line: str) -> bool:
-    text = line.strip()
-    for pattern in _INGAME_RESTART_PATTERNS:
-        if pattern.search(text):
-            return True
-    return False
+def _looks_like_ingame_restart(line: str, *, server_id: int,
+                               server_ordner: Path | None) -> bool:
+    """Hat ein OPERATOR im Spiel /restart getippt?
+
+    Paper schreibt die Zeile, bevor es das Recht prueft - ohne die Frage nach dem
+    Absender loeste jeder Spieler ohne Rechte einen Neustart aus, nach jedem Neustart
+    wieder. Operator ist, wer in der ops.json des Serverordners steht (Gross/Klein egal)
+    oder ein fester Operator des Managers ist. Die Datei wird erst gelesen, wenn die
+    Zeile passt - das ist selten.
+    """
+    treffer = _INGAME_RESTART.match(line.rstrip())
+    if not treffer:
+        return False
+    return _ist_operator(treffer.group("name"), server_id=server_id,
+                         server_ordner=server_ordner)
+
+
+def _ist_operator(name: str, *, server_id: int, server_ordner: Path | None) -> bool:
+    """Steht ``name`` unter den Operatoren dieses Servers?
+
+    Fehlt die ops.json oder ist sie unlesbar, gibt es keinen Neustart: Eine Datei, die
+    sich nicht lesen laesst, ist keine Erlaubnis. Das steht dann als eine Zeile im
+    Protokoll, damit ein Betreiber, dessen /restart nichts tut, den Grund findet.
+    """
+    from app.services import global_access_service
+
+    klein = name.lower()
+    if any(str(fest.get("name", "")).lower() == klein
+           for fest in global_access_service.geschuetzte_ops()):
+        return True
+    try:
+        if server_ordner is None:
+            raise FileNotFoundError("kein Serverordner bekannt")
+        eintraege = json.loads(
+            (Path(server_ordner) / "ops.json").read_text(encoding="utf-8-sig"))
+        namen = {str(eintrag.get("name", "")).lower() for eintrag in eintraege}
+    except (OSError, ValueError, TypeError, AttributeError) as fehler:
+        try:
+            with SessionLocal() as db:
+                audit_service.log_action(
+                    db,
+                    action="server.ingame_restart_ignored",
+                    server_id=server_id,
+                    details=(f"name={name} ops.json nicht lesbar"
+                             f" ({type(fehler).__name__}: {fehler})"))
+        except Exception:  # noqa: BLE001 - darf den Konsolenleser nie kippen
+            pass
+        return False
+    return klein in namen
 
 
 def _line_indicates_server_ready(line: str) -> bool:
@@ -902,7 +960,8 @@ def _schuetze_feste_ops(server_id: int, line: str) -> None:
         pass
 
 
-def _stream_output(server_id: int, process: subprocess.Popen[str], log_file_path: Path) -> None:
+def _stream_output(server_id: int, process: subprocess.Popen[str], log_file_path: Path,
+                   server_ordner: Path | None = None) -> None:
     try:
         with log_file_path.open("a", encoding="utf-8", errors="ignore") as log_file:
             stdout = process.stdout
@@ -910,14 +969,19 @@ def _stream_output(server_id: int, process: subprocess.Popen[str], log_file_path
                 for line in iter(stdout.readline, ""):
                     if not line:
                         break
-                    log_file.write(line)
+                    # Der Mitschnitt liegt auf der Platte und geht mit dem Abgleich auf
+                    # die NAS - darum geschwaerzt VOR dem Schreiben. Den Puffer schwaerzt
+                    # append_output selbst; die Erkennung unten liest die Zeile, wie sie
+                    # kam (die /restart-Zeile aendert die Schwaerzung ohnehin nicht).
+                    log_file.write(schwaerze_befehlszeile(line))
                     log_file.flush()
                     console_service.append_output(server_id, line)
                     _update_player_runtime(server_id, line)
                     if _line_indicates_server_ready(line):
                         _mark_server_running(server_id)
                     _schuetze_feste_ops(server_id, line)
-                    if _looks_like_ingame_restart(line):
+                    if _looks_like_ingame_restart(line, server_id=server_id,
+                                                  server_ordner=server_ordner):
                         request_restart_by_server_id(
                             server_id,
                             initiated_by_user_id=None,
@@ -1631,7 +1695,8 @@ def start_server(
 
         stream_thread = Thread(
             target=_stream_output,
-            args=(server.id, process, log_file_path),
+            # Der Serverordner fuer die ops.json: /restart im Spiel nur von einem Op.
+            args=(server.id, process, log_file_path, base_path),
             daemon=True,
             name=f"server-{server.id}-stdout",
         )
@@ -1837,41 +1902,51 @@ STUFE_SUPER_ADMIN = "super_admin"
 # "freimarken" nennt, waere mit ``/fm geld`` umgehbar - derselbe Grund, aus dem
 # ``pardon-ip`` neben ``pardon`` steht.
 #
-# WAS DIESE LISTE NICHT SIEHT: Der Hauptname des Befehls kommt aus der Sprachdatei des
-# Servers (``sprache.wort(BundSatz.BEFEHL_FREIMARKEN, ...)``). Wer ihn dort umbenennt,
-# steht nicht mehr darin. Das ist bewusst in Kauf genommen: Umbenennen kann nur, wer die
-# Serverdateien schreiben darf, und das ist dieselbe Vollmacht, gegen die hier nicht
-# geschuetzt wird. Dieselbe blinde Stelle hat ``braucht_admin`` bei einer
-# Datapack-Funktion.
+# JEDER SCHLUESSEL IST EINE ECHTE WURZEL: das Wort, das in ``Commands.literal(...)`` an
+# der Spitze des Baums steht, oder ein Zweitname aus ``List.of(...)`` daneben. Die
+# Sprachdatei liefert dort nur die BESCHREIBUNG (``sprache.wort(BundSatz.BEFEHL_...)``),
+# nicht den Namen. Darunter steht je Zweig das zweite Wort. Die Tafel
+# ``test_die_tafel_sitzt_an_den_echten_wurzeln`` liest beides aus dem Quelltext des
+# Plugins nach. Dieselbe blinde Stelle wie ``braucht_admin`` bleibt: ein Befehl in
+# einer Datapack-Funktion.
 #
 # "goldgeld" steht seit dem 23.11.2026 daneben, und es ist der wichtigere der beiden:
 # 1 Goldmark ist 800 Mark (Plan 8.1). Ein Zweig, der hier fehlt, ist kein kleineres Loch
 # als "geld", sondern ein achthundertmal groesseres.
-# "team" steht seit dem 26.11.2026 daneben, und es war das groesste der drei Loecher:
-# Wer Konsolenrecht hat, aber kein Super-Admin ist, tippte "/freimarken team gib
-# <sich> verwalter" und hatte danach freimarken.besitz - also genau die Vollmacht,
-# die der Zweig "besitz" hier schuetzt. IM SPIEL traegt derselbe Weg ZWEI Riegel
-# (das Recht freimarken.team.vergeben, und das Teambuch vergibt eine Rolle nur an
-# jemanden, der JEDES ihrer Rechte selbst hat). An der Konsole trug er keinen.
 #
-# GESPERRT IST DER GANZE ZWEIG und nicht nur "gib": Diese Pruefung liest zwei
-# Woerter - mehr kann sie nicht, ohne dass "execute as @a run freimarken team
-# gib" eine zweite Zerlegung braeuchte. Der Verlust ist klein: Die Teamliste
-# ANSEHEN kann ein Admin im Manager, und der Manager selbst sendet keinen
-# einzigen team-Befehl (gemessen).
+# "team" seit dem 26.11.2026, und es war das groesste der Loecher: Wer Konsolenrecht
+# hat, aber kein Super-Admin ist, tippte "team gib <sich> verwalter" und hatte danach
+# freimarken.besitz - also genau die Vollmacht, die der Zweig "besitz" hier schuetzt.
+# IM SPIEL traegt derselbe Weg ZWEI Riegel (das Recht freimarken.team.vergeben, und das
+# Teambuch vergibt eine Rolle nur an jemanden, der JEDES ihrer Rechte selbst hat). An
+# der Konsole traegt er keinen: TeamBefehle.rechteVon gibt fuer sie null, "darf alles".
 #
-# JE ZWEIG SEIN EIGENER GRUND, und das ist der zweite Fund derselben Runde:
-# Der Grund stand fest formuliert als "aendert Geld oder Besitz eines Spielers".
-# Fuer team ist das falsch, und eine Absage mit dem falschen Grund schickt den
-# Betreiber an die falsche Stelle.
+# /team IST EINE EIGENE WURZEL (TeamBefehle.ARGUMENT, ohne Zweitnamen angemeldet) und
+# kein Zweig von /freimarken. Bis zum 29.11.2026 stand der Eintrag unter "freimarken":
+# Gesperrt war damit nur "freimarken team gib", eine Zeile, auf die Paper "Unknown
+# command" antwortet - die echte Form ging frei an die Konsole. Gesperrt sind GIB und
+# NIMM; "team", "team zeigen" und "team rollen" zeigen nur. Das Vanilla-/team
+# (``minecraft:team add`` und so weiter) kennt weder gib noch nimm und bleibt frei; der
+# Namensraum wird ohnehin abgeschnitten, ``freimarken:team gib`` ist also gesperrt.
+#
+# JE ZWEIG SEIN EIGENER GRUND: Der Grund stand bis zum 26.11.2026 fest formuliert als
+# "aendert Geld oder Besitz eines Spielers". Fuer team ist das falsch, und eine Absage
+# mit dem falschen Grund schickt den Betreiber an die falsche Stelle.
+_GRUND_TEAM = ("vergibt Teamrollen und damit Rechte - ueber eine Verwalterrolle"
+               " auch freimarken.besitz")
 SUPER_ADMIN_ZWEIGE: dict[str, dict[str, str]] = {
+    "team": {"gib": _GRUND_TEAM, "nimm": _GRUND_TEAM},
     "freimarken": {
         "geld": "aendert das Guthaben eines Spielers",
         "goldgeld": ("aendert das Goldguthaben eines Spielers - eine Goldmark"
                      " ist 800 Mark"),
         "besitz": "verschiebt fremdes Eigentum",
-        "team": ("vergibt Teamrollen und damit Rechte - ueber eine Verwalterrolle"
-                 " auch freimarken.besitz"),
+        # FREISCHALTUNG [29.11.2026]: der Weg des Shops. "gold" bucht Goldmark auf ein
+        # Konto, "gutschein" legt einen einloesbaren Code an - beides Geld, nur ohne
+        # Gegenbuchung im Spiel. Das Plugin laesst den Zweig zwar nur von der Konsole
+        # zu, aber an die Konsole kommt ueber den Manager jeder mit Konsolenrecht.
+        "freischaltung": ("schaltet eine Shop-Bestellung frei - bucht Goldmark auf ein"
+                          " Konto oder legt einen einloesbaren Gutschein an"),
     },
 }
 # Das Kuerzel traegt dieselben Zweige. EINE Quelle und keine zweite Liste: Zwei
@@ -1951,12 +2026,24 @@ def _befehl_wortfolge(command: str) -> list[str]:
     return [t.split(":")[-1].lower() for t in teile]
 
 
+# Befehle, die hinter ``run`` einen weiteren Befehl ausfuehren. Gezaehlt am Paper-Jar
+# 26.3: Ein Zeichenketten-Literal "run" tragen dort nur ExecuteCommand, ReturnCommand,
+# TestCommand und LevelTicks. ``test run`` startet Spieltests und keinen Befehl,
+# LevelTicks ist ein Name im Profiler - Weiterleiter sind also genau diese zwei.
+# ``return run`` (Vanilla seit 1.20.3) leitet an die Wurzel weiter und behaelt die
+# Quelle: An der Konsole ist der Absender danach weiter die Konsole.
+_WEITERLEITER = frozenset({"execute", "return"})
+
+
 def stufe_fuer_befehl(command: str) -> tuple[str, str]:
     """Welche Stufe dieser Befehl verlangt und warum. Rueckgabe: ("", "") heisst: keine.
 
-    Geprueft wird das erste Wort UND die Stelle hinter ``run`` - damit
-    ``execute as @a run op X`` nicht an der Sperre vorbeikommt. Was NICHT erkannt wird:
-    ein Befehl, der ueber eine Datapack-Funktion ausgefuehrt wird (``function ns:tut_was``);
+    Geprueft wird das erste Wort UND, wenn es ein Weiterleiter ist (``_WEITERLEITER``:
+    ``execute`` und ``return``), die Stelle hinter JEDEM ``run`` - damit weder
+    ``execute as @a run op X`` noch ``return run op X`` an der Sperre vorbeikommt,
+    auch nicht verschachtelt (``return run execute as @a run op X``). Der Namensraum
+    (``minecraft:return``) ist da schon abgeschnitten. Was NICHT erkannt wird: ein
+    Befehl, der ueber eine Datapack-Funktion ausgefuehrt wird (``function ns:tut_was``);
     dort steht der eigentliche Befehl in einer Datei und ist von hier aus nicht sichtbar.
 
     Zwei Stufen an EINER Stelle: ``STUFE_ADMIN`` fuer alles, was Rechte vergibt oder eine
@@ -1988,11 +2075,13 @@ def stufe_fuer_befehl(command: str) -> tuple[str, str]:
     if stufe:
         return stufe, grund
 
-    # Hinter "run" nur dann suchen, wenn der Befehl mit "execute" beginnt - das ist der
-    # einzige, der einen weiteren Befehl ausfuehrt. Vorher wurde ueberall nach "run"
+    # Hinter "run" nur dann suchen, wenn der Befehl mit einem Weiterleiter beginnt -
+    # nur die fuehren einen weiteren Befehl aus. Vorher wurde ueberall nach "run"
     # gesucht, und damit war eine Chatnachricht wie "say wer will run op werden?"
-    # gesperrt, mit der irrefuehrenden Begruendung, sie vergebe Rechte.
-    if worte[0] != "execute":
+    # gesperrt, mit der irrefuehrenden Begruendung, sie vergebe Rechte. Bis zum
+    # 29.11.2026 stand hier nur "execute": "return run freimarken freischaltung ..."
+    # ging damit als freier Befehl an die Konsole.
+    if worte[0] not in _WEITERLEITER:
         return "", ""
     for i, wort in enumerate(worte):
         if wort == "run" and i + 1 < len(worte):

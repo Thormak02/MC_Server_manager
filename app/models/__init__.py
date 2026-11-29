@@ -13,6 +13,7 @@ from app.models.server import Server
 from app.models.server_modpack_state import ServerModpackState
 from app.models.server_permission import ServerPermission
 from app.models.server_template import ServerTemplate
+from app.models.shop_bestellung import ShopBestellung
 from app.models.user import User
 
 __all__ = [
@@ -32,4 +33,5 @@ __all__ = [
     "PendingModpackInstall",
     "PlatformSetting",
     "SecurityEvent",
+    "ShopBestellung",
 ]

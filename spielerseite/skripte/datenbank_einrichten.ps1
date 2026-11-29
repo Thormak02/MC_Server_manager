@@ -1,4 +1,5 @@
-# Datenbank fuer die Spielerseite einrichten (Plan 12b.6, Abschnitt "Datenbank").
+# Datenbank fuer die Spielerseite einrichten (Plan 12b.6, Abschnitt "Datenbank"; Plan 12b.7
+# fuer das Konto des Managers).
 #
 # Gedacht fuer den Server-PC, auf dem MariaDB laeuft, und zwar NACH
 # freimarken/skripte/mariadb_einrichten.ps1 (Vorbild dieses Skripts): Das hat MariaDB, das
@@ -7,31 +8,46 @@
 # Was es tut:
 #   1. Die Leseliste aus spielerseite/lesrechte.json lesen - DIESELBE Datei, die
 #      spielerseite/lesrechte.py liest und die Probe test_lesrechte.py gegen jeden
-#      Lesesatz der Seite haelt. Hier steht keine zweite Liste.
-#   2. Das Kennwort des Benutzers spielerseite bestimmen: aus data/spielerseite/
-#      zugang.properties, wenn es die Datei schon gibt, sonst zufaellig neu. Die Datei
-#      wird VOR dem Anlegen des Benutzers geschrieben (Fund 22.11.2026 im Vorbild: Bricht
-#      ein Lauf dazwischen ab, gibt es sonst einen Benutzer, dessen Kennwort niemand kennt).
+#      Lesesatz der Seite haelt. Dazu die Liste der eigenen Tabellen mit ihrem EINEN
+#      Schreiber aus spielerseite/eigene_tabellen.json (eigene_tabellen.py, test_shop.py).
+#      Hier steht keine zweite Liste.
+#   2. Fuer zwei Konten, je mit eigenem Kennwort und eigener Zugangsdatei unter
+#      data/spielerseite/:
+#      - 'spielerseite' (die Seite, zugang.properties): je eigene Tabelle SELECT, INSERT,
+#        UPDATE, DELETE und CREATE auf die Tabellen der Seite, SELECT und CREATE auf die des
+#        Managers - kein Recht auf das ganze Schema; dazu SELECT je Spalte genau nach der
+#        Leseliste auf Spielschema und Spielprobenschema.
+#      - 'spielerseite_manager' (der Manager, manager_zugang.properties): SELECT, INSERT,
+#        UPDATE und DELETE auf seine Tabellen, SELECT auf die, die er nur liest - kein
+#        CREATE, ALTER oder DROP, nichts im Spielschema.
+#      Je Konto: das Kennwort aus seiner Zugangsdatei, wenn es sie schon gibt, sonst
+#      zufaellig neu. Die Datei wird VOR dem Anlegen des Benutzers geschrieben (Fund
+#      22.11.2026 im Vorbild: Bricht ein Lauf dazwischen ab, gibt es sonst einen Benutzer,
+#      dessen Kennwort niemand kennt).
 #   3. Die Schemata spielerseite und spielerseite_test anlegen.
-#   4. 'spielerseite'@'localhost': ALL PRIVILEGES nur auf spielerseite und
-#      spielerseite_test, SELECT je Spalte genau nach der Leseliste auf Spielschema und
-#      Spielprobenschema - sonst nichts.
-#   5. 'spielerseite'@'<LAN>.%' fuer Proben von einem anderen Rechner im LAN: dieselben
+#   4. Je Konto ein zweites fuer Proben von einem anderen Rechner im LAN: dieselben
 #      Rechte, aber NUR auf den Schemata, deren Name auf _test endet. Das Netz ist das der
 #      Standardroute (Waehle-Standardroute), nicht die erste Adresse in Aufzaehlungsfolge.
-#   6. Fruehere Konten von spielerseite fuer andere Rechner (ein altes LAN-Muster, ein Lauf
-#      mit -OhneNetz) entfernen: Sie behielten sonst Kennwort und alte Rechte, denn REVOKE
-#      und GRANT erreichen nur die Konten dieses Laufs.
-#   7. Pruefen: SHOW GRANTS muss genau die erwarteten Rechte zeigen, es darf kein Konto
-#      ausser denen dieses Laufs geben, und eine Anmeldung als spielerseite mit dem
-#      Kennwort aus der Datei muss jede Tabelle der Leseliste lesen koennen. Jede
-#      Abweichung wird genannt; das Skript endet dann mit Code 1.
+#   5. Fruehere Konten fuer andere Rechner (ein altes LAN-Muster, ein Lauf mit -OhneNetz)
+#      entfernen: Sie behielten sonst Kennwort und alte Rechte, denn REVOKE und GRANT
+#      erreichen nur die Konten dieses Laufs.
+#   6. Pruefen: SHOW GRANTS muss genau die erwarteten Rechte zeigen, es darf kein Konto
+#      ausser denen dieses Laufs geben, und eine Anmeldung mit dem Kennwort aus der Datei
+#      muss jede vorhandene Tabelle lesen koennen, die das Konto lesen darf. Jede Abweichung
+#      wird genannt; das Skript endet dann mit Code 1.
 #
-# Wiederholbar: Ein zweiter Lauf behaelt das Kennwort, legt nichts doppelt an und loescht
+# DIE REIHENFOLGE (gemessen, siehe rechte_bausteine.ps1): Ein Recht ohne CREATE auf eine
+# Tabelle, die es noch nicht gibt, weist MariaDB ab. Die Seite bekommt ihre Rechte darum
+# schon beim ersten Lauf und legt ihre Tabellen beim Start selbst an. Der Manager bekommt
+# seine erst, wenn sie stehen: Erster Lauf, dann die Seite einmal starten, dann dieses Skript
+# erneut - bis dahin endet es mit Code 1 und nennt die fehlenden Tabellen.
+#
+# Wiederholbar: Ein zweiter Lauf behaelt die Kennwoerter, legt nichts doppelt an und loescht
 # keine Daten. Die Rechte setzt er neu (erst alle entziehen, dann genau die erwarteten
-# vergeben), damit nach einer Aenderung der Leseliste kein altes Recht stehen bleibt.
+# vergeben), damit nach einer Aenderung einer Liste kein altes Recht stehen bleibt - auch das
+# fruehere Recht der Seite auf das ganze Schema verschwindet so.
 #
-# Das Kennwort erscheint in keiner Ausgabe: Die Saetze gehen ueber die Standardeingabe an
+# Die Kennwoerter erscheinen in keiner Ausgabe: Die Saetze gehen ueber die Standardeingabe an
 # den Client, die Anmeldung ueber eine Optionsdatei im eigenen Temp-Ordner, die gleich
 # danach geloescht wird, und jede Fehlermeldung des Clients wird vor der Ausgabe
 # geschwaerzt. SHOW GRANTS wird nur in bereinigter Form gezeigt (ohne Kennwort-Hash).
@@ -43,7 +59,7 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File spielerseite\skripte\datenbank_einrichten.ps1
 
 param(
-    # Aus welchem Netz der Probenbenutzer kommen darf, z.B. "192.168.178.%".
+    # Aus welchem Netz die Probenbenutzer kommen duerfen, z.B. "192.168.178.%".
     # Leer = aus der eigenen Adresse abgeleitet, wie im Vorbild.
     [string]$LanMuster = "",
     # Kein Benutzer fuer das LAN.
@@ -63,15 +79,25 @@ function Gut($text)      { Write-Host "    $text" -ForegroundColor Green }
 function Hinweis($text)  { Write-Host "    $text" -ForegroundColor Yellow }
 function Schlecht($text) { Write-Host "    $text" -ForegroundColor Red }
 
-$BENUTZER = "spielerseite"
 $EIGENE   = @("spielerseite", "spielerseite_test")
 
 # .ProviderPath und nicht die Standardform - Begruendung im Vorbild (UNC-Pfade).
 $repoWurzel       = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).ProviderPath
 $leselisteDatei   = Join-Path $repoWurzel "spielerseite\lesrechte.json"
+$tabellenlisteDatei = Join-Path $repoWurzel "spielerseite\eigene_tabellen.json"
 $freimarkenZugang = Join-Path $repoWurzel "data\freimarken\datenbank.properties"
 $zugangsOrdner    = Join-Path $repoWurzel "data\spielerseite"
 $zugangsDatei     = Join-Path $zugangsOrdner "zugang.properties"
+$managerDatei     = Join-Path $zugangsOrdner "manager_zugang.properties"
+
+# Die zwei Konten dieses Laufs - die Seite zuerst: Erst mit ihren Rechten kann sie die
+# Tabellen anlegen, auf die der Manager Rechte bekommt.
+$ROLLEN = @(
+    [pscustomobject]@{ Benutzer = "spielerseite"; Rolle = "seite"; Datei = $zugangsDatei
+                       Spielschemata = @($Spielschema, $Spielprobenschema) },
+    [pscustomobject]@{ Benutzer = "spielerseite_manager"; Rolle = "manager"; Datei = $managerDatei
+                       Spielschemata = @() }
+)
 
 # Was nie in einer Ausgabe erscheinen darf; Verdecke schwaerzt es.
 $script:geheimnisse = New-Object 'System.Collections.Generic.List[string]'
@@ -142,20 +168,22 @@ if ($Spielschema -clike "*_test" -or -not ($Spielprobenschema -clike "*_test")) 
     exit 1
 }
 
-# --- 1. Leseliste ------------------------------------------------------------------
-Schritt "Leseliste lesen"
+# --- 1. Listen -------------------------------------------------------------------------
+Schritt "Leseliste und Liste der eigenen Tabellen lesen"
 try {
     $leseliste = Lies-Leseliste -Datei $leselisteDatei
+    $tabellenliste = Lies-Tabellenliste -Datei $tabellenlisteDatei
 } catch {
-    Schlecht "Die Leseliste ist nicht lesbar: $($_.Exception.Message)"
+    Schlecht "Eine Liste ist nicht lesbar: $($_.Exception.Message)"
     exit 1
 }
 $spaltenZahl = 0
 foreach ($t in $leseliste.Keys) { $spaltenZahl += @($leseliste[$t]).Count }
 Gut "$($leseliste.Count) Tabellen, $spaltenZahl Spalten aus $leselisteDatei"
+Gut "$($tabellenliste.Count) eigene Tabellen aus $tabellenlisteDatei"
 
-# --- 2. Kennwoerter ----------------------------------------------------------------
-Schritt "Kennwoerter bestimmen"
+# --- 2. root-Kennwort ------------------------------------------------------------------
+Schritt "root-Kennwort bestimmen"
 if (-not (Test-Path -LiteralPath $freimarkenZugang)) {
     Schlecht "$freimarkenZugang fehlt."
     Schlecht "Zuerst MariaDB einrichten: freimarken\skripte\mariadb_einrichten.bat"
@@ -175,62 +203,7 @@ if ([string]::IsNullOrEmpty($rootKennwort) -or $rootKennwort -notmatch '^[^"\\\r
 }
 $script:geheimnisse.Add($rootKennwort)
 
-$vorhandeneWerte = $null
-if (Test-Path -LiteralPath $zugangsDatei) {
-    $vorhandeneWerte = Lies-Properties -Zeilen @(Get-Content -LiteralPath $zugangsDatei -Encoding UTF8)
-}
-$kennwort = $null
-if ($null -ne $vorhandeneWerte) {
-    if ($vorhandeneWerte.ContainsKey("benutzer") -and $vorhandeneWerte["benutzer"].Trim() -cne $BENUTZER) {
-        Schlecht "In $zugangsDatei steht ein anderer Benutzer als $BENUTZER."
-        Schlecht "Dieses Skript richtet nur $BENUTZER ein; die Zeile benutzer anpassen."
-        exit 1
-    }
-    $kennwort = $vorhandeneWerte["passwort"]
-    if (-not [string]::IsNullOrEmpty($kennwort) -and -not (Test-KennwortForm $kennwort)) {
-        Schlecht "Das Kennwort in $zugangsDatei hat nicht die erwartete Form (20 bis 128"
-        Schlecht "Zeichen aus A-Z, a-z, 0-9, - und _). Die Zeile passwort loeschen, dann"
-        Schlecht "erzeugt das Skript ein neues."
-        exit 1
-    }
-}
-if ([string]::IsNullOrEmpty($kennwort)) {
-    $kennwort = Neues-Kennwort
-    Gut "Neues Kennwort fuer $BENUTZER erzeugt."
-} else {
-    Gut "Kennwort fuer $BENUTZER aus zugang.properties wird weiterbenutzt."
-}
-$script:geheimnisse.Add($kennwort)
-
-# --- 3. Zugangsdatei ZUERST ablegen ------------------------------------------------
-Schritt "Zugangsdaten ablegen (vor dem Anlegen des Benutzers)"
-$fehlendeSchluessel = @()
-if ($null -ne $vorhandeneWerte) {
-    foreach ($k in @("url", "url.test", "benutzer", "passwort")) {
-        if ([string]::IsNullOrEmpty($vorhandeneWerte[$k])) { $fehlendeSchluessel += $k }
-    }
-}
-if ($null -ne $vorhandeneWerte -and $fehlendeSchluessel.Count -eq 0) {
-    Gut "vorhanden und vollstaendig, unveraendert: $zugangsDatei"
-} else {
-    $inhalt = Baue-Zugangsinhalt -Benutzer $BENUTZER -Kennwort $kennwort -EigeneSchemata $EIGENE -Rechner $env:COMPUTERNAME
-    try {
-        New-Item -ItemType Directory -Force -Path $zugangsOrdner | Out-Null
-        # Ohne BOM; eine vorhandene Datei behaelt dabei ihre Dateirechte.
-        [System.IO.File]::WriteAllText($zugangsDatei, $inhalt, (New-Object System.Text.UTF8Encoding($false)))
-    } catch {
-        Schlecht "Konnte $zugangsDatei nicht schreiben: $($_.Exception.Message)"
-        Schlecht "Ohne diese Datei wuerde ein Kennwort vergeben, das niemand kennt - Abbruch."
-        exit 1
-    }
-    if ($fehlendeSchluessel.Count -gt 0) {
-        Gut "ergaenzt (fehlte: $($fehlendeSchluessel -join ', ')): $zugangsDatei"
-    } else {
-        Gut "geschrieben: $zugangsDatei"
-    }
-}
-
-# --- 4. Werkzeug ----------------------------------------------------------------------
+# --- 3. Werkzeug ----------------------------------------------------------------------
 Schritt "MariaDB-Client suchen"
 $script:mysql = $null
 if (-not [string]::IsNullOrWhiteSpace($Werkzeug)) {
@@ -245,9 +218,9 @@ if (-not [string]::IsNullOrWhiteSpace($Werkzeug)) {
 if (-not $script:mysql) { Schlecht "mariadb.exe nicht gefunden (Parameter -Werkzeug)."; exit 1 }
 Gut "Werkzeug: $($script:mysql)"
 
-# --- 5. Bestand der Spielschemata ------------------------------------------------------
-Schritt "Tabellen und Spalten in $Spielschema und $Spielprobenschema lesen"
-$abfrage = Baue-Spaltenabfrage -Spielschemata @($Spielschema, $Spielprobenschema)
+# --- 4. Bestand der Schemata -----------------------------------------------------------
+Schritt "Tabellen und Spalten in $Spielschema, $Spielprobenschema und den eigenen Schemata lesen"
+$abfrage = Baue-Spaltenabfrage -Schemata (@($Spielschema, $Spielprobenschema) + $EIGENE)
 $antwort = Rufe-Mariadb -Benutzer "root" -Kennwort $rootKennwort -Sql $abfrage
 if ($antwort.Code -ne 0) {
     Zeige-Fehler $antwort
@@ -258,7 +231,7 @@ if ($antwort.Code -ne 0) {
 $bestand = Lies-Spaltenbestand -Zeilen $antwort.Zeilen
 Gut "$($antwort.Zeilen.Count) Spalten gefunden"
 
-# --- 6. Netzmuster ---------------------------------------------------------------------
+# --- 5. Netzmuster ---------------------------------------------------------------------
 if ($OhneNetz) {
     $LanMuster = ""
     Hinweis "Ohne Benutzer fuer das LAN (-OhneNetz)."
@@ -277,111 +250,179 @@ if ($OhneNetz) {
         Hinweis "Kein lokales Netz an der Standardroute erkannt - kein Benutzer fuer das LAN."
     }
 }
-if (-not [string]::IsNullOrWhiteSpace($LanMuster)) {
-    Gut "Probenbenutzer aus dem LAN: '$BENUTZER'@'$LanMuster' (nur Schemata auf _test)"
-}
 
-# --- 7. Schemata, Benutzer, Rechte -----------------------------------------------------
-Schritt "Schemata, Benutzer und Rechte setzen"
-$konten = @(Baue-Konten -Spielschemata @($Spielschema, $Spielprobenschema) -EigeneSchemata $EIGENE -LanMuster $LanMuster)
-# Fruehere Konten fuer andere Rechner: Baue-Einrichtung stellt ihr Entfernen vor alles andere.
-$antwort = Rufe-Mariadb -Benutzer "root" -Kennwort $rootKennwort -Sql (Baue-Hostabfrage -Benutzer $BENUTZER)
-if ($antwort.Code -ne 0) {
-    Zeige-Fehler $antwort
-    Schlecht "Die vorhandenen Konten von $BENUTZER liessen sich nicht lesen (Code $($antwort.Code))."
-    exit 1
-}
-$fremde = @(Fremde-Hosts -Hosts $antwort.Zeilen -Konten $konten)
-try {
-    $plan = Baue-Einrichtung -Benutzer $BENUTZER -Leseliste $leseliste -Konten $konten -EigeneSchemata $EIGENE -Kennwort $kennwort -Vorhanden $bestand -Fremde $fremde
-} catch {
-    Schlecht (Verdecke $_.Exception.Message)
-    exit 1
-}
-foreach ($f in @($plan.Fehlt)) { Hinweis $f }
-foreach ($h in @($fremde)) {
-    if (@($plan.Unbildbar) -ccontains $h) {
-        Hinweis "Frueheres Konto '$BENUTZER'@'$h' laesst sich nicht sicher benennen - bitte von Hand entfernen."
-    } else {
-        Hinweis "Frueheres Konto '$BENUTZER'@'$h' wird entfernt."
-    }
-}
-$antwort = Rufe-Mariadb -Benutzer "root" -Kennwort $rootKennwort -Sql (@($plan.Saetze) -join "`n")
-if ($antwort.Code -ne 0) {
-    Zeige-Fehler $antwort
-    Schlecht "Das Einrichten ist gescheitert (Code $($antwort.Code)). Die Pruefung unten zeigt,"
-    Schlecht "was jetzt fehlt; nach der Behebung dieses Skript erneut starten."
-}
-$gesetzt = @(@($plan.Saetze) | Where-Object { $_ -like "GRANT *" }).Count
-Gut "$gesetzt Rechte-Saetze fuer $($konten.Count) Konten geschickt"
-
-# --- 8. Pruefen ------------------------------------------------------------------------
-Schritt "Pruefen: SHOW GRANTS"
 $abweichungen = New-Object 'System.Collections.Generic.List[string]'
-foreach ($konto in $konten) {
-    $wer = Konto-Text -Benutzer $BENUTZER -Rechner $konto.Rechner
-    $antwort = Rufe-Mariadb -Benutzer "root" -Kennwort $rootKennwort -Sql "SHOW GRANTS FOR $wer;"
-    if ($antwort.Code -ne 0) {
-        Zeige-Fehler $antwort
-        $abweichungen.Add("$($wer): SHOW GRANTS gescheitert")
-        continue
+$fehlend = New-Object 'System.Collections.Generic.List[string]'
+
+foreach ($rolle in $ROLLEN) {
+    $BENUTZER = $rolle.Benutzer
+    $zugang = $rolle.Datei
+    Write-Host "`n--- Konto $BENUTZER ---" -ForegroundColor White
+
+    # --- a. Kennwort ---------------------------------------------------------------------
+    Schritt "Kennwort fuer $BENUTZER bestimmen"
+    $vorhandeneWerte = $null
+    if (Test-Path -LiteralPath $zugang) {
+        $vorhandeneWerte = Lies-Properties -Zeilen @(Get-Content -LiteralPath $zugang -Encoding UTF8)
     }
-    $erwartet = @(Erwartete-Rechte -Leseliste $leseliste -Konto $konto)
-    $befund = @(Vergleiche-Rechte -Erwartet $erwartet -Zeilen $antwort.Zeilen)
-    if ($befund.Count -eq 0) {
-        Gut "$($wer): genau die $($erwartet.Count) erwarteten Rechte"
-    } else {
-        foreach ($b in $befund) {
-            Schlecht "$($wer): $b"
-            $abweichungen.Add("$($wer): $b")
+    $kennwort = $null
+    if ($null -ne $vorhandeneWerte) {
+        if ($vorhandeneWerte.ContainsKey("benutzer") -and $vorhandeneWerte["benutzer"].Trim() -cne $BENUTZER) {
+            Schlecht "In $zugang steht ein anderer Benutzer als $BENUTZER."
+            Schlecht "Dieses Skript richtet dort nur $BENUTZER ein; die Zeile benutzer anpassen."
+            exit 1
+        }
+        $kennwort = $vorhandeneWerte["passwort"]
+        if (-not [string]::IsNullOrEmpty($kennwort) -and -not (Test-KennwortForm $kennwort)) {
+            Schlecht "Das Kennwort in $zugang hat nicht die erwartete Form (20 bis 128"
+            Schlecht "Zeichen aus A-Z, a-z, 0-9, - und _). Die Zeile passwort loeschen, dann"
+            Schlecht "erzeugt das Skript ein neues."
+            exit 1
         }
     }
-}
-
-Schritt "Pruefen: keine Konten von $BENUTZER ausser denen dieses Laufs"
-# Noch einmal gelesen, NACH dem Einrichten: Ein Konto, das sich nicht entfernen liess oder
-# das unterdessen jemand angelegt hat, faellt hier auf und verhindert die Zeile "genau".
-$antwort = Rufe-Mariadb -Benutzer "root" -Kennwort $rootKennwort -Sql (Baue-Hostabfrage -Benutzer $BENUTZER)
-if ($antwort.Code -ne 0) {
-    Zeige-Fehler $antwort
-    $abweichungen.Add("Die Konten von $BENUTZER liessen sich nicht lesen (Code $($antwort.Code))")
-} else {
-    $uebrig = @(Pruefe-Kontenliste -Benutzer $BENUTZER -Hosts $antwort.Zeilen -Konten $konten)
-    if ($uebrig.Count -eq 0) {
-        Gut "nur die $($konten.Count) Konten dieses Laufs"
+    if ([string]::IsNullOrEmpty($kennwort)) {
+        $kennwort = Neues-Kennwort
+        Gut "Neues Kennwort fuer $BENUTZER erzeugt."
+    } else {
+        Gut "Kennwort fuer $BENUTZER aus $zugang wird weiterbenutzt."
     }
-    foreach ($b in $uebrig) {
-        Schlecht $b
-        $abweichungen.Add($b)
-    }
-}
+    $script:geheimnisse.Add($kennwort)
 
-Schritt "Pruefen: Anmeldung als $BENUTZER und Lesen jeder Tabelle der Leseliste"
-$probe = @(Baue-Anmeldeprobe -Leseliste $leseliste -Spielschemata @($Spielschema, $Spielprobenschema) -Vorhanden $bestand)
-$antwort = Rufe-Mariadb -Benutzer $BENUTZER -Kennwort $kennwort -Sql ($probe -join "`n")
-$ich = ""
-if ($antwort.Zeilen.Count -gt 0) { $ich = $antwort.Zeilen[0].Trim() }
-if ($antwort.Code -ne 0) {
-    Zeige-Fehler $antwort
-    $abweichungen.Add("Anmeldung oder Lesen als $BENUTZER gescheitert (Code $($antwort.Code))")
-} elseif ($ich -cne "$BENUTZER@localhost") {
-    $abweichungen.Add("Angemeldet als '$ich' statt $BENUTZER@localhost")
-} else {
-    Gut "angemeldet als $ich, $($probe.Count - 1) Tabellen lesbar"
+    # --- b. Zugangsdatei ZUERST ablegen ----------------------------------------------------
+    Schritt "Zugangsdaten ablegen (vor dem Anlegen des Benutzers)"
+    $fehlendeSchluessel = @()
+    if ($null -ne $vorhandeneWerte) {
+        foreach ($k in @("url", "url.test", "benutzer", "passwort")) {
+            if ([string]::IsNullOrEmpty($vorhandeneWerte[$k])) { $fehlendeSchluessel += $k }
+        }
+    }
+    if ($null -ne $vorhandeneWerte -and $fehlendeSchluessel.Count -eq 0) {
+        Gut "vorhanden und vollstaendig, unveraendert: $zugang"
+    } else {
+        $inhalt = Baue-Zugangsinhalt -Benutzer $BENUTZER -Kennwort $kennwort -EigeneSchemata $EIGENE -Rechner $env:COMPUTERNAME
+        try {
+            New-Item -ItemType Directory -Force -Path $zugangsOrdner | Out-Null
+            # Ohne BOM; eine vorhandene Datei behaelt dabei ihre Dateirechte.
+            [System.IO.File]::WriteAllText($zugang, $inhalt, (New-Object System.Text.UTF8Encoding($false)))
+        } catch {
+            Schlecht "Konnte $zugang nicht schreiben: $($_.Exception.Message)"
+            Schlecht "Ohne diese Datei wuerde ein Kennwort vergeben, das niemand kennt - Abbruch."
+            exit 1
+        }
+        if ($fehlendeSchluessel.Count -gt 0) {
+            Gut "ergaenzt (fehlte: $($fehlendeSchluessel -join ', ')): $zugang"
+        } else {
+            Gut "geschrieben: $zugang"
+        }
+    }
+    if (-not [string]::IsNullOrWhiteSpace($LanMuster)) {
+        Gut "Probenbenutzer aus dem LAN: '$BENUTZER'@'$LanMuster' (nur Schemata auf _test)"
+    }
+
+    # --- c. Schemata, Benutzer, Rechte ---------------------------------------------------
+    Schritt "Schemata, Benutzer und Rechte fuer $BENUTZER setzen"
+    $konten = @(Baue-Konten -Spielschemata $rolle.Spielschemata -EigeneSchemata $EIGENE -LanMuster $LanMuster)
+    $eigenrechte = Eigene-Rechte -Tabellenliste $tabellenliste -Rolle $rolle.Rolle
+    # Fruehere Konten fuer andere Rechner: Baue-Einrichtung stellt ihr Entfernen vor alles andere.
+    $antwort = Rufe-Mariadb -Benutzer "root" -Kennwort $rootKennwort -Sql (Baue-Hostabfrage -Benutzer $BENUTZER)
+    if ($antwort.Code -ne 0) {
+        Zeige-Fehler $antwort
+        Schlecht "Die vorhandenen Konten von $BENUTZER liessen sich nicht lesen (Code $($antwort.Code))."
+        exit 1
+    }
+    $fremde = @(Fremde-Hosts -Hosts $antwort.Zeilen -Konten $konten)
+    try {
+        $plan = Baue-Einrichtung -Benutzer $BENUTZER -Leseliste $leseliste -Konten $konten -EigeneSchemata $EIGENE -Eigenrechte $eigenrechte -Kennwort $kennwort -Vorhanden $bestand -Fremde $fremde
+    } catch {
+        Schlecht (Verdecke $_.Exception.Message)
+        exit 1
+    }
+    foreach ($f in @($plan.Fehlt)) { Hinweis $f; $fehlend.Add($f) }
+    foreach ($h in @($fremde)) {
+        if (@($plan.Unbildbar) -ccontains $h) {
+            Hinweis "Frueheres Konto '$BENUTZER'@'$h' laesst sich nicht sicher benennen - bitte von Hand entfernen."
+        } else {
+            Hinweis "Frueheres Konto '$BENUTZER'@'$h' wird entfernt."
+        }
+    }
+    $antwort = Rufe-Mariadb -Benutzer "root" -Kennwort $rootKennwort -Sql (@($plan.Saetze) -join "`n")
+    if ($antwort.Code -ne 0) {
+        Zeige-Fehler $antwort
+        Schlecht "Das Einrichten ist gescheitert (Code $($antwort.Code)). Die Pruefung unten zeigt,"
+        Schlecht "was jetzt fehlt; nach der Behebung dieses Skript erneut starten."
+    }
+    $gesetzt = @(@($plan.Saetze) | Where-Object { $_ -like "GRANT *" }).Count
+    Gut "$gesetzt Rechte-Saetze fuer $($konten.Count) Konten geschickt"
+
+    # --- d. Pruefen ----------------------------------------------------------------------
+    Schritt "Pruefen: SHOW GRANTS fuer $BENUTZER"
+    foreach ($konto in $konten) {
+        $wer = Konto-Text -Benutzer $BENUTZER -Rechner $konto.Rechner
+        $antwort = Rufe-Mariadb -Benutzer "root" -Kennwort $rootKennwort -Sql "SHOW GRANTS FOR $wer;"
+        if ($antwort.Code -ne 0) {
+            Zeige-Fehler $antwort
+            $abweichungen.Add("$($wer): SHOW GRANTS gescheitert")
+            continue
+        }
+        $erwartet = @(Erwartete-Rechte -Leseliste $leseliste -Konto $konto -Eigenrechte $eigenrechte)
+        $befund = @(Vergleiche-Rechte -Erwartet $erwartet -Zeilen $antwort.Zeilen)
+        if ($befund.Count -eq 0) {
+            Gut "$($wer): genau die $($erwartet.Count) erwarteten Rechte"
+        } else {
+            foreach ($b in $befund) {
+                Schlecht "$($wer): $b"
+                $abweichungen.Add("$($wer): $b")
+            }
+        }
+    }
+
+    Schritt "Pruefen: keine Konten von $BENUTZER ausser denen dieses Laufs"
+    # Noch einmal gelesen, NACH dem Einrichten: Ein Konto, das sich nicht entfernen liess oder
+    # das unterdessen jemand angelegt hat, faellt hier auf und verhindert die Zeile "genau".
+    $antwort = Rufe-Mariadb -Benutzer "root" -Kennwort $rootKennwort -Sql (Baue-Hostabfrage -Benutzer $BENUTZER)
+    if ($antwort.Code -ne 0) {
+        Zeige-Fehler $antwort
+        $abweichungen.Add("Die Konten von $BENUTZER liessen sich nicht lesen (Code $($antwort.Code))")
+    } else {
+        $uebrig = @(Pruefe-Kontenliste -Benutzer $BENUTZER -Hosts $antwort.Zeilen -Konten $konten)
+        if ($uebrig.Count -eq 0) {
+            Gut "nur die $($konten.Count) Konten dieses Laufs"
+        }
+        foreach ($b in $uebrig) {
+            Schlecht $b
+            $abweichungen.Add($b)
+        }
+    }
+
+    Schritt "Pruefen: Anmeldung als $BENUTZER und Lesen jeder vorhandenen Tabelle"
+    $probe = @(Baue-Anmeldeprobe -Leseliste $leseliste -Spielschemata $rolle.Spielschemata -Vorhanden $bestand -Tabellenliste $tabellenliste -Eigenrechte $eigenrechte -EigeneSchemata $EIGENE)
+    $antwort = Rufe-Mariadb -Benutzer $BENUTZER -Kennwort $kennwort -Sql ($probe -join "`n")
+    $ich = ""
+    if ($antwort.Zeilen.Count -gt 0) { $ich = $antwort.Zeilen[0].Trim() }
+    if ($antwort.Code -ne 0) {
+        Zeige-Fehler $antwort
+        $abweichungen.Add("Anmeldung oder Lesen als $BENUTZER gescheitert (Code $($antwort.Code))")
+    } elseif ($ich -cne "$BENUTZER@localhost") {
+        $abweichungen.Add("Angemeldet als '$ich' statt $BENUTZER@localhost")
+    } else {
+        Gut "angemeldet als $ich, $($probe.Count - 1) Tabellen lesbar"
+    }
 }
 
 # --- Ergebnis ----------------------------------------------------------------------------
-if (@($plan.Fehlt).Count -gt 0) {
+if ($fehlend.Count -gt 0) {
     Schritt "Fehlende Tabellen"
-    foreach ($f in @($plan.Fehlt)) { Schlecht $f }
-    Schlecht "Fehlt eine Tabelle, die das Plugin mit einem neuen Schemaschritt anlegt, legt"
-    Schlecht "es sie beim naechsten Start des Spielservers an. Danach dieses Skript erneut starten."
+    foreach ($f in $fehlend) { Schlecht $f }
+    Schlecht "Fehlt eine Tabelle des Spielschemas, legt das Plugin sie mit einem neuen"
+    Schlecht "Schemaschritt beim naechsten Start des Spielservers an. Fehlt eine Tabelle der"
+    Schlecht "eigenen Schemata, legt die Seite sie bei ihrem naechsten Start an (ihr Konto hat"
+    Schlecht "die Rechte dafuer schon). Danach dieses Skript erneut starten."
 }
-if ($abweichungen.Count -gt 0 -or @($plan.Fehlt).Count -gt 0) {
-    Write-Host "`nNICHT vollstaendig: $($abweichungen.Count) Abweichungen, $(@($plan.Fehlt).Count) fehlende Tabellen oder Spalten." -ForegroundColor Red
+if ($abweichungen.Count -gt 0 -or $fehlend.Count -gt 0) {
+    Write-Host "`nNICHT vollstaendig: $($abweichungen.Count) Abweichungen, $($fehlend.Count) fehlende Tabellen oder Spalten." -ForegroundColor Red
     exit 1
 }
 
-Write-Host "`nFertig. Die Rechte stimmen genau mit spielerseite\lesrechte.json ueberein." -ForegroundColor Green
-Write-Host "Die Zugangsdaten in $zugangsDatei sind ein Geheimnis - nicht ins Repository."
+Write-Host "`nFertig. Die Rechte stimmen genau mit spielerseite\lesrechte.json und spielerseite\eigene_tabellen.json ueberein." -ForegroundColor Green
+Write-Host "Die Zugangsdaten in $zugangsDatei und $managerDatei sind ein Geheimnis - nicht ins Repository."
 exit 0

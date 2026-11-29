@@ -74,6 +74,17 @@ WERKZEUGNAMEN_EINSPIELEN = ("mariadb", "mysql")
 # Option, die die ganze Tabelle auslaesst.
 TABELLEN_OHNE_ZEILEN = ("verknuepfcodes",)
 
+# Tabellen, deren ZEILEN in jeden Abzug gehoeren - ausdruecklich, weil sie dieselbe
+# Gestalt haben wie die Codes oben und darum zum Weglassen einladen [29.11.2026].
+#
+# gutscheine: SHA-256 eines Gutscheincodes - aber ueber 80 Bit aus einem HMAC mit
+# Geheimnis, nicht ueber 2^40 Moeglichkeiten. Zurueckrechnen laesst sich das nicht, und
+# ein Gutschein VERFAELLT NICHT: Fehlte die Zeile nach einer Wiederherstellung, waere
+# der bezahlte Code wertlos. freischaltungen: der Beleg, dass eine Bestellung schon
+# freigeschaltet ist. Ohne ihn schaltete der Shop-Takt nach einer Wiederherstellung
+# jede Bestellung ein zweites Mal frei.
+TABELLEN_MIT_ZEILEN = ("gutscheine", "freischaltungen")
+
 SUCHORTE = (
     r"C:\Program Files\MariaDB*\bin",
     r"C:\Program Files\MySQL\*\bin",

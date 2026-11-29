@@ -11,7 +11,10 @@ import de.freimarken.kern.Wirtschaftsstand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.List;
+import java.util.function.Consumer;
 import net.kyori.adventure.audience.Audience;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.permissions.Permissible;
 
 /**
@@ -64,6 +67,19 @@ final class BundBefehle {
      * ist wieder Bauland, und der Naechste nimmt sie.
      */
     static final String RECHT_BESITZ = "freimarken.besitz";
+
+    /**
+     * Bestellungen des Shops ohne Abo freischalten - nur fuer den MANAGER an der
+     * Konsole [Plan 12b.7].
+     *
+     * <p>Ein eigenes Recht und nicht {@link #RECHT_GELD}: Jenes bucht eine Korrektur,
+     * dieses schaltet eine BEZAHLTE Bestellung frei und legt Gutscheine an. Das Recht
+     * allein reicht ausserdem nicht - der Zweig nimmt nur die Konsole an (siehe
+     * {@link #nurKonsole}). Ein Operator im Spiel kann sich so keinen Gutschein
+     * ausstellen, und die Freischaltung laeuft nur ueber den Weg, auf dem der Manager
+     * die Zahlung vorher bestaetigt hat.
+     */
+    static final String RECHT_FREISCHALTUNG = "freimarken.freischaltung";
 
     /**
      * Was die Standzeile nennt - vier einfache Werte, ohne Server und ohne Plugin.
@@ -137,6 +153,30 @@ final class BundBefehle {
     }
 
     /**
+     * Der Zweig, den der Manager nach der bestaetigten Zahlung sendet:
+     * {@code /freimarken freischaltung gold|gutschein ...} [Plan 12b.7].
+     *
+     * <p>VIER Methoden, dieselbe Bauart wie {@link Geldzweig}: je Tat eine, die
+     * Benutzung fuer jede unvollstaendige Form, und die Absage an jeden Absender, der
+     * nicht die Konsole ist. {@code wer} ist der Name des Absenders und gehoert in das
+     * Protokoll.
+     */
+    interface Freischaltzweig {
+
+        void gold(Audience empfaenger, String wer, String bestellung, String spieler,
+                  long goldmark);
+
+        void gutschein(Audience empfaenger, String wer, String bestellung,
+                       String codeHash, long goldmark);
+
+        /** Die Benutzung - fuer jede unvollstaendige Form des Zweigs. */
+        void hilfe(Audience empfaenger);
+
+        /** Die Absage an jeden, der nicht die Konsole ist. */
+        void nurKonsole(Audience empfaenger);
+    }
+
+    /**
      * Der Zweig, der Altfurt sichert: {@code /freimarken altfurt sichern}.
      *
      * <p>DREI Methoden, dieselbe Bauart wie {@link Geldzweig} und {@link Besitzzweig}:
@@ -195,6 +235,7 @@ final class BundBefehle {
     private final Geldzweig geld;
     private final Besitzzweig besitz;
     private final Altfurtzweig altfurt;
+    private final Freischaltzweig freischaltung;
     private final int von;
     private final int bis;
 
@@ -213,7 +254,8 @@ final class BundBefehle {
                 Betreiberzweig welt,
                 Betreiberzweig vorgenerieren, Betreiberzweig neuladen,
                 Betreiberzweig messstelle, Versetzung versetzung, Geldzweig geld,
-                Besitzzweig besitz, Altfurtzweig altfurt, int von, int bis) {
+                Besitzzweig besitz, Altfurtzweig altfurt,
+                Freischaltzweig freischaltung, int von, int bis) {
         this.blockbuch = blockbuch;
         this.sprache = sprache;
         this.stand = stand;
@@ -227,6 +269,7 @@ final class BundBefehle {
         this.geld = geld;
         this.besitz = besitz;
         this.altfurt = altfurt;
+        this.freischaltung = freischaltung;
         this.von = von;
         this.bis = bis;
     }
@@ -416,6 +459,41 @@ final class BundBefehle {
                                                                                     "z"));
                                                             return Command.SINGLE_SUCCESS;
                                                         }))))))
+                // DIE FREISCHALTUNG DES SHOPS OHNE ABO [Plan 12b.7]: nur der Manager,
+                // nur die Konsole. Jede unvollstaendige Form hat ihr eigenes .executes -
+                // sonst bekaeme der Manager Brigadiers englische Zeile, die er nicht
+                // liest. Bestellnummer, Kennung und Hash als word(): Keines davon traegt
+                // ein Leerzeichen, und die Pruefung ihrer Form steht in Freischaltung.
+                .then(Commands.literal("freischaltung")
+                        .requires(quelle -> quelle.getSender()
+                                .hasPermission(RECHT_FREISCHALTUNG))
+                        .executes(z -> nurKonsole(z, freischaltung::hilfe))
+                        .then(Commands.literal("gold")
+                                .executes(z -> nurKonsole(z, freischaltung::hilfe))
+                                .then(Commands.argument("bestellung",
+                                                StringArgumentType.word())
+                                        .executes(z -> nurKonsole(z,
+                                                freischaltung::hilfe))
+                                        .then(Commands.argument("spieler",
+                                                        StringArgumentType.word())
+                                                .executes(z -> nurKonsole(z,
+                                                        freischaltung::hilfe))
+                                                .then(Commands.argument("goldmark",
+                                                                goldmarkArgument())
+                                                        .executes(this::goldFreischalten)))))
+                        .then(Commands.literal("gutschein")
+                                .executes(z -> nurKonsole(z, freischaltung::hilfe))
+                                .then(Commands.argument("bestellung",
+                                                StringArgumentType.word())
+                                        .executes(z -> nurKonsole(z,
+                                                freischaltung::hilfe))
+                                        .then(Commands.argument("hash",
+                                                        StringArgumentType.word())
+                                                .executes(z -> nurKonsole(z,
+                                                        freischaltung::hilfe))
+                                                .then(Commands.argument("goldmark",
+                                                                goldmarkArgument())
+                                                        .executes(this::gutscheinFreischalten))))))
                 .then(Commands.literal("parzelle")
                         .requires(darfVerwalten())
                         // Die Grenzen kommen aus der Stadt, nicht aus einer geratenen
@@ -485,6 +563,55 @@ final class BundBefehle {
      */
     private static java.util.function.Predicate<CommandSourceStack> darfVerwalten() {
         return quelle -> quelle.getSender().hasPermission(RECHT_VERWALTEN);
+    }
+
+    /**
+     * Die Wache des Freischaltzweigs: NUR die Konsole - EINE Stelle fuer alle Formen.
+     *
+     * <p>Im {@code .executes} und nicht im {@code requires}: Wer das Recht hat und im
+     * Spiel tippt, soll LESEN, warum es nicht geht, statt Brigadiers "unbekannter
+     * Befehl". Das {@code requires} fragt das Recht; diese Stelle fragt den Absender, und
+     * jede Form des Zweigs - auch die Benutzung - geht durch sie.
+     */
+    private int nurKonsole(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z,
+            Consumer<CommandSender> tat) {
+        CommandSender absender = z.getSource().getSender();
+        if (absender instanceof ConsoleCommandSender) {
+            tat.accept(absender);
+        } else {
+            freischaltung.nurKonsole(absender);
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * Die Goldmark einer Freischaltung - dieselben Grenzen wie {@code goldgeld}, ab 1.
+     *
+     * <p>Nach unten 1 und nicht 0: Eine Freischaltung ueber nichts ist keine. Nach oben
+     * die Schranke aus {@link Betreibergeld#HOECHSTENS_GOLD} - ein Tippfehler mit drei
+     * Nullen zu viel kommt so gar nicht erst bei der Regel an.
+     */
+    private static LongArgumentType goldmarkArgument() {
+        return LongArgumentType.longArg(1L, Betreibergeld.HOECHSTENS_GOLD);
+    }
+
+    /** {@code freischaltung gold <bestellung> <spieler> <goldmark>} - nur die Konsole. */
+    private int goldFreischalten(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
+        return nurKonsole(z, an -> freischaltung.gold(an, an.getName(),
+                StringArgumentType.getString(z, "bestellung"),
+                StringArgumentType.getString(z, "spieler"),
+                LongArgumentType.getLong(z, "goldmark")));
+    }
+
+    /** {@code freischaltung gutschein <bestellung> <hash> <goldmark>} - nur die Konsole. */
+    private int gutscheinFreischalten(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
+        return nurKonsole(z, an -> freischaltung.gutschein(an, an.getName(),
+                StringArgumentType.getString(z, "bestellung"),
+                StringArgumentType.getString(z, "hash"),
+                LongArgumentType.getLong(z, "goldmark")));
     }
 
     /** Ruft den Altfurtzweig - alle Formen gehen durch diese eine Stelle. */

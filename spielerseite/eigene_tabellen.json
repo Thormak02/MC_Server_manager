@@ -1,0 +1,38 @@
+{
+  "zweck": "Die Tabellen im eigenen Schema der Spielerseite (spielerseite, spielerseite_test) - je Tabelle der EINE Schreiber und die Spalten in der Folge der Schemaschritte (schema.py). Daraus entstehen die Datenbankrechte der Konten spielerseite und spielerseite_manager (skripte/rechte_bausteine.ps1). Die Seite: SELECT, INSERT, UPDATE, DELETE und CREATE auf ihre Tabellen, SELECT und CREATE auf die des Managers (sie legt alle an). Der Manager: SELECT, INSERT, UPDATE und DELETE auf seine Tabellen, SELECT auf die mit manager_liest. Die Proben halten die Datei gegen schema.SCHRITTE und jeden EIGEN_-Satz der Seite.",
+  "tabellen": {
+    "schema_stand": {
+      "schreiber": "seite",
+      "spalten": ["schritt", "erledigt"]
+    },
+    "sitzungen": {
+      "schreiber": "seite",
+      "spalten": ["token_hash", "spieler", "angelegt_am", "zuletzt_am"]
+    },
+    "eingeloeste_codes": {
+      "schreiber": "seite",
+      "spalten": ["code_hash", "spieler", "eingeloest_am"]
+    },
+    "shop_einstellungen": {
+      "schreiber": "manager",
+      "spalten": ["schluessel", "offen", "paypal_link", "qr_png", "qr_geaendert_am", "bearbeitungszeit", "monatskosten_cent", "max_offene", "kaffee_min_cent", "kaffee_max_cent", "fassung", "postfach_bereit", "betreiber_name", "betreiber_anschrift", "betreiber_mail", "betreiber_telefon", "geaendert_am"]
+    },
+    "shop_sortiment": {
+      "schreiber": "manager",
+      "spalten": ["artikel", "art", "name", "inhalt", "preis_cent", "goldmark", "tage", "stufe", "rechte", "verschenkbar", "aktiv", "reihenfolge", "geaendert_am"]
+    },
+    "bestellungen": {
+      "schreiber": "seite",
+      "manager_liest": true,
+      "spalten": ["nummer", "spieler", "empfaenger", "empfaenger_name", "artikel", "art", "name", "inhalt", "preis_cent", "goldmark", "tage", "stufe", "rechte", "mail", "fassung", "zustimmung_beginn", "zustimmung_erloeschen", "zustimmung_alter", "angelegt_am"]
+    },
+    "bestellstand": {
+      "schreiber": "manager",
+      "spalten": ["nummer", "zustand", "bezahlt_am", "freigeschaltet_am", "geaendert_am"]
+    },
+    "mitglieder_spiegel": {
+      "schreiber": "manager",
+      "spalten": ["spieler", "stufe", "bis"]
+    }
+  }
+}

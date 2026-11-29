@@ -1833,13 +1833,17 @@ Hunderten:
 Kosmetik ist bewusst billig: eine kleine Freude, über die niemand lange nachdenkt, und
 nach ein bis zwei Spielstunden ohnehin verdient.
 
-**Die beiden Unterstützerränge sind etwas anderes** [entschieden]: Sie sind **monatliche
-Mitgliedschaften**, nur gegen Echtgeld, nicht erspielbar.
+**Die beiden Unterstützerränge sind etwas anderes** [entschieden]: Sie sind
+**Mitgliedschaften**, nur gegen Echtgeld, nicht erspielbar.
+
+> Seit dem 28.11.2026 für **feste 30 Tage, kein Abo**: Verlängern heißt neu kaufen, die Tage
+> werden angehängt. Ein monatliches Abo kommt erst mit einem angebundenen Zahlungsdienst.
+> Siehe [12b.7](#12b7-der-shop-ohne-abo-entschieden-28112026).
 
 | Mitgliedschaft | Preis |
 |---|---|
-| **Förderer** | 10 € je Monat |
-| **Stifter** | 20 € je Monat |
+| **Förderer** | 10 € für 30 Tage |
+| **Stifter** | 20 € für 30 Tage |
 
 ### 8.4 Warum das die Zusage nicht bricht
 
@@ -2390,8 +2394,15 @@ Auslaufen passiert, steht in [8.4](#84-warum-das-die-zusage-nicht-bricht) und
 | **Reisender** | beim ersten Beitritt | 1 Parzelle, 1 Heimatpunkt, Markthalle besuchen |
 | **Siedler** | ~5 h Spielzeit + Rundgang abgeschlossen | 2 Parzellen, 3 Heimatpunkte, eigener Warp, Laden mieten, Zusammenlegen bis 2 Felder |
 | **Bürger** | ~40 h + eigene Parzelle bebaut | 4 Parzellen, 5 Heimatpunkte, 3 Warps, Freistadt gründen, Zusammenlegen bis 4 Felder |
-| **Förderer** | Mitgliedschaft, 10 €/Monat | Rangfarbe, Haustier, Partikel, +2 Heimatpunkte, Kornmark-Vorabzugang, **+2 Parzellen, +1 Feld je Grundstück** — Kosmetik auch einzeln für Goldmark; Zuschlag, Heimatpunkte und Warps nur hier |
-| **Stifter** | Mitgliedschaft, 20 €/Monat | wie Förderer, aber **+4 Parzellen und +2 Felder je Grundstück**, dazu Abzeichen, Namensanzeige, Platz auf der Stiftertafel in Altfurt |
+| **Förderer** | Mitgliedschaft, 10 € für 30 Tage | Rangfarbe, Haustier, Partikel, +2 Heimatpunkte, Kornmark-Vorabzugang, **+2 Parzellen, +1 Feld je Grundstück** — Kosmetik auch einzeln für Goldmark; Zuschlag, Heimatpunkte und Warps nur hier |
+| **Stifter** | Mitgliedschaft, 20 € für 30 Tage | wie Förderer, aber **+4 Parzellen und +2 Felder je Grundstück**, dazu Abzeichen, Namensanzeige, Platz auf der Stiftertafel in Altfurt |
+
+> Mitgliedschaften gibt es seit dem 28.11.2026 für **feste 30 Tage ohne Abo**, siehe
+> [12b.7](#12b7-der-shop-ohne-abo-entschieden-28112026). Die Tabelle ist das Ziel. Gebaut
+> und im Shop genannt sind heute nur der **Zuschlag** auf Parzellen und Felder, die
+> Mitgliederwelt `vogtei` und das **öffentliche Abzeichen** auf der Spielerseite. Alles
+> andere kommt erst mit seiner Mechanik in den Inhaltstext, sonst wäre die
+> Leistungsbeschreibung falsch.
 
 Der Spielzeit-Aufstieg läuft automatisch — ohne Antrag, ohne Team. Gezählt wird die Zeit seit
 dem 03.11.2026 ([8.8](#88-die-spielzeit-und-die-tagesgrenze-erledigt-03112026)), der Aufstieg
@@ -3056,6 +3067,8 @@ Geldmenge je Spieler über Monate steigt, greifen die Senken aus
   ausdrücklich „keine Cookies, nur statische Seiten“ und deckt die Spielerseite darum
   nicht ab. Der Verantwortliche steht per Verweis aufs Impressum da — keine Anschrift im
   öffentlichen Repo.
+- *AGB, Widerrufsbelehrung und -formular* für den Shop: siehe
+  [12b.7](#12b7-der-shop-ohne-abo-entschieden-28112026).
 
 ### 12b.7 Der Shop ohne Abo [entschieden 28.11.2026]
 
@@ -3109,9 +3122,10 @@ Push über ntfy) sitzt im Manager und dient später auch für Absturz, Start und
 Plugin bekommt per Konsolenbefehl nur seinen Hash und legt ihn in einer eigenen Tabelle
 an. Der Klartext steht in **keiner** Tabelle. Ein Gutschein verfällt nicht.
 
-**Der Shop öffnet erst**, wenn vier Dinge stehen: der Shop-Schalter im Manager, die
+**Der Shop öffnet erst**, wenn fünf Dinge stehen: der Shop-Schalter im Manager, die
 freigegebenen Rechtstexte (bis dahin als **Entwurf** gekennzeichnet), ein im Manager
-eingerichtetes Postfach und der PayPal-Link. Vorher zeigt er das Sortiment ohne
+eingerichtetes Postfach, der PayPal-Link und die Betreiberangaben (Name, Anschrift, Mail),
+die Widerrufsbelehrung und Formular brauchen. Vorher zeigt er das Sortiment ohne
 Bestellknopf.
 
 **Rechtstexte** (Entwurf von Claude, Prüfung durch den Betreiber): AGB, Widerrufsbelehrung
@@ -3128,6 +3142,46 @@ Microsoft betrieben wird.
   Grundstücke teils schon zu den gekauften Vorteilen — genau das enthalten Förderer und
   Stifter nach [9](#9-ränge-entschieden).
 - Zahlungen als „Waren und Dienstleistungen“, nicht „Freunde und Familie“.
+- Die Entwürfe der Rechtstexte prüfen lassen: jede Zeile `PRUEFEN LASSEN:` in
+  `spielerseite/recht/entwurf/`. Die ganze Liste für den Betreiber steht in
+  [docs/shop_betrieb.md](shop_betrieb.md).
+
+**Was gebaut wird** (Vertrag vom 29.11.2026; Einrichten und Betrieb in
+[docs/shop_betrieb.md](shop_betrieb.md)):
+
+- *Tabellen* im Schema `spielerseite`, je Tabelle **ein Schreiber**: `bestellungen`
+  schreibt die Seite (Schnappschuss von Preis, Inhalt, Fassung und Zustimmungen);
+  `shop_einstellungen`, `shop_sortiment`, `bestellstand` und `mitglieder_spiegel` schreibt
+  der Manager. Durchgesetzt über **Datenbankkonten je Tabelle**: Die Seite verliert
+  `ALL PRIVILEGES` und darf die Managertabellen nur lesen; der Manager bekommt ein eigenes
+  Konto `spielerseite_manager` ohne DDL, Zugang in `data/spielerseite/`.
+- *Werksvorgabe* `app/assets/shop_vorgabe.yml`, nur bei leerem Sortiment angelegt: Goldmark
+  2/5/10/20/50 € zu 10/25/55/110/275 GM, Gutscheine zu 5 und 10 €, Förderer 10 € und Stifter
+  20 € für 30 Tage, Kaffeekasse 1 bis 100 €. Danach gilt nur noch die Pflege im Manager.
+- *Inhalt der Mitgliedschaften*: nur Gebautes — Zuschlag auf Parzellen und Felder, die
+  Mitgliederwelt `vogtei`, das Abzeichen. Die Rechte je Artikel sind eine Liste von
+  Knoten am Artikel.
+- *Rechte setzt der Manager selbst* [entschieden 29.11.]: Nach der bestätigten Zahlung legt
+  er die Mitgliedszeilen an und gibt je Knoten eine LuckPerms-Zeile über die Konsole
+  (`settemp`, nur Knoten der Form `freimarken.extra.<name>.<zahl>` oder
+  `freimarken.welt.<name>`). Goldmark und Gutscheine schaltet der Konsolenzweig
+  `freimarken freischaltung` frei, mit einer Belegzeile je Bestellung im Plugin.
+- *Bestellstrecke*: Übersicht zum Berichtigen, vier eigene, nicht vorangekreuzte Kästchen
+  (AGB und Widerruf zur Kenntnis, Beginn vor Ablauf der Frist, Erlöschen bzw. Wertersatz,
+  **volljährig oder mit Einverständnis der Eltern** [entschieden 29.11.: Hinweis plus
+  Pflichtkästchen, kein Kauf erst ab 18]) und der Knopf „zahlungspflichtig bestellen“.
+- *Abzeichen öffentlich* [entschieden 29.11.]: neben dem Namen auf öffentlichen Seiten
+  (Ranglisten, Stadtseiten) und im Profil, solange die Mitgliedschaft läuft. AGB und
+  Datenschutz nennen es als Teil der Leistung.
+- *Gutscheincode* = HMAC-SHA256 aus einem Geheimnis (DPAPI) und der Bestellnummer, 16
+  Zeichen. Er steht in keiner Tabelle und lässt sich jederzeit neu ableiten; das Plugin
+  kennt nur den SHA-256.
+- *Rechtstexte* in `spielerseite/recht/`: Entwurf in `entwurf/`, jede freigegebene Fassung
+  ein eigener, nie mehr geänderter Ordner mit SHA-256 je Datei in einer Tafel der Seite.
+  Die geltende Fassung wählt der Betreiber im Manager. Seite und Vertragsmail lesen
+  dieselben Dateien. Heute ist keine Fassung freigegeben, der Shop bleibt zu.
+- *Betreiberangaben* (Name, Anschrift, Mail, Telefon) pflegt der Manager in
+  `shop_einstellungen`, nie im Repo; ohne sie bleibt der Shop zu.
 
 ---
 
@@ -3370,14 +3424,22 @@ Alles eigener Code, alles nach dem Kern:
 Kleingewerbe ist angemeldet; Impressum und ein Teil der Pflichttexte kommen von
 `friedrich-dietrich.de` [entschieden].
 
-**Monatliche Mitgliedschaften** [entschieden] sind rechtlich mehr als ein einmaliger
+> Seit dem 28.11.2026 gibt es Mitgliedschaften nur für **feste 30 Tage ohne Abo**
+> ([12b.7](#12b7-der-shop-ohne-abo-entschieden-28112026)). Der folgende Absatz gilt erst
+> wieder mit echten Abos über einen angebundenen Zahlungsdienst
+> ([12b.4](#12b4-shop-und-kündigung)). Die Entwürfe von AGB, Widerrufsbelehrung und
+> Formular liegen in `spielerseite/recht/entwurf/`, jeder Prüfpunkt als Zeile
+> `PRUEFEN LASSEN:`.
+
+**Ein monatliches Abo** wäre rechtlich mehr als ein einmaliger
 Kauf: Dauerschuldverhältnis mit Kündigungsmöglichkeit, Kündigungsschaltfläche,
 Preisänderungen nur mit Ankündigung, und die Widerrufsbelehrung muss die wiederkehrende
-Zahlung abdecken. Das gehört geprüft, bevor der erste Monat verkauft wird.
+Zahlung abdecken. Das gehört geprüft, bevor das erste Abo verkauft wird.
 
 Was für den Verkauf von Goldmark und Mitgliedschaften zusätzlich dazugehört:
 
-- **AGB** für Spielbetrieb, Verkauf digitaler Inhalte **und laufende Mitgliedschaften**
+- **AGB** für Spielbetrieb, Verkauf digitaler Inhalte **und Mitgliedschaften mit fester
+  Laufzeit**
 - **Widerrufsrecht** bei digitalen Inhalten samt ausdrücklichem Verzicht vor Ausführung
 - **Jugendschutz** — Zustimmung Erziehungsberechtigter bei Minderjährigen
 - **Datenschutzerklärung**, die auch Spielerdaten, Logbuch und Live-Karte abdeckt

@@ -4,12 +4,18 @@ Die Datenhaltung liegt im Manager, nicht im Plugin (Plan 12a.5, Bauschritt 16: "
 Plugin spricht nie mit dem Zahlungsanbieter"). Das Plugin kennt nur die WIRKUNG, und die
 kommt ueber ein Recht der Form ``freimarken.extra.<name>.<zahl>``.
 
-DER MANAGER VERGIBT DAS RECHT NICHT SELBST
-Er NENNT es. Rechte vergibt die Rechteverwaltung des Servers (LuckPerms oder was immer
-dort laeuft), und der Manager hat dafuer keinen Weg - ``/lp`` waere ein Konsolenbefehl an
-ein fremdes Plugin, dessen Form sich mit jeder Fassung aendern kann. Die Seite zeigt
-darum die Rechtezeile zum Kopieren. Das ist ehrlicher als ein Knopf, der bei einer
-anderen Rechteverwaltung stumm nichts tut.
+VON HAND EINGETRAGEN: DER MANAGER NENNT DAS RECHT
+Rechte vergibt die Rechteverwaltung des Servers (LuckPerms oder was immer dort laeuft).
+Fuer eine von Hand eingetragene Mitgliedschaft zeigt die Seite die Rechtezeile zum
+Kopieren - ehrlicher als ein Knopf, der bei einer anderen Rechteverwaltung stumm nichts
+tut.
+
+AUS DEM SHOP: DER MANAGER SENDET SIE SELBST [Entscheidung des Betreibers, 29.11.2026]
+Nach einer bestaetigten Zahlung sendet der Shop-Takt (shop_takt_service) dieselbe Zeile
+an die Konsole - mit der Kennung des Spielers und mit dem Zusatz 'replace'. Den braucht
+eine VERLAENGERUNG: LuckPerms lehnt ein zweites settemp auf einen schon befristeten
+Knoten ab, solange temporary-add-behaviour auf 'deny' steht (die Vorgabe). Mit
+'replace' gilt die laengere Dauer, und gesendet wird die GESAMTDAUER bis zum neuen Ende.
 """
 from __future__ import annotations
 
@@ -254,7 +260,12 @@ def rechtezeilen(db: Session, server_id: int) -> list[dict[str, Any]]:
 # Knopf - der Manager spricht nicht mit fremden Plugins, und welche
 # Rechteverwaltung laeuft, weiss er nicht.
 LUCKPERMS_SETZEN = "lp user {spieler} permission set {recht} true"
-LUCKPERMS_BEFRISTET = "lp user {spieler} permission settemp {recht} true {dauer}"
+# 'replace' am Ende ist der temporaere Modifikator von LuckPerms: Steht der Knoten
+# schon befristet da, gilt die LAENGERE Dauer. Ohne ihn scheitert jede Verlaengerung an
+# temporary-add-behaviour 'deny' (der Vorgabe) - die Zeile meldet einen Fehler, und das
+# Recht laeuft zum alten Ende ab, obwohl der Spieler bezahlt hat. Die Dauer ist darum
+# immer die GESAMTDAUER von jetzt bis zum neuen Ende, nie ein Zuschlag.
+LUCKPERMS_BEFRISTET = "lp user {spieler} permission settemp {recht} true {dauer} replace"
 LUCKPERMS_ENTZIEHEN = "lp user {spieler} permission unset {recht}"
 
 

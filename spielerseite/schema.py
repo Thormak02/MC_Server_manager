@@ -56,6 +56,105 @@ SCHRITTE: tuple[str, ...] = (
       PRIMARY KEY (code_hash)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """.strip(),
+    # Schritte 3 bis 7: der Shop ohne Abo (Plan 12b.7). Eine Tabelle, ein Schreiber - wer
+    # welche schreibt, steht in eigene_tabellen.json; daraus entstehen die Datenbankrechte
+    # (skripte/rechte_bausteine.ps1). Geld in Cent, Zeiten in naivem UTC.
+    #
+    # Schritt 3: die Einstellungen des Shops in EINER Zeile (schluessel = 'shop').
+    # Schreiber: der Manager. fassung '' heißt: nur der Entwurf der Rechtstexte.
+    """
+    CREATE TABLE IF NOT EXISTS shop_einstellungen (
+      schluessel          VARCHAR(16)  NOT NULL,
+      offen               TINYINT      NOT NULL,
+      paypal_link         VARCHAR(200) NOT NULL,
+      qr_png              MEDIUMBLOB   NULL,
+      qr_geaendert_am     DATETIME(3)  NULL,
+      bearbeitungszeit    VARCHAR(80)  NOT NULL,
+      monatskosten_cent   INT          NOT NULL,
+      max_offene          INT          NOT NULL,
+      kaffee_min_cent     INT          NOT NULL,
+      kaffee_max_cent     INT          NOT NULL,
+      fassung             VARCHAR(32)  NOT NULL,
+      postfach_bereit     TINYINT      NOT NULL,
+      betreiber_name      VARCHAR(120) NOT NULL,
+      betreiber_anschrift VARCHAR(300) NOT NULL,
+      betreiber_mail      VARCHAR(254) NOT NULL,
+      betreiber_telefon   VARCHAR(40)  NOT NULL,
+      geaendert_am        DATETIME(3)  NOT NULL,
+      PRIMARY KEY (schluessel)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 4: das Sortiment. Schreiber: der Manager. rechte liest nur er.
+    """
+    CREATE TABLE IF NOT EXISTS shop_sortiment (
+      artikel      VARCHAR(32)  NOT NULL,
+      art          VARCHAR(16)  NOT NULL,
+      name         VARCHAR(80)  NOT NULL,
+      inhalt       VARCHAR(500) NOT NULL,
+      preis_cent   INT          NOT NULL,
+      goldmark     INT          NOT NULL,
+      tage         INT          NOT NULL,
+      stufe        VARCHAR(16)  NOT NULL,
+      rechte       VARCHAR(300) NOT NULL,
+      verschenkbar TINYINT      NOT NULL,
+      aktiv        TINYINT      NOT NULL,
+      reihenfolge  INT          NOT NULL,
+      geaendert_am DATETIME(3)  NOT NULL,
+      PRIMARY KEY (artikel)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 5: die Bestellungen - der Schnappschuss, den der Käufer gesehen hat.
+    # Schreiber: die Seite, mit EINEM Satz (shop.EIGEN_BESTELLUNG_ANLEGEN). Die Nummer
+    # zieht sie selbst ("FM-" und acht Zeichen); der Manager liest nur. rechte ist die
+    # Kopie von shop_sortiment.rechte im selben Satz - die Seite gibt sie nie zurück, der
+    # Manager schaltet danach frei, nicht nach dem Sortiment von später.
+    """
+    CREATE TABLE IF NOT EXISTS bestellungen (
+      nummer                VARCHAR(16)  NOT NULL,
+      spieler               CHAR(36)     NOT NULL,
+      empfaenger            CHAR(36)     NOT NULL,
+      empfaenger_name       VARCHAR(16)  NOT NULL,
+      artikel               VARCHAR(32)  NOT NULL,
+      art                   VARCHAR(16)  NOT NULL,
+      name                  VARCHAR(80)  NOT NULL,
+      inhalt                VARCHAR(500) NOT NULL,
+      preis_cent            INT          NOT NULL,
+      goldmark              INT          NOT NULL,
+      tage                  INT          NOT NULL,
+      stufe                 VARCHAR(16)  NOT NULL,
+      rechte                VARCHAR(300) NOT NULL,
+      mail                  VARCHAR(254) NOT NULL,
+      fassung               VARCHAR(32)  NOT NULL,
+      zustimmung_beginn     TINYINT      NOT NULL,
+      zustimmung_erloeschen TINYINT      NOT NULL,
+      zustimmung_alter      TINYINT      NOT NULL,
+      angelegt_am           DATETIME(3)  NOT NULL,
+      PRIMARY KEY (nummer),
+      KEY ix_bestellungen_spieler (spieler)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 6: der Stand einer Bestellung. Schreiber: der Manager. Fehlt die Zeile, ist
+    # die Bestellung "neu" (noch nicht gesehen).
+    """
+    CREATE TABLE IF NOT EXISTS bestellstand (
+      nummer            VARCHAR(16) NOT NULL,
+      zustand           VARCHAR(16) NOT NULL,
+      bezahlt_am        DATETIME(3) NULL,
+      freigeschaltet_am DATETIME(3) NULL,
+      geaendert_am      DATETIME(3) NOT NULL,
+      PRIMARY KEY (nummer)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 7: wer gerade Förderer oder Stifter ist - für die Abzeichen. Schreiber: der
+    # Manager.
+    """
+    CREATE TABLE IF NOT EXISTS mitglieder_spiegel (
+      spieler CHAR(36)    NOT NULL,
+      stufe   VARCHAR(16) NOT NULL,
+      bis     DATETIME(3) NOT NULL,
+      PRIMARY KEY (spieler)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
 )
 
 

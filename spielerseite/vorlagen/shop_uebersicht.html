@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{# Die Übersicht vor der Bestellung: alles noch einmal zum Prüfen und Korrigieren, vier
+   Kästchen, KEINES vorangekreuzt, und der Knopf mit genau diesen Worten (§ 312j BGB). #}
+{% block inhalt %}
+<section class="blatt schmal">
+  <p class="vorzeile"><a href="/shop">Shop</a></p>
+  <h1>Bestellung prüfen</h1>
+  {% if absage %}
+  <p class="hinweis warnung" role="alert">{{ absage }}</p>
+  {% endif %}
+  {% set a = artikel %}
+  <div class="tabelle"><table class="uebersicht">
+    <tbody>
+      <tr><th scope="row">Artikel</th><td>{{ a.name }}</td></tr>
+      {% if a.inhalt %}<tr><th scope="row">Inhalt</th><td class="zeilen">{{ a.inhalt }}</td></tr>{% endif %}
+      {% if a.art in ("goldmark", "gutschein") %}
+      <tr><th scope="row">Gutschrift</th><td>{{ a.goldmark }} Goldmark</td></tr>
+      {% endif %}
+      {% if a.art == "mitgliedschaft" %}
+      <tr><th scope="row">Laufzeit</th><td>endet von selbst nach {{ a.tage }} {{ "Tag" if a.tage == 1 else "Tagen" }} – kein Abo</td></tr>
+      {% endif %}
+      <tr><th scope="row">Empfänger</th><td>
+        {% if empfaenger.geschenk %}Geschenk für <strong>{{ empfaenger.name }}</strong> <span class="leise">(Kennung <code class="kennung">{{ empfaenger.kennung }}</code>)</span> – du bleibst Vertragspartner.
+        {% else %}du selbst{% if empfaenger.name %} ({{ empfaenger.name }}){% endif %}{% endif %}
+      </td></tr>
+      <tr><th scope="row">Mailadresse</th><td>{{ angaben.mail }}</td></tr>
+      <tr><th scope="row">Zahlweg</th><td>Vorkasse per PayPal – den Link mit dem Betrag zeigt die Seite nach der Bestellung.</td></tr>
+      {% if einstellungen and einstellungen.bearbeitungszeit %}
+      <tr><th scope="row">Freischaltung</th><td>nach Zahlungseingang, {{ einstellungen.bearbeitungszeit }}</td></tr>
+      {% endif %}
+      <tr><th scope="row">Gesamtpreis</th><td><strong>{{ angaben.gezeigt|euro }}</strong><br><span class="leise">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <form method="post" action="/shop/bestellt" class="bestellformular">
+    <input type="hidden" name="artikel" value="{{ a.artikel }}">
+    <input type="hidden" name="preis" value="{{ angaben.gezeigt }}">
+    <input type="hidden" name="betrag" value="{{ betrag }}">
+    <input type="hidden" name="empfaenger_name" value="{{ angaben.empfaenger_name }}">
+    <input type="hidden" name="mail" value="{{ angaben.mail }}">
+    <input type="hidden" name="empfaenger" value="{{ empfaenger.kennung }}">
+    <input type="hidden" name="fassung" value="{{ oeffnung.fassung }}">
+    <input type="hidden" name="stand" value="{{ a.stand }}">
+    <input type="hidden" name="nummer" value="{{ nummer }}">
+    <input type="hidden" name="zeichen" value="{{ zeichen }}">
+    <input type="hidden" name="ausgabe" value="{{ ausgabe }}">
+
+    <p class="leise">Es gelten die Vertragsbedingungen in der Fassung {{ oeffnung.fassung }}.
+      Bist du noch nicht volljährig, brauchst du das Einverständnis deiner
+      Erziehungsberechtigten.</p>
+    <fieldset class="kaestchen">
+      <legend>Bitte bestätige</legend>
+      <label><input type="checkbox" name="kenntnis" value="ja" required>
+        Ich habe die <a href="/agb">AGB</a> und die <a href="/widerruf">Widerrufsbelehrung</a>
+        mit dem <a href="/widerruf/formular">Muster-Widerrufsformular</a> zur Kenntnis
+        genommen.</label>
+      <label><input type="checkbox" name="beginn" value="ja" required>
+        Ich verlange ausdrücklich, dass die Leistung vor Ablauf der Widerrufsfrist beginnt –
+        also gleich nach dem Eingang meiner Zahlung freigeschaltet wird.</label>
+      <label><input type="checkbox" name="erloeschen" value="ja" required>
+        Mir ist bekannt: Bei Goldmark und Gutscheinen erlischt mein Widerrufsrecht, sobald
+        sie freigeschaltet sind; widerrufe ich eine Mitgliedschaft, nachdem sie begonnen hat,
+        schulde ich Wertersatz für die Zeit bis dahin.
+        Eine Mitgliedschaft ist außerdem vollständig erbracht, wenn ihre Laufzeit endet; damit erlischt mein Widerrufsrecht.</label>
+      <label><input type="checkbox" name="volljaehrig" value="ja" required>
+        Ich bin volljährig, oder meine Erziehungsberechtigten sind mit dieser Bestellung
+        einverstanden.</label>
+    </fieldset>
+    <div class="aktionen">
+      <button type="submit">zahlungspflichtig bestellen</button>
+      <button type="submit" class="leise" formaction="/shop/bestellen" formnovalidate>Angaben ändern</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

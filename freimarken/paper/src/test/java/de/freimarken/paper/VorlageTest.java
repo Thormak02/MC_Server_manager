@@ -348,7 +348,9 @@ class VorlageTest {
                 // der nichts tut, sieht aus wie ein Fehler des Servers.
                 "EinsichtSatz", "PortalSatz",
                 // Schritt 17: die Saetze von /verknuepfen.
-                "VerknuepfSatz"));
+                "VerknuepfSatz",
+                // Plan 12b.7: die Saetze von /gutschein.
+                "GutscheinSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));

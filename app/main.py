@@ -20,6 +20,7 @@ from app.api.routers.provisioning import router as provisioning_router
 from app.api.routers.schedules import router as schedules_router
 from app.api.routers.security_events import router as security_events_router
 from app.api.routers.servers import router as servers_router
+from app.api.routers.shop import router as shop_router
 from app.api.routers.server_templates import router as server_templates_router
 from app.api.routers.system_status import router as system_status_router
 from app.api.routers.users import router as users_router
@@ -49,6 +50,11 @@ async def lifespan(app: FastAPI):
     plugin_build_service.maybe_autobuild_plugin()
     start_scheduler()
     sync_all_jobs()
+    # Der Shop-Takt (alle 60 s). Eingetragen wird er immer; ab Werk tut er nichts, bis
+    # er auf der Seite /shop eingeschaltet ist (shop.takt_an).
+    from app.services import shop_takt_service
+
+    shop_takt_service.melde_beim_planer_an()
     # Gateway passend zum Netzwerk-Modus aufsetzen (vor dem Autostart, damit
     # Gateway-Server ihren internen Port bekommen, bevor der MC-Prozess bindet).
     gateway_service.reconcile_gateway()
@@ -159,6 +165,7 @@ def create_app() -> FastAPI:
     app.include_router(schedules_router)
     app.include_router(security_events_router)
     app.include_router(servers_router)
+    app.include_router(shop_router)
     app.include_router(server_templates_router)
     app.include_router(system_status_router)
     app.include_router(users_router)

@@ -37,6 +37,14 @@ def fuer_datenbank(zeitpunkt: datetime) -> datetime:
     return zeitpunkt.astimezone(timezone.utc).replace(tzinfo=None)
 
 
+def ganze_sekunden(zeitpunkt: datetime) -> int:
+    """Ein Zeitpunkt als ganze Sekunden seit 1970 in UTC - für ein Formularfeld, das eine
+    Zeit als Zahl trägt. Ein naiver Wert wird abgewiesen wie in ``fuer_datenbank``."""
+    if zeitpunkt.tzinfo is None:
+        raise ValueError("Zeitpunkt ohne Zone - die Uhr liefert immer UTC")
+    return int(zeitpunkt.timestamp())
+
+
 def als_utc(wert: Any) -> Any:
     """Einen nicht gekennzeichneten Zeitpunkt aus der Datenbank als UTC kennzeichnen.
 

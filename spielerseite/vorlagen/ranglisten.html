@@ -51,9 +51,9 @@
       <tr>
         <td class="platz">{{ z.platz }}</td>
         {% if liste.schluessel == "freistaedte" %}
-        <td><a href="/staedte/{{ z.stadt_id }}">{{ z.stadt }}</a></td><td>{{ z.name }}</td>
+        <td><a href="/staedte/{{ z.stadt_id }}">{{ z.stadt }}</a></td><td>{{ z.name }}{% if z.abzeichen %} <span class="abzeichen">{{ z.abzeichen }}</span>{% endif %}</td>
         {% else %}
-        <td>{{ z.name }}</td>
+        <td>{{ z.name }}{% if z.abzeichen %} <span class="abzeichen">{{ z.abzeichen }}</span>{% endif %}</td>
         {% endif %}
         <td class="zahlspalte">{% if liste.schluessel == "spielzeit" %}{{ z.wert|dauer }}{% else %}{{ z.wert|zahl }}{% endif %}</td>
         {% if liste.schluessel == "wolkenwerder" %}<td class="zahlspalte">{{ z.stufe }}</td>{% endif %}

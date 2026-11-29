@@ -9,8 +9,10 @@ keiner, bliebe alles stehen - länger, als die Datenschutzerklärung zusagt.
   hinaus im Arbeitsspeicher.
 - Gleich nach dem Start und dann alle ``EIGEN_TAKT_SEKUNDEN`` löscht er im eigenen Schema
   die abgelaufenen Sitzungen (``Sitzungen.raeume_auf``: Leerlauf ODER Höchstdauer) und die
-  Hashes eingelöster Codes nach ``FMS_CODES_AUFBEWAHREN_TAGE`` (``raeume_codes_auf``). Eine
-  Zeile steht also höchstens so lange über ihre Frist hinaus in der Datenbank.
+  Hashes eingelöster Codes nach ``FMS_CODES_AUFBEWAHREN_TAGE`` (``raeume_codes_auf``), dazu
+  die nie bezahlten Bestellungen, die länger als ``FMS_STORNIERTE_LOESCHEN_TAGE`` storniert
+  sind (``shop.raeume_stornierte_auf``). Eine Zeile steht also höchstens so lange über ihre
+  Frist hinaus in der Datenbank.
 
 Das ist der EINZIGE Weg dieser Fristen: Das Anlegen einer Sitzung und das Einlösen eines
 Codes räumen nichts weg. Ein Fehler im Takt wird protokolliert (mit seinem Typ, ohne
@@ -32,13 +34,14 @@ from starlette.concurrency import run_in_threadpool
 
 from spielerseite.datenbank import DatenFehler
 from spielerseite.laufzeit import Laufzeit
+from spielerseite.shop import raeume_stornierte_auf
 from spielerseite.verknuepfung import raeume_codes_auf
 
 log = logging.getLogger("spielerseite.aufraeumen")
 
 # Die Bremse liegt nur im Arbeitsspeicher; der Lauf kostet keine Abfrage.
 BREMSE_TAKT_SEKUNDEN = 60
-# Zwei DELETE im eigenen Schema; die Fristen dort zählen in Tagen.
+# Drei DELETE im eigenen Schema; die Fristen dort zählen in Tagen.
 EIGEN_TAKT_SEKUNDEN = 3600
 
 
@@ -64,10 +67,13 @@ async def _bremse_takt(laufzeit: Laufzeit) -> None:
 async def _eigen_takt(laufzeit: Laufzeit) -> None:
     codes = partial(raeume_codes_auf, laufzeit.quelle, laufzeit.uhr,
                     laufzeit.einstellungen.codes_aufbewahren_tage)
+    stornierte = partial(raeume_stornierte_auf, laufzeit.quelle, laufzeit.uhr,
+                         laufzeit.einstellungen.stornierte_loeschen_tage)
     while True:
         # Erst räumen, dann schlafen: der erste Lauf kommt gleich nach dem Start.
         await _einmal("der Sitzungen", laufzeit.sitzungen.raeume_auf, im_faden=True)
         await _einmal("der eingeloesten Codes", codes, im_faden=True)
+        await _einmal("der stornierten Bestellungen", stornierte, im_faden=True)
         await asyncio.sleep(EIGEN_TAKT_SEKUNDEN)
 
 

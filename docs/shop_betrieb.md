@@ -1,0 +1,290 @@
+# Shop betreiben (Plan 12b.7)
+
+Der Shop der Spielerseite verkauft Goldmark-Pakete, Gutscheincodes und Mitgliedschaften
+(Förderer, Stifter) für feste 30 Tage ohne Abo, dazu die Kaffeekasse. Bezahlt wird von
+Hand über das PayPal des Betreibers; der Betreiber bestätigt jede Zahlung im Manager.
+
+| Wer | Was |
+|---|---|
+| **Spielerseite** | zeigt Sortiment, Rechtstexte und Abzeichen, nimmt Bestellungen verknüpfter Spieler an, zeigt Betrag, PayPal-Link und QR-Code. Fasst nie Geld, Mail, ntfy oder Konsole an. |
+| **Manager** | pflegt Sortiment und Einstellungen, liest neue Bestellungen (Takt, höchstens 60 s), mailt, meldet per Mail und ntfy, schaltet nach der bestätigten Zahlung frei. |
+| **Plugin** | bucht Goldmark und legt Gutscheine an (Konsolenzweig `freimarken freischaltung`), löst Codes mit `/gutschein` ein. |
+| **Betreiber** | prüft die Zahlung in PayPal und bestätigt sie auf der Seite **Bestellungen** im Manager (Super-Admin). |
+
+Der Shop öffnet erst, wenn **alle fünf** Bedingungen stehen: Shop-Schalter an, eine
+freigegebene Fassung der Rechtstexte gewählt, Postfach eingerichtet (Testmail gelungen),
+gültiger PayPal-Link, Betreiberangaben (Name, Anschrift, Mail) gesetzt. Bis dahin zeigt die
+Seite das Sortiment ohne Bestellknopf, die Rechtstexte mit dem Banner „Entwurf - nicht in
+Kraft“ und einen Satz, warum der Shop zu ist.
+
+---
+
+## 1. Einrichten
+
+Alles auf dem **Server-PC** in einer **Admin-PowerShell**. `C:\mc_server_manager\mc_server_manager`
+ist der Repo-Ordner dort (wie in [reverse_proxy_setup.md](reverse_proxy_setup.md)).
+
+### 1.1 Stand einspielen
+
+1. Update über den Manager. `scripts\deploy_from_github.ps1` startet dabei die Spielerseite
+   neu; beim Start legt sie die Shop-Tabellen im Schema `spielerseite` an.
+2. Den Freimarken-Server mit dem neuen Plugin-Stand einmal starten. Er legt die Tabellen
+   `freischaltungen` und `gutscheine` an.
+
+### 1.2 Datenbankkonten
+
+Erst **nach** 1.1, denn die Rechte gelten je Tabelle:
+
+```powershell
+Set-Location C:\mc_server_manager\mc_server_manager
+powershell -NoProfile -ExecutionPolicy Bypass -File spielerseite\skripte\datenbank_einrichten.ps1
+```
+
+Das Skript nimmt der Seite `ALL PRIVILEGES` und gibt ihr Schreibrecht nur auf ihre eigenen
+Tabellen; Sortiment, Einstellungen, Bestellstand und Mitgliederspiegel darf sie nur lesen.
+Es legt das Konto `'spielerseite_manager'@'localhost'` an (liest `bestellungen`, schreibt
+die vier Managertabellen, kein `CREATE`/`ALTER`/`DROP`) und schreibt dessen Zugang nach
+`data\spielerseite\manager_zugang.properties`. Diese Datei nie kopieren, nie ins Repo.
+
+Danach den Manager neu starten (Einstellungen → „Anwendung neu starten“).
+
+### 1.3 Postfach (SMTP)
+
+Manager → **Shop** → Postfach: Server, Port, Verschlüsselung, Benutzer, Kennwort,
+Absender. Am besten ein eigenes Postfach nur für den Shop, mit App-Kennwort, wenn der
+Anbieter das anbietet. Das Kennwort liegt per DPAPI verschlüsselt und ist nur auf diesem
+PC unter diesem Windows-Konto lesbar; nach einem Umzug neu eingeben.
+
+Dann **Testmail**. Gelingt sie, gilt das Postfach als eingerichtet (eine der fünf
+Bedingungen).
+
+Der Mailanbieter verarbeitet die Mailadressen der Käufer im Auftrag: einen
+Auftragsverarbeitungsvertrag (Art. 28 DSGVO) mit ihm abschließen, er steht in der
+Datenschutzerklärung.
+
+### 1.4 ntfy
+
+1. Die ntfy-App auf dem Telefon installieren.
+2. Einen Kanalnamen erzeugen, der sich nicht erraten lässt — auf ntfy.sh liest jeder mit,
+   der ihn kennt:
+
+   ```powershell
+   "fm-" + [guid]::NewGuid().ToString("N")
+   ```
+
+3. Den Kanal in der App abonnieren und im Manager → **Shop** → ntfy eintragen (Server,
+   Kanal, bei Bedarf Token; beides per DPAPI abgelegt). **Testpush**.
+
+Ein Push nennt nur Nummer, Art und Betrag („Neue Bestellung FM-…: Goldmark, 5,00 €“),
+nie Mail, Namen oder Code. Den Kanalnamen wie ein Kennwort behandeln.
+
+### 1.5 PayPal
+
+- Für gewerbliche Verkäufe verlangt PayPal ein **Geschäftskonto**.
+- Zahlungen müssen als **„Waren und Dienstleistungen“** eingehen, nicht als „Freunde und
+  Familie“. Im Konto prüfen und an der ersten echten Zahlung nachsehen.
+- PayPal.me-Link anlegen und im Manager eintragen. Die Seite nimmt nur
+  `https://paypal.me/<name>` oder `https://www.paypal.com/paypalme/<name>`, `<name>` nur
+  aus Buchstaben und Ziffern; jede andere Form gilt als ungültig, und der Shop bleibt zu.
+  Den Betrag hängt die Seite selbst an.
+- Die PayPal-Gebühren trägt der Betreiber. Kein Aufschlag für die Zahlart (§ 312a Abs. 4
+  BGB).
+
+### 1.6 QR-Code
+
+Ein PNG, das den PayPal.me-Link enthält (die PayPal-App zeigt einen eigenen QR-Code; sonst
+ein QR-Erzeuger, der nichts hochlädt). Manager → **Shop** → QR hochladen: nur PNG, mit
+Größengrenze. Danach die Bestellseite eines Testkontos ansehen. Der QR-Code trägt weder
+Betrag noch Bestellnummer — darum bittet die Seite um die Nummer in der Mitteilung.
+
+### 1.7 Betreiberangaben
+
+Manager → **Shop** → Betreiberangaben: Name, ladungsfähige Anschrift, Mail, Telefon. Sie
+erscheinen **öffentlich** in AGB, Widerrufsbelehrung und Formular und stehen in jeder
+Vertragsmail. Sie liegen nur in der Tabelle `shop_einstellungen`, nie im Repo, nie in
+einem Commit oder Issue. Die Telefonnummer verlangt der Shop nicht zum Öffnen, das Muster
+der Widerrufsbelehrung sieht sie aber vor: eintragen.
+
+Das Impressum (§ 5 DDG) der Hauptseite muss ausdrücklich auch für Spielerseite und Shop
+gelten und dieselben Angaben tragen.
+
+### 1.8 Sortiment und Einstellungen
+
+- Ist das Sortiment leer, legt der Manager die Werksvorgabe aus
+  `app/assets/shop_vorgabe.yml` an. Danach gilt nur noch, was im Manager steht.
+- **Inhaltstexte** nur mit Gebautem: Zuschlag auf Parzellen und Felder, Mitgliederwelt
+  `vogtei`, öffentliches Abzeichen. Nichts aus der Zieltabelle in Plan 9, was es noch nicht
+  gibt — der Text ist die Leistungsbeschreibung.
+- **Rechte je Artikel**: eine Liste von Knoten, nur `freimarken.extra.<name>.<zahl>` oder
+  `freimarken.welt.<name>`. Ab Werk:
+  - Förderer: `freimarken.extra.parzellen.2 freimarken.extra.gruppe.1 freimarken.welt.vogtei`
+  - Stifter: `freimarken.extra.parzellen.4 freimarken.extra.gruppe.2 freimarken.welt.vogtei`
+
+  Ein Weltrecht `freimarken.welt.<welt>` wird **beim Speichern** geprüft: Die Welt muss in
+  `plugins/Freimarken/config.yml` des Shop-Servers `premium: true` tragen, sonst wirkt das
+  Recht nie. Ist kein Shop-Server gewählt oder die Datei nicht lesbar, speichert der
+  Manager den Artikel mit Weltrecht nicht und sagt warum. Beim Freischalten wird nicht
+  mehr geprüft.
+- **Bearbeitungszeit**: ein kurzer Ausdruck, ab Werk „in der Regel innerhalb von zwei
+  Tagen“. Er steht auf der Bestellseite und in den AGB als „(Bearbeitungszeit: …)“.
+- **Monatskosten** für den Kostenbalken, **höchstens offene Bestellungen** je Spieler,
+  Grenzen der Kaffeekasse.
+- **Shop-Server**: einer der Freimarken-Server. Dort laufen Freischaltung und
+  Mitgliedszeilen.
+
+### 1.9 Rechtstexte freigeben
+
+Ablauf in [spielerseite/recht/LIESMICH.md](../spielerseite/recht/LIESMICH.md): Entwurf
+prüfen lassen, jede Zeile `PRUEFEN LASSEN:` klären, Ordner kopieren, Hashzeilen eintragen,
+Stand einspielen, dann im Manager → **Shop** die Fassung wählen. Den Shop-Abschnitt der
+Datenschutzerklärung im selben Zug prüfen lassen.
+
+### 1.10 Takt und Schalter
+
+1. Den **Takt** des Shops einschalten (ab Werk aus). Ohne ihn liest niemand neue
+   Bestellungen, und es geht keine Mail hinaus.
+2. Den **Shop-Schalter** einschalten.
+3. Auf der Spielerseite `/shop` ansehen: Bestellknopf da, kein Entwurfsbanner. Ist er zu,
+   nennt die Seite den Grund.
+
+---
+
+## 2. Ablauf einer Bestellung
+
+1. **Der Spieler bestellt** auf der Spielerseite. Die Seite legt die Bestellung mit einer
+   Nummer `FM-` und acht Zeichen an und zeigt ihm Betrag, PayPal-Link mit Betrag, QR-Code,
+   die Bitte um die Nummer in der Mitteilung und die Bearbeitungszeit.
+2. **Der Manager** liest sie spätestens nach 60 s: Stand „eingegangen“, Eingangsmail an
+   den Käufer (sie ist keine Annahme), Meldung an den Betreiber per Mail und ntfy. Der
+   Zähler im Menü zeigt die offenen Bestellungen.
+3. **Der Betreiber** sieht in PayPal nach: Betrag genau, Bestellnummer in der Mitteilung,
+   Zahlart „Waren und Dienstleistungen“. Stimmt alles, auf **Bestellungen** im Manager
+   **Zahlung bestätigen** (nur Super-Admin; seine Kennung wird gespeichert). Stimmt etwas
+   nicht, nicht bestätigen, sondern beim Käufer nachfragen.
+4. **Der Manager schickt zuerst die Vertragsbestätigung**: AGB, Widerrufsbelehrung und
+   Formular der Fassung, der die Bestellung zugestimmt hat, mit den Zustimmungen. Nur wenn
+   diese Mail hinaus ist, schaltet er auf dem Shop-Server frei:
+   - Goldmark: Gutschrift über `freimarken freischaltung gold`, Buchungsgrund `goldkauf`.
+   - Gutschein: Code aus Geheimnis und Bestellnummer abgeleitet; das Plugin bekommt nur
+     den Hash.
+   - Mitgliedschaft: Mitgliedszeilen je Zuschlag, LuckPerms-Rechte per `settemp`, Spiegel
+     für das Abzeichen. Die Tage werden an eine laufende Mitgliedschaft DERSELBEN Stufe
+     angehängt.
+   - Kaffeekasse: nichts freizuschalten.
+
+   **Stufenwechsel hält an**: Eine andere Stufe beginnt erst, wenn die laufende abgelaufen
+   ist. Läuft für den Empfänger noch eine Mitgliedschaft einer anderen Stufe, hält der
+   Manager die Bestellung **vor** der Vertragsbestätigung an und meldet es, und zwar bei
+   beiden Wegen: einer Shop-Bestellung („Stufenwechsel: Stufe … läuft noch bis …“) und
+   einer von Hand eingetragenen Mitgliedszeile desselben Zuschlags mit anderer Zahl
+   („Stufenwechsel: von Hand eingetragen parzellen.4 läuft noch bis …“ bzw. „… läuft noch
+   unbefristet“).
+   Weil noch keine Vertragsmail hinaus ist, lässt sich die Bestellung stornieren und
+   erstatten; oder die laufende Mitgliedschaft von Hand beenden und dann **Erneut
+   versuchen**.
+
+   Läuft der Shop-Server nicht oder schläft er, wartet der Manager und versucht es im
+   nächsten Takt wieder; er weckt ihn nicht. An der Bestellung steht dann „Wartet auf den
+   Server“ – ohne Konsolenaufruf, ohne Eintrag im Protokoll und ohne Fehlversuch. Den
+   Server also starten, wenn eine bezahlte Bestellung hängt.
+5. Stand „freigeschaltet“ und Mail „freigeschaltet“ an den Käufer, beim Gutschein mit dem
+   Code.
+
+Jeder Schritt läuft nur einmal (Zeitstempel an der Bestellung). Was schiefging, steht als
+letzter Fehler an der Bestellung auf **Bestellungen**.
+
+**Erneut versuchen** (Super-Admin) gibt eine angehaltene Bestellung wieder frei. Wer
+klickt, wird **neuer Bestätiger**: Der Takt sendet danach mit dessen Recht – auch wenn der
+frühere Bestätiger inzwischen herabgestuft oder gelöscht ist. Eine Bestellung mit
+„Nicht bearbeitet: …“ gibt der Klick nur frei, wenn sie die Prüfung beim Einlesen jetzt
+besteht.
+
+Die **Übersichtsseite** vor dem Absenden („zahlungspflichtig bestellen“) gilt höchstens
+24 Stunden und nur bis zum nächsten Neustart der Spielerseite. Danach weist die Seite das
+Absenden ab, und der Spieler bestätigt seine Angaben noch einmal.
+
+**Stornieren** (Super-Admin): eine Bestellung, die nicht bezahlt wird. Stornierte löscht
+das System nach einer Frist; bezahlte bleiben wegen der Aufbewahrungspflicht.
+
+---
+
+## 3. Sonderfälle — von Hand
+
+Widerruf, Rückbuchung und Rückabwicklung sind keine eigenen Zustände im Manager. Sie
+laufen von Hand; maßgeblich sind AGB und Widerrufsbelehrung der Fassung an der Bestellung.
+
+- **Widerruf** (vierzehn Tage ab Vertragsschluss, also ab der Freischaltung):
+  - Goldmark und Gutschein: Das Widerrufsrecht ist erloschen, wenn die Vertragsbestätigung
+    vor der Freischaltung hinaus war — sonst besteht es noch.
+  - Mitgliedschaft: anteilig erstatten, also Preis × verbleibende Tage / Laufzeit.
+  - Erstatten über PayPal an dieselbe Zahlung, spätestens binnen vierzehn Tagen.
+- **Leistung zurücknehmen** (nach Widerruf, Rückbuchung oder fehlender Zustimmung der
+  Eltern):
+  - Goldmark: Manager → Freimarken → Konten, Goldmark abziehen.
+  - Mitgliedschaft: Manager → Freimarken → Mitglieder → beenden; die Rechte in der Konsole
+    des Shop-Servers entfernen, je Knoten eine Zeile, etwa:
+
+    ```
+    lp user <spielername> permission unsettemp freimarken.extra.parzellen.2
+    lp user <spielername> permission unsettemp freimarken.extra.gruppe.1
+    lp user <spielername> permission unsettemp freimarken.welt.vogtei
+    ```
+
+  - Ein noch nicht eingelöster Gutscheincode lässt sich heute nicht sperren.
+- **Rückbuchung über PayPal** (Käuferschutz): im PayPal-Fall antworten, dann wie oben
+  zurücknehmen (AGB § 15).
+- **Eltern widersprechen**: erstatten und zurücknehmen (AGB § 16).
+- **Abzeichen ausblenden** (Widerspruch gegen das öffentliche Abzeichen, etwa eines
+  Beschenkten): die Spielerkennung (UUID mit Strichen) in `data\spielerseite\.env`
+  eintragen, mehrere durch Komma getrennt, leer heißt niemand:
+
+  ```
+  FMS_ABZEICHEN_AUSGEBLENDET=<kennung>,<kennung>
+  ```
+
+  Dann die Spielerseite neu starten (Admin-PowerShell):
+
+  ```powershell
+  Set-Location C:\mc_server_manager\mc_server_manager
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\spielerseite_neustarten.ps1
+  ```
+
+  Danach zeigen die öffentlichen Seiten das Abzeichen nicht mehr; die Mitgliedschaft
+  selbst läuft weiter, und das eigene Profil zeigt sie weiter. Etwas anderes als eine
+  Kennung hält die Seite beim Start an. Der Neustart macht offene Übersichtsseiten
+  ungültig (siehe Abschnitt 2).
+- **Code verloren**: Der Code lässt sich aus Geheimnis und Bestellnummer neu ableiten. Er
+  gehört nur in eine Mail an den Käufer, nie in einen Chat, ein Ticket oder ein Protokoll.
+
+---
+
+## 4. Vor dem ersten Verkauf prüfen
+
+- [ ] Rechtstexte prüfen lassen, jede Zeile `PRUEFEN LASSEN:` geklärt, Fassung freigegeben
+      und im Manager gewählt.
+- [ ] Shop-Abschnitt der Datenschutzerklärung prüfen lassen; Mailanbieter mit
+      Auftragsverarbeitungsvertrag, PayPal als eigener Verantwortlicher.
+- [ ] Impressum nach § 5 DDG deckt Spielerseite und Shop ab.
+- [ ] Mojangs Usage Guidelines im Original: Sind Zuschlag auf Parzellen und Felder und die
+      Mitgliederwelt als gekaufter Vorteil erlaubt?
+- [ ] PayPal-Geschäftskonto, Zahlart „Waren und Dienstleistungen“, Link in der erlaubten
+      Form.
+- [ ] Gewerbeanmeldung deckt den Verkauf digitaler Inhalte. Kleinunternehmer nach § 19
+      UStG mit dem Steuerberater bestätigen: Umsatz im Vorjahr höchstens 25.000 €, im
+      laufenden Jahr höchstens 100.000 € (wer das überschreitet, verliert den Status
+      sofort); elektronische Leistungen an Verbraucher in anderen EU-Staaten über
+      10.000 € im Jahr wären dort steuerbar.
+- [ ] Aufbewahrung mit dem Steuerberater bestätigen: Belege und Bestellungen 8 Jahre,
+      Geschäftsbriefe und Mails 6 Jahre (§ 147 AO), jeweils ab Jahresende. Die Sicherung
+      umfasst die Belege im Manager, die Plugin-Tabellen `gutscheine` und
+      `freischaltungen` und das Postfach.
+- [ ] Inhaltstexte nennen nur Gebautes; Rechte je Artikel stimmen mit den Texten überein.
+- [ ] Betreiberangaben vollständig, mit Telefonnummer.
+- [ ] Testmail und Testpush gelungen, Takt an.
+- [ ] Ob die Kündigungsschaltfläche (§ 312k BGB) auch für feste 30 Tage nötig ist, ist
+      rechtlich geklärt.
+- [ ] Die Regeln des Servers sind für Spieler auffindbar (Sperre nach AGB § 15).
+- [ ] Eine Probebestellung mit einem zweiten PayPal-Konto und dem kleinsten Goldmark-Paket:
+      Eingangsmail, Meldung per Mail und ntfy, Zahlung bestätigen, Vertragsmail mit allen
+      drei Texten, Freischaltung, Buchung mit Grund `goldkauf`, Stand auf der Seite, Mail
+      „freigeschaltet“. Danach ein Gutschein, eingelöst mit `/gutschein`.

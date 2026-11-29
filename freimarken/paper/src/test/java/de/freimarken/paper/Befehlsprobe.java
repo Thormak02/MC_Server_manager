@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 
 /**
@@ -166,11 +167,18 @@ final class Befehlsprobe {
      * <p>{@code getExecutor} gibt {@code null}, und das ist der ganze Punkt: Jeder
      * spielerpflichtige Zweig prueft {@code instanceof Player}, und {@code null} ist das
      * nie. {@code getSender} gibt einen Sender, der kein Spieler ist.
+     *
+     * <p><b>Ein {@link ConsoleCommandSender} und nicht nur ein {@link CommandSender}</b>
+     * [29.11.2026]: Der Freischaltzweig des Shops fragt {@code instanceof
+     * ConsoleCommandSender} - der erste Riegel im Haus, der die Konsole beim Namen
+     * nennt. Mit einem blossen Sender kaeme keine Probe je durch ihn hindurch, und seine
+     * Gegenrichtung (ein Spieler mit dem Recht wird abgewiesen) waere gruen mit und ohne
+     * Riegel.
      */
     private CommandSourceStack alsKonsole() {
         CommandSender konsole = (CommandSender) Proxy.newProxyInstance(
                 Befehlsprobe.class.getClassLoader(),
-                new Class<?>[] {CommandSender.class},
+                new Class<?>[] {ConsoleCommandSender.class},
                 (eigen, methode, werte) -> switch (methode.getName()) {
                     case "getName" -> "CONSOLE";
                     case "sendMessage" -> {

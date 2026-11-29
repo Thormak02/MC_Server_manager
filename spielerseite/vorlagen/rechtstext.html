@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{# AGB, Widerrufsbelehrung, Muster-Widerrufsformular - aus den Textdateien unter
+   spielerseite/recht/ (rechtstexte.py). Ohne freigegebene Fassung der Entwurf mit Banner.
+   Jede Zeile erscheint maskiert; Absätze behalten ihre Umbrüche per CSS. #}
+{% block inhalt %}
+<article class="blatt text rechtstext">
+  <h1>{{ titel }}</h1>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% else %}
+  {% if entwurf %}
+  <p class="hinweis warnung banner" role="note"><strong>Entwurf – nicht in Kraft.</strong>
+    Der Shop nimmt noch keine Bestellungen an; dieser Text ist ein Entwurf und gilt für
+    niemanden.</p>
+  {% else %}
+  <p class="leise">Fassung {{ fassung }}</p>
+  {% endif %}
+  {% if bloecke is none %}
+  <p class="leise">Dieser Text steht noch nicht bereit.</p>
+  {% else %}
+  {% for b in bloecke %}
+  {% if b.art == "ueberschrift" %}
+  <h2>{{ b.zeilen[0] }}</h2>
+  {% elif b.art == "liste" %}
+  <ul>
+    {% for z in b.zeilen %}
+    <li class="zeilen">{{ z }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="zeilen">{{ b.zeilen|join("\n") }}</p>
+  {% endif %}
+  {% endfor %}
+  {% endif %}
+  <p class="leise verweise"><a href="/agb">AGB</a> · <a href="/widerruf">Widerrufsbelehrung</a> ·
+    <a href="/widerruf/formular">Muster-Widerrufsformular</a> · <a href="{{ impressum }}">Impressum</a></p>
+  {% endif %}
+</article>
+{% endblock %}

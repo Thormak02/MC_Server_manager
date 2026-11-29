@@ -13,6 +13,7 @@ from app.models.restore_history import RestoreHistory
 from app.models.server import Server
 from app.services import audit_service, datenbanksicherung_service
 from app.services.app_setting_service import get_backup_storage_root
+from app.services.log_maske import geschwaerzter_dateistrom, ist_protokolldatei
 from app.services.process_service import is_running, send_console_command, start_server, stop_server
 
 
@@ -151,7 +152,29 @@ def _write_zip(server_base: Path, files: list[Path], destination_zip: Path,
                     skipped_files += 1
                     continue
                 relative = file.relative_to(server_base).as_posix()
-                archive.write(file_resolved, arcname=relative)
+                # Gefragt mit dem Archivnamen UND dem AUFGELOESTEN Pfad, wie die
+                # Dateiansicht (file_service.ist_serverprotokoll): rglob folgt einer
+                # Junction, und crash-reports/ laege sonst unter einem anderen Namen
+                # roh im Archiv.
+                try:
+                    aufgeloest = file_resolved.relative_to(server_base.resolve()).as_posix()
+                except ValueError:
+                    aufgeloest = file_resolved.name
+                if ist_protokolldatei(relative) or ist_protokolldatei(aufgeloest):
+                    # Protokolle geschwaerzt, wie auf jedem anderen Weg hinaus: Die
+                    # Sicherung laedt herunter, wer den Server nur SEHEN darf, und in
+                    # latest.log steht ein nicht eingeloester Gutscheincode im Klartext
+                    # (Fund nB-2, Lobby ohne Plugin). EINE Regel - ist_protokolldatei
+                    # wie bei Dateiansicht und Dateidownload; eine .log.gz wird
+                    # entpackt, geschwaerzt und wieder gepackt. Alles andere geht
+                    # Byte fuer Byte hinein.
+                    eintrag = zipfile.ZipInfo.from_file(file_resolved, arcname=relative)
+                    eintrag.compress_type = zipfile.ZIP_DEFLATED
+                    with archive.open(eintrag, "w", force_zip64=True) as ziel:
+                        for stueck in geschwaerzter_dateistrom(file_resolved):
+                            ziel.write(stueck)
+                else:
+                    archive.write(file_resolved, arcname=relative)
                 try:
                     size_bytes += file_resolved.stat().st_size
                 except OSError:

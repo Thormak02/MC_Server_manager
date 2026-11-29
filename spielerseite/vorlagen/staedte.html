@@ -21,7 +21,7 @@
     {% for s in staedte %}
       <tr>
         <td><a href="/staedte/{{ s.id }}">{{ s.name }}</a></td>
-        <td>{{ s.besitzer }}</td>
+        <td>{{ s.besitzer }}{% if s.besitzer_abzeichen %} <span class="abzeichen">{{ s.besitzer_abzeichen }}</span>{% endif %}</td>
         <td>{{ s.gegruendet|datum }}</td>
         <td class="zahlspalte">{{ s.buerger }}</td>
         <td class="zahlspalte">{{ s.frei }}</td>

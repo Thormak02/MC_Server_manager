@@ -5,6 +5,7 @@ import de.freimarken.daten.MariaAbholfach;
 import de.freimarken.daten.MariaAnmeldungen;
 import de.freimarken.daten.MariaSpielernamen;
 import de.freimarken.daten.MariaVerknuepfungen;
+import de.freimarken.daten.MariaFreischaltungen;
 import de.freimarken.daten.MariaRundgang;
 import de.freimarken.daten.MariaBerufe;
 import de.freimarken.daten.Kassentabellen;
@@ -89,6 +90,8 @@ import de.freimarken.kern.Namensablage;
 import de.freimarken.kern.SpeicherSpielernamen;
 import de.freimarken.kern.SpeicherVerknuepfungen;
 import de.freimarken.kern.Verknuepfablage;
+import de.freimarken.kern.Freischaltablage;
+import de.freimarken.kern.SpeicherFreischaltungen;
 import de.freimarken.kern.Verknuepfung;
 import de.freimarken.kern.SpeicherRundgang;
 import de.freimarken.kern.SpeicherRaenge;
@@ -797,6 +800,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private Verknuepfablage verknuepfablage;
 
     /**
+     * Wo die Freischaltungen des Shops ohne Abo und die Gutscheine liegen [Plan 12b.7].
+     *
+     * <p>Kein Zwischenspeicher: Der Manager liest die Belege aus der Datenbank, und
+     * das Einloesen ist ein atomarer Griff auf die Zeile - ein gemerkter Stand hier
+     * waere eine zweite Wahrheit darueber, ob ein Gutschein noch offen ist.
+     */
+    private Freischaltablage freischaltablage;
+
+    /**
      * Die Regel hinter {@code /verknuepfen} - EIN Exemplar fuer den Befehl und den
      * Tageslauf. Gebaut in {@link #richteSpielzeitEin}; {@code null}, wenn der Start
      * vorher abgebrochen ist.
@@ -1087,8 +1099,26 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** Die Eintraege aus der Datei, unter demselben Namen wie {@link #welten}. */
     private final Map<String, Weltangabe> angaben = new LinkedHashMap<>();
 
+    /**
+     * Der Filter, der Gutscheincodes aus dem Serverprotokoll haelt - angehaengt als
+     * Erstes in {@link #onEnable}, abgenommen als Letztes in {@link #onDisable}.
+     */
+    private Befehlsfilter befehlsfilter;
+
     @Override
     public void onEnable() {
+        // ALS ERSTES der Befehlsfilter [Plan 12b.7]: Paper schreibt jede Befehlszeile
+        // samt Gutscheincode in Konsole und latest.log, bevor ein Befehl laeuft. Er
+        // haengt an der Wurzel des Protokolls und deckt damit jeden Appender.
+        if (org.apache.logging.log4j.LogManager.getContext(false)
+                instanceof org.apache.logging.log4j.core.LoggerContext protokoll) {
+            befehlsfilter = Befehlsfilter.haengeAn(protokoll);
+        } else {
+            getLogger().severe("Der Befehlsfilter laesst sich nicht anhaengen - das"
+                    + " Protokoll laeuft nicht ueber log4j-core. Ein Gutscheincode, den"
+                    + " ein Spieler tippt, kann dann im Klartext im Serverprotokoll"
+                    + " stehen.");
+        }
         saveDefaultConfig();
 
         // Die Saetze, bevor irgendetwas sendet. Zwei Dateien, und der Grund ist gemessen:
@@ -1825,6 +1855,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
             datenbank.close();
             datenbank = null;
         }
+        // ZULETZT der Befehlsfilter: Bis hierher kann noch jemand protokollieren. Danach
+        // haengt kein Filter aus diesem Klassenlader mehr an der Wurzel.
+        if (befehlsfilter != null) {
+            befehlsfilter.nimmAb();
+            befehlsfilter = null;
+        }
     }
 
     /**
@@ -2367,6 +2403,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // /verknuepfen antwortet trotzdem gleich, damit sich der fluechtige Betrieb
             // nicht anders verhaelt; die Warnung darunter sagt es.
             verknuepfablage = new SpeicherVerknuepfungen();
+            // Die Freischaltungen und Gutscheine [Plan 12b.7] - fluechtig, und damit
+            // fuer den Manager unsichtbar: Er liest den Beleg aus der Datenbank und
+            // saehe keinen. Die Warnung darunter sagt es.
+            freischaltablage = new SpeicherFreischaltungen();
             // Der Rundgangsfortschritt - fluechtig. Leichter zu verkraften als die
             // Anmeldung: Verloren ist kein Nachweis, sondern ein Weg, den man noch
             // einmal gehen kann. Wer den Rundgang als Rangbedingung gesetzt hat, sollte
@@ -2388,6 +2428,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
             getLogger().warning("Und /verknuepfen: Die Codes liegen nur im Speicher, die"
                     + " Spielerseite liest die Datenbank - kein Code laesst sich dort"
                     + " einloesen.");
+            getLogger().warning("Und der SHOP OHNE ABO: Freischaltungen und Gutscheine"
+                    + " liegen nur im Speicher. Der Manager liest seinen Beleg aus der"
+                    + " Datenbank und sieht hier keinen, und ein Neustart wirft jeden"
+                    + " offenen Gutschein weg.");
             getLogger().warning("Zum Festhalten datenbank.url in plugins/"
                     + getName() + "/config.yml ausfuellen.");
             return true;
@@ -2499,6 +2543,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // KEIN Zwischenspeicher: Geschrieben wird je /verknuepfen, gelesen von der
             // Spielerseite. Das Ersetzen ist eine Transaktion (MariaVerknuepfungen).
             verknuepfablage = new MariaVerknuepfungen(datenbank);
+            // KEIN Zwischenspeicher: Der Beleg ist der Riegel gegen doppeltes Gold, und
+            // das Einloesen ist ein UPDATE mit Zeilenzahl - beides gehoert an die
+            // Datenbank und an keinen gemerkten Stand [Plan 12b.7].
+            freischaltablage = new MariaFreischaltungen(datenbank);
             // KEIN Zwischenspeicher: eine Abfrage auf den Hauptschluessel, und nur
             // solange der Spieler in einem Stationsbereich steht.
             rundgangsablage = new MariaRundgang(datenbank);
@@ -2795,6 +2843,19 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     /**
+     * Baut den Befehlsbaum von {@code /gutschein} - im Ereignis, nicht im onEnable
+     * [Plan 12b.7].
+     *
+     * <p>Auf DIESELBE Goldkasse wie {@code /mark muenzhaus} und die Freischaltung:
+     * Eine zweite waere ein zweites Konto in derselben Waehrung. Die Uhr ist die eine
+     * des Plugins, die Messuhr der Bremse {@code System::nanoTime}.
+     */
+    private GutscheinBefehle gutscheinBefehle() {
+        return new GutscheinBefehle(freischaltablage, goldkasse, sprache, uhr::instant,
+                System::nanoTime, getLogger());
+    }
+
+    /**
      * Baut die Befehlsbaeume von {@code /strafe} und {@code /bannliste} - im Ereignis,
      * nicht im onEnable.
      *
@@ -3051,6 +3112,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         sprache.wort(BundSatz.BEFEHL_VERKNUEPFEN, Einsatz.keine()),
                         List.of()));
             }
+            // /gutschein [Plan 12b.7] - einen Gutschein aus dem Shop ohne Abo
+            // einloesen. Unabhaengig vom Shop-Schalter: Ein verkaufter Gutschein bleibt
+            // einloesbar. KEIN Zweitname: "redeem" und "code" belegen andere Plugins.
+            // Die Pruefung auf null faengt den abgebrochenen Start, wie bei /team.
+            if (freischaltablage != null) {
+                angemeldet.addAll(verzeichnis.register(gutscheinBefehle().gutschein(),
+                        sprache.wort(BundSatz.BEFEHL_GUTSCHEIN, Einsatz.keine()),
+                        List.of()));
+            }
             // /portal [25.11.2026] - ein eigener Wurzelbefehl und kein Zweig von
             // /freimarken: Er wird IM SPIEL getippt, an dem Ort, an dem das Tor
             // stehen soll. Ein Verwaltungszweig, den man nur mit einem Ort tippen
@@ -3242,6 +3312,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 geldzweig(),
                 besitzzweig(),
                 altfurtzweig(),
+                freischaltzweig(),
                 grenze.von(), grenze.bis());
     }
 
@@ -3602,6 +3673,122 @@ public final class FreimarkenPlugin extends JavaPlugin {
                                 + ". Die Buchung steht danach in "
                                 + waehrung.verlaufsbefehl() + ".",
                         NamedTextColor.GRAY));
+            }
+        };
+    }
+
+    /**
+     * Der Zweig von {@code /freimarken freischaltung} - Regel in {@link Freischaltung},
+     * Text hier [Plan 12b.7].
+     *
+     * <p>Der Absender ist der MANAGER an der Konsole. Seine erste Zeile ist fest und
+     * maschinenlesbar - {@code Freischaltung <bestellung>: <AUSGANG>} -, die zweite
+     * erklaert sie dem, der das Protokoll liest. Ob der Befehl angekommen ist, liest
+     * der Manager trotzdem aus der Tabelle freischaltungen: Er sieht die Konsole nur
+     * eine Sekunde lang.
+     *
+     * <p>Protokolliert wird JEDER Versuch, wie bei {@link #geldzweig()}. Der Hash eines
+     * Gutscheins steht in keiner Zeile.
+     */
+    private BundBefehle.Freischaltzweig freischaltzweig() {
+        return new BundBefehle.Freischaltzweig() {
+
+            @Override
+            public void gold(Audience empfaenger, String wer, String bestellung,
+                             String spieler, long goldmark) {
+                Freischaltung.Ergebnis ergebnis;
+                try {
+                    ergebnis = Freischaltung.gold(freischaltablage, goldkasse,
+                            Spielername::istBekannt, bestellung, spieler, goldmark,
+                            uhr.instant());
+                } catch (RuntimeException stoerung) {
+                    gestoert(empfaenger, wer, bestellung, stoerung);
+                    return;
+                }
+                antworte(empfaenger, wer, "Gold fuer " + spieler, ergebnis);
+            }
+
+            @Override
+            public void gutschein(Audience empfaenger, String wer, String bestellung,
+                                  String codeHash, long goldmark) {
+                Freischaltung.Ergebnis ergebnis;
+                try {
+                    ergebnis = Freischaltung.gutschein(freischaltablage, bestellung,
+                            codeHash, goldmark, uhr.instant());
+                } catch (RuntimeException stoerung) {
+                    gestoert(empfaenger, wer, bestellung, stoerung);
+                    return;
+                }
+                antworte(empfaenger, wer, "Gutschein", ergebnis);
+            }
+
+            @Override
+            public void hilfe(Audience empfaenger) {
+                empfaenger.sendMessage(Component.text("/freimarken freischaltung gold"
+                        + " <bestellung> <spieler-uuid> <goldmark> oder /freimarken"
+                        + " freischaltung gutschein <bestellung> <sha256hex> <goldmark>"
+                        + " - nur von der Konsole, gesendet vom Manager nach der"
+                        + " bestaetigten Zahlung, hoechstens "
+                        + mitGeld(Betreibergeld.Waehrung.GOLDMARK,
+                                Betreibergeld.HOECHSTENS_GOLD) + ".",
+                        NamedTextColor.GRAY));
+            }
+
+            @Override
+            public void nurKonsole(Audience empfaenger) {
+                empfaenger.sendMessage(Component.text("/freimarken freischaltung geht"
+                        + " nur von der Konsole - der Manager sendet es nach der"
+                        + " bestaetigten Zahlung. Im Spiel schaltet niemand frei.",
+                        NamedTextColor.RED));
+            }
+
+            /** Die Ablage hat beim BELEGEN geworfen - nichts geschrieben, nichts gebucht. */
+            private void gestoert(Audience empfaenger, String wer, String bestellung,
+                                  RuntimeException stoerung) {
+                getLogger().log(Level.SEVERE, "Freischaltung GESCHEITERT: " + wer
+                        + " wollte " + bestellung + " freischalten - die Ablage antwortet"
+                        + " nicht. Es ist NICHTS freigeschaltet und nichts gebucht.",
+                        stoerung);
+                empfaenger.sendMessage(Component.text("Freischaltung " + bestellung
+                        + ": GESTOERT - es ist NICHTS freigeschaltet und nichts gebucht."
+                        + " Der Grund steht im Serverprotokoll.", NamedTextColor.RED));
+            }
+
+            private void antworte(Audience empfaenger, String wer, String was,
+                                  Freischaltung.Ergebnis ergebnis) {
+                String kopf = "Freischaltung " + ergebnis.bestellung() + ": "
+                        + ergebnis.ausgang();
+                String betrag = mitGeld(Betreibergeld.Waehrung.GOLDMARK,
+                        ergebnis.goldmark());
+                if (ergebnis.ausgang() == Freischaltung.Ausgang.BELEG_OHNE_GOLD) {
+                    // DER EINE FALL, in dem von Hand nachgebucht werden muss: Der Beleg
+                    // steht, und ein wiederholter Befehl bucht NICHT noch einmal.
+                    getLogger().log(Level.SEVERE, "BELEG OHNE GOLD: " + kopf + " ("
+                            + wer + ", " + was + ", " + betrag + ") - der Beleg steht,"
+                            + " die Gutschrift ist GESCHEITERT. Von Hand nachbuchen mit"
+                            + " /freimarken goldgeld.", ergebnis.stoerung());
+                } else {
+                    getLogger().info(kopf + " (" + wer + ", " + was + ", " + betrag
+                            + ").");
+                }
+                empfaenger.sendMessage(Component.text(kopf,
+                        ergebnis.ausgang() == Freischaltung.Ausgang.FREIGESCHALTET
+                                ? NamedTextColor.GOLD : NamedTextColor.RED));
+                empfaenger.sendMessage(Component.text(switch (ergebnis.ausgang()) {
+                    case FREIGESCHALTET -> was + ": " + betrag + " - erledigt.";
+                    case SCHON_FREIGESCHALTET -> "Diese Bestellung hat schon einen"
+                            + " Beleg - es ist nichts geschrieben und nichts gebucht.";
+                    case UNGUELTIGE_BESTELLUNG -> "Keine Bestellnummer der Spielerseite"
+                            + " (FM- und acht Zeichen) - es ist nichts geschrieben.";
+                    case UNGUELTIGE_ANGABE -> "Die Kennung (UUID mit Strichen) oder der"
+                            + " Hash (64 Zeichen 0-9 und a-f) hat nicht die verlangte"
+                            + " Form - es ist nichts geschrieben.";
+                    case UNBEKANNTER_SPIELER -> "Diese Kennung hat nie auf diesem Server"
+                            + " gespielt - es ist nichts geschrieben und nichts gebucht.";
+                    case BELEG_OHNE_GOLD -> "Der Beleg steht, die Gutschrift ist"
+                            + " GESCHEITERT - von Hand nachbuchen mit /freimarken"
+                            + " goldgeld. Der Grund steht im Serverprotokoll.";
+                }, NamedTextColor.GRAY));
             }
         };
     }
@@ -5329,9 +5516,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         : "eigene Tabellen " + Kassentabellen.GOLDMARK.konten() + " und "
                                 + Kassentabellen.GOLDMARK.buch())
                 + ". Zu bekommen ist sie durch Tausch aus Mark"
-                + " (/mark tauschen) oder von Hand vom Betreiber"
-                + " (/freimarken goldgeld), ausgegeben wird sie im Muenzhaus"
-                + " (/mark muenzhaus).");
+                + " (/mark tauschen), von Hand vom Betreiber"
+                + " (/freimarken goldgeld) oder aus dem Shop ohne Abo"
+                + " (/freimarken freischaltung, /gutschein), ausgegeben wird sie im"
+                + " Muenzhaus (/mark muenzhaus).");
     }
 
 

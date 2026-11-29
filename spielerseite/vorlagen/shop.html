@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{# Das Sortiment kommt aus shop_sortiment (pflegt der Manager) - es gibt keine zweite
+   Preisquelle. Texte aus Tabellen erscheinen maskiert; Zeilenumbrüche nur per CSS. #}
+{% block inhalt %}
+<section class="blatt">
+  <p class="vorzeile">Shop</p>
+  <h1>Den Server unterstützen</h1>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif not einstellungen or not sortiment %}
+  <p class="hinweis">Der Shop ist noch nicht eingerichtet.</p>
+  {% else %}
+  <p class="einleitung">Hier kannst du den Server unterstützen – mit etwas für dich oder
+    einen Mitspieler im Spiel oder mit einem freien Betrag für die Kaffeekasse. Kein Abo:
+    Jeder Kauf gilt einmal, eine Mitgliedschaft endet von selbst. Bezahlt wird nur per
+    PayPal.</p>
+  {% if balken is not none %}
+  <div class="kostenbalken">
+    <label for="kosten">Die Serverkosten dieses Monats sind zu {{ balken }} % gedeckt.</label>
+    <meter id="kosten" min="0" max="100" value="{{ balken }}">{{ balken }} %</meter>
+  </div>
+  {% endif %}
+  {% if not oeffnung.offen %}
+  <p class="hinweis" role="status">{{ oeffnung.satz }}</p>
+  {% endif %}
+  {% endif %}
+</section>
+
+{% if not fehler and einstellungen and sortiment %}
+<section class="raster sortiment" aria-label="Sortiment">
+  {% for a in sortiment %}
+  <article class="tafel artikel">
+    <h2>{{ a.name }}</h2>
+    {% if a.art == "kaffeekasse" %}
+    <p class="wert">{{ einstellungen.kaffee_min_cent|euro }} bis {{ einstellungen.kaffee_max_cent|euro }}</p>
+    <p class="leise">Ein freier Betrag ohne Gegenleistung – danke!</p>
+    {% else %}
+    <p class="wert">{{ a.preis_cent|euro }}</p>
+    {% endif %}
+    {% if a.inhalt %}<p class="zeilen">{{ a.inhalt }}</p>{% endif %}
+    {% if a.art == "mitgliedschaft" %}
+    <p class="leise">Endet von selbst nach {{ a.tage }} {{ "Tag" if a.tage == 1 else "Tagen" }} – kein Abo.</p>
+    {% endif %}
+    {% if a.verschenkbar %}<p class="leise">Auch als Geschenk für einen anderen Spieler.</p>{% endif %}
+    {% if oeffnung.offen %}
+    <p><a class="knopf" href="/shop/bestellen?artikel={{ a.artikel|urlencode }}">Bestellen</a></p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+<section class="blatt">
+  <p>Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>
+  <p class="leise">Bestellen kann, wer sein Minecraft-Konto mit dieser Seite
+    <a href="/verknuepfen">verknüpft</a> hat. Es gelten die <a href="/agb">AGB</a> und die
+    <a href="/widerruf">Widerrufsbelehrung</a>; was mit deinen Angaben geschieht, steht in
+    der <a href="/datenschutz">Datenschutzerklärung</a>. Deine Bestellungen siehst du unter
+    <a href="/shop/bestellungen">Deine Bestellungen</a>.</p>
+</section>
+{% endif %}
+{% endblock %}

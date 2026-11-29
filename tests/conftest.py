@@ -61,6 +61,11 @@ def pytest_configure(config):
         "echte_einrichtung: dieser Test will die Freimarken-Einrichtung wirklich "
         "anstossen (Gradle-Bau und winget) und bekommt deshalb keine Attrappe",
     )
+    config.addinivalue_line(
+        "markers",
+        "echter_meldeweg: dieser Test prueft die Stelle, die wirklich mit Postfach "
+        "oder ntfy spricht, und ersetzt sie selbst",
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -126,3 +131,69 @@ def _never_really_start_a_server(monkeypatch, request):
     monkeypatch.setattr(sleep_proxy_service, "request_wake", _fake_request_wake,
                         raising=False)
     return gerufen
+
+
+@pytest.fixture(autouse=True)
+def _nie_wirklich_melden(monkeypatch, request):
+    """Sicherheitsnetz: keine Probe schickt eine echte Mail, eine echte ntfy-Meldung
+    oder laesst den Shop-Takt aus dem Planer laufen.
+
+    Der Takt wird im lifespan beim Planer eingetragen, und den faehrt JEDE client-Probe
+    (TestClient). Ab Werk ist er aus - dieses Netz haelt ihn trotzdem aus dem Planer
+    heraus, damit eine Probe, die ihn einschaltet, nicht nebenbei einen zweiten Lauf
+    bekommt. Wer shop_takt_service.takt() pruefen will, ruft es direkt.
+
+    Ersetzt werden GENAU die zwei Stellen, die nach aussen sprechen
+    (_smtp_senden, _ntfy_senden), und der Faden der Testknoepfe. Alles darueber
+    laeuft wirklich, und was hinausginge, steht in der zurueckgegebenen Mitschrift -
+    VOR dem Aufruf mitgeschrieben, damit auch ein Wurf danach sichtbar bliebe.
+
+    Wer die echte Stelle pruefen will, markiert seine Probe mit
+    @pytest.mark.echter_meldeweg und ersetzt smtplib bzw. urllib selbst.
+    """
+    mitschrift: dict = {"mail": [], "ntfy": [], "planer": 0, "faden": []}
+    from app.services import meldung_service, shop_takt_service
+
+    # Der Zwischenwert fuer das Menue und der letzte Bericht sind Modulzustand. Ohne das
+    # Zuruecksetzen zeigte eine FREMDE Probe nach einer Shop-Probe "Bestellungen (2)".
+    monkeypatch.setattr(shop_takt_service, "_ZWISCHENWERT", None)
+    monkeypatch.setattr(shop_takt_service, "_LETZTER_BERICHT", None)
+    if request.node.get_closest_marker("echter_meldeweg"):
+        return mitschrift
+
+    def nur_mail_merken(host, port, verfahren, benutzer, kennwort, nachricht):
+        mitschrift["mail"].append(nachricht)
+
+    def nur_ntfy_merken(server, rumpf, token):
+        mitschrift["ntfy"].append({"server": server, "rumpf": rumpf, "token": token})
+
+    def nur_planer_merken():
+        mitschrift["planer"] += 1
+
+    monkeypatch.setattr(meldung_service, "_smtp_senden", nur_mail_merken)
+    monkeypatch.setattr(meldung_service, "_ntfy_senden", nur_ntfy_merken)
+    monkeypatch.setattr(meldung_service, "_starte_faden", mitschrift["faden"].append)
+    monkeypatch.setattr(shop_takt_service, "planer_takt", nur_planer_merken)
+    return mitschrift
+
+
+@pytest.fixture(autouse=True)
+def _nie_die_betriebsdatenbank_der_seite(monkeypatch):
+    """Sicherheitsnetz: keine Probe erreicht das Betriebsschema der Spielerseite.
+
+    ``spielerseite_db_service`` liest seinen Zugang aus
+    ``data/spielerseite/manager_zugang.properties`` - auf dem Serverrechner liegt dort
+    der ECHTE Zugang. Eine Probe, die die Shop-Seite oeffnet, ohne ihre Attrappe
+    einzusetzen, schriebe sonst die Werksvorgabe in das Sortiment des Betriebs.
+
+    Ersetzt wird ``_engine_holen``: Die Attrappe (tests/shop_attrappe.py) setzt dort ihre
+    eigene Engine ein, die Probe gegen das Testschema einen Zugang aus ``url.test``.
+    """
+    from app.services import spielerseite_db_service as sdb
+
+    def abgesagt():
+        raise sdb.SpielerseiteDbFehler(
+            "In Proben gibt es keinen Betriebszugang zur Spielerseite - die Probe setzt "
+            "ihre Attrappe ein (tests/shop_attrappe.py).")
+
+    monkeypatch.setattr(sdb, "_engine_holen", abgesagt)

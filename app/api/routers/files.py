@@ -3,7 +3,8 @@ from typing import Annotated
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse, RedirectResponse,
+                               StreamingResponse)
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -25,6 +26,7 @@ from app.services.file_service import (
     assistent_hinweis,
     get_download_file,
     get_whitelist_enabled,
+    ist_serverprotokoll,
     list_files,
     liste_mit_metadaten,
     SORTIERUNGEN,
@@ -37,6 +39,7 @@ from app.services.file_service import (
     upload_file as upload_server_file,
     write_text_file,
 )
+from app.services.log_maske import anhang_kopf, geschwaerzter_dateistrom
 from app.services.process_service import send_console_command
 from app.services.server_service import can_edit_server_files, can_view_server, get_server_by_id
 from app.web.routes.pages import build_context, push_flash, templates
@@ -662,6 +665,12 @@ def download_file_action(
         server_id=server.id,
         details=f"path={Path(path).as_posix()}",
     )
+    if ist_serverprotokoll(server, target):
+        # Ein Log geht geschwaerzt hinaus wie auf der Logseite - sonst waere die
+        # Dateiliste der Weg an der Schwaerzung vorbei.
+        return StreamingResponse(geschwaerzter_dateistrom(target),
+                                 media_type="application/octet-stream",
+                                 headers=anhang_kopf(target.name))
     return FileResponse(path=str(target), filename=target.name, media_type="application/octet-stream")
 
 

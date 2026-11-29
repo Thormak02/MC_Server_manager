@@ -1,0 +1,102 @@
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class ShopBestellung(Base):
+    """Beleg und Bearbeitungsstand einer Shop-Bestellung - in der Manager-SQLite.
+
+    WARUM EINE EIGENE TABELLE UND NICHT DIE DER SEITE
+    Die Tabelle ``bestellungen`` im Schema der Spielerseite schreibt die SEITE, und sie
+    loescht stornierte nach ihrer Frist. Was der Manager mit einer Bestellung TUT - wann
+    gemeldet, wer die Zahlung bestaetigt hat, wann die Vertragsmail ging, wann
+    freigeschaltet wurde -, ist Verwaltung und gehoert hierher. Eine Spalte dafuer in der
+    Seitentabelle haette zwei Schreiber.
+
+    DIE KOPIE DES SCHNAPPSCHUSSES ist der Beleg: Preis, Inhalt, Fassung der Rechtstexte
+    und die Zustimmungen, so wie der Kaeufer sie gesehen hat. Bezahlte Bestellungen
+    bleiben stehen (Aufbewahrung), stornierte loescht der Takt nach einer Frist.
+
+    JEDER SCHRITT HAT SEINEN ZEITSTEMPEL, und daran haengt die Wiederholbarkeit: Der Takt
+    tut nur, wofuer der Stempel noch fehlt. Ein Neustart mitten in einer Freischaltung
+    wiederholt also den offenen Schritt und keinen erledigten.
+
+    KEIN MODELL FUER FREMDE TABELLEN: Diese Tabelle liegt in der Manager-SQLite und wird
+    per create_all angelegt. Die Tabellen der Seite und des Plugins haben bewusst kein
+    Modell (siehe freimarken_db_service).
+    """
+
+    __tablename__ = "shop_bestellungen"
+
+    nummer: Mapped[str] = mapped_column(String(16), primary_key=True)
+
+    # --- Schnappschuss der Seite (Vertrag Abschnitt 3, Tabelle bestellungen) ---
+    spieler: Mapped[str] = mapped_column(String(36), index=True)
+    empfaenger: Mapped[str] = mapped_column(String(36), index=True)
+    empfaenger_name: Mapped[str] = mapped_column(String(16), default="")
+    artikel: Mapped[str] = mapped_column(String(32), default="")
+    art: Mapped[str] = mapped_column(String(16), default="")
+    name: Mapped[str] = mapped_column(String(80), default="")
+    inhalt: Mapped[str] = mapped_column(String(500), default="")
+    preis_cent: Mapped[int] = mapped_column(Integer, default=0)
+    goldmark: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    tage: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    stufe: Mapped[str | None] = mapped_column(String(16), nullable=True, default=None)
+    mail: Mapped[str] = mapped_column(String(254), default="")
+    fassung: Mapped[str] = mapped_column(String(32), default="")
+    zustimmung_beginn: Mapped[bool] = mapped_column(Boolean, default=False)
+    zustimmung_erloeschen: Mapped[bool] = mapped_column(Boolean, default=False)
+    zustimmung_alter: Mapped[bool] = mapped_column(Boolean, default=False)
+    angelegt_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+
+    # Die Rechte des Artikels zur Zeit der BESTELLUNG - aus bestellungen.rechte, das die
+    # Seite im selben Satz wie die Bestellung aus shop_sortiment kopiert. Nicht aus dem
+    # Sortiment beim Einlesen: Das kann Stunden spaeter sein. Ein Leerzeichen trennt
+    # die Knoten.
+    rechte: Mapped[str] = mapped_column(String(300), default="")
+
+    # --- Bearbeitung durch den Manager ---
+    server_id: Mapped[int | None] = mapped_column(
+        ForeignKey("servers.id", ondelete="SET NULL"), nullable=True, default=None)
+    eingelesen_am: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now())
+    gemeldet_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    eingang_mail_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    bezahlt_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    bezahlt_von_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, default=None)
+    vertragsmail_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    freigeschaltet_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    rechte_gesetzt_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    fertigmail_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    storniert_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    storniert_von_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, default=None)
+    letzter_fehler: Mapped[str] = mapped_column(String(500), default="")
+
+    # Wie oft eine Freischaltung gesendet wurde, ohne dass der Beleg des Plugins kam.
+    # Ab der Grenze im Takt haelt er an, statt jede Minute dieselbe Zeile zu senden.
+    fehlversuche: Mapped[int] = mapped_column(Integer, default=0)
+
+    # Bei einer Mitgliedschaft: das Ende je Rechteknoten (JSON) und das spaeteste davon.
+    # Gespeichert VOR dem Senden der Rechtezeilen, damit eine Wiederholung dieselbe
+    # Gesamtdauer sendet und nicht eine neu gerechnete.
+    rechte_bis: Mapped[str] = mapped_column(Text, default="")
+    mitglied_bis: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+
+    __table_args__ = (
+        Index("ix_shop_bestellungen_offen", "freigeschaltet_am", "storniert_am"),
+    )

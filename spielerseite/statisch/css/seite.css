@@ -351,6 +351,52 @@ td { overflow-wrap: anywhere; }
 }
 .spieladresse code { font-size: 1rem; }
 
+/* --- Shop, Rechtstexte, Abzeichen ---------------------------------------------- */
+
+/* Texte aus Tabellen und Dateien kommen ohne HTML: Umbrueche zeigt nur dieses CSS. */
+.zeilen { white-space: pre-line; overflow-wrap: anywhere; }
+.abzeichen {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold-text);
+  color: var(--gold-text);
+  vertical-align: middle;
+}
+h1 .abzeichen { font-size: 0.9rem; }
+.kostenbalken { margin: 1rem 0; }
+.kostenbalken label { display: block; margin-bottom: 0.3rem; }
+.kostenbalken meter { width: 100%; max-width: 28rem; height: 1.1rem; }
+.sortiment .artikel h2 { margin-bottom: 0.2em; }
+.sortiment .wert { font-size: 1.25rem; font-weight: 700; color: var(--gold-text); }
+.bestellformular label { display: block; font-weight: 700; margin: 0.9rem 0 0.3rem; }
+.bestellformular input[type="text"], .bestellformular input[type="email"] {
+  width: 100%;
+  max-width: 26rem;
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--rand);
+  border-radius: var(--rundung);
+  background: var(--flaeche);
+  color: inherit;
+}
+.bestellformular button { margin-top: 1rem; }
+.kaestchen { border: 1px solid var(--rand); border-radius: var(--rundung); padding: 0.6rem 0.9rem; }
+.kaestchen label { font-weight: 400; display: flex; gap: 0.6rem; align-items: flex-start; }
+.kaestchen input { margin-top: 0.3rem; flex: none; }
+.uebersicht th { width: 9rem; border-bottom: 1px solid var(--rand); }
+.bestellungen { list-style: none; padding: 0; margin: 0; }
+.bestellung { border-top: 1px solid var(--rand); padding: 0.9rem 0; }
+.bestellung:first-child { border-top: 0; }
+.stand-freigeschaltet { color: var(--gruen-text); border-color: var(--gruen-text); }
+.stand-bezahlt, .stand-eingegangen { color: var(--gold-text); border-color: var(--gold-text); }
+.stand-storniert { color: var(--warnung-rand); border-color: var(--warnung-rand); }
+.qr { display: block; margin-top: 0.6rem; background: #fff; padding: 0.4rem; }
+.rechtstext .banner { margin-bottom: 1.2rem; }
+.rechtstext .verweise { margin-top: 2rem; }
+
 /* --- Fuss ------------------------------------------------------------------- */
 
 .fuss {

@@ -37,7 +37,9 @@ def ranglisten(request: Request, liste: str = R.VORGABE_LISTE,
                      zeitraum=None, zeilen=[], unbekannt=SATZ_UNBEKANNT, **kopf)
     try:
         zeilen = R.lies_rangliste(laufzeit.oeffentlich, gewaehlt, spanne,
-                                  jetzt=laufzeit.uhr(), einstellungen=laufzeit.einstellungen)
+                                  jetzt=laufzeit.uhr(),
+                                  stichzeit=laufzeit.oeffentlich.stichzeit(laufzeit.uhr()),
+                                  einstellungen=laufzeit.einstellungen)
     except DatenFehler as fehler:
         log.warning("Rangliste nicht lesbar: %s", fehler.genauer)
         return zeige(request, "ranglisten.html", liste=gewaehlt, zeitraum=spanne, zeilen=[],

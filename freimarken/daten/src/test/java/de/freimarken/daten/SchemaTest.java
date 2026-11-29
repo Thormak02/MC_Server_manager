@@ -100,6 +100,8 @@ class SchemaTest {
         1531590179, // Schritt 43 - blockbuch.zurueckgenommen
         1664804064, // Schritt 44 - Tabelle spielernamen [Schritt 17]
         -1485982947, // Schritt 45 - Tabelle verknuepfcodes [Schritt 17]
+        1945686063, // Schritt 46 - Tabelle freischaltungen [Plan 12b.7]
+        1375073220, // Schritt 47 - Tabelle gutscheine [Plan 12b.7]
     };
 
     private static String datenbanktext() {

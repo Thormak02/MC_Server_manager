@@ -14,12 +14,17 @@ Zwei Dinge gibt es trotzdem:
 
 Immer entfernt werden ausserdem Dinge, die niemals in einen externen Dienst gehoeren und
 die in Serverlogs und Configs regelmaessig auftauchen: Zugangsschluessel, Passwortzeilen,
-das Velocity-Forwarding-Geheimnis und RCON-Passwoerter.
+das Velocity-Forwarding-Geheimnis, RCON-Passwoerter und Gutscheincodes in den
+Befehlszeilen der Serverausgabe (``log_maske``).
 """
 
 from __future__ import annotations
 
+import copy
+import json
 import re
+
+from app.services.log_maske import schwaerze_befehlszeile
 
 # IP-Erkennung. Zwei Fallen, die ein grobes Muster beide tappt:
 #
@@ -134,6 +139,20 @@ def saeubere(text: str, *, namen_ersetzen: bool = False) -> tuple[str, dict]:
     roh = text or ""
     bericht: dict = {"ips": 0, "geheimnisse": 0, "namen": {}}
 
+    # Gutscheincodes in Befehlszeilen ZUERST, am unveraenderten Text: Die Regel ist
+    # wortgleich mit der im Plugin und muss die Zeile so sehen, wie Paper sie schrieb.
+    # Sie wirkt auf ECHTE Zeilen - auf das, was zwischen zwei Umbruechen steht: eine
+    # Logzeile, eine Zeile einer Datei, die der Agent liest, eine Zeile, die jemand ins
+    # Fragefeld kopiert. In einem JSON-Blob sind die Umbrueche die zwei Zeichen
+    # Backslash und n, der ganze Blob ist EINE Zeile, und Regel 1 schnitte hinter der
+    # ersten Befehlszeile alles ab. Werkzeugergebnisse gehen darum je Text durch diese
+    # Funktion (saeubere_werte), nie als fertiges JSON. Gezaehlt wird je Zeile.
+    geschwaerzt = schwaerze_befehlszeile(roh)
+    if geschwaerzt != roh:
+        bericht["geheimnisse"] += sum(
+            1 for alt, neu in zip(roh.split("\n"), geschwaerzt.split("\n")) if alt != neu)
+        roh = geschwaerzt
+
     for muster, ersatz in _GEHEIM_ZEILEN:
         roh, anzahl = muster.subn(ersatz, roh)
         bericht["geheimnisse"] += anzahl
@@ -157,6 +176,84 @@ def saeubere(text: str, *, namen_ersetzen: bool = False) -> tuple[str, dict]:
         bericht["namen"] = zuordnung
 
     return roh, bericht
+
+
+def _je_text(wert, tu):
+    """``tu`` auf jeden Text einer JSON-Struktur anwenden; Schluessel bleiben."""
+    if isinstance(wert, str):
+        return tu(wert)
+    if isinstance(wert, dict):
+        return {schluessel: _je_text(unterwert, tu) for schluessel, unterwert in wert.items()}
+    if isinstance(wert, (list, tuple)):
+        return [_je_text(eintrag, tu) for eintrag in wert]
+    return wert
+
+
+def saeubere_werte(wert, *, namen_ersetzen: bool = False):
+    """Jeden Text in einer JSON-Struktur saeubern - je Text, nie das fertige JSON.
+
+    Fuer Werkzeugergebnisse des Agenten (Fund nB-4): Die Zeilenregeln (Befehlszeile,
+    ``(?im)^``-Geheimnisse) brauchen echte Zeilen, und im JSON-Blob ist alles eine. EINE
+    Stelle fuer beide Wege - ai_agent_service vor dem Verpacken, ai_service beim
+    Versand des Verlaufs.
+
+    Die Namen werden ueber die GANZE Struktur gesucht und dann in jedem Text ersetzt:
+    Derselbe Name bekommt so in allen Texten denselben Platzhalter, und ein Name, der nur
+    in einer Zeile als Spieler erkennbar ist, bleibt auch in den anderen nicht stehen.
+    """
+    sauber = _je_text(wert, lambda text: saeubere(text, namen_ersetzen=False)[0])
+    if not namen_ersetzen:
+        return sauber
+    texte: list[str] = []
+    _je_text(sauber, lambda text: texte.append(text) or text)
+    zuordnung = _finde_namen("\n".join(texte))
+    return _je_text(sauber, lambda text: _setze_platzhalter(text, zuordnung))
+
+
+_MARKE_GEKUERZT = " ... (gekuerzt)"
+
+
+def kuerze_werte(wert, *, max_zeichen: int) -> str:
+    """Das JSON einer Struktur, hoechstens ``max_zeichen`` lang - und GUELTIG.
+
+    Gekuerzt wird der WERT, nicht der fertige Text (Fund nB-4): Ein abgeschnittenes JSON
+    ist keines mehr und ginge beim naechsten Saeubern als ein Blob durch saeubere. Je
+    Runde wird der laengste Text gekuerzt, wenn er den Ueberhang allein tragen kann;
+    sonst faellt der letzte Eintrag der laengsten Liste weg; gibt es keine Liste, wird
+    der laengste Text weiter gekuerzt. Jede Runde macht das Ergebnis kleiner, die
+    Schleife endet also. ``wert`` selbst bleibt unveraendert.
+    """
+    def _kern(text: str) -> str:
+        return text[:-len(_MARKE_GEKUERZT)] if text.endswith(_MARKE_GEKUERZT) else text
+
+    def _sammle(behaelter, texte: list, listen: list) -> None:
+        if isinstance(behaelter, list) and behaelter:
+            listen.append(behaelter)
+        paare = behaelter.items() if isinstance(behaelter, dict) else enumerate(behaelter)
+        for schluessel, unterwert in paare:
+            if isinstance(unterwert, str) and _kern(unterwert):
+                texte.append((behaelter, schluessel, unterwert))
+            elif isinstance(unterwert, (dict, list)):
+                _sammle(unterwert, texte, listen)
+
+    wert = copy.deepcopy(wert)
+    while True:
+        text = json.dumps(wert, ensure_ascii=False, default=str)
+        ueber = len(text) - max_zeichen
+        if ueber <= 0 or not isinstance(wert, (dict, list)):
+            return text
+        texte: list = []
+        listen: list = []
+        _sammle(wert, texte, listen)
+        laengster = max(texte, key=lambda t: len(t[2]), default=None)
+        if laengster is not None and (len(_kern(laengster[2])) >= ueber or not listen):
+            behaelter, schluessel, alt = laengster
+            kern = _kern(alt)
+            behaelter[schluessel] = kern[:max(0, len(kern) - ueber)] + _MARKE_GEKUERZT
+        elif listen:
+            max(listen, key=len).pop()
+        else:
+            return text
 
 
 def _teil_eines_namens(treffer: "re.Match") -> bool:
@@ -230,22 +327,27 @@ def _ersetze_namen(text: str) -> tuple[str, dict]:
     dass es bei allen Abstuerzen um denselben Spieler geht, und genau das ist oft die
     Diagnose.
     """
+    zuordnung = _finde_namen(text)
+    return _setze_platzhalter(text, zuordnung), zuordnung
+
+
+def _finde_namen(text: str) -> dict[str, str]:
+    """Platzhalter -> Spielername fuer jeden Namen, den ein Muster im Text erkennt."""
     gefunden: list[str] = []
     for muster in _NAME_MUSTER:
         for treffer in muster.finditer(text):
             name = treffer.group("name")
             if name and name not in gefunden:
                 gefunden.append(name)
+    return {f"Spieler{i}": name for i, name in enumerate(gefunden, start=1)}
 
-    zuordnung: dict[str, str] = {}
-    for i, name in enumerate(gefunden, start=1):
-        zuordnung[f"Spieler{i}"] = name
 
+def _setze_platzhalter(text: str, zuordnung: dict[str, str]) -> str:
     # Laengste Namen zuerst, damit "Thor" nicht in "Thormak2002" ersetzt wird.
     for platzhalter, name in sorted(zuordnung.items(), key=lambda p: -len(p[1])):
         text = re.sub(r"(?<![A-Za-z0-9_])" + re.escape(name) + r"(?![A-Za-z0-9_])",
                       platzhalter, text)
-    return text, zuordnung
+    return text
 
 
 def uebersetze_zurueck(antwort: str, zuordnung: dict) -> str:

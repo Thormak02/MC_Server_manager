@@ -11,7 +11,7 @@
 <section class="profilkopf">
   <p class="vorzeile"><a href="/staedte">Freistädte</a></p>
   <h1>{{ s.name }}</h1>
-  <p class="leise">Besitzer {{ s.besitzer }} · gegründet am {{ s.gegruendet|datum }}</p>
+  <p class="leise">Besitzer {{ s.besitzer }}{% if s.besitzer_abzeichen %} <span class="abzeichen">{{ s.besitzer_abzeichen }}</span>{% endif %} · gegründet am {{ s.gegruendet|datum }}</p>
 </section>
 
 {% if s.gekuerzt %}
@@ -35,7 +35,7 @@
     <thead><tr><th>Name</th><th class="zahlspalte">Grundstücke</th></tr></thead>
     <tbody>
     {% for b in s.buerger %}
-      <tr><td>{{ b.name }}</td><td class="zahlspalte">{{ b.grundstuecke }}</td></tr>
+      <tr><td>{{ b.name }}{% if b.abzeichen %} <span class="abzeichen">{{ b.abzeichen }}</span>{% endif %}</td><td class="zahlspalte">{{ b.grundstuecke }}</td></tr>
     {% endfor %}
     </tbody>
   </table></div>
@@ -56,7 +56,7 @@
         <td>{{ a.nummer }}</td>
         <td class="zahlspalte">{{ a.zellen }} {{ "Zelle" if a.zellen == 1 else "Zellen" }}</td>
         <td class="zahlspalte">{% if a.preis == 0 %}verschenkt{% else %}{{ a.preis|zahl }} Mark{% endif %}</td>
-        <td>{% if a.von_der_stadt %}der Stadt{% else %}{{ a.anbieter }}{% endif %}</td>
+        <td>{% if a.von_der_stadt %}der Stadt{% else %}{{ a.anbieter }}{% if a.anbieter_abzeichen %} <span class="abzeichen">{{ a.anbieter_abzeichen }}</span>{% endif %}{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

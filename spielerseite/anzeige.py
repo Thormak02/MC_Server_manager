@@ -64,6 +64,14 @@ def grossanfang(wert: Any) -> str:
     return text[:1].upper() + text[1:]
 
 
+def euro(cent: Any) -> str:
+    """Ein Betrag in Cent als Euro: "1.234,50 €" - Geld steht in den Tabellen in Cent."""
+    gesamt = int(cent or 0)
+    vorzeichen = "-" if gesamt < 0 else ""
+    ganz, rest = divmod(abs(gesamt), 100)
+    return vorzeichen + zahl(ganz) + "," + str(rest).zfill(2) + " €"
+
+
 def filter_fuer(zone: ZoneInfo) -> dict[str, Callable[[Any], str]]:
     return {"zahl": zahl, "datum": datum_in(zone), "zeit": zeit_in(zone), "dauer": dauer,
-            "grossanfang": grossanfang}
+            "grossanfang": grossanfang, "euro": euro}

@@ -3185,7 +3185,34 @@ class BildGleichTest {
                 new Zeile(VerknuepfSatz.NUR_SPIELER, 1L, Einsatz.keine(),
                         "&#d9564d/verknuepfen geht nur im Spiel - ein Code gehoert zu einem Minecraft-Konto, und die Konsole hat keines."),
                 new Zeile(VerknuepfSatz.GESTOERT, 1L, Einsatz.keine(),
-                        "&#d9564dDer Code liess sich gerade nicht ausstellen - versuch es noch einmal."));
+                        "&#d9564dDer Code liess sich gerade nicht ausstellen - versuch es noch einmal."),
+                // /gutschein [Plan 12b.7]. Der Betrag kommt als fertiges Wort herein
+                // (sprache.goldmark), die Abklingzeit ZAEHLT - drei Zeilen mit 1, 2
+                // und 0. Die Bilder stammen aus einem roten Lauf.
+                new Zeile(GutscheinSatz.EINGELOEST, 1L,
+                        Einsatz.von("betrag", "25 Goldmark"),
+                        "&#73bf96Gutschein eingeloest - &#c6a15b25 Goldmark&#73bf96 sind jetzt auf deinem Konto."),
+                new Zeile(GutscheinSatz.UNGUELTIG, 1L, Einsatz.keine(),
+                        "&#d9564dDas ist kein Gutscheincode - er hat sechzehn Zeichen, etwa XXXX-XXXX-XXXX-XXXX. Striche und Leerzeichen darfst du weglassen."),
+                new Zeile(GutscheinSatz.UNBEKANNT, 1L, Einsatz.keine(),
+                        "&#d9564dDiesen Gutschein gibt es nicht - pruef den Code in deiner Mail."),
+                new Zeile(GutscheinSatz.SCHON_EINGELOEST, 1L, Einsatz.keine(),
+                        "&#d9564dDieser Gutschein ist schon eingeloest."),
+                new Zeile(GutscheinSatz.OHNE_GOLD, 1L,
+                        Einsatz.von("betrag", "25 Goldmark"),
+                        "&#d9564dDer Gutschein ist eingeloest, aber die Gutschrift von &#c6a15b25 Goldmark&#d9564d ist gescheitert. Bitte melde dich beim Team, es bucht sie von Hand nach - gib den Code nicht noch einmal ein."),
+                new Zeile(GutscheinSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDer Gutschein liess sich gerade nicht pruefen - versuch es gleich noch einmal."),
+                new Zeile(GutscheinSatz.ABKLINGZEIT, 1L, Einsatz.von("anzahl", "1"),
+                        "&#a5b4bfEinen Augenblick - noch 1 Sekunde bis zum naechsten Versuch."),
+                new Zeile(GutscheinSatz.ABKLINGZEIT, 2L, Einsatz.von("anzahl", "2"),
+                        "&#a5b4bfEinen Augenblick - noch 2 Sekunden bis zum naechsten Versuch."),
+                new Zeile(GutscheinSatz.ABKLINGZEIT, 0L, Einsatz.von("anzahl", "0"),
+                        "&#a5b4bfEinen Augenblick - noch 0 Sekunden bis zum naechsten Versuch."),
+                new Zeile(GutscheinSatz.NUR_SPIELER, 1L, Einsatz.keine(),
+                        "&#d9564d/gutschein geht nur im Spiel - die Goldmark geht auf dein Konto, und die Konsole hat keines."),
+                new Zeile(GutscheinSatz.BENUTZUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bf/gutschein <code> - der Code aus deiner Mail, mit oder ohne Striche."));
     }
 
     @ParameterizedTest(name = "11 - {0}")

@@ -1629,12 +1629,14 @@ AUFTRAG_ZUSATZ = (
 def _saeubere_werte(wert):
     """Jeden Text im Werkzeugergebnis saeubern, BEVOR er in JSON verpackt wird.
 
-    ai_service saeubert den tool_result-Text ebenfalls - aber erst, wenn er EINE
-    JSON-Zeile ist. Die Geheimnis-Muster haengen an ``(?im)^``, und ein Zeilenanfang
-    kommt dort nicht mehr vor: die Umbrueche sind im Blob die zwei Zeichen Backslash
-    und n. Gemessen wurde 'password: "hunter2"' im Rohtext entfernt und im Blob nicht;
-    ebenso fraesst das Inline-Muster im Blob den Rest der Datei auf, weil Backslash-n
-    dort kein Leerraum ist. Deshalb hier, am Rohtext, wo die Muster greifen.
+    Die Geheimnis-Muster haengen an ``(?im)^``, und im JSON-Blob kommt kein
+    Zeilenanfang mehr vor: die Umbrueche sind dort die zwei Zeichen Backslash und n.
+    Gemessen wurde 'password: "hunter2"' im Rohtext entfernt und im Blob nicht; ebenso
+    fraesst das Inline-Muster im Blob den Rest der Datei auf, weil Backslash-n dort kein
+    Leerraum ist. Deshalb hier, am Rohtext, wo die Muster greifen. ai_service liest das
+    Ergebnis beim Versand wieder als JSON und saeubert es mit DEMSELBEN Helfer
+    (ai_privacy_service.saeubere_werte) - einmal mehr ist harmlos, die Regeln sind
+    idempotent.
 
     ``namen_ersetzen`` bleibt aus: Spielernamen gehen nach ausdruecklicher Entscheidung
     unveraendert mit, und die Namensersetzung erledigt ai_service anhand der
@@ -1643,22 +1645,16 @@ def _saeubere_werte(wert):
     """
     from app.services import ai_privacy_service
 
-    if isinstance(wert, str):
-        sauber, _ = ai_privacy_service.saeubere(wert, namen_ersetzen=False)
-        return sauber
-    if isinstance(wert, dict):
-        return {schluessel: _saeubere_werte(unterwert)
-                for schluessel, unterwert in wert.items()}
-    if isinstance(wert, list):
-        return [_saeubere_werte(eintrag) for eintrag in wert]
-    return wert
+    return ai_privacy_service.saeubere_werte(wert)
 
 
 def _ergebnis_text(daten: dict) -> str:
-    text = json.dumps(_saeubere_werte(daten), ensure_ascii=False, default=str)
-    if len(text) > MAX_ERGEBNIS:
-        return text[:MAX_ERGEBNIS] + ' ... (gekuerzt)"'
-    return text
+    # Gekuerzt wird der WERT und nicht der fertige Text: Ein abgeschnittenes JSON ist
+    # keines mehr, und ai_service liest das Ergebnis als JSON (Fund nB-4).
+    from app.services import ai_privacy_service
+
+    return ai_privacy_service.kuerze_werte(_saeubere_werte(daten),
+                                           max_zeichen=MAX_ERGEBNIS)
 
 
 def _fuehre_lesend_aus(db: Session, user: User, name: str, eingabe: dict) -> dict:

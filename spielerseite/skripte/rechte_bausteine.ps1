@@ -6,8 +6,16 @@
 # Richtungen anschlaegt. Damit das Laden nie etwas tut, steht auf der Ebene der Datei
 # nichts ausser Funktionen; die Probe haelt auch das fest.
 #
-# Die Leseliste kommt immer als Parameter herein (aus spielerseite/lesrechte.json); hier
-# steht kein einziger Tabellenname.
+# Die Leseliste kommt immer als Parameter herein (aus spielerseite/lesrechte.json), ebenso
+# die Liste der eigenen Tabellen mit ihrem Schreiber (aus spielerseite/eigene_tabellen.json);
+# hier steht kein einziger Tabellenname.
+#
+# GEMESSEN (MariaDB 12.3, 29.11.2026): Ein Recht auf eine TABELLE, die es noch nicht gibt,
+# weist MariaDB mit Fehler 1146 ab - ausser, das Recht enthaelt CREATE. Ein CREATE auf das
+# Schema hilft dabei nicht, ein Spaltenrecht verlangt immer die Tabelle. Mit CREATE auf die
+# Tabelle legt das Konto nur genau sie an; DROP und ALTER bleiben ihm verwehrt. Darum bekommt
+# die Seite auf jede eigene Tabelle CREATE mit (sie legt alle an), und der Manager - ohne
+# CREATE - seine Rechte erst, wenn die Seite die Tabellen angelegt hat.
 #
 # Nur ASCII: Windows PowerShell 5.1 liest eine Datei ohne BOM als ANSI.
 #
@@ -41,11 +49,17 @@ function Neues-Kennwort {
     return (-join ($rohdaten | ForEach-Object { $zeichen[$_ % $zeichen.Length] }))
 }
 
+function Lies-Json {
+    # Die EINE Stelle, an der eine Datendatei gelesen wird.
+    param([Parameter(Mandatory = $true)][string]$Datei)
+    return ((Get-Content -LiteralPath $Datei -Raw -Encoding UTF8) | ConvertFrom-Json)
+}
+
 function Lies-Leseliste {
     # Die Leseliste der Seite - dieselbe Datei, die spielerseite/lesrechte.py liest, und
     # mit denselben Regeln geprueft. Rueckgabe: geordnet, Tabelle -> Spalten (string[]).
     param([Parameter(Mandatory = $true)][string]$Datei)
-    $roh = (Get-Content -LiteralPath $Datei -Raw -Encoding UTF8) | ConvertFrom-Json
+    $roh = Lies-Json -Datei $Datei
     if ($null -eq $roh -or $null -eq $roh.tabellen) {
         throw "In der Leseliste fehlt 'tabellen': $Datei"
     }
@@ -78,6 +92,100 @@ function Lies-Leseliste {
         throw "Die Leseliste ist leer: $Datei"
     }
     return $ergebnis
+}
+
+function Lies-Tabellenliste {
+    # Die eigenen Tabellen der Seite mit ihrem EINEN Schreiber - dieselbe Datei, die
+    # spielerseite/eigene_tabellen.py liest, mit denselben Regeln geprueft. Rueckgabe:
+    # geordnet, Tabelle -> @{ Schreiber; ManagerLiest; Spalten }.
+    param([Parameter(Mandatory = $true)][string]$Datei)
+    $roh = Lies-Json -Datei $Datei
+    if ($null -eq $roh -or $null -eq $roh.tabellen) {
+        throw "In der Tabellenliste fehlt 'tabellen': $Datei"
+    }
+    $ergebnis = [ordered]@{}
+    foreach ($eintrag in $roh.tabellen.PSObject.Properties) {
+        $tabelle = [string]$eintrag.Name
+        if (-not (Test-Name $tabelle)) { throw "Tabellenliste: kein Tabellenname: '$tabelle'" }
+        $wert = $eintrag.Value
+        if ($null -eq $wert -or -not ($wert -is [System.Management.Automation.PSCustomObject])) {
+            throw "Tabellenliste: $tabelle ist kein Eintrag."
+        }
+        foreach ($angabe in $wert.PSObject.Properties) {
+            if (@("schreiber", "spalten", "manager_liest") -cnotcontains $angabe.Name) {
+                throw "Tabellenliste: $tabelle hat unbekannte Angaben ($($angabe.Name))."
+            }
+        }
+        $schreiber = $wert.schreiber
+        if (-not ($schreiber -is [string]) -or @("seite", "manager") -cnotcontains $schreiber) {
+            throw "Tabellenliste: $tabelle hat keinen bekannten Schreiber."
+        }
+        $liest = $false
+        if ($null -ne $wert.PSObject.Properties["manager_liest"]) {
+            if (-not ($wert.manager_liest -is [bool])) { throw "Tabellenliste: manager_liest bei $tabelle ist kein Wahrheitswert." }
+            $liest = [bool]$wert.manager_liest
+        }
+        if ($liest -and $schreiber -cne "seite") {
+            throw "Tabellenliste: manager_liest bei $tabelle gilt nur fuer eine Tabelle der Seite."
+        }
+        if (-not ($wert.spalten -is [array])) { throw "Tabellenliste: Die Spalten von $tabelle sind keine Liste." }
+        $gesehen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+        $spalten = New-Object 'System.Collections.Generic.List[string]'
+        foreach ($spalte in @($wert.spalten)) {
+            if (-not ($spalte -is [string]) -or -not (Test-Name $spalte)) {
+                throw "Tabellenliste: kein Spaltenname bei ${tabelle}: '$spalte'"
+            }
+            if (-not $gesehen.Add($spalte)) { throw "Tabellenliste: doppelte Spalte bei ${tabelle}: $spalte" }
+            $spalten.Add($spalte)
+        }
+        if ($spalten.Count -eq 0) { throw "Tabellenliste: $tabelle hat keine Spalten." }
+        $ergebnis[$tabelle] = [pscustomobject]@{
+            Schreiber    = $schreiber
+            ManagerLiest = $liest
+            Spalten      = $spalten.ToArray()
+        }
+    }
+    if ($ergebnis.Count -eq 0) { throw "Die Tabellenliste ist leer: $Datei" }
+    return $ergebnis
+}
+
+function Eigene-Rechte {
+    # Die Rechte eines Kontos je eigener Tabelle - dieselbe Regel wie
+    # spielerseite/eigene_tabellen.py (rechte). seite: SELECT, INSERT, UPDATE, DELETE, CREATE
+    # auf ihre Tabellen, SELECT und CREATE auf die des Managers. manager: SELECT, INSERT,
+    # UPDATE, DELETE auf seine, SELECT auf die mit manager_liest. Rueckgabe: geordnet,
+    # Tabelle -> Rechte (string[], in der Folge, in der MariaDB sie zeigt).
+    param(
+        [Parameter(Mandatory = $true)]$Tabellenliste,
+        [Parameter(Mandatory = $true)][string]$Rolle
+    )
+    if (@("seite", "manager") -cnotcontains $Rolle) { throw "Unbekannte Rolle: '$Rolle'" }
+    $ergebnis = [ordered]@{}
+    foreach ($t in $Tabellenliste.Keys) {
+        $eintrag = $Tabellenliste[$t]
+        if ($Rolle -ceq "seite") {
+            if ($eintrag.Schreiber -ceq "seite") {
+                $ergebnis[$t] = @("SELECT", "INSERT", "UPDATE", "DELETE", "CREATE")
+            } else {
+                $ergebnis[$t] = @("SELECT", "CREATE")
+            }
+        } elseif ($eintrag.Schreiber -ceq "manager") {
+            $ergebnis[$t] = @("SELECT", "INSERT", "UPDATE", "DELETE")
+        } elseif ($eintrag.ManagerLiest) {
+            $ergebnis[$t] = @("SELECT")
+        }
+    }
+    return $ergebnis
+}
+
+function Test-Rechte {
+    # Nur diese Woerter landen als Rechte im SQL.
+    param([string[]]$Rechte)
+    if (@($Rechte).Count -eq 0) { return $false }
+    foreach ($r in @($Rechte)) {
+        if (@("SELECT", "INSERT", "UPDATE", "DELETE", "CREATE") -cnotcontains $r) { return $false }
+    }
+    return $true
 }
 
 function Lies-Properties {
@@ -116,11 +224,11 @@ function Baue-Zugangsinhalt {
         throw "Die eigenen Schemata muessen Namen sein, das zweite endet auf _test."
     }
     $zeilen = New-Object 'System.Collections.Generic.List[string]'
-    $zeilen.Add("# Zugangsdaten der Spielerseite (Datenbankbenutzer $Benutzer).")
+    $zeilen.Add("# Zugangsdaten fuer das Schema der Spielerseite (Datenbankbenutzer $Benutzer).")
     $zeilen.Add("# Erzeugt von spielerseite/skripte/datenbank_einrichten.ps1.")
     $zeilen.Add("#")
-    $zeilen.Add("# Liegt unter data/ und damit nicht im Repository. Wer diese Datei hat, kann alles")
-    $zeilen.Add("# lesen, was die Seite liest, und das eigene Schema der Seite aendern.")
+    $zeilen.Add("# Liegt unter data/ und damit nicht im Repository. Wer diese Datei hat, hat die")
+    $zeilen.Add("# Rechte dieses Benutzers (spielerseite/eigene_tabellen.json, lesrechte.json).")
     $zeilen.Add("url=jdbc:mariadb://127.0.0.1:3306/$betrieb")
     $zeilen.Add("url.test=jdbc:mariadb://127.0.0.1:3306/$probe")
     if ($Rechner -cmatch '^[A-Za-z0-9-]{1,63}\z') {
@@ -129,17 +237,6 @@ function Baue-Zugangsinhalt {
     $zeilen.Add("benutzer=$Benutzer")
     $zeilen.Add("passwort=$Kennwort")
     return (($zeilen.ToArray() -join "`n") + "`n")
-}
-
-function Schemamuster {
-    # Ein Schemaname fuer ein Recht auf SCHEMA-Ebene (GRANT ... ON name.*). Dort ist _ ein
-    # Platzhalter fuer ein beliebiges Zeichen; ohne den Backstrich gaebe spielerseite_test
-    # auch Rechte auf ein Schema "spielerseiteXtest". Bei Rechten auf eine TABELLE oder
-    # Spalte (GRANT ... ON schema.tabelle) ist der Name dagegen woertlich gemeint - dort
-    # darf kein Backstrich stehen, sonst gaelte das Recht einem Schema, das es nicht gibt.
-    param([Parameter(Mandatory = $true)][string]$Schema)
-    if (-not (Test-Name $Schema)) { throw "Kein Schemaname: '$Schema'" }
-    return $Schema.Replace('_', '\_')
 }
 
 function Konto-Text {
@@ -159,8 +256,9 @@ function Baue-Konten {
     # Probenschema. Ein Konto fuer das LAN (Proben von einem anderen Rechner) bekommt nur
     # Schemata, deren Name auf _test endet - nie das Spielschema, nie das eigene Schema
     # des Betriebs.
+    # Ohne Spielschemata (das Konto des Managers liest dort nichts) eine leere Liste.
     param(
-        [Parameter(Mandatory = $true)][string[]]$Spielschemata,
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][string[]]$Spielschemata,
         [Parameter(Mandatory = $true)][string[]]$EigeneSchemata,
         [string]$LanMuster = ""
     )
@@ -257,12 +355,13 @@ function Pruefe-Kontenliste {
 }
 
 function Baue-Spaltenabfrage {
-    # Welche Tabellen und Spalten es in den Spielschemata gibt (als root gelesen).
-    param([Parameter(Mandatory = $true)][string[]]$Spielschemata)
-    foreach ($s in $Spielschemata) {
+    # Welche Tabellen und Spalten es in den Schemata gibt (als root gelesen) - den
+    # Spielschemata und den eigenen.
+    param([Parameter(Mandatory = $true)][string[]]$Schemata)
+    foreach ($s in $Schemata) {
         if (-not (Test-Name $s)) { throw "Kein Schemaname: '$s'" }
     }
-    $liste = (@($Spielschemata) | ForEach-Object { "'" + $_ + "'" }) -join ", "
+    $liste = (@($Schemata) | ForEach-Object { "'" + $_ + "'" }) -join ", "
     return "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA IN ($liste);"
 }
 
@@ -306,7 +405,12 @@ function Baue-Einrichtung {
     #
     # Fehlt eine Tabelle oder eine Spalte im Schema, geht fuer diese Tabelle kein Recht
     # hinaus (MariaDB wiese den Satz ab, und alles danach bliebe ungetan); sie steht dann
-    # in Fehlt, und die Pruefung am Ende meldet sie.
+    # in Fehlt, und die Pruefung am Ende meldet sie. Bei den eigenen Tabellen gilt das nur
+    # fuer Rechte ohne CREATE (gemessen, siehe oben): Die Seite bekommt ihre Rechte vor dem
+    # Anlegen, der Manager erst danach.
+    #
+    # Eigenrechte (aus Eigene-Rechte) sind die Rechte DIESES Kontos auf die eigenen Tabellen,
+    # je Tabelle einzeln - nie ein Recht auf das ganze Schema.
     #
     # Fremde (aus Fremde-Hosts) sind Rechner frueherer Konten des Benutzers. Sie werden
     # ZUERST entfernt - REVOKE und GRANT unten erreichen sie nicht, und sie behielten sonst
@@ -317,11 +421,17 @@ function Baue-Einrichtung {
         [Parameter(Mandatory = $true)]$Leseliste,
         [Parameter(Mandatory = $true)][object[]]$Konten,
         [Parameter(Mandatory = $true)][string[]]$EigeneSchemata,
+        [Parameter(Mandatory = $true)]$Eigenrechte,
         [Parameter(Mandatory = $true)][string]$Kennwort,
         [Parameter(Mandatory = $true)]$Vorhanden,
         [string[]]$Fremde = @()
     )
     if (-not (Test-KennwortForm $Kennwort)) { throw "Das Kennwort hat nicht die erwartete Form." }
+    foreach ($t in $Eigenrechte.Keys) {
+        if (-not (Test-Name $t) -or -not (Test-Rechte -Rechte @($Eigenrechte[$t]))) {
+            throw "Keine erlaubten Rechte fuer '$t'"
+        }
+    }
     $bt = [string][char]96
     $saetze = New-Object 'System.Collections.Generic.List[string]'
     $fehlt = New-Object 'System.Collections.Generic.List[string]'
@@ -348,7 +458,16 @@ function Baue-Einrichtung {
         $saetze.Add("ALTER USER $wer IDENTIFIED BY '$Kennwort';")
         $saetze.Add("REVOKE ALL PRIVILEGES, GRANT OPTION FROM $wer;")
         foreach ($e in @($konto.EigeneSchemata)) {
-            $saetze.Add(('GRANT ALL PRIVILEGES ON `{0}`.* TO {1};' -f (Schemamuster $e), $wer))
+            if (-not (Test-Name $e)) { throw "Kein Schemaname: '$e'" }
+            foreach ($t in $Eigenrechte.Keys) {
+                $rechte = @($Eigenrechte[$t])
+                if ($rechte -cnotcontains "CREATE" -and -not $Vorhanden.Contains("$e.$t")) {
+                    $text = "Tabelle $e.$t fehlt"
+                    if ($gemeldet.Add($text)) { $fehlt.Add($text) }
+                    continue
+                }
+                $saetze.Add(('GRANT {0} ON `{1}`.`{2}` TO {3};' -f ($rechte -join ", "), $e, $t, $wer))
+            }
         }
         foreach ($s in @($konto.Spielschemata)) {
             if (-not (Test-Name $s)) { throw "Kein Schemaname: '$s'" }
@@ -379,15 +498,31 @@ function Baue-Einrichtung {
 }
 
 function Baue-Anmeldeprobe {
-    # Als spielerseite selbst: wer bin ich, und laesst sich jede Tabelle der Leseliste mit
-    # genau ihren Spalten lesen? LIMIT 0 - es kommen keine Daten, nur die Rechte zaehlen.
+    # Als das Konto selbst: wer bin ich, und laesst sich jede Tabelle der Leseliste und jede
+    # eigene Tabelle, auf die es SELECT hat, mit genau ihren Spalten lesen? LIMIT 0 - es
+    # kommen keine Daten, nur die Rechte zaehlen. Eine Tabelle, die es (noch) nicht gibt,
+    # wird uebersprungen; die Pruefung von SHOW GRANTS meldet sie.
     param(
         [Parameter(Mandatory = $true)]$Leseliste,
-        [Parameter(Mandatory = $true)][string[]]$Spielschemata,
-        [Parameter(Mandatory = $true)]$Vorhanden
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][string[]]$Spielschemata,
+        [Parameter(Mandatory = $true)]$Vorhanden,
+        $Tabellenliste = $null,
+        $Eigenrechte = $null,
+        [string[]]$EigeneSchemata = @()
     )
     $bt = [string][char]96
     "SELECT CURRENT_USER();"
+    if ($null -ne $Eigenrechte) {
+        foreach ($e in @($EigeneSchemata)) {
+            if (-not (Test-Name $e)) { throw "Kein Schemaname: '$e'" }
+            foreach ($t in $Eigenrechte.Keys) {
+                if (@($Eigenrechte[$t]) -cnotcontains "SELECT") { continue }
+                if (-not $Vorhanden.Contains("$e.$t")) { continue }
+                $liste = (@($Tabellenliste[$t].Spalten) | ForEach-Object { $bt + $_ + $bt }) -join ", "
+                ('SELECT {0} FROM `{1}`.`{2}` LIMIT 0;' -f $liste, $e, $t)
+            }
+        }
+    }
     foreach ($s in $Spielschemata) {
         if (-not (Test-Name $s)) { throw "Kein Schemaname: '$s'" }
         foreach ($t in $Leseliste.Keys) {
@@ -406,11 +541,14 @@ function Erwartete-Rechte {
     # pruefte die Pruefung nur sich selbst.
     param(
         [Parameter(Mandatory = $true)]$Leseliste,
-        [Parameter(Mandatory = $true)]$Konto
+        [Parameter(Mandatory = $true)]$Konto,
+        [Parameter(Mandatory = $true)]$Eigenrechte
     )
     "USAGE ON *.*"
     foreach ($e in @($Konto.EigeneSchemata)) {
-        "ALL PRIVILEGES ON " + (Schemamuster $e) + ".*"
+        foreach ($t in $Eigenrechte.Keys) {
+            (@(Sortiere-Namen -Namen @($Eigenrechte[$t])) -join ", ") + " ON " + $e + "." + $t
+        }
     }
     foreach ($s in @($Konto.Spielschemata)) {
         foreach ($t in $Leseliste.Keys) {
@@ -423,6 +561,7 @@ function Erwartete-Rechte {
 function Normalisiere-Grant {
     # Eine Zeile von SHOW GRANTS (oder ein eigener GRANT-Satz) in eine vergleichbare Form:
     #   GRANT SELECT (`b`, `a`) ON `s`.`t` TO `u`@`h` ...  ->  SELECT (a, b) ON s.t
+    #   GRANT SELECT, INSERT, CREATE ON `s`.`t` TO ...     ->  CREATE, INSERT, SELECT ON s.t
     # Ohne Anfuehrungen, Spalten ordinal sortiert, alles ab " TO " weg - dort steht bei
     # USAGE der Kennwort-Hash, und der erscheint so nie in einer Ausgabe. Ein
     # doppelter Backstrich (Ausgabe ohne --raw) gilt wie ein einfacher. WITH GRANT OPTION
@@ -439,6 +578,10 @@ function Normalisiere-Grant {
     if ($rechte -match '^SELECT\s*\(([^()]*)\)$') {
         $roh = @($Matches[1].Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
         $rechte = "SELECT (" + (@(Sortiere-Namen -Namen $roh) -join ", ") + ")"
+    } elseif ($rechte -notmatch '[()]') {
+        # Mehrere Rechte ohne Spalten: in fester Folge, unabhaengig von der Folge der Ausgabe.
+        $roh = @($rechte.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
+        $rechte = @(Sortiere-Namen -Namen $roh) -join ", "
     }
     $ergebnis = $rechte + " ON " + $ziel
     if ($mitOption) { $ergebnis += " WITH GRANT OPTION" }

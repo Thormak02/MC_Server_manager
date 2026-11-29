@@ -4,6 +4,7 @@ from pathlib import Path
 
 from app.models.server import Server
 from app.services.console_service import console_service
+from app.services.log_maske import geschwaerzter_dateistrom, schwaerze_befehlszeile
 from app.services.process_service import get_log_directory_for_server
 
 
@@ -194,7 +195,10 @@ def _lies_zeilen(file_path: Path, *, kopf: int, schwanz: int) -> tuple[list[str]
     try:
         with _oeffne_text(file_path) as handle:
             for roh in handle:
-                zeile = roh.rstrip("\r\n")
+                # Geschwaerzt an der EINEN Stelle, durch die Logseite und KI-Auszug
+                # lesen: latest.log eines Servers ohne Freimarken (und jeder Altbestand)
+                # traegt die Befehlszeile mit dem Gutscheincode noch im Klartext.
+                zeile = schwaerze_befehlszeile(roh.rstrip("\r\n"))
                 if len(kopf_zeilen) < max(0, kopf):
                     kopf_zeilen.append(zeile)
                 if schwanz > 0:
@@ -246,6 +250,17 @@ def lies_fuer_analyse(server: Server, key: str, *, max_zeilen: int = 20_000,
 def get_download_log_file(server: Server, key: str) -> tuple[Path, str]:
     path, label = _resolve_log_file(server, key)
     return path, path.name if path.name else label.replace(":", "-")
+
+
+def lies_zum_herunterladen(server: Server, key: str):
+    """Der Download einer Logdatei - geschwaerzt wie die Logseite.
+
+    Vorher ging die Datei roh hinaus (FileResponse). Die Logseite zu schwaerzen und den
+    Knopf daneben nicht, hiesse: der Code steht einen Klick weiter im Klartext.
+    Rueckgabe: (Bytestrom, Dateiname).
+    """
+    path, filename = get_download_log_file(server, key)
+    return geschwaerzter_dateistrom(path), filename
 
 
 def get_console_lines(server_id: int, limit_lines: int = 800) -> list[str]:

@@ -53,10 +53,12 @@ PRIVAT = "private, no-store"
 
 SICHERE_METHODEN = frozenset({"GET", "HEAD", "OPTIONS"})
 
-# Der größte Körper, den die Seite annimmt. Ihr einziges Formular (der Code) braucht unter
-# 100 Byte. Ohne Grenze läse der Formparser jeden Körper ganz ein: urlencoded rechnet er
-# quadratisch im Eventloop, Dateiteile legt er auf die Platte - auf dem Rechner, den sich
-# die Seite mit Datenbank und Spielserver teilt.
+# Der größte Körper, den die Seite annimmt. Die Code-Eingabe braucht unter 100 Byte, das
+# größte Formular (die Bestellung, shop_uebersicht.html) mit allen Feldern voll und jedem
+# Zeichen als %XX unter 1.500 (test_shop.py rechnet es nach). Ohne Grenze läse der
+# Formparser jeden Körper ganz ein: urlencoded rechnet er quadratisch im Eventloop,
+# Dateiteile legt er auf die Platte - auf dem Rechner, den sich die Seite mit Datenbank und
+# Spielserver teilt.
 HOECHSTER_KOERPER = 4096
 
 SATZ_FREMD = ("Diese Anfrage kam nicht von dieser Seite – öffne die Seite neu und schick "

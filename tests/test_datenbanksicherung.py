@@ -926,3 +926,50 @@ def test_die_ausgelassene_tabelle_gibt_es_im_plugin():
         assert "CREATE TABLE IF NOT EXISTS " + tabelle + " (" in schema, (
             "Diese Tabelle legt das Plugin nicht an - ausgelassen wird also nichts: "
             + tabelle)
+
+
+# ------------------------------------------------------ Gutscheine und Belege
+
+def test_gutscheine_und_freischaltungen_kommen_mit_zeilen(monkeypatch, tmp_path):
+    """Ein Gutschein verfaellt nicht, und der Beleg verhindert eine zweite Freischaltung.
+
+    Fehlten ihre Zeilen in der Sicherung, waere nach einer Wiederherstellung jeder
+    bezahlte Code wertlos - und der Shop-Takt schaltete jede Bestellung noch einmal frei.
+    Geprueft wird die Liste, die beim Werkzeug ANKOMMT: Keine Option darf diese beiden
+    Tabellen oder ihre Daten auslassen.
+    """
+    _zeige_auf_eigene_datei(monkeypatch, tmp_path)
+    from app.services import datenbanksicherung_service as d
+
+    angekommen: list[list[str]] = []
+
+    def beobachtet(werkzeugpfad, zugang, weitere, *, hinein=None, heraus=None):
+        angekommen.append(list(weitere))
+        Path(heraus).write_text("-- gestellt" + chr(10), encoding="utf-8",
+                                newline=chr(10))
+        return True, ""
+
+    monkeypatch.setattr(d, "werkzeug", lambda: tmp_path / "mariadb-dump.exe")
+    monkeypatch.setattr(d, "_lauf", beobachtet)
+
+    gelungen, meldung = d.schreibe_abzug(tmp_path / "abzug.sql")
+
+    assert gelungen, meldung
+    weitere = angekommen[0]
+    for tabelle in ("gutscheine", "freischaltungen"):
+        assert tabelle in d.TABELLEN_MIT_ZEILEN
+        assert tabelle not in d.TABELLEN_OHNE_ZEILEN
+        for wort in weitere:
+            assert not wort.endswith("." + tabelle), (
+                "Diese Option laesst " + tabelle + " oder ihre Zeilen aus: " + wort)
+    assert weitere[-1] == PROBE_SCHEMA, "das ganze Schema, keine Tabellenauswahl"
+
+
+def test_die_tabellen_mit_zeilen_gibt_es_im_plugin():
+    """Benennt das Plugin sie um, waere diese Zusage stumm - sie haelt sich am Schema."""
+    from app.services import datenbanksicherung_service as d
+
+    schema = Path("freimarken/daten/src/main/java/de/freimarken/daten/Datenbank.java"
+                  ).read_text(encoding="utf-8")
+    for tabelle in d.TABELLEN_MIT_ZEILEN:
+        assert "CREATE TABLE IF NOT EXISTS " + tabelle + " (" in schema, tabelle

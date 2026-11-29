@@ -22,16 +22,18 @@ SO HÄNGT SICH EINE NEUE SEITE EIN (Ranglisten, Städte, Bann- und Teamliste):
    Vorlage erweitert ``base.html``. Scheitert die Datenbank, ``except DatenFehler as f``
    und ``fehler=f.satz`` mitgeben - die Seite zeigt dann den Satz statt der Daten.
 5. Öffentliche Seiten brauchen keine Sitzung. Seiten mit Daten EINES Spielers gehören in
-   ``konto.py`` und in ``PRIVATE_PFADE`` (main.py), damit nichts davon zwischengespeichert
-   wird.
+   ``konto.py`` (oder prüfen die Sitzung mit dessen ``_angemeldet``, wie ``shop.py``) und
+   in ``PRIVATE_PFADE`` (main.py), damit nichts davon zwischengespeichert wird.
 6. Die Navigation in ``base.html`` nennt die Pfade: ``/ranglisten``, ``/staedte``,
-   ``/bannliste``, ``/team``; ``/karte/`` liefert Caddy (BlueMap).
+   ``/bannliste``, ``/team``, ``/shop``; ``/karte/`` liefert Caddy (BlueMap).
+7. Daten aus dem EIGENEN Schema (Shop, Abzeichen) über ``.frage_eigen(EIGEN_..., werte,
+   grenze=...)`` - öffentlich ebenfalls über den Zwischenspeicher.
 """
 from __future__ import annotations
 
 from fastapi import APIRouter
 
-from spielerseite.seiten import allgemein, aushang, konto, ranglisten, staedte
+from spielerseite.seiten import allgemein, aushang, konto, ranglisten, shop, staedte
 
 ALLE: list[APIRouter] = [allgemein.router, ranglisten.router, staedte.router, aushang.router,
-                         konto.router]
+                         konto.router, shop.router]

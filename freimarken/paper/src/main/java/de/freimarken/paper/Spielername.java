@@ -129,4 +129,25 @@ final class Spielername {
         String name = Bukkit.getOfflinePlayer(wer).getName();
         return name != null ? name : wer.toString().substring(0, ZEICHEN_DER_KENNUNG);
     }
+
+    /**
+     * Ob der Server diese KENNUNG kennt - die Schranke vor einer Gutschrift auf eine
+     * Kennung, die von aussen kommt [Plan 12b.7].
+     *
+     * <p>Dieselbe Schranke wie {@link #kennungAuchAbwesend}, nur fuer eine Kennung statt
+     * eines Namens: Der Manager schickt bei {@code /freimarken freischaltung gold} die
+     * UUID aus der Verknuepfung, und eine erfundene oder vertippte legte beim
+     * Gutschreiben ein Konto an, das nie jemand findet. {@code getOfflinePlayer(UUID)}
+     * fragt nicht bei Mojang nach; der anwesende Spieler wird zuerst gefragt, aus
+     * demselben Grund wie dort.
+     */
+    static boolean istBekannt(UUID wer) {
+        if (wer == null) {
+            return false;
+        }
+        if (Bukkit.getPlayer(wer) != null) {
+            return true;
+        }
+        return Bukkit.getOfflinePlayer(wer).hasPlayedBefore();
+    }
 }

@@ -55,7 +55,7 @@ final class Sprachschluessel {
             AnmeldeSatz.class, RundgangSatz.class, LotterieSatz.class,
             WettbewerbSatz.class, TeamSatz.class, MeldeSatz.class,
             StrafSatz.class, EinsichtSatz.class, PortalSatz.class,
-            VerknuepfSatz.class);
+            VerknuepfSatz.class, GutscheinSatz.class);
 
     /** Alle Saetze, aus ALLEN Bereichen - einmal gebaut, unveraenderlich. */
     private static final List<Satz> ALLE = sammle();

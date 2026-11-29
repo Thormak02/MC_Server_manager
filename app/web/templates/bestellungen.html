@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Bestellungen</h1>
+
+{#
+  Die Belege des Managers - nicht die Tabelle der Spielerseite. Gelesen wird die
+  Manager-Datenbank, also auch dann, wenn die Spielerseite gerade nicht erreichbar ist.
+  Zahlung bestaetigen und stornieren darf nur der Super-Admin: Die Bestaetigung loest
+  die Freischaltung aus, und die ist eine Goldmark-Buchung (Plan 12a.4).
+#}
+
+<section class="card">
+    <p class="muted">
+        {% if not takt_an %}<strong>Der Takt ist aus</strong> - neue Bestellungen kommen erst an,
+        wenn er auf der Seite Shop eingeschaltet ist. {% endif %}
+        Zahlung bestaetigen, sobald der Betrag mit der Bestellnummer in der Mitteilung bei
+        PayPal eingegangen ist. Danach sendet der Takt zuerst die Vertragsbestaetigung und
+        schaltet anschliessend frei.
+    </p>
+    <div class="inline-form">
+        {% if alle %}
+        <a class="button-like" href="/bestellungen">Nur offene</a>
+        {% else %}
+        <a class="button-like" href="/bestellungen?alle=1">Alle zeigen</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="card">
+    {% if not belege %}
+    <p class="muted">{{ "Keine Bestellungen." if alle else "Keine offenen Bestellungen." }}</p>
+    {% else %}
+    <table>
+        <thead>
+            <tr>
+                <th>Nummer</th>
+                <th>Eingang (UTC)</th>
+                <th>Artikel</th>
+                <th>Empfaenger</th>
+                <th>Betrag</th>
+                <th>Stand</th>
+                <th>Schritte</th>
+                {% if darf_bestaetigen %}<th></th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+        {% for b in belege %}
+            {% set st = stand(b) %}
+            <tr>
+                <td><code>{{ b.nummer }}</code></td>
+                <td>{{ b.angelegt_am.strftime('%d.%m.%Y %H:%M') if b.angelegt_am else '' }}</td>
+                <td>{{ art_name(b.art) }}: {{ b.name }}<br><span class="muted">{{ b.inhalt }}</span></td>
+                <td>{{ b.empfaenger_name }}{% if b.empfaenger != b.spieler %} <span class="muted">(Geschenk)</span>{% endif %}
+                    {% if darf_bestaetigen %}<br><span class="muted">{{ b.mail }}</span>{% endif %}</td>
+                <td>{{ betrag(b.preis_cent) }}</td>
+                <td>{{ st }}</td>
+                <td class="muted">
+                    gemeldet: {{ "ja" if b.gemeldet_am else "nein" }},
+                    Eingangsmail: {{ "ja" if b.eingang_mail_am else "nein" }}
+                    {% if b.bezahlt_am %}, Vertragsmail: {{ "ja" if b.vertragsmail_am else "nein" }}{% endif %}
+                    {% if b.art == "mitgliedschaft" and b.bezahlt_am %}, Rechte: {{ "gesetzt" if b.rechte_gesetzt_am else "offen" }}{% endif %}
+                    {% if b.freigeschaltet_am %}, Mail freigeschaltet: {{ "ja" if b.fertigmail_am else "nein" }}{% endif %}
+                    {% if b.letzter_fehler %}<br><span class="transfer-warnung">{{ b.letzter_fehler }}</span>{% endif %}
+                </td>
+                {% if darf_bestaetigen %}
+                <td>
+                    {% if st == "eingegangen" and b.fehlversuche < grenze_versuche %}
+                    <form method="post" action="/bestellungen/bezahlt" class="inline-form">
+                        <input type="hidden" name="nummer" value="{{ b.nummer }}">
+                        <button type="submit">Zahlung bestaetigen</button>
+                    </form>
+                    {% endif %}
+                    {% if st in ("eingegangen", "bezahlt") and not b.vertragsmail_am %}
+                    <form method="post" action="/bestellungen/storniert" class="inline-form">
+                        <input type="hidden" name="nummer" value="{{ b.nummer }}">
+                        <button type="submit" class="danger">Stornieren</button>
+                    </form>
+                    {% endif %}
+                    {% if st != "storniert" and b.fehlversuche >= grenze_versuche %}
+                    <form method="post" action="/bestellungen/erneut" class="inline-form">
+                        <input type="hidden" name="nummer" value="{{ b.nummer }}">
+                        <button type="submit" class="ghost">Erneut versuchen</button>
+                    </form>
+                    {% endif %}
+                </td>
+                {% endif %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</section>
+{% endblock %}

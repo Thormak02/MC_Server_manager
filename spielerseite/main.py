@@ -43,6 +43,7 @@ nicht enthalten - dessen Stopp- und Neustartwege beenden jeden passenden Prozess
 from __future__ import annotations
 
 import logging
+import secrets
 import sys
 from contextlib import asynccontextmanager
 from logging.handlers import RotatingFileHandler
@@ -72,8 +73,10 @@ log = logging.getLogger("spielerseite")
 STATISCH = Path(__file__).resolve().parent / "statisch"
 
 # Seiten mit den Daten EINES Spielers: nie zwischenspeichern (Cache-Control private,
-# no-store). Die Code-Eingabe und das Abmelden setzen bzw. löschen das Sitzungscookie.
-PRIVATE_PFADE = ("/profil", "/meldungen", "/verknuepfen", "/abmelden")
+# no-store). Die Code-Eingabe und das Abmelden setzen bzw. löschen das Sitzungscookie. Die
+# Bestellstrecke des Shops trägt Mailadresse und Bestellungen des Spielers.
+PRIVATE_PFADE = ("/profil", "/meldungen", "/verknuepfen", "/abmelden", "/shop/bestellen",
+                 "/shop/uebersicht", "/shop/bestellt", "/shop/bestellungen")
 
 # So startet scripts/spielerseite_starten.ps1 die Seite: python -m uvicorn ZIEL ...
 ZIEL = "spielerseite.main:app"
@@ -90,7 +93,9 @@ BIBLIOTHEKEN_VORGAENGER = 1
 
 
 def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | None = None,
-               uhr: Uhr | None = None) -> FastAPI:
+               uhr: Uhr | None = None, schluessel: bytes | None = None) -> FastAPI:
+    """``schluessel`` setzen nur die Proben; sonst zieht jeder Lauf seinen eigenen
+    (``Laufzeit.schluessel``)."""
     einstellungen = einstellungen or Einstellungen()
     uhr = uhr or systemuhr
     eigene_quelle = quelle is None
@@ -124,6 +129,7 @@ def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | N
         einstellungen=einstellungen,
         quelle=quelle,
         uhr=uhr,
+        schluessel=schluessel if schluessel is not None else secrets.token_bytes(32),
         bremse=Bremse(fenster_sekunden=einstellungen.bremse_fenster_sekunden,
                       je_adresse=einstellungen.bremse_je_adresse,
                       gesamt=einstellungen.bremse_gesamt,

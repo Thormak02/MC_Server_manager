@@ -28,7 +28,9 @@ ERWARTET = {
 # Die GET-Seiten - gegen die NAMEN geprüft, nicht gegen "nicht leer". Eine Seite mit
 # Platzhalter im Pfad wird mit dem Beispiel daneben aufgerufen.
 GET_SEITEN = {"/", "/datenschutz", "/verknuepfen", "/profil", "/meldungen",
-              "/ranglisten", "/staedte", "/staedte/{nummer}", "/bannliste", "/team"}
+              "/ranglisten", "/staedte", "/staedte/{nummer}", "/bannliste", "/team",
+              "/shop", "/shop/bestellen", "/shop/bestellungen", "/shop/qr.png", "/agb",
+              "/widerruf", "/widerruf/formular"}
 BEISPIEL_PFAD = {"/staedte/{nummer}": "/staedte/1"}
 
 
@@ -89,16 +91,21 @@ def test_kopfzeilen_auf_403_und_auf_einem_programmfehler():
 
 def test_private_seiten_werden_nie_zwischengespeichert():
     a = baue()
-    for pfad in ("/profil", "/meldungen", "/verknuepfen"):          # ohne Sitzung
+    for pfad in ("/profil", "/meldungen", "/verknuepfen", "/shop/bestellen",
+                 "/shop/bestellungen"):                              # ohne Sitzung
         assert a.client.get(pfad).headers.get("cache-control") == "private, no-store", pfad
     verknuepfe(a, SPIELER_A)
-    for pfad in ("/profil", "/meldungen"):                           # mit Sitzung
+    for pfad in ("/profil", "/meldungen", "/shop/bestellungen"):     # mit Sitzung
         antwort = a.client.get(pfad)
         assert antwort.status_code == 200
         assert antwort.headers.get("cache-control") == "private, no-store", pfad
+    for pfad in ("/shop/bestellen", "/shop/uebersicht", "/shop/bestellt"):
+        assert sende(a.client, pfad).headers.get("cache-control") == "private, no-store", pfad
     assert sende(a.client, "/abmelden").headers.get("cache-control") == "private, no-store"
-    # Gegenrichtung: öffentliche Seiten tragen die Kopfzeile nicht.
-    for pfad in ("/", "/datenschutz", "/ranglisten", "/staedte", "/bannliste", "/team"):
+    # Gegenrichtung: öffentliche Seiten tragen die Kopfzeile nicht; das QR-Bild hat seine
+    # eigene (test_shop.py).
+    for pfad in ("/", "/datenschutz", "/ranglisten", "/staedte", "/bannliste", "/team",
+                 "/shop", "/agb", "/widerruf", "/widerruf/formular"):
         assert a.client.get(pfad).headers.get("cache-control") is None, pfad
 
 

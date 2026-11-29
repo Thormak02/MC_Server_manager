@@ -193,6 +193,9 @@ class HilfeplanTest {
                         // /rang - und nicht JEDER: Die Zeile soll nur sehen, wer den
                         // Befehl auch tippen kann, denn das requires fragt dasselbe.
                         Map.entry("verknuepfen", VerknuepfBefehle.RECHT),
+                        // Plan 12b.7: /gutschein traegt sein eigenes Recht wie
+                        // /verknuepfen - die Zeile sieht, wer den Befehl tippen kann.
+                        Map.entry("gutschein", GutscheinBefehle.RECHT),
                         // Schritt 16a Teil A: /team traegt das LESE-Recht und
                         // nicht freimarken.team.vergeben. Der Eintrag entscheidet,
                         // wer die ZEILE sieht, und sehen darf sie, wer das Team

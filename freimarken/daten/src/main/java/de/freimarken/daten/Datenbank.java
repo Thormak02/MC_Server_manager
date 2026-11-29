@@ -1741,6 +1741,76 @@ public final class Datenbank implements AutoCloseable {
               UNIQUE KEY uq_verknuepf_spieler (spieler),
               KEY ix_verknuepf_gilt (gilt_bis)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DIE FREISCHALTUNGEN DES SHOPS OHNE ABO [Plan 12b.7, 29.11.2026]: je
+            // Bestellung der Spielerseite, die der Manager nach der bestaetigten Zahlung
+            // freischaltet, EINE Zeile - der Beleg (Freischaltbeleg).
+            //
+            // bestellung IST DER PRIMAERSCHLUESSEL, und das ist der Riegel gegen
+            // doppeltes Gold: Der Manager wiederholt seinen Konsolenbefehl, wenn er die
+            // Antwortzeile nicht sieht (Neustart, 1-s-Fenster). Der zweite Befehl prallt
+            // am Schluessel ab, und gebucht wird nur nach einem NEU angelegten Beleg. Die
+            // Nummer ist "FM-" und acht Zufallszeichen der Seite und keine fortlaufende
+            // Zahl - eine AUTO_INCREMENT-Nummer kaeme nach einem Neustart von MariaDB
+            // wieder und wiese eine neue Bestellung als "schon freigeschaltet" ab.
+            //
+            // DER MANAGER LIEST DIESE TABELLE, um den Ausgang seines Befehls zu sehen
+            // (nur SELECT, kein Modell). spieler traegt den Empfaenger bei art 'gold',
+            // code_hash den Hash des Gutscheins bei art 'gutschein' - je Zeile genau
+            // eines von beiden, die Regel steht an Freischaltbeleg. Der Klartext eines
+            // Codes steht in KEINER Tabelle; der Manager leitet ihn jederzeit neu ab.
+            //
+            // KEIN Fremdschluessel auf kassen und keiner auf gutscheine: Der Beleg
+            // entsteht VOR der Gutschrift (siehe Freischaltung), und ein Konto gibt es
+            // erst danach. Zeiten in UTC wie ueberall in diesem Schema.
+            """
+            CREATE TABLE IF NOT EXISTS freischaltungen (
+              bestellung  VARCHAR(16) NOT NULL,
+              art         VARCHAR(16) NOT NULL,
+              spieler     CHAR(36)    NULL,
+              code_hash   CHAR(64)    NULL,
+              goldmark    BIGINT      NOT NULL,
+              am          DATETIME(3) NOT NULL,
+              PRIMARY KEY (bestellung)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DIE GUTSCHEINE [Plan 12b.7, 29.11.2026]: Goldmark als Code zum
+            // Weitergeben, eingeloest mit /gutschein. Angelegt in DERSELBEN Transaktion
+            // wie ihr Beleg in freischaltungen (MariaFreischaltungen.belege) - beide
+            // Zeilen oder keine.
+            //
+            // NUR DER HASH: code_hash ist SHA-256 ueber sechzehn Zeichen
+            // (Gutscheincode.hash), und das ist hier der Riegel und nicht nur ein Schutz
+            // gegen beilaeufiges Lesen wie bei verknuepfcodes: Ein Gutschein verfaellt
+            // nie und steht mit seinen Zeilen in der Sicherung des Managers, also muss
+            // der Hash dauerhaft halten - 2^80 Codes probiert niemand durch.
+            //
+            // code_hash IST DER PRIMAERSCHLUESSEL: /gutschein sucht genau danach, und
+            // das Einloesen ist EIN UPDATE ... WHERE code_hash = ? AND eingeloest_am IS
+            // NULL - die Zeilenzahl 1 ist der atomare Griff. Zwei Spieler mit demselben
+            // Code bekommen so nie beide Gold.
+            //
+            // ix_gutschein_bestellung ist NICHT eindeutig: Je Bestellung hoechstens ein
+            // Gutschein sichert schon der Primaerschluessel von freischaltungen, in
+            // derselben Transaktion. Ein zweiter eindeutiger Schluessel fuer dieselbe
+            // Sache waere ein Riegel, den keine Probe je erreicht. Der Schluessel traegt
+            // die Frage des Managers "ist der Gutschein dieser Bestellung eingeloest".
+            //
+            // eingeloest_von und eingeloest_am sind beide NULL oder beide gesetzt.
+            // KEIN Fremdschluessel, Zeiten in UTC.
+            """
+            CREATE TABLE IF NOT EXISTS gutscheine (
+              code_hash       CHAR(64)    NOT NULL,
+              goldmark        BIGINT      NOT NULL,
+              bestellung      VARCHAR(16) NOT NULL,
+              angelegt_am     DATETIME(3) NOT NULL,
+              eingeloest_von  CHAR(36)    NULL,
+              eingeloest_am   DATETIME(3) NULL,
+              PRIMARY KEY (code_hash),
+              KEY ix_gutschein_bestellung (bestellung)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """);
 
     /**
@@ -2095,6 +2165,12 @@ public final class Datenbank implements AutoCloseable {
             // Stelle ist also frei. Ohne diese Zeile faende eine Probe ueber den
             // ERSTEN Beitritt einen Namen aus der vorigen vor.
             anweisung.execute("DELETE FROM spielernamen");
+            // Die Freischaltungen und Gutscheine [Plan 12b.7], beide ohne
+            // Fremdschluessel. Ohne diese Zeilen faende eine Probe ueber die ERSTE
+            // Freischaltung einer festen Probennummer den Beleg der vorigen vor - und
+            // sie waere mit "schon freigeschaltet" gruen, ohne etwas gebucht zu haben.
+            anweisung.execute("DELETE FROM freischaltungen");
+            anweisung.execute("DELETE FROM gutscheine");
             // Die Verknuepfungscodes [Schritt 17], ebenfalls ohne Fremdschluessel. Ohne
             // diese Zeile stiesse ein fester Probencode auf den Hash der vorigen Probe -
             // und der eindeutige Schluessel liesse das Ausstellen scheitern.

@@ -22,6 +22,12 @@ SQL_NAME = "SELECT name FROM spielernamen WHERE spieler = :ich"
 # Der Platzhalter wird aus der Zahl der Kennungen gerechnet: ``IN :liste`` mit einem
 # Tupel fände nie etwas, weil die Lesefunktion nur ein einfaches Wörterbuch nimmt.
 SQL_NAMEN = "SELECT spieler, name FROM spielernamen WHERE spieler IN ({platzhalter})"
+# Der Empfänger eines Geschenks: Name -> Kennung. Ohne Groß und Klein - MariaDB vergliche
+# ohnehin so (unicode_ci), SQLite in den Proben nicht; darum LOWER auf beiden Seiten (der
+# Wert kommt klein herein). Ein Name kann mehreren Kennungen gehört haben (Plugin,
+# Schritt spielernamen): Es gilt die jüngste Zeile.
+SQL_KENNUNG_ZUM_NAMEN = ("SELECT spieler, name FROM spielernamen WHERE LOWER(name) = :name "
+                         "ORDER BY zuletzt DESC, spieler LIMIT :grenze")
 
 # So viele Kennungen je Abfrage - und GENAU so viele Zeilen darf die Lesefunktion holen.
 JE_ABFRAGE = 200
@@ -37,6 +43,20 @@ def anzeigename(kennung: str, name: str | None) -> str:
 def name_von(quelle: Quelle, kennung: str) -> str:
     zeilen = quelle.frage(SQL_NAME, {"ich": kennung}, grenze=1)
     return anzeigename(kennung, zeilen[0].get("name") if zeilen else None)
+
+
+def bekannter_name(quelle: Quelle, kennung: str) -> str:
+    """Der Name aus ``spielernamen`` - leer, wenn keiner bekannt ist (kein Ersatz)."""
+    zeilen = quelle.frage(SQL_NAME, {"ich": kennung}, grenze=1)
+    return str(zeilen[0].get("name") or "") if zeilen else ""
+
+
+def kennung_zum_namen(quelle: Quelle, name: str) -> tuple[str, str] | None:
+    """``(kennung, name)`` des jüngsten Trägers dieses Namens - oder None."""
+    zeilen = quelle.frage(SQL_KENNUNG_ZUM_NAMEN, {"name": name.lower(), "grenze": 1}, grenze=1)
+    if not zeilen or not zeilen[0].get("spieler"):
+        return None
+    return str(zeilen[0]["spieler"]), str(zeilen[0].get("name") or name)
 
 
 def namen_fuer(quelle: Quelle, kennungen: Iterable[str]) -> dict[str, str]:

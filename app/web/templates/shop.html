@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Shop</h1>
+
+{#
+  DER SHOP OHNE ABO (Plan 12b.7). Was hier steht, sieht die Spielerseite: Sortiment,
+  Preise und Einstellungen liegen in ihren Tabellen, und die Seite kennt keine zweite
+  Preisquelle. Die Rechte je Artikel liest nur der Manager - er sendet sie nach der
+  Zahlung selbst an die Konsole.
+
+  Texte aus den Tabellen werden hier NIE als HTML ausgegeben (Jinja maskiert sie).
+#}
+
+{% if db_fehler %}
+<section class="card">
+    <p class="transfer-warnung">{{ db_fehler }}</p>
+    <p class="muted">Ohne die Datenbank der Spielerseite lassen sich Sortiment und
+        Einstellungen nicht zeigen. Der Meldeweg unten funktioniert trotzdem.</p>
+</section>
+{% endif %}
+{% if gesaet %}
+<section class="card">
+    <p class="muted">Das Sortiment war leer - die Werksvorgabe ({{ gesaet }} Artikel) ist
+        eingetragen. Ab jetzt wird nur noch hier gepflegt.</p>
+</section>
+{% endif %}
+
+<section class="card">
+    <h2>Takt und Shop-Server</h2>
+    <p class="muted">Der Takt liest alle 60 Sekunden neue Bestellungen, meldet sie und
+        schaltet bezahlte frei. Ab Werk ist er aus. Die Freischaltung landet auf dem
+        Shop-Server; schlaeft er, wartet der Takt, bis er laeuft.</p>
+    <form method="post" action="/shop/takt" class="grid grid-4">
+        <div>
+            <label for="shop-server">Shop-Server</label>
+            <select id="shop-server" name="server_id">
+                <option value="">(keiner)</option>
+                {% for server in server_liste %}
+                <option value="{{ server.id }}" {% if shop_server and shop_server.id == server.id %}selected{% endif %}>{{ server.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label><input type="checkbox" name="takt_an" value="true" {% if takt_an %}checked{% endif %}> Takt an</label>
+        </div>
+        <div class="align-end"><button type="submit">Speichern</button></div>
+    </form>
+    {% if bericht %}
+    <p class="muted">Letzter Lauf: {{ bericht.am.strftime('%d.%m.%Y %H:%M:%S') }} UTC -
+        {{ bericht.eingelesen }} eingelesen, {{ bericht.freigeschaltet }} freigeschaltet.</p>
+    {% for zeile in bericht.fehler %}
+    <p class="transfer-warnung">{{ zeile }}</p>
+    {% endfor %}
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Einstellungen der Spielerseite</h2>
+    <p class="muted">Offen ist der Shop nur, wenn ALLES gilt: der Schalter, eine
+        freigegebene Fassung der Rechtstexte, ein bereites Postfach (Testmail), ein
+        gueltiger PayPal-Link und Name, Anschrift und Mail des Betreibers.</p>
+    <p class="muted">Postfach bereit: <strong>{{ "ja" if einstellungen.postfach_bereit else "nein" }}</strong></p>
+    <form method="post" action="/shop/einstellungen" class="grid grid-4">
+        <div>
+            <label><input type="checkbox" name="offen" value="1" {% if einstellungen.offen %}checked{% endif %}> Shop offen</label>
+        </div>
+        <div class="field-span-2">
+            <label for="paypal">PayPal-Link</label>
+            <input id="paypal" name="paypal_link" maxlength="200" value="{{ einstellungen.paypal_link or '' }}"
+                   placeholder="https://paypal.me/name">
+            <p class="muted">Nur https://paypal.me/&lt;name&gt; oder https://www.paypal.com/paypalme/&lt;name&gt;.</p>
+        </div>
+        <div>
+            <label for="fassung">Fassung der Rechtstexte</label>
+            <select id="fassung" name="fassung">
+                <option value="">(nur Entwurf - Shop bleibt zu)</option>
+                {% for f in fassungen %}
+                <option value="{{ f }}" {% if einstellungen.fassung == f %}selected{% endif %}>{{ f }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="bearbeitungszeit">Bearbeitungszeit</label>
+            <input id="bearbeitungszeit" name="bearbeitungszeit" maxlength="80" value="{{ einstellungen.bearbeitungszeit or '' }}">
+        </div>
+        <div>
+            <label for="monatskosten">Monatskosten (EUR)</label>
+            <input id="monatskosten" name="monatskosten" value="{{ betrag(einstellungen.monatskosten_cent or 0).replace(' EUR', '') }}">
+        </div>
+        <div>
+            <label for="max_offene">Offene Bestellungen je Spieler</label>
+            <input id="max_offene" name="max_offene" type="number" min="1" max="50" value="{{ einstellungen.max_offene or 3 }}">
+        </div>
+        <div>
+            <label for="kaffee_min">Kaffeekasse ab (EUR)</label>
+            <input id="kaffee_min" name="kaffee_min" value="{{ betrag(einstellungen.kaffee_min_cent or 100).replace(' EUR', '') }}">
+        </div>
+        <div>
+            <label for="kaffee_max">Kaffeekasse bis (EUR)</label>
+            <input id="kaffee_max" name="kaffee_max" value="{{ betrag(einstellungen.kaffee_max_cent or 10000).replace(' EUR', '') }}">
+        </div>
+        <div>
+            <label for="betreiber_name">Name des Betreibers</label>
+            <input id="betreiber_name" name="betreiber_name" maxlength="120" value="{{ einstellungen.betreiber_name or '' }}">
+        </div>
+        <div class="field-span-2">
+            <label for="betreiber_anschrift">Anschrift</label>
+            <textarea id="betreiber_anschrift" name="betreiber_anschrift" maxlength="300" rows="3">{{ einstellungen.betreiber_anschrift or '' }}</textarea>
+        </div>
+        <div>
+            <label for="betreiber_mail">Mail des Betreibers</label>
+            <input id="betreiber_mail" name="betreiber_mail" maxlength="254" value="{{ einstellungen.betreiber_mail or '' }}">
+        </div>
+        <div>
+            <label for="betreiber_telefon">Telefon (freiwillig)</label>
+            <input id="betreiber_telefon" name="betreiber_telefon" maxlength="40" value="{{ einstellungen.betreiber_telefon or '' }}">
+        </div>
+        <div class="align-end"><button type="submit">Einstellungen speichern</button></div>
+    </form>
+</section>
+
+<section class="card">
+    <h2>QR-Bild</h2>
+    <p class="muted">Nur PNG, hoechstens 512 KB. Die Seite zeigt es neben dem PayPal-Link.</p>
+    {% if einstellungen.qr_groesse %}
+    <p><img src="/shop/qr.png" alt="QR-Bild des PayPal-Links" style="max-width:12rem"></p>
+    {% endif %}
+    <form method="post" action="/shop/qr" enctype="multipart/form-data" class="inline-form">
+        <input type="file" name="qr" accept="image/png">
+        <button type="submit">Hochladen</button>
+    </form>
+</section>
+
+<section class="card">
+    <h2>Sortiment</h2>
+    <p class="muted">Preise in EUR. Rechte nur bei Mitgliedschaften, durch Leerzeichen
+        getrennt: <code>freimarken.extra.&lt;zuschlag&gt;.&lt;zahl&gt;</code> oder
+        <code>freimarken.welt.&lt;welt&gt;</code>. Eine Welt muss in der config.yml des
+        Shop-Servers <code>premium: true</code> tragen. Die Kennung eines Artikels bleibt fest.</p>
+    {% for a in sortiment %}
+    <form method="post" action="/shop/artikel" class="grid grid-4" style="border-top:1px solid var(--border, #ddd); padding-top:.6rem">
+        <input type="hidden" name="artikel" value="{{ a.artikel }}">
+        <input type="hidden" name="art" value="{{ a.art }}">
+        <div><label>Artikel</label><code>{{ a.artikel }}</code> ({{ a.art }})</div>
+        <div><label>Name</label><input name="name" maxlength="80" value="{{ a.name }}"></div>
+        <div><label>Preis (EUR)</label><input name="preis" value="{{ a.preis_text }}"></div>
+        <div><label>Reihenfolge</label><input name="reihenfolge" type="number" min="0" max="9999" value="{{ a.reihenfolge }}"></div>
+        <div class="field-span-2"><label>Inhalt</label><textarea name="inhalt" maxlength="500" rows="2">{{ a.inhalt }}</textarea></div>
+        {% if a.art in ("goldmark", "gutschein") %}
+        <div><label>Goldmark</label><input name="goldmark" type="number" min="1" value="{{ a.goldmark }}"></div>
+        {% endif %}
+        {% if a.art == "mitgliedschaft" %}
+        <div><label>Tage</label><input name="tage" type="number" min="1" value="{{ a.tage }}"></div>
+        <div><label>Stufe</label>
+            <select name="stufe">{% for s in stufen %}<option value="{{ s }}" {% if a.stufe == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+        </div>
+        <div class="field-span-2"><label>Rechte</label><input name="rechte" maxlength="300" value="{{ a.rechte or '' }}"></div>
+        {% endif %}
+        <div>
+            <label><input type="checkbox" name="aktiv" value="1" {% if a.aktiv %}checked{% endif %}> aktiv</label>
+            {% if a.art in ("goldmark", "mitgliedschaft") %}
+            <label><input type="checkbox" name="verschenkbar" value="1" {% if a.verschenkbar %}checked{% endif %}> verschenkbar</label>
+            {% endif %}
+        </div>
+        <div class="align-end"><button type="submit">Speichern</button></div>
+    </form>
+    {% endfor %}
+
+    <h3>Neuer Artikel</h3>
+    <form method="post" action="/shop/artikel" class="grid grid-4">
+        <input type="hidden" name="neu" value="1">
+        <div><label>Kennung</label><input name="artikel" maxlength="32" placeholder="gold_100"></div>
+        <div><label>Art</label>
+            <select name="art">{% for art in arten %}<option value="{{ art }}">{{ art }}</option>{% endfor %}</select>
+        </div>
+        <div><label>Name</label><input name="name" maxlength="80"></div>
+        <div><label>Preis (EUR)</label><input name="preis" placeholder="10,00"></div>
+        <div class="field-span-2"><label>Inhalt</label><textarea name="inhalt" maxlength="500" rows="2"></textarea></div>
+        <div><label>Goldmark</label><input name="goldmark" type="number" min="1"></div>
+        <div><label>Tage</label><input name="tage" type="number" min="1"></div>
+        <div><label>Stufe</label>
+            <select name="stufe"><option value=""></option>{% for s in stufen %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select>
+        </div>
+        <div class="field-span-2"><label>Rechte</label><input name="rechte" maxlength="300"></div>
+        <div><label>Reihenfolge</label><input name="reihenfolge" type="number" min="0" max="9999" value="100"></div>
+        <div>
+            <label><input type="checkbox" name="aktiv" value="1"> aktiv</label>
+            <label><input type="checkbox" name="verschenkbar" value="1"> verschenkbar</label>
+        </div>
+        <div class="align-end"><button type="submit">Anlegen</button></div>
+    </form>
+</section>
+
+<section class="card">
+    <h2>Meldeweg: Postfach und ntfy</h2>
+    <p class="muted">Ueber das Postfach gehen die Mails an die Kaeufer und die Meldungen an
+        dich. ntfy bekommt nur Nummer, Art und Betrag - keine Mailadresse, keinen Namen,
+        keinen Code. Kennwort, Kanal und Token liegen von Windows verschluesselt (an diesen
+        Rechner gebunden) und werden nur verkuerzt angezeigt.</p>
+    <form method="post" action="/shop/meldeweg" class="grid grid-4">
+        <div><label for="smtp_host">SMTP-Rechner</label><input id="smtp_host" name="smtp_host" value="{{ meldeweg.smtp_host }}"></div>
+        <div><label for="smtp_port">Port</label><input id="smtp_port" name="smtp_port" type="number" min="1" max="65535" value="{{ meldeweg.smtp_port }}"></div>
+        <div><label for="smtp_verfahren">Verfahren</label>
+            <select id="smtp_verfahren" name="smtp_verfahren">
+                <option value="ssl" {% if meldeweg.smtp_verfahren == "ssl" %}selected{% endif %}>ssl (meist 465)</option>
+                <option value="starttls" {% if meldeweg.smtp_verfahren == "starttls" %}selected{% endif %}>starttls (meist 587)</option>
+            </select>
+        </div>
+        <div><label for="smtp_benutzer">Benutzer</label><input id="smtp_benutzer" name="smtp_benutzer" value="{{ meldeweg.smtp_benutzer }}" autocomplete="off"></div>
+        <div><label for="smtp_absender">Absender</label><input id="smtp_absender" name="smtp_absender" value="{{ meldeweg.smtp_absender }}"></div>
+        <div><label for="an">Meldungen an</label><input id="an" name="an" value="{{ meldeweg.an }}"></div>
+        <div><label for="ntfy_server">ntfy-Server</label><input id="ntfy_server" name="ntfy_server" value="{{ meldeweg.ntfy_server }}"></div>
+        <div class="align-end"><button type="submit">Meldeweg speichern</button></div>
+    </form>
+
+    {% for name, wort in (("smtp_kennwort", "SMTP-Kennwort"), ("ntfy_kanal", "ntfy-Kanal"), ("ntfy_token", "ntfy-Token (freiwillig)")) %}
+    <form method="post" action="/shop/meldeweg/geheimnis" class="inline-form">
+        <input type="hidden" name="name" value="{{ name }}">
+        <label>{{ wort }}
+            <input name="wert" type="password" autocomplete="off" placeholder="{{ meldeweg[name ~ '_maske'] or '' }}">
+        </label>
+        <button type="submit">Speichern</button>
+        {% if meldeweg[name ~ '_hinterlegt'] %}
+        <button type="submit" name="loeschen" value="true" class="danger">Entfernen</button>
+        {% endif %}
+    </form>
+    {% endfor %}
+
+    <div class="inline-form" style="margin-top:.6rem">
+        <form method="post" action="/shop/meldeweg/test" class="inline-form">
+            <input type="hidden" name="art" value="mail"><button type="submit" class="ghost">Testmail senden</button>
+        </form>
+        <form method="post" action="/shop/meldeweg/test" class="inline-form">
+            <input type="hidden" name="art" value="ntfy"><button type="submit" class="ghost">ntfy testen</button>
+        </form>
+    </div>
+    {% if meldeweg.test_mail %}
+    <p class="muted">Testmail ({{ meldeweg.test_mail.am }}): {{ "angekommen" if meldeweg.test_mail.ok else "gescheitert" }} - {{ meldeweg.test_mail.satz }}</p>
+    {% endif %}
+    {% if meldeweg.test_ntfy %}
+    <p class="muted">ntfy ({{ meldeweg.test_ntfy.am }}): {{ "angekommen" if meldeweg.test_ntfy.ok else "gescheitert" }} - {{ meldeweg.test_ntfy.satz }}</p>
+    {% endif %}
+</section>
+{% endblock %}

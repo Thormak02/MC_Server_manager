@@ -1,0 +1,1305 @@
+"""Der Shop-Takt: einlesen, melden, Vertragsbestaetigung, Freischaltung, Spiegel.
+
+GEGEN ATTRAPPEN, ABER MIT ECHTEN SAETZEN: Das Schema der Spielerseite ist SQLite im
+Speicher mit den Spalten aus dem Vertrag, die Plugin-Tabelle ``freischaltungen`` ebenso,
+und die Konsole handelt wie das Plugin (tests/shop_attrappe.py). Mail und ntfy fangen
+das Netz in tests/conftest.py ab - hinaus geht nichts.
+
+DIE REIHENFOLGE IST DIE ZUSAGE, und mehrere Proben halten sie in beiden Richtungen:
+Ohne angekommene Vertragsbestaetigung keine Konsolenzeile, und eine Zeile nur aus
+geprueften Teilen.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+import shop_attrappe as sa
+
+FASSUNG = "2026-12-01"
+NUMMER = "FM-ABCDEFGH"
+NUMMER_2 = "FM-BCDEFGHJ"
+
+
+@dataclass
+class Aufbau:
+    engine: object
+    plugin: sa.Plugin
+    mails: list
+    ntfy: list
+    reihe: list
+    user_id: int
+    server_id: int
+    recht: object = None
+    mailfehler: list = field(default_factory=list)
+
+
+def _nutzer(db, rolle, name):
+    from app.core.security import hash_password
+    from app.models.user import User
+
+    person = User(username=name, password_hash=hash_password("Egal12345!"), role=rolle,
+                  is_active=True)
+    db.add(person)
+    db.commit()
+    db.refresh(person)
+    return person
+
+
+@pytest.fixture
+def aufbau(client, monkeypatch, tmp_path, _nie_wirklich_melden):
+    from app.db.session import SessionLocal
+    from app.models.server import Server
+    from app.services import meldung_service, shop_service
+
+    engine = sa.baue_seite(monkeypatch)
+    plugin = sa.Plugin(monkeypatch)
+    plugin.reihe = []
+
+    recht = tmp_path / "recht"
+    ordner = recht / FASSUNG
+    ordner.mkdir(parents=True)
+    for datei, kopf in (("agb.txt", "AGB"), ("widerruf.txt", "Widerrufsbelehrung"),
+                        ("widerrufsformular.txt", "Muster-Widerrufsformular")):
+        (ordner / datei).write_text("## " + kopf + chr(10) * 2 + "Vertragspartner ist "
+                                    "{betreiber_name}." + chr(10), encoding="utf-8",
+                                    newline=chr(10))
+    (recht / "entwurf").mkdir()
+    monkeypatch.setattr(shop_service, "RECHT_ORDNER", recht)
+
+    mails = _nie_wirklich_melden["mail"]
+    mailfehler: list = []
+
+    def mail_merken(host, port, verfahren, benutzer, kennwort, nachricht):
+        plugin.reihe.append(("mail", str(nachricht["Subject"])))
+        if mailfehler:
+            raise mailfehler[0]
+        mails.append(nachricht)
+
+    monkeypatch.setattr(meldung_service, "_smtp_senden", mail_merken)
+
+    with SessionLocal() as db:
+        chef = _nutzer(db, "super_admin", "chef")
+        basis = tmp_path / "server"
+        basis.mkdir()
+        server = Server(name="stadt", slug="stadt", server_type="paper", mc_version="26.3",
+                        base_path=str(basis), port=25901, status="running",
+                        start_mode="command", start_command="java -jar server.jar",
+                        freimarken_enabled=True)
+        db.add(server)
+        db.commit()
+        db.refresh(server)
+        shop_service.setze_shop_server(db, server.id)
+        shop_service.setze_takt(db, True)
+        meldung_service.speichere(db, {
+            "smtp_host": "smtp.beispiel.invalid", "smtp_port": "465",
+            "smtp_verfahren": "ssl", "smtp_benutzer": "shop",
+            "smtp_absender": sa.mailadresse("shop"), "an": sa.mailadresse("betreiber"),
+            "ntfy_server": "https://ntfy.beispiel.invalid"})
+        meldung_service.setze_geheimnis(db, "smtp_kennwort", "probe-kennwort-1234")
+        meldung_service.setze_geheimnis(db, "ntfy_kanal", "probekanal_1234")
+        ids = (chef.id, server.id)
+
+    shop_service.stelle_einstellungen_sicher()
+    with engine.begin() as verbindung:
+        verbindung.exec_driver_sql(
+            "UPDATE shop_einstellungen SET betreiber_name = 'Probebetrieb', paypal_link = "
+            "'https://paypal.me/Probe', bearbeitungszeit = 'binnen zwei Tagen'")
+    return Aufbau(engine=engine, plugin=plugin, mails=mails,
+                  ntfy=_nie_wirklich_melden["ntfy"], reihe=plugin.reihe,
+                  user_id=ids[0], server_id=ids[1], recht=recht, mailfehler=mailfehler)
+
+
+def _takt():
+    from app.services import shop_takt_service
+
+    return shop_takt_service.takt()
+
+
+def _beleg(nummer=NUMMER):
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+
+    with SessionLocal() as db:
+        beleg = db.get(ShopBestellung, nummer)
+        if beleg is not None:
+            db.expunge(beleg)
+        return beleg
+
+
+def _stand(aufbau, nummer=NUMMER):
+    treffer = sa.zeilen(aufbau.engine, "SELECT zustand FROM bestellstand WHERE nummer = ?",
+                        (nummer,))
+    return treffer[0]["zustand"] if treffer else None
+
+
+def _bezahlt(aufbau, nummer=NUMMER):
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+
+    with SessionLocal() as db:
+        ok, satz = shop_service.bestaetige_zahlung(db, nummer, aufbau.user_id)
+    assert ok, satz
+
+
+def _an(nachricht) -> str:
+    return str(nachricht["To"])
+
+
+def _text(nachricht) -> str:
+    return nachricht.get_content()
+
+
+# ------------------------------------------------------------------ ab Werk aus
+
+def test_ab_werk_tut_der_takt_nichts(client, monkeypatch, _nie_wirklich_melden):
+    """Ohne Schalter fragt der Takt keine Datenbank, sendet keine Mail und keine Zeile.
+
+    Ohne den Riegel an ``takt_an`` liefe hier der Weg zur Spielerseite los - die
+    Attrappe wirft dann, und der Bericht stuende auf "an".
+    """
+    from app.services import spielerseite_db_service as sdb
+
+    gefragt = []
+
+    def nie(*_a, **_k):
+        gefragt.append(1)
+        raise AssertionError("der Takt darf ab Werk nicht zur Datenbank")
+
+    monkeypatch.setattr(sdb, "_engine_holen", nie)
+
+    bericht = _takt()
+
+    assert bericht["an"] is False
+    assert gefragt == []
+    assert _nie_wirklich_melden["mail"] == [] and _nie_wirklich_melden["ntfy"] == []
+
+
+def test_der_planer_ruft_den_takt_nicht_in_proben(client, _nie_wirklich_melden):
+    """Das Netz haelt: Der eingetragene Job laeuft ueber den ersetzten Namen."""
+    from app.services import shop_takt_service
+    from app.tasks.scheduler import get_scheduler
+
+    job = get_scheduler().get_job(shop_takt_service.JOB_ID)
+    assert job is not None, "der lifespan muss den Takt eintragen"
+    assert job.trigger.interval == timedelta(seconds=60)
+    job.func()
+    assert _nie_wirklich_melden["planer"] == 1
+
+
+# ------------------------------------------------------------------ einlesen, melden
+
+def test_eine_neue_bestellung_wird_eingelesen_und_gemeldet(aufbau):
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+
+    bericht = _takt()
+
+    assert bericht["fehler"] == [], bericht
+    beleg = _beleg()
+    assert beleg is not None and beleg.goldmark == 25 and beleg.preis_cent == 500
+    assert beleg.server_id == aufbau.server_id
+    assert _stand(aufbau) == "eingegangen"
+    an_kaeufer = [m for m in aufbau.mails if _an(m) == sa.mailadresse("kaeufer")]
+    assert len(an_kaeufer) == 1
+    assert NUMMER in str(an_kaeufer[0]["Subject"])
+    inhalt = _text(an_kaeufer[0])
+    assert "keine Annahme" in inhalt
+    assert "https://paypal.me/Probe/5EUR" in inhalt
+    an_betreiber = [m for m in aufbau.mails if _an(m) == sa.mailadresse("betreiber")]
+    assert len(an_betreiber) == 1
+    assert len(aufbau.ntfy) == 1
+    assert beleg.eingang_mail_am is not None and beleg.gemeldet_am is not None
+
+
+def test_ntfy_bekommt_nur_nummer_art_und_betrag(aufbau):
+    """ntfy.sh ist ein fremder Dienst: keine Mail, kein Name, keine Kennung."""
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+
+    _takt()
+
+    assert len(aufbau.ntfy) == 1
+    rumpf = json.loads(aufbau.ntfy[0]["rumpf"].decode("utf-8"))
+    assert rumpf["topic"] == "probekanal_1234"
+    assert rumpf["message"] == "Neue Bestellung " + NUMMER + ": Goldmark, 5,00 EUR"
+    roh = aufbau.ntfy[0]["rumpf"].decode("utf-8")
+    for verboten in (chr(64), "Bertha", sa.KAEUFER, sa.BESCHENKT, "kaeufer"):
+        assert verboten not in roh, verboten
+
+
+def test_ein_zweiter_takt_meldet_nicht_noch_einmal(aufbau):
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    vorher = (len(aufbau.mails), len(aufbau.ntfy))
+
+    _takt()
+
+    assert (len(aufbau.mails), len(aufbau.ntfy)) == vorher
+
+
+def test_eine_unstimmige_bestellung_wird_nie_gemeldet(aufbau):
+    """Geprueft wird beim Einlesen: Eine Kennung, die keine UUID ist, kommt nie weiter."""
+    sa.lege_bestellung(aufbau.engine, NUMMER, empfaenger="nicht-eine-uuid")
+
+    _takt()
+
+    beleg = _beleg()
+    assert beleg is not None
+    assert "UUID" in beleg.letzter_fehler
+    assert aufbau.mails == [] and aufbau.ntfy == []
+
+
+def test_eine_kaputte_mail_haelt_den_takt_nicht_an(aufbau):
+    """Ein Postfach, das nicht antwortet, wird vermerkt - der Lauf geht weiter."""
+    import smtplib
+
+    aufbau.mailfehler.append(smtplib.SMTPAuthenticationError(535, b"nein"))
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+
+    bericht = _takt()
+
+    beleg = _beleg()
+    assert beleg.eingang_mail_am is None
+    assert "Benutzer oder Kennwort" in beleg.letzter_fehler
+    assert "probe-kennwort" not in beleg.letzter_fehler
+    assert bericht["an"] is True
+
+
+# ------------------------------------------------------------------ bezahlt: Gold
+
+def test_zuerst_die_vertragsmail_dann_die_freischaltung(aufbau):
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.reihe.clear()
+
+    bericht = _takt()
+
+    assert bericht["fehler"] == [], bericht
+    arten = [art for art, _ in aufbau.reihe]
+    assert arten[0] == "mail" and "Vertragsbest" in aufbau.reihe[0][1], aufbau.reihe
+    assert arten.index("konsole") > 0
+    assert aufbau.plugin.befehle() == [
+        "freimarken freischaltung gold " + NUMMER + " " + sa.BESCHENKT + " 25"]
+    gesendet = aufbau.plugin.gesendet[0]
+    assert gesendet["user_id"] == aufbau.user_id
+    assert gesendet["system_fallback"] is False, "sonst ginge es an der Stufe vorbei"
+    assert _stand(aufbau) == "freigeschaltet"
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is not None and beleg.fertigmail_am is not None
+    assert arten[-1] == "mail" and "Freigeschaltet" in aufbau.reihe[-1][1]
+
+
+def test_die_vertragsmail_traegt_rechtstexte_und_zustimmungen(aufbau):
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+
+    _takt()
+
+    vertrag = [m for m in aufbau.mails if "Vertragsbest" in str(m["Subject"])]
+    assert len(vertrag) == 1
+    inhalt = _text(vertrag[0])
+    for kopf in ("## AGB", "## Widerrufsbelehrung", "## Muster-Widerrufsformular"):
+        assert kopf in inhalt, kopf
+    assert "Vertragspartner ist Probebetrieb." in inhalt
+    assert "{betreiber_name}" not in inhalt
+    assert "vor Ablauf der Widerrufsfrist" in inhalt
+    assert "volljährig" in inhalt
+    assert "Fassung " + FASSUNG in inhalt
+
+
+def test_die_vertragsmail_traegt_die_echten_entwuerfe_ganz(aufbau):
+    """Die Naht zu den Rechtstexten: die ECHTEN Dateien aus spielerseite/recht/entwurf/,
+    als Fassung abgelegt. Jede Zeile kommt in der Mail an, jeder Platzhalter ist gefuellt.
+    Die Erwartung setzt die Probe selbst ein - nicht ueber shop_service.setze_ein."""
+    import shutil
+    from pathlib import Path
+
+    entwurf = Path(__file__).resolve().parents[1] / "spielerseite" / "recht" / "entwurf"
+    dateien = ("agb.txt", "widerruf.txt", "widerrufsformular.txt")
+    for datei in dateien:
+        shutil.copyfile(entwurf / datei, aufbau.recht / FASSUNG / datei)
+    werte = {"betreiber_name": "Probebetrieb", "betreiber_anschrift": "Probeweg 1, Probestadt",
+             "betreiber_mail": sa.mailadresse("betreiber"), "betreiber_telefon": "0123 456",
+             "bearbeitungszeit": "binnen zwei Tagen"}
+    with aufbau.engine.begin() as verbindung:
+        verbindung.exec_driver_sql(
+            "UPDATE shop_einstellungen SET betreiber_anschrift = ?, betreiber_mail = ?, "
+            "betreiber_telefon = ?", (werte["betreiber_anschrift"], werte["betreiber_mail"],
+                                      werte["betreiber_telefon"]))
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+
+    _takt()
+
+    vertrag = [m for m in aufbau.mails if "Vertragsbest" in str(m["Subject"])]
+    assert len(vertrag) == 1
+    inhalt = _text(vertrag[0])
+    gezaehlt = 0
+    for datei in dateien:
+        for zeile in (entwurf / datei).read_text(encoding="utf-8").split(chr(10)):
+            if not zeile.strip():
+                continue
+            for name, wert in werte.items():
+                zeile = zeile.replace("{" + name + "}", wert)
+            assert zeile in inhalt, datei + ": " + zeile[:60]
+            gezaehlt += 1
+    assert gezaehlt > 100, gezaehlt
+    for name in werte:
+        assert "{" + name + "}" not in inhalt, name
+
+
+def test_ohne_vertragsmail_wird_nicht_freigeschaltet(aufbau):
+    """DIE TRAGENDE REIHENFOLGE: Scheitert die Vertragsbestaetigung, geht keine Zeile
+    an die Konsole. Ohne den Riegel stuende hier eine Goldmark-Buchung."""
+    import smtplib
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.mailfehler.append(smtplib.SMTPServerDisconnected("weg"))
+
+    _takt()
+
+    assert aufbau.plugin.befehle() == []
+    beleg = _beleg()
+    assert beleg.vertragsmail_am is None and beleg.freigeschaltet_am is None
+    assert "Vertragsbestaetigung" in beleg.letzter_fehler
+    assert _stand(aufbau) == "bezahlt"
+
+
+def test_ohne_rechtstexte_der_fassung_keine_vertragsmail(aufbau):
+    sa.lege_bestellung(aufbau.engine, NUMMER, fassung="2027-01-01")
+    _takt()
+    _bezahlt(aufbau)
+
+    _takt()
+
+    assert aufbau.plugin.befehle() == []
+    assert not [m for m in aufbau.mails if "Vertragsbest" in str(m["Subject"])]
+    assert "2027-01-01" in _beleg().letzter_fehler
+
+
+def test_ein_schlafender_server_wird_abgewartet(aufbau):
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.plugin.laeuft = False
+
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is None and beleg.fehlversuche == 0
+    assert "Wartet auf den Server" in beleg.letzter_fehler
+    assert _stand(aufbau) == "bezahlt"
+
+    aufbau.plugin.laeuft = True
+    _takt()
+
+    assert _beleg().freigeschaltet_am is not None
+    assert len([m for m in aufbau.mails if "Vertragsbest" in str(m["Subject"])]) == 1, \
+        "die Vertragsmail geht nur einmal"
+
+
+def test_steht_der_beleg_schon_wird_nicht_noch_einmal_gesendet(aufbau):
+    """Vor dem Senden wird gefragt - ein Neustart bucht nicht doppelt."""
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.plugin.db.execute("INSERT INTO freischaltungen VALUES (?, 'gold', ?, NULL, 25, ?)",
+                             (NUMMER, sa.BESCHENKT, sa.zeit_text()))
+    aufbau.plugin.db.commit()
+    aufbau.plugin.buche(sa.BESCHENKT, 25, "goldkauf")
+
+    _takt()
+
+    assert aufbau.plugin.befehle() == []
+    assert _beleg().freigeschaltet_am is not None
+
+
+def test_ohne_beleg_des_plugins_haelt_der_takt_nach_der_grenze_an(aufbau):
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.plugin.schreibt = False
+    ntfy_vorher = len(aufbau.ntfy)
+
+    for _ in range(GRENZE_VERSUCHE + 2):
+        _takt()
+
+    assert len(aufbau.plugin.befehle()) == GRENZE_VERSUCHE
+    beleg = _beleg()
+    assert beleg.fehlversuche == GRENZE_VERSUCHE and beleg.freigeschaltet_am is None
+    assert "angehalten" in beleg.letzter_fehler
+    assert len(aufbau.ntfy) == ntfy_vorher + 1, "der Betreiber erfaehrt es einmal"
+
+
+def test_eine_zeile_nur_aus_geprueften_teilen(aufbau):
+    """Eine Goldmarkzahl ueber der Schranke des Plugins erreicht die Konsole nicht."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    with SessionLocal() as db:
+        db.get(ShopBestellung, NUMMER).goldmark = 2_000_000
+        db.commit()
+
+    _takt()
+
+    assert aufbau.plugin.befehle() == []
+    assert "Goldmark" in _beleg().letzter_fehler
+
+
+def test_zahlung_wird_nur_einmal_bestaetigt(aufbau):
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    with SessionLocal() as db:
+        ok, satz = shop_service.bestaetige_zahlung(db, NUMMER, aufbau.user_id)
+    assert ok is False and "schon bezahlt" in satz
+
+
+# ------------------------------------------------------------------ Gutschein
+
+def test_der_gutschein_geht_als_hash_in_die_konsole_und_als_code_in_die_mail(aufbau):
+    from app.db.session import SessionLocal
+    from app.models.audit_log import AuditLog
+    from app.services import shop_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="gutschein", artikel="gutschein_5")
+    _takt()
+    _bezahlt(aufbau)
+
+    _takt()
+
+    with SessionLocal() as db:
+        code = shop_service.leite_code_ab(shop_service.gutschein_geheimnis(db), NUMMER)
+        audit = " ".join(str(z.details) for z in db.query(AuditLog).all())
+    pruefsumme = hashlib.sha256(code.encode("ascii")).hexdigest()
+    assert aufbau.plugin.befehle() == [
+        "freimarken freischaltung gutschein " + NUMMER + " " + pruefsumme + " 25"]
+    fertig = [m for m in aufbau.mails if "Gutschein" in str(m["Subject"])]
+    assert len(fertig) == 1
+    assert shop_service.anzeigeform(code) in _text(fertig[0])
+    # Der Klartext steht NIRGENDS sonst: nicht im Audit, nicht in ntfy, nicht im Beleg.
+    for verboten in (code, shop_service.anzeigeform(code)):
+        assert verboten not in audit
+        assert all(verboten not in n["rumpf"].decode("utf-8") for n in aufbau.ntfy)
+        assert verboten not in " ".join(aufbau.plugin.befehle())
+    beleg = _beleg()
+    assert code not in (beleg.letzter_fehler + beleg.inhalt + beleg.rechte_bis)
+
+
+def test_ein_fremder_beleg_beim_plugin_haelt_an(aufbau):
+    """Steht zur Nummer ein Beleg mit ANDEREM Inhalt, wird nicht freigeschaltet."""
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="gutschein", artikel="gutschein_5")
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.plugin.db.execute(
+        "INSERT INTO freischaltungen VALUES (?, 'gutschein', NULL, ?, 25, ?)",
+        (NUMMER, "0" * 64, sa.zeit_text()))
+    aufbau.plugin.db.commit()
+
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is None
+    assert "ANDEREM Inhalt" in beleg.letzter_fehler
+    assert aufbau.plugin.befehle() == []
+    assert not [m for m in aufbau.mails if "Gutschein" in str(m["Subject"])]
+
+
+def test_passt_der_hash_nicht_mehr_geht_keine_codemail(aufbau):
+    """Freigeschaltet, aber die Mail kam nicht hinaus - und dann aendert sich das
+    Geheimnis. Der neu abgeleitete Code waere einer, den /gutschein nicht kennt."""
+    import smtplib
+
+    from app.db.session import SessionLocal
+    from app.models.app_setting import AppSetting
+    from app.services import ai_secret_service, shop_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="gutschein", artikel="gutschein_5")
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.plugin.laeuft = False
+    _takt()                                   # Vertragsmail hinaus, Server schlaeft
+    aufbau.plugin.laeuft = True
+    aufbau.mailfehler.append(smtplib.SMTPServerDisconnected("weg"))
+    _takt()                                   # freigeschaltet, Codemail gescheitert
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is not None and beleg.fertigmail_am is None
+    aufbau.mailfehler.clear()
+    with SessionLocal() as db:
+        zeile = db.query(AppSetting).filter_by(key=shop_service.EINSTELLUNG_GEHEIMNIS).one()
+        zeile.value = ai_secret_service.verschluessele(bytes(range(32)).hex())
+        db.commit()
+
+    _takt()
+
+    assert not [m for m in aufbau.mails if "Gutschein" in str(m["Subject"])]
+    beleg = _beleg()
+    assert beleg.fertigmail_am is None and "angehalten" in beleg.letzter_fehler
+
+
+# ------------------------------------------------------------------ Mitgliedschaft
+
+def _mitglieder(server_id):
+    from app.db.session import SessionLocal
+    from app.models.freimarken_mitgliedschaft import FreimarkenMitgliedschaft
+
+    with SessionLocal() as db:
+        zeilen = db.query(FreimarkenMitgliedschaft).filter_by(server_id=server_id).all()
+        for z in zeilen:
+            db.expunge(z)
+        return zeilen
+
+
+def _utc(wert):
+    return wert.replace(tzinfo=timezone.utc) if wert.tzinfo is None else wert
+
+
+def test_eine_mitgliedschaft_legt_zeilen_an_und_sendet_rechte(aufbau):
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="mitgliedschaft", artikel="foerderer_30",
+                       preis=1000, goldmark=0, tage=30, stufe="foerderer",
+                       rechte=sa.RECHTE_FOERDERER)
+    _takt()
+    _bezahlt(aufbau)
+    vorher = datetime.now(timezone.utc)
+
+    bericht = _takt()
+
+    assert bericht["fehler"] == [], bericht
+    zeilen = sorted(_mitglieder(aufbau.server_id), key=lambda z: z.zuschlag_name)
+    paare = [(z.zuschlag_name, z.zuschlag_zahl) for z in zeilen]
+    assert paare == [("gruppe", 1), ("parzellen", 2)]
+    for zeile in zeilen:
+        assert zeile.spieler_kennung == sa.BESCHENKT
+        assert zeile.zahlung_beleg == NUMMER and zeile.zahlung_herkunft == "PayPal (Shop)"
+        assert abs((_utc(zeile.bis) - vorher - timedelta(days=30)).total_seconds()) < 60
+    assert aufbau.plugin.befehle() == [
+        "lp user " + sa.BESCHENKT + " permission settemp " + knoten + " true 30d replace"
+        for knoten in ("freimarken.extra.parzellen.2", "freimarken.extra.gruppe.1",
+                       "freimarken.welt.vogtei")]
+    assert all(g["user_id"] == aufbau.user_id for g in aufbau.plugin.gesendet)
+    spiegel = sa.zeilen(aufbau.engine, "SELECT spieler, stufe FROM mitglieder_spiegel")
+    assert spiegel == [{"spieler": sa.BESCHENKT, "stufe": "foerderer"}]
+    beleg = _beleg()
+    assert beleg.rechte_gesetzt_am is not None and beleg.fertigmail_am is not None
+
+
+def test_eine_verlaengerung_haengt_die_tage_an(aufbau):
+    """Zweimal Foerderer: das zweite Ende = erstes Ende + 30 Tage, und die Rechtezeile
+    sendet die GESAMTDAUER mit 'replace' - sonst scheiterte sie an 'deny'."""
+    for nummer in (NUMMER, NUMMER_2):
+        sa.lege_bestellung(aufbau.engine, nummer, art="mitgliedschaft",
+                           artikel="foerderer_30", preis=1000, goldmark=0, tage=30,
+                           stufe="foerderer", rechte=sa.RECHTE_FOERDERER)
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _takt()
+    _bezahlt(aufbau, NUMMER_2)
+    aufbau.plugin.gesendet.clear()
+
+    _takt()
+
+    parzellen = sorted((z for z in _mitglieder(aufbau.server_id)
+                        if z.zuschlag_name == "parzellen"), key=lambda z: _utc(z.bis))
+    assert len(parzellen) == 2
+    abstand = _utc(parzellen[1].bis) - _utc(parzellen[0].bis)
+    assert abs((abstand - timedelta(days=30)).total_seconds()) < 60
+    assert _utc(parzellen[1].seit) < _utc(parzellen[0].bis), \
+        "seit = jetzt, nicht altes Ende - sonst gaelte die Zeile erst spaeter"
+    zeilen = aufbau.plugin.befehle()
+    assert len(zeilen) == 3
+    for zeile in zeilen:
+        teile = zeile.split(" ")
+        assert teile[-1] == "replace"
+        assert teile[-2] in ("60d", "59d", "1440h") or teile[-2].endswith("m"), zeile
+    vogtei = [z for z in zeilen if "welt.vogtei" in z][0]
+    assert vogtei.split(" ")[-2] in ("60d", "1440h") or vogtei.split(" ")[-2].endswith("m")
+
+
+def test_der_spiegel_zeigt_die_hoechste_laufende_stufe(aufbau):
+    """Zwei laufende Stufen entstehen im Shop nicht mehr - ein Stufenwechsel haelt an,
+    solange die erste laeuft. Von Hand schon; dann zeigt der Spiegel die hoechste und
+    wechselt von selbst, wenn sie endet."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="mitgliedschaft", artikel="foerderer_30",
+                       preis=1000, goldmark=0, tage=30, stufe="foerderer",
+                       rechte=sa.RECHTE_FOERDERER)
+    sa.lege_bestellung(aufbau.engine, NUMMER_2, art="mitgliedschaft", artikel="stifter_30",
+                       preis=2000, goldmark=0, tage=30, stufe="stifter",
+                       rechte=sa.RECHTE_STIFTER)
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _takt()
+    # Die Foerderzeit voruebergehend beendet, damit der Stifter durchgeht ...
+    with SessionLocal() as db:
+        foerderer = db.get(ShopBestellung, NUMMER)
+        ende = foerderer.mitglied_bis
+        foerderer.mitglied_bis = datetime.now(timezone.utc) - timedelta(minutes=1)
+        db.commit()
+    _bezahlt(aufbau, NUMMER_2)
+    _takt()
+    assert _beleg(NUMMER_2).freigeschaltet_am is not None
+    # ... und wieder eingesetzt: Jetzt laufen beide.
+    with SessionLocal() as db:
+        db.get(ShopBestellung, NUMMER).mitglied_bis = ende
+        db.commit()
+    _takt()
+
+    assert sa.zeilen(aufbau.engine, "SELECT stufe FROM mitglieder_spiegel") == [
+        {"stufe": "stifter"}]
+
+    # Die Stifterzeit ist vorbei - danach gilt die laufende Foerderzeit.
+    with SessionLocal() as db:
+        db.get(ShopBestellung, NUMMER_2).mitglied_bis = (datetime.now(timezone.utc)
+                                                         - timedelta(minutes=1))
+        db.commit()
+    _takt()
+
+    assert sa.zeilen(aufbau.engine, "SELECT stufe FROM mitglieder_spiegel") == [
+        {"stufe": "foerderer"}]
+
+
+# ------------------------------------------------------------------ Kaffeekasse, Storno
+
+def test_die_kaffeekasse_schaltet_nichts_frei(aufbau):
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="kaffeekasse", artikel="kaffeekasse",
+                       preis=300, goldmark=0)
+    _takt()
+    _bezahlt(aufbau)
+
+    _takt()
+
+    assert aufbau.plugin.befehle() == []
+    assert _beleg().freigeschaltet_am is not None
+    assert _stand(aufbau) == "freigeschaltet"
+    assert [m for m in aufbau.mails if "Danke" in str(m["Subject"])]
+
+
+def test_ein_storno_kommt_auf_der_seite_an(aufbau):
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    with SessionLocal() as db:
+        ok, satz = shop_service.storniere(db, NUMMER, aufbau.user_id)
+    assert ok, satz
+
+    _takt()
+
+    assert _stand(aufbau) == "storniert"
+    with SessionLocal() as db:
+        ok, _ = shop_service.bestaetige_zahlung(db, NUMMER, aufbau.user_id)
+    assert ok is False, "eine stornierte Bestellung wird nicht mehr bezahlt"
+
+
+def test_nach_der_vertragsmail_gibt_es_kein_storno(aufbau):
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.plugin.laeuft = False
+    _takt()
+    assert _beleg().vertragsmail_am is not None
+
+    with SessionLocal() as db:
+        ok, satz = shop_service.storniere(db, NUMMER, aufbau.user_id)
+
+    assert ok is False and "Vertragsbestaetigung" in satz
+
+
+def test_stornierte_belege_gehen_nach_der_frist(aufbau):
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import shop_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    with SessionLocal() as db:
+        shop_service.storniere(db, NUMMER, aufbau.user_id)
+        db.get(ShopBestellung, NUMMER).storniert_am = (
+            datetime.now(timezone.utc) - timedelta(days=shop_service.frist_storniert_tage() + 1))
+        db.commit()
+    _takt()
+    assert _beleg() is None, "nach der Frist geht der Beleg"
+    assert _stand(aufbau) == "storniert", "solange die Seite ihre Zeile hat, bleibt der Stand"
+
+    with aufbau.engine.begin() as verbindung:
+        verbindung.exec_driver_sql("DELETE FROM bestellungen")
+    _takt()
+    assert _stand(aufbau) is None
+
+
+# ------------------------------------------------------------------ Menue
+
+def test_der_menuezaehler_kommt_aus_dem_takt(aufbau):
+    from app.db.session import SessionLocal
+    from app.services import shop_service, shop_takt_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    sa.lege_bestellung(aufbau.engine, NUMMER_2)
+    _takt()
+    assert shop_takt_service.offene_bestellungen() == 2
+
+    with SessionLocal() as db:
+        shop_service.setze_takt(db, False)
+    _takt()
+    assert shop_takt_service.offene_bestellungen() is None, \
+        "ein ausgeschalteter Takt weiss die Zahl nicht - eine 0 waere eine Luege"
+
+
+def test_eine_abgelaufene_rechtezeile_geht_nicht_hinaus(aufbau):
+    """Lag der Server laenger als die Laufzeit still, ist das geplante Ende vorbei.
+    Eine Zeile mit der Dauer 0s geht dann nicht an die Konsole."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="mitgliedschaft", artikel="foerderer_30",
+                       preis=1000, goldmark=0, tage=30, stufe="foerderer",
+                       rechte=sa.RECHTE_FOERDERER)
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.plugin.laeuft = False
+    _takt()
+    with SessionLocal() as db:
+        beleg = db.get(ShopBestellung, NUMMER)
+        vorbei = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+        beleg.rechte_bis = json.dumps({k: vorbei for k in json.loads(beleg.rechte_bis)})
+        db.commit()
+    aufbau.plugin.laeuft = True
+    aufbau.plugin.gesendet.clear()
+
+    _takt()
+
+    assert aufbau.plugin.befehle() == []
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is None and "Rechtezeile" in beleg.letzter_fehler
+
+
+# ------------------------------------------------------- Reparaturrunde 1 (Teil C)
+
+def _mitglied_bestellen(aufbau, nummer, stufe, tage=30):
+    rechte = {"foerderer": sa.RECHTE_FOERDERER, "stifter": sa.RECHTE_STIFTER}[stufe]
+    sa.lege_bestellung(aufbau.engine, nummer, art="mitgliedschaft", artikel=stufe + "_30",
+                       preis=1000, goldmark=0, tage=tage, stufe=stufe, rechte=rechte)
+
+
+def _mails_an_kaeufer(aufbau, wort):
+    return [m for m in aufbau.mails
+            if _an(m) == sa.mailadresse("kaeufer") and wort in str(m["Subject"])]
+
+
+@pytest.mark.parametrize("erste,zweite", [("foerderer", "stifter"),
+                                          ("stifter", "foerderer")])
+def test_eine_andere_stufe_haelt_an_solange_die_erste_laeuft(aufbau, erste, zweite):
+    """R3: Eine andere Stufe beginnt erst nach dem Ende der laufenden. Angehalten wird
+    VOR der Vertragsmail - so laesst sich die Bestellung noch stornieren."""
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    _mitglied_bestellen(aufbau, NUMMER, erste)
+    _mitglied_bestellen(aufbau, NUMMER_2, zweite)
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _takt()
+    ende = _utc(_beleg(NUMMER).mitglied_bis)
+    assert _beleg(NUMMER).freigeschaltet_am is not None
+    _bezahlt(aufbau, NUMMER_2)
+    aufbau.plugin.gesendet.clear()
+    ntfy_vorher = len(aufbau.ntfy)
+
+    _takt()
+
+    beleg = _beleg(NUMMER_2)
+    assert beleg.letzter_fehler == ("Stufenwechsel: Stufe " + erste + " laeuft noch bis "
+                                    + ende.strftime("%d.%m.%Y %H:%M")
+                                    + " UTC - bitte von Hand klaeren.")
+    assert beleg.fehlversuche == GRENZE_VERSUCHE
+    assert beleg.freigeschaltet_am is None and beleg.fertigmail_am is None
+    assert beleg.vertragsmail_am is None and beleg.mitglied_bis is None
+    assert aufbau.plugin.gesendet == [], "keine Rechtezeile der zweiten Stufe"
+    assert not [z for z in _mitglieder(aufbau.server_id) if z.zahlung_beleg == NUMMER_2]
+    assert len(aufbau.ntfy) == ntfy_vorher + 1, "der Betreiber erfaehrt es"
+    with SessionLocal() as db:
+        ok, satz = shop_service.storniere(db, NUMMER_2, aufbau.user_id)
+    assert ok, satz
+
+
+def test_zwei_zugleich_bezahlte_stufen_kommen_nicht_beide_durch(aufbau):
+    """Auch eine Stufe, deren Plan schon steht und die nur auf den Server wartet, laeuft.
+    Zaehlte nur das Freigeschaltete, kaemen beide durch, sobald der Server erwacht."""
+    _mitglied_bestellen(aufbau, NUMMER, "foerderer")
+    _mitglied_bestellen(aufbau, NUMMER_2, "stifter")
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _bezahlt(aufbau, NUMMER_2)
+    aufbau.plugin.laeuft = False
+
+    _takt()
+
+    erster = _beleg(NUMMER)
+    assert erster.mitglied_bis is not None and erster.freigeschaltet_am is None
+    assert _beleg(NUMMER_2).letzter_fehler.startswith("Stufenwechsel: Stufe foerderer ")
+    assert not [z for z in _mitglieder(aufbau.server_id) if z.zahlung_beleg == NUMMER_2]
+
+    aufbau.plugin.laeuft = True
+    _takt()
+
+    assert _beleg(NUMMER).freigeschaltet_am is not None
+    assert _beleg(NUMMER_2).freigeschaltet_am is None
+    assert not [b for b in aufbau.plugin.befehle() if "parzellen.4" in b]
+
+
+def test_die_rechte_kommen_aus_der_bestellung_nicht_aus_dem_sortiment(aufbau):
+    """R4: Die Seite friert die Rechte mit der Bestellung ein (bestellungen.rechte). Das
+    Sortiment von JETZT nennt andere - geliefert wird, was bestellt wurde."""
+    sa.lege_artikel(aufbau.engine, "foerderer_30", art="mitgliedschaft",
+                    rechte=sa.RECHTE_STIFTER, preis=1000, tage=30, stufe="foerderer")
+    _mitglied_bestellen(aufbau, NUMMER, "foerderer")
+
+    _takt()
+
+    assert _beleg().rechte == sa.RECHTE_FOERDERER
+    _bezahlt(aufbau)
+    _takt()
+    paare = sorted((z.zuschlag_name, z.zuschlag_zahl) for z in _mitglieder(aufbau.server_id))
+    assert paare == [("gruppe", 1), ("parzellen", 2)]
+
+
+@pytest.mark.parametrize("art,felder,zeile", [
+    ("goldmark", {"artikel": "gold_5", "goldmark": 31}, "  Gutschrift:    31 Goldmark"),
+    ("gutschein", {"artikel": "gutschein_5", "goldmark": 31}, "  Gutschrift:    31 Goldmark"),
+    ("mitgliedschaft", {"artikel": "foerderer_30", "goldmark": 0, "tage": 45,
+                        "stufe": "foerderer", "rechte": sa.RECHTE_FOERDERER},
+     "  Laufzeit:      45 Tage, endet von selbst - kein Abo"),
+])
+def test_eingang_und_vertrag_nennen_was_gebucht_wird(aufbau, art, felder, zeile):
+    """R4: Gebucht wird nach den Spalten goldmark bzw. tage, nicht nach dem freien Text
+    in Name und Inhalt. Beide Mails nennen diese Zahl in einer eigenen Zeile."""
+    sa.lege_bestellung(aufbau.engine, NUMMER, art=art, **felder)
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.plugin.laeuft = False
+
+    _takt()
+
+    eingang = _mails_an_kaeufer(aufbau, "eingegangen")
+    vertrag = _mails_an_kaeufer(aufbau, "Vertragsbest")
+    assert len(eingang) == 1 and len(vertrag) == 1
+    for mail in (eingang[0], vertrag[0]):
+        zeilen = _text(mail).split(chr(10))
+        assert zeile in zeilen, zeilen[:14]
+        assert zeilen.index(zeile) == zeilen.index("  Inhalt:        Inhalt von "
+                                                    + felder["artikel"]) + 1
+
+
+def test_die_kaffeekasse_hat_keine_leere_zeile_fuer_das_gebuchte(aufbau):
+    """Die Kaffeekasse bucht nichts - ihre {gebucht}-Zeile entfaellt ganz."""
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="kaffeekasse", artikel="kaffeekasse",
+                       preis=300, goldmark=0)
+
+    _takt()
+
+    zeilen = _text(_mails_an_kaeufer(aufbau, "eingegangen")[0]).split(chr(10))
+    stelle = zeilen.index("  Inhalt:        Inhalt von kaffeekasse")
+    assert zeilen[stelle + 1].startswith("  Empfänger:"), zeilen[stelle:stelle + 3]
+    assert not any("{gebucht}" in z or "Gutschrift" in z for z in zeilen)
+
+
+def test_die_vertragsmail_nennt_das_erloeschen_einer_mitgliedschaft(aufbau):
+    """R6: Kaestchen (c) und die Zeile der Vertragsmail sagen, dass eine Mitgliedschaft
+    mit dem Ende ihrer Laufzeit vollstaendig erbracht ist (Paragraf 356 Abs. 4)."""
+    _mitglied_bestellen(aufbau, NUMMER, "foerderer")
+    _takt()
+    _bezahlt(aufbau)
+
+    _takt()
+
+    inhalt = _text(_mails_an_kaeufer(aufbau, "Vertragsbest")[0])
+    assert ("Eine Mitgliedschaft ist außerdem vollständig erbracht, wenn ihre Laufzeit "
+            "endet; damit erlischt dein Widerrufsrecht.") in inhalt
+
+
+def test_die_gutscheinmail_nennt_den_server_zum_einloesen(aufbau):
+    """R6: Wer den Code bekommt, muss wissen, WO er ihn einloest."""
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="gutschein", artikel="gutschein_5")
+    _takt()
+    _bezahlt(aufbau)
+
+    _takt()
+
+    inhalt = _text(_mails_an_kaeufer(aufbau, "Gutschein")[0])
+    assert "Löse ihn im Spiel auf dem Server stadt ein mit" in inhalt
+
+
+def test_ein_schlafender_server_kostet_weder_audit_noch_konsolenaufruf(aufbau):
+    """R7: Vor dem Senden fragt der Takt, ob der Prozess laeuft. Je Takt eine
+    Auditzeile verdraengte sonst ueber Nacht die echten Korrekturen aus dem Protokoll."""
+    from app.db.session import SessionLocal
+    from app.models.audit_log import AuditLog
+    from app.services import shop_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.plugin.laeuft = False
+
+    for _ in range(3):
+        _takt()
+
+    with SessionLocal() as db:
+        zahl = db.query(AuditLog).filter_by(action=shop_service.AKTION_FREISCHALTUNG).count()
+    assert zahl == 0
+    assert aufbau.plugin.gesendet == []
+    beleg = _beleg()
+    assert beleg.letzter_fehler.startswith("Wartet auf den Server") and beleg.fehlversuche == 0
+
+    aufbau.plugin.laeuft = True
+    _takt()
+
+    with SessionLocal() as db:
+        zeilen = [z.details for z in db.query(AuditLog).filter_by(
+            action=shop_service.AKTION_FREISCHALTUNG)]
+    assert len(zeilen) == 1 and NUMMER in zeilen[0]
+    assert _beleg().freigeschaltet_am is not None
+
+
+def test_ein_herabgestufter_bestaetiger_haelt_an_und_ein_super_admin_gibt_frei(aufbau):
+    """R7: Die Stufenpruefung lehnt den Bestaetiger ab - das ist kein Warten, sondern ein
+    Anhalten mit Meldung. 'Erneut versuchen' macht den Klickenden zum Bestaetiger."""
+    from app.db.session import SessionLocal
+    from app.models.audit_log import AuditLog
+    from app.models.user import User
+    from app.services import shop_service
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    with SessionLocal() as db:
+        db.get(User, aufbau.user_id).role = "admin"
+        db.commit()
+        zweite = _nutzer(db, "super_admin", "zweite").id
+    ntfy_vorher = len(aufbau.ntfy)
+
+    _takt()
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.fehlversuche == GRENZE_VERSUCHE and beleg.freigeschaltet_am is None
+    assert beleg.letzter_fehler.startswith("Der Bestaetiger darf die Freischaltung nicht "
+                                           "mehr senden (")
+    assert "Super-Admin" in beleg.letzter_fehler
+    assert aufbau.plugin.gesendet == []
+    assert len(aufbau.ntfy) == ntfy_vorher + 1, "einmal gemeldet, nicht jeden Takt"
+    with SessionLocal() as db:
+        assert db.query(AuditLog).filter_by(action="server.console_command_denied").count() == 0
+
+    with SessionLocal() as db:
+        ok, satz = shop_service.erneut_versuchen(db, NUMMER, zweite)
+    assert ok, satz
+    assert _beleg().bezahlt_von_user_id == zweite
+    _takt()
+
+    assert _beleg().freigeschaltet_am is not None
+    assert [g["user_id"] for g in aufbau.plugin.gesendet] == [zweite]
+
+
+def test_ein_storno_wartet_auf_die_laufende_vertragsmail(aufbau, monkeypatch):
+    """R7: Waehrend die Vertragsbestaetigung hinausgeht, wartet ein Storno am Schloss -
+    und trifft danach keine Zeile mehr. Ohne Schloss stuende die Bestellung storniert da,
+    und der Kaeufer haette trotzdem die Vertragsmail."""
+    import threading
+
+    from app.db.session import SessionLocal
+    from app.services import meldung_service, shop_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.plugin.laeuft = False
+    bisher = meldung_service._smtp_senden
+    ergebnis: dict = {}
+    faeden: list = []
+
+    def storno():
+        with SessionLocal() as db:
+            ergebnis["storno"] = shop_service.storniere(db, NUMMER, aufbau.user_id)
+
+    def mail_mit_storno(host, port, verfahren, benutzer, kennwort, nachricht):
+        if "Vertragsbest" in str(nachricht["Subject"]) and not faeden:
+            faden = threading.Thread(target=storno, daemon=True)
+            faeden.append(faden)
+            faden.start()
+            faden.join(timeout=1.0)
+            ergebnis["wartete"] = faden.is_alive()
+        bisher(host, port, verfahren, benutzer, kennwort, nachricht)
+
+    monkeypatch.setattr(meldung_service, "_smtp_senden", mail_mit_storno)
+
+    _takt()
+    faeden[0].join(timeout=10)
+
+    assert ergebnis["wartete"] is True, "das Storno wartet, solange die Mail hinausgeht"
+    assert ergebnis["storno"][0] is False and "Vertragsbestaetigung" in ergebnis["storno"][1]
+    beleg = _beleg()
+    assert beleg.vertragsmail_am is not None and beleg.storniert_am is None
+
+
+def test_erneut_versuchen_hebt_eine_einlese_sperre_nur_auf_wenn_sie_jetzt_besteht(
+        aufbau, monkeypatch):
+    """R7: 'Nicht bearbeitet' wird nur aufgehoben, wenn der Beleg die Pruefung beim
+    Einlesen jetzt besteht - ein Klick macht aus einer unbekannten Stufe keine bekannte."""
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="mitgliedschaft", artikel="zauber_30",
+                       preis=1000, goldmark=0, tage=30, stufe="zauberer",
+                       rechte=sa.RECHTE_FOERDERER)
+    _takt()
+    vorher = _beleg()
+    assert vorher.letzter_fehler == "Nicht bearbeitet: Die Stufe der Mitgliedschaft ist unbekannt."
+    assert vorher.fehlversuche == GRENZE_VERSUCHE
+
+    with SessionLocal() as db:
+        ok, satz = shop_service.erneut_versuchen(db, NUMMER, aufbau.user_id)
+
+    assert (ok, satz) == (False, "Weiterhin nicht bearbeitet: Die Stufe der Mitgliedschaft "
+                                 "ist unbekannt.")
+    nachher = _beleg()
+    assert (nachher.fehlversuche, nachher.letzter_fehler) == (GRENZE_VERSUCHE,
+                                                              vorher.letzter_fehler)
+    _takt()
+    assert aufbau.mails == [] and aufbau.ntfy == [], "weiter nie gemeldet"
+
+    monkeypatch.setattr(shop_service, "stufen", lambda: ["foerderer", "stifter", "zauberer"])
+    with SessionLocal() as db:
+        ok, satz = shop_service.erneut_versuchen(db, NUMMER, aufbau.user_id)
+    assert ok, satz
+    assert (_beleg().fehlversuche, _beleg().letzter_fehler) == (0, "")
+
+
+def test_eine_unbekannte_art_wird_weder_bestaetigt_noch_freigeschaltet(aufbau):
+    """R7: Eine Art, die der Takt nicht kennt, galt als 'nichts zu liefern' - mit
+    Vertragsmail und 'freigeschaltet'. Jetzt haelt sie vor der Vertragsmail an (C5):
+    gemeldet, und zwar EINMAL - nur vermerkt stuende sie jeden Takt wieder da, und der
+    Betreiber erfuhre nie davon."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    jetzt = datetime.now(timezone.utc)
+    with SessionLocal() as db:
+        db.add(ShopBestellung(
+            nummer=NUMMER, spieler=sa.KAEUFER, empfaenger=sa.BESCHENKT,
+            empfaenger_name="Bertha", artikel="zauber", art="zauber", name="Zauber",
+            inhalt="Zauber", preis_cent=500, mail=sa.mailadresse("kaeufer"),
+            fassung=FASSUNG, eingang_mail_am=jetzt, gemeldet_am=jetzt, bezahlt_am=jetzt,
+            bezahlt_von_user_id=aufbau.user_id))
+        db.commit()
+
+    bericht = _takt()
+    _takt()
+
+    assert bericht["fehler"] == [], bericht
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is None and beleg.vertragsmail_am is None
+    assert beleg.letzter_fehler.startswith("Die Art 'zauber' kennt der Takt nicht")
+    assert beleg.fehlversuche == GRENZE_VERSUCHE, "angehalten"
+    assert len(aufbau.ntfy) == 1, "gemeldet - einmal, nicht jeden Takt"
+    assert [_an(m) for m in aufbau.mails] == [sa.mailadresse("betreiber")], (
+        "nur die Meldung an den Betreiber, keine Mail an den Kaeufer")
+    assert aufbau.plugin.gesendet == []
+
+
+def test_ein_beleg_ohne_gutschrift_haelt_an(aufbau):
+    """R7 (plugin-3): Das Plugin legt ERST den Beleg an und bucht DANN. Wirft die Buchung,
+    steht ein Beleg ohne Gold da - der Takt sieht das an goldbuchungen und haelt an,
+    statt 'freigeschaltet' zu mailen. Eine Gutschrift desselben Betrags von gestern
+    zaehlt nicht (sie liegt weit vor dem Fenster UHRENSPIEL); eine von Hand nachgebuchte
+    (freimarken goldgeld) schon. Eine Gutschrift INNERHALB des Fensters, die zu einem
+    anderen Beleg gehoert, haelt test_eine_gutschrift_zaehlt_nur_fuer_einen_beleg."""
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    aufbau.plugin.bucht = False
+    aufbau.plugin.buche(sa.BESCHENKT, 25, "goldkauf",
+                        datetime.now(timezone.utc) - timedelta(days=1))
+    ntfy_vorher = len(aufbau.ntfy)
+
+    _takt()          # gesendet, der Beleg steht, die Gutschrift fehlt: noch kein Anhalten
+
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is None and beleg.fehlversuche == 0
+    assert beleg.letzter_fehler.startswith("Gesendet, der Beleg steht beim Plugin")
+
+    _takt()          # im naechsten Takt: angehalten und gemeldet
+
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is None and beleg.fertigmail_am is None
+    assert beleg.fehlversuche == GRENZE_VERSUCHE
+    assert "keine Gutschrift ueber 25 Goldmark (Beleg ohne Gold)" in beleg.letzter_fehler
+    assert len(aufbau.ntfy) == ntfy_vorher + 1
+    assert not _mails_an_kaeufer(aufbau, "Freigeschaltet")
+    assert len(aufbau.plugin.befehle()) == 1, "nicht noch einmal gesendet"
+
+    aufbau.plugin.buche(sa.BESCHENKT, 25, "betreiber_goldgutschrift")
+    with SessionLocal() as db:
+        ok, satz = shop_service.erneut_versuchen(db, NUMMER, aufbau.user_id)
+    assert ok, satz
+    _takt()
+
+    assert _beleg().freigeschaltet_am is not None
+    assert len(_mails_an_kaeufer(aufbau, "Freigeschaltet")) == 1
+
+
+# ------------------------------------------------------- Reparaturrunde 2 (Teil C)
+
+def test_eine_gutschrift_zaehlt_nur_fuer_einen_beleg(monkeypatch):
+    """nC-1: Eine Buchung zeigt auf keine Bestellung. Zwei Belege ueber denselben Betrag
+    fuer denselben Spieler kurz nacheinander, aber nur EINE Gutschrift: Der zweite ist
+    nicht gebucht - die Buchung des ersten liegt in seinem Fenster und zaehlte sonst
+    fuer ihn. Kommt seine eigene dazu, ist er gebucht; eine von gestern zaehlt nie."""
+    from app.services import shop_takt_service as takt
+
+    sa.baue_seite(monkeypatch)          # der Zeitwandler fuer sqlite3
+    plugin = sa.Plugin(monkeypatch)
+    a = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(minutes=10)
+    b = a + timedelta(seconds=2)
+
+    def beleg(nummer, spieler, wann):
+        plugin.db.execute("INSERT INTO freischaltungen VALUES (?, 'gold', ?, NULL, 25, ?)",
+                          (nummer, spieler, sa.zeit_text(wann)))
+        plugin.db.commit()
+        return plugin.db.execute("SELECT bestellung, art, spieler, code_hash, goldmark, am "
+                                 "FROM freischaltungen WHERE bestellung = ?",
+                                 (nummer,)).fetchone()
+
+    def vorhanden(zeile):
+        return dict(zip(("bestellung", "art", "spieler", "code_hash", "goldmark", "am"),
+                        zeile))
+
+    beleg_a = vorhanden(beleg(NUMMER, sa.BESCHENKT, a))
+    plugin.buche(sa.BESCHENKT, 25, "goldkauf", a + timedelta(milliseconds=5))
+    assert takt._gold_gebucht(None, beleg_a) is True
+
+    beleg_b = vorhanden(beleg(NUMMER_2, sa.BESCHENKT, b))     # die Buchung B warf
+    assert takt._gold_gebucht(None, beleg_b) is False, "die Gutschrift von A zaehlt fuer B"
+
+    plugin.buche(sa.BESCHENKT, 25, "goldkauf", b + timedelta(milliseconds=5))
+    assert takt._gold_gebucht(None, beleg_b) is True
+
+    plugin.buche(sa.KAEUFER, 25, "goldkauf", a - timedelta(days=1))
+    beleg_c = vorhanden(beleg("FM-CDEFGHJK", sa.KAEUFER, a))
+    assert takt._gold_gebucht(None, beleg_c) is False, "die Gutschrift von gestern"
+
+
+def _von_hand(aufbau, zahl, bis):
+    """Eine von Hand eingetragene Mitgliedschaft parzellen.<zahl> fuer den Beschenkten."""
+    from app.db.session import SessionLocal
+    from app.services import freimarken_mitglied_service as fms
+
+    with SessionLocal() as db:
+        fms.lege_an(db, server_id=aufbau.server_id, spieler_kennung=sa.BESCHENKT,
+                    spieler_name="Bertha", zuschlag_name="parzellen", zuschlag_zahl=zahl,
+                    seit=datetime.now(timezone.utc) - timedelta(days=1), bis=bis,
+                    grund="von Hand in der Probe")
+
+
+@pytest.mark.parametrize("bis_in_tagen", [90, None])
+def test_eine_von_hand_eingetragene_andere_stufe_haelt_an(aufbau, bis_in_tagen):
+    """nC-3: Von Hand eingetragen parzellen.4 (Stifter), im Shop Foerderer (parzellen.2)
+    bezahlt - das Plugin nimmt die hoechste Zahl, die bezahlten Tage wirkten bis zum
+    Ende der Handzeile nicht, bei einer unbefristeten nie. Angehalten VOR der
+    Vertragsmail; stornieren geht noch."""
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    bis = None if bis_in_tagen is None else (
+        datetime.now(timezone.utc).replace(second=0, microsecond=0)
+        + timedelta(days=bis_in_tagen))
+    _von_hand(aufbau, 4, bis)
+    _mitglied_bestellen(aufbau, NUMMER, "foerderer")
+    _takt()
+    _bezahlt(aufbau)
+    ntfy_vorher = len(aufbau.ntfy)
+
+    _takt()
+
+    beleg = _beleg()
+    ende = "unbefristet" if bis is None else "bis " + bis.strftime("%d.%m.%Y %H:%M") + " UTC"
+    assert beleg.letzter_fehler == ("Stufenwechsel: von Hand eingetragen parzellen.4 laeuft "
+                                    "noch " + ende + " - bitte von Hand klaeren.")
+    assert beleg.fehlversuche == GRENZE_VERSUCHE
+    assert beleg.vertragsmail_am is None and beleg.freigeschaltet_am is None
+    assert aufbau.plugin.gesendet == [], "keine Rechtezeile"
+    assert not [z for z in _mitglieder(aufbau.server_id) if z.zahlung_beleg == NUMMER]
+    assert len(aufbau.ntfy) == ntfy_vorher + 1, "der Betreiber erfaehrt es"
+    with SessionLocal() as db:
+        ok, satz = shop_service.storniere(db, NUMMER, aufbau.user_id)
+    assert ok, satz
+
+
+def test_eine_von_hand_eingetragene_gleiche_stufe_wird_verlaengert(aufbau):
+    """nC-3, Gegenprobe: Eine Handzeile parzellen.2 ist dieselbe Stufe - Foerderer haengt
+    seine Tage an ihr Ende, wie bisher. Eine ABGELAUFENE Handzeile parzellen.4 haelt
+    nichts an."""
+    jetzt = datetime.now(timezone.utc)
+    _von_hand(aufbau, 2, jetzt + timedelta(days=10))
+    _von_hand(aufbau, 4, jetzt - timedelta(minutes=1))
+    _mitglied_bestellen(aufbau, NUMMER, "foerderer")
+    _takt()
+    _bezahlt(aufbau)
+
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is not None, beleg.letzter_fehler
+    neu = [z for z in _mitglieder(aufbau.server_id)
+           if z.zahlung_beleg == NUMMER and z.zuschlag_name == "parzellen"]
+    assert [z.zuschlag_zahl for z in neu] == [2]
+    soll = jetzt + timedelta(days=40)
+    assert abs((_utc(neu[0].bis) - soll).total_seconds()) < 60
+
+
+def test_die_mail_sagt_bei_einem_tag_tag(aufbau):
+    """C4: Bei einem Tag die Einzahl - wie die Uebersicht der Seite; ab zwei 'Tage'."""
+    for nummer, tage in ((NUMMER, 1), (NUMMER_2, 2)):
+        sa.lege_bestellung(aufbau.engine, nummer, art="mitgliedschaft",
+                           artikel="foerderer_30", preis=1000, goldmark=0, tage=tage,
+                           stufe="foerderer", rechte=sa.RECHTE_FOERDERER)
+
+    _takt()
+
+    for nummer, zeile in ((NUMMER, "  Laufzeit:      1 Tag, endet von selbst - kein Abo"),
+                          (NUMMER_2, "  Laufzeit:      2 Tage, endet von selbst - kein Abo")):
+        mails = [m for m in _mails_an_kaeufer(aufbau, "eingegangen")
+                 if nummer in str(m["Subject"])]
+        assert len(mails) == 1, nummer
+        assert zeile in _text(mails[0]).split(chr(10)), nummer

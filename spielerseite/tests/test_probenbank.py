@@ -20,12 +20,28 @@ from spielerseite.tests.probenbank import EigenesSchema, Probenbank, fuer_sqlite
 def test_die_eigenen_tabellen_kommen_aus_den_schemaschritten(monkeypatch):
     eigen = EigenesSchema()
     assert eigen.spalten == {
+        "bestellstand": ["nummer", "zustand", "bezahlt_am", "freigeschaltet_am", "geaendert_am"],
+        "bestellungen": ["nummer", "spieler", "empfaenger", "empfaenger_name", "artikel", "art",
+                         "name", "inhalt", "preis_cent", "goldmark", "tage", "stufe", "rechte",
+                         "mail", "fassung", "zustimmung_beginn", "zustimmung_erloeschen",
+                         "zustimmung_alter", "angelegt_am"],
         "eingeloeste_codes": ["code_hash", "spieler", "eingeloest_am"],
+        "mitglieder_spiegel": ["spieler", "stufe", "bis"],
         "schema_stand": ["schritt", "erledigt"],
+        "shop_einstellungen": ["schluessel", "offen", "paypal_link", "qr_png", "qr_geaendert_am",
+                               "bearbeitungszeit", "monatskosten_cent", "max_offene",
+                               "kaffee_min_cent", "kaffee_max_cent", "fassung", "postfach_bereit",
+                               "betreiber_name", "betreiber_anschrift", "betreiber_mail",
+                               "betreiber_telefon", "geaendert_am"],
+        "shop_sortiment": ["artikel", "art", "name", "inhalt", "preis_cent", "goldmark", "tage",
+                           "stufe", "rechte", "verschenkbar", "aktiv", "reihenfolge",
+                           "geaendert_am"],
         "sitzungen": ["token_hash", "spieler", "angelegt_am", "zuletzt_am"],
     }
-    assert eigen.schluessel == {"eingeloeste_codes": "code_hash", "schema_stand": "schritt",
-                                "sitzungen": "token_hash"}
+    assert eigen.schluessel == {"bestellstand": "nummer", "bestellungen": "nummer",
+                                "eingeloeste_codes": "code_hash", "mitglieder_spiegel": "spieler",
+                                "schema_stand": "schritt", "shop_einstellungen": "schluessel",
+                                "shop_sortiment": "artikel", "sitzungen": "token_hash"}
     # Ein neuer Schritt der Seite kommt von selbst mit - es gibt keine zweite Liste.
     neu = ("CREATE TABLE IF NOT EXISTS merkzettel (\n  nummer INT NOT NULL,\n"
            "  text CHAR(10) NOT NULL,\n  PRIMARY KEY (nummer),\n  KEY ix_text (text)\n"

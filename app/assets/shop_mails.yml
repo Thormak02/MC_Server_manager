@@ -1,0 +1,174 @@
+# Mailtexte des Shops (Plan 12b.7) - Betreff und Rumpf jeder Mail, die der Manager
+# verschickt, und die Meldungen an den Betreiber.
+#
+# PLATZHALTER stehen in geschweiften Klammern und werden nur durch Werte aus der
+# Bestellung oder den Shop-Einstellungen ersetzt - nie durch Programmtext. Ein
+# unbekannter Platzhalter bleibt stehen, wie er ist. Verfuegbar sind:
+#   {nummer} {artikel} {inhalt} {art} {betrag} {empfaenger} {goldmark} {tage}
+#   {tage_wort} {bis} {bearbeitungszeit} {betreiber_name} {zahllink} {code} {server}
+#   {fassung} {gebucht} {zustimmungen} {rechtstexte}
+# {code} und {server} (der Server, auf dem der Gutschein eingeloest wird) gibt es nur
+# in der Mail "freigeschaltet" eines Gutscheins.
+#
+# EINE ZEILE, DIE NUR AUS EINEM PLATZHALTER BESTEHT, entfaellt, wenn sein Wert leer ist
+# - so steht bei der Kaffeekasse keine leere {gebucht}-Zeile in der Mail.
+#
+# DIE RECHTSTEXTE STEHEN NICHT HIER. Die Vertragsbestaetigung haengt mit {rechtstexte}
+# dieselben Dateien an, die die Seite zeigt: spielerseite/recht/<fassung>/ der Fassung,
+# die in der Bestellung gespeichert ist. Ein zweiter Rechtstext im Manager liefe
+# auseinander.
+#
+# ntfy bekommt NUR den Titel und den Text unter "meldung" - ohne Mailadresse, ohne
+# Namen und ohne Code. ntfy.sh ist ein fremder Dienst.
+
+art_namen:
+  goldmark: "Goldmark"
+  gutschein: "Gutschein"
+  mitgliedschaft: "Mitgliedschaft"
+  kaffeekasse: "Kaffeekasse"
+
+# Die Zeile {gebucht} in Eingangs- und Vertragsmail: das, wonach GEBUCHT wird - die
+# Goldmark bzw. die Tage aus der Bestellung, nicht der freie Text in Name und Inhalt.
+# Die Kaffeekasse bucht nichts; ihre Zeile bleibt leer und entfaellt.
+gebucht:
+  goldmark: "Gutschrift:    {goldmark} Goldmark"
+  gutschein: "Gutschrift:    {goldmark} Goldmark"
+  mitgliedschaft: "Laufzeit:      {tage} {tage_wort}, endet von selbst - kein Abo"
+  kaffeekasse: ""
+
+# {tage_wort}: "eins" bei genau einem Tag, sonst "mehr" - "1 Tag", "30 Tage".
+tage_wort:
+  eins: "Tag"
+  mehr: "Tage"
+
+eingang:
+  betreff: "Deine Bestellung {nummer} ist eingegangen"
+  text: |
+    Hallo,
+
+    deine Bestellung ist bei uns eingegangen:
+
+      Bestellnummer: {nummer}
+      Artikel:       {artikel}
+      Inhalt:        {inhalt}
+      {gebucht}
+      Empfänger:     {empfaenger}
+      Preis:         {betrag}
+
+    Diese Mail bestätigt nur den Eingang. Sie ist noch keine Annahme deiner
+    Bestellung - angenommen ist sie, sobald wir sie freischalten.
+
+    Bitte zahle {betrag} per PayPal:
+      {zahllink}
+    und schreibe die Bestellnummer {nummer} in die Mitteilung. Ohne die Nummer
+    können wir die Zahlung nicht zuordnen.
+
+    Nach Eingang der Zahlung schalten wir {bearbeitungszeit} frei.
+
+    Gemäß Paragraf 19 UStG wird keine Umsatzsteuer berechnet.
+
+    Viele Grüße
+    {betreiber_name}
+
+vertrag:
+  betreff: "Vertragsbestätigung zu deiner Bestellung {nummer}"
+  text: |
+    Hallo,
+
+    deine Zahlung für die Bestellung {nummer} ist eingegangen. Hier ist die
+    Bestätigung deines Vertrags mit allen Bedingungen, wie sie bei deiner
+    Bestellung galten (Fassung {fassung}).
+
+      Bestellnummer: {nummer}
+      Artikel:       {artikel}
+      Inhalt:        {inhalt}
+      {gebucht}
+      Empfänger:     {empfaenger}
+      Preis:         {betrag}
+
+    Bei der Bestellung hast du erklärt:
+    {zustimmungen}
+
+    Die Freischaltung folgt in Kürze; du bekommst dazu eine eigene Mail.
+
+    Gemäß Paragraf 19 UStG wird keine Umsatzsteuer berechnet.
+
+    Viele Grüße
+    {betreiber_name}
+
+    ------------------------------------------------------------------
+    {rechtstexte}
+
+# Je eine Zeile je Kaestchen, das der Kaeufer angekreuzt hat. Kaestchen (a), die
+# Kenntnisnahme von AGB und Widerrufsbelehrung, ist Voraussetzung jeder Bestellung und
+# steht darum immer da.
+zustimmungen:
+  kenntnis: "- Du hast die AGB und die Widerrufsbelehrung zur Kenntnis genommen."
+  beginn: "- Du hast ausdrücklich zugestimmt, dass wir vor Ablauf der Widerrufsfrist mit der Ausführung des Vertrags beginnen."
+  erloeschen: "- Du hast bestätigt, dass du weißt: Bei digitalen Inhalten erlischt dein Widerrufsrecht mit dem Beginn der Ausführung; bei einer Mitgliedschaft schuldest du bei einem Widerruf anteiligen Wertersatz. Eine Mitgliedschaft ist außerdem vollständig erbracht, wenn ihre Laufzeit endet; damit erlischt dein Widerrufsrecht."
+  alter: "- Du hast bestätigt, dass du volljährig bist oder deine Erziehungsberechtigten einverstanden sind."
+
+freigeschaltet:
+  goldmark:
+    betreff: "Freigeschaltet: {nummer}"
+    text: |
+      Hallo,
+
+      deine Bestellung {nummer} ist freigeschaltet: {inhalt}
+      Die Goldmark stehen auf dem Konto von {empfaenger}.
+
+      Viele Grüße
+      {betreiber_name}
+  gutschein:
+    betreff: "Dein Gutschein zur Bestellung {nummer}"
+    text: |
+      Hallo,
+
+      deine Bestellung {nummer} ist freigeschaltet. Dein Gutscheincode:
+
+        {code}
+
+      Löse ihn im Spiel auf dem Server {server} ein mit
+        /gutschein {code}
+      Er verfällt nicht. Gib ihn nur an jemanden weiter, dem du ihn schenken willst -
+      wer den Code kennt, kann ihn einlösen.
+
+      Viele Grüße
+      {betreiber_name}
+  mitgliedschaft:
+    betreff: "Freigeschaltet: {nummer}"
+    text: |
+      Hallo,
+
+      deine Bestellung {nummer} ist freigeschaltet: {inhalt}
+      Sie gilt für {empfaenger} bis {bis} (UTC) und endet von selbst - es gibt kein
+      Abo und nichts zu kündigen.
+
+      Viele Grüße
+      {betreiber_name}
+  kaffeekasse:
+    betreff: "Danke für deinen Beitrag ({nummer})"
+    text: |
+      Hallo,
+
+      dein Beitrag von {betrag} zur Kaffeekasse ist angekommen. Danke!
+
+      Viele Grüße
+      {betreiber_name}
+
+# Meldungen an den Betreiber - per Mail an das eingestellte Postfach UND per ntfy.
+meldung:
+  neu:
+    titel: "Neue Bestellung {nummer}"
+    text: "Neue Bestellung {nummer}: {art}, {betrag}"
+  angehalten:
+    titel: "Freischaltung angehalten: {nummer}"
+    text: "Die Freischaltung von {nummer} ({art}, {betrag}) ist angehalten. Bitte im Manager unter Bestellungen nachsehen."
+
+test:
+  mail_betreff: "Testmail des MC Server Managers"
+  mail_text: |
+    Diese Mail kommt aus den Shop-Einstellungen des MC Server Managers.
+    Ist sie angekommen, ist das Postfach bereit.
+  ntfy_titel: "Test des MC Server Managers"
+  ntfy_text: "Diese Meldung kommt aus den Shop-Einstellungen. Ist sie angekommen, ist ntfy bereit."

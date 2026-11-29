@@ -6,6 +6,8 @@ from threading import RLock
 
 from fastapi import WebSocket
 
+from app.services.log_maske import schwaerze_befehlszeile
+
 
 @dataclass(frozen=True)
 class WebSocketSubscription:
@@ -28,7 +30,11 @@ class ConsoleService:
         self._lock = RLock()
 
     def _normalize_line(self, line: str) -> str:
-        clean = line.rstrip("\r\n")
+        # Geschwaerzt wird HIER, nicht beim Aufrufer: Puffer, Websocket und alles, was
+        # spaeter aus dem Puffer liest (Konsolenseite, Logseite, KI), sehen dieselbe
+        # Zeile. Ein Gutscheincode, den Paper als Befehlszeile ausgibt, kommt so in
+        # keinen davon.
+        clean = schwaerze_befehlszeile(line.rstrip("\r\n"))
         timestamp = datetime.now().strftime("%H:%M:%S")
         return f"[{timestamp}] {clean}"
 

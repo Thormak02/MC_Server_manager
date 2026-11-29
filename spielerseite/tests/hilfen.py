@@ -35,6 +35,9 @@ FREMD = "https://boese.probe"
 # Ein fester Zeitpunkt (UTC). Keine Probe hängt an der echten Uhr.
 START = datetime(2026, 3, 10, 14, 30, 0, tzinfo=timezone.utc)
 
+# Der Schlüssel der Nummernzeichen in den Proben (sonst zieht ihn jeder Lauf selbst).
+PROBE_SCHLUESSEL = bytes(range(32))
+
 SPIELER_A = "11111111-aaaa-4aaa-8aaa-111111111111"
 SPIELER_B = "22222222-bbbb-4bbb-8bbb-222222222222"
 
@@ -161,6 +164,12 @@ def einstellungen(**anders: Any) -> Einstellungen:
         ranglisten_plaetze=50,
         listen_hoechstens=500,
         wolkenwelt="wolkenwerder",
+        # Ein Ordner, den es nicht gibt: Wer Rechtstexte braucht, legt sie in tmp_path an
+        # (shophilfen.rechtsordner) - nie die echten unter spielerseite/recht/.
+        recht_ordner=Path("gibt") / "es" / "keine" / "rechtstexte",
+        stornierte_loeschen_tage=40,
+        abzeichen_namen={"foerderer": "Förderer", "stifter": "Stifter"},
+        abzeichen_ausgeblendet=frozenset(),
     )
     werte.update(anders)
     return Einstellungen(_env_file=None, **werte)
@@ -185,12 +194,14 @@ class Aufbau:
                           raise_server_exceptions=fehler_durchreichen)
 
 
-def baue(*, uhr: Uhr | None = None, quelle: Any = None, **anders: Any) -> Aufbau:
-    """Die App mit fester Uhr. ``quelle`` ist die Attrappe - oder eine ``Probenbank``."""
+def baue(*, uhr: Uhr | None = None, quelle: Any = None, schluessel: bytes = PROBE_SCHLUESSEL,
+         **anders: Any) -> Aufbau:
+    """Die App mit fester Uhr und festem Schlüssel. ``quelle`` ist die Attrappe - oder eine
+    ``Probenbank``."""
     uhr = uhr or Uhr()
     quelle = quelle if quelle is not None else Attrappe()
     e = einstellungen(**anders)
-    app = create_app(e, quelle=quelle, uhr=uhr)
+    app = create_app(e, quelle=quelle, uhr=uhr, schluessel=schluessel)
     client = TestClient(app, base_url="https://testserver", follow_redirects=False)
     return Aufbau(app=app, client=client, quelle=quelle, uhr=uhr, einstellungen=e)
 

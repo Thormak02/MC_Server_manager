@@ -14,6 +14,7 @@ from app.models.server import Server
 from app.schemas.file_editor import FileReadResponse
 from app.services import yaml_assistant_service
 from app.services import properties_service
+from app.services.log_maske import ist_protokolldatei, schwaerze_befehlszeile
 
 
 # Reihenfolge, in der die bekannten Dateien im Serverordner angezeigt werden - die am
@@ -222,9 +223,25 @@ def list_files(server: Server, max_files: int = 500) -> list[str]:
     return sorted(found, key=_rang)
 
 
+def ist_serverprotokoll(server: Server, aufgeloest: Path) -> bool:
+    """Traegt diese Datei Serverausgabe (logs/, crash-reports/, *.log)?
+
+    Gefragt wird mit dem AUFGELOESTEN Pfad: Die Dateiansicht nimmt jeden Pfad im
+    Serverordner, also auch ``logs/latest.log`` - und dann waere die Schwaerzung der
+    Logseite einen Umweg weit umgangen.
+    """
+    try:
+        relativ = aufgeloest.relative_to(_server_base_path(server)).as_posix()
+    except ValueError:
+        relativ = aufgeloest.name
+    return ist_protokolldatei(relativ)
+
+
 def read_text_file(server: Server, relative_path: str) -> FileReadResponse:
     resolved = validate_server_relative_path(server, relative_path)
     content = resolved.read_text(encoding="utf-8", errors="replace")
+    if ist_serverprotokoll(server, resolved):
+        content = schwaerze_befehlszeile(content)
     return FileReadResponse(
         relative_path=relative_path.replace("\\", "/"),
         content=content,

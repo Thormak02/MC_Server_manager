@@ -12,16 +12,19 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Annotated, Any
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 WURZEL = Path(__file__).resolve().parent.parent
 DATENORDNER = WURZEL / "data" / "spielerseite"
 
 _MUSTER_SCHEMA = re.compile(r"^[A-Za-z0-9_]{1,64}$")
+# Eine Spielerkennung, wie sie in mitglieder_spiegel steht: UUID, klein, mit Strichen.
+_MUSTER_KENNUNG = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
 def herkunft_von(adresse: str | None) -> str | None:
@@ -125,6 +128,40 @@ class Einstellungen(BaseSettings):
     # passen. Die Rangliste im Spiel fragt nach Welt UND Art, und die Seite tut dasselbe.
     wolkenwelt: str = "wolkenwerder"
 
+    # --- Shop ohne Abo (Plan 12b.7) ----------------------------------------------------
+    # Die Rechtstexte: je freigegebene Fassung ein Ordner ``<recht_ordner>/<fassung>/``,
+    # der Entwurf in ``<recht_ordner>/entwurf/``. Die Proben setzen einen eigenen Ordner.
+    recht_ordner: Path = WURZEL / "spielerseite" / "recht"
+    # So lange nach der Stornierung bleibt eine NIE bezahlte Bestellung in der Datenbank der
+    # Seite; danach löscht sie der Takt (aufraeumen.py). Bezahlte bleiben (Aufbewahrung).
+    stornierte_loeschen_tage: int = Field(default=30, gt=0)
+    # Das Wort für ein Abzeichen je Stufe der Mitgliedschaft; fehlt eine, gilt die Stufe
+    # mit großem Anfang.
+    abzeichen_namen: dict[str, str] = Field(
+        default_factory=lambda: {"foerderer": "Förderer", "stifter": "Stifter"})
+    # Spielerkennungen, deren Abzeichen die öffentlichen Seiten NICHT zeigen - der Weg für
+    # einen Widerspruch gegen das Abzeichen (Datenschutz, Abschnitt 14). Komma-Liste, leer =
+    # niemand; groß geschrieben wird klein gelesen, wie die Kennungen in mitglieder_spiegel
+    # stehen (abzeichen.abzeichen_fuer vergleicht genau). Etwas anderes als eine Kennung
+    # hält die Seite beim Start an. Gilt ab dem nächsten Start der Seite; das eigene Profil
+    # zeigt die Mitgliedschaft weiter.
+    abzeichen_ausgeblendet: Annotated[frozenset[str], NoDecode] = frozenset()
+
+    @field_validator("abzeichen_ausgeblendet", mode="before")
+    @classmethod
+    def _ausgeblendet_lesen(cls, wert: Any) -> frozenset[str]:
+        teile = wert.split(",") if isinstance(wert, str) else list(wert or ())
+        kennungen = set()
+        for teil in teile:
+            kennung = str(teil).strip().lower()
+            if not kennung:
+                continue
+            if not _MUSTER_KENNUNG.fullmatch(kennung):
+                raise ValueError("FMS_ABZEICHEN_AUSGEBLENDET: keine Spielerkennung (UUID mit "
+                                 "Strichen): " + kennung[:40])
+            kennungen.add(kennung)
+        return frozenset(kennungen)
+
     @field_validator("adresse")
     @classmethod
     def _adresse_pruefen(cls, wert: str) -> str:
@@ -179,3 +216,11 @@ class Einstellungen(BaseSettings):
         if schluessel in self.rangnamen:
             return self.rangnamen[schluessel]
         return schluessel[:1].upper() + schluessel[1:]
+
+    def abzeichen(self, stufe: str | None) -> str:
+        """Das Wort für das Abzeichen einer Stufe - leer ohne Stufe."""
+        if not stufe:
+            return ""
+        if stufe in self.abzeichen_namen:
+            return self.abzeichen_namen[stufe]
+        return stufe[:1].upper() + stufe[1:]

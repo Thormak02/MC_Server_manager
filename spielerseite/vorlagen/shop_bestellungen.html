@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{# Die eigenen Bestellungen - nur die des Spielers der Sitzung (shop.eigene_bestellungen).
+   Der PayPal-Link entsteht aus dem GEPRÜFTEN Namen (shop.zahllink), nie aus dem Link der
+   Tabelle selbst. #}
+{% block inhalt %}
+<section class="blatt">
+  <p class="vorzeile"><a href="/shop">Shop</a></p>
+  <h1>Deine Bestellungen</h1>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif not bestellungen %}
+  <p class="leise">Noch keine Bestellung. <a href="/shop">Zum Shop</a></p>
+  {% else %}
+  {% if gekuerzt %}
+  <p class="hinweis">Gezeigt sind die neuesten {{ bestellungen|length }} Bestellungen.</p>
+  {% endif %}
+  {% if bestellungen|selectattr("zu_zahlen")|list %}
+  <div class="hinweis">
+    <p>So bezahlst du: Folge dem PayPal-Link bei deiner Bestellung oder scanne den QR-Code.
+      <strong>Schreib die Bestellnummer in die Mitteilung an PayPal</strong> – nur so lässt
+      sich deine Zahlung zuordnen.{% if einstellungen and einstellungen.bearbeitungszeit %}
+      Nach dem Zahlungseingang wird {{ einstellungen.bearbeitungszeit }}
+      freigeschaltet.{% endif %}</p>
+    {% if qr %}
+    <img class="qr" src="/shop/qr.png" alt="QR-Code für die Zahlung per PayPal" width="200" height="200">
+    {% endif %}
+  </div>
+  {% endif %}
+  <ul class="bestellungen">
+    {% for b in bestellungen %}
+    <li class="bestellung">
+      <div class="meldung-kopf">
+        <span class="nummer">{{ b.nummer }}</span>
+        <span class="stand stand-{{ b.zustand or 'neu' }}">{{ b.stand }}</span>
+      </div>
+      <p><strong>{{ b.name }}</strong> – {{ b.preis_cent|euro }}{% if b.geschenk %} · Geschenk für {{ b.empfaenger_name or "einen anderen Spieler" }}{% endif %}</p>
+      <p class="leise">bestellt {{ b.angelegt_am|zeit }}</p>
+      {% if b.zahllink %}
+      <p><a class="knopf" href="{{ b.zahllink }}" rel="noopener noreferrer">Mit PayPal {{ b.preis_cent|euro }} bezahlen</a>
+        <span class="leise">Mitteilung: {{ b.nummer }}</span></p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}

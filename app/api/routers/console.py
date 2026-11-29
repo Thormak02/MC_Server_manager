@@ -2,7 +2,7 @@ from datetime import datetime, time
 from typing import Any, Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, status
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
@@ -18,11 +18,12 @@ from app.services import (
     audit_service,
 )
 from app.services.auth_service import get_current_user_from_session
+from app.services.log_maske import anhang_kopf
 from app.services.log_service import (
     filter_lines,
     get_console_lines,
-    get_download_log_file,
     lies_fuer_analyse,
+    lies_zum_herunterladen,
     list_log_files,
     read_log_file,
 )
@@ -205,12 +206,13 @@ def download_log_action(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
     try:
-        path, filename = get_download_log_file(server, file)
+        strom, filename = lies_zum_herunterladen(server, file)
     except ValueError as exc:
         push_flash(request, str(exc), "error")
         return RedirectResponse(url=f"/servers/{server_id}/logs", status_code=303)
 
-    return FileResponse(path=str(path), filename=filename, media_type="text/plain")
+    # Geschwaerzt wie die Logseite (log_maske) - nicht mehr die rohe Datei.
+    return StreamingResponse(strom, media_type="text/plain", headers=anhang_kopf(filename))
 
 
 @router.get("/audit-logs", response_class=HTMLResponse)

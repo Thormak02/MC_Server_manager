@@ -1578,6 +1578,43 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
 - Spaeter, Plan 15 Zeile 18a: Kosmetik im Muenzhaus (Titel, Chatfarbe, Laufspuren,
   Beitrittsfeuerwerk, Stadtbanner, Kartenfarbe).
 
+**Gebaut 29.11.2026 (Seite, Manager, Plugin) - vor dem ersten Verkauf:**
+
+- Probeserver: `/gutschein ABCD-EFGH-JKLM-NPQR` tippen; latest.log UND Konsole zeigen
+  `/gutschein ****`. `/restart` eines Ops startet neu, eines Nicht-Ops nicht.
+- Datenbank: `datenbank_einrichten.ps1`, Seite einmal starten, Skript noch einmal (auch
+  auf der bestehenden Installation).
+- Rechtstexte pruefen lassen: die PRUEFEN-LASSEN-Zeilen, lit. f fuer den Beschenkten,
+  Kaestchen (c), Paragraf 312k. Telefonfeld ist leer.
+- Docker-Abbild mariadb:lts entfernen.
+
+**Shop - Kanten, nicht gebaut:**
+
+- QR-Bild ohne Zwischenspeicher; Fassung in den Rechtstext-Links; Kaestchentexte in
+  die Fassung.
+- Manager sieht FREIGEGEBEN nicht; url.test.netz; Frist ueber env; bezahlt_am ist die
+  Taktzeit.
+- Keine Stornomail; kein Loeschweg fuer bezahlte Bestellungen.
+- Andere Stufe erst nach Ablauf - spaeter vielleicht mit Anrechnung.
+- Laengere Handzeile derselben Stufe kann das Weltende verschieben.
+- Zwei Goldbelege gleichen Betrags im selben Takt koennen beide anhalten.
+- Weitere async-Routen in `routers/shop.py` lesen die Seiten-DB blockierend.
+- 409-Riegel verraet beim Geschenk an einen ausgeblendeten Spieler die laufende Stufe.
+- Kein eigener Satz fuer MariaDB 1213; Schreibertafel fuer `rechte` sieht die
+  Zielspalte nicht.
+- Gutscheincode bleibt roh in: alten Sicherungen, Velocity-Protokoll, Zeilen ohne
+  Befehlsmarke (Chat ohne Schraegstrich), latest.log von Servern ohne Plugin, NAS-Abgleich,
+  ZIPs im Serverordner (Dateidownload); log4j-Neukonfiguration durch ein anderes Plugin
+  nimmt den Filter bis zum naechsten Start weg.
+- LinkageError nach dem Beanspruchen meldet "nichts eingeloest" (nur bei Jar-Tausch im
+  Betrieb).
+- Java-`$` vor U+0085/U+2028/U+2029 weicht von der Manager-Schwaerzung ab.
+- Konsolensperre sieht Plugin-Weiterleiter wie sudo nicht; `lp` steht in keiner
+  Rechteliste (alt).
+- Neustart im Spiel nur noch fuer Ops - ein Nicht-Op mit LuckPerms-Recht loest keinen aus.
+- KI-Saeuberung erkennt JSON-Schluessel wie "password" nicht; `lies_fuer_analyse` mit
+  max_zeilen < 400 (beides alt).
+
 **~~Zahlungsanbieter~~ entschieden (manuell, PayPal) - OFFEN ist die
 Ablaufpruefung**, und die ist seit dem 25.11. dringender geworden:
 

@@ -44,6 +44,7 @@ BEISPIEL = {
     "von": date(2025, 12, 26),
     "bis": date(2026, 1, 1),
     "welt": "wolkenwerder",
+    "name": "niemand",
     "stadt": 1,
     "grenze": 5,
 }
@@ -94,7 +95,7 @@ def test_es_gibt_lesesaetze_zu_pruefen():
     # Ohne Sätze liefe die Probe unten null Mal und meldete trotzdem grün. Gegen die NAMEN
     # und nicht nur gegen eine Zahl: Ein umbenannter Satz fiele sonst unbemerkt heraus.
     assert set(SAETZE) == ERWARTETE_SQL
-    assert len(SAETZE) == 28
+    assert len(SAETZE) == 29
 
 
 def test_leseliste_steht_im_probenschema(probenschema):

@@ -62,6 +62,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from spielerseite.abzeichen import abzeichen_fuer
 from spielerseite.einstellungen import Einstellungen
 from spielerseite.namen import namen_fuer
 from spielerseite.staedte import AKTIVE_STADT, BUERGERZAHL, stadtname
@@ -144,8 +145,9 @@ def grenzen(jetzt: datetime, zone: ZoneInfo, tage: int) -> tuple[date, date]:
 
 
 def lies_rangliste(leser: Any, liste: Liste, zeitraum: Zeitraum, *, jetzt: datetime,
-                   einstellungen: Einstellungen) -> list[dict[str, Any]]:
-    """Die Zeilen einer Rangliste, mit Platz, Name und Wert. Ein DatenFehler geht weiter."""
+                   stichzeit: datetime, einstellungen: Einstellungen) -> list[dict[str, Any]]:
+    """Die Zeilen einer Rangliste, mit Platz, Name, Abzeichen und Wert. Ein DatenFehler geht
+    weiter. ``stichzeit`` ist der Zeitpunkt für die Abzeichen (``abzeichen.py``)."""
     grenze = einstellungen.ranglisten_plaetze
     if liste.schluessel == "spielzeit":
         if zeitraum.tage is None:
@@ -165,11 +167,14 @@ def lies_rangliste(leser: Any, liste: Liste, zeitraum: Zeitraum, *, jetzt: datet
         raise ValueError("Unbekannte Rangliste: " + liste.schluessel)
 
     namen = namen_fuer(leser, [z.get("spieler") for z in zeilen])
+    abzeichen = abzeichen_fuer(leser, [z.get("spieler") for z in zeilen], jetzt=stichzeit,
+                               einstellungen=einstellungen)
     raus = []
     for platz, z in enumerate(zeilen, start=1):
         eintrag: dict[str, Any] = {
             "platz": platz,
             "name": namen.get(str(z.get("spieler") or ""), ""),
+            "abzeichen": abzeichen.get(str(z.get("spieler") or ""), ""),
             "wert": int(z.get("wert") or 0),
         }
         if liste.schluessel == "wolkenwerder":

@@ -9,8 +9,11 @@ Geprueft wird in ``process_service.send_console_command``, also an der Stelle, d
 JEDER Weg laeuft: die Konsolenseite, der Zeitplan und der KI-Agent. Haette ich die Regel
 nur im Agenten eingebaut, waere die Konsolenseite der Weg daran vorbei gewesen.
 """
-import pytest
+import re
 from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
 
 
 @pytest.mark.parametrize("befehl", [
@@ -249,20 +252,34 @@ def test_agent_erlaubt_moderatoren_normale_befehle(client, tmp_path):
     "freimarken besitz freigeben 3 4 bestaetigen",
     "fm besitz uebertragen 3 4 Thormak02",
     "execute as @a run freimarken geld Thormak02 1",   # ueber execute versteckt
-    # TEAM [26.11.2026]: das groesste der drei Loecher, die an diesem Tag
-    # geschlossen wurden. "/freimarken team gib <sich> verwalter" gab einem
-    # Admin ohne Super-Admin-Rolle die Rechte der Verwalterrolle - darunter
-    # freimarken.besitz, also genau die Vollmacht, die der Zweig "besitz"
-    # hier schuetzt. IM SPIEL traegt derselbe Weg zwei Riegel; an der Konsole
-    # trug er keinen.
-    "freimarken team gib Thormak02 verwalter",
-    "fm team gib Thormak02 verwalter",
-    "execute as @a run freimarken team gib Thormak02 verwalter",
-    "freimarken team nimm Thormak02 verwalter",
-    # Auch das blosse Ansehen: Diese Pruefung liest ZWEI Woerter, mehr kann
-    # sie nicht, und "gib" ist das dritte. Der Verlust ist klein - die
-    # Teamliste steht im Manager -, die Alternative waere ein offener Weg.
-    "freimarken team",
+    # TEAM [26.11.2026]: "team gib <sich> verwalter" gibt einem Admin ohne
+    # Super-Admin-Rolle die Rechte der Verwalterrolle - darunter freimarken.besitz,
+    # also genau die Vollmacht, die der Zweig "besitz" hier schuetzt. IM SPIEL
+    # traegt derselbe Weg zwei Riegel; an der Konsole traegt er keinen.
+    # /team ist eine EIGENE Wurzel (TeamBefehle.ARGUMENT). Bis zum 29.11.2026 stand
+    # hier "freimarken team gib ..." - eine Zeile, auf die Paper "Unknown command"
+    # antwortet; die echten Formen unten gingen frei an die Konsole.
+    "team gib X verwalter",
+    "/team nimm X verwalter",
+    "freimarken:team gib X verwalter",            # Namensraum des Plugins
+    "return run team gib X verwalter",
+    "execute as @a run team gib X verwalter",
+    # FREISCHALTUNG [29.11.2026]: der Weg des Shops bucht Goldmark oder legt einen
+    # einloesbaren Gutschein an. Befehl, Kuerzel und execute - wie bei goldgeld.
+    "freimarken freischaltung gold FM-ABCDEFGH aaaaaaaa-1111-4111-8111-111111111111 10",
+    "fm freischaltung gutschein FM-ABCDEFGH " + "ab" * 32 + " 25",
+    "execute as @a run freimarken freischaltung gold FM-ABCDEFGH X 1",
+    "freimarken freischaltung",
+    # RETURN RUN [29.11.2026]: der zweite Weiterleiter neben execute. "return run"
+    # (Vanilla seit 1.20.3) fuehrt den Befehl dahinter mit derselben Quelle aus - an
+    # der Konsole also als Konsole. Bis dahin kam jede dieser Zeilen frei durch.
+    "return run freimarken freischaltung gold FM-ABCDEFGH X 1",
+    "return run freimarken goldgeld X 1",
+    "return run fm goldgeld X 1",                        # mit dem Kuerzel
+    "minecraft:return run freimarken geld X 1",          # mit Namensraum
+    "/return run team nimm X verwalter",
+    "return run execute as @a run freimarken besitz uebertragen 3 4 X",   # verschachtelt
+    "execute as @a run return run fm freischaltung gutschein FM-ABCDEFGH x 1",
 ])
 def test_geld_und_besitz_brauchen_super_admin(befehl):
     """Plan 12a.4 stellt Geld- und Besitzkorrekturen auf Super-Admin.
@@ -292,6 +309,17 @@ def test_geld_und_besitz_brauchen_super_admin(befehl):
     "say freimarken team gib mir alles",   # und in einer Chatnachricht
     "besitz uebertragen 3 4 Anna",
     "say freimarken geld ist toll",
+    "freischaltung gold FM-ABCDEFGH X 1",   # ohne den Befehlsbaum kein Zweig
+    "say freimarken freischaltung gold",     # in einer Chatnachricht
+    "freimarken freischaltungen",            # faengt ein "alles, was so anfaengt"
+    # /team ZEIGT ohne gib und nimm nur - und das Vanilla-/team kennt beide Woerter
+    # nicht. Ohne diese Richtung waere ein "sperre die ganze Wurzel team" gruen, und
+    # kein Moderator koennte mehr ein Scoreboard-Team anlegen.
+    "team",
+    "team zeigen X",
+    "team rollen",
+    "minecraft:team add rot",
+    "team join rot Anna",
 ])
 def test_die_anderen_freimarken_zweige_bleiben_frei(befehl):
     """Ueberzusperren waere auch ein Fehler.
@@ -321,24 +349,192 @@ def test_jeder_super_admin_zweig_nennt_seinen_eigenen_grund():
                                               STUFE_SUPER_ADMIN,
                                               stufe_fuer_befehl)
 
-    gesehen = set()
-    for zweig, grund_erwartet in SUPER_ADMIN_ZWEIGE["freimarken"].items():
-        stufe, grund = stufe_fuer_befehl("freimarken " + zweig + " X 1")
-        assert stufe == STUFE_SUPER_ADMIN, zweig
-        assert grund_erwartet in grund, (
-            "der Grund zu " + zweig + " muss seine eigene Sache nennen: "
-            + grund)
-        assert "Super-Admin" in grund, "und die Stufe"
-        gesehen.add(grund_erwartet)
-    assert len(gesehen) == len(SUPER_ADMIN_ZWEIGE["freimarken"]), (
+    # Je Grund die Listen, in denen er steht. gib und nimm an /team sind EINE Sache
+    # (Teamrollen), darum darf ein Grund innerhalb einer Wurzel mehrfach stehen, aber
+    # nie unter zwei Wurzeln. "fm" ist dieselbe Liste wie "freimarken" (id).
+    listen_je_grund: dict[str, set[int]] = {}
+    for wurzel, zweige in SUPER_ADMIN_ZWEIGE.items():
+        for zweig, grund_erwartet in zweige.items():
+            stufe, grund = stufe_fuer_befehl(wurzel + " " + zweig + " X 1")
+            assert stufe == STUFE_SUPER_ADMIN, (wurzel, zweig)
+            assert grund_erwartet in grund, (
+                "der Grund zu " + wurzel + " " + zweig + " muss seine eigene Sache"
+                " nennen: " + grund)
+            assert "Super-Admin" in grund, "und die Stufe"
+            listen_je_grund.setdefault(grund_erwartet, set()).add(id(zweige))
+    assert all(len(listen) == 1 for listen in listen_je_grund.values()), (
+        "zwei Wurzeln teilen sich einen Grund - dann nennt eine die falsche Sache")
+    freimarken = SUPER_ADMIN_ZWEIGE["freimarken"]
+    assert len(set(freimarken.values())) == len(freimarken), (
         "zwei Zweige teilen sich einen Grund - dann nennt einer von beiden die"
         " falsche Sache")
-    assert "team" in SUPER_ADMIN_ZWEIGE["freimarken"], (
-        "ohne team ist der Weg ueber eine selbst vergebene Verwalterrolle offen")
+    assert "freischaltung" in SUPER_ADMIN_ZWEIGE["freimarken"], (
+        "ohne freischaltung bucht jeder mit Konsolenrecht Goldmark ueber den Shopweg")
     assert (SUPER_ADMIN_ZWEIGE["fm"]
             is SUPER_ADMIN_ZWEIGE["freimarken"]), (
         "das Kuerzel muss DIESELBE Liste tragen - zwei Abschriften laufen"
         " auseinander, und dann ist ein Weg offen, den niemand sucht")
+
+
+# ------------------------------------------ Tafel: die Liste gegen den Quelltext
+
+_PAPER = (Path(__file__).resolve().parents[1] / "freimarken" / "paper" / "src" / "main"
+          / "java" / "de" / "freimarken" / "paper")
+
+# Eine Anmeldung in FreimarkenPlugin.registriereBefehle:
+#   verzeichnis.register(<...>.<baum>(), sprache.wort(BundSatz.BEFEHL_X, Einsatz.keine()),
+#                        List.of(<zweitnamen>))
+# Die Zweitnamen fehlen bei manchen. Der Name steht im Literal an der Spitze des Baums;
+# sprache.wort liefert nur die Beschreibung.
+_ANMELDUNG = re.compile(
+    r"\.(\w+)\(\)\s*,\s*sprache\.wort\(BundSatz\.BEFEHL_\w+,\s*Einsatz\.keine\(\)\)"
+    r"\s*(?:,\s*List\.of\(([^)]*)\))?\s*\)\s*\)")
+
+
+def _java(name: str) -> str:
+    return (_PAPER / name).read_text(encoding="utf-8")
+
+
+def _java_konstante(text: str, name: str) -> str:
+    treffer = re.search(r"static final String " + name + r'\s*=\s*"([^"]*)";', text)
+    assert treffer, "Konstante " + name + " nicht gefunden"
+    return treffer.group(1)
+
+
+def _literal(text: str, argument: str) -> str:
+    argument = argument.strip()
+    if argument.startswith('"'):
+        return argument[1:-1]
+    return _java_konstante(text, argument)
+
+
+def _baeume(methode: str) -> list[tuple[str, str]]:
+    """(Datei, Wurzelwort) jedes Baums, den eine Methode dieses Namens baut."""
+    gefunden = []
+    for datei in sorted(_PAPER.glob("*.java")):
+        text = datei.read_text(encoding="utf-8")
+        kopf = re.search(r"LiteralCommandNode<CommandSourceStack>\s+" + methode
+                         + r"\(\)\s*\{\s*return\s+Commands\.literal\(([^)]*)\)", text)
+        if kopf:
+            gefunden.append((datei.name, _literal(text, kopf.group(1))))
+    return gefunden
+
+
+def _direkte_zweige(datei: str, wurzel: str) -> set[str]:
+    """Die Woerter direkt unter der Wurzel: jedes ``.then(...)`` eine Stufe tiefer als
+    das ``return`` des Baums. Tiefere Literale (``besitz uebertragen``) zaehlen nicht -
+    ein Eintrag muss an SEINER Stelle sitzen, nicht irgendwo im Baum."""
+    text = _java(datei)
+    zeilen = text.split("\n")
+    # Nur ein Text oder eine Konstante: "return Commands.literal(waehrung.befehlswort())"
+    # in geldbaum ist keine Wurzel.
+    muster = re.compile(r"\s*return\s+Commands\.literal\((\"[^\"]*\"|[A-Z_]+)\)")
+    start = next(i for i, z in enumerate(zeilen)
+                 if muster.match(z) and _literal(text, muster.match(z).group(1)) == wurzel)
+    einzug = len(zeilen[start]) - len(zeilen[start].lstrip(" ")) + 8
+    worte: set[str] = set()
+    for zeile in zeilen[start + 1:]:
+        stufe = len(zeile) - len(zeile.lstrip(" "))
+        inhalt = zeile.strip()
+        if stufe == einzug and inhalt.startswith(".build()"):
+            return worte
+        if stufe != einzug:
+            continue
+        literal = re.match(r"\.then\(Commands\.literal\(([^)]*)\)", inhalt)
+        waehrung = re.match(r"\.then\(geldbaum\(Betreibergeld\.Waehrung\.(\w+)\b", inhalt)
+        if literal:
+            worte.add(_literal(text, literal.group(1)))
+        elif waehrung:
+            # Das Wort der Waehrung steht im Enum: MARK("geld", ...).
+            wort = re.search(r"\b" + waehrung.group(1) + r'\("([^"]+)"',
+                             _java("Betreibergeld.java"))
+            assert wort, waehrung.group(1)
+            worte.add(wort.group(1))
+    raise AssertionError("Ende des Baums " + wurzel + " in " + datei + " nicht gefunden")
+
+
+def test_die_tafel_sitzt_an_den_echten_wurzeln():
+    """Fund nB-1: "team" stand unter "freimarken" - einer Zeile, auf die Paper "Unknown
+    command" antwortet. /team ist eine eigene Wurzel, und die echte Form ging frei an die
+    Konsole.
+
+    Gelesen wird der Quelltext des Plugins, nicht eine Abschrift: Jede Wurzel der Liste
+    ist ein angemeldeter Befehl (Literal oder Zweitname), jeder Zweig darunter sitzt
+    DIREKT unter dieser Wurzel, und die Woerter von TeamBefehle (ARGUMENT, GIB, NIMM)
+    stehen in der Liste.
+    """
+    from app.services.process_service import SUPER_ADMIN_ZWEIGE
+
+    plugin = _java("FreimarkenPlugin.java")
+    anmeldungen = _ANMELDUNG.findall(plugin)
+    # Jede Anmeldung muss das Muster treffen - sonst sieht die Tafel nur einen Teil.
+    assert len(anmeldungen) == plugin.count("verzeichnis.register("), (
+        "eine Anmeldung hat eine Gestalt, die das Muster nicht trifft")
+    # Name, unter dem der Befehl angemeldet ist -> (Datei, Literal an der Spitze).
+    baum_je_name: dict[str, set[tuple[str, str]]] = {}
+    for methode, zweitnamen in anmeldungen:
+        for datei, wort in _baeume(methode):
+            for name in [wort] + re.findall(r'"([^"]+)"', zweitnamen):
+                baum_je_name.setdefault(name, set()).add((datei, wort))
+    # Die Treffer selbst, nicht nur ihre Zahl.
+    assert baum_je_name.get("freimarken") == {("BundBefehle.java", "freimarken")}
+    assert baum_je_name.get("fm") == {("BundBefehle.java", "freimarken")}
+    assert baum_je_name.get("team") == {("TeamBefehle.java", "team")}
+
+    for wurzel, zweige in SUPER_ADMIN_ZWEIGE.items():
+        assert wurzel in baum_je_name, (
+            repr(wurzel) + " ist keine angemeldete Wurzel des Plugins")
+        ((datei, spitze),) = baum_je_name[wurzel]
+        vorhanden = _direkte_zweige(datei, spitze)
+        for zweig in zweige:
+            assert zweig in vorhanden, (
+                "'" + wurzel + " " + zweig + "' gibt es im Plugin nicht (" + datei
+                + " kennt " + ", ".join(sorted(vorhanden)) + ")")
+
+    team = _java("TeamBefehle.java")
+    argument = _java_konstante(team, "ARGUMENT")
+    assert argument in SUPER_ADMIN_ZWEIGE, (
+        "/" + argument + " gib vergibt Rechte und fehlt als Wurzel der Liste")
+    assert set(SUPER_ADMIN_ZWEIGE[argument]) == {_java_konstante(team, "GIB"),
+                                                 _java_konstante(team, "NIMM")}
+
+
+@pytest.mark.parametrize("befehl, erwartet", [
+    ("minecraft:return run op X", "admin"),
+    ("return run op X", "admin"),
+    ("RETURN RUN whitelist off", "admin"),
+    ("return run execute as @a run op X", "admin"),     # verschachtelt
+    ("return run freimarken freischaltung gold FM-ABCDEFGH X 1", "super_admin"),
+    ("return run fm goldgeld X 1", "super_admin"),
+    # Die Gegenrichtung: Weder das Wort "run" in einer Nachricht noch ein harmloses
+    # return wird gesperrt - sonst waere ein "sperre alles mit run" ebenfalls gruen.
+    ("say wer will run op werden?", ""),
+    ("return 1", ""),
+    ("return fail", ""),
+    ("return run say hallo", ""),
+])
+def test_return_run_leitet_weiter_wie_execute(befehl, erwartet):
+    """Fund plugin-1: Hinter 'run' wurde nur bei 'execute' nachgesehen.
+
+    Die Stufe steht hier ausgeschrieben und nicht aus einem zweiten Aufruf geholt -
+    eine Erwartung aus der geprueften Funktion faengt kein Vertauschen.
+    """
+    from app.services.process_service import (STUFE_ADMIN, STUFE_SUPER_ADMIN,
+                                              stufe_fuer_befehl)
+
+    stufen = {"admin": STUFE_ADMIN, "super_admin": STUFE_SUPER_ADMIN, "": ""}
+    assert stufe_fuer_befehl(befehl)[0] == stufen[erwartet], befehl
+
+
+def test_return_run_traegt_denselben_grund_wie_ohne_return():
+    """'/return run team gib X verwalter' ist dieselbe Tat wie ohne return - die
+    Absage muss also auch dieselbe Sache nennen."""
+    from app.services.process_service import STUFE_SUPER_ADMIN, stufe_fuer_befehl
+
+    mit = stufe_fuer_befehl("/return run team gib X verwalter")
+    ohne = stufe_fuer_befehl("/team gib X verwalter")
+    assert mit[0] == STUFE_SUPER_ADMIN
+    assert mit == ohne
 
 
 def test_op_bleibt_bei_der_schwaecheren_stufe():
@@ -372,6 +568,26 @@ def test_admin_darf_kein_geld_buchen(client, tmp_path):
         ok, meldung = send_console_command(db, server,
                                            "freimarken geld Thormak02 50000",
                                            person.id)
+
+    assert ok is False
+    assert "Super-Admin-Rechte" in meldung
+    assert "nicht aktiv" not in meldung, "Die Absage kam erst beim Senden"
+
+
+def test_admin_bucht_auch_ueber_return_run_kein_gold(client, tmp_path):
+    """Fund plugin-1 am DURCHSETZEN: Ein Admin mit Konsolenrecht schickte
+    'return run freimarken freischaltung gold ...', und die Zeile ging auf stdin -
+    1.000.000 Goldmark je frischer FM-Nummer, ohne Bestellung."""
+    from app.db.session import SessionLocal
+    from app.services.process_service import send_console_command
+
+    with SessionLocal() as db:
+        person = _nutzer(db, "admin", "admin-return")
+        server = _server(db, tmp_path, slug="konsole-return", port=25819)
+
+        ok, meldung = send_console_command(
+            db, server, "return run freimarken freischaltung gold FM-ABCDEFGH X 1",
+            person.id)
 
     assert ok is False
     assert "Super-Admin-Rechte" in meldung

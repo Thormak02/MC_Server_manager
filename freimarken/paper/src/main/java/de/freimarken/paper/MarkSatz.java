@@ -415,6 +415,17 @@ enum MarkSatz implements Satz {
     VERLAUF_GRUND_STADTRECHT("mark.verlauf.grund.stadtrecht", Art.WORT),
 
     /**
+     * Die zwei Worte des Shops ohne Abo [Plan 12b.7] - beide im GOLDbuch.
+     *
+     * <p>Der Kauf und das Einloesen eines Gutscheins sind zwei Zeilen und zwei Worte:
+     * Wer einen Gutschein geschenkt bekommt, soll in seinem Verlauf lesen, woher die
+     * Goldmark kommt - und nicht einen Kauf, den er nie getaetigt hat.
+     */
+    VERLAUF_GRUND_GOLDKAUF("mark.verlauf.grund.goldkauf", Art.WORT),
+    VERLAUF_GRUND_GUTSCHEIN_EINGELOEST("mark.verlauf.grund.gutschein-eingeloest",
+            Art.WORT),
+
+    /**
      * Die Tafel des Muenzhauses - der Kopf von {@code /mark muenzhaus} [Teil G].
      *
      * <p>Der ORT, den Plan 2.1 nennt: Kontostand, Verlauf, Wechseldeckel und der Katalog

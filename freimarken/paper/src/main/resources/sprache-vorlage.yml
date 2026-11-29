@@ -243,6 +243,11 @@ mark:
       wettbewerb-preis: "Preis aus dem Angelwettbewerb"
       wettbewerb-erstattet: "Anmeldung gescheitert - erstattet"
       stadtrecht: "Stadtrecht"
+      # Der Shop ohne Abo [Plan 12b.7]: beide Zeilen stehen im GOLDbuch. Der Kauf
+      #   bucht beim Empfaenger - auch beim Beschenkten -, der Gutschein erst beim
+      #   Einloesen und bei dem, der ihn einloest.
+      goldkauf: "Goldmark gekauft"
+      gutschein-eingeloest: "Gutschein eingeloest"
 
   # /MARK TAUSCHEN - die Wechselstube. Plan 2.1 nennt fuer das Muenzhaus "Kontostand,
   # Verlauf, Wechsel Mark - Goldmark, Wechseldeckel sichtbar"; das Haus selbst kommt
@@ -463,6 +468,9 @@ befehl:
     # Schritt 17: die Spielerseite. /verknuepfen ist fuer JEDEN Spieler, darum steht
     #   die Beschreibung in jeder Befehlsliste.
     verknuepfen: "Ein Code, um dein Konto mit der Spielerseite zu verknuepfen"
+    # Plan 12b.7: der Shop ohne Abo. /gutschein ist fuer JEDEN Spieler - wer einen
+    #   Gutschein geschenkt bekommt, sucht hier, wo er den Code eingibt.
+    gutschein: "Einen Gutschein aus dem Shop einloesen"
 
 parzelle:
   # Das Wort fuer den Preis 0 - es wird in info.frei, info.frei-am-limit und
@@ -3933,3 +3941,38 @@ verknuepfen:
   # Die Datenbank hat nicht geantwortet. Es gibt keinen neuen Code; ein
   # frueherer gilt bis zu seinem Ablauf weiter.
   gestoert: "<warnung>Der Code liess sich gerade nicht ausstellen - versuch es noch einmal.</warnung>"
+
+# ============================================================================
+# /GUTSCHEIN - EINEN GUTSCHEIN AUS DEM SHOP EINLOESEN
+# ============================================================================
+# Ein Gutschein ist Goldmark als Code zum Weitergeben (Plan 12b.7). Der Code
+# hat sechzehn Zeichen und kommt per Mail; er verfaellt nicht. KEIN Satz nennt
+# den Code - der Spieler hat ihn getippt, und im Chat stuende er nur im
+# Verlauf.
+gutschein:
+  # {betrag} - die Goldmark, die jetzt auf dem Konto ist, mit dem Wort aus
+  # waehrung.goldmark.
+  eingeloest: "<bestaetigung>Gutschein eingeloest - </bestaetigung><geld>{betrag}</geld><bestaetigung> sind jetzt auf deinem Konto.</bestaetigung>"
+  # Die Eingabe hat nicht die Form eines Codes - zu kurz, zu lang oder ein
+  # Zeichen, das in keinem Code vorkommt (0, 1, O, I).
+  ungueltig: "<warnung>Das ist kein Gutscheincode - er hat sechzehn Zeichen, etwa XXXX-XXXX-XXXX-XXXX. Striche und Leerzeichen darfst du weglassen.</warnung>"
+  unbekannt: "<warnung>Diesen Gutschein gibt es nicht - pruef den Code in deiner Mail.</warnung>"
+  # Es gibt ihn, aber jemand hat ihn schon eingeloest. Wer, sagt der Satz nicht.
+  schon-eingeloest: "<warnung>Dieser Gutschein ist schon eingeloest.</warnung>"
+  # {betrag} - der Wert des Gutscheins. Er IST eingeloest, nur die Gutschrift
+  # kam nicht an. Von selbst erfaehrt das Team davon nichts - darum soll der
+  # Spieler sich melden; das Team bucht sie dann von Hand nach. Ein zweiter
+  # Versuch hilft nicht - er laese "schon eingeloest".
+  ohne-gold: "<warnung>Der Gutschein ist eingeloest, aber die Gutschrift von </warnung><geld>{betrag}</geld><warnung> ist gescheitert. Bitte melde dich beim Team, es bucht sie von Hand nach - gib den Code nicht noch einmal ein.</warnung>"
+  # Die Datenbank hat nicht geantwortet. Nichts ist eingeloest.
+  gestoert: "<warnung>Der Gutschein liess sich gerade nicht pruefen - versuch es gleich noch einmal.</warnung>"
+  # {anzahl} ZAEHLT die Sekunden bis zum naechsten Versuch.
+  abklingzeit:
+    eins: "<fliesstext>Einen Augenblick - noch {anzahl} Sekunde bis zum naechsten Versuch.</fliesstext>"
+    viele: "<fliesstext>Einen Augenblick - noch {anzahl} Sekunden bis zum naechsten Versuch.</fliesstext>"
+  # Von der Konsole geht es nicht: Die Goldmark geht auf das Konto dessen, der
+  # tippt, und die Konsole hat keines.
+  nur-spieler: "<warnung>/gutschein geht nur im Spiel - die Goldmark geht auf dein Konto, und die Konsole hat keines.</warnung>"
+  # /gutschein ohne Code. Die spitze Klammer ist hier ein ZEICHEN - darum
+  # zwei Backslashes davor.
+  benutzung: "<fliesstext>/gutschein \\<code> - der Code aus deiner Mail, mit oder ohne Striche.</fliesstext>"

@@ -90,6 +90,8 @@ class SprachstandTest {
                 "befehl.beschreibung.einsehen",
                 // Schritt 17: /verknuepfen.
                 "befehl.beschreibung.verknuepfen",
+                // Plan 12b.7: /gutschein.
+                "befehl.beschreibung.gutschein",
                 // 25.11.2026: /portal, das Werkzeug fuer die Tore.
                 "befehl.beschreibung.portal"));
         Set<String> gefuehrt = new LinkedHashSet<>();
@@ -140,7 +142,7 @@ class SprachstandTest {
         // die Zeile - der Betreiber sieht daran, ob seine Aenderung dabei ist. Hier ist
         // die Zahl eine Zusicherung ueber die Zeile und keine Ueberschrift: Sie steht im
         // Text, den er liest.
-        assertTrue(ohne.get(0).contains("30 Saetze"), ohne.get(0));
+        assertTrue(ohne.get(0).contains("31 Saetze"), ohne.get(0));
         // BEIDE LESER [21.11.2026]: Seit es /hilfe gibt, liest ein zweiter Befehl
         // dieselben Saetze aus demselben Buch. Nannte die Zeile nur /help, verbesserte
         // der Betreiber eine Beschreibung, las die Einschraenkung - und tippte dann

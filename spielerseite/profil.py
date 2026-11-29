@@ -34,8 +34,9 @@ Wert aus der Anfrage. Die Spalten sind in ``Datenbank.java`` des Plugins nachges
   nicht nach (Plan 12b.6: kein zweiter Weg zur selben Regel), sie zeigt "Serie bis zum
   ..." und verweist auf ``/mark``.
 
-Die Rangfortschritte, Berufsstufen und Mitgliedschaften stehen NICHT in der Datenbank
-und darum nicht hier (Plan 12b.6, "Nicht in Schritt 17").
+Die Rangfortschritte und Berufsstufen stehen NICHT in der Datenbank und darum nicht hier
+(Plan 12b.6, "Nicht in Schritt 17"). Die laufende Mitgliedschaft (Förderer, Stifter) kommt
+aus dem EIGENEN Schema: ``mitglieder_spiegel``, geschrieben vom Manager (``abzeichen.py``).
 """
 from __future__ import annotations
 
@@ -43,6 +44,7 @@ from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from spielerseite.abzeichen import mitgliedschaft
 from spielerseite.datenbank import Quelle
 from spielerseite.einstellungen import Einstellungen
 from spielerseite.namen import SQL_NAME, anzeigename
@@ -247,5 +249,6 @@ def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
             "laengste": _zahl(bonus.get("laengste_serie")),
             "letzter_tag": bonus.get("letzter_tag"),
         },
+        "mitgliedschaft": mitgliedschaft(quelle, ich, jetzt=jetzt, einstellungen=einstellungen),
         "gekuerzt": gekuerzt,
     }

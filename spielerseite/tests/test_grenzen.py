@@ -26,6 +26,8 @@ PROBEN = PAKET / "tests"
 ERWARTETE_SQL = {
     "verknuepfung.SQL_CODE_PRUEFEN",
     "namen.SQL_NAME", "namen.SQL_NAMEN",
+    # Der Empfänger eines Geschenks im Shop (Plan 12b.7).
+    "namen.SQL_KENNUNG_ZUM_NAMEN",
     "profil.SQL_DABEI_SEIT", "profil.SQL_SPIELZEIT", "profil.SQL_RANG", "profil.SQL_MARK",
     "profil.SQL_GOLDMARK", "profil.SQL_BERUFE", "profil.SQL_PARZELLEN",
     "profil.SQL_FREISTAEDTE", "profil.SQL_GRUNDSTUECKE", "profil.SQL_INSELN",
@@ -48,8 +50,18 @@ ERWARTETE_EIGEN = {
     "sitzung.EIGEN_SITZUNGEN_AUFRAEUMEN",
     "verknuepfung.EIGEN_CODE_EINTRAGEN", "verknuepfung.EIGEN_CODES_AUFRAEUMEN",
     "verknuepfung.EIGEN_CODE_ZURUECKNEHMEN",
+    # Der Shop ohne Abo (Plan 12b.7). Wer welche Tabelle schreibt, hält test_shop.py gegen
+    # eigene_tabellen.json.
+    "shop.EIGEN_SHOP_EINSTELLUNGEN", "shop.EIGEN_SORTIMENT", "shop.EIGEN_ARTIKEL",
+    "shop.EIGEN_LETZTE_MAIL", "shop.EIGEN_EIGENE_BESTELLUNGEN", "shop.EIGEN_MONAT_BEZAHLT",
+    "shop.EIGEN_QR", "shop.EIGEN_BESTELLUNG_ANLEGEN", "shop.EIGEN_STORNIERTE_LOESCHEN",
+    # Stufenwechsel vorab und die zweimal geschickte Übersicht (Reparaturrunde 1).
+    "shop.EIGEN_LAUFENDE_ANDERE_STUFE", "shop.EIGEN_BESTELLTE_ANDERE_STUFE",
+    "shop.EIGEN_EIGENE_NUMMER",
+    "abzeichen.EIGEN_ABZEICHEN", "abzeichen.EIGEN_MITGLIEDSCHAFT",
 }
-EIGENE_TABELLEN = {"sitzungen", "eingeloeste_codes"}
+EIGENE_TABELLEN = {"sitzungen", "eingeloeste_codes", "shop_einstellungen", "shop_sortiment",
+                   "bestellungen", "bestellstand", "mitglieder_spiegel"}
 
 
 def _dateien(*endungen: str, mit_proben: bool = True):
@@ -401,10 +413,11 @@ def test_jeder_aufruf_nennt_eine_konstante():
     befund = _pruefe_aufrufe([(pfad.relative_to(PAKET).as_posix(), baum)
                               for pfad, baum in _baeume()])
     assert befund.treffer == []
-    assert befund.gezaehlt == {"frage": 20, "frage_eigen": 1, "schreibe_eigen": 8}
+    assert befund.gezaehlt == {"frage": 22, "frage_eigen": 14, "schreibe_eigen": 11}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
     assert befund.weitergereicht == 12
-    assert befund.durchreicher == ["zwischenspeicher.py:frage"]
+    assert befund.durchreicher == ["zwischenspeicher.py:frage",
+                                   "zwischenspeicher.py:frage_eigen"]
     assert befund.formatiert == [":".join(FORMAT_ERLAUBT)]
 
 

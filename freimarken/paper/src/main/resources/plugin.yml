@@ -420,6 +420,25 @@ permissions:
     # das Recht nur Operatoren, und der Befehl waere fuer alle anderen unsichtbar.
     description: Darf einen Code holen, um das eigene Konto mit der Spielerseite zu verknuepfen
     default: true
+  freimarken.gutschein:
+    # DER SHOP OHNE ABO [Plan 12b.7]: /gutschein <code> loest einen gekauften oder
+    # geschenkten Gutschein ein - Goldmark auf das eigene Konto. Ein Gutschein
+    # verfaellt nicht und gilt auch, wenn der Shop zu ist.
+    #
+    # default: true, denn wer einen Gutschein geschenkt bekommt, hat mit dem Shop
+    # nichts zu tun. NICHT unter freimarken.shop - das gehoert dem Kistenshop.
+    description: Darf einen Gutschein aus dem Shop einloesen
+    default: true
+  freimarken.freischaltung:
+    # DER SHOP OHNE ABO [Plan 12b.7]: /freimarken freischaltung gold|gutschein ...
+    # schaltet eine bezahlte Bestellung frei - Goldmark auf ein Konto oder ein neuer
+    # Gutschein. Gesendet vom MANAGER an der Konsole, nachdem der Betreiber die
+    # Zahlung bestaetigt hat.
+    #
+    # default: op, und das Recht allein reicht NICHT: Der Zweig nimmt nur die Konsole
+    # an. Ein Operator im Spiel kann sich so keinen Gutschein ausstellen.
+    description: Darf bezahlte Shop-Bestellungen freischalten - nur von der Konsole
+    default: op
   # FUENF Obergrenzen kommen ueber ein Recht mit Zahl: freimarken.parzellen.8 erlaubt
   # acht Parzellen, freimarken.gruppe.4 vier Felder je zusammengelegter Gruppe,
   # freimarken.inseln.2 zwei Meerinseln, freimarken.wolken.2 zwei Wolkeninseln,

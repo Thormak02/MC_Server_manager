@@ -9,7 +9,10 @@
 {% set p = profil %}
 <section class="profilkopf">
   <p class="vorzeile">Dein Profil</p>
-  <h1>{{ p.name }}</h1>
+  <h1>{{ p.name }}{% if p.mitgliedschaft %} <span class="abzeichen">{{ p.mitgliedschaft.wort }}</span>{% endif %}</h1>
+  {% if p.mitgliedschaft %}
+  <p class="leise">{{ p.mitgliedschaft.wort }} bis {{ p.mitgliedschaft.bis|zeit }} – das Abzeichen steht öffentlich neben deinem Namen.</p>
+  {% endif %}
   <p class="leise">
     {% if p.dabei_seit %}Dabei seit {{ p.dabei_seit|datum }}{% else %}Noch kein Spieltag erfasst{% endif %}
     · Kennung <code class="kennung">{{ p.kennung }}</code>

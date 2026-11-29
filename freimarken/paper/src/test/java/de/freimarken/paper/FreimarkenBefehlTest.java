@@ -148,6 +148,35 @@ class FreimarkenBefehlTest {
                         gerufen.add("altfurt-hilfe");
                     }
                 },
+                new BundBefehle.Freischaltzweig() {
+                    @Override
+                    public void gold(Audience empfaenger, String wer, String bestellung,
+                                     String spieler, long goldmark) {
+                        // ALLE VIER ANGABEN in die Mitschrift: Bestellung und Spieler
+                        // sind beide Woerter - ein Baum, der sie vertauscht, uebersetzt
+                        // fehlerfrei und schriebe das Gold auf eine Bestellnummer.
+                        gerufen.add("freischaltung-gold:" + wer + ":" + bestellung + ":"
+                                + spieler + ":" + goldmark);
+                    }
+
+                    @Override
+                    public void gutschein(Audience empfaenger, String wer,
+                                          String bestellung, String codeHash,
+                                          long goldmark) {
+                        gerufen.add("freischaltung-gutschein:" + wer + ":" + bestellung
+                                + ":" + codeHash + ":" + goldmark);
+                    }
+
+                    @Override
+                    public void hilfe(Audience empfaenger) {
+                        gerufen.add("freischaltung-hilfe");
+                    }
+
+                    @Override
+                    public void nurKonsole(Audience empfaenger) {
+                        gerufen.add("freischaltung-nur-konsole");
+                    }
+                },
                 VON, BIS);
     }
 
@@ -513,6 +542,98 @@ class FreimarkenBefehlTest {
         assertEquals(List.of(), gerufen, "Vorschlaege sichern nichts");
     }
 
+    // === Die Freischaltung des Shops ohne Abo [Plan 12b.7] ===============
+
+    /** Ein Hash in der Form, die der Manager schickt - das Beispiel der Absprache. */
+    private static final String HASH =
+            "7cf629bb82226bfb6356859edb341b8f36a74d8997c4fe385dbef6dc85c5c4bb";
+
+    private static final String ANNA = "0f8fad5b-d9cb-469f-a165-70867728950e";
+
+    @Test
+    @DisplayName("44r - die Konsole erreicht gold und gutschein, mit allen Angaben in DIESER Reihenfolge")
+    void freischaltungVonDerKonsole() throws CommandSyntaxException {
+        assertEquals(1, baum.tippeAufDerKonsole(
+                "freimarken freischaltung gold FM-ABCD2345 " + ANNA + " 55"));
+        assertEquals(1, baum.tippeAufDerKonsole(
+                "freimarken freischaltung gutschein FM-WXYZ6789 " + HASH + " 25"));
+
+        assertEquals(List.of(
+                        "freischaltung-gold:CONSOLE:FM-ABCD2345:" + ANNA + ":55",
+                        "freischaltung-gutschein:CONSOLE:FM-WXYZ6789:" + HASH + ":25"),
+                gerufen);
+    }
+
+    @Test
+    @DisplayName("44s - ein SPIELER mit dem Recht wird in JEDER Form abgewiesen - nur die Konsole")
+    void freischaltungNichtImSpiel() throws CommandSyntaxException {
+        // DER RIEGEL DES ZWEIGS: Das Recht steht auf op, und ein Operator im Spiel
+        // haette es. Ohne die Frage nach der Konsole stellte er sich selbst einen
+        // Gutschein aus - an der bestaetigten Zahlung des Managers vorbei. Jede Form,
+        // auch die Benutzung: Sie geht durch dieselbe Wache.
+        Spielerprobe mitRecht = spieler(223, BundBefehle.RECHT_FREISCHALTUNG);
+
+        baum.tippe("freimarken freischaltung gold FM-ABCD2345 " + ANNA + " 55",
+                mitRecht);
+        baum.tippe("freimarken freischaltung gutschein FM-WXYZ6789 " + HASH + " 25",
+                mitRecht);
+        baum.tippe("freimarken freischaltung", mitRecht);
+        baum.tippe("freimarken freischaltung gold FM-ABCD2345", mitRecht);
+
+        assertEquals(List.of("freischaltung-nur-konsole", "freischaltung-nur-konsole",
+                "freischaltung-nur-konsole", "freischaltung-nur-konsole"), gerufen);
+    }
+
+    @Test
+    @DisplayName("44t - ohne das Recht gibt es den Zweig nicht, und freimarken.geld oeffnet ihn nicht")
+    void freischaltungBrauchtSeinRecht() {
+        Spielerprobe ohneRecht = spieler(224);
+        Spielerprobe nurGeld = spieler(225, BundBefehle.RECHT_GELD);
+
+        assertThrows(CommandSyntaxException.class, () -> baum.tippe(
+                "freimarken freischaltung gold FM-ABCD2345 " + ANNA + " 55", ohneRecht));
+        assertThrows(CommandSyntaxException.class, () -> baum.tippe(
+                "freimarken freischaltung gold FM-ABCD2345 " + ANNA + " 55", nurGeld));
+        assertEquals(List.of(), gerufen);
+    }
+
+    @Test
+    @DisplayName("44u - jede unvollstaendige Form zeigt der Konsole die Benutzung")
+    void freischaltungUnvollstaendig() throws CommandSyntaxException {
+        // Der Manager liest keine englische Zeile - ohne eigenes .executes an jeder
+        // Stelle bekaeme er Brigadiers "Unknown or incomplete command".
+        for (String form : List.of("freimarken freischaltung",
+                "freimarken freischaltung gold",
+                "freimarken freischaltung gold FM-ABCD2345",
+                "freimarken freischaltung gold FM-ABCD2345 " + ANNA,
+                "freimarken freischaltung gutschein",
+                "freimarken freischaltung gutschein FM-ABCD2345",
+                "freimarken freischaltung gutschein FM-ABCD2345 " + HASH)) {
+            assertEquals(1, baum.tippeAufDerKonsole(form), form);
+        }
+
+        assertEquals(java.util.Collections.nCopies(7, "freischaltung-hilfe"), gerufen);
+    }
+
+    @Test
+    @DisplayName("44v - die Goldmark der Freischaltung hat die Grenzen von goldgeld, ab 1")
+    void freischaltungGrenzen() throws CommandSyntaxException {
+        assertThrows(CommandSyntaxException.class, () -> baum.tippeAufDerKonsole(
+                "freimarken freischaltung gold FM-ABCD2345 " + ANNA + " 0"));
+        assertThrows(CommandSyntaxException.class, () -> baum.tippeAufDerKonsole(
+                "freimarken freischaltung gutschein FM-ABCD2345 " + HASH + " "
+                        + (Betreibergeld.HOECHSTENS_GOLD + 1L)));
+        // Und beide Grenzen selbst gehen durch - sonst waere oben nicht die Grenze
+        // geprueft, sondern dass der Zweig nie ankommt.
+        baum.tippeAufDerKonsole("freimarken freischaltung gold FM-ABCD2345 " + ANNA
+                + " 1");
+        baum.tippeAufDerKonsole("freimarken freischaltung gutschein FM-ABCD2345 " + HASH
+                + " " + Betreibergeld.HOECHSTENS_GOLD);
+
+        assertEquals(List.of("freischaltung-gold:CONSOLE:FM-ABCD2345:" + ANNA + ":1",
+                "freischaltung-gutschein:CONSOLE:FM-ABCD2345:" + HASH + ":"
+                        + Betreibergeld.HOECHSTENS_GOLD), gerufen);
+    }
 
     /** Dieselbe Sprache, die der Baum bekommt - fuer die Uebersichtszeilen. */
     private static Sprache sprache() {
@@ -535,7 +656,12 @@ class FreimarkenBefehlTest {
                     + " waere er eine Einladung.",
             "preis", "Steht in der Spielerzeile mit seinem Argument\\<anzahl> und"
                     + " wird darum von der Wortsuche unten nicht als blankes Wort"
-                    + " gefunden - er IST genannt.");
+                    + " gefunden - er IST genannt.",
+            "freischaltung", "Nur fuer den MANAGER an der Konsole [Plan 12b.7]:"
+                    + " Er sendet ihn nach der bestaetigten Zahlung, und im Spiel"
+                    + " sagt der Zweig jedem ab. Die Verwaltungszeile liest ein"
+                    + " Mensch im Spiel - dort waere er eine Einladung zu einem"
+                    + " Befehl, der ihm nie gelingt.");
 
     @Test
     @DisplayName("Jeder Zweig von /freimarken steht in einer Uebersichtszeile")

@@ -33,7 +33,9 @@ def verzeichnis(request: Request) -> HTMLResponse:
     laufzeit = von(request)
     try:
         staedte, gekuerzt = S.lies_verzeichnis(
-            laufzeit.oeffentlich, hoechstens=laufzeit.einstellungen.listen_hoechstens)
+            laufzeit.oeffentlich, hoechstens=laufzeit.einstellungen.listen_hoechstens,
+            stichzeit=laufzeit.oeffentlich.stichzeit(laufzeit.uhr()),
+            einstellungen=laufzeit.einstellungen)
     except DatenFehler as fehler:
         log.warning("Staedteverzeichnis nicht lesbar: %s", fehler.genauer)
         return zeige(request, "staedte.html", titel="Freistädte", staedte=[],
@@ -49,7 +51,9 @@ def stadt(request: Request, nummer: str) -> HTMLResponse:
     laufzeit = von(request)
     try:
         daten = S.lies_stadt(laufzeit.oeffentlich, int(nummer),
-                             hoechstens=laufzeit.einstellungen.listen_hoechstens)
+                             hoechstens=laufzeit.einstellungen.listen_hoechstens,
+                             stichzeit=laufzeit.oeffentlich.stichzeit(laufzeit.uhr()),
+                             einstellungen=laufzeit.einstellungen)
     except DatenFehler as fehler:
         log.warning("Stadt nicht lesbar: %s", fehler.genauer)
         return zeige(request, "stadt.html", titel="Freistadt", stadt=None,

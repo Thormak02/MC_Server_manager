@@ -48,10 +48,26 @@ def _freimarken_seiten() -> list[dict]:
         return []
 
 
+def _offene_bestellungen() -> int | None:
+    """Die Zahl offener Shop-Bestellungen fuer das Menue - aus dem Zwischenwert des Takts.
+
+    KEINE ABFRAGE beim Rendern: base.html rendert jede Seite, und eine gestoerte
+    Datenbank kostete sonst auf JEDER Seite ihre Frist. Wirft nie; None heisst
+    "unbekannt", und dann zeigt das Menue keine Zahl.
+    """
+    try:
+        from app.services.shop_takt_service import offene_bestellungen
+
+        return offene_bestellungen()
+    except Exception:  # noqa: BLE001 - ein Menuezaehler ist keinen Absturz wert
+        return None
+
+
 # In Templates verfuegbar: {{ server_status_view(server).color }} etc.
 templates.env.globals["server_status_view"] = _server_status_view
 templates.env.globals["sleep_delay_parts"] = _sleep_delay_parts
 templates.env.globals["freimarken_seiten"] = _freimarken_seiten
+templates.env.globals["offene_bestellungen"] = _offene_bestellungen
 
 
 def _avatar_schluessel(wert: object, ersatz: object = None) -> str | None:

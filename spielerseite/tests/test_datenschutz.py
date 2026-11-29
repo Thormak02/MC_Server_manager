@@ -94,7 +94,7 @@ def test_jede_zahl_im_text_kommt_aus_dem_kontext(monkeypatch):
                BIBLIOTHEKEN_GROESSE=7_000_000, BIBLIOTHEKEN_VORGAENGER=6)
     text = _text(_seite(sitzung_leerlauf_tage=9, sitzung_hoechstdauer_tage=33,
                         codes_aufbewahren_tage=4, bremse_fenster_sekunden=1260,
-                        zwischenspeicher_sekunden=45))
+                        zwischenspeicher_sekunden=45, stornierte_loeschen_tage=11))
     for satz in (
             # Sitzung und Cookie
             "spätestens nach 9 Tagen ohne Nutzung und in jedem Fall nach 33 Tagen.",
@@ -116,14 +116,18 @@ def test_jede_zahl_im_text_kommt_aus_dem_kontext(monkeypatch):
             "Dateien auf",
             "Betriebsprotokoll: bis neuere Meldungen es ablösen",
             "die Datei der Programmbibliotheken, bis neuere Meldungen sie ablösen",
-            "zeigt jeden Abzug höchstens 45 Sekunden lang"):
+            "zeigt jeden Abzug höchstens 45 Sekunden lang",
+            # Shop: stornierte, nie bezahlte Bestellungen
+            "die Seite löscht sie 11 Tage nach der Stornierung aus ihrer Datenbank, spätestens "
+            "30 Minuten danach"):
         assert satz in text, satz
     # Die Sätze für den Fall ohne Wert stehen hier NICHT (die andere Richtung halten
     # test_ohne_wert_steht_ein_eigener_satz und test_jede_protokolldatei_mit_und_ohne_grenze).
     for satz in ("nicht begrenzt", "ohne Grenze", "bei jedem Aufruf neu ab"):
         assert satz not in text, satz
     # Keine Zahl, die nicht aus dem Kontext kommt - und keine fehlt.
-    assert _zahlen(text) == {9, 33, 4, 1260 // 60, 180 // 60, 1800 // 60, 56, 250, 2, 7, 6, 45}
+    assert _zahlen(text) == {9, 33, 4, 1260 // 60, 180 // 60, 1800 // 60, 56, 250, 2, 7, 6, 45,
+                             11}
 
 
 def test_einzahl(monkeypatch):
@@ -132,7 +136,7 @@ def test_einzahl(monkeypatch):
                BIBLIOTHEKEN_VORGAENGER=1)
     text = _text(_seite(sitzung_leerlauf_tage=1, sitzung_hoechstdauer_tage=1,
                         codes_aufbewahren_tage=1, bremse_fenster_sekunden=60,
-                        zwischenspeicher_sekunden=1))
+                        zwischenspeicher_sekunden=1, stornierte_loeschen_tage=1))
     for satz in ("spätestens nach 1 Tag ohne Nutzung und in jedem Fall nach 1 Tag.",
                  "bis zu 1 Tag ab der Verknüpfung",
                  "Eingelöste Codes: 1 Tag nach der Einlösung",
@@ -142,7 +146,8 @@ def test_einzahl(monkeypatch):
                  "hebt daneben höchstens eine ältere Datei auf, jede noch ältere",
                  "Die Seite hält sie bei höchstens 1 Byte und hebt daneben höchstens eine "
                  "ältere Datei auf;",
-                 "höchstens 1 Sekunde lang"):
+                 "höchstens 1 Sekunde lang",
+                 "die Seite löscht sie 1 Tag nach der Stornierung"):
         assert satz in text, satz
     falsch = re.findall(r"\b1 (?:Tage|Tagen|Minuten|Sekunden)\b|ältere Dateien", text)
     assert falsch == []
@@ -156,14 +161,14 @@ def test_eine_frist_wird_nie_gerundet(monkeypatch):
                BIBLIOTHEKEN_GROESSE=2_500_000, BIBLIOTHEKEN_VORGAENGER=7)
     text = _text(_seite(sitzung_leerlauf_tage=8, sitzung_hoechstdauer_tage=31,
                         codes_aufbewahren_tage=5, bremse_fenster_sekunden=125,
-                        zwischenspeicher_sekunden=45))
+                        zwischenspeicher_sekunden=45, stornierte_loeschen_tage=12))
     for satz in ("125 Sekunden zurückliegt; spätestens 90 Sekunden nach Ablauf",
                  "spätestens 90 Minuten später",
                  "höchstens 1.500 kB groß",
                  "hält sie bei höchstens 2.500 kB und"):
         assert satz in text, satz
     # Gerundet stünde hier 2 (Minuten) oder 1 bzw. 2 oder 3 (Stunden, MB).
-    assert _zahlen(text) == {8, 31, 5, 125, 90, 48, 1500, 3, 2500, 7, 45}
+    assert _zahlen(text) == {8, 31, 5, 125, 90, 48, 1500, 3, 2500, 7, 45, 12}
 
 
 def test_ohne_wert_steht_ein_eigener_satz():
@@ -397,8 +402,13 @@ def test_namensaufloesung_nennt_den_cname_der_doku():
     assert "läuft nicht über Cloudflare und nicht über No-IP" in dns
     assert "Beide sehen nur die Anfrage zur Namensauflösung" in dns
     empfaenger = abschnitte[9]
-    assert "Beteiligt sind nur die Namensauflösung (Abschnitt 4) und, für die Kopfbilder " \
-        "der Karte, Mojang" in empfaenger
+    # Seit dem Shop (Plan 12b.7) gibt es Empfänger: PayPal und der Mailanbieter.
+    assert empfaenger.startswith("Empfänger und Drittländer Außer beim Shop gibt die Seite "
+                                 "keine Daten an Dritte weiter.")
+    assert "Beteiligt sind sonst nur die Namensauflösung (Abschnitt 4) und, für die " \
+        "Kopfbilder der Karte, Mojang" in empfaenger
+    assert "Beim Shop kommen PayPal und der Mailanbieter des Betreibers hinzu (Abschnitt 14)." \
+        in empfaenger
     assert "übermittelt der Server dorthin seine Minecraft-Kennung" in empfaenger
     assert "außer Cloudflare" not in empfaenger and "bei Cloudflare" not in empfaenger
 
@@ -1979,3 +1989,83 @@ def test_oeffentliche_listen_vollstaendig_und_der_kennungsanfang():
                  "Ist ein Spielername noch nicht bekannt, erscheint stattdessen der Anfang "
                  "seiner Minecraft-Kennung."):
         assert satz in daten, satz
+
+
+# --- Shop und Bestellungen (Plan 12b.7) -------------------------------------------------------
+
+def test_shop_abschnitt_steht_hinten_und_nennt_was_der_vertrag_verlangt():
+    """Abschnitt 14 HINTEN, damit die gepinnten Nummern 1 bis 13 bleiben."""
+    abschnitte = _abschnitte(_seite())
+    assert sorted(abschnitte) == list(range(1, 15))
+    shop = abschnitte[14]
+    assert shop.startswith("Shop und Bestellungen")
+    for satz in (
+            "eine Bestellnummer, Ihre Minecraft-Kennung (UUID), Kennung und Spielername des "
+            "Empfängers (bei einem Geschenk der des Beschenkten, sonst Ihre), der Artikel mit "
+            "Inhalt und Preis, Ihre Mailadresse, der Zeitpunkt der Bestellung, die Fassung der "
+            "Vertragsbedingungen",
+            "Ihre Bestätigungen (Beginn vor Ablauf der Widerrufsfrist",
+            "Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO",
+            "ntfy bekommt dabei nur Bestellnummer, Art und Betrag – keine Mailadresse, keinen "
+            "Namen, keine Kennung und keinen Code.",
+            "als eigener Verantwortlicher",
+            "Auftragsverarbeiter nach Art. 28 DSGVO",
+            "öffentlich in den Ranglisten, im Städteverzeichnis und auf den Stadtseiten",
+            "Das Abzeichen ist Teil der Leistung",
+            "Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO",
+            "Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 147 AO",
+            "das gilt auch, wenn sie danach storniert wurde",
+            "die Seite löscht sie 40 Tage nach der Stornierung"):
+        assert satz in shop, satz
+    # Die zwei Sätze, die mit dem Shop falsch geworden wären, sind berichtigt.
+    assert "keine Mailadresse." not in abschnitte[2]
+    assert ("Die Seite verlangt kein Passwort. Eine Mailadresse verlangt sie nur, wenn Sie im "
+            "Shop bestellen (Abschnitt 14).") in abschnitte[2]
+    assert not abschnitte[9].startswith("Empfänger und Drittländer Die Seite gibt keine Daten")
+    # Das Abzeichen steht auch bei den öffentlichen Listen und im Profil.
+    assert "das Abzeichen einer laufenden Mitgliedschaft (Abschnitt 14)" in abschnitte[6]
+    assert "Shop und Bestellungen: wie in Abschnitt 14 beschrieben." in abschnitte[8]
+    assert "Stand: 29.11.2026" in _text(_seite())
+
+
+def test_beim_geschenk_traegt_lit_f_mit_widerspruch():
+    """seite-4: Der Beschenkte ist nicht Vertragspartner - für seine Kennung, seinen Namen
+    und sein Abzeichen trägt lit. b nicht. Genannt wird lit. f mit dem Widerspruch aus
+    Abschnitt 11; zugesagt wird nur, was es gibt: Das Ausblenden ist die Einstellung
+    abzeichen_ausgeblendet (nD-3; was sie bewirkt, hält test_rechtstexte)."""
+    abschnitte = _abschnitte(_seite())
+    shop = abschnitte[14]
+    for satz in (
+            "Bei einem Geschenk ist der Beschenkte nicht Vertragspartner: Seine Kennung und "
+            "seinen Spielernamen verarbeitet die Seite nach Art. 6 Abs. 1 lit. f DSGVO, das "
+            "berechtigte Interesse ist, das Geschenk des Käufers zu erfüllen. Der Beschenkte "
+            "kann dem widersprechen (Abschnitt 11, per Mail an den Betreiber).",
+            "Das Abzeichen ist Teil der Leistung (Art. 6 Abs. 1 lit. b DSGVO). Bei einem "
+            "Geschenk trägt es der Beschenkte; für ihn ist die Rechtsgrundlage Art. 6 Abs. 1 "
+            "lit. f DSGVO, das berechtigte Interesse ist, das Geschenk des Käufers zu "
+            "erfüllen. Widerspricht er (Abschnitt 11, per Mail an den Betreiber), trägt der "
+            "Betreiber seine Kennung in die Einstellungen der Seite ein; danach erscheint "
+            "sein Abzeichen nicht mehr öffentlich."):
+        assert satz in shop, satz
+    assert "lit. b DSGVO); bei einem Geschenk trägt es der Beschenkte" not in shop
+    assert "von Hand aus" not in shop and "Schalter" not in shop
+    assert "abzeichen_ausgeblendet" in Einstellungen.model_fields
+    # Der Verweis zeigt auf etwas, das dort steht.
+    assert abschnitte[11].startswith("Ihre Rechte")
+    assert ("Einer Verarbeitung, die auf Art. 6 Abs. 1 lit. f DSGVO beruht, können Sie aus "
+            "Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit "
+            "widersprechen") in abschnitte[11]
+
+
+def test_shop_saetze_haengen_an_ihren_stellen_im_code():
+    """Was Abschnitt 14 über die Seite sagt, tut ihr Code: die Grenze offener Bestellungen im
+    Anlegesatz, keine Löschung bezahlter, die Vorbelegung der Mail, und das Löschen im Takt."""
+    from spielerseite import shop
+    assert "< e.max_offene" in shop.EIGEN_BESTELLUNG_ANLEGEN
+    assert "t.bezahlt_am IS NULL" in shop.EIGEN_STORNIERTE_LOESCHEN
+    assert "t.zustand = 'storniert'" in shop.EIGEN_STORNIERTE_LOESCHEN
+    assert shop.EIGEN_LETZTE_MAIL.startswith("SELECT mail FROM bestellungen WHERE spieler = :ich")
+    takt = (PAKET / "aufraeumen.py").read_text(encoding="utf-8")
+    assert "raeume_stornierte_auf, laufzeit.quelle, laufzeit.uhr," in takt
+    assert "laufzeit.einstellungen.stornierte_loeschen_tage)" in takt
+    assert '_einmal("der stornierten Bestellungen", stornierte, im_faden=True)' in takt

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{# Das Bestellformular für EINEN Artikel. Jedes Feld prüft die Seite selbst noch einmal
+   (shop.pruefe_angaben); maxlength hält den Körper unter der Grenze der Seite. #}
+{% block inhalt %}
+<section class="blatt schmal">
+  <p class="vorzeile"><a href="/shop">Shop</a></p>
+  <h1>Bestellen</h1>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif unbekannt %}
+  <p class="hinweis warnung" role="alert">{{ unbekannt }}</p>
+  <p><a href="/shop">Zum Sortiment</a></p>
+  {% else %}
+  {% set a = artikel %}
+  <h2>{{ a.name }}</h2>
+  {% if a.inhalt %}<p class="zeilen">{{ a.inhalt }}</p>{% endif %}
+  {% if a.art == "mitgliedschaft" %}
+  <p class="leise">Endet von selbst nach {{ a.tage }} {{ "Tag" if a.tage == 1 else "Tagen" }} – kein Abo.</p>
+  {% endif %}
+  {% if absage %}
+  <p class="hinweis warnung" role="alert">{{ absage }}</p>
+  {% endif %}
+  {% if not oeffnung.offen %}
+  <p class="hinweis" role="status">{{ oeffnung.satz }}</p>
+  {% else %}
+  <form method="post" action="/shop/uebersicht" class="bestellformular">
+    <input type="hidden" name="artikel" value="{{ a.artikel }}">
+    <input type="hidden" name="preis" value="{{ werte.preis }}">
+    {% if a.art == "kaffeekasse" %}
+    <label for="betrag">Betrag in Euro ({{ einstellungen.kaffee_min_cent|euro }} bis {{ einstellungen.kaffee_max_cent|euro }})</label>
+    <input id="betrag" name="betrag" type="text" inputmode="decimal" maxlength="9"
+           value="{{ werte.betrag }}" required>
+    {% else %}
+    <p>Preis: <strong>{{ a.preis_cent|euro }}</strong></p>
+    {% endif %}
+    {% if a.verschenkbar %}
+    <label for="empfaenger_name">Als Geschenk für (Spielername, leer lassen für dich selbst)</label>
+    <input id="empfaenger_name" name="empfaenger_name" type="text" maxlength="16"
+           autocomplete="off" spellcheck="false" value="{{ werte.empfaenger_name }}">
+    {% endif %}
+    <label for="mail">Deine Mailadresse</label>
+    <input id="mail" name="mail" type="email" maxlength="254" autocomplete="email"
+           value="{{ werte.mail }}" required>
+    <p class="leise">An sie gehen die Eingangsbestätigung, die Vertragsbestätigung mit den
+      Vertragstexten und die Nachricht, dass freigeschaltet ist.</p>
+    <button type="submit">Weiter zur Übersicht</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

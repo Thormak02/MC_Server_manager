@@ -12,6 +12,14 @@ dependencies {
     // zwei Fehler, die kein Kerntest finden konnte.
     testImplementation("io.papermc.paper:paper-api:26.3.build.231-stable")
 
+    // Fuer den Befehlsfilter am Wurzellogger (Plan 12b.7): Paper liefert log4j-core mit,
+    // paper-api nennt nur log4j-api. Aus demselben Grund wie oben compileOnly und NIE
+    // implementation. Die Fassung ist GENAU die von log4j-api aus paper-api - gelesen
+    // mit ":paper:dependencies --configuration compileClasspath"; wer paper-api hebt,
+    // hebt sie mit.
+    compileOnly("org.apache.logging.log4j:log4j-core:2.26.0")
+    testImplementation("org.apache.logging.log4j:log4j-core:2.26.0")
+
     // Der geteilte Vertrag aus dem Kern. Dieselbe Zeile steht in daten/build.gradle.kts,
     // und aus demselben Grund: Eine Ablage, die der Kern beschreibt, soll in JEDER
     // Umsetzung von denselben Proben geprueft werden. Hier ist es Chunkmarken - die eine

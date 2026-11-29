@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from spielerseite import lesrechte
+from spielerseite import eigene_tabellen, lesrechte
 from spielerseite.einstellungen import Einstellungen
 from spielerseite.tests.hilfen import _ARGUMENTE_NAME, STARTER_ERLAUBT, starter_argumente
 from spielerseite.zugang import lies_properties, zugang_aus
@@ -304,6 +304,8 @@ def test_starter_traegt_jede_pflichtangabe():
     assert "--no-access-log" in argumente
     # Eine eigene Protokolleinstellung hoebe --log-level und --no-access-log wieder auf.
     assert not any("log-config" in a for a in argumente)
+    # EIN Prozess: Den Schluessel der Nummernzeichen (Laufzeit.schluessel) zieht jeder Lauf
+    # selbst; mit mehreren Arbeitern gaelte eine Uebersicht nur in dem, der sie zeigte.
     assert not any("reload" in a or "workers" in a for a in argumente)
     text = _text(STARTER)
     # Gelesen ist nicht gewirkt: Dass der Block an den Prozess geht, haelt der Helfer - die
@@ -665,6 +667,10 @@ def test_alle_skripte_treffen_dieselben_orte():
     zugang = _aufgeloest(_join(einrichten, "zugangsOrdner", "repoWurzel"),
                          _join(einrichten, "zugangsDatei", "zugangsOrdner"))
     assert zugang == Path(Einstellungen.model_fields["zugang_datei"].default).resolve()
+    # Die Zugangsdatei des Managers liegt daneben, unter dem Namen aus dem Vertrag (12b.7).
+    manager = _aufgeloest(_join(einrichten, "zugangsOrdner", "repoWurzel"),
+                          _join(einrichten, "managerDatei", "zugangsOrdner"))
+    assert manager == zugang.parent / "manager_zugang.properties"
 
     installation = _text(INSTALLATION)
     starter = _text(STARTER)
@@ -1385,6 +1391,16 @@ def test_skript_liest_die_leseliste_aus_derselben_datei_wie_python():
     assert _aufgeloest(datei) == lesrechte.DATEI.resolve()
     assert len(re.findall(r"Lies-Leseliste -Datei \$leselisteDatei\b", text)) == 1
     assert len(re.findall(r"^\s*\$leseliste\s*=", text, re.MULTILINE)) == 1
+    # Ebenso die Liste der eigenen Tabellen: dieselbe Datei wie eigene_tabellen.py.
+    liste = _join(text, "tabellenlisteDatei", "repoWurzel")
+    assert _aufgeloest(liste) == eigene_tabellen.DATEI.resolve()
+    assert len(re.findall(r"Lies-Tabellenliste -Datei \$tabellenlisteDatei\b", text)) == 1
+    assert len(re.findall(r"^\s*\$tabellenliste\s*=", text, re.MULTILINE)) == 1
+    for name in ("Baue-Einrichtung", "Erwartete-Rechte"):
+        aufrufe = [z for z in text.splitlines() if name in z and not z.lstrip().startswith("#")]
+        assert aufrufe and all("-Eigenrechte $eigenrechte" in z for z in aufrufe), aufrufe
+    assert len(re.findall(r"\$eigenrechte = Eigene-Rechte -Tabellenliste \$tabellenliste "
+                          r"-Rolle \$rolle\.Rolle$", text, re.MULTILINE)) == 1
     # Jeder Baustein, der Rechte baut oder prueft, bekommt genau diese Liste.
     for name in ("Baue-Einrichtung", "Erwartete-Rechte", "Baue-Anmeldeprobe"):
         aufrufe = [z for z in text.splitlines() if name in z and not z.lstrip().startswith("#")]
@@ -1402,9 +1418,9 @@ def _wort_kommt_vor(wort: str, text: str) -> bool:
 
 
 def test_keine_zweite_liste_in_den_skripten():
-    tabellen = set(lesrechte.lade()) | {"abholfach", "blockbuch", "kistenshop",
-                                        "kistenshop_freigabe", "ladenmiete", "buchungen",
-                                        "goldbuchungen"}
+    tabellen = set(lesrechte.lade()) | set(eigene_tabellen.lade()) | {
+        "abholfach", "blockbuch", "kistenshop", "kistenshop_freigabe", "ladenmiete", "buchungen",
+        "goldbuchungen"}
     for pfad in (EINRICHTEN, BAUSTEINE):
         text = _text(pfad)
         genannt = sorted(t for t in tabellen if _wort_kommt_vor(t, text))
@@ -1441,11 +1457,41 @@ foreach ($datei in @($e.kaputte_listen)) {
 }
 $aus["kaputte_listen"] = @($urteile.ToArray())
 
+$tl = Lies-Tabellenliste -Datei $e.tabellenliste
+$tp = [ordered]@{}
+foreach ($t in $tl.Keys) {
+    $tp[$t] = [ordered]@{ schreiber = $tl[$t].Schreiber; manager_liest = $tl[$t].ManagerLiest
+                          spalten = @($tl[$t].Spalten) }
+}
+$aus["tabellenliste"] = $tp
+$urteile2 = New-Object 'System.Collections.Generic.List[string]'
+foreach ($datei in @($e.kaputte_tabellenlisten)) {
+    try { $null = Lies-Tabellenliste -Datei $datei; $urteile2.Add("angenommen") }
+    catch { $urteile2.Add("abgewiesen") }
+}
+$aus["kaputte_tabellenlisten"] = @($urteile2.ToArray())
+$rs = Eigene-Rechte -Tabellenliste $tl -Rolle "seite"
+$rm = Eigene-Rechte -Tabellenliste $tl -Rolle "manager"
+$er = [ordered]@{ seite = [ordered]@{}; manager = [ordered]@{} }
+foreach ($t in $rs.Keys) { $er["seite"][$t] = @($rs[$t]) }
+foreach ($t in $rm.Keys) { $er["manager"][$t] = @($rm[$t]) }
+$aus["eigenrechte"] = $er
+$aus["eigenrechte_fremde_rolle"] = @(foreach ($r in @("plugin", "Seite", "")) {
+    try { $null = Eigene-Rechte -Tabellenliste $tl -Rolle $r; "angenommen" } catch { "abgewiesen" }
+})
+$aus["rechte_geprueft"] = @(foreach ($r in @($e.rechte_proben)) {
+    $versuch = [ordered]@{ boese = @($r) }
+    try {
+        $null = Baue-Einrichtung -Benutzer "spielerseite" -Leseliste $liste -Konten @(Baue-Konten -Spielschemata $SPIEL -EigeneSchemata $EIGEN) -EigeneSchemata $EIGEN -Eigenrechte $versuch -Kennwort $e.kennwort -Vorhanden (Lies-Spaltenbestand -Zeilen @())
+        "angenommen"
+    } catch { "abgewiesen" }
+})
+
 $bestand = Lies-Spaltenbestand -Zeilen @($e.spalten)
 $konten = @(Baue-Konten -Spielschemata $SPIEL -EigeneSchemata $EIGEN -LanMuster $e.lan)
 $aus["konten"] = @($konten | ForEach-Object { $_.Rechner })
 $gemeinsam = @{ Benutzer = "spielerseite"; Leseliste = $liste; Konten = $konten
-                EigeneSchemata = $EIGEN; Kennwort = $e.kennwort }
+                EigeneSchemata = $EIGEN; Kennwort = $e.kennwort; Eigenrechte = $rs }
 $plan = Baue-Einrichtung @gemeinsam -Vorhanden $bestand
 $aus["saetze"] = @($plan.Saetze)
 $aus["fehlt"] = @($plan.Fehlt)
@@ -1459,18 +1505,45 @@ $plan2 = Baue-Einrichtung @gemeinsam -Vorhanden $luecke
 $aus["saetze_luecke"] = @($plan2.Saetze)
 $aus["fehlt_luecke"] = @($plan2.Fehlt)
 $aus["anmeldeprobe"] = @(Baue-Anmeldeprobe -Leseliste $liste -Spielschemata $SPIEL `
-                                            -Vorhanden $luecke)
+                                            -Vorhanden $luecke -Tabellenliste $tl `
+                                            -Eigenrechte $rs -EigeneSchemata $EIGEN)
 
 $erwartet = [ordered]@{}
-foreach ($k in $konten) { $erwartet[$k.Rechner] = @(Erwartete-Rechte -Leseliste $liste -Konto $k) }
+foreach ($k in $konten) { $erwartet[$k.Rechner] = @(Erwartete-Rechte -Leseliste $liste -Konto $k -Eigenrechte $rs) }
 $aus["erwartet"] = $erwartet
+
+# Das Konto des Managers: ohne Spielschemata, ohne CREATE - auf eine fehlende Tabelle kein
+# Recht, sondern eine Zeile in Fehlt.
+$mkonten = @(Baue-Konten -Spielschemata @() -EigeneSchemata $EIGEN -LanMuster $e.lan)
+$mgemeinsam = @{ Benutzer = "spielerseite_manager"; Leseliste = $liste; Konten = $mkonten
+                 EigeneSchemata = $EIGEN; Kennwort = $e.kennwort; Eigenrechte = $rm }
+$mplan = Baue-Einrichtung @mgemeinsam -Vorhanden $bestand
+$aus["manager_saetze"] = @($mplan.Saetze)
+$aus["manager_fehlt"] = @($mplan.Fehlt)
+$mplan2 = Baue-Einrichtung @mgemeinsam -Vorhanden $luecke
+$aus["manager_saetze_luecke"] = @($mplan2.Saetze)
+$aus["manager_fehlt_luecke"] = @($mplan2.Fehlt)
+$merwartet = [ordered]@{}
+foreach ($k in $mkonten) { $merwartet[$k.Rechner] = @(Erwartete-Rechte -Leseliste $liste -Konto $k -Eigenrechte $rm) }
+$aus["manager_erwartet"] = $merwartet
+$aus["manager_normalisiert"] = @(foreach ($s in $mplan.Saetze) {
+    $n = Normalisiere-Grant -Zeile $s
+    if ($null -eq $n) { "-" } else { $n }
+})
+$aus["manager_anmeldeprobe"] = @(Baue-Anmeldeprobe -Leseliste $liste -Spielschemata @() `
+                                                    -Vorhanden $luecke -Tabellenliste $tl `
+                                                    -Eigenrechte $rm -EigeneSchemata $EIGEN)
+$mzugang = Baue-Zugangsinhalt -Benutzer "spielerseite_manager" -Kennwort $e.kennwort `
+                              -EigeneSchemata $EIGEN -Rechner "PROBE-PC"
+$aus["manager_zugang"] = $mzugang
+$aus["normalisiert_folge"] = @(foreach ($z in @($e.folgen)) { Normalisiere-Grant -Zeile $z })
 
 $vergleich = [ordered]@{}
 foreach ($p in $e.grants.PSObject.Properties) {
     $vergleich[$p.Name] = @(Vergleiche-Rechte -Erwartet $erwartet["localhost"] -Zeilen @($p.Value))
 }
 $aus["vergleich"] = $vergleich
-$aus["spaltenabfrage"] = Baue-Spaltenabfrage -Spielschemata $SPIEL
+$aus["spaltenabfrage"] = Baue-Spaltenabfrage -Schemata ($SPIEL + $EIGEN)
 
 $zugang = Baue-Zugangsinhalt -Benutzer "spielerseite" -Kennwort $e.kennwort `
                              -EigeneSchemata $EIGEN -Rechner "PROBE-PC"
@@ -1588,7 +1661,22 @@ def _spaltenzeilen(liste: dict[str, tuple[str, ...]]) -> list[str]:
         # Gibt es im Schema, steht nicht in der Liste - darf nie ein Recht bekommen.
         zeilen.append(schema + "\tabholfach\tid")
         zeilen.append(schema + "\tstrafen\tvon_wem")
+    # Die eigenen Schemata, so, wie die Seite sie angelegt hat.
+    for schema in EIGEN:
+        for tabelle, eintrag in eigene_tabellen.lade().items():
+            zeilen.extend(schema + "\t" + tabelle + "\t" + s for s in eintrag.spalten)
     return zeilen
+
+
+# Die Rechte je eigener Tabelle - unabhaengig von PowerShell aus der Python-Regel.
+RECHTE_SEITE = eigene_tabellen.rechte(eigene_tabellen.lade(), "seite")
+RECHTE_MANAGER = eigene_tabellen.rechte(eigene_tabellen.lade(), "manager")
+# In der Folge, in der MariaDB sie zeigt (gemessen: SELECT, INSERT, UPDATE, DELETE, CREATE).
+_FOLGE = ("SELECT", "INSERT", "UPDATE", "DELETE", "CREATE")
+
+
+def _als_mariadb(rechte) -> str:
+    return ", ".join(r for r in _FOLGE if r in rechte)
 
 
 AN = " TO " + BT + "spielerseite" + BT + "@" + BT + "localhost" + BT
@@ -1602,7 +1690,8 @@ def _show_grants(liste: dict[str, tuple[str, ...]]) -> list[str]:
     """So zeigt MariaDB die Rechte von 'spielerseite'@'localhost', wenn alles stimmt."""
     zeilen = [_grant("USAGE", "*.*") + " IDENTIFIED BY PASSWORD '" + HASH + "'"]
     for schema in EIGEN:
-        zeilen.append(_grant("ALL PRIVILEGES", BT + schema.replace("_", BS + "_") + BT + ".*"))
+        for tabelle, rechte in RECHTE_SEITE.items():
+            zeilen.append(_grant(_als_mariadb(rechte), _ziel(schema, tabelle)))
     for schema in SPIEL:
         for tabelle, spalten in liste.items():
             # Die Spalten in umgekehrter Folge: Die Pruefung darf nicht an der Reihenfolge haengen.
@@ -1625,26 +1714,36 @@ def _szenarien(liste: dict[str, tuple[str, ...]]) -> dict[str, tuple[list[str], 
     strafen = gut.index(_grant(_spalten(reversed(liste["strafen"])), _ziel("freimarken", "strafen")))
     team_test = next(i for i, z in enumerate(gut) if _ziel("freimarken_test", "team") in z)
     team = next(i for i, z in enumerate(gut) if _ziel("freimarken", "team") + " " in z)
-    eigen_test = next(i for i, z in enumerate(gut) if "spielerseite" + BS + "_test" in z)
+    stand_test = gut.index(_grant(_als_mariadb(RECHTE_SEITE["schema_stand"]),
+                                  _ziel("spielerseite_test", "schema_stand")))
+    sortiment = gut.index(_grant(_als_mariadb(RECHTE_SEITE["shop_sortiment"]),
+                                 _ziel("spielerseite", "shop_sortiment")))
 
     def ersetze(index: int, zeile: str) -> list[str]:
         kopie = list(gut)
         kopie[index] = zeile
         return kopie
 
-    doppelt = gut[eigen_test].replace(BS + "_", BS + BS + "_")
     weniger = _grant(_spalten(list(liste["strafen"])[1:]), _ziel("freimarken", "strafen"))
     global_ = _grant("SELECT", "*.*") + " IDENTIFIED BY PASSWORD '" + HASH + "'"
+    # Was die Seite vor dem Shop hatte: alles auf das ganze Schema.
+    altes_schema = _grant("ALL PRIVILEGES", BT + "spielerseite" + BS + "_test" + BT + ".*")
     return {
         "gleich": (gut, 0),
         "zeilen_vertauscht": (list(reversed(gut)), 0),
-        "doppelter_backstrich": (ersetze(eigen_test, doppelt), 0),
+        "rechte_vertauscht": (ersetze(stand_test, _grant("CREATE, DELETE, SELECT, UPDATE, INSERT",
+                                                         _ziel("spielerseite_test",
+                                                               "schema_stand"))), 0),
         "spalte_fehlt": (ersetze(strafen, weniger), 2),
         "tabelle_zu_viel": (gut + [_grant(_spalten(["id"]), _ziel("freimarken", "abholfach"))], 1),
         "tabelle_fehlt": ([z for i, z in enumerate(gut) if i != team_test], 1),
         "grant_option": (ersetze(team, gut[team] + " WITH GRANT OPTION"), 2),
         "global": (ersetze(0, global_), 2),
-        "platzhalter": (ersetze(eigen_test, gut[eigen_test].replace(BS + "_", "_")), 2),
+        "altes_schemarecht": (gut + [altes_schema], 1),
+        "seite_schreibt_beim_manager": (ersetze(sortiment, _grant(
+            "SELECT, INSERT, UPDATE, DELETE, CREATE", _ziel("spielerseite", "shop_sortiment"))), 2),
+        "ohne_create": (ersetze(stand_test, _grant("SELECT, INSERT, UPDATE, DELETE",
+                                                   _ziel("spielerseite_test", "schema_stand"))), 2),
         "ganze_tabelle": (ersetze(strafen, _grant("SELECT", _ziel("freimarken", "strafen"))), 2),
         "unlesbar": (gut + ["GRANT " + BT + "rolle" + BT + AN], 1),
     }
@@ -1708,12 +1807,37 @@ def gemessen(tmp_path_factory: pytest.TempPathFactory) -> dict:
         datei = ordner / ("kaputt" + str(nummer) + ".json")
         datei.write_text(json.dumps(inhalt), encoding="utf-8", newline=chr(10))
         kaputte_dateien.append(str(datei))
+    # Eine Luecke im Spielschema und eine in den eigenen Schemata (die Seite hat
+    # spielerseite_test.bestellstand noch nicht angelegt).
     luecke = [z for z in _spaltenzeilen(liste)
-              if not z.startswith("freimarken_test\tteam\t") and z != "freimarken\tkassen\tmark"]
+              if not z.startswith("freimarken_test\tteam\t") and z != "freimarken\tkassen\tmark"
+              and not z.startswith("spielerseite_test\tbestellstand\t")]
+    kaputte_tabellen = [
+        {"tabellen": {}},
+        {"tabellen": {"Gross": {"schreiber": "seite", "spalten": ["a"]}}},
+        {"tabellen": {"t": {"schreiber": "plugin", "spalten": ["a"]}}},
+        {"tabellen": {"t": {"schreiber": "seite", "spalten": ["a", "a"]}}},
+        {"tabellen": {"t": {"schreiber": "seite", "spalten": "a"}}},
+        {"tabellen": {"t": {"schreiber": "manager", "manager_liest": True, "spalten": ["a"]}}},
+        {"tabellen": {"t": {"schreiber": "seite", "spalten": ["a"], "rechte": "ALL"}}},
+        {"tabellen": {"t": {"schreiber": "seite", "spalten": ["a;b"]}}},
+    ]
+    kaputte_tabellendateien = []
+    for nummer, inhalt in enumerate(kaputte_tabellen):
+        datei = ordner / ("tabellen" + str(nummer) + ".json")
+        datei.write_text(json.dumps(inhalt), encoding="utf-8", newline=chr(10))
+        kaputte_tabellendateien.append(str(datei))
     eingabe = {
         "bausteine": str(BAUSTEINE),
         "leseliste": str(lesrechte.DATEI),
         "kaputte_listen": kaputte_dateien,
+        "tabellenliste": str(eigene_tabellen.DATEI),
+        "kaputte_tabellenlisten": kaputte_tabellendateien,
+        "rechte_proben": ["ALL PRIVILEGES", "SELECT; DROP", "DROP", ""],
+        "folgen": ["GRANT SELECT, INSERT, CREATE ON `s`.`t` TO `u`@`h`",
+                   "GRANT CREATE, SELECT, INSERT ON `s`.`t` TO `u`@`h`",
+                   "GRANT ALL PRIVILEGES ON `a" + BS + BS + "_b`.* TO `u`@`h`",
+                   "GRANT ALL PRIVILEGES ON `a" + BS + "_b`.* TO `u`@`h`"],
         "spalten": _spaltenzeilen(liste),
         "spalten_luecke": luecke,
         "lan": LAN,
@@ -1779,26 +1903,37 @@ def test_kaputte_leseliste_weisen_beide_ab(gemessen, tmp_path):
 
 
 _HOST = "(?P<h>localhost|" + re.escape(LAN) + ")"
-_KONTO = "'spielerseite'@'" + _HOST + "'"
 _MIT_KENNWORT = " IDENTIFIED BY '" + re.escape(KENNWORT) + "';"
 _SPALTEN = r"(?P<sp>`[a-z0-9_]+`(?:, `[a-z0-9_]+`)*)"
 _TABELLE = r"`(?P<s>[a-z0-9_]+)`\.`(?P<t>[a-z0-9_]+)`"
-_FORMEN = {
-    "schema": re.compile(r"CREATE DATABASE IF NOT EXISTS `(?P<db>spielerseite|spielerseite_test)`"
-                         r" CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"),
-    "anlegen": re.compile(r"CREATE USER IF NOT EXISTS " + _KONTO + _MIT_KENNWORT),
-    "kennwort": re.compile(r"ALTER USER " + _KONTO + _MIT_KENNWORT),
-    "entziehen": re.compile(r"REVOKE ALL PRIVILEGES, GRANT OPTION FROM " + _KONTO + ";"),
-    "eigen": re.compile(r"GRANT ALL PRIVILEGES ON `(?P<db>[a-z_\\]+)`\.\* TO " + _KONTO + ";"),
-    "lesen": re.compile(r"GRANT SELECT \(" + _SPALTEN + r"\) ON " + _TABELLE + " TO " + _KONTO + ";"),
-    "flush": re.compile(r"FLUSH PRIVILEGES;"),
-}
+_RECHT = r"(?:SELECT|INSERT|UPDATE|DELETE|CREATE)"
 
 
-def _zerlege(saetze: list[str]) -> list[tuple[str, re.Match]]:
+def _formen(benutzer: str = "spielerseite") -> dict[str, re.Pattern]:
+    konto = "'" + benutzer + "'@'" + _HOST + "'"
+    return {
+        "schema": re.compile(r"CREATE DATABASE IF NOT EXISTS `(?P<db>spielerseite|spielerseite_test)`"
+                             r" CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"),
+        "anlegen": re.compile(r"CREATE USER IF NOT EXISTS " + konto + _MIT_KENNWORT),
+        "kennwort": re.compile(r"ALTER USER " + konto + _MIT_KENNWORT),
+        "entziehen": re.compile(r"REVOKE ALL PRIVILEGES, GRANT OPTION FROM " + konto + ";"),
+        # Je eigene Tabelle - nie ein Recht auf das ganze Schema.
+        "eigen": re.compile(r"GRANT (?P<r>" + _RECHT + r"(?:, " + _RECHT + r")*) ON " + _TABELLE
+                            + " TO " + konto + ";"),
+        "lesen": re.compile(r"GRANT SELECT \(" + _SPALTEN + r"\) ON " + _TABELLE + " TO " + konto
+                            + ";"),
+        "flush": re.compile(r"FLUSH PRIVILEGES;"),
+    }
+
+
+_FORMEN = _formen()
+
+
+def _zerlege(saetze: list[str], formen: dict[str, re.Pattern] = _FORMEN
+             ) -> list[tuple[str, re.Match]]:
     ergebnis = []
     for satz in saetze:
-        passend = [(n, f.fullmatch(satz)) for n, f in _FORMEN.items() if f.fullmatch(satz)]
+        passend = [(n, f.fullmatch(satz)) for n, f in formen.items() if f.fullmatch(satz)]
         assert len(passend) == 1, "Satz ohne erlaubte Gestalt: " + satz.replace(KENNWORT, "***")
         ergebnis.append(passend[0])
     return ergebnis
@@ -1828,10 +1963,16 @@ def test_saetze_beruehren_nur_die_leseliste(gemessen):
     erwartet.update({(LAN, "freimarken_test", t): set(sp) for t, sp in liste.items()})
     assert _lesesaetze(zerlegt) == erwartet
 
-    # Alle Rechte nur auf die eigenen Schemata, auf Schemaebene mit geflohenem _.
-    eigen = {(t["h"], t["db"]) for n, t in zerlegt if n == "eigen"}
-    assert eigen == {("localhost", "spielerseite"), ("localhost", "spielerseite" + BS + "_test"),
-                     (LAN, "spielerseite" + BS + "_test")}
+    # Die eigenen Schemata: je Tabelle genau die Rechte der Python-Regel (eigene_tabellen.py),
+    # in der Folge von MariaDB; auf localhost in beiden, im LAN nur im Probenschema.
+    eigen = {(t["h"], t["s"], t["t"]): t["r"] for n, t in zerlegt if n == "eigen"}
+    erwartet_eigen = {(h, s, t): _als_mariadb(r) for t, r in RECHTE_SEITE.items()
+                      for h, s in (("localhost", "spielerseite"), ("localhost", "spielerseite_test"),
+                                   (LAN, "spielerseite_test"))}
+    assert eigen == erwartet_eigen
+    assert eigen[("localhost", "spielerseite", "shop_sortiment")] == "SELECT, CREATE"
+    assert eigen[("localhost", "spielerseite", "bestellungen")] == (
+        "SELECT, INSERT, UPDATE, DELETE, CREATE")
     assert {t["db"] for n, t in zerlegt if n == "schema"} == set(EIGEN)
 
     # Reihenfolge: anlegen, Kennwort, entziehen, dann vergeben - je Konto; FLUSH zuletzt.
@@ -1841,7 +1982,7 @@ def test_saetze_beruehren_nur_die_leseliste(gemessen):
         assert set(folge[3:]) <= {"eigen", "lesen"}
     assert [n for n, _ in zerlegt][-1] == "flush"
     assert [n for n, _ in zerlegt][:2] == ["schema", "schema"]
-    zahl = 2 + 3 * 2 + 3 + len(liste) * 3 + 1
+    zahl = 2 + 3 * 2 + len(RECHTE_SEITE) * 3 + len(liste) * 3 + 1
     assert len(saetze) == zahl
 
 
@@ -1866,7 +2007,8 @@ def test_erwartete_rechte_aus_der_leseliste(gemessen):
 
     def rechne(spielschemata, eigene):
         rechte = {"USAGE ON *.*"}
-        rechte |= {"ALL PRIVILEGES ON " + e.replace("_", BS + "_") + ".*" for e in eigene}
+        rechte |= {", ".join(sorted(r)) + " ON " + e + "." + t
+                   for e in eigene for t, r in RECHTE_SEITE.items()}
         rechte |= {"SELECT (" + ", ".join(sorted(sp)) + ") ON " + s + "." + t
                    for s in spielschemata for t, sp in liste.items()}
         return rechte
@@ -1890,7 +2032,16 @@ def test_pruefung_schlaegt_in_beide_richtungen_an(gemessen):
     assert any(z.endswith("WITH GRANT OPTION") for z in befunde["grant_option"])
     assert "zu viel: SELECT ON *.*" in befunde["global"]
     assert "fehlt: USAGE ON *.*" in befunde["global"]
-    assert "zu viel: ALL PRIVILEGES ON spielerseite_test.*" in befunde["platzhalter"]
+    # Das alte Recht auf das ganze Schema faellt nach dem Umbau auf, ebenso ein Schreibrecht
+    # der Seite auf eine Tabelle des Managers und ein fehlendes CREATE.
+    assert befunde["altes_schemarecht"] == ["zu viel: ALL PRIVILEGES ON spielerseite" + BS
+                                            + "_test.*"]
+    assert sorted(befunde["seite_schreibt_beim_manager"]) == [
+        "fehlt: CREATE, SELECT ON spielerseite.shop_sortiment",
+        "zu viel: CREATE, DELETE, INSERT, SELECT, UPDATE ON spielerseite.shop_sortiment"]
+    assert sorted(befunde["ohne_create"]) == [
+        "fehlt: CREATE, DELETE, INSERT, SELECT, UPDATE ON spielerseite_test.schema_stand",
+        "zu viel: DELETE, INSERT, SELECT, UPDATE ON spielerseite_test.schema_stand"]
     assert "zu viel: SELECT ON freimarken.strafen" in befunde["ganze_tabelle"]
     nummer = len(szenarien["unlesbar"][0])
     assert befunde["unlesbar"] == ["unlesbare Zeile " + str(nummer) + " in SHOW GRANTS"]
@@ -1924,6 +2075,10 @@ def test_anmeldeprobe_liest_jede_vorhandene_tabelle_mit_genau_ihren_spalten(geme
     erwartet = {(s, t): list(sp) for s in SPIEL for t, sp in liste.items()}
     del erwartet[("freimarken", "kassen")]
     del erwartet[("freimarken_test", "team")]
+    # Die eigenen Tabellen der Seite - ohne die, die es noch nicht gibt.
+    erwartet.update({(s, t): list(e.spalten) for s in EIGEN
+                     for t, e in eigene_tabellen.lade().items()})
+    del erwartet[("spielerseite_test", "bestellstand")]
     assert gelesen == erwartet
     assert len(probe) == 1 + len(erwartet)
 
@@ -1931,7 +2086,8 @@ def test_anmeldeprobe_liest_jede_vorhandene_tabelle_mit_genau_ihren_spalten(geme
 def test_spaltenabfrage_liest_nur_information_schema(gemessen):
     assert gemessen["spaltenabfrage"] == (
         "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS "
-        "WHERE TABLE_SCHEMA IN ('freimarken', 'freimarken_test');")
+        "WHERE TABLE_SCHEMA IN ('freimarken', 'freimarken_test', 'spielerseite', "
+        "'spielerseite_test');")
 
 
 def test_zugangsdatei_liest_die_seite_wie_das_skript_sie_schreibt(gemessen, tmp_path):
@@ -2039,7 +2195,8 @@ def test_skript_entfernt_fruehere_konten_und_prueft_danach():
     """Gelesen ist nicht gewirkt: Die Bausteine oben muessen im Skript so verdrahtet sein."""
     code = _codezeilen(_text(EINRICHTEN))
     abfragen = _zeilen_mit(code, r"-Sql \(Baue-Hostabfrage -Benutzer \$BENUTZER\)$")
-    fremde = _zeilen_mit(code, r"^\$fremde = @\(Fremde-Hosts -Hosts \$antwort\.Zeilen -Konten \$konten\)$")
+    fremde = _zeilen_mit(code, r"^\s*\$fremde = @\(Fremde-Hosts -Hosts \$antwort\.Zeilen -Konten "
+                               r"\$konten\)$")
     einrichtung = _zeilen_mit(code, r"Baue-Einrichtung ")
     senden = _zeilen_mit(code, r"-Sql \(@\(\$plan\.Saetze\) -join ")
     pruefung = _zeilen_mit(code, r"^\s*\$uebrig = @\(Pruefe-Kontenliste -Benutzer \$BENUTZER"
@@ -2065,3 +2222,99 @@ def test_skript_nimmt_das_netz_der_standardroute():
     # Kein zweiter Weg zur Adresse: Get-NetIPAddress nur an dieser Stelle, keine Sortierung.
     assert text.count("Get-NetIPAddress") == 1
     assert "Sort-Object" not in text
+
+
+# --- Die eigenen Tabellen und das Konto des Managers (Plan 12b.7) -----------------------------
+
+def test_powershell_liest_die_tabellenliste_wie_python(gemessen):
+    erwartet = {t: {"schreiber": e.schreiber, "manager_liest": e.manager_liest,
+                    "spalten": list(e.spalten)} for t, e in eigene_tabellen.lade().items()}
+    assert gemessen["tabellenliste"] == erwartet
+    assert list(gemessen["tabellenliste"]) == list(erwartet)
+    assert gemessen["kaputte_tabellenlisten"] == ["abgewiesen"] * 8
+
+
+def test_powershell_rechnet_die_rechte_wie_python(gemessen):
+    assert gemessen["eigenrechte"] == {
+        "seite": {t: list(r) for t, r in RECHTE_SEITE.items()},
+        "manager": {t: list(r) for t, r in RECHTE_MANAGER.items()}}
+    assert gemessen["eigenrechte_fremde_rolle"] == ["abgewiesen"] * 3
+    # Nur die fuenf Woerter landen als Recht im SQL.
+    assert gemessen["rechte_geprueft"] == ["abgewiesen"] * 4
+
+
+def test_konto_des_managers_ohne_create_ohne_spielschema(gemessen):
+    saetze = gemessen["manager_saetze"]
+    assert gemessen["manager_fehlt"] == []
+    zerlegt = _zerlege(saetze, _formen("spielerseite_manager"))
+    assert not [n for n, _ in zerlegt if n == "lesen"]
+    eigen = {(t["h"], t["s"], t["t"]): t["r"] for n, t in zerlegt if n == "eigen"}
+    erwartet = {(h, s, t): ", ".join(r) for t, r in RECHTE_MANAGER.items()
+                for h, s in (("localhost", "spielerseite"), ("localhost", "spielerseite_test"),
+                             (LAN, "spielerseite_test"))}
+    assert eigen == erwartet
+    assert all("CREATE" not in r for r in eigen.values())
+    assert eigen[("localhost", "spielerseite", "bestellungen")] == "SELECT"
+    assert ("localhost", "spielerseite", "sitzungen") not in eigen
+    for host in ("localhost", LAN):
+        folge = [n for n, t in zerlegt if n not in ("schema", "flush") and t["h"] == host]
+        assert folge[:3] == ["anlegen", "kennwort", "entziehen"], folge
+        assert set(folge[3:]) == {"eigen"}
+    assert len(saetze) == 2 + 3 * 2 + len(RECHTE_MANAGER) * 3 + 1
+
+
+def test_manager_bekommt_auf_eine_fehlende_tabelle_kein_recht(gemessen):
+    """Gemessen: ohne CREATE weist MariaDB ein Recht auf eine fehlende Tabelle ab. Die Seite
+    bekommt ihres trotzdem (mit CREATE), der Manager nicht - er steht in Fehlt."""
+    assert gemessen["manager_fehlt_luecke"] == ["Tabelle spielerseite_test.bestellstand fehlt"]
+    zerlegt = _zerlege(gemessen["manager_saetze_luecke"], _formen("spielerseite_manager"))
+    ziele = {(t["h"], t["s"], t["t"]) for n, t in zerlegt if n == "eigen"}
+    assert ("localhost", "spielerseite_test", "bestellstand") not in ziele
+    assert (LAN, "spielerseite_test", "bestellstand") not in ziele
+    assert ("localhost", "spielerseite", "bestellstand") in ziele
+    seite = {(t["h"], t["s"], t["t"]) for n, t in _zerlege(gemessen["saetze_luecke"])
+             if n == "eigen"}
+    assert ("localhost", "spielerseite_test", "bestellstand") in seite
+    assert not any("spielerseite_test.bestellstand" in f for f in gemessen["fehlt_luecke"])
+
+
+def test_pruefung_des_managers_spricht_dieselbe_sprache(gemessen):
+    vergeben: dict[str, set[str]] = {"localhost": {"USAGE ON *.*"}, LAN: {"USAGE ON *.*"}}
+    for satz, normal in zip(gemessen["manager_saetze"], gemessen["manager_normalisiert"]):
+        if satz.startswith("GRANT "):
+            host = re.search(r"TO 'spielerseite_manager'@'([^']+)';$", satz).group(1)
+            vergeben[host].add(normal)
+    assert {h: set(r) for h, r in gemessen["manager_erwartet"].items()} == vergeben
+    # Unabhaengig gerechnet.
+    rechne = {"USAGE ON *.*"} | {", ".join(sorted(r)) + " ON spielerseite_test." + t
+                                 for t, r in RECHTE_MANAGER.items()}
+    assert set(gemessen["manager_erwartet"][LAN]) == rechne
+
+
+def test_anmeldeprobe_des_managers_liest_nur_seine_tabellen(gemessen):
+    probe = gemessen["manager_anmeldeprobe"]
+    assert probe[0] == "SELECT CURRENT_USER();"
+    form = re.compile(r"SELECT " + _SPALTEN + " FROM " + _TABELLE + " LIMIT 0;")
+    gelesen = {(form.fullmatch(s)["s"], form.fullmatch(s)["t"]) for s in probe[1:]}
+    erwartet = {(s, t) for s in EIGEN for t in RECHTE_MANAGER}
+    erwartet.discard(("spielerseite_test", "bestellstand"))      # gibt es in der Luecke nicht
+    assert gelesen == erwartet and len(probe) == 1 + len(erwartet)
+
+
+def test_zugangsdatei_des_managers(gemessen, tmp_path):
+    datei = tmp_path / "manager_zugang.properties"
+    datei.write_bytes(gemessen["manager_zugang"].encode("utf-8"))
+    werte = lies_properties(datei)
+    assert set(werte) == {"url", "url.test", "url.test.netz", "benutzer", "passwort"}
+    betrieb = zugang_aus(werte, "url")
+    probe = zugang_aus(werte, "url.test")
+    assert (betrieb.schema, betrieb.benutzer, betrieb.passwort) == (
+        "spielerseite", "spielerseite_manager", KENNWORT)
+    assert probe.schema == "spielerseite_test"
+
+
+def test_rechte_vergleichen_unabhaengig_von_ihrer_folge(gemessen):
+    eins, zwei, doppelt, einfach = gemessen["normalisiert_folge"]
+    assert eins == zwei == "CREATE, INSERT, SELECT ON s.t"
+    # Ein doppelter Backstrich (Ausgabe ohne --raw) gilt wie ein einfacher.
+    assert doppelt == einfach == "ALL PRIVILEGES ON a" + BS + "_b.*"

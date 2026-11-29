@@ -32,8 +32,11 @@ nicht vertrauenswürdig: Die Vorlage maskiert ihn wie jeden Namen.
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
+from spielerseite.abzeichen import abzeichen_fuer
+from spielerseite.einstellungen import Einstellungen
 from spielerseite.namen import namen_fuer
 
 # Welche Stadt überhaupt erscheint - in jedem Satz, der Städte zeigt oder zählt.
@@ -83,17 +86,21 @@ def stadtname(zeile: dict[str, Any]) -> str:
     return str(zeile.get("name") or ("Freistadt " + str(zeile.get("id"))))
 
 
-def lies_verzeichnis(leser: Any, *, hoechstens: int) -> tuple[list[dict[str, Any]], bool]:
+def lies_verzeichnis(leser: Any, *, hoechstens: int, stichzeit: datetime,
+                     einstellungen: Einstellungen) -> tuple[list[dict[str, Any]], bool]:
     """Alle aktiven Freistädte nach Namen, und ob die Liste gekürzt ist."""
     grenze = hoechstens + 1
     zeilen = leser.frage(SQL_STAEDTE, {"grenze": grenze}, grenze=grenze)
     gekuerzt = len(zeilen) > hoechstens
     zeilen = zeilen[:hoechstens]
     namen = namen_fuer(leser, [z.get("eigentuemer") for z in zeilen])
+    abzeichen = abzeichen_fuer(leser, [z.get("eigentuemer") for z in zeilen], jetzt=stichzeit,
+                               einstellungen=einstellungen)
     return [{
         "id": z.get("id"),
         "name": stadtname(z),
         "besitzer": namen.get(str(z.get("eigentuemer") or ""), ""),
+        "besitzer_abzeichen": abzeichen.get(str(z.get("eigentuemer") or ""), ""),
         "gegruendet": z.get("erworben_am"),
         "buerger": _zahl(z.get("buerger")),
         "frei": _zahl(z.get("frei")),
@@ -101,7 +108,8 @@ def lies_verzeichnis(leser: Any, *, hoechstens: int) -> tuple[list[dict[str, Any
     } for z in zeilen], gekuerzt
 
 
-def lies_stadt(leser: Any, nummer: int, *, hoechstens: int) -> dict[str, Any] | None:
+def lies_stadt(leser: Any, nummer: int, *, hoechstens: int, stichzeit: datetime,
+               einstellungen: Einstellungen) -> dict[str, Any] | None:
     """Eine Stadt mit Bürgern und Angeboten - oder None, wenn es sie (aktiv) nicht gibt."""
     kopf = leser.frage(SQL_STADT, {"stadt": nummer}, grenze=1)
     if not kopf:
@@ -118,21 +126,24 @@ def lies_stadt(leser: Any, nummer: int, *, hoechstens: int) -> dict[str, Any] | 
     if len(angebote) > hoechstens:
         gekuerzt.append("Grundstücke")
     buerger, angebote = buerger[:hoechstens], angebote[:hoechstens]
-    namen = namen_fuer(leser, [stadt.get("eigentuemer")]
-                       + [z.get("spieler") for z in buerger]
-                       + [z.get("eigentuemer") for z in angebote])
+    kennungen = ([stadt.get("eigentuemer")] + [z.get("spieler") for z in buerger]
+                 + [z.get("eigentuemer") for z in angebote])
+    namen = namen_fuer(leser, kennungen)
+    abzeichen = abzeichen_fuer(leser, kennungen, jetzt=stichzeit, einstellungen=einstellungen)
     besitzer = str(stadt.get("eigentuemer") or "")
     regeln = str(stadt.get("regeln") or "").strip()
     return {
         "id": stadt.get("id"),
         "name": stadtname(stadt),
         "besitzer": namen.get(besitzer, ""),
+        "besitzer_abzeichen": abzeichen.get(besitzer, ""),
         "gegruendet": stadt.get("erworben_am"),
         "regeln": regeln,
         # Ohne "seit": Das älteste Grundstück ordnet nur. Ein Kauf setzt erworben_am neu,
         # und "Bürger seit" wäre daraus nicht ehrlich zu lesen (Stadtbuergerschaft.Buerger).
         "buerger": [{
             "name": namen.get(str(z.get("spieler") or ""), ""),
+            "abzeichen": abzeichen.get(str(z.get("spieler") or ""), ""),
             "grundstuecke": _zahl(z.get("grundstuecke")),
         } for z in buerger],
         "angebote": [{
@@ -140,6 +151,7 @@ def lies_stadt(leser: Any, nummer: int, *, hoechstens: int) -> dict[str, Any] | 
             "zellen": _zellen(z),
             "preis": _zahl(z.get("angebotspreis")),
             "anbieter": namen.get(str(z.get("eigentuemer") or ""), ""),
+            "anbieter_abzeichen": abzeichen.get(str(z.get("eigentuemer") or ""), ""),
             "von_der_stadt": str(z.get("eigentuemer") or "") == besitzer,
         } for z in angebote],
         "gekuerzt": gekuerzt,

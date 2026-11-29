@@ -164,6 +164,12 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // /freimarken: Die Seite ist eine Auskunft ueber den Bund.
                     new Eintrag("verknuepfen", VerknuepfBefehle.RECHT,
                             BundSatz.BEFEHL_VERKNUEPFEN),
+                    // /gutschein [Plan 12b.7] mit seinem Recht davor, wie /verknuepfen
+                    // daneben: default true, und wem es entzogen ist, dem zeigt die
+                    // Liste die Zeile nicht. In der Bundesgruppe, denn ein Gutschein
+                    // kommt aus dem Shop des Bundes und nicht aus dem Spiel.
+                    new Eintrag("gutschein", GutscheinBefehle.RECHT,
+                            BundSatz.BEFEHL_GUTSCHEIN),
                     // /team steht in derselben Gruppe wie /freimarken und aus demselben
                     // Grund: Es ist eine Auskunft ueber den Bund und keine Taetigkeit
                     // eines Spielers. Mit dem Recht davor bleibt die Zeile einem

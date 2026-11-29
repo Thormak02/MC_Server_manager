@@ -195,7 +195,9 @@ class GoldkasseTest {
             geprueft++;
         }
 
-        assertEquals(8, geprueft, "gemessen am 23.11.2026: acht Gruende im Goldbuch."
+        // Zehn seit dem 29.11.2026: GOLDKAUF und GUTSCHEIN_EINGELOEST aus dem Shop ohne
+        // Abo (Plan 12b.7).
+        assertEquals(10, geprueft, "gemessen am 23.11.2026: acht Gruende im Goldbuch."
                 + " Kommt einer dazu, ist das die Zeile, die es sagt");
         assertEquals(erwartet, kasse.guthaben(anna),
                 "jede Buchung muss auch angekommen sein - sonst waere ein Riegel, der"
@@ -206,6 +208,11 @@ class GoldkasseTest {
                 Buchungsgrund.BETREIBER_GOLDGUTSCHRIFT.buch());
         assertEquals(Buchungsgrund.Buch.GOLDMARK,
                 Buchungsgrund.BETREIBER_GOLDABZUG.buch());
+        // Und die zwei des Shops ohne Abo [29.11.2026] - Echtgeld, das im Markbuch
+        // landete, waere das Achthundertfache daneben.
+        assertEquals(Buchungsgrund.Buch.GOLDMARK, Buchungsgrund.GOLDKAUF.buch());
+        assertEquals(Buchungsgrund.Buch.GOLDMARK,
+                Buchungsgrund.GUTSCHEIN_EINGELOEST.buch());
     }
 
     @Test

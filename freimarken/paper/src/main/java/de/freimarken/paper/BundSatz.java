@@ -106,6 +106,14 @@ enum BundSatz implements Satz {
     BEFEHL_VERKNUEPFEN("befehl.beschreibung.verknuepfen", Art.WORT),
 
     /**
+     * Die Beschreibung von {@code /gutschein} in der Befehlsliste [Plan 12b.7].
+     *
+     * <p>In JEDER Befehlsliste: Wer einen Gutschein geschenkt bekommt, kennt den Shop
+     * nicht und sucht hier, wo er den Code eingibt.
+     */
+    BEFEHL_GUTSCHEIN("befehl.beschreibung.gutschein", Art.WORT),
+
+    /**
      * {@code /portal} - das Betreiberwerkzeug fuer die Tore am Bundesmarkt.
      *
      * <p>Auch dieser Name steht in der Sprachdatei, obwohl ihn nur ein Verwalter

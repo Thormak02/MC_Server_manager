@@ -1,0 +1,121 @@
+# Werksvorgabe des Shops (Plan 12b.7, Vertrag Abschnitt 2).
+#
+# WANN DIESE DATEI WIRKT: Der Manager schreibt sie in die Tabellen der Spielerseite,
+# wenn das Sortiment dort LEER ist - beim ersten Oeffnen der Shop-Seite oder im ersten
+# Takt. Danach wird nur noch im Manager gepflegt (Seite /shop); eine Aenderung HIER
+# erreicht ein bestehendes Sortiment nicht. Die Seite kennt keine zweite Preisquelle.
+#
+# Preise in Cent. 1 EUR = 5 Goldmark, ab 10 EUR 10 % mehr (Plan 8.1).
+#
+# Rechte je Artikel: eine Liste von Knoten. Erlaubt sind genau zwei Gestalten:
+#   freimarken.extra.<zuschlag>.<zahl>  - ein Zuschlag aus freimarken_felder.yml
+#                                         (parzellen, gruppe, inseln, wolken, freistaedte)
+#   freimarken.welt.<welt>              - Zugang zu einer Premiumwelt (config.yml,
+#                                         welten.<welt>.premium: true)
+# Gemessen am 29.11.2026 in config.yml: Foerderer +2 Parzellen und +1 Feld je
+# Grundstueck, Stifter +4 und +2 (raenge-Kommentar bei rang-werbung); vogtei ist die
+# einzige Welt mit premium: true.
+
+einstellungen:
+  bearbeitungszeit: "in der Regel innerhalb von zwei Tagen"
+  # Was der Server im Monat kostet - Grundlage des Kostenbalkens. Bitte anpassen.
+  monatskosten_cent: 3000
+  # Wie viele offene Bestellungen ein Spieler zugleich haben darf.
+  max_offene: 3
+  kaffee_min_cent: 100
+  kaffee_max_cent: 10000
+
+# Rangfolge der Stufen, niedrigste zuerst. Der Mitgliederspiegel zeigt die hoechste
+# laufende Stufe eines Spielers.
+stufen:
+  - foerderer
+  - stifter
+
+fristen:
+  # Nach wie vielen Tagen eine stornierte Bestellung aus dem Beleg des Managers geht.
+  # Bezahlte bleiben (Aufbewahrung).
+  # Diese Zahl wirkt NUR im Manager. Die Spielerseite loescht ihre Bestellung nach
+  # FMS_STORNIERTE_LOESCHEN_TAGE (ab Werk ebenfalls 30), und ihr Datenschutz sagt fuer die
+  # Kopie hier dieselbe Frist zu: beide gemeinsam aendern (tests/test_shop_naehte.py).
+  storniert_loeschen_tage: 30
+
+sortiment:
+  - artikel: gold_2
+    art: goldmark
+    name: "10 Goldmark"
+    inhalt: "10 Goldmark auf das Konto im Spiel - deins oder das eines Beschenkten."
+    preis_cent: 200
+    goldmark: 10
+    verschenkbar: true
+  - artikel: gold_5
+    art: goldmark
+    name: "25 Goldmark"
+    inhalt: "25 Goldmark auf das Konto im Spiel - deins oder das eines Beschenkten."
+    preis_cent: 500
+    goldmark: 25
+    verschenkbar: true
+  - artikel: gold_10
+    art: goldmark
+    name: "55 Goldmark"
+    inhalt: "55 Goldmark (10 % mehr) auf das Konto im Spiel - deins oder das eines Beschenkten."
+    preis_cent: 1000
+    goldmark: 55
+    verschenkbar: true
+  - artikel: gold_20
+    art: goldmark
+    name: "110 Goldmark"
+    inhalt: "110 Goldmark (10 % mehr) auf das Konto im Spiel - deins oder das eines Beschenkten."
+    preis_cent: 2000
+    goldmark: 110
+    verschenkbar: true
+  - artikel: gold_50
+    art: goldmark
+    name: "275 Goldmark"
+    inhalt: "275 Goldmark (10 % mehr) auf das Konto im Spiel - deins oder das eines Beschenkten."
+    preis_cent: 5000
+    goldmark: 275
+    verschenkbar: true
+  - artikel: gutschein_5
+    art: gutschein
+    name: "Gutschein über 25 Goldmark"
+    inhalt: "Ein Code über 25 Goldmark zum Weitergeben, einzulösen im Spiel mit /gutschein. Er verfällt nicht."
+    preis_cent: 500
+    goldmark: 25
+    verschenkbar: false
+  - artikel: gutschein_10
+    art: gutschein
+    name: "Gutschein über 55 Goldmark"
+    inhalt: "Ein Code über 55 Goldmark zum Weitergeben, einzulösen im Spiel mit /gutschein. Er verfällt nicht."
+    preis_cent: 1000
+    goldmark: 55
+    verschenkbar: false
+  - artikel: foerderer_30
+    art: mitgliedschaft
+    name: "Förderer, 30 Tage"
+    inhalt: "30 Tage Förderer: 2 Parzellen und 1 Feld je Grundstück über den Rang hinaus, Zugang zur Mitgliederwelt Vogtei und das öffentliche Förderer-Abzeichen auf der Spielerseite. Endet von selbst, kein Abo."
+    preis_cent: 1000
+    tage: 30
+    stufe: foerderer
+    rechte:
+      - freimarken.extra.parzellen.2
+      - freimarken.extra.gruppe.1
+      - freimarken.welt.vogtei
+    verschenkbar: true
+  - artikel: stifter_30
+    art: mitgliedschaft
+    name: "Stifter, 30 Tage"
+    inhalt: "30 Tage Stifter: 4 Parzellen und 2 Felder je Grundstück über den Rang hinaus, Zugang zur Mitgliederwelt Vogtei und das öffentliche Stifter-Abzeichen auf der Spielerseite. Endet von selbst, kein Abo."
+    preis_cent: 2000
+    tage: 30
+    stufe: stifter
+    rechte:
+      - freimarken.extra.parzellen.4
+      - freimarken.extra.gruppe.2
+      - freimarken.welt.vogtei
+    verschenkbar: true
+  - artikel: kaffeekasse
+    art: kaffeekasse
+    name: "Kaffeekasse"
+    inhalt: "Ein freier Betrag für die Serverkosten - ohne Gegenleistung."
+    preis_cent: 0
+    verschenkbar: false

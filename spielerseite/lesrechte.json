@@ -9,7 +9,7 @@
     "meldungen": ["erledigt_am", "gemeldet_am", "grund", "melder", "nummer", "stand", "vermerk"],
     "parzellen": ["art", "eigentuemer", "eltern_id", "erworben_am", "id", "kasse", "name", "regeln", "welt", "x", "z", "zustand"],
     "raenge": ["erreicht_am", "rang", "spieler"],
-    "spielernamen": ["name", "spieler"],
+    "spielernamen": ["name", "spieler", "zuletzt"],
     "spielzeit": ["sekunden", "spieler", "taetig_sekunden", "tag"],
     "strafen": ["art", "aufgehoben_am", "betroffener", "grund", "laeuft_ab_am", "nummer", "verhaengt_am"],
     "tagesbonus": ["laengste_serie", "letzter_tag", "serie", "spieler"],
