@@ -38,6 +38,9 @@ class Settings(BaseSettings):
         "Server restartet in {seconds} Sekunden aufgrund /restart."
     )
     provisioning_offline_mode: bool = False
+    # Die Spielerseite stellt der Manager nach jedem Update selbst bereit (nur als SYSTEM,
+    # app/services/spielerseite_bereitstellung_service.py). Aus: nur noch von Hand.
+    spielerseite_bereitstellen: bool = True
     default_server_root: str | None = None
     default_backup_root: str | None = None
     # Oeffentliche Basis-URL des Managers, unter der Clients selbst-gehostete

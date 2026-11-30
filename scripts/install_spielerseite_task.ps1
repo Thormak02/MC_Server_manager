@@ -158,10 +158,12 @@ Gut "Python des venv: $basis"
 # Schemata, Konten, Rechte und die Tabellen der Seite in EINEM Lauf
 # (spielerseite\skripte\datenbank_einrichten.ps1), VOR den Dateirechten: Erst dann gibt es
 # zugang.properties und manager_zugang.properties fuer die Zeilen unten. Ein Fehler haelt
-# die Einrichtung nicht auf; jedes Update ueber den Manager ruft das Skript erneut.
+# die Einrichtung nicht auf; jedes Update ueber den Manager ruft das Skript erneut. Am Ende
+# endet die Installation dann mit Code 2 (die Seite laeuft, die Datenbank nicht ganz).
 Schritt "Datenbank einrichten"
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoRoot "spielerseite\skripte\datenbank_einrichten.ps1")
-if ($LASTEXITCODE -eq 0) {
+$datenbankCode = $LASTEXITCODE
+if ($datenbankCode -eq 0) {
     Gut "Datenbank vollstaendig eingerichtet"
 } else {
     Hinweis "datenbank_einrichten.ps1 endete mit Code $LASTEXITCODE (Ausgabe oben); das naechste"
@@ -408,6 +410,10 @@ if (-not $ok) {
 Gut "Die Seite antwortet auf http://127.0.0.1:$Port/"
 if ($Port -ne 8001) {
     Hinweis "Port $Port statt 8001: in deploy\Caddyfile den Block der Spielerseite anpassen."
+}
+if ($datenbankCode -ne 0) {
+    Write-Host "`nDie Seite laeuft, die Datenbank ist aber nicht vollstaendig eingerichtet (Code $datenbankCode, Ausgabe oben)." -ForegroundColor Yellow
+    exit 2
 }
 Write-Host "`nFertig. Naechster Schritt: Caddy neu starten - docs\reverse_proxy_setup.md, Spielerseite Schritt 4 (validate, nach $CaddyOrdner kopieren, $CaddyOrdner\nssm.exe restart caddy)." -ForegroundColor Green
 exit 0

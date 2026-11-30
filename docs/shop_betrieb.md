@@ -26,15 +26,16 @@ ist der Repo-Ordner dort (wie in [reverse_proxy_setup.md](reverse_proxy_setup.md
 
 ### 1.1 Stand einspielen
 
-Update über den Manager. `scripts\deploy_from_github.ps1` stoppt dabei die Spielerseite,
-richtet die Datenbank ein und startet sie wieder. Danach den Freimarken-Server mit dem neuen
-Plugin-Stand einmal starten; er legt die Tabellen `freischaltungen` und `gutscheine` an.
+Update über den Manager. Nach seinem Neustart stellt der Manager die Spielerseite selbst
+bereit (`scripts\spielerseite_bereitstellen.ps1`: Konto, venv, Datenbank, Aufgabe,
+Caddyfile; Protokoll `data\logs\spielerseite-bereitstellung.log`). Danach den
+Freimarken-Server mit dem neuen Plugin-Stand einmal starten; er legt die Tabellen
+`freischaltungen` und `gutscheine` an.
 
 ### 1.2 Datenbankkonten
 
-Kein Handschritt: Jedes Update (und die Ersteinrichtung mit
-`scripts\install_spielerseite_task.ps1`) ruft `spielerseite\skripte\datenbank_einrichten.ps1`
-auf. Das Skript gibt der Seite Rechte nur auf ihre eigenen Tabellen (Sortiment,
+Kein Handschritt: Die Bereitstellung nach jedem Update ruft
+`spielerseite\skripte\datenbank_einrichten.ps1` auf. Das Skript gibt der Seite Rechte nur auf ihre eigenen Tabellen (Sortiment,
 Einstellungen, Bestellstand und Mitgliederspiegel darf sie nur lesen), legt diese Tabellen
 gleich selbst an und richtet danach das Konto `'spielerseite_manager'@'localhost'` ein (liest
 `bestellungen`, schreibt die vier Managertabellen, kein `CREATE`/`ALTER`/`DROP`) - alles in
@@ -42,8 +43,8 @@ einem Lauf. Den Zugang des Managers schreibt es nach
 `data\spielerseite\manager_zugang.properties`; das Konto der Seite darf diese Datei nicht
 lesen. Die Datei nie kopieren, nie ins Repo.
 
-Die Ausgabe steht im Update-Protokoll `data\logs\manager-update.log`; die letzte Zeile ist
-`Fertig. Die Rechte stimmen genau ...`. Von Hand nur zur Kontrolle:
+Die Ausgabe steht in `data\logs\spielerseite-bereitstellung.log`; die letzte Zeile des
+Datenbankteils ist `Fertig. Die Rechte stimmen genau ...`. Von Hand nur zur Kontrolle:
 
 ```powershell
 Set-Location C:\mc_server_manager\mc_server_manager

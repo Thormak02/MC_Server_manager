@@ -191,7 +191,18 @@ Manager: `uvicorn spielerseite.main:app` auf `127.0.0.1:8001`, mit eigenem venv
 im Spielschema nur liest. Caddy reicht `https://die-freimarken.mc.friedrich-dietrich.de`
 dorthin weiter und `/karte/` an BlueMap auf `127.0.0.1:8100`.
 
-Alles auf dem **Server-PC** in einer **Admin-PowerShell**, in dieser Reihenfolge. Jeder
+**Das alles macht der Manager selbst.** Nach jedem Update (und beim ersten Start mit einem
+neuen Stand) ruft er als SYSTEM `scripts\spielerseite_bereitstellen.ps1`: Konto
+`spielerseite` mit zufälligem Kennwort anlegen, Schritte 1 und 3 unten
+(`install_spielerseite_task.ps1`, darin die Datenbank), bei einer schon eingerichteten Seite
+nur venv und Datenbank auffrischen, und Schritt 4 (Caddyfile prüfen, übernehmen, Caddy neu
+starten), sobald sich `deploy\Caddyfile` geändert hat. Die Ausgabe steht in
+`data\logs\spielerseite-bereitstellung.log`; scheitert ein Lauf, meldet der Manager es über den
+Meldeweg und versucht es beim nächsten Start erneut. Abschalten: `MCSM_SPIELERSEITE_BEREITSTELLEN=false`
+in der `.env` des Managers.
+
+Die Schritte unten sind das, was dabei geschieht - von Hand nur zur Kontrolle oder ohne den
+Manager. Alles auf dem **Server-PC** in einer **Admin-PowerShell**, in dieser Reihenfolge. Jeder
 Block ist zum Kopieren; `C:\mc_server_manager\mc_server_manager` ist der Repo-Ordner dort.
 
 ### Voraussetzungen

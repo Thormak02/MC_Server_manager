@@ -1584,6 +1584,8 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
   `/gutschein ****`. `/restart` eines Ops startet neu, eines Nicht-Ops nicht.
 - ~~Datenbank von Hand einrichten~~ - laeuft seit 30.11. bei jedem Update und bei der
   Ersteinrichtung selbst, in einem Lauf.
+- ~~Spielerseite und Caddy von Hand einrichten~~ - der Manager stellt sie seit 30.11. nach
+  jedem Update selbst bereit. Ersten Lauf lesen: `data/logs/spielerseite-bereitstellung.log`.
 - ~~Rechtstexte pruefen lassen~~ - freigegeben 30.11.2026 (Fassung `2026-11-30`). Offen:
   im Manager die Fassung waehlen, Telefonnummer bei den Betreiberangaben eintragen.
 - Docker-Abbild mariadb:lts entfernen.

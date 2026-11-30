@@ -161,34 +161,10 @@ elseif ($null -ne $service) {
     (Get-Service -Name $ServiceName).WaitForStatus("Running", [TimeSpan]::FromSeconds(90))
 }
 
-# Spielerseite (Plan 12b.6) - nur wenn ihre Aufgabe eingerichtet ist
-# (scripts/install_spielerseite_task.ps1). Eigenes venv: Solange die Seite laeuft, sind
-# Dateien darin gesperrt, darum erst stoppen, dann installieren, dann wieder starten. Ein
-# Fehler hier haelt den Manager nicht auf; er steht als Warnung im Protokoll, und die Seite
-# startet mit dem bisherigen Stand ihres venv.
-$spielerseiteTask = Get-ScheduledTask -TaskName "freimarken-spielerseite" -ErrorAction SilentlyContinue
-if ($null -ne $spielerseiteTask) {
-    $spielerseiteSteuerung = Join-Path $resolvedRepoPath "scripts\spielerseite_neustarten.ps1"
-    try {
-        & $spielerseiteSteuerung -Was stoppen
-        & (Join-Path $resolvedRepoPath "scripts\spielerseite_starten.ps1") -NurEinrichten
-        if ($LASTEXITCODE -ne 0) {
-            throw "spielerseite_starten.ps1 -NurEinrichten endete mit Code $LASTEXITCODE."
-        }
-        # Datenbank zum neuen Stand: Rechte je Tabelle, neue Tabellen der Seite, Konto des
-        # Managers (spielerseite/skripte/datenbank_einrichten.ps1, wiederholbar). Waehrend die
-        # Seite steht; ein Fehler haelt ihren Start nicht auf.
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $resolvedRepoPath "spielerseite\skripte\datenbank_einrichten.ps1")
-        if ($LASTEXITCODE -ne 0) {
-            Write-Warning "Spielerseite: datenbank_einrichten.ps1 endete mit Code $LASTEXITCODE (Ausgabe oben)."
-        }
-    }
-    catch {
-        Write-Warning "Spielerseite: $($_.Exception.Message)"
-    }
-    finally {
-        & $spielerseiteSteuerung -Was starten
-    }
-}
+# Die Spielerseite (Konto, venv, Datenbank, Aufgabe, Caddyfile) stellt der Manager nach
+# seinem Neustart selbst bereit: scripts/spielerseite_bereitstellen.ps1, aufgerufen von
+# app/services/spielerseite_bereitstellung_service.py. Nicht hier: PowerShell liest dieses
+# Skript ganz, bevor es laeuft - ein Update fuehrte also immer den Stand von VOR dem Update
+# aus, und eine neue Bereitstellung kaeme erst ein Update spaeter an.
 
 Write-Output "Deployment completed successfully."

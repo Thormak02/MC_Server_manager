@@ -39,13 +39,14 @@ STARTER = WURZEL / "scripts" / "spielerseite_starten.ps1"
 STEUERUNG = WURZEL / "scripts" / "spielerseite_neustarten.ps1"
 INSTALLATION = WURZEL / "scripts" / "install_spielerseite_task.ps1"
 UPDATE = WURZEL / "scripts" / "deploy_from_github.ps1"
+BEREITSTELLEN = WURZEL / "scripts" / "spielerseite_bereitstellen.ps1"
 MANAGER_START = WURZEL / "scripts" / "run_prod.ps1"
 CADDY = WURZEL / "deploy" / "Caddyfile"
 DOKU = WURZEL / "docs" / "reverse_proxy_setup.md"
 HINWEIS = WURZEL / "deploy" / "bluemap" / "freimarken-hinweis.js"
 IMPRESSUM = "https://friedrich-dietrich.de/impressum.html"
 
-NEUE_PS1 = [BAUSTEINE, EINRICHTEN, STARTER, STEUERUNG, INSTALLATION]
+NEUE_PS1 = [BAUSTEINE, EINRICHTEN, STARTER, STEUERUNG, INSTALLATION, BEREITSTELLEN]
 GEAENDERTE_PS1 = [UPDATE]
 
 # Jeder Weg, der Prozesse des Managers an der Kommandozeile erkennt und beendet (oder fuer
@@ -694,8 +695,7 @@ def test_aufgabe_heisst_ueberall_gleich():
     name = "freimarken-spielerseite"
     assert _wert(_text(INSTALLATION), r'^\$TASK = "([^"]+)"$') == name
     assert _wert(_text(STEUERUNG), r'^\$TASK = "([^"]+)"$') == name
-    abfrage = r'^\$spielerseiteTask = Get-ScheduledTask -TaskName "([^"]+)" -ErrorAction SilentlyContinue$'
-    assert _wert(_text(UPDATE), abfrage) == name
+    assert _wert(_text(BEREITSTELLEN), r'^\$TASK = "([^"]+)"$') == name
 
 
 def test_installation_nimmt_nie_system_und_nie_hoechste_rechte():
@@ -2115,25 +2115,46 @@ def test_kennwoerter(gemessen):
     assert gemessen["kennwortform"] == [ok for _, ok in KENNWORT_PROBEN]
 
 
-def test_update_fasst_die_seite_nur_an_wenn_ihre_aufgabe_besteht(gemessen):
-    befehle = gemessen["update"]
-    offen = [b["text"] for b in befehle if not b["bewacht"]]
-    assert offen == ['Get-ScheduledTask -TaskName "freimarken-spielerseite"'
-                     ' -ErrorAction SilentlyContinue']
-    bewacht = sorted((b for b in befehle if b["bewacht"]), key=lambda b: b["anfang"])
-    stopp = [b["anfang"] for b in bewacht if b["text"].endswith("-Was stoppen")]
-    einrichten = [b["anfang"] for b in bewacht if b["text"].endswith("-NurEinrichten")]
-    start = [b["anfang"] for b in bewacht if b["text"].endswith("-Was starten")]
-    assert len(stopp) == len(einrichten) == len(start) == 1
-    # Erst stoppen (gesperrte Dateien im venv), dann installieren, dann starten.
-    assert stopp[0] < einrichten[0] < start[0]
-    text = _text(UPDATE)
-    # Der Teil fuer die Seite steht hinter dem Neustart des Managers und hat einen eigenen
-    # catch: Ein Fehler darin haelt den Manager nicht auf.
-    anfang = text.index("$spielerseiteTask = Get-ScheduledTask")
-    assert text.index("Invoke-StartupTaskRestart -RepoPath $resolvedRepoPath") < anfang
-    teil = text[anfang:]
-    assert "catch {" in teil and "Write-Warning" in teil and "finally {" in teil
+def test_update_fasst_die_seite_nicht_an(gemessen):
+    """Die Seite stellt der Manager nach seinem Neustart bereit
+    (scripts/spielerseite_bereitstellen.ps1): Das Update fuehrt sein Skript in der Fassung von
+    VOR dem Update aus, eine neue Bereitstellung kaeme dort ein Update zu spaet an."""
+    assert gemessen["update"] == []
+    assert "spielerseite_bereitstellen.ps1" in _text(UPDATE)
+
+
+def test_bereitstellung_stoppt_richtet_ein_und_startet_in_dieser_folge():
+    text = _text(BEREITSTELLEN)
+    teil = text[text.index('Schritt "Seite auffrischen"'):text.index("# --- 3. Caddy")]
+    stopp = teil.index("& $steuerung -Was stoppen")
+    einrichten = teil.index("& $startSkript -NurEinrichten")
+    datenbank = teil.index("-File $datenbank")
+    start = teil.index("& $steuerung -Was starten")
+    # Erst stoppen (gesperrte Dateien im venv), dann venv und Datenbank, dann starten - der
+    # Start in finally, damit die Seite auch nach einem Fehler wieder laeuft.
+    assert stopp < einrichten < datenbank < start
+    assert teil.rindex("finally {", 0, start) > datenbank
+    assert _aufgeloest(_join(text, "datenbank", "repoRoot")) == EINRICHTEN.resolve()
+    assert _aufgeloest(_join(text, "installation", "repoRoot")) == INSTALLATION.resolve()
+    assert _aufgeloest(_join(text, "steuerung", "repoRoot")) == STEUERUNG.resolve()
+    assert _aufgeloest(_join(text, "startSkript", "repoRoot")) == STARTER.resolve()
+    assert _aufgeloest(_join(text, "caddyNeu", "repoRoot")) == CADDY.resolve()
+
+
+def test_bereitstellung_fragt_nie_und_gibt_kein_kennwort_aus():
+    """Das Konto bekommt ein zufaelliges Kennwort, das nur an Windows geht; die Aufgabe legt
+    install_spielerseite_task.ps1 mit -Anmeldung an, also ohne Get-Credential."""
+    text = _text(BEREITSTELLEN)
+    assert "Read-Host" not in text and "Get-Credential" not in text
+    assert "RandomNumberGenerator" in text
+    assert "& $installation -Konto $KONTO -Anmeldung $anmeldung" in text
+    for zeile in text.split(chr(10)):
+        if re.search(r"Write-Host|Gut |Schlecht |Hinweis ", zeile):
+            assert "$kennwort" not in zeile and "$anmeldung" not in zeile, zeile
+    # Ein fehlerhaftes Caddyfile wird nie uebernommen: kopiert wird nur im Zweig nach validate.
+    caddy = text[text.index("# --- 3. Caddy"):]
+    assert caddy.index('"validate"') < caddy.index("Copy-Item -LiteralPath $caddyNeu")
+    assert caddy.index("if ($pruefung.Code -ne 0)") < caddy.index("Copy-Item -LiteralPath $caddyNeu")
 
 
 # --- Fruehere Konten und das Netz der Standardroute (Fund betrieb/S3) ------------------------
@@ -2323,7 +2344,7 @@ def test_rechte_vergleichen_unabhaengig_von_ihrer_folge(gemessen):
 # --- Datenbank automatisch (30.11.2026) ------------------------------------------------------
 
 def test_datenbank_wird_beim_update_und_bei_der_einrichtung_eingerichtet():
-    """Kein Handschritt mehr: Update und Ersteinrichtung rufen das Skript, und das Skript legt
+    """Kein Handschritt mehr: Bereitstellung und Ersteinrichtung rufen das Skript, und das Skript legt
     die Tabellen der Seite selbst an - beim Konto der Seite, also VOR dem des Managers, dessen
     Rechte ohne CREATE auf eine fehlende Tabelle abgewiesen wuerden."""
     skript = EINRICHTEN.read_text(encoding="utf-8")
@@ -2332,11 +2353,13 @@ def test_datenbank_wird_beim_update_und_bei_der_einrichtung_eingerichtet():
     assert skript.index("Lege-Seitentabellen-An -Python $seitenPython") > anlegen
     assert skript.index('Rolle = "seite"') < skript.index('Rolle = "manager"')
     aufruf = "spielerseite" + BS + "skripte" + BS + "datenbank_einrichten.ps1"
-    for datei in (INSTALLATION, UPDATE):
-        text = datei.read_text(encoding="utf-8")
-        zeilen = [z for z in text.split(chr(10))
-                  if aufruf in z and z.lstrip().startswith("& powershell.exe")]
-        assert len(zeilen) == 1, datei.name
+    text = INSTALLATION.read_text(encoding="utf-8")
+    zeilen = [z for z in text.split(chr(10))
+              if aufruf in z and z.lstrip().startswith("& powershell.exe")]
+    assert len(zeilen) == 1
+    # Nach jedem Update: die Bereitstellung des Managers (dort ueber $datenbank).
+    text = BEREITSTELLEN.read_text(encoding="utf-8")
+    assert len(re.findall(r"^\s*& \$windowsPowerShell .*-File \$datenbank\s*$", text, re.MULTILINE)) == 1
     # In der Einrichtung VOR den Dateirechten, sonst fehlt dort zugang.properties.
     text = INSTALLATION.read_text(encoding="utf-8")
     assert text.index('Schritt "Datenbank einrichten"') < text.index("# --- Dateirechte")

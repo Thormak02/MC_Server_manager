@@ -91,6 +91,11 @@ async def lifespan(app: FastAPI):
     from app.services import global_access_service
 
     global_access_service.starte_waechter()
+    # Die Spielerseite (Konto, venv, Datenbank, Aufgabe, Caddyfile) stellt der Manager
+    # selbst bereit - nach jedem Update, im Hintergrund, nur als SYSTEM.
+    from app.services import spielerseite_bereitstellung_service
+
+    spielerseite_bereitstellung_service.starte_beim_managerstart()
     try:
         yield
     finally:
