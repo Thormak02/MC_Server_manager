@@ -1504,6 +1504,8 @@ $luecke = Lies-Spaltenbestand -Zeilen @($e.spalten_luecke)
 $plan2 = Baue-Einrichtung @gemeinsam -Vorhanden $luecke
 $aus["saetze_luecke"] = @($plan2.Saetze)
 $aus["fehlt_luecke"] = @($plan2.Fehlt)
+$aus["spielschema_fehlt"] = @(Fehlt-ImSpielschema -Leseliste $liste -Spielschemata $SPIEL -EigeneSchemata $EIGEN -Vorhanden $bestand)
+$aus["spielschema_fehlt_luecke"] = @(Fehlt-ImSpielschema -Leseliste $liste -Spielschemata $SPIEL -EigeneSchemata $EIGEN -Vorhanden $luecke)
 $aus["anmeldeprobe"] = @(Baue-Anmeldeprobe -Leseliste $liste -Spielschemata $SPIEL `
                                             -Vorhanden $luecke -Tabellenliste $tl `
                                             -Eigenrechte $rs -EigeneSchemata $EIGEN)
@@ -2428,3 +2430,88 @@ def test_konto_der_bereitstellung_passt_in_die_grenzen_von_new_localuser():
     assert len(_wert(text, r'^\$KONTO = "([^"]+)"$')) <= int(grenzen["Name"])
     assert len(_wert(text, r'^\$BESCHREIBUNG = "([^"]+)"$')) <= int(grenzen["Description"])
     assert "-Description $BESCHREIBUNG" in text
+
+
+def test_bereitstellung_gibt_dem_konto_das_stapelrecht():
+    """Fund vom 30.11.2026 auf dem Server-PC: Die Aufgabe blieb bei 0x00041303 ("noch nicht
+    ausgefuehrt") - ein Konto aus New-LocalUser darf sich nicht als Stapelverarbeitung
+    anmelden. Das Recht kommt im Kontoschritt, also auf BEIDEN Wegen (neue Aufgabe und
+    Auffrischen) vor dem Start. Gemessen: der C#-Teil uebersetzt unter Windows PowerShell
+    (Add-Type) - ohne Gewaehre aufzurufen, die Probe setzt kein Recht."""
+    import os
+    import shutil
+    import subprocess
+
+    text = _text(BEREITSTELLEN)
+    konto = text[text.index("# --- 1. Konto"):text.index("# --- 2. Seite")]
+    aufruf = "Gewaehre-Stapelrecht -Sid (Get-LocalUser -Name $KONTO).SID"
+    assert konto.count(aufruf) == 1
+    # Ein Scheitern des Rechts nimmt dem Lauf das Konto nicht (Begutachtung): Ein eben
+    # angelegtes Konto fuehrt so im selben Lauf zur neuen Aufgabe mit seinem neuen Kennwort.
+    assert konto.index("New-LocalUser") < konto.index("$kontoDa = $true") \
+        < konto.index("if ($kontoDa) {") < konto.index(aufruf)
+    recht = konto[konto.index("if ($kontoDa) {"):]
+    assert "$kontoDa = $false" not in recht and "$fehler++" in recht
+    assert '::Gewaehre($bytes, "SeBatchLogonRight")' in text
+
+    if shutil.which("powershell") is None:
+        pytest.skip("kein Windows PowerShell")
+    kopf = "$STAPELRECHT_CS = @'" + chr(10)
+    cs = text[text.index(kopf) + len(kopf):text.index(chr(10) + "'@" + chr(10))]
+    abfrage = ("Add-Type -TypeDefinition $env:FMS_STAPELRECHT_CS; "
+               "[Freimarken.Stapelrecht].GetMethod('Gewaehre').ToString()")
+    lauf = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", abfrage],
+                          capture_output=True, text=True, timeout=120, check=False,
+                          env=dict(os.environ, FMS_STAPELRECHT_CS=cs))
+    assert lauf.stdout.strip() == "Int32 Gewaehre(Byte[], System.String)", lauf.stderr
+
+
+def test_nachzug_wartet_nur_auf_das_spielschema(gemessen):
+    """Fehlt-ImSpielschema (datenbank_einrichten.ps1 -NurPruefen) nennt genau die Luecken der
+    Einrichtung im Spielschema - und nie eine eigene Tabelle: Die entsteht erst in der ganzen
+    Einrichtung, ein Warten auf sie kaeme nie an."""
+    assert gemessen["spielschema_fehlt"] == []
+    assert sorted(gemessen["spielschema_fehlt_luecke"]) == sorted([
+        "In freimarken.kassen fehlen die Spalten mark",
+        "Tabelle freimarken_test.team fehlt",
+    ])
+    # Gegenprobe: Dieselbe Luecke hat eine eigene Tabelle, und die Einrichtung des Managers
+    # sieht sie - der Nachzug nicht.
+    assert gemessen["manager_fehlt_luecke"] == ["Tabelle spielerseite_test.bestellstand fehlt"]
+    assert not any("spielerseite" in f.split(" ")[1].split(".")[0]
+                   for f in gemessen["spielschema_fehlt_luecke"])
+
+
+def test_nur_pruefen_schreibt_nichts_und_schickt_nichts():
+    """Der Nachzug laeuft bei laufender Seite: bis zum Ende von -NurPruefen nur Lesen."""
+    text = _text(EINRICHTEN)
+    assert "[switch]$NurPruefen" in text
+    anfang = text.index("if ($NurPruefen) {")
+    davor = text[text.index("# --- 1. Listen"):anfang]
+    block = text[anfang:text.index("# --- 5. Netzmuster")]
+    assert anfang < text.index("foreach ($rolle in $ROLLEN)")
+    for verboten in ("WriteAllText", "icacls", "New-Item", "Sperre-FuerSeite -",
+                     "Beschraenke-FuerSeite -", "Lege-Seitentabellen-An -"):
+        assert verboten not in davor and verboten not in block, verboten
+    # Vor dem Block genau eine Anfrage an MariaDB: die lesende Spaltenabfrage.
+    assert davor.count("Rufe-Mariadb ") == 1
+    assert "$abfrage = Baue-Spaltenabfrage" in davor and "-Sql $abfrage" in davor
+    assert "Rufe-Mariadb" not in block
+    assert "Fehlt-ImSpielschema -Leseliste $leseliste " in block
+    assert block.count("exit 0") == 1 and block.count("exit 1") == 1
+
+
+def test_zugangsdatei_bekommt_ihre_rechte_vor_dem_geheimnis():
+    """Begutachtung vom 30.11.2026: Eine neue Zugangsdatei erbt das Leserecht des Kontos der
+    Seite. Die Rechte kommen darum VOR dem Kennwort - fuer beide Dateien, und mit derselben
+    Regel wie in der Installation."""
+    text = _text(EINRICHTEN)
+    b = text[text.index("# --- b. Zugangsdatei"):text.index("# --- c. Schemata")]
+    schreiben = b.index("[System.IO.File]::WriteAllText($zugang")
+    leer = b.index("New-Item -ItemType File -Path $zugang")
+    assert leer < b.index("Sperre-FuerSeite -Pfad $zugang") < schreiben
+    assert leer < b.index("Beschraenke-FuerSeite -Pfad $zugang") < schreiben
+    regel = '"*S-1-5-32-544:(F)" "*S-1-5-18:(F)" ("*" + $sid + ":(R)")'
+    assert "/inheritance:r /grant:r " + regel in text
+    assert '"/inheritance:r", "/grant:r", "*S-1-5-32-544:(F)", "*S-1-5-18:(F)", "${wer}:(R)"' \
+        in _text(INSTALLATION)

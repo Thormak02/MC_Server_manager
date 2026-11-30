@@ -7,7 +7,8 @@
 #
 #   1. Konto: das lokale Konto "spielerseite", kein Administrator. Fehlt es, entsteht es mit
 #      einem zufaelligen Kennwort. Das Kennwort steht nirgends: Es geht nur an Windows (Konto
-#      und geplante Aufgabe), und jede Neuanlage der Aufgabe setzt ein neues.
+#      und geplante Aufgabe), und jede Neuanlage der Aufgabe setzt ein neues. Dazu bekommt
+#      es das Recht "Anmelden als Stapelverarbeitungsauftrag" - ohne das startet die Aufgabe nie.
 #   2. Seite: Fehlt die Aufgabe (oder -Neu), richtet install_spielerseite_task.ps1 alles ein:
 #      venv, Datenbank, Dateirechte, Aufgabe, Start und Pruefung. Sonst: Seite stoppen, venv
 #      auffrischen, Datenbank (spielerseite\skripte\datenbank_einrichten.ps1), Seite starten.
@@ -75,6 +76,93 @@ function Rufe-Werkzeug {
     return [pscustomobject]@{ Code = $code; Zeilen = $zeilen }
 }
 
+# Das Recht "Anmelden als Stapelverarbeitungsauftrag" (SeBatchLogonRight). Eine geplante
+# Aufgabe mit Kennwort meldet ihr Konto als Stapelverarbeitung an; fehlt das Recht, startet
+# sie nie. Fund vom 30.11.2026 auf dem Server-PC: Get-ScheduledTaskInfo blieb bei 0x00041303
+# ("noch nicht ausgefuehrt"), kein start.log - ein Konto aus New-LocalUser hat das Recht
+# nicht. LsaAddAccountRights fuegt nur dieses eine Recht hinzu und laesst alle anderen
+# stehen; ein zweiter Aufruf aendert nichts.
+$STAPELRECHT_CS = @'
+using System;
+using System.Runtime.InteropServices;
+
+namespace Freimarken
+{
+    public static class Stapelrecht
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        private struct LSA_UNICODE_STRING
+        {
+            public ushort Length;
+            public ushort MaximumLength;
+            public IntPtr Buffer;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct LSA_OBJECT_ATTRIBUTES
+        {
+            public int Length;
+            public IntPtr RootDirectory;
+            public IntPtr ObjectName;
+            public uint Attributes;
+            public IntPtr SecurityDescriptor;
+            public IntPtr SecurityQualityOfService;
+        }
+
+        [DllImport("advapi32.dll")]
+        private static extern uint LsaOpenPolicy(IntPtr systemName, ref LSA_OBJECT_ATTRIBUTES attributes,
+            uint access, out IntPtr handle);
+
+        [DllImport("advapi32.dll")]
+        private static extern uint LsaAddAccountRights(IntPtr handle, byte[] sid,
+            LSA_UNICODE_STRING[] rights, uint count);
+
+        [DllImport("advapi32.dll")]
+        private static extern uint LsaClose(IntPtr handle);
+
+        [DllImport("advapi32.dll")]
+        private static extern int LsaNtStatusToWinError(uint status);
+
+        // POLICY_CREATE_ACCOUNT (0x10) und POLICY_LOOKUP_NAMES (0x800)
+        private const uint ZUGRIFF = 0x00000810;
+
+        // 0 oder der Windows-Fehlercode
+        public static int Gewaehre(byte[] sid, string recht)
+        {
+            LSA_OBJECT_ATTRIBUTES attribute = new LSA_OBJECT_ATTRIBUTES();
+            attribute.Length = Marshal.SizeOf(typeof(LSA_OBJECT_ATTRIBUTES));
+            IntPtr handle;
+            uint status = LsaOpenPolicy(IntPtr.Zero, ref attribute, ZUGRIFF, out handle);
+            if (status != 0) return LsaNtStatusToWinError(status);
+            LSA_UNICODE_STRING[] rechte = new LSA_UNICODE_STRING[1];
+            rechte[0].Buffer = Marshal.StringToHGlobalUni(recht);
+            rechte[0].Length = (ushort)(recht.Length * 2);
+            rechte[0].MaximumLength = (ushort)((recht.Length + 1) * 2);
+            try
+            {
+                status = LsaAddAccountRights(handle, sid, rechte, 1);
+                return status == 0 ? 0 : LsaNtStatusToWinError(status);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(rechte[0].Buffer);
+                LsaClose(handle);
+            }
+        }
+    }
+}
+'@
+
+function Gewaehre-Stapelrecht {
+    param([Parameter(Mandatory = $true)][System.Security.Principal.SecurityIdentifier]$Sid)
+    if (-not ("Freimarken.Stapelrecht" -as [type])) {
+        Add-Type -TypeDefinition $STAPELRECHT_CS
+    }
+    $bytes = New-Object byte[] $Sid.BinaryLength
+    $Sid.GetBinaryForm($bytes, 0)
+    return [Freimarken.Stapelrecht]::Gewaehre($bytes, "SeBatchLogonRight")
+}
+
 # --- 1. Konto ----------------------------------------------------------------------------
 Schritt "Konto $KONTO"
 $kennwort = $null
@@ -99,6 +187,18 @@ try {
 } catch {
     Schlecht "Das Konto liess sich nicht anlegen: $($_.Exception.Message)"
     $fehler++
+}
+# Ein Scheitern hier nimmt dem Lauf das Konto nicht: Ein eben angelegtes Konto fuehrt so im
+# selben Lauf zur neuen Aufgabe mit seinem neuen Kennwort.
+if ($kontoDa) {
+    try {
+        $rechtCode = Gewaehre-Stapelrecht -Sid (Get-LocalUser -Name $KONTO).SID
+        if ($rechtCode -ne 0) { throw "Windows-Fehler $rechtCode" }
+        Gut "darf sich als Stapelverarbeitung anmelden (das braucht die geplante Aufgabe)"
+    } catch {
+        Schlecht "Das Recht 'Anmelden als Stapelverarbeitungsauftrag' liess sich nicht setzen: $($_.Exception.Message)"
+        $fehler++
+    }
 }
 
 # --- 2. Seite ----------------------------------------------------------------------------

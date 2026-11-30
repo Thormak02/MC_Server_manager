@@ -193,12 +193,16 @@ dorthin weiter und `/karte/` an BlueMap auf `127.0.0.1:8100`.
 
 **Das alles macht der Manager selbst.** Nach jedem Update (und beim ersten Start mit einem
 neuen Stand) ruft er als SYSTEM `scripts\spielerseite_bereitstellen.ps1`: Konto
-`spielerseite` mit zufälligem Kennwort anlegen, Schritte 1 und 3 unten
+`spielerseite` mit zufälligem Kennwort und dem Recht „Anmelden als
+Stapelverarbeitungsauftrag“ anlegen, Schritte 1 und 3 unten
 (`install_spielerseite_task.ps1`, darin die Datenbank), bei einer schon eingerichteten Seite
 nur venv und Datenbank auffrischen, und Schritt 4 (Caddyfile prüfen, übernehmen, Caddy neu
 starten), sobald sich `deploy\Caddyfile` geändert hat. Die Ausgabe steht in
 `data\logs\spielerseite-bereitstellung.log`; scheitert ein Lauf, meldet der Manager es über den
-Meldeweg und versucht es beim nächsten Start erneut. Abschalten: `MCSM_SPIELERSEITE_BEREITSTELLEN=false`
+Meldeweg. Danach fragt er alle 15 Minuten nur lesend die Datenbank
+(`data\logs\spielerseite-datenbank-nachzug.log`) und stellt erneut bereit, sobald sie steht -
+etwa nach dem ersten Start des Spielservers mit einem Plugin, das neue Tabellen anlegt; sonst
+beim nächsten Start. Abschalten: `MCSM_SPIELERSEITE_BEREITSTELLEN=false`
 in der `.env` des Managers.
 
 Die Schritte unten sind das, was dabei geschieht - von Hand nur zur Kontrolle oder ohne den
@@ -357,13 +361,14 @@ Die Protokolle in `data\spielerseite\protokoll`:
   vorige bleibt als `uvicorn.err.vorher.log`.
 - `uvicorn.out.log` — bleibt leer (kein Zugriffsprotokoll).
 
-Meldet die Aufgabe einen Anmeldefehler, fehlt dem Konto womöglich das Recht „Anmelden als
-Stapelverarbeitungsauftrag“ (`secpol.msc` → Lokale Richtlinien → Zuweisen von
-Benutzerrechten).
+Bleibt die Aufgabe bei `0x00041303` („noch nicht ausgeführt“) und entsteht kein
+`start.log`, fehlt dem Konto das Recht „Anmelden als Stapelverarbeitungsauftrag“
+(`secpol.msc` → Lokale Richtlinien → Zuweisen von Benutzerrechten). Ein Konto aus
+`New-LocalUser` hat es nicht; `scripts\spielerseite_bereitstellen.ps1` setzt es selbst.
 
-Danach hält `scripts\deploy_from_github.ps1` die Seite bei jedem Update des Managers mit:
-Gibt es die Aufgabe, stoppt es die Seite, installiert `spielerseite\requirements.txt` in
-`.venv-spielerseite` und startet sie wieder. Von Hand:
+Danach hält die Bereitstellung des Managers die Seite bei jedem Update mit: Gibt es die
+Aufgabe, stoppt sie die Seite, installiert `spielerseite\requirements.txt` in
+`.venv-spielerseite`, richtet die Datenbank ein und startet sie wieder. Von Hand neu starten:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\mc_server_manager\mc_server_manager\scripts\spielerseite_neustarten.ps1

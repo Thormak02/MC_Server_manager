@@ -75,7 +75,10 @@ param(
     [string]$Spielschema = "freimarken",
     [string]$Spielprobenschema = "freimarken_test",
     # Pfad zu mariadb.exe, falls es nicht unter C:\Program Files\MariaDB* liegt.
-    [string]$Werkzeug = ""
+    [string]$Werkzeug = "",
+    # Nur fragen, ob im Spielschema noch Tabellen oder Spalten fehlen (Exit 0: keine). Schreibt
+    # nichts und schickt keinen Satz - der Nachzug des Managers, bei laufender Seite.
+    [switch]$NurPruefen
 )
 
 $ErrorActionPreference = "Stop"
@@ -134,26 +137,39 @@ function Lege-Seitentabellen-An {
     return [pscustomobject]@{ Code = $code; Zeilen = $zeilen }
 }
 
+function Konto-DerSeite {
+    # Die SID des Kontos, unter dem die Aufgabe freimarken-spielerseite laeuft. $null, wenn es
+    # die Aufgabe noch nicht gibt: Dann setzt install_spielerseite_task.ps1 die Dateirechte.
+    # Wirft, wenn sich der Principal nicht aufloesen laesst.
+    $aufgabe = Get-ScheduledTask -TaskName "freimarken-spielerseite" -ErrorAction SilentlyContinue
+    if ($null -eq $aufgabe) { return $null }
+    $konto = [string]$aufgabe.Principal.UserId
+    if ($konto -match '^S-1-[0-9-]+$') { return $konto }
+    return ([System.Security.Principal.NTAccount]$konto).Translate(
+        [System.Security.Principal.SecurityIdentifier]).Value
+}
+
 function Sperre-FuerSeite {
     # Das Konto der Seite (der Principal der Aufgabe freimarken-spielerseite) darf den Zugang
     # des Managers nicht lesen: data\spielerseite vererbt ihm Leserecht, und mit dieser Datei
     # haette es die Rechte des Managers. Gibt es die Aufgabe noch nicht, setzt
     # install_spielerseite_task.ps1 dieselbe Sperre. Gibt $false, wenn sie nicht sitzt.
     param([Parameter(Mandatory = $true)][string]$Pfad)
-    $aufgabe = Get-ScheduledTask -TaskName "freimarken-spielerseite" -ErrorAction SilentlyContinue
-    if ($null -eq $aufgabe) { return $true }
-    $konto = [string]$aufgabe.Principal.UserId
-    try {
-        if ($konto -match '^S-1-[0-9-]+$') {
-            $sid = $konto
-        } else {
-            $sid = ([System.Security.Principal.NTAccount]$konto).Translate(
-                [System.Security.Principal.SecurityIdentifier]).Value
-        }
-    } catch {
-        return $false
-    }
+    try { $sid = Konto-DerSeite } catch { return $false }
+    if ($null -eq $sid) { return $true }
     & icacls.exe $Pfad /deny ("*" + $sid + ":(RD)") | Out-Null
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Beschraenke-FuerSeite {
+    # Der Zugang der Seite: nur Administratoren, SYSTEM und das Konto der Seite (lesen), ohne
+    # die Rechte, die data\ vererbt - dieselbe Regel wie in install_spielerseite_task.ps1,
+    # hier fuer eine Datei, die erst ein spaeterer Lauf anlegt. Ohne Aufgabe setzt sie die
+    # Installation. Gibt $false, wenn die Rechte nicht sitzen.
+    param([Parameter(Mandatory = $true)][string]$Pfad)
+    try { $sid = Konto-DerSeite } catch { return $false }
+    if ($null -eq $sid) { return $true }
+    & icacls.exe $Pfad /inheritance:r /grant:r "*S-1-5-32-544:(F)" "*S-1-5-18:(F)" ("*" + $sid + ":(R)") | Out-Null
     return ($LASTEXITCODE -eq 0)
 }
 
@@ -278,6 +294,23 @@ if ($antwort.Code -ne 0) {
 $bestand = Lies-Spaltenbestand -Zeilen $antwort.Zeilen
 Gut "$($antwort.Zeilen.Count) Spalten gefunden"
 
+# --- Nur pruefen (Nachzug des Managers) ----------------------------------------------------
+if ($NurPruefen) {
+    # Bis hier hat das Skript nur gelesen. Der Manager fragt so alle 15 Minuten bei LAUFENDER
+    # Seite, ob das Plugin die fehlenden Tabellen inzwischen angelegt hat; ein Einrichten
+    # entzoege der Seite dabei kurz alle Rechte. Die setzt danach die ganze Bereitstellung,
+    # bei gestoppter Seite.
+    Schritt "Nur pruefen: fehlen im Spielschema noch Tabellen oder Spalten?"
+    $offen = @(Fehlt-ImSpielschema -Leseliste $leseliste -Spielschemata @($Spielschema, $Spielprobenschema) -EigeneSchemata $EIGENE -Vorhanden $bestand)
+    foreach ($f in $offen) { Hinweis $f }
+    if ($offen.Count -gt 0) {
+        Write-Host "`nEs fehlen noch $($offen.Count) Tabellen oder Spalten."
+        exit 1
+    }
+    Write-Host "`nAlle Tabellen und Spalten der Leseliste sind da."
+    exit 0
+}
+
 # --- 5. Netzmuster ---------------------------------------------------------------------
 if ($OhneNetz) {
     $LanMuster = ""
@@ -349,6 +382,19 @@ foreach ($rolle in $ROLLEN) {
         $inhalt = Baue-Zugangsinhalt -Benutzer $BENUTZER -Kennwort $kennwort -EigeneSchemata $EIGENE -Rechner $env:COMPUTERNAME
         try {
             New-Item -ItemType Directory -Force -Path $zugangsOrdner | Out-Null
+            # Die Dateirechte VOR dem Geheimnis: Eine neue Datei erbt von data\spielerseite das
+            # Leserecht des Kontos der Seite. Laeuft die Seite schon, koennte sie das Kennwort
+            # lesen, bevor die Rechte sitzen (Begutachtung vom 30.11.2026).
+            if (-not (Test-Path -LiteralPath $zugang)) {
+                New-Item -ItemType File -Path $zugang | Out-Null
+            }
+            if ($rolle.Rolle -eq "manager") {
+                if (-not (Sperre-FuerSeite -Pfad $zugang)) {
+                    throw "Die Lesesperre fuer das Konto der Seite liess sich nicht setzen."
+                }
+            } elseif (-not (Beschraenke-FuerSeite -Pfad $zugang)) {
+                throw "Die Dateirechte fuer das Konto der Seite liessen sich nicht setzen."
+            }
             # Ohne BOM; eine vorhandene Datei behaelt dabei ihre Dateirechte.
             [System.IO.File]::WriteAllText($zugang, $inhalt, (New-Object System.Text.UTF8Encoding($false)))
         } catch {

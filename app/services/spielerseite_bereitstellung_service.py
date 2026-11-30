@@ -6,7 +6,9 @@ geplante Aufgabe, Start und das Caddyfile. Ein Lauf ist wiederholbar; kein Hands
 WANN: beim Start des Managers, in einem eigenen Faden, wenn der Repo-Stand ein anderer ist
 als beim letzten GELUNGENEN Lauf - also nach jedem Update (das Update startet den Manager
 neu) und beim ersten Start überhaupt. Ein gescheiterter Lauf wird dem Betreiber gemeldet
-(``meldung_service``) und beim nächsten Start wiederholt.
+(``meldung_service``); danach fragt der Manager alle 15 Minuten nur lesend, ob die Tabellen
+des Spielservers stehen, und stellt dann erneut bereit (``ziehe_nach``) - sonst beim nächsten
+Start.
 
 WER: nur der Manager im Betrieb, der als SYSTEM läuft (geplante Aufgabe
 ``mc-server-manager-startup``). Unter jedem anderen Konto - Entwicklung, Proben - geschieht
@@ -27,6 +29,7 @@ import json
 import os
 import subprocess
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,6 +37,7 @@ from app.core.config import get_settings
 
 SYSTEM_SID = "S-1-5-18"
 FRIST_SEKUNDEN = 30 * 60
+NACHZUG_SEKUNDEN = 15 * 60
 
 _schloss = threading.Lock()
 
@@ -52,6 +56,14 @@ def stand_datei() -> Path:
 
 def protokoll_datei() -> Path:
     return get_settings().data_dir / "logs" / "spielerseite-bereitstellung.log"
+
+
+def datenbank_skript() -> Path:
+    return _repo() / "spielerseite" / "skripte" / "datenbank_einrichten.ps1"
+
+
+def nachzug_protokoll() -> Path:
+    return get_settings().data_dir / "logs" / "spielerseite-datenbank-nachzug.log"
 
 
 def repo_stand(repo: Path | None = None) -> str | None:
@@ -107,34 +119,60 @@ def faellig(stand: str | None, letzter: dict) -> bool:
     return letzter.get("stand") != stand or letzter.get("ergebnis") != 0
 
 
-def fuehre_aus(stand: str | None = None) -> int:
+def _fuehre_skript_aus(pfad: Path, protokoll: Path, *argumente: str) -> int:
+    """Ein PowerShell-Skript ohne Rückfrage ausführen; seine Ausgabe ersetzt ``protokoll``."""
+    protokoll.parent.mkdir(parents=True, exist_ok=True)
+    befehl = [_powershell(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+              "-File", str(pfad), *argumente]
+    try:
+        with protokoll.open("w", encoding="utf-8", errors="replace") as aus:
+            ergebnis = subprocess.run(befehl, cwd=str(_repo()), stdout=aus,
+                                      stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                      timeout=FRIST_SEKUNDEN, check=False)
+        return ergebnis.returncode
+    except subprocess.TimeoutExpired:
+        return 124
+    except OSError as fehler:
+        with protokoll.open("a", encoding="utf-8", errors="replace") as aus:
+            aus.write("\nNicht gestartet: " + type(fehler).__name__ + "\n")
+        return 127
+
+
+def fuehre_aus(stand: str | None = None, *, aus_dem_nachzug: bool = False) -> int:
     """Das Skript einmal ausführen; Ergebnis festhalten, ein Scheitern melden."""
     if not _schloss.acquire(blocking=False):
         return -1
     try:
         stand = stand or repo_stand()
-        protokoll = protokoll_datei()
-        protokoll.parent.mkdir(parents=True, exist_ok=True)
-        befehl = [_powershell(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                  "-File", str(skript())]
-        try:
-            with protokoll.open("w", encoding="utf-8", errors="replace") as aus:
-                ergebnis = subprocess.run(befehl, cwd=str(_repo()), stdout=aus,
-                                          stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                          timeout=FRIST_SEKUNDEN, check=False)
-            code = ergebnis.returncode
-        except subprocess.TimeoutExpired:
-            code = 124
-        except OSError as fehler:
-            with protokoll.open("a", encoding="utf-8", errors="replace") as aus:
-                aus.write("\nNicht gestartet: " + type(fehler).__name__ + "\n")
-            code = 127
+        code = _fuehre_skript_aus(skript(), protokoll_datei())
         _halte_fest(stand, code)
         if code != 0:
-            _melde_scheitern(code)
+            _melde_scheitern(code, aus_dem_nachzug=aus_dem_nachzug)
         return code
     finally:
         _schloss.release()
+
+
+def ziehe_nach(stand: str | None, *, warte=time.sleep) -> int:
+    """Nach einem gescheiterten Lauf: alle 15 Minuten nur FRAGEN, dann EIN neuer Lauf.
+
+    Der häufigste Grund ist kein Fehler: Die Tabellen des Spielservers legt das Plugin erst
+    bei seinem nächsten Start an, vorher kann ``datenbank_einrichten.ps1`` ihre Leserechte
+    nicht setzen. Mit ``-NurPruefen`` liest das Skript nur, ob sie inzwischen stehen - es
+    schreibt nichts und ändert kein Recht, denn die Seite läuft dabei (ein Einrichten entzöge
+    ihr kurz alle Rechte). Die setzt danach die ganze Bereitstellung bei gestoppter Seite,
+    einmal. Scheitert auch die, bleibt es beim nächsten Start des Managers.
+    """
+    while True:
+        warte(NACHZUG_SEKUNDEN)
+        if _fuehre_skript_aus(datenbank_skript(), nachzug_protokoll(), "-NurPruefen") == 0:
+            return fuehre_aus(stand, aus_dem_nachzug=True)
+
+
+def stelle_im_hintergrund_bereit(stand: str | None) -> None:
+    """Der Faden beim Start: bereitstellen und, wenn das scheitert, nachziehen."""
+    if fuehre_aus(stand) not in (0, -1):
+        ziehe_nach(stand)
 
 
 def starte_beim_managerstart() -> bool:
@@ -146,7 +184,7 @@ def starte_beim_managerstart() -> bool:
     stand = repo_stand()
     if not faellig(stand, letzter_lauf()):
         return False
-    threading.Thread(target=fuehre_aus, args=(stand,), daemon=True,
+    threading.Thread(target=stelle_im_hintergrund_bereit, args=(stand,), daemon=True,
                      name="mcsm-spielerseite-bereitstellen").start()
     return True
 
@@ -160,15 +198,23 @@ def _halte_fest(stand: str | None, code: int) -> None:
         pass
 
 
-def _melde_scheitern(code: int) -> None:
+def _melde_scheitern(code: int, *, aus_dem_nachzug: bool = False) -> None:
+    # Die Meldung verspricht nur, was wirklich noch kommt: Nach dem Lauf aus dem Nachzug
+    # endet der Faden, der naechste Versuch ist der naechste Start des Managers.
+    if aus_dem_nachzug:
+        weiter = (" Auch dieser Lauf nach dem Nachzug ist gescheitert; der naechste Versuch"
+                  " kommt beim naechsten Start des Managers.")
+    else:
+        weiter = (" Der Manager fragt alle 15 Minuten, ob die Tabellen des Spielservers stehen,"
+                  " und stellt dann erneut bereit (etwa nach dem ersten Start des Spielservers"
+                  " mit dem neuen Plugin), sonst beim naechsten Start.")
     try:
         from app.services import meldung_service
 
         meldung_service.melde(
             "Spielerseite: Bereitstellung gescheitert",
             "Das Skript scripts/spielerseite_bereitstellen.ps1 endete mit Code " + str(code)
-            + ". Die Ausgabe steht in data/logs/spielerseite-bereitstellung.log; der Manager"
-            " versucht es bei seinem naechsten Start erneut.")
+            + ". Die Ausgabe steht in data/logs/spielerseite-bereitstellung.log." + weiter)
     except Exception:  # noqa: BLE001 - eine Meldung darf den Start nie stoeren
         pass
 

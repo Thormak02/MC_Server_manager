@@ -497,6 +497,29 @@ function Baue-Einrichtung {
     }
 }
 
+function Fehlt-ImSpielschema {
+    # Die Frage des Nachzugs (datenbank_einrichten.ps1 -NurPruefen): Fehlen im Spielschema
+    # noch Tabellen oder Spalten der Leseliste? Die legt das Plugin bei seinem naechsten Start
+    # an - darauf lohnt das Warten. Eigene Tabellen zaehlen hier nicht: Sie entstehen erst in
+    # der ganzen Einrichtung (tabellen_anlegen), ein Warten auf sie kaeme nie an.
+    # Dieselbe Regel wie beim Einrichten: Baue-Einrichtung, mit einem Konto ohne eigene
+    # Schemata. Das Kennwort ist ein Wegwerfwert; die Saetze gehen nirgends hin.
+    param(
+        [Parameter(Mandatory = $true)]$Leseliste,
+        [Parameter(Mandatory = $true)][string[]]$Spielschemata,
+        [Parameter(Mandatory = $true)][string[]]$EigeneSchemata,
+        [Parameter(Mandatory = $true)]$Vorhanden
+    )
+    $konto = [pscustomobject]@{
+        Rechner        = "localhost"
+        Spielschemata  = @($Spielschemata)
+        EigeneSchemata = @()
+    }
+    $plan = Baue-Einrichtung -Benutzer "spielerseite" -Leseliste $Leseliste -Konten @($konto) `
+        -EigeneSchemata $EigeneSchemata -Eigenrechte @{} -Kennwort (Neues-Kennwort) -Vorhanden $Vorhanden
+    return @($plan.Fehlt)
+}
+
 function Baue-Anmeldeprobe {
     # Als das Konto selbst: wer bin ich, und laesst sich jede Tabelle der Leseliste und jede
     # eigene Tabelle, auf die es SELECT hat, mit genau ihren Spalten lesen? LIMIT 0 - es
