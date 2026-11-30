@@ -2406,3 +2406,25 @@ def test_tabellen_anlegen_nimmt_den_weg_des_starts(monkeypatch):
     monkeypatch.setattr(TA, "Datenquelle", Quelle)
     assert TA.lege_an(Einstellungen()) == "genau"
     assert aufrufe == ["neu", "richte_ein", "verwirf"]
+
+
+def test_konto_der_bereitstellung_passt_in_die_grenzen_von_new_localuser():
+    """Fund vom 30.11.2026 auf dem Server-PC: Die Beschreibung hatte 68 Zeichen, New-LocalUser
+    nimmt hoechstens 48 - der erste Lauf endete beim Konto. Die Grenzen werden gemessen."""
+    import shutil
+    import subprocess
+
+    if shutil.which("powershell") is None:
+        pytest.skip("kein Windows PowerShell")
+    abfrage = ("$c = Get-Command New-LocalUser; foreach ($n in 'Name','Description') { "
+               "$a = $c.Parameters[$n].Attributes | Where-Object { "
+               "$_ -is [System.Management.Automation.ValidateLengthAttribute] }; "
+               "Write-Output ($n + '=' + $a.MaxLength) }")
+    aus = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", abfrage],
+                         capture_output=True, text=True, timeout=120, check=False).stdout
+    grenzen = dict(z.strip().split("=") for z in aus.splitlines() if "=" in z)
+    assert set(grenzen) == {"Name", "Description"}, aus
+    text = _text(BEREITSTELLEN)
+    assert len(_wert(text, r'^\$KONTO = "([^"]+)"$')) <= int(grenzen["Name"])
+    assert len(_wert(text, r'^\$BESCHREIBUNG = "([^"]+)"$')) <= int(grenzen["Description"])
+    assert "-Description $BESCHREIBUNG" in text

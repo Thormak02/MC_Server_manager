@@ -78,23 +78,34 @@ function Rufe-Werkzeug {
 # --- 1. Konto ----------------------------------------------------------------------------
 Schritt "Konto $KONTO"
 $kennwort = $null
-$benutzer = Get-LocalUser -Name $KONTO -ErrorAction SilentlyContinue
-if ($null -eq $benutzer) {
-    $kennwort = Neues-Kennwort
-    New-LocalUser -Name $KONTO -Password $kennwort -PasswordNeverExpires -UserMayNotChangePassword `
-        -Description "Spielerseite der Freimarken (geplante Aufgabe, vom Manager angelegt)" | Out-Null
-    Gut "angelegt, mit zufaelligem Kennwort"
-} else {
-    Gut "vorhanden"
+$kontoDa = $false
+# Die Beschreibung hoechstens 48 Zeichen (gemessen: ValidateLength von New-LocalUser).
+$BESCHREIBUNG = "Spielerseite der Freimarken (vom Manager)"
+try {
+    $benutzer = Get-LocalUser -Name $KONTO -ErrorAction SilentlyContinue
+    if ($null -eq $benutzer) {
+        $kennwort = Neues-Kennwort
+        New-LocalUser -Name $KONTO -Password $kennwort -PasswordNeverExpires -UserMayNotChangePassword `
+            -Description $BESCHREIBUNG | Out-Null
+        Gut "angelegt, mit zufaelligem Kennwort"
+    } else {
+        Gut "vorhanden"
+    }
+    # Nicht auf dem Anmeldebildschirm: Mit diesem Konto meldet sich niemand an.
+    $anmeldeliste = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList"
+    if (-not (Test-Path -LiteralPath $anmeldeliste)) { New-Item -Path $anmeldeliste -Force | Out-Null }
+    New-ItemProperty -Path $anmeldeliste -Name $KONTO -Value 0 -PropertyType DWord -Force | Out-Null
+    $kontoDa = $true
+} catch {
+    Schlecht "Das Konto liess sich nicht anlegen: $($_.Exception.Message)"
+    $fehler++
 }
-# Nicht auf dem Anmeldebildschirm: Mit diesem Konto meldet sich niemand an.
-$anmeldeliste = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList"
-if (-not (Test-Path -LiteralPath $anmeldeliste)) { New-Item -Path $anmeldeliste -Force | Out-Null }
-New-ItemProperty -Path $anmeldeliste -Name $KONTO -Value 0 -PropertyType DWord -Force | Out-Null
 
 # --- 2. Seite ----------------------------------------------------------------------------
 $aufgabe = Get-ScheduledTask -TaskName $TASK -ErrorAction SilentlyContinue
-if ($null -eq $aufgabe -or $Neu -or $null -ne $kennwort) {
+if (-not $kontoDa) {
+    Schritt "Seite: ohne Konto nicht eingerichtet"
+} elseif ($null -eq $aufgabe -or $Neu -or $null -ne $kennwort) {
     Schritt "Seite einrichten (Aufgabe $TASK neu)"
     if ($null -eq $kennwort) {
         $kennwort = Neues-Kennwort
