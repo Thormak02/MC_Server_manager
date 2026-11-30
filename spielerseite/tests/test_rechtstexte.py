@@ -173,9 +173,13 @@ def test_jede_freigegebene_fassung_liegt_unveraendert_und_ohne_pruefzeile():
 
 def test_der_echte_entwurf_waere_keine_freigabe(tmp_path, monkeypatch):
     """Gegenprobe zur Tafelprobe: der echte Entwurf als Fassung, mit passender Tafel -
-    die Hashes stimmen, aber jede Datei trägt noch ihre Prüfzeilen."""
+    die Hashes stimmen, aber jede Datei trägt eine Prüfzeile. Die setzt die Probe selbst:
+    Der echte Entwurf hat seit der Freigabe vom 30.11.2026 keine mehr."""
     ordner = tmp_path / "recht"
     shutil.copytree(ECHTER_ORDNER / RT.ENTWURF, ordner / FASSUNG)
+    for datei in RT.DATEIEN:
+        pfad = ordner / FASSUNG / datei
+        pfad.write_bytes(pfad.read_bytes() + (PRUEFZEILE + " Probe" + chr(10)).encode("utf-8"))
     gib_frei(monkeypatch, ordner)
     assert _maengel_der_freigabe(ordner, FASSUNG) == [
         FASSUNG + "/" + datei + ": " + PRUEFZEILE for datei in RT.DATEIEN]

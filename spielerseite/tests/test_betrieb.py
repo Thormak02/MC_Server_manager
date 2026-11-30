@@ -2318,3 +2318,68 @@ def test_rechte_vergleichen_unabhaengig_von_ihrer_folge(gemessen):
     assert eins == zwei == "CREATE, INSERT, SELECT ON s.t"
     # Ein doppelter Backstrich (Ausgabe ohne --raw) gilt wie ein einfacher.
     assert doppelt == einfach == "ALL PRIVILEGES ON a" + BS + "_b.*"
+
+
+# --- Datenbank automatisch (30.11.2026) ------------------------------------------------------
+
+def test_datenbank_wird_beim_update_und_bei_der_einrichtung_eingerichtet():
+    """Kein Handschritt mehr: Update und Ersteinrichtung rufen das Skript, und das Skript legt
+    die Tabellen der Seite selbst an - beim Konto der Seite, also VOR dem des Managers, dessen
+    Rechte ohne CREATE auf eine fehlende Tabelle abgewiesen wuerden."""
+    skript = EINRICHTEN.read_text(encoding="utf-8")
+    assert "& $Python -m spielerseite.tabellen_anlegen" in skript
+    anlegen = skript.index('if ($rolle.Rolle -eq "seite")')
+    assert skript.index("Lege-Seitentabellen-An -Python $seitenPython") > anlegen
+    assert skript.index('Rolle = "seite"') < skript.index('Rolle = "manager"')
+    aufruf = "spielerseite" + BS + "skripte" + BS + "datenbank_einrichten.ps1"
+    for datei in (INSTALLATION, UPDATE):
+        text = datei.read_text(encoding="utf-8")
+        zeilen = [z for z in text.split(chr(10))
+                  if aufruf in z and z.lstrip().startswith("& powershell.exe")]
+        assert len(zeilen) == 1, datei.name
+    # In der Einrichtung VOR den Dateirechten, sonst fehlt dort zugang.properties.
+    text = INSTALLATION.read_text(encoding="utf-8")
+    assert text.index('Schritt "Datenbank einrichten"') < text.index("# --- Dateirechte")
+
+
+def test_tabellen_anlegen_legt_beide_schemata_an_und_meldet_jedes(monkeypatch, capsys):
+    from spielerseite import tabellen_anlegen as TA
+
+    gesehen = []
+
+    def lege_an(einstellungen):
+        gesehen.append(einstellungen.probenbetrieb)
+        return "OperationalError bei 127.0.0.1:3306/x_test: 1142" if einstellungen.probenbetrieb else None
+
+    monkeypatch.setattr(TA, "lege_an", lege_an)
+    assert TA.main() == 1
+    assert gesehen == [False, True]
+    ausgabe = capsys.readouterr().out
+    assert "Tabellen der Seite stehen (eigenes Schema)." in ausgabe
+    assert "Tabellen der Seite NICHT angelegt (Probenschema): OperationalError" in ausgabe
+    monkeypatch.setattr(TA, "lege_an", lambda einstellungen: None)
+    assert TA.main() == 0
+
+
+def test_tabellen_anlegen_nimmt_den_weg_des_starts(monkeypatch):
+    """Derselbe Weg wie beim Start der Seite (Datenquelle.richte_ein), keine zweite Liste;
+    die Verbindungen werden auch nach einem Fehler geschlossen."""
+    from spielerseite import tabellen_anlegen as TA
+    from spielerseite.datenbank import DatenFehler
+
+    aufrufe = []
+
+    class Quelle:
+        def __init__(self, einstellungen):
+            aufrufe.append("neu")
+
+        def richte_ein(self):
+            aufrufe.append("richte_ein")
+            raise DatenFehler("x", "genau")
+
+        def verwirf(self):
+            aufrufe.append("verwirf")
+
+    monkeypatch.setattr(TA, "Datenquelle", Quelle)
+    assert TA.lege_an(Einstellungen()) == "genau"
+    assert aufrufe == ["neu", "richte_ein", "verwirf"]

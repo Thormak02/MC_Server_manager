@@ -10,8 +10,6 @@ Für eine Bestellung gilt die Fassung dieser AGB, die Sie bei der Bestellung bes
 
 Der Server ist kein offizielles Minecraft-Produkt und nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden. Mojang und Microsoft sind nicht Vertragspartner und für den Shop nicht verantwortlich.
 
-PRUEFEN LASSEN: Reicht der Satz zu Mojang und Microsoft, und erlauben Mojangs Usage Guidelines in der geltenden Fassung den Verkauf jedes Artikels, insbesondere des Zuschlags auf Parzellen und Felder?
-
 ## § 2 Was wir anbieten
 
 Im Shop gibt es:
@@ -25,15 +23,11 @@ Was ein Artikel enthält, steht in seiner Beschreibung im Shop und noch einmal i
 
 Zur Nutzung brauchen Sie ein eigenes Minecraft-Konto, mit dem Sie auf dem Server spielen, und dessen Verknüpfung mit der Spielerseite. Alle Leistungen wirken nur auf diesem Server.
 
-PRUEFEN LASSEN: Genügen diese Angaben zu Funktionalität, Kompatibilität und Interoperabilität digitaler Produkte (Art. 246a § 1 Abs. 1 EGBGB), oder müssen unterstützte Spielversionen genannt werden?
-
 ## § 3 Goldmark
 
 Goldmark sind eine Spielwährung. Mit dem Kauf erhalten Sie das Recht, die Goldmark auf diesem Server nach den Regeln des Spiels zu nutzen. Goldmark haben keinen Geldwert. Sie werden nicht in Geld ausgezahlt, nicht in Geld zurückgetauscht und nicht verzinst.
 
 Wir schreiben die Goldmark mit der Freischaltung dem Spielerkonto des Empfängers gut. Was man im Spiel für Goldmark bekommt und zu welchem Preis, kann sich ändern; der Kauf gibt keinen Anspruch auf bestimmte Dinge oder Preise im Spiel.
-
-PRUEFEN LASSEN: Ist der Satz, dass der Kauf keinen Anspruch auf bestimmte Dinge oder Preise im Spiel gibt, wirksam (§ 307 BGB, § 327r BGB)?
 
 ## § 4 Gutscheincodes
 
@@ -42,8 +36,6 @@ Ein Gutscheincode steht für die beim Artikel genannte Zahl an Goldmark. Wir sch
 Ein Gutscheincode verfällt nicht. Er wird nicht in Geld ausgezahlt.
 
 Behandeln Sie den Code wie Bargeld: Wer ihn kennt, kann ihn einlösen. Löst ein anderer den Code ein, weil Sie ihn weitergegeben oder verloren haben, leisten wir keinen Ersatz.
-
-PRUEFEN LASSEN: Ist der Ausschluss von Ersatz bei weitergegebenen oder verlorenen Codes wirksam, auch im Verhältnis zur Haftung nach § 14 dieser AGB?
 
 ## § 5 Mitgliedschaften (Förderer, Stifter)
 
@@ -55,15 +47,11 @@ Die Mitgliederwelt wird bei neuen Minecraft-Versionen zurückgesetzt; in ihr ble
 
 Mit dem Ende der Mitgliedschaft entfallen ihre Rechte. Was der Empfänger in der Zeit erworben oder gebaut hat, bleibt ihm. Liegt er danach über einer Grenze, die nur die Mitgliedschaft erlaubt hat, behält er das Vorhandene, kann aber nichts Neues hinzunehmen, bis er wieder unter der Grenze liegt.
 
-PRUEFEN LASSEN: Einordnung der Mitgliedschaft als digitale Dienstleistung (§ 327 Abs. 2 BGB). Gilt die Pflicht zur Kündigungsschaltfläche (§ 312k BGB) auch für eine feste Laufzeit ohne Verlängerung?
-
 ## § 6 Öffentliches Abzeichen
 
 Solange eine Mitgliedschaft läuft, zeigt die Spielerseite neben dem Spielernamen des Empfängers ein Abzeichen seiner Stufe (Förderer oder Stifter): auf öffentlichen Seiten wie den Ranglisten und den Stadtseiten und im Profil. Jeder Besucher der Spielerseite kann so sehen, dass der Spieler Förderer oder Stifter ist. Das Abzeichen ist Teil der Leistung. Mit dem Ende der Mitgliedschaft verschwindet es.
 
 Bei einem Geschenk erhält der Beschenkte das Abzeichen.
-
-PRUEFEN LASSEN: Abzeichen bei einem Geschenk: Der Beschenkte hat nicht selbst bestellt. Rechtsgrundlage für die Veröffentlichung und ein Weg zum Widerspruch (Datenschutzerklärung)?
 
 ## § 7 Geschenke
 
@@ -71,15 +59,11 @@ Goldmark-Pakete und Mitgliedschaften können Sie für einen anderen Spieler best
 
 Vertragspartner sind auch bei einem Geschenk Sie. Der Beschenkte erhält die Leistung, wird aber nicht Vertragspartner. Die Rechte aus dem Vertrag, auch das Widerrufsrecht, stehen Ihnen zu.
 
-PRUEFEN LASSEN: Geschenk als Vertrag zugunsten Dritter (§ 328 BGB)? Wie wird eine Leistung beim Beschenkten zurückgenommen, wenn Sie widerrufen?
-
 ## § 8 Kaffeekasse
 
 Eine Zahlung in die Kaffeekasse ist eine freiwillige Zuwendung an uns ohne Gegenleistung. Sie hilft, die Kosten des Servers zu tragen; der Kostenbalken im Shop zeigt, welcher Anteil der Kosten im laufenden Monat gedeckt ist. Sie erhalten dafür keine Leistung, keine Goldmark und keine Vorteile im Spiel. Wir sind keine gemeinnützige Einrichtung und stellen keine Zuwendungsbestätigung aus.
 
 Den Betrag wählen Sie selbst, in den Grenzen, die der Shop nennt.
-
-PRUEFEN LASSEN: Kaffeekasse als Schenkung (§ 516 BGB): Passt der Knopf „zahlungspflichtig bestellen“, welche dieser AGB gelten dafür, und ist die Zahlung steuerlich eine Betriebseinnahme?
 
 ## § 9 Vertragsschluss
 
@@ -98,8 +82,6 @@ Nehmen wir eine bezahlte Bestellung nicht an, erstatten wir den Betrag unverzüg
 
 Vertragssprache ist Deutsch. Wir speichern den Vertragstext: Ihre Bestellung mit Inhalt, Preis, Ihren Erklärungen und der Fassung dieser AGB. Ihre Bestellungen mit Nummer, Stand und Betrag sehen Sie nach dem Anmelden auf der Spielerseite; den vollständigen Vertragstext erhalten Sie mit der Bestätigung per E-Mail.
 
-PRUEFEN LASSEN: Vertragsschluss erst mit der Freischaltung, obwohl Sie vorher zahlen (Vorkasse). Ist die Bindung an das Angebot bis dahin angemessen (§ 308 Nr. 1 BGB), oder soll die Annahme schon mit der Zahlungsaufforderung oder mit der Vertragsbestätigung erklärt werden?
-
 ## § 10 Preise und Zahlung
 
 Alle Preise sind Endpreise in Euro. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Versandkosten fallen nicht an.
@@ -107,8 +89,6 @@ Alle Preise sind Endpreise in Euro. Gemäß § 19 UStG wird keine Umsatzsteuer b
 Gezahlt wird nur im Voraus über PayPal. Nach der Bestellung zeigt die Spielerseite den Betrag, den Link zu unserem PayPal und einen QR-Code. Bitte schreiben Sie die Bestellnummer in die Mitteilung zur Zahlung, damit wir sie Ihrer Bestellung zuordnen können, und senden Sie die Zahlung als Zahlung für Waren und Dienstleistungen. Für die Zahlung über PayPal berechnen wir kein zusätzliches Entgelt.
 
 Geht die Zahlung nicht in angemessener Zeit ein, können wir die Bestellung stornieren. Den Stand jeder Bestellung sehen Sie auf der Spielerseite.
-
-PRUEFEN LASSEN: Soll eine feste Zahlungsfrist genannt werden, nach der eine unbezahlte Bestellung verfällt?
 
 ## § 11 Bereitstellung
 
@@ -126,8 +106,6 @@ Der Server wird weiterentwickelt. Ein gekauftes digitales Produkt ändern wir ü
 
 Beeinträchtigt eine solche Änderung Ihren Zugang zu einer laufenden Mitgliedschaft oder deren Nutzbarkeit mehr als nur unerheblich, informieren wir Sie rechtzeitig vorher per E-Mail. Sie können den Vertrag dann nach § 327r BGB beenden und erhalten den Preis für die verbleibenden Tage zurück.
 
-PRUEFEN LASSEN: Änderungsvorbehalt nach § 327r BGB: Sind die triftigen Gründe bestimmt genug, und gilt er auch für Goldmark (einmalige Bereitstellung oder Bereitstellung über einen Zeitraum)?
-
 ## § 14 Haftung
 
 Wir haften unbeschränkt für Vorsatz und grobe Fahrlässigkeit, für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit und nach dem Produkthaftungsgesetz.
@@ -136,29 +114,19 @@ Bei leichter Fahrlässigkeit haften wir nur, wenn wir eine wesentliche Vertragsp
 
 Ihre gesetzlichen Rechte bei Mängeln nach § 13 dieser AGB bleiben unberührt; diese Regel betrifft nur den Ersatz von Schäden.
 
-PRUEFEN LASSEN: Haftungsregel im Rahmen von § 309 Nr. 7 BGB und § 327s BGB.
-
 ## § 15 Sperre, Rückbuchung, Ende des Servers
 
 Verstoßen Sie oder ein von Ihnen Beschenkter gegen die Regeln des Servers, können wir das Spielerkonto nach diesen Regeln vorübergehend oder dauerhaft sperren. Während einer Sperre lassen sich Goldmark und Mitgliedschaft nicht nutzen; die Laufzeit einer Mitgliedschaft läuft weiter. Eine Sperre wegen eines schuldhaften Verstoßes gibt keinen Anspruch auf Erstattung. Eine unberechtigte Sperre heben wir auf und erstatten für die dadurch verlorenen Tage einer Mitgliedschaft den anteiligen Preis.
 
-PRUEFEN LASSEN: Keine Erstattung bei einer berechtigten dauerhaften Sperre (§ 307 BGB)? Die Regeln des Servers müssen dafür bekannt und einbezogen sein; eine eigene Seite mit den Regeln gibt es heute nicht.
-
 Buchen Sie eine Zahlung über PayPal zurück, etwa über den Käuferschutz, obwohl wir die Leistung erbracht haben, dürfen wir die freigeschaltete Leistung zurücknehmen: Goldmark vom Konto des Empfängers abziehen und eine Mitgliedschaft beenden. Ihre Rechte bei Mängeln und Ihr Widerrufsrecht bleiben unberührt.
 
-PRUEFEN LASSEN: Rücknahme nach einer Rückbuchung: Ist sie so wirksam, auch gegenüber einem Beschenkten, und was gilt für einen Gutscheincode, der schon weitergegeben oder eingelöst ist?
-
 Wir können den Betrieb des Servers oder des Shops einstellen. Das kündigen wir mit angemessener Frist auf der Spielerseite an. Für eine Mitgliedschaft, die über das Ende hinaus gelaufen wäre, erstatten wir den Preis für die verbleibenden Tage.
-
-PRUEFEN LASSEN: Ankündigungsfrist festlegen. Was gilt beim Ende des Servers für nicht verbrauchte Goldmark und für nicht eingelöste Gutscheincodes, die nicht verfallen (§ 307 BGB)?
 
 ## § 16 Minderjährige
 
 Bestellen dürfen Volljährige. Minderjährige dürfen nur mit Einwilligung ihrer Erziehungsberechtigten bestellen; das bestätigen Sie bei der Bestellung in einem eigenen Kästchen.
 
 Fehlt die Einwilligung und verweigern die Erziehungsberechtigten ihre Genehmigung, wickeln wir den Vertrag rückgängig ab: Wir erstatten den gezahlten Betrag und nehmen die freigeschaltete Leistung zurück. Bitte melden sich die Erziehungsberechtigten dafür mit der Bestellnummer unter {betreiber_mail}.
-
-PRUEFEN LASSEN: Minderjährige (§§ 106 ff. BGB, Rückabwicklung nach §§ 812 ff. BGB): Reicht Hinweis mit Bestätigung, oder soll der Kauf erst ab der Volljährigkeit möglich sein? Der Taschengeldparagraf (§ 110 BGB) greift nicht beim PayPal der Eltern.
 
 ## § 17 Datenschutz
 
@@ -169,5 +137,3 @@ Wie wir die Daten Ihrer Bestellung verarbeiten, steht in der Datenschutzerkläru
 Es gilt deutsches Recht. Haben Sie Ihren gewöhnlichen Aufenthalt in einem anderen Staat, behalten Sie den Schutz der zwingenden Vorschriften zum Verbraucherschutz dieses Staates (Art. 6 Abs. 2 Rom-I-VO).
 
 Wir sind nicht verpflichtet und nicht bereit, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
-
-PRUEFEN LASSEN: Freiwilliger Satz zur Verbraucherschlichtung (§ 36 Abs. 3 VSBG: keine Pflicht bei höchstens zehn Beschäftigten): so lassen, weglassen oder eine Teilnahme anbieten?

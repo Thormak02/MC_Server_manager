@@ -175,6 +175,13 @@ if ($null -ne $spielerseiteTask) {
         if ($LASTEXITCODE -ne 0) {
             throw "spielerseite_starten.ps1 -NurEinrichten endete mit Code $LASTEXITCODE."
         }
+        # Datenbank zum neuen Stand: Rechte je Tabelle, neue Tabellen der Seite, Konto des
+        # Managers (spielerseite/skripte/datenbank_einrichten.ps1, wiederholbar). Waehrend die
+        # Seite steht; ein Fehler haelt ihren Start nicht auf.
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $resolvedRepoPath "spielerseite\skripte\datenbank_einrichten.ps1")
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Spielerseite: datenbank_einrichten.ps1 endete mit Code $LASTEXITCODE (Ausgabe oben)."
+        }
     }
     catch {
         Write-Warning "Spielerseite: $($_.Exception.Message)"

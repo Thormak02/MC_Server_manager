@@ -26,27 +26,29 @@ ist der Repo-Ordner dort (wie in [reverse_proxy_setup.md](reverse_proxy_setup.md
 
 ### 1.1 Stand einspielen
 
-1. Update über den Manager. `scripts\deploy_from_github.ps1` startet dabei die Spielerseite
-   neu; beim Start legt sie die Shop-Tabellen im Schema `spielerseite` an.
-2. Den Freimarken-Server mit dem neuen Plugin-Stand einmal starten. Er legt die Tabellen
-   `freischaltungen` und `gutscheine` an.
+Update über den Manager. `scripts\deploy_from_github.ps1` stoppt dabei die Spielerseite,
+richtet die Datenbank ein und startet sie wieder. Danach den Freimarken-Server mit dem neuen
+Plugin-Stand einmal starten; er legt die Tabellen `freischaltungen` und `gutscheine` an.
 
 ### 1.2 Datenbankkonten
 
-Erst **nach** 1.1, denn die Rechte gelten je Tabelle:
+Kein Handschritt: Jedes Update (und die Ersteinrichtung mit
+`scripts\install_spielerseite_task.ps1`) ruft `spielerseite\skripte\datenbank_einrichten.ps1`
+auf. Das Skript gibt der Seite Rechte nur auf ihre eigenen Tabellen (Sortiment,
+Einstellungen, Bestellstand und Mitgliederspiegel darf sie nur lesen), legt diese Tabellen
+gleich selbst an und richtet danach das Konto `'spielerseite_manager'@'localhost'` ein (liest
+`bestellungen`, schreibt die vier Managertabellen, kein `CREATE`/`ALTER`/`DROP`) - alles in
+einem Lauf. Den Zugang des Managers schreibt es nach
+`data\spielerseite\manager_zugang.properties`; das Konto der Seite darf diese Datei nicht
+lesen. Die Datei nie kopieren, nie ins Repo.
+
+Die Ausgabe steht im Update-Protokoll `data\logs\manager-update.log`; die letzte Zeile ist
+`Fertig. Die Rechte stimmen genau ...`. Von Hand nur zur Kontrolle:
 
 ```powershell
 Set-Location C:\mc_server_manager\mc_server_manager
 powershell -NoProfile -ExecutionPolicy Bypass -File spielerseite\skripte\datenbank_einrichten.ps1
 ```
-
-Das Skript nimmt der Seite `ALL PRIVILEGES` und gibt ihr Schreibrecht nur auf ihre eigenen
-Tabellen; Sortiment, Einstellungen, Bestellstand und Mitgliederspiegel darf sie nur lesen.
-Es legt das Konto `'spielerseite_manager'@'localhost'` an (liest `bestellungen`, schreibt
-die vier Managertabellen, kein `CREATE`/`ALTER`/`DROP`) und schreibt dessen Zugang nach
-`data\spielerseite\manager_zugang.properties`. Diese Datei nie kopieren, nie ins Repo.
-
-Danach den Manager neu starten (Einstellungen → „Anwendung neu starten“).
 
 ### 1.3 Postfach (SMTP)
 
@@ -134,10 +136,9 @@ gelten und dieselben Angaben tragen.
 
 ### 1.9 Rechtstexte freigeben
 
-Ablauf in [spielerseite/recht/LIESMICH.md](../spielerseite/recht/LIESMICH.md): Entwurf
-prüfen lassen, jede Zeile `PRUEFEN LASSEN:` klären, Ordner kopieren, Hashzeilen eintragen,
-Stand einspielen, dann im Manager → **Shop** die Fassung wählen. Den Shop-Abschnitt der
-Datenschutzerklärung im selben Zug prüfen lassen.
+Freigegeben ist die Fassung `2026-11-30` (30.11.2026). Nach dem Update im Manager →
+**Shop** diese Fassung wählen; erst dann gilt sie. Eine spätere Änderung ist eine neue
+Fassung, Ablauf in [spielerseite/recht/LIESMICH.md](../spielerseite/recht/LIESMICH.md).
 
 ### 1.10 Takt und Schalter
 
@@ -260,8 +261,9 @@ laufen von Hand; maßgeblich sind AGB und Widerrufsbelehrung der Fassung an der 
 
 ## 4. Vor dem ersten Verkauf prüfen
 
-- [ ] Rechtstexte prüfen lassen, jede Zeile `PRUEFEN LASSEN:` geklärt, Fassung freigegeben
-      und im Manager gewählt.
+- [x] Rechtstexte freigegeben (Fassung `2026-11-30`, 30.11.2026).
+- [ ] Fassung `2026-11-30` im Manager gewählt; Telefonnummer bei den Betreiberangaben
+      eingetragen (die Widerrufsbelehrung nennt sie).
 - [ ] Shop-Abschnitt der Datenschutzerklärung prüfen lassen; Mailanbieter mit
       Auftragsverarbeitungsvertrag, PayPal als eigener Verantwortlicher.
 - [ ] Impressum nach § 5 DDG deckt Spielerseite und Shop ab.

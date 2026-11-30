@@ -13,6 +13,7 @@ import hmac
 import json
 import re
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
@@ -147,9 +148,11 @@ def test_eine_veraenderte_fassung_gilt_nicht(tmp_path, monkeypatch, verderben):
     assert S.pruefe_offen(_zeile(), ordner).grund == "fassung"
 
 
-def test_heute_ist_keine_fassung_freigegeben():
-    """Vertrag 7: Die Tafel ist leer, der Shop bleibt zu. Eine Freigabe ändert diese Probe."""
-    assert RT.FREIGEGEBEN == {}
+def test_freigegeben_ist_genau_die_fassung_vom_30_11_2026():
+    """Vertrag 7: Freigegeben ist genau die Fassung 2026-11-30, und sie gilt mit den echten
+    Dateien. Eine weitere Freigabe ändert diese Probe."""
+    assert set(RT.FREIGEGEBEN) == {"2026-11-30"}
+    assert RT.fassung_gilt("2026-11-30", Path(RT.__file__).resolve().parent / "recht")
 
 
 def test_entwurf_und_ausbruch_gelten_nie_auch_mit_tafel(tmp_path, monkeypatch):

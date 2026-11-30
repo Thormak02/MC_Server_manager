@@ -38,9 +38,16 @@
 #
 # DIE REIHENFOLGE (gemessen, siehe rechte_bausteine.ps1): Ein Recht ohne CREATE auf eine
 # Tabelle, die es noch nicht gibt, weist MariaDB ab. Die Seite bekommt ihre Rechte darum
-# schon beim ersten Lauf und legt ihre Tabellen beim Start selbst an. Der Manager bekommt
-# seine erst, wenn sie stehen: Erster Lauf, dann die Seite einmal starten, dann dieses Skript
-# erneut - bis dahin endet es mit Code 1 und nennt die fehlenden Tabellen.
+# zuerst; gleich danach legt dieses Skript ihre Tabellen an - als Konto der Seite und auf
+# demselben Weg wie ihr Start (python -m spielerseite.tabellen_anlegen aus
+# .venv-spielerseite), im eigenen und im Probenschema. Erst dann bekommt der Manager seine
+# Rechte, und EIN Lauf reicht. Fehlt .venv-spielerseite noch, legt die Seite ihre Tabellen
+# bei ihrem ersten Start an, und das Skript endet bis zum naechsten Lauf mit Code 1.
+#
+# AUTOMATISCH: scripts/install_spielerseite_task.ps1 (Ersteinrichtung) und
+# scripts/deploy_from_github.ps1 (jedes Update ueber den Manager) rufen es auf, beide ohne
+# Parameter. Wer es einmal mit -OhneNetz oder -LanMuster gefahren hat, bekommt beim
+# naechsten Update wieder die Vorgabe.
 #
 # Wiederholbar: Ein zweiter Lauf behaelt die Kennwoerter, legt nichts doppelt an und loescht
 # keine Daten. Die Rechte setzt er neu (erst alle entziehen, dann genau die erwarteten
@@ -108,6 +115,46 @@ function Verdecke([string]$text) {
         if (-not [string]::IsNullOrEmpty($g)) { $text = $text.Replace($g, "***") }
     }
     return $text
+}
+
+function Lege-Seitentabellen-An {
+    # python -m spielerseite.tabellen_anlegen im Repo-Ordner, mit dem Python der Seite. Eine
+    # Zeile auf stderr darf das Skript nicht abbrechen (Stop und 2>&1 in PowerShell 5.1),
+    # darum hier Continue, wie in Rufe-Mariadb. Die Ausgabe wird geschwaerzt gezeigt.
+    param([Parameter(Mandatory = $true)][string]$Python)
+    $ErrorActionPreference = "Continue"
+    Push-Location -LiteralPath $repoWurzel
+    try {
+        $roh = @(& $Python -m spielerseite.tabellen_anlegen 2>&1)
+        $code = $LASTEXITCODE
+    } finally {
+        Pop-Location
+    }
+    $zeilen = @($roh | ForEach-Object { Verdecke ([string]$_) } | Where-Object { $_.Trim() })
+    return [pscustomobject]@{ Code = $code; Zeilen = $zeilen }
+}
+
+function Sperre-FuerSeite {
+    # Das Konto der Seite (der Principal der Aufgabe freimarken-spielerseite) darf den Zugang
+    # des Managers nicht lesen: data\spielerseite vererbt ihm Leserecht, und mit dieser Datei
+    # haette es die Rechte des Managers. Gibt es die Aufgabe noch nicht, setzt
+    # install_spielerseite_task.ps1 dieselbe Sperre. Gibt $false, wenn sie nicht sitzt.
+    param([Parameter(Mandatory = $true)][string]$Pfad)
+    $aufgabe = Get-ScheduledTask -TaskName "freimarken-spielerseite" -ErrorAction SilentlyContinue
+    if ($null -eq $aufgabe) { return $true }
+    $konto = [string]$aufgabe.Principal.UserId
+    try {
+        if ($konto -match '^S-1-[0-9-]+$') {
+            $sid = $konto
+        } else {
+            $sid = ([System.Security.Principal.NTAccount]$konto).Translate(
+                [System.Security.Principal.SecurityIdentifier]).Value
+        }
+    } catch {
+        return $false
+    }
+    & icacls.exe $Pfad /deny ("*" + $sid + ":(RD)") | Out-Null
+    return ($LASTEXITCODE -eq 0)
 }
 
 function Rufe-Mariadb {
@@ -315,6 +362,14 @@ foreach ($rolle in $ROLLEN) {
             Gut "geschrieben: $zugang"
         }
     }
+    if ($rolle.Rolle -eq "manager") {
+        if (Sperre-FuerSeite -Pfad $zugang) {
+            Gut "das Konto der Seite darf $zugang nicht lesen"
+        } else {
+            Schlecht "Die Lesesperre fuer das Konto der Seite auf $zugang liess sich nicht setzen."
+            exit 1
+        }
+    }
     if (-not [string]::IsNullOrWhiteSpace($LanMuster)) {
         Gut "Probenbenutzer aus dem LAN: '$BENUTZER'@'$LanMuster' (nur Schemata auf _test)"
     }
@@ -407,6 +462,30 @@ foreach ($rolle in $ROLLEN) {
     } else {
         Gut "angemeldet als $ich, $($probe.Count - 1) Tabellen lesbar"
     }
+
+    # --- e. Tabellen der Seite ----------------------------------------------------------
+    # Gleich nach ihren Rechten und vor dem Konto des Managers (DIE REIHENFOLGE oben).
+    if ($rolle.Rolle -eq "seite") {
+        Schritt "Tabellen der Seite anlegen (als $BENUTZER, wie beim Start der Seite)"
+        $seitenPython = Join-Path $repoWurzel ".venv-spielerseite\Scripts\python.exe"
+        if (-not (Test-Path -LiteralPath $seitenPython)) {
+            Hinweis "Kein .venv-spielerseite - die Seite legt ihre Tabellen bei ihrem ersten Start"
+            Hinweis "an; danach dieses Skript erneut (install_spielerseite_task.ps1 tut beides)."
+        } else {
+            $anlage = Lege-Seitentabellen-An -Python $seitenPython
+            foreach ($z in $anlage.Zeilen) {
+                if ($anlage.Code -eq 0) { Gut $z } else { Hinweis $z }
+            }
+            # Neu lesen: Rechte und Pruefung des Managers saehen sonst den alten Bestand.
+            $antwort = Rufe-Mariadb -Benutzer "root" -Kennwort $rootKennwort -Sql $abfrage
+            if ($antwort.Code -eq 0) {
+                $bestand = Lies-Spaltenbestand -Zeilen $antwort.Zeilen
+            } else {
+                Zeige-Fehler $antwort
+                $abweichungen.Add("Tabellen nach dem Anlegen nicht lesbar (Code $($antwort.Code))")
+            }
+        }
+    }
 }
 
 # --- Ergebnis ----------------------------------------------------------------------------
@@ -415,8 +494,8 @@ if ($fehlend.Count -gt 0) {
     foreach ($f in $fehlend) { Schlecht $f }
     Schlecht "Fehlt eine Tabelle des Spielschemas, legt das Plugin sie mit einem neuen"
     Schlecht "Schemaschritt beim naechsten Start des Spielservers an. Fehlt eine Tabelle der"
-    Schlecht "eigenen Schemata, legt die Seite sie bei ihrem naechsten Start an (ihr Konto hat"
-    Schlecht "die Rechte dafuer schon). Danach dieses Skript erneut starten."
+    Schlecht "eigenen Schemata, nennt der Schritt 'Tabellen der Seite anlegen' oben den Grund."
+    Schlecht "Danach dieses Skript erneut starten (jedes Update ueber den Manager tut es)."
 }
 if ($abweichungen.Count -gt 0 -or $fehlend.Count -gt 0) {
     Write-Host "`nNICHT vollstaendig: $($abweichungen.Count) Abweichungen, $($fehlend.Count) fehlende Tabellen oder Spalten." -ForegroundColor Red

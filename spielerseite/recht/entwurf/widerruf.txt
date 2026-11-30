@@ -16,12 +16,6 @@ Wenn Sie diesen Vertrag widerrufen, haben wir Ihnen alle Zahlungen, die wir von 
 
 Haben Sie verlangt, dass die Dienstleistungen während der Widerrufsfrist beginnen soll, so haben Sie uns einen angemessenen Betrag zu zahlen, der dem Anteil der bis zu dem Zeitpunkt, zu dem Sie uns von der Ausübung des Widerrufsrechts hinsichtlich dieses Vertrags unterrichten, bereits erbrachten Dienstleistungen im Vergleich zum Gesamtumfang der im Vertrag vorgesehenen Dienstleistungen entspricht.
 
-PRUEFEN LASSEN: Wortlaut Satz für Satz gegen das amtliche Muster der Widerrufsbelehrung in der geltenden Fassung abgleichen (Art. 246a § 1 Abs. 2 EGBGB). Jede Abweichung kostet den Musterschutz, und eine fehlerhafte Belehrung verlängert die Frist auf zwölf Monate und vierzehn Tage (§ 356 Abs. 3 BGB).
-
-PRUEFEN LASSEN: Den Absatz zum angemessenen Betrag sieht das Muster für Dienstleistungen vor; hier gilt er nur für Mitgliedschaften als digitale Dienstleistung (§ 327 Abs. 2 BGB, Wertersatz nach § 357a Abs. 2 BGB). Ist das richtig, und genügt eine gemeinsame Belehrung für digitale Inhalte und Mitgliedschaften, oder braucht jede Art eine eigene?
-
-PRUEFEN LASSEN: Telefonnummer: Das Muster sieht sie vor, der Shop öffnet heute aber auch ohne sie (die Öffnungsbedingung nennt nur Name, Anschrift und E-Mail-Adresse). Als Pflichtangabe aufnehmen?
-
 Ende der Widerrufsbelehrung
 
 ## Wann das Widerrufsrecht erlischt
@@ -34,20 +28,12 @@ Goldmark-Pakete und Gutscheincodes sind digitale Inhalte, die nicht auf einem k�
 
 Mit der Ausführung beginnen wir, indem wir die Goldmark gutschreiben oder den Gutscheincode anlegen. Die Bestätigung des Vertrags schicken wir Ihnen unmittelbar davor.
 
-PRUEFEN LASSEN: Erlöschen nach § 356 Abs. 5 Nr. 2 BGB: Liegen alle drei Voraussetzungen vor, wenn die Bestätigungsmail vor der Freischaltung verschickt ist (dauerhafter Datenträger, § 312f Abs. 3 BGB)? Was gilt, wenn sie nicht ankommt?
-
 Eine Mitgliedschaft (Förderer, Stifter) ist eine digitale Dienstleistung mit fester Laufzeit. Haben Sie verlangt, dass wir vor Ablauf der Widerrufsfrist beginnen, und widerrufen Sie danach, zahlen Sie für die Tage bis zum Widerruf einen anteiligen Betrag: den Preis geteilt durch die Zahl der Tage der Laufzeit, mal die Zahl der Tage bis zum Widerruf. Den übrigen Betrag erstatten wir, und die Mitgliedschaft endet mit dem Widerruf. Ihr Widerrufsrecht erlischt, wenn wir die Mitgliedschaft vollständig erbracht haben, also mit dem Ende ihrer Laufzeit, sofern Sie vor Beginn ausdrücklich verlangt haben, dass wir vor Ablauf der Widerrufsfrist beginnen, und Ihre Kenntnis davon bestätigt haben, dass Ihr Widerrufsrecht mit vollständiger Vertragserfüllung erlischt.
-
-PRUEFEN LASSEN: Mitgliedschaft als digitale Dienstleistung mit Erlöschen nach § 356 Abs. 4 BGB und anteiligem Wertersatz nach § 357a Abs. 2 BGB, oder als digitaler Inhalt mit Erlöschen nach § 356 Abs. 5 BGB? Davon hängen diese Belehrung, die Kästchen der Bestellung und die Rückabwicklung ab. Zählt ein angefangener Tag für den Wertersatz mit?
 
 ## Weitere Hinweise
 
 Widerrufen Sie einen Vertrag über Goldmark oder einen Gutscheincode, bevor Ihr Widerrufsrecht erloschen ist, nehmen wir die freigeschaltete Leistung zurück, soweit das möglich ist: Gutgeschriebene Goldmark ziehen wir vom Konto des Empfängers ab.
 
-PRUEFEN LASSEN: Rücknahme digitaler Inhalte nach einem Widerruf. Einen noch nicht eingelösten Gutscheincode sperren kann der Shop heute nicht; was gilt dann?
-
 Bei einem Geschenk steht das Widerrufsrecht Ihnen als Besteller zu, nicht dem Beschenkten.
 
 Eine Zahlung in die Kaffeekasse ist eine freiwillige Zuwendung ohne Gegenleistung. Für sie besteht kein Widerrufsrecht als Verbraucher.
-
-PRUEFEN LASSEN: Kein Widerrufsrecht bei der Kaffeekasse, weil sie kein Vertrag über eine Leistung gegen einen Preis ist (§ 312 Abs. 1 BGB)?

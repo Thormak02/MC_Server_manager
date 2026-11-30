@@ -71,6 +71,7 @@ $seitenOrdner  = Join-Path $repoRoot "data\spielerseite"
 $protokoll     = Join-Path $repoRoot "data\spielerseite\protokoll"
 $zugangsDatei  = Join-Path $repoRoot "data\spielerseite\zugang.properties"
 $managerEnv    = Join-Path $repoRoot ".env"
+$managerZugang = Join-Path $repoRoot "data\spielerseite\manager_zugang.properties"
 $serverOrdner  = Join-Path $repoRoot "managed_servers"
 $windowsPowerShell = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
 # Ohne Schraegstrich am Ende: In "C:\caddy\" der Aufgabe hiesse \" ein Anfuehrungszeichen.
@@ -153,6 +154,20 @@ if ($basis -like "$profilOrdner\*" -and $basis -notlike "$profilOrdner\Public\*"
 }
 Gut "Python des venv: $basis"
 
+# --- Datenbank --------------------------------------------------------------------------
+# Schemata, Konten, Rechte und die Tabellen der Seite in EINEM Lauf
+# (spielerseite\skripte\datenbank_einrichten.ps1), VOR den Dateirechten: Erst dann gibt es
+# zugang.properties und manager_zugang.properties fuer die Zeilen unten. Ein Fehler haelt
+# die Einrichtung nicht auf; jedes Update ueber den Manager ruft das Skript erneut.
+Schritt "Datenbank einrichten"
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoRoot "spielerseite\skripte\datenbank_einrichten.ps1")
+if ($LASTEXITCODE -eq 0) {
+    Gut "Datenbank vollstaendig eingerichtet"
+} else {
+    Hinweis "datenbank_einrichten.ps1 endete mit Code $LASTEXITCODE (Ausgabe oben); das naechste"
+    Hinweis "Update ueber den Manager ruft es erneut."
+}
+
 # --- Dateirechte ------------------------------------------------------------------------
 #
 # Was das Konto braucht:
@@ -211,11 +226,17 @@ if ($OhneRechte) {
         if (Test-Path -LiteralPath $managerEnv) {
             Setze-Recht $managerEnv @("/deny", "${wer}:(RD)")
         }
+        # Der Zugang des Managers: data\spielerseite vererbt Leserecht, und mit dieser Datei
+        # haette das Konto die Rechte des Managers. Dieselbe Sperre setzt
+        # datenbank_einrichten.ps1 bei jedem Update.
+        if (Test-Path -LiteralPath $managerZugang) {
+            Setze-Recht $managerZugang @("/deny", "${wer}:(RD)")
+        }
         if (Test-Path -LiteralPath $zugangsDatei) {
             Setze-Recht $zugangsDatei @("/inheritance:r", "/grant:r", "*S-1-5-32-544:(F)", "*S-1-5-18:(F)", "${wer}:(R)")
         } else {
-            Hinweis "zugang.properties fehlt noch - zuerst spielerseite\skripte\datenbank_einrichten.ps1,"
-            Hinweis "danach dieses Skript erneut, damit die Datei nur fuer $kontoName lesbar wird."
+            Hinweis "zugang.properties fehlt noch - der Schritt 'Datenbank einrichten' oben nennt den"
+            Hinweis "Grund; danach dieses Skript erneut, damit die Datei nur fuer $kontoName lesbar wird."
         }
         if (Test-Path -LiteralPath $CaddyOrdner -PathType Container) {
             Setze-Recht $CaddyOrdner @("/deny", $schreibVerbot)

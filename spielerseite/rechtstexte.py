@@ -14,9 +14,10 @@ ist damit keine freigegebene mehr. Den Namen trägt der Manager in ``shop_einste
 ein; verglichen wird er hier mit der Tafel - nicht bloß auf "nicht leer" geprüft (Notiz
 zustimmung-braucht-eine-fassung).
 
-DIE TAFEL IST HEUTE LEER: Es gibt keine freigegebene Fassung, der Shop bleibt zu, und die
-Seiten zeigen den Entwurf mit dem Banner "Entwurf – nicht in Kraft". Eine Freigabe ist ein
-neuer Ordner UND eine neue Zeile hier, je Datei mit ihrem SHA-256.
+FREIGEGEBEN seit dem 30.11.2026: die Fassung ``2026-11-30``. Gelten tut sie erst, wenn der
+Manager sie in ``shop_einstellungen`` einträgt; bis dahin zeigen die Seiten den Entwurf mit
+dem Banner "Entwurf – nicht in Kraft", und der Shop bleibt zu. Eine weitere Freigabe ist
+ein neuer Ordner UND eine neue Zeile hier, je Datei mit ihrem SHA-256.
 
 AUFBAU EINER DATEI
 UTF-8, Absätze durch eine Leerzeile getrennt; eine Zeile mit ``## `` am Anfang ist eine
@@ -37,12 +38,18 @@ ENTWURF = "entwurf"
 
 MUSTER_FASSUNG = re.compile(r"[a-z0-9][a-z0-9.-]{0,31}")
 
-# Die freigegebenen Fassungen: Fassung -> {Datei: SHA-256 hexadezimal klein}. Heute keine.
+# Die freigegebenen Fassungen: Fassung -> {Datei: SHA-256 hexadezimal klein}.
 # Ein Eintrag (Ablauf in recht/LIESMICH.md, die Hashes aus Schritt 4) hat diese Form:
 #   "2026-12-01": {"agb.txt": "<64 hex>", "widerruf.txt": "<64 hex>",
 #                  "widerrufsformular.txt": "<64 hex>"},
 # test_rechtstexte hält jeden Eintrag gegen den echten Ordner (SHA-256, keine Prüfzeile).
-FREIGEGEBEN: dict[str, dict[str, str]] = {}
+FREIGEGEBEN: dict[str, dict[str, str]] = {
+    "2026-11-30": {
+        "agb.txt": "429e44928e68dc626c60ea307d7e25effd57d1ae6bb53f08e7ea83c1f3246ec1",
+        "widerruf.txt": "df3a770cf0a1673bdce15b0d953b956649cd66cbb0876228d9569b0947f61c9c",
+        "widerrufsformular.txt": "13c48b2e914e0b29dd333be2c09770b289164d4f1dcee1cd29ebd9e53d3d7ac5",
+    },
+}
 
 PLATZHALTER = ("betreiber_name", "betreiber_anschrift", "betreiber_mail", "betreiber_telefon",
                "bearbeitungszeit")

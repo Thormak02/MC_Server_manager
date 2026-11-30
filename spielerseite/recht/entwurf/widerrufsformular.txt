@@ -11,5 +11,3 @@
 - Datum
 
 (*) Unzutreffendes streichen.
-
-PRUEFEN LASSEN: Wortlaut gegen das amtliche Muster-Widerrufsformular in der geltenden Fassung abgleichen (Art. 246a § 1 Abs. 2 EGBGB). Das Muster nennt nur Waren und Dienstleistungen; sollen digitale Inhalte (Goldmark, Gutscheincode) und eine Zeile für die Bestellnummer dazukommen, und kostet das den Musterschutz?

@@ -1,0 +1,139 @@
+## § 1 Geltungsbereich und Vertragspartner
+
+Diese Allgemeinen Geschäftsbedingungen (AGB) gelten für alle Bestellungen im Shop der Spielerseite des Minecraft-Servers Freimarken.
+
+Ihr Vertragspartner ist {betreiber_name}, {betreiber_anschrift} (im Folgenden „wir“). Sie erreichen uns per E-Mail an {betreiber_mail}.
+
+Der Shop richtet sich an Verbraucher. Bestellen kann nur, wer sein Minecraft-Konto mit der Spielerseite verknüpft hat.
+
+Für eine Bestellung gilt die Fassung dieser AGB, die Sie bei der Bestellung bestätigt haben. Wir speichern sie mit der Bestellung. Für spätere Bestellungen kann eine neuere Fassung gelten.
+
+Der Server ist kein offizielles Minecraft-Produkt und nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden. Mojang und Microsoft sind nicht Vertragspartner und für den Shop nicht verantwortlich.
+
+## § 2 Was wir anbieten
+
+Im Shop gibt es:
+
+- Goldmark-Pakete: Goldmark, die Spielwährung des Servers, für Ihr eigenes Spielerkonto oder als Geschenk für einen anderen Spieler.
+- Gutscheincodes: Goldmark als Code zum Weitergeben, einzulösen im Spiel mit dem Befehl /gutschein.
+- Mitgliedschaften (Förderer, Stifter): zusätzliche Rechte im Spiel für eine feste Laufzeit, für Sie selbst oder als Geschenk.
+- Kaffeekasse: eine freiwillige Zahlung ohne Gegenleistung.
+
+Was ein Artikel enthält, steht in seiner Beschreibung im Shop und noch einmal in der Übersicht vor dem Bestellknopf. Maßgeblich ist die Beschreibung, die Sie bei der Bestellung gesehen haben; wir speichern sie mit der Bestellung.
+
+Zur Nutzung brauchen Sie ein eigenes Minecraft-Konto, mit dem Sie auf dem Server spielen, und dessen Verknüpfung mit der Spielerseite. Alle Leistungen wirken nur auf diesem Server.
+
+## § 3 Goldmark
+
+Goldmark sind eine Spielwährung. Mit dem Kauf erhalten Sie das Recht, die Goldmark auf diesem Server nach den Regeln des Spiels zu nutzen. Goldmark haben keinen Geldwert. Sie werden nicht in Geld ausgezahlt, nicht in Geld zurückgetauscht und nicht verzinst.
+
+Wir schreiben die Goldmark mit der Freischaltung dem Spielerkonto des Empfängers gut. Was man im Spiel für Goldmark bekommt und zu welchem Preis, kann sich ändern; der Kauf gibt keinen Anspruch auf bestimmte Dinge oder Preise im Spiel.
+
+## § 4 Gutscheincodes
+
+Ein Gutscheincode steht für die beim Artikel genannte Zahl an Goldmark. Wir schicken ihn Ihnen nach der Freischaltung per E-Mail. Eingelöst wird er im Spiel mit dem Befehl /gutschein; die Goldmark gehen auf das Konto des Spielers, der ihn einlöst. Jeder Code lässt sich genau einmal einlösen.
+
+Ein Gutscheincode verfällt nicht. Er wird nicht in Geld ausgezahlt.
+
+Behandeln Sie den Code wie Bargeld: Wer ihn kennt, kann ihn einlösen. Löst ein anderer den Code ein, weil Sie ihn weitergegeben oder verloren haben, leisten wir keinen Ersatz.
+
+## § 5 Mitgliedschaften (Förderer, Stifter)
+
+Eine Mitgliedschaft gibt dem Empfänger für die beim Artikel genannte Zahl von Tagen zusätzliche Rechte im Spiel, etwa einen Zuschlag auf die Zahl seiner Parzellen und auf die Zahl der Felder je Grundstück und den Zugang zur Mitgliederwelt. Welche Rechte genau dazugehören, steht in der Artikelbeschreibung. Dazu kommt das öffentliche Abzeichen nach § 6 dieser AGB.
+
+Die Mitgliedschaft hat eine feste Laufzeit und ist kein Abonnement. Sie beginnt mit der Freischaltung und endet nach Ablauf der Tage von selbst, ohne Kündigung. Sie verlängert sich nicht und wird nicht erneut berechnet. Bestellen Sie eine weitere Mitgliedschaft, während eine läuft, werden ihre Tage an das Ende der laufenden angehängt.
+
+Die Mitgliederwelt wird bei neuen Minecraft-Versionen zurückgesetzt; in ihr bleibt nichts dauerhaft.
+
+Mit dem Ende der Mitgliedschaft entfallen ihre Rechte. Was der Empfänger in der Zeit erworben oder gebaut hat, bleibt ihm. Liegt er danach über einer Grenze, die nur die Mitgliedschaft erlaubt hat, behält er das Vorhandene, kann aber nichts Neues hinzunehmen, bis er wieder unter der Grenze liegt.
+
+## § 6 Öffentliches Abzeichen
+
+Solange eine Mitgliedschaft läuft, zeigt die Spielerseite neben dem Spielernamen des Empfängers ein Abzeichen seiner Stufe (Förderer oder Stifter): auf öffentlichen Seiten wie den Ranglisten und den Stadtseiten und im Profil. Jeder Besucher der Spielerseite kann so sehen, dass der Spieler Förderer oder Stifter ist. Das Abzeichen ist Teil der Leistung. Mit dem Ende der Mitgliedschaft verschwindet es.
+
+Bei einem Geschenk erhält der Beschenkte das Abzeichen.
+
+## § 7 Geschenke
+
+Goldmark-Pakete und Mitgliedschaften können Sie für einen anderen Spieler bestellen, den Sie mit seinem Spielernamen nennen. Vor dem Bestellknopf zeigen wir Ihnen den gefundenen Spieler zur Bestätigung. Haben Sie sich im Namen geirrt, melden Sie sich bitte vor der Freischaltung bei uns.
+
+Vertragspartner sind auch bei einem Geschenk Sie. Der Beschenkte erhält die Leistung, wird aber nicht Vertragspartner. Die Rechte aus dem Vertrag, auch das Widerrufsrecht, stehen Ihnen zu.
+
+## § 8 Kaffeekasse
+
+Eine Zahlung in die Kaffeekasse ist eine freiwillige Zuwendung an uns ohne Gegenleistung. Sie hilft, die Kosten des Servers zu tragen; der Kostenbalken im Shop zeigt, welcher Anteil der Kosten im laufenden Monat gedeckt ist. Sie erhalten dafür keine Leistung, keine Goldmark und keine Vorteile im Spiel. Wir sind keine gemeinnützige Einrichtung und stellen keine Zuwendungsbestätigung aus.
+
+Den Betrag wählen Sie selbst, in den Grenzen, die der Shop nennt.
+
+## § 9 Vertragsschluss
+
+Die Darstellung der Artikel im Shop ist noch kein verbindliches Angebot. Sie bestellen in diesen Schritten:
+
+- Sie wählen im Shop einen Artikel und geben im Bestellformular Ihre E-Mail-Adresse an, bei einem Geschenk den Spielernamen des Empfängers und bei der Kaffeekasse den Betrag.
+- Auf der folgenden Übersicht sehen Sie Artikel, Inhalt, Gesamtpreis, bei einer Mitgliedschaft die Laufzeit, den Empfänger und Ihre E-Mail-Adresse. Bevor Sie bestellen, können Sie dort alles prüfen und im Bestellformular berichtigen.
+- Sie bestätigen in eigenen Kästchen, dass Sie diese AGB und die Widerrufsbelehrung zur Kenntnis genommen haben, dass wir vor Ablauf der Widerrufsfrist mit der Leistung beginnen sollen, dass Sie wissen, wie sich das auf Ihr Widerrufsrecht auswirkt, und dass Sie volljährig sind oder Ihre Erziehungsberechtigten einverstanden sind.
+- Mit dem Klick auf „zahlungspflichtig bestellen“ geben Sie ein verbindliches Angebot ab.
+
+Danach zeigt Ihnen die Spielerseite die Bestellnummer und den Weg zur Zahlung. Per E-Mail bestätigen wir den Eingang Ihrer Bestellung. Diese Eingangsbestätigung ist noch keine Annahme Ihres Angebots.
+
+Wir nehmen Ihr Angebot an, indem wir die bestellte Leistung freischalten. Unmittelbar vor der Freischaltung schicken wir Ihnen per E-Mail eine Bestätigung des Vertrags mit seinem Inhalt, diesen AGB, der Widerrufsbelehrung, dem Muster-Widerrufsformular und Ihren Erklärungen aus der Bestellung. Nach der Freischaltung erhalten Sie eine weitere E-Mail; bei einem Gutschein enthält sie den Code.
+
+Nehmen wir eine bezahlte Bestellung nicht an, erstatten wir den Betrag unverzüglich über PayPal.
+
+Vertragssprache ist Deutsch. Wir speichern den Vertragstext: Ihre Bestellung mit Inhalt, Preis, Ihren Erklärungen und der Fassung dieser AGB. Ihre Bestellungen mit Nummer, Stand und Betrag sehen Sie nach dem Anmelden auf der Spielerseite; den vollständigen Vertragstext erhalten Sie mit der Bestätigung per E-Mail.
+
+## § 10 Preise und Zahlung
+
+Alle Preise sind Endpreise in Euro. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Versandkosten fallen nicht an.
+
+Gezahlt wird nur im Voraus über PayPal. Nach der Bestellung zeigt die Spielerseite den Betrag, den Link zu unserem PayPal und einen QR-Code. Bitte schreiben Sie die Bestellnummer in die Mitteilung zur Zahlung, damit wir sie Ihrer Bestellung zuordnen können, und senden Sie die Zahlung als Zahlung für Waren und Dienstleistungen. Für die Zahlung über PayPal berechnen wir kein zusätzliches Entgelt.
+
+Geht die Zahlung nicht in angemessener Zeit ein, können wir die Bestellung stornieren. Den Stand jeder Bestellung sehen Sie auf der Spielerseite.
+
+## § 11 Bereitstellung
+
+Nach Eingang der Zahlung schalten wir die Leistung innerhalb der Bearbeitungszeit frei, die der Shop nennt (Bearbeitungszeit: {bearbeitungszeit}). Wir prüfen jede Zahlung von Hand. Die Freischaltung geschieht auf dem Server; ruht er gerade, folgt sie, sobald er wieder läuft.
+
+## § 12 Widerrufsrecht
+
+Als Verbraucher haben Sie ein Widerrufsrecht. Die Einzelheiten stehen in der Widerrufsbelehrung, die zu diesen AGB gehört. Dort steht auch, wann das Widerrufsrecht bei Goldmark und Gutscheincodes erlischt und was bei einer Mitgliedschaft gilt.
+
+## § 13 Rechte bei Mängeln, Änderungen am Spiel
+
+Bei Mängeln gelten die gesetzlichen Rechte für digitale Produkte (§§ 327 ff. BGB). Bitte melden Sie ein Problem mit der Bestellnummer an {betreiber_mail}.
+
+Der Server wird weiterentwickelt. Ein gekauftes digitales Produkt ändern wir über das hinaus, was zum Erhalt seiner Vertragsmäßigkeit nötig ist, nur aus triftigem Grund, ohne zusätzliche Kosten für Sie und mit einer klaren Information (§ 327r BGB). Triftige Gründe sind insbesondere die Anpassung an eine neue Minecraft-Version, die Sicherheit des Servers und der Schutz vor Missbrauch, das Gleichgewicht der Spielwirtschaft sowie rechtliche Vorgaben und Vorgaben von Mojang.
+
+Beeinträchtigt eine solche Änderung Ihren Zugang zu einer laufenden Mitgliedschaft oder deren Nutzbarkeit mehr als nur unerheblich, informieren wir Sie rechtzeitig vorher per E-Mail. Sie können den Vertrag dann nach § 327r BGB beenden und erhalten den Preis für die verbleibenden Tage zurück.
+
+## § 14 Haftung
+
+Wir haften unbeschränkt für Vorsatz und grobe Fahrlässigkeit, für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit und nach dem Produkthaftungsgesetz.
+
+Bei leichter Fahrlässigkeit haften wir nur, wenn wir eine wesentliche Vertragspflicht verletzen, also eine Pflicht, deren Erfüllung die Durchführung des Vertrags überhaupt erst ermöglicht und auf deren Einhaltung Sie regelmäßig vertrauen dürfen. Die Haftung ist dann auf den vertragstypischen, vorhersehbaren Schaden begrenzt. Im Übrigen ist die Haftung bei leichter Fahrlässigkeit ausgeschlossen.
+
+Ihre gesetzlichen Rechte bei Mängeln nach § 13 dieser AGB bleiben unberührt; diese Regel betrifft nur den Ersatz von Schäden.
+
+## § 15 Sperre, Rückbuchung, Ende des Servers
+
+Verstoßen Sie oder ein von Ihnen Beschenkter gegen die Regeln des Servers, können wir das Spielerkonto nach diesen Regeln vorübergehend oder dauerhaft sperren. Während einer Sperre lassen sich Goldmark und Mitgliedschaft nicht nutzen; die Laufzeit einer Mitgliedschaft läuft weiter. Eine Sperre wegen eines schuldhaften Verstoßes gibt keinen Anspruch auf Erstattung. Eine unberechtigte Sperre heben wir auf und erstatten für die dadurch verlorenen Tage einer Mitgliedschaft den anteiligen Preis.
+
+Buchen Sie eine Zahlung über PayPal zurück, etwa über den Käuferschutz, obwohl wir die Leistung erbracht haben, dürfen wir die freigeschaltete Leistung zurücknehmen: Goldmark vom Konto des Empfängers abziehen und eine Mitgliedschaft beenden. Ihre Rechte bei Mängeln und Ihr Widerrufsrecht bleiben unberührt.
+
+Wir können den Betrieb des Servers oder des Shops einstellen. Das kündigen wir mit angemessener Frist auf der Spielerseite an. Für eine Mitgliedschaft, die über das Ende hinaus gelaufen wäre, erstatten wir den Preis für die verbleibenden Tage.
+
+## § 16 Minderjährige
+
+Bestellen dürfen Volljährige. Minderjährige dürfen nur mit Einwilligung ihrer Erziehungsberechtigten bestellen; das bestätigen Sie bei der Bestellung in einem eigenen Kästchen.
+
+Fehlt die Einwilligung und verweigern die Erziehungsberechtigten ihre Genehmigung, wickeln wir den Vertrag rückgängig ab: Wir erstatten den gezahlten Betrag und nehmen die freigeschaltete Leistung zurück. Bitte melden sich die Erziehungsberechtigten dafür mit der Bestellnummer unter {betreiber_mail}.
+
+## § 17 Datenschutz
+
+Wie wir die Daten Ihrer Bestellung verarbeiten, steht in der Datenschutzerklärung der Spielerseite.
+
+## § 18 Anwendbares Recht, Streitbeilegung
+
+Es gilt deutsches Recht. Haben Sie Ihren gewöhnlichen Aufenthalt in einem anderen Staat, behalten Sie den Schutz der zwingenden Vorschriften zum Verbraucherschutz dieses Staates (Art. 6 Abs. 2 Rom-I-VO).
+
+Wir sind nicht verpflichtet und nicht bereit, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.

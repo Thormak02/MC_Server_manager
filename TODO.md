@@ -1573,8 +1573,8 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
 - Spaeter, nicht jetzt: eine App fuer den Manager - passt zum Meldeweg.
 - Echte Abos erst mit einem Zahlungsdienst; dann gilt Plan 12b.4 mit Kuendigungsknopf.
 - OFFEN vor dem ersten Verkauf: Mojangs Usage Guidelines im Original lesen (Foerderer- und
-  Stiftervorteile aus Plan 9 liegen nach Drittquellen im Graubereich); Rechtstexte
-  pruefen lassen; Zahlungen als "Waren und Dienstleistungen".
+  Stiftervorteile aus Plan 9 liegen nach Drittquellen im Graubereich); ~~Rechtstexte
+  pruefen lassen~~ (freigegeben 30.11.); Zahlungen als "Waren und Dienstleistungen".
 - Spaeter, Plan 15 Zeile 18a: Kosmetik im Muenzhaus (Titel, Chatfarbe, Laufspuren,
   Beitrittsfeuerwerk, Stadtbanner, Kartenfarbe).
 
@@ -1582,10 +1582,10 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
 
 - Probeserver: `/gutschein ABCD-EFGH-JKLM-NPQR` tippen; latest.log UND Konsole zeigen
   `/gutschein ****`. `/restart` eines Ops startet neu, eines Nicht-Ops nicht.
-- Datenbank: `datenbank_einrichten.ps1`, Seite einmal starten, Skript noch einmal (auch
-  auf der bestehenden Installation).
-- Rechtstexte pruefen lassen: die PRUEFEN-LASSEN-Zeilen, lit. f fuer den Beschenkten,
-  Kaestchen (c), Paragraf 312k. Telefonfeld ist leer.
+- ~~Datenbank von Hand einrichten~~ - laeuft seit 30.11. bei jedem Update und bei der
+  Ersteinrichtung selbst, in einem Lauf.
+- ~~Rechtstexte pruefen lassen~~ - freigegeben 30.11.2026 (Fassung `2026-11-30`). Offen:
+  im Manager die Fassung waehlen, Telefonnummer bei den Betreiberangaben eintragen.
 - Docker-Abbild mariadb:lts entfernen.
 
 **Shop - Kanten, nicht gebaut:**

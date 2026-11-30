@@ -208,6 +208,9 @@ Block ist zum Kopieren; `C:\mc_server_manager\mc_server_manager` ist der Repo-Or
 
 ### 1. Datenbank: Schemata, Benutzer, Rechte
 
+Schritt 3 (`install_spielerseite_task.ps1`) ruft dieses Skript selbst auf, und jedes Update
+über den Manager wieder. Von Hand nur, um es vorab oder zur Kontrolle zu sehen:
+
 ```powershell
 Set-Location C:\mc_server_manager\mc_server_manager
 powershell -NoProfile -ExecutionPolicy Bypass -File spielerseite\skripte\datenbank_einrichten.ps1
@@ -226,8 +229,9 @@ Skript erneut ausführen. Am Ende prüft es `SHOW GRANTS`, liest die Konten von
 `spielerseite` an. Erwartet wird die letzte Zeile
 `Fertig. Die Rechte stimmen genau mit spielerseite\lesrechte.json ueberein.`
 
-Wiederholbar: Ein zweiter Lauf behält das Kennwort und setzt die Rechte neu. Nach jeder
-Änderung an `lesrechte.json` einmal erneut ausführen.
+Wiederholbar: Ein zweiter Lauf behält das Kennwort und setzt die Rechte neu; nach einer
+Änderung an `lesrechte.json` tut das das nächste Update. Die Tabellen der Seite legt das
+Skript gleich mit an (`python -m spielerseite.tabellen_anlegen`), darum reicht ein Lauf.
 
 ### 2. Eingeschränktes Windows-Konto anlegen
 
