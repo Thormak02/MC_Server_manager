@@ -408,6 +408,32 @@ def test_das_menue_fragt_beim_rendern_keine_datenbank(client, monkeypatch):
     assert client.get("/dashboard").status_code == 200
 
 
+def test_der_shop_steht_unter_freimarken_nicht_im_menue(client):
+    """Wunsch vom 01.12.2026: Der Shop gilt fuer alle Freimarken-Server und steht auf der
+    Startseite von Freimarken; dort leuchtet auch der Menueeintrag. Knoepfe nur fuer die
+    Stufe, die die Zielroute hereinlaesst."""
+    _anmelden(client, "super_admin", "chef")
+    menue = client.get("/dashboard").text
+    assert 'href="/shop"' not in menue and 'href="/freimarken"' in menue
+    start = client.get("/freimarken").text
+    assert start.count('href="/shop"') == 1 and 'href="/bestellungen"' in start
+    seite = client.get("/shop").text
+    assert '<a href="/freimarken" class="active">Freimarken</a>' in seite
+    assert '<a href="/freimarken" class="">Freimarken</a>' in menue
+
+    client.post("/logout")
+    _anmelden(client, "admin", "verwalter")
+    start = client.get("/freimarken").text
+    assert 'href="/shop"' not in start and 'href="/bestellungen"' in start
+
+    client.post("/logout")
+    _anmelden(client, "moderator", "mod")
+    start = client.get("/freimarken").text
+    assert client.get("/freimarken").status_code == 200
+    assert 'href="/shop"' not in start and 'href="/bestellungen"' not in start
+    assert "<h2>Shop</h2>" not in start
+
+
 def test_ein_moderator_sieht_den_menuepunkt_nicht(client, monkeypatch):
     from app.services import shop_takt_service
 

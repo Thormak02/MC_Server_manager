@@ -2127,7 +2127,7 @@ def test_update_fasst_die_seite_nicht_an(gemessen):
 
 def test_bereitstellung_stoppt_richtet_ein_und_startet_in_dieser_folge():
     text = _text(BEREITSTELLEN)
-    teil = text[text.index('Schritt "Seite auffrischen"'):text.index("# --- 3. Caddy")]
+    teil = text[text.index('Schritt "Seite auffrischen"'):text.index("# --- 4. Caddy")]
     stopp = teil.index("& $steuerung -Was stoppen")
     einrichten = teil.index("& $startSkript -NurEinrichten")
     datenbank = teil.index("-File $datenbank")
@@ -2154,7 +2154,7 @@ def test_bereitstellung_fragt_nie_und_gibt_kein_kennwort_aus():
         if re.search(r"Write-Host|Gut |Schlecht |Hinweis ", zeile):
             assert "$kennwort" not in zeile and "$anmeldung" not in zeile, zeile
     # Ein fehlerhaftes Caddyfile wird nie uebernommen: kopiert wird nur im Zweig nach validate.
-    caddy = text[text.index("# --- 3. Caddy"):]
+    caddy = text[text.index("# --- 4. Caddy"):]
     assert caddy.index('"validate"') < caddy.index("Copy-Item -LiteralPath $caddyNeu")
     assert caddy.index("if ($pruefung.Code -ne 0)") < caddy.index("Copy-Item -LiteralPath $caddyNeu")
 
@@ -2443,7 +2443,7 @@ def test_bereitstellung_gibt_dem_konto_das_stapelrecht():
     import subprocess
 
     text = _text(BEREITSTELLEN)
-    konto = text[text.index("# --- 1. Konto"):text.index("# --- 2. Seite")]
+    konto = text[text.index("# --- 1. Konto"):text.index("# --- 2. Caddy-Dienst")]
     aufruf = "Gewaehre-Stapelrecht -Sid (Get-LocalUser -Name $KONTO).SID"
     assert konto.count(aufruf) == 1
     # Ein Scheitern des Rechts nimmt dem Lauf das Konto nicht (Begutachtung): Ein eben
@@ -2464,6 +2464,373 @@ def test_bereitstellung_gibt_dem_konto_das_stapelrecht():
                           capture_output=True, text=True, timeout=120, check=False,
                           env=dict(os.environ, FMS_STAPELRECHT_CS=cs))
     assert lauf.stdout.strip() == "Int32 Gewaehre(Byte[], System.String)", lauf.stderr
+
+
+
+NSSM_UMZUG = r"""
+param([string]$Skript, [string]$Faelle, [string]$Ausgabe)
+$ErrorActionPreference = "Stop"
+$fehler = $null
+$ast = [System.Management.Automation.Language.Parser]::ParseFile($Skript, [ref]$null, [ref]$fehler)
+if ($fehler.Count -gt 0) { throw "Syntaxfehler in der Bereitstellung" }
+$sids = @($ast.FindAll({ param($k)
+    $k -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+    $k.Left.Extent.Text -like '$SID_*' }, $false))
+if ($sids.Count -ne 3) { throw "nicht genau drei SID-Konstanten in der Bereitstellung" }
+foreach ($zuweisung in $sids) { . ([scriptblock]::Create($zuweisung.Extent.Text)) }
+foreach ($name in @("Eintraege-Unter", "Rufe-Icacls", "Haerte-CaddyOrdner", "Fremde-Schreiber",
+                   "Setze-DienstExe", "Ziehe-NssmUm")) {
+    $gesucht = $name
+    $funktion = @($ast.FindAll({ param($k)
+        $k -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $k.Name -eq $gesucht }.GetNewClosure(), $true))
+    if ($funktion.Count -ne 1) { throw "$name nicht genau einmal in der Bereitstellung" }
+    . ([scriptblock]::Create($funktion[0].Extent.Text))
+}
+# Attrappen fuer den Dienst; Dateien und icacls sind echt. Die Mitschrift entsteht VOR der
+# Antwort, damit auch ein Aufruf, der wirft, zu sehen ist.
+$script:meldungen = New-Object System.Collections.Generic.List[string]
+$script:aenderungen = New-Object System.Collections.Generic.List[string]
+$script:neustarts = 0
+$script:dienst = $null
+function Gut($t) { $script:meldungen.Add("gut: $t") }
+function Hinweis($t) { $script:meldungen.Add("hinweis: $t") }
+function Schlecht($t) { $script:meldungen.Add("schlecht: $t") }
+function Get-CimInstance {
+    [CmdletBinding()]
+    param([string]$ClassName, [string]$Filter)
+    if ("$ClassName|$Filter" -ne "Win32_Service|Name='caddy'") { throw "unerwartet: $ClassName|$Filter" }
+    if ($null -ne $script:dienst) {
+        [pscustomobject]@{ Name = "caddy"; PathName = $script:dienst.pfad
+                           State = $script:dienst.zustand; ProcessId = 4711 }
+    }
+}
+function Invoke-CimMethod {
+    [CmdletBinding()]
+    param($InputObject, [string]$MethodName, [hashtable]$Arguments)
+    $script:aenderungen.Add([string]$Arguments.PathName)
+    if ($MethodName -ne "Change" -or $InputObject.Name -ne "caddy" -or @($Arguments.Keys).Count -ne 1) {
+        throw "unerwarteter Aufruf $MethodName"
+    }
+    # Je Aufruf ein eigener Code: Umstellen und Ruecknahme koennen verschieden ausgehen.
+    $code = [int]@($script:dienst.change_codes)[$script:aenderungen.Count - 1]
+    if ($code -eq 0) { $script:dienst.pfad = [string]$Arguments.PathName }
+    [pscustomobject]@{ ReturnValue = $code }
+}
+function Restart-Service {
+    [CmdletBinding()]
+    param([string]$Name, [switch]$Force)
+    $script:neustarts++
+    if ($Name -ne "caddy") { throw "falscher Dienst $Name" }
+    if ($script:neustarts -le [int]$script:dienst.neustart_wirft) {
+        $script:dienst.zustand = "Stopped"
+        throw "Neustart gescheitert"
+    }
+    $script:dienst.zustand = "Running"
+}
+function Get-Process {
+    [CmdletBinding()]
+    param([int]$Id)
+    if ($Id -ne 4711) { throw "falsche Prozessnummer $Id" }
+    [pscustomobject]@{ Path = $script:dienst.prozess }
+}
+$f = Get-Content -LiteralPath $Faelle -Raw -Encoding UTF8 | ConvertFrom-Json
+$umzug = [ordered]@{}
+foreach ($fall in @($f.umzug)) {
+    $script:meldungen.Clear()
+    $script:aenderungen.Clear()
+    $script:neustarts = 0
+    $script:dienst = $fall.dienst
+    try {
+        $r = @(Ziehe-NssmUm -Dienst "caddy" -Ordner $fall.caddy)
+        $zahl = $r.Count
+        $wert = $r -join "|"
+    } catch {
+        $zahl = -1
+        $wert = "WIRFT: " + $_.Exception.Message
+    }
+    $pfad = $null
+    if ($null -ne $script:dienst) { $pfad = $script:dienst.pfad }
+    $umzug[$fall.name] = [ordered]@{
+        zahl = $zahl; wert = $wert; aenderungen = @($script:aenderungen)
+        neustarts = $script:neustarts; meldungen = @($script:meldungen); pfad = $pfad
+    }
+}
+$ich = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$vorher = @(Fremde-Schreiber $f.acl)
+# Ohne Adminrechte darf die Probe weder einen fremden Besitzer setzen noch einen Eintrag im
+# gesperrten Ordner aendern: Ab hier spielt ihr eigenes Konto die Administratoren. Die echte
+# Gruppe bleibt erlaubt (auf dem Platz von TrustedInstaller), wie im Betrieb.
+$SID_ADMINISTRATOREN = $ich
+$SID_TRUSTEDINSTALLER = "S-1-5-32-544"
+try {
+    Haerte-CaddyOrdner $f.acl
+    $nachher = @(Fremde-Schreiber $f.acl)
+} finally {
+    & icacls.exe $f.acl /reset /T /Q | Out-Null
+}
+# Verweise: einer direkt im Ordner, einer tiefer. Haerte wirkt auf den Verweis selbst (/L),
+# nie auf sein Ziel - dessen eigene Regel bleibt -, und Fremde-Schreiber meldet ihn.
+try {
+    Haerte-CaddyOrdner $f.verweis
+    $verweisHaerte = "kein Wurf"
+} catch {
+    $verweisHaerte = $_.Exception.Message
+}
+try {
+    $verweisFunde = @(Fremde-Schreiber $f.verweis) -join "|"
+} catch {
+    $verweisFunde = "WIRFT: " + $_.Exception.Message
+}
+$zielRegeln = @((Get-Acl -LiteralPath $f.verweisziel).GetAccessRules($true, $false,
+    [System.Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value })
+& icacls.exe $f.verweis /reset /Q | Out-Null
+([ordered]@{ umzug = $umzug; vorher = $vorher; nachher = $nachher; ich = $ich
+             verweis_haerte = $verweisHaerte; verweis_funde = $verweisFunde
+             ziel_regeln = $zielRegeln } | ConvertTo-Json -Depth 6) |
+    Set-Content -LiteralPath $Ausgabe -Encoding UTF8
+"""
+
+
+def test_bereitstellung_zieht_nssm_um_und_sperrt_den_caddy_ordner(tmp_path):
+    """Fund vom 30.11.2026 auf dem Server-PC: Die Dienst-exe von caddy war die nssm.exe im
+    WinGet-Ordner eines Benutzers, und sie laeuft als SYSTEM. Die Bereitstellung nimmt dem
+    Caddy-Ordner das Erbe von C: (Authentifizierte Benutzer: Aendern), zieht eine nssm.exe
+    von ausserhalb dorthin um und nimmt den Umzug zurueck, wenn Caddy danach nicht aus der
+    Kopie laeuft. Gemessen in einer Windows PowerShell: der Dienst als Attrappe, Dateien und
+    icacls echt (an einem Ordner der Probe, den sie danach zuruecksetzt)."""
+    text = _text(BEREITSTELLEN)
+    # Der Schritt steht vor der Installation, die sonst den alten Ordner der Aufgabe mitgaebe.
+    abschnitt = text[text.index("# --- 2. Caddy-Dienst"):text.index("# --- 3. Seite")]
+    assert text.index("# --- 3. Seite") < text.index("& $installation -Konto")
+    rumpf = abschnitt[abschnitt.index('Schritt "Caddy-Dienst'):]
+    assert rumpf.index("Haerte-CaddyOrdner $CaddyOrdner") < rumpf.index("Fremde-Schreiber $CaddyOrdner") \
+        < rumpf.index("if ($ordnerSicher) {") < rumpf.index('Ziehe-NssmUm -Dienst "caddy"')
+    # Umgezogen wird nur in einen Ordner, den sonst niemand aendern darf.
+    assert rumpf.count("$ordnerSicher = $true") == 1
+    sicher = rumpf.index("if ($fremde.Count -eq 0) {")
+    assert sicher < rumpf.index("$ordnerSicher = $true") < rumpf.index("} else {", sicher)
+    # Nie Rechte im Ordner der alten Dienst-exe.
+    funktion = abschnitt[abschnitt.index("function Ziehe-NssmUm"):abschnitt.index('Schritt "Caddy-Dienst')]
+    assert "function Ziehe-NssmUm" in funktion and 'return "umgezogen"' in funktion
+    assert "icacls" not in funktion.lower() and "Haerte" not in funktion
+    # Begutachtung 01.12.: jedes icacls mit /L und aus System32, der Besitzer VOR den Rechten,
+    # die Eintraege erst gezaehlt, wenn der Ordner selbst gesperrt ist, und nichts tiefer.
+    haerte = abschnitt[abschnitt.index("function Rufe-Icacls"):abschnitt.index("# Wer ausser Administratoren")]
+    assert '& $icacls $Pfad @Argumente "/L" "/Q"' in haerte
+    assert 'Join-Path $env:WINDIR "System32' + BS + 'icacls.exe"' in haerte
+    rumpf_h = haerte[haerte.index("function Haerte-CaddyOrdner"):]
+    assert rumpf_h.index('Rufe-Icacls $Ordner @("/setowner"') < rumpf_h.index('Rufe-Icacls $Ordner @("/inheritance:r"') \
+        < rumpf_h.index("GetFileSystemEntries($Ordner)") < rumpf_h.index('Rufe-Icacls $pfad @("/setowner"') \
+        < rumpf_h.index('Rufe-Icacls $pfad @("/reset")')
+    assert "Eintraege-Unter" not in rumpf_h and "/T" not in rumpf_h
+    # Kein icacls an Rufe-Icacls vorbei.
+    assert rumpf_h.lower().count("icacls") == rumpf_h.count("Rufe-Icacls") == 4
+    assert "function Haerte-CaddyOrdner([string]$Ordner) {" in haerte
+    assert haerte.count('"/setowner", "*$SID_ADMINISTRATOREN"') == 2
+    assert rumpf.count("Haerte-CaddyOrdner") == 1 and "Haerte-CaddyOrdner $CaddyOrdner" + chr(10) in rumpf
+    # Schritt 4 startet aus einem ungesperrten Ordner nichts als SYSTEM (validate, nssm restart).
+    assert text.index('Schritt "Caddy-Dienst') < text.index("$ordnerSicher = $false") \
+        < text.index("if (-not (Test-Path -LiteralPath $CaddyOrdner -PathType Container))")
+    assert text.count("$ordnerSicher = $false") == 1
+    vier = text[text.index("# --- 4. Caddy"):]
+    assert vier.index("} elseif (-not $ordnerSicher) {") < vier.index("Rufe-Werkzeug -Programm $caddyExe") \
+        < vier.index("Rufe-Werkzeug -Programm $nssm")
+
+    if shutil.which("powershell") is None:
+        pytest.skip("kein Windows PowerShell")
+    inhalt = b"MZ nssm 2.24 Probe"
+
+    def ordner(name: str, ziel: bytes | None = None, quelle: str = "Links") -> tuple[str, str]:
+        caddy = tmp_path / name / "caddy"
+        links = tmp_path / name / quelle
+        caddy.mkdir(parents=True)
+        links.mkdir()
+        (links / "nssm.exe").write_bytes(inhalt)
+        if ziel is not None:
+            (caddy / "nssm.exe").write_bytes(ziel)
+        return str(caddy), str(links)
+
+    def dienst(pfad: str, zustand: str = "Running", prozess: str = "",
+               change_codes: tuple[int, ...] = (0, 0), neustart_wirft: int = 0) -> dict:
+        return {"pfad": pfad, "zustand": zustand, "prozess": prozess,
+                "change_codes": list(change_codes), "neustart_wirft": neustart_wirft}
+
+    faelle: dict[str, tuple[str, dict | None]] = {}
+    erwartet: dict[str, dict] = {}
+
+    c, _ = ordner("kein_dienst")
+    faelle["kein_dienst"] = (c, None)
+    erwartet["kein_dienst"] = {"wert": "fehlt", "aenderungen": [], "neustarts": 0}
+
+    c, _ = ordner("drin", ziel=b"alt")
+    faelle["drin"] = (c, dienst(c + BS + "nssm.exe"))
+    erwartet["drin"] = {"wert": "drin", "aenderungen": [], "neustarts": 0, "ziel": b"alt"}
+
+    c, _ = ordner("drin_schraeg", ziel=b"alt")
+    faelle["drin_schraeg"] = (c, dienst('"' + c.replace(BS, "/").upper() + '/NSSM.EXE" -x'))
+    erwartet["drin_schraeg"] = {"wert": "drin", "aenderungen": [], "neustarts": 0, "ziel": b"alt"}
+
+    for name, pfad in {
+        "fremd_caddy_direkt": "{l}" + BS + "caddy.exe run --config x",
+        "fremd_relativ": "Links" + BS + "nssm.exe -x",
+        "fremd_laufwerk_relativ": "C:nssm.exe",
+        "fremd_unc": BS + BS + "rechner" + BS + "freigabe" + BS + "nssm.exe",
+        "fremd_leer": "",
+    }.items():
+        c, l = ordner(name)
+        faelle[name] = (c, dienst(pfad.replace("{l}", l)))
+        erwartet[name] = {"wert": "fremd", "aenderungen": [], "neustarts": 0, "ziel": None}
+
+    def umzug(name: str, pfad: str, rest: str = "", **mehr) -> None:
+        c, l = ordner(name, ziel=mehr.pop("ziel_vorher", None), quelle=mehr.pop("quelle", "Links"))
+        ziel = c + BS + "nssm.exe"
+        neu = '"' + ziel + '"' + rest
+        alt = pfad.replace("{l}", l).replace("{c}", c)
+        prozess = mehr.pop("prozess", ziel).replace("{l}", l)
+        faelle[name] = (c, dienst(alt, prozess=prozess, **mehr))
+        erwartet[name] = {"neu": neu, "alt": alt, "ziel": inhalt, "quelle": l + BS + "nssm.exe"}
+
+    umzug("umzug", "{l}" + BS + "nssm.exe")
+    umzug("umzug_argumente", '"{l}' + BS + 'nssm.exe" -a "b c"', rest=' -a "b c"')
+    umzug("umzug_umgebung", "%FMS_PROBE_LINKS%" + BS + "nssm.exe")
+    # C:\caddy2 liegt NICHT in C:\caddy.
+    umzug("umzug_nachbar", "{c}2" + BS + "nssm.exe", quelle="caddy2")
+    umzug("umzug_ueberschreibt", "{l}" + BS + "nssm.exe", ziel_vorher=b"anders")
+    # Gleicher Inhalt, schreibgeschuetzt: wird trotzdem neu angelegt (Begutachtung 01.12.).
+    umzug("umzug_ziel_gleich", "{l}" + BS + "nssm.exe", ziel_vorher=inhalt)
+    os.chmod(tmp_path / "umzug_ziel_gleich" / "caddy" / "nssm.exe", 0o444)
+    umzug("umzug_steht", "{l}" + BS + "nssm.exe", zustand="Stopped")
+    umzug("ruecknahme", "{l}" + BS + "nssm.exe", prozess="{l}" + BS + "nssm.exe")
+    umzug("neustart_wirft", "{l}" + BS + "nssm.exe", neustart_wirft=1)
+    umzug("change_scheitert", "{l}" + BS + "nssm.exe", change_codes=(2,))
+    umzug("ruecknahme_scheitert", "{l}" + BS + "nssm.exe", prozess="{l}" + BS + "nssm.exe",
+          change_codes=(0, 5))
+    links_umgebung = str(tmp_path / "umzug_umgebung" / "Links")
+
+    # Verweise: "weg" direkt im Ordner, "tief" darunter. Das Ziel von "weg" liegt in der Probe
+    # und traegt eine eigene Regel, die bleiben muss. Gemessen 01.12.: Einer Junction folgt
+    # icacls auch ohne /L nicht, einem symbolischen Link schon - den darf die Probe ohne
+    # Adminrechte nicht anlegen. Das /L haelt darum die Quelltext-Zusage oben.
+    verweis = tmp_path / "verweis"
+    (verweis / "unten").mkdir(parents=True)
+    verweisziel = tmp_path / "verweisziel"
+    verweisziel.mkdir()
+    (tmp_path / "verweisziel2").mkdir()
+    for befehl in (["cmd", "/c", "mklink", "/J", str(verweis / "weg"), str(verweisziel)],
+                   ["cmd", "/c", "mklink", "/J", str(verweis / "unten" / "tief"),
+                    str(tmp_path / "verweisziel2")],
+                   ["icacls", str(verweisziel), "/grant", "*S-1-5-11:(R)"]):
+        gelegt = subprocess.run(befehl, capture_output=True, text=True, encoding="oem",
+                                errors="replace", timeout=60, check=False)
+        assert gelegt.returncode == 0, gelegt.stdout + gelegt.stderr
+
+    acl = tmp_path / "acl"
+    (acl / "unten").mkdir(parents=True)
+    for datei in ("lesen.txt", "aendern.txt", "unten/tief.txt"):
+        (acl / datei).write_text("x", encoding="utf-8")
+    for datei, recht in (("lesen.txt", "(R)"), ("aendern.txt", "(M)")):
+        gesetzt = subprocess.run(["icacls", str(acl / datei), "/grant", "*S-1-5-11:" + recht],
+                                 capture_output=True, text=True, encoding="oem", errors="replace",
+                                 timeout=60, check=False)
+        assert gesetzt.returncode == 0, gesetzt.stdout + gesetzt.stderr
+
+    datei = tmp_path / "faelle.json"
+    datei.write_text(json.dumps({
+        "umzug": [{"name": n, "caddy": c, "dienst": d} for n, (c, d) in faelle.items()],
+        "acl": str(acl),
+        "verweis": str(verweis),
+        "verweisziel": str(verweisziel),
+    }), encoding="utf-8")
+    treiber = tmp_path / "nssm_umzug.ps1"
+    treiber.write_text(NSSM_UMZUG, encoding="utf-8", newline=chr(10))
+    aus = tmp_path / "ausgabe.json"
+    try:
+        lauf = subprocess.run(
+            [_powershell(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+             "-File", str(treiber), "-Skript", str(BEREITSTELLEN), "-Faelle", str(datei),
+             "-Ausgabe", str(aus)],
+            capture_output=True, text=True, timeout=180,
+            env=dict(os.environ, FMS_PROBE_LINKS=links_umgebung))
+    finally:
+        subprocess.run(["icacls", str(acl), "/reset", "/T", "/Q"], capture_output=True,
+                       timeout=60, check=False)
+    assert lauf.returncode == 0, lauf.stdout + lauf.stderr
+    ergebnis = json.loads(aus.read_text(encoding="utf-8-sig"))
+    gemessen = ergebnis["umzug"]
+    # Jeder Fall kam an: die Zahl gegen die Liste, nicht gegen "nicht leer".
+    assert list(gemessen) == list(faelle) and len(gemessen) == 19
+
+    for name, soll in erwartet.items():
+        fall = gemessen[name]
+        caddy = Path(faelle[name][0])
+        if "neu" not in soll:
+            assert (fall["zahl"], fall["wert"]) == (1, soll["wert"]), name
+            assert (fall["aenderungen"], fall["neustarts"]) == ([], 0), name
+            ziel = caddy / "nssm.exe"
+            if soll.get("ziel") is None:
+                assert not ziel.exists(), name
+            else:
+                assert ziel.read_bytes() == soll["ziel"], name
+            continue
+        # Die Kopie steht, die alte Datei bleibt liegen.
+        assert (caddy / "nssm.exe").read_bytes() == inhalt, name
+        assert Path(soll["quelle"]).read_bytes() == inhalt, name
+        if name in ("umzug", "umzug_argumente", "umzug_umgebung", "umzug_nachbar",
+                    "umzug_ueberschreibt", "umzug_ziel_gleich"):
+            assert (fall["zahl"], fall["wert"]) == (1, "umgezogen"), (name, fall)
+            assert fall["aenderungen"] == [soll["neu"]], name
+            assert fall["neustarts"] == 1, name
+            assert fall["pfad"] == soll["neu"], name
+            assert "gut: Caddy laeuft aus " + str(caddy / "nssm.exe") in fall["meldungen"], name
+        elif name == "umzug_steht":
+            assert (fall["zahl"], fall["wert"]) == (1, "umgezogen"), fall
+            assert (fall["aenderungen"], fall["neustarts"]) == ([soll["neu"]], 0)
+            assert any(m.startswith("hinweis: Der Dienst caddy lief nicht") for m in fall["meldungen"])
+        elif name in ("ruecknahme", "neustart_wirft"):
+            assert fall["zahl"] == -1 and fall["wert"].startswith("WIRFT: "), (name, fall)
+            assert fall["wert"].endswith("Zurueck auf: " + soll["alt"]), (name, fall)
+            assert fall["aenderungen"] == [soll["neu"], soll["alt"]], name
+            assert fall["neustarts"] == 2 and fall["pfad"] == soll["alt"], name
+        elif name == "ruecknahme_scheitert":
+            # Die Ruecknahme scheitert, Caddy startet trotzdem wieder, und die Meldung sagt,
+            # worauf der Dienst zeigt.
+            assert fall["wert"].endswith("Die Ruecknahme scheiterte: Win32_Service.Change endete"
+                                         " mit 5. NICHT zurueckgenommen, der Dienst zeigt auf: "
+                                         + soll["neu"]), fall
+            assert fall["aenderungen"] == [soll["neu"], soll["alt"]]
+            assert fall["neustarts"] == 2 and fall["pfad"] == soll["neu"]
+        else:
+            assert name == "change_scheitert"
+            assert fall["wert"] == "WIRFT: Win32_Service.Change endete mit 2.", fall
+            assert (fall["aenderungen"], fall["neustarts"]) == ([soll["neu"]], 0)
+            assert fall["pfad"] == soll["alt"]
+    assert "scheiterte" not in gemessen["ruecknahme"]["wert"]
+    # Neu angelegt, nicht ueberschrieben: Der Schreibschutz der alten Datei ist fort.
+    assert os.access(tmp_path / "umzug_ziel_gleich" / "caddy" / "nssm.exe", os.W_OK)
+    assert "laeuft aus '" + str(tmp_path / "ruecknahme" / "Links" / "nssm.exe") + "'" \
+        in gemessen["ruecknahme"]["wert"]
+
+    # Vorher: Schreibrecht fuer das eigene Konto, geerbt bis in den Unterordner - direkt oder
+    # als OWNER RIGHTS (S-1-3-4, so legt pytest seine Ordner an) -, und fuer Authentifizierte
+    # Benutzer an aendern.txt, nicht an lesen.txt; nie fuer Administratoren oder SYSTEM.
+    # Nachher: niemand.
+    ich = ergebnis["ich"]
+    vorher = set(ergebnis["vorher"])
+    assert str(acl / "aendern.txt") + ": S-1-5-11" in vorher
+    assert str(acl / "lesen.txt") + ": S-1-5-11" not in vorher
+    # Der Besitzer zaehlt mit: Er darf die Rechte immer aendern.
+    assert str(acl) + ": Besitzer " + ich in vorher
+    for eintrag in (acl, acl / "unten", acl / "unten" / "tief.txt", acl / "lesen.txt"):
+        assert [z for z in vorher if z.rsplit(": ", 1) in ([str(eintrag), ich],
+                                                          [str(eintrag), "S-1-3-4"])], eintrag
+    assert not [z for z in vorher if z.endswith((": S-1-5-18", ": S-1-5-32-544"))]
+    # Nachher (das eigene Konto spielt die Administratoren): niemand sonst, auch nicht die
+    # Authentifizierten Benutzer an aendern.txt und nicht OWNER RIGHTS.
+    assert ergebnis["nachher"] == []
+    assert ergebnis["verweis_haerte"] == "kein Wurf"
+    assert ergebnis["verweis_funde"] == ("WIRFT: " + str(verweis / "weg")
+                                         + " ist ein Verweis - von Hand pruefen und entfernen.")
+    assert "S-1-5-11" in ergebnis["ziel_regeln"], ergebnis["ziel_regeln"]
 
 
 def test_nachzug_wartet_nur_auf_das_spielschema(gemessen):

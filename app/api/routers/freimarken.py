@@ -163,7 +163,13 @@ def freimarken_uebersicht(request: Request, db: Session = Depends(get_db)):
                       # (provisioning.py); ein Knopf fuer Moderatoren fuehrte stumm auf
                       # die Anmeldeseite.
                       darf_erstellen=(current_user.role
-                                      == UserRole.SUPER_ADMIN.value)),
+                                      == UserRole.SUPER_ADMIN.value),
+                      # Der Shop gilt fuer alle Freimarken-Server und steht darum hier, nicht
+                      # im Hauptmenue. Dieselben Stufen wie die Zielrouten (shop.py): sonst
+                      # ein Knopf, den die Route abweist.
+                      darf_shop=(current_user.role == UserRole.SUPER_ADMIN.value),
+                      darf_bestellungen=(current_user.role in (
+                          UserRole.ADMIN.value, UserRole.SUPER_ADMIN.value))),
     )
 
 

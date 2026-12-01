@@ -25,6 +25,25 @@
 </section>
 {% endif %}
 
+{% if darf_shop or darf_bestellungen %}
+<section class="card">
+    <h2>Shop</h2>
+    <p class="muted">
+        Der Shop der Spielerseite gilt fuer alle Freimarken-Server: Sortiment, Preise,
+        Rechtstexte und Takt pflegt der Super-Admin unter <strong>Shop</strong>, die
+        eingegangenen Bestellungen stehen unter <strong>Bestellungen</strong>.
+    </p>
+    <div class="inline-form">
+        {% if darf_shop %}
+        <a class="button-like" href="/shop">Shop</a>
+        {% endif %}
+        {% if darf_bestellungen %}
+        <a class="button-like" href="/bestellungen">Bestellungen</a>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
 {% if server_liste %}
 <section class="card">
     <p class="muted">

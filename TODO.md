@@ -1528,12 +1528,11 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
 
 ### Schritt 17 Spielerseite - offen nach der Begutachtung (28.11.2026)
 
-- Server-PC, fuehrt der Betreiber aus: Datenbankskript, eigenes Konto, Aufgabe
-  `freimarken-spielerseite`, Caddy mit `admin off` und `C:\caddy\nssm.exe restart caddy`,
-  BlueMap Schritt 6 Punkte 1-8 (`docs/reverse_proxy_setup.md`). Erst dann stimmt der
-  Datenschutztext zur Karte.
-- Server-PC: `nssm.exe` nach `C:\caddy`, danach das Installationsskript der Spielerseite
-  neu ausfuehren (sperrt den Caddy-Ordner fuer das Konto der Seite).
+- ~~Server-PC: Datenbankskript, eigenes Konto, Aufgabe, Caddy~~ - macht der Manager seit
+  30.11. selbst, die Seite laeuft. Offen: BlueMap Schritt 6 Punkte 1-8
+  (`docs/reverse_proxy_setup.md`); erst dann stimmt der Datenschutztext zur Karte.
+- ~~Server-PC: `nssm.exe` nach `C:\caddy`~~ - macht der Manager seit 01.12. selbst, samt
+  Rechten am Caddy-Ordner (nur Admins und SYSTEM).
 - Startlauf des Plugins auf dem Probeserver: Schemaschritte 44/45, Namenswache,
   `/verknuepfen`.
 - `test_ein_abzug_kommt_wirklich_zurueck` einmal mit lokaler MariaDB fahren (hier

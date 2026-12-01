@@ -147,6 +147,20 @@ dieselbe Schreibprobe macht; Abhilfe ist, `nssm.exe` nach `C:\caddy` zu legen, d
 wie oben neu einzurichten und das Installationsskript erneut auszuführen. Wird Caddy erst
 nach der Spielerseite eingerichtet, das Installationsskript danach erneut ausführen.
 
+Die Bereitstellung des Managers (`scripts\spielerseite_bereitstellen.ps1`, siehe
+„Spielerseite und Karte“) nimmt `C:\caddy` bei jedem Lauf dieses Erbe: Der Ordner und
+seine direkten Einträge gehören danach den Administratoren, ändern dürfen dort nur
+Administratoren und SYSTEM, alle anderen lesen und führen aus, und die Einträge erben nur
+noch vom Ordner. Darf danach noch jemand anderes schreiben, gehört etwas einem anderen Konto
+oder liegt ein Verweis (Junction, symbolischer Link) im Ordner, meldet der Schritt es zum
+Entfernen von Hand; dann zieht nichts um, und das Caddyfile wird nicht übernommen — aus einem
+solchen Ordner startet die Bereitstellung nichts als SYSTEM. Ist die Dienst-exe eine
+`nssm.exe` an einem anderen Ort (etwa aus `winget`),
+kopiert sie sie nach `C:\caddy\nssm.exe`, stellt den Dienst darauf um und startet Caddy einmal
+neu; läuft er danach nicht aus der Kopie, bekommt der Dienst seine alte Kommandozeile zurück.
+Die alte Datei bleibt liegen. Eine andere Dienst-exe (WinSW, Aufgabe) bleibt, wo sie ist. Das
+Caddyfile in `C:\caddy` lässt sich danach nur noch in einer Admin-PowerShell ändern.
+
 Nach jeder Änderung am Caddyfile: erst `C:\caddy\caddy.exe validate --config
 C:\caddy\Caddyfile`, dann `C:\caddy\nssm.exe restart caddy` (ohne Admin-Schnittstelle kein
 Neuladen im laufenden Betrieb).
@@ -194,7 +208,9 @@ dorthin weiter und `/karte/` an BlueMap auf `127.0.0.1:8100`.
 **Das alles macht der Manager selbst.** Nach jedem Update (und beim ersten Start mit einem
 neuen Stand) ruft er als SYSTEM `scripts\spielerseite_bereitstellen.ps1`: Konto
 `spielerseite` mit zufälligem Kennwort und dem Recht „Anmelden als
-Stapelverarbeitungsauftrag“ anlegen, Schritte 1 und 3 unten
+Stapelverarbeitungsauftrag“ anlegen, `C:\caddy` nur für Administratoren und SYSTEM änderbar
+machen und eine `nssm.exe` von außerhalb dorthin umziehen (siehe „Schritt 5 — Caddy als
+Windows-Dienst“), Schritte 1 und 3 unten
 (`install_spielerseite_task.ps1`, darin die Datenbank), bei einer schon eingerichteten Seite
 nur venv und Datenbank auffrischen, und Schritt 4 (Caddyfile prüfen, übernehmen, Caddy neu
 starten), sobald sich `deploy\Caddyfile` geändert hat. Die Ausgabe steht in
@@ -282,8 +298,8 @@ Die Dateirechte für das Konto (nur für dieses Konto, alles andere bleibt):
 | `managed_servers\` | Inhalte lesen **verweigert** (`plugins\Freimarken\config.yml` enthält das Kennwort des Plugin-Benutzers) |
 | `.env` im Repo-Ordner | Lesen **verweigert** (Geheimnis des Managers) |
 | `data\spielerseite\zugang.properties` | nur Administratoren, SYSTEM und das Konto |
-| `C:\caddy` (anderer Ort: `-CaddyOrdner`) | Schreiben, Löschen, Rechte ändern **verweigert** (Caddy läuft als SYSTEM: dort liegen die Dienst-exe `nssm.exe`, `caddy.exe` und das Caddyfile); fehlt der Ordner, sagt es ein Hinweis |
-| Ordner der Dienst-exe von `caddy`, wenn er nicht in `C:\caddy` liegt | **nichts** geändert; eine Warnung, und der Starter prüft dort mit (`-CaddyDienstOrdner`). Gibt es den Dienst noch nicht, sagt es ein Hinweis |
+| `C:\caddy` (anderer Ort: `-CaddyOrdner`) | Schreiben, Löschen, Rechte ändern **verweigert** (Caddy läuft als SYSTEM: dort liegen die Dienst-exe `nssm.exe`, `caddy.exe` und das Caddyfile); fehlt der Ordner, sagt es ein Hinweis. Die Bereitstellung des Managers nimmt ihm außerdem das Erbe von `C:\` (Schritt 5) |
+| Ordner der Dienst-exe von `caddy`, wenn er nicht in `C:\caddy` liegt | **nichts** geändert; eine Warnung, und der Starter prüft dort mit (`-CaddyDienstOrdner`). Gibt es den Dienst noch nicht, sagt es ein Hinweis. Eine `nssm.exe` dort zieht die Bereitstellung des Managers vorher nach `C:\caddy` um |
 | Python-Installation (`home` in `.venv-spielerseite\pyvenv.cfg`) | Lesen und Ausführen (bei `C:\Program Files` schon gegeben) |
 
 Bei großen Ordnern (`managed_servers`) dauert das Setzen ein paar Minuten. Liegen Spielserver

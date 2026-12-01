@@ -22,11 +22,13 @@
         <a href="/dashboard" class="{% if path == '/dashboard' or (path.startswith('/servers/') and not path.startswith('/servers/create') and not path.startswith('/servers/import')) %}active{% endif %}">Dashboard</a>
         {# Freimarken steht VOR dem super_admin-Block, weil Plan 12a.4 das Lesen ab
            Moderator vorsieht. Innerhalb jenes Blocks waere der Link fuer die Rolle
-           unsichtbar, fuer die er gedacht ist. #}
+           unsichtbar, fuer die er gedacht ist. Der SHOP steht nicht im Menue, sondern auf
+           der Startseite von Freimarken (er gilt fuer alle Freimarken-Server) - darum
+           leuchtet dieser Eintrag auch dort. #}
         {% if current_user.role != "view_only" %}
-        <a href="/freimarken" class="{% if path.startswith('/freimarken') %}active{% endif %}">Freimarken</a>
+        <a href="/freimarken" class="{% if path.startswith('/freimarken') or path == '/shop' or path.startswith('/shop/') %}active{% endif %}">Freimarken</a>
         {% endif %}
-        {# BESTELLUNGEN ab Admin (lesen), SHOP nur Super-Admin. Die Zahl kommt aus dem
+        {# BESTELLUNGEN ab Admin (lesen). Die Zahl kommt aus dem
            Zwischenwert des Shop-Takts und NIE aus einer Abfrage: Diese Datei rendert
            jede Seite. None heisst unbekannt (Takt aus oder steht) - dann keine Zahl,
            denn eine 0 waere eine Luege. #}
@@ -35,7 +37,6 @@
         <a href="/bestellungen" class="{% if path.startswith('/bestellungen') %}active{% endif %}">Bestellungen{% if offen %} ({{ offen }}){% endif %}</a>
         {% endif %}
         {% if current_user.role == "super_admin" %}
-        <a href="/shop" class="{% if path == '/shop' or path.startswith('/shop/') %}active{% endif %}">Shop</a>
         <a href="/servers/create" class="{% if path.startswith('/servers/create') %}active{% endif %}">Server erstellen</a>
         <a href="/modpacks/import" class="{% if path.startswith('/modpacks/import') %}active{% endif %}">Modpack importieren</a>
         <a href="/servers/import" class="{% if path.startswith('/servers/import') %}active{% endif %}">Server importieren</a>
