@@ -69,6 +69,19 @@ interface Satz {
      */
     boolean darfLeerSein();
 
+    /**
+     * Die Namen, die der Satz NENNEN MUSS - fast immer keine.
+     *
+     * <p>Sonst darf ein Betreiber jeden Platzhalter weglassen; er verzichtet dann auf einen
+     * Wert, und das ist seine Sache. Bei wenigen Saetzen ist ein Platzhalter aber die
+     * Sache selbst: Eine Chatzeile ohne {@code {nachricht}} verschluckte jede Nachricht,
+     * die ein Spieler schreibt. Fehlt eine Pflichtmarke, gilt fuer diesen EINEN Satz der
+     * ausgelieferte ({@link Sprachliste}). Jede Pflichtmarke ist auch ein Platzhalter.
+     */
+    default Set<String> pflicht() {
+        return Set.of();
+    }
+
     /** Die Pfade in der Datei: einer, oder zwei mit {@code .eins} und {@code .viele}. */
     default List<String> pfade() {
         return art() == Art.GEZAEHLT

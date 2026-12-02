@@ -350,7 +350,10 @@ class VorlageTest {
                 // Schritt 17: die Saetze von /verknuepfen.
                 "VerknuepfSatz",
                 // Plan 12b.7: die Saetze von /gutschein.
-                "GutscheinSatz"));
+                "GutscheinSatz",
+                // Plan 15 Zeile 18a: die Kosmetik im Muenzhaus - ein eigener Bereich unter
+                // dem Befehl /mark muenzhaus, weil sie Besitz ist und kein Gegenstand.
+                "KosmetikSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));
@@ -652,16 +655,18 @@ class VorlageTest {
         List<String> verdeckt = new ArrayList<>();
         for (Path datei : Quellen.alle()) {
             String text = Quellen.ohneKommentare(Quellen.text(datei));
-            int ab = 0;
-            while ((ab = text.indexOf(RUF, ab)) >= 0) {
-                int anfang = ab + RUF.length();
-                String erstes = ersterWert(text, anfang);
-                ab = anfang;
-                if (SATZ_IM_TEXT.matcher(erstes).find()) {
-                    continue;
+            for (String ruf : RUFE) {
+                int ab = 0;
+                while ((ab = text.indexOf(ruf, ab)) >= 0) {
+                    int anfang = ab + ruf.length();
+                    String erstes = ersterWert(text, anfang);
+                    ab = anfang;
+                    if (SATZ_IM_TEXT.matcher(erstes).find()) {
+                        continue;
+                    }
+                    verdeckt.add(datei.getFileName() + " -> "
+                            + erstes.replaceAll("\\s+", " ").strip());
                 }
-                verdeckt.add(datei.getFileName() + " -> "
-                        + erstes.replaceAll("\\s+", " ").strip());
             }
         }
         assertEquals(VERDECKTE_HOLSTELLEN, verdeckt, "An diesen Stellen steht der Satz"
@@ -737,9 +742,19 @@ class VorlageTest {
             "Shoptext.java -> Sprachschluessel.shopHandel(ausgang.bescheid(),"
                     + " ausgang.art(), mitGebuehr)",
             "Sprache.java -> schluessel",
+            "Sprache.java -> Satz schluessel",
+            // Die Deklaration von zeileMitTeilen [Plan 15 Zeile 18a] - wie die von
+            // eineZeile eine Zeile darueber. Sie WIRFT selbst bei einer Umbruchmarke, und
+            // jede Stelle, die sie ruft, nennt ihren Satz (KosmetikSatz.ANZEIGE_*).
             "Sprache.java -> Satz schluessel");
 
-    private static final String RUF = "eineZeile(";
+    /**
+     * Die zwei Wege, einen Satz als GENAU EINE Zeile zu holen: mit Werten als Text, und
+     * seit der Anzeige am Namen [Plan 15 Zeile 18a] mit fertigen Stuecken. Beide wirfen
+     * bei einer zweiten Zeile, also gehoeren beide in diese Tafeln - ein Weg, den sie nicht
+     * kennen, holte seine Saetze an Einzeiler vorbei.
+     */
+    private static final List<String> RUFE = List.of("eineZeile(", "zeileMitTeilen(");
 
     /** {@code BundSatz.STAND_KOPF} - ein Satz, den der Quelltext selbst nennt. */
     private static final Pattern SATZ_IM_TEXT =
@@ -757,21 +772,23 @@ class VorlageTest {
         List<Holstelle> gefunden = new ArrayList<>();
         for (Path datei : Quellen.alle()) {
             String text = Quellen.ohneKommentare(Quellen.text(datei));
-            int ab = 0;
-            while ((ab = text.indexOf(RUF, ab)) >= 0) {
-                int anfang = ab + RUF.length();
-                Matcher suche = SATZ_IM_TEXT.matcher(ersterWert(text, anfang));
-                // Jeder Satz im ersten Wert, nicht nur der erste: Ein Fragezeichen
-                // waehlt zwischen zweien, und BEIDE werden als eine Zeile geholt.
-                while (suche.find()) {
-                    Satz satz = nachName.get(suche.group());
-                    if (satz != null) {
-                        gefunden.add(new Holstelle(datei,
-                                (int) text.chars().limit(ab).filter(z -> z == 10)
-                                        .count() + 1, satz));
+            for (String ruf : RUFE) {
+                int ab = 0;
+                while ((ab = text.indexOf(ruf, ab)) >= 0) {
+                    int anfang = ab + ruf.length();
+                    Matcher suche = SATZ_IM_TEXT.matcher(ersterWert(text, anfang));
+                    // Jeder Satz im ersten Wert, nicht nur der erste: Ein Fragezeichen
+                    // waehlt zwischen zweien, und BEIDE werden als eine Zeile geholt.
+                    while (suche.find()) {
+                        Satz satz = nachName.get(suche.group());
+                        if (satz != null) {
+                            gefunden.add(new Holstelle(datei,
+                                    (int) text.chars().limit(ab).filter(z -> z == 10)
+                                            .count() + 1, satz));
+                        }
                     }
+                    ab = anfang;
                 }
-                ab = anfang;
             }
         }
         return gefunden;
@@ -920,6 +937,24 @@ class VorlageTest {
             // Zahl. Die zweite erscheint nur bei geschlossenem Rueckweg; sie nennt
             // Goldmark und Mark, weil genau die Richtung gemeint ist.
             "FreimarkenPlugin.java -> \". Zu bekommen ist sie durch Tausch aus Mark\"",
+            // [R2, R1-G1] Die SEVERE-Zeile einer Auszahlung, die beim Ende einer Stadt
+            // nicht ankam - aus demselben Grund wie die naechste: Sie geht nur in die
+            // Konsole, und der Betreiber schreibt von Hand gut. [R3] Sie nennt seither
+            // Erstattung, Kassengeld und den Betrag von Hand je fuer sich.
+            "FreistadtBefehle.java -> \" Mark\"",
+            "FreistadtBefehle.java -> \" Mark: \"",
+            "FreistadtBefehle.java -> \" Mark an \"",
+            // [R8, Gutachten R7] Die INFO-Zeile eines gelungenen Endes - Konsole, an den
+            // Betreiber: An ihrer Kasse erkennt er, dass eine fruehere UNGEWISS-Zeile
+            // erledigt ist; die Betraege stehen dabei.
+            "FreistadtBefehle.java -> \" Mark\"",
+            "FreistadtBefehle.java -> \" Mark\"",
+            // [R5, Gutachten R4 Fund 2] Die SEVERE-Zeile eines Endes, bei dem die
+            // Stadtzeile warf (UNGEWISS) - ebenso nur in die Konsole: Ist die Stadt doch
+            // weg, schreibt der Betreiber Erstattung und Kassengeld von Hand gut. [R7] Das
+            // Kassengeld nennt seither den Betrag vor dem Entfernen, nicht "liegt noch".
+            "FreistadtBefehle.java -> \" Mark\"",
+            "FreistadtBefehle.java -> \" Mark.\"",
             // Teil C3: Die SEVERE-Zeile des verlorenen Erloeses. Sie geht in die
             // Konsole und an niemanden sonst - ihr Zweck ist, dass der Betreiber von
             // Hand gutschreiben kann, und dafuer muss die Einheit darin stehen.
@@ -996,6 +1031,9 @@ class VorlageTest {
             // Betreiber, ob ein Hut eine Spielstunde oder einen Monat kostet. Dazu die
             // Klage ueber einen Preis: Sie muss sagen, dass die Zahl GOLDmark meint,
             // sonst traegt der naechste 2000 ein. Kein Spieler liest eine davon.
+            // Der Kurs steht ZWEIMAL da [K4]: auch in der Zeile fuer einen leeren Katalog,
+            // wenn nur die Kosmetik verkauft wird.
+            "Muenzliste.java -> \" Mark je Goldmark.\"",
             "Muenzliste.java -> \" Mark je Goldmark.\"",
             "Muenzliste.java -> \" Mark)\"",
             "Muenzliste.java -> \" Achtung, nicht in Mark: Die Goldmark ist die grobe"

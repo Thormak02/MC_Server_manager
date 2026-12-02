@@ -76,6 +76,7 @@ class ParzelleBefehlTest {
                 kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
         Goldkasse gold = new Goldkasse(new SpeicherKasse(0L));
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
+        Muenzhaus muenzhaus = new Muenzhaus(gold, stand, (wer, gebraucht) -> Map.of());
         ParzellenBefehle befehle = new ParzellenBefehle(buch, welt,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE),
                 Logger.getLogger("ParzelleBefehlTest"), Sprachprobe.spracheAusDemJar(),
@@ -85,9 +86,16 @@ class ParzelleBefehlTest {
                 // Eine Wechselstube und ein Muenzhaus, weil der Befehlsbaum sie braucht.
                 // Was sie TUN, prueft MarkBefehlTest - und beide auf DERSELBEN Goldkasse.
                 new Wechselbuch(kasse, gold, stand, Clock.systemUTC()),
-                new Muenzhaus(gold, stand, (wer, gebraucht) -> Map.of()),
+                muenzhaus,
                 // Ein Rucksack als Karte: Vorratshand braucht einen laufenden Server.
-                spieler -> kartenvorrat());
+                spieler -> kartenvorrat(),
+                // Die Kosmetik aus DEMSELBEN Muenzhaus - auch sie prueft MarkBefehlTest,
+                // denn sie haengt an /mark muenzhaus und nicht an /parzelle.
+                new de.freimarken.kern.Kosmetikhaus(muenzhaus,
+                        new de.freimarken.kern.SpeicherKosmetik(),
+                        de.freimarken.kern.Kosmetikwandel.NICHTS, java.time.Instant::now,
+                        () -> true),
+                spieler -> java.util.Optional.empty());
         baum = new Befehlsprobe(List.of(befehle.parzelle()));
     }
 

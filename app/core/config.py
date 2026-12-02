@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     # Die Spielerseite stellt der Manager nach jedem Update selbst bereit (nur als SYSTEM,
     # app/services/spielerseite_bereitstellung_service.py). Aus: nur noch von Hand.
     spielerseite_bereitstellen: bool = True
+    # Die Karte (BlueMap) auf Freimarken-Servern richtet der Manager selbst ein: vor jedem
+    # Start und alle fuenf Minuten (app/services/bluemap_service.py). Aus: nur noch von Hand.
+    bluemap_einrichten: bool = True
     default_server_root: str | None = None
     default_backup_root: str | None = None
     # Oeffentliche Basis-URL des Managers, unter der Clients selbst-gehostete

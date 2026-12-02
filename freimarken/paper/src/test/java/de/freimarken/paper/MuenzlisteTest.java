@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.freimarken.kern.Bedingungsart;
+import de.freimarken.kern.Kosmetikwerte;
 import de.freimarken.kern.Muenzwerte;
 import de.freimarken.kern.Wechselwerte;
 import java.util.List;
@@ -86,6 +87,8 @@ class MuenzlisteTest {
             assertEquals(Muenzwerte.VORGABE, ergebnis.werte());
             assertTrue(berichtetUeber(ergebnis, "Muenzhaus: 4 Posten"),
                     "die Rechenprobe gehoert in den Bericht: " + ergebnis.bericht().toString());
+            assertTrue(berichtetUeber(ergebnis, "Kosmetik: 11 Posten"),
+                    "und die der Kosmetik: " + ergebnis.bericht().toString());
         }
     }
 
@@ -106,8 +109,58 @@ class MuenzlisteTest {
 
         assertEquals(Muenzwerte.VORGABE, ergebnis.werte());
         assertEquals(List.of(), ergebnis.klagen());
-        assertTrue(berichtetUeber(ergebnis, "2 von 2 Muenzzeilen"), ergebnis.bericht().toString());
+        assertTrue(berichtetUeber(ergebnis, "3 von 3 Muenzzeilen"), ergebnis.bericht().toString());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.katalog"), ergebnis.bericht().toString());
+        assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik"), ergebnis.bericht().toString());
+    }
+
+    @Test
+    @DisplayName("Der Bericht nennt die Kosmetik, und ihre Posten kommen im Muenzhaus an")
+    void berichtNenntDieKosmetik() {
+        // Die Kosmetik liest ein eigener Leser - aber von HIER aus. Ohne den Aufruf stuende
+        // sie nie im Bericht, und das Muenzhaus truege stumm die Vorgabe statt der Datei.
+        var ergebnis = lies("""
+                muenzhaus:
+                  an: true
+                  katalog: {}
+                  kosmetik:
+                    posten:
+                      titel-ritter:
+                        art: titel
+                        preis: 5
+                """);
+
+        assertEquals(List.of(), ergebnis.klagen());
+        assertEquals(List.of("titel-ritter"), ergebnis.werte().kosmetik().schluessel());
+        assertTrue(berichtetUeber(ergebnis, "Kosmetik: 1 Posten (je Art: titel 1) von 5"
+                + " Goldmark (5000 Mark) bis 5 Goldmark (5000 Mark)"),
+                ergebnis.bericht().toString());
+        assertTrue(berichtetUeber(ergebnis, "Kosmetik im Betrieb:"),
+                ergebnis.bericht().toString());
+    }
+
+    @Test
+    @DisplayName("Die Kosmetik wird gegen den Katalog geprueft, der GILT - auch im Rueckfall")
+    void kosmetikGegenDenGeltendenKatalog() {
+        // Fallen die getippten Katalogposten zusammen weg (zu viele), gilt der
+        // ausgelieferte Katalog - und dessen Namen muessen der Kosmetik verboten sein,
+        // nicht die getippten. Sonst stuende kuerbishut in beiden Teilen, und der Bau des
+        // Muenzhauses wuerfe mitten im Leser.
+        StringBuilder datei = new StringBuilder("muenzhaus:\n  an: true\n  katalog:\n");
+        for (int nummer = 0; nummer <= Muenzwerte.HOECHSTE_POSTENZAHL; nummer++) {
+            datei.append("    posten-").append(nummer)
+                    .append(":\n      gegenstaende:\n        bell: 1\n      preis: 1\n");
+        }
+        datei.append("  kosmetik:\n    posten:\n      kuerbishut:\n        art: titel\n"
+                + "        preis: 2\n      titel-gut:\n        art: titel\n"
+                + "        preis: 2\n");
+
+        var ergebnis = lies(datei.toString());
+
+        assertEquals(Muenzwerte.VORGABE_KATALOG, ergebnis.werte().katalog());
+        assertEquals(List.of("titel-gut"), ergebnis.werte().kosmetik().schluessel());
+        klagtUeber(ergebnis, "muenzhaus.katalog.kuerbishut");
+        klagtUeber(ergebnis, "Der ganze Katalog ist verworfen");
     }
 
     @Test
@@ -120,12 +173,34 @@ class MuenzlisteTest {
                 muenzhaus:
                   an: true
                   katalog: {}
+                  kosmetik:
+                    posten: {}
                 """);
 
         assertEquals(List.of(), ergebnis.klagen());
         assertEquals(List.of(), ergebnis.werte().katalog());
         assertFalse(ergebnis.werte().greift());
         assertTrue(berichtetUeber(ergebnis, "nichts zu kaufen"), ergebnis.bericht().toString());
+    }
+
+    @Test
+    @DisplayName("Ein leerer Katalog MIT Kosmetik ist nicht 'nichts zu kaufen' - der Bericht sagt es")
+    void leererKatalogMitKosmetik() {
+        // [K2-Hinweis] Die Rechenprobe wird mit den GELTENDEN Werten gerechnet, samt
+        // Kosmetik. Mit dem Katalog allein sagte sie "nichts zu kaufen", waehrend die
+        // Kosmetik verkauft wird - und der Betreiber sucht einen Fehler, den es nicht gibt.
+        var ergebnis = lies("""
+                muenzhaus:
+                  an: true
+                  katalog: {}
+                """);
+
+        assertEquals(List.of(), ergebnis.werte().katalog());
+        assertTrue(ergebnis.werte().greift(), "die Kosmetik der Vorgabe wird verkauft");
+        assertFalse(berichtetUeber(ergebnis, "nichts zu kaufen"),
+                ergebnis.bericht().toString());
+        assertTrue(berichtetUeber(ergebnis, "Muenzhaus: der Katalog ist leer - verkauft"
+                + " wird nur die Kosmetik (11 Posten)"), ergebnis.bericht().toString());
     }
 
     @Test
@@ -360,8 +435,15 @@ class MuenzlisteTest {
     void rechenprobeOhneKatalog() {
         assertTrue(Muenzliste.rechenprobe(Muenzwerte.VORGABE.mitAn(false),
                 Wechselwerte.VORGABE).contains("muenzhaus.an ist aus"));
-        assertTrue(Muenzliste.rechenprobe(Muenzwerte.VORGABE.mitKatalog(List.of()),
-                Wechselwerte.VORGABE).contains("der Katalog ist leer"));
+        assertTrue(Muenzliste.rechenprobe(Muenzwerte.VORGABE.mitKatalog(List.of())
+                        .mitKosmetik(Kosmetikwerte.VORGABE.mitPosten(List.of())),
+                Wechselwerte.VORGABE).contains("nichts zu kaufen - der Katalog ist leer,"
+                        + " die Kosmetik auch"));
+        // DIE GEGENRICHTUNG: Mit Kosmetik ist ein leerer Katalog kein "nichts zu kaufen".
+        assertEquals("Muenzhaus: der Katalog ist leer - verkauft wird nur die Kosmetik"
+                        + " (11 Posten). Gewechselt wird zu 1000 Mark je Goldmark.",
+                Muenzliste.rechenprobe(Muenzwerte.VORGABE.mitKatalog(List.of()),
+                        Wechselwerte.VORGABE));
         assertTrue(Muenzliste.rechenprobe(Muenzwerte.VORGABE.mitAn(false),
                         Wechselwerte.VORGABE).contains("bleiben zu sehen"),
                 "Kontostand und Verlauf bleiben - das gehoert in die Zeile");

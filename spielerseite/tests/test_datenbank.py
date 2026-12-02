@@ -181,6 +181,80 @@ def test_doppelter_schluessel_wird_doppelt(monkeypatch):
     assert not isinstance(anderer.value, Doppelt)
 
 
+def _quelle_mit_fehlern(monkeypatch, fehler: list):
+    """Eine Datenquelle, deren Verbindung der Reihe nach die Fehler aus ``fehler`` wirft
+    und danach eine Zeile schreibt. ``versuche`` zählt jeden Aufruf - VOR dem Wurf."""
+    versuche: list[str] = []
+
+    class Ergebnis:
+        rowcount = 1
+
+    class Verbindung:
+        def execute(self, *args, **kwargs):
+            versuche.append("execute")
+            if fehler:
+                raise fehler.pop(0)
+            return Ergebnis()
+
+    class Engine:
+        @contextmanager
+        def begin(self):
+            yield Verbindung()
+
+    quelle = Datenquelle(zugaenge=lambda: (ZUGANG.mit_schema("spiel_test"), ZUGANG))
+    monkeypatch.setattr(quelle, "_sorge_fuer_tabellen", lambda eigen: None)
+    monkeypatch.setattr(quelle, "_engine", lambda zugang, nur_lesen: Engine())
+    return quelle, versuche
+
+
+def _betriebsfehler(nummer: int, text: str):
+    from sqlalchemy.exc import OperationalError
+
+    class Treiberfehler(Exception):
+        pass
+
+    return OperationalError("INSERT ...", {}, Treiberfehler(nummer, text))
+
+
+def test_ein_deadlock_wird_einmal_wiederholt(monkeypatch):
+    """Punkt 21: MariaDB 1213 rollt die verlierende Transaktion ganz zurück - ein Satz ist
+    eine Transaktion, also ist der zweite Versuch sicher und meist erfolgreich."""
+    quelle, versuche = _quelle_mit_fehlern(monkeypatch, [
+        _betriebsfehler(1213, "Deadlock found when trying to get lock")])
+
+    assert quelle.schreibe_eigen("INSERT INTO bestellungen VALUES (:n)", {"n": "x"}) == 1
+    assert versuche == ["execute", "execute"]
+
+
+def test_ein_zweiter_deadlock_hat_einen_eigenen_satz(monkeypatch):
+    """Punkt 21: Scheitert auch der zweite Versuch, sagt die Seite, was los ist - die
+    Datenbank ist da, sie hatte nur zu viel zugleich. Ein dritter Versuch kommt nicht."""
+    quelle, versuche = _quelle_mit_fehlern(monkeypatch, [
+        _betriebsfehler(1213, "Deadlock found when trying to get lock"),
+        _betriebsfehler(1213, "Deadlock found when trying to get lock")])
+
+    with pytest.raises(DatenFehler) as fehler:
+        quelle.schreibe_eigen("INSERT INTO bestellungen VALUES (:n)", {"n": "x"})
+
+    assert fehler.value.satz == D.SATZ_GLEICHZEITIG
+    assert fehler.value.satz == ("Gerade kam zu viel gleichzeitig an – bitte versuch es noch "
+                                 "einmal.")
+    assert versuche == ["execute", "execute"]
+
+
+def test_ein_anderer_betriebsfehler_wird_nicht_wiederholt(monkeypatch):
+    """Gegenrichtung zu Punkt 21: Eine abgerissene Verbindung (2013) ist kein Deadlock -
+    ob der Satz da schon geschrieben war, weiss niemand. Kein zweiter Versuch."""
+    quelle, versuche = _quelle_mit_fehlern(monkeypatch, [
+        _betriebsfehler(2013, "Lost connection to MySQL server during query")])
+
+    with pytest.raises(DatenFehler) as fehler:
+        quelle.schreibe_eigen("INSERT INTO bestellungen VALUES (:n)", {"n": "x"})
+
+    assert fehler.value.satz == SATZ_NICHT_ERREICHBAR
+    assert versuche == ["execute"]
+
+
 def test_eigene_tabellen_werden_einmal_angelegt_und_nach_fehler_erneut(monkeypatch):
     laeufe: list[str] = []
     ausgang = {"wirft": True}

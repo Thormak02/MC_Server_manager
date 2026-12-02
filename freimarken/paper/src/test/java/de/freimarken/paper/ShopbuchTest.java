@@ -14,6 +14,7 @@ import de.freimarken.kern.Lagerattrappe;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.SpeicherGrundstuecke;
 import de.freimarken.kern.SpeicherKasse;
+import de.freimarken.kern.SpeicherKosmetik;
 import de.freimarken.kern.Stadtkasse;
 import de.freimarken.kern.Warpverzeichnis;
 import de.freimarken.kern.Zellquader;
@@ -133,7 +134,7 @@ class ShopbuchTest {
         freistaedte = new Freistadtbuch(Feldgrenze.freistaedte(), stadtlager,
                 geld, stadtkasse,
                 Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
-                wirtschaft);
+                wirtschaft, new SpeicherKosmetik());
         freistaedte.gibGrundstuecke(grundstuecke);
         buch = new Shopbuch(ablage, leser, wachmann, wirtschaft,
                 freistaedte, 
@@ -1090,7 +1091,7 @@ class ShopbuchTest {
         Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), stadtlager,
                 geld, stadtkasse,
                 Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
-                eigener);
+                eigener, new SpeicherKosmetik());
         eigenes.gibGrundstuecke(grundstuecke);
         return new Shopbuch(ablage, leser, wachmann, eigener, eigenes,
                 IN_DER_MALL, KEIN_BAULAND, protokoll);

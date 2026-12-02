@@ -13,6 +13,8 @@ laeuft (``process_service.is_running``), sagt ``laeuft``.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import sqlite3
 from datetime import datetime, timezone
 
@@ -94,6 +96,22 @@ def baue_seite(monkeypatch):
             verbindung.exec_driver_sql(satz)
     monkeypatch.setattr(sdb, "_engine_holen", lambda: (engine, None))
     return engine
+
+
+def gib_frei(monkeypatch, recht, *fassungen: str):
+    """Die Tafel ``freigaben.json`` der Proben - mit dem SHA-256 jeder Datei, wie sie JETZT
+    im Ordner der Fassung liegt; ``shop_service.PFAD_FREIGABEN`` zeigt danach auf sie.
+    Wer eine Datei danach aendert, ruft das noch einmal - sonst gilt die Fassung nicht mehr,
+    genau wie auf der Seite. Gerechnet mit hashlib, nicht ueber den Dienst."""
+    from app.services import shop_service
+
+    tafel = {fassung: {datei.name: hashlib.sha256(datei.read_bytes()).hexdigest()
+                       for datei in sorted((recht / fassung).iterdir()) if datei.is_file()}
+             for fassung in fassungen}
+    pfad = recht / "freigaben.json"
+    pfad.write_text(json.dumps({"fassungen": tafel}), encoding="utf-8", newline=chr(10))
+    monkeypatch.setattr(shop_service, "PFAD_FREIGABEN", pfad)
+    return pfad
 
 
 def zeilen(engine, sql: str, werte: dict | None = None) -> list[dict]:

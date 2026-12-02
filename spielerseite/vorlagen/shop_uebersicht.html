@@ -48,11 +48,15 @@
     <p class="leise">Es gelten die Vertragsbedingungen in der Fassung {{ oeffnung.fassung }}.
       Bist du noch nicht volljährig, brauchst du das Einverständnis deiner
       Erziehungsberechtigten.</p>
+    {# Die Links tragen die Fassung, der hier zugestimmt wird: /agb ohne sie liest die
+       Einstellungen aus dem Zwischenspeicher und zeigte nach einem Wechsel bis zu einer
+       Frist lang die vorige (seiten/shop.py _rechtstext). #}
+    {% set mit_fassung = "?fassung=" ~ (oeffnung.fassung|urlencode) if oeffnung.fassung else "" %}
     <fieldset class="kaestchen">
       <legend>Bitte bestätige</legend>
       <label><input type="checkbox" name="kenntnis" value="ja" required>
-        Ich habe die <a href="/agb">AGB</a> und die <a href="/widerruf">Widerrufsbelehrung</a>
-        mit dem <a href="/widerruf/formular">Muster-Widerrufsformular</a> zur Kenntnis
+        Ich habe die <a href="/agb{{ mit_fassung }}">AGB</a> und die <a href="/widerruf{{ mit_fassung }}">Widerrufsbelehrung</a>
+        mit dem <a href="/widerruf/formular{{ mit_fassung }}">Muster-Widerrufsformular</a> zur Kenntnis
         genommen.</label>
       <label><input type="checkbox" name="beginn" value="ja" required>
         Ich verlange ausdrücklich, dass die Leistung vor Ablauf der Widerrufsfrist beginnt –

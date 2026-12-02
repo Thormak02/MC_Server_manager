@@ -102,7 +102,9 @@ class MuenztextTest {
         List<Component> gebaut = Muenztext.tafelZeilen(SPRACHE,
                 tafel(Muenzwerte.VORGABE, 50L, zeilen), auskunft());
 
-        assertEquals(9, gebaut.size(), Sprachprobe.bild(gebaut));
+        // ZEHN seit der Kosmetik: Die Vorgabe hat Kosmetikposten, also steht der Weg dorthin
+        // als eine Zeile vor der Hilfe (Probe tafelOhneKosmetik haelt die Gegenrichtung).
+        assertEquals(10, gebaut.size(), Sprachprobe.bild(gebaut));
         String bild = Sprachprobe.bild(gebaut);
         assertTrue(bild.contains("Kuerbishut"), "der Name aus der Sprachdatei: " + bild);
         assertTrue(bild.contains("1x carved_pumpkin"),
@@ -152,6 +154,28 @@ class MuenztextTest {
         assertFalse(bild.contains("Der Katalog ist leer"),
                 "aus und leer sind zwei verschiedene Aussagen: " + bild);
         assertTrue(bild.contains("12 Goldmark"), "der Stand bleibt zu sehen: " + bild);
+    }
+
+    @Test
+    @DisplayName("Der Weg zur Kosmetik steht nur da, wo es Kosmetik gibt - vor der Hilfe")
+    void tafelOhneKosmetik() {
+        // OHNE KOSMETIK ZEICHENGLEICH WIE VORHER: Die Zeile kommt mit der Kosmetik und
+        // geht mit ihr. Sie steht vor der Hilfe, damit die Hilfe die letzte Zeile bleibt.
+        List<Component> mit = Muenztext.tafelZeilen(SPRACHE,
+                tafel(Muenzwerte.VORGABE, 12L, List.of()), auskunft());
+        List<Component> ohne = Muenztext.tafelZeilen(SPRACHE,
+                tafel(Muenzwerte.VORGABE.mitKosmetik(
+                        de.freimarken.kern.Kosmetikwerte.VORGABE.mitPosten(List.of())), 12L,
+                        List.of()), auskunft());
+
+        assertEquals(ohne.size() + 1, mit.size(), Sprachprobe.bild(mit));
+        String hinweis = Sprachprobe.bild(mit.get(mit.size() - 2));
+        assertTrue(hinweis.contains("/mark muenzhaus kosmetik"), hinweis);
+        assertFalse(Sprachprobe.bild(ohne).contains("kosmetik"), Sprachprobe.bild(ohne));
+        // Auch bei geschlossenem Haus: Gekauftes laesst sich weiter anlegen.
+        assertTrue(Sprachprobe.bild(Muenztext.tafelZeilen(SPRACHE,
+                        tafel(Muenzwerte.VORGABE.mitAn(false), 12L, List.of()), auskunft()))
+                .contains("/mark muenzhaus kosmetik"));
     }
 
     @Test

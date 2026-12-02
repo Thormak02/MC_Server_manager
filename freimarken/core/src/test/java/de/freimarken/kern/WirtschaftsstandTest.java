@@ -75,7 +75,7 @@ class WirtschaftsstandTest {
                 Lotteriewerte.VORGABE, Wettbewerbswerte.VORGABE, Teamwerte.VORGABE,
                 Meldewerte.VORGABE, Strafwerte.VORGABE,
                 Einsichtswerte.VORGABE, Weltregelwerte.VORGABE,
-                Verknuepfwerte.VORGABE);
+                Verknuepfwerte.VORGABE, Gutscheinwerte.VORGABE);
     }
 
     /**
@@ -583,6 +583,87 @@ class WirtschaftsstandTest {
 
         assertFalse(uebernahme.geaendert().stream().anyMatch(zeile ->
                         zeile.startsWith("muenzhaus")), uebernahme.geaendert().toString());
+    }
+
+    /** Die Vorgabe mit anderer Kosmetik - fuer die Neuladezeilen der Kosmetik. */
+    private static Wirtschaftswerte mitKosmetik(Kosmetikwerte kosmetik) {
+        return Wirtschaftswerte.VORGABE.mitMuenzhaus(Muenzwerte.VORGABE.mitKosmetik(kosmetik));
+    }
+
+    @Test
+    @DisplayName("Die Kosmetikposten werden genannt: Menge, Art, Preis, Bedingungen, Merkmal")
+    void kosmetikpostenGenannt() {
+        // Dieselben Gestalten wie beim Katalog, dazu ART und MERKMAL - beide aendert ein
+        // Betreiber, und beide galten ohne Zeile sofort, waehrend der Befehl "nichts
+        // geaendert" sagte. Jede Zeile steht als Literal da.
+        var stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
+        var anders = Kosmetikwerte.VORGABE.mitPosten(List.of(
+                new Kosmetikposten("titel-baumeister", Kosmetikart.TITEL, 5L,
+                        Map.of(Bedingungsart.TAETIGE_STUNDEN, 20L),
+                        new Kosmetikposten.Titel()),
+                new Kosmetikposten("namensfarbe-gold", Kosmetikart.NAMENSFARBE, 4L,
+                        Map.of(), new Kosmetikposten.Namensfarbe("yellow")),
+                new Kosmetikposten("chatfarbe-gold", Kosmetikart.NAMENSFARBE, 3L, Map.of(),
+                        new Kosmetikposten.Namensfarbe("gold")),
+                new Kosmetikposten("titel-neu", Kosmetikart.TITEL, 2L, Map.of(),
+                        new Kosmetikposten.Titel())));
+
+        var geaendert = stand.uebernimm(mitKosmetik(anders)).geaendert();
+
+        for (String zeile : List.of(
+                "muenzhaus.kosmetik.posten: 11 -> 4 Namen, dazu: titel-neu, weg:"
+                        + " chatfarbe-himmel, feuerwerk-goldstern, kartenfarbe-forst,"
+                        + " laufspur-glut, laufspur-herzen, namensfarbe-aqua,"
+                        + " stadtbanner-kreuz, titel-wanderer",
+                "muenzhaus.kosmetik.posten.titel-baumeister.preis: 3 -> 5",
+                "muenzhaus.kosmetik.posten.titel-baumeister.bedingungen: 1 -> 1 Zeilen"
+                        + " (geaendert)",
+                "muenzhaus.kosmetik.posten.namensfarbe-gold: \"farbe: gold\" -> \"farbe:"
+                        + " yellow\"",
+                "muenzhaus.kosmetik.posten.chatfarbe-gold.art: \"chatfarbe\" ->"
+                        + " \"namensfarbe\"")) {
+            assertTrue(geaendert.contains(zeile), "fehlt: " + zeile + " in " + geaendert);
+        }
+        assertFalse(geaendert.stream().anyMatch(zeile -> zeile.contains(".titel-neu.")),
+                "ein neuer Posten hat keinen alten Wert - die Menge nennt ihn: " + geaendert);
+        assertFalse(geaendert.stream().anyMatch(zeile -> zeile.contains(
+                        "namensfarbe-gold.preis")),
+                "ein gleicher Preis schweigt: " + geaendert);
+    }
+
+    @Test
+    @DisplayName("Die Betriebswerte der Kosmetik werden genannt - jeder einzeln")
+    void kosmetikBetriebGenannt() {
+        var stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
+        var anders = new Kosmetikwerte(Kosmetikwerte.VORGABE.posten(),
+                new Kosmetikwerte.Anzeige(false, false, false),
+                new Kosmetikwerte.Spurwerte(300, 16, 4, Set.of("altfurt")),
+                new Kosmetikwerte.Feuerwerkwerte(60, 0, 10, Set.of()),
+                new Kosmetikwerte.Kartenwerte(false, "#000000", 50, 90, 3));
+
+        var geaendert = stand.uebernimm(mitKosmetik(anders)).geaendert();
+
+        assertEquals(List.of(
+                "muenzhaus.kosmetik.anzeige.chat: true -> false",
+                "muenzhaus.kosmetik.anzeige.tabliste: true -> false",
+                "muenzhaus.kosmetik.anzeige.kopf: true -> false",
+                "muenzhaus.kosmetik.laufspur.abstand-ms: 150 -> 300",
+                "muenzhaus.kosmetik.laufspur.sichtweite: 32 -> 16",
+                "muenzhaus.kosmetik.laufspur.anzahl: 2 -> 4",
+                "muenzhaus.kosmetik.laufspur.welten: 5 -> 1 Namen, weg: freistaedte,"
+                        + " hafenwerder, marktstadt, wolkenwerder",
+                "muenzhaus.kosmetik.feuerwerk.verzoegerung-ticks: 40 -> 60",
+                "muenzhaus.kosmetik.feuerwerk.pause-minuten: 30 -> 0",
+                "muenzhaus.kosmetik.feuerwerk.abstand-sekunden: 5 -> 10",
+                "muenzhaus.kosmetik.feuerwerk.welten: 5 -> 0 Namen, weg: altfurt,"
+                        + " freistaedte, hafenwerder, marktstadt, wolkenwerder",
+                "muenzhaus.kosmetik.karte.an: true -> false",
+                "muenzhaus.kosmetik.karte.vorgabe-farbe: \"#9aa5ab\" -> \"#000000\"",
+                "muenzhaus.kosmetik.karte.deckkraft: 35 -> 50",
+                "muenzhaus.kosmetik.karte.linie: 80 -> 90",
+                "muenzhaus.kosmetik.karte.banner-groesse: 2 -> 3"),
+                geaendert.stream().filter(zeile -> zeile.startsWith("muenzhaus.kosmetik"))
+                        .toList());
     }
 
     @Test

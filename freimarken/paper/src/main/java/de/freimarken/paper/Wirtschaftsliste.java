@@ -324,6 +324,13 @@ final class Wirtschaftsliste {
         klagen.addAll(verknuepfung.klagen());
         bericht.addAll(verknuepfung.bericht());
 
+        // Die Gutscheinwache (Plan 12b.7, 01.12.2026): welche Befehle keinen Code tragen
+        // duerfen. Die Rechenprobe steht im Bericht und nennt die Namen - ein Tippfehler
+        // im Befehlsnamen ist ein gueltiger Name, und keine Grenze faengt ihn.
+        Gutscheinliste.Ergebnis gutschein = Gutscheinliste.ausKonfiguration(wurzel);
+        klagen.addAll(gutschein.klagen());
+        bericht.addAll(gutschein.bericht());
+
         Preisstaffel preise = new Preisstaffel(grundpreis, jeFeld);
         if (grundpreis == 0L) {
             bericht.add(Wirtschaftswerte.PFAD_GRUNDPREIS + " ist 0 - jede weitere Parzelle"
@@ -367,7 +374,7 @@ final class Wirtschaftsliste {
             // setzt die gelesenen mit mitWeltregeln ein - an EINER Stelle
             // fuer Start und Neuladen.
             de.freimarken.kern.Weltregelwerte.VORGABE,
-                verknuepfung.werte()), klagen, bericht);
+                verknuepfung.werte(), gutschein.werte()), klagen, bericht);
     }
 
     /**

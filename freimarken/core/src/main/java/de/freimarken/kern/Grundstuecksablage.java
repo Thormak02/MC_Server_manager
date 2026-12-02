@@ -49,11 +49,13 @@ public interface Grundstuecksablage {
     List<Grundstueck> inStadt(long stadtId);
 
     /**
-     * ALLE Grundstuecke einer Welt - fuer das Fuellen des Zwischenspeichers.
+     * ALLE Grundstuecke einer Welt - fuer das Fuellen des Zwischenspeichers und fuer die
+     * Buergerzahlen der Karte.
      *
-     * <p>Einmal beim Start und nie im Betrieb. Bei 399 Staedten zu hoechstens 256 Zellen
-     * ist das die einzige Abfrage, die ueberhaupt gross werden kann - und sie laeuft
-     * genau einmal.
+     * <p>Beim Start und einmal je Minutentakt der Karte ({@code Freistadtbuch.buergerJeStadt},
+     * nur wenn es Staedte gibt) [R3, K7-Fund 3]. Bei 399 Staedten zu hoechstens 256 Zellen
+     * ist das die einzige Abfrage, die ueberhaupt gross werden kann - und dort ersetzt sie
+     * eine Abfrage je Stadt.
      */
     List<Grundstueck> alle(String welt);
 

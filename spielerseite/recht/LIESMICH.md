@@ -41,15 +41,24 @@ Jede Stelle, die ein Anwalt ansehen muss, steht im Entwurf als eigene Zeile
    Get-FileHash -Algorithm SHA256 spielerseite\recht\2026-12-01\*.txt | ForEach-Object { $_.Hash.ToLower() + "  " + (Split-Path $_.Path -Leaf) }
    ```
 
-   Die drei Zeilen kommen in die Tafel der freigegebenen Fassungen bei der Spielerseite;
-   Ort und Form einer Zeile stehen im Kopf der Tafel. Ändert sich danach eine Datei der
-   Fassung, stimmt ihr Hash nicht mehr: Die Probe wird rot und der Shop bleibt zu.
+   Die drei Hashes kommen als neuer Eintrag unter `fassungen` in `freigaben.json` (in
+   diesem Ordner), in derselben Form wie der vorhandene:
+
+   ```json
+   "2026-12-01": {"agb.txt": "<64 hex>", "widerruf.txt": "<64 hex>",
+                  "widerrufsformular.txt": "<64 hex>"}
+   ```
+
+   Dieselbe Datei lesen Spielerseite und Manager. Ändert sich danach eine Datei der
+   Fassung, stimmt ihr Hash nicht mehr: Die Probe wird rot, der Shop bleibt zu, und der
+   Manager hält jede Vertragsbestätigung dieser Fassung an.
    Achtung: `Get-FileHash` rechnet über die Bytes. `.gitattributes` hält diesen Ordner in
    jedem Checkout auf LF, auch bei `core.autocrlf`; speichert aber ein Editor die Kopie mit
    CRLF, kommt ein anderer Hash heraus.
 5. Ordner und Tafel committen und den Stand auf den Server bringen.
 6. Im Manager auf der Seite **Shop** die Fassung auswählen. Erst damit gilt sie; die
-   Auswahl zeigt nur Ordner neben `entwurf/`.
+   Auswahl zeigt nur Fassungen aus `freigaben.json`, deren Dateien zu den Hashes passen,
+   und daneben steht, ob die eingetragene auf der Seite gilt.
 
 Eine alte Fassung wird nie gelöscht: Sie ist der Nachweis für jede Bestellung, die ihr
 zugestimmt hat.

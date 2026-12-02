@@ -6,6 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.freimarken.kern.Freischaltablage;
 import de.freimarken.kern.Goldkasse;
+import de.freimarken.kern.Gutscheinwerte;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.time.Duration;
@@ -56,8 +57,12 @@ final class GutscheinBefehle {
      */
     static final String RECHT = "freimarken.gutschein";
 
-    /** Der Name des Befehls. */
-    static final String ARGUMENT = "gutschein";
+    /**
+     * Der Name des Befehls - aus den Gutscheinwerten: Die Liste
+     * {@code gutschein.wache-befehle} nimmt ihn nie an, sonst braeche die Wache jedes
+     * Einloesen ab, und dafuer muss sie ihn unter DEMSELBEN Namen kennen.
+     */
+    static final String ARGUMENT = Gutscheinwerte.EINLOESEBEFEHL;
 
     /** Der Name des Arguments - der Code, mit oder ohne Striche und Leerzeichen. */
     static final String CODE = "code";

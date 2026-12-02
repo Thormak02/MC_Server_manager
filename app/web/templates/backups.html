@@ -96,7 +96,9 @@
                 </td>
                 <td>{{ item.created_at or "-" }}</td>
                 <td>
+                    {% if darf_herunterladen %}
                     <a class="button-like" href="/servers/{{ server.id }}/backups/{{ item.id }}/download">Download</a>
+                    {% endif %}
                     {% if can_manage %}
                     <form method="post" action="/servers/{{ server.id }}/backups/{{ item.id }}/restore" class="stack" style="margin-top: 0.5rem;">
                         <input type="hidden" name="stop_if_running" value="true">

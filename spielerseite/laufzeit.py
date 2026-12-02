@@ -6,11 +6,10 @@ Die Proben bauen die App mit einer eigenen Uhr und einer Attrappe der Datenquell
 
 ZWEI WEGE IN DIE DATENBANK, UND WER WELCHEN NIMMT
 - ``oeffentlich`` - der Zwischenspeicher vor der Quelle. Ihn nehmen die öffentlichen
-  Seiten (Start, Ranglisten, Städte, Bann- und Teamliste, Shop, Rechtstexte, Abzeichen):
-  höchstens eine Abfrage je Frist.
+  Seiten (Start, Ranglisten, Städte, Bann- und Teamliste, Shop, QR-Bild, Rechtstexte,
+  Abzeichen): höchstens eine Abfrage je Frist.
 - ``quelle`` - unmittelbar. Ihn nehmen die Seiten EINES Spielers (Profil, Meldungen,
-  Bestellstrecke des Shops), das QR-Bild und die Sitzungen; davon wird nichts geteilt
-  gemerkt.
+  Bestellstrecke des Shops) und die Sitzungen; davon wird nichts geteilt gemerkt.
 """
 from __future__ import annotations
 

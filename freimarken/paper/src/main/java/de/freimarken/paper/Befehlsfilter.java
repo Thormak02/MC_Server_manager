@@ -1,13 +1,18 @@
 package de.freimarken.paper;
 
 import de.freimarken.kern.Befehlszeile;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Marker;
+import org.apache.logging.log4j.core.Filter;
 import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.LoggerConfig;
 import org.apache.logging.log4j.core.filter.AbstractFilter;
+import org.apache.logging.log4j.core.filter.CompositeFilter;
 import org.apache.logging.log4j.message.Message;
 import org.apache.logging.log4j.message.SimpleMessage;
 
@@ -30,10 +35,22 @@ import org.apache.logging.log4j.message.SimpleMessage;
  * <p><b>Beim Abschalten geht er wieder ab</b> ({@link #nimmAb}): Sonst haengt nach einem
  * Neuladen ein Filter aus einem geschlossenen Klassenlader an der Wurzel - und dazu ein
  * zweiter, neuer.
+ *
+ * <p><b>Eine NEUE Konfiguration bekommt ihn auch</b> (Punkt 37 der Shop-Sichtung): Er
+ * haengt an der Wurzel-LoggerConfig der Konfiguration, die beim Anhaengen galt. Ein
+ * {@code reconfigure} oder {@code setConfiguration} - durch ein anderes Plugin oder
+ * einen Befehl - baut neue LoggerConfigs, und ohne Hoerer waere der Filter bis zum
+ * naechsten Start weg: {@code latest.log} stuende wieder im Klartext da. Der Hoerer am
+ * Kontext haengt ihn an die Wurzel jeder neuen Konfiguration. log4j meldet den Wechsel
+ * erst NACH dem Umschalten; eine Zeile, die genau dazwischen geschrieben wird, sieht er
+ * nicht.
  */
 final class Befehlsfilter extends AbstractFilter {
 
     private final LoggerContext kontext;
+
+    /** Der Hoerer am Kontext - EIN Exemplar, damit {@link #nimmAb} genau ihn abnimmt. */
+    private final PropertyChangeListener hoerer = this::nachDemWechsel;
 
     private Befehlsfilter(LoggerContext kontext) {
         this.kontext = kontext;
@@ -47,16 +64,72 @@ final class Befehlsfilter extends AbstractFilter {
         }
         Befehlsfilter filter = new Befehlsfilter(kontext);
         filter.start();
-        wurzel(kontext).addFilter(filter);
+        // ERST der Hoerer, DANN die Wurzel: Andersherum ginge ein Wechsel genau
+        // dazwischen verloren. Doppelt haengt er dabei nicht - siehe anDieWurzel.
+        kontext.addPropertyChangeListener(filter.hoerer);
+        filter.anDieWurzel(kontext.getConfiguration());
         kontext.updateLoggers();
         return filter;
     }
 
-    /** Nimmt diesen Filter wieder von der Wurzel. */
+    /** Nimmt diesen Filter wieder von der Wurzel - und den Hoerer vom Kontext. */
     void nimmAb() {
-        wurzel(kontext).removeFilter(this);
+        // Erst der Hoerer: Sonst haengte das updateLoggers unten den Filter gleich
+        // wieder an - log4j meldet auch dabei einen Wechsel.
+        kontext.removePropertyChangeListener(hoerer);
+        synchronized (this) {
+            wurzel(kontext).removeFilter(this);
+        }
         kontext.updateLoggers();
         stop();
+    }
+
+    /**
+     * Ein Wechsel am Kontext: Haengt der Filter an der Wurzel der neuen Konfiguration?
+     *
+     * <p>log4j meldet {@code PROPERTY_CONFIG} auch bei JEDEM {@code updateLoggers},
+     * mit derselben Konfiguration - darum wird erst gefragt und nur dann angehaengt.
+     * Kein {@code updateLoggers} hier drin: Es meldete wieder einen Wechsel, und der
+     * Filter an der LoggerConfig wirkt ohnehin sofort.
+     */
+    private void nachDemWechsel(PropertyChangeEvent wechsel) {
+        if (LoggerContext.PROPERTY_CONFIG.equals(wechsel.getPropertyName())
+                && wechsel.getNewValue() instanceof Configuration neu) {
+            anDieWurzel(neu);
+        }
+    }
+
+    /**
+     * Haengt ihn an die Wurzel dieser Konfiguration, wenn er dort noch nicht haengt.
+     *
+     * <p>Synchronisiert: Zwei Wechsel auf zwei Faeden haengten ihn sonst beide an. Und
+     * gestartet, falls die alte Konfiguration ihn beim Abschalten mit gestoppt hat.
+     */
+    private synchronized void anDieWurzel(Configuration konfiguration) {
+        LoggerConfig wurzel = konfiguration.getRootLogger();
+        if (haengtAn(wurzel)) {
+            return;
+        }
+        wurzel.addFilter(this);
+        if (!isStarted()) {
+            start();
+        }
+    }
+
+    /** Ob GENAU dieser Filter an dieser LoggerConfig haengt - allein oder unter mehreren. */
+    private boolean haengtAn(LoggerConfig wurzel) {
+        Filter dort = wurzel.getFilter();
+        if (dort == this) {
+            return true;
+        }
+        if (dort instanceof CompositeFilter mehrere) {
+            for (Filter einer : mehrere) {
+                if (einer == this) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static LoggerConfig wurzel(LoggerContext kontext) {

@@ -1313,45 +1313,39 @@ def _block_mit(bloecke: list[str], merkmal: str) -> str:
 
 
 def test_doku_stellt_die_karte_ein():
-    """Funde datenschutz/S1, S4, S5: plugin.conf, webapp.conf und die Leiste der Karte."""
+    """Seit 01.12.2026 stellt der Manager BlueMap selbst ein (app/services/bluemap_service.py,
+    Verhalten in tests/test_bluemap_service.py). Die Doku sagt, was er tut, wie man es
+    abschaltet und wie man nach dem Start prueft. Fort ist die fruehere Auswahl der Karten
+    nach dem DATEINAMEN - sie haette alle sechs verworfen, denn auf Paper heisst die Karte
+    von altfurt <level-name>_freimarken_altfurt.conf (Bericht vom 01.12.2026)."""
     schritt = _abschnitt(_text(DOKU), "### 6. Karte")
-    bloecke = _codebloecke(schritt)
-    schreiben = "[System.IO.File]::WriteAllText($datei, $text, $ohneBom)"
-    # Je Datei: ersetzen, SCHREIBEN, dann pruefen - eine Ersetzung ohne Schreiben wirkt nicht.
-    faelle = {
-        r"'(?m)^(\s*)hide-different-world\s*:\s*false', '${1}hide-different-world: true'":
-            r"-Pattern '^\s*(live-player-markers|hide-different-world|skin-download)\s*:'",
-        r"'(?m)^(\s*)skin-download\s*:\s*false', '${1}skin-download: true'":
-            r"-Pattern '^\s*(live-player-markers|hide-different-world|skin-download)\s*:'",
-        r"'(?m)^(\s*)use-cookies\s*:\s*true', '${1}use-cookies: false'":
-            r"-Pattern '^\s*(update-settings-file|use-cookies)\s*:|freimarken-hinweis\.js'",
-        r"""('${1}scripts: [' + "`n" + '${1}  "freimarken-hinweis.js"')""":
-            r"-Pattern '^\s*(update-settings-file|use-cookies)\s*:|freimarken-hinweis\.js'",
-    }
-    for ersetzung, pruefung in faelle.items():
-        block = _block_mit(bloecke, ersetzung)
-        assert block.index(ersetzung) < block.index(schreiben) < block.index(pruefung), ersetzung
-    # Die Leiste: dieselbe Datei, die hier im Repo liegt, in den webroot.
-    kopie = _block_mit(bloecke, "freimarken-hinweis.js\") -Force")
-    # Fund N-betrieb-3: Beim ersten Einrichten gibt es den webroot noch nicht (BlueMap legt
-    # ihn erst beim Neuladen in Punkt 8 an), und Copy-Item legt keinen Elternordner an.
-    anlegen = "New-Item -ItemType Directory -Force -Path $webroot | Out-Null"
-    assert kopie.count(anlegen) == 1
-    assert (kopie.index("$webroot = Join-Path $server $webroot") < kopie.index(anlegen)
-            < kopie.index("Copy-Item -LiteralPath"))
-    quelle = re.findall(r"Copy-Item -LiteralPath (\S+) -Destination \(Join-Path \$webroot "
-                        r"\"freimarken-hinweis\.js\"\) -Force", kopie)
-    assert quelle == [SERVER_WURZEL + BS + "deploy" + BS + "bluemap" + BS + HINWEIS.name]
+    flach = " ".join(schritt.split())
+    for satz in ("**Das macht der Manager selbst**",
+                 "`deploy" + BS + "bluemap" + BS + "karte.yml`",
+                 "`data" + BS + "logs" + BS + "bluemap-einrichtung.log`",
+                 "`MCSM_BLUEMAP_EINRICHTEN=false`",
+                 "Der Manager wählt darum nach der Zeile `dimension:`.",
+                 "`live-player-markers` bleibt `true`.",
+                 "`skin-download` bleibt `true`",
+                 "`use-cookies: false`",
+                 "`hide-different-world: true`"):
+        assert satz in flach, satz
+    assert "$behalten" not in schritt and "Copy-Item" not in schritt
+    # Der Schalter der Doku ist der Schalter des Managers (env_prefix MCSM_).
+    einstellungen = (WURZEL / "app" / "core" / "config.py").read_text(encoding="utf-8")
+    assert "    bluemap_einrichten: bool = True" in einstellungen
+    assert 'env_prefix="MCSM_"' in einstellungen
+    # Pruefen nach dem Start: settings.json traegt beide Einstellungen, die Leiste wird
+    # ausgeliefert, BlueMap lauscht nur lokal.
+    pruefen = _block_mit(_codebloecke(schritt), "settings.json")
+    assert r"""-match '"useCookies"\s*:\s*false'""" in pruefen
+    assert r"-match 'freimarken-hinweis\.js'" in pruefen
+    assert "/karte/" + HINWEIS.name + " -UseBasicParsing" in pruefen
+    assert "Get-NetTCPConnection -LocalPort 8100 -State Listen" in pruefen
+    assert "bluemap-einrichtung.log -Tail" in pruefen
     assert HINWEIS.is_file()
-    # Nach dem Neuladen: settings.json traegt beide Einstellungen, die Datei wird ausgeliefert.
-    neu = _block_mit(bloecke, "settings.json")
-    assert r"""-match '"useCookies"\s*:\s*false'""" in neu
-    assert r"-match 'freimarken-hinweis\.js'" in neu
-    assert "/karte/" + HINWEIS.name + " -UseBasicParsing" in neu
     # Skins an (28.11.2026): die Kopfbilder bleiben liegen, die Datenschutzerklaerung nennt sie.
-    assert not [blk for blk in bloecke if "playerheads" in blk and "Remove-Item" in blk]
-    assert "skin-download` bleibt `true`" in schritt
-
+    assert "playerheads" not in "".join(b for b in _codebloecke(schritt) if "Remove-Item" in b)
 
 def test_hinweisleiste_der_karte():
     """Fund datenschutz/S5: Impressum, Datenschutz und Mojang-Hinweis auch unter /karte/."""

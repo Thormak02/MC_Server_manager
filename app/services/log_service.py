@@ -4,7 +4,12 @@ from pathlib import Path
 
 from app.models.server import Server
 from app.services.console_service import console_service
-from app.services.log_maske import geschwaerzter_dateistrom, schwaerze_befehlszeile
+from app.services.log_maske import (
+    ARCHIV_NUR_MIT_DATEIRECHT,
+    geschwaerzter_dateistrom,
+    ist_archiv,
+    schwaerze_befehlszeile,
+)
 from app.services.process_service import get_log_directory_for_server
 
 
@@ -129,7 +134,15 @@ def _wert_ist_harmlos(value: str) -> bool:
     return not any(p.split(".")[0].lower() in geraete for p in teile)
 
 
-def _resolve_log_file(server: Server, key: str) -> tuple[Path, str]:
+def _resolve_log_file(server: Server, key: str, *,
+                      archiv_erlaubt: bool = False) -> tuple[Path, str]:
+    """Der Pfad zu einem Logschluessel - die EINE Stelle, durch die jeder Weg der Logseite
+    geht: Anzeige, Download, KI-Auszug und das Agent-Werkzeug log_ansehen.
+
+    ``archiv_erlaubt`` sagt der Aufrufer: ob DIESER Nutzer Dateien bearbeiten darf
+    (``can_edit_server_files``). Ohne die Angabe gibt es kein Archiv - ein neuer
+    Aufrufer, der die Frage vergisst, bekommt die Absage und nicht die Datei.
+    """
     if not key or ":" not in key:
         raise ValueError("Ungueltiger Logdatei-Schluessel.")
     source, value = key.split(":", 1)
@@ -163,6 +176,13 @@ def _resolve_log_file(server: Server, key: str) -> tuple[Path, str]:
         raise ValueError("Ungueltiger Logdatei-Pfad.")
     if not path.exists() or not path.is_file():
         raise ValueError("Logdatei nicht gefunden.")
+    # ARCHIVE NUR MIT DATEIRECHT [01.12.2026, Punkt 36, Gutachten g1 Fund 1]. Die Regel
+    # des Dateidownloads galt hier nicht: logs/ listet jede Datei, und crash-reports/
+    # nimmt der Schluessel auch ungelistet. Eine .zip ging so an jeden, der den Server nur
+    # sehen darf - zeilenweise durch die Schwaerzung, ueber gepackte Bytes, also roh.
+    # Gefragt mit dem aufgeloesten Namen UND dem angefragten, wie beim Dateidownload.
+    if not archiv_erlaubt and (ist_archiv(path.name) or ist_archiv(value)):
+        raise ValueError(ARCHIV_NUR_MIT_DATEIRECHT)
     return path, label
 
 
@@ -212,8 +232,9 @@ def _lies_zeilen(file_path: Path, *, kopf: int, schwanz: int) -> tuple[list[str]
     return kopf_zeilen, list(schwanz_zeilen), gesamt
 
 
-def read_log_file(server: Server, key: str, limit_lines: int = 800) -> tuple[list[str], str]:
-    file_path, label = _resolve_log_file(server, key)
+def read_log_file(server: Server, key: str, limit_lines: int = 800, *,
+                  archiv_erlaubt: bool = False) -> tuple[list[str], str]:
+    file_path, label = _resolve_log_file(server, key, archiv_erlaubt=archiv_erlaubt)
     schwanz = limit_lines if limit_lines > 0 else 0
     if schwanz == 0:
         # Ohne Grenze: alles lesen, aber mit demselben Fehlerschutz.
@@ -224,7 +245,8 @@ def read_log_file(server: Server, key: str, limit_lines: int = 800) -> tuple[lis
 
 
 def lies_fuer_analyse(server: Server, key: str, *, max_zeilen: int = 20_000,
-                      kopf_zeilen: int = 400) -> tuple[list[str], str, int]:
+                      kopf_zeilen: int = 400,
+                      archiv_erlaubt: bool = False) -> tuple[list[str], str, int]:
     """Kopf UND Ende einer Logdatei lesen - fuer die Diagnose.
 
     ``read_log_file`` liefert nur den Schwanz. Bei einem Log mit 200.000 Zeilen fehlt
@@ -234,32 +256,56 @@ def lies_fuer_analyse(server: Server, key: str, *, max_zeilen: int = 20_000,
 
     Rueckgabe: (Zeilen, Bezeichnung, Gesamtzahl im Log). Die Gesamtzahl ist die ECHTE,
     damit die Oberflaeche nicht "von 20000 Zeilen" behauptet, wenn es 200000 sind.
+
+    Hoechstens ``max_zeilen`` Zeilen aus dem Log, dazu bei einer Luecke EINE Zeile, die
+    sie benennt. Kopf und Schwanz teilen sich die Grenze: der Kopf bekommt hoechstens
+    ``max_zeilen - 1``, der Schwanz den Rest - mindestens die letzte Zeile.
+
+    KEIN KURZWEG FUER KURZE LOGS [01.12.2026]: Bis dahin gab ``gesamt <= max_zeilen``
+    nur den Schwanz zurueck, und der fasst ``max_zeilen - kopf_zeilen`` Zeilen. Ein Log
+    mit 19.601 bis 20.000 Zeilen verlor damit stumm seinen Kopf - genau Software,
+    Version und Modliste -, ohne Auslassungsmarke. Jetzt wird immer gerechnet, was
+    zwischen Kopf und Schwanz fehlt; ueberlappen sie, kommt jede Zeile einmal.
     """
-    file_path, label = _resolve_log_file(server, key)
-    schwanz = max(1, max_zeilen - max(0, kopf_zeilen))
-    kopf, ende, gesamt = _lies_zeilen(file_path, kopf=max(0, kopf_zeilen),
-                                      schwanz=schwanz)
-    if gesamt <= max_zeilen:
-        return ende[-gesamt:] if gesamt else [], label, gesamt
+    file_path, label = _resolve_log_file(server, key, archiv_erlaubt=archiv_erlaubt)
+    grenze = max(1, max_zeilen)
+    kopf_anzahl = min(max(0, kopf_zeilen), grenze - 1)
+    kopf, ende, gesamt = _lies_zeilen(file_path, kopf=kopf_anzahl,
+                                      schwanz=grenze - kopf_anzahl)
     fehlt = gesamt - len(kopf) - len(ende)
     if fehlt > 0:
         return ([*kopf, f"[... {fehlt} Zeilen ausgelassen ...]", *ende], label, gesamt)
-    return ([*kopf, *ende], label, gesamt)
+    # fehlt <= 0: Die ersten -fehlt Zeilen des Schwanzes stehen schon am Ende des
+    # Kopfes und fallen weg. ende[-fehlt:] ist bei fehlt == 0 der ganze Schwanz.
+    return ([*kopf, *ende[-fehlt:]], label, gesamt)
 
 
-def get_download_log_file(server: Server, key: str) -> tuple[Path, str]:
-    path, label = _resolve_log_file(server, key)
+def get_download_log_file(server: Server, key: str, *,
+                          archiv_erlaubt: bool = False) -> tuple[Path, str]:
+    path, label = _resolve_log_file(server, key, archiv_erlaubt=archiv_erlaubt)
     return path, path.name if path.name else label.replace(":", "-")
 
 
-def lies_zum_herunterladen(server: Server, key: str):
+def _rohstrom(pfad: Path, *, block: int = 64 * 1024):
+    with open(pfad, "rb") as quelle:
+        while stueck := quelle.read(block):
+            yield stueck
+
+
+def lies_zum_herunterladen(server: Server, key: str, *, archiv_erlaubt: bool = False):
     """Der Download einer Logdatei - geschwaerzt wie die Logseite.
 
     Vorher ging die Datei roh hinaus (FileResponse). Die Logseite zu schwaerzen und den
     Knopf daneben nicht, hiesse: der Code steht einen Klick weiter im Klartext.
+    Ein Archiv (nur mit ``archiv_erlaubt``, siehe ``_resolve_log_file``) geht Byte fuer
+    Byte hinaus, wie beim Dateidownload: Zeilenweise geschwaerzt waere eine ungepackt
+    gespeicherte .zip zerstoert, und eine .tar.gz verloere mit jeder kuerzeren Zeile die
+    Groessenangaben im tar.
     Rueckgabe: (Bytestrom, Dateiname).
     """
-    path, filename = get_download_log_file(server, key)
+    path, filename = get_download_log_file(server, key, archiv_erlaubt=archiv_erlaubt)
+    if ist_archiv(path.name):
+        return _rohstrom(path), filename
     return geschwaerzter_dateistrom(path), filename
 
 

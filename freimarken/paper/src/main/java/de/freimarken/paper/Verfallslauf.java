@@ -105,14 +105,30 @@ final class Verfallslauf implements Listener {
                 if (buch.verfallsstand(stadt, heute, zone) != Verfallsregel.Stand.FAELLIG) {
                     continue;
                 }
-                if (buch.lasseVerfallen(stadt)) {
+                // [R4, Messung M7] Die GEMESSENE Zeit ohne Besuch, aus besucht und dem Tag
+                // dieses Laufs in der eingestellten Zone - dieselbe Rechnung wie die Frist.
+                // Bis R4 stand hier die Schwelle: Eine Stadt, die 400 Tage leer stand (ein
+                // Server, der Tage nicht lief, eine gesenkte Frist), hiess "seit 365 Tagen".
+                long ohneBesuch = Verfallsregel.tageOhneBesuch(stadt, heute, zone);
+                Freistadtbuch.Verfall verfall = buch.lasseVerfallen(stadt);
+                if (verfall.geschrieben()) {
                     verfallen++;
                     protokoll.info("Freistadt " + stadt.name() + " ist VERFALLEN -"
-                            + " seit " + wirtschaft.werte().freistaedte().verfall()
-                                    .unbesuchtTage()
-                            + " Tagen unbesucht und ohne Stadtbuerger. Sie behaelt Feld,"
+                            + " seit " + ohneBesuch + " Tag(en) unbesucht und ohne"
+                            + " Stadtbuerger. Sie behaelt Feld,"
                             + " Name und Guthaben; ihr Besitzer weckt sie durch"
                             + " Betreten.");
+                    // Der Schmuck endet mit dem Verfall - liess er sich nicht raeumen,
+                    // behaelt sie ihn, auch nach dem Wecken. Mit dem Fehlertyp: Ein
+                    // Programmfehler darf nicht wie eine Netzstoerung aussehen.
+                    verfall.schmuck().ifPresent(fehler -> protokoll.log(Level.WARNING,
+                            "Freistadt " + stadt.name() + ": ihr Schmuck (Stadtbanner,"
+                                    + " Kartenfarbe) liess sich beim Verfall nicht raeumen - "
+                                    + fehler.getClass().getSimpleName() + ": "
+                                    + fehler.getMessage() + ". Sie behaelt ihn, auch wenn"
+                                    + " ihr Besitzer sie weckt. Von Hand zu raeumen in"
+                                    + " kosmetik_besitz mit traeger = " + stadt.kasse()
+                                    + ".", fehler));
                 }
             }
             // ERST JETZT gemerkt: Bei einer Stoerung soll der naechste Takt es erneut

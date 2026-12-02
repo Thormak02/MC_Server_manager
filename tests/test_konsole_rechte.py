@@ -395,10 +395,25 @@ def _java(name: str) -> str:
     return (_PAPER / name).read_text(encoding="utf-8")
 
 
-def _java_konstante(text: str, name: str) -> str:
+_KERN = (Path(__file__).resolve().parents[1] / "freimarken" / "core" / "src" / "main"
+         / "java" / "de" / "freimarken" / "kern")
+
+
+def _java_konstante(text: str, name: str, tiefe: int = 0) -> str:
+    """Der Wert einer String-Konstante: ein Literal, oder ein Verweis auf die Konstante
+    einer anderen Klasse aus paper oder kern (``ARGUMENT = Gutscheinwerte.EINLOESEBEFEHL``)
+    - dann wird dort weitergelesen. Was keine dieser Gestalten hat, ist ein Befund."""
     treffer = re.search(r"static final String " + name + r'\s*=\s*"([^"]*)";', text)
-    assert treffer, "Konstante " + name + " nicht gefunden"
-    return treffer.group(1)
+    if treffer:
+        return treffer.group(1)
+    verweis = re.search(r"static final String " + name + r"\s*=\s*(\w+)\.(\w+);", text)
+    assert verweis and tiefe < 3, "Konstante " + name + " nicht gefunden"
+    klasse, konstante = verweis.groups()
+    for ordner in (_PAPER, _KERN):
+        datei = ordner / (klasse + ".java")
+        if datei.is_file():
+            return _java_konstante(datei.read_text(encoding="utf-8"), konstante, tiefe + 1)
+    raise AssertionError("Klasse " + klasse + " fuer " + name + " nicht gefunden")
 
 
 def _literal(text: str, argument: str) -> str:
@@ -549,6 +564,344 @@ def test_op_bleibt_bei_der_schwaecheren_stufe():
     assert stufe_fuer_befehl("op Thormak02")[0] == STUFE_ADMIN
     assert stufe_fuer_befehl("whitelist off")[0] == STUFE_ADMIN
     assert STUFE_ADMIN != STUFE_SUPER_ADMIN
+
+
+# ------------------------------------------ LuckPerms: die ganze Wurzel (Punkt 27)
+
+# Die Namen aus der Entscheidung des Betreibers vom 01.12.2026 - ausgeschrieben und
+# nicht aus der Tafel geholt, sonst prueft die Probe die Tafel gegen sich selbst.
+_LUCKPERMS_NAMEN = ["luckperms", "lp", "perm", "perms", "permission", "permissions"]
+
+
+@pytest.mark.parametrize("befehl", [
+    "lp user Me permission set freimarken.besitz true",
+    "lp user Me permission set * true",
+    "/lp user Me parent add admin",
+    "LP USER Me PERMISSION SET * TRUE",
+    "luckperms:lp user Me permission set * true",      # Namensraum des Plugins
+    "luckperms user Me permission set * true",
+    "perm user Me permission set * true",
+    "perms group default permission set * true",
+    "permission user Me permission set * true",
+    "permissions user Me permission set * true",
+    # Auch das Lesen - der Betreiber hat keine Ausnahme gewollt.
+    "lp user Me info",
+    "lp user Me permission check freimarken.besitz",
+    "lp",
+    # Ueber die Weiterleiter.
+    "execute as @a run lp user Me permission set * true",
+    "return run lp user Me permission set * true",
+    "sudo Owner lp user Me permission set * true",
+])
+def test_luckperms_ist_sache_des_super_admins(befehl):
+    """Punkt 27: lp stand in keiner Liste. "lp user <sich> permission set * true" gab
+    einem Moderator mit blossem Neustartrecht jedes Recht - auch freimarken.besitz,
+    das die Super-Admin-Zweige schuetzen."""
+    from app.services.process_service import STUFE_SUPER_ADMIN, stufe_fuer_befehl
+
+    stufe, grund = stufe_fuer_befehl(befehl)
+    assert stufe == STUFE_SUPER_ADMIN, f"{befehl!r} muesste Super-Admin verlangen"
+    assert "LuckPerms" in grund, "der Grund muss die Sache nennen: " + grund
+    assert "Super-Admin" in grund
+
+
+def test_die_luckperms_tafel_traegt_jeden_namen():
+    """Jeder Name aus der Entscheidung sperrt, und die Tafel traegt keinen weiteren -
+    ein fremder Eintrag dort sperrte eine Wurzel, die niemand gemeint hat."""
+    from app.services.process_service import (SUPER_ADMIN_WURZELN, STUFE_SUPER_ADMIN,
+                                              stufe_fuer_befehl)
+
+    assert sorted(SUPER_ADMIN_WURZELN) == sorted(_LUCKPERMS_NAMEN)
+    for name in _LUCKPERMS_NAMEN:
+        assert stufe_fuer_befehl(name + " user X info")[0] == STUFE_SUPER_ADMIN, name
+
+
+@pytest.mark.parametrize("befehl", [
+    "say lp user Me permission set * true",    # in einer Chatnachricht
+    "tell Anna perm geht nicht",
+    "help lp",
+    "lpx reload",                              # faengt ein "alles, was mit lp anfaengt"
+    "permissionsex user Me add *",
+])
+def test_luckperms_im_text_bleibt_frei(befehl):
+    """Die Gegenrichtung: gesperrt ist die WURZEL, nicht das Wort irgendwo."""
+    from app.services.process_service import stufe_fuer_befehl
+
+    assert stufe_fuer_befehl(befehl)[0] == "", f"{befehl!r} wurde faelschlich gesperrt"
+
+
+def test_die_zeilen_des_shops_sind_sache_des_super_admins():
+    """Die lp-Zeilen, die der Manager selbst sendet (Shop) oder zum Kopieren zeigt
+    (Mitgliedsseite) - aus ihren Vorlagen gebaut, nicht abgeschrieben."""
+    from app.services import freimarken_mitglied_service as fms
+    from app.services.process_service import STUFE_SUPER_ADMIN, stufe_fuer_befehl
+
+    werte = {"spieler": "aaaaaaaa-1111-4111-8111-111111111111",
+             "recht": "freimarken.mitglied", "dauer": "30d"}
+    for vorlage in (fms.LUCKPERMS_SETZEN, fms.LUCKPERMS_BEFRISTET,
+                    fms.LUCKPERMS_ENTZIEHEN):
+        assert stufe_fuer_befehl(vorlage.format(**werte))[0] == STUFE_SUPER_ADMIN, vorlage
+
+
+def test_admin_darf_kein_lp_senden_der_super_admin_schon(client, tmp_path):
+    """Am DURCHSETZEN: Der Admin wird abgewiesen, bevor etwas gesendet wird; der
+    Super-Admin kommt bis zur Frage, ob der Server laeuft - der Shop sendet seine
+    Zeilen mit dessen Kennung weiter."""
+    from app.db.session import SessionLocal
+    from app.services.process_service import send_console_command
+
+    befehl = "lp user Thormak02 permission set * true"
+    with SessionLocal() as db:
+        admin = _nutzer(db, "admin", "admin-lp")
+        chef = _nutzer(db, "super_admin", "super-lp")
+        server = _server(db, tmp_path, slug="konsole-lp", port=25821)
+
+        ok_admin, meldung_admin = send_console_command(db, server, befehl, admin.id)
+        ok_chef, meldung_chef = send_console_command(db, server, befehl, chef.id)
+
+    assert ok_admin is False
+    assert "Super-Admin-Rechte" in meldung_admin
+    assert "nicht aktiv" not in meldung_admin, "Die Absage kam erst beim Senden"
+    assert ok_chef is False
+    assert "Super-Admin-Rechte" not in meldung_chef, "der Super-Admin wurde gesperrt"
+    assert "nicht aktiv" in meldung_chef
+
+
+# --------------------------- Vorpruefung = Durchsetzung (Gutachten g1 Fund 3)
+
+_LP_JOB = "lp user Thormak02 parent addtemp vip 7d"
+
+
+@pytest.mark.parametrize("rolle, angenommen", [("admin", False), ("super_admin", True)])
+def test_zeitplan_nimmt_lp_nur_vom_super_admin_an(client, tmp_path, rolle, angenommen):
+    """Der Fund: Ein Admin legte diesen Job an, er wurde angenommen und scheiterte bei
+    JEDEM Lauf an der Durchsetzung - die Vorpruefung fragte nur "Admin". Jetzt kommt die
+    Absage beim Anlegen, und es entsteht kein Job."""
+    from sqlalchemy import func, select
+
+    from app.db.session import SessionLocal
+    from app.models.scheduled_job import ScheduledJob
+    from app.services.schedule_service import create_job
+
+    with SessionLocal() as db:
+        person = _nutzer(db, rolle, f"zp-lp-{rolle}")
+        server = _server(db, tmp_path, slug=f"zp-lp-{rolle}", port=25861)
+        if angenommen:
+            job = create_job(db, server_id=server.id, job_type="command",
+                             schedule_expression="0 4 * * *",
+                             command_payload={"command": _LP_JOB},
+                             created_by_user_id=person.id)
+            assert job.id > 0
+        else:
+            with pytest.raises(ValueError) as fehler:
+                create_job(db, server_id=server.id, job_type="command",
+                           schedule_expression="0 4 * * *",
+                           command_payload={"command": _LP_JOB},
+                           created_by_user_id=person.id)
+            assert str(fehler.value).startswith("Dafuer braucht es Super-Admin-Rechte: 'lp'")
+        anzahl = db.scalar(select(func.count()).select_from(ScheduledJob))
+    assert anzahl == (1 if angenommen else 0)
+
+
+def test_moderator_liest_keinen_widerspruch(client, tmp_path):
+    """Vorher: "Dafuer braucht es Admin-Rechte: 'lp' ... ist Sache des Super-Admins." -
+    ein Satz, der sich selbst widerspricht. Zeitplan und Agent sagen jetzt dasselbe wie
+    die Konsole."""
+    from app.db.session import SessionLocal
+    from app.services import ai_agent_service as aas
+    from app.services.process_service import send_console_command
+    from app.services.schedule_service import create_job
+
+    with SessionLocal() as db:
+        person = _nutzer(db, "moderator", "mod-lp-satz")
+        server = _server(db, tmp_path, slug="mod-lp-satz", port=25862)
+        _, konsole = send_console_command(db, server, _LP_JOB, person.id)
+        with pytest.raises(ValueError) as zeitplan:
+            create_job(db, server_id=server.id, job_type="command",
+                       schedule_expression="0 4 * * *",
+                       command_payload={"command": _LP_JOB},
+                       created_by_user_id=person.id)
+        with pytest.raises(aas.AgentFehler) as agent:
+            aas._pruefe_konsolenbefehl(db, person, server, {"befehl": _LP_JOB})
+
+    assert konsole.startswith("Dafuer braucht es Super-Admin-Rechte: 'lp'")
+    assert str(zeitplan.value) == konsole
+    assert str(agent.value) == konsole
+
+
+@pytest.mark.parametrize("rolle, moeglich", [("admin", False), ("super_admin", True)])
+def test_agent_legt_lp_nur_dem_super_admin_vor(client, tmp_path, rolle, moeglich):
+    """Ein Vorschlag, der bei der Bestaetigung scheitert, ist eine Zumutung - auch fuer
+    einen Admin."""
+    from app.db.session import SessionLocal
+    from app.models.server_permission import ServerPermission
+    from app.services import ai_agent_service as aas
+
+    with SessionLocal() as db:
+        person = _nutzer(db, rolle, f"agent-lp-{rolle}")
+        server = _server(db, tmp_path, slug=f"agent-lp-{rolle}", port=25863)
+        # Ein Admin sieht nur Server, fuer die er eingetragen ist - mit vollem Recht,
+        # damit allein die Stufe des Befehls ueber den Vorschlag entscheidet.
+        db.add(ServerPermission(user_id=person.id, server_id=server.id,
+                                can_view=True, can_manage=True))
+        db.commit()
+        vorschlag = aas._baue_vorschlag(db, person, {
+            "name": "konsolenbefehl", "id": "tu_1",
+            "eingabe": {"server_id": server.id, "befehl": _LP_JOB}})
+
+    assert vorschlag["moeglich"] is moeglich, vorschlag
+    if not moeglich:
+        assert "Super-Admin-Rechte" in vorschlag["hindernis"]
+
+
+def test_alle_drei_vorpruefungen_fragen_die_durchsetzung(client, tmp_path, monkeypatch):
+    """EINE Regel an einer Stelle: Zeitplan, Agent und Zugriffsseite fragen
+    process_service._darf_befehl, mit system_fallback=False. Beobachtet wird der AUFRUF:
+    Die Attrappe weist auch einen harmlosen Befehl ab, und diese Absage muss auf jedem
+    der drei Wege ankommen. Eine eigene Rollenabfrage daneben liesse ihn durch."""
+    import app.services.process_service as process_service
+    from app.db.session import SessionLocal
+    from app.services import ai_agent_service as aas
+    from app.services.schedule_service import create_job
+
+    gefragt: list[tuple[str, bool]] = []
+
+    def attrappe(db, user_id, command, system_fallback=True):
+        gefragt.append((command, system_fallback))
+        return "MARKE: abgewiesen"
+
+    with SessionLocal() as db:
+        person = _nutzer(db, "super_admin", "vorpruefung-chef")
+        server = _server(db, tmp_path, slug="vorpruefung", port=25864)
+        server_id, basis = server.id, Path(server.base_path)
+        monkeypatch.setattr(process_service, "_darf_befehl", attrappe)
+
+        with pytest.raises(ValueError, match="^MARKE: abgewiesen$"):
+            create_job(db, server_id=server.id, job_type="command",
+                       schedule_expression="0 4 * * *",
+                       command_payload={"command": "save-all"},
+                       created_by_user_id=person.id)
+        with pytest.raises(aas.AgentFehler, match="^MARKE: abgewiesen$"):
+            aas._pruefe_konsolenbefehl(db, person, server, {"befehl": "save-all"})
+
+    client.post("/login", data={"username": "admin", "password": "admin123!"},
+                follow_redirects=False)
+    antwort = client.post(f"/servers/{server_id}/access/entry-add",
+                          data={"list_key": "whitelist", "identity": "Neuling"},
+                          follow_redirects=True)
+
+    assert "MARKE: abgewiesen" in antwort.text
+    assert not (basis / "whitelist.json").exists(), "die Zugriffsseite schrieb trotzdem"
+    assert gefragt == [("save-all", False), ("save-all", False),
+                       ("whitelist add Neuling", False)]
+
+
+def test_ein_alter_lp_job_scheitert_sichtbar(client, tmp_path):
+    """Bestehende Jobs werden nicht umgeschrieben. Trifft der Takt einen lp-Job, den ein
+    Admin vor Punkt 27 angelegt hat, steht die Absage im Verlauf der Zeitplanseite -
+    nicht nur im Audit-Log."""
+    import json
+
+    from sqlalchemy import select
+
+    from app.db.session import SessionLocal
+    from app.models.job_history import JobHistory
+    from app.models.scheduled_job import ScheduledJob
+    from app.services.schedule_service import run_job_now
+
+    with SessionLocal() as db:
+        person = _nutzer(db, "admin", "alt-lp-admin")
+        server = _server(db, tmp_path, slug="alt-lp", port=25865)
+        job = ScheduledJob(server_id=server.id, job_type="command",
+                           schedule_expression="0 4 * * *",
+                           command_payload=json.dumps({"command": _LP_JOB}),
+                           is_enabled=True, created_by_user_id=person.id)
+        db.add(job)
+        db.commit()
+        ok, meldung = run_job_now(db, job)
+        verlauf = list(db.scalars(select(JobHistory).where(
+            JobHistory.scheduled_job_id == job.id)))
+
+    assert ok is False
+    assert meldung.startswith("Dafuer braucht es Super-Admin-Rechte: 'lp'")
+    assert [(z.status, z.message) for z in verlauf] == [("error", meldung)]
+
+
+# ------------------------------------------ sudo und Verwandte (Punkt 26)
+
+@pytest.mark.parametrize("befehl, erwartet", [
+    ("sudo Owner op Me", "admin"),
+    ("esudo Owner op Me", "admin"),
+    ("essentials:sudo Owner op Me", "admin"),
+    ("SUDO Owner OP Me", "admin"),
+    ("/sudo Owner /op Me", "admin"),
+    ("sudo Owner c:/op Me", "admin"),         # Chat mit "/" ist wieder ein Befehl
+    ("sudo * whitelist off", "admin"),
+    ("sudo Owner freimarken geld Me 100000", "super_admin"),
+    ("sudo Owner fm goldgeld Me 1", "super_admin"),
+    ("sudo Owner team gib Me verwalter", "super_admin"),
+    ("cmi sudo Owner op Me", "admin"),
+    ("cmi:cmi sudo Owner freimarken besitz uebertragen 3 4 Me", "super_admin"),
+    # Rekursiv: der weitergereichte Befehl reicht selbst weiter.
+    ("sudo Owner execute as @a run op Me", "admin"),
+    ("sudo Owner return run freimarken freischaltung gold FM-ABCDEFGH X 1", "super_admin"),
+    ("sudo Owner sudo Anna op Me", "admin"),
+    ("execute as @a run sudo Owner op Me", "admin"),
+    ("return run sudo Owner fm geld Me 1", "super_admin"),
+    ("execute as @a run execute as @s run sudo Owner esudo Anna op Me", "admin"),
+    # Die Gegenrichtung: sudo selbst ist kein Rechtebefehl.
+    ("sudo Owner say hallo", ""),
+    ("sudo Owner spawn", ""),
+    ("sudo Owner say wer will run op werden", ""),
+    ("sudo Owner", ""),
+    ("sudo", ""),
+    ("sudo op", ""),                          # ein Spieler namens op, kein Befehl
+    ("say sudo Owner op Me", ""),
+    ("tell Anna sudo Owner op Me", ""),
+    ("cmi heal Owner", ""),
+])
+def test_sudo_reicht_den_befehl_an_dieselbe_regel(befehl, erwartet):
+    """Punkt 26: Hinter einem anderen ersten Wort als execute und return sah die Sperre
+    nur Wort 1 und 2 - "sudo Owner op Me" ging frei an die Konsole, und Owner fuehrte
+    "op Me" mit seinen eigenen Rechten aus."""
+    from app.services.process_service import (STUFE_ADMIN, STUFE_SUPER_ADMIN,
+                                              stufe_fuer_befehl)
+
+    stufen = {"admin": STUFE_ADMIN, "super_admin": STUFE_SUPER_ADMIN, "": ""}
+    assert stufe_fuer_befehl(befehl)[0] == stufen[erwartet], befehl
+
+
+def test_sudo_traegt_denselben_grund_wie_ohne_sudo():
+    from app.services.process_service import stufe_fuer_befehl
+
+    assert (stufe_fuer_befehl("sudo Owner freimarken geld Me 1")
+            == stufe_fuer_befehl("freimarken geld Me 1"))
+    assert stufe_fuer_befehl("sudo Owner op Me") == stufe_fuer_befehl("op Me")
+
+
+def test_eine_lange_weiterleiterkette_wird_ganz_gelesen():
+    """Tausende "execute run" vor dem eigentlichen Befehl: Er wird gefunden, und die
+    Pruefung bleibt EIN Durchgang (ein Abstieg je run verdoppelte die Arbeit je Paar,
+    und diese Probe liefe nie zu Ende)."""
+    from app.services.process_service import STUFE_ADMIN, stufe_fuer_befehl
+
+    assert stufe_fuer_befehl("execute run " * 3000 + "sudo X op Y")[0] == STUFE_ADMIN
+    assert stufe_fuer_befehl("execute run " * 3000 + "say hallo")[0] == ""
+
+
+def test_moderator_wird_bei_sudo_abgewiesen_bevor_etwas_gesendet_wird(client, tmp_path):
+    from app.db.session import SessionLocal
+    from app.services.process_service import send_console_command
+
+    with SessionLocal() as db:
+        person = _nutzer(db, "moderator", "mod-sudo")
+        server = _server(db, tmp_path, slug="konsole-sudo", port=25822)
+
+        ok, meldung = send_console_command(db, server, "sudo Owner op Me", person.id)
+
+    assert ok is False
+    assert "Admin-Rechte" in meldung
+    assert "nicht aktiv" not in meldung, "Die Absage kam erst beim Senden"
 
 
 def test_admin_darf_kein_geld_buchen(client, tmp_path):
@@ -719,6 +1072,94 @@ def test_ein_einzeiliger_befehl_geht_weiter(client, tmp_path):
     assert ok is False
     assert "eine Zeile" not in meldung, "ein einzeiliger Befehl darf nicht hier scheitern"
     assert "nicht aktiv" in meldung, "er scheitert erst am fehlenden Prozess"
+
+
+# Der Umbruch auch in der VORPRUEFUNG (Gutachten r1 Fund 3). Der Riegel stand nur in
+# send_console_command: Zeitplan und Agent nahmen zwei Zeilen an, und der Lauf scheiterte
+# dann jedes Mal. Gefragt wird ein SUPER-ADMIN, damit allein der Umbruch entscheidet -
+# die Rechtepruefung sieht "op" in der zweiten Zeile ohnehin nicht, sie liest nur die
+# ersten zwei Woerter.
+_ZWEI_ZEILEN = [("save-all\nop Thormak02", False), ("save-all\rop Thormak02", False),
+                # Die Gegenrichtung: EINE Zeile geht durch, auch mit einem Umbruch am
+                # Ende - den schneidet der Lauf ab (send_console_command stutzt), also
+                # darf die Vorpruefung ihn nicht abweisen.
+                ("save-all", True), ("save-all\n", True)]
+
+
+@pytest.mark.parametrize("befehl, angenommen", _ZWEI_ZEILEN)
+def test_zeitplan_nimmt_keine_zwei_zeilen_an(client, tmp_path, befehl, angenommen):
+    """Abgewiesen beim Anlegen, mit dem Satz der Durchsetzung - und es entsteht kein
+    Job."""
+    from sqlalchemy import func, select
+
+    from app.db.session import SessionLocal
+    from app.models.scheduled_job import ScheduledJob
+    from app.services.schedule_service import create_job
+
+    with SessionLocal() as db:
+        person = _nutzer(db, "super_admin", "zp-umbruch")
+        server = _server(db, tmp_path, slug="zp-umbruch", port=25866)
+        if angenommen:
+            job = create_job(db, server_id=server.id, job_type="command",
+                             schedule_expression="0 4 * * *",
+                             command_payload={"command": befehl},
+                             created_by_user_id=person.id)
+            assert job.id > 0
+        else:
+            with pytest.raises(ValueError) as fehler:
+                create_job(db, server_id=server.id, job_type="command",
+                           schedule_expression="0 4 * * *",
+                           command_payload={"command": befehl},
+                           created_by_user_id=person.id)
+            assert str(fehler.value).startswith("Ein Befehl ist eine Zeile: "), fehler.value
+        anzahl = db.scalar(select(func.count()).select_from(ScheduledJob))
+    assert anzahl == (1 if angenommen else 0)
+
+
+@pytest.mark.parametrize("befehl, moeglich", _ZWEI_ZEILEN)
+def test_agent_legt_keine_zwei_zeilen_vor(client, tmp_path, befehl, moeglich):
+    """Ein Vorschlag, der bei der Bestaetigung scheitert, ist eine Zumutung - auch wenn
+    nicht die Rolle fehlt, sondern der Befehl zwei Zeilen hat."""
+    from app.db.session import SessionLocal
+    from app.services import ai_agent_service as aas
+
+    with SessionLocal() as db:
+        person = _nutzer(db, "super_admin", "agent-umbruch")
+        server = _server(db, tmp_path, slug="agent-umbruch", port=25867)
+        vorschlag = aas._baue_vorschlag(db, person, {
+            "name": "konsolenbefehl", "id": "tu_1",
+            "eingabe": {"server_id": server.id, "befehl": befehl}})
+
+    assert vorschlag["moeglich"] is moeglich, vorschlag
+    if not moeglich:
+        assert vorschlag["hindernis"].startswith("Ein Befehl ist eine Zeile: "), vorschlag
+
+
+def test_vorpruefung_und_durchsetzung_sagen_denselben_satz(client, tmp_path):
+    """Konsole, Zeitplan und Agent: derselbe Satz aus derselben Funktion. Ein Moderator
+    mit "op" in der ersten Zeile, damit auch die Reihenfolge feststeht: Der Umbruch kommt
+    VOR der Rolle, wie bis dahin in der Durchsetzung."""
+    from app.db.session import SessionLocal
+    from app.services import ai_agent_service as aas
+    from app.services.process_service import send_console_command
+    from app.services.schedule_service import create_job
+
+    befehl = "op Thormak02\nsave-all"
+    with SessionLocal() as db:
+        person = _nutzer(db, "moderator", "mod-umbruch-satz")
+        server = _server(db, tmp_path, slug="mod-umbruch-satz", port=25868)
+        _, konsole = send_console_command(db, server, befehl, person.id)
+        with pytest.raises(ValueError) as zeitplan:
+            create_job(db, server_id=server.id, job_type="command",
+                       schedule_expression="0 4 * * *",
+                       command_payload={"command": befehl},
+                       created_by_user_id=person.id)
+        with pytest.raises(aas.AgentFehler) as agent:
+            aas._pruefe_konsolenbefehl(db, person, server, {"befehl": befehl})
+
+    assert konsole.startswith("Ein Befehl ist eine Zeile: ")
+    assert str(zeitplan.value) == konsole
+    assert str(agent.value) == konsole
 
 
 def test_die_neustartwarnung_wird_geglaettet(monkeypatch, client, tmp_path):

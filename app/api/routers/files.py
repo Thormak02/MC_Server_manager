@@ -39,7 +39,12 @@ from app.services.file_service import (
     upload_file as upload_server_file,
     write_text_file,
 )
-from app.services.log_maske import anhang_kopf, geschwaerzter_dateistrom
+from app.services.log_maske import (
+    ARCHIV_NUR_MIT_DATEIRECHT,
+    anhang_kopf,
+    geschwaerzter_dateistrom,
+    ist_archiv,
+)
 from app.services.process_service import send_console_command
 from app.services.server_service import can_edit_server_files, can_view_server, get_server_by_id
 from app.web.routes.pages import build_context, push_flash, templates
@@ -75,24 +80,22 @@ def _zugang_erlaubt(request: Request, db: Session, current_user, server,
     eintragen, Banns aufheben und die Whitelist abschalten, wirksam nach dem naechsten
     Neustart.
 
-    Geprueft wird deshalb VOR dem Schreiben, und zwar mit derselben Regel wie fuer die
-    Konsole (``process_service.braucht_admin``) - eine zweite, eigene Liste wuerde
-    irgendwann auseinanderlaufen.
+    Geprueft wird deshalb VOR dem Schreiben, und zwar mit DERSELBEN Regel, die die
+    Konsole durchsetzt (``process_service._darf_befehl``): Stufe UND Rolle an einer
+    Stelle. Bis zum 01.12.2026 fragte diese Vorpruefung nur die Stufe und dazu selbst
+    die Rolle "Admin" - neben der Durchsetzung, die seit Punkt 27 fuer LuckPerms den
+    Super-Admin verlangt (Gutachten g1 Fund 3).
     """
-    from app.core.constants import UserRole
-    from app.services.process_service import braucht_admin
+    from app.services.process_service import _darf_befehl
 
-    grund = braucht_admin(befehl or "")
-    if not grund:
-        return True
-    if (getattr(current_user, "role", "") or "") in {UserRole.SUPER_ADMIN.value,
-                                                     UserRole.ADMIN.value}:
+    absage = _darf_befehl(db, current_user.id, befehl or "", system_fallback=False)
+    if not absage:
         return True
 
     audit_service.log_action(
         db, action="server.access_change_denied", user_id=current_user.id,
         server_id=server.id, details=f"list={tab} befehl={befehl}")
-    push_flash(request, f"Dafuer braucht es Admin-Rechte: {grund}", "error")
+    push_flash(request, absage, "error")
     return False
 
 
@@ -496,7 +499,7 @@ def access_whitelist_toggle_action(
     target_state = str(enabled or "").strip().lower() in {"1", "true", "on", "yes"}
     befehl = f"whitelist {'on' if target_state else 'off'}"
     # Nur das AUSSCHALTEN ist Admin-Sache (es oeffnet den Server fuer alle) - das
-    # entscheidet braucht_admin, hier wird nur gefragt.
+    # entscheidet die Regel der Konsole (_darf_befehl), hier wird nur gefragt.
     if not _zugang_erlaubt(request, db, current_user, server, befehl=befehl,
                            tab="whitelist"):
         return RedirectResponse(url=f"/servers/{server_id}/access?tab=whitelist",
@@ -658,6 +661,20 @@ def download_file_action(
         return RedirectResponse(url=_dateien_url(server_id, sort=sort, richtung=dir,
                                                  suche=q), status_code=303)
 
+    # ARCHIVE NUR MIT DATEIRECHT [01.12.2026, Punkt 36, Entscheidung des Betreibers]. In
+    # ein Archiv sieht die Schwaerzung nicht hinein: Ein Log in einer .zip ging bis dahin
+    # roh hinaus, an jeden, der den Server nur sehen darf - auch eine .zip in logs/, die
+    # als Protokoll zeilenweise "geschwaerzt" wurde, ohne dass im gepackten Inhalt eine
+    # Zeile zu finden war. Gefragt wird VOR der Protokollfrage, mit dem aufgeloesten
+    # Namen UND dem angefragten Pfad. Wer das Recht hat, bekommt das Archiv Byte fuer
+    # Byte: Zeilenweise geschwaerzt waere eine ungepackt gespeicherte .zip zerstoert.
+    # Die zweite Tuer, die Logseite, fragt dasselbe in log_service._resolve_log_file.
+    archiv = ist_archiv(target.name) or ist_archiv(path)
+    if archiv and not can_edit_server_files(db, current_user, server):
+        push_flash(request, ARCHIV_NUR_MIT_DATEIRECHT, "error")
+        return RedirectResponse(url=_dateien_url(server_id, sort=sort, richtung=dir,
+                                                 suche=q), status_code=303)
+
     audit_service.log_action(
         db,
         action="server.file_download",
@@ -665,7 +682,7 @@ def download_file_action(
         server_id=server.id,
         details=f"path={Path(path).as_posix()}",
     )
-    if ist_serverprotokoll(server, target):
+    if not archiv and ist_serverprotokoll(server, target):
         # Ein Log geht geschwaerzt hinaus wie auf der Logseite - sonst waere die
         # Dateiliste der Weg an der Schwaerzung vorbei.
         return StreamingResponse(geschwaerzter_dateistrom(target),

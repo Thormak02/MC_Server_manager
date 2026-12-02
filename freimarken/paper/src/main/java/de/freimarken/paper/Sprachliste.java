@@ -340,6 +340,22 @@ final class Sprachliste {
                 continue;
             }
             Set<String> fehlend = fehlendeNamen(satz, fund.wert());
+            // DIE PFLICHTMARKE [Plan 15 Zeile 18a]: Wer einen Wert weglaesst, verzichtet
+            // auf ihn - ausser der Wert ist die Sache selbst. Eine Chatzeile ohne
+            // {nachricht} verschluckte jede Nachricht. Derselbe Weg wie beim fremden
+            // Namen: Rueckfall fuer DIESEN Satz, alles andere gilt.
+            Set<String> ohnePflicht = new TreeSet<>(satz.pflicht());
+            ohnePflicht.retainAll(fehlend);
+            if (!ohnePflicht.isEmpty()) {
+                zurueckgefallen.add(pfad);
+                bericht.add(DATEI + ", Zeile " + fund.zeile() + ", " + pfad + ": dein Satz"
+                        + " nennt " + marken(ohnePflicht) + " nicht, und ohne diesen Wert"
+                        + " fehlte an dieser Stelle die Sache selbst - fuer diesen EINEN"
+                        + " Satz gilt wieder der ausgelieferte. Alles andere wurde"
+                        + " uebernommen. Nennen muss er: "
+                        + marken(new TreeSet<>(satz.pflicht())) + ".");
+                continue;
+            }
             if (!fehlend.isEmpty()) {
                 bericht.add(DATEI + ", Zeile " + fund.zeile() + ", " + pfad + ": dein Satz"
                         + " nennt " + marken(fehlend) + " nicht - das Plugin bietet diesen"

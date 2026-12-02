@@ -102,6 +102,8 @@ class SchemaTest {
         -1485982947, // Schritt 45 - Tabelle verknuepfcodes [Schritt 17]
         1945686063, // Schritt 46 - Tabelle freischaltungen [Plan 12b.7]
         1375073220, // Schritt 47 - Tabelle gutscheine [Plan 12b.7]
+        674140238, // Schritt 48 - Tabelle kosmetik_besitz [Plan 15 Zeile 18a]
+        1704384352, // Schritt 49 - Tabelle kosmetik_auswahl [Plan 15 Zeile 18a]
     };
 
     private static String datenbanktext() {

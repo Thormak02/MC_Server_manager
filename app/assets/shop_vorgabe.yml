@@ -32,8 +32,10 @@ stufen:
   - stifter
 
 fristen:
-  # Nach wie vielen Tagen eine stornierte Bestellung aus dem Beleg des Managers geht.
-  # Bezahlte bleiben (Aufbewahrung).
+  # Nach wie vielen Tagen eine stornierte Bestellung aus dem Beleg des Managers geht - eine
+  # UNTERGRENZE: Die Kopie wartet auf die Stornomail, bei ausgeschaltetem Takt auch laenger;
+  # gab der Takt die Mail auf, zaehlt die Frist ab dem letzten Fehlversuch. Frueher geht sie
+  # nur mit der Bestellung der Spielerseite (siehe unten). Bezahlte bleiben (Aufbewahrung).
   # Diese Zahl wirkt NUR im Manager. Die Spielerseite loescht ihre Bestellung nach
   # FMS_STORNIERTE_LOESCHEN_TAGE (ab Werk ebenfalls 30), und ihr Datenschutz sagt fuer die
   # Kopie hier dieselbe Frist zu: beide gemeinsam aendern (tests/test_shop_naehte.py).

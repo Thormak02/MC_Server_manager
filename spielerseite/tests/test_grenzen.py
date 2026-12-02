@@ -58,6 +58,9 @@ ERWARTETE_EIGEN = {
     # Stufenwechsel vorab und die zweimal geschickte Übersicht (Reparaturrunde 1).
     "shop.EIGEN_LAUFENDE_ANDERE_STUFE", "shop.EIGEN_BESTELLTE_ANDERE_STUFE",
     "shop.EIGEN_EIGENE_NUMMER",
+    # Die Rechtstexte mit ?fassung= aus der Übersicht: Ist sie die geltende? (Punkt 12) Und
+    # wurde unter ihr bestellt - nur dann "gilt nicht mehr" (g3-F1).
+    "shop.EIGEN_GELTENDE_FASSUNG", "shop.EIGEN_UNTER_FASSUNG_BESTELLT",
     "abzeichen.EIGEN_ABZEICHEN", "abzeichen.EIGEN_MITGLIEDSCHAFT",
 }
 EIGENE_TABELLEN = {"sitzungen", "eingeloeste_codes", "shop_einstellungen", "shop_sortiment",
@@ -413,7 +416,9 @@ def test_jeder_aufruf_nennt_eine_konstante():
     befund = _pruefe_aufrufe([(pfad.relative_to(PAKET).as_posix(), baum)
                               for pfad, baum in _baeume()])
     assert befund.treffer == []
-    assert befund.gezaehlt == {"frage": 22, "frage_eigen": 14, "schreibe_eigen": 11}
+    # frage_eigen 15: dazu kam shop.ist_geltende_fassung (Punkt 12, ?fassung= der Rechtstexte);
+    # 16: shop.unter_fassung_bestellt (g3-F1, "gilt nicht mehr" nur nach einer Bestellung).
+    assert befund.gezaehlt == {"frage": 22, "frage_eigen": 16, "schreibe_eigen": 11}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
     assert befund.weitergereicht == 12
     assert befund.durchreicher == ["zwischenspeicher.py:frage",

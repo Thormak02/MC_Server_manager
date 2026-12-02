@@ -6,6 +6,11 @@ description: Besitzleiter, Wirtschaft und Verwaltung des Freimarkenbunds
 authors: [Friedrich]
 website: https://friedrich-dietrich.de
 
+# BlueMap ist KANN und nicht MUSS: Laeuft es, startet es vor uns, und die Freistaedte
+# erscheinen auf der Karte. Fehlt es, startet Freimarken trotzdem und sagt es in einer
+# Zeile. Mehr regelt diese Zeile nicht - nur die Reihenfolge des Starts.
+softdepend: [BlueMap]
+
 # Keine commands-Liste: Befehle werden ueber die Lifecycle-API als Brigadier-Befehle
 # angemeldet. Dort stehen Argumenttypen, Vervollstaendigung und Rechte je Zweig - hier
 # stuenden nur Platzhalter.

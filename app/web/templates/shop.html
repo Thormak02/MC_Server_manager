@@ -78,6 +78,7 @@
                 <option value="{{ f }}" {% if einstellungen.fassung == f %}selected{% endif %}>{{ f }}</option>
                 {% endfor %}
             </select>
+            <p class="muted">Gilt auf der Seite: <strong>{{ "ja" if fassung_gilt else "nein" }}</strong>{% if einstellungen.fassung and not fassung_gilt %} - eingetragen ist {{ einstellungen.fassung }}, aber sie steht nicht in spielerseite/recht/freigaben.json, oder ihre Dateien weichen von den Hashes ab. Der Shop bleibt zu.{% endif %}</p>
         </div>
         <div>
             <label for="bearbeitungszeit">Bearbeitungszeit</label>
@@ -121,7 +122,8 @@
 
 <section class="card">
     <h2>QR-Bild</h2>
-    <p class="muted">Nur PNG, hoechstens 512 KB. Die Seite zeigt es neben dem PayPal-Link.</p>
+    <p class="muted">Nur PNG, hoechstens 512 KB. Die Seite zeigt es neben dem PayPal-Link;
+        ein neues Bild dort nach hoechstens einer Frist ihres Zwischenspeichers (ab Werk 60 s).</p>
     {% if einstellungen.qr_groesse %}
     <p><img src="/shop/qr.png" alt="QR-Bild des PayPal-Links" style="max-width:12rem"></p>
     {% endif %}

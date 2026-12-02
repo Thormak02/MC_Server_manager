@@ -1,0 +1,10 @@
+{
+  "hinweis": "Die freigegebenen Fassungen der Rechtstexte: Fassung -> {Datei: SHA-256 hexadezimal klein}. Gelesen von der Spielerseite (spielerseite/rechtstexte.py, oeffnet den Shop nur mit einer Fassung von hier) und vom Manager (app/services/shop_service.py, bietet nur diese Fassungen an und schickt nur ihre Texte als Vertragsbestaetigung). Eine weitere Freigabe ist ein neuer Ordner UND ein neuer Eintrag hier; Ablauf in LIESMICH.md.",
+  "fassungen": {
+    "2026-11-30": {
+      "agb.txt": "429e44928e68dc626c60ea307d7e25effd57d1ae6bb53f08e7ea83c1f3246ec1",
+      "widerruf.txt": "df3a770cf0a1673bdce15b0d953b956649cd66cbb0876228d9569b0947f61c9c",
+      "widerrufsformular.txt": "13c48b2e914e0b29dd333be2c09770b289164d4f1dcee1cd29ebd9e53d3d7ac5"
+    }
+  }
+}

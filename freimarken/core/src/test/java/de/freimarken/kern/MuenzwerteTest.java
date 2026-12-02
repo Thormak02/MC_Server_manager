@@ -200,14 +200,29 @@ class MuenzwerteTest {
     }
 
     @Test
-    @DisplayName("Ein leerer Katalog ist erlaubt und greift nicht")
+    @DisplayName("Ein leerer Katalog ist erlaubt - ohne Kosmetik greift er nicht")
     void leererKatalog() {
-        Muenzwerte leer = new Muenzwerte(true, List.of());
+        Muenzwerte leer = new Muenzwerte(true, List.of())
+                .mitKosmetik(Kosmetikwerte.VORGABE.mitPosten(List.of()));
 
-        assertFalse(leer.greift(), "ein leerer Katalog verkauft nichts");
+        assertFalse(leer.greift(), "Katalog und Kosmetik leer - es wird nichts verkauft");
         assertTrue(leer.an(), "der Schalter steht trotzdem auf an - das sind zwei Dinge");
         assertFalse(Muenzwerte.VORGABE.mitAn(false).greift());
         assertThrows(IllegalArgumentException.class, () -> new Muenzwerte(true, null));
+    }
+
+    @Test
+    @DisplayName("Ein leerer Katalog mit Kosmetik greift - verkauft wird die Kosmetik")
+    void leererKatalogMitKosmetik() {
+        // [K2-Hinweis] Beide Teile werden mit demselben Befehl gekauft. Fragte greift nur
+        // den Katalog, laese ein Spieler bei leerem Katalog "Im Muenzhaus wird gerade
+        // nichts verkauft", waehrend die Kosmetik zu kaufen ist.
+        Muenzwerte nurKosmetik = new Muenzwerte(true, List.of());
+
+        assertEquals(11, nurKosmetik.kosmetik().posten().size(), "die Vorbereitung: die"
+                + " Kosmetik der Vorgabe");
+        assertTrue(nurKosmetik.greift(), "die Kosmetik wird verkauft");
+        assertFalse(nurKosmetik.mitAn(false).greift(), "aus ist aus - auch mit Kosmetik");
     }
 
     @Test
@@ -301,5 +316,48 @@ class MuenzwerteTest {
         // aendert die Grenze mit.
         assertEquals(36, Muenzwerte.LAGERPLAETZE);
         assertEquals(Muenzwerte.LAGERPLAETZE * 64, Muenzwerte.HOECHSTE_STUECKZAHL);
+    }
+
+    /** Kosmetik mit genau einem Titel unter diesem Schluessel. */
+    private static Kosmetikwerte kosmetikMit(String schluessel) {
+        return Kosmetikwerte.VORGABE.mitPosten(List.of(new Kosmetikposten(schluessel,
+                Kosmetikart.TITEL, 2L, Map.of(), new Kosmetikposten.Titel())));
+    }
+
+    @Test
+    @DisplayName("Kein Schluessel steht im Katalog UND in der Kosmetik - ein Name, zwei Waren")
+    void gemeinsamerNamensraum() {
+        // /mark muenzhaus kaufen <posten> kauft beides, und muenzhaus.posten.<schluessel>
+        // ist der Name von beidem. Stuende ein Schluessel in beiden Teilen, waere nicht
+        // zu sagen, was der Befehl kauft. Die Probe gibt GENAU EINEN gemeinsamen Namen
+        // herein - und daneben denselben Aufbau mit einem anderen Namen, der durchgeht.
+        var fehler = assertThrows(IllegalArgumentException.class,
+                () -> new Muenzwerte(true, List.of(hut(2L)), kosmetikMit("kuerbishut")));
+        assertTrue(fehler.getMessage().contains("Katalog UND in der Kosmetik"),
+                fehler.getMessage());
+        assertTrue(fehler.getMessage().contains("kuerbishut"), fehler.getMessage());
+
+        var getrennt = new Muenzwerte(true, List.of(hut(2L)), kosmetikMit("titel-hut"));
+        assertEquals(List.of("kuerbishut"), getrennt.schluessel());
+        assertEquals(List.of("titel-hut"), getrennt.kosmetik().schluessel());
+    }
+
+    @Test
+    @DisplayName("Der zweistellige Bau bringt die ausgelieferte Kosmetik mit, und die Weichen behalten sie")
+    void zweistelligUndWeichen() {
+        // So bleiben die Aufrufe von vor der Kosmetik unveraendert - und keiner baut aus
+        // Versehen ein Muenzhaus OHNE Kosmetik. mitAn und mitKatalog nahmen frueher den
+        // zweistelligen Bau; hier steht, dass eine EIGENE Kosmetik sie uebersteht.
+        assertEquals(Kosmetikwerte.VORGABE, new Muenzwerte(true, List.of(hut(2L))).kosmetik());
+        assertEquals(Kosmetikwerte.VORGABE, Muenzwerte.VORGABE.kosmetik());
+
+        var eigen = kosmetikMit("titel-eigen");
+        var werte = Muenzwerte.VORGABE.mitKosmetik(eigen);
+        assertEquals(eigen, werte.kosmetik());
+        assertEquals(Muenzwerte.VORGABE_KATALOG, werte.katalog(), "der Katalog bleibt");
+        assertEquals(eigen, werte.mitAn(false).kosmetik());
+        assertEquals(eigen, werte.mitKatalog(List.of(hut(3L))).kosmetik());
+        assertThrows(IllegalArgumentException.class,
+                () -> new Muenzwerte(true, List.of(), null));
     }
 }

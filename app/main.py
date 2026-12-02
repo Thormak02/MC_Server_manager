@@ -55,6 +55,11 @@ async def lifespan(app: FastAPI):
     from app.services import shop_takt_service
 
     shop_takt_service.melde_beim_planer_an()
+    # Die Karte (BlueMap) der Freimarken-Server: setzt ihre Dateien nach dem ersten Start
+    # und laedt sie neu (alle 5 Minuten, sonst tut er nichts).
+    from app.services import bluemap_service
+
+    bluemap_service.melde_beim_planer_an()
     # Gateway passend zum Netzwerk-Modus aufsetzen (vor dem Autostart, damit
     # Gateway-Server ihren internen Port bekommen, bevor der MC-Prozess bindet).
     gateway_service.reconcile_gateway()

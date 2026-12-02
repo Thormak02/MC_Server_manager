@@ -10,11 +10,23 @@ die anderen nicht mit, und ein Fehler beendet nie den Takt:
 1. Einrichten: Zeile 'shop' und Werksvorgabe, wenn das Sortiment leer ist.
 2. Einlesen: jede Bestellung der Seite ohne Bestellstand bekommt einen Beleg im
    Manager und den Stand 'eingegangen'.
-3. Melden: Eingangsmail an den Kaeufer (KEINE Annahme) und Meldung an den Betreiber.
+3. Melden: Eingangsmail an den Kaeufer (KEINE Annahme) und Meldung an den Betreiber;
+   nach einem Storno die Mail 'storniert' an den Kaeufer.
 4. Bezahlte: ZUERST die Vertragsbestaetigung mit den Rechtstexten der Fassung; NUR wenn
    sie hinaus ist, freischalten; danach Stand 'freigeschaltet' und die Mail dazu.
 5. Spiegeln: Bestellstand und Mitgliederspiegel der Seite nach dem Stand der Belege.
-6. Aufraeumen: stornierte Belege nach ihrer Frist.
+6. Aufraeumen: stornierte Belege nach ihrer Frist - oder schon, wenn die Seite ihre
+   Zeile geloescht hat.
+
+AUSGESCHALTET LAEUFT NUR SCHRITT 6, und nur, solange es stornierte, nie bezahlte Belege
+gibt: Er loescht nur, gesendet und freigeschaltet wird nichts - die Datenschutzerklaerung
+der Seite sagt die Frist fuer die Kopie zu, gleich ob der Takt laeuft. Ein Storno aus der
+Zeit, in der der Takt aus war, bleibt dabei stehen, bis er wieder laeuft: Die eigene Frist
+wartet auf die Stornomail, und auf der Seite steht es nicht als "storniert", also loescht
+sie ihre Zeile nicht (``_raeume_auf``). Scheiterte die Mail, waehrend er noch lief, kann
+der Stand schon gespiegelt sein - dann geht die Kopie mit der Zeile der Seite auch ohne
+Mail.
+Ab Werk gibt es keinen Beleg, dann fragt der Takt auch keine Datenbank der Seite.
 
 JEDER SCHRITT IST WIEDERHOLBAR, und zwar ueber die Zeitstempel am Beleg: Getan wird
 nur, wofuer der Stempel fehlt. Ein Neustart mitten im Lauf wiederholt den offenen
@@ -55,6 +67,12 @@ TAKT_SEKUNDEN = 60
 # Wie oft eine Freischaltung gesendet wird, ohne dass der Beleg des Plugins erscheint.
 # Danach haelt der Takt an und meldet es - statt jede Minute dieselbe Zeile zu senden.
 GRENZE_VERSUCHE = 3
+
+# So lange wartet die Stornomail nach einem gescheiterten Versuch auf den naechsten
+# (``storno_fehlversuch_am``). Mit GRENZE_VERSUCHE gibt der Takt fruehestens zwei Stunden
+# nach dem ersten Versuch auf: Ein Postfach, das ein paar Minuten ausfaellt, kostet keine
+# Stornomail, und eine dauerhaft abgewiesene Adresse hoechstens einen Versuch je Stunde.
+ABSTAND_STORNOMAIL = timedelta(hours=1)
 
 # Ab wann der Zwischenwert fuer das Menue als veraltet gilt.
 ZWISCHENWERT_GILT = timedelta(minutes=5)
@@ -140,12 +158,19 @@ def takt() -> dict[str, Any]:
         with SessionLocal() as db:
             if not shop.takt_an(db):
                 _setze_zwischenwert(None)
+                if _gibt_aufzuraeumen(db):
+                    try:
+                        _raeume_auf(db, {}, bericht)
+                    except Exception as fehler:  # noqa: BLE001 - wie im Lauf
+                        db.rollback()
+                        bericht["fehler"].append("aufraeumen: " + _satz(fehler))
                 return bericht
             bericht["an"] = True
             kontext: dict[str, Any] = {}
             for name, schritt in (("einrichten", _richte_ein),
                                   ("einlesen", _lies_neue),
                                   ("melden", _melde_neue),
+                                  ("storno", _melde_stornierte),
                                   ("bezahlte", _bearbeite_bezahlte),
                                   ("spiegeln", _spiegle_stand),
                                   ("mitglieder", _spiegle_mitglieder),
@@ -423,6 +448,73 @@ def _melde_neue(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -
                 _vermerke(db, beleg, "Meldung an den Betreiber: " + satz)
 
 
+def _melde_stornierte(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -> None:
+    """Die Mail 'storniert' an den Kaeufer - bei JEDEM Storno genau eine.
+
+    BETREIBERENTSCHEIDUNG (01.12.2026): bezahlt oder nicht, jedes Storno geht dem Kaeufer
+    zu; bei einer bestaetigten Zahlung mit der Erstattung nach den AGB. Aus dem Takt und
+    nicht aus der Route, wie jede Mail: Eine gescheiterte Mail versucht der naechste Lauf
+    wieder, und ``storno_mail_am`` macht daraus EINE je Bestellung. Eine angehaltene
+    Bestellung bekommt sie auch - gerade die wird storniert ("bitte von Hand klaeren").
+
+    NACH EINEM GESCHEITERTEN VERSUCH wartet sie ``ABSTAND_STORNOMAIL`` auf den naechsten
+    (``storno_fehlversuch_am``), und nach ``GRENZE_VERSUCHE`` gescheiterten ist Schluss:
+    einmal gemeldet, dann nicht mehr gesendet (``storno_fehlversuche``). Ein bezahltes
+    Storno loescht keine Frist; eine dauerhaft abgewiesene Adresse kostete sonst fuer immer
+    jede Minute einen Versuch beim Postfach. Gezaehlt jede Minute, verloere dagegen schon
+    ein Ausfall des Postfachs von drei Minuten jede anstehende Stornomail. Der Vermerk
+    verdeckt dabei nicht, was vorher am Beleg stand. Wieder aufnehmen laesst sich eine
+    aufgegebene nur von Hand (``shop_service.stornomail_erneut``).
+    """
+    belege = list(db.scalars(select(ShopBestellung).where(
+        ShopBestellung.storniert_am.is_not(None),
+        ShopBestellung.storno_mail_am.is_(None),
+        ShopBestellung.storno_fehlversuche < GRENZE_VERSUCHE,
+        ShopBestellung.storno_fehlversuch_am.is_(None)
+        | (ShopBestellung.storno_fehlversuch_am <= _jetzt() - ABSTAND_STORNOMAIL),
+    ).order_by(ShopBestellung.storniert_am).limit(100)))
+    if not belege:
+        return
+    texte = shop.mailtexte()
+    einstellungen = _einstellungen(kontext)
+    for beleg in belege:
+        fassung = "bezahlt" if beleg.bezahlt_am is not None else "unbezahlt"
+        abschnitt = (texte.get("storniert") or {}).get(fassung) or {}
+        ok, satz = _mail(db, beleg, abschnitt, _werte_fuer(beleg, einstellungen, texte),
+                         einstellungen)
+        if ok:
+            beleg.storno_mail_am = _jetzt()
+            db.commit()
+            continue
+        beleg.storno_fehlversuche = int(beleg.storno_fehlversuche or 0) + 1
+        beleg.storno_fehlversuch_am = _jetzt()
+        if beleg.storno_fehlversuche < GRENZE_VERSUCHE:
+            _vermerke_stornomail(db, beleg, satz + " (Versuch " + str(
+                beleg.storno_fehlversuche) + " von " + str(GRENZE_VERSUCHE) + ")")
+            continue
+        _vermerke_stornomail(db, beleg, "nach " + str(GRENZE_VERSUCHE) + " Versuchen "
+                             "aufgegeben - " + satz + " Bitte den Kaeufer selbst "
+                             "benachrichtigen.")
+        _melde_betreiber(db, "stornomail", beleg)
+
+
+# Vorsatz und Trenner des Vermerks zur Stornomail - der Grund, der vorher am Beleg stand
+# (etwa warum er angehalten war), bleibt hinter dem Trenner stehen.
+VORSATZ_STORNOMAIL = "Stornomail: "
+_DAVOR = " | Davor: "
+
+
+def davor_der_stornomail(vermerk: str | None) -> str:
+    """Was vor dem Vermerk der Stornomail am Beleg stand - ein anderer Vermerk ganz."""
+    alt = str(vermerk or "")
+    return alt.partition(_DAVOR)[2] if alt.startswith(VORSATZ_STORNOMAIL) else alt
+
+
+def _vermerke_stornomail(db: Session, beleg: ShopBestellung, satz: str) -> None:
+    davor = davor_der_stornomail(beleg.letzter_fehler)
+    _vermerke(db, beleg, VORSATZ_STORNOMAIL + satz + (_DAVOR + davor if davor else ""))
+
+
 # ----------------------------------------------------------------- 4. Bezahlte
 
 def _bearbeite_bezahlte(db: Session, kontext: dict[str, Any],
@@ -441,17 +533,35 @@ def _bearbeite_bezahlte(db: Session, kontext: dict[str, Any],
             _vermerke(db, beleg, _satz(fehler))
 
 
-def _bringe_stand(nummer: str, ziel: str) -> None:
+def _bringe_stand(beleg: ShopBestellung, ziel: str) -> None:
     """Den Bestellstand der Seite auf ``ziel`` vorziehen - Schritt fuer Schritt und je
-    Schritt nur aus dem erwarteten Vorzustand."""
+    Schritt nur aus dem erwarteten Vorzustand.
+
+    DIE ZEITPUNKTE KOMMEN VOM BELEG und nicht von der Uhr dieses Laufs: ``bezahlt_am``
+    ist die Bestaetigung der Zahlung, ``freigeschaltet_am`` die Freischaltung. Der Takt ist
+    ab Werk aus, und die Seite kann eine Weile fehlen; nachgezogen mit der Laufzeit
+    zaehlte der Kostenbalken der Seite eine Zahlung im falschen Monat.
+
+    EINE BESTAETIGTE ZAHLUNG GEHT IMMER UEBER "bezahlt", auch auf dem Weg nach "storniert"
+    (Betreiberentscheidung 01.12.2026): Sie ist ein Beleg und wird aufbewahrt. Direkt von
+    "eingegangen" nach "storniert" bliebe bezahlt_am leer, und die Seite loeschte sie nach
+    der Frist wie eine unbezahlte.
+    """
+    nummer = beleg.nummer
     if ziel == "bezahlt":
-        sdb.wechsle_zustand(nummer, "eingegangen", "bezahlt")
+        sdb.wechsle_zustand(nummer, "eingegangen", "bezahlt", stempel=beleg.bezahlt_am)
     elif ziel == "freigeschaltet":
-        if not sdb.wechsle_zustand(nummer, "bezahlt", "freigeschaltet"):
-            if sdb.wechsle_zustand(nummer, "eingegangen", "bezahlt"):
-                sdb.wechsle_zustand(nummer, "bezahlt", "freigeschaltet")
+        if not sdb.wechsle_zustand(nummer, "bezahlt", "freigeschaltet",
+                                   stempel=beleg.freigeschaltet_am):
+            if sdb.wechsle_zustand(nummer, "eingegangen", "bezahlt",
+                                   stempel=beleg.bezahlt_am):
+                sdb.wechsle_zustand(nummer, "bezahlt", "freigeschaltet",
+                                    stempel=beleg.freigeschaltet_am)
     elif ziel == "storniert":
-        if not sdb.wechsle_zustand(nummer, "eingegangen", "storniert"):
+        if beleg.bezahlt_am is not None:
+            sdb.wechsle_zustand(nummer, "eingegangen", "bezahlt", stempel=beleg.bezahlt_am)
+            sdb.wechsle_zustand(nummer, "bezahlt", "storniert")
+        elif not sdb.wechsle_zustand(nummer, "eingegangen", "storniert"):
             sdb.wechsle_zustand(nummer, "bezahlt", "storniert")
 
 
@@ -559,13 +669,19 @@ def _bearbeite_eine(db: Session, beleg: ShopBestellung, kontext: dict[str, Any],
         _halte_an(db, beleg, str(fehler))
         return
     if beleg.freigeschaltet_am is None:
-        _bringe_stand(beleg.nummer, "bezahlt")
+        _bringe_stand(beleg, "bezahlt")
         # VOR der Vertragsbestaetigung: Solange sie nicht hinaus ist, laesst sich die
         # Bestellung noch stornieren.
         if beleg.art == "mitgliedschaft":
             satz = _stufenwechsel(db, beleg)
             if satz:
                 _halte_an(db, beleg, satz)
+                return
+        if beleg.art == "goldmark":
+            vorige = _vorige_goldbestellung(db, beleg)
+            if vorige is not None:
+                # Kein Fehlversuch und kein Anhalten: Es geht von selbst weiter.
+                _vermerke(db, beleg, _satz_wartet(beleg, vorige))
                 return
 
     # ZUERST die Vertragsbestaetigung (Paragraf 312f BGB). Ohne sie wird nicht
@@ -583,7 +699,13 @@ def _bearbeite_eine(db: Session, beleg: ShopBestellung, kontext: dict[str, Any],
                          for schluessel in ("betreiber_name", "betreiber_anschrift",
                                             "betreiber_mail", "betreiber_telefon",
                                             "bearbeitungszeit")}
-                teile = shop.rechtstexte(beleg.fassung, platz)
+                try:
+                    teile = shop.rechtstexte(beleg.fassung, platz)
+                except shop.ShopFehler as fehler:
+                    # Nicht freigegeben, veraendert oder fehlend: angehalten und EINMAL
+                    # gemeldet - nur vermerkt stuende es jeden Takt wieder da.
+                    _halte_an(db, beleg, str(fehler))
+                    return
                 werte["rechtstexte"] = (chr(10) * 2 + "-" * 66 + chr(10) * 2).join(
                     inhalt.strip() for _, inhalt in teile)
                 zust = texte.get("zustimmungen") or {}
@@ -615,7 +737,7 @@ def _bearbeite_eine(db: Session, beleg: ShopBestellung, kontext: dict[str, Any],
         bericht["freigeschaltet"] += 1
 
     # DANACH der Stand und die Mail "freigeschaltet".
-    _bringe_stand(beleg.nummer, "freigeschaltet")
+    _bringe_stand(beleg, "freigeschaltet")
     if beleg.fertigmail_am is None:
         werte = _werte_fuer(beleg, einstellungen, texte)
         if beleg.art == "gutschein":
@@ -671,6 +793,12 @@ GRUENDE_GUTSCHRIFT = ("goldkauf", "betreiber_goldgutschrift")
 # Uhren, und die der Datenbank darf ein wenig nachgehen.
 UHRENSPIEL = timedelta(minutes=5)
 
+# So lange wartet eine Goldbestellung noch, nachdem die vorige desselben Empfaengers und
+# Betrags freigeschaltet ist (``_vorige_goldbestellung``). Ihr Fenster beginnt bei ihrem
+# Beleg minus UHRENSPIEL; mit dem doppelten Abstand liegen weder der Beleg der vorigen
+# noch deren Gutschrift darin - auch keine, die der Betreiber von Hand nachgebucht hat.
+ABSTAND_GOLD = 2 * UHRENSPIEL
+
 
 def _gold_gebucht(server, vorhanden: dict[str, Any]) -> bool:
     """Steht zum Goldmark-Beleg eine Gutschrift in ``goldbuchungen``? Nur lesend.
@@ -684,11 +812,24 @@ def _gold_gebucht(server, vorhanden: dict[str, Any]) -> bool:
     Fenster - die Gutschrift des einen saehe sonst wie die des anderen aus. Gebucht ist
     darum nur, wenn ab derselben Grenze mindestens so viele Gutschriften wie Belege stehen.
     """
+    return _ist_gebucht(*_gold_zaehlung(server, vorhanden))
+
+
+def _ist_gebucht(n_beleg: int, n_buch: int) -> bool:
+    return n_beleg >= 1 and n_buch >= n_beleg
+
+
+def _gold_zaehlung(server, vorhanden: dict[str, Any]) -> tuple[int, int]:
+    """Belege und Gutschriften im Fenster des Belegs: ``(n_beleg, n_buch)``.
+
+    Beide Zahlen gehen in den Haltetext: Stehen mehrere Belege im Fenster, ist nicht
+    gesagt, WELCHER das Gold fehlt - nur, wie oft.
+    """
     from app.services import freimarken_db_service as fdb
 
     am = sdb.als_zeit(vorhanden.get("am"))
     if am is None:
-        return False
+        return 0, 0
     werte = {"spieler": str(vorhanden.get("spieler") or "").lower(),
              "betrag": int(vorhanden.get("goldmark") or 0),
              "ab": sdb.fuer_datenbank(am - UHRENSPIEL)}
@@ -701,7 +842,91 @@ def _gold_gebucht(server, vorhanden: dict[str, Any]) -> bool:
                           werte, grenze=1)
     n_beleg = int((belege[0].get("n") if belege else 0) or 0)
     n_buch = int((buchungen[0].get("n") if buchungen else 0) or 0)
-    return n_beleg >= 1 and n_buch >= n_beleg
+    return n_beleg, n_buch
+
+
+def _satz_ohne_gold(goldmark: int, n_beleg: int, n_buch: int) -> str:
+    """Der Haltetext bei einem Beleg ohne Gold - mit den Zahlen, sobald es mehrere sind.
+
+    Hielten zwei Bestellungen mit demselben Satz an, buchte, wer beiden folgt, zweimal
+    nach; danach staenden genug Gutschriften da, und das Zuviel fiele nirgends auf.
+    """
+    if n_beleg <= 1:
+        return ("Beim Plugin steht der Beleg, aber keine Gutschrift ueber " + str(goldmark)
+                + " Goldmark (Beleg ohne Gold) - angehalten. Bitte von Hand gutschreiben "
+                "(freimarken goldgeld) und danach 'Erneut versuchen'.")
+    fehlt = max(n_beleg - n_buch, 1)
+    return ("Beim Plugin stehen fuer diesen Spieler " + str(n_beleg) + " Belege ueber "
+            + str(goldmark) + " Goldmark kurz nacheinander, aber nur " + str(n_buch)
+            + " Gutschrift(en) (Beleg ohne Gold) - angehalten. Welche Bestellung ohne Gold "
+            "blieb, nennt die Zeile 'BELEG OHNE GOLD' im Serverprotokoll. Bitte "
+            + str(fehlt) + "-mal von Hand gutschreiben (freimarken goldgeld), nicht einmal "
+            "je angehaltener Bestellung, und danach bei jeder betroffenen 'Erneut versuchen'.")
+
+
+def _vorige_goldbestellung(db: Session, beleg: ShopBestellung) -> ShopBestellung | None:
+    """Die Goldbestellung desselben Empfaengers und Betrags, auf die diese wartet - oder None.
+
+    BETREIBERENTSCHEIDUNG (01.12.2026): Je Empfaenger und Betrag geht EINE Goldbestellung
+    nach der anderen an die Konsole. Eine weitere wartet, bis die vorige freigeschaltet
+    oder storniert ist - auch wenn die vorige angehalten ist. Eine Gutschrift zeigt auf
+    keine Bestellung (``_gold_zaehlung``); stuenden zwei unbestaetigte Belege im selben
+    Fenster, hielte mit der Bestellung ohne Gold auch die richtig gebuchte an. "Frueher"
+    heisst: zuerst bezahlt, bei gleicher Zeit die kleinere Nummer.
+
+    UND NOCH ``ABSTAND_GOLD`` NACH DEREN FREISCHALTUNG: Eine angehaltene vorige wird nach
+    einer Handbuchung im selben Takt freigeschaltet, in dem die naechste hinausginge. Fehlte
+    auch deren Gold, zaehlte ``_gold_zaehlung`` die Handgutschrift der vorigen fuer sie -
+    ihr Beleg liegt dann laengst vor dem Fenster, die Gutschrift aber darin -, und sie
+    galte ohne Gold als gebucht.
+
+    Gefragt wird VOR der Vertragsbestaetigung (``_bearbeite_eine``): Solange eine
+    Bestellung wartet, laesst sie sich noch stornieren.
+    """
+    if beleg.bezahlt_am is None:
+        return None
+    gleiche = (ShopBestellung.art == "goldmark",
+               ShopBestellung.empfaenger == beleg.empfaenger,
+               ShopBestellung.goldmark == beleg.goldmark,
+               ShopBestellung.nummer != beleg.nummer,
+               ShopBestellung.storniert_am.is_(None))
+    offen = db.scalars(select(ShopBestellung).where(
+        *gleiche,
+        ShopBestellung.bezahlt_am.is_not(None),
+        ShopBestellung.freigeschaltet_am.is_(None),
+        (ShopBestellung.bezahlt_am < beleg.bezahlt_am)
+        | ((ShopBestellung.bezahlt_am == beleg.bezahlt_am)
+           & (ShopBestellung.nummer < beleg.nummer)),
+    ).order_by(ShopBestellung.bezahlt_am, ShopBestellung.nummer).limit(1)).first()
+    if offen is not None:
+        return offen
+    return db.scalars(select(ShopBestellung).where(
+        *gleiche,
+        ShopBestellung.freigeschaltet_am > _jetzt() - ABSTAND_GOLD,
+    ).order_by(ShopBestellung.freigeschaltet_am.desc()).limit(1)).first()
+
+
+def _satz_wartet(beleg: ShopBestellung, vorige: ShopBestellung) -> str:
+    """Der Vermerk an einer wartenden Goldbestellung - mit dem Ausweg, den es gerade gibt.
+
+    Stornieren laesst sich nur, was noch keine Vertragsbestaetigung hat (``storniere``):
+    "oder storniert" steht nur, solange das fuer die vorige gilt, und der Satz zum eigenen
+    Storno nur, solange es fuer diese gilt.
+    """
+    anfang = ("Wartet auf " + vorige.nummer + ": dieselben " + str(beleg.goldmark)
+              + " Goldmark fuer denselben Empfaenger - ")
+    frei = _utc(vorige.freigeschaltet_am)
+    if frei is not None:
+        satz = (anfang + "sie ist eben freigeschaltet; diese geht fruehestens "
+                + (frei + ABSTAND_GOLD).strftime("%d.%m.%Y %H:%M") + " UTC hinaus, damit "
+                "Beleg und Gutschrift der vorigen nicht fuer diese zaehlen.")
+    else:
+        satz = (anfang + "erst wenn sie freigeschaltet"
+                + (" oder storniert" if vorige.vertragsmail_am is None else "")
+                + " ist, geht diese hinaus.")
+    if beleg.vertragsmail_am is None:
+        satz += " Bis dahin laesst sich diese noch stornieren."
+    return satz
 
 
 def _befehl_und_erwartung(db: Session, beleg: ShopBestellung) -> tuple[str, dict[str, Any]]:
@@ -743,11 +968,17 @@ def _passt(vorhanden: dict[str, Any], erwartet: dict[str, Any]) -> bool:
 
 def _halte_an(db: Session, beleg: ShopBestellung, satz: str) -> None:
     """Die Bestellung anhalten und den Betreiber benachrichtigen."""
-    from app.services import meldung_service
-
     beleg.fehlversuche = GRENZE_VERSUCHE
     _vermerke(db, beleg, satz)
-    meldung = (shop.mailtexte().get("meldung") or {}).get("angehalten") or {}
+    _melde_betreiber(db, "angehalten", beleg)
+
+
+def _melde_betreiber(db: Session, anlass: str, beleg: ShopBestellung) -> None:
+    """Die Meldung ``meldung.<anlass>`` der Mailtexte an den Betreiber - NUR Nummer, Art und
+    Betrag, denn ntfy ist ein fremder Dienst."""
+    from app.services import meldung_service
+
+    meldung = (shop.mailtexte().get("meldung") or {}).get(anlass) or {}
     nur = {"nummer": beleg.nummer, "art": shop.art_name(beleg.art),
            "betrag": shop.betrag_text(beleg.preis_cent)}
     meldung_service.melde(shop.setze_ein(meldung.get("titel") or "", nur),
@@ -801,18 +1032,19 @@ def _sende(db: Session, beleg: ShopBestellung, server, befehl: str) -> bool:
 
 def _freischalten_beleg(db: Session, beleg: ShopBestellung, server) -> bool:
     befehl, erwartet = _befehl_und_erwartung(db, beleg)
+    # Ob eine Goldbestellung auf eine vorige wartet, fragt _bearbeite_eine schon VOR der
+    # Vertragsbestaetigung - hier ein zweites Mal verdeckte es jene Stelle.
     vorhanden = _beleg_beim_plugin(server, beleg.nummer)
     if vorhanden is not None:
         if not _passt(vorhanden, erwartet):
             _halte_an(db, beleg, "Beim Plugin steht zu dieser Nummer ein Beleg mit ANDEREM "
                                  "Inhalt - angehalten, bitte von Hand pruefen.")
             return False
-        if erwartet["art"] == "gold" and not _gold_gebucht(server, vorhanden):
-            _halte_an(db, beleg, "Beim Plugin steht der Beleg, aber keine Gutschrift ueber "
-                      + str(erwartet["goldmark"]) + " Goldmark (Beleg ohne Gold) - "
-                      "angehalten. Bitte von Hand gutschreiben (freimarken goldgeld) und "
-                      "danach 'Erneut versuchen'.")
-            return False
+        if erwartet["art"] == "gold":
+            n_beleg, n_buch = _gold_zaehlung(server, vorhanden)
+            if not _ist_gebucht(n_beleg, n_buch):
+                _halte_an(db, beleg, _satz_ohne_gold(erwartet["goldmark"], n_beleg, n_buch))
+                return False
         return True
     if not _sende(db, beleg, server, befehl):
         return False
@@ -855,48 +1087,84 @@ def _code_fuer_mail(db: Session, beleg: ShopBestellung, server) -> str:
 
 def _plan_mitglied(db: Session, beleg: ShopBestellung, server,
                    knoten: list[str], jetzt: datetime) -> dict[str, datetime]:
-    """Das Ende je Rechteknoten - Tage werden ANGEHAENGT, und zwar je Knoten.
+    """Das Ende je Rechteknoten - Tage werden ANGEHAENGT, und zwar an EIN gemeinsames Ende.
 
-    bis = max(jetzt, spaetestes laufendes bis DESSELBEN Knotens) + tage, mit seit =
-    jetzt. Eine zweite Zeile mit seit = altes Ende galte erst ab dann, und die
-    Rechtezeile reichte bis dahin nur bis zum alten Ende. Je Knoten und nicht je
-    Spieler: parzellen.2 und parzellen.4 sind zwei Rechte mit zwei Uhren.
+    ende = max(jetzt, spaetestes laufendes bis UEBER ALLE KNOTEN des Artikels) + tage,
+    fuer jeden Knoten dasselbe, mit seit = jetzt. Eine zweite Zeile mit seit = altes Ende
+    galte erst ab dann, und die Rechtezeile reichte bis dahin nur bis zum alten Ende.
 
-    Fuer einen Zuschlag stehen die laufenden Zeiten in den Mitgliedschaften des
-    Managers (auch die von Hand eingetragenen), fuer eine Welt in den frueheren
-    Belegen - eine Welt ist kein Zuschlag und hat dort keine Zeile.
+    BETREIBERENTSCHEIDUNG (01.12.2026): Laeuft fuer den Empfaenger eine von Hand
+    eingetragene Mitgliedschaft derselben Stufe, haengen ALLE gekauften Rechte samt Welt
+    an ihrem Ende - auch ein Recht, das die Handvergabe nicht enthielt (bis dahin
+    geschenkt). Je Knoten getrennt gerechnet endete die Welt am Ende der frueheren Belege,
+    die Zuschlaege am Handende plus Tage, und Mail, Abzeichen und beide Sperren
+    (``mitglied_bis``) naennten ein Ende, bis zu dem nicht das ganze Paket wirkt. Mit
+    'replace' verlaengert die Rechtezeile auch eine von Hand befristet gesetzte Welt.
+
+    Woher die laufenden Enden kommen: fuer einen Zuschlag aus den Mitgliedschaften des
+    Managers (auch den von Hand eingetragenen), fuer eine Welt aus den frueheren Belegen -
+    eine Welt ist kein Zuschlag und hat dort keine Zeile. Eine unbefristete Zeile hat kein
+    Ende, an das sich etwas haengen liesse, und zaehlt hier nicht.
+
+    WIEDERHOLBAR: Hat ein abgebrochener Lauf schon Zeilen DIESES Belegs angelegt, gilt
+    deren Ende. Neu gerechnet stuende die eigene Zeile unter den laufenden.
     """
     from app.models.freimarken_mitgliedschaft import FreimarkenMitgliedschaft
     from app.services import audit_service, freimarken_mitglied_service as fms
     from app.services import freimarken_service
 
     tage = timedelta(days=int(beleg.tage or 0))
-    plan: dict[str, datetime] = {}
+    zuschlaege: dict[str, tuple[str, int]] = {}
     for recht in knoten:
         extra = shop.MUSTER_EXTRA.match(recht)
         if extra is not None:
-            name, zahl = extra.group(1), int(extra.group(2))
-            schon = db.scalars(select(FreimarkenMitgliedschaft).where(
-                FreimarkenMitgliedschaft.server_id == server.id,
-                FreimarkenMitgliedschaft.zahlung_beleg == beleg.nummer,
-                FreimarkenMitgliedschaft.zuschlag_name == name,
-                FreimarkenMitgliedschaft.zuschlag_zahl == zahl)).first()
-            if schon is not None and schon.bis is not None:
-                plan[recht] = _utc(schon.bis)
-                continue
-            laufende = db.scalars(select(FreimarkenMitgliedschaft).where(
-                FreimarkenMitgliedschaft.server_id == server.id,
-                FreimarkenMitgliedschaft.spieler_kennung == beleg.empfaenger,
-                FreimarkenMitgliedschaft.zuschlag_name == name,
-                FreimarkenMitgliedschaft.zuschlag_zahl == zahl,
-                FreimarkenMitgliedschaft.bis.is_not(None)))
-            spaetestes = max([_utc(e.bis) for e in laufende
-                              if fms.laeuft(e, stichtag=jetzt)] or [jetzt])
-            bis = max(jetzt, spaetestes) + tage
+            zuschlaege[recht] = (extra.group(1), int(extra.group(2)))
+
+    schon: dict[str, datetime] = {}
+    for recht, (name, zahl) in zuschlaege.items():
+        zeile = db.scalars(select(FreimarkenMitgliedschaft).where(
+            FreimarkenMitgliedschaft.server_id == server.id,
+            FreimarkenMitgliedschaft.zahlung_beleg == beleg.nummer,
+            FreimarkenMitgliedschaft.zuschlag_name == name,
+            FreimarkenMitgliedschaft.zuschlag_zahl == zahl)).first()
+        if zeile is not None and zeile.bis is not None:
+            schon[recht] = _utc(zeile.bis)
+
+    if schon:
+        ende = max(schon.values())
+    else:
+        spaetestes = jetzt
+        for recht in knoten:
+            if recht in zuschlaege:
+                name, zahl = zuschlaege[recht]
+                enden = [_utc(e.bis) for e in db.scalars(select(FreimarkenMitgliedschaft).where(
+                    FreimarkenMitgliedschaft.server_id == server.id,
+                    FreimarkenMitgliedschaft.spieler_kennung == beleg.empfaenger,
+                    FreimarkenMitgliedschaft.zuschlag_name == name,
+                    FreimarkenMitgliedschaft.zuschlag_zahl == zahl,
+                    FreimarkenMitgliedschaft.bis.is_not(None)))
+                    if fms.laeuft(e, stichtag=jetzt)]
+            else:
+                enden = [_plan_lesen(alt).get(recht) for alt in db.scalars(
+                    select(ShopBestellung).where(
+                        ShopBestellung.empfaenger == beleg.empfaenger,
+                        ShopBestellung.art == "mitgliedschaft",
+                        ShopBestellung.nummer != beleg.nummer,
+                        ShopBestellung.freigeschaltet_am.is_not(None),
+                        ShopBestellung.storniert_am.is_(None)))]
+            for wann in enden:
+                if wann is not None and wann > spaetestes:
+                    spaetestes = wann
+        ende = spaetestes + tage
+
+    plan: dict[str, datetime] = {}
+    for recht in knoten:
+        if recht in zuschlaege and recht not in schon:
+            name, zahl = zuschlaege[recht]
             eintrag = fms.lege_an(
                 db, server_id=server.id, spieler_kennung=beleg.empfaenger,
                 spieler_name=beleg.empfaenger_name, zuschlag_name=name, zuschlag_zahl=zahl,
-                seit=jetzt, bis=bis, zahlung_herkunft=HERKUNFT, zahlung_beleg=beleg.nummer,
+                seit=jetzt, bis=ende, zahlung_herkunft=HERKUNFT, zahlung_beleg=beleg.nummer,
                 grund="Shop-Bestellung " + beleg.nummer,
                 angelegt_von_user_id=beleg.bezahlt_von_user_id)
             audit_service.log_action(
@@ -905,20 +1173,7 @@ def _plan_mitglied(db: Session, beleg: ShopBestellung, server,
                 details=("angelegt: " + eintrag.spieler_kennung + " " + name + "."
                          + str(zahl) + freimarken_service.TRENNER_GRUND
                          + "Shop-Bestellung " + beleg.nummer))
-            plan[recht] = bis
-        else:
-            frueher = db.scalars(select(ShopBestellung).where(
-                ShopBestellung.empfaenger == beleg.empfaenger,
-                ShopBestellung.art == "mitgliedschaft",
-                ShopBestellung.nummer != beleg.nummer,
-                ShopBestellung.freigeschaltet_am.is_not(None),
-                ShopBestellung.storniert_am.is_(None)))
-            spaetestes = jetzt
-            for alt in frueher:
-                ende = _plan_lesen(alt).get(recht)
-                if ende is not None and ende > spaetestes:
-                    spaetestes = ende
-            plan[recht] = spaetestes + tage
+        plan[recht] = ende
     return plan
 
 
@@ -957,6 +1212,8 @@ def _freischalten_mitglied(db: Session, beleg: ShopBestellung, server) -> bool:
     if set(plan) != set(knoten):
         plan = _plan_mitglied(db, beleg, server, knoten, jetzt)
         beleg.rechte_bis = json.dumps({k: v.isoformat() for k, v in plan.items()})
+        # Alle Knoten enden zugleich (_plan_mitglied): Das Ende in Mail, Abzeichen und
+        # Sperren ist das, bis zu dem das ganze Paket wirkt.
         beleg.mitglied_bis = max(plan.values())
         db.commit()
     for recht in knoten:
@@ -994,7 +1251,7 @@ def _spiegle_stand(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]
             continue
         ziel = shop.stand(beleg)
         if ziel != str(zeile.get("zustand") or ""):
-            _bringe_stand(beleg.nummer, ziel)
+            _bringe_stand(beleg, ziel)
 
 
 def _rang(stufe: str, reihe: list[str]) -> int:
@@ -1047,17 +1304,88 @@ def _spiegle_mitglieder(db: Session, kontext: dict[str, Any],
 
 # ----------------------------------------------------------------- 6. Aufraeumen
 
+# So viele Nummern fragt das Aufraeumen je Satz bei der Seite nach.
+_NUMMERN_JE_ABFRAGE = 200
+
+
 def _raeume_auf(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -> None:
     """Stornierte Belege nach ihrer Frist loeschen - bezahlte bleiben (Aufbewahrung).
+
+    DIE KOPIE HAENGT AN DER SEITE: Ein stornierter, nie bezahlter Beleg geht ausserdem,
+    sobald seine Nummer nicht mehr in ``bestellungen`` steht. Die Seite loescht nach
+    FMS_STORNIERTE_LOESCHEN_TAGE aus IHRER Umgebung, der Manager nach
+    ``fristen.storniert_loeschen_tage``; die Datenschutzerklaerung der Seite sagt fuer die
+    Kopie dieselbe Frist zu. So ueberlebt die Kopie die Zeile der Seite nicht laenger als
+    einen Takt, gleich was dort eingestellt ist - auch bei ausgeschaltetem Takt, denn
+    dieser Schritt laeuft dann allein weiter (``takt``, ``_gibt_aufzuraeumen``). Ist die
+    Seite nicht erreichbar, wirft ``sdb.lies`` VOR diesem Loeschen - dann gilt nur die
+    eigene Frist, und kein Beleg geht auf Verdacht.
+
+    DIE EIGENE FRIST WARTET AUF DIE STORNOMAIL: Geloescht wird erst, wenn sie hinaus ist
+    oder der Takt sie aufgegeben hat (``_melde_stornierte``) - der Beleg traegt die
+    Adresse, und ohne ihn ginge sie nie. Ausgeschaltet sendet der Takt nichts; ein Storno
+    aus dieser Zeit bleibt darum, bis er wieder laeuft, auch ueber die Frist hinaus.
+    NACH DEM AUFGEBEN zaehlt die Frist ab dem letzten Fehlversuch (``storno_fehlversuch_am``):
+    Die Meldung schickt den Betreiber zu Grund, Adresse und "Stornomail erneut versuchen"
+    an diesem Beleg. Ab dem Storno gezaehlt, ginge er nach einer langen Pause des Takts im
+    selben Lauf wie die Meldung. Ein aufgegebener Beleg ohne diesen Zeitpunkt zaehlt ab dem
+    Storno. Den Stand "storniert" spiegelt der Takt im selben Lauf VOR diesem Schritt;
+    erreicht er die Seite bis zum Ablauf der Frist kein einziges Mal, geht die Kopie
+    trotzdem, und die Seite behaelt den alten Stand.
 
     Den Bestellstand einer stornierten Bestellung loescht der Manager erst, wenn die
     Seite ihre Bestellung geloescht hat: Vorher zeigt die Seite ihn noch an.
     """
     grenze = _jetzt() - timedelta(days=shop.frist_storniert_tage())
+    # "fetch" und nicht der Abgleich in Python: Haelt die Sitzung noch einen Beleg (etwa
+    # den einer eben gescheiterten Stornomail), verglich der sein storniert_am ohne Zone
+    # aus SQLite mit der Grenze MIT Zone - TypeError, und das Aufraeumen fiel ganz aus.
     db.execute(delete(ShopBestellung).where(
         ShopBestellung.storniert_am.is_not(None),
         ShopBestellung.storniert_am < grenze,
-        ShopBestellung.bezahlt_am.is_(None)))
+        ShopBestellung.bezahlt_am.is_(None),
+        ShopBestellung.storno_mail_am.is_not(None)
+        | ((ShopBestellung.storno_fehlversuche >= GRENZE_VERSUCHE)
+           & (ShopBestellung.storno_fehlversuch_am.is_(None)
+              | (ShopBestellung.storno_fehlversuch_am < grenze))),
+    ).execution_options(synchronize_session="fetch"))
     db.commit()
+    _raeume_von_der_seite_geloeschte(db)
     sdb.schreibe("DELETE FROM bestellstand WHERE zustand = 'storniert' AND nummer NOT IN "
                  "(SELECT nummer FROM bestellungen)")
+
+
+def _gibt_aufzuraeumen(db: Session) -> bool:
+    """Gibt es einen stornierten, nie bezahlten Beleg? Nur dann laeuft das Aufraeumen bei
+    ausgeschaltetem Takt - ohne ihn haette es nichts zu loeschen, und ab Werk fragte es
+    sonst jede Minute die Datenbank der Seite. Einer, dessen Stornomail noch aussteht,
+    zaehlt mit: Die eigene Frist laesst ihn stehen, die Seite kann ihn dennoch geloescht
+    haben."""
+    return db.scalars(select(ShopBestellung.nummer).where(
+        ShopBestellung.storniert_am.is_not(None),
+        ShopBestellung.bezahlt_am.is_(None)).limit(1)).first() is not None
+
+
+def _raeume_von_der_seite_geloeschte(db: Session) -> None:
+    """Stornierte, nie bezahlte Belege, deren Nummer die Seite nicht mehr fuehrt.
+
+    Die Bedingung steht EINMAL, in der Auswahl: "storniert und nie bezahlt" ist ein
+    Endzustand (``bestaetige_zahlung`` nimmt keine stornierte, und ein Storno wird nie
+    zurueckgenommen). Im Loeschsatz noch einmal verdeckte sie diese Auswahl.
+    """
+    nummern = list(db.scalars(select(ShopBestellung.nummer).where(
+        ShopBestellung.storniert_am.is_not(None),
+        ShopBestellung.bezahlt_am.is_(None))))
+    noch_da: set[str] = set()
+    for anfang in range(0, len(nummern), _NUMMERN_JE_ABFRAGE):
+        teil = nummern[anfang:anfang + _NUMMERN_JE_ABFRAGE]
+        werte = {"n" + str(i): nummer for i, nummer in enumerate(teil)}
+        zeilen = sdb.lies("SELECT nummer FROM bestellungen WHERE nummer IN ("
+                          + ", ".join(":" + schluessel for schluessel in werte) + ")",
+                          werte, grenze=len(teil))
+        noch_da.update(str(z.get("nummer") or "") for z in zeilen)
+    weg = [nummer for nummer in nummern if nummer not in noch_da]
+    if not weg:
+        return
+    db.execute(delete(ShopBestellung).where(ShopBestellung.nummer.in_(weg)))
+    db.commit()

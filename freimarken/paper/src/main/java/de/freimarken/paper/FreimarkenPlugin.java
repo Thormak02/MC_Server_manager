@@ -6,6 +6,7 @@ import de.freimarken.daten.MariaAnmeldungen;
 import de.freimarken.daten.MariaSpielernamen;
 import de.freimarken.daten.MariaVerknuepfungen;
 import de.freimarken.daten.MariaFreischaltungen;
+import de.freimarken.daten.MariaKosmetik;
 import de.freimarken.daten.MariaRundgang;
 import de.freimarken.daten.MariaBerufe;
 import de.freimarken.daten.Kassentabellen;
@@ -92,6 +93,10 @@ import de.freimarken.kern.SpeicherVerknuepfungen;
 import de.freimarken.kern.Verknuepfablage;
 import de.freimarken.kern.Freischaltablage;
 import de.freimarken.kern.SpeicherFreischaltungen;
+import de.freimarken.kern.Kosmetikablage;
+import de.freimarken.kern.Kosmetikart;
+import de.freimarken.kern.Kosmetikhaus;
+import de.freimarken.kern.SpeicherKosmetik;
 import de.freimarken.kern.Verknuepfung;
 import de.freimarken.kern.SpeicherRundgang;
 import de.freimarken.kern.SpeicherRaenge;
@@ -809,6 +814,60 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private Freischaltablage freischaltablage;
 
     /**
+     * Welche Kosmetik jemand gekauft und welche er angelegt hat [Plan 15 Zeile 18a].
+     *
+     * <p>Kein Zwischenspeicher: Gelesen wird beim Beitritt, beim Kauf und einmal je Takt
+     * fuer die Karte, und der Griff gegen den Doppelkauf gehoert an den
+     * Primaerschluessel und an keinen gemerkten Stand.
+     */
+    private Kosmetikablage kosmetikablage;
+
+    /**
+     * Was jeder Anwesende am Namen traegt - fuer Chat, Tabliste und Kopf [Plan 15 Zeile
+     * 18a, K5].
+     *
+     * <p>Gebaut in {@link #richteSpielzeitEin}, also NACH dem Kosmetikhaus: Dessen Meldung
+     * nach einem Kauf liest dieses Feld beim Aufruf. {@code null}, wenn der Start vorher
+     * abgebrochen ist - dann zeigt niemand etwas am Namen, und gekauft ist trotzdem.
+     */
+    private Kosmetikstand kosmetikstand;
+
+    /**
+     * Die Naht zum Haupt-Scoreboard fuer die Anzeige am Namen [Plan 15 Zeile 18a, R2].
+     *
+     * <p>Gebaut ganz am Anfang von {@link #onEnable} und dort gleich zum Fegen benutzt:
+     * Die Reste eines Absturzes gehen weg, BEVOR irgendein Teil des Starts abbrechen kann.
+     * Stand das Fegen erst in {@link #richteSpielzeitEin}, blieben die Teams nach einem
+     * Start, der an der Datenbank scheiterte, in der scoreboard.dat - und nach dem
+     * Entfernen des Plugins fuer immer. Ohne {@code load:} in der plugin.yml laeuft
+     * onEnable erst nach den Welten (POSTWORLD), und erst dann gibt es das
+     * Haupt-Scoreboard.
+     */
+    private Namensschild namensschild;
+
+    /**
+     * Das Beitrittsfeuerwerk [Plan 15 Zeile 18a, K6] - ein Feld, weil onDisable seine
+     * geplanten Zuendungen abbricht. Gebaut in {@link #richteSpielzeitEin}, neben dem
+     * Kosmetikstand, dessen Schnappschuss es beim Zuenden liest.
+     */
+    private Feuerwerkwache feuerwerkwache;
+
+    /**
+     * Die Karte der Freistaedte auf BlueMap [Plan 15 Zeile 18a, K7] - ein Feld, weil
+     * onDisable sie bei BlueMap abmeldet. {@code null} ohne Freistaedtewelt, ohne BlueMap
+     * oder wenn dessen Schnittstelle nicht passt; dann wird keine BlueMap-Klasse geladen.
+     */
+    private Kartenziel kartenziel;
+
+    /**
+     * Der Lauf, der die Freistaedte auf die Karte bringt - Mitfahrer des Spielzeittakts.
+     * Gebaut in {@link #richteKarteEin}, also VOR {@link #richteSpielzeitEin}; ein null
+     * dort ist ERLAUBT (keine Karte), und genau darum faellt ein vergessenes Feld nicht
+     * auf. Kosmetikwandel und Neuladen lesen das Feld beim Aufruf.
+     */
+    private Kartenlauf kartenlauf;
+
+    /**
      * Die Regel hinter {@code /verknuepfen} - EIN Exemplar fuer den Befehl und den
      * Tageslauf. Gebaut in {@link #richteSpielzeitEin}; {@code null}, wenn der Start
      * vorher abgebrochen ist.
@@ -1118,6 +1177,23 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     + " Protokoll laeuft nicht ueber log4j-core. Ein Gutscheincode, den"
                     + " ein Spieler tippt, kann dann im Klartext im Serverprotokoll"
                     + " stehen.");
+        }
+        // DIE RESTE EINES ABSTURZES, so frueh es geht [Plan 15 Zeile 18a, R2, K5-G4]: Unsere
+        // Teams stehen in der scoreboard.dat. Jeder Abbruch weiter unten liesse sie sonst
+        // stehen - und wird das Plugin danach entfernt, fegt sie niemand mehr. Gefegt wird
+        // nur das enge Muster. Ein Fehler hier haelt den Start nicht auf: Es geht um Titel,
+        // nicht um Geld.
+        namensschild = new Namensschild(
+                () -> getServer().getScoreboardManager().getMainScoreboard(), getLogger());
+        try {
+            getLogger().info("Kosmetik am Namen: " + namensschild.fegeReste() + " Team(s)"
+                    + " aus einem frueheren Lauf weggeraeumt.");
+        } catch (RuntimeException | LinkageError fehler) {
+            getLogger().severe("Kosmetik am Namen: Die Teams eines frueheren Laufs liessen"
+                    + " sich nicht wegfegen - " + fehler.getClass().getSimpleName() + ": "
+                    + fehler.getMessage() + ". Teams mit fmk_ und einem Spielernamen"
+                    + " koennen in der scoreboard.dat stehen; der naechste Start versucht"
+                    + " es erneut.");
         }
         saveDefaultConfig();
 
@@ -1462,6 +1538,37 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 (wer, gebraucht) -> aufstiegslauf == null
                         ? java.util.Map.of()
                         : aufstiegslauf.messeFuer(wer, gebraucht));
+        // DIE KOSMETIK [Plan 15 Zeile 18a]: gebaut aus DIESEM Muenzhaus - seine Goldkasse,
+        // seine Messung, seine Werte. Eine zweite Goldkasse oder Messung kann es so nicht
+        // geben (Tafel 31cv). Die Ablage steht seit richteAblageEin, in beiden
+        // Betriebsarten.
+        //
+        // DIE MELDUNG nach jedem Kauf, Anlegen und Ablegen: Spielerschmuck geht an die
+        // Anzeige am Namen. Das FELD wird beim Aufruf gelesen - der Kosmetikstand
+        // entsteht erst in richteSpielzeitEin, und ist er null (der Start brach davor
+        // ab), ist gekauft und angelegt trotzdem; es zeigt dann nur niemand etwas.
+        // Stadtschmuck meldet sich an die Karte der Freistaedte [K7] - auch hier das FELD
+        // beim Aufruf gelesen: Der Kartenlauf entsteht erst in richteKarteEin, und ohne
+        // Karte (keine Freistaedtewelt, kein BlueMap) ist er null.
+        //
+        // OHNE KARTE KEIN STADTSCHMUCK ZU KAUFEN [R3, K7-Fund 4]: Das Haus fragt bei jedem
+        // Kauf LIVE, ob die Karte angemeldet ist - das Feld beim Aufruf gelesen, denn
+        // BlueMap kommt mit seinem eigenen Start, und ohne BlueMap (oder nach einem
+        // LinkageError) bleibt kartenziel null. [R4] Und ob sie EINGESCHALTET ist: Mit
+        // karte.an: false nimmt der Lauf die Ebene von der Karte - die GELTENDEN Werte,
+        // also nach /freimarken neuladen die neuen.
+        Kosmetikhaus kosmetikhaus = new Kosmetikhaus(muenzhaus, kosmetikablage,
+                (traeger, art) -> {
+                    if (art.traeger() == Kosmetikart.Traeger.SPIELER
+                            && kosmetikstand != null) {
+                        kosmetikstand.erneuere(traeger);
+                    }
+                    if (art.traeger() == Kosmetikart.Traeger.STADT
+                            && kartenlauf != null) {
+                        kartenlauf.jetzt(false);
+                    }
+                }, uhr::instant, () -> Kartenziel.stadtschmuckSichtbar(
+                        wirtschaft.werte().muenzhaus().kosmetik().karte(), kartenziel));
         // DIE LOTTERIE [22.11.2026, Schritt 14]. Sie braucht beide Kassen: Das Los wird
         // in Mark bezahlt, ein Goldgewinn landet auf dem Goldkonto - und das muessen
         // zwei Kassen sein, weil pruefeWaehrung der Goldkasse fuer jeden Markgrund
@@ -1498,7 +1605,16 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 // Pruefung auf null faengt den Fall, dass der Start davor abgebrochen
                 // ist - dann zeigt /mark seine uebrigen Zeilen.
                 wer -> tagesbonus == null ? null : tagesbonus.standZeile(wer, sprache),
-                wechselbuch, muenzhaus, Vorratshand::fuer);
+                wechselbuch, muenzhaus, Vorratshand::fuer, kosmetikhaus,
+                // DIE FREISTADT AM STANDORT, fuer den Stadtschmuck. Das FELD wird beim
+                // Aufruf gelesen: Das Freistadtbuch entsteht erst in richteFreistaedteEin,
+                // lange nach diesen Befehlen, und ohne Freistaedtewelt gar nicht - dann
+                // steht niemand in einer Stadt. Der SCHLUESSEL der Welt und nicht ihr Name,
+                // wie beim Besuchslauf: Das Lager fuehrt die Welt unter ihrem Schluessel.
+                spieler -> freistadtbuch == null ? java.util.Optional.empty()
+                        : freistadtbuch.stadtAn(spieler.getWorld().key().asString(),
+                                spieler.getLocation().getBlockX(),
+                                spieler.getLocation().getBlockZ()));
         // Der Ladenschutz als ZWEITE Frage derselben Wache [Teil C] - nicht als zweite
         // Wache. Jene deckt fuenfzehn Ereignisarten ab, dreizehn davon ueber dasselbe
         // unterbinden(); eine zweite Liste liefe auseinander, und genau davor warnt ihre
@@ -1643,6 +1759,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Dann das Buch, und ERST DANN die Reise: Der Warpbefehl traegt einen Zweig
         // /warp freistadt <name>, und der braucht das Buch.
         richteFreistaedteEin();
+        // DIE KARTE DER FREISTAEDTE [K7] gleich danach: Sie braucht das Buch, und ihr Lauf
+        // muss stehen, bevor richteSpielzeitEin ihn dem Takt mitgibt (Tafel 31ai).
+        richteKarteEin();
         // NACH den Freistaedten, und die Reihenfolge ist hier ohne Zwang: Die beiden
         // Buecher wissen nichts voneinander. Sie steht trotzdem fest, damit das
         // Startprotokoll immer dieselbe Gestalt hat.
@@ -1674,7 +1793,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
         getLogger().info(Strafliste.rechenprobe(wirtschaft.werte().strafen()));
         getLogger().info(Einsichtsliste.rechenprobe(wirtschaft.werte().einsehen()));
         nenneGoldmark();
-        nennePostenOhneWort();
+        // Beim Start liest niemand ausser dem Protokoll mit.
+        nennePostenOhneWort(Audience.empty());
+        nenneVerwaisteKosmetik(Audience.empty());
         nenneUnlieferbarePosten();
         registriereBefehle();
 
@@ -1684,6 +1805,57 @@ public final class FreimarkenPlugin extends JavaPlugin {
 
         nenneNichtVorgenerierte();
         nenneSchlechteAnkunft();
+        // ZULETZT die Anzeige am Namen fuer alle, die schon da sind - nach einem
+        // Plugin-Neustart bei laufendem Server sind das alle Anwesenden, und ohne diese
+        // Zeile truegen sie ihren Schmuck erst nach dem naechsten Beitritt.
+        zeigeKosmetikAllen();
+    }
+
+    /**
+     * Setzt die Anzeige am Namen fuer jeden Anwesenden neu - am Ende des Starts und nach
+     * jedem Neuladen [Plan 15 Zeile 18a, K5].
+     *
+     * <p>Nach dem Neuladen setzt das auch zurueck, was abgeschaltet wurde: Ein Ort mit
+     * {@code false} unter {@code muenzhaus.kosmetik.anzeige} wird geleert, ein Posten, den
+     * die Datei nicht mehr kennt, verschwindet vom Namen.
+     */
+    private void zeigeKosmetikAllen() {
+        if (kosmetikstand == null) {
+            return;
+        }
+        int geschmueckt = kosmetikstand.alleErneuern();
+        getLogger().info("Kosmetik am Namen neu gesetzt: " + geschmueckt + " von "
+                + getServer().getOnlinePlayers().size() + " Anwesenden tragen etwas.");
+    }
+
+    /**
+     * Nennt jeden angelegten Posten, der nicht mehr zu sehen ist - beim Start und nach
+     * jedem Neuladen [Plan 15 Zeile 18a, K5].
+     *
+     * <p>Ein Posten, der aus der Datei verschwindet oder dort unter einer anderen Art
+     * steht, wird niemandem genommen; er ist nur unsichtbar. Ohne diese Zeile erfuehre
+     * der Betreiber davon erst von einem Spieler, der seinen Titel vermisst. Welche Posten
+     * genannt werden, rechnet {@link Kosmetikstand#verwaisteZeilen} - mit derselben Frage,
+     * die die Anzeige stellt.
+     *
+     * @param empfaenger wer neu geladen hat und die Zeilen auch lesen soll; beim Start
+     *                   {@link Audience#empty()}
+     */
+    private void nenneVerwaisteKosmetik(Audience empfaenger) {
+        List<String> zeilen;
+        try {
+            zeilen = Kosmetikstand.verwaisteZeilen(kosmetikablage.angelegtJePosten(),
+                    wirtschaft.werte().muenzhaus().kosmetik());
+        } catch (RuntimeException fehler) {
+            zeilen = List.of("Kosmetik: welche Posten angelegt sind, liess sich nicht"
+                    + " lesen - " + fehler.getClass().getSimpleName() + ": "
+                    + fehler.getMessage() + ". Ob einer verwaist ist, sagt erst der"
+                    + " naechste Start oder das naechste Neuladen.");
+        }
+        for (String zeile : zeilen) {
+            getLogger().warning(zeile);
+            empfaenger.sendMessage(Component.text(zeile, NamedTextColor.RED));
+        }
     }
 
     /**
@@ -1850,6 +2022,60 @@ public final class FreimarkenPlugin extends JavaPlugin {
         if (blockwache != null) {
             blockwache.beende();
             blockwache = null;
+        }
+        // Die geplanten Beitrittsfeuerwerke [Plan 15 Zeile 18a, K6]: abbrechen, bevor der
+        // Kosmetikstand leer ist - eine Zuendung danach fragte einen Stand, den es nicht
+        // mehr gibt. Im Fang, aus demselben Grund wie darunter.
+        if (feuerwerkwache != null) {
+            try {
+                getLogger().info("Beitrittsfeuerwerk: " + feuerwerkwache.beende()
+                        + " geplante Zuendung(en) abgebrochen.");
+            } catch (RuntimeException | LinkageError fehler) {
+                getLogger().severe("Die geplanten Beitrittsfeuerwerke liessen sich beim"
+                        + " Abschalten nicht abbrechen - " + fehler.getClass().getSimpleName()
+                        + ": " + fehler.getMessage() + ". Bukkit bricht die Aufgaben des"
+                        + " Plugins ohnehin ab.");
+            }
+            feuerwerkwache = null;
+        }
+        // Die Anzeige am Namen, ebenfalls VOR datenbank.close() [Plan 15 Zeile 18a]: Jeder
+        // Anwesende wird zurueckgesetzt, und jedes unserer Teams verlaesst das
+        // Haupt-Scoreboard. PFLICHT, denn jenes steht in der scoreboard.dat - ohne diese
+        // Zeilen truege ein Spieler nach dem Entfernen des Plugins seinen Titel fuer immer.
+        //
+        // IM FANG [R2, K5-G4]: Wirft ein Bukkit-Aufruf darin - auch ein LinkageError nach
+        // einem Jar-Tausch -, muessen das Schliessen der Datenbank und das Abnehmen des
+        // Befehlsfilters darunter trotzdem laufen. Die Teams fegt dann der naechste Start.
+        if (kosmetikstand != null) {
+            try {
+                int geraeumt = kosmetikstand.beende();
+                getLogger().info("Kosmetik am Namen abgebaut: " + geraeumt + " Team(s)"
+                        + " weggeraeumt.");
+            } catch (RuntimeException | LinkageError fehler) {
+                getLogger().severe("Kosmetik am Namen liess sich beim Abschalten nicht"
+                        + " abbauen - " + fehler.getClass().getSimpleName() + ": "
+                        + fehler.getMessage() + ". Teams mit fmk_ und einem Spielernamen"
+                        + " koennen in der scoreboard.dat stehen; der naechste Start fegt"
+                        + " sie weg.");
+            }
+            kosmetikstand = null;
+        }
+        // Die Karte der Freistaedte [K7]: bei BlueMap abmelden und die Ebene wegnehmen.
+        // PFLICHT, denn BlueMap ruft angemeldete Rueckrufe bei jedem eigenen Neustart -
+        // nach dem Abschalten riefe es in ein Plugin, das keine Aufgabe mehr planen darf.
+        // Im Fang, aus demselben Grund wie darueber: Das Schliessen der Datenbank darunter
+        // muss trotzdem laufen.
+        kartenlauf = null;
+        if (kartenziel != null) {
+            try {
+                kartenziel.beende();
+            } catch (RuntimeException | LinkageError fehler) {
+                getLogger().severe("Die Karte der Freistaedte liess sich beim Abschalten"
+                        + " nicht bei BlueMap abmelden - " + fehler.getClass().getSimpleName()
+                        + ": " + fehler.getMessage() + ". Ein Neustart des Servers raeumt"
+                        + " die Ebene; bis dahin kann sie stehen bleiben.");
+            }
+            kartenziel = null;
         }
         if (datenbank != null) {
             datenbank.close();
@@ -2051,6 +2277,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // (siehe Spielername.kennung). Vorhandene Zeilen bleiben unberuehrt.
         namenswache.trageNach(java.util.Arrays.asList(getServer().getOfflinePlayers()));
 
+        // KEIN GUTSCHEINCODE IM CHAT [Punkt 33, Entscheidung des Betreibers vom
+        // 01.12.2026]: Ohne Schraegstrich getippt ist der Code eine Chatzeile, und die
+        // lesen alle - der Befehlsfilter sieht nur Befehlszeilen. Dazu die Befehle, die
+        // an viele senden (gutschein.wache-befehle, neuladbar): /me CODE loest kein
+        // Chatereignis aus. VOR der Strafwache angemeldet: Beide hoeren auf LOWEST, und
+        // so bricht diese zuerst ab. IMMER angemeldet, ohne Schalter: Ein verkaufter
+        // Gutschein gilt auch bei geschlossenem Shop.
+        getServer().getPluginManager().registerEvents(
+                new Gutscheinwache(sprache, () -> wirtschaft.werte().gutschein()), this);
         // OHNE DIESE ZEILE IST TEIL B UNSICHTBAR WIRKUNGSLOS. Der Kern prueft die
         // Rechte, die Ablage haelt die Strafe, /bannliste zeigt sie - und ein
         // gebannter Spieler kommt herein, ein stummgeschalteter schreibt weiter.
@@ -2067,6 +2302,55 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 () -> wirtschaft.werte().zeit().zone(), Spielername::von,
                 uhr::instant, getLogger());
         getServer().getPluginManager().registerEvents(strafwache, this);
+
+        // DIE ANZEIGE AM NAMEN [Plan 15 Zeile 18a, K5] - Titel und Farben in Chat,
+        // Tabliste und ueber dem Kopf. OHNE DIESE ZEILEN ist jeder Kosmetikkauf eine
+        // Buchung ohne Wirkung: gekauft, angelegt, und niemand sieht etwas.
+        //
+        // Das Team steht auf dem HAUPT-Scoreboard: Eigene Scoreboards je Spieler
+        // verdraengten die Seitenleisten anderer Plugins. Weil das Haupt-Scoreboard in der
+        // scoreboard.dat gespeichert wird, hat der Start die Reste eines Absturzes schon
+        // ganz am Anfang von onEnable weggefegt - nur Teams mit genau unserem Muster, und
+        // mit DEMSELBEN Namensschild, das hier weiterarbeitet.
+        //
+        // Die Chatwache hoert auf HIGH, also NACH der Strafwache und der Gutscheinwache
+        // (beide LOWEST), und nur fuer Zeilen, die keine abgesagt hat. IMMER angemeldet:
+        // Ein Neuladen schaltet die Orte ueber anzeige: um, ohne Neustart.
+        kosmetikstand = new Kosmetikstand(kosmetikablage,
+                () -> wirtschaft.werte().muenzhaus().kosmetik(), sprache, namensschild,
+                getServer()::getPlayer, () -> getServer().getOnlinePlayers(), getLogger());
+        getServer().getPluginManager().registerEvents(new Kosmetikwache(kosmetikstand),
+                this);
+        getServer().getPluginManager().registerEvents(new Chatwache(kosmetikstand,
+                () -> wirtschaft.werte().muenzhaus().kosmetik().anzeige(), sprache,
+                getLogger()), this);
+        getLogger().info("Kosmetik am Namen: Chat, Tabliste und Kopf angemeldet.");
+
+        // LAUFSPUR UND BEITRITTSFEUERWERK [Plan 15 Zeile 18a, K6]. OHNE DIESE ZEILEN ist
+        // jeder Kauf einer Spur oder eines Feuerwerks eine Buchung ohne Wirkung.
+        //
+        // Beide lesen den Schnappschuss des Kosmetikstands und nie die Ablage. Die Welten
+        // stehen in der config.yml als NAME und werden mit weltschluessel umgerechnet - die
+        // Welt traegt ihren Schluessel, und ein Vergleich von Name und Schluessel traefe
+        // nie. Die Spur zaehlt mit einer stetigen Uhr, die nicht zurueckspringt.
+        //
+        // Dieselbe Marke fuer Hand und Wache: Die Hand schreibt sie an jede Rakete, die
+        // Wache erkennt daran deren Schaden und bricht ihn auf LOWEST ab - bevor der
+        // Countdown von /warp oder der Schutz der Ruestungsstaender ihn sieht. IMMER
+        // angemeldet: Ein Neuladen schaltet Welten und Drosseln ohne Neustart.
+        NamespacedKey feuerwerksmarke = new NamespacedKey(this, Feuerwerkwache.MARKE);
+        Effekthand effekthand = Effekthand.ueberBukkit(feuerwerksmarke);
+        getServer().getPluginManager().registerEvents(new Spurwache(kosmetikstand,
+                () -> wirtschaft.werte().muenzhaus().kosmetik().spur(), effekthand,
+                this::weltschluessel, () -> System.nanoTime() / 1_000_000L, getLogger()),
+                this);
+        feuerwerkwache = new Feuerwerkwache(kosmetikstand,
+                () -> wirtschaft.werte().muenzhaus().kosmetik().feuerwerk(), effekthand,
+                this::weltschluessel,
+                (ticks, was) -> getServer().getScheduler().runTaskLater(this, was, ticks)::cancel,
+                uhr::instant, getServer()::getPlayer, feuerwerksmarke, getLogger());
+        getServer().getPluginManager().registerEvents(feuerwerkwache, this);
+        getLogger().info("Kosmetik: Laufspur und Beitrittsfeuerwerk angemeldet.");
 
         // OHNE DIESE ZEILE WAERE DIE EINSICHT EIN NEHMRECHT [Teil D]. Die drei Naehte
         // oben oeffnen fremde Behaelter; diese Wache ist die andere Haelfte von Plan
@@ -2112,7 +2396,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // dann gesetzt; die Reihenfolge sichert 31ai.
         spielzeitwache = new Spielzeitwache(this, buch, bonuswache, rangwache, mietwache,
                 blockraeumung, truhenlauf, besuchslauf, verfallslauf,
-                ladengebuehrlauf, wettbewerbswache, verknuepfraeumung,
+                ladengebuehrlauf, wettbewerbswache, verknuepfraeumung, kartenlauf,
                 wirtschaft, getLogger());
         getServer().getPluginManager().registerEvents(spielzeitwache, this);
         spielzeitwache.starte();
@@ -2407,6 +2691,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // fuer den Manager unsichtbar: Er liest den Beleg aus der Datenbank und
             // saehe keinen. Die Warnung darunter sagt es.
             freischaltablage = new SpeicherFreischaltungen();
+            // Die Kosmetik [Plan 15 Zeile 18a] - fluechtig, und das ist gekaufte Ware,
+            // die nach dem Neustart weg ist. Die Goldmark, mit der sie bezahlt wurde,
+            // ist es ohne Datenbank aber ebenso; die erste Warnung darunter sagt es fuer
+            // alle Guthaben zusammen.
+            kosmetikablage = new SpeicherKosmetik();
             // Der Rundgangsfortschritt - fluechtig. Leichter zu verkraften als die
             // Anmeldung: Verloren ist kein Nachweis, sondern ein Weg, den man noch
             // einmal gehen kann. Wer den Rundgang als Rangbedingung gesetzt hat, sollte
@@ -2547,6 +2836,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // das Einloesen ist ein UPDATE mit Zeilenzahl - beides gehoert an die
             // Datenbank und an keinen gemerkten Stand [Plan 12b.7].
             freischaltablage = new MariaFreischaltungen(datenbank);
+            // KEIN Zwischenspeicher: Der Doppelkauf prallt am Primaerschluessel ab und
+            // das Anlegen ohne Besitz am Fremdschluessel - beides gehoert an die
+            // Datenbank. Gelesen wird beim Beitritt, beim Kauf und je Takt fuer die
+            // Karte [Plan 15 Zeile 18a].
+            kosmetikablage = new MariaKosmetik(datenbank);
             // KEIN Zwischenspeicher: eine Abfrage auf den Hauptschluessel, und nur
             // solange der Spieler in einem Stationsbereich steht.
             rundgangsablage = new MariaRundgang(datenbank);
@@ -3701,7 +3995,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     ergebnis = Freischaltung.gold(freischaltablage, goldkasse,
                             Spielername::istBekannt, bestellung, spieler, goldmark,
                             uhr.instant());
-                } catch (RuntimeException stoerung) {
+                } catch (RuntimeException | LinkageError stoerung) {
                     gestoert(empfaenger, wer, bestellung, stoerung);
                     return;
                 }
@@ -3715,7 +4009,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 try {
                     ergebnis = Freischaltung.gutschein(freischaltablage, bestellung,
                             codeHash, goldmark, uhr.instant());
-                } catch (RuntimeException stoerung) {
+                } catch (RuntimeException | LinkageError stoerung) {
                     gestoert(empfaenger, wer, bestellung, stoerung);
                     return;
                 }
@@ -3742,9 +4036,17 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         NamedTextColor.RED));
             }
 
-            /** Die Ablage hat beim BELEGEN geworfen - nichts geschrieben, nichts gebucht. */
+            /**
+             * Die Ablage hat beim BELEGEN geworfen - nichts geschrieben, nichts gebucht.
+             *
+             * <p>Auch ein {@code LinkageError} (eine Klasse, die nach einem Austausch
+             * der Jar nicht mehr zu laden ist) kommt hierher und nicht aus dem Befehl
+             * heraus - wie bei {@code /gutschein}: Der Manager liest eine Antwort, und
+             * im Protokoll steht die Bestellung neben dem Stapel. Ein Wurf NACH dem
+             * Beleg ist {@code BELEG_OHNE_GOLD} und kommt gar nicht bis hier.
+             */
             private void gestoert(Audience empfaenger, String wer, String bestellung,
-                                  RuntimeException stoerung) {
+                                  Throwable stoerung) {
                 getLogger().log(Level.SEVERE, "Freischaltung GESCHEITERT: " + wer
                         + " wollte " + bestellung + " freischalten - die Ablage antwortet"
                         + " nicht. Es ist NICHTS freigeschaltet und nichts gebucht.",
@@ -3834,6 +4136,23 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // worden, der sie nicht betrifft.
         wirtschaftAntwort(empfaenger, wer);
         sprachAntwort(empfaenger, wer);
+        // ERST NACH BEIDEN: Ein neuer Posten kommt mit der Wirtschaft, seine Zeile mit der
+        // Sprache - ob sie zusammenpassen, ist erst jetzt zu sagen. Derselbe Stand auf
+        // einem zweiten Weg: Beim Start fragt onEnable dasselbe, und ohne diese Zeile sagte
+        // es nach einem Neuladen niemand bis zum naechsten Neustart - und am Namen eines
+        // Spielers stuende ein Pfad.
+        nennePostenOhneWort(empfaenger);
+        // Dieselbe Folge fuer angelegte Posten, die die Datei nicht mehr so kennt - und
+        // danach die Anzeige am Namen, mit den neuen Posten, Saetzen und Schaltern. Ohne
+        // diese Zeile truege jeder Anwesende bis zum naechsten Beitritt den alten Stand.
+        nenneVerwaisteKosmetik(empfaenger);
+        zeigeKosmetikAllen();
+        // Und die Karte der Freistaedte [K7], ERZWUNGEN: Ein Neuladen kann Saetze, Farben,
+        // Deckkraft und den Schalter an geaendert haben. Der Lauf faengt seine Fehler
+        // selbst - ein Neuladen scheitert nie an der Karte.
+        if (kartenlauf != null) {
+            kartenlauf.jetzt(true);
+        }
     }
 
     /**
@@ -4235,7 +4554,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 Feldgrenze.wirksameKante(stadtfelder.plan(), angabe.kante(),
                         welt.getWorldBorder().getSize(), false));
         freistadtbuch = new Freistadtbuch(grenze, lager, kasse, stadtkasse,
-                warpverzeichnis, wirtschaft);
+                warpverzeichnis, wirtschaft, kosmetikablage);
         // DER BESUCHSSTEMPEL [Plan 16, Teil E4], und er entsteht HIER und nicht in
         // richteSpielzeitEin: Dort gibt es das Freistadtbuch nicht, und ein zweites
         // waere eine zweite Rechnung darueber, wo ein Feld liegt. Der Minutentakt
@@ -4328,6 +4647,63 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 + grenze.staedteZahl() + " Staedte, davon "
                 + (gegruendet < 0 ? "UNBEKANNT VIELE (die Ablage antwortete nicht)"
                         : gegruendet + " gegruendet") + ".");
+    }
+
+    /**
+     * Die Freistaedte auf der Karte (BlueMap) [Plan 15 Zeile 18a, K7].
+     *
+     * <p><b>Nur mit Freistadtbuch und nur, wenn BlueMap laeuft</b> - sonst wird keine
+     * BlueMap-Klasse geladen, und der Start sagt in einer Zeile, dass Stadtschmuck dann
+     * nicht zu kaufen ist: Das Kosmetikhaus fragt {@code kartenziel} bei jedem Kauf
+     * [R3, K7-Fund 4]. Die {@code softdepend} in der plugin.yml sorgt dafuer, dass BlueMap
+     * vor uns startet.
+     *
+     * <p><b>Gefangen wird auch {@link LinkageError}</b>: Eine BlueMap-Fassung mit anderer
+     * Schnittstelle wirft beim ersten Griff nicht eine Ausnahme, sondern einen Fehler der
+     * JVM. Ohne diesen Fang risse er den ganzen Start mit - Freistaedte, Reisen, Spielzeit
+     * und alle Befehle - fuer eine Karte.
+     *
+     * <p>Der Lauf entsteht nur MIT Ziel: Ohne Karte gibt es nichts zu vergleichen, und der
+     * Takt bekommt ein null, das dort erlaubt ist.
+     */
+    private void richteKarteEin() {
+        if (freistadtbuch == null) {
+            // richteFreistaedteEin hat schon gesagt, warum es keine Freistaedte gibt.
+            return;
+        }
+        if (!getServer().getPluginManager().isPluginEnabled("BlueMap")) {
+            getLogger().info("Karte: BlueMap fehlt - Stadtfarben und Banner sind hier nicht"
+                    + " zu kaufen; schon gekaufte lassen sich weiter anlegen.");
+            return;
+        }
+        try {
+            kartenziel = Stadtkarte.melde(this, welten.get(freistadtwelt),
+                    () -> getServer().getScheduler().runTask(this, () -> {
+                        if (kartenlauf != null) {
+                            kartenlauf.jetzt(true);
+                        }
+                    }));
+        } catch (LinkageError | RuntimeException fehler) {
+            getLogger().severe("Karte: BlueMap laeuft, aber seine Schnittstelle passt nicht"
+                    + " zu diesem Plugin - " + fehler.getClass().getSimpleName() + ": "
+                    + fehler.getMessage() + ". Die Freistaedte erscheinen in diesem Lauf"
+                    + " nicht auf der Karte, und Stadtschmuck ist nicht zu kaufen;"
+                    + " gekaufter bleibt gekauft. Die passende BlueMap-Fassung steht in"
+                    + " deploy/bluemap/karte.yml.");
+            return;
+        }
+        kartenlauf = new Kartenlauf(freistadtbuch, kosmetikablage,
+                () -> wirtschaft.werte().muenzhaus().kosmetik(), sprache, kartenziel,
+                weltschluessel(freistadtwelt), getLogger());
+        getLogger().info("Karte: Freistaedte auf BlueMap angemeldet (Ebene \""
+                + sprache.wort(KosmetikSatz.KARTE_EBENE, Einsatz.keine()) + "\", "
+                + (wirtschaft.werte().muenzhaus().kosmetik().karte().an() ? "an"
+                        : "AUS - muenzhaus.kosmetik.karte.an ist false, Stadtschmuck ist"
+                                + " darum nicht zu kaufen")
+                + "). Geschrieben wird nach jedem Start von BlueMap, nach Kauf und Anlegen"
+                + " von Stadtschmuck, nach /freimarken neuladen und im Takt, wenn sich"
+                + " etwas geaendert hat. Laeuft BlueMap auf einem anderen Server, bleibt die"
+                + " Ebene leer.");
     }
 
     /**
@@ -5318,23 +5694,30 @@ public final class FreimarkenPlugin extends JavaPlugin {
      *
      * <p>Hier und nicht in {@link Muenzliste}: Der Leser kennt die {@code config.yml}, und
      * ob es ein WORT gibt, weiss nur der Sprachstand.
+     *
+     * <p>Auch die KOSMETIK [Plan 15 Zeile 18a]: Sie benutzt dieselbe Familie, und beim
+     * Titel ist das Wort der Titel selbst. Welche Posten genannt werden, rechnet
+     * {@link Muenzname#ohneWort} - dort erreicht sie eine Probe.
+     *
+     * <p>UND NACH JEDEM NEULADEN: Ein Posten gilt sofort, und ohne die Pruefung dort
+     * erfuehre der Betreiber erst beim Neustart, dass ein Wort fehlt.
+     *
+     * @param empfaenger wer neu geladen hat und die Zeile auch lesen soll; beim Start
+     *                   {@link Audience#empty()} - dort steht sie im Protokoll
      */
-    private void nennePostenOhneWort() {
-        List<String> ohneWort = new ArrayList<>();
-        for (String schluessel : wirtschaft.werte().muenzhaus().schluessel()) {
-            if (!sprachstand.buch().saetze()
-                    .containsKey(new Muenzname(schluessel).pfad())) {
-                ohneWort.add(schluessel);
-            }
-        }
+    private void nennePostenOhneWort(Audience empfaenger) {
+        List<String> ohneWort = Muenzname.ohneWort(wirtschaft.werte().muenzhaus(),
+                pfad -> sprachstand.buch().saetze().containsKey(pfad));
         if (ohneWort.isEmpty()) {
             return;
         }
-        getLogger().severe("Zu " + ohneWort.size() + " Katalogposten gibt es kein Wort: "
+        String zeile = "Zu " + ohneWort.size() + " Muenzhausposten gibt es kein Wort: "
                 + String.join(", ", ohneWort) + ". In der Sprachdatei fehlt je Zeile "
                 + Muenzname.VORSILBE + "<name> - sprache-vorlage.yml zeigt, wie sie"
                 + " aussieht. Kaufen laesst sich der Posten weiter; in der Tafel steht"
-                + " bis dahin sein Pfad.");
+                + " bis dahin sein Pfad.";
+        getLogger().severe(zeile);
+        empfaenger.sendMessage(Component.text(zeile, NamedTextColor.RED));
     }
 
     /**

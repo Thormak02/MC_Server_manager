@@ -16,6 +16,7 @@ import de.freimarken.kern.Grundstuecksbuch;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.SpeicherGrundstuecke;
 import de.freimarken.kern.SpeicherKasse;
+import de.freimarken.kern.SpeicherKosmetik;
 import de.freimarken.kern.SpeicherLager;
 import de.freimarken.kern.Stadtfeldplan;
 import de.freimarken.kern.Stadtkasse;
@@ -63,6 +64,27 @@ class FreistadtBefehlTest {
 
     private Stadtkasse stadtkasse;
 
+    /**
+     * Die Kosmetik der Staedte - je Probe frisch, und wie die Staedtekasse EINMAL je Probe:
+     * Jeder probe()-Aufruf baut das Buch neu, der Schmuck muss dazwischen liegen bleiben.
+     */
+    private de.freimarken.kern.Kosmetikablage kosmetik;
+
+    /**
+     * Die Kasse, die Buch und Befehle bekommen - ab Werk {@link #kasse} selbst. Eine Probe,
+     * die das Auszahlen werfen lassen will, setzt einen Stellvertreter davor [R2].
+     */
+    private de.freimarken.kern.Kasse kasseImBuch;
+
+    /**
+     * Das Lager, das das Freistadtbuch bekommt - ab Werk {@link #lager} selbst. Eine Probe,
+     * die das Entfernen werfen lassen will, setzt einen Stellvertreter davor [R3].
+     */
+    private de.freimarken.kern.BesitzLager lagerImBuch;
+
+    /** Die Grundstuecke, die das Freistadtbuch bekommt - ab Werk keine [R3]. */
+    private de.freimarken.kern.Grundstuecksablage grundstueckeImBuch;
+
     @BeforeAll
     static void serverStellen() {
         Serverprobe.einmalSetzen();
@@ -76,6 +98,7 @@ class FreistadtBefehlTest {
         // stehen, haenge eine Probe am Erfolg der Probe vor ihr.
         Serverprobe.niemandMehrDa();
         kasse = new SpeicherKasse(1_000_000L, UHR);
+        kasseImBuch = kasse;
         // DIE STAEDTEKASSE EINMAL JE PROBE und nicht je probe()-Aufruf [Teil E1]:
         // Jeder Aufruf baut Buch und Befehle neu, aber das GELD muss dazwischen
         // liegen bleiben. Mit einer Kasse im Aufruf waere jede Kassenprobe gruen,
@@ -84,8 +107,11 @@ class FreistadtBefehlTest {
         // Ohne Startguthaben, sonst wirft Stadtkasse schon im Konstruktor.
         staedtekasse = new SpeicherKasse(0L, UHR);
         stadtkasse = new Stadtkasse(staedtekasse);
+        kosmetik = new SpeicherKosmetik();
         lager = new SpeicherLager();
+        lagerImBuch = lager;
         grundstuecke = new SpeicherGrundstuecke();
+        grundstueckeImBuch = null;
         absteckbuch = new Absteckbuch();
         anna = new Spielerprobe("Anna", Spielerprobe.kennungAus(1),
                 FreistadtBefehle.RECHT, FreistadtBefehle.RECHT_GRUENDEN,
@@ -101,13 +127,18 @@ class FreistadtBefehlTest {
     }
 
     private Befehlsprobe probe(Wirtschaftsstand stand, String weltschluessel) {
-        Freistadtbuch buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager, kasse,
-                stadtkasse,
-                Warpverzeichnis.ausWelten(List.of("kornmark", "freistaedte")), stand);
+        Freistadtbuch buch = new Freistadtbuch(Feldgrenze.freistaedte(), lagerImBuch,
+                kasseImBuch, stadtkasse,
+                Warpverzeichnis.ausWelten(List.of("kornmark", "freistaedte")), stand,
+                kosmetik);
+        if (grundstueckeImBuch != null) {
+            buch.gibGrundstuecke(grundstueckeImBuch);
+        }
         // Das Grundstuecksbuch und die Absteckung kommen mit [Teil C2]. Beide hier
         // aus derselben Geometrie wie das Freistadtbuch - zwei waeren zwei Rechnungen
         // darueber, wo ein Feld liegt.
-        var befehle = new FreistadtBefehle(buch, kasse, Sprachprobe.spracheAusDemJar(),
+        var befehle = new FreistadtBefehle(buch, kasseImBuch,
+                Sprachprobe.spracheAusDemJar(),
                 weltschluessel, () -> stand.werte().freistaedte().hoechstzahl(),
                 () -> stand.werte().rangWerbung(),
                 new Grundstuecksbuch(Feldgrenze.freistaedte(), lager, grundstuecke,
@@ -330,6 +361,650 @@ class FreistadtBefehlTest {
                 gelesen().get(0));
         assertTrue(lager.besitzIn(WELT, Art.FREISTADT).isEmpty());
         assertEquals(1_000_000L, kasse.guthaben(anna.kennung()));
+    }
+
+    @Test
+    @DisplayName("Laesst sich der Schmuck einer beendeten Stadt nicht raeumen, steht der FEHLERTYP im Protokoll - beim Aufgeben UND beim Raeumen")
+    void schmuckfehlerImProtokoll() throws CommandSyntaxException {
+        // Der Kern faengt den Fehler, damit das Geld danach ankommt, und gibt ihn im
+        // Entscheid heraus - geschrieben wird er hier. Beide Wege zum Ende muessen es tun.
+        // Ein NoClassDefFoundError ist die ausgetauschte Jar und darf nicht wie eine
+        // Netzstoerung aussehen. Die letzte Runde ist die Gegenrichtung: ohne Wurf keine
+        // Warnung.
+        String[][] wege = {
+                {"freistadt aufgeben bestaetigen", "wirft"},
+                {"freistadt raeumen annastadt bestaetigen", "wirft"},
+                {"freistadt aufgeben bestaetigen", "still"}};
+        for (String[] weg : wege) {
+            vorher();
+            anna = new Spielerprobe("Anna", Spielerprobe.kennungAus(1),
+                    FreistadtBefehle.RECHT, FreistadtBefehle.RECHT_GRUENDEN,
+                    FreistadtBefehle.RECHT_AUFGEBEN, FreistadtBefehle.RECHT_RAEUMEN)
+                    .inWelt(Serverprobe.welt(WELT));
+            de.freimarken.kern.Kosmetikattrappe attrappe =
+                    new de.freimarken.kern.Kosmetikattrappe();
+            kosmetik = attrappe;
+            Parzelle stadt = annastadtMitAnnaDarin();
+            if (weg[1].equals("wirft")) {
+                attrappe.wirft(de.freimarken.kern.Kosmetikattrappe.Methode.BEENDE_STADT,
+                        new NoClassDefFoundError("Probe"));
+            }
+            List<java.util.logging.LogRecord> zeilen = new java.util.ArrayList<>();
+            java.util.logging.Handler faenger = new java.util.logging.Handler() {
+                @Override
+                public void publish(java.util.logging.LogRecord satz) {
+                    zeilen.add(satz);
+                }
+
+                @Override
+                public void flush() {
+                }
+
+                @Override
+                public void close() {
+                }
+            };
+            Logger protokoll = Logger.getLogger("FreistadtBefehlTest");
+            protokoll.addHandler(faenger);
+            long guthabenVorher = kasse.guthaben(anna.kennung());
+            try {
+                probe().tippe(weg[0], anna);
+            } finally {
+                protokoll.removeHandler(faenger);
+            }
+
+            assertEquals(List.of("beendeStadt " + stadt.kasse()), attrappe.schreibzugriffe(),
+                    "geraeumt werden sollte - sonst prueft diese Probe nichts: " + weg[0]);
+            assertTrue(lager.besitzIn(WELT, Art.FREISTADT).isEmpty(), "die Stadt ist weg");
+            assertEquals(guthabenVorher + PREIS / 2, kasse.guthaben(anna.kennung()),
+                    "und die Erstattung kam an - " + weg[0]);
+            List<String> warnungen = zeilen.stream()
+                    .filter(satz -> satz.getLevel() == java.util.logging.Level.WARNING)
+                    .map(java.util.logging.LogRecord::getMessage).toList();
+            if (weg[1].equals("still")) {
+                assertEquals(List.of(), warnungen, "ohne Wurf keine Warnung");
+                continue;
+            }
+            assertEquals(1, warnungen.size(), weg[0] + ": " + warnungen);
+            assertTrue(warnungen.get(0).contains("NoClassDefFoundError: Probe"),
+                    "der Fehlertyp: " + warnungen.get(0));
+            assertTrue(warnungen.get(0).contains("annastadt"), warnungen.get(0));
+            assertTrue(warnungen.get(0).contains(stadt.kasse().toString()),
+                    "die Kasse, damit es von Hand zu raeumen ist: " + warnungen.get(0));
+        }
+    }
+
+    @Test
+    @DisplayName("Haengt das Geld einer beendeten Stadt, sagt eine SEVERE-Zeile, was ankam, wo das Kassengeld liegt und was von Hand gutzuschreiben ist - der Spieler liest nur das Ausstehende; beim Aufgeben UND beim Raeumen")
+    void geldHaengtImProtokoll() throws CommandSyntaxException {
+        // [R2, R1-G1] Der Satz an den Spieler sagt "der Betrag steht im Serverprotokoll" -
+        // bis R2 stand dort nichts, weder Betrag noch Besitzer noch Fehler. Beide Wege zum
+        // Ende muessen die Zeile schreiben. Ein NoClassDefFoundError ist die ausgetauschte
+        // Jar und darf nicht wie eine Netzstoerung aussehen.
+        //
+        // [R3, R2-Fund 1] Seit "Erstattung zuerst" ist jeder Fehler der Kassenseite ein
+        // Teilfall. Der Spieler liest nur, was AUSSTEHT, und die Zeile sagt, wo das
+        // Kassengeld liegt. EIGENE Werte - 300.000 Mark Gruendung, 40 Prozent Erstattung,
+        // also 120.000 -, damit die Betraege Literale sind. Die letzte Runde ist die
+        // Gegenrichtung: Kommt das Geld an, gibt es keine SEVERE-Zeile.
+        Wirtschaftsstand eigen = new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitFreistaedten(
+                Freistadtwerte.VORGABE.mitGruendungspreis(300_000L).mitErstattung(40)));
+        String[][] wege = {
+                {"freistadt aufgeben bestaetigen", "erstattung-wirft"},
+                {"freistadt raeumen annastadt bestaetigen", "erstattung-wirft"},
+                {"freistadt aufgeben bestaetigen", "kasse-sagt-nein"},
+                {"freistadt aufgeben bestaetigen", "gutschrift-wirft"},
+                {"freistadt aufgeben bestaetigen", "still"}};
+        for (String[] weg : wege) {
+            vorher();
+            anna = new Spielerprobe("Anna", Spielerprobe.kennungAus(1),
+                    FreistadtBefehle.RECHT, FreistadtBefehle.RECHT_GRUENDEN,
+                    FreistadtBefehle.RECHT_AUFGEBEN, FreistadtBefehle.RECHT_RAEUMEN)
+                    .inWelt(Serverprobe.welt(WELT));
+            boolean[] scharf = {false};
+            SpeicherKasse echte = kasse;
+            kasseImBuch = (de.freimarken.kern.Kasse) java.lang.reflect.Proxy.newProxyInstance(
+                    de.freimarken.kern.Kasse.class.getClassLoader(),
+                    new Class<?>[] {de.freimarken.kern.Kasse.class},
+                    (stellvertreter, methode, werte) -> {
+                        if (scharf[0] && methode.getName().equals("gutschreiben")
+                                && ((weg[1].equals("erstattung-wirft")
+                                && werte[2] == Buchungsgrund.FREISTADT_AUFGEGEBEN)
+                                || (weg[1].equals("gutschrift-wirft")
+                                && werte[2] == Buchungsgrund.STADTKASSE_AUSGEZAHLT))) {
+                            throw new NoClassDefFoundError("Probe");
+                        }
+                        try {
+                            return methode.invoke(echte, werte);
+                        } catch (java.lang.reflect.InvocationTargetException fehler) {
+                            throw fehler.getCause();
+                        }
+                    });
+            SpeicherKasse staedte = staedtekasse;
+            stadtkasse = new Stadtkasse((de.freimarken.kern.Kasse)
+                    java.lang.reflect.Proxy.newProxyInstance(
+                            de.freimarken.kern.Kasse.class.getClassLoader(),
+                            new Class<?>[] {de.freimarken.kern.Kasse.class},
+                            (stellvertreter, methode, werte) -> {
+                                if (scharf[0] && weg[1].equals("kasse-sagt-nein")
+                                        && methode.getName().equals("abbuchen")
+                                        && werte[2] == Buchungsgrund.STADTKASSE_ABGEHOBEN) {
+                                    return false;
+                                }
+                                try {
+                                    return methode.invoke(staedte, werte);
+                                } catch (java.lang.reflect.InvocationTargetException fehler) {
+                                    throw fehler.getCause();
+                                }
+                            }));
+            probe(eigen, WELT).tippe("freistadt gruenden annastadt bestaetigen", anna);
+            anna.vergessen();
+            Parzelle stadt = lager.besitzIn(WELT, Art.FREISTADT).get(0);
+            stellDich(anna, stadt, 0, 0);
+            stadtkasse.einzahlen(stadt, 7_000L, Buchungsgrund.STADTKASSE_GEBUEHR);
+            scharf[0] = true;
+            List<java.util.logging.LogRecord> zeilen = new java.util.ArrayList<>();
+            java.util.logging.Handler faenger = new java.util.logging.Handler() {
+                @Override
+                public void publish(java.util.logging.LogRecord satz) {
+                    zeilen.add(satz);
+                }
+
+                @Override
+                public void flush() {
+                }
+
+                @Override
+                public void close() {
+                }
+            };
+            Logger protokoll = Logger.getLogger("FreistadtBefehlTest");
+            protokoll.addHandler(faenger);
+            try {
+                probe(eigen, WELT).tippe(weg[0], anna);
+            } finally {
+                protokoll.removeHandler(faenger);
+            }
+
+            assertTrue(lager.besitzIn(WELT, Art.FREISTADT).isEmpty(),
+                    "die Stadt ist weg - sonst prueft diese Probe nichts: " + weg[0]);
+            List<String> schwer = zeilen.stream()
+                    .filter(satz -> satz.getLevel() == java.util.logging.Level.SEVERE)
+                    .map(java.util.logging.LogRecord::getMessage).toList();
+            // [R8, Gutachten R7] Ein gelungenes Ende schreibt GENAU EINE INFO-Zeile mit der
+            // Kasse; haengt Geld, keine - dort traegt die SEVERE-Zeile die Kasse.
+            List<String> ausgezahlt = zeilen.stream()
+                    .filter(satz -> satz.getLevel() == java.util.logging.Level.INFO)
+                    .map(java.util.logging.LogRecord::getMessage)
+                    .filter(meldung -> meldung.contains(") ist beendet")).toList();
+            if (weg[1].equals("still")) {
+                assertEquals(List.of(), schwer, "ohne Wurf keine SEVERE-Zeile");
+                assertEquals(List.of("Freistadt annastadt (Kasse " + stadt.kasse() + ") ist"
+                        + " beendet und ausgezahlt - Erstattung 120000 Mark"
+                        + " (FREISTADT_AUFGEGEBEN), Kassengeld 7000 Mark (STADTKASSE_AUSGEZAHLT)"
+                        + " an den Besitzer " + anna.kennung() + "."), ausgezahlt);
+                continue;
+            }
+            assertEquals(List.of(), ausgezahlt, "haengt Geld, ist nichts ausgezahlt: " + weg[1]);
+            String besitzer = anna.kennung().toString();
+            String konto = stadt.kasse().toString();
+            // [R8, Gutachten R7 Fund 2] Der Kopf traegt die KASSE - an ihr erkennt eine
+            // fruehere UNGEWISS-Zeile dieser Stadt, dass nur noch diese Zeile gilt.
+            String kopf = "Freistadt annastadt (Kasse " + konto + ") ist beendet, aber die"
+                    + " Auszahlung an ihren Besitzer " + besitzer + " ging nicht ganz durch - ";
+            // [R9, Gutachten R8 Fund 1] Ein werfender Schritt ist NICHT bestaetigt: Die Zeile
+            // fragt zuerst das Buch dieses Versuchs. Die Schluessel stehen dort als Text -
+            // hier an die Gruende gebunden, damit eine Umbenennung die Zeile nicht stumm
+            // falsch macht.
+            assertEquals(List.of("freistadt_aufgegeben", "stadtkasse_abgehoben",
+                    "stadtkasse_ausgezahlt"), List.of(
+                    Buchungsgrund.FREISTADT_AUFGEGEBEN.schluessel(),
+                    Buchungsgrund.STADTKASSE_ABGEHOBEN.schluessel(),
+                    Buchungsgrund.STADTKASSE_AUSGEZAHLT.schluessel()));
+            String gebuchtVor = " kurz vor dieser Zeile (Spalte zeitpunkt, in UTC) grund = '";
+            String aufDemKonto = "Kassengeld 7000 Mark: nicht abgehoben - es zaehlt, was in der"
+                    + " Tabelle kassen bei spieler = '" + konto + "' (Spalte mark) liegt: das"
+                    + " dort abheben (STADTKASSE_ABGEHOBEN) und dem Besitzer gutschreiben"
+                    + " (STADTKASSE_AUSGEZAHLT); fehlt es dort und steht in der Tabelle buchungen"
+                    + " bei spieler = '" + konto + "'" + gebuchtVor + "stadtkasse_abgehoben' mit"
+                    + " betrag = -7000, ist es doch abgehoben - dann nur gutschreiben. ";
+            String[] erwartet = switch (weg[1]) {
+                case "erstattung-wirft" -> new String[] {kopf + "NoClassDefFoundError: Probe."
+                        + " Erstattung 120000 Mark (FREISTADT_AUFGEGEBEN): NICHT bestaetigt -"
+                        + " steht in der Tabelle buchungen bei spieler = '" + besitzer + "'"
+                        + gebuchtVor + "freistadt_aufgegeben' mit betrag = 120000, ist sie doch"
+                        + " angekommen. " + aufDemKonto + "Von Hand gutzuschreiben: hoechstens"
+                        + " 127000 Mark an " + besitzer + " - was nach diesen Pruefungen fehlt.",
+                        "die Auszahlung von 127.000 Mark ging nicht durch"};
+                case "kasse-sagt-nein" -> new String[] {kopf + "IllegalStateException: Die"
+                        + " Stadtkasse gab 7000 Mark nicht her, obwohl sie eben so viel hatte -"
+                        + " das Geld liegt weiter auf ihrem Konto " + konto + ". Erstattung"
+                        + " 120000 Mark (FREISTADT_AUFGEGEBEN): angekommen. " + aufDemKonto
+                        + "Von Hand gutzuschreiben: hoechstens 7000 Mark an " + besitzer
+                        + " - was nach diesen Pruefungen fehlt.",
+                        "die Auszahlung von 7.000 Mark ging nicht durch"};
+                default -> new String[] {kopf + "NoClassDefFoundError: Probe. Erstattung"
+                        + " 120000 Mark (FREISTADT_AUFGEGEBEN): angekommen. Kassengeld 7000"
+                        + " Mark: vom Konto der Stadt " + konto + " abgehoben, die Gutschrift ist"
+                        + " NICHT bestaetigt - steht in der Tabelle buchungen bei spieler = '"
+                        + besitzer + "'" + gebuchtVor + "stadtkasse_ausgezahlt' mit betrag ="
+                        + " 7000, ist sie doch angekommen; sonst dem Besitzer gutschreiben"
+                        + " (STADTKASSE_AUSGEZAHLT). Von Hand gutzuschreiben: hoechstens 7000"
+                        + " Mark an " + besitzer + " - was nach diesen Pruefungen fehlt.",
+                        "die Auszahlung von 7.000 Mark ging nicht durch"};
+            };
+            assertEquals(List.of(erwartet[0]), schwer, weg[0] + " / " + weg[1]);
+            assertTrue(gelesen().stream().anyMatch(zeile -> zeile.contains(erwartet[1])),
+                    "der Spieler liest nur, was AUSSTEHT - " + weg[1] + ": " + gelesen());
+            assertTrue(gelesen().stream().anyMatch(zeile -> zeile.contains(
+                            "der Betrag steht im Serverprotokoll")),
+                    "der Spieler liest das Versprechen: " + gelesen());
+        }
+    }
+
+    @Test
+    @DisplayName("Haelt eine Stoerung das Ende an, liest der Spieler den Satz seiner Folge und das Protokoll nennt Stadt, Schritt und Fehlertyp - beim Aufgeben UND beim Raeumen, mit beiden Rueckfragen samt ihren Betraegen; 'nichts geschehen' nur, wenn nur gelesen war, 'ungewiss', wenn die Stadtzeile warf")
+    void endeGestoertImProtokoll() throws CommandSyntaxException {
+        // [R3, R2-Fund 4] Bis R3 verwarf der Fang die Ausnahme, und der Spieler las den
+        // Satz des GRUENDENS ("Das Gruenden hat nicht geklappt - dein Geld ist zurueck").
+        // Warf erst das Entfernen der Stadtzeile, stand die Stadt ohne die Grundstuecke
+        // ihres Besitzers da, und im Protokoll stand nichts. Die letzte Runde ist die
+        // Gegenrichtung: Geht alles durch, gibt es keine Klage.
+        //
+        // [R4, Gutachten R3 Fund 2] ZWEI SAETZE: Den Teilsatz ("nicht vollstaendig
+        // aufloesen") liest nur, wessen Stadt schon Grundstuecke verloren hat - beim
+        // Aufgeben wie beim Raeumen. Wer nur fragte oder wessen Tat davor warf, liest "es
+        // ist nichts geschehen". Darum hat jeder Weg die Gegenrichtung neben sich.
+        //
+        // [R5, Gutachten R4 Fund 1 und 2] DREI FOLGEN statt der Zahlweiche, und die
+        // Rueckfragen lesen auch die BETRAEGE im Fang ("kasse-rueckfrage": bis R5 sah der
+        // Spieler dort die Fehlermeldung des Servers, und im Protokoll stand nichts). Warf
+        // die Stadtzeile, ist UNGEWISS, ob die Stadt weg ist - AUCH OHNE Grundstuecke
+        // ("stadtzeile"): Bis R5 las der Spieler dort "es ist nichts geschehen", obwohl ein
+        // festgeschriebenes DELETE die Stadt samt Erstattung und Kassengeld verschluckt haben
+        // kann. Warf ein Grundstueck, steht die Stadt sicher: TEILWEISE. Nur Lesen ist NICHTS.
+        String[][] wege = {
+                {"freistadt aufgeben bestaetigen", "stadtzeile-mit-grundstueck"},
+                {"freistadt raeumen annastadt bestaetigen", "stadtzeile-mit-grundstueck"},
+                {"freistadt raeumen annastadt bestaetigen", "stadtzeile"},
+                {"freistadt aufgeben bestaetigen", "stadtzeile"},
+                {"freistadt aufgeben bestaetigen", "grundstueck"},
+                {"freistadt raeumen annastadt bestaetigen", "grundstueck"},
+                {"freistadt aufgeben bestaetigen", "lesen"},
+                {"freistadt aufgeben", "lesen-rueckfrage"},
+                {"freistadt raeumen annastadt", "lesen-rueckfrage"},
+                {"freistadt aufgeben", "kasse-rueckfrage"},
+                {"freistadt raeumen annastadt", "kasse-rueckfrage"},
+                {"freistadt aufgeben bestaetigen", "still"}};
+        List<String> ungewiss = List.of("&#d9564dOb die Stadt aufgeloest ist, liess sich"
+                + " nicht feststellen - Geld ist keines geflossen.", "&#a5b4bfSteht sie noch,"
+                + " versuch es noch einmal. Ist sie weg, sag es dem Betreiber: Dann stehen"
+                + " Erstattung und Kassengeld aus, und die Betraege stehen im"
+                + " Serverprotokoll.");
+        List<String> teilweise = List.of("&#d9564dDie Stadt liess sich nicht vollstaendig"
+                + " aufloesen - Geld ist dabei keines geflossen.", "&#a5b4bfVersuch es noch"
+                + " einmal. Klappt es wieder nicht, sag es dem Betreiber - was geschah, steht"
+                + " im Serverprotokoll.");
+        List<String> nichts = List.of("&#d9564dDas ging gerade nicht - es ist nichts"
+                + " geschehen. Versuch es noch einmal.");
+        for (String[] weg : wege) {
+            vorher();
+            anna = new Spielerprobe("Anna", Spielerprobe.kennungAus(1),
+                    FreistadtBefehle.RECHT, FreistadtBefehle.RECHT_GRUENDEN,
+                    FreistadtBefehle.RECHT_AUFGEBEN, FreistadtBefehle.RECHT_RAEUMEN)
+                    .inWelt(Serverprobe.welt(WELT));
+            boolean[] scharf = {false};
+            SpeicherLager echtesLager = lager;
+            SpeicherGrundstuecke echteGrundstuecke = grundstuecke;
+            SpeicherKasse echteStaedtekasse = staedtekasse;
+            // Die Kasse der Staedte wirft nur beim LESEN des Stands - der Weg der
+            // Rueckfragen, deren Betraege bis R5 ausserhalb des Fangs standen.
+            stadtkasse = new Stadtkasse((de.freimarken.kern.Kasse)
+                    java.lang.reflect.Proxy.newProxyInstance(
+                            de.freimarken.kern.Kasse.class.getClassLoader(),
+                            new Class<?>[] {de.freimarken.kern.Kasse.class},
+                            (stellvertreter, methode, werte) -> {
+                                if (scharf[0] && weg[1].equals("kasse-rueckfrage")
+                                        && methode.getName().equals("guthaben")) {
+                                    throw new IllegalStateException("Die Datenbank antwortet"
+                                            + " nicht");
+                                }
+                                try {
+                                    return methode.invoke(echteStaedtekasse, werte);
+                                } catch (java.lang.reflect.InvocationTargetException fehler) {
+                                    throw fehler.getCause();
+                                }
+                            }));
+            lagerImBuch = (de.freimarken.kern.BesitzLager) java.lang.reflect.Proxy
+                    .newProxyInstance(de.freimarken.kern.BesitzLager.class.getClassLoader(),
+                            new Class<?>[] {de.freimarken.kern.BesitzLager.class},
+                            (stellvertreter, methode, werte) -> {
+                                if (scharf[0] && (weg[1].startsWith("lesen")
+                                        || (weg[1].startsWith("stadtzeile")
+                                        && methode.getName().equals("entfernen")))) {
+                                    throw new IllegalStateException("Die Datenbank antwortet"
+                                            + " nicht");
+                                }
+                                try {
+                                    return methode.invoke(echtesLager, werte);
+                                } catch (java.lang.reflect.InvocationTargetException fehler) {
+                                    throw fehler.getCause();
+                                }
+                            });
+            // [R5] Die Grundstuecke im Buch werfen nur beim ENTFERNEN - TEILWEISE.
+            grundstueckeImBuch = (de.freimarken.kern.Grundstuecksablage) java.lang.reflect.Proxy
+                    .newProxyInstance(
+                            de.freimarken.kern.Grundstuecksablage.class.getClassLoader(),
+                            new Class<?>[] {de.freimarken.kern.Grundstuecksablage.class},
+                            (stellvertreter, methode, werte) -> {
+                                if (scharf[0] && weg[1].equals("grundstueck")
+                                        && methode.getName().equals("entfernen")) {
+                                    throw new IllegalStateException("Die Datenbank antwortet"
+                                            + " nicht");
+                                }
+                                try {
+                                    return methode.invoke(echteGrundstuecke, werte);
+                                } catch (java.lang.reflect.InvocationTargetException fehler) {
+                                    throw fehler.getCause();
+                                }
+                            });
+            Parzelle stadt = annastadtMitAnnaDarin();
+            assertEquals(1L, stadt.id(), "die Vorbereitung: die erste Stadt der Probe");
+            if (weg[1].equals("stadtzeile-mit-grundstueck") || weg[1].equals("grundstueck")) {
+                Stadtfeldplan plan = Stadtfeldplan.freistaedte();
+                assertEquals(1L, grundstuecke.anlegen(WELT, stadt.id(),
+                        de.freimarken.kern.Zellquader.eineZelle(plan.ersteZelle(stadt.x()),
+                                plan.ersteZelle(stadt.z())), anna.kennung(), 0L).id(),
+                        "die Vorbereitung: das erste Grundstueck");
+            }
+            stadtkasse.einzahlen(stadt, 7_000L, Buchungsgrund.STADTKASSE_GEBUEHR);
+            long vorher = kasse.guthaben(anna.kennung());
+            scharf[0] = true;
+            List<java.util.logging.LogRecord> zeilen = new java.util.ArrayList<>();
+            java.util.logging.Handler faenger = new java.util.logging.Handler() {
+                @Override
+                public void publish(java.util.logging.LogRecord satz) {
+                    zeilen.add(satz);
+                }
+
+                @Override
+                public void flush() {
+                }
+
+                @Override
+                public void close() {
+                }
+            };
+            Logger protokoll = Logger.getLogger("FreistadtBefehlTest");
+            protokoll.addHandler(faenger);
+            try {
+                probe().tippe(weg[0], anna);
+            } finally {
+                protokoll.removeHandler(faenger);
+            }
+
+            List<String> klagen = zeilen.stream()
+                    .filter(satz -> satz.getLevel().intValue()
+                            >= java.util.logging.Level.WARNING.intValue())
+                    .map(satz -> satz.getLevel() + " " + satz.getMessage()).toList();
+            // [R9, Gutachten R8 Fund 3] Die INFO-Zeile "ist beendet" kommt NUR beim
+            // gelungenen Ende - bei jeder Stoerung keine, sonst hielte eine fruehere
+            // UNGEWISS-Zeile die Sache faelschlich fuer erledigt.
+            List<String> beendet = zeilen.stream()
+                    .filter(satz -> satz.getLevel() == java.util.logging.Level.INFO)
+                    .map(java.util.logging.LogRecord::getMessage)
+                    .filter(meldung -> meldung.contains(") ist beendet")).toList();
+            if (weg[1].equals("still")) {
+                assertEquals(List.of(), klagen, "ohne Wurf keine Klage");
+                assertTrue(lager.besitzIn(WELT, Art.FREISTADT).isEmpty(), "beendet");
+                assertEquals(1, beendet.size(), "gelungen: genau eine INFO-Zeile " + beendet);
+                continue;
+            }
+            assertEquals(List.of(), beendet, weg[1] + ": gestoert, also keine INFO-Zeile");
+            assertEquals(switch (weg[1]) {
+                case "stadtzeile-mit-grundstueck", "stadtzeile" -> ungewiss;
+                case "grundstueck" -> teilweise;
+                default -> nichts;
+            }, gelesen(), "der Satz des ENDES und nicht der des Gruendens - " + weg[0]
+                    + " / " + weg[1]);
+            assertEquals(vorher, kasse.guthaben(anna.kennung()), "kein Geld geflossen");
+            assertEquals(7_000L, staedtekasse.guthaben(Stadtkasse.konto(stadt)),
+                    "die Kasse der Stadt ist voll");
+            assertTrue(lager.finde(WELT, stadt.x(), stadt.z()).isPresent(), "die Stadt steht");
+            // Die Zeile fuer UNGEWISS nennt, was der Betreiber zum Ausgleichen braucht,
+            // falls die Stadt doch weg ist: id, Besitzer, Konto und die VORHER gelesenen
+            // Betraege - 200.000 Mark Erstattung (die Haelfte von 400.000) und die 7.000
+            // Mark aus der Kasse. [R6, Gutachten R5 Fund 1] Und DAVOR, woran er sieht, dass
+            // ein spaeterer Versuch sie schon beendet und bezahlt hat: [R8, Gutachten R7]
+            // eine spaetere Zeile zur selben KASSE; fuers Kassengeld der Stand des
+            // Stadtkontos [R7] - ungewissNenntDieKasse haelt die Faelle ohne Erstattung
+            // oder ohne Kasse.
+            String ungewissKopf = "SEVERE Freistadt annastadt (Kasse " + stadt.kasse()
+                    + ") liess sich nicht beenden - Schritt \"Stadtzeile entfernen\":"
+                    + " IllegalStateException: Die Datenbank antwortet nicht. Geld ist keines"
+                    + " geflossen. OB DIE STADT WEG IST, IST UNGEWISS - nachsehen, ob in der"
+                    + " Tabelle parzellen noch eine Zeile mit kasse = '" + stadt.kasse() + "'"
+                    + " steht (nicht nach der id 1 - sie kann nach einem Neustart der Datenbank"
+                    + " neu vergeben sein). Steht sie, beendet ein neuer Versuch sie"
+                    + " ganz und zahlt. Ist sie weg, gilt zuerst: Steht spaeter im Protokoll"
+                    + " eine Zeile mit '(Kasse " + stadt.kasse() + ") ist beendet' - ausgezahlt"
+                    + " oder mit eigener Anweisung -, gilt nur jene; steht dort zur Kasse "
+                    + stadt.kasse() + " noch eine Zeile mit 'OB DIE STADT WEG IST, IST"
+                    + " UNGEWISS', gilt nur die letzte - hier ist dann nichts zu tun."
+                    + " Massgeblich ist die Kasse, nicht Name oder Besitzer: Ein Name wird"
+                    + " nach dem Ende frei, und eine neue Stadt desselben Besitzers hat"
+                    + " dieselbe Erstattung. Sonst steht von Hand aus: Erstattung 200000 Mark"
+                    + " (FREISTADT_AUFGEGEBEN) an den Besitzer " + anna.kennung() + "."
+                    + " Kassengeld: Es zaehlt der Stand des Kontos der Stadt (Tabelle kassen,"
+                    + " spieler = '" + stadt.kasse() + "', Spalte mark) - was dort noch liegt;"
+                    + " vor dem Entfernen waren es 7000 Mark. Das dort abheben"
+                    + " (STADTKASSE_ABGEHOBEN) und dem Besitzer gutschreiben"
+                    + " (STADTKASSE_AUSGEZAHLT). Schon entfernt: ";
+            String erwartet = switch (weg[1]) {
+                case "stadtzeile-mit-grundstueck" -> ungewissKopf
+                        + "1 Grundstueck(e) des Besitzers.";
+                case "stadtzeile" -> ungewissKopf + "0 Grundstueck(e) des Besitzers.";
+                case "grundstueck" -> "SEVERE Freistadt annastadt (Kasse " + stadt.kasse()
+                        + ") liess sich nicht beenden - Schritt \"Grundstueck 1 entfernen\":"
+                        + " IllegalStateException: Die Datenbank antwortet nicht. Geld ist"
+                        + " keines geflossen. Entfernt sind mindestens 0 Grundstueck(e) des"
+                        + " Besitzers; ob auch das werfende weg ist, ist ungewiss. Die"
+                        + " Stadtzeile ist unberuehrt, die Stadt steht - ein neuer Versuch, der"
+                        + " durchgeht, beendet sie ganz und zahlt.";
+                // [R5, Gutachten R4 Fund 1] Die Betraege der Rueckfrage: Die Stadt ist schon
+                // gefunden, also nennt die Zeile sie samt Kasse - bei beiden Rueckfragen.
+                case "kasse-rueckfrage" -> "WARNING Freistadt annastadt (Kasse "
+                        + stadt.kasse() + ") liess sich nicht beenden - Schritt \"Rueckfrage:"
+                        + " Erstattung und Kassenstand lesen\": IllegalStateException: Die"
+                        + " Datenbank antwortet nicht. Geld ist keines geflossen. Entfernt ist"
+                        + " nichts.";
+                case "lesen" -> "WARNING Freistadt ? (Kasse ?) liess sich nicht beenden -"
+                        + " Schritt \"Stadt am Standort suchen\": IllegalStateException: Die"
+                        + " Datenbank antwortet nicht. Geld ist keines geflossen. Entfernt"
+                        + " ist nichts.";
+                // Auch die RUECKFRAGEN gehen durch dieselbe Antwort und dieselbe Zeile -
+                // die des Teams nennt den getippten Namen.
+                default -> weg[0].startsWith("freistadt raeumen")
+                        ? "WARNING Freistadt annastadt (Kasse ?) liess sich nicht beenden -"
+                                + " Schritt \"Rueckfrage: Stadt nach Namen suchen\":"
+                                + " IllegalStateException: Die Datenbank antwortet nicht."
+                                + " Geld ist keines geflossen. Entfernt ist nichts."
+                        : "WARNING Freistadt ? (Kasse ?) liess sich nicht beenden - Schritt"
+                                + " \"Rueckfrage: Stadt am Standort suchen\":"
+                                + " IllegalStateException: Die Datenbank antwortet nicht."
+                                + " Geld ist keines geflossen. Entfernt ist nichts.";
+            };
+            assertEquals(List.of(erwartet), klagen, weg[0] + " / " + weg[1]);
+            if (weg[1].equals("grundstueck")) {
+                assertEquals(1, grundstuecke.inStadt(stadt.id()).size(),
+                        "die Vorbereitung: das Grundstueck warf, bevor es wegging");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("R8 - ist die Stadt nach UNGEWISS weg, entscheiden spaetere Zeilen zur KASSE der Stadt, fuers Kassengeld ihr Kontostand: die Zeile nennt Erstattung und Kassengeld nur, wo sie nicht 0 sind, und ohne beides gibt es nichts zu zahlen")
+    void ungewissNenntDieKasse() throws CommandSyntaxException {
+        // [R6, Gutachten R5 Fund 1] Bis R6 hiess es "ist sie weg, steht von Hand aus" - am
+        // BESTAND der Stadt. Weg ist sie aber auch, wenn ein spaeterer Versuch sie beendet
+        // und bezahlt hat (die Stadt stand, oder der Zwischenspeicher zeigte sie nach dem
+        // festgeschriebenen DELETE noch). [R8, Gutachten R7] Das Merkmal dafuer ist die
+        // KASSE der Stadt: Ein gelungenes Ende schreibt seither eine INFO-Zeile mit ihr. Ein
+        // Buchungsgrund beim Besitzer taugt nicht (R6/R7) - eine neue Stadt desselben
+        // Besitzers hat dieselbe Erstattung.
+        //
+        // VIER Faelle, weil die Zeile nur nennt, was nicht 0 ist: Erstattung und Kasse,
+        // nur Erstattung, nur Kasse, nichts. EIGENE Werte - 300.000 Mark Gruendung, 40
+        // Prozent Erstattung, also 120.000 -, gegruendet mit demselben Stand, damit die
+        // Betraege an keiner Vorgabe haengen.
+        record Fall(String name, int prozent, long kassengeld, String schluss) {
+        }
+        String vorrangTeil = "Ist sie weg, gilt zuerst: Steht spaeter im Protokoll eine Zeile mit"
+                + " '(Kasse <konto>) ist beendet' - ausgezahlt oder mit eigener Anweisung -,"
+                + " gilt nur jene; steht dort zur Kasse <konto> noch eine Zeile mit 'OB DIE"
+                + " STADT WEG IST, IST UNGEWISS', gilt nur die letzte - hier ist dann nichts"
+                + " zu tun. Massgeblich ist die Kasse, nicht Name oder Besitzer: Ein Name wird"
+                + " nach dem Ende frei, und eine neue Stadt desselben Besitzers hat dieselbe"
+                + " Erstattung. Sonst steht von Hand aus:";
+        String erstattungTeil = " Erstattung 120000 Mark (FREISTADT_AUFGEGEBEN) an den"
+                + " Besitzer <besitzer>.";
+        String kassengeldTeil = " Kassengeld: Es zaehlt der Stand des Kontos der Stadt (Tabelle"
+                + " kassen, spieler = '<konto>', Spalte mark) - was dort noch liegt; vor dem"
+                + " Entfernen waren es 7000 Mark. Das dort abheben (STADTKASSE_ABGEHOBEN) und"
+                + " dem Besitzer gutschreiben (STADTKASSE_AUSGEZAHLT).";
+        List<Fall> faelle = List.of(
+                new Fall("erstattung", 40, 7_000L, vorrangTeil + erstattungTeil
+                        + kassengeldTeil),
+                new Fall("nur-erstattung", 40, 0L, vorrangTeil + erstattungTeil),
+                new Fall("nur-kassengeld", 0, 7_000L, vorrangTeil + kassengeldTeil),
+                new Fall("nichts", 0, 0L, "Ist sie weg, ist nichts zu zahlen: Erstattung und"
+                        + " Kassengeld waren beide 0."));
+        for (Fall fall : faelle) {
+            vorher();
+            anna = new Spielerprobe("Anna", Spielerprobe.kennungAus(1),
+                    FreistadtBefehle.RECHT, FreistadtBefehle.RECHT_GRUENDEN,
+                    FreistadtBefehle.RECHT_AUFGEBEN)
+                    .inWelt(Serverprobe.welt(WELT));
+            Wirtschaftsstand eigen = new Wirtschaftsstand(Wirtschaftswerte.VORGABE
+                    .mitFreistaedten(Freistadtwerte.VORGABE.mitGruendungspreis(300_000L)
+                            .mitErstattung(fall.prozent())));
+            boolean[] scharf = {false};
+            SpeicherLager echtesLager = lager;
+            // Nur das Entfernen der Stadtzeile wirft - UNGEWISS, ohne Grundstuecke.
+            lagerImBuch = (de.freimarken.kern.BesitzLager) java.lang.reflect.Proxy
+                    .newProxyInstance(de.freimarken.kern.BesitzLager.class.getClassLoader(),
+                            new Class<?>[] {de.freimarken.kern.BesitzLager.class},
+                            (stellvertreter, methode, werte) -> {
+                                if (scharf[0] && methode.getName().equals("entfernen")) {
+                                    throw new IllegalStateException("Die Datenbank antwortet"
+                                            + " nicht");
+                                }
+                                try {
+                                    return methode.invoke(echtesLager, werte);
+                                } catch (java.lang.reflect.InvocationTargetException fehler) {
+                                    throw fehler.getCause();
+                                }
+                            });
+            probe(eigen, WELT).tippe("freistadt gruenden annastadt bestaetigen", anna);
+            anna.vergessen();
+            Parzelle stadt = lager.besitzIn(WELT, Art.FREISTADT).get(0);
+            assertEquals(300_000L, stadt.preis(), "die Vorbereitung: der eigene Preis");
+            stellDich(anna, stadt, 0, 0);
+            if (fall.kassengeld() > 0L) {
+                stadtkasse.einzahlen(stadt, fall.kassengeld(), Buchungsgrund.STADTKASSE_GEBUEHR);
+            }
+            scharf[0] = true;
+            List<java.util.logging.LogRecord> zeilen = new java.util.ArrayList<>();
+            java.util.logging.Handler faenger = new java.util.logging.Handler() {
+                @Override
+                public void publish(java.util.logging.LogRecord satz) {
+                    zeilen.add(satz);
+                }
+
+                @Override
+                public void flush() {
+                }
+
+                @Override
+                public void close() {
+                }
+            };
+            Logger protokoll = Logger.getLogger("FreistadtBefehlTest");
+            protokoll.addHandler(faenger);
+            try {
+                probe(eigen, WELT).tippe("freistadt aufgeben bestaetigen", anna);
+            } finally {
+                protokoll.removeHandler(faenger);
+            }
+
+            List<String> klagen = zeilen.stream()
+                    .filter(satz -> satz.getLevel().intValue()
+                            >= java.util.logging.Level.WARNING.intValue())
+                    .map(satz -> satz.getLevel() + " " + satz.getMessage()).toList();
+            assertEquals(1, klagen.size(), fall.name() + ": " + klagen);
+            String zeile = klagen.get(0);
+            String kopf = "SEVERE Freistadt annastadt (Kasse " + stadt.kasse() + ") liess sich"
+                    + " nicht beenden - Schritt \"Stadtzeile entfernen\": IllegalStateException:"
+                    + " Die Datenbank antwortet nicht. Geld ist keines geflossen. OB DIE STADT"
+                    + " WEG IST, IST UNGEWISS - nachsehen, ob in der Tabelle parzellen noch eine"
+                    + " Zeile mit kasse = '" + stadt.kasse() + "' steht (nicht nach der id 1 -"
+                    + " sie kann nach einem Neustart der Datenbank neu vergeben sein). Steht"
+                    + " sie, beendet ein neuer Versuch sie ganz und zahlt. ";
+            assertEquals(kopf + fall.schluss()
+                            .replace("<besitzer>", String.valueOf(anna.kennung()))
+                            .replace("<konto>", String.valueOf(stadt.kasse()))
+                            + " Schon entfernt: 0 Grundstueck(e) des Besitzers.", zeile,
+                    fall.name());
+            // Dieselbe Zusage noch einmal als REGEL und nicht als Wortlaut - sie soll eine
+            // neue Formulierung ueberstehen: Den alten Schluss "ist sie weg, steht von Hand
+            // aus" gibt es nicht mehr, und wo etwas zu zahlen war, nennt die Zeile die Kasse
+            // als Merkmal [R8] und nur die Teile, die nicht 0 sind.
+            assertFalse(zeile.contains("Ist sie weg, steht von Hand aus"), fall.name());
+            if (fall.name().equals("nichts")) {
+                assertFalse(zeile.contains("buchungen"), "nichts gebucht, nichts zu suchen");
+                assertFalse(zeile.contains("von Hand"), "nichts zu zahlen");
+                continue;
+            }
+            // [R8, Gutachten R7] Das Merkmal ist die KASSE - spaetere Zeilen zu ihr gehen
+            // vor, mit dem Anker, den INFO- und GELD_HAENGT-Zeile tragen. Kein Buchungsgrund
+            // mehr (eine neue Stadt desselben Besitzers bucht denselben). Erstattung und
+            // Kassengeld stehen genau dann darin, wenn sie nicht 0 sind.
+            assertTrue(zeile.contains("eine Zeile mit '(Kasse " + stadt.kasse()
+                    + ") ist beendet'") && zeile.contains("steht dort zur Kasse "
+                    + stadt.kasse() + " noch eine Zeile"), fall.name());
+            assertFalse(zeile.contains("buchungen") || zeile.contains("grund = '"),
+                    fall.name());
+            assertEquals(fall.prozent() > 0, zeile.contains("Erstattung 120000 Mark"
+                    + " (FREISTADT_AUFGEGEBEN) an den Besitzer " + anna.kennung()), fall.name());
+            assertEquals(fall.kassengeld() > 0L, zeile.contains("(Tabelle kassen, spieler = '"
+                    + stadt.kasse() + "', Spalte mark)"), fall.name());
+        }
+    }
+
+    @Test
+    @DisplayName("GESTOERT ohne Stoerung - ein Weg, den es heute nicht gibt - liest sich vorsichtig: der Teilsatz, nicht 'nichts geschehen'")
+    void gestoertOhneStoerungIstVorsichtig() {
+        // [R4, Gutachten R3 Fund 2; R5] Die Weiche fragt die Folge der Stoerung.
+        // Fehlt die Stoerung, ist unbekannt, was geschah - dann verspricht der Satz nicht
+        // "es ist nichts geschehen". Die Gegenrichtung: mit Stoerung beim Lesen.
+        var sprache = Sprachprobe.spracheAusDemJar();
+        var ohne = new Freistadtbuch.Endeentscheid(Freistadtbuch.Endebescheid.GESTOERT,
+                java.util.Optional.empty(), 0L, 0L);
+        assertEquals(List.of("&#d9564dDie Stadt liess sich nicht vollstaendig aufloesen -"
+                        + " Geld ist dabei keines geflossen.", "&#a5b4bfVersuch es noch"
+                        + " einmal. Klappt es wieder nicht, sag es dem Betreiber - was"
+                        + " geschah, steht im Serverprotokoll."),
+                Freistadttext.endeZeilen(sprache, ohne, "").stream().map(Sprachprobe::bild)
+                        .toList());
+        var nichtsEntfernt = new Freistadtbuch.Endeentscheid(
+                Freistadtbuch.Endebescheid.GESTOERT, java.util.Optional.empty(), 0L, 0L,
+                java.util.Optional.empty(), java.util.Optional.empty(),
+                java.util.Optional.of(Freistadtbuch.Stoerung.beimLesen("Probe",
+                        new IllegalStateException("Probe"))));
+        assertEquals(List.of("&#d9564dDas ging gerade nicht - es ist nichts geschehen."
+                        + " Versuch es noch einmal."),
+                Freistadttext.endeZeilen(sprache, nichtsEntfernt, "").stream()
+                        .map(Sprachprobe::bild).toList());
     }
 
     // ------------------------------------------- Die Grundstuecke [Teil C2]

@@ -286,6 +286,7 @@ def _lies_logfehler(db: Session, user: User, server: Server, p: dict) -> dict:
         lies_fuer_analyse,
         list_log_files,
     )
+    from app.services.server_service import can_edit_server_files
 
     schluessel = str(p.get("logdatei") or "").strip()
     if schluessel:
@@ -294,9 +295,14 @@ def _lies_logfehler(db: Session, user: User, server: Server, p: dict) -> dict:
             raise AgentFehler("Diese Logdatei gibt es nicht.")
         # lies_fuer_analyse statt read_log_file: letzteres liefert nur den Schwanz, und
         # ohne den Kopf (Software, Version, geladene Mods) kann der Agent nicht sagen,
-        # WELCHE Mod abgestuerzt ist.
-        zeilen, quelle, _gesamt = lies_fuer_analyse(server, schluessel,
-                                                    max_zeilen=20_000)
+        # WELCHE Mod abgestuerzt ist. Ein Archiv aus logs/ nur mit Dateirecht, wie auf
+        # der Logseite - die Regel steht in log_service._resolve_log_file.
+        try:
+            zeilen, quelle, _gesamt = lies_fuer_analyse(
+                server, schluessel, max_zeilen=20_000,
+                archiv_erlaubt=can_edit_server_files(db, user, server))
+        except ValueError as exc:
+            raise AgentFehler(str(exc)) from exc
     else:
         zeilen = get_console_lines(server.id, limit_lines=20_000)
         quelle = "Aktuelle Sitzung"
@@ -401,22 +407,23 @@ def _pruefe_admin(db: Session, user: User, server: Server | None, p: dict) -> No
 
 
 def _pruefe_konsolenbefehl(db: Session, user: User, server: Server, p: dict) -> None:
-    """Befehle, die Rechte vergeben oder Sperren aufheben, sind Admin-Sache.
+    """Befehle, die Rechte vergeben oder Sperren aufheben, sind Admin-Sache - Geld,
+    Besitz und LuckPerms Sache des Super-Admins.
 
-    Die Regel selbst steht in process_service (``braucht_admin``) und greift dort fuer
-    JEDEN Weg - auch fuer die Konsolenseite. Hier wird sie nur vorgezogen, damit der
-    Vorschlag gleich sagt, dass es nicht geht, statt erst bei der Ausfuehrung.
+    Die Regel selbst steht in process_service (``_darf_befehl``) und greift dort fuer
+    JEDEN Weg - auch fuer die Konsolenseite. Hier wird DIESELBE Funktion nur vorgezogen,
+    damit der Vorschlag gleich sagt, dass es nicht geht, statt erst bei der Ausfuehrung.
+    Bis zum 01.12.2026 fragte die Vorpruefung selbst nur die Rolle "Admin": Ein Admin
+    bekam lp zur Bestaetigung vorgelegt, das dann scheiterte, und ein Moderator las
+    "Dafuer braucht es Admin-Rechte: ... ist Sache des Super-Admins" (Gutachten g1
+    Fund 3).
     """
-    from app.core.constants import UserRole
-    from app.services.process_service import braucht_admin
+    from app.services.process_service import _darf_befehl
 
-    grund = braucht_admin(str(p.get("befehl") or ""))
-    if not grund:
-        return
-    if (getattr(user, "role", "") or "") in {UserRole.SUPER_ADMIN.value,
-                                             UserRole.ADMIN.value}:
-        return
-    raise AgentFehler(f"Dafuer braucht es Admin-Rechte: {grund}")
+    absage = _darf_befehl(db, getattr(user, "id", None), str(p.get("befehl") or ""),
+                          system_fallback=False)
+    if absage:
+        raise AgentFehler(absage)
 
 
 def _pruefe_einstellung_rechte(db: Session, user: User, server: Server, p: dict) -> None:

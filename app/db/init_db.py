@@ -44,6 +44,7 @@ def init_db() -> None:
     _ensure_installed_content_schema()
     _ensure_backup_schema()
     _ensure_scheduled_job_schema()
+    _ensure_shop_schema()
     _migrate_gateway_settings_to_network()
     _normalize_runtime_states()
     _cleanup_orphaned_server_relations()
@@ -221,6 +222,40 @@ def _ensure_scheduled_job_schema() -> None:
     with engine.begin() as conn:
         conn.execute(text(
             "ALTER TABLE scheduled_jobs ADD COLUMN created_by_user_id INTEGER"))
+
+
+def _ensure_shop_schema() -> None:
+    """``storno_mail_am``, ``storno_fehlversuche`` und ``storno_fehlversuch_am`` nachziehen -
+    dasselbe ALTER-falls-fehlt-Muster wie oben, je Spalte fuer sich.
+
+    Was VOR diesem Nachtrag storniert wurde, bekommt keine Mail mehr: Der Takt schickte
+    sonst beim ersten Lauf jedem Kaeufer einer alten Stornierung eine Nachricht, womoeglich
+    Wochen danach. Diese Belege tragen darum ihren Stornozeitpunkt auch als Stempel der
+    Mail - "erledigt", nicht "gesendet" (die Liste der Bestellungen sagt es so); das UPDATE
+    laeuft nur im selben Zug wie das ALTER.
+    """
+    inspector = inspect(engine)
+    try:
+        columns = {column["name"]
+                   for column in inspector.get_columns("shop_bestellungen")}
+    except Exception:  # noqa: BLE001 - Tabelle noch nicht da
+        return
+    if "storno_mail_am" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text(
+                "ALTER TABLE shop_bestellungen ADD COLUMN storno_mail_am DATETIME"))
+            conn.execute(text(
+                "UPDATE shop_bestellungen SET storno_mail_am = storniert_am "
+                "WHERE storniert_am IS NOT NULL"))
+    if "storno_fehlversuche" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE shop_bestellungen ADD COLUMN "
+                              "storno_fehlversuche INTEGER NOT NULL DEFAULT 0"))
+    if "storno_fehlversuch_am" not in columns:
+        # NULL fuer jeden alten Beleg: Ein angefangener Fehlversuch wartet keinen Abstand ab.
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE shop_bestellungen ADD COLUMN "
+                              "storno_fehlversuch_am DATETIME"))
 
 
 def _normalize_runtime_states() -> None:

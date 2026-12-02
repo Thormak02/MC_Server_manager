@@ -26,9 +26,9 @@ Jede erfundene Stadtnummer wäre ein neuer Schlüssel. Darum behält der Speiche
 dann die ältesten.
 
 DAS EIGENE SCHEMA
-``frage_eigen`` tut dasselbe für die öffentlichen Lesesätze des eigenen Schemas (Sortiment
-und Kostenbalken des Shops, die Abzeichen). Ihr Schlüssel trägt den Weg mit; ein Satz des
-einen Schemas trifft nie die Antwort des anderen.
+``frage_eigen`` tut dasselbe für die öffentlichen Lesesätze des eigenen Schemas (Sortiment,
+Kostenbalken und QR-Bild des Shops, die Fassung der Rechtstexte, die Abzeichen). Ihr
+Schlüssel trägt den Weg mit; ein Satz des einen Schemas trifft nie die Antwort des anderen.
 """
 from __future__ import annotations
 

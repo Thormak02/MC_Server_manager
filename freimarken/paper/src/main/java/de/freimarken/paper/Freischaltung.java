@@ -73,10 +73,11 @@ final class Freischaltung {
      * Der Ausgang samt dem, was die Antwort nennt.
      *
      * @param stoerung nur bei {@link Ausgang#BELEG_OHNE_GOLD}: warum die Gutschrift
-     *                 scheiterte - fuer das Protokoll
+     *                 scheiterte - fuer das Protokoll; eine {@code RuntimeException} oder
+     *                 ein {@code LinkageError}
      */
     record Ergebnis(Ausgang ausgang, String bestellung, long goldmark,
-                    RuntimeException stoerung) {
+                    Throwable stoerung) {
 
         static Ergebnis von(Ausgang ausgang, String bestellung, long goldmark) {
             return new Ergebnis(ausgang, bestellung, goldmark, null);
@@ -130,7 +131,10 @@ final class Freischaltung {
         }
         try {
             kasse.gutschreiben(wer, goldmark, Buchungsgrund.GOLDKAUF);
-        } catch (RuntimeException stoerung) {
+        } catch (RuntimeException | LinkageError stoerung) {
+            // NACH dem Beleg ist jeder Wurf BELEG_OHNE_GOLD, auch ein LinkageError (eine
+            // Klasse, die nach einem Austausch der Jar nicht mehr zu laden ist) - sonst
+            // meldete der Zweig darueber "NICHTS freigeschaltet", und der Beleg stuende.
             return new Ergebnis(Ausgang.BELEG_OHNE_GOLD, bestellung, goldmark, stoerung);
         }
         return Ergebnis.von(Ausgang.FREIGESCHALTET, bestellung, goldmark);

@@ -156,6 +156,45 @@ freigeschaltet:
       Viele Grüße
       {betreiber_name}
 
+# Die Mail nach einem Storno - bei JEDEM Storno genau eine, aus dem Takt. "bezahlt" gilt,
+# sobald die Zahlung bestaetigt ist: Die Bestellung wird dann nicht angenommen, und die
+# AGB sagen die Erstattung ueber PayPal zu. Sonst "unbezahlt".
+storniert:
+  unbezahlt:
+    betreff: "Deine Bestellung {nummer} ist storniert"
+    text: |
+      Hallo,
+
+      deine Bestellung ist storniert:
+
+        Bestellnummer: {nummer}
+        Artikel:       {artikel}
+        Empfänger:     {empfaenger}
+        Preis:         {betrag}
+
+      Bitte zahle für diese Bestellung nichts mehr. Hast du schon gezahlt, antworte
+      bitte auf diese Mail - wir erstatten dir den Betrag dann über PayPal.
+
+      Viele Grüße
+      {betreiber_name}
+  bezahlt:
+    betreff: "Deine Bestellung {nummer} ist storniert"
+    text: |
+      Hallo,
+
+      deine Bestellung ist storniert. Wir nehmen sie nicht an:
+
+        Bestellnummer: {nummer}
+        Artikel:       {artikel}
+        Empfänger:     {empfaenger}
+        Preis:         {betrag}
+
+      Deine Zahlung von {betrag} erstatten wir dir nach unseren AGB unverzüglich
+      über PayPal. Du musst dafür nichts tun.
+
+      Viele Grüße
+      {betreiber_name}
+
 # Meldungen an den Betreiber - per Mail an das eingestellte Postfach UND per ntfy.
 meldung:
   neu:
@@ -164,6 +203,10 @@ meldung:
   angehalten:
     titel: "Freischaltung angehalten: {nummer}"
     text: "Die Freischaltung von {nummer} ({art}, {betrag}) ist angehalten. Bitte im Manager unter Bestellungen nachsehen."
+  # Die Mail "storniert" an den Kaeufer scheiterte so oft, dass der Takt aufgibt.
+  stornomail:
+    titel: "Stornomail nicht zugestellt: {nummer}"
+    text: "Die Mail zum Storno von {nummer} ({art}, {betrag}) ging nach mehreren Versuchen nicht hinaus; der Takt versucht es nicht mehr. Bitte den Kaeufer selbst benachrichtigen - der Grund steht im Manager unter Bestellungen."
 
 test:
   mail_betreff: "Testmail des MC Server Managers"

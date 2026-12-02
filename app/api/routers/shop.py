@@ -8,8 +8,9 @@ Ganzzahl im Pfad rechnet.
 RECHTE
 * /shop - Sortiment, Preise, Rechte je Artikel, Schalter, Postfach - nur Super-Admin.
   Hier entsteht, was Spieler bezahlen und was der Manager danach in die Konsole sendet.
-* /bestellungen lesen ab Admin. Zahlung bestaetigen und stornieren nur Super-Admin: Die
-  Bestaetigung ist der Ausloeser einer Goldmark-Buchung (Plan 12a.4).
+* /bestellungen lesen ab Admin. Zahlung bestaetigen, stornieren und erneut versuchen
+  (auch die Stornomail) nur Super-Admin: Die Bestaetigung ist der Ausloeser einer
+  Goldmark-Buchung (Plan 12a.4).
 
 Die Tore stehen in DIESEM Modul und rufen get_current_user_from_session - die
 Waechterprobe tests/test_login_barrier.py verfolgt nur Helfer des eigenen Moduls.
@@ -90,7 +91,9 @@ def shop_seite(request: Request, db: Session = Depends(get_db)):
             request, current_user=current_user, page_title="Shop",
             einstellungen=einstellungen or {}, sortiment=sortiment, db_fehler=db_fehler,
             gesaet=gesaet, arten=shop_service.ARTEN, stufen=_stufen(),
-            fassungen=shop_service.fassungen(), meldeweg=meldung_service.einstellungen(db),
+            fassungen=shop_service.fassungen(),
+            fassung_gilt=shop_service.fassung_gilt((einstellungen or {}).get("fassung")),
+            meldeweg=meldung_service.einstellungen(db),
             server_liste=shop_service.freimarken_server(db),
             shop_server=shop_service.shop_server(db), takt_an=shop_service.takt_an(db),
             bericht=shop_takt_service.letzter_bericht(),
@@ -116,7 +119,10 @@ async def shop_einstellungen_speichern(request: Request, db: Session = Depends(g
         "kaffee_min", "kaffee_max", "fassung", "betreiber_name", "betreiber_anschrift",
         "betreiber_mail", "betreiber_telefon")}
     try:
-        gespeichert = shop_service.speichere_shop_einstellungen(werte)
+        # IM FADENVORRAT, wie jeder Satz an die Seiten-DB aus einer async-Route: Haengt sie,
+        # wartete hier sonst jede andere Seite mit (Aufbau- und Antwortfrist je Satz).
+        gespeichert = await run_in_threadpool(shop_service.speichere_shop_einstellungen,
+                                              werte)
     except (shop_service.ShopFehler, sdb.SpielerseiteDbFehler) as fehler:
         return _zurueck(request, str(fehler), "error")
     # Keine Betreiberangaben ins Audit - Anschrift und Mail sind Personendaten.
@@ -141,9 +147,12 @@ async def shop_artikel_speichern(request: Request, db: Session = Depends(get_db)
     try:
         # Ein Weltrecht wird beim SPEICHERN gegen die Welten mit premium: true des
         # Shop-Servers gehalten - nicht beim Freischalten, sonst hinge die Lieferung am
-        # Lesen der config.yml.
-        gespeichert = shop_service.speichere_artikel(
-            werte, neu=neu, premiumwelten=lambda: shop_service.premium_welten(db))
+        # Lesen der config.yml. Im Fadenvorrat: Seiten-DB UND die config.yml (womoeglich
+        # auf einer Freigabe) hielten sonst die Ereignisschleife an. db wird dabei nur
+        # nacheinander benutzt.
+        gespeichert = await run_in_threadpool(
+            lambda: shop_service.speichere_artikel(
+                werte, neu=neu, premiumwelten=lambda: shop_service.premium_welten(db)))
     except (shop_service.ShopFehler, sdb.SpielerseiteDbFehler) as fehler:
         return _zurueck(request, str(fehler), "error")
     audit_service.log_action(
@@ -168,7 +177,7 @@ async def shop_qr_hochladen(request: Request, db: Session = Depends(get_db)):
     # ohne dass sie ganz im Speicher landet.
     daten = await datei.read(shop_service.QR_HOECHSTENS + 1)
     try:
-        shop_service.setze_qr(daten)
+        await run_in_threadpool(shop_service.setze_qr, daten)
     except (shop_service.ShopFehler, sdb.SpielerseiteDbFehler) as fehler:
         return _zurueck(request, str(fehler), "error")
     audit_service.log_action(db, action=shop_service.AKTION_EINSTELLUNGEN,
@@ -227,7 +236,7 @@ async def shop_meldeweg_speichern(request: Request, db: Session = Depends(get_db
     if geaendert:
         # Ein geaendertes Postfach ist ungeprueft - der Shop bleibt zu, bis die
         # naechste Testmail ankommt.
-        ok, grund = shop_service.setze_postfach_bereit(False)
+        ok, grund = await run_in_threadpool(shop_service.setze_postfach_bereit, False)
         satz += (" Das Postfach hat sich geaendert: Bitte die Testmail senden, erst danach "
                  "gilt es wieder als bereit.") if ok else (
             " Postfach bereit liess sich nicht zuruecknehmen: " + grund)
@@ -251,11 +260,16 @@ async def shop_meldeweg_geheimnis(request: Request, db: Session = Depends(get_db
             db, name, "" if loeschen else str(form.get("wert") or ""))
     except meldung_service.MeldewegFehler as fehler:
         return _zurueck(request, str(fehler), "error")
+    satz = "Entfernt." if not maske else "Gespeichert: " + maske
     if name == "smtp_kennwort":
-        shop_service.setze_postfach_bereit(False)
+        # Ein neues Kennwort ist ungeprueft - wie ein geaendertes Postfach. Scheitert die
+        # Ruecknahme, hielte die Seite den Shop offen; das sagt der Satz dann.
+        ok, grund = await run_in_threadpool(shop_service.setze_postfach_bereit, False)
+        if not ok:
+            satz += " Postfach bereit liess sich nicht zuruecknehmen: " + grund
     audit_service.log_action(db, action=shop_service.AKTION_MELDEWEG, user_id=current_user.id,
                              details=name + (" entfernt" if not maske else " gesetzt"))
-    return _zurueck(request, ("Entfernt." if not maske else "Gespeichert: " + maske), "success")
+    return _zurueck(request, satz, "success")
 
 
 @router.post("/shop/meldeweg/test")
@@ -336,4 +350,18 @@ async def bestellung_erneut(request: Request, db: Session = Depends(get_db)):
     if ok:
         audit_service.log_action(db, action=shop_service.AKTION_ZAHLUNG,
                                  user_id=current_user.id, details="erneut: " + nummer)
+    return _zurueck(request, satz, "success" if ok else "error", "/bestellungen")
+
+
+@router.post("/bestellungen/stornomail")
+async def bestellung_stornomail(request: Request, db: Session = Depends(get_db)):
+    """Eine aufgegebene Stornomail noch einmal versuchen - senden wird sie der Takt."""
+    current_user = _fuer_shop(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    nummer = await _nummer(request)
+    ok, satz = shop_service.stornomail_erneut(db, nummer)
+    if ok:
+        audit_service.log_action(db, action=shop_service.AKTION_STORNO,
+                                 user_id=current_user.id, details="stornomail erneut: " + nummer)
     return _zurueck(request, satz, "success" if ok else "error", "/bestellungen")

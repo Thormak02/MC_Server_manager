@@ -67,10 +67,53 @@ def test_ein_admin_liest_die_bestellungen_aber_bestaetigt_nicht(client):
         "ein Knopf, den die Route abweist")
     assert sa.mailadresse("kaeufer") not in seite.text, "die Mail sieht nur der Super-Admin"
 
-    for pfad in ("/bestellungen/bezahlt", "/bestellungen/storniert", "/bestellungen/erneut"):
+    for pfad in ("/bestellungen/bezahlt", "/bestellungen/storniert", "/bestellungen/erneut",
+                 "/bestellungen/stornomail"):
         antwort = client.post(pfad, data={"nummer": "FM-ABCDEFGH"}, follow_redirects=False)
         assert antwort.status_code == 403, pfad
     assert client.get("/shop", follow_redirects=False).status_code == 403
+
+
+def test_die_liste_zeigt_ob_die_stornomail_hinaus_ist(client):
+    """Punkt 1: Bei einer stornierten Bestellung sieht der Betreiber, ob die Mail an den
+    Kaeufer hinaus ist - bei einer bezahlten sagt sie die Erstattung zu. Hat der Takt nach
+    der Grenze aufgegeben, steht das da (g2-F4); und ein Storno, das der Nachtrag nur als
+    erledigt gestempelt hat (storno_mail_am = storniert_am), heisst nicht "ja" (g2-F5)."""
+    from datetime import datetime, timezone
+
+    from sqlalchemy import text
+
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    def zeile():
+        seite = client.get("/bestellungen?alle=1").text
+        treffer = [z.strip() for z in seite.split(chr(10)) if "Stornomail" in z]
+        assert len(treffer) <= 1, treffer
+        return treffer[0] if treffer else ""
+
+    _beleg()
+    _anmelden(client, "admin", "verwalter")
+    assert zeile() == "", "nicht storniert"
+    with SessionLocal() as db:
+        db.get(ShopBestellung, "FM-ABCDEFGH").storniert_am = datetime.now(timezone.utc)
+        db.commit()
+    assert zeile() == ", Stornomail: nein"
+    with SessionLocal() as db:
+        db.get(ShopBestellung, "FM-ABCDEFGH").storno_fehlversuche = GRENZE_VERSUCHE
+        db.commit()
+    assert zeile() == ", Stornomail: nein, aufgegeben"
+    with SessionLocal() as db:
+        db.get(ShopBestellung, "FM-ABCDEFGH").storno_mail_am = datetime.now(timezone.utc)
+        db.commit()
+    assert zeile() == ", Stornomail: ja"
+    with SessionLocal() as db:
+        # Genau der Satz des Nachtrags (init_db._ensure_shop_schema).
+        db.execute(text("UPDATE shop_bestellungen SET storno_mail_am = storniert_am "
+                        "WHERE storniert_am IS NOT NULL"))
+        db.commit()
+    assert zeile() == ", Stornomail: keine (vor ihrer Einfuehrung storniert)"
 
 
 def test_der_super_admin_bestaetigt_und_wird_vermerkt(client):
@@ -332,6 +375,103 @@ def test_erneut_versuchen_macht_den_klickenden_zum_bestaetiger(client):
         assert (beleg.bezahlt_von_user_id, beleg.fehlversuche) == (chef, 0)
 
 
+def test_stornomail_erneut_versuchen_nur_wenn_aufgegeben(client):
+    """r2-2: Der Knopf steht nur bei einer stornierten Bestellung mit AUFGEGEBENER
+    Stornomail, und die Route nimmt nur die an: Eine nicht stornierte und eine, deren Mail
+    noch versucht wird, lehnt sie ab - ohne Aenderung und ohne Audit. Angenommen setzt sie
+    die Zaehlung zurueck und steht im Audit wie das Storno."""
+    from datetime import datetime, timezone
+
+    from app.db.session import SessionLocal
+    from app.models.audit_log import AuditLog
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    knopf = 'action="/bestellungen/stornomail"'
+    vorher = datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
+
+    def setze(**werte):
+        with SessionLocal() as db:
+            beleg = db.get(ShopBestellung, "FM-ABCDEFGH")
+            for name, wert in werte.items():
+                setattr(beleg, name, wert)
+            db.commit()
+
+    def klick():
+        antwort = client.post("/bestellungen/stornomail", data={"nummer": "fm-abcdefgh"},
+                              follow_redirects=False)
+        assert antwort.status_code == 303 and antwort.headers["location"] == "/bestellungen"
+        with SessionLocal() as db:
+            beleg = db.get(ShopBestellung, "FM-ABCDEFGH")
+            audit = [(z.action, z.details) for z in db.query(AuditLog).all()
+                     if "stornomail" in str(z.details)]
+            return (beleg.storno_fehlversuche, beleg.storno_fehlversuch_am is not None), audit
+
+    _beleg()
+    _anmelden(client, "super_admin", "chef")
+
+    # Nicht storniert: kein Knopf, und die Route lehnt ab.
+    assert knopf not in client.get("/bestellungen?alle=1").text
+    assert klick() == ((0, False), [])
+    assert "nicht aufgegeben" in client.get("/bestellungen?alle=1").text
+
+    # Storniert, die Mail wird noch versucht (zweimal gescheitert): ebenso.
+    setze(storniert_am=vorher, storno_fehlversuche=GRENZE_VERSUCHE - 1,
+          storno_fehlversuch_am=vorher)
+    assert knopf not in client.get("/bestellungen?alle=1").text
+    assert klick() == ((GRENZE_VERSUCHE - 1, True), [])
+
+    # Aufgegeben: Knopf da, Zaehlung zurueck, im Audit.
+    setze(storno_fehlversuche=GRENZE_VERSUCHE)
+    assert knopf in client.get("/bestellungen?alle=1").text
+    assert klick() == ((0, False), [("shop.storno", "stornomail erneut: FM-ABCDEFGH")])
+    assert knopf not in client.get("/bestellungen?alle=1").text
+
+
+def test_nur_offene_zeigt_ein_storno_mit_aufgegebener_stornomail(client):
+    """m2-F2: Die Meldung "Stornomail nicht zugestellt" schickt den Betreiber unter
+    Bestellungen zu Grund und Knopf - die Ansicht "nur offene" zeigt darum auch ein Storno,
+    dessen Stornomail aufgegeben ist. Eines mit noch laufender oder gesendeter Mail zeigt
+    sie nicht, ebenso wenig ein freigeschaltetes. Die Zahl im Menue (zaehle_offene) nimmt
+    das aufgegebene Storno NICHT mit: Es ist keine offene Bestellung."""
+    from datetime import datetime, timezone
+
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import shop_service
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    vorher = datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
+    # Aufgegeben und laufend unterscheiden sich NUR in der Zahl der Fehlversuche.
+    zustaende = {
+        "FM-ABCDEFGH": {},
+        "FM-BCDEFGHJ": {"storniert_am": vorher, "storno_fehlversuche": GRENZE_VERSUCHE,
+                        "storno_fehlversuch_am": vorher},
+        "FM-CDEFGHJK": {"storniert_am": vorher, "storno_fehlversuche": GRENZE_VERSUCHE - 1,
+                        "storno_fehlversuch_am": vorher},
+        "FM-DEFGHJKL": {"storniert_am": vorher, "storno_mail_am": vorher},
+        "FM-EFGHJKLM": {"bezahlt_am": vorher, "freigeschaltet_am": vorher},
+    }
+    for nummer, werte in zustaende.items():
+        _beleg(nummer)
+        with SessionLocal() as db:
+            beleg = db.get(ShopBestellung, nummer)
+            for name, wert in werte.items():
+                setattr(beleg, name, wert)
+            db.commit()
+    _anmelden(client, "super_admin", "chef")
+
+    seite = client.get("/bestellungen").text
+    assert [n for n in zustaende if "<code>" + n + "</code>" in seite] == [
+        "FM-ABCDEFGH", "FM-BCDEFGHJ"], "offen und aufgegeben - sonst keine"
+    assert seite.count('action="/bestellungen/stornomail"') == 1
+    assert ", Stornomail: nein, aufgegeben" in seite
+    alle = client.get("/bestellungen?alle=1").text
+    assert all("<code>" + n + "</code>" in alle for n in zustaende)
+    with SessionLocal() as db:
+        assert shop_service.zaehle_offene(db) == 1, "ein aufgegebenes Storno ist nicht offen"
+
+
 def test_ein_wartendes_storno_haelt_die_anderen_seiten_nicht_an(client):
     """nC-2: Waehrend der Takt die Vertragsbestaetigung sendet, haelt er SCHLOSS_VERTRAG,
     und das Storno wartet daran. Es wartet im Fadenvorrat und nicht in der
@@ -380,6 +520,183 @@ def test_ein_wartendes_storno_haelt_die_anderen_seiten_nicht_an(client):
     assert storniert == 303
     with SessionLocal() as db:
         assert db.get(ShopBestellung, "FM-ABCDEFGH").storniert_am is not None
+
+
+def _haengt_beim_ersten_aufruf(monkeypatch, modul, name, ergebnis):
+    """``modul.name`` wartet beim ERSTEN Aufruf, bis ``frei`` gesetzt ist (hoechstens 1,5 s)
+    - wie eine Seiten-DB, die gerade nicht antwortet. ``zurueck`` sagt, ob dieser Aufruf
+    schon wieder zurueck ist; ``gehalten``, ob die Route ihn ueberhaupt erreicht hat."""
+    import threading
+
+    gehalten, frei, zurueck = threading.Event(), threading.Event(), threading.Event()
+
+    def langsam(*_a, **_k):
+        if not gehalten.is_set():
+            gehalten.set()
+            frei.wait(1.5)
+            zurueck.set()
+        return ergebnis()
+
+    monkeypatch.setattr(modul, name, langsam)
+    return gehalten, frei, zurueck
+
+
+def _waehrend_es_haengt(client, pfad, daten, dateien, gehalten, frei, zurueck):
+    """Die Anfrage abschicken und, solange sie haengt, ein GET /login. Gibt (Status des
+    GET, hing es da noch?, Status der Anfrage)."""
+    import asyncio
+
+    import httpx
+
+    import app.main as main_module
+
+    async def beides():
+        weg = httpx.ASGITransport(app=main_module.app)
+        async with httpx.AsyncClient(transport=weg, base_url="http://testserver",
+                                     cookies=client.cookies) as gast:
+            anfrage = asyncio.create_task(gast.post(pfad, data=daten, files=dateien))
+            for _ in range(100):                  # bis die Anfrage am Haken haengt
+                if gehalten.is_set():
+                    break
+                await asyncio.sleep(0.01)
+            leicht = await gast.get("/login")
+            haengt_noch = gehalten.is_set() and not zurueck.is_set()
+            frei.set()
+            return leicht.status_code, haengt_noch, (await anfrage).status_code
+
+    return asyncio.run(beides())
+
+
+@pytest.mark.parametrize("pfad,daten,dateien", [
+    ("/shop/einstellungen", {"bearbeitungszeit": "zwei Tage", "monatskosten": "30",
+                             "max_offene": "3", "kaffee_min": "1", "kaffee_max": "100"}, None),
+    ("/shop/qr", {}, {"qr": ("qr.png", PNG, "image/png")}),
+    ("/shop/artikel", {"neu": "1", "artikel": "gold_99", "art": "goldmark", "name": "G",
+                       "inhalt": "x", "preis": "5", "goldmark": "25", "aktiv": "1",
+                       "reihenfolge": "90"}, None),
+    ("/shop/meldeweg", {"smtp_host": "smtp.anders.invalid", "smtp_port": "465",
+                        "smtp_verfahren": "ssl"}, None),
+    ("/shop/meldeweg/geheimnis", {"name": "smtp_kennwort", "wert": "neues-kennwort-1234"},
+     None),
+])
+def test_eine_haengende_seiten_db_haelt_die_anderen_seiten_nicht_an(
+        client, seite, monkeypatch, pfad, daten, dateien):
+    """Punkte 4, 6 (01.12.2026): Jede dieser async-Routen schreibt in die Seiten-DB. Im
+    Fadenvorrat haengt nur sie, solange die DB nicht antwortet; in der Ereignisschleife
+    stuenden mit ihr alle Seiten des Managers - er laeuft als EIN uvicorn ohne workers."""
+    from app.services import spielerseite_db_service as sdb
+
+    client.get("/shop")              # Zeile 'shop' und Sortiment stehen vor dem Haken
+    gehalten, frei, zurueck = _haengt_beim_ersten_aufruf(monkeypatch, sdb, "_engine_holen",
+                                                         lambda: (seite, None))
+
+    leicht, haengt_noch, antwort = _waehrend_es_haengt(client, pfad, daten, dateien,
+                                                       gehalten, frei, zurueck)
+
+    assert gehalten.is_set(), "die Route hat die Seiten-DB gar nicht gefragt"
+    assert leicht < 500
+    assert haengt_noch, "das GET kam erst, als die Seiten-DB wieder antwortete"
+    assert antwort == 303
+
+
+def test_eine_haengende_config_yml_haelt_die_anderen_seiten_nicht_an(
+        client, seite, monkeypatch, tmp_path):
+    """Punkt 5: Ein Weltrecht liest beim Speichern die config.yml des Shop-Servers
+    (womoeglich auf einer Freigabe) - auch das im Fadenvorrat."""
+    from app.services import freimarken_service
+
+    client.get("/shop")
+    _shop_server(tmp_path, WELTEN)
+    gehalten, frei, zurueck = _haengt_beim_ersten_aufruf(
+        monkeypatch, freimarken_service, "lies_datei", lambda: WELTEN)
+
+    leicht, haengt_noch, antwort = _waehrend_es_haengt(
+        client, "/shop/artikel", {
+            "artikel": "foerderer_30", "art": "mitgliedschaft", "name": "F", "inhalt": "x",
+            "preis": "10,00", "tage": "30", "stufe": "foerderer",
+            "rechte": "freimarken.extra.parzellen.3 freimarken.welt.vogtei", "aktiv": "1",
+            "reihenfolge": "10"}, None, gehalten, frei, zurueck)
+
+    assert gehalten.is_set(), "das Weltrecht wurde gar nicht gegen die config.yml gehalten"
+    assert leicht < 500
+    assert haengt_noch, "das GET kam erst, als die config.yml gelesen war"
+    assert antwort == 303
+    assert _rechte(seite) == "freimarken.extra.parzellen.3 freimarken.welt.vogtei"
+
+
+def test_ein_neues_smtp_kennwort_meldet_eine_gescheiterte_ruecknahme(client, seite,
+                                                                     monkeypatch):
+    """Punkt 7: Laesst sich postfach_bereit nach einem neuen Kennwort nicht zuruecknehmen,
+    hielte die Seite den Shop mit einem ungeprueften Kennwort offen. Das sagt die Meldung
+    - wie bei /shop/meldeweg. Gelingt es, steht nur 'Gespeichert'."""
+    from app.services import spielerseite_db_service as sdb
+
+    client.get("/shop")
+    client.post("/shop/meldeweg/geheimnis",
+                data={"name": "smtp_kennwort", "wert": "erstes-kennwort-1234"},
+                follow_redirects=False)
+    gut = client.get("/shop").text
+    assert "Gespeichert:" in gut and "liess sich nicht zuruecknehmen" not in gut
+
+    def weg():
+        raise sdb.SpielerseiteDbFehler("Probe: die Seiten-DB ist weg.")
+
+    monkeypatch.setattr(sdb, "_engine_holen", weg)
+    client.post("/shop/meldeweg/geheimnis",
+                data={"name": "smtp_kennwort", "wert": "zweites-kennwort-1234"},
+                follow_redirects=False)
+    seite_text = client.get("/shop").text
+    assert ("Postfach bereit liess sich nicht zuruecknehmen: Probe: die Seiten-DB ist weg."
+            in seite_text)
+
+
+# ------------------------------------------------- Fassung: gilt sie auf der Seite?
+
+def _rechtsordner(monkeypatch, tmp_path, *namen):
+    from app.services import shop_service
+
+    recht = tmp_path / "recht"
+    for name in namen:
+        (recht / name).mkdir(parents=True)
+        for datei in shop_service.RECHT_DATEIEN:
+            (recht / name / datei).write_text("## " + datei + chr(10), encoding="utf-8",
+                                              newline=chr(10))
+    monkeypatch.setattr(shop_service, "RECHT_ORDNER", recht)
+    return recht
+
+
+def test_angeboten_wird_nur_eine_fassung_die_auf_der_seite_gilt(client, seite, monkeypatch,
+                                                                tmp_path):
+    """Punkt 17: Ein kopierter, nicht eingetragener Ordner und eine Fassung, deren Datei
+    nach der Freigabe geaendert wurde, gelten auf der Seite nicht - der Manager bietet sie
+    nicht an, nimmt sie nicht an und sagt neben der Auswahl, ob die eingetragene gilt."""
+    from app.services import shop_service
+
+    recht = _rechtsordner(monkeypatch, tmp_path, "2026-12-01", "2026-12-02", "2026-12-03",
+                          "-2026-12-04")
+    # -2026-12-04 steht mit stimmenden Hashes in der Tafel - die Seite nimmt den Namen
+    # trotzdem nicht (erstes Zeichen keine Ziffer, kein Buchstabe), also auch der Manager.
+    sa.gib_frei(monkeypatch, recht, "2026-12-01", "2026-12-03", "-2026-12-04")
+    (recht / "2026-12-03" / "agb.txt").write_text("geaendert" + chr(10), encoding="utf-8",
+                                                  newline=chr(10))
+
+    assert shop_service.fassungen() == ["2026-12-01"]
+    for name in ("2026-12-02", "2026-12-03", "-2026-12-04"):
+        with pytest.raises(shop_service.ShopFehler, match="gilt auf der Spielerseite nicht"):
+            shop_service.pruefe_shop_einstellungen({
+                "fassung": name, "kaffee_min": "1", "kaffee_max": "100", "max_offene": "3"})
+
+    client.get("/shop")
+    with seite.begin() as verbindung:
+        verbindung.exec_driver_sql("UPDATE shop_einstellungen SET fassung = '2026-12-01'")
+    text = client.get("/shop").text
+    assert "Gilt auf der Seite: <strong>ja</strong>" in text
+    assert 'value="2026-12-02"' not in text and 'value="2026-12-03"' not in text
+
+    with seite.begin() as verbindung:
+        verbindung.exec_driver_sql("UPDATE shop_einstellungen SET fassung = '2026-12-03'")
+    text = client.get("/shop").text
+    assert "Gilt auf der Seite: <strong>nein</strong> - eingetragen ist 2026-12-03" in text
 
 
 # ------------------------------------------------------------------ Menue

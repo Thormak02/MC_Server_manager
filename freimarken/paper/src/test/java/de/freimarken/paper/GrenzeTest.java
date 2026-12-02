@@ -402,7 +402,10 @@ class GrenzeTest {
             "VerknuepfBefehle.java",
             // Plan 12b.7: /gutschein. EINE Sendestelle - die Antwort jeder Lage und
             // die Absage an die Konsole laufen durch sende().
-            "GutscheinBefehle.java"));
+            "GutscheinBefehle.java",
+            // Punkt 33 der Shop-Sichtung: ein Code im Chat. EINE Sendestelle - der
+            // Satz an den, der ihn getippt hat, und an niemanden sonst.
+            "Gutscheinwache.java"));
 
     /**
      * Wo ein Satz aus Text werden darf - zwei Dateien, und das ist der ganze Weg
@@ -540,7 +543,11 @@ class GrenzeTest {
             // + 5 fuer den Freischaltzweig [Plan 12b.7]: die zwei Zeilen der
             // Antwort an den Manager (fester Kopf, Erklaerung), die Stoerung, die
             // Benutzung und die Absage an jeden, der nicht die Konsole ist.
-            Map.entry("FreimarkenPlugin.java", 70),
+            // + 1 [Kosmetik, R1]: die Zeile "Zu n Muenzhausposten gibt es kein Wort" an
+            // den, der neu geladen hat (nennePostenOhneWort, beim Start an niemanden).
+            // + 1 [Kosmetik, K5]: die Zeilen ueber verwaiste Auswahlen an den, der neu
+            // geladen hat (nenneVerwaisteKosmetik, beim Start an niemanden).
+            Map.entry("FreimarkenPlugin.java", 72),
             // EINE Sendestelle, und das BLEIBT so, obwohl Teil B drei Taten dazugebracht
             // hat: Alle vier Zweige von /laden laufen durch dasselbe sende(). Eine Zwei
             // hiesse, dass ein Zweig sich einen eigenen Weg gebaut hat - und der waere
@@ -568,8 +575,9 @@ class GrenzeTest {
             // Anlass.
             Map.entry("Ladengebuehrlauf.java", 1),
             // 47 -> 51 mit dem Muenzhaus [Teil G]: die Tafel, der Goldverlauf, die
-            // Rueckfrage und der Kauf.
-            Map.entry("ParzellenBefehle.java", 51),
+            // Rueckfrage und der Kauf. 51 -> 55 mit der Kosmetik [K4]: der Kauf mit der
+            // Stadt, die Kosmetiktafel, das Anlegen und das Ablegen.
+            Map.entry("ParzellenBefehle.java", 55),
             Map.entry("Portalwache.java", 1),
             Map.entry("HilfeBefehle.java", 1),
             Map.entry("MenueBefehle.java", 1),
@@ -642,7 +650,9 @@ class GrenzeTest {
             Map.entry("VerknuepfBefehle.java", 1),
             // Plan 12b.7: EINE, in sende() - auch die Absage an die Konsole und die
             // Bremse. Der Code geht in keine davon.
-            Map.entry("GutscheinBefehle.java", 1));
+            Map.entry("GutscheinBefehle.java", 1),
+            // Punkt 33: EINE, in sende() - nur an den Sprecher, und ohne den Code.
+            Map.entry("Gutscheinwache.java", 1));
 
     /**
      * Wie oft jede reine Zeilen-Methode von {@code ParzellenBefehle} AUFGERUFEN wird.
@@ -680,6 +690,10 @@ class GrenzeTest {
                     Map.entry("herausloesenBestaetigenZeilen", 1),
                     Map.entry("herausloesenWarnungZeilen", 1),
                     Map.entry("infoKopfZeilen", 1),
+                    // [K4, R2] Die Kosmetiktafel - EINMAL, hinter dem Fang um das
+                    // Kosmetikhaus: Der Fang laesst die Tafel leer, und die leere zeigt
+                    // die Stoerungswache. Im Fang selbst steht nur der Aufruf (31es).
+                    Map.entry("kosmetiktafelZeilen", 1),
                     Map.entry("listeZeilen", 1),
                     Map.entry("markZeilen", 1),
                     Map.entry("mitbauerErteiltZeilen", 1),
@@ -3249,8 +3263,11 @@ class GrenzeTest {
                             + " laeuft nie, und keine Meldung sagt es.");
             geprueft.add(feld);
         }
+        // [K7] kartenlauf: richteKarteEin baut ihn, und ein null ist im Takt erlaubt (keine
+        // Karte) - genau die Lage, gegen die diese Probe steht. Fehlt er im Aufruf von
+        // new Spielzeitwache( oder kommt sein Bau hinter richteSpielzeitEin, wird sie rot.
         assertEquals(List.of("blockraeumung", "truhenlauf", "besuchslauf",
-                        "verfallslauf", "ladengebuehrlauf"), geprueft,
+                        "verfallslauf", "ladengebuehrlauf", "kartenlauf"), geprueft,
                 "GEPRUEFT werden muessen alle Mitfahrer, die aus einer eigenen"
                         + " richte-Methode kommen. Diese Liste steht hier, damit ein Lauf"
                         + " ohne Messung nicht gruen meldet: Fiele die Erkennung aus,"
@@ -5265,10 +5282,12 @@ class GrenzeTest {
         // Argument heisst die Zeile "wechselbuch, muenzhaus);". Wer hier nur noch
         // "muenzhaus);" naegelte, striche damit die Zusage ueber die Wechselstube - und
         // genau sie ist der Fall, der beim ersten /mark tauschen abstuerzt.
-        assertTrue(plugin.contains("wechselbuch, muenzhaus, Vorratshand::fuer);"),
-                "Wechselstube, Muenzhaus oder die Rucksacknaht werden gebaut und nicht an"
-                        + " die Befehle gegeben - dann gibt es sie, und niemand kann sie"
-                        + " benutzen");
+        // [K4] Seit der Kosmetik folgt das Kosmetikhaus als zehntes Argument; die Zeile
+        // endet darum nicht mehr nach der Rucksacknaht.
+        assertTrue(plugin.contains("wechselbuch, muenzhaus, Vorratshand::fuer, kosmetikhaus,"),
+                "Wechselstube, Muenzhaus, Rucksacknaht oder Kosmetikhaus werden gebaut und"
+                        + " nicht an die Befehle gegeben - dann gibt es sie, und niemand"
+                        + " kann sie benutzen");
 
         // UND DIE EINE UHR DES PLUGINS. Mit einer zweiten Uhr liefe die Tagesgrenze des
         // Wechseldeckels gegen eine andere Zeit als jede andere Tagesrechnung - und der
@@ -5335,6 +5354,28 @@ class GrenzeTest {
         }
         assertEquals(1, messer, "die Bedingungen werden an " + messer + " Stellen"
                 + " gemessen - erlaubt ist genau eine (Aufstiegslauf.messe)");
+
+        // 4. DIE KOSMETIK [Plan 15 Zeile 18a] steht auf DIESEM Muenzhaus und auf DIESER
+        //    Ablage. Ein Kosmetikhaus aus einem eigenen Muenzhaus haette eine zweite
+        //    Goldkasse und eine zweite Messtuer - Goldmark aus der Wechselstube faende der
+        //    Kauf nicht, und eine Bedingung urteilte anders als beim Katalog. Eine eigene
+        //    Ablage legte gekaufte Ware neben die, die das Freistadtbuch raeumt.
+        assertTrue(plugin.contains("Muenzhaus muenzhaus = new Muenzhaus(goldkasse,"),
+                "das Muenzhaus heisst nicht mehr muenzhaus - dann prueft die naechste"
+                        + " Zeile ein anderes");
+        assertTrue(plugin.contains("new Kosmetikhaus(muenzhaus, kosmetikablage,"),
+                "die Kosmetik steht nicht auf dem Muenzhaus und der Ablage des Plugins");
+        var eigenesHaus = java.util.regex.Pattern
+                .compile("new Kosmetikhaus\\([^;]*new (Muenzhaus|Goldkasse|Speicher|Maria)")
+                .matcher(plugin);
+        assertFalse(eigenesHaus.find(), "das Kosmetikhaus baut sich ein eigenes Muenzhaus,"
+                + " eine eigene Goldkasse oder eine eigene Ablage");
+        int kosmetikhaeuser = 0;
+        for (var datei : Quellen.alleDateien()) {
+            kosmetikhaeuser += Quellen.zaehle(Quellen.text(datei), "new Kosmetikhaus(");
+        }
+        assertEquals(1, kosmetikhaeuser, "es gibt " + kosmetikhaeuser + " Kosmetikhaeuser"
+                + " - erlaubt ist genau eines, das im Plugin");
     }
 
     /**
@@ -5377,7 +5418,19 @@ class GrenzeTest {
             // wird als Ganzes verglichen (Erzwerte.PFAD_TABELLE, nenneTabelle): Eine
             // geaenderte Zeile faellt dort auf, weil Erzzeile ein record ist und equals
             // beide Zahlen vergleicht. Eine eigene Zeile je Erz waere eine Wand.
-            "Erzwerte.SCHLUESSEL_GEWICHT", "Erzwerte.SCHLUESSEL_AB_STUFE");
+            "Erzwerte.SCHLUESSEL_GEWICHT", "Erzwerte.SCHLUESSEL_AB_STUFE",
+            // Der Unterabschnitt der KOSMETIK ist kein Wert, sondern der Ort, an dem ihre
+            // Werte stehen - wie die Wurzel der Sprungbestaetigung.
+            "Kosmetikwerte.PFAD_KOSMETIK",
+            // Die Schluessel eines MERKMALS stehen zusammen in EINER Zeile: Das Merkmal
+            // wird als Ganzes verglichen (Kosmetikposten.Merkmal.text, nenneWort), und
+            // eine geaenderte Farbe faellt dort auf - wie die Unterschluessel einer
+            // Erzzeile. Eine Zeile je Schluessel waere eine Wand.
+            "Kosmetikwerte.SCHLUESSEL_FARBE", "Kosmetikwerte.SCHLUESSEL_PARTIKEL",
+            "Kosmetikwerte.SCHLUESSEL_FORM", "Kosmetikwerte.SCHLUESSEL_FEUERWERKSFARBEN",
+            "Kosmetikwerte.SCHLUESSEL_VERBLASSEN", "Kosmetikwerte.SCHLUESSEL_FUNKELN",
+            "Kosmetikwerte.SCHLUESSEL_SCHWEIF", "Kosmetikwerte.SCHLUESSEL_GRUND",
+            "Kosmetikwerte.SCHLUESSEL_ZEICHEN");
 
     @Test
     @DisplayName("31cw - jeder Einstellwert des Kerns wird beim Neuladen GENANNT")
@@ -5865,19 +5918,22 @@ class GrenzeTest {
             // "new Wache(" galt vorher als Nachweis - damit kaeme eine Wache
             // durch, die irgendwo gebaut und nie angemeldet wird, also genau
             // die Fehlergestalt, die diese Tafel fangen soll. Gesucht wird
-            // darum je registerEvents( ein Fenster bis zum Ende des Aufrufs.
+            // darum je registerEvents( im Aufruf selbst, bis zu SEINER
+            // schliessenden Klammer.
+            //
+            // [K5, 02.12.2026] Vorher war das ein Fenster von 400 Zeichen bis zum
+            // ersten ", this)" - und das lief ueber den Aufruf hinaus, sobald
+            // dessen "this" auf der naechsten Zeile stand. Die Gegenprobe V10 nahm
+            // die Anmeldung der Chatwache heraus und liess nur ihr "new" stehen:
+            // Das Fenster der Zeile davor (Kosmetikwache, ", this" umgebrochen)
+            // reichte bis dorthin, und diese Tafel blieb gruen.
             boolean angemeldet = false;
             int stelle = plugin.indexOf("registerEvents(");
             while (stelle >= 0 && !angemeldet) {
-                String fenster = plugin.substring(stelle,
-                        Math.min(plugin.length(), stelle + 400));
-                int schluss = fenster.indexOf(", this)");
-                if (schluss > 0) {
-                    fenster = fenster.substring(0, schluss);
-                }
-                String argument = fenster.substring("registerEvents(".length())
-                        .strip();
-                angemeldet = fenster.contains("new " + name + "(")
+                int anfang = stelle + "registerEvents(".length();
+                String aufruf = argumenttext(plugin, anfang, false);
+                String argument = argumenttext(plugin, anfang, true);
+                angemeldet = aufruf.contains("new " + name + "(")
                         || argument.equals(klein);
                 stelle = plugin.indexOf("registerEvents(", stelle + 1);
             }
@@ -6291,13 +6347,21 @@ class GrenzeTest {
                 Map.entry("MenueBefehle", "menu()>ARGUMENT"),
                 Map.entry("ParzellenBefehle",
                         "anwesendeNamen()>\"spieler\"; "
-                                + "anzahlGoldmark()>\"anzahl\"; mark()>\"mark\"; "
+                                + "anzahlGoldmark()>\"anzahl\"; "
+                                // [K4] Die Kosmetik: ihr Name zum Anlegen und Ablegen,
+                                // die drei Literale und die Stadt in der Bestaetigung.
+                                + "kosmetikName()>\"posten\"; mark()>\"mark\"; "
                                 + "mark()>\"mark\">\"verlauf\"; "
                                 + "mitbauerNamen()>\"spieler\"; "
                                 + "muenzhausZweig()>\"muenzhaus\"; "
+                                + "muenzhausZweig()>\"muenzhaus\">\"ablegen\"; "
                                 + "muenzhausZweig()>\"muenzhaus\">\"kaufen\"; "
                                 + "muenzhausZweig()>\"muenzhaus\">\"kaufen\">\"besta"
                                 + "etigen\"; "
+                                + "muenzhausZweig()>\"muenzhaus\">\"kaufen\">\"besta"
+                                + "etigen\">\"stadt\"; "
+                                + "muenzhausZweig()>\"muenzhaus\">\"kosmetik\"; "
+                                + "muenzhausZweig()>\"muenzhaus\">\"tragen\"; "
                                 + "muenzhausZweig()>\"muenzhaus\">\"verlauf\"; "
                                 + "parzelle()>\"parzelle\"; "
                                 + "parzelle()>\"parzelle\">\"aufgeben\"; "
@@ -7117,6 +7181,24 @@ class GrenzeTest {
                         + " zwei an der Wurzel, einer davon aus dem alten Klassenlader");
     }
 
+    @Test
+    @DisplayName("31eo - der Freischaltzweig faengt um die Regel auch LinkageError")
+    void freischaltzweigFaengtLinkageError() {
+        // OHNE SERVER NICHT ZU BETRETEN [Punkt 29 der Shop-Sichtung]: Der Zweig steht in
+        // FreimarkenPlugin. Freischaltung und Gutscheinregel fangen nach dem Beleg
+        // beziehungsweise dem Griff auch einen LinkageError (FreischaltungTest 6b,
+        // GutscheinBefehlTest 13b); kommt er VORHER aus der Ablage, faengt ihn dieser
+        // Zweig - sonst ginge er aus dem Befehl heraus, ohne Antwort an den Manager und
+        // ohne die Zeile mit der Bestellung.
+        String zweig = koerper(plugintext(),
+                "private BundBefehle.Freischaltzweig freischaltzweig()");
+        assertEquals(2, zweig.split("catch \\(RuntimeException \\| LinkageError stoerung\\)",
+                        -1).length - 1,
+                "gold und gutschein fangen um die Regel RuntimeException UND LinkageError");
+        assertFalse(zweig.contains("catch (RuntimeException stoerung)"),
+                "ein Fang nur fuer RuntimeException laesst den LinkageError heraus");
+    }
+
     /** Der Koerper des Mitglieds, das mit {@code kopf} beginnt, bis zu seiner Klammer. */
     private static String koerper(String text, String kopf) {
         int anfang = text.indexOf(kopf);
@@ -7188,5 +7270,713 @@ class GrenzeTest {
                         + " spielerpflichtiger Befehl wortgleich wie einer, den es"
                         + " nicht gibt. Kommt eine dazu, ist sie ein zweiter Weg zu"
                         + " einem Baum, den es schon gibt.");
+    }
+
+    @Test
+    @DisplayName("31ep - die Kosmetikablage entsteht in BEIDEN Betriebsarten von richteAblageEin"
+            + " und geht ins Freistadtbuch")
+    void kosmetikablageInBeidenBetriebsarten() {
+        // DIESELBE GESTALT WIE 31em, fuer die Kosmetik [Plan 15 Zeile 18a]. Alle drei
+        // Verdrahtungen sind von aussen unsichtbar, wenn sie fehlen:
+        //
+        // 1. OHNE DIE ABLAGE IM FLUECHTIGEN ZWEIG ist kosmetikablage dort null - wer sie
+        //    braucht, stuerzt erst beim ersten Kauf ab oder, als Pflichtparameter,
+        //    schon beim Start.
+        // 2. OHNE DIE MARIADB-FASSUNG laege gekaufte Kosmetik im Arbeitsspeicher. Die
+        //    Goldmark dafuer ist in der Datenbank abgebucht, die Ware nach dem naechsten
+        //    Neustart weg - und der Primaerschluessel, der den Doppelkauf zwischen zwei
+        //    Servern abfaengt, waere keiner.
+        //
+        // Die Reihenfolge haelt, dass jede Zeile in IHREM Zweig steht: Der fluechtige
+        // endet vor dem Verbinden, der mit Datenbank beginnt danach. Vertauscht liefe der
+        // fluechtige Betrieb gegen eine Datenbank, die es nicht gibt.
+        String ablage = koerper(plugintext(), "private boolean richteAblageEin(");
+        int fluechtig = ablage.indexOf("kosmetikablage = new SpeicherKosmetik();");
+        int verbunden = ablage.indexOf("datenbank.migriere();");
+        int maria = ablage.indexOf("kosmetikablage = new MariaKosmetik(datenbank);");
+        assertTrue(fluechtig >= 0, "ohne Datenbank gibt es keine Kosmetikablage");
+        assertTrue(maria >= 0, "mit Datenbank liegt die Kosmetik nicht in MariaDB - sie"
+                + " waere nach dem naechsten Neustart weg, die Goldmark dafuer nicht");
+        assertTrue(verbunden >= 0, "richteAblageEin verbindet sich nicht mehr mit"
+                + " datenbank.migriere() - dann prueft diese Tafel die Zweige nicht");
+        assertTrue(fluechtig < verbunden && verbunden < maria,
+                "die zwei Fassungen stehen im falschen Zweig von richteAblageEin");
+        // GENAU ZWEI ZUWEISUNGEN im ganzen Plugin, und nicht nur die erste gefunden: Eine
+        // zweite Gestalt hinter der Maria-Zeile - ein spaeterer Rueckfall auf den
+        // Arbeitsspeicher, in welcher Schreibweise auch immer - legte die Kosmetik mit
+        // Datenbank in den Speicher. Die Goldmark waere in MariaDB abgebucht und die Ware
+        // nach dem Neustart weg; indexOf saehe nur die erste Zeile und bliebe gruen.
+        var zuweisung = java.util.regex.Pattern.compile("\\bkosmetikablage\\s*=(?!=)")
+                .matcher(plugintext());
+        int zuweisungen = 0;
+        while (zuweisung.find()) {
+            zuweisungen++;
+        }
+        assertEquals(2, zuweisungen, "kosmetikablage wird " + zuweisungen + " mal"
+                + " zugewiesen - erwartet sind genau die zwei Zeilen in richteAblageEin, eine"
+                + " je Zweig");
+
+        // 3. DAS FREISTADTBUCH BEKOMMT GENAU DIESE ABLAGE [K3]. Bekaeme es eine eigene -
+        //    etwa eine frische Speicherfassung -, raeumte das Ende einer Stadt im
+        //    Arbeitsspeicher, und Banner und Kartenfarbe blieben in MariaDB stehen. Jede
+        //    Probe bliebe gruen: Beide Ablagen tun genau, was man ihnen sagt.
+        var buchbau = java.util.regex.Pattern.compile("new Freistadtbuch\\(([^;]*)\\);")
+                .matcher(plugintext());
+        assertTrue(buchbau.find(), "das Plugin baut kein Freistadtbuch mehr - dann prueft"
+                + " diese Tafel nichts");
+        String argumente = buchbau.group(1).replaceAll("\\s+", " ").trim();
+        assertTrue(argumente.endsWith(", kosmetikablage"),
+                "das Freistadtbuch bekommt nicht die Kosmetikablage des Plugins: "
+                        + argumente);
+        assertFalse(buchbau.find(), "ein zweites Freistadtbuch im Plugin - welches"
+                + " raeumt den Schmuck?");
+    }
+
+    @Test
+    @DisplayName("31eq - die Pruefung der Postennamen nennt auch die Kosmetik - beim Start UND nach jedem Neuladen")
+    void postennamenAuchFuerDieKosmetik() {
+        // WAS genannt wird, rechnet Muenzname.ohneWort, und MuenznameTest haelt, dass
+        // dort die Kosmetik mitlaeuft. Dass die Pruefung GERUFEN wird, haelt 31ab. Diese
+        // Tafel haelt das Stueck dazwischen: dass die Startpruefung des Plugins genau diese
+        // Rechnung benutzt - mit dem Muenzhaus, das GILT, und dem Buch der Sprache. Eine
+        // eigene Schleife nur ueber den Katalog bliebe neben gruenen Proben unsichtbar, und
+        // am Namen eines Spielers stuende ein Pfad.
+        String plugin = plugintext();
+        String pruefung = koerper(plugin, "private void nennePostenOhneWort(");
+        assertTrue(pruefung.contains("Muenzname.ohneWort(wirtschaft.werte().muenzhaus(),"),
+                "nennePostenOhneWort rechnet nicht mehr ueber Muenzname.ohneWort");
+        assertTrue(pruefung.contains("sprachstand.buch().saetze().containsKey(pfad)"),
+                "nennePostenOhneWort fragt nicht mehr das Buch der Sprache");
+        // [R2, R1-G4] UND DIE ZEILE GEHT AN DEN EMPFAENGER - wer neu laedt, liest sie dort.
+        // Bis R2 hielt das allein die Zahl der Sendestellen in 31c: Ein Sendeaufruf, der
+        // anderswo dazukommt, haette einen weggefallenen hier verdeckt.
+        assertTrue(pruefung.contains("empfaenger.sendMessage(Component.text(zeile,"),
+                "nennePostenOhneWort schickt die Zeile nicht mehr an den Empfaenger - wer"
+                        + " neu laedt, liest das fehlende Wort nie");
+
+        // BEIDE WEGE ZUM SELBEN STAND [K2-F2]: Ein Posten gilt nach /freimarken neuladen
+        // sofort. Die Pruefung laeuft darum beim Start UND am Ende des Neuladens - dort
+        // NACH Wirtschaft und Sprache, denn erst dann passen Posten und Zeile zusammen,
+        // und mit dem Empfaenger, damit der Betreiber es dort liest, wo er geladen hat.
+        // 31ab sieht das nicht: Mit zwei Aufrufen bliebe sie gruen, wenn einer fehlt.
+        String start = koerper(plugin, "public void onEnable(");
+        assertTrue(start.contains("nennePostenOhneWort("),
+                "onEnable prueft die Postennamen nicht mehr - ein fehlendes Wort faellt"
+                        + " beim Start niemandem auf");
+        String neuladen = koerper(plugin, "private void neulade(");
+        int wirtschaftTeil = neuladen.indexOf("wirtschaftAntwort(empfaenger, wer);");
+        int sprachTeil = neuladen.indexOf("sprachAntwort(empfaenger, wer);");
+        int nennung = neuladen.indexOf("nennePostenOhneWort(empfaenger);");
+        assertTrue(wirtschaftTeil >= 0 && sprachTeil >= 0,
+                "neulade hat seine zwei Antworten nicht mehr - dann prueft diese Tafel"
+                        + " die Folge nicht");
+        assertTrue(nennung >= 0, "neulade prueft die Postennamen nicht - ein Posten ohne"
+                + " Wort gilt sofort, und erst der naechste Neustart sagte es");
+        assertTrue(nennung > wirtschaftTeil && nennung > sprachTeil,
+                "neulade prueft die Postennamen VOR Wirtschaft oder Sprache - dann prueft"
+                        + " es den alten Stand");
+    }
+
+    @Test
+    @DisplayName("31er - jeder Aufruf des Kosmetikhauses bekommt den STANDORT, keiner ein leeres Optional")
+    void kosmetikhausBekommtDenStandort() {
+        // REGEL OHNE ANSCHLUSS [Plan 15 Zeile 18a, K4]: Das Kosmetikhaus entscheidet am
+        // Standort, wem Stadtschmuck gehoert und ob er gekauft werden darf. Reicht ein
+        // Zweig statt des Standorts ein leeres Optional herein, ist Stadtschmuck dort still
+        // unkaufbar (KEINE_STADT) oder die Tafel zeigt ihn nie als gekauft - und jede Probe
+        // des Kerns bleibt gruen, denn sie gibt den Standort selbst herein.
+        //
+        // Gehalten wird: Jeder Aufruf von pruefe, kaufe, trage, lege und tafel endet auf
+        // "hier", jedes "hier" vom Typ Optional<Parzelle> kommt aus stadtHier.apply, und
+        // keines wird danach neu belegt. Die ZAHL je Methode haelt, dass das Muster keinen
+        // Aufruf uebersieht (Notiz waechter-sieht-nur-einen-teil).
+        String befehle = Quellen.text(datei("ParzellenBefehle.java"));
+        var aufruf = Pattern.compile("kosmetikhaus\\.(pruefe|kaufe|trage|lege|tafel)\\(")
+                .matcher(befehle);
+        Map<String, Integer> je = new TreeMap<>();
+        List<String> ohneStandort = new ArrayList<>();
+        while (aufruf.find()) {
+            je.merge(aufruf.group(1), 1, Integer::sum);
+            String argumente = argumenttext(befehle, aufruf.end(), false);
+            String letztes = argumente.substring(argumente.lastIndexOf(',') + 1).trim();
+            if (!letztes.equals("hier")) {
+                ohneStandort.add(aufruf.group(1) + "(" + argumente + ")");
+            }
+        }
+        assertEquals(Map.of("kaufe", 1, "lege", 1, "pruefe", 1, "tafel", 1, "trage", 1),
+                je, "die Aufrufe des Kosmetikhauses in ParzellenBefehle - kommt einer dazu,"
+                        + " gehoert er hier eingetragen und muss den Standort bekommen");
+        assertEquals(List.of(), ohneStandort,
+                "diese Aufrufe bekommen nicht den Standort: " + ohneStandort);
+        var standort = Pattern.compile("Optional<Parzelle>\\s+hier\\s*=\\s*([^;]*);")
+                .matcher(befehle);
+        int standorte = 0;
+        while (standort.find()) {
+            standorte++;
+            assertEquals("stadtHier.apply(spieler)", standort.group(1).trim(),
+                    "ein Standort kommt nicht aus der Naht: " + standort.group());
+        }
+        assertEquals(4, standorte, "kaufZeilen, zeigeKosmetik, trage und lege holen je"
+                + " einmal den Standort");
+        int belegt = treffer(Pattern.compile("\\bhier\\s*=(?!=)"), befehle);
+        int erklaert = treffer(Pattern.compile("Optional<\\w+>\\s+hier\\s*=(?!=)"), befehle);
+        assertEquals(erklaert, belegt, "ein \"hier\" wird nach seiner Erklaerung neu belegt"
+                + " - etwa mit Optional.empty()");
+
+        // UND DIE NAHT SELBST: Was das Plugin als Standort hereingibt, ist ohne Server
+        // nicht zu betreten. Gibt es dort immer "keine Stadt" zurueck, bleibt jede Probe
+        // gruen - sie setzt den Standort selbst. Gefragt wird das Freistadtbuch am
+        // SCHLUESSEL der Welt, auf der der Spieler steht, an seinen Blockkoordinaten.
+        String plugin = plugintext();
+        int bau = plugin.indexOf("new ParzellenBefehle(");
+        assertTrue(bau >= 0, "das Plugin baut die Befehle nicht mehr - dann prueft dies"
+                + " nichts");
+        String argumente = argumenttext(plugin, bau + "new ParzellenBefehle(".length(),
+                false);
+        assertTrue(argumente.endsWith("kosmetikhaus, spieler -> freistadtbuch == null"
+                        + " ? java.util.Optional.empty() : freistadtbuch.stadtAn("
+                        + "spieler.getWorld().key().asString(),"
+                        + " spieler.getLocation().getBlockX(),"
+                        + " spieler.getLocation().getBlockZ())"),
+                "der Standort im Plugin fragt nicht das Freistadtbuch am Ort des Spielers: "
+                        + argumente.substring(Math.max(0, argumente.length() - 300)));
+    }
+
+    @Test
+    @DisplayName("31es - um jeden Aufruf des Kosmetikhauses faengt der Befehl auch LinkageError, und im Versuch steht nur der Aufruf")
+    void kosmetikhausAufrufeFangenLinkageError() {
+        // [K3-Fangregel] DIESELBE GESTALT WIE 31eo: Das Kosmetikhaus faengt vor dem Griff
+        // nur RuntimeException, wie das Muenzhaus. Ein LinkageError aus dem Griff
+        // verliesse es - ohne Fang im Befehl ginge er hinaus, ohne Antwort an den Spieler
+        // und ohne die Zeile mit Posten und Fehlertyp, obwohl der Posten womoeglich schon
+        // angelegt ist. MarkBefehlTest 39aa haelt den Kauf; diese Tafel haelt JEDEN Weg.
+        //
+        // [R2, K4-G1] UND IM VERSUCH STEHT NUR DER AUFRUF (samt Standort): kein Protokoll,
+        // kein Satzbau, kein Senden. Stuenden sie darin und wuerfen nach einem gelungenen
+        // Kauf, laese der Spieler "abgebucht ist nichts", waehrend abgebucht ist - und die
+        // Zeile im Protokoll sagte dasselbe.
+        String befehle = Quellen.text(datei("ParzellenBefehle.java"));
+        var aufruf = Pattern.compile("kosmetikhaus\\.(\\w+)\\(").matcher(befehle);
+        int gesehen = 0;
+        List<String> ungefangen = new ArrayList<>();
+        List<String> zuWeit = new ArrayList<>();
+        while (aufruf.find()) {
+            gesehen++;
+            int versuch = befehle.lastIndexOf("try {", aufruf.start());
+            int fangDavor = befehle.lastIndexOf("} catch (", aufruf.start());
+            int fang = befehle.indexOf("} catch (", aufruf.start());
+            boolean imVersuch = versuch >= 0 && versuch > fangDavor;
+            boolean beides = fang >= 0 && befehle.startsWith(
+                    "} catch (RuntimeException | LinkageError ", fang);
+            if (!imVersuch || !beides) {
+                ungefangen.add(aufruf.group(1));
+                continue;
+            }
+            String imFang = befehle.substring(versuch, fang);
+            for (String verboten : List.of("protokolliere(", "Kosmetiktext.",
+                    "kosmetiktafelZeilen(", "sendMessage", "antwort(")) {
+                if (imFang.contains(verboten)) {
+                    zuWeit.add(aufruf.group(1) + " mit " + verboten);
+                }
+            }
+        }
+        assertEquals(6, gesehen, "kennt, pruefe, kaufe, tafel, trage und lege - findet das"
+                + " Muster weniger, ist es nachzuziehen, nicht die Zahl");
+        assertEquals(List.of(), ungefangen, "diese Aufrufe stehen nicht in einem Versuch,"
+                + " der RuntimeException UND LinkageError faengt: " + ungefangen);
+        assertEquals(List.of(), zuWeit, "im Versuch um das Kosmetikhaus steht mehr als der"
+                + " Aufruf - ein Wurf aus Protokoll oder Satzbau saehe dann aus wie einer aus"
+                + " dem Haus: " + zuWeit);
+    }
+
+    @Test
+    @DisplayName("31et - die Anzeige am Namen ist verdrahtet: Chat, Meldung, Neuladen, Abschalten")
+    void anzeigeAmNamenIstVerdrahtet() {
+        // [Plan 15 Zeile 18a, K5] DIESELBE GESTALT WIE 31eb: Der Kosmetikstand, das
+        // Namensschild und die Chatzeile haben ihre Proben - und genau darum koennen die
+        // Anschluesse stumm leer werden. Ein Kauf ohne Meldung zeigte den Titel erst beim
+        // naechsten Beitritt, ein Neuladen ohne Erneuern liesse einen abgeschalteten Ort
+        // stehen, ein Abschalten ohne Aufraeumen liesse unsere Teams fuer immer in der
+        // scoreboard.dat. Keine Probe betritt onEnable, neulade oder onDisable.
+        String wache = Quellen.text(datei("Chatwache.java"));
+
+        // 1. DER CHATZWEIG: auf HIGH und nur fuer Zeilen, die keiner abgesagt hat - also
+        // NACH Straf- und Gutscheinwache. Er setzt den Renderer und sonst nichts: kein
+        // Abbruch, keine geaenderte Nachricht, kein Blick in die Ablage (der Chatfaden
+        // hat keine Datenbankverbindung).
+        int zweig = wache.indexOf("public void beimChat(AsyncChatEvent ereignis)");
+        assertTrue(zweig >= 0, "der Zuhoerer fuer AsyncChatEvent fehlt");
+        int anmerkung = wache.lastIndexOf("@EventHandler", zweig);
+        assertTrue(anmerkung >= 0, "der Chatzweig traegt kein @EventHandler");
+        assertEquals("@EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)",
+                wache.substring(anmerkung, zweig).strip(),
+                "die Chatwache hoert nicht auf HIGH mit ignoreCancelled - dann rendert sie"
+                        + " auch abgesagte Zeilen oder vor den Wachen, die absagen");
+        assertEquals(1, Quellen.zaehle(wache, "@EventHandler"), "genau ein Zuhoerer");
+        assertTrue(wache.contains("ereignis.renderer(ChatRenderer.viewerUnaware("),
+                "der Zweig setzt keinen Renderer - dann sieht niemand Titel oder Farben");
+        for (String verboten : List.of("setCancelled", ".message(", "ablage")) {
+            assertFalse(wache.contains(verboten), "die Chatwache enthaelt \"" + verboten
+                    + "\" - sie setzt NUR den Renderer");
+        }
+
+        // 2. DIE MELDUNG nach Kauf, Anlegen und Ablegen erreicht den Kosmetikstand.
+        String plugin = plugintext();
+        int haus = plugin.indexOf("new Kosmetikhaus(");
+        assertTrue(haus >= 0, "das Plugin baut kein Kosmetikhaus");
+        String meldung = argumenttext(plugin, haus + "new Kosmetikhaus(".length(), false);
+        assertTrue(meldung.contains("art.traeger() == Kosmetikart.Traeger.SPIELER"
+                        + " && kosmetikstand != null) { kosmetikstand.erneuere(traeger);"),
+                "der Kosmetikwandel ruft nicht kosmetikstand.erneuere fuer Spielerschmuck:"
+                        + " " + meldung);
+
+        // 3. NEULADEN: erst Wirtschaft und Sprache, dann der Bericht ueber verwaiste
+        // Auswahlen und das Erneuern aller Anwesenden.
+        String neuladen = koerper(plugin, "private void neulade(");
+        int sprachTeil = neuladen.indexOf("sprachAntwort(empfaenger, wer);");
+        int wirtschaftTeil = neuladen.indexOf("wirtschaftAntwort(empfaenger, wer);");
+        int bericht = neuladen.indexOf("nenneVerwaisteKosmetik(empfaenger);");
+        int erneuern = neuladen.indexOf("zeigeKosmetikAllen();");
+        assertTrue(sprachTeil >= 0 && wirtschaftTeil >= 0, "neulade hat seine zwei"
+                + " Antworten nicht mehr - dann prueft diese Tafel die Folge nicht");
+        assertTrue(bericht > sprachTeil && bericht > wirtschaftTeil,
+                "neulade nennt verwaiste Kosmetik nicht NACH Wirtschaft und Sprache");
+        assertTrue(erneuern > sprachTeil && erneuern > wirtschaftTeil,
+                "neulade erneuert die Anzeige am Namen nicht NACH Wirtschaft und Sprache"
+                        + " - ein abgeschalteter Ort bliebe bis zum Beitritt stehen");
+        assertTrue(koerper(plugin, "private void zeigeKosmetikAllen(")
+                        .contains("kosmetikstand.alleErneuern()"),
+                "zeigeKosmetikAllen erneuert nichts");
+        String verwaist = String.join(" ",
+                koerper(plugin, "private void nenneVerwaisteKosmetik(").split("\\s+"));
+        assertTrue(verwaist.contains("Kosmetikstand.verwaisteZeilen(kosmetikablage"
+                        + ".angelegtJePosten(), wirtschaft.werte().muenzhaus().kosmetik())"),
+                "der Bericht rechnet nicht ueber Kosmetikstand.verwaisteZeilen mit der"
+                        + " Zaehlung der Ablage und der geltenden Kosmetik");
+
+        // 4. DER START: der Bericht und, als LETZTES, das Erneuern aller Anwesenden.
+        String start = koerper(plugin, "public void onEnable(");
+        assertTrue(start.contains("nenneVerwaisteKosmetik(Audience.empty());"),
+                "onEnable nennt verwaiste Kosmetik nicht");
+        assertTrue(start.strip().endsWith("zeigeKosmetikAllen();"),
+                "onEnable erneuert die Anzeige am Namen nicht als Letztes");
+
+        // 5. DAS ABSCHALTEN raeumt auf, und zwar VOR dem Schliessen der Datenbank - und IM
+        // FANG [R2, K5-G4]: Wirft das Aufraeumen (auch ein LinkageError), muessen
+        // datenbank.close() und das Abnehmen des Befehlsfilters trotzdem laufen, und die
+        // SEVERE-Zeile sagt mit dem Typ, was liegen blieb.
+        String ende = koerper(plugin, "public void onDisable(");
+        int beendet = ende.indexOf("kosmetikstand.beende()");
+        int geschlossen = ende.indexOf("datenbank.close()");
+        assertTrue(beendet >= 0, "onDisable raeumt die Anzeige am Namen nicht auf - unsere"
+                + " Teams blieben in der scoreboard.dat");
+        assertTrue(geschlossen > beendet, "onDisable raeumt erst NACH datenbank.close() auf");
+        int versuch = ende.lastIndexOf("try {", beendet);
+        int fangDavor = ende.lastIndexOf("} catch (", beendet);
+        int fang = ende.indexOf("} catch (", beendet);
+        assertTrue(versuch >= 0 && versuch > fangDavor && fang > beendet
+                        && ende.startsWith("} catch (RuntimeException | LinkageError ", fang),
+                "kosmetikstand.beende() steht nicht in einem Versuch, der RuntimeException"
+                        + " UND LinkageError faengt - ein Wurf liesse datenbank.close() und"
+                        + " den Befehlsfilter liegen");
+        int fangEnde = ende.indexOf("}", ende.indexOf("{", fang));
+        String fangKoerper = ende.substring(fang, fangEnde);
+        assertTrue(fangKoerper.contains("getLogger().severe(")
+                        && fangKoerper.contains("getSimpleName()"),
+                "der Fang um das Aufraeumen schreibt keine SEVERE-Zeile mit dem Typ: "
+                        + fangKoerper);
+        assertTrue(geschlossen > fang, "datenbank.close() steht nicht HINTER dem Fang");
+        assertTrue(ende.indexOf("befehlsfilter.nimmAb()") > geschlossen,
+                "der Befehlsfilter geht nicht als Letztes ab");
+
+        // 6. DAS HOLEN: Das Team steht auf dem HAUPT-Scoreboard, und die Reste eines
+        // Absturzes werden gefegt, BEVOR irgendein Teil des Starts abbrechen kann
+        // [R2, K5-G4] - also vor dem ersten disablePlugin in onEnable. Bis R2 fegte erst
+        // richteSpielzeitEin, und ein Start, der an der Datenbank scheiterte, liess die
+        // Teams stehen. Und es ist DASSELBE Namensschild, das der Kosmetikstand bekommt.
+        String gesamt = String.join(" ", start.split("\\s+"));
+        assertTrue(gesamt.contains("namensschild = new Namensschild( () -> getServer()"
+                        + ".getScoreboardManager().getMainScoreboard(), getLogger());"),
+                "das Namensschild bekommt nicht das Haupt-Scoreboard - oder entsteht nicht"
+                        + " in onEnable");
+        int gefegt = gesamt.indexOf("namensschild.fegeReste()");
+        int ersterAbbruch = gesamt.indexOf("disablePlugin(this)");
+        assertTrue(gefegt >= 0 && ersterAbbruch > gefegt,
+                "die Reste eines Absturzes werden nicht VOR dem ersten Abbruch des Starts"
+                        + " gefegt");
+        // [R3, R2-Fund 3] UND IM FANG, wie das Aufraeumen in Punkt 5: Wirft das fruehe
+        // Fegen (Team.unregister, ein fehlender ScoreboardManager), bricht sonst onEnable
+        // ab, und Bukkit schaltet das ganze Freimarken ab - die Wirtschaft liegt still
+        // wegen einer Kosmetik-Aufraeumzeile.
+        assertEquals(1, Quellen.zaehle(gesamt, "namensschild.fegeReste()"),
+                "genau ein fruehes Fegen in onEnable");
+        int fegVersuch = gesamt.lastIndexOf("try {", gefegt);
+        int fangDavorFegen = gesamt.lastIndexOf("} catch (", gefegt);
+        int fegFang = gesamt.indexOf("} catch (", gefegt);
+        assertTrue(fegVersuch >= 0 && fegVersuch > fangDavorFegen && fegFang > gefegt
+                        && gesamt.startsWith("} catch (RuntimeException | LinkageError ",
+                                fegFang),
+                "namensschild.fegeReste() steht nicht in einem Versuch, der RuntimeException"
+                        + " UND LinkageError faengt - ein Wurf schaltete das ganze Plugin ab");
+        String fegFangKoerper = gesamt.substring(fegFang,
+                gesamt.indexOf("}", gesamt.indexOf("{", fegFang + 1)));
+        assertTrue(fegFangKoerper.contains("getLogger().severe(")
+                        && fegFangKoerper.contains("getSimpleName()"),
+                "der Fang um das fruehe Fegen schreibt keine SEVERE-Zeile mit dem Typ: "
+                        + fegFangKoerper);
+        assertEquals(1, Quellen.zaehle(plugin, "new Namensschild("),
+                "ein zweites Namensschild - welches merkt sich, was wir gesetzt haben?");
+        String spielzeit = String.join(" ",
+                koerper(plugin, "private void richteSpielzeitEin(").split("\\s+"));
+        assertTrue(spielzeit.contains("new Kosmetikstand(kosmetikablage, () ->"
+                        + " wirtschaft.werte().muenzhaus().kosmetik(), sprache,"
+                        + " namensschild,"),
+                "der Kosmetikstand bekommt nicht das Namensschild aus onEnable");
+    }
+
+    /** Die Anmerkung vor einem Zuhoerer, ohne Leerraum am Rand - oder {@code null}. */
+    private static String anmerkungVor(String text, String kopf) {
+        int zweig = text.indexOf(kopf);
+        assertTrue(zweig >= 0, kopf + " fehlt - dann prueft diese Tafel nichts");
+        int anmerkung = text.lastIndexOf("@EventHandler", zweig);
+        if (anmerkung < 0 || text.lastIndexOf('}', zweig) > anmerkung) {
+            return null;
+        }
+        return text.substring(anmerkung, zweig).strip();
+    }
+
+    @Test
+    @DisplayName("31eu - der Schaden des Kosmetikfeuerwerks endet auf LOWEST, bevor Countdown und Ruestungsschutz ihn sehen")
+    void feuerwerksschadenIstGepaart() {
+        // [Plan 15 Zeile 18a, K6] EINE PAARUNG UEBER DREI DATEIEN, und keine Probe kann sie
+        // durchlaufen: Das Schadensereignis ist ohne Server nicht zu bauen. Eine Rakete, die
+        // zuendet, trifft jedes Wesen in der Naehe. Die Feuerwerkswache bricht diesen
+        // Schaden ab - auf LOWEST und OHNE ignoreCancelled, damit sie zuerst kommt und auch
+        // dann, wenn schon jemand abgesagt hat. Die zwei Wachen, die sonst darauf
+        // reagierten, hoeren nur auf Ungesagtes: der Countdown von /warp (bricht beim
+        // Schaden ab) und der Schutz der Ruestungsstaender. Steht eine der drei Anmerkungen
+        // anders, bricht ein Beitrittsfeuerwerk am Spawn fremde Countdowns ab, oder der
+        // Abbruch kommt zu spaet.
+        String feuerwerk = Quellen.text(datei("Feuerwerkwache.java"));
+        String kopf = "public void beimSchaden(EntityDamageByEntityEvent ereignis)";
+        assertEquals("@EventHandler(priority = EventPriority.LOWEST)",
+                anmerkungVor(feuerwerk, kopf),
+                "die Feuerwerkswache bricht den Schaden nicht auf LOWEST ohne ignoreCancelled"
+                        + " ab");
+        String zweig = feuerwerk.substring(feuerwerk.indexOf(kopf),
+                feuerwerk.indexOf("\n    }\n", feuerwerk.indexOf(kopf)));
+        assertTrue(zweig.contains("if (istKosmetikfeuerwerk(ereignis.getDamager(), marke)) {"
+                        + "\n            ereignis.setCancelled(true);"),
+                "der Zweig fragt nicht istKosmetikfeuerwerk mit dem Angreifer und der Marke,"
+                        + " oder bricht nicht ab: " + zweig);
+        assertEquals(1, Quellen.zaehle(feuerwerk, "EntityDamageByEntityEvent ereignis"),
+                "genau ein Schadenszweig in der Feuerwerkswache");
+
+        // [R3, K6-Fund 3] JEDER ZUHOERER auf EntityDamageEvent und seine Unterklassen,
+        // geerntet und nicht von Hand genannt: Ein kuenftiger Kampf- oder Trefferzaehler
+        // ohne ignoreCancelled saehe den abgebrochenen Schaden des Feuerwerks. Bis R3
+        // nannte die Tafel nur zwei Gegenueber mit Namen.
+        //
+        // [R4, Gutachten R3 Fund 4] PER REFLEXION GEERNTET und nicht mehr per Muster ueber
+        // den Quelltext: Das Muster traf nur die Gestalten, die sein Autor im Kopf hatte -
+        // eine Annotation am Parameter oder ein anderer Modifikator, und der Zuhoerer kam
+        // gar nicht erst in die Liste, die die Anzahl haelt (Notiz
+        // waechter-sieht-nur-einen-teil). Jetzt zaehlt jede Methode mit @EventHandler,
+        // deren einziger Parametertyp EntityDamageEvent ist oder erbt - wie Bukkit sie
+        // anmeldet, gleich wie sie geschrieben ist.
+        //
+        // Ausgenommen ist nur, was hier MIT GRUND steht.
+        Map<String, String> ausnahmen = Map.of(
+                "Feuerwerkwache.beimSchaden", "bricht den Schaden selbst ab - LOWEST und auch"
+                        + " Abgesagtes (siehe oben)",
+                "Messwache.beimSchlagen", "zaehlt einen abgewehrten Schlag trotzdem als"
+                        + " Schlag; der Angreifer der Rakete ist kein Spieler");
+        List<String> gefunden = new ArrayList<>();
+        for (Class<?> klasse : pluginklassen()) {
+            for (java.lang.reflect.Method methode : klasse.getDeclaredMethods()) {
+                org.bukkit.event.EventHandler anmerkung =
+                        methode.getAnnotation(org.bukkit.event.EventHandler.class);
+                if (anmerkung == null || methode.getParameterCount() != 1
+                        || !org.bukkit.event.entity.EntityDamageEvent.class.isAssignableFrom(
+                                methode.getParameterTypes()[0])) {
+                    continue;
+                }
+                String name = klasse.getName().substring(klasse.getPackageName().length() + 1)
+                        + "." + methode.getName();
+                gefunden.add(name);
+                if (ausnahmen.containsKey(name)) {
+                    continue;
+                }
+                assertTrue(anmerkung.ignoreCancelled()
+                                && anmerkung.priority() != org.bukkit.event.EventPriority.LOWEST,
+                        name + " hoert auf " + methode.getParameterTypes()[0].getSimpleName()
+                                + " ohne ignoreCancelled (oder auf LOWEST) - dann sieht er den"
+                                + " abgebrochenen Schaden des Feuerwerks doch: " + anmerkung);
+            }
+        }
+        assertTrue(gefunden.containsAll(ausnahmen.keySet()), "eine Ausnahme ohne Zuhoerer"
+                + " - die Liste ist veraltet: " + gefunden);
+        // DIE ANZAHL UND DIE NAMEN: Ein neuer Zuhoerer macht diese Zeile rot - pruef ihn
+        // oben, dann nimm ihn hier dazu.
+        assertEquals(List.of("Aufwaermzeit.beiSchaden", "Feuerwerkwache.beimSchaden",
+                        "Messwache.beimSchlagen", "Schutzwache.beimWesenSchaden"),
+                gefunden.stream().sorted().toList(),
+                "die Zuhoerer auf EntityDamageEvent und seine Unterklassen");
+    }
+
+    /**
+     * Die uebersetzten Klassen des Plugins - DIESELBE Menge wie {@link Quellen#alle()},
+     * samt ihrer inneren und namenlosen Klassen, geladen ueber den Klassenpfad dieser
+     * Probe, ohne sie zu initialisieren [R4, Gutachten R3 Fund 4].
+     *
+     * <p>Gelesen wird der Ordner der uebersetzten Klassen, nicht {@code getDeclaredClasses}:
+     * Jenes kennt keine namenlose Klasse, und ein {@code new Listener() { ... }} waere
+     * unsichtbar. Dass die obersten Klassen genau die Quelldateien sind, wird geprueft -
+     * sonst laese die Ernte einen veralteten Stand.
+     */
+    private static List<Class<?>> pluginklassen() {
+        Path wurzel;
+        try {
+            wurzel = Path.of(Feuerwerkwache.class.getProtectionDomain().getCodeSource()
+                    .getLocation().toURI()).resolve("de").resolve("freimarken")
+                    .resolve("paper");
+        } catch (java.net.URISyntaxException fehler) {
+            throw new IllegalStateException(fehler);
+        }
+        List<String> dateien;
+        try (java.util.stream.Stream<Path> lauf = java.nio.file.Files.list(wurzel)) {
+            dateien = lauf.map(pfad -> pfad.getFileName().toString())
+                    .filter(name -> name.endsWith(".class"))
+                    .map(name -> name.substring(0, name.length() - ".class".length()))
+                    .sorted().toList();
+        } catch (java.io.IOException fehler) {
+            throw new java.io.UncheckedIOException(fehler);
+        }
+        List<String> quellen = Quellen.alle().stream()
+                .map(pfad -> pfad.getFileName().toString().replace(".java", ""))
+                .sorted().toList();
+        assertEquals(quellen, dateien.stream().filter(name -> !name.contains("$")).toList(),
+                "die obersten uebersetzten Klassen in " + wurzel + " sind nicht die"
+                        + " Quelldateien - lief die Uebersetzung nicht?");
+        List<Class<?>> klassen = new ArrayList<>();
+        ClassLoader lader = Feuerwerkwache.class.getClassLoader();
+        for (String name : dateien) {
+            try {
+                klassen.add(Class.forName("de.freimarken.paper." + name, false, lader));
+            } catch (ClassNotFoundException fehler) {
+                throw new IllegalStateException(name + " liegt im Ordner, aber nicht im"
+                        + " Klassenpfad", fehler);
+            }
+        }
+        return List.copyOf(klassen);
+    }
+
+    @Test
+    @DisplayName("31ev - Laufspur und Feuerwerk sind verdrahtet: Schritt, Weltschluessel, Marke, Abschalten")
+    void spurUndFeuerwerkSindVerdrahtet() {
+        // [Plan 15 Zeile 18a, K6] DIESELBE GESTALT WIE 31et: Die Wachen und die Hand haben
+        // ihre Proben - und genau darum koennen die Anschluesse stumm leer werden. Keine
+        // Probe betritt richteSpielzeitEin oder onDisable.
+        //
+        // 1. DIE SPUR auf MONITOR und nur fuer Schritte, die keiner abgesagt hat; das
+        // Feuerwerk plant auf MONITOR, nach jedem, der den Beitritt noch entscheidet.
+        assertEquals("@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)",
+                anmerkungVor(Quellen.text(datei("Spurwache.java")),
+                        "public void beimSchritt(PlayerMoveEvent ereignis)"),
+                "die Spurwache hoert nicht auf MONITOR mit ignoreCancelled - dann zeichnet"
+                        + " sie Schritte, die abgesagt wurden, oder vor denen, die absagen");
+        assertEquals("@EventHandler(priority = EventPriority.MONITOR)",
+                anmerkungVor(Quellen.text(datei("Feuerwerkwache.java")),
+                        "public void beimBeitritt(PlayerJoinEvent ereignis)"),
+                "die Feuerwerkswache plant nicht auf MONITOR");
+
+        // 2. DER BAU: derselbe Kosmetikstand, die GELTENDEN Werte, weltschluessel als
+        // Umrechnung, die stetige Uhr fuer die Spur und der Zeitplaner fuer das Feuerwerk.
+        String plugin = plugintext();
+        String spielzeit = String.join(" ",
+                koerper(plugin, "private void richteSpielzeitEin(").split("\\s+"));
+        assertTrue(spielzeit.contains("new Spurwache(kosmetikstand, () ->"
+                        + " wirtschaft.werte().muenzhaus().kosmetik().spur(), effekthand,"
+                        + " this::weltschluessel, () -> System.nanoTime() / 1_000_000L,"),
+                "die Spurwache bekommt nicht Stand, geltende Werte, Hand, weltschluessel und"
+                        + " die stetige Uhr");
+        assertTrue(spielzeit.contains("feuerwerkwache = new Feuerwerkwache(kosmetikstand,"
+                        + " () -> wirtschaft.werte().muenzhaus().kosmetik().feuerwerk(),"
+                        + " effekthand, this::weltschluessel, (ticks, was) ->"
+                        + " getServer().getScheduler().runTaskLater(this, was, ticks)::cancel,"
+                        + " uhr::instant, getServer()::getPlayer, feuerwerksmarke,"),
+                "die Feuerwerkswache bekommt nicht Stand, geltende Werte, Hand,"
+                        + " weltschluessel, den Zeitplaner, die Uhr und DIESELBE Marke");
+
+        // 3. EINE MARKE fuer Hand und Wache - erkennt die Wache eine andere als die, die
+        // die Hand schreibt, bricht sie keinen Schaden ab.
+        assertTrue(spielzeit.contains("NamespacedKey feuerwerksmarke = new"
+                        + " NamespacedKey(this, Feuerwerkwache.MARKE); Effekthand effekthand ="
+                        + " Effekthand.ueberBukkit(feuerwerksmarke);"),
+                "die Hand bekommt nicht die Marke, die die Wache bekommt");
+        assertEquals(1, Quellen.zaehle(plugin, "Effekthand.ueberBukkit("), "eine Hand");
+        assertEquals(1, Quellen.zaehle(plugin, "new Feuerwerkwache("), "eine Wache, deren"
+                + " geplante Zuendungen onDisable abbricht");
+
+        // 4. DAS ABSCHALTEN bricht die geplanten Zuendungen ab - im Fang, vor dem
+        // Kosmetikstand und vor dem Schliessen der Datenbank.
+        String ende = koerper(plugin, "public void onDisable(");
+        int abgebrochen = ende.indexOf("feuerwerkwache.beende()");
+        assertTrue(abgebrochen >= 0, "onDisable bricht die geplanten Feuerwerke nicht ab");
+        assertTrue(ende.indexOf("kosmetikstand.beende()") > abgebrochen,
+                "die Feuerwerke werden erst NACH dem Kosmetikstand abgebrochen");
+        int versuch = ende.lastIndexOf("try {", abgebrochen);
+        int fang = ende.indexOf("} catch (", abgebrochen);
+        assertTrue(versuch >= 0 && ende.lastIndexOf("} catch (", abgebrochen) < versuch
+                        && ende.startsWith("} catch (RuntimeException | LinkageError ", fang),
+                "feuerwerkwache.beende() steht nicht in einem Versuch, der RuntimeException"
+                        + " UND LinkageError faengt");
+    }
+
+    @Test
+    @DisplayName("31ew - die Karte der Freistaedte ist verdrahtet: nur Stadtkarte kennt BlueMap, Anmeldung im Fang, Kauf, Neuladen, Abschalten")
+    void karteIstVerdrahtet() {
+        // [Plan 15 Zeile 18a, K7] DIESELBE GESTALT WIE 31et UND 31ev: Kartenbild, Kartenlauf
+        // und Stadtkarte haben ihre Proben - und genau darum koennen die Anschluesse stumm
+        // leer werden. Keine Probe betritt onEnable, neulade oder onDisable. Dass der Lauf
+        // im Takt mitfaehrt, halten 31ai (im Aufruf, vorher gebaut) und 31aj (gerufen).
+        //
+        // 1. BLUEMAP STEHT IN GENAU EINER DATEI. Nennte eine zweite Klasse eine
+        // BlueMap-Klasse, koennte schon ihr Laden ohne BlueMap scheitern - und der Server
+        // ohne Karte bekaeme ein Plugin, das nicht startet.
+        List<String> mitBlueMap = new ArrayList<>();
+        for (Path quelle : Quellen.alle()) {
+            if (Quellen.text(quelle).contains("de.bluecolored")) {
+                mitBlueMap.add(quelle.getFileName().toString());
+            }
+        }
+        assertEquals(List.of("Stadtkarte.java"), mitBlueMap,
+                "BlueMap gehoert in die eine Naht und sonst nirgends hin");
+        // Und BlueMap startet VOR uns, wenn es da ist: Sonst fragte isPluginEnabled zu
+        // frueh, und der Start sagte "BlueMap fehlt", waehrend es eine Sekunde spaeter
+        // laeuft.
+        String pluginYml;
+        try (var strom = getClass().getResourceAsStream("/plugin.yml")) {
+            assertNotNull(strom, "plugin.yml liegt nicht im Klassenpfad");
+            pluginYml = new String(strom.readAllBytes(),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException fehler) {
+            throw new java.io.UncheckedIOException(fehler);
+        }
+        assertTrue(pluginYml.contains("\nsoftdepend: [BlueMap]\n"),
+                "die plugin.yml nennt BlueMap nicht als softdepend");
+
+        // 2. DIE ANMELDUNG: genau einmal, nur wenn BlueMap laeuft, und in einem Fang, der
+        // auch LinkageError nimmt - eine BlueMap mit anderer Schnittstelle risse sonst
+        // den ganzen Start mit. Der Lauf entsteht erst DANACH: ohne Ziel kein Lauf.
+        String plugin = plugintext();
+        assertEquals(1, Quellen.zaehle(plugin, "Stadtkarte.melde("), "eine Anmeldung");
+        assertEquals(1, Quellen.zaehle(plugin, "new Kartenlauf("), "ein Lauf");
+        String karte = String.join(" ",
+                koerper(plugin, "private void richteKarteEin(").split("\\s+"));
+        int gefragt = karte.indexOf("if (!getServer().getPluginManager()"
+                + ".isPluginEnabled(\"BlueMap\")) {");
+        int gemeldet = karte.indexOf("Stadtkarte.melde(");
+        assertTrue(gefragt >= 0 && gemeldet > gefragt
+                        && karte.substring(gefragt, gemeldet).contains("return;"),
+                "Stadtkarte.melde steht nicht hinter der Frage, ob BlueMap laeuft - ohne"
+                        + " BlueMap laedt das Plugin dann eine Klasse, die es nicht gibt");
+        int versuch = karte.lastIndexOf("try {", gemeldet);
+        int fang = karte.indexOf("} catch (LinkageError | RuntimeException ", gemeldet);
+        assertTrue(versuch > gefragt && fang > gemeldet,
+                "Stadtkarte.melde steht nicht in einem Versuch, der LinkageError UND"
+                        + " RuntimeException faengt");
+        // [R4] Die Startzeile mit BlueMap sagt, was der Schalter heisst: AUS sperrt auch
+        // den Kauf von Stadtschmuck (siehe unten, 3.).
+        assertTrue(karte.contains("\"AUS - muenzhaus.kosmetik.karte.an ist false,"
+                        + " Stadtschmuck ist\" + \" darum nicht zu kaufen\""),
+                "die Startzeile sagt bei karte.an: false nicht, dass Stadtschmuck dann nicht"
+                        + " zu kaufen ist");
+        String fangKoerper = karte.substring(fang, karte.indexOf("}", fang + 1));
+        assertTrue(fangKoerper.contains("getLogger().severe(")
+                        && fangKoerper.contains("getSimpleName()")
+                        && fangKoerper.contains("return;"),
+                "der Fang um die Anmeldung schreibt keine SEVERE-Zeile mit dem Typ oder"
+                        + " baut danach trotzdem den Lauf: " + fangKoerper);
+        int lauf = karte.indexOf("kartenlauf = new Kartenlauf(freistadtbuch, kosmetikablage,"
+                + " () -> wirtschaft.werte().muenzhaus().kosmetik(), sprache, kartenziel,"
+                + " weltschluessel(freistadtwelt), getLogger());");
+        assertTrue(lauf > fang, "der Lauf bekommt nicht Buch, Ablage, die GELTENDE"
+                + " Kosmetik, Sprache, DAS Ziel und den Weltschluessel - oder entsteht vor"
+                + " der Anmeldung");
+        String erzwinge = argumenttext(karte, gemeldet + "Stadtkarte.melde(".length(), false);
+        assertTrue(erzwinge.contains("() -> getServer().getScheduler().runTask(this, () -> {"
+                        + " if (kartenlauf != null) { kartenlauf.jetzt(true); } })"),
+                "der Start von BlueMap ruft den Lauf nicht ERZWUNGEN im Hauptfaden: "
+                        + erzwinge);
+
+        // 3. DER KAUF: Stadtschmuck meldet sich an den Lauf.
+        int haus = plugin.indexOf("new Kosmetikhaus(");
+        String meldung = argumenttext(plugin, haus + "new Kosmetikhaus(".length(), false);
+        assertTrue(meldung.contains("art.traeger() == Kosmetikart.Traeger.STADT"
+                        + " && kartenlauf != null) { kartenlauf.jetzt(false);"),
+                "der Kosmetikwandel ruft den Kartenlauf nicht fuer Stadtschmuck: " + meldung);
+        // [R3, K7-Fund 4] OHNE KARTE KEIN STADTSCHMUCK ZU KAUFEN: Das Haus bekommt die
+        // LIVE-Frage an das Ziel - das FELD beim Aufruf gelesen (es entsteht erst in
+        // richteKarteEin und bleibt ohne BlueMap null). Der Riegel im Haus hat seine
+        // Proben; ohne diesen Anschluss waere er unsichtbar wirkungslos.
+        //
+        // [R4, Entscheidung] UND OHNE EINGESCHALTETE KARTE AUCH NICHT: Mit karte.an: false
+        // nimmt der Lauf die Ebene von der Karte, gekaufter Schmuck waere unsichtbar. Der
+        // Riegel bleibt der eine im Haus; nur sein Zustand fragt jetzt zusaetzlich den
+        // Schalter - aus den GELTENDEN Werten, also nach /freimarken neuladen die neuen.
+        // Was die Methode rechnet, halten die Proben 39af/39ag in MarkBefehlTest; hier
+        // steht nur, dass das Plugin genau sie mit genau diesen Werten hereingibt.
+        assertTrue(meldung.endsWith("uhr::instant, () -> Kartenziel.stadtschmuckSichtbar("
+                        + "wirtschaft.werte().muenzhaus().kosmetik().karte(), kartenziel)"),
+                "das Kosmetikhaus fragt nicht live den Schalter karte.an UND das Ziel der"
+                        + " Karte - dann verkauft es Stadtschmuck, den keine Karte zeigt: "
+                        + meldung);
+        assertEquals(1, Quellen.zaehle(plugin, "Kartenziel.stadtschmuckSichtbar("),
+                "genau eine Frage nach dem Stadtschmuck - eine zweite liefe auseinander");
+        // Und die config.yml sagt es - nicht mehr das Gegenteil aus R3.
+        String config;
+        try (var strom = getClass().getResourceAsStream("/config.yml")) {
+            assertNotNull(strom, "config.yml liegt nicht im Klassenpfad");
+            config = new String(strom.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException fehler) {
+            throw new java.io.UncheckedIOException(fehler);
+        }
+        int kartenkopf = config.indexOf("    # DIE FREISTAEDTE AUF DER KARTE (BlueMap)");
+        int kartenteil = config.indexOf("    karte:", kartenkopf);
+        assertTrue(kartenkopf >= 0 && kartenteil > kartenkopf, "der Kopf von"
+                + " muenzhaus.kosmetik.karte ist nicht zu finden - dann prueft das nichts");
+        String kartensatz = String.join(" ", config.substring(kartenkopf, kartenteil)
+                .replace("#", " ").split("\\s+"));
+        assertTrue(kartensatz.contains("MIT an: false IST STADTSCHMUCK EBENFALLS NICHT ZU"
+                        + " KAUFEN - die Karte zeigt ihn dann nicht; mit an: true und dem"
+                        + " naechsten /freimarken neuladen ist er wieder zu kaufen"),
+                "die config.yml sagt nicht, dass an: false den Kauf von Stadtschmuck"
+                        + " sperrt: " + kartensatz);
+        assertFalse(kartensatz.contains("an: false hier aendert daran nichts"),
+                "der Satz aus R3 - an: false sperrte damals nicht: " + kartensatz);
+
+        // 4. DAS NEULADEN schreibt die Karte erzwungen - NACH Wirtschaft und Sprache.
+        String neuladen = String.join(" ",
+                koerper(plugin, "private void neulade(").split("\\s+"));
+        int karteNeu = neuladen.indexOf("if (kartenlauf != null) { kartenlauf.jetzt(true); }");
+        assertTrue(karteNeu > neuladen.indexOf("wirtschaftAntwort(empfaenger, wer);")
+                        && karteNeu > neuladen.indexOf("sprachAntwort(empfaenger, wer);"),
+                "neulade schreibt die Karte nicht erzwungen NACH Wirtschaft und Sprache");
+
+        // 5. DAS ABSCHALTEN meldet bei BlueMap ab - im Fang, vor dem Schliessen der
+        // Datenbank. Sonst riefe BlueMap beim naechsten eigenen Start in ein
+        // abgeschaltetes Plugin.
+        String ende = koerper(plugin, "public void onDisable(");
+        int beendet = ende.indexOf("kartenziel.beende()");
+        assertTrue(beendet >= 0, "onDisable meldet die Karte nicht bei BlueMap ab");
+        int abVersuch = ende.lastIndexOf("try {", beendet);
+        int abFang = ende.indexOf("} catch (", beendet);
+        assertTrue(abVersuch >= 0 && ende.lastIndexOf("} catch (", beendet) < abVersuch
+                        && ende.startsWith("} catch (RuntimeException | LinkageError ", abFang),
+                "kartenziel.beende() steht nicht in einem Versuch, der RuntimeException UND"
+                        + " LinkageError faengt");
+        assertTrue(ende.indexOf("datenbank.close()") > abFang,
+                "die Karte wird erst NACH dem Schliessen der Datenbank abgemeldet");
     }
 }

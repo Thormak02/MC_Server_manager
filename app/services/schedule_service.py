@@ -125,23 +125,6 @@ def sync_all_jobs() -> None:
             _sync_single_job(db, job)
 
 
-def _ist_admin(db: Session, user_id: int | None) -> bool:
-    """Hat dieser Nutzer Admin-Rechte? ``None`` ist KEIN Admin.
-
-    ``None`` heisst hier "unbekannt" (ein Job aus der Zeit vor dieser Spalte), nicht
-    "der Manager selbst". Ein Befehl mit Admin-Vorbehalt wird dann abgewiesen - besser
-    ein Job, der einmal laut scheitert, als einer, der stillschweigend Rechte vergibt.
-    """
-    if user_id is None:
-        return False
-    from app.core.constants import UserRole
-    from app.models.user import User
-
-    person = db.get(User, int(user_id))
-    rolle = (getattr(person, "role", "") or "") if person else ""
-    return rolle in {UserRole.SUPER_ADMIN.value, UserRole.ADMIN.value}
-
-
 def create_job(
     db: Session,
     *,
@@ -161,12 +144,21 @@ def create_job(
     # Ohne das konnte sich jeder mit can_console per Zeitplan Operator-Rechte
     # verschaffen: der Job lief mit initiated_by_user_id=None, und das heisst fuer
     # process_service "der Manager selbst" - die Admin-Sperre griff dort nie.
+    #
+    # Gefragt wird DIESELBE Funktion, die der Lauf durchsetzt (_darf_befehl), mit
+    # system_fallback=False: ``None`` heisst hier "unbekannt", nicht "der Manager selbst".
+    # Bis zum 01.12.2026 fragte diese Stelle nur die Rolle "Admin" - ein Admin legte
+    # "lp user X parent addtemp vip 7d" an, der Job wurde angenommen und scheiterte bei
+    # jedem Lauf, weil LuckPerms seit Punkt 27 Sache des Super-Admins ist (Gutachten g1
+    # Fund 3).
     if normalized_job_type == "command":
-        from app.services.process_service import braucht_admin
+        from app.services.process_service import _darf_befehl
 
-        grund = braucht_admin(str((command_payload or {}).get("command") or ""))
-        if grund and not _ist_admin(db, created_by_user_id):
-            raise ValueError(f"Dafuer braucht es Admin-Rechte: {grund}")
+        absage = _darf_befehl(db, created_by_user_id,
+                              str((command_payload or {}).get("command") or ""),
+                              system_fallback=False)
+        if absage:
+            raise ValueError(absage)
 
     job = ScheduledJob(
         server_id=server_id,

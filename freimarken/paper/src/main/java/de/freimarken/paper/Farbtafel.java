@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.Tag;
@@ -255,5 +257,61 @@ final class Farbtafel {
             text.append(rolle).append('=').append(wieInDerDatei(wert(rolle)));
         }
         return text.append(']').toString();
+    }
+
+    /**
+     * Ob dieser Name eine der sechzehn benannten Farben ist - {@code gold}, {@code aqua}
+     * und so fort.
+     *
+     * <p>Fuer die Kosmetik [Plan 15 Zeile 18a]: Eine Namensfarbe darf nur einer dieser
+     * Namen sein, weil die Teamfarbe ueber dem Kopf keine andere kennt. Hier und nicht im
+     * Leser der Einstellungsdatei, weil diese Klasse die eine Stelle ist, an der aus
+     * einem Wort der Dateien eine Farbe wird - Tafel 31 haelt Farben aus jeder anderen
+     * heraus.
+     */
+    static boolean istFarbname(String name) {
+        return name != null && NamedTextColor.NAMES.value(name) != null;
+    }
+
+    /** Die sechzehn Farbnamen, alphabetisch - fuer eine Klage, die sie aufzaehlt. */
+    static List<String> farbnamen() {
+        return NamedTextColor.NAMES.keys().stream().sorted().toList();
+    }
+
+    /**
+     * Eine Farbe der Kosmetik als STIL - ein Farbname wie {@code gold} oder eine Farbe wie
+     * {@code #9fd3ff} [Plan 15 Zeile 18a].
+     *
+     * <p>Ein Stil und keine Farbe, weil diese Klasse die eine Stelle ist, an der aus einem
+     * Wort der Dateien eine Farbe wird (Tafel 31). Wer faerbt - der Name in Chat und
+     * Tabliste, die Nachricht in der Chatfarbe -, nimmt den Stil und nennt keine Farbe.
+     * Gelesen und geprueft ist das Wort schon beim Lesen der {@code config.yml}.
+     *
+     * @throws IllegalArgumentException fuer ein Wort, das keine Farbe ist
+     */
+    static Style farbstil(String farbe) {
+        TextColor gelesen = farbe == null ? null
+                : farbe.startsWith("#") ? TextColor.fromHexString(farbe)
+                        : NamedTextColor.NAMES.value(farbe);
+        if (gelesen == null) {
+            throw new IllegalArgumentException("\"" + farbe + "\" ist keine Farbe - weder"
+                    + " einer der sechzehn Namen noch eine Farbe wie #9fd3ff.");
+        }
+        return Style.style(gelesen);
+    }
+
+    /**
+     * Die Farbe des Namens ueber dem Kopf - nur einer der sechzehn Namen, denn die
+     * Teamfarbe kennt keine andere.
+     *
+     * @throws IllegalArgumentException fuer jedes andere Wort
+     */
+    static NamedTextColor teamfarbe(String name) {
+        NamedTextColor farbe = name == null ? null : NamedTextColor.NAMES.value(name);
+        if (farbe == null) {
+            throw new IllegalArgumentException("\"" + name + "\" ist keiner der sechzehn"
+                    + " Farbnamen - die Teamfarbe ueber dem Kopf kennt nur diese.");
+        }
+        return farbe;
     }
 }

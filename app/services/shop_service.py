@@ -51,6 +51,10 @@ PFAD_MAILS = ASSETS / "shop_mails.yml"
 RECHT_ORDNER = Path(__file__).resolve().parents[2] / "spielerseite" / "recht"
 RECHT_DATEIEN = ("agb.txt", "widerruf.txt", "widerrufsformular.txt")
 ENTWURF = "entwurf"
+# Die Tafel der freigegebenen Fassungen mit dem SHA-256 jeder Datei - DIESELBE Datei, die
+# die Spielerseite liest (spielerseite/rechtstexte.py). Kein Code wird geteilt, eine
+# Datei schon: Eine zweite Tafel im Manager liefe auseinander. Die Proben stellen sie um.
+PFAD_FREIGABEN = RECHT_ORDNER / "freigaben.json"
 
 # Dasselbe Alphabet wie die Bestellnummer der Seite und der Gutschein des Plugins:
 # ohne 0, 1, I und O, die man am Telefon und auf Papier verwechselt.
@@ -487,8 +491,9 @@ def pruefe_shop_einstellungen(werte: dict[str, Any]) -> dict[str, Any]:
                          " der Name nur aus Buchstaben und Ziffern.")
     fassung = _text(werte, "fassung", 32, "Die Fassung")
     if fassung and fassung not in fassungen():
-        raise ShopFehler("Diese Fassung der Rechtstexte gibt es nicht als Ordner "
-                         "spielerseite/recht/<fassung>/ mit allen drei Dateien.")
+        raise ShopFehler("Diese Fassung der Rechtstexte gilt auf der Spielerseite nicht: Sie "
+                         "steht nicht in spielerseite/recht/freigaben.json, oder ihr Ordner "
+                         "weicht von den Hashes der Freigabe ab.")
     kaffee_min = cent_aus_text(werte.get("kaffee_min") or "0")
     kaffee_max = cent_aus_text(werte.get("kaffee_max") or "0")
     if kaffee_min < 100:
@@ -579,20 +584,58 @@ def lies_qr() -> bytes | None:
 
 # ------------------------------------------------------------------- Rechtstexte
 
+def freigaben() -> dict[str, dict[str, str]]:
+    """Die Tafel aus ``PFAD_FREIGABEN``: Fassung -> {Datei: SHA-256}. Fehlt die Datei oder
+    hat ein Eintrag nicht die Form, gilt er nicht - wie auf der Seite."""
+    import json
+
+    try:
+        roh = json.loads(PFAD_FREIGABEN.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    eintraege = roh.get("fassungen") if isinstance(roh, dict) else None
+    raus: dict[str, dict[str, str]] = {}
+    for name, tafel in (eintraege.items() if isinstance(eintraege, dict) else []):
+        if isinstance(tafel, dict) and all(
+                isinstance(summe, str) and MUSTER_HASH.fullmatch(summe)
+                for summe in tafel.values()):
+            raus[str(name)] = {str(datei): summe for datei, summe in tafel.items()}
+    return raus
+
+
+def fassung_gilt(fassung: str | None) -> bool:
+    """Gilt diese Fassung auf der Spielerseite? Dieselbe Regel wie dort
+    (``spielerseite/rechtstexte.fassung_gilt``): Name in Form, nicht 'entwurf', in der
+    Tafel, im Ordner GENAU die Dateien der Tafel, und jede mit ihrem SHA-256.
+
+    Bot der Manager einen kopierten, noch nicht eingetragenen Ordner an, meldete er
+    "gespeichert", und die Seite bliebe still zu - und die Vertragsbestaetigung trueg
+    Texte, die nie freigegeben waren.
+    """
+    name = str(fassung or "")
+    # Wie die Seite: das erste Zeichen eine Ziffer oder ein Buchstabe.
+    if (not MUSTER_FASSUNG.match(name) or not name[:1].isalnum() or name == ENTWURF
+            or ".." in name):
+        return False
+    tafel = freigaben().get(name)
+    if not tafel or set(tafel) != set(RECHT_DATEIEN):
+        return False
+    ordner = RECHT_ORDNER / name
+    try:
+        if not ordner.is_dir():
+            return False
+        if {p.name for p in ordner.iterdir() if p.is_file()} != set(tafel):
+            return False
+        return all(hashlib.sha256((ordner / datei).read_bytes()).hexdigest() == summe
+                   for datei, summe in tafel.items())
+    except OSError:
+        return False
+
+
 def fassungen() -> list[str]:
-    """Die freigegebenen Fassungen: Ordner unter spielerseite/recht/ mit allen drei
-    Dateien, ohne 'entwurf'. Neueste (nach Namen) zuerst."""
-    if not RECHT_ORDNER.is_dir():
-        return []
-    raus = []
-    for ordner in RECHT_ORDNER.iterdir():
-        if not ordner.is_dir() or ordner.name == ENTWURF:
-            continue
-        if not MUSTER_FASSUNG.match(ordner.name):
-            continue
-        if all((ordner / datei).is_file() for datei in RECHT_DATEIEN):
-            raus.append(ordner.name)
-    return sorted(raus, reverse=True)
+    """Die Fassungen, die auf der Seite gelten (``fassung_gilt``) - nur die bietet die
+    Shop-Seite an. Neueste (nach Namen) zuerst."""
+    return sorted((name for name in freigaben() if fassung_gilt(name)), reverse=True)
 
 
 def rechtstexte(fassung: str, platzhalter: dict[str, Any]) -> list[tuple[str, str]]:
@@ -600,12 +643,15 @@ def rechtstexte(fassung: str, platzhalter: dict[str, Any]) -> list[tuple[str, st
 
     DIESELBEN Dateien wie auf der Seite: Ein zweiter Rechtstext im Manager liefe
     auseinander, und die Vertragsbestaetigung naennte dann andere Bedingungen als die,
-    denen der Kaeufer zugestimmt hat.
+    denen der Kaeufer zugestimmt hat. Darum NUR eine Fassung, die gilt: Eine Datei, die
+    nach der Freigabe geaendert wurde, geht nicht als Vertrag hinaus.
     """
     name = str(fassung or "")
-    if not MUSTER_FASSUNG.match(name) or name == ENTWURF:
-        raise ShopFehler("Die Bestellung nennt keine freigegebene Fassung der Rechtstexte "
-                         "('" + name[:32] + "').")
+    if not fassung_gilt(name):
+        raise ShopFehler("Die Bestellung nennt die Fassung '" + name[:32] + "' der "
+                         "Rechtstexte, und die gilt nicht: nicht in spielerseite/recht/"
+                         "freigaben.json, oder eine Datei weicht vom Hash der Freigabe ab. "
+                         "Ohne sie geht keine Vertragsbestaetigung hinaus.")
     ordner = RECHT_ORDNER / name
     raus = []
     for datei in RECHT_DATEIEN:
@@ -811,7 +857,12 @@ def stand(beleg: ShopBestellung) -> str:
 
 
 def zaehle_offene(db: Session) -> int:
-    """Bestellungen, die noch etwas brauchen: weder storniert noch freigeschaltet."""
+    """Bestellungen, die noch etwas brauchen: weder storniert noch freigeschaltet.
+
+    Ein Storno mit aufgegebener Stornomail zaehlt NICHT mit, auch wenn ``liste_belege``
+    es unter "nur offene" zeigt: Es ist keine offene Bestellung, und die Zahl im Menue
+    sagt offene Bestellungen an.
+    """
     from sqlalchemy import func
 
     return int(db.scalar(select(func.count()).select_from(ShopBestellung).where(
@@ -821,10 +872,25 @@ def zaehle_offene(db: Session) -> int:
 
 def liste_belege(db: Session, *, nur_offene: bool = False,
                  grenze: int = 300) -> list[ShopBestellung]:
+    """Die Belege fuer /bestellungen, die neuesten zuerst.
+
+    "NUR OFFENE" ZEIGT, WAS DEN BETREIBER BRAUCHT: die offenen Bestellungen und dazu jedes
+    Storno, dessen Stornomail der Takt aufgegeben hat. Die Meldung dazu schickt ihn unter
+    Bestellungen zu Grund, Adresse und "Stornomail erneut versuchen" - stuenden die nur
+    unter "Alle zeigen", laese er dort "Keine offenen Bestellungen". Ein Storno mit
+    gesendeter oder noch laufender Mail braucht ihn nicht.
+
+    EIN RIEGEL, ``storno_fehlversuche >= GRENZE_VERSUCHE``: Er sagt "storniert" und "nicht
+    gesendet" mit (siehe ``stornomail_erneut``).
+    """
+    from app.services import shop_takt_service as takt
+
     abfrage = select(ShopBestellung)
     if nur_offene:
-        abfrage = abfrage.where(ShopBestellung.storniert_am.is_(None),
-                                ShopBestellung.freigeschaltet_am.is_(None))
+        abfrage = abfrage.where(
+            (ShopBestellung.storniert_am.is_(None)
+             & ShopBestellung.freigeschaltet_am.is_(None))
+            | (ShopBestellung.storno_fehlversuche >= takt.GRENZE_VERSUCHE))
     return list(db.scalars(abfrage.order_by(ShopBestellung.eingelesen_am.desc(),
                                             ShopBestellung.nummer).limit(grenze)))
 
@@ -876,7 +942,8 @@ def storniere(db: Session, nummer: str, user_id: int) -> tuple[bool, str]:
     if ergebnis.rowcount != 1:
         return False, ("Diese Bestellung laesst sich nicht mehr stornieren: Die "
                        "Vertragsbestaetigung ist hinaus, oder sie ist schon storniert.")
-    return True, "Storniert. Die Spielerseite zeigt es nach dem naechsten Takt."
+    return True, ("Storniert. Der naechste Takt zeigt es auf der Spielerseite und schickt "
+                  "dem Kaeufer die Mail dazu.")
 
 
 def erneut_versuchen(db: Session, nummer: str,
@@ -917,3 +984,30 @@ def erneut_versuchen(db: Session, nummer: str,
     if ergebnis.rowcount != 1:
         return False, "Diese Bestellung ist nicht angehalten."
     return True, "Freigegeben - der naechste Takt versucht es erneut."
+
+
+def stornomail_erneut(db: Session, nummer: str) -> tuple[bool, str]:
+    """Eine aufgegebene Stornomail wieder freigeben - der naechste Takt sendet sie.
+
+    Die Zaehlung und der Zeitpunkt des letzten Fehlversuchs gehen auf null, der Vermerk
+    des Aufgebens geht, und was davor am Beleg stand, bleibt (``davor_der_stornomail``).
+
+    EIN RIEGEL, ``storno_fehlversuche >= GRENZE_VERSUCHE``: Er sagt "storniert" und "noch
+    nicht gesendet" mit. Gezaehlt wird nur im Takt, und der nimmt nur stornierte ohne
+    Stempel der Mail; ab der Grenze nimmt er sie nicht mehr, also kommt danach auch kein
+    Stempel. Zwei weitere Bedingungen dafuer verdeckten diese eine.
+    """
+    from app.services import shop_takt_service as takt
+
+    if not MUSTER_NUMMER.match(str(nummer or "")):
+        return False, "Keine Bestellnummer der Form FM-XXXXXXXX."
+    beleg = db.get(ShopBestellung, nummer)
+    vermerk = takt.davor_der_stornomail(beleg.letzter_fehler if beleg is not None else "")
+    ergebnis = db.execute(update(ShopBestellung).where(
+        ShopBestellung.nummer == nummer,
+        ShopBestellung.storno_fehlversuche >= takt.GRENZE_VERSUCHE,
+    ).values(storno_fehlversuche=0, storno_fehlversuch_am=None, letzter_fehler=vermerk))
+    db.commit()
+    if ergebnis.rowcount != 1:
+        return False, "Die Stornomail dieser Bestellung ist nicht aufgegeben."
+    return True, "Freigegeben - der naechste Takt sendet die Stornomail erneut."

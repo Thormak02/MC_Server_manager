@@ -7,6 +7,9 @@ dependencyResolutionManagement {
     repositories {
         mavenCentral()
         maven("https://repo.papermc.io/repository/maven-public/")
+        // Die BlueMap-API fuer die Stadtkarte [Plan 15 Zeile 18a, K7] - nur von dort,
+        // Maven Central fuehrt sie nicht.
+        maven("https://repo.bluecolored.de/releases")
     }
 }
 

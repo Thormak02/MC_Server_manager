@@ -62,6 +62,14 @@ class FreistadtbuchTest {
     private SpeicherKasse staedtekasse;
 
     private Stadtkasse stadtkasse;
+
+    /**
+     * Die Kosmetik der Staedte [Plan 15 Zeile 18a] - eine Attrappe, die VOR jedem Aufruf
+     * mitschreibt. Jedes Buch dieser Probe bekommt sie; den Schmuck legt eine Probe ueber
+     * {@code kosmetik.echte()} an, damit die Mitschrift nur zeigt, was das BUCH tat.
+     */
+    private Kosmetikattrappe kosmetik;
+
     private Freistadtbuch buch;
 
     @BeforeEach
@@ -70,8 +78,9 @@ class FreistadtbuchTest {
         kasse = new SpeicherKasse(REICH);
         staedtekasse = new SpeicherKasse(0L);
         stadtkasse = new Stadtkasse(staedtekasse);
+        kosmetik = new Kosmetikattrappe();
         buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager, kasse, stadtkasse,
-                WARPS, VORGABE);
+                WARPS, VORGABE, kosmetik);
     }
 
     @Test
@@ -194,7 +203,7 @@ class FreistadtbuchTest {
         Kasse arm = new SpeicherKasse(PREIS - 1L);
         Freistadtbuch armesBuch =
                 new Freistadtbuch(Feldgrenze.freistaedte(), lager, arm,
-                        stadtkasse, WARPS, VORGABE);
+                        stadtkasse, WARPS, VORGABE, kosmetik);
 
         Freistadtbuch.Entscheid entscheid = armesBuch.gruende(WELT, anna, "traum", VIELE);
 
@@ -213,7 +222,7 @@ class FreistadtbuchTest {
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
         Freistadtbuch eigenes =
                 new Freistadtbuch(Feldgrenze.freistaedte(), lager, kasse,
-                        stadtkasse, WARPS, stand);
+                        stadtkasse, WARPS, stand, kosmetik);
         assertEquals(PREIS, eigenes.preis());
 
         stand.uebernimm(Wirtschaftswerte.VORGABE.mitFreistaedten(
@@ -233,7 +242,7 @@ class FreistadtbuchTest {
         assertEquals(2, winzig.felderJeAchse());
         Freistadtbuch enges =
                 new Freistadtbuch(winzig, lager, kasse, stadtkasse, WARPS,
-                        VORGABE);
+                        VORGABE, kosmetik);
 
         assertEquals(GEGRUENDET, enges.gruende(WELT, anna, "eins", VIELE).bescheid());
         assertEquals(GEGRUENDET, enges.gruende(WELT, anna, "zwei", VIELE).bescheid());
@@ -471,7 +480,7 @@ class FreistadtbuchTest {
         // werden, und nichts wuerde rot.
         Lagerattrappe zaehler = new Lagerattrappe();
         Freistadtbuch gezaehlt = new Freistadtbuch(Feldgrenze.freistaedte(), zaehler,
-                kasse, stadtkasse, WARPS, VORGABE);
+                kasse, stadtkasse, WARPS, VORGABE, kosmetik);
         Stadtfeldplan plan = gezaehlt.plan();
 
         assertEquals(Freistadtbuch.Bauurteil.LEERE, gezaehlt.darfBauen(WELT, anna, Tat.BAUEN,
@@ -514,7 +523,7 @@ class FreistadtbuchTest {
         staedtekasse = new SpeicherKasse(0L);
         stadtkasse = new Stadtkasse(staedtekasse);
         buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager, kasse, stadtkasse,
-                WARPS, VORGABE);
+                WARPS, VORGABE, kosmetik);
 
         assertEquals(ZU_WENIG_MARK, buch.gruende(WELT, anna, "neustadt", VIELE)
                 .bescheid());
@@ -566,7 +575,7 @@ class FreistadtbuchTest {
                         Wirtschaftswerte.VORGABE.freistaedte()
                                 .mitBuergerrechten(Set.of(Tat.BENUTZEN))));
         Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
-                kasse, stadtkasse, WARPS, mitVorgabe);
+                kasse, stadtkasse, WARPS, mitVorgabe, kosmetik);
 
         Freistadtbuch.Entscheid entscheid = eigenes.gruende(WELT, anna, "annastadt",
                 VIELE);
@@ -902,7 +911,7 @@ class FreistadtbuchTest {
                 buch.setzeRegeln(WELT, anna, 0, 0, "Kein PvP.").bescheid());
 
         Freistadtbuch stumm = new Freistadtbuch(Feldgrenze.freistaedte(),
-                new Lagerattrappe.Stumm(), kasse, stadtkasse, WARPS, VORGABE);
+                new Lagerattrappe.Stumm(), kasse, stadtkasse, WARPS, VORGABE, kosmetik);
         assertEquals(Freistadtbuch.Regelbescheid.GESTOERT,
                 stumm.setzeRegeln(WELT, anna, 48, 48, "Kein PvP.").bescheid());
     }
@@ -1012,7 +1021,7 @@ class FreistadtbuchTest {
         Freistadtbuch ohneAuflage = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
                 kasse, stadtkasse, WARPS,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitFreistaedten(
-                        Freistadtwerte.VORGABE.mitAuflageTeleporter(false))));
+                        Freistadtwerte.VORGABE.mitAuflageTeleporter(false))), kosmetik);
         ohneAuflage.gruende(WELT, anna, "offenstadt", VIELE);
         Parzelle stadt = ohneAuflage.staedte(WELT).get(0);
         ohneAuflage.gibGrundstuecke(new SpeicherGrundstuecke());
@@ -1171,7 +1180,8 @@ class FreistadtbuchTest {
     private Freistadtbuch mitAuflage(Freistadtwerte werte) {
         Freistadtbuch anderes = new Freistadtbuch(Feldgrenze.freistaedte(),
                 new SpeicherLager(), kasse, stadtkasse, WARPS,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitFreistaedten(werte)));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitFreistaedten(werte)),
+                kosmetik);
         anderes.gibGrundstuecke(new SpeicherGrundstuecke());
         return anderes;
     }
@@ -1317,7 +1327,8 @@ class FreistadtbuchTest {
     void nullProzentIstKeinFehler() {
         Freistadtbuch ohne = new Freistadtbuch(Feldgrenze.freistaedte(), lager, kasse,
                 stadtkasse, WARPS, new Wirtschaftsstand(Wirtschaftswerte.VORGABE
-                        .mitFreistaedten(Freistadtwerte.VORGABE.mitErstattung(0))));
+                        .mitFreistaedten(Freistadtwerte.VORGABE.mitErstattung(0))),
+                        kosmetik);
         ohne.gruende(WELT, anna, "sparstadt", VIELE);
         Parzelle stadt = ohne.staedte(WELT).get(0);
         long vorher = kasse.guthaben(anna);
@@ -1375,7 +1386,8 @@ class FreistadtbuchTest {
         Freistadtbuch ohne = new Freistadtbuch(Feldgrenze.freistaedte(), lager, kasse,
                 stadtkasse, WARPS, new Wirtschaftsstand(Wirtschaftswerte.VORGABE
                         .mitFreistaedten(
-                                Freistadtwerte.VORGABE.mitLadengebuehren(0L, 0L))));
+                                Freistadtwerte.VORGABE.mitLadengebuehren(0L, 0L))),
+                                kosmetik);
         ohne.gruende(WELT, anna, "gratisstadt", VIELE);
         Parzelle stadt = ohne.staedte(WELT).get(0);
 
@@ -1457,11 +1469,11 @@ class FreistadtbuchTest {
         // der taeglich denselben Zustand neu setzt, leerte ihn fuer nichts.
         Parzelle stadt = gegruendet();
 
-        assertTrue(buch.lasseVerfallen(stadt));
+        assertTrue(buch.lasseVerfallen(stadt).geschrieben());
         Parzelle danach = lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow();
         assertEquals(Zustand.VERFALLEN, danach.zustand());
 
-        assertFalse(buch.lasseVerfallen(danach), "zweimal wird nicht geschrieben");
+        assertFalse(buch.lasseVerfallen(danach).geschrieben(), "zweimal wird nicht geschrieben");
     }
 
     @Test
@@ -1547,7 +1559,7 @@ class FreistadtbuchTest {
         // zahlt ein, ein zweiter Befehl hebt ab.
         WerfendeKasse werfend = new WerfendeKasse();
         Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), lager, kasse,
-                new Stadtkasse(werfend), WARPS, VORGABE);
+                new Stadtkasse(werfend), WARPS, VORGABE, kosmetik);
         eigenes.gruende(WELT, anna, "kassenstadt", VIELE);
         Parzelle stadt = eigenes.staedte(WELT).get(0);
         werfend.stand = 500L;
@@ -1578,7 +1590,7 @@ class FreistadtbuchTest {
         Freistadtbuch billiger = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
                 kasse, stadtkasse, WARPS,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitFreistaedten(
-                        Freistadtwerte.VORGABE.mitGruendungspreis(100_000L))));
+                        Freistadtwerte.VORGABE.mitGruendungspreis(100_000L))), kosmetik);
 
         assertEquals(PREIS / 2, billiger.erstattungFuer(stadt),
                 "die Haelfte von 400.000 und nicht von 100.000 - die Zeile traegt"
@@ -1599,7 +1611,7 @@ class FreistadtbuchTest {
         // koennte true sagen und nichts schreiben.
         StempelLager mitschrift = new StempelLager();
         Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), mitschrift,
-                kasse, stadtkasse, WARPS, VORGABE);
+                kasse, stadtkasse, WARPS, VORGABE, kosmetik);
         eigenes.gruende(WELT, anna, "stempelstadt", VIELE);
         Parzelle stadt = eigenes.staedte(WELT).get(0);
         LocalDate heute = LocalDate.of(2026, 11, 17);
@@ -1889,5 +1901,801 @@ class FreistadtbuchTest {
         assertTrue(ohnePreis.hatStadtrecht(stadt),
                 "sie darf trotzdem handeln - sonst waere der Schalter eine"
                         + " Vollsperre");
+    }
+
+    // ------------------------------------- Der Stadtschmuck endet mit der Stadt [18a]
+
+    /** Wann der Schmuck gekauft wurde - die Ablage hat keine eigene Uhr. */
+    private static final java.time.Instant GEKAUFT_AM =
+            java.time.Instant.parse("2026-12-01T12:00:00Z");
+
+    /**
+     * Schmueckt diese Stadt ueber die ECHTE Ablage, an der Mitschrift vorbei: Kartenfarbe
+     * und Banner, beide angelegt - und unter DERSELBEN Kasse ein Titel, also eine
+     * Spielerart. Den traegt im Spiel keine Stadt; er steht hier, weil das Ende nach der
+     * ART raeumt und nicht nach dem Traeger.
+     */
+    private void schmuecke(Parzelle stadt) {
+        lege(stadt.kasse(), Kosmetikart.KARTENFARBE, "kartenfarbe-forst");
+        lege(stadt.kasse(), Kosmetikart.STADTBANNER, "stadtbanner-kreuz");
+        lege(stadt.kasse(), Kosmetikart.TITEL, "titel-wanderer");
+    }
+
+    /** Ein gekauftes und angelegtes Stueck - direkt in der echten Ablage. */
+    private void lege(UUID traeger, Kosmetikart art, String posten) {
+        assertTrue(kosmetik.echte().erwirb(new Kosmetikstueck(traeger, art, posten, anna,
+                4L, GEKAUFT_AM)), "die Vorbereitung");
+        assertTrue(kosmetik.echte().waehle(traeger, art, posten), "die Vorbereitung");
+    }
+
+    /** Welche Arten dieser Traeger noch besitzt - in der Ordnung der Ablage. */
+    private List<Kosmetikart> artenVon(UUID traeger) {
+        return kosmetik.echte().besitz(traeger).stream().map(Kosmetikstueck::art).toList();
+    }
+
+    /** Alle drei Stuecke von {@link #schmuecke}, in der Ordnung der Ablage. */
+    private static final List<Kosmetikart> GANZER_SCHMUCK = List.of(Kosmetikart.TITEL,
+            Kosmetikart.STADTBANNER, Kosmetikart.KARTENFARBE);
+
+    @Test
+    @DisplayName("Aufgegeben: der Stadtschmuck dieser Kasse ist weg - Titel und andere Staedte bleiben")
+    void aufgebenRaeumtDenStadtschmuck() {
+        // ENTSCHEIDUNG 3 DES BETREIBERS (01.12.2026): Die Stadtkosmetik gehoert der Stadt
+        // und endet mit ihr. Geraeumt wird NUR, was eine Stadtart ist und an DIESER Kasse
+        // haengt.
+        Parzelle stadt = gegruendet();
+        schmuecke(stadt);
+        UUID andereKasse = UUID.randomUUID();
+        lege(andereKasse, Kosmetikart.KARTENFARBE, "kartenfarbe-forst");
+        lege(anna, Kosmetikart.TITEL, "titel-wanderer");
+
+        Freistadtbuch.Endeentscheid entscheid = buch.gibAuf(WELT, anna, mitteX(stadt),
+                mitteZ(stadt));
+
+        assertEquals(Freistadtbuch.Endebescheid.BEENDET, entscheid.bescheid());
+        assertEquals(java.util.Optional.empty(), entscheid.schmuck(),
+                "geraeumt ohne Fehler - nichts fuer das Protokoll");
+        assertEquals(List.of("beendeStadt " + stadt.kasse()), kosmetik.schreibzugriffe());
+        assertEquals(List.of(Kosmetikart.TITEL), artenVon(stadt.kasse()),
+                "Banner und Kartenfarbe sind weg, die Spielerart an derselben Kasse nicht");
+        assertEquals(java.util.Map.of(Kosmetikart.TITEL, "titel-wanderer"),
+                kosmetik.echte().auswahl(stadt.kasse()),
+                "und die Auswahl der Stadtarten ist mitgegangen");
+        assertEquals(List.of(Kosmetikart.KARTENFARBE), artenVon(andereKasse),
+                "eine andere Stadt behaelt ihren Schmuck");
+        assertEquals(List.of(Kosmetikart.TITEL), artenVon(anna),
+                "und die Besitzerin ihren eigenen Titel");
+    }
+
+    @Test
+    @DisplayName("Geraeumt: der Stadtschmuck dieser Kasse ist weg")
+    void raeumenRaeumtDenStadtschmuck() {
+        Parzelle stadt = gegruendet();
+        schmuecke(stadt);
+        UUID andereKasse = UUID.randomUUID();
+        lege(andereKasse, Kosmetikart.STADTBANNER, "stadtbanner-kreuz");
+
+        assertEquals(Freistadtbuch.Endebescheid.BEENDET,
+                buch.raeume(WELT, "annastadt").bescheid());
+
+        assertEquals(List.of("beendeStadt " + stadt.kasse()), kosmetik.schreibzugriffe());
+        assertEquals(List.of(Kosmetikart.TITEL), artenVon(stadt.kasse()));
+        assertEquals(List.of(Kosmetikart.STADTBANNER), artenVon(andereKasse));
+    }
+
+    @Test
+    @DisplayName("Verfallen: der Stadtschmuck ist weg, und lasseVerfallen sagt weiter true")
+    void verfallRaeumtDenStadtschmuck() {
+        // Auch beim VERFALL - so entschieden, obwohl eine verfallene Stadt wieder
+        // aufwachen kann (Vorgabe 12 Nr. 1). Wollte der Betreiber "ruht bis zur
+        // Wiederbelebung", fiele in lasseVerfallen eine Zeile weg.
+        Parzelle stadt = gegruendet();
+        schmuecke(stadt);
+        UUID andereKasse = UUID.randomUUID();
+        lege(andereKasse, Kosmetikart.KARTENFARBE, "kartenfarbe-forst");
+
+        assertTrue(buch.lasseVerfallen(stadt).geschrieben());
+
+        assertEquals(Zustand.VERFALLEN,
+                lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow().zustand());
+        assertEquals(List.of("beendeStadt " + stadt.kasse()), kosmetik.schreibzugriffe());
+        assertEquals(List.of(Kosmetikart.TITEL), artenVon(stadt.kasse()));
+        assertEquals(List.of(Kosmetikart.KARTENFARBE), artenVon(andereKasse));
+    }
+
+    @Test
+    @DisplayName("Haelt ein Stadtbuerger die Stadt, bleibt auch ihr Schmuck")
+    void nochBuergerRaeumtKeinenSchmuck() {
+        Parzelle stadt = gegruendet();
+        schmuecke(stadt);
+        SpeicherGrundstuecke grundstuecke = new SpeicherGrundstuecke();
+        buch.gibGrundstuecke(grundstuecke);
+        Stadtfeldplan plan = buch.plan();
+        grundstuecke.anlegen(WELT, stadt.id(), Zellquader.eineZelle(
+                plan.ersteZelle(stadt.x()), plan.ersteZelle(stadt.z())), bert, 5_000L);
+
+        assertEquals(Freistadtbuch.Endebescheid.NOCH_BUERGER,
+                buch.gibAuf(WELT, anna, mitteX(stadt), mitteZ(stadt)).bescheid());
+
+        assertEquals(List.of(), kosmetik.schreibzugriffe());
+        assertEquals(GANZER_SCHMUCK, artenVon(stadt.kasse()));
+    }
+
+    @Test
+    @DisplayName("Scheitert das Entfernen, bleibt der Schmuck - die Stadt steht ja noch")
+    void gestoertRaeumtKeinenSchmuck() {
+        // DIE STELLE IM ABLAUF: erst NACH dem Entfernen. Stuende das Raeumen davor,
+        // verloere hier eine Stadt, die stehenbleibt, ihren Schmuck.
+        Lagerattrappe klemmt = new Lagerattrappe() {
+            @Override
+            public void entfernen(long id) {
+                throw new IllegalStateException("Die Datenbank antwortet nicht");
+            }
+        };
+        Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), klemmt, kasse,
+                stadtkasse, WARPS, VORGABE, kosmetik);
+        Parzelle stadt = gruendeIn(eigenes, "klemmstadt");
+        schmuecke(stadt);
+
+        assertEquals(Freistadtbuch.Endebescheid.GESTOERT,
+                eigenes.gibAuf(WELT, anna, mitteX(stadt), mitteZ(stadt)).bescheid());
+
+        assertTrue(klemmt.finde(WELT, stadt.x(), stadt.z()).isPresent(),
+                "die Vorbereitung: die Stadt steht noch");
+        assertEquals(List.of(), kosmetik.schreibzugriffe());
+        assertEquals(GANZER_SCHMUCK, artenVon(stadt.kasse()));
+    }
+
+    @Test
+    @DisplayName("Eine SCHON verfallene Stadt wird nicht noch einmal geraeumt")
+    void schonVerfallenRaeumtKeinenSchmuck() {
+        // Den Zustand setzt die Probe am Buch vorbei: So steht Schmuck an einer
+        // verfallenen Stadt - der Fall, den ein frueher gescheitertes Raeumen hinterlaesst.
+        Parzelle stadt = gegruendet();
+        lager.zustandSetzen(stadt.id(), Zustand.VERFALLEN);
+        Parzelle verfallen = lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow();
+        schmuecke(verfallen);
+
+        assertFalse(buch.lasseVerfallen(verfallen).geschrieben());
+
+        assertEquals(List.of(), kosmetik.schreibzugriffe());
+        assertEquals(GANZER_SCHMUCK, artenVon(stadt.kasse()));
+    }
+
+    @Test
+    @DisplayName("Scheitert der Verfall, behaelt die Stadt ihren Schmuck - sie lebt ja weiter")
+    void verfallGestoertRaeumtKeinenSchmuck() {
+        // DIE STELLE IM ABLAUF: erst NACH dem Zustand. Andersherum verloere bei einem Wurf
+        // eine Stadt, die weiterlebt, ihre Ware.
+        Lagerattrappe klemmt = new Lagerattrappe() {
+            @Override
+            public void zustandSetzen(long id, Zustand zustand) {
+                throw new IllegalStateException("Die Datenbank antwortet nicht");
+            }
+        };
+        Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), klemmt, kasse,
+                stadtkasse, WARPS, VORGABE, kosmetik);
+        Parzelle stadt = gruendeIn(eigenes, "klemmstadt");
+        schmuecke(stadt);
+
+        assertThrows(IllegalStateException.class, () -> eigenes.lasseVerfallen(stadt));
+
+        assertEquals(List.of(), kosmetik.schreibzugriffe());
+        assertEquals(GANZER_SCHMUCK, artenVon(stadt.kasse()));
+    }
+
+    @Test
+    @DisplayName("Wirft die Kosmetik beim Aufgeben - auch ein LinkageError -, bleibt BEENDET, und das Geld kommt an")
+    void kosmetikWirftBeimAufgeben() {
+        // Die Stadt ist in diesem Augenblick schon weg. Eine Waise ist harmlos: Die Kasse
+        // kehrt nie wieder, und die Karte liest nur lebende Staedte. Der LinkageError ist
+        // die ausgetauschte Jar: Fiele er aus dem Buch heraus, waeren Stadt und Kasse weg
+        // und die Erstattung kaeme nie.
+        for (Throwable wurf : List.of(new IllegalStateException("Die Datenbank antwortet"
+                + " nicht"), new NoClassDefFoundError("Probe"))) {
+            aufbauen();
+            Parzelle stadt = gegruendet();
+            kosmetik.wirft(Kosmetikattrappe.Methode.BEENDE_STADT, wurf);
+            long vorher = kasse.guthaben(anna);
+
+            Freistadtbuch.Endeentscheid entscheid = buch.gibAuf(WELT, anna, mitteX(stadt),
+                    mitteZ(stadt));
+
+            assertEquals(Freistadtbuch.Endebescheid.BEENDET, entscheid.bescheid(),
+                    wurf.toString());
+            assertEquals(java.util.Optional.of(wurf), entscheid.schmuck(),
+                    "der Fehler geht hinaus - fuer den Typ im Protokoll");
+            assertEquals(List.of("beendeStadt " + stadt.kasse()), kosmetik.schreibzugriffe(),
+                    "versucht wurde es - sonst prueft diese Probe nichts");
+            assertEquals(vorher + PREIS / 2, kasse.guthaben(anna),
+                    "und die Erstattung ist angekommen - " + wurf);
+            assertEquals(PREIS / 2, entscheid.erstattung(), wurf.toString());
+            assertTrue(lager.finde(WELT, stadt.x(), stadt.z()).isEmpty());
+        }
+    }
+
+    @Test
+    @DisplayName("Wirft die Kosmetik beim Verfall - auch ein LinkageError -, ist er geschrieben, und der Fehler geht hinaus")
+    void kosmetikWirftBeimVerfall() {
+        for (Throwable wurf : List.of(new IllegalStateException("Die Datenbank antwortet"
+                + " nicht"), new NoClassDefFoundError("Probe"))) {
+            aufbauen();
+            Parzelle stadt = gegruendet();
+            kosmetik.wirft(Kosmetikattrappe.Methode.BEENDE_STADT, wurf);
+
+            Freistadtbuch.Verfall verfall = buch.lasseVerfallen(stadt);
+
+            assertTrue(verfall.geschrieben(), wurf.toString());
+            assertEquals(java.util.Optional.of(wurf), verfall.schmuck(),
+                    "der Lauf schreibt den Fehlertyp ins Protokoll");
+            assertEquals(List.of("beendeStadt " + stadt.kasse()), kosmetik.schreibzugriffe(),
+                    "versucht wurde es - sonst prueft diese Probe nichts");
+            assertEquals(Zustand.VERFALLEN,
+                    lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow().zustand());
+        }
+        // Die Gegenrichtung: ohne Wurf kein Fehler im Ergebnis.
+        aufbauen();
+        assertEquals(new Freistadtbuch.Verfall(true, java.util.Optional.empty()),
+                buch.lasseVerfallen(gegruendet()));
+    }
+
+    /**
+     * Eine Kasse, die beim GUTSCHREIBEN den eingestellten Fehler wirft - auch einen
+     * {@code Error}. Abbuchen geht, damit sich eine Stadt gruenden laesst.
+     */
+    private static final class WerfendBeimGutschreiben extends Kassenattrappe {
+
+        private Throwable wurf;
+
+        WerfendBeimGutschreiben() {
+            super(REICH);
+        }
+
+        @Override
+        public void gutschreiben(UUID spieler, long betrag, Buchungsgrund grund) {
+            if (wurf instanceof RuntimeException laufzeit) {
+                throw laufzeit;
+            }
+            if (wurf instanceof Error fehler) {
+                throw fehler;
+            }
+            super.gutschreiben(spieler, betrag, grund);
+        }
+    }
+
+    @Test
+    @DisplayName("Wirft die Auszahlung beim Aufgeben - auch ein LinkageError -, ist es GELD_HAENGT und kein Wurf")
+    void auszahlungWirftGeldHaengt() {
+        // DER GELDWEG hinter dem Punkt ohne Rueckkehr: Die Stadt ist weg. Ein Fehler, der
+        // hier aus dem Buch fiele, liesse den Spieler eine Fehlermeldung lesen statt der
+        // Aufforderung, sich wegen seines Geldes an den Betreiber zu wenden.
+        for (Throwable wurf : List.of(new IllegalStateException("Die Kasse antwortet nicht"),
+                new NoClassDefFoundError("Probe"))) {
+            WerfendBeimGutschreiben werfend = new WerfendBeimGutschreiben();
+            SpeicherLager eigenesLager = new SpeicherLager();
+            SpeicherKasse eigeneStaedte = new SpeicherKasse(0L);
+            Stadtkasse eigeneKasse = new Stadtkasse(eigeneStaedte);
+            Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), eigenesLager,
+                    werfend, eigeneKasse, WARPS, VORGABE, new Kosmetikattrappe());
+            eigenes.gruende(WELT, anna, "annastadt", VIELE);
+            Parzelle stadt = eigenes.staedte(WELT).get(0);
+            eigeneKasse.einzahlen(stadt, 7_000L, Buchungsgrund.STADTKASSE_GEBUEHR);
+            werfend.wurf = wurf;
+
+            Freistadtbuch.Endeentscheid entscheid = eigenes.gibAuf(WELT, anna,
+                    mitteX(stadt), mitteZ(stadt));
+
+            assertEquals(Freistadtbuch.Endebescheid.GELD_HAENGT, entscheid.bescheid(),
+                    wurf.toString());
+            assertEquals(PREIS / 2, entscheid.erstattung(), "der Betrag fuer die Zeile - "
+                    + wurf);
+            assertEquals(7_000L, entscheid.kasse(), "auch der Kassenstand - " + wurf);
+            // [R2] DIE ERSTATTUNG ZUERST: Scheitert sie, liegt das Kassengeld unberuehrt auf
+            // dem Konto der Stadt. Andersherum waere es abgehoben und nirgends angekommen.
+            assertEquals(7_000L, eigeneStaedte.guthaben(Stadtkasse.konto(stadt)),
+                    "das Kassengeld liegt noch auf dem Konto der Stadt - " + wurf);
+            // [R1-G1] Der Fehler geht HINAUS: Der Satz an den Spieler verspricht eine
+            // Zeile im Protokoll, und schreiben kann sie nur der Befehl.
+            assertEquals(java.util.Optional.of(wurf),
+                    entscheid.zahlung().map(Freistadtbuch.Zahlungsfehler::fehler),
+                    "der Fehler fuer die Zeile - " + wurf);
+            assertTrue(eigenesLager.finde(WELT, stadt.x(), stadt.z()).isEmpty(),
+                    "die Stadt ist weg - " + wurf);
+        }
+        // Die Gegenrichtung: Ein Ende ohne Wurf traegt keinen Zahlungsfehler.
+        aufbauen();
+        Parzelle stadt = gegruendet();
+        assertEquals(java.util.Optional.empty(), buch.gibAuf(WELT, anna, mitteX(stadt),
+                mitteZ(stadt)).zahlung());
+    }
+
+    @Test
+    @DisplayName("Wirft das Entfernen, fliesst kein Geld und die Kasse bleibt voll - GESTOERT mit Schritt; warf erst die Stadtzeile, ist das Grundstueck des Besitzers schon weg")
+    void entfernenWirftZahltNichtsUndNenntDenSchritt() {
+        // [R1-G5] Bis R2 hob beende die Stadtkasse VOR dem Entfernen ab. Warf das
+        // Entfernen, stand die Stadt mit LEERER Kasse da, der Besitzer bekam nichts, und
+        // die Antwort sagte "nichts geschehen" - beim zweiten Versuch war der Stand 0 und
+        // das Geld ohne eine Zeile weg. Beide Stellen, an denen das Entfernen werfen
+        // kann: ein Grundstueck des Besitzers und die Stadtzeile selbst.
+        //
+        // [R3, R2-Fund 4] "Nichts geschehen" stimmt nur fuer das Grundstueck: Die
+        // Grundstuecke kommen vor der Stadtzeile (der Fremdschluessel verlangt es), und
+        // wirft erst die Stadtzeile, steht die Stadt OHNE sie da. Die Probe haelt den
+        // WAHREN Zustand fest, und dass der Entscheid Schritt, Fehler und Zahl der schon
+        // entfernten Grundstuecke fuer das Protokoll traegt.
+        for (String wo : List.of("stadtzeile", "grundstueck")) {
+            aufbauen();
+            Lagerattrappe klemmt = new Lagerattrappe() {
+                @Override
+                public void entfernen(long id) {
+                    if (wo.equals("stadtzeile")) {
+                        throw new IllegalStateException("Die Datenbank antwortet nicht");
+                    }
+                    super.entfernen(id);
+                }
+            };
+            Grundstuecksattrappe eigene = new Grundstuecksattrappe() {
+                @Override
+                public void entfernen(long id) {
+                    if (wo.equals("grundstueck")) {
+                        throw new IllegalStateException("Die Datenbank antwortet nicht");
+                    }
+                    super.entfernen(id);
+                }
+            };
+            Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), klemmt,
+                    kasse, stadtkasse, WARPS, VORGABE, kosmetik);
+            eigenes.gibGrundstuecke(eigene);
+            Parzelle stadt = gruendeIn(eigenes, "klemmstadt");
+            Stadtfeldplan plan = eigenes.plan();
+            // Ein Grundstueck des BESITZERS - das haelt die Stadt nicht an, es geht mit.
+            Grundstueck seines = eigene.anlegen(WELT, stadt.id(), Zellquader.eineZelle(
+                    plan.ersteZelle(stadt.x()), plan.ersteZelle(stadt.z())), anna, 0L);
+            assertEquals(1L, seines.id(), "die Vorbereitung: das erste Grundstueck");
+            stadtkasse.einzahlen(stadt, 7_000L, Buchungsgrund.STADTKASSE_GEBUEHR);
+            long vorher = kasse.guthaben(anna);
+
+            Freistadtbuch.Endeentscheid entscheid = eigenes.gibAuf(WELT, anna,
+                    mitteX(stadt), mitteZ(stadt));
+
+            assertEquals(Freistadtbuch.Endebescheid.GESTOERT, entscheid.bescheid(), wo);
+            assertTrue(klemmt.finde(WELT, stadt.x(), stadt.z()).isPresent(),
+                    "die Stadt steht noch - " + wo);
+            assertEquals(7_000L, staedtekasse.guthaben(Stadtkasse.konto(stadt)),
+                    "die Kasse ist VOLL - nichts abgehoben, " + wo);
+            assertEquals(vorher, kasse.guthaben(anna), "und nichts ausgezahlt - " + wo);
+            assertEquals(List.of(), kosmetik.schreibzugriffe(), "der Schmuck bleibt - " + wo);
+            Freistadtbuch.Stoerung stoerung = entscheid.stoerung().orElseThrow();
+            assertEquals("Die Datenbank antwortet nicht", stoerung.fehler().getMessage(), wo);
+            // [R5, Gutachten R4 Fund 2] Die gelesenen Betraege gehen in BEIDEN Faellen mit:
+            // Gelesen wurde vor dem ersten Schreiben.
+            assertEquals(200_000L, stoerung.erstattung(), "die Haelfte von 400.000 - " + wo);
+            assertEquals(7_000L, stoerung.kassenstand(), wo);
+            if (wo.equals("stadtzeile")) {
+                assertEquals(List.of(), eigene.inStadt(stadt.id()),
+                        "das Grundstueck des Besitzers ist SCHON WEG - die Stadt steht ohne es");
+                assertEquals("Stadtzeile entfernen", stoerung.schritt());
+                assertEquals(1, stoerung.entfernt(), "ein Grundstueck war schon entfernt");
+                assertEquals(Freistadtbuch.Stoerung.Folge.UNGEWISS, stoerung.folge(),
+                        "die Stadtzeile warf - ob sie weg ist, weiss niemand");
+            } else {
+                assertEquals(List.of(1L), eigene.inStadt(stadt.id()).stream()
+                        .map(Grundstueck::id).toList(), "das Grundstueck steht noch");
+                assertEquals("Grundstueck 1 entfernen", stoerung.schritt());
+                assertEquals(0, stoerung.entfernt());
+                // [R5] Auch das ERSTE Grundstueck, das wirft, ist TEILWEISE und nicht
+                // NICHTS: Ein DELETE im Autocommit kann festgeschrieben sein, bevor die
+                // Antwort ausbleibt.
+                assertEquals(Freistadtbuch.Stoerung.Folge.TEILWEISE, stoerung.folge(),
+                        "ein Grundstueck warf beim Entfernen");
+            }
+        }
+
+        // DIE GEGENRICHTUNG: Geht das Entfernen durch, ist die Kasse leer und beim
+        // Besitzer - die Probe haelt also den ORT des Abhebens, nicht sein Fehlen.
+        aufbauen();
+        Parzelle stadt = gegruendet();
+        stadtkasse.einzahlen(stadt, 7_000L, Buchungsgrund.STADTKASSE_GEBUEHR);
+        long vorher = kasse.guthaben(anna);
+        assertEquals(Freistadtbuch.Endebescheid.BEENDET,
+                buch.gibAuf(WELT, anna, mitteX(stadt), mitteZ(stadt)).bescheid());
+        assertEquals(0L, staedtekasse.guthaben(Stadtkasse.konto(stadt)));
+        assertEquals(vorher + PREIS / 2 + 7_000L, kasse.guthaben(anna));
+    }
+
+    @Test
+    @DisplayName("R5 - die Folge einer Stoerung haengt am Schritt, nicht an einer Zahl: Lesen ist NICHTS, die Stadtzeile UNGEWISS - auch ohne Grundstuecke und auch, wenn sie schon weg ist")
+    void folgeHaengtAmSchritt() {
+        // [R5, Gutachten R4 Fund 2] Bis R5 hing der Satz an "schon entfernte Grundstuecke
+        // groesser 0". Eine Stadt OHNE Grundstuecke, deren Stadtzeile warf, hiess darum
+        // "es ist nichts geschehen" - doch das Entfernen ist ein einzelnes DELETE im
+        // Autocommit: Kam die Antwort nach dem Festschreiben nicht an ("weg"), ist die
+        // Stadt weg, und Erstattung und Kassengeld kommen womoeglich nur noch von Hand an.
+        // Darum traegt die Stoerung die VORHER gelesenen Betraege. Die Gegenrichtung ist
+        // "lesen": Warf ein lesender Schritt, ist wirklich nichts geschehen, und gelesen
+        // ist noch nichts.
+        for (String wo : List.of("lesen", "stadtzeile", "weg")) {
+            aufbauen();
+            boolean[] scharf = {false};
+            Lagerattrappe klemmt = new Lagerattrappe() {
+                @Override
+                public void entfernen(long id) {
+                    if (scharf[0] && wo.equals("weg")) {
+                        // Festgeschrieben - und DANN bleibt die Antwort aus.
+                        super.entfernen(id);
+                        throw new IllegalStateException("Die Datenbank antwortet nicht");
+                    }
+                    if (scharf[0] && wo.equals("stadtzeile")) {
+                        throw new IllegalStateException("Die Datenbank antwortet nicht");
+                    }
+                    super.entfernen(id);
+                }
+            };
+            Grundstuecksattrappe eigene = new Grundstuecksattrappe() {
+                @Override
+                public List<Grundstueck> inStadt(long stadtId) {
+                    if (scharf[0] && wo.equals("lesen")) {
+                        throw new IllegalStateException("Die Datenbank antwortet nicht");
+                    }
+                    return super.inStadt(stadtId);
+                }
+            };
+            Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), klemmt,
+                    kasse, stadtkasse, WARPS, VORGABE, kosmetik);
+            eigenes.gibGrundstuecke(eigene);
+            Parzelle stadt = gruendeIn(eigenes, "klemmstadt");
+            stadtkasse.einzahlen(stadt, 7_000L, Buchungsgrund.STADTKASSE_GEBUEHR);
+            long vorher = kasse.guthaben(anna);
+            scharf[0] = true;
+
+            Freistadtbuch.Endeentscheid entscheid = eigenes.gibAuf(WELT, anna,
+                    mitteX(stadt), mitteZ(stadt));
+
+            assertEquals(Freistadtbuch.Endebescheid.GESTOERT, entscheid.bescheid(), wo);
+            Freistadtbuch.Stoerung stoerung = entscheid.stoerung().orElseThrow();
+            assertEquals(0, stoerung.entfernt(), "keine Grundstuecke - " + wo);
+            assertEquals(7_000L, staedtekasse.guthaben(Stadtkasse.konto(stadt)),
+                    "das Kassengeld liegt auf dem Konto der Stadt - " + wo);
+            assertEquals(vorher, kasse.guthaben(anna), "nichts ausgezahlt - " + wo);
+            if (wo.equals("lesen")) {
+                assertEquals(Freistadtbuch.Stoerung.Folge.NICHTS, stoerung.folge());
+                assertEquals("fremde Grundstuecke suchen", stoerung.schritt());
+                assertEquals(0L, stoerung.erstattung(), "gelesen war noch nichts");
+                assertEquals(0L, stoerung.kassenstand(), "gelesen war noch nichts");
+                assertTrue(klemmt.finde(WELT, stadt.x(), stadt.z()).isPresent());
+                continue;
+            }
+            assertEquals(Freistadtbuch.Stoerung.Folge.UNGEWISS, stoerung.folge(),
+                    "die Stadtzeile warf, auch ohne ein einziges Grundstueck - " + wo);
+            assertEquals("Stadtzeile entfernen", stoerung.schritt(), wo);
+            assertEquals(200_000L, stoerung.erstattung(), "fuer den Ausgleich von Hand - " + wo);
+            assertEquals(7_000L, stoerung.kassenstand(), "fuer den Ausgleich von Hand - " + wo);
+            assertEquals(wo.equals("stadtzeile"),
+                    klemmt.finde(WELT, stadt.x(), stadt.z()).isPresent(),
+                    "beide Lagen sind moeglich, und genau darum UNGEWISS - " + wo);
+            if (wo.equals("weg")) {
+                // [R6, Gutachten R5 Fund 1] Die Lagerattrappe hat KEINEN Zwischenspeicher:
+                // Das ist der Ablauf NACH dessen Verfall. Davor findet ein zweiter Versuch
+                // die Stadt im Betrieb noch und zahlt regulaer - das haelt
+                // festgeschriebenesEndeImZwischenspeicher am echten Speicher. Hier, danach,
+                // findet er keine Stadt mehr, und die Betraege stehen NUR noch in der
+                // Stoerung des ersten.
+                assertEquals(Freistadtbuch.Endebescheid.KEINE_STADT, eigenes.gibAuf(WELT,
+                        anna, mitteX(stadt), mitteZ(stadt)).bescheid());
+                assertEquals(vorher, kasse.guthaben(anna), "auch er zahlt nichts");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("R6 - festgeschrieben und doch geworfen: Im Zwischenspeicher steht die Stadt weiter, ein zweiter Versuch darin zahlt GENAU EINMAL, ein dritter findet keine Stadt - nach dem Verfall zahlt keiner")
+    void festgeschriebenesEndeImZwischenspeicher() {
+        // [R6, Gutachten R5 Fund 1] Szenario B: Das DELETE der Stadtzeile ist
+        // festgeschrieben, und DANN bleibt die Antwort aus. ZwischenspeicherLager.entfernen
+        // leert den Speicher nur, wenn die Wahrheit nicht wirft - die Stadt steht darin
+        // weiter, bis ihr Eintrag verfaellt. Ein zweiter Versuch in dieser Zeit findet sie,
+        // loescht keine Zeile (wie MariaLager: 0 Zeilen, kein Wurf) und zahlt regulaer.
+        // "Die Stadt ist weg" heisst darum nicht "unbezahlt", und der Betreiber entscheidet
+        // nach UNGEWISS an spaeteren Zeilen zur Kasse (FreistadtBefehle.wennWeg) [R8].
+        //
+        // Ueber den ECHTEN Zwischenspeicher mit stellbarer Uhr, und mit der Gegenrichtung:
+        // Kommt der zweite Versuch erst mit dem Verfall, findet er keine Stadt und zahlt
+        // nichts - der Ablauf, den folgeHaengtAmSchritt ("weg") ohne Speicher zeigt. Der
+        // DRITTE Versuch kommt ohne weitere Zeit: Dass er nichts mehr findet, liegt allein
+        // am Leeren nach dem gelungenen Entfernen. Leert der Speicher eines Tages auch bei
+        // einem Wurf, wird der erste Durchlauf hier rot - dann gibt es die Speicherzeit
+        // nicht mehr, und Javadoc und Sprachvorlage sagen es anders. Die Regel fuer den
+        // Betreiber bleibt dann trotzdem richtig.
+        //
+        // EIGENE Werte - 300.000 Mark Gruendung, 40 Prozent Erstattung, also 120.000 -,
+        // damit die Betraege Literale sind und an keiner Vorgabe haengen.
+        Wirtschaftsstand eigen = new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitFreistaedten(
+                Freistadtwerte.VORGABE.mitGruendungspreis(300_000L).mitErstattung(40)));
+        List<String> einmal = List.of("FREISTADT_AUFGEGEBEN 120000",
+                "STADTKASSE_ABGEHOBEN -7000", "STADTKASSE_AUSGEZAHLT 7000");
+        for (boolean imSpeicher : List.of(true, false)) {
+            aufbauen();
+            java.time.Instant[] jetzt = {java.time.Instant.parse("2026-12-02T12:00:00Z")};
+            java.time.Clock uhr = new java.time.Clock() {
+                @Override
+                public java.time.ZoneId getZone() {
+                    return java.time.ZoneOffset.UTC;
+                }
+
+                @Override
+                public java.time.Clock withZone(java.time.ZoneId zone) {
+                    return this;
+                }
+
+                @Override
+                public java.time.Instant instant() {
+                    return jetzt[0];
+                }
+            };
+            boolean[] scharf = {false};
+            Lagerattrappe wahrheit = new Lagerattrappe() {
+                @Override
+                public void entfernen(long id) {
+                    super.entfernen(id);
+                    if (scharf[0]) {
+                        // Festgeschrieben - und DANN bleibt die Antwort aus. Nur EINMAL:
+                        // Der naechste Versuch trifft eine Datenbank, die wieder antwortet.
+                        scharf[0] = false;
+                        throw new IllegalStateException("Die Datenbank antwortet nicht");
+                    }
+                }
+            };
+            Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(),
+                    new ZwischenspeicherLager(wahrheit, uhr, ZwischenspeicherLager.VERFALL),
+                    kasse, stadtkasse, WARPS, eigen, kosmetik);
+            Parzelle stadt = gruendeIn(eigenes, "speicherstadt");
+            stadtkasse.einzahlen(stadt, 7_000L, Buchungsgrund.STADTKASSE_GEBUEHR);
+            long vorher = kasse.guthaben(anna);
+            // Was das Ende an Geld bucht, auf BEIDEN Konten - je Buchung eine Zeile, damit
+            // eine doppelte Zahlung als zweite Zeile dasteht und nicht in einer Summe
+            // verschwindet.
+            java.util.function.Supplier<List<String>> geld = () -> java.util.stream.Stream
+                    .concat(kasse.verlauf(anna, 100).stream(),
+                            staedtekasse.verlauf(Stadtkasse.konto(stadt), 100).stream())
+                    .filter(eine -> eine.grund() == Buchungsgrund.FREISTADT_AUFGEGEBEN
+                            || eine.grund() == Buchungsgrund.STADTKASSE_ABGEHOBEN
+                            || eine.grund() == Buchungsgrund.STADTKASSE_AUSGEZAHLT)
+                    .map(eine -> eine.grund() + " " + eine.betrag()).sorted().toList();
+            scharf[0] = true;
+
+            // DER ERSTE Versuch: festgeschrieben, dann der Wurf - UNGEWISS, kein Geld.
+            Freistadtbuch.Endeentscheid erster = eigenes.gibAuf(WELT, anna, mitteX(stadt),
+                    mitteZ(stadt));
+            assertEquals(Freistadtbuch.Endebescheid.GESTOERT, erster.bescheid(),
+                    "imSpeicher=" + imSpeicher);
+            assertEquals(Freistadtbuch.Stoerung.Folge.UNGEWISS,
+                    erster.stoerung().orElseThrow().folge());
+            assertTrue(wahrheit.besitzIn(WELT, Art.FREISTADT).isEmpty(),
+                    "die Vorbereitung: in der Wahrheit ist die Stadt WEG");
+            assertTrue(eigenes.stadtAn(WELT, mitteX(stadt), mitteZ(stadt)).isPresent(),
+                    "im Zwischenspeicher steht sie weiter");
+            assertEquals(List.of(), geld.get(), "der erste Versuch zahlt nichts");
+            assertEquals(vorher, kasse.guthaben(anna));
+
+            // DER ZWEITE: eine Sekunde vor dem Verfall - oder genau mit ihm.
+            jetzt[0] = jetzt[0].plus(imSpeicher
+                    ? ZwischenspeicherLager.VERFALL.minusSeconds(1)
+                    : ZwischenspeicherLager.VERFALL);
+            Freistadtbuch.Endeentscheid zweiter = eigenes.gibAuf(WELT, anna, mitteX(stadt),
+                    mitteZ(stadt));
+            if (imSpeicher) {
+                assertEquals(Freistadtbuch.Endebescheid.BEENDET, zweiter.bescheid(),
+                        "er findet die Stadt im Zwischenspeicher und beendet sie");
+                assertEquals(einmal, geld.get(), "Erstattung und Kassengeld je EINMAL");
+                assertEquals(vorher + 127_000L, kasse.guthaben(anna));
+                assertEquals(0L, staedtekasse.guthaben(Stadtkasse.konto(stadt)));
+            } else {
+                assertEquals(Freistadtbuch.Endebescheid.KEINE_STADT, zweiter.bescheid(),
+                        "verfallen - jetzt fragt der Speicher die Wahrheit");
+                assertEquals(List.of(), geld.get(), "nach dem Verfall zahlt nur der Betreiber");
+                assertEquals(7_000L, staedtekasse.guthaben(Stadtkasse.konto(stadt)),
+                        "das Kassengeld liegt weiter auf dem Konto der Stadt");
+            }
+
+            // DER DRITTE, ohne dass die Uhr weitergeht.
+            assertEquals(Freistadtbuch.Endebescheid.KEINE_STADT, eigenes.gibAuf(WELT, anna,
+                    mitteX(stadt), mitteZ(stadt)).bescheid(), "imSpeicher=" + imSpeicher);
+            assertEquals(imSpeicher ? einmal : List.of(), geld.get(),
+                    "der dritte Versuch bucht nichts mehr");
+        }
+    }
+
+    @Test
+    @DisplayName("Sagt die Stadtkasse NACH dem Entfernen nein, bleibt ihr Geld auf ihrem Konto - GELD_HAENGT, und dem Besitzer nur die Erstattung")
+    void kasseSagtNeinNachDemEntfernen() {
+        // Darf nicht vorkommen - der Stand ist gerade gelesen. Wenn doch, ist die Stadt
+        // schon weg, und es gibt nur zwei Wege: Das Geld liegt weiter auf dem Konto der
+        // Stadt (GELD_HAENGT, der Betreiber zahlt von Hand), oder es entsteht beim
+        // Besitzer aus dem Nichts. Gebaut ist der erste.
+        Kassenattrappe sagtNein = new Kassenattrappe(0L) {
+            @Override
+            public boolean abbuchen(UUID spieler, long betrag, Buchungsgrund grund) {
+                return grund != Buchungsgrund.STADTKASSE_ABGEHOBEN
+                        && super.abbuchen(spieler, betrag, grund);
+            }
+        };
+        Stadtkasse eigeneKasse = new Stadtkasse(sagtNein);
+        Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(),
+                new SpeicherLager(), kasse, eigeneKasse, WARPS, VORGABE, kosmetik);
+        Parzelle stadt = gruendeIn(eigenes, "neinstadt");
+        eigeneKasse.einzahlen(stadt, 7_000L, Buchungsgrund.STADTKASSE_GEBUEHR);
+        long vorher = kasse.guthaben(anna);
+
+        Freistadtbuch.Endeentscheid entscheid = eigenes.gibAuf(WELT, anna, mitteX(stadt),
+                mitteZ(stadt));
+
+        assertEquals(Freistadtbuch.Endebescheid.GELD_HAENGT, entscheid.bescheid());
+        assertEquals(7_000L, entscheid.kasse(), "der Betrag fuer die Zeile");
+        assertTrue(entscheid.zahlung().isPresent(), "der Fehler fuer die Zeile");
+        assertEquals(7_000L, sagtNein.guthaben(Stadtkasse.konto(stadt)),
+                "das Geld liegt weiter auf dem Konto der Stadt");
+        assertEquals(vorher + PREIS / 2, kasse.guthaben(anna),
+                "der Besitzer bekommt die Erstattung - und das Kassengeld NICHT, sonst"
+                        + " haetten es beide");
+    }
+
+    @Test
+    @DisplayName("Haengt das Geld, traegt der Entscheid, was ankam und was aussteht - je Fehlerstelle, mit eigenen Betraegen")
+    void geldHaengtTraegtWasAnkam() {
+        // [R3, R2-Fund 1] Seit "Erstattung zuerst" ist jeder Fehler auf der Kassenseite ein
+        // Teilfall. Der Spieler soll nur lesen, was AUSSTEHT, und die Protokollzeile, wo das
+        // Kassengeld liegt. EIGENE Werte - 300.000 Mark Gruendung, 40 Prozent Erstattung,
+        // also 120.000 -, damit die Betraege Literale sind und an keiner Vorgabe haengen.
+        Wirtschaftsstand eigen = new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitFreistaedten(
+                Freistadtwerte.VORGABE.mitGruendungspreis(300_000L).mitErstattung(40)));
+        record Fall(String wo, Freistadtbuch.Endebescheid bescheid, long ausstehend,
+                    boolean erstattungDa, Freistadtbuch.Kassengeld lage, long beimBesitzer,
+                    long aufDemStadtkonto) {
+        }
+        List<Fall> faelle = List.of(
+                new Fall("erstattung-wirft", Freistadtbuch.Endebescheid.GELD_HAENGT, 127_000L,
+                        false, Freistadtbuch.Kassengeld.AUF_DEM_STADTKONTO, 0L, 7_000L),
+                new Fall("kasse-sagt-nein", Freistadtbuch.Endebescheid.GELD_HAENGT, 7_000L,
+                        true, Freistadtbuch.Kassengeld.AUF_DEM_STADTKONTO, 120_000L, 7_000L),
+                new Fall("gutschrift-wirft", Freistadtbuch.Endebescheid.GELD_HAENGT, 7_000L,
+                        true, Freistadtbuch.Kassengeld.ABGEHOBEN, 120_000L, 0L),
+                new Fall("abheben-wirft", Freistadtbuch.Endebescheid.GELD_HAENGT, 7_000L,
+                        true, Freistadtbuch.Kassengeld.AUF_DEM_STADTKONTO, 120_000L, 7_000L),
+                // DIE GEGENRICHTUNG: Nichts wirft - alles kommt an, nichts steht aus.
+                new Fall("still", Freistadtbuch.Endebescheid.BEENDET, 0L, true,
+                        Freistadtbuch.Kassengeld.GUTGESCHRIEBEN, 127_000L, 0L));
+        for (Fall fall : faelle) {
+            boolean[] scharf = {false};
+            Kassenattrappe besitzerkasse = new Kassenattrappe(REICH) {
+                @Override
+                public void gutschreiben(UUID spieler, long betrag, Buchungsgrund grund) {
+                    if (scharf[0] && ((fall.wo().equals("erstattung-wirft")
+                            && grund == Buchungsgrund.FREISTADT_AUFGEGEBEN)
+                            || (fall.wo().equals("gutschrift-wirft")
+                            && grund == Buchungsgrund.STADTKASSE_AUSGEZAHLT))) {
+                        throw new IllegalStateException("Die Kasse antwortet nicht");
+                    }
+                    super.gutschreiben(spieler, betrag, grund);
+                }
+            };
+            Kassenattrappe staedte = new Kassenattrappe(0L) {
+                @Override
+                public boolean abbuchen(UUID spieler, long betrag, Buchungsgrund grund) {
+                    if (scharf[0] && grund == Buchungsgrund.STADTKASSE_ABGEHOBEN) {
+                        if (fall.wo().equals("kasse-sagt-nein")) {
+                            return false;
+                        }
+                        if (fall.wo().equals("abheben-wirft")) {
+                            throw new IllegalStateException("Abbuchen fehlgeschlagen");
+                        }
+                    }
+                    return super.abbuchen(spieler, betrag, grund);
+                }
+            };
+            Stadtkasse eigeneKasse = new Stadtkasse(staedte);
+            Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(),
+                    new SpeicherLager(), besitzerkasse, eigeneKasse, WARPS, eigen,
+                    new Kosmetikattrappe());
+            Parzelle stadt = gruendeIn(eigenes, "zahlstadt");
+            eigeneKasse.einzahlen(stadt, 7_000L, Buchungsgrund.STADTKASSE_GEBUEHR);
+            long vorher = besitzerkasse.guthaben(anna);
+            scharf[0] = true;
+
+            Freistadtbuch.Endeentscheid entscheid = eigenes.gibAuf(WELT, anna,
+                    mitteX(stadt), mitteZ(stadt));
+
+            assertEquals(fall.bescheid(), entscheid.bescheid(), fall.wo());
+            assertEquals(120_000L, entscheid.erstattung(), fall.wo());
+            assertEquals(7_000L, entscheid.kasse(), fall.wo());
+            assertEquals(fall.ausstehend(), entscheid.ausstehend(),
+                    "was der Spieler liest - " + fall.wo());
+            assertEquals(fall.beimBesitzer(), besitzerkasse.guthaben(anna) - vorher,
+                    "was wirklich ankam - " + fall.wo());
+            assertEquals(fall.aufDemStadtkonto(), staedte.guthaben(Stadtkasse.konto(stadt)),
+                    "was auf dem Konto der Stadt liegt - " + fall.wo());
+            if (fall.bescheid() == Freistadtbuch.Endebescheid.BEENDET) {
+                assertEquals(java.util.Optional.empty(), entscheid.zahlung());
+                continue;
+            }
+            Freistadtbuch.Zahlungsfehler zahlung = entscheid.zahlung().orElseThrow();
+            assertEquals(fall.erstattungDa(), zahlung.erstattungAngekommen(), fall.wo());
+            assertEquals(fall.lage(), zahlung.kassengeld(), fall.wo());
+        }
+    }
+
+    @Test
+    @DisplayName("Eine wiederbelebte Stadt bekommt ihren Schmuck NICHT zurueck")
+    void belebenBringtKeinenSchmuckZurueck() {
+        // So entschieden (Entscheidung 3, Vorgabe 12 Nr. 1): Der Schmuck endet beim
+        // Verfall, und das Aufwachen kauft ihn nicht neu.
+        Parzelle stadt = gegruendet();
+        schmuecke(stadt);
+        buch.lasseVerfallen(stadt);
+        Parzelle verfallen = lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow();
+
+        assertTrue(buch.beleb(verfallen, anna));
+
+        assertEquals(List.of("beendeStadt " + stadt.kasse()), kosmetik.schreibzugriffe(),
+                "das Beleben schreibt nichts in die Kosmetik");
+        assertEquals(List.of(Kosmetikart.TITEL), artenVon(stadt.kasse()));
+        assertEquals(java.util.Map.of(Kosmetikart.TITEL, "titel-wanderer"),
+                kosmetik.echte().auswahl(stadt.kasse()));
+    }
+
+    @Test
+    @DisplayName("Ohne Kosmetikablage gibt es kein Freistadtbuch")
+    void kosmetikIstPflicht() {
+        // Ein Pflichtparameter und kein Setzer: Ein vergessener Setzer liefe stumm nie,
+        // und jede beendete Stadt behielte ihren Schmuck.
+        assertThrows(IllegalArgumentException.class,
+                () -> new Freistadtbuch(Feldgrenze.freistaedte(), lager, kasse, stadtkasse,
+                        WARPS, VORGABE, null));
+    }
+
+    @Test
+    @DisplayName("buergerJeStadt zaehlt jeden Stadtbuerger EINMAL - den Besitzer nicht - und fragt die Ablage EINMAL fuer alle Staedte")
+    void buergerZaehltJedenEinmal() {
+        // [R3, K7-Fund 3] Die Karte fragt jede Minute im Hauptfaden; bis R3 ging dabei je
+        // Stadt eine Abfrage an die Datenbank. Die Mitschrift entsteht VOR dem Aufruf.
+        Parzelle annas = gegruendet();
+        Parzelle berts = buch.gruende(WELT, bert, "bertstadt", VIELE).stadt().orElseThrow();
+        UUID cara = UUID.randomUUID();
+        Parzelle caras = buch.gruende(WELT, cara, "carastadt", VIELE).stadt().orElseThrow();
+        List<Parzelle> alle = List.of(annas, berts, caras);
+        assertEquals(java.util.Map.of(annas.id(), 0, berts.id(), 0, caras.id(), 0),
+                buch.buergerJeStadt(WELT, alle), "ohne Grundstuecksablage ist es 0");
+
+        List<String> gefragt = new java.util.ArrayList<>();
+        Grundstuecksattrappe grundstuecke = new Grundstuecksattrappe() {
+            @Override
+            public List<Grundstueck> alle(String welt) {
+                gefragt.add("alle " + welt);
+                return super.alle(welt);
+            }
+
+            @Override
+            public List<Grundstueck> inStadt(long stadtId) {
+                gefragt.add("inStadt " + stadtId);
+                return super.inStadt(stadtId);
+            }
+        };
+        buch.gibGrundstuecke(grundstuecke);
+        Stadtfeldplan plan = buch.plan();
+        int x = plan.ersteZelle(annas.x());
+        int z = plan.ersteZelle(annas.z());
+        grundstuecke.anlegen(WELT, annas.id(), Zellquader.eineZelle(x, z), bert, 1L);
+        grundstuecke.anlegen(WELT, annas.id(), Zellquader.eineZelle(x + 1, z), bert, 1L);
+        grundstuecke.anlegen(WELT, annas.id(), Zellquader.eineZelle(x + 2, z), cara, 1L);
+        grundstuecke.anlegen(WELT, annas.id(), Zellquader.eineZelle(x + 3, z), anna, 0L);
+        // In Berts Stadt hat ANNA ein Grundstueck - dort ist sie Stadtbuergerin.
+        grundstuecke.anlegen(WELT, berts.id(), Zellquader.eineZelle(
+                plan.ersteZelle(berts.x()), plan.ersteZelle(berts.z())), anna, 1L);
+
+        assertEquals(java.util.Map.of(annas.id(), 2, berts.id(), 1, caras.id(), 0),
+                buch.buergerJeStadt(WELT, alle),
+                "annastadt: bert und cara - bert mit zwei Grundstuecken einmal, anna als"
+                        + " Besitzerin gar nicht; bertstadt: anna; carastadt: niemand");
+        assertEquals(List.of("alle " + WELT), gefragt,
+                "EINE Abfrage fuer drei Staedte - keine je Stadt");
     }
 }

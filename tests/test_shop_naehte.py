@@ -229,6 +229,24 @@ def test_die_frist_der_stornierten_ist_ab_werk_die_der_seite():
     assert shop.frist_storniert_tage() == int(seite[0])
 
 
+def test_manager_und_seite_lesen_dieselbe_tafel_der_freigaben():
+    """Punkt 17: Die Seite oeffnet den Shop nur mit einer Fassung aus ihrer Tafel; der
+    Manager bot frueher jeden Ordner an. Jetzt lesen beide recht/freigaben.json - die
+    Seite neben rechtstexte.py, der Manager unter seinem RECHT_ORDNER -, und mit den
+    echten Dateien gilt die freigegebene Fassung im Manager wie auf der Seite."""
+    from app.services import shop_service as shop
+
+    seite = (WURZEL / "spielerseite" / "rechtstexte.py").read_text(encoding="utf-8")
+    assert len(re.findall(r'^PFAD_FREIGABEN = Path\(__file__\)\.resolve\(\)\.parent / "recht"'
+                          r' / "freigaben\.json"$', seite, re.M)) == 1
+    assert len(re.findall(r"^FREIGEGEBEN: dict\[str, dict\[str, str\]\] = "
+                          r"lies_freigaben\(PFAD_FREIGABEN\)$", seite, re.M)) == 1
+    assert shop.PFAD_FREIGABEN == WURZEL / "spielerseite" / "recht" / "freigaben.json"
+    tafel = json.loads(shop.PFAD_FREIGABEN.read_text(encoding="utf-8"))["fassungen"]
+    assert shop.freigaben() == tafel
+    assert shop.fassungen() == ["2026-11-30"]
+
+
 # ------------------------------------------------------- Kaestchen (c) und Mailzeile
 
 SATZ_ERLOESCHEN = ("Eine Mitgliedschaft ist außerdem vollständig erbracht, wenn ihre "

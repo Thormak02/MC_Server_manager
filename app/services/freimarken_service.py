@@ -110,12 +110,24 @@ def passt_muster(muster: str, pfad: str) -> bool:
     Nicht fnmatch: dort laeuft ``*`` auch ueber Punkte hinweg, und ``welten.*.art`` traefe
     dann ``welten.marktstadt.tor.art`` mit. Ein Muster fuer eine Ebene soll eine Ebene
     treffen.
+
+    Ein Abschnitt trifft auch die EINTRAEGE seiner Liste: Der Manager fuehrt jeden Eintrag
+    als eigenes Feld mit seiner Stelle (``...farben[0]``), und ein Muster ``*.farben`` soll
+    sie alle treffen - sonst stuende der Satz zum Bestandsschutz an der Liste, die das
+    Dashboard nicht zeigt, und an keinem ihrer Eintraege. Nur die Stelle in eckigen
+    Klammern darf folgen: ``farbe`` trifft ``farben[0]`` nicht.
     """
     teile_muster = muster.split(".")
     teile_pfad = pfad.split(".")
     if len(teile_muster) != len(teile_pfad):
         return False
-    return all(m == "*" or m == p for m, p in zip(teile_muster, teile_pfad))
+    return all(m == "*" or m == p or _ist_eintrag_von(p, m)
+               for m, p in zip(teile_muster, teile_pfad))
+
+
+def _ist_eintrag_von(teil: str, schluessel: str) -> bool:
+    """Ob ``teil`` ein Listeneintrag dieses Schluessels ist - ``farben[0]``, ``a[1][2]``."""
+    return re.fullmatch(re.escape(schluessel) + r"(?:\[\d+\])+", teil) is not None
 
 
 def _aus_abbildung(name: str, pfad: str) -> str | None:

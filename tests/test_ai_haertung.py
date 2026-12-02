@@ -154,6 +154,14 @@ def test_geheimnis_in_logzeile_wird_entfernt(zeile, geheimnis):
     "[12:00:00] [Server/INFO]: Spieler Thormak02 hat gejoint",
     "  - loaded 42 mods, max_tokens: 2048",
     "[12:00:00] Token-Verbrauch: 500 ein, 200 aus",
+    # In JSON dieselben Zaehler - die Anfuehrungszeichen um den Schluessel machen aus
+    # dem Zaehler kein Geheimnis.
+    '  "max_tokens": 2048,',
+    '{"max_tokens":2048}',
+    # "auth" steckt in "authors": jede fabric.mod.json und jede plugin.yml traegt es.
+    '  "authors": ["Thormak"],',
+    '"author": "Thormak"',
+    "authors: [Thormak]",
 ])
 def test_harmlose_zeile_bleibt_stehen(zeile):
     """Ueberredigieren ist auch ein Fehler: eine Zahl zu verstecken, die bei der Diagnose
@@ -164,6 +172,58 @@ def test_harmlose_zeile_bleibt_stehen(zeile):
 
     assert gesaeubert == zeile
     assert bericht["geheimnisse"] == 0
+
+
+# Erwartung ausgeschrieben: Schluessel und Anfuehrungszeichen bleiben, nur der Wert geht.
+@pytest.mark.parametrize("zeile, erwartet", [
+    ('  "password": "hunter2",',
+     '  "password": "<entfernt>",'),
+    ('{"password":"hunter2","auth_token":"abcdef123"}',
+     '{"password":"<entfernt>","auth_token":"<entfernt>"}'),
+    ('[12:00:00] [main/INFO]: cfg {"rcon.password": "hunter2"}',
+     '[12:00:00] [main/INFO]: cfg {"rcon.password": "<entfernt>"}'),
+    ('[12:00:00] [main/INFO]: password: "hunter2"',
+     '[12:00:00] [main/INFO]: password: "<entfernt>"'),
+    ("{'secret': 'hunter2'}",
+     "{'secret': '<entfernt>'}"),
+    ('  "forwarding-secret": "mein geheimes Wort",',
+     '  "forwarding-secret": "<entfernt>",'),
+    # Ein Fluchtzeichen im Wert beendet ihn nicht - sonst bliebe der Rest stehen.
+    ('{"password": "hunter2\\"teil2", "port": 25565}',
+     '{"password": "<entfernt>", "port": 25565}'),
+    ('  "access_token": "abcdef1234567890",',
+     '  "access_token": "<entfernt>",'),
+])
+def test_geheimnis_hinter_json_schluessel_wird_entfernt(zeile, erwartet):
+    """Punkt 24 (01.12.2026): Jedes Muster verlangte den Schluessel ohne
+    Anfuehrungszeichen und schloss einen Wert aus, der mit '"' beginnt. Eine .json im
+    Serverordner ging damit ueber datei_lesen ungeschwaerzt an die KI."""
+    from app.services.ai_privacy_service import saeubere
+
+    gesaeubert, bericht = saeubere(zeile)
+
+    assert gesaeubert == erwartet
+    assert bericht["geheimnisse"] >= 1
+
+
+def test_json_datei_im_werkzeugergebnis_geht_ohne_geheimnis_hinaus():
+    """Der Weg, auf dem es geschah: datei_lesen liefert den Dateiinhalt als Text in
+    einer Struktur, und saeubere_werte saeubert jeden Text darin."""
+    import json
+
+    from app.services.ai_privacy_service import saeubere_werte
+
+    inhalt = json.dumps({"rcon": {"password": "hunter2", "port": 25575},
+                         "discord": {"bot_token": "MTIzNDU2Nzg5.abc.xyz"},
+                         "max_tokens": 2048}, indent=2)
+    sauber = saeubere_werte({"pfad": "config/x.json", "inhalt": inhalt})
+
+    assert "hunter2" not in sauber["inhalt"]
+    assert "MTIzNDU2Nzg5" not in sauber["inhalt"]
+    # Die Datei bleibt lesbar - und gueltiges JSON.
+    assert json.loads(sauber["inhalt"]) == {
+        "rcon": {"password": "<entfernt>", "port": 25575},
+        "discord": {"bot_token": "<entfernt>"}, "max_tokens": 2048}
 
 
 # --------------------------------------------------- Geldschranken und Nebenlauf
@@ -545,6 +605,64 @@ def test_analyse_liest_kopf_und_ende(client, tmp_path):
     assert any("Paper version 26.3" in z for z in gelesen), "Der Kopf fehlt"
     assert any("Exception ticking entity" in z for z in gelesen), "Das Ende fehlt"
     assert any("ausgelassen" in z for z in gelesen), "Die Luecke wird nicht benannt"
+
+
+def _analyse_von(tmp_path, anzahl: int, max_zeilen: int):
+    from app.models.server import Server
+    from app.services.log_service import lies_fuer_analyse
+
+    basis = tmp_path / "grenze"
+    (basis / "logs").mkdir(parents=True)
+    # Jede Zeile einmalig - so faellt eine doppelt gelieferte auf.
+    zeilen = [f"[10:00:00] Zeile {i}" for i in range(anzahl)]
+    (basis / "logs" / "latest.log").write_text("\n".join(zeilen) + "\n",
+                                               encoding="utf-8", newline="\n")
+    server = Server(name="grenze", slug="grenze", server_type="paper", mc_version="26.3",
+                    base_path=str(basis), port=25754)
+    gelesen, _label, gesamt = lies_fuer_analyse(server, "server:latest.log",
+                                                max_zeilen=max_zeilen)
+    return zeilen, gelesen, gesamt
+
+
+@pytest.mark.parametrize("max_zeilen, anzahl", [
+    (20_000, 19_800),   # der Produktivwert, knapp unter der Grenze
+    (2000, 1800),
+    (2000, 2000),
+    (100, 1),
+    (100, 50),          # max_zeilen unter den 400 Kopfzeilen
+    (100, 100),
+])
+def test_ein_log_unter_der_grenze_kommt_ganz(tmp_path, max_zeilen, anzahl):
+    """Punkt 25: Der Kurzweg 'gesamt <= max_zeilen' gab nur den Schwanz zurueck, und der
+    fasst max_zeilen - 400 Zeilen. Ein Log mit 19.800 Zeilen verlor stumm seine ersten
+    400 - Software, Version, Modliste -, ohne Auslassungsmarke."""
+    zeilen, gelesen, gesamt = _analyse_von(tmp_path, anzahl, max_zeilen)
+
+    assert gesamt == anzahl
+    assert gelesen == zeilen
+
+
+@pytest.mark.parametrize("max_zeilen, anzahl", [
+    (100, 101),
+    (100, 300),         # Kopf (400) laenger als das Log: lieferte 301 Zeilen, eine doppelt
+    (2000, 2500),
+])
+def test_ein_log_ueber_der_grenze_haelt_sie(tmp_path, max_zeilen, anzahl):
+    """Hoechstens max_zeilen Zeilen aus dem Log und EINE Marke - auch fuer
+    max_zeilen < 400. Kopf und Ende sind da, keine Zeile kommt doppelt."""
+    zeilen, gelesen, gesamt = _analyse_von(tmp_path, anzahl, max_zeilen)
+
+    marken = [z for z in gelesen if "ausgelassen" in z]
+    aus_dem_log = [z for z in gelesen if "ausgelassen" not in z]
+    assert gesamt == anzahl
+    assert marken == [f"[... {anzahl - max_zeilen} Zeilen ausgelassen ...]"]
+    assert len(aus_dem_log) == max_zeilen
+    assert len(set(aus_dem_log)) == len(aus_dem_log), "eine Zeile kam doppelt"
+    assert gelesen[0] == zeilen[0], "der Kopf fehlt"
+    assert gelesen[-1] == zeilen[-1], "das Ende fehlt"
+    # In der Reihenfolge des Logs.
+    stellen = [zeilen.index(z) for z in aus_dem_log]
+    assert stellen == sorted(stellen)
 
 
 # -------------------------------------------------------------------- Routen

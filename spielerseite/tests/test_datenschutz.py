@@ -350,21 +350,38 @@ def test_die_tafel_sieht_jede_gestalt_der_zuweisung(tmp_path):
 # --- Naht: was der Text sagt, und wo es eingestellt ist ---------------------------------------
 
 def test_karte_steht_so_im_text_wie_die_doku_sie_einstellt():
-    """Fund datenschutz/S1 und S4: Die Doku stellt BlueMap ein, der Text beschreibt es.
+    """Fund datenschutz/S1 und S4: Der Manager stellt BlueMap ein, der Text beschreibt es.
+
+    Seit 01.12.2026 stellt der MANAGER BlueMap ein (app/services/bluemap_service.py) und
+    nicht mehr eine Anleitung in der Doku. Die Naht haengt darum an seiner Tafel
+    EINSTELLUNGEN, gelesen ueber den Syntaxbaum (ohne den Manager zu laden); was sie auf
+    dem Server bewirkt, pruefen tests/test_bluemap_service.py.
 
     Dazu N-datenschutz-1 und -2: das berechtigte Interesse in Abschnitt 7, der Verweis
     darauf in Abschnitt 9 und die Speicherdauer der Kopfbilder in Abschnitt 8. Was BlueMap
     mit dem Kopfbild tut (ersetzen beim Beitritt, löschen nur ohne Skin von Mojang), ist an
-    der Quelle von 5.29 nachgelesen (``PlayerSkinUpdater.updateSkin``): Nennt die Doku eine
-    andere Fassung, wird diese Probe rot, und der Satz ist neu zu prüfen.
+    der Quelle von 5.29 nachgelesen (``PlayerSkinUpdater.updateSkin``): Nennt karte.yml
+    eine andere Fassung, wird diese Probe rot, und der Satz ist neu zu prüfen.
     """
+    quelle = (WURZEL / "app" / "services" / "bluemap_service.py").read_text(encoding="utf-8")
+    tafeln = {}
+    for knoten in ast.parse(quelle).body:
+        if isinstance(knoten, ast.AnnAssign) and isinstance(knoten.target, ast.Name):
+            tafeln[knoten.target.id] = knoten.value
+    einstellungen = ast.literal_eval(tafeln["EINSTELLUNGEN"])
+    assert einstellungen["plugin.conf"] == {"live-player-markers": "true",
+                                            "hide-different-world": "true",
+                                            "skin-download": "true"}
+    assert einstellungen["webapp.conf"]["use-cookies"] == "false"
+    assert einstellungen["webserver.conf"]["ip"] == '"127.0.0.1"'
+    assert "file" in ast.literal_eval(tafeln["AUSKOMMENTIEREN"])["webserver.conf"]
+    karte = (WURZEL / "deploy" / "bluemap" / "karte.yml").read_text(encoding="utf-8")
+    assert re.search(r'^fassung: "5\.29"$', karte, re.M)
     doku = (WURZEL / "docs" / "reverse_proxy_setup.md").read_text(encoding="utf-8")
-    for einstellung in ("'${1}hide-different-world: true'", "'${1}skin-download: true'",
-                        "'${1}use-cookies: false'", "'${1}# file:'",
-                        "`live-player-markers` bleibt `true`",
-                        "### 6. Karte: BlueMap 5.29",
-                        "Das Bild ist öffentlich abrufbar und bleibt liegen."):
-        assert einstellung in doku, einstellung
+    for satz in ("`live-player-markers` bleibt `true`",
+                 "### 6. Karte: BlueMap 5.29",
+                 "Das Bild ist öffentlich abrufbar und bleibt liegen."):
+        assert satz in doku, satz
     abschnitte = _abschnitte(_seite())
     karte = abschnitte[7]
     for satz in ("Positionen der gerade eingeloggten Spieler",
@@ -2015,7 +2032,11 @@ def test_shop_abschnitt_steht_hinten_und_nennt_was_der_vertrag_verlangt():
             "Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO",
             "Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 147 AO",
             "das gilt auch, wenn sie danach storniert wurde",
-            "die Seite löscht sie 40 Tage nach der Stornierung"):
+            "die Seite löscht sie 40 Tage nach der Stornierung",
+            # m2-F1: Nach dem Aufgeben der Stornomail zählt die Frist der Kopie ab dem
+            # letzten Versuch (app/services/shop_takt_service._raeume_auf).
+            "gelingt das auch nach mehreren Versuchen nicht, zählt die Frist ab dem letzten "
+            "Versuch."):
         assert satz in shop, satz
     # Die zwei Sätze, die mit dem Shop falsch geworden wären, sind berichtigt.
     assert "keine Mailadresse." not in abschnitte[2]
@@ -2025,7 +2046,7 @@ def test_shop_abschnitt_steht_hinten_und_nennt_was_der_vertrag_verlangt():
     # Das Abzeichen steht auch bei den öffentlichen Listen und im Profil.
     assert "das Abzeichen einer laufenden Mitgliedschaft (Abschnitt 14)" in abschnitte[6]
     assert "Shop und Bestellungen: wie in Abschnitt 14 beschrieben." in abschnitte[8]
-    assert "Stand: 29.11.2026" in _text(_seite())
+    assert "Stand: 01.12.2026" in _text(_seite())
 
 
 def test_beim_geschenk_traegt_lit_f_mit_widerspruch():

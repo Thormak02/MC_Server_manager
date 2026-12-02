@@ -207,6 +207,20 @@ final class Spielzeitwache implements Listener {
      */
     private final Verknuepfraeumung verknuepfraeumung;
 
+    /**
+     * Der zehnte Mitfahrer: die Freistaedte auf der Karte [Plan 15 Zeile 18a, K7].
+     *
+     * <p>EINMAL je Taktschlag, wie der Verfall: Der Lauf geht ueber alle STAEDTE. Er liest
+     * und vergleicht und schreibt nur, wenn sich etwas geaendert hat - so erfasst er jedes
+     * Gruenden, Aufgeben, Raeumen, Verfallen und Aufwachen, ohne einen Anschluss je Tat und
+     * ohne einen zweiten Zeitgeber (Plan 8.8).
+     *
+     * <p><b>Darf {@code null} sein</b>, wie die Laeufe darueber: ohne Freistaedtewelt oder
+     * ohne BlueMap auf dem Server gibt es keine Karte, und der Start sagt das mit einer
+     * eigenen Zeile. Genau darum ist ein vergessener Aufruf stumm.
+     */
+    private final Kartenlauf kartenlauf;
+
     private final Wirtschaftsstand wirtschaft;
     private final Logger protokoll;
 
@@ -219,7 +233,7 @@ final class Spielzeitwache implements Listener {
                    Truhenlauf truhenlauf, Besuchslauf besuchslauf,
                    Verfallslauf verfallslauf, Ladengebuehrlauf ladengebuehrlauf,
                    Wettbewerbswache wettbewerbswache,
-                   Verknuepfraeumung verknuepfraeumung,
+                   Verknuepfraeumung verknuepfraeumung, Kartenlauf kartenlauf,
                    Wirtschaftsstand wirtschaft, Logger protokoll) {
         if (rangwache == null) {
             // DIE EINE PRUEFUNG IN DIESEM KONSTRUKTOR, und sie steht hier, weil das
@@ -247,6 +261,7 @@ final class Spielzeitwache implements Listener {
         this.wettbewerbswache = wettbewerbswache;
         this.ladengebuehrlauf = ladengebuehrlauf;
         this.verknuepfraeumung = verknuepfraeumung;
+        this.kartenlauf = kartenlauf;
         this.wirtschaft = wirtschaft;
         this.protokoll = protokoll;
     }
@@ -476,6 +491,13 @@ final class Spielzeitwache implements Listener {
             // die Raeumung faengt ihre Fehler selbst, dies ist die zweite Schranke.
             if (verknuepfraeumung != null) {
                 verknuepfraeumung.imTakt();
+            }
+            // UND DIE KARTE, nach allem anderen [Plan 15 Zeile 18a, K7]: Sie liest nur, und
+            // sie liest, was der Verfall weiter oben in DIESEM Takt geschrieben hat - eine
+            // eben verfallene Stadt verschwindet so im selben Takt von der Karte. Der Lauf
+            // faengt seine Fehler selbst; dies ist die zweite Schranke.
+            if (kartenlauf != null) {
+                kartenlauf.imTakt();
             }
         } catch (Throwable fehler) {
             protokoll.log(Level.SEVERE, "Der Spielzeittakt ist in einen Fehler gelaufen."

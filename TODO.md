@@ -1523,14 +1523,18 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
 - Der **Entbannungsantrag** braucht zuerst eine Entscheidung, nicht eine Tabelle:
   Ein Gebannter kommt nicht auf den Server und kann sich keinen Einmalcode holen -
   der Weg aus Plan 12b.2 traegt fuer ihn nicht.
-- **BlueMap** ist entschieden und im Repo null Mal vorhanden: kein Plugin, kein
-  Render, kein Webserver. 28.11.: 5.29, sechs Welten, Spielermarker an - Plan 12b.6.
+- ~~**BlueMap** ist entschieden und im Repo null Mal vorhanden~~ - der Manager richtet
+  sie seit 01.12. ein (`bluemap_service`, `deploy/bluemap/karte.yml`), das Plugin zeichnet
+  seit 02.12. die Freistaedte. 5.29, sechs Welten, Spielermarker an - Plan 12b.6.
 
 ### Schritt 17 Spielerseite - offen nach der Begutachtung (28.11.2026)
 
 - ~~Server-PC: Datenbankskript, eigenes Konto, Aufgabe, Caddy~~ - macht der Manager seit
-  30.11. selbst, die Seite laeuft. Offen: BlueMap Schritt 6 Punkte 1-8
-  (`docs/reverse_proxy_setup.md`); erst dann stimmt der Datenschutztext zur Karte.
+  30.11. selbst, die Seite laeuft.
+- ~~BlueMap Schritt 6 Punkte 1-8~~ - macht der Manager seit 01.12. selbst
+  (`bluemap_service`, `deploy/bluemap/karte.yml`). Offen: nach dem ersten Start mit
+  BlueMap die Pruefung aus Schritt 6 fahren; erst dann stimmt der Datenschutztext zur Karte.
+  ~~Ebene der Freistaedte~~ am Probeserver gemessen 02.12.
 - ~~Server-PC: `nssm.exe` nach `C:\caddy`~~ - macht der Manager seit 01.12. selbst, samt
   Rechten am Caddy-Ordner (nur Admins und SYSTEM).
 - Startlauf des Plugins auf dem Probeserver: Schemaschritte 44/45, Namenswache,
@@ -1574,8 +1578,52 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
 - OFFEN vor dem ersten Verkauf: Mojangs Usage Guidelines im Original lesen (Foerderer- und
   Stiftervorteile aus Plan 9 liegen nach Drittquellen im Graubereich); ~~Rechtstexte
   pruefen lassen~~ (freigegeben 30.11.); Zahlungen als "Waren und Dienstleistungen".
-- Spaeter, Plan 15 Zeile 18a: Kosmetik im Muenzhaus (Titel, Chatfarbe, Laufspuren,
-  Beitrittsfeuerwerk, Stadtbanner, Kartenfarbe).
+- ~~Spaeter, Plan 15 Zeile 18a: Kosmetik im Muenzhaus (Titel, Chatfarbe, Laufspuren,
+  Beitrittsfeuerwerk, Stadtbanner, Kartenfarbe)~~ - gebaut 02.12.2026, offen siehe
+  "Kosmetik im Muenzhaus - offen".
+
+**Kosmetik im Muenzhaus - offen (gebaut 02.12.2026):**
+
+- Spieltest Name: Titel und Farben in Chat, Tabliste und ueber dem Kopf; Beitritts- und
+  Todesmeldung; Clients mit "Nur sichere Nachrichten"; Sortierung der Tabliste;
+  `tabliste: false` bei `kopf: true`; Stop mit geschmuecktem Spieler -> scoreboard.dat ohne
+  `fmk_`; Nick-Plugin daneben.
+- Spieltest Posten: Art eines gekauften Postens umgestellt -> "frueheres Angebot", keine
+  Goldmark weg; `tragen kuerbishut` -> "keine Kosmetik".
+- Spieltest Spur/Feuerwerk: Spur fuer andere sichtbar, nicht bei spectator, Unsichtbarkeit,
+  Vanish; Feuerwerk nach 2 s, Warp-Countdown bricht nicht ab, keine Herzen weg,
+  Ruestungsstaender heil; Geraeusch auf fremdem Grundstueck; Last auf vollem Server.
+- Spieltest Stadt: Tafel aussen "(nur in deiner eigenen Freistadt)"; Kauf Kartenfarbe und
+  Banner -> sofort auf der Karte; aufgeben/raeumen -> weg im naechsten Takt; ohne Karte
+  nicht kaufbar; `karte.an: false` + neuladen -> nicht kaufbar, Goldmark gleich, wieder
+  an -> kaufbar. (Ebene, Flaeche, Banner und Verfall am Probeserver gemessen 02.12.)
+- Ende einer Stadt ohne Transaktion: drei Folgen (nichts / teilweise / ungewiss), je
+  eigener Satz. Ungewiss und Stadt weg: Betreiber zahlt nach der SEVERE-Zeile von Hand,
+  nur wenn spaeter keine Zeile zur selben Kasse kommt; Kassengeld laut Stadtkonto.
+- Spielersatz bei haengender Auszahlung sagt "ging nicht durch", auch wenn sie nur
+  unbestaetigt ist; die Betreiberzeile prueft erst das Buch.
+- Betreiberzeile bei haengender Auszahlung: Merkmal "Buchung kurz vor dieser Zeile"
+  verwechselbar mit eigenem Abheben des Besitzers ueber denselben Betrag; keine Probe
+  fuer "gebucht und danach geworfen".
+- Unbestaetigte Schreibvorgaenge auch ausserhalb: Gruenden (Erstattung, Stadt bleibt),
+  `hebeAb` (Rueckbuchung nach festgeschriebener Gutschrift). Dauerhaft: Ende, Gruenden
+  und Abheben je in EINER Transaktion - dann entfallen die Betreiberanweisungen.
+- Scheitert `beendeStadt` beim Verfall, behaelt die Stadt ihren Schmuck nach dem Wecken.
+- Artwechsel Spieler <-> Stadt (z. B. titel -> kartenfarbe): derselbe Postenname wird
+  zweimal bezahlt. Manager sperrt die Art, Kopfsatz sagt es.
+- ZU_WENIG nach gelungener Ruecknahme sagt "fehlen 0 Goldmark" - eigener Satz.
+- Schalter je Betrachter fuer fremde Effekte (Spur, Feuerwerk)?
+- Tab-Sortierung: alle Anwesenden in Teams?
+- Vanish: erkannt wird nur das Metadatum `vanished`.
+- Alte Banner-Assets bleiben unter den Karten-Assets liegen.
+- Dauerhaft unschreibbares Banner: Ebene jede Minute neu, nur eine Klage.
+- `/freistadt kasse`: eine Stoerung schreibt keine Protokollzeile.
+- NamensschildTest 8: Gegenrichtung (Kopf kein Team mehr) nicht eingespritzt.
+- Betreiber: Datenschutz Abschnitt 7 um "Flaechen, Namen und Buergerzahlen der
+  Freistaedte" ergaenzen?
+- Betreiber: Stadtschmuck gehoert der Stadt und endet mit ihr; ein entfernter Posten
+  bleibt Besitz - in Leistungsbeschreibung/AGB?
+- Betreiber: Titelliste ohne Woerter von Teamrollen oder Mitgliedsstufen.
 
 **Gebaut 29.11.2026 (Seite, Manager, Plugin) - vor dem ersten Verkauf:**
 
@@ -1589,32 +1637,67 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
   im Manager die Fassung waehlen, Telefonnummer bei den Betreiberangaben eintragen.
 - Docker-Abbild mariadb:lts entfernen.
 
-**Shop - Kanten, nicht gebaut:**
+**Shop - Kanten (gesichtet und gebaut 01.12.2026):**
 
-- QR-Bild ohne Zwischenspeicher; Fassung in den Rechtstext-Links; Kaestchentexte in
-  die Fassung.
-- Manager sieht FREIGEGEBEN nicht; url.test.netz; Frist ueber env; bezahlt_am ist die
-  Taktzeit.
-- Keine Stornomail; kein Loeschweg fuer bezahlte Bestellungen.
-- Andere Stufe erst nach Ablauf - spaeter vielleicht mit Anrechnung.
-- Laengere Handzeile derselben Stufe kann das Weltende verschieben.
-- Zwei Goldbelege gleichen Betrags im selben Takt koennen beide anhalten.
-- Weitere async-Routen in `routers/shop.py` lesen die Seiten-DB blockierend.
-- 409-Riegel verraet beim Geschenk an einen ausgeblendeten Spieler die laufende Stufe.
-- Kein eigener Satz fuer MariaDB 1213; Schreibertafel fuer `rechte` sieht die
-  Zielspalte nicht.
-- Gutscheincode bleibt roh in: alten Sicherungen, Velocity-Protokoll, Zeilen ohne
-  Befehlsmarke (Chat ohne Schraegstrich), latest.log von Servern ohne Plugin, NAS-Abgleich,
-  ZIPs im Serverordner (Dateidownload); log4j-Neukonfiguration durch ein anderes Plugin
-  nimmt den Filter bis zum naechsten Start weg.
-- LinkageError nach dem Beanspruchen meldet "nichts eingeloest" (nur bei Jar-Tausch im
-  Betrieb).
-- Java-`$` vor U+0085/U+2028/U+2029 weicht von der Manager-Schwaerzung ab.
-- Konsolensperre sieht Plugin-Weiterleiter wie sudo nicht; `lp` steht in keiner
-  Rechteliste (alt).
-- Neustart im Spiel nur noch fuer Ops - ein Nicht-Op mit LuckPerms-Recht loest keinen aus.
-- KI-Saeuberung erkennt JSON-Schluessel wie "password" nicht; `lies_fuer_analyse` mit
-  max_zeilen < 400 (beides alt).
+- ~~QR-Bild ohne Zwischenspeicher; Fassung in den Rechtstext-Links~~. Zurueckgestellt:
+  Kaestchentexte in die Fassung.
+- ~~Manager sieht FREIGEGEBEN nicht; url.test.netz; Frist ueber env; bezahlt_am ist die
+  Taktzeit.~~
+- ~~Keine Stornomail~~ - jetzt bei JEDEM Storno eine (Takt, Abstand 1 h, Knopf "erneut
+  versuchen"). Zurueckgestellt: Loeschweg fuer bezahlte Bestellungen.
+- Zurueckgestellt: andere Stufe erst nach Ablauf, keine Anrechnung.
+- ~~Laengere Handzeile derselben Stufe kann das Weltende verschieben~~ - alles bis zum
+  spaetesten Ende. Offen: eine UNBEFRISTETE Handzeile laesst gekaufte Tage ungenutzt
+  ablaufen.
+- ~~Zwei Goldbelege gleichen Betrags im selben Takt koennen beide anhalten~~ - eine
+  zweite Goldbestellung gleichen Betrags fuer denselben Empfaenger wartet.
+- ~~Weitere async-Routen in `routers/shop.py` lesen die Seiten-DB blockierend.~~
+- ~~409-Riegel verraet beim Geschenk an einen ausgeblendeten Spieler die laufende
+  Stufe~~ - ausgeblendete Spieler bekommen keine Mitgliedschaft geschenkt.
+- ~~Kein eigener Satz fuer MariaDB 1213; Schreibertafel fuer `rechte` sieht die
+  Zielspalte nicht.~~
+- Gutscheincode roh: ~~Chat ohne Schraegstrich~~ (Plugin faengt ab, Manager schwaerzt
+  jede Zeile), ~~ZIPs im Serverordner~~ (Archive nur mit Dateirecht),
+  ~~log4j-Neukonfiguration~~. Entfallen: alte Sicherungen, Velocity-Protokoll.
+  Bleibt: NAS-Abgleich (von Hand). Zurueckgestellt: latest.log von Servern ohne Plugin.
+- ~~LinkageError nach dem Beanspruchen meldet "nichts eingeloest".~~
+- ~~Java-`$` vor U+0085/U+2028/U+2029 weicht von der Manager-Schwaerzung ab.~~
+- ~~Konsolensperre sieht Plugin-Weiterleiter wie sudo nicht; `lp` steht in keiner
+  Rechteliste~~ - lp/LuckPerms nur Super-Admin; Zeitplan, KI und Zugriffsseite fragen
+  dieselbe Regel wie die Konsole.
+- Neustart im Spiel nur fuer Ops - bleibt so (entschieden 01.12.).
+- ~~KI-Saeuberung erkennt JSON-Schluessel wie "password" nicht; `lies_fuer_analyse` mit
+  max_zeilen < 400.~~
+
+**Shop - offen nach den Reparaturrunden (01.12.2026):**
+
+- Dateirecht = Vollmacht? Mit Dateirecht kommen Archive roh (Download, Logseite,
+  Sicherung); `archiv_ansehen` des Agenten liest sie auch ohne (geschwaerzt).
+- Codes roh vor der Wache: Lobby-Chatbruecke, Proxy-Plugins, alte Chat-Ereignisse,
+  frueh geladene LOWEST-Zuhoerer.
+- Probeserver: abgebrochenes `/me` sendet nirgends; "issued server command" geschwaerzt;
+  `cmi sudo` und die lp-Aliase gemessen?
+- Regel 3 schwaerzt CamelCase-Namen mit 16 Zeichen (angenommen); ein Wort aus 4/8/12
+  Codezeichen direkt vor dem Code faellt mit.
+- Andere Weiterleiter-Plugins als sudo/cmi sudo; Chatlogs von Plugins (.txt) und
+  CoreProtect-DB werden nicht geschwaerzt; .gz mit fremder innerer Packung gilt als
+  Protokoll.
+- Eingangs-, Vertrags- und Fertigmail versuchen unbegrenzt jede Minute.
+- Stornokopie geht ohne gespiegeltes "storniert", wenn die Seite die ganze Frist nicht
+  erreichbar war.
+- Nach einem Fassungswechsel bis zu 60 s alter Hinweis auf der Rechtstextseite.
+- Schreibertafel `rechte`: verschleiertes SQL (doppelte Anfuehrungszeichen, Backslash)
+  geht durch.
+- Strafwache: Befehlszweig per echtem Ereignis pruefen; falsche Begruendung "ohne
+  Server nicht baubar" in Strafwache, StrafwacheTest, GrenzeTest 31eb.
+- KI-Namensersetzung kennt Chatformate von Plugins nicht (`<[VIP] Anna>`, `Anna: text`).
+- Rechtstexte: Pfad im Manager fest (RECHT_ORDNER), folgt FMS_RECHT_ORDNER nicht.
+- Aufgegebene Stornomail eines BEZAHLTEN Stornos bleibt fuer immer unter "Nur offene" -
+  fehlt ein Knopf "Kaeufer selbst benachrichtigt".
+- Eine tar.gz mit Protokollnamen (logs.log.1.gz) gilt als gepacktes Log; die Schwaerzung
+  sieht die .log.gz darin nicht (nur mit Dateirecht anlegbar).
+- Manager prueft gutschein.wache-befehle nicht; config.yml-Saetze "beklagt und
+  uebersprungen" gelten nur beim Start (Neuladen lehnt die Datei ganz ab).
 
 **~~Zahlungsanbieter~~ entschieden (manuell, PayPal) - OFFEN ist die
 Ablaufpruefung**, und die ist seit dem 25.11. dringender geworden:
@@ -2141,6 +2224,8 @@ Schritt 10.
 - ENTSCHIEDEN (Chat): Das erste Los am Tag ist gratis, weitere kosten exponentiell mehr. Viele Gewinne mit Gewichten - Kosmetik, Mark, geringe Mengen Goldmark, besondere Gegenstaende.
 - ENTSCHIEDEN (Chat): Parkour erst, wenn Altfurt steht. Angelwettbewerb als Teil B.
 - KOSMETIK ist KEINE eigene Gewinnart. Ein kosmetischer Gewinn ist ein `gegenstand` mit eigenem `name` - der Fischerhut ist ein Lederhelm, der so heisst. Damit entscheidet die `config.yml`, was Kosmetik ist, und ein neuer kosmetischer Gewinn braucht keine Zeile Java. Eine vierte Art ohne eine Stelle, die etwas Kosmetisches vergeben KANN, waere eine Zusage ohne Bau.
+- NEU ZU ENTSCHEIDEN (02.12.): Seit der Kosmetik im Muenzhaus koennte ein Los auch einen
+  Kosmetikposten vergeben (Titel, Farbe) - nicht Teil von 18a.
 - Die Steigerung ist EINGESTELLT (Prozent), nicht die Verdopplung wie bei `Preisstaffel`. Preis ist, dass multipliziert statt geschoben wird - darum klemmt `hoechstpreis` in JEDER Rechenrunde und nicht erst am Ende. Ohne das waere der Preis irgendwann negativ, und ein negativer Preis ist eine Gutschrift beim Kauf.
 - DAS GRATIS-LOS SPRENGT DAS VORBILD von Tagesbonus und Wechseldeckel: Beide fragen "heute schon?" im Buchungsbuch, weil jede gedeckelte Tat eine Buchung schreibt. Das gratis Los bucht 0 Mark - `summeSeit` bleibt danach 0, und "noch keines gezogen" ist von "das gratis Los ist weg" nicht zu unterscheiden. Auch Betraege helfen nicht: Zwei Lose zu 500 sehen aus wie eines zu 1000.
 - DARAUS FOLGT die Reihenfolge: Grenze, Ziehung, Platz, ZAEHLUNG, Geld, Auszahlung. Die Zaehlung steht vor dem Geld, weil `abbuchen(0)` immer gelingt - bei "erst zahlen" waere die Zaehlung beim gratis Los der einzige Riegel, und ihr Ausfall eine Geldquelle. So herum kostet ein Ausfall EIN Los: ein Verlust, keine Quelle.

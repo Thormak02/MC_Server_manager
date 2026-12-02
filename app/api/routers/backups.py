@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.services import backup_service
 from app.services.auth_service import get_current_user_from_session
-from app.services.server_service import can_control_server, can_view_server, get_server_by_id
+from app.services.server_service import (
+    can_control_server,
+    can_edit_server_files,
+    can_view_server,
+    get_server_by_id,
+)
 from app.web.routes.pages import build_context, push_flash, templates
 
 
@@ -68,6 +73,7 @@ def backups_page(
             backups=backups,
             restore_history=restore_history,
             can_manage=can_control_server(db, current_user, server),
+            darf_herunterladen=can_edit_server_files(db, current_user, server),
         ),
     )
 
@@ -125,6 +131,15 @@ def download_backup_action(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Server not found")
     if not can_view_server(db, current_user, server):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+    # SICHERUNGEN NUR MIT DATEIRECHT [01.12.2026, Punkt 36, Entscheidung des
+    # Betreibers]. Eine Vollsicherung traegt jede Datei des Serverordners, auch ein
+    # Archiv mit einem ungeschwaerzten Log darin (die Protokolle selbst schwaerzt
+    # _write_zip, in ein Archiv sieht es nicht hinein). Wer die Dateien selbst nicht
+    # holen darf, holt sie auch nicht gesammelt.
+    if not can_edit_server_files(db, current_user, server):
+        push_flash(request, "Sicherungen gibt es nur mit dem Recht, Dateien zu "
+                            "bearbeiten: Sie tragen den ganzen Serverordner.", "error")
+        return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
 
     backup = backup_service.get_backup(db, backup_id)
     if backup is None or backup.server_id != server.id:

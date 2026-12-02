@@ -144,7 +144,9 @@ class Einstellungen(BaseSettings):
     # niemand; groß geschrieben wird klein gelesen, wie die Kennungen in mitglieder_spiegel
     # stehen (abzeichen.abzeichen_fuer vergleicht genau). Etwas anderes als eine Kennung
     # hält die Seite beim Start an. Gilt ab dem nächsten Start der Seite; das eigene Profil
-    # zeigt die Mitgliedschaft weiter.
+    # zeigt die Mitgliedschaft weiter. Dazu nimmt der Shop keine Mitgliedschaft als Geschenk
+    # an einen Spieler dieser Liste an (seiten/shop.py _vorlauf) - eine Absage, die weder
+    # Stufe noch Laufzeit verrät; andere Geschenke und seine eigenen Bestellungen gehen weiter.
     abzeichen_ausgeblendet: Annotated[frozenset[str], NoDecode] = frozenset()
 
     @field_validator("abzeichen_ausgeblendet", mode="before")

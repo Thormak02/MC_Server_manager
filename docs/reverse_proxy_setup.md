@@ -219,7 +219,8 @@ Meldeweg. Danach fragt er alle 15 Minuten nur lesend die Datenbank
 (`data\logs\spielerseite-datenbank-nachzug.log`) und stellt erneut bereit, sobald sie steht -
 etwa nach dem ersten Start des Spielservers mit einem Plugin, das neue Tabellen anlegt; sonst
 beim nächsten Start. Abschalten: `MCSM_SPIELERSEITE_BEREITSTELLEN=false`
-in der `.env` des Managers.
+in der `.env` des Managers. Die Karte (BlueMap) richtet er ebenfalls selbst ein, siehe
+Schritt 6.
 
 Die Schritte unten sind das, was dabei geschieht - von Hand nur zur Kontrolle oder ohne den
 Manager. Alles auf dem **Server-PC** in einer **Admin-PowerShell**, in dieser Reihenfolge. Jeder
@@ -430,158 +431,101 @@ Seite „nicht erreichbar“, steht der Grund in `seite.log` (etwa
 
 ### 6. Karte: BlueMap 5.29
 
-Gerendert werden nur `altfurt`, `marktstadt`, `freistaedte`, `hafenwerder`, `wolkenwerder`
-und `hochwald`. Die Live-Spielermarker sind an (Standard); die Datenschutzerklärung der
-Seite nennt sie. Anders als ab Werk zeigt jede Karte nur die Spieler ihrer eigenen Welt,
-die Kopfbilder holt der Server bei Mojang (Punkt 6), die Karte speichert nichts im Browser,
-und eine Leiste nennt Impressum, Datenschutz und den Mojang-Hinweis (Punkt 7).
+**Das macht der Manager selbst** (seit 01.12.2026, `app/services/bluemap_service.py`), auf
+dem **Kartenserver** — dem Shop-Server (Freimarken → Shop), sonst dem einzigen
+Freimarken-Server — und an zwei Stellen:
+
+- **Vor jedem Start**, solange der Server aus ist: Fehlt die Fassung aus
+  `deploy\bluemap\karte.yml` in `plugins\`, kommt sie von Modrinth, geheftet an die Kennung
+  der Fassung **und** die Prüfsumme (SHA-512) der Datei. Geladen wird in eine Zwischendatei
+  ohne `.jar`; erst wenn die Prüfsumme stimmt, liegt die Datei in `plugins\`. Eine
+  BlueMap-Datei mit anderer Prüfsumme (andere Fassung, etwa nach „Alle aktualisieren“)
+  kommt nach `plugins\bluemap-abgelegt\`; erkannt wird BlueMap an seiner `plugin.yml`, nicht
+  am Dateinamen. Scheitert der Download, versucht der Manager es frühestens nach sechs
+  Stunden erneut, damit kein Start auf Modrinth wartet. Danach setzt er die Dateien unter
+  `plugins\BlueMap\` (unten).
+- **Alle fünf Minuten**, solange der Server läuft: Beim ersten Start legt BlueMap seine
+  Dateien erst an, mit `accept-download: false`, und rendert nichts. Der Takt setzt sie
+  dann und schickt `bluemap reload` an die Konsole. Antwortet BlueMap danach nicht auf
+  `127.0.0.1:8100`, schickt er es höchstens alle 15 Minuten erneut und meldet es einmal.
+
+Auf **jedem anderen Freimarken-Server** (ein Klon übernimmt die Markierung und
+`plugins\BlueMap\`) schaltet der Manager nur den Webserver von BlueMap ab
+(`enabled: false` in `webserver.conf`): Sonst nähme dessen BlueMap den Port 8100, und Caddy
+zeigte unter `/karte/` die Welt des Klons. Gibt es mehrere Freimarken-Server und keinen
+Shop-Server, richtet der Manager nirgends etwas ein und meldet es.
+
+Was er tut, steht in `data\logs\bluemap-einrichtung.log` (nur Änderungen und Fehler); eine
+neue Fehlerlage geht außerdem einmal über den Meldeweg. Abschalten:
+`MCSM_BLUEMAP_EINRICHTEN=false` in der `.env` des Managers — dann gilt wieder Handarbeit.
+
+**Welche Karten:** Gerendert werden nur `altfurt`, `marktstadt`, `freistaedte`,
+`hafenwerder`, `wolkenwerder` und `hochwald` — die Liste, ihre Namen im Kartenmenü und die
+Reihenfolge stehen in `karte.yml`. Die Kartendateien heißen auf Paper nach dem
+Hauptweltordner, nicht nach der Welt: Die Karte von `altfurt` ist
+`maps\<level-name>_freimarken_altfurt.conf` mit `dimension: "freimarken:altfurt"`. Der
+Manager wählt darum nach der Zeile `dimension:`. Jede andere Karte legt er nach
+`maps-aus\` (BlueMap liest nur `maps\`; gelöscht wird nichts). Fehlt eine der sechs —
+BlueMap legt Karten nur für die Welten an, die bei seinem ersten Start schon geladen sind —,
+entsteht sie aus der Karte der Oberwelt.
+
+**Was er setzt** (die Tafel `EINSTELLUNGEN` im Dienst; die Datenschutzerklärung der Seite
+beschreibt genau das, eine Probe hält beide zusammen). Die Dateien sind HOCON und werden
+zeilenweise geändert; ihre Erklärungen bleiben stehen.
+
+- `core.conf`: `accept-download: true` (zugestimmt am 28.11.2026).
+- `webserver.conf`: `ip: "127.0.0.1"` und `port: 8100` — BlueMap lauscht nur lokal, Caddy
+  reicht `/karte/` dorthin weiter. `ip` steht ab Werk nicht in der Datei (dann gilt
+  `0.0.0.0`) und wird angehängt. Das Zugriffsprotokoll (`file` im Abschnitt `log`) wird
+  auskommentiert; ohne die Zeile protokolliert BlueMap nichts. `enabled: true`, und
+  `webroot` ist fest `bluemap/web` (unten).
+- `plugin.conf`: `live-player-markers` bleibt `true`.
+  - `hide-different-world: true` (ab Werk `false`): Sonst steht in `live/players.json`
+    **jeder** Karte auch jeder Spieler aus einer anderen Welt, mit Koordinaten — auch aus
+    Welten ohne Karte (Farmwelt, Nether). Mit `true` nur die Spieler in der Welt der Karte.
+  - `skin-download` bleibt `true` (ab Werk; Skins auf der Karte an, entschieden
+    28.11.2026): Der Server holt beim Beitritt jedes Spielers dessen Skin von Mojangs
+    Servern, übermittelt dafür die UUID und legt je Karte ein Kopfbild unter
+    `assets\playerheads\<UUID>.png` ab (Quelle: `PlayerSkinUpdater`, `FileMapStorage`).
+    Das Bild ist öffentlich abrufbar und bleibt liegen. Die Datenschutzerklärung nennt
+    beides; wer den Schalter auf `false` stellt, ändert sie mit.
+  - Was bleibt und sich nicht abschalten lässt: `players.json` nennt je Spieler in der Welt
+    der Karte Name, UUID, Position und Blickrichtung (Quelle: `LivePlayersDataSupplier`).
+- `webapp.conf`:
+  - `use-cookies: false` (ab Werk `true`): Sonst schreibt die Webapp gleich beim ersten
+    Aufruf ihre Anzeigeeinstellungen in den Speicher des Browsers (`localStorage`, Einträge
+    `bluemap-…`). Einzige Ausnahme in der Quelle: Der Knopf zum Zurücksetzen der
+    Einstellungen legt auch dann einen Eintrag `bluemap-resetSettings` an.
+  - `update-settings-file: true` (ab Werk): Nur dann landen beide Einstellungen in der
+    `settings.json`, die die Webapp liest.
+  - `webroot: "bluemap/web"` hier und in `webserver.conf`, fest: Der Wert stünde sonst in
+    einer Datei des Servers, und ein `.` lieferte unter `/karte/` den ganzen Serverordner
+    aus — `server.properties`, die `config.yml` des Plugins mit dem Datenbankkennwort.
+  - `scripts` bekommt `"freimarken-hinweis.js"`, und die Datei aus `deploy\bluemap\` liegt
+    in `bluemap\web` im Ordner des Servers (geprüft, dass er auch über einen Verweis im
+    Serverordner liegt). Sie zeigt unten links Impressum, Datenschutz und „Nicht
+    von Mojang oder Microsoft betrieben.“ — die Fußzeile der Spielerseite erreicht die Karte
+    nicht, denn Caddy reicht `/karte/` direkt an BlueMap weiter. Die Datei lädt nichts nach
+    und speichert nichts. Nach einem Update aus dem Repo legt der Takt die neue Fassung hin.
 
 Die Schlüssel stehen im BlueMap-Wiki (<https://bluemap.bluecolored.de/wiki/configs/Plugin.html>,
 <https://bluemap.bluecolored.de/wiki/configs/Webapp.html>) und in den Vorlagen der Quelle
 zum Tag `v5.29` (`common/src/main/resources/de/bluecolored/bluemap/config/`).
 
-1. **Installieren:** Im Manager den Freimarken-Server öffnen → **Mods & Inhalte** →
-   Modrinth → „BlueMap“ suchen → Fassung **5.29** für Paper → installieren → Server
-   neu starten. Beim ersten Start legt BlueMap `plugins\BlueMap\` mit `core.conf`,
-   `webserver.conf`, `plugin.conf`, `webapp.conf`, `storages\` und je geladener Welt eine
-   Datei in `maps\` an. Solange
-   `accept-download` noch `false` ist, rendert es nichts — darum zuerst die Karten
-   aufräumen, dann zustimmen.
+**Prüfen** (nach dem ersten Start und spätestens fünf Minuten danach; das erste Rendern der
+sechs Welten dauert eine Weile):
 
-2. **Ordner des Servers** für die folgenden Blöcke festhalten (den Pfad aus der
-   Serverübersicht des Managers einsetzen):
+```powershell
+$server = "C:\mc_server_manager\mc_server_manager\managed_servers\<Ordner des Freimarken-Servers>"
+Get-Content C:\mc_server_manager\mc_server_manager\data\logs\bluemap-einrichtung.log -Tail 20
+Get-NetTCPConnection -LocalPort 8100 -State Listen | Select-Object LocalAddress, LocalPort
+Invoke-WebRequest https://die-freimarken.mc.friedrich-dietrich.de/karte/ -UseBasicParsing | Select-Object StatusCode
+Invoke-WebRequest https://die-freimarken.mc.friedrich-dietrich.de/karte/freimarken-hinweis.js -UseBasicParsing | Select-Object StatusCode
+$einstellungen = [System.IO.File]::ReadAllText((Join-Path $server "bluemap\web\settings.json"))
+($einstellungen -match '"useCookies"\s*:\s*false'), ($einstellungen -match 'freimarken-hinweis\.js')
+```
 
-   ```powershell
-   $server = "C:\mc_server_manager\mc_server_manager\managed_servers\<Ordner des Freimarken-Servers>"
-   $bluemap = Join-Path $server "plugins\BlueMap"
-   $ohneBom = New-Object System.Text.UTF8Encoding($false)
-   ```
-
-3. **Karten aufräumen:** erst ansehen, welche Datei zu welcher Welt gehört:
-
-   ```powershell
-   Get-ChildItem -LiteralPath (Join-Path $bluemap "maps") -Filter *.conf | ForEach-Object { "{0,-28} {1}" -f $_.Name, (Select-String -LiteralPath $_.FullName -Pattern '^\s*world\s*:' | Select-Object -First 1).Line }
-   ```
-
-   Dann alle anderen aus `maps\` nach `maps-aus\` verschieben (BlueMap liest nur `maps\`).
-   Heißen die Dateien der sechs anders als die Welten, die Liste `$behalten` anpassen:
-
-   ```powershell
-   $behalten = @("altfurt", "marktstadt", "freistaedte", "hafenwerder", "wolkenwerder", "hochwald")
-   New-Item -ItemType Directory -Force -Path (Join-Path $bluemap "maps-aus") | Out-Null
-   Get-ChildItem -LiteralPath (Join-Path $bluemap "maps") -Filter *.conf | Where-Object { $behalten -notcontains $_.BaseName } | Move-Item -Destination (Join-Path $bluemap "maps-aus")
-   Get-ChildItem -LiteralPath (Join-Path $bluemap "maps") -Filter *.conf | Select-Object Name
-   ```
-
-   Fehlt eine der sechs (eine Welt, die beim ersten Start noch nicht geladen war): eine der
-   erzeugten Dateien kopieren und darin `world`, `dimension` und `name` anpassen — die Werte
-   aus einer erzeugten Datei abschreiben, die Form hängt vom Weltformat ab
-   (**Schlüsselwerte prüfen**).
-
-4. **Herunterladen erlauben** (`core.conf`, zugestimmt am 28.11.2026):
-
-   ```powershell
-   $datei = Join-Path $bluemap "core.conf"
-   $text = [System.IO.File]::ReadAllText($datei) -replace '(?m)^(\s*)accept-download\s*:\s*false', '${1}accept-download: true'
-   [System.IO.File]::WriteAllText($datei, $text, $ohneBom)
-   Select-String -LiteralPath $datei -Pattern 'accept-download'
-   ```
-
-5. **Webserver nur lokal, ohne Zugriffsprotokoll** (`webserver.conf`). Der Port ist ab Werk
-   `8100`. Die Bindeadresse heißt laut Wiki
-   (<https://bluemap.bluecolored.de/wiki/configs/Webserver.html>) `ip`, ist ab Werk
-   `0.0.0.0` und steht nicht in der erzeugten Datei — sie wird darum vor `port` eingefügt.
-   Das Zugriffsprotokoll (`file` im Abschnitt `log`) wird auskommentiert:
-
-   ```powershell
-   $datei = Join-Path $bluemap "webserver.conf"
-   $text = [System.IO.File]::ReadAllText($datei)
-   if ($text -notmatch '(?m)^\s*ip\s*:') { $text = $text -replace '(?m)^(\s*)port\s*:\s*8100', ('${1}ip: "127.0.0.1"' + "`n" + '${1}port: 8100') }
-   $text = $text -replace '(?m)^(\s*)file\s*:', '${1}# file:'
-   [System.IO.File]::WriteAllText($datei, $text, $ohneBom)
-   Select-String -LiteralPath $datei -Pattern '^\s*(ip|port|# file)\s*:'
-   ```
-
-   Erwartet: je eine Zeile `ip: "127.0.0.1"`, `port: 8100` und `# file: ...`.
-
-6. **Spieler auf der Karte** (`plugin.conf`). `live-player-markers` bleibt `true`.
-   - `hide-different-world` (ab Werk `false`) kommt auf `true`: Sonst steht in
-     `live/players.json` **jeder** Karte auch jeder Spieler aus einer anderen Welt, mit
-     Koordinaten — auch aus Welten ohne Karte (Farmwelt, Nether). Mit `true` nur die
-     Spieler in der Welt der Karte.
-   - `skin-download` bleibt `true` (ab Werk; Skins auf der Karte an, entschieden
-     28.11.2026): Der Server holt beim Beitritt jedes Spielers dessen Skin von Mojangs
-     Servern, übermittelt dafür die UUID und legt je Karte ein Kopfbild unter
-     `assets\playerheads\<UUID>.png` ab (Quelle: `PlayerSkinUpdater`, `FileMapStorage`).
-     Das Bild ist öffentlich abrufbar und bleibt liegen. Die Datenschutzerklärung nennt
-     beides; wer den Schalter auf `false` stellt, ändert sie mit. Die Zeile unten setzt
-     ihn ausdrücklich, falls er schon einmal abgeschaltet war.
-
-   ```powershell
-   $datei = Join-Path $bluemap "plugin.conf"
-   $text = [System.IO.File]::ReadAllText($datei)
-   $text = $text -replace '(?m)^(\s*)hide-different-world\s*:\s*false', '${1}hide-different-world: true'
-   $text = $text -replace '(?m)^(\s*)skin-download\s*:\s*false', '${1}skin-download: true'
-   [System.IO.File]::WriteAllText($datei, $text, $ohneBom)
-   Select-String -LiteralPath $datei -Pattern '^\s*(live-player-markers|hide-different-world|skin-download)\s*:'
-   ```
-
-   Erwartet: je eine Zeile `live-player-markers: true`, `hide-different-world: true` und
-   `skin-download: true`. Was bleibt und sich nicht abschalten lässt: `players.json` nennt
-   je Spieler in der Welt der Karte Name, UUID, Position und Blickrichtung (Quelle:
-   `LivePlayersDataSupplier`).
-
-7. **Nichts im Browser speichern, Hinweisleiste einblenden** (`webapp.conf`):
-   - `use-cookies` (ab Werk `true`): Damit schreibt die Webapp von BlueMap 5.29 gleich beim
-     ersten Aufruf ihre Anzeigeeinstellungen in den Speicher des Browsers (`localStorage`,
-     Einträge `bluemap-…`; ein Cookie im engeren Sinn setzt sie nicht). Mit `false` liest
-     und schreibt sie dort nichts. Einzige Ausnahme in der Quelle: Der Knopf zum
-     Zurücksetzen der Einstellungen im Menü legt auch dann einen Eintrag
-     `bluemap-resetSettings` an.
-   - `scripts`: Dateien aus BlueMaps webroot, die die Webapp lädt (relativer Link). Dort
-     kommt `freimarken-hinweis.js` aus `deploy\bluemap\` hin: eine feste Leiste unten links
-     mit Impressum, Datenschutz und „Nicht von Mojang oder Microsoft betrieben.“ Die
-     Fußzeile der Spielerseite erreicht die Karte nicht, denn Caddy reicht `/karte/` direkt
-     an BlueMap weiter. Die Datei lädt nichts nach und speichert nichts.
-   - `update-settings-file` muss `true` bleiben (ab Werk): Nur dann schreibt BlueMap beide
-     Einstellungen in die `settings.json`, die die Webapp liest.
-
-   Der webroot steht in `webapp.conf` (ab Werk `bluemap/web`, relativ zum Ordner des
-   Servers); `webroot` in `webserver.conf` muss derselbe sein. Beim ersten Einrichten gibt es
-   den Ordner noch nicht: BlueMap legt ihn erst mit dem Neuladen in Punkt 8 an. Der Block legt
-   ihn darum vor dem Kopieren an; BlueMap entpackt die Webapp später daneben und löscht dabei
-   nichts.
-
-   ```powershell
-   $datei = Join-Path $bluemap "webapp.conf"
-   $webroot = ([regex]::Match([System.IO.File]::ReadAllText($datei), '(?m)^\s*webroot\s*:\s*"([^"]+)"')).Groups[1].Value
-   if (-not $webroot) { throw "Kein webroot in webapp.conf (Schluessel pruefen)" }
-   if (-not [System.IO.Path]::IsPathRooted($webroot)) { $webroot = Join-Path $server $webroot }
-   New-Item -ItemType Directory -Force -Path $webroot | Out-Null
-   Copy-Item -LiteralPath C:\mc_server_manager\mc_server_manager\deploy\bluemap\freimarken-hinweis.js -Destination (Join-Path $webroot "freimarken-hinweis.js") -Force
-   $text = [System.IO.File]::ReadAllText($datei) -replace '(?m)^(\s*)use-cookies\s*:\s*true', '${1}use-cookies: false'
-   if ($text -notmatch 'freimarken-hinweis\.js') { $text = $text -replace '(?m)^(\s*)scripts\s*:\s*\[', ('${1}scripts: [' + "`n" + '${1}  "freimarken-hinweis.js"') }
-   [System.IO.File]::WriteAllText($datei, $text, $ohneBom)
-   Select-String -LiteralPath $datei -Pattern '^\s*(update-settings-file|use-cookies)\s*:|freimarken-hinweis\.js'
-   Test-Path -LiteralPath (Join-Path $webroot "freimarken-hinweis.js")
-   ```
-
-   Erwartet: `update-settings-file: true`, `use-cookies: false`, eine Zeile
-   `"freimarken-hinweis.js"` (unter `scripts: [`) und `True`. Nach einem Update aus dem Repo
-   den `Copy-Item` wiederholen.
-
-8. **Neu laden:** in der Konsole des Servers im Manager `bluemap reload` (oder den Server
-   neu starten). Danach prüfen — BlueMap darf nur auf `127.0.0.1` lauschen:
-
-   ```powershell
-   Get-NetTCPConnection -LocalPort 8100 -State Listen | Select-Object LocalAddress, LocalPort
-   Invoke-WebRequest https://die-freimarken.mc.friedrich-dietrich.de/karte/ -UseBasicParsing | Select-Object StatusCode
-   Invoke-WebRequest https://die-freimarken.mc.friedrich-dietrich.de/karte/freimarken-hinweis.js -UseBasicParsing | Select-Object StatusCode
-   $einstellungen = [System.IO.File]::ReadAllText((Join-Path $webroot "settings.json"))
-   ($einstellungen -match '"useCookies"\s*:\s*false'), ($einstellungen -match 'freimarken-hinweis\.js')
-   ```
-
-   Erwartet: `127.0.0.1`, zweimal `200`, zweimal `True`. Zeigt die erste Zeile `0.0.0.0`, hat
-   BlueMap den Schlüssel `ip` nicht übernommen (**Schlüsselname prüfen**). Das erste Rendern
-   der sechs Welten dauert eine Weile. Im Browser unter `/karte/` muss unten links die
-   Leiste stehen.
+Erwartet: im Protokoll `bluemap reload gesendet` und keine `FEHLER`-Zeile, dann `127.0.0.1`,
+zweimal `200`, zweimal `True`. Zeigt die zweite Zeile `0.0.0.0`, hat BlueMap den Schlüssel
+`ip` nicht übernommen (**Schlüsselname prüfen**). Im Browser unter `/karte/` muss unten
+links die Leiste stehen.

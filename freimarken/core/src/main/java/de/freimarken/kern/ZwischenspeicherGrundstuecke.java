@@ -226,7 +226,8 @@ public final class ZwischenspeicherGrundstuecke implements Grundstuecksablage {
     // --- Alles Weitere geht UNGEPUFFERT durch -----------------------------------
     //
     // Diese drei Fragen laufen nicht auf dem heissen Pfad: inStadt und vonSpieler
-    // beantworten eine Liste fuer einen Chatbefehl, alle() fuellt den Speicher selbst.
+    // beantworten eine Liste fuer einen Chatbefehl, alle() fuellt den Speicher selbst und
+    // liefert der Karte einmal je Minute die Buergerzahlen aller Staedte.
     // Sie aus der Karte zu bedienen hiesse, einen zweiten Index zu fuehren - und zwei
     // Indizes ueber dieselbe Menge laufen auseinander, sobald einer eine Aenderung
     // verpasst. Dass die Karte fuer den einen Pfad gebaut ist, der sie braucht, ist der

@@ -63,10 +63,15 @@ _NAMENSZEICHEN = set("-_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
 # Spielernamen aus den ueblichen Logzeilen. Bewusst an die Form der Zeile gebunden statt
 # "jedes Wort, das ein Name sein koennte" - sonst wuerde die Haelfte des Logs ersetzt.
+#
+# Vor dem Chatkopf darf "[Not Secure] " stehen [01.12.2026, Gutachten r3 Fund 4]: So
+# schreibt Paper eine unsignierte Chatzeile ("[12:34:56 INFO]: [Not Secure] <Anna> hallo"),
+# und ohne das ging ein Name, der im Auszug nur in solchen Zeilen steht, unersetzt an
+# die KI.
 _NAME_MUSTER = [
     re.compile(r"]:\s*(?P<name>[A-Za-z0-9_]{3,16})\s+(?:joined|left) the game"),
     re.compile(r"]:\s*(?P<name>[A-Za-z0-9_]{3,16})\[/"),
-    re.compile(r"]:\s*<(?P<name>[A-Za-z0-9_]{3,16})>"),
+    re.compile(r"]:\s*(?:\[Not Secure\]\s*)?<(?P<name>[A-Za-z0-9_]{3,16})>"),
     re.compile(r"]:\s*(?P<name>[A-Za-z0-9_]{3,16}) lost connection"),
     re.compile(r"UUID of player (?P<name>[A-Za-z0-9_]{3,16})"),
 ]
@@ -75,13 +80,22 @@ _NAME_MUSTER = [
 # Schluesselname bleibt - sonst versteht die KI die Config nicht mehr.
 # Woerter, die einen Wert als Geheimnis kennzeichnen. Getrennt in zwei Gruppen, weil
 # "token" auch in harmlosen Zaehlern steckt ("max_tokens: 2048") und die uebrigen nicht.
+# "auth" ohne "author": Jede fabric.mod.json und jede plugin.yml traegt "authors", und
+# ein Name dort ist kein Geheimnis. "authorization" und "authorisation" bleiben drin.
 _GEHEIM_STARK = (r"(?:secret|passwor[dt]|passwd|api[_-]?key|apikey|access[_-]?key|"
-                 r"private[_-]?key|credential|auth|bearer)")
+                 r"private[_-]?key|credential|auth(?!or(?!i[sz]))|bearer)")
 _GEHEIM_ZAEHLBAR = r"(?:token)"
 _GEHEIM_WORT = r"(?:" + _GEHEIM_STARK + r"|" + _GEHEIM_ZAEHLBAR + r")"
 
 # Der Wert eines Geheimnisses in einer Logzeile: bis zum naechsten Trennzeichen.
 _WERT = r"[^\s,;\"'\)\]}]{3,}"
+
+# Derselbe Wert in Anfuehrungszeichen, wie JSON ihn schreibt: bis zum schliessenden
+# Zeichen derselben Art; ein Fluchtzeichen davor beendet ihn nicht. Bis zum 01.12.2026
+# schloss _WERT einen Wert, der mit '"' beginnt, aus - '"password": "hunter2"' ging
+# damit ungeschwaerzt an die KI, und das Agentenwerkzeug datei_lesen liest jede .json
+# im Serverordner.
+_WERT_IN_ZEICHEN = r"\"(?:[^\"\\\r\n]|\\.)+\"|'(?:[^'\\\r\n]|\\.)+'"
 
 # Zwei Orte, zwei Muster:
 #
@@ -97,20 +111,33 @@ _GEHEIM_ZEILENANFANG = re.compile(
 #    "JVM Flags: 3 total; -Xmx8G -Dapi_key=..." steht in JEDEM Crash-Report.
 #    Entfernt wird nur der WERT, nicht der Rest der Zeile - der wird zur Diagnose
 #    gebraucht.
+#    Der Schluessel darf in Anfuehrungszeichen stehen (JSON '"password": "x"', auch
+#    minifiziert); dann vorn und hinten dasselbe Zeichen (Gruppe 2). Der Ersatz behaelt
+#    Schluessel und Anfuehrungszeichen: '"password": "<entfernt>"'.
 _GEHEIM_INLINE = re.compile(
-    r"(?i)(?<![\w.$-])([\w.$-]*" + _GEHEIM_STARK + r"[\w.$-]*\s*[:=]\s*)(" + _WERT + r")")
+    r"(?i)(?<![\w.$-])((['\"]?)[\w.$-]*" + _GEHEIM_STARK + r"[\w.$-]*\2\s*[:=]\s*)"
+    r"(" + _WERT_IN_ZEICHEN + r"|" + _WERT + r")")
 
 # Fuer "token" dasselbe, aber eine kurze reine Zahl bleibt stehen: "max_tokens: 2048" ist
 # ein Zaehler, kein Geheimnis, und ihn zu verstecken wuerde nur die Diagnose erschweren.
 # Ein langer Zahlenwert (ab 8 Stellen) gilt wieder als Geheimnis.
 _GEHEIM_INLINE_TOKEN = re.compile(
-    r"(?i)(?<![\w.$-])([\w.$-]*" + _GEHEIM_ZAEHLBAR + r"[\w.$-]*\s*[:=]\s*)"
-    r"(?!\d{1,7}(?:[\s,;)\]}]|$))(" + _WERT + r")")
+    r"(?i)(?<![\w.$-])((['\"]?)[\w.$-]*" + _GEHEIM_ZAEHLBAR + r"[\w.$-]*\2\s*[:=]\s*)"
+    r"(?!\d{1,7}(?:[\s,;)\]}]|$))(" + _WERT_IN_ZEICHEN + r"|" + _WERT + r")")
+
+
+def _ersetze_wert(treffer: "re.Match") -> str:
+    """Der Schluessel bleibt, der Wert wird '<entfernt>' - in denselben
+    Anfuehrungszeichen, wenn er welche hatte (_WERT beginnt nie mit einem)."""
+    wert = treffer.group(3)
+    zeichen = wert[0] if wert[0] in "\"'" else ""
+    return treffer.group(1) + zeichen + "<entfernt>" + zeichen
+
 
 _GEHEIM_ZEILEN = [
     (_GEHEIM_ZEILENANFANG, r"\1 <entfernt>"),
-    (_GEHEIM_INLINE, r"\1<entfernt>"),
-    (_GEHEIM_INLINE_TOKEN, r"\1<entfernt>"),
+    (_GEHEIM_INLINE, _ersetze_wert),
+    (_GEHEIM_INLINE_TOKEN, _ersetze_wert),
     # "Authorization: Bearer eyJ..." - zwischen Schluessel und Wert steht ein Leerzeichen,
     # an dem das Inline-Muster endet.
     (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}"), "Bearer <entfernt>"),

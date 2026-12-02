@@ -418,6 +418,13 @@ public final class Wirtschaftsstand {
                 alt.verknuepfung().fristMinuten(), neu.verknuepfung().fristMinuten());
         nenneWort(geaendert, Verknuepfwerte.PFAD_ADRESSE,
                 alt.verknuepfung().adresse(), neu.verknuepfung().adresse());
+        // DIE GUTSCHEINWACHE [01.12.2026]: welche Befehle keinen Gutscheincode tragen
+        // duerfen, als MENGE wie bei der Stummschaltung - welcher Name dazukam und welcher
+        // wegfiel. Ein /me, das stumm aus der Liste faellt, laesst den naechsten Code
+        // an alle Spieler hinaus.
+        nenneMenge(geaendert, Gutscheinwerte.PFAD_WACHE_BEFEHLE,
+                new TreeSet<>(alt.gutschein().wacheBefehle()),
+                new TreeSet<>(neu.gutschein().wacheBefehle()));
         // DIE WELTREGELN [Schritt 16d]: was eine Welt an Zerstoerung OHNE Spieler
         // zulaesst - Explosionen, Feuer, Wesen, Kolben, Fluessigkeit.
         //
@@ -499,6 +506,67 @@ public final class Wirtschaftsstand {
                         vorher.get().bedingungen(), posten.bedingungen());
             }
         }
+        // DIE KOSMETIK im Muenzhaus [Plan 15 Zeile 18a] - dieselben drei Gestalten wie beim
+        // Katalog (Menge, je Posten Preis und Bedingungen), dazu die ART und das MERKMAL je
+        // Posten. Das Merkmal steht in EINER Zeile ("farbe: gold" -> "farbe: aqua"): Seine
+        // Schluessel gehoeren zusammen, und je Schluessel eine Zeile waere eine Wand.
+        // Genannt werden wieder nur Posten, die in BEIDEN Fassungen stehen.
+        Kosmetikwerte kosmetikVorher = alt.muenzhaus().kosmetik();
+        Kosmetikwerte kosmetikJetzt = neu.muenzhaus().kosmetik();
+        nenneMenge(geaendert, Kosmetikwerte.PFAD_POSTEN,
+                new java.util.LinkedHashSet<>(kosmetikVorher.schluessel()),
+                new java.util.LinkedHashSet<>(kosmetikJetzt.schluessel()));
+        for (Kosmetikposten posten : kosmetikJetzt.posten()) {
+            var vorher = kosmetikVorher.posten(posten.schluessel());
+            if (vorher.isPresent()) {
+                String wurzel = Kosmetikwerte.PFAD_POSTEN + "." + posten.schluessel();
+                nenneWort(geaendert, wurzel + "." + Kosmetikwerte.SCHLUESSEL_ART,
+                        vorher.get().art().schluessel(), posten.art().schluessel());
+                nenneZahl(geaendert, wurzel + "." + Kosmetikwerte.SCHLUESSEL_PREIS,
+                        vorher.get().preis(), posten.preis());
+                nenneTabelle(geaendert, wurzel + "." + Kosmetikwerte.SCHLUESSEL_BEDINGUNGEN,
+                        vorher.get().bedingungen(), posten.bedingungen());
+                nenneWort(geaendert, wurzel, vorher.get().merkmal().text(),
+                        posten.merkmal().text());
+            }
+        }
+        nenneJaNein(geaendert, Kosmetikwerte.PFAD_ANZEIGE_CHAT,
+                kosmetikVorher.anzeige().chat(), kosmetikJetzt.anzeige().chat());
+        nenneJaNein(geaendert, Kosmetikwerte.PFAD_ANZEIGE_TABLISTE,
+                kosmetikVorher.anzeige().tabliste(), kosmetikJetzt.anzeige().tabliste());
+        nenneJaNein(geaendert, Kosmetikwerte.PFAD_ANZEIGE_KOPF,
+                kosmetikVorher.anzeige().kopf(), kosmetikJetzt.anzeige().kopf());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_SPUR_ABSTAND,
+                kosmetikVorher.spur().abstandMs(), kosmetikJetzt.spur().abstandMs());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_SPUR_SICHTWEITE,
+                kosmetikVorher.spur().sichtweite(), kosmetikJetzt.spur().sichtweite());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_SPUR_ANZAHL,
+                kosmetikVorher.spur().anzahl(), kosmetikJetzt.spur().anzahl());
+        nenneMenge(geaendert, Kosmetikwerte.PFAD_SPUR_WELTEN,
+                kosmetikVorher.spur().welten(), kosmetikJetzt.spur().welten());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_FEUERWERK_VERZOEGERUNG,
+                kosmetikVorher.feuerwerk().verzoegerungTicks(),
+                kosmetikJetzt.feuerwerk().verzoegerungTicks());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_FEUERWERK_PAUSE,
+                kosmetikVorher.feuerwerk().pauseMinuten(),
+                kosmetikJetzt.feuerwerk().pauseMinuten());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_FEUERWERK_ABSTAND,
+                kosmetikVorher.feuerwerk().abstandSekunden(),
+                kosmetikJetzt.feuerwerk().abstandSekunden());
+        nenneMenge(geaendert, Kosmetikwerte.PFAD_FEUERWERK_WELTEN,
+                kosmetikVorher.feuerwerk().welten(), kosmetikJetzt.feuerwerk().welten());
+        nenneJaNein(geaendert, Kosmetikwerte.PFAD_KARTE_AN,
+                kosmetikVorher.karte().an(), kosmetikJetzt.karte().an());
+        nenneWort(geaendert, Kosmetikwerte.PFAD_KARTE_FARBE,
+                kosmetikVorher.karte().vorgabefarbe(), kosmetikJetzt.karte().vorgabefarbe());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_KARTE_DECKKRAFT,
+                kosmetikVorher.karte().deckkraftProzent(),
+                kosmetikJetzt.karte().deckkraftProzent());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_KARTE_LINIE,
+                kosmetikVorher.karte().linieProzent(), kosmetikJetzt.karte().linieProzent());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_KARTE_BANNER,
+                kosmetikVorher.karte().bannerGroesse(),
+                kosmetikJetzt.karte().bannerGroesse());
 
         // ============================================================================
         // GEFUNDEN AM 20.11.2026, beim Bau des Muenzhauses - und darum hier und nicht in

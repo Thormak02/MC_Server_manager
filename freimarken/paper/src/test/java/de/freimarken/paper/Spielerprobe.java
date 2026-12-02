@@ -8,7 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Location;
@@ -343,6 +346,25 @@ final class Spielerprobe {
                     // Tick nach dem Beitritt und fragt, ob er noch da ist. In einer
                     // Probe gibt es diesen Tick nicht, also ist er es.
                     case "isOnline" -> Boolean.TRUE;
+                    // DIE ANZEIGE AM NAMEN [Plan 15 Zeile 18a]: Anzeigename und
+                    // Tablistenname werden gesetzt UND mitgeschrieben - auch ein
+                    // Zuruecksetzen auf null ist ein Anfassen, und "wer nichts traegt,
+                    // wird nicht angefasst" ist nur an der Mitschrift zu sehen. Ohne
+                    // Wert gefragt, antworten sie mit dem, was zuletzt gesetzt wurde.
+                    case "displayName" -> werte == null ? anzeigename
+                            : setzeAmNamen("displayName", werte[0]);
+                    case "playerListName" -> werte == null ? tablistenname
+                            : setzeAmNamen("playerListName", werte[0]);
+                    // Der Hinweis beim Ueberfahren des Namens im Chat - wie im Spiel das
+                    // Wesen mit Art, Kennung und Namen.
+                    case "asHoverEvent" -> hinweis(werte);
+                    // LAUFSPUR UND FEUERWERK [Plan 15 Zeile 18a, K6]: Unsichtbar und
+                    // versteckt stellt die Probe her; ohne Angabe ist er beides nicht.
+                    // Ein Metadatum, das nie gesetzt wurde, ist eine LEERE Liste - so
+                    // antwortet Bukkit.
+                    case "isInvisible" -> unsichtbar;
+                    case "getMetadata" -> metadaten.getOrDefault(String.valueOf(werte[0]),
+                            List.of());
                     case "toString" -> "Spielerprobe " + name;
                     case "hashCode" -> kennung.hashCode();
                     case "equals" -> eigen == (werte == null ? null : werte[0]);
@@ -462,5 +484,90 @@ final class Spielerprobe {
         handbalken.clear();
         chat.clear();
         gefuehrt.clear();
+        amNamen.clear();
+    }
+
+    /** Der zuletzt gesetzte Anzeigename - {@code null}, wenn keiner gesetzt ist. */
+    private Component anzeigename;
+
+    /** Der zuletzt gesetzte Tablistenname - {@code null}, wenn keiner gesetzt ist. */
+    private Component tablistenname;
+
+    /**
+     * Jedes Setzen am Namen, in der Reihenfolge: {@code "displayName <- &6Anna"} oder
+     * {@code "playerListName <- null"}.
+     */
+    private final List<String> amNamen = new ArrayList<>();
+
+    private Object setzeAmNamen(String was, Object wert) {
+        Component bild = (Component) wert;
+        amNamen.add(was + " <- " + (bild == null ? "null" : Sprachprobe.bild(bild)));
+        if (was.equals("displayName")) {
+            anzeigename = bild;
+        } else {
+            tablistenname = bild;
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object hinweis(Object[] werte) {
+        HoverEvent.ShowEntity wesen = HoverEvent.ShowEntity.showEntity(
+                Key.key("minecraft", "player"), kennung, Component.text(name));
+        if (werte != null && werte.length == 1 && werte[0] instanceof UnaryOperator<?> op) {
+            wesen = ((UnaryOperator<HoverEvent.ShowEntity>) op).apply(wesen);
+        }
+        return HoverEvent.showEntity(wesen);
+    }
+
+    /** Ob er unsichtbar ist - durch einen Trank oder einen Befehl. */
+    private boolean unsichtbar;
+
+    /** Die Metadaten, die ein anderes Plugin an ihn gehaengt hat - je Schluessel eine Liste. */
+    private final Map<String, List<Object>> metadaten = new HashMap<>();
+
+    /** Macht ihn unsichtbar - gibt sich selbst zurueck. */
+    Spielerprobe unsichtbar() {
+        this.unsichtbar = true;
+        return this;
+    }
+
+    /**
+     * Haengt ein Metadatum an, wie es ein Sichtbarkeits-Plugin tut - gibt sich selbst
+     * zurueck.
+     *
+     * <p>Ein Stellvertreter fuer {@code MetadataValue}, denn ein echter Wert braucht ein
+     * Plugin als Besitzer. Beantwortet wird nur {@code asBoolean}.
+     */
+    @SuppressWarnings("deprecation")
+    Spielerprobe mitMetadatum(String schluessel, boolean wert) {
+        Object eintrag = Proxy.newProxyInstance(Spielerprobe.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.metadata.MetadataValue.class},
+                (eigen, methode, werte) -> switch (methode.getName()) {
+                    case "asBoolean" -> wert;
+                    case "toString" -> "Metadatenprobe " + schluessel + "=" + wert;
+                    case "hashCode" -> System.identityHashCode(eigen);
+                    case "equals" -> eigen == (werte == null ? null : werte[0]);
+                    default -> throw new UnsupportedOperationException(
+                            "Spielerprobe beantwortet MetadataValue." + methode.getName()
+                                    + " nicht");
+                });
+        metadaten.computeIfAbsent(schluessel, neu -> new ArrayList<>()).add(eintrag);
+        return this;
+    }
+
+    /** Was am Namen gesetzt wurde, in der Reihenfolge - leer heisst: nicht angefasst. */
+    List<String> amNamen() {
+        return List.copyOf(amNamen);
+    }
+
+    /** Der Anzeigename, wie er jetzt gilt - oder {@code null}. */
+    Component anzeigename() {
+        return anzeigename;
+    }
+
+    /** Der Tablistenname, wie er jetzt gilt - oder {@code null}. */
+    Component tablistenname() {
+        return tablistenname;
     }
 }

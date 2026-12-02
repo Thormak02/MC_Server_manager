@@ -32,8 +32,9 @@ seiten:
   - schluessel: waehrung
     name: Waehrung
     hinweis: >-
-      Die Goldmark und ihr Wechsel. Beide Kurse und der Tagesdeckel sind Geldwerte: eine
-      Aenderung um mehr als Faktor 2 braucht eine zweite Bestaetigung.
+      Die Goldmark, ihr Wechsel und was es dafuer im Muenzhaus gibt - Gegenstaende und
+      die Kosmetik. Beide Kurse und der Tagesdeckel sind Geldwerte: eine Aenderung um mehr
+      als Faktor 2 braucht eine zweite Bestaetigung.
     bloecke: [wechsel, muenzhaus]
 
   - schluessel: raenge
@@ -135,7 +136,15 @@ seiten:
       Die Rollen und ihre Rechte sind eine LISTE - es gibt keine festen Rollen im
       Programm. Wer eine Rolle vergibt, braucht jedes ihrer Rechte selbst; das prueft
       das Plugin bei /team gib. Der Abschnitt team wird nur beim Start gelesen.
-    bloecke: [moderation, team]
+
+      Dazu die Gutscheinwache: Eine Chatzeile mit einem Gutscheincode faengt das Plugin
+      ab, und dieselbe Wache gilt fuer jeden Befehl in gutschein.wache-befehle - Befehle,
+      die an viele senden (ab Werk /me, /say, /teammsg, /tm). /msg an einen Empfaenger
+      bleibt frei, und die Liste nimmt /gutschein selbst nie an. Die Grenze: Was vor der
+      Wache liest, sieht die Zeile, bevor sie sie abfaengt - Plugins auf dem Proxy
+      (Velocity), ein frueher geladenes Plugin, das wie die Wache als erstes hoert, und
+      im Chat jedes Plugin am alten Chat-Ereignis (etwa eine Chatbruecke nach aussen).
+    bloecke: [moderation, team, gutschein]
 
   - schluessel: strafen
     name: Strafen und Meldungen
@@ -240,6 +249,12 @@ gesperrt:
     wird von dort genommen. Dieser Wert gilt nur, solange die Raenge aus sind.
   parzellen.gruppe-hoechstzahl: >-
     Wie bei der Hoechstzahl: die Rangleiter fuehrt den geltenden Wert.
+  muenzhaus.kosmetik.posten.*.art: >-
+    Art eines verkauften Postens nicht aendern - neuen Schluessel anlegen. Der Besitz
+    liegt unter Art UND Name: Unter einer neuen Art steht das Gekaufte nicht mehr am Namen
+    und laesst sich nicht anlegen. Ein zweiter Kauf desselben Namens wird nur abgewiesen,
+    solange die Art beim Spieler bzw. bei der Stadt bleibt - wechselt sie zwischen beiden,
+    wird derselbe Name ein zweites Mal bezahlt.
 
 # Die Zuschlaege, die eine Mitgliedschaft geben kann - Plan 12a.5, Bauschritt 16.
 #
@@ -277,3 +292,40 @@ bestandsschutz:
     zurueckgegeben, in der sie gezahlt wurde.
   muenzhaus.katalog.*.preis: >-
     Gilt fuer kuenftige Kaeufe. Was gekauft ist, bleibt gekauft.
+  muenzhaus.kosmetik.posten.*.preis: >-
+    Gilt fuer kuenftige Kaeufe. Was gekauft ist, bleibt gekauft.
+  # Die Merkmale eines Kosmetikpostens - je Art die Zeilen ausser art, preis und
+  # bedingungen. In der ausgelieferten Datei stehen farbe, partikel, form, farben,
+  # verblassen, funkeln, schweif und - seit dem Stadtschmuck - grund und zeichen;
+  # test_jedes_kosmetikmerkmal_steht_unter_bestandsschutz verlangt fuer jede dieser
+  # Zeilen ihr Muster hier. farben, verblassen und zeichen sind LISTEN: Das Dashboard zeigt
+  # jeden Eintrag als eigenes Feld (farben[0]), und ein Muster trifft auch die Eintraege
+  # seiner Liste (passt_muster).
+  muenzhaus.kosmetik.posten.*.farbe: >-
+    Wirkt rueckwirkend auf JEDEN, der den Posten schon gekauft hat - er (bei einer
+    Kartenfarbe: seine Freistadt) traegt danach die neue Farbe. Fuer eine andere Ware einen
+    neuen Posten anlegen.
+  muenzhaus.kosmetik.posten.*.partikel: >-
+    Wirkt rueckwirkend auf JEDEN, der die Laufspur schon gekauft hat - er zieht danach den
+    neuen Partikel hinter sich her. Fuer eine andere Spur einen neuen Posten anlegen.
+  muenzhaus.kosmetik.posten.*.form: >-
+    Wirkt rueckwirkend auf JEDEN, der das Feuerwerk schon gekauft hat - es zuendet danach
+    in der neuen Form. Fuer ein anderes Feuerwerk einen neuen Posten anlegen.
+  muenzhaus.kosmetik.posten.*.farben: >-
+    Wirkt rueckwirkend auf JEDEN, der das Feuerwerk schon gekauft hat - es leuchtet danach
+    in den neuen Farben. Fuer ein anderes Feuerwerk einen neuen Posten anlegen.
+  muenzhaus.kosmetik.posten.*.verblassen: >-
+    Wirkt rueckwirkend auf JEDEN, der das Feuerwerk schon gekauft hat - es verblasst danach
+    in die neuen Farben. Fuer ein anderes Feuerwerk einen neuen Posten anlegen.
+  muenzhaus.kosmetik.posten.*.funkeln: >-
+    Wirkt rueckwirkend auf JEDEN, der das Feuerwerk schon gekauft hat. Fuer ein anderes
+    Feuerwerk einen neuen Posten anlegen.
+  muenzhaus.kosmetik.posten.*.schweif: >-
+    Wirkt rueckwirkend auf JEDEN, der das Feuerwerk schon gekauft hat. Fuer ein anderes
+    Feuerwerk einen neuen Posten anlegen.
+  muenzhaus.kosmetik.posten.*.grund: >-
+    Wirkt rueckwirkend auf JEDE Freistadt, die das Banner schon gekauft hat - auf der Karte
+    steht danach der neue Grund. Fuer ein anderes Banner einen neuen Posten anlegen.
+  muenzhaus.kosmetik.posten.*.zeichen: >-
+    Wirkt rueckwirkend auf JEDE Freistadt, die das Banner schon gekauft hat - auf der Karte
+    stehen danach die neuen Zeichen. Fuer ein anderes Banner einen neuen Posten anlegen.

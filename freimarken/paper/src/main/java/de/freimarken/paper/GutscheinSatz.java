@@ -51,7 +51,15 @@ enum GutscheinSatz implements Satz {
     NUR_SPIELER("gutschein.nur-spieler", Art.SATZ),
 
     /** {@code /gutschein} ohne Code - wie es geht. */
-    BENUTZUNG("gutschein.benutzung", Art.SATZ);
+    BENUTZUNG("gutschein.benutzung", Art.SATZ),
+
+    /**
+     * Ein Code im CHAT - die Zeile ist nicht gesendet ({@link Gutscheinwache}).
+     *
+     * <p>Sagt, dass sie nicht hinausging und warum, und zeigt den Weg ueber
+     * {@code /gutschein}. Eingeloest ist nichts.
+     */
+    IM_CHAT("gutschein.im-chat", Art.SATZ);
 
     private final String pfad;
     private final Art art;

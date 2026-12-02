@@ -144,6 +144,18 @@ EIGEN_MONAT_BEZAHLT = (
 
 EIGEN_QR = "SELECT qr_png, qr_geaendert_am FROM shop_einstellungen WHERE schluessel = 'shop'"
 
+# Gilt diese Fassung gerade für neue Bestellungen? Für die Rechtstexte mit ?fassung= aus der
+# Übersicht (seiten/shop.py _rechtstext) - je Fassung ein eigener Schlüssel im
+# Zwischenspeicher.
+EIGEN_GELTENDE_FASSUNG = ("SELECT fassung FROM shop_einstellungen "
+                          "WHERE schluessel = 'shop' AND fassung = :fassung")
+
+# Steht eine Bestellung unter dieser Fassung? Dann hat sie gegolten: Der Anlegesatz nimmt
+# nur die Fassung aus shop_einstellungen. Für den Hinweis "gilt nicht mehr" derselben
+# Rechtstexte; zurück kommt nur die Fassung selbst, keine Bestellung.
+EIGEN_UNTER_FASSUNG_BESTELLT = ("SELECT fassung FROM bestellungen WHERE fassung = :fassung "
+                                "LIMIT 1")
+
 EIGEN_BESTELLUNG_ANLEGEN = (
     "INSERT INTO bestellungen (nummer, spieler, empfaenger, empfaenger_name, artikel, art, "
     "name, inhalt, preis_cent, goldmark, tage, stufe, rechte, mail, fassung, "
@@ -199,6 +211,10 @@ SATZ_NAME = "Ein Spielername besteht aus höchstens 16 Buchstaben, Ziffern oder 
 SATZ_UNBEKANNT = ("Diesen Spieler kennt der Server nicht – er muss mindestens einmal "
                   "auf dem Server gewesen sein.")
 SATZ_KEIN_GESCHENK = "Diesen Artikel kann man nicht verschenken."
+# Ein Spieler, der dem Abzeichen widersprochen hat (FMS_ABZEICHEN_AUSGEBLENDET), bekommt keine
+# Mitgliedschaft geschenkt. Derselbe Satz für jedes solche Geschenk: ohne Stufe, Laufzeit und
+# ohne, ob bei ihm eine läuft - er verrät nur, dass es an ihn nicht geht.
+SATZ_KEIN_MITGLIED_GESCHENK = "An diesen Spieler lässt sich keine Mitgliedschaft verschenken."
 SATZ_EMPFAENGER_ANDERS = ("Der Name gehört inzwischen einem anderen Spieler – bitte prüf den "
                           "Empfänger noch einmal.")
 SATZ_FASSUNG_ANDERS = ("Die Vertragsbedingungen haben sich gerade geändert – bitte lies sie "
@@ -519,9 +535,23 @@ def kostenbalken(leser: Any, einstellungen: Mapping[str, Any] | None, *, jetzt: 
     return min(100, max(0, summe * 100 // kosten))
 
 
-def qr_bild(quelle: Quelle) -> tuple[bytes, str] | None:
-    """Das QR-Bild und sein ETag - nur, wenn es mit den Magic Bytes von PNG beginnt."""
-    zeilen = quelle.frage_eigen(EIGEN_QR, {}, grenze=1)
+def ist_geltende_fassung(leser: Any, fassung: str) -> bool:
+    """Steht genau diese Fassung in shop_einstellungen? Nur nach einer gültigen fragen
+    (``rechtstexte.fassung_gilt``) - jeder Wert ist ein Schlüssel im Zwischenspeicher."""
+    return bool(leser.frage_eigen(EIGEN_GELTENDE_FASSUNG, {"fassung": fassung}, grenze=1))
+
+
+def unter_fassung_bestellt(leser: Any, fassung: str) -> bool:
+    """Wurde unter genau dieser Fassung schon bestellt - hat sie also gegolten? Wie
+    ``ist_geltende_fassung`` nur nach einer gültigen fragen."""
+    return bool(leser.frage_eigen(EIGEN_UNTER_FASSUNG_BESTELLT, {"fassung": fassung},
+                                  grenze=1))
+
+
+def qr_bild(leser: Any) -> tuple[bytes, str] | None:
+    """Das QR-Bild und sein ETag - nur, wenn es mit den Magic Bytes von PNG beginnt. Die
+    Route reicht den Zwischenspeicher herein (``Laufzeit.oeffentlich``)."""
+    zeilen = leser.frage_eigen(EIGEN_QR, {}, grenze=1)
     if not zeilen:
         return None
     roh = zeilen[0].get("qr_png")

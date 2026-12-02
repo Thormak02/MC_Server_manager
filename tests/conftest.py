@@ -66,6 +66,35 @@ def pytest_configure(config):
         "echter_meldeweg: dieser Test prueft die Stelle, die wirklich mit Postfach "
         "oder ntfy spricht, und ersetzt sie selbst",
     )
+    config.addinivalue_line(
+        "markers",
+        "echte_karte: dieser Test ruft den Haken und den Takt der Karte (BlueMap) selbst "
+        "und ersetzt Modrinth und die Konsole",
+    )
+
+
+@pytest.fixture(autouse=True)
+def _nie_wirklich_karte(monkeypatch, request):
+    """Sicherheitsnetz: keine Probe holt BlueMap von Modrinth oder schreibt in einen
+    Serverordner, nur weil sie einen Freimarken-Server startet (Haken in start_server),
+    und der Planer-Takt der Karte laeuft nie von selbst.
+
+    Wer den echten Weg pruefen will, markiert seine Probe mit ``@pytest.mark.echte_karte``.
+    """
+    mitschrift: dict = {"vor_dem_start": [], "planer": 0}
+    if request.node.get_closest_marker("echte_karte"):
+        return mitschrift
+    from app.services import bluemap_service
+
+    def nur_merken(db, server):
+        mitschrift["vor_dem_start"].append(getattr(server, "id", None))
+
+    def nur_planer_merken():
+        mitschrift["planer"] += 1
+
+    monkeypatch.setattr(bluemap_service, "vor_dem_start", nur_merken)
+    monkeypatch.setattr(bluemap_service, "planer_takt", nur_planer_merken)
+    return mitschrift
 
 
 @pytest.fixture(autouse=True)
@@ -197,3 +226,28 @@ def _nie_die_betriebsdatenbank_der_seite(monkeypatch):
             "ihre Attrappe ein (tests/shop_attrappe.py).")
 
     monkeypatch.setattr(sdb, "_engine_holen", abgesagt)
+
+
+@pytest.fixture(autouse=True)
+def _keine_op_wache_im_hintergrund(monkeypatch):
+    """Sicherheitsnetz: der Lifespan startet die Op-Wache des Managers nicht als Faden.
+
+    ``global_access_service.starte_waechter`` startet einen Faden, der einmal je Minute
+    JEDEN Server der gerade geltenden Datenbank fragt und einem fehlenden festen Operator
+    ein ``op <name>`` schickt - ueber ``process_service``, also ueber das, was die gerade
+    laufende Probe dort eingesetzt hat. Der Faden endet nie: Von der ersten client-Probe
+    gestartet, lief er bis zum Ende des ganzen Laufs und schrieb in eine FREMDE Probe,
+    wann immer seine Minute in sie fiel (02.12.2026: test_shop_takt fand ein fremdes
+    ``op ...`` vor der Freischaltung, in einem von zwei ganzen Laeufen; die Datei allein
+    war gruen). Die Wache selbst pruefen die Proben in test_global_access.py ohne Faden
+    (pruefe_server, erzwinge_op).
+
+    Ersetzt wird nur der Start, nicht der Aufruf im Lifespan: Zurueck kommt, wie oft er
+    die Wache starten wollte - test_global_access.py haelt, dass er es weiter tut.
+    """
+    from app.services import global_access_service
+
+    gestartet: list[str] = []
+    monkeypatch.setattr(global_access_service, "starte_waechter",
+                        lambda: gestartet.append("starte_waechter"))
+    return gestartet

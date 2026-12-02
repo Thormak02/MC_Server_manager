@@ -1,6 +1,7 @@
 package de.freimarken.paper;
 
 import de.freimarken.kern.Bedingungsart;
+import de.freimarken.kern.Kosmetikwerte;
 import de.freimarken.kern.Muenzwerte;
 import de.freimarken.kern.Wechselwerte;
 import java.util.ArrayList;
@@ -13,6 +14,10 @@ import org.bukkit.configuration.ConfigurationSection;
 
 /**
  * Liest den Katalog des Muenzhauses aus der {@code config.yml} - Posten fuer Posten.
+ *
+ * <p>Den Unterabschnitt {@code muenzhaus.kosmetik} liest {@link Kosmetikliste}, und zwar
+ * von HIER aus und nach dem Katalog: Beide teilen einen Namensraum, und geprueft wird er
+ * gegen den Katalog, der gilt.
  *
  * <p>Nach demselben Muster wie {@link Wechselliste} und {@link Rangliste}: reine
  * Dateiarbeit, gesammelte KLAGEN statt Ausnahmen, und der Rueckfall steht im Programm. Ein
@@ -43,7 +48,8 @@ final class Muenzliste {
     /** Alle Schluessel, die diese Klasse liest - fuer die Meldung ueber fehlende Zeilen. */
     private static final List<String> SCHLUESSEL = List.of(
             Muenzwerte.PFAD_AN,
-            Muenzwerte.PFAD_KATALOG);
+            Muenzwerte.PFAD_KATALOG,
+            Kosmetikwerte.PFAD_KOSMETIK);
 
     /** Was in der Datei stand - und woran es gehapert hat. */
     record Ergebnis(Muenzwerte werte, List<String> klagen, List<String> bericht) {
@@ -72,19 +78,35 @@ final class Muenzliste {
                 Muenzwerte.VORGABE.an(), klagen, bericht);
         boolean an = gelesen == null ? Muenzwerte.VORGABE.an() : gelesen;
         List<Muenzwerte.Posten> katalog = katalog(wurzel, klagen, bericht);
+        // ERST DER KATALOG, DANN DIE KOSMETIK - und die Kosmetik gegen den Katalog, der
+        // GILT, also nach dem Rueckfall unten. Der Katalog wird darum zunaechst OHNE
+        // Kosmetikposten gebaut: Seine eigenen Riegel (zu viele, doppelt) sollen nicht an
+        // einem Namen scheitern, den erst die Kosmetik mitbringt - den nimmt deren Leser
+        // heraus, mit einer Klage, die beide Stellen nennt.
+        Kosmetikwerte ohnePosten = Kosmetikwerte.VORGABE.mitPosten(List.of());
+        Muenzwerte nurKatalog;
         try {
-            Muenzwerte werte = new Muenzwerte(an, katalog);
-            bericht.add(rechenprobe(werte, kurs));
-            return new Ergebnis(werte, klagen, bericht);
+            nurKatalog = new Muenzwerte(an, katalog, ohnePosten);
         } catch (IllegalArgumentException unbrauchbar) {
             // Der Leser wirft NIE, der record sehr wohl - darum dieses try/catch. Hierher
             // kommt nur, was die Zeile fuer Zeile gelesenen Posten ZUSAMMEN verletzen
             // koennen: zu viele, oder zweimal derselbe Schluessel.
             klagen.add(Muenzwerte.PFAD_KATALOG + ": " + unbrauchbar.getMessage()
                     + " Der ganze Katalog ist verworfen; es gilt der ausgelieferte.");
-            bericht.add(rechenprobe(Muenzwerte.VORGABE, kurs));
-            return new Ergebnis(Muenzwerte.VORGABE, klagen, bericht);
+            nurKatalog = new Muenzwerte(Muenzwerte.VORGABE.an(),
+                    Muenzwerte.VORGABE_KATALOG, ohnePosten);
         }
+        // Die Rechenprobe des Katalogs steht an DIESER Stelle des Berichts, gerechnet wird
+        // sie aber mit den Werten, die GELTEN - samt Kosmetik: Ohne sie sagte sie bei
+        // leerem Katalog "nichts zu kaufen", waehrend die Kosmetik verkauft wird.
+        int stelle = bericht.size();
+        Kosmetikliste.Ergebnis kosmetik = Kosmetikliste.ausKonfiguration(wurzel,
+                new java.util.LinkedHashSet<>(nurKatalog.schluessel()), kurs);
+        klagen.addAll(kosmetik.klagen());
+        bericht.addAll(kosmetik.bericht());
+        Muenzwerte gilt = nurKatalog.mitKosmetik(kosmetik.werte());
+        bericht.add(stelle, rechenprobe(gilt, kurs));
+        return new Ergebnis(gilt, klagen, bericht);
     }
 
     /**
@@ -103,13 +125,22 @@ final class Muenzliste {
      *
      * <p>Eigene Methode, damit die Probe sie ohne Datei bekommt - dasselbe Muster wie
      * {@code Wechselliste.rechenprobe}.
+     *
+     * <p><b>Ein leerer Katalog heisst nicht "nichts zu kaufen"</b>, solange es Kosmetik
+     * gibt: Dann sagt die Zeile, dass nur die Kosmetik verkauft wird, und deren Preise
+     * stehen in ihrer eigenen Zeile darunter.
      */
     static String rechenprobe(Muenzwerte werte, Wechselwerte kurs) {
         if (!werte.greift()) {
             return "Muenzhaus: nichts zu kaufen - "
-                    + (werte.an() ? "der Katalog ist leer" : Muenzwerte.PFAD_AN
-                            + " ist aus")
+                    + (werte.an() ? "der Katalog ist leer, die Kosmetik auch"
+                            : Muenzwerte.PFAD_AN + " ist aus")
                     + ". Kontostand und Verlauf der Goldmark bleiben zu sehen.";
+        }
+        if (werte.katalog().isEmpty()) {
+            return "Muenzhaus: der Katalog ist leer - verkauft wird nur die Kosmetik ("
+                    + werte.kosmetik().posten().size() + " Posten). Gewechselt wird zu "
+                    + kurs.markJeGoldmark() + " Mark je Goldmark.";
         }
         var guenstigster = werte.guenstigster().orElseThrow();
         var teuerster = werte.teuerster().orElseThrow();
@@ -121,11 +152,18 @@ final class Muenzliste {
 
     /** Ein Preis in beiden Waehrungen - "2 Goldmark (2000 Mark)". */
     private static String preis(Muenzwerte.Posten posten, Wechselwerte kurs) {
-        if (posten.preis() == 0L) {
+        return preisText(posten.preis(), kurs);
+    }
+
+    /**
+     * Ein Preis in beiden Waehrungen - fuer den Katalog UND die Kosmetik, damit beide
+     * Rechenproben dieselbe Gestalt haben.
+     */
+    static String preisText(long preis, Wechselwerte kurs) {
+        if (preis == 0L) {
             return "gratis";
         }
-        return posten.preis() + " Goldmark (" + kurs.kaufpreis(posten.preis())
-                + " Mark)";
+        return preis + " Goldmark (" + kurs.kaufpreis(preis) + " Mark)";
     }
 
     /**
@@ -281,9 +319,14 @@ final class Muenzliste {
         return gegenstaende;
     }
 
-    /** Der Preis eines Postens in Goldmark - {@code null}, wenn der Posten wegfaellt. */
-    private static Long preis(ConfigurationSection eintrag, String pfad,
-                              List<String> klagen) {
+    /**
+     * Der Preis eines Postens in Goldmark - {@code null}, wenn der Posten wegfaellt.
+     *
+     * <p>Paketweit, weil {@link Kosmetikliste} den Preis eines Kosmetikpostens mit DIESER
+     * Methode liest: derselbe Schluessel, dieselbe Grenze, dieselbe Klage.
+     */
+    static Long preis(ConfigurationSection eintrag, String pfad,
+                      List<String> klagen) {
         String unten = pfad + "." + Muenzwerte.SCHLUESSEL_PREIS;
         Object roh = eintrag.get(Muenzwerte.SCHLUESSEL_PREIS);
         if (!(roh instanceof Number zahl) || !Muenzwerte.brauchbarerPreis(zahl.longValue())
@@ -307,12 +350,15 @@ final class Muenzliste {
      * Ein unbekannter Name nimmt den GANZEN Posten mit. Eine Bedingung, die stillschweigend
      * wegfaellt, machte den Posten LEICHTER als eingestellt.
      *
+     * <p>Paketweit, weil {@link Kosmetikliste} die Bedingungen eines Kosmetikpostens mit
+     * DIESER Methode liest - ein Leser fuer eine Tabelle, nicht zwei.
+     *
      * <p>Die untere Grenze ist 1 und nicht 0: Eine 0 ist keine Bedingung, sondern eine
      * Zeile, die nie wirkt. Wer keine will, laesst die Zeile weg.
      */
-    private static Map<Bedingungsart, Long> bedingungen(ConfigurationSection eintrag,
-                                                        String pfad,
-                                                        List<String> klagen) {
+    static Map<Bedingungsart, Long> bedingungen(ConfigurationSection eintrag,
+                                                String pfad,
+                                                List<String> klagen) {
         String unten = pfad + "." + Muenzwerte.SCHLUESSEL_BEDINGUNGEN;
         if (!eintrag.contains(Muenzwerte.SCHLUESSEL_BEDINGUNGEN, true)) {
             return new EnumMap<>(Bedingungsart.class);

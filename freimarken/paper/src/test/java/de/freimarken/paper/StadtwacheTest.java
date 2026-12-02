@@ -10,6 +10,7 @@ import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Lagerattrappe;
 import de.freimarken.kern.SpeicherGrundstuecke;
 import de.freimarken.kern.SpeicherKasse;
+import de.freimarken.kern.SpeicherKosmetik;
 import de.freimarken.kern.SpeicherLager;
 import de.freimarken.kern.Stadtfeldplan;
 import de.freimarken.kern.Stadtkasse;
@@ -91,7 +92,7 @@ class StadtwacheTest {
         buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
                 new SpeicherKasse(10_000_000L), new Stadtkasse(new SpeicherKasse(0L)),
                 Warpverzeichnis.ausWelten(List.of("freistaedte")),
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new SpeicherKosmetik());
         protokollzeilen.clear();
         protokoll = eigenesProtokoll();
         anna = new Spielerprobe("Anna", ANNA);
@@ -237,7 +238,8 @@ class StadtwacheTest {
                 new Freistadtbuch(Feldgrenze.freistaedte(), new Lagerattrappe.Stumm(),
                         new SpeicherKasse(0L), new Stadtkasse(new SpeicherKasse(0L)),
                         Warpverzeichnis.ausWelten(List.of("freistaedte")),
-                        new Wirtschaftsstand(Wirtschaftswerte.VORGABE)),
+                        new Wirtschaftsstand(Wirtschaftswerte.VORGABE),
+                        new SpeicherKosmetik()),
                 FREISTAEDTE, Sprachprobe.spracheAusDemJar(), protokoll);
         Location aufDemFeld = ort(FREISTAEDTE, buch.plan().feldMitte(1), 64,
                 buch.plan().feldMitte(1));

@@ -55,7 +55,7 @@ final class Sprachschluessel {
             AnmeldeSatz.class, RundgangSatz.class, LotterieSatz.class,
             WettbewerbSatz.class, TeamSatz.class, MeldeSatz.class,
             StrafSatz.class, EinsichtSatz.class, PortalSatz.class,
-            VerknuepfSatz.class, GutscheinSatz.class);
+            VerknuepfSatz.class, GutscheinSatz.class, KosmetikSatz.class);
 
     /** Alle Saetze, aus ALLEN Bereichen - einmal gebaut, unveraenderlich. */
     private static final List<Satz> ALLE = sammle();
@@ -610,6 +610,13 @@ final class Sprachschluessel {
             // gehalten, die Tafel 30 im Programm sucht, und die kennt einen gezaehlten
             // Satz unter EINEM Namen - .eins und .viele sind zwei Zeilen DERSELBEN Sache.
             pfade.add(MarkSatz.bedingungssatz(art).pfad());
+        }
+        // Die sieben Worte der KOSMETIKARTEN [Plan 15 Zeile 18a], ueber
+        // KosmetikSatz.artwort gewaehlt und nirgends namentlich getippt - dieselbe Bauart
+        // wie die Artworte der Strafen. Gedeckt sind sie in KosmetiktextTest: Dort geht
+        // JEDE Art durch die echte Zeile aus der ausgelieferten Vorlage.
+        for (de.freimarken.kern.Kosmetikart art : de.freimarken.kern.Kosmetikart.values()) {
+            pfade.add(KosmetikSatz.artwort(art).pfad());
         }
         Set<String> nurFamilie = new LinkedHashSet<>();
         for (Shopbuch.Bescheid bescheid : Shopbuch.Bescheid.values()) {

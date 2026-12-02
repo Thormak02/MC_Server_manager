@@ -142,6 +142,83 @@ def test_der_fehlersatz_nennt_das_kennwort_nicht():
     assert "streng-geheim" not in unbekannt and "ValueError" in unbekannt
 
 
+class _Treiberfehler(Exception):
+    """Wie pymysql: die MariaDB-Nummer als erstes Argument."""
+
+
+@pytest.mark.parametrize("ursprung", [
+    _Treiberfehler(1213, "Deadlock found when trying to get lock; try restarting transaction"),
+    _Treiberfehler(1205, "Lock wait timeout exceeded; try restarting transaction"),
+    _Treiberfehler(1213, "ohne Wort"),                       # nur die Nummer
+    RuntimeError("Deadlock found when trying to get lock"),  # nur das Wort
+    RuntimeError("Lock wait timeout exceeded"),
+])
+def test_ein_deadlock_hat_einen_eigenen_satz(ursprung):
+    """Punkt 21: 1213 (Deadlock) und 1205 (Wartefrist einer Sperre) sind keine
+    unerreichbare und keine stumme Datenbank - die Transaktion ist zurueckgerollt, und ein
+    neuer Versuch ist sicher. Ohne eigenen Zweig hiess es 'nicht erreichbar'."""
+    from sqlalchemy.exc import OperationalError
+
+    from app.services import spielerseite_db_service as sdb
+
+    zugang = sdb.Zugang("127.0.0.1", 3306, "spielerseite", "m", "geheim")
+    fehler = (OperationalError("UPDATE bestellstand ...", {}, ursprung)
+              if isinstance(ursprung, _Treiberfehler) else ursprung)
+
+    satz = sdb._satz_zum_fehler(fehler, zugang)
+
+    assert satz == ("Die Datenbank 127.0.0.1:3306/spielerseite hat den Satz wegen einer "
+                    "gleichzeitigen Aenderung zurueckgerollt - geschrieben ist nichts, und "
+                    "ein neuer Versuch ist sicher.")
+
+
+def test_ein_anderer_betriebsfehler_bleibt_nicht_erreichbar():
+    """Gegenrichtung zu Punkt 21: Eine abgerissene Verbindung (2013) ist kein Deadlock."""
+    from sqlalchemy.exc import OperationalError
+
+    from app.services import spielerseite_db_service as sdb
+
+    zugang = sdb.Zugang("127.0.0.1", 3306, "spielerseite", "m", "geheim")
+    fehler = OperationalError("SELECT ...", {}, _Treiberfehler(
+        2013, "Lost connection to MySQL server during query"))
+    assert sdb._satz_zum_fehler(fehler, zugang) == (
+        "Die Datenbank 127.0.0.1:3306/spielerseite ist nicht erreichbar (OperationalError).")
+
+
+def test_url_test_netz_ist_ein_zweiter_probenzugang(tmp_path, monkeypatch):
+    """Punkt 18: Das Einrichtungsskript schreibt url.test.netz fuer Proben von einem
+    anderen Rechner. Der Manager bietet ihn neben url.test an; die Probe am echten
+    Testschema nimmt den ersten, der antwortet. Der Betriebszugang bleibt url."""
+    from app.services import spielerseite_db_service as sdb
+
+    _zugangsdatei(tmp_path, monkeypatch, chr(10).join((
+        "url=jdbc:mariadb://127.0.0.1:3306/spielerseite",
+        "url.test=jdbc:mariadb://127.0.0.1:3306/spielerseite_test",
+        "url.test.netz=jdbc:mariadb://datenrechner:3306/spielerseite_test",
+        "benutzer=m", "passwort=p")))
+
+    zugaenge = sdb.lies_testzugaenge()
+
+    assert [(z.host, z.schema) for z in zugaenge] == [
+        ("127.0.0.1", "spielerseite_test"), ("datenrechner", "spielerseite_test")]
+    assert sdb.lies_zugang().host == "127.0.0.1" and sdb.lies_zugang().schema == "spielerseite"
+
+
+def test_auch_url_test_netz_muss_auf_test_enden(tmp_path, monkeypatch):
+    """Punkt 18: JEDER Probenzugang besteht den Riegel. Ein url.test.netz auf das
+    Betriebsschema ist eine Absage - kein Kandidat, den man still ueberspringt."""
+    from app.services import spielerseite_db_service as sdb
+
+    _zugangsdatei(tmp_path, monkeypatch, chr(10).join((
+        "url=jdbc:mariadb://127.0.0.1:3306/spielerseite",
+        "url.test=jdbc:mariadb://127.0.0.1:3306/spielerseite_test",
+        "url.test.netz=jdbc:mariadb://datenrechner:3306/spielerseite",
+        "benutzer=m", "passwort=p")))
+
+    with pytest.raises(sdb.SpielerseiteDbFehler, match="url.test.netz"):
+        sdb.lies_testzugaenge()
+
+
 # ------------------------------------------------------------------ Quelltext
 
 def test_kein_modell_fuer_die_tabellen_der_seite():
@@ -174,22 +251,37 @@ def test_jeder_plugin_zugriff_der_shopdienste_ist_ein_select():
 
 # ------------------------------------------------------------------ echte Anlage
 
-def _testzugang():
+@pytest.fixture
+def testzugang():
+    """Der erste Probenzugang, der auf SELECT 1 antwortet - url.test auf dem
+    Datenbankrechner, url.test.netz von einem anderen (Punkt 18). Uebersprungen wird nur,
+    wenn es keine Datei gibt oder KEINER antwortet; ein Zugang auf ein Schema ohne _test
+    ist eine Absage (rot), kein Ueberspringen."""
+    from sqlalchemy import text
+
     from app.services import spielerseite_db_service as sdb
 
-    try:
-        return sdb.lies_zugang(test=True)
-    except sdb.SpielerseiteDbFehler:
-        return None
+    if not sdb.pfad_zugang().is_file():
+        pytest.skip("keine manager_zugang.properties auf diesem Rechner")
+    letzter = ""
+    for zugang in sdb.lies_testzugaenge():
+        try:
+            with sdb._engine(zugang).connect() as verbindung:
+                verbindung.execute(text("SELECT 1"))
+        except Exception as fehler:  # noqa: BLE001 - der naechste Kandidat
+            letzter = repr(zugang) + ": " + type(fehler).__name__
+            continue
+        yield zugang
+        return
+    sdb.verwirf_alles()
+    pytest.skip("kein Probenzugang antwortet (" + letzter + ")")
 
 
-@pytest.mark.skipif(_testzugang() is None,
-                    reason="keine manager_zugang.properties mit url.test auf diesem Rechner")
-def test_gegen_das_echte_testschema(monkeypatch):
+def test_gegen_das_echte_testschema(monkeypatch, testzugang):
     """Nur gegen ein Schema auf _test, und nur mit Zeilen, die die Probe selbst anlegt."""
     from app.services import spielerseite_db_service as sdb
 
-    zugang = _testzugang()
+    zugang = testzugang
     assert zugang.schema.endswith("_test")
     monkeypatch.setattr(sdb, "_engine_holen", lambda: (sdb._engine(zugang), zugang))
     nummer = "FM-ZZZZZZZZ"

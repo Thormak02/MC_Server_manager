@@ -10,6 +10,9 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.freimarken.kern.Besitzbuch;
 import de.freimarken.kern.Buchung;
 import de.freimarken.kern.Buchungsgrund;
+import de.freimarken.kern.Kosmetikart;
+import de.freimarken.kern.Kosmetikhaus;
+import de.freimarken.kern.Kosmetikposten;
 import de.freimarken.kern.Muenzhaus;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.Preisstaffel;
@@ -169,15 +172,37 @@ final class ParzellenBefehle {
      */
     private final Function<Player, Vorrat> vorrat;
 
+    /**
+     * Die Kosmetik im Muenzhaus [Plan 15 Zeile 18a] - gebaut aus DIESEM Muenzhaus.
+     *
+     * <p>Kein eigener Befehl und kein eigenes Recht: Gekauft wird im Muenzhaus, mit
+     * demselben {@code /mark muenzhaus kaufen}. Welcher Weg einen Posten nimmt, entscheidet
+     * {@link Kosmetikhaus#kennt} - der Katalog laeuft unveraendert weiter.
+     */
+    private final Kosmetikhaus kosmetikhaus;
+
+    /**
+     * Die Freistadt, in der ein Spieler steht - die Naht fuer den Stadtschmuck.
+     *
+     * <p>Eine Naht und keine Abhaengigkeit auf das Freistadtbuch: Das entsteht im Plugin
+     * erst nach diesen Befehlen, und ohne Freistaedtewelt gibt es keines. Gefragt wird bei
+     * JEDEM Aufruf des Kosmetikhauses und an genau dieses weitergegeben - nie ein leeres
+     * {@code Optional}, sonst waere Stadtschmuck still unkaufbar.
+     */
+    private final Function<Player, Optional<Parzelle>> stadtHier;
+
     ParzellenBefehle(Besitzbuch buch, World marktstadt, Wirtschaftsstand wirtschaft,
                      Logger protokoll, Sprache sprache, Bonusauskunft bonusauskunft,
                      Wechselbuch wechselbuch, Muenzhaus muenzhaus,
-                     Function<Player, Vorrat> vorrat) {
+                     Function<Player, Vorrat> vorrat, Kosmetikhaus kosmetikhaus,
+                     Function<Player, Optional<Parzelle>> stadtHier) {
         this.sprache = sprache;
         this.bonusauskunft = bonusauskunft;
         this.wechselbuch = wechselbuch;
         this.muenzhaus = muenzhaus;
         this.vorrat = vorrat;
+        this.kosmetikhaus = kosmetikhaus;
+        this.stadtHier = stadtHier;
         this.buch = buch;
         this.marktstadt = marktstadt;
         // Aus der Welt gelesen und nicht daneben uebergeben: Zwei Angaben fuer dieselbe
@@ -320,6 +345,18 @@ final class ParzellenBefehle {
      * kein Argumenttyp, der das Muster prueft. Das ist Absicht: So erreicht ein Tippfehler
      * den Zweig, und der Spieler liest einen deutschen Satz mit dem, was er geschrieben
      * hat - statt einer roten englischen Zeile von Brigadier.
+     *
+     * <p><b>Die Kosmetik haengt hier mit</b> [Plan 15 Zeile 18a] - kein neuer Befehl, kein
+     * neues Recht. {@code kaufen} kauft Katalog UND Kosmetik, {@code kosmetik} zeigt deren
+     * Tafel, {@code tragen} und {@code ablegen} legen an und ab. Auf dieser Ebene stehen
+     * NUR Literale; ein Literal kann also kein Wortargument verdecken. Und jedes Literal mit
+     * Untersaetzen traegt ein eigenes {@code .executes} (die Tafel) - sonst endete
+     * "/mark muenzhaus tragen" ohne Namen in Brigadiers englischer Zeile.
+     *
+     * <p><b>Die Bestaetigung von Stadtschmuck traegt die STADT</b>, wie
+     * {@code /parzelle aufgeben bestaetigen} die Nummer: Wer zwei Staedte besitzt, in der
+     * einen fragt und in der anderen bestaetigt, kaufte sonst fuer die falsche. Die
+     * Rueckfrage schreibt den Namen vor; passt er nicht zum Standort, wird neu gefragt.
      */
     private LiteralArgumentBuilder<CommandSourceStack> muenzhausZweig() {
         return Commands.literal("muenzhaus")
@@ -331,11 +368,26 @@ final class ParzellenBefehle {
                         .then(postenName()
                                 .executes(z -> mitPosten(z, this::frageKauf))
                                 .then(Commands.literal("bestaetigen")
-                                        .executes(z -> mitPosten(z, this::kaufePosten)))));
+                                        .executes(z -> mitPosten(z, this::kaufePosten))
+                                        .then(Commands.argument("stadt",
+                                                        StringArgumentType.word())
+                                                .executes(z -> mitPostenUndStadt(z,
+                                                        this::kaufePostenFuerStadt))))))
+                .then(Commands.literal("kosmetik")
+                        .executes(fuerSpieler(this::zeigeKosmetik)))
+                .then(Commands.literal("tragen")
+                        .executes(fuerSpieler(this::zeigeKosmetik))
+                        .then(kosmetikName()
+                                .executes(z -> mitPosten(z, this::trage))))
+                .then(Commands.literal("ablegen")
+                        .executes(fuerSpieler(this::zeigeKosmetik))
+                        .then(kosmetikName()
+                                .executes(z -> mitPosten(z, this::lege))));
     }
 
     /**
-     * Der Name eines Katalogpostens, mit Vorschlag aus den GELTENDEN Werten.
+     * Der Name eines Postens zum KAUFEN, mit Vorschlag aus den GELTENDEN Werten - Katalog
+     * und Kosmetik.
      *
      * <p>Vorgeschlagen werden ALLE Posten und nicht nur die erreichbaren - dieselbe
      * bewusste Abweichung wie bei {@code BerufeBefehle}: Nur die erreichbaren zu nennen
@@ -350,6 +402,22 @@ final class ParzellenBefehle {
         return Commands.argument("posten", StringArgumentType.word())
                 .suggests((zusammenhang, bauer) -> {
                     muenzhaus.werte().schluessel().forEach(bauer::suggest);
+                    muenzhaus.werte().kosmetik().schluessel().forEach(bauer::suggest);
+                    return bauer.buildFuture();
+                });
+    }
+
+    /**
+     * Der Name eines Postens zum ANLEGEN oder ABLEGEN - nur die Kosmetik.
+     *
+     * <p>Alle Posten der Kosmetik und nicht nur die gekauften, aus demselben Grund wie
+     * bei {@link #postenName}: Was einer besitzt, steht in der Datenbank, und ein
+     * Vorschlag fragt sie nie.
+     */
+    private RequiredArgumentBuilder<CommandSourceStack, String> kosmetikName() {
+        return Commands.argument("posten", StringArgumentType.word())
+                .suggests((zusammenhang, bauer) -> {
+                    muenzhaus.werte().kosmetik().schluessel().forEach(bauer::suggest);
                     return bauer.buildFuture();
                 });
     }
@@ -379,6 +447,49 @@ final class ParzellenBefehle {
             return sprache.bau(MarkSatz.MUENZHAUS_GESTOERT, 1L, Einsatz.keine());
         }
         return Muenztext.verlaufZeilen(sprache, konto.get(), zone);
+    }
+
+    /**
+     * Die Kosmetiktafel - dieselbe Wache, derselbe Grund.
+     *
+     * <p>Eine leere Tafel ist ein BLICK, der gescheitert ist: Gelesen wurde nur, also ist
+     * wirklich nichts passiert, und der Satz der Muenzhaustafel sagt genau das.
+     *
+     * @param verkauft ob das Muenzhaus verkauft ({@code muenzhaus.an})
+     */
+    static List<Component> kosmetiktafelZeilen(Sprache sprache,
+                                               Optional<Kosmetikhaus.Kosmetiktafel> tafel,
+                                               boolean verkauft) {
+        if (tafel.isEmpty()) {
+            return sprache.bau(MarkSatz.MUENZHAUS_GESTOERT, 1L, Einsatz.keine());
+        }
+        return Kosmetiktext.tafelZeilen(sprache, tafel.get(), verkauft);
+    }
+
+    /**
+     * Ob eine Bestaetigung zu dem passt, was die Rueckfrage vorgeschrieben hat [K3-F6].
+     *
+     * <p><b>Stadtschmuck bestaetigt nur mit dem Namen der Stadt, in der er steht</b> - so,
+     * wie {@link KosmetikSatz#FRAGE_STADT} ihn vorschreibt. Wer zwei Staedte besitzt, in A
+     * fragt und in B bestaetigt, kaufte sonst fuer B, ohne dass ihm je B genannt wurde.
+     * Alles andere bestaetigt nur OHNE Stadtwort, denn so steht es in seiner Rueckfrage.
+     * Passt es nicht, wird nicht abgelehnt, sondern NEU GEFRAGT: Der Spieler liest dann
+     * die Rueckfrage zu dem Ort, an dem er wirklich steht.
+     *
+     * @param posten    der Kosmetikposten, leer bei einem Katalogposten
+     * @param hier      die Stadt, in der der Spieler steht
+     * @param stadtwort was er hinter {@code bestaetigen} getippt hat
+     */
+    static boolean bestaetigungPasst(Optional<Kosmetikposten> posten,
+                                     Optional<Parzelle> hier, Optional<String> stadtwort) {
+        boolean stadtschmuck = posten.isPresent()
+                && posten.get().art().traeger() == Kosmetikart.Traeger.STADT;
+        if (!stadtschmuck) {
+            return stadtwort.isEmpty();
+        }
+        return stadtwort.isPresent() && hier.isPresent()
+                && hier.get().name().equals(stadtwort.get().trim()
+                        .toLowerCase(java.util.Locale.ROOT));
     }
 
     /** Die Anzahl Goldmark - mit den Grenzen aus dem Kern, nicht mit eigenen. */
@@ -1871,16 +1982,220 @@ final class ParzellenBefehle {
      * erfuellt, erfaehrt es VOR der Bestaetigung und nicht danach.
      */
     private void frageKauf(Player spieler, String posten) {
-        Muenztext.entscheidZeilen(sprache, posten, muenzhaus.pruefe(spieler.getUniqueId(),
-                        posten, vorrat.apply(spieler)))
-                .forEach(spieler::sendMessage);
+        kaufZeilen(spieler, posten, false, Optional.empty()).forEach(spieler::sendMessage);
     }
 
     /** {@code /mark muenzhaus kaufen <posten> bestaetigen} - jetzt wird gebucht. */
     private void kaufePosten(Player spieler, String posten) {
-        Muenztext.entscheidZeilen(sprache, posten, muenzhaus.kaufe(spieler.getUniqueId(),
-                        posten, vorrat.apply(spieler)))
+        kaufZeilen(spieler, posten, true, Optional.empty()).forEach(spieler::sendMessage);
+    }
+
+    /**
+     * {@code /mark muenzhaus kaufen <posten> bestaetigen <stadt>} - Stadtschmuck, gebucht
+     * nur fuer die Stadt, die die Rueckfrage genannt hat.
+     */
+    private void kaufePostenFuerStadt(Player spieler, String posten, String stadt) {
+        kaufZeilen(spieler, posten, true, Optional.of(stadt))
                 .forEach(spieler::sendMessage);
+    }
+
+    /**
+     * Die WEICHE zwischen Katalog und Kosmetik - und der Fang um das Kosmetikhaus.
+     *
+     * <p><b>Der Katalog laeuft unveraendert</b>, auch fuer einen unbekannten Namen und bei
+     * geschlossenem Haus: Nur was {@link Kosmetikhaus#kennt}, nimmt den neuen Weg.
+     *
+     * <p><b>Um jeden Aufruf des Kosmetikhauses steht ein Fang fuer RuntimeException UND
+     * LinkageError.</b> Das Haus faengt vor dem Griff nur RuntimeException, wie das
+     * Muenzhaus; ein LinkageError aus dem Griff verliesse es. Dann ist ungewiss, ob der
+     * Posten angelegt wurde - abgebucht ist aber nichts, die Kasse kommt erst danach. Der
+     * Spieler liest genau das, und das Protokoll nennt den Fehlertyp.
+     *
+     * <p><b>Im Fang steht NUR der Aufruf</b> (samt Standort) [R2, K4-G1]: Protokoll und
+     * Satzbau stehen dahinter. Stuenden sie im Fang und wuerfen nach einem gelungenen Kauf,
+     * laese der Spieler "abgebucht ist nichts", waehrend abgebucht ist. Die Stufe der
+     * Fangzeile haengt am KAUF und nicht am getippten "bestaetigen": Ein Stadtwort, das
+     * nicht passt, fragt nur neu, und eine Rueckfrage greift nichts.
+     *
+     * @param bestaetigt ob der Spieler {@code bestaetigen} getippt hat
+     * @param stadtwort  was danach stand - nur bei Stadtschmuck vorgeschrieben
+     */
+    private List<Component> kaufZeilen(Player spieler, String posten, boolean bestaetigt,
+                                       Optional<String> stadtwort) {
+        boolean kosmetik;
+        try {
+            kosmetik = kosmetikhaus.kennt(posten);
+        } catch (RuntimeException | LinkageError stoerung) {
+            // Vor der Weiche ist noch nichts versucht - darum keine SEVERE-Zeile.
+            protokolliereFang(spieler, bestaetigt ? "kaufen" : "fragen", posten, stoerung,
+                    false);
+            return Kosmetiktext.gestoertZeilen(sprache);
+        }
+        if (!kosmetik) {
+            // DER HEUTIGE WEG DES KATALOGS. Nur ein Stadtwort hinter "bestaetigen" ist
+            // neu: Das hat keine Rueckfrage des Katalogs je vorgeschrieben, also wird
+            // neu gefragt und nicht gekauft - nach DERSELBEN Regel wie bei der Kosmetik.
+            if (bestaetigt && bestaetigungPasst(Optional.empty(), Optional.empty(),
+                    stadtwort)) {
+                return Muenztext.entscheidZeilen(sprache, posten, muenzhaus.kaufe(
+                        spieler.getUniqueId(), posten, vorrat.apply(spieler)));
+            }
+            return Muenztext.entscheidZeilen(sprache, posten, muenzhaus.pruefe(
+                    spieler.getUniqueId(), posten, vorrat.apply(spieler)));
+        }
+        boolean kaufen = false;
+        Kosmetikhaus.Entscheid entscheid;
+        try {
+            Optional<Parzelle> hier = stadtHier.apply(spieler);
+            kaufen = bestaetigt && bestaetigungPasst(
+                    muenzhaus.werte().kosmetik().posten(posten), hier, stadtwort);
+            entscheid = kaufen
+                    ? kosmetikhaus.kaufe(spieler.getUniqueId(), posten, hier)
+                    : kosmetikhaus.pruefe(spieler.getUniqueId(), posten, hier);
+        } catch (RuntimeException | LinkageError stoerung) {
+            protokolliereFang(spieler, kaufen ? "kaufen" : "fragen", posten, stoerung,
+                    kaufen);
+            return Kosmetiktext.gestoertZeilen(sprache);
+        }
+        return antwort(spieler, kaufen ? "kaufen" : "fragen", posten, Optional.of(entscheid));
+    }
+
+    /**
+     * {@code /mark muenzhaus kosmetik} - und {@code tragen} oder {@code ablegen} ohne Namen.
+     */
+    void zeigeKosmetik(Player spieler) {
+        Optional<Kosmetikhaus.Kosmetiktafel> tafel;
+        try {
+            Optional<Parzelle> hier = stadtHier.apply(spieler);
+            tafel = kosmetikhaus.tafel(spieler.getUniqueId(), hier);
+        } catch (RuntimeException | LinkageError stoerung) {
+            protokolliereFang(spieler, "ansehen", "-", stoerung, false);
+            tafel = Optional.empty();
+        }
+        kosmetiktafelZeilen(sprache, tafel, muenzhaus.werte().an())
+                .forEach(spieler::sendMessage);
+    }
+
+    /** {@code /mark muenzhaus tragen <posten>} - einen gekauften Posten anlegen. */
+    private void trage(Player spieler, String posten) {
+        Optional<Kosmetikhaus.Entscheid> entscheid;
+        try {
+            Optional<Parzelle> hier = stadtHier.apply(spieler);
+            entscheid = Optional.of(kosmetikhaus.trage(spieler.getUniqueId(), posten, hier));
+        } catch (RuntimeException | LinkageError stoerung) {
+            protokolliereFang(spieler, "tragen", posten, stoerung, false);
+            entscheid = Optional.empty();
+        }
+        antwort(spieler, "tragen", posten, entscheid).forEach(spieler::sendMessage);
+    }
+
+    /** {@code /mark muenzhaus ablegen <posten>} - einen angelegten Posten ablegen. */
+    private void lege(Player spieler, String posten) {
+        Optional<Kosmetikhaus.Entscheid> entscheid;
+        try {
+            Optional<Parzelle> hier = stadtHier.apply(spieler);
+            entscheid = Optional.of(kosmetikhaus.lege(spieler.getUniqueId(), posten, hier));
+        } catch (RuntimeException | LinkageError stoerung) {
+            protokolliereFang(spieler, "ablegen", posten, stoerung, false);
+            entscheid = Optional.empty();
+        }
+        antwort(spieler, "ablegen", posten, entscheid).forEach(spieler::sendMessage);
+    }
+
+    /**
+     * Protokoll und Saetze zu einem Entscheid des Kosmetikhauses - HINTER dem Fang um den
+     * Aufruf [R2, K4-G1], siehe {@link #kaufZeilen}.
+     *
+     * @param entscheid leer, wenn der Aufruf warf - die Zeile dazu hat der Fang schon
+     *                  geschrieben
+     */
+    private List<Component> antwort(Player spieler, String tat, String posten,
+                                    Optional<Kosmetikhaus.Entscheid> entscheid) {
+        if (entscheid.isEmpty()) {
+            return Kosmetiktext.gestoertZeilen(sprache);
+        }
+        protokolliere(spieler, tat, posten, entscheid.get());
+        return Kosmetiktext.entscheidZeilen(sprache, posten, entscheid.get());
+    }
+
+    /**
+     * Die Protokollzeile zu einem Entscheid des Kosmetikhauses - mit dem Fehlertyp.
+     *
+     * <p><b>SEVERE, wo Geld oder Besitz ungewiss sind</b>: {@code ZAHLUNG_UNGEWISS} (ob
+     * abgebucht wurde, weiss niemand), {@code OHNE_ZAHLUNG} (der Posten ist da, bezahlt
+     * ist nichts), {@code GEKAUFT_NICHT_ANGELEGT} mit einem Wurf - und {@code GESTOERT}
+     * mit einem Wurf beim KAUFEN [R2, K4-G2]: Warf der Griff, ist der Posten womoeglich
+     * schon angelegt (siehe {@code Kosmetikablage.erwirb}), wie beim LinkageError, den der
+     * Fang sieht. Die Zeile nennt Spieler, Posten und Preis - damit ist es von Hand
+     * nachzusehen. Jede andere Stoerung steht als WARNING da: Ohne Zeile saehe ein
+     * Programmfehler im Haus fuer immer aus wie eine schweigende Datenbank.
+     *
+     * <p>Der TYPNAME gehoert in die Zeile (Notiz fehlertyp-in-die-klage): Die Ablage wirft
+     * {@code IllegalStateException} mit "Datenbankfehler ...", jeder andere Typ ist ein
+     * Fehler im Plugin.
+     */
+    private void protokolliere(Player spieler, String tat, String getippt,
+                               Kosmetikhaus.Entscheid entscheid) {
+        Kosmetikhaus.Bescheid bescheid = entscheid.bescheid();
+        boolean kauf = tat.equals("kaufen");
+        boolean ungewiss = bescheid == Kosmetikhaus.Bescheid.ZAHLUNG_UNGEWISS
+                || bescheid == Kosmetikhaus.Bescheid.OHNE_ZAHLUNG
+                || (bescheid == Kosmetikhaus.Bescheid.GEKAUFT_NICHT_ANGELEGT
+                        && entscheid.stoerung().isPresent())
+                || (bescheid == Kosmetikhaus.Bescheid.GESTOERT && kauf
+                        && entscheid.stoerung().isPresent());
+        if (!ungewiss && entscheid.stoerung().isEmpty()) {
+            return;
+        }
+        String fehler = entscheid.stoerung()
+                .map(wurf -> wurf.getClass().getSimpleName() + ": " + wurf.getMessage())
+                .orElse("ohne Fehler");
+        String posten = entscheid.posten().map(Kosmetikposten::schluessel).orElse(getippt);
+        String stadt = entscheid.stadt()
+                .map(eine -> ", fuer die Freistadt " + eine.name() + " (Kasse " + eine.kasse()
+                        + ")")
+                .orElse("");
+        protokoll.log(ungewiss ? Level.SEVERE : Level.WARNING, "[Kosmetik] " + tat + " "
+                + bescheid + ": " + spieler.getName() + " (" + spieler.getUniqueId()
+                + "), Posten " + posten + ", Preis " + entscheid.preis() + " Goldmark"
+                + stadt + " - " + fehler + ". " + folge(bescheid, kauf));
+    }
+
+    /** Was die Zeile fuer den Betreiber bedeutet - je Bescheid ein Satz. */
+    private static String folge(Kosmetikhaus.Bescheid bescheid, boolean kauf) {
+        return switch (bescheid) {
+            case ZAHLUNG_UNGEWISS -> "Der Posten gehoert dem Traeger; ob abgebucht wurde,"
+                    + " zeigt das Goldbuch des Spielers.";
+            case OHNE_ZAHLUNG -> "Der Posten gehoert dem Traeger, abgebucht ist nichts.";
+            case GEKAUFT_NICHT_ANGELEGT -> "Gekauft und bezahlt, nur nicht angelegt.";
+            case GESTOERT -> kauf ? UNGEWISS_BEIM_KAUF : "Abgebucht ist nichts.";
+            default -> "Abgebucht ist nichts.";
+        };
+    }
+
+    /**
+     * Die Folge einer Stoerung beim KAUF - fuer den Fang und fuer GESTOERT mit Wurf. EIN
+     * Satz an einer Stelle: Beide Faelle sind derselbe Zustand, ob der Wurf das Haus
+     * verlassen hat oder nicht.
+     */
+    private static final String UNGEWISS_BEIM_KAUF =
+            "Ob der Posten schon gehoert, ist ungewiss; abgebucht ist nichts.";
+
+    /**
+     * Die Protokollzeile, wenn ein Wurf das Kosmetikhaus VERLASSEN hat - SEVERE beim Kauf.
+     *
+     * <p>Beim Kauf kann nur der Griff ihn geworfen haben oder etwas davor: Im Fang steht nur
+     * der Aufruf, Protokoll und Saetze stehen dahinter. Ob der Posten angelegt wurde, ist
+     * dann ungewiss, abgebucht ist nichts. Auf jedem anderen Weg - auch bei einem
+     * "bestaetigen", das nur neu fragt - ist es eine WARNING.
+     */
+    private void protokolliereFang(Player spieler, String tat, String posten,
+                                   Throwable stoerung, boolean kauf) {
+        protokoll.log(kauf ? Level.SEVERE : Level.WARNING, "[Kosmetik] " + tat
+                + " ohne Antwort: " + spieler.getName() + " (" + spieler.getUniqueId()
+                + "), Posten " + posten + " - " + stoerung.getClass().getSimpleName() + ": "
+                + stoerung.getMessage() + ". " + (kauf ? UNGEWISS_BEIM_KAUF
+                : "Abgebucht ist nichts."));
     }
 
     /** {@code /mark tauschen verkaufen <anzahl>} - Goldmark hinein, Mark heraus. */
@@ -1973,5 +2288,20 @@ final class ParzellenBefehle {
     @FunctionalInterface
     private interface MitPosten {
         void fuehreAus(Player spieler, String posten);
+    }
+
+    /** Wie {@link #mitPosten}, dazu der Name der Stadt aus der Bestaetigung. */
+    private int mitPostenUndStadt(CommandContext<CommandSourceStack> zusammenhang,
+                                  MitPostenUndStadt tat) {
+        if (zusammenhang.getSource().getExecutor() instanceof Player spieler) {
+            tat.fuehreAus(spieler, StringArgumentType.getString(zusammenhang, "posten"),
+                    StringArgumentType.getString(zusammenhang, "stadt"));
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    @FunctionalInterface
+    private interface MitPostenUndStadt {
+        void fuehreAus(Player spieler, String posten, String stadt);
     }
 }

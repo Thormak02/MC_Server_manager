@@ -1,0 +1,30 @@
+# Die Karte der Spielerseite (BlueMap) - Vorgabe fuer den Manager.
+#
+# Der Manager richtet die Karte auf dem Kartenserver selbst ein - dem Shop-Server, sonst dem
+# einzigen Freimarken-Server (app/services/bluemap_service.py): vor jedem Start, solange der
+# Server aus ist, und alle fuenf Minuten, solange er laeuft. Siehe
+# docs/reverse_proxy_setup.md, "6. Karte".
+#
+# DIE FASSUNG IST GEHEFTET: Modrinth-Kennung der Fassung UND Pruefsumme (SHA-512) der Datei.
+# Eine andere Fassung heisst, alle vier Werte zusammen zu aendern; die Werte stehen unter
+# https://api.modrinth.com/v2/version/<modrinth-fassung> (files -> hashes -> sha512). Eine
+# BlueMap-Datei mit anderer Pruefsumme legt der Manager bei gestopptem Server nach
+# plugins/bluemap-abgelegt/ und holt die geheftete - auch nach "Alle aktualisieren".
+fassung: "5.29"
+modrinth-projekt: "swbUV1cr"
+modrinth-fassung: "uHQIrUdf"
+sha512: "e936198eaf7ea83429e1d08b8e2a5447dd359c0252e3410cb3cc101860c933abcc055462a11b034a4dd77b699da54017412ac73728860fd8b68a672c32d9926c"
+
+# Welten mit Karte. Schluessel = Dimension, wie BlueMap sie nennt: der Namensraum des
+# Plugins (freimarken) und der Name der Welt wie unter "welten:" in seiner config.yml
+# (Weltenbau: new NamespacedKey(plugin, name)). Wert = Name im Kartenmenue. Die Reihenfolge
+# hier ist die im Menue. Jede andere Karte legt der Manager nach plugins/BlueMap/maps-aus/
+# (BlueMap liest nur maps/); geloescht wird nichts. NUR WELTEN MIT NORMALER UMGEBUNG: Fehlt
+# eine Karte, entsteht sie aus der Karte der Oberwelt (Himmel, Hoehlen, Licht wie dort).
+welten:
+  "freimarken:altfurt": "Altfurt"
+  "freimarken:marktstadt": "Marktstadt"
+  "freimarken:freistaedte": "Freistädte"
+  "freimarken:hafenwerder": "Hafenwerder"
+  "freimarken:wolkenwerder": "Wolkenwerder"
+  "freimarken:hochwald": "Hochwald"

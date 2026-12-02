@@ -20,6 +20,14 @@ dependencies {
     compileOnly("org.apache.logging.log4j:log4j-core:2.26.0")
     testImplementation("org.apache.logging.log4j:log4j-core:2.26.0")
 
+    // Die Stadtkarte auf BlueMap [Plan 15 Zeile 18a, K7]. compileOnly aus demselben Grund
+    // wie paper-api: BlueMap bringt seine API selbst mit, und eine zweite Fassung in
+    // unserer Jar endete in LinkageError. Die Fassung passt zu deploy/bluemap/karte.yml
+    // (BlueMap 5.29 haengt an bluemap-api 2.8.2) - gehoben wird BEIDES ZUSAMMEN. Die
+    // Proben bauen die Marker mit den echten Klassen, darum auch testImplementation.
+    compileOnly("de.bluecolored:bluemap-api:2.8.2")
+    testImplementation("de.bluecolored:bluemap-api:2.8.2")
+
     // Der geteilte Vertrag aus dem Kern. Dieselbe Zeile steht in daten/build.gradle.kts,
     // und aus demselben Grund: Eine Ablage, die der Kern beschreibt, soll in JEDER
     // Umsetzung von denselben Proben geprueft werden. Hier ist es Chunkmarken - die eine

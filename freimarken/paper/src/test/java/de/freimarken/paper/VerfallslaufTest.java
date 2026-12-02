@@ -10,6 +10,7 @@ import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.SpeicherGrundstuecke;
 import de.freimarken.kern.SpeicherKasse;
+import de.freimarken.kern.SpeicherKosmetik;
 import de.freimarken.kern.SpeicherLager;
 import de.freimarken.kern.Stadtkasse;
 import de.freimarken.kern.Verfallswerte;
@@ -71,7 +72,7 @@ class VerfallslaufTest {
         buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
                 new SpeicherKasse(10_000_000L), new Stadtkasse(new SpeicherKasse(0L)),
                 Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
-                wirtschaft);
+                wirtschaft, new SpeicherKosmetik());
         buch.gibGrundstuecke(grundstuecke);
         lauf = new Verfallslauf(buch, STADTWELT, uhr, wirtschaft,
                 Sprachprobe.spracheAusDemJar(), java.util.logging.Logger
@@ -306,6 +307,113 @@ class VerfallslaufTest {
         lauf.beimBeitritt(beitritt(anna));
 
         assertEquals(List.of(), anna.chatBild());
+    }
+
+    @Test
+    @DisplayName("Laesst sich der Schmuck beim Verfall nicht raeumen, steht der FEHLERTYP im Protokoll")
+    void schmuckfehlerImProtokoll() {
+        // Der Kern faengt den Fehler, damit der Verfall steht, und gibt ihn heraus. Ohne
+        // diese Zeile behielte die Stadt still ihren Schmuck - auch nach dem Wecken. Ein
+        // NoClassDefFoundError ist die ausgetauschte Jar: Er darf nicht wie eine
+        // Netzstoerung aussehen. Die Gegenrichtung: ohne Wurf keine Warnung.
+        for (boolean wirft : List.of(true, false)) {
+            vorher();
+            de.freimarken.kern.Kosmetikattrappe kosmetik =
+                    new de.freimarken.kern.Kosmetikattrappe();
+            NoClassDefFoundError wurf = new NoClassDefFoundError("Probe");
+            if (wirft) {
+                kosmetik.wirft(de.freimarken.kern.Kosmetikattrappe.Methode.BEENDE_STADT, wurf);
+            }
+            Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
+                    new SpeicherKasse(10_000_000L), new Stadtkasse(new SpeicherKasse(0L)),
+                    Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
+                    wirtschaft, kosmetik);
+            eigenes.gibGrundstuecke(grundstuecke);
+            List<java.util.logging.LogRecord> zeilen = new java.util.ArrayList<>();
+            java.util.logging.Logger protokoll = java.util.logging.Logger.getAnonymousLogger();
+            protokoll.setUseParentHandlers(false);
+            protokoll.addHandler(new java.util.logging.Handler() {
+                @Override
+                public void publish(java.util.logging.LogRecord satz) {
+                    zeilen.add(satz);
+                }
+
+                @Override
+                public void flush() {
+                }
+
+                @Override
+                public void close() {
+                }
+            });
+            Verfallslauf eigener = new Verfallslauf(eigenes, STADTWELT, uhr, wirtschaft,
+                    Sprachprobe.spracheAusDemJar(), protokoll);
+            Parzelle stadt = gegruendet("annastadt", ANNA);
+            lager.besuchSetzen(stadt.id(), LocalDate.of(2025, 1, 1));
+
+            assertEquals(1, eigener.imTakt(), "verfallen ist sie so oder so");
+
+            List<java.util.logging.LogRecord> warnungen = zeilen.stream()
+                    .filter(satz -> satz.getLevel() == java.util.logging.Level.WARNING)
+                    .toList();
+            if (!wirft) {
+                assertEquals(List.of(), warnungen, "ohne Wurf keine Warnung");
+                continue;
+            }
+            assertEquals(1, warnungen.size(), zeilen.toString());
+            String text = warnungen.get(0).getMessage();
+            assertTrue(text.contains("NoClassDefFoundError: Probe"), "der Fehlertyp: " + text);
+            assertTrue(text.contains("annastadt"), "die Stadt: " + text);
+            assertTrue(text.contains(stadt.kasse().toString()),
+                    "die Kasse, damit es von Hand zu raeumen ist: " + text);
+            assertEquals(wurf, warnungen.get(0).getThrown());
+        }
+    }
+
+    @Test
+    @DisplayName("Die Zeile des Verfalls nennt die GEMESSENE Zeit ohne Besuch, nicht die Schwelle - am Tag der eingestellten Zone")
+    void verfallszeileNenntDieGemesseneZeit() {
+        // [R4, Messung M7] Bis R4 setzte die Zeile unbesucht-tage ein (ab Werk 365): Eine
+        // Stadt, die seit dem 1.1.2025 niemand betrat, hiess am 17.11.2026 "seit 365 Tagen
+        // unbesucht". Der zweite Fall liegt nach Mitternacht in Berlin und vor Mitternacht
+        // in UTC - gezaehlt wird der Tag der eingestellten Zone, wie bei der Frist.
+        Object[][] faelle = {
+                {"2026-11-17T12:00:00Z", "seit 685 Tag(en)"},
+                {"2026-11-17T23:30:00Z", "seit 686 Tag(en)"}};
+        for (Object[] fall : faelle) {
+            vorher();
+            uhr = new StellUhr(Instant.parse((String) fall[0]));
+            List<java.util.logging.LogRecord> zeilen = new java.util.ArrayList<>();
+            java.util.logging.Logger protokoll = java.util.logging.Logger.getAnonymousLogger();
+            protokoll.setUseParentHandlers(false);
+            protokoll.addHandler(new java.util.logging.Handler() {
+                @Override
+                public void publish(java.util.logging.LogRecord satz) {
+                    zeilen.add(satz);
+                }
+
+                @Override
+                public void flush() {
+                }
+
+                @Override
+                public void close() {
+                }
+            });
+            Verfallslauf eigener = new Verfallslauf(buch, STADTWELT, uhr, wirtschaft,
+                    Sprachprobe.spracheAusDemJar(), protokoll);
+            Parzelle stadt = gegruendet("annastadt", ANNA);
+            lager.besuchSetzen(stadt.id(), LocalDate.of(2025, 1, 1));
+
+            assertEquals(1, eigener.imTakt(), fall[0].toString());
+
+            assertEquals(List.of("Freistadt annastadt ist VERFALLEN - " + fall[1]
+                            + " unbesucht und ohne Stadtbuerger. Sie behaelt Feld, Name und"
+                            + " Guthaben; ihr Besitzer weckt sie durch Betreten."),
+                    zeilen.stream().map(java.util.logging.LogRecord::getMessage)
+                            .filter(text -> text.contains("VERFALLEN")).toList(),
+                    fall[0].toString());
+        }
     }
 
     @Test

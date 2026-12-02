@@ -1,4 +1,4 @@
-# Die Rechtstexte des Shops: Ihre SHA-256 stehen in spielerseite/rechtstexte.py (FREIGEGEBEN)
+# Die Rechtstexte des Shops: Ihre SHA-256 stehen in spielerseite/recht/freigaben.json
 # und gelten ueber die Bytes. Ohne diese Zeile machte ein Checkout mit core.autocrlf=true aus
 # LF ein CRLF, der Hash passte nicht mehr, und der Shop bliebe still zu.
 spielerseite/recht/** text eol=lf

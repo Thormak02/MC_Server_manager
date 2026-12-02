@@ -494,17 +494,21 @@ public enum Buchungsgrund {
     /**
      * Ein Posten aus dem Muenzhaus - im GOLDBUCH [Teil G].
      *
-     * <p>Der Preis eines Katalogpostens, in Goldmark. Was dafuer kommt, sind
-     * GEGENSTAENDE und kein Recht und keine Zahl: Alles andere, was Plan 8.1 als
-     * Katalogware nennt - Partikel, Haustier, Rangfarbe, ein weiterer Heimatpunkt -, hat
-     * heute keine Mechanik, und ein Posten darauf waere Goldmark fuer etwas, das niemand
-     * liest.
+     * <p>Der Preis eines Postens aus dem Muenzhaus, in Goldmark. Was dafuer kommt, ist ein
+     * GEGENSTAND aus dem Katalog oder KOSMETIK [Plan 15 Zeile 18a] - Titel, Farben,
+     * Laufspur, Feuerwerk, Stadtschmuck -, und nie ein Recht oder eine Zahl. Die Kosmetik
+     * liegt danach als Besitz in der Kosmetikablage; bei Stadtkosmetik zahlt der Besitzer
+     * und der Besitz gehoert der Stadt. Derselbe Grund fuer beides: Niemand liest ihn als
+     * Marke, und eine Summe darueber gibt es nicht. Was Plan 8.1 sonst nennt - Haustier,
+     * Rangfarbe, ein weiterer Heimatpunkt -, hat weiterhin keine Mechanik.
      *
      * <p><b>Abgebucht wird erst, wenn der PLATZ sicher ist.</b> Das ist die Reihenfolge
      * des Kistenshops ({@code Shophandel}: erst der Vorrat, dann der Platz, dann das
      * Geld), und sie ist der Grund, warum es neben diesem Grund nur eine Erstattung fuer
      * den Programmfehler gibt und keine fuer den Alltag: Ein voller Rucksack sagt ab,
-     * bevor sich etwas bewegt, und hinterlaesst keine zwei Zeilen im Verlauf.
+     * bevor sich etwas bewegt, und hinterlaesst keine zwei Zeilen im Verlauf. Bei der
+     * Kosmetik gilt dasselbe in anderer Gestalt - erst wird der Besitz gegriffen, dann
+     * abgebucht -, und eine Erstattung gibt es dort gar nicht.
      */
     MUENZHAUS_KAUF("muenzhaus_kauf", Richtung.AUSGABE),
 

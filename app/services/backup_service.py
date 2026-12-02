@@ -13,7 +13,7 @@ from app.models.restore_history import RestoreHistory
 from app.models.server import Server
 from app.services import audit_service, datenbanksicherung_service
 from app.services.app_setting_service import get_backup_storage_root
-from app.services.log_maske import geschwaerzter_dateistrom, ist_protokolldatei
+from app.services.log_maske import geschwaerzter_dateistrom, ist_archiv, ist_protokolldatei
 from app.services.process_service import is_running, send_console_command, start_server, stop_server
 
 
@@ -160,14 +160,28 @@ def _write_zip(server_base: Path, files: list[Path], destination_zip: Path,
                     aufgeloest = file_resolved.relative_to(server_base.resolve()).as_posix()
                 except ValueError:
                     aufgeloest = file_resolved.name
-                if ist_protokolldatei(relative) or ist_protokolldatei(aufgeloest):
-                    # Protokolle geschwaerzt, wie auf jedem anderen Weg hinaus: Die
-                    # Sicherung laedt herunter, wer den Server nur SEHEN darf, und in
+                # ZUERST DIE ARCHIVFRAGE, wie beim Dateidownload [01.12.2026, Gutachten r1
+                # Fund 1]: Ein Archiv geht Byte fuer Byte hinein. Zeilenweise durch die
+                # Schwaerzung wurde eine ungepackt gespeicherte .zip in logs/ (oder eine
+                # x.log.zip irgendwo) mit jeder Zeile, die wie ein Code aussah, kuerzer -
+                # Pruefsumme und Groessen stimmten nicht mehr, und nach dem
+                # Wiederherstellen liess sie sich nicht mehr oeffnen. Ein Log IN einem
+                # Archiv kommt damit roh in die Sicherung. Das ist derselbe Kreis wie
+                # bei Dateidownload und Logseite: Ein Archiv gibt es dort nur mit dem
+                # Recht, Dateien zu bearbeiten, und die Sicherung herunterladen darf
+                # seit Punkt 36 auch nur, wer dieses Recht hat.
+                archiv = ist_archiv(relative) or ist_archiv(aufgeloest)
+                if not archiv and (ist_protokolldatei(relative)
+                                   or ist_protokolldatei(aufgeloest)):
+                    # Protokolle geschwaerzt, wie auf jedem anderen Weg hinaus: In
                     # latest.log steht ein nicht eingeloester Gutscheincode im Klartext
-                    # (Fund nB-2, Lobby ohne Plugin). EINE Regel - ist_protokolldatei
-                    # wie bei Dateiansicht und Dateidownload; eine .log.gz wird
-                    # entpackt, geschwaerzt und wieder gepackt. Alles andere geht
-                    # Byte fuer Byte hinein.
+                    # (Fund nB-2, Lobby ohne Plugin), und die Sicherung liegt dauerhaft
+                    # auf der NAS. Ein Log, das kein Archiv ist, bekommt auch mit
+                    # Dateirecht niemand roh (Dateidownload und Logseite schwaerzen fuer
+                    # jeden). EINE Regel - ist_protokolldatei wie bei Dateiansicht und
+                    # Dateidownload; ein gepacktes Log (.log.gz, .log.1.gz) wird
+                    # entpackt, geschwaerzt und wieder gepackt. Alles andere geht Byte
+                    # fuer Byte hinein.
                     eintrag = zipfile.ZipInfo.from_file(file_resolved, arcname=relative)
                     eintrag.compress_type = zipfile.ZIP_DEFLATED
                     with archive.open(eintrag, "w", force_zip64=True) as ziel:

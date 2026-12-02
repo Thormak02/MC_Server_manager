@@ -60,6 +60,9 @@
                     {% if b.bezahlt_am %}, Vertragsmail: {{ "ja" if b.vertragsmail_am else "nein" }}{% endif %}
                     {% if b.art == "mitgliedschaft" and b.bezahlt_am %}, Rechte: {{ "gesetzt" if b.rechte_gesetzt_am else "offen" }}{% endif %}
                     {% if b.freigeschaltet_am %}, Mail freigeschaltet: {{ "ja" if b.fertigmail_am else "nein" }}{% endif %}
+                    {# Stempelt der Nachtrag (init_db._ensure_shop_schema) ein altes Storno, traegt die Mail
+                       den Stornozeitpunkt selbst: "erledigt", aber nie gesendet. #}
+                    {% if b.storniert_am %}, Stornomail: {% if b.storno_mail_am and b.storno_mail_am == b.storniert_am %}keine (vor ihrer Einfuehrung storniert){% elif b.storno_mail_am %}ja{% elif b.storno_fehlversuche >= grenze_versuche %}nein, aufgegeben{% else %}nein{% endif %}{% endif %}
                     {% if b.letzter_fehler %}<br><span class="transfer-warnung">{{ b.letzter_fehler }}</span>{% endif %}
                 </td>
                 {% if darf_bestaetigen %}
@@ -80,6 +83,12 @@
                     <form method="post" action="/bestellungen/erneut" class="inline-form">
                         <input type="hidden" name="nummer" value="{{ b.nummer }}">
                         <button type="submit" class="ghost">Erneut versuchen</button>
+                    </form>
+                    {% endif %}
+                    {% if st == "storniert" and not b.storno_mail_am and b.storno_fehlversuche >= grenze_versuche %}
+                    <form method="post" action="/bestellungen/stornomail" class="inline-form">
+                        <input type="hidden" name="nummer" value="{{ b.nummer }}">
+                        <button type="submit" class="ghost">Stornomail erneut versuchen</button>
                     </form>
                     {% endif %}
                 </td>

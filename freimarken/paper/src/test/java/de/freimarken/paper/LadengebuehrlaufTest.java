@@ -16,6 +16,7 @@ import de.freimarken.kern.Shopablage;
 import de.freimarken.kern.Shopwerte;
 import de.freimarken.kern.SpeicherGrundstuecke;
 import de.freimarken.kern.SpeicherKasse;
+import de.freimarken.kern.SpeicherKosmetik;
 import de.freimarken.kern.SpeicherLager;
 import de.freimarken.kern.SpeicherShops;
 import de.freimarken.kern.Stadtkasse;
@@ -95,7 +96,7 @@ class LadengebuehrlaufTest {
         buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager, geld,
                 new Stadtkasse(new SpeicherKasse(0L)),
                 Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
-                wirtschaft);
+                wirtschaft, new SpeicherKosmetik());
         buch.gibGrundstuecke(new SpeicherGrundstuecke());
         shops = new SpeicherShops();
         shopbuch = new Shopbuch(shops, null, null, wirtschaft, buch, 

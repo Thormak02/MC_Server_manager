@@ -32,7 +32,7 @@ from spielerseite.tests.hilfen import einstellungen as probe_einstellungen
 from spielerseite.tests.probenbank import EigenesSchema, Probenbank
 from spielerseite.tests.shophilfen import (AT, EINSTELLUNGEN, FASSUNG, MAIL, PAYPAL, SORTIMENT,
                                            artikel, bestellung, gib_frei, offener_shop,
-                                           rechtsordner, stand)
+                                           rechtsordner, stand, tafel)
 
 SPIELER_C = "33333333-cccc-4ccc-8ccc-333333333333"
 PRIVAT_GET = ["/shop/bestellen", "/shop/bestellen?artikel=gold10", "/shop/bestellungen"]
@@ -357,7 +357,10 @@ def test_uebersicht_zeigt_alles_und_kreuzt_nichts_vor(tmp_path, monkeypatch):
     for name in ("kenntnis", "beginn", "erloeschen", "volljaehrig"):
         assert 'name="' + name + '" value="ja"' in html
     assert ">zahlungspflichtig bestellen</button>" in html
-    assert 'href="/agb"' in html and 'href="/widerruf"' in html
+    # Punkt 12: Die Links im Kästchen tragen die Fassung, der hier zugestimmt wird.
+    assert _links_im_kaestchen(html, "kenntnis") == [
+        "/agb?fassung=" + FASSUNG, "/widerruf?fassung=" + FASSUNG,
+        "/widerruf/formular?fassung=" + FASSUNG]
     assert "endet von selbst nach 30 Tagen" in html and "10,50 €" in html
     assert 'name="fassung" value="' + FASSUNG + '"' in html
     assert 'name="empfaenger" value="' + SPIELER_A + '"' in html
@@ -377,6 +380,54 @@ def _kaestchen(html: str, name: str) -> str | None:
     treffer = re.search(r'<label><input type="checkbox" name="' + name
                         + r'" value="ja" required>(.*?)</label>', html, re.S)
     return " ".join(re.sub(r"<[^>]+>", "", treffer.group(1)).split()) if treffer else None
+
+
+def _links_im_kaestchen(html: str, name: str) -> list[str]:
+    treffer = re.search(r'<label><input type="checkbox" name="' + name
+                        + r'" value="ja" required>(.*?)</label>', html, re.S)
+    assert treffer, name
+    return re.findall(r'href="([^"]*)"', treffer.group(1))
+
+
+def test_der_link_im_kaestchen_zeigt_die_zugestimmte_fassung_im_wechsel(tmp_path, monkeypatch):
+    """Punkt 12 (Entscheidung 01.12.2026): Die Übersicht liest die Fassung frisch, /agb ohne
+    Parameter aus dem Zwischenspeicher. Wechselt der Betreiber die Fassung innerhalb einer
+    Frist, zeigen die Links aus dem Kästchen trotzdem genau die Fassung, der der Käufer
+    zustimmt - und ohne den Hinweis "ersetzt", denn sie ist die geltende."""
+    neu = "2027-01-15"
+    ordner = rechtsordner(tmp_path, fassungen=(FASSUNG, neu))
+    for name in (FASSUNG, neu):
+        for datei in RT.DATEIEN:
+            (ordner / name / datei).write_text(
+                "## Text\n\nWortlaut der Fassung " + name + " in " + datei + ".\n",
+                encoding="utf-8", newline=chr(10))
+    monkeypatch.setattr(RT, "FREIGEGEBEN", {n: tafel(ordner, n) for n in (FASSUNG, neu)})
+    a = baue(recht_ordner=ordner, zwischenspeicher_sekunden=60)
+    a.quelle.eigen.lege("shop_einstellungen", EINSTELLUNGEN)
+    for zeile in SORTIMENT:
+        a.quelle.eigen.lege("shop_sortiment", zeile)
+    for pfad in ("/agb", "/widerruf", "/widerruf/formular"):
+        assert "Wortlaut der Fassung " + FASSUNG in a.client.get(pfad).text, pfad
+    a.quelle.eigen.schreibe("UPDATE shop_einstellungen SET fassung = :fassung "
+                            "WHERE schluessel = 'shop'", {"fassung": neu})
+    a.uhr.vor(seconds=30)
+    verknuepfe(a, SPIELER_A)
+    html = sende(a.client, "/shop/uebersicht", {"artikel": "gold10", "preis": "1000",
+                                                "mail": MAIL}).text
+    assert _feld(html, "fassung") == neu
+    links = _links_im_kaestchen(html, "kenntnis")
+    assert links == ["/agb?fassung=" + neu, "/widerruf?fassung=" + neu,
+                     "/widerruf/formular?fassung=" + neu]
+    for link, datei in zip(links, ("agb.txt", "widerruf.txt", "widerrufsformular.txt")):
+        seite = a.client.get(link).text
+        assert "Wortlaut der Fassung " + neu + " in " + datei in seite, link
+        assert "Wortlaut der Fassung " + FASSUNG not in seite, link
+        assert "Fassung " + neu in seite and "nicht mehr" not in seite, link
+        # Auch kein neutraler Satz: Die Einstellungen im Zwischenspeicher nennen noch die
+        # vorige, die Frage je Fassung (hier frisch) nimmt den Hinweis weg.
+        assert "derzeit nicht" not in seite, link
+    # Ohne Parameter noch die vorige - genau das Fenster, das der Parameter schließt.
+    assert "Wortlaut der Fassung " + FASSUNG in a.client.get("/agb").text
 
 
 def test_uebersicht_schickt_stand_und_eine_frische_nummer_mit(tmp_path, monkeypatch):
@@ -495,15 +546,15 @@ def test_geschenk_nur_bei_verschenkbar(tmp_path, monkeypatch):
     assert antwort.status_code == 400 and hinweise(antwort.text) == [S.SATZ_KEIN_GESCHENK]
 
 
-def _mit_namen(tmp_path, monkeypatch) -> object:
+def _mit_namen(tmp_path, monkeypatch, *, kennung_b: str = SPIELER_B, **anders) -> object:
     """Ein offener Shop über der Probenbank: ``spielernamen`` mit echtem SQL. "berta" gehörte
     erst C, jetzt B (jüngste Zeile); "Anna" ist A."""
     bank = Probenbank()
     bank.lege("spielernamen",
               {"spieler": SPIELER_C, "name": "Berta", "zuletzt": naiv(START - timedelta(days=9))},
-              {"spieler": SPIELER_B, "name": "berta", "zuletzt": naiv(START - timedelta(days=1))},
+              {"spieler": kennung_b, "name": "berta", "zuletzt": naiv(START - timedelta(days=1))},
               {"spieler": SPIELER_A, "name": "Anna", "zuletzt": naiv(START)})
-    return offener_shop(tmp_path, monkeypatch, quelle=bank)
+    return offener_shop(tmp_path, monkeypatch, quelle=bank, **anders)
 
 
 @pytest.mark.parametrize("eingabe", ["Berta", "BERTA", "berta"])
@@ -587,6 +638,99 @@ def test_beim_geschenk_nennt_der_satz_den_beschenkten(tmp_path, monkeypatch):
     # Für sich selbst bestellt A dieselbe Stufe ungehindert.
     assert sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050",
                                                 "mail": MAIL}).status_code == 200
+
+
+# --- Widerspruch gegen das Abzeichen: kein Mitgliedschafts-Geschenk (Punkt 23) ---------------------
+
+STIFTER = artikel("stifter", art="mitgliedschaft", name="Stifter", inhalt="Abzeichen",
+                  preis_cent=2500, goldmark=0, tage=30, stufe="stifter", reihenfolge=5)
+SATZ_AUSGEBLENDET = "An diesen Spieler lässt sich keine Mitgliedschaft verschenken."
+
+
+def _ausgeblendet(tmp_path, monkeypatch, **anders) -> object:
+    return _mit_namen(tmp_path, monkeypatch, sortiment=[*SORTIMENT, STIFTER],
+                      abzeichen_ausgeblendet=frozenset({SPIELER_B}), **anders)
+
+
+def _stufe_gefragt(a) -> list:
+    return [z for z in a.quelle.aufrufe
+            if z[1] in (S.EIGEN_LAUFENDE_ANDERE_STUFE, S.EIGEN_BESTELLTE_ANDERE_STUFE)]
+
+
+@pytest.mark.parametrize("pfad", ["/shop/uebersicht", "/shop/bestellt"])
+def test_ausgeblendeter_beschenkter_bekommt_eine_einheitliche_absage(tmp_path, monkeypatch,
+                                                                     pfad):
+    """Punkt 23 (Entscheidung 01.12.2026): Wer dem Abzeichen widersprochen hat, bekommt keine
+    Mitgliedschaft geschenkt. B steht auf der Liste - einmal mit laufender Stifterzeit, einmal
+    ohne Mitgliedschaft. Für BEIDE Artikel (die andere und dieselbe Stufe) und über beide Wege
+    des Vorlaufs kommt dieselbe Absage mit demselben Status; nach Stufe oder Mitgliedschaft
+    wird gar nicht erst gefragt, und angelegt wird nichts. Ohne den Riegel verriete der
+    Stufenwechsel (409 und sein Satz) die laufende Stifterzeit."""
+    antworten = {}
+    for zustand in ("stifter_laeuft", "ohne_mitgliedschaft"):
+        a = _ausgeblendet(tmp_path / zustand, monkeypatch)
+        if zustand == "stifter_laeuft":
+            a.quelle.eigen.lege("mitglieder_spiegel",
+                                _spiegel(SPIELER_B, "stifter", START + timedelta(days=5)))
+        verknuepfe(a, SPIELER_A)
+        for art, preis in (("foerderer", "1050"), ("stifter", "2500")):
+            antwort = sende(a.client, pfad, _bestellt_daten(
+                artikel=art, preis=preis, empfaenger_name="Berta", empfaenger=SPIELER_B))
+            antworten[(zustand, art)] = (antwort.status_code, tuple(hinweise(antwort.text)))
+        assert _stufe_gefragt(a) == [], zustand
+        assert a.quelle.geschrieben(S.EIGEN_BESTELLUNG_ANLEGEN) == [] and _bestellungen(a) == []
+    assert set(antworten.values()) == {(400, (SATZ_AUSGEBLENDET,))}, antworten
+
+
+def test_ausgeblendet_sperrt_nur_mitgliedschafts_geschenke(tmp_path, monkeypatch):
+    """Gegenrichtung zu Punkt 23: Goldmark an B gehen durch, und B bestellt seine
+    Mitgliedschaft selbst - auch, wenn er seinen eigenen Namen einträgt (kein Geschenk). Ein
+    nicht ausgeblendeter Beschenkter bekommt weiter den Satz des Stufenwechsels
+    (test_beim_geschenk_nennt_der_satz_den_beschenkten)."""
+    a = _ausgeblendet(tmp_path, monkeypatch)
+    verknuepfe(a, SPIELER_A)
+    gold = sende(a.client, "/shop/uebersicht", {"artikel": "gold10", "preis": "1000",
+                                                "empfaenger_name": "Berta", "mail": MAIL})
+    assert gold.status_code == 200, hinweise(gold.text)
+    assert 'name="empfaenger" value="' + SPIELER_B + '"' in gold.text
+    b = a.neuer_client()
+    verknuepfe(a, SPIELER_B, client=b, code="WXYZ-6789")
+    for form in ({}, {"empfaenger_name": "Berta"}):
+        selbst = sende(b, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050",
+                                               "mail": MAIL, **form})
+        assert selbst.status_code == 200, (form, hinweise(selbst.text))
+        assert 'name="empfaenger" value="' + SPIELER_B + '"' in selbst.text
+
+
+def test_ausgeblendet_greift_auch_bei_gross_geschriebener_kennung(tmp_path, monkeypatch):
+    """Die Liste liest klein (einstellungen); steht die Kennung in spielernamen groß, greift
+    der Riegel trotzdem - verglichen wird klein."""
+    a = _ausgeblendet(tmp_path, monkeypatch, kennung_b=SPIELER_B.upper())
+    verknuepfe(a, SPIELER_A)
+    antwort = sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050",
+                                                   "empfaenger_name": "Berta", "mail": MAIL})
+    assert (antwort.status_code, hinweise(antwort.text)) == (400, [SATZ_AUSGEBLENDET])
+    assert _stufe_gefragt(a) == []
+
+
+def test_der_eigene_name_in_anderer_schreibung_ist_kein_geschenk(tmp_path, monkeypatch):
+    """g3-F3: Führt spielernamen die EIGENE Kennung groß, ist der eigene Name trotzdem kein
+    Geschenk - verglichen wird klein wie beim Riegel gegen ausgeblendete Abzeichen. Sonst
+    bekäme ein Spieler auf der Liste für seine eigene Mitgliedschaft die Geschenk-Absage.
+    Die Übersicht trägt dann die Kennung der Sitzung."""
+    bank = Probenbank()
+    bank.lege("spielernamen",
+              {"spieler": SPIELER_A.upper(), "name": "Anna", "zuletzt": naiv(START)})
+    a = offener_shop(tmp_path, monkeypatch, quelle=bank, sortiment=[*SORTIMENT, STIFTER],
+                     abzeichen_ausgeblendet=frozenset({SPIELER_A}))
+    verknuepfe(a, SPIELER_A)
+
+    antwort = sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050",
+                                                   "empfaenger_name": "anna", "mail": MAIL})
+
+    assert antwort.status_code == 200, hinweise(antwort.text)
+    assert "Geschenk für" not in antwort.text
+    assert 'name="empfaenger" value="' + SPIELER_A + '"' in antwort.text
 
 
 def test_eine_bestellte_andere_stufe_sagt_es_ohne_ende(tmp_path, monkeypatch):
@@ -1232,6 +1376,61 @@ def test_qr_ohne_png_ist_404(bild):
     assert antwort.status_code == 404 and antwort.headers["content-type"].startswith("text/html")
 
 
+def _qr_abfragen(a) -> int:
+    return len([z for z in a.quelle.aufrufe if z[1] == S.EIGEN_QR])
+
+
+def test_qr_geht_ueber_den_zwischenspeicher():
+    """Punkt 11 (Entscheidung 01.12.2026): /shop/qr.png ist öffentlich und liest wie jede
+    öffentliche Seite über den Zwischenspeicher. Eine Flut von Anfragen - auch die Nachfrage
+    mit ETag - gibt höchstens EINE Abfrage je Frist an das eigene Schema. Ein neues Bild
+    gilt nach höchstens einer Frist; bis dahin kommt das alte. Die Frist setzt die Probe
+    selbst."""
+    a = baue(zwischenspeicher_sekunden=60)
+    alt = S.PNG_KOPF + b"altes-bild"
+    a.quelle.eigen.lege("shop_einstellungen", {**EINSTELLUNGEN, "qr_png": alt,
+                                               "qr_geaendert_am": naiv(START)})
+    erste = a.client.get("/shop/qr.png")
+    assert erste.status_code == 200 and erste.content == alt
+    etag = erste.headers["etag"]
+    for _ in range(5):
+        assert a.client.get("/shop/qr.png").content == alt
+        nachfrage = a.client.get("/shop/qr.png", headers={"if-none-match": etag})
+        assert nachfrage.status_code == 304
+    assert _qr_abfragen(a) == 1
+
+    neu = S.PNG_KOPF + b"neues-bild"
+    a.quelle.eigen.schreibe("UPDATE shop_einstellungen SET qr_png = :bild "
+                            "WHERE schluessel = 'shop'", {"bild": neu})
+    a.uhr.vor(seconds=59)
+    assert a.client.get("/shop/qr.png", headers={"if-none-match": etag}).status_code == 304
+    assert a.client.get("/shop/qr.png").content == alt
+    assert _qr_abfragen(a) == 1
+    a.uhr.vor(seconds=1)
+    frisch = a.client.get("/shop/qr.png", headers={"if-none-match": etag})
+    assert frisch.status_code == 200 and frisch.content == neu
+    assert frisch.headers["etag"] != etag
+    assert _qr_abfragen(a) == 2
+
+
+def test_qr_nach_dem_ersten_hochladen_hoechstens_eine_frist_404():
+    """Die Kehrseite, so entschieden: Ohne Bild merkt sich der Zwischenspeicher das Fehlen.
+    Die Liste der Bestellungen zeigt das Bild schon (sie liest frisch), /shop/qr.png gibt
+    bis zum Ende der Frist noch 404."""
+    a = baue(zwischenspeicher_sekunden=60)
+    a.quelle.eigen.lege("shop_einstellungen", {**EINSTELLUNGEN, "qr_png": None})
+    assert a.client.get("/shop/qr.png").status_code == 404
+    bild = S.PNG_KOPF + b"erstes-bild"
+    a.quelle.eigen.schreibe("UPDATE shop_einstellungen SET qr_png = :bild "
+                            "WHERE schluessel = 'shop'", {"bild": bild})
+    a.uhr.vor(seconds=59)
+    assert a.client.get("/shop/qr.png").status_code == 404
+    a.uhr.vor(seconds=1)
+    antwort = a.client.get("/shop/qr.png")
+    assert antwort.status_code == 200 and antwort.content == bild
+    assert _qr_abfragen(a) == 2
+
+
 # --- Aufräumen ------------------------------------------------------------------------------------
 
 def test_stornierte_nach_der_frist_geloescht_bezahlte_bleiben():
@@ -1272,19 +1471,72 @@ def test_der_takt_loescht_stornierte_ohne_besucher():
 _SCHREIBEND = re.compile(r"^\s*(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+([a-z_]+)", re.I)
 _TABELLEN = re.compile(r"\b(?:INTO|UPDATE|FROM|JOIN)\s+([a-z_]+)")
 # Die EINE Gestalt, in der ``rechte`` in einem Satz der Seite stehen darf: als Spalte von
-# bestellungen im INSERT und als ``s.rechte`` in dessen SELECT - eine Kopie in der
-# Datenbank, die nie nach Python zurückkommt. Je EIN Vorkommen wird herausgenommen; jedes
-# weitere (ein WHERE, ein zweites SELECT, ein anderes Ziel) bleibt ein Befund.
+# bestellungen im INSERT, gefüllt an DERSELBEN Stelle des SELECT mit genau ``s.rechte`` aus
+# ``shop_sortiment s`` - eine Kopie in der Datenbank, die nie nach Python zurückkommt. Nur
+# dann werden die beiden herausgenommen; jedes weitere Vorkommen (ein WHERE, ein zweites
+# SELECT, ein anderes Ziel) bleibt ein Befund, ebenso ``rechte`` aus einer anderen Spalte
+# oder aus der Anfrage. Gesucht und verglichen wird OHNE Gross/Klein - MariaDB kennt
+# RECHTE und rechte als dieselbe Spalte (Gutachten g4, Fund 3). Und ein Rest, der auf
+# oberster Ebene ein UNION oder ein weiteres SELECT traegt, ist nie die Kopie: Dort
+# kaeme eine zweite Zeile mit ``rechte`` aus der Anfrage dazu.
 _KOPIE_RECHTE = re.compile(r"^INSERT INTO bestellungen \((?P<spalten>[^()]*)\) SELECT (?P<rest>.*)$",
                            re.S)
+# Ein Stück des Satzes: Text in Hochkommas am Stück, ein Wort, Leerraum oder ein Zeichen.
+_STUECK = re.compile(r"'(?:[^']|'')*'|\w+|\s+|.", re.S)
+# Was einen zweiten Satz an den Rest haengt: ein weiteres SELECT und die Mengenwoerter.
+_ZWEITER_SATZ = {"SELECT", "UNION", "INTERSECT", "EXCEPT"}
+
+
+def _oberste_teile(text: str) -> tuple[list[str], str]:
+    """Zerlegt an den Kommas der obersten Ebene bis zum obersten FROM; Klammern und
+    CASE ... END zählen mit. Gibt die Teile und den Rest ab diesem FROM zurück."""
+    teile, teil, tiefe = [], "", 0
+    for stueck in _STUECK.finditer(text):
+        zeichen = stueck.group()
+        wort = zeichen.upper()
+        if tiefe == 0 and wort == "FROM":
+            return teile + [teil.strip()], text[stueck.start():]
+        if tiefe == 0 and zeichen == ",":
+            teile.append(teil.strip())
+            teil = ""
+            continue
+        if zeichen == "(" or wort == "CASE":
+            tiefe += 1
+        elif zeichen == ")" or wort == "END":
+            tiefe -= 1
+        teil += zeichen
+    return teile + [teil.strip()], ""
+
+
+def _zweiter_satz_oben(text: str) -> bool:
+    """Steht auf oberster Ebene (ausserhalb von Klammern) ein weiteres SELECT oder UNION?"""
+    tiefe = 0
+    for stueck in _STUECK.finditer(text):
+        zeichen = stueck.group()
+        if zeichen == "(":
+            tiefe += 1
+        elif zeichen == ")":
+            tiefe -= 1
+        elif tiefe == 0 and zeichen.upper() in _ZWEITER_SATZ:
+            return True
+    return False
 
 
 def _ohne_kopie_der_rechte(satz: str) -> str:
     kopie = _KOPIE_RECHTE.match(satz)
     if not kopie:
         return satz
-    return (re.sub(r"\brechte\b", "", kopie.group("spalten"), count=1) + " "
-            + re.sub(r"\bs\.rechte\b", "", kopie.group("rest"), count=1))
+    spalten, _ = _oberste_teile(kopie.group("spalten"))
+    ausdruecke, rest = _oberste_teile(kopie.group("rest"))
+    klein = [spalte.lower() for spalte in spalten]
+    if (klein.count("rechte") != 1 or len(spalten) != len(ausdruecke)
+            or ausdruecke[klein.index("rechte")].lower() != "s.rechte"
+            or not re.match(r"FROM shop_sortiment s\b", rest)
+            or _zweiter_satz_oben(rest)):
+        return satz
+    stelle = klein.index("rechte")
+    return " ".join(spalten[:stelle] + spalten[stelle + 1:]
+                    + ausdruecke[:stelle] + ausdruecke[stelle + 1:] + [rest])
 
 
 def _befunde_eigen(saetze: dict[str, str], tabellen: dict[str, ET.Tabelle]) -> list[str]:
@@ -1297,7 +1549,7 @@ def _befunde_eigen(saetze: dict[str, str], tabellen: dict[str, ET.Tabelle]) -> l
         unbekannt = set(_TABELLEN.findall(satz)) - set(tabellen)
         if unbekannt:
             befunde.append(name + " nennt " + ", ".join(sorted(unbekannt)))
-        if re.search(r"\brechte\b", _ohne_kopie_der_rechte(satz)):
+        if re.search(r"\brechte\b", _ohne_kopie_der_rechte(satz), re.I):
             befunde.append(name + " liest rechte")
     return befunde
 
@@ -1325,6 +1577,25 @@ def test_eigene_saetze_schreiben_nur_tabellen_der_seite():
      "UNION SELECT rechte, rechte FROM shop_sortiment", "X liest rechte"),
     ("INSERT INTO sitzungen (token_hash, spieler) SELECT s.rechte, :ich FROM shop_sortiment s",
      "X liest rechte"),
+    # Die Stelle zählt: s.rechte füllt hier name (das die Seite zurückliest), und rechte
+    # bekommt den Namen.
+    ("INSERT INTO bestellungen (nummer, rechte, name) SELECT :n, s.name, s.rechte "
+     "FROM shop_sortiment s", "X liest rechte"),
+    # Die Spalte rechte aus der Anfrage statt aus dem Sortiment.
+    ("INSERT INTO bestellungen (nummer, rechte) SELECT :n, :r FROM shop_sortiment s",
+     "X liest rechte"),
+    # Dasselbe gross geschrieben - fuer MariaDB dieselbe Spalte (Gutachten g4, Fund 3 B).
+    ("INSERT INTO bestellungen (nummer, RECHTE) SELECT :n, :r FROM shop_sortiment s",
+     "X liest rechte"),
+    # Die erlaubte Kopie, und dahinter eine zweite Zeile mit rechte aus der Anfrage - nach
+    # dem Herausnehmen stand kein rechte mehr da (Gutachten g4, Fund 3 A).
+    ("INSERT INTO bestellungen (nummer, rechte) SELECT :n, s.rechte FROM shop_sortiment s "
+     "UNION SELECT :n, :r", "X liest rechte"),
+    ("INSERT INTO bestellungen (nummer, rechte) SELECT :n, s.rechte FROM shop_sortiment s "
+     "UNION ALL SELECT :n, :r", "X liest rechte"),
+    # s ist nicht das Sortiment.
+    ("INSERT INTO bestellungen (nummer, rechte) SELECT :n, s.rechte FROM bestellungen s",
+     "X liest rechte"),
     ("SELECT a FROM fremde_tabelle", "X nennt fremde_tabelle"),
 ])
 def test_gegenprobe_der_schreibertafel(satz, befund):
@@ -1332,8 +1603,21 @@ def test_gegenprobe_der_schreibertafel(satz, befund):
     # Die erlaubte Gestalt: die Kopie im Anlegesatz - und der echte Satz hat genau sie.
     assert _befunde_eigen({"Z": "INSERT INTO bestellungen (nummer, rechte) SELECT :n, "
                                 "s.rechte FROM shop_sortiment s"}, ET.lade()) == []
+    # Kommas in Klammern und in CASE ... END verschieben die Stelle nicht.
+    assert _befunde_eigen({"Z": "INSERT INTO bestellungen (nummer, preis_cent, name, rechte) "
+                                "SELECT :n, CASE WHEN s.art IN ('a', 'b') THEN :b "
+                                "ELSE s.preis_cent END, COALESCE(s.name, ','), s.rechte "
+                                "FROM shop_sortiment s"}, ET.lade()) == []
+    # Ohne Gross/Klein verglichen heisst auch: dieselbe Kopie in anderer Schreibweise ist
+    # erlaubt - und eine Unterabfrage IN KLAMMERN ist kein zweiter Satz.
+    assert _befunde_eigen({"Z": "INSERT INTO bestellungen (nummer, Rechte) SELECT :n, "
+                                "s.RECHTE FROM shop_sortiment s"}, ET.lade()) == []
+    assert _befunde_eigen({"Z": "INSERT INTO bestellungen (nummer, rechte) SELECT :n, "
+                                "s.rechte FROM shop_sortiment s WHERE s.preis_cent IN "
+                                "(SELECT preis_cent FROM shop_sortiment)"}, ET.lade()) == []
     assert re.search(r"\brechte\b", S.EIGEN_BESTELLUNG_ANLEGEN)
-    assert not re.search(r"\brechte\b", _ohne_kopie_der_rechte(S.EIGEN_BESTELLUNG_ANLEGEN))
+    assert not re.search(r"\brechte\b", _ohne_kopie_der_rechte(S.EIGEN_BESTELLUNG_ANLEGEN),
+                         re.I)
     # Gegenrichtung: Lesen der Managertabellen im schreibenden Satz der Seite ist erlaubt.
     assert _befunde_eigen({"Y": S.EIGEN_STORNIERTE_LOESCHEN}, ET.lade()) == []
 

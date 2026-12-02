@@ -97,7 +97,9 @@ nie Mail, Namen oder Code. Den Kanalnamen wie ein Kennwort behandeln.
 
 Ein PNG, das den PayPal.me-Link enthält (die PayPal-App zeigt einen eigenen QR-Code; sonst
 ein QR-Erzeuger, der nichts hochlädt). Manager → **Shop** → QR hochladen: nur PNG, mit
-Größengrenze. Danach die Bestellseite eines Testkontos ansehen. Der QR-Code trägt weder
+Größengrenze. Danach die Bestellseite eines Testkontos ansehen: Das neue Bild steht dort
+nach höchstens einer Frist des Zwischenspeichers der Seite (`FMS_ZWISCHENSPEICHER_SEKUNDEN`,
+ab Werk 60 s), bis dahin das alte. Der QR-Code trägt weder
 Betrag noch Bestellnummer — darum bittet die Seite um die Nummer in der Mitteilung.
 
 ### 1.7 Betreiberangaben
@@ -167,11 +169,17 @@ Fassung, Ablauf in [spielerseite/recht/LIESMICH.md](../spielerseite/recht/LIESMI
    Formular der Fassung, der die Bestellung zugestimmt hat, mit den Zustimmungen. Nur wenn
    diese Mail hinaus ist, schaltet er auf dem Shop-Server frei:
    - Goldmark: Gutschrift über `freimarken freischaltung gold`, Buchungsgrund `goldkauf`.
+     Eine weitere Goldbestellung über denselben Betrag für denselben Empfänger wartet
+     („Wartet auf FM-…“) **vor** ihrer Vertragsbestätigung, bis die vorige freigeschaltet
+     oder storniert ist – auch wenn die vorige angehalten ist – und danach noch
+     10 Minuten: So zählt keine Gutschrift der vorigen, auch keine von Hand nachgebuchte,
+     für die wartende. Solange sie wartet, lässt sie sich stornieren.
    - Gutschein: Code aus Geheimnis und Bestellnummer abgeleitet; das Plugin bekommt nur
      den Hash.
    - Mitgliedschaft: Mitgliedszeilen je Zuschlag, LuckPerms-Rechte per `settemp`, Spiegel
      für das Abzeichen. Die Tage werden an eine laufende Mitgliedschaft DERSELBEN Stufe
-     angehängt.
+     angehängt, und zwar für alle Rechte des Artikels an EIN Ende: das späteste laufende,
+     auch das einer von Hand eingetragenen Mitgliedschaft.
    - Kaffeekasse: nichts freizuschalten.
 
    **Stufenwechsel hält an**: Eine andere Stufe beginnt erst, wenn die laufende abgelaufen
@@ -206,7 +214,21 @@ Die **Übersichtsseite** vor dem Absenden („zahlungspflichtig bestellen“) gi
 Absenden ab, und der Spieler bestätigt seine Angaben noch einmal.
 
 **Stornieren** (Super-Admin): eine Bestellung, die nicht bezahlt wird. Stornierte löscht
-das System nach einer Frist; bezahlte bleiben wegen der Aufbewahrungspflicht.
+das System nach einer Frist, frühestens aber, wenn die Stornomail hinaus ist; hat der Takt
+sie aufgegeben, zählt die Frist ab dem letzten Fehlversuch. Früher geht ein Storno nur,
+wenn die Spielerseite ihre Bestellung schon gelöscht hat – ihre Frist zählt ab dem
+Spiegeln des Stornos. Bezahlte bleiben wegen der
+Aufbewahrungspflicht. Der nächste Takt schickt dem Käufer eine Mail zum Storno; bei
+bestätigter Zahlung sagt sie die Erstattung über PayPal zu – die geht von Hand. Ein Storno
+aus der Zeit, in der der Takt aus ist, bekommt keine Stornomail und bleibt bis zum
+Einschalten stehen, auch über die Frist hinaus. Scheitert die Mail, versucht der Takt es
+nach einer Stunde wieder; nach dem dritten gescheiterten Versuch gibt er auf und meldet es
+einmal („Stornomail nicht zugestellt“). Dann den Käufer selbst benachrichtigen oder,
+sobald das Postfach wieder geht, auf **Bestellungen** **Stornomail erneut versuchen**
+(Super-Admin). Ein solches Storno steht auch in der Ansicht der offenen Bestellungen, der
+Zähler im Menü nimmt es aber nicht mit. Die Liste zeigt dazu „Stornomail: nein,
+aufgegeben“, und bei einem Storno von vor der Einführung der Stornomail „keine (vor ihrer
+Einführung storniert)“.
 
 ---
 
@@ -252,9 +274,20 @@ laufen von Hand; maßgeblich sind AGB und Widerrufsbelehrung der Fassung an der 
   ```
 
   Danach zeigen die öffentlichen Seiten das Abzeichen nicht mehr; die Mitgliedschaft
-  selbst läuft weiter, und das eigene Profil zeigt sie weiter. Etwas anderes als eine
-  Kennung hält die Seite beim Start an. Der Neustart macht offene Übersichtsseiten
+  selbst läuft weiter, und das eigene Profil zeigt sie weiter. Eine Mitgliedschaft lässt
+  sich ihm dann nicht mehr schenken: Der Shop sagt jedem Käufer nur, dass das an ihn nicht
+  geht – ohne Stufe oder Laufzeit. Andere Geschenke und seine eigenen Bestellungen gehen
+  weiter. Etwas anderes als eine Kennung hält die Seite beim Start an. Der Neustart macht
+  offene Übersichtsseiten
   ungültig (siehe Abschnitt 2).
+
+  Schon **bestellte** Mitgliedschafts-Geschenke an ihn hält das nicht auf: Die Liste kennt
+  nur die Seite, der Manager schaltet sie weiter frei. Darum danach im Manager unter
+  **Bestellungen** → **Alle zeigen** jede noch nicht freigeschaltete Mitgliedschaft mit
+  seinem Namen als Empfänger und dem Vermerk „(Geschenk)“ suchen: ohne Vertragsmail
+  **Stornieren** (bei bestätigter Zahlung dem Käufer erstatten); ist die Vertragsmail
+  schon hinaus, erstatten und die Leistung nach der Freischaltung zurücknehmen (siehe
+  oben).
 - **Code verloren**: Der Code lässt sich aus Geheimnis und Bestellnummer neu ableiten. Er
   gehört nur in eine Mail an den Käufer, nie in einen Chat, ein Ticket oder ein Protokoll.
 

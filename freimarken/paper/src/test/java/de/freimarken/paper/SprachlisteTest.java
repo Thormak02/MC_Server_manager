@@ -746,4 +746,148 @@ class SprachlisteTest {
         String pfad = satz.pfad();
         return pfad.substring(pfad.lastIndexOf('.') + 1);
     }
+
+    @Test
+    @DisplayName("21i - eine Chatzeile ohne Pflichtmarke faellt zurueck, die anderen Zeilen gelten")
+    void ohnePflichtmarkeGiltDieVorlage() {
+        // Der Fall, gegen den die Pflichtmarke gebaut ist: Ein Betreiber schreibt die
+        // Chatzeile um und laesst {nachricht} weg. Ohne den Riegel galte seine Zeile, und
+        // JEDE Nachricht eines geschmueckten Spielers verschwaende - nur sein Name stuende
+        // im Chat. Der Weg ist ueber die getippte Datei (ausQuelle), damit auch geprueft
+        // ist, dass er die Zeile ueberhaupt setzen KANN.
+        Sprachbuch vorlage = vorlage();
+        var gelesen = Sprachliste.ausQuelle(quelle(
+                "kosmetik:",
+                "  anzeige:",
+                "    chat: \"{titel}\\\\<{name}>\"",
+                "    kopf: \"<gedaempft>{titel}</gedaempft>\""), vorlage);
+
+        assertEquals(List.of(), gelesen.klagen(), "eine fehlende Pflichtmarke haelt nicht"
+                + " die ganze Datei auf: " + gelesen.klagen());
+        assertNotNull(gelesen.buch());
+        assertEquals(vorlage.wortlaut(KosmetikSatz.ANZEIGE_CHAT),
+                gelesen.buch().wortlaut(KosmetikSatz.ANZEIGE_CHAT),
+                "fuer DIESEN Satz gilt wieder der ausgelieferte");
+        assertFalse(gelesen.buch().ausDerDatei()
+                .contains(KosmetikSatz.ANZEIGE_CHAT.pfad()));
+        assertEquals("<gedaempft>{titel}</gedaempft>",
+                gelesen.buch().wortlaut(KosmetikSatz.ANZEIGE_KOPF),
+                "die andere Zeile derselben Datei gilt");
+        assertTrue(gelesen.bericht().stream().anyMatch(zeile
+                        -> zeile.contains(KosmetikSatz.ANZEIGE_CHAT.pfad())
+                        && zeile.contains("{nachricht}")
+                        && zeile.contains("fuer diesen EINEN Satz")),
+                "bekommen: " + gelesen.bericht());
+    }
+
+    @Test
+    @DisplayName("21j - mit beiden Pflichtmarken gilt die eigene Chatzeile, auch ohne Titel")
+    void mitPflichtmarkenGiltDieEigeneZeile() {
+        // DIE GEGENRICHTUNG: {titel} ist KEINE Pflicht - wer keinen Titel im Chat will,
+        // laesst ihn weg, und das ist seine Sache. Gilt die Zeile hier nicht, waere der
+        // Riegel zu weit und naehme dem Betreiber den Aufbau.
+        var gelesen = Sprachliste.ausQuelle(quelle(
+                "kosmetik:",
+                "  anzeige:",
+                "    chat: \"\\\\<{name}> {nachricht}\""), vorlage());
+
+        assertEquals(List.of(), gelesen.klagen(), "bekommen: " + gelesen.klagen());
+        assertEquals("\\<{name}> {nachricht}",
+                gelesen.buch().wortlaut(KosmetikSatz.ANZEIGE_CHAT));
+        assertTrue(gelesen.buch().ausDerDatei().contains(KosmetikSatz.ANZEIGE_CHAT.pfad()));
+        assertTrue(gelesen.bericht().stream().anyMatch(zeile
+                        -> zeile.contains("{titel}") && zeile.contains("gilt trotzdem")),
+                "der weggelassene Titel wird berichtet, die Zeile gilt: "
+                        + gelesen.bericht());
+    }
+
+    @Test
+    @DisplayName("21k - nur Chatzeile, Tablistenzeile und Stadtrueckfrage haben Pflichtmarken, und jede ist ein Platzhalter")
+    void pflichtmarkenSindPlatzhalter() {
+        // Eine Pflichtmarke, die kein Platzhalter ist, koennte keine Zeile je erfuellen -
+        // jede eigene Zeile fiele zurueck, und der Betreiber wuesste nicht, warum. Die
+        // Liste ist ausdruecklich: Kommt eine Pflicht dazu oder faellt eine weg, wird
+        // diese Probe rot [R2: Tablistenzeile K5-G5, Stadtrueckfrage K4-G4].
+        java.util.Map<String, java.util.Set<String>> mitPflicht = new java.util.TreeMap<>();
+        for (Satz satz : Sprachschluessel.alle()) {
+            if (!satz.pflicht().isEmpty()) {
+                mitPflicht.put(satz.pfad(), satz.pflicht());
+            }
+            assertTrue(satz.platzhalter().containsAll(satz.pflicht()),
+                    satz.pfad() + " verlangt " + satz.pflicht() + " und bietet nur "
+                            + satz.platzhalter());
+        }
+        assertEquals(java.util.Map.of(
+                "kosmetik.anzeige.chat", java.util.Set.of("name", "nachricht"),
+                "kosmetik.anzeige.tabliste", java.util.Set.of("name"),
+                "kosmetik.frage-stadt", java.util.Set.of("posten", "stadt")), mitPflicht);
+    }
+
+    @Test
+    @DisplayName("21l - eine Stadtrueckfrage ohne {stadt} oder {posten} faellt zurueck, mit beiden gilt sie")
+    void stadtrueckfrageOhnePflichtmarke() {
+        // [R2, K4-G4] {posten} und {stadt} bilden den Befehl, der Stadtschmuck kauft. Ohne
+        // {stadt} fragte jedes "bestaetigen" nur neu - mit derselben Zeile ohne Stadt, eine
+        // Schleife, und der Schmuck waere still unkaufbar. Ueber die getippte Datei, damit
+        // auch geprueft ist, dass der Betreiber die Zeile setzen KANN.
+        Sprachbuch vorlage = vorlage();
+        for (String ohne : List.of("stadt", "posten")) {
+            String zeile = ohne.equals("stadt")
+                    ? "{name} kostet {preis}. Kaufen: /mark muenzhaus kaufen {posten} bestaetigen"
+                    : "{name} kostet {preis}. Kaufen: bestaetigen {stadt}";
+            var gelesen = Sprachliste.ausQuelle(quelle(
+                    "kosmetik:",
+                    "  frage-stadt: \"" + zeile + "\""), vorlage);
+
+            assertEquals(List.of(), gelesen.klagen(), ohne + ": " + gelesen.klagen());
+            assertEquals(vorlage.wortlaut(KosmetikSatz.FRAGE_STADT),
+                    gelesen.buch().wortlaut(KosmetikSatz.FRAGE_STADT),
+                    "ohne {" + ohne + "} gilt der ausgelieferte Satz");
+            assertTrue(gelesen.bericht().stream().anyMatch(bericht
+                            -> bericht.contains(KosmetikSatz.FRAGE_STADT.pfad())
+                            && bericht.contains("{" + ohne + "}")
+                            && bericht.contains("fuer diesen EINEN Satz")),
+                    ohne + ", bekommen: " + gelesen.bericht());
+        }
+
+        // DIE GEGENRICHTUNG: Mit beiden gilt die eigene Zeile - auch ohne {art} und
+        // {danach}, die keine Pflicht sind.
+        var gelesen = Sprachliste.ausQuelle(quelle(
+                "kosmetik:",
+                "  frage-stadt: \"{name} kostet {preis}. /mark muenzhaus kaufen {posten}"
+                        + " bestaetigen {stadt}\""), vorlage);
+        assertEquals(List.of(), gelesen.klagen(), "bekommen: " + gelesen.klagen());
+        assertEquals("{name} kostet {preis}. /mark muenzhaus kaufen {posten} bestaetigen"
+                + " {stadt}", gelesen.buch().wortlaut(KosmetikSatz.FRAGE_STADT));
+    }
+
+    @Test
+    @DisplayName("21m - eine Tablistenzeile ohne {name} faellt zurueck, ohne {titel} gilt sie")
+    void tablistenzeileOhneName() {
+        // [R2, K5-G5] Ohne {name} stuende fuer jeden Geschmueckten nur sein Titel in der
+        // Liste der Anwesenden - niemand wuesste, wer da ist. {titel} ist keine Pflicht:
+        // Wer den Titel nicht in der Liste will, laesst ihn weg.
+        Sprachbuch vorlage = vorlage();
+        var ohneName = Sprachliste.ausQuelle(quelle(
+                "kosmetik:",
+                "  anzeige:",
+                "    tabliste: \"{titel}\""), vorlage);
+        assertEquals(List.of(), ohneName.klagen(), "bekommen: " + ohneName.klagen());
+        assertEquals(vorlage.wortlaut(KosmetikSatz.ANZEIGE_TABLISTE),
+                ohneName.buch().wortlaut(KosmetikSatz.ANZEIGE_TABLISTE),
+                "ohne {name} gilt der ausgelieferte Satz");
+        assertTrue(ohneName.bericht().stream().anyMatch(bericht
+                        -> bericht.contains(KosmetikSatz.ANZEIGE_TABLISTE.pfad())
+                        && bericht.contains("{name}")
+                        && bericht.contains("fuer diesen EINEN Satz")),
+                "bekommen: " + ohneName.bericht());
+
+        var ohneTitel = Sprachliste.ausQuelle(quelle(
+                "kosmetik:",
+                "  anzeige:",
+                "    tabliste: \"{name}\""), vorlage);
+        assertEquals(List.of(), ohneTitel.klagen(), "bekommen: " + ohneTitel.klagen());
+        assertEquals("{name}", ohneTitel.buch().wortlaut(KosmetikSatz.ANZEIGE_TABLISTE),
+                "mit {name} gilt die eigene Zeile, auch ohne Titel");
+    }
 }

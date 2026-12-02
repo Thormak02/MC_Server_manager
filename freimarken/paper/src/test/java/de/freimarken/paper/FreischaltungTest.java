@@ -151,6 +151,27 @@ class FreischaltungTest {
     }
 
     @Test
+    @DisplayName("6b - ein LinkageError NACH dem Beleg ist BELEG_OHNE_GOLD und kein Wurf")
+    void linkageErrorNachDemBeleg() {
+        // Fiele der Error aus der Regel heraus, meldete der Zweig im Plugin "NICHTS
+        // freigeschaltet" - und der Beleg stuende, ohne Nachbuchzeile.
+        Goldkasse unladbar = new Goldkasse(new Kassenattrappe(0L) {
+            @Override
+            public void gutschreiben(UUID spieler, long betrag, Buchungsgrund grund) {
+                throw new NoClassDefFoundError("Probe");
+            }
+        });
+
+        Freischaltung.Ergebnis ergebnis = Freischaltung.gold(ablage, unladbar,
+                wer -> true, BESTELLUNG, ANNA.toString(), 55L, MITTAGS);
+
+        assertEquals(Freischaltung.Ausgang.BELEG_OHNE_GOLD, ergebnis.ausgang());
+        assertTrue(ergebnis.stoerung() instanceof NoClassDefFoundError,
+                "die Ursache geht mit - fuer das Protokoll");
+        assertTrue(ablage.beleg(BESTELLUNG).isPresent(), "der Beleg STEHT");
+    }
+
+    @Test
     @DisplayName("7 - das BELEGEN wirft: der Wurf geht weiter, und es ist nichts gebucht")
     void belegenWirft() {
         // DIE ANDERE RICHTUNG DER REIHENFOLGE: Buchte die Regel zuerst und belegte

@@ -12,9 +12,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslatableComponent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -213,5 +220,95 @@ class SpracheTest {
         Sprachbuch luecke = Sprachprobe.buch(List.of(fremd), "probe.anderes", "da");
 
         assertThrows(IllegalStateException.class, () -> luecke.wortlaut(fremd));
+    }
+
+    // ------------------------------------------ Stuecke einsetzen [Plan 15 Zeile 18a]
+
+    /** Ein Probesatz fuer die Chatzeile - mit Farbe um den ganzen Wortlaut. */
+    private static Sprache chatsprache(String wortlaut) {
+        Satz satz = satzZu("probe.chat", "titel", "name", "nachricht");
+        return new Sprache(new Sprachstand(Sprachprobe.buch(List.of(satz), "probe.chat",
+                wortlaut)));
+    }
+
+    /** Ob irgendwo im Baum ein Stueck diese Bedingung erfuellt. */
+    private static boolean irgendwo(Component knoten, Predicate<Component> frage) {
+        if (frage.test(knoten)) {
+            return true;
+        }
+        for (Component kind : knoten.children()) {
+            if (irgendwo(kind, frage)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
+    @DisplayName("29e - eingesetzte Stuecke bleiben ganz: Hinweis, Einfuegen und Uebersetzung")
+    void stueckeBleibenGanz() {
+        // Der Name im Chat traegt den Hinweis beim Ueberfahren und das Einfuegen per
+        // Klick, und ein Stueck kann eine UEBERSETZUNG sein (ein Gegenstand, den jemand
+        // im Chat zeigt). Das Zerlegen in Textstuecke, das sprache.bau macht, liesse
+        // jede Uebersetzung fallen - darum geht zeileMitTeilen ohne es.
+        Satz satz = satzZu("probe.chat", "titel", "name", "nachricht");
+        Sprache sprache = chatsprache("<gray>{titel}\\<{name}> {nachricht}</gray>");
+        Component name = Component.text("Anna", NamedTextColor.GOLD)
+                .hoverEvent(HoverEvent.showText(Component.text("Anna")))
+                .insertion("Anna");
+        Component nachricht = Component.text("Schau: ")
+                .append(Component.translatable("block.minecraft.stone"));
+
+        Component zeile = sprache.zeileMitTeilen(satz, Map.of("titel", Component.empty(),
+                "name", name, "nachricht", nachricht));
+
+        assertTrue(irgendwo(zeile, teil -> "Anna".equals(teil.insertion())
+                        && teil.hoverEvent() != null
+                        && NamedTextColor.GOLD.equals(teil.color())),
+                "der Name kam ohne Farbe, Hinweis oder Einfuegen an");
+        assertTrue(irgendwo(zeile, teil -> teil instanceof TranslatableComponent uebersetzt
+                        && uebersetzt.key().equals("block.minecraft.stone")),
+                "die Uebersetzung in der Nachricht ist verschwunden");
+        assertTrue(Sprachprobe.nurText(zeile).startsWith("<Anna> Schau: "),
+                "der Wortlaut drumherum: " + Sprachprobe.nurText(zeile));
+    }
+
+    @Test
+    @DisplayName("29f - ein Spielertext bleibt Text: Tags und Marken darin wirken nicht")
+    void spielertextBleibtText() {
+        Satz satz = satzZu("probe.chat", "titel", "name", "nachricht");
+        Sprache sprache = chatsprache("{titel}\\<{name}> {nachricht}");
+        String getippt = "<b>fett</b> <red>rot {name} {nachricht}";
+
+        Component zeile = sprache.zeileMitTeilen(satz, Map.of("titel", Component.empty(),
+                "name", Component.text("Anna"), "nachricht", Component.text(getippt)));
+
+        assertEquals("<Anna> " + getippt, Sprachprobe.nurText(zeile));
+        assertFalse(irgendwo(zeile, teil -> teil.hasDecoration(TextDecoration.BOLD)),
+                "ein <b> aus dem Chat wurde fett");
+        assertFalse(irgendwo(zeile, teil -> NamedTextColor.RED.equals(teil.color())),
+                "ein <red> aus dem Chat wurde rot");
+    }
+
+    @Test
+    @DisplayName("29g - eine Umbruchmarke wirft, und ein fehlendes Stueck wirft")
+    void mehrzeiligUndFehlendWerfen() {
+        Satz satz = satzZu("probe.chat", "titel", "name", "nachricht");
+        Map<String, Component> alle = Map.of("titel", Component.empty(),
+                "name", Component.text("Anna"), "nachricht", Component.text("Hallo"));
+
+        IllegalStateException zwei = assertThrows(IllegalStateException.class,
+                () -> chatsprache("{titel}\n\\<{name}> {nachricht}")
+                        .zeileMitTeilen(satz, alle));
+        assertTrue(zwei.getMessage().contains("probe.chat"), zwei.getMessage());
+
+        IllegalStateException fehlt = assertThrows(IllegalStateException.class,
+                () -> chatsprache("{titel}\\<{name}> {nachricht}").zeileMitTeilen(satz,
+                        Map.of("titel", Component.empty(), "name", Component.text("Anna"))));
+        assertTrue(fehlt.getMessage().contains("{nachricht}"), fehlt.getMessage());
+
+        // DIE GEGENRICHTUNG: Mit allen Stuecken und einer Zeile geht es.
+        assertEquals("<Anna> Hallo", Sprachprobe.nurText(
+                chatsprache("{titel}\\<{name}> {nachricht}").zeileMitTeilen(satz, alle)));
     }
 }

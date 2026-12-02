@@ -73,7 +73,10 @@ public final class Muenzhaus {
          */
         BEREIT,
 
-        /** Es gibt kein Muenzhaus - der Schalter ist aus oder der Katalog ist leer. */
+        /**
+         * Es gibt kein Muenzhaus - der Schalter ist aus, oder Katalog UND Kosmetik sind
+         * leer (siehe {@link Muenzwerte#greift}).
+         */
         AUS,
 
         /** Diesen Posten kennt der Katalog nicht. */
@@ -414,5 +417,24 @@ public final class Muenzhaus {
             fehlt += Math.max(0, zeile.getValue() - angekommen);
         }
         return fehlt;
+    }
+
+    /**
+     * Die Goldkasse dieses Hauses - fuer das {@link Kosmetikhaus} und fuer niemanden sonst.
+     *
+     * <p>Paketweit und nicht oeffentlich: Das Kosmetikhaus wird aus DIESEM Haus gebaut und
+     * nimmt dessen Kasse. Eine zweite Goldkasse fuer die Kosmetik waere ein zweites Konto
+     * in derselben Waehrung; so kann es sie gar nicht geben.
+     */
+    Goldkasse gold() {
+        return gold;
+    }
+
+    /**
+     * Woran dieses Haus eine Bedingung misst - aus demselben Grund paketweit wie
+     * {@link #gold()}: Ein Titel und ein Kuerbishut sollen an derselben Messung haengen.
+     */
+    Bedingungsmessung messung() {
+        return messung;
     }
 }

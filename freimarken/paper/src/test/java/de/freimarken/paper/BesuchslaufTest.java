@@ -9,6 +9,7 @@ import de.freimarken.kern.Lagerattrappe;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.SpeicherGrundstuecke;
 import de.freimarken.kern.SpeicherKasse;
+import de.freimarken.kern.SpeicherKosmetik;
 import de.freimarken.kern.Stadtkasse;
 import de.freimarken.kern.Warpverzeichnis;
 import de.freimarken.kern.Wirtschaftsstand;
@@ -88,7 +89,7 @@ class BesuchslaufTest {
         buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
                 new SpeicherKasse(10_000_000L), new Stadtkasse(new SpeicherKasse(0L)),
                 Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
-                wirtschaft);
+                wirtschaft, new SpeicherKosmetik());
         buch.gibGrundstuecke(new SpeicherGrundstuecke());
         lauf = new Besuchslauf(buch, uhr, wirtschaft,
                 Sprachprobe.spracheAusDemJar(), protokoll);

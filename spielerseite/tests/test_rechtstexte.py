@@ -18,11 +18,12 @@ import pytest
 from spielerseite import abzeichen as AB
 from spielerseite import ranglisten as R
 from spielerseite import rechtstexte as RT
+from spielerseite import shop as S
 from spielerseite import staedte as ST
 from spielerseite.datenbank import SATZ_NICHT_ERREICHBAR, DatenFehler
 from spielerseite.tests.hilfen import SPIELER_A, SPIELER_B, START, baue, hinweise, naiv, verknuepfe
-from spielerseite.tests.shophilfen import (BETREIBER_MAIL, EINSTELLUNGEN, FASSUNG, gib_frei,
-                                           rechtsordner)
+from spielerseite.tests.shophilfen import (BETREIBER_MAIL, EINSTELLUNGEN, FASSUNG, bestellung,
+                                           gib_frei, rechtsordner, tafel)
 
 SEITEN = {"/agb": "agb.txt", "/widerruf": "widerruf.txt",
           "/widerruf/formular": "widerrufsformular.txt"}
@@ -109,6 +110,148 @@ def test_ohne_datei_ein_satz_und_ohne_datenbank_kein_text(tmp_path, monkeypatch)
     assert antwort.status_code == 200 and hinweise(antwort.text) == [SATZ_NICHT_ERREICHBAR]
 
 
+# --- ?fassung= aus den Kästchen der Übersicht (Punkt 12) ---------------------------------------
+
+ALT = FASSUNG
+NEU = "2027-01-15"
+# Eine Fassung mit Ordner und Dateien, die NICHT in der Tafel steht.
+NICHT_FREIGEGEBEN = "2027-06-01"
+ERSETZT = "Diese Fassung gilt für neue Bestellungen nicht mehr"
+# Der neutrale Satz für eine freigegebene Fassung, unter der nie bestellt wurde (g3-F1).
+NICHT_GELTEND = "Diese Fassung gilt derzeit nicht für neue Bestellungen."
+
+
+def _zwei_fassungen(tmp_path, monkeypatch, *, geltend: str, bestellt: tuple[str, ...] = ()):
+    """ALT und NEU freigegeben, ``geltend`` in den Einstellungen; unter jeder Fassung aus
+    ``bestellt`` liegt eine Bestellung - die gab es nur, solange sie galt."""
+    ordner = rechtsordner(tmp_path, fassungen=(ALT, NEU, NICHT_FREIGEGEBEN))
+    for name in (ALT, NEU, NICHT_FREIGEGEBEN):
+        for datei in RT.DATEIEN:
+            (ordner / name / datei).write_text(
+                "## Text\n\nWortlaut der Fassung " + name + " in " + datei + ".\n",
+                encoding="utf-8", newline=chr(10))
+    monkeypatch.setattr(RT, "FREIGEGEBEN", {n: tafel(ordner, n) for n in (ALT, NEU)})
+    a = baue(recht_ordner=ordner, zwischenspeicher_sekunden=60)
+    a.quelle.eigen.lege("shop_einstellungen", {**EINSTELLUNGEN, "fassung": geltend})
+    for i, name in enumerate(bestellt):
+        a.quelle.eigen.lege("bestellungen", bestellung("FM-BESTELL" + str(i), SPIELER_A,
+                                                       fassung=name))
+    return a, ordner
+
+
+def _fassung_gefragt(a) -> list:
+    return [z for z in a.quelle.aufrufe if z[1] == S.EIGEN_GELTENDE_FASSUNG]
+
+
+def _bestellt_gefragt(a) -> list:
+    return [z for z in a.quelle.aufrufe if z[1] == S.EIGEN_UNTER_FASSUNG_BESTELLT]
+
+
+def _wechsle(a, fassung: str) -> None:
+    a.quelle.eigen.schreibe("UPDATE shop_einstellungen SET fassung = :fassung "
+                            "WHERE schluessel = 'shop'", {"fassung": fassung})
+
+
+def _hinweise(html: str) -> list[str]:
+    return [satz for satz in (ERSETZT, NICHT_GELTEND) if satz in html]
+
+
+@pytest.mark.parametrize("pfad", sorted(SEITEN))
+def test_eine_ersetzte_fassung_erscheint_mit_hinweis(tmp_path, monkeypatch, pfad):
+    """Entscheidung 01.12.2026: Mit ?fassung= zeigt die Seite genau diese Fassung, auch eine
+    ersetzte - dann mit dem Hinweis, dass sie für neue Bestellungen nicht mehr gilt. Unter
+    ALT wurde bestellt, sie hat also gegolten. Gegenrichtung: die geltende ohne Hinweis und
+    ohne Frage je Fassung (sie steht in den Einstellungen), ohne Parameter wie bisher."""
+    a, _ = _zwei_fassungen(tmp_path, monkeypatch, geltend=NEU, bestellt=(ALT,))
+    datei = SEITEN[pfad]
+    alt = a.client.get(pfad, params={"fassung": ALT})
+    assert alt.status_code == 200
+    assert "Wortlaut der Fassung " + ALT + " in " + datei in alt.text
+    assert "Fassung " + ALT in alt.text and BANNER not in alt.text
+    assert _hinweise(alt.text) == [ERSETZT]
+    assert "Wortlaut der Fassung " + NEU not in alt.text
+    for antwort in (a.client.get(pfad, params={"fassung": NEU}), a.client.get(pfad)):
+        assert "Wortlaut der Fassung " + NEU + " in " + datei in antwort.text
+        assert _hinweise(antwort.text) == [] and BANNER not in antwort.text
+    assert [z[2] for z in _fassung_gefragt(a)] == [{"fassung": ALT}]
+    assert [z[2] for z in _bestellt_gefragt(a)] == [{"fassung": ALT}]
+
+
+def test_eine_nie_geltende_fassung_heisst_nicht_ersetzt(tmp_path, monkeypatch):
+    """g3-F1, Lage a: NEU ist freigegeben und liegt auf dem Server, der Betreiber hat sie im
+    Manager noch nicht gewählt. Ihr Name steht im öffentlichen Repo - /agb?fassung=NEU zeigt
+    sie, aber nicht mit "gilt nicht mehr ... für Bestellungen, die unter ihr geschlossen
+    wurden": Unter ihr wurde nie bestellt. Sie bekommt den neutralen Satz."""
+    a, _ = _zwei_fassungen(tmp_path, monkeypatch, geltend=ALT, bestellt=(ALT,))
+
+    html = a.client.get("/agb", params={"fassung": NEU}).text
+
+    assert "Wortlaut der Fassung " + NEU + " in agb.txt" in html
+    assert _hinweise(html) == [NICHT_GELTEND]
+    assert 'Die aktuelle steht unter <a href="/agb">' in html
+
+
+def test_vor_dem_wechsel_gefragt_dann_gewechselt_kein_falscher_hinweis(tmp_path, monkeypatch):
+    """g3-F1, Lage b: Der Betreiber sieht sich NEU unter /agb?fassung=NEU an und wählt sie
+    binnen einer Frist. Die Antwort je Fassung ("gilt nicht") liegt dann noch im
+    Zwischenspeicher, wenn /agb ohne Parameter schon NEU zeigt. Entschieden wird je Anfrage
+    gegen die geltende Fassung derselben Einstellungen: Die Links der Kästchen zeigen NEU
+    ohne Hinweis, sobald die Seite NEU als geltende kennt - nicht erst nach der zweiten
+    Frist. Ohne Wechsel: ALT bleibt ohne Hinweis."""
+    a, _ = _zwei_fassungen(tmp_path, monkeypatch, geltend=ALT, bestellt=(ALT,))
+    assert "Wortlaut der Fassung " + ALT in a.client.get("/agb").text      # t=0
+    a.uhr.vor(seconds=50)
+    assert _hinweise(a.client.get("/agb", params={"fassung": NEU}).text) == [NICHT_GELTEND]
+    _wechsle(a, NEU)
+    a.uhr.vor(seconds=11)
+    assert "Wortlaut der Fassung " + NEU in a.client.get("/agb").text      # t=61, frisch
+    a.uhr.vor(seconds=9)
+
+    html = a.client.get("/agb", params={"fassung": NEU}).text               # t=70
+
+    assert "Wortlaut der Fassung " + NEU + " in agb.txt" in html
+    assert _hinweise(html) == []
+    assert _hinweise(a.client.get("/agb", params={"fassung": ALT}).text) == [ERSETZT]
+
+
+def test_der_rueckwechsel_zeigt_die_neuere_als_ersetzt(tmp_path, monkeypatch):
+    """g3-F1, Rückwechsel B->A: NEU galt (unter ihr wurde bestellt), der Betreiber kehrt zu
+    ALT zurück. Danach ist ALT ohne Hinweis - auch wenn "ALT gilt nicht" von vor dem Wechsel
+    noch je Fassung gemerkt ist -, und NEU heißt ersetzt, obwohl sie in der Tafel nach ALT
+    steht und ihr Name das spätere Datum trägt."""
+    a, _ = _zwei_fassungen(tmp_path, monkeypatch, geltend=NEU, bestellt=(ALT, NEU))
+    assert "Wortlaut der Fassung " + NEU in a.client.get("/agb").text      # t=0
+    a.uhr.vor(seconds=50)
+    assert _hinweise(a.client.get("/agb", params={"fassung": ALT}).text) == [ERSETZT]
+    _wechsle(a, ALT)
+    a.uhr.vor(seconds=11)
+    assert "Wortlaut der Fassung " + ALT in a.client.get("/agb").text      # t=61, frisch
+    a.uhr.vor(seconds=9)
+
+    assert _hinweise(a.client.get("/agb", params={"fassung": ALT}).text) == []
+    assert _hinweise(a.client.get("/agb", params={"fassung": NEU}).text) == [ERSETZT]
+
+
+@pytest.mark.parametrize("wert", ["entwurf", "../" + NEU, NEU + "/../entwurf", NEU.upper() + "X",
+                                  "2099-01-01", NICHT_FREIGEGEBEN, "x" * 40, "verdorben"])
+def test_ein_ungueltiger_wert_zeigt_die_geltende(tmp_path, monkeypatch, wert):
+    """Ein unbekannter oder ungültiger Wert ist kein Fehler: Die Seite zeigt die geltende
+    Fassung und fragt die Datenbank nicht nach ihm - kein Schlüssel im Zwischenspeicher,
+    kein Pfad aus dem Parameter. "verdorben": freigegeben, aber eine Datei geändert."""
+    a, ordner = _zwei_fassungen(tmp_path, monkeypatch, geltend=ALT)
+    if wert == "verdorben":
+        (ordner / NEU / "agb.txt").write_text("nachträglich", encoding="utf-8")
+        wert = NEU
+    antwort = a.client.get("/agb", params={"fassung": wert})
+    assert antwort.status_code == 200
+    assert "Wortlaut der Fassung " + ALT + " in agb.txt" in antwort.text
+    assert "Fassung " + ALT in antwort.text
+    for fremd in ("ENTWURF", BANNER, ERSETZT, NICHT_GELTEND, "nachträglich",
+                  "Wortlaut der Fassung " + NEU, "Wortlaut der Fassung " + NICHT_FREIGEGEBEN):
+        assert fremd not in antwort.text, fremd
+    assert _fassung_gefragt(a) == [] and _bestellt_gefragt(a) == []
+
+
 def test_lies_nimmt_nur_bekannte_dateien_und_geltende_fassungen(tmp_path, monkeypatch):
     ordner = rechtsordner(tmp_path)
     assert RT.lies(ordner, RT.ENTWURF, "agb.txt").startswith("ENTWURF")
@@ -169,6 +312,36 @@ def test_jede_freigegebene_fassung_liegt_unveraendert_und_ohne_pruefzeile():
     maengel = [m for fassung in RT.FREIGEGEBEN
                for m in _maengel_der_freigabe(ECHTER_ORDNER, fassung)]
     assert maengel == []
+
+
+def test_die_tafel_ist_die_datei_neben_den_texten():
+    """Punkt 17: Die Tafel steht in recht/freigaben.json - dieselbe Datei liest der
+    Manager. Sie liegt fest im Repo und zieht nicht mit FMS_RECHT_ORDNER um."""
+    assert RT.PFAD_FREIGABEN == ECHTER_ORDNER / "freigaben.json"
+    assert RT.FREIGEGEBEN == RT.lies_freigaben(ECHTER_ORDNER / "freigaben.json")
+    assert set(RT.FREIGEGEBEN) == {"2026-11-30"}
+
+
+def test_eine_fehlende_oder_verdorbene_tafel_gibt_keine_fassung_frei(tmp_path):
+    """Fehlt die Datei oder hat ein Eintrag nicht die Form (Datei -> 64 Hexzeichen), gilt
+    er nicht - der Shop bleibt zu, statt mit einer halben Tafel zu öffnen."""
+    assert RT.lies_freigaben(tmp_path / "fehlt.json") == {}
+    kaputt = tmp_path / "kaputt.json"
+    kaputt.write_text("{nicht json", encoding="utf-8")
+    assert RT.lies_freigaben(kaputt) == {}
+    gut = {d: "a" * 64 for d in RT.DATEIEN}
+    tafel = tmp_path / "freigaben.json"
+    tafel.write_text(
+        '{"fassungen": {"2026-12-01": ' + _als_json(gut) + ', "2026-12-02": '
+        + _als_json({**gut, "agb.txt": "A" * 64}) + ', "2026-12-03": "kein Eintrag"}}',
+        encoding="utf-8")
+    assert RT.lies_freigaben(tafel) == {"2026-12-01": gut}
+
+
+def _als_json(werte: dict) -> str:
+    import json
+
+    return json.dumps(werte)
 
 
 def test_der_echte_entwurf_waere_keine_freigabe(tmp_path, monkeypatch):

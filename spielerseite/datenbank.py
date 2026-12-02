@@ -58,6 +58,7 @@ ERNEUERN_NACH = 1800
 SATZ_NICHT_ERREICHBAR = ("Die Spieldaten sind gerade nicht erreichbar – versuch es in "
                          "ein paar Minuten noch einmal.")
 SATZ_NUR_LESEN = "Dieser Zugang liest nur – geschrieben wird im Spiel, nicht hier."
+SATZ_GLEICHZEITIG = "Gerade kam zu viel gleichzeitig an – bitte versuch es noch einmal."
 
 # SELECT am Anfang, danach Zwischenraum: "SELECTX", "/* */ DELETE" und "WITH ..." gehen
 # nicht durch.
@@ -65,6 +66,9 @@ MUSTER_SELECT = re.compile(r"^SELECT\s", re.IGNORECASE)
 
 # MariaDB-Fehlernummer für einen doppelten Schlüssel.
 DOPPELTER_SCHLUESSEL = 1062
+# MariaDB-Fehlernummer für einen Deadlock: InnoDB hat die verlierende Transaktion GANZ
+# zurückgerollt.
+DEADLOCK = 1213
 
 
 class DatenFehler(Exception):
@@ -220,19 +224,34 @@ class Datenquelle:
         return self._lies(eigen, gesaeubert, werte, grenze, nur_lesen=False)
 
     def schreibe_eigen(self, sql: str, werte: dict[str, Any] | None = None) -> int:
-        """Ein schreibender Satz im EIGENEN Schema. Gibt die Zahl der Zeilen."""
+        """Ein schreibender Satz im EIGENEN Schema. Gibt die Zahl der Zeilen.
+
+        EIN DEADLOCK (1213) WIRD EINMAL WIEDERHOLT: Der Satz ist eine eigene Transaktion,
+        und InnoDB hat die verlierende ganz zurückgerollt - der zweite Versuch schreibt
+        nichts doppelt, und der Anlegesatz einer Bestellung trägt seine Nummer. Scheitert
+        auch er, kommt ``SATZ_GLEICHZEITIG`` statt "nicht erreichbar": Die Datenbank ist
+        da, sie hatte nur zu viel zugleich.
+        """
         _, eigen = self._zugaenge()
         self._sorge_fuer_tabellen(eigen)
         engine = self._engine(eigen, nur_lesen=False)
-        try:
-            with engine.begin() as verbindung:
-                return verbindung.execute(text(sql), dict(werte or {})).rowcount
-        except IntegrityError as fehler:
-            if fehlernummer(fehler) == DOPPELTER_SCHLUESSEL:
-                raise Doppelt(SATZ_NICHT_ERREICHBAR, "doppelter Schluessel") from fehler
-            raise DatenFehler(SATZ_NICHT_ERREICHBAR, genauer_satz(fehler, eigen)) from fehler
-        except Exception as fehler:  # noqa: BLE001 - jede Störung wird ein Satz
-            raise DatenFehler(SATZ_NICHT_ERREICHBAR, genauer_satz(fehler, eigen)) from fehler
+        for versuch in (1, 2):
+            try:
+                with engine.begin() as verbindung:
+                    return verbindung.execute(text(sql), dict(werte or {})).rowcount
+            except IntegrityError as fehler:
+                if fehlernummer(fehler) == DOPPELTER_SCHLUESSEL:
+                    raise Doppelt(SATZ_NICHT_ERREICHBAR, "doppelter Schluessel") from fehler
+                raise DatenFehler(SATZ_NICHT_ERREICHBAR, genauer_satz(fehler, eigen)) from fehler
+            except Exception as fehler:  # noqa: BLE001 - jede Störung wird ein Satz
+                if fehlernummer(fehler) != DEADLOCK:
+                    raise DatenFehler(SATZ_NICHT_ERREICHBAR,
+                                      genauer_satz(fehler, eigen)) from fehler
+                if versuch == 2:
+                    raise DatenFehler(SATZ_GLEICHZEITIG, genauer_satz(fehler, eigen)) from fehler
+                log.info("Deadlock beim Schreiben, ein zweiter Versuch: %s",
+                         genauer_satz(fehler, eigen))
+        raise AssertionError("nach dem zweiten Versuch kehrt die Schleife nie zurueck")
 
     def richte_ein(self) -> None:
         """Legt die eigenen Tabellen jetzt an - beim Start; scheitert es, später erneut."""

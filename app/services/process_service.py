@@ -1593,6 +1593,15 @@ def start_server(
         except Exception:  # noqa: BLE001
             pass
 
+        # Die Karte (BlueMap) eines Freimarken-Servers: fehlt sie, kommt sie jetzt von
+        # Modrinth (geheftete Fassung), und ihre Dateien werden gesetzt - der Server ist aus.
+        try:
+            from app.services import bluemap_service
+
+            bluemap_service.vor_dem_start(db, server)
+        except Exception:  # noqa: BLE001
+            pass
+
         # Gateway-Netzwerk: Server transfer-bereit machen (accept-transfers=true), damit
         # eine Transfer-Lobby (1.20.5+) Spieler direkt hierher schicken kann. Harmlos
         # fuer aeltere Versionen (unbekannte Property wird ignoriert).
@@ -1953,6 +1962,31 @@ SUPER_ADMIN_ZWEIGE: dict[str, dict[str, str]] = {
 # Abschriften laufen auseinander, und dann ist ein Weg offen, den niemand sucht.
 SUPER_ADMIN_ZWEIGE["fm"] = SUPER_ADMIN_ZWEIGE["freimarken"]
 
+# GANZE WURZELN, die Sache des Super-Admins sind [01.12.2026, Entscheidung des
+# Betreibers].
+#
+# LuckPerms vergibt BELIEBIGE Rechte: "lp user <sich> permission set * true" oder
+# "... set freimarken.besitz true" ist genau die Vollmacht, die die Zweige oben
+# schuetzen. Bis zu diesem Tag stand lp in keiner Liste - ein Moderator mit blossem
+# Neustartrecht gab sich ueber die Konsole jedes Recht. Gesperrt ist die GANZE Wurzel,
+# auch das Lesen (info, permission check): eine Ausnahme fuer lesende Zweige waere mehr
+# Bau und weniger dicht.
+#
+# Alle Namen, unter denen LuckPerms sich anmeldet: luckperms und die Zweitnamen lp, perm,
+# perms, permission, permissions. Den Namensraum (luckperms:lp) schneidet
+# _befehl_wortfolge ab.
+#
+# EINE EIGENE TAFEL und keine Eintraege in SUPER_ADMIN_ZWEIGE: Dort ist jeder Schluessel
+# eine Wurzel des Freimarken-Plugins, und test_die_tafel_sitzt_an_den_echten_wurzeln
+# liest das im Quelltext des Plugins nach.
+#
+# Der Manager selbst sendet lp-Zeilen nur mit der Kennung des Super-Admins, der eine
+# Zahlung bestaetigt hat (shop_takt_service._sende) - fuer ihn aendert sich nichts.
+_GRUND_LUCKPERMS = "vergibt ueber LuckPerms beliebige Rechte - auch freimarken.besitz -"
+SUPER_ADMIN_WURZELN: dict[str, str] = {
+    name: _GRUND_LUCKPERMS
+    for name in ("luckperms", "lp", "perm", "perms", "permission", "permissions")}
+
 
 # Dateien im Serverhauptordner, die Minecraft beim Start liest. Wer sie schreibt, tut
 # dasselbe wie mit dem Konsolenbefehl daneben - nur dauerhaft und ueber einen Neustart
@@ -2020,10 +2054,14 @@ def _befehl_wortfolge(command: str) -> list[str]:
     Minecraft nimmt ``/op X``, ``op X`` und auf Paper auch ``minecraft:op X`` - alle drei
     sind dieselbe Tat. Ohne das Abschneiden des Namensraums waere die Sperre mit einem
     Praefix umgehbar.
+
+    Der Schraegstrich faellt an JEDEM Wort, nicht nur am ersten: Ein weitergereichter
+    Befehl (``sudo X /op Y``, ``sudo X c:/op Y`` - ein Chat mit "/" ist wieder ein
+    Befehl) beginnt mitten in der Zeile, und die Sperre fragt ihn dort.
     """
     roh = (command or "").strip().lstrip("/")
     teile = roh.split()
-    return [t.split(":")[-1].lower() for t in teile]
+    return [t.split(":")[-1].lstrip("/").lower() for t in teile]
 
 
 # Befehle, die hinter ``run`` einen weiteren Befehl ausfuehren. Gezaehlt am Paper-Jar
@@ -2034,6 +2072,29 @@ def _befehl_wortfolge(command: str) -> list[str]:
 # Quelle: An der Konsole ist der Absender danach weiter die Konsole.
 _WEITERLEITER = frozenset({"execute", "return"})
 
+# Befehle von PLUGINS, die einen weiteren Befehl ausfuehren - als ein Spieler. Der Wert
+# ist die Stelle, an der der weitergereichte Befehl beginnt [01.12.2026, Punkt 26]:
+#
+#   sudo <spieler> <befehl ...>        EssentialsX, Zweitname esudo
+#   cmi sudo <spieler> <befehl ...>    CMI
+#
+# "sudo Owner op Me" laesst den Spieler Owner "op Me" ausfuehren, und ist er Operator,
+# wirkt es. Bis zu diesem Tag sah die Sperre nur Wort 1 und 2 und liess die Zeile durch.
+# Der weitergereichte Befehl wird mit DERSELBEN Regel geprueft, auch wenn er wieder
+# weiterreicht ("sudo X execute as @a run op Y", "sudo X sudo Y op Z"). EssentialsX
+# liest "c:" davor als Chatnachricht, und ein Chat mit "/" ist wieder ein Befehl - das
+# "c:" faellt mit dem Namensraum, der Schraegstrich in _befehl_wortfolge. Eine
+# Chatnachricht "c:op leute" wird dabei wie "op leute" gelesen; lieber eine Zeile zu
+# viel abgewiesen als eine zu wenig.
+#
+# Weiterleiter von Plugins, die hier nicht stehen, sieht die Sperre nicht - dieselbe
+# blinde Stelle wie eine Datapack-Funktion.
+_PLUGIN_WEITERLEITER: dict[tuple[str, ...], int] = {
+    ("sudo",): 2,
+    ("esudo",): 2,
+    ("cmi", "sudo"): 3,
+}
+
 
 def stufe_fuer_befehl(command: str) -> tuple[str, str]:
     """Welche Stufe dieser Befehl verlangt und warum. Rueckgabe: ("", "") heisst: keine.
@@ -2041,21 +2102,29 @@ def stufe_fuer_befehl(command: str) -> tuple[str, str]:
     Geprueft wird das erste Wort UND, wenn es ein Weiterleiter ist (``_WEITERLEITER``:
     ``execute`` und ``return``), die Stelle hinter JEDEM ``run`` - damit weder
     ``execute as @a run op X`` noch ``return run op X`` an der Sperre vorbeikommt,
-    auch nicht verschachtelt (``return run execute as @a run op X``). Der Namensraum
-    (``minecraft:return``) ist da schon abgeschnitten. Was NICHT erkannt wird: ein
-    Befehl, der ueber eine Datapack-Funktion ausgefuehrt wird (``function ns:tut_was``);
-    dort steht der eigentliche Befehl in einer Datei und ist von hier aus nicht sichtbar.
+    auch nicht verschachtelt (``return run execute as @a run op X``). Ebenso die Stelle,
+    an der ein Plugin-Weiterleiter (``_PLUGIN_WEITERLEITER``: ``sudo X op Y``) seinen
+    Befehl beginnen laesst - mit derselben Regel, also auch dort wieder Weiterleiter.
+    Der Namensraum (``minecraft:return``) ist da schon abgeschnitten. Was NICHT erkannt
+    wird: ein Befehl, der ueber eine Datapack-Funktion ausgefuehrt wird
+    (``function ns:tut_was``) - dort steht der eigentliche Befehl in einer Datei und ist
+    von hier aus nicht sichtbar -, und der Weiterleiter eines Plugins, das in
+    ``_PLUGIN_WEITERLEITER`` fehlt.
 
     Zwei Stufen an EINER Stelle: ``STUFE_ADMIN`` fuer alles, was Rechte vergibt oder eine
-    Sperre aufhebt, ``STUFE_SUPER_ADMIN`` fuer Geld und Besitz. Die staerkere gewinnt -
-    geprueft wird sie zuerst, damit ein Befehl, der in beide Listen geriete, nicht
-    versehentlich die schwaechere Antwort bekommt.
+    Sperre aufhebt, ``STUFE_SUPER_ADMIN`` fuer Geld, Besitz und LuckPerms. Die staerkere
+    gewinnt - geprueft wird sie zuerst, damit ein Befehl, der in beide Listen geriete,
+    nicht versehentlich die schwaechere Antwort bekommt.
     """
     worte = _befehl_wortfolge(command)
     if not worte:
         return "", ""
 
     def _pruefe(wort: str, danach: str | None) -> tuple[str, str]:
+        grund_wurzel = SUPER_ADMIN_WURZELN.get(wort)
+        if grund_wurzel:
+            return STUFE_SUPER_ADMIN, (
+                f"'{wort}' {grund_wurzel} und ist Sache des Super-Admins.")
         zweige = SUPER_ADMIN_ZWEIGE.get(wort)
         grund_zweig = (zweige or {}).get(danach or "")
         if grund_zweig:
@@ -2071,35 +2140,47 @@ def stufe_fuer_befehl(command: str) -> tuple[str, str]:
                 "'whitelist off' oeffnet den Server fuer alle und ist Admin-Sache.")
         return "", ""
 
-    stufe, grund = _pruefe(worte[0], worte[1] if len(worte) > 1 else None)
-    if stufe:
-        return stufe, grund
-
-    # Hinter "run" nur dann suchen, wenn der Befehl mit einem Weiterleiter beginnt -
-    # nur die fuehren einen weiteren Befehl aus. Vorher wurde ueberall nach "run"
-    # gesucht, und damit war eine Chatnachricht wie "say wer will run op werden?"
-    # gesperrt, mit der irrefuehrenden Begruendung, sie vergebe Rechte. Bis zum
+    # Wo ein Befehl beginnt: am Anfang; hinter jedem "run", sobald davor ein
+    # Weiterleiter (execute, return) begonnen hat; und an der Stelle, die ein
+    # Plugin-Weiterleiter nennt. Hinter "run" wird nur dann gesucht - vorher wurde
+    # ueberall danach gesucht, und eine Chatnachricht wie "say wer will run op werden?"
+    # war gesperrt, mit der irrefuehrenden Begruendung, sie vergebe Rechte. Bis zum
     # 29.11.2026 stand hier nur "execute": "return run freimarken freischaltung ..."
     # ging damit als freier Befehl an die Konsole.
-    if worte[0] not in _WEITERLEITER:
-        return "", ""
+    #
+    # EIN Durchgang von links nach rechts: Jeder weitergereichte Befehl steht rechts von
+    # dem, der ihn weiterreicht. Ein rekursiver Abstieg je "run" verdoppelte bei einer
+    # Zeile aus lauter "execute run" die Arbeit mit jedem Paar - eine lange Zeile haette
+    # den Dienst angehalten.
+    anfang = [False] * len(worte)
+    anfang[0] = True
+    run_leitet_weiter = False
     for i, wort in enumerate(worte):
-        if wort == "run" and i + 1 < len(worte):
-            stufe, grund = _pruefe(worte[i + 1],
-                                   worte[i + 2] if i + 2 < len(worte) else None)
-            if stufe:
-                return stufe, grund
+        if run_leitet_weiter and wort == "run" and i + 1 < len(worte):
+            anfang[i + 1] = True
+        if not anfang[i]:
+            continue
+        stufe, grund = _pruefe(wort, worte[i + 1] if i + 1 < len(worte) else None)
+        if stufe:
+            return stufe, grund
+        if wort in _WEITERLEITER:
+            run_leitet_weiter = True
+        for folge, stelle in _PLUGIN_WEITERLEITER.items():
+            if tuple(worte[i:i + len(folge)]) == folge and i + stelle < len(worte):
+                anfang[i + stelle] = True
     return "", ""
 
 
 def braucht_admin(command: str) -> str:
     """Verlangt dieser Befehl eine erhoehte Stufe? Rueckgabe: der Grund, sonst "".
 
-    Die Frage, die vier Aufrufer stellen - der Dateieditor, der KI-Agent, der Zeitplan
-    und die Dateiregel daneben -, und sie lautet "darf das nicht jeder". WELCHE Stufe es
-    ist, beantwortet stufe_fuer_befehl; die Durchsetzung steht in
-    ``_darf_befehl``. Ein Aufrufer, der nur warnen will, braucht den Unterschied nicht,
-    und ihn hier zu verlangen hiesse, vier Stellen gleichzeitig zu aendern.
+    Die Frage der Dateiregel (``datei_braucht_admin``, ``whitelist_wird_abgeschaltet``),
+    und sie lautet "darf das nicht jeder". WELCHE Stufe es ist, beantwortet
+    stufe_fuer_befehl; ob DIESER Nutzer darf, beantwortet ``_darf_befehl``. Wer einen
+    Befehl vorab prueft, fragt dort und nicht hier - mit dem Grund allein und einer
+    eigenen Rollenabfrage fragten Zeitplan, KI-Agent und Zugriffsseite bis zum
+    01.12.2026 nur "Admin", waehrend die Durchsetzung fuer LuckPerms den Super-Admin
+    verlangt.
     """
     return stufe_fuer_befehl(command)[1]
 
@@ -2108,8 +2189,16 @@ def _darf_befehl(db: Session, user_id: int | None, command: str,
                 system_fallback: bool = True) -> str:
     """Darf dieser Nutzer diesen Befehl senden? Rueckgabe: Absage-Text, sonst "".
 
-    Geprueft wird hier, nicht in der Oberflaeche: sonst waere die Konsolenseite der Weg
-    an der Sperre vorbei, und der KI-Agent haette eine strengere Regel als ein Klick.
+    Die EINE Absage fuer einen Konsolenbefehl - Zeilenumbruch UND Rechte. Geprueft wird
+    hier, nicht in der Oberflaeche: sonst waere die Konsolenseite der Weg an der Sperre
+    vorbei, und der KI-Agent haette eine strengere Regel als ein Klick. Die
+    Vorpruefungen (Zeitplan beim Anlegen, Vorschlag des KI-Agenten, Zugriffsseite)
+    fragen DIESE Funktion mit ``system_fallback=False``, die Durchsetzung
+    (``send_console_command``) mit genau der Zeile, die sie schreibt - EINE Regel fuer
+    Vorpruefung und Durchsetzung, damit nichts angenommen wird, was spaeter scheitert.
+    Bis zum 01.12.2026 stand der Zeilenumbruch nur in der Durchsetzung: Ein Zeitplan-Job
+    aus "save-all", Umbruch, "op X" wurde angenommen und scheiterte bei jedem Lauf, und
+    der Agent legte ihn als moeglich vor (Gutachten r1 Fund 3).
 
     ``user_id is None`` bedeutet je nach Aufrufer Verschiedenes, deshalb
     ``system_fallback``:
@@ -2119,7 +2208,29 @@ def _darf_befehl(db: Session, user_id: int | None, command: str,
       Zeit vor der Spalte ``created_by_user_id``). Dann wird abgewiesen. Dass beides
       vorher dasselbe ``None`` war, war das Loch: ein Job mit ``op`` lief als "Manager
       selbst" und umging die Sperre vollstaendig.
+
+    Der Zeilenumbruch gilt fuer beide: Auch der Manager selbst sendet keine zwei Befehle
+    in einer Zeile (seine Neustartwarnung glaettet ``_send_server_message`` vorher).
     """
+    # EIN BEFEHL IST EINE ZEILE [Fund 22.11.2026].
+    #
+    # ``send_console_command`` schreibt ``normalized + "\n"`` auf stdin, und der
+    # Serverprozess liest seine Konsole ZEILENWEISE. Ein eingebetteter Umbruch ist damit
+    # ein zweiter Befehl - und den hat keine Pruefung gesehen: ``_befehl_wortfolge``
+    # zerlegt mit ``split()`` ueber jeden Leerraum und ``stufe_fuer_befehl`` beurteilt
+    # davon nur die ersten zwei Woerter. ``list\nop Spieler`` kam so an der Admin-Sperre
+    # vorbei, ``list\nfreimarken geld X 1000000`` an der Super-Admin-Stufe. Ein
+    # Wagenruecklauf allein zaehlt mit: Javas readLine beendet die Zeile auch dort.
+    #
+    # Der Riegel steht hier und nicht in der Zerlegung: Eine Zerlegung, die jede Zeile
+    # einzeln beurteilte, liesse die zweite Zeile trotzdem durch, wenn sie fuer sich
+    # erlaubt waere. Ein Formular fuer EINEN Befehl soll keine zwei senden. Gestutzt wird
+    # wie in ``send_console_command``: Ein Umbruch am Ende ist kein zweiter Befehl, der
+    # Lauf schneidet ihn ab, und die Vorpruefung darf nicht abweisen, was er sendet.
+    zeile = (command or "").strip()
+    if "\n" in zeile or "\r" in zeile:
+        return ("Ein Befehl ist eine Zeile: Diese Eingabe enthaelt einen Zeilenumbruch "
+                "und damit einen zweiten Befehl. Bitte jeden Befehl einzeln eingeben.")
     stufe, grund = stufe_fuer_befehl(command)
     if not stufe:
         return ""
@@ -2153,30 +2264,16 @@ def send_console_command(
     if not normalized:
         return False, "Leerer Befehl."
 
-    # EIN BEFEHL IST EINE ZEILE [Fund 22.11.2026].
-    #
-    # Weiter unten steht ``managed.process.stdin.write(normalized + "\n")``, und der
-    # Serverprozess liest seine Konsole ZEILENWEISE. Ein eingebetteter Umbruch ist damit
-    # ein zweiter Befehl - und den hat keine Pruefung gesehen: ``_befehl_wortfolge``
-    # zerlegt mit ``split()`` ueber jeden Leerraum und ``stufe_fuer_befehl`` beurteilt
-    # davon nur die ersten zwei Woerter. ``list\nop Spieler`` kam so an der Admin-Sperre
-    # vorbei, ``list\nfreimarken geld X 1000000`` an der Super-Admin-Stufe.
-    #
-    # Der Riegel steht HIER und nicht in der Zerlegung, und das ist die Stelle mit dem
-    # engsten Verbraucher: Wer die Zeile schreibt, entscheidet, was eine Zeile ist. Eine
-    # Zerlegung, die jede Zeile einzeln beurteilte, waere ein zweiter Riegel neben
-    # diesem - und sie liesse die zweite Zeile trotzdem durch, wenn sie fuer sich
-    # erlaubt waere. Ein Formular fuer EINEN Befehl soll keine zwei senden.
+    # EIN BEFEHL IST EINE ZEILE, und die Rechte: Beides beantwortet ``_darf_befehl`` -
+    # dieselbe Funktion, die die Vorpruefungen fragen, hier mit genau der Zeile, die
+    # unten auf stdin geht. Eine zweite Pruefung daneben gibt es mit Absicht nicht: Sie
+    # machte die eine unpruefbar (Gutachten r1 Fund 3, der Umbruch stand bis zum
+    # 01.12.2026 nur hier).
     #
     # Abgewiesen wird ueber denselben Weg wie eine fehlende Rolle, damit der Versuch im
     # Buch steht: Wer das probiert, probiert es nicht aus Versehen.
-    if "\n" in normalized or "\r" in normalized:
-        absage = ("Ein Befehl ist eine Zeile. Diese Eingabe enthaelt einen "
-                  "Zeilenumbruch und damit einen zweiten Befehl - gesendet wird "
-                  "nichts.")
-    else:
-        absage = _darf_befehl(db, initiated_by_user_id, normalized,
-                              system_fallback=system_fallback)
+    absage = _darf_befehl(db, initiated_by_user_id, normalized,
+                          system_fallback=system_fallback)
     if absage:
         audit_service.log_action(
             db, action="server.console_command_denied",

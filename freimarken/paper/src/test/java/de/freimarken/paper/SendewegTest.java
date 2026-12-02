@@ -346,6 +346,13 @@ class SendewegTest {
         for (Bedingungsart art : Bedingungsart.values()) {
             alle.add(Sprachschluessel.bedingung(art).pfad());
         }
+        // Die sieben Worte der KOSMETIKARTEN [Plan 15 Zeile 18a], ueber
+        // KosmetikSatz.artwort gewaehlt. Gedeckt sind sie in KosmetiktextTest, wo JEDE Art
+        // durch die echte Zeile der ausgelieferten Vorlage geht. Hier stehen sie, weil
+        // DIESE Probe die Liste der Ausnahmen fuehrt.
+        for (de.freimarken.kern.Kosmetikart art : de.freimarken.kern.Kosmetikart.values()) {
+            alle.add(KosmetikSatz.artwort(art).pfad());
+        }
         // VIERTE Familie seit Plan 7.4: die Saetze der Kistenshops. Sie werden ueber
         // Sprachschluessel.shopAnlage und .schildfehler gewaehlt, nicht namentlich
         // getippt. ABGEBAUT und KEIN_SHOP fehlen, weil shopAnlage fuer sie wirft - sie

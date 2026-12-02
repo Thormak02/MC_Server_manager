@@ -447,3 +447,18 @@ def test_console_reader_is_wired_to_the_protection():
     assert "global_access_service.erkenne_deop(line)" in quelle
     # In einem eigenen Thread, sonst haelt das Zurueck-Oppen den Konsolenleser an.
     assert 'name=f"mcsm-reop-{server_id}"' in quelle
+
+
+def test_der_lifespan_will_die_op_wache_weiter_starten(client, _keine_op_wache_im_hintergrund):
+    """Gegenrichtung zum Sicherheitsnetz der conftest: Im Betrieb startet der Lifespan die
+    Wache weiter - das Netz ersetzt nur den Faden, nicht den Aufruf."""
+    assert _keine_op_wache_im_hintergrund == ["starte_waechter"]
+
+
+def test_nach_dem_lifespan_laeuft_in_proben_keine_op_wache(client):
+    """Der Faden der Wache liefe bis zum Ende des ganzen Laufs und schickte einmal je
+    Minute ein op an das, was die gerade laufende Probe als Konsole eingesetzt hat
+    (02.12.2026, test_shop_takt). Nach dem Start durch diese client-Probe steht keiner."""
+    import threading
+
+    assert [f.name for f in threading.enumerate() if f.name == "mcsm-op-waechter"] == []

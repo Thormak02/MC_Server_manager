@@ -382,15 +382,48 @@ wechsel:
 
 # DAS MUENZHAUS - was es fuer Goldmark gibt (Plan 2.1: Bank und Waehrung).
 #
-# VERKAUFT WERDEN GEGENSTAENDE, und das ist die tragende Entscheidung dieses Katalogs.
-# Plan 8.3 nennt als Katalogware auch Partikel, Haustiere, Rangfarben, Heimatpunkte und
-# die Namensanzeige - und von all dem gibt es heute nichts. Ein Posten darauf waere echte
-# Goldmark fuer ein Recht, das niemand liest. Ein Gegenstand dagegen wirkt am Tag des
-# Kaufs: Er liegt danach im Rucksack, und Minecraft speichert Inventare.
+# ZWEI TEILE, EIN NAMENSRAUM. Der KATALOG verkauft Gegenstaende, die KOSMETIK (unten im
+# Unterabschnitt kosmetik:) Titel, Namens- und Chatfarben, Laufspuren, ein
+# Beitrittsfeuerwerk und Schmuck fuer Freistaedte. Gekauft wird beides mit demselben
+# Befehl, /mark muenzhaus kaufen und dem Namen - darum darf kein Name in beiden Teilen
+# stehen. Ein Kosmetikposten mit dem Namen eines Katalogpostens faellt beim Start weg, und
+# die Klage nennt beide Stellen. Haustiere, Rangfarben und weitere Heimatpunkte aus Plan
+# 8.3 gibt es weiterhin nicht: Ein Posten darauf waere echte Goldmark fuer ein Recht, das
+# niemand liest.
 #
-# WAS GEKAUFT IST, GEHOERT DEM SPIELER - wie jeder andere Gegenstand. Es kann in Lava
-# fallen, beim Sterben liegenbleiben oder verschenkt werden, und es gibt keinen Ersatz.
-# Dafuer ist jeder Posten beliebig oft zu kaufen; zwei Huete sind nun einmal zwei Huete.
+# KAUFEN, ANLEGEN, ABLEGEN: /mark muenzhaus kosmetik zeigt die Kosmetik, /mark muenzhaus
+# kaufen mit dem Namen kauft sie (wie den Katalog), /mark muenzhaus tragen und ablegen
+# legen sie an und ab. Titel, Namens- und Chatfarbe erscheinen sofort am Namen - im Chat,
+# in der Tabliste und ueber dem Kopf; wo genau, schaltest du unten unter anzeige:. Eine
+# Laufspur erscheint beim Gehen, ein Beitrittsfeuerwerk kurz nach dem Beitritt - in
+# welchen Welten und wie oft, steht unten unter laufspur: und feuerwerk:. Banner und
+# Kartenfarbe einer Freistadt erscheinen auf der Karte (BlueMap) - wie, steht unten unter
+# karte:; solange keine Karte sie zeigt (kein BlueMap, oder karte.an: false), sind sie
+# nicht zu kaufen.
+#
+# EIN GEGENSTAND GEHOERT DEM SPIELER - wie jeder andere. Er kann in Lava fallen, beim
+# Sterben liegenbleiben oder verschenkt werden, und es gibt keinen Ersatz. Dafuer ist
+# jeder Katalogposten beliebig oft zu kaufen; zwei Huete sind nun einmal zwei Huete.
+#
+# KOSMETIK IST BESITZ und wird je Posten einmal gekauft; danach legt der Spieler sie an
+# und ab. Was ein falscher Wert anrichtet: Ein unbrauchbarer Kosmetikposten faellt beim
+# Start GANZ weg, und wer ihn schon besitzt, behaelt ihn - er ist nur unsichtbar, bis der
+# Posten wieder brauchbar in der Datei steht. Der Startlauf und jedes /freimarken neuladen
+# nennen, bei wie vielen ein solcher Posten noch angelegt ist - auch einen, dessen Art du
+# geaendert hast. Ein geaenderter PREIS gilt fuer kuenftige Kaeufe; was gekauft ist,
+# bleibt gekauft. DIE ART EINES VERKAUFTEN POSTENS NIE AENDERN -
+# NEUEN SCHLUESSEL ANLEGEN: Der Besitz liegt unter Art UND Name. Unter einer neuen Art
+# steht das Gekaufte nicht mehr am Namen und laesst sich nicht anlegen; die Tafel zeigt es
+# als Kauf aus einem frueheren Angebot. Ein zweiter Kauf desselben Namens wird nur
+# abgewiesen, solange die Art beim SPIELER bleibt (titel, namensfarbe, chatfarbe,
+# laufspur, feuerwerk) bzw. bei der STADT (stadtbanner, kartenfarbe) - wechselt sie
+# zwischen beiden, liegt der alte Besitz bei einem anderen, und derselbe Name wird ein
+# zweites Mal bezahlt. Ein geaendertes MERKMAL - farbe und die anderen Zeilen je Art -
+# trifft rueckwirkend jeden, der den Posten schon gekauft hat; wer eine andere Ware
+# verkaufen will, legt einen neuen Posten an. SCHMUCK FUER EINE FREISTADT (stadtbanner,
+# kartenfarbe) bezahlt ihr Besitzer aus seiner Goldmark, aber er gehoert der STADT und
+# endet mit ihr - beim Aufgeben, Raeumen und Verfallen. Eine wiederbelebte Stadt bekommt
+# ihn nicht zurueck.
 #
 # NUR KOSMETIK, KEIN VORTEIL. Plan 8.4 verbietet fuer Bezahltes ausdruecklich: hoehere
 # Verdienstsaetze, guenstigere Preise, Vorrang beim Support, Vorteile in Wettbewerben,
@@ -400,9 +433,11 @@ wechsel:
 #
 # DIE REIHENFOLGE IST DEINE AUSSAGE: So stehen die Posten auch auf der Tafel im Spiel.
 #
-# DIE NAMEN STEHEN NICHT HIER, sondern in der sprache.yml unter muenzhaus.posten.<name>.
+# DIE NAMEN STEHEN NICHT HIER, sondern in der sprache.yml unter muenzhaus.posten.<name> -
+# fuer den Katalog UND die Kosmetik, und beim Titel ist diese Zeile der Titel selbst.
 # Worte gehoeren in die Sprachdatei; hier stehen die Schluessel. Ein Posten ohne Zeile
-# dort bleibt kaufbar und zeigt seinen Pfad - der Startlauf sagt dir, welcher fehlt.
+# dort bleibt kaufbar und zeigt seinen Pfad - der Startlauf und jedes /freimarken
+# neuladen sagen dir, welcher fehlt.
 #
 # KEINE FAKTOR-2-RUECKFRAGE: Die Preise haben keinen festen Schluessel unter
 # wirtschaft.sprung-bestaetigt, weil du die Posten selbst benennst. Die Schranke gegen
@@ -1171,6 +1206,242 @@ muenzhaus:
       preis: 5
       bedingungen:
         taetige-stunden: 5
+
+  # DIE KOSMETIK [Plan 15 Zeile 18a] - Titel, Farben und Schmuck. Was sie ist und was ein
+  # falscher Wert anrichtet, steht oben im Kopf des Muenzhauses.
+  #
+  # FARBEN WIE "#9fd3ff" STEHEN IMMER IN ANFUEHRUNGSZEICHEN: Ohne sie liest YAML ab der
+  # Raute einen Kommentar, und die Zeile ist leer.
+  kosmetik:
+    # DIE POSTEN. Je Posten ein Abschnitt, und darin:
+    #   art:          titel, namensfarbe, chatfarbe, laufspur, feuerwerk, stadtbanner oder
+    #                 kartenfarbe. Die ersten fuenf gehoeren dem SPIELER und bleiben bei
+    #                 ihm. stadtbanner und kartenfarbe gehoeren der FREISTADT, in der der
+    #                 Kaeufer steht - nur ihr Besitzer kauft sie, und sie enden mit ihr.
+    #   preis:        in GOLDMARK, von 0 bis 1000000, wie beim Katalog. Eine 0 heisst
+    #                 gratis.
+    #   bedingungen:  darf fehlen; dieselben Arten wie beim Katalog, gemessen am Kaeufer.
+    # Und je Art:
+    #   titel:        nichts weiter. Der TITEL ist der Name des Postens in der sprache.yml
+    #                 unter muenzhaus.posten.<name>.
+    #   namensfarbe:  farbe - einer der sechzehn Farbnamen: black, dark_blue, dark_green,
+    #                 dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green,
+    #                 aqua, red, light_purple, yellow, white. Keine Farbe mit Raute: Die
+    #                 Teamfarbe ueber dem Kopf kennt nur diese sechzehn.
+    #   chatfarbe:    farbe - ein Farbname oder eine Farbe wie "#9fd3ff".
+    #   laufspur:     partikel - ein Name aus /particle, ohne minecraft: davor. Nur dust
+    #                 braucht dazu eine farbe wie "#ff7a1a"; alle anderen haben keine.
+    #   feuerwerk:    form (small_ball, large_ball, star, burst oder creeper), farben (1 bis
+    #                 8), verblassen (0 bis 8, darf fehlen), funkeln und schweif (true oder
+    #                 false; fehlen sie, heissen sie false).
+    #   stadtbanner:  grund (eine Farbe) und zeichen - 1 bis 6 Zeilen wie "kreuz #c6a15b",
+    #                 das spaetere liegt oben. Die Formen: streifen-oben, streifen-unten,
+    #                 streifen-links, streifen-rechts, balken, pfahl, kreuz, schraegkreuz,
+    #                 schraeg-links, schraeg-rechts, rand, kreis, raute, halb-oben,
+    #                 halb-unten, halb-links, halb-rechts, dreieck-oben, dreieck-unten.
+    #   kartenfarbe:  farbe - eine Farbe wie "#395948".
+    #
+    # Ein Schluessel, der nicht zur Art gehoert, ein Name, den das Spiel nicht kennt, oder
+    # eine falsche Farbe lassen den GANZEN Posten wegfallen - die uebrigen gelten.
+    #
+    # Fuer die Namen links gilt dieselbe Regel wie beim Katalog: hoechstens 32 Zeichen,
+    # Kleinbuchstaben, Ziffern, Unterstrich und Bindestrich. Hoechstens 64 Posten.
+    posten:
+      # Ein Titel fuer alle, die schon eine Weile mitbauen - darum die Bedingung. Sie steht
+      # hier auch als Beispiel, wie eine Bedingung bei der Kosmetik aussieht.
+      titel-baumeister:
+        art: titel
+        preis: 3
+        bedingungen:
+          taetige-stunden: 10
+
+      # Ein Titel ohne Bedingung - der billigste Posten der Kosmetik.
+      titel-wanderer:
+        art: titel
+        preis: 2
+
+      namensfarbe-gold:
+        art: namensfarbe
+        farbe: gold
+        preis: 4
+
+      namensfarbe-aqua:
+        art: namensfarbe
+        farbe: aqua
+        preis: 4
+
+      # Eine Chatfarbe mit Raute - darum die Anfuehrungszeichen.
+      chatfarbe-himmel:
+        art: chatfarbe
+        farbe: "#9fd3ff"
+        preis: 3
+
+      chatfarbe-gold:
+        art: chatfarbe
+        farbe: gold
+        preis: 3
+
+      # Eine Laufspur aus Herzen - ein Partikel ohne Angaben, darum ohne farbe.
+      laufspur-herzen:
+        art: laufspur
+        partikel: heart
+        preis: 5
+
+      # Eine Laufspur aus Glut - dust ist der Partikel, der eine farbe braucht.
+      laufspur-glut:
+        art: laufspur
+        partikel: dust
+        farbe: "#ff7a1a"
+        preis: 5
+
+      # Ein goldener Stern, der weiss verblasst und funkelt. Die Farben stehen in einer
+      # Liste in eckigen Klammern, jede in Anfuehrungszeichen.
+      feuerwerk-goldstern:
+        art: feuerwerk
+        form: star
+        farben: ["#c6a15b"]
+        verblassen: ["#ffffff"]
+        funkeln: true
+        schweif: false
+        preis: 5
+
+      # Ein Banner fuer eine Freistadt: ein goldenes Kreuz auf Rot mit dunklem Rand - das
+      # Symbol der Stadt auf der Karte. Die Zeichen stehen in einer Liste, das spaetere
+      # liegt oben. Es gehoert der STADT und endet mit ihr.
+      stadtbanner-kreuz:
+        art: stadtbanner
+        grund: "#8c3431"
+        zeichen: ["kreuz #c6a15b", "rand #2b2b2b"]
+        preis: 5
+
+      # Eine Kartenfarbe fuer eine Freistadt: ein dunkles Waldgruen statt der Vorgabefarbe
+      # unten unter karte:. Auch sie gehoert der STADT.
+      kartenfarbe-forst:
+        art: kartenfarbe
+        farbe: "#395948"
+        preis: 4
+
+    # WO TITEL UND NAMENSFARBE ERSCHEINEN - je Ort ein Schalter, true oder false. Wer ein
+    # eigenes Chat- oder Tablisten-Plugin hat, schaltet genau diesen Ort ab und behaelt die
+    # anderen. Abgeschaltet ist die Kosmetik nicht weg, nur dort nicht zu sehen.
+    #   chat:      die Chatzeile mit Titel, Namensfarbe und Chatfarbe. Ein Chat-Plugin mit
+    #              eigenem Zeilenbau schlaegt sie; dann hier false - die Namensfarbe kommt
+    #              ueber den Anzeigenamen trotzdem an.
+    #   tabliste:  Titel und Namensfarbe in der Liste der Anwesenden. FALSE ALLEIN MACHT
+    #              DIE LISTE NICHT FREI: Solange kopf: true gilt, formatiert der Client
+    #              den Eintrag ueber das Team, und Titel und Farbe stehen weiter dort. Wer
+    #              die Tabliste einem anderen Plugin ueberlassen will, stellt tabliste UND
+    #              kopf auf false.
+    #   kopf:      Titel und Namensfarbe ueber dem Kopf - ueber ein Team auf dem
+    #              Haupt-Scoreboard. Ein Plugin, das Spieler selbst in Teams setzt (oder ein
+    #              minecraft:team join von Hand - /team allein sind die Teamrollen dieses
+    #              Plugins), verdraengt es; dann hier false. Unsere Teams heissen fmk_
+    #              und der Spielername; sie gehen mit dem Spieler und beim Abschalten.
+    # Wer nichts angelegt hat, wird an keinem Ort angefasst.
+    #
+    # EIN NICK AUS EINEM ANDEREN PLUGIN (dessen Anzeigename) BLEIBT DANN NICHT UEBERALL
+    # STEHEN. Mit Titel, Namens- oder Chatfarbe baut die Chatzeile den Spielernamen ein
+    # und nicht den Nick - abschaltbar mit chat: false. Mit Titel oder Namensfarbe zeigt
+    # die Tabliste den Spielernamen - abschaltbar mit tabliste: false. Ueber dem Kopf
+    # setzt das Team den Titel vor den Namen und faerbt den Namen in der Namensfarbe;
+    # den Namen selbst tauscht es nicht aus. EINE ANGELEGTE NAMENSFARBE SETZT ZUSAETZLICH
+    # DEN ANZEIGENAMEN SELBST - beim Beitritt, bei /freimarken neuladen und nach jedem
+    # Kauf, Anlegen oder Ablegen - und ersetzt damit den Nick auch dort; dafuer gibt es
+    # keinen Schalter. Wer nichts davon traegt, behaelt seinen Nick an jedem Ort - nur
+    # nicht gleich nach dem Ablegen: Zurueckgesetzt wird nur, was dieses Plugin selbst
+    # gesetzt hat, und zwar auf den Spielernamen. Nach dem Ablegen der Namensfarbe steht
+    # darum im Anzeigenamen, nach dem Ablegen von Titel und Namensfarbe oder nach
+    # tabliste: false und /freimarken neuladen in der Tabliste der Spielername, bis das
+    # andere Plugin den Nick neu setzt - meist erst beim naechsten Beitritt. Wie die
+    # Zeilen aussehen, steht in der sprache.yml unter
+    # kosmetik.anzeige. Ein geaenderter Schalter wirkt mit dem naechsten
+    # /freimarken neuladen fuer alle Anwesenden.
+    anzeige:
+      chat: true
+      tabliste: true
+      kopf: true
+
+    # DIE LAUFSPUR - Partikel hinter einem Spieler, der eine Laufspur angelegt hat.
+    #   abstand-ms:  50 bis 2000 Millisekunden zwischen zwei Spuren eines Spielers. Weniger
+    #                ist eine Wolke und Last fuer jeden, der zusieht.
+    #   sichtweite:  8 bis 32 Bloecke - wer weiter weg steht, sieht sie nicht. Mehr als 32
+    #                geht technisch nicht: Die Spur wird nicht erzwungen, damit die
+    #                Partikeleinstellung des Spielers gilt, und ungezwungen schicken
+    #                Server und Client keinen Partikel weiter als 32 Bloecke. Wer im
+    #                Client reduzierte Partikel eingestellt hat, sieht weniger.
+    #   anzahl:      1 bis 10 Partikel je Spur.
+    #   welten:      in welchen Welten; jede muss unter welten: stehen. Eine leere Liste []
+    #                heisst: in keiner.
+    #
+    # Gezeichnet wird, wenn ein Spieler mit angelegter Laufspur einen Block weitergeht -
+    # nicht im Zuschauermodus, nicht unsichtbar und nicht, solange ein
+    # Sichtbarkeits-Plugin ihn versteckt (erkannt am Metadatum vanished). Sehen kann die
+    # Spur nur, wer den Spieler selbst sieht; wer in seinen Einstellungen wenige Partikel
+    # will, bekommt auch hier wenige. Ein geaenderter Wert wirkt mit dem naechsten
+    # /freimarken neuladen.
+    laufspur:
+      abstand-ms: 150
+      sichtweite: 32
+      anzahl: 2
+      welten: [marktstadt, altfurt, freistaedte, hafenwerder, wolkenwerder]
+
+    # DAS BEITRITTSFEUERWERK - ein Feuerwerk ueber dem Kopf eines Spielers, der eines
+    # angelegt hat, kurz nach seinem Beitritt.
+    #   verzoegerung-ticks:  2 bis 200 Ticks nach dem Beitritt (20 Ticks sind eine
+    #                        Sekunde). Wenigstens 2: Einen Tick nach dem Beitritt holt der
+    #                        Server einen Spieler, der an einem verbotenen Ort stand, heim.
+    #   pause-minuten:       0 bis 1440 Minuten je Spieler bis zum naechsten - gegen das
+    #                        Ab- und Anmelden im Kreis. 0 heisst bei jedem Beitritt.
+    #   abstand-sekunden:    0 bis 60 Sekunden bis zum naechsten Feuerwerk irgendeines
+    #                        Spielers - gegen eine Welle nach einem Neustart.
+    #   welten:              wie bei der Laufspur.
+    #
+    # Gezuendet wird ueber dem Kopf, an dem Ort, an dem der Spieler nach der Verzoegerung
+    # steht - und nur, wenn er noch da ist, und wie bei der Laufspur nicht als Zuschauer,
+    # unsichtbar oder versteckt. Was in eine Pause faellt, entfaellt; nachgeholt wird
+    # nichts. Der Schaden der Rakete wird abgefangen: Sie trifft keinen Spieler und
+    # keinen Ruestungsstaender, und ein laufender Countdown von /warp bricht nicht ab.
+    feuerwerk:
+      verzoegerung-ticks: 40
+      pause-minuten: 30
+      abstand-sekunden: 5
+      welten: [marktstadt, altfurt, freistaedte, hafenwerder, wolkenwerder]
+
+    # DIE FREISTAEDTE AUF DER KARTE (BlueMap) - je Stadt eine Flaeche, und ein Banner, wenn
+    # die Stadt eines traegt.
+    #   an:              ob die Freistaedte ueberhaupt auf der Karte erscheinen - und
+    #                    damit, ob Stadtschmuck zu kaufen ist.
+    #   vorgabe-farbe:   die Flaechenfarbe einer Stadt ohne gekaufte kartenfarbe.
+    #   deckkraft:       0 bis 100 Prozent - wie deckend die Flaeche ist.
+    #   linie:           0 bis 100 Prozent - wie deckend ihr Rand ist.
+    #   banner-groesse:  1 bis 4 - um wie viel das Bannerbild vergroessert wird (1 sind
+    #                    20 mal 40 Punkte).
+    #
+    # Gezeigt wird jede AKTIVE Freistadt als Flaeche ueber ihrem Bauland - ohne die Leere
+    # zwischen den Feldern -, mit ihrem Namen und der Zahl ihrer Stadtbuerger, in der
+    # Farbe ihrer angelegten kartenfarbe oder sonst in vorgabe-farbe; traegt sie ein
+    # stadtbanner, steht es als Symbol in der Feldmitte. Sonst nichts: kein Besitzer und
+    # keine Regeln. Die Ebene heisst wie kosmetik.karte.ebene in der sprache.yml, die
+    # Zeile unter dem Namen steht dort unter kosmetik.karte.detail. Eine verfallene Stadt
+    # erscheint nicht; eine aufgegebene oder geraeumte verschwindet im naechsten
+    # Minutentakt. Neu geschrieben wird nach jedem Kauf oder Anlegen von Stadtschmuck, in
+    # jedem Takt, in dem sich etwas geaendert hat, nach /freimarken neuladen und nach jedem
+    # Start oder bluemap reload von BlueMap. an: false nimmt die ganze Ebene von der Karte.
+    #
+    # BLUEMAP MUSS AUF DIESEM SERVER LAUFEN, mit einer Karte fuer die Welt der Freistaedte.
+    # Fehlt BlueMap oder diese Karte, ist Stadtschmuck NICHT ZU KAUFEN - die Tafel sagt es
+    # an jedem Stadtposten, und das Serverprotokoll sagt es in einer Zeile; schon gekaufter
+    # laesst sich weiter anlegen und ablegen. MIT an: false IST STADTSCHMUCK EBENFALLS
+    # NICHT ZU KAUFEN - die Karte zeigt ihn dann nicht; mit an: true und dem naechsten
+    # /freimarken neuladen ist er wieder zu kaufen, wenn BlueMap die Karte hat. Beides
+    # fragt jeder Kauf neu. Alte Bannerbilder bleiben in den Dateien der Karte liegen; sie
+    # sind klein, und ihr Name traegt eine Kennung des Entwurfs.
+    karte:
+      an: true
+      vorgabe-farbe: "#9aa5ab"
+      deckkraft: 35
+      linie: 80
+      banner-groesse: 2
 
 # DIE BERUFE - was ein Spieler waehlen darf, was ein Wechsel kostet und was ihn bremst.
 #
@@ -2247,7 +2518,9 @@ freistaedte:
   #
   # WAS GESCHIEHT: Sie geht in den Zustand "verfallen". Dort baut NIEMAND mehr, auch ihr
   #   Besitzer nicht - so sieht man, dass sie aufgehoert hat. Feld, Name und das
-  #   Guthaben ihrer Stadtkasse behaelt sie; verloren geht nichts.
+  #   Guthaben ihrer Stadtkasse behaelt sie. GEKAUFTEN STADTSCHMUCK (stadtbanner,
+  #   kartenfarbe aus dem Muenzhaus) verliert sie mit dem Verfall, und er kommt beim
+  #   Aufwachen nicht zurueck - die Warnungen sagen es dem Besitzer vorher.
   #
   # WIE SIE WIEDER AUFWACHT: Ihr BESITZER betritt sie. Das genuegt - im naechsten
   #   Minutentakt ist sie wieder aktiv, und er liest es. Ein Fremder weckt sie NICHT,
@@ -4512,3 +4785,49 @@ verknuepfung:
   # Einen Vertipper im Namen faengt keine Grenze - der Startbericht nennt die Adresse,
   # damit du ihn dort siehst.
   adresse: "https://die-freimarken.mc.friedrich-dietrich.de/verknuepfen"
+
+# Die Gutscheinwache - kein Gutscheincode im Chat (Plan 12b.7).
+#
+# Ein Code aus dem Shop ist Geld fuer den, der ihn zuerst mit /gutschein einloest. Tippt
+# ein Spieler ihn ohne Schraegstrich in den Chat, haetten ihn alle gelesen, und er
+# stuende roh im Serverprotokoll. Das Plugin faengt so eine Zeile darum ab: Sie geht
+# nicht hinaus, eingeloest wird nichts, und der Spieler liest den Weg ueber /gutschein.
+# Erkannt wird jede Form, die /gutschein annimmt - vier Vierergruppen, getrennt durch
+# Leerzeichen oder Strich. Der Chat ist IMMER bewacht; dafuer gibt es keinen Schalter.
+#
+# Die Grenze: Was VOR der Wache liest, sieht die Zeile, bevor sie abgefangen ist, und
+# kann sie weitergeben - im Chat wie in den Befehlen unten. Das sind Plugins auf dem
+# Proxy (Velocity; etwa eine Chatbruecke ueber alle Server) und ein frueher geladenes
+# Plugin, das wie die Wache als erstes (LOWEST) hoert. Im Chat kommt jedes Plugin am
+# alten Chat-Ereignis dazu: Paper ruft es VOR dem neuen, an dem die Wache hoert.
+#
+# /freimarken neuladen uebernimmt die Liste sofort.
+gutschein:
+  # Welche BEFEHLE keinen Gutscheincode tragen duerfen - Befehle, die an MEHRERE
+  # Spieler senden.
+  #
+  # DAS IST DIE ZEILE, OHNE DIE DIE WACHE UMGANGEN WIRD: /me CODE ist keine
+  # Chatzeile, und doch sendet der Server sie an alle und schreibt sie roh ins
+  # Protokoll. Ein Code in einem dieser Befehle wird genauso abgefangen wie im Chat.
+  #
+  # /msg, /tell und /w stehen mit ABSICHT nicht darin: Sie senden an EINEN
+  # Empfaenger, und einen Code privat weiterzugeben ist erlaubt. Die Befehlszeile im
+  # Serverprotokoll schwaerzt das Plugin trotzdem.
+  #
+  # Eine LISTE von Namen: Bringt ein Nachbarplugin einen eigenen Rundruf oder Kanal
+  # mit, traegt ihn der Betreiber hier nach. Ohne Schraegstrich; ein Namensraum wird
+  # mitgefangen, /minecraft:me also auch.
+  #
+  # /gutschein selbst gehoert NIE hierher, in keiner Schreibung und mit keinem
+  # Namensraum: Bewacht, braeche die Wache jedes Einloesen ab. So ein Eintrag wird
+  # beim Start beklagt und uebersprungen, die uebrigen gelten weiter. Beim Neuladen
+  # lehnt das Plugin die ganze Datei ab, bis der Eintrag entfernt ist.
+  #
+  # Wer KEINEN Befehl bewachen will, schreibt eine leere Liste: []. Eine geloeschte
+  # Zeile ist etwas anderes - dann gelten die vier des Programms, und der
+  # Startbericht sagt es.
+  wache-befehle:
+    - me
+    - say
+    - teammsg
+    - tm

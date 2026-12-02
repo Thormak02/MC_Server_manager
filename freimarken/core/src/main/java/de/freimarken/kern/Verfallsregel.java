@@ -136,8 +136,13 @@ public final class Verfallsregel {
      * <p>Ein Besuch in der ZUKUNFT gibt eine negative Zahl, und das ist hier harmlos:
      * Die Stadt gilt dann als besucht. {@code Freistadtbuch.stempleBesuch} heilt den
      * Wert beim naechsten Besuch.
+     *
+     * <p>Oeffentlich fuer die Zeile des Verfallslaufs [R4, Messung M7]: Sie nennt die
+     * GEMESSENE Zeit ohne Besuch - dieselbe Rechnung wie die Frist, keine zweite. Bis R4
+     * setzte sie die Schwelle ein, und eine Stadt, die 400 Tage leer stand, hiess "seit
+     * 365 Tagen unbesucht".
      */
-    private static long tageOhneBesuch(Parzelle stadt, LocalDate heute, ZoneId zone) {
+    public static long tageOhneBesuch(Parzelle stadt, LocalDate heute, ZoneId zone) {
         LocalDate letzter = stadt.besucht() != null
                 ? stadt.besucht()
                 : Tagesgrenze.tagVon(stadt.erworbenAm(), zone);

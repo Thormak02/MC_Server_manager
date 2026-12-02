@@ -14,6 +14,16 @@
     niemanden.</p>
   {% else %}
   <p class="leise">Fassung {{ fassung }}</p>
+  {# hinweis aus seiten/shop.py _hinweis: "ersetzt" nur für eine Fassung, unter der bestellt
+     wurde; eine freigegebene, die (noch) nicht gilt, bekommt den neutralen Satz. #}
+  {% if hinweis == "ersetzt" %}
+  <p class="hinweis warnung" role="note">Diese Fassung gilt für neue Bestellungen nicht mehr –
+    sie steht hier für Bestellungen, die unter ihr geschlossen wurden. Die aktuelle steht
+    unter <a href="{{ pfad }}">{{ titel }}</a>.</p>
+  {% elif hinweis == "nicht_geltend" %}
+  <p class="hinweis warnung" role="note">Diese Fassung gilt derzeit nicht für neue Bestellungen.
+    Die aktuelle steht unter <a href="{{ pfad }}">{{ titel }}</a>.</p>
+  {% endif %}
   {% endif %}
   {% if bloecke is none %}
   <p class="leise">Dieser Text steht noch nicht bereit.</p>

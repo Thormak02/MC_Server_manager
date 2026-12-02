@@ -1811,6 +1811,59 @@ public final class Datenbank implements AutoCloseable {
               PRIMARY KEY (code_hash),
               KEY ix_gutschein_bestellung (bestellung)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DER BESITZ AN KOSMETIK [Plan 15 Zeile 18a, 01.12.2026]: je gekauftem
+            // Posten EINE Zeile (Kosmetikstueck). Titel, Farben, Laufspur und Feuerwerk
+            // gehoeren dem Spieler, Stadtbanner und Kartenfarbe seiner Freistadt.
+            //
+            // DER PRIMAERSCHLUESSEL IST DER RIEGEL GEGEN DEN DOPPELKAUF, auch wenn zwei
+            // Server dieselbe Datenbank benutzen: Der Kauf legt die Zeile ZUERST an und
+            // bucht erst danach ab. Stoesst das INSERT auf den Schluessel, besitzt der
+            // Traeger den Posten schon, und es wird nichts abgebucht.
+            //
+            // traeger ist die UUID des Spielers oder die KASSE der Freistadt
+            // (parzellen.kasse) - eine Zufalls-UUID, die nie wieder vergeben wird. Die
+            // Parzellennummer kaeme nicht in Frage: Eine AUTO_INCREMENT-Nummer kaeme
+            // nach einem Neustart von MariaDB wieder, und die neue Stadt truege den
+            // Schmuck der alten. bezahlt_von ist bei der Stadt ihr Besitzer.
+            //
+            // art ist VARCHAR und KEIN ENUM: Eine neue Art ist eine Zeile in
+            // Kosmetikart und kein ALTER-Schritt. Eine Zeile mit einer Art, die das Jar
+            // nicht kennt, uebergeht MariaKosmetik beim Lesen.
+            //
+            // KEIN Fremdschluessel auf parzellen: kasse ist dort nicht eindeutig (siehe
+            // Schritt 24). Eine verwaiste Zeile richtet nichts an - die Kasse kehrt nie
+            // wieder, und die Karte liest nur lebende Staedte. am in UTC.
+            """
+            CREATE TABLE IF NOT EXISTS kosmetik_besitz (
+              traeger      CHAR(36)    NOT NULL,
+              art          VARCHAR(16) NOT NULL,
+              posten       VARCHAR(32) NOT NULL,
+              bezahlt_von  CHAR(36)    NOT NULL,
+              preis        BIGINT      NOT NULL,
+              am           DATETIME(3) NOT NULL,
+              PRIMARY KEY (traeger, art, posten)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // WELCHE KOSMETIK ANGELEGT IST [Plan 15 Zeile 18a, 01.12.2026]: je Traeger
+            // und Art hoechstens EIN Posten - das haelt der Primaerschluessel.
+            //
+            // DER FREMDSCHLUESSEL HAELT, dass nur angelegt wird, was der Traeger unter
+            // DERSELBEN Art besitzt; das Anlegen (INSERT ... ON DUPLICATE KEY UPDATE)
+            // prallt sonst an ihm ab. ON DELETE CASCADE nimmt die Auswahl mit, wenn der
+            // Besitz geht - bei einer Ruecknahme und beim Ende einer Stadt. Dieselben
+            // Regeln bildet SpeicherKosmetik von Hand nach; KosmetikVertrag prueft beide.
+            """
+            CREATE TABLE IF NOT EXISTS kosmetik_auswahl (
+              traeger  CHAR(36)    NOT NULL,
+              art      VARCHAR(16) NOT NULL,
+              posten   VARCHAR(32) NOT NULL,
+              PRIMARY KEY (traeger, art),
+              CONSTRAINT fk_kosmetik_auswahl FOREIGN KEY (traeger, art, posten)
+                REFERENCES kosmetik_besitz (traeger, art, posten) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """);
 
     /**
@@ -2171,6 +2224,13 @@ public final class Datenbank implements AutoCloseable {
             // sie waere mit "schon freigeschaltet" gruen, ohne etwas gebucht zu haben.
             anweisung.execute("DELETE FROM freischaltungen");
             anweisung.execute("DELETE FROM gutscheine");
+            // Die Kosmetik [Plan 15 Zeile 18a], die AUSWAHL VOR DEM BESITZ: Ihr
+            // Fremdschluessel steht auf CASCADE, naehme sie also ohnehin mit - die Zeile
+            // steht trotzdem hier, aus demselben Grund wie bei kistenshop_freigabe. Ohne
+            // beide Zeilen faende eine Probe ueber den ERSTEN Kauf eines festen Postens
+            // den Besitz der vorigen vor und bekaeme "schon im Besitz".
+            anweisung.execute("DELETE FROM kosmetik_auswahl");
+            anweisung.execute("DELETE FROM kosmetik_besitz");
             // Die Verknuepfungscodes [Schritt 17], ebenfalls ohne Fremdschluessel. Ohne
             // diese Zeile stiesse ein fester Probencode auf den Hash der vorigen Probe -
             // und der eindeutige Schluessel liesse das Ausstellen scheitern.

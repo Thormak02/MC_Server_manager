@@ -20,6 +20,10 @@ import java.util.UUID;
  * Wer zuerst bucht und dann beansprucht, schreibt zwei Spielern mit demselben Code beiden
  * Gold gut. Wirft die Gutschrift NACH dem Griff, ist der Gutschein eingeloest und das Gold
  * fehlt - das meldet {@link Ausgang#OHNE_GOLD}, und der Betreiber bucht von Hand nach.
+ * Das gilt auch fuer einen {@code LinkageError} (etwa eine Klasse, die nach einem
+ * Austausch der Jar nicht mehr zu laden ist): Fiele er hier heraus, laese der Spieler
+ * "nichts eingeloest, versuch es noch einmal", und der zweite Versuch "schon
+ * eingeloest" - ohne eine Zeile fuer das Nachbuchen.
  *
  * <p><b>Der Code verlaesst diese Methode nie</b>: Er wird gehasht, und weiter geht nur
  * der Hash. Das Ergebnis traegt ihn nicht.
@@ -60,10 +64,11 @@ final class Gutscheinregel {
      * @param goldmark   der Betrag des Gutscheins; 0, wenn es keinen gibt
      * @param bestellung aus welcher Bestellung er stammt - fuer das Protokoll, damit der
      *                   Betreiber ohne den Code nachsehen kann; leer, wenn es keinen gibt
-     * @param stoerung   nur bei {@link Ausgang#OHNE_GOLD}
+     * @param stoerung   nur bei {@link Ausgang#OHNE_GOLD} - eine {@code RuntimeException}
+     *                   oder ein {@code LinkageError}
      */
     record Ergebnis(Ausgang ausgang, long goldmark, String bestellung,
-                    RuntimeException stoerung) {
+                    Throwable stoerung) {
 
         static Ergebnis von(Ausgang ausgang) {
             return new Ergebnis(ausgang, 0L, "", null);
@@ -108,7 +113,9 @@ final class Gutscheinregel {
         try {
             kasse.gutschreiben(spieler, gutschein.goldmark(),
                     Buchungsgrund.GUTSCHEIN_EINGELOEST);
-        } catch (RuntimeException stoerung) {
+        } catch (RuntimeException | LinkageError stoerung) {
+            // NACH dem Griff ist der Gutschein verbraucht - jeder Wurf hier ist OHNE_GOLD,
+            // auch ein LinkageError. Kein VirtualMachineError: In dem antwortet nichts.
             return new Ergebnis(Ausgang.OHNE_GOLD, gutschein.goldmark(),
                     gutschein.bestellung(), stoerung);
         }

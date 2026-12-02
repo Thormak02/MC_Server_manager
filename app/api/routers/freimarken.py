@@ -588,10 +588,14 @@ async def freimarken_mitglied_anlegen(request: Request, server_id: int,
                                       db: Session = Depends(get_db)):
     """Eine Mitgliedschaft eintragen.
 
-    Der Manager VERGIBT das Recht nicht, er NENNT es: ``/lp`` waere ein Konsolenbefehl an
-    ein fremdes Plugin, dessen Form sich mit jeder Fassung aendert. Ein Knopf, der bei
-    einer anderen Rechteverwaltung stumm nichts tut, waere schlimmer als eine Zeile zum
-    Kopieren.
+    Hier VERGIBT der Manager das Recht nicht, er NENNT es: ``/lp`` waere ein
+    Konsolenbefehl an ein fremdes Plugin, dessen Form sich mit jeder Fassung aendert. Ein
+    Knopf, der bei einer anderen Rechteverwaltung stumm nichts tut, waere schlimmer als
+    eine Zeile zum Kopieren.
+
+    Der SHOP sendet seine lp-Zeilen dagegen selbst (shop_takt_service._sende), mit der
+    Kennung des Super-Admins, der die Zahlung bestaetigt hat. An der Konsole ist die ganze
+    lp-Wurzel Sache des Super-Admins (process_service.SUPER_ADMIN_WURZELN, 01.12.2026).
     """
     current_user, server = _fuer_korrektur(request, db, server_id)
     if current_user is None or server is None:

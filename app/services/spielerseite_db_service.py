@@ -20,9 +20,10 @@ BAUART WIE freimarken_db_service, mit denselben vier Zusagen: Zugang ohne Kennwo
 ``pool_pre_ping`` und Erneuern, und ein Fehlersatz, der das Kennwort nie nennt.
 
 DIE ZUGANGSDATEI liegt in ``data/spielerseite/manager_zugang.properties`` (gitignored,
-geschrieben vom Einrichtungsskript) mit den Schluesseln url, url.test, benutzer und
-passwort. Gelesen wird sie mit Javas Regeln ueber ``properties_service.zerlege_zeile``,
-denn dieselbe Form schreibt das Skript auch fuer die Seite.
+geschrieben vom Einrichtungsskript) mit den Schluesseln url, url.test (dazu url.test.netz
+fuer Proben von einem anderen Rechner), benutzer und passwort. Gelesen wird sie mit Javas
+Regeln ueber ``properties_service.zerlege_zeile``, denn dieselbe Form schreibt das Skript
+auch fuer die Seite.
 
 ZUSTANDSWECHSEL laufen als ``UPDATE ... WHERE nummer = :nummer AND zustand = :alt`` mit
 Zeilenzahl 1. Das ist dieselbe Form auf MariaDB und auf der SQLite-Attrappe der Proben;
@@ -125,18 +126,45 @@ def lies_zugang(*, test: bool = False) -> Zugang:
     bekommt ein Schema, das auf ``_test`` endet, oder eine Absage. Derselbe Riegel wie
     beim Einspielen der Sicherung - ein Tippfehler soll nie den Betrieb treffen.
     """
+    return _zugang_unter(_zugangswerte_oder_absage(), "url.test" if test else "url",
+                         test=test)
+
+
+# Die Schluessel des Probenzugangs, in der Reihenfolge des Versuchs: url.test zeigt auf
+# 127.0.0.1 und gilt nur auf dem Datenbankrechner; url.test.netz schreibt das
+# Einrichtungsskript fuer Proben von einem anderen Rechner im LAN (wie Gradle und
+# spielerseite/tests/test_echtes_probenschema.py).
+SCHLUESSEL_TEST = ("url.test", "url.test.netz")
+
+
+def lies_testzugaenge() -> list[Zugang]:
+    """Jeder Probenzugang aus der Datei - die Proben nehmen den ersten, der antwortet.
+
+    JEDER muss den Riegel bestehen: Ein ``url.test.netz`` auf ein Schema ohne ``_test``
+    ist eine Absage fuer alle, nicht ein uebersprungener Kandidat. Fehlt ein Schluessel,
+    faellt er weg; fehlen beide, kommt die Absage von ``url.test``.
+    """
+    werte = _zugangswerte_oder_absage()
+    vorhanden = [s for s in SCHLUESSEL_TEST if werte.get(s, "")] or [SCHLUESSEL_TEST[0]]
+    return [_zugang_unter(werte, schluessel, test=True) for schluessel in vorhanden]
+
+
+def _zugangswerte_oder_absage() -> dict[str, str]:
     werte = _zugangswerte()
     if not werte:
         raise SpielerseiteDbFehler(
             "Der Manager hat keinen Zugang zur Spielerseite: Die Datei "
             "data/spielerseite/manager_zugang.properties fehlt. Sie entsteht beim "
             "Einrichten der Spielerseite (spielerseite/skripte).")
-    url = werte.get("url.test" if test else "url", "")
+    return werte
+
+
+def _zugang_unter(werte: dict[str, str], schluessel: str, *, test: bool) -> Zugang:
+    url = werte.get(schluessel, "")
     treffer = MUSTER_URL.match(url)
     if treffer is None:
         raise SpielerseiteDbFehler(
-            "In manager_zugang.properties steht unter "
-            + ("url.test" if test else "url")
+            "In manager_zugang.properties steht unter " + schluessel
             + " keine Adresse der Form jdbc:mariadb://rechner:3306/schema.")
     benutzer = werte.get("benutzer", "")
     if not benutzer:
@@ -145,7 +173,7 @@ def lies_zugang(*, test: bool = False) -> Zugang:
     schema = treffer.group("schema")
     if test and not schema.endswith("_test"):
         raise SpielerseiteDbFehler(
-            "Das Schema aus url.test heisst \"" + schema + "\" und endet nicht auf "
+            "Das Schema aus " + schluessel + " heisst \"" + schema + "\" und endet nicht auf "
             "_test - abgesagt. Proben laufen nur gegen ein Testschema.")
     return Zugang(host=treffer.group("host"), port=int(treffer.group("port") or 3306),
                   schema=schema, benutzer=benutzer, passwort=werte.get("passwort", ""))
@@ -292,25 +320,31 @@ def schreibe_alle(saetze: list[tuple[str, dict[str, Any]]]) -> list[int]:
 
 
 def wechsle_zustand(nummer: str, alt: str, neu: str, *,
-                    jetzt: datetime | None = None) -> bool:
+                    jetzt: datetime | None = None,
+                    stempel: datetime | None = None) -> bool:
     """Den Bestellstand von ``alt`` auf ``neu`` setzen - nur wenn er noch ``alt`` ist.
 
     Die Zeilenzahl ist die Antwort: 1 heisst gewechselt, 0 heisst "stand schon anders"
     (ein zweiter Takt, ein Neustart dazwischen). Keine Ausnahme fuer 0 - der Aufrufer
     entscheidet, ob das ein Fehler ist.
+
+    ``stempel`` ist der Zeitpunkt fuer bezahlt_am bzw. freigeschaltet_am - der vom Beleg
+    des Managers, nicht der des Nachziehens. Ohne ihn gilt ``jetzt``; ``geaendert_am`` ist
+    immer ``jetzt``.
     """
     if alt not in ZUSTAENDE or neu not in ZUSTAENDE:
         raise SpielerseiteDbFehler("Einen solchen Bestellstand gibt es nicht.")
     zeit = fuer_datenbank(jetzt)
     zusatz = ""
     if neu == "bezahlt":
-        zusatz = ", bezahlt_am = :jetzt"
+        zusatz = ", bezahlt_am = :stempel"
     elif neu == "freigeschaltet":
-        zusatz = ", freigeschaltet_am = :jetzt"
+        zusatz = ", freigeschaltet_am = :stempel"
     zahl = schreibe(
         "UPDATE bestellstand SET zustand = :neu, geaendert_am = :jetzt" + zusatz
         + " WHERE nummer = :nummer AND zustand = :alt",
-        {"neu": neu, "alt": alt, "nummer": nummer, "jetzt": zeit})
+        {"neu": neu, "alt": alt, "nummer": nummer, "jetzt": zeit,
+         "stempel": zeit if stempel is None else fuer_datenbank(stempel)})
     return zahl == 1
 
 
@@ -363,10 +397,27 @@ def _satz_zum_fehler(fehler: Exception, zugang: Zugang | None) -> str:
     if "doesn't exist" in kurz or "1146" in kurz or "no such table" in kurz:
         return ("In " + ziel + " fehlt eine Shop-Tabelle. Sie legt die Spielerseite bei "
                 "ihrem Start an (spielerseite/schema.py).")
+    # 1213 Deadlock, 1205 Wartefrist einer Sperre: Die Datenbank hat den Satz wegen einer
+    # gleichzeitigen Aenderung zurueckgenommen. Jeder Schreibweg laeuft in EINER
+    # Transaktion - geschrieben ist davon nichts, und noch einmal ausloesen ist sicher.
+    # VOR der Frage nach "timeout": "Lock wait timeout" ist keine stumme Datenbank.
+    if _fehlernummer(fehler) in (1205, 1213) or "Deadlock" in kurz or "Lock wait" in kurz:
+        return ("Die Datenbank " + ziel + " hat den Satz wegen einer gleichzeitigen "
+                "Aenderung zurueckgerollt - geschrieben ist nichts, und ein neuer Versuch "
+                "ist sicher.")
     if "timed out" in kurz.lower() or "timeout" in art.lower():
         return ("Die Datenbank " + ziel + " antwortet nicht innerhalb von "
                 + str(ANTWORTFRIST) + " Sekunden.")
     return "Die Datenbank " + ziel + " ist nicht erreichbar (" + art + ")."
+
+
+def _fehlernummer(fehler: Exception) -> int | None:
+    """Die MariaDB-Nummer hinter einer Treiberausnahme (SQLAlchemy reicht sie als
+    ``orig`` mit ``args[0]``) - oder None."""
+    argumente = getattr(getattr(fehler, "orig", fehler), "args", ())
+    if argumente and isinstance(argumente[0], int):
+        return argumente[0]
+    return None
 
 
 def pruefe_verbindung() -> tuple[bool, str]:

@@ -1,8 +1,11 @@
 package de.freimarken.paper;
 
 import de.freimarken.kern.Muenzwerte;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Der Name EINES Katalogpostens - der dritte Satz, der keinen Platz in einer Aufzaehlung
@@ -81,5 +84,28 @@ record Muenzname(String schluessel) implements Satz {
     /** Aus einem passenden Pfad wieder der Satz - siehe {@link #passt}. */
     static Muenzname ausPfad(String pfad) {
         return new Muenzname(pfad.substring(VORSILBE.length()));
+    }
+
+    /**
+     * Jeder Posten des Muenzhauses, zu dem es keine Zeile gibt - erst der Katalog, dann
+     * die Kosmetik, je in der Reihenfolge der Datei.
+     *
+     * <p>BEIDE Teile, weil beide dieselbe Familie benutzen und beim Titel das Wort der
+     * Zeile sogar der Titel IST. Fehlte die Kosmetik hier, erfuehre der Betreiber erst von
+     * einem Spieler, dass an dessen Namen ein Pfad steht. Eine eigene Methode, damit die
+     * Probe sie ohne Server erreicht; die Startpruefung im Plugin ruft sie.
+     *
+     * @param hatZeile ob die Sprachdatei diesen Pfad kennt
+     */
+    static List<String> ohneWort(Muenzwerte werte, Predicate<String> hatZeile) {
+        List<String> ohneWort = new ArrayList<>();
+        List<String> alle = new ArrayList<>(werte.schluessel());
+        alle.addAll(werte.kosmetik().schluessel());
+        for (String schluessel : alle) {
+            if (!hatZeile.test(new Muenzname(schluessel).pfad())) {
+                ohneWort.add(schluessel);
+            }
+        }
+        return List.copyOf(ohneWort);
     }
 }

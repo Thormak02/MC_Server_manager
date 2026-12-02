@@ -52,11 +52,15 @@ public final class Gutscheincode {
      * ergaeben zwei Hashes.
      *
      * <p><b>Davor muss die Eingabe (ohne Leerzeichen am Rand) EIN Block sein, wie ihn
-     * {@link Befehlszeile#CODEBLOCK} schwaerzt</b> - Vierergruppen, hoechstens drei
-     * Trennzeichen dazwischen. Ohne diesen Riegel nahm die Methode Formen an, die im
+     * {@link Befehlszeile#CODEBLOCK} schwaerzt</b> - Vierergruppen, dazwischen hoechstens
+     * drei Leerzeichen oder Striche. Ohne diesen Riegel nahm die Methode Formen an, die im
      * Protokoll im Klartext stehen blieben: {@code "AB-CDEFGH-JKLMNPQR"}, vier Striche
      * zwischen zwei Gruppen, oder ein scharfes s, das erst {@code toUpperCase} zu
      * {@code "SS"} macht. Ein Code, den die Schwaerzung nicht erkennt, ist ungueltig.
+     *
+     * <p>Dass das Muster seit dem 01.12.2026 nur noch Leerzeichen und Strich als Trenner
+     * kennt, aendert hier nichts: Jedes andere Zeichen blieb schon vorher stehen und
+     * scheiterte an den sechzehn Zeichen ({@code GutscheincodeTest}, Probe 7).
      */
     public static Optional<String> normalisiere(String eingabe) {
         if (eingabe == null

@@ -28,7 +28,12 @@ from app.services.log_service import (
     read_log_file,
 )
 from app.services.process_service import send_console_command
-from app.services.server_service import can_control_server, can_view_server, get_server_by_id
+from app.services.server_service import (
+    can_control_server,
+    can_edit_server_files,
+    can_view_server,
+    get_server_by_id,
+)
 from app.web.routes.pages import build_context, push_flash, templates
 
 
@@ -158,7 +163,9 @@ def logs_page(
             selected_file = None
         else:
             try:
-                lines, source_label = read_log_file(server, selected_file, limit_lines=safe_limit)
+                lines, source_label = read_log_file(
+                    server, selected_file, limit_lines=safe_limit,
+                    archiv_erlaubt=can_edit_server_files(db, current_user, server))
             except ValueError as exc:
                 push_flash(request, str(exc), "error")
                 lines = get_console_lines(server.id, limit_lines=safe_limit)
@@ -206,7 +213,8 @@ def download_log_action(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
     try:
-        strom, filename = lies_zum_herunterladen(server, file)
+        strom, filename = lies_zum_herunterladen(
+            server, file, archiv_erlaubt=can_edit_server_files(db, current_user, server))
     except ValueError as exc:
         push_flash(request, str(exc), "error")
         return RedirectResponse(url=f"/servers/{server_id}/logs", status_code=303)
@@ -366,7 +374,8 @@ def audit_logs_api(
 KI_ANALYSE_ZEILEN = 20000
 
 
-def _log_zeilen(server: Server, datei: str | None) -> tuple[list[str], str, int]:
+def _log_zeilen(server: Server, datei: str | None, *,
+                archiv_erlaubt: bool) -> tuple[list[str], str, int]:
     """Die Zeilen fuer eine KI-Analyse holen - ungefiltert, mit Kopf UND Ende.
 
     Der Seitenfilter (q/level) wird absichtlich NICHT angewendet: eine Analyse auf
@@ -386,7 +395,8 @@ def _log_zeilen(server: Server, datei: str | None) -> tuple[list[str], str, int]
     vorhanden = {str(eintrag.get("key")) for eintrag in list_log_files(server)}
     if schluessel not in vorhanden:
         raise ValueError("Logdatei nicht vorhanden.")
-    return lies_fuer_analyse(server, schluessel, max_zeilen=KI_ANALYSE_ZEILEN)
+    return lies_fuer_analyse(server, schluessel, max_zeilen=KI_ANALYSE_ZEILEN,
+                             archiv_erlaubt=archiv_erlaubt)
 
 
 def _ki_server(request: Request, server_id: int, db: Session) -> tuple:
@@ -426,7 +436,8 @@ def logs_ki_vorschau(
         return server
 
     try:
-        zeilen, quelle, gesamt = _log_zeilen(server, file)
+        zeilen, quelle, gesamt = _log_zeilen(
+            server, file, archiv_erlaubt=can_edit_server_files(db, current_user, server))
     except ValueError as exc:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
 
@@ -456,7 +467,8 @@ def logs_ki_analyse(
         return server
 
     try:
-        zeilen, quelle, gesamt = _log_zeilen(server, file)
+        zeilen, quelle, gesamt = _log_zeilen(
+            server, file, archiv_erlaubt=can_edit_server_files(db, current_user, server))
     except ValueError as exc:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
 

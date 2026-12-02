@@ -58,6 +58,12 @@ final class Einzeiler {
             BundSatz.STAND_BEFEHLE, BundSatz.STAND_BEFEHLE_VERWALTUNG, BundSatz.STAND_KOPF,
             BundSatz.STAND_VERSION,
             FreistadtSatz.KOPF, FreistadtSatz.LEER, FreistadtSatz.ZEILE,
+            // Die Anzeige am Namen [Plan 15 Zeile 18a]: Chatzeile, Tablistenname und das
+            // Stueck ueber dem Kopf nehmen je EIN Component, der Titel wird als ein Stueck
+            // in sie eingesetzt. Eine Umbruchmarke darin ist beim LADEN eine Klage - sonst
+            // bekaeme ein geschmueckter Spieler seine Chatzeile nur als Vanillabild.
+            KosmetikSatz.ANZEIGE_CHAT, KosmetikSatz.ANZEIGE_KOPF,
+            KosmetikSatz.ANZEIGE_TABLISTE, KosmetikSatz.ANZEIGE_TITEL,
             LadenSatz.KOPF, LadenSatz.LEER, LadenSatz.ZEILE,
             MarkSatz.VERLAUF_ZEILE,
             // Schritt 16a Teil C: die sieben Zeilen, die Meldetext einzeln holt - eine

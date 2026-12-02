@@ -5,9 +5,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.logging.Logger;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentLike;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.TextReplacementConfig;
 import net.kyori.adventure.text.format.Style;
@@ -169,6 +171,46 @@ final class Sprache {
                     + " Zeile gesendet werden - nimm die Umbruchmarke heraus.");
         }
         return zeilen.get(0);
+    }
+
+    /**
+     * Genau eine Zeile, in die fertige STUECKE eingesetzt werden - fuer die Anzeige am
+     * Namen [Plan 15 Zeile 18a].
+     *
+     * <p>Derselbe Weg wie {@link #bau}: erst der Wortlaut gelesen, dann in EINEM Durchlauf
+     * jede Marke ersetzt. Nur setzt dieser Weg keine Zeichenkette als Blatt ein, sondern
+     * ein ganzes Component - den Namen mit seiner Farbe, dem Hinweis beim Ueberfahren und
+     * dem Einfuegen per Klick, die Nachricht eines Spielers mit ihrer Chatfarbe. Ein Wert
+     * wird dabei nie als MiniMessage gelesen: Ein {@code <red>} in einer Nachricht bleibt
+     * Text.
+     *
+     * <p><b>Der Baum bleibt, wie er ist</b> - kein Zerlegen in Stuecke wie bei
+     * {@link #bau}. Jenes Zerlegen baut je Zeile flache Textstuecke und liesse dabei
+     * Hinweis und Einfuegen fallen.
+     *
+     * <p>Wirft, wenn der Wortlaut eine Umbruchmarke traegt (an diesen Stellen gibt es
+     * genau eine Zeile; {@link Einzeiler} klagt beim Laden schon darueber) und wenn ein
+     * Stueck fehlt, das der Wortlaut nennt. Der Aufrufer faengt beides.
+     *
+     * @param teile je Platzhalter das fertige Stueck
+     */
+    Component zeileMitTeilen(Satz schluessel, Map<String, ? extends ComponentLike> teile) {
+        String wortlaut = stand.buch().wortlaut(schluessel, 1L);
+        if (wortlaut.indexOf('\n') >= 0) {
+            throw new IllegalStateException(schluessel.pfad() + " traegt eine Umbruchmarke,"
+                    + " gebraucht wird genau eine Zeile.");
+        }
+        return leser().deserialize(wortlaut).replaceText(TextReplacementConfig.builder()
+                .match(Sprachliste.MARKE.pattern())
+                .replacement((treffer, bauer) -> {
+                    ComponentLike teil = teile.get(treffer.group(1));
+                    if (teil == null) {
+                        throw new IllegalStateException(schluessel.pfad() + " braucht {"
+                                + treffer.group(1) + "}");
+                    }
+                    return teil;
+                })
+                .build());
     }
 
     /**

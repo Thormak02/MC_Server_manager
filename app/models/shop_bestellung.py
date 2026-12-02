@@ -84,6 +84,20 @@ class ShopBestellung(Base):
         DateTime(timezone=True), nullable=True, default=None)
     storniert_von_user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, default=None)
+    # Die Mail "storniert" an den Kaeufer - der Takt sendet sie, nicht die Route, und nur
+    # einmal je Bestellung. Nachgezogen in init_db._ensure_shop_schema.
+    storno_mail_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    # Wie oft die Mail "storniert" scheiterte. Ab der Grenze im Takt meldet er es einmal und
+    # sendet nicht mehr, bis "Stornomail erneut versuchen" die Zahl zuruecksetzt - ein
+    # bezahltes Storno geht nie, und eine abgewiesene Adresse kostete sonst fuer immer
+    # Versuche beim Postfach. Nachgezogen wie storno_mail_am.
+    storno_fehlversuche: Mapped[int] = mapped_column(Integer, default=0)
+    # Wann die Mail "storniert" zuletzt scheiterte. Der naechste Versuch wartet den Abstand
+    # im Takt ab - so zaehlt ein kurzer Ausfall des Postfachs nicht bis zur Grenze.
+    # Nachgezogen wie storno_mail_am; NULL heisst "nichts abzuwarten".
+    storno_fehlversuch_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
     letzter_fehler: Mapped[str] = mapped_column(String(500), default="")
 
     # Wie oft eine Freischaltung gesendet wurde, ohne dass der Beleg des Plugins kam.

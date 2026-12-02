@@ -2068,12 +2068,41 @@ freistadt:
     noch-buerger: "<warnung>In {stadt} gehoert noch jemand anderem ein Grundstueck.</warnung>\n<fliesstext>Kauf es zurueck, dann laesst sich die Stadt aufloesen - sie verfaellt ohnehin nicht, solange dort jemand wohnt.</fliesstext>"
     # Die Stadt ist weg, das Geld haengt. SAGT AUSDRUECKLICH, WAS ZU TUN IST: Hier ist
     #   etwas Unumkehrbares geschehen, und der Betrag steht im Serverprotokoll.
-    geld-haengt: "<warnung>{stadt} ist aufgeloest, aber die Auszahlung von {zusammen} ging nicht durch.</warnung>\n<fliesstext>Sag es dem Betreiber - der Betrag steht im Serverprotokoll.</fliesstext>"
+    # {ausstehend} ist NUR, was noch nicht angekommen ist - kam die Erstattung schon an
+    #   und haengt nur das Geld der Stadtkasse, steht hier nur dieses.
+    geld-haengt: "<warnung>{stadt} ist aufgeloest, aber die Auszahlung von {ausstehend} ging nicht durch.</warnung>\n<fliesstext>Sag es dem Betreiber - der Betrag steht im Serverprotokoll.</fliesstext>"
+    # Das Aufloesen ging nicht durch, BEVOR Geld floss - aber NACHDEM schon ein
+    #   Grundstueck des Besitzers entfernt war oder beim Entfernen nicht antwortete.
+    #   KEIN "es ist nichts passiert": Die Stadt steht womoeglich ohne einige ihrer
+    #   Grundstuecke da. Wahr ist, dass kein Geld geflossen ist, dass die Stadt selbst noch
+    #   steht - und dass ein neuer Versuch sie ganz beendet.
+    gestoert: "<warnung>Die Stadt liess sich nicht vollstaendig aufloesen - Geld ist dabei keines geflossen.</warnung>\n<fliesstext>Versuch es noch einmal. Klappt es wieder nicht, sag es dem Betreiber - was geschah, steht im Serverprotokoll.</fliesstext>"
+    # Dasselbe, aber BEVOR irgendetwas geschah: Die Rueckfrage konnte nicht lesen, oder
+    #   die Tat stockte, als sie noch las - vor jedem Schreiben. Hier stimmt "nichts
+    #   geschehen" - und der Teilsatz darueber waere eine falsche Sorge.
+    ging-nicht: "<warnung>Das ging gerade nicht - es ist nichts geschehen. Versuch es noch einmal.</warnung>"
+    # Das Entfernen der Stadt selbst hat nicht geantwortet - ob sie aufgeloest ist, weiss
+    #   in diesem Augenblick niemand, denn es kann durchgegangen sein, ohne dass die
+    #   Antwort ankam. Sicher ist nur, dass kein Geld geflossen ist. DER SATZ NENNT BEIDE
+    #   WEGE: Steht die Stadt noch, beendet ein neuer Versuch sie; ist sie weg, kann nur
+    #   der Betreiber nachzahlen - die Betraege stehen fuer ihn im Serverprotokoll.
+    # WEG HEISST NICHT SICHER UNBEZAHLT: Ein zweiter Versuch kann die schon entfernte
+    #   Stadt bis zu 30 Sekunden lang noch im Zwischenspeicher finden und regulaer
+    #   auszahlen, und eine Stadt, die stehen blieb, beendet und bezahlt der naechste
+    #   Versuch. Ob noch etwas aussteht, entscheidet der Betreiber darum an spaeteren
+    #   Zeilen zur Kasse der Stadt und am Stand ihres Kontos, nicht daran, ob die Stadt
+    #   noch steht - die Zeile im Serverprotokoll sagt, wo er nachsieht und woran er die
+    #   Zahlung erkennt.
+    ungewiss: "<warnung>Ob die Stadt aufgeloest ist, liess sich nicht feststellen - Geld ist keines geflossen.</warnung>\n<fliesstext>Steht sie noch, versuch es noch einmal. Ist sie weg, sag es dem Betreiber: Dann stehen Erstattung und Kassengeld aus, und die Betraege stehen im Serverprotokoll.</fliesstext>"
 
   # DER VERFALL [Plan 16, Teil E5]. Eine Stadt, die zwoelf Monate unbesucht ist UND
   #   keinen Stadtbuerger hat, geht in den Zustand verfallen: Dort baut niemand mehr,
   #   auch ihr Besitzer nicht. Feld, Name und Guthaben behaelt sie - und ihr Besitzer
   #   weckt sie, indem er sie BETRITT.
+  # GEKAUFTER STADTSCHMUCK ENDET MIT DEM VERFALL [Plan 15 Zeile 18a, K7]: Banner und
+  #   Kartenfarbe aus dem Muenzhaus gehoeren der Stadt und enden mit ihr - auch beim
+  #   Verfall, und beim Aufwachen kommen sie nicht zurueck (Entscheidung des Betreibers).
+  #   Darum sagen es die Warnungen VORHER und der Satz nach dem Verfall noch einmal.
   # ZWEI WARNUNGEN SIND ZWEI STUFEN und nicht zwei verschickte Nachrichten: Welche ein
   #   Besitzer beim Anmelden liest, entscheidet allein der Abstand zum Verfall. Wer
   #   nichts tut, liest sie beim naechsten Mal wieder - ein Zaehler "schon gewarnt"
@@ -2084,23 +2113,25 @@ freistadt:
   #   letzten Tag.
   verfall:
     warnung-frueh:
-      eins: "<fliesstext>Deine Freistadt {stadt} verfaellt morgen, wenn niemand sie betritt.</fliesstext>"
-      viele: "<fliesstext>Deine Freistadt {stadt} verfaellt in {tage} Tagen, wenn niemand sie betritt.</fliesstext>"
+      eins: "<fliesstext>Deine Freistadt {stadt} verfaellt morgen, wenn niemand sie betritt - gekaufter Stadtschmuck endet dann mit ihr.</fliesstext>"
+      viele: "<fliesstext>Deine Freistadt {stadt} verfaellt in {tage} Tagen, wenn niemand sie betritt - gekaufter Stadtschmuck endet dann mit ihr.</fliesstext>"
     # DRINGENDER IM TON, und das ist der ganze Sinn von zwei Stufen: Wer zwei Wochen
     #   vorher denselben Satz liest wie zwei Monate vorher, liest ihn nicht mehr.
     #   Nennt darum auch, was zu tun ist.
     warnung-spaet:
-      eins: "<warnung>Deine Freistadt {stadt} verfaellt MORGEN!</warnung>\n<fliesstext>Geh hin, oder vergib ein Grundstueck - ein Stadtbuerger haelt sie dauerhaft.</fliesstext>"
-      viele: "<warnung>Deine Freistadt {stadt} verfaellt in {tage} Tagen!</warnung>\n<fliesstext>Geh hin, oder vergib ein Grundstueck - ein Stadtbuerger haelt sie dauerhaft.</fliesstext>"
+      eins: "<warnung>Deine Freistadt {stadt} verfaellt MORGEN!</warnung>\n<fliesstext>Geh hin, oder vergib ein Grundstueck - ein Stadtbuerger haelt sie dauerhaft. Verfaellt sie, ist gekaufter Stadtschmuck weg.</fliesstext>"
+      viele: "<warnung>Deine Freistadt {stadt} verfaellt in {tage} Tagen!</warnung>\n<fliesstext>Geh hin, oder vergib ein Grundstueck - ein Stadtbuerger haelt sie dauerhaft. Verfaellt sie, ist gekaufter Stadtschmuck weg.</fliesstext>"
     # DER DRITTE ZUSTAND HAT SEINEN EIGENEN SATZ [23.11.2026]: Die Frist ist abgelaufen,
     #   der taegliche Lauf hat die Stadt aber noch nicht abgeraeumt - wer sich in diesem
     #   Fenster anmeldet, liest DIESE Zeile. UNGEZAEHLT, weil es hier keine Zahl gibt:
     #   vorher lief der Fall in warnung-spaet mit 0 Resttagen, also in die Mehrzahlform,
     #   und der Besitzer las "verfaellt in 0 Tagen!".
-    faellig: "<warnung>Deine Freistadt {stadt} verfaellt JETZT!</warnung>\n<fliesstext>Geh sofort hin, oder vergib ein Grundstueck - ein Stadtbuerger haelt sie dauerhaft.</fliesstext>"
-    # SAGT AUSDRUECKLICH, DASS NICHTS VERLOREN IST: Ohne diese Haelfte hielte ein
-    #   Besitzer seine 400.000 Mark fuer verbrannt und suchte den Betreiber.
-    verfallen: "<warnung>Deine Freistadt {stadt} ist verfallen.</warnung>\n<fliesstext>Feld, Name und Guthaben hat sie noch - betritt sie, dann wacht sie wieder auf.</fliesstext>"
+    faellig: "<warnung>Deine Freistadt {stadt} verfaellt JETZT!</warnung>\n<fliesstext>Geh sofort hin, oder vergib ein Grundstueck - ein Stadtbuerger haelt sie dauerhaft. Verfaellt sie, ist gekaufter Stadtschmuck weg.</fliesstext>"
+    # SAGT AUSDRUECKLICH, WAS BLEIBT UND WAS NICHT: Ohne die erste Haelfte hielte ein
+    #   Besitzer seine 400.000 Mark fuer verbrannt und suchte den Betreiber; ohne die
+    #   zweite suchte er nach dem Aufwachen seinen Stadtschmuck - der endet mit dem
+    #   Verfall und kommt nicht zurueck.
+    verfallen: "<warnung>Deine Freistadt {stadt} ist verfallen.</warnung>\n<fliesstext>Feld, Name und Guthaben hat sie noch - betritt sie, dann wacht sie wieder auf. Gekaufter Stadtschmuck ist mit dem Verfall weg und kommt nicht zurueck.</fliesstext>"
     aufgewacht: "<bestaetigung>{stadt} ist wieder aktiv.</bestaetigung><fliesstext> Hier baut wieder, wer darf.</fliesstext>"
 
   # DIE DREI WORTE FUER {was} - was einer Stadt zur AUFLAGE fehlt [Plan 16].
@@ -3310,8 +3341,11 @@ raenge:
   keine-konsole: "<fliesstext>/rang zeigt den Rang eines Spielers - auf der Konsole gibt es keinen.</fliesstext>"
 
 muenzhaus:
-  # DIE NAMEN DER KATALOGPOSTEN. Je Posten eine Zeile, und der Schluessel links ist
-  # genau der aus der config.yml unter muenzhaus.katalog.
+  # DIE NAMEN DER POSTEN. Je Posten eine Zeile, und der Schluessel links ist genau der
+  # aus der config.yml unter muenzhaus.katalog oder muenzhaus.kosmetik.posten.
+  #
+  # BEIM TITEL IST DIESE ZEILE DER TITEL: Was hier bei titel-baumeister steht, steht
+  # spaeter am Namen des Spielers, der ihn traegt.
   #
   # EIN POSTEN OHNE ZEILE FAELLT NICHT WEG - er bleibt kaufbar und zeigt dann seinen
   # Pfad statt eines Namens. Das ist der kleinere Schaden: Ein weggefallener Posten
@@ -3328,6 +3362,165 @@ muenzhaus:
     blumenkiste: "Blumenkiste"
     musikscheibe: "Musikscheibe"
     rathausglocke: "Rathausglocke"
+    titel-baumeister: "Baumeister"
+    titel-wanderer: "Wanderer"
+    namensfarbe-gold: "Gold"
+    namensfarbe-aqua: "Aqua"
+    chatfarbe-himmel: "Himmelblau"
+    chatfarbe-gold: "Goldene Schrift"
+    laufspur-herzen: "Herzspur"
+    laufspur-glut: "Glutspur"
+    feuerwerk-goldstern: "Goldstern"
+    stadtbanner-kreuz: "Rotes Kreuz"
+    kartenfarbe-forst: "Forstgruen"
+
+# DIE KOSMETIK IM MUENZHAUS - /mark muenzhaus kosmetik, kaufen, tragen und ablegen
+# [Plan 15 Zeile 18a].
+#
+# KOSMETIK IST BESITZ: Je Posten wird einmal gekauft, danach angelegt und abgelegt.
+#   Schmuck fuer eine Freistadt bezahlt ihr Besitzer, aber er gehoert der STADT und
+#   endet mit ihr - darum steht die Stadt in der Rueckfrage und im Befehl, der sie
+#   bestaetigt.
+#
+# DIE NAMEN DER POSTEN stehen nicht hier, sondern oben unter muenzhaus.posten - beim
+#   Titel ist jene Zeile der Titel selbst. {name} ist dieser Name, {posten} der
+#   Schluessel fuer den Befehl, {preis} und {stand} sind GOLDMARK mit dem Wort aus
+#   waehrung.goldmark.
+#
+# WAS BEIDE TEILE DES MUENZHAUSES GLEICH SAGEN, steht nur einmal, unter mark.muenzhaus:
+#   das geschlossene Haus (aus), der Tippfehler beim Kaufen (unbekannt), die fehlende
+#   Bedingung (bedingung-fehlt und bedingung) und das fehlende Geld (zu-wenig). Den
+#   Tippfehler beim Anlegen und Ablegen sagt kosmetik.unbekannt - dort kann der Name
+#   auch ein Posten des Katalogs sein.
+kosmetik:
+  # Die sieben Arten - eingesetzt als {art}. KEIN FARBTAG: Sie stehen mitten in anderen
+  # Saetzen.
+  art:
+    titel: "Titel"
+    namensfarbe: "Namensfarbe"
+    chatfarbe: "Chatfarbe"
+    laufspur: "Laufspur"
+    feuerwerk: "Beitrittsfeuerwerk"
+    stadtbanner: "Stadtbanner (Karte)"
+    kartenfarbe: "Kartenfarbe der Stadt"
+  # Die eine Zeile unter der Tafel von /mark muenzhaus - nur, wenn es Kosmetik gibt.
+  hinweis: "<gedaempft>Titel, Farben und mehr: /mark muenzhaus kosmetik</gedaempft>"
+  # DIE TAFEL. Die erste Zeile; {stand} dein Goldmarkstand.
+  kopf: "<kopf>Kosmetik</kopf> <gedaempft>- du hast {stand}</gedaempft>"
+  # Je Art eine Ueberschrift, {art} ihr Wort von oben.
+  gruppe: "<fliesstext>{art}:</fliesstext>"
+  # Je Posten eine Zeile, sechs Gestalten: zu kaufen, zu teuer fuer deinen Stand, noch
+  # gesperrt durch eine Bedingung, gekauft, angelegt - und gekauft aus einem FRUEHEREN
+  # Angebot (zeile-alte-art): Der Betreiber hat die Art des Postens geaendert, und unter
+  # der neuen laesst er sich nicht anlegen. Diese Zeile bietet darum nichts an.
+  zeile: "<fliesstext>  - <betont>{name}</betont> fuer <geld>{preis}</geld></fliesstext>"
+  zeile-zu-teuer: "<gedaempft>  - {name} fuer {preis}</gedaempft>"
+  zeile-gesperrt: "<gedaempft>  - {name} fuer {preis} (noch nicht frei)</gedaempft>"
+  zeile-besitz: "<fliesstext>  - <betont>{name}</betont> <gedaempft>(gekauft)</gedaempft></fliesstext>"
+  zeile-angelegt: "<fliesstext>  - <betont>{name}</betont> <bestaetigung>(angelegt)</bestaetigung></fliesstext>"
+  zeile-alte-art: "<gedaempft>  - {name} (aus einem frueheren Angebot - nicht anlegbar)</gedaempft>"
+  # Zwei Gestalten mehr fuer SCHMUCK EINER FREISTADT [K7]: Gekauft und angelegt wird er
+  # nur in der eigenen Stadt, in der du stehst - ausserhalb (oder in einer fremden) steht
+  # dort nur der Preis mit dem Hinweis, wo es geht; in deiner VERFALLENEN Stadt steht,
+  # dass es erst nach dem Aufwachen geht.
+  zeile-ohne-stadt: "<gedaempft>  - {name} fuer {preis} (nur in deiner eigenen Freistadt)</gedaempft>"
+  zeile-stadt-verfallen: "<gedaempft>  - {name} fuer {preis} (erst, wenn deine Stadt wieder wach ist)</gedaempft>"
+  # Schmuck einer Freistadt, solange GERADE keine Karte die Freistaedte zeigt: kein
+  # BlueMap auf diesem Server, BlueMap laedt noch (nach dem Start oder bei bluemap
+  # reload), BlueMap ohne Karte der Freistaedte, oder muenzhaus.kosmetik.karte.an ist
+  # false. Er waere nirgends zu sehen und ist darum nicht zu kaufen - statt des Preises
+  # steht das hier. Darum "gerade" und nicht "auf diesem Server gibt es keine": Waehrend
+  # BlueMap laedt, stimmte das nicht. Und "zeigt keine Karte die Freistaedte" statt
+  # "keine Karte": Mit karte.an: false laeuft BlueMap weiter, nur ohne die Freistaedte.
+  # Was schon gekauft ist, steht weiter als gekauft da und laesst sich anlegen.
+  zeile-ohne-karte: "<gedaempft>  - {name} (gerade zeigt keine Karte die Freistaedte - nicht zu kaufen)</gedaempft>"
+  # Es gibt keine Kosmetik.
+  leer: "<fliesstext>Im Muenzhaus gibt es gerade keine Kosmetik.</fliesstext>"
+  # Die letzte Zeile der Tafel.
+  hilfe: "<gedaempft>Kaufen: /mark muenzhaus kaufen [name] - anlegen: /mark muenzhaus tragen [name] - ablegen: /mark muenzhaus ablegen [name]</gedaempft>"
+  # DIE RUECKFRAGE. {art} das Wort der Art, {danach} dein Stand nach dem Kauf. Zwei
+  # Stufen wie beim Katalog: Der Posten wird getippt, er kostet Goldmark, und zurueck
+  # geht nichts.
+  frage: "<hinweis>{name} ({art}) kostet {preis}. Danach haettest du {danach}.</hinweis>\n<fliesstext>Zum Kaufen: /mark muenzhaus kaufen {posten} bestaetigen</fliesstext>"
+  # Dieselbe Rueckfrage fuer Schmuck einer Freistadt. {stadt} die Stadt, in der du
+  # stehst - sie steht auch im Befehl: Wer zwei Staedte besitzt und in der anderen
+  # bestaetigt, wird dort neu gefragt und kauft nicht fuer die falsche. {posten} und
+  # {stadt} MUESSEN darin stehen - ohne sie fragte jedes Bestaetigen nur neu, und
+  # Stadtschmuck waere unkaufbar. Fehlt eines, gilt diese Zeile wie ausgeliefert.
+  frage-stadt: "<hinweis>{name} ({art}) kostet {preis}, und du zahlst - danach haettest du {danach}. Es gehoert aber der Freistadt {stadt} und endet mit ihr: beim Aufgeben, Raeumen und Verfallen.</hinweis>\n<fliesstext>Zum Kaufen: /mark muenzhaus kaufen {posten} bestaetigen {stadt}</fliesstext>"
+  # Gekauft, bezahlt und angelegt. {stand} dein Goldmarkstand danach.
+  gekauft: "<bestaetigung>{name} gehoert jetzt dir und ist angelegt. Du hast noch {stand}.</bestaetigung>"
+  gekauft-stadt: "<bestaetigung>{name} gehoert jetzt {stadt} und ist angelegt. Du hast noch {stand}.</bestaetigung>"
+  # Gekauft und bezahlt - nur das Anlegen ging nicht.
+  nicht-angelegt-nach-kauf: "<warnung>{name} ist gekauft - nur das Anlegen ging gerade nicht. Nochmal: /mark muenzhaus tragen {posten}</warnung>"
+  # Gekauft, aber ob die Abbuchung ankam, liess sich nicht sagen. Der Satz verspricht
+  # nicht, das Team sehe nach - er sagt, wo du es selbst siehst.
+  zahlung-offen: "<warnung>{name} ist gekauft. Ob die Abbuchung ankam, liess sich nicht sicher sagen - dein Goldverlauf zeigt es: /mark muenzhaus verlauf</warnung>"
+  # Dein Stand reichte am Ende doch nicht, und der Kauf liess sich nicht zuruecknehmen.
+  # Abgebucht ist NICHTS - der Posten bleibt trotzdem.
+  ohne-zahlung: "<hinweis>{name} ist gekauft, aber abgebucht wurde nichts - dein Stand reichte am Ende nicht. Er bleibt trotzdem.</hinweis>"
+  # Das Muenzhaus hat nicht geantwortet. KEIN "es ist nichts passiert": Beim Kaufen kann
+  # der Posten schon angelegt sein, auch wenn die Antwort fehlt. Sicher ist nur, dass
+  # nichts abgebucht ist.
+  gestoert: "<warnung>Das Muenzhaus hat nicht geantwortet. Abgebucht ist nichts - was du besitzt und traegst, zeigt /mark muenzhaus kosmetik.</warnung>"
+  schon-im-besitz: "<hinweis>{name} ist schon gekauft. Anlegen: /mark muenzhaus tragen {posten}</hinweis>"
+  # Gekauft, aber unter einer Art, die der Posten heute nicht mehr hat - der Betreiber hat
+  # sie geaendert. Noch einmal kaufen geht nicht, anlegen auch nicht. Darum KEIN Befehl
+  # in der Zeile: Helfen kann nur das Team.
+  alte-art: "<hinweis>{name} ist schon gekauft - aus einem frueheren Angebot, und so laesst er sich nicht anlegen. Wende dich an das Team.</hinweis>"
+  # Schmuck einer Freistadt kauft und waehlt nur ihr Besitzer, und zwar IN ihr.
+  keine-stadt: "<warnung>{name} gehoert einer Freistadt - stell dich dafuer in deine Stadt.</warnung>"
+  fremde-stadt: "<warnung>Schmuck fuer diese Freistadt kauft und waehlt nur ihr Besitzer.</warnung>"
+  stadt-verfallen: "<warnung>Diese Freistadt ist verfallen - Schmuck gibt es erst, wenn sie wieder wach ist.</warnung>"
+  # Schmuck einer Freistadt erscheint auf der Karte - und gerade zeigt keine Karte die
+  # Freistaedte (dieselben Faelle wie bei zeile-ohne-karte, auch "BlueMap laedt noch").
+  # Darum ist er jetzt nicht zu kaufen; abgebucht ist nichts. Gekauftes laesst sich
+  # weiter anlegen.
+  ohne-karte: "<warnung>{name} ist Schmuck fuer die Karte, und gerade zeigt keine Karte die Freistaedte - darum ist er jetzt nicht zu kaufen. Abgebucht ist nichts.</warnung>"
+  # ANLEGEN UND ABLEGEN.
+  angelegt: "<bestaetigung>{name} ist angelegt.</bestaetigung>"
+  abgelegt: "<fliesstext>{name} ist abgelegt - gekauft bleibt er trotzdem.</fliesstext>"
+  nicht-im-besitz: "<warnung>{name} ist noch nicht gekauft. Kaufen: /mark muenzhaus kaufen {posten}</warnung>"
+  nicht-angelegt: "<hinweis>{name} ist gerade nicht angelegt.</hinweis>"
+  # {posten} - der getippte Name ist keine Kosmetik: ein Tippfehler oder ein Posten des
+  # Katalogs. Darum nicht mark.muenzhaus.unbekannt - "gibt es im Katalog nicht" waere fuer
+  # einen Katalogposten falsch.
+  unbekannt: "<warnung>\"{posten}\" ist keine Kosmetik - /mark muenzhaus kosmetik zeigt sie.</warnung>"
+  # DIE ANZEIGE AM NAMEN - Titel und Farben im Chat, in der Tabliste und ueber dem Kopf.
+  # Wer nichts angelegt hat, wird nicht angefasst: Seine Zeilen sehen aus wie ohne Plugin.
+  # Welche Orte eingeschaltet sind, steht in der config.yml unter
+  # muenzhaus.kosmetik.anzeige - und tabliste: false macht die Liste NUR ZUSAMMEN MIT
+  # kopf: false frei: Solange das Team ueber dem Kopf steht, zeigt der Client Titel und
+  # Farbe des Teams auch in der Tabliste. Jede dieser Zeilen ist GENAU EINE Zeile - eine
+  # Umbruchmarke darin wird abgewiesen.
+  anzeige:
+    # Der Titel vor dem Namen. {titel} ist das Wort des Postens aus muenzhaus.posten - es
+    # geht samt den Farben hier als ein Stueck in die drei Zeilen darunter.
+    titel: "<gedaempft>[</gedaempft><betont>{titel}</betont><gedaempft>]</gedaempft> "
+    # Die Chatzeile. {titel} der Titel von oben oder nichts, {name} der Name in seiner
+    # Namensfarbe, {nachricht} was der Spieler schreibt, in seiner Chatfarbe. {name} und
+    # {nachricht} MUESSEN darin stehen - fehlt eines, gilt diese Zeile wie ausgeliefert,
+    # sonst verschwaende jede Nachricht. Ohne Titel ergibt sie das Bild ohne Plugin.
+    chat: "{titel}\\<{name}> {nachricht}"
+    # Der Name in der Tabliste. {name} MUSS darin stehen - sonst stuende dort nur der
+    # Titel, und niemand wuesste, wer da ist. Fehlt er, gilt diese Zeile wie ausgeliefert.
+    tabliste: "{titel}{name}"
+    # Was ueber dem Kopf VOR dem Namen steht. Den Namen in seiner Farbe setzt das Spiel
+    # selbst dahinter.
+    kopf: "{titel}"
+  # DIE FREISTAEDTE AUF DER KARTE (BlueMap) [K7]. Beide Zeilen gehen als KLARTEXT auf die
+  # Karte: Farbtags wirken dort nicht, und jedes Zeichen, das HTML etwas bedeutet, wird
+  # maskiert. Auf der Karte stehen nur der Name und die Zahlen - kein Besitzer, keine
+  # Regeln. Wie die Flaechen aussehen, steht in der config.yml unter
+  # muenzhaus.kosmetik.karte.
+  karte:
+    # Der Name der Ebene im Menue der Karte. KEIN FARBTAG.
+    ebene: "Freistaedte"
+    # Die Zeile, die ein Klick auf eine Stadt zeigt. {stadt} ihr Name, {anzahl} wie viele
+    # Stadtbuerger sie hat (der Besitzer zaehlt nicht mit).
+    detail:
+      eins: "{stadt} - 1 Stadtbuerger"
+      viele: "{stadt} - {anzahl} Stadtbuerger"
 
 # DIE LOTTERIE IN ALTFURT - /lotterie [22.11.2026, Schritt 14].
 #
@@ -3976,3 +4169,14 @@ gutschein:
   # /gutschein ohne Code. Die spitze Klammer ist hier ein ZEICHEN - darum
   # zwei Backslashes davor.
   benutzung: "<fliesstext>/gutschein \\<code> - der Code aus deiner Mail, mit oder ohne Striche.</fliesstext>"
+  # Ein Code im CHAT (ohne Schraegstrich) oder in einem Befehl, der an viele
+  # sendet (gutschein.wache-befehle in der config.yml, ab Werk /me, /say,
+  # /teammsg, /tm): Die Zeile ist NICHT gesendet - sonst haetten ihn andere
+  # gelesen, und er stuende im Serverprotokoll. Was VOR der Wache liest, kann sie
+  # trotzdem schon gesehen haben - ein Plugin auf dem Proxy oder ein frueher
+  # geladenes, das wie die Wache an LOWEST hoert, im Chat auch eines am alten
+  # Chat-Ereignis (die Grenze steht in der
+  # config.yml unter gutschein). Eingeloest ist nichts. Der Satz
+  # sagt "aussieht wie", weil auch ein harmloser Satz die Form haben kann (vier
+  # Woerter mit je vier Buchstaben). Die spitze Klammer ist wieder ein ZEICHEN.
+  im-chat: "<warnung>Deine Nachricht ist nicht gesendet - darin steht etwas, das aussieht wie ein Gutscheincode, und den haetten andere gelesen. Einloesen geht mit /gutschein \\<code>.</warnung>"

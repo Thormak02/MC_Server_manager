@@ -2,7 +2,6 @@ package de.freimarken.kern;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -11,16 +10,27 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Der Katalog des Muenzhauses - was es fuer Goldmark gibt (Plan 2.1, 8.1).
+ * Was es im Muenzhaus fuer Goldmark gibt - der Katalog der Gegenstaende und die Kosmetik
+ * (Plan 2.1, 8.1, Plan 15 Zeile 18a).
  *
- * <p><b>Verkauft werden GEGENSTAENDE</b>, und das ist die erste Entscheidung dieses
- * Bauschritts [20.11.2026]. Plan 8.3 nennt als Katalogware Kosmetik, Haustiere, Partikel,
- * Rangfarben, zusaetzliche Heimatpunkte und die Namensanzeige - und von all dem hat heute
- * nichts eine Mechanik. Ein Posten darauf waere echte Goldmark fuer ein Recht, das niemand
- * liest; {@code Rangwerte.BEKANNTE_ZAHLEN} sagt dasselbe ueber die Heimatpunkte ("sie
- * kommen mit ihrer Mechanik"). Ein Gegenstand dagegen wirkt am Tag des Kaufs, braucht
- * keine Rechteverwaltung, kein PermissionAttachment (das ueberlebt keinen Neustart) und
- * keine eigene Ablage - er liegt danach im Rucksack, und Minecraft speichert Inventare.
+ * <p><b>Der KATALOG verkauft GEGENSTAENDE</b>, und das war die erste Entscheidung des
+ * Muenzhauses [20.11.2026]. Ein Gegenstand wirkt am Tag des Kaufs, braucht keine
+ * Rechteverwaltung, kein PermissionAttachment (das ueberlebt keinen Neustart) und keine
+ * eigene Ablage - er liegt danach im Rucksack, und Minecraft speichert Inventare.
+ *
+ * <p><b>Die KOSMETIK steht daneben</b> und nicht im Katalog [Plan 15 Zeile 18a]: Titel,
+ * Namens- und Chatfarbe, Laufspur, Beitrittsfeuerwerk und der Schmuck einer Freistadt. Sie
+ * hat eine Mechanik, die sie zeigt, und eine eigene Ablage ({@link Kosmetikablage}), denn
+ * sie ist kein Gegenstand und bleibt beim Traeger. Ein eigener Teil mit eigenem Kaufablauf,
+ * weil ein Katalogposten ohne Gegenstaende abgelehnt wird und der Kauf eines Gegenstands
+ * "erst abbuchen, dann erstatten" heisst - beides passt nicht auf etwas, das man besitzt.
+ * Was beide TEILEN, ist der Namensraum: {@code /mark muenzhaus kaufen <posten>} kauft
+ * beides, also darf kein Schluessel in beiden Teilen stehen. Das haelt der Konstruktor.
+ *
+ * <p>Was es weiterhin NICHT gibt, sind Haustiere, Rangfarben und weitere Heimatpunkte aus
+ * Plan 8.3: Ein Posten darauf waere echte Goldmark fuer ein Recht, das niemand liest;
+ * {@code Rangwerte.BEKANNTE_ZAHLEN} sagt dasselbe ueber die Heimatpunkte ("sie kommen mit
+ * ihrer Mechanik").
  *
  * <p><b>Was das kostet, steht in der Datei und nicht hier:</b> Preise, Mengen und
  * Bedingungen sind Einstellungen, der ausgelieferte Katalog ist nur eine Vorgabe. Die
@@ -37,11 +47,14 @@ import java.util.Optional;
  * Verschenken. Dafuer ist jeder Posten beliebig oft zu kaufen; eine Grenze je Spieler
  * braeuchte eine Ablage, und zwei Huete sind nun einmal zwei Huete.
  *
- * @param an      ob es das Muenzhaus ueberhaupt gibt. Aus heisst: Der Kontostand und der
- *                Verlauf bleiben zu sehen - gekauft wird nichts
- * @param katalog die Posten in der Reihenfolge der Datei
+ * @param an       ob es das Muenzhaus ueberhaupt gibt. Aus heisst: Der Kontostand und der
+ *                 Verlauf bleiben zu sehen - gekauft wird nichts, auch keine Kosmetik
+ * @param katalog  die Posten in der Reihenfolge der Datei
+ * @param kosmetik der Unterabschnitt {@code muenzhaus.kosmetik} - seine Posten teilen den
+ *                 Namensraum mit dem Katalog
  */
-public record Muenzwerte(boolean an, List<Muenzwerte.Posten> katalog) {
+public record Muenzwerte(boolean an, List<Muenzwerte.Posten> katalog,
+                         Kosmetikwerte kosmetik) {
 
     /**
      * EIN Posten des Katalogs.
@@ -121,27 +134,8 @@ public record Muenzwerte(boolean an, List<Muenzwerte.Posten> katalog) {
                         + " die " + HOECHSTE_STUECKZAHL + ", die in einen Rucksack"
                         + " passen.");
             }
-            Map<Bedingungsart, Long> geprueft = new EnumMap<>(Bedingungsart.class);
-            if (bedingungen != null) {
-                for (var zeile : bedingungen.entrySet()) {
-                    if (zeile.getKey() == null) {
-                        throw new IllegalArgumentException("Eine Bedingung ohne Art in \""
-                                + schluessel + "\"");
-                    }
-                    long wert = zeile.getValue() == null ? 0L : zeile.getValue();
-                    if (wert < 1L || wert > zeile.getKey().hoechsterWert()) {
-                        // Die untere Grenze ist 1 und nicht 0, wie bei der Rangstufe:
-                        // Eine 0 ist keine Bedingung, sondern eine Zeile, die nie wirkt.
-                        // Wer keine Bedingung will, laesst die Zeile weg.
-                        throw new IllegalArgumentException("Die Bedingung "
-                                + zeile.getKey().schluessel() + " von \"" + schluessel
-                                + "\" ist " + wert + " und liegt nicht zwischen 1 und "
-                                + zeile.getKey().hoechsterWert() + ".");
-                    }
-                    geprueft.put(zeile.getKey(), wert);
-                }
-            }
-            bedingungen = Map.copyOf(geprueft);
+            // Dieselbe Pruefung wie beim Kosmetikposten, und darum an EINER Stelle.
+            bedingungen = Postengrenzen.bedingungen(schluessel, bedingungen);
         }
 
         /** Ob dieser Posten jedem offensteht. */
@@ -272,8 +266,22 @@ public record Muenzwerte(boolean an, List<Muenzwerte.Posten> katalog) {
             new Posten("rathausglocke", Map.of("bell", 1), 5L,
                     Map.of(Bedingungsart.TAETIGE_STUNDEN, 5L)));
 
-    /** Was ohne Datei gilt: Das Muenzhaus ist an, mit dem ausgelieferten Katalog. */
+    /**
+     * Was ohne Datei gilt: Das Muenzhaus ist an, mit dem ausgelieferten Katalog und der
+     * ausgelieferten Kosmetik.
+     */
     public static final Muenzwerte VORGABE = new Muenzwerte(true, VORGABE_KATALOG);
+
+    /**
+     * Ein Muenzhaus mit der ausgelieferten Kosmetik.
+     *
+     * <p>Fuer alle, die nur den Katalog meinen - so bleiben die Aufrufe von vor der
+     * Kosmetik unveraendert, und keiner von ihnen baut aus Versehen ein Muenzhaus OHNE
+     * Kosmetik.
+     */
+    public Muenzwerte(boolean an, List<Posten> katalog) {
+        this(an, katalog, Kosmetikwerte.VORGABE);
+    }
 
     public Muenzwerte {
         if (katalog == null) {
@@ -300,11 +308,32 @@ public record Muenzwerte(boolean an, List<Muenzwerte.Posten> katalog) {
             abgelegt.add(posten);
         }
         katalog = List.copyOf(abgelegt);
+        if (kosmetik == null) {
+            throw new IllegalArgumentException("Ein Muenzhaus ohne Kosmetikwerte gibt es"
+                    + " nicht - KEINE Kosmetik ist eine leere Postenliste, null nicht");
+        }
+        for (String schluessel : kosmetik.schluessel()) {
+            if (gesehen.contains(schluessel)) {
+                // DER GEMEINSAME NAMENSRAUM: /mark muenzhaus kaufen <posten> kauft beides,
+                // und der Name in der Sprachdatei (muenzhaus.posten.<schluessel>) gilt fuer
+                // beides. Stuende ein Schluessel in beiden Teilen, waere nicht zu sagen,
+                // was der Befehl kauft und welcher Posten den Namen traegt.
+                throw new IllegalArgumentException("Der Posten \"" + schluessel
+                        + "\" steht im Katalog UND in der Kosmetik - ein Name, zwei Waren.");
+            }
+        }
     }
 
-    /** Ob wirklich etwas zu kaufen ist - an UND nicht leer. */
+    /**
+     * Ob wirklich etwas zu kaufen ist - an, UND Katalog oder Kosmetik nicht leer.
+     *
+     * <p><b>Die Kosmetik zaehlt mit</b> [Plan 15 Zeile 18a]: Beide Teile werden mit
+     * demselben Befehl gekauft. Fragte dies nur den Katalog, laese ein Spieler mit einem
+     * Tippfehler bei leerem Katalog "Im Muenzhaus wird gerade nichts verkauft" - waehrend
+     * die Kosmetik zu kaufen ist -, und der Startbericht sagte "nichts zu kaufen".
+     */
     public boolean greift() {
-        return an && !katalog.isEmpty();
+        return an && (!katalog.isEmpty() || !kosmetik.posten().isEmpty());
     }
 
     /** Der Posten zu diesem Schluessel - leer, wenn es ihn nicht gibt. */
@@ -366,12 +395,17 @@ public record Muenzwerte(boolean an, List<Muenzwerte.Posten> katalog) {
 
     /** Dieselben Werte mit anderem Schalter. */
     public Muenzwerte mitAn(boolean anders) {
-        return new Muenzwerte(anders, katalog);
+        return new Muenzwerte(anders, katalog, kosmetik);
     }
 
-    /** Dieselben Werte mit anderem Katalog. */
+    /** Dieselben Werte mit anderem Katalog - die Kosmetik bleibt. */
     public Muenzwerte mitKatalog(List<Posten> andere) {
-        return new Muenzwerte(an, andere);
+        return new Muenzwerte(an, andere, kosmetik);
+    }
+
+    /** Dieselben Werte mit anderer Kosmetik - der Katalog bleibt. */
+    public Muenzwerte mitKosmetik(Kosmetikwerte andere) {
+        return new Muenzwerte(an, katalog, andere);
     }
 
     /**
@@ -381,13 +415,12 @@ public record Muenzwerte(boolean an, List<Muenzwerte.Posten> katalog) {
      * duerfen nicht werfen und brauchen trotzdem genau die Pruefung des Konstruktors.
      */
     public static boolean brauchbarerSchluessel(String schluessel) {
-        return schluessel != null && schluessel.matches(MUSTER)
-                && schluessel.length() <= HOECHSTE_SCHLUESSELLAENGE;
+        return Postengrenzen.schluessel(schluessel);
     }
 
     /** Ob dieser Preis taugt - 0 ist erlaubt und heisst gratis. */
     public static boolean brauchbarerPreis(long preis) {
-        return preis >= 0L && preis <= HOECHSTER_PREIS;
+        return Postengrenzen.preis(preis);
     }
 
     /** Ob diese Stueckzahl taugt. */

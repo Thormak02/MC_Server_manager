@@ -110,10 +110,25 @@ final class Freistadttext {
                     Einsatz.keine());
             case NOCH_BUERGER -> sprache.bau(FreistadtSatz.AUFGABE_NOCH_BUERGER, 1L,
                     Einsatz.von("stadt", entscheid.stadt().orElseThrow().name()));
+            // [R3, R2-Fund 1] Nur was AUSSTEHT - was schon ankam, steht nicht darin.
             case GELD_HAENGT -> sprache.bau(FreistadtSatz.AUFGABE_GELD_HAENGT, 1L,
                     Einsatz.von("stadt", entscheid.stadt().orElseThrow().name())
-                            .mit("zusammen", sprache.betrag(entscheid.zusammen())));
-            case GESTOERT -> sprache.bau(FreistadtSatz.GESTOERT, 1L, Einsatz.keine());
+                            .mit("ausstehend", sprache.betrag(entscheid.ausstehend())));
+            // [R3, R2-Fund 4] Ein eigener Satz fuer das Ende - der fuer das Gruenden
+            // ("dein Geld ist zurueck") waere hier falsch.
+            //
+            // [R5, Gutachten R4 Fund 2] DREI SAETZE, die Weiche an der FOLGE und nicht an
+            // der Zahl entfernter Grundstuecke: Warf die Stadtzeile, ist ungewiss, ob die
+            // Stadt weg ist - auch ohne Grundstuecke. Ein switch ohne default, wie oben.
+            // Fehlt die Stoerung - es gibt keinen Weg dorthin -, gilt der vorsichtige
+            // Teilsatz und nicht "nichts geschehen".
+            case GESTOERT -> sprache.bau(switch (entscheid.stoerung()
+                    .map(Freistadtbuch.Stoerung::folge)
+                    .orElse(Freistadtbuch.Stoerung.Folge.TEILWEISE)) {
+                case NICHTS -> FreistadtSatz.AUFGABE_GING_NICHT;
+                case TEILWEISE -> FreistadtSatz.AUFGABE_GESTOERT;
+                case UNGEWISS -> FreistadtSatz.AUFGABE_UNGEWISS;
+            }, 1L, Einsatz.keine());
         };
     }
 

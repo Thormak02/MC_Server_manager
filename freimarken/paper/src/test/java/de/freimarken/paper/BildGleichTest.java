@@ -1811,12 +1811,32 @@ class BildGleichTest {
                                 + " Grundstueck.\n&#a5b4bfKauf es zurueck, dann laesst sich"
                                 + " die Stadt aufloesen - sie verfaellt ohnehin nicht,"
                                 + " solange dort jemand wohnt."),
+                // [R3] Nur was AUSSTEHT - hier das Kassengeld, die Erstattung kam an.
                 new Zeile(FreistadtSatz.AUFGABE_GELD_HAENGT, 1L,
                         Einsatz.von("stadt", "annastadt")
-                                .mit("zusammen", "201.250 Mark"),
-                        "&#d9564dannastadt ist aufgeloest, aber die Auszahlung von 201.250"
+                                .mit("ausstehend", "7.000 Mark"),
+                        "&#d9564dannastadt ist aufgeloest, aber die Auszahlung von 7.000"
                                 + " Mark ging nicht durch.\n&#a5b4bfSag es dem Betreiber -"
                                 + " der Betrag steht im Serverprotokoll."),
+                // [R3] Das Ende, das nicht durchging, BEVOR Geld floss - kein
+                // "nichts geschehen", denn die Grundstuecke koennen schon weg sein.
+                new Zeile(FreistadtSatz.AUFGABE_GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDie Stadt liess sich nicht vollstaendig aufloesen - Geld ist"
+                                + " dabei keines geflossen.\n&#a5b4bfVersuch es noch einmal."
+                                + " Klappt es wieder nicht, sag es dem Betreiber - was"
+                                + " geschah, steht im Serverprotokoll."),
+                // [R4] Dasselbe, bevor irgendetwas geschrieben war - hier stimmt "nichts
+                // geschehen".
+                new Zeile(FreistadtSatz.AUFGABE_GING_NICHT, 1L, Einsatz.keine(),
+                        "&#d9564dDas ging gerade nicht - es ist nichts geschehen. Versuch es"
+                                + " noch einmal."),
+                // [R5] Die Stadtzeile warf - ob die Stadt weg ist, weiss niemand.
+                new Zeile(FreistadtSatz.AUFGABE_UNGEWISS, 1L, Einsatz.keine(),
+                        "&#d9564dOb die Stadt aufgeloest ist, liess sich nicht feststellen -"
+                                + " Geld ist keines geflossen.\n&#a5b4bfSteht sie noch, versuch"
+                                + " es noch einmal. Ist sie weg, sag es dem Betreiber: Dann"
+                                + " stehen Erstattung und Kassengeld aus, und die Betraege"
+                                + " stehen im Serverprotokoll."),
 
                 // DER VERFALL [Plan 16, Teil E5]. Die zwei Warnungen sind GEZAEHLT,
                 // also braucht jede zwei Zeilen: die Einzahl fuer den letzten Tag und
@@ -1825,30 +1845,23 @@ class BildGleichTest {
                 // wie zwei Monate davor, liest ihn nicht mehr.
                 new Zeile(FreistadtSatz.VERFALL_WARNUNG_FRUEH, 2L,
                         Einsatz.von("stadt", "annastadt").mit("tage", 2L),
-                        "&#a5b4bfDeine Freistadt annastadt verfaellt in 2 Tagen, wenn"
-                                + " niemand sie betritt."),
+                        "&#a5b4bfDeine Freistadt annastadt verfaellt in 2 Tagen, wenn niemand sie betritt - gekaufter Stadtschmuck endet dann mit ihr."),
                 new Zeile(FreistadtSatz.VERFALL_WARNUNG_FRUEH, 1L,
                         Einsatz.von("stadt", "annastadt").mit("tage", 1L),
-                        "&#a5b4bfDeine Freistadt annastadt verfaellt morgen, wenn niemand"
-                                + " sie betritt."),
+                        "&#a5b4bfDeine Freistadt annastadt verfaellt morgen, wenn niemand sie betritt - gekaufter Stadtschmuck endet dann mit ihr."),
                 // DIE NULL GEHOERT DAZU, auch wo sie im Spiel nicht vorkommt: Bei 0
                 // Resttagen ist die Stadt FAELLIG, und der taegliche Lauf macht daraus
                 // VERFALLEN. Ohne diese Zeile bliebe die Mehrzahlform fuer 0
                 // ungeprueft - dieselbe Begruendung wie bei ECKEN_FERTIG weiter unten.
                 new Zeile(FreistadtSatz.VERFALL_WARNUNG_FRUEH, 0L,
                         Einsatz.von("stadt", "annastadt").mit("tage", 0L),
-                        "&#a5b4bfDeine Freistadt annastadt verfaellt in 0 Tagen, wenn"
-                                + " niemand sie betritt."),
+                        "&#a5b4bfDeine Freistadt annastadt verfaellt in 0 Tagen, wenn niemand sie betritt - gekaufter Stadtschmuck endet dann mit ihr."),
                 new Zeile(FreistadtSatz.VERFALL_WARNUNG_SPAET, 2L,
                         Einsatz.von("stadt", "annastadt").mit("tage", 2L),
-                        "&#d9564dDeine Freistadt annastadt verfaellt in 2 Tagen!\n&#a5b4bfGeh"
-                                + " hin, oder vergib ein Grundstueck - ein"
-                                + " Stadtbuerger haelt sie dauerhaft."),
+                        "&#d9564dDeine Freistadt annastadt verfaellt in 2 Tagen!\n&#a5b4bfGeh hin, oder vergib ein Grundstueck - ein Stadtbuerger haelt sie dauerhaft. Verfaellt sie, ist gekaufter Stadtschmuck weg."),
                 new Zeile(FreistadtSatz.VERFALL_WARNUNG_SPAET, 1L,
                         Einsatz.von("stadt", "annastadt").mit("tage", 1L),
-                        "&#d9564dDeine Freistadt annastadt verfaellt MORGEN!\n&#a5b4bfGeh hin,"
-                                + " oder vergib ein Grundstueck - ein Stadtbuerger"
-                                + " haelt sie dauerhaft."),
+                        "&#d9564dDeine Freistadt annastadt verfaellt MORGEN!\n&#a5b4bfGeh hin, oder vergib ein Grundstueck - ein Stadtbuerger haelt sie dauerhaft. Verfaellt sie, ist gekaufter Stadtschmuck weg."),
                 // DIESE ZEILE IST IM SPIEL NICHT MEHR ZU SEHEN [23.11.2026], und sie
                 // steht nur hier, weil die Tafel jede Zaehlform verlangt: Bis dahin gab
                 // Freistadttext den Stand FAELLIG an diesen Satz weiter, und resttage ist
@@ -1856,23 +1869,18 @@ class BildGleichTest {
                 // falsch war, FAELLIG hineinzugeben. FAELLIG hat jetzt den Satz darunter.
                 new Zeile(FreistadtSatz.VERFALL_WARNUNG_SPAET, 0L,
                         Einsatz.von("stadt", "annastadt").mit("tage", 0L),
-                        "&#d9564dDeine Freistadt annastadt verfaellt in 0 Tagen!\n&#a5b4bfGeh"
-                                + " hin, oder vergib ein Grundstueck - ein"
-                                + " Stadtbuerger haelt sie dauerhaft."),
+                        "&#d9564dDeine Freistadt annastadt verfaellt in 0 Tagen!\n&#a5b4bfGeh hin, oder vergib ein Grundstueck - ein Stadtbuerger haelt sie dauerhaft. Verfaellt sie, ist gekaufter Stadtschmuck weg."),
                 // DER DRITTE ZUSTAND: Die Frist ist um, der taegliche Lauf hat die Stadt
                 // aber noch nicht abgeraeumt. Ungezaehlt - es gibt hier keine Zahl.
                 new Zeile(FreistadtSatz.VERFALL_FAELLIG, 1L,
                         Einsatz.von("stadt", "annastadt"),
-                        "&#d9564dDeine Freistadt annastadt verfaellt JETZT!\n&#a5b4bfGeh sofort"
-                                + " hin, oder vergib ein Grundstueck - ein Stadtbuerger"
-                                + " haelt sie dauerhaft."),
-                // SAGT AUSDRUECKLICH, DASS NICHTS VERLOREN IST: Ohne diese Haelfte
-                // hielte ein Besitzer seine 400.000 Mark fuer verbrannt.
+                        "&#d9564dDeine Freistadt annastadt verfaellt JETZT!\n&#a5b4bfGeh sofort hin, oder vergib ein Grundstueck - ein Stadtbuerger haelt sie dauerhaft. Verfaellt sie, ist gekaufter Stadtschmuck weg."),
+                // SAGT AUSDRUECKLICH, WAS BLEIBT UND WAS NICHT: Feld, Name und Guthaben
+                // ja, gekaufter Stadtschmuck nein [K7, Entscheidung 3] - die Warnungen
+                // darueber sagen es vorher. Die Bilder aus dem roten Lauf.
                 new Zeile(FreistadtSatz.VERFALL_VERFALLEN, 1L,
                         Einsatz.von("stadt", "annastadt"),
-                        "&#d9564dDeine Freistadt annastadt ist verfallen.\n&#a5b4bfFeld, Name"
-                                + " und Guthaben hat sie noch - betritt sie, dann"
-                                + " wacht sie wieder auf."),
+                        "&#d9564dDeine Freistadt annastadt ist verfallen.\n&#a5b4bfFeld, Name und Guthaben hat sie noch - betritt sie, dann wacht sie wieder auf. Gekaufter Stadtschmuck ist mit dem Verfall weg und kommt nicht zurueck."),
                 new Zeile(FreistadtSatz.VERFALL_AUFGEWACHT, 1L,
                         Einsatz.von("stadt", "annastadt"),
                         "&#73bf96annastadt ist wieder aktiv.&#a5b4bf Hier baut wieder, wer darf."),
@@ -3212,7 +3220,126 @@ class BildGleichTest {
                 new Zeile(GutscheinSatz.NUR_SPIELER, 1L, Einsatz.keine(),
                         "&#d9564d/gutschein geht nur im Spiel - die Goldmark geht auf dein Konto, und die Konsole hat keines."),
                 new Zeile(GutscheinSatz.BENUTZUNG, 1L, Einsatz.keine(),
-                        "&#a5b4bf/gutschein <code> - der Code aus deiner Mail, mit oder ohne Striche."));
+                        "&#a5b4bf/gutschein <code> - der Code aus deiner Mail, mit oder ohne Striche."),
+                // Ein Code im Chat (Punkt 33) - das Bild aus einem roten Lauf.
+                new Zeile(GutscheinSatz.IM_CHAT, 1L, Einsatz.keine(),
+                        "&#d9564dDeine Nachricht ist nicht gesendet - darin steht etwas, das aussieht wie ein Gutscheincode, und den haetten andere gelesen. Einloesen geht mit /gutschein <code>."),
+                // Die Kosmetik im Muenzhaus [Plan 15 Zeile 18a]. Namen, Art und Stadt
+                // kommen als fertige Worte herein, Preise und Staende ueber
+                // sprache.goldmark. Kein Satz ZAEHLT. Die Bilder stammen aus einem roten
+                // Lauf.
+                new Zeile(KosmetikSatz.HINWEIS, 1L, Einsatz.keine(),
+                        "&#6e7a82Titel, Farben und mehr: /mark muenzhaus kosmetik"),
+                new Zeile(KosmetikSatz.KOPF, 1L, Einsatz.von("stand", "3 Goldmark"),
+                        "&#c6a15bKosmetik &#6e7a82- du hast 3 Goldmark"),
+                new Zeile(KosmetikSatz.GRUPPE, 1L, Einsatz.von("art", "Titel"),
+                        "&#a5b4bfTitel:"),
+                new Zeile(KosmetikSatz.ZEILE, 1L, Einsatz.von("name", "Wanderer")
+                        .mit("preis", "2 Goldmark"),
+                        "&#a5b4bf  - &#edf1f3Wanderer&#a5b4bf fuer &#c6a15b2 Goldmark"),
+                new Zeile(KosmetikSatz.ZEILE_ZU_TEUER, 1L, Einsatz.von("name", "Gold")
+                        .mit("preis", "4 Goldmark"),
+                        "&#6e7a82  - Gold fuer 4 Goldmark"),
+                new Zeile(KosmetikSatz.ZEILE_GESPERRT, 1L, Einsatz.von("name", "Baumeister")
+                        .mit("preis", "3 Goldmark"),
+                        "&#6e7a82  - Baumeister fuer 3 Goldmark (noch nicht frei)"),
+                new Zeile(KosmetikSatz.ZEILE_BESITZ, 1L, Einsatz.von("name", "Wanderer"),
+                        "&#a5b4bf  - &#edf1f3Wanderer&#a5b4bf &#6e7a82(gekauft)"),
+                new Zeile(KosmetikSatz.ZEILE_ANGELEGT, 1L, Einsatz.von("name", "Wanderer"),
+                        "&#a5b4bf  - &#edf1f3Wanderer&#a5b4bf &#73bf96(angelegt)"),
+                // [R2] Gekauft unter einer frueheren Art - die Bilder aus dem roten Lauf.
+                new Zeile(KosmetikSatz.ZEILE_ALTE_ART, 1L, Einsatz.von("name", "Wanderer"),
+                        "&#6e7a82  - Wanderer (aus einem frueheren Angebot - nicht anlegbar)"),
+                // [K7] Stadtschmuck ausserhalb der eigenen Stadt und in einer verfallenen.
+                new Zeile(KosmetikSatz.ZEILE_OHNE_STADT, 1L, Einsatz.von("name", "Rotes Kreuz")
+                        .mit("preis", "5 Goldmark"),
+                        "&#6e7a82  - Rotes Kreuz fuer 5 Goldmark (nur in deiner eigenen Freistadt)"),
+                new Zeile(KosmetikSatz.ZEILE_STADT_VERFALLEN, 1L,
+                        Einsatz.von("name", "Rotes Kreuz").mit("preis", "5 Goldmark"),
+                        "&#6e7a82  - Rotes Kreuz fuer 5 Goldmark (erst, wenn deine Stadt wieder wach ist)"),
+                // [R3] Stadtschmuck auf einem Server ohne Karte - statt des Preises.
+                new Zeile(KosmetikSatz.ZEILE_OHNE_KARTE, 1L,
+                        Einsatz.von("name", "Rotes Kreuz").mit("preis", "5 Goldmark"),
+                        "&#6e7a82  - Rotes Kreuz (gerade zeigt keine Karte die Freistaedte - nicht zu kaufen)"),
+                new Zeile(KosmetikSatz.LEER, 1L, Einsatz.keine(),
+                        "&#a5b4bfIm Muenzhaus gibt es gerade keine Kosmetik."),
+                new Zeile(KosmetikSatz.HILFE, 1L, Einsatz.keine(),
+                        "&#6e7a82Kaufen: /mark muenzhaus kaufen [name] - anlegen: /mark muenzhaus tragen [name] - ablegen: /mark muenzhaus ablegen [name]"),
+                new Zeile(KosmetikSatz.FRAGE, 1L, Einsatz.von("name", "Wanderer")
+                        .mit("art", "Titel").mit("posten", "titel-wanderer")
+                        .mit("preis", "2 Goldmark").mit("danach", "3 Goldmark"),
+                        "&#e3c57eWanderer (Titel) kostet 2 Goldmark. Danach haettest du 3 Goldmark.\n&#a5b4bfZum Kaufen: /mark muenzhaus kaufen titel-wanderer bestaetigen"),
+                new Zeile(KosmetikSatz.FRAGE_STADT, 1L, Einsatz.von("name", "Rotes Kreuz")
+                        .mit("art", "Stadtbanner (Karte)").mit("posten", "stadtbanner-kreuz")
+                        .mit("preis", "5 Goldmark").mit("danach", "5 Goldmark")
+                        .mit("stadt", "carastadt"),
+                        "&#e3c57eRotes Kreuz (Stadtbanner (Karte)) kostet 5 Goldmark, und du zahlst - danach haettest du 5 Goldmark. Es gehoert aber der Freistadt carastadt und endet mit ihr: beim Aufgeben, Raeumen und Verfallen.\n&#a5b4bfZum Kaufen: /mark muenzhaus kaufen stadtbanner-kreuz bestaetigen carastadt"),
+                new Zeile(KosmetikSatz.GEKAUFT, 1L, Einsatz.von("name", "Wanderer")
+                        .mit("stand", "3 Goldmark"),
+                        "&#73bf96Wanderer gehoert jetzt dir und ist angelegt. Du hast noch 3 Goldmark."),
+                new Zeile(KosmetikSatz.GEKAUFT_STADT, 1L, Einsatz.von("name", "Rotes Kreuz")
+                        .mit("stadt", "carastadt").mit("stand", "5 Goldmark"),
+                        "&#73bf96Rotes Kreuz gehoert jetzt carastadt und ist angelegt. Du hast noch 5 Goldmark."),
+                new Zeile(KosmetikSatz.NICHT_ANGELEGT_NACH_KAUF, 1L,
+                        Einsatz.von("name", "Wanderer").mit("posten", "titel-wanderer"),
+                        "&#d9564dWanderer ist gekauft - nur das Anlegen ging gerade nicht. Nochmal: /mark muenzhaus tragen titel-wanderer"),
+                new Zeile(KosmetikSatz.ZAHLUNG_OFFEN, 1L, Einsatz.von("name", "Wanderer"),
+                        "&#d9564dWanderer ist gekauft. Ob die Abbuchung ankam, liess sich nicht sicher sagen - dein Goldverlauf zeigt es: /mark muenzhaus verlauf"),
+                new Zeile(KosmetikSatz.OHNE_ZAHLUNG, 1L, Einsatz.von("name", "Wanderer"),
+                        "&#e3c57eWanderer ist gekauft, aber abgebucht wurde nichts - dein Stand reichte am Ende nicht. Er bleibt trotzdem."),
+                new Zeile(KosmetikSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDas Muenzhaus hat nicht geantwortet. Abgebucht ist nichts - was du besitzt und traegst, zeigt /mark muenzhaus kosmetik."),
+                new Zeile(KosmetikSatz.SCHON_IM_BESITZ, 1L, Einsatz.von("name", "Wanderer")
+                        .mit("posten", "titel-wanderer"),
+                        "&#e3c57eWanderer ist schon gekauft. Anlegen: /mark muenzhaus tragen titel-wanderer"),
+                new Zeile(KosmetikSatz.ALTE_ART, 1L, Einsatz.von("name", "Wanderer"),
+                        "&#e3c57eWanderer ist schon gekauft - aus einem frueheren Angebot, und so laesst er sich nicht anlegen. Wende dich an das Team."),
+                new Zeile(KosmetikSatz.KEINE_STADT, 1L, Einsatz.von("name", "Rotes Kreuz"),
+                        "&#d9564dRotes Kreuz gehoert einer Freistadt - stell dich dafuer in deine Stadt."),
+                new Zeile(KosmetikSatz.FREMDE_STADT, 1L, Einsatz.keine(),
+                        "&#d9564dSchmuck fuer diese Freistadt kauft und waehlt nur ihr Besitzer."),
+                new Zeile(KosmetikSatz.STADT_VERFALLEN, 1L, Einsatz.keine(),
+                        "&#d9564dDiese Freistadt ist verfallen - Schmuck gibt es erst, wenn sie wieder wach ist."),
+                // [R3] Stadtschmuck ohne Karte: nicht zu kaufen, nichts abgebucht.
+                new Zeile(KosmetikSatz.OHNE_KARTE, 1L, Einsatz.von("name", "Rotes Kreuz"),
+                        "&#d9564dRotes Kreuz ist Schmuck fuer die Karte, und gerade zeigt keine Karte die Freistaedte - darum ist er jetzt nicht zu kaufen. Abgebucht ist nichts."),
+                new Zeile(KosmetikSatz.ANGELEGT, 1L, Einsatz.von("name", "Wanderer"),
+                        "&#73bf96Wanderer ist angelegt."),
+                new Zeile(KosmetikSatz.ABGELEGT, 1L, Einsatz.von("name", "Wanderer"),
+                        "&#a5b4bfWanderer ist abgelegt - gekauft bleibt er trotzdem."),
+                new Zeile(KosmetikSatz.NICHT_IM_BESITZ, 1L, Einsatz.von("name", "Wanderer")
+                        .mit("posten", "titel-wanderer"),
+                        "&#d9564dWanderer ist noch nicht gekauft. Kaufen: /mark muenzhaus kaufen titel-wanderer"),
+                new Zeile(KosmetikSatz.NICHT_ANGELEGT, 1L, Einsatz.von("name", "Wanderer"),
+                        "&#e3c57eWanderer ist gerade nicht angelegt."),
+                new Zeile(KosmetikSatz.UNBEKANNT, 1L, Einsatz.von("posten", "kuerbishut"),
+                        "&#d9564d\"kuerbishut\" ist keine Kosmetik - /mark muenzhaus kosmetik zeigt sie."),
+                // Die Anzeige am Namen [Plan 15 Zeile 18a, K5]. Hier mit Worten statt
+                // fertigen Stuecken: Die Tafel haelt den WORTLAUT, was die Naht einsetzt,
+                // halten KosmetikstandTest und ChatwacheTest. Die Chatzeile ohne Titel ist
+                // das Bild ohne Plugin. Die Bilder stammen aus einem roten Lauf.
+                new Zeile(KosmetikSatz.ANZEIGE_TITEL, 1L, Einsatz.von("titel", "Wanderer"),
+                        "&#6e7a82[&#edf1f3Wanderer&#6e7a82] "),
+                new Zeile(KosmetikSatz.ANZEIGE_CHAT, 1L, Einsatz.von("titel", "")
+                        .mit("name", "Anna").mit("nachricht", "Hallo"),
+                        "<Anna> Hallo"),
+                new Zeile(KosmetikSatz.ANZEIGE_TABLISTE, 1L, Einsatz.von("titel", "[Wanderer] ")
+                        .mit("name", "Anna"),
+                        "[Wanderer] Anna"),
+                new Zeile(KosmetikSatz.ANZEIGE_KOPF, 1L, Einsatz.von("titel", "[Wanderer] "),
+                        "[Wanderer] "),
+                // [K7] Die Zeile zu einer Stadt auf der Karte - GEZAEHLT, also 1, 2 UND 0.
+                // Die Null kommt im Spiel vor: eine Stadt ohne Stadtbuerger. Auf der Karte
+                // steht sie als Klartext; hier haelt die Tafel den Wortlaut.
+                new Zeile(KosmetikSatz.KARTE_DETAIL, 1L,
+                        Einsatz.von("stadt", "carastadt").mit("anzahl", 1L),
+                        "carastadt - 1 Stadtbuerger"),
+                new Zeile(KosmetikSatz.KARTE_DETAIL, 2L,
+                        Einsatz.von("stadt", "carastadt").mit("anzahl", 2L),
+                        "carastadt - 2 Stadtbuerger"),
+                new Zeile(KosmetikSatz.KARTE_DETAIL, 0L,
+                        Einsatz.von("stadt", "carastadt").mit("anzahl", 0L),
+                        "carastadt - 0 Stadtbuerger"));
     }
 
     @ParameterizedTest(name = "11 - {0}")

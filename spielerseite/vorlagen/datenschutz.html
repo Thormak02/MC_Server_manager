@@ -264,7 +264,8 @@
       demselben Rechner läuft und eine Kopie jeder Bestellung als Beleg ablegt. An Ihre
       Mailadresse schickt der Betreiber eine Eingangsbestätigung, nach Ihrer Zahlung die
       Vertragsbestätigung mit den Vertragstexten und eine Nachricht, sobald freigeschaltet
-      ist (beim Gutschein mit dem Code). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO: Ohne
+      ist (beim Gutschein mit dem Code); storniert er eine Bestellung, erhalten Sie auch
+      darüber eine Nachricht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO: Ohne
       diese Angaben lässt sich der Vertrag nicht schließen und erfüllen. Bei einem Geschenk
       ist der Beschenkte nicht Vertragspartner: Seine Kennung und seinen Spielernamen
       verarbeitet die Seite nach Art. 6 Abs. 1 lit. f DSGVO, das berechtigte Interesse ist,
@@ -300,8 +301,10 @@
       Betreiber. Eine nicht bezahlte Bestellung bleibt bestehen, bis der Betreiber sie
       storniert; die Seite löscht sie {{ stornierte_tage }} nach der Stornierung aus ihrer
       Datenbank, spätestens {{ eigen_takt }} danach. Die Kopie in der Verwaltung des Servers
-      löscht der Betreiber nach derselben Frist.</li>
+      löscht der Betreiber nach derselben Frist, frühestens aber, nachdem die Verwaltung
+      versucht hat, Ihnen die Nachricht über die Stornierung zu schicken; gelingt das auch
+      nach mehreren Versuchen nicht, zählt die Frist ab dem letzten Versuch.</li>
   </ul>
-  <p class="leise">Stand: 29.11.2026</p>
+  <p class="leise">Stand: 01.12.2026</p>
 </article>
 {% endblock %}

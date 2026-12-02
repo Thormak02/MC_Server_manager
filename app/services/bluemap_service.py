@@ -1,0 +1,792 @@
+"""Die Karte der Spielerseite (BlueMap) auf dem Freimarken-Server - ohne Handschritte.
+
+Bis zum 01.12.2026 stand das als acht Handschritte in docs/reverse_proxy_setup.md
+("6. Karte"). Der Manager tut es jetzt selbst, an zwei Stellen:
+
+- VOR JEDEM START eines Freimarken-Servers (``process_service.start_server``), solange er
+  aus ist: Auf dem KARTENSERVER (dem Shop-Server, sonst dem einzigen Freimarken-Server)
+  kommt BlueMap von Modrinth, wenn die geheftete Fassung fehlt - geheftet an Kennung UND
+  Pruefsumme aus ``deploy/bluemap/karte.yml``. Eine abweichende BlueMap-Datei wird
+  beiseitegelegt. Dann werden die Dateien unter ``plugins/BlueMap/`` gesetzt.
+- ALLE FUENF MINUTEN, solange er laeuft (Planer, wie der Shop-Takt): Beim ERSTEN Start legt
+  BlueMap seine Dateien erst an, mit ``accept-download: false``, und rendert nichts. Der
+  Takt setzt sie dann und schickt ``bluemap reload``. Antwortet BlueMap danach nicht auf
+  seinem Port, schickt er es gedrosselt erneut und meldet es.
+
+NUR DER KARTENSERVER bedient /karte/ (Caddy reicht es an 127.0.0.1:8100 weiter). Auf jedem
+anderen Freimarken-Server - ein Klon uebernimmt freimarken_enabled und plugins/BlueMap -
+schaltet der Manager den Webserver von BlueMap ab; sonst naehme dessen BlueMap den Port, und
+Caddy zeigte oeffentlich die Welt des Klons (Gutachten vom 01.12.2026).
+
+Was gesetzt wird, steht in ``EINSTELLUNGEN``. Die Datenschutzprobe der Spielerseite liest
+diese Tafel ueber den Syntaxbaum: Sie ist die Naht zwischen dem Datenschutztext und dem,
+was auf dem Server wirklich eingestellt ist. Welche Welten eine Karte bekommen und wie sie
+im Menue heissen, steht in ``karte.yml``.
+
+DIE DATEIEN SIND HOCON, nicht YAML, und werden ZEILENWEISE geaendert, nie geparst und neu
+geschrieben - sonst gingen alle Erklaerungen darin verloren. Die Regeln (Quelle BlueMap
+v5.29 und Configurate 4.2.0, gelesen am 01.12.2026):
+
+- ``:`` und ``=`` sind gleichwertig; Gross und Klein zaehlt.
+- Ein doppelter Schluessel: der spaetere gewinnt. Fehlt eine Zeile, wird sie darum am Ende
+  angehaengt - auf oberster Ebene, und nur einmal.
+- Zeilenenden bleiben, wie sie sind.
+
+DIE KARTENDATEIEN heissen nach dem Hauptweltordner, nicht nach der Welt: Auf Paper ist
+``world`` fuer JEDE Welt der Ordner aus ``level-name``, und die Datei der Welt altfurt
+heisst ``<level-name>_freimarken_altfurt.conf`` (BlueMapConfigManager, BukkitWorld). Die
+Auswahl haengt darum an der Zeile ``dimension:``. Legt BlueMap beim ersten Start eine Karte
+nicht an (die Welten des Plugins entstehen in dessen eigenem onEnable, eine Reihenfolge ist
+nicht zugesagt), entsteht sie hier aus der Karte der Oberwelt.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import re
+import socket
+import threading
+import time
+import zipfile
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+
+LOG = logging.getLogger(__name__)
+
+_WURZEL = Path(__file__).resolve().parents[2]
+KARTE_DATEI = _WURZEL / "deploy" / "bluemap" / "karte.yml"
+HINWEIS_DATEI = _WURZEL / "deploy" / "bluemap" / "freimarken-hinweis.js"
+
+TAKT_SEKUNDEN = 300
+JOB_ID = "bluemap_takt"
+NEULADEN = "bluemap reload"
+# Der webroot ist FEST: Er kommt sonst aus einer Datei des Servers, und "." lieferte unter
+# /karte/ den ganzen Serverordner aus - server.properties, die config.yml des Plugins mit
+# dem Datenbankkennwort (Gutachten vom 01.12.2026).
+WEBROOT = "bluemap/web"
+ABGELEGT = "bluemap-abgelegt"
+# Ein gescheiterter Download wird nicht bei jedem Start wiederholt: Ein Start (auch das
+# Aufwecken aus dem Schlafmodus) wartete sonst jedes Mal auf die Zeitgrenzen von Modrinth.
+WIEDERHOLEN_SEKUNDEN = 6 * 3600
+# Antwortet BlueMap nach einem Neuladen nicht, wird hoechstens so oft erneut geladen.
+NEULADEN_FRUEHESTENS_SEKUNDEN = 15 * 60
+
+# Je Datei unter plugins/BlueMap/: Schluessel auf oberster Ebene und ihr Wert, so wie er in
+# die Datei geschrieben wird. DIE NAHT ZUM DATENSCHUTZTEXT (spielerseite/vorlagen/
+# datenschutz.html, Abschnitte 7 und 8; Probe test_datenschutz.py): Live-Marker an, aber
+# nur Spieler der eigenen Welt; Skins an (entschieden 28.11.2026); nichts im Browser
+# speichern; der Webserver nur lokal (Caddy reicht /karte/ an 127.0.0.1:8100 weiter).
+EINSTELLUNGEN: dict[str, dict[str, str]] = {
+    "core.conf": {"accept-download": "true"},
+    "plugin.conf": {
+        "live-player-markers": "true",
+        "hide-different-world": "true",
+        "skin-download": "true",
+    },
+    "webapp.conf": {"use-cookies": "false", "update-settings-file": "true",
+                    "webroot": '"bluemap/web"'},
+    "webserver.conf": {"enabled": "true", "ip": '"127.0.0.1"', "port": "8100",
+                       "webroot": '"bluemap/web"'},
+}
+# Zeilen, die auskommentiert werden: das Zugriffsprotokoll des Webservers (log.file).
+# Ab Werk ist es an; ohne die Zeile protokolliert BlueMap nichts (WebserverConfig).
+AUSKOMMENTIEREN: dict[str, tuple[str, ...]] = {"webserver.conf": ("file", "log.file")}
+# Auf jedem Freimarken-Server ausser dem Kartenserver.
+ABSEITS: dict[str, dict[str, str]] = {"webserver.conf": {"enabled": "false"}}
+
+_SCHLOSS = threading.Lock()
+_LETZTE_LAGE: dict[object, tuple] = {}
+_LETZTE_FEHLER: dict[object, tuple] = {}
+_DOWNLOAD_GESCHEITERT: dict[tuple, float] = {}
+_LETZTES_NEULADEN: dict[int, float] = {}
+_JAR_KENNUNG: dict[tuple, tuple[bool, str]] = {}
+
+
+class BlueMapFehler(RuntimeError):
+    """Ein Fehler, dessen Text fuer den Betreiber geschrieben ist."""
+
+
+# ------------------------------------------------------------------- Vorgabe
+
+
+@dataclass(frozen=True)
+class Vorgabe:
+    fassung: str
+    projekt: str
+    fassung_id: str
+    sha512: str
+    welten: dict[str, str]
+
+
+_DIMENSION_FORM = re.compile(r"[a-z0-9_.-]+:[a-z0-9_./-]+")
+
+
+def lies_vorgabe(pfad: Path | None = None) -> Vorgabe:
+    """karte.yml lesen und pruefen. Wirft BlueMapFehler mit einem Satz fuer den Betreiber."""
+    import yaml
+
+    pfad = pfad or KARTE_DATEI
+    try:
+        roh = yaml.safe_load(pfad.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as fehler:
+        raise BlueMapFehler(f"{pfad.name} nicht lesbar: {type(fehler).__name__}") from fehler
+    if not isinstance(roh, dict):
+        raise BlueMapFehler(f"{pfad.name}: kein Abschnitt")
+    werte = {}
+    for schluessel in ("fassung", "modrinth-projekt", "modrinth-fassung", "sha512"):
+        wert = roh.get(schluessel)
+        if not isinstance(wert, str) or not wert.strip():
+            raise BlueMapFehler(f"{pfad.name}: {schluessel} fehlt")
+        werte[schluessel] = wert.strip()
+    if not re.fullmatch(r"[0-9a-fA-F]{128}", werte["sha512"]):
+        raise BlueMapFehler(f"{pfad.name}: sha512 ist keine SHA-512-Pruefsumme")
+    welten = roh.get("welten")
+    if not isinstance(welten, dict) or not welten:
+        raise BlueMapFehler(f"{pfad.name}: welten fehlt")
+    for dimension, name in welten.items():
+        if not isinstance(dimension, str) or not _DIMENSION_FORM.fullmatch(dimension):
+            raise BlueMapFehler(f"{pfad.name}: {dimension!r} ist keine Dimension "
+                                f"wie freimarken:altfurt")
+        if not isinstance(name, str) or not name.strip() or "\n" in name:
+            raise BlueMapFehler(f"{pfad.name}: Name fuer {dimension} fehlt")
+    return Vorgabe(fassung=werte["fassung"], projekt=werte["modrinth-projekt"],
+                   fassung_id=werte["modrinth-fassung"], sha512=werte["sha512"].lower(),
+                   welten={d: n.strip() for d, n in welten.items()})
+
+
+# ------------------------------------------------------------- Zeilen setzen
+
+
+def _zeilenende(text: str) -> str:
+    return "\r\n" if "\r\n" in text else "\n"
+
+
+def _haenge_an(text: str, zeilen: list[str]) -> str:
+    ende = _zeilenende(text)
+    if text and not text.endswith("\n"):
+        text += ende
+    return text + "".join(z + ende for z in zeilen)
+
+
+def setze(text: str, schluessel: str, wert: str) -> str:
+    """Den Wert eines Schluessels auf oberster Ebene setzen (Zeile in Spalte 0).
+
+    Jede solche Zeile bekommt den Wert - der spaetere Schluessel gewinnt ohnehin. Fehlt
+    sie, wird sie angehaengt. Eingerueckte Zeilen (innerhalb eines Blocks) und
+    auskommentierte bleiben unberuehrt.
+    """
+    muster = re.compile(rf"^{re.escape(schluessel)}[ \t]*[:=][^\r\n]*", re.M)
+    zeile = f"{schluessel}: {wert}"
+    if muster.search(text):
+        return muster.sub(lambda _treffer: zeile, text)
+    return _haenge_an(text, [zeile])
+
+
+def kommentiere_aus(text: str, schluessel: str) -> str:
+    """Jede Zeile ``schluessel: ...`` (auch eingerueckt) mit ``# `` auskommentieren."""
+    muster = re.compile(rf"^([ \t]*)({re.escape(schluessel)}[ \t]*[:=])", re.M)
+    return muster.sub(lambda t: t.group(1) + "# " + t.group(2), text)
+
+
+def _ohne_kommentar(zeile: str) -> str:
+    """Eine Zeile bis zu ihrem Kommentar. Ein # in Anfuehrungszeichen bleibt."""
+    in_text = False
+    vorher = ""
+    for stelle, zeichen in enumerate(zeile):
+        if zeichen == '"' and vorher != "\\":
+            in_text = not in_text
+        elif not in_text and (zeichen == "#" or zeile.startswith("//", stelle)):
+            return zeile[:stelle]
+        vorher = zeichen
+    return zeile
+
+
+# Kopf der Liste scripts (HOCON: ":" oder "=" oder nichts vor der Klammer).
+_SCRIPTS_KOPF = re.compile(r"^scripts[ \t]*[:=]?[ \t]*\[(.*)$")
+
+
+def mit_skript(text: str, name: str) -> str:
+    """``name`` in die Liste ``scripts`` aufnehmen, wenn er dort nicht schon steht.
+
+    Drei Formen (Gutachten 01.12.): die erzeugte mehrzeilige (``scripts: [`` / Eintraege /
+    ``]``), eine einzeilige (``scripts: ["a.js"]``) und gar keine. In die einzeilige wird
+    VOR den ersten Eintrag eingefuegt, mit Komma: Zwei Strings ohne Trenner auf einer Zeile
+    verkettet HOCON zu EINEM.
+    """
+    eintrag = json.dumps(name)
+    zeilen = text.splitlines(keepends=True)
+    for nummer, zeile in enumerate(zeilen):
+        treffer = _SCRIPTS_KOPF.match(zeile.rstrip("\r\n"))
+        if not treffer:
+            continue
+        rest = _ohne_kommentar(treffer.group(1))
+        if rest.strip():
+            # einzeilig: [ ... ] auf derselben Zeile
+            if eintrag in rest:
+                return text
+            klammer = zeile.index("[")
+            nach = zeile[klammer + 1:]
+            stelle = klammer + 1 + len(nach) - len(nach.lstrip(" \t"))
+            einfuegen = eintrag if rest.strip().startswith("]") else eintrag + ", "
+            zeilen[nummer] = zeile[:stelle] + einfuegen + zeile[stelle:]
+            return "".join(zeilen)
+        # mehrzeilig: bis zur schliessenden Klammer
+        for folgend in zeilen[nummer + 1:]:
+            if _ohne_kommentar(folgend).strip().startswith("]"):
+                break
+            if eintrag in _ohne_kommentar(folgend):
+                return text
+        zeilen.insert(nummer + 1, "  " + eintrag + _zeilenende(text))
+        return "".join(zeilen)
+    return _haenge_an(text, ["scripts: [", "  " + eintrag, "]"])
+
+
+def passe_an(name: str, text: str, *, tafel: dict[str, dict[str, str]] | None = None) -> str:
+    """Eine der Dateien auf ihre Tafel setzen (ab Werk EINSTELLUNGEN und AUSKOMMENTIEREN)."""
+    if tafel is None:
+        tafel = EINSTELLUNGEN
+        for schluessel in AUSKOMMENTIEREN.get(name, ()):
+            text = kommentiere_aus(text, schluessel)
+        if name == "webapp.conf":
+            text = mit_skript(text, HINWEIS_DATEI.name)
+    for schluessel, wert in tafel.get(name, {}).items():
+        text = setze(text, schluessel, wert)
+    return text
+
+
+# ------------------------------------------------------------- Kartendateien
+
+
+_DIMENSION_ZEILE = re.compile(
+    r'^dimension[ \t]*[:=][ \t]*"?([^"\r\n#]*?)"?[ \t]*(?:#[^\r\n]*)?\r?$', re.M)
+
+
+def dimension_aus(text: str) -> str | None:
+    treffer = _DIMENSION_ZEILE.findall(text)
+    return treffer[-1].strip() if treffer else None
+
+
+def _dimension_der_datei(datei: Path) -> str | None:
+    text = _lies(datei)
+    if datei.suffix.lower() == ".json":
+        try:
+            wert = json.loads(text).get("dimension")
+        except (ValueError, AttributeError):
+            return None
+        return wert if isinstance(wert, str) else None
+    return dimension_aus(text)
+
+
+def karten_id(vorlage_id: str, dimension: str) -> str:
+    """Wie BlueMap die ID einer weiteren Welt bildet: <id der Oberwelt>_<dimension>,
+    alles ausser A-Z, a-z, 0-9 und _ wird _, dann klein."""
+    return re.sub(r"\W", "_", f"{vorlage_id}_{dimension}", flags=re.ASCII).lower()
+
+
+def _verschiebe(datei: Path, ziel_ordner: Path) -> Path:
+    ziel_ordner.mkdir(parents=True, exist_ok=True)
+    ziel = ziel_ordner / datei.name
+    nummer = 2
+    while ziel.exists():
+        ziel = ziel_ordner / f"{datei.stem}.{nummer}{datei.suffix}"
+        nummer += 1
+    os.replace(datei, ziel)
+    return ziel
+
+
+def _hocon_text(wert: str) -> str:
+    return '"' + wert.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def ordne_karten(ordner: Path, welten: dict[str, str]) -> tuple[list[str], list[str], bool]:
+    """maps/ auf genau die Welten aus karte.yml bringen. Rueckgabe: Zeilen, Fehler, geaendert.
+
+    Eine Karte, deren dimension nicht in welten steht (oder die zweite fuer dieselbe),
+    kommt nach maps-aus/. Fehlt eine, entsteht sie aus der Karte der Oberwelt
+    (``dimension: "minecraft:overworld"``, aus maps/ oder maps-aus/), mit
+    ``dimension-type: "minecraft:overworld"`` - karte.yml nennt nur Welten mit normaler
+    Umgebung. Name und Reihenfolge im Menue kommen aus welten.
+    """
+    karten = ordner / "maps"
+    aus = ordner / "maps-aus"
+    zeilen: list[str] = []
+    fehler: list[str] = []
+    geaendert = False
+    if not karten.is_dir():
+        return ["Noch kein Ordner maps/ - BlueMap legt ihn beim ersten Start an."], fehler, False
+    behalten: dict[str, Path] = {}
+    for datei in sorted(karten.iterdir()):
+        if not datei.is_file() or datei.suffix.lower() not in (".conf", ".json"):
+            continue
+        dimension = _dimension_der_datei(datei)
+        if dimension in welten and dimension not in behalten:
+            behalten[dimension] = datei
+            continue
+        neu = _verschiebe(datei, aus)
+        zeilen.append(f"Karte {datei.name} ({dimension or 'ohne dimension'}) "
+                      f"nach maps-aus/{neu.name}")
+        geaendert = True
+    kandidaten = sorted(karten.glob("*.conf")) + (sorted(aus.glob("*.conf")) if aus.is_dir() else [])
+    vorlage = next((k for k in kandidaten
+                    if dimension_aus(_lies(k)) == "minecraft:overworld"), None)
+    for reihe, (dimension, name) in enumerate(welten.items()):
+        datei = behalten.get(dimension)
+        if datei is None:
+            if vorlage is None:
+                fehler.append(f"Keine Karte fuer {dimension} und keine Karte der Oberwelt als "
+                              f"Vorlage (maps/ oder maps-aus/).")
+                continue
+            datei = karten / (karten_id(vorlage.stem, dimension) + ".conf")
+            alt = ""
+            text = setze(_lies(vorlage), "dimension", json.dumps(dimension))
+            text = setze(text, "dimension-type", '"minecraft:overworld"')
+            zeilen.append(f"Karte {datei.name} fuer {dimension} aus {vorlage.name} angelegt")
+        else:
+            alt = text = _lies(datei)
+        if datei.suffix.lower() == ".json":
+            continue
+        text = setze(text, "name", _hocon_text(name))
+        text = setze(text, "sorting", str(reihe))
+        if text != alt:
+            if alt:
+                zeilen.append(f"Karte {datei.name}: Name und Reihenfolge gesetzt")
+            _schreibe(datei, text)
+            geaendert = True
+    return zeilen, fehler, geaendert
+
+
+# ------------------------------------------------------------------ Dateien
+
+
+def _lies(datei: Path) -> str:
+    with open(datei, "r", encoding="utf-8", newline="") as offen:
+        return offen.read()
+
+
+def _schreibe(datei: Path, text: str) -> None:
+    """Atomar ueber eine Zwischendatei neben dem Ziel (wie freimarken_service.schreib_datei),
+    UTF-8 ohne BOM, Zeilenenden unveraendert."""
+    zwischen = datei.with_name(datei.name + ".manager-neu")
+    with open(zwischen, "w", encoding="utf-8", newline="") as offen:
+        offen.write(text)
+    os.replace(zwischen, datei)
+
+
+def _sha512(datei: Path) -> str:
+    pruef = hashlib.sha512()
+    with open(datei, "rb") as offen:
+        for stueck in iter(lambda: offen.read(1 << 20), b""):
+            pruef.update(stueck)
+    return pruef.hexdigest()
+
+
+_BLUEMAP_NAME = re.compile(r"""^name:[ \t]*["']?BlueMap["']?[ \t]*\r?$""", re.M)
+
+
+def ist_bluemap(jar: Path) -> bool:
+    """Traegt die Jar das Plugin BlueMap (``name: BlueMap`` in plugin.yml)? Am Dateinamen
+    hinge es sonst auch an Zusatzplugins wie BlueMapBanners."""
+    try:
+        with zipfile.ZipFile(jar) as archiv:
+            for eintrag in ("plugin.yml", "paper-plugin.yml"):
+                try:
+                    text = archiv.read(eintrag).decode("utf-8", "replace")
+                except KeyError:
+                    continue
+                if _BLUEMAP_NAME.search(text):
+                    return True
+    except (OSError, zipfile.BadZipFile):
+        return False
+    return False
+
+
+def _kennung(jar: Path) -> tuple[bool, str]:
+    """(ist BlueMap, sha512) - gemerkt je Pfad, Groesse und Aenderungszeit; der Takt fragt
+    alle fuenf Minuten."""
+    stand = jar.stat()
+    schluessel = (str(jar), stand.st_size, stand.st_mtime_ns)
+    if schluessel not in _JAR_KENNUNG:
+        bluemap = ist_bluemap(jar)
+        _JAR_KENNUNG[schluessel] = (bluemap, _sha512(jar) if bluemap else "")
+    return _JAR_KENNUNG[schluessel]
+
+
+def bluemap_jars(plugins: Path) -> list[tuple[Path, str]]:
+    """Die BlueMap-Jars direkt in plugins/ (die Paper laedt), je mit ihrer Pruefsumme."""
+    if not plugins.is_dir():
+        return []
+    treffer = []
+    for datei in sorted(plugins.iterdir()):
+        if datei.is_file() and datei.suffix.lower() == ".jar":
+            bluemap, pruefsumme = _kennung(datei)
+            if bluemap:
+                treffer.append((datei, pruefsumme))
+    return treffer
+
+
+def ordne_jars(plugins: Path, vorgabe: Vorgabe) -> tuple[list[str], bool]:
+    """Nur bei gestopptem Server: Genau EINE BlueMap-Jar mit der gehefteten Pruefsumme bleibt
+    in plugins/; jede andere (abweichende Fassung, Doppel) kommt nach plugins/bluemap-abgelegt/
+    - Paper laedt keine Unterordner, und geloescht wird nichts. Rueckgabe: Zeilen, ob die
+    geheftete da ist."""
+    zeilen: list[str] = []
+    jars = bluemap_jars(plugins)
+    behalten = next((jar for jar, summe in jars if summe == vorgabe.sha512), None)
+    for jar, summe in jars:
+        if jar == behalten:
+            continue
+        grund = "doppelt" if summe == vorgabe.sha512 else "weicht von karte.yml ab"
+        ziel = _verschiebe(jar, plugins / ABGELEGT)
+        zeilen.append(f"{jar.name} {grund} - nach plugins/{ABGELEGT}/{ziel.name}")
+    return zeilen, behalten is not None
+
+
+def lade_herunter(plugins: Path, vorgabe: Vorgabe) -> str:
+    """Genau die Fassung aus karte.yml von Modrinth holen.
+
+    In eine Zwischendatei OHNE .jar (Paper laedt sie nie), Pruefsumme vergleichen, erst dann
+    unter ihrem Namen nach plugins/. Was auch immer scheitert: Die Zwischendatei ist danach
+    weg, und in plugins/ liegt nichts Ungepruefte. Bewusst NICHT ueber
+    content_service.install_modrinth: Das schreibt direkt nach plugins/ und vergleicht keinen
+    Hash, und sein Eintrag liesse "Alle aktualisieren" die Fassung ungeprueft tauschen
+    (Gutachten 01.12.). Die Inhalteseite fuehrt die Datei als lokale.
+    """
+    from app.services import content_service
+
+    kopf = content_service._modrinth_headers()  # wirft, wenn Modrinth abgeschaltet ist
+    daten = content_service._request_json(
+        f"{content_service.MODRINTH_BASE}/version/{vorgabe.fassung_id}", kopf)
+    if not isinstance(daten, dict) or str(daten.get("project_id")) != vorgabe.projekt:
+        raise BlueMapFehler(f"Modrinth-Fassung {vorgabe.fassung_id} gehoert nicht zum Projekt "
+                            f"{vorgabe.projekt} - karte.yml pruefen.")
+    dateien = [f for f in (daten.get("files") or []) if isinstance(f, dict)]
+    datei = next((f for f in dateien if f.get("primary")), dateien[0] if dateien else None)
+    name = Path(str((datei or {}).get("filename") or "")).name
+    adresse = str((datei or {}).get("url") or "")
+    if not name.lower().endswith(".jar") or name.startswith(".") or not adresse.startswith("https://"):
+        raise BlueMapFehler(f"Modrinth nennt fuer {vorgabe.fassung_id} keine Jar-Datei.")
+    plugins.mkdir(parents=True, exist_ok=True)
+    zwischen = plugins / f".{name}.manager-download"
+    try:
+        content_service._download_file(adresse, zwischen, kopf)
+        if _sha512(zwischen) != vorgabe.sha512:
+            raise BlueMapFehler(f"Die Pruefsumme von {name} stimmt nicht mit karte.yml ueberein "
+                                f"- nichts installiert.")
+        ziel = plugins / name
+        if ziel.exists():
+            _verschiebe(ziel, plugins / ABGELEGT)
+        os.replace(zwischen, ziel)
+    finally:
+        try:
+            zwischen.unlink()
+        except FileNotFoundError:
+            pass
+    return f"BlueMap {vorgabe.fassung} von Modrinth installiert ({name}, Pruefsumme stimmt)"
+
+
+def _satz(fehler: Exception) -> str:
+    if isinstance(fehler, (BlueMapFehler, ValueError)):
+        return str(fehler)
+    return type(fehler).__name__
+
+
+# ------------------------------------------------------------------ Einrichten
+
+
+@dataclass
+class Ergebnis:
+    zeilen: list[str] = field(default_factory=list)
+    fehler: list[str] = field(default_factory=list)
+    neu_laden: bool = False
+
+
+def richte_ein(db, server, *, laeuft: bool, karte: bool = True,
+               vorgabe: Vorgabe | None = None) -> Ergebnis:
+    """Ein Durchgang fuer einen Server. Wirft nie; ``neu_laden`` sagt, ob BlueMap seine
+    Dateien neu lesen muss (bei laufendem Server: ``bluemap reload``)."""
+    ergebnis = Ergebnis()
+    if not getattr(server, "freimarken_enabled", False):
+        return ergebnis
+    try:
+        _richte_ein(server, ergebnis, laeuft=laeuft, karte=karte, vorgabe=vorgabe)
+    except Exception as fehler:  # noqa: BLE001 - ein Start und der Takt duerfen nie scheitern
+        ergebnis.fehler.append("Einrichtung abgebrochen: " + _satz(fehler))
+    return ergebnis
+
+
+def _aendere(datei: Path, ergebnis: Ergebnis, anzeige: str, wandle) -> None:
+    alt = _lies(datei)
+    neu = wandle(alt)
+    if neu != alt:
+        _schreibe(datei, neu)
+        ergebnis.neu_laden = True
+        ergebnis.zeilen.append(f"{anzeige} gesetzt")
+
+
+def _richte_ein(server, ergebnis: Ergebnis, *, laeuft: bool, karte: bool,
+                vorgabe: Vorgabe | None) -> None:
+    try:
+        vorgabe = vorgabe or lies_vorgabe()
+    except BlueMapFehler as fehler:
+        ergebnis.fehler.append(str(fehler))
+        return
+    basis = Path(server.base_path).expanduser().resolve()
+    plugins = basis / "plugins"
+    ordner = plugins / "BlueMap"
+
+    if not karte:
+        datei = ordner / "webserver.conf"
+        if datei.is_file():
+            _aendere(datei, ergebnis, "plugins/BlueMap/webserver.conf (Webserver aus, "
+                     "kein Kartenserver)", lambda t: passe_an("webserver.conf", t, tafel=ABSEITS))
+        return
+
+    if laeuft:
+        if not any(summe == vorgabe.sha512 for _jar, summe in bluemap_jars(plugins)):
+            ergebnis.zeilen.append(f"BlueMap {vorgabe.fassung} fehlt oder weicht ab - es wird "
+                                   f"vor dem naechsten Start eingesetzt.")
+    else:
+        zeilen, da = ordne_jars(plugins, vorgabe)
+        ergebnis.zeilen += zeilen
+        if not da:
+            schluessel = (server.id, vorgabe.fassung_id)
+            seit = _DOWNLOAD_GESCHEITERT.get(schluessel)
+            if seit is not None and time.monotonic() - seit < WIEDERHOLEN_SEKUNDEN:
+                stunden = max(1, round((WIEDERHOLEN_SEKUNDEN - (time.monotonic() - seit)) / 3600))
+                ergebnis.zeilen.append(f"BlueMap-Download zuletzt gescheitert - neuer Versuch "
+                                       f"in etwa {stunden} Stunde(n) oder nach einem Neustart "
+                                       f"des Managers.")
+            else:
+                try:
+                    ergebnis.zeilen.append(lade_herunter(plugins, vorgabe))
+                    _DOWNLOAD_GESCHEITERT.pop(schluessel, None)
+                except Exception as fehler:  # noqa: BLE001
+                    _DOWNLOAD_GESCHEITERT[schluessel] = time.monotonic()
+                    ergebnis.fehler.append("BlueMap liess sich nicht installieren: "
+                                           + _satz(fehler))
+
+    if not (ordner / "core.conf").is_file():
+        ergebnis.zeilen.append("plugins/BlueMap/ entsteht beim ersten Start mit BlueMap; "
+                               "danach setzt der Takt die Dateien.")
+        return
+
+    for name in ("core.conf", "plugin.conf", "webapp.conf", "webserver.conf"):
+        datei = ordner / name
+        try:
+            if not datei.is_file():
+                ergebnis.fehler.append(f"plugins/BlueMap/{name} fehlt")
+                continue
+            _aendere(datei, ergebnis, f"plugins/BlueMap/{name}", lambda t, n=name: passe_an(n, t))
+        except Exception as fehler:  # noqa: BLE001
+            ergebnis.fehler.append(f"plugins/BlueMap/{name}: " + _satz(fehler))
+
+    try:
+        zeilen, fehler, geaendert = ordne_karten(ordner, vorgabe.welten)
+        ergebnis.zeilen += zeilen
+        ergebnis.fehler += fehler
+        ergebnis.neu_laden = ergebnis.neu_laden or geaendert
+    except Exception as fehler:  # noqa: BLE001
+        ergebnis.fehler.append("Karten: " + _satz(fehler))
+
+    # Die Hinweisleiste (Impressum, Datenschutz, Mojang-Hinweis) in den webroot - geprueft,
+    # dass er (auch ueber einen Verweis) im Serverordner liegt; der Manager schreibt als
+    # SYSTEM. Ein Neuladen braucht sie nicht: Die Webapp laedt sie beim naechsten Aufruf.
+    try:
+        from app.services.file_service import resolve_server_path
+
+        ziel_ordner = resolve_server_path(server, WEBROOT, must_exist=False, expect_file=False)
+        ziel = ziel_ordner / HINWEIS_DATEI.name
+        inhalt = HINWEIS_DATEI.read_bytes()
+        if not ziel.is_file() or ziel.read_bytes() != inhalt:
+            ziel_ordner.mkdir(parents=True, exist_ok=True)
+            zwischen = ziel.with_name(ziel.name + ".manager-neu")
+            zwischen.write_bytes(inhalt)
+            os.replace(zwischen, ziel)
+            ergebnis.zeilen.append(f"{HINWEIS_DATEI.name} nach {WEBROOT}/ gelegt")
+    except Exception as fehler:  # noqa: BLE001
+        ergebnis.fehler.append(f"{HINWEIS_DATEI.name}: " + _satz(fehler))
+
+
+# ------------------------------------------------------------------ Ausloeser
+
+
+def _an() -> bool:
+    from app.core.config import get_settings
+
+    return bool(get_settings().bluemap_einrichten)
+
+
+def protokoll_datei() -> Path:
+    from app.core.config import get_settings
+
+    return get_settings().data_dir / "logs" / "bluemap-einrichtung.log"
+
+
+def karten_server_id(db) -> int | None:
+    """Der Server, auf den /karte/ zeigt: der Shop-Server, sonst der einzige Freimarken-Server.
+    None bei mehreren ohne Shop-Server - dann richtet der Manager nirgends etwas ein, statt
+    zu raten."""
+    from app.services import shop_service
+
+    gewaehlt = shop_service.shop_server(db)
+    if gewaehlt is not None:
+        return gewaehlt.id
+    alle = shop_service.freimarken_server(db)
+    return alle[0].id if len(alle) == 1 else None
+
+
+_OHNE_KARTENSERVER = ("Mehrere Freimarken-Server und keiner als Shop-Server gewaehlt - die "
+                      "Karte wird nirgends eingerichtet. Im Manager unter Freimarken -> Shop "
+                      "den Shop-Server waehlen.")
+
+
+def _protokolliere(schluessel, name: str, ergebnis: Ergebnis, anlass: str) -> None:
+    """Ins Protokoll nur, was neu ist: eine Aenderung oder eine andere Lage als beim letzten
+    Mal - der Takt laeuft alle fuenf Minuten. An den Meldeweg geht nur eine NEUE Fehlerlage,
+    einmal, nicht bei jedem Takt und nicht bei jedem Start. Vergessen wird sie erst von einem
+    ganz ruhigen Lauf (keine Zeile, kein Fehler): Ein gedrosselter Zwischenstand (Download
+    gesperrt, BlueMap antwortet weiter nicht) traegt eine Zeile und vergisst sie nicht - sonst
+    ginge dieselbe Meldung bei jedem erneuten Versuch hinaus."""
+    lage = (tuple(ergebnis.zeilen), tuple(ergebnis.fehler))
+    neu = ergebnis.neu_laden or lage != _LETZTE_LAGE.get(schluessel)
+    _LETZTE_LAGE[schluessel] = lage
+    fehlerlage = tuple(ergebnis.fehler)
+    melden = False
+    if fehlerlage:
+        melden = fehlerlage != _LETZTE_FEHLER.get(schluessel)
+        _LETZTE_FEHLER[schluessel] = fehlerlage
+    elif not ergebnis.zeilen:
+        _LETZTE_FEHLER.pop(schluessel, None)
+    if neu and (ergebnis.zeilen or ergebnis.fehler):
+        zeit = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        zeilen = [f"{zeit} {name} ({anlass})"]
+        zeilen += [f"    {z}" for z in ergebnis.zeilen]
+        zeilen += [f"    FEHLER: {f}" for f in ergebnis.fehler]
+        try:
+            datei = protokoll_datei()
+            datei.parent.mkdir(parents=True, exist_ok=True)
+            with open(datei, "a", encoding="utf-8") as offen:
+                offen.write("\n".join(zeilen) + "\n")
+        except OSError:
+            LOG.warning("BlueMap-Protokoll nicht schreibbar", exc_info=True)
+        for zeile in zeilen:
+            LOG.info(zeile)
+    if melden:
+        try:
+            from app.services.meldung_service import melde
+
+            melde("Karte: Einrichtung unvollstaendig",
+                  f"{name}: " + "; ".join(ergebnis.fehler[:3])
+                  + ". Ganzer Stand in data/logs/bluemap-einrichtung.log; der Manager "
+                    "versucht es vor dem naechsten Start und, solange der Server laeuft, "
+                    "alle fuenf Minuten erneut.")
+        except Exception:  # noqa: BLE001 - eine Meldung darf nichts stoeren
+            LOG.warning("Meldung zur Karte gescheitert", exc_info=True)
+
+
+def vor_dem_start(db, server) -> None:
+    """Haken in process_service.start_server: Der Server ist aus, nichts ist gesperrt."""
+    if not getattr(server, "freimarken_enabled", False) or not _an():
+        return
+    karte = karten_server_id(db)
+    if karte is None:
+        _protokolliere("ohne", "Karte", Ergebnis(fehler=[_OHNE_KARTENSERVER]), "vor dem Start")
+        return
+    with _SCHLOSS:
+        ergebnis = richte_ein(db, server, laeuft=False, karte=server.id == karte)
+    _protokolliere(server.id, server.name, ergebnis, "vor dem Start")
+
+
+def _antwortet(port: int) -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=1.0):
+            return True
+    except OSError:
+        return False
+
+
+def _lade_neu(db, server, ergebnis: Ergebnis) -> None:
+    from app.services import process_service
+
+    _LETZTES_NEULADEN[server.id] = time.monotonic()
+    erfolg, antwort = process_service.send_console_command(db, server, NEULADEN, None)
+    if erfolg:
+        ergebnis.zeilen.append(f"{NEULADEN} gesendet")
+    elif process_service.is_server_ready(server.id):
+        ergebnis.fehler.append(f"{NEULADEN} nicht gesendet: {antwort}")
+    else:
+        ergebnis.zeilen.append(f"{NEULADEN} nicht gesendet - der Server stoppte; der naechste "
+                               f"Start liest die Dateien ohnehin.")
+
+
+def takt() -> None:
+    """Ein Lauf ueber alle laufenden Freimarken-Server. Wirft nie."""
+    if not _an():
+        return
+    from app.db.session import SessionLocal
+    from app.services import process_service, shop_service
+
+    try:
+        with SessionLocal() as db:
+            laufend = [s for s in shop_service.freimarken_server(db)
+                       if process_service.is_server_ready(s.id)]
+            if not laufend:
+                return
+            karte = karten_server_id(db)
+            if karte is None:
+                _protokolliere("ohne", "Karte", Ergebnis(fehler=[_OHNE_KARTENSERVER]), "Takt")
+                return
+            port = int(EINSTELLUNGEN["webserver.conf"]["port"])
+            for server in laufend:
+                ist_karte = server.id == karte
+                with _SCHLOSS:
+                    ergebnis = richte_ein(db, server, laeuft=True, karte=ist_karte)
+                if ergebnis.neu_laden:
+                    _lade_neu(db, server, ergebnis)
+                elif ist_karte and not ergebnis.fehler and _soll_laufen(server) and not _antwortet(port):
+                    zuletzt = _LETZTES_NEULADEN.get(server.id)
+                    if zuletzt is None or time.monotonic() - zuletzt >= NEULADEN_FRUEHESTENS_SEKUNDEN:
+                        ergebnis.fehler.append(f"BlueMap antwortet nicht auf 127.0.0.1:{port} - "
+                                               f"{NEULADEN} erneut gesendet (latest.log des "
+                                               f"Servers zeigt den Grund).")
+                        _lade_neu(db, server, ergebnis)
+                    else:
+                        ergebnis.zeilen.append(f"BlueMap antwortet nicht auf 127.0.0.1:{port} - "
+                                               f"naechster {NEULADEN} fruehestens "
+                                               f"{NEULADEN_FRUEHESTENS_SEKUNDEN // 60} Minuten "
+                                               f"nach dem letzten.")
+                _protokolliere(server.id, server.name, ergebnis, "Takt")
+    except Exception:  # noqa: BLE001
+        LOG.exception("BlueMap-Takt gescheitert")
+
+
+def _soll_laufen(server) -> bool:
+    """Ist BlueMap eingerichtet, sodass sein Webserver lauschen muesste?"""
+    plugins = Path(server.base_path).expanduser().resolve() / "plugins"
+    return (plugins / "BlueMap" / "core.conf").is_file() and bool(bluemap_jars(plugins))
+
+
+# ------------------------------------------------------------------- Planer
+
+
+def melde_beim_planer_an() -> None:
+    """Den Takt beim Planer eintragen - aufgerufen im lifespan nach start_scheduler."""
+    from apscheduler.triggers.interval import IntervalTrigger
+
+    from app.tasks.scheduler import get_scheduler
+
+    get_scheduler().add_job(_planer_lauf, IntervalTrigger(seconds=TAKT_SEKUNDEN),
+                            id=JOB_ID, replace_existing=True, coalesce=True,
+                            max_instances=1)
+
+
+def _planer_lauf() -> None:
+    planer_takt()
+
+
+def planer_takt() -> None:
+    """Was der Planer ruft. Das Netz in tests/conftest.py ersetzt GENAU diesen Namen."""
+    takt()

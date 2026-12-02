@@ -35,6 +35,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import de.freimarken.kern.Muenzhaus;
 import de.freimarken.kern.Vorrat;
+import de.freimarken.kern.Kosmetikhaus;
+import de.freimarken.kern.Kosmetikwandel;
+import de.freimarken.kern.SpeicherKosmetik;
+import java.time.Instant;
+import java.util.Optional;
 
 /**
  * Die AUFRUFSTELLE, mitgeschrieben - was ein Zweig waehlt und was er uebergibt.
@@ -166,6 +171,10 @@ class AufrufstelleTest {
                         .mitGruppenFeldern(GRUPPENFELDER)));
         Goldkasse gold = new Goldkasse(new SpeicherKasse(0L));
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
+        // Ein Muenzhaus, weil der Befehlsbaum eines braucht, und auf DERSELBEN Goldkasse:
+        // Zwei waeren zwei Konten in einer Waehrung. Gemessen wird nichts - ohne
+        // Messwerte ist jeder Posten mit Bedingung gesperrt, und das ist hier einerlei.
+        Muenzhaus muenzhaus = new Muenzhaus(gold, stand, (wer, gebraucht) -> Map.of());
         befehle = new ParzellenBefehle(buch, welt,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE
                         .mitStartguthaben(REICH).mitHoechstzahl(HOECHSTZAHL)
@@ -177,13 +186,14 @@ class AufrufstelleTest {
                 // Eine Wechselstube, weil der Befehlsbaum eine braucht. Was sie TUT,
                 // prueft MarkBefehlTest - hier geht es um die Aufrufstellen.
                 new Wechselbuch(kasse, gold, stand, Clock.systemUTC()),
-                // Ein Muenzhaus aus demselben Grund, und auf DERSELBEN Goldkasse: Zwei
-                // waeren zwei Konten in einer Waehrung. Gemessen wird nichts - ohne
-                // Messwerte ist jeder Posten mit Bedingung gesperrt, und das ist hier
-                // einerlei.
-                new Muenzhaus(gold, stand, (wer, gebraucht) -> Map.of()),
+                muenzhaus,
                 // Ein Rucksack als Karte: Vorratshand braucht einen laufenden Server.
-                spieler -> kartenvorrat());
+                spieler -> kartenvorrat(),
+                // Die Kosmetik aus DEMSELBEN Muenzhaus - was sie tut, prueft
+                // MarkBefehlTest. Hier steht niemand in einer Freistadt.
+                new Kosmetikhaus(muenzhaus, new SpeicherKosmetik(), Kosmetikwandel.NICHTS,
+                        Instant::now, () -> true),
+                spieler -> Optional.empty());
         kasse.eroeffne(ANNA);
         kasse.eroeffne(BERT);
     }

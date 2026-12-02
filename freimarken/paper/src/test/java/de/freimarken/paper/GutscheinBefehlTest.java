@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Freischaltablage;
 import de.freimarken.kern.Freischaltbeleg;
 import de.freimarken.kern.Goldkasse;
 import de.freimarken.kern.Gutschein;
+import de.freimarken.kern.Gutscheinwerte;
 import de.freimarken.kern.Kassenattrappe;
 import de.freimarken.kern.SpeicherFreischaltungen;
 import de.freimarken.kern.SpeicherKasse;
@@ -233,6 +235,17 @@ class GutscheinBefehlTest {
     }
 
     @Test
+    @DisplayName("8b - der Befehl heisst so, wie die Gutscheinwerte ihn aus der Wache-Liste halten")
+    void nameDerWacheListe() {
+        // Die Naht zu gutschein.wache-befehle (Gutachten j1, Fund 3): Die Liste nimmt
+        // Gutscheinwerte.EINLOESEBEFEHL nie an. Hiesse der angemeldete Knoten anders,
+        // hielte sie einen fremden Namen heraus, und der echte liesse sich bewachen.
+        var knoten = new GutscheinBefehle(ablage, kasse, sprache, () -> MITTAGS,
+                () -> nanos[0], protokoll).gutschein();
+        assertEquals(Gutscheinwerte.EINLOESEBEFEHL, knoten.getLiteral());
+    }
+
+    @Test
     @DisplayName("9 - OHNE das Recht gibt es den Befehl nicht")
     void ohneRecht() {
         Spielerprobe bert = new Spielerprobe("Bert", Spielerprobe.kennungAus(1803));
@@ -306,6 +319,37 @@ class GutscheinBefehlTest {
         assertTrue(protokollzeilen.get(0).getMessage().contains("NoClassDefFoundError"),
                 protokollzeilen.get(0).getMessage());
         assertEquals(0L, kasse.guthaben(cara.spieler().getUniqueId()));
+    }
+
+    @Test
+    @DisplayName("13b - ein LinkageError NACH dem Griff: SEVERE mit Bestellung und Betrag, und der Spieler tippt nicht noch einmal")
+    void linkageErrorNachDemGriff() {
+        // DER ZUSTAND, in dem der Riegel greift: Die Ablage antwortet, der Griff gelingt,
+        // und erst die Gutschrift wirft - wie eine Klasse der Kasse, die nach einem
+        // Austausch der Jar nicht mehr zu laden ist. Der Gutschein ist dann verbraucht.
+        // Fiele der Error aus der Regel heraus, laese der Spieler "versuch es gleich noch
+        // einmal", und das Protokoll sagte "nichts eingeloest" - ohne Nachbuchzeile.
+        Goldkasse unladbar = new Goldkasse(new Kassenattrappe(0L) {
+            @Override
+            public void gutschreiben(UUID spieler, long betrag, Buchungsgrund grund) {
+                throw new NoClassDefFoundError("Probe");
+            }
+        });
+        Befehlsprobe baum = probe(ablage, unladbar);
+
+        assertDoesNotThrow(() -> baum.tippe("gutschein ABCD-EFGH-JKLM-NPQR", cara),
+                "aus /gutschein darf kein Wurf herauskommen");
+
+        assertTrue(ablage.gutschein(HASH).orElseThrow().eingeloest(),
+                "der Griff ist geschehen - sonst prueft diese Probe Probe 13");
+        assertTrue(bild().contains("nicht noch einmal"), bild());
+        assertEquals(1, protokollzeilen.size());
+        LogRecord zeile = protokollzeilen.get(0);
+        assertEquals(Level.SEVERE, zeile.getLevel());
+        assertTrue(zeile.getMessage().contains(BESTELLUNG)
+                && zeile.getMessage().contains("25 Goldmark"), zeile.getMessage());
+        assertTrue(zeile.getThrown() instanceof NoClassDefFoundError,
+                "die Ursache steht mit Stapel im Protokoll");
     }
 
     /** Eine Ablage, deren Gutscheinfrage einen Error wirft - wie eine nicht ladbare Klasse. */

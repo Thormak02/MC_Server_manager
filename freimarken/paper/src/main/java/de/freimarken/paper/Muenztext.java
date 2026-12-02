@@ -72,6 +72,12 @@ final class Muenztext {
                                 .mit("inhalt", inhalt(zeile.posten()))));
             }
         }
+        // DER WEG ZUR KOSMETIK [Plan 15 Zeile 18a] - eine Zeile, und nur, wenn es
+        // Kosmetik gibt: Ohne sie bleibt die Tafel zeichengleich mit dem Bild von
+        // vorher. Auch bei geschlossenem Haus, denn Gekauftes laesst sich weiter anlegen.
+        if (!tafel.werte().kosmetik().posten().isEmpty()) {
+            zeilen.addAll(sprache.bau(KosmetikSatz.HINWEIS, 1L, Einsatz.keine()));
+        }
         zeilen.addAll(sprache.bau(MarkSatz.MUENZHAUS_HILFE, 1L, Einsatz.keine()));
         return List.copyOf(zeilen);
     }
@@ -110,7 +116,8 @@ final class Muenztext {
             case AUS -> sprache.bau(MarkSatz.MUENZHAUS_AUS, 1L, Einsatz.keine());
             case UNBEKANNT -> sprache.bau(MarkSatz.MUENZHAUS_UNBEKANNT, 1L,
                     Einsatz.von("posten", getippt));
-            case BEDINGUNG_FEHLT -> bedingungZeilen(sprache, entscheid);
+            case BEDINGUNG_FEHLT -> bedingungZeilen(sprache,
+                    name(sprache, posten(entscheid)), entscheid.fehlend());
             case ZU_WENIG_GOLDMARK -> sprache.bau(MarkSatz.MUENZHAUS_ZU_WENIG, 1L,
                     Einsatz.von("preis", sprache.goldmark(entscheid.preis()))
                             .mit("stand", sprache.goldmark(entscheid.stand()))
@@ -171,23 +178,29 @@ final class Muenztext {
      *
      * <p>Genannt wird, was VERLANGT ist, und nicht der Rest: Ein Rest von 90 Minuten
      * waere abwaerts gerundet "noch 0 Stunden" - und das liest sich wie ein Fehler.
+     *
+     * <p>Paketweit, weil die KOSMETIK dieselbe Absage braucht ({@link Kosmetiktext}): Die
+     * Bedingungen sind dieselben Arten, gemessen an derselben Stelle - eine zweite Fassung
+     * dieser Zeilen bekaeme die naechste Verbesserung nicht mit.
+     *
+     * @param name    der Name des Postens, schon aus der Sprachdatei geholt
+     * @param fehlend was ihm fehlt, je Bedingung eine Zeile
      */
-    private static List<Component> bedingungZeilen(Sprache sprache,
-                                                   Muenzhaus.Entscheid entscheid) {
+    static List<Component> bedingungZeilen(Sprache sprache, String name,
+                                           List<Rangregel.Bedingungsstand> fehlend) {
         List<Component> zeilen = new ArrayList<>(sprache.bau(
-                MarkSatz.MUENZHAUS_BEDINGUNG_FEHLT, 1L,
-                Einsatz.von("name", name(sprache, posten(entscheid)))));
-        for (Rangregel.Bedingungsstand fehlend : entscheid.fehlend()) {
-            long ausDerDatei = fehlend.art().inDerDatei(fehlend.verlangt());
+                MarkSatz.MUENZHAUS_BEDINGUNG_FEHLT, 1L, Einsatz.von("name", name)));
+        for (Rangregel.Bedingungsstand eine : fehlend) {
+            long ausDerDatei = eine.art().inDerDatei(eine.verlangt());
             // EIN GELDBETRAG KOMMT AUS DER WAEHRUNG, jede andere Zahl nackt. Vorher
             // stand hier jede Zahl nackt, und das Wort "Mark" fest in der Sprachdatei:
             // Derselbe Betrag hiess zwei Zeilen hoeher "50.000 Mark" und in dieser einen
             // Zeile "50000 Mark" - und wer seine Waehrung umbenannte, erreichte diese
             // Zeile nicht. Welche Art Geld ist, sagt die Art selbst.
-            String zahl = fehlend.art().istGeld()
+            String zahl = eine.art().istGeld()
                     ? sprache.betrag(ausDerDatei)
                     : String.valueOf(ausDerDatei);
-            zeilen.addAll(sprache.bau(Sprachschluessel.bedingung(fehlend.art()),
+            zeilen.addAll(sprache.bau(Sprachschluessel.bedingung(eine.art()),
                     ausDerDatei, Einsatz.von("zahl", zahl)));
         }
         return List.copyOf(zeilen);

@@ -3,7 +3,6 @@ package de.freimarken.kern;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -166,15 +165,9 @@ public record Strafwerte(Map<Strafart, Long> hoechsteStunden,
             // still, und der fluesterte weiter.
             //
             // Die Sperre gilt dem BEFEHL und nicht dem Namensraum - "cmi:r" und "r"
-            // sind derselbe Befehl, nur anders angesprochen.
-            String rein = name.trim().toLowerCase(Locale.ROOT);
-            while (rein.startsWith("/")) {
-                rein = rein.substring(1);
-            }
-            int doppelpunkt = rein.indexOf(':');
-            if (doppelpunkt >= 0) {
-                rein = rein.substring(doppelpunkt + 1);
-            }
+            // sind derselbe Befehl, nur anders angesprochen. Die Form steht in
+            // Befehlsname, und die Gutscheinwache liest ihre Liste genauso.
+            String rein = Befehlsname.ausEintrag(name);
             if (rein.isEmpty()) {
                 throw new IllegalArgumentException("Der Befehlsname \"" + name
                         + "\" in " + PFAD_STUMM_SPERRT_BEFEHLE + " besteht nur aus"
@@ -214,21 +207,7 @@ public record Strafwerte(Map<Strafart, Long> hoechsteStunden,
      * {@code /minecraft:msg} der Weg um jede Stummschaltung herum.
      */
     public boolean sperrtBefehl(String getippt) {
-        if (getippt == null) {
-            return false;
-        }
-        String rein = getippt.trim().toLowerCase(Locale.ROOT);
-        while (rein.startsWith("/")) {
-            rein = rein.substring(1);
-        }
-        int leer = rein.indexOf(' ');
-        if (leer >= 0) {
-            rein = rein.substring(0, leer);
-        }
-        int doppelpunkt = rein.indexOf(':');
-        if (doppelpunkt >= 0) {
-            rein = rein.substring(doppelpunkt + 1);
-        }
+        String rein = Befehlsname.ausGetippt(getippt);
         return !rein.isEmpty() && stummSperrtBefehle.contains(rein);
     }
 

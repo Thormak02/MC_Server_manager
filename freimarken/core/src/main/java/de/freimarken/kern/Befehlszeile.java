@@ -1,5 +1,7 @@
 package de.freimarken.kern;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,18 +26,38 @@ import java.util.regex.Pattern;
  *   <li>{@link #CODEBLOCK}: Danach wird im Rest der Zeile - hinter der ERSTEN
  *       Befehlsmarke, der Spielername davor bleibt stehen - jeder Block, der aussieht wie
  *       ein Code, durch {@code "****"} ersetzt: sechzehn Zeichen aus dem
- *       {@link Gutscheincode#ALPHABET} in Vierergruppen mit bis zu drei Trennzeichen
- *       dazwischen. Das deckt den Vertipper ({@code /gutscheine CODE}) und jeden anderen
- *       Befehl, in den ein Code geraten ist.</li>
+ *       {@link Gutscheincode#ALPHABET} in Vierergruppen mit bis zu drei Leerzeichen oder
+ *       Strichen dazwischen. Das deckt den Vertipper ({@code /gutscheine CODE}) und jeden
+ *       anderen Befehl, in den ein Code geraten ist.</li>
  * </ol>
+ *
+ * <p><b>Nur Leerzeichen und Strich trennen</b> [01.12.2026, Entscheidung des Betreibers]:
+ * genau die zwei Zeichen, die {@link Gutscheincode#normalisiere} herausnimmt. Vorher
+ * trennte jedes Zeichen ausser Buchstabe, Ziffer und Zeilenende - gemessen an den
+ * Mitschnitten der NAS traf das Stacktraces ({@code java.base/java.lang}) und Saetze mit
+ * Komma oder Doppelpunkt, also Formen, die {@code /gutschein} nie annahm.
+ *
+ * <p><b>Geschwaerzt wird die VEREINIGUNG aller Fenster</b> ({@link #enthaeltCode} und
+ * Regel 2 fragen dieselbe Rechnung): An jeder Stelle der Zeile wird geprueft, ob dort ein
+ * Block beginnt, und ueberlappende Bloecke werden zu EINEM {@code "****"}. Von links und
+ * ohne Ueberlappung genommen blieben bis zu zwoelf Codezeichen stehen -
+ * {@code "/msg AnnaBert ABCD-EFGH-JKLM-NPQR"} wurde {@code "/msg ****-JKLM-NPQR"}, weil
+ * schon {@code "AnnaBert ABCD-EFGH"} die Form hat. Ein Wort aus vier, acht oder zwoelf
+ * Codezeichen direkt vor dem Code geht dabei mit. Ausgenommen ist ein Fenster, das eine
+ * UUID beruehrt ({@link #UUID}): Geschwaerzt waere sie keine UUID mehr, und ein zweiter
+ * Durchgang naehme sich ihren Rest.
  *
  * <p><b>Idempotent</b>: {@code schwaerze(schwaerze(x)) == schwaerze(x)}. Darauf stuetzt
  * sich der Protokollfilter des Plugins - er schreibt die geschwaerzte Zeile neu, und die
  * neue Zeile laeuft noch einmal durch ihn hindurch.
  *
- * <p><b>Dieselbe Regel steht WORTGLEICH im Manager</b> (Server ohne dieses Plugin, etwa
- * die Lobby): gleiche Muster, gleiche Beispiele in beiden Probensuiten. Die Muster sind
- * ASCII - {@code (?i)} ohne {@code UNICODE_CASE}.
+ * <p><b>Dieselbe Regel steht WORTGLEICH im Manager</b> ({@code app/services/log_maske.py},
+ * fuer Server ohne dieses Plugin, etwa die Lobby): gleiche Muster, gleiche Rechnung. Fuer
+ * Zeilen MIT Befehlsmarke stehen dieselben Beispiele in beiden Probensuiten, und die
+ * Proben des Managers lesen die Paare aus {@code BefehlszeileTest} und rechnen sie nach.
+ * Zeilen OHNE Marke laesst diese Klasse stehen; der Manager schwaerzt dort jeden Block
+ * (seine Regel 3), das Plugin faengt den Chat selbst ab ({@code Gutscheinwache}). Die
+ * Muster sind ASCII - {@code (?i)} ohne {@code UNICODE_CASE}.
  *
  * <p><b>Die Normalisierung des Codes haengt an {@link #CODEBLOCK}</b>
  * ({@link Gutscheincode#normalisiere}): Was diese Regel nicht als Code erkennt, nimmt
@@ -52,9 +74,28 @@ public final class Befehlszeile {
     static final Pattern MARKE = Pattern.compile("issued server command:",
             Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
 
-    /** Regel 1 - der Befehl {@code /gutschein}, auch {@code /freimarken:gutschein}. */
+    /**
+     * Regel 1 - der Befehl {@code /gutschein}, auch {@code /freimarken:gutschein}.
+     *
+     * <p>{@link Pattern#UNIX_LINES}, und der Mustertext bleibt wortgleich: Ohne den
+     * Schalter passt Javas {@code $} auch vor einem abschliessenden U+0085, U+2028 oder
+     * U+2029, das {@code $} des Managers nur vor einem Zeilenvorschub. Aus
+     * {@code "/gutschein"} mit so einem Zeichen dahinter machte das Plugin
+     * {@code "/gutschein ****"} und der Manager nichts. Ein Code rutschte dabei nicht
+     * durch, aber die zwei Fassungen sollen dieselbe Zeile ergeben.
+     */
     static final Pattern GUTSCHEINBEFEHL = Pattern.compile(
-            "(?i)(issued server command: /(?:[a-z0-9_.\\-]+:)?gutschein)(?=\\s|$)");
+            "(?i)(issued server command: /(?:[a-z0-9_.\\-]+:)?gutschein)(?=\\s|$)",
+            Pattern.UNIX_LINES);
+
+    /**
+     * Der Block, der aussieht wie ein Gutscheincode - ohne den Schalter fuer Gross/Klein.
+     *
+     * <p>Im Manager wortgleich {@code _CODEBLOCK_MUSTER}; seine Proben lesen diese Zeile
+     * aus dem Quelltext und vergleichen.
+     */
+    private static final String CODEMUSTER =
+            "(?<![0-9A-Z])[2-9A-HJ-NP-Z]{4}(?:[ -]{0,3}[2-9A-HJ-NP-Z]{4}){3}(?![0-9A-Z])";
 
     /**
      * Regel 2 - ein Block, der aussieht wie ein Gutscheincode.
@@ -62,8 +103,20 @@ public final class Befehlszeile {
      * <p>Oeffentlich, weil {@link Gutscheincode#normalisiere} genau daran prueft: Eine
      * zweite Fassung des Musters liefe irgendwann auseinander.
      */
-    public static final Pattern CODEBLOCK = Pattern.compile(
-            "(?i)(?<![0-9A-Z])[2-9A-HJ-NP-Z]{4}(?:[^0-9A-Z\\r\\n]{0,3}[2-9A-HJ-NP-Z]{4}){3}"
+    public static final Pattern CODEBLOCK = Pattern.compile("(?i)" + CODEMUSTER);
+
+    /** Derselbe Block als Fenster an JEDER Stelle - der Vorausblick findet auch ueberlappende. */
+    private static final Pattern CODEFENSTER =
+            Pattern.compile("(?i)(?=(" + CODEMUSTER + "))");
+
+    /**
+     * Eine UUID (8-4-4-4-12 hexadezimal) - in ihr steht kein Code.
+     *
+     * <p>Im Manager wortgleich {@code _UUID}. Etwa jede fuenfte UUID traegt ein Fenster in
+     * Codeform, und Paper schreibt bei jedem Beitritt {@code "UUID of player ..."}.
+     */
+    static final Pattern UUID = Pattern.compile(
+            "(?i)(?<![0-9A-Z])[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}"
                     + "(?![0-9A-Z])");
 
     /** Was an der Stelle des Geschwaerzten steht. */
@@ -94,7 +147,78 @@ public final class Befehlszeile {
         // Die erste Marke steht vor dem Befehl aus Regel 1 oder ist seine eigene - das
         // Abschneiden dahinter verschiebt sie nicht.
         int rest = marke.end();
-        return ergebnis.substring(0, rest)
-                + CODEBLOCK.matcher(ergebnis.substring(rest)).replaceAll(GESCHWAERZT);
+        return ergebnis.substring(0, rest) + schwaerzeBloecke(ergebnis.substring(rest));
+    }
+
+    /**
+     * Ob in diesem Text ein Block steht, der aussieht wie ein Gutscheincode - irgendwo,
+     * ohne Befehlsmarke, und nicht in einer UUID.
+     *
+     * <p>Fuer die Wache, die einen Code im Chat abfaengt: DIESELBE Rechnung wie Regel 2,
+     * damit nie eine Zeile durchgeht, deren Block die Schwaerzung im Protokoll nehmen
+     * wuerde, und nie eine abgefangen wird, die sie stehen liesse.
+     */
+    public static boolean enthaeltCode(String text) {
+        return text != null && !spannen(text).isEmpty();
+    }
+
+    /** Regel 2 fuer einen Text: jede Spanne aus {@link #spannen} wird EIN {@code "****"}. */
+    private static String schwaerzeBloecke(String text) {
+        List<int[]> spannen = spannen(text);
+        if (spannen.isEmpty()) {
+            return text;
+        }
+        StringBuilder ergebnis = new StringBuilder();
+        int bis = 0;
+        for (int[] spanne : spannen) {
+            ergebnis.append(text, bis, spanne[0]).append(GESCHWAERZT);
+            bis = spanne[1];
+        }
+        return ergebnis.append(text.substring(bis)).toString();
+    }
+
+    /**
+     * Die Spannen, die geschwaerzt werden: jedes Codefenster, das keine UUID beruehrt,
+     * ueberlappende zu einer zusammengefasst - in der Reihenfolge der Zeile.
+     *
+     * <p>Wortgleich mit {@code _schwaerze_bloecke} im Manager. Auch ein Fenster, das nur
+     * in eine UUID HINEINREICHT, bleibt stehen: Geschwaerzt waere sie keine UUID mehr, und
+     * ein zweiter Durchgang naehme sich ihren Rest - die Regel waere nicht mehr idempotent.
+     * Ein Code daneben hat sein eigenes Fenster, das die UUID nicht beruehrt.
+     */
+    private static List<int[]> spannen(String text) {
+        List<int[]> spannen = new ArrayList<>();
+        if (!CODEBLOCK.matcher(text).find()) {
+            return spannen;
+        }
+        List<int[]> uuids = new ArrayList<>();
+        Matcher uuid = UUID.matcher(text);
+        while (uuid.find()) {
+            uuids.add(new int[] {uuid.start(), uuid.end()});
+        }
+        Matcher fenster = CODEFENSTER.matcher(text);
+        while (fenster.find()) {
+            int anfang = fenster.start(1);
+            int schluss = fenster.end(1);
+            if (beruehrt(uuids, anfang, schluss)) {
+                continue;
+            }
+            int[] letzte = spannen.isEmpty() ? null : spannen.get(spannen.size() - 1);
+            if (letzte != null && anfang < letzte[1]) {
+                letzte[1] = Math.max(letzte[1], schluss);
+            } else {
+                spannen.add(new int[] {anfang, schluss});
+            }
+        }
+        return spannen;
+    }
+
+    private static boolean beruehrt(List<int[]> uuids, int anfang, int schluss) {
+        for (int[] uuid : uuids) {
+            if (anfang < uuid[1] && uuid[0] < schluss) {
+                return true;
+            }
+        }
+        return false;
     }
 }

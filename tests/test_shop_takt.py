@@ -70,6 +70,7 @@ def aufbau(client, monkeypatch, tmp_path, _nie_wirklich_melden):
                                     newline=chr(10))
     (recht / "entwurf").mkdir()
     monkeypatch.setattr(shop_service, "RECHT_ORDNER", recht)
+    sa.gib_frei(monkeypatch, recht, FASSUNG)
 
     mails = _nie_wirklich_melden["mail"]
     mailfehler: list = []
@@ -312,7 +313,7 @@ def test_die_vertragsmail_traegt_rechtstexte_und_zustimmungen(aufbau):
     assert "Fassung " + FASSUNG in inhalt
 
 
-def test_die_vertragsmail_traegt_die_echten_entwuerfe_ganz(aufbau):
+def test_die_vertragsmail_traegt_die_echten_entwuerfe_ganz(aufbau, monkeypatch):
     """Die Naht zu den Rechtstexten: die ECHTEN Dateien aus spielerseite/recht/entwurf/,
     als Fassung abgelegt. Jede Zeile kommt in der Mail an, jeder Platzhalter ist gefuellt.
     Die Erwartung setzt die Probe selbst ein - nicht ueber shop_service.setze_ein."""
@@ -323,6 +324,7 @@ def test_die_vertragsmail_traegt_die_echten_entwuerfe_ganz(aufbau):
     dateien = ("agb.txt", "widerruf.txt", "widerrufsformular.txt")
     for datei in dateien:
         shutil.copyfile(entwurf / datei, aufbau.recht / FASSUNG / datei)
+    sa.gib_frei(monkeypatch, aufbau.recht, FASSUNG)     # neue Dateien, neue Hashes
     werte = {"betreiber_name": "Probebetrieb", "betreiber_anschrift": "Probeweg 1, Probestadt",
              "betreiber_mail": sa.mailadresse("betreiber"), "betreiber_telefon": "0123 456",
              "bearbeitungszeit": "binnen zwei Tagen"}
@@ -740,6 +742,8 @@ def test_stornierte_belege_gehen_nach_der_frist(aufbau):
             datetime.now(timezone.utc) - timedelta(days=shop_service.frist_storniert_tage() + 1))
         db.commit()
     _takt()
+    # r2-1: Im selben Lauf erst die Stornomail, dann der Stand, dann das Aufraeumen.
+    assert len(_mails_an_kaeufer(aufbau, "storniert")) == 1, "die Stornomail ist hinaus"
     assert _beleg() is None, "nach der Frist geht der Beleg"
     assert _stand(aufbau) == "storniert", "solange die Seite ihre Zeile hat, bleibt der Stand"
 
@@ -747,6 +751,282 @@ def test_stornierte_belege_gehen_nach_der_frist(aufbau):
         verbindung.exec_driver_sql("DELETE FROM bestellungen")
     _takt()
     assert _stand(aufbau) is None
+
+
+NUMMER_3 = "FM-CDEFGHJK"
+NUMMER_4 = "FM-DEFGHJKL"
+
+
+def _seite_loescht_stornierte(aufbau, *, tage: int, zurueck: dict[str, int]) -> None:
+    """Die Seite mit einer KUERZEREN Frist als der Manager: Ihr eigener Satz
+    (spielerseite.shop.EIGEN_STORNIERTE_LOESCHEN) laeuft gegen die Attrappe, nachdem der
+    Bestellstand der genannten Nummern um so viele Tage zurueckgestellt ist."""
+    from app.services import spielerseite_db_service as sdb
+    from spielerseite.shop import EIGEN_STORNIERTE_LOESCHEN
+
+    jetzt = sdb.fuer_datenbank()
+    with aufbau.engine.begin() as verbindung:
+        for nummer, tage_zurueck in zurueck.items():
+            verbindung.exec_driver_sql(
+                "UPDATE bestellstand SET geaendert_am = ? WHERE nummer = ?",
+                (jetzt - timedelta(days=tage_zurueck), nummer))
+        verbindung.exec_driver_sql(EIGEN_STORNIERTE_LOESCHEN,
+                                   {"grenze": jetzt - timedelta(days=tage)})
+
+
+def _auf_der_seite(aufbau) -> list[str]:
+    return sorted(z["nummer"] for z in sa.zeilen(aufbau.engine,
+                                                 "SELECT nummer FROM bestellungen"))
+
+
+def test_die_kopie_geht_mit_der_zeile_der_seite(aufbau):
+    """Punkt 19: Die Seite loescht nach FMS_STORNIERTE_LOESCHEN_TAGE aus ihrer Umgebung,
+    der Manager nach seiner eigenen Frist - die Datenschutzerklaerung sagt fuer die Kopie
+    dieselbe zu. Steht die Seite kuerzer (hier 2 Tage gegen 30), geht der stornierte, nie
+    bezahlte Beleg mit ihrer Zeile und nicht erst nach der eigenen Frist. Es bleiben: ein
+    stornierter, dessen Zeile die Seite noch hat; ein bezahlter (Aufbewahrung) und ein
+    offener, auch wenn ihre Zeile auf der Seite fehlt."""
+    from app.services import shop_service
+
+    assert shop_service.frist_storniert_tage() > 3, "die eigene Frist greift hier nicht"
+    for nummer in (NUMMER, NUMMER_2, NUMMER_3, NUMMER_4):
+        sa.lege_bestellung(aufbau.engine, nummer)
+    _takt()
+    _bezahlt(aufbau, NUMMER_2)
+    for nummer in (NUMMER, NUMMER_2, NUMMER_3):
+        _storniere(aufbau, nummer)
+    _takt()
+    assert [_stand(aufbau, n) for n in (NUMMER, NUMMER_2, NUMMER_3, NUMMER_4)] == [
+        "storniert", "storniert", "storniert", "eingegangen"]
+
+    _seite_loescht_stornierte(aufbau, tage=2, zurueck={NUMMER: 3, NUMMER_2: 3})
+    with aufbau.engine.begin() as verbindung:
+        verbindung.exec_driver_sql("DELETE FROM bestellungen WHERE nummer IN (?, ?)",
+                                   (NUMMER_2, NUMMER_4))
+    assert _auf_der_seite(aufbau) == [NUMMER_3], "der Satz der Seite hat NUMMER geloescht"
+
+    bericht = _takt()
+
+    assert bericht["fehler"] == []
+    assert _beleg(NUMMER) is None, "die Kopie ueberlebt die Zeile der Seite nicht"
+    assert _beleg(NUMMER_3) is not None, "die Seite hat ihre Zeile noch"
+    assert _beleg(NUMMER_2) is not None, "bezahlt bleibt (Aufbewahrung)"
+    assert _beleg(NUMMER_4) is not None, "nicht storniert"
+    assert _stand(aufbau, NUMMER) is None and _stand(aufbau, NUMMER_3) == "storniert"
+
+
+def test_ohne_seite_gilt_nur_die_eigene_frist(aufbau, monkeypatch):
+    """Punkt 19, Gegenrichtung: Ist die Seite nicht erreichbar, weiss der Manager nicht, welche
+    Zeilen sie noch hat - dann loescht er nur nach der eigenen Frist und keinen Beleg auf
+    Verdacht. NUMMER_3 steht auf der Seite noch; NUMMER_2 ist ueber die eigene Frist."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import shop_service
+    from app.services import spielerseite_db_service as sdb
+
+    for nummer in (NUMMER_2, NUMMER_3):
+        sa.lege_bestellung(aufbau.engine, nummer)
+    _takt()
+    for nummer in (NUMMER_2, NUMMER_3):
+        _storniere(aufbau, nummer)
+    _takt()
+    with SessionLocal() as db:
+        db.get(ShopBestellung, NUMMER_2).storniert_am = (
+            datetime.now(timezone.utc) - timedelta(days=shop_service.frist_storniert_tage() + 1))
+        db.commit()
+
+    def keine_seite():
+        raise sdb.SpielerseiteDbFehler("Probe: Die Spielerseite ist nicht erreichbar.")
+
+    monkeypatch.setattr(sdb, "_engine_holen", keine_seite)
+    bericht = _takt()
+
+    assert any(f.startswith("aufraeumen: ") for f in bericht["fehler"]), bericht["fehler"]
+    assert _beleg(NUMMER_2) is None, "die eigene Frist gilt weiter"
+    assert _beleg(NUMMER_3) is not None, "ohne Antwort der Seite geht kein Beleg"
+
+
+def test_ausgeschaltet_raeumt_der_takt_trotzdem_auf(aufbau):
+    """g3-F4: Die Datenschutzerklaerung sagt fuer die Kopie die Frist der Seite zu - auch
+    wenn der Betreiber den Takt ausschaltet. Dann laeuft das Aufraeumen allein: Die Kopie
+    geht mit der Zeile der Seite (NUMMER) und nach der eigenen Frist (NUMMER_2, deren
+    Stornomail noch vor dem Ausschalten hinaus ist); gesendet wird nichts, und die offene
+    NUMMER_3 bleibt. Ab Werk, ohne Beleg, fragt der Takt die Seite gar nicht
+    (test_ab_werk_tut_der_takt_nichts)."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import shop_service
+
+    for nummer in (NUMMER, NUMMER_2, NUMMER_3):
+        sa.lege_bestellung(aufbau.engine, nummer)
+    _takt()
+    for nummer in (NUMMER, NUMMER_2):
+        _storniere(aufbau, nummer)
+    _takt()
+    with SessionLocal() as db:
+        shop_service.setze_takt(db, False)
+        db.get(ShopBestellung, NUMMER_2).storniert_am = (
+            datetime.now(timezone.utc) - timedelta(days=shop_service.frist_storniert_tage() + 1))
+        db.commit()
+    with aufbau.engine.begin() as verbindung:
+        verbindung.exec_driver_sql("DELETE FROM bestellungen WHERE nummer = ?", (NUMMER,))
+    gesendet = (len(aufbau.mails), len(aufbau.ntfy), len(aufbau.reihe))
+
+    bericht = _takt()
+
+    assert bericht["an"] is False and bericht["fehler"] == []
+    assert _beleg(NUMMER) is None, "die Kopie ueberlebt die Zeile der Seite nicht"
+    assert _beleg(NUMMER_2) is None, "die eigene Frist gilt auch ausgeschaltet"
+    assert _beleg(NUMMER_3) is not None, "offen - das Aufraeumen nimmt nur stornierte"
+    assert _stand(aufbau, NUMMER) is None and _stand(aufbau, NUMMER_3) == "eingegangen"
+    assert (len(aufbau.mails), len(aufbau.ntfy), len(aufbau.reihe)) == gesendet
+
+
+def _alt_storniert(nummer=NUMMER):
+    """Das Storno liegt laenger zurueck als die eigene Frist."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import shop_service
+
+    with SessionLocal() as db:
+        db.get(ShopBestellung, nummer).storniert_am = (
+            datetime.now(timezone.utc) - timedelta(days=shop_service.frist_storniert_tage() + 1))
+        db.commit()
+
+
+def test_ein_storno_bei_ausgeschaltetem_takt_wartet_auf_die_stornomail(aufbau):
+    """r2-1: Bei ausgeschaltetem Takt storniert (die Route fragt den Takt nicht), und die
+    eigene Frist ist um. Die Kopie BLEIBT: Ohne sie ginge die Stornomail nie, und die Seite
+    zeigte fuer immer "eingegangen" - _spiegle_stand ueberspringt Nummern ohne Kopie.
+    Eingeschaltet kommen Mail und Stand im selben Lauf nach, und erst danach geht sie."""
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    with SessionLocal() as db:
+        shop_service.setze_takt(db, False)
+    _storniere(aufbau)
+    _alt_storniert()
+
+    bericht = _takt()
+
+    assert bericht["an"] is False and bericht["fehler"] == []
+    assert _beleg() is not None, "die Kopie wartet auf die Stornomail"
+    assert _mails_an_kaeufer(aufbau, "storniert") == [] and _stand(aufbau) == "eingegangen"
+
+    with SessionLocal() as db:
+        shop_service.setze_takt(db, True)
+    assert _takt()["fehler"] == []
+    assert len(_mails_an_kaeufer(aufbau, "storniert")) == 1
+    assert _stand(aufbau) == "storniert", "gespiegelt vor dem Aufraeumen"
+    assert _beleg() is None, "Mail hinaus und Frist um - die Kopie geht"
+
+
+def test_eine_gescheiterte_stornomail_haelt_die_kopie_ueber_die_frist(aufbau):
+    """r2-1: Der Takt laeuft wieder nach langer Pause, das Storno ist aelter als die Frist,
+    und der erste Versuch der Stornomail scheitert. Das Aufraeumen im selben Lauf laesst
+    die Kopie stehen - der naechste Versuch braucht ihre Adresse."""
+    import smtplib
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _storniere(aufbau)
+    _alt_storniert()
+    aufbau.mailfehler.append(smtplib.SMTPAuthenticationError(535, b"nein"))
+
+    assert _takt()["fehler"] == []
+
+    beleg = _beleg()
+    assert beleg is not None and beleg.storno_fehlversuche == 1 and beleg.storno_mail_am is None
+    assert _stand(aufbau) == "storniert"
+
+    # Der Riegel "erst nach GRENZE_VERSUCHE aufgegeben" im Loeschsatz: Der Takt geht aus,
+    # bevor der naechste Versuch laeuft, und der eine Fehlversuch liegt laenger als die
+    # Frist zurueck. Ein Fehlversuch ist nicht "aufgegeben" - die Kopie wartet weiter.
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+
+    with SessionLocal() as db:
+        shop_service.setze_takt(db, False)
+    _stornomail_zurueck(minuten=(shop_service.frist_storniert_tage() + 1) * 24 * 60)
+    assert _takt()["fehler"] == []
+    beleg = _beleg()
+    assert beleg is not None and beleg.storno_fehlversuche == 1, (
+        "ein Fehlversuch ist nicht aufgegeben - die Kopie wartet auf die Stornomail")
+
+
+def test_eine_aufgegebene_stornomail_haelt_kopie_und_knopf_bis_zur_frist_danach(aufbau,
+                                                                                client):
+    """m2-F1: Der Takt war laenger als die Frist aus, ein Storno fiel in diese Zeit, und
+    nach dem Einschalten scheitert die Stornomail dreimal. Im dritten Lauf geht die
+    Meldung "Bitte den Kaeufer selbst benachrichtigen - der Grund steht im Manager unter
+    Bestellungen" hinaus; Kopie, Adresse, Grund und Knopf muessen dann noch da sein. Nach
+    dem Aufgeben zaehlt die Frist ab dem LETZTEN Fehlversuch: eine Stunde vor ihrem Ende
+    bleibt die Kopie, eine Stunde danach geht sie - "aufgegeben" ist auch "erledigt",
+    sonst bliebe die Kopie einer abgewiesenen Adresse fuer immer stehen."""
+    import smtplib
+
+    from app.services import shop_service
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _storniere(aufbau)
+    _alt_storniert()
+    aufbau.mailfehler.append(smtplib.SMTPRecipientsRefused({}))
+    for _ in range(GRENZE_VERSUCHE - 1):
+        _takt()
+        _stornomail_zurueck(minuten=60)
+    ntfy_vorher = len(aufbau.ntfy)
+
+    _takt()
+
+    assert len(aufbau.ntfy) == ntfy_vorher + 1, "die Meldung ist hinaus"
+    beleg = _beleg()
+    assert beleg is not None and beleg.storno_fehlversuche == GRENZE_VERSUCHE, (
+        "aufgegeben - die Kopie bleibt im Lauf der Meldung")
+    assert client.post("/login", data={"username": "chef", "password": "Egal12345!"},
+                       follow_redirects=False).status_code == 303
+    seite = client.get("/bestellungen").text
+    assert 'action="/bestellungen/stornomail"' in seite
+    assert sa.mailadresse("kaeufer") in seite
+    assert "nach " + str(GRENZE_VERSUCHE) + " Versuchen aufgegeben" in seite
+
+    frist_minuten = shop_service.frist_storniert_tage() * 24 * 60
+    _stornomail_zurueck(minuten=frist_minuten - 60)
+    _takt()
+    assert _beleg() is not None, "eine Stunde vor der Frist nach dem letzten Versuch"
+
+    _stornomail_zurueck(minuten=120)
+    _takt()
+    assert _beleg() is None, "die Frist nach dem letzten Versuch ist um - die Kopie geht"
+
+
+def test_eine_aufgegebene_stornomail_ohne_zeitpunkt_zaehlt_ab_dem_storno(aufbau):
+    """m2-F1, der Rand: Ein aufgegebener Beleg ohne Zeitpunkt des letzten Fehlversuchs
+    zaehlt die Frist ab dem Storno, sonst bliebe er fuer immer stehen. Heute schreibt das
+    kein Weg - der Takt setzt Zahl und Zeitpunkt zusammen, "Stornomail erneut versuchen"
+    nimmt beide zurueck -, darum steht der Zustand hier von Hand."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _storniere(aufbau)
+    with SessionLocal() as db:
+        beleg = db.get(ShopBestellung, NUMMER)
+        beleg.storno_fehlversuche = GRENZE_VERSUCHE
+        beleg.storno_fehlversuch_am = None
+        db.commit()
+
+    _takt()
+    assert _beleg() is not None, "die Frist ab dem Storno ist nicht um"
+
+    _alt_storniert()
+    _takt()
+    assert _beleg() is None, "ohne Zeitpunkt zaehlt die Frist ab dem Storno"
 
 
 # ------------------------------------------------------------------ Menue
@@ -1269,7 +1549,12 @@ def test_eine_von_hand_eingetragene_andere_stufe_haelt_an(aufbau, bis_in_tagen):
 def test_eine_von_hand_eingetragene_gleiche_stufe_wird_verlaengert(aufbau):
     """nC-3, Gegenprobe: Eine Handzeile parzellen.2 ist dieselbe Stufe - Foerderer haengt
     seine Tage an ihr Ende, wie bisher. Eine ABGELAUFENE Handzeile parzellen.4 haelt
-    nichts an."""
+    nichts an.
+
+    Punkte 15 und 16 (Betreiberentscheidung 01.12.2026): ALLE gekauften Rechte haengen am
+    Handende - auch gruppe.1 und die Welt, die die Handzeile nicht nennt. Und das
+    gemeldete Ende (mitglied_bis: Mail, Abzeichen, Sperren) ist genau dieses Ende. Je
+    Knoten gerechnet endeten gruppe.1 und die Welt bei jetzt+30, gemeldet waere jetzt+40."""
     jetzt = datetime.now(timezone.utc)
     _von_hand(aufbau, 2, jetzt + timedelta(days=10))
     _von_hand(aufbau, 4, jetzt - timedelta(minutes=1))
@@ -1286,6 +1571,17 @@ def test_eine_von_hand_eingetragene_gleiche_stufe_wird_verlaengert(aufbau):
     assert [z.zuschlag_zahl for z in neu] == [2]
     soll = jetzt + timedelta(days=40)
     assert abs((_utc(neu[0].bis) - soll).total_seconds()) < 60
+    gruppe = [z for z in _mitglieder(aufbau.server_id)
+              if z.zahlung_beleg == NUMMER and z.zuschlag_name == "gruppe"]
+    assert len(gruppe) == 1
+    assert abs((_utc(gruppe[0].bis) - soll).total_seconds()) < 60, "gruppe.1 am Handende"
+    plan = json.loads(beleg.rechte_bis)
+    welt = datetime.fromisoformat(plan["freimarken.welt.vogtei"])
+    assert abs((_utc(welt) - soll).total_seconds()) < 60, "die Welt am Handende"
+    assert abs((_utc(beleg.mitglied_bis) - soll).total_seconds()) < 60
+    assert len(set(plan.values())) == 1, "EIN Ende fuer alle Knoten: " + str(plan)
+    dauern = {b.split(" ")[-2] for b in aufbau.plugin.befehle() if " settemp " in b}
+    assert len(dauern) == 1, "jede Rechtezeile mit derselben Dauer: " + str(dauern)
 
 
 def test_die_mail_sagt_bei_einem_tag_tag(aufbau):
@@ -1303,3 +1599,677 @@ def test_die_mail_sagt_bei_einem_tag_tag(aufbau):
                  if nummer in str(m["Subject"])]
         assert len(mails) == 1, nummer
         assert zeile in _text(mails[0]).split(chr(10)), nummer
+
+
+# ------------------------------------------------------- Sichtung Shop (01.12.2026)
+
+def _storniere(aufbau, nummer=NUMMER):
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+
+    with SessionLocal() as db:
+        ok, satz = shop_service.storniere(db, nummer, aufbau.user_id)
+    assert ok, satz
+
+
+def test_ein_storno_schickt_dem_kaeufer_genau_eine_mail_aus_dem_takt(aufbau):
+    """Punkt 1 (Betreiberentscheidung 01.12.2026): Jedes Storno geht dem Kaeufer zu. Die
+    Mail kommt aus dem Takt und nicht aus der Route, und genau eine je Bestellung."""
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    vorher = len(aufbau.mails)
+
+    _storniere(aufbau)
+    assert len(aufbau.mails) == vorher, "das Storno selbst schickt nichts"
+    _takt()
+    _takt()
+
+    storno = _mails_an_kaeufer(aufbau, "storniert")
+    assert len(storno) == 1
+    assert str(storno[0]["Subject"]) == "Deine Bestellung " + NUMMER + " ist storniert"
+    inhalt = _text(storno[0])
+    assert "Bitte zahle für diese Bestellung nichts mehr." in inhalt
+    assert "erstatten wir dir nach unseren AGB" not in inhalt
+    assert "{" not in inhalt and "Probebetrieb" in inhalt
+    assert _beleg().storno_mail_am is not None
+    assert _stand(aufbau) == "storniert"
+
+
+def test_ein_bezahltes_storno_nennt_die_erstattung_und_bleibt_ein_bezahlter_beleg(aufbau):
+    """Punkte 1 und 3: Bestaetigt und vor dem naechsten Takt storniert (etwa nach einem
+    Stufenwechsel) - die Mail sagt die Erstattung nach den AGB zu. Der Stand der Seite geht
+    UEBER 'bezahlt' nach 'storniert': bezahlt_am steht, und die Seite loescht die
+    Bestellung nicht wie eine unbezahlte nach der Frist - ihr eigener Loeschsatz laeuft
+    hier mit einer Frist, die der Stand schon ueberschritten hat (g2-F3)."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import shop_service
+    from app.services import spielerseite_db_service as sdb
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    _storniere(aufbau)
+    assert _stand(aufbau) == "eingegangen", "der Takt hat den Stand noch nicht nachgezogen"
+
+    _takt()
+
+    inhalt = _text(_mails_an_kaeufer(aufbau, "storniert")[0])
+    assert ("Deine Zahlung von 5,00 EUR erstatten wir dir nach unseren AGB unverzüglich"
+            in inhalt.split(chr(10)))
+    assert "nichts mehr" not in inhalt
+    assert aufbau.plugin.befehle() == [] and not _mails_an_kaeufer(aufbau, "Vertragsbest")
+    zeile = sa.zeilen(aufbau.engine, "SELECT zustand, bezahlt_am FROM bestellstand")[0]
+    assert zeile["zustand"] == "storniert"
+    bezahlt = sdb.als_zeit(zeile["bezahlt_am"])
+    assert bezahlt is not None, "eine bestaetigte Zahlung ist ein Beleg"
+    assert abs((bezahlt - _utc(_beleg().bezahlt_am)).total_seconds()) < 0.001
+
+    # Der Stand steht seit 3 Tagen auf 'storniert', die Seite loescht nach 2: Ohne
+    # bezahlt_am im Stand naehme ihr Satz die Bestellung mit.
+    _seite_loescht_stornierte(aufbau, tage=2, zurueck={NUMMER: 3})
+    assert NUMMER in _auf_der_seite(aufbau), "die Seite behaelt den bezahlten Beleg"
+
+    with SessionLocal() as db:
+        db.get(ShopBestellung, NUMMER).storniert_am = (
+            datetime.now(timezone.utc) - timedelta(days=shop_service.frist_storniert_tage() + 1))
+        db.commit()
+    _takt()
+    assert _beleg() is not None, "bezahlt bleibt (Aufbewahrung)"
+
+
+def test_auch_eine_angehaltene_bestellung_bekommt_die_stornomail(aufbau):
+    """Punkt 1: Gerade eine angehaltene Bestellung wird storniert ('bitte von Hand
+    klaeren') - die Grenze der Fehlversuche haelt die Stornomail nicht auf."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    with SessionLocal() as db:
+        beleg = db.get(ShopBestellung, NUMMER)
+        beleg.fehlversuche = GRENZE_VERSUCHE
+        beleg.letzter_fehler = "Stufenwechsel: Probe - bitte von Hand klaeren."
+        db.commit()
+    _storniere(aufbau)
+
+    _takt()
+
+    assert len(_mails_an_kaeufer(aufbau, "storniert")) == 1
+
+
+def _stornomail_zurueck(*, minuten, nummer=NUMMER):
+    """Die Zeit seit dem letzten Fehlversuch der Stornomail waechst um ``minuten``, ohne
+    eine Uhr anzufassen: Sein Zeitpunkt am Beleg rueckt zurueck (wie _zeit_vergeht)."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+
+    with SessionLocal() as db:
+        beleg = db.get(ShopBestellung, nummer)
+        if beleg is not None and beleg.storno_fehlversuch_am is not None:
+            beleg.storno_fehlversuch_am = (_utc(beleg.storno_fehlversuch_am)
+                                           - timedelta(minutes=minuten))
+            db.commit()
+
+
+def _stornoversuche(aufbau, nummer=NUMMER):
+    """Jeder Versuch der Stornomail - mitgeschrieben VOR dem Wurf (mail_merken im Aufbau)."""
+    return [s for art, s in aufbau.reihe
+            if art == "mail" and s == "Deine Bestellung " + nummer + " ist storniert"]
+
+
+def test_eine_gescheiterte_stornomail_kommt_nach_dem_abstand_wieder(aufbau):
+    """Punkt 1: Scheitert die Mail, steht der Grund am Beleg, und nach dem Abstand versucht
+    der Takt es wieder - der Stempel kommt erst mit der angekommenen Mail."""
+    import smtplib
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _storniere(aufbau)
+    aufbau.mailfehler.append(smtplib.SMTPAuthenticationError(535, b"nein"))
+
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.storno_mail_am is None and beleg.letzter_fehler.startswith("Stornomail: ")
+    aufbau.mailfehler.clear()
+    _stornomail_zurueck(minuten=60)
+    _takt()
+    assert len(_mails_an_kaeufer(aufbau, "storniert")) == 1
+    assert _beleg().storno_mail_am is not None
+
+
+def test_ein_kurzer_ausfall_des_postfachs_kostet_keine_stornomail(aufbau):
+    """r2-2: Drei Takte binnen drei Minuten, das Postfach faellt dabei aus - EIN Versuch,
+    nicht aufgegeben, nichts gemeldet. Der naechste Versuch wartet eine Stunde: nach 59
+    Minuten noch nicht, nach 60 Minuten ja. Gezaehlt je Takt, waere die Mail nach drei
+    Minuten fuer immer verloren - "Erneut versuchen" gibt es fuer stornierte nicht."""
+    import smtplib
+
+    from app.services.shop_takt_service import ABSTAND_STORNOMAIL, GRENZE_VERSUCHE
+
+    assert ABSTAND_STORNOMAIL == timedelta(hours=1), "Betreiberentscheidung: eine Stunde"
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _storniere(aufbau)
+    aufbau.mailfehler.append(smtplib.SMTPAuthenticationError(535, b"nein"))
+    ntfy_vorher = len(aufbau.ntfy)
+
+    _takt()
+    for _ in range(2):
+        _stornomail_zurueck(minuten=1)
+        _takt()
+
+    beleg = _beleg()
+    assert len(_stornoversuche(aufbau)) == 1
+    assert beleg.storno_fehlversuche == 1 < GRENZE_VERSUCHE and beleg.storno_mail_am is None
+    assert len(aufbau.ntfy) == ntfy_vorher, "nichts aufgegeben, nichts gemeldet"
+
+    _stornomail_zurueck(minuten=57)
+    _takt()
+    assert len(_stornoversuche(aufbau)) == 1, "59 Minuten - noch kein zweiter Versuch"
+    _stornomail_zurueck(minuten=1)
+    _takt()
+    assert len(_stornoversuche(aufbau)) == 2, "nach der Stunde der zweite"
+    assert _beleg().storno_fehlversuche == 2
+
+
+def test_eine_stornomail_gibt_nach_der_grenze_auf_und_meldet_es_einmal(aufbau):
+    """g2-F4: Ein bezahltes Storno loescht keine Frist - eine dauerhaft abgewiesene Adresse
+    kostete sonst fuer immer jede Minute einen Versuch beim Postfach. Nach GRENZE_VERSUCHE
+    ist Schluss: EINE Meldung an den Betreiber (nur Nummer, Art, Betrag), danach kein
+    Versuch mehr. Was vorher am Beleg stand - hier der Grund des Anhaltens -, bleibt im
+    Vermerk stehen."""
+    import smtplib
+
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    with SessionLocal() as db:
+        beleg = db.get(ShopBestellung, NUMMER)
+        beleg.fehlversuche = GRENZE_VERSUCHE
+        beleg.letzter_fehler = "Stufenwechsel: Probe - bitte von Hand klaeren."
+        db.commit()
+    _storniere(aufbau)
+    aufbau.mailfehler.append(smtplib.SMTPRecipientsRefused({}))
+    ntfy_vorher = len(aufbau.ntfy)
+
+    # r2-2: Zwischen zwei Takten vergeht jedesmal der ganze Abstand - auch danach kommt
+    # nach der Grenze kein Versuch mehr.
+    for _ in range(GRENZE_VERSUCHE + 2):
+        _takt()
+        _stornomail_zurueck(minuten=60)
+
+    assert len(_stornoversuche(aufbau)) == GRENZE_VERSUCHE == 3
+    beleg = _beleg()
+    assert beleg.storno_mail_am is None and beleg.storno_fehlversuche == GRENZE_VERSUCHE
+    assert beleg.letzter_fehler == (
+        "Stornomail: nach 3 Versuchen aufgegeben - Das Postfach nimmt die "
+        "Empfaengeradresse nicht an (SMTPRecipientsRefused). Bitte den Kaeufer selbst "
+        "benachrichtigen. | Davor: Stufenwechsel: Probe - bitte von Hand klaeren.")
+    assert len(aufbau.ntfy) == ntfy_vorher + 1, "gemeldet - einmal, nicht jeden Takt"
+    meldung = json.loads(aufbau.ntfy[-1]["rumpf"])
+    assert meldung["title"] == "Stornomail nicht zugestellt: " + NUMMER
+    assert NUMMER + " (Goldmark, 5,00 EUR)" in meldung["message"]
+    assert sa.mailadresse("kaeufer") not in aufbau.ntfy[-1]["rumpf"].decode("utf-8")
+
+
+def test_der_vermerk_der_stornomail_zaehlt_mit_und_behaelt_den_grund(aufbau):
+    """g2-F4, die Versuche davor: Jeder Vermerk nennt den Versuch und laesst den Grund
+    von vorher stehen - auch der zweite, der seinen eigenen Vorgaenger ersetzt."""
+    import smtplib
+
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    with SessionLocal() as db:
+        db.get(ShopBestellung, NUMMER).letzter_fehler = "Eingangsmail: Probe."
+        db.commit()
+    _storniere(aufbau)
+    aufbau.mailfehler.append(smtplib.SMTPAuthenticationError(535, b"nein"))
+
+    _takt()
+    _stornomail_zurueck(minuten=60)
+    _takt()
+
+    assert _beleg().letzter_fehler == (
+        "Stornomail: Das Postfach weist Benutzer oder Kennwort ab (SMTPAuthenticationError)."
+        " (Versuch 2 von 3) | Davor: Eingangsmail: Probe.")
+
+
+def test_stornomail_erneut_versuchen_sendet_im_naechsten_takt(aufbau):
+    """r2-2: Aufgegeben, das Postfach geht wieder, und der Super-Admin klickt "Stornomail
+    erneut versuchen". Zaehlung UND Zeitpunkt des letzten Fehlversuchs gehen auf null - der
+    naechste Takt sendet sofort und wartet nicht die Stunde nach dem letzten Fehlversuch
+    ab. Der Vermerk des Aufgebens geht, der Grund von vorher bleibt."""
+    import smtplib
+
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import shop_service
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    with SessionLocal() as db:
+        db.get(ShopBestellung, NUMMER).letzter_fehler = "Eingangsmail: Probe."
+        db.commit()
+    _storniere(aufbau)
+    aufbau.mailfehler.append(smtplib.SMTPRecipientsRefused({}))
+    for _ in range(GRENZE_VERSUCHE - 1):
+        _takt()
+        _stornomail_zurueck(minuten=60)
+    _takt()
+    assert _beleg().storno_fehlversuche == GRENZE_VERSUCHE, "aufgegeben, eben gerade"
+    aufbau.mailfehler.clear()
+    _takt()
+    assert _mails_an_kaeufer(aufbau, "storniert") == [], "aufgegeben bleibt aufgegeben"
+
+    with SessionLocal() as db:
+        ok, satz = shop_service.stornomail_erneut(db, NUMMER)
+    assert ok, satz
+    beleg = _beleg()
+    assert (beleg.storno_fehlversuche, beleg.storno_fehlversuch_am) == (0, None)
+    assert beleg.letzter_fehler == "Eingangsmail: Probe."
+
+    _takt()
+
+    assert len(_mails_an_kaeufer(aufbau, "storniert")) == 1
+    assert _beleg().storno_mail_am is not None
+
+
+def test_der_bestellstand_traegt_die_zahlungszeit_des_belegs(aufbau):
+    """Punkt 20: bezahlt_am der Seite ist die Bestaetigung am Beleg, nicht der Lauf, der
+    den Stand nachzieht. Bestaetigt um 23:59 am Monatsende und erst im neuen Monat
+    nachgezogen, zaehlte der Kostenbalken der Seite die Zahlung sonst im falschen Monat.
+    geaendert_am bleibt die Zeit des Laufs."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import spielerseite_db_service as sdb
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    monatsende = datetime(2026, 10, 31, 23, 59, tzinfo=timezone.utc)
+    with SessionLocal() as db:
+        db.get(ShopBestellung, NUMMER).bezahlt_am = monatsende
+        db.commit()
+    aufbau.plugin.laeuft = False
+
+    _takt()
+
+    zeile = sa.zeilen(aufbau.engine, "SELECT zustand, bezahlt_am, geaendert_am "
+                                     "FROM bestellstand")[0]
+    assert zeile["zustand"] == "bezahlt"
+    assert sdb.als_zeit(zeile["bezahlt_am"]) == monatsende
+    assert sdb.als_zeit(zeile["geaendert_am"]) > monatsende + timedelta(days=1)
+
+
+def test_bringe_stand_schreibt_beide_zeiten_des_belegs(aufbau):
+    """Punkt 20, die Freischaltung: Zieht ein spaeterer Lauf beide Schritte nach (die Seite
+    war weg), stehen Zahlung und Freischaltung mit den Zeiten des Belegs da."""
+    from types import SimpleNamespace
+
+    from app.services import shop_takt_service as takt
+    from app.services import spielerseite_db_service as sdb
+
+    with aufbau.engine.begin() as verbindung:
+        verbindung.exec_driver_sql("INSERT INTO bestellstand VALUES (?, 'eingegangen', NULL, "
+                                   "NULL, ?)", (NUMMER, sa.zeit_text()))
+    bezahlt = datetime(2026, 11, 30, 23, 59, tzinfo=timezone.utc)
+    frei = datetime(2026, 12, 1, 0, 2, tzinfo=timezone.utc)
+
+    takt._bringe_stand(SimpleNamespace(nummer=NUMMER, bezahlt_am=bezahlt,
+                                       freigeschaltet_am=frei), "freigeschaltet")
+
+    zeile = sa.zeilen(aufbau.engine, "SELECT zustand, bezahlt_am, freigeschaltet_am "
+                                     "FROM bestellstand")[0]
+    assert zeile["zustand"] == "freigeschaltet"
+    assert (sdb.als_zeit(zeile["bezahlt_am"]), sdb.als_zeit(zeile["freigeschaltet_am"])) == (
+        bezahlt, frei)
+
+
+def _goldbefehl(nummer):
+    return "freimarken freischaltung gold " + nummer + " " + sa.BESCHENKT + " 25"
+
+
+def _zeit_vergeht(aufbau, dauer):
+    """Die Zeit laeuft weiter, ohne eine Uhr anzufassen: Jeder Zeitpunkt, an dem die Reihung
+    der Goldbestellungen haengt, rueckt um ``dauer`` zurueck - die Freischaltung am Beleg,
+    Belege und Gutschriften beim Plugin. Was danach gesendet wird, steht "spaeter"."""
+    from sqlalchemy import select
+
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+
+    with SessionLocal() as db:
+        for beleg in db.scalars(select(ShopBestellung)):
+            if beleg.freigeschaltet_am is not None:
+                beleg.freigeschaltet_am = _utc(beleg.freigeschaltet_am) - dauer
+        db.commit()
+    for tabelle, spalte in (("freischaltungen", "am"), ("goldbuchungen", "zeitpunkt")):
+        for zeile, wert in aufbau.plugin.db.execute(
+                "SELECT rowid, " + spalte + " FROM " + tabelle).fetchall():
+            frueher = datetime.fromisoformat(wert).replace(tzinfo=timezone.utc) - dauer
+            aufbau.plugin.db.execute("UPDATE " + tabelle + " SET " + spalte + " = ? "
+                                     "WHERE rowid = ?", (sa.zeit_text(frueher), zeile))
+    aufbau.plugin.db.commit()
+
+
+def test_eine_zweite_goldbestellung_wartet_auf_die_erste(aufbau):
+    """Punkte 9 und 10 (Betreiberentscheidung 01.12.2026): Je Empfaenger und Betrag geht
+    EINE Goldbestellung nach der anderen hinaus. Stuenden A und B zugleich unbestaetigt im
+    Fenster und scheiterte die Gutschrift von B, hielte A mit an - 2 Belege gegen 1
+    Gutschrift. B wartet VOR ihrer Vertragsbestaetigung und nach der Freischaltung von A
+    noch ABSTAND_GOLD; danach liegt nichts von A in ihrem Fenster, und gewartet haelt nur
+    B an - mit dem Satz fuer EINEN Beleg ohne Gold."""
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+    from app.services.shop_takt_service import ABSTAND_GOLD, GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    sa.lege_bestellung(aufbau.engine, NUMMER_2)
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _bezahlt(aufbau, NUMMER_2)
+    aufbau.plugin.bucht = False          # die Gutschrift von A kommt erst spaeter an
+
+    _takt()                              # A gesendet, B wartet
+
+    assert aufbau.plugin.befehle() == [_goldbefehl(NUMMER)]
+    b = _beleg(NUMMER_2)
+    assert b.letzter_fehler.startswith("Wartet auf " + NUMMER + ": "), b.letzter_fehler
+    assert b.fehlversuche == 0, "Warten ist kein Fehlversuch"
+    assert b.vertragsmail_am is None, "gewartet wird vor der Vertragsbestaetigung"
+
+    aufbau.plugin.buche(sa.BESCHENKT, 25, "goldkauf")      # die Gutschrift von A
+    _takt()                              # A freigeschaltet - B wartet noch ABSTAND_GOLD
+
+    a, b = _beleg(NUMMER), _beleg(NUMMER_2)
+    assert a.freigeschaltet_am is not None and a.fehlversuche == 0, a.letzter_fehler
+    assert aufbau.plugin.befehle() == [_goldbefehl(NUMMER)]
+    assert "sie ist eben freigeschaltet; diese geht fruehestens" in b.letzter_fehler
+
+    _zeit_vergeht(aufbau, ABSTAND_GOLD + timedelta(minutes=1))
+    _takt()                              # B gesendet (ohne Gold)
+    _takt()                              # B: 1 Beleg, keine Gutschrift
+
+    b = _beleg(NUMMER_2)
+    assert aufbau.plugin.befehle() == [_goldbefehl(NUMMER), _goldbefehl(NUMMER_2)]
+    assert b.freigeschaltet_am is None and b.fehlversuche == GRENZE_VERSUCHE
+    assert "keine Gutschrift ueber 25 Goldmark (Beleg ohne Gold)" in b.letzter_fehler
+
+    aufbau.plugin.buche(sa.BESCHENKT, 25, "betreiber_goldgutschrift")
+    with SessionLocal() as db:
+        ok, satz = shop_service.erneut_versuchen(db, NUMMER_2, aufbau.user_id)
+    assert ok, satz
+    _takt()
+    assert _beleg(NUMMER_2).freigeschaltet_am is not None
+
+
+def test_mehrere_belege_im_fenster_nennen_ihre_zahlen():
+    """Punkt 10: Stehen doch zwei Belege im Fenster (etwa eine Zeile von Hand an der
+    Konsole), nennt der Haltetext die Zahlen und die Zeile im Serverprotokoll - wer ihm
+    folgt, bucht EINMAL nach und nicht je angehaltener Bestellung."""
+    from app.services import shop_takt_service as takt
+
+    satz = takt._satz_ohne_gold(25, 2, 1)
+
+    assert ("Beim Plugin stehen fuer diesen Spieler 2 Belege ueber 25 Goldmark kurz "
+            "nacheinander, aber nur 1 Gutschrift(en) (Beleg ohne Gold)") in satz
+    assert "'BELEG OHNE GOLD' im Serverprotokoll" in satz
+    assert "Bitte 1-mal von Hand gutschreiben" in satz
+
+
+def test_eine_goldbestellung_wartet_auch_auf_eine_angehaltene(aufbau):
+    """Punkt 9: Auch eine ANGEHALTENE vorige haelt die naechste zurueck - der Kaeufer
+    bekommt sein Gold erst nach der Klaerung. Danach geht sie von selbst hinaus, sobald
+    ABSTAND_GOLD seit der Freischaltung der vorigen um ist."""
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+    from app.services.shop_takt_service import ABSTAND_GOLD, GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    sa.lege_bestellung(aufbau.engine, NUMMER_2)
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _bezahlt(aufbau, NUMMER_2)
+    aufbau.plugin.bucht = False
+
+    _takt()
+    _takt()                              # A: Beleg ohne Gold - angehalten
+    _takt()
+
+    assert _beleg(NUMMER).fehlversuche == GRENZE_VERSUCHE
+    assert _beleg(NUMMER_2).letzter_fehler.startswith("Wartet auf " + NUMMER + ": ")
+    assert aufbau.plugin.befehle() == [_goldbefehl(NUMMER)]
+
+    aufbau.plugin.bucht = True
+    aufbau.plugin.buche(sa.BESCHENKT, 25, "betreiber_goldgutschrift")
+    with SessionLocal() as db:
+        ok, satz = shop_service.erneut_versuchen(db, NUMMER, aufbau.user_id)
+    assert ok, satz
+    _takt()
+    _zeit_vergeht(aufbau, ABSTAND_GOLD + timedelta(minutes=1))
+    _takt()
+
+    assert _beleg(NUMMER).freigeschaltet_am is not None
+    assert _beleg(NUMMER_2).freigeschaltet_am is not None
+    assert aufbau.plugin.befehle() == [_goldbefehl(NUMMER), _goldbefehl(NUMMER_2)]
+
+
+def test_die_handgutschrift_der_vorigen_zaehlt_nicht_fuer_die_naechste(aufbau):
+    """g2-F1: A haelt mit "Beleg ohne Gold" an, der Betreiber bucht von Hand nach und
+    klickt 'Erneut versuchen'. Im naechsten Takt wird A freigeschaltet - ginge B im selben
+    Takt hinaus und fehlte auch ihr Gold, laege die Handgutschrift von A in ihrem Fenster
+    (der Beleg von A laengst nicht mehr), und B galte ohne Gold als gebucht. B wartet darum
+    noch ABSTAND_GOLD; danach gilt nur ihre eigene Zaehlung, und sie haelt an."""
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+    from app.services.shop_takt_service import ABSTAND_GOLD, GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    sa.lege_bestellung(aufbau.engine, NUMMER_2)
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _bezahlt(aufbau, NUMMER_2)
+    aufbau.plugin.bucht = False          # auch die Gutschrift von B wird fehlen
+    _takt()
+    _takt()                              # A: Beleg ohne Gold - angehalten
+    assert _beleg(NUMMER).fehlversuche == GRENZE_VERSUCHE
+    # Der Beleg von A liegt vor dem Fenster eines jetzt gesendeten Belegs, die
+    # Handgutschrift gleich danach darin - genau die Lage nach einer spaeten Klaerung.
+    _zeit_vergeht(aufbau, timedelta(hours=2))
+    aufbau.plugin.buche(sa.BESCHENKT, 25, "betreiber_goldgutschrift")
+    with SessionLocal() as db:
+        ok, satz = shop_service.erneut_versuchen(db, NUMMER, aufbau.user_id)
+    assert ok, satz
+
+    _takt()                              # A freigeschaltet - B darf noch nicht hinaus
+
+    b = _beleg(NUMMER_2)
+    assert _beleg(NUMMER).freigeschaltet_am is not None
+    assert aufbau.plugin.befehle() == [_goldbefehl(NUMMER)]
+    assert b.freigeschaltet_am is None and b.letzter_fehler.startswith(
+        "Wartet auf " + NUMMER + ": "), b.letzter_fehler
+
+    _zeit_vergeht(aufbau, ABSTAND_GOLD + timedelta(minutes=1))
+    _takt()                              # B gesendet, ohne Gold
+    _takt()                              # B: ihre eigene Zaehlung - angehalten
+
+    b = _beleg(NUMMER_2)
+    assert aufbau.plugin.befehle() == [_goldbefehl(NUMMER), _goldbefehl(NUMMER_2)]
+    assert b.freigeschaltet_am is None and b.fehlversuche == GRENZE_VERSUCHE
+    assert "keine Gutschrift ueber 25 Goldmark (Beleg ohne Gold)" in b.letzter_fehler
+    assert len(_mails_an_kaeufer(aufbau, "Freigeschaltet")) == 1, "nur die von A"
+
+
+def test_eine_wartende_goldbestellung_laesst_sich_stornieren(aufbau):
+    """g2-F2: Die Reihung steht VOR der Vertragsbestaetigung, wie der Stufenwechsel. Haengt
+    die vorige dauerhaft (hier: ein fremder Beleg beim Plugin, den 'Erneut versuchen' nie
+    klaert), laesst sich die wartende noch stornieren - und ihr Satz nennt nur den Ausweg,
+    den es gibt: Die vorige hat ihre Vertragsbestaetigung, storniert wird sie nicht mehr."""
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    sa.lege_bestellung(aufbau.engine, NUMMER_2)
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _bezahlt(aufbau, NUMMER_2)
+    aufbau.plugin.db.execute("INSERT INTO freischaltungen VALUES (?, 'gold', ?, NULL, 99, ?)",
+                             (NUMMER, sa.BESCHENKT, sa.zeit_text()))
+    aufbau.plugin.db.commit()
+
+    _takt()                              # A: fremder Beleg - angehalten; B wartet
+
+    a, b = _beleg(NUMMER), _beleg(NUMMER_2)
+    assert a.vertragsmail_am is not None and "ANDEREM Inhalt" in a.letzter_fehler
+    assert b.vertragsmail_am is None
+    assert len(_mails_an_kaeufer(aufbau, "Vertragsbest")) == 1, "nur die von A"
+    assert b.letzter_fehler == (
+        "Wartet auf " + NUMMER + ": dieselben 25 Goldmark fuer denselben Empfaenger - erst "
+        "wenn sie freigeschaltet ist, geht diese hinaus. Bis dahin laesst sich diese noch "
+        "stornieren.")
+
+    _storniere(aufbau, NUMMER_2)
+    _takt()
+
+    assert _stand(aufbau, NUMMER_2) == "storniert"
+    assert len(_mails_an_kaeufer(aufbau, "storniert")) == 1
+    assert aufbau.plugin.befehle() == []
+
+
+def test_eine_nach_der_freigabe_geaenderte_datei_haelt_die_vertragsmail_an(aufbau):
+    """Punkt 17: Die Vertragsbestaetigung traegt nur die Texte einer Fassung, die auf der
+    Seite gilt - Tafel freigaben.json, jede Datei mit ihrem SHA-256. Eine nachtraeglich
+    geaenderte Datei haelt an und meldet es EINMAL: keine Mail, keine Konsolenzeile."""
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    (aufbau.recht / FASSUNG / "agb.txt").write_text(
+        "## AGB" + chr(10) * 2 + "Nachtraeglich geaendert." + chr(10), encoding="utf-8",
+        newline=chr(10))
+    ntfy_vorher = len(aufbau.ntfy)
+
+    _takt()
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.vertragsmail_am is None and beleg.freigeschaltet_am is None
+    assert beleg.fehlversuche == GRENZE_VERSUCHE
+    assert "'" + FASSUNG + "'" in beleg.letzter_fehler
+    assert "freigaben.json" in beleg.letzter_fehler
+    assert not _mails_an_kaeufer(aufbau, "Vertragsbest")
+    assert aufbau.plugin.befehle() == []
+    assert len(aufbau.ntfy) == ntfy_vorher + 1, "gemeldet - einmal, nicht jeden Takt"
+
+
+# Jede Mail, die der Takt an den Kaeufer schickt: Abschnitt -> Platzhalter, die es NUR
+# dort gibt. Hier ausgeschrieben und nicht aus dem Takt gelesen.
+MAILS_DES_TAKTS = {
+    ("eingang",): (),
+    ("vertrag",): ("rechtstexte", "zustimmungen"),
+    ("freigeschaltet", "goldmark"): (),
+    ("freigeschaltet", "gutschein"): ("code", "server"),
+    ("freigeschaltet", "mitgliedschaft"): (),
+    ("freigeschaltet", "kaffeekasse"): (),
+    ("storniert", "unbezahlt"): (),
+    ("storniert", "bezahlt"): (),
+}
+
+
+def test_jede_mail_des_takts_steht_ganz_in_der_datei():
+    """Die Tafel der Mailtexte (shop_mails.yml): jede Mail mit Betreff und Text, und jeder
+    Platzhalter darin ist einer, den der Takt fuellt - ein unbekannter bliebe als
+    {name} in der Mail an den Kaeufer stehen."""
+    import re
+    from types import SimpleNamespace
+
+    from app.services import shop_service
+    from app.services import shop_takt_service as takt
+
+    texte = shop_service.mailtexte()
+    beleg = SimpleNamespace(nummer=NUMMER, name="n", inhalt="i", art="goldmark",
+                            preis_cent=500, empfaenger_name="e", goldmark=25, tage=None,
+                            mitglied_bis=None, fassung=FASSUNG)
+    gefuellt = set(takt._werte_fuer(beleg, {}, texte))
+    assert len(gefuellt) >= 15, sorted(gefuellt)
+    gesehen = 0
+    for pfad, eigene in MAILS_DES_TAKTS.items():
+        abschnitt = texte
+        for teil in pfad:
+            abschnitt = abschnitt.get(teil) or {}
+        betreff, text = str(abschnitt.get("betreff") or ""), str(abschnitt.get("text") or "")
+        assert betreff.strip() and text.strip(), pfad
+        for name in re.findall(r"\{([a-z_]+)\}", betreff + text):
+            assert name in gefuellt or name in eigene, (pfad, name)
+        gesehen += 1
+    assert gesehen == len(MAILS_DES_TAKTS) == 8
+
+
+def test_der_nachtrag_der_stornomail_stempelt_alte_stornos(monkeypatch, tmp_path):
+    """Punkt 1: Eine vorhandene Datenbank bekommt storno_mail_am per ALTER TABLE. Was
+    davor storniert wurde, gilt als erledigt - sonst bekaeme jeder Kaeufer einer alten
+    Stornierung beim ersten Takt eine Mail. Ein zweiter Lauf aendert nichts."""
+    from sqlalchemy import create_engine, text
+
+    from app.db import init_db
+
+    alt = create_engine("sqlite:///" + (tmp_path / "alt.db").as_posix())
+    with alt.begin() as verbindung:
+        verbindung.execute(text("CREATE TABLE shop_bestellungen (nummer VARCHAR(16) "
+                                "PRIMARY KEY, storniert_am DATETIME)"))
+        verbindung.execute(text("INSERT INTO shop_bestellungen VALUES "
+                                "('FM-ABCDEFGH', '2026-11-01 10:00:00.000000'), "
+                                "('FM-BCDEFGHJ', NULL)"))
+    monkeypatch.setattr(init_db, "engine", alt)
+
+    init_db._ensure_shop_schema()
+    init_db._ensure_shop_schema()
+
+    with alt.connect() as verbindung:
+        zeilen = dict(verbindung.execute(text(
+            "SELECT nummer, storno_mail_am FROM shop_bestellungen")).fetchall())
+        versuche = dict(verbindung.execute(text(
+            "SELECT nummer, storno_fehlversuche FROM shop_bestellungen")).fetchall())
+        # r2-2: Der Zeitpunkt des letzten Fehlversuchs - leer, nichts abzuwarten.
+        abstand = dict(verbindung.execute(text(
+            "SELECT nummer, storno_fehlversuch_am FROM shop_bestellungen")).fetchall())
+    alt.dispose()
+    assert zeilen == {"FM-ABCDEFGH": "2026-11-01 10:00:00.000000", "FM-BCDEFGHJ": None}
+    assert versuche == {"FM-ABCDEFGH": 0, "FM-BCDEFGHJ": 0}
+    assert abstand == {"FM-ABCDEFGH": None, "FM-BCDEFGHJ": None}
+    assert "_ensure_shop_schema" in init_db.init_db.__code__.co_names
+
+
+def test_der_nachtrag_der_stornoversuche_stempelt_nichts_nach(monkeypatch, tmp_path):
+    """g2-F4: Eine Datenbank, die storno_mail_am schon hat, bekommt storno_fehlversuche
+    allein dazu - der Stempel alter Stornos laeuft dabei NICHT noch einmal: Ein Storno von
+    gestern, dessen Mail noch aussteht, bliebe sonst ohne Mail."""
+    from sqlalchemy import create_engine, text
+
+    from app.db import init_db
+
+    alt = create_engine("sqlite:///" + (tmp_path / "alt.db").as_posix())
+    with alt.begin() as verbindung:
+        verbindung.execute(text("CREATE TABLE shop_bestellungen (nummer VARCHAR(16) "
+                                "PRIMARY KEY, storniert_am DATETIME, storno_mail_am DATETIME)"))
+        verbindung.execute(text("INSERT INTO shop_bestellungen VALUES "
+                                "('FM-ABCDEFGH', '2026-11-30 10:00:00.000000', NULL)"))
+    monkeypatch.setattr(init_db, "engine", alt)
+
+    init_db._ensure_shop_schema()
+
+    with alt.connect() as verbindung:
+        zeile = verbindung.execute(text("SELECT storno_mail_am, storno_fehlversuche "
+                                        "FROM shop_bestellungen")).fetchone()
+    alt.dispose()
+    assert tuple(zeile) == (None, 0)

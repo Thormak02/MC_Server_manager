@@ -482,7 +482,8 @@ class MuenzhausTest {
     @DisplayName("Ein leerer Katalog verkauft nichts, und die Tafel steht trotzdem")
     void leererKatalog() {
         var gold = new Goldkasse(new SpeicherKasse(0L, UHR));
-        Haus haus = haus(new Muenzwerte(true, List.of()),
+        Haus haus = haus(new Muenzwerte(true, List.of())
+                        .mitKosmetik(Kosmetikwerte.VORGABE.mitPosten(List.of())),
                 new EnumMap<>(Bedingungsart.class), gold);
         gib(gold, 10L);
 
@@ -491,6 +492,23 @@ class MuenzhausTest {
         Muenzhaus.Tafel tafel = haus.muenzhaus().tafel(ANNA).orElseThrow();
         assertEquals(10L, tafel.goldmark(), "der Stand bleibt zu sehen");
         assertTrue(tafel.zeilen().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Ein leerer Katalog MIT Kosmetik sagt nicht, das Haus sei zu")
+    void leererKatalogMitKosmetik() {
+        // [K2-Hinweis] Die Kosmetik wird verkauft - ein Tippfehler im Katalogweg ist dann
+        // ein unbekannter Posten und nicht "Im Muenzhaus wird gerade nichts verkauft".
+        var gold = new Goldkasse(new SpeicherKasse(0L, UHR));
+        Haus haus = haus(new Muenzwerte(true, List.of()),
+                new EnumMap<>(Bedingungsart.class), gold);
+        gib(gold, 10L);
+
+        assertEquals(Muenzhaus.Bescheid.UNBEKANNT,
+                haus.muenzhaus().kaufe(ANNA, "kuerbishut", haus.vorrat()).bescheid());
+        assertEquals(Muenzhaus.Bescheid.UNBEKANNT,
+                haus.muenzhaus().pruefe(ANNA, "kuerbishut", haus.vorrat()).bescheid());
+        assertEquals(10L, gold.guthaben(ANNA), "gebucht ist nichts");
     }
 
     @Test
