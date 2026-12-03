@@ -1593,6 +1593,16 @@ def start_server(
         except Exception:  # noqa: BLE001
             pass
 
+        # Nach einem Update: das neue Freimarken-Plugin und neue Rollenrechte.
+        try:
+            from app.services import freimarken_einrichtung_service
+
+            for zeile in freimarken_einrichtung_service.vor_dem_start(db, server):
+                console_service.append_output(server.id, zeile)
+        except Exception as exc:  # noqa: BLE001 - darf den Start nie verhindern
+            console_service.append_output(
+                server.id, f"Freimarken-Plugin nicht aktualisiert: {type(exc).__name__}")
+
         # Die Karte (BlueMap) eines Freimarken-Servers: fehlt sie, kommt sie jetzt von
         # Modrinth (geheftete Fassung), und ihre Dateien werden gesetzt - der Server ist aus.
         try:

@@ -132,8 +132,22 @@ def test_nur_ein_gescheiterter_lauf_zieht_nach(monkeypatch, code, nachgezogen):
     monkeypatch.setattr(B, "fuehre_aus", lambda stand=None: code)
     gezogen = []
     monkeypatch.setattr(B, "ziehe_nach", lambda stand, **kw: gezogen.append(stand) or 0)
+    monkeypatch.setattr(B, "_fuehre_skript_aus", lambda *a: 0)
     B.stelle_im_hintergrund_bereit(STAND_A)
     assert (gezogen == [STAND_A]) is nachgezogen
+
+
+@pytest.mark.parametrize("antworten, wartezeiten", [([1, 1, 0], 2), ([1] * 99, 15)])
+def test_der_erste_lauf_wartet_auf_die_tabellen_aber_nicht_ewig(monkeypatch, antworten,
+                                                               wartezeiten):
+    """Sonst meldete jedes Update mit neuen Tabellen erst einmal ein Scheitern."""
+    folge = iter(antworten)
+    gewartet = []
+    monkeypatch.setattr(B, "_fuehre_skript_aus", lambda pfad, protokoll, *argumente:
+                        next(folge) if argumente == ("-NurPruefen",) else 1 / 0)
+    monkeypatch.setattr(B, "fuehre_aus", lambda stand=None: gewartet.append("bereit") or 0)
+    B.stelle_im_hintergrund_bereit(STAND_A, warte=gewartet.append)
+    assert gewartet == [60] * wartezeiten + ["bereit"]
 
 
 def test_nachzug_fragt_nur_bis_die_tabellen_stehen_dann_einmal_bereitstellen(ablage,

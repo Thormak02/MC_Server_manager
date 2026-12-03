@@ -981,3 +981,73 @@ def test_der_bau_laeuft_nie_zweimal_zugleich():
         e._BAUSCHLOSS.release()
     assert e._BAUSCHLOSS.acquire(blocking=False) is True
     e._BAUSCHLOSS.release()
+
+
+# --------------------------------------------------------------- Nach einem Update
+
+def _team(**rollen):
+    return "team:\n  rollen:\n" + "".join(
+        "    " + name + ":\n      rechte:\n" + "".join("        - " + r + "\n" for r in rechte)
+        for name, rechte in rollen.items())
+
+
+def _aktualisierung(monkeypatch, tmp_path, *, bau=True):
+    """Ein eingerichteter Server mit altem Jar, und ein neu gebautes daneben."""
+    import zipfile
+
+    from app.services import freimarken_einrichtung_service as fe
+    from app.services import spielerseite_bereitstellung_service as sb
+
+    server = _server(tmp_path)
+    plugins = tmp_path / "einricht" / "plugins"
+    neues = tmp_path / "neu.jar"
+    for jar, vorlage in (
+            (plugins / "Freimarken.jar", _team(helfer=["tpa"], verwalter=["tpa", "team"])),
+            (neues, _team(helfer=["tpa", "neu"], verwalter=["tpa", "team", "termine"],
+                          frisch=["x"]))):
+        with zipfile.ZipFile(jar, "w") as offen:
+            offen.writestr("config.yml", vorlage)
+    config = plugins / "Freimarken" / "config.yml"
+    config.write_bytes(("# Handbuch\n" + _team(verwalter=["team  # bleibt"])
+                        + "wirtschaft:\n  x: 1\n").encode())
+    gebaut = []
+    monkeypatch.setattr(sb, "repo_stand", lambda: "abc")
+    monkeypatch.setattr(fe, "jar_pfad", lambda: neues)
+    monkeypatch.setattr(fe, "baue_plugin", lambda db: gebaut.append(1) or (bau, "Bau"))
+    return fe, server, plugins, neues, config, gebaut
+
+
+def test_nach_einem_update_kommen_plugin_und_neue_rechte_von_selbst(monkeypatch, tmp_path):
+    """tpa hat der Betreiber gestrichen, helfer abgeschafft: Beides kommt nicht zurueck."""
+    fe, server, plugins, neues, config, gebaut = _aktualisierung(monkeypatch, tmp_path)
+
+    zeilen = fe.vor_dem_start(None, server)
+
+    assert zeilen[0].endswith(". Neue Rechte fuer verwalter: termine")
+    assert (plugins / "Freimarken.jar").read_bytes() == neues.read_bytes()
+    assert config.read_bytes().decode() == (
+        "# Handbuch\n" + _team(verwalter=["team  # bleibt", "termine"])
+        + "wirtschaft:\n  x: 1\n")
+    # Derselbe Stand: nichts mehr zu tun, auch kein Bau.
+    assert fe.vor_dem_start(None, server) == []
+    assert len(gebaut) == 1
+
+
+def test_ein_gescheiterter_bau_laesst_das_alte_plugin_stehen(monkeypatch, tmp_path):
+    fe, server, plugins, neues, config, gebaut = _aktualisierung(monkeypatch, tmp_path,
+                                                                 bau=False)
+    vorher = (plugins / "Freimarken.jar").read_bytes(), config.read_bytes()
+
+    assert "bisherigen Fassung" in fe.vor_dem_start(None, server)[-1]
+    assert ((plugins / "Freimarken.jar").read_bytes(), config.read_bytes()) == vorher
+    fe.vor_dem_start(None, server)
+    assert len(gebaut) == 2, "der naechste Start versucht es wieder"
+
+
+def test_neue_rechte_auch_in_einer_liste_in_einer_zeile():
+    from app.services.freimarken_einrichtung_service import ergaenze_rechte
+
+    text = "team:\n  rollen:\n    a: {rechte: [x, y]}\n    b:\n      rechte: []\n"
+    neu, dazu = ergaenze_rechte(text, _team(a=["x"], b=["x"]), _team(a=["x", "z"], b=["x", "z"]))
+    assert dazu == {"a": ["z"]}
+    assert neu == text.replace("[x, y]", "[x, y, z]")

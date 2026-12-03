@@ -228,7 +228,7 @@ class TerminBefehlTest {
         tippe("termine neu morgen 19:00 dritter", leiter);
         assertTrue(tippe("termine neu morgen 19:00 vierter", leiter).getFirst()
                 .contains("nur Platz fuer 3 Termine"));
-        werte = Terminwerte.VORGABE;
+        werte = new Terminwerte(List.of(), 60, 3, 10, 0L);
         assertTrue(tippe("termine preis " + laeuft + " Anna 5", leiter).getFirst()
                 .contains("kalender.preisgeld-je-tag"));
         // Ohne Anmeldezahl: Anmelden geht dort nur ueber den Wettbewerb.

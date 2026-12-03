@@ -1642,14 +1642,9 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
 
 - ~~Termine, Anmeldung, Ansagen, Preise mit Tagesdeckel, Wettbewerbszeile~~ - gebaut 03.12.2026.
 - ~~Chronik, Wirtschaftsbericht, Warenkorb, Seiten auf der Spielerseite~~ - gebaut 03.12.2026.
-- Ausrollen: zuerst Plugin und Spielserver, dann die Spielerseite (sie braucht die neuen Tabellen).
+- ~~Plugin, neue Rollenrechte und Spielerseite nach einem Update~~ - macht der Manager selbst.
 - Konten-Seite im Manager: "je aktivem Spieler" ist bis zum ersten Wochenabschluss zu hoch (ein Tag statt einer Woche).
 - Spieltest: `/freimarken chronik`; nach dem ersten Start steht jede Freistadt als gegruendet in der Chronik.
-- Betreiber: In einer BESTEHENDEN config.yml die Rollenrechte nachtragen und neu starten -
-  `team.rollen.eventleiter.rechte`: `termine.leiten`, `termine.preis`;
-  `team.rollen.verwalter.rechte`: `termine.leiten`.
-- Betreiber: Preisgeld einschalten - `kalender.preisgeld-je-tag: 10000` und
-  `wirtschaft.sprung-bestaetigt.kalender-preisgeld: "0 -> 10000"`.
 - Spieltest: Ansage 10 Minuten vorher und zum Beginn, Zeile beim Beitritt, Preis an einen
   Abwesenden, `/termine neu` als Stummgeschalteter.
 - Schemaschritte laufen unter der Antwortfrist von 5 s: Ein `ALTER` ueber eine grosse Tabelle

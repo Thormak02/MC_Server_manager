@@ -39,8 +39,11 @@ import shutil
 import subprocess
 import threading
 import time
+import zipfile
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 # Die Wurzel des Repos: zwei Ebenen ueber app/services.
 WURZEL = Path(__file__).resolve().parents[2]
@@ -66,6 +69,8 @@ FRIST_DATENBANK = 1200
 PLUGIN_ORDNER = "plugins"
 PLUGIN_DATEI = "Freimarken.jar"
 CONFIG_ZIEL = "plugins/Freimarken/config.yml"
+# Der Repo-Stand, aus dem das Plugin dieses Servers zuletzt gebaut wurde.
+STAND_DATEI = "plugins/Freimarken/plugin-stand.txt"
 
 
 class EinrichtungFehler(Exception):
@@ -214,13 +219,15 @@ def lege_jar_ab(server) -> tuple[bool, str]:
         return False, "Kein gebautes Jar vorhanden - der Bau ist nicht durchgelaufen."
 
     ordner = Path(str(server.base_path)) / PLUGIN_ORDNER
+    # VOR dem Kopieren: Die alte Vorlage steht im alten Jar.
+    rechte = _neue_rechte(server, ordner / PLUGIN_DATEI, jar)
     try:
         ordner.mkdir(parents=True, exist_ok=True)
         shutil.copy2(jar, ordner / PLUGIN_DATEI)
     except (OSError, PermissionError) as fehler:
         return False, ("Das Jar liess sich nicht nach plugins/ kopieren (" + str(fehler)
                        + "). Laeuft der Server gerade? Windows sperrt die Datei dann.")
-    return True, "Plugin abgelegt: " + PLUGIN_ORDNER + "/" + PLUGIN_DATEI
+    return True, "Plugin abgelegt: " + PLUGIN_ORDNER + "/" + PLUGIN_DATEI + rechte
 
 
 def lege_config_ab(server) -> tuple[bool, str]:
@@ -574,6 +581,112 @@ def trage_zugangsdaten_ein(server) -> tuple[bool, str]:
         satz += (" (unangetastet, weil schon gesetzt: " + ", ".join(schon_gesetzt)
                  + ")")
     return True, satz
+
+
+# ------------------------------------------------------------ Nach einem Update
+
+def vor_dem_start(db, server) -> list[str]:
+    """Haken in process_service.start_server: Der Server ist aus, sein Jar nicht gesperrt.
+
+    Nach einem Update des Managers bekommt ein eingerichteter Server hier das neue Plugin und
+    in seiner config.yml die neuen Rollenrechte. Scheitert etwas, startet er mit der
+    bisherigen Fassung, und der naechste Start versucht es wieder.
+
+    :return: die Zeilen fuer die Konsole
+    """
+    from app.services.spielerseite_bereitstellung_service import repo_stand
+
+    basis = Path(str(server.base_path))
+    altes_jar = basis / PLUGIN_ORDNER / PLUGIN_DATEI
+    if not getattr(server, "freimarken_enabled", False) or not altes_jar.is_file():
+        return []
+    stand = repo_stand()
+    merker = basis / STAND_DATEI
+    if not stand or (merker.is_file() and merker.read_text(encoding="utf-8").strip() == stand):
+        return []
+
+    ok, text = baue_plugin(db)
+    if not ok:
+        return [text, "Der Server startet mit der bisherigen Fassung des Plugins."]
+    ok, text = lege_jar_ab(server)
+    if ok:
+        merker.parent.mkdir(parents=True, exist_ok=True)
+        merker.write_text(stand, encoding="utf-8")
+    return [text]
+
+
+def _rollenrechte(text: str) -> dict[str, list[str]]:
+    rollen = ((yaml.safe_load(text) or {}).get("team") or {}).get("rollen") or {}
+    return {str(name): list((rolle or {}).get("rechte") or []) for name, rolle in rollen.items()}
+
+
+def _neue_rechte(server, altes_jar: Path, neues_jar: Path) -> str:
+    """Traegt sie in die config.yml des Servers ein. Der Text haengt an der Zeile des Jars."""
+    from app.services import freimarken_service as fs
+
+    if not altes_jar.is_file():
+        return ""
+    try:
+        vorlagen = []
+        for jar in (altes_jar, neues_jar):
+            with zipfile.ZipFile(jar) as offen:
+                vorlagen.append(offen.read("config.yml").decode("utf-8"))
+        neu, dazu = ergaenze_rechte(fs.lies_datei(server, fs.PFAD_CONFIG), *vorlagen)
+        if dazu:
+            fs.schreib_datei(server, fs.PFAD_CONFIG, neu)
+    except Exception as fehler:  # noqa: BLE001 - nur die ART: In der Datei steht das Kennwort
+        return (". Neue Rollenrechte liessen sich nicht in die config.yml eintragen ("
+                + type(fehler).__name__ + ").")
+    return "".join(". Neue Rechte fuer " + rolle + ": " + ", ".join(rechte)
+                   for rolle, rechte in dazu.items())
+
+
+def ergaenze_rechte(text: str, vorlage_alt: str,
+                    vorlage_neu: str) -> tuple[str, dict[str, list[str]]]:
+    """Was die neue Vorlage einer Rolle ZUSAETZLICH gibt, bekommt die Rolle dieses Servers.
+
+    Verglichen werden die beiden Vorlagen, nicht Vorlage und Server: Ein Recht, das der
+    Betreiber gestrichen hat, kommt so nicht zurueck. Eine Rolle, die er abgeschafft oder
+    geleert hat, bleibt, wie sie ist.
+    """
+    from app.services.yaml_assistant_service import _knoten_an_pfad
+
+    alt, hier = _rollenrechte(vorlage_alt), _rollenrechte(text)
+    dazu = {}
+    for rolle, rechte in _rollenrechte(vorlage_neu).items():
+        if hier.get(rolle) and rolle in alt:
+            fehlt = [r for r in rechte if r not in alt[rolle] and r not in hier[rolle]]
+            if fehlt:
+                dazu[rolle] = fehlt
+    if not dazu:
+        return text, {}
+
+    wurzel = yaml.compose(text)
+    stellen = []
+    for rolle, rechte in dazu.items():
+        liste = _knoten_an_pfad(wurzel, ["team", "rollen", rolle, "rechte"])
+        letzter = liste.value[-1]
+        if liste.flow_style:
+            stellen.append((letzter.end_mark.index, "".join(", " + r for r in rechte)))
+            continue
+        anfang = letzter.start_mark.index
+        einzug = text[anfang - letzter.start_mark.column:anfang]
+        ende = text.find("\n", anfang)
+        umbruch = "\r\n" if "\r\n" in text else "\n"
+        if ende < 0:
+            stellen.append((len(text), "".join(umbruch + einzug + r for r in rechte)))
+        else:
+            stellen.append((ende + 1, "".join(einzug + r + umbruch for r in rechte)))
+    neu = text
+    for stelle, einschub in sorted(stellen, reverse=True):
+        neu = neu[:stelle] + einschub + neu[stelle:]
+
+    erwartet = yaml.safe_load(text)
+    for rolle, rechte in dazu.items():
+        erwartet["team"]["rollen"][rolle]["rechte"] += rechte
+    if yaml.safe_load(neu) != erwartet:
+        raise ValueError("Die config.yml haette danach einen anderen Inhalt")
+    return neu, dazu
 
 
 # ------------------------------------------------------------------- Die Kette

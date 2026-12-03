@@ -31,25 +31,25 @@ class KalenderlisteTest {
             assertEquals(List.of(), gelesen.klagen());
             assertEquals(Terminwerte.VORGABE, gelesen.werte());
             assertEquals(List.of("Kalender: Ein Termin dauert 60 Minuten, wenn niemand etwas"
-                    + " anderes sagt. Angesagt wird er 60, 10, 0 Minuten vorher. Preise: aus -"
-                    + " kalender.preisgeld-je-tag ist 0."), gelesen.bericht());
+                    + " anderes sagt. Angesagt wird er 60, 10, 0 Minuten vorher. Preise:"
+                    + " hoechstens 10.000 Mark am Tag, ueber alle Termine zusammen."), gelesen.bericht());
         }
     }
 
     @Test
     @DisplayName("2 - jede Zeile kommt an, auch durch den Gesamtleser")
     void eingetragen() {
-        assertEquals(new Terminwerte(List.of(5, 1440), 20_160, 500, 50, 10_000L),
+        assertEquals(new Terminwerte(List.of(5, 1440), 20_160, 500, 50, 50_000L),
                 Wirtschaftsliste.ausKonfiguration(yaml("""
                         wirtschaft:
                           sprung-bestaetigt:
-                            kalender-preisgeld: "0 -> 10000"
+                            kalender-preisgeld: "10000 -> 50000"
                         kalender:
                           ansage-minuten: [5, 1440]
                           dauer-minuten: 20160
                           hoechstens-offen: 500
                           zeilen: 50
-                          preisgeld-je-tag: 10000
+                          preisgeld-je-tag: 50000
                         """), Berufsverzeichnis.ausAngaben(
                                 List.of(new Berufsangabe("bergmann", null))))
                         .werte().kalender());
@@ -86,15 +86,15 @@ class KalenderlisteTest {
     }
 
     @Test
-    @DisplayName("5 - ohne die Bestaetigung bleibt das Preisgeld aus")
+    @DisplayName("5 - ohne die Bestaetigung bleibt das Preisgeld, wie es ausgeliefert ist")
     void preisgeldOhneBestaetigung() {
         var gelesen = Wirtschaftsliste.ausKonfiguration(
-                yaml("kalender:\n  preisgeld-je-tag: 1\n"), Berufsverzeichnis.ausAngaben(
+                yaml("kalender:\n  preisgeld-je-tag: 50000\n"), Berufsverzeichnis.ausAngaben(
                         List.of(new Berufsangabe("bergmann", null))));
 
-        assertEquals(0L, gelesen.werte().kalender().preisgeldJeTag());
+        assertEquals(10_000L, gelesen.werte().kalender().preisgeldJeTag());
         assertEquals(1, gelesen.klagen().size(), gelesen.klagen().toString());
-        assertTrue(gelesen.klagen().getFirst().contains("kalender-preisgeld: \"0 -> 1\""),
+        assertTrue(gelesen.klagen().getFirst().contains("kalender-preisgeld: \"10000 -> 50000\""),
                 gelesen.klagen().toString());
     }
 

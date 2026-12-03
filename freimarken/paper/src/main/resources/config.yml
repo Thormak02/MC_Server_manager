@@ -131,8 +131,7 @@ wirtschaft:
     # Geld neben Verdienst und Tagesbonus, und der soll bewusst entstehen.
     wettbewerb-startgeld: ""
     wettbewerb-zuschuss: ""
-    # Das Preisgeld der Termine (kalender.preisgeld-je-tag). Ab Werk 0, also braucht es
-    # die Bestaetigung bei jeder anderen Zahl.
+    # Das Preisgeld der Termine (kalender.preisgeld-je-tag).
     kalender-preisgeld: ""
 
 parzellen:
@@ -2878,9 +2877,9 @@ kalender:
   zeilen: 10
 
   # So viele Mark gehen am Tag hoechstens als Preise hinaus, ueber alle Termine zusammen.
-  # 0 heisst: keine Preise. Es ist NEUES Geld, darum braucht jeder Wert ueber 0
-  # wirtschaft.sprung-bestaetigt.kalender-preisgeld. Vorschlag fuer den Anfang: 10000.
-  preisgeld-je-tag: 0
+  # 0 heisst: keine Preise. Es ist NEUES Geld, darum braucht jeder Sprung ueber das Doppelte
+  # oder unter die Haelfte wirtschaft.sprung-bestaetigt.kalender-preisgeld.
+  preisgeld-je-tag: 10000
 
 # DER WIRTSCHAFTSBERICHT (Plan 18): Wochensummen und Preise fuer die Spielerseite. Beide
 # Werte uebernimmt /freimarken neuladen.

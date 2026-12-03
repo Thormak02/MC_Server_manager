@@ -441,7 +441,7 @@ class TerminbuchTest {
     }
 
     @Test
-    @DisplayName("Niemand zahlt sich selbst, niemand zahlt nichts, und ab Werk zahlt keiner")
+    @DisplayName("Niemand zahlt sich selbst, niemand zahlt nichts, und bei 0 Mark Preisgeld zahlt keiner")
     void preisNicht() {
         long nummer = lege("laeuft", -60, 600).nummer();
 
@@ -450,7 +450,7 @@ class TerminbuchTest {
             assertThrows(IllegalArgumentException.class,
                     () -> buch.preis(LEITER, nummer, ANNA, mark, JETZT));
         }
-        werte = Terminwerte.VORGABE;
+        werte = new Terminwerte(List.of(), 60, 50, 10, 0L);
         ist(Bescheid.PREIS_AUS, null, buch.preis(LEITER, nummer, ANNA, 1L, JETZT));
         assertEquals(List.of(), ablage.preise(nummer));
         assertEquals(0L, kasse.guthaben(ANNA));

@@ -30,9 +30,8 @@ public record Terminwerte(List<Integer> ansageMinuten, int dauerMinuten, int hoe
     public static final int HOECHSTE_ZEILEN = 50;
     public static final long HOECHSTES_PREISGELD = Freistadtwerte.HOECHSTER_BETRAG;
 
-    /** Preise sind ab Werk aus: Neues Geld soll der Betreiber bewusst einschalten. */
     public static final Terminwerte VORGABE =
-            new Terminwerte(List.of(60, 10, 0), 60, 50, 10, 0L);
+            new Terminwerte(List.of(60, 10, 0), 60, 50, 10, 10_000L);
 
     public Terminwerte {
         if (ansageMinuten == null) {

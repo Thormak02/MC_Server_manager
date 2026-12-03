@@ -38,6 +38,9 @@ from app.core.config import get_settings
 SYSTEM_SID = "S-1-5-18"
 FRIST_SEKUNDEN = 30 * 60
 NACHZUG_SEKUNDEN = 15 * 60
+# So oft und in diesem Abstand wartet der erste Lauf auf neue Tabellen des Spielservers.
+VORLAUF_VERSUCHE = 15
+VORLAUF_SEKUNDEN = 60
 
 _schloss = threading.Lock()
 
@@ -169,8 +172,16 @@ def ziehe_nach(stand: str | None, *, warte=time.sleep) -> int:
             return fuehre_aus(stand, aus_dem_nachzug=True)
 
 
-def stelle_im_hintergrund_bereit(stand: str | None) -> None:
-    """Der Faden beim Start: bereitstellen und, wenn das scheitert, nachziehen."""
+def stelle_im_hintergrund_bereit(stand: str | None, *, warte=time.sleep) -> None:
+    """Der Faden beim Start: bereitstellen und, wenn das scheitert, nachziehen.
+
+    Vorher bekommt der Spielserver Zeit: Er startet nach einem Update selbst erst mit dem neuen
+    Plugin und legt dabei die Tabellen an, die die Seite lesen will.
+    """
+    for _ in range(VORLAUF_VERSUCHE):
+        if _fuehre_skript_aus(datenbank_skript(), nachzug_protokoll(), "-NurPruefen") == 0:
+            break
+        warte(VORLAUF_SEKUNDEN)
     if fuehre_aus(stand) not in (0, -1):
         ziehe_nach(stand)
 

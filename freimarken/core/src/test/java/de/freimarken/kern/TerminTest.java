@@ -114,9 +114,9 @@ class TerminTest {
     }
 
     @Test
-    @DisplayName("Preise sind ab Werk aus")
+    @DisplayName("Ab Werk gibt es 10.000 Mark Preisgeld am Tag")
     void abWerk() {
-        assertEquals(new Terminwerte(List.of(60, 10, 0), 60, 50, 10, 0L), Terminwerte.VORGABE);
+        assertEquals(new Terminwerte(List.of(60, 10, 0), 60, 50, 10, 10_000L), Terminwerte.VORGABE);
     }
 
     @Test
