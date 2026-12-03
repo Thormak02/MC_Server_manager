@@ -127,6 +127,22 @@ public final class Wettbewerbsbuch {
         return Optional.empty();
     }
 
+    /** Der Lauf, der gerade offen ist oder als naechster aufgeht - fuer den Kalender. */
+    public Optional<Wettbewerbswerte.Lauf> naechsterLauf(Instant jetzt) {
+        Wettbewerbswerte w = werte();
+        if (!w.greift()) {
+            return Optional.empty();
+        }
+        ZoneId zone = zone();
+        LocalDate heute = Tagesgrenze.tagVon(jetzt, zone);
+        // Ab gestern, weil ein Fenster ueber Mitternacht gehen kann. Bis heute in einer Woche,
+        // weil der einzige Wochentag der heutige sein kann und sein Fenster schon zu ist.
+        return heute.minusDays(1).datesUntil(heute.plusDays(8))
+                .flatMap(tag -> w.laufFuer(tag, zone).stream())
+                .filter(lauf -> lauf.ende().isAfter(jetzt))
+                .findFirst();
+    }
+
     /**
      * Meldet einen Spieler zum laufenden Wettbewerb an.
      *

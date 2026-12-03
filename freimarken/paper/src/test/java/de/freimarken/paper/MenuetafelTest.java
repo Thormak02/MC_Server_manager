@@ -37,10 +37,10 @@ class MenuetafelTest {
     }
 
     @Test
-    @DisplayName("1 - das Hauptmenue nennt elf Befehle, jeder in seinem Fach")
-    void dasHauptmenueNenntElfBefehle() {
+    @DisplayName("1 - das Hauptmenue nennt zwoelf Befehle, jeder in seinem Fach")
+    void dasHauptmenueNenntZwoelfBefehle() {
         assertEquals(List.of("parzelle", "mark", "rang", "beruf", "markt", "laden",
-                        "freistadt", "werder", "wolke", "hilfe", "regeln"),
+                        "freistadt", "werder", "wolke", "hilfe", "regeln", "termine"),
                 Menuetafel.HAUPT.befehle());
         assertEquals(27, Menuetafel.HAUPT.faecher());
     }

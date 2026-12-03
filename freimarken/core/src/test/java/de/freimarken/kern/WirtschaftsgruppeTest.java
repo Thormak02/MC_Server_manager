@@ -1,0 +1,107 @@
+package de.freimarken.kern;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class WirtschaftsgruppeTest {
+
+    /** Wie es der Entwurf festlegt - aufgeschrieben und nicht aus dem Programm geholt. */
+    private static final Map<String, String> TAFEL = Map.ofEntries(
+            Map.entry("arbeit", "beruf_verlassen beruf_erstattet beruf_verdienst"),
+            Map.entry("bonus", "tagesbonus"),
+            Map.entry("bundesmarkt", "bundesmarkt_verkauf"),
+            Map.entry("handel", "bundshop_gekauft bundshop_erstattet shop_gebuehr"
+                    + " handel_gebuehr"),
+            // Genau die, deren Gegenseite auch ein Konto ist.
+            Map.entry("umlauf", "shop_gekauft shop_verkauft shop_erstattet handel_gezahlt"
+                    + " handel_erhalten handel_erstattet handel_zurueck grundstueck_gekauft"
+                    + " grundstueck_verkauft grundstueck_erstattet grundstueck_gebuehr"
+                    + " freistadt_ladengebuehr stadtkasse_ausgezahlt"),
+            Map.entry("boden", "parzelle_gekauft parzelle_erstattet zusammenlegung"
+                    + " zusammenlegung_erstattet freistadt_gegruendet freistadt_erstattet"
+                    + " freistadt_aufgegeben werder_gekauft werder_erstattet wolke_genommen"
+                    + " wolke_erstattet wolke_aufgabe wolke_biom wolke_biom_erstattet"),
+            Map.entry("kaution", "laden_kaution laden_kaution_zurueck laden_erstattet"),
+            Map.entry("laeden", "laden_lizenz laden_miete"),
+            Map.entry("lotterie", "los_gezogen los_erstattet lotterie_gewinn"),
+            Map.entry("wettbewerb", "wettbewerb_start wettbewerb_preis wettbewerb_erstattet"),
+            Map.entry("termine", "termin_preis"),
+            Map.entry("wechsel", "wechsel_mark_weg wechsel_mark_her wechsel_mark_zurueck"),
+            Map.entry("bund", "betreiber_gutschrift betreiber_abzug"),
+            Map.entry("anfang", "eroeffnung bestand"),
+            // Dieselben fuenf wie STADTKONTO_GRUENDE im Manager.
+            Map.entry("stadtkassen", "stadtkasse_gebuehr stadtkasse_ladengebuehr"
+                    + " stadtkasse_zurueck stadtkasse_abgehoben stadtrecht"),
+            Map.entry("goldmark", "wechsel_goldmark_her wechsel_goldmark_weg"
+                    + " wechsel_goldmark_zurueck muenzhaus_kauf muenzhaus_erstattet"
+                    + " lotterie_goldgewinn betreiber_goldgutschrift betreiber_goldabzug goldkauf"
+                    + " gutschein_eingeloest"));
+
+    @Test
+    @DisplayName("Jeder Grund steht in genau der Gruppe, die der Bericht ihm zusagt")
+    void jederGrundInSeinerGruppe() {
+        Map<String, Set<String>> erwartet = new HashMap<>();
+        TAFEL.forEach((gruppe, gruende) ->
+                erwartet.put(gruppe, new TreeSet<>(List.of(gruende.split(" ")))));
+        assertEquals(erwartet, Arrays.stream(Buchungsgrund.values()).collect(Collectors.groupingBy(
+                grund -> grund.gruppe().schluessel(), Collectors.mapping(
+                        Buchungsgrund::schluessel, Collectors.toCollection(TreeSet::new)))));
+    }
+
+    @Test
+    @DisplayName("Eine Umbuchung zwischen Spielern steht in einer Gruppe und verdeckt niemanden")
+    void beideSeitenInEinerGruppe() {
+        for (List<Buchungsgrund> paar : List.of(
+                List.of(Buchungsgrund.SHOP_GEKAUFT, Buchungsgrund.SHOP_VERKAUFT),
+                List.of(Buchungsgrund.GRUNDSTUECK_GEKAUFT, Buchungsgrund.GRUNDSTUECK_VERKAUFT),
+                List.of(Buchungsgrund.HANDEL_GEZAHLT, Buchungsgrund.HANDEL_ERHALTEN),
+                List.of(Buchungsgrund.HANDEL_ZURUECK, Buchungsgrund.HANDEL_ERSTATTET),
+                List.of(Buchungsgrund.WETTBEWERB_START, Buchungsgrund.WETTBEWERB_PREIS))) {
+            assertEquals(paar.getFirst().gruppe(), paar.getLast().gruppe(), paar.toString());
+            assertTrue(paar.getFirst().istAusgabe() != paar.getLast().istAusgabe(),
+                    "keine Umbuchung: " + paar);
+            assertFalse(paar.getFirst().gruppe().schuetzt(), paar.toString());
+        }
+    }
+
+    @Test
+    @DisplayName("Goldmark ist die Gruppe genau der Gruende, die nur im Goldbuch stehen")
+    void goldmarkWieDasBuch() {
+        for (Buchungsgrund grund : Buchungsgrund.values()) {
+            assertEquals(grund.buch() == Buchungsgrund.Buch.GOLDMARK,
+                    grund.gruppe() == Wirtschaftsgruppe.GOLDMARK, grund.toString());
+        }
+    }
+
+    @Test
+    @DisplayName("Jeder Schluessel ist eindeutig und passt in die Spalte")
+    void schluessel() {
+        Set<String> alle = new TreeSet<>();
+        for (Wirtschaftsgruppe gruppe : Wirtschaftsgruppe.values()) {
+            assertTrue(gruppe.schluessel().matches("[a-z]{1,16}"), gruppe.schluessel());
+            assertTrue(alle.add(gruppe.schluessel()), gruppe.schluessel());
+        }
+    }
+
+    @Test
+    @DisplayName("Andere verdeckt nur, was sonst niemand kennt")
+    void schuetzt() {
+        assertEquals(EnumSet.of(Wirtschaftsgruppe.ARBEIT, Wirtschaftsgruppe.BUNDESMARKT,
+                        Wirtschaftsgruppe.HANDEL, Wirtschaftsgruppe.LOTTERIE,
+                        Wirtschaftsgruppe.WECHSEL),
+                Arrays.stream(Wirtschaftsgruppe.values()).filter(Wirtschaftsgruppe::schuetzt)
+                        .collect(Collectors.toSet()));
+    }
+}

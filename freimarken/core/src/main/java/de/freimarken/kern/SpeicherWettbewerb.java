@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Der Angelwettbewerb im Arbeitsspeicher - fuer Tests und fuer einen Server ohne
@@ -103,6 +104,13 @@ public final class SpeicherWettbewerb implements Wettbewerbsablage {
             throw new IllegalArgumentException("Ohne Lauf gibt es keine Antwort");
         }
         return abgeschlossen.contains(lauf);
+    }
+
+    @Override
+    public synchronized Set<LocalDate> abgerechneteLaeufe() {
+        return zeilen.values().stream().filter(zeile -> zeile.punkte() > 0)
+                .map(Punktzeile::lauf).filter(abgeschlossen::contains)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     private static void pruefe(UUID spieler, LocalDate lauf) {

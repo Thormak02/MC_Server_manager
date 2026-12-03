@@ -24,8 +24,9 @@
 
   <h2>2. Überblick</h2>
   <p>Diese Seite zeigt, was auf dem Minecraft-Server {{ seitenname }} geschieht: öffentliche
-    Ranglisten, Städte, die Bann- und die Teamliste, eine Live-Karte und – nach einer
-    Verknüpfung mit Ihrem Minecraft-Konto – Ihr eigenes Profil.</p>
+    Ranglisten, Städte, Termine, die Chronik, einen Wirtschaftsbericht, die Bann- und die
+    Teamliste, eine Live-Karte und – nach einer Verknüpfung mit Ihrem Minecraft-Konto – Ihr
+    eigenes Profil.</p>
   <ul>
     <li>Es gibt kein Tracking, keine Analysewerkzeuge, keine Werbung und keine eingebetteten
       Inhalte sozialer Netzwerke.</li>
@@ -140,6 +141,13 @@
         <li>je Stadt eine Seite mit Besitzer, Gründungsdatum und den Regeln der Stadt, mit
           jedem Bürger und der Zahl seiner Grundstücke dort und mit den freien Grundstücken
           samt Größe, Preis und anbietendem Spieler;</li>
+        <li>die Termine des Teams mit der Zahl der Anmeldungen und, nach dem Termin, den
+          Gewinnern mit Spielernamen und Preis; dazu die letzten Sieger des Angelwettbewerbs
+          mit Spielernamen und Punkten;</li>
+        <li>die Chronik mit Gründung und Auflösung von Freistädten, gelaufenen Terminen und
+          Bestleistungen, diese mit Spielernamen und Punkten;</li>
+        <li>der Wirtschaftsbericht mit Wochensummen, die mehrere Spieler zusammenfassen, und
+          mittleren Preisen aus den Kistenshops – ohne einzelne Konten und ohne Namen;</li>
         <li>auf der Startseite nur zwei Zahlen: wie viele Spieler schon einmal auf dem Server
           waren und wie viele Freistädte es gibt;</li>
         <li>neben dem Spielernamen in den Ranglisten, im Städteverzeichnis und auf den
@@ -202,6 +210,10 @@
     <li>Kopfbilder der Karte: ohne Frist. BlueMap ersetzt ein Kopfbild bei einem späteren
       Beitritt des Spielers und entfernt es von sich aus nur, wenn es dabei von Mojang keinen
       Skin bekommt. Auf Wunsch löscht der Betreiber es (Abschnitt 11).</li>
+    <li>Chronik, Termine und ihre Gewinner: ohne Frist. Auf Wunsch entfernt der Betreiber
+      einen Eintrag oder einen Termin oder blendet Ihren Namen aus (Abschnitt 11). Anmeldungen
+      zu einem Termin löscht der Server nach dessen Ende beim nächsten täglichen
+      Aufräumen.</li>
     <li>Spieldaten: Sie liegen beim Minecraft-Server und gehören zum Spielbetrieb; diese
       Seite hält davon keine dauerhafte Kopie.
       {% if zwischenspeicher %}
@@ -236,6 +248,10 @@
     jederzeit widersprechen (Art. 21 DSGVO). Schreiben Sie dafür an den Betreiber; wie,
     steht im <a href="{{ impressum }}">Impressum</a>. Ihre Sitzung können Sie jederzeit
     selbst beenden: im Profil über „Abmelden“.</p>
+  <p>Nach einem Widerspruch gegen die Nennung Ihres Spielernamens zeigen die Ranglisten, das
+    Städteverzeichnis, die Stadtseiten, die Termine und die Chronik statt des Namens „ein
+    Mitspieler“, ohne Abzeichen. Für die Bann- und die Teamliste und für die Live-Karte
+    (Abschnitt 7) gilt das nicht.</p>
 
   <h2>12. Beschwerderecht</h2>
   <p>Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren. Zuständig ist die
@@ -305,6 +321,6 @@
       versucht hat, Ihnen die Nachricht über die Stornierung zu schicken; gelingt das auch
       nach mehreren Versuchen nicht, zählt die Frist ab dem letzten Versuch.</li>
   </ul>
-  <p class="leise">Stand: 01.12.2026</p>
+  <p class="leise">Stand: 03.12.2026</p>
 </article>
 {% endblock %}

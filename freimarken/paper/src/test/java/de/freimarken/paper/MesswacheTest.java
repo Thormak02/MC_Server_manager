@@ -191,6 +191,16 @@ class MesswacheTest {
     }
 
     @Test
+    @DisplayName("Ein HANDELSFENSTER auch nicht")
+    void handelsfensterZaehltNicht() {
+        var fenster = inventarMit(new Handelshalter(null, ANNA, List.of(), halter -> null));
+
+        wache.beimOeffnen(new InventoryOpenEvent(sichtAuf(anna.spieler(), fenster)));
+
+        assertEquals(List.of(), gesammelt());
+    }
+
+    @Test
     @DisplayName("Der ANGREIFER zaehlt, wenn er ein Spieler ist")
     void angreiferIstEinSpieler() {
         // Ueber den Griff und nicht ueber das Ereignis: EntityDamageByEntityEvent bricht

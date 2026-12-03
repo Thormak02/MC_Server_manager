@@ -110,8 +110,9 @@ class TeamBefehlTest {
         // .rauswurf, .bann, .aufheben, .dauerhaft und .team. Die letzten zwei sind
         // die, die den Verwalter vom Moderator trennen (Plan 12c.2) - und darum ist
         // diese Zahl die, an der man eine verrutschte Rolle merkt.
-        // SIEBZEHN seit Teil D: die sechzehn von Teil B plus einsehen.
-        assertTrue(zeilen.get(3).contains("18 Rechte"), zeilen.get(3));
+        // SIEBZEHN seit Teil D: die sechzehn von Teil B plus einsehen. Dazu portal und
+        // termine.leiten.
+        assertTrue(zeilen.get(3).contains("19 Rechte"), zeilen.get(3));
     }
 
     @Test

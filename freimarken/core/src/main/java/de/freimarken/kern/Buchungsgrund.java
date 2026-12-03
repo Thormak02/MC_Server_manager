@@ -49,11 +49,11 @@ public enum Buchungsgrund {
     FREISTADT_GEGRUENDET("freistadt_gegruendet", Richtung.AUSGABE),
 
     /**
-     * Die Stadt konnte nicht eingetragen werden - der Preis kommt zurueck.
+     * Die Stadt konnte nicht eingetragen werden - der Preis kam zurueck.
      *
-     * <p>Nicht theoretisch: Tippen zwei Spieler im selben Augenblick denselben Namen,
-     * laesst der eindeutige Schluessel uq_besitz_name den zweiten auflaufen. Ohne diese
-     * Gegenbuchung zahlte er 400.000 Mark fuer nichts.
+     * <p><b>Wird nicht mehr gebucht</b>: Preis und Stadt wechseln in einem {@link Zug}, es
+     * gibt also nichts zurueckzubuchen. Der Grund bleibt, weil alte Buchungen ihn tragen -
+     * ohne ihn waere ihr Verlauf nicht zu lesen.
      */
     FREISTADT_ERSTATTET("freistadt_erstattet", Richtung.EINNAHME),
 
@@ -280,6 +280,16 @@ public enum Buchungsgrund {
     SHOP_ERSTATTET("shop_erstattet", Richtung.EINNAHME),
 
     /**
+     * Was ein Kunde an einem Shop des BUNDES zahlt. Nicht {@link #SHOP_GEKAUFT}: Dort bekommt es
+     * ein anderer Spieler, hier verschwindet es - im Wirtschaftsbericht ist das eine ein Umlauf
+     * und das andere eine Senke.
+     */
+    BUNDSHOP_GEKAUFT("bundshop_gekauft", Richtung.AUSGABE),
+
+    /** Der Kauf beim Bund ist nach dem Zahlen gescheitert - wie {@link #SHOP_ERSTATTET}. */
+    BUNDSHOP_ERSTATTET("bundshop_erstattet", Richtung.EINNAHME),
+
+    /**
      * Ein Abschluss ist gescheitert - die KAUTION kommt zurueck.
      *
      * <p>Nur sie, und das ist wichtig: Die Lizenz bleibt bezahlt, denn sie haengt an
@@ -321,14 +331,9 @@ public enum Buchungsgrund {
     /**
      * Was in die Kasse zurueckgelegt wurde, weil die Auszahlung scheiterte.
      *
-     * <p>Ein EIGENER Grund und nicht die Gebuehr: In der Kasse ist beides eine
-     * Einnahme, aber die Gebuehr erzaehlt von einem Verkauf, und diese Zeile erzaehlt
-     * von einem Fehler. Wer den Verlauf liest, soll den Unterschied sehen - sonst
-     * stuende dort eine Marktgebuehr, zu der es keinen Verkauf gibt.
-     *
-     * <p>Gebucht wird er selten, naemlich nur dann, wenn das Abbuchen bei der Stadt
-     * gelang und die Gutschrift beim Spieler nicht. Selten ist nicht nie: Genau das ist
-     * der Augenblick, in dem Geld verschwinden koennte.
+     * <p><b>Wird nicht mehr gebucht</b>: Abheben und Auszahlen sind ein {@link Zug}. Der
+     * Grund bleibt, weil alte Buchungen ihn tragen - und weil der Manager an ihm die Kasse
+     * einer aufgeloesten Stadt erkennt.
      */
     STADTKASSE_ZURUECK("stadtkasse_zurueck", Richtung.EINNAHME),
 
@@ -659,6 +664,9 @@ public enum Buchungsgrund {
      */
     WETTBEWERB_ERSTATTET("wettbewerb_erstattet", Richtung.EINNAHME),
 
+    /** Ein Preis aus dem Kalender. Neues Geld - der Tagesdeckel steht in {@link Terminwerte}. */
+    TERMIN_PREIS("termin_preis", Richtung.EINNAHME),
+
     /**
      * Das STADTRECHT einer Freistadt - einmal gekauft, danach darf dort gehandelt
      * werden [Chat 27.11.2026: "nur in der mall oder in der eigenen stadt mit
@@ -697,7 +705,22 @@ public enum Buchungsgrund {
      * nichts, erst das Einloesen bringt Goldmark ins Buch, und zwar beim Einloesenden.
      * Gebucht wird erst, NACHDEM der Gutschein atomar beansprucht ist.
      */
-    GUTSCHEIN_EINGELOEST("gutschein_eingeloest", Richtung.EINNAHME);
+    GUTSCHEIN_EINGELOEST("gutschein_eingeloest", Richtung.EINNAHME),
+
+    /** Mark im direkten Handel ({@code /handel}): Der eine zahlt ... */
+    HANDEL_GEZAHLT("handel_gezahlt", Richtung.AUSGABE),
+
+    /** ... und der andere bekommt den vollen Betrag. */
+    HANDEL_ERHALTEN("handel_erhalten", Richtung.EINNAHME),
+
+    /** Die Marktgebuehr darauf. Sie zahlt, wer die Mark bekommt. */
+    HANDEL_GEBUEHR("handel_gebuehr", Richtung.AUSGABE),
+
+    /** Die Ware hat nicht gewechselt: Der Zahler bekommt seine Mark zurueck ... */
+    HANDEL_ERSTATTET("handel_erstattet", Richtung.EINNAHME),
+
+    /** ... und der Empfaenger gibt sie wieder her. Zwei Gruende, weil jeder EINE Richtung hat. */
+    HANDEL_ZURUECK("handel_zurueck", Richtung.AUSGABE);
 
     /** Ob Geld zum Spieler hin oder von ihm weg fliesst. */
     public enum Richtung {
@@ -780,6 +803,7 @@ public enum Buchungsgrund {
                      BERUF_ERSTATTET, BERUF_VERDIENST, BUNDESMARKT_VERKAUF, TAGESBONUS,
                      LADEN_LIZENZ, LADEN_KAUTION, LADEN_KAUTION_ZURUECK, LADEN_MIETE,
                      SHOP_GEKAUFT, SHOP_VERKAUFT, SHOP_GEBUEHR, SHOP_ERSTATTET,
+                     BUNDSHOP_GEKAUFT, BUNDSHOP_ERSTATTET,
                      LADEN_ERSTATTET, STADTKASSE_GEBUEHR, STADTKASSE_ABGEHOBEN,
                      STADTKASSE_AUSGEZAHLT, STADTKASSE_ZURUECK, FREISTADT_AUFGEGEBEN,
                      FREISTADT_LADENGEBUEHR, STADTKASSE_LADENGEBUEHR, WERDER_GEKAUFT,
@@ -787,8 +811,49 @@ public enum Buchungsgrund {
                      WOLKE_BIOM, WOLKE_BIOM_ERSTATTET, WECHSEL_MARK_WEG, WECHSEL_MARK_HER,
                      WECHSEL_MARK_ZURUECK, BETREIBER_GUTSCHRIFT, BETREIBER_ABZUG,
                      LOS_GEZOGEN, LOS_ERSTATTET, LOTTERIE_GEWINN,
-                     WETTBEWERB_START, WETTBEWERB_PREIS,
-                     WETTBEWERB_ERSTATTET, STADTRECHT -> Buch.MARK;
+                     WETTBEWERB_START, WETTBEWERB_PREIS, TERMIN_PREIS,
+                     WETTBEWERB_ERSTATTET, STADTRECHT, HANDEL_GEZAHLT, HANDEL_ERHALTEN,
+                     HANDEL_GEBUEHR, HANDEL_ERSTATTET, HANDEL_ZURUECK -> Buch.MARK;
+        };
+    }
+
+    /**
+     * Wozu der Wirtschaftsbericht diesen Grund zaehlt - siehe {@link Wirtschaftsgruppe}. Ohne
+     * {@code default}, aus demselben Grund wie {@link #buch()}.
+     */
+    public Wirtschaftsgruppe gruppe() {
+        return switch (this) {
+            case BERUF_VERLASSEN, BERUF_ERSTATTET, BERUF_VERDIENST -> Wirtschaftsgruppe.ARBEIT;
+            case TAGESBONUS -> Wirtschaftsgruppe.BONUS;
+            case BUNDESMARKT_VERKAUF -> Wirtschaftsgruppe.BUNDESMARKT;
+            case BUNDSHOP_GEKAUFT, BUNDSHOP_ERSTATTET, SHOP_GEBUEHR,
+                     HANDEL_GEBUEHR -> Wirtschaftsgruppe.HANDEL;
+            case SHOP_GEKAUFT, SHOP_VERKAUFT, SHOP_ERSTATTET, HANDEL_GEZAHLT, HANDEL_ERHALTEN,
+                     HANDEL_ERSTATTET, HANDEL_ZURUECK, GRUNDSTUECK_GEKAUFT,
+                     GRUNDSTUECK_VERKAUFT, GRUNDSTUECK_ERSTATTET, GRUNDSTUECK_GEBUEHR,
+                     FREISTADT_LADENGEBUEHR, STADTKASSE_AUSGEZAHLT -> Wirtschaftsgruppe.UMLAUF;
+            case PARZELLE_GEKAUFT, PARZELLE_ERSTATTET, ZUSAMMENLEGUNG,
+                     ZUSAMMENLEGUNG_ERSTATTET, FREISTADT_GEGRUENDET, FREISTADT_ERSTATTET,
+                     FREISTADT_AUFGEGEBEN, WERDER_GEKAUFT, WERDER_ERSTATTET, WOLKE_GENOMMEN,
+                     WOLKE_ERSTATTET, WOLKE_AUFGABE, WOLKE_BIOM,
+                     WOLKE_BIOM_ERSTATTET -> Wirtschaftsgruppe.BODEN;
+            case LADEN_KAUTION, LADEN_KAUTION_ZURUECK,
+                     LADEN_ERSTATTET -> Wirtschaftsgruppe.KAUTION;
+            case LADEN_LIZENZ, LADEN_MIETE -> Wirtschaftsgruppe.LAEDEN;
+            case LOS_GEZOGEN, LOS_ERSTATTET, LOTTERIE_GEWINN -> Wirtschaftsgruppe.LOTTERIE;
+            case WETTBEWERB_START, WETTBEWERB_PREIS,
+                     WETTBEWERB_ERSTATTET -> Wirtschaftsgruppe.WETTBEWERB;
+            case TERMIN_PREIS -> Wirtschaftsgruppe.TERMINE;
+            case WECHSEL_MARK_WEG, WECHSEL_MARK_HER,
+                     WECHSEL_MARK_ZURUECK -> Wirtschaftsgruppe.WECHSEL;
+            case BETREIBER_GUTSCHRIFT, BETREIBER_ABZUG -> Wirtschaftsgruppe.BUND;
+            case EROEFFNUNG, BESTAND -> Wirtschaftsgruppe.ANFANG;
+            case STADTKASSE_GEBUEHR, STADTKASSE_LADENGEBUEHR, STADTKASSE_ZURUECK,
+                     STADTKASSE_ABGEHOBEN, STADTRECHT -> Wirtschaftsgruppe.STADTKASSEN;
+            case WECHSEL_GOLDMARK_HER, WECHSEL_GOLDMARK_WEG, WECHSEL_GOLDMARK_ZURUECK,
+                     MUENZHAUS_KAUF, MUENZHAUS_ERSTATTET, LOTTERIE_GOLDGEWINN,
+                     BETREIBER_GOLDGUTSCHRIFT, BETREIBER_GOLDABZUG, GOLDKAUF,
+                     GUTSCHEIN_EINGELOEST -> Wirtschaftsgruppe.GOLDMARK;
         };
     }
 

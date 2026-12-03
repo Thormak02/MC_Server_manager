@@ -59,7 +59,9 @@ enum MenueSatz implements Satz {
     HILFE_NAME("menue.eintrag.hilfe.name", Art.SATZ),
     HILFE_ERKLAERUNG("menue.eintrag.hilfe.erklaerung", Art.SATZ),
     REGELN_NAME("menue.eintrag.regeln.name", Art.SATZ),
-    REGELN_ERKLAERUNG("menue.eintrag.regeln.erklaerung", Art.SATZ);
+    REGELN_ERKLAERUNG("menue.eintrag.regeln.erklaerung", Art.SATZ),
+    TERMINE_NAME("menue.eintrag.termine.name", Art.SATZ),
+    TERMINE_ERKLAERUNG("menue.eintrag.termine.erklaerung", Art.SATZ);
 
     private final String pfad;
     private final Art art;

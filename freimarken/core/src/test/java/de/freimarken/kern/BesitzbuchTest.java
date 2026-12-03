@@ -737,7 +737,7 @@ class BesitzbuchTest {
         }
 
         @Override
-        public void entfernen(long id) {
+        public boolean entfernen(long id) {
             throw new AssertionError("Ein Gruppenkind darf nie entfernt werden");
         }
 
@@ -859,8 +859,8 @@ class BesitzbuchTest {
         }
 
         @Override
-        public void entfernen(long id) {
-            echt.entfernen(id);
+        public boolean entfernen(long id) {
+            return echt.entfernen(id);
         }
 
         @Override
@@ -986,8 +986,8 @@ class BesitzbuchTest {
         }
 
         @Override
-        public void entfernen(long id) {
-            echt.entfernen(id);
+        public boolean entfernen(long id) {
+            return echt.entfernen(id);
         }
 
         @Override

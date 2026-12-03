@@ -29,6 +29,7 @@ ERWARTET = {
 # Platzhalter im Pfad wird mit dem Beispiel daneben aufgerufen.
 GET_SEITEN = {"/", "/datenschutz", "/verknuepfen", "/profil", "/meldungen",
               "/ranglisten", "/staedte", "/staedte/{nummer}", "/bannliste", "/team",
+              "/termine", "/chronik", "/chronik/wirtschaft",
               "/shop", "/shop/bestellen", "/shop/bestellungen", "/shop/qr.png", "/agb",
               "/widerruf", "/widerruf/formular"}
 BEISPIEL_PFAD = {"/staedte/{nummer}": "/staedte/1"}
@@ -105,7 +106,8 @@ def test_private_seiten_werden_nie_zwischengespeichert():
     # Gegenrichtung: öffentliche Seiten tragen die Kopfzeile nicht; das QR-Bild hat seine
     # eigene (test_shop.py).
     for pfad in ("/", "/datenschutz", "/ranglisten", "/staedte", "/bannliste", "/team",
-                 "/shop", "/agb", "/widerruf", "/widerruf/formular"):
+                 "/termine", "/chronik", "/chronik/wirtschaft", "/shop", "/agb", "/widerruf",
+                 "/widerruf/formular"):
         assert a.client.get(pfad).headers.get("cache-control") is None, pfad
 
 

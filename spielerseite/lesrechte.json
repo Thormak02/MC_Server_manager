@@ -3,6 +3,7 @@
   "tabellen": {
     "anmeldungen": ["angenommen_am", "spieler"],
     "berufe": ["beruf", "geaendert_am", "spieler", "zustand"],
+    "chronik": ["am", "art", "name", "nummer", "spieler", "verborgen", "wert"],
     "goldkassen": ["goldmark", "spieler"],
     "grundstuecke": ["angebotspreis", "bis_x", "bis_z", "eigentuemer", "erworben_am", "id", "stadt_id", "von_x", "von_z", "welt"],
     "kassen": ["mark", "spieler"],
@@ -14,7 +15,13 @@
     "strafen": ["art", "aufgehoben_am", "betroffener", "grund", "laeuft_ab_am", "nummer", "verhaengt_am"],
     "tagesbonus": ["laengste_serie", "letzter_tag", "serie", "spieler"],
     "team": ["rolle", "spieler"],
+    "termin_anmeldungen": ["termin"],
+    "termin_preise": ["mark", "spieler", "termin"],
+    "termine": ["abgesagt_am", "beginn", "beschreibung", "ende", "nummer", "schluessel", "titel", "verborgen"],
     "verknuepfcodes": ["code_hash", "gilt_bis", "spieler"],
+    "wirtschaft_gruppe": ["bis", "gruppe", "netto"],
+    "wirtschaft_preis": ["hundertstel", "tag", "ware"],
+    "wirtschaft_woche": ["aktive", "bis", "geldmenge", "von"],
     "wolke_herausforderung": ["parzelle_id"],
     "wolkeninsel": ["parzelle_id", "punkte"]
   }

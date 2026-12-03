@@ -59,7 +59,9 @@ class SprachstandTest {
                 "befehl.beschreibung.zurueck", "befehl.beschreibung.tpa",
                 "befehl.beschreibung.tpahere", "befehl.beschreibung.tpaccept",
                 "befehl.beschreibung.tpdeny", "befehl.beschreibung.beruf",
-                "befehl.beschreibung.markt", "befehl.beschreibung.laden",
+                "befehl.beschreibung.markt", "befehl.beschreibung.handel",
+                "befehl.beschreibung.termine",
+                "befehl.beschreibung.laden",
                 "befehl.beschreibung.freistadt",
                 "befehl.beschreibung.shop",
                 // Schritt 10: /werder. Auch diese Beschreibung steht seit der Anmeldung
@@ -142,7 +144,7 @@ class SprachstandTest {
         // die Zeile - der Betreiber sieht daran, ob seine Aenderung dabei ist. Hier ist
         // die Zahl eine Zusicherung ueber die Zeile und keine Ueberschrift: Sie steht im
         // Text, den er liest.
-        assertTrue(ohne.get(0).contains("31 Saetze"), ohne.get(0));
+        assertTrue(ohne.get(0).contains("33 Saetze"), ohne.get(0));
         // BEIDE LESER [21.11.2026]: Seit es /hilfe gibt, liest ein zweiter Befehl
         // dieselben Saetze aus demselben Buch. Nannte die Zeile nur /help, verbesserte
         // der Betreiber eine Beschreibung, las die Einschraenkung - und tippte dann

@@ -369,9 +369,20 @@
     <p class="hint">
         {{ spieldaten.zusammen.konten }} Markkonten,
         {{ spieldaten.zusammen.goldkonten }} Goldmarkkonten, zusammen
-        {{ spieldaten.zusammen.mark_gesamt }} Mark. Eine leere Zelle bei Goldmark heisst
-        &bdquo;kein Goldkonto eroeffnet&ldquo; und ist nicht dasselbe wie eine 0.
+        {{ spieldaten.zusammen.mark_gesamt }} Mark mit Stadtkassen. Eine leere Zelle bei
+        Goldmark heisst &bdquo;kein Goldkonto eroeffnet&ldquo; und ist nicht dasselbe wie eine
+        0.
     </p>
+    {% with woche = spieldaten.zusammen.wochenbericht %}
+    {% if woche %}
+    <p class="hint">
+        Geld der Spieler beim letzten Wirtschaftsbericht ({{ woche.bis.strftime("%d.%m.%Y") }}):
+        {{ woche.geldmenge }} Mark.
+        {% if woche.davor is not none %}Vier Wochen davor: {{ woche.davor }} Mark.{% endif %}
+        {% if woche.je_aktivem is not none %}Je aktivem Spieler: {{ woche.je_aktivem }} Mark.{% endif %}
+    </p>
+    {% endif %}
+    {% endwith %}
     {% endif %}
     {% if spieldaten.zeilen %}
     <table class="table">

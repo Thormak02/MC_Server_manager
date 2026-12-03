@@ -2,11 +2,14 @@ package de.freimarken.paper;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -79,29 +82,34 @@ final class AnfragenBefehle {
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.argument("spieler", StringArgumentType.word())
-                        .suggests((zusammenhang, bauer) -> {
-                            // Kein ArgumentTypes.player(): Der vanillanahe Typ nimmt
-                            // Selektoren wie @a, verraet damit Unsichtbare und meldet
-                            // englisch. Hier werden nur sichtbare Namen vorgeschlagen -
-                            // und der eigene nie.
-                            if (zusammenhang.getSource().getExecutor() instanceof Player ich) {
-                                String angefangen = bauer.getRemainingLowerCase();
-                                Bukkit.getOnlinePlayers().stream()
-                                        .filter(anderer -> !anderer.equals(ich))
-                                        .filter(ich::canSee)
-                                        .map(Player::getName)
-                                        .filter(name -> name.toLowerCase(java.util.Locale.ROOT)
-                                                .startsWith(angefangen))
-                                        .forEach(bauer::suggest);
-                            }
-                            return bauer.buildFuture();
-                        })
+                        .suggests((z, bauer) -> schlageNamenVor(z.getSource(), bauer))
                         .executes(z -> {
                             frage(z.getSource().getExecutor(),
                                     StringArgumentType.getString(z, "spieler"), richtung);
                             return Command.SINGLE_SUCCESS;
                         }))
                 .build();
+    }
+
+    /**
+     * Nur sichtbare Namen, und der eigene nie.
+     *
+     * <p>Kein {@code ArgumentTypes.player()}: Der vanillanahe Typ nimmt Selektoren wie
+     * {@code @a}, verraet damit Unsichtbare und meldet englisch.
+     */
+    static CompletableFuture<Suggestions> schlageNamenVor(CommandSourceStack quelle,
+                                                          SuggestionsBuilder bauer) {
+        if (quelle.getExecutor() instanceof Player ich) {
+            String angefangen = bauer.getRemainingLowerCase();
+            Bukkit.getOnlinePlayers().stream()
+                    .filter(anderer -> !anderer.equals(ich))
+                    .filter(ich::canSee)
+                    .map(Player::getName)
+                    .filter(name -> name.toLowerCase(java.util.Locale.ROOT)
+                            .startsWith(angefangen))
+                    .forEach(bauer::suggest);
+        }
+        return bauer.buildFuture();
     }
 
     LiteralCommandNode<CommandSourceStack> tpaccept() {

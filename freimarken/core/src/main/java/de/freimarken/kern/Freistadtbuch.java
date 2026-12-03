@@ -21,7 +21,7 @@ import java.util.UUID;
  * auf die Freistaedtewelt angewendet.
  *
  * <p><b>Bezahlt wird hier und nicht im Befehl</b>, wie ueberall in diesem Projekt: Bei
- * Erfolg ist der Preis abgebucht, bei jedem anderen Bescheid ist nichts passiert - auch
+ * Erfolg ist der Preis abgebucht, bei jeder Absage ist nichts passiert - auch
  * nicht an der Kasse. Ein Befehl, der selbst abbucht, haette die Gegenbuchung bei einem
  * Fehlschlag irgendwo zwischen Brigadier und der Ablage zu erledigen.
  *
@@ -50,22 +50,29 @@ public final class Freistadtbuch {
         KEIN_FREIES_FELD,
         /** Das Guthaben reicht nicht. */
         ZU_WENIG_MARK,
-        /** Die Ablage hat gestoert. Das Geld ist zurueck, gegruendet ist nichts. */
-        GESTOERT
+        /** Eine Stoerung. Gegruendet ist nichts, und gebucht auch nicht. */
+        GESTOERT,
+        /** Ob es durchging, weiss niemand - Stadt und Preis gehen aber zusammen. */
+        UNGEWISS
     }
 
     /**
      * Antwort auf einen Versuch.
      *
-     * <p>Der Preis steht AUCH bei einer Absage drin, und zwar genau bei
-     * {@link Bescheid#ZU_WENIG_MARK}: Der Spieler soll lesen, was ihm fehlt. Bei allen
-     * anderen Absagen ist er 0, denn dann war der Preis nie im Spiel.
+     * <p>Der Preis steht AUCH bei einer Absage drin, wenn es um ihn ging - vor allem bei
+     * {@link Bescheid#ZU_WENIG_MARK}: Der Spieler soll lesen, was ihm fehlt.
      *
      * @param bescheid was herausgekommen ist
      * @param kosten   was es gekostet hat oder gekostet haette
      * @param stadt    die neue Stadt, nur bei {@link Bescheid#GEGRUENDET}
+     * @param fehler   was warf - nur bei GESTOERT und UNGEWISS; der Befehl protokolliert es
      */
-    public record Entscheid(Bescheid bescheid, long kosten, Optional<Parzelle> stadt) {
+    public record Entscheid(Bescheid bescheid, long kosten, Optional<Parzelle> stadt,
+                            Optional<Throwable> fehler) {
+
+        public Entscheid(Bescheid bescheid, long kosten, Optional<Parzelle> stadt) {
+            this(bescheid, kosten, stadt, Optional.empty());
+        }
 
         static Entscheid nein(Bescheid grund) {
             return new Entscheid(grund, 0L, Optional.empty());
@@ -73,6 +80,10 @@ public final class Freistadtbuch {
 
         static Entscheid nein(Bescheid grund, long kosten) {
             return new Entscheid(grund, kosten, Optional.empty());
+        }
+
+        static Entscheid nein(Bescheid grund, long kosten, Throwable fehler) {
+            return new Entscheid(grund, kosten, Optional.empty(), Optional.of(fehler));
         }
 
         /** Ob gegruendet wurde - fuer den Aufrufer, der nur das wissen will. */
@@ -244,18 +255,26 @@ public final class Freistadtbuch {
      */
     private final Kosmetikablage kosmetik;
 
+    private final Zug zug;
+
     /**
      * @param kosmetik die Kosmetikablage; ihre Stadtarten raeumt dieses Buch beim Ende und
      *                 beim Verfall einer Stadt - nie {@code null}
+     * @param zug      worin Gruenden, Abheben und das Ende einer Stadt laufen - Geld und
+     *                 Besitz wechseln dort zusammen oder gar nicht; nie {@code null}
      */
     public Freistadtbuch(Feldgrenze grenze, BesitzLager lager, Kasse kasse,
                          Stadtkasse stadtkasse, Warpverzeichnis warps,
-                         Wirtschaftsstand wirtschaft, Kosmetikablage kosmetik) {
+                         Wirtschaftsstand wirtschaft, Kosmetikablage kosmetik, Zug zug) {
         if (kosmetik == null) {
             throw new IllegalArgumentException("Das Freistadtbuch braucht die"
                     + " Kosmetikablage - sonst behielte jede beendete Stadt ihren Schmuck");
         }
+        if (zug == null) {
+            throw new IllegalArgumentException("Das Freistadtbuch braucht einen Zug");
+        }
         this.kosmetik = kosmetik;
+        this.zug = zug;
         this.grenze = grenze;
         this.plan = grenze.plan();
         this.lager = lager;
@@ -426,8 +445,8 @@ public final class Freistadtbuch {
         // eindeutigen Schluessel) und auf einem freien Feld schon alles entscheidet - und
         // weil es ohne Stadt auch kein Grundstueck geben kann.
         if (grundstuecke != null) {
-            Optional<Grundstueck> darauf = grundstuecke.anZelle(welt,
-                    plan.zelleVon(blockX), plan.zelleVon(blockZ));
+            Optional<Grundstueck> darauf =
+                    grundstueckDieser(stadt.get(), welt, blockX, blockZ);
             if (darauf.isPresent()) {
                 return spieler != null && darauf.get().darfBauen(spieler)
                         ? Bauurteil.ERLAUBT_GRUNDSTUECK
@@ -452,6 +471,19 @@ public final class Freistadtbuch {
             return Bauurteil.ERLAUBT_STADTBUERGER;
         }
         return Bauurteil.FREMDE_STADT;
+    }
+
+    /**
+     * Das Grundstueck auf dieser Zelle, wenn es zu DIESER Stadt gehoert.
+     *
+     * <p>Schreibt der Server ein ungewisses Ende erst fest, nachdem die Karte neu gelesen
+     * ist, haelt sie die Grundstuecke der beendeten Stadt weiter. In der naechsten Stadt auf
+     * demselben Feld baute sonst deren alter Besitzer.
+     */
+    private Optional<Grundstueck> grundstueckDieser(Parzelle stadt, String welt, int blockX,
+                                                    int blockZ) {
+        return grundstuecke.anZelle(welt, plan.zelleVon(blockX), plan.zelleVon(blockZ))
+                .filter(eines -> eines.stadtId() == stadt.id());
     }
 
     /**
@@ -597,7 +629,12 @@ public final class Freistadtbuch {
             return Entscheid.nein(Bescheid.NAME_RESERVIERT);
         }
 
-        List<Parzelle> vorhandene = lager.besitzIn(welt, Art.FREISTADT);
+        List<Parzelle> vorhandene;
+        try {
+            vorhandene = lager.besitzIn(welt, Art.FREISTADT);
+        } catch (RuntimeException fehler) {
+            return Entscheid.nein(Bescheid.GESTOERT, 0L, fehler);
+        }
         int eigene = 0;
         for (Parzelle stadt : vorhandene) {
             if (stadt.name().equals(name)) {
@@ -617,42 +654,35 @@ public final class Freistadtbuch {
         }
 
         long preis = preis();
-        if (!kasse.abbuchen(spieler, preis, Buchungsgrund.FREISTADT_GEGRUENDET)) {
+        Optional<Parzelle> neu;
+        try {
+            neu = zug.fuehreAus(() -> {
+                if (!kasse.abbuchen(spieler, preis, Buchungsgrund.FREISTADT_GEGRUENDET)) {
+                    return Optional.empty();
+                }
+                Parzelle stadt = lager.freistadtAnlegen(welt, feld.get()[0], feld.get()[1],
+                        spieler, preis, name);
+                // DIE VORGABE-BUERGERRECHTE aus freistaedte.buergerrechte, ab Werk leer.
+                // HIER und nicht im Lager: Das Lager kennt keine Konfiguration. Der
+                // Entscheid traegt die Stadt MIT den Rechten, wie sie nachher ist.
+                Set<Tat> vorgabe = wirtschaft.werte().freistaedte().buergerrechte();
+                if (vorgabe.isEmpty()) {
+                    return Optional.of(stadt);
+                }
+                lager.buergerrechteSetzen(stadt.id(), vorgabe);
+                return Optional.of(stadt.mitBuergerrechten(vorgabe));
+            });
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.nein(Bescheid.UNGEWISS, preis, fehler);
+        } catch (RuntimeException | LinkageError fehler) {
+            return Entscheid.nein(Bescheid.GESTOERT, preis, fehler);
+        }
+        if (neu.isEmpty()) {
             return Entscheid.nein(Bescheid.ZU_WENIG_MARK, preis);
         }
-
-        try {
-            Parzelle neu = lager.freistadtAnlegen(welt, feld.get()[0], feld.get()[1],
-                    spieler, preis, name);
-            // DIE VORGABE-BUERGERRECHTE, und nur wenn es welche gibt [12.11.2026]. Sie
-            // steht in freistaedte.buergerrechte und ist ab Werk leer - dann faellt
-            // dieser Zug ganz weg, und eine frische Stadt gibt nichts her.
-            //
-            // HIER und nicht im Lager: Das Lager kennt keine Konfiguration, und ein
-            // Vorgabewert dort waere eine zweite Quelle fuer dieselbe Frage. Dass es ein
-            // zweiter Schreibzug ist, ist vertretbar - scheitert er, faengt ihn derselbe
-            // Fang darunter, und die Gruendung gilt als nicht geschehen.
-            Set<Tat> vorgabe = wirtschaft.werte().freistaedte().buergerrechte();
-            if (!vorgabe.isEmpty()) {
-                lager.buergerrechteSetzen(neu.id(), vorgabe);
-                // Die Zeile MIT den Rechten weitergeben und nicht die von vorher: Der
-                // Entscheid traegt das Grundstueck, wie es NACHHER ist - derselbe Fund
-                // wie bei biete() in Teil C3.
-                neu = neu.mitBuergerrechten(vorgabe);
-            }
-            // ERST die Ablage, DANN das Verzeichnis - dieselbe Reihenfolge wie bei
-            // den Kistenshops. Scheitert die Ablage, steht hier kein Name, und das
-            // ist die sichere Richtung: ein Vorschlag zu einer Stadt, die es nicht
-            // gibt, endete in der Absage "Die Freistadt ... gibt es nicht".
-            verzeichnis.nimmAuf(name);
-            return new Entscheid(Bescheid.GEGRUENDET, preis, Optional.of(neu));
-        } catch (RuntimeException fehler) {
-            // Das Geld ist weg, die Stadt nicht gekommen - also zurueck damit. Und zwar
-            // mit eigenem Fang: Scheitert auch die Gutschrift, ersetzte ihre Ausnahme die
-            // urspruengliche, und 400.000 Mark waeren still verschwunden.
-            erstatte(spieler, preis, fehler);
-            return Entscheid.nein(Bescheid.GESTOERT, preis);
-        }
+        // NACH dem Zug: Ein Name ohne Stadt endete in "Die Freistadt ... gibt es nicht".
+        verzeichnis.nimmAuf(name);
+        return new Entscheid(Bescheid.GEGRUENDET, preis, neu);
     }
 
     // --- Teil D3: die Buergerrechte --------------------------------------------
@@ -1151,134 +1181,15 @@ public final class Freistadtbuch {
          */
         NOCH_BUERGER,
 
-        /**
-         * Die Stadt ist weg, aber das Geld ist NICHT ganz angekommen.
-         *
-         * <p>Ein eigener Bescheid und nicht {@link #GESTOERT}: Hier ist etwas
-         * Unumkehrbares schon geschehen, und der Spieler soll das lesen - samt der
-         * Aufforderung, sich an den Betreiber zu wenden. Der Fehler geht im Entscheid
-         * hinaus ({@link Endeentscheid#zahlung}), zusammen mit dem, was bis dahin ankam
-         * [R3]: Seit "Erstattung zuerst" ist jeder Fehler auf der Kassenseite ein Teilfall,
-         * und der Spieler liest nur den Betrag, der AUSSTEHT ({@link Endeentscheid#ausstehend}).
-         * Der Befehl schreibt die Zeile mit Stadt, Eigentuemer, beiden Betraegen, wo das
-         * Kassengeld liegt und dem Fehlertyp ins Protokoll.
-         */
-        GELD_HAENGT,
+        /** Eine Stoerung, und nichts ist geschehen: Die Stadt steht, kein Geld floss. */
+        GESTOERT,
 
         /**
-         * Die Datenbank hat geschwiegen, BEVOR Geld floss - an keinem Weg dorthin ist bis
-         * dahin eine Mark bewegt worden [R3, R2-Fund 4].
-         *
-         * <p><b>Nicht unbedingt "nichts geschehen"</b>: Warf erst das Entfernen, sind die
-         * Grundstuecke des Besitzers womoeglich schon weg, und die Stadt steht ohne sie
-         * da. Die Reihenfolge ist erzwungen ({@code fk_grundstueck_stadt ON DELETE
-         * RESTRICT}). Warf die Stadtzeile selbst, ist nicht einmal sicher, ob die Stadt
-         * noch steht [R5]. Was warf, an welchem Schritt und mit welcher Folge, traegt
-         * {@link Endeentscheid#stoerung}; der Befehl schreibt es ins Protokoll.
+         * Das Festschreiben selbst scheiterte. Ob die Stadt beendet ist, weiss niemand -
+         * aber Stadt, Grundstuecke und Geld gehen zusammen: Steht sie noch, ist nichts
+         * geschehen; ist sie weg, ist alles ausgezahlt. Von Hand gleicht niemand etwas aus.
          */
-        GESTOERT
-    }
-
-    /**
-     * Wo das Geld der Stadtkasse liegt, wenn die Auszahlung haengt [R3, R2-Fund 1].
-     *
-     * <p>Drei Lagen und nicht zwei, denn der Betreiber tut Verschiedenes: Liegt es noch auf
-     * dem Konto der Stadt, holt er es von dort; ist es abgehoben, schreibt er es dem
-     * Besitzer gut, und auf dem Konto der Stadt liegt nichts mehr.
-     */
-    public enum Kassengeld {
-
-        /** Beim Besitzer angekommen - oder es gab keines. Nichts steht aus. */
-        GUTGESCHRIEBEN,
-
-        /**
-         * Noch auf dem Konto der Stadt: nicht abgehoben, weil die Kasse nein sagte oder
-         * beim Abheben warf (sie bucht in einer Transaktion), oder weil schon die
-         * Erstattung davor scheiterte.
-         */
-        AUF_DEM_STADTKONTO,
-
-        /** Vom Konto der Stadt abgehoben, aber dem Besitzer NICHT gutgeschrieben. */
-        ABGEHOBEN
-    }
-
-    /**
-     * Was beim Auszahlen warf - und was bis dahin angekommen ist [R3, R2-Fund 1].
-     *
-     * @param fehler               was warf, oder die Klage ueber ein "nein" der Kasse
-     * @param erstattungAngekommen ob die Erstattung beim Besitzer ist; bei einer Erstattung
-     *                             von 0 ist sie es von selbst
-     * @param kassengeld           wo das Geld der Stadtkasse liegt
-     */
-    public record Zahlungsfehler(Throwable fehler, boolean erstattungAngekommen,
-                                 Kassengeld kassengeld) {
-    }
-
-    /**
-     * Was ein Ende anhielt, BEVOR Geld floss, und an welchem Schritt [R3, R2-Fund 4; R5].
-     *
-     * @param schritt     was gerade geschah, als es warf - fuer das Protokoll
-     * @param fehler      was warf
-     * @param entfernt    wie viele Grundstuecke des Besitzers vor dem Wurf SICHER entfernt
-     *                    waren. Warf das Entfernen eines Grundstuecks, zaehlt das werfende
-     *                    nicht mit - ob es weg ist, ist ungewiss, die Zahl also eine
-     *                    Untergrenze
-     * @param folge       was der Wurf fuer die Stadt heisst - die EINE Weiche fuer Satz und
-     *                    Protokoll [R5, Gutachten R4 Fund 2]
-     * @param erstattung  die Erstattung, VOR dem Entfernen gelesen; 0, wenn es nicht so weit
-     *                    kam. Bei {@link Folge#UNGEWISS} der Betrag, den der Betreiber von
-     *                    Hand gutschreibt, falls die Stadt doch weg ist und keine spaetere
-     *                    Zeile zu ihrer Kasse kommt [R6, R8] - danach gibt es die Zeile
-     *                    nicht mehr,
-     *                    in der der Preis stand
-     * @param kassenstand der Stand der Stadtkasse, VOR dem Entfernen gelesen - wie oben
-     */
-    public record Stoerung(String schritt, Throwable fehler, int entfernt, Folge folge,
-                           long erstattung, long kassenstand) {
-
-        /**
-         * Ein LESENDER Schritt warf, vor jedem Schreiben - es ist nichts geschehen.
-         *
-         * <p>Fuer die Suche nach der Stadt und fuer beide Rueckfragen: Dort wird nur
-         * gelesen, und gelesene Betraege gibt es noch keine.
-         */
-        public static Stoerung beimLesen(String schritt, Throwable fehler) {
-            return new Stoerung(schritt, fehler, 0, Folge.NICHTS, 0L, 0L);
-        }
-
-        /**
-         * Was ein Wurf vor dem Geld fuer die Stadt heisst [R5, Gutachten R4 Fund 2].
-         *
-         * <p><b>Drei Folgen und keine Zahlweiche</b>: Bis R5 hing der Satz an "schon
-         * entfernte Grundstuecke groesser 0". Warf das Entfernen der Stadtzeile bei einer
-         * Stadt ohne Grundstuecke, las der Spieler "es ist nichts geschehen" - doch das
-         * Entfernen ist ein einzelnes DELETE im Autocommit. Reisst die Verbindung nach dem
-         * Festschreiben ab, ist die Stadt weg, ein zweiter Versuch nach der Speicherzeit
-         * findet keine mehr, und Erstattung und Kassengeld kaemen nie an (davor findet er sie
-         * noch und zahlt - siehe {@code beende}). Wer die Folge liest, entscheidet mit
-         * einem {@code switch} OHNE {@code default}: Eine vierte bricht die Uebersetzung.
-         */
-        public enum Folge {
-
-            /** Ein LESENDER Schritt warf, vor jedem Schreiben - es ist nichts geschehen. */
-            NICHTS,
-
-            /**
-             * Ein Grundstueck des Besitzers wurde entfernt oder warf beim Entfernen. Die
-             * Stadtzeile ist unberuehrt, die Stadt steht also sicher noch - womoeglich ohne
-             * einige ihrer Grundstuecke.
-             */
-            TEILWEISE,
-
-            /**
-             * Die Stadtzeile warf beim Entfernen. Ob die Stadt weg ist, weiss niemand. Und
-             * ist sie weg, kann ein spaeterer Versuch sie schon beendet und bezahlt haben
-             * [R6]: Der Betreiber sieht darum nach, wie die Protokollzeile es sagt - an
-             * spaeteren Zeilen zur Kasse der Stadt [R8] und, fuers Kassengeld, am Stand
-             * ihres Kontos [R7] -, und gleicht nur aus, was nicht gezahlt ist.
-             */
-            UNGEWISS
-        }
+        UNGEWISS
     }
 
     /**
@@ -1289,47 +1200,29 @@ public final class Freistadtbuch {
      *                   genannt, damit der Satz beide Zahlen zeigen kann: Sonst liest
      *                   ein Besitzer eine Summe, die er nicht nachrechnen kann
      * @param schmuck    was beim Raeumen des Stadtschmucks warf; leer, wenn nichts warf.
-     *                   Der Bescheid bleibt davon unberuehrt - die Stadt ist weg, und das
-     *                   Geld wird trotzdem gezahlt. Der Befehl schreibt den Fehlertyp ins
-     *                   Protokoll
-     * @param zahlung    was beim Auszahlen warf und was bis dahin ankam - nur bei
-     *                   {@link Endebescheid#GELD_HAENGT} da, sonst leer. Der Befehl
-     *                   schreibt damit die Zeile, die der Spieler im Satz versprochen
-     *                   bekommt: Stadt, Eigentuemer, beide Betraege, wo das Kassengeld liegt
-     *                   und den Fehlertyp
-     * @param stoerung   was ein Ende anhielt, bevor Geld floss - nur bei
-     *                   {@link Endebescheid#GESTOERT} da, sonst leer. Der Befehl schreibt
-     *                   Stadt, Schritt und Fehlertyp ins Protokoll [R3], bei
-     *                   {@link Stoerung.Folge#UNGEWISS} dazu Besitzer und die vorher
-     *                   gelesenen Betraege [R5]
+     *                   Der Bescheid bleibt BEENDET
+     * @param fehler     was warf - nur bei GESTOERT und UNGEWISS; der Befehl protokolliert es
      */
     public record Endeentscheid(Endebescheid bescheid, Optional<Parzelle> stadt,
                                 long erstattung, long kasse, Optional<Throwable> schmuck,
-                                Optional<Zahlungsfehler> zahlung,
-                                Optional<Stoerung> stoerung) {
+                                Optional<Throwable> fehler) {
 
         /** Ein Ende, bei dem nichts warf - oder keines, weil nichts geschah. */
         public Endeentscheid(Endebescheid bescheid, Optional<Parzelle> stadt,
                              long erstattung, long kasse) {
-            this(bescheid, stadt, erstattung, kasse, Optional.empty(), Optional.empty(),
-                    Optional.empty());
+            this(bescheid, stadt, erstattung, kasse, Optional.empty(), Optional.empty());
+        }
+
+        /** Ein Ende, das ein Wurf verhinderte - GESTOERT oder UNGEWISS. */
+        public static Endeentscheid geworfen(Endebescheid bescheid, Optional<Parzelle> stadt,
+                                             Throwable fehler) {
+            return new Endeentscheid(bescheid, stadt, 0L, 0L, Optional.empty(),
+                    Optional.of(fehler));
         }
 
         /** Was zusammen ausgezahlt wurde. */
         public long zusammen() {
             return erstattung + kasse;
-        }
-
-        /**
-         * Was dem Besitzer noch zusteht - 0, wenn kein Geld haengt [R3, R2-Fund 1].
-         *
-         * <p>Das, was der Spieler im Satz liest: Ist die Erstattung schon angekommen, steht
-         * sie nicht mehr darin. Sonst laese er eine Summe, die er zum Teil schon hat.
-         */
-        public long ausstehend() {
-            return zahlung.map(fehler -> (fehler.erstattungAngekommen() ? 0L : erstattung)
-                    + (fehler.kassengeld() == Kassengeld.GUTGESCHRIEBEN ? 0L : kasse))
-                    .orElse(0L);
         }
     }
 
@@ -1363,8 +1256,7 @@ public final class Freistadtbuch {
         try {
             stadt = stadtAn(welt, blockX, blockZ);
         } catch (RuntimeException fehler) {
-            return gestoert(Optional.empty(),
-                    Stoerung.beimLesen("Stadt am Standort suchen", fehler));
+            return Endeentscheid.geworfen(Endebescheid.GESTOERT, Optional.empty(), fehler);
         }
         if (stadt.isEmpty()) {
             return nichts(Endebescheid.KEINE_STADT);
@@ -1394,8 +1286,7 @@ public final class Freistadtbuch {
                     .filter(eine -> eine.name().equalsIgnoreCase(name))
                     .findFirst();
         } catch (RuntimeException fehler) {
-            return gestoert(Optional.empty(),
-                    Stoerung.beimLesen("Stadt nach Namen suchen", fehler));
+            return Endeentscheid.geworfen(Endebescheid.GESTOERT, Optional.empty(), fehler);
         }
         if (stadt.isEmpty()) {
             return nichts(Endebescheid.KEINE_STADT);
@@ -1404,159 +1295,75 @@ public final class Freistadtbuch {
     }
 
     /**
-     * Die eine Tat hinter beiden Wegen.
+     * Die eine Tat hinter beiden Wegen - in EINEM {@link Zug}.
      *
-     * <p><b>ERST ENTFERNEN, DANN ZAHLEN</b>, und das ist die gefaehrlichste Entscheidung
-     * dieser Klasse. Umgekehrt - zahlen, dann entfernen - machte aus einem
-     * gescheiterten Entfernen eine GELDQUELLE: Die Stadt stuende noch, der Spieler
-     * tippt den Befehl erneut und wird ein zweites Mal bezahlt. So dagegen ist der
-     * schlimmste Fall eine Schuld, die mit Namen und Betrag im Protokoll steht und die
-     * ein Betreiber von Hand begleichen kann.
-     *
-     * <p><b>Das Guthaben der Stadtkasse geht MIT.</b> Ohne diese Zeile waere es
-     * verloren: Das Konto bleibt bestehen - seine Nummer ist eine UUID und wird nie
-     * wieder vergeben -, aber niemand kaeme mehr daran, denn der Weg dorthin fuehrt
-     * ueber die Stadtzeile. Das Geld lag also fuer immer unerreichbar auf einem Konto,
-     * das zu keiner Stadt mehr gehoert.
-     *
-     * <p><b>Abgehoben wird es erst HINTER dem Punkt ohne Rueckkehr</b> [R2, R1-G5]. Bis
-     * dahin stand das Abheben vor dem Entfernen; einen Grund dafuer nannte nichts, und
-     * das Konto braucht die Stadtzeile nicht - es haengt an der Kasse der Stadt, die das
-     * Objekt in der Hand traegt. Die Folge war ein Geldweg: Warf das Entfernen, stand die
-     * Stadt noch da, ihre Kasse war leer, der Besitzer bekam nichts, und die Antwort
-     * sagte "nichts geschehen". So ist es jetzt wahr - und sagt die Kasse nach dem
-     * Entfernen nein, liegt das Geld auf dem Konto der Stadt und ist GELD_HAENGT.
-     *
-     * <p><b>Die Grundstuecke des BESITZERS verschwinden mit</b>, und nur seine - fremde
-     * halten den Befehl vorher an ({@link Endebescheid#NOCH_BUERGER}). Sie zu lassen
-     * waere schlimmer als sie zu loeschen: Zeilen, die auf eine Stadt zeigen, die es
-     * nicht mehr gibt, und in deren Feld irgendwann eine neue entsteht.
-     *
-     * <p><b>Bis zum Punkt ohne Rueckkehr fliesst kein Geld</b> [R3, R2-Fund 4]: Davor wird
-     * nur gelesen und geloescht. Warf es dort, ist es {@link Endebescheid#GESTOERT} mit dem
-     * Schritt, der Zahl der schon entfernten Grundstuecke und der {@link Stoerung.Folge} -
-     * die Grundstuecke kommen vor der Stadtzeile (der Fremdschluessel verlangt es). Warf
-     * ein Grundstueck, steht die Stadt sicher noch, und ein zweiter Versuch beendet sie
-     * ganz; erst er zahlt. Warf die Stadtzeile, ist UNGEWISS, ob sie weg ist [R5,
-     * Gutachten R4 Fund 2] - darum traegt die Stoerung die VORHER gelesenen Betraege.
-     *
-     * <p><b>Weg heisst nicht unbezahlt</b> [R6, Gutachten R5 Fund 1]. Steht die Stadt noch,
-     * beendet und bezahlt sie der naechste Versuch. Ist das DELETE festgeschrieben, findet
-     * ein zweiter Versuch sie trotzdem noch bis zu {@link ZwischenspeicherLager#VERFALL}
-     * lang: {@link ZwischenspeicherLager#entfernen} leert den Speicher nur, wenn die
-     * Wahrheit NICHT wirft. Der zweite Versuch loescht dann keine Zeile, wirft nicht und
-     * zahlt regulaer - erst nach dem Verfall findet er keine Stadt mehr. Ob noch etwas
-     * aussteht, entscheidet der Betreiber darum an spaeteren Protokollzeilen zur Kasse der
-     * Stadt und am Stand ihres Kontos, nicht am Bestand der Stadt [R7, R8]; die
-     * Protokollzeile sagt ihm, wonach er sucht.
+     * <p>Grundstuecke, Stadt, Erstattung und Kassengeld gehen zusammen oder gar nicht. Einen
+     * Zustand, den ein Betreiber von Hand ausgleichen muesste, gibt es darum nicht.
      */
     private Endeentscheid beende(Parzelle stadt) {
-        long erstattung = 0L;
-        long kassenstand = 0L;
-        String schritt = "fremde Grundstuecke suchen";
-        // [R5, Gutachten R4 Fund 2] Die Folge geht mit dem Schritt und wird VOR ihm gesetzt:
-        // bis zum ersten Schreiben NICHTS, ab dem ersten Grundstueck TEILWEISE - auch wenn
-        // es selbst wirft, denn ein DELETE im Autocommit kann festgeschrieben sein, bevor
-        // die Antwort ausbleibt -, ab der Stadtzeile UNGEWISS.
-        Stoerung.Folge folge = Stoerung.Folge.NICHTS;
-        int entfernt = 0;
+        Endeentscheid ende;
         try {
-            if (fremdesGrundstueckIn(stadt)) {
-                return new Endeentscheid(Endebescheid.NOCH_BUERGER,
-                        Optional.of(stadt), 0L, 0L);
-            }
-            // Beide Zahlen VOR dem Entfernen holen: Danach gibt es die Zeile nicht
-            // mehr, und der Preis stand in ihr. GELESEN, nicht abgehoben - das Abheben
-            // kommt erst, wenn die Stadt sicher weg ist (siehe oben).
-            schritt = "Erstattung und Kassenstand lesen";
-            erstattung = erstattungFuer(stadt);
-            kassenstand = stadtkasse.stand(stadt);
-            if (grundstuecke != null) {
-                schritt = "Grundstuecke des Besitzers lesen";
-                for (Grundstueck eigenes : grundstuecke.inStadt(stadt.id())) {
-                    schritt = "Grundstueck " + eigenes.id() + " entfernen";
-                    folge = Stoerung.Folge.TEILWEISE;
-                    grundstuecke.entfernen(eigenes.id());
-                    entfernt++;
-                }
-            }
-            schritt = "Stadtzeile entfernen";
-            folge = Stoerung.Folge.UNGEWISS;
-            lager.entfernen(stadt.id());
-        } catch (RuntimeException fehler) {
-            return gestoert(Optional.of(stadt), new Stoerung(schritt, fehler, entfernt, folge,
-                    erstattung, kassenstand));
+            ende = zug.fuehreAus(() -> beendeImZug(stadt));
+        } catch (Zug.Ungewiss fehler) {
+            return Endeentscheid.geworfen(Endebescheid.UNGEWISS, Optional.of(stadt), fehler);
+        } catch (RuntimeException | LinkageError fehler) {
+            return Endeentscheid.geworfen(Endebescheid.GESTOERT, Optional.of(stadt), fehler);
         }
-        // AB HIER IST DIE STADT WEG. Was jetzt noch schiefgeht, kostet kein Feld mehr -
-        // nur Geld, und das steht mit Namen und Betrag im Protokoll.
-        //
-        // Der SCHMUCK DER STADT endet mit ihr [Entscheidung 3 vom 01.12.2026], und erst
-        // hier: Stuende es vor dem Entfernen, verloere eine Stadt, die stehenbleibt, ihren
-        // Schmuck. Scheitert es, bleibt eine Waise zurueck, und die ist harmlos - die Kasse
-        // kehrt nie wieder, und die Karte liest nur lebende Staedte. Der Bescheid bleibt.
-        //
-        // AUCH EIN LinkageError endet hier (eine ausgetauschte Jar, ein Treiber, der sich
-        // nicht mehr laden laesst): Fiele er heraus, waeren Stadt und Kasse schon weg und
-        // die Auszahlung darunter kaeme nie - der Spieler verloere. Der Fehler geht im
-        // Entscheid hinaus, und der Befehl schreibt seinen Typ ins Protokoll.
-        Optional<Throwable> schmuck = Optional.empty();
+        if (ende.bescheid() != Endebescheid.BEENDET) {
+            return ende;
+        }
+        // Der SCHMUCK endet mit der Stadt [Entscheidung 3 vom 01.12.2026], und erst NACH dem
+        // Zug: Er soll kein Ende aufhalten. Scheitert er, bleibt eine Waise, und die ist
+        // harmlos - die Kasse kehrt nie wieder, und die Karte liest nur lebende Staedte.
         try {
             kosmetik.beendeStadt(stadt.kasse());
         } catch (RuntimeException | LinkageError fehler) {
-            schmuck = Optional.of(fehler);
+            return new Endeentscheid(Endebescheid.BEENDET, ende.stadt(), ende.erstattung(),
+                    ende.kasse(), Optional.of(fehler), Optional.empty());
         }
-        // DAS GELD, und die ERSTATTUNG ZUERST, dann die Kasse: Scheitert die Erstattung,
-        // liegt das Kassengeld noch unberuehrt auf dem Konto der Stadt und geht nicht
-        // verloren.
-        //
-        // MITGEFUEHRT wird, was schon angekommen ist [R3, R2-Fund 1]: Jeder Fehler auf
-        // der Kassenseite ist ein Teilfall, und der Spieler soll nur lesen, was AUSSTEHT -
-        // die Protokollzeile, wo das Kassengeld liegt. Jede Marke wird erst NACH dem
-        // Schritt umgestellt, den sie bezeugt.
-        boolean erstattungAngekommen = erstattung == 0L;
-        Kassengeld kassengeld = kassenstand == 0L ? Kassengeld.GUTGESCHRIEBEN
-                : Kassengeld.AUF_DEM_STADTKONTO;
-        try {
-            long zusammen = erstattung + kassenstand;
-            if (erstattung > 0L) {
-                kasse.gutschreiben(stadt.eigentuemer(), erstattung,
-                        Buchungsgrund.FREISTADT_AUFGEGEBEN);
-                erstattungAngekommen = true;
+        return ende;
+    }
+
+    private Endeentscheid beendeImZug(Parzelle stadt) {
+        if (fremdesGrundstueckIn(stadt)) {
+            return new Endeentscheid(Endebescheid.NOCH_BUERGER, Optional.of(stadt), 0L, 0L);
+        }
+        long erstattung = erstattungFuer(stadt);
+        // Das Guthaben der Stadtkasse geht MIT: Der Weg zu ihrem Konto fuehrt ueber die
+        // Stadtzeile - ohne sie kaeme niemand mehr daran.
+        long kassenstand = stadtkasse.stand(stadt);
+        // Die Grundstuecke des BESITZERS zuerst, der Fremdschluessel verlangt es. Fremde
+        // gibt es hier keine mehr.
+        if (grundstuecke != null) {
+            for (Grundstueck eigenes : grundstuecke.inStadt(stadt.id())) {
+                grundstuecke.entfernen(eigenes.id());
             }
-            if (kassenstand > 0L) {
-                if (!stadtkasse.abbuchen(stadt, kassenstand,
-                        Buchungsgrund.STADTKASSE_ABGEHOBEN)) {
-                    // Darf nicht vorkommen - der Stand ist gerade gelesen. Wenn doch, liegt
-                    // das Geld weiter auf dem Konto der Stadt, und dem Besitzer wird
-                    // NICHTS gutgeschrieben: Sonst haetten beide es.
-                    throw new IllegalStateException("Die Stadtkasse gab " + kassenstand
-                            + " Mark nicht her, obwohl sie eben so viel hatte - das Geld"
-                            + " liegt weiter auf ihrem Konto " + stadt.kasse());
-                }
-                kassengeld = Kassengeld.ABGEHOBEN;
-                kasse.gutschreiben(stadt.eigentuemer(), kassenstand,
-                        Buchungsgrund.STADTKASSE_AUSGEZAHLT);
-                // Hier ist alles angekommen; danach wirft nichts mehr, und die Marke wird
-                // nicht mehr gelesen.
-            }
-            if (zusammen == 0L) {
-                // Nichts zu zahlen ist kein Fehler: Bei erstattung-prozent 0 und leerer
-                // Kasse ist das der Normalfall.
-                return new Endeentscheid(Endebescheid.BEENDET, Optional.of(stadt),
-                        0L, 0L, schmuck, Optional.empty(), Optional.empty());
-            }
-        } catch (RuntimeException | LinkageError fehler) {
-            // DER GELDWEG hinter dem Punkt ohne Rueckkehr: Auch ein LinkageError wird
-            // GELD_HAENGT und kein Wurf - sonst laese der Spieler eine Fehlermeldung statt
-            // der Aufforderung, sich wegen seines Geldes an den Betreiber zu wenden. Der
-            // Fehler geht hinaus: Der Satz an den Spieler verspricht die Zeile im
-            // Protokoll, und schreiben kann sie nur der Befehl.
-            return new Endeentscheid(Endebescheid.GELD_HAENGT, Optional.of(stadt),
-                    erstattung, kassenstand, schmuck, Optional.of(new Zahlungsfehler(
-                            fehler, erstattungAngekommen, kassengeld)), Optional.empty());
+        }
+        if (!lager.entfernen(stadt.id())) {
+            // Ein ungewisser Versuch davor kann erst JETZT festgeschrieben sein: Gelesen
+            // wurde die Stadt noch, geloescht hat sie jener - und jener hat schon gezahlt.
+            return nichts(Endebescheid.KEINE_STADT);
+        }
+        if (erstattung > 0L) {
+            kasse.gutschreiben(stadt.eigentuemer(), erstattung,
+                    Buchungsgrund.FREISTADT_AUFGEGEBEN);
+        }
+        if (kassenstand > 0L) {
+            zahleAus(stadt, stadt.eigentuemer(), kassenstand);
         }
         return new Endeentscheid(Endebescheid.BEENDET, Optional.of(stadt), erstattung,
-                kassenstand, schmuck, Optional.empty(), Optional.empty());
+                kassenstand);
+    }
+
+    /** Vom Konto der Stadt zum Spieler - nur in einem {@link Zug}. */
+    private void zahleAus(Parzelle stadt, UUID spieler, long betrag) {
+        if (!stadtkasse.abbuchen(stadt, betrag, Buchungsgrund.STADTKASSE_ABGEHOBEN)) {
+            // Der Stand ist gerade gelesen. Sagt die Kasse trotzdem nein, nimmt der Wurf den
+            // ganzen Zug zurueck - sonst haette der Spieler Geld, das die Stadt noch hat.
+            throw new IllegalStateException("Die Stadtkasse gab " + betrag
+                    + " Mark nicht her: Konto " + stadt.kasse());
+        }
+        kasse.gutschreiben(spieler, betrag, Buchungsgrund.STADTKASSE_AUSGEZAHLT);
     }
 
     /**
@@ -1582,17 +1389,6 @@ public final class Freistadtbuch {
 
     private static Endeentscheid nichts(Endebescheid bescheid) {
         return new Endeentscheid(bescheid, Optional.empty(), 0L, 0L);
-    }
-
-    /**
-     * Ein Ende, das ein Wurf anhielt, bevor Geld floss - mit Schritt, Fehler und Folge fuer
-     * Satz und Protokoll [R3, R2-Fund 4; R5]. Verworfen wird die Ausnahme nicht mehr: Sonst
-     * stuende im Protokoll weder die Stadt noch der Fehlertyp, und eine halb entfernte
-     * Stadt fiele niemandem auf.
-     */
-    private static Endeentscheid gestoert(Optional<Parzelle> stadt, Stoerung stoerung) {
-        return new Endeentscheid(Endebescheid.GESTOERT, stadt, 0L, 0L, Optional.empty(),
-                Optional.empty(), Optional.of(stoerung));
     }
 
     // --- Teil E2: der Regeltext -----------------------------------------------
@@ -1711,8 +1507,11 @@ public final class Freistadtbuch {
         /** So viel liegt nicht in der Kasse. */
         ZU_WENIG,
 
-        /** Die Ablage oder die Kasse war stumm. */
-        GESTOERT
+        /** Eine Stoerung - abgehoben ist nichts. */
+        GESTOERT,
+
+        /** Ob es durchging, weiss niemand - beide Konten gehen aber zusammen. */
+        UNGEWISS
     }
 
     /**
@@ -1720,13 +1519,26 @@ public final class Freistadtbuch {
      *
      * @param stadt   die Stadt, um die es ging - bei KEINE_STADT leer
      * @param betrag  was BEWEGT wurde; bei jedem Bescheid ausser ABGEHOBEN eine 0
-     * @param stand   was NACHHER in der Kasse liegt. Zurueckgegeben und nicht vom
+     * @param stand   was NACHHER in der Kasse liegt - ausser bei UNGEWISS, da ist es der
+     *                Stand davor. Zurueckgegeben und nicht vom
      *                Aufrufer nachgefragt: Ein zweiter Blick in die Kasse koennte
      *                etwas anderes sehen, und der Satz an den Spieler wuerde dann eine
      *                Zahl nennen, die zu seiner Buchung nicht passt
+     * @param fehler  was warf - nur bei GESTOERT und UNGEWISS; der Befehl protokolliert es
      */
     public record Kassenentscheid(Kassenbescheid bescheid, Optional<Parzelle> stadt,
-                                  long betrag, long stand) {
+                                  long betrag, long stand, Optional<Throwable> fehler) {
+
+        public Kassenentscheid(Kassenbescheid bescheid, Optional<Parzelle> stadt,
+                               long betrag, long stand) {
+            this(bescheid, stadt, betrag, stand, Optional.empty());
+        }
+
+        private static Kassenentscheid geworfen(Kassenbescheid bescheid,
+                                                Optional<Parzelle> stadt, long stand,
+                                                Throwable fehler) {
+            return new Kassenentscheid(bescheid, stadt, 0L, stand, Optional.of(fehler));
+        }
     }
 
     /**
@@ -1737,13 +1549,8 @@ public final class Freistadtbuch {
      * einmal ein Mitbauer darf das - er wurde zum Bauen eingetragen, nicht zum
      * Wirtschaften.
      *
-     * <p><b>Die Reihenfolge ist ABBUCHEN, dann GUTSCHREIBEN</b>, und der Rueckweg ist
-     * hier anders als beim Grundstueckskauf WIRKLICH sicher: Scheitert die Gutschrift,
-     * hat der Spieler nichts bekommen - ein Zurueckschreiben an die Stadt kann also
-     * nicht dazu fuehren, dass beide Geld haben. Beim Kauf war genau das der Grund, auf
-     * den Rueckweg zu verzichten; hier ist er strikt besser als nichts, denn
-     * schlimmstenfalls scheitert er und das Geld ist weg - derselbe Zustand wie ohne
-     * ihn.
+     * <p>Abbuchen und Gutschreiben sind EIN {@link Zug}: Das Geld liegt danach auf genau
+     * einem der beiden Konten.
      *
      * @param betrag was abgehoben werden soll, ohne Vorzeichen
      */
@@ -1754,8 +1561,8 @@ public final class Freistadtbuch {
         try {
             stadt = stadtAn(welt, blockX, blockZ);
         } catch (RuntimeException fehler) {
-            return new Kassenentscheid(Kassenbescheid.GESTOERT, Optional.empty(), 0L,
-                    0L);
+            return Kassenentscheid.geworfen(Kassenbescheid.GESTOERT, Optional.empty(), 0L,
+                    fehler);
         }
         if (stadt.isEmpty()) {
             return new Kassenentscheid(Kassenbescheid.KEINE_STADT, Optional.empty(), 0L,
@@ -1766,7 +1573,7 @@ public final class Freistadtbuch {
         try {
             stand = stadtkasse.stand(hier);
         } catch (RuntimeException fehler) {
-            return new Kassenentscheid(Kassenbescheid.GESTOERT, stadt, 0L, 0L);
+            return Kassenentscheid.geworfen(Kassenbescheid.GESTOERT, stadt, 0L, fehler);
         }
         // DIE BESITZFRAGE NACH dem Stand, und das ist Absicht: Der Satz an einen
         // Fremden nennt den Namen der Stadt und ihren Besitzer, nicht ihr Guthaben -
@@ -1781,56 +1588,17 @@ public final class Freistadtbuch {
             return new Kassenentscheid(Kassenbescheid.ZU_WENIG, stadt, 0L, stand);
         }
         try {
-            if (!stadtkasse.abbuchen(hier, betrag,
-                    Buchungsgrund.STADTKASSE_ABGEHOBEN)) {
-                // Zwischen dem Lesen und dem Abbuchen hat sich der Stand geaendert.
-                // Nicht unmoeglich: Ein Grundstueckskauf in dieser Stadt zahlt ein, ein
-                // zweiter Befehl hebt ab. Die Antwort ist dieselbe wie oben.
-                return new Kassenentscheid(Kassenbescheid.ZU_WENIG, stadt, 0L,
-                        stadtkasse.stand(hier));
-            }
-        } catch (RuntimeException fehler) {
-            return new Kassenentscheid(Kassenbescheid.GESTOERT, stadt, 0L, stand);
-        }
-        try {
-            kasse.gutschreiben(spieler, betrag, Buchungsgrund.STADTKASSE_AUSGEZAHLT);
-        } catch (RuntimeException fehler) {
-            legeZurueck(hier, betrag, fehler);
-            return new Kassenentscheid(Kassenbescheid.GESTOERT, stadt, 0L, stand);
+            zug.fuehreAus(() -> {
+                zahleAus(hier, spieler, betrag);
+                return true;
+            });
+        } catch (Zug.Ungewiss fehler) {
+            return Kassenentscheid.geworfen(Kassenbescheid.UNGEWISS, stadt, stand, fehler);
+        } catch (RuntimeException | LinkageError fehler) {
+            return Kassenentscheid.geworfen(Kassenbescheid.GESTOERT, stadt, stand, fehler);
         }
         return new Kassenentscheid(Kassenbescheid.ABGEHOBEN, stadt, betrag,
                 stand - betrag);
-    }
-
-    /**
-     * Das Geld zurueck in die Stadtkasse, wenn die Gutschrift scheiterte.
-     *
-     * <p>Die Ausnahme wird an die urspruengliche GEHAENGT und nicht an ihre Stelle
-     * gesetzt - derselbe Grund wie bei {@link #erstatte}: Sonst stuende im Logbuch der
-     * zweite Fehler, und der erste waere weg.
-     */
-    private void legeZurueck(Parzelle stadt, long betrag, RuntimeException ursache) {
-        try {
-            stadtkasse.einzahlen(stadt, betrag, Buchungsgrund.STADTKASSE_ZURUECK);
-        } catch (RuntimeException auchDas) {
-            ursache.addSuppressed(auchDas);
-            throw ursache;
-        }
-    }
-
-    /**
-     * Das Geld zurueck, und zwar auch dann, wenn dabei etwas schiefgeht.
-     *
-     * <p>Die Ausnahme der Gutschrift wird an die urspruengliche GEHAENGT und nicht an
-     * ihre Stelle gesetzt. Sonst stuende im Logbuch der zweite Fehler, und der erste -
-     * der, der die Gruendung gekostet hat - waere weg.
-     */
-    private void erstatte(UUID spieler, long preis, RuntimeException ursache) {
-        try {
-            kasse.gutschreiben(spieler, preis, Buchungsgrund.FREISTADT_ERSTATTET);
-        } catch (RuntimeException auchDas) {
-            ursache.addSuppressed(auchDas);
-        }
     }
 
     /**
@@ -1911,8 +1679,8 @@ public final class Freistadtbuch {
             return Optional.empty();
         }
         if (grundstuecke != null) {
-            Optional<Grundstueck> darauf = grundstuecke.anZelle(welt,
-                    plan.zelleVon(blockX), plan.zelleVon(blockZ));
+            Optional<Grundstueck> darauf =
+                    grundstueckDieser(stadt.get(), welt, blockX, blockZ);
             if (darauf.isPresent()) {
                 return Optional.of(
                         new Einheit(ART_GRUNDSTUECK, darauf.get().id()));

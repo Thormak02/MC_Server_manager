@@ -763,7 +763,7 @@ class BildGleichTest {
                                 + " <betrag> · goldgeld <spieler> <betrag>"
                                 + " · besitz uebertragen <x> <z> <spieler>"
                                 + " · besitz freigeben <x> <z> bestaetigen"
-                                + " · altfurt sichern <bau>"),
+                                + " · altfurt sichern <bau> · chronik"),
                 new Zeile(BundSatz.PREIS_GRATIS, 1L, Einsatz.keine(),
                         "&#73bf96Die erste Parzelle ist gratis."),
                 // Der zweite Farbwechsel MITTEN im Satz nach der Schutzwache - und
@@ -1751,8 +1751,14 @@ class BildGleichTest {
                                 .mit("fehlt", "276.544 Mark"),
                         "&#d9564dEine Freistadt kostet 400.000 Mark - dir fehlen"
                                 + " 276.544 Mark."),
-                new Zeile(FreistadtSatz.GESTOERT, 1L, Einsatz.keine(), "&#d9564dDas Gruenden hat nicht geklappt - dein Geld ist zurueck."
-                        + " Versuch es noch einmal."),
+                new Zeile(FreistadtSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDas Gruenden hat nicht geklappt - es hat dich nichts gekostet."
+                                + " Versuch es noch einmal."),
+                new Zeile(FreistadtSatz.UNGEWISS, 1L, Einsatz.keine(),
+                        "&#d9564dOb deine Stadt gegruendet ist, liess sich gerade nicht"
+                                + " feststellen - sieh in einer Minute mit /freistadt nach.\n&#a5b4bfSteht sie"
+                                + " in der Liste, ist sie bezahlt. Fehlt sie, hat sie dich"
+                                + " nichts gekostet - versuch es noch einmal."),
                 new Zeile(FreistadtSatz.KEINE_WELT, 1L, Einsatz.keine(),
                         "&#d9564dDie Welt der Freistaedte fehlt - sag es dem Betreiber."),
 
@@ -1811,32 +1817,14 @@ class BildGleichTest {
                                 + " Grundstueck.\n&#a5b4bfKauf es zurueck, dann laesst sich"
                                 + " die Stadt aufloesen - sie verfaellt ohnehin nicht,"
                                 + " solange dort jemand wohnt."),
-                // [R3] Nur was AUSSTEHT - hier das Kassengeld, die Erstattung kam an.
-                new Zeile(FreistadtSatz.AUFGABE_GELD_HAENGT, 1L,
-                        Einsatz.von("stadt", "annastadt")
-                                .mit("ausstehend", "7.000 Mark"),
-                        "&#d9564dannastadt ist aufgeloest, aber die Auszahlung von 7.000"
-                                + " Mark ging nicht durch.\n&#a5b4bfSag es dem Betreiber -"
-                                + " der Betrag steht im Serverprotokoll."),
-                // [R3] Das Ende, das nicht durchging, BEVOR Geld floss - kein
-                // "nichts geschehen", denn die Grundstuecke koennen schon weg sein.
-                new Zeile(FreistadtSatz.AUFGABE_GESTOERT, 1L, Einsatz.keine(),
-                        "&#d9564dDie Stadt liess sich nicht vollstaendig aufloesen - Geld ist"
-                                + " dabei keines geflossen.\n&#a5b4bfVersuch es noch einmal."
-                                + " Klappt es wieder nicht, sag es dem Betreiber - was"
-                                + " geschah, steht im Serverprotokoll."),
-                // [R4] Dasselbe, bevor irgendetwas geschrieben war - hier stimmt "nichts
-                // geschehen".
                 new Zeile(FreistadtSatz.AUFGABE_GING_NICHT, 1L, Einsatz.keine(),
                         "&#d9564dDas ging gerade nicht - es ist nichts geschehen. Versuch es"
                                 + " noch einmal."),
-                // [R5] Die Stadtzeile warf - ob die Stadt weg ist, weiss niemand.
                 new Zeile(FreistadtSatz.AUFGABE_UNGEWISS, 1L, Einsatz.keine(),
-                        "&#d9564dOb die Stadt aufgeloest ist, liess sich nicht feststellen -"
-                                + " Geld ist keines geflossen.\n&#a5b4bfSteht sie noch, versuch"
-                                + " es noch einmal. Ist sie weg, sag es dem Betreiber: Dann"
-                                + " stehen Erstattung und Kassengeld aus, und die Betraege"
-                                + " stehen im Serverprotokoll."),
+                        "&#d9564dOb die Stadt aufgeloest ist, liess sich gerade nicht"
+                                + " feststellen - sieh in einer Minute mit /freistadt nach.\n&#a5b4bfSteht sie"
+                                + " noch in der Liste, ist nichts geschehen - versuch es noch"
+                                + " einmal. Fehlt sie, ist alles ausgezahlt."),
 
                 // DER VERFALL [Plan 16, Teil E5]. Die zwei Warnungen sind GEZAEHLT,
                 // also braucht jede zwei Zeilen: die Einzahl fuer den letzten Tag und
@@ -2122,6 +2110,11 @@ class BildGleichTest {
                                 .mit("rest", "1.500 Mark"),
                         "&#73bf961.000 Mark aus der Stadtkasse genommen.&#a5b4bf Es bleiben"
                                 + " &#edf1f31.500 Mark&#a5b4bf."),
+                new Zeile(FreistadtSatz.KASSE_UNGEWISS, 1L, Einsatz.keine(),
+                        "&#d9564dOb das Abheben geklappt hat, liess sich gerade nicht"
+                                + " feststellen - sieh in einer Minute mit /freistadt kasse"
+                                + " nach.\n&#a5b4bfSteht es dort mit der Uhrzeit von eben, hast"
+                                + " du das Geld. Fehlt es, liegt alles noch in der Kasse - versuch es noch einmal."),
                 new Zeile(FreistadtSatz.KASSE_ZU_WENIG, 1L,
                         Einsatz.von("stand", "500 Mark"),
                         "&#d9564dSo viel liegt nicht in der Kasse - darin sind &#edf1f3500 Mark"),
@@ -2612,6 +2605,179 @@ class BildGleichTest {
                         Einsatz.von("platz", 1L).mit("punkte", 120L)
                                 .mit("preis", "1.000 Mark"),
                         "&#73bf96Platz 1 im Angelwettbewerb mit 120 Punkten: &#c6a15b1.000 Mark"),
+                new Zeile(TerminSatz.KOPF, 1L, Einsatz.keine(),
+                        "&#c6a15bDie naechsten Termine"),
+                new Zeile(TerminSatz.LEER, 1L, Einsatz.keine(),
+                        "&#6e7a82Gerade steht nichts im Kalender."),
+                new Zeile(TerminSatz.ZEILE, 1L,
+                        Einsatz.von("nummer", "12").mit("zeit", "24.12. 19:00")
+                                .mit("titel", "Adventsbauen"),
+                        "&#a5b4bf  24.12. 19:00  &#edf1f3Adventsbauen&#a5b4bf  (Nr. 12)"),
+                new Zeile(TerminSatz.ZEILE_ABGESAGT, 1L,
+                        Einsatz.von("nummer", "12").mit("zeit", "24.12. 19:00")
+                                .mit("titel", "Adventsbauen"),
+                        "&#6e7a82  24.12. 19:00  Adventsbauen - abgesagt  (Nr. 12)"),
+                new Zeile(TerminSatz.FUSS, 1L, Einsatz.von("nummer", "12"),
+                        "&#6e7a82Mehr mit /termine zeigen 12 - anmelden mit /termine dabei"
+                                + " 12"),
+                new Zeile(TerminSatz.ZEIGEN_KOPF, 1L,
+                        Einsatz.von("nummer", "12").mit("zeit", "24.12. 19:00")
+                                .mit("bis", "24.12. 20:00").mit("titel", "Adventsbauen"),
+                        "&#c6a15bAdventsbauen &#a5b4bf24.12. 19:00 bis 24.12. 20:00  (Nr."
+                                + " 12)"),
+                new Zeile(TerminSatz.ZEIGEN_TEXT, 1L, Einsatz.von("text", "Thema Lebkuchenhaus"),
+                        "&#a5b4bfThema Lebkuchenhaus"),
+                new Zeile(TerminSatz.ZEIGEN_DABEI, 1L, Einsatz.von("anzahl", 1L),
+                        "&#a5b4bf1 Spieler ist dabei."),
+                new Zeile(TerminSatz.ZEIGEN_DABEI, 2L, Einsatz.von("anzahl", 2L),
+                        "&#a5b4bf2 Spieler sind dabei."),
+                new Zeile(TerminSatz.ZEIGEN_DABEI, 0L, Einsatz.von("anzahl", 0L),
+                        "&#a5b4bf0 Spieler sind dabei."),
+                new Zeile(TerminSatz.ZEIGEN_PREIS, 1L,
+                        Einsatz.von("spieler", "Anna").mit("preis", "2.000 Mark"),
+                        "&#a5b4bf  Anna gewann &#c6a15b2.000 Mark"),
+                new Zeile(TerminSatz.DABEI, 1L,
+                        Einsatz.von("zeit", "24.12. 19:00").mit("titel", "Adventsbauen"),
+                        "&#73bf96Du bist dabei: &#a5b4bfAdventsbauen, 24.12. 19:00"),
+                new Zeile(TerminSatz.SCHON_DABEI, 1L,
+                        Einsatz.von("zeit", "24.12. 19:00").mit("titel", "Adventsbauen"),
+                        "&#e3c57eDu bist schon angemeldet: Adventsbauen, 24.12. 19:00"),
+                new Zeile(TerminSatz.DOCH_NICHT, 1L, Einsatz.von("titel", "Adventsbauen"),
+                        "&#a5b4bfDu bist nicht mehr angemeldet: Adventsbauen"),
+                new Zeile(TerminSatz.NUR_SPIELER, 1L, Einsatz.keine(),
+                        "&#d9564dAnmelden kann sich nur ein Spieler."),
+                new Zeile(TerminSatz.DABEI_WETTBEWERB, 1L, Einsatz.keine(),
+                        "&#e3c57eDiesen Termin fuehrt der Server selbst. Mitmachen geht"
+                                + " mit /wettbewerb anmelden."),
+                new Zeile(TerminSatz.LEITEN_HINWEIS, 1L, Einsatz.keine(),
+                        "&#e3c57eSo legst du einen Termin an und aenderst"
+                                + " ihn:\n&#a5b4bf/termine neu 24.12. 19:00"
+                                + " Adventsbauen\n&#a5b4bf/termine beschreiben 12 Treffpunkt am"
+                                + " Markt\n&#a5b4bf/termine dauer 12 2h\n&#a5b4bf/termine verschieben"
+                                + " 12 25.12. 20:00\n&#a5b4bf/termine absagen 12"),
+                new Zeile(TerminSatz.PREIS_HINWEIS, 1L, Einsatz.keine(),
+                        "&#e3c57e/termine preis 12 Steve 2000 zahlt 2.000 Mark an Steve."),
+                new Zeile(TerminSatz.ENTFERNEN_HINWEIS, 1L, Einsatz.keine(),
+                        "&#e3c57e/termine entfernen 12 nimmt einen Termin samt Text und"
+                                + " Gewinnern ganz weg."),
+                new Zeile(TerminSatz.ANGELEGT, 1L,
+                        Einsatz.von("nummer", "12").mit("zeit", "24.12. 19:00")
+                                .mit("bis", "24.12. 20:00").mit("titel", "Adventsbauen"),
+                        "&#73bf96Angelegt: &#a5b4bfAdventsbauen, 24.12. 19:00 bis 24.12."
+                                + " 20:00  (Nr. 12)"),
+                new Zeile(TerminSatz.GEAENDERT, 1L,
+                        Einsatz.von("nummer", "12").mit("zeit", "24.12. 19:00")
+                                .mit("bis", "24.12. 20:00").mit("titel", "Adventsbauen"),
+                        "&#73bf96Geaendert: &#a5b4bfAdventsbauen, 24.12. 19:00 bis 24.12."
+                                + " 20:00  (Nr. 12)"),
+                new Zeile(TerminSatz.ABGESAGT, 1L,
+                        Einsatz.von("nummer", "12").mit("zeit", "24.12. 19:00")
+                                .mit("titel", "Adventsbauen"),
+                        "&#e3c57eAbgesagt ist: Adventsbauen, 24.12. 19:00  (Nr. 12)"),
+                new Zeile(TerminSatz.ENTFERNT, 1L, Einsatz.von("nummer", "12"),
+                        "&#73bf96Termin Nr. 12 ist entfernt."),
+                new Zeile(TerminSatz.ANGABE_TAG, 1L, Einsatz.keine(),
+                        "&#d9564dWelcher Tag? Schreib heute, morgen, 24.12. oder"
+                                + " 24.12.2027."),
+                new Zeile(TerminSatz.ANGABE_UHRZEIT, 1L, Einsatz.keine(),
+                        "&#d9564dNach dem Tag kommt die Uhrzeit, etwa 19:00."),
+                new Zeile(TerminSatz.VERGANGEN, 1L, Einsatz.keine(),
+                        "&#d9564dDieser Zeitpunkt ist schon vorbei."),
+                new Zeile(TerminSatz.ZU_WEIT, 1L, Einsatz.keine(),
+                        "&#d9564dSo weit voraus geht es nicht - hoechstens ein Jahr."),
+                new Zeile(TerminSatz.OHNE_TITEL, 1L, Einsatz.keine(),
+                        "&#d9564dNach der Uhrzeit fehlt noch der Titel."),
+                new Zeile(TerminSatz.TEXT_UNBRAUCHBAR, 1L,
+                        Einsatz.von("titellaenge", 48L).mit("textlaenge", 256L),
+                        "&#d9564dDas passt nicht: Ein Titel hat hoechstens 48 Zeichen,"
+                                + " eine Beschreibung 256, beide ohne Sonderzeichen, die man nicht"
+                                + " sieht."),
+                new Zeile(TerminSatz.DAUER_UNBRAUCHBAR, 1L, Einsatz.keine(),
+                        "&#d9564dDie Dauer steht da wie 90m, 2h oder 3d - hoechstens 14"
+                                + " Tage."),
+                new Zeile(TerminSatz.ZU_VIELE, 1L, Einsatz.von("grenze", 1L),
+                        "&#d9564dIm Kalender ist nur Platz fuer 1 Termin."),
+                new Zeile(TerminSatz.ZU_VIELE, 2L, Einsatz.von("grenze", 2L),
+                        "&#d9564dIm Kalender ist nur Platz fuer 2 Termine."),
+                new Zeile(TerminSatz.ZU_VIELE, 0L, Einsatz.von("grenze", 0L),
+                        "&#d9564dIm Kalender ist nur Platz fuer 0 Termine."),
+                new Zeile(TerminSatz.UNBEKANNT, 1L, Einsatz.von("nummer", "12"),
+                        "&#d9564dEinen Termin Nr. 12 gibt es nicht."),
+                new Zeile(TerminSatz.SCHON_BEGONNEN, 1L, Einsatz.von("nummer", "12"),
+                        "&#d9564dTermin Nr. 12 hat schon begonnen. Absagen und verschieben"
+                                + " geht nur vorher."),
+                new Zeile(TerminSatz.VORBEI, 1L, Einsatz.von("nummer", "12"),
+                        "&#d9564dTermin Nr. 12 ist schon vorbei."),
+                new Zeile(TerminSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDer Kalender antwortet gerade nicht - versuch es gleich"
+                                + " noch einmal."),
+                new Zeile(TerminSatz.ANSAGE, 1L,
+                        Einsatz.von("minuten", 1L).mit("nummer", "12")
+                                .mit("titel", "Adventsbauen"),
+                        "&#c6a15bAdventsbauen &#a5b4bfbeginnt in 1 Minute - /termine"
+                                + " zeigen 12"),
+                new Zeile(TerminSatz.ANSAGE, 2L,
+                        Einsatz.von("minuten", 2L).mit("nummer", "12")
+                                .mit("titel", "Adventsbauen"),
+                        "&#c6a15bAdventsbauen &#a5b4bfbeginnt in 2 Minuten - /termine"
+                                + " zeigen 12"),
+                new Zeile(TerminSatz.ANSAGE, 0L,
+                        Einsatz.von("minuten", 0L).mit("nummer", "12")
+                                .mit("titel", "Adventsbauen"),
+                        "&#c6a15bAdventsbauen &#a5b4bfbeginnt in 0 Minuten - /termine"
+                                + " zeigen 12"),
+                new Zeile(TerminSatz.ANSAGE_BEGINN, 1L,
+                        Einsatz.von("nummer", "12").mit("titel", "Adventsbauen"),
+                        "&#c6a15bAdventsbauen &#a5b4bfbeginnt jetzt - /termine zeigen 12"),
+                new Zeile(TerminSatz.BEITRITT, 1L,
+                        Einsatz.von("nummer", "12").mit("zeit", "24.12. 19:00")
+                                .mit("titel", "Adventsbauen"),
+                        "&#c6a15bAdventsbauen &#a5b4bfbeginnt 24.12. 19:00 - /termine"
+                                + " zeigen 12"),
+                new Zeile(TerminSatz.PREIS_ANSAGE, 1L,
+                        Einsatz.von("spieler", "Anna").mit("preis", "2.000 Mark")
+                                .mit("titel", "Adventsbauen"),
+                        "&#c6a15bAdventsbauen: &#edf1f3Anna&#c6a15b &#a5b4bfgewinnt"
+                                + " &#c6a15b2.000 Mark"),
+                new Zeile(TerminSatz.PREIS_AUS, 1L, Einsatz.keine(),
+                        "&#e3c57ePreise sind ausgeschaltet - in der config.yml steht"
+                                + " kalender.preisgeld-je-tag auf 0."),
+                new Zeile(TerminSatz.PREIS_SELBST, 1L, Einsatz.keine(),
+                        "&#d9564dDir selbst kannst du keinen Preis geben."),
+                new Zeile(TerminSatz.PREIS_WER, 1L, Einsatz.von("name", "Stewe"),
+                        "&#d9564dStewe hat hier noch nie gespielt."),
+                new Zeile(TerminSatz.PREIS_FRIST, 1L, Einsatz.keine(),
+                        "&#d9564dPreise gibt es vom Beginn bis einen Tag nach dem Ende."),
+                new Zeile(TerminSatz.PREIS_DECKEL, 1L, Einsatz.von("rest", "500 Mark"),
+                        "&#d9564dSo viel Preisgeld ist heute nicht mehr da - es bleiben"
+                                + " 500 Mark."),
+                new Zeile(TerminSatz.PREIS_UNGEWISS, 1L, Einsatz.von("nummer", "12"),
+                        "&#d9564dOb der Preis gebucht ist, steht nicht fest. Sieh in einer"
+                                + " Minute mit /termine zeigen 12 nach, bevor du es noch einmal"
+                                + " versuchst."),
+                new Zeile(ChronikSatz.KOPF, 1L,
+                        Einsatz.von("seite", 1L).mit("seiten", 3L),
+                        "&#c6a15bChronik &#a5b4bfSeite 1 von 3"),
+                new Zeile(ChronikSatz.ZEILE, 1L,
+                        Einsatz.von("nummer", "12").mit("zeit", "24.12.2026")
+                                .mit("art", "Termin").mit("name", "Adventsbauen"),
+                        "&#a5b4bf  24.12.2026  Termin: &#edf1f3Adventsbauen&#a5b4bf  (Nr. 12)"),
+                new Zeile(ChronikSatz.FUSS, 1L, Einsatz.von("nummer", "12"),
+                        "&#6e7a82Blaettern mit /freimarken chronik 2 - eine Zeile entfernen"
+                                + " mit /freimarken chronik entfernen 12"),
+                new Zeile(ChronikSatz.LEER, 1L, Einsatz.keine(),
+                        "&#6e7a82In der Chronik steht noch nichts."),
+                new Zeile(ChronikSatz.ENTFERNT, 1L, Einsatz.von("nummer", "12"),
+                        "&#73bf96Zeile Nr. 12 ist aus der Chronik entfernt."),
+                new Zeile(ChronikSatz.UNBEKANNT, 1L, Einsatz.von("nummer", "12"),
+                        "&#d9564dEine Zeile Nr. 12 gibt es in der Chronik nicht."),
+                new Zeile(ChronikSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDie Chronik antwortet gerade nicht - versuch es gleich noch"
+                                + " einmal."),
+                new Zeile(MenueSatz.TERMINE_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bTermine"),
+                new Zeile(MenueSatz.TERMINE_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfWas geplant ist, und wann"),
                 new Zeile(HilfeSatz.GRUPPE_SPIELE, 1L, Einsatz.keine(),
                         "&#edf1f3Kleine Spiele in Altfurt"),
                 new Zeile(HilfeSatz.KOPF, 1L, Einsatz.keine(),
@@ -3224,6 +3390,87 @@ class BildGleichTest {
                 // Ein Code im Chat (Punkt 33) - das Bild aus einem roten Lauf.
                 new Zeile(GutscheinSatz.IM_CHAT, 1L, Einsatz.keine(),
                         "&#d9564dDeine Nachricht ist nicht gesendet - darin steht etwas, das aussieht wie ein Gutscheincode, und den haetten andere gelesen. Einloesen geht mit /gutschein <code>."),
+                // Der direkte Handel (Plan 7.3). Betraege kommen als fertige Worte herein.
+                new Zeile(HandelSatz.GEBRAUCH, 1L, Einsatz.keine(),
+                        "&#a5b4bf/handel und der Name des Spielers."),
+                new Zeile(HandelSatz.GESCHLOSSEN, 1L, Einsatz.keine(),
+                        "&#d9564dDer direkte Handel ist gerade geschlossen."),
+                new Zeile(HandelSatz.NICHT_DA, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna ist nicht da."),
+                new Zeile(HandelSatz.MIT_DIR, 1L, Einsatz.keine(),
+                        "&#d9564dMit dir selbst kannst du nicht handeln."),
+                new Zeile(HandelSatz.ZU_WEIT, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna ist zu weit weg oder gerade gestorben."),
+                new Zeile(HandelSatz.BESCHAEFTIGT, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna handelt gerade."),
+                new Zeile(HandelSatz.HAENDE_VOLL, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna hat gerade die Haende voll. Versuch es gleich noch einmal."),
+                new Zeile(HandelSatz.UNSICHTBAR, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna sieht dich gerade nicht und koennte nicht annehmen."),
+                new Zeile(HandelSatz.STEHT_NOCH, 1L, Einsatz.von("name", "Anna"),
+                        "&#a5b4bfDeine Anfrage an Anna steht noch."),
+                new Zeile(HandelSatz.GEFRAGT, 1L, Einsatz.von("name", "Anna")
+                        .mit("sekunden", 60L),
+                        "&#73bf96Du hast Anna gefragt. Die Anfrage gilt 60 Sekunden."),
+                new Zeile(HandelSatz.MOECHTE_HANDELN, 1L, Einsatz.von("name", "Anna"),
+                        "&#c6a15bAnna moechte mit dir handeln.&#a5b4bf Annehmen: /handel Anna"),
+                new Zeile(HandelSatz.VOLLZOGEN, 1L, Einsatz.keine(),
+                        "&#73bf96Der Handel ist abgeschlossen."),
+                new Zeile(HandelSatz.ABGEBROCHEN, 1L, Einsatz.keine(),
+                        "&#a5b4bfDer Handel ist abgebrochen. Es hat nichts den Besitzer gewechselt."),
+                new Zeile(HandelSatz.AUSEINANDER, 1L, Einsatz.keine(),
+                        "&#d9564dIhr seid nicht mehr beisammen. Der Handel ist abgebrochen, es hat nichts den Besitzer gewechselt."),
+                new Zeile(HandelSatz.ABGESCHALTET, 1L, Einsatz.keine(),
+                        "&#d9564dDer Handel ist abgebrochen: Gehandelt wird gerade nicht. Es hat nichts den Besitzer gewechselt."),
+                new Zeile(HandelSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDas hat gerade nicht geklappt. Der Handel ist abgebrochen, es hat nichts den Besitzer gewechselt."),
+                new Zeile(HandelSatz.UNGEWISS, 1L, Einsatz.keine(),
+                        "&#d9564dDas hat gerade nicht geklappt. Die Gegenstaende sind noch bei euch. Ist schon Geld gebucht, kommt es von selbst zurueck, sobald die Stoerung vorbei ist."),
+                new Zeile(HandelSatz.WARE_FEHLT, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna hat einen angebotenen Gegenstand nicht mehr. Seht es euch noch einmal an."),
+                new Zeile(HandelSatz.KEIN_PLATZ, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dBei Anna passt es nicht in den Rucksack."),
+                new Zeile(HandelSatz.ZU_WENIG_MARK, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dDas Guthaben von Anna reicht nicht."),
+                new Zeile(HandelSatz.TITEL, 1L, Einsatz.von("name", "Anna"),
+                        "&#c6a15bHandel mit Anna"),
+                new Zeile(HandelSatz.TRENNER, 1L, Einsatz.von("name", "Anna"),
+                        "&#6e7a82Links gibst du, rechts gibt Anna"),
+                new Zeile(HandelSatz.ANBIETEN, 1L, Einsatz.keine(),
+                        "&#6e7a82Klick im Rucksack: links der ganze Stapel, rechts ein Stueck"),
+                new Zeile(HandelSatz.ZURUECKNEHMEN, 1L, Einsatz.keine(),
+                        "&#6e7a82Ein Klick auf dein Angebot nimmt es zurueck"),
+                new Zeile(HandelSatz.TASTE, 1L, Einsatz.von("betrag", "100 Mark"),
+                        "&#c6a15b100 Mark"),
+                new Zeile(HandelSatz.TASTE_HINWEIS, 1L, Einsatz.keine(),
+                        "&#6e7a82Linksklick legt dazu, Rechtsklick nimmt weg"),
+                new Zeile(HandelSatz.TASTE_GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dGeld geht gerade nicht"),
+                new Zeile(HandelSatz.MEIN_GELD, 1L, Einsatz.von("betrag", "100 Mark")
+                        .mit("netto", "97 Mark"),
+                        "&#a5b4bfDu gibst &#c6a15b100 Mark&#6e7a82 - davon kommen 97 Mark an"),
+                new Zeile(HandelSatz.SEIN_GELD, 1L, Einsatz.von("name", "Anna")
+                        .mit("betrag", "100 Mark").mit("netto", "97 Mark"),
+                        "&#a5b4bfAnna gibt &#c6a15b100 Mark&#6e7a82 - du bekommst 97 Mark"),
+                new Zeile(HandelSatz.LEER, 1L, Einsatz.keine(),
+                        "&#6e7a82Noch bietet keiner etwas"),
+                new Zeile(HandelSatz.WARTEN, 1L, Einsatz.keine(),
+                        "&#6e7a82Kurz warten - sieh dir beide Seiten an"),
+                new Zeile(HandelSatz.BESTAETIGEN, 1L, Einsatz.keine(),
+                        "&#73bf96Bestaetigen"),
+                new Zeile(HandelSatz.BESTAETIGEN_NICHTS, 1L, Einsatz.keine(),
+                        "&#d9564dVerschenken - du bekommst NICHTS"),
+                new Zeile(HandelSatz.BESTAETIGT, 1L, Einsatz.keine(),
+                        "&#73bf96Du hast bestaetigt"),
+                new Zeile(HandelSatz.SUMME, 1L, Einsatz.von("netto", "97 Mark")
+                        .mit("betrag", "0 Mark"),
+                        "&#a5b4bfGeld: Du bekommst &#c6a15b97 Mark&#a5b4bf, du gibst &#c6a15b0 Mark"),
+                new Zeile(HandelSatz.ER_WARTET, 1L, Einsatz.von("name", "Anna"),
+                        "&#6e7a82Anna hat noch nicht bestaetigt"),
+                new Zeile(HandelSatz.ER_BESTAETIGT, 1L, Einsatz.von("name", "Anna"),
+                        "&#73bf96Anna hat bestaetigt"),
+                new Zeile(HandelSatz.ABBRECHEN, 1L, Einsatz.keine(),
+                        "&#d9564dAbbrechen"),
                 // Die Kosmetik im Muenzhaus [Plan 15 Zeile 18a]. Namen, Art und Stadt
                 // kommen als fertige Worte herein, Preise und Staende ueber
                 // sprache.goldmark. Kein Satz ZAEHLT. Die Bilder stammen aus einem roten

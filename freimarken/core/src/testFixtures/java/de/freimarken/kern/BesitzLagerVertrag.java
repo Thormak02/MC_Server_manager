@@ -1099,7 +1099,7 @@ public abstract class BesitzLagerVertrag {
     void entfernen() {
         BesitzLager lager = lager();
         Parzelle parzelle = lager.anlegen(WELT, 9, 9, anna, 0L);
-        lager.entfernen(parzelle.id());
+        assertTrue(lager.entfernen(parzelle.id()), "es gab sie");
 
         assertTrue(lager.finde(WELT, 9, 9).isEmpty());
         assertEquals(0, lager.anzahlVon(WELT, anna));
@@ -1223,8 +1223,8 @@ public abstract class BesitzLagerVertrag {
     }
 
     @Test
-    @DisplayName("Eine unbekannte Nummer zu entfernen ist kein Fehler")
+    @DisplayName("Eine unbekannte Nummer zu entfernen ist kein Fehler - aber es wird gesagt")
     void entfernenVonNichts() {
-        lager().entfernen(999_999L);
+        assertFalse(lager().entfernen(999_999L));
     }
 }

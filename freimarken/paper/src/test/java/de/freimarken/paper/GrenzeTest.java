@@ -378,6 +378,7 @@ class GrenzeTest {
             // entstehen im Takt und nicht auf einen Befehl. Beide haben EINE
             // Sendestelle.
             "WettbewerbBefehle.java", "Wettbewerbswache.java",
+            "TerminBefehle.java", "Terminwache.java", "ChronikBefehle.java",
             // Schritt 16a Teil A: /team - EINE Sendestelle, wie /werder, /wolke und
             // /lotterie. Jeder der fuenf Zweige geht durch sende(), auch die
             // Absagen.
@@ -627,6 +628,9 @@ class GrenzeTest {
             Map.entry("LotterieBefehle.java", 1),
             Map.entry("WettbewerbBefehle.java", 1),
             Map.entry("Wettbewerbswache.java", 1),
+            Map.entry("TerminBefehle.java", 1),
+            Map.entry("Terminwache.java", 1),
+            Map.entry("ChronikBefehle.java", 1),
             Map.entry("TeamBefehle.java", 1),
             Map.entry("MeldeBefehle.java", 1),
             Map.entry("MeldungBefehle.java", 1),
@@ -1244,6 +1248,8 @@ class GrenzeTest {
             "BEFEHL_TPDENY -> WORT",
             "BEFEHL_BERUF -> WORT",
             "BEFEHL_MARKT -> WORT",
+            "BEFEHL_HANDEL -> WORT",
+            "BEFEHL_TERMINE -> WORT",
             "BEFEHL_LADEN -> WORT",
             "BEFEHL_FREISTADT -> WORT",
             "BEFEHL_SHOP -> WORT",
@@ -3267,7 +3273,8 @@ class GrenzeTest {
         // Karte) - genau die Lage, gegen die diese Probe steht. Fehlt er im Aufruf von
         // new Spielzeitwache( oder kommt sein Bau hinter richteSpielzeitEin, wird sie rot.
         assertEquals(List.of("blockraeumung", "truhenlauf", "besuchslauf",
-                        "verfallslauf", "ladengebuehrlauf", "kartenlauf"), geprueft,
+                        "verfallslauf", "ladengebuehrlauf", "kartenlauf",
+                        "handelsklaerung"), geprueft,
                 "GEPRUEFT werden muessen alle Mitfahrer, die aus einer eigenen"
                         + " richte-Methode kommen. Diese Liste steht hier, damit ein Lauf"
                         + " ohne Messung nicht gruen meldet: Fiele die Erkennung aus,"
@@ -6470,6 +6477,8 @@ class GrenzeTest {
                 // greedyString - beide unter demselben Riegel.
                 Map.entry("GutscheinBefehle",
                         "gutschein()>ARGUMENT; gutschein()>ARGUMENT>CODE"),
+                Map.entry("HandelBefehle",
+                        "handel()>\"handel\"; handel()>\"handel\">\"spieler\""),
                 Map.entry("WarpBefehle",
                         "warp()>\"warp\"; warp()>\"warp\">\"freistadt\"; "
                                 + "warp()>\"warp\">\"freistadt\">\"stadt\"; "
@@ -6479,6 +6488,26 @@ class GrenzeTest {
                                 + "werder()>ARGUMENT>\"liste\"; "
                                 + "werder()>ARGUMENT>ARGUMENT_HAFEN; "
                                 + "werder()>ARGUMENT>ARGUMENT_HAFEN>\"nehmen\""),
+                Map.entry("ChronikBefehle",
+                        "chronik()>\"chronik\"; chronik()>\"chronik\">\"entfernen\"; "
+                                + "chronik()>\"chronik\">\"entfernen\">\"nummer\"; "
+                                + "chronik()>\"chronik\">\"seite\""),
+                Map.entry("TerminBefehle",
+                        "nummerArgument()>\"nummer\"; "
+                                + "termine()>ARGUMENT; "
+                                + "termine()>ARGUMENT>\"absagen\"; "
+                                + "termine()>ARGUMENT>\"beschreiben\"; "
+                                + "termine()>ARGUMENT>\"dabei\"; "
+                                + "termine()>ARGUMENT>\"dauer\"; "
+                                + "termine()>ARGUMENT>\"doch-nicht\"; "
+                                + "termine()>ARGUMENT>\"entfernen\"; "
+                                + "termine()>ARGUMENT>\"neu\"; "
+                                + "termine()>ARGUMENT>\"preis\"; "
+                                + "termine()>ARGUMENT>\"preis\">\"spieler\"; "
+                                + "termine()>ARGUMENT>\"preis\">\"spieler\">\"mark\"; "
+                                + "termine()>ARGUMENT>\"verschieben\"; "
+                                + "termine()>ARGUMENT>\"zeigen\"; "
+                                + "textArgument()>\"text\""),
                 Map.entry("WettbewerbBefehle",
                         "wettbewerb()>ARGUMENT; "
                                 + "wettbewerb()>ARGUMENT>ANMELDEN"),
@@ -6746,6 +6775,10 @@ class GrenzeTest {
                 Map.entry("GutscheinBefehle",
                         "gutschein()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
+                // Ohne Recht, wie /mark: Den Handel beschraenkt nichts (Plan 7.1).
+                Map.entry("HandelBefehle",
+                        "handel()>\"handel\"=quelle -> q"
+                                + "uelle.getExecutor() instanceof Player"),
                 Map.entry("WarpBefehle",
                         "warp()>\"warp\"=quelle -> q"
                                 + "uelle.getExecutor() instanceof Player && q"
@@ -6758,6 +6791,26 @@ class GrenzeTest {
                                 + "elle -> q"
                                 + "uelle.getSender().hasPermission(RECHT_NEHMEN"
                                 + ")"),
+                Map.entry("ChronikBefehle",
+                        "chronik()>\"chronik\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(BundBefehle.RECHT_VERWALTEN)"),
+                Map.entry("TerminBefehle",
+                        "termine()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT); "
+                                + "termine()>ARGUMENT>\"absagen\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_LEITEN); "
+                                + "termine()>ARGUMENT>\"beschreiben\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_LEITEN); "
+                                + "termine()>ARGUMENT>\"dauer\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_LEITEN); "
+                                + "termine()>ARGUMENT>\"entfernen\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(BundBefehle.RECHT_VERWALTEN); "
+                                + "termine()>ARGUMENT>\"neu\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_LEITEN); "
+                                + "termine()>ARGUMENT>\"preis\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_PREIS); "
+                                + "termine()>ARGUMENT>\"verschieben\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_LEITEN)"),
                 Map.entry("WettbewerbBefehle",
                         "wettbewerb()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
@@ -6879,6 +6932,9 @@ class GrenzeTest {
             "StrafBefehle.RECHT_BANNLISTE=freimarken.bannliste",
             "TeamBefehle.RECHT=freimarken.team",
             "TeamBefehle.RECHT_VERGEBEN=freimarken.team.vergeben",
+            "TerminBefehle.RECHT=freimarken.termine",
+            "TerminBefehle.RECHT_LEITEN=freimarken.termine.leiten",
+            "TerminBefehle.RECHT_PREIS=freimarken.termine.preis",
             "VerknuepfBefehle.RECHT=freimarken.verknuepfen",
             "WarpBefehle.RECHT_REISEN=freimarken.reisen",
             "WerderBefehle.RECHT=freimarken.werder",
@@ -7007,6 +7063,9 @@ class GrenzeTest {
             "freimarken.strafen.team=op",
             "freimarken.team.vergeben=op",
             "freimarken.team=op",
+            "freimarken.termine.leiten=op",
+            "freimarken.termine.preis=op",
+            "freimarken.termine=true",
             "freimarken.tpa=true",
             // Schritt 17: true mit Absicht - die Spielerseite ist fuer jeden Spieler,
             // und der Code betrifft nur das eigene Konto.
@@ -7099,6 +7158,7 @@ class GrenzeTest {
             "freimarken()",
             "freistadt()",
             "gutschein()",
+            "handel()",
             "hilfe()",
             "laden()",
             "lotterie()",
@@ -7114,6 +7174,7 @@ class GrenzeTest {
             "shop()",
             "strafe()",
             "team()",
+            "termine()",
             "tpa()",
             "tpaccept()",
             "tpahere()",
@@ -7325,11 +7386,35 @@ class GrenzeTest {
         assertTrue(buchbau.find(), "das Plugin baut kein Freistadtbuch mehr - dann prueft"
                 + " diese Tafel nichts");
         String argumente = buchbau.group(1).replaceAll("\\s+", " ").trim();
-        assertTrue(argumente.endsWith(", kosmetikablage"),
-                "das Freistadtbuch bekommt nicht die Kosmetikablage des Plugins: "
+        assertTrue(argumente.endsWith(", kosmetikablage, zug"),
+                "das Freistadtbuch bekommt nicht Kosmetikablage und Zug des Plugins: "
                         + argumente);
         assertFalse(buchbau.find(), "ein zweites Freistadtbuch im Plugin - welches"
                 + " raeumt den Schmuck?");
+    }
+
+    @Test
+    @DisplayName("31ex - der Zug leert nach einem Wurf GENAU die Zwischenspeicher, aus denen das Plugin liest")
+    void zugLeertDieBenutztenZwischenspeicher() {
+        // Bekaeme er zwei neue, leerte er die falschen: Die Datenbank naehme den Zug zurueck,
+        // und der Bauschutz fragte weiter Zeilen, die es nie gab. Keine Probe saehe es - jede
+        // baut ihren Zug selbst.
+        String ablage = koerper(plugintext(), "private boolean richteAblageEin(")
+                .replaceAll("\\s+", " ");
+        int verbunden = ablage.indexOf("datenbank.migriere();");
+        int fluechtig = ablage.indexOf("zug = new Speicherzug();");
+        int maria = ablage.indexOf("zug = new Datenbankzug(datenbank, besitz,"
+                + " grundstuecksablage);");
+        assertTrue(0 <= fluechtig && fluechtig < verbunden && verbunden < maria,
+                "jede Betriebsart braucht ihren Zug");
+        assertTrue(ablage.contains("lager = besitz;"), "besitz ist nicht das Lager des Plugins");
+        assertTrue(ablage.lastIndexOf(" grundstuecksablage = ") < maria,
+                "der Zug bekaeme die Grundstuecke von vorher");
+        for (String feld : List.of("lager", "grundstuecksablage", "zug")) {
+            assertEquals(2, java.util.regex.Pattern.compile("\\b" + feld + "\\s*=(?!=)")
+                    .matcher(plugintext()).results().count(), feld + ": eine Zuweisung je"
+                    + " Betriebsart - eine dritte liefe am Zug vorbei");
+        }
     }
 
     @Test
@@ -7978,5 +8063,113 @@ class GrenzeTest {
                         + " LinkageError faengt");
         assertTrue(ende.indexOf("datenbank.close()") > abFang,
                 "die Karte wird erst NACH dem Schliessen der Datenbank abgemeldet");
+    }
+
+    @Test
+    @DisplayName("31ey - in den Handelsklassen wird kein Gegenstand veraendert, keiner von Bukkit verteilt und keine Wanduhr gefragt")
+    void handelVeraendertKeinenGegenstand() {
+        // Was Bukkit aus einem Rucksack gibt, ist der echte Gegenstand. Gesetzt wird genau das
+        // Gerechnete; eine zweite Verteilung daneben koennte anders rechnen.
+        // Und die Zeit kommt herein: Nach einem Haenger waere die Sperre nach der Wanduhr
+        // vorbei, bevor der andere die Aenderung sieht.
+        var dateien = Quellen.alle().stream()
+                .filter(datei -> datei.getFileName().toString().startsWith("Handel"))
+                .toList();
+        assertEquals(12, dateien.size(), "die Handelsklassen: " + dateien);
+        var treffer = new java.util.TreeSet<String>();
+        for (var datei : dateien) {
+            for (String tat : List.of("setAmount(", "addItem(", "removeItem(", ".subtract(",
+                    ".add(1", "setItemMeta(", "editMeta(", "nanoTime", "currentTimeMillis",
+                    "Instant", "Clock")) {
+                if (Quellen.text(datei).contains(tat)) {
+                    treffer.add(datei.getFileName() + " " + tat);
+                }
+            }
+        }
+        assertEquals(Set.of(), treffer);
+    }
+
+    @Test
+    @DisplayName("31ez - der direkte Handel ist verdrahtet: Wache, EINE Kasse, Abschalten")
+    void handelIstVerdrahtet() {
+        String plugin = plugintext();
+        String bau = String.join(" ", methodentext("richteHandelEin").split("\\s+"));
+        // Ohne die Wache waeren die Kopien im Fenster Gegenstaende zum Mitnehmen.
+        assertTrue(bau.contains("registerEvents(new Handelswache(handelsfenster, vollzug,"
+                + " anfragen, spaeter, takte), this)"), bau);
+        // EINE Uhr aus gelaufenen Takten fuer Fenster, Befehl, Uebergabe und Wache.
+        assertTrue(bau.contains("LongSupplier takte = () -> TimeUnit.MILLISECONDS.toNanos(50L"
+                + " * getServer().getCurrentTick());"), bau);
+        assertEquals(4, Quellen.zaehle(bau, ", takte)") + Quellen.zaehle(bau, ", takte, "), bau);
+        assertFalse(bau.contains("nanoTime"), bau);
+        // In der Kasse steht der offene Fall: Uebergabe, Takt und Abschalten sehen denselben.
+        // Gemerkt wird er nur, wo auch das Geld einen Neustart uebersteht.
+        assertEquals(2, Quellen.zaehle(plugin, "new Handelskasse("));
+        assertTrue(bau.contains("Handelskasse handelskasse = datenbank == null ? new"
+                + " Handelskasse(kasse, zug, Handelskasse.Merker.keiner(), Optional.empty())"
+                + " : new Handelskasse(kasse, zug, datei, datei.lies());"), bau);
+        assertTrue(bau.contains("handelsklaerung.imTakt();"), bau);
+        assertTrue(bau.contains("new Handelsklaerung(handelskasse,"), bau);
+        assertTrue(bau.contains("handelskasse, handelsklaerung, handelsfenster,"), bau);
+        // Die Werte werden beim Gebrauch gefragt, sonst wirkte ein Neuladen nicht.
+        assertEquals(3, Quellen.zaehle(bau, "() -> wirtschaft.werte().spielerhandel()"));
+        assertEquals(2, Quellen.zaehle(plugin,
+                "() -> wirtschaft.werte().spielerhandel().anfrageSekunden()"),
+                "/handel und /tpa");
+
+        String ende = koerper(plugin, "public void onDisable(");
+        int fenster = ende.indexOf("handelsfenster.brichAllesAb(getServer().getOnlinePlayers())");
+        assertTrue(fenster >= 0 && fenster < ende.indexOf("aufwaermzeit.brichAllesAb()"),
+                "die Handelsfenster gehen beim Abschalten nicht ZUERST zu");
+        int klaerung = ende.indexOf("handelsklaerung.beende()");
+        assertTrue(klaerung >= 0 && klaerung < ende.indexOf("datenbank.close()"),
+                "ein offener Handel wird nicht geklaert, solange die Datenbank offen ist");
+        for (int stelle : List.of(fenster, klaerung)) {
+            assertTrue(ende.startsWith("} catch (RuntimeException | LinkageError ",
+                    ende.indexOf("} catch (", stelle)), "ohne Fang bliebe der Rest liegen");
+        }
+    }
+
+    @Test
+    @DisplayName("31fa - der Kalender ist verdrahtet: Ablage, Wache, Markkasse im Zug, Stummschaltung")
+    void kalenderIstVerdrahtet() {
+        String plugin = String.join(" ", plugintext().split("\\s+"));
+        for (String teil : List.of(
+                "terminablage = new SpeicherTermine();",
+                "terminablage = new MariaTermine(datenbank);",
+                "registerEvents(terminwache, this)",
+                "handelsklaerung, terminwache, chroniklauf, berichtslauf, wirtschaft,"
+                        + " getLogger());",
+                "new Terminbuch(terminablage, chronikablage, kasse, zug,"
+                        + " () -> wirtschaft.werte().kalender(),"
+                        + " () -> wirtschaft.werte().zeit().zone())",
+                // Ein erfundener Name bekaeme sonst ein Konto mit Geld darauf.
+                "Spielername::von, Spielername::kennungAuchAbwesend, (wer, name) ->"
+                        + " strafwache.absageFuerChat(wer, name),")) {
+            assertEquals(1, Quellen.zaehle(plugin, teil), teil);
+        }
+    }
+
+    @Test
+    @DisplayName("31fb - Chronik und Wirtschaftsbericht sind verdrahtet, beide Welten mit ihrem SCHLUESSEL")
+    void chronikUndBerichtSindVerdrahtet() {
+        String plugin = String.join(" ", plugintext().split("\\s+"));
+        for (String teil : List.of(
+                "chronikablage = new SpeicherChronik();",
+                "chronikablage = new MariaChronik(datenbank);",
+                "berichtsablage = new SpeicherBericht();",
+                "zug = new Datenbankzug(datenbank, besitz, grundstuecksablage);"
+                        + " berichtsablage = new MariaBericht(datenbank, zug);",
+                // Mit den Namen aus der config.yml waere jede Liste leer, ohne Wurf und ohne
+                // Protokollzeile.
+                "new Chroniklauf(chronikablage, lager, weltschluessel(freistadtwelt),"
+                        + " terminablage, wettbewerbsablage, () -> wolkenpflege == null ?"
+                        + " List.of() : wolkenpflege.punkte().rangliste("
+                        + "weltschluessel(wolkenwelt), 1),",
+                "new Berichtslauf(berichtsablage, () -> shopablage.istGefuellt() ?"
+                        + " shopablage.alle() : List.of(), Shopware::gegenstand,",
+                "new ChronikBefehle(chronikablage, wirtschaft, sprache, Spielername::von,")) {
+            assertEquals(1, Quellen.zaehle(plugin, teil), teil);
+        }
     }
 }

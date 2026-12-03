@@ -498,7 +498,7 @@ benutzt und von allen anderen erduldet.
 Wer wandert und wer bleibt, steht in der **Anfrage** und nicht im Befehl — so muss
 `/tpaccept` die Richtung nicht erraten, und sie wird an einer Stelle entschieden. Der
 Zielort wird erst beim Annehmen geholt: Dann ist er frisch, und sein Chunk ist geladen, weil
-der Bleibende darin steht. Eine Anfrage steht eine Minute. Mehrere Fragende an denselben
+der Bleibende darin steht. Eine Anfrage steht ab Werk eine Minute. Mehrere Fragende an denselben
 Spieler bleiben **alle** stehen, und `/tpaccept` nennt, wen es angenommen hat — die neueste
 zu nehmen und die übrigen wegzuwerfen hieße, dass eine Anfrage lautlos verschwindet. „Komm
 zu mir" und „ich komme zu dir" sind zwei verschiedene Fragen an dieselbe Person, und beide
@@ -1362,6 +1362,21 @@ Direkter Tausch mit **Bestätigungsfenster**: beide sehen das Angebot des andere
 bestätigen, die Übergabe passiert in einem Schritt. Fallen, gegen die ausdrücklich gebaut
 wird: Angebot nach der Bestätigung ändern, Verbindungsabbruch mitten im Tausch, volles
 Inventar beim Empfänger, Fenster offen lassen und die Gegenstände anderweitig loswerden.
+
+**Gebaut 03.12.2026** als `/handel <spieler>`: Einer fragt, der andere tippt dasselbe zurück.
+
+- **Es wird nichts eingelegt.** Das Fenster zeigt Kopien, und jeder Klick darin wird abgesagt.
+  Ware und Mark bleiben bis zur Übergabe bei ihrem Besitzer, ein Abbruch braucht also keine
+  Rückgabe.
+- Jede Änderung löscht beide Bestätigungen und sperrt den Knopf. Wer nichts bekommt, liest das
+  auf dem Knopf.
+- Bei der Übergabe zählt, was jetzt da ist: Ware, Platz, Mark. Die Mark beider Seiten wechselt
+  in einer Transaktion, dann die Ware. Geht etwas schief, kommt die Mark von selbst zurück, auch
+  nach einem Neustart.
+- Kein Recht, kein Rang, kein Ort ([7.1](#71-die-markthalle)). Marktgebühr, Reichweite, Sperre,
+  Anfragedauer und Betragstasten stehen in der `config.yml` unter `spielerhandel:`.
+- **Goldmark ist nicht handelbar**, sonst wäre der Tagesdeckel der Wechselstube umgangen
+  ([8.1](#81-zwei-währungen-entschieden)).
 
 ### 7.4 Kistenshops [entschieden 08.11.2026]
 
@@ -2509,6 +2524,8 @@ Zweig. Umlautfrei, damit sie sich tippen lassen; kurze Alias daneben.
 | `/laden` | `mieten`, `verlaengern`, `kuendigen`, `abholfach` *(alle vier erledigt 08.11.2026)* |
 | `/markt` | `suchen <gegenstand>`, `anbieten <preis>`, `meine` — **kein `verkaufen`**: verkauft wird am Schild ([7.1](#71-die-markthalle)) |
 | `/shop` | `liste [seite]` — die eigenen Läden, auf Seiten *(gebaut 10.11.2026)*; `freigeben <spieler>`, `sperren <spieler>`, `freigaben` — der SCHLÜSSEL zur eigenen Shopkiste *(gebaut 09.11.2026)*. Angelegt und bedient wird ein Kistenshop weiterhin ohne Befehl: Schild beschreiben, klicken ([7.4](#74-kistenshops-entschieden-08112026)) |
+| `/handel` (`/trade`) | `<spieler>` — fragen und annehmen ([7.3](#73-spielerhandel-entschieden)) *(gebaut 03.12.2026)* |
+| `/termine` (`/events`) | (Liste), `zeigen`, `dabei`, `doch-nicht` — für das Team dazu `neu`, `beschreiben`, `dauer`, `verschieben`, `absagen`, `preis`, `entfernen` *(gebaut 03.12.2026)* |
 | `/konto` | (Stand), `verlauf`, `zahlen <spieler> <betrag>`, `tauschen <betrag>` |
 | `/zuhause` (`/home`) | `<name>`, `setzen <name>`, `entfernen <name>`, `liste` |
 | `/warp` | `<name>`, `setzen <name>`, `entfernen <name>` |
@@ -3340,11 +3357,11 @@ Jeder Schritt endet mit etwas, in dem man herumlaufen kann. Keine Fristen.
 | 12a | ~~**Dashboard im Manager**: Wirtschaft, Währung, Ränge, Berufe, Texte~~ **vollständig gebaut 22.11.2026** in sechs Teilen: A Einstellungsseiten, B Zugangsdatenriegel und Besitzbefehl, C Treiber und Spieldaten-Dienste, D die drei Seiten, E eigener Bereich mit Servererstellung, F Einrichtung per Knopf | ~~ein Preis lässt sich ändern, ohne das Plugin neu zu bauen~~ — erfüllt und darüber hinaus: **zwölf** Seiten (Wirtschaft, Währung, Ränge, Berufe, Läden, Welten, Betrieb, Texte, Besitz, Konten, Mitgliedschaften, Protokoll), alle 549 Werte mit ihrer Erklärung aus der Datei, Rechte in **drei** Stufen (lesen ab Moderator, Stammdaten ab Admin mit Dateirecht, Geld- und Besitzkorrekturen nur Super-Admin), Faktor-2-Rückfrage, gesperrte Felder mit Begründung, Protokoll mit Grund. Der Weg ist die Datei und nicht die Tabelle ([12a.7](#12a7-warum-die-datei-und-nicht-die-tabelle)); wie die drei Spieldaten-Seiten wirklich gebaut sind, steht in [12a.8](#12a8-wie-die-drei-spieldaten-seiten-wirklich-gebaut-sind-entschieden-22112026). Dazu: ein Freimarken-Server erscheint **nicht** im Dashboard, wird vollständig im Freimarken-Bereich bedient (eine Reiterleiste für beide Gruppen) und entsteht dort per Knopf — der Plugin baut, ablegt, `config.yml` hinlegt, MariaDB einrichtet und die Zugangsdaten einträgt. 2.171 Proben, 0 Fehler. Zwei Gegenlese-Runden mit 32 bestätigten Funden, alle behoben — darunter ein Zeilenumbruch, der einen zweiten Konsolenbefehl an der Rechteprüfung vorbeitrug, und 145 von 549 Feldern, die wegen eines Listenindex gar nicht schreibbar waren |
 | 13 | ~~Bürgeramt-Anmeldung, Rundgang, Menüs, Sprachdatei, Farbwelt~~ **gebaut 21.11.2026** in vier Teilen: A Farbwelt, B Menü/Regeln/Hilfe, C Bürgeramt-Anmeldung, D Rundgang | ~~ein Neuling kommt ohne Hilfe zur ersten Parzelle~~ — acht Farbrollen statt fester Farben (ein Satz nennt die Rolle, nie einen Wert), `/menu` mit elf Einträgen und Rechtefilter, `/regeln` als Fenster oder Chat, `/hilfe` mit zwanzig Befehlen in sechs Gruppen, die Annahme der Regeln als `confirmation` mit zwei Knöpfen und einer FASSUNG (wer sie ändert, lässt alle neu zustimmen), der Rundgang als Weg mit Stationen und als sechste Rangbedingung. 4.787 Proben. *Offen ist Handarbeit: die zehn Platzhalterbauten in Altfurt — erst danach bekommt der Rundgang seine Stationen (`rundgang.stationen`) und die Siedlerstufe ihre Zeile* |
 | 14 | ~~Kleine Spiele in Altfurt~~ **Lotterie und Angelwettbewerb gebaut 22.11.2026** | ~~Parkour, Lotterie, Angelwettbewerb laufen~~ — zwei von drei: **Lotterie** (erstes Los am Tag gratis, dann exponentiell; Gewinne mit Gewichten in Mark, Goldmark und Gegenständen, Kosmetik als benannter Gegenstand) und **Angelwettbewerb** (tägliches Zeitfenster aus der Datei, Startgeld in den Topf plus einstellbarem Zuschuss, Punkte je Fang, Siegerliste und Preise). Beide sind **Senken**: Die Lotterie bringt im Mittel 361 Mark je Los und kostet ab dem dritten 1.000; der Wettbewerb verteilt ab Werk genau das, was eingezahlt wurde. *Offen: der **Parkour** — er braucht einen gebauten Ort und wartet auf Altfurt (Schritt 13). Und der Ort für Losschalter und Anmeldung.* |
-| 15 | Spielerhandel, Haustiere, Live-Karte, Event-Kalender | siehe [Anhang B](#anhang-b-übernommen-aus-dem-vorbild-entschieden) |
+| 15 | ~~Spielerhandel~~ **gebaut 03.12.2026**, Haustiere, Live-Karte, ~~Event-Kalender~~ **gebaut 03.12.2026** | siehe [Anhang B](#anhang-b-übernommen-aus-dem-vorbild-entschieden) |
 | 16 | ~~Mitgliedschaften: Zahlungsanbieter, Webhook, Ablaufprüfung~~ **Ablaufprüfung gebaut 26.11.2026** — Webhook und Zahlungsanbieter vorerst nicht, die Mitgliedschaft wird im Manager von Hand eingetragen | ~~eine Mitgliedschaft läuft ab und entzieht sauber, ohne Besitz anzufassen~~ **erfüllt** |
 | 16a | **Moderation**: Rollen, Melden, Stummschalten, Bannen mit Grund, Protokoll — **Teil A Teamrollen, Teil B Strafen und Teil C Melden gebaut 25.11.2026** | ~~eine Meldung wird angelegt, bearbeitet und beantwortet~~ **erfüllt mit Teil C** — *Teil A: Rollen als Liste in der `config.yml` (ab Werk die fünf aus [12c.2](#12c2-teamrollen-im-spiel)), `/team` mit fünf Zweigen, Vergabe mit Zeit und Vergeber. **Der tragende Riegel: eine Rolle vergibt nur, wer jedes ihrer Rechte selbst hat** — sonst macht ein Moderator einen Komplizen zum Verwalter und hat über ihn `freimarken.besitz`. Rang- und Rollenrechte in **einem** Zug (`Rechtebuendel`), weil Bukkits Anhängsel ersetzt und nicht ergänzt. Teil C: `/melden <spieler> <grund>` für jeden, `/meldung` mit sechs Zweigen für Moderatoren. **Die Rückmeldung ist als ZUSTAND gebaut und nicht als Chatzeile** — ein Moderator erledigt eine Meldung um drei Uhr nachts, und eine Zeile ginge an niemanden; die `Meldewache` liefert sie beim Beitritt nach, in der Folge lesen–senden–vermerken. Zwei Antwortsätze, nicht einer: wer „wurde bearbeitet" liest, weiß nicht, ob man ihm geglaubt hat. Der Riegel gegen zwei Moderatoren an derselben Meldung steht in der WHERE-Bedingung, nicht in Java. 5.640 Proben grün, Startlauf durch. Teil B: `/strafe` mit den Arten als Zweigen, `/bannliste` für jeden. **Der tragende Riegel ist die DAUER, und er braucht zwei Fänger** — die Strafe ohne Ende UND die zu lange: Wer nur auf „unbegrenzt“ prüft, hat einen Moderator, der `3650d` tippt, und das ist formal befristet und praktisch endgültig. Die Grenze steht je Art in der `config.yml` und ist die Linie aus [12c.2](#12c2-teamrollen-im-spiel) zwischen Moderator und Verwalter; die Absage nennt sie. **Wer im Team ist, wird nur vom Team gestraft** — und ob er es ist, sagt die Teamtabelle und nicht Bukkit: Der Betroffene kann offline sein, und offline hat niemand Rechte. Ohne die `Strafwache` wäre alles davon unsichtbar wirkungslos; die mitgesperrten Befehle sind die Lücke, die eine Stummschaltung sonst wertlos macht. Bei einer Datenbankstörung kommt der Spieler HEREIN, mit Warnung — die Gegenrichtung wäre ein Server, der bei einer Störung für alle zu ist. 5.937 Proben grün, drei Startläufe durch. **Nach dem Bau gegengelesen, und das war nötig: neun echte Lücken** — darunter, dass der Bestrafte seine EIGENE Strafe aufhob, und dass Verhängen und Aufheben mit zwei verschiedenen Begriffen von „dauerhaft“ rechneten. Alle behoben, jede mit einer eigenen Probe, und jede Probe durch eine Einspritzung geprüft. **Teil D Einsehen und Teil E Protokoll im Manager gebaut 25.11.2026. Offen bleibt der Spieltest zu zweit, der ein Konto OHNE Rechte braucht*** |
 | 17 | **Spielerseite**: Verknüpfung, Profil, Ranglisten, Städteverzeichnis, Karte | ein Spieler verknüpft sein Konto und sieht seine Zahlen |
-| 18 | Spielerseite: Shop, Kündigung, Wirtschaftsbericht, Chronik — **Shop ohne Abo vorgezogen in Schritt 17** ([12b.7](#12b7-der-shop-ohne-abo-entschieden-28112026)); Kündigung erst mit echtem Abo | ein Kauf läuft durch und lässt sich auf derselben Seite kündigen |
+| 18 | Spielerseite: Shop, Kündigung, ~~Wirtschaftsbericht, Chronik~~ **gebaut 03.12.2026** — **Shop ohne Abo vorgezogen in Schritt 17** ([12b.7](#12b7-der-shop-ohne-abo-entschieden-28112026)); Kündigung erst mit echtem Abo | ein Kauf läuft durch und lässt sich auf derselben Seite kündigen |
 | 18a | **Kosmetik im Münzhaus**: Titel aus einer festen Liste, Chatfarbe, Laufspuren, Beitrittsfeuerwerk; für Freistädte Stadtbanner und eine eigene Farbe auf der Karte [entschieden 28.11.2026] | ein Spieler kauft einen Titel für Goldmark, und er steht an seinem Namen |
 
 ---
@@ -3416,7 +3433,7 @@ Alles eigener Code, alles nach dem Kern:
 - **Drachenflüge als Transport** — Schnellreise zwischen Altfurt und den Welten, als
   Erlebnis statt als Befehl.
 - **Live-Karte** — BlueMap, im Browser, mit Freistädten und Bündnissen.
-- **Event-Kalender mit eigenem Rang** — Eventmanager als Teamrolle, Termine im Spiel und im
+- **Event-Kalender mit eigenem Rang** — Eventleiter als Teamrolle, Termine im Spiel und im
   Browser.
 
 ## Anhang C: Rechtliches

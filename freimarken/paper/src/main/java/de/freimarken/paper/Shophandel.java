@@ -30,7 +30,8 @@ import java.util.logging.Logger;
  * Richtung, hier in beide gleichzeitig - also braucht sie eine Fassung, die beide deckt:
  *
  * <ol>
- *   <li><b>Der ZAHLER wird abgebucht</b> ({@link Buchungsgrund#SHOP_GEKAUFT}). Ein
+ *   <li><b>Der ZAHLER wird abgebucht</b> ({@link Buchungsgrund#SHOP_GEKAUFT}, beim Bund
+ *       {@link Buchungsgrund#BUNDSHOP_GEKAUFT}). Ein
  *       {@code false} ist die saubere Absage: Dann ist nichts geschehen, auch keine Zeile
  *       im Buch.</li>
  *   <li><b>Die Ware wird von der Geberseite GENOMMEN.</b></li>
@@ -465,8 +466,8 @@ final class Shophandel {
         if (zahler != null) {
             boolean gezahlt;
             try {
-                gezahlt = kasse.abbuchen(zahler, handel.preis(),
-                        Buchungsgrund.SHOP_GEKAUFT);
+                gezahlt = kasse.abbuchen(zahler, handel.preis(), shop.demBund()
+                        ? Buchungsgrund.BUNDSHOP_GEKAUFT : Buchungsgrund.SHOP_GEKAUFT);
             } catch (RuntimeException fehler) {
                 protokoll.log(Level.WARNING, "Handel an " + shop.schluessel()
                         + ": das Abbuchen von " + handel.preis() + " Mark bei "
@@ -588,7 +589,8 @@ final class Shophandel {
             return;
         }
         try {
-            kasse.gutschreiben(zahler, handel.preis(), Buchungsgrund.SHOP_ERSTATTET);
+            kasse.gutschreiben(zahler, handel.preis(), shop.demBund()
+                    ? Buchungsgrund.BUNDSHOP_ERSTATTET : Buchungsgrund.SHOP_ERSTATTET);
             protokoll.warning("Handel an " + shop.schluessel() + " abgebrochen, weil "
                     + warum + ". " + Spielername.von(zahler) + " hat seine "
                     + handel.preis() + " Mark zurueck.");

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block inhalt %}
+<section class="blatt">
+  <h1>Chronik</h1>
+  <nav class="reiter" aria-label="Chronik oder Wirtschaft">
+    <ul>
+      <li><a href="/chronik" aria-current="page">Ereignisse</a></li>
+      <li><a href="/chronik/wirtschaft">Wirtschaft</a></li>
+    </ul>
+  </nav>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif not monate %}
+  <p>Noch ist nichts verzeichnet. Das erste Kapitel schreibt ihr.</p>
+  {% else %}
+  <p class="leise">Was im Bund geschah, das Neueste zuerst.</p>
+  {% for m in monate %}
+  <h2>{{ m.titel }}</h2>
+  <ul class="zeitstrahl">
+  {% for e in m.eintraege %}
+    <li><span class="datum">{{ e.am|datum }}</span> <span>{{ e.was }}: <strong>{{ e.name }}</strong>{% if e.punkte is not none %} <span class="leise">({{ e.punkte|zahl }} {{ "Punkt" if e.punkte == 1 else "Punkte" }})</span>{% endif %}</span></li>
+  {% endfor %}
+  </ul>
+  {% endfor %}
+  {% if gekuerzt %}
+  <p class="leise">Höchstens {{ hoechstens|zahl }} Einträge, ältere stehen hier nicht mehr.</p>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -179,8 +179,7 @@ public record Teamwerte(List<Teamwerte.Rolle> rollen) {
      * [25.11.2026]. Bis dahin hatten beide dieselbe Liste, und der Grund stand hier: Was
      * einen Helfer ausmacht, sind die Meldungen, und die gab es noch nicht. Jetzt gibt es
      * sie - der Helfer hat {@code meldungen}, der Eventleiter nicht. Was einen
-     * Eventleiter ausmacht, sind die Events (Plan 15); bis dahin ist er die Rolle, die
-     * zu Spielern springen darf und sonst nichts.
+     * Eventleiter ausmacht, ist der Kalender (Plan 15).
      *
      * <p>Das ist genau der Weg, den der Satz hier vorhergesagt hat: Zwei Rollen, die
      * heute gleich viel duerfen, trennen sich von selbst, sobald ihre Werkzeuge stehen.
@@ -222,8 +221,10 @@ public record Teamwerte(List<Teamwerte.Rolle> rollen) {
                     "spielzeit.andere", "verwalten", "besitz", "freistadt.raeumen",
                     "team", "team.vergeben", "strafen.stumm", "strafen.rauswurf",
                     "strafen.bann", "strafen.aufheben", "strafen.dauerhaft",
-                    "strafen.team", "portal", "einsehen")),
-            new Rolle("eventleiter", List.of("tpa", "sofort")),
+                    "strafen.team", "portal", "einsehen", "termine.leiten")),
+            // Das Geldrecht hat nur er, der Verwalter nicht - siehe freimarken.geld oben.
+            new Rolle("eventleiter", List.of("tpa", "sofort", "termine.leiten",
+                    "termine.preis")),
             // Baurecht ueberall und sonst nichts - getrennte Rollen fuer Strafen und
             // Bauen sind nach Plan 12c.2 Absicht.
             new Rolle("baumeister", List.of("tpa", "sofort", "bauen.ueberall")));

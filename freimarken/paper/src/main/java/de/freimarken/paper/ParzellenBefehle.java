@@ -587,10 +587,9 @@ final class ParzellenBefehle {
     /**
      * Die letzten Buchungen - aus derselben Kasse, die auch bucht.
      *
-     * <p>Zehn Zeilen, nicht mehr: Der Chat hat keine Seitenzahlen, und wer weiter zurueck
-     * will, bekommt mit Plan 12b die Chronik auf der Spielerseite. Eine Obergrenze ist
-     * ausserdem Pflicht - ein unbegrenzter Verlauf waere auf einem Server, der Monate
-     * laeuft, eine Abfrage, die niemand gewollt hat.
+     * <p>Zehn Zeilen, nicht mehr: Der Chat hat keine Seitenzahlen, und ein unbegrenzter
+     * Verlauf waere auf einem Server, der Monate laeuft, eine Abfrage, die niemand gewollt
+     * hat.
      */
     void zeigeVerlauf(Player spieler) {
         // Die EINE Zone des Servers - dieselbe, in der die Tagesgrenze liegt. Hier stand

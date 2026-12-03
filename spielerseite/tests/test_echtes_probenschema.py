@@ -13,7 +13,7 @@ NUR LESEND und NUR gegen ein Schema mit ``_test`` am Ende:
 
 Sie überspringt sich mit Grund, wenn die Zugangsdaten fehlen, das Probenschema nicht
 erreichbar ist oder eine Tabelle fehlt, die das Plugin gerade erst bekommt
-(``spielernamen``, ``verknuepfcodes``). Fehlt eine ANDERE Tabelle, ist das ein Fehler.
+(``NEU_IM_PLUGIN``). Fehlt eine ANDERE Tabelle, ist das ein Fehler.
 """
 from __future__ import annotations
 
@@ -31,7 +31,9 @@ from spielerseite.zugang import Zugang, lies_properties, zugang_aus
 PROPERTIES = PAKET.parent / "data" / "freimarken" / "datenbank.properties"
 
 # Diese Tabellen baut das Plugin in diesem Bauabschnitt erst; fehlen sie, wird übersprungen.
-NEU_IM_PLUGIN = {"spielernamen", "verknuepfcodes"}
+NEU_IM_PLUGIN = {"spielernamen", "verknuepfcodes", "termine", "termin_preise",
+                 "termin_anmeldungen", "chronik", "wirtschaft_woche", "wirtschaft_gruppe",
+                 "wirtschaft_preis"}
 
 # Beispielwerte je Platzhaltername. Ein Name, der hier fehlt, macht die Probe ROT - so
 # fällt ein neuer Satz mit neuem Platzhalter nicht still heraus.
@@ -95,7 +97,7 @@ def test_es_gibt_lesesaetze_zu_pruefen():
     # Ohne Sätze liefe die Probe unten null Mal und meldete trotzdem grün. Gegen die NAMEN
     # und nicht nur gegen eine Zahl: Ein umbenannter Satz fiele sonst unbemerkt heraus.
     assert set(SAETZE) == ERWARTETE_SQL
-    assert len(SAETZE) == 29
+    assert len(SAETZE) == 37
 
 
 def test_leseliste_steht_im_probenschema(probenschema):

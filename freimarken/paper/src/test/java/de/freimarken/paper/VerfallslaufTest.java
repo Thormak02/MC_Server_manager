@@ -12,6 +12,7 @@ import de.freimarken.kern.SpeicherGrundstuecke;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherKosmetik;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Stadtkasse;
 import de.freimarken.kern.Verfallswerte;
 import de.freimarken.kern.Warpverzeichnis;
@@ -72,7 +73,7 @@ class VerfallslaufTest {
         buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
                 new SpeicherKasse(10_000_000L), new Stadtkasse(new SpeicherKasse(0L)),
                 Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
-                wirtschaft, new SpeicherKosmetik());
+                wirtschaft, new SpeicherKosmetik(), new Speicherzug());
         buch.gibGrundstuecke(grundstuecke);
         lauf = new Verfallslauf(buch, STADTWELT, uhr, wirtschaft,
                 Sprachprobe.spracheAusDemJar(), java.util.logging.Logger
@@ -327,7 +328,7 @@ class VerfallslaufTest {
             Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
                     new SpeicherKasse(10_000_000L), new Stadtkasse(new SpeicherKasse(0L)),
                     Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
-                    wirtschaft, kosmetik);
+                    wirtschaft, kosmetik, new Speicherzug());
             eigenes.gibGrundstuecke(grundstuecke);
             List<java.util.logging.LogRecord> zeilen = new java.util.ArrayList<>();
             java.util.logging.Logger protokoll = java.util.logging.Logger.getAnonymousLogger();

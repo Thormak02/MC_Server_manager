@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -229,6 +230,32 @@ public abstract class WettbewerbVertrag {
 
         assertTrue(a.merkeAbgeschlossen(LAUF, JETZT));
         assertTrue(a.istAbgeschlossen(LAUF));
+    }
+
+    @Test
+    @DisplayName("Fuer die Chronik zaehlen nur abgerechnete Laeufe, in denen jemand Punkte hat")
+    void abgerechneteLaeufeMitPunkten() {
+        Wettbewerbsablage a = ablage();
+        UUID anna = UUID.randomUUID();
+        UUID bert = UUID.randomUUID();
+        LocalDate ohnePunkte = LAUF.plusDays(1);
+        LocalDate ohneTeilnehmer = LAUF.plusDays(2);
+        LocalDate offen = LAUF.plusDays(3);
+        for (LocalDate lauf : List.of(LAUF, GESTERN, ohnePunkte, offen)) {
+            a.meldeAn(anna, lauf, 0L);
+            a.meldeAn(bert, lauf, 0L);
+        }
+        for (LocalDate lauf : List.of(LAUF, GESTERN, offen)) {
+            a.zaehlePunkte(anna, lauf, 5);
+        }
+        a.zaehlePunkte(bert, LAUF, 7);
+        assertEquals(Set.of(), a.abgerechneteLaeufe());
+
+        for (LocalDate lauf : List.of(LAUF, GESTERN, ohnePunkte, ohneTeilnehmer)) {
+            a.merkeAbgeschlossen(lauf, JETZT);
+        }
+
+        assertEquals(Set.of(LAUF, GESTERN), a.abgerechneteLaeufe());
     }
 
     @Test

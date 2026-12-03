@@ -202,8 +202,11 @@ def _vorlauf(request: Request, ich: str, form: dict[str, str]):
         # gefragt VOR andere_stufe. Sonst verrieten 409 und Satz des Stufenwechsels jedem
         # verknüpften Konto, ob und welche Mitgliedschaft bei ihm läuft. /shop/bestellt
         # läuft ebenfalls hier durch und erreicht den Anlegesatz so nie.
-        if empfaenger["geschenk"] and (empfaenger["kennung"].lower()
-                                       in laufzeit.einstellungen.abzeichen_ausgeblendet):
+        # Ein ausgeblendeter NAME heißt öffentlich "ein Mitspieler"; an einer eigenen Absage
+        # wäre er zu erkennen. Darum gilt für ihn, was für jeden gilt.
+        ohne_geschenk = (laufzeit.einstellungen.abzeichen_ausgeblendet
+                         - laufzeit.einstellungen.namen_ausgeblendet)
+        if empfaenger["geschenk"] and empfaenger["kennung"].lower() in ohne_geschenk:
             return None, _formular(request, status_code=400, absage=S.SATZ_KEIN_MITGLIED_GESCHENK,
                                    **formular)
         # Der Stufenwechsel, freundlich vorab - den Riegel trägt der Anlegesatz.

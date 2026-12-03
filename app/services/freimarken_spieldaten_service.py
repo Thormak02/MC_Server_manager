@@ -26,6 +26,7 @@ hintereinander aus. Was die Datei nicht weiss, bleibt eine Kennung.
 """
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -90,7 +91,7 @@ ZUSTAENDE = {
 STADTKONTO_GRUENDE = (
     "stadtkasse_gebuehr",
     "stadtkasse_ladengebuehr",
-    "stadtkasse_zurueck",
+    "stadtkasse_zurueck",  # nur noch in alten Buchungen
     "stadtkasse_abgehoben",
     "stadtrecht",
 )
@@ -349,6 +350,30 @@ def verlauf(server: Server, kennung: str, *, gold: bool = False,
     return zeilen
 
 
+def _wochenbericht(server: Server) -> dict[str, Any] | None:
+    """Die Geldmenge der SPIELER aus dem Wirtschaftsbericht des Plugins, ohne Stadtkassen.
+
+    ``None``, solange es keinen Bericht gibt - auch bei einem aelteren Plugin ohne die
+    Tabelle.
+    """
+    abfrage = "SELECT bis, geldmenge, aktive FROM wirtschaft_woche"
+    try:
+        letzte = fdb.frage(server, abfrage + " ORDER BY bis DESC", grenze=1)
+        if not letzte:
+            return None
+        woche = letzte[0]
+        davor = fdb.frage(server, abfrage + " WHERE bis <= :tag ORDER BY bis DESC",
+                          {"tag": woche["bis"] - timedelta(weeks=4)}, grenze=1)
+    except fdb.FreimarkenDbFehler:
+        return None
+    return {
+        "bis": woche["bis"],
+        "geldmenge": woche["geldmenge"],
+        "davor": davor[0]["geldmenge"] if davor else None,
+        "je_aktivem": (woche["geldmenge"] // woche["aktive"] if woche["aktive"] else None),
+    }
+
+
 def zusammenfassung(server: Server) -> dict[str, Any]:
     """Was die Uebersicht zeigt - wenige Zahlen, eine Abfrage je Zahl.
 
@@ -371,4 +396,5 @@ def zusammenfassung(server: Server) -> dict[str, Any]:
         # SUM ueber eine leere Tabelle gibt NULL, nicht 0 - und None in einer Vorlage
         # schreibt "None" in die Seite.
         "mark_gesamt": ((summe[0].get("summe") if summe else None) or 0),
+        "wochenbericht": _wochenbericht(server),
     }

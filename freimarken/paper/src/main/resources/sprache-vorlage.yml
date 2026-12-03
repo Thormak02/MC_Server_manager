@@ -113,6 +113,7 @@ mark:
       parzelle-gekauft: "Parzelle genommen"
       parzelle-erstattet: "Parzelle nicht eingetragen - erstattet"
       freistadt-gegruendet: "Freistadt gegruendet"
+      # Ebenfalls nur noch in alten Buchungen.
       freistadt-erstattet: "Freistadt nicht eingetragen - erstattet"
       # Schritt 10: die Meerinsel. Zwei Worte wie bei Parzelle und Freistadt - eines
       # fuer den Kauf, eines fuer den Fall, in dem NICHTS geschehen ist.
@@ -169,9 +170,8 @@ mark:
       stadtkasse-gebuehr: "Marktgebuehr einer Stadt"
       stadtkasse-abgehoben: "vom Besitzer abgehoben"
       stadtkasse-ausgezahlt: "aus der Stadtkasse"
-      # Selten, aber nicht nie: Das Abbuchen bei der Stadt gelang, die Gutschrift
-      #   beim Besitzer nicht. Eigenes Wort, weil diese Zeile von einem Fehler
-      #   erzaehlt und nicht von einem Verkauf.
+      # Nur noch in alten Buchungen: Das Abbuchen bei der Stadt gelang, die Gutschrift
+      #   beim Besitzer nicht. Heute gehen beide zusammen.
       stadtkasse-zurueck: "Auszahlung zurueckgenommen"
       # Der einzige WIEDERKEHRENDE Grund dieses Bereichs - einmal je Tag und Laden.
       # Ein Mieter liest ihn oefter als jeden anderen, darum ist das Wort kurz.
@@ -199,6 +199,8 @@ mark:
       #   Nach einer genauen Platzrechnung ist der Fall nicht erreichbar - das Wort
       #   steht da, weil "nicht erreichbar" kein Zustand ist, auf den man Geld setzt.
       shop-erstattet: "Handel erstattet"
+      bundshop-gekauft: "Einkauf beim Bund"
+      bundshop-erstattet: "Einkauf beim Bund erstattet"
       # Die Wechselstube (Plan 8.1). DIE WORTE SAGEN, WOHER DAS GELD KAM ODER WOHIN
       #   ES GING - nie, welche Waehrung es war: Dieselben sechs Schluessel tragen die
       #   Zeilen in BEIDEN Buechern, im Markbuch und im Goldbuch, und welche Einheit
@@ -242,12 +244,20 @@ mark:
       wettbewerb-start: "Startgeld fuer den Angelwettbewerb"
       wettbewerb-preis: "Preis aus dem Angelwettbewerb"
       wettbewerb-erstattet: "Anmeldung gescheitert - erstattet"
+      termin-preis: "Preis bei einem Termin"
       stadtrecht: "Stadtrecht"
       # Der Shop ohne Abo [Plan 12b.7]: beide Zeilen stehen im GOLDbuch. Der Kauf
       #   bucht beim Empfaenger - auch beim Beschenkten -, der Gutschein erst beim
       #   Einloesen und bei dem, der ihn einloest.
       goldkauf: "Goldmark gekauft"
       gutschein-eingeloest: "Gutschein eingeloest"
+      # Der direkte Handel (/handel). Die letzten zwei fallen nur, wenn die Ware nach dem
+      #   Zahlen nicht gewechselt hat: Dann kommt die Mark von selbst zurueck.
+      handel-gezahlt: "Handel gezahlt"
+      handel-erhalten: "Handel erhalten"
+      handel-gebuehr: "Handelsgebuehr"
+      handel-erstattet: "Handel erstattet"
+      handel-zurueck: "Handel zurueckgezahlt"
 
   # /MARK TAUSCHEN - die Wechselstube. Plan 2.1 nennt fuer das Muenzhaus "Kontostand,
   # Verlauf, Wechsel Mark - Goldmark, Wechseldeckel sichtbar"; das Haus selbst kommt
@@ -443,6 +453,8 @@ befehl:
     regeln: "Was auf diesem Server gilt - mit /regeln chat im Chat"
     hilfe: "Alle Befehle, nach Bereichen geordnet"
     shop: "Deine Kistenshops auflisten und fuer andere freigeben"
+    handel: "Mit einem anderen Spieler direkt tauschen - Gegenstaende und Mark"
+    termine: "Was der Server plant - ansehen und anmelden"
     beruf: "Deinen Beruf waehlen, ansehen und aufgeben"
     # 22.11.2026: die Lotterie. Die Zeile nennt das gratis Los - es ist der Grund,
     #   den Befehl ueberhaupt zu tippen, und diese Beschreibung steht auf jedem Client
@@ -1643,7 +1655,7 @@ stand:
   #   Einladung. Nimmst du einen anderen hier heraus, bleibt er trotzdem tippbar -
   #   der Befehlsbaum steht im Programm, nicht in dieser Datei -, aber die Tafel
   #   wird rot.
-  befehle-verwaltung: "<gedaempft>/freimarken welt · parzelle \\<x> \\<z> · neuladen · messstelle · blockbuch · blockbuch zurueck \\<radius> \\<minuten> · geld \\<spieler> \\<betrag> · goldgeld \\<spieler> \\<betrag> · besitz uebertragen \\<x> \\<z> \\<spieler> · besitz freigeben \\<x> \\<z> bestaetigen · altfurt sichern \\<bau></gedaempft>"
+  befehle-verwaltung: "<gedaempft>/freimarken welt · parzelle \\<x> \\<z> · neuladen · messstelle · blockbuch · blockbuch zurueck \\<radius> \\<minuten> · geld \\<spieler> \\<betrag> · goldgeld \\<spieler> \\<betrag> · besitz uebertragen \\<x> \\<z> \\<spieler> · besitz freigeben \\<x> \\<z> bestaetigen · altfurt sichern \\<bau> · chronik</gedaempft>"
 
 # /FREIMARKEN PREIS - was die naechste Parzelle kostet.
 #
@@ -1790,8 +1802,12 @@ freistadt:
     kein-freies-feld: "<warnung>In dieser Welt ist kein Stadtfeld mehr frei.</warnung>"
     # {preis} {fehlt} - das Guthaben reicht nicht.
     zu-wenig-mark: "<warnung>Eine Freistadt kostet {preis} - dir fehlen {fehlt}.</warnung>"
-    # Die Ablage hat gestoert. Das Geld ist zurueck, gegruendet ist nichts.
-    gestoert: "<warnung>Das Gruenden hat nicht geklappt - dein Geld ist zurueck. Versuch es noch einmal.</warnung>"
+    # Es ging nicht durch: Gegruendet ist nichts, und abgebucht wurde auch nichts.
+    gestoert: "<warnung>Das Gruenden hat nicht geklappt - es hat dich nichts gekostet. Versuch es noch einmal.</warnung>"
+    # Ob gegruendet wurde, weiss in diesem Augenblick niemand. Stadt und Preis gehen aber
+    #   immer zusammen. DER SATZ NENNT DEN BEFEHL, an dem der Spieler es selbst sieht -
+    #   sonst gruendet er womoeglich ein zweites Mal.
+    ungewiss: "<warnung>Ob deine Stadt gegruendet ist, liess sich gerade nicht feststellen - sieh in einer Minute mit /freistadt nach.</warnung>\n<fliesstext>Steht sie in der Liste, ist sie bezahlt. Fehlt sie, hat sie dich nichts gekostet - versuch es noch einmal.</fliesstext>"
     # Die Welt fehlt oder ist falsch eingetragen (freistaedte.welt).
     keine-welt: "<warnung>Die Welt der Freistaedte fehlt - sag es dem Betreiber.</warnung>"
   # --- DIE GRUNDSTUECKE [Teil C2, 12.11.2026] ---------------------------------
@@ -1987,6 +2003,9 @@ freistadt:
     # {betrag} {rest} - abgehoben. Was bleibt, steht dabei: Der Besitzer soll nicht
     #   nachfragen muessen, ob er die Kasse geleert hat.
     abgehoben: "<bestaetigung>{betrag} aus der Stadtkasse genommen.</bestaetigung><fliesstext> Es bleiben <betont>{rest}</betont>.</fliesstext>"
+    # Ob abgehoben wurde, weiss in diesem Augenblick niemand. Das Geld liegt aber immer auf
+    #   genau einem der beiden Konten, und der Verlauf der Kasse zeigt, auf welchem.
+    ungewiss: "<warnung>Ob das Abheben geklappt hat, liess sich gerade nicht feststellen - sieh in einer Minute mit /freistadt kasse nach.</warnung>\n<fliesstext>Steht es dort mit der Uhrzeit von eben, hast du das Geld. Fehlt es, liegt alles noch in der Kasse - versuch es noch einmal.</fliesstext>"
     # {stand} - zu wenig darin. Die Zahl kommt MIT, damit man ausrechnen kann, was fehlt.
     zu-wenig: "<warnung>So viel liegt nicht in der Kasse - darin sind <betont>{stand}</betont></warnung>"
     # {stadt} {besitzer} - eine fremde Kasse. Lesen darf jeder, nehmen nur der Besitzer.
@@ -2066,34 +2085,13 @@ freistadt:
     # DER SATZ, OHNE DEN DIESER BEFEHL EIN DIEBSTAHL WAERE: Ein Stadtbuerger hat sein
     #   Grundstueck BEZAHLT. Nennt darum den Ausweg - zurueckkaufen kann der Besitzer.
     noch-buerger: "<warnung>In {stadt} gehoert noch jemand anderem ein Grundstueck.</warnung>\n<fliesstext>Kauf es zurueck, dann laesst sich die Stadt aufloesen - sie verfaellt ohnehin nicht, solange dort jemand wohnt.</fliesstext>"
-    # Die Stadt ist weg, das Geld haengt. SAGT AUSDRUECKLICH, WAS ZU TUN IST: Hier ist
-    #   etwas Unumkehrbares geschehen, und der Betrag steht im Serverprotokoll.
-    # {ausstehend} ist NUR, was noch nicht angekommen ist - kam die Erstattung schon an
-    #   und haengt nur das Geld der Stadtkasse, steht hier nur dieses.
-    geld-haengt: "<warnung>{stadt} ist aufgeloest, aber die Auszahlung von {ausstehend} ging nicht durch.</warnung>\n<fliesstext>Sag es dem Betreiber - der Betrag steht im Serverprotokoll.</fliesstext>"
-    # Das Aufloesen ging nicht durch, BEVOR Geld floss - aber NACHDEM schon ein
-    #   Grundstueck des Besitzers entfernt war oder beim Entfernen nicht antwortete.
-    #   KEIN "es ist nichts passiert": Die Stadt steht womoeglich ohne einige ihrer
-    #   Grundstuecke da. Wahr ist, dass kein Geld geflossen ist, dass die Stadt selbst noch
-    #   steht - und dass ein neuer Versuch sie ganz beendet.
-    gestoert: "<warnung>Die Stadt liess sich nicht vollstaendig aufloesen - Geld ist dabei keines geflossen.</warnung>\n<fliesstext>Versuch es noch einmal. Klappt es wieder nicht, sag es dem Betreiber - was geschah, steht im Serverprotokoll.</fliesstext>"
-    # Dasselbe, aber BEVOR irgendetwas geschah: Die Rueckfrage konnte nicht lesen, oder
-    #   die Tat stockte, als sie noch las - vor jedem Schreiben. Hier stimmt "nichts
-    #   geschehen" - und der Teilsatz darueber waere eine falsche Sorge.
+    # Es ging nicht durch - auch fuer die Rueckfrage, die nicht lesen konnte. Es ist
+    #   wirklich nichts geschehen: Stadt, Grundstuecke und Geld gehen zusammen.
     ging-nicht: "<warnung>Das ging gerade nicht - es ist nichts geschehen. Versuch es noch einmal.</warnung>"
-    # Das Entfernen der Stadt selbst hat nicht geantwortet - ob sie aufgeloest ist, weiss
-    #   in diesem Augenblick niemand, denn es kann durchgegangen sein, ohne dass die
-    #   Antwort ankam. Sicher ist nur, dass kein Geld geflossen ist. DER SATZ NENNT BEIDE
-    #   WEGE: Steht die Stadt noch, beendet ein neuer Versuch sie; ist sie weg, kann nur
-    #   der Betreiber nachzahlen - die Betraege stehen fuer ihn im Serverprotokoll.
-    # WEG HEISST NICHT SICHER UNBEZAHLT: Ein zweiter Versuch kann die schon entfernte
-    #   Stadt bis zu 30 Sekunden lang noch im Zwischenspeicher finden und regulaer
-    #   auszahlen, und eine Stadt, die stehen blieb, beendet und bezahlt der naechste
-    #   Versuch. Ob noch etwas aussteht, entscheidet der Betreiber darum an spaeteren
-    #   Zeilen zur Kasse der Stadt und am Stand ihres Kontos, nicht daran, ob die Stadt
-    #   noch steht - die Zeile im Serverprotokoll sagt, wo er nachsieht und woran er die
-    #   Zahlung erkennt.
-    ungewiss: "<warnung>Ob die Stadt aufgeloest ist, liess sich nicht feststellen - Geld ist keines geflossen.</warnung>\n<fliesstext>Steht sie noch, versuch es noch einmal. Ist sie weg, sag es dem Betreiber: Dann stehen Erstattung und Kassengeld aus, und die Betraege stehen im Serverprotokoll.</fliesstext>"
+    # Ob die Stadt aufgeloest ist, weiss in diesem Augenblick niemand. Stadt und Geld
+    #   gehen aber immer zusammen: DER SATZ SCHICKT NIEMANDEN ZUM BETREIBER, sondern zur
+    #   Liste - dort sieht der Spieler selbst, was gilt.
+    ungewiss: "<warnung>Ob die Stadt aufgeloest ist, liess sich gerade nicht feststellen - sieh in einer Minute mit /freistadt nach.</warnung>\n<fliesstext>Steht sie noch in der Liste, ist nichts geschehen - versuch es noch einmal. Fehlt sie, ist alles ausgezahlt.</fliesstext>"
 
   # DER VERFALL [Plan 16, Teil E5]. Eine Stadt, die zwoelf Monate unbesucht ist UND
   #   keinen Stadtbuerger hat, geht in den Zustand verfallen: Dort baut niemand mehr,
@@ -3165,6 +3163,9 @@ menue:
     regeln:
       name: "<kopf>Die Regeln</kopf>"
       erklaerung: "<fliesstext>Was auf diesem Server gilt</fliesstext>"
+    termine:
+      name: "<kopf>Termine</kopf>"
+      erklaerung: "<fliesstext>Was geplant ist, und wann</fliesstext>"
 
 # DIE REGELN - /regeln [21.11.2026, Schritt 13 Teil B].
 #
@@ -3651,6 +3652,106 @@ wettbewerb:
     freitag: "Freitag"
     samstag: "Samstag"
     sonntag: "Sonntag"
+
+# DER KALENDER - /termine (Plan 15).
+#
+# {nummer} {zeit} {bis} {titel} - Nummer, Beginn, Ende und Titel eines Termins. Die Form
+#   der beiden Zeiten steht ganz unten in zeit-muster.
+termine:
+  kopf: "<kopf>Die naechsten Termine</kopf>"
+  leer: "<gedaempft>Gerade steht nichts im Kalender.</gedaempft>"
+  zeile: "<fliesstext>  {zeit}  <betont>{titel}</betont>  (Nr. {nummer})</fliesstext>"
+  zeile-abgesagt: "<gedaempft>  {zeit}  {titel} - abgesagt  (Nr. {nummer})</gedaempft>"
+  # Unter der Liste. {nummer} ist die des ersten Termins, den das Team angelegt hat.
+  fuss: "<gedaempft>Mehr mit /termine zeigen {nummer} - anmelden mit /termine dabei {nummer}</gedaempft>"
+  zeigen:
+    kopf: "<kopf>{titel}</kopf> <fliesstext>{zeit} bis {bis}  (Nr. {nummer})</fliesstext>"
+    # {text} - die Beschreibung, wie sie das Team geschrieben hat.
+    text: "<fliesstext>{text}</fliesstext>"
+    dabei:
+      eins: "<fliesstext>1 Spieler ist dabei.</fliesstext>"
+      viele: "<fliesstext>{anzahl} Spieler sind dabei.</fliesstext>"
+    # Je vergebenem Preis eine Zeile.
+    preis: "<fliesstext>  {spieler} gewann <geld>{preis}</geld></fliesstext>"
+  dabei: "<bestaetigung>Du bist dabei:</bestaetigung> <fliesstext>{titel}, {zeit}</fliesstext>"
+  schon-dabei: "<hinweis>Du bist schon angemeldet: {titel}, {zeit}</hinweis>"
+  doch-nicht: "<fliesstext>Du bist nicht mehr angemeldet: {titel}</fliesstext>"
+  nur-spieler: "<warnung>Anmelden kann sich nur ein Spieler.</warnung>"
+  # Die Zeile des Angelwettbewerbs fuehrt das Plugin selbst.
+  dabei-wettbewerb: "<hinweis>Diesen Termin fuehrt der Server selbst. Mitmachen geht mit /wettbewerb anmelden.</hinweis>"
+  unbekannt: "<warnung>Einen Termin Nr. {nummer} gibt es nicht.</warnung>"
+  schon-begonnen: "<warnung>Termin Nr. {nummer} hat schon begonnen. Absagen und verschieben geht nur vorher.</warnung>"
+  vorbei: "<warnung>Termin Nr. {nummer} ist schon vorbei.</warnung>"
+  gestoert: "<warnung>Der Kalender antwortet gerade nicht - versuch es gleich noch einmal.</warnung>"
+  # Was der Eventleiter liest.
+  leiten:
+    hinweis: "<hinweis>So legst du einen Termin an und aenderst ihn:</hinweis>\n<fliesstext>/termine neu 24.12. 19:00 Adventsbauen\n/termine beschreiben 12 Treffpunkt am Markt\n/termine dauer 12 2h\n/termine verschieben 12 25.12. 20:00\n/termine absagen 12</fliesstext>"
+    angelegt: "<bestaetigung>Angelegt:</bestaetigung> <fliesstext>{titel}, {zeit} bis {bis}  (Nr. {nummer})</fliesstext>"
+    geaendert: "<bestaetigung>Geaendert:</bestaetigung> <fliesstext>{titel}, {zeit} bis {bis}  (Nr. {nummer})</fliesstext>"
+    # Auch dann, wenn jemand einen schon abgesagten Termin aendern will.
+    abgesagt: "<hinweis>Abgesagt ist: {titel}, {zeit}  (Nr. {nummer})</hinweis>"
+    entfernen-hinweis: "<hinweis>/termine entfernen 12 nimmt einen Termin samt Text und Gewinnern ganz weg.</hinweis>"
+    entfernt: "<bestaetigung>Termin Nr. {nummer} ist entfernt.</bestaetigung>"
+    angabe-tag: "<warnung>Welcher Tag? Schreib heute, morgen, 24.12. oder 24.12.2027.</warnung>"
+    angabe-uhrzeit: "<warnung>Nach dem Tag kommt die Uhrzeit, etwa 19:00.</warnung>"
+    vergangen: "<warnung>Dieser Zeitpunkt ist schon vorbei.</warnung>"
+    zu-weit: "<warnung>So weit voraus geht es nicht - hoechstens ein Jahr.</warnung>"
+    ohne-titel: "<warnung>Nach der Uhrzeit fehlt noch der Titel.</warnung>"
+    # {titellaenge} {textlaenge} - so viele Zeichen passen.
+    text-unbrauchbar: "<warnung>Das passt nicht: Ein Titel hat hoechstens {titellaenge} Zeichen, eine Beschreibung {textlaenge}, beide ohne Sonderzeichen, die man nicht sieht.</warnung>"
+    dauer-unbrauchbar: "<warnung>Die Dauer steht da wie 90m, 2h oder 3d - hoechstens 14 Tage.</warnung>"
+    # {grenze} - kalender.hoechstens-offen aus der config.yml.
+    zu-viele:
+      eins: "<warnung>Im Kalender ist nur Platz fuer 1 Termin.</warnung>"
+      viele: "<warnung>Im Kalender ist nur Platz fuer {grenze} Termine.</warnung>"
+  # AN ALLE. Wann die Ansagen kommen, steht in der config.yml (kalender.ansage-minuten).
+  ansage:
+    vorher:
+      eins: "<kopf>{titel}</kopf> <fliesstext>beginnt in 1 Minute - /termine zeigen {nummer}</fliesstext>"
+      viele: "<kopf>{titel}</kopf> <fliesstext>beginnt in {minuten} Minuten - /termine zeigen {nummer}</fliesstext>"
+    beginn: "<kopf>{titel}</kopf> <fliesstext>beginnt jetzt - /termine zeigen {nummer}</fliesstext>"
+    # Wer beitritt, liest den naechsten Termin der kommenden 24 Stunden. Leer = keine Zeile.
+    beitritt: "<kopf>{titel}</kopf> <fliesstext>beginnt {zeit} - /termine zeigen {nummer}</fliesstext>"
+  preis:
+    hinweis: "<hinweis>/termine preis 12 Steve 2000 zahlt 2.000 Mark an Steve.</hinweis>"
+    # AN ALLE.
+    ansage: "<kopf>{titel}:</kopf> <betont>{spieler}</betont> <fliesstext>gewinnt <geld>{preis}</geld></fliesstext>"
+    aus: "<hinweis>Preise sind ausgeschaltet - in der config.yml steht kalender.preisgeld-je-tag auf 0.</hinweis>"
+    selbst: "<warnung>Dir selbst kannst du keinen Preis geben.</warnung>"
+    # {name} - wie er getippt wurde.
+    wer: "<warnung>{name} hat hier noch nie gespielt.</warnung>"
+    frist: "<warnung>Preise gibt es vom Beginn bis einen Tag nach dem Ende.</warnung>"
+    # {rest} - was heute noch hinausgehen darf.
+    deckel: "<warnung>So viel Preisgeld ist heute nicht mehr da - es bleiben {rest}.</warnung>"
+    ungewiss: "<warnung>Ob der Preis gebucht ist, steht nicht fest. Sieh in einer Minute mit /termine zeigen {nummer} nach, bevor du es noch einmal versuchst.</warnung>"
+  # Die Zeile des Angelwettbewerbs, auch auf der Spielerseite. Ohne Farbe, der Titel
+  #   hoechstens 48 Zeichen, der Text 256.
+  wettbewerb:
+    titel: "Angelwettbewerb"
+    text: "Mitmachen mit /wettbewerb anmelden, dann in irgendeiner Welt angeln."
+  # Tag.Monat. Stunde:Minute
+  zeit-muster: "dd.MM. HH:mm"
+
+# /freimarken chronik - was die Spielerseite unter "Chronik" zeigt. Ein Betreiberbefehl.
+chronik:
+  kopf: "<kopf>Chronik</kopf> <fliesstext>Seite {seite} von {seiten}</fliesstext>"
+  # {art} ist eines der Worte unter art, {name} der Stadtname, der Termin oder der Spieler.
+  zeile: "<fliesstext>  {zeit}  {art}: <betont>{name}</betont>  (Nr. {nummer})</fliesstext>"
+  # Unter der Liste. {nummer} ist die der ersten Zeile.
+  fuss: "<gedaempft>Blaettern mit /freimarken chronik 2 - eine Zeile entfernen mit /freimarken chronik entfernen {nummer}</gedaempft>"
+  leer: "<gedaempft>In der Chronik steht noch nichts.</gedaempft>"
+  entfernt: "<bestaetigung>Zeile Nr. {nummer} ist aus der Chronik entfernt.</bestaetigung>"
+  unbekannt: "<warnung>Eine Zeile Nr. {nummer} gibt es in der Chronik nicht.</warnung>"
+  gestoert: "<warnung>Die Chronik antwortet gerade nicht - versuch es gleich noch einmal.</warnung>"
+  art:
+    stadt-gegruendet: "Stadt gegruendet"
+    stadt-aufgeloest: "Stadt aufgeloest"
+    termin: "Termin"
+    angelsieger: "Sieger im Angeln"
+    angelrekord: "Rekord im Angeln"
+    inselspitze: "Erste Insel"
+  # Tag.Monat.Jahr
+  zeit-muster: "dd.MM.yyyy"
 
 # ----------------------------------------------------------------------------
 # SCHRITT 16a TEIL A: DIE TEAMROLLEN (Plan 12c.2)
@@ -4180,3 +4281,72 @@ gutschein:
   # sagt "aussieht wie", weil auch ein harmloser Satz die Form haben kann (vier
   # Woerter mit je vier Buchstaben). Die spitze Klammer ist wieder ein ZEICHEN.
   im-chat: "<warnung>Deine Nachricht ist nicht gesendet - darin steht etwas, das aussieht wie ein Gutscheincode, und den haetten andere gelesen. Einloesen geht mit /gutschein \\<code>.</warnung>"
+
+# ============================================================================
+# /HANDEL - DER DIREKTE HANDEL ZWISCHEN ZWEI SPIELERN
+# ============================================================================
+# Einer fragt mit /handel und dem Namen, der andere tippt dasselbe zurueck, und bei
+# beiden geht ein Fenster auf (Plan 7.3). Die Einstellungen dazu stehen in der
+# config.yml unter spielerhandel:.
+spielerhandel:
+  # /handel ohne Namen.
+  gebrauch: "<fliesstext>/handel und der Name des Spielers.</fliesstext>"
+  # spielerhandel.an steht auf false.
+  geschlossen: "<warnung>Der direkte Handel ist gerade geschlossen.</warnung>"
+  # {name} ist das getippte Wort. Auch fuer Unsichtbare - ein eigener Satz verriete sie.
+  nicht-da: "<warnung>{name} ist nicht da.</warnung>"
+  mit-dir: "<warnung>Mit dir selbst kannst du nicht handeln.</warnung>"
+  # Zu weit weg (spielerhandel.reichweite-bloecke) oder gerade gestorben.
+  zu-weit: "<warnung>{name} ist zu weit weg oder gerade gestorben.</warnung>"
+  beschaeftigt: "<warnung>{name} handelt gerade.</warnung>"
+  # Sein Rucksack ist voll, und er haelt noch etwas - es fiele auf den Boden.
+  haende-voll: "<warnung>{name} hat gerade die Haende voll. Versuch es gleich noch einmal.</warnung>"
+  unsichtbar: "<warnung>{name} sieht dich gerade nicht und koennte nicht annehmen.</warnung>"
+  steht-noch: "<fliesstext>Deine Anfrage an {name} steht noch.</fliesstext>"
+  # {sekunden} ist spielerhandel.anfrage-gueltig-sekunden.
+  gefragt: "<bestaetigung>Du hast {name} gefragt. Die Anfrage gilt {sekunden} Sekunden.</bestaetigung>"
+  # Das liest der Gefragte; {name} ist der Fragende.
+  moechte-handeln: "<kopf>{name} moechte mit dir handeln.</kopf><fliesstext> Annehmen: /handel {name}</fliesstext>"
+  # Ab hier lesen es beide. Mit diesen sechs ist der Handel zu Ende.
+  vollzogen: "<bestaetigung>Der Handel ist abgeschlossen.</bestaetigung>"
+  abgebrochen: "<fliesstext>Der Handel ist abgebrochen. Es hat nichts den Besitzer gewechselt.</fliesstext>"
+  auseinander: "<warnung>Ihr seid nicht mehr beisammen. Der Handel ist abgebrochen, es hat nichts den Besitzer gewechselt.</warnung>"
+  gestoert: "<warnung>Das hat gerade nicht geklappt. Der Handel ist abgebrochen, es hat nichts den Besitzer gewechselt.</warnung>"
+  # spielerhandel.an wurde abgeschaltet, waehrend die zwei handelten.
+  abgeschaltet: "<warnung>Der Handel ist abgebrochen: Gehandelt wird gerade nicht. Es hat nichts den Besitzer gewechselt.</warnung>"
+  # Die Datenbank schweigt. Ob von Hand etwas zu tun ist, steht im Protokoll.
+  ungewiss: "<warnung>Das hat gerade nicht geklappt. Die Gegenstaende sind noch bei euch. Ist schon Geld gebucht, kommt es von selbst zurueck, sobald die Stoerung vorbei ist.</warnung>"
+  # Nach diesen dreien geht er weiter. {name} ist der, bei dem es hakt.
+  ware-fehlt: "<warnung>{name} hat einen angebotenen Gegenstand nicht mehr. Seht es euch noch einmal an.</warnung>"
+  kein-platz: "<warnung>Bei {name} passt es nicht in den Rucksack.</warnung>"
+  zu-wenig-mark: "<warnung>Das Guthaben von {name} reicht nicht.</warnung>"
+  # DIE ZEILEN IM FENSTER - jede genau EINE Zeile, ohne Umbruch. {name} ist der andere.
+  fenster:
+    titel: "<kopf>Handel mit {name}</kopf>"
+    # Die Scheiben in der Mitte.
+    trenner: "<gedaempft>Links gibst du, rechts gibt {name}</gedaempft>"
+    # Zwei Zeilen darunter.
+    anbieten: "<gedaempft>Klick im Rucksack: links der ganze Stapel, rechts ein Stueck</gedaempft>"
+    zuruecknehmen: "<gedaempft>Ein Klick auf dein Angebot nimmt es zurueck</gedaempft>"
+    # Die Betragstasten (spielerhandel.mark-tasten) und die Zeile darunter.
+    taste: "<geld>{betrag}</geld>"
+    taste-hinweis: "<gedaempft>Linksklick legt dazu, Rechtsklick nimmt weg</gedaempft>"
+    # Die Guthaben waren beim Oeffnen nicht zu lesen - es wechselt nur Ware.
+    taste-gestoert: "<warnung>Geld geht gerade nicht</warnung>"
+    # {betrag} ist geboten, {netto} kommt nach der Gebuehr an.
+    mein-geld: "<fliesstext>Du gibst </fliesstext><geld>{betrag}</geld><gedaempft> - davon kommen {netto} an</gedaempft>"
+    sein-geld: "<fliesstext>{name} gibt </fliesstext><geld>{betrag}</geld><gedaempft> - du bekommst {netto}</gedaempft>"
+    # Dein Knopf, je nach Lage einer davon.
+    leer: "<gedaempft>Noch bietet keiner etwas</gedaempft>"
+    warten: "<gedaempft>Kurz warten - sieh dir beide Seiten an</gedaempft>"
+    bestaetigen: "<bestaetigung>Bestaetigen</bestaetigung>"
+    # DIE WARNUNG GEGEN BETRUG: Auf der anderen Seite liegt nichts.
+    bestaetigen-nichts: "<warnung>Verschenken - du bekommst NICHTS</warnung>"
+    bestaetigt: "<bestaetigung>Du hast bestaetigt</bestaetigung>"
+    # GEGEN BETRUG: Steht unter jedem dieser Knoepfe. Wer einen Goldbarren am Amboss "Ben gibt
+    # 100.000 Mark" nennt, aendert diese Zahl nicht. {netto} kommt nach der Gebuehr an.
+    summe: "<fliesstext>Geld: Du bekommst </fliesstext><geld>{netto}</geld><fliesstext>, du gibst </fliesstext><geld>{betrag}</geld>"
+    # Der Stand des anderen.
+    er-wartet: "<gedaempft>{name} hat noch nicht bestaetigt</gedaempft>"
+    er-bestaetigt: "<bestaetigung>{name} hat bestaetigt</bestaetigung>"
+    abbrechen: "<warnung>Abbrechen</warnung>"

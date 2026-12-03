@@ -86,7 +86,8 @@ def test_start_zeigt_kennzahlen_und_die_wege():
     seite = a.client.get("/").text
     tafeln = dict(re.findall(r"<h2>(\w+)</h2>\s*<p class=\"wert\">([^<]*)</p>", seite))
     assert tafeln == {"Spieler": "3", "Freistädte": "1"}
-    for ziel in ("/ranglisten", "/staedte", "/bannliste", "/team", "/karte/", "/verknuepfen"):
+    for ziel in ("/termine", "/ranglisten", "/staedte", "/chronik", "/bannliste", "/team",
+                 "/karte/", "/verknuepfen"):
         assert 'href="' + ziel + '"' in seite
     assert "Altfurt" in seite and "online" not in seite.lower()
 

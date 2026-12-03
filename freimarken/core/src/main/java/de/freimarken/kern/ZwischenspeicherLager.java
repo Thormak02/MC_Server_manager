@@ -195,9 +195,10 @@ public final class ZwischenspeicherLager implements BesitzLager {
     }
 
     @Override
-    public void entfernen(long id) {
-        wahrheit.entfernen(id);
+    public boolean entfernen(long id) {
+        boolean gabEs = wahrheit.entfernen(id);
         leeren();
+        return gabEs;
     }
 
     /**

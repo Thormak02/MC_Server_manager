@@ -110,25 +110,11 @@ final class Freistadttext {
                     Einsatz.keine());
             case NOCH_BUERGER -> sprache.bau(FreistadtSatz.AUFGABE_NOCH_BUERGER, 1L,
                     Einsatz.von("stadt", entscheid.stadt().orElseThrow().name()));
-            // [R3, R2-Fund 1] Nur was AUSSTEHT - was schon ankam, steht nicht darin.
-            case GELD_HAENGT -> sprache.bau(FreistadtSatz.AUFGABE_GELD_HAENGT, 1L,
-                    Einsatz.von("stadt", entscheid.stadt().orElseThrow().name())
-                            .mit("ausstehend", sprache.betrag(entscheid.ausstehend())));
-            // [R3, R2-Fund 4] Ein eigener Satz fuer das Ende - der fuer das Gruenden
-            // ("dein Geld ist zurueck") waere hier falsch.
-            //
-            // [R5, Gutachten R4 Fund 2] DREI SAETZE, die Weiche an der FOLGE und nicht an
-            // der Zahl entfernter Grundstuecke: Warf die Stadtzeile, ist ungewiss, ob die
-            // Stadt weg ist - auch ohne Grundstuecke. Ein switch ohne default, wie oben.
-            // Fehlt die Stoerung - es gibt keinen Weg dorthin -, gilt der vorsichtige
-            // Teilsatz und nicht "nichts geschehen".
-            case GESTOERT -> sprache.bau(switch (entscheid.stoerung()
-                    .map(Freistadtbuch.Stoerung::folge)
-                    .orElse(Freistadtbuch.Stoerung.Folge.TEILWEISE)) {
-                case NICHTS -> FreistadtSatz.AUFGABE_GING_NICHT;
-                case TEILWEISE -> FreistadtSatz.AUFGABE_GESTOERT;
-                case UNGEWISS -> FreistadtSatz.AUFGABE_UNGEWISS;
-            }, 1L, Einsatz.keine());
+            // Ein eigener Satz fuer das Ende - der des Gruendens waere hier falsch.
+            case GESTOERT -> sprache.bau(FreistadtSatz.AUFGABE_GING_NICHT, 1L,
+                    Einsatz.keine());
+            case UNGEWISS -> sprache.bau(FreistadtSatz.AUFGABE_UNGEWISS, 1L,
+                    Einsatz.keine());
         };
     }
 
@@ -270,6 +256,7 @@ final class Freistadttext {
                     .mit("fehlt", sprache.betrag(entscheid.kosten()
                             - guthaben)));
             case GESTOERT -> sprache.bau(FreistadtSatz.GESTOERT, 1L, Einsatz.keine());
+            case UNGEWISS -> sprache.bau(FreistadtSatz.UNGEWISS, 1L, Einsatz.keine());
         };
     }
 
@@ -591,8 +578,8 @@ final class Freistadttext {
                                     entscheid.stadt().orElseThrow().eigentuemer())));
             // Die zwei Faelle, die der Grundstueckszweig schon hat: Dort stehen ihre
             // Saetze, und ein zweiter Satz fuer dasselbe waere ein zweites Wort fuer
-            // dieselbe Lage. GRUNDSTUECK_GESTOERT und nicht GESTOERT - jener Satz nennt
-            // ausdruecklich, dass das Geld zurueck ist, und hier war gar keines im Spiel.
+            // dieselbe Lage. GRUNDSTUECK_GESTOERT und nicht GESTOERT - jener Satz spricht
+            // vom Gruenden.
             case KEINE_STADT -> sprache.bau(FreistadtSatz.KEINE_STADT, 1L,
                     Einsatz.keine());
             case GESTOERT -> sprache.bau(FreistadtSatz.GRUNDSTUECK_GESTOERT, 1L,
@@ -653,6 +640,8 @@ final class Freistadttext {
             case KEINE_STADT -> sprache.bau(FreistadtSatz.KEINE_STADT, 1L,
                     Einsatz.keine());
             case GESTOERT -> sprache.bau(FreistadtSatz.GRUNDSTUECK_GESTOERT, 1L,
+                    Einsatz.keine());
+            case UNGEWISS -> sprache.bau(FreistadtSatz.KASSE_UNGEWISS, 1L,
                     Einsatz.keine());
         };
     }

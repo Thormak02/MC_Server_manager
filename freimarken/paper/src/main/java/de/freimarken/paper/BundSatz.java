@@ -41,6 +41,8 @@ enum BundSatz implements Satz {
     BEFEHL_TPDENY("befehl.beschreibung.tpdeny", Art.WORT),
     BEFEHL_BERUF("befehl.beschreibung.beruf", Art.WORT),
     BEFEHL_MARKT("befehl.beschreibung.markt", Art.WORT),
+    BEFEHL_HANDEL("befehl.beschreibung.handel", Art.WORT),
+    BEFEHL_TERMINE("befehl.beschreibung.termine", Art.WORT),
 
     /** Die Beschreibung von {@code /laden} in der Befehlsliste. */
     BEFEHL_LADEN("befehl.beschreibung.laden", Art.WORT),

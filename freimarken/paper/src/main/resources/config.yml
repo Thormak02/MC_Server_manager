@@ -131,6 +131,9 @@ wirtschaft:
     # Geld neben Verdienst und Tagesbonus, und der soll bewusst entstehen.
     wettbewerb-startgeld: ""
     wettbewerb-zuschuss: ""
+    # Das Preisgeld der Termine (kalender.preisgeld-je-tag). Ab Werk 0, also braucht es
+    # die Bestaetigung bei jeder anderen Zahl.
+    kalender-preisgeld: ""
 
 parzellen:
   # Wie viele Parzellen ein Spieler ohne besonderes Recht haben darf.
@@ -2855,6 +2858,48 @@ wettbewerb:
     sea_pickle: 5
     tropical_fish: 3
 
+# DER KALENDER (Plan 15): die Termine des Teams, /termine.
+#
+# Wer Termine anlegt und Preise vergibt, steht unter team.rollen (eventleiter). Die Zeiten
+# gelten in zeit.zone. Alle Werte hier uebernimmt /freimarken neuladen.
+kalender:
+  # So viele Minuten vor dem Beginn steht eine Ansage im Chat; 0 heisst zum Beginn, eine
+  # leere Liste [] keine Ansage. Je Zahl 0 bis 1440.
+  ansage-minuten: [60, 10, 0]
+
+  # So lange dauert ein neuer Termin, in Minuten (1 bis 20160). Fuer einen einzelnen
+  # aendert es /termine dauer.
+  dauer-minuten: 60
+
+  # So viele Termine stehen hoechstens gleichzeitig im Kalender (1 bis 500).
+  hoechstens-offen: 50
+
+  # So viele Zeilen zeigen /termine und eine Seite von /freimarken chronik (1 bis 50).
+  zeilen: 10
+
+  # So viele Mark gehen am Tag hoechstens als Preise hinaus, ueber alle Termine zusammen.
+  # 0 heisst: keine Preise. Es ist NEUES Geld, darum braucht jeder Wert ueber 0
+  # wirtschaft.sprung-bestaetigt.kalender-preisgeld. Vorschlag fuer den Anfang: 10000.
+  preisgeld-je-tag: 0
+
+# DER WIRTSCHAFTSBERICHT (Plan 18): Wochensummen und Preise fuer die Spielerseite. Beide
+# Werte uebernimmt /freimarken neuladen.
+bericht:
+  # So viele Konten stecken mindestens hinter jeder Zahl, und so viele Haendler hinter jedem
+  # Preis. Nie unter 3 - sonst liesse sich ein einzelnes Konto ablesen.
+  mindestens-konten: 3
+
+  # DER WARENKORB: was die Seite an Preisen aus den Kistenshops zeigt. Links der Gegenstand
+  # wie in /give (potato, nicht der Block potatoes), rechts sein Name auf der Seite. Mit
+  # warenkorb: {} zeigt sie keine Preise.
+  warenkorb:
+    diamond: "Diamant"
+    iron_ingot: "Eisenbarren"
+    gold_ingot: "Goldbarren"
+    oak_log: "Eichenstamm"
+    stone: "Stein"
+    wheat: "Weizen"
+
 # DIE LOTTERIE IN ALTFURT (Plan 14, Schritt 14).
 #
 # DAS ERSTE LOS AM TAG IST GRATIS, jedes weitere kostet mehr. Das hat zwei Seiten: Wer
@@ -3585,6 +3630,8 @@ laeden:
 # in der Wildnis. Ein Shopschild und seine Kiste sind danach UEBERALL geschuetzt, auch am
 # Wegesrand, wo keine Parzelle greift - sonst waere ein Shop in der Wildnis von jedem
 # abbaubar.
+#
+# Die Gebuehr des direkten Handels zwischen zwei Spielern steht unter spielerhandel:.
 handel:
   # DIE MARKTGEBUEHR - je LAGE ein eigener Satz.
   #
@@ -3664,6 +3711,28 @@ handel:
   #   mehr zeigt, sieht aus wie ein kaputter Server. Wer die Liste nicht will, nimmt
   #   das Recht freimarken.shop.
   zeilen-je-seite: 10
+# DER DIREKTE HANDEL zwischen zwei Spielern (/handel, Plan 7.3). Er steht jedem offen: Kein
+# Rang, kein Recht und kein Ort beschraenkt ihn (Plan 7.1). Goldmark ist nicht handelbar -
+# sonst waere der Tagesdeckel der Wechselstube umgangen.
+spielerhandel:
+  # false heisst: Niemand kann anfragen, und ein offener Handel kommt nicht mehr durch.
+  an: true
+  # Was der Staat dem abzieht, der Mark BEKOMMT. 0 bis 50, abgerundet. Dieselbe Zahl wie
+  # an Spielershops (handel.marktgebuehr-spielershop-*) - steht sie hier tiefer, handelt
+  # niemand mehr am Schild.
+  marktgebuehr-prozent: 3
+  # Wie nah die zwei beieinander stehen muessen, in Bloecken und in derselben Welt.
+  # Gefragt wird beim Anfragen, beim Oeffnen und bei der Uebergabe.
+  # 0 heisst: ueberall, auch von einer Welt in die andere.
+  reichweite-bloecke: 0
+  # So viele Sekunden ist "Bestaetigen" nach JEDER Aenderung gesperrt. 1 bis 30. Schuetzt
+  # vor dem Posten, der im letzten Augenblick verschwindet.
+  sperre-nach-aenderung-sekunden: 3
+  # So viele Sekunden gilt eine Anfrage. 10 bis 600. Auch fuer /tpa und /tpahere.
+  anfrage-gueltig-sekunden: 60
+  # Die Betragstasten im Fenster, hoechstens 8. Linksklick legt dazu, Rechtsklick nimmt weg.
+  # Eine leere Liste ([]) heisst: Es wechselt nur Ware den Besitzer.
+  mark-tasten: [1, 10, 100, 1000, 10000, 100000]
 # DIE FREIE TRUHE (Plan 7.2, Schritt 8 Teil D): eine offene Kiste in der Markthalle.
 # Jeder darf hineinlegen, jeder darf herausnehmen. Kostet nichts, schafft Gemeinschaft,
 # entsorgt Ueberschuss - und sie ist die einzige Kiste dieses Servers, an der der
@@ -3806,6 +3875,7 @@ freie-truhe:
 # Bundesmarkt und /warp <name>. Selbstgebaute Nether- und Endportale werden gesperrt:
 # Sie fuehren nicht in freimarken:nether, sondern in die Haupt-Nether des Servers, eine
 # Welt ohne Grenze, ohne Schutz und ohne Vorgenerierung.
+# Wie lange eine Anfrage mit /tpa gilt, steht in spielerhandel.anfrage-gueltig-sekunden.
 reisen:
   # Die Welt, in der die Tore stehen - und in der ein neuer Spieler ankommt. Plan
   # Abschnitt 2: "Hauptstadt (Welt mit Spawn) = Altfurt".
@@ -4569,16 +4639,19 @@ team:
         # Aufbau des Servers und keine Moderation.
         - portal
         - einsehen
+        # Termine anlegen und aendern. ABSICHTLICH NICHT DABEI: termine.preis, aus
+        # demselben Grund wie freimarken.geld oben. Einen Eventleiter ernennt darum die
+        # Konsole oder ein Operator: team gib Steve eventleiter
+        - termine.leiten
 
-    # Events anlegen und Preise ausschuetten - die Werkzeuge dafuer kommen mit
-    # Plan 15. Bis dahin darf diese Rolle zu Spielern springen und sonst nichts;
-    # seit Teil C ist sie damit vom Helfer unterschieden, der Meldungen bearbeitet.
-    # Sie steht schon hier: Wer sie heute vergibt, muss sie spaeter nicht
-    # nachtragen.
+    # Termine anlegen und Preise ausschuetten (/termine). Wie viel Preisgeld es gibt,
+    # steht unter kalender.preisgeld-je-tag.
     eventleiter:
       rechte:
         - tpa
         - sofort
+        - termine.leiten
+        - termine.preis
 
     # Baurecht ueberall und sonst nichts. Getrennte Rollen fuer Strafen und
     # Bauen sind nach Plan 12c.2 Absicht: Die beiden Aufgaben ziehen

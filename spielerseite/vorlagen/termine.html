@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block inhalt %}
+<section class="blatt">
+  <h1>Termine</h1>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% else %}
+  <p class="leise">Was im Bund ansteht. Im Spiel zeigt es <code>/termine</code>.</p>
+  {% if daten.gekuerzt %}
+  <p class="hinweis">Gekürzt auf die ersten Einträge: {{ daten.gekuerzt|join(", ") }}.</p>
+  {% endif %}
+  {% if daten.kommende %}
+  <ul class="termine">
+  {% for t in daten.kommende %}
+    <li>
+      <h2>{{ t.titel }}{% if t.abgesagt %} <span class="stand stand-abgesagt">abgesagt</span>{% elif t.laeuft %} <span class="stand stand-laeuft">läuft gerade</span>{% endif %}</h2>
+      <p class="wann">{{ t.beginn|zeit }} bis {% if t.ende|datum == t.beginn|datum %}{{ t.ende|uhrzeit }}{% else %}{{ t.ende|zeit }}{% endif %}</p>
+      {% if t.beschreibung %}
+      <p class="vermerk">{{ t.beschreibung }}</p>
+      {% endif %}
+      {% if t.abgesagt %}
+      {% elif t.wettbewerb %}
+      <p class="leise">{% if t.laeuft %}Mitmachen{% else %}Anmelden ab Beginn{% endif %}: <code>/wettbewerb anmelden</code></p>
+      {% else %}
+      <p class="leise">{% if t.dabei %}{{ t.dabei|zahl }} angemeldet{% else %}Noch niemand angemeldet{% endif %} · Mitmachen: <code>/termine dabei {{ t.nummer }}</code></p>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  {% else %}
+  <p>Gerade ist nichts geplant. Schau bald wieder vorbei!</p>
+  {% endif %}
+  {% endif %}
+</section>
+
+{% if daten %}
+<section class="blatt">
+  <h2>Vergangene Termine</h2>
+  {% if daten.vergangene %}
+  <ul class="zeitstrahl">
+  {% for t in daten.vergangene %}
+    <li><span class="datum">{{ t.beginn|datum }}</span> <span><strong>{{ t.titel }}</strong>{% for g in t.gewinner %}{% if loop.first %}<br>Gewonnen: {% endif %}{{ g.name }} ({{ g.mark|zahl }} Mark){% if not loop.last %}, {% endif %}{% endfor %}</span></li>
+  {% endfor %}
+  </ul>
+  {% if daten.aeltere %}
+  <p class="leise">Ältere stehen in der <a href="/chronik">Chronik</a>.</p>
+  {% endif %}
+  {% else %}
+  <p class="leise">Noch ist kein Termin vorbei.</p>
+  {% endif %}
+</section>
+
+<section class="blatt">
+  <h2>Die letzten Sieger beim Angeln</h2>
+  {% if daten.angelsieger %}
+  <div class="tabelle"><table>
+    <thead><tr><th>Datum</th><th>Sieger</th><th class="zahlspalte">Punkte</th></tr></thead>
+    <tbody>
+    {% for s in daten.angelsieger %}
+      <tr><td class="datum">{{ s.am|datum }}</td><td>{{ s.name }}</td><td class="zahlspalte">{{ s.punkte|zahl }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="leise">Noch hat niemand den Angelwettbewerb gewonnen.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

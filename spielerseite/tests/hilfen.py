@@ -163,6 +163,10 @@ def einstellungen(**anders: Any) -> Einstellungen:
         zwischenspeicher_hoechstens=100,
         ranglisten_plaetze=50,
         listen_hoechstens=500,
+        termine_vergangene=30,
+        angelsieger_zeilen=7,
+        chronik_eintraege=200,
+        wirtschaft_berichte=12,
         wolkenwelt="wolkenwerder",
         # Ein Ordner, den es nicht gibt: Wer Rechtstexte braucht, legt sie in tmp_path an
         # (shophilfen.rechtsordner) - nie die echten unter spielerseite/recht/.
@@ -170,6 +174,7 @@ def einstellungen(**anders: Any) -> Einstellungen:
         stornierte_loeschen_tage=40,
         abzeichen_namen={"foerderer": "Förderer", "stifter": "Stifter"},
         abzeichen_ausgeblendet=frozenset(),
+        namen_ausgeblendet=frozenset(),
     )
     werte.update(anders)
     return Einstellungen(_env_file=None, **werte)

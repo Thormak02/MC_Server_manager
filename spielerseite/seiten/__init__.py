@@ -17,15 +17,17 @@ SO HÄNGT SICH EINE NEUE SEITE EIN (Ranglisten, Städte, Bann- und Teamliste):
    - Wer ein ``LIMIT :grenze`` führt, reicht DIESELBE Zahl als ``grenze`` herein.
    - Zeiten als ``:jetzt`` aus der Uhr (``fuer_datenbank(von(request).uhr())``), nie
      ``NOW()``; über den Zwischenspeicher mit ``oeffentlich.stichzeit(...)``.
-   - Namen über ``namen.namen_fuer(leser, kennungen)``.
+   - Namen über ``namen.oeffentliche_namen(leser, kennungen, einstellungen)`` - nur Bann- und
+     Teamliste nehmen ``namen_fuer``.
 4. Rendern über ``darstellung.zeige(request, "<vorlage>.html", titel=..., ...)``; die
    Vorlage erweitert ``base.html``. Scheitert die Datenbank, ``except DatenFehler as f``
    und ``fehler=f.satz`` mitgeben - die Seite zeigt dann den Satz statt der Daten.
 5. Öffentliche Seiten brauchen keine Sitzung. Seiten mit Daten EINES Spielers gehören in
    ``konto.py`` (oder prüfen die Sitzung mit dessen ``_angemeldet``, wie ``shop.py``) und
    in ``PRIVATE_PFADE`` (main.py), damit nichts davon zwischengespeichert wird.
-6. Die Navigation in ``base.html`` nennt die Pfade: ``/ranglisten``, ``/staedte``,
-   ``/bannliste``, ``/team``, ``/shop``; ``/karte/`` liefert Caddy (BlueMap).
+6. Die Navigation in ``base.html`` nennt die Pfade: ``/termine``, ``/ranglisten``,
+   ``/staedte``, ``/chronik``, ``/bannliste``, ``/team``, ``/shop``; ``/karte/`` liefert Caddy
+   (BlueMap).
 7. Daten aus dem EIGENEN Schema (Shop, Abzeichen) über ``.frage_eigen(EIGEN_..., werte,
    grenze=...)`` - öffentlich ebenfalls über den Zwischenspeicher.
 """
@@ -33,7 +35,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from spielerseite.seiten import allgemein, aushang, konto, ranglisten, shop, staedte
+from spielerseite.seiten import (allgemein, aushang, chronik, konto, ranglisten, shop, staedte,
+                                 termine)
 
 ALLE: list[APIRouter] = [allgemein.router, ranglisten.router, staedte.router, aushang.router,
-                         konto.router, shop.router]
+                         termine.router, chronik.router, konto.router, shop.router]

@@ -1,6 +1,7 @@
 package de.freimarken.paper;
 
 import de.freimarken.daten.Datenbank;
+import de.freimarken.daten.Datenbankzug;
 import de.freimarken.daten.MariaAbholfach;
 import de.freimarken.daten.MariaAnmeldungen;
 import de.freimarken.daten.MariaSpielernamen;
@@ -17,6 +18,9 @@ import de.freimarken.daten.MariaStrafen;
 import de.freimarken.daten.MariaBlockbuch;
 import de.freimarken.daten.MariaBonus;
 import de.freimarken.daten.MariaLose;
+import de.freimarken.daten.MariaBericht;
+import de.freimarken.daten.MariaChronik;
+import de.freimarken.daten.MariaTermine;
 import de.freimarken.daten.MariaWettbewerb;
 import de.freimarken.daten.MariaGrundstuecke;
 import de.freimarken.daten.MariaKasse;
@@ -29,6 +33,7 @@ import de.freimarken.daten.MariaWolken;
 import de.freimarken.kern.Abholablage;
 import de.freimarken.kern.Anmeldeablage;
 import de.freimarken.kern.Anmeldung;
+import de.freimarken.kern.Handelskasse;
 import de.freimarken.kern.Rundgang;
 import de.freimarken.kern.Rundgangsablage;
 import de.freimarken.kern.Richtung;
@@ -42,7 +47,9 @@ import de.freimarken.kern.Berufsverzeichnis;
 import de.freimarken.kern.Berufswerte;
 import de.freimarken.kern.Bauplan;
 import de.freimarken.kern.Bautenverzeichnis;
+import de.freimarken.kern.Berichtsablage;
 import de.freimarken.kern.BesitzLager;
+import de.freimarken.kern.Chronikablage;
 import de.freimarken.kern.Besitzbuch;
 import de.freimarken.kern.Einheit;
 import de.freimarken.kern.Blockbuchablage;
@@ -54,6 +61,8 @@ import de.freimarken.kern.Blockort;
 import de.freimarken.kern.Bonusablage;
 import de.freimarken.kern.Losablage;
 import de.freimarken.kern.Lotteriebuch;
+import de.freimarken.kern.Terminablage;
+import de.freimarken.kern.Terminbuch;
 import de.freimarken.kern.Wettbewerbsablage;
 import de.freimarken.kern.Wettbewerbsbuch;
 import de.freimarken.kern.Bundankauf;
@@ -120,8 +129,12 @@ import de.freimarken.kern.SpeicherLager;
 import de.freimarken.kern.SpeicherMiete;
 import de.freimarken.kern.SpeicherShops;
 import de.freimarken.kern.SpeicherSpielzeit;
+import de.freimarken.kern.SpeicherBericht;
+import de.freimarken.kern.SpeicherChronik;
+import de.freimarken.kern.SpeicherTermine;
 import de.freimarken.kern.SpeicherTruhe;
 import de.freimarken.kern.SpeicherWolken;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Spielzeitablage;
 import de.freimarken.kern.Stadtfeldplan;
 import de.freimarken.kern.Stadtkasse;
@@ -136,6 +149,7 @@ import de.freimarken.kern.Wolkenbuch;
 import de.freimarken.kern.Wolkengrenze;
 import de.freimarken.kern.Wolkenplan;
 import de.freimarken.kern.Zeitwerte;
+import de.freimarken.kern.Zug;
 import de.freimarken.kern.ZwischenspeicherBerufe;
 import de.freimarken.kern.ZwischenspeicherGrundstuecke;
 import de.freimarken.kern.ZwischenspeicherLager;
@@ -152,7 +166,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.logging.Level;
@@ -168,6 +185,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -197,15 +215,6 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * „Hauptstadt (Welt mit Spawn) = Altfurt".
      */
     private static final String ANKUNFTSWELT_VORGABE = "altfurt";
-
-    /**
-     * Wie lange eine Teleportanfrage steht.
-     *
-     * <p>Eine Konstante und kein Einstellschluessel: Eine Minute ist der Wert, den die
-     * verbreiteten Umsetzungen nehmen, und ein Schalter, den niemand dreht, ist eine
-     * Zeile Anleitung mehr fuer nichts.
-     */
-    private static final java.time.Duration ANFRAGE_GUELTIG = java.time.Duration.ofMinutes(1);
 
     private final Rasterplan plan = Rasterplan.marktstadt();
     private final MarktstadtGenerator generator = new MarktstadtGenerator(plan);
@@ -262,6 +271,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private Datenbank datenbank;
     private BesitzLager lager;
     private Kasse kasse;
+
+    /**
+     * Worin Stadt und Geld zusammen wechseln - entsteht mit den Ablagen, deren
+     * Zwischenspeicher er nach einem Wurf leert.
+     */
+    private Zug zug;
 
     /**
      * Die Kasse der STAEDTE - eine zweite Kasse OHNE Startguthaben [Teil E1].
@@ -355,6 +370,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
 
     /** {@code /wettbewerb} - Stand, Rangliste, anmelden. */
     private WettbewerbBefehle wettbewerbBefehle;
+
+    private Terminablage terminablage;
+    private Terminwache terminwache;
+    private TerminBefehle terminBefehle;
+
+    private Chronikablage chronikablage;
+    private Chroniklauf chroniklauf;
+    private Berichtsablage berichtsablage;
+    private Berichtslauf berichtslauf;
     private Mietablage mietablage;
 
     /**
@@ -1119,6 +1143,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private WarpBefehle warpBefehle;
     private RueckwegBefehle rueckwegBefehle;
     private AnfragenBefehle anfragenBefehle;
+
+    /** Der direkte Handel (Plan 7.3), gebaut in {@link #richteHandelEin}. */
+    private HandelBefehle handelBefehle;
+    private Handelsfenster handelsfenster;
+    private Handelsklaerung handelsklaerung;
     /** Die eine Stelle, durch die jeder Teleport laeuft - auch /freimarken parzelle. */
     private Reise reise;
 
@@ -1598,6 +1627,26 @@ public final class FreimarkenPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(wettbewerbswache, this);
         wettbewerbBefehle = new WettbewerbBefehle(wettbewerbsbuch, sprache,
                 uhr::instant, Spielername::von);
+        Terminbuch terminbuch = new Terminbuch(terminablage, chronikablage, kasse, zug,
+                () -> wirtschaft.werte().kalender(), () -> wirtschaft.werte().zeit().zone());
+        terminwache = new Terminwache(terminbuch, terminablage, wettbewerbsbuch, sprache, uhr,
+                getServer()::getOnlinePlayers, getLogger());
+        getServer().getPluginManager().registerEvents(terminwache, this);
+        // Die Strafwache entsteht erst in richteSpielzeitEin, darum wird das Feld beim Aufruf
+        // gelesen.
+        terminBefehle = new TerminBefehle(terminbuch, sprache, uhr, Spielername::von,
+                Spielername::kennungAuchAbwesend,
+                (wer, name) -> strafwache.absageFuerChat(wer, name),
+                getServer()::getOnlinePlayers, getLogger());
+        // Wolkenpflege und Shops kommen erst spaeter dazu, beide werden beim Aufruf gefragt.
+        chroniklauf = new Chroniklauf(chronikablage, lager, weltschluessel(freistadtwelt),
+                terminablage, wettbewerbsablage,
+                () -> wolkenpflege == null ? List.of()
+                        : wolkenpflege.punkte().rangliste(weltschluessel(wolkenwelt), 1),
+                wirtschaft, uhr, getLogger());
+        berichtslauf = new Berichtslauf(berichtsablage,
+                () -> shopablage.istGefuellt() ? shopablage.alle() : List.of(),
+                Shopware::gegenstand, wirtschaft, uhr, getLogger());
         befehle = new ParzellenBefehle(buch, marktstadt, wirtschaft, getLogger(),
                 sprache,
                 // Das FELD wird beim Aufruf gelesen und nicht beim Bauen: Die Befehle
@@ -1775,6 +1824,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteAltfurtEin();
         richteWolkenEin();
         richteReisenEin(ankunftswelt);
+        richteHandelEin();
         richteSpielzeitEin();
         // NACH der Spielzeit, und das ist kein Geschmack: Die Bedingungen der Rangleiter
         // werden an ihr gemessen. Steht die Leiter vor ihr im Protokoll, liest der
@@ -1992,6 +2042,17 @@ public final class FreimarkenPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // ZUERST die Handelsfenster: Danach hoert niemand mehr auf Klicks, und die Kopien darin
+        // waeren Gegenstaende zum Mitnehmen.
+        if (handelsfenster != null) {
+            try {
+                handelsfenster.brichAllesAb(getServer().getOnlinePlayers());
+            } catch (RuntimeException | LinkageError fehler) {
+                getLogger().log(Level.SEVERE, "Die Handelsfenster liessen sich beim Abschalten"
+                        + " nicht schliessen", fehler);
+            }
+            handelsfenster = null;
+        }
         // Geplante Spruenge zuerst: Eine Aufgabe, die nach dem Abschalten feuert, haette
         // keine Reise mehr, durch die sie laufen koennte.
         if (aufwaermzeit != null) {
@@ -2076,6 +2137,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         + " die Ebene; bis dahin kann sie stehen bleiben.");
             }
             kartenziel = null;
+        }
+        if (handelsklaerung != null) {
+            try {
+                handelsklaerung.beende();
+            } catch (RuntimeException | LinkageError fehler) {
+                getLogger().log(Level.SEVERE, "Ob ein Handel offen blieb, liess sich beim"
+                        + " Abschalten nicht klaeren", fehler);
+            }
+            handelsklaerung = null;
         }
         if (datenbank != null) {
             datenbank.close();
@@ -2397,7 +2467,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         spielzeitwache = new Spielzeitwache(this, buch, bonuswache, rangwache, mietwache,
                 blockraeumung, truhenlauf, besuchslauf, verfallslauf,
                 ladengebuehrlauf, wettbewerbswache, verknuepfraeumung, kartenlauf,
-                wirtschaft, getLogger());
+                handelsklaerung, terminwache, chroniklauf, berichtslauf, wirtschaft,
+                getLogger());
         getServer().getPluginManager().registerEvents(spielzeitwache, this);
         spielzeitwache.starte();
         // DIE NACHSTUFUNG, und zwar NACH starte(): Jener Aufruf oeffnet die Zeitmarken
@@ -2622,6 +2693,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // den anderen: Ein Neustart MITTEN IM FENSTER loescht Punkte UND
             // Anmeldungen, und die Startgelder sind dann abgebucht und der Topf weg.
             wettbewerbsablage = new SpeicherWettbewerb();
+            terminablage = new SpeicherTermine();
+            chronikablage = new SpeicherChronik();
+            berichtsablage = new SpeicherBericht();
             // Braucht keine Uhr: Beginn und Ende kommen mit dem Vertrag herein.
             mietablage = new SpeicherMiete();
             // Braucht ebenfalls keine Uhr: Der Zeitpunkt kommt beim Einlegen herein.
@@ -2647,6 +2721,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // laeuft durch GENAU denselben Code, ob eine Datenbank da ist oder nicht.
             grundstuecksablage =
                     new ZwischenspeicherGrundstuecke(new SpeicherGrundstuecke());
+            zug = new Speicherzug();
             // Braucht ebenfalls keine Uhr: Der Zeitpunkt kommt im Antrag von aussen.
             berufsablage = new ZwischenspeicherBerufe(new SpeicherBerufe());
             // Braucht ebenfalls keine Uhr: Der Zeitpunkt kommt im Antrag von
@@ -2733,7 +2808,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
             datenbank.migriere();
             // ZwischenspeicherLager um das MariaLager: darfBauen laeuft bei jedem gesetzten
             // und abgebauten Block, und das darf keine Abfrage ueber das Netz werden.
-            lager = new ZwischenspeicherLager(new MariaLager(datenbank));
+            ZwischenspeicherLager besitz =
+                    new ZwischenspeicherLager(new MariaLager(datenbank));
+            lager = besitz;
             kasse = new MariaKasse(datenbank, startguthaben);
             // DIESELBE Tabelle, nur ohne Startguthaben - siehe das Feld stadtkasse.
             stadtkasse = new Stadtkasse(new MariaKasse(datenbank, 0L));
@@ -2756,6 +2833,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // zwischengespeicherter aufschlagender Schreibzug ist entweder verloren oder
             // doppelt. Gelesen wird je Fang und einmal je Abrechnung - nichts zu sparen.
             wettbewerbsablage = new MariaWettbewerb(datenbank);
+            terminablage = new MariaTermine(datenbank);
+            chronikablage = new MariaChronik(datenbank);
             // KEIN Zwischenspeicher: Gelesen wird auf Befehl und - ab Teil C - einmal je
             // Tageslauf. Ein Zwischenspeicher haette hier nichts zu sparen und waere ein
             // zweiter Ort fuer die Frage, wem ein Laden gehoert.
@@ -2788,6 +2867,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // steht an ZwischenspeicherGrundstuecke.
             grundstuecksablage =
                     new ZwischenspeicherGrundstuecke(new MariaGrundstuecke(datenbank));
+            // DIESELBEN zwei Zwischenspeicher: Neue leerte er, und die benutzten behielten
+            // nach einem Wurf Zeilen, die es nie gab.
+            zug = new Datenbankzug(datenbank, besitz, grundstuecksablage);
+            berichtsablage = new MariaBericht(datenbank, zug);
             // KEIN Zwischenspeicher: /beruf ist kein heisser Lesepfad. Mit Teil E, wenn
             // jeder Verdienst den Beruf fragt, wird das neu bedacht - und dann als eigene
             // Schicht wie ZwischenspeicherLager, nicht als Feld hier drin.
@@ -3277,6 +3360,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
             angemeldet.addAll(verzeichnis.register(befehle.mark(),
                     sprache.wort(BundSatz.BEFEHL_MARK, Einsatz.keine()),
                     List.of("konto", "balance", "bal")));
+            angemeldet.addAll(verzeichnis.register(handelBefehle.handel(),
+                    sprache.wort(BundSatz.BEFEHL_HANDEL, Einsatz.keine()),
+                    List.of("trade")));
             angemeldet.addAll(verzeichnis.register(warpBefehle.warp(),
                     sprache.wort(BundSatz.BEFEHL_WARP, Einsatz.keine())));
             angemeldet.addAll(verzeichnis.register(rueckwegBefehle.zurueck(),
@@ -3342,6 +3428,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         sprache.wort(BundSatz.BEFEHL_WETTBEWERB, Einsatz.keine()),
                         List.of("contest")));
             }
+            angemeldet.addAll(verzeichnis.register(terminBefehle.termine(),
+                    sprache.wort(BundSatz.BEFEHL_TERMINE, Einsatz.keine()),
+                    List.of("events")));
             // /rank als zweiter Name, dieselbe Linie wie plot, balance und job: Wer von
             // einem englischsprachigen Server kommt, tippt ihn zuerst. Ein Spieler, der
             // "unbekannter Befehl" liest, sucht die Rangleiter nicht weiter.
@@ -3598,6 +3687,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         return new BundBefehle(sprache, stand,
                 wirtschaft, spielzeitBefehle.spielzeit(),
                 blockbuchzweig(),
+                new ChronikBefehle(chronikablage, wirtschaft, sprache, Spielername::von,
+                        getLogger()).chronik(),
                 (empfaenger, wer) -> zeigeWelt(empfaenger),
                 (empfaenger, wer) -> zeigeVorgenerierung(empfaenger),
                 this::neulade,
@@ -4426,6 +4517,42 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     /**
+     * Richtet den direkten Handel ein (Plan 7.3).
+     *
+     * <p>EINE {@link Handelskasse}: In ihr steht ein offener Fall, und Uebergabe, Takt und
+     * Abschalten muessen denselben sehen.
+     */
+    private void richteHandelEin() {
+        // Gelaufene Takte und keine Wanduhr: Nach einem Haenger waere die Sperre sonst vorbei,
+        // bevor der andere die Aenderung ueberhaupt geschickt bekam.
+        LongSupplier takte = () ->
+                TimeUnit.MILLISECONDS.toNanos(50L * getServer().getCurrentTick());
+        Handelsdatei datei = new Handelsdatei(getDataFolder(), getLogger());
+        Handelskasse handelskasse = datenbank == null
+                ? new Handelskasse(kasse, zug, Handelskasse.Merker.keiner(), Optional.empty())
+                : new Handelskasse(kasse, zug, datei, datei.lies());
+        handelsklaerung = new Handelsklaerung(handelskasse, Spielername::von, sprache::betrag,
+                getLogger());
+        // Sofort: Solange niemand da ist, kann auch niemand die Mark ausgeben.
+        handelsklaerung.imTakt();
+        Spaeter spaeter = (ticks, was) ->
+                getServer().getScheduler().runTaskLater(this, was, ticks)::cancel;
+        handelsfenster = new Handelsfenster(Handelsfenster.Hand.ueberBukkit(),
+                getServer()::getPlayer, sprache, spaeter, takte);
+        Anfragen anfragen = new Anfragen(
+                () -> wirtschaft.werte().spielerhandel().anfrageSekunden());
+        handelBefehle = new HandelBefehle(anfragen, () -> wirtschaft.werte().spielerhandel(),
+                kasse, handelsfenster, sprache, takte, getLogger());
+        Handelsvollzug<ItemStack> vollzug = new Handelsvollzug<>(
+                new Handelsgepaeck(getServer()::getPlayer,
+                        () -> wirtschaft.werte().spielerhandel()),
+                handelskasse, handelsklaerung, handelsfenster, Spielername::von,
+                sprache::betrag, takte, getLogger());
+        getServer().getPluginManager().registerEvents(new Handelswache(handelsfenster, vollzug,
+                anfragen, spaeter, takte), this);
+    }
+
+    /**
      * Richtet das Reisen ein - beide Wege aus Plan 4.3 und die Sperre fuer den dritten.
      *
      * <p>Die Respawn-Welt wird HIER gesetzt und nicht weiter oben: {@code setRespawnWorld}
@@ -4436,7 +4563,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
      */
     private void richteReisenEin(String ankunftsweltName) {
         var rueckweg = new Rueckweg();
-        var offeneAnfragen = new Anfragen(ANFRAGE_GUELTIG);
+        var offeneAnfragen = new Anfragen(
+                () -> wirtschaft.werte().spielerhandel().anfrageSekunden());
         aufwaermzeit = new Aufwaermzeit(this, sprache);
         getServer().getPluginManager().registerEvents(aufwaermzeit, this);
         // Nach dem Schluesseltext und nicht nach dem Namen aus der Datei: Eine Hauptwelt
@@ -4554,7 +4682,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 Feldgrenze.wirksameKante(stadtfelder.plan(), angabe.kante(),
                         welt.getWorldBorder().getSize(), false));
         freistadtbuch = new Freistadtbuch(grenze, lager, kasse, stadtkasse,
-                warpverzeichnis, wirtschaft, kosmetikablage);
+                warpverzeichnis, wirtschaft, kosmetikablage, zug);
         // DER BESUCHSSTEMPEL [Plan 16, Teil E4], und er entsteht HIER und nicht in
         // richteSpielzeitEin: Dort gibt es das Freistadtbuch nicht, und ein zweites
         // waere eine zweite Rechnung darueber, wo ein Feld liegt. Der Minutentakt

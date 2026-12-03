@@ -15,6 +15,7 @@ import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.SpeicherGrundstuecke;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Stadtkasse;
 import de.freimarken.kern.Warpverzeichnis;
 import de.freimarken.kern.Wirtschaftsstand;
@@ -121,7 +122,7 @@ class KartenlaufTest {
         buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
                 new SpeicherKasse(10_000_000L), new Stadtkasse(new SpeicherKasse(0L)),
                 Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
-                wirtschaft, ablage);
+                wirtschaft, ablage, new Speicherzug());
         buch.gibGrundstuecke(grundstuecke);
         ziel = new Zielprobe();
         werte = new AtomicReference<>(WERTE);

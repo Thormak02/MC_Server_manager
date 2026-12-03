@@ -76,6 +76,17 @@ permissions:
   freimarken.wettbewerb:
     description: Am Angelwettbewerb in Altfurt teilnehmen
     default: true
+  # Der Kalender (/termine). Leiten und Preise sind zwei Rechte: Wer Termine anlegt, soll
+  # damit noch kein Geld ausgeben koennen.
+  freimarken.termine:
+    description: Die Termine des Servers ansehen und sich anmelden
+    default: true
+  freimarken.termine.leiten:
+    description: Termine anlegen, beschreiben, verschieben und absagen
+    default: op
+  freimarken.termine.preis:
+    description: Bei einem Termin Preise in Mark auszahlen
+    default: op
   # Den eigenen Rang nachsehen: /rang und /rang leiter [20.11.2026]. Fuer JEDEN -
   # darum default true. Ohne diese Anmeldung antwortet Bukkit mit der Vorgabe OP, und
   # der Befehl waere fuer einen gewoehnlichen Spieler verborgen UND verwehrt, waehrend

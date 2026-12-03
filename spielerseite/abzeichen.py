@@ -3,7 +3,7 @@
 Ein Abzeichen ist ÖFFENTLICH (Teil der Leistung, Plan 12b.7): neben dem Namen in den
 Ranglisten, im Städteverzeichnis und auf den Stadtseiten, dazu im eigenen Profil. Es gilt,
 solange ``bis`` nach dem Zeitpunkt der Abfrage liegt. Die öffentlichen Seiten lassen die
-Kennungen aus ``abzeichen_ausgeblendet`` aus (ein Widerspruch, Datenschutz Abschnitt 14);
+Kennungen aus ``ohne_abzeichen`` aus (ein Widerspruch, Datenschutz Abschnitte 11 und 14);
 das eigene Profil zeigt die Mitgliedschaft weiter.
 
 Die öffentlichen Seiten fragen über den Zwischenspeicher, mit seiner ``stichzeit`` statt
@@ -39,8 +39,8 @@ EIGEN_MITGLIEDSCHAFT = ("SELECT stufe, bis FROM mitglieder_spiegel "
 def abzeichen_fuer(leser: Any, kennungen: Iterable[Any], *, jetzt: datetime,
                    einstellungen: Einstellungen) -> dict[str, str]:
     """``{kennung: Wort}`` für die Kennungen, die gerade ein Abzeichen tragen - ohne die,
-    deren Abzeichen der Betreiber ausgeblendet hat."""
-    gesucht = {str(k) for k in kennungen if k} - einstellungen.abzeichen_ausgeblendet
+    deren Abzeichen oder Namen der Betreiber ausgeblendet hat."""
+    gesucht = {str(k) for k in kennungen if k} - einstellungen.ohne_abzeichen
     if not gesucht:
         return {}
     try:

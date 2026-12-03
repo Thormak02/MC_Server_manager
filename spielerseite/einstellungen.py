@@ -16,7 +16,7 @@ from typing import Annotated, Any
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 WURZEL = Path(__file__).resolve().parent.parent
@@ -124,9 +124,20 @@ class Einstellungen(BaseSettings):
     # Höchstens so viele Zeilen zeigen Städteverzeichnis, Bannliste, Teamliste und die
     # Listen einer Stadt; was darüber hinausgeht, meldet die Seite als gekürzt.
     listen_hoechstens: int = Field(default=500, gt=0)
+    # So viele Zeilen zeigen die vergangenen Termine, die Angelsieger, die Chronik und die
+    # Wochen im Wirtschaftsbericht.
+    termine_vergangene: int = Field(default=30, gt=0)
+    angelsieger_zeilen: int = Field(default=7, gt=0)
+    chronik_eintraege: int = Field(default=200, gt=0)
+    wirtschaft_berichte: int = Field(default=12, gt=0)
     # Die Welt der Wolkeninseln - muss zu wolken.welt in der config.yml des Plugins
     # passen. Die Rangliste im Spiel fragt nach Welt UND Art, und die Seite tut dasselbe.
     wolkenwelt: str = "wolkenwerder"
+    # Spielerkennungen, deren NAMEN Ranglisten, Städte, Termine und Chronik nicht zeigen - der
+    # Weg für einen Widerspruch (Datenschutz, Abschnitt 11). Dort steht "ein Mitspieler"
+    # (namen.oeffentliche_namen), ohne Abzeichen (ohne_abzeichen). Bann- und Teamliste zeigen
+    # den Namen weiter. Geschrieben und gelesen wie abzeichen_ausgeblendet.
+    namen_ausgeblendet: Annotated[frozenset[str], NoDecode] = frozenset()
 
     # --- Shop ohne Abo (Plan 12b.7) ----------------------------------------------------
     # Die Rechtstexte: je freigegebene Fassung ein Ordner ``<recht_ordner>/<fassung>/``,
@@ -147,11 +158,12 @@ class Einstellungen(BaseSettings):
     # zeigt die Mitgliedschaft weiter. Dazu nimmt der Shop keine Mitgliedschaft als Geschenk
     # an einen Spieler dieser Liste an (seiten/shop.py _vorlauf) - eine Absage, die weder
     # Stufe noch Laufzeit verrät; andere Geschenke und seine eigenen Bestellungen gehen weiter.
+    # Steht er auch in namen_ausgeblendet, entfällt die Absage: Sie verriete seinen Namen.
     abzeichen_ausgeblendet: Annotated[frozenset[str], NoDecode] = frozenset()
 
-    @field_validator("abzeichen_ausgeblendet", mode="before")
+    @field_validator("abzeichen_ausgeblendet", "namen_ausgeblendet", mode="before")
     @classmethod
-    def _ausgeblendet_lesen(cls, wert: Any) -> frozenset[str]:
+    def _ausgeblendet_lesen(cls, wert: Any, info: ValidationInfo) -> frozenset[str]:
         teile = wert.split(",") if isinstance(wert, str) else list(wert or ())
         kennungen = set()
         for teil in teile:
@@ -159,8 +171,8 @@ class Einstellungen(BaseSettings):
             if not kennung:
                 continue
             if not _MUSTER_KENNUNG.fullmatch(kennung):
-                raise ValueError("FMS_ABZEICHEN_AUSGEBLENDET: keine Spielerkennung (UUID mit "
-                                 "Strichen): " + kennung[:40])
+                raise ValueError("FMS_" + str(info.field_name).upper() + ": keine "
+                                 "Spielerkennung (UUID mit Strichen): " + kennung[:40])
             kennungen.add(kennung)
         return frozenset(kennungen)
 
@@ -210,6 +222,12 @@ class Einstellungen(BaseSettings):
     @property
     def zone(self) -> ZoneInfo:
         return ZoneInfo(self.zeitzone)
+
+    @property
+    def ohne_abzeichen(self) -> frozenset[str]:
+        """Wer öffentlich kein Abzeichen trägt. Ein ausgeblendeter NAME zählt mit: "ein
+        Mitspieler, Stifter" wäre bei wenigen Stiftern wieder ein Name."""
+        return self.abzeichen_ausgeblendet | self.namen_ausgeblendet
 
     def rangname(self, schluessel: str | None) -> str:
         """Der Anzeigename eines Rangs; None heißt unterste Stufe (keine Zeile)."""

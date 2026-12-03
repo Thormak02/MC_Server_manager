@@ -15,6 +15,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -296,6 +297,11 @@ class WettbewerbsbuchTest {
             public boolean istAbgeschlossen(LocalDate lauf) {
                 return false;
             }
+
+            @Override
+            public Set<LocalDate> abgerechneteLaeufe() {
+                return Set.of();
+            }
         };
         Wettbewerbsbuch buch = new Wettbewerbsbuch(welt.kasse, kaputt, welt.stand);
 
@@ -343,6 +349,11 @@ class WettbewerbsbuchTest {
             @Override
             public boolean istAbgeschlossen(LocalDate lauf) {
                 return false;
+            }
+
+            @Override
+            public Set<LocalDate> abgerechneteLaeufe() {
+                return Set.of();
             }
         };
         Wettbewerbsbuch buch = new Wettbewerbsbuch(welt.kasse, kaputt, welt.stand);

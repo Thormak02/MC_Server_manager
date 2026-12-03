@@ -610,6 +610,34 @@ public final class Wirtschaftsstand {
                 alt.handel().zeilenJeSeite(), neu.handel().zeilenJeSeite());
         nenneWort(geaendert, Shopwerte.PFAD_WORT,
                 alt.handel().bundWort(), neu.handel().bundWort());
+        nenneJaNein(geaendert, Handelswerte.PFAD_AN,
+                alt.spielerhandel().an(), neu.spielerhandel().an());
+        nenneZahl(geaendert, Handelswerte.PFAD_GEBUEHR,
+                alt.spielerhandel().gebuehrProzent(), neu.spielerhandel().gebuehrProzent());
+        nenneZahl(geaendert, Handelswerte.PFAD_REICHWEITE,
+                alt.spielerhandel().reichweite(), neu.spielerhandel().reichweite());
+        nenneZahl(geaendert, Handelswerte.PFAD_SPERRE,
+                alt.spielerhandel().sperreSekunden(), neu.spielerhandel().sperreSekunden());
+        nenneZahl(geaendert, Handelswerte.PFAD_ANFRAGE,
+                alt.spielerhandel().anfrageSekunden(), neu.spielerhandel().anfrageSekunden());
+        nenneWort(geaendert, Handelswerte.PFAD_MARKTASTEN,
+                alt.spielerhandel().markTasten().toString(),
+                neu.spielerhandel().markTasten().toString());
+        nenneWort(geaendert, Terminwerte.PFAD_ANSAGE,
+                alt.kalender().ansageMinuten().toString(),
+                neu.kalender().ansageMinuten().toString());
+        nenneZahl(geaendert, Terminwerte.PFAD_DAUER,
+                alt.kalender().dauerMinuten(), neu.kalender().dauerMinuten());
+        nenneZahl(geaendert, Terminwerte.PFAD_HOECHSTENS_OFFEN,
+                alt.kalender().hoechstensOffen(), neu.kalender().hoechstensOffen());
+        nenneZahl(geaendert, Terminwerte.PFAD_ZEILEN,
+                alt.kalender().zeilen(), neu.kalender().zeilen());
+        nenneZahl(geaendert, Terminwerte.PFAD_PREISGELD,
+                alt.kalender().preisgeldJeTag(), neu.kalender().preisgeldJeTag());
+        nenneZahl(geaendert, Berichtswerte.PFAD_MINDESTENS_KONTEN,
+                alt.bericht().mindestensKonten(), neu.bericht().mindestensKonten());
+        nenneWort(geaendert, Berichtswerte.PFAD_WARENKORB,
+                alt.bericht().warenkorb().toString(), neu.bericht().warenkorb().toString());
 
         // Die Freistaedte, zweiter Teil: die Buergerrechte als Menge, die Erstattung beim
         // Aufgeben und die zwei Ladengebuehren. Dazu der VERFALL - vier Zahlen, die

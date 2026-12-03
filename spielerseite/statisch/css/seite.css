@@ -351,6 +351,29 @@ td { overflow-wrap: anywhere; }
 }
 .spieladresse code { font-size: 1rem; }
 
+/* --- Termine, Chronik ----------------------------------------------------------- */
+
+.termine, .zeitstrahl { list-style: none; padding: 0; margin: 0; }
+.termine li { border-top: 1px solid var(--rand); padding: 0.9rem 0; }
+.termine li:first-child { border-top: 0; }
+.termine h2 { margin-bottom: 0.2em; overflow-wrap: anywhere; }
+.termine p { margin-bottom: 0.3em; }
+.termine code { white-space: nowrap; }
+.termine .stand { font-family: var(--schrift); vertical-align: middle; white-space: nowrap; }
+.wann { font-weight: 700; }
+.stand-laeuft { color: var(--gruen-text); border-color: var(--gruen-text); }
+.stand-abgesagt { color: var(--warnung-rand); border-color: var(--warnung-rand); }
+.zeitstrahl { border-left: 3px solid var(--forstgruen); margin-bottom: 1.4rem; }
+.zeitstrahl li {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0.6rem;
+  padding: 0.35rem 0 0.35rem 0.9rem;
+  overflow-wrap: anywhere;
+}
+.zeitstrahl .datum { color: var(--leise); }
+.datum { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 /* --- Shop, Rechtstexte, Abzeichen ---------------------------------------------- */
 
 /* Texte aus Tabellen und Dateien kommen ohne HTML: Umbrueche zeigt nur dieses CSS. */

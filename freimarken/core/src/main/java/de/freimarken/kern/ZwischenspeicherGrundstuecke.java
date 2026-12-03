@@ -19,8 +19,8 @@ import java.util.UUID;
  * jeder darauf bauen.
  *
  * <p><b>Darum kein Verfall.</b> Diese Karte haelt ALLE Grundstuecke, wird beim Start
- * einmal gefuellt und bei jeder Aenderung mitgefuehrt. Eine Abfrage trifft nie die
- * Datenbank, und es gibt keinen Zeitpunkt, an dem sie eine veraltete Antwort gibt.
+ * einmal gefuellt und bei jeder Aenderung mitgefuehrt. Eine Abfrage trifft die Datenbank
+ * nur nach {@link #leeren}, also nach einem gescheiterten Zug.
  *
  * <p><b>Warum das tragbar ist - und hier ist es eine RECHNUNG, keine Schaetzung:</b> Die
  * Welt der Stadtfelder hat 399 vergebbare Felder ({@link Feldgrenze#staedteZahl}), jedes
@@ -107,6 +107,9 @@ public final class ZwischenspeicherGrundstuecke implements Grundstuecksablage {
      */
     private boolean gefuellt;
 
+    /** Ob die Karte vor der naechsten Frage neu gelesen werden muss - {@link #leeren()}. */
+    private boolean veraltet;
+
     public ZwischenspeicherGrundstuecke(Grundstuecksablage wahrheit) {
         this.wahrheit = wahrheit;
     }
@@ -132,7 +135,20 @@ public final class ZwischenspeicherGrundstuecke implements Grundstuecksablage {
         }
         gedeckteWelt = welt;
         gefuellt = true;
+        veraltet = false;
         return alle.size();
+    }
+
+    /**
+     * Vor der naechsten Frage neu lesen - nach einem {@link Zug}, der nicht durchging.
+     *
+     * <p>Die Karte hat die Schritte des Zuges schon mitgemacht, die Ablage nicht: Ein
+     * Grundstueck fehlte hier sonst bis zum naechsten Start, und so lange baute darauf
+     * jeder. Neu gelesen wird erst bei der Frage; antwortet die Datenbank dann nicht, wirft
+     * sie, und niemand baut.
+     */
+    public synchronized void leeren() {
+        veraltet = true;
     }
 
     /** Wie viele ZELLEN belegt sind - fuer den Startbericht und fuer Proben. */
@@ -284,6 +300,9 @@ public final class ZwischenspeicherGrundstuecke implements Grundstuecksablage {
                     + " nicht gefuellt. Eine leere Karte hiesse \"es gibt keine\" - und"
                     + " dann duerfte jeder auf jedem verkauften Grundstueck bauen."
                     + " fuellen(welt) gehoert in den Start.");
+        }
+        if (veraltet) {
+            fuellen(gedeckteWelt);
         }
         return gedeckteWelt != null && gedeckteWelt.equals(welt);
     }

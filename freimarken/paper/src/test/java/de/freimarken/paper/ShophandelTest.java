@@ -305,7 +305,7 @@ class ShophandelTest {
         assertEquals(Shophandel.Bescheid.GEHANDELT, ausgang.bescheid(),
                 "eine LEERE Bundkiste verkauft trotzdem: " + schritte);
         assertEquals(List.of(
-                "abbuchen KUNDE 100 SHOP_GEKAUFT -> true",
+                "abbuchen KUNDE 100 BUNDSHOP_GEKAUFT -> true",
                 "lege KUNDE 16"), schritte,
                 "kein nehme KISTE und keine Gegenbuchung");
     }
@@ -320,7 +320,7 @@ class ShophandelTest {
         // Die staerkste Senke des Servers, und sie hat keine Zeile auf einem zweiten
         // Konto - hier so wenig wie bei der Ladenmiete. Der Staat hat kein Konto.
         assertEquals(List.of(
-                "abbuchen KUNDE 100 SHOP_GEKAUFT -> true",
+                "abbuchen KUNDE 100 BUNDSHOP_GEKAUFT -> true",
                 "lege KUNDE 16"), schritte,
                 "keine zweite Geldzeile - die Ware kommt trotzdem. Und die Kasse"
                         + " wird fuer den Bund gar nicht GERUFEN: Ein"
@@ -724,6 +724,18 @@ class ShophandelTest {
         // Und das Entscheidende: Der Kunde steht wieder, wo er war.
         assertEquals(START, echteKasse.guthaben(KUNDE));
         assertEquals(START, echteKasse.guthaben(BESITZER));
+    }
+
+    @Test
+    @DisplayName("Auch beim Bund kommt das Geld zurueck, unter dem Grund, der den Einkauf aufhebt")
+    void bundErstattetMitSeinemGrund() {
+        hand.legtHoechstens = 0;
+
+        handle(bundladen(), Handelsart.KUNDE_KAUFT, false);
+
+        assertEquals("abbuchen KUNDE 100 BUNDSHOP_GEKAUFT -> true", schritte.getFirst());
+        assertEquals("gutschreiben KUNDE 100 BUNDSHOP_ERSTATTET", schritte.getLast());
+        assertEquals(START, echteKasse.guthaben(KUNDE));
     }
 
     @Test

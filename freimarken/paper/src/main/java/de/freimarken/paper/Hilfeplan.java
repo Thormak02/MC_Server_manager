@@ -126,6 +126,7 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     new Eintrag("laden", LadenBefehle.RECHT, BundSatz.BEFEHL_LADEN))),
             new Gruppe(HilfeSatz.GRUPPE_GELD, List.of(
                     new Eintrag("mark", JEDER, BundSatz.BEFEHL_MARK),
+                    new Eintrag("handel", JEDER, BundSatz.BEFEHL_HANDEL),
                     new Eintrag("markt", MarktBefehle.RECHT, BundSatz.BEFEHL_MARKT),
                     new Eintrag("shop", ShopBefehle.RECHT, BundSatz.BEFEHL_SHOP))),
             new Gruppe(HilfeSatz.GRUPPE_SELBST, List.of(
@@ -151,7 +152,8 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     new Eintrag("lotterie", LotterieBefehle.RECHT,
                             BundSatz.BEFEHL_LOTTERIE),
                     new Eintrag("wettbewerb", WettbewerbBefehle.RECHT,
-                            BundSatz.BEFEHL_WETTBEWERB))),
+                            BundSatz.BEFEHL_WETTBEWERB),
+                    new Eintrag("termine", TerminBefehle.RECHT, BundSatz.BEFEHL_TERMINE))),
             new Gruppe(HilfeSatz.GRUPPE_BUND, List.of(
                     new Eintrag("menu", MenueBefehle.RECHT, BundSatz.BEFEHL_MENU),
                     new Eintrag("hilfe", HilfeBefehle.RECHT, BundSatz.BEFEHL_HILFE),

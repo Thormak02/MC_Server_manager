@@ -227,6 +227,9 @@ final class BundBefehle {
      */
     private final LiteralArgumentBuilder<CommandSourceStack> blockbuch;
 
+    /** Der Zweig von {@code ChronikBefehle}, mit seinem Recht. */
+    private final LiteralArgumentBuilder<CommandSourceStack> chronik;
+
     private final Betreiberzweig welt;
     private final Betreiberzweig vorgenerieren;
     private final Betreiberzweig neuladen;
@@ -244,6 +247,7 @@ final class BundBefehle {
      *                  Knoten - so gibt jene Klasse ihn heraus; er haengt
      *                  hier und bekommt keinen eigenen Befehl (Plan 11.1)
      * @param blockbuch der Zweig von {@code BlockBefehle}, ebenso als Bauer
+     * @param chronik   der Zweig von {@code ChronikBefehle}, ebenso
      * @param von       kleinste Parzellennummer, die {@code parzelle} annimmt
      * @param bis       groesste - die Grenzen kommen aus der Stadt und nicht aus einer
      *                  geratenen Zahl
@@ -251,12 +255,14 @@ final class BundBefehle {
     BundBefehle(Sprache sprache, Stand stand, Wirtschaftsstand wirtschaft,
                 LiteralArgumentBuilder<CommandSourceStack> spielzeit,
                 LiteralArgumentBuilder<CommandSourceStack> blockbuch,
+                LiteralArgumentBuilder<CommandSourceStack> chronik,
                 Betreiberzweig welt,
                 Betreiberzweig vorgenerieren, Betreiberzweig neuladen,
                 Betreiberzweig messstelle, Versetzung versetzung, Geldzweig geld,
                 Besitzzweig besitz, Altfurtzweig altfurt,
                 Freischaltzweig freischaltung, int von, int bis) {
         this.blockbuch = blockbuch;
+        this.chronik = chronik;
         this.sprache = sprache;
         this.stand = stand;
         this.wirtschaft = wirtschaft;
@@ -300,6 +306,7 @@ final class BundBefehle {
                 // AUSKUNFT ist und nichts aendert: dieselbe Art Zweig wie /spielzeit,
                 // nur fuer eine andere Frage.
                 .then(blockbuch)
+                .then(chronik)
                 .then(Commands.literal("welt")
                         .requires(darfVerwalten())
                         .executes(z -> rufe(z, welt)))

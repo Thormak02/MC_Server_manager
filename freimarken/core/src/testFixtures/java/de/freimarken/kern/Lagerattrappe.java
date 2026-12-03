@@ -112,8 +112,8 @@ public class Lagerattrappe implements BesitzLager {
     }
 
     @Override
-    public void entfernen(long id) {
-        echtes.entfernen(id);
+    public boolean entfernen(long id) {
+        return echtes.entfernen(id);
     }
 
     @Override

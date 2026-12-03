@@ -104,6 +104,13 @@ class SchemaTest {
         1375073220, // Schritt 47 - Tabelle gutscheine [Plan 12b.7]
         674140238, // Schritt 48 - Tabelle kosmetik_besitz [Plan 15 Zeile 18a]
         1704384352, // Schritt 49 - Tabelle kosmetik_auswahl [Plan 15 Zeile 18a]
+        1042824086, // Schritt 50 - Tabelle termine [Plan 15 Zeile 15]
+        118829485, // Schritt 51 - Tabelle termin_preise
+        -1278101492, // Schritt 52 - Tabelle termin_anmeldungen
+        -1024651820, // Schritt 53 - Tabelle chronik
+        1495657902, // Schritt 54 - Tabelle wirtschaft_woche
+        1551032013, // Schritt 55 - Tabelle wirtschaft_gruppe
+        -1879198338, // Schritt 56 - Tabelle wirtschaft_preis
     };
 
     private static String datenbanktext() {

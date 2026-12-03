@@ -72,6 +72,20 @@ final class Klartext {
     }
 
     /**
+     * Ob jedes Zeichen zu sehen ist. Ein unsichtbares Umkehrzeichen dreht sonst die Zeile, in
+     * der der Text steht.
+     *
+     * <p>Nur beim EINTIPPEN zu fragen und darum nicht in {@link #geprueft}: Das laeuft auch
+     * beim Lesen gespeicherter Eintraege, und ein alter mit so einem Zeichen waere unlesbar.
+     */
+    static boolean nurSichtbares(String text) {
+        return text.codePoints().map(Character::getType).noneMatch(art ->
+                art == Character.CONTROL || art == Character.FORMAT
+                        || art == Character.LINE_SEPARATOR
+                        || art == Character.PARAGRAPH_SEPARATOR);
+    }
+
+    /**
      * Die Stelle des ersten Zeichens, das nicht hineingehoert - oder -1.
      *
      * <p>Die Stelle und nicht ein {@code boolean}: Die Klage soll sie nennen. Ein

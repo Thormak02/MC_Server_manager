@@ -37,7 +37,7 @@ from typing import Any
 
 from spielerseite.abzeichen import abzeichen_fuer
 from spielerseite.einstellungen import Einstellungen
-from spielerseite.namen import namen_fuer
+from spielerseite.namen import oeffentliche_namen
 
 # Welche Stadt überhaupt erscheint - in jedem Satz, der Städte zeigt oder zählt.
 AKTIVE_STADT = "s.art = 'freistadt' AND s.zustand = 'aktiv'"
@@ -93,7 +93,7 @@ def lies_verzeichnis(leser: Any, *, hoechstens: int, stichzeit: datetime,
     zeilen = leser.frage(SQL_STAEDTE, {"grenze": grenze}, grenze=grenze)
     gekuerzt = len(zeilen) > hoechstens
     zeilen = zeilen[:hoechstens]
-    namen = namen_fuer(leser, [z.get("eigentuemer") for z in zeilen])
+    namen = oeffentliche_namen(leser, [z.get("eigentuemer") for z in zeilen], einstellungen)
     abzeichen = abzeichen_fuer(leser, [z.get("eigentuemer") for z in zeilen], jetzt=stichzeit,
                                einstellungen=einstellungen)
     return [{
@@ -128,7 +128,7 @@ def lies_stadt(leser: Any, nummer: int, *, hoechstens: int, stichzeit: datetime,
     buerger, angebote = buerger[:hoechstens], angebote[:hoechstens]
     kennungen = ([stadt.get("eigentuemer")] + [z.get("spieler") for z in buerger]
                  + [z.get("eigentuemer") for z in angebote])
-    namen = namen_fuer(leser, kennungen)
+    namen = oeffentliche_namen(leser, kennungen, einstellungen)
     abzeichen = abzeichen_fuer(leser, kennungen, jetzt=stichzeit, einstellungen=einstellungen)
     besitzer = str(stadt.get("eigentuemer") or "")
     regeln = str(stadt.get("regeln") or "").strip()

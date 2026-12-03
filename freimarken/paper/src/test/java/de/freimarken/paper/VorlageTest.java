@@ -338,7 +338,8 @@ class VorlageTest {
                 // FENSTER steht und nicht im Chat - und der erste mit einem Satz, der
                 // ausdruecklich mehrzeilig sein darf.
                 "MenueSatz", "RegelnSatz", "HilfeSatz", "AnmeldeSatz",
-                "RundgangSatz", "LotterieSatz", "WettbewerbSatz",
+                "RundgangSatz", "LotterieSatz", "WettbewerbSatz", "TerminSatz",
+                "ChronikSatz",
                 // Schritt 16a Teil A: die Saetze von /team.
                 "TeamSatz",
                 // Schritt 16a Teil C: die Saetze von /melden und /meldung.
@@ -351,6 +352,8 @@ class VorlageTest {
                 "VerknuepfSatz",
                 // Plan 12b.7: die Saetze von /gutschein.
                 "GutscheinSatz",
+                // Plan 7.3: der direkte Handel.
+                "HandelSatz",
                 // Plan 15 Zeile 18a: die Kosmetik im Muenzhaus - ein eigener Bereich unter
                 // dem Befehl /mark muenzhaus, weil sie Besitz ist und kein Gegenstand.
                 "KosmetikSatz"));
@@ -617,6 +620,8 @@ class VorlageTest {
             ausDerTafel.add(eintrag.erklaerung().pfad());
         }
         ausDerTafel.add(Menuetafel.HAUPT.titel().pfad());
+        // Und die Knoepfe des Handelsfensters, gezeichnet in jeder Lage.
+        HandelsbildTest.knoepfe().forEach(satz -> ausDerTafel.add(satz.pfad()));
         var ueberVariable = new TreeSet<String>();
         for (Satz satz : Einzeiler.ueberVariable()) {
             ueberVariable.add(satz.pfad());
@@ -713,6 +718,10 @@ class VorlageTest {
      */
     private static final List<String> VERDECKTE_HOLSTELLEN = List.of(
             "Bonustext.java -> satz",
+            // Die Knoepfe des direkten Handels: Durch beide laufen nur die Saetze, die
+            // Handelsbild setzt, und Tafel 10j haelt sie gegen Einzeiler.UEBER_VARIABLE.
+            "Handelsfenster.java -> knopf.name()",
+            "Handelsfenster.java -> hinweis",
             // DAS MENUE [21.11.2026]: Es holt Titel, Name und Erklaerung aus seiner
             // Tafel, also durch ein Feld. Tragbar, und zwar nachweisbar: Durch diese
             // drei Variablen laufen ausschliesslich MenueSatz-Konstanten (eine
@@ -889,6 +898,8 @@ class VorlageTest {
             "Aufgabenliste.java -> \" Mark zu verdienen - je Insel EINMAL.\"",
             "Aufgabenliste.java -> \" Mark. Diese Herausforderung faellt weg, die"
                     + " uebrigen\"",
+            // Geht ins Protokoll.
+            "Berichtslauf.java -> \" Mark ohne\"",
             // Die Einheit in der Klage ueber eine unbrauchbare Wechselgebuehr. Sie geht
             // an den Betreiber und in die Konsole, nie an einen Spieler - wie die drei
             // Stellen in Wirtschaftsliste, deren Helfer sie benutzt.
@@ -937,24 +948,11 @@ class VorlageTest {
             // Zahl. Die zweite erscheint nur bei geschlossenem Rueckweg; sie nennt
             // Goldmark und Mark, weil genau die Richtung gemeint ist.
             "FreimarkenPlugin.java -> \". Zu bekommen ist sie durch Tausch aus Mark\"",
-            // [R2, R1-G1] Die SEVERE-Zeile einer Auszahlung, die beim Ende einer Stadt
-            // nicht ankam - aus demselben Grund wie die naechste: Sie geht nur in die
-            // Konsole, und der Betreiber schreibt von Hand gut. [R3] Sie nennt seither
-            // Erstattung, Kassengeld und den Betrag von Hand je fuer sich.
-            "FreistadtBefehle.java -> \" Mark\"",
-            "FreistadtBefehle.java -> \" Mark: \"",
-            "FreistadtBefehle.java -> \" Mark an \"",
-            // [R8, Gutachten R7] Die INFO-Zeile eines gelungenen Endes - Konsole, an den
-            // Betreiber: An ihrer Kasse erkennt er, dass eine fruehere UNGEWISS-Zeile
-            // erledigt ist; die Betraege stehen dabei.
-            "FreistadtBefehle.java -> \" Mark\"",
-            "FreistadtBefehle.java -> \" Mark\"",
-            // [R5, Gutachten R4 Fund 2] Die SEVERE-Zeile eines Endes, bei dem die
-            // Stadtzeile warf (UNGEWISS) - ebenso nur in die Konsole: Ist die Stadt doch
-            // weg, schreibt der Betreiber Erstattung und Kassengeld von Hand gut. [R7] Das
-            // Kassengeld nennt seither den Betrag vor dem Entfernen, nicht "liegt noch".
-            "FreistadtBefehle.java -> \" Mark\"",
-            "FreistadtBefehle.java -> \" Mark.\"",
+            // Die Protokollzeilen einer beendeten Stadt und einer gestoerten Abhebung -
+            // Konsole, kein Spieler liest sie.
+            "FreistadtBefehle.java -> \" Mark (FREISTADT_AUFGEGEBEN), Kassengeld \"",
+            "FreistadtBefehle.java -> \" Mark (STADTKASSE_AUSGEZAHLT) an den Besitzer \"",
+            "FreistadtBefehle.java -> \" Mark aus der Stadtkasse \"",
             // Teil C3: Die SEVERE-Zeile des verlorenen Erloeses. Sie geht in die
             // Konsole und an niemanden sonst - ihr Zweck ist, dass der Betreiber von
             // Hand gutschreiben kann, und dafuer muss die Einheit darin stehen.
@@ -973,12 +971,18 @@ class VorlageTest {
             // Die Klage ueber eine unbrauchbare Ladengebuehr - sie geht in den
             // Startbericht, also an den Betreiber [Teil E6].
             "Freistadtliste.java -> \" Mark - verworfen. Eine 0 ist\"",
+            // Die Rechenprobe des direkten Handels - Startbericht, also der Betreiber.
+            "Handelsliste.java -> \"Direkter Handel: Von 1.000 Mark bleiben dem, der"
+                    + " sie bekommt, \"",
             // Der Leser der Meerinseln [Schritt 10]: die Einheit seiner Klage und die
             // Rechenprobe im Startbericht. Beide gehen an den BETREIBER, der seine
             // config.yml liest; was ein SPIELER liest, kommt aus Werdertext und damit
             // aus waehrung.betrag.
             "Inselliste.java -> \"Mark einmalig\"",
             "Inselliste.java -> \" Mark je Insel, \"",
+            // Der Kalender: die Einheit des Sprungschutzes und die Rechenprobe.
+            "Kalenderliste.java -> \"Mark\"",
+            "Kalenderliste.java -> \" Mark am Tag, ueber alle Termine zusammen.\"",
             // Zwei Protokollzeilen des Tageslaufs der Ladengebuehr [Teil E6]:
             // Konsole, kein Spieler liest sie.
             "Ladengebuehrlauf.java -> \" Mark nicht zahlen, liess sich\"",

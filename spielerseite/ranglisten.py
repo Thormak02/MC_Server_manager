@@ -64,7 +64,7 @@ from zoneinfo import ZoneInfo
 
 from spielerseite.abzeichen import abzeichen_fuer
 from spielerseite.einstellungen import Einstellungen
-from spielerseite.namen import namen_fuer
+from spielerseite.namen import oeffentliche_namen
 from spielerseite.staedte import AKTIVE_STADT, BUERGERZAHL, stadtname
 from spielerseite.uhr import ortsdatum
 
@@ -166,7 +166,7 @@ def lies_rangliste(leser: Any, liste: Liste, zeitraum: Zeitraum, *, jetzt: datet
     else:
         raise ValueError("Unbekannte Rangliste: " + liste.schluessel)
 
-    namen = namen_fuer(leser, [z.get("spieler") for z in zeilen])
+    namen = oeffentliche_namen(leser, [z.get("spieler") for z in zeilen], einstellungen)
     abzeichen = abzeichen_fuer(leser, [z.get("spieler") for z in zeilen], jetzt=stichzeit,
                                einstellungen=einstellungen)
     raus = []

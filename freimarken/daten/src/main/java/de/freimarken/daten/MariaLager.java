@@ -573,12 +573,13 @@ public final class MariaLager implements BesitzLager {
     }
 
     @Override
-    public void entfernen(long id) {
+    public boolean entfernen(long id) {
         try (PreparedStatement anfrage = datenbank.verbindung()
                 .prepareStatement("DELETE FROM parzellen WHERE id = ? AND art <> 'gruppe'")) {
             anfrage.setLong(1, id);
             // Die Mitbauer raeumt der Fremdschluessel mit ON DELETE CASCADE weg.
-            if (anfrage.executeUpdate() == 0 && istGruppe(id)) {
+            boolean gabEs = anfrage.executeUpdate() > 0;
+            if (!gabEs && istGruppe(id)) {
                 // Ohne diesen Riegel taete entfernen() bei einer Gruppe still gar nichts,
                 // und der Aufrufer glaubte, sie sei weg. Nachgesehen wird nur im
                 // Fehlerfall - und nur hier, denn eine unbekannte Nummer zu entfernen ist
@@ -586,6 +587,7 @@ public final class MariaLager implements BesitzLager {
                 throw new IllegalStateException(
                         "Nummer " + id + " ist eine Gruppe - erst auftrennen");
             }
+            return gabEs;
         } catch (SQLIntegrityConstraintViolationException hatKinder) {
             // fk_besitz_elternteil steht auf RESTRICT: Eine Zeile, auf die eltern_id
             // zeigt, laesst sich nicht loeschen - sonst naehme ein Aufgeben die Kinder

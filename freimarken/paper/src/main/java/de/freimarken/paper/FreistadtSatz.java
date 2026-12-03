@@ -93,8 +93,16 @@ enum FreistadtSatz implements Satz {
     /** Das Guthaben reicht nicht - mit Preis und dem, was fehlt. */
     ZU_WENIG_MARK("freistadt.absage.zu-wenig-mark", Art.SATZ, "preis", "fehlt"),
 
-    /** Die Ablage hat gestoert. Das Geld ist zurueck, gegruendet ist nichts. */
+    /** Es ging nicht durch: Gegruendet ist nichts, und gekostet hat es nichts. */
     GESTOERT("freistadt.absage.gestoert", Art.SATZ),
+
+    /**
+     * Ob gegruendet wurde, weiss niemand - aber Stadt und Preis gehen zusammen.
+     *
+     * <p>Nennt den Befehl, an dem der Spieler es selbst sieht: Ohne ihn gruendete er
+     * womoeglich ein zweites Mal.
+     */
+    UNGEWISS("freistadt.absage.ungewiss", Art.SATZ),
 
     /** Die Freistaedtewelt fehlt oder ist falsch eingetragen. */
     KEINE_WELT("freistadt.absage.keine-welt", Art.SATZ),
@@ -327,6 +335,12 @@ enum FreistadtSatz implements Satz {
     KASSE_ABGEHOBEN("freistadt.kasse.abgehoben", Art.SATZ, "betrag", "rest"),
 
     /**
+     * Ob abgehoben wurde, weiss niemand - das Geld liegt aber auf genau einem der beiden
+     * Konten. Der Verlauf der Kasse zeigt, auf welchem.
+     */
+    KASSE_UNGEWISS("freistadt.kasse.ungewiss", Art.SATZ),
+
+    /**
      * So viel liegt nicht darin - {@code stand}.
      *
      * <p>Die Zahl kommt MIT, damit ein Spieler ausrechnen kann, was fehlt - dieselbe
@@ -449,60 +463,18 @@ enum FreistadtSatz implements Satz {
     AUFGABE_NOCH_BUERGER("freistadt.aufgabe.noch-buerger", Art.SATZ, "stadt"),
 
     /**
-     * Die Stadt ist weg, das Geld haengt - {@code stadt}, {@code ausstehend}.
+     * Ein Ende, das nicht durchging - und eine Rueckfrage, die nicht lesen konnte. Es ist
+     * nichts geschehen.
      *
-     * <p>Ein eigener Satz und nicht die Stoerung: Hier ist etwas Unumkehrbares schon
-     * geschehen. Er sagt dem Spieler ausdruecklich, dass er sich an den Betreiber
-     * wenden soll - der Betrag und sein Name stehen im Protokoll.
-     *
-     * <p><b>Nur was AUSSTEHT</b> [R3, R2-Fund 1]: Ist die Erstattung schon angekommen und
-     * haengt nur das Kassengeld, nennt er nur dieses. Bis R3 nannte er die ganze Summe,
-     * und der Spieler hielt einen Betrag fuer verloren, den er schon hatte.
-     */
-    AUFGABE_GELD_HAENGT("freistadt.aufgabe.geld-haengt", Art.SATZ, "stadt",
-            "ausstehend"),
-
-    /**
-     * Ein Ende, das nicht durchging, BEVOR Geld floss, als schon ein Grundstueck des
-     * Besitzers entfernt war oder beim Entfernen warf - Folge TEILWEISE [R3, R2-Fund 4; R4;
-     * R5].
-     *
-     * <p>Ein eigener Satz und nicht {@link #GESTOERT}: Jener spricht vom Gruenden. Und er
-     * verspricht kein "nichts geschehen" - die Grundstuecke des Besitzers koennen schon weg
-     * sein. Wahr ist: Geld ist keines geflossen, die Stadtzeile ist unberuehrt, und ein
-     * zweiter Versuch, der durchgeht, beendet die Stadt ganz und zahlt. Warf nur ein
-     * lesender Schritt, gilt {@link #AUFGABE_GING_NICHT}; warf die Stadtzeile,
-     * {@link #AUFGABE_UNGEWISS}.
-     */
-    AUFGABE_GESTOERT("freistadt.aufgabe.gestoert", Art.SATZ),
-
-    /**
-     * Ein Ende, das nicht durchging, BEVOR irgendetwas geschah - Folge NICHTS [R4,
-     * Gutachten R3 Fund 2; R5].
-     *
-     * <p>Die Rueckfrage las nur, oder die Tat warf an einem LESENDEN Schritt, vor jedem
-     * Schreiben. Bis R4 las der Spieler auch hier "liess sich nicht vollstaendig aufloesen"
-     * - und glaubte an einen halben Zustand, den es nicht gab.
+     * <p>Ein eigener Satz und nicht {@link #GESTOERT}: Jener spricht vom Gruenden.
      */
     AUFGABE_GING_NICHT("freistadt.aufgabe.ging-nicht", Art.SATZ),
 
     /**
-     * Die Stadtzeile warf beim Entfernen - Folge UNGEWISS [R5, Gutachten R4 Fund 2].
+     * Ob die Stadt beendet ist, weiss niemand - aber Stadt und Geld gehen zusammen.
      *
-     * <p>Ob die Stadt weg ist, weiss niemand: Das Entfernen ist ein einzelnes DELETE im
-     * Autocommit, und reisst die Verbindung nach dem Festschreiben ab, ist sie weg, ohne
-     * dass es jemand erfaehrt. Bis R5 las der Spieler ohne eigene Grundstuecke "es ist
-     * nichts geschehen", sein zweiter Versuch fand nach der Speicherzeit keine Stadt mehr,
-     * und Erstattung und Kassengeld kamen nie an. Der Satz sagt darum beides: Steht sie
-     * noch, nochmal versuchen; ist sie weg, zum Betreiber - die Betraege stehen im
-     * Protokoll.
-     *
-     * <p>Ob der Betreiber dann noch zahlt, entscheidet er an spaeteren Protokollzeilen zur
-     * Kasse der Stadt [R8] und am Stand ihres Kontos [R7] und nicht am Bestand der Stadt [R6,
-     * Gutachten R5 Fund 1]: Ein zweiter Versuch kann die schon entfernte Stadt
-     * bis zu 30 s lang noch im Zwischenspeicher finden und regulaer zahlen. Der Satz an den
-     * Spieler bleibt richtig - wer bezahlt wurde, liest "aufgeloest" und geht nicht zum
-     * Betreiber.
+     * <p>Darum schickt der Satz niemanden zum Betreiber, sondern zur Liste: Steht die Stadt
+     * noch darin, ist nichts geschehen; fehlt sie, ist alles ausgezahlt.
      */
     AUFGABE_UNGEWISS("freistadt.aufgabe.ungewiss", Art.SATZ),
 

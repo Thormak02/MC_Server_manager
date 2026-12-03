@@ -129,7 +129,7 @@ class ShopwacheTafel {
         // dieser Pfad laeuft bei jedem Trichtertakt.
         String frage = methode("Shopware.java", "istWareVon");
 
-        assertTrue(frage.contains("vorbildVon(shop)"),
+        assertTrue(frage.contains("vorbildVon(shop.ware())"),
                 "aufgeloest wird ueber vorbildVon, die EINE Stelle: " + frage);
         assertTrue(frage.contains("return true;"),
                 "und abgebrochen, sobald eine Ware passt: " + frage);

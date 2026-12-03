@@ -114,14 +114,15 @@ final class Shopliste {
     }
 
     /** Was von einem Umsatz bleibt, samt Satz in Klammern. */
-    private static String bleibt(long umsatz, int prozent) {
+    static String bleibt(long umsatz, int prozent) {
         Shopregel.Handel handel = Shopregel.rechne(1, umsatz, 1, prozent);
         return Sprache.deutscheZahl(handel.erloes()) + " (" + prozent + " Prozent"
                 + " Gebuehr)";
     }
 
     /**
-     * Eine Gebuehr in Prozent - alle drei Zeilen gehen durch dieselbe Methode.
+     * Eine Gebuehr in Prozent - alle drei Zeilen gehen durch dieselbe Methode, und die des
+     * direkten Handels ({@link Handelsliste}) auch.
      *
      * <p>Eine Methode fuer alle und nicht drei, anders als bei {@code Mietliste.dauer}
      * und {@code ausfaelle}: Dort hat jede Zahl eine eigene Schranke und einen eigenen
@@ -134,7 +135,7 @@ final class Shopliste {
      * Vorgabe. Der Betreiber bekaeme keine Klage und haette eine Gebuehr, die er nicht
      * gesetzt hat.
      */
-    private static int gebuehr(ConfigurationSection wurzel, String pfad, int vorgabe,
+    static int gebuehr(ConfigurationSection wurzel, String pfad, int vorgabe,
             List<String> klagen, List<String> bericht) {
         Long gelesen = Wirtschaftsliste.ganzeZahl(wurzel, pfad, vorgabe, klagen, bericht);
         if (gelesen == null) {

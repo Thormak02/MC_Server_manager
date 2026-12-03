@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% macro posten(liste, leer) %}
+  {% if liste %}
+  <div class="tabelle"><table>
+    <tbody>
+    {% for p in liste %}
+      <tr><td>{{ p.wort }}</td><td class="zahlspalte">{{ p.netto|abs|grob }} Mark</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="leise">{{ leer }}</p>
+  {% endif %}
+{% endmacro %}
+{% block inhalt %}
+<section class="blatt">
+  <h1>Wirtschaft</h1>
+  <nav class="reiter" aria-label="Chronik oder Wirtschaft">
+    <ul>
+      <li><a href="/chronik">Ereignisse</a></li>
+      <li><a href="/chronik/wirtschaft" aria-current="page">Wirtschaft</a></li>
+    </ul>
+  </nav>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif not daten.wochen %}
+  <p>Den ersten Bericht gibt es bald.</p>
+  {% else %}
+  <p class="leise">Was alle Spieler zusammen haben, gerundet und ohne Stadtkassen. Meist kommt
+    jede Woche ein neuer Bericht.</p>
+  {% endif %}
+</section>
+
+{% if daten and daten.wochen %}
+{% set letzte = daten.wochen[0] %}
+<section class="raster kennzahlen" aria-label="Stand">
+  <article class="tafel geld">
+    <h2>Geld der Spieler</h2>
+    <p class="wert">{{ letzte.geld|grob }} <span class="einheit">Mark</span></p>
+    <p class="leise">am {{ letzte.bis|datum }}</p>
+  </article>
+  <article class="tafel geld">
+    <h2>Je aktivem Spieler</h2>
+    <p class="wert">{% if letzte.je_spieler is none %}–{% else %}{{ letzte.je_spieler|grob }} <span class="einheit">Mark</span>{% endif %}</p>
+    <p class="leise">alles Geld, geteilt durch die aktiven Spieler</p>
+  </article>
+</section>
+
+{% if daten.woher or daten.wohin %}
+<section class="blatt">
+  <h2>Woher Geld kam</h2>
+  <p class="leise">Vom {{ letzte.von|datum }} bis zum {{ letzte.bis|datum }}.</p>
+{{ posten(daten.woher, "In diesem Zeitraum kam unter dem Strich nirgends Geld dazu.") }}
+</section>
+
+<section class="blatt">
+  <h2>Wohin es ging</h2>
+{{ posten(daten.wohin, "In diesem Zeitraum ging unter dem Strich nirgends Geld verloren.") }}
+  {% if (daten.woher + daten.wohin)|selectattr("sonstiges")|list %}
+  <p class="leise">„Übriges“ fasst zusammen, was für sich ein einzelnes Konto verraten könnte.
+    Darin steckt auch, was zwischen Spielern und Stadtkassen hin und her ging.</p>
+  {% endif %}
+</section>
+{% else %}
+<section class="blatt">
+  <h2>Woher Geld kam</h2>
+  <p>Das steht im nächsten Bericht. Er kommt, sobald die Woche vorbei ist und genug Spieler
+    dabei waren.</p>
+</section>
+{% endif %}
+
+<section class="blatt">
+  <h2>Die letzten Wochen</h2>
+  <div class="tabelle"><table>
+    <thead><tr><th>Stand</th><th class="zahlspalte">Geld</th><th class="zahlspalte">Je Spieler</th></tr></thead>
+    <tbody>
+    {% for w in daten.wochen %}
+      <tr>
+        <td class="datum">{{ w.bis|datum }}</td>
+        <td class="zahlspalte">{{ w.geld|grob }}</td>
+        <td class="zahlspalte">{% if w.je_spieler is none %}–{% else %}{{ w.je_spieler|grob }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
+
+{% if daten %}
+<section class="blatt">
+  <h2>Was Waren kosten</h2>
+  {% if daten.preise %}
+  <p class="leise">Was Spieler in ihren Kistenshops für ein Stück verlangen. Gezeigt ist der
+    mittlere Preis, nicht der Durchschnitt.</p>
+  <div class="tabelle"><table>
+    <thead><tr><th>Ware</th><th class="zahlspalte">Mark je Stück</th></tr></thead>
+    <tbody>
+    {% for p in daten.preise %}
+      <tr><td>{{ p.ware }}</td><td class="zahlspalte">{{ p.hundertstel|hundertstel }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="leise">Noch gibt es keine Preise. Sie erscheinen, sobald genug Händler dieselbe Ware anbieten.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

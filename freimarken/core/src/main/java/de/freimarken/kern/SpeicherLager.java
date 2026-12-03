@@ -318,15 +318,17 @@ public final class SpeicherLager implements BesitzLager {
     }
 
     @Override
-    public synchronized void entfernen(long id) {
+    public synchronized boolean entfernen(long id) {
         if (gruppen.containsKey(id)) {
             throw new IllegalStateException(
                     "Nummer " + id + " ist eine Gruppe - erst auftrennen");
         }
         String schluessel = orteNachId.remove(id);
-        if (schluessel != null) {
-            nachOrt.remove(schluessel);
+        if (schluessel == null) {
+            return false;
         }
+        nachOrt.remove(schluessel);
+        return true;
     }
 
     @Override

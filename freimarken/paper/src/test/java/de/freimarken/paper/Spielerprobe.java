@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
@@ -280,6 +281,14 @@ final class Spielerprobe {
      */
     private final List<String> gefuehrt = new ArrayList<>();
 
+    private Map<String, Function<Object[], Object>> antworten = Map.of();
+
+    /** Eigene Antworten einer Probe, je Methodenname. Sie gehen den eingebauten vor. */
+    Spielerprobe mitAntworten(Map<String, Function<Object[], Object>> eigene) {
+        this.antworten = eigene;
+        return this;
+    }
+
     /** Der Eintrag, den das Schliessen des Inventars hinterlaesst. */
     static final String INVENTAR_ZU = "inventar zu";
 
@@ -296,7 +305,9 @@ final class Spielerprobe {
         stellvertreter = (Player) Proxy.newProxyInstance(
                 Spielerprobe.class.getClassLoader(),
                 new Class<?>[] {Player.class},
-                (eigen, methode, werte) -> switch (methode.getName()) {
+                (eigen, methode, werte) -> antworten.containsKey(methode.getName())
+                        ? antworten.get(methode.getName()).apply(werte)
+                        : switch (methode.getName()) {
                     case "getUniqueId" -> kennung;
                     // DREI ANTWORTEN FUER EINE REISE [Teil E3]: Reise.pruefe und
                     // Reise.springe fragen danach, und bis Teil E hat keine Probe

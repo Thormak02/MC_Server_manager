@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -369,17 +370,26 @@ final class Torbuch {
         return true;
     }
 
+    void schreibe() throws IOException {
+        ersetze(ort, schrift(tore));
+    }
+
     /**
-     * Schreibt die Datei - ueber eine Nebendatei und in EINEM Zug.
+     * Schreibt eine Datei - ueber eine Nebendatei und in EINEM Zug. Auch fuer die
+     * {@link Handelsdatei}.
      *
      * <p>Erst vollstaendig daneben schreiben, dann umbenennen: Bricht der Server mitten
      * im Schreiben ab, liegt entweder der alte oder der neue Stand da, nie ein halber.
      * Eine halbe {@code tore.yml} waere beim naechsten Start eine Datei ohne Abschnitt -
      * und damit ein Bundesmarkt ohne Tore.
+     *
+     * <p>{@code DSYNC}: Sonst kann nach einem Stromausfall eine leere Datei umbenannt sein.
      */
-    void schreibe() throws IOException {
-        File neben = new File(ort.getParentFile(), DATEI + ".neu");
-        Files.writeString(neben.toPath(), schrift(tore), StandardCharsets.UTF_8);
+    static void ersetze(File ort, String text) throws IOException {
+        File neben = new File(ort.getParentFile(), ort.getName() + ".neu");
+        Files.writeString(neben.toPath(), text, StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING,
+                StandardOpenOption.WRITE, StandardOpenOption.DSYNC);
         try {
             Files.move(neben.toPath(), ort.toPath(),
                     StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

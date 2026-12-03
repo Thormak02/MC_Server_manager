@@ -12,6 +12,7 @@ import re
 import pytest
 
 from spielerseite import lesrechte
+from spielerseite.einstellungen import WURZEL
 from spielerseite.tests.hilfen import sql_konstanten
 from spielerseite.tests.sqlzerlegung import Unzerlegbar, zerlege, zerlege_woerter
 from spielerseite.tests.test_grenzen import ERWARTETE_SQL
@@ -21,7 +22,9 @@ from spielerseite.tests.test_grenzen import ERWARTETE_SQL
 NIE_TABELLEN = {"abholfach", "blockbuch", "kistenshop", "kistenshop_freigabe", "ladenmiete",
                 "buchungen", "goldbuchungen"}
 NIE_SPALTEN = {"strafen": {"von_wem", "aufgehoben_von", "aufhebungsgrund"},
-               "team": {"vergeben_am", "vergeber"}}
+               "team": {"vergeben_am", "vergeber"},
+               "termine": {"angelegt_von"},
+               "termin_preise": {"vergeben_von"}}
 
 
 def _saetze() -> dict[str, str]:
@@ -114,7 +117,7 @@ def test_jeder_lesesatz_wird_zerlegt():
     saetze = _saetze()
     # Gegen die NAMEN und gegen die ZAHL - eine Tafel, die nichts sieht, wäre sonst grün.
     assert set(saetze) == ERWARTETE_SQL
-    assert len(saetze) == 29
+    assert len(saetze) == 37
     gestalten = {"JOIN": 0, "Unterabfrage": 0, "mehrere Tabellen": 0}
     for satz in saetze.values():
         z = zerlege(satz)
@@ -123,8 +126,8 @@ def test_jeder_lesesatz_wird_zerlegt():
         gestalten["Unterabfrage"] += "(SELECT " in satz
         gestalten["mehrere Tabellen"] += len(z.tabellen) > 1
     # Die Gestalten, die der Zerleger oben einzeln zeigt, kommen in den echten Sätzen vor.
-    # profil.SQL_DABEI_SEIT ist der sechste mit Unterabfrage und der achte mit zwei Tabellen.
-    assert gestalten == {"JOIN": 4, "Unterabfrage": 6, "mehrere Tabellen": 8}
+    # termine.SQL_TERMINE (Unterabfrage) und SQL_TERMIN_PREISE (JOIN) sind die neuesten.
+    assert gestalten == {"JOIN": 5, "Unterabfrage": 7, "mehrere Tabellen": 10}
 
 
 def test_nichts_wird_gelesen_was_nicht_in_der_liste_steht():
@@ -140,6 +143,21 @@ def test_nichts_steht_in_der_liste_was_nicht_gelesen_wird():
                     if s not in gelesen.get(t, set()))
     assert zuviel == []
     assert set(lesrechte.lade()) == set(gelesen)
+
+
+def test_jede_spalte_der_liste_legt_das_plugin_an():
+    """Gegen die Schemaschritte im Quelltext - ``test_echtes_probenschema`` braucht MariaDB."""
+    text = (WURZEL / "freimarken" / "daten" / "src" / "main" / "java" / "de" / "freimarken"
+            / "daten" / "Datenbank.java").read_text(encoding="utf-8")
+    angelegt: dict[str, set[str]] = {}
+    for schritt in text.split('"""')[1::2]:
+        kopf = re.match(r"\s*(?:CREATE TABLE(?: IF NOT EXISTS)?|ALTER TABLE) ([a-z_]+)", schritt)
+        if kopf:
+            angelegt.setdefault(kopf[1], set()).update(re.findall(
+                r"^ +(?:ADD COLUMN IF NOT EXISTS )?([a-z_]+)\b", schritt, re.M))
+    fehlt = sorted(t + "." + s for t, spalten in lesrechte.lade().items() for s in spalten
+                   if s not in angelegt.get(t, set()))
+    assert fehlt == []
 
 
 def test_gesperrte_tabellen_und_spalten_fehlen_in_der_liste():
@@ -159,7 +177,7 @@ def test_kein_satz_nennt_eine_gesperrte_spalte_oder_tabelle():
         gelesen += 1
         treffer += [name + ": " + w for w in sorted(woerter & verboten)]
     assert treffer == []
-    assert gelesen == 29
+    assert gelesen == 37
 
 
 # --- die Datei selbst ---------------------------------------------------------------------

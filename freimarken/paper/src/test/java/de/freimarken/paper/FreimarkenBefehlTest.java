@@ -78,6 +78,10 @@ class FreimarkenBefehlTest {
                     gerufen.add("blockbuch");
                     return Command.SINGLE_SUCCESS;
                 }),
+                Commands.literal("chronik").executes(z -> {
+                    gerufen.add("chronik");
+                    return Command.SINGLE_SUCCESS;
+                }),
                 (empfaenger, wer) -> gerufen.add("welt"),
                 (empfaenger, wer) -> gerufen.add("vorgenerieren"),
                 (empfaenger, wer) -> gerufen.add("neuladen:" + wer),
@@ -220,7 +224,8 @@ class FreimarkenBefehlTest {
                         + " · messstelle · blockbuch · blockbuch zurueck <radius>"
                         + " <minuten> · geld <spieler> <betrag> · goldgeld <spieler>"
                         + " <betrag> · besitz uebertragen <x> <z> <spieler> · besitz"
-                        + " freigeben <x> <z> bestaetigen · altfurt sichern <bau>",
+                        + " freigeben <x> <z> bestaetigen · altfurt sichern <bau>"
+                        + " · chronik",
                 mitRecht.chatBild().get(4),
                 "und sie steht ZULETZT - ein Spieler liest sie sonst vor den Befehlen,"
                         + " die ihn angehen");

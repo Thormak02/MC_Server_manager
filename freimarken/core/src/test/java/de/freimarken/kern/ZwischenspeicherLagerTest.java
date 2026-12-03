@@ -132,8 +132,8 @@ class ZwischenspeicherLagerTest {
         }
 
         @Override
-        public void entfernen(long id) {
-            echt.entfernen(id);
+        public boolean entfernen(long id) {
+            return echt.entfernen(id);
         }
 
         @Override

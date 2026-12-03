@@ -3,6 +3,7 @@ package de.freimarken.kern;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -81,4 +82,12 @@ public interface Wettbewerbsablage {
 
     /** Ob dieser Lauf schon abgerechnet ist. */
     boolean istAbgeschlossen(LocalDate lauf);
+
+    /**
+     * Die abgerechneten Laeufe, in denen jemand Punkte hat - unsortiert.
+     *
+     * <p>Nur die mit Punkten: Ein Lauf ohne Sieger bliebe im Abgleich der Chronik fuer immer
+     * offen.
+     */
+    Set<LocalDate> abgerechneteLaeufe();
 }

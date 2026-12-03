@@ -331,6 +331,18 @@ final class Wirtschaftsliste {
         klagen.addAll(gutschein.klagen());
         bericht.addAll(gutschein.bericht());
 
+        Handelsliste.Ergebnis spielerhandel = Handelsliste.ausKonfiguration(wurzel);
+        klagen.addAll(spielerhandel.klagen());
+        bericht.addAll(spielerhandel.bericht());
+
+        Kalenderliste.Ergebnis kalender = Kalenderliste.ausKonfiguration(wurzel);
+        klagen.addAll(kalender.klagen());
+        bericht.addAll(kalender.bericht());
+
+        Berichtsliste.Ergebnis wochenbericht = Berichtsliste.ausKonfiguration(wurzel);
+        klagen.addAll(wochenbericht.klagen());
+        bericht.addAll(wochenbericht.bericht());
+
         Preisstaffel preise = new Preisstaffel(grundpreis, jeFeld);
         if (grundpreis == 0L) {
             bericht.add(Wirtschaftswerte.PFAD_GRUNDPREIS + " ist 0 - jede weitere Parzelle"
@@ -374,7 +386,8 @@ final class Wirtschaftsliste {
             // setzt die gelesenen mit mitWeltregeln ein - an EINER Stelle
             // fuer Start und Neuladen.
             de.freimarken.kern.Weltregelwerte.VORGABE,
-                verknuepfung.werte(), gutschein.werte()), klagen, bericht);
+                verknuepfung.werte(), gutschein.werte(), spielerhandel.werte(),
+                kalender.werte(), wochenbericht.werte()), klagen, bericht);
     }
 
     /**

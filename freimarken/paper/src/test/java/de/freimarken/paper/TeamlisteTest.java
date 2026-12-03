@@ -326,7 +326,10 @@ class TeamlisteTest {
                 // 25.11.2026: /portal. Nur der Verwalter traegt es - ein neues
                 // Tor ist ein neuer Weg in eine Welt, auch in eine mit
                 // Rangschranke, und das ist keine Moderation.
-                "freimarken.portal");
+                "freimarken.portal",
+                // Der Kalender: Leiten darf auch der Verwalter, auszahlen nur der
+                // Eventleiter.
+                "freimarken.termine.leiten", "freimarken.termine.preis");
 
         assertEquals(List.of(),
                 Teamliste.unbekannteRechte(Teamwerte.VORGABE, angemeldet),

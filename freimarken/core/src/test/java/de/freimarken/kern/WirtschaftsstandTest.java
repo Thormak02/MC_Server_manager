@@ -75,7 +75,8 @@ class WirtschaftsstandTest {
                 Lotteriewerte.VORGABE, Wettbewerbswerte.VORGABE, Teamwerte.VORGABE,
                 Meldewerte.VORGABE, Strafwerte.VORGABE,
                 Einsichtswerte.VORGABE, Weltregelwerte.VORGABE,
-                Verknuepfwerte.VORGABE, Gutscheinwerte.VORGABE);
+                Verknuepfwerte.VORGABE, Gutscheinwerte.VORGABE, Handelswerte.VORGABE,
+                Terminwerte.VORGABE, Berichtswerte.VORGABE);
     }
 
     /**

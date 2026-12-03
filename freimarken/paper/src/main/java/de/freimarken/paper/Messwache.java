@@ -75,7 +75,8 @@ final class Messwache implements Listener {
         //
         // Gefragt wird Menuehalter und nicht der Titel: Der Titel kommt aus der
         // Sprachdatei und laesst sich nachmachen.
-        if (Menuehalter.istMenue(ereignis.getInventory())) {
+        if (Menuehalter.istMenue(ereignis.getInventory())
+                || Handelshalter.von(ereignis.getInventory()).isPresent()) {
             return;
         }
         if (ereignis.getPlayer() instanceof Player spieler) {

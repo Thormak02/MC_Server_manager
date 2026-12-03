@@ -141,11 +141,11 @@ record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege) {
 
 
     /**
-     * Das Hauptmenue - elf Eintraege in drei Zeilen.
+     * Das Hauptmenue - zwoelf Eintraege in drei Zeilen.
      *
      * <p><b>Die Reihenfolge ist der Weg eines Neulings</b> und nicht die Reihenfolge der
      * Bauschritte: erst der eigene Grund (Parzelle), dann das eigene Geld, dann der
-     * eigene Rang und Beruf; danach die Orte, an denen man handelt; am Ende die zwei
+     * eigene Rang und Beruf; danach die Orte, an denen man handelt; am Ende die drei
      * Auskuenfte. Plan 10 nennt das "ein sichtbares naechstes Ziel".
      *
      * <p><b>Die Gegenstaende sind absichtlich gewoehnlich</b>: ein Grasblock fuer Grund,
@@ -155,7 +155,7 @@ record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege) {
      * ein Einstellblock fuer genau eine Tafel waere eine Zusage, die heute niemand
      * einloest.
      *
-     * <p>Faecher 10 bis 16 sind die Mitte der zweiten Zeile, 19 bis 22 die der dritten -
+     * <p>Faecher 10 bis 16 sind die Mitte der zweiten Zeile, 19 bis 23 die der dritten -
      * so steht nichts am Rand, und der Rahmen bleibt leer.
      */
     static final Menuetafel HAUPT = new Menuetafel(MenueSatz.TITEL, 3, List.of(
@@ -180,7 +180,9 @@ record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege) {
             new Eintrag(21, MenueSatz.HILFE_NAME, MenueSatz.HILFE_ERKLAERUNG,
                     "book", "hilfe"),
             new Eintrag(22, MenueSatz.REGELN_NAME, MenueSatz.REGELN_ERKLAERUNG,
-                    "written_book", "regeln")));
+                    "written_book", "regeln"),
+            new Eintrag(23, MenueSatz.TERMINE_NAME, MenueSatz.TERMINE_ERKLAERUNG,
+                    "clock", "termine")));
 
     /**
      * Der Gegenstandsname, wie er in einer Tafel steht - klein und ohne Rand.

@@ -58,6 +58,7 @@ final class Einzeiler {
             BundSatz.STAND_BEFEHLE, BundSatz.STAND_BEFEHLE_VERWALTUNG, BundSatz.STAND_KOPF,
             BundSatz.STAND_VERSION,
             FreistadtSatz.KOPF, FreistadtSatz.LEER, FreistadtSatz.ZEILE,
+            HandelSatz.TITEL,
             // Die Anzeige am Namen [Plan 15 Zeile 18a]: Chatzeile, Tablistenname und das
             // Stueck ueber dem Kopf nehmen je EIN Component, der Titel wird als ein Stueck
             // in sie eingesetzt. Eine Umbruchmarke darin ist beim LADEN eine Klage - sonst
@@ -141,6 +142,12 @@ final class Einzeiler {
      * Gegenstands liesse das Fenster zu, und der Spieler las nur eine rote Zeile.
      */
     private static final Set<Satz> UEBER_VARIABLE = Set.of(
+            HandelSatz.TRENNER, HandelSatz.ANBIETEN, HandelSatz.ZURUECKNEHMEN,
+            HandelSatz.SUMME, HandelSatz.TASTE, HandelSatz.TASTE_HINWEIS,
+            HandelSatz.TASTE_GESTOERT, HandelSatz.MEIN_GELD, HandelSatz.SEIN_GELD,
+            HandelSatz.LEER, HandelSatz.WARTEN, HandelSatz.BESTAETIGEN,
+            HandelSatz.BESTAETIGEN_NICHTS, HandelSatz.BESTAETIGT, HandelSatz.ER_WARTET,
+            HandelSatz.ER_BESTAETIGT, HandelSatz.ABBRECHEN,
             MenueSatz.TITEL,
             MenueSatz.PARZELLE_NAME, MenueSatz.PARZELLE_ERKLAERUNG,
             MenueSatz.MARK_NAME, MenueSatz.MARK_ERKLAERUNG,
@@ -152,7 +159,8 @@ final class Einzeiler {
             MenueSatz.WERDER_NAME, MenueSatz.WERDER_ERKLAERUNG,
             MenueSatz.WOLKE_NAME, MenueSatz.WOLKE_ERKLAERUNG,
             MenueSatz.HILFE_NAME, MenueSatz.HILFE_ERKLAERUNG,
-            MenueSatz.REGELN_NAME, MenueSatz.REGELN_ERKLAERUNG);
+            MenueSatz.REGELN_NAME, MenueSatz.REGELN_ERKLAERUNG,
+            MenueSatz.TERMINE_NAME, MenueSatz.TERMINE_ERKLAERUNG);
 
     private Einzeiler() {
     }

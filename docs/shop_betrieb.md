@@ -288,6 +288,16 @@ laufen von Hand; maßgeblich sind AGB und Widerrufsbelehrung der Fassung an der 
   **Stornieren** (bei bestätigter Zahlung dem Käufer erstatten); ist die Vertragsmail
   schon hinaus, erstatten und die Leistung nach der Freischaltung zurücknehmen (siehe
   oben).
+- **Namen ausblenden** (Widerspruch gegen die Nennung des Spielernamens): genauso, mit
+
+  ```
+  FMS_NAMEN_AUSGEBLENDET=<kennung>,<kennung>
+  ```
+
+  Ranglisten, Städte, Termine und Chronik zeigen danach „ein Mitspieler“, ohne Abzeichen.
+  Werte und Plätze bleiben, ebenso der Name in Bann- und Teamliste und auf der Live-Karte.
+  Mitgliedschaften lassen sich ihm weiter schenken, auch wenn er bei den Abzeichen steht: An
+  einer Absage des Shops wäre zu erkennen, wer „ein Mitspieler“ ist.
 - **Code verloren**: Der Code lässt sich aus Geheimnis und Bestellnummer neu ableiten. Er
   gehört nur in eine Mail an den Käufer, nie in einen Chat, ein Ticket oder ein Protokoll.
 

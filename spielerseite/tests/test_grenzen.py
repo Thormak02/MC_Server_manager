@@ -41,6 +41,10 @@ ERWARTETE_SQL = {
     "staedte.SQL_STAEDTE", "staedte.SQL_STADT", "staedte.SQL_STADT_BUERGER",
     "staedte.SQL_STADT_ANGEBOTE",
     "aushang.SQL_BANNLISTE", "aushang.SQL_TEAM",
+    # Kalender, Chronik und Wirtschaftsbericht.
+    "termine.SQL_TERMINE", "termine.SQL_TERMINE_VERGANGEN", "termine.SQL_TERMIN_PREISE",
+    "termine.SQL_ANGELSIEGER", "chronik.SQL_CHRONIK", "wirtschaft.SQL_GELDMENGE",
+    "wirtschaft.SQL_GRUPPEN", "wirtschaft.SQL_WARENPREISE",
 }
 # Die Sätze ins eigene Schema - beim Namen, nicht als Zahl: Ein neuer Satz kostet hier
 # eine Zeile, und die steht im Diff.
@@ -418,7 +422,8 @@ def test_jeder_aufruf_nennt_eine_konstante():
     assert befund.treffer == []
     # frage_eigen 15: dazu kam shop.ist_geltende_fassung (Punkt 12, ?fassung= der Rechtstexte);
     # 16: shop.unter_fassung_bestellt (g3-F1, "gilt nicht mehr" nur nach einer Bestellung).
-    assert befund.gezaehlt == {"frage": 22, "frage_eigen": 16, "schreibe_eigen": 11}
+    # frage 30: dazu kamen die acht Sätze von Kalender, Chronik und Wirtschaftsbericht.
+    assert befund.gezaehlt == {"frage": 30, "frage_eigen": 16, "schreibe_eigen": 11}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
     assert befund.weitergereicht == 12
     assert befund.durchreicher == ["zwischenspeicher.py:frage",

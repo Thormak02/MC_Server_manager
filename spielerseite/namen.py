@@ -17,6 +17,7 @@ from __future__ import annotations
 from typing import Iterable
 
 from spielerseite.datenbank import Quelle
+from spielerseite.einstellungen import Einstellungen
 
 SQL_NAME = "SELECT name FROM spielernamen WHERE spieler = :ich"
 # Der Platzhalter wird aus der Zahl der Kennungen gerechnet: ``IN :liste`` mit einem
@@ -31,6 +32,9 @@ SQL_KENNUNG_ZUM_NAMEN = ("SELECT spieler, name FROM spielernamen WHERE LOWER(nam
 
 # So viele Kennungen je Abfrage - und GENAU so viele Zeilen darf die Lesefunktion holen.
 JE_ABFRAGE = 200
+
+# So heißt öffentlich, wer der Nennung seines Namens widersprochen hat.
+AUSGEBLENDET = "ein Mitspieler"
 
 
 def anzeigename(kennung: str, name: str | None) -> str:
@@ -75,3 +79,12 @@ def namen_fuer(quelle: Quelle, kennungen: Iterable[str]) -> dict[str, str]:
             if zeile.get("name"):
                 bekannt[str(zeile.get("spieler"))] = str(zeile["name"])
     return {kennung: anzeigename(kennung, bekannt.get(kennung)) for kennung in alle}
+
+
+def oeffentliche_namen(quelle: Quelle, kennungen: Iterable[str],
+                       einstellungen: Einstellungen) -> dict[str, str]:
+    """Wie ``namen_fuer``, für Ranglisten, Städte, Termine und Chronik: Ein ausgeblendeter
+    Name (``namen_ausgeblendet``) ist "ein Mitspieler". Bann- und Teamliste haben einen eigenen
+    Zweck und nehmen ``namen_fuer``."""
+    return {kennung: AUSGEBLENDET if kennung.lower() in einstellungen.namen_ausgeblendet else name
+            for kennung, name in namen_fuer(quelle, kennungen).items()}

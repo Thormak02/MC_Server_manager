@@ -1597,17 +1597,11 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
   Banner -> sofort auf der Karte; aufgeben/raeumen -> weg im naechsten Takt; ohne Karte
   nicht kaufbar; `karte.an: false` + neuladen -> nicht kaufbar, Goldmark gleich, wieder
   an -> kaufbar. (Ebene, Flaeche, Banner und Verfall am Probeserver gemessen 02.12.)
-- Ende einer Stadt ohne Transaktion: drei Folgen (nichts / teilweise / ungewiss), je
-  eigener Satz. Ungewiss und Stadt weg: Betreiber zahlt nach der SEVERE-Zeile von Hand,
-  nur wenn spaeter keine Zeile zur selben Kasse kommt; Kassengeld laut Stadtkonto.
-- Spielersatz bei haengender Auszahlung sagt "ging nicht durch", auch wenn sie nur
-  unbestaetigt ist; die Betreiberzeile prueft erst das Buch.
-- Betreiberzeile bei haengender Auszahlung: Merkmal "Buchung kurz vor dieser Zeile"
-  verwechselbar mit eigenem Abheben des Besitzers ueber denselben Betrag; keine Probe
-  fuer "gebucht und danach geworfen".
-- Unbestaetigte Schreibvorgaenge auch ausserhalb: Gruenden (Erstattung, Stadt bleibt),
-  `hebeAb` (Rueckbuchung nach festgeschriebener Gutschrift). Dauerhaft: Ende, Gruenden
-  und Abheben je in EINER Transaktion - dann entfallen die Betreiberanweisungen.
+- ~~Ende einer Stadt ohne Transaktion, haengende Auszahlung, Betreiberzeile zum Nachzahlen,
+  unbestaetigte Schreibvorgaenge~~ - Ende, Gruenden und Abheben laufen je in EINEM Zug.
+- Mehrstufige Geldwege noch ohne Zug: Grundstueckskauf, Ladengebuehr der Stadt, Parzelle und
+  Zusammenlegen, Insel, Wolke, Biom, Wolkenaufgabe, Wechselstube, Lotterie, Wettbewerb, Miete,
+  Shophandel, Beruf, Tagesbonus, Goldkauf, Gutschein, Kosmetikkauf.
 - Scheitert `beendeStadt` beim Verfall, behaelt die Stadt ihren Schmuck nach dem Wecken.
 - Artwechsel Spieler <-> Stadt (z. B. titel -> kartenfarbe): derselbe Postenname wird
   zweimal bezahlt. Manager sperrt die Art, Kopfsatz sagt es.
@@ -1617,13 +1611,50 @@ die-altmarken.friedrich-Dietrich.de fuer spielerseite"*). **Berichtigt 28.11.:**
 - Vanish: erkannt wird nur das Metadatum `vanished`.
 - Alte Banner-Assets bleiben unter den Karten-Assets liegen.
 - Dauerhaft unschreibbares Banner: Ebene jede Minute neu, nur eine Klage.
-- `/freistadt kasse`: eine Stoerung schreibt keine Protokollzeile.
+- ~~`/freistadt kasse`: eine Stoerung schreibt keine Protokollzeile.~~
 - NamensschildTest 8: Gegenrichtung (Kopf kein Team mehr) nicht eingespritzt.
 - Betreiber: Datenschutz Abschnitt 7 um "Flaechen, Namen und Buergerzahlen der
   Freistaedte" ergaenzen?
 - Betreiber: Stadtschmuck gehoert der Stadt und endet mit ihr; ein entfernter Posten
   bleibt Besitz - in Leistungsbeschreibung/AGB?
 - Betreiber: Titelliste ohne Woerter von Teamrollen oder Mitgliedsstufen.
+
+**Direkter Handel (`/handel`, Plan 7.3):**
+
+- ~~Befehl, Fenster, Uebergabe, Gebuehr~~ - gebaut 03.12.2026.
+- Spieltest zu zweit: Tausch, Geschenk, 1 von 64, voller Rucksack, Tod/Kick/`/stop` mit offenem
+  Fenster, Buendel mit Mausrad, Absturz direkt nach einem Handel.
+- Spieltest Neustart: Ben zahlt Anna 100 Mark, Server stoppen, im Pluginordner
+  `offener-handel.txt` anlegen (Zeile 1: `0`, Zeile 2: `<Kennung Ben> <Kennung Anna> 100 3`),
+  starten - Geld zurueck, Datei weg.
+- Solange ein ungewisser Handel offen ist: kein Handel mit Mark auf dem ganzen Server, und der
+  Hauptfaden kann je Minute einige Sekunden stehen.
+- Beim Oeffnen liest der Hauptfaden zwei Guthaben.
+- Absturz genau waehrend die Datenbank die Zahlung bestaetigt (hoechstens 5 s): nicht gemerkt,
+  Geld von Hand.
+- Werkbank offen und fast voller Rucksack: Was beim Oeffnen nicht passt, faellt auf den Boden.
+- Das Fenster zeigt von einer Shulkerkiste nur fuenf Zeilen Inhalt.
+- Kistenshops speichern die Spieler nach einem Handel nicht sofort.
+- Absturz vor dem Weltspeichern verdoppelt Ware, die eben aus einer Kiste kam - Grenze des
+  Servers, gilt auch ohne Handel.
+
+**Kalender (`/termine`, Plan 15):**
+
+- ~~Termine, Anmeldung, Ansagen, Preise mit Tagesdeckel, Wettbewerbszeile~~ - gebaut 03.12.2026.
+- ~~Chronik, Wirtschaftsbericht, Warenkorb, Seiten auf der Spielerseite~~ - gebaut 03.12.2026.
+- Ausrollen: zuerst Plugin und Spielserver, dann die Spielerseite (sie braucht die neuen Tabellen).
+- Konten-Seite im Manager: "je aktivem Spieler" ist bis zum ersten Wochenabschluss zu hoch (ein Tag statt einer Woche).
+- Spieltest: `/freimarken chronik`; nach dem ersten Start steht jede Freistadt als gegruendet in der Chronik.
+- Betreiber: In einer BESTEHENDEN config.yml die Rollenrechte nachtragen und neu starten -
+  `team.rollen.eventleiter.rechte`: `termine.leiten`, `termine.preis`;
+  `team.rollen.verwalter.rechte`: `termine.leiten`.
+- Betreiber: Preisgeld einschalten - `kalender.preisgeld-je-tag: 10000` und
+  `wirtschaft.sprung-bestaetigt.kalender-preisgeld: "0 -> 10000"`.
+- Spieltest: Ansage 10 Minuten vorher und zum Beginn, Zeile beim Beitritt, Preis an einen
+  Abwesenden, `/termine neu` als Stummgeschalteter.
+- Schemaschritte laufen unter der Antwortfrist von 5 s: Ein `ALTER` ueber eine grosse Tabelle
+  hielte den Start an.
+- Straf- und Meldegruende nehmen unsichtbare Zeichen an.
 
 **Gebaut 29.11.2026 (Seite, Manager, Plugin) - vor dem ersten Verkauf:**
 
@@ -1767,8 +1798,9 @@ zurueck."* (`docs/citybuild_plan.md:2988`).
   (`Verdienstbuch.java:326-338`). Ungedeckelt sind Tagesbonus, Freilos,
   Wolken-Aufgaben und die **Betreiber-Gutschrift** - also genau der Weg, den eine
   von Hand gebuchte PayPal-Zahlung nimmt.
-- Die Wolken-Aufgaben (5.450) haengen an der INSEL, nicht am Spieler, und eine
-  Insel kostet 0: durch Freigeben und Neunehmen **wiederholbar**.
+- Die Wolken-Aufgaben (5.450) haengen an der INSEL, nicht am Spieler, sind aber **nicht
+  wiederholbar**: /parzelle aufgeben wirkt nur in der Marktstadt, und /wolke zuruecksetzen
+  laesst den Fortschritt stehen.
 - FEHLEN ganz (kein Schluessel, kein Buchungsgrund, keine Zeile Quelltext):
   Hochwald-Sicherung 5.000, Flags 25.000/50.000. "Reparatur, Teleport,
   Heimatpunkte" ist dagegen eine ENTSCHEIDUNG - Plan:537 haelt sie kostenlos,
@@ -3634,7 +3666,7 @@ derselben Lage**, keinen davon widerlegt:
 - ~~Teil E6: das Ende einer Stadt und die Ladengebuehr.~~ 17.11. GEBAUT: /freistadt aufgeben (der Besitzer, Recht freimarken.freistadt.aufgeben) und /freistadt raeumen <name> (das Team, Recht .raeumen), beide mit Rueckfrage und bestaetigen. Zuruecklaufen tun freistaedte.erstattung-prozent (Vorgabe 50) vom EINGESETZTEN Preis der Zeile UND das Guthaben der Stadtkasse.
 - Das Guthaben geht MIT, und ohne diese Zeile waere es verloren: Das Konto bleibt bestehen, aber der Weg dorthin fuehrt ueber die Stadtzeile - und die gibt es nicht mehr.
 - DER RIEGEL, OHNE DEN DER BEFEHL EIN DIEBSTAHL WAERE: Eine Stadt, in der jemand anderem ein Grundstueck gehoert, laesst sich nicht aufloesen. Ein Stadtbuerger hat sein Grundstueck BEZAHLT. Der Besitzer kauft es zurueck, dann geht es - und solange dort jemand wohnt, verfaellt sie ohnehin nie.
-- ERST ENTFERNEN, DANN ZAHLEN, und das ist die gefaehrlichste Entscheidung in E6. Umgekehrt machte ein gescheitertes Entfernen aus dem Befehl eine GELDQUELLE: Die Stadt stuende noch, der Spieler tippt erneut und wird ein zweites Mal bezahlt. So ist der schlimmste Fall eine Schuld mit Namen und Betrag im Protokoll - eigener Bescheid GELD_HAENGT, eigener Satz.
+- ~~Erst entfernen, dann zahlen - schlimmster Fall GELD_HAENGT~~: Entfernen und Zahlen sind jetzt EIN Zug.
 - DIE LADENGEBUEHR gibt es zweifach, wie der Nutzer entschieden hat: einmalig beim Anlegen eines Kistenshops (freistaedte.ladengebuehr.anlage, Vorgabe 250) und taeglich je Shop (.tag, Vorgabe 0). Beide fliessen in die Stadtkasse, beide rechnen ueber EINE Stelle im Kern.
 - Die ANLAGEGEBUEHR ist NICHT 0 ab Werk, und das ist Absicht: Die andere Einnahme einer Stadt (handel.<lage>) liegt bei 0, und mit zwei Nullen waere die Stadtkasse eine Kasse, in die nie etwas fliesst - ein Betreiber hielte sie fuer kaputt. Reihenfolge: PRUEFEN, schreiben, erheben. Wer nicht zahlen kann, bekommt keinen Shop UND verliert kein Geld.
 - Die TAGESGEBUEHR ist 0 ab Werk, und das ist ebenso Absicht: Sie hat eine Folge, die die einmalige nicht hat - wer sie nicht zahlen kann, VERLIERT SEINEN SHOP. Das Schild wird abgebaut, die Ware bleibt in der Kiste (wie bei jedem Abbau). Ob ein Server das will, entscheidet sein Betreiber.

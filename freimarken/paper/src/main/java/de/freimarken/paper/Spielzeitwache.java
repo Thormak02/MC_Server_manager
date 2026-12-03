@@ -221,6 +221,18 @@ final class Spielzeitwache implements Listener {
      */
     private final Kartenlauf kartenlauf;
 
+    /** Der elfte Mitfahrer: ein ungewisser Handel, der noch auf die Datenbank wartet. */
+    private final Handelsklaerung handelsklaerung;
+
+    /** Der zwoelfte Mitfahrer: der Kalender. */
+    private final Terminwache terminwache;
+
+    /** Der dreizehnte Mitfahrer: die Chronik. */
+    private final Chroniklauf chroniklauf;
+
+    /** Der vierzehnte Mitfahrer: der Wirtschaftsbericht. */
+    private final Berichtslauf berichtslauf;
+
     private final Wirtschaftsstand wirtschaft;
     private final Logger protokoll;
 
@@ -234,6 +246,8 @@ final class Spielzeitwache implements Listener {
                    Verfallslauf verfallslauf, Ladengebuehrlauf ladengebuehrlauf,
                    Wettbewerbswache wettbewerbswache,
                    Verknuepfraeumung verknuepfraeumung, Kartenlauf kartenlauf,
+                   Handelsklaerung handelsklaerung, Terminwache terminwache,
+                   Chroniklauf chroniklauf, Berichtslauf berichtslauf,
                    Wirtschaftsstand wirtschaft, Logger protokoll) {
         if (rangwache == null) {
             // DIE EINE PRUEFUNG IN DIESEM KONSTRUKTOR, und sie steht hier, weil das
@@ -262,6 +276,10 @@ final class Spielzeitwache implements Listener {
         this.ladengebuehrlauf = ladengebuehrlauf;
         this.verknuepfraeumung = verknuepfraeumung;
         this.kartenlauf = kartenlauf;
+        this.handelsklaerung = handelsklaerung;
+        this.terminwache = terminwache;
+        this.chroniklauf = chroniklauf;
+        this.berichtslauf = berichtslauf;
         this.wirtschaft = wirtschaft;
         this.protokoll = protokoll;
     }
@@ -499,6 +517,10 @@ final class Spielzeitwache implements Listener {
             if (kartenlauf != null) {
                 kartenlauf.imTakt();
             }
+            handelsklaerung.imTakt();
+            terminwache.imTakt();
+            chroniklauf.imTakt();
+            berichtslauf.imTakt();
         } catch (Throwable fehler) {
             protokoll.log(Level.SEVERE, "Der Spielzeittakt ist in einen Fehler gelaufen."
                     + " Die Zeit dieses Taktes ist verloren; der Zeitgeber laeuft weiter.",

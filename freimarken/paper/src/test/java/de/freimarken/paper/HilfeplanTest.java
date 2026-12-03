@@ -170,6 +170,7 @@ class HilfeplanTest {
                         Map.entry("parzelle", Hilfeplan.JEDER),
                         Map.entry("laden", LadenBefehle.RECHT),
                         Map.entry("mark", Hilfeplan.JEDER),
+                        Map.entry("handel", Hilfeplan.JEDER),
                         Map.entry("markt", MarktBefehle.RECHT),
                         Map.entry("shop", ShopBefehle.RECHT),
                         Map.entry("rang", RangBefehle.RECHT),
@@ -188,6 +189,7 @@ class HilfeplanTest {
                         Map.entry("regeln", RegelnBefehle.RECHT),
                         Map.entry("lotterie", LotterieBefehle.RECHT),
                         Map.entry("wettbewerb", WettbewerbBefehle.RECHT),
+                        Map.entry("termine", TerminBefehle.RECHT),
                         Map.entry("freimarken", Hilfeplan.JEDER),
                         // Schritt 17: /verknuepfen traegt sein eigenes Recht, wie
                         // /rang - und nicht JEDER: Die Zeile soll nur sehen, wer den
@@ -293,7 +295,7 @@ class HilfeplanTest {
         // Vorfall sieht, soll den Befehl in seiner Liste finden, ohne jemanden zu
         // fragen. Die Ueberschrift sagt "drei" und ist damit ueberholt; was die Probe
         // haelt, ist der Vergleich hier.
-        assertEquals(new TreeSet<>(List.of("bannliste", "freimarken", "mark", "melden", "parzelle")),
-                ohneRecht);
+        assertEquals(new TreeSet<>(List.of("bannliste", "freimarken", "handel", "mark", "melden",
+                "parzelle")), ohneRecht);
     }
 }

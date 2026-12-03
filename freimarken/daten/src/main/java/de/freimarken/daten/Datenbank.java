@@ -1864,6 +1864,114 @@ public final class Datenbank implements AutoCloseable {
               CONSTRAINT fk_kosmetik_auswahl FOREIGN KEY (traeger, art, posten)
                 REFERENCES kosmetik_besitz (traeger, art, posten) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // KALENDER [Plan 15 Zeile 15]: die Termine. Geloescht wird nie - an der Nummer
+            // haengen Preise, und eine geloeschte kaeme nach einem Neustart wieder. Was weg
+            // soll, wird geleert und verborgen. schluessel traegt nur die Zeile, die das
+            // Plugin selbst fuehrt (der Angelwettbewerb); sonst NULL. Titel und
+            // Beschreibung sind so breit wie Termin.LAENGSTER_TITEL und
+            // LAENGSTE_BESCHREIBUNG. Zeiten in UTC.
+            """
+            CREATE TABLE IF NOT EXISTS termine (
+              nummer        BIGINT       NOT NULL AUTO_INCREMENT,
+              schluessel    VARCHAR(32)  NULL,
+              titel         VARCHAR(48)  NOT NULL,
+              beschreibung  VARCHAR(256) NOT NULL,
+              beginn        DATETIME(3)  NOT NULL,
+              ende          DATETIME(3)  NOT NULL,
+              abgesagt_am   DATETIME(3)  NULL,
+              angelegt_von  CHAR(36)     NULL,
+              angelegt_am   DATETIME(3)  NOT NULL,
+              verborgen     TINYINT(1)   NOT NULL DEFAULT 0,
+              PRIMARY KEY (nummer),
+              UNIQUE KEY uq_termin_schluessel (schluessel),
+              KEY ix_termin_ende (ende)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DIE PREISE DER TERMINE: je Auszahlung eine Zeile. spieler wird NULL, wenn der
+            // Termin entfernt wird; Betrag und Zeit bleiben fuer den Tagesdeckel stehen.
+            """
+            CREATE TABLE IF NOT EXISTS termin_preise (
+              nummer        BIGINT       NOT NULL AUTO_INCREMENT,
+              termin        BIGINT       NOT NULL,
+              spieler       CHAR(36)     NULL,
+              mark          BIGINT       NOT NULL,
+              vergeben_von  CHAR(36)     NULL,
+              am            DATETIME(3)  NOT NULL,
+              PRIMARY KEY (nummer),
+              KEY ix_preis_termin (termin),
+              KEY ix_preis_am (am)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // WER BEI EINEM TERMIN DABEI IST. Geraeumt nach dessen Ende.
+            """
+            CREATE TABLE IF NOT EXISTS termin_anmeldungen (
+              termin   BIGINT       NOT NULL,
+              spieler  CHAR(36)     NOT NULL,
+              am       DATETIME(3)  NOT NULL,
+              PRIMARY KEY (termin, spieler)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DIE CHRONIK. uq_chronik ist der Riegel gegen den zweiten Eintrag; darum bleibt
+            // auch eine entfernte Zeile stehen, geleert und verborgen. bezug und name sind so
+            // breit wie Chronikzeile.BEZUG_HOECHSTENS und NAME_HOECHSTENS, welt wie in
+            // parzellen. art ist kein ENUM: Eine neue Art ist eine Zeile in Chronikart.
+            """
+            CREATE TABLE IF NOT EXISTS chronik (
+              nummer     BIGINT       NOT NULL AUTO_INCREMENT,
+              art        VARCHAR(24)  NOT NULL,
+              bezug      VARCHAR(40)  NOT NULL,
+              am         DATETIME(3)  NOT NULL,
+              name       VARCHAR(48)  NOT NULL,
+              welt       VARCHAR(128) NULL,
+              spieler    CHAR(36)     NULL,
+              wert       BIGINT       NULL,
+              verborgen  TINYINT(1)   NOT NULL DEFAULT 0,
+              PRIMARY KEY (nummer),
+              UNIQUE KEY uq_chronik (art, bezug),
+              KEY ix_chronik_am (am)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DER WIRTSCHAFTSBERICHT: je abgeschlossener Woche eine Zeile. von und bis sind
+            // ORTSDATEN unter zeit.zone, wie spielzeit.tag. bis_id ist die letzte mitgezaehlte
+            // Buchung; dort liest der Bericht weiter.
+            """
+            CREATE TABLE IF NOT EXISTS wirtschaft_woche (
+              bis        DATE    NOT NULL,
+              von        DATE    NOT NULL,
+              geldmenge  BIGINT  NOT NULL,
+              aktive     INT     NOT NULL,
+              bis_id     BIGINT  NOT NULL,
+              PRIMARY KEY (bis)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Die Summen je Wirtschaftsgruppe. Keine Kennung und nichts, was ein einzelnes
+            // Konto verriete (Berichtsregel).
+            """
+            CREATE TABLE IF NOT EXISTS wirtschaft_gruppe (
+              bis     DATE         NOT NULL,
+              gruppe  VARCHAR(16)  NOT NULL,
+              netto   BIGINT       NOT NULL,
+              PRIMARY KEY (bis, gruppe)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DER WARENKORB: Angebotspreise aus den Kistenshops, in hundertstel Mark. ware ist
+            // der Anzeigename, so breit wie Berichtswerte.LAENGSTER_WARENNAME.
+            """
+            CREATE TABLE IF NOT EXISTS wirtschaft_preis (
+              tag          DATE         NOT NULL,
+              ware         VARCHAR(48)  NOT NULL,
+              hundertstel  BIGINT       NOT NULL,
+              haendler     INT          NOT NULL,
+              PRIMARY KEY (tag, ware)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """);
 
     /**
@@ -1931,6 +2039,9 @@ public final class Datenbank implements AutoCloseable {
     private Connection verbindung;
     private long zuletztGeprueft;
 
+    /** Der Zug, der auf DIESEM Faden laeuft - siehe {@link Datenbankzug}. */
+    private final ThreadLocal<Connection> zugsicht = new ThreadLocal<>();
+
     public Datenbank(String url, String benutzer, String passwort) {
         this.url = url;
         this.benutzer = benutzer;
@@ -1942,31 +2053,73 @@ public final class Datenbank implements AutoCloseable {
      *
      * <p>Notwendig, weil MariaDB untaetige Verbindungen nach einigen Stunden schliesst.
      * Ein Server, der nachts schlaeft und morgens weiterarbeitet, trifft genau das.
+     *
+     * <p>Laeuft auf diesem Faden ein {@link Datenbankzug}, ist es dessen Verbindung - ohne
+     * Pruefung und ohne Wiederaufbau: Auf einer neuen stuende der Rest des Zuges ausserhalb
+     * seiner Transaktion.
      */
-    public synchronized Connection verbindung() throws SQLException {
+    public Connection verbindung() throws SQLException {
+        Connection imZug = zugsicht.get();
+        return imZug != null ? imZug : gemeinsame();
+    }
+
+    private synchronized Connection gemeinsame() throws SQLException {
         if (verbindung != null && !brauchbar()) {
             schliesseLeise();
         }
         if (verbindung == null) {
-            Properties angaben = new Properties();
-            angaben.setProperty("user", benutzer);
-            angaben.setProperty("password", passwort);
-            // Vorsorge fuer kuenftige TIMESTAMP-Spalten. Die Zeitrichtigkeit der
-            // DATETIME-Spalten haengt NICHT daran, sondern daran, dass ueberall
-            // LocalDateTime in UTC geschrieben und gelesen wird - Timestamp rechnet
-            // sonst in die Zeitzone der JVM um, hin wie zurueck.
-            angaben.setProperty("connectionTimeZone", "UTC");
-            angaben.setProperty("forceConnectionTimeZoneToSession", "true");
-            angaben.setProperty("socketTimeout", ANTWORTFRIST_MS);
-            angaben.setProperty("connectTimeout", AUFBAUFRIST_MS);
-            verbindung = TREIBER.connect(url, angaben);
-            if (verbindung == null) {
-                // connect() gibt null zurueck, wenn der Treiber die Adresse nicht annimmt.
-                throw new SQLException("Keine MariaDB-Adresse: " + url);
-            }
+            verbindung = baueAuf();
             zuletztGeprueft = System.nanoTime();
         }
         return verbindung;
+    }
+
+    private Connection baueAuf() throws SQLException {
+        Properties angaben = new Properties();
+        angaben.setProperty("user", benutzer);
+        angaben.setProperty("password", passwort);
+        // Vorsorge fuer kuenftige TIMESTAMP-Spalten. Die Zeitrichtigkeit der
+        // DATETIME-Spalten haengt NICHT daran, sondern daran, dass ueberall
+        // LocalDateTime in UTC geschrieben und gelesen wird - Timestamp rechnet
+        // sonst in die Zeitzone der JVM um, hin wie zurueck.
+        angaben.setProperty("connectionTimeZone", "UTC");
+        angaben.setProperty("forceConnectionTimeZoneToSession", "true");
+        angaben.setProperty("socketTimeout", ANTWORTFRIST_MS);
+        angaben.setProperty("connectTimeout", AUFBAUFRIST_MS);
+        Connection neu = TREIBER.connect(url, angaben);
+        if (neu == null) {
+            // connect() gibt null zurueck, wenn der Treiber die Adresse nicht annimmt.
+            throw new SQLException("Keine MariaDB-Adresse: " + url);
+        }
+        return neu;
+    }
+
+    /**
+     * Die eigene Verbindung eines Zuges. Das Schliessen beendet ihn auf diesem Faden und
+     * rollt zurueck, was nicht festgeschrieben ist.
+     */
+    record Zugverbindung(Connection echt, ThreadLocal<Connection> zugsicht)
+            implements AutoCloseable {
+
+        @Override
+        public void close() {
+            zugsicht.remove();
+            try {
+                echt.close();
+            } catch (SQLException ignoriert) {
+                // Wie bei schliesseLeise: Sie ist ohnehin hin, und der Ausgang des Zuges
+                // steht schon fest.
+            }
+        }
+    }
+
+    Zugverbindung beginneZug() throws SQLException {
+        if (zugsicht.get() != null) {
+            throw new IllegalStateException("Auf diesem Faden laeuft schon ein Zug");
+        }
+        Connection echt = baueAuf();
+        zugsicht.set(Zugsicht.auf(echt));
+        return new Zugverbindung(echt, zugsicht);
     }
 
     /**
@@ -2231,6 +2384,15 @@ public final class Datenbank implements AutoCloseable {
             // den Besitz der vorigen vor und bekaeme "schon im Besitz".
             anweisung.execute("DELETE FROM kosmetik_auswahl");
             anweisung.execute("DELETE FROM kosmetik_besitz");
+            anweisung.execute("DELETE FROM termine");
+            anweisung.execute("DELETE FROM termin_preise");
+            anweisung.execute("DELETE FROM termin_anmeldungen");
+            anweisung.execute("DELETE FROM chronik");
+            // wirtschaft_woche merkt sich, bis zu welcher Buchung der Bericht gelesen hat -
+            // hinter einem leeren Buch uebergeht er jede neue.
+            anweisung.execute("DELETE FROM wirtschaft_woche");
+            anweisung.execute("DELETE FROM wirtschaft_gruppe");
+            anweisung.execute("DELETE FROM wirtschaft_preis");
             // Die Verknuepfungscodes [Schritt 17], ebenfalls ohne Fremdschluessel. Ohne
             // diese Zeile stiesse ein fester Probencode auf den Hash der vorigen Probe -
             // und der eindeutige Schluessel liesse das Ausstellen scheitern.
@@ -2255,9 +2417,14 @@ public final class Datenbank implements AutoCloseable {
      * Zurueckstellen gescheitert ist. Eine solche Verbindung weiterzugeben waere der
      * schlimmste Fall: Schreibvorgaenge landeten in einer Transaktion, die niemand mehr
      * committet, und verschwinden lautlos.
+     *
+     * <p>In einem Zug trifft das nie die gemeinsame Verbindung: Dort wurde nichts verstellt,
+     * und der Zug wirft seine eigene am Ende ohnehin weg.
      */
-    public synchronized void verwerfen() {
-        schliesseLeise();
+    public void verwerfen() {
+        if (zugsicht.get() == null) {
+            close();
+        }
     }
 
     /** In welchem Schema die Verbindung gerade haengt. Leer, wenn keines gewaehlt ist. */

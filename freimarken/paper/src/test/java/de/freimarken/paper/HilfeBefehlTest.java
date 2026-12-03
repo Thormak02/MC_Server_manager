@@ -40,6 +40,8 @@ class HilfeBefehlTest {
                                 + "Ladeneinheiten",
                         "&#edf1f3Geld und Handel",
                         "&#e3c57e/mark&#6e7a82 - &#a5b4bfDein Guthaben in Mark",
+                        "&#e3c57e/handel&#6e7a82 - &#a5b4bfMit einem anderen Spieler direkt "
+                                + "tauschen - Gegenstaende und Mark",
                         "&#e3c57e/markt&#6e7a82 - &#a5b4bfWas der Bundesmarkt ankauft - "
                                 + "verkauft wird an seinen Schildern",
                         "&#e3c57e/shop&#6e7a82 - &#a5b4bfDeine Kistenshops auflisten und fuer "
@@ -70,6 +72,7 @@ class HilfeBefehlTest {
                         "&#edf1f3Kleine Spiele in Altfurt",
                         "&#e3c57e/lotterie&#6e7a82 - &#a5b4bfEin Los ziehen - das erste am Tag ist gratis",
                         "&#e3c57e/wettbewerb&#6e7a82 - &#a5b4bfDer Angelwettbewerb - Stand, Rangliste, anmelden",
+                        "&#e3c57e/termine&#6e7a82 - &#a5b4bfWas der Server plant - ansehen und anmelden",
                         "&#edf1f3Der Bund",
                         "&#e3c57e/menu&#6e7a82 - &#a5b4bfDas Hauptmenue - jeder Befehl mit "
                                 + "einem Klick",
@@ -117,6 +120,8 @@ class HilfeBefehlTest {
                                 + "verwalten",
                         "&#edf1f3Geld und Handel",
                         "&#e3c57e/mark&#6e7a82 - &#a5b4bfDein Guthaben in Mark",
+                        "&#e3c57e/handel&#6e7a82 - &#a5b4bfMit einem anderen Spieler direkt "
+                                + "tauschen - Gegenstaende und Mark",
                         "&#edf1f3Der Bund",
                         "&#e3c57e/freimarken&#6e7a82 - &#a5b4bfStand, Preise und Welt des "
                                 + "Freimarkenbunds",
@@ -136,6 +141,8 @@ class HilfeBefehlTest {
                                 + "verwalten",
                         "&#edf1f3Geld und Handel",
                         "&#e3c57e/mark&#6e7a82 - &#a5b4bfDein Guthaben in Mark",
+                        "&#e3c57e/handel&#6e7a82 - &#a5b4bfMit einem anderen Spieler direkt "
+                                + "tauschen - Gegenstaende und Mark",
                         "&#edf1f3Rang und Beruf",
                         "&#e3c57e/rang&#6e7a82 - &#a5b4bfDein Rang, die naechste Stufe und die "
                                 + "ganze Leiter",
@@ -240,7 +247,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(40, ALLES.size());
+        assertEquals(42, ALLES.size());
     }
 
     @Test

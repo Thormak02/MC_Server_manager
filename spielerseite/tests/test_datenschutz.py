@@ -36,7 +36,7 @@ import pytest
 from spielerseite import aufraeumen, bremse, datenbank, main, schema
 from spielerseite import verknuepfung as V
 from spielerseite.einstellungen import WURZEL, Einstellungen
-from spielerseite.namen import anzeigename
+from spielerseite.namen import AUSGEBLENDET, anzeigename
 from spielerseite.sitzung import COOKIE
 from spielerseite.tests.hilfen import (CODE, PAKET, SPIELER_A, baue, gilt_bis, sende,
                                        starter_argumente)
@@ -2002,10 +2002,32 @@ def test_oeffentliche_listen_vollstaendig_und_der_kennungsanfang():
                  "je Stadt eine Seite mit Besitzer, Gründungsdatum und den Regeln der Stadt",
                  "mit jedem Bürger und der Zahl seiner Grundstücke dort",
                  "mit den freien Grundstücken samt Größe, Preis und anbietendem Spieler",
+                 "die Termine des Teams mit der Zahl der Anmeldungen und, nach dem Termin, den "
+                 "Gewinnern mit Spielernamen und Preis; dazu die letzten Sieger des "
+                 "Angelwettbewerbs mit Spielernamen und Punkten;",
+                 "die Chronik mit Gründung und Auflösung von Freistädten, gelaufenen Terminen "
+                 "und Bestleistungen, diese mit Spielernamen und Punkten;",
+                 "der Wirtschaftsbericht mit Wochensummen, die mehrere Spieler zusammenfassen, "
+                 "und mittleren Preisen aus den Kistenshops – ohne einzelne Konten und ohne "
+                 "Namen;",
                  "auf der Startseite nur zwei Zahlen",
                  "Ist ein Spielername noch nicht bekannt, erscheint stattdessen der Anfang "
                  "seiner Minecraft-Kennung."):
         assert satz in daten, satz
+
+
+def test_widerspruch_gegen_den_namen_hat_seinen_schalter():
+    """Was Abschnitt 11 zusagt, tut namen_ausgeblendet (test_kalender hält es auf jeder Seite)."""
+    abschnitte = _abschnitte(_seite())
+    assert (
+        "Nach einem Widerspruch gegen die Nennung Ihres Spielernamens zeigen die Ranglisten, das "
+        "Städteverzeichnis, die Stadtseiten, die Termine und die Chronik statt des Namens "
+        "„" + AUSGEBLENDET + "“, ohne Abzeichen. Für die Bann- und die Teamliste und für die "
+        "Live-Karte (Abschnitt 7) gilt das nicht."
+    ) in abschnitte[11]
+    assert "namen_ausgeblendet" in Einstellungen.model_fields
+    assert ("Auf Wunsch entfernt der Betreiber einen Eintrag oder einen Termin oder blendet Ihren "
+            "Namen aus (Abschnitt 11).") in abschnitte[8]
 
 
 # --- Shop und Bestellungen (Plan 12b.7) -------------------------------------------------------
@@ -2046,7 +2068,7 @@ def test_shop_abschnitt_steht_hinten_und_nennt_was_der_vertrag_verlangt():
     # Das Abzeichen steht auch bei den öffentlichen Listen und im Profil.
     assert "das Abzeichen einer laufenden Mitgliedschaft (Abschnitt 14)" in abschnitte[6]
     assert "Shop und Bestellungen: wie in Abschnitt 14 beschrieben." in abschnitte[8]
-    assert "Stand: 01.12.2026" in _text(_seite())
+    assert "Stand: 03.12.2026" in _text(_seite())
 
 
 def test_beim_geschenk_traegt_lit_f_mit_widerspruch():

@@ -106,6 +106,27 @@ def test_ohne_datenbank_sagt_die_seite_warum(client, tmp_path, seite):
     assert "speichert nichts" in antwort.text
 
 
+def test_die_kontenseite_nennt_die_geldmenge_der_spieler(client, tmp_path, monkeypatch):
+    from datetime import date
+
+    from app.services import freimarken_spieldaten_service as sp
+
+    zusammen = {"konten": 4, "goldkonten": 0, "mark_gesamt": 1700, "wochenbericht": {
+        "bis": date(2026, 12, 27), "geldmenge": 1000, "davor": None, "je_aktivem": 333}}
+    monkeypatch.setattr(sp, "konten", lambda server: [])
+    monkeypatch.setattr(sp, "zusammenfassung", lambda server: zusammen)
+    server_id = _aufbau(client, tmp_path, name="geldmenge", port=25673)
+
+    seite = " ".join(client.get("/freimarken/" + str(server_id) + "/konten").text.split())
+    assert "1700 Mark mit Stadtkassen." in seite
+    assert "(27.12.2026): 1000 Mark. Je aktivem Spieler: 333 Mark." in seite
+    assert "Vier Wochen davor" not in seite
+
+    zusammen["wochenbericht"] = None
+    seite = client.get("/freimarken/" + str(server_id) + "/konten").text
+    assert "beim letzten Wirtschaftsbericht" not in seite
+
+
 def test_die_drei_seiten_stehen_im_menue(client, tmp_path):
     server_id = _aufbau(client, tmp_path, name="menue", port=25672)
 

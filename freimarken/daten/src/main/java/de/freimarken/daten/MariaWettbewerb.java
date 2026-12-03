@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -200,6 +201,15 @@ public final class MariaWettbewerb implements Wettbewerbsablage {
         } catch (SQLException fehler) {
             throw new IllegalStateException("Abschluss nicht lesbar: " + lauf, fehler);
         }
+    }
+
+    @Override
+    public Set<LocalDate> abgerechneteLaeufe() {
+        // Ein Durchgang durch die Punkte und keine Abfrage je Lauf: Ihr Schluessel beginnt mit
+        // dem Spieler.
+        return Set.copyOf(new Abfrage(datenbank, "Abgerechnete Laeufe nicht lesbar").lies(
+                zeile -> zeile.getObject(1, LocalDate.class), "SELECT lauf FROM wettbewerb_lauf"
+                        + " WHERE lauf IN (SELECT lauf FROM wettbewerb_punkte WHERE punkte > 0)"));
     }
 
     private static void pruefe(UUID spieler, LocalDate lauf) {

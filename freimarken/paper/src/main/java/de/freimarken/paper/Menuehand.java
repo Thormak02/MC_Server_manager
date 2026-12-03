@@ -90,17 +90,22 @@ final class Menuehand {
 
     /** Ein Gegenstand mit Namen und Erklaerung - beide aus der Sprachdatei. */
     private ItemStack gegenstand(Material art, Menuetafel.Eintrag eintrag) {
+        Component name = sprache.eineZeile(eintrag.name(), Einsatz.keine());
+        List<Component> zeilen = new java.util.ArrayList<>();
+        zeilen.add(sprache.eineZeile(eintrag.erklaerung(), Einsatz.keine()));
+        if (eintrag.tut()) {
+            zeilen.add(sprache.eineZeile(MenueSatz.KLICK,
+                    Einsatz.von("befehl", eintrag.befehl())));
+        }
+        return knopf(art, name, zeilen);
+    }
+
+    /** Ein Gegenstand als Knopf - mit Namen und Zeilen darunter. */
+    static ItemStack knopf(Material art, Component name, List<Component> zeilen) {
         ItemStack stapel = new ItemStack(art);
         ItemMeta beschriftung = stapel.getItemMeta();
-        beschriftung.displayName(ohneKursiv(sprache.eineZeile(eintrag.name(),
-                Einsatz.keine())));
-        List<Component> zeilen = new java.util.ArrayList<>();
-        zeilen.add(ohneKursiv(sprache.eineZeile(eintrag.erklaerung(), Einsatz.keine())));
-        if (eintrag.tut()) {
-            zeilen.add(ohneKursiv(sprache.eineZeile(MenueSatz.KLICK,
-                    Einsatz.von("befehl", eintrag.befehl()))));
-        }
-        beschriftung.lore(zeilen);
+        beschriftung.displayName(ohneKursiv(name));
+        beschriftung.lore(zeilen.stream().map(Menuehand::ohneKursiv).toList());
         stapel.setItemMeta(beschriftung);
         return stapel;
     }

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -75,7 +74,7 @@ class AnfragenBefehlTest {
      */
     private Befehlsprobe neuerBaum() {
         AnfragenBefehle befehle = new AnfragenBefehle(
-                new Anfragen(Duration.ofMinutes(1)), null,
+                new Anfragen(() -> 60L), null,
                 Sprachprobe.spracheAusDemJar());
         return new Befehlsprobe(List.of(befehle.tpa(), befehle.tpahere(),
                 befehle.tpaccept(), befehle.tpdeny()));

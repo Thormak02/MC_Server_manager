@@ -311,6 +311,11 @@ def test_die_stadtkontogruende_sind_die_des_plugins():
     _pruefe_stadtgruende(_java_quellen())
 
 
+# Das Plugin bucht ihn nicht mehr, alte Buchungen tragen ihn aber: Ohne ihn fiele eine
+# aufgeloeste Stadt, deren Kasse nur ihn kennt, als Spieler in die Kontenliste.
+_FRUEHERE_STADTGRUENDE = {"STADTKASSE_ZURUECK"}
+
+
 def _pruefe_stadtgruende(quellen: dict[str, str]) -> None:
     """Die Tafel der Stadtgruende an einem Quelltext - dem echten oder einer Kopie."""
     from app.services.freimarken_spieldaten_service import STADTKONTO_GRUENDE
@@ -333,7 +338,9 @@ def _pruefe_stadtgruende(quellen: dict[str, str]) -> None:
     assert not geteilt, (
         "An der Stadtkasse UND anderswo: " + str(geteilt) + ". Ein geteilter Grund"
         " erkennt keine Stadt - die Buchung an der Stadtkasse braucht einen eigenen Grund.")
-    im_plugin = {schluessel[name] for name in gefunden["stadt"]}
+    wieder = sorted(_FRUEHERE_STADTGRUENDE & (gefunden["stadt"] | gefunden["anderswo"]))
+    assert not wieder, "Wieder gebucht, also kein frueherer Stadtgrund: " + str(wieder)
+    im_plugin = {schluessel[name] for name in gefunden["stadt"] | _FRUEHERE_STADTGRUENDE}
 
     assert len(set(STADTKONTO_GRUENDE)) == len(STADTKONTO_GRUENDE), "doppelter Eintrag"
     assert im_plugin == set(STADTKONTO_GRUENDE), (
@@ -1771,6 +1778,7 @@ def test_eine_leere_kassentabelle_gibt_null_und_nicht_none(monkeypatch, tmp_path
         "SELECT COUNT(*) AS zahl FROM kassen": [{"zahl": 0}],
         "SELECT COUNT(*) AS zahl FROM goldkassen": [{"zahl": 0}],
         "SELECT SUM(mark)": [{"summe": None}],
+        "SELECT bis, geldmenge, aktive": [],
     })
 
     server = Server(name="z", slug="z", server_type="paper", mc_version="26.3",
@@ -1778,7 +1786,67 @@ def test_eine_leere_kassentabelle_gibt_null_und_nicht_none(monkeypatch, tmp_path
                     start_mode="command", start_command="java -jar server.jar",
                   freimarken_enabled=True)
 
-    assert zusammenfassung(server)["mark_gesamt"] == 0
+    ergebnis = zusammenfassung(server)
+    assert ergebnis["mark_gesamt"] == 0
+    assert ergebnis["wochenbericht"] is None
+
+
+def test_der_wochenbericht_vergleicht_mit_der_woche_vier_wochen_davor(monkeypatch):
+    """Nicht mit der viertletzten Zeile: Eine Woche kann sich mit der naechsten verbinden."""
+    from datetime import date
+
+    from app.services import freimarken_spieldaten_service as sp
+
+    wochen = [
+        {"bis": date(2026, 12, 27), "geldmenge": 1000, "aktive": 3},
+        {"bis": date(2026, 12, 13), "geldmenge": 900, "aktive": 3},
+        {"bis": date(2026, 11, 29), "geldmenge": 800, "aktive": 2},
+        {"bis": date(2026, 11, 22), "geldmenge": 700, "aktive": 2},
+    ]
+
+    def frage(server, sql, werte=None, *, grenze=500):
+        assert " FROM wirtschaft_woche" in sql and sql.endswith(" ORDER BY bis DESC")
+        if werte:
+            assert "WHERE bis <= :tag" in sql
+        tag = (werte or {}).get("tag", date.max)
+        return [dict(woche) for woche in wochen if woche["bis"] <= tag][:grenze]
+
+    monkeypatch.setattr(sp.fdb, "frage", frage)
+    assert sp._wochenbericht(None) == {"bis": date(2026, 12, 27), "geldmenge": 1000,
+                                       "davor": 800, "je_aktivem": 333}
+
+    del wochen[1:]
+    wochen[0]["aktive"] = 0
+    assert sp._wochenbericht(None) == {"bis": date(2026, 12, 27), "geldmenge": 1000,
+                                       "davor": None, "je_aktivem": None}
+
+
+def test_ohne_die_berichtstabelle_bleibt_die_kontenseite_stehen(monkeypatch):
+    """Ein Plugin von vor dem Bericht hat die Tabelle nicht."""
+    from app.services import freimarken_spieldaten_service as sp
+
+    def frage(server, sql, werte=None, *, grenze=500):
+        raise sp.fdb.FreimarkenDbFehler("Tabelle fehlt")
+
+    monkeypatch.setattr(sp.fdb, "frage", frage)
+    assert sp._wochenbericht(None) is None
+
+
+def test_der_bericht_laesst_genau_die_stadtkontogruende_weg():
+    """Die Gruppe ``stadtkassen`` des Wirtschaftsberichts ist ``STADTKONTO_GRUENDE``.
+
+    Fehlte ihr einer, zaehlte der Bericht eine Stadtkasse als Spieler.
+    """
+    from app.services.freimarken_spieldaten_service import STADTKONTO_GRUENDE
+
+    quellen = _java_quellen()
+    quelle = next(text for pfad, text in quellen.items()
+                  if Path(pfad).name == "Buchungsgrund.java")
+    gruppe = re.findall(r"case ([A-Z0-9_,\s]+)->\s*Wirtschaftsgruppe\.STADTKASSEN;",
+                        _ohne_kommentare(quelle))
+    assert len(gruppe) == 1
+    schluessel = _schluessel_der_gruende(quellen)
+    assert {schluessel[name.strip()] for name in gruppe[0].split(",")}         == set(STADTKONTO_GRUENDE)
 
 
 def test_der_verlauf_sortiert_mit_der_nummer(monkeypatch, tmp_path):

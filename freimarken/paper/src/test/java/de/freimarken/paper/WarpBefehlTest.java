@@ -14,6 +14,7 @@ import de.freimarken.kern.SpeicherGrundstuecke;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherKosmetik;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Stadtkasse;
 import de.freimarken.kern.Warpverzeichnis;
 import de.freimarken.kern.Wirtschaftsstand;
@@ -189,7 +190,8 @@ class WarpBefehlTest {
         Freistadtbuch buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager, kasse,
                 new Stadtkasse(new SpeicherKasse(0L)),
                 Warpverzeichnis.ausWelten(List.of("nether", "ende")),
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new SpeicherKosmetik());
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new SpeicherKosmetik(),
+                new Speicherzug());
         buch.gruende(FREISTAEDTE, Spielerprobe.kennungAus(90), "neustadt", 9);
         buch.gruende(FREISTAEDTE, Spielerprobe.kennungAus(91), "altdorf", 9);
         Reise reise = new Reise(Logger.getLogger("WarpBefehlTest"), new Rueckweg(),
@@ -325,7 +327,8 @@ class WarpBefehlTest {
         Freistadtbuch buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager, kasse,
                 new Stadtkasse(new SpeicherKasse(0L)),
                 Warpverzeichnis.ausWelten(List.of("nether", "ende")),
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new SpeicherKosmetik());
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new SpeicherKosmetik(),
+                new Speicherzug());
         buch.gibGrundstuecke(grundstuecke);
         UUID besitzerin = Spielerprobe.kennungAus(90);
         buch.gruende(FREISTAEDTE, besitzerin, "neustadt", 9);
@@ -410,7 +413,8 @@ class WarpBefehlTest {
         Freistadtbuch buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager, kasse,
                 new Stadtkasse(new SpeicherKasse(0L)),
                 Warpverzeichnis.ausWelten(List.of("nether", "ende")),
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new SpeicherKosmetik());
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new SpeicherKosmetik(),
+                new Speicherzug());
         // DIE ABLAGE IST DA und leer - die Auflage ist damit pruefbar und offen.
         buch.gibGrundstuecke(new SpeicherGrundstuecke());
         buch.gruende(FREISTAEDTE, Spielerprobe.kennungAus(90), "neustadt", 9);

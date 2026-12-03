@@ -211,6 +211,9 @@ enum MarkSatz implements Satz {
     /** Das Wort fuer {@code Buchungsgrund.SHOP_ERSTATTET} - siehe oben. */
     VERLAUF_GRUND_SHOP_ERSTATTET("mark.verlauf.grund.shop-erstattet", Art.WORT),
 
+    VERLAUF_GRUND_BUNDSHOP_GEKAUFT("mark.verlauf.grund.bundshop-gekauft", Art.WORT),
+    VERLAUF_GRUND_BUNDSHOP_ERSTATTET("mark.verlauf.grund.bundshop-erstattet", Art.WORT),
+
     /**
      * Die sechs Worte der Wechselstube (Plan 8.1) [Schritt 12 Teil F].
      *
@@ -403,6 +406,7 @@ enum MarkSatz implements Satz {
     VERLAUF_GRUND_WETTBEWERB_PREIS("mark.verlauf.grund.wettbewerb-preis", Art.WORT),
     VERLAUF_GRUND_WETTBEWERB_ERSTATTET("mark.verlauf.grund.wettbewerb-erstattet",
             Art.WORT),
+    VERLAUF_GRUND_TERMIN_PREIS("mark.verlauf.grund.termin-preis", Art.WORT),
 
     /**
      * Das Wort fuer das gekaufte STADTRECHT einer Freistadt.
@@ -424,6 +428,13 @@ enum MarkSatz implements Satz {
     VERLAUF_GRUND_GOLDKAUF("mark.verlauf.grund.goldkauf", Art.WORT),
     VERLAUF_GRUND_GUTSCHEIN_EINGELOEST("mark.verlauf.grund.gutschein-eingeloest",
             Art.WORT),
+
+    /** Die Worte des direkten Handels ({@code /handel}). */
+    VERLAUF_GRUND_HANDEL_GEZAHLT("mark.verlauf.grund.handel-gezahlt", Art.WORT),
+    VERLAUF_GRUND_HANDEL_ERHALTEN("mark.verlauf.grund.handel-erhalten", Art.WORT),
+    VERLAUF_GRUND_HANDEL_GEBUEHR("mark.verlauf.grund.handel-gebuehr", Art.WORT),
+    VERLAUF_GRUND_HANDEL_ERSTATTET("mark.verlauf.grund.handel-erstattet", Art.WORT),
+    VERLAUF_GRUND_HANDEL_ZURUECK("mark.verlauf.grund.handel-zurueck", Art.WORT),
 
     /**
      * Die Tafel des Muenzhauses - der Kopf von {@code /mark muenzhaus} [Teil G].

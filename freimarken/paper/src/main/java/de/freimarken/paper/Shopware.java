@@ -6,6 +6,7 @@ import de.freimarken.kern.Warenprobe;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -168,7 +169,7 @@ final class Shopware implements Shopbuch.Warenleser, Shophandel.Warenhand {
 
     @Override
     public boolean lesbar(Kistenshop shop) {
-        return vorbildVon(shop) != null;
+        return vorbildVon(shop.ware()) != null;
     }
 
     /**
@@ -188,7 +189,7 @@ final class Shopware implements Shopbuch.Warenleser, Shophandel.Warenhand {
      */
     @Override
     public int stapelgroesse(Kistenshop shop) {
-        ItemStack vorbild = vorbildVon(shop);
+        ItemStack vorbild = vorbildVon(shop.ware());
         return vorbild == null ? 0 : vorbild.getMaxStackSize();
     }
 
@@ -230,7 +231,7 @@ final class Shopware implements Shopbuch.Warenleser, Shophandel.Warenhand {
     public Shophandel.Bestand bestand(Shophandel.Seite seite, UUID kunde,
             Kistenshop shop) {
         Inventory inventar = inventarFuer(seite, kunde, shop);
-        ItemStack vorbild = vorbildVon(shop);
+        ItemStack vorbild = vorbildVon(shop.ware());
         if (inventar == null || vorbild == null) {
             return new Shophandel.Bestand(0, 0);
         }
@@ -285,7 +286,7 @@ final class Shopware implements Shopbuch.Warenleser, Shophandel.Warenhand {
     private int bewege(boolean nehmen, Shophandel.Seite seite, UUID kunde,
             Kistenshop shop, int stueck) {
         Inventory inventar = inventarFuer(seite, kunde, shop);
-        ItemStack vorbild = vorbildVon(shop);
+        ItemStack vorbild = vorbildVon(shop.ware());
         if (inventar == null || vorbild == null || stueck < 1) {
             return 0;
         }
@@ -399,7 +400,7 @@ final class Shopware implements Shopbuch.Warenleser, Shophandel.Warenhand {
             return false;
         }
         for (Kistenshop shop : shops) {
-            ItemStack vorbild = vorbildVon(shop);
+            ItemStack vorbild = vorbildVon(shop.ware());
             if (vorbild != null && passt(vorbild, stapel)) {
                 return true;
             }
@@ -420,8 +421,15 @@ final class Shopware implements Shopbuch.Warenleser, Shophandel.Warenhand {
      * Aufloesung je FACH - darum nimmt {@link #passt} das Vorbild als Argument und loest
      * nicht selbst auf.
      */
-    private static ItemStack vorbildVon(Kistenshop shop) {
-        return Ladenware.ausText(shop.ware().inhalt());
+    private static ItemStack vorbildVon(Warenprobe ware) {
+        return Ladenware.ausText(ware.inhalt());
+    }
+
+    /** Der Gegenstand wie in {@code /give}; leer, wenn er eine Besonderheit hat. */
+    static Optional<String> gegenstand(Warenprobe ware) {
+        return Optional.ofNullable(vorbildVon(ware))
+                .filter(stapel -> !stapel.hasItemMeta())
+                .map(stapel -> stapel.getType().key().value());
     }
 
     /** Das Inventar dieser Seite - oder {@code null}. */

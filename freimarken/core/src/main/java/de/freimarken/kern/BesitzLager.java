@@ -263,8 +263,13 @@ public interface BesitzLager {
      */
     void eigentuemerSetzen(long id, UUID neuerEigentuemer);
 
-    /** Eine Parzelle freigeben. */
-    void entfernen(long id);
+    /**
+     * Eine Parzelle freigeben.
+     *
+     * @return ob es sie noch gab. Eine unbekannte Nummer ist kein Fehler - wer Geld daran
+     *         haengt, muss den Unterschied aber sehen, sonst zahlt er zweimal
+     */
+    boolean entfernen(long id);
 
     /**
      * Die Felder dieser Gruppe, nach Lage sortiert. Leer, wenn es die Gruppe nicht gibt.

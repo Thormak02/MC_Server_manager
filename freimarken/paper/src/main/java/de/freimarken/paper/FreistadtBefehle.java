@@ -11,14 +11,18 @@ import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Grundstuecksbuch;
 import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Parzelle;
+import de.freimarken.kern.Stadtname;
 import de.freimarken.kern.Tat;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 
@@ -232,7 +236,7 @@ final class FreistadtBefehle {
     private final Absteckbuch absteckbuch;
 
     /**
-     * Das Serverprotokoll - gebraucht fuer GENAU DREI Faelle.
+     * Das Serverprotokoll.
      *
      * <p>Den verlorenen Erloes eines Grundstuecksverkaufs: Das Geld ist abgebucht, das
      * Grundstueck uebertragen, und die Gutschrift an den Verkaeufer ist gescheitert.
@@ -240,13 +244,11 @@ final class FreistadtBefehle {
      * verlorene Gutschrift bedeutet, entscheidet der Betreiber.
      *
      * <p>Den Schmuck einer beendeten Stadt, der sich nicht raeumen liess
-     * [Plan 15 Zeile 18a]: Der Kern faengt den Fehler, damit das Geld danach ankommt, und
+     * [Plan 15 Zeile 18a]: Stadt und Geld sind da schon durch. Der Kern faengt den Fehler und
      * gibt ihn im {@link Freistadtbuch.Endeentscheid} heraus - geschrieben wird er hier.
      *
-     * <p>Und die Auszahlung einer beendeten Stadt, die nicht ankam [R2]: Der Satz an den
-     * Spieler verspricht, dass der Betrag im Serverprotokoll steht - hier wird er
-     * geschrieben, mit beiden Betraegen und dem Fehlertyp. Ebenso ein Ende, das eine
-     * Stoerung anhielt, mit Schritt und Fehlertyp [R3].
+     * <p>Und jede Tat ueber Stadt und Geld, die nicht durchging: Der Spieler liest nur,
+     * dass es nicht klappte - warum, steht hier mit dem Fehlertyp.
      */
     private final java.util.logging.Logger protokoll;
 
@@ -460,8 +462,18 @@ final class FreistadtBefehle {
             sende(spieler, Freistadttext.keineWeltZeilen(sprache));
             return Command.SINGLE_SUCCESS;
         }
-        sende(spieler, Freistadttext.listeZeilen(sprache, buch.staedte(weltschluessel),
-                Spielername::von));
+        List<Parzelle> staedte;
+        try {
+            staedte = buch.staedte(weltschluessel);
+        } catch (RuntimeException fehler) {
+            // Hierher schicken die Saetze nach einem ungewissen Ausgang.
+            protokoll.log(Level.WARNING, "Die Liste der Freistaedte liess sich nicht lesen - "
+                    + typ(fehler), fehler);
+            sende(spieler, sprache.bau(FreistadtSatz.GRUNDSTUECK_GESTOERT, 1L,
+                    Einsatz.keine()));
+            return Command.SINGLE_SUCCESS;
+        }
+        sende(spieler, Freistadttext.listeZeilen(sprache, staedte, Spielername::von));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -504,12 +516,12 @@ final class FreistadtBefehle {
         // zwei Orte, an denen der Zuschlag vergessen wird.
         int erlaubt = Rangzahl.ausRecht(spieler, RECHT_ANZAHL, RECHT_EXTRA_ANZAHL,
                 hoechstzahl.getAsInt());
-        // Das Guthaben VOR dem Versuch, denn danach ist es abgebucht: Die Absage
-        // "zu wenig Mark" nennt, was fehlt, und das rechnet sich nur gegen den Stand
-        // von vorher.
-        long guthaben = kasse.guthaben(spieler.getUniqueId());
         Freistadtbuch.Entscheid entscheid =
                 buch.gruende(weltschluessel, spieler.getUniqueId(), getippt, erlaubt);
+        protokolliereGruendung(entscheid, getippt, spieler.getUniqueId());
+        // Nur diese Absage nennt, was fehlt - und bei ihr ist nichts abgebucht.
+        long guthaben = entscheid.bescheid() == Freistadtbuch.Bescheid.ZU_WENIG_MARK
+                ? kasse.guthaben(spieler.getUniqueId()) : 0L;
         sende(spieler, Freistadttext.antwortZeilen(sprache, entscheid, getippt,
                 erlaubt, guthaben, rangWerbung.get()));
         return Command.SINGLE_SUCCESS;
@@ -538,8 +550,7 @@ final class FreistadtBefehle {
             stadt = buch.stadtAn(weltschluessel, spieler.getLocation().getBlockX(),
                     spieler.getLocation().getBlockZ());
         } catch (RuntimeException fehler) {
-            return rueckfrageGestoert(spieler, "Rueckfrage: Stadt am Standort suchen", fehler,
-                    Optional.empty(), "");
+            return rueckfrageGestoert(spieler, fehler, Optional.empty(), "");
         }
         if (stadt.isEmpty() || !stadt.get().gehoert(spieler.getUniqueId())) {
             // DIE ZWEI ABSAGEN GEHEN DURCH DENSELBEN WEG wie die Tat selbst: Sonst
@@ -551,17 +562,14 @@ final class FreistadtBefehle {
                     ""));
             return Command.SINGLE_SUCCESS;
         }
-        // [R5, Gutachten R4 Fund 1] Auch die BETRAEGE im Fang: Der Kassenstand fragt die
-        // Datenbank, und stand er draussen, sah der Spieler bei einem Ausfall die
-        // Fehlermeldung des Servers - ohne Satz und ohne Protokollzeile.
+        // Auch die BETRAEGE im Fang: Der Kassenstand fragt die Datenbank.
         long erstattung;
         long kassenstand;
         try {
             erstattung = buch.erstattungFuer(stadt.get());
             kassenstand = buch.kassenstand(stadt.get());
         } catch (RuntimeException fehler) {
-            return rueckfrageGestoert(spieler, "Rueckfrage: Erstattung und Kassenstand lesen",
-                    fehler, stadt, "");
+            return rueckfrageGestoert(spieler, fehler, stadt, "");
         }
         sende(spieler, Freistadttext.aufgabeFrageZeilen(sprache, stadt.get(), erstattung,
                 kassenstand));
@@ -587,224 +595,106 @@ final class FreistadtBefehle {
     }
 
     /**
-     * Eine Rueckfrage, die nicht lesen konnte - GESTOERT mit dem Schritt fuer das
-     * Protokoll [R3]. Dieselbe Antwort und dieselbe Zeile wie die Tat: Sonst stuende die
-     * Stoerung einer Rueckfrage nirgends. Die Folge ist NICHTS, denn eine Rueckfrage liest
-     * nur [R5].
+     * Eine Rueckfrage, die nicht lesen konnte: derselbe Satz und dieselbe Protokollzeile wie
+     * bei der Tat.
      *
-     * @param stadt   die Stadt, wenn sie schon gefunden war - fuer Name und Kasse in der
-     *                Zeile [R5]
+     * @param stadt   die Stadt, wenn sie schon gefunden war - fuer Name und Kasse in der Zeile
      * @param getippt der Name, den das Team getippt hat; bei der Rueckfrage zum Aufgeben leer
      */
-    private int rueckfrageGestoert(Player spieler, String schritt, RuntimeException fehler,
+    private int rueckfrageGestoert(Player spieler, RuntimeException fehler,
             Optional<Parzelle> stadt, String getippt) {
-        Freistadtbuch.Endeentscheid gestoert = new Freistadtbuch.Endeentscheid(
-                Freistadtbuch.Endebescheid.GESTOERT, stadt, 0L, 0L, Optional.empty(),
-                Optional.empty(), Optional.of(Freistadtbuch.Stoerung.beimLesen(schritt,
-                        fehler)));
+        Freistadtbuch.Endeentscheid gestoert = Freistadtbuch.Endeentscheid.geworfen(
+                Freistadtbuch.Endebescheid.GESTOERT, stadt, fehler);
         protokolliereEnde(gestoert, getippt);
         sende(spieler, Freistadttext.endeZeilen(sprache, gestoert, getippt));
         return Command.SINGLE_SUCCESS;
     }
 
     /**
-     * Der Anker eines beendeten Endes in der Protokollzeile, direkt hinter der Kasse
-     * [R8, Gutachten R7]: Die INFO-Zeile eines gelungenen Endes und die GELD_HAENGT-Zeile
-     * bauen ihn ein, die UNGEWISS-Zeile zitiert ihn - EINE Stelle, damit Anweisung und
-     * Zeilen nicht auseinanderlaufen.
-     */
-    private static final String IST_BEENDET = ") ist beendet";
-
-    /**
-     * Die Zeilen eines Endes fuer das Protokoll - alle mit dem Fehlertyp, denn ein
-     * Programmfehler darf nicht wie eine Netzstoerung aussehen. Beide Wege zum Ende -
-     * aufgeben und raeumen - gehen hier durch.
+     * Was vom Ende einer Stadt im Protokoll steht - beide Wege dorthin gehen hier durch.
      *
-     * <p><b>Haengt das Geld (GELD_HAENGT), eine SEVERE-Zeile</b> [R2, R1-G1; R3]: Die Stadt
-     * ist weg, und der Satz an den Spieler sagt "der Betrag steht im Serverprotokoll". Die
-     * Zeile nennt beide Betraege, was davon ankam, WO das Kassengeld liegt (noch auf dem
-     * Konto der Stadt, mit Kennung, oder abgehoben und nicht gutgeschrieben) und welcher
-     * Betrag von Hand gutzuschreiben ist. [R9, Gutachten R8 Fund 1] Ein WERFENDER Schritt
-     * ist dabei nicht bestaetigt, nicht gescheitert - die Zeile laesst den Betreiber zuerst
-     * im Buch dieses Versuchs nachsehen ({@code gebucht}) und nennt nur "hoechstens".
-     *
-     * <p><b>Hielt eine Stoerung das Ende an (GESTOERT), eine Zeile mit Stadt, Schritt und
-     * Fehlertyp</b> [R3, R2-Fund 4], Stufe und Schluss je {@link Freistadtbuch.Stoerung.Folge}
-     * [R5, Gutachten R4 Fund 2]: NICHTS ist WARNING ("Entfernt ist nichts."). TEILWEISE ist
-     * SEVERE und nennt "mindestens" so viele entfernte Grundstuecke - das werfende ist
-     * ungewiss. UNGEWISS ist SEVERE und nennt, was der Betreiber zum Ausgleichen von Hand
-     * braucht, falls die Stadt doch weg ist: id, Besitzer, Konto der Stadt und die VOR dem
-     * Entfernen gelesenen Betraege - und davor, woran er an spaeteren Zeilen zur selben
-     * Kasse sieht, ob ein spaeterer Versuch schon gezahlt hat [R6, Gutachten R5 Fund 1; R8,
-     * Gutachten R7; {@code wennWeg}].
-     *
-     * <p><b>Ein gelungenes Ende (BEENDET), eine INFO-Zeile mit der Kasse</b> [R8, Gutachten
-     * R7 Funde 1 und 2]: An ihr erkennt eine fruehere UNGEWISS-Zeile, dass gezahlt ist. Die
-     * GELD_HAENGT-Zeile traegt dieselbe Kasse im Kopf. Beide bauen den Anker aus
-     * {@code IST_BEENDET}, und {@code wennWeg} zitiert ihn von dort.
-     *
-     * <p><b>Liess sich der Schmuck nicht raeumen, eine WARNING-Zeile</b>: eine Waise ohne
-     * Folgen fuer den Spieler - die Kasse kehrt nie wieder, und die Karte liest nur
-     * lebende Staedte. Die Zeile nennt die Kasse, damit sie von Hand zu raeumen ist.
+     * <p>Liess sich nur der Schmuck nicht raeumen, ist das eine Waise ohne Folgen fuer den
+     * Spieler: Die Kasse kehrt nie wieder, und die Karte liest nur lebende Staedte.
      *
      * @param getippt der Name, den das Team getippt hat - fuer die Zeile, wenn die Stadt
      *                gar nicht erst gefunden wurde; beim Aufgeben leer
      */
     private void protokolliereEnde(Freistadtbuch.Endeentscheid entscheid, String getippt) {
         Optional<Parzelle> stadt = entscheid.stadt();
-        String name = stadt.map(Parzelle::name)
-                .orElse(getippt == null || getippt.isEmpty() ? "?" : getippt);
         String konto = stadt.map(eine -> String.valueOf(eine.kasse())).orElse("?");
-        String besitzer = stadt.map(eine -> String.valueOf(eine.eigentuemer())).orElse("?");
-        entscheid.zahlung().ifPresent(zahlung -> {
-            // [R9, Gutachten R8 Fund 1] Ein WERFENDES Gutschreiben oder Abheben ist
-            // ungewiss, nicht gescheitert: Ging der Commit durch und nur die Antwort
-            // verloren, ist das Geld gebucht. Darum fragt die Zeile bei jedem nicht
-            // bestaetigten Schritt zuerst das Buch - hier taugt die Buchung als Merkmal, denn
-            // es ist DIESER Versuch: Konto, Grund und Betrag, kurz vor dieser Zeile. Die
-            // Schluessel stehen als Text: Eine Nennung des Grundes hier zaehlte die
-            // Kontentafel des Managers als geteilten Grund. FreistadtBefehlTest bindet sie an
-            // die Schluessel der Gruende.
-            String erstattung = zahlung.erstattungAngekommen() ? "angekommen"
-                    : "NICHT bestaetigt - " + gebucht(besitzer, "freistadt_aufgegeben",
-                            entscheid.erstattung()) + ", ist sie doch angekommen";
-            String kassengeld = switch (zahlung.kassengeld()) {
-                case GUTGESCHRIEBEN -> entscheid.kasse() == 0L ? "keines"
-                        : "angekommen";
-                case AUF_DEM_STADTKONTO -> "nicht abgehoben - es zaehlt, was in der Tabelle"
-                        + " kassen bei spieler = '" + konto + "' (Spalte mark) liegt: das dort"
-                        + " abheben (STADTKASSE_ABGEHOBEN) und dem Besitzer gutschreiben"
-                        + " (STADTKASSE_AUSGEZAHLT); fehlt es dort und "
-                        + gebucht(konto, "stadtkasse_abgehoben", -entscheid.kasse())
-                        + ", ist es doch abgehoben - dann nur gutschreiben";
-                case ABGEHOBEN -> "vom Konto der Stadt " + konto + " abgehoben, die Gutschrift"
-                        + " ist NICHT bestaetigt - " + gebucht(besitzer, "stadtkasse_ausgezahlt",
-                                entscheid.kasse()) + ", ist sie doch angekommen; sonst dem"
-                        + " Besitzer gutschreiben (STADTKASSE_AUSGEZAHLT)";
-            };
-            protokoll.log(java.util.logging.Level.SEVERE, "Freistadt " + name + " (Kasse "
-                    + konto + IST_BEENDET + ", aber die Auszahlung an ihren Besitzer "
-                    + besitzer
-                    + " ging nicht ganz durch - " + zahlung.fehler().getClass()
-                            .getSimpleName() + ": " + zahlung.fehler().getMessage()
-                    + ". Erstattung " + entscheid.erstattung() + " Mark"
-                    + " (FREISTADT_AUFGEGEBEN): " + erstattung
-                    + ". Kassengeld " + entscheid.kasse() + " Mark: " + kassengeld
-                    + ". Von Hand gutzuschreiben: hoechstens " + entscheid.ausstehend()
-                    + " Mark an "
-                    + besitzer + " - was nach diesen Pruefungen fehlt.", zahlung.fehler());
-        });
-        // [R8, Gutachten R7 Funde 1 und 2] Ein gelungenes Ende sagt es mit der KASSE der
-        // Stadt: An ihr erkennt eine fruehere UNGEWISS-Zeile, dass ein spaeterer Versuch
-        // gezahlt hat (wennWeg). Nur in die Konsole; kein Spieler liest sie.
+        String wer = "Freistadt " + stadt.map(Parzelle::name)
+                .orElse(getippt.isEmpty() ? "?" : getippt) + " (Kasse " + konto + ")";
         if (entscheid.bescheid() == Freistadtbuch.Endebescheid.BEENDET) {
-            protokoll.info("Freistadt " + name + " (Kasse " + konto + IST_BEENDET
-                    + " und ausgezahlt - Erstattung " + entscheid.erstattung() + " Mark"
-                    + " (FREISTADT_AUFGEGEBEN), Kassengeld " + entscheid.kasse() + " Mark"
-                    + " (STADTKASSE_AUSGEZAHLT) an den Besitzer " + besitzer + ".");
+            protokoll.info(wer + " ist beendet und ausgezahlt - Erstattung "
+                    + entscheid.erstattung() + " Mark (FREISTADT_AUFGEGEBEN), Kassengeld "
+                    + entscheid.kasse() + " Mark (STADTKASSE_AUSGEZAHLT) an den Besitzer "
+                    + stadt.orElseThrow().eigentuemer() + ".");
         }
-        entscheid.stoerung().ifPresent(stoerung -> {
-            // [R5, Gutachten R4 Fund 2] Je Folge Stufe und Schluss - ein switch OHNE
-            // default wie in Freistadttext.endeZeilen: Eine vierte Folge bricht beide
-            // Stellen zugleich.
-            java.util.logging.Level stufe = switch (stoerung.folge()) {
-                case NICHTS -> java.util.logging.Level.WARNING;
-                case TEILWEISE, UNGEWISS -> java.util.logging.Level.SEVERE;
-            };
-            String schluss = switch (stoerung.folge()) {
-                case NICHTS -> "Entfernt ist nichts.";
-                case TEILWEISE -> "Entfernt sind mindestens " + stoerung.entfernt()
-                        + " Grundstueck(e) des Besitzers; ob auch das werfende weg ist, ist"
-                        + " ungewiss. Die Stadtzeile ist unberuehrt, die Stadt steht - ein"
-                        + " neuer Versuch, der durchgeht, beendet sie ganz und zahlt.";
-                // [R9, Gutachten R8 Fund 2] Ob sie steht, zeigt die KASSE, nicht die id: Eine
-                // AUTO_INCREMENT-Nummer kann nach einem Neustart der Datenbank wiederkommen.
-                case UNGEWISS -> "OB DIE STADT WEG IST, IST UNGEWISS - nachsehen, ob in der"
-                        + " Tabelle parzellen noch eine Zeile mit kasse = '" + konto + "'"
-                        + " steht (nicht nach der id " + stadt.map(eine -> String.valueOf(
-                                eine.id())).orElse("?") + " - sie kann nach einem Neustart"
-                        + " der Datenbank neu vergeben sein). Steht sie, beendet ein neuer"
-                        + " Versuch sie ganz und zahlt. " + wennWeg(stoerung, besitzer, konto)
-                        + " Schon entfernt: " + stoerung.entfernt()
-                        + " Grundstueck(e) des Besitzers.";
-            };
-            protokoll.log(stufe, "Freistadt " + name + " (Kasse " + konto + ") liess sich"
-                    + " nicht beenden - Schritt \"" + stoerung.schritt() + "\": "
-                    + stoerung.fehler().getClass().getSimpleName() + ": "
-                    + stoerung.fehler().getMessage() + ". Geld ist keines geflossen. "
-                    + schluss, stoerung.fehler());
+        entscheid.fehler().ifPresent(fehler -> {
+            if (entscheid.bescheid() == Freistadtbuch.Endebescheid.UNGEWISS) {
+                protokolliereUngewiss(wer, "ob sie beendet ist", "Steht in der Tabelle parzellen"
+                        + " noch eine Zeile mit kasse = '" + konto + "', ist nichts geschehen;"
+                        + " sonst ist sie beendet und ausgezahlt, und hoechstens ihr Schmuck"
+                        + " liegt noch in kosmetik_besitz.", fehler);
+            } else {
+                protokolliereGestoert(wer + " ist nicht beendet", fehler);
+            }
         });
-        entscheid.schmuck().ifPresent(fehler -> protokoll.log(
-                java.util.logging.Level.WARNING, "Freistadt "
-                        + entscheid.stadt().map(Parzelle::name).orElse("?")
-                        + " ist beendet, aber ihr Schmuck (Stadtbanner, Kartenfarbe) liess"
-                        + " sich nicht raeumen - " + fehler.getClass().getSimpleName() + ": "
-                        + fehler.getMessage() + ". Von Hand zu raeumen in kosmetik_besitz"
-                        + " mit traeger = " + entscheid.stadt().map(Parzelle::kasse)
-                                .map(String::valueOf).orElse("?") + ".", fehler));
+        entscheid.schmuck().ifPresent(fehler -> protokoll.log(Level.WARNING, wer
+                + " ist beendet, aber ihr Schmuck (Stadtbanner, Kartenfarbe) liess sich nicht"
+                + " raeumen - " + typ(fehler) + " Von Hand zu raeumen in kosmetik_besitz mit"
+                + " traeger = " + konto + ".", fehler));
+    }
+
+    private void protokolliereGruendung(Freistadtbuch.Entscheid entscheid, String getippt,
+                                        UUID gruender) {
+        entscheid.fehler().ifPresent(fehler -> {
+            String wer = "Freistadt " + getippt + " (Gruender " + gruender + ")";
+            if (entscheid.bescheid() == Freistadtbuch.Bescheid.UNGEWISS) {
+                protokolliereUngewiss(wer, "ob sie gegruendet ist", "Steht in der Tabelle"
+                        + " parzellen eine Zeile mit name = '" + Stadtname.genormt(getippt)
+                        + "', ist sie gegruendet und bezahlt; sonst ist nichts geschehen.", fehler);
+            } else {
+                protokolliereGestoert(wer + " ist nicht gegruendet", fehler);
+            }
+        });
+    }
+
+    private void protokolliereAbheben(Freistadtbuch.Kassenentscheid entscheid, long betrag) {
+        entscheid.fehler().ifPresent(fehler -> {
+            String konto = entscheid.stadt().map(eine -> String.valueOf(eine.kasse()))
+                    .orElse("?");
+            String wer = betrag + " Mark aus der Stadtkasse " + konto;
+            if (entscheid.bescheid() == Freistadtbuch.Kassenbescheid.UNGEWISS) {
+                protokolliereUngewiss(wer, "ob abgehoben wurde", "Steht in der Tabelle buchungen"
+                        + " bei spieler = '" + konto + "' die Zeile stadtkasse_abgehoben von diesem"
+                        + " Zeitpunkt, hat der Besitzer das Geld; sonst ist nichts geschehen.", fehler);
+            } else {
+                protokolliereGestoert(wer + ": nicht abgehoben", fehler);
+            }
+        });
+    }
+
+    /** Sicher nichts geschehen - eine Warnung. */
+    private void protokolliereGestoert(String was, Throwable fehler) {
+        protokoll.log(Level.WARNING, was + ", es ist nichts geschehen - " + typ(fehler), fehler);
     }
 
     /**
-     * Die Frage nach EINER Buchung desselben Versuchs fuer die GELD_HAENGT-Zeile [R9,
-     * Gutachten R8 Fund 1]: Konto, Grund (der Schluessel, so wie er in der Spalte steht)
-     * und Betrag, kurz vor der Zeile.
+     * Niemand weiss, ob es durchging - die Zeile nennt die EINE Stelle, an der es steht.
+     *
+     * @param merkmal woran der Betreiber sieht, was gilt
      */
-    private static String gebucht(String spieler, String grund, long betrag) {
-        return "steht in der Tabelle buchungen bei spieler = '" + spieler + "' kurz vor"
-                + " dieser Zeile (Spalte zeitpunkt, in UTC) grund = '" + grund
-                + "' mit betrag = " + betrag;
+    private void protokolliereUngewiss(String wer, String ob, String merkmal,
+                                       Throwable fehler) {
+        protokoll.log(Level.SEVERE, wer + ": Ungewiss, " + ob + " - "
+                + typ(Objects.requireNonNullElse(fehler.getCause(), fehler)) + " " + merkmal
+                + " Von Hand ist nichts auszugleichen.", fehler);
     }
 
-    /**
-     * Was der Betreiber tut, wenn die Stadt nach UNGEWISS weg ist - der Schluss der
-     * SEVERE-Zeile [R6, Gutachten R5 Fund 1].
-     *
-     * <p><b>Nicht der Bestand der Stadt entscheidet</b> [R6, Gutachten R5 Fund 1]: Weg ist
-     * sie auch, wenn ein SPAETERER Versuch sie beendet und bezahlt hat. Hielt die Datenbank
-     * das Entfernen nicht fest, steht die Stadt, und der Spieler versucht es, wie sein Satz
-     * verlangt, noch einmal. Hielt sie es fest, findet ein zweiter Versuch die Stadt noch
-     * bis zu {@code ZwischenspeicherLager.VERFALL} lang im Zwischenspeicher, loescht keine
-     * Zeile und zahlt regulaer.
-     *
-     * <p><b>Es entscheiden die spaeteren Zeilen zur KASSE der Stadt</b> [R8, Gutachten R7
-     * Funde 1 und 2]: Ein gelungenes Ende schreibt eine INFO-Zeile mit der Kasse, ein Ende
-     * mit haengendem Geld traegt sie im Kopf seiner SEVERE-Zeile - beide mit dem Anker
-     * {@code IST_BEENDET}. Gibt es eine solche Zeile, gilt nur jene; von mehreren
-     * UNGEWISS-Zeilen derselben Kasse gilt nur die letzte. Die Kasse ist eine Zufallskennung
-     * und kehrt nie wieder. Name, Besitzer und Buchung taugen nicht, und R6/R7 fragten noch
-     * das Buch: Ein Name wird nach dem Ende frei, und eine neue Stadt desselben Besitzers
-     * hat dieselbe Erstattung - ihre Buchung FREISTADT_AUFGEGEBEN saehe aus wie die Zahlung
-     * fuer diese.
-     *
-     * <p><b>Das Kassengeld fragt den Stand des Stadtkontos</b> [R7, Gutachten R6 Fund 2]:
-     * Was dort liegt, steht aus; ein gelungenes Ende hat es abgehoben, und ein zweites
-     * Abheben scheitert am leeren Konto. Ist beides 0, ist nichts zu zahlen.
-     */
-    private static String wennWeg(Freistadtbuch.Stoerung stoerung, String besitzer,
-                                  String konto) {
-        if (stoerung.erstattung() == 0L && stoerung.kassenstand() == 0L) {
-            return "Ist sie weg, ist nichts zu zahlen: Erstattung und Kassengeld waren beide 0.";
-        }
-        StringBuilder schluss = new StringBuilder("Ist sie weg, gilt zuerst: Steht spaeter"
-                + " im Protokoll eine Zeile mit '(Kasse " + konto + IST_BEENDET + "' -"
-                + " ausgezahlt oder mit eigener Anweisung -, gilt nur jene; steht dort zur"
-                + " Kasse " + konto + " noch eine Zeile mit 'OB DIE STADT WEG IST, IST"
-                + " UNGEWISS', gilt nur die letzte - hier ist dann nichts zu tun. Massgeblich"
-                + " ist die Kasse, nicht Name oder Besitzer: Ein Name wird nach dem Ende frei,"
-                + " und eine neue Stadt desselben Besitzers hat dieselbe Erstattung. Sonst"
-                + " steht von Hand aus:");
-        if (stoerung.erstattung() > 0L) {
-            schluss.append(" Erstattung " + stoerung.erstattung() + " Mark"
-                    + " (FREISTADT_AUFGEGEBEN) an den Besitzer " + besitzer + ".");
-        }
-        if (stoerung.kassenstand() > 0L) {
-            schluss.append(" Kassengeld: Es zaehlt der Stand des Kontos der Stadt (Tabelle"
-                    + " kassen, spieler = '" + konto + "', Spalte mark) - was dort noch liegt;"
-                    + " vor dem Entfernen waren es " + stoerung.kassenstand() + " Mark."
-                    + " Das dort abheben (STADTKASSE_ABGEHOBEN) und dem Besitzer gutschreiben"
-                    + " (STADTKASSE_AUSGEZAHLT).");
-        }
-        return schluss.toString();
+    /** Der Fehlertyp gehoert in die Zeile: Ein Programmfehler saehe sonst aus wie das Netz. */
+    private static String typ(Throwable fehler) {
+        return fehler.getClass().getSimpleName() + ": " + fehler.getMessage() + ".";
     }
 
     /** Die Rueckfrage des Teams - mit dem Namen, nicht am Standort. */
@@ -824,8 +714,7 @@ final class FreistadtBefehle {
                     .filter(eine -> eine.name().equalsIgnoreCase(getippt))
                     .findFirst();
         } catch (RuntimeException fehler) {
-            return rueckfrageGestoert(spieler, "Rueckfrage: Stadt nach Namen suchen", fehler,
-                    Optional.empty(), getippt);
+            return rueckfrageGestoert(spieler, fehler, Optional.empty(), getippt);
         }
         if (stadt.isEmpty()) {
             sende(spieler, Freistadttext.endeZeilen(sprache, new
@@ -833,16 +722,14 @@ final class FreistadtBefehle {
                             Optional.empty(), 0L, 0L), getippt));
             return Command.SINGLE_SUCCESS;
         }
-        // [R5, Gutachten R4 Fund 1] Die Betraege im Fang - wie bei der Rueckfrage zum
-        // Aufgeben.
+        // Die Betraege im Fang - wie bei der Rueckfrage zum Aufgeben.
         long erstattung;
         long kassenstand;
         try {
             erstattung = buch.erstattungFuer(stadt.get());
             kassenstand = buch.kassenstand(stadt.get());
         } catch (RuntimeException fehler) {
-            return rueckfrageGestoert(spieler, "Rueckfrage: Erstattung und Kassenstand lesen",
-                    fehler, stadt, getippt);
+            return rueckfrageGestoert(spieler, fehler, stadt, getippt);
         }
         sende(spieler, Freistadttext.raeumungFrageZeilen(sprache, stadt.get(), erstattung,
                 kassenstand));
@@ -1274,6 +1161,8 @@ final class FreistadtBefehle {
             // Die Ablage oder die Kasse war stumm. Dieselbe Antwort wie im Buch, und
             // gefangen wird hier - der Befehl ist die Stelle, die mit einem Spieler
             // redet.
+            protokoll.log(Level.WARNING, "Eine Stadtkasse liess sich nicht lesen - "
+                    + typ(fehler), fehler);
             sende(spieler, sprache.bau(FreistadtSatz.GRUNDSTUECK_GESTOERT, 1L,
                     Einsatz.keine()));
             return Command.SINGLE_SUCCESS;
@@ -1297,6 +1186,7 @@ final class FreistadtBefehle {
         Freistadtbuch.Kassenentscheid entscheid = buch.hebeAb(weltschluessel,
                 spieler.getUniqueId(), spieler.getLocation().getBlockX(),
                 spieler.getLocation().getBlockZ(), betrag);
+        protokolliereAbheben(entscheid, betrag);
         sende(spieler, Freistadttext.abhebenZeilen(sprache, entscheid,
                 Spielername::von));
         return Command.SINGLE_SUCCESS;

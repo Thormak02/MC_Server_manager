@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,7 +18,7 @@ class AnfragenTest {
     private static final long SEKUNDE = 1_000_000_000L;
 
     private static Anfragen mitEinerMinute() {
-        return new Anfragen(Duration.ofSeconds(60));
+        return new Anfragen(() -> 60L);
     }
 
     @Test
@@ -48,6 +47,21 @@ class AnfragenTest {
         assertTrue(anfragen.stellen(ANNA, BERT, Anfragen.Richtung.ZU_DIR, 0));
         assertFalse(anfragen.stellen(ANNA, BERT, Anfragen.Richtung.ZU_DIR, SEKUNDE));
         assertEquals(1, anfragen.offene());
+    }
+
+    @Test
+    @DisplayName("Wer beim Namen annimmt, nimmt nur DIESE Anfrage - und nur einmal")
+    void nimmVonEinem() {
+        var anfragen = mitEinerMinute();
+        assertTrue(anfragen.stellen(CARO, BERT, Anfragen.Richtung.ZU_DIR, 0));
+        assertFalse(anfragen.nimmVon(ANNA, BERT, 0), "gefragt hat Caro");
+        assertFalse(anfragen.nimmVon(BERT, CARO, 0), "die eigene Frage nimmt man nicht an");
+
+        assertTrue(anfragen.nimmVon(CARO, BERT, 59 * SEKUNDE));
+        assertFalse(anfragen.nimmVon(CARO, BERT, 59 * SEKUNDE));
+
+        assertTrue(anfragen.stellen(CARO, BERT, Anfragen.Richtung.ZU_DIR, 0));
+        assertFalse(anfragen.nimmVon(CARO, BERT, 60 * SEKUNDE), "abgelaufen");
     }
 
     @Test
@@ -96,7 +110,7 @@ class AnfragenTest {
     @Test
     @DisplayName("Nach der Gueltigkeit ist die Anfrage weg")
     void anfrageLaeuftAb() {
-        var anfragen = new Anfragen(Duration.ofSeconds(60));
+        var anfragen = new Anfragen(() -> 60L);
         anfragen.stellen(ANNA, BERT, Anfragen.Richtung.ZU_DIR, 0);
 
         assertEquals(1, anfragen.offeneFuer(BERT, 59 * SEKUNDE));
@@ -105,11 +119,24 @@ class AnfragenTest {
     }
 
     @Test
+    @DisplayName("Eine neue Gueltigkeit wirkt sofort, auch auf offene Anfragen")
+    void neueGueltigkeit() {
+        var gueltig = new java.util.concurrent.atomic.AtomicLong(60L);
+        var anfragen = new Anfragen(gueltig::get);
+        anfragen.stellen(ANNA, BERT, Anfragen.Richtung.ZU_DIR, 0);
+
+        gueltig.set(90L);
+        assertEquals(1, anfragen.offeneFuer(BERT, 89 * SEKUNDE));
+        gueltig.set(30L);
+        assertEquals(0, anfragen.offeneFuer(BERT, 30 * SEKUNDE));
+    }
+
+    @Test
     @DisplayName("Abgelaufenes wird bei jeder Frage weggeraeumt")
     void aufraeumen() {
         // Ohne das waechst die Liste mit jeder Anfrage, die je gestellt wurde, und ein
         // Serverlauf dauert Wochen.
-        var anfragen = new Anfragen(Duration.ofSeconds(10));
+        var anfragen = new Anfragen(() -> 10L);
         for (int i = 0; i < 50; i++) {
             anfragen.stellen(UUID.nameUUIDFromBytes(("spieler" + i).getBytes()), BERT,
                     Anfragen.Richtung.ZU_DIR, i * SEKUNDE);

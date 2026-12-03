@@ -682,6 +682,27 @@ def test_ausgeblendeter_beschenkter_bekommt_eine_einheitliche_absage(tmp_path, m
     assert set(antworten.values()) == {(400, (SATZ_AUSGEBLENDET,))}, antworten
 
 
+@pytest.mark.parametrize("laeuft, status", [(False, 200), (True, 409)])
+def test_ausgeblendeter_name_bekommt_die_antwort_jedes_anderen(tmp_path, monkeypatch, laeuft,
+                                                               status):
+    """Eine eigene Absage sagte jedem verknüpften Konto, wer in den Ranglisten "ein
+    Mitspieler" ist. Auch, wenn er dazu dem Abzeichen widersprochen hat."""
+    antworten = []
+    for ordner, listen in (("offen", {}), ("name", {"namen_ausgeblendet"}),
+                           ("beide", {"namen_ausgeblendet", "abzeichen_ausgeblendet"})):
+        a = _mit_namen(tmp_path / ordner, monkeypatch, sortiment=[*SORTIMENT, STIFTER],
+                       **{liste: frozenset({SPIELER_B}) for liste in listen})
+        if laeuft:
+            a.quelle.eigen.lege("mitglieder_spiegel",
+                                _spiegel(SPIELER_B, "stifter", START + timedelta(days=5)))
+        verknuepfe(a, SPIELER_A)
+        antwort = sende(a.client, "/shop/uebersicht", {
+            "artikel": "foerderer", "preis": "1050", "empfaenger_name": "Berta", "mail": MAIL})
+        antworten.append((antwort.status_code, hinweise(antwort.text)))
+    assert antworten[0] == antworten[1] == antworten[2]
+    assert antworten[0][0] == status
+
+
 def test_ausgeblendet_sperrt_nur_mitgliedschafts_geschenke(tmp_path, monkeypatch):
     """Gegenrichtung zu Punkt 23: Goldmark an B gehen durch, und B bestellt seine
     Mitgliedschaft selbst - auch, wenn er seinen eigenen Namen einträgt (kein Geschenk). Ein

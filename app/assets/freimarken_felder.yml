@@ -27,7 +27,8 @@ seiten:
     hinweis: >-
       Preise, Gebuehren und das Startguthaben. Grundpreis und Zusammenlegung gelten fuer
       NEUE Kaeufe; was schon gekauft ist, behaelt seinen Preis.
-    bloecke: [wirtschaft, parzellen, kasse, bundesmarkt, handel, blockbuch, freie-truhe]
+    bloecke: [wirtschaft, parzellen, kasse, bundesmarkt, handel, spielerhandel, blockbuch,
+              freie-truhe, bericht]
 
   - schluessel: waehrung
     name: Waehrung
@@ -89,7 +90,10 @@ seiten:
       eine Stunde). Die Uhrzeit MUSS in Anfuehrungszeichen stehen - ohne sie liest YAML
       den Doppelpunkt als Trenner. Startgelder plus Zuschuss bilden den Topf; ab Werk
       ist der Zuschuss 0, dann ist der Wettbewerb eine Umverteilung und keine Quelle.
-    bloecke: [lotterie, wettbewerb]
+
+      Der Kalender sind die Termine des Teams (/termine). Das Preisgeld je Tag ist neues
+      Geld und darum ab Werk 0.
+    bloecke: [lotterie, wettbewerb, kalender]
 
   - schluessel: texte
     name: Texte
@@ -232,6 +236,7 @@ sprung:
   lotterie.hoechstpreis: lotterie-hoechstpreis
   wettbewerb.startgeld: wettbewerb-startgeld
   wettbewerb.zuschuss: wettbewerb-zuschuss
+  kalender.preisgeld-je-tag: kalender-preisgeld
 
 # Klasse 3 nach Plan 12a.6: sichtbar, aber gesperrt - mit dem Satz, warum.
 # Diese Werte SEHEN aus wie Einstellungen, sind aber Struktur. Der Schluessel ist ein

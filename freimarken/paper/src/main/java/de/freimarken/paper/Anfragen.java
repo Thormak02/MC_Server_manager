@@ -1,14 +1,16 @@
 package de.freimarken.paper;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 
 /**
- * Offene Teleportanfragen - wer wen gefragt hat, und wie lange das gilt.
+ * Offene Anfragen - wer wen gefragt hat, und wie lange das gilt. Teleport und direkter Handel
+ * haben je ein eigenes Exemplar: Sonst naehme {@code /tpaccept} einen Handel an.
  *
  * <p>Eine eigene Klasse und keine Karte im Befehl, aus demselben Grund wie bei
  * {@link Abklingzeit}: So laesst sich die Regel ohne Server pruefen, und die Zeit kommt
@@ -50,7 +52,7 @@ final class Anfragen {
      * @param von        wer fragt
      * @param an         wer entscheidet
      * @param richtung   wer sich bewegt, wenn angenommen wird
-     * @param gestelltNs wann sie gestellt wurde, gemessen mit {@link System#nanoTime()}
+     * @param gestelltNs wann sie gestellt wurde, nach der Uhr des Aufrufers
      */
     record Anfrage(UUID von, UUID an, Richtung richtung, long gestelltNs) {
 
@@ -65,11 +67,12 @@ final class Anfragen {
         }
     }
 
-    private final long gueltigNs;
+    private final LongSupplier gueltigSekunden;
     private final List<Anfrage> offene = new ArrayList<>();
 
-    Anfragen(Duration gueltig) {
-        this.gueltigNs = gueltig.toNanos();
+    /** @param gueltigSekunden gefragt bei jedem Gebrauch, sonst wirkte ein Neuladen nicht */
+    Anfragen(LongSupplier gueltigSekunden) {
+        this.gueltigSekunden = gueltigSekunden;
     }
 
     /**
@@ -130,6 +133,17 @@ final class Anfragen {
         return gefunden;
     }
 
+    /**
+     * Nimmt die Anfrage von DIESEM Spieler weg - fuer den direkten Handel, wo der Annehmende
+     * den Fragenden beim Namen nennt.
+     *
+     * @return ob es eine gab
+     */
+    boolean nimmVon(UUID von, UUID an, long jetztNs) {
+        raeumeAuf(jetztNs);
+        return offene.removeIf(a -> a.von().equals(von) && a.an().equals(an));
+    }
+
     /** Wirft alle Anfragen an diesen Spieler weg - fuer das Ablehnen. */
     long ablehnenAlle(UUID an, long jetztNs) {
         raeumeAuf(jetztNs);
@@ -161,6 +175,7 @@ final class Anfragen {
      * Serverlauf dauert Wochen.
      */
     private void raeumeAuf(long jetztNs) {
+        long gueltigNs = TimeUnit.SECONDS.toNanos(gueltigSekunden.getAsLong());
         offene.removeIf(a -> jetztNs - a.gestelltNs() >= gueltigNs);
     }
 }
