@@ -195,11 +195,57 @@ storniert:
       Viele Grüße
       {betreiber_name}
 
+# Die Eingangsbestaetigung nach "Widerruf bestätigen" und "jetzt kündigen" auf der Seite
+# (Paragraf 356a und 312k BGB). Inhalt, Datum und Uhrzeit sind Pflicht. Platzhalter hier:
+#   {nummer} {name} {eingang} {weise} {grund} {zum} {betreiber_name}
+eingang_widerruf:
+  betreff: "Dein Widerruf zur Bestellung {nummer} ist eingegangen"
+  text: |
+    Hallo,
+
+    dein Widerruf ist am {eingang} bei uns eingegangen:
+
+      Bestellnummer: {nummer}
+      Name:          {name}
+      Erklärung:     Hiermit widerrufe ich den Vertrag zu dieser Bestellung.
+
+    Diese Mail bestätigt den Eingang. Wir prüfen den Widerruf und melden uns zur
+    Rückzahlung.
+
+    Viele Grüße
+    {betreiber_name}
+
+eingang_kuendigung:
+  betreff: "Deine Kündigung zur Bestellung {nummer} ist eingegangen"
+  text: |
+    Hallo,
+
+    deine Kündigung ist am {eingang} bei uns eingegangen:
+
+      Bestellnummer: {nummer}
+      Name:          {name}
+      Art:           {weise}
+      Grund:         {grund}
+      Kündigung zum: {zum}
+
+    Viele Grüße
+    {betreiber_name}
+
+kuendigung_weisen:
+  ordentlich: "ordentliche Kündigung"
+  ausserordentlich: "außerordentliche Kündigung"
+
 # Meldungen an den Betreiber - per Mail an das eingestellte Postfach UND per ntfy.
 meldung:
   neu:
     titel: "Neue Bestellung {nummer}"
     text: "Neue Bestellung {nummer}: {art}, {betrag}"
+  widerruf:
+    titel: "Widerruf zu {nummer}"
+    text: "Widerruf zur Bestellung {nummer}. Die Angaben stehen im Manager unter Bestellungen."
+  kuendigung:
+    titel: "Kündigung zu {nummer}"
+    text: "Kündigung der Mitgliedschaft aus {nummer}. Die Angaben stehen im Manager unter Bestellungen."
   angehalten:
     titel: "Freischaltung angehalten: {nummer}"
     text: "Die Freischaltung von {nummer} ({art}, {betrag}) ist angehalten. Bitte im Manager unter Bestellungen nachsehen."

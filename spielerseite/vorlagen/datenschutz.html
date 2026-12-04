@@ -16,6 +16,8 @@
 <article class="blatt text">
   <h1>Datenschutzerklärung</h1>
   <p class="leise">für die Spielerseite des Minecraft-Servers {{ seitenname }} unter {{ adresse }}</p>
+  <p>Was der Minecraft-Server selbst speichert, steht in einer
+    <a href="/datenschutz/spielserver">eigenen Erklärung</a>.</p>
 
   <h2>1. Verantwortlicher</h2>
   <p>Verantwortlich für diese Seite ist der Betreiber, der im
@@ -36,7 +38,7 @@
       eines, das Sitzungscookie (Abschnitt 5). Auch die Karte legt von sich aus nichts in
       Ihrem Browser ab (Abschnitt 7).</li>
     <li>Die Seite verlangt kein Passwort. Eine Mailadresse verlangt sie nur, wenn Sie im Shop
-      bestellen (Abschnitt 14).</li>
+      bestellen oder einen Vertrag widerrufen oder kündigen (Abschnitt 14).</li>
   </ul>
 
   <h2>3. Betrieb, Protokolle und Schutz vor Missbrauch</h2>
@@ -49,7 +51,8 @@
       Seitenaufrufe. Das Startprogramm der Seite schaltet sie ab; Caddy und die Karte sind
       ohne sie eingerichtet.</li>
     <li><strong>Bremse der Code-Eingabe:</strong> Damit niemand Verknüpfungscodes durchprobiert,
-      merkt sich die Seite bei einer falschen Code-Eingabe Ihre IP-Adresse – bei IPv6 nur
+      merkt sich die Seite bei einer falschen Code-Eingabe – oder einer unbekannten Bestellnummer beim
+      Widerrufen oder Kündigen – Ihre IP-Adresse – bei IPv6 nur
       ihren vorderen Teil, das /{{ ipv6_praefix }}-Netz – und den Zeitpunkt, ausschließlich
       im Arbeitsspeicher, nicht in einer Datenbank und nicht auf der Festplatte. Gespeichert
       bleibt sie, bis Ihre letzte falsche Eingabe {{ bremse_fenster }} zurückliegt; spätestens
@@ -166,7 +169,8 @@
     <strong>Positionen der gerade eingeloggten Spieler</strong> mit ihrem Namen. Abrufbar
     sind dabei je Spieler sein Name, seine Minecraft-Kennung (UUID), seine Position und seine
     Blickrichtung – nur für die Welten, zu denen es eine Karte gibt. Wer in einer anderen
-    Welt oder nicht im Spiel ist, erscheint dort nicht.</p>
+    Welt oder nicht im Spiel ist, erscheint dort nicht. Außerdem zeigt die Karte die Freistädte
+    mit ihrer Fläche, ihrem Namen und der Zahl ihrer Bürger.</p>
   <ul>
     <li>Für das Kopfbild auf der Karte ruft der Server beim Beitritt eines Spielers dessen
       Skin bei Mojang ab und übermittelt dafür seine Minecraft-Kennung (UUID). Das Kopfbild
@@ -306,6 +310,11 @@
       ist, das Geschenk des Käufers zu erfüllen. Widerspricht er (Abschnitt 11, per Mail an
       den Betreiber), trägt der Betreiber seine Kennung in die Einstellungen der Seite ein;
       danach erscheint sein Abzeichen nicht mehr öffentlich.</li>
+    <li><strong>Widerruf und Kündigung:</strong> Widerrufen oder kündigen Sie über die Seite,
+      speichert sie Ihren Namen, die Bestellnummer, Ihre Mailadresse und den Zeitpunkt, bei einer
+      Kündigung auch Art, Grund und gewünschtes Ende. Der Betreiber bestätigt den Eingang per Mail.
+      Rechtsgrundlage ist Art. 6 Abs. 1 lit. c DSGVO: Das Gesetz schreibt beide Wege vor. Die Angaben bleiben so
+      lange gespeichert wie die Bestellung.</li>
     <li><strong>Schutz vor Missbrauch:</strong> Damit niemand den Betreiber mit Bestellungen
       überschwemmt, zählt die Seite Ihre offenen Bestellungen und nimmt über eine Grenze
       hinaus keine weitere an. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte
@@ -321,6 +330,6 @@
       versucht hat, Ihnen die Nachricht über die Stornierung zu schicken; gelingt das auch
       nach mehreren Versuchen nicht, zählt die Frist ab dem letzten Versuch.</li>
   </ul>
-  <p class="leise">Stand: 03.12.2026</p>
+  <p class="leise">Stand: 04.12.2026</p>
 </article>
 {% endblock %}

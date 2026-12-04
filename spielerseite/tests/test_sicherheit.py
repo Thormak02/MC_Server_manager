@@ -31,7 +31,8 @@ GET_SEITEN = {"/", "/datenschutz", "/verknuepfen", "/profil", "/meldungen",
               "/ranglisten", "/staedte", "/staedte/{nummer}", "/bannliste", "/team",
               "/termine", "/chronik", "/chronik/wirtschaft",
               "/shop", "/shop/bestellen", "/shop/bestellungen", "/shop/qr.png", "/agb",
-              "/widerruf", "/widerruf/formular"}
+              "/widerruf", "/widerruf/formular", "/regeln", "/datenschutz/spielserver", "/impressum",
+              "/vertrag/widerrufen", "/vertrag/kuendigen"}
 BEISPIEL_PFAD = {"/staedte/{nummer}": "/staedte/1"}
 
 
@@ -93,14 +94,15 @@ def test_kopfzeilen_auf_403_und_auf_einem_programmfehler():
 def test_private_seiten_werden_nie_zwischengespeichert():
     a = baue()
     for pfad in ("/profil", "/meldungen", "/verknuepfen", "/shop/bestellen",
-                 "/shop/bestellungen"):                              # ohne Sitzung
+                 "/shop/bestellungen", "/vertrag/widerrufen", "/vertrag/kuendigen"):                              # ohne Sitzung
         assert a.client.get(pfad).headers.get("cache-control") == "private, no-store", pfad
     verknuepfe(a, SPIELER_A)
     for pfad in ("/profil", "/meldungen", "/shop/bestellungen"):     # mit Sitzung
         antwort = a.client.get(pfad)
         assert antwort.status_code == 200
         assert antwort.headers.get("cache-control") == "private, no-store", pfad
-    for pfad in ("/shop/bestellen", "/shop/uebersicht", "/shop/bestellt"):
+    for pfad in ("/shop/bestellen", "/shop/uebersicht", "/shop/bestellt", "/vertrag/widerrufen",
+                 "/vertrag/widerrufen/bestaetigen", "/vertrag/kuendigen"):
         assert sende(a.client, pfad).headers.get("cache-control") == "private, no-store", pfad
     assert sende(a.client, "/abmelden").headers.get("cache-control") == "private, no-store"
     # Gegenrichtung: öffentliche Seiten tragen die Kopfzeile nicht; das QR-Bild hat seine

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{# Die Quittung nach "Widerruf bestätigen" oder "jetzt kündigen". Lag die Erklärung schon vor,
+   zeigt die Seite nur deren Zeitpunkt und nichts aus ihr. #}
+{% block inhalt %}
+<section class="blatt schmal">
+  {% set was = "Dein Widerruf" if erklaerung.art == "widerruf" else "Deine Kündigung" %}
+  {% if neu %}
+  <h1>{{ was }} ist eingegangen</h1>
+  <p class="hinweis" role="status">Abgegeben über die Schaltfläche
+    „{{ "Widerruf bestätigen" if erklaerung.art == "widerruf" else "jetzt kündigen" }}“ am
+    <strong>{{ am|zeit }}</strong>.</p>
+  <ul>
+    <li>Bestellnummer: <strong>{{ erklaerung.nummer }}</strong></li>
+    <li>Name: {{ erklaerung.name }}</li>
+    {% if weise %}
+    <li>Art: {{ weise }}{% if erklaerung.grund %} – {{ erklaerung.grund }}{% endif %}</li>
+    <li>Zum: {{ (erklaerung.zum_tag or am)|datum }}</li>
+    {% endif %}
+  </ul>
+  <p>Die Bestätigung mit diesen Angaben geht an {{ erklaerung.mail }}. Du kannst diese Seite
+    auch drucken oder speichern.</p>
+  {% else %}
+  <h1>{{ was }} liegt schon vor</h1>
+  <p class="hinweis" role="status">Zu der Bestellung {{ erklaerung.nummer }} ist
+    {{ was|lower }} schon eingegangen{% if am %}: am {{ am|zeit }}{% endif %}. Du musst nichts
+    weiter tun.</p>
+  {% endif %}
+</section>
+{% endblock %}

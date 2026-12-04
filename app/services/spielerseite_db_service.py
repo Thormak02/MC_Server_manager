@@ -47,11 +47,12 @@ ANTWORTFRIST = 5
 ERNEUERN_NACH = 1800
 
 # Welche Tabellen dieser Zugang ueberhaupt nennen darf - und welche davon schreiben.
-# bestellungen schreibt die SEITE; der Manager liest sie nur.
+# bestellungen und vertragserklaerungen schreibt die SEITE; der Manager liest sie nur.
 TABELLEN_LESEN = frozenset({"shop_einstellungen", "shop_sortiment", "bestellungen",
-                            "bestellstand", "mitglieder_spiegel"})
+                            "bestellstand", "mitglieder_spiegel", "vertragserklaerungen",
+                            "impressum"})
 TABELLEN_SCHREIBEN = frozenset({"shop_einstellungen", "shop_sortiment", "bestellstand",
-                                "mitglieder_spiegel"})
+                                "mitglieder_spiegel", "impressum"})
 
 _TABELLE = re.compile(r"\b(?:from|join|into|update)\s+`?([a-z_][a-z0-9_]*)`?")
 _ZIEL = re.compile(r"^(?:insert\s+into|update|delete\s+from)\s+`?([a-z_][a-z0-9_]*)`?")

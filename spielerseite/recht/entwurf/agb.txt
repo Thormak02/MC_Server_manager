@@ -43,6 +43,8 @@ Eine Mitgliedschaft gibt dem Empfänger für die beim Artikel genannte Zahl von 
 
 Die Mitgliedschaft hat eine feste Laufzeit und ist kein Abonnement. Sie beginnt mit der Freischaltung und endet nach Ablauf der Tage von selbst, ohne Kündigung. Sie verlängert sich nicht und wird nicht erneut berechnet. Bestellen Sie eine weitere Mitgliedschaft, während eine läuft, werden ihre Tage an das Ende der laufenden angehängt.
 
+Sie können eine Mitgliedschaft auch vorzeitig kündigen, über „Verträge hier kündigen“ am Ende jeder Seite der Spielerseite oder per E-Mail. Sie endet dann an dem Tag, den Sie nennen, sonst mit dem Eingang der Kündigung. Für die übrigen Tage erstatten wir bei einer ordentlichen Kündigung nichts. Kündigen Sie aus wichtigem Grund, den wir zu vertreten haben, erstatten wir den Preis für die verbleibenden Tage. Ihr Widerrufsrecht bleibt unberührt.
+
 Die Mitgliederwelt wird bei neuen Minecraft-Versionen zurückgesetzt; in ihr bleibt nichts dauerhaft.
 
 Mit dem Ende der Mitgliedschaft entfallen ihre Rechte. Was der Empfänger in der Zeit erworben oder gebaut hat, bleibt ihm. Liegt er danach über einer Grenze, die nur die Mitgliedschaft erlaubt hat, behält er das Vorhandene, kann aber nichts Neues hinzunehmen, bis er wieder unter der Grenze liegt.
@@ -96,11 +98,11 @@ Nach Eingang der Zahlung schalten wir die Leistung innerhalb der Bearbeitungszei
 
 ## § 12 Widerrufsrecht
 
-Als Verbraucher haben Sie ein Widerrufsrecht. Die Einzelheiten stehen in der Widerrufsbelehrung, die zu diesen AGB gehört. Dort steht auch, wann das Widerrufsrecht bei Goldmark und Gutscheincodes erlischt und was bei einer Mitgliedschaft gilt.
+Als Verbraucher haben Sie ein Widerrufsrecht. Ausüben können Sie es auch über „Vertrag widerrufen“ am Ende jeder Seite der Spielerseite. Die Einzelheiten stehen in der Widerrufsbelehrung, die zu diesen AGB gehört. Dort steht auch, wann das Widerrufsrecht bei Goldmark und Gutscheincodes erlischt und was bei einer Mitgliedschaft gilt.
 
 ## § 13 Rechte bei Mängeln, Änderungen am Spiel
 
-Bei Mängeln gelten die gesetzlichen Rechte für digitale Produkte (§§ 327 ff. BGB). Bitte melden Sie ein Problem mit der Bestellnummer an {betreiber_mail}.
+Für digitale Produkte besteht ein gesetzliches Gewährleistungsrecht: Bei Mängeln haben Sie die Rechte aus §§ 327 ff. BGB. Bitte melden Sie ein Problem mit der Bestellnummer an {betreiber_mail}.
 
 Der Server wird weiterentwickelt. Ein gekauftes digitales Produkt ändern wir über das hinaus, was zum Erhalt seiner Vertragsmäßigkeit nötig ist, nur aus triftigem Grund, ohne zusätzliche Kosten für Sie und mit einer klaren Information (§ 327r BGB). Triftige Gründe sind insbesondere die Anpassung an eine neue Minecraft-Version, die Sicherheit des Servers und der Schutz vor Missbrauch, das Gleichgewicht der Spielwirtschaft sowie rechtliche Vorgaben und Vorgaben von Mojang.
 
@@ -116,7 +118,7 @@ Ihre gesetzlichen Rechte bei Mängeln nach § 13 dieser AGB bleiben unberührt; 
 
 ## § 15 Sperre, Rückbuchung, Ende des Servers
 
-Verstoßen Sie oder ein von Ihnen Beschenkter gegen die Regeln des Servers, können wir das Spielerkonto nach diesen Regeln vorübergehend oder dauerhaft sperren. Während einer Sperre lassen sich Goldmark und Mitgliedschaft nicht nutzen; die Laufzeit einer Mitgliedschaft läuft weiter. Eine Sperre wegen eines schuldhaften Verstoßes gibt keinen Anspruch auf Erstattung. Eine unberechtigte Sperre heben wir auf und erstatten für die dadurch verlorenen Tage einer Mitgliedschaft den anteiligen Preis.
+Verstoßen Sie oder ein von Ihnen Beschenkter gegen die Regeln des Servers (auf der Spielerseite unter „Regeln“ und im Spiel mit /regeln), können wir das Spielerkonto nach diesen Regeln vorübergehend oder dauerhaft sperren. Während einer Sperre lassen sich Goldmark und Mitgliedschaft nicht nutzen; die Laufzeit einer Mitgliedschaft läuft weiter. Eine Sperre wegen eines schuldhaften Verstoßes gibt keinen Anspruch auf Erstattung. Eine unberechtigte Sperre heben wir auf und erstatten für die dadurch verlorenen Tage einer Mitgliedschaft den anteiligen Preis.
 
 Buchen Sie eine Zahlung über PayPal zurück, etwa über den Käuferschutz, obwohl wir die Leistung erbracht haben, dürfen wir die freigeschaltete Leistung zurücknehmen: Goldmark vom Konto des Empfängers abziehen und eine Mitgliedschaft beenden. Ihre Rechte bei Mängeln und Ihr Widerrufsrecht bleiben unberührt.
 

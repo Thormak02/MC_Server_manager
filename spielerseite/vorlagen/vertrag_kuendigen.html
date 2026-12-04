@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{# Paragraf 312k BGB. Die Wörter "Verträge hier kündigen" und "jetzt kündigen" gibt das Gesetz
+   vor; die Schaltfläche in der Fußzeile führt unmittelbar auf diese Seite. #}
+{% block inhalt %}
+<section class="blatt schmal">
+  <h1>Verträge hier kündigen</h1>
+  {% if absage %}
+  <p class="hinweis warnung" role="alert">{{ absage }}</p>
+  {% endif %}
+  <p>Hier kündigst du eine Mitgliedschaft (Förderer, Stifter). Ohne Kündigung endet sie von
+    selbst mit ihrer Laufzeit.</p>
+  <form method="post" action="/vertrag/kuendigen" class="bestellformular">
+    <label for="weise">Art der Kündigung</label>
+    <select id="weise" name="weise" required>
+      <option value="ordentlich"{% if werte.weise != "ausserordentlich" %} selected{% endif %}>ordentliche Kündigung</option>
+      <option value="ausserordentlich"{% if werte.weise == "ausserordentlich" %} selected{% endif %}>außerordentliche Kündigung</option>
+    </select>
+    <label for="grund">Grund (nur bei einer außerordentlichen Kündigung nötig)</label>
+    <input id="grund" name="grund" type="text" maxlength="300" value="{{ werte.grund }}">
+    <label for="name">Dein Name</label>
+    <input id="name" name="name" type="text" maxlength="80" autocomplete="name"
+           value="{{ werte.name }}" required>
+    <label for="nummer">Bestellnummer (steht in jeder Mail zur Bestellung)</label>
+    <input id="nummer" name="nummer" type="text" maxlength="16" autocomplete="off"
+           autocapitalize="characters" spellcheck="false" placeholder="FM-XXXXXXXX"
+           value="{{ werte.nummer }}" required>
+    <label for="zum">Kündigen zum (leer lassen für sofort)</label>
+    <input id="zum" name="zum" type="date" value="{{ werte.zum }}">
+    <label for="mail">Mailadresse für die Kündigungsbestätigung</label>
+    <input id="mail" name="mail" type="email" maxlength="254" autocomplete="email"
+           value="{{ werte.mail }}" required>
+    <button type="submit">jetzt kündigen</button>
+  </form>
+</section>
+{% endblock %}

@@ -36,7 +36,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from spielerseite.seiten import (allgemein, aushang, chronik, konto, ranglisten, shop, staedte,
-                                 termine)
+                                 termine, vertrag)
 
 ALLE: list[APIRouter] = [allgemein.router, ranglisten.router, staedte.router, aushang.router,
-                         termine.router, chronik.router, konto.router, shop.router]
+                         termine.router, chronik.router, konto.router, shop.router, vertrag.router]

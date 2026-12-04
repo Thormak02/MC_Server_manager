@@ -121,6 +121,17 @@
 </section>
 
 <section class="card">
+    <h2>Impressum</h2>
+    <p class="muted">Steht auf der Spielerseite unter /impressum. Eine Zeile mit "## " am Anfang ist
+        eine Ueberschrift, eine Leerzeile trennt Absaetze. Ohne Text leitet die Seite auf das
+        Impressum der Hauptseite weiter.</p>
+    <form method="post" action="/shop/impressum">
+        <textarea name="impressum" rows="14" maxlength="{{ impressum_hoechstens }}" aria-label="Impressum">{{ impressum }}</textarea>
+        <div class="align-end"><button type="submit">Impressum speichern</button></div>
+    </form>
+</section>
+
+<section class="card">
     <h2>QR-Bild</h2>
     <p class="muted">Nur PNG, hoechstens 512 KB. Die Seite zeigt es neben dem PayPal-Link;
         ein neues Bild dort nach hoechstens einer Frist ihres Zwischenspeichers (ab Werk 60 s).</p>

@@ -758,3 +758,29 @@ def test_ein_moderator_sieht_den_menuepunkt_nicht(client, monkeypatch):
     _anmelden(client, "moderator", "mod")
     seite = client.get("/dashboard").text
     assert 'href="/bestellungen"' not in seite and 'href="/shop"' not in seite
+
+
+def test_die_bestellseite_zeigt_widerrufe_und_kuendigungen(client):
+    from datetime import datetime, timezone
+
+    from app.db.session import SessionLocal
+    from app.models.shop_erklaerung import ShopErklaerung
+
+    _anmelden(client, "super_admin", "chef")
+    assert "Widerrufe und Kuendigungen" not in client.get("/bestellungen").text
+    with SessionLocal() as db:
+        db.add(ShopErklaerung(nummer="FM-ABCDEFGH", art="widerruf", name="Anna Probe",
+                              eingegangen_am=datetime(2026, 12, 4, 9, 0, tzinfo=timezone.utc)))
+        db.commit()
+    seite = client.get("/bestellungen").text
+    assert "Widerrufe und Kuendigungen" in seite and "Anna Probe" in seite
+
+
+def test_das_impressum_kommt_in_die_tabelle_der_seite(client, monkeypatch):
+    engine = sa.baue_seite(monkeypatch)
+    _anmelden(client, "super_admin", "chef")
+    for text in ("## Alt", "## Angaben\r\n\r\nProbe  \r\nWeg Eins\r\n"):
+        client.post("/shop/impressum", data={"impressum": text}, follow_redirects=False)
+    assert [z["inhalt"] for z in sa.zeilen(engine, "SELECT inhalt FROM impressum")] == [
+        "## Angaben\n\nProbe\nWeg Eins"]
+    assert "Weg Eins</textarea>" in client.get("/shop").text

@@ -26,6 +26,28 @@
     </div>
 </section>
 
+{% if erklaerungen %}
+<section class="card">
+    <h2>Widerrufe und Kuendigungen</h2>
+    <table>
+        <thead>
+            <tr><th>Nummer</th><th>Eingang (UTC)</th><th>Was</th><th>Angaben</th><th>Eingang bestaetigt</th></tr>
+        </thead>
+        <tbody>
+        {% for e in erklaerungen %}
+            <tr>
+                <td><code>{{ e.nummer }}</code></td>
+                <td>{{ e.eingegangen_am.strftime('%d.%m.%Y %H:%M') }}</td>
+                <td>{{ "Widerruf" if e.art == "widerruf" else "Kuendigung" }}{% if e.weise %} <span class="muted">({{ e.weise }}{% if e.zum %}, zum {{ e.zum }}{% endif %})</span>{% endif %}</td>
+                <td>{% if darf_bestaetigen %}{{ e.name }}<br><span class="muted">{{ e.mail }}</span>{% if e.grund %}<br>{{ e.grund }}{% endif %}{% endif %}</td>
+                <td>{{ "ja" if e.bestaetigt_am else "nein" }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endif %}
+
 <section class="card">
     {% if not belege %}
     <p class="muted">{{ "Keine Bestellungen." if alle else "Keine offenen Bestellungen." }}</p>

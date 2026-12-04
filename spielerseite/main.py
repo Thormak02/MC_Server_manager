@@ -74,9 +74,11 @@ STATISCH = Path(__file__).resolve().parent / "statisch"
 
 # Seiten mit den Daten EINES Spielers: nie zwischenspeichern (Cache-Control private,
 # no-store). Die Code-Eingabe und das Abmelden setzen bzw. löschen das Sitzungscookie. Die
-# Bestellstrecke des Shops trägt Mailadresse und Bestellungen des Spielers.
+# Bestellstrecke des Shops trägt Mailadresse und Bestellungen des Spielers, Widerruf und
+# Kündigung Name und Mailadresse.
 PRIVATE_PFADE = ("/profil", "/meldungen", "/verknuepfen", "/abmelden", "/shop/bestellen",
-                 "/shop/uebersicht", "/shop/bestellt", "/shop/bestellungen")
+                 "/shop/uebersicht", "/shop/bestellt", "/shop/bestellungen",
+                 "/vertrag/widerrufen", "/vertrag/widerrufen/bestaetigen", "/vertrag/kuendigen")
 
 # So startet scripts/spielerseite_starten.ps1 die Seite: python -m uvicorn ZIEL ...
 ZIEL = "spielerseite.main:app"
@@ -135,6 +137,11 @@ def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | N
                       gesamt=einstellungen.bremse_gesamt,
                       adressen_hoechstens=einstellungen.bremse_adressen_hoechstens,
                       uhr=uhr),
+        vertragsbremse=Bremse(
+            fenster_sekunden=einstellungen.bremse_fenster_sekunden,
+            je_adresse=einstellungen.bremse_je_adresse,
+            gesamt=einstellungen.bremse_je_adresse * einstellungen.bremse_adressen_hoechstens,
+            adressen_hoechstens=einstellungen.bremse_adressen_hoechstens, uhr=uhr),
         sitzungen=Sitzungen(quelle, einstellungen, uhr),
         vorlagen=baue_vorlagen(einstellungen),
         oeffentlich=Zwischenspeicher(quelle, uhr,

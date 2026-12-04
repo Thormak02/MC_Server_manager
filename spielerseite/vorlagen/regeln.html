@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{# Nutzungsregeln des Servers. Der Wortlaut der Spielregeln steht in der Sprachdatei des Plugins
+   (regeln.text) und gilt im Spiel; hier steht er zum Nachlesen und für die AGB (Sperre). #}
+{% block inhalt %}
+<article class="blatt text">
+  <h1>Nutzungsregeln</h1>
+  <p>Diese Regeln gelten für alle, die auf {{ seitenname }} spielen. Mitspielen ist kostenlos. Mit
+    <code>/regeln</code> liest du die Spielregeln auch im Spiel.</p>
+
+  <h2>1. So spielen wir</h2>
+  <ul>
+    <li>Baue nur auf eigenem Grund. Eine Parzelle gehört dem, der sie genommen hat.</li>
+    <li>Nimm nichts, was dir nicht gehört. Diebstahl aus Kisten und Läden wird geahndet.</li>
+    <li>Kein Angriff auf andere Spieler in den geschützten Welten.</li>
+    <li>Keine Hilfsmittel, die dir Vorteile verschaffen – kein Durchblick durch Stein, kein Fliegen,
+      keine Makros.</li>
+    <li>Sei anständig im Chat. Beleidigung und fremde Werbung haben hier keinen Platz.</li>
+  </ul>
+
+  <h2>2. Was du baust und schreibst</h2>
+  <p>Für Bauten, Schilder, Stadtnamen, Stadtregeln und Chatnachrichten bist du selbst verantwortlich.
+    Verboten ist alles, was gegen Gesetze oder die Rechte anderer verstößt, etwa Hetze, Drohungen,
+    sexuelle Inhalte oder fremde private Daten. Das Team kann solche Inhalte entfernen. Stadtnamen,
+    Stadtregeln und deinen Spielernamen zeigt auch diese Webseite.</p>
+
+  <h2>3. Wenn jemand gegen die Regeln verstößt</h2>
+  <p>Melde es im Spiel mit <code>/melden</code> oder schreib dem Betreiber, seine Adresse steht im
+    <a href="{{ impressum }}">Impressum</a>. Über jede Meldung entscheidet ein Mensch. Je nach Schwere
+    folgt eine Stummschaltung, ein Rauswurf oder eine Sperre auf Zeit oder auf Dauer, immer mit Grund.
+    Laufende Sperren stehen in der <a href="/bannliste">Bannliste</a>.</p>
+  <p>Hältst du eine Strafe oder das Entfernen eines Inhalts für falsch, schreib dem Betreiber. Er prüft
+    die Entscheidung noch einmal und antwortet dir.</p>
+
+  <h2>4. Server und Spielwährung</h2>
+  <p>Der Server kann ausfallen, gewartet oder eingestellt werden, und Welten können zurückgesetzt
+    werden. Mark, Goldmark und Gegenstände haben keinen Geldwert. Für Käufe im Shop gelten die
+    <a href="/agb">AGB</a>, für deine Daten die
+    <a href="/datenschutz/spielserver">Datenschutzerklärung des Servers</a>.</p>
+
+  <h2>5. Ansprechpartner</h2>
+  <p>Der Betreiber ist Kontaktstelle für Spieler und für Behörden (Art. 11 und 12 des Gesetzes über
+    digitale Dienste). Schreib ihm auf Deutsch oder Englisch; die Adresse steht im
+    <a href="{{ impressum }}">Impressum</a>.</p>
+
+  <p class="leise">Stand: 04.12.2026</p>
+</article>
+{% endblock %}

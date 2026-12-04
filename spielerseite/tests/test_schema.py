@@ -26,9 +26,9 @@ class Ziel:
 
 def test_leeres_schema_bekommt_alle_schritte_in_der_reihenfolge():
     ziel = Ziel(stand=0)
-    assert schema.migriere(ziel, START) == 7
+    assert schema.migriere(ziel, START) == 9
     erwartet = [(schema.STAND_ANLEGEN, {}), (schema.STAND_LESEN, {})]
-    for nummer in range(1, 8):
+    for nummer in range(1, 10):
         erwartet += [(schema.SCHRITTE[nummer - 1], {}),
                      (schema.STAND_SCHREIBEN, {"schritt": nummer, "erledigt": naiv(START)})]
     assert ziel.saetze == erwartet
@@ -36,11 +36,11 @@ def test_leeres_schema_bekommt_alle_schritte_in_der_reihenfolge():
 
 def test_ab_stand_zwei_nur_die_schritte_des_shops():
     ziel = Ziel(stand=2)
-    assert schema.migriere(ziel, START) == 5
+    assert schema.migriere(ziel, START) == 7
     assert [s for s, _ in ziel.saetze] == [schema.STAND_ANLEGEN, schema.STAND_LESEN] + [
         satz for schritt in schema.SCHRITTE[2:] for satz in (schritt, schema.STAND_SCHREIBEN)]
     assert [w["schritt"] for s, w in ziel.saetze if s == schema.STAND_SCHREIBEN] == [
-        3, 4, 5, 6, 7]
+        3, 4, 5, 6, 7, 8, 9]
 
 
 def test_aktuelles_schema_bleibt_unberuehrt():

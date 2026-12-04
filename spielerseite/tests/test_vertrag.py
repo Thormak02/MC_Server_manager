@@ -1,0 +1,133 @@
+"""Widerruf und Kündigung über die Seite - Paragraf 356a und 312k BGB."""
+from __future__ import annotations
+
+import html
+import re
+from pathlib import Path
+
+import pytest
+
+from spielerseite import vertrag as V
+from spielerseite.tests.hilfen import baue, naiv, sende
+from spielerseite.tests.shophilfen import MAIL, bestellung
+
+NUMMER = "FM-ABCDEFGH"
+MITGLIED = "FM-BCDEFGHJ"
+ICH = "11111111-1111-1111-1111-111111111111"
+WIDERRUF = {"name": "Anna Probe", "nummer": NUMMER, "mail": MAIL}
+KUENDIGUNG = {"name": "Anna Probe", "nummer": MITGLIED, "mail": MAIL, "weise": "ordentlich",
+              "grund": "", "zum": ""}
+
+
+@pytest.fixture
+def a():
+    aufbau = baue()
+    aufbau.quelle.eigen.lege("bestellungen", bestellung(NUMMER, ICH))
+    aufbau.quelle.eigen.lege("bestellungen", bestellung(MITGLIED, ICH, art="mitgliedschaft"))
+    return aufbau
+
+
+def _erklaerungen(a) -> list[dict]:
+    return a.quelle.eigen.frage("SELECT * FROM vertragserklaerungen ORDER BY nummer", {},
+                                grenze=10)
+
+
+def test_beide_schaltflaechen_stehen_auf_jeder_seite_mit_den_worten_des_gesetzes(a):
+    fuss = a.client.get("/datenschutz").text.split("<footer")[1]
+    assert 'href="/vertrag/widerrufen">Vertrag widerrufen</a>' in fuss
+    assert 'href="/vertrag/kuendigen">Verträge hier kündigen</a>' in fuss
+    assert '<button type="submit">jetzt kündigen</button>' in a.client.get(
+        "/vertrag/kuendigen").text
+
+
+def test_widerruf_in_zwei_schritten_ohne_anmeldung(a):
+    erste = sende(a.client, "/vertrag/widerrufen", WIDERRUF)
+    assert erste.status_code == 200
+    assert '<button type="submit">Widerruf bestätigen</button>' in erste.text
+    assert _erklaerungen(a) == [], "erst die Bestätigung gibt den Widerruf ab"
+
+    zweite = sende(a.client, "/vertrag/widerrufen/bestaetigen", WIDERRUF)
+    assert zweite.status_code == 200
+    assert "Dein Widerruf ist eingegangen" in zweite.text
+    zeile, = _erklaerungen(a)
+    assert (zeile["nummer"], zeile["art"], zeile["name"], zeile["mail"]) == (
+        NUMMER, V.WIDERRUF, "Anna Probe", MAIL)
+
+
+def test_ein_zweiter_widerruf_aendert_nichts_und_verraet_nichts(a):
+    sende(a.client, "/vertrag/widerrufen/bestaetigen", WIDERRUF)
+    antwort = sende(a.client, "/vertrag/widerrufen/bestaetigen",
+                    {**WIDERRUF, "name": "Fremder"})
+    assert "liegt schon vor" in antwort.text
+    assert "Anna" not in antwort.text and MAIL not in html.unescape(antwort.text)
+    assert [z["name"] for z in _erklaerungen(a)] == ["Anna Probe"]
+
+
+def test_kuendigen_geht_nur_bei_einer_mitgliedschaft(a):
+    assert sende(a.client, "/vertrag/kuendigen", KUENDIGUNG).status_code == 200
+    absage = sende(a.client, "/vertrag/kuendigen", {**KUENDIGUNG, "nummer": NUMMER})
+    assert absage.status_code == 400 and V.SATZ_UNBEKANNT in html.unescape(absage.text)
+    assert [(z["nummer"], z["art"]) for z in _erklaerungen(a)] == [(MITGLIED, V.KUENDIGUNG)]
+
+
+def test_unbekannte_nummern_bremst_die_seite(a):
+    daten = {**WIDERRUF, "nummer": "FM-ZZZZZZZZ"}
+    antworten = [sende(a.client, "/vertrag/widerrufen/bestaetigen", daten).status_code
+                 for _ in range(a.einstellungen.bremse_je_adresse + 1)]
+    assert antworten == [400] * a.einstellungen.bremse_je_adresse + [429]
+    assert _erklaerungen(a) == []
+
+
+@pytest.mark.parametrize("anders, satz", [
+    ({"name": " "}, V.SATZ_NAME),
+    ({"nummer": "1234"}, V.SATZ_NUMMER),
+    ({"mail": "ohne"}, V.SATZ_MAIL),
+    ({"weise": "irgendwie"}, V.SATZ_WEISE),
+    ({"weise": "ausserordentlich"}, V.SATZ_GRUND),
+    ({"zum": "2026-02-31"}, V.SATZ_TAG),
+    ({"zum": "morgen"}, V.SATZ_TAG),
+])
+def test_jedes_feld_wird_geprueft(anders, satz):
+    assert V.pruefe({**KUENDIGUNG, **anders}, V.KUENDIGUNG) == (None, satz)
+
+
+def test_umbrueche_kommen_nicht_in_die_mail():
+    erklaerung, _ = V.pruefe({**WIDERRUF, "name": "Anna" + chr(13) + chr(10) + "Bcc: x"},
+                             V.WIDERRUF)
+    assert erklaerung is not None and erklaerung.name == "Anna Bcc: x"
+
+
+def test_die_erklaerung_geht_mit_ihrer_bestellung(a):
+    sende(a.client, "/vertrag/widerrufen/bestaetigen", WIDERRUF)
+    assert V.raeume_verwaiste_auf(a.quelle) == 0
+    a.quelle.eigen.schreibe("DELETE FROM bestellungen WHERE nummer = :n", {"n": NUMMER})
+    assert V.raeume_verwaiste_auf(a.quelle) == 1
+
+
+def test_eingang_traegt_die_zeit_der_uhr(a):
+    sende(a.client, "/vertrag/widerrufen/bestaetigen", WIDERRUF)
+    zeile, = _erklaerungen(a)
+    assert zeile["eingegangen_am"].replace(tzinfo=None) == naiv(a.uhr())
+
+
+def test_frist_des_blockbuchs_wie_im_plugin(a):
+    """Die eine Zahl in der Erklärung des Spielservers ist die Vorgabe des Plugins."""
+    config = (Path(__file__).resolve().parents[2] / "freimarken" / "paper" / "src" / "main"
+              / "resources" / "config.yml").read_text(encoding="utf-8")
+    abschnitt = config.split(chr(10) + "blockbuch:" + chr(10))[1]
+    tage = re.search("aufbewahrung-tage: ([0-9]+)", abschnitt).group(1)
+    assert "nach " + tage + " Tagen gelöscht" in a.client.get("/datenschutz/spielserver").text
+
+
+def test_die_spielregeln_sind_die_der_sprachdatei(a):
+    """Die Seite und /regeln im Spiel nennen ab Werk dieselben Regeln."""
+    vorlage = (Path(__file__).resolve().parents[2] / "freimarken" / "paper" / "src" / "main"
+               / "resources" / "sprache-vorlage.yml").read_text(encoding="utf-8")
+    zeile = re.search('text: "(<fliesstext>- Baue nur.*)"', vorlage).group(1)
+    regeln = re.findall("<fliesstext>- (.*?)</fliesstext>", zeile)
+    seite = " ".join(html.unescape(a.client.get("/regeln").text).split())
+    for von_, zu in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"), ("–", "-")):
+        seite = seite.replace(von_, zu)
+    assert len(regeln) == 5
+    for regel in regeln:
+        assert "<li>" + regel + "</li>" in seite, regel

@@ -110,8 +110,8 @@ Vertragsmail. Sie liegen nur in der Tabelle `shop_einstellungen`, nie im Repo, n
 einem Commit oder Issue. Die Telefonnummer verlangt der Shop nicht zum Öffnen, das Muster
 der Widerrufsbelehrung sieht sie aber vor: eintragen.
 
-Das Impressum (§ 5 DDG) der Hauptseite muss ausdrücklich auch für Spielerseite und Shop
-gelten und dieselben Angaben tragen.
+**Impressum** (§ 5 DDG): der Text unter Manager → **Shop** → Impressum, öffentlich auf der
+Spielerseite unter `/impressum`. Bis dort etwas steht, leitet sie auf die Hauptseite weiter.
 
 ### 1.8 Sortiment und Einstellungen
 
@@ -139,7 +139,7 @@ gelten und dieselben Angaben tragen.
 
 ### 1.9 Rechtstexte freigeben
 
-Freigegeben ist die Fassung `2026-11-30` (30.11.2026). Nach dem Update im Manager →
+Freigegeben ist die Fassung `2026-12-04` (04.12.2026); die ältere `2026-11-30` nicht mehr wählen. Nach dem Update im Manager →
 **Shop** diese Fassung wählen; erst dann gilt sie. Eine spätere Änderung ist eine neue
 Fassung, Ablauf in [spielerseite/recht/LIESMICH.md](../spielerseite/recht/LIESMICH.md).
 
@@ -305,12 +305,12 @@ laufen von Hand; maßgeblich sind AGB und Widerrufsbelehrung der Fassung an der 
 
 ## 4. Vor dem ersten Verkauf prüfen
 
-- [x] Rechtstexte freigegeben (Fassung `2026-11-30`, 30.11.2026).
-- [ ] Fassung `2026-11-30` im Manager gewählt; Telefonnummer bei den Betreiberangaben
+- [x] Rechtstexte freigegeben (Fassung `2026-12-04`, 04.12.2026).
+- [ ] Fassung `2026-12-04` im Manager gewählt; Telefonnummer bei den Betreiberangaben
       eingetragen (die Widerrufsbelehrung nennt sie).
 - [ ] Shop-Abschnitt der Datenschutzerklärung prüfen lassen; Mailanbieter mit
       Auftragsverarbeitungsvertrag, PayPal als eigener Verantwortlicher.
-- [ ] Impressum nach § 5 DDG deckt Spielerseite und Shop ab.
+- [ ] Impressum im Manager eingetragen.
 - [ ] Mojangs Usage Guidelines im Original: Sind Zuschlag auf Parzellen und Felder und die
       Mitgliederwelt als gekaufter Vorteil erlaubt?
 - [ ] PayPal-Geschäftskonto, Zahlart „Waren und Dienstleistungen“, Link in der erlaubten
@@ -327,9 +327,8 @@ laufen von Hand; maßgeblich sind AGB und Widerrufsbelehrung der Fassung an der 
 - [ ] Inhaltstexte nennen nur Gebautes; Rechte je Artikel stimmen mit den Texten überein.
 - [ ] Betreiberangaben vollständig, mit Telefonnummer.
 - [ ] Testmail und Testpush gelungen, Takt an.
-- [ ] Ob die Kündigungsschaltfläche (§ 312k BGB) auch für feste 30 Tage nötig ist, ist
-      rechtlich geklärt.
-- [ ] Die Regeln des Servers sind für Spieler auffindbar (Sperre nach AGB § 15).
+- [x] Widerruf (§ 356a BGB) und Kündigung (§ 312k BGB) gehen über die Seite; die Regeln
+      des Servers stehen dort unter `/regeln` (04.12.2026).
 - [ ] Eine Probebestellung mit einem zweiten PayPal-Konto und dem kleinsten Goldmark-Paket:
       Eingangsmail, Meldung per Mail und ntfy, Zahlung bestätigen, Vertragsmail mit allen
       drei Texten, Freischaltung, Buchung mit Grund `goldkauf`, Stand auf der Seite, Mail

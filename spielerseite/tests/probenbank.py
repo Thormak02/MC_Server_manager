@@ -137,8 +137,9 @@ class EigenesSchema:
             info = self._db.execute("PRAGMA table_info(" + tabelle + ")").fetchall()
             self.spalten[tabelle] = [z[1] for z in info]
             primaer = [z[1] for z in info if z[5]]
-            assert len(primaer) == 1, (tabelle, primaer)
-            self.schluessel[tabelle] = primaer[0]
+            assert primaer, tabelle
+            # Bei mehreren Spalten nur zum Ordnen - ein Tabellenblick braucht genau eine.
+            self.schluessel[tabelle] = ", ".join(primaer)
 
     # --- die Wege der Seite ---------------------------------------------------------
 

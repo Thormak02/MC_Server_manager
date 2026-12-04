@@ -65,7 +65,7 @@ class Einstellungen(BaseSettings):
     seitenname: str = "Die Freimarken"
     # Die öffentliche Adresse. Gegen sie prüft die Same-Origin-Prüfung JEDEN POST.
     adresse: str = "https://die-freimarken.mc.friedrich-dietrich.de"
-    # Das Impressum steht auf der Hauptseite (Plan 12b.6, Pflichtseiten).
+    # Dorthin leitet /impressum weiter, solange der Manager keinen eigenen Text führt.
     impressum: str = "https://friedrich-dietrich.de/impressum.html"
     # Muss zu zeit.zone in der config.yml des Plugins passen: spielzeit.tag ist ein
     # ORTSDATUM unter dieser Zone, und "heute" heißt auf der Seite dasselbe wie im Spiel.

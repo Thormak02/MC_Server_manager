@@ -86,7 +86,7 @@ def test_der_leser_findet_jede_tabelle_der_seite():
     vertrag = _spaltenvertrag()
 
     assert sorted(gelesen) == sorted(vertrag)
-    assert len(gelesen) == 8
+    assert len(gelesen) == 10
     for name, spalten in gelesen.items():
         assert [s for s, _ in spalten] == vertrag[name]["spalten"], name
 
@@ -96,7 +96,7 @@ def test_die_attrappe_hat_die_spalten_der_seite():
     seite = _tabellen_aus_ddl(SCHEMA_SEITE.read_text(encoding="utf-8"))
     attrappe = _tabellen_der_attrappe(sa.SCHEMA_SEITE)
 
-    assert len(attrappe) == 5
+    assert len(attrappe) == 7
     for name, spalten in attrappe.items():
         assert spalten == seite[name], name
 
@@ -244,7 +244,7 @@ def test_manager_und_seite_lesen_dieselbe_tafel_der_freigaben():
     assert shop.PFAD_FREIGABEN == WURZEL / "spielerseite" / "recht" / "freigaben.json"
     tafel = json.loads(shop.PFAD_FREIGABEN.read_text(encoding="utf-8"))["fassungen"]
     assert shop.freigaben() == tafel
-    assert shop.fassungen() == ["2026-11-30"]
+    assert sorted(shop.fassungen()) == ["2026-11-30", "2026-12-04"]
 
 
 # ------------------------------------------------------- Kaestchen (c) und Mailzeile

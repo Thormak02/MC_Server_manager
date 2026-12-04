@@ -54,6 +54,9 @@ ERWARTETE_EIGEN = {
     "sitzung.EIGEN_SITZUNGEN_AUFRAEUMEN",
     "verknuepfung.EIGEN_CODE_EINTRAGEN", "verknuepfung.EIGEN_CODES_AUFRAEUMEN",
     "verknuepfung.EIGEN_CODE_ZURUECKNEHMEN",
+    "allgemein.EIGEN_IMPRESSUM",
+    "vertrag.EIGEN_ERKLAERUNG_ANLEGEN", "vertrag.EIGEN_ERKLAERT_AM",
+    "vertrag.EIGEN_VERWAISTE_ERKLAERUNGEN_LOESCHEN",
     # Der Shop ohne Abo (Plan 12b.7). Wer welche Tabelle schreibt, hält test_shop.py gegen
     # eigene_tabellen.json.
     "shop.EIGEN_SHOP_EINSTELLUNGEN", "shop.EIGEN_SORTIMENT", "shop.EIGEN_ARTIKEL",
@@ -68,7 +71,8 @@ ERWARTETE_EIGEN = {
     "abzeichen.EIGEN_ABZEICHEN", "abzeichen.EIGEN_MITGLIEDSCHAFT",
 }
 EIGENE_TABELLEN = {"sitzungen", "eingeloeste_codes", "shop_einstellungen", "shop_sortiment",
-                   "bestellungen", "bestellstand", "mitglieder_spiegel"}
+                   "bestellungen", "bestellstand", "mitglieder_spiegel", "vertragserklaerungen",
+                   "impressum"}
 
 
 def _dateien(*endungen: str, mit_proben: bool = True):
@@ -422,8 +426,9 @@ def test_jeder_aufruf_nennt_eine_konstante():
     assert befund.treffer == []
     # frage_eigen 15: dazu kam shop.ist_geltende_fassung (Punkt 12, ?fassung= der Rechtstexte);
     # 16: shop.unter_fassung_bestellt (g3-F1, "gilt nicht mehr" nur nach einer Bestellung).
+    # frage_eigen 18, schreibe_eigen 13: Widerruf und Kündigung (vertrag.py), Impressum.
     # frage 30: dazu kamen die acht Sätze von Kalender, Chronik und Wirtschaftsbericht.
-    assert befund.gezaehlt == {"frage": 30, "frage_eigen": 16, "schreibe_eigen": 11}
+    assert befund.gezaehlt == {"frage": 30, "frage_eigen": 18, "schreibe_eigen": 13}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
     assert befund.weitergereicht == 12
     assert befund.durchreicher == ["zwischenspeicher.py:frage",

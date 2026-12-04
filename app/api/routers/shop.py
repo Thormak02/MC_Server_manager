@@ -70,6 +70,7 @@ def shop_seite(request: Request, db: Session = Depends(get_db)):
 
     einstellungen = None
     sortiment: list[dict] = []
+    impressum = ""
     db_fehler = ""
     gesaet = 0
     try:
@@ -78,6 +79,7 @@ def shop_seite(request: Request, db: Session = Depends(get_db)):
         gesaet = shop_service.saeen_wenn_leer()
         einstellungen = shop_service.lies_shop_einstellungen()
         sortiment = shop_service.lies_sortiment()
+        impressum = shop_service.lies_impressum()
     except (sdb.SpielerseiteDbFehler, shop_service.ShopFehler) as fehler:
         db_fehler = str(fehler)
 
@@ -89,6 +91,7 @@ def shop_seite(request: Request, db: Session = Depends(get_db)):
         "shop.html",
         build_context(
             request, current_user=current_user, page_title="Shop",
+            impressum=impressum, impressum_hoechstens=shop_service.IMPRESSUM_HOECHSTENS,
             einstellungen=einstellungen or {}, sortiment=sortiment, db_fehler=db_fehler,
             gesaet=gesaet, arten=shop_service.ARTEN, stufen=_stufen(),
             fassungen=shop_service.fassungen(),
@@ -132,6 +135,22 @@ async def shop_einstellungen_speichern(request: Request, db: Session = Depends(g
                  + (gespeichert["fassung"] or "-") + " max_offene="
                  + str(gespeichert["max_offene"])))
     return _zurueck(request, "Shop-Einstellungen gespeichert.", "success")
+
+
+@router.post("/shop/impressum")
+async def shop_impressum_speichern(request: Request, db: Session = Depends(get_db)):
+    current_user = _fuer_shop(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    form = await request.form()
+    try:
+        await run_in_threadpool(shop_service.speichere_impressum,
+                                str(form.get("impressum") or ""))
+    except (shop_service.ShopFehler, sdb.SpielerseiteDbFehler) as fehler:
+        return _zurueck(request, str(fehler), "error")
+    audit_service.log_action(db, action=shop_service.AKTION_EINSTELLUNGEN,
+                             user_id=current_user.id, details="impressum")
+    return _zurueck(request, "Impressum gespeichert.", "success")
 
 
 @router.post("/shop/artikel")
@@ -301,7 +320,8 @@ def bestellungen_seite(request: Request, db: Session = Depends(get_db)):
                       betrag=shop_service.betrag_text, art_name=shop_service.art_name,
                       grenze_versuche=shop_takt_service.GRENZE_VERSUCHE,
                       darf_bestaetigen=(current_user.role == UserRole.SUPER_ADMIN.value),
-                      takt_an=shop_service.takt_an(db)),
+                      takt_an=shop_service.takt_an(db),
+                      erklaerungen=shop_service.liste_erklaerungen(db)),
     )
 
 

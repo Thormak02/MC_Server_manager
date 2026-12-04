@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{# Was der Minecraft-Server selbst speichert - die Webseite hat ihre eigene Erklärung
+   (datenschutz.html). Die eine Frist steht in der config.yml des Plugins
+   (blockbuch.aufbewahrung-tage); test_vertrag.py hält sie gegen diesen Text. #}
+{% block inhalt %}
+<article class="blatt text">
+  <h1>Datenschutz auf dem Minecraft-Server</h1>
+  <p>Diese Erklärung gilt für das Spielen auf dem Minecraft-Server {{ seitenname }}. Für diese
+    Webseite und den Shop gilt die <a href="/datenschutz">Datenschutzerklärung der
+    Spielerseite</a>.</p>
+
+  <h2>1. Verantwortlicher</h2>
+  <p>Verantwortlich ist der Betreiber, der im <a href="{{ impressum }}">Impressum</a> genannt ist.
+    Dort steht auch, wie Sie ihn erreichen. Ein Datenschutzbeauftragter ist nicht benannt.</p>
+
+  <h2>2. Beim Verbinden</h2>
+  <p>Ihr Spiel überträgt IP-Adresse, Spielername und Minecraft-Kennung (UUID). Ob das Konto echt
+    ist, prüft der Server bei Mojang (Mojang AB, Schweden, ein Unternehmen von Microsoft). Ohne
+    diese Angaben ist keine Verbindung möglich.</p>
+
+  <h2>3. Protokolle des Servers</h2>
+  <p>Der Server schreibt ein Protokoll. Darin stehen Beitritte mit Name, Kennung und IP-Adresse,
+    Chatnachrichten und eingegebene Befehle, jeweils mit Uhrzeit. Es dient dazu, Fehler zu finden
+    und Missbrauch aufzuklären. Eine feste Löschfrist gibt es nicht: Der Betreiber löscht alte
+    Protokolle von Hand, wenn sie dafür nicht mehr gebraucht werden.</p>
+
+  <h2>4. Spieldaten</h2>
+  <p>Damit das Spiel weitergeht, speichert der Server zu Ihrer Kennung Ihren Spielnamen und Ihren
+    Spielstand: Inventar und Ort, Spielzeit je Tag, Kontostände mit allen Buchungen, Rang und
+    Berufe, Grundstücke, Städte und Inseln, Läden und Handel, Käufe im Spiel, Ihre Zustimmung zu
+    den Regeln und die Teilnahme an Wettbewerben und Terminen. Diese Daten bleiben, bis sie für
+    das Spiel nicht mehr gebraucht werden oder Sie ihre Löschung verlangen.</p>
+
+  <h2>5. Schutz vor Regelverstößen</h2>
+  <ul>
+    <li><strong>Blockbuch:</strong> wer wann wo einen Block gesetzt, abgebaut oder benutzt hat. Es
+      wird nach 30 Tagen gelöscht.</li>
+    <li><strong>Meldungen:</strong> wer wen wann und wo gemeldet hat, der Grund und der Vermerk des
+      Teams.</li>
+    <li><strong>Strafen:</strong> wer wann von wem stummgeschaltet, hinausgeworfen oder gesperrt
+      wurde, mit Grund und Dauer. Laufende Sperren stehen öffentlich in der
+      <a href="/bannliste">Bannliste</a>.</li>
+  </ul>
+  <p>Meldungen und Strafen bleiben ohne feste Frist gespeichert, damit das Team wiederholte Verstöße erkennt. Das
+    Team kann außerdem in Kisten und Inventare sehen; darüber speichert der Server nichts.</p>
+
+  <h2>6. Wer die Daten bekommt</h2>
+  <ul>
+    <li><strong>Mitspieler</strong> sehen Ihren Namen, Ihre Figur, Ihre Bauten und Ihre
+      Chatnachrichten. Was davon auf der Webseite steht, nennt deren
+      <a href="/datenschutz">Datenschutzerklärung</a>.</li>
+    <li><strong>Das Team</strong> sieht, was es für seine Aufgabe braucht.</li>
+    <li><strong>Mojang</strong> erhält Name oder Kennung, um das Konto zu prüfen und den Skin zu
+      laden.</li>
+    <li><strong>Anthropic</strong> (USA): Sucht der Betreiber mit einem KI-Dienst nach einem Fehler,
+      kann er Auszüge aus dem Protokoll dorthin schicken. IP-Adressen werden vorher entfernt,
+      Spielernamen können enthalten sein. Die Übermittlung stützt sich auf die
+      Standardvertragsklauseln der EU (Art. 46 DSGVO).</li>
+  </ul>
+  <p>Werbung und Verkauf von Daten gibt es nicht.</p>
+
+  <h2>7. Sicherungen</h2>
+  <p>Sicherungskopien enthalten alle diese Daten. Sie liegen auf eigenen Geräten des Betreibers.
+    Eine feste Löschfrist gibt es nicht; alte Sicherungen löscht der Betreiber von Hand.</p>
+
+  <h2>8. Rechtsgrundlagen</h2>
+  <p>Die Abschnitte 2 und 4 beruhen auf Art. 6 Abs. 1 lit. b DSGVO: Ohne diese Daten können Sie nicht
+    mitspielen. Alles Übrige beruht auf Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse ist ein
+    sicherer, fairer und stabiler Server. Eine automatisierte Entscheidung im Sinne von Art. 22
+    DSGVO gibt es nicht.</p>
+
+  <h2>9. Ihre Rechte</h2>
+  <p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung
+    und Datenübertragbarkeit (Art. 15 bis 20 DSGVO). Schreiben Sie dafür an den
+    Betreiber; wie, steht im <a href="{{ impressum }}">Impressum</a>. Beschweren können Sie sich bei
+    einer Datenschutz-Aufsichtsbehörde, zuständig ist die Landesbeauftragte für den Datenschutz
+    Niedersachsen.</p>
+
+  <p class="hinweis"><strong>Widerspruchsrecht:</strong> Einer Verarbeitung, die auf Art. 6 Abs. 1
+    lit. f DSGVO beruht (Abschnitt 8), können Sie aus Gründen, die sich aus Ihrer besonderen Situation
+    ergeben, jederzeit widersprechen (Art. 21 DSGVO).</p>
+
+  <p class="leise">Stand: 04.12.2026</p>
+</article>
+{% endblock %}

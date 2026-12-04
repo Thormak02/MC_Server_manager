@@ -13,7 +13,7 @@
 
     var KENNUNG = "freimarken-hinweis";
     var VERWEISE = [
-        { text: "Impressum", ziel: "https://friedrich-dietrich.de/impressum.html" },
+        { text: "Impressum", ziel: "/impressum" },
         { text: "Datenschutz", ziel: "/datenschutz" }
     ];
     var SATZ = "Nicht von Mojang oder Microsoft betrieben.";

@@ -2273,3 +2273,85 @@ def test_der_nachtrag_der_stornoversuche_stempelt_nichts_nach(monkeypatch, tmp_p
                                         "FROM shop_bestellungen")).fetchone()
     alt.dispose()
     assert tuple(zeile) == (None, 0)
+
+
+# ------------------------------------------------------- Widerruf und Kuendigung
+
+def _erklaere(aufbau, art, **anders):
+    werte = {"nummer": NUMMER, "art": art, "weise": "", "grund": "", "zum": "",
+             "name": "Anna Probe", "mail": sa.mailadresse("anna"),
+             "eingegangen_am": sa.zeit_text(), **anders}
+    with aufbau.engine.begin() as verbindung:
+        verbindung.exec_driver_sql(
+            "INSERT INTO vertragserklaerungen (" + ", ".join(werte) + ") VALUES ("
+            + ", ".join("?" for _ in werte) + ")", tuple(werte.values()))
+
+
+def _an_anna(aufbau):
+    return [m for m in aufbau.mails if _an(m) == sa.mailadresse("anna")]
+
+
+def test_ein_widerruf_wird_bestaetigt_gemeldet_und_haelt_die_bestellung_an(aufbau):
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    _erklaere(aufbau, "widerruf")
+    vorher = len(aufbau.ntfy)
+
+    assert _takt()["fehler"] == []
+    assert _takt()["fehler"] == []
+
+    mail, = _an_anna(aufbau)
+    assert "Anna Probe" in _text(mail) and NUMMER in _text(mail) and " Uhr " in _text(mail)
+    assert len(aufbau.ntfy) == vorher + 1
+    assert "Anna" not in aufbau.ntfy[-1]["rumpf"].decode("utf-8")
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is None and beleg.letzter_fehler.startswith("Widerrufen")
+    assert aufbau.plugin.befehle() == []
+
+
+def test_eine_kuendigung_nennt_art_und_ende(aufbau):
+    _erklaere(aufbau, "kuendigung", weise="ordentlich", zum="2026-12-24")
+    _takt()
+    mail, = _an_anna(aufbau)
+    assert "ordentliche Kündigung" in _text(mail) and "24.12.2026" in _text(mail)
+
+
+def test_eine_gescheiterte_bestaetigung_wartet_und_kommt_dann(aufbau, monkeypatch):
+    from app.services import shop_takt_service
+
+    _erklaere(aufbau, "widerruf")
+    aufbau.mailfehler.append(OSError("weg"))
+    _takt()
+    aufbau.mailfehler.clear()
+    _takt()
+    assert _an_anna(aufbau) == [], "der Abstand ist noch nicht um"
+    monkeypatch.setattr(shop_takt_service, "ABSTAND_BESTAETIGUNG", timedelta(0))
+    _takt()
+    assert len(_an_anna(aufbau)) == 1
+
+
+def test_die_kopie_der_erklaerung_geht_mit_der_seite(aufbau):
+    from app.db.session import SessionLocal
+    from app.models.shop_erklaerung import ShopErklaerung
+
+    _erklaere(aufbau, "widerruf")
+    _takt()
+    with aufbau.engine.begin() as verbindung:
+        verbindung.exec_driver_sql("DELETE FROM vertragserklaerungen")
+    _takt()
+    with SessionLocal() as db:
+        assert db.get(ShopErklaerung, (NUMMER, "widerruf")) is None
+
+
+def test_ein_widerruf_wird_auch_bei_ausgeschaltetem_takt_bestaetigt(aufbau):
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    with SessionLocal() as db:
+        shop_service.setze_takt(db, False)
+    _erklaere(aufbau, "widerruf")
+    _takt()
+    assert len(_an_anna(aufbau)) == 1

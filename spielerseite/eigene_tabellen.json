@@ -33,6 +33,15 @@
     "mitglieder_spiegel": {
       "schreiber": "manager",
       "spalten": ["spieler", "stufe", "bis"]
+    },
+    "vertragserklaerungen": {
+      "schreiber": "seite",
+      "manager_liest": true,
+      "spalten": ["nummer", "art", "weise", "grund", "zum", "name", "mail", "eingegangen_am"]
+    },
+    "impressum": {
+      "schreiber": "manager",
+      "spalten": ["schluessel", "inhalt", "geaendert_am"]
     }
   }
 }

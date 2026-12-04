@@ -44,7 +44,7 @@ MANAGER_START = WURZEL / "scripts" / "run_prod.ps1"
 CADDY = WURZEL / "deploy" / "Caddyfile"
 DOKU = WURZEL / "docs" / "reverse_proxy_setup.md"
 HINWEIS = WURZEL / "deploy" / "bluemap" / "freimarken-hinweis.js"
-IMPRESSUM = "https://friedrich-dietrich.de/impressum.html"
+IMPRESSUM = "/impressum"
 
 NEUE_PS1 = [BAUSTEINE, EINRICHTEN, STARTER, STEUERUNG, INSTALLATION, BEREITSTELLEN]
 GEAENDERTE_PS1 = [UPDATE]
@@ -1366,7 +1366,7 @@ def test_hinweisleiste_der_karte():
                  "createElement(\"link", "createElement(\"img", "createElement(\"iframe"):
         assert wort.lower() not in code.lower(), wort
     # Keine Adresse ausser der des Impressums - auch keine ohne Schema (//host/...).
-    assert re.findall(r"(?:[A-Za-z][A-Za-z0-9+.-]*:)?//[^\s\"'`)]+", code) == [IMPRESSUM]
+    assert re.findall(r"(?:[A-Za-z][A-Za-z0-9+.-]*:)?//[^\s\"'`)]+", code) == []
 
 
 def test_neue_ps1_dateien_sind_ascii_mit_lf():

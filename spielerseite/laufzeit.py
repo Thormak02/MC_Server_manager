@@ -36,6 +36,9 @@ class Laufzeit:
     # uvicorn ohne --workers). Nach einem Neustart gilt eine offene Übersicht nicht mehr.
     schluessel: bytes
     bremse: Bremse
+    # Für Widerruf und Kündigung eine eigene, nur je Adresse: Ein Schwall falscher Codes darf
+    # sie nicht für alle sperren (Paragraf 356a und 312k BGB: ständig verfügbar).
+    vertragsbremse: Bremse
     sitzungen: Sitzungen
     vorlagen: Jinja2Templates
     oeffentlich: Zwischenspeicher

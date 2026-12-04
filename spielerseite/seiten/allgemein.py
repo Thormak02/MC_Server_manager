@@ -25,7 +25,7 @@ from typing import Any
 
 from fastapi import APIRouter
 from starlette.requests import Request
-from starlette.responses import HTMLResponse
+from starlette.responses import HTMLResponse, RedirectResponse, Response
 
 from spielerseite import aufraeumen, bremse
 from spielerseite.anzeige import zahl
@@ -33,6 +33,7 @@ from spielerseite.darstellung import zeige
 from spielerseite.datenbank import DatenFehler
 from spielerseite.einstellungen import Einstellungen
 from spielerseite.laufzeit import von
+from spielerseite.rechtstexte import bloecke
 from spielerseite.ueberblick import lies_kennzahlen
 
 log = logging.getLogger("spielerseite.start")
@@ -58,6 +59,34 @@ def datenschutz(request: Request) -> HTMLResponse:
     einstellungen = von(request).einstellungen
     return zeige(request, "datenschutz.html", titel="Datenschutz",
                  adresse=einstellungen.adresse, **fristen(einstellungen))
+
+
+EIGEN_IMPRESSUM = "SELECT inhalt FROM impressum WHERE schluessel = 'seite'"
+
+
+@router.get("/impressum", response_class=HTMLResponse)
+def impressum(request: Request) -> Response:
+    """Der Text aus dem Manager. Ohne ihn - oder ohne Datenbank - das der Hauptseite."""
+    laufzeit = von(request)
+    try:
+        zeilen = laufzeit.oeffentlich.frage_eigen(EIGEN_IMPRESSUM, {}, grenze=1)
+    except DatenFehler as fehler:
+        log.warning("Impressum nicht lesbar: %s", fehler.genauer)
+        zeilen = []
+    inhalt = str(zeilen[0]["inhalt"]).strip() if zeilen else ""
+    if not inhalt:
+        return RedirectResponse(laufzeit.einstellungen.impressum, status_code=302)
+    return zeige(request, "impressum.html", titel="Impressum", bloecke=bloecke(inhalt, {}))
+
+
+@router.get("/datenschutz/spielserver", response_class=HTMLResponse)
+def datenschutz_spielserver(request: Request) -> HTMLResponse:
+    return zeige(request, "datenschutz_spielserver.html", titel="Datenschutz auf dem Server")
+
+
+@router.get("/regeln", response_class=HTMLResponse)
+def regeln(request: Request) -> HTMLResponse:
+    return zeige(request, "regeln.html", titel="Nutzungsregeln")
 
 
 def _menge(wert: int, einzahl: str, mehrzahl: str) -> str:

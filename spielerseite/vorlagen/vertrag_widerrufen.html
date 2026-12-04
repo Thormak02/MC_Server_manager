@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{# Paragraf 356a BGB. Die Wörter "Vertrag widerrufen" und "Widerruf bestätigen" gibt das Gesetz
+   vor. Erst prüfen lassen, dann absenden - zwei Schritte, beide ohne Anmeldung. #}
+{% block inhalt %}
+<section class="blatt schmal">
+  <h1>Vertrag widerrufen</h1>
+  {% if absage %}
+  <p class="hinweis warnung" role="alert">{{ absage }}</p>
+  {% endif %}
+  {% if pruefen %}
+  <p>Hiermit widerrufst du den Vertrag zu dieser Bestellung:</p>
+  <ul>
+    <li>Bestellnummer: <strong>{{ pruefen.nummer }}</strong></li>
+    <li>Name: {{ pruefen.name }}</li>
+    <li>Eingangsbestätigung an: {{ pruefen.mail }}</li>
+  </ul>
+  <form method="post" action="/vertrag/widerrufen/bestaetigen" class="bestellformular">
+    <input type="hidden" name="name" value="{{ pruefen.name }}">
+    <input type="hidden" name="nummer" value="{{ pruefen.nummer }}">
+    <input type="hidden" name="mail" value="{{ pruefen.mail }}">
+    <button type="submit">Widerruf bestätigen</button>
+  </form>
+  <p><a href="/vertrag/widerrufen">Angaben ändern</a></p>
+  {% else %}
+  <p>Hier widerrufst du eine Bestellung aus dem Shop. Wann das geht, steht in der
+    <a href="/widerruf">Widerrufsbelehrung</a>.</p>
+  <form method="post" action="/vertrag/widerrufen" class="bestellformular">
+    <label for="name">Dein Name</label>
+    <input id="name" name="name" type="text" maxlength="80" autocomplete="name"
+           value="{{ werte.name }}" required>
+    <label for="nummer">Bestellnummer (steht in jeder Mail zur Bestellung)</label>
+    <input id="nummer" name="nummer" type="text" maxlength="16" autocomplete="off"
+           autocapitalize="characters" spellcheck="false" placeholder="FM-XXXXXXXX"
+           value="{{ werte.nummer }}" required>
+    <label for="mail">Mailadresse für die Eingangsbestätigung</label>
+    <input id="mail" name="mail" type="email" maxlength="254" autocomplete="email"
+           value="{{ werte.mail }}" required>
+    <button type="submit">Weiter</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -149,10 +149,11 @@ def test_eine_veraenderte_fassung_gilt_nicht(tmp_path, monkeypatch, verderben):
 
 
 def test_freigegeben_ist_genau_die_fassung_vom_30_11_2026():
-    """Vertrag 7: Freigegeben ist genau die Fassung 2026-11-30, und sie gilt mit den echten
+    """Vertrag 7: Freigegeben sind genau diese Fassungen, und sie gelten mit den echten
     Dateien. Eine weitere Freigabe ändert diese Probe."""
-    assert set(RT.FREIGEGEBEN) == {"2026-11-30"}
-    assert RT.fassung_gilt("2026-11-30", Path(RT.__file__).resolve().parent / "recht")
+    assert set(RT.FREIGEGEBEN) == {"2026-11-30", "2026-12-04"}
+    for fassung in RT.FREIGEGEBEN:
+        assert RT.fassung_gilt(fassung, Path(RT.__file__).resolve().parent / "recht")
 
 
 def test_entwurf_und_ausbruch_gelten_nie_auch_mit_tafel(tmp_path, monkeypatch):
@@ -1648,8 +1649,10 @@ def test_tabellenliste_ist_das_schema():
     tabellen = ET.lade()
     assert {name: list(t.spalten) for name, t in tabellen.items()} == eigen.spalten
     assert {name for name, t in tabellen.items() if t.schreiber == "seite"} == {
-        "schema_stand", "sitzungen", "eingeloeste_codes", "bestellungen"}
-    assert [name for name, t in tabellen.items() if t.manager_liest] == ["bestellungen"]
+        "schema_stand", "sitzungen", "eingeloeste_codes", "bestellungen",
+        "vertragserklaerungen"}
+    assert [name for name, t in tabellen.items() if t.manager_liest] == [
+        "bestellungen", "vertragserklaerungen"]
     # Jede Tabelle hat einen Schritt, und kein Schritt legt eine fremde an.
     angelegt = {re.match(r"CREATE TABLE IF NOT EXISTS ([a-z_]+)", s).group(1)
                 for s in (schema.STAND_ANLEGEN, *schema.SCHRITTE)}
@@ -1663,11 +1666,13 @@ def test_rechte_je_konto_von_hand():
                       "shop_einstellungen": ("SELECT", "CREATE"),
                       "shop_sortiment": ("SELECT", "CREATE"), "bestellungen": voll,
                       "bestellstand": ("SELECT", "CREATE"),
-                      "mitglieder_spiegel": ("SELECT", "CREATE")}
+                      "mitglieder_spiegel": ("SELECT", "CREATE"),
+                      "vertragserklaerungen": voll, "impressum": ("SELECT", "CREATE")}
     schreiben = ("SELECT", "INSERT", "UPDATE", "DELETE")
     assert ET.rechte(ET.lade(), "manager") == {
         "shop_einstellungen": schreiben, "shop_sortiment": schreiben,
-        "bestellungen": ("SELECT",), "bestellstand": schreiben, "mitglieder_spiegel": schreiben}
+        "bestellungen": ("SELECT",), "bestellstand": schreiben, "mitglieder_spiegel": schreiben,
+        "vertragserklaerungen": ("SELECT",), "impressum": schreiben}
 
 
 def test_tabellenliste_ist_einfaches_json_fuer_powershell():

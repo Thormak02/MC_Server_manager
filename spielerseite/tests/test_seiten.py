@@ -498,23 +498,35 @@ def test_navigation_zeigt_verknuepfen_oder_profil():
 
 @pytest.mark.parametrize("pfad", ["/", "/datenschutz", "/verknuepfen", "/gibt-es-nicht"])
 def test_impressum_und_datenschutz_im_fuss_jeder_seite(pfad):
-    a = baue(impressum="https://impressum.probe/impressum.html")
+    a = baue()
     html = a.client.get(pfad).text
     fuss = html.split('<footer class="fuss">')[1]
-    assert 'href="https://impressum.probe/impressum.html">Impressum</a>' in fuss
+    assert 'href="/impressum">Impressum</a>' in fuss
     assert 'href="/datenschutz">Datenschutz</a>' in fuss
+
+
+def test_impressum_aus_dem_manager_sonst_das_der_hauptseite():
+    a = baue(impressum="https://impressum.probe/i.html")
+    antwort = a.client.get("/impressum")
+    assert (antwort.status_code, antwort.headers["location"]) == (
+        302, "https://impressum.probe/i.html")
+    a.quelle.eigen.lege("impressum", dict(schluessel="seite", geaendert_am=naiv(a.uhr()),
+                                          inhalt="## Angaben\n\nProbe <b>GmbH</b>\nWeg Eins"))
+    a.uhr.vor(hours=1)      # über die Frist des Zwischenspeichers
+    html = a.client.get("/impressum").text
+    assert "<h2>Angaben</h2>" in html and "Probe &lt;b&gt;GmbH&lt;/b&gt;\nWeg Eins" in html
 
 
 def test_datenschutz_nennt_was_die_seite_tut():
     a = baue(sitzung_leerlauf_tage=9, sitzung_hoechstdauer_tage=33, codes_aufbewahren_tage=4,
-             bremse_fenster_sekunden=1200, impressum="https://impressum.probe/i.html")
+             bremse_fenster_sekunden=1200)
     html = a.client.get("/datenschutz").text
     text = " ".join(re.sub(r"<[^>]+>", " ", html).split())
-    for stelle in ("Stand: 03.12.2026", "fm_sitzung", "Art. 15", "Art. 21", "Niedersachsen",
+    for stelle in ("Stand: 04.12.2026", "fm_sitzung", "Art. 15", "Art. 21", "Niedersachsen",
                    "BlueMap", "Positionen der gerade eingeloggten Spieler", "Arbeitsspeicher",
                    "Keine Zugriffsprotokolle", "Cloudflare", "nicht über Cloudflare",
                    "Bannliste mit Spielername, Grund und Zeitraum", "Teamliste",
                    "Städteverzeichnis", "keine fremden Schriften oder Skripte",
                    "nach 9 Tagen ohne Nutzung", "nach 33 Tagen", "4 Tage", "20 Minuten"):
         assert stelle in text, stelle
-    assert 'href="https://impressum.probe/i.html"' in html
+    assert 'href="/impressum"' in html

@@ -14,7 +14,7 @@ ist damit keine freigegebene mehr. Den Namen trägt der Manager in ``shop_einste
 ein; verglichen wird er hier mit der Tafel - nicht bloß auf "nicht leer" geprüft (Notiz
 zustimmung-braucht-eine-fassung).
 
-FREIGEGEBEN seit dem 30.11.2026: die Fassung ``2026-11-30``. Gelten tut sie erst, wenn der
+FREIGEGEBEN seit dem 04.12.2026: die Fassung ``2026-12-04``. Gelten tut sie erst, wenn der
 Manager sie in ``shop_einstellungen`` einträgt; bis dahin zeigen die Seiten den Entwurf mit
 dem Banner "Entwurf – nicht in Kraft", und der Shop bleibt zu. Eine weitere Freigabe ist
 ein neuer Ordner UND ein neuer Eintrag in ``recht/freigaben.json``, je Datei mit ihrem

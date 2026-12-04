@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{# Der Text kommt aus dem Manager (Shop, Impressum) - Name und Anschrift stehen nie im Repo. #}
+{% block inhalt %}
+<article class="blatt text rechtstext">
+  <h1>Impressum</h1>
+  {% for b in bloecke %}
+  {% if b.art == "ueberschrift" %}
+  <h2>{{ b.zeilen[0] }}</h2>
+  {% elif b.art == "liste" %}
+  <ul>
+    {% for z in b.zeilen %}
+    <li>{{ z }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="zeilen">{{ b.zeilen|join("\n") }}</p>
+  {% endif %}
+  {% endfor %}
+</article>
+{% endblock %}

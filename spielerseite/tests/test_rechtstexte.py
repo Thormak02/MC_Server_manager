@@ -319,7 +319,7 @@ def test_die_tafel_ist_die_datei_neben_den_texten():
     Manager. Sie liegt fest im Repo und zieht nicht mit FMS_RECHT_ORDNER um."""
     assert RT.PFAD_FREIGABEN == ECHTER_ORDNER / "freigaben.json"
     assert RT.FREIGEGEBEN == RT.lies_freigaben(ECHTER_ORDNER / "freigaben.json")
-    assert set(RT.FREIGEGEBEN) == {"2026-11-30"}
+    assert set(RT.FREIGEGEBEN) == {"2026-11-30", "2026-12-04"}
 
 
 def test_eine_fehlende_oder_verdorbene_tafel_gibt_keine_fassung_frei(tmp_path):

@@ -2063,12 +2063,12 @@ def test_shop_abschnitt_steht_hinten_und_nennt_was_der_vertrag_verlangt():
     # Die zwei Sätze, die mit dem Shop falsch geworden wären, sind berichtigt.
     assert "keine Mailadresse." not in abschnitte[2]
     assert ("Die Seite verlangt kein Passwort. Eine Mailadresse verlangt sie nur, wenn Sie im "
-            "Shop bestellen (Abschnitt 14).") in abschnitte[2]
+            "Shop bestellen oder einen Vertrag widerrufen oder kündigen (Abschnitt 14).") in abschnitte[2]
     assert not abschnitte[9].startswith("Empfänger und Drittländer Die Seite gibt keine Daten")
     # Das Abzeichen steht auch bei den öffentlichen Listen und im Profil.
     assert "das Abzeichen einer laufenden Mitgliedschaft (Abschnitt 14)" in abschnitte[6]
     assert "Shop und Bestellungen: wie in Abschnitt 14 beschrieben." in abschnitte[8]
-    assert "Stand: 03.12.2026" in _text(_seite())
+    assert "Stand: 04.12.2026" in _text(_seite())
 
 
 def test_beim_geschenk_traegt_lit_f_mit_widerspruch():

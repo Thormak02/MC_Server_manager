@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session
 
 from app.models.app_setting import AppSetting
 from app.models.shop_bestellung import ShopBestellung
+from app.models.shop_erklaerung import ShopErklaerung
 from app.services import spielerseite_db_service as sdb
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -537,6 +538,26 @@ def speichere_shop_einstellungen(werte: dict[str, Any]) -> dict[str, Any]:
     return gepruefte
 
 
+IMPRESSUM_HOECHSTENS = 4000
+
+
+def lies_impressum() -> str:
+    """Der Text, den die Spielerseite unter /impressum zeigt - "" ohne einen."""
+    zeilen = sdb.lies("SELECT inhalt FROM impressum WHERE schluessel = 'seite'", grenze=1)
+    return str(zeilen[0]["inhalt"]) if zeilen else ""
+
+
+def speichere_impressum(text: str) -> None:
+    sauber = "\n".join(zeile.rstrip() for zeile in str(text or "").splitlines()).strip()
+    if len(sauber) > IMPRESSUM_HOECHSTENS:
+        raise ShopFehler("Das Impressum hat hoechstens " + str(IMPRESSUM_HOECHSTENS)
+                         + " Zeichen.")
+    sdb.schreibe_alle([
+        ("DELETE FROM impressum WHERE schluessel = 'seite'", {}),
+        ("INSERT INTO impressum (schluessel, inhalt, geaendert_am) VALUES "
+         "('seite', :inhalt, :jetzt)", {"inhalt": sauber, "jetzt": sdb.fuer_datenbank()})])
+
+
 def setze_postfach_bereit(bereit: bool) -> tuple[bool, str]:
     """``postfach_bereit`` setzen - nach einer angekommenen Testmail oder einer Aenderung."""
     try:
@@ -868,6 +889,12 @@ def zaehle_offene(db: Session) -> int:
     return int(db.scalar(select(func.count()).select_from(ShopBestellung).where(
         ShopBestellung.storniert_am.is_(None),
         ShopBestellung.freigeschaltet_am.is_(None))) or 0)
+
+
+def liste_erklaerungen(db: Session, grenze: int = 50) -> list[ShopErklaerung]:
+    """Widerrufe und Kuendigungen fuer /bestellungen, die neuesten zuerst."""
+    return list(db.scalars(select(ShopErklaerung).order_by(
+        ShopErklaerung.eingegangen_am.desc()).limit(grenze)))
 
 
 def liste_belege(db: Session, *, nur_offene: bool = False,

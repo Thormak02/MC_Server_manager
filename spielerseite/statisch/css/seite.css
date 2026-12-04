@@ -395,7 +395,8 @@ h1 .abzeichen { font-size: 0.9rem; }
 .sortiment .artikel h2 { margin-bottom: 0.2em; }
 .sortiment .wert { font-size: 1.25rem; font-weight: 700; color: var(--gold-text); }
 .bestellformular label { display: block; font-weight: 700; margin: 0.9rem 0 0.3rem; }
-.bestellformular input[type="text"], .bestellformular input[type="email"] {
+.bestellformular input[type="text"], .bestellformular input[type="email"],
+.bestellformular input[type="date"], .bestellformular select {
   width: 100%;
   max-width: 26rem;
   font: inherit;
@@ -405,7 +406,7 @@ h1 .abzeichen { font-size: 0.9rem; }
   background: var(--flaeche);
   color: inherit;
 }
-.bestellformular button { margin-top: 1rem; }
+.bestellformular button { display: block; margin-top: 1rem; }
 .kaestchen { border: 1px solid var(--rand); border-radius: var(--rundung); padding: 0.6rem 0.9rem; }
 .kaestchen label { font-weight: 400; display: flex; gap: 0.6rem; align-items: flex-start; }
 .kaestchen input { margin-top: 0.3rem; flex: none; }
@@ -429,7 +430,13 @@ h1 .abzeichen { font-size: 0.9rem; }
   font-size: 0.9rem;
 }
 .fuss-innen { max-width: var(--breite); margin: 0 auto; padding: 1.1rem 1rem 1.4rem; }
-.fuss-verweise { display: flex; gap: 1.2rem; margin-bottom: 0.5rem; font-weight: 700; }
+.fuss-verweise { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin-bottom: 0.5rem; font-weight: 700; }
+.fuss-verweise .pflicht {
+  border: 1px solid currentColor;
+  border-radius: var(--rundung);
+  padding: 0 0.5rem;
+  text-decoration: none;
+}
 .fuss p { margin: 0; }
 
 @media (max-width: 40rem) {

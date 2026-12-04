@@ -47,6 +47,11 @@ SCHEMA_SEITE = (
     " bezahlt_am TEXT NULL, freigeschaltet_am TEXT NULL, geaendert_am TEXT NOT NULL)",
     "CREATE TABLE mitglieder_spiegel (spieler TEXT NOT NULL PRIMARY KEY,"
     " stufe TEXT NOT NULL, bis TEXT NOT NULL)",
+    "CREATE TABLE vertragserklaerungen (nummer TEXT NOT NULL, art TEXT NOT NULL,"
+    " weise TEXT NOT NULL, grund TEXT NOT NULL, zum TEXT NOT NULL, name TEXT NOT NULL,"
+    " mail TEXT NOT NULL, eingegangen_am TEXT NOT NULL, PRIMARY KEY (nummer, art))",
+    "CREATE TABLE impressum (schluessel TEXT NOT NULL PRIMARY KEY, inhalt TEXT NOT NULL,"
+    " geaendert_am TEXT NOT NULL)",
 )
 
 SCHEMA_PLUGIN = (

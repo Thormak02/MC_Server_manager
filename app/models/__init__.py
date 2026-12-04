@@ -14,6 +14,7 @@ from app.models.server_modpack_state import ServerModpackState
 from app.models.server_permission import ServerPermission
 from app.models.server_template import ServerTemplate
 from app.models.shop_bestellung import ShopBestellung
+from app.models.shop_erklaerung import ShopErklaerung
 from app.models.user import User
 
 __all__ = [
@@ -34,4 +35,5 @@ __all__ = [
     "PlatformSetting",
     "SecurityEvent",
     "ShopBestellung",
+    "ShopErklaerung",
 ]

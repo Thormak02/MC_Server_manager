@@ -155,6 +155,30 @@ SCHRITTE: tuple[str, ...] = (
       PRIMARY KEY (spieler)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """.strip(),
+    # Schritt 8: Widerrufe und Kündigungen (vertrag.py). Schreiber: die Seite; der Manager
+    # liest sie und bestätigt den Eingang. Je Bestellung und Art höchstens eine.
+    """
+    CREATE TABLE IF NOT EXISTS vertragserklaerungen (
+      nummer         VARCHAR(16)  NOT NULL,
+      art            VARCHAR(16)  NOT NULL,
+      weise          VARCHAR(20)  NOT NULL,
+      grund          VARCHAR(300) NOT NULL,
+      zum            VARCHAR(10)  NOT NULL,
+      name           VARCHAR(80)  NOT NULL,
+      mail           VARCHAR(254) NOT NULL,
+      eingegangen_am DATETIME(3)  NOT NULL,
+      PRIMARY KEY (nummer, art)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 9: das Impressum, eine Zeile (schluessel = 'seite'). Schreiber: der Manager.
+    """
+    CREATE TABLE IF NOT EXISTS impressum (
+      schluessel   VARCHAR(16)   NOT NULL,
+      inhalt       VARCHAR(4000) NOT NULL,
+      geaendert_am DATETIME(3)   NOT NULL,
+      PRIMARY KEY (schluessel)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
 )
 
 

@@ -48,7 +48,7 @@ def zeige(request: Request, vorlage: str, *, status_code: int = 200,
     einstellungen = laufzeit.einstellungen
     kontext: dict[str, Any] = {
         "seitenname": einstellungen.seitenname,
-        "impressum": einstellungen.impressum,
+        "impressum": "/impressum",
         "angemeldet": bool(request.cookies.get(COOKIE)),
         "pfad": request.url.path,
         "titel": "",

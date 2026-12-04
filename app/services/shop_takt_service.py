@@ -4,7 +4,7 @@ AB WERK AUS (``shop.takt_an`` in app_settings). Er spricht mit einem Postfach, m
 und mit der Serverkonsole; eingeschaltet wird er auf der Seite /shop, wenn das alles
 eingerichtet ist. Die Proben haben dazu ein Netz in tests/conftest.py.
 
-EIN LAUF, SECHS SCHRITTE, jeder fuer sich in try/except - ein gestoerter Schritt nimmt
+EIN LAUF, SIEBEN SCHRITTE, jeder fuer sich in try/except - ein gestoerter Schritt nimmt
 die anderen nicht mit, und ein Fehler beendet nie den Takt:
 
 1. Einrichten: Zeile 'shop' und Werksvorgabe, wenn das Sortiment leer ist.
@@ -12,14 +12,17 @@ die anderen nicht mit, und ein Fehler beendet nie den Takt:
    Manager und den Stand 'eingegangen'.
 3. Melden: Eingangsmail an den Kaeufer (KEINE Annahme) und Meldung an den Betreiber;
    nach einem Storno die Mail 'storniert' an den Kaeufer.
-4. Bezahlte: ZUERST die Vertragsbestaetigung mit den Rechtstexten der Fassung; NUR wenn
+4. Erklaerungen: Widerruf und Kuendigung von der Seite - Eingang bestaetigen, Betreiber
+   benachrichtigen, eine noch nicht freigeschaltete widerrufene Bestellung anhalten.
+5. Bezahlte: ZUERST die Vertragsbestaetigung mit den Rechtstexten der Fassung; NUR wenn
    sie hinaus ist, freischalten; danach Stand 'freigeschaltet' und die Mail dazu.
-5. Spiegeln: Bestellstand und Mitgliederspiegel der Seite nach dem Stand der Belege.
-6. Aufraeumen: stornierte Belege nach ihrer Frist - oder schon, wenn die Seite ihre
+6. Spiegeln: Bestellstand und Mitgliederspiegel der Seite nach dem Stand der Belege.
+7. Aufraeumen: stornierte Belege nach ihrer Frist - oder schon, wenn die Seite ihre
    Zeile geloescht hat.
 
-AUSGESCHALTET LAEUFT NUR SCHRITT 6, und nur, solange es stornierte, nie bezahlte Belege
-gibt: Er loescht nur, gesendet und freigeschaltet wird nichts - die Datenschutzerklaerung
+AUSGESCHALTET LAUFEN NUR SCHRITT 4, sobald es eine Bestellung gibt (den Eingang eines
+Widerrufs zu bestaetigen ist Pflicht), und SCHRITT 7, solange es stornierte, nie bezahlte
+Belege gibt. Schritt 7 loescht nur, freigeschaltet wird nichts - die Datenschutzerklaerung
 der Seite sagt die Frist fuer die Kopie zu, gleich ob der Takt laeuft. Ein Storno aus der
 Zeit, in der der Takt aus war, bleibt dabei stehen, bis er wieder laeuft: Die eigene Frist
 wartet auf die Stornomail, und auf der Seite steht es nicht als "storniert", also loescht
@@ -58,6 +61,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models.shop_bestellung import ShopBestellung
+from app.models.shop_erklaerung import ShopErklaerung
 from app.services import shop_service as shop
 from app.services import spielerseite_db_service as sdb
 
@@ -75,6 +79,11 @@ GRENZE_VERSUCHE = 3
 ABSTAND_STORNOMAIL = timedelta(hours=1)
 
 # Ab wann der Zwischenwert fuer das Menue als veraltet gilt.
+# Nach einer gescheiterten Bestaetigung eines Widerrufs oder einer Kuendigung wartet der Takt
+# so lange; nach der Frist gibt er auf (die Liste der Bestellungen zeigt es).
+ABSTAND_BESTAETIGUNG = timedelta(minutes=10)
+BESTAETIGEN_HOECHSTENS = timedelta(days=3)
+
 ZWISCHENWERT_GILT = timedelta(minutes=5)
 
 HERKUNFT = "PayPal (Shop)"
@@ -158,6 +167,12 @@ def takt() -> dict[str, Any]:
         with SessionLocal() as db:
             if not shop.takt_an(db):
                 _setze_zwischenwert(None)
+                if db.scalars(select(ShopBestellung.nummer).limit(1)).first() is not None:
+                    try:
+                        _bearbeite_erklaerungen(db, {}, bericht)
+                    except Exception as fehler:  # noqa: BLE001 - wie im Lauf
+                        db.rollback()
+                        bericht["fehler"].append("erklaerungen: " + _satz(fehler))
                 if _gibt_aufzuraeumen(db):
                     try:
                         _raeume_auf(db, {}, bericht)
@@ -171,6 +186,7 @@ def takt() -> dict[str, Any]:
                                   ("einlesen", _lies_neue),
                                   ("melden", _melde_neue),
                                   ("storno", _melde_stornierte),
+                                  ("erklaerungen", _bearbeite_erklaerungen),
                                   ("bezahlte", _bearbeite_bezahlte),
                                   ("spiegeln", _spiegle_stand),
                                   ("mitglieder", _spiegle_mitglieder),
@@ -515,7 +531,98 @@ def _vermerke_stornomail(db: Session, beleg: ShopBestellung, satz: str) -> None:
     _vermerke(db, beleg, VORSATZ_STORNOMAIL + satz + (_DAVOR + davor if davor else ""))
 
 
-# ----------------------------------------------------------------- 4. Bezahlte
+# ----------------------------------------------------------------- 4. Erklaerungen
+
+_SPALTEN_ERKLAERUNG = ("nummer", "art", "weise", "grund", "zum", "name", "mail",
+                       "eingegangen_am")
+WIDERRUFEN = "Widerrufen - bitte stornieren oder erstatten."
+
+
+def _bearbeite_erklaerungen(db: Session, kontext: dict[str, Any],
+                            bericht: dict[str, Any]) -> None:
+    """Widerrufe und Kuendigungen der Seite (Paragraf 356a und 312k BGB).
+
+    Der Eingang wird bestaetigt, abgewickelt wird von Hand. Nur eines tut der Takt selbst:
+    Eine widerrufene Bestellung, die noch nicht freigeschaltet ist, haelt er an - im selben
+    Zug, der die Erklaerung uebernimmt.
+    """
+    from app.services import meldung_service
+
+    for zeile in sdb.lies("SELECT " + ", ".join(_SPALTEN_ERKLAERUNG)
+                          + " FROM vertragserklaerungen ORDER BY eingegangen_am DESC",
+                          grenze=200):
+        schluessel = (str(zeile["nummer"]), str(zeile["art"]))
+        if db.get(ShopErklaerung, schluessel) is not None:
+            continue
+        werte = {name: str(zeile.get(name) or "") for name in _SPALTEN_ERKLAERUNG[:-1]}
+        db.add(ShopErklaerung(**werte, eingegangen_am=sdb.als_zeit(zeile["eingegangen_am"])
+                              or _jetzt()))
+        beleg = db.get(ShopBestellung, schluessel[0])
+        if (beleg is not None and schluessel[1] == "widerruf" and beleg.storniert_am is None
+                and beleg.freigeschaltet_am is None):
+            beleg.fehlversuche = GRENZE_VERSUCHE
+            beleg.letzter_fehler = WIDERRUFEN
+        db.commit()
+
+    jetzt = _jetzt()
+    offene = list(db.scalars(select(ShopErklaerung).where(
+        ShopErklaerung.gemeldet_am.is_(None)
+        | (ShopErklaerung.bestaetigt_am.is_(None)
+           & (ShopErklaerung.eingegangen_am > jetzt - BESTAETIGEN_HOECHSTENS)
+           & (ShopErklaerung.fehlversuch_am.is_(None)
+              | (ShopErklaerung.fehlversuch_am <= jetzt - ABSTAND_BESTAETIGUNG))),
+    ).order_by(ShopErklaerung.eingegangen_am).limit(50)))
+    if not offene:
+        return
+    texte = shop.mailtexte()
+    einstellungen = _einstellungen(kontext)
+    for erklaerung in offene:
+        nur = {"nummer": erklaerung.nummer}
+        if erklaerung.gemeldet_am is None:
+            meldung = (texte.get("meldung") or {}).get(erklaerung.art) or {}
+            ok, _ = meldung_service.melde(shop.setze_ein(meldung.get("titel") or "", nur),
+                                          shop.setze_ein(meldung.get("text") or "", nur), db=db)
+            if ok:
+                erklaerung.gemeldet_am = jetzt
+                db.commit()
+        if erklaerung.bestaetigt_am is None:
+            abschnitt = texte.get("eingang_" + erklaerung.art) or {}
+            eingang = _utc(erklaerung.eingegangen_am).astimezone()
+            werte = {
+                **nur, "name": erklaerung.name, "grund": erklaerung.grund or "-",
+                "weise": str((texte.get("kuendigung_weisen") or {}).get(erklaerung.weise) or ""),
+                "zum": _tag(erklaerung.zum) or eingang.strftime("%d.%m.%Y"),
+                "eingang": eingang.strftime("%d.%m.%Y um %H:%M Uhr"),
+                "betreiber_name": str(einstellungen.get("betreiber_name") or "")}
+            ok, _ = meldung_service.sende_mail(
+                db, erklaerung.mail, shop.setze_ein(abschnitt.get("betreff") or "", werte),
+                shop.setze_ein(_ohne_leere_zeilen(abschnitt.get("text") or "", werte), werte),
+                antwort_an=str(einstellungen.get("betreiber_mail") or ""))
+            if ok:
+                erklaerung.bestaetigt_am = jetzt
+            else:
+                erklaerung.fehlversuch_am = jetzt
+            db.commit()
+
+
+def _tag(text: str) -> str:
+    """JJJJ-MM-TT als TT.MM.JJJJ - "" bei allem anderen."""
+    teile = str(text or "").split("-")
+    return ".".join(reversed(teile)) if len(teile) == 3 else ""
+
+
+def _raeume_erklaerungen(db: Session) -> None:
+    """Die Kopie geht, wenn es weder die Bestellung noch die Erklaerung der Seite mehr gibt."""
+    ohne_beleg = set(db.scalars(select(ShopErklaerung.nummer).where(
+        ShopErklaerung.nummer.not_in(select(ShopBestellung.nummer)))))
+    for nummer in ohne_beleg:
+        if not sdb.lies("SELECT nummer FROM vertragserklaerungen WHERE nummer = :nummer",
+                        {"nummer": nummer}, grenze=1):
+            db.execute(delete(ShopErklaerung).where(ShopErklaerung.nummer == nummer))
+            db.commit()
+
+
+# ----------------------------------------------------------------- 5. Bezahlte
 
 def _bearbeite_bezahlte(db: Session, kontext: dict[str, Any],
                         bericht: dict[str, Any]) -> None:
@@ -1351,6 +1458,7 @@ def _raeume_auf(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -
     ).execution_options(synchronize_session="fetch"))
     db.commit()
     _raeume_von_der_seite_geloeschte(db)
+    _raeume_erklaerungen(db)
     sdb.schreibe("DELETE FROM bestellstand WHERE zustand = 'storniert' AND nummer NOT IN "
                  "(SELECT nummer FROM bestellungen)")
 

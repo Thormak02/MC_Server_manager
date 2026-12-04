@@ -11,7 +11,8 @@ keiner, bliebe alles stehen - länger, als die Datenschutzerklärung zusagt.
   die abgelaufenen Sitzungen (``Sitzungen.raeume_auf``: Leerlauf ODER Höchstdauer) und die
   Hashes eingelöster Codes nach ``FMS_CODES_AUFBEWAHREN_TAGE`` (``raeume_codes_auf``), dazu
   die nie bezahlten Bestellungen, die länger als ``FMS_STORNIERTE_LOESCHEN_TAGE`` storniert
-  sind (``shop.raeume_stornierte_auf``). Eine Zeile steht also höchstens so lange über ihre
+  sind (``shop.raeume_stornierte_auf``) und mit ihnen ihre Widerrufe und Kündigungen
+  (``vertrag.raeume_verwaiste_auf``). Eine Zeile steht also höchstens so lange über ihre
   Frist hinaus in der Datenbank.
 
 Das ist der EINZIGE Weg dieser Fristen: Das Anlegen einer Sitzung und das Einlösen eines
@@ -36,12 +37,13 @@ from spielerseite.datenbank import DatenFehler
 from spielerseite.laufzeit import Laufzeit
 from spielerseite.shop import raeume_stornierte_auf
 from spielerseite.verknuepfung import raeume_codes_auf
+from spielerseite.vertrag import raeume_verwaiste_auf
 
 log = logging.getLogger("spielerseite.aufraeumen")
 
 # Die Bremse liegt nur im Arbeitsspeicher; der Lauf kostet keine Abfrage.
 BREMSE_TAKT_SEKUNDEN = 60
-# Drei DELETE im eigenen Schema; die Fristen dort zählen in Tagen.
+# Vier DELETE im eigenen Schema; die Fristen dort zählen in Tagen.
 EIGEN_TAKT_SEKUNDEN = 3600
 
 
@@ -62,6 +64,7 @@ async def _bremse_takt(laufzeit: Laufzeit) -> None:
     while True:
         await asyncio.sleep(BREMSE_TAKT_SEKUNDEN)
         await _einmal("der Bremse", laufzeit.bremse.raeume_auf, im_faden=False)
+        await _einmal("der Vertragsbremse", laufzeit.vertragsbremse.raeume_auf, im_faden=False)
 
 
 async def _eigen_takt(laufzeit: Laufzeit) -> None:
@@ -69,11 +72,13 @@ async def _eigen_takt(laufzeit: Laufzeit) -> None:
                     laufzeit.einstellungen.codes_aufbewahren_tage)
     stornierte = partial(raeume_stornierte_auf, laufzeit.quelle, laufzeit.uhr,
                          laufzeit.einstellungen.stornierte_loeschen_tage)
+    verwaiste = partial(raeume_verwaiste_auf, laufzeit.quelle)
     while True:
         # Erst räumen, dann schlafen: der erste Lauf kommt gleich nach dem Start.
         await _einmal("der Sitzungen", laufzeit.sitzungen.raeume_auf, im_faden=True)
         await _einmal("der eingeloesten Codes", codes, im_faden=True)
         await _einmal("der stornierten Bestellungen", stornierte, im_faden=True)
+        await _einmal("der verwaisten Erklaerungen", verwaiste, im_faden=True)
         await asyncio.sleep(EIGEN_TAKT_SEKUNDEN)
 
 
