@@ -8,10 +8,10 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
- * Die Uebergabe im direkten Handel: erst die Mark beider Seiten in EINEM {@link Zug}, dann
- * die Ware.
+ * Ware gegen Mark, im direkten Handel und am Kistenshop: erst alle Zahlungen in EINEM
+ * {@link Zug}, dann die Ware.
  *
- * <p>Die Ware liegt in den Rucksaecken und laesst sich nicht zusammen mit der Datenbank
+ * <p>Die Ware liegt in Rucksaecken und Kisten und laesst sich nicht zusammen mit der Datenbank
  * festschreiben. Wechselt sie nicht, oder ist ungewiss, ob die Mark gebucht ist, bleibt ein
  * offener Fall. {@link #klaere} sieht nach und zahlt zurueck, sobald die Datenbank antwortet;
  * bis dahin nimmt diese Kasse keine weitere Mark an. Der {@link Merker} haelt den Fall ueber
@@ -43,16 +43,54 @@ public final class Handelskasse {
     public record Ausgang(Ergebnis ergebnis, Optional<UUID> ohneDeckung,
                           Optional<Throwable> fehler) { }
 
-    /** Was einer dem anderen zahlt. Die Gebuehr geht vom Empfaenger ab. */
+    /** Unter welchen Gruenden gebucht wird. */
+    public enum Sorte {
+        /** Zwei Spieler im Handelsfenster. */
+        HANDEL(Buchungsgrund.HANDEL_GEZAHLT, Buchungsgrund.HANDEL_ERHALTEN,
+                Buchungsgrund.HANDEL_GEBUEHR, Buchungsgrund.HANDEL_ERSTATTET),
+        /** Ein Kistenshop zwischen zwei Spielern. */
+        SHOP(Buchungsgrund.SHOP_GEKAUFT, Buchungsgrund.SHOP_VERKAUFT,
+                Buchungsgrund.SHOP_GEBUEHR, Buchungsgrund.SHOP_ERSTATTET),
+        /** Der Bund verkauft - das Geld bekommt niemand. */
+        BUNDSHOP(Buchungsgrund.BUNDSHOP_GEKAUFT, Buchungsgrund.SHOP_VERKAUFT,
+                Buchungsgrund.SHOP_GEBUEHR, Buchungsgrund.BUNDSHOP_ERSTATTET),
+        /** Der Bund kauft an - das Geld zahlt niemand, und es zaehlt fuer den Tagesdeckel. */
+        BUNDESMARKT(Buchungsgrund.SHOP_GEKAUFT, Buchungsgrund.BUNDESMARKT_VERKAUF,
+                Buchungsgrund.SHOP_GEBUEHR, Buchungsgrund.SHOP_ERSTATTET);
+
+        private final Buchungsgrund gezahlt;
+        private final Buchungsgrund erhalten;
+        private final Buchungsgrund gebuehr;
+        private final Buchungsgrund erstattet;
+
+        Sorte(Buchungsgrund gezahlt, Buchungsgrund erhalten, Buchungsgrund gebuehr,
+              Buchungsgrund erstattet) {
+            this.gezahlt = gezahlt;
+            this.erhalten = erhalten;
+            this.gebuehr = gebuehr;
+            this.erstattet = erstattet;
+        }
+    }
+
+    /**
+     * Was einer dem anderen zahlt. Die Gebuehr geht vom Empfaenger ab.
+     *
+     * @param von {@code null}, wenn der Bund zahlt
+     * @param an  {@code null}, wenn der Bund kassiert - eines von beiden ist ein Spieler
+     */
     public record Weg(UUID von, UUID an, long betrag, long gebuehr) {
         /** Was beim Empfaenger ankommt. */
         public long netto() {
             return betrag - gebuehr;
         }
+
+        private UUID zeuge() {
+            return von == null ? an : von;
+        }
     }
 
     /** @param vorher die neueste Buchung des ersten Zahlers, bevor gezahlt wurde */
-    public record Fall(List<Weg> wege, long vorher) {
+    public record Fall(Sorte sorte, List<Weg> wege, long vorher) {
         public Fall {
             wege = List.copyOf(wege);
             if (wege.isEmpty()) {
@@ -62,7 +100,18 @@ public final class Handelskasse {
 
         /** Alle Zahlungen stehen in EINEM Zug: Was fuer seine gilt, gilt fuer jede. */
         public UUID zeuge() {
-            return wege.getFirst().von();
+            return wege.getFirst().zeuge();
+        }
+
+        /** Woran im Buch des Zeugen zu sehen ist, dass gezahlt wurde. */
+        public Buchungsgrund zeichen() {
+            return wege.getFirst().von() == null ? sorte.erhalten : sorte.gezahlt;
+        }
+
+        /** Und woran, dass es schon zurueck ist. */
+        public Buchungsgrund gegenzeichen() {
+            return wege.getFirst().von() == null ? Buchungsgrund.HANDEL_ZURUECK
+                    : sorte.erstattet;
         }
     }
 
@@ -114,10 +163,14 @@ public final class Handelskasse {
      */
     public Ausgang handle(UUID a, long vonA, UUID b, long vonB, int prozent,
                           Runnable uebergabe) {
-        List<Weg> wege = Stream.of(
-                        new Weg(a, b, vonA, Shopregel.gebuehrAuf(vonA, prozent)),
-                        new Weg(b, a, vonB, Shopregel.gebuehrAuf(vonB, prozent)))
-                .filter(weg -> weg.betrag() > 0L).toList();
+        return handle(Sorte.HANDEL, List.of(
+                new Weg(a, b, vonA, Shopregel.gebuehrAuf(vonA, prozent)),
+                new Weg(b, a, vonB, Shopregel.gebuehrAuf(vonB, prozent))), uebergabe);
+    }
+
+    /** @param uebergabe setzt die Ware um. Wirft sie, liegt alles wie vorher */
+    public Ausgang handle(Sorte sorte, List<Weg> alle, Runnable uebergabe) {
+        List<Weg> wege = alle.stream().filter(weg -> weg.betrag() > 0L).toList();
         Fall fall = null;
         if (!wege.isEmpty()) {
             if (!klaere()) {
@@ -125,8 +178,8 @@ public final class Handelskasse {
                         "Ein frueherer Handel ist noch nicht geklaert"));
             }
             try {
-                fall = new Fall(wege, neuesteNummer(wege.getFirst().von()));
-                Optional<UUID> ohneDeckung = zug.fuehreAus(() -> zahle(wege));
+                fall = new Fall(sorte, wege, neuesteNummer(wege.getFirst().zeuge()));
+                Optional<UUID> ohneDeckung = zug.fuehreAus(() -> zahle(sorte, wege));
                 if (ohneDeckung.isPresent()) {
                     return new Ausgang(Ergebnis.NICHT_GEDECKT, ohneDeckung, Optional.empty());
                 }
@@ -156,9 +209,9 @@ public final class Handelskasse {
         gemerkt = gemerkt || merker.merke(offen);
         try {
             if (istGezahlt(offen)) {
-                List<Weg> wege = offen.wege();
+                Fall fall = offen;
                 zug.fuehreAus(() -> {
-                    fehlt = zahleZurueck(wege);
+                    fehlt = zahleZurueck(fall);
                     return null;
                 });
             }
@@ -205,29 +258,39 @@ public final class Handelskasse {
     }
 
     /** @return wem die Mark fehlt; dann ist nichts geschrieben */
-    private Optional<UUID> zahle(List<Weg> wege) {
+    private Optional<UUID> zahle(Sorte sorte, List<Weg> wege) {
         for (Weg weg : wege) {
-            if (kasse.guthaben(weg.von()) < weg.betrag()) {
+            if (weg.von() != null && kasse.guthaben(weg.von()) < weg.betrag()) {
                 return Optional.of(weg.von());
             }
         }
         // Alle zahlen, bevor einer bekommt: So zahlt niemand mit Mark aus diesem Handel.
         for (Weg weg : wege) {
-            bucheAb(weg.von(), weg.betrag(), Buchungsgrund.HANDEL_GEZAHLT);
+            if (weg.von() != null) {
+                bucheAb(weg.von(), weg.betrag(), sorte.gezahlt);
+            }
         }
         for (Weg weg : wege) {
-            kasse.gutschreiben(weg.an(), weg.betrag(), Buchungsgrund.HANDEL_ERHALTEN);
+            if (weg.an() == null) {
+                continue;
+            }
+            // Der volle Betrag und dann die Gebuehr: Sie steht im Verlauf, und umgekehrt
+            // waere sie bei einem Empfaenger ohne Guthaben nicht gedeckt.
+            kasse.gutschreiben(weg.an(), weg.betrag(), sorte.erhalten);
             if (weg.gebuehr() > 0L) {
-                bucheAb(weg.an(), weg.gebuehr(), Buchungsgrund.HANDEL_GEBUEHR);
+                bucheAb(weg.an(), weg.gebuehr(), sorte.gebuehr);
             }
         }
         return Optional.empty();
     }
 
     /** @return wem wie viel fehlte */
-    private Map<UUID, Long> zahleZurueck(List<Weg> wege) {
+    private Map<UUID, Long> zahleZurueck(Fall fall) {
         Map<UUID, Long> fehlte = new HashMap<>();
-        for (Weg weg : wege) {
+        for (Weg weg : fall.wege()) {
+            if (weg.an() == null) {
+                continue;
+            }
             // Hat der Empfaenger sie schon ausgegeben, traegt der Staat den Rest. Sonst
             // bliebe der Fall fuer immer offen und diese Kasse zu.
             long da = Math.min(kasse.guthaben(weg.an()), weg.netto());
@@ -238,8 +301,10 @@ public final class Handelskasse {
                 fehlte.put(weg.an(), weg.netto() - da);
             }
         }
-        for (Weg weg : wege) {
-            kasse.gutschreiben(weg.von(), weg.betrag(), Buchungsgrund.HANDEL_ERSTATTET);
+        for (Weg weg : fall.wege()) {
+            if (weg.von() != null) {
+                kasse.gutschreiben(weg.von(), weg.betrag(), fall.sorte().erstattet);
+            }
         }
         return fehlte;
     }
@@ -263,8 +328,8 @@ public final class Handelskasse {
             // EINE aeltere Zeile genuegt nicht: Wurde die Uhr zurueckgestellt, stehen aeltere
             // Zeilen vor neueren.
             if (verlauf.size() < zeilen || verlauf.size() - seither.size() >= ZEILEN) {
-                return seither.contains(Buchungsgrund.HANDEL_GEZAHLT)
-                        && !seither.contains(Buchungsgrund.HANDEL_ERSTATTET);
+                return seither.contains(fall.zeichen())
+                        && !seither.contains(fall.gegenzeichen());
             }
         }
     }

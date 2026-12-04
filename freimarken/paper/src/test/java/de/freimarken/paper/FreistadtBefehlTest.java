@@ -140,7 +140,7 @@ class FreistadtBefehlTest {
                 weltschluessel, () -> stand.werte().freistaedte().hoechstzahl(),
                 () -> stand.werte().rangWerbung(),
                 new Grundstuecksbuch(Feldgrenze.freistaedte(), lager, grundstuecke,
-                        kasse, stadtkasse, stand),
+                        kasse, stadtkasse, stand, zugImBuch),
                 absteckbuch, () -> java.time.ZoneId.of("Europe/Berlin"),
                 Logger.getLogger("FreistadtBefehlTest"));
         return new Befehlsprobe(List.of(befehle.freistadt()));
@@ -918,6 +918,26 @@ class FreistadtBefehlTest {
         assertEquals(ANGEBOTSPREIS, gebucht(Buchungsgrund.GRUNDSTUECK_VERKAUFT));
         // 6. Und es liegt nicht mehr aus - ein zweiter Kaeufer findet nichts.
         assertTrue(grundstuecke.angebote(WELT).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Ist ungewiss, ob der Kauf gilt, liest der Kaeufer, wo er nachsieht - und der Verkaeufer nichts")
+    void kaufUngewiss() throws CommandSyntaxException {
+        Parzelle stadt = annastadtMitEinemGrundstueck();
+        probe().tippe("freistadt grundstueck anbieten " + ANGEBOTSPREIS, anna);
+        anna.vergessen();
+        Spielerprobe bert = bert();
+        stellDich(bert, stadt, 0, 0);
+        de.freimarken.kern.Zugattrappe zug =
+                new de.freimarken.kern.Zugattrappe(new Speicherzug());
+        zug.wirdUngewiss();
+        zugImBuch = zug;
+
+        probe().tippe("freistadt grundstueck kaufen", bert);
+
+        assertTrue(bert.chatBild().getFirst().contains("/mark verlauf"),
+                bert.chatBild().toString());
+        assertEquals(List.of(), gelesen());
     }
 
     /**

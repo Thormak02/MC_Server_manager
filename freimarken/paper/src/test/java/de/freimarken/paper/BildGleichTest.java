@@ -1434,6 +1434,9 @@ class BildGleichTest {
                 new Zeile(ShopSatz.SHOP_HANDEL_GESTOERT, 1L, Einsatz.keine(),
                         "&#d9564dDer Handel ist nicht zustande gekommen&#a5b4bf - dein Geld"
                                 + " ist nicht weg."),
+                new Zeile(ShopSatz.SHOP_HANDEL_UNGEWISS, 1L, Einsatz.keine(),
+                        "&#d9564dDer Handel ging nicht durch&#a5b4bf - gebuchtes Geld kommt"
+                                + " von selbst zurueck."),
 
                 // Das Blockbuch (Moderation). Die ZEIT kommt aus dem eigenen Muster und
                 // die TAT aus dem eigenen Wort, nicht als getippte Zeichenkette: Beide
@@ -1963,6 +1966,12 @@ class BildGleichTest {
                 new Zeile(FreistadtSatz.NICHT_DEIN_GRUNDSTUECK, 1L, Einsatz.keine(),
                         "&#d9564dDieses Grundstueck gehoert jemand anderem.\n&#a5b4bfAufloesen darf"
                                 + " nur sein Besitzer - auch der Stadtbesitzer nicht."),
+                new Zeile(FreistadtSatz.GRUNDSTUECK_UNGEWISS, 1L, Einsatz.keine(),
+                        "&#d9564dOb der Kauf geklappt hat, liess sich gerade nicht feststellen"
+                                + " - sieh in einer Minute mit /mark verlauf nach.\n&#a5b4bfSteht"
+                                + " er dort mit der Uhrzeit von eben, gehoert dir das Grundstueck."
+                                + " Fehlt er, hat es dich nichts gekostet - versuch es noch"
+                                + " einmal."),
                 new Zeile(FreistadtSatz.GRUNDSTUECK_GESTOERT, 1L, Einsatz.keine(),
                         "&#d9564dDas hat gerade nicht geklappt - versuch es noch einmal."),
 

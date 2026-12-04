@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.freimarken.kern.Handelskasse;
 import de.freimarken.kern.Handelskasse.Fall;
 import de.freimarken.kern.Handelskasse.Weg;
 import java.io.IOException;
@@ -25,7 +26,7 @@ class HandelsdateiTest {
 
     private static final UUID ANNA = new UUID(0L, 1L);
     private static final UUID BEN = new UUID(0L, 2L);
-    private static final Fall FALL = new Fall(
+    private static final Fall FALL = new Fall(Handelskasse.Sorte.HANDEL, 
             List.of(new Weg(ANNA, BEN, 500L, 50L), new Weg(BEN, ANNA, 20L, 0L)), 4_711L);
 
     @TempDir
@@ -57,9 +58,16 @@ class HandelsdateiTest {
         assertEquals(Optional.empty(), datei.lies());
         assertTrue(datei.vergiss());
 
-        assertTrue(datei.merke(new Fall(List.of(new Weg(BEN, ANNA, 1L, 0L)), 1L)));
+        assertTrue(datei.merke(new Fall(Handelskasse.Sorte.HANDEL, List.of(new Weg(BEN, ANNA, 1L, 0L)), 1L)));
         assertTrue(datei.merke(FALL));
         assertEquals(Optional.of(FALL), neu().lies());
+
+        // Am Kistenshop, und der Bund kassiert; dazu die Schreibweise ohne Sorte.
+        Fall shop = new Fall(Handelskasse.Sorte.BUNDSHOP, List.of(new Weg(ANNA, null, 7L, 0L)), 9L);
+        assertTrue(datei.merke(shop));
+        assertEquals(Optional.of(shop), neu().lies());
+        Files.writeString(ort, "9\n" + BEN + " " + ANNA + " 1 0");
+        assertEquals(Handelskasse.Sorte.HANDEL, neu().lies().orElseThrow().sorte());
 
         assertTrue(datei.vergiss());
         assertEquals(Optional.empty(), neu().lies());

@@ -8105,12 +8105,14 @@ class GrenzeTest {
         // In der Kasse steht der offene Fall: Uebergabe, Takt und Abschalten sehen denselben.
         // Gemerkt wird er nur, wo auch das Geld einen Neustart uebersteht.
         assertEquals(2, Quellen.zaehle(plugin, "new Handelskasse("));
-        assertTrue(bau.contains("Handelskasse handelskasse = datenbank == null ? new"
+        assertTrue(bau.contains("handelskasse = datenbank == null ? new"
                 + " Handelskasse(kasse, zug, Handelskasse.Merker.keiner(), Optional.empty())"
                 + " : new Handelskasse(kasse, zug, datei, datei.lies());"), bau);
         assertTrue(bau.contains("handelsklaerung.imTakt();"), bau);
         assertTrue(bau.contains("new Handelsklaerung(handelskasse,"), bau);
         assertTrue(bau.contains("handelskasse, handelsklaerung, handelsfenster,"), bau);
+        assertTrue(plugin.contains("handelskasse, handelsklaerung::aussicht,"),
+                "die Kistenshops handeln mit DERSELBEN Kasse");
         // Die Werte werden beim Gebrauch gefragt, sonst wirkte ein Neuladen nicht.
         assertEquals(3, Quellen.zaehle(bau, "() -> wirtschaft.werte().spielerhandel()"));
         assertEquals(2, Quellen.zaehle(plugin,

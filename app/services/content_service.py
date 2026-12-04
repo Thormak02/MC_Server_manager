@@ -302,7 +302,7 @@ def _server_level_name(server: Server) -> str:
     auf "world" zurueck, weil die Positivliste ASCII ist. transfer_service und
     backup_service tun das heute schon - ein solcher Server bekommt also schon jetzt ein
     Welt-Backup ohne Welt. Die Liste zu weiten ist eine eigene Entscheidung mit eigener
-    Messung (legt Minecraft so einen Ordner an? Windows?) und steht in TODO.md.
+    Messung (legt Minecraft so einen Ordner an? Windows?).
     """
     from app.services.transfer_service import weltname_aus_ordner
 

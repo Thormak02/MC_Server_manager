@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  * <p>Dasselbe Maass wie bei {@code GrenzeTest} 31w und 31x, und dieselbe Begruendung:
  * Eine Tafel, die eine Verdrahtung festnagelt, ist mehr als nichts. Eine WIRKLICHE Probe
  * dieser Zweige braeuchte einen Probeserver mit gesetzten Bloecken, einem Spieler und
- * einem Trichter - das ist der Spieltest, und er steht in {@code TODO.md}.
+ * einem Trichter - das ist der Spieltest.
  *
  * <p><b>Was sie festnagelt, sind die vier Entscheidungen, die bei einer Umarbeitung am
  * leichtesten verschwinden</b> - jede von ihnen eine belegte Luecke der Vorbilder:

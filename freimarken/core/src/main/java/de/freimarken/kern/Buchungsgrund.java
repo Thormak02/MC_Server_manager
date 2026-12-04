@@ -82,9 +82,7 @@ public enum Buchungsgrund {
     /**
      * Der Kauf ist nicht zustande gekommen - das Geld des Kaeufers kommt zurueck.
      *
-     * <p>Nicht theoretisch: Zwei Kaeufer, die im selben Augenblick zugreifen, laufen am
-     * Riegel {@code angebotspreis IS NOT NULL} auf. Ohne diese Gegenbuchung haette der
-     * zweite den Preis gezahlt und nichts bekommen.
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
      */
     GRUNDSTUECK_ERSTATTET("grundstueck_erstattet", Richtung.EINNAHME),
 

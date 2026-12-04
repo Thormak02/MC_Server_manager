@@ -453,6 +453,9 @@ enum ShopSatz implements Satz {
      */
     SHOP_HANDEL_GESTOERT("shop.handel.gestoert", Art.HANDBALKEN),
 
+    /** Ob das Geld gebucht ist, weiss gerade niemand - die Ware ist geblieben. */
+    SHOP_HANDEL_UNGEWISS("shop.handel.ungewiss", Art.HANDBALKEN),
+
     // ============================================================ /shop freigeben
     //
     // Die Saetze des SCHLUESSELS (Plan 7.4, gebaut 09.11.2026). Sie sind die ersten

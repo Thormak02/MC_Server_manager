@@ -314,7 +314,7 @@ class ShopwacheTest {
         //
         // Dass PASSENDE Ware hineinkommt, ist hier NICHT zu pruefen: isSimilar ist eine
         // echte ItemStack-Methode und ohne Server nicht zu haben (Probestapel
-        // ueberschreibt nur getType). Das steht als Spieltestpunkt in TODO.md, und die
+        // ueberschreibt nur getType). Das prueft der Spieltest, und die
         // Verdrahtung haelt ShopwacheTafel.
         ablage.schreibe(shopVon(ANNA));
 

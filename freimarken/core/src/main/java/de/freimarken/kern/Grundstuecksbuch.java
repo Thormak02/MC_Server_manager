@@ -62,7 +62,9 @@ public final class Grundstuecksbuch {
         /** Ein negativer Preis ist keiner. */
         PREIS_UNGUELTIG,
         /** Die Ablage hat gestoert. Nichts ist geschehen. */
-        GESTOERT
+        GESTOERT,
+        /** Ob der Kauf festgeschrieben ist, weiss niemand. Geld und Grundstueck gehen zusammen. */
+        UNGEWISS
     }
 
     /**
@@ -74,9 +76,21 @@ public final class Grundstuecksbuch {
      * @param zellen      wie viele Zellen die Flaeche umfasst. Auch bei
      *                    {@link Bescheid#ZU_GROSS} gesetzt, denn dort soll der Spieler
      *                    lesen, wie weit er darueber ist
+     * @param fehler      was beim Kauf warf - nur bei {@link Bescheid#GESTOERT} und
+     *                    {@link Bescheid#UNGEWISS}; der Befehl protokolliert es
      */
     public record Entscheid(Bescheid bescheid, Optional<Grundstueck> grundstueck,
-                            int zellen, long preis, long gebuehr) {
+                            int zellen, long preis, long gebuehr, Optional<Throwable> fehler) {
+
+        public Entscheid(Bescheid bescheid, Optional<Grundstueck> grundstueck, int zellen,
+                         long preis, long gebuehr) {
+            this(bescheid, grundstueck, zellen, preis, gebuehr, Optional.empty());
+        }
+
+        static Entscheid geworfen(Bescheid grund, int zellen, long preis, Throwable fehler) {
+            return new Entscheid(grund, Optional.empty(), zellen, preis, 0L,
+                    Optional.of(fehler));
+        }
 
         static Entscheid nein(Bescheid grund) {
             return new Entscheid(grund, Optional.empty(), 0, 0L, 0L);
@@ -149,6 +163,8 @@ public final class Grundstuecksbuch {
      */
     private final Wirtschaftsstand wirtschaft;
 
+    private final Zug zug;
+
     /**
      * @param grenze     die Weltgrenze der Stadtfelder - aus ihr kommt auch der Plan
      * @param lager      wo die STAEDTE liegen; daraus folgt, wem ein Feld gehoert
@@ -159,7 +175,7 @@ public final class Grundstuecksbuch {
      */
     public Grundstuecksbuch(Feldgrenze grenze, BesitzLager lager,
                             Grundstuecksablage ablage, Kasse kasse,
-                            Stadtkasse stadtkasse, Wirtschaftsstand wirtschaft) {
+                            Stadtkasse stadtkasse, Wirtschaftsstand wirtschaft, Zug zug) {
         this.grenze = grenze;
         this.plan = grenze.plan();
         // DER RIEGEL AM ENGSTEN VERBRAUCHER: Dieses Buch ist die einzige Stelle, die in
@@ -178,6 +194,7 @@ public final class Grundstuecksbuch {
         this.kasse = kasse;
         this.stadtkasse = stadtkasse;
         this.wirtschaft = wirtschaft;
+        this.zug = zug;
     }
 
     /** Die Geometrie - fuer die Befehle, die Bloecke in Zellen umrechnen. */
@@ -367,56 +384,23 @@ public final class Grundstuecksbuch {
     /**
      * Ein angebotenes Grundstueck KAUFEN - das Abnahmekriterium aus Plan 15.
      *
-     * <p><b>Der erste Kauf dieses Projekts, bei dem Geld von einem Spieler zu einem
-     * anderen fliesst.</b> Bisher kauft immer jemand vom Bund, und dessen Geld kommt aus
-     * dem Nichts: Ein Fehlschlag kostet dort nur eine Gegenbuchung. Hier gibt es zwei
-     * Konten und eine Ablage, und keine gemeinsame Transaktion darueber - Kasse und
-     * Grundstuecke sind zwei Schichten, und das soll so bleiben.
-     *
-     * <p><b>DIE REIHENFOLGE IST DIE GANZE ENTSCHEIDUNG</b>, und sie ist nach dem
-     * SCHLIMMSTEN Fall gewaehlt, nicht nach dem haeufigsten:
-     *
-     * <ol>
-     *   <li><b>Abbuchen beim Kaeufer.</b> Scheitert es, ist nichts geschehen - das ist
-     *       der Normalfall einer Absage.</li>
-     *   <li><b>Besitzerwechsel.</b> Scheitert er, kommt das Geld des Kaeufers zurueck.
-     *       Hier liegt auch der Riegel gegen den Doppelkauf: Die Ablage nimmt den
-     *       Wechsel nur an, solange das Angebot steht.</li>
-     *   <li><b>Gutschreiben beim Verkaeufer.</b> Scheitert es, ist der Kauf GESCHEHEN
-     *       und der Verkaeufer hat sein Geld nicht. Das ist der schlimmste Fall, und er
-     *       wird NICHT zurueckgenommen - siehe unten.</li>
-     *   <li><b>Gebuehr vom Verkaeufer.</b> Kann nach Schritt 3 nicht mehr scheitern: Die
-     *       Gebuehr ist nie groesser als der Preis, den er gerade bekommen hat.</li>
-     * </ol>
-     *
-     * <p><b>Warum Schritt 3 nicht zurueckgenommen wird</b>, obwohl das moeglich waere:
-     * Ein Rueckweg muesste den Besitzerwechsel aufheben UND das Kaeufergeld
-     * zurueckbuchen. Scheitert dabei das Zuruecknehmen beim Verkaeufer - weil er sein
-     * Geld in den Millisekunden dazwischen ausgegeben hat -, dann haben BEIDE Geld und
-     * niemand das Grundstueck: Geld aus dem Nichts. Der Verlust eines Betrages ist
-     * schlimm und vom Betreiber mit einer Gutschrift zu heilen; eine Geldschoepfung ist
-     * es nicht, denn sie ist nachher niemandem mehr zuzuordnen. Darum bleibt der Kauf
-     * stehen, und der Aufrufer protokolliert laut. Dieselbe Abwaegung wie bei
-     * {@code Shophandel.bezahle}, wo die Ware schon uebergeben ist.
-     *
-     * <p><b>Das Konto des Verkaeufers wird VOR Schritt 1 eroeffnet.</b> Damit kann
-     * Schritt 3 nur noch an einer stummen Ablage scheitern und nicht daran, dass es
-     * sein Konto nicht gibt - der haeufigere der beiden Gruende faellt weg.
-     *
-     * @param meldeVerlorenenErloes wird gerufen, wenn Schritt 3 scheitert. Der Aufrufer
-     *                              protokolliert dann; die Entscheidung, was das heisst,
-     *                              gehoert nicht in den Kern
+     * <p>Preis, Besitzerwechsel und Gebuehr sind EIN {@link Zug}: Entweder ist alles
+     * geschehen oder nichts. Die Gebuehr traegt der Verkaeufer, und sie faellt der Stadt zu.
      */
-    public Entscheid kaufe(String welt, UUID kaeufer, int blockX, int blockZ,
-                           VerlorenerErloes meldeVerlorenenErloes) {
+    public Entscheid kaufe(String welt, UUID kaeufer, int blockX, int blockZ) {
         if (welt == null || welt.isBlank() || kaeufer == null) {
             return Entscheid.nein(Bescheid.KEINE_STADTWELT);
         }
+        Optional<Parzelle> stadt;
         Optional<Grundstueck> gefunden;
         try {
-            gefunden = ablage.anZelle(welt, plan.zelleVon(blockX), plan.zelleVon(blockZ));
-        } catch (RuntimeException fehler) {
-            return Entscheid.nein(Bescheid.GESTOERT);
+            stadt = lager.finde(welt, plan.feldNummer(blockX), plan.feldNummer(blockZ));
+            // Nur ein Grundstueck DIESER Stadt: Das einer beendeten kann noch im
+            // Zwischenspeicher liegen.
+            gefunden = ablage.anZelle(welt, plan.zelleVon(blockX), plan.zelleVon(blockZ))
+                    .filter(eines -> stadt.isPresent() && eines.stadtId() == stadt.get().id());
+        } catch (RuntimeException | LinkageError fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, 0, 0L, fehler);
         }
         if (gefunden.isEmpty()) {
             return Entscheid.nein(Bescheid.KEIN_GRUNDSTUECK);
@@ -430,165 +414,38 @@ public final class Grundstuecksbuch {
             return Entscheid.nein(Bescheid.EIGENES_GRUNDSTUECK, zellen);
         }
         long preis = eines.angebotspreis();
+        try {
+            return zug.fuehreAus(() -> kaufeImZug(stadt.get(), eines, kaeufer));
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.geworfen(Bescheid.UNGEWISS, zellen, preis, fehler);
+        } catch (RuntimeException | LinkageError fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, zellen, preis, fehler);
+        }
+    }
+
+    private Entscheid kaufeImZug(Parzelle stadt, Grundstueck eines, UUID kaeufer) {
+        int zellen = eines.flaeche().zellen();
+        long preis = eines.angebotspreis();
         UUID verkaeufer = eines.eigentuemer();
-
-        // Das Konto des Verkaeufers ZUERST - siehe Javadoc.
-        try {
-            kasse.eroeffne(verkaeufer);
-        } catch (RuntimeException fehler) {
-            return Entscheid.nein(Bescheid.GESTOERT, zellen, preis);
+        if (!kasse.abbuchen(kaeufer, preis, Buchungsgrund.GRUNDSTUECK_GEKAUFT)) {
+            return Entscheid.nein(Bescheid.ZU_WENIG_MARK, zellen, preis);
         }
-
-        // Schritt 1: abbuchen beim Kaeufer.
-        try {
-            if (!kasse.abbuchen(kaeufer, preis, Buchungsgrund.GRUNDSTUECK_GEKAUFT)) {
-                return Entscheid.nein(Bescheid.ZU_WENIG_MARK, zellen, preis);
-            }
-        } catch (RuntimeException fehler) {
-            return Entscheid.nein(Bescheid.GESTOERT, zellen, preis);
-        }
-
-        // Schritt 2: der Besitzerwechsel. Hier liegt der Riegel gegen den Doppelkauf.
-        Grundstueck neu;
-        try {
-            neu = ablage.eigentuemerSetzen(eines.id(), kaeufer, preis);
-        } catch (RuntimeException fehler) {
-            erstatte(kaeufer, preis, fehler);
-            return Entscheid.nein(Bescheid.GESTOERT, zellen, preis);
-        }
-
-        // Schritt 3: gutschreiben beim Verkaeufer. Ab hier GILT der Kauf.
-        try {
-            kasse.gutschreiben(verkaeufer, preis,
-                    Buchungsgrund.GRUNDSTUECK_VERKAUFT);
-        } catch (RuntimeException fehler) {
-            meldeVerlorenenErloes.melde(verkaeufer, preis, fehler);
-            return gekauft(neu, zellen, preis, 0L);
-        }
-
-        // Schritt 4: die Gebuehr. Nur, wenn die GERECHNETE ueber 0 liegt - nicht schon,
-        // wenn ein Satz ueber 0 steht. Bei 5 Prozent auf 19 Mark ist sie abgerundet 0,
-        // und eine Zeile ueber 0 Mark waere eine Zeile ohne Geldbewegung.
+        // Hier liegt der Riegel gegen den Doppelkauf: Ohne das Angebot wirft die Ablage.
+        Grundstueck neu = ablage.eigentuemerSetzen(eines.id(), kaeufer, preis);
+        kasse.eroeffne(verkaeufer);
+        kasse.gutschreiben(verkaeufer, preis, Buchungsgrund.GRUNDSTUECK_VERKAUFT);
+        // Gefragt wird die GERECHNETE Gebuehr: Bei 5 Prozent auf 19 Mark ist sie 0, und eine
+        // Zeile ueber 0 Mark waere eine ohne Geldbewegung.
         long gebuehr = Shopregel.gebuehrAuf(preis,
                 wirtschaft.werte().freistaedte().verkaufsgebuehrProzent());
-        return gekauft(neu, zellen, preis,
-                erhebeGebuehr(welt, blockX, blockZ, verkaeufer, gebuehr,
-                        meldeVerlorenenErloes));
-    }
-
-    /**
-     * Die Marktgebuehr erheben - und sie der STADT gutschreiben [Teil E1].
-     *
-     * <p><b>Bis Teil E verschwand sie.</b> Sie wurde dem Verkaeufer abgebucht und
-     * niemandem gutgeschrieben: eine reine Senke, wie Plan 12b sie fuehrt. Jetzt faellt
-     * sie der Stadt zu, in deren Feld das Grundstueck liegt - aus einer Steuer wird
-     * damit eine Abgabe, und das ist eine Entscheidung und kein Nebeneffekt. Was sie
-     * fuer die Senkenrechnung bedeutet, steht bei
-     * {@link Buchungsgrund#STADTKASSE_GEBUEHR}.
-     *
-     * <p><b>Die Stadt wird VOR dem Abbuchen gesucht</b>, und das ist die eigentliche
-     * Entscheidung dieser Methode: Findet sie sich nicht, faellt die Gebuehr AUS statt
-     * ins Nichts. Ein Grundstueck liegt immer in einer Stadt - {@code stadt_id} ist
-     * Pflicht -, also heisst "keine Stadt" hier: Der Datenstand ist kaputt. Bei einem
-     * kaputten Stand lieber keine Gebuehr als vernichtetes Geld; das Abbuchen ohne
-     * Empfaenger waere genau der alte Zustand, nur ohne seine Begruendung.
-     *
-     * <p>Die Reihenfolge danach ist ABBUCHEN, dann GUTSCHREIBEN, und zwar nach dem
-     * schlimmsten Fall - derselben Abwaegung wie in {@link #kaufe}: Scheitert das
-     * Gutschreiben, ist Geld verschwunden, und das kann ein Betreiber heilen.
-     * Scheiterte umgekehrt das Abbuchen, haette die Stadt Geld, das niemand bezahlt
-     * hat, und das ist nachher niemandem mehr zuzuordnen.
-     *
-     * @return was WIRKLICH erhoben wurde - 0, wenn die Gebuehr ausfiel. Der Entscheid
-     *         traegt diese Zahl zum Spieler, und eine Gebuehr, die im Satz steht und
-     *         nicht im Buch, waere eine Luege im Augenblick des Sendens
-     */
-    private long erhebeGebuehr(String welt, int blockX, int blockZ, UUID verkaeufer,
-                               long gebuehr, VerlorenerErloes meldeVerlorenenErloes) {
-        if (gebuehr <= 0L) {
-            return 0L;
-        }
-        Optional<Parzelle> stadt;
-        try {
-            stadt = lager.finde(welt, plan.feldNummer(blockX), plan.feldNummer(blockZ));
-        } catch (RuntimeException fehler) {
-            meldeVerlorenenErloes.melde(verkaeufer, gebuehr, fehler);
-            return 0L;
-        }
-        if (stadt.isEmpty()) {
-            meldeVerlorenenErloes.melde(verkaeufer, gebuehr,
-                    new IllegalStateException("Zu dem gekauften Grundstueck in " + welt
-                            + " gibt es keine Stadt - die Marktgebuehr von " + gebuehr
-                            + " Mark faellt darum aus, statt ins Nichts zu gehen."));
-            return 0L;
-        }
-        try {
-            if (!kasse.abbuchen(verkaeufer, gebuehr,
-                    Buchungsgrund.GRUNDSTUECK_GEBUEHR)) {
-                // Nicht gedeckt. Das kann vorkommen: Der Verkaeufer hat den Erloes in
-                // den Millisekunden dazwischen schon ausgegeben. Dann faellt die
-                // Gebuehr aus - eine Gebuehr auf Kredit gibt es nicht.
-                return 0L;
+        if (gebuehr > 0L) {
+            if (!kasse.abbuchen(verkaeufer, gebuehr, Buchungsgrund.GRUNDSTUECK_GEBUEHR)) {
+                throw new IllegalStateException("Die Gebuehr ist nicht gedeckt, obwohl der"
+                        + " Erloes schon gutgeschrieben ist");
             }
-        } catch (RuntimeException fehler) {
-            meldeVerlorenenErloes.melde(verkaeufer, gebuehr, fehler);
-            return 0L;
+            stadtkasse.einzahlen(stadt, gebuehr, Buchungsgrund.STADTKASSE_GEBUEHR);
         }
-        try {
-            stadtkasse.einzahlen(stadt.get(), gebuehr,
-                    Buchungsgrund.STADTKASSE_GEBUEHR);
-        } catch (RuntimeException fehler) {
-            // Abgebucht und nicht angekommen - der alte Zustand, aber diesmal LAUT.
-            meldeVerlorenenErloes.melde(verkaeufer, gebuehr, fehler);
-        }
-        return gebuehr;
-    }
-
-    /**
-     * Das verkaufte Grundstueck, wie es DANACH aussieht - fuer die Meldung.
-     *
-     * <p>Der Stand kommt aus der ABLAGE und wird nicht hier zusammengesetzt. Vorher
-     * baute diese Stelle die Zeile selbst nach, und damit raet sie zwei Dinge: dass die
-     * Mitbauer geleert wurden und welchen Zeitpunkt {@code erworbenAm} jetzt traegt. Das
-     * zweite war falsch - sie trug den des Vorbesitzers.
-     */
-    private Entscheid gekauft(Grundstueck neu, int zellen, long preis, long gebuehr) {
-        return new Entscheid(Bescheid.GEKAUFT, Optional.of(neu), zellen, preis,
-                gebuehr);
-    }
-
-    /**
-     * Das Geld zurueck, und zwar auch dann, wenn dabei etwas schiefgeht.
-     *
-     * <p>Wortgleich zu {@code Freistadtbuch.erstatte}, und aus demselben Grund: Die
-     * Ausnahme der Gutschrift wird an die urspruengliche GEHAENGT und nicht an ihre
-     * Stelle gesetzt. Sonst stuende im Logbuch der zweite Fehler, und der erste - der,
-     * der den Kauf gekostet hat - waere weg.
-     */
-    private void erstatte(UUID wer, long preis, RuntimeException ursache) {
-        try {
-            kasse.gutschreiben(wer, preis, Buchungsgrund.GRUNDSTUECK_ERSTATTET);
-        } catch (RuntimeException auchDas) {
-            ursache.addSuppressed(auchDas);
-        }
-    }
-
-    /**
-     * Was geschieht, wenn ein Erloes nicht ankommt.
-     *
-     * <p>Eine Naht und kein Protokoll im Kern: WAS eine verlorene Gutschrift bedeutet -
-     * eine Zeile im Serverprotokoll, eine Nachricht an das Team, ein Eintrag in einer
-     * Wiedervorlage - entscheidet der Betreiber und nicht die Regel. Der Kern weiss nur,
-     * DASS es geschehen ist.
-     */
-    public interface VerlorenerErloes {
-
-        /**
-         * @param wer     wem das Geld fehlt
-         * @param betrag  wie viel
-         * @param fehler  warum es nicht ankam
-         */
-        void melde(UUID wer, long betrag, RuntimeException fehler);
+        return new Entscheid(Bescheid.GEKAUFT, Optional.of(neu), zellen, preis, gebuehr);
     }
 
     /** Die Grundstuecke dieser Welt, die zum Verkauf stehen. */

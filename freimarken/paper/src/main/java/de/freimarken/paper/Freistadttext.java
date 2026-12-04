@@ -323,6 +323,8 @@ final class Freistadttext {
                     FreistadtSatz.NICHT_DEIN_GRUNDSTUECK, 1L, Einsatz.keine());
             case GESTOERT -> sprache.bau(FreistadtSatz.GRUNDSTUECK_GESTOERT, 1L,
                     Einsatz.keine());
+            case UNGEWISS -> sprache.bau(FreistadtSatz.GRUNDSTUECK_UNGEWISS, 1L,
+                    Einsatz.keine());
             // --- Angebot und Verkauf [Teil C3] ---------------------------------
             case ANGEBOTEN -> angebotZeilen(sprache, entscheid);
             case KEIN_ANGEBOT -> sprache.bau(FreistadtSatz.KEIN_ANGEBOT, 1L,

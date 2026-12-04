@@ -118,7 +118,7 @@ class HandelszugTest {
             kasse.abbuchen(anna, 1L, Buchungsgrund.SHOP_GEKAUFT);
         }
 
-        assertTrue(kasse(zug, Optional.of(new Fall(List.of(new Weg(anna, bert, 500L, 50L),
+        assertTrue(kasse(zug, Optional.of(new Fall(Handelskasse.Sorte.HANDEL, List.of(new Weg(anna, bert, 500L, 50L),
                 new Weg(bert, anna, 100L, 10L)), vorher))).klaere());
         assertEquals(List.of(START - 210L, START), geld());
     }

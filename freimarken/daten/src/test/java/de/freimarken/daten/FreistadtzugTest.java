@@ -9,6 +9,7 @@ import de.freimarken.kern.Feldgrenze;
 import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Freistadtwerte;
 import de.freimarken.kern.Grundstuecksablage;
+import de.freimarken.kern.Grundstuecksbuch;
 import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.SpeicherKosmetik;
@@ -85,6 +86,7 @@ class FreistadtzugTest {
         final Kasse staedte = new MariaKasse(datenbank, 0L);
         final Zugattrappe zug;
         final Freistadtbuch buch;
+        final Grundstuecksbuch grundstuecksbuch;
         final Parzelle stadt;
 
         /** Annas Stadt mit einem eigenen Grundstueck und 7.000 Mark in der Kasse. */
@@ -92,19 +94,26 @@ class FreistadtzugTest {
             datenbank.leereAlles();
             grund.fuellen(WELT);
             zug = new Zugattrappe(new Datenbankzug(datenbank, lager, grund, huelle));
-            buch = new Freistadtbuch(Feldgrenze.freistaedte(),
-                    zug.um(BesitzLager.class, "lager", lager), zug.um(Kasse.class, "kasse", kasse),
-                    new Stadtkasse(zug.um(Kasse.class, "stadtkasse", staedte)),
-                    Warpverzeichnis.ausWelten(List.of(WELT)),
-                    new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitFreistaedten(
-                            Freistadtwerte.VORGABE.mitGruendungspreis(300_000L).mitErstattung(40)
-                                    .mitBuergerrechten(Set.of(Tat.BENUTZEN)))),
-                    new SpeicherKosmetik(), zug);
-            buch.gibGrundstuecke(zug.um(Grundstuecksablage.class, "grundstuecke", grund));
+            BesitzLager lagerImZug = zug.um(BesitzLager.class, "lager", lager);
+            Kasse kasseImZug = zug.um(Kasse.class, "kasse", kasse);
+            Stadtkasse stadtkasse = new Stadtkasse(zug.um(Kasse.class, "stadtkasse", staedte));
+            Grundstuecksablage grundImZug =
+                    zug.um(Grundstuecksablage.class, "grundstuecke", grund);
+            Wirtschaftsstand wirtschaft = new Wirtschaftsstand(Wirtschaftswerte.VORGABE
+                    .mitFreistaedten(Freistadtwerte.VORGABE.mitGruendungspreis(300_000L)
+                            .mitErstattung(40).mitVerkaufsgebuehr(5)
+                            .mitBuergerrechten(Set.of(Tat.BENUTZEN))));
+            buch = new Freistadtbuch(Feldgrenze.freistaedte(), lagerImZug, kasseImZug, stadtkasse,
+                    Warpverzeichnis.ausWelten(List.of(WELT)), wirtschaft, new SpeicherKosmetik(),
+                    zug);
+            buch.gibGrundstuecke(grundImZug);
+            grundstuecksbuch = new Grundstuecksbuch(Feldgrenze.freistaedte(), lagerImZug,
+                    grundImZug, kasseImZug, stadtkasse, wirtschaft, zug);
             stadt = buch.gruende(WELT, anna, "annastadt", 9).stadt().orElseThrow();
             Stadtfeldplan plan = buch.plan();
-            grund.anlegen(WELT, stadt.id(), Zellquader.eineZelle(plan.ersteZelle(stadt.x()),
-                    plan.ersteZelle(stadt.z())), anna, 0L);
+            grund.anbieten(grund.anlegen(WELT, stadt.id(), Zellquader.eineZelle(
+                    plan.ersteZelle(stadt.x()), plan.ersteZelle(stadt.z())), anna, 0L).id(),
+                    10_000L);
             staedte.gutschreiben(stadt.kasse(), 7_000L, Buchungsgrund.STADTKASSE_GEBUEHR);
             zug.neu();
         }
@@ -168,7 +177,12 @@ class FreistadtzugTest {
                         List.of(827_000L, 1_000_000L, 0L), 0),
                 new Fall("abheben", 2, a -> a.buch.hebeAb(WELT, anna, a.mitteX(), a.mitteZ(),
                         7_000L).bescheid().name(), "ABGEHOBEN",
-                        List.of(707_000L, 1_000_000L, 0L), 1));
+                        List.of(707_000L, 1_000_000L, 0L), 1),
+                new Fall("Grundstueck kaufen", 6, a -> a.grundstuecksbuch.kaufe(WELT, bert,
+                        a.buch.plan().zellenAnfang(a.buch.plan().ersteZelle(a.stadt.x())),
+                        a.buch.plan().zellenAnfang(a.buch.plan().ersteZelle(a.stadt.z())))
+                        .bescheid().name(), "GEKAUFT",
+                        List.of(709_500L, 990_000L, 7_500L), 1));
         for (Fall fall : faelle) {
             for (int schritt = 1; schritt <= fall.schritte(); schritt++) {
                 String wo = fall.name() + ", Schritt " + schritt;

@@ -433,6 +433,7 @@ final class Sprachschluessel {
             case BUND_DECKEL -> ShopSatz.SHOP_BUND_DECKEL;
             case NICHT_ANGEMELDET -> ShopSatz.SHOP_NICHT_ANGEMELDET;
             case GESTOERT -> ShopSatz.SHOP_HANDEL_GESTOERT;
+            case UNGEWISS -> ShopSatz.SHOP_HANDEL_UNGEWISS;
             case KEIN_SHOP -> throw new IllegalArgumentException("Auf einen Klick"
                     + " ohne Shop wird geschwiegen - dafuer gibt es keinen Satz,"
                     + " und wer hier danach fragt, hat die Pruefung auf KEIN_SHOP"

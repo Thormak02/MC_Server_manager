@@ -1,16 +1,20 @@
 package de.freimarken.paper;
 
 import de.freimarken.kern.Anmeldung;
-import de.freimarken.kern.Anmeldung;
 import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Bundankauf;
 import de.freimarken.kern.Handelsart;
+import de.freimarken.kern.Handelskasse;
+import de.freimarken.kern.Handelskasse.Sorte;
+import de.freimarken.kern.Handelskasse.Weg;
 import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Kistenshop;
 import de.freimarken.kern.Shopregel;
 import de.freimarken.kern.Wirtschaftsstand;
 import java.time.Clock;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -25,46 +29,22 @@ import java.util.logging.Logger;
  *
  * <h2>Die Reihenfolge, und zwar in BEIDEN Richtungen dieselbe</h2>
  *
- * <p>Die Hausregel steht im Kopf von {@link Mietbuch}: "Die Reihenfolge der Schritte ist
- * in JEDER Tat die, die kein Geld erzeugen kann." Beim Mieten fliesst Geld nur in eine
- * Richtung, hier in beide gleichzeitig - also braucht sie eine Fassung, die beide deckt:
- *
- * <ol>
- *   <li><b>Der ZAHLER wird abgebucht</b> ({@link Buchungsgrund#SHOP_GEKAUFT}, beim Bund
- *       {@link Buchungsgrund#BUNDSHOP_GEKAUFT}). Ein
- *       {@code false} ist die saubere Absage: Dann ist nichts geschehen, auch keine Zeile
- *       im Buch.</li>
- *   <li><b>Die Ware wird von der Geberseite GENOMMEN.</b></li>
- *   <li><b>Die Ware wird auf die Nehmerseite GELEGT.</b></li>
- *   <li><b>Der EMPFAENGER bekommt den vollen Preis</b>
- *       ({@link Buchungsgrund#SHOP_VERKAUFT}).</li>
- *   <li><b>Der Staat nimmt seinen Teil davon</b> ({@link Buchungsgrund#SHOP_GEBUEHR}) -
- *       nur, wenn die gerechnete Gebuehr ueber 0 liegt.</li>
- * </ol>
+ * <p>Erst das ganze Geld in einem Zug - Zahler, Empfaenger, Gebuehr -, dann die Ware von der
+ * Geberseite auf die Nehmerseite. Beides fuehrt die {@link Handelskasse}: Wechselt die Ware
+ * nicht, kommt das Geld zurueck, auch nach einer Stoerung der Datenbank.
  *
  * <p>Beim KAUF ist der Zahler der Kunde und die Geberseite die Kiste, beim VERKAUF genau
  * umgekehrt. Dass es trotzdem EINE Abfolge ist und nicht zwei, ist der Grund fuer
  * {@link Seite}: Zwei Abfolgen waeren zwei Gelegenheiten, eine Zeile zu vergessen.
  *
- * <p><b>Warum der Zahler zuerst kommt und nicht die Ware:</b> Weil nur das Abbuchen die
- * Deckung prueft, und weil es ganz oder gar nicht geschieht. Faengt man mit der Ware an,
- * hat der Kunde sie einen Augenblick in der Hand, ohne gezahlt zu haben - und am Bundshop
- * kommt sie aus dem Nichts, dort waere es wirklich erzeugte Ware. Umgekehrt ist das
- * schlimmste Fenster eine Zahlung ohne Gegenleistung, und die hat eine Buchung, die sie
- * zurueckdreht: {@link Buchungsgrund#SHOP_ERSTATTET}.
- *
- * <p><b>Die Schritte 2 und 3 koennen nach einer genauen Platzrechnung nicht scheitern</b>
- * - siehe {@code Shopregel.platzInStueck}, das angefangene Stapel mitzaehlt und die
- * wirkliche Stapelgroesse der Ware benutzt. Dass sie trotzdem geprueft werden, ist der
- * Unterschied zwischen "kann nicht" und "darf nicht": Was hier schiefgeht, ist ein
- * Programm- oder Weltfehler, und dann wird zurueckgelegt, erstattet und protokolliert -
- * nie ein halber Handel. Einen Teilhandel gibt es nicht ({@link Shopregel}: ChestShop PR
- * #522).
+ * <p><b>Die Ware kann nach einer genauen Platzrechnung nicht scheitern</b> - siehe
+ * {@code Shopregel.platzInStueck}. Geprueft wird sie trotzdem, und einen Teilhandel gibt es
+ * nicht ({@link Shopregel}: ChestShop PR #522).
  *
  * <p><b>Alles in EINEM Ereignis, kein spaeterer Takt.</b> Zwischen dem Zaehlen und dem
  * Bewegen darf nichts liegen - sonst bestehen zwei Kunden am selben Schild beide die
- * Vorratspruefung, und der Shop verkauft zweimal, was einmal da war. Das Zurueckgeben in
- * Schritt 2 und 3 traegt aus demselben Grund: Die Plaetze, die eben frei wurden, laufen
+ * Vorratspruefung, und der Shop verkauft zweimal, was einmal da war. Das Zurueckgeben der Ware
+ * traegt aus demselben Grund: Die Plaetze, die eben frei wurden, laufen
  * im selben Takt niemandem zu.
  *
  * <h2>Der ANKAUF DES BUNDES ist seit dem 10.11.2026 derselbe Weg</h2>
@@ -160,8 +140,10 @@ final class Shophandel {
         // werden, seine Menge geht immer glatt auf (ein Schildpreis IST eine ganze
         // Mark), und ein Rundlauf ist unmoeglich, weil der Satz Kistenshop beide Preise
         // selbst haelt.
-        /** Etwas ist schiefgegangen. Steht im Protokoll. */
-        GESTOERT
+        /** Etwas ist schiefgegangen. Es hat nichts den Besitzer gewechselt. */
+        GESTOERT,
+        /** Die Ware ist geblieben. Ist das Geld gebucht, kommt es von selbst zurueck. */
+        UNGEWISS
     }
 
     /**
@@ -297,13 +279,17 @@ final class Shophandel {
     private final Shopbuch buch;
     private final Warenhand waren;
     private final Kasse kasse;
+    private final Handelskasse geld;
+    private final Supplier<String> aussicht;
     private final Wirtschaftsstand wirtschaft;
     private final Anmeldung anmeldung;
     private final Clock uhr;
     private final Logger protokoll;
 
-    Shophandel(Shopbuch buch, Warenhand waren, Kasse kasse, Wirtschaftsstand wirtschaft,
-            Anmeldung anmeldung, Clock uhr, Logger protokoll) {
+    /** @param aussicht wie ein ungewisser Handel zu Ende geht - fuer das Protokoll */
+    Shophandel(Shopbuch buch, Warenhand waren, Kasse kasse, Handelskasse geld,
+            Supplier<String> aussicht, Wirtschaftsstand wirtschaft, Anmeldung anmeldung, Clock uhr,
+            Logger protokoll) {
         if (anmeldung == null) {
             throw new IllegalArgumentException("Ohne die Anmeldung gibt es keinen Handel"
                     + " am Bundesmarkt: Plan 10.1 oeffnet ihn erst nach der Zustimmung,"
@@ -320,6 +306,8 @@ final class Shophandel {
         this.buch = buch;
         this.waren = waren;
         this.kasse = kasse;
+        this.geld = geld;
+        this.aussicht = aussicht;
         this.wirtschaft = wirtschaft;
         this.uhr = uhr;
         this.protokoll = protokoll;
@@ -447,158 +435,50 @@ final class Shophandel {
         Shopregel.Handel handel = Shopregel.rechne(shop.menge(), stufenpreis, stufen,
                 wirtschaft.werte().handel().prozentFuer(shop, art));
         return vollziehe(kunde, shop, art, handel, gibt, nimmt, zahler, empfaenger,
-                bundankauf ? Buchungsgrund.BUNDESMARKT_VERKAUF
-                        : Buchungsgrund.SHOP_VERKAUFT, stufenpreis);
+                bundankauf ? Sorte.BUNDESMARKT : shop.demBund() ? Sorte.BUNDSHOP : Sorte.SHOP,
+                stufenpreis);
     }
 
-    /**
-     * Die fuenf Schritte - siehe den Klassenkopf.
-     *
-     * <p>Ab hier wird veraendert. Jeder Schritt, der scheitern kann, nimmt zurueck, was
-     * die Schritte davor getan haben; nur die letzten zwei koennen das nicht mehr, und
-     * sie schreiben darum eine SEVERE-Zeile. Das ist dieselbe Entscheidung wie in
-     * {@code Mietbuch.kuendigen}: Wo kein Rueckweg ist, muss der Fall LAUT sein.
-     */
+    /** Erst das ganze Geld in einem Zug, dann die Ware - siehe den Klassenkopf. */
     private Ausgang vollziehe(UUID kunde, Kistenshop shop, Handelsart art,
             Shopregel.Handel handel, Seite gibt, Seite nimmt, UUID zahler,
-            UUID empfaenger, Buchungsgrund erloesgrund, long stufenpreis) {
-        // --- 1. Der ZAHLER ---------------------------------------------------
-        if (zahler != null) {
-            boolean gezahlt;
-            try {
-                gezahlt = kasse.abbuchen(zahler, handel.preis(), shop.demBund()
-                        ? Buchungsgrund.BUNDSHOP_GEKAUFT : Buchungsgrund.SHOP_GEKAUFT);
-            } catch (RuntimeException fehler) {
+            UUID empfaenger, Sorte sorte, long stufenpreis) {
+        Handelskasse.Ausgang ausgang = geld.handle(sorte,
+                List.of(new Weg(zahler, empfaenger, handel.preis(), handel.gebuehr())),
+                () -> uebergib(kunde, shop, gibt, nimmt, handel.stueck()));
+        return switch (ausgang.ergebnis()) {
+            case VOLLZOGEN -> new Ausgang(Bescheid.GEHANDELT, art, shop, handel, stufenpreis);
+            case NICHT_GEDECKT -> absage(art == Handelsart.KUNDE_KAUFT
+                    ? Bescheid.KEIN_GELD : Bescheid.SHOP_PLEITE, art, shop);
+            case GESTOERT -> {
                 protokoll.log(Level.WARNING, "Handel an " + shop.schluessel()
-                        + ": das Abbuchen von " + handel.preis() + " Mark bei "
-                        + Spielername.von(zahler) + " ist gescheitert. Es ist nichts"
-                        + " geschehen.", fehler);
-                return absage(Bescheid.GESTOERT, art, shop);
+                        + " abgebrochen. Die Ware ist geblieben, eine gebuchte Zahlung ist"
+                        + " schon zurueck.", ausgang.fehler().orElseThrow());
+                yield absage(Bescheid.GESTOERT, art, shop);
             }
-            if (!gezahlt) {
-                // Die saubere Absage: abbuchen bucht ganz oder gar nicht, also ist
-                // nichts geschehen - auch keine Zeile im Buch.
-                return absage(art == Handelsart.KUNDE_KAUFT
-                        ? Bescheid.KEIN_GELD
-                        : Bescheid.SHOP_PLEITE, art, shop);
+            case UNGEWISS -> {
+                protokoll.log(Level.SEVERE, "Handel an " + shop.schluessel() + " ueber "
+                        + handel.preis() + " Mark ist ungewiss, die Ware ist geblieben. "
+                        + aussicht.get(), ausgang.fehler().orElseThrow());
+                yield absage(Bescheid.UNGEWISS, art, shop);
             }
-        }
-        // --- 2. Die Ware von der Geberseite ---------------------------------
-        int stueck = handel.stueck();
+        };
+    }
+
+    /** Die ganze Ware oder keine: Kommt sie nicht an, liegt sie wieder, wo sie war. */
+    private void uebergib(UUID kunde, Kistenshop shop, Seite gibt, Seite nimmt, int stueck) {
         int genommen = bewege(true, gibt, kunde, shop, stueck);
         if (genommen != stueck) {
-            // Zurueck, woher es kam - die Plaetze sind gerade frei geworden.
             zurueck(gibt, kunde, shop, genommen, "nach dem Entnehmen");
-            erstatte(zahler, shop, handel, "die Ware liess sich nicht entnehmen ("
-                    + genommen + " von " + stueck + ")");
-            return absage(Bescheid.GESTOERT, art, shop);
+            throw new IllegalStateException("Die Ware liess sich nicht entnehmen (" + genommen
+                    + " von " + stueck + ")");
         }
-        // --- 3. Die Ware auf die Nehmerseite --------------------------------
         int gegeben = bewege(false, nimmt, kunde, shop, stueck);
         if (gegeben != stueck) {
-            // Kein halber Handel: Was angekommen ist, wird wieder genommen, und ALLES
-            // geht dorthin zurueck, wo es herkam.
-            int wiederGeholt = waren.nehme(nimmt, kunde, shop, gegeben);
-            zurueck(gibt, kunde, shop, stueck - gegeben + wiederGeholt,
-                    "nach dem Uebergeben");
-            erstatte(zahler, shop, handel, "die Ware kam nicht an (" + gegeben + " von "
+            int wiederGeholt = bewege(true, nimmt, kunde, shop, gegeben);
+            zurueck(gibt, kunde, shop, stueck - gegeben + wiederGeholt, "nach dem Uebergeben");
+            throw new IllegalStateException("Die Ware kam nicht an (" + gegeben + " von "
                     + stueck + ")");
-            return absage(Bescheid.GESTOERT, art, shop);
-        }
-        // --- 4. und 5. Der EMPFAENGER und der Staat -------------------------
-        // Ab hier ist der Handel geschehen: Die Ware liegt beim Nehmenden, und das ist
-        // nicht mehr zurueckzunehmen, ohne sie ihm wieder wegzunehmen. Was jetzt noch
-        // scheitert, wird darum NICHT gegengebucht, sondern laut: Was fehlt, ist der
-        // Erloes, und der wird nachgebucht - nicht erstattet.
-        bezahle(empfaenger, shop, handel, erloesgrund);
-        return new Ausgang(Bescheid.GEHANDELT, art, shop, handel, stufenpreis);
-    }
-
-    /**
-     * Schreibt dem Empfaenger den PREIS gut und bucht die Gebuehr davon ab.
-     *
-     * <p><b>Der volle Preis und nicht der Erloes</b>, und dann die Gebuehr als eigene
-     * Zeile auf DEMSELBEN Konto - siehe {@link Buchungsgrund#SHOP_VERKAUFT}. Der Erloes
-     * gutzuschreiben UND die Gebuehr abzubuchen zoege sie zweimal ab; die Gebuehr still
-     * abzuziehen machte sie unsichtbar. So bleibt netto der Erloes, die Gebuehr steht im
-     * Verlauf, und die Summe aller Buchungen eines Kontos ist weiterhin sein Stand.
-     *
-     * <p>Die Reihenfolge ist zwingend: erst gutschreiben, dann abbuchen. Umgekehrt
-     * scheiterte das Abbuchen bei einem Empfaenger ohne Guthaben, und er behielte den
-     * ganzen Preis. Nach der Gutschrift kann es nicht scheitern, denn die Gebuehr ist
-     * nie groesser als der Preis - das haelt {@code Shopregel.Handel} selbst.
-     *
-     * <p>Bei einem Empfaenger, den es nicht gibt - dem Bund -, faellt beides weg. Sein
-     * Geld verschwindet, und das ist die staerkste Senke des Servers; eine Gegenzeile
-     * dafuer gibt es nicht, hier so wenig wie bei der Ladenmiete.
-     */
-    private void bezahle(UUID empfaenger, Kistenshop shop, Shopregel.Handel handel,
-            Buchungsgrund erloesgrund) {
-        if (empfaenger == null) {
-            return;
-        }
-        try {
-            // DER GRUND KOMMT HEREIN und steht nicht hier: An einem Ankaufstand des
-            // Bundes ist der Erloes eine Einnahme aus dem BUNDESMARKT, und genau daran
-            // zaehlt sein Tagesdeckel. Stuende hier fest SHOP_VERKAUFT, zaehlte der
-            // Deckel seine eigenen Zeilen nicht mit - das ist die benannte Luecke aus
-            // Plan 7.4, und sie laege wieder offen.
-            kasse.gutschreiben(empfaenger, handel.preis(), erloesgrund);
-        } catch (RuntimeException fehler) {
-            protokoll.log(Level.SEVERE, "Handel an " + shop.schluessel()
-                    + " ist vollzogen, aber " + Spielername.von(empfaenger)
-                    + " hat seinen Erloes von " + handel.preis() + " Mark NICHT"
-                    + " bekommen. Von Hand gutzuschreiben - die Ware ist schon"
-                    + " uebergeben, ein Rueckgaengig gibt es nicht.", fehler);
-            return;
-        }
-        // Nur, wenn die GERECHNETE Gebuehr ueber 0 liegt - nicht schon, wenn ein Satz
-        // ueber 0 steht. Bei 5 Prozent auf 19 Mark ist sie abgerundet 0, und eine Zeile
-        // ueber 0 Mark waere eine Zeile ohne Geldbewegung.
-        if (!handel.kostetGebuehr()) {
-            return;
-        }
-        try {
-            if (!kasse.abbuchen(empfaenger, handel.gebuehr(),
-                    Buchungsgrund.SHOP_GEBUEHR)) {
-                protokoll.severe("Handel an " + shop.schluessel() + ": die Gebuehr von "
-                        + handel.gebuehr() + " Mark liess sich bei "
-                        + Spielername.von(empfaenger) + " nicht abbuchen, obwohl er"
-                        + " gerade " + handel.preis() + " Mark bekommen hat. Das kann"
-                        + " nicht sein und ist von Hand nachzuholen.");
-            }
-        } catch (RuntimeException fehler) {
-            protokoll.log(Level.SEVERE, "Handel an " + shop.schluessel()
-                    + ": die Gebuehr von " + handel.gebuehr() + " Mark fehlt im Buch."
-                    + " Von Hand abzubuchen.", fehler);
-        }
-    }
-
-    /**
-     * Dreht die Zahlung zurueck - {@link Buchungsgrund#SHOP_ERSTATTET}.
-     *
-     * <p>Gerufen, wenn die Ware nach dem Abbuchen nicht kam. Die Erstattung laeuft durch
-     * dieselbe Verbindung, die gerade geschwiegen haben kann, also kann sie mitscheitern
-     * - darum steht sie in einem Fang und schreibt dann SEVERE. Das ist eine Chance plus
-     * eine lesbare Zeile und keine Zusicherung; dieselbe Form wie
-     * {@code Mietbuch.erstatte}.
-     */
-    private void erstatte(UUID zahler, Kistenshop shop, Shopregel.Handel handel,
-            String warum) {
-        if (zahler == null) {
-            return;
-        }
-        try {
-            kasse.gutschreiben(zahler, handel.preis(), shop.demBund()
-                    ? Buchungsgrund.BUNDSHOP_ERSTATTET : Buchungsgrund.SHOP_ERSTATTET);
-            protokoll.warning("Handel an " + shop.schluessel() + " abgebrochen, weil "
-                    + warum + ". " + Spielername.von(zahler) + " hat seine "
-                    + handel.preis() + " Mark zurueck.");
-        } catch (RuntimeException fehler) {
-            protokoll.log(Level.SEVERE, "Handel an " + shop.schluessel()
-                    + " abgebrochen, weil " + warum + " - und die Erstattung von "
-                    + handel.preis() + " Mark an " + Spielername.von(zahler)
-                    + " ist AUCH gescheitert. Von Hand gutzuschreiben.", fehler);
         }
     }
 

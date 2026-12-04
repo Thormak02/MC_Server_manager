@@ -10,22 +10,28 @@ import de.freimarken.kern.Anmeldung;
 import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.SpeicherAnmeldungen;
 import de.freimarken.kern.Handelsart;
+import de.freimarken.kern.Handelskasse;
 import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Kistenshop;
 import de.freimarken.kern.Marktwerte;
 import de.freimarken.kern.Shopablage;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherShops;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Shopwerte;
 import de.freimarken.kern.Warenprobe;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
+import de.freimarken.kern.Zug;
+import java.lang.reflect.Proxy;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -91,7 +97,7 @@ class ShophandelTest {
     // ================================================== die Reihenfolge
 
     @Test
-    @DisplayName("KAUF: Zahler, Ware weg, Ware hin, Empfaenger - in dieser Folge")
+    @DisplayName("KAUF: erst das ganze Geld, dann die Ware - in dieser Folge")
     void kaufGehtInDieserReihenfolge() {
         // DIE TRAGENDE PROBE DIESES BEREICHS. Die Hausregel steht im Kopf von Mietbuch:
         // "Die Reihenfolge der Schritte ist in JEDER Tat die, die kein Geld erzeugen
@@ -107,9 +113,9 @@ class ShophandelTest {
         assertEquals(Shophandel.Bescheid.GEHANDELT, ausgang.bescheid());
         assertEquals(List.of(
                 "abbuchen KUNDE 100 SHOP_GEKAUFT -> true",
+                "gutschreiben BESITZER 100 SHOP_VERKAUFT",
                 "nehme KISTE 16",
-                "lege KUNDE 16",
-                "gutschreiben BESITZER 100 SHOP_VERKAUFT"), schritte);
+                "lege KUNDE 16"), schritte);
         assertEquals(START - 100L, echteKasse.guthaben(KUNDE));
         assertEquals(START + 100L, echteKasse.guthaben(BESITZER));
     }
@@ -125,9 +131,9 @@ class ShophandelTest {
         assertEquals(Shophandel.Bescheid.GEHANDELT, ausgang.bescheid());
         assertEquals(List.of(
                 "abbuchen BESITZER 80 SHOP_GEKAUFT -> true",
+                "gutschreiben KUNDE 80 SHOP_VERKAUFT",
                 "nehme KUNDE 16",
-                "lege KISTE 16",
-                "gutschreiben KUNDE 80 SHOP_VERKAUFT"), schritte);
+                "lege KISTE 16"), schritte);
         assertEquals(START + 80L, echteKasse.guthaben(KUNDE));
         assertEquals(START - 80L, echteKasse.guthaben(BESITZER));
     }
@@ -156,10 +162,10 @@ class ShophandelTest {
         assertEquals(Shophandel.Bescheid.GEHANDELT, ausgang.bescheid());
         assertEquals(List.of(
                 "abbuchen KUNDE 100 SHOP_GEKAUFT -> true",
-                "nehme KISTE 16",
-                "lege KUNDE 16",
                 "gutschreiben BESITZER 100 SHOP_VERKAUFT",
-                "abbuchen BESITZER 7 SHOP_GEBUEHR -> true"), schritte);
+                "abbuchen BESITZER 7 SHOP_GEBUEHR -> true",
+                "nehme KISTE 16",
+                "lege KUNDE 16"), schritte);
         // Netto bleibt der Erloes - und das ist die Zahl, die zaehlt.
         assertEquals(START + 93L, echteKasse.guthaben(BESITZER));
         assertEquals(100L, ausgang.handel().preis());
@@ -181,7 +187,7 @@ class ShophandelTest {
         var werte = OHNE_GEBUEHR.mitSpielerKauf(7);
         Wirtschaftsstand eigenerStand = stand(werte);
         var handel = new Shophandel(buch(eigenerStand), hand,
-                new Mitschrift(leer, schritte), eigenerStand,
+                leer, geld(new Mitschrift(leer, schritte)), () -> "", eigenerStand,
                 angenommen(eigenerStand), UHR,
                 Logger.getAnonymousLogger());
         Kistenshop shop = spielershop();
@@ -195,8 +201,8 @@ class ShophandelTest {
                 false);
 
         assertEquals(Shophandel.Bescheid.GEHANDELT, ausgang.bescheid());
-        assertEquals("gutschreiben BESITZER 100 SHOP_VERKAUFT", schritte.get(3));
-        assertEquals("abbuchen BESITZER 7 SHOP_GEBUEHR -> true", schritte.get(4),
+        assertEquals("gutschreiben BESITZER 100 SHOP_VERKAUFT", schritte.get(1));
+        assertEquals("abbuchen BESITZER 7 SHOP_GEBUEHR -> true", schritte.get(2),
                 "die Gebuehr muss NACH der Gutschrift kommen - sonst ist sie ungedeckt");
         assertEquals(93L, leer.guthaben(BESITZER));
     }
@@ -232,7 +238,7 @@ class ShophandelTest {
         // hergestellt: eine Anmeldung, die AN ist und in der niemand angenommen hat.
         // Ohne diesen Zustand waere der Riegel gruen mit und ohne.
         Wirtschaftsstand eigenerStand = stand(OHNE_GEBUEHR);
-        var handel = new Shophandel(buch(eigenerStand), hand, kasse, eigenerStand,
+        var handel = new Shophandel(buch(eigenerStand), hand, kasse, geld(kasse), () -> "", eigenerStand,
                 offen(eigenerStand), UHR, protokollMit(protokollzeilen));
         ablage.schreibe(bundstand());
 
@@ -252,7 +258,7 @@ class ShophandelTest {
         // das Geschaeft eines Dritten - und er bekaeme sein Geld nicht, weil ein vierter
         // seine Regeln nicht gelesen hat.
         Wirtschaftsstand eigenerStand = stand(OHNE_GEBUEHR);
-        var handel = new Shophandel(buch(eigenerStand), hand, kasse, eigenerStand,
+        var handel = new Shophandel(buch(eigenerStand), hand, kasse, geld(kasse), () -> "", eigenerStand,
                 offen(eigenerStand), UHR, protokollMit(protokollzeilen));
         ablage.schreibe(spielershop());
 
@@ -270,7 +276,7 @@ class ShophandelTest {
         // Bundesmarkt waere fuer jeden zu, auch fuer den, der zugestimmt hat.
         Wirtschaftsstand eigenerStand = stand(OHNE_GEBUEHR);
         var anmeldung = offen(eigenerStand);
-        var handel = new Shophandel(buch(eigenerStand), hand, kasse, eigenerStand,
+        var handel = new Shophandel(buch(eigenerStand), hand, kasse, geld(kasse), () -> "", eigenerStand,
                 anmeldung, UHR, protokollMit(protokollzeilen));
         ablage.schreibe(bundstand());
 
@@ -345,8 +351,8 @@ class ShophandelTest {
 
         assertEquals(Shophandel.Bescheid.GEHANDELT, ausgang.bescheid());
         assertEquals(List.of(
-                "nehme KUNDE 5",
-                "gutschreiben KUNDE 1 BUNDESMARKT_VERKAUF"), schritte,
+                "gutschreiben KUNDE 1 BUNDESMARKT_VERKAUF",
+                "nehme KUNDE 5"), schritte,
                 "kein abbuchen, kein lege KISTE - und der Grund des BUNDESMARKTES");
         assertEquals(START + 1L, echteKasse.guthaben(KUNDE));
     }
@@ -464,9 +470,9 @@ class ShophandelTest {
         assertEquals(Shophandel.Bescheid.GEHANDELT, ausgang.bescheid());
         assertEquals(List.of(
                 "abbuchen BESITZER 80 SHOP_GEKAUFT -> true",
+                "gutschreiben KUNDE 80 SHOP_VERKAUFT",
                 "nehme KUNDE 16",
-                "lege KISTE 16",
-                "gutschreiben KUNDE 80 SHOP_VERKAUFT"), schritte,
+                "lege KISTE 16"), schritte,
                 "die 80 vom Schild, und SHOP_VERKAUFT - kein Deckel, keine Tafel");
     }
 
@@ -517,9 +523,9 @@ class ShophandelTest {
                 Handelsart.KUNDE_VERKAUFT, false);
         assertEquals(23L, verkauf.handel().gebuehr(), "23 Prozent von 100 Mark sind 23");
         assertEquals(List.of(
-                "nehme KUNDE 5",
                 "gutschreiben KUNDE 100 BUNDESMARKT_VERKAUF",
-                "abbuchen KUNDE 23 SHOP_GEBUEHR -> true"), schritte,
+                "abbuchen KUNDE 23 SHOP_GEBUEHR -> true",
+                "nehme KUNDE 5"), schritte,
                 "die Gebuehr bleibt SHOP_GEBUEHR - sie ist eine Ausgabe des Kunden und"
                         + " darum keine zweite Quelle. Gedeckelt wird, was gutgeschrieben"
                         + " wird.");
@@ -719,7 +725,9 @@ class ShophandelTest {
         assertEquals(Shophandel.Bescheid.GESTOERT, ausgang.bescheid());
         assertEquals(List.of(
                 "abbuchen KUNDE 100 SHOP_GEKAUFT -> true",
+                "gutschreiben BESITZER 100 SHOP_VERKAUFT",
                 "nehme KISTE 16",
+                "abbuchen BESITZER 100 HANDEL_ZURUECK -> true",
                 "gutschreiben KUNDE 100 SHOP_ERSTATTET"), schritte);
         // Und das Entscheidende: Der Kunde steht wieder, wo er war.
         assertEquals(START, echteKasse.guthaben(KUNDE));
@@ -754,10 +762,12 @@ class ShophandelTest {
         assertEquals(Shophandel.Bescheid.GESTOERT, ausgang.bescheid());
         assertEquals(List.of(
                 "abbuchen KUNDE 100 SHOP_GEKAUFT -> true",
+                "gutschreiben BESITZER 100 SHOP_VERKAUFT",
                 "nehme KISTE 16",
                 "lege KUNDE 16",
                 "nehme KUNDE 0",
                 "lege KISTE 16",
+                "abbuchen BESITZER 100 HANDEL_ZURUECK -> true",
                 "gutschreiben KUNDE 100 SHOP_ERSTATTET"), schritte);
         assertEquals(START, echteKasse.guthaben(KUNDE));
     }
@@ -775,10 +785,12 @@ class ShophandelTest {
 
         assertEquals(List.of(
                 "abbuchen KUNDE 100 SHOP_GEKAUFT -> true",
+                "gutschreiben BESITZER 100 SHOP_VERKAUFT",
                 "nehme KISTE 16",
                 "lege KUNDE 16",
                 "nehme KUNDE 8",
                 "lege KISTE 16",
+                "abbuchen BESITZER 100 HANDEL_ZURUECK -> true",
                 "gutschreiben KUNDE 100 SHOP_ERSTATTET"), schritte,
                 "die ANGEKOMMENEN acht werden wieder genommen, und alle 16 gehen"
                         + " zurueck in die Kiste");
@@ -809,7 +821,10 @@ class ShophandelTest {
         assertEquals(Shophandel.Bescheid.GESTOERT, ausgang.bescheid());
         assertEquals(List.of(
                 "abbuchen KUNDE 100 SHOP_GEKAUFT -> true",
+                "gutschreiben BESITZER 100 SHOP_VERKAUFT",
+                "abbuchen BESITZER 7 SHOP_GEBUEHR -> true",
                 "nehme KISTE 16",
+                "abbuchen BESITZER 93 HANDEL_ZURUECK -> true",
                 "gutschreiben KUNDE 100 SHOP_ERSTATTET"), schritte,
                 "zurueck kommt der PREIS (100) und nicht der Erloes (93)");
         assertEquals(START, echteKasse.guthaben(KUNDE),
@@ -834,25 +849,81 @@ class ShophandelTest {
         assertEquals(Shophandel.Bescheid.GESTOERT, ausgang.bescheid());
         assertEquals(List.of(
                 "abbuchen BESITZER 80 SHOP_GEKAUFT -> true",
+                "gutschreiben KUNDE 80 SHOP_VERKAUFT",
+                "abbuchen KUNDE 8 SHOP_GEBUEHR -> true",
                 "nehme KUNDE 16",
+                "abbuchen KUNDE 72 HANDEL_ZURUECK -> true",
                 "gutschreiben BESITZER 80 SHOP_ERSTATTET"), schritte);
         assertEquals(START, echteKasse.guthaben(BESITZER));
         assertEquals(START, echteKasse.guthaben(KUNDE));
     }
 
     @Test
-    @DisplayName("Am Bundshop gibt es nichts zu erstatten - niemand hat gezahlt")
+    @DisplayName("Geht die Ware nicht an den Bund, gibt der Kunde den Erloes wieder ab")
     void bundshopVerkaufOhneErstattung() {
-        // Beim Verkauf an einen Bundshop ist der Zahler der Bund und hat kein Konto.
-        // Scheitert die Ware, gibt es also keine Zahlung zurueckzudrehen - und eine
-        // Erstattungszeile auf irgendeinem Konto waere Geld aus nichts.
+        // Der Zahler ist der Bund und hat kein Konto: Eine Erstattungszeile waere Geld aus
+        // nichts.
         hand.nimmtHoechstens = 0;
 
         var ausgang = handle(bundstand(), Handelsart.KUNDE_VERKAUFT, false);
 
         assertEquals(Shophandel.Bescheid.GESTOERT, ausgang.bescheid());
-        assertEquals(List.of("nehme KUNDE 5"), schritte);
+        assertEquals(List.of(
+                "gutschreiben KUNDE 1 BUNDESMARKT_VERKAUF",
+                "nehme KUNDE 5",
+                "abbuchen KUNDE 1 HANDEL_ZURUECK -> true"), schritte);
         assertEquals(START, echteKasse.guthaben(KUNDE));
+    }
+
+    @Test
+    @DisplayName("Reisst die Datenbank beim Festschreiben ab, bleibt die Ware, und das Geld kommt danach von selbst zurueck")
+    void ungewiss() {
+        for (Kistenshop shop : List.of(spielershop(), bundladen())) {
+            schritte.clear();
+            protokollzeilen.clear();
+            boolean[] reisst = {true};
+            boolean[] stumm = {false};
+            Kasse eigene = new SpeicherKasse(START);
+            Kasse mitAusfall = (Kasse) Proxy.newProxyInstance(Kasse.class.getClassLoader(),
+                    new Class<?>[] {Kasse.class}, (sicht, methode, werte) -> {
+                        if (stumm[0]) {
+                            throw new IllegalStateException("Die Datenbank antwortet nicht");
+                        }
+                        return methode.invoke(eigene, werte);
+                    });
+            Handelskasse geld = new Handelskasse(mitAusfall, new Zug() {
+                @Override
+                public <T> T fuehreAus(Supplier<T> tat) {
+                    T ergebnis = tat.get();
+                    if (reisst[0]) {
+                        reisst[0] = false;
+                        stumm[0] = true;
+                        throw new Ungewiss(new IllegalStateException("Verbindung weg"));
+                    }
+                    return ergebnis;
+                }
+            }, Handelskasse.Merker.keiner(), Optional.empty());
+            Wirtschaftsstand eigenerStand = stand(OHNE_GEBUEHR);
+            eigene.eroeffne(KUNDE);
+            eigene.eroeffne(BESITZER);
+            hand.setzeBestand(999, 999, 999, 999);
+            ablage.schreibe(shop);
+            var handel = new Shophandel(buch(eigenerStand), hand, mitAusfall, geld,
+                    () -> "AUSSICHT", eigenerStand, angenommen(eigenerStand), UHR,
+                    protokollMit(protokollzeilen));
+
+            assertEquals(Shophandel.Bescheid.UNGEWISS, handel.handle(KUNDE, WELT, 60, 71, 6,
+                    Handelsart.KUNDE_KAUFT, false).bescheid());
+
+            assertEquals(List.of(), schritte, "die Ware ist geblieben");
+            assertTrue(protokollzeilen.getLast().startsWith("SEVERE")
+                    && protokollzeilen.getLast().endsWith("AUSSICHT"), protokollzeilen.toString());
+            assertEquals(START - 100L, eigene.guthaben(KUNDE), "gebucht war es");
+            stumm[0] = false;
+            assertTrue(geld.klaere());
+            assertEquals(START, eigene.guthaben(KUNDE));
+            assertEquals(START, eigene.guthaben(BESITZER));
+        }
     }
 
     // ================================================== der Klick selbst
@@ -978,12 +1049,17 @@ class ShophandelTest {
                 .mitMarkt(Marktwerte.VORGABE.mitDeckel(deckel)));
     }
 
+    private static Handelskasse geld(Kasse kasse) {
+        return new Handelskasse(kasse, new Speicherzug(), Handelskasse.Merker.keiner(),
+                Optional.empty());
+    }
+
     private Shophandel handel(Shopwerte werte) {
         return handel(stand(werte));
     }
 
     private Shophandel handel(Wirtschaftsstand wirtschaft) {
-        return new Shophandel(buch(wirtschaft), hand, kasse, wirtschaft,
+        return new Shophandel(buch(wirtschaft), hand, kasse, geld(kasse), () -> "", wirtschaft,
                 angenommen(wirtschaft), UHR, protokollMit(protokollzeilen));
     }
 
@@ -1066,7 +1142,7 @@ class ShophandelTest {
                 new Shopbuch(eigeneAblage, new Leser(),
                         (wer, welt, x, y, z) -> true, eigenerStand, null, 
                 IN_DER_MALL, KEIN_BAULAND, Logger.getAnonymousLogger()),
-                eigeneHand, eigeneKasse, eigenerStand,
+                eigeneHand, eigeneKasse, geld(eigeneKasse), () -> "", eigenerStand,
                 angenommen(eigenerStand), UHR,
                 Logger.getAnonymousLogger());
 

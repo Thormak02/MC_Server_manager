@@ -660,6 +660,20 @@ final class FreistadtBefehle {
         });
     }
 
+    private void protokolliereKauf(Grundstuecksbuch.Entscheid entscheid, UUID kaeufer) {
+        entscheid.fehler().ifPresent(fehler -> {
+            String wer = "Grundstueckskauf von " + kaeufer + " fuer " + entscheid.preis() + " Mark";
+            if (entscheid.bescheid() == Grundstuecksbuch.Bescheid.UNGEWISS) {
+                protokolliereUngewiss(wer, "ob er gilt", "Steht in der Tabelle buchungen bei"
+                        + " diesem Spieler die Zeile grundstueck_gekauft von diesem Zeitpunkt,"
+                        + " gehoert ihm das Grundstueck und der Verkaeufer ist bezahlt; sonst ist"
+                        + " nichts geschehen.", fehler);
+            } else {
+                protokolliereGestoert(wer + ": nicht gekauft", fehler);
+            }
+        });
+    }
+
     private void protokolliereAbheben(Freistadtbuch.Kassenentscheid entscheid, long betrag) {
         entscheid.fehler().ifPresent(fehler -> {
             String konto = entscheid.stadt().map(eine -> String.valueOf(eine.kasse()))
@@ -796,10 +810,6 @@ final class FreistadtBefehle {
      * Eine Nachricht an einen abgemeldeten Spieler gibt es in diesem Projekt nicht (das
      * Abholfach ist fuer WARE, nicht fuer Worte). Wer offline verkauft, sieht es in
      * {@code /mark verlauf} - und darum tragen die drei Buchungsgruende eigene Worte.
-     *
-     * <p>Der VERLORENE ERLOES wird hier protokolliert und nicht im Kern: Was eine
-     * gescheiterte Gutschrift bedeutet, entscheidet der Betreiber. Die Zeile nennt
-     * beide Namen und den Betrag, damit sie von Hand zu heilen ist.
      */
     private int kaufe(CommandContext<CommandSourceStack> zusammenhang) {
         Player kaeufer = spielerAus(zusammenhang);
@@ -817,13 +827,8 @@ final class FreistadtBefehle {
         long guthaben = kasse.guthaben(kaeufer.getUniqueId());
         Grundstuecksbuch.Entscheid entscheid = grundstuecksbuch.kaufe(weltschluessel,
                 kaeufer.getUniqueId(), kaeufer.getLocation().getBlockX(),
-                kaeufer.getLocation().getBlockZ(),
-                (wer, betrag, fehler) -> protokoll.log(java.util.logging.Level.SEVERE,
-                        "Ein Grundstueck ist verkauft, aber " + Spielername.von(wer)
-                                + " hat seine " + betrag + " Mark NICHT bekommen. Von"
-                                + " Hand gutzuschreiben - der Besitzerwechsel ist"
-                                + " vollzogen, und ein Zuruecknehmen waere schlimmer:"
-                                + " Es koennte Geld aus dem Nichts schaffen.", fehler));
+                kaeufer.getLocation().getBlockZ());
+        protokolliereKauf(entscheid, kaeufer.getUniqueId());
 
         java.util.UUID verkaeufer = vorher.map(
                 de.freimarken.kern.Grundstueck::eigentuemer).orElse(null);

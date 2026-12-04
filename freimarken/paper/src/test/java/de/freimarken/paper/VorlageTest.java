@@ -948,15 +948,13 @@ class VorlageTest {
             // Zahl. Die zweite erscheint nur bei geschlossenem Rueckweg; sie nennt
             // Goldmark und Mark, weil genau die Richtung gemeint ist.
             "FreimarkenPlugin.java -> \". Zu bekommen ist sie durch Tausch aus Mark\"",
-            // Die Protokollzeilen einer beendeten Stadt und einer gestoerten Abhebung -
+            // Die Protokollzeilen einer beendeten Stadt, eines gestoerten Kaufs und einer
+            // gestoerten Abhebung -
             // Konsole, kein Spieler liest sie.
             "FreistadtBefehle.java -> \" Mark (FREISTADT_AUFGEGEBEN), Kassengeld \"",
             "FreistadtBefehle.java -> \" Mark (STADTKASSE_AUSGEZAHLT) an den Besitzer \"",
+            "FreistadtBefehle.java -> \" Mark\"",
             "FreistadtBefehle.java -> \" Mark aus der Stadtkasse \"",
-            // Teil C3: Die SEVERE-Zeile des verlorenen Erloeses. Sie geht in die
-            // Konsole und an niemanden sonst - ihr Zweck ist, dass der Betreiber von
-            // Hand gutschreiben kann, und dafuer muss die Einheit darin stehen.
-            "FreistadtBefehle.java -> \" Mark NICHT bekommen. Von\"",
             // Die Einheit des Marktlesers - sie geht an den Betreiber, der seine
             // config.yml liest, und nie an einen Spieler. Die zwei Erklaerzeilen ueber
             // PFENNIGE sind am 10.11.2026 mit dem Sortiment gegangen.
@@ -1061,13 +1059,7 @@ class VorlageTest {
             // werden konnte [Teil E6]: Konsole, kein Spieler liest sie.
             "Shopbuch.java -> \" Mark fuer den Shop\"",
             "Shopbuch.java -> \" Mark fuer\"",
-            "Shophandel.java -> \" Mark bei \"",
-            "Shophandel.java -> \" Mark NICHT\"",
-            "Shophandel.java -> \" Mark liess sich bei \"",
-            "Shophandel.java -> \" Mark bekommen hat. Das kann\"",
-            "Shophandel.java -> \" Mark fehlt im Buch.\"",
-            "Shophandel.java -> \" Mark zurueck.\"",
-            "Shophandel.java -> \" Mark an \"",
+            "Shophandel.java -> \" Mark ist ungewiss, die Ware ist geblieben. \"",
             "Shopliste.java -> \" Mark Umsatz bleiben\"",
             // Die Startzeile ueber die Staende des Bundes - Konsole, wie die uebrigen
             // Startzeilen.

@@ -1867,6 +1867,9 @@ freistadt:
     # gezahlt.
     nicht-dein-grundstueck: "<warnung>Dieses Grundstueck gehoert jemand anderem.</warnung>\n<fliesstext>Aufloesen darf nur sein Besitzer - auch der Stadtbesitzer nicht.</fliesstext>"
     gestoert: "<warnung>Das hat gerade nicht geklappt - versuch es noch einmal.</warnung>"
+    # Ob der Kauf gilt, weiss in diesem Augenblick niemand. Geld und Grundstueck gehen aber
+    #   immer zusammen, und der Verlauf zeigt es.
+    ungewiss: "<warnung>Ob der Kauf geklappt hat, liess sich gerade nicht feststellen - sieh in einer Minute mit /mark verlauf nach.</warnung>\n<fliesstext>Steht er dort mit der Uhrzeit von eben, gehoert dir das Grundstueck. Fehlt er, hat es dich nichts gekostet - versuch es noch einmal.</fliesstext>"
     # --- ANGEBOT UND VERKAUF [Teil C3, 12.11.2026] ------------------------------
     #
     # Das Abnahmekriterium des ganzen Projekts aus Plan 15: "ein Spieler verkauft
@@ -2576,6 +2579,8 @@ shop:
     # SAGT AUSDRUECKLICH, DASS KEIN GELD WEG IST. Das ist die Zusage, die der Handel
     #   wirklich haelt: Was nach dem Zahlen scheitert, wird erstattet.
     gestoert: "<warnung>Der Handel ist nicht zustande gekommen</warnung><fliesstext> - dein Geld ist nicht weg.</fliesstext>"
+    # Die Datenbank schweigt. Ist das Geld schon gebucht, kommt es ohne Zutun zurueck.
+    ungewiss: "<warnung>Der Handel ging nicht durch</warnung><fliesstext> - gebuchtes Geld kommt von selbst zurueck.</fliesstext>"
   # Der SCHLUESSEL: /shop freigeben <spieler>. Seit dem 08.11.2026 ist das Oeffnen einer
   #   fremden Shopkiste ganz verwehrt - der Preis dafuer ist, dass ein Fremder einem Shop
   #   auch nichts schenken kann. Diese Saetze heben ihn auf.

@@ -171,6 +171,9 @@ enum FreistadtSatz implements Satz {
     /** Die Ablage hat gestoert. */
     GRUNDSTUECK_GESTOERT("freistadt.grundstueck.gestoert", Art.SATZ),
 
+    /** Ob ein Grundstueckskauf gilt, weiss niemand. */
+    GRUNDSTUECK_UNGEWISS("freistadt.grundstueck.ungewiss", Art.SATZ),
+
     // --- Angebot und Verkauf [Teil C3, 12.11.2026] ------------------------------
 
     /** Zum Verkauf gestellt - mit dem Preis und dem Weg, wie ein anderer kauft. */

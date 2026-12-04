@@ -2,6 +2,7 @@ package de.freimarken.paper;
 
 import de.freimarken.kern.Handelskasse;
 import de.freimarken.kern.Handelskasse.Fall;
+import de.freimarken.kern.Handelskasse.Sorte;
 import de.freimarken.kern.Handelskasse.Weg;
 import java.io.File;
 import java.io.IOException;
@@ -54,7 +55,7 @@ final class Handelsdatei implements Handelskasse.Merker {
             return true;
         } catch (IOException | RuntimeException | LinkageError fehler) {
             klage(Level.WARNING, DATEI + " ist erledigt und laesst sich nicht loeschen. Bis sie"
-                    + " weg ist, wechselt im direkten Handel nur Ware den Besitzer", fehler);
+                    + " weg ist, handelt niemand gegen Geld, auch nicht am Kistenshop", fehler);
             return false;
         }
     }
@@ -94,22 +95,30 @@ final class Handelsdatei implements Handelskasse.Merker {
         protokoll.log(stufe, was + " (" + fehler.getClass().getSimpleName() + ")", fehler);
     }
 
-    /** Erst die Buchungsnummer, dann je Zeile eine Zahlung. */
+    /** Erst die Buchungsnummer und die Sorte, dann je Zeile eine Zahlung. */
     private static String schrift(Fall fall) {
         return fall.wege().stream().map(weg -> weg.von() + " " + weg.an() + " " + weg.betrag()
                         + " " + weg.gebuehr() + "\n")
-                .collect(Collectors.joining("", KOPF + fall.vorher() + "\n", ""));
+                .collect(Collectors.joining("", KOPF + fall.vorher() + " " + fall.sorte()
+                        + "\n", ""));
     }
 
     private static Fall deute(String text) {
         List<String> zeilen = text.lines().filter(zeile -> !zeile.startsWith("#")).toList();
-        return new Fall(zeilen.stream().skip(1L).map(Handelsdatei::weg).toList(),
-                Long.parseLong(zeilen.getFirst()));
+        String[] kopf = zeilen.getFirst().split(" ");
+        return new Fall(kopf.length == 1 ? Sorte.HANDEL : Sorte.valueOf(kopf[1]),
+                zeilen.stream().skip(1L).map(Handelsdatei::weg).toList(),
+                Long.parseLong(kopf[0]));
     }
 
     private static Weg weg(String zeile) {
         String[] teile = zeile.split(" ");
-        return new Weg(UUID.fromString(teile[0]), UUID.fromString(teile[1]),
+        return new Weg(kennung(teile[0]), kennung(teile[1]),
                 Long.parseLong(teile[2]), Long.parseLong(teile[3]));
+    }
+
+    /** {@code null} ist der Bund. */
+    private static UUID kennung(String text) {
+        return "null".equals(text) ? null : UUID.fromString(text);
     }
 }

@@ -301,7 +301,7 @@ public final class Weltwache implements Listener {
      * <p>Gefragt wird nur die Ursache EXPLOSION, und das ist eine Grenze mit Grund:
      * {@code PHYSICS} traegt den Rahmen, dessen Wand ein Spieler abgebaut hat, und
      * der soll fallen duerfen. Was Feuer mit einem Rahmen macht, meldet Bukkit
-     * nicht als eigene Ursache; das bleibt offen und steht so in TODO.md.
+     * nicht als eigene Ursache; das bleibt offen.
      */
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGH,
             ignoreCancelled = true)

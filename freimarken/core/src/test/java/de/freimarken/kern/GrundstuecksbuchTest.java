@@ -73,7 +73,7 @@ class GrundstuecksbuchTest {
         staedtekasse = new SpeicherKasse(0L);
         stadtkasse = new Stadtkasse(staedtekasse);
         buch = new Grundstuecksbuch(Feldgrenze.freistaedte(), lager, ablage, kasse,
-                stadtkasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                stadtkasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
         annastadt = lager.freistadtAnlegen(WELT, FELD_X, FELD_Z, anna, 400_000L,
                 "annastadt");
     }
@@ -249,7 +249,7 @@ class GrundstuecksbuchTest {
         Grundstuecksbuch eng = new Grundstuecksbuch(Feldgrenze.freistaedte(), lager,
                 ablage, kasse, stadtkasse,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE
-                        .mitFreistaedten(Freistadtwerte.VORGABE.mitHoechstzellen(4))));
+                        .mitFreistaedten(Freistadtwerte.VORGABE.mitHoechstzellen(4))), new Speicherzug());
 
         Grundstuecksbuch.Entscheid entscheid =
                 eng.schneideZu(WELT, anna, ecke(0, 0), ecke(2, 2));
@@ -269,7 +269,7 @@ class GrundstuecksbuchTest {
         Grundstuecksbuch ohne = new Grundstuecksbuch(Feldgrenze.freistaedte(), lager,
                 ablage, kasse, stadtkasse,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE
-                        .mitFreistaedten(Freistadtwerte.VORGABE.mitHoechstzellen(0))));
+                        .mitFreistaedten(Freistadtwerte.VORGABE.mitHoechstzellen(0))), new Speicherzug());
         int letzte = ohne.plan().zellenJeKante() - 1;
 
         assertEquals(ERTEILT, ohne.schneideZu(WELT, anna, ecke(0, 0),
@@ -326,7 +326,7 @@ class GrundstuecksbuchTest {
     void stummeAblageStoert() {
         Grundstuecksbuch stumm = new Grundstuecksbuch(Feldgrenze.freistaedte(),
                 new Lagerattrappe.Stumm(), ablage, kasse, stadtkasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
 
         assertEquals(GESTOERT,
                 stumm.schneideZu(WELT, anna, ecke(0, 0), ecke(1, 1)).bescheid());
@@ -354,7 +354,7 @@ class GrundstuecksbuchTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> new Grundstuecksbuch(schief, lager, ablage, kasse, stadtkasse,
-                        new Wirtschaftsstand(Wirtschaftswerte.VORGABE)));
+                        new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug()));
     }
 
     // ================================================================== Auskunft
@@ -388,15 +388,6 @@ class GrundstuecksbuchTest {
     }
 
     // ============================================ Anbieten und Kaufen [Teil C3]
-
-    /** Was der Kern meldet, wenn ein Erloes nicht ankommt - hier mitgeschrieben. */
-    private final List<String> verloreneErloese = new ArrayList<>();
-
-    /** Die Naht fuer verlorene Erloese, die alles aufschreibt. */
-    private Grundstuecksbuch.VerlorenerErloes mitschrift() {
-        return (wer, betrag, fehler) ->
-                verloreneErloese.add(wer + " fehlen " + betrag);
-    }
 
     /** Ein zugeschnittenes Grundstueck von Anna, angeboten zu diesem Preis. */
     private Grundstueck annasAngebot(long preis) {
@@ -493,7 +484,7 @@ class GrundstuecksbuchTest {
         long bertVorher = kasse.guthaben(bert);
 
         Grundstuecksbuch.Entscheid kauf = buch.kaufe(WELT, bert, ecke(0, 0).x(),
-                ecke(0, 0).z(), mitschrift());
+                ecke(0, 0).z());
 
         assertEquals(GEKAUFT, kauf.bescheid());
         assertEquals(7_500L, kauf.preis());
@@ -510,7 +501,6 @@ class GrundstuecksbuchTest {
                 Buchungsgrund.GRUNDSTUECK_GEKAUFT));
         assertEquals(7_500L, kasse.summeSeit(anna, Instant.EPOCH,
                 Buchungsgrund.GRUNDSTUECK_VERKAUFT));
-        assertTrue(verloreneErloese.isEmpty(), "nichts ist verloren gegangen");
     }
 
     @Test
@@ -520,8 +510,7 @@ class GrundstuecksbuchTest {
         long annaVorher = kasse.guthaben(anna);
         long bertVorher = kasse.guthaben(bert);
 
-        assertEquals(GEKAUFT, buch.kaufe(WELT, bert, ecke(0, 0).x(), ecke(0, 0).z(),
-                mitschrift()).bescheid());
+        assertEquals(GEKAUFT, buch.kaufe(WELT, bert, ecke(0, 0).x(), ecke(0, 0).z()).bescheid());
 
         assertEquals(bert, buch.anStelle(WELT, ecke(0, 0).x(), ecke(0, 0).z())
                 .orElseThrow().eigentuemer());
@@ -537,13 +526,13 @@ class GrundstuecksbuchTest {
         int z = ecke(0, 0).z();
 
         // 1. Es steht nicht zum Verkauf.
-        assertEquals(KEIN_ANGEBOT, buch.kaufe(WELT, bert, x, z, mitschrift())
+        assertEquals(KEIN_ANGEBOT, buch.kaufe(WELT, bert, x, z)
                 .bescheid());
 
         buch.biete(WELT, anna, x, z, 7_500L);
 
         // 2. Am EIGENEN wird nicht gekauft - dieselbe Sperre wie am eigenen Shop.
-        assertEquals(EIGENES_GRUNDSTUECK, buch.kaufe(WELT, anna, x, z, mitschrift())
+        assertEquals(EIGENES_GRUNDSTUECK, buch.kaufe(WELT, anna, x, z)
                 .bescheid());
 
         // 3. Das Guthaben reicht nicht - und die Absage nennt den PREIS, damit der
@@ -551,70 +540,13 @@ class GrundstuecksbuchTest {
         SpeicherKasse arm = new SpeicherKasse(100L);
         Grundstuecksbuch armesBuch = new Grundstuecksbuch(Feldgrenze.freistaedte(),
                 lager, ablage, arm, stadtkasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
-        Grundstuecksbuch.Entscheid zuWenig = armesBuch.kaufe(WELT, bert, x, z,
-                mitschrift());
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
+        Grundstuecksbuch.Entscheid zuWenig = armesBuch.kaufe(WELT, bert, x, z);
         assertEquals(ZU_WENIG_MARK, zuWenig.bescheid());
         assertEquals(7_500L, zuWenig.preis());
         assertEquals(100L, arm.guthaben(bert), "und sein Geld ist noch da");
         assertEquals(anna, buch.anStelle(WELT, x, z).orElseThrow().eigentuemer(),
                 "das Grundstueck gehoert weiter Anna");
-    }
-
-    @Test
-    @DisplayName("Scheitert der Besitzerwechsel, kommt das Geld des Kaeufers ZURUECK")
-    void gescheiterterWechselErstattet() {
-        // SCHRITT 2 der Reihenfolge. Das Geld des Kaeufers ist dann schon weg - und muss
-        // zurueck, sonst zahlt er fuer nichts. Genau dieser Fall tritt im Betrieb ein,
-        // wenn zwei Kaeufer gleichzeitig zugreifen: Der zweite laeuft am Riegel auf.
-        Grundstuecksattrappe stumm = new Grundstuecksattrappe.StummBeimWechsel();
-        Grundstueck angeboten = stumm.anlegen(WELT, annastadt.id(),
-                Zellquader.eineZelle(buch.plan().zelleVon(ecke(0, 0).x()),
-                        buch.plan().zelleVon(ecke(0, 0).z())), anna, 0L);
-        stumm.anbieten(angeboten.id(), 7_500L);
-        Grundstuecksbuch stummesBuch = new Grundstuecksbuch(Feldgrenze.freistaedte(),
-                lager, stumm, kasse, stadtkasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
-        long bertVorher = kasse.guthaben(bert);
-
-        Grundstuecksbuch.Entscheid kauf = stummesBuch.kaufe(WELT, bert,
-                ecke(0, 0).x(), ecke(0, 0).z(), mitschrift());
-
-        assertEquals(GESTOERT, kauf.bescheid());
-        assertEquals(bertVorher, kasse.guthaben(bert),
-                "sein Geld ist zurueck - abgebucht UND erstattet");
-        assertEquals(-7_500L, kasse.summeSeit(bert, Instant.EPOCH,
-                Buchungsgrund.GRUNDSTUECK_GEKAUFT), "die Abbuchung steht im Buch");
-        assertEquals(7_500L, kasse.summeSeit(bert, Instant.EPOCH,
-                Buchungsgrund.GRUNDSTUECK_ERSTATTET), "und die Gegenbuchung auch");
-        assertTrue(verloreneErloese.isEmpty(),
-                "ein verlorener Erloes ist das NICHT - der Verkauf hat nie begonnen");
-    }
-
-    @Test
-    @DisplayName("Scheitert der ERLOES, gilt der Kauf trotzdem - und es wird gemeldet")
-    void gescheiterterErloesGiltTrotzdem() {
-        // SCHRITT 3, der schlimmste Fall. Zurueckgenommen wird er NICHT: Ein Rueckweg
-        // muesste den Wechsel aufheben und das Kaeufergeld zurueckbuchen, und scheitert
-        // dabei das Zuruecknehmen beim Verkaeufer, haetten BEIDE Geld und niemand das
-        // Grundstueck - Geld aus dem Nichts. Ein Verlust ist heilbar, eine Schoepfung
-        // nicht.
-        annasAngebot(7_500L);
-        Kassenattrappe.StummBeimGutschreiben stummeKasse =
-                new Kassenattrappe.StummBeimGutschreiben(10_000_000L);
-        Grundstuecksbuch mitStummerKasse = new Grundstuecksbuch(
-                Feldgrenze.freistaedte(), lager, ablage, stummeKasse, stadtkasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
-
-        Grundstuecksbuch.Entscheid kauf = mitStummerKasse.kaufe(WELT, bert,
-                ecke(0, 0).x(), ecke(0, 0).z(), mitschrift());
-
-        assertEquals(GEKAUFT, kauf.bescheid(), "der Kauf GILT");
-        assertEquals(bert, buch.anStelle(WELT, ecke(0, 0).x(), ecke(0, 0).z())
-                .orElseThrow().eigentuemer(), "das Grundstueck ist uebertragen");
-        assertEquals(1, verloreneErloese.size(),
-                "und der Aufrufer erfaehrt es - genau EINMAL: " + verloreneErloese);
-        assertTrue(verloreneErloese.get(0).contains("7500"), verloreneErloese.get(0));
     }
 
     @Test
@@ -626,13 +558,13 @@ class GrundstuecksbuchTest {
                 lager, ablage, kasse, stadtkasse,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE
                         .mitFreistaedten(Freistadtwerte.VORGABE
-                                .mitVerkaufsgebuehr(5))));
+                                .mitVerkaufsgebuehr(5))), new Speicherzug());
         annasAngebot(1_000L);
         long annaVorher = kasse.guthaben(anna);
         long bertVorher = kasse.guthaben(bert);
 
         Grundstuecksbuch.Entscheid kauf = mitGebuehr.kaufe(WELT, bert, ecke(0, 0).x(),
-                ecke(0, 0).z(), mitschrift());
+                ecke(0, 0).z());
 
         assertEquals(GEKAUFT, kauf.bescheid());
         assertEquals(50L, kauf.gebuehr(), "5 Prozent von 1.000");
@@ -666,11 +598,11 @@ class GrundstuecksbuchTest {
                 lager, ablage, kasse, stadtkasse,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE
                         .mitFreistaedten(Freistadtwerte.VORGABE
-                                .mitVerkaufsgebuehr(5))));
+                                .mitVerkaufsgebuehr(5))), new Speicherzug());
         annasAngebot(19L);
 
         Grundstuecksbuch.Entscheid kauf = mitGebuehr.kaufe(WELT, bert, ecke(0, 0).x(),
-                ecke(0, 0).z(), mitschrift());
+                ecke(0, 0).z());
 
         assertEquals(0L, kauf.gebuehr());
         assertEquals(0L, kasse.summeSeit(anna, Instant.EPOCH,
@@ -688,12 +620,11 @@ class GrundstuecksbuchTest {
     void keinZweiterKauf() {
         annasAngebot(1_000L);
         UUID clara = UUID.randomUUID();
-        assertEquals(GEKAUFT, buch.kaufe(WELT, bert, ecke(0, 0).x(), ecke(0, 0).z(),
-                mitschrift()).bescheid());
+        assertEquals(GEKAUFT, buch.kaufe(WELT, bert, ecke(0, 0).x(), ecke(0, 0).z()).bescheid());
         long claraVorher = kasse.guthaben(clara);
 
         Grundstuecksbuch.Entscheid zweiter = buch.kaufe(WELT, clara, ecke(0, 0).x(),
-                ecke(0, 0).z(), mitschrift());
+                ecke(0, 0).z());
 
         assertEquals(KEIN_ANGEBOT, zweiter.bescheid());
         assertEquals(claraVorher, kasse.guthaben(clara), "sie hat nichts gezahlt");
@@ -705,84 +636,51 @@ class GrundstuecksbuchTest {
     @DisplayName("Wo nichts liegt, ist nichts zu kaufen und nichts anzubieten")
     void nichtsZuKaufen() {
         assertEquals(KEIN_GRUNDSTUECK,
-                buch.kaufe(WELT, bert, ecke(0, 0).x(), ecke(0, 0).z(), mitschrift())
+                buch.kaufe(WELT, bert, ecke(0, 0).x(), ecke(0, 0).z())
                         .bescheid());
         assertEquals(KEIN_GRUNDSTUECK,
                 buch.biete(WELT, anna, ecke(0, 0).x(), ecke(0, 0).z(), 1L).bescheid());
     }
 
+    @Test
+    @DisplayName("Preis, Besitzerwechsel und Gebuehr liegen in EINEM Zug - und ein Wurf darin ist GESTOERT, ein ungewisses Festschreiben nicht")
+    void kaufIstEinZug() {
+        annasAngebot(1_000L);
+        Zugattrappe zug = new Zugattrappe(new Speicherzug());
+        Grundstuecksbuch imZug = new Grundstuecksbuch(Feldgrenze.freistaedte(), lager,
+                zug.um(Grundstuecksablage.class, "grund", ablage),
+                zug.um(Kasse.class, "kasse", kasse),
+                new Stadtkasse(zug.um(Kasse.class, "stadtkasse", staedtekasse)),
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitFreistaedten(
+                        Freistadtwerte.VORGABE.mitVerkaufsgebuehr(5))), zug);
+        zug.neu();
+
+        IllegalStateException wurf = new IllegalStateException("Probe");
+        zug.wirftNach(1, wurf);
+        Grundstuecksbuch.Entscheid gestoert = imZug.kaufe(WELT, bert, ecke(0, 0).x(), ecke(0, 0).z());
+        assertEquals(GESTOERT, gestoert.bescheid());
+        assertEquals(wurf, gestoert.fehler().orElseThrow());
+
+        zug.neu();
+        zug.wirdUngewiss();
+        Grundstuecksbuch.Entscheid ungewiss = imZug.kaufe(WELT, bert, ecke(0, 0).x(), ecke(0, 0).z());
+        assertEquals(Grundstuecksbuch.Bescheid.UNGEWISS, ungewiss.bescheid());
+        assertEquals(1_000L, ungewiss.preis());
+        assertEquals(List.of(Zugattrappe.BEGINN, "kasse.abbuchen", "grund.eigentuemerSetzen",
+                "kasse.eroeffne", "kasse.gutschreiben", "kasse.abbuchen",
+                "stadtkasse.gutschreiben"), zug.mitschrift().subList(0, 7));
+    }
 
     @Test
-    @DisplayName("Ohne Stadt faellt die Gebuehr AUS - statt ins Nichts zu gehen")
-    void ohneStadtFaelltDieGebuehrAus() {
-        // DIE ENTSCHEIDUNG DIESES ZWEIGES [Teil E1]: Ein Grundstueck liegt immer in
-        // einer Stadt - stadt_id ist Pflicht. Findet sich die Stadt trotzdem nicht, ist
-        // der Datenstand kaputt, und dann ist die Frage: Gebuehr trotzdem einziehen
-        // (also vernichten, wie bis Teil D) oder ausfallen lassen?
-        //
-        // Ausfallen. Bei einem kaputten Stand lieber keine Gebuehr als Geld, das
-        // verschwindet - und der Aufrufer erfaehrt davon, statt dass es lautlos
-        // geschieht.
-        //
-        // Die Lagerattrappe traegt ein EIGENES, leeres Speicherlager - finde() gibt
-        // dort nichts. Ein Zuschnitt ohne Stadt
-        // ist ueber das Buch nicht herzustellen - schneideZu weist ihn vorher ab -,
-        // darum wird das Angebot mit dem ECHTEN Lager gebaut und erst fuer den Kauf
-        // umgehaengt.
+    @DisplayName("Ein Grundstueck, dessen Stadt es nicht mehr gibt, kauft niemand")
+    void ohneStadtKeinKauf() {
         annasAngebot(1_000L);
         Grundstuecksbuch ohneStadt = new Grundstuecksbuch(Feldgrenze.freistaedte(),
                 new Lagerattrappe(), ablage, kasse, stadtkasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE
-                        .mitFreistaedten(Freistadtwerte.VORGABE
-                                .mitVerkaufsgebuehr(5))));
-        long annaVorher = kasse.guthaben(anna);
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
 
-        Grundstuecksbuch.Entscheid kauf = ohneStadt.kaufe(WELT, bert, ecke(0, 0).x(),
-                ecke(0, 0).z(), mitschrift());
-
-        assertEquals(GEKAUFT, kauf.bescheid(), "der Kauf selbst GILT - die Gebuehr ist"
-                + " nicht seine Voraussetzung");
-        assertEquals(0L, kauf.gebuehr(),
-                "und der Entscheid nennt 0. Eine Gebuehr, die im Satz steht und nicht"
-                        + " im Buch, waere eine Luege im Augenblick des Sendens.");
-        assertEquals(annaVorher + 1_000L, kasse.guthaben(anna),
-                "dem Verkaeufer wurde NICHTS abgezogen");
-        assertEquals(0L, kasse.summeSeit(anna, Instant.EPOCH,
-                Buchungsgrund.GRUNDSTUECK_GEBUEHR), "keine Zeile beim Verkaeufer");
-        assertEquals(1, verloreneErloese.size(),
-                "und der Aufrufer erfaehrt es: " + verloreneErloese);
+        assertEquals(KEIN_GRUNDSTUECK,
+                ohneStadt.kaufe(WELT, bert, ecke(0, 0).x(), ecke(0, 0).z()).bescheid());
+        assertEquals(anna, ablage.angebote(WELT).getFirst().eigentuemer());
     }
-
-    @Test
-    @DisplayName("Eine stumme Stadtkasse: abgebucht, nicht angekommen - und LAUT")
-    void stummeStadtkasseMeldet() {
-        // Der schlimmste Fall dieser Strecke, und er ist bewusst so gewaehlt: Die
-        // Reihenfolge ist ABBUCHEN, dann GUTSCHREIBEN. Scheitert das Gutschreiben, ist
-        // Geld verschwunden - das kann ein Betreiber mit einer Gutschrift heilen.
-        // Scheiterte umgekehrt das Abbuchen, haette die Stadt Geld, das niemand bezahlt
-        // hat, und das ist nachher niemandem mehr zuzuordnen. Dieselbe Abwaegung wie
-        // beim Kauf selbst.
-        Stadtkasse stumme = new Stadtkasse(
-                new Kassenattrappe.StummBeimGutschreiben(0L));
-        Grundstuecksbuch mitStummer = new Grundstuecksbuch(Feldgrenze.freistaedte(),
-                lager, ablage, kasse, stumme,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE
-                        .mitFreistaedten(Freistadtwerte.VORGABE
-                                .mitVerkaufsgebuehr(5))));
-        annasAngebot(1_000L);
-        long annaVorher = kasse.guthaben(anna);
-
-        Grundstuecksbuch.Entscheid kauf = mitStummer.kaufe(WELT, bert, ecke(0, 0).x(),
-                ecke(0, 0).z(), mitschrift());
-
-        assertEquals(GEKAUFT, kauf.bescheid());
-        assertEquals(50L, kauf.gebuehr(),
-                "erhoben wurde sie - der Entscheid sagt die Wahrheit ueber das, was dem"
-                        + " Verkaeufer abgezogen ist");
-        assertEquals(annaVorher + 950L, kasse.guthaben(anna), "und abgezogen ist sie");
-        assertEquals(1, verloreneErloese.size(),
-                "nur angekommen ist sie nicht - und das steht im Protokoll, statt"
-                        + " lautlos zu geschehen: " + verloreneErloese);
-    }
-
 }

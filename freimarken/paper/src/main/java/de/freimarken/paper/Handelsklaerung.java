@@ -8,6 +8,7 @@ import java.util.function.Function;
 import java.util.function.LongFunction;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Bringt einen ungewissen Handel zu Ende: Jeden Takt fragt sie die {@link Handelskasse}, ob
@@ -63,11 +64,15 @@ final class Handelsklaerung {
     private String vonHand(Fall fall) {
         String ab = " mit id ueber " + fall.vorher();
         return "Danach von Hand, in der Tabelle buchungen: Steht bei " + wer(fall.zeuge())
-                + " eine Zeile handel_gezahlt" + ab + " und keine handel_erstattet" + ab
-                + ", dann " + fall.wege().stream().map(weg -> "ERST bei " + wer(weg.an()) + " "
-                        + betrag.apply(weg.netto()) + " abziehen, dann " + wer(weg.von()) + " "
-                        + betrag.apply(weg.betrag()) + " gutschreiben")
-                .collect(Collectors.joining("; ")) + ". ";
+                + " eine Zeile " + fall.zeichen().schluessel() + ab + " und keine "
+                + fall.gegenzeichen().schluessel() + ab + ", dann "
+                + fall.wege().stream().flatMap(weg -> Stream.of(
+                        weg.an() == null ? "" : "ERST bei " + wer(weg.an()) + " "
+                                + betrag.apply(weg.netto()) + " abziehen",
+                        weg.von() == null ? "" : "dann " + wer(weg.von()) + " "
+                                + betrag.apply(weg.betrag()) + " gutschreiben"))
+                .filter(schritt -> !schritt.isEmpty()).collect(Collectors.joining(", "))
+                + ". ";
     }
 
     /** Beim Abschalten, solange die Datenbank noch offen ist. */
@@ -90,6 +95,6 @@ final class Handelsklaerung {
     }
 
     private String wer(UUID kennung) {
-        return name.apply(kennung) + " (" + kennung + ")";
+        return kennung == null ? "der Bund" : name.apply(kennung) + " (" + kennung + ")";
     }
 }

@@ -1147,6 +1147,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** Der direkte Handel (Plan 7.3), gebaut in {@link #richteHandelEin}. */
     private HandelBefehle handelBefehle;
     private Handelsfenster handelsfenster;
+    private Handelskasse handelskasse;
     private Handelsklaerung handelsklaerung;
     /** Die eine Stelle, durch die jeder Teleport laeuft - auch /freimarken parzelle. */
     private Reise reise;
@@ -2566,6 +2567,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Shopschild der gewoehnliche Bauschutz - also genau der Zustand, den die
         // Startmeldung oben fuer eine stumme Datenbank verspricht.
         Shophandel shophandel = new Shophandel(shopbuch, shopware, kasse,
+                handelskasse, handelsklaerung::aussicht,
                 // Derselbe Fund: Hier stand der Schnappschuss der Gebuehren. Und die
                 // Uhr kommt dazu, weil der Tagesdeckel des Bundesmarktes den heutigen
                 // Tag braucht.
@@ -4519,8 +4521,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /**
      * Richtet den direkten Handel ein (Plan 7.3).
      *
-     * <p>EINE {@link Handelskasse}: In ihr steht ein offener Fall, und Uebergabe, Takt und
-     * Abschalten muessen denselben sehen.
+     * <p>EINE {@link Handelskasse}, auch fuer die Kistenshops: In ihr steht ein offener Fall,
+     * und Uebergabe, Takt und Abschalten muessen denselben sehen.
      */
     private void richteHandelEin() {
         // Gelaufene Takte und keine Wanduhr: Nach einem Haenger waere die Sperre sonst vorbei,
@@ -4528,7 +4530,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         LongSupplier takte = () ->
                 TimeUnit.MILLISECONDS.toNanos(50L * getServer().getCurrentTick());
         Handelsdatei datei = new Handelsdatei(getDataFolder(), getLogger());
-        Handelskasse handelskasse = datenbank == null
+        handelskasse = datenbank == null
                 ? new Handelskasse(kasse, zug, Handelskasse.Merker.keiner(), Optional.empty())
                 : new Handelskasse(kasse, zug, datei, datei.lies());
         handelsklaerung = new Handelsklaerung(handelskasse, Spielername::von, sprache::betrag,
@@ -4732,7 +4734,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         try {
             int zellen = grundstuecksablage.fuellen(welt.key().asString());
             grundstuecksbuch = new Grundstuecksbuch(grenze, lager, grundstuecksablage,
-                    kasse, stadtkasse, wirtschaft);
+                    kasse, stadtkasse, wirtschaft, zug);
             freistadtbuch.gibGrundstuecke(grundstuecksablage);
             getLogger().info("Grundstuecke: " + zellen + " in "
                     + grundstuecksablage.belegteZellen() + " Zellen, hoechstens "

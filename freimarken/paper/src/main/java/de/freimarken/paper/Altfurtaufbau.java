@@ -28,7 +28,7 @@ import org.bukkit.block.sign.Side;
 /**
  * Setzt die Platzhalterbauten in Altfurt - die Hand, die dort die Haeuser macht.
  *
- * <p>Bis zum 23.11.2026 war das Handarbeit, und TODO.md sagte es woertlich: "Programm
+ * <p>Bis zum 23.11.2026 war das Handarbeit: "Programm
  * setzt keine Bloecke in Altfurt". Der Mangel daran ist nicht die Muehe, sondern die
  * Haltbarkeit: Ein von Hand gesetztes Haus ueberlebt keinen Weltverlust, und keine Probe
  * haelt, dass der Quader in der {@code config.yml} zu dem passt, was wirklich steht.
