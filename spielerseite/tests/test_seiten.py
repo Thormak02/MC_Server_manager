@@ -517,6 +517,15 @@ def test_impressum_aus_dem_manager_sonst_das_der_hauptseite():
     assert "<h2>Angaben</h2>" in html and "Probe &lt;b&gt;GmbH&lt;/b&gt;\nWeg Eins" in html
 
 
+def test_ein_eigener_impressumstext_geht_der_kopie_vor():
+    a = baue()
+    for schluessel, inhalt in (("haupt", "Kopie der Hauptseite"), ("seite", "Eigener Text")):
+        a.quelle.eigen.lege("impressum", dict(schluessel=schluessel, inhalt=inhalt,
+                                              geaendert_am=naiv(a.uhr())))
+    html = a.client.get("/impressum").text
+    assert "Eigener Text" in html and "Kopie der Hauptseite" not in html
+
+
 def test_datenschutz_nennt_was_die_seite_tut():
     a = baue(sitzung_leerlauf_tage=9, sitzung_hoechstdauer_tage=33, codes_aufbewahren_tage=4,
              bremse_fenster_sekunden=1200)

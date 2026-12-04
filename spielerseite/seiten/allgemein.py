@@ -61,12 +61,14 @@ def datenschutz(request: Request) -> HTMLResponse:
                  adresse=einstellungen.adresse, **fristen(einstellungen))
 
 
-EIGEN_IMPRESSUM = "SELECT inhalt FROM impressum WHERE schluessel = 'seite'"
+# 'seite' (eigener Text) vor 'haupt' (Kopie der Hauptseite) - absteigend sortiert.
+EIGEN_IMPRESSUM = "SELECT inhalt FROM impressum WHERE inhalt <> '' ORDER BY schluessel DESC"
 
 
 @router.get("/impressum", response_class=HTMLResponse)
 def impressum(request: Request) -> Response:
-    """Der Text aus dem Manager. Ohne ihn - oder ohne Datenbank - das der Hauptseite."""
+    """Der Text aus dem Manager. Nur bis er das erste Mal da ist - oder ohne Datenbank -
+    geht es zur Hauptseite."""
     laufzeit = von(request)
     try:
         zeilen = laufzeit.oeffentlich.frage_eigen(EIGEN_IMPRESSUM, {}, grenze=1)

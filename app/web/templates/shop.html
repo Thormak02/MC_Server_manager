@@ -122,9 +122,9 @@
 
 <section class="card">
     <h2>Impressum</h2>
-    <p class="muted">Steht auf der Spielerseite unter /impressum. Eine Zeile mit "## " am Anfang ist
-        eine Ueberschrift, eine Leerzeile trennt Absaetze. Ohne Text leitet die Seite auf das
-        Impressum der Hauptseite weiter.</p>
+    <p class="muted">Steht auf der Spielerseite unter /impressum. Leer lassen genuegt: Der Manager
+        uebernimmt den Text taeglich von deiner Hauptseite. Ein eigener Text hier hat Vorrang; eine
+        Zeile mit "## " am Anfang ist eine Ueberschrift, eine Leerzeile trennt Absaetze.</p>
     <form method="post" action="/shop/impressum">
         <textarea name="impressum" rows="14" maxlength="{{ impressum_hoechstens }}" aria-label="Impressum">{{ impressum }}</textarea>
         <div class="align-end"><button type="submit">Impressum speichern</button></div>

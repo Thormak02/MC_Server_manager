@@ -3,6 +3,7 @@
 {% block inhalt %}
 <article class="blatt text rechtstext">
   <h1>Impressum</h1>
+  <p>für die Spielerseite, den Shop und den Minecraft-Server „{{ seitenname }}“</p>
   {% for b in bloecke %}
   {% if b.art == "ueberschrift" %}
   <h2>{{ b.zeilen[0] }}</h2>

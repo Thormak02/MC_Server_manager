@@ -25,6 +25,13 @@ einstellungen:
   kaffee_min_cent: 100
   kaffee_max_cent: 10000
 
+# Woher der Manager das Impressum der Spielerseite uebernimmt (impressum_service): von der
+# Ueberschrift mit der id "von" bis vor die mit der id "bis".
+impressum:
+  url: "https://friedrich-dietrich.de/impressum.html"
+  von: anbieter
+  bis: bildnachweise
+
 # Rangfolge der Stufen, niedrigste zuerst. Der Mitgliederspiegel zeigt die hoechste
 # laufende Stufe eines Spielers.
 stufen:

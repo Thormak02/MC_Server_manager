@@ -170,7 +170,8 @@ SCHRITTE: tuple[str, ...] = (
       PRIMARY KEY (nummer, art)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """.strip(),
-    # Schritt 9: das Impressum, eine Zeile (schluessel = 'seite'). Schreiber: der Manager.
+    # Schritt 9: das Impressum - 'seite' (eigener Text) vor 'haupt' (Kopie der Hauptseite).
+    # Schreiber: der Manager.
     """
     CREATE TABLE IF NOT EXISTS impressum (
       schluessel   VARCHAR(16)   NOT NULL,

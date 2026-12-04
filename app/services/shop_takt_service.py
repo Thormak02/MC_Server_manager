@@ -142,7 +142,10 @@ def _planer_lauf() -> None:
 
 def planer_takt() -> None:
     """Was der Planer ruft. Das Netz in tests/conftest.py ersetzt GENAU diesen Namen."""
+    from app.services import impressum_service
+
     takt()
+    impressum_service.uebernimm()
 
 
 # ------------------------------------------------------------------- Takt

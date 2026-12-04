@@ -542,7 +542,7 @@ IMPRESSUM_HOECHSTENS = 4000
 
 
 def lies_impressum() -> str:
-    """Der Text, den die Spielerseite unter /impressum zeigt - "" ohne einen."""
+    """Der eigene Text fuer /impressum - "" ohne einen. Dann gilt die Kopie der Hauptseite."""
     zeilen = sdb.lies("SELECT inhalt FROM impressum WHERE schluessel = 'seite'", grenze=1)
     return str(zeilen[0]["inhalt"]) if zeilen else ""
 
@@ -552,10 +552,16 @@ def speichere_impressum(text: str) -> None:
     if len(sauber) > IMPRESSUM_HOECHSTENS:
         raise ShopFehler("Das Impressum hat hoechstens " + str(IMPRESSUM_HOECHSTENS)
                          + " Zeichen.")
+    schreibe_impressum("seite", sauber)
+
+
+def schreibe_impressum(schluessel: str, text: str) -> None:
+    """Die Zeile 'seite' (eigener Text) oder 'haupt' (Kopie der Hauptseite) ersetzen."""
     sdb.schreibe_alle([
-        ("DELETE FROM impressum WHERE schluessel = 'seite'", {}),
+        ("DELETE FROM impressum WHERE schluessel = :schluessel", {"schluessel": schluessel}),
         ("INSERT INTO impressum (schluessel, inhalt, geaendert_am) VALUES "
-         "('seite', :inhalt, :jetzt)", {"inhalt": sauber, "jetzt": sdb.fuer_datenbank()})])
+         "(:schluessel, :inhalt, :jetzt)",
+         {"schluessel": schluessel, "inhalt": text, "jetzt": sdb.fuer_datenbank()})])
 
 
 def setze_postfach_bereit(bereit: bool) -> tuple[bool, str]:

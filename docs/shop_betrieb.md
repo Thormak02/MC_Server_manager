@@ -110,8 +110,8 @@ Vertragsmail. Sie liegen nur in der Tabelle `shop_einstellungen`, nie im Repo, n
 einem Commit oder Issue. Die Telefonnummer verlangt der Shop nicht zum Öffnen, das Muster
 der Widerrufsbelehrung sieht sie aber vor: eintragen.
 
-**Impressum** (§ 5 DDG): der Text unter Manager → **Shop** → Impressum, öffentlich auf der
-Spielerseite unter `/impressum`. Bis dort etwas steht, leitet sie auf die Hauptseite weiter.
+**Impressum** (§ 5 DDG): steht auf der Spielerseite unter `/impressum`. Der Manager übernimmt
+den Text täglich von der Hauptseite; ein eigener unter Manager → **Shop** hat Vorrang.
 
 ### 1.8 Sortiment und Einstellungen
 
@@ -310,7 +310,7 @@ laufen von Hand; maßgeblich sind AGB und Widerrufsbelehrung der Fassung an der 
       eingetragen (die Widerrufsbelehrung nennt sie).
 - [ ] Shop-Abschnitt der Datenschutzerklärung prüfen lassen; Mailanbieter mit
       Auftragsverarbeitungsvertrag, PayPal als eigener Verantwortlicher.
-- [ ] Impressum im Manager eingetragen.
+- [x] Eigenes Impressum auf der Spielerseite (04.12.2026).
 - [ ] Mojangs Usage Guidelines im Original: Sind Zuschlag auf Parzellen und Felder und die
       Mitgliederwelt als gekaufter Vorteil erlaubt?
 - [ ] PayPal-Geschäftskonto, Zahlart „Waren und Dienstleistungen“, Link in der erlaubten
