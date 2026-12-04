@@ -11,20 +11,7 @@ import java.util.UUID;
  * Die Wechselstube: Mark in Goldmark und zurueck, mit dem Wechseldeckel (Plan 8.1).
  *
  * <p>Die erste Stelle des Projekts, die ZWEI Buecher anfasst - das Markbuch und das
- * Goldbuch. Daraus kommen die drei Entscheidungen, die hier tragen:
- *
- * <p><b>Erst abbuchen, dann gutschreiben - in BEIDEN Richtungen.</b> Es ist die
- * Reihenfolge, die kein Geld erzeugen kann, und sie ist im Projekt belegt
- * ({@code SHOP_ERSTATTET}, {@code WOLKE_ERSTATTET}): Bricht es zwischen den zwei
- * Buchungen ab, hat der Spieler gezahlt und nichts bekommen - und dann kommt sein Geld
- * mit einem EIGENEN Grund zurueck. Die andere Reihenfolge waere schlimmer: Dort entstuende
- * Geld, und zwar in einer Waehrung, die niemand nachzaehlt.
- *
- * <p><b>Eine Erstattung ist kein Wechsel.</b> {@link Buchungsgrund#WECHSEL_MARK_ZURUECK}
- * steht neben {@link Buchungsgrund#WECHSEL_MARK_HER}, obwohl beide dasselbe tun - Mark
- * gutschreiben. Der Unterschied ist der Deckel: Er zaehlt seine Tagessumme aus
- * {@code WECHSEL_MARK_HER}, und eine misslungene Hinrichtung (die gar nicht gedeckelt
- * ist) duerfte ihn nicht fuellen.
+ * Goldbuch. Beide Buchungen eines Wechsels sind ein {@link Zug}.
  *
  * <p><b>Der Rueckweg KUERZT nicht, er sagt ab.</b> Das ist der Unterschied zum
  * Verdienstdeckel und zum Markt: Dort wird gekuerzt, weil ein abgebauter Block sich nicht
@@ -61,8 +48,11 @@ public final class Wechselbuch {
         /** Heute ist nicht mehr so viel moeglich - der Wechseldeckel. */
         DECKEL_ERREICHT,
 
-        /** Eine Kasse hat geschwiegen; was abgebucht war, ist zurueck. */
-        GESTOERT
+        /** Eine Kasse hat geschwiegen; es ist nichts geschehen. */
+        GESTOERT,
+
+        /** Ob gebucht ist, weiss niemand. Alle Schritte gehen zusammen. */
+        UNGEWISS
     }
 
     /**
@@ -117,6 +107,7 @@ public final class Wechselbuch {
     private final Kasse mark;
     private final Goldkasse gold;
     private final Wirtschaftsstand wirtschaft;
+    private final Zug zug;
     private final Clock uhr;
 
     /**
@@ -130,7 +121,8 @@ public final class Wechselbuch {
      *                   nicht in ein Feld kopiert, damit ein Neuladen sie erreicht
      * @param uhr        die Wanduhr, fuer die Tagesgrenze des Deckels
      */
-    public Wechselbuch(Kasse mark, Goldkasse gold, Wirtschaftsstand wirtschaft, Clock uhr) {
+    public Wechselbuch(Kasse mark, Goldkasse gold, Wirtschaftsstand wirtschaft, Clock uhr,
+            Zug zug) {
         if (mark == null || gold == null || wirtschaft == null || uhr == null) {
             throw new IllegalArgumentException("Ohne Markkasse, Goldkasse,"
                     + " Wirtschaftsstand und Uhr gibt es keine Wechselstube");
@@ -139,6 +131,7 @@ public final class Wechselbuch {
         this.gold = gold;
         this.wirtschaft = wirtschaft;
         this.uhr = uhr;
+        this.zug = zug;
     }
 
     /** Was JETZT gilt. Beim Gebrauch zu fragen, nicht zu merken. */
@@ -164,21 +157,17 @@ public final class Wechselbuch {
         Wechselwerte werte = werte();
         long preis = werte.kaufpreis(anzahl);
         try {
-            if (!markAb(spieler, preis, Buchungsgrund.WECHSEL_MARK_WEG)) {
-                return new Entscheid(Bescheid.ZU_WENIG_MARK, anzahl, preis, 0L,
-                        gold.guthaben(spieler), mark.guthaben(spieler));
-            }
-            try {
+            return zug.fuehreAus(() -> {
+                if (!markAb(spieler, preis, Buchungsgrund.WECHSEL_MARK_WEG)) {
+                    return new Entscheid(Bescheid.ZU_WENIG_MARK, anzahl, preis, 0L,
+                            gold.guthaben(spieler), mark.guthaben(spieler));
+                }
                 gold.gutschreiben(spieler, anzahl, Buchungsgrund.WECHSEL_GOLDMARK_HER);
-            } catch (RuntimeException fehler) {
-                // Die Mark sind weg und die Goldmark nicht da - also kommt der Preis
-                // zurueck, mit EIGENEM Grund: Diese Zeile darf den Wechseldeckel des
-                // Rueckwegs nicht fuellen, denn der Hinweg hat keinen.
-                markZu(spieler, preis, Buchungsgrund.WECHSEL_MARK_ZURUECK);
-                return new Entscheid(Bescheid.GESTOERT, anzahl, 0L, 0L, 0L, 0L);
-            }
-            return new Entscheid(Bescheid.GEKAUFT, anzahl, preis, 0L,
-                    gold.guthaben(spieler), mark.guthaben(spieler));
+                return new Entscheid(Bescheid.GEKAUFT, anzahl, preis, 0L,
+                        gold.guthaben(spieler), mark.guthaben(spieler));
+            });
+        } catch (Zug.Ungewiss fehler) {
+            return new Entscheid(Bescheid.UNGEWISS, anzahl, 0L, 0L, 0L, 0L);
         } catch (RuntimeException fehler) {
             return new Entscheid(Bescheid.GESTOERT, anzahl, 0L, 0L, 0L, 0L);
         }
@@ -208,24 +197,19 @@ public final class Wechselbuch {
                         werte.nochMoeglichHeute(heuteSchon), gold.guthaben(spieler),
                         mark.guthaben(spieler));
             }
-            if (!gold.abbuchen(spieler, anzahl, Buchungsgrund.WECHSEL_GOLDMARK_WEG)) {
-                return new Entscheid(Bescheid.ZU_WENIG_GOLDMARK, anzahl, erloes,
-                        werte.nochMoeglichHeute(heuteSchon), gold.guthaben(spieler),
-                        mark.guthaben(spieler));
-            }
-            try {
+            return zug.fuehreAus(() -> {
+                if (!gold.abbuchen(spieler, anzahl, Buchungsgrund.WECHSEL_GOLDMARK_WEG)) {
+                    return new Entscheid(Bescheid.ZU_WENIG_GOLDMARK, anzahl, erloes,
+                            werte.nochMoeglichHeute(heuteSchon), gold.guthaben(spieler),
+                            mark.guthaben(spieler));
+                }
                 markZu(spieler, erloes, Buchungsgrund.WECHSEL_MARK_HER);
-            } catch (RuntimeException fehler) {
-                // Die Goldmark sind weg und die Mark nicht da - sie kommen zurueck, mit
-                // eigenem Grund. Zwei Zeilen im Goldbuch sind besser als ein Spieler, der
-                // fuer nichts bezahlt hat.
-                gold.gutschreiben(spieler, anzahl,
-                        Buchungsgrund.WECHSEL_GOLDMARK_ZURUECK);
-                return new Entscheid(Bescheid.GESTOERT, anzahl, 0L, 0L, 0L, 0L);
-            }
-            return new Entscheid(Bescheid.VERKAUFT, anzahl, erloes,
-                    werte.nochMoeglichHeute(heuteSchon + erloes), gold.guthaben(spieler),
-                    mark.guthaben(spieler));
+                return new Entscheid(Bescheid.VERKAUFT, anzahl, erloes,
+                        werte.nochMoeglichHeute(heuteSchon + erloes), gold.guthaben(spieler),
+                        mark.guthaben(spieler));
+            });
+        } catch (Zug.Ungewiss fehler) {
+            return new Entscheid(Bescheid.UNGEWISS, anzahl, 0L, 0L, 0L, 0L);
         } catch (RuntimeException fehler) {
             return new Entscheid(Bescheid.GESTOERT, anzahl, 0L, 0L, 0L, 0L);
         }

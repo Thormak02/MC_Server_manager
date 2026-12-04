@@ -134,7 +134,7 @@ class MarkBefehlTest {
         Rucksack rucksack = new Rucksack();
         // Das Muenzhaus auf DERSELBEN Goldkasse wie die Wechselstube - zwei waeren zwei
         // Konten in einer Waehrung, und keine Probe saehe es.
-        Muenzhaus muenzhaus = new Muenzhaus(gold, stand, (wer, gebraucht) -> gemessen);
+        Muenzhaus muenzhaus = new Muenzhaus(gold, stand, (wer, gebraucht) -> gemessen, new Speicherzug());
         Kosmetikattrappe ablage = new Kosmetikattrappe();
         AtomicReference<Optional<Parzelle>> ort = new AtomicReference<>(Optional.empty());
         // Ob eine Karte angemeldet ist - ab Werk ja, wie auf dem Server mit BlueMap [R3].
@@ -169,7 +169,7 @@ class MarkBefehlTest {
                 // DIESELBE UHR wie die Kasse: Der Wechseldeckel zaehlt die Buchungen
                 // seit dem Tagesbeginn, und mit zwei Uhren lagen die Buchungen und die
                 // Grenze an verschiedenen Tagen.
-                new Wechselbuch(kasse, gold, stand, UHR),
+                new Wechselbuch(kasse, gold, stand, UHR, new Speicherzug()),
                 muenzhaus,
                 // Der Rucksack als Karte - Vorratshand braucht einen laufenden Server
                 // (Material.getMaxStackSize greift in Minecrafts Verzeichnis).

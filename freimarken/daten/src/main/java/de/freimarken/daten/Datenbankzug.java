@@ -6,6 +6,8 @@ import de.freimarken.kern.ZwischenspeicherLager;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Savepoint;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -29,6 +31,7 @@ public final class Datenbankzug implements Zug {
     private final ZwischenspeicherLager lager;
     private final ZwischenspeicherGrundstuecke grundstuecke;
     private final UnaryOperator<Connection> huelle;
+    private final List<Runnable> nachWurf = new ArrayList<>();
 
     /**
      * @param lager        wird nach jedem Wurf geleert; er hat in dem Zug Zeilen gelesen,
@@ -54,6 +57,11 @@ public final class Datenbankzug implements Zug {
         this.huelle = huelle;
     }
 
+    /** Noch ein Zwischenspeicher, der nach einem Wurf neu zu lesen ist. */
+    public void leertAuch(Runnable leeren) {
+        nachWurf.add(leeren);
+    }
+
     @Override
     public <T> T fuehreAus(Supplier<T> tat) {
         boolean gelungen = false;
@@ -65,6 +73,7 @@ public final class Datenbankzug implements Zug {
             if (!gelungen) {
                 lager.leeren();
                 grundstuecke.leeren();
+                nachWurf.forEach(Runnable::run);
             }
         }
     }

@@ -993,8 +993,6 @@ class VorlageTest {
             // Loeschen des Vertrags nicht zurueckgezahlt werden konnte, und eine
             // gescheiterte Erstattung. Beide sind SEVERE und von Hand zu heilen; sie
             // liest nur der Betreiber.
-            "Mietbuch.java -> \" Mark fuer \"",
-            "Mietbuch.java -> \" Mark an \"",
             // Der Leser der Ladenmiete: die Einheiten seiner Klagen und die
             // Rechenprobe, die beim Start und bei jedem Neuladen im Protokoll steht.
             // Alles an den BETREIBER, der seine config.yml liest. Was ein SPIELER
@@ -1010,7 +1008,6 @@ class VorlageTest {
             "Mietlauf.java -> \" Mark fehlen (\"",
             "Mietlauf.java -> \" Mark zurueck)\"",
             "Mietlauf.java -> \" Mark verfallen)\"",
-            "Mietlauf.java -> \" Mark fuer \"",
             "Mietliste.java -> \"Mark einmalig\"",
             "Mietliste.java -> \" Mark je Tag, \"",
             "Mietliste.java -> \" Mark voller Zeitraum). \"",
@@ -1068,7 +1065,6 @@ class VorlageTest {
             // Verlustzeile, wenn die Serie nach einer Zahlung nicht geschrieben
             // werden konnte. Beide liest nur der Betreiber.
             "Tagesbonus.java -> \" Mark ist keine - wo nichts gezahlt wurde, steht null\"",
-            "Tagesbonus.java -> \" Mark, Serientag \"",
             "Verdienstbuch.java -> \" Mark sind verloren. Es wird NICHT wiederholt:"
                     + " Ein zweiter Versuch\"",
             // Die Einheit und die zwei Erklaerzeilen des Lesers - alle drei gehen an den

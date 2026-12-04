@@ -384,7 +384,7 @@ class MuenztextTest {
     }
 
     @Test
-    @DisplayName("Vom GELD redet nur die Erstattung - der blosse Blick nicht")
+    @DisplayName("Vom Bezahlen redet nur die halbe Lieferung - der blosse Blick nicht")
     void nurDieErstattungRedetVomGeld() {
         // BEFUND DER PRUEFRUNDE (20.11.2026): Beide Stoerungen hatten denselben Satz, und
         // der sprach vom Geld. Wer nur /mark muenzhaus tippte und auf eine schweigende
@@ -400,7 +400,7 @@ class MuenztextTest {
         assertFalse(blick.contains("Geld"), "der blosse Blick hat kein Geld bewegt: "
                 + blick);
         assertTrue(blick.contains("nichts passiert"), blick);
-        assertTrue(erstattet.contains("Geld ist zurueck"), erstattet);
+        assertTrue(erstattet.contains("bezahlt hast du nichts"), erstattet);
     }
 
     @Test

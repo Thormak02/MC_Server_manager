@@ -62,7 +62,7 @@ class AufgabenbuchTest {
                 Wolkenwerte.VORGABE.mitAufgaben(new Aufgabenwerte(true,
                         List.of(EINFACH, ZWEITEILIG)))));
         buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse, wirtschaft, new Speicherzug());
-        aufgaben = new Aufgabenbuch(buch, staende, kasse, wirtschaft);
+        aufgaben = new Aufgabenbuch(buch, staende, kasse, wirtschaft, new Speicherzug());
         rucksack = new Kartenvorrat();
         insel = buch.nehmen(WELT, anna, 1).insel().orElseThrow();
     }
@@ -171,7 +171,7 @@ class AufgabenbuchTest {
         // und der zweite Spieler muss seine Gegenstaende behalten.
         rucksack.hinein("cobblestone", 64);
         Aufgabenbuch mitNein = new Aufgabenbuch(buch, new Nickablage(staende, false),
-                kasse, wirtschaft);
+                kasse, wirtschaft, new Speicherzug());
 
         Aufgabenbuch.Entscheid entscheid = mitNein.abgeben(WELT, anna,
                 aufDerInsel(insel.x()), aufDerInsel(insel.z()), "erster-stein",
@@ -187,7 +187,7 @@ class AufgabenbuchTest {
     void gestoertGibtZurueck() {
         rucksack.hinein("cobblestone", 64);
         Aufgabenbuch mitWurf = new Aufgabenbuch(buch, new Nickablage(staende, true),
-                kasse, wirtschaft);
+                kasse, wirtschaft, new Speicherzug());
 
         Aufgabenbuch.Entscheid entscheid = mitWurf.abgeben(WELT, anna,
                 aufDerInsel(insel.x()), aufDerInsel(insel.z()), "erster-stein",
@@ -307,13 +307,13 @@ class AufgabenbuchTest {
     @DisplayName("Ohne Buch, Staende, Kasse, Stand oder Vorrat gibt es kein Aufgabenbuch")
     void riegel() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Aufgabenbuch(null, staende, kasse, wirtschaft));
+                () -> new Aufgabenbuch(null, staende, kasse, wirtschaft, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Aufgabenbuch(buch, null, kasse, wirtschaft));
+                () -> new Aufgabenbuch(buch, null, kasse, wirtschaft, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Aufgabenbuch(buch, staende, null, wirtschaft));
+                () -> new Aufgabenbuch(buch, staende, null, wirtschaft, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Aufgabenbuch(buch, staende, kasse, null));
+                () -> new Aufgabenbuch(buch, staende, kasse, null, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
                 () -> aufgaben.abgeben(WELT, anna, 0, 0, "erster-stein", null));
     }

@@ -182,7 +182,14 @@ class FreistadtzugTest {
                         a.buch.plan().zellenAnfang(a.buch.plan().ersteZelle(a.stadt.x())),
                         a.buch.plan().zellenAnfang(a.buch.plan().ersteZelle(a.stadt.z())))
                         .bescheid().name(), "GEKAUFT",
-                        List.of(709_500L, 990_000L, 7_500L), 1));
+                        List.of(709_500L, 990_000L, 7_500L), 1),
+                new Fall("Ladengebuehr", 2, a -> {
+                    try {
+                        return String.valueOf(a.buch.erhebeLadengebuehr(a.stadt, bert, 250L));
+                    } catch (IllegalStateException fehler) {
+                        return "GESTOERT";
+                    }
+                }, "true", List.of(700_000L, 999_750L, 7_250L), 1));
         for (Fall fall : faelle) {
             for (int schritt = 1; schritt <= fall.schritte(); schritt++) {
                 String wo = fall.name() + ", Schritt " + schritt;

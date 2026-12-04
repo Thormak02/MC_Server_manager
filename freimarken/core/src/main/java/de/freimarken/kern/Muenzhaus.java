@@ -108,12 +108,9 @@ public final class Muenzhaus {
         GESTOERT,
 
         /**
-         * Es war abgebucht, und das Geld ist zurueck.
+         * Die Lieferung kam nicht ganz an - und es ist nichts bezahlt.
          *
-         * <p>Dieselbe Zusage wie bei {@code Wechselbuch.GESTOERT}, und hier mit einer
-         * Einschraenkung, die ausgesprochen gehoert: Was von der Lieferung schon
-         * angekommen war, bleibt beim Spieler. Zurueckgeholt wird es nicht - siehe den
-         * Klassenkopf.
+         * <p>Was von ihr schon angekommen war, bleibt beim Spieler.
          */
         ERSTATTET
     }
@@ -215,6 +212,7 @@ public final class Muenzhaus {
     private final Goldkasse gold;
     private final Wirtschaftsstand wirtschaft;
     private final Bedingungsmessung messung;
+    private final Zug zug;
 
     /**
      * @param gold       die Goldkasse - dieselbe, auf der die Wechselstube steht. Zwei
@@ -225,7 +223,7 @@ public final class Muenzhaus {
      *                   {@link Bedingungsmessung}
      */
     public Muenzhaus(Goldkasse gold, Wirtschaftsstand wirtschaft,
-                     Bedingungsmessung messung) {
+                     Bedingungsmessung messung, Zug zug) {
         if (gold == null || wirtschaft == null || messung == null) {
             throw new IllegalArgumentException("Das Muenzhaus braucht Goldkasse,"
                     + " Wirtschaftsstand und Bedingungsmessung");
@@ -233,6 +231,7 @@ public final class Muenzhaus {
         this.gold = gold;
         this.wirtschaft = wirtschaft;
         this.messung = messung;
+        this.zug = zug;
     }
 
     /**
@@ -299,9 +298,9 @@ public final class Muenzhaus {
      * {@link Bescheid#AUS}, {@link Bescheid#UNBEKANNT},
      * {@link Bescheid#BEDINGUNG_FEHLT}, {@link Bescheid#KEIN_PLATZ},
      * {@link Bescheid#ZU_WENIG_GOLDMARK} und {@link Bescheid#GESTOERT} ist NICHTS
-     * passiert - kein Geld, kein Gegenstand, keine Zeile. Nur bei
-     * {@link Bescheid#ERSTATTET} war abgebucht und ist das Geld zurueck; was von der
-     * Lieferung schon angekommen war, bleibt beim Spieler.
+     * passiert - kein Geld, kein Gegenstand, keine Zeile. Bei
+     * {@link Bescheid#ERSTATTET} ist ebenfalls nichts bezahlt; was von der Lieferung
+     * schon angekommen war, bleibt beim Spieler.
      *
      * <p><b>Der Stand wird VOR dem Abbuchen gelesen</b>, und das ist keine zweite
      * Pruefung: Der Riegel ist {@code abbuchen} selbst, es bucht nur bei Deckung. Gelesen
@@ -315,43 +314,35 @@ public final class Muenzhaus {
         }
         Muenzwerte.Posten posten = gepruefft.posten().orElseThrow();
         long stand = gepruefft.stand();
-        boolean bezahlt = false;
+        int[] fehlt = {0};
+        boolean[] geliefert = {false};
+        Entscheid gekauft = new Entscheid(Bescheid.GEKAUFT, Optional.of(posten), posten.preis(),
+                stand - posten.preis(), List.of(), 0);
         try {
-            if (!gold.abbuchen(spieler, posten.preis(), Buchungsgrund.MUENZHAUS_KAUF)) {
-                // Der RIEGEL - und nicht die Lesung in pruefe. Sie ist fuer die ABSAGE
-                // da ("du hast 3, es kostet 5"); hier entscheidet die Kasse, und zwar in
-                // einer Transaktion mit ihrer Buchung. Zwischen beiden liegt im
-                // Hauptfaden nichts, aber eine zweite Quelle fuer dieselbe Frage waere
-                // eine Luecke, auf die sich niemand verlassen soll.
-                return Entscheid.nein(Bescheid.ZU_WENIG_GOLDMARK, posten, stand);
-            }
-            bezahlt = true;
-            int nichtAngekommen = liefere(posten, vorrat);
-            if (nichtAngekommen > 0) {
-                // Nach einer genauen Platzrechnung kann das nicht eintreten - also ist es
-                // ein Programm- oder Weltfehler, und dann wird erstattet. Was angekommen
-                // ist, bleibt: Zurueckholen hiesse nach ART nehmen, und das kann das
-                // bessere Exemplar des Spielers treffen.
-                gold.gutschreiben(spieler, posten.preis(),
-                        Buchungsgrund.MUENZHAUS_ERSTATTET);
-                return new Entscheid(Bescheid.ERSTATTET, Optional.of(posten),
-                        posten.preis(), stand, List.of(), nichtAngekommen);
-            }
-            return new Entscheid(Bescheid.GEKAUFT, Optional.of(posten), posten.preis(),
-                    stand - posten.preis(), List.of(), 0);
+            return zug.fuehreAus(() -> {
+                // Der RIEGEL - die Lesung in pruefe ist nur fuer die Absage da.
+                if (!gold.abbuchen(spieler, posten.preis(), Buchungsgrund.MUENZHAUS_KAUF)) {
+                    return Entscheid.nein(Bescheid.ZU_WENIG_GOLDMARK, posten, stand);
+                }
+                // ZULETZT und noch im Zug: Kommt nicht alles an, ist nichts bezahlt. Was
+                // angekommen ist, bleibt - zurueckholen hiesse nach ART nehmen, und das
+                // kann das bessere Exemplar des Spielers treffen.
+                geliefert[0] = true;
+                fehlt[0] = liefere(posten, vorrat);
+                if (fehlt[0] > 0) {
+                    throw new IllegalStateException(fehlt[0] + " Stueck kamen nicht an");
+                }
+                return gekauft;
+            });
+        } catch (Zug.Ungewiss fehler) {
+            // Die Ware hat er. Ob gebucht ist, weiss niemand, und im Zweifel verliert der
+            // Server.
+            return gekauft;
         } catch (RuntimeException fehler) {
-            if (bezahlt) {
-                // Der Wurf kann aus dem Inventar oder aus der Kasse kommen, und in beiden
-                // Faellen hat der Spieler schon gezahlt. Goldmark hat genau zwei Quellen
-                // (Plan 8.1); ohne diese Zeile verschwindet sie endgueltig.
-                gold.gutschreiben(spieler, posten.preis(),
-                        Buchungsgrund.MUENZHAUS_ERSTATTET);
-            }
-            // ERSTATTET nur, wenn wirklich abgebucht war: Ein Wurf aus der Lesung des
-            // Standes hat kein Geld bewegt, und dann ist "Dein Geld ist zurueck" eine
-            // Buchung, die der Spieler vergeblich sucht.
-            return Entscheid.nein(bezahlt ? Bescheid.ERSTATTET : Bescheid.GESTOERT,
-                    posten, stand);
+            return geliefert[0]
+                    ? new Entscheid(Bescheid.ERSTATTET, Optional.of(posten), posten.preis(),
+                            stand, List.of(), fehlt[0])
+                    : Entscheid.nein(Bescheid.GESTOERT, posten, stand);
         }
     }
 

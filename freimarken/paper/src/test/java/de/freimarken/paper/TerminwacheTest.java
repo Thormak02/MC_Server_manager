@@ -80,7 +80,7 @@ class TerminwacheTest {
         Terminablage ablage = zug.um(Terminablage.class, "termine", termine);
         return new Terminwache(new Terminbuch(ablage, new SpeicherChronik(), kasse, zug,
                 () -> stand.werte().kalender(), () -> stand.werte().zeit().zone()), ablage,
-                new Wettbewerbsbuch(kasse, new SpeicherWettbewerb(), stand), sprache,
+                new Wettbewerbsbuch(kasse, new SpeicherWettbewerb(), stand, new Speicherzug()), sprache,
                 () -> jetzt, () -> List.of(anna.spieler()), logger);
     }
 

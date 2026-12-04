@@ -12,6 +12,7 @@ import de.freimarken.kern.Lotteriebuch;
 import de.freimarken.kern.Lotteriewerte;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLose;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import de.freimarken.kern.Zeitwerte;
@@ -101,7 +102,7 @@ class LotterieBefehlTest {
      * Wurf ist damit die Entscheidung der Probe und nicht die des Zufalls.
      */
     private Befehlsprobe baum(long wurf) {
-        Lotteriebuch buch = new Lotteriebuch(mark, gold, lose, stand);
+        Lotteriebuch buch = new Lotteriebuch(mark, gold, lose, stand, new Speicherzug());
         Random fest = new Random() {
             @Override
             public long nextLong(long grenze) {

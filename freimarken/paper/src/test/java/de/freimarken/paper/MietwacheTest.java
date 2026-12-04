@@ -12,6 +12,7 @@ import de.freimarken.kern.Ladenverzeichnis;
 import de.freimarken.kern.SpeicherAbholfach;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherMiete;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import java.time.Clock;
@@ -237,9 +238,9 @@ class MietwacheTest {
                 new Ladeneinheit("halle-2", new Quader(70, 71, 4, 74, 75, 8), 72, 71,
                         6)));
         Mietlauf lauf = new Mietlauf(wirtschaft, ablage, fach, welche, new LeereTruhe(),
-                UHR, protokoll);
+                UHR, protokoll, new Speicherzug());
         Mietbuch buch = new Mietbuch(wirtschaft, verzeichnis, ablage, welche, new Probentruhe(), UHR,
-                protokoll);
+                protokoll, new Speicherzug());
         Abholbuch abholbuch = new Abholbuch(fach, UHR, protokoll);
         return new Mietwache(Bukkit.getServer(), lauf, buch, abholbuch, wirtschaft,
                 Sprachprobe.spracheAusDemJar());

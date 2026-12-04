@@ -12,19 +12,10 @@ import java.util.UUID;
  *
  * <p>Reine Rechnerei ohne Bukkit: Der Rucksack kommt ueber {@link Vorrat} herein, die
  * Uhr als {@link Instant}, der Wurf als Zahl. Dadurch ist jeder Zweig ohne laufenden
- * Server durchlaufbar - auch der teuerste, die Erstattung nach einer halben Lieferung.
+ * Server durchlaufbar - auch der teuerste, eine halbe Lieferung.
  *
- * <p><b>Die Reihenfolge ist tragend, und sie ist eine andere als beim Muenzhaus.</b>
- * Dort gilt Posten, Bedingung, Platz, Geld, Lieferung. Hier gilt Grenze, Ziehung, Platz,
- * <b>ZAEHLUNG</b>, Geld, Auszahlung - und die Zaehlung steht vor dem Geld, weil das erste
- * Los am Tag gratis ist:
- * <ul>
- *   <li>Wuerde erst gezahlt und dann gezaehlt, waere beim GRATIS-Los die Zaehlung der
- *       einzige Riegel. {@code abbuchen(0)} gelingt immer - faellt danach die Zaehlung
- *       aus, zieht derselbe Spieler endlos gratis. Das ist eine Geldquelle.</li>
- *   <li>So herum kostet ein Ausfall zwischen Zaehlung und Zahlung dem Spieler EIN Los.
- *       Das ist ein Verlust, und von zwei Fehlern nimmt man den, der nichts erzeugt.</li>
- * </ul>
+ * <p><b>Zaehlung, Preis und Gewinn sind ein {@link Zug}</b>: Kommt der Gewinn nicht an, ist
+ * das Los weder gezaehlt noch bezahlt. Der Platz im Rucksack wird davor gefragt.
  *
  * <p>Warum die Zahl ueberhaupt in einer eigenen Ablage steht und nicht im Buchungsbuch
  * wie beim Tagesbonus, steht in {@link Losstand} - kurz: Das gratis Los bucht 0 Mark,
@@ -35,6 +26,7 @@ public final class Lotteriebuch {
     private final Kasse mark;
     private final Goldkasse gold;
     private final Losablage lose;
+    private final Zug zug;
     private final Wirtschaftsstand wirtschaft;
 
     /**
@@ -47,7 +39,7 @@ public final class Lotteriebuch {
      *                   Lotterie erreicht - ein eigener machte das Neuladen stumm
      */
     public Lotteriebuch(Kasse mark, Goldkasse gold, Losablage lose,
-                        Wirtschaftsstand wirtschaft) {
+                        Wirtschaftsstand wirtschaft, Zug zug) {
         if (mark == null || gold == null || lose == null || wirtschaft == null) {
             throw new IllegalArgumentException("Die Lotterie braucht Markkasse,"
                     + " Goldkasse, Losablage und Wirtschaftsstand");
@@ -56,6 +48,7 @@ public final class Lotteriebuch {
         this.gold = gold;
         this.lose = lose;
         this.wirtschaft = wirtschaft;
+        this.zug = zug;
     }
 
     /**
@@ -106,15 +99,12 @@ public final class Lotteriebuch {
      *
      * <p>Bei {@link Bescheid#GEZOGEN} ist gezaehlt, bezahlt und ausgezahlt. Bei
      * {@link Bescheid#AUS}, {@link Bescheid#HEUTE_GENUG}, {@link Bescheid#KEIN_PLATZ},
-     * {@link Bescheid#ZU_WENIG_MARK} und {@link Bescheid#GESTOERT} ist nichts passiert,
-     * mit einer benannten Ausnahme: Bei {@code ZU_WENIG_MARK} und {@code GESTOERT} KANN
-     * das Los schon gezaehlt sein, wenn der Ausfall nach der Zaehlung kam. Das ist der
-     * bewusste Verlust aus dem Klassenkopf.
+     * {@link Bescheid#ZU_WENIG_MARK} und {@link Bescheid#GESTOERT} ist nichts passiert.
      *
-     * <p>Bei {@link Bescheid#ERSTATTET} war bezahlt und ist der Lospreis zurueck; der
-     * Gewinn kam dann nicht oder nur halb an, und was angekommen ist, bleibt beim
-     * Spieler. Zurueckholen hiesse nach ART nehmen, und das kann das bessere Exemplar
-     * des Spielers treffen ({@link Vorrat}).
+     * <p>Bei {@link Bescheid#ERSTATTET} kam der Gewinn nicht oder nur halb an: Das Los ist
+     * weder gezaehlt noch bezahlt, und was angekommen ist, bleibt beim Spieler.
+     * Zurueckholen hiesse nach ART nehmen, und das kann das bessere Exemplar des Spielers
+     * treffen ({@link Vorrat}).
      *
      * @param wurf   0 bis {@link Lotteriewerte#gewichtsumme} minus 1 - der Zufall liegt
      *               beim Aufrufer, nie hier
@@ -171,47 +161,28 @@ public final class Lotteriebuch {
             }
         }
 
-        int nunGezogen;
+        int[] fehlt = {0};
+        boolean[] geliefert = {false};
         try {
-            nunGezogen = lose.zaehleEins(spieler, tag);
+            return zug.fuehreAus(() -> {
+                int nunGezogen = lose.zaehleEins(spieler, tag);
+                if (!mark.abbuchen(spieler, preis, Buchungsgrund.LOS_GEZOGEN)) {
+                    throw new IllegalStateException("Nicht gedeckt trotz Pruefung");
+                }
+                // ZULETZT und noch im Zug: Kommt der Gewinn nicht an, ist das Los weder
+                // gezaehlt noch bezahlt.
+                geliefert[0] = true;
+                fehlt[0] = zahleAus(spieler, gewinn, vorrat);
+                if (fehlt[0] > 0) {
+                    throw new IllegalStateException(fehlt[0] + " Stueck kamen nicht an");
+                }
+                return new Entscheid(Bescheid.GEZOGEN, gezogen, preis, nunGezogen, 0);
+            });
+        } catch (Zug.Ungewiss fehler) {
+            return new Entscheid(Bescheid.UNGEWISS, gezogen, preis, schonHeute, 0);
         } catch (RuntimeException fehler) {
-            // Ungezaehlt wird nicht gezogen: Beim gratis Los waere das der Weg zu
-            // beliebig vielen - siehe den Klassenkopf.
-            return Entscheid.nein(Bescheid.GESTOERT, preis, schonHeute);
-        }
-
-        boolean bezahlt = false;
-        try {
-            if (!mark.abbuchen(spieler, preis, Buchungsgrund.LOS_GEZOGEN)) {
-                // Der RIEGEL. Das Los ist jetzt gezaehlt und nicht bezahlt - der Spieler
-                // hat eines verloren. Benannt und nicht verschwiegen: Der Bescheid sagt
-                // mit nunGezogen, dass gezaehlt wurde.
-                return new Entscheid(Bescheid.ZU_WENIG_MARK, Optional.of(gewinn), preis,
-                        nunGezogen, 0);
-            }
-            bezahlt = true;
-            int nichtAngekommen = zahleAus(spieler, gewinn, vorrat);
-            if (nichtAngekommen > 0) {
-                // Nach einer genauen Platzrechnung kann das nicht eintreten - also ist es
-                // ein Programm- oder Weltfehler, und dann wird der LOSPREIS erstattet.
-                // Was angekommen ist, bleibt: Zurueckholen hiesse nach ART nehmen.
-                mark.gutschreiben(spieler, preis, Buchungsgrund.LOS_ERSTATTET);
-                return new Entscheid(Bescheid.ERSTATTET, Optional.of(gewinn), preis,
-                        nunGezogen, nichtAngekommen);
-            }
-            return new Entscheid(Bescheid.GEZOGEN, Optional.of(gewinn), preis,
-                    nunGezogen, 0);
-        } catch (RuntimeException fehler) {
-            if (bezahlt) {
-                // Der Wurf kann aus dem Inventar oder aus einer Kasse kommen, und in
-                // beiden Faellen hat der Spieler schon gezahlt.
-                mark.gutschreiben(spieler, preis, Buchungsgrund.LOS_ERSTATTET);
-            }
-            // ERSTATTET nur, wenn wirklich abgebucht war: Ein Wurf vor dem Abbuchen hat
-            // kein Geld bewegt, und dann ist "Dein Geld ist zurueck" eine Buchung, die
-            // der Spieler vergeblich sucht.
-            return new Entscheid(bezahlt ? Bescheid.ERSTATTET : Bescheid.GESTOERT,
-                    Optional.of(gewinn), preis, nunGezogen, 0);
+            return new Entscheid(geliefert[0] ? Bescheid.ERSTATTET : Bescheid.GESTOERT, gezogen,
+                    preis, schonHeute, fehlt[0]);
         }
     }
 
@@ -257,19 +228,17 @@ public final class Lotteriebuch {
         /** Der Gewinn ist ein Gegenstand, und der Rucksack ist zu voll. */
         KEIN_PLATZ,
 
-        /**
-         * Das Geld reicht nicht.
-         *
-         * <p>Kam die Absage von der Kasse und nicht von der Lesung, ist das Los schon
-         * GEZAEHLT - {@link Entscheid#loseHeute} sagt es.
-         */
+        /** Das Geld reicht nicht. */
         ZU_WENIG_MARK,
 
-        /** Bezahlt, aber der Gewinn kam nicht an - der Lospreis ist zurueck. */
+        /** Der Gewinn kam nicht an - das Los ist weder gezaehlt noch bezahlt. */
         ERSTATTET,
 
         /** Eine Ablage oder eine Kasse hat geworfen; nichts ist bezahlt. */
-        GESTOERT
+        GESTOERT,
+
+        /** Ob gebucht ist, weiss niemand. Alle Schritte gehen zusammen. */
+        UNGEWISS
     }
 
     /**

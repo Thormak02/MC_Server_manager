@@ -116,6 +116,7 @@ final class Tauschtext {
             case RUECKWEG_ZU -> sprache.bau(MarkSatz.TAUSCH_ZU, 1L, Einsatz.keine());
             case DECKEL_ERREICHT -> deckelZeilen(sprache, werte, entscheid);
             case GESTOERT -> sprache.bau(MarkSatz.TAUSCH_GESTOERT, 1L, Einsatz.keine());
+            case UNGEWISS -> sprache.bau(MarkSatz.UNGEWISS, 1L, Einsatz.keine());
         };
     }
 

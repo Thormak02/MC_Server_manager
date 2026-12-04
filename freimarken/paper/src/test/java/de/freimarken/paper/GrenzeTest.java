@@ -1296,13 +1296,13 @@ class GrenzeTest {
      * technischen Schluessel - "du bist jetzt bergmann". {@code mitNamen} steht viermal,
      * fuer die vier Absagen, die einen Beruf nennen.
      *
-     * <p>{@code absageZeilen} steht dreimal und nicht einmal: Der Zweig {@code waehlen},
+     * <p>{@code absageZeilen} steht zweimal und nicht einmal: Der Zweig {@code waehlen},
      * der Zweig {@code verlassen} und die Stelle, an der zwischen Urteil und Buchung
      * etwas anderes gebucht hat. Die dritte ist die unauffaelligste - ohne sie laese ein
      * Spieler, dessen Geld gerade weggebucht wurde, gar nichts.
      */
     private static final Map<String, Integer> AUFRUFE_VON_BERUFTEXT = Map.ofEntries(
-            Map.entry("absageZeilen", 3),
+            Map.entry("absageZeilen", 2),
             Map.entry("aufgezaehlt", 1),
             Map.entry("gewaehltZeilen", 1),
             Map.entry("listeZeilen", 1),
@@ -7211,7 +7211,7 @@ class GrenzeTest {
         assertTrue(plugin.contains("new GutscheinBefehle(freischaltablage, goldkasse,"
                         + " sprache,"),
                 "/gutschein steht nicht auf der Ablage und der Goldkasse des Plugins");
-        assertTrue(plugin.contains("Freischaltung.gold(freischaltablage, goldkasse,"),
+        assertTrue(plugin.contains("Freischaltung.gold(freischaltablage, goldkasse, zug,"),
                 "die Freischaltung von Gold steht nicht auf der Ablage und der Goldkasse"
                         + " des Plugins");
         assertTrue(plugin.contains("Freischaltung.gutschein(freischaltablage,"),
@@ -8160,8 +8160,11 @@ class GrenzeTest {
                 "chronikablage = new SpeicherChronik();",
                 "chronikablage = new MariaChronik(datenbank);",
                 "berichtsablage = new SpeicherBericht();",
-                "zug = new Datenbankzug(datenbank, besitz, grundstuecksablage);"
-                        + " berichtsablage = new MariaBericht(datenbank, zug);",
+                "zug = new Datenbankzug(datenbank, besitz, grundstuecksablage); zug ="
+                        + " datenbankzug; berichtsablage = new MariaBericht(datenbank, zug);",
+                // Sonst behielte eine Wolkeninsel nach einem gescheiterten Zug Biom und
+                // Herausforderung, die es nie gab.
+                "datenbankzug.leertAuch(wolkenstaende::leeren);",
                 // Mit den Namen aus der config.yml waere jede Liste leer, ohne Wurf und ohne
                 // Protokollzeile.
                 "new Chroniklauf(chronikablage, lager, weltschluessel(freistadtwelt),"

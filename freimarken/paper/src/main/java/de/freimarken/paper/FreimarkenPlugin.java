@@ -1553,7 +1553,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // ein Wurf im Konstruktor von Wechselbuch - beim Start und nicht beim ersten
         // Tausch.
         Wechselbuch wechselbuch = new Wechselbuch(buch.kasse(), goldkasse, wirtschaft,
-                uhr);
+                uhr, zug);
         // DAS MUENZHAUS [Teil G]: dieselbe Goldkasse wie die Wechselstube - zwei waeren
         // zwei Konten in derselben Waehrung - und derselbe geteilte Wirtschaftsstand,
         // damit /freimarken neuladen den Katalog erreicht.
@@ -1567,7 +1567,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         Muenzhaus muenzhaus = new Muenzhaus(goldkasse, wirtschaft,
                 (wer, gebraucht) -> aufstiegslauf == null
                         ? java.util.Map.of()
-                        : aufstiegslauf.messeFuer(wer, gebraucht));
+                        : aufstiegslauf.messeFuer(wer, gebraucht), zug);
         // DIE KOSMETIK [Plan 15 Zeile 18a]: gebaut aus DIESEM Muenzhaus - seine Goldkasse,
         // seine Messung, seine Werte. Eine zweite Goldkasse oder Messung kann es so nicht
         // geben (Tafel 31cv). Die Ablage steht seit richteAblageEin, in beiden
@@ -1611,13 +1611,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Die UHR als Lambda auf das Feld, nicht die Uhr selbst: Welcher TAG ein
         // Zeitpunkt ist, entscheidet Lotteriebuch.tagVon aus der eingestellten Zone -
         // der Befehl liefert nur den Augenblick.
-        lotteriebuch = new Lotteriebuch(kasse, goldkasse, losablage, wirtschaft);
+        lotteriebuch = new Lotteriebuch(kasse, goldkasse, losablage, wirtschaft, zug);
         lotterieBefehle = new LotterieBefehle(lotteriebuch, sprache, uhr::instant,
                 new java.util.Random(), Vorratshand::fuer);
         // DER ANGELWETTBEWERB [22.11.2026, Schritt 14]. Nur die MARKkasse: Preise und
         // Startgeld sind Mark, und Goldmark hat hier nichts zu suchen - der Topf ist
         // eine Umverteilung unter Spielern.
-        wettbewerbsbuch = new Wettbewerbsbuch(kasse, wettbewerbsablage, wirtschaft);
+        wettbewerbsbuch = new Wettbewerbsbuch(kasse, wettbewerbsablage, wirtschaft, zug);
         // DIE WACHE WIRD HIER GEBAUT und nicht in richteSpielzeitEin: Sie ist der
         // Mitfahrer, den jener Takt braucht, und ein null dort ist ERLAUBT. Ein
         // vergessenes Feld liefe nie und rechnete keinen Wettbewerb ab - ohne dass eine
@@ -2232,7 +2232,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 getLogger());
         // Der Tagesbonus VOR der Spielzeitwache: Sie nimmt ihn in ihrem Takt mit.
         tagesbonus = new Tagesbonus(wirtschaft, bonusablage, kasse, spielzeit,
-                uhr, getLogger());
+                uhr, getLogger(), zug);
         // Das Mietbuch hier und nicht in richteAblageEin: Es braucht das
         // Ladenverzeichnis aus der config.yml UND die Ablage, und die entstehen in zwei
         // verschiedenen Schritten des Starts.
@@ -2243,7 +2243,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         Ladenware ladenware = new Ladenware(getServer(), ladenverzeichnis,
                 weltschluessel(ladenwelt), getLogger());
         mietbuch = new Mietbuch(wirtschaft, ladenverzeichnis, mietablage, kasse,
-                ladenware, uhr, getLogger());
+                ladenware, uhr, getLogger(), zug);
         // Das Abholbuch und der taegliche Lauf [Teil C]. Beide HIER und nicht in
         // richteAblageEin: Sie brauchen das Ladenverzeichnis aus der config.yml, die
         // Ablagen und - beim Lauf - den Zugang zur Welt, und das sind drei verschiedene
@@ -2254,7 +2254,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Einstellungen daneben waeren eine Welt, in der gemietet, und eine andere, in
         // der geraeumt wird.
         Mietlauf mietlauf = new Mietlauf(wirtschaft, mietablage, abholablage, kasse,
-                ladenware, uhr, getLogger());
+                ladenware, uhr, getLogger(), zug);
         mietwache = new Mietwache(getServer(), mietlauf, mietbuch, abholbuch, wirtschaft,
                 sprache);
         getServer().getPluginManager().registerEvents(mietwache, this);
@@ -2871,7 +2871,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     new ZwischenspeicherGrundstuecke(new MariaGrundstuecke(datenbank));
             // DIESELBEN zwei Zwischenspeicher: Neue leerte er, und die benutzten behielten
             // nach einem Wurf Zeilen, die es nie gab.
-            zug = new Datenbankzug(datenbank, besitz, grundstuecksablage);
+            Datenbankzug datenbankzug =
+                    new Datenbankzug(datenbank, besitz, grundstuecksablage);
+            zug = datenbankzug;
             berichtsablage = new MariaBericht(datenbank, zug);
             // KEIN Zwischenspeicher: /beruf ist kein heisser Lesepfad. Mit Teil E, wenn
             // jeder Verdienst den Beruf fragt, wird das neu bedacht - und dann als eigene
@@ -2933,6 +2935,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // Obergrenze aus der Weltgeometrie: hoechstens 1443 Inseln. Die Rechnung
             // steht an ZwischenspeicherWolken. Gefuellt wird in richteWolkenEin.
             wolkenstaende = new ZwischenspeicherWolken(new MariaWolken(datenbank));
+            datenbankzug.leertAuch(wolkenstaende::leeren);
             getLogger().info("Datenbank bereit: " + ohneGeheimnis(url));
             return true;
         } catch (SQLException | RuntimeException fehler) {
@@ -3008,7 +3011,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
      */
     private BerufeBefehle berufeBefehle() {
         return new BerufeBefehle(berufsablage, berufe, wirtschaft, kasse, uhr,
-                getLogger(), sprache);
+                getLogger(), sprache, zug);
     }
 
 
@@ -3231,7 +3234,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
      */
     private GutscheinBefehle gutscheinBefehle() {
         return new GutscheinBefehle(freischaltablage, goldkasse, sprache, uhr::instant,
-                System::nanoTime, getLogger());
+                System::nanoTime, getLogger(), zug);
     }
 
     /**
@@ -4085,7 +4088,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                              String spieler, long goldmark) {
                 Freischaltung.Ergebnis ergebnis;
                 try {
-                    ergebnis = Freischaltung.gold(freischaltablage, goldkasse,
+                    ergebnis = Freischaltung.gold(freischaltablage, goldkasse, zug,
                             Spielername::istBekannt, bestellung, spieler, goldmark,
                             uhr.instant());
                 } catch (RuntimeException | LinkageError stoerung) {
@@ -4130,13 +4133,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
             }
 
             /**
-             * Die Ablage hat beim BELEGEN geworfen - nichts geschrieben, nichts gebucht.
+             * Der Zug ging nicht durch - nichts geschrieben, nichts gebucht.
              *
              * <p>Auch ein {@code LinkageError} (eine Klasse, die nach einem Austausch
              * der Jar nicht mehr zu laden ist) kommt hierher und nicht aus dem Befehl
              * heraus - wie bei {@code /gutschein}: Der Manager liest eine Antwort, und
-             * im Protokoll steht die Bestellung neben dem Stapel. Ein Wurf NACH dem
-             * Beleg ist {@code BELEG_OHNE_GOLD} und kommt gar nicht bis hier.
+             * im Protokoll steht die Bestellung neben dem Stapel.
              */
             private void gestoert(Audience empfaenger, String wer, String bestellung,
                                   Throwable stoerung) {
@@ -4155,17 +4157,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         + ergebnis.ausgang();
                 String betrag = mitGeld(Betreibergeld.Waehrung.GOLDMARK,
                         ergebnis.goldmark());
-                if (ergebnis.ausgang() == Freischaltung.Ausgang.BELEG_OHNE_GOLD) {
-                    // DER EINE FALL, in dem von Hand nachgebucht werden muss: Der Beleg
-                    // steht, und ein wiederholter Befehl bucht NICHT noch einmal.
-                    getLogger().log(Level.SEVERE, "BELEG OHNE GOLD: " + kopf + " ("
-                            + wer + ", " + was + ", " + betrag + ") - der Beleg steht,"
-                            + " die Gutschrift ist GESCHEITERT. Von Hand nachbuchen mit"
-                            + " /freimarken goldgeld.", ergebnis.stoerung());
-                } else {
-                    getLogger().info(kopf + " (" + wer + ", " + was + ", " + betrag
-                            + ").");
-                }
+                getLogger().info(kopf + " (" + wer + ", " + was + ", " + betrag + ").");
                 empfaenger.sendMessage(Component.text(kopf,
                         ergebnis.ausgang() == Freischaltung.Ausgang.FREIGESCHALTET
                                 ? NamedTextColor.GOLD : NamedTextColor.RED));
@@ -4180,9 +4172,6 @@ public final class FreimarkenPlugin extends JavaPlugin {
                             + " Form - es ist nichts geschrieben.";
                     case UNBEKANNTER_SPIELER -> "Diese Kennung hat nie auf diesem Server"
                             + " gespielt - es ist nichts geschrieben und nichts gebucht.";
-                    case BELEG_OHNE_GOLD -> "Der Beleg steht, die Gutschrift ist"
-                            + " GESCHEITERT - von Hand nachbuchen mit /freimarken"
-                            + " goldgeld. Der Grund steht im Serverprotokoll.";
                 }, NamedTextColor.GRAY));
             }
         };
@@ -5456,7 +5445,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 + " darin ist der erste Block einer Bruecke.");
         if (richteErzeEin(welt)) {
             // NUR wenn die Staende gelesen sind - siehe das Feld aufgabenbuch.
-            aufgabenbuch = new Aufgabenbuch(wolkenbuch, wolkenstaende, kasse, wirtschaft);
+            aufgabenbuch = new Aufgabenbuch(wolkenbuch, wolkenstaende, kasse, wirtschaft, zug);
             getLogger().info("Wolkenwerder: "
                     + Aufgabenliste.rechenprobe(wirtschaft.werte().wolken().aufgaben()));
             nenneAufgabenOhneWort();

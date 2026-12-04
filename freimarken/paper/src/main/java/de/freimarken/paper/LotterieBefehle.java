@@ -216,6 +216,7 @@ final class LotterieBefehle {
             case ERSTATTET -> sprache.bau(LotterieSatz.ERSTATTET, 1L,
                     Einsatz.von("preis", sprache.betrag(entscheid.preis())));
             case GESTOERT -> sprache.bau(LotterieSatz.GESTOERT, 1L, Einsatz.keine());
+            case UNGEWISS -> sprache.bau(MarkSatz.UNGEWISS, 1L, Einsatz.keine());
         };
     }
 

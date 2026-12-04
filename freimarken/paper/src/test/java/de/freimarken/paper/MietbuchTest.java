@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.freimarken.kern.Kasse;
+import de.freimarken.kern.Zugattrappe;
 import de.freimarken.kern.Buchung;
 import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Ladeneinheit;
@@ -16,6 +18,7 @@ import de.freimarken.kern.Mietwerte;
 import de.freimarken.kern.Quader;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherMiete;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import java.time.Duration;
@@ -118,18 +121,18 @@ class MietbuchTest {
 
     private Mietbuch buch() {
         return new Mietbuch(wirtschaft, verzeichnis, ablage, kasse,
-                new Probentruhe(), uhr, protokoll);
+                new Probentruhe(), uhr, protokoll, new Speicherzug());
     }
 
     /** Dasselbe Buch mit einer Truhe, die die Probe in der Hand hat. */
     private Mietbuch buch(Mietlauf.Truhe truhe) {
         return new Mietbuch(wirtschaft, verzeichnis, ablage, kasse, truhe, uhr,
-                protokoll);
+                protokoll, new Speicherzug());
     }
 
     private Mietbuch buch(Mietablage andere) {
         return new Mietbuch(wirtschaft, verzeichnis, andere, kasse,
-                new Probentruhe(), uhr, protokoll);
+                new Probentruhe(), uhr, protokoll, new Speicherzug());
     }
 
     private void stelleWerte(Mietwerte werte) {
@@ -214,7 +217,7 @@ class MietbuchTest {
         Probentruhe truhe = new Probentruhe();
         truhe.lege("halle-1", "64 x Stein");
         Mietbuch buch = new Mietbuch(wirtschaft, verzeichnis,
-                new NichtSchreibbar(ablage), kasse, truhe, uhr, protokoll);
+                new NichtSchreibbar(ablage), kasse, truhe, uhr, protokoll, new Speicherzug());
 
         var abschluss = buch.mieten(ANNA, "halle-1");
 
@@ -369,7 +372,7 @@ class MietbuchTest {
         SpeicherKasse arm = new SpeicherKasse(54_999L, uhr);
         arm.eroeffne(ANNA);
         Mietbuch buch = new Mietbuch(wirtschaft, verzeichnis, ablage, arm,
-                new Probentruhe(), uhr, protokoll);
+                new Probentruhe(), uhr, protokoll, new Speicherzug());
 
         Mietbuch.Abschluss abschluss = buch.mieten(ANNA, "halle-1");
 
@@ -387,42 +390,29 @@ class MietbuchTest {
         SpeicherKasse knapp = new SpeicherKasse(55_000L, uhr);
         knapp.eroeffne(ANNA);
         Mietbuch buch = new Mietbuch(wirtschaft, verzeichnis, ablage, knapp, new Probentruhe(), uhr,
-                protokoll);
+                protokoll, new Speicherzug());
 
         assertEquals(Mietbuch.Bescheid.GEMIETET, buch.mieten(ANNA, "halle-1").bescheid());
         assertEquals(0L, knapp.guthaben(ANNA));
     }
 
     @Test
-    @DisplayName("Scheitert der Vertrag NACH dem Abbuchen, kommt das Geld zurueck")
-    void erstattungNachFehlschlag() {
-        // Die tragende Zusage, von der falschen Seite: Erst das Geld, dann der Vertrag -
-        // und wenn der Vertrag nicht zustande kommt, muss das Geld zurueck. Sonst hat ein
-        // Spieler 55.000 Mark fuer nichts gezahlt.
-        Mietbuch.Abschluss abschluss = buch(new NichtSchreibbar(new SpeicherMiete()))
-                .mieten(ANNA, "halle-1");
+    @DisplayName("Lizenz, Kaution und Vertrag liegen in EINEM Zug - ebenso Kuendigung und Rueckzahlung")
+    void mietenUndKuendigenInEinemZug() {
+        Zugattrappe zug = new Zugattrappe(new Speicherzug());
+        Mietbuch buch = new Mietbuch(wirtschaft, verzeichnis,
+                zug.um(Mietablage.class, "miete", ablage), zug.um(Kasse.class, "kasse", kasse),
+                new Probentruhe(), uhr, protokoll, zug);
+        zug.neu();
 
-        assertEquals(Mietbuch.Bescheid.GESTOERT, abschluss.bescheid());
-        // NUR die Kaution. Die Lizenz mit zu erstatten war der zweite Befund der ersten
-        // Probenrunde: Sie stand danach als bezahlt im Buch, ohne dass Geld geblieben
-        // waere - der naechste Laden desselben Spielers waere gratis gewesen. Und es ist
-        // auch sachlich richtig: Die Kaution haengt an dem Vertrag, der nicht zustande
-        // kam; die Lizenz haengt an keinem Laden.
-        assertEquals(5_000L, summe(ANNA, Buchungsgrund.LADEN_ERSTATTET));
-        assertEquals(1_000_000L - 50_000L, kasse.guthaben(ANNA),
-                "die Kaution ist zurueck, die Lizenz bezahlt");
-        assertTrue(protokollNennt(Level.WARNING, "halle-1"),
-                "und es steht im Protokoll: " + protokollzeilen);
-    }
+        assertEquals(Mietbuch.Bescheid.GEMIETET, buch.mieten(ANNA, "halle-1").bescheid());
+        assertEquals(List.of(Zugattrappe.BEGINN, "kasse.abbuchen", "kasse.abbuchen",
+                "miete.schreibe", Zugattrappe.ENDE), zug.mitschrift());
 
-    @Test
-    @DisplayName("Die Erstattung geht als EINE Zeile, nicht als zwei")
-    void erstattungIstEineZeile() {
-        // Zwei Zeilen im Verlauf fuer einen gescheiterten Abschluss waeren fuer den
-        // Spieler nicht lesbar - er sieht nur, dass irgendetwas zweimal passiert ist.
-        buch(new NichtSchreibbar(new SpeicherMiete())).mieten(ANNA, "halle-1");
-
-        assertEquals(1L, zeilen(ANNA, Buchungsgrund.LADEN_ERSTATTET));
+        zug.neu();
+        assertEquals(5_000L, buch.kuendigen(ANNA).kautionZurueck());
+        assertEquals(List.of(Zugattrappe.BEGINN, "miete.loesche", "kasse.gutschreiben",
+                Zugattrappe.ENDE), zug.mitschrift());
     }
 
     @Test
@@ -624,25 +614,14 @@ class MietbuchTest {
     }
 
     @Test
-    @DisplayName("Scheitert die Gutschrift NACH dem Loeschen, schreit das Protokoll")
-    void gutschriftScheitertLaut() {
-        // Der Fall, der von Hand zu heilen ist: Der Laden ist weg und das Geld nicht da.
-        // Gemeldet wird trotzdem GEKUENDIGT - gekuendigt IST, und eine Absage liesse den
-        // Spieler glauben, er habe noch einen Laden.
+    @DisplayName("Scheitert die Rueckzahlung beim Kuendigen, ist es GESTOERT und nicht GEKUENDIGT")
+    void gutschriftScheitert() {
         ablage.schreibe(new Mietvertrag("halle-1", ANNA, TAG, TAG.plusDays(29), 500L,
                 5_000L));
-        Mietbuch buch = new Mietbuch(wirtschaft, verzeichnis, ablage,
-                new StolperndeKasse(kasse), new Probentruhe(), uhr, protokoll);
 
-        Mietbuch.Kuendigung ergebnis = buch.kuendigen(ANNA);
-
-        assertEquals(Mietbuch.Bescheid.GEKUENDIGT, ergebnis.bescheid());
-        assertEquals(0L, ergebnis.kautionZurueck(),
-                "die Zeile darf nicht melden, was nicht geflossen ist");
-        assertNull(ablage.fuerEinheit("halle-1"));
-        // SEVERE und nicht WARNING: Niemand merkt es, wenn es nicht auffaellt.
-        assertTrue(protokollNennt(Level.SEVERE, "Von Hand gutzuschreiben"),
-                protokollzeilen.toString());
+        assertEquals(Mietbuch.Bescheid.GESTOERT, new Mietbuch(wirtschaft, verzeichnis, ablage,
+                new StolperndeKasse(kasse), new Probentruhe(), uhr, protokoll, new Speicherzug())
+                .kuendigen(ANNA).bescheid());
     }
 
     // ------------------------------------------------------------------ Auskunft

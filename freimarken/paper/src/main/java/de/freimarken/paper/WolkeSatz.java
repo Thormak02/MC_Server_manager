@@ -130,9 +130,6 @@ enum WolkeSatz implements Satz {
     /** Die Ablage hat nicht geantwortet. Nichts ist passiert, auch nicht am Konto. */
     ABSAGE_GESTOERT("wolke.absage.gestoert", Art.SATZ),
 
-    /** Ob Insel oder Biom bezahlt sind, weiss gerade niemand. */
-    ABSAGE_UNGEWISS("wolke.absage.ungewiss", Art.SATZ),
-
     /**
      * Es gibt keine Wolkenwelt.
      *

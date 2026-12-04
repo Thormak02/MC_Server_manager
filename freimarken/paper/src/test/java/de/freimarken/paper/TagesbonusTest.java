@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.freimarken.kern.Zugattrappe;
 import de.freimarken.kern.Bonusablage;
 import de.freimarken.kern.Bonusstand;
 import de.freimarken.kern.Bonuswerte;
@@ -14,6 +15,7 @@ import de.freimarken.kern.Kasse;
 import de.freimarken.kern.SpeicherBonus;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherSpielzeit;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Spielzeitablage;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
@@ -96,15 +98,15 @@ class TagesbonusTest {
     }
 
     private Tagesbonus bonus() {
-        return new Tagesbonus(wirtschaft, ablage, kasse, spielzeit, uhr, protokoll);
+        return new Tagesbonus(wirtschaft, ablage, kasse, spielzeit, uhr, protokoll, new Speicherzug());
     }
 
     private Tagesbonus bonus(Bonusablage andere) {
-        return new Tagesbonus(wirtschaft, andere, kasse, spielzeit, uhr, protokoll);
+        return new Tagesbonus(wirtschaft, andere, kasse, spielzeit, uhr, protokoll, new Speicherzug());
     }
 
     private Tagesbonus bonus(Kasse andere) {
-        return new Tagesbonus(wirtschaft, ablage, andere, spielzeit, uhr, protokoll);
+        return new Tagesbonus(wirtschaft, ablage, andere, spielzeit, uhr, protokoll, new Speicherzug());
     }
 
     private void stelleWerte(Bonuswerte werte) {
@@ -303,7 +305,7 @@ class TagesbonusTest {
         };
 
         Tagesbonus.Zahlung zahlung = new Tagesbonus(wirtschaft, ablage, kasse, werfende,
-                uhr, protokoll).pruefe(ANNA);
+                uhr, protokoll, new Speicherzug()).pruefe(ANNA);
 
         assertNotNull(zahlung, "ohne Mindestzeit darf die Spielzeit keine Rolle spielen");
     }
@@ -375,33 +377,18 @@ class TagesbonusTest {
     }
 
     @Test
-    @DisplayName("Scheitert der Schreibzug NACH der Zahlung, ist das Geld da und es steht laut im Protokoll")
-    void schreibzugScheitertNachDerZahlung() {
-        // Die gewollte Reihenfolge: zahlen, dann schreiben. Hier scheitert das Schreiben.
-        // Gezahlt ist gezahlt - es wird NICHT zurueckgebucht, denn eine Rueckbuchung
-        // waere eine zweite Geldbewegung fuer einen Fehler, der kein Geld betrifft.
-        Bonusablage nurLesen = new Bonusablage() {
-            @Override
-            public Bonusstand lies(UUID spieler) {
-                return Bonusstand.leer(spieler);
-            }
+    @DisplayName("Zahlung und Serie liegen in EINEM Zug: Wirft einer, ist nichts gezahlt und nichts gemeldet")
+    void zahlungUndSerieInEinemZug() {
+        Zugattrappe zug = new Zugattrappe(new Speicherzug());
+        Tagesbonus bonus = new Tagesbonus(wirtschaft, zug.um(Bonusablage.class, "serie", ablage),
+                zug.um(Kasse.class, "kasse", kasse), spielzeit, uhr, protokoll, zug);
+        zug.neu();
+        zug.wirftNach(2, new IllegalStateException("Datenbank weg"));
 
-            @Override
-            public void schreibe(Bonusstand stand) {
-                throw new IllegalStateException("Datenbank weg");
-            }
-        };
-
-        Tagesbonus.Zahlung zahlung = bonus(nurLesen).pruefe(ANNA);
-
-        assertNotNull(zahlung, "die Zahlung ist durch und wird gemeldet");
-        assertEquals(500L, kasse.guthaben(ANNA));
-        assertTrue(protokollNennt("ist GEZAHLT"), protokollzeilen.toString());
-        assertTrue(protokollzeilen.stream().anyMatch(satz ->
-                        satz.getLevel().intValue()
-                                >= java.util.logging.Level.SEVERE.intValue()),
-                "ein verlorener Serientag gehoert in die lauteste Stufe: "
-                        + protokollzeilen);
+        assertNull(bonus.pruefe(ANNA));
+        assertEquals(List.of(Zugattrappe.BEGINN, "kasse.gutschreiben", "serie.schreibe"),
+                zug.mitschrift());
+        assertTrue(protokollNennt("nicht gebucht"), protokollzeilen.toString());
     }
 
     @Test

@@ -109,7 +109,7 @@ class WolkeBefehlTest {
         wirtschaft = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
         buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse, wirtschaft, new Speicherzug());
         staende = new SpeicherWolken();
-        aufgabenbuch = new Aufgabenbuch(buch, staende, kasse, wirtschaft);
+        aufgabenbuch = new Aufgabenbuch(buch, staende, kasse, wirtschaft, new Speicherzug());
         rucksack.clear();
         gefundeneBloecke.clear();
         umgesetztesBiom = null;

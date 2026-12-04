@@ -5,6 +5,7 @@ import de.freimarken.kern.Freischaltablage;
 import de.freimarken.kern.Goldkasse;
 import de.freimarken.kern.Gutschein;
 import de.freimarken.kern.Gutscheincode;
+import de.freimarken.kern.Zug;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,12 +19,8 @@ import java.util.UUID;
  * <p><b>Die Reihenfolge ist die Zusage: ERST beanspruchen, DANN das Gold.</b> Das
  * Beanspruchen ist der atomare Griff der Ablage - nur EIN Aufruf bekommt {@code true}.
  * Wer zuerst bucht und dann beansprucht, schreibt zwei Spielern mit demselben Code beiden
- * Gold gut. Wirft die Gutschrift NACH dem Griff, ist der Gutschein eingeloest und das Gold
- * fehlt - das meldet {@link Ausgang#OHNE_GOLD}, und der Betreiber bucht von Hand nach.
- * Das gilt auch fuer einen {@code LinkageError} (etwa eine Klasse, die nach einem
- * Austausch der Jar nicht mehr zu laden ist): Fiele er hier heraus, laese der Spieler
- * "nichts eingeloest, versuch es noch einmal", und der zweite Versuch "schon
- * eingeloest" - ohne eine Zeile fuer das Nachbuchen.
+ * Gold gut.
+ * Griff und Gold sind ein {@link Zug}: Wirft etwas, ist nichts eingeloest.
  *
  * <p><b>Der Code verlaesst diese Methode nie</b>: Er wird gehasht, und weiter geht nur
  * der Hash. Das Ergebnis traegt ihn nicht.
@@ -46,16 +43,7 @@ final class Gutscheinregel {
         UNBEKANNT,
 
         /** Es gibt ihn, aber er ist schon eingeloest - von wem, sagt die Antwort nicht. */
-        SCHON_EINGELOEST,
-
-        /**
-         * Eingeloest, aber die Gutschrift hat geworfen - KORREKTUR VON HAND.
-         *
-         * <p>Kein Rueckweg, der das Einloesen zuruecknimmt: Ein zweiter Schreibzug, der
-         * selbst scheitern kann, und dazwischen koennte ein anderer den Code noch einmal
-         * einloesen.
-         */
-        OHNE_GOLD
+        SCHON_EINGELOEST
     }
 
     /**
@@ -64,14 +52,11 @@ final class Gutscheinregel {
      * @param goldmark   der Betrag des Gutscheins; 0, wenn es keinen gibt
      * @param bestellung aus welcher Bestellung er stammt - fuer das Protokoll, damit der
      *                   Betreiber ohne den Code nachsehen kann; leer, wenn es keinen gibt
-     * @param stoerung   nur bei {@link Ausgang#OHNE_GOLD} - eine {@code RuntimeException}
-     *                   oder ein {@code LinkageError}
      */
-    record Ergebnis(Ausgang ausgang, long goldmark, String bestellung,
-                    Throwable stoerung) {
+    record Ergebnis(Ausgang ausgang, long goldmark, String bestellung) {
 
         static Ergebnis von(Ausgang ausgang) {
-            return new Ergebnis(ausgang, 0L, "", null);
+            return new Ergebnis(ausgang, 0L, "");
         }
     }
 
@@ -84,7 +69,7 @@ final class Gutscheinregel {
      * <p>Wirft weiter, wenn die Ablage beim Lesen oder Beanspruchen schweigt: Dann ist
      * nichts eingeloest, und der Spieler kann es noch einmal versuchen.
      */
-    static Ergebnis loeseEin(Freischaltablage ablage, Goldkasse kasse, UUID spieler,
+    static Ergebnis loeseEin(Freischaltablage ablage, Goldkasse kasse, Zug zug, UUID spieler,
                              String eingabe, Instant jetzt) {
         if (ablage == null || kasse == null || spieler == null || jetzt == null) {
             throw new IllegalArgumentException("Ohne Ablage, Goldkasse, Spieler und"
@@ -107,19 +92,15 @@ final class Gutscheinregel {
             return Ergebnis.von(Ausgang.UNBEKANNT);
         }
         Gutschein gutschein = gelesen.get();
-        if (!ablage.beanspruche(hash, spieler, jetzt)) {
-            return Ergebnis.von(Ausgang.SCHON_EINGELOEST);
-        }
-        try {
+        boolean neu = zug.fuehreAus(() -> {
+            if (!ablage.beanspruche(hash, spieler, jetzt)) {
+                return false;
+            }
             kasse.gutschreiben(spieler, gutschein.goldmark(),
                     Buchungsgrund.GUTSCHEIN_EINGELOEST);
-        } catch (RuntimeException | LinkageError stoerung) {
-            // NACH dem Griff ist der Gutschein verbraucht - jeder Wurf hier ist OHNE_GOLD,
-            // auch ein LinkageError. Kein VirtualMachineError: In dem antwortet nichts.
-            return new Ergebnis(Ausgang.OHNE_GOLD, gutschein.goldmark(),
-                    gutschein.bestellung(), stoerung);
-        }
-        return new Ergebnis(Ausgang.EINGELOEST, gutschein.goldmark(),
-                gutschein.bestellung(), null);
+            return true;
+        });
+        return neu ? new Ergebnis(Ausgang.EINGELOEST, gutschein.goldmark(),
+                gutschein.bestellung()) : Ergebnis.von(Ausgang.SCHON_EINGELOEST);
     }
 }

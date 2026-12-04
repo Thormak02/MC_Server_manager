@@ -175,7 +175,7 @@ class AufrufstelleTest {
         // Ein Muenzhaus, weil der Befehlsbaum eines braucht, und auf DERSELBEN Goldkasse:
         // Zwei waeren zwei Konten in einer Waehrung. Gemessen wird nichts - ohne
         // Messwerte ist jeder Posten mit Bedingung gesperrt, und das ist hier einerlei.
-        Muenzhaus muenzhaus = new Muenzhaus(gold, stand, (wer, gebraucht) -> Map.of());
+        Muenzhaus muenzhaus = new Muenzhaus(gold, stand, (wer, gebraucht) -> Map.of(), new Speicherzug());
         befehle = new ParzellenBefehle(buch, welt,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE
                         .mitStartguthaben(REICH).mitHoechstzahl(HOECHSTZAHL)
@@ -186,7 +186,7 @@ class AufrufstelleTest {
                 wer -> null,
                 // Eine Wechselstube, weil der Befehlsbaum eine braucht. Was sie TUT,
                 // prueft MarkBefehlTest - hier geht es um die Aufrufstellen.
-                new Wechselbuch(kasse, gold, stand, Clock.systemUTC()),
+                new Wechselbuch(kasse, gold, stand, Clock.systemUTC(), new Speicherzug()),
                 muenzhaus,
                 // Ein Rucksack als Karte: Vorratshand braucht einen laufenden Server.
                 spieler -> kartenvorrat(),

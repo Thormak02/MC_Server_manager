@@ -11,6 +11,7 @@ import de.freimarken.kern.Spielzeitablage;
 import de.freimarken.kern.Tagesgrenze;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Zeitwerte;
+import de.freimarken.kern.Zug;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -35,14 +36,7 @@ import net.kyori.adventure.text.Component;
  *   <li>Gefragt wird {@link Kasse#summeSeit} mit {@link Buchungsgrund#TAGESBONUS} seit dem
  *       Tagesbeginn. Steht dort etwas, ist heute bezahlt - unabhaengig davon, was in der
  *       Serienzeile steht.</li>
- *   <li>Gezahlt wird ZUERST, die Serienzeile danach. Bricht es dazwischen ab, hat der
- *       Spieler sein Geld, und die Zeile steht noch auf gestern: Der naechste Versuch
- *       sieht die Buchung und zahlt NICHT erneut, und am naechsten Tag ist seine Serie um
- *       einen Tag zu kurz. Ein verlorener Serientag ist der Preis dafuer, dass kein Weg
- *       doppelt zahlt - und er steht im Protokoll.</li>
- *   <li>Die andere Reihenfolge waere schlimmer: Serienzeile zuerst, dann zahlen. Bricht es
- *       dann ab, steht die Zeile auf heute, die Buchung fehlt - und der Spieler bekommt
- *       nie, was er heute haette. Beides kostet einen Tag; dieses kostet ihn Geld.</li>
+ *   <li>Zahlung und Serienzeile sind ein {@link Zug}.</li>
  * </ul>
  *
  * <p><b>Nichts hiervon wirft nach aussen.</b> Gerufen wird aus dem Beitritt und aus dem
@@ -87,6 +81,7 @@ final class Tagesbonus {
     private final Kasse kasse;
     private final Spielzeitablage spielzeit;
     private final Clock uhr;
+    private final Zug zug;
     private final Logger protokoll;
 
     /**
@@ -100,13 +95,14 @@ final class Tagesbonus {
      *                   Tag in der Vergangenheit haelt die Serie an, statt zu zahlen
      */
     Tagesbonus(Wirtschaftsstand wirtschaft, Bonusablage ablage, Kasse kasse,
-               Spielzeitablage spielzeit, Clock uhr, Logger protokoll) {
+               Spielzeitablage spielzeit, Clock uhr, Logger protokoll, Zug zug) {
         this.wirtschaft = wirtschaft;
         this.ablage = ablage;
         this.kasse = kasse;
         this.spielzeit = spielzeit;
         this.uhr = uhr;
         this.protokoll = protokoll;
+        this.zug = zug;
     }
 
     /**
@@ -167,28 +163,18 @@ final class Tagesbonus {
         }
 
         long betrag = Bonusregel.betrag(urteil.serie(), werte);
+        Bonusstand nachher = stand.nachZahlung(heute, urteil.serie());
         try {
-            kasse.gutschreiben(wer, betrag, Buchungsgrund.TAGESBONUS);
+            zug.fuehreAus(() -> {
+                kasse.gutschreiben(wer, betrag, Buchungsgrund.TAGESBONUS);
+                ablage.schreibe(nachher);
+                return nachher;
+            });
         } catch (RuntimeException fehler) {
             protokoll.warning("Tagesbonus fuer " + wer + " nicht gebucht: "
                     + fehler.getMessage() + " - die Serie bleibt unveraendert, und beim"
                     + " naechsten Taktschlag wird es erneut versucht.");
             return null;
-        }
-
-        Bonusstand nachher = stand.nachZahlung(heute, urteil.serie());
-        try {
-            ablage.schreibe(nachher);
-        } catch (RuntimeException fehler) {
-            // Gezahlt ist gezahlt. Hier wird NICHT zurueckgebucht: Eine Rueckbuchung
-            // waere eine zweite Geldbewegung fuer einen Fehler, der kein Geld betrifft,
-            // und sie kann genauso scheitern. Was fehlt, ist ein Serientag - und der
-            // steht hier.
-            protokoll.severe("Tagesbonus fuer " + wer + " ist GEZAHLT (" + betrag
-                    + " Mark, Serientag " + urteil.serie() + "), aber die Serie wurde"
-                    + " nicht geschrieben: " + fehler.getMessage() + ". Das Geld ist im"
-                    + " Buchungsbuch und wird heute nicht erneut gezahlt; die Serie steht"
-                    + " weiter auf " + stand.letzterTag() + " und reisst darum morgen.");
         }
         return new Zahlung(betrag, nachher.serie(), nachher.laengsteSerie(),
                 urteil.ausgang() == Serienregel.Ausgang.NEU_BEGONNEN);

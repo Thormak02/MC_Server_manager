@@ -133,9 +133,10 @@ public final class Aufgabenbuch {
      * saehe seine neue Aufgabe nicht.
      */
     private final Wirtschaftsstand wirtschaft;
+    private final Zug zug;
 
     public Aufgabenbuch(Wolkenbuch buch, Wolkenablage wolken, Kasse kasse,
-                        Wirtschaftsstand wirtschaft) {
+                        Wirtschaftsstand wirtschaft, Zug zug) {
         if (buch == null || wolken == null || kasse == null || wirtschaft == null) {
             throw new IllegalArgumentException("Ohne Wolkenbuch, Inselstaende, Kasse und"
                     + " Wirtschaftsstand gibt es keine Herausforderungen");
@@ -144,6 +145,7 @@ public final class Aufgabenbuch {
         this.wolken = wolken;
         this.kasse = kasse;
         this.wirtschaft = wirtschaft;
+        this.zug = zug;
     }
 
     /** Was JETZT in der Liste steht. Beim Gebrauch zu fragen, nicht zu merken. */
@@ -242,18 +244,19 @@ public final class Aufgabenbuch {
                 gebeZurueck(vorrat, genommen);
                 return Entscheid.nein(Bescheid.NICHT_GENOMMEN, aufgabe, stufe);
             }
-            if (!wolken.erfuellen(insel.id(), aufgabe.schluessel())) {
-                // Der Wettlauf: Zwei Abgaben im selben Augenblick. Der eindeutige
-                // Schluessel in der Ablage laesst den zweiten auflaufen, und genau das
-                // ist der Riegel gegen die doppelte Belohnung.
+            boolean neu = zug.fuehreAus(() -> {
+                // Der eindeutige Schluessel in der Ablage laesst die zweite von zwei Abgaben
+                // auflaufen - der Riegel gegen die doppelte Belohnung.
+                if (!wolken.erfuellen(insel.id(), aufgabe.schluessel())) {
+                    return false;
+                }
+                kasse.gutschreiben(spieler, aufgabe.belohnung(), Buchungsgrund.WOLKE_AUFGABE);
+                return true;
+            });
+            if (!neu) {
                 gebeZurueck(vorrat, genommen);
                 return Entscheid.nein(Bescheid.SCHON_ERFUELLT, aufgabe, stufe);
             }
-            // ZULETZT das Geld, wie ueberall in diesem Projekt: Eine Gutschrift, die
-            // zurueckgenommen werden muss, steht als zweite Zeile im Kontobuch - und der
-            // Spieler sieht sie.
-            kasse.gutschreiben(spieler, aufgabe.belohnung(),
-                    Buchungsgrund.WOLKE_AUFGABE);
             return new Entscheid(Bescheid.ERTEILT, gesucht, Map.of(),
                     aufgabe.belohnung(), stufe + 1);
         } catch (RuntimeException fehler) {

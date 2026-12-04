@@ -1,17 +1,21 @@
 package de.freimarken.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.freimarken.kern.Zugattrappe;
+import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Freischaltablage;
 import de.freimarken.kern.Freischaltbeleg;
 import de.freimarken.kern.Goldkasse;
 import de.freimarken.kern.Gutschein;
-import de.freimarken.kern.Kassenattrappe;
 import de.freimarken.kern.SpeicherFreischaltungen;
 import de.freimarken.kern.SpeicherKasse;
+import de.freimarken.kern.Speicherzug;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,7 +58,7 @@ class GutscheinregelTest {
     @Test
     @DisplayName("1 - eingeloest: Gold unter GUTSCHEIN_EINGELOEST, und der Gutschein ist verbraucht")
     void einloesen() {
-        Gutscheinregel.Ergebnis ergebnis = Gutscheinregel.loeseEin(ablage, kasse, ANNA,
+        Gutscheinregel.Ergebnis ergebnis = Gutscheinregel.loeseEin(ablage, kasse, new Speicherzug(), ANNA,
                 "ABCD-EFGH-JKLM-NPQR", MITTAGS);
 
         assertEquals(Gutscheinregel.Ausgang.EINGELOEST, ergebnis.ausgang());
@@ -72,18 +76,18 @@ class GutscheinregelTest {
     @DisplayName("2 - klein und mit Leerzeichen getippt ist derselbe Gutschein")
     void eingabeform() {
         assertEquals(Gutscheinregel.Ausgang.EINGELOEST, Gutscheinregel.loeseEin(ablage,
-                kasse, ANNA, "abcd efgh jklm npqr", MITTAGS).ausgang());
+                kasse, new Speicherzug(), ANNA, "abcd efgh jklm npqr", MITTAGS).ausgang());
     }
 
     @Test
     @DisplayName("3 - ein zweites Mal: SCHON_EINGELOEST, fuer niemanden ein zweites Gold")
     void zweitesMal() {
-        Gutscheinregel.loeseEin(ablage, kasse, ANNA, "ABCDEFGHJKLMNPQR", MITTAGS);
+        Gutscheinregel.loeseEin(ablage, kasse, new Speicherzug(), ANNA, "ABCDEFGHJKLMNPQR", MITTAGS);
 
         assertEquals(Gutscheinregel.Ausgang.SCHON_EINGELOEST, Gutscheinregel.loeseEin(
-                ablage, kasse, BERT, "ABCDEFGHJKLMNPQR", MITTAGS).ausgang());
+                ablage, kasse, new Speicherzug(), BERT, "ABCDEFGHJKLMNPQR", MITTAGS).ausgang());
         assertEquals(Gutscheinregel.Ausgang.SCHON_EINGELOEST, Gutscheinregel.loeseEin(
-                ablage, kasse, ANNA, "ABCDEFGHJKLMNPQR", MITTAGS).ausgang());
+                ablage, kasse, new Speicherzug(), ANNA, "ABCDEFGHJKLMNPQR", MITTAGS).ausgang());
         assertEquals(0L, kasse.guthaben(BERT));
         assertEquals(25L, kasse.guthaben(ANNA));
     }
@@ -92,11 +96,11 @@ class GutscheinregelTest {
     @DisplayName("4 - unbekannt und ungueltig sind zwei Antworten, und keine bucht")
     void unbekanntUndUngueltig() {
         assertEquals(Gutscheinregel.Ausgang.UNBEKANNT, Gutscheinregel.loeseEin(ablage,
-                kasse, ANNA, "23456789WXYZ2345", MITTAGS).ausgang());
+                kasse, new Speicherzug(), ANNA, "23456789WXYZ2345", MITTAGS).ausgang());
         assertEquals(Gutscheinregel.Ausgang.UNGUELTIG, Gutscheinregel.loeseEin(ablage,
-                kasse, ANNA, "ABCD-EFGH-JKLM-NPQ0", MITTAGS).ausgang());
+                kasse, new Speicherzug(), ANNA, "ABCD-EFGH-JKLM-NPQ0", MITTAGS).ausgang());
         assertEquals(Gutscheinregel.Ausgang.UNGUELTIG, Gutscheinregel.loeseEin(ablage,
-                kasse, ANNA, "ABCD-2345", MITTAGS).ausgang(),
+                kasse, new Speicherzug(), ANNA, "ABCD-2345", MITTAGS).ausgang(),
                 "ein Verknuepfungscode ist kein Gutschein");
         assertEquals(0L, kasse.guthaben(ANNA));
         assertTrue(!ablage.gutschein(HASH).orElseThrow().eingeloest());
@@ -132,7 +136,7 @@ class GutscheinregelTest {
             }
         };
 
-        Gutscheinregel.Ergebnis ergebnis = Gutscheinregel.loeseEin(verliert, kasse, ANNA,
+        Gutscheinregel.Ergebnis ergebnis = Gutscheinregel.loeseEin(verliert, kasse, new Speicherzug(), ANNA,
                 "ABCDEFGHJKLMNPQR", MITTAGS);
 
         assertEquals(Gutscheinregel.Ausgang.SCHON_EINGELOEST, ergebnis.ausgang());
@@ -141,26 +145,24 @@ class GutscheinregelTest {
     }
 
     @Test
-    @DisplayName("6 - die Gutschrift wirft NACH dem Griff: OHNE_GOLD, und der Gutschein bleibt verbraucht")
-    void gutschriftWirft() {
-        Goldkasse stumm = new Goldkasse(new Kassenattrappe.StummBeimGutschreiben(0L));
+    @DisplayName("6 - Griff und Gold liegen in EINEM Zug, und ein Wurf darin geht weiter")
+    void griffUndGoldInEinemZug() {
+        Zugattrappe zug = new Zugattrappe(new Speicherzug());
+        Freischaltablage imZug = zug.um(Freischaltablage.class, "ablage", ablage);
+        Goldkasse gold = new Goldkasse(zug.um(Kasse.class, "gold", new SpeicherKasse(0L)));
+        zug.neu();
+        zug.wirftNach(2, new IllegalStateException("Probe"));
 
-        Gutscheinregel.Ergebnis ergebnis = Gutscheinregel.loeseEin(ablage, stumm, ANNA,
-                "ABCDEFGHJKLMNPQR", MITTAGS);
-
-        assertEquals(Gutscheinregel.Ausgang.OHNE_GOLD, ergebnis.ausgang());
-        assertEquals(25L, ergebnis.goldmark(), "der Betrag fuer das Nachbuchen");
-        assertEquals(BESTELLUNG, ergebnis.bestellung(),
-                "und die Bestellung - der Betreiber sieht ohne den Code nach");
-        assertTrue(ergebnis.stoerung() instanceof IllegalStateException);
-        assertTrue(ablage.gutschein(HASH).orElseThrow().eingeloest(),
-                "kein Rueckweg: Ein zweiter Versuch buchte sonst womoeglich doppelt");
+        assertThrows(IllegalStateException.class, () -> Gutscheinregel.loeseEin(imZug, gold, zug,
+                ANNA, "ABCDEFGHJKLMNPQR", MITTAGS));
+        assertEquals(List.of(Zugattrappe.BEGINN, "ablage.beanspruche", "gold.gutschreiben"),
+                zug.mitschrift());
     }
 
     @Test
     @DisplayName("7 - das Ergebnis traegt den Code nicht")
     void ohneCode() {
-        String bild = Gutscheinregel.loeseEin(ablage, kasse, ANNA, "ABCDEFGHJKLMNPQR",
+        String bild = Gutscheinregel.loeseEin(ablage, kasse, new Speicherzug(), ANNA, "ABCDEFGHJKLMNPQR",
                 MITTAGS).toString();
 
         assertTrue(!bild.contains("EFGH") && !bild.contains(HASH.substring(0, 12)), bild);

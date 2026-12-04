@@ -18,6 +18,7 @@ import de.freimarken.kern.Mietwerte;
 import de.freimarken.kern.SpeicherAbholfach;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherMiete;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import java.time.Duration;
@@ -183,7 +184,7 @@ class MietlaufTest {
         ablage.schreibe(vorher);
         Mietablage zaehlend = new ZaehlendeAblage(ablage);
 
-        new Mietlauf(wirtschaft, zaehlend, fach, kasse, truhe, uhr, protokoll)
+        new Mietlauf(wirtschaft, zaehlend, fach, kasse, truhe, uhr, protokoll, new Speicherzug())
                 .laufe(TAG);
 
         assertEquals(0, ((ZaehlendeAblage) zaehlend).schreibzuege,
@@ -200,7 +201,7 @@ class MietlaufTest {
         ablage.schreibe(vertrag(ANNA, "halle-1", 500L, 5_000L));
 
         Mietlauf.Posten posten = new Mietlauf(wirtschaft, ablage, fach, arm, truhe, uhr,
-                protokoll).laufe(TAG).get(0);
+                protokoll, new Speicherzug()).laufe(TAG).get(0);
 
         assertEquals(Mietlauf.Ausgang.GEWARNT, posten.ausgang());
         assertEquals(500L, posten.betrag(), "was gefehlt haette");
@@ -219,7 +220,7 @@ class MietlaufTest {
         arm.eroeffne(ANNA);
         ablage.schreibe(vertrag(ANNA, "halle-1", 500L, 5_000L));
         Mietlauf lauf = new Mietlauf(wirtschaft, ablage, fach, arm, truhe, uhr,
-                protokoll);
+                protokoll, new Speicherzug());
 
         assertEquals(1, lauf.laufe(TAG).get(0).ausfaelle());
         assertEquals(2, lauf.laufe(TAG.plusDays(1)).get(0).ausfaelle());
@@ -244,7 +245,7 @@ class MietlaufTest {
         truhe.lege("halle-1", "64x STONE", "12x OAK_LOG");
 
         Mietlauf.Posten posten = new Mietlauf(wirtschaft, ablage, fach, arm, truhe, uhr,
-                protokoll).laufe(TAG).get(0);
+                protokoll, new Speicherzug()).laufe(TAG).get(0);
 
         assertEquals(Mietlauf.Ausgang.GERAEUMT, posten.ausgang());
         assertEquals(0L, posten.kautionZurueck());
@@ -264,7 +265,7 @@ class MietlaufTest {
                 5_000L, SCHRANKE - 1));
         truhe.lege("halle-1", "64x STONE");
 
-        new Mietlauf(wirtschaft, ablage, fach, arm, truhe, uhr, protokoll).laufe(TAG);
+        new Mietlauf(wirtschaft, ablage, fach, arm, truhe, uhr, protokoll, new Speicherzug()).laufe(TAG);
 
         assertTrue(truhe.inhalt("halle-1").isEmpty(), "die Truhe ist leer");
         assertEquals(1, imFach(ANNA).size(), "und die Ware liegt im Fach");
@@ -313,7 +314,7 @@ class MietlaufTest {
         };
         truhe.merkeVertragslage(() -> ablage.fuerEinheit("halle-1") != null, beobachtet);
 
-        new Mietlauf(wirtschaft, ablage, beobachtend, arm, truhe, uhr, protokoll)
+        new Mietlauf(wirtschaft, ablage, beobachtend, arm, truhe, uhr, protokoll, new Speicherzug())
                 .laufe(TAG);
 
         assertEquals(List.of("lese, Vertrag da: true", "lege, Vertrag da: true",
@@ -334,7 +335,7 @@ class MietlaufTest {
         truhe.lege("halle-1", "64x STONE");
 
         Mietlauf.Posten posten = new Mietlauf(wirtschaft, ablage, new NichtEinlegbar(),
-                arm, truhe, uhr, protokoll).laufe(TAG).get(0);
+                arm, truhe, uhr, protokoll, new Speicherzug()).laufe(TAG).get(0);
 
         assertEquals(Mietlauf.Ausgang.GESTOERT, posten.ausgang());
         assertNotNull(ablage.fuerEinheit("halle-1"), "der Vertrag bleibt");
@@ -356,7 +357,7 @@ class MietlaufTest {
                 5_000L, SCHRANKE - 1));
 
         Mietlauf.Posten posten = new Mietlauf(wirtschaft, ablage, fach, arm, truhe, uhr,
-                protokoll).laufe(TAG).get(0);
+                protokoll, new Speicherzug()).laufe(TAG).get(0);
 
         assertEquals(Mietlauf.Ausgang.GERAEUMT, posten.ausgang());
         assertEquals(0, posten.insFach());
@@ -481,7 +482,7 @@ class MietlaufTest {
         ablage.schreibe(vertrag(BERT, "halle-2", 600L, 5_000L));
 
         List<Mietlauf.Posten> posten = new Mietlauf(wirtschaft, ablage, fach,
-                new StolperndeKasse(kasse, ANNA), truhe, uhr, protokoll).laufe(TAG);
+                new StolperndeKasse(kasse, ANNA), truhe, uhr, protokoll, new Speicherzug()).laufe(TAG);
 
         assertEquals(Mietlauf.Ausgang.GESTOERT, posten.get(0).ausgang());
         assertEquals(Mietlauf.Ausgang.BEZAHLT, posten.get(1).ausgang(),
@@ -498,7 +499,7 @@ class MietlaufTest {
         ablage.schreibe(vertrag(ANNA, "halle-1", 500L, 5_000L));
         StolperndeKasse stolpernd = new StolperndeKasse(kasse, ANNA);
         Mietlauf lauf = new Mietlauf(wirtschaft, ablage, fach, stolpernd, truhe, uhr,
-                protokoll);
+                protokoll, new Speicherzug());
 
         assertEquals(Mietlauf.Ausgang.GESTOERT, lauf.imTakt().get(0).ausgang());
         stolpernd.heile();
@@ -511,7 +512,7 @@ class MietlaufTest {
     @DisplayName("Eine Ablage, die nicht lesen kann, meldet EINEN gestoerten Posten")
     void ablageStummMeldetGestoert() {
         Mietlauf lauf = new Mietlauf(wirtschaft, new NichtLesbar(), fach, kasse, truhe,
-                uhr, protokoll);
+                uhr, protokoll, new Speicherzug());
 
         List<Mietlauf.Posten> posten = lauf.laufe(TAG);
 
@@ -531,7 +532,7 @@ class MietlaufTest {
     // ==================================================================== Werkzeug
 
     private Mietlauf lauf() {
-        return new Mietlauf(wirtschaft, ablage, fach, kasse, truhe, uhr, protokoll);
+        return new Mietlauf(wirtschaft, ablage, fach, kasse, truhe, uhr, protokoll, new Speicherzug());
     }
 
     private static Mietvertrag vertrag(UUID wer, String einheit, long miete,

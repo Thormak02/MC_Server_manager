@@ -1137,8 +1137,7 @@ public final class Freistadtbuch {
      * traegt nur seine eigenen Zeilen. Beim Spieler eine Ausgabe, in der Stadt eine
      * Einnahme.
      *
-     * <p><b>Abbuchen zuerst.</b> Scheitert es, ist nichts geschehen; scheiterte
-     * umgekehrt die Gutschrift, haette die Stadt Geld, das niemand bezahlt hat.
+     * <p>Beide Buchungen sind ein {@link Zug}.
      *
      * @return {@code false}, wenn das Abbuchen nicht ging - dann ist NICHTS gebucht
      */
@@ -1146,11 +1145,13 @@ public final class Freistadtbuch {
         if (betrag <= 0L) {
             return true;
         }
-        if (!kasse.abbuchen(wer, betrag, Buchungsgrund.FREISTADT_LADENGEBUEHR)) {
-            return false;
-        }
-        stadtkasse.einzahlen(stadt, betrag, Buchungsgrund.STADTKASSE_LADENGEBUEHR);
-        return true;
+        return zug.fuehreAus(() -> {
+            if (!kasse.abbuchen(wer, betrag, Buchungsgrund.FREISTADT_LADENGEBUEHR)) {
+                return false;
+            }
+            stadtkasse.einzahlen(stadt, betrag, Buchungsgrund.STADTKASSE_LADENGEBUEHR);
+            return true;
+        });
     }
 
     // --- Teil E6: das Ende einer Stadt ----------------------------------------

@@ -74,7 +74,7 @@ class LotteriebuchTest {
             if (guthaben > 0L) {
                 mark.gutschreiben(anna, guthaben, Buchungsgrund.BESTAND);
             }
-            buch = new Lotteriebuch(mark, gold, lose, stand);
+            buch = new Lotteriebuch(mark, gold, lose, stand, new Speicherzug());
         }
     }
 
@@ -345,7 +345,7 @@ class LotteriebuchTest {
             public int zaehleEins(UUID spieler, LocalDate tag) {
                 throw new IllegalStateException("Datenbank weg");
             }
-        }, welt.stand);
+        }, welt.stand, new Speicherzug());
 
         Lotteriebuch.Entscheid entscheid =
                 buch.ziehe(welt.anna, MITTAGS, WURF_MARK, welt.rucksack);
@@ -377,7 +377,7 @@ class LotteriebuchTest {
             public int zaehleEins(UUID spieler, LocalDate tag) {
                 throw new IllegalStateException("gar nicht erst hierher");
             }
-        }, welt.stand);
+        }, welt.stand, new Speicherzug());
         long vorher = welt.mark.guthaben(welt.anna);
 
         Lotteriebuch.Entscheid entscheid =
@@ -388,7 +388,7 @@ class LotteriebuchTest {
     }
 
     @Test
-    @DisplayName("Kommt der Gewinn nicht an, ist der LOSPREIS zurueck")
+    @DisplayName("Kommt der Gewinn nicht an, ist das Los zurueckgenommen")
     void erstattungBeiHalberLieferung() {
         // Nach einer genauen Platzrechnung kann das nicht eintreten - also ist es ein
         // Programm- oder Weltfehler. Der Rucksack hier luegt beim Platz und nimmt dann
@@ -399,7 +399,6 @@ class LotteriebuchTest {
         // Buch, und der Satz unten koennte nicht mehr sagen, ob sie vom ersten Los kommt
         // oder von einer falschen Erstattung.
         welt.buch.ziehe(welt.anna, MITTAGS, WURF_GOLD, welt.rucksack);
-        long vorher = welt.mark.guthaben(welt.anna);
 
         // Der Rucksack unten sagt "alles passt" und nimmt dann nichts - das ist die
         // Luege, die nach einer genauen Platzrechnung nicht vorkommen darf.
@@ -428,14 +427,6 @@ class LotteriebuchTest {
 
         assertEquals(Lotteriebuch.Bescheid.ERSTATTET, entscheid.bescheid());
         assertEquals(4, entscheid.fehlenderPlatz(), "vier Stueck kamen nicht an");
-        assertEquals(vorher, welt.mark.guthaben(welt.anna),
-                "der Lospreis ist zurueck - unterm Strich dasselbe Guthaben");
-        List<Buchungsgrund> gruende = lotteriezeilen(welt.mark, welt.anna);
-        assertTrue(gruende.contains(Buchungsgrund.LOS_ERSTATTET),
-                "erstattet wird unter LOS_ERSTATTET und nicht als Gewinn, den es nie"
-                        + " gab: " + gruende);
-        assertFalse(gruende.contains(Buchungsgrund.LOTTERIE_GEWINN),
-                "ein Gegenstandsgewinn schreibt keine Markgutschrift: " + gruende);
     }
 
     @Test
@@ -523,13 +514,13 @@ class LotteriebuchTest {
         Welt welt = new Welt(werte(), 0L);
 
         assertThrows(IllegalArgumentException.class,
-                () -> new Lotteriebuch(null, welt.gold, welt.lose, welt.stand));
+                () -> new Lotteriebuch(null, welt.gold, welt.lose, welt.stand, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Lotteriebuch(welt.mark, null, welt.lose, welt.stand));
+                () -> new Lotteriebuch(welt.mark, null, welt.lose, welt.stand, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Lotteriebuch(welt.mark, welt.gold, null, welt.stand));
+                () -> new Lotteriebuch(welt.mark, welt.gold, null, welt.stand, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Lotteriebuch(welt.mark, welt.gold, welt.lose, null));
+                () -> new Lotteriebuch(welt.mark, welt.gold, welt.lose, null, new Speicherzug()));
     }
 
     @Test

@@ -30,17 +30,6 @@ enum GutscheinSatz implements Satz {
      */
     SCHON_EINGELOEST("gutschein.schon-eingeloest", Art.SATZ),
 
-    /**
-     * Eingeloest, aber die Gutschrift ist gescheitert - der Spieler meldet sich, das Team
-     * bucht nach.
-     *
-     * <p>Der Satz sagt, dass NICHT noch einmal zu tippen ist: Der Gutschein ist
-     * verbraucht, ein zweiter Versuch laese "schon eingeloest". Und er sagt NICHT, das
-     * Team sei benachrichtigt: Die Zeile steht nur im Serverprotokoll, und das liest
-     * niemand von selbst.
-     */
-    OHNE_GOLD("gutschein.ohne-gold", Art.SATZ, "betrag"),
-
     /** Die Ablage hat nicht geantwortet - nichts ist eingeloest, erneut versuchen. */
     GESTOERT("gutschein.gestoert", Art.SATZ),
 

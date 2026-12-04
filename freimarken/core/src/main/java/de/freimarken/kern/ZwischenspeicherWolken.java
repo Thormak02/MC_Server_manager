@@ -44,6 +44,10 @@ public final class ZwischenspeicherWolken implements Wolkenablage {
     /** Je Insel ihr Stand. Keine Zeile heisst: Diese Insel hat noch nichts getan. */
     private final Map<Long, Inselstand> staende = new HashMap<>();
 
+    private static final long PAUSE_NS = 60_000_000_000L;
+    private boolean nochZuLesen;
+    private long neuLesenAb;
+
     public ZwischenspeicherWolken(Wolkenablage wahrheit) {
         if (wahrheit == null) {
             throw new IllegalArgumentException("Ohne Ablage gibt es keinen"
@@ -61,9 +65,25 @@ public final class ZwischenspeicherWolken implements Wolkenablage {
      * ein Server, der hier weiterlaeuft, gibt jeder Insel die Ausbeute der Stufe 0.
      */
     public synchronized void fuellen() {
+        List<Inselstand> alle = wahrheit.alle();
         staende.clear();
-        for (Inselstand stand : wahrheit.alle()) {
+        for (Inselstand stand : alle) {
             staende.put(stand.inselId(), stand);
+        }
+        nochZuLesen = false;
+    }
+
+    /**
+     * Neu lesen - nach einem {@link Zug}, der nicht durchging: Die Karte hat seine Schritte
+     * schon mitgemacht. Schweigt die Ablage, gilt der alte Stand weiter, und gefragt wird
+     * hoechstens alle {@link #PAUSE_NS} wieder - sonst hinge jeder gebildete Block daran.
+     */
+    public synchronized void leeren() {
+        try {
+            fuellen();
+        } catch (RuntimeException fehler) {
+            neuLesenAb = System.nanoTime() + PAUSE_NS;
+            nochZuLesen = true;
         }
     }
 
@@ -75,6 +95,9 @@ public final class ZwischenspeicherWolken implements Wolkenablage {
     @Override
     public synchronized Inselstand stand(long inselId) {
         pruefe(inselId);
+        if (nochZuLesen && System.nanoTime() - neuLesenAb >= 0L) {
+            leeren();
+        }
         Inselstand gefunden = staende.get(inselId);
         return gefunden != null ? gefunden : Inselstand.leer(inselId);
     }

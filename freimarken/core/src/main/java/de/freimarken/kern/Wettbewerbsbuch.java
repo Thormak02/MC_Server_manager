@@ -27,19 +27,14 @@ import java.util.UUID;
  * Beide sind FRAGEN an die Ablage und keine Lesungen davor: Ein Lesen-Pruefen-Schreiben
  * aus zwei Faeden laesst beide durch.
  *
- * <p><b>Die Reihenfolge bei der Anmeldung ist Geld ZUERST, dann die Zeile</b> - und damit
- * umgekehrt zur Lotterie. Der Grund ist derselbe, nur spiegelbildlich: Beim Los erzeugt
- * eine fehlende Zaehlung ein zweites gratis Los, also Geld. Hier erzeugt eine Zeile ohne
- * Zahlung einen Teilnehmer, der nichts eingezahlt hat - und der nimmt aus dem Topf, in
- * den er nichts gegeben hat. Von zwei Fehlern nimmt man den, der nichts erzeugt: ein
- * abgebuchtes Startgeld ohne Zeile kostet den Spieler seinen Einsatz, erzeugt aber kein
- * Geld. Dass er dann NICHT angemeldet ist, sagt der Bescheid.
+ * <p>Zeile und Startgeld sind ein {@link Zug}, ebenso Abschluss und Preise.
  */
 public final class Wettbewerbsbuch {
 
     private final Kasse kasse;
     private final Wettbewerbsablage ablage;
     private final Wirtschaftsstand wirtschaft;
+    private final Zug zug;
 
     /**
      * @param kasse      das Markkonto - daraus kommt das Startgeld, dorthin der Preis
@@ -48,7 +43,7 @@ public final class Wettbewerbsbuch {
      *                   Fenster erreicht - ein eigener machte das Neuladen stumm
      */
     public Wettbewerbsbuch(Kasse kasse, Wettbewerbsablage ablage,
-                           Wirtschaftsstand wirtschaft) {
+                           Wirtschaftsstand wirtschaft, Zug zug) {
         if (kasse == null || ablage == null || wirtschaft == null) {
             throw new IllegalArgumentException("Der Wettbewerb braucht Kasse, Ablage und"
                     + " Wirtschaftsstand");
@@ -56,6 +51,7 @@ public final class Wettbewerbsbuch {
         this.kasse = kasse;
         this.ablage = ablage;
         this.wirtschaft = wirtschaft;
+        this.zug = zug;
     }
 
     /**
@@ -148,9 +144,8 @@ public final class Wettbewerbsbuch {
      *
      * <p>Bei {@link Bescheid#ANGEMELDET} ist gezahlt und die Zeile steht. Bei
      * {@link Bescheid#SCHON_DABEI}, {@link Bescheid#KEIN_LAUF},
-     * {@link Bescheid#ZU_WENIG_MARK} und {@link Bescheid#AUS} ist nichts passiert; bei
-     * {@link Bescheid#GESTOERT} KANN das Startgeld abgebucht sein, ohne dass die Zeile
-     * steht - der bewusste Verlust aus dem Klassenkopf, und der Bescheid sagt es.
+     * {@link Bescheid#ZU_WENIG_MARK} und {@link Bescheid#AUS} ist nichts passiert.
+     * Bei {@link Bescheid#GESTOERT} auch nicht.
      */
     public Entscheid meldeAn(UUID spieler, Instant jetzt) {
         if (spieler == null || jetzt == null) {
@@ -181,30 +176,22 @@ public final class Wettbewerbsbuch {
             return new Entscheid(Bescheid.ZU_WENIG_MARK, startgeld, 0, lauf, List.of(),
                     0L);
         }
-        if (!kasse.abbuchen(spieler, startgeld, Buchungsgrund.WETTBEWERB_START)) {
-            // Der RIEGEL fuer das Geld - und nicht die Lesung darueber.
-            return new Entscheid(Bescheid.ZU_WENIG_MARK, startgeld, 0, lauf, List.of(),
-                    0L);
-        }
-        boolean neu;
         try {
-            neu = ablage.meldeAn(spieler, schluessel, startgeld);
+            return zug.fuehreAus(() -> {
+                if (!ablage.meldeAn(spieler, schluessel, startgeld)) {
+                    return Entscheid.nein(Bescheid.SCHON_DABEI);
+                }
+                if (!kasse.abbuchen(spieler, startgeld, Buchungsgrund.WETTBEWERB_START)) {
+                    throw new IllegalStateException("Nicht gedeckt trotz Pruefung");
+                }
+                return new Entscheid(Bescheid.ANGEMELDET, startgeld, 0, lauf, List.of(), 0L);
+            });
+        } catch (Zug.Ungewiss fehler) {
+            // Ein zweiter Versuch antwortet SCHON_DABEI oder meldet an - doppelt kostet es nie.
+            return Entscheid.nein(Bescheid.UNGEWISS);
         } catch (RuntimeException fehler) {
-            // Gezahlt, aber keine Zeile. ERSTATTET waere hier falsch: Die Ablage ist
-            // gerade nicht erreichbar, also koennte die Zeile auch GESCHRIEBEN und nur
-            // die Antwort verloren sein - dann waere eine Erstattung ein Teilnehmer, der
-            // nichts eingezahlt hat. Der Einsatz bleibt im Topf, der Spieler erfaehrt es.
             return Entscheid.nein(Bescheid.GESTOERT);
         }
-        if (!neu) {
-            // Zwischen Lesung und Schreibzug ist eine zweite Anmeldung durchgekommen -
-            // im Hauptfaden unmoeglich, aus zwei Faeden nicht. Das Geld ist weg und die
-            // Zeile ist nicht seine: erstattet, denn hier ist die Lage EINDEUTIG.
-            kasse.gutschreiben(spieler, startgeld,
-                    Buchungsgrund.WETTBEWERB_ERSTATTET);
-            return Entscheid.nein(Bescheid.SCHON_DABEI);
-        }
-        return new Entscheid(Bescheid.ANGEMELDET, startgeld, 0, lauf, List.of(), 0L);
     }
 
     /**
@@ -252,14 +239,13 @@ public final class Wettbewerbsbuch {
      * {@link Bescheid#NIEMAND_DABEI} gab es keine Teilnehmer; dann wird auch der
      * Zuschuss nicht gezahlt, denn es gibt niemanden, der ihn bekaeme.
      *
-     * <p><b>Gemerkt wird ZUERST, dann gezahlt</b>, und das ist die Spiegelung der
-     * Lotterie: Von zwei Fehlern nimmt man den, der kein Geld erzeugt. Bricht es zwischen
-     * Merken und Zahlung ab, bleibt ein Topf unverteilt - ein Verlust fuer die Sieger.
-     * Umgekehrt zahlte jeder Takt den Topf erneut aus.
+     * <p><b>Merken und Auszahlen sind EIN {@link Zug}</b>: Entweder hat jeder Sieger seinen
+     * Preis, oder der naechste Takt rechnet noch einmal ab.
      */
     public Entscheid rechneAb(Wettbewerbswerte.Lauf lauf, Instant jetzt) {
         if (lauf == null || jetzt == null) {
-            throw new IllegalArgumentException("Ohne Lauf und Zeitpunkt gibt es nichts abzurechnen");
+            throw new IllegalArgumentException("Ohne Lauf und Zeitpunkt gibt es nichts"
+                    + " abzurechnen");
         }
         Wettbewerbswerte w = werte();
         LocalDate schluessel = lauf.schluessel();
@@ -283,37 +269,31 @@ public final class Wettbewerbsbuch {
         Map<UUID, Long> preise =
                 Wettbewerbsregel.preise(rangliste, topf, w.verteilungProzent());
 
+        List<Gewinner> gewinner = new ArrayList<>();
         boolean neu;
         try {
-            neu = ablage.merkeAbgeschlossen(schluessel, jetzt);
+            neu = zug.fuehreAus(() -> {
+                if (!ablage.merkeAbgeschlossen(schluessel, jetzt)) {
+                    return false; // Ein zweiter Takt war schneller. Nichts auszahlen.
+                }
+                for (int platz = 0; platz < rangliste.size(); platz++) {
+                    Punktzeile zeile = rangliste.get(platz);
+                    Long preis = preise.get(zeile.spieler());
+                    if (preis != null) {
+                        kasse.gutschreiben(zeile.spieler(), preis,
+                                Buchungsgrund.WETTBEWERB_PREIS);
+                        gewinner.add(new Gewinner(zeile.spieler(), platz + 1, zeile.punkte(),
+                                preis));
+                    }
+                }
+                return true;
+            });
         } catch (RuntimeException fehler) {
+            // Nichts ist gemerkt und nichts gezahlt - der naechste Takt rechnet erneut ab.
             return Entscheid.nein(Bescheid.GESTOERT);
         }
         if (!neu) {
-            // Ein zweiter Takt war schneller. NICHTS auszahlen - genau dafuer ist der
-            // Riegel da.
             return Entscheid.nein(Bescheid.SCHON_ABGERECHNET);
-        }
-
-        List<Gewinner> gewinner = new ArrayList<>();
-        for (int platz = 0; platz < rangliste.size(); platz++) {
-            Punktzeile zeile = rangliste.get(platz);
-            Long preis = preise.get(zeile.spieler());
-            if (preis == null) {
-                continue;
-            }
-            try {
-                kasse.gutschreiben(zeile.spieler(), preis,
-                        Buchungsgrund.WETTBEWERB_PREIS);
-                gewinner.add(new Gewinner(zeile.spieler(), platz + 1, zeile.punkte(),
-                        preis));
-            } catch (RuntimeException fehler) {
-                // JE SIEGER getrennt: Ein Konto, das nicht erreichbar ist, darf die
-                // uebrigen Preise nicht mitnehmen. Wer fehlt, fehlt in der Liste - und
-                // der Aufrufer protokolliert die Luecke.
-                gewinner.add(new Gewinner(zeile.spieler(), platz + 1, zeile.punkte(),
-                        0L));
-            }
         }
         return new Entscheid(Bescheid.ABGERECHNET, 0L, zeilen.size(),
                 Optional.of(lauf), List.copyOf(gewinner), topf);
@@ -367,13 +347,11 @@ public final class Wettbewerbsbuch {
         /** Niemand war dabei; es gibt nichts zu verteilen. */
         NIEMAND_DABEI,
 
-        /**
-         * Eine Ablage oder eine Kasse hat geworfen.
-         *
-         * <p>Bei der Anmeldung KANN das Startgeld dabei abgebucht sein, ohne dass die
-         * Zeile steht - siehe den Klassenkopf.
-         */
-        GESTOERT
+        /** Eine Ablage oder eine Kasse hat geworfen. */
+        GESTOERT,
+
+        /** Ob die Anmeldung gilt, weiss niemand. Startgeld und Zeile gehen zusammen. */
+        UNGEWISS
     }
 
     /**

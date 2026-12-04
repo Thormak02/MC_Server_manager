@@ -9,10 +9,10 @@ import de.freimarken.kern.Mietvertrag;
 import de.freimarken.kern.Mietwerte;
 import de.freimarken.kern.Tagesgrenze;
 import de.freimarken.kern.Wirtschaftsstand;
+import de.freimarken.kern.Zug;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Locale;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -31,23 +31,7 @@ import java.util.logging.Logger;
  * Wahrheit, die nach dem ersten Absturz von der ersten abweicht - und dann zahlt ein
  * Spieler 50.000 Mark ein zweites Mal.
  *
- * <p><b>Die Reihenfolge der Schritte ist in JEDER Tat die, die kein Geld erzeugen
- * kann.</b> Das ist die tragende Entscheidung, und sie laeuft in die zwei Richtungen
- * verschieden:
- * <ul>
- *   <li><b>Beim Mieten fliesst Geld WEG</b>: erst abbuchen, dann den Vertrag schreiben.
- *       Bricht es dazwischen ab, hat der Spieler gezahlt und keinen Laden - und genau
- *       dafuer gibt es {@link Buchungsgrund#LADEN_ERSTATTET}, dieselbe Antwort wie beim
- *       Parzellenkauf. Die andere Reihenfolge waere schlimmer: Vertrag zuerst, dann
- *       abbuchen, und ein Abbruch dazwischen liesse einen Laden stehen, fuer den niemand
- *       Kaution gezahlt hat.</li>
- *   <li><b>Beim Kuendigen fliesst Geld HER</b>: erst den Vertrag loeschen, dann die
- *       Kaution gutschreiben. Bricht es dazwischen ab, hat der Spieler seinen Laden
- *       verloren und seine Kaution nicht bekommen - das steht als {@code SEVERE} im
- *       Protokoll und ist von Hand zu heilen. Die andere Reihenfolge waere schlimmer: Wer
- *       erst gutschreibt und dann loeschen will, hat nach einem Abbruch das Geld UND den
- *       Laden - und kann es wiederholen.</li>
- * </ul>
+ * <p>Geld und Vertrag sind beim Mieten und beim Kuendigen je ein {@link Zug}.
  *
  * <p><b>Nichts hiervon wirft nach aussen.</b> Jede Tat antwortet mit einem Bescheid, auch
  * wenn die Datenbank schweigt. Ein Wurf aus einem Befehl waere fuer den Spieler eine rote
@@ -138,6 +122,7 @@ final class Mietbuch {
     private final Mietlauf.Truhe truhe;
     private final Kasse kasse;
     private final Clock uhr;
+    private final Zug zug;
     private final Logger protokoll;
 
     /**
@@ -148,7 +133,7 @@ final class Mietbuch {
      */
     Mietbuch(Wirtschaftsstand wirtschaft, Ladenverzeichnis verzeichnis,
              Mietablage ablage, Kasse kasse, Mietlauf.Truhe truhe, Clock uhr,
-             Logger protokoll) {
+             Logger protokoll, Zug zug) {
         this.wirtschaft = wirtschaft;
         this.verzeichnis = verzeichnis;
         this.ablage = ablage;
@@ -156,6 +141,7 @@ final class Mietbuch {
         this.truhe = truhe;
         this.uhr = uhr;
         this.protokoll = protokoll;
+        this.zug = zug;
     }
 
     /**
@@ -228,8 +214,6 @@ final class Mietbuch {
             return new Abschluss(Bescheid.KEINE_EINHEIT, null, 0L, false, 0L);
         }
         Mietwerte werte = wirtschaft.werte().laeden();
-        // NUR die Kaution wird gezaehlt, nicht die Lizenz - siehe erstatte().
-        long kautionGezahlt = 0L;
         try {
             Mietvertrag schon = ablage.fuerMieter(wer);
             if (schon != null) {
@@ -259,38 +243,33 @@ final class Mietbuch {
                         guthaben);
             }
 
-            // Erst das Geld, dann der Vertrag - siehe den Kopf der Klasse.
-            if (lizenzFaellig) {
-                if (!kasse.abbuchen(wer, werte.lizenz(), Buchungsgrund.LADEN_LIZENZ)) {
-                    return new Abschluss(Bescheid.ZU_WENIG_GELD, null, kosten,
-                            lizenzFaellig, kasse.guthaben(wer));
-                }
-            }
-            if (werte.mitKaution()
-                    && !kasse.abbuchen(wer, werte.kaution(), Buchungsgrund.LADEN_KAUTION)) {
-                // Zwischen der Guthabenfrage und hier hat etwas anderes gebucht.
-                // Zurueck geht nichts, denn nichts Rueckgaengiges ist geflossen: Eine
-                // etwa gezahlte Lizenz BLEIBT bezahlt und gilt beim naechsten Versuch.
-                return new Abschluss(Bescheid.ZU_WENIG_GELD, null, kosten, lizenzFaellig,
-                        kasse.guthaben(wer));
-            }
-            if (werte.mitKaution()) {
-                kautionGezahlt = werte.kaution();
-            }
-
             LocalDate heute = heute();
             Mietvertrag vertrag = new Mietvertrag(einheit, wer, heute,
                     Mietregel.laeuftBisAb(heute, werte.dauerTage()), werte.miete(),
                     werte.kaution());
-            ablage.schreibe(vertrag);
+            zug.fuehreAus(() -> {
+                if (lizenzFaellig) {
+                    zahle(wer, werte.lizenz(), Buchungsgrund.LADEN_LIZENZ);
+                }
+                if (werte.mitKaution()) {
+                    zahle(wer, werte.kaution(), Buchungsgrund.LADEN_KAUTION);
+                }
+                ablage.schreibe(vertrag);
+                return vertrag;
+            });
             leereAlteWare(einheit);
             return new Abschluss(Bescheid.GEMIETET, vertrag, kosten, lizenzFaellig,
                     kasse.guthaben(wer));
         } catch (RuntimeException fehler) {
             protokoll.log(Level.WARNING, "Mieten von \"" + einheit + "\" fuer " + wer
                     + " ist gescheitert", fehler);
-            erstatte(wer, kautionGezahlt, "Mieten gescheitert");
             return new Abschluss(Bescheid.GESTOERT, null, 0L, false, 0L);
+        }
+    }
+
+    private void zahle(UUID wer, long betrag, Buchungsgrund grund) {
+        if (!kasse.abbuchen(wer, betrag, grund)) {
+            throw new IllegalStateException("Nicht gedeckt trotz Pruefung: " + grund);
         }
     }
 
@@ -360,31 +339,22 @@ final class Mietbuch {
             if (vertrag == null) {
                 return new Kuendigung(Bescheid.KEIN_LADEN, null, 0L);
             }
-            // Erst loeschen, dann gutschreiben - siehe den Kopf der Klasse.
-            ablage.loesche(vertrag.einheit());
+            Mietvertrag alter = vertrag;
+            zug.fuehreAus(() -> {
+                ablage.loesche(alter.einheit());
+                if (alter.mitKaution()) {
+                    kasse.gutschreiben(wer, alter.kaution(),
+                            Buchungsgrund.LADEN_KAUTION_ZURUECK);
+                }
+                return alter;
+            });
         } catch (RuntimeException fehler) {
             protokoll.log(Level.WARNING, "Kuendigen fuer " + wer + " ist gescheitert",
                     fehler);
             return new Kuendigung(Bescheid.GESTOERT, null, 0L);
         }
-        if (!vertrag.mitKaution()) {
-            return new Kuendigung(Bescheid.GEKUENDIGT, vertrag.einheit(), 0L);
-        }
-        try {
-            kasse.gutschreiben(wer, vertrag.kaution(),
-                    Buchungsgrund.LADEN_KAUTION_ZURUECK);
-        } catch (RuntimeException fehler) {
-            // SEVERE und nicht WARNING: Der Laden ist weg und das Geld nicht da. Von
-            // Hand zu heilen, und niemand merkt es, wenn es nicht im Protokoll steht.
-            // Gemeldet wird GEKUENDIGT, denn gekuendigt IST - eine Absage hier liesse
-            // den Spieler glauben, er habe noch einen Laden.
-            protokoll.log(Level.SEVERE, "Kaution von " + vertrag.kaution()
-                    + " Mark fuer " + wer + " (Laden \"" + vertrag.einheit()
-                    + "\") konnte nicht zurueckgezahlt werden - der Vertrag ist bereits"
-                    + " geloescht. Von Hand gutzuschreiben.", fehler);
-            return new Kuendigung(Bescheid.GEKUENDIGT, vertrag.einheit(), 0L);
-        }
-        return new Kuendigung(Bescheid.GEKUENDIGT, vertrag.einheit(), vertrag.kaution());
+        return new Kuendigung(Bescheid.GEKUENDIGT, vertrag.einheit(),
+                vertrag.mitKaution() ? vertrag.kaution() : 0L);
     }
 
     /** Der Vertrag dieses Spielers, oder {@code null} - fuer die Liste und die Auskunft. */
@@ -408,30 +378,5 @@ final class Mietbuch {
 
     private LocalDate heute() {
         return Tagesgrenze.tagVon(uhr.instant(), wirtschaft.werte().zeit().zone());
-    }
-
-    /**
-     * Gibt die KAUTION zurueck - und schweigt nicht, wenn auch das scheitert.
-     *
-     * <p><b>Die Lizenz kommt ausdruecklich NICHT mit zurueck</b>, und das ist ein Befund
-     * aus der ersten Probenrunde: Erstattet man sie, steht sie danach als bezahlt im Buch,
-     * ohne dass Geld geblieben waere - der naechste Laden desselben Spielers waere gratis.
-     *
-     * <p>Und das ist nicht nur das kleinere Uebel, sondern das Richtige: Die Kaution
-     * haengt an dem Vertrag, der nicht zustande kam, also muss sie zurueck. Die Lizenz
-     * haengt an keinem Laden - sie ist einmalig und gilt weiter. Wer den Abschluss
-     * wiederholt, zahlt nur noch die Kaution, die er gerade zurueckbekommen hat.
-     */
-    private void erstatte(UUID wer, long betrag, String warum) {
-        if (betrag <= 0L) {
-            return;
-        }
-        try {
-            kasse.gutschreiben(wer, betrag, Buchungsgrund.LADEN_ERSTATTET);
-        } catch (RuntimeException fehler) {
-            protokoll.log(Level.SEVERE, "Erstattung von " + betrag + " Mark an " + wer
-                    + " ist gescheitert (" + warum + ") - von Hand gutzuschreiben.",
-                    fehler);
-        }
     }
 }

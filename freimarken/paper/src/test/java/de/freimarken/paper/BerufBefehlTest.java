@@ -12,16 +12,12 @@ import de.freimarken.kern.Berufsangabe;
 import de.freimarken.kern.Berufsstand;
 import de.freimarken.kern.Berufsverzeichnis;
 import de.freimarken.kern.Berufswerte;
-import de.freimarken.kern.Buchung;
-import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Kasse;
-import de.freimarken.kern.Preisstaffel;
 import de.freimarken.kern.SpeicherBerufe;
 import de.freimarken.kern.SpeicherKasse;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
-import de.freimarken.kern.Verdienstwerte;
-import de.freimarken.kern.Zeitwerte;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -86,7 +82,7 @@ class BerufBefehlTest {
                         .mitStartguthaben(REICH).mitBerufen(werte)),
                 kasse, Clock.fixed(MITTAGS, ZoneOffset.UTC),
                 Logger.getLogger(BerufBefehlTest.class.getName()),
-                Sprachprobe.spracheAusDemJar());
+                Sprachprobe.spracheAusDemJar(), new Speicherzug());
     }
 
     private static com.mojang.brigadier.tree.LiteralCommandNode<
@@ -475,11 +471,9 @@ class BerufBefehlTest {
     }
 
     @Test
-    @DisplayName("45t - scheitert das Schreiben, kommt die Gebuehr zurueck")
+    @DisplayName("45t - steht der Beruf inzwischen anders da, ist auch nichts abgebucht")
     void erstattungBeimFehlschlag() throws CommandSyntaxException {
-        // Die Reihenfolge ist erst buchen, dann schreiben - sonst haette ein Spieler bei
-        // einer zerrissenen Verbindung einen Beruf verloren UND nichts bezahlt. Diese
-        // Ablage schreibt NIE, und damit wird die Gegenbuchung sichtbar.
+        // Diese Ablage schreibt NIE.
         Kasse eigeneKasse = new SpeicherKasse(REICH);
         Berufsablage schreibtNicht = new SchreibtNicht(new SpeicherBerufe());
         Befehlsprobe mitSturerAblage = new Befehlsprobe(
@@ -494,13 +488,7 @@ class BerufBefehlTest {
         assertEquals(List.of("&#e3c57eDein Berufsstand hat sich eben geaendert - versuch es"
                         + " noch einmal."), cara.chatBild());
         assertEquals(REICH, eigeneKasse.guthaben(cara.kennung()),
-                "die Gebuehr muss zurueck sein");
-        // Und zwar als LESBARE Gegenbuchung, nicht als stilles Zurueckdrehen.
-        List<Buchung> verlauf = eigeneKasse.verlauf(cara.kennung(), 10);
-        assertEquals(Buchungsgrund.BERUF_ERSTATTET, verlauf.getFirst().grund(),
-                verlauf.toString());
-        assertEquals(Buchungsgrund.BERUF_VERLASSEN, verlauf.get(1).grund(),
-                verlauf.toString());
+                "abgebucht wird erst, wenn der Beruf abgelegt ist");
     }
 
     @Test

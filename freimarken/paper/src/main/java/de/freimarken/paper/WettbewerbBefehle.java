@@ -187,6 +187,7 @@ final class WettbewerbBefehle {
                                     buch.frage(wer.getUniqueId(), jetzt).guthaben())));
             case AUS -> sprache.bau(WettbewerbSatz.AUS, 1L, Einsatz.keine());
             case GESTOERT -> sprache.bau(WettbewerbSatz.GESTOERT, 1L, Einsatz.keine());
+            case UNGEWISS -> sprache.bau(MarkSatz.UNGEWISS, 1L, Einsatz.keine());
             // Diese drei kommen von der ABRECHNUNG und nie von einer Anmeldung. Ein
             // gemeinsamer Schalter ohne default ist trotzdem richtig: Wer dem Bescheid
             // einen Wert hinzufuegt, soll gefragt werden - und ein Zweig, der GESTOERT

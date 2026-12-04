@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Freischaltablage;
 import de.freimarken.kern.Freischaltbeleg;
 import de.freimarken.kern.Goldkasse;
@@ -16,6 +15,7 @@ import de.freimarken.kern.Gutscheinwerte;
 import de.freimarken.kern.Kassenattrappe;
 import de.freimarken.kern.SpeicherFreischaltungen;
 import de.freimarken.kern.SpeicherKasse;
+import de.freimarken.kern.Speicherzug;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -100,7 +100,7 @@ class GutscheinBefehlTest {
 
     private Befehlsprobe probe(Freischaltablage mit, Goldkasse auf) {
         return new Befehlsprobe(List.of(new GutscheinBefehle(mit, auf, sprache,
-                () -> MITTAGS, () -> nanos[0], protokoll).gutschein()));
+                () -> MITTAGS, () -> nanos[0], protokoll, new Speicherzug()).gutschein()));
     }
 
     private Befehlsprobe probe() {
@@ -241,7 +241,7 @@ class GutscheinBefehlTest {
         // Gutscheinwerte.EINLOESEBEFEHL nie an. Hiesse der angemeldete Knoten anders,
         // hielte sie einen fremden Namen heraus, und der echte liesse sich bewachen.
         var knoten = new GutscheinBefehle(ablage, kasse, sprache, () -> MITTAGS,
-                () -> nanos[0], protokoll).gutschein();
+                () -> nanos[0], protokoll, new Speicherzug()).gutschein();
         assertEquals(Gutscheinwerte.EINLOESEBEFEHL, knoten.getLiteral());
     }
 
@@ -269,38 +269,32 @@ class GutscheinBefehlTest {
     }
 
     @Test
-    @DisplayName("11 - die Gutschrift wirft: SEVERE mit Bestellung und Betrag, und der Spieler liest es")
-    void ohneGold() throws CommandSyntaxException {
-        Goldkasse stumm = new Goldkasse(new Kassenattrappe.StummBeimGutschreiben(0L));
+    @DisplayName("11 - die Gutschrift wirft: nichts eingeloest, und der Spieler darf es noch einmal versuchen")
+    void gutschriftWirft() throws CommandSyntaxException {
+        probe(ablage, new Goldkasse(new Kassenattrappe.StummBeimGutschreiben(0L)))
+                .tippe("gutschein ABCD-EFGH-JKLM-NPQR", cara);
 
-        probe(ablage, stumm).tippe("gutschein ABCD-EFGH-JKLM-NPQR", cara);
-
-        assertTrue(bild().contains("nicht noch einmal"), bild());
+        assertTrue(bild().contains("noch einmal"), bild());
         assertEquals(1, protokollzeilen.size());
-        LogRecord zeile = protokollzeilen.get(0);
-        assertEquals(Level.SEVERE, zeile.getLevel());
-        assertTrue(zeile.getMessage().contains(BESTELLUNG)
-                && zeile.getMessage().contains("25 Goldmark"), zeile.getMessage());
-        assertFalse(zeile.getMessage().contains("EFGH"), zeile.getMessage());
-        assertTrue(zeile.getThrown() instanceof IllegalStateException,
-                "die Ursache steht mit Stapel im Protokoll");
+        assertEquals(Level.WARNING, protokollzeilen.get(0).getLevel());
+        assertFalse(protokollzeilen.get(0).getMessage().contains("EFGH"));
     }
 
     @Test
     @DisplayName("12 - ohne Bauteile gibt es den Befehl nicht")
     void fehlendeBauteile() {
         assertThrows(IllegalArgumentException.class, () -> new GutscheinBefehle(null,
-                kasse, sprache, () -> MITTAGS, () -> 0L, protokoll));
+                kasse, sprache, () -> MITTAGS, () -> 0L, protokoll, new Speicherzug()));
         assertThrows(IllegalArgumentException.class, () -> new GutscheinBefehle(ablage,
-                null, sprache, () -> MITTAGS, () -> 0L, protokoll));
+                null, sprache, () -> MITTAGS, () -> 0L, protokoll, new Speicherzug()));
         assertThrows(IllegalArgumentException.class, () -> new GutscheinBefehle(ablage,
-                kasse, null, () -> MITTAGS, () -> 0L, protokoll));
+                kasse, null, () -> MITTAGS, () -> 0L, protokoll, new Speicherzug()));
         assertThrows(IllegalArgumentException.class, () -> new GutscheinBefehle(ablage,
-                kasse, sprache, null, () -> 0L, protokoll));
+                kasse, sprache, null, () -> 0L, protokoll, new Speicherzug()));
         assertThrows(IllegalArgumentException.class, () -> new GutscheinBefehle(ablage,
-                kasse, sprache, () -> MITTAGS, null, protokoll));
+                kasse, sprache, () -> MITTAGS, null, protokoll, new Speicherzug()));
         assertThrows(IllegalArgumentException.class, () -> new GutscheinBefehle(ablage,
-                kasse, sprache, () -> MITTAGS, () -> 0L, null));
+                kasse, sprache, () -> MITTAGS, () -> 0L, null, new Speicherzug()));
     }
 
     @Test
@@ -319,37 +313,6 @@ class GutscheinBefehlTest {
         assertTrue(protokollzeilen.get(0).getMessage().contains("NoClassDefFoundError"),
                 protokollzeilen.get(0).getMessage());
         assertEquals(0L, kasse.guthaben(cara.spieler().getUniqueId()));
-    }
-
-    @Test
-    @DisplayName("13b - ein LinkageError NACH dem Griff: SEVERE mit Bestellung und Betrag, und der Spieler tippt nicht noch einmal")
-    void linkageErrorNachDemGriff() {
-        // DER ZUSTAND, in dem der Riegel greift: Die Ablage antwortet, der Griff gelingt,
-        // und erst die Gutschrift wirft - wie eine Klasse der Kasse, die nach einem
-        // Austausch der Jar nicht mehr zu laden ist. Der Gutschein ist dann verbraucht.
-        // Fiele der Error aus der Regel heraus, laese der Spieler "versuch es gleich noch
-        // einmal", und das Protokoll sagte "nichts eingeloest" - ohne Nachbuchzeile.
-        Goldkasse unladbar = new Goldkasse(new Kassenattrappe(0L) {
-            @Override
-            public void gutschreiben(UUID spieler, long betrag, Buchungsgrund grund) {
-                throw new NoClassDefFoundError("Probe");
-            }
-        });
-        Befehlsprobe baum = probe(ablage, unladbar);
-
-        assertDoesNotThrow(() -> baum.tippe("gutschein ABCD-EFGH-JKLM-NPQR", cara),
-                "aus /gutschein darf kein Wurf herauskommen");
-
-        assertTrue(ablage.gutschein(HASH).orElseThrow().eingeloest(),
-                "der Griff ist geschehen - sonst prueft diese Probe Probe 13");
-        assertTrue(bild().contains("nicht noch einmal"), bild());
-        assertEquals(1, protokollzeilen.size());
-        LogRecord zeile = protokollzeilen.get(0);
-        assertEquals(Level.SEVERE, zeile.getLevel());
-        assertTrue(zeile.getMessage().contains(BESTELLUNG)
-                && zeile.getMessage().contains("25 Goldmark"), zeile.getMessage());
-        assertTrue(zeile.getThrown() instanceof NoClassDefFoundError,
-                "die Ursache steht mit Stapel im Protokoll");
     }
 
     /** Eine Ablage, deren Gutscheinfrage einen Error wirft - wie eine nicht ladbare Klasse. */

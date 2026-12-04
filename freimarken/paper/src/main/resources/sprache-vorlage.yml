@@ -87,6 +87,9 @@ farben:
   gedaempft: "#6e7a82"
 
 mark:
+  # Eine Buchung, von der gerade niemand weiss, ob sie durchging - Insel, Biom, Tausch, Los.
+  ungewiss: "<warnung>Ob das geklappt hat, liess sich gerade nicht feststellen - sieh in einer Minute mit /mark verlauf nach.</warnung>"
+
   # {betrag} - dein Stand. Mehrfarbig in EINER Zeile: das Stueck in geld ist ein
   # WERT, also kannst du den Satz umstellen, ohne einen zweiten Schluessel zu
   # brauchen.
@@ -352,9 +355,8 @@ mark:
     # Diesen Satz liest, wer nur die Tafel oder den Verlauf aufgeschlagen hat, und wer
     # beim Kaufen vor der Zahlung gescheitert ist. Vom Geld redet nur die Zeile darunter.
     gestoert: "<warnung>Das Muenzhaus hat nicht geantwortet - es ist nichts passiert.</warnung>"
-    # Hier war abgebucht, und das Geld ist zurueck. Der einzige Satz, der das sagen
-    # darf: Ein Spieler, der eine Erstattung liest, sucht sie danach im Verlauf.
-    erstattet: "<warnung>Das Muenzhaus hat nicht geantwortet. Dein Geld ist zurueck.</warnung>"
+    # Die Lieferung kam nicht ganz an. Dann ist auch nichts abgebucht.
+    erstattet: "<warnung>Das Muenzhaus konnte nicht alles liefern - bezahlt hast du nichts.</warnung>"
     # Der Kopf des GOLDverlaufs. {betrag} dein Goldmarkstand. Die Buchungszeilen
     # darunter kommen aus mark.verlauf.zeile - dieselbe Form wie im Markbuch, nur mit
     # der anderen Waehrung an den Zahlen.
@@ -2941,8 +2943,6 @@ wolke:
     # Die Ablage hat geschwiegen. Ein eigener Satz und kein stilles Nein: Wer nichts
     #   liest, tippt den Befehl wieder.
     gestoert: "<warnung>Die Wolkeninseln sind gerade nicht nachsehbar - versuch es noch einmal.</warnung>"
-    # Ob Insel oder Biom bezahlt sind, weiss gerade niemand. Beides geht immer zusammen.
-    ungewiss: "<warnung>Ob das geklappt hat, liess sich gerade nicht feststellen - sieh in einer Minute mit /mark verlauf nach.</warnung>"
     # Es gibt gar keine Wolkenwelt - wolken.welt zeigt auf eine Welt ohne Wolkenraster,
     #   oder der Eintrag welten.wolkenwerder fehlt in der config.yml. Der Befehl wird
     #   trotzdem angemeldet: Einen Befehl, den es je nach Datei gibt oder nicht,
@@ -3587,10 +3587,10 @@ lotterie:
   kein-platz:
     eins: "<warnung>In deinem Rucksack fehlt Platz fuer 1 Stueck - dein Los ist nicht verbraucht.</warnung>"
     viele: "<warnung>In deinem Rucksack fehlt Platz fuer {fehlt} Stueck - dein Los ist nicht verbraucht.</warnung>"
-  # Bezahlt, aber der Gewinn kam nicht an. Nach einer genauen Platzrechnung kann das
+  # Der Gewinn kam nicht an, und das Los ist nicht bezahlt. Nach einer genauen Platzrechnung kann das
   #   nicht eintreten - es ist also ein Fehler im Programm oder in der Welt. Der Spieler
-  #   soll lesen, dass sein Geld zurueck ist.
-  erstattet: "<warnung>Der Gewinn kam nicht an - deine {preis} sind zurueck.</warnung>"
+  #   soll lesen, dass er sein Geld noch hat.
+  erstattet: "<warnung>Der Gewinn kam nicht an - deine {preis} hast du noch.</warnung>"
   # Eine Ablage oder eine Kasse hat geschwiegen. Es ist NICHTS passiert: kein Geld, kein
   #   Gewinn, und das Los ist nicht gezaehlt.
   gestoert: "<warnung>Die Lotterie antwortet gerade nicht - es ist nichts passiert.</warnung>"
@@ -4260,11 +4260,6 @@ gutschein:
   unbekannt: "<warnung>Diesen Gutschein gibt es nicht - pruef den Code in deiner Mail.</warnung>"
   # Es gibt ihn, aber jemand hat ihn schon eingeloest. Wer, sagt der Satz nicht.
   schon-eingeloest: "<warnung>Dieser Gutschein ist schon eingeloest.</warnung>"
-  # {betrag} - der Wert des Gutscheins. Er IST eingeloest, nur die Gutschrift
-  # kam nicht an. Von selbst erfaehrt das Team davon nichts - darum soll der
-  # Spieler sich melden; das Team bucht sie dann von Hand nach. Ein zweiter
-  # Versuch hilft nicht - er laese "schon eingeloest".
-  ohne-gold: "<warnung>Der Gutschein ist eingeloest, aber die Gutschrift von </warnung><geld>{betrag}</geld><warnung> ist gescheitert. Bitte melde dich beim Team, es bucht sie von Hand nach - gib den Code nicht noch einmal ein.</warnung>"
   # Die Datenbank hat nicht geantwortet. Nichts ist eingeloest.
   gestoert: "<warnung>Der Gutschein liess sich gerade nicht pruefen - versuch es gleich noch einmal.</warnung>"
   # {anzahl} ZAEHLT die Sekunden bis zum naechsten Versuch.

@@ -13,10 +13,10 @@ import de.freimarken.kern.Berufswerte;
 import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Wirtschaftsstand;
+import de.freimarken.kern.Zug;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -46,11 +46,7 @@ import org.bukkit.entity.Player;
  * Rueckfrage mit drin, aber ohne Gebuehr gibt es nichts zu bestaetigen - wer aufgibt, will
  * aufgeben.
  *
- * <p><b>Die Reihenfolge beim Aufgeben: erst buchen, dann schreiben, bei Fehlschlag
- * erstatten.</b> Dieselbe Reihenfolge wie beim Parzellenkauf und aus demselben Grund: Wer
- * zuerst schreibt und dann bucht, hat bei einer zerrissenen Verbindung einen Spieler ohne
- * Beruf UND ohne Abbuchung - er haette gratis gewechselt. Umgekehrt steht im schlimmsten
- * Fall eine Abbuchung mit Erstattung im Buch, und beide Zeilen sind lesbar.
+ * <p>Gebuehr und Ablegen sind ein {@link Zug}.
  */
 final class BerufeBefehle {
 
@@ -102,10 +98,11 @@ final class BerufeBefehle {
     private final Clock uhr;
     private final Logger protokoll;
     private final Sprache sprache;
+    private final Zug zug;
 
     BerufeBefehle(Berufsablage ablage, Berufsverzeichnis verzeichnis,
                   Wirtschaftsstand wirtschaft, Kasse kasse, Clock uhr, Logger protokoll,
-                  Sprache sprache) {
+                  Sprache sprache, Zug zug) {
         this.sprache = sprache;
         this.ablage = ablage;
         this.verzeichnis = verzeichnis;
@@ -113,6 +110,7 @@ final class BerufeBefehle {
         this.kasse = kasse;
         this.uhr = uhr;
         this.protokoll = protokoll;
+        this.zug = zug;
     }
 
     /**
@@ -303,48 +301,32 @@ final class BerufeBefehle {
         buchen(wer, an, stand, urteil);
     }
 
-    /**
-     * Buchen, schreiben, und bei einem Fehlschlag erstatten.
-     *
-     * <p>Die Erstattung ist keine Hoeflichkeit, sondern die Gegenbuchung zu einer Tat, die
-     * nicht stattgefunden hat. Sie steht als eigene Zeile im Kontobuch und nicht als
-     * stilles Zurueckdrehen - zwei lesbare Zeilen sind nachvollziehbar, ein verschwundener
-     * Betrag nicht.
-     */
+    /** Buchen und schreiben in einem {@link Zug}. */
     private void buchen(UUID wer, Audience an, Berufsstand stand,
                         Berufsregel.Urteil urteil) {
-        if (urteil.kostenpflichtig()
-                && !kasse.abbuchen(wer, urteil.kosten(), Buchungsgrund.BERUF_VERLASSEN)) {
-            // Zwischen dem Urteil und hier hat etwas anderes gebucht. Dieselbe Absage wie
-            // aus dem Urteil, damit der Spieler denselben Satz liest wie beim ersten
-            // Versuch - der Grund ist ja derselbe.
-            sende(an, Beruftext.absageZeilen(sprache, new Berufsregel.Urteil(
-                    Berufsregel.Ausgang.GELD_FEHLT, urteil.beruf(), urteil.kosten(),
-                    Duration.ZERO, 0), kasse.guthaben(wer)));
-            return;
-        }
         boolean geschrieben;
         try {
-            geschrieben = ablage.verlasse(
-                    new Berufsablage.Antrag(wer, urteil.beruf(), uhr.instant()), stand);
+            geschrieben = zug.fuehreAus(() -> {
+                if (!ablage.verlasse(new Berufsablage.Antrag(wer, urteil.beruf(),
+                        uhr.instant()), stand)) {
+                    return false;
+                }
+                if (urteil.kostenpflichtig() && !kasse.abbuchen(wer, urteil.kosten(),
+                        Buchungsgrund.BERUF_VERLASSEN)) {
+                    throw new IllegalStateException("Nicht gedeckt trotz Pruefung");
+                }
+                return true;
+            });
         } catch (RuntimeException fehler) {
             protokoll.log(Level.SEVERE, "Beruf nicht ablegbar fuer " + wer, fehler);
-            erstatte(wer, urteil);
             sende(an, nichtLesbarZeilen(sprache));
             return;
         }
         if (!geschrieben) {
-            erstatte(wer, urteil);
             sende(an, gleichzeitigZeilen(sprache));
             return;
         }
         sende(an, Beruftext.verlassenZeilen(sprache, urteil.beruf(), urteil.kosten()));
-    }
-
-    private void erstatte(UUID wer, Berufsregel.Urteil urteil) {
-        if (urteil.kostenpflichtig()) {
-            kasse.gutschreiben(wer, urteil.kosten(), Buchungsgrund.BERUF_ERSTATTET);
-        }
     }
 
     /**

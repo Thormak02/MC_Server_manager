@@ -724,7 +724,7 @@ def test_die_stadtkasse_nennt_buchungsgrund_nur_als_parameter():
 _EINSPRITZUNG = "paper/src/main/java/de/freimarken/paper/Einspritzung.java"
 _FREISTADTBUCH = "core/src/main/java/de/freimarken/kern/Freistadtbuch.java"
 # Bucht das Mietbuch auch einem Spieler - an einer Stadtkasse waere er ein geteilter Grund.
-_GETEILT = "Buchungsgrund.LADEN_ERSTATTET"
+_GETEILT = "Buchungsgrund.LADEN_KAUTION_ZURUECK"
 _NEU = "Buchungsgrund.STADTKASSE_NEU"
 _FELD = "    private final Stadtkasse stadtkasse = null;\n"
 
@@ -759,7 +759,7 @@ def _getter_optional(quellen: dict[str, str]) -> None:
 
 def _neuer_grund(quellen: dict[str, str]) -> None:
     _setze_dahinter(quellen, _GRUENDE_DATEI,
-                    '    LADEN_ERSTATTET("laden_erstattet", Richtung.EINNAHME),',
+                    '    LADEN_KAUTION_ZURUECK("laden_kaution_zurueck", Richtung.EINNAHME),',
                     '\n    STADTKASSE_NEU("stadtkasse_neu", Richtung.EINNAHME),')
 
 
@@ -1076,7 +1076,7 @@ def test_selbstprobe_klassenkopf_der_stadtkasse(kopf):
 # ------------------------------------------- Selbstprobe des Riegels der Stadtkasse
 
 _STATISCH = ("    void erstatte(Parzelle stadt) {\n"
-             "        einzahlen(stadt, 0L, LADEN_ERSTATTET);\n    }\n")
+             "        einzahlen(stadt, 0L, LADEN_KAUTION_ZURUECK);\n    }\n")
 
 
 @pytest.mark.parametrize("neu, importzeile, glieder, erwartet, anzahl", [
@@ -1099,14 +1099,14 @@ _STATISCH = ("    void erstatte(Parzelle stadt) {\n"
                  " IllegalStateException {\n    }\n", "erstatte", 0, id="S_G6_mit_throws"),
     pytest.param(False, "import de.freimarken.kern.Buchungsgrund;\n", "", "import", 0,
                  id="S_G7_import"),
-    pytest.param(False, "", "    // Buchungsgrund.LADEN_ERSTATTET\n    private final String s ="
-                 " \"Buchungsgrund.LADEN_ERSTATTET\";\n", "summeSeit", 0,
+    pytest.param(False, "", "    // Buchungsgrund.LADEN_KAUTION_ZURUECK\n    private final String s ="
+                 " \"Buchungsgrund.LADEN_KAUTION_ZURUECK\";\n", "summeSeit", 0,
                  id="S_G8_nur_in_kommentar_und_text"),
     # Befunde: ``erwartet`` ist die Quelltextzeile, ``anzahl`` die Zahl aller Befunde.
     pytest.param(False, "", "    public void erstatte(Parzelle stadt, long betrag) {\n"
                  "        kasse.gutschreiben(konto(stadt), betrag,"
-                 " Buchungsgrund.LADEN_ERSTATTET);\n    }\n",
-                 "kasse.gutschreiben(konto(stadt), betrag, Buchungsgrund.LADEN_ERSTATTET);",
+                 " Buchungsgrund.LADEN_KAUTION_ZURUECK);\n    }\n",
+                 "kasse.gutschreiben(konto(stadt), betrag, Buchungsgrund.LADEN_KAUTION_ZURUECK);",
                  1, id="X3_fester_grund_ueber_konto"),
     pytest.param(True, "", "    public void erstatte(Parzelle stadt, long betrag) {\n"
                  "        einzahlen(stadt, betrag, Buchungsgrund.STADTKASSE_NEU);\n    }\n",
@@ -1120,8 +1120,8 @@ _STATISCH = ("    void erstatte(Parzelle stadt) {\n"
     pytest.param(False, "import static de.freimarken.kern.Buchungsgrund.*;\n", _STATISCH,
                  "import static de.freimarken.kern.Buchungsgrund.*;", 1,
                  id="S_R1_statischer_import_mit_stern"),
-    pytest.param(False, "import static de.freimarken.kern.Buchungsgrund.LADEN_ERSTATTET;\n",
-                 _STATISCH, "import static de.freimarken.kern.Buchungsgrund.LADEN_ERSTATTET;",
+    pytest.param(False, "import static de.freimarken.kern.Buchungsgrund.LADEN_KAUTION_ZURUECK;\n",
+                 _STATISCH, "import static de.freimarken.kern.Buchungsgrund.LADEN_KAUTION_ZURUECK;",
                  1, id="S_R2_statischer_import_einer_konstante"),
     # Nicht uebersetzbar - halten aber die Bedingung "ohne static": Ohne sie werden nur
     # diese drei gruen. Die beiden mit mehr Leerraum halten dazu, dass der Leerraum
@@ -1139,8 +1139,8 @@ _STATISCH = ("    void erstatte(Parzelle stadt) {\n"
                  "import de.freimarken.kern.Buchungsgrund.Richtung;", 1,
                  id="S_R19_import_aus_dem_typ_heraus"),
     pytest.param(False, "", "    private static final Buchungsgrund STANDARD ="
-                 " Buchungsgrund.LADEN_ERSTATTET;\n", "private static final Buchungsgrund"
-                 " STANDARD = Buchungsgrund.LADEN_ERSTATTET;", 2, id="S_R4_konstantenfeld"),
+                 " Buchungsgrund.LADEN_KAUTION_ZURUECK;\n", "private static final Buchungsgrund"
+                 " STANDARD = Buchungsgrund.LADEN_KAUTION_ZURUECK;", 2, id="S_R4_konstantenfeld"),
     pytest.param(False, "", "    private Buchungsgrund letzter;\n",
                  "private Buchungsgrund letzter;", 1, id="S_R5_feld"),
     pytest.param(False, "", "    void erstatte(Parzelle stadt, Buchungsgrund grund) {\n"
@@ -1151,8 +1151,8 @@ _STATISCH = ("    void erstatte(Parzelle stadt) {\n"
                  "<String, Object> f = Buchungsgrund::valueOf;", 1,
                  id="S_R7_methodenreferenz"),
     pytest.param(False, "", "    void erstatte(Parzelle stadt) {\n        einzahlen(stadt, 0L,"
-                 " Buchungsgrund.valueOf(\"LADEN_ERSTATTET\"));\n    }\n",
-                 "einzahlen(stadt, 0L, Buchungsgrund.valueOf(\"LADEN_ERSTATTET\"));", 1,
+                 " Buchungsgrund.valueOf(\"LADEN_KAUTION_ZURUECK\"));\n    }\n",
+                 "einzahlen(stadt, 0L, Buchungsgrund.valueOf(\"LADEN_KAUTION_ZURUECK\"));", 1,
                  id="S_R8_valueof"),
     pytest.param(False, "", "    public Buchungsgrund standard() {\n        return null;\n"
                  "    }\n", "public Buchungsgrund standard() {", 1, id="S_R9_rueckgabetyp"),
@@ -1220,7 +1220,7 @@ def _setze_ans_klassenende(quellen: dict[str, str], pfad: str, neu: str) -> None
 
 
 _BUCHUNG_DAHINTER = ("    public void erstatte(Parzelle stadt, long betrag) {\n"
-                     "        einzahlen(stadt, betrag, Buchungsgrund.LADEN_ERSTATTET);\n"
+                     "        einzahlen(stadt, betrag, Buchungsgrund.LADEN_KAUTION_ZURUECK);\n"
                      "    }\n\n    private static final String ENDE = \"x\";\n")
 
 
@@ -1230,7 +1230,7 @@ _BUCHUNG_DAHINTER = ("    public void erstatte(Parzelle stadt, long betrag) {\n"
     pytest.param('Ein "a" und "b', True, 1, id="TB3_drei_zeichen"),
     pytest.param('Ein \\"""', True, 1, id="TB4_escape_vor_zwei_zeichen"),
     pytest.param('Ein "Zitat"', False, 0, id="TB5_gepaart_ohne_buchung"),
-    pytest.param('Ein "Zitat Buchungsgrund.LADEN_ERSTATTET', False, 0,
+    pytest.param('Ein "Zitat Buchungsgrund.LADEN_KAUTION_ZURUECK', False, 0,
                  id="TB6_name_nur_im_textblock"),
 ])
 def test_selbstprobe_textblock_vor_dem_riegel_der_stadtkasse(inhalt, buchung, anzahl):
@@ -1249,7 +1249,7 @@ def test_selbstprobe_textblock_vor_dem_riegel_der_stadtkasse(inhalt, buchung, an
                            + ("\n" + _BUCHUNG_DAHINTER if buchung else ""))
     befunde, erlaubt = _buchungsgrund_in_der_stadtkasse(quellen)
     assert erlaubt == vorher, "Die Parameter zaehlen anders: " + str(erlaubt)
-    zeile = "einzahlen(stadt, betrag, Buchungsgrund.LADEN_ERSTATTET);"
+    zeile = "einzahlen(stadt, betrag, Buchungsgrund.LADEN_KAUTION_ZURUECK);"
     assert len(befunde) == anzahl and all(befund.endswith(
         ": " + _GRUND_IN_DER_STADTKASSE + " | " + zeile) for befund in befunde), (
         "Erwartet " + str(anzahl) + " Befund(e) mit der Zeile " + zeile + ":\n"

@@ -73,8 +73,20 @@ class WettbewerbsbuchTest {
                     kasse.gutschreiben(wer, guthaben, Buchungsgrund.BESTAND);
                 }
             }
-            buch = new Wettbewerbsbuch(kasse, ablage, stand);
+            buch = new Wettbewerbsbuch(kasse, ablage, stand, new Speicherzug());
         }
+    }
+
+    @Test
+    @DisplayName("Ein ungewisses Festschreiben sagt NICHT, es sei nichts passiert")
+    void ungewisseAnmeldung() {
+        Welt welt = new Welt(werte(250L, 0L), 1_000L);
+        Zugattrappe zug = new Zugattrappe(new Speicherzug());
+        zug.wirdUngewiss();
+
+        assertEquals(Wettbewerbsbuch.Bescheid.UNGEWISS,
+                new Wettbewerbsbuch(welt.kasse, welt.ablage, welt.stand, zug)
+                        .meldeAn(welt.anna, IM_FENSTER).bescheid());
     }
 
     @Test
@@ -303,7 +315,7 @@ class WettbewerbsbuchTest {
                 return Set.of();
             }
         };
-        Wettbewerbsbuch buch = new Wettbewerbsbuch(welt.kasse, kaputt, welt.stand);
+        Wettbewerbsbuch buch = new Wettbewerbsbuch(welt.kasse, kaputt, welt.stand, new Speicherzug());
 
         Wettbewerbsbuch.Entscheid entscheid = buch.rechneAb(
                 buch.faelligerLauf(NACH_DEM_FENSTER).orElseThrow(), NACH_DEM_FENSTER);
@@ -356,7 +368,7 @@ class WettbewerbsbuchTest {
                 return Set.of();
             }
         };
-        Wettbewerbsbuch buch = new Wettbewerbsbuch(welt.kasse, kaputt, welt.stand);
+        Wettbewerbsbuch buch = new Wettbewerbsbuch(welt.kasse, kaputt, welt.stand, new Speicherzug());
 
         assertEquals(Optional.empty(), buch.zaehleFang(welt.anna, IM_FENSTER, "cod"),
                 "leer und KEIN Wurf");
@@ -459,11 +471,11 @@ class WettbewerbsbuchTest {
         Welt welt = new Welt(werte(250L, 0L), 0L);
 
         assertThrows(IllegalArgumentException.class,
-                () -> new Wettbewerbsbuch(null, welt.ablage, welt.stand));
+                () -> new Wettbewerbsbuch(null, welt.ablage, welt.stand, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Wettbewerbsbuch(welt.kasse, null, welt.stand));
+                () -> new Wettbewerbsbuch(welt.kasse, null, welt.stand, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Wettbewerbsbuch(welt.kasse, welt.ablage, null));
+                () -> new Wettbewerbsbuch(welt.kasse, welt.ablage, null, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
                 () -> welt.buch.meldeAn(null, IM_FENSTER));
         assertThrows(IllegalArgumentException.class,

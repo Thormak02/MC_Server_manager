@@ -98,12 +98,12 @@ enum LotterieSatz implements Satz {
     KEIN_PLATZ("lotterie.kein-platz", Art.GEZAEHLT, "fehlt"),
 
     /**
-     * Bezahlt, aber der Gewinn kam nicht an - das Geld ist zurueck.
+     * Der Gewinn kam nicht an - und das Los ist nicht bezahlt.
      *
      * <p>Nach einer genauen Platzrechnung kann das nicht eintreten, also ist es ein
      * Programm- oder Weltfehler. Der Satz steht trotzdem hier und nicht nur im Protokoll:
-     * Dem Spieler fehlt in diesem Augenblick ein Gewinn, und er soll lesen, dass sein
-     * Geld zurueck ist.
+     * Dem Spieler fehlt in diesem Augenblick ein Gewinn, und er soll lesen, dass er
+     * sein Geld noch hat.
      */
     ERSTATTET("lotterie.erstattet", Art.SATZ, "preis"),
 

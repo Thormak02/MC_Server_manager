@@ -5,6 +5,7 @@ import de.freimarken.kern.Freischaltablage;
 import de.freimarken.kern.Freischaltbeleg;
 import de.freimarken.kern.Goldkasse;
 import de.freimarken.kern.Gutscheincode;
+import de.freimarken.kern.Zug;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -22,10 +23,8 @@ import java.util.UUID;
  *
  * <p><b>Die Reihenfolge ist die Zusage: ERST der Beleg, DANN das Gold.</b> Der Manager
  * wiederholt einen Befehl, dessen Antwort er nicht gesehen hat; der Beleg je Bestellung
- * faengt die Wiederholung ab. Wirft die Gutschrift NACH dem Beleg, steht ein Beleg ohne
- * Gold da - das meldet {@link Ausgang#BELEG_OHNE_GOLD}, und der Betreiber bucht von Hand
- * nach. Andersherum (erst Gold, dann Beleg) hiesse ein Wurf beim Belegen doppeltes Gold
- * beim naechsten Versuch, und das ist der teurere Fehler.
+ * faengt die Wiederholung ab.
+ * Beleg und Gold sind ein {@link Zug}: Wirft etwas, steht keins von beiden.
  */
 final class Freischaltung {
 
@@ -56,31 +55,17 @@ final class Freischaltung {
          * <p>{@code gutschreiben} legte sonst ein Konto fuer eine Kennung an, die nie
          * jemand benutzt: Das Gold waere bezahlt und verloren.
          */
-        UNBEKANNTER_SPIELER,
-
-        /**
-         * Der Beleg steht, die Gutschrift hat geworfen - KORREKTUR VON HAND.
-         *
-         * <p>Kein Rueckweg, der den Beleg loescht: Ein zweiter Schreibzug, der selbst
-         * scheitern kann, und danach staende die Bestellung offen da und ein zweiter
-         * Befehl buchte womoeglich doppelt. Der Betreiber bucht mit
-         * {@code /freimarken goldgeld} nach.
-         */
-        BELEG_OHNE_GOLD
+        UNBEKANNTER_SPIELER
     }
 
     /**
      * Der Ausgang samt dem, was die Antwort nennt.
      *
-     * @param stoerung nur bei {@link Ausgang#BELEG_OHNE_GOLD}: warum die Gutschrift
-     *                 scheiterte - fuer das Protokoll; eine {@code RuntimeException} oder
-     *                 ein {@code LinkageError}
      */
-    record Ergebnis(Ausgang ausgang, String bestellung, long goldmark,
-                    Throwable stoerung) {
+    record Ergebnis(Ausgang ausgang, String bestellung, long goldmark) {
 
         static Ergebnis von(Ausgang ausgang, String bestellung, long goldmark) {
-            return new Ergebnis(ausgang, bestellung, goldmark, null);
+            return new Ergebnis(ausgang, bestellung, goldmark);
         }
     }
 
@@ -108,7 +93,7 @@ final class Freischaltung {
      * geschrieben und nichts gebucht, und der Manager versucht es im naechsten Takt
      * wieder.
      */
-    static Ergebnis gold(Freischaltablage ablage, Goldkasse kasse,
+    static Ergebnis gold(Freischaltablage ablage, Goldkasse kasse, Zug zug,
                          Kennungspruefung pruefung, String bestellung, String spieler,
                          long goldmark, Instant jetzt) {
         pruefeBauteile(ablage, jetzt);
@@ -126,18 +111,13 @@ final class Freischaltung {
         if (!pruefung.bekannt(wer)) {
             return Ergebnis.von(Ausgang.UNBEKANNTER_SPIELER, bestellung, goldmark);
         }
-        if (!ablage.belege(Freischaltbeleg.gold(bestellung, wer, goldmark, jetzt))) {
-            return Ergebnis.von(Ausgang.SCHON_FREIGESCHALTET, bestellung, goldmark);
-        }
-        try {
+        return zug.fuehreAus(() -> {
+            if (!ablage.belege(Freischaltbeleg.gold(bestellung, wer, goldmark, jetzt))) {
+                return Ergebnis.von(Ausgang.SCHON_FREIGESCHALTET, bestellung, goldmark);
+            }
             kasse.gutschreiben(wer, goldmark, Buchungsgrund.GOLDKAUF);
-        } catch (RuntimeException | LinkageError stoerung) {
-            // NACH dem Beleg ist jeder Wurf BELEG_OHNE_GOLD, auch ein LinkageError (eine
-            // Klasse, die nach einem Austausch der Jar nicht mehr zu laden ist) - sonst
-            // meldete der Zweig darueber "NICHTS freigeschaltet", und der Beleg stuende.
-            return new Ergebnis(Ausgang.BELEG_OHNE_GOLD, bestellung, goldmark, stoerung);
-        }
-        return Ergebnis.von(Ausgang.FREIGESCHALTET, bestellung, goldmark);
+            return Ergebnis.von(Ausgang.FREIGESCHALTET, bestellung, goldmark);
+        });
     }
 
     /**

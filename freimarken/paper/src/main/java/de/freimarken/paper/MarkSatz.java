@@ -22,6 +22,9 @@ import java.util.Set;
  */
 enum MarkSatz implements Satz {
 
+    /** Eine Buchung, von der gerade niemand weiss, ob sie durchging. */
+    UNGEWISS("mark.ungewiss", Art.SATZ),
+
     /**
      * Der Stand - die erste der zwei Zeilen von {@code /mark}.
      *
@@ -539,7 +542,7 @@ enum MarkSatz implements Satz {
      */
     MUENZHAUS_GESTOERT("mark.muenzhaus.gestoert", Art.SATZ),
 
-    /** Es war abgebucht, und das Geld ist zurueck - der einzige Fall, der das sagen darf. */
+    /** Die Lieferung kam nicht ganz an - und es ist nichts bezahlt. */
     MUENZHAUS_ERSTATTET("mark.muenzhaus.erstattet", Art.SATZ),
 
     /**

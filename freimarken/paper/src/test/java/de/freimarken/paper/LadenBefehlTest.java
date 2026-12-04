@@ -15,6 +15,7 @@ import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.Abholgut;
 import de.freimarken.kern.SpeicherAbholfach;
 import de.freimarken.kern.SpeicherMiete;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import java.time.Instant;
@@ -113,7 +114,7 @@ class LadenBefehlTest {
 
     private Befehlsprobe probe(Ladenverzeichnis verzeichnis, Wirtschaftsstand stand) {
         Mietbuch mietbuch = new Mietbuch(stand, verzeichnis, ablage, kasse, new Probentruhe(), UHR,
-                protokoll);
+                protokoll, new Speicherzug());
         var befehle = new LadenBefehle(verzeichnis, mietbuch, abholbuch(),
                 Sprachprobe.spracheAusDemJar(), ALTFURT,
                 () -> stand.werte().laeden().dauerTage());
@@ -447,7 +448,7 @@ class LadenBefehlTest {
     void pflichtenGelten() {
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
         Ladenverzeichnis leer = Ladenverzeichnis.ohneEinheiten();
-        Mietbuch mietbuch = new Mietbuch(stand, leer, ablage, kasse, new Probentruhe(), UHR, protokoll);
+        Mietbuch mietbuch = new Mietbuch(stand, leer, ablage, kasse, new Probentruhe(), UHR, protokoll, new Speicherzug());
         var sprache = Sprachprobe.spracheAusDemJar();
 
         assertThrows(IllegalArgumentException.class, () -> new LadenBefehle(leer,

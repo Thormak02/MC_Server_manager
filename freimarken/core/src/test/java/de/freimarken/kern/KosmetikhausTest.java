@@ -139,7 +139,7 @@ class KosmetikhausTest {
                             throw messungWirft;
                         }
                         return gemessen;
-                    });
+                    }, new Speicherzug());
             haus = new Kosmetikhaus(muenzhaus, ablage, (traeger, art) -> {
                 gemeldet.add(traeger + " " + art.schluessel());
                 if (meldungWirft != null) {
@@ -1017,7 +1017,7 @@ class KosmetikhausTest {
     void bauPflichten() {
         Aufbau a = new Aufbau(true);
         Muenzhaus muenzhaus = new Muenzhaus(a.gold,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), (wer, gebraucht) -> Map.of());
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), (wer, gebraucht) -> Map.of(), new Speicherzug());
         Kosmetikablage ablage = new SpeicherKosmetik();
 
         assertThrows(IllegalArgumentException.class, () -> new Kosmetikhaus(null, ablage,

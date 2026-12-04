@@ -27,7 +27,7 @@ class NaechsterLaufTest {
         return new Wettbewerbsbuch(new SpeicherKasse(0L), new SpeicherWettbewerb(),
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitWettbewerb(werte)
                         .mitZeit(new Zeitwerte(BERLIN, Zeitwerte.VORGABE.takt(),
-                                Zeitwerte.VORGABE.untaetigNach()))))
+                                Zeitwerte.VORGABE.untaetigNach()))), new Speicherzug())
                 .naechsterLauf(jetzt).map(Wettbewerbswerte.Lauf::tag);
     }
 

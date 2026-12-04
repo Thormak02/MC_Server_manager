@@ -2,17 +2,18 @@ package de.freimarken.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.freimarken.kern.Zugattrappe;
+import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Buchung;
 import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Freischaltablage;
 import de.freimarken.kern.Freischaltbeleg;
 import de.freimarken.kern.Goldkasse;
 import de.freimarken.kern.Gutschein;
-import de.freimarken.kern.Kassenattrappe;
 import de.freimarken.kern.SpeicherFreischaltungen;
 import de.freimarken.kern.SpeicherKasse;
+import de.freimarken.kern.Speicherzug;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -53,7 +54,7 @@ class FreischaltungTest {
     }
 
     private Freischaltung.Ergebnis gold(String bestellung, String spieler, long goldmark) {
-        return Freischaltung.gold(ablage, kasse, wer -> wer.equals(ANNA), bestellung,
+        return Freischaltung.gold(ablage, kasse, new Speicherzug(), wer -> wer.equals(ANNA), bestellung,
                 spieler, goldmark, MITTAGS);
     }
 
@@ -103,7 +104,7 @@ class FreischaltungTest {
         // Pruefung, die alles kennt, waere es ein Geisterkonto.
         for (String falsch : new String[] {"1-2-3-4-5", "Anna", "",
                 ANNA.toString().replace("-", "")}) {
-            Freischaltung.Ergebnis ergebnis = Freischaltung.gold(ablage, kasse,
+            Freischaltung.Ergebnis ergebnis = Freischaltung.gold(ablage, kasse, new Speicherzug(),
                     wer -> true, BESTELLUNG, falsch, 55L, MITTAGS);
             assertEquals(Freischaltung.Ausgang.UNGUELTIGE_ANGABE, ergebnis.ausgang(),
                     falsch);
@@ -132,43 +133,18 @@ class FreischaltungTest {
     }
 
     @Test
-    @DisplayName("6 - die Gutschrift wirft NACH dem Beleg: BELEG_OHNE_GOLD, und kein zweites Gold danach")
-    void gutschriftWirftNachDemBeleg() {
-        Goldkasse stumm = new Goldkasse(new Kassenattrappe.StummBeimGutschreiben(0L));
+    @DisplayName("6 - Beleg und Gold liegen in EINEM Zug, und ein Wurf darin geht weiter")
+    void belegUndGoldInEinemZug() {
+        Zugattrappe zug = new Zugattrappe(new Speicherzug());
+        Freischaltablage imZug = zug.um(Freischaltablage.class, "ablage", ablage);
+        Goldkasse gold = new Goldkasse(zug.um(Kasse.class, "gold", darunter));
+        zug.neu();
+        zug.wirftNach(2, new NoClassDefFoundError("Probe"));
 
-        Freischaltung.Ergebnis ergebnis = Freischaltung.gold(ablage, stumm,
-                wer -> true, BESTELLUNG, ANNA.toString(), 55L, MITTAGS);
-
-        assertEquals(Freischaltung.Ausgang.BELEG_OHNE_GOLD, ergebnis.ausgang());
-        assertTrue(ergebnis.stoerung() instanceof IllegalStateException,
-                "die Ursache geht mit - fuer das Protokoll");
-        assertTrue(ablage.beleg(BESTELLUNG).isPresent(), "der Beleg STEHT");
-        // Der Manager wiederholt den Befehl - jetzt mit einer Kasse, die antwortet.
-        // Er prallt am Beleg ab: lieber einmal von Hand nachbuchen als zweimal Gold.
-        assertEquals(Freischaltung.Ausgang.SCHON_FREIGESCHALTET,
-                gold(BESTELLUNG, ANNA.toString(), 55L).ausgang());
-        assertEquals(0L, kasse.guthaben(ANNA));
-    }
-
-    @Test
-    @DisplayName("6b - ein LinkageError NACH dem Beleg ist BELEG_OHNE_GOLD und kein Wurf")
-    void linkageErrorNachDemBeleg() {
-        // Fiele der Error aus der Regel heraus, meldete der Zweig im Plugin "NICHTS
-        // freigeschaltet" - und der Beleg stuende, ohne Nachbuchzeile.
-        Goldkasse unladbar = new Goldkasse(new Kassenattrappe(0L) {
-            @Override
-            public void gutschreiben(UUID spieler, long betrag, Buchungsgrund grund) {
-                throw new NoClassDefFoundError("Probe");
-            }
-        });
-
-        Freischaltung.Ergebnis ergebnis = Freischaltung.gold(ablage, unladbar,
-                wer -> true, BESTELLUNG, ANNA.toString(), 55L, MITTAGS);
-
-        assertEquals(Freischaltung.Ausgang.BELEG_OHNE_GOLD, ergebnis.ausgang());
-        assertTrue(ergebnis.stoerung() instanceof NoClassDefFoundError,
-                "die Ursache geht mit - fuer das Protokoll");
-        assertTrue(ablage.beleg(BESTELLUNG).isPresent(), "der Beleg STEHT");
+        assertThrows(NoClassDefFoundError.class, () -> Freischaltung.gold(imZug, gold, zug,
+                wer -> true, BESTELLUNG, ANNA.toString(), 55L, MITTAGS));
+        assertEquals(List.of(Zugattrappe.BEGINN, "ablage.belege", "gold.gutschreiben"),
+                zug.mitschrift());
     }
 
     @Test
@@ -179,7 +155,7 @@ class FreischaltungTest {
         // einmal.
         Freischaltablage kaputt = new Kaputt();
 
-        assertThrows(IllegalStateException.class, () -> Freischaltung.gold(kaputt, kasse,
+        assertThrows(IllegalStateException.class, () -> Freischaltung.gold(kaputt, kasse, new Speicherzug(),
                 wer -> true, BESTELLUNG, ANNA.toString(), 55L, MITTAGS));
 
         assertEquals(0L, kasse.guthaben(ANNA));

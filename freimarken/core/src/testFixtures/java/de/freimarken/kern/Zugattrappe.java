@@ -23,7 +23,9 @@ public final class Zugattrappe implements Zug {
     private static final Set<String> LESEND = Set.of("finde", "vonSpieler", "anzahlVon",
             "besitzIn", "kinderVon", "guthaben", "verlauf", "summeSeit", "anZelle", "inStadt",
             "alle", "besitztIn", "angebote", "besitz", "auswahl", "auswahlAller",
-            "angelegtJePosten", "toString", "hashCode", "equals");
+            "angelegtJePosten", "lies", "fuerMieter", "fuerEinheit", "gutschein", "beleg",
+            "zeile", "zeilen", "istAbgeschlossen", "stand",
+            "toString", "hashCode", "equals");
 
     private final Zug echter;
     private final List<String> mitschrift = new ArrayList<>();

@@ -9,6 +9,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherWettbewerb;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wettbewerbsbuch;
 import de.freimarken.kern.Wettbewerbswerte;
 import de.freimarken.kern.Wirtschaftsstand;
@@ -89,7 +90,7 @@ class WettbewerbBefehlTest {
 
     /** Der Baum mit einer FESTEN Uhr - siehe den Klassenkopf. */
     private Befehlsprobe baum(Instant jetzt) {
-        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand);
+        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand, new Speicherzug());
         return new Befehlsprobe(List.of(new WettbewerbBefehle(buch,
                 Sprachprobe.spracheAusDemJar(), () -> jetzt,
                 // Die Namensnaht als KARTE und nicht Spielername::von: Jener Aufruf
@@ -197,7 +198,7 @@ class WettbewerbBefehlTest {
     @Test
     @DisplayName("8 - die Rangliste zeigt Namen und Punkte, der eigene Stand den Platz")
     void rangliste() throws CommandSyntaxException {
-        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand);
+        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand, new Speicherzug());
         buch.meldeAn(ANNA, IM_FENSTER);
         kasse.gutschreiben(BERT, 1_000L, Buchungsgrund.BESTAND);
         buch.meldeAn(BERT, IM_FENSTER);
@@ -268,7 +269,7 @@ class WettbewerbBefehlTest {
     @Test
     @DisplayName("13 - ohne seine vier Teile ist der Befehl nicht zu bauen")
     void pflichtangaben() {
-        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand);
+        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand, new Speicherzug());
         Sprache sprache = Sprachprobe.spracheAusDemJar();
 
         assertThrows(IllegalArgumentException.class,

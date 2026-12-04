@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherWettbewerb;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wettbewerbsbuch;
 import de.freimarken.kern.Wettbewerbswerte;
 import de.freimarken.kern.Wirtschaftsstand;
@@ -129,7 +130,7 @@ class WettbewerbswacheTest {
     }
 
     private Wettbewerbswache wache(Stelluhr uhr) {
-        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand);
+        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand, new Speicherzug());
         return new Wettbewerbswache(buch, uhr, Sprachprobe.spracheAusDemJar(),
                 wer -> "Anna", () -> List.of(anna.spieler()),
                 wer -> wer.equals(ANNA) ? anna.spieler() : null, protokoll);
@@ -175,7 +176,7 @@ class WettbewerbswacheTest {
     void abrechnungNurEinmal() {
         // DIE tragende Probe dieser Klasse: Ohne den Riegel zahlte jeder Takt denselben
         // Topf erneut aus - eine Geldquelle, die mit jedem Takt waechst.
-        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand);
+        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand, new Speicherzug());
         buch.meldeAn(ANNA, am(18, 30));
         long nachDerAnmeldung = kasse.guthaben(ANNA);
         Stelluhr uhr = new Stelluhr(am(19, 0));
@@ -198,7 +199,7 @@ class WettbewerbswacheTest {
         // Die Tabelle wettbewerb_lauf haelt Topf und Teilnehmerzahl, aber nicht, WER was
         // bekam. Ein Betreiber, der gefragt wird "warum habe ich 250 Mark bekommen",
         // braucht diese Zeile.
-        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand);
+        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand, new Speicherzug());
         buch.meldeAn(ANNA, am(18, 30));
         buch.zaehleFang(ANNA, am(18, 31), "cod");
         Stelluhr uhr = new Stelluhr(am(19, 0));
@@ -217,7 +218,7 @@ class WettbewerbswacheTest {
     @Test
     @DisplayName("5 - der Sieger liest seinen Gewinn, und alle lesen die Siegerliste")
     void ansageDesErgebnisses() {
-        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand);
+        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand, new Speicherzug());
         buch.meldeAn(ANNA, am(18, 30));
         Stelluhr uhr = new Stelluhr(am(19, 0));
 
@@ -256,7 +257,7 @@ class WettbewerbswacheTest {
         // die drei Naehte darunter. Wettbewerbsbuch ist final, also ist eine
         // Unterklasse nicht der Weg; sie waere auch der falsche, denn der Wurf soll von
         // dort kommen, wo im Betrieb Bukkit steht.
-        Wettbewerbsbuch mitLauf = new Wettbewerbsbuch(kasse, ablage, stand);
+        Wettbewerbsbuch mitLauf = new Wettbewerbsbuch(kasse, ablage, stand, new Speicherzug());
         mitLauf.meldeAn(ANNA, am(18, 30));
         Stelluhr uhr = new Stelluhr(am(19, 0));
         Wettbewerbswache wache = new Wettbewerbswache(mitLauf, uhr,
@@ -273,7 +274,7 @@ class WettbewerbswacheTest {
     @Test
     @DisplayName("8 - ohne ihre sieben Teile ist sie nicht zu bauen")
     void pflichtangaben() {
-        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand);
+        Wettbewerbsbuch buch = new Wettbewerbsbuch(kasse, ablage, stand, new Speicherzug());
         Clock uhr = new Stelluhr(am(18, 0));
         Sprache sprache = Sprachprobe.spracheAusDemJar();
 

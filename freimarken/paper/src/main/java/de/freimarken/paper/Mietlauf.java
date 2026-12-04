@@ -10,6 +10,7 @@ import de.freimarken.kern.Mietvertrag;
 import de.freimarken.kern.Mietwerte;
 import de.freimarken.kern.Tagesgrenze;
 import de.freimarken.kern.Wirtschaftsstand;
+import de.freimarken.kern.Zug;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -56,22 +57,19 @@ import java.util.logging.Logger;
  * und sie ist in dieser Reihenfolge Pflicht und nicht Geschmack:
  * <ol>
  *   <li>Truhe LESEN - noch nichts veraendern.</li>
- *   <li>Alles ins Abholfach legen. Das ist der Schritt, der scheitern kann, und er ist
- *       der einzige, der dauerhaft wirkt. Scheitert er, bricht die Raeumung ab: Der
- *       Vertrag bleibt stehen, die Truhe bleibt voll, und der naechste Lauf versucht es
- *       wieder. Genau dafuer prueft {@link Mietregel#raeumungsreif} mit {@code >=} und
- *       nicht mit {@code ==}.</li>
- *   <li>Vertrag loeschen.</li>
+ *   <li>Alles ins Abholfach legen, den Vertrag loeschen und beim Ablauf die Kaution
+ *       zurueckzahlen - ein {@link Zug}. Scheitert er, bleibt der Vertrag stehen, die Truhe
+ *       voll, und der naechste Lauf versucht es wieder. Genau dafuer prueft
+ *       {@link Mietregel#raeumungsreif} mit {@code >=} und nicht mit {@code ==}.</li>
  *   <li>Truhe leeren. Der Inhalt liegt jetzt im Fach; waere die Truhe noch voll, wuerde
  *       der naechste Mieter dieselben Gegenstaende ein zweites Mal finden.</li>
  * </ol>
  * Die andere Reihenfolge - erst leeren, dann ins Fach - verliert bei einem Abbruch
  * dazwischen die ganze Ladung, und das ist der eine Satz, den das Abholfach nicht brechen
- * darf. Bleibt ein Rest: Bricht der Server zwischen Schritt 3 und 4 ab, oder wird der
+ * darf. Bleibt ein Rest: Bricht der Server zwischen Schritt 2 und 3 ab, oder wird der
  * Chunk danach nicht mehr gespeichert, steht die Ware im Fach UND in der Truhe. Dagegen
  * steht keine Reihenfolge, sondern nur, dass die Einheit dann keinem Mieter gehoert -
- * und wer eine freie Einheit mietet, bekommt eine geleerte Truhe (siehe TODO zum
- * Ladenschutz, ohne den dieser Rest offen bleibt).
+ * und wer eine freie Einheit mietet, bekommt eine geleerte Truhe.
  *
  * <p><b>Nichts hiervon wirft nach aussen.</b> Gerufen wird aus dem Spielzeittakt, und eine
  * Ausnahme dort waere nicht eine verlorene Miete, sondern die Spielzeit aller Spieler bis
@@ -156,6 +154,7 @@ final class Mietlauf {
     private final Truhe truhe;
     private final Clock uhr;
     private final Logger protokoll;
+    private final Zug zug;
 
     /**
      * Der Tag, an dem zuletzt vollstaendig gelaufen wurde - {@code null} vor dem ersten.
@@ -172,7 +171,7 @@ final class Mietlauf {
     private LocalDate zuletzt;
 
     Mietlauf(Wirtschaftsstand wirtschaft, Mietablage ablage, Abholablage fach,
-             Kasse kasse, Truhe truhe, Clock uhr, Logger protokoll) {
+             Kasse kasse, Truhe truhe, Clock uhr, Logger protokoll, Zug zug) {
         this.wirtschaft = wirtschaft;
         this.ablage = ablage;
         this.fach = fach;
@@ -180,6 +179,7 @@ final class Mietlauf {
         this.truhe = truhe;
         this.uhr = uhr;
         this.protokoll = protokoll;
+        this.zug = zug;
     }
 
     /**
@@ -255,11 +255,19 @@ final class Mietlauf {
                 return new Posten(Ausgang.SCHON_BEZAHLT, vertrag, 0L,
                         vertrag.ausfaelle(), uebrig(vertrag.ausfaelle(), werte), 0L, 0);
             }
-            if (kasse.abbuchen(vertrag.mieter(), vertrag.miete(),
-                    Buchungsgrund.LADEN_MIETE)) {
-                return bezahlt(vertrag, werte);
-            }
-            return nichtBezahlt(vertrag, werte);
+            boolean gezahlt = zug.fuehreAus(() -> {
+                if (!kasse.abbuchen(vertrag.mieter(), vertrag.miete(),
+                        Buchungsgrund.LADEN_MIETE)) {
+                    return false;
+                }
+                // ohneAusfaelle gibt this zurueck, wenn keine da sind - der haeufigste Tag
+                // schreibt darum nichts.
+                if (vertrag.ohneAusfaelle() != vertrag) {
+                    ablage.schreibe(vertrag.ohneAusfaelle());
+                }
+                return true;
+            });
+            return gezahlt ? bezahlt(vertrag, werte) : nichtBezahlt(vertrag, werte);
         } catch (RuntimeException fehler) {
             protokoll.log(Level.SEVERE, "Die Ladenmiete fuer \"" + vertrag.einheit()
                     + "\" (" + vertrag.mieter() + ") liess sich heute nicht abrechnen -"
@@ -271,13 +279,7 @@ final class Mietlauf {
 
     /** Bezahlt - und die Ausfaelle sind weg. */
     private Posten bezahlt(Mietvertrag vertrag, Mietwerte werte) {
-        Mietvertrag ohne = vertrag.ohneAusfaelle();
-        // Der Vergleich auf dieselbe Kennung spart den Schreibzug, und das ist der
-        // haeufigste Tag: Alle zahlen, niemand ist in Verzug, und dann soll der Lauf
-        // nicht jede Zeile der Halle neu schreiben. ohneAusfaelle gibt dafuer this
-        // zurueck, wenn schon keine da sind.
-        if (ohne != vertrag) {
-            ablage.schreibe(ohne);
+        if (vertrag.ohneAusfaelle() != vertrag) {
             protokoll.info("Ladenmiete \"" + vertrag.einheit() + "\": "
                     + vertrag.miete() + " Mark bezahlt - die " + vertrag.ausfaelle()
                     + " offenen Ausfaelle sind damit erledigt.");
@@ -320,27 +322,32 @@ final class Mietlauf {
     private Posten beenden(Mietvertrag vertrag, Ausgang ausgang) {
         String herkunft = "Laden " + vertrag.einheit();
         List<Abholgut> inhalt = truhe.lese(vertrag.einheit());
-        // Schritt 2 der Reihenfolge, und der einzige, der dauerhaft wirkt. Scheitert er,
-        // bricht die Raeumung ab: Der Vertrag bleibt stehen, die Truhe bleibt voll, und
-        // der naechste Lauf versucht es wieder. Das Zuruecknehmen steckt in lege() selbst
-        // (alles oder nichts), hier ist nur zu entscheiden, dass es dann NICHT weitergeht.
+        long zurueck = ausgang == Ausgang.ABGELAUFEN && vertrag.mitKaution()
+                ? vertrag.kaution() : 0L;
+        // Inhalt ins Fach, Vertrag weg, Kaution zurueck: alles oder nichts. Scheitert es,
+        // bleibt der Vertrag stehen, die Truhe voll, und der naechste Lauf versucht es wieder.
         try {
-            fach.lege(vertrag.mieter(), herkunft, uhr.instant(), inhalt);
+            zug.fuehreAus(() -> {
+                fach.lege(vertrag.mieter(), herkunft, uhr.instant(), inhalt);
+                ablage.loesche(vertrag.einheit());
+                if (zurueck > 0L) {
+                    kasse.gutschreiben(vertrag.mieter(), zurueck,
+                            Buchungsgrund.LADEN_KAUTION_ZURUECK);
+                }
+                return zurueck;
+            });
         } catch (RuntimeException fehler) {
-            protokoll.log(Level.SEVERE, "Der Inhalt der Truhe von \"" + vertrag.einheit()
-                    + "\" (" + inhalt.size() + " Stapel) liess sich nicht ins Abholfach"
-                    + " von " + vertrag.mieter() + " legen. Der Vertrag bleibt stehen und"
-                    + " die Truhe bleibt voll - geraeumt wird beim naechsten Lauf. Nichts"
-                    + " ist verloren.", fehler);
+            protokoll.log(Level.SEVERE, "Der Laden \"" + vertrag.einheit() + "\" von "
+                    + vertrag.mieter() + " liess sich nicht raeumen (" + inhalt.size()
+                    + " Stapel). Der Vertrag bleibt stehen und die Truhe bleibt voll -"
+                    + " geraeumt wird beim naechsten Lauf. Nichts ist verloren.", fehler);
             Mietwerte werte = wirtschaft.werte().laeden();
             return new Posten(Ausgang.GESTOERT, vertrag, vertrag.miete(),
                     vertrag.ausfaelle(), uebrig(vertrag.ausfaelle(), werte), 0L, 0);
         }
-        ablage.loesche(vertrag.einheit());
-        // Schritt 4: Jetzt liegt der Inhalt im Fach. Waere die Truhe noch voll, faende der
-        // naechste Mieter dieselben Gegenstaende ein zweites Mal.
+        // Jetzt liegt der Inhalt im Fach. Waere die Truhe noch voll, faende der naechste
+        // Mieter dieselben Gegenstaende ein zweites Mal.
         truhe.leere(vertrag.einheit());
-        long zurueck = ausgang == Ausgang.ABGELAUFEN ? kautionZurueck(vertrag) : 0L;
         protokoll.info("Laden \"" + vertrag.einheit() + "\" von " + vertrag.mieter()
                 + " ist " + (ausgang == Ausgang.ABGELAUFEN
                         ? "abgelaufen (Kaution " + zurueck + " Mark zurueck)"
@@ -349,31 +356,6 @@ final class Mietlauf {
                 + " - " + inhalt.size() + " Stapel im Abholfach.");
         return new Posten(ausgang, vertrag, 0L, vertrag.ausfaelle(), 0, zurueck,
                 inhalt.size());
-    }
-
-    /**
-     * Gibt die Kaution zurueck - und schweigt nicht, wenn es scheitert.
-     *
-     * <p>Nach dem Loeschen und nicht davor, dieselbe Richtung wie bei
-     * {@code Mietbuch.kuendigen}: Beim Geldfluss ZUM Spieler wird erst der Anspruch
-     * weggenommen und dann gezahlt. Die andere Reihenfolge liesse nach einem Abbruch das
-     * Geld UND den Laden - und das waere wiederholbar.
-     */
-    private long kautionZurueck(Mietvertrag vertrag) {
-        if (!vertrag.mitKaution()) {
-            return 0L;
-        }
-        try {
-            kasse.gutschreiben(vertrag.mieter(), vertrag.kaution(),
-                    Buchungsgrund.LADEN_KAUTION_ZURUECK);
-            return vertrag.kaution();
-        } catch (RuntimeException fehler) {
-            protokoll.log(Level.SEVERE, "Die Kaution von " + vertrag.kaution()
-                    + " Mark fuer " + vertrag.mieter() + " (abgelaufener Laden \""
-                    + vertrag.einheit() + "\") liess sich nicht zurueckzahlen - der"
-                    + " Vertrag ist bereits geloescht. Von Hand gutzuschreiben.", fehler);
-            return 0L;
-        }
     }
 
     /** Wie viele Ausfaelle noch gehen - nie unter 0, auch bei gesenkter Schranke. */

@@ -20,6 +20,9 @@ import java.util.function.Supplier;
  * <p>In die Tat gehoert nur, was in der Datenbank liegt. Ein Gegenstand im Inventar, eine
  * Chatzeile oder ein Eintrag in einem eigenen Verzeichnis lassen sich nicht zuruecknehmen -
  * sie kommen NACH dem Zug.
+ *
+ * <p>Eine Ausnahme: Was der Spieler im Zweifel behalten soll - ein gekaufter Gegenstand -, darf
+ * der LETZTE Schritt der Tat sein. Kommt er nicht an, ist dann auch nichts bezahlt.
  */
 public interface Zug {
 

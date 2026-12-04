@@ -7,12 +7,12 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.freimarken.kern.Freischaltablage;
 import de.freimarken.kern.Goldkasse;
 import de.freimarken.kern.Gutscheinwerte;
+import de.freimarken.kern.Zug;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -93,9 +93,10 @@ final class GutscheinBefehle {
     private final Messuhr messuhr;
     private final Logger protokoll;
     private final Abklingzeit bremse = new Abklingzeit(ZWISCHEN_ZWEI_VERSUCHEN);
+    private final Zug zug;
 
     GutscheinBefehle(Freischaltablage ablage, Goldkasse kasse, Sprache sprache, Uhr uhr,
-                     Messuhr messuhr, Logger protokoll) {
+                     Messuhr messuhr, Logger protokoll, Zug zug) {
         if (ablage == null || kasse == null || sprache == null || uhr == null
                 || messuhr == null || protokoll == null) {
             throw new IllegalArgumentException("/gutschein braucht die Ablage, die"
@@ -107,6 +108,7 @@ final class GutscheinBefehle {
         this.uhr = uhr;
         this.messuhr = messuhr;
         this.protokoll = protokoll;
+        this.zug = zug;
     }
 
     /**
@@ -150,7 +152,7 @@ final class GutscheinBefehle {
         }
         Gutscheinregel.Ergebnis ergebnis;
         try {
-            ergebnis = Gutscheinregel.loeseEin(ablage, kasse, wer.getUniqueId(),
+            ergebnis = Gutscheinregel.loeseEin(ablage, kasse, zug, wer.getUniqueId(),
                     StringArgumentType.getString(z, CODE), uhr.jetzt());
         } catch (RuntimeException | LinkageError gestoert) {
             // Den TYP in die Zeile - ein Programmfehler saehe sonst aus wie ein
@@ -173,15 +175,6 @@ final class GutscheinBefehle {
                         + sprache.goldmark(ergebnis.goldmark()) + ", Bestellung "
                         + ergebnis.bestellung() + ").");
                 yield betrag(GutscheinSatz.EINGELOEST, ergebnis.goldmark());
-            }
-            case OHNE_GOLD -> {
-                protokoll.log(Level.SEVERE, "GUTSCHEIN OHNE GOLD: " + wer.getName()
-                        + " (" + wer.getUniqueId() + ") hat den Gutschein der Bestellung "
-                        + ergebnis.bestellung() + " eingeloest, die Gutschrift von "
-                        + sprache.goldmark(ergebnis.goldmark()) + " ist GESCHEITERT."
-                        + " Von Hand nachbuchen: /freimarken goldgeld " + wer.getName()
-                        + " " + ergebnis.goldmark(), ergebnis.stoerung());
-                yield betrag(GutscheinSatz.OHNE_GOLD, ergebnis.goldmark());
             }
             case UNGUELTIG -> sprache.bau(GutscheinSatz.UNGUELTIG, 1L, Einsatz.keine());
             case UNBEKANNT -> sprache.bau(GutscheinSatz.UNBEKANNT, 1L, Einsatz.keine());

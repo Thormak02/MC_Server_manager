@@ -109,7 +109,11 @@ public enum Buchungsgrund {
      */
     BERUF_VERLASSEN("beruf_verlassen", Richtung.AUSGABE),
 
-    /** Das Ablegen ist gescheitert - die Gebuehr kommt zurueck. */
+    /**
+     * Das Ablegen ist gescheitert - die Gebuehr kommt zurueck.
+     *
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
+     */
     BERUF_ERSTATTET("beruf_erstattet", Richtung.EINNAHME),
 
     /**
@@ -298,9 +302,7 @@ public enum Buchungsgrund {
     /**
      * Ein Abschluss ist gescheitert - die KAUTION kommt zurueck.
      *
-     * <p>Nur sie, und das ist wichtig: Die Lizenz bleibt bezahlt, denn sie haengt an
-     * keinem Laden. Stuende sie hier mit drin, zaehlte sie danach als bezahlt, ohne dass
-     * Geld geblieben waere - und der naechste Laden desselben Spielers waere umsonst.
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
      */
     LADEN_ERSTATTET("laden_erstattet", Richtung.EINNAHME),
 
@@ -479,20 +481,14 @@ public enum Buchungsgrund {
     /**
      * Der Kaufpreis kommt zurueck, weil die Goldmark nicht ankam.
      *
-     * <p>Dieselbe Antwort wie {@link #PARZELLE_ERSTATTET} und {@link #WOLKE_ERSTATTET},
-     * und hier mit einem zweiten Zweck: Dieser Grund ist ausdruecklich NICHT der Zeuge des
-     * Wechseldeckels. Stuende hier {@link #WECHSEL_MARK_HER}, verbrauchte eine misslungene
-     * Hinrichtung - die gar nicht gedeckelt ist - den Tagesdeckel des Rueckwegs.
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
      */
     WECHSEL_MARK_ZURUECK("wechsel_mark_zurueck", Richtung.EINNAHME),
 
     /**
      * Die Goldmark kommt zurueck, weil die Mark nicht ankam - im GOLDBUCH.
      *
-     * <p>Die Gegenseite von {@link #WECHSEL_MARK_ZURUECK}, und sie wird aus demselben
-     * Grund gebraucht: Abgebucht wird ZUERST - das ist die Reihenfolge, die kein Geld
-     * erzeugen kann -, und wenn danach die Gutschrift scheitert, hat der Spieler gezahlt
-     * und nichts bekommen.
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
      */
     WECHSEL_GOLDMARK_ZURUECK("wechsel_goldmark_zurueck", Richtung.EINNAHME),
 
@@ -520,16 +516,7 @@ public enum Buchungsgrund {
     /**
      * Der Preis kommt zurueck, weil die Lieferung nicht zustandekam - im GOLDBUCH.
      *
-     * <p>Dieselbe Antwort wie {@link #WECHSEL_GOLDMARK_ZURUECK}, und sie wird aus
-     * demselben Grund gebraucht: Wirft nach dem Abbuchen etwas - die Datenbank, das
-     * Inventar -, hat der Spieler gezahlt und nichts bekommen. Goldmark hat genau zwei
-     * Quellen (Plan 8.1), Echtgeld und den Tausch aus Mark; sie verschwindet hier also
-     * endgueltig, wenn niemand sie zurueckbucht.
-     *
-     * <p><b>Ein eigener Grund und nicht {@link #MUENZHAUS_KAUF} mit umgedrehtem
-     * Vorzeichen</b>: {@link Buchung} wirft, wenn Betrag und Richtung nicht
-     * zusammenpassen. Und im Verlauf stuende sonst "Im Muenzhaus gekauft +5 Goldmark" -
-     * ein Satz, der das Gegenteil von dem behauptet, was geschehen ist.
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
      */
     MUENZHAUS_ERSTATTET("muenzhaus_erstattet", Richtung.EINNAHME),
 
@@ -606,10 +593,7 @@ public enum Buchungsgrund {
     /**
      * Der Lospreis ist zurueck - der Gewinn kam nicht an.
      *
-     * <p>Ein EIGENER Grund und nicht {@link #LOTTERIE_GEWINN} geborgt, wie bei
-     * {@link #MUENZHAUS_ERSTATTET}: Unter dem Gewinngrund saehe der Spieler in seinem
-     * Verlauf einen Gewinn, den er nie hatte - und im Wirtschaftsbericht waere die
-     * Lotterie als Senke um diesen Betrag zu klein.
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
      */
     LOS_ERSTATTET("los_erstattet", Richtung.EINNAHME),
 
@@ -657,10 +641,7 @@ public enum Buchungsgrund {
     /**
      * Das Startgeld ist zurueck - die Anmeldung kam nicht zustande.
      *
-     * <p>Ein EIGENER Grund und nicht {@link #WETTBEWERB_PREIS} geborgt, aus demselben
-     * Grund wie bei {@link #LOS_ERSTATTET}: Unter dem Preisgrund saehe der Spieler einen
-     * Gewinn, den er nie hatte - und im Wirtschaftsbericht waere die Differenz zwischen
-     * Startgeldern und Preisen nicht mehr der Zuschuss des Betreibers.
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
      */
     WETTBEWERB_ERSTATTET("wettbewerb_erstattet", Richtung.EINNAHME),
 
