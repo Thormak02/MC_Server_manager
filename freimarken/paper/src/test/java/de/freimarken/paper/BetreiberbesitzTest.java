@@ -11,6 +11,7 @@ import de.freimarken.kern.Lagerattrappe;
 import de.freimarken.kern.Richtung;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Stadtgrenze;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
@@ -59,7 +60,7 @@ class BetreiberbesitzTest {
     void aufbauen() {
         lager = new SpeicherLager();
         Kasse kasse = new SpeicherKasse(REICH);
-        buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE);
+        buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE, new Speicherzug());
     }
 
     /** Die Mitte der Parzelle n auf einer Achse - bei Raster 64 + 7 ist das n*71 + 32. */
@@ -259,7 +260,7 @@ class BetreiberbesitzTest {
         };
         attrappe.anlegen(WELT, 7, 7, anna, 0L);
         Besitzbuch sperrig = new Besitzbuch(Stadtgrenze.marktstadt(), attrappe,
-                new SpeicherKasse(REICH), VORGABE);
+                new SpeicherKasse(REICH), VORGABE, new Speicherzug());
 
         var ergebnis = Betreiberbesitz.uebertrage(sperrig, namen(), WELT, 7, 7, "Bert");
 

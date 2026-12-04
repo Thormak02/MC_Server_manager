@@ -12,6 +12,7 @@ import de.freimarken.kern.SpeicherBlockmarken;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
 import de.freimarken.kern.SpeicherWolken;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import de.freimarken.kern.Wolkenbuch;
@@ -85,7 +86,7 @@ class ErzwacheTest {
         lager = new SpeicherLager();
         buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager,
                 new SpeicherKasse(1_000_000L),
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
         staende = new ZwischenspeicherWolken(new SpeicherWolken());
         marken = new SpeicherBlockmarken();
         insel = buch.nehmen(WOLKENWERDER, anna, 1).insel().orElseThrow();

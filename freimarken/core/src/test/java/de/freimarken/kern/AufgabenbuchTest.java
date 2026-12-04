@@ -61,7 +61,7 @@ class AufgabenbuchTest {
         wirtschaft = new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitWolken(
                 Wolkenwerte.VORGABE.mitAufgaben(new Aufgabenwerte(true,
                         List.of(EINFACH, ZWEITEILIG)))));
-        buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse, wirtschaft);
+        buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse, wirtschaft, new Speicherzug());
         aufgaben = new Aufgabenbuch(buch, staende, kasse, wirtschaft);
         rucksack = new Kartenvorrat();
         insel = buch.nehmen(WELT, anna, 1).insel().orElseThrow();

@@ -133,6 +133,7 @@ final class Wolkentext {
                             .mit("fehlt", sprache.betrag(
                                     entscheid.kosten() - guthaben)));
             case GESTOERT -> sprache.bau(WolkeSatz.ABSAGE_GESTOERT, 1L, Einsatz.keine());
+            case UNGEWISS -> sprache.bau(WolkeSatz.ABSAGE_UNGEWISS, 1L, Einsatz.keine());
         };
     }
 
@@ -471,6 +472,7 @@ final class Wolkentext {
                             .mit("fehlt", sprache.betrag(
                                     entscheid.kosten() - guthaben)));
             case GESTOERT -> sprache.bau(WolkeSatz.ABSAGE_GESTOERT, 1L, Einsatz.keine());
+            case UNGEWISS -> sprache.bau(WolkeSatz.ABSAGE_UNGEWISS, 1L, Einsatz.keine());
         };
     }
 

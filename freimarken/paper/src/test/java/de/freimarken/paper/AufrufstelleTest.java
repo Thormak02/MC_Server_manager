@@ -14,6 +14,7 @@ import de.freimarken.kern.Rasterplan;
 import de.freimarken.kern.Richtung;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Stadtgrenze;
 import de.freimarken.kern.Wechselbuch;
 import de.freimarken.kern.Wirtschaftsstand;
@@ -168,7 +169,7 @@ class AufrufstelleTest {
         buch = new Besitzbuch(Stadtgrenze.marktstadt(), new SpeicherLager(), kasse,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE
                         .mitStartguthaben(REICH).mitHoechstzahl(HOECHSTZAHL)
-                        .mitGruppenFeldern(GRUPPENFELDER)));
+                        .mitGruppenFeldern(GRUPPENFELDER)), new Speicherzug());
         Goldkasse gold = new Goldkasse(new SpeicherKasse(0L));
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
         // Ein Muenzhaus, weil der Befehlsbaum eines braucht, und auf DERSELBEN Goldkasse:

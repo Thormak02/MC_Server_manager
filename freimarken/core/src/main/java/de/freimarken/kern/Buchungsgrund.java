@@ -42,7 +42,11 @@ public enum Buchungsgrund {
     /** Eine Parzelle genommen. */
     PARZELLE_GEKAUFT("parzelle_gekauft", Richtung.AUSGABE),
 
-    /** Eine Parzelle konnte nicht eingetragen werden - der Preis kommt zurueck. */
+    /**
+     * Eine Parzelle konnte nicht eingetragen werden - der Preis kommt zurueck.
+     *
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
+     */
     PARZELLE_ERSTATTET("parzelle_erstattet", Richtung.EINNAHME),
 
     /** Eine Freistadt gegruendet - Plan 6.2, 400.000 Mark. */
@@ -89,7 +93,11 @@ public enum Buchungsgrund {
     /** Zwei Parzellen zusammengelegt. */
     ZUSAMMENLEGUNG("zusammenlegung", Richtung.AUSGABE),
 
-    /** Das Zusammenlegen ist gescheitert - die Gebuehr kommt zurueck. */
+    /**
+     * Das Zusammenlegen ist gescheitert - die Gebuehr kommt zurueck.
+     *
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
+     */
     ZUSAMMENLEGUNG_ERSTATTET("zusammenlegung_erstattet", Richtung.EINNAHME),
 
     /**
@@ -374,9 +382,7 @@ public enum Buchungsgrund {
     /**
      * Die Insel konnte nicht eingetragen werden - der Preis kommt zurueck.
      *
-     * <p>Nicht theoretisch: Stehen zwei Spieler im selben Augenblick auf derselben
-     * Insel und tippen beide, laesst der eindeutige Schluessel auf (welt, x, z) den
-     * zweiten auflaufen. Ohne diese Gegenbuchung zahlte er 75.000 Mark fuer nichts.
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
      */
     WERDER_ERSTATTET("werder_erstattet", Richtung.EINNAHME),
 
@@ -395,10 +401,7 @@ public enum Buchungsgrund {
     /**
      * Die Wolkeninsel konnte nicht eingetragen werden - der Preis kommt zurueck.
      *
-     * <p>Wie bei {@link #WERDER_ERSTATTET}, und hier noch wahrscheinlicher: Zwei
-     * Spieler, die im selben Augenblick {@code /wolke nehmen} tippen, bekommen aus
-     * der Ringsuche DASSELBE freie Feld - sie stehen dafuer nicht einmal am selben
-     * Ort. Den zweiten laesst der eindeutige Schluessel auflaufen.
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
      */
     WOLKE_ERSTATTET("wolke_erstattet", Richtung.EINNAHME),
 
@@ -424,8 +427,7 @@ public enum Buchungsgrund {
     /**
      * Der Biomwechsel ist nicht zustande gekommen - der Preis kommt zurueck.
      *
-     * <p>Wie bei {@link #WOLKE_ERSTATTET}: Die Ablage schweigt NACH dem Abbuchen. Lieber
-     * zwei Zeilen im Kontobuch als ein Spieler, der fuer nichts bezahlt hat.
+     * <p><b>Wird nicht mehr gebucht</b>, wie {@link #FREISTADT_ERSTATTET}.
      */
     WOLKE_BIOM_ERSTATTET("wolke_biom_erstattet", Richtung.EINNAHME),
 

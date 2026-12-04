@@ -46,8 +46,12 @@ public final class Biombuch {
         ZU_WENIG_MARK,
 
         /** Die Ablage hat geschwiegen - der Preis ist zurueck. */
-        GESTOERT
+        GESTOERT,
+        /** Ob gebucht ist, weiss niemand. Geld und Ergebnis gehen zusammen. */
+        UNGEWISS
     }
+
+    private final Zug zug;
 
     /**
      * @param kosten was es gekostet hat (bei {@link Bescheid#ERTEILT}) oder kosten
@@ -72,7 +76,7 @@ public final class Biombuch {
     private final Wirtschaftsstand wirtschaft;
 
     public Biombuch(Wolkenbuch buch, Wolkenablage wolken, Kasse kasse,
-                    Wirtschaftsstand wirtschaft) {
+                    Wirtschaftsstand wirtschaft, Zug zug) {
         if (buch == null || wolken == null || kasse == null || wirtschaft == null) {
             throw new IllegalArgumentException("Ohne Wolkenbuch, Inselstaende, Kasse und"
                     + " Wirtschaftsstand gibt es keinen Biomwechsel");
@@ -81,6 +85,7 @@ public final class Biombuch {
         this.wolken = wolken;
         this.kasse = kasse;
         this.wirtschaft = wirtschaft;
+        this.zug = zug;
     }
 
     /** Was ein Wechsel JETZT kostet. Beim Gebrauch zu fragen, nicht zu merken. */
@@ -124,20 +129,15 @@ public final class Biombuch {
                 return new Entscheid(Bescheid.NICHT_EIGENTUEMER, gefunden, kosten,
                         gewuenscht);
             }
-            if (!kasse.abbuchen(spieler, kosten, Buchungsgrund.WOLKE_BIOM)) {
-                return new Entscheid(Bescheid.ZU_WENIG_MARK, gefunden, kosten,
-                        gewuenscht);
-            }
-            try {
+            return zug.fuehreAus(() -> {
+                if (!kasse.abbuchen(spieler, kosten, Buchungsgrund.WOLKE_BIOM)) {
+                    return new Entscheid(Bescheid.ZU_WENIG_MARK, gefunden, kosten, gewuenscht);
+                }
                 wolken.biomSetzen(insel.id(), gewuenscht);
-            } catch (RuntimeException fehler) {
-                // Der Preis kommt zurueck, und zwar mit eigenem Grund: Zwei Zeilen im
-                // Kontobuch sind besser als ein Spieler, der fuer nichts bezahlt hat.
-                kasse.gutschreiben(spieler, kosten,
-                        Buchungsgrund.WOLKE_BIOM_ERSTATTET);
-                return new Entscheid(Bescheid.GESTOERT, gefunden, 0L, gewuenscht);
-            }
-            return new Entscheid(Bescheid.ERTEILT, gefunden, kosten, gewuenscht);
+                return new Entscheid(Bescheid.ERTEILT, gefunden, kosten, gewuenscht);
+            });
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.nein(Bescheid.UNGEWISS, gewuenscht);
         } catch (RuntimeException fehler) {
             return Entscheid.nein(Bescheid.GESTOERT, gewuenscht);
         }

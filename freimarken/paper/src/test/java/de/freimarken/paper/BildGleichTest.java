@@ -2296,6 +2296,9 @@ class BildGleichTest {
                 new Zeile(WolkeSatz.ABSAGE_ZU_WENIG, 1L,
                         Einsatz.von("preis", "5.000 Mark").mit("fehlt", "500 Mark"), "&#d9564dEine Wolkeninsel kostet 5.000 Mark - dir fehlen 500 Mark."),
                 new Zeile(WolkeSatz.ABSAGE_GESTOERT, 1L, Einsatz.keine(), "&#d9564dDie Wolkeninseln sind gerade nicht nachsehbar - versuch es noch einmal."),
+                new Zeile(WolkeSatz.ABSAGE_UNGEWISS, 1L, Einsatz.keine(),
+                        "&#d9564dOb das geklappt hat, liess sich gerade nicht feststellen - sieh"
+                                + " in einer Minute mit /mark verlauf nach."),
                 new Zeile(WolkeSatz.ABSAGE_KEINE_WELT, 1L, Einsatz.keine(), "&#d9564dEs gibt keine Wolkenwelt&#a5b4bf - der Betreiber findet den Grund im Startprotokoll."),
                 new Zeile(WolkeSatz.KEINE_INSEL, 1L, Einsatz.keine(), "&#a5b4bfDu hast keine Wolkeninsel&#6e7a82 - hol dir eine mit /wolke nehmen."),
                 // Die Mitbauer.

@@ -46,7 +46,7 @@ class InselbuchTest {
         lager = new SpeicherLager();
         kasse = new SpeicherKasse(1_000_000L, UHR);
         buch = new Inselbuch(Inselgrenze.hafenwerder(), lager, kasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
     }
 
     /** Eine Weltkoordinate mitten auf dem Inselfeld dieser Nummer. */
@@ -81,7 +81,7 @@ class InselbuchTest {
         // gebautes Buch waere unsichtbar wirkungslos, weil Befehl und Wache das alte
         // halten.
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
-        Inselbuch eigenes = new Inselbuch(Inselgrenze.hafenwerder(), lager, kasse, stand);
+        Inselbuch eigenes = new Inselbuch(Inselgrenze.hafenwerder(), lager, kasse, stand, new Speicherzug());
         assertEquals(PREIS, eigenes.preis());
 
         stand.uebernimm(Wirtschaftswerte.VORGABE.mitInseln(
@@ -98,7 +98,7 @@ class InselbuchTest {
     void gratisInsel() {
         Inselbuch eigenes = new Inselbuch(Inselgrenze.hafenwerder(), lager, kasse,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitInseln(
-                        Inselwerte.VORGABE.mitPreis(0L))));
+                        Inselwerte.VORGABE.mitPreis(0L))), new Speicherzug());
 
         Inselbuch.Entscheid entscheid = eigenes.nehmen(WELT, anna, mitte(3), mitte(3), 1);
 
@@ -117,7 +117,7 @@ class InselbuchTest {
         // sonst GESTOERT heraus - und im Spiel haette jeder Klick ins Wasser eine
         // Datenbankabfrage gekostet.
         Inselbuch werfendes = new Inselbuch(Inselgrenze.hafenwerder(), new WerfendesLager(),
-                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
         int imMeer = buch.plan().feldAnfang(0) + Inselplan.INSEL_KANTE + 10;
 
         assertEquals(Inselbuch.Bescheid.KEIN_INSELFELD,
@@ -132,7 +132,7 @@ class InselbuchTest {
         // ist nie vergeben. Ohne diesen Riegel saehe der Spieler "noch frei" - eine
         // Einladung, die nie angenommen werden kann.
         Inselbuch werfendes = new Inselbuch(Inselgrenze.hafenwerder(), new WerfendesLager(),
-                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
 
         assertEquals(Inselbuch.Bescheid.ANKUNFTSINSEL,
                 werfendes.nehmen(WELT, anna, mitte(0), mitte(0), 1).bescheid());
@@ -197,7 +197,7 @@ class InselbuchTest {
     void zuWenigMark() {
         SpeicherKasse arm = new SpeicherKasse(1_000L, UHR);
         Inselbuch eigenes = new Inselbuch(Inselgrenze.hafenwerder(), lager, arm,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
 
         Inselbuch.Entscheid entscheid = eigenes.nehmen(WELT, anna, mitte(1), mitte(1), 1);
 
@@ -209,33 +209,10 @@ class InselbuchTest {
     }
 
     @Test
-    @DisplayName("Scheitert das Eintragen, kommt das Geld ZURUECK")
-    void gegenbuchungNachDemZahlen() {
-        // Nicht theoretisch: Stehen zwei Spieler im selben Augenblick auf derselben
-        // Insel und tippen beide, laesst der eindeutige Schluessel den zweiten
-        // auflaufen. Ohne die Gegenbuchung zahlte er 75.000 Mark fuer nichts.
-        Inselbuch eigenes = new Inselbuch(Inselgrenze.hafenwerder(),
-                new LagerDasBeimSchreibenWirft(), kasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
-
-        Inselbuch.Entscheid entscheid = eigenes.nehmen(WELT, anna, mitte(1), mitte(1), 1);
-
-        assertEquals(Inselbuch.Bescheid.GESTOERT, entscheid.bescheid());
-        assertEquals(PREIS, entscheid.kosten(),
-                "der Betrag steht im Entscheid, damit ein Protokoll ihn nennen kann");
-        assertEquals(1_000_000L, kasse.guthaben(anna), "der Stand ist wieder da");
-        assertEquals(0L, kasse.summeSeit(anna, Instant.EPOCH,
-                        Buchungsgrund.WERDER_GEKAUFT)
-                + kasse.summeSeit(anna, Instant.EPOCH, Buchungsgrund.WERDER_ERSTATTET),
-                "und zwar als ZWEI Buchungen, die sich aufheben - nicht als Loch im"
-                        + " Buch");
-    }
-
-    @Test
     @DisplayName("Eine stumme Ablage heisst GESTOERT und nicht 'frei'")
     void stummeAblage() {
         Inselbuch werfendes = new Inselbuch(Inselgrenze.hafenwerder(), new WerfendesLager(),
-                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
 
         assertEquals(Inselbuch.Bescheid.GESTOERT,
                 werfendes.nehmen(WELT, anna, mitte(1), mitte(1), 1).bescheid());
@@ -248,7 +225,7 @@ class InselbuchTest {
     void buchWirftNichtNachAussen() {
         assertThrows(IllegalArgumentException.class,
                 () -> new Inselbuch(null, lager, kasse,
-                        new Wirtschaftsstand(Wirtschaftswerte.VORGABE)),
+                        new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug()),
                 "ohne Grenze gibt es keine Welt, in der eine Insel liegen koennte -"
                         + " und das ist ein Bauunfall, kein Betriebsfall");
     }
@@ -354,16 +331,6 @@ class InselbuchTest {
         @Override
         public int anzahlVon(String welt, UUID spieler) {
             throw new IllegalStateException("Die Datenbank antwortet nicht");
-        }
-    }
-
-    /** Ein Lager, das erst beim SCHREIBEN wirft - nach der Abbuchung. */
-    private static final class LagerDasBeimSchreibenWirft extends Lagerattrappe {
-
-        @Override
-        public Parzelle werderAnlegen(String welt, int feldX, int feldZ,
-                                      UUID eigentuemer, long preis) {
-            throw new IllegalStateException("Das Feld ist bereits vergeben");
         }
     }
 }

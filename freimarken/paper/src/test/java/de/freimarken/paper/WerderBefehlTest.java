@@ -12,6 +12,7 @@ import de.freimarken.kern.Inselplan;
 import de.freimarken.kern.Inselwerte;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import java.time.Instant;
@@ -64,7 +65,7 @@ class WerderBefehlTest {
         kasse = new SpeicherKasse(1_000_000L, UHR);
         lager = new SpeicherLager();
         buch = new Inselbuch(Inselgrenze.hafenwerder(), lager, kasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
         anna = spieler("Anna", 1, WerderBefehle.RECHT, WerderBefehle.RECHT_NEHMEN);
         stelle(anna, mitte(1), mitte(1));
     }

@@ -11,6 +11,7 @@ import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Goldkasse;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Stadtgrenze;
 import de.freimarken.kern.Wechselbuch;
 import de.freimarken.kern.Wirtschaftsstand;
@@ -126,7 +127,7 @@ class MarkBefehlTest {
     private static Stand stand(Map<Bedingungsart, Long> gemessen, Muenzwerte muenzwerte) {
         SpeicherKasse kasse = new SpeicherKasse(Wirtschaftswerte.VORGABE_STARTGUTHABEN, UHR);
         Besitzbuch buch = new Besitzbuch(Stadtgrenze.marktstadt(), new SpeicherLager(),
-                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
         Schaltkasse goldbuch = new Schaltkasse();
         Goldkasse gold = new Goldkasse(goldbuch);
         var stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitMuenzhaus(muenzwerte));

@@ -14,6 +14,7 @@ import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.Rasterplan;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Stadtgrenze;
 import de.freimarken.kern.Weltregel;
 import de.freimarken.kern.Weltregelwerte;
@@ -94,7 +95,7 @@ class WeltwacheTest {
     private Besitzbuch buchMit(BesitzLager welches) {
         return new Besitzbuch(Stadtgrenze.marktstadt(), welches,
                 new SpeicherKasse(Wirtschaftswerte.VORGABE_STARTGUTHABEN),
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
     }
 
     /**

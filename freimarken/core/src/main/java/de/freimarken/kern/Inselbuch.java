@@ -73,6 +73,8 @@ public final class Inselbuch {
     private final BesitzLager lager;
     private final Kasse kasse;
 
+    private final Zug zug;
+
     /**
      * Woher der Preis kommt.
      *
@@ -83,7 +85,7 @@ public final class Inselbuch {
     private final Wirtschaftsstand wirtschaft;
 
     public Inselbuch(Inselgrenze grenze, BesitzLager lager, Kasse kasse,
-                     Wirtschaftsstand wirtschaft) {
+                     Wirtschaftsstand wirtschaft, Zug zug) {
         if (grenze == null) {
             throw new IllegalArgumentException("Ohne Inselgrenze gibt es keine Welt, in"
                     + " der eine Insel liegen koennte");
@@ -96,6 +98,7 @@ public final class Inselbuch {
         this.lager = lager;
         this.kasse = kasse;
         this.wirtschaft = wirtschaft;
+        this.zug = zug;
     }
 
     /** Wie weit Hafenwerder reicht. */
@@ -162,23 +165,14 @@ public final class Inselbuch {
                 return Entscheid.nein(Bescheid.GRENZE_ERREICHT);
             }
             long preis = preis();
-            if (!kasse.abbuchen(spieler, preis, Buchungsgrund.WERDER_GEKAUFT)) {
-                return Entscheid.nein(Bescheid.ZU_WENIG_MARK, preis);
-            }
-            try {
-                return new Entscheid(Bescheid.ERTEILT, preis, Optional.of(
-                        lager.werderAnlegen(welt, feldX, feldZ, spieler, preis)));
-            } catch (RuntimeException fehler) {
-                // Das Geld ist weg, die Insel nicht gekommen - also zurueck damit. Der
-                // Fall ist nicht theoretisch: Nehmen zwei Spieler im selben Augenblick
-                // dieselbe Insel, laesst der eindeutige Schluessel in der Datenbank den
-                // zweiten auflaufen. Ohne diese Gegenbuchung zahlte er 75.000 Mark fuer
-                // nichts.
-                kasse.gutschreiben(spieler, preis, Buchungsgrund.WERDER_ERSTATTET);
-                return Entscheid.nein(Bescheid.GESTOERT, preis);
-            }
+            return zug.fuehreAus(() ->
+                    kasse.abbuchen(spieler, preis, Buchungsgrund.WERDER_GEKAUFT)
+                            ? new Entscheid(Bescheid.ERTEILT, preis, Optional.of(
+                                    lager.werderAnlegen(welt, feldX, feldZ, spieler, preis)))
+                            : Entscheid.nein(Bescheid.ZU_WENIG_MARK, preis));
         } catch (RuntimeException fehler) {
-            // VOR der Abbuchung: Hier ist nichts passiert, auch nicht an der Kasse.
+            // Auch ein ungewisses Festschreiben: Ein zweiter Versuch am selben Ort findet
+            // dann die eigene Insel und kostet nichts.
             return Entscheid.nein(Bescheid.GESTOERT);
         }
     }

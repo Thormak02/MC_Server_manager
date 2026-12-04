@@ -46,7 +46,7 @@ class PunktebuchTest {
         staende = new SpeicherWolken();
         wirtschaft = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
         buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager,
-                new SpeicherKasse(1_000L), wirtschaft);
+                new SpeicherKasse(1_000L), wirtschaft, new Speicherzug());
         punkte = buchMitUhr(JETZT);
         insel = buch.nehmen(WELT, anna, 1).insel().orElseThrow();
     }

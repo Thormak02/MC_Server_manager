@@ -39,8 +39,8 @@ class BiombuchTest {
         kasse = new SpeicherKasse(10_000L, UHR);
         staende = new SpeicherWolken();
         wirtschaft = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
-        buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse, wirtschaft);
-        biome = new Biombuch(buch, staende, kasse, wirtschaft);
+        buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse, wirtschaft, new Speicherzug());
+        biome = new Biombuch(buch, staende, kasse, wirtschaft, new Speicherzug());
         insel = buch.nehmen(WELT, anna, 1).insel().orElseThrow();
     }
 
@@ -133,7 +133,7 @@ class BiombuchTest {
     @DisplayName("Reicht das Geld nicht, bleibt das Biom - und der Preis steht dabei")
     void zuWenigMark() {
         SpeicherKasse arm = new SpeicherKasse(100L, UHR);
-        Biombuch mitArmerKasse = new Biombuch(buch, staende, arm, wirtschaft);
+        Biombuch mitArmerKasse = new Biombuch(buch, staende, arm, wirtschaft, new Speicherzug());
 
         Biombuch.Entscheid entscheid = mitArmerKasse.setze(WELT, anna,
                 aufDerInsel(insel.x()), aufDerInsel(insel.z()), "swamp");
@@ -145,24 +145,16 @@ class BiombuchTest {
     }
 
     @Test
-    @DisplayName("Schweigt die Ablage NACH dem Abbuchen, kommt der Preis zurueck")
-    void gestoertErstattet() {
-        // Der Fall, der ohne Erstattung Geld verschluckt: Die Kasse hat gebucht, die
-        // Ablage nicht geschrieben. Zwei Zeilen im Kontobuch sind besser als ein Spieler,
-        // der fuer nichts bezahlt hat.
-        Biombuch mitWurf = new Biombuch(buch, new Stummablage(staende), kasse,
-                wirtschaft);
-
-        Biombuch.Entscheid entscheid = mitWurf.setze(WELT, anna,
-                aufDerInsel(insel.x()), aufDerInsel(insel.z()), "swamp");
-
-        assertEquals(Biombuch.Bescheid.GESTOERT, entscheid.bescheid());
-        assertEquals(10_000L, kasse.guthaben(anna), "alles zurueck");
-        assertEquals(1, kasse.verlauf(anna, 10).stream()
-                        .filter(zeile -> zeile.grund()
-                                == Buchungsgrund.WOLKE_BIOM_ERSTATTET)
-                        .count(),
-                "und die Erstattung hat ihren eigenen Grund: " + kasse.verlauf(anna, 10));
+    @DisplayName("Schweigt die Ablage, ist es GESTOERT; ist das Festschreiben ungewiss, sagt der Bescheid das")
+    void gestoertUndUngewiss() {
+        assertEquals(Biombuch.Bescheid.GESTOERT, new Biombuch(buch, new Stummablage(staende),
+                kasse, wirtschaft, new Speicherzug()).setze(WELT, anna, aufDerInsel(insel.x()),
+                aufDerInsel(insel.z()), "swamp").bescheid());
+        Zugattrappe zug = new Zugattrappe(new Speicherzug());
+        zug.wirdUngewiss();
+        assertEquals(Biombuch.Bescheid.UNGEWISS, new Biombuch(buch, staende, kasse, wirtschaft,
+                zug).setze(WELT, anna, aufDerInsel(insel.x()), aufDerInsel(insel.z()), "swamp")
+                .bescheid());
     }
 
     @Test
@@ -186,13 +178,13 @@ class BiombuchTest {
     @DisplayName("Ohne Buch, Staende, Kasse oder Stand gibt es kein Biombuch")
     void riegel() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Biombuch(null, staende, kasse, wirtschaft));
+                () -> new Biombuch(null, staende, kasse, wirtschaft, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Biombuch(buch, null, kasse, wirtschaft));
+                () -> new Biombuch(buch, null, kasse, wirtschaft, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Biombuch(buch, staende, null, wirtschaft));
+                () -> new Biombuch(buch, staende, null, wirtschaft, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Biombuch(buch, staende, kasse, null));
+                () -> new Biombuch(buch, staende, kasse, null, new Speicherzug()));
     }
 
     /** Eine Ablage, die beim Biomsetzen WIRFT - sonst die echte. */

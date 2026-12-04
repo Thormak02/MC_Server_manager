@@ -11,6 +11,7 @@ import de.freimarken.kern.Lagerattrappe;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Tat;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
@@ -78,7 +79,7 @@ class InselwacheTest {
         lager = new SpeicherLager();
         buch = new Inselbuch(Inselgrenze.hafenwerder(), lager,
                 new SpeicherKasse(10_000_000L),
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
         protokollzeilen.clear();
         protokoll = eigenesProtokoll();
         anna = new Spielerprobe("Anna", ANNA);
@@ -185,7 +186,7 @@ class InselwacheTest {
     void stummeAblageSagtNein() {
         Inselwache wache = new Inselwache(new Inselbuch(Inselgrenze.hafenwerder(),
                 new WerfendesLager(), new SpeicherKasse(0L),
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE)),
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug()),
                 HAFENWERDER, Sprachprobe.spracheAusDemJar(), protokoll);
         Location ort = ort(HAFENWERDER, mitte(1), 64, mitte(1));
 

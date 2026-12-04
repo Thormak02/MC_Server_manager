@@ -2941,6 +2941,8 @@ wolke:
     # Die Ablage hat geschwiegen. Ein eigener Satz und kein stilles Nein: Wer nichts
     #   liest, tippt den Befehl wieder.
     gestoert: "<warnung>Die Wolkeninseln sind gerade nicht nachsehbar - versuch es noch einmal.</warnung>"
+    # Ob Insel oder Biom bezahlt sind, weiss gerade niemand. Beides geht immer zusammen.
+    ungewiss: "<warnung>Ob das geklappt hat, liess sich gerade nicht feststellen - sieh in einer Minute mit /mark verlauf nach.</warnung>"
     # Es gibt gar keine Wolkenwelt - wolken.welt zeigt auf eine Welt ohne Wolkenraster,
     #   oder der Eintrag welten.wolkenwerder fehlt in der config.yml. Der Befehl wird
     #   trotzdem angemeldet: Einen Befehl, den es je nach Datei gibt oder nicht,

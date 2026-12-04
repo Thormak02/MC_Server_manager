@@ -9,6 +9,7 @@ import de.freimarken.kern.Lagerattrappe;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Tat;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
@@ -76,7 +77,7 @@ class WolkenwacheTest {
         lager = new SpeicherLager();
         buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager,
                 new SpeicherKasse(10_000_000L),
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
         protokollzeilen.clear();
         protokoll = eigenesProtokoll();
         anna = new Spielerprobe("Anna", ANNA);
@@ -225,7 +226,7 @@ class WolkenwacheTest {
         // ausgefallener Datenbankrechner in Sekunden ein Protokoll voll.
         Wolkenbuch stumm = new Wolkenbuch(Wolkengrenze.wolkenwerder(),
                 new WerfendesLager(), new SpeicherKasse(1L),
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
         Wolkenwache wache = new Wolkenwache(stumm, WOLKENWERDER,
                 Sprachprobe.spracheAusDemJar(), protokoll);
 

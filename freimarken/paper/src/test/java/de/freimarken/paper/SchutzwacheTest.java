@@ -10,6 +10,7 @@ import de.freimarken.kern.Besitzbuch;
 import de.freimarken.kern.Rasterplan;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Stadtgrenze;
 import de.freimarken.kern.Tat;
 import de.freimarken.kern.Wirtschaftsstand;
@@ -111,7 +112,7 @@ class SchutzwacheTest {
         SpeicherLager lager = new SpeicherLager();
         return new Stand(new Besitzbuch(Stadtgrenze.marktstadt(), lager,
                 new SpeicherKasse(Wirtschaftswerte.VORGABE_STARTGUTHABEN),
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE)), lager);
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug()), lager);
     }
 
     private static Schutzwache wache(Besitzbuch buch) {

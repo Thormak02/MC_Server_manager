@@ -106,13 +106,16 @@ public final class Besitzbuch {
      */
     private final Wirtschaftsstand wirtschaft;
 
+    private final Zug zug;
+
     public Besitzbuch(Stadtgrenze grenze, BesitzLager lager, Kasse kasse,
-                      Wirtschaftsstand wirtschaft) {
+                      Wirtschaftsstand wirtschaft, Zug zug) {
         this.grenze = grenze;
         this.plan = grenze.plan();
         this.lager = lager;
         this.kasse = kasse;
         this.wirtschaft = wirtschaft;
+        this.zug = zug;
     }
 
     /** Wie weit die Stadt reicht. */
@@ -238,21 +241,14 @@ public final class Besitzbuch {
         }
 
         long preis = wirtschaft.werte().preise().preisFuerNaechste(bereits);
-        if (!kasse.abbuchen(spieler, preis, Buchungsgrund.PARZELLE_GEKAUFT)) {
-            return Entscheid.nein(Bescheid.ZU_WENIG_MARK, preis);
-        }
-
-        try {
-            Parzelle neu = lager.anlegen(welt, px, pz, spieler, preis);
-            return new Entscheid(Bescheid.ERTEILT, preis, Optional.of(neu));
-        } catch (RuntimeException fehler) {
-            // Das Geld ist weg, die Parzelle nicht gekommen - also zurueck damit. Der Fall
-            // ist nicht theoretisch: Nehmen zwei Spieler im selben Augenblick dieselbe
-            // Parzelle, laesst der eindeutige Schluessel in der Datenbank den zweiten
-            // auflaufen. Ohne diese Gegenbuchung zahlte er fuer nichts.
-            kasse.gutschreiben(spieler, preis, Buchungsgrund.PARZELLE_ERSTATTET);
-            throw fehler;
-        }
+        // EIN Zug: Nehmen zwei Spieler im selben Augenblick dieselbe Parzelle, laesst der
+        // eindeutige Schluessel in der Datenbank den zweiten auflaufen - und bezahlt ist dann
+        // auch nichts.
+        return zug.fuehreAus(() ->
+                kasse.abbuchen(spieler, preis, Buchungsgrund.PARZELLE_GEKAUFT)
+                        ? new Entscheid(Bescheid.ERTEILT, preis,
+                                Optional.of(lager.anlegen(welt, px, pz, spieler, preis)))
+                        : Entscheid.nein(Bescheid.ZU_WENIG_MARK, preis));
     }
 
     /** Ob eine Tat auf einem Gruppenkind erlaubt ist oder dort verweigert wird. */
@@ -433,27 +429,19 @@ public final class Besitzbuch {
         if (!wirklich) {
             return new Entscheid(Bescheid.ERTEILT, gebuehr, hier);
         }
-        if (!kasse.abbuchen(eigentuemer, gebuehr, Buchungsgrund.ZUSAMMENLEGUNG)) {
-            return Entscheid.nein(Bescheid.ZU_WENIG_MARK, gebuehr);
-        }
         List<Long> neueFelder = gruppeId == Parzelle.KEIN_ELTERNTEIL
                 ? List.of(a.id(), b.id())
                 : List.of(beitreter.id());
-        long id;
-        // Die Klammer liegt eng um den EINEN Schreibvorgang. Alles, was danach kommt,
-        // gehoert nicht mehr hinein: Die Gruppe ist dann festgeschrieben, und eine
-        // Gutschrift wuerde sie verschenken - Grundstueck da, Geld zurueck. Das ist der
-        // schlimmere Ausgang von beiden, weil ihn niemand bemerkt.
-        try {
-            id = lager.gruppeSetzen(gruppeId, welt, eigentuemer, zusammen, gebuehr,
-                    neueFelder);
-        } catch (RuntimeException fehler) {
-            // Dasselbe Muster wie in nehmen(): Das Geld ist weg, die Gruppe nicht
-            // gekommen. Der Fall ist nicht theoretisch - der Wettlaufriegel im Lager
-            // laesst einen zweiten Spieler auflaufen, der dasselbe Feld gerade anhaengt.
-            kasse.gutschreiben(eigentuemer, gebuehr, Buchungsgrund.ZUSAMMENLEGUNG_ERSTATTET);
-            throw fehler;
+        long gruppe = gruppeId;
+        Optional<Long> gesetzt = zug.fuehreAus(() ->
+                kasse.abbuchen(eigentuemer, gebuehr, Buchungsgrund.ZUSAMMENLEGUNG)
+                        ? Optional.of(lager.gruppeSetzen(gruppe, welt, eigentuemer, zusammen,
+                                gebuehr, neueFelder))
+                        : Optional.empty());
+        if (gesetzt.isEmpty()) {
+            return Entscheid.nein(Bescheid.ZU_WENIG_MARK, gebuehr);
         }
+        long id = gesetzt.get();
         return new Entscheid(Bescheid.ERTEILT, gebuehr,
                 lager.finde(welt, px, pz).or(() -> lager.kinderVon(id).stream().findFirst()));
     }

@@ -11,6 +11,7 @@ import de.freimarken.kern.Goldkasse;
 import de.freimarken.kern.Rasterplan;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Stadtgrenze;
 import de.freimarken.kern.Wechselbuch;
 import de.freimarken.kern.Wirtschaftsstand;
@@ -73,7 +74,7 @@ class ParzelleBefehlTest {
         welt = Serverprobe.welt(WELT, boden);
         kasse = new SpeicherKasse(REICH);
         buch = new Besitzbuch(Stadtgrenze.marktstadt(), new SpeicherLager(),
-                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
         Goldkasse gold = new Goldkasse(new SpeicherKasse(0L));
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
         Muenzhaus muenzhaus = new Muenzhaus(gold, stand, (wer, gebraucht) -> Map.of());

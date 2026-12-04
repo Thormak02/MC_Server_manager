@@ -63,7 +63,7 @@ class BesitzbuchTest {
     void aufbauen() {
         lager = new SpeicherLager();
         kasse = new SpeicherKasse(REICH);
-        buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE);
+        buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE, new Speicherzug());
     }
 
     /**
@@ -91,7 +91,7 @@ class BesitzbuchTest {
     /** Ein Buch, dessen Spieler genau so viel Geld haben wie angegeben. */
     private Besitzbuch buchMitGuthaben(long guthaben) {
         kasse = new SpeicherKasse(guthaben);
-        return new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE);
+        return new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE, new Speicherzug());
     }
 
     // --- Herausloesen -----------------------------------------------------------
@@ -330,22 +330,6 @@ class BesitzbuchTest {
     }
 
     @Test
-    @DisplayName("Scheitert die Ablage, kommt das Geld zurueck")
-    void geldZurueckWennAblageScheitert() {
-        // Der Fall im Betrieb: Zwei Spieler nehmen im selben Augenblick dieselbe Parzelle,
-        // der eindeutige Schluessel in der Datenbank laesst den zweiten auflaufen. Dann
-        // darf nicht das Geld weg und die Parzelle nicht da sein.
-        Besitzbuch sperrigesBuch = new Besitzbuch(Stadtgrenze.marktstadt(), new StoerLager(), kasse, VORGABE);
-        sperrigesBuch.nehmen(WELT, anna, 10, 10, VIELE);
-        long vorher = kasse.guthaben(anna);
-
-        assertThrows(IllegalStateException.class,
-                () -> sperrigesBuch.nehmen(WELT, anna, 100, 10, VIELE));
-
-        assertEquals(vorher, kasse.guthaben(anna), "Gegenbuchung fehlt");
-    }
-
-    @Test
     @DisplayName("Steht die Gruppe schon, holt ein Lesefehler die Gebuehr NICHT zurueck")
     void keineGutschriftNachDemFestschreiben() {
         // Der gefaehrlichere Zwilling der Probe darueber. Dort scheitert das Schreiben,
@@ -354,7 +338,7 @@ class BesitzbuchTest {
         // zurueckbucht, verschenkt ein Grundstueck, und es merkt niemand: In der Ablage
         // sieht alles richtig aus, nur bezahlt hat es keiner.
         NachDemSchreibenLager lager = new NachDemSchreibenLager();
-        Besitzbuch buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE);
+        Besitzbuch buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE, new Speicherzug());
         buch.nehmen(WELT, anna, mitte(0), 32, VIELE);
         buch.nehmen(WELT, anna, mitte(1), 32, VIELE);
         long vorher = kasse.guthaben(anna);
@@ -378,7 +362,7 @@ class BesitzbuchTest {
         // dauerhaft gewechselt hatte. Antwort und Protokoll sagten das Gegenteil des
         // Geschehenen [Fund 22.11.2026].
         NachDemSchreibenLager lager = new NachDemSchreibenLager();
-        Besitzbuch buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE);
+        Besitzbuch buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE, new Speicherzug());
         buch.nehmen(WELT, anna, mitte(0), 32, VIELE);
 
         var entscheid = buch.betreiberUebertragen(WELT, mitte(0), 32, bert);
@@ -570,7 +554,7 @@ class BesitzbuchTest {
 
     /** Ein Buch, dessen Lager jede Parzelle als Kind der Gruppe 42 ausgibt. */
     private Besitzbuch buchMitGruppenkind() {
-        return new Besitzbuch(Stadtgrenze.marktstadt(), new KindLager(lager), kasse, VORGABE);
+        return new Besitzbuch(Stadtgrenze.marktstadt(), new KindLager(lager), kasse, VORGABE, new Speicherzug());
     }
 
     @Test
@@ -766,9 +750,6 @@ class BesitzbuchTest {
     /**
      * Ein Lager, dem der Schreibvorgang GELINGT und das erst beim Lesen danach aufgibt -
      * wie eine Datenbank, deren Verbindung zwischen Festschreiben und Nachlesen abreisst.
-     *
-     * <p>Das Gegenstueck zum {@link StoerLager}: Dort scheitert das Schreiben, und die
-     * Gegenbuchung ist richtig. Hier ist sie falsch, denn die Gruppe steht schon.
      */
     private static final class NachDemSchreibenLager implements BesitzLager {
 
@@ -895,125 +876,6 @@ class BesitzbuchTest {
         }
     }
 
-    /**
-     * Ein Lager, das beim zweiten Anlegen aufgibt - wie die Datenbank, wenn ihr eindeutiger
-     * Schluessel greift. Nur dafuer da, die Gegenbuchung pruefbar zu machen.
-     */
-    private static final class StoerLager implements BesitzLager {
-
-        private final SpeicherLager echt = new SpeicherLager();
-        private boolean schonEinmal;
-
-        // Zwei Wege, die diese Attrappe nicht verbiegt: Sie prueft den Wettlauf beim zweiten Anlegen, und eine
-        // Freistadt kommt darin nicht vor. Durchgereicht und nicht geworfen, damit die
-        // Attrappe nur das aendert, wofuer sie gebaut ist.
-        @Override
-        public Parzelle freistadtAnlegen(String welt, int feldX, int feldZ,
-                                         UUID eigentuemer, long preis, String name) {
-            return echt.freistadtAnlegen(welt, feldX, feldZ, eigentuemer, preis, name);
-        }
-
-        @Override
-        public Parzelle werderAnlegen(String welt, int feldX, int feldZ,
-                                      UUID eigentuemer, long preis) {
-            return echt.werderAnlegen(welt, feldX, feldZ, eigentuemer, preis);
-        }
-
-        @Override
-        public List<Parzelle> besitzIn(String welt, Art art) {
-            return echt.besitzIn(welt, art);
-        }
-
-        @Override
-        public Parzelle wolkeAnlegen(String welt, int feldX, int feldZ,
-                                     UUID eigentuemer, long preis) {
-            return echt.wolkeAnlegen(welt, feldX, feldZ, eigentuemer, preis);
-        }
-
-        @Override
-        public Optional<Parzelle> finde(String welt, int x, int z) {
-            return echt.finde(welt, x, z);
-        }
-
-        @Override
-        public List<Parzelle> vonSpieler(String welt, UUID spieler) {
-            return echt.vonSpieler(welt, spieler);
-        }
-
-        @Override
-        public int anzahlVon(String welt, UUID spieler) {
-            return echt.anzahlVon(welt, spieler);
-        }
-
-        @Override
-        public Parzelle anlegen(String welt, int x, int z, UUID eigentuemer, long preis) {
-            if (schonEinmal) {
-                throw new IllegalStateException("Parzelle ist bereits vergeben: " + x + "/" + z);
-            }
-            schonEinmal = true;
-            return echt.anlegen(welt, x, z, eigentuemer, preis);
-        }
-
-        @Override
-        public void eigentuemerSetzen(long id, UUID neuerEigentuemer) {
-            echt.eigentuemerSetzen(id, neuerEigentuemer);
-        }
-
-        @Override
-        public void mitbauerSetzen(long id, Set<UUID> mitbauer) {
-            echt.mitbauerSetzen(id, mitbauer);
-        }
-
-        // Zwei Wege, die diese Attrappe nicht verbiegt - durchgereicht wie alles, was
-        // sie nicht prueft.
-        @Override
-        public void buergerrechteSetzen(long id, Set<Tat> rechte) {
-            echt.buergerrechteSetzen(id, rechte);
-        }
-
-        @Override
-        public void regelnSetzen(long id, String regeln) {
-            echt.regelnSetzen(id, regeln);
-        }
-
-        @Override
-        public void besuchSetzen(long id, java.time.LocalDate tag) {
-            echt.besuchSetzen(id, tag);
-        }
-        @Override
-        public void zustandSetzen(long id, de.freimarken.kern.Zustand zustand) {
-            echt.zustandSetzen(id, zustand);
-        }
-
-        @Override
-        public boolean entfernen(long id) {
-            return echt.entfernen(id);
-        }
-
-        @Override
-        public List<Parzelle> kinderVon(long gruppeId) {
-            return echt.kinderVon(gruppeId);
-        }
-
-        @Override
-        public long gruppeSetzen(long gruppeId, String welt, UUID eigentuemer,
-                                 Set<UUID> mitbauer, long gebuehr, List<Long> felder) {
-            // Wie die Datenbank, wenn der Wettlaufriegel greift: Ein zweiter Spieler hat
-            // dasselbe Feld gerade angehaengt. Macht die Gegenbuchung pruefbar.
-            throw new IllegalStateException("Feld laesst sich nicht anhaengen");
-        }
-
-        @Override
-        public void auftrennen(long gruppeId) {
-            echt.auftrennen(gruppeId);
-        }
-
-        @Override
-        public void ausGruppeLoesen(long feldId) {
-            echt.ausGruppeLoesen(feldId);
-        }
-    }
-
     @Test
     @DisplayName("Nach einem Neuladen kostet der naechste Kauf den NEUEN Preis")
     void neuerPreisWirktSofort() {
@@ -1023,7 +885,7 @@ class BesitzbuchTest {
         // gueltig - ein Neuladen, das Erfolg meldet und nichts aendert.
         var stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
         var eigenesBuch = new Besitzbuch(Stadtgrenze.marktstadt(), lager,
-                new SpeicherKasse(REICH), stand);
+                new SpeicherKasse(REICH), stand, new Speicherzug());
         eigenesBuch.nehmen(WELT, anna, 10, 10, VIELE);
 
         assertEquals(25_000L, eigenesBuch.nehmen(WELT, anna, 100, 10, VIELE).kosten());

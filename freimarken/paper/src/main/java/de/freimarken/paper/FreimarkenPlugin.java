@@ -1529,7 +1529,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // zurueckkehrt, wenn die Welt schon geladen ist; dann stuende die Grenze auf dem
         // Vorgabewert einer frischen Welt und waere faktisch keine.
         grenze = richteWeltgrenzeEin(marktstadt, stadtangabe);
-        buch = new Besitzbuch(grenze, lager, kasse, wirtschaft);
+        buch = new Besitzbuch(grenze, lager, kasse, wirtschaft, zug);
 
         // Der Schluesseltext, nicht der NamespacedKey: World.key() gibt ein Key zurueck,
             // und ein Vergleich zwischen beiden ist immer falsch, ohne dass es auffaellt.
@@ -4869,7 +4869,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         Inselgrenze grenze = Inselgrenze.ausKante(inseln.plan(),
                 Inselgrenze.wirksameKante(inseln.plan(), angabe.kante(),
                         welt.getWorldBorder().getSize(), false));
-        inselbuch = new Inselbuch(grenze, lager, kasse, wirtschaft);
+        inselbuch = new Inselbuch(grenze, lager, kasse, wirtschaft, zug);
         // Die Wache unmittelbar nach dem Buch, und aus DERSELBEN Instanz: Zwei Buecher
         // waeren zwei Rechnungen darueber, wo ein Feld liegt - und die eine entschiede,
         // wem es gehoert, die andere, wer darauf bauen darf.
@@ -5441,7 +5441,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         Wolkengrenze grenze = Wolkengrenze.ausKante(wolken.plan(),
                 Wolkengrenze.wirksameKante(wolken.plan(), angabe.kante(),
                         welt.getWorldBorder().getSize(), false));
-        wolkenbuch = new Wolkenbuch(grenze, lager, kasse, wirtschaft);
+        wolkenbuch = new Wolkenbuch(grenze, lager, kasse, wirtschaft, zug);
         // Die Wache unmittelbar nach dem Buch, und aus DERSELBEN Instanz - siehe
         // richteInselnEin.
         wolkenwache = new Wolkenwache(wolkenbuch, weltschluessel(wolkenwelt), sprache,
@@ -5518,7 +5518,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         Inselzaehlung zaehlung = new Inselzaehlung(punktebuch,
                 Inselzaehlung.ueberBukkit(welt), takt, getLogger());
         Biomhand biomhand = new Biomhand(takt, Biomhand.ueberBukkit(welt), getLogger());
-        Biombuch biombuch = new Biombuch(wolkenbuch, wolkenstaende, kasse, wirtschaft);
+        Biombuch biombuch = new Biombuch(wolkenbuch, wolkenstaende, kasse, wirtschaft, zug);
         wolkenpflege = new WolkeBefehle.Pflege(punktebuch, zaehlung::zaehle, biombuch,
                 (insel, biom, fertig) -> biomhand.setze(
                         new de.freimarken.kern.Chunkfolge(wolkenbuch.plan(), insel.x(),

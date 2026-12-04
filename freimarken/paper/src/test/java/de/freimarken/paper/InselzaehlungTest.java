@@ -10,6 +10,7 @@ import de.freimarken.kern.Punktwerte;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
 import de.freimarken.kern.SpeicherWolken;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import de.freimarken.kern.Wolkenbuch;
@@ -72,7 +73,7 @@ class InselzaehlungTest {
         wirtschaft = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
         SpeicherLager lager = new SpeicherLager();
         buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager,
-                new SpeicherKasse(1_000L), wirtschaft);
+                new SpeicherKasse(1_000L), wirtschaft, new Speicherzug());
         punktebuch = new Punktebuch(buch, staende, wirtschaft,
                 Clock.fixed(JETZT, ZoneOffset.UTC));
         var insel = buch.nehmen(WELT, UUID.randomUUID(), 1).insel().orElseThrow();

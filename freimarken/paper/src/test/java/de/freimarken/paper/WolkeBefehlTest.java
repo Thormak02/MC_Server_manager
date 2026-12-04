@@ -15,6 +15,7 @@ import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.SpeicherLager;
 import de.freimarken.kern.Punktebuch;
 import de.freimarken.kern.SpeicherWolken;
+import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import de.freimarken.kern.Wolkenbuch;
@@ -106,7 +107,7 @@ class WolkeBefehlTest {
         kasse = new SpeicherKasse(1_000_000L, UHR);
         lager = new SpeicherLager();
         wirtschaft = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
-        buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse, wirtschaft);
+        buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse, wirtschaft, new Speicherzug());
         staende = new SpeicherWolken();
         aufgabenbuch = new Aufgabenbuch(buch, staende, kasse, wirtschaft);
         rucksack.clear();
@@ -297,7 +298,7 @@ class WolkeBefehlTest {
     void mitPreis() throws CommandSyntaxException {
         Wolkenbuch teuer = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitWolken(
-                        Wolkenwerte.VORGABE.mitPreis(5_000L))));
+                        Wolkenwerte.VORGABE.mitPreis(5_000L))), new Speicherzug());
 
         probe(teuer, WELT).tippe("wolke nehmen", anna);
 
@@ -764,7 +765,7 @@ class WolkeBefehlTest {
                     }
                     fertig.accept(punktebuch.fertig(auftrag));
                 },
-                new Biombuch(buch, staende, kasse, wirtschaft),
+                new Biombuch(buch, staende, kasse, wirtschaft, new Speicherzug()),
                 (insel, biom, fertig) -> {
                     umgesetztesBiom = biom;
                     if (fertig != null) {

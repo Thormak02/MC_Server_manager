@@ -45,7 +45,7 @@ class WolkenbuchTest {
         lager = new SpeicherLager();
         kasse = new SpeicherKasse(1_000_000L, UHR);
         buch = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
     }
 
     /** Eine Weltkoordinate mitten auf dem Feld dieser Nummer. */
@@ -155,7 +155,7 @@ class WolkenbuchTest {
         Wolkenplan plan = Wolkenplan.wolkenwerder();
         Wolkenbuch klein = new Wolkenbuch(
                 Wolkengrenze.ausKante(plan, Wolkengrenze.mindestKante(plan)), lager,
-                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
 
         for (int i = 0; i < 3; i++) {
             assertTrue(klein.nehmen(WELT, UUID.randomUUID(), 1).erteilt(),
@@ -176,7 +176,7 @@ class WolkenbuchTest {
         Wolkenbuch teuer = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager,
                 new SpeicherKasse(100L, UHR),
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitWolken(
-                        Wolkenwerte.VORGABE.mitPreis(5_000L))));
+                        Wolkenwerte.VORGABE.mitPreis(5_000L))), new Speicherzug());
 
         Wolkenbuch.Entscheid entscheid = teuer.nehmen(WELT, anna, 1);
 
@@ -190,7 +190,7 @@ class WolkenbuchTest {
     void preisKommtAusDemStand() {
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
         Wolkenbuch mitStand = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse,
-                stand);
+                stand, new Speicherzug());
         assertEquals(0L, mitStand.preis());
 
         stand.uebernimm(Wirtschaftswerte.VORGABE.mitWolken(
@@ -207,7 +207,7 @@ class WolkenbuchTest {
     void starttruheKommtAusDemStand() {
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
         Wolkenbuch mitStand = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse,
-                stand);
+                stand, new Speicherzug());
         assertEquals(Wolkenwerte.VORGABE_STARTTRUHE, mitStand.starttruhe());
 
         stand.uebernimm(Wirtschaftswerte.VORGABE.mitWolken(
@@ -222,7 +222,7 @@ class WolkenbuchTest {
     void gestoert() {
         Wolkenbuch stumm = new Wolkenbuch(Wolkengrenze.wolkenwerder(),
                 new WerfendesLager(), kasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
 
         Wolkenbuch.Entscheid entscheid = stumm.nehmen(WELT, anna, 1);
 
@@ -231,21 +231,14 @@ class WolkenbuchTest {
     }
 
     @Test
-    @DisplayName("Schlaegt das Eintragen fehl, kommt das Geld ZURUECK")
-    void gegenbuchung() {
-        // Nicht theoretisch: Zwei Spieler, die im selben Augenblick tippen, bekommen aus
-        // der Ringsuche DASSELBE freie Feld - sie stehen dafuer nicht einmal am selben
-        // Ort. Den zweiten laesst der eindeutige Schluessel auflaufen.
-        Wolkenbuch teuer = new Wolkenbuch(Wolkengrenze.wolkenwerder(),
-                new NachDemLesenWerfendesLager(), kasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitWolken(
-                        Wolkenwerte.VORGABE.mitPreis(5_000L))));
+    @DisplayName("Ist ungewiss, ob gebucht ist, sagt der Bescheid das - ein zweiter Versuch kostete noch eine Insel")
+    void ungewiss() {
+        Zugattrappe zug = new Zugattrappe(new Speicherzug());
+        zug.wirdUngewiss();
 
-        Wolkenbuch.Entscheid entscheid = teuer.nehmen(WELT, anna, 1);
-
-        assertEquals(Wolkenbuch.Bescheid.GESTOERT, entscheid.bescheid());
-        assertEquals(1_000_000L, kasse.guthaben(anna),
-                "ohne Gegenbuchung zahlte er 5.000 Mark fuer nichts");
+        assertEquals(Wolkenbuch.Bescheid.UNGEWISS, new Wolkenbuch(Wolkengrenze.wolkenwerder(),
+                lager, kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE), zug)
+                .nehmen(WELT, anna, 1).bescheid());
     }
 
     // ===================================================== Bauen
@@ -376,7 +369,7 @@ class WolkenbuchTest {
     void mitbauerGestoert() {
         Wolkenbuch stumm = new Wolkenbuch(Wolkengrenze.wolkenwerder(),
                 new WerfendesLager(), kasse,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE));
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
 
         assertEquals(Wolkenbuch.Mitbescheid.GESTOERT,
                 stumm.mitbauerHinzufuegen(WELT, anna, 0, 0, bert).bescheid());
@@ -389,7 +382,7 @@ class WolkenbuchTest {
     void ohneGrenze() {
         assertThrows(IllegalArgumentException.class,
                 () -> new Wolkenbuch(null, lager, kasse,
-                        new Wirtschaftsstand(Wirtschaftswerte.VORGABE)));
+                        new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug()));
     }
 
     /** Ein Lager, das bei JEDER Frage wirft - fuer den Ausfallzweig. */
@@ -408,16 +401,6 @@ class WolkenbuchTest {
         @Override
         public List<Parzelle> besitzIn(String welt, Art art) {
             throw new IllegalStateException("Ablage stumm");
-        }
-    }
-
-    /** Ein Lager, das LESEN kann und beim Schreiben wirft - fuer die Gegenbuchung. */
-    private static final class NachDemLesenWerfendesLager extends Lagerattrappe {
-
-        @Override
-        public Parzelle wolkeAnlegen(String welt, int feldX, int feldZ, UUID eigentuemer,
-                                     long preis) {
-            throw new IllegalStateException("Feld schon vergeben");
         }
     }
 }

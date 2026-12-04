@@ -55,7 +55,9 @@ public final class Wolkenbuch {
         /** Das Geld reicht nicht. Ab Werk kostet eine Insel nichts, also nie. */
         ZU_WENIG_MARK,
         /** Die Ablage hat nicht geantwortet. Nichts ist passiert, auch nicht am Konto. */
-        GESTOERT
+        GESTOERT,
+        /** Ob gebucht ist, weiss niemand. Geld und Ergebnis gehen zusammen. */
+        UNGEWISS
     }
 
     /**
@@ -86,6 +88,8 @@ public final class Wolkenbuch {
     private final BesitzLager lager;
     private final Kasse kasse;
 
+    private final Zug zug;
+
     /**
      * Woher Preis und Obergrenze kommen.
      *
@@ -96,7 +100,7 @@ public final class Wolkenbuch {
     private final Wirtschaftsstand wirtschaft;
 
     public Wolkenbuch(Wolkengrenze grenze, BesitzLager lager, Kasse kasse,
-                      Wirtschaftsstand wirtschaft) {
+                      Wirtschaftsstand wirtschaft, Zug zug) {
         if (grenze == null) {
             throw new IllegalArgumentException("Ohne Wolkengrenze gibt es keine Welt, in"
                     + " der eine Insel liegen koennte");
@@ -109,6 +113,7 @@ public final class Wolkenbuch {
         this.lager = lager;
         this.kasse = kasse;
         this.wirtschaft = wirtschaft;
+        this.zug = zug;
     }
 
     /** Wie weit Wolkenwerder reicht. */
@@ -176,23 +181,15 @@ public final class Wolkenbuch {
             int feldX = feld.get()[0];
             int feldZ = feld.get()[1];
             long preis = preis();
-            if (!kasse.abbuchen(spieler, preis, Buchungsgrund.WOLKE_GENOMMEN)) {
-                return Entscheid.nein(Bescheid.ZU_WENIG_MARK, preis);
-            }
-            try {
-                return new Entscheid(Bescheid.ERTEILT, preis, Optional.of(
-                        lager.wolkeAnlegen(welt, feldX, feldZ, spieler, preis)));
-            } catch (RuntimeException fehler) {
-                // Das Geld ist weg, die Insel nicht gekommen - also zurueck damit. Der
-                // Fall ist hier naeher als bei den Meerinseln: Zwei Spieler, die im
-                // selben Augenblick tippen, bekommen aus der Ringsuche DASSELBE Feld,
-                // und sie stehen dafuer nicht einmal am selben Ort. Den zweiten laesst
-                // der eindeutige Schluessel auflaufen.
-                kasse.gutschreiben(spieler, preis, Buchungsgrund.WOLKE_ERSTATTET);
-                return Entscheid.nein(Bescheid.GESTOERT, preis);
-            }
+            return zug.fuehreAus(() ->
+                    kasse.abbuchen(spieler, preis, Buchungsgrund.WOLKE_GENOMMEN)
+                            ? new Entscheid(Bescheid.ERTEILT, preis, Optional.of(
+                                    lager.wolkeAnlegen(welt, feldX, feldZ, spieler, preis)))
+                            : Entscheid.nein(Bescheid.ZU_WENIG_MARK, preis));
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.nein(Bescheid.UNGEWISS);
         } catch (RuntimeException fehler) {
-            // VOR der Abbuchung: Hier ist nichts passiert, auch nicht an der Kasse.
+            // Es ist nichts passiert, auch nicht an der Kasse.
             return Entscheid.nein(Bescheid.GESTOERT);
         }
     }
