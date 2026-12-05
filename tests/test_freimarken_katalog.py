@@ -140,7 +140,7 @@ def test_jeder_muenzhauspreis_steht_unter_bestandsschutz(felder):
 
 
 # Die Zeilen eines Kosmetikpostens, die kein Merkmal sind - alles andere beschreibt die Ware.
-KEIN_MERKMAL = ("art", "preis", "bedingungen")
+KEIN_MERKMAL = ("art", "preis", "bedingungen", "nur-belohnung")
 
 
 def _postenzeilen(felder: dict) -> list[str]:

@@ -87,6 +87,16 @@ permissions:
   freimarken.termine.preis:
     description: Bei einem Termin Preise in Mark auszahlen
     default: op
+  # Die Fundstuecke in Altfurt (/funde) [05.12.2026]. Den eigenen Stand sieht JEDER - er
+  # nennt nur Zahlen und keinen Ort. Die Liste mit Koordinaten und das Zuruecksetzen sind
+  # ein eigenes Recht: Die Liste verriete jedes Versteck, und nach dem Zuruecksetzen zahlt
+  # jeder Fund erneut.
+  freimarken.funde:
+    description: Den eigenen Stand der Fundstuecke ansehen
+    default: true
+  freimarken.funde.verwalten:
+    description: Alle Fundstuecke mit Ort auflisten und die Funde eines Spielers zuruecksetzen
+    default: op
   # Den eigenen Rang nachsehen: /rang und /rang leiter [20.11.2026]. Fuer JEDEN -
   # darum default true. Ohne diese Anmeldung antwortet Bukkit mit der Vorgabe OP, und
   # der Befehl waere fuer einen gewoehnlichen Spieler verborgen UND verwehrt, waehrend

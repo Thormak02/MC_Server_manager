@@ -218,21 +218,33 @@ final class Kosmetikliste {
                 jeArt.add(art.schluessel() + " " + zahl);
             }
         }
-        Kosmetikposten billigster = werte.posten().get(0);
-        Kosmetikposten teuerster = werte.posten().get(0);
+        // Die Preisspanne nur ueber das, was VERKAUFT wird: Ein Posten nur als Belohnung
+        // hat keinen Preis, und eine "0" als billigster zeigte eine Ware, die es nicht gibt.
+        List<String> belohnungen = new ArrayList<>();
+        Kosmetikposten billigster = null;
+        Kosmetikposten teuerster = null;
         for (Kosmetikposten eines : werte.posten()) {
-            if (eines.preis() < billigster.preis()) {
+            if (eines.nurBelohnung()) {
+                belohnungen.add(eines.schluessel());
+                continue;
+            }
+            if (billigster == null || eines.preis() < billigster.preis()) {
                 billigster = eines;
             }
-            if (eines.preis() > teuerster.preis()) {
+            if (teuerster == null || eines.preis() > teuerster.preis()) {
                 teuerster = eines;
             }
         }
-        return "Kosmetik: " + werte.posten().size() + " Posten (je Art: "
-                + String.join(", ", jeArt) + ") von "
-                + Muenzliste.preisText(billigster.preis(), kurs) + " bis "
+        String kopf = "Kosmetik: " + werte.posten().size() + " Posten (je Art: "
+                + String.join(", ", jeArt) + ")";
+        String nurBelohnung = belohnungen.isEmpty() ? ""
+                : " Nur als Belohnung: " + String.join(", ", belohnungen) + ".";
+        if (billigster == null) {
+            return kopf + ", keiner davon zu kaufen." + nurBelohnung;
+        }
+        return kopf + " von " + Muenzliste.preisText(billigster.preis(), kurs) + " bis "
                 + Muenzliste.preisText(teuerster.preis(), kurs) + "; der teuerste ist "
-                + teuerster.schluessel() + ".";
+                + teuerster.schluessel() + "." + nurBelohnung;
     }
 
     /**
@@ -407,21 +419,52 @@ final class Kosmetikliste {
                 return null;
             }
         }
-        Long preis = Muenzliste.preis(eintrag, pfad, klagen);
-        if (preis == null) {
-            return null;
-        }
-        Map<Bedingungsart, Long> bedingungen = Muenzliste.bedingungen(eintrag, pfad, klagen);
-        if (bedingungen == null) {
+        boolean nurBelohnung;
+        try {
+            nurBelohnung = schalter(eintrag, Kosmetikwerte.SCHLUESSEL_NUR_BELOHNUNG);
+        } catch (IllegalArgumentException unbrauchbar) {
+            klagen.add(pfad + "." + unbrauchbar.getMessage() + folge);
             return null;
         }
         Kosmetikposten posten;
-        try {
-            posten = new Kosmetikposten(name, art.get(), preis, bedingungen,
-                    merkmal(eintrag, art.get()));
-        } catch (IllegalArgumentException unbrauchbar) {
-            klagen.add(pfad + ": " + unbrauchbar.getMessage() + folge);
-            return null;
+        if (nurBelohnung) {
+            // NUR ALS BELOHNUNG [05.12.2026]: Preis und Bedingungen wirkten nie, denn
+            // verkauft wird er nicht. Wer sie trotzdem eintraegt, glaubt an einen Verkauf,
+            // den es nicht gibt - das ist eine Klage wie bei jedem Schluessel, der nie
+            // wirkt.
+            for (String nieWirksam : List.of(Kosmetikwerte.SCHLUESSEL_PREIS,
+                    Kosmetikwerte.SCHLUESSEL_BEDINGUNGEN)) {
+                if (eintrag.contains(nieWirksam, true)) {
+                    klagen.add(pfad + "." + nieWirksam + " wirkt nie: Mit "
+                            + Kosmetikwerte.SCHLUESSEL_NUR_BELOHNUNG + ": true wird der"
+                            + " Posten nicht verkauft. Nimm die Zeile heraus." + folge);
+                    return null;
+                }
+            }
+            try {
+                posten = Kosmetikposten.nurAlsBelohnung(name, art.get(),
+                        merkmal(eintrag, art.get()));
+            } catch (IllegalArgumentException unbrauchbar) {
+                klagen.add(pfad + ": " + unbrauchbar.getMessage() + folge);
+                return null;
+            }
+        } else {
+            Long preis = Muenzliste.preis(eintrag, pfad, klagen);
+            if (preis == null) {
+                return null;
+            }
+            Map<Bedingungsart, Long> bedingungen = Muenzliste.bedingungen(eintrag, pfad,
+                    klagen);
+            if (bedingungen == null) {
+                return null;
+            }
+            try {
+                posten = new Kosmetikposten(name, art.get(), preis, bedingungen,
+                        merkmal(eintrag, art.get()));
+            } catch (IllegalArgumentException unbrauchbar) {
+                klagen.add(pfad + ": " + unbrauchbar.getMessage() + folge);
+                return null;
+            }
         }
         String warum = imSpielUnbrauchbar(posten.merkmal());
         if (warum != null) {
@@ -461,7 +504,8 @@ final class Kosmetikliste {
     /** Welche Schluessel ein Posten dieser Art tragen darf - in der Reihenfolge der Datei. */
     static List<String> erlaubteSchluessel(Kosmetikart art) {
         List<String> erlaubt = new ArrayList<>(List.of(Kosmetikwerte.SCHLUESSEL_ART,
-                Kosmetikwerte.SCHLUESSEL_PREIS, Kosmetikwerte.SCHLUESSEL_BEDINGUNGEN));
+                Kosmetikwerte.SCHLUESSEL_PREIS, Kosmetikwerte.SCHLUESSEL_BEDINGUNGEN,
+                Kosmetikwerte.SCHLUESSEL_NUR_BELOHNUNG));
         erlaubt.addAll(switch (art) {
             case TITEL -> List.of();
             case NAMENSFARBE, CHATFARBE, KARTENFARBE -> List.of(Kosmetikwerte.SCHLUESSEL_FARBE);

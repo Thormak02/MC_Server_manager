@@ -1144,6 +1144,64 @@ rundgang:
   stationen: {}
 
 
+# DIE FUNDSTUECKE IN ALTFURT - Eier, Glocken, Turmspitzen [05.12.2026].
+#
+# Ein Fundstueck ist ein BLOCK, den man mit der rechten Maustaste anklickt (art: klick),
+#   oder ein ORT, den man erreichen muss (art: ort). Jedes zahlt EINMAL je Spieler, nach
+#   seiner Stufe; wer ALLE gefunden hat, bekommt die Belohnung unter alle: einmal dazu.
+#   Der Klick veraendert den Block nicht: Eine Kerze geht nicht aus, ein Notenblock
+#   klingt nicht, ein Ei wird nicht zertreten.
+#
+# DIE STELLEN TRAEGT DIE BAUSEITE EIN (funde.json ueber einmessen.js). Ab Werk steht hier
+#   keine: Die Fundstuecke liegen in gebauten Haeusern. Je Stelle ein Block:
+#
+#     stellen:
+#       brunnenei: { art: klick, stufe: leicht, bereich: stadt, block: [23, -57, 0], titel: "Ein Ei im Brunnen" }
+#       kirchturm: { art: ort, stufe: schwer, bereich: stadt, von: [55, 60, -60], bis: [61, 66, -54], titel: "Ueber den Daechern" }
+#
+#   DER NAME LINKS IST DER SCHLUESSEL der Funde in der Datenbank und bleibt fuer immer
+#     gleich: klein, ohne Umlaute, hoechstens 32 Zeichen. Umbenannt waere die Stelle fuer
+#     jeden, der sie hatte, neu - und zahlte ein zweites Mal.
+#   stufe: leicht, mittel oder schwer. bereich: stadt oder umland - nur fuer /funde.
+#   titel: die Ueberschrift der Fundmeldung, hoechstens 30 Zeichen, Umlaute erlaubt.
+#   block (Klick) oder von und bis (Ort, beide Ecken eingeschlossen, hoechstens 32x32x32
+#     Bloecke): drei ganze Zahlen in der Welt unter welt:.
+#   Ein Eintrag, der nicht taugt, faellt GANZ weg - mit einer Klage im Startprotokoll.
+#     Zwei Klicks auf demselben Block und zwei Orte, die sich Bloecke teilen, fallen
+#     BEIDE weg.
+#
+# BELOHNUNGEN: mark ist eine ganze Zahl von 0 bis 1000000. kosmetik darf fehlen; steht sie
+#   da, ist sie der Schluessel eines Postens unter muenzhaus.kosmetik.posten, der einem
+#   SPIELER gehoert (titel, namensfarbe, chatfarbe, laufspur oder feuerwerk) - ein
+#   Posten mit nur-belohnung: true oder ein gewoehnlicher, der auch verkauft wird. Der
+#   Fund schaltet ihn frei, ohne Goldmark; anlegen tut der Spieler ihn selbst.
+#   Ein Schluessel, den es dort nicht gibt, faellt mit einer Klage weg - die Mark bleiben.
+#
+# /funde zeigt jedem seinen Stand ohne Orte. /funde liste (alle Stellen mit Koordinaten)
+#   und /funde zuruecksetzen (danach zahlt jeder Fund erneut) brauchen das Recht
+#   freimarken.funde.verwalten.
+#
+# NUR BEIM START GELESEN, Belohnungen eingeschlossen: Die Stellen sind ORTE, und ein
+#   Abschnitt, der nur zur Haelfte neuladbar waere, wirkte nur zur Haelfte.
+fundstuecke:
+  # Die Welt der Fundstuecke. Sie muss im Abschnitt welten: stehen, sonst gilt keines.
+  welt: altfurt
+
+  # Je Stufe die Belohnung.
+  stufen:
+    leicht: { mark: 250 }
+    mittel: { mark: 750 }
+    schwer: { mark: 2000, kosmetik: "titel-spurensucher" }
+
+  # Wer ALLE gefunden hat - einmal.
+  alle:
+    mark: 5000
+    kosmetik: "titel-entdecker"
+
+  # Je Stelle ein Block - ab Werk keiner, siehe oben.
+  stellen: {}
+
+
 muenzhaus:
   # Ob ueberhaupt verkauft wird. Aus heisst: Kontostand und Verlauf der Goldmark bleiben
   # zu sehen, gekauft wird nichts. Dasselbe gilt fuer einen leeren Katalog - aber die
@@ -1223,6 +1281,10 @@ muenzhaus:
     #   preis:        in GOLDMARK, von 0 bis 1000000, wie beim Katalog. Eine 0 heisst
     #                 gratis.
     #   bedingungen:  darf fehlen; dieselben Arten wie beim Katalog, gemessen am Kaeufer.
+    #   nur-belohnung: darf fehlen. true heisst: Diesen Posten gibt es NUR ALS BELOHNUNG,
+    #                 etwa fuer ein Fundstueck. Er steht in keiner Kaufliste, ein Kaufversuch
+    #                 wird abgelehnt, und wer ihn besitzt, legt ihn an wie jeden anderen.
+    #                 Dann OHNE preis und OHNE bedingungen - sie wirkten nie.
     # Und je Art:
     #   titel:        nichts weiter. Der TITEL ist der Name des Postens in der sprache.yml
     #                 unter muenzhaus.posten.<name>.
@@ -1261,6 +1323,17 @@ muenzhaus:
       titel-wanderer:
         art: titel
         preis: 2
+
+      # Die zwei Titel der FUNDSTUECKE (fundstuecke: weiter oben): ein schwerer Fund
+      # schaltet titel-spurensucher frei, alle gefunden titel-entdecker. NUR ALS
+      # BELOHNUNG - zu finden, nicht zu kaufen.
+      titel-spurensucher:
+        art: titel
+        nur-belohnung: true
+
+      titel-entdecker:
+        art: titel
+        nur-belohnung: true
 
       namensfarbe-gold:
         art: namensfarbe

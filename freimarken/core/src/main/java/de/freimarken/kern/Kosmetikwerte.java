@@ -49,6 +49,12 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
     /** Je Posten: die Bedingungen, gemessen am Zahler - an das Wort des Katalogs gebunden. */
     public static final String SCHLUESSEL_BEDINGUNGEN = Muenzwerte.SCHLUESSEL_BEDINGUNGEN;
 
+    /**
+     * Die Kennung eines Postens, den es NUR ALS BELOHNUNG gibt - etwa fuer ein Fundstueck.
+     * Mit {@code true} traegt der Posten weder Preis noch Bedingung.
+     */
+    public static final String SCHLUESSEL_NUR_BELOHNUNG = "nur-belohnung";
+
     /** Namensfarbe, Chatfarbe, Kartenfarbe und die Farbe einer Laufspur. */
     public static final String SCHLUESSEL_FARBE = "farbe";
 
@@ -286,6 +292,14 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
                     Map.of(Bedingungsart.TAETIGE_STUNDEN, 10L), new Kosmetikposten.Titel()),
             new Kosmetikposten("titel-wanderer", Kosmetikart.TITEL, 2L, Map.of(),
                     new Kosmetikposten.Titel()),
+            // Die zwei Titel der FUNDSTUECKE [05.12.2026]: freigeschaltet von einem schweren
+            // Fund und von "alle gefunden" (Fundwerte.VORGABE). NUR ALS BELOHNUNG - sie
+            // stehen in keiner Kaufliste, und ein Kaufversuch wird abgelehnt [Entscheidung
+            // des Bauherrn: reine Belohnungen, nicht kaeuflich].
+            Kosmetikposten.nurAlsBelohnung("titel-spurensucher", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-entdecker", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
             new Kosmetikposten("namensfarbe-gold", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
                     new Kosmetikposten.Namensfarbe("gold")),
             new Kosmetikposten("namensfarbe-aqua", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
@@ -353,6 +367,20 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Die Schluessel der Posten, die das Muenzhaus VERKAUFT - fuer den Vorschlag beim
+     * Kaufen. Ein Posten nur als Belohnung steht in keiner Kaufliste.
+     */
+    public List<String> kaeuflicheSchluessel() {
+        List<String> namen = new ArrayList<>();
+        for (Kosmetikposten eines : posten) {
+            if (eines.kaeuflich()) {
+                namen.add(eines.schluessel());
+            }
+        }
+        return List.copyOf(namen);
     }
 
     /** Alle Postenschluessel in der Reihenfolge der Datei - fuer Vorschlag und Bericht. */

@@ -73,6 +73,9 @@ class HilfeBefehlTest {
                         "&#e3c57e/lotterie&#6e7a82 - &#a5b4bfEin Los ziehen - das erste am Tag ist gratis",
                         "&#e3c57e/wettbewerb&#6e7a82 - &#a5b4bfDer Angelwettbewerb - Stand, Rangliste, anmelden",
                         "&#e3c57e/termine&#6e7a82 - &#a5b4bfWas der Server plant - ansehen und anmelden",
+                        // 05.12.2026: /funde haengt an freimarken.funde (default true)
+                        // und nicht an JEDER - wie /rang.
+                        "&#e3c57e/funde&#6e7a82 - &#a5b4bfDeine Fundstuecke in Altfurt - wie viele du schon hast",
                         "&#edf1f3Der Bund",
                         "&#e3c57e/menu&#6e7a82 - &#a5b4bfDas Hauptmenue - jeder Befehl mit "
                                 + "einem Klick",
@@ -247,7 +250,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(42, ALLES.size());
+        assertEquals(43, ALLES.size());
     }
 
     @Test

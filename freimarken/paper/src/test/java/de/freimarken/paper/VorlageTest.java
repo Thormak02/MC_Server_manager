@@ -356,7 +356,7 @@ class VorlageTest {
                 "HandelSatz",
                 // Plan 15 Zeile 18a: die Kosmetik im Muenzhaus - ein eigener Bereich unter
                 // dem Befehl /mark muenzhaus, weil sie Besitz ist und kein Gegenstand.
-                "KosmetikSatz"));
+                "KosmetikSatz", "FundSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));
@@ -969,6 +969,13 @@ class VorlageTest {
             // Die Klage ueber eine unbrauchbare Ladengebuehr - sie geht in den
             // Startbericht, also an den Betreiber [Teil E6].
             "Freistadtliste.java -> \" Mark - verworfen. Eine 0 ist\"",
+            // Die Fundstuecke [05.12.2026]: Klagen und Rechenprobe des Lesers und die
+            // Protokollzeile eines Fundes - alle an den Betreiber, nie an einen Spieler.
+            // Die Fundmeldung selbst holt ihren Betrag ueber waehrung.betrag.
+            "Fundliste.java -> \" Mark.\"",
+            "Fundliste.java -> \" Mark\"",
+            "Fundwache.java -> \" Mark\"",
+            "Fundwache.java -> \" Mark\"",
             // Die Rechenprobe des direkten Handels - Startbericht, also der Betreiber.
             "Handelsliste.java -> \"Direkter Handel: Von 1.000 Mark bleiben dem, der"
                     + " sie bekommt, \"",

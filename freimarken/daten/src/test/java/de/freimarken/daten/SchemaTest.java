@@ -111,6 +111,7 @@ class SchemaTest {
         1495657902, // Schritt 54 - Tabelle wirtschaft_woche
         1551032013, // Schritt 55 - Tabelle wirtschaft_gruppe
         -1879198338, // Schritt 56 - Tabelle wirtschaft_preis
+        -837506674, // Schritt 57 - Tabelle fundstuecke [05.12.2026]
     };
 
     private static String datenbanktext() {

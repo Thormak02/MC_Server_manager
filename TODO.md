@@ -440,3 +440,6 @@ citibuild: wenn server neustart oder offline warte raum mit automatischen reconn
 
 
 ~~die KI soll auch zugriff auf die ordnerstruktur, die datein und logs haben. allerdings nur innerhalb des managers, nicht darüber hinaus, allerdings muss hierbei die sicherheit beachtet werden, dass nutzer zb. keine schadsoftware einführen können oder informationen erhalten können, die sie nicht erhalten dürfen~~
+
+
+von lobby auf server joinen ist noch etwas buggy, zb. lobby chat artefakt, später dazu mehr

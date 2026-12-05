@@ -99,6 +99,9 @@ final class Kosmetiktext {
             // Katalogposten falsch.
             case UNBEKANNT -> sprache.bau(KosmetikSatz.UNBEKANNT, 1L,
                     Einsatz.von("posten", getippt));
+            // [05.12.2026] Eine Belohnung wird nicht verkauft - auch nicht an ihren Besitzer.
+            case NUR_BELOHNUNG -> sprache.bau(KosmetikSatz.NUR_BELOHNUNG, 1L,
+                    Einsatz.von("name", name(sprache, posten(entscheid))));
             case KEINE_STADT -> sprache.bau(KosmetikSatz.KEINE_STADT, 1L,
                     Einsatz.von("name", name(sprache, posten(entscheid))));
             case FREMDE_STADT -> sprache.bau(KosmetikSatz.FREMDE_STADT, 1L,
@@ -212,7 +215,9 @@ final class Kosmetiktext {
             return KosmetikSatz.ZEILE_ANGELEGT;
         }
         if (zeile.anlegbar()) {
-            return KosmetikSatz.ZEILE_BESITZ;
+            // Eine Belohnung ist nicht "gekauft" - sie steht als gefunden da [05.12.2026].
+            return zeile.posten().nurBelohnung() ? KosmetikSatz.ZEILE_BELOHNUNG
+                    : KosmetikSatz.ZEILE_BESITZ;
         }
         if (zeile.besessen()) {
             return KosmetikSatz.ZEILE_ALTE_ART;

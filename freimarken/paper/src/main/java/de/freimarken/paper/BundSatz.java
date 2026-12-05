@@ -125,6 +125,12 @@ enum BundSatz implements Satz {
      */
     BEFEHL_PORTAL("befehl.beschreibung.portal", Art.WORT),
 
+    /**
+     * {@code /funde} - der eigene Stand der Fundstuecke in Altfurt [05.12.2026]. Fuer
+     * jeden, und darum auch in {@code /hilfe}.
+     */
+    BEFEHL_FUNDE("befehl.beschreibung.funde", Art.WORT),
+
     // --- Das nackte /freimarken: vier oder fuenf Chatzeilen -----------------
     STAND_KOPF("stand.kopf", Art.SATZ),
     STAND_VERSION("stand.version", Art.SATZ, "version", "java", "minecraft"),

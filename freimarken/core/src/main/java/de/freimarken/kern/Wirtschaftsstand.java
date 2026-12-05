@@ -526,6 +526,8 @@ public final class Wirtschaftsstand {
                         vorher.get().preis(), posten.preis());
                 nenneTabelle(geaendert, wurzel + "." + Kosmetikwerte.SCHLUESSEL_BEDINGUNGEN,
                         vorher.get().bedingungen(), posten.bedingungen());
+                nenneJaNein(geaendert, wurzel + "." + Kosmetikwerte.SCHLUESSEL_NUR_BELOHNUNG,
+                        vorher.get().nurBelohnung(), posten.nurBelohnung());
                 nenneWort(geaendert, wurzel, vorher.get().merkmal().text(),
                         posten.merkmal().text());
             }

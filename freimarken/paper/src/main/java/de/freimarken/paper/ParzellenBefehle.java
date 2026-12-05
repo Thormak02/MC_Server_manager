@@ -397,12 +397,16 @@ final class ParzellenBefehle {
      *
      * <p>Gefragt wird {@code muenzhaus.werte()}, also der laufende Stand - damit wirkt
      * {@code /freimarken neuladen} auch auf die Vervollstaendigung.
+     *
+     * <p>Ohne die Posten NUR ALS BELOHNUNG [05.12.2026]: Sie werden nicht verkauft, und ein
+     * Vorschlag, der in einer Absage endet, ist Laerm.
      */
     private RequiredArgumentBuilder<CommandSourceStack, String> postenName() {
         return Commands.argument("posten", StringArgumentType.word())
                 .suggests((zusammenhang, bauer) -> {
                     muenzhaus.werte().schluessel().forEach(bauer::suggest);
-                    muenzhaus.werte().kosmetik().schluessel().forEach(bauer::suggest);
+                    muenzhaus.werte().kosmetik().kaeuflicheSchluessel()
+                            .forEach(bauer::suggest);
                     return bauer.buildFuture();
                 });
     }

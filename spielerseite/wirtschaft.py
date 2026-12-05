@@ -35,7 +35,7 @@ PREISTAGE = 7
 # (test_kalender hält beide zusammen).
 GRUPPEN = {
     "arbeit": "Berufe",
-    "bonus": "Tagesbonus",
+    "bonus": "Tagesbonus und Fundstücke",
     "bundesmarkt": "Verkauf an den Bundesmarkt",
     "handel": "Einkauf beim Bund und Gebühren",
     "boden": "Parzellen, Städte und Inseln",

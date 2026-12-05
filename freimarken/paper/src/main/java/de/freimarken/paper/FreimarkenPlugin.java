@@ -9,6 +9,7 @@ import de.freimarken.daten.MariaVerknuepfungen;
 import de.freimarken.daten.MariaFreischaltungen;
 import de.freimarken.daten.MariaKosmetik;
 import de.freimarken.daten.MariaRundgang;
+import de.freimarken.daten.MariaFunde;
 import de.freimarken.daten.MariaBerufe;
 import de.freimarken.daten.Kassentabellen;
 import de.freimarken.daten.MariaRaenge;
@@ -36,6 +37,9 @@ import de.freimarken.kern.Anmeldung;
 import de.freimarken.kern.Handelskasse;
 import de.freimarken.kern.Rundgang;
 import de.freimarken.kern.Rundgangsablage;
+import de.freimarken.kern.Fundablage;
+import de.freimarken.kern.Fundbuch;
+import de.freimarken.kern.SpeicherFunde;
 import de.freimarken.kern.Richtung;
 import de.freimarken.kern.Rundgangsverzeichnis;
 import de.freimarken.kern.Stadtplan;
@@ -694,6 +698,23 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private String weltschluessel(String name) {
         return new NamespacedKey(this, name).asString();
     }
+
+    /**
+     * Eine Welt dieses Plugins nach ihrem kurzen Namen aus der config.yml ({@code altfurt}).
+     *
+     * <p>NICHT {@code getServer().getWorld(name)}: Die Welten entstehen mit
+     * {@code WorldCreator.ofKey}, und ihr {@code getName()} traegt den Namensraum als
+     * Ordnerpfad - die Suche nach dem kurzen Wort findet darum nichts. Gemessen am
+     * 05.12.2026 auf dem Probeserver: Rundgang und Fundstuecke hatten so keine Welt,
+     * und keine Wache hoerte zu. Gesucht wird ueber denselben Schluessel wie bei
+     * {@link #weltschluessel}.
+     */
+    private org.bukkit.World eigeneWelt(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        return getServer().getWorld(new NamespacedKey(this, name));
+    }
     private Berufsablage berufsablage;
 
     /**
@@ -996,6 +1017,18 @@ public final class FreimarkenPlugin extends JavaPlugin {
 
     /** Die Welt, in der die Stationen liegen - leer, solange es keine gibt. */
     private String rundgangswelt = "";
+
+    /** Wo die Funde der Fundstuecke liegen [05.12.2026] - je Spieler und Stelle eine Zeile. */
+    private Fundablage fundablage;
+
+    /**
+     * Die Fundstuecke in Altfurt - NUR BEIM START gelesen, Stellen und Belohnungen.
+     * Ab Werk ohne Stellen: Die Bauseite traegt sie ein.
+     */
+    private Fundliste.Ergebnis fundliste;
+
+    /** Das Fundbuch - die EINE Stelle, die einen Fund eintraegt und belohnt. */
+    private Fundbuch fundbuch;
 
     /**
      * Die Wache, die aus dem abgelegten Rang Rechte macht.
@@ -1429,6 +1462,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
         stationen.bericht().forEach(getLogger()::info);
         rundgangswelt = stationen.welt();
         rundgangsstationen = stationen.verzeichnis();
+        // DIE FUNDSTUECKE [05.12.2026]: hier, aus demselben Grund wie der Rundgang -
+        // dieselben Kanten, dieselbe Welt. Dazu die Kosmetik: Jede Kosmetik einer
+        // Belohnung wird gegen sie geprueft, und eine fehlende ist eine Klage beim Start
+        // statt eines stummen Nichts beim ersten schweren Fund.
+        fundliste = Fundliste.ausKonfiguration(getConfig(), kanten,
+                wirtschaft.werte().muenzhaus().kosmetik());
+        fundliste.klagen().forEach(getLogger()::severe);
+        fundliste.bericht().forEach(getLogger()::info);
         // DIE PLATZHALTERBAUTEN [Plan 2.1]: hier und nicht an einer eigenen Stelle, aus
         // demselben Grund wie der Rundgang - dieselben Kanten, dieselbe Welt. Dazu
         // bekommt dieser Leser die Quader aller TORE: Ein Bau wird GESETZT, und einer
@@ -2302,9 +2343,28 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // bliebe leer, niemand saehe eine Station, und eine Rangstufe, die ihn verlangt,
         // waere unerreichbar. Tafel 31dk haelt sie.
         Rundgangswache rundgangswache = new Rundgangswache(rundgang,
-                getServer().getWorld(rundgangswelt), sprache);
+                eigeneWelt(rundgangswelt), sprache);
         if (rundgangswache.hatStationen()) {
             getServer().getPluginManager().registerEvents(rundgangswache, this);
+        }
+        // DIE FUNDSTUECKE [05.12.2026]: das Buch immer - /funde fragt es auch ohne
+        // Stellen -, die Wache nur bei vorhandenen Stellen, wie beim Rundgang. Die
+        // Kosmetik wird beim GEBRAUCH gefragt, denn sie ist neuladbar.
+        //
+        // OHNE DIESE ZEILEN findet niemand etwas: Die Stellen stuenden im Verzeichnis,
+        // und kein Klick und kein Schritt kaeme beim Fundbuch an.
+        fundbuch = new Fundbuch(fundablage, fundliste.verzeichnis(), fundliste.werte(),
+                kasse, kosmetikablage, () -> wirtschaft.werte().muenzhaus().kosmetik(), zug,
+                uhr);
+        Fundwache fundwache = new Fundwache(fundbuch,
+                eigeneWelt(fundliste.welt()), sprache, Fundwache::spieleEffekt,
+                getLogger());
+        if (fundwache.hatStellen()) {
+            getServer().getPluginManager().registerEvents(fundwache, this);
+        } else if (!fundliste.verzeichnis().leer()) {
+            getLogger().severe("Fundstuecke: " + fundliste.verzeichnis().anzahl()
+                    + " Stellen eingetragen, aber die Welt \"" + fundliste.welt()
+                    + "\" ist nicht geladen - keines ist zu finden.");
         }
         // Die Rangwache [Schritt 12 Teil C/D]. OHNE DIESE ZWEI ZEILEN ist die ganze
         // Leiter unsichtbar wirkungslos: Teil A rechnet, Teil B liest, Teil C legt
@@ -2781,11 +2841,16 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // einmal gehen kann. Wer den Rundgang als Rangbedingung gesetzt hat, sollte
             // es trotzdem wissen - ohne Datenbank steigt dann niemand dauerhaft auf.
             rundgangsablage = new SpeicherRundgang();
+            // Die Fundstuecke [05.12.2026] - fluechtig, und das kostet Geld: Nach einem
+            // Neustart zahlt jeder Fund noch einmal. Die Warnung darunter sagt es.
+            fundablage = new SpeicherFunde();
             // Dieselbe Bauart wie bei den Shops: derselbe Zwischenspeicher, nur mit
             // einer anderen Wahrheit darunter.
             wolkenstaende = new ZwischenspeicherWolken(new SpeicherWolken());
             getLogger().warning("Keine Datenbank eingetragen: Parzellen, Guthaben und das"
                     + " Abholfach gelten nur bis zum naechsten Neustart.");
+            getLogger().warning("Und die FUNDSTUECKE: Wer was gefunden hat, liegt nur im"
+                    + " Speicher - nach einem Neustart zahlt jeder Fund noch einmal.");
             getLogger().warning("Und die MELDUNGEN: Ein Neustart wirft jede offene"
                     + " Meldung weg. Der Melder hat gemeldet, nichts geschah, und er"
                     + " meldet nicht wieder - das ist der Zustand, gegen den das"
@@ -2934,6 +2999,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // KEIN Zwischenspeicher: eine Abfrage auf den Hauptschluessel, und nur
             // solange der Spieler in einem Stationsbereich steht.
             rundgangsablage = new MariaRundgang(datenbank);
+            // KEIN Zwischenspeicher, wie beim Rundgang: Der Eintrag ist der Riegel gegen
+            // die zweite Belohnung, und er gehoert in denselben Zug wie die Buchung.
+            fundablage = new MariaFunde(datenbank);
             // VOLLSTAENDIG und ohne Verfall, wie die Grundstuecke - und mit einer
             // Obergrenze aus der Weltgeometrie: hoechstens 1443 Inseln. Die Rechnung
             // steht an ZwischenspeicherWolken. Gefuellt wird in richteWolkenEin.
@@ -3067,6 +3135,17 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         ? java.util.Map.of()
                         : aufstiegslauf.messeFuer(wer, gebraucht)),
                 sprache, getLogger());
+    }
+
+    /**
+     * Baut den Befehlsbaum von {@code /funde} - im Ereignis, nicht im onEnable.
+     *
+     * <p>Die Namenssuche findet auch einen lange Abwesenden: Zuruecksetzen ist eine
+     * Verwaltungstat, und gemeint ist oft genau der, der gerade nicht da ist.
+     */
+    private FundBefehle fundBefehle() {
+        return new FundBefehle(fundbuch, sprache, Spielername::kennungAuchAbwesend,
+                getLogger());
     }
 
     /**
@@ -3435,6 +3514,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 angemeldet.addAll(verzeichnis.register(wettbewerbBefehle.wettbewerb(),
                         sprache.wort(BundSatz.BEFEHL_WETTBEWERB, Einsatz.keine()),
                         List.of("contest")));
+            }
+            // /funde [05.12.2026] mit /eastereggs als zweitem Namen - dieselbe Linie wie
+            // lottery und contest: So heissen Fundstuecke auf jedem englischsprachigen
+            // Server. Die Pruefung auf null faengt den abgebrochenen Start, wie bei /team.
+            if (fundbuch != null) {
+                angemeldet.addAll(verzeichnis.register(fundBefehle().funde(),
+                        sprache.wort(BundSatz.BEFEHL_FUNDE, Einsatz.keine()),
+                        List.of("eastereggs")));
             }
             angemeldet.addAll(verzeichnis.register(terminBefehle.termine(),
                     sprache.wort(BundSatz.BEFEHL_TERMINE, Einsatz.keine()),

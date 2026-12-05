@@ -248,6 +248,8 @@ mark:
       wettbewerb-preis: "Preis aus dem Angelwettbewerb"
       wettbewerb-erstattet: "Anmeldung gescheitert - erstattet"
       termin-preis: "Preis bei einem Termin"
+      # 05.12.2026: die Belohnung eines Fundstuecks - auch die fuer "alle gefunden".
+      fundstueck: "Fundstueck in Altfurt"
       stadtrecht: "Stadtrecht"
       # Der Shop ohne Abo [Plan 12b.7]: beide Zeilen stehen im GOLDbuch. Der Kauf
       #   bucht beim Empfaenger - auch beim Beschenkten -, der Gutschein erst beim
@@ -485,6 +487,8 @@ befehl:
     # Plan 12b.7: der Shop ohne Abo. /gutschein ist fuer JEDEN Spieler - wer einen
     #   Gutschein geschenkt bekommt, sucht hier, wo er den Code eingibt.
     gutschein: "Einen Gutschein aus dem Shop einloesen"
+    # 05.12.2026: die Fundstuecke in Altfurt. Fuer JEDEN - der eigene Stand, ohne Orte.
+    funde: "Deine Fundstuecke in Altfurt - wie viele du schon hast"
 
 parzelle:
   # Das Wort fuer den Preis 0 - es wird in info.frei, info.frei-am-limit und
@@ -3280,6 +3284,71 @@ rundgang:
   abgeschlossen: "<bestaetigung>Rundgang geschafft - du kennst Altfurt!</bestaetigung>\n<fliesstext>Jetzt fehlt nur noch deine erste Parzelle: /parzelle nehmen, und sie ist gratis.</fliesstext>"
 
 
+# DIE FUNDSTUECKE IN ALTFURT - Eier, Glocken, Turmspitzen [05.12.2026].
+#
+# WELCHE ES GIBT, steht in der config.yml unter fundstuecke.stellen - mit ihrem TITEL. Der
+#   Titel wird hier als {titel} eingesetzt und steht darum nicht in dieser Datei. Er
+#   bleibt Text: Eine spitze Klammer darin wird nie zu einer Farbe.
+#
+# EIN FUND ZAHLT EINMAL je Spieler. Die Fundmeldung kommt beim ersten Mal; ein zweiter
+#   Klick auf denselben Block sagt nur schon-gefunden, ein zweites Betreten eines Ortes
+#   sagt nichts.
+#
+# /funde VERRAET KEINEN ORT: Der eigene Stand nennt nur Zahlen. Liste und Zuruecksetzen
+#   sind fuer das Team (freimarken.funde.verwalten).
+funde:
+  # {titel} {stufe} {gefunden} {alle} - die Kopfzeile eines neuen Fundes. {stufe} ist das
+  # Wort von unten.
+  gefunden: "<bestaetigung>Fundstueck entdeckt: </bestaetigung><betont>{titel}</betont><gedaempft> ({stufe}, {gefunden} von {alle})</gedaempft>"
+  # {betrag} - die Mark, mit dem Wort aus waehrung. Nur, wenn es welche gab.
+  belohnung: "<fliesstext>  Belohnung: <geld>{betrag}</geld></fliesstext>"
+  # {name} das Wort der Kosmetik aus muenzhaus.posten, {posten} ihr Schluessel. Sie
+  # gehoert dir jetzt; anlegen tust du sie selbst.
+  freigeschaltet: "<fliesstext>  Freigeschaltet: <betont>{name}</betont> - anlegen mit /mark muenzhaus tragen {posten}</fliesstext>"
+  # {alle} - der letzte Fund. Er kommt GENAU EINMAL; darunter stehen Belohnung und
+  # Kosmetik dafuer.
+  alle-gefunden: "<bestaetigung>Du hast alle {alle} Fundstuecke von Altfurt gefunden!</bestaetigung>"
+  schon-gefunden: "<gedaempft>Dieses Fundstueck hast du schon.</gedaempft>"
+  # Das Fundbuch hat nicht geantwortet. Bezahlt wird nie doppelt - darum darf man es
+  # einfach noch einmal versuchen.
+  gestoert: "<warnung>Das Fundbuch hat gerade nicht geantwortet - versuch es gleich noch einmal. Ob der Fund eingetragen ist, zeigt /funde.</warnung>"
+  # Die Woerter - eingesetzt als {stufe}, {bereich}/{was} und {art}. KEIN FARBTAG.
+  stufe:
+    leicht: "leicht"
+    mittel: "mittel"
+    schwer: "schwer"
+  bereich:
+    stadt: "Stadt"
+    umland: "Umland"
+  art:
+    klick: "Klick"
+    ort: "Ort"
+  # /funde - der eigene Stand. {gefunden} {alle}.
+  kopf: "<kopf>Deine Fundstuecke</kopf><gedaempft> - {gefunden} von {alle} gefunden</gedaempft>"
+  # Je Stufe und je Bereich eine Zeile. {was} das Wort von oben, {gefunden} {alle}.
+  zeile: "<fliesstext>  {was}: {gefunden} von {alle}</fliesstext>"
+  fuss: "<gedaempft>Wo sie liegen, verraet hier niemand - halte in Altfurt die Augen offen.</gedaempft>"
+  keine: "<fliesstext>In Altfurt ist noch kein Fundstueck versteckt.</fliesstext>"
+  keine-konsole: "<fliesstext>/funde zeigt die eigenen Fundstuecke eines Spielers - auf der Konsole gibt es keine. Die Liste aller: /funde liste</fliesstext>"
+  nicht-lesbar: "<warnung>Das Fundbuch hat gerade nicht geantwortet - versuch es gleich noch einmal.</warnung>"
+  # /funde liste - fuer das Team. {name} der Schluessel, {titel}, {art}, {stufe},
+  # {bereich}, {ort} die Koordinaten (ein Block oder zwei Ecken), {status} das Wort
+  # darunter: ob DU sie gefunden hast. Auf der Konsole die Zeile ohne {status}.
+  liste:
+    kopf: "<kopf>Alle Fundstuecke</kopf><gedaempft> ({alle})</gedaempft>"
+    zeile: "<fliesstext>  <betont>{name}</betont> {titel} <gedaempft>- {art}, {stufe}, {bereich} - {ort} - {status}</gedaempft></fliesstext>"
+    zeile-konsole: "<fliesstext>  <betont>{name}</betont> {titel} <gedaempft>- {art}, {stufe}, {bereich} - {ort}</gedaempft></fliesstext>"
+    gefunden: "gefunden"
+    offen: "offen"
+  # /funde zuruecksetzen - fuer das Team. {spieler} der getippte Name, {anzahl} wie viele
+  # Zeilen es waren. DANACH ZAHLT JEDER FUND ERNEUT - darum sagt es die Zeile.
+  zuruecksetzen:
+    wer: "<hinweis>Wessen Fundstuecke? Hinter /funde zuruecksetzen gehoert der Name des Spielers.</hinweis>"
+    unbekannt: "<warnung>Einen Spieler {spieler} kennt dieser Server nicht.</warnung>"
+    nichts: "<fliesstext>{spieler} hat noch kein Fundstueck gefunden - es gibt nichts zurueckzusetzen.</fliesstext>"
+    erledigt: "<bestaetigung>Die Fundstuecke von {spieler} sind zurueckgesetzt ({anzahl} Eintraege).</bestaetigung>\n<hinweis>Findet er sie wieder, gibt es die Belohnung erneut - Kosmetik, die er schon hat, bleibt.</hinweis>"
+
+
 # ALLE BEFEHLE - /hilfe [21.11.2026, Schritt 13 Teil B].
 #
 # DIE BESCHREIBUNG EINES BEFEHLS STEHT HIER NICHT: Sie steht einmal unter
@@ -3378,6 +3447,9 @@ muenzhaus:
     rathausglocke: "Rathausglocke"
     titel-baumeister: "Baumeister"
     titel-wanderer: "Wanderer"
+    # Die zwei Titel der Fundstuecke in Altfurt: ein schwerer Fund und "alle gefunden".
+    titel-spurensucher: "Spurensucher"
+    titel-entdecker: "Entdecker von Altfurt"
     namensfarbe-gold: "Gold"
     namensfarbe-aqua: "Aqua"
     chatfarbe-himmel: "Himmelblau"
@@ -3431,6 +3503,10 @@ kosmetik:
   zeile-zu-teuer: "<gedaempft>  - {name} fuer {preis}</gedaempft>"
   zeile-gesperrt: "<gedaempft>  - {name} fuer {preis} (noch nicht frei)</gedaempft>"
   zeile-besitz: "<fliesstext>  - <betont>{name}</betont> <gedaempft>(gekauft)</gedaempft></fliesstext>"
+  # Ein Posten NUR ALS BELOHNUNG (nur-belohnung: true in der config.yml), den du besitzt -
+  # etwa ein Titel aus den Fundstuecken. Gekauft hat ihn niemand; ohne Besitz steht er gar
+  # nicht in der Tafel.
+  zeile-belohnung: "<fliesstext>  - <betont>{name}</betont> <gedaempft>(Belohnung)</gedaempft></fliesstext>"
   zeile-angelegt: "<fliesstext>  - <betont>{name}</betont> <bestaetigung>(angelegt)</bestaetigung></fliesstext>"
   zeile-alte-art: "<gedaempft>  - {name} (aus einem frueheren Angebot - nicht anlegbar)</gedaempft>"
   # Zwei Gestalten mehr fuer SCHMUCK EINER FREISTADT [K7]: Gekauft und angelegt wird er
@@ -3478,6 +3554,9 @@ kosmetik:
   # nichts abgebucht ist.
   gestoert: "<warnung>Das Muenzhaus hat nicht geantwortet. Abgebucht ist nichts - was du besitzt und traegst, zeigt /mark muenzhaus kosmetik.</warnung>"
   schon-im-besitz: "<hinweis>{name} ist schon gekauft. Anlegen: /mark muenzhaus tragen {posten}</hinweis>"
+  # Ein Posten NUR ALS BELOHNUNG wird nicht verkauft - auch nicht an den, der ihn schon hat.
+  # Wer ihn besitzt, legt ihn mit /mark muenzhaus tragen an wie jeden anderen.
+  nur-belohnung: "<hinweis>{name} gibt es nur als Belohnung, etwa fuer Fundstuecke.</hinweis>"
   # Gekauft, aber unter einer Art, die der Posten heute nicht mehr hat - der Betreiber hat
   # sie geaendert. Noch einmal kaufen geht nicht, anlegen auch nicht. Darum KEIN Befehl
   # in der Zeile: Helfen kann nur das Team.

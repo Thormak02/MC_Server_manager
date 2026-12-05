@@ -24,7 +24,7 @@ public final class Zugattrappe implements Zug {
             "besitzIn", "kinderVon", "guthaben", "verlauf", "summeSeit", "anZelle", "inStadt",
             "alle", "besitztIn", "angebote", "besitz", "auswahl", "auswahlAller",
             "angelegtJePosten", "lies", "fuerMieter", "fuerEinheit", "gutschein", "beleg",
-            "zeile", "zeilen", "istAbgeschlossen", "stand",
+            "zeile", "zeilen", "istAbgeschlossen", "stand", "gefunden",
             "toString", "hashCode", "equals");
 
     private final Zug echter;

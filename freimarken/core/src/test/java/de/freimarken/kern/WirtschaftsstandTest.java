@@ -592,6 +592,25 @@ class WirtschaftsstandTest {
     }
 
     @Test
+    @DisplayName("Die Kennung nur-belohnung eines Kosmetikpostens wird beim Neuladen genannt")
+    void nurBelohnungGenannt() {
+        // Sie entscheidet, ob ein Posten verkauft wird - ohne Zeile gaelte ein Wechsel
+        // sofort, und der Befehl sagte "nichts geaendert".
+        var stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
+        var anders = Kosmetikwerte.VORGABE.mitPosten(Kosmetikwerte.VORGABE.posten().stream()
+                .map(eines -> eines.schluessel().equals("titel-entdecker")
+                        ? new Kosmetikposten("titel-entdecker", Kosmetikart.TITEL, 0L,
+                                Map.of(), new Kosmetikposten.Titel())
+                        : eines)
+                .toList());
+
+        var geaendert = stand.uebernimm(mitKosmetik(anders)).geaendert();
+
+        assertTrue(geaendert.contains("muenzhaus.kosmetik.posten.titel-entdecker"
+                + ".nur-belohnung: true -> false"), geaendert.toString());
+    }
+
+    @Test
     @DisplayName("Die Kosmetikposten werden genannt: Menge, Art, Preis, Bedingungen, Merkmal")
     void kosmetikpostenGenannt() {
         // Dieselben Gestalten wie beim Katalog, dazu ART und MERKMAL - beide aendert ein
@@ -612,10 +631,11 @@ class WirtschaftsstandTest {
         var geaendert = stand.uebernimm(mitKosmetik(anders)).geaendert();
 
         for (String zeile : List.of(
-                "muenzhaus.kosmetik.posten: 11 -> 4 Namen, dazu: titel-neu, weg:"
+                "muenzhaus.kosmetik.posten: 13 -> 4 Namen, dazu: titel-neu, weg:"
                         + " chatfarbe-himmel, feuerwerk-goldstern, kartenfarbe-forst,"
                         + " laufspur-glut, laufspur-herzen, namensfarbe-aqua,"
-                        + " stadtbanner-kreuz, titel-wanderer",
+                        + " stadtbanner-kreuz, titel-entdecker, titel-spurensucher,"
+                        + " titel-wanderer",
                 "muenzhaus.kosmetik.posten.titel-baumeister.preis: 3 -> 5",
                 "muenzhaus.kosmetik.posten.titel-baumeister.bedingungen: 1 -> 1 Zeilen"
                         + " (geaendert)",

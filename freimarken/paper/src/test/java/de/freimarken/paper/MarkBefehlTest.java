@@ -34,6 +34,7 @@ import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Kosmetikart;
 import de.freimarken.kern.Kosmetikattrappe;
 import de.freimarken.kern.Kosmetikhaus;
+import de.freimarken.kern.Kosmetikstueck;
 import de.freimarken.kern.Kosmetikwandel;
 import de.freimarken.kern.Kosmetikwerte;
 import de.freimarken.kern.Muenzwerte;
@@ -537,13 +538,15 @@ class MarkBefehlTest {
                         "laufspur-glut", "laufspur-herzen", "musikscheibe",
                         "namensfarbe-aqua", "namensfarbe-gold", "rathausglocke",
                         "stadtbanner-kreuz", "titel-baumeister", "titel-wanderer"),
-                stand.baum().vorschlaege("mark muenzhaus kaufen ", spieler));
+                stand.baum().vorschlaege("mark muenzhaus kaufen ", spieler),
+                "ohne die zwei Titel NUR ALS BELOHNUNG - sie werden nicht verkauft");
         // Zum Anlegen und Ablegen NUR die Kosmetik - einen Hut legt man nicht an. Und es
         // wird keine Ablage gefragt: Was einer besitzt, steht in der Datenbank.
         List<String> kosmetik = List.of("chatfarbe-gold", "chatfarbe-himmel",
                 "feuerwerk-goldstern", "kartenfarbe-forst", "laufspur-glut",
                 "laufspur-herzen", "namensfarbe-aqua", "namensfarbe-gold",
-                "stadtbanner-kreuz", "titel-baumeister", "titel-wanderer");
+                "stadtbanner-kreuz", "titel-baumeister", "titel-entdecker",
+                "titel-spurensucher", "titel-wanderer");
         assertEquals(kosmetik, stand.baum().vorschlaege("mark muenzhaus tragen ", spieler));
         assertEquals(kosmetik, stand.baum().vorschlaege("mark muenzhaus ablegen ", spieler));
         assertEquals(List.of(), stand.ablage().mitschrift(), "ein Vorschlag fragt die"
@@ -660,6 +663,8 @@ class MarkBefehlTest {
                         "&#a5b4bfTitel:",
                         "&#6e7a82  - Baumeister fuer 3 Goldmark (noch nicht frei)",
                         "&#a5b4bf  - &#edf1f3Wanderer&#a5b4bf fuer &#c6a15b2 Goldmark",
+                        // Die zwei Titel der Fundstuecke [05.12.2026] stehen hier NICHT:
+                        // Eine Belohnung erscheint erst mit dem Besitz.
                         "&#a5b4bfNamensfarbe:",
                         "&#6e7a82  - Gold fuer 4 Goldmark",
                         "&#6e7a82  - Aqua fuer 4 Goldmark",
@@ -734,6 +739,44 @@ class MarkBefehlTest {
         stand.baum().tippe("mark muenzhaus ablegen", spieler);
         assertTrue(spieler.chatBild().get(0).contains("Kosmetik"), spieler.chatBild().toString());
         assertEquals(List.of(), stand.ablage().schreibzugriffe(), "angesehen, nichts geaendert");
+    }
+
+    @Test
+    @DisplayName("39w2 - eine Belohnung: kaufen sagt nein, mit Besitz steht sie da und laesst sich tragen")
+    void belohnungImMuenzhaus() throws CommandSyntaxException {
+        // [05.12.2026] Die zwei Titel der Fundstuecke gibt es NUR ALS BELOHNUNG. Weder die
+        // Rueckfrage noch das Bestaetigen verkauft sie - auch nicht fuer 0 Goldmark.
+        Stand stand = stand();
+        Spielerprobe spieler = spieler(85, stand.kasse());
+        goldmark(stand, spieler, 5);
+        UUID wer = spieler.kennung();
+
+        stand.baum().tippe("mark muenzhaus kaufen titel-entdecker", spieler);
+        stand.baum().tippe("mark muenzhaus kaufen titel-entdecker bestaetigen", spieler);
+
+        assertEquals(List.of(
+                "&#e3c57eEntdecker von Altfurt gibt es nur als Belohnung, etwa fuer Fundstuecke.",
+                "&#e3c57eEntdecker von Altfurt gibt es nur als Belohnung, etwa fuer Fundstuecke."),
+                spieler.chatBild());
+        assertEquals(List.of(), stand.ablage().schreibzugriffe(), "nichts gegriffen");
+        assertEquals(5L, stand.gold().guthaben(wer), "nichts gebucht");
+
+        // MIT BESITZ - etwa aus einem Fundstueck: Die Tafel zeigt ihn als Belohnung, und
+        // tragen geht wie bei jedem anderen Posten.
+        stand.ablage().echte().erwirb(new Kosmetikstueck(wer, Kosmetikart.TITEL,
+                "titel-entdecker", wer, 0L, Instant.EPOCH));
+        spieler.vergessen();
+        stand.baum().tippe("mark muenzhaus kosmetik", spieler);
+        assertTrue(spieler.chatBild().contains(
+                        "&#a5b4bf  - &#edf1f3Entdecker von Altfurt&#a5b4bf &#6e7a82(Belohnung)"),
+                spieler.chatBild().toString());
+        assertFalse(spieler.chatBild().stream().anyMatch(zeile -> zeile.contains(
+                "Spurensucher")), "die andere Belohnung hat er nicht - sie steht nicht da");
+        spieler.vergessen();
+        stand.baum().tippe("mark muenzhaus tragen titel-entdecker", spieler);
+        assertEquals(List.of("&#73bf96Entdecker von Altfurt ist angelegt."), spieler.chatBild());
+        assertEquals(Map.of(Kosmetikart.TITEL, "titel-entdecker"),
+                stand.ablage().echte().auswahl(wer));
     }
 
     @Test

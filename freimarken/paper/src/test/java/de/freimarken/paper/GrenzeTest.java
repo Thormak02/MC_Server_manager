@@ -343,6 +343,9 @@ class GrenzeTest {
             // Spieler beim ERSTEN Betreten einer Station liest. Beim zweiten
             // schweigt sie, und das ist der haeufigste Fall.
             "Rundgangswache.java",
+            // Die Fundstuecke [05.12.2026]: je EINE Sendestelle - die Fundmeldung der
+            // Wache und jede Antwort von /funde.
+            "Fundwache.java", "FundBefehle.java",
             // /rang [20.11.2026]: EINE Sendestelle fuer beide Zweige und jede Absage.
             "RangBefehle.java",
             "Reise.java", "RueckrollBefehle.java", "RueckwegBefehle.java", "Schutzwache.java",
@@ -585,6 +588,8 @@ class GrenzeTest {
             Map.entry("RegelnBefehle.java", 1),
             Map.entry("Rangwache.java", 1),
             Map.entry("Rundgangswache.java", 1),
+            Map.entry("Fundwache.java", 1),
+            Map.entry("FundBefehle.java", 1),
             // /rang: beide Zweige, die Absage an die Konsole, die Stoerung und "keine
             // Raenge" gehen durch dasselbe private sende(). Eine Zwei hier heisst, dass
             // sich ein Zweig seinen eigenen Weg gebaut hat.
@@ -1269,6 +1274,7 @@ class GrenzeTest {
             "BEFEHL_VERKNUEPFEN -> WORT",
             "BEFEHL_GUTSCHEIN -> WORT",
             "BEFEHL_PORTAL -> WORT",
+            "BEFEHL_FUNDE -> WORT",
             "STAND_KOPF -> SATZ",
             "STAND_VERSION -> SATZ",
             "STAND_ABLAGE_FLUECHTIG -> SATZ",
@@ -4549,8 +4555,8 @@ class GrenzeTest {
     }
 
     @Test
-    @DisplayName("31dk - die Rundgangswache wird angemeldet, und nur bei vorhandenen"
-            + " Stationen")
+    @DisplayName("31dk - die Rundgangswache und die Fundwache werden angemeldet, und nur bei"
+            + " vorhandenen Stationen und Stellen")
     void rundgangswacheIstVerdrahtet() {
         // OHNE DIESE ZEILEN ist der ganze Rundgang unsichtbar wirkungslos: Die Ablage
         // bliebe leer, niemand saehe eine Station, und eine Rangstufe, die ihn verlangt,
@@ -4588,6 +4594,26 @@ class GrenzeTest {
         assertTrue(plugin.indexOf("rundgang = new Rundgang(")
                         < plugin.indexOf("aufstiegslauf = new Aufstiegslauf("),
                 "der Rundgang muss VOR dem Aufstiegslauf gebaut werden");
+
+        // DIE FUNDSTUECKE [05.12.2026], dieselbe Gestalt: Ohne diese Zeilen staenden die
+        // Stellen im Verzeichnis, und kein Klick und kein Schritt kaeme beim Fundbuch an.
+        // Das Buch selbst steht IMMER (/funde fragt es auch ohne Stellen), die Wache nur
+        // bei vorhandenen Stellen.
+        assertTrue(plugin.contains("fundbuch = new Fundbuch(fundablage,"
+                        + " fundliste.verzeichnis(), fundliste.werte(),"),
+                "das Fundbuch wird nirgends gebaut - oder nicht aus der gelesenen Liste");
+        int fundschalter = plugin.indexOf("if (fundwache.hatStellen())");
+        int fundanmelden = plugin.indexOf("registerEvents(fundwache, this)");
+        assertTrue(fundschalter >= 0 && fundschalter < fundanmelden,
+                "die Fundwache wird nicht angemeldet, oder nicht innerhalb von"
+                        + " if (fundwache.hatStellen())");
+        assertTrue(plugin.contains("fundablage = new SpeicherFunde()"),
+                "ohne Datenbank gibt es keine Fundablage");
+        assertTrue(plugin.contains("fundablage = new MariaFunde(datenbank)"),
+                "mit Datenbank gibt es keine Fundablage");
+        assertTrue(plugin.contains("fundliste = Fundliste.ausKonfiguration(getConfig(),"
+                        + " kanten,"),
+                "die Fundstuecke werden nicht gelesen - oder nicht mit den Kanten der Welten");
     }
 
     @Test
@@ -6480,6 +6506,12 @@ class GrenzeTest {
                 // greedyString - beide unter demselben Riegel.
                 Map.entry("GutscheinBefehle",
                         "gutschein()>ARGUMENT; gutschein()>ARGUMENT>CODE"),
+                // 05.12.2026: der eigene Stand fuer jeden, Liste und Zuruecksetzen fuer
+                // das Team - das Literal ohne Namen mit eigenem executes.
+                Map.entry("FundBefehle",
+                        "funde()>ARGUMENT; funde()>ARGUMENT>LISTE; "
+                                + "funde()>ARGUMENT>ZURUECKSETZEN; "
+                                + "funde()>ARGUMENT>ZURUECKSETZEN>\"spieler\""),
                 Map.entry("HandelBefehle",
                         "handel()>\"handel\"; handel()>\"handel\">\"spieler\""),
                 Map.entry("WarpBefehle",
@@ -6781,6 +6813,15 @@ class GrenzeTest {
                 Map.entry("GutscheinBefehle",
                         "gutschein()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
+                // Die Liste nennt jedes Versteck, das Zuruecksetzen laesst jeden Fund
+                // erneut zahlen - beide am eigenen Recht.
+                Map.entry("FundBefehle",
+                        "funde()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT); "
+                                + "funde()>ARGUMENT>LISTE=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_VERWALTEN); "
+                                + "funde()>ARGUMENT>ZURUECKSETZEN=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_VERWALTEN)"),
                 // Ohne Recht, wie /mark: Den Handel beschraenkt nichts (Plan 7.1).
                 Map.entry("HandelBefehle",
                         "handel()>\"handel\"=quelle -> q"
@@ -6918,6 +6959,8 @@ class GrenzeTest {
             "FreistadtBefehle.RECHT_KAUFEN=freimarken.freistadt.kaufen",
             "FreistadtBefehle.RECHT_RAEUMEN=freimarken.freistadt.raeumen",
             "FreistadtBefehle.RECHT_RECHTE=freimarken.freistadt.rechte",
+            "FundBefehle.RECHT=freimarken.funde",
+            "FundBefehle.RECHT_VERWALTEN=freimarken.funde.verwalten",
             "GutscheinBefehle.RECHT=freimarken.gutschein",
             "HilfeBefehle.RECHT=freimarken.hilfe",
             "LadenBefehle.RECHT=freimarken.laden",
@@ -7037,6 +7080,10 @@ class GrenzeTest {
             "freimarken.freistadt.raeumen=op",
             "freimarken.freistadt.rechte=true",
             "freimarken.freistadt=true",
+            // 05.12.2026: den eigenen Stand sieht jeder (nur Zahlen, kein Ort); die Liste
+            // mit jedem Versteck und das Zuruecksetzen nur das Team.
+            "freimarken.funde.verwalten=op",
+            "freimarken.funde=true",
             "freimarken.geld=op",
             // Plan 12b.7: true mit Absicht - wer einen Gutschein geschenkt bekommt,
             // hat mit dem Shop nichts zu tun, und der Code betrifft nur das eigene
@@ -7163,6 +7210,7 @@ class GrenzeTest {
             "einsehen()",
             "freimarken()",
             "freistadt()",
+            "funde()",
             "gutschein()",
             "handel()",
             "hilfe()",

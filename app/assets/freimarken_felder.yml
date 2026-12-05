@@ -93,7 +93,11 @@ seiten:
 
       Der Kalender sind die Termine des Teams (/termine). Das Preisgeld je Tag ist neues
       Geld und darum ab Werk 0.
-    bloecke: [lotterie, wettbewerb, kalender]
+
+      Die Fundstuecke sind Eier, Glocken und Turmspitzen in Altfurt: Jedes zahlt einmal je
+      Spieler die Mark seiner Stufe, wer alle findet, bekommt die Belohnung unter alle.
+      Die Stellen traegt die Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
+    bloecke: [lotterie, wettbewerb, kalender, fundstuecke]
 
   - schluessel: texte
     name: Texte
@@ -299,8 +303,12 @@ bestandsschutz:
     Gilt fuer kuenftige Kaeufe. Was gekauft ist, bleibt gekauft.
   muenzhaus.kosmetik.posten.*.preis: >-
     Gilt fuer kuenftige Kaeufe. Was gekauft ist, bleibt gekauft.
-  # Die Merkmale eines Kosmetikpostens - je Art die Zeilen ausser art, preis und
-  # bedingungen. In der ausgelieferten Datei stehen farbe, partikel, form, farben,
+  muenzhaus.kosmetik.posten.*.nur-belohnung: >-
+    true heisst: Den Posten gibt es nur als Belohnung (etwa fuer Fundstuecke) - er steht in
+    keiner Kaufliste, und ein Posten mit true hat weder preis noch bedingungen. Wer ihn
+    schon hat, behaelt ihn und kann ihn weiter anlegen.
+  # Die Merkmale eines Kosmetikpostens - je Art die Zeilen ausser art, preis, bedingungen
+  # und nur-belohnung. In der ausgelieferten Datei stehen farbe, partikel, form, farben,
   # verblassen, funkeln, schweif und - seit dem Stadtschmuck - grund und zeichen;
   # test_jedes_kosmetikmerkmal_steht_unter_bestandsschutz verlangt fuer jede dieser
   # Zeilen ihr Muster hier. farben, verblassen und zeichen sind LISTEN: Das Dashboard zeigt

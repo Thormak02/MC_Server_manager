@@ -20,7 +20,7 @@ class WirtschaftsgruppeTest {
     /** Wie es der Entwurf festlegt - aufgeschrieben und nicht aus dem Programm geholt. */
     private static final Map<String, String> TAFEL = Map.ofEntries(
             Map.entry("arbeit", "beruf_verlassen beruf_erstattet beruf_verdienst"),
-            Map.entry("bonus", "tagesbonus"),
+            Map.entry("bonus", "tagesbonus fundstueck"),
             Map.entry("bundesmarkt", "bundesmarkt_verkauf"),
             Map.entry("handel", "bundshop_gekauft bundshop_erstattet shop_gebuehr"
                     + " handel_gebuehr"),

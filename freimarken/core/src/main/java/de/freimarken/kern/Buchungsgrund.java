@@ -649,6 +649,14 @@ public enum Buchungsgrund {
     TERMIN_PREIS("termin_preis", Richtung.EINNAHME),
 
     /**
+     * Ein FUNDSTUECK in Altfurt - die Belohnung je Stufe und die fuer "alle gefunden"
+     * [Entscheidung 05.12.2026]. Neues Geld wie der Tagesbonus, darum dieselbe Gruppe im
+     * Wirtschaftsbericht. EIN Grund fuer beide Belohnungen: Was ein Spieler wofuer bekam,
+     * steht in der Ablage der Funde und nicht im Buch.
+     */
+    FUNDSTUECK("fundstueck", Richtung.EINNAHME),
+
+    /**
      * Das STADTRECHT einer Freistadt - einmal gekauft, danach darf dort gehandelt
      * werden [Chat 27.11.2026: "nur in der mall oder in der eigenen stadt mit
      * freihandels lizens / stadtrecht erlaubt (kostet geld)"].
@@ -792,7 +800,7 @@ public enum Buchungsgrund {
                      WOLKE_BIOM, WOLKE_BIOM_ERSTATTET, WECHSEL_MARK_WEG, WECHSEL_MARK_HER,
                      WECHSEL_MARK_ZURUECK, BETREIBER_GUTSCHRIFT, BETREIBER_ABZUG,
                      LOS_GEZOGEN, LOS_ERSTATTET, LOTTERIE_GEWINN,
-                     WETTBEWERB_START, WETTBEWERB_PREIS, TERMIN_PREIS,
+                     WETTBEWERB_START, WETTBEWERB_PREIS, TERMIN_PREIS, FUNDSTUECK,
                      WETTBEWERB_ERSTATTET, STADTRECHT, HANDEL_GEZAHLT, HANDEL_ERHALTEN,
                      HANDEL_GEBUEHR, HANDEL_ERSTATTET, HANDEL_ZURUECK -> Buch.MARK;
         };
@@ -805,7 +813,7 @@ public enum Buchungsgrund {
     public Wirtschaftsgruppe gruppe() {
         return switch (this) {
             case BERUF_VERLASSEN, BERUF_ERSTATTET, BERUF_VERDIENST -> Wirtschaftsgruppe.ARBEIT;
-            case TAGESBONUS -> Wirtschaftsgruppe.BONUS;
+            case TAGESBONUS, FUNDSTUECK -> Wirtschaftsgruppe.BONUS;
             case BUNDESMARKT_VERKAUF -> Wirtschaftsgruppe.BUNDESMARKT;
             case BUNDSHOP_GEKAUFT, BUNDSHOP_ERSTATTET, SHOP_GEBUEHR,
                      HANDEL_GEBUEHR -> Wirtschaftsgruppe.HANDEL;

@@ -1972,6 +1972,26 @@ public final class Datenbank implements AutoCloseable {
               haendler     INT          NOT NULL,
               PRIMARY KEY (tag, ware)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DIE FUNDSTUECKE IN ALTFURT [05.12.2026]: je Spieler und gefundener Stelle EINE
+            // Zeile, dazu hoechstens eine Zeile '*alle' (Fundablage.ALLE_GEFUNDEN) - die
+            // Marke, dass "alle gefunden" belohnt ist. Dieselbe Bauart wie rundgang.
+            //
+            // DER HAUPTSCHLUESSEL IST DER RIEGEL GEGEN DIE ZWEITE BELOHNUNG: Geschrieben
+            // wird mit INSERT IGNORE als ERSTER Schritt des Zuges, der bucht (Fundbuch);
+            // eine nicht geschriebene Zeile heisst "schon gefunden", und dann wird nichts
+            // gebucht. stelle ist so breit wie Fundstelle.HOECHSTE_SCHLUESSELLAENGE.
+            //
+            // KEIN FREMDSCHLUESSEL und kein Index auf stelle, wie bei rundgang. Gefragt
+            // wird je Spieler; das Zuruecksetzen loescht je Spieler. Zeit in UTC.
+            """
+            CREATE TABLE IF NOT EXISTS fundstuecke (
+              spieler     CHAR(36)    NOT NULL,
+              stelle      VARCHAR(32) NOT NULL,
+              gefunden_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (spieler, stelle)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """);
 
     /**
@@ -2311,6 +2331,9 @@ public final class Datenbank implements AutoCloseable {
             // Schritt in ein Gebaeude faende ihn schon gesehen - sie waere gruen, ohne
             // etwas zu pruefen.
             anweisung.execute("DELETE FROM rundgang");
+            // Die Fundstuecke, aus demselben Grund: Eine Probe ueber den ERSTEN Fund faende
+            // ihn sonst schon eingetragen, und die Belohnung bliebe aus.
+            anweisung.execute("DELETE FROM fundstuecke");
             // Das Blockbuch haengt an keinem Fremdschluessel - mit Absicht, siehe den
             // Schemaschritt -, seine Stelle in dieser Liste ist also frei. Es steht hier,
             // damit es nicht uebersehen wird. Ohne diese Zeile wandern Protokollzeilen

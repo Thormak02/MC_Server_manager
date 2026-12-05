@@ -59,7 +59,11 @@ class KosmetikhausTest {
                     Map.of(Bedingungsart.TAETIGE_STUNDEN, 10L),
                     new Kosmetikposten.Kartenfarbe("#395948")),
             new Kosmetikposten("kartenfarbe-see", Kosmetikart.KARTENFARBE, 4L, Map.of(),
-                    new Kosmetikposten.Kartenfarbe("#2b6f9e")));
+                    new Kosmetikposten.Kartenfarbe("#2b6f9e")),
+            // NUR ALS BELOHNUNG [05.12.2026]: Ohne Besitz steht er in keiner Tafel - die
+            // uebrigen Proben sehen ihn darum nicht.
+            Kosmetikposten.nurAlsBelohnung("titel-fund", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()));
 
     /**
      * Die Kasse unter der Goldkasse: schreibt VOR dem Buchen mit, und das Abbuchen kann
@@ -237,6 +241,66 @@ class KosmetikhausTest {
                 a.haus.lege(ANNA, "titel-ritter", KEINE).bescheid());
 
         a.nichtsGeschehen();
+    }
+
+    @Test
+    @DisplayName("Eine Belohnung wird nicht verkauft - auch nicht an ihren Besitzer, und nichts wird gefragt")
+    void belohnungWirdNichtVerkauft() {
+        Aufbau a = new Aufbau(true);
+        a.gib(ANNA, 10L);
+
+        assertEquals(Kosmetikhaus.Bescheid.NUR_BELOHNUNG,
+                a.haus.pruefe(ANNA, "titel-fund", KEINE).bescheid());
+        assertEquals(Kosmetikhaus.Bescheid.NUR_BELOHNUNG,
+                a.haus.kaufe(ANNA, "titel-fund", KEINE).bescheid());
+
+        a.nichtsGeschehen();
+        assertEquals(List.of(), a.gemessenAn, "keine Bedingung gemessen");
+        assertEquals(List.of(), a.kasse.mitschrift, "die Kasse nicht einmal gefragt");
+        assertEquals(10L, a.gold.guthaben(ANNA));
+
+        a.besitzt(ANNA, Kosmetikart.TITEL, "titel-fund");
+        assertEquals(Kosmetikhaus.Bescheid.NUR_BELOHNUNG,
+                a.haus.kaufe(ANNA, "titel-fund", KEINE).bescheid(),
+                "auch dem Besitzer nicht - er legt ihn an, kaufen tut ihn niemand");
+    }
+
+    @Test
+    @DisplayName("Eine Belohnung steht erst mit dem Besitz in der Tafel - und laesst sich dann anlegen")
+    void belohnungErstMitBesitz() {
+        Aufbau a = new Aufbau(true);
+        a.gib(ANNA, 10L);
+
+        assertFalse(zeilen(a.haus.tafel(ANNA, KEINE).orElseThrow()).stream()
+                        .anyMatch(zeile -> zeile.startsWith("titel-fund")),
+                "ohne Besitz bietet die Tafel nichts an, was der Kauf gleich abweist");
+        assertEquals(Kosmetikhaus.Bescheid.NICHT_IM_BESITZ,
+                a.haus.trage(ANNA, "titel-fund", KEINE).bescheid());
+
+        a.besitzt(ANNA, Kosmetikart.TITEL, "titel-fund");
+
+        assertTrue(zeilen(a.haus.tafel(ANNA, KEINE).orElseThrow())
+                        .contains("titel-fund besessen - erfuellt bezahlbar"),
+                zeilen(a.haus.tafel(ANNA, KEINE).orElseThrow()).toString());
+        assertEquals(Kosmetikhaus.Bescheid.ANGELEGT,
+                a.haus.trage(ANNA, "titel-fund", KEINE).bescheid());
+        assertEquals(Map.of(Kosmetikart.TITEL, "titel-fund"),
+                a.ablage.echte().auswahl(ANNA));
+        assertEquals(Kosmetikhaus.Bescheid.ABGELEGT,
+                a.haus.lege(ANNA, "titel-fund", KEINE).bescheid());
+    }
+
+    @Test
+    @DisplayName("Eine Belohnung traegt weder Preis noch Bedingung - sie wirkten nie")
+    void belohnungOhnePreis() {
+        assertThrows(IllegalArgumentException.class, () -> new Kosmetikposten("titel-fund",
+                Kosmetikart.TITEL, 1L, Map.of(), new Kosmetikposten.Titel(), true));
+        assertThrows(IllegalArgumentException.class, () -> new Kosmetikposten("titel-fund",
+                Kosmetikart.TITEL, 0L, Map.of(Bedingungsart.TAETIGE_STUNDEN, 1L),
+                new Kosmetikposten.Titel(), true));
+        assertFalse(Kosmetikposten.nurAlsBelohnung("titel-fund", Kosmetikart.TITEL,
+                new Kosmetikposten.Titel()).kaeuflich());
+        assertTrue(POSTEN.getFirst().kaeuflich());
     }
 
     @Test

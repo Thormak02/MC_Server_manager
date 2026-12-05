@@ -411,6 +411,9 @@ enum MarkSatz implements Satz {
             Art.WORT),
     VERLAUF_GRUND_TERMIN_PREIS("mark.verlauf.grund.termin-preis", Art.WORT),
 
+    /** Das Wort fuer die Belohnung eines Fundstuecks in Altfurt [05.12.2026]. */
+    VERLAUF_GRUND_FUNDSTUECK("mark.verlauf.grund.fundstueck", Art.WORT),
+
     /**
      * Das Wort fuer das gekaufte STADTRECHT einer Freistadt.
      *

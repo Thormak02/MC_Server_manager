@@ -250,7 +250,7 @@ def test_wirtschaft_zeigt_die_letzte_woche_gerundet():
     seite = baue(quelle=_wirtschaft()).client.get("/chronik/wirtschaft").text
     assert re.findall(r'<p class="wert">(.*?)<span', seite) == ["1,23 Mio. ", "154.000 "]
     assert _zeilen(_teil(seite, "Woher Geld kam")) == [["Berufe", "100.000 Mark"],
-                                                       ["Tagesbonus", "1.200 Mark"]]
+                                                       ["Tagesbonus und Fundstücke", "1.200 Mark"]]
     # Der größte Abfluss zuerst.
     assert _zeilen(_teil(seite, "Wohin es ging")) == [
         ["Einkauf beim Bund und Gebühren", "300.000 Mark"],

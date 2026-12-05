@@ -78,10 +78,11 @@ class KosmetiklisteTest {
         assertEquals(List.of(), ergebnis.klagen(), "die ausgelieferte Datei klagt");
         assertEquals(Kosmetikwerte.VORGABE, ergebnis.werte());
         assertEquals(List.of(
-                "Kosmetik: 11 Posten (je Art: titel 2, namensfarbe 2, chatfarbe 2, laufspur 2,"
+                "Kosmetik: 13 Posten (je Art: titel 4, namensfarbe 2, chatfarbe 2, laufspur 2,"
                         + " feuerwerk 1, stadtbanner 1, kartenfarbe 1) von 2 Goldmark (2000"
                         + " Mark) bis 5 Goldmark (5000"
-                        + " Mark); der teuerste ist laufspur-herzen.",
+                        + " Mark); der teuerste ist laufspur-herzen. Nur als Belohnung:"
+                        + " titel-spurensucher, titel-entdecker.",
                 "Kosmetik im Betrieb: Titel und Namensfarbe im Chat ja, in der Tabliste ja,"
                         + " ueber dem Kopf ja; Laufspur alle 150 ms mit 2 Partikeln, sichtbar"
                         + " bis 32 Bloecke, in marktstadt, altfurt, freistaedte, hafenwerder,"
@@ -305,7 +306,7 @@ class KosmetiklisteTest {
         assertEquals(List.of(), ergebnis.klagen());
         assertFalse(ergebnis.werte().schluessel().contains("titel-wanderer"),
                 ergebnis.werte().schluessel().toString());
-        assertEquals(10, ergebnis.werte().posten().size());
+        assertEquals(12, ergebnis.werte().posten().size());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten.titel-wanderer"
                 + " steht auch unter muenzhaus.katalog.titel-wanderer"),
                 ergebnis.bericht().toString());
@@ -516,7 +517,7 @@ class KosmetiklisteTest {
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.anzeige.kopf steht nicht in"
                 + " deiner config.yml - es gilt true."), ergebnis.bericht().toString());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten steht nicht in deiner"
-                + " config.yml - es gilt 11 Posten."), ergebnis.bericht().toString());
+                + " config.yml - es gilt 13 Posten."), ergebnis.bericht().toString());
         assertEquals(Kosmetikwerte.VORGABE_POSTEN, ergebnis.werte().posten());
     }
 
@@ -634,5 +635,53 @@ class KosmetiklisteTest {
                         + " technisch nicht gehen und reduzierte Partikel weniger zeigen: "
                         + kopf
                 : "Die Spur wird erzwungen - der Satz ueber die 32 Bloecke muss heraus");
+    }
+
+    @Test
+    @DisplayName("nur-belohnung: true gilt ohne Preis; Preis, Bedingung oder kein Ja/Nein daneben ist eine Klage")
+    void nurAlsBelohnung() {
+        // [05.12.2026] Ein Posten NUR ALS BELOHNUNG wird nie verkauft - ein Preis oder
+        // eine Bedingung daneben wirkte nie, und eine Zeile, die nie wirkt, faellt mit
+        // ihrem Posten weg, wie jeder fremde Schluessel.
+        var ergebnis = lies("""
+                muenzhaus:
+                  kosmetik:
+                    posten:
+                      titel-fund:
+                        art: titel
+                        nur-belohnung: true
+                      titel-preis:
+                        art: titel
+                        nur-belohnung: true
+                        preis: 2
+                      titel-bedingung:
+                        art: titel
+                        nur-belohnung: true
+                        bedingungen:
+                          taetige-stunden: 1
+                      titel-text:
+                        art: titel
+                        nur-belohnung: "ja"
+                      titel-normal:
+                        art: titel
+                        preis: 2
+                        nur-belohnung: false
+                """, Set.of());
+
+        assertEquals(List.of("titel-fund", "titel-normal"), ergebnis.werte().schluessel());
+        assertEquals(Kosmetikposten.nurAlsBelohnung("titel-fund", Kosmetikart.TITEL,
+                new Kosmetikposten.Titel()), ergebnis.werte().posten("titel-fund").orElseThrow());
+        assertFalse(ergebnis.werte().posten("titel-normal").orElseThrow().nurBelohnung());
+        List<String> anfaenge = List.of(
+                "muenzhaus.kosmetik.posten.titel-preis.preis wirkt nie",
+                "muenzhaus.kosmetik.posten.titel-bedingung.bedingungen wirkt nie",
+                "muenzhaus.kosmetik.posten.titel-text.nur-belohnung ist \"ja\"");
+        assertEquals(anfaenge.size(), ergebnis.klagen().size(), ergebnis.klagen().toString());
+        for (int i = 0; i < anfaenge.size(); i++) {
+            assertTrue(ergebnis.klagen().get(i).startsWith(anfaenge.get(i)),
+                    ergebnis.klagen().toString());
+        }
+        assertTrue(ergebnis.bericht().stream().anyMatch(zeile -> zeile.contains(
+                "Nur als Belohnung: titel-fund.")), ergebnis.bericht().toString());
     }
 }

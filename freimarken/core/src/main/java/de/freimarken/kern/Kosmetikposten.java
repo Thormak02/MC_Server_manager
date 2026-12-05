@@ -25,15 +25,37 @@ import java.util.Optional;
  * {@code muenzhaus.posten.<schluessel>} - dieselbe Familie wie beim Katalog, und beim Titel
  * ist genau dieses Wort der Titel.
  *
+ * <p><b>Ein Posten NUR ALS BELOHNUNG</b> [05.12.2026] wird nie verkauft: Er steht in keiner
+ * Kaufliste, ein Kaufversuch wird mit eigenem Satz abgelehnt, und wer ihn besitzt - etwa
+ * durch ein Fundstueck -, legt ihn an wie jeden anderen. Preis und Bedingungen hat er
+ * darum nicht: Sie wirkten nie, und eine Zeile, die nie wirkt, ist eine Zusage, die keiner
+ * haelt. Die Kennung ist eine Eigenschaft der WARE und keine Bedingung des Kaeufers - eine
+ * unerreichbare Bedingung zeigte im Muenzhaus einen Preis und einen Weg, den es nicht gibt.
+ *
  * @param schluessel  der Name in der Datei, kleingeschrieben - er steht in der Sprachdatei,
  *                    im getippten Befehl und in der Ablage
  * @param art         welche Art Kosmetik - sie muss zum Merkmal passen
  * @param preis       was er kostet, in GOLDMARK; 0 heisst gratis
  * @param bedingungen was der ZAHLER erfuellen muss - leer heisst: fuer jeden
  * @param merkmal     wie er aussieht
+ * @param nurBelohnung ob es ihn nur als Belohnung gibt - dann sind Preis 0 und keine
+ *                     Bedingung Pflicht
  */
 public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
-                             Map<Bedingungsart, Long> bedingungen, Merkmal merkmal) {
+                             Map<Bedingungsart, Long> bedingungen, Merkmal merkmal,
+                             boolean nurBelohnung) {
+
+    /** Ein Posten, der im Muenzhaus verkauft wird - die gewoehnliche Form. */
+    public Kosmetikposten(String schluessel, Kosmetikart art, long preis,
+                          Map<Bedingungsart, Long> bedingungen, Merkmal merkmal) {
+        this(schluessel, art, preis, bedingungen, merkmal, false);
+    }
+
+    /** Ein Posten NUR als Belohnung - ohne Preis und ohne Bedingung. */
+    public static Kosmetikposten nurAlsBelohnung(String schluessel, Kosmetikart art,
+                                                 Merkmal merkmal) {
+        return new Kosmetikposten(schluessel, art, 0L, Map.of(), merkmal, true);
+    }
 
     /** Wie eine Farbe als Zahl aussieht - immer mit Raute, immer klein. */
     static final String HEX = "#[0-9a-f]{6}";
@@ -84,6 +106,16 @@ public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
                     + " Goldmark.");
         }
         bedingungen = Postengrenzen.bedingungen(schluessel, bedingungen);
+        if (nurBelohnung && (preis != 0L || !bedingungen.isEmpty())) {
+            throw new IllegalArgumentException("Der Kosmetikposten \"" + schluessel
+                    + "\" gibt es nur als Belohnung - ein Preis oder eine Bedingung wirkten"
+                    + " nie, denn verkauft wird er nicht.");
+        }
+    }
+
+    /** Ob das Muenzhaus diesen Posten verkauft. */
+    public boolean kaeuflich() {
+        return !nurBelohnung;
     }
 
     /** Ob dieser Posten jedem offensteht. */

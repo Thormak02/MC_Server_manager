@@ -75,6 +75,13 @@ public final class Kosmetikhaus {
         /** Diesen Posten kennt die Kosmetik nicht. */
         UNBEKANNT,
 
+        /**
+         * Diesen Posten gibt es NUR ALS BELOHNUNG - etwa fuer ein Fundstueck [05.12.2026].
+         * Er wird nicht verkauft, auch nicht an den, der ihn schon hat. Nichts ist
+         * geschehen, nichts gebucht; anlegen geht fuer einen Besitzer wie immer.
+         */
+        NUR_BELOHNUNG,
+
         /** Stadtkosmetik, aber der Spieler steht in keiner Freistadt. */
         KEINE_STADT,
 
@@ -247,7 +254,8 @@ public final class Kosmetikhaus {
      * Die Kosmetiktafel - Stand und alle Posten in einem Blick.
      *
      * @param stand  der Goldmarkstand des Spielers
-     * @param zeilen je Posten eine Zeile, in der Reihenfolge der Datei
+     * @param zeilen je Posten eine Zeile, in der Reihenfolge der Datei - ein Posten nur als
+     *               Belohnung nur, wenn sein Traeger ihn besitzt
      * @param stadt  die Freistadt, deren Schmuck in den Stadtzeilen steht: die, in der er
      *               steht, und nur, wenn sie ihm gehoert. Sonst leer, und die Stadtzeilen
      *               sagen weder besessen noch angelegt
@@ -303,7 +311,8 @@ public final class Kosmetikhaus {
     /**
      * Alles pruefen, nichts tun - die erste Stufe des Kaufs.
      *
-     * <p>Die Reihenfolge: Muenzhaus offen, Posten bekannt, bei Stadtkosmetik die Karte
+     * <p>Die Reihenfolge: Muenzhaus offen, Posten bekannt, Posten verkaeuflich (sonst
+     * {@link Bescheid#NUR_BELOHNUNG}), bei Stadtkosmetik die Karte
      * ({@link Bescheid#OHNE_KARTE}) und die Stadt, dann der BESITZ, dann die Bedingung,
      * dann das Geld. Der Besitz steht vor der
      * Bedingung, wie beim Stadtrecht "schon gekauft" vor "zu wenig": Wer etwas schon
@@ -497,6 +506,12 @@ public final class Kosmetikhaus {
                 List<Kosmetikstueck> besitz = stadtart ? stadtBesitz : spielerBesitz;
                 Map<Kosmetikart, String> auswahl = stadtart ? stadtAuswahl : spielerAuswahl;
                 Besitzlage lage = Besitzlage.aus(besitz, posten);
+                if (posten.nurBelohnung() && !lage.unterDieserArt() && !lage.unterAndererArt()) {
+                    // EINE BELOHNUNG ERSCHEINT ERST MIT DEM BESITZ [05.12.2026]: Sonst
+                    // stuende sie in der Kaufliste, und die Tafel boete an, was der Kauf
+                    // gleich abweist.
+                    continue;
+                }
                 zeilen.add(new Zeile(posten, lage.unterDieserArt() || lage.unterAndererArt(),
                         lage.unterDieserArt(),
                         posten.schluessel().equals(auswahl.get(posten.art())),
@@ -531,6 +546,13 @@ public final class Kosmetikhaus {
             return Entscheid.nein(Bescheid.UNBEKANNT);
         }
         Kosmetikposten posten = gesucht.get();
+        // DER RIEGEL GEGEN DEN VERKAUF EINER BELOHNUNG [05.12.2026] - im gemeinsamen Weg
+        // von Rueckfrage und Kauf, vor allem anderen: Die Ware wird nicht verkauft, also
+        // ist weder der Ort noch der Besitz noch das Geld eine Frage. Anlegen und Ablegen
+        // gehen nicht hier durch.
+        if (posten.nurBelohnung()) {
+            return entscheid(Bescheid.NUR_BELOHNUNG, posten, 0L, stadtHier, Optional.empty());
+        }
         // DER RIEGEL GEGEN SCHMUCK OHNE KARTE [R3, K7-Fund 4] - im gemeinsamen Weg von
         // Rueckfrage und Kauf, vor dem Ort, vor dem Besitz und vor jedem Geld: Die Kasse
         // wird nicht einmal gefragt. VOR dem Ort, weil "stell dich in deine Stadt" einen

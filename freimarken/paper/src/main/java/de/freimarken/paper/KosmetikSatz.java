@@ -86,6 +86,13 @@ enum KosmetikSatz implements Satz {
     /** Ein gekaufter Posten, der gerade nicht angelegt ist. */
     ZEILE_BESITZ("kosmetik.zeile-besitz", Art.SATZ, "name"),
 
+    /**
+     * Ein Posten NUR ALS BELOHNUNG, den der Spieler besitzt und gerade nicht traegt
+     * [05.12.2026]. Ein eigener Satz neben {@link #ZEILE_BESITZ}: Jener sagt "gekauft", und
+     * gekauft hat diesen niemand. Ohne Besitz steht eine Belohnung gar nicht in der Tafel.
+     */
+    ZEILE_BELOHNUNG("kosmetik.zeile-belohnung", Art.SATZ, "name"),
+
     /** Ein gekaufter Posten, der gerade angelegt ist. */
     ZEILE_ANGELEGT("kosmetik.zeile-angelegt", Art.SATZ, "name"),
 
@@ -199,6 +206,12 @@ enum KosmetikSatz implements Satz {
      * keine Absage lesen, die ihn nicht betrifft.
      */
     SCHON_IM_BESITZ("kosmetik.schon-im-besitz", Art.SATZ, "name", "posten"),
+
+    /**
+     * Der Posten wird nicht verkauft - es gibt ihn nur als Belohnung, etwa fuer ein
+     * Fundstueck [05.12.2026]. Nichts ist geschehen, nichts gebucht.
+     */
+    NUR_BELOHNUNG("kosmetik.nur-belohnung", Art.SATZ, "name"),
 
     /**
      * Der Name ist gekauft, aber nur unter einer FRUEHEREN Art - er laesst sich nicht

@@ -2794,6 +2794,82 @@ class BildGleichTest {
                 new Zeile(ChronikSatz.GESTOERT, 1L, Einsatz.keine(),
                         "&#d9564dDie Chronik antwortet gerade nicht - versuch es gleich noch"
                                 + " einmal."),
+
+                // DIE FUNDSTUECKE [05.12.2026]: die Fundmeldung und /funde.
+                new Zeile(FundSatz.GEFUNDEN, 1L,
+                        Einsatz.von("titel", "Ein Ei im Brunnen").mit("stufe", "leicht")
+                                .mit("gefunden", 3L).mit("alle", 25L),
+                        "&#73bf96Fundstueck entdeckt: &#edf1f3Ein Ei im Brunnen&#6e7a82 (leicht"
+                                + ", 3 von 25)"),
+                new Zeile(FundSatz.BELOHNUNG, 1L,
+                        Einsatz.von("betrag", "250 Mark"),
+                        "&#a5b4bf  Belohnung: &#c6a15b250 Mark"),
+                new Zeile(FundSatz.FREIGESCHALTET, 1L,
+                        Einsatz.von("name", "Spurensucher").mit("posten", "titel-spurensucher"),
+                        "&#a5b4bf  Freigeschaltet: &#edf1f3Spurensucher&#a5b4bf - anlegen mit /"
+                                + "mark muenzhaus tragen titel-spurensucher"),
+                new Zeile(FundSatz.ALLE_GEFUNDEN, 1L,
+                        Einsatz.von("alle", 25L),
+                        "&#73bf96Du hast alle 25 Fundstuecke von Altfurt gefunden!"),
+                new Zeile(FundSatz.SCHON_GEFUNDEN, 1L,
+                        Einsatz.keine(),
+                        "&#6e7a82Dieses Fundstueck hast du schon."),
+                new Zeile(FundSatz.GESTOERT, 1L,
+                        Einsatz.keine(),
+                        "&#d9564dDas Fundbuch hat gerade nicht geantwortet - versuch es gleich "
+                                + "noch einmal. Ob der Fund eingetragen ist, zeigt /funde."),
+                new Zeile(FundSatz.KOPF, 1L,
+                        Einsatz.von("gefunden", 3L).mit("alle", 25L),
+                        "&#c6a15bDeine Fundstuecke&#6e7a82 - 3 von 25 gefunden"),
+                new Zeile(FundSatz.ZEILE, 1L,
+                        Einsatz.von("was", "leicht").mit("gefunden", 2L).mit("alle", 10L),
+                        "&#a5b4bf  leicht: 2 von 10"),
+                new Zeile(FundSatz.FUSS, 1L,
+                        Einsatz.keine(),
+                        "&#6e7a82Wo sie liegen, verraet hier niemand - halte in Altfurt die Aug"
+                                + "en offen."),
+                new Zeile(FundSatz.KEINE, 1L,
+                        Einsatz.keine(),
+                        "&#a5b4bfIn Altfurt ist noch kein Fundstueck versteckt."),
+                new Zeile(FundSatz.KEINE_KONSOLE, 1L,
+                        Einsatz.keine(),
+                        "&#a5b4bf/funde zeigt die eigenen Fundstuecke eines Spielers - auf der "
+                                + "Konsole gibt es keine. Die Liste aller: /funde liste"),
+                new Zeile(FundSatz.NICHT_LESBAR, 1L,
+                        Einsatz.keine(),
+                        "&#d9564dDas Fundbuch hat gerade nicht geantwortet - versuch es gleich "
+                                + "noch einmal."),
+                new Zeile(FundSatz.LISTE_KOPF, 1L,
+                        Einsatz.von("alle", 25L),
+                        "&#c6a15bAlle Fundstuecke&#6e7a82 (25)"),
+                new Zeile(FundSatz.LISTE_ZEILE, 1L,
+                        Einsatz.von("name", "brunnenei").mit("titel", "Ein Ei im Brunnen")
+                                .mit("art", "Klick").mit("stufe", "leicht").mit("bereich", "Stadt")
+                                .mit("ort", "23 -57 0").mit("status", "offen"),
+                        "&#a5b4bf  &#edf1f3brunnenei&#a5b4bf Ein Ei im Brunnen &#6e7a82- Klick,"
+                                + " leicht, Stadt - 23 -57 0 - offen"),
+                new Zeile(FundSatz.LISTE_ZEILE_KONSOLE, 1L,
+                        Einsatz.von("name", "brunnenei").mit("titel", "Ein Ei im Brunnen")
+                                .mit("art", "Klick").mit("stufe", "leicht").mit("bereich", "Stadt")
+                                .mit("ort", "23 -57 0"),
+                        "&#a5b4bf  &#edf1f3brunnenei&#a5b4bf Ein Ei im Brunnen &#6e7a82- Klick,"
+                                + " leicht, Stadt - 23 -57 0"),
+                new Zeile(FundSatz.ZURUECKSETZEN_WER, 1L,
+                        Einsatz.keine(),
+                        "&#e3c57eWessen Fundstuecke? Hinter /funde zuruecksetzen gehoert der Na"
+                                + "me des Spielers."),
+                new Zeile(FundSatz.ZURUECKSETZEN_UNBEKANNT, 1L,
+                        Einsatz.von("spieler", "Bert"),
+                        "&#d9564dEinen Spieler Bert kennt dieser Server nicht."),
+                new Zeile(FundSatz.ZURUECKSETZEN_NICHTS, 1L,
+                        Einsatz.von("spieler", "Bert"),
+                        "&#a5b4bfBert hat noch kein Fundstueck gefunden - es gibt nichts zuruec"
+                                + "kzusetzen."),
+                new Zeile(FundSatz.ZURUECKGESETZT, 1L,
+                        Einsatz.von("spieler", "Bert").mit("anzahl", 4L),
+                        "&#73bf96Die Fundstuecke von Bert sind zurueckgesetzt (4 Eintraege).\n&"
+                                + "#e3c57eFindet er sie wieder, gibt es die Belohnung erneut - Kosmetik, "
+                                + "die er schon hat, bleibt."),
                 new Zeile(MenueSatz.TERMINE_NAME, 1L, Einsatz.keine(),
                         "&#c6a15bTermine"),
                 new Zeile(MenueSatz.TERMINE_ERKLAERUNG, 1L, Einsatz.keine(),
@@ -3509,6 +3585,10 @@ class BildGleichTest {
                         "&#6e7a82  - Baumeister fuer 3 Goldmark (noch nicht frei)"),
                 new Zeile(KosmetikSatz.ZEILE_BESITZ, 1L, Einsatz.von("name", "Wanderer"),
                         "&#a5b4bf  - &#edf1f3Wanderer&#a5b4bf &#6e7a82(gekauft)"),
+                // [05.12.2026] Ein Posten nur als Belohnung, den der Spieler besitzt.
+                new Zeile(KosmetikSatz.ZEILE_BELOHNUNG, 1L,
+                        Einsatz.von("name", "Entdecker von Altfurt"),
+                        "&#a5b4bf  - &#edf1f3Entdecker von Altfurt&#a5b4bf &#6e7a82(Belohnung)"),
                 new Zeile(KosmetikSatz.ZEILE_ANGELEGT, 1L, Einsatz.von("name", "Wanderer"),
                         "&#a5b4bf  - &#edf1f3Wanderer&#a5b4bf &#73bf96(angelegt)"),
                 // [R2] Gekauft unter einer frueheren Art - die Bilder aus dem roten Lauf.
@@ -3556,6 +3636,10 @@ class BildGleichTest {
                 new Zeile(KosmetikSatz.SCHON_IM_BESITZ, 1L, Einsatz.von("name", "Wanderer")
                         .mit("posten", "titel-wanderer"),
                         "&#e3c57eWanderer ist schon gekauft. Anlegen: /mark muenzhaus tragen titel-wanderer"),
+                new Zeile(KosmetikSatz.NUR_BELOHNUNG, 1L,
+                        Einsatz.von("name", "Entdecker von Altfurt"),
+                        "&#e3c57eEntdecker von Altfurt gibt es nur als Belohnung, etwa fuer"
+                                + " Fundstuecke."),
                 new Zeile(KosmetikSatz.ALTE_ART, 1L, Einsatz.von("name", "Wanderer"),
                         "&#e3c57eWanderer ist schon gekauft - aus einem frueheren Angebot, und so laesst er sich nicht anlegen. Wende dich an das Team."),
                 new Zeile(KosmetikSatz.KEINE_STADT, 1L, Einsatz.von("name", "Rotes Kreuz"),
