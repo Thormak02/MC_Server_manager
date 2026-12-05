@@ -156,7 +156,10 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     new Eintrag("termine", TerminBefehle.RECHT, BundSatz.BEFEHL_TERMINE),
                     // /funde [05.12.2026] - die Fundstuecke in Altfurt, ein Spiel wie die
                     // Lotterie. Mit dem Recht davor, wie /rang: default true.
-                    new Eintrag("funde", FundBefehle.RECHT, BundSatz.BEFEHL_FUNDE))),
+                    new Eintrag("funde", FundBefehle.RECHT, BundSatz.BEFEHL_FUNDE),
+                    // /rennen [05.12.2026] - Bootsrennen und Jump and Run, ein Spiel wie die
+                    // Fundstuecke. Mit dem Recht davor: default true.
+                    new Eintrag("rennen", RennBefehle.RECHT, BundSatz.BEFEHL_RENNEN))),
             new Gruppe(HilfeSatz.GRUPPE_BUND, List.of(
                     new Eintrag("menu", MenueBefehle.RECHT, BundSatz.BEFEHL_MENU),
                     new Eintrag("hilfe", HilfeBefehle.RECHT, BundSatz.BEFEHL_HILFE),

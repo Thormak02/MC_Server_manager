@@ -131,6 +131,12 @@ enum BundSatz implements Satz {
      */
     BEFEHL_FUNDE("befehl.beschreibung.funde", Art.WORT),
 
+    /**
+     * {@code /rennen} - Bootsrennen und Jump and Run in Altfurt [05.12.2026]. Fuer jeden, und
+     * darum auch in {@code /hilfe}.
+     */
+    BEFEHL_RENNEN("befehl.beschreibung.rennen", Art.WORT),
+
     // --- Das nackte /freimarken: vier oder fuenf Chatzeilen -----------------
     STAND_KOPF("stand.kopf", Art.SATZ),
     STAND_VERSION("stand.version", Art.SATZ, "version", "java", "minecraft"),

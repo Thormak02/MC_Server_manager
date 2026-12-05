@@ -356,7 +356,7 @@ class VorlageTest {
                 "HandelSatz",
                 // Plan 15 Zeile 18a: die Kosmetik im Muenzhaus - ein eigener Bereich unter
                 // dem Befehl /mark muenzhaus, weil sie Besitz ist und kein Gegenstand.
-                "KosmetikSatz", "FundSatz"));
+                "KosmetikSatz", "FundSatz", "RennSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));
@@ -739,6 +739,10 @@ class VorlageTest {
             // Sprachliste.maengelAmWert schon beim LADEN ueber jede Umbruchmarke. Der
             // switch hat ausserdem kein default: Kommt ein Bauurteil dazu, uebersetzt
             // die Datei nicht mehr, statt still den falschen Balken zu zeigen.
+            // Die Hinweise im Handbalken der Rennleitung [05.12.2026]: Alle Saetze, die
+            // zeigeHinweis bekommt, sind Art.HANDBALKEN - Sprachliste klagt beim LADEN
+            // ueber jede Umbruchmarke darin.
+            "Rennleitung.java -> satz",
             "Schutztext.java -> satz",
             // UND EIN ZWEITES MAL Schutztext [Schritt 10]: inselBalken bekommt seinen
             // Satz herein, statt ihn aus einem Urteil zu waehlen - das Inselbuch gibt
@@ -1059,6 +1063,19 @@ class VorlageTest {
             // Menge und ueber ein Schild, dessen Zahl von der Ankauftafel abwich. Sie
             // sind mit der Tafel gegangen: Der Preis steht auf dem Schild, und eine
             // Abweichung gibt es nicht mehr.
+            // Die Rennen [05.12.2026]: Protokollzeilen der Leitung und des Takts, Klagen
+            // und Rechenprobe des Lesers - alle an den Betreiber. Was ein Spieler liest,
+            // holt seinen Betrag ueber waehrung.betrag.
+            "Rennleitung.java -> \" Mark\"",
+            "Rennleitung.java -> \" Mark\"",
+            "Rennleitung.java -> \" Mark)\"",
+            "Rennliste.java -> \" Mark\"",
+            "Rennliste.java -> \" Mark.\"",
+            "Rennliste.java -> \"Mark\"",
+            "Rennliste.java -> \"Mark\"",
+            "Rennliste.java -> \" Mark\"",
+            "Renntakt.java -> \" Mark\"",
+            "Renntakt.java -> \" Mark an \"",
             // Zwei Zeilen ins Protokoll, wenn eine Ladengebuehr nicht gebucht
             // werden konnte [Teil E6]: Konsole, kein Spieler liest sie.
             "Shopbuch.java -> \" Mark fuer den Shop\"",

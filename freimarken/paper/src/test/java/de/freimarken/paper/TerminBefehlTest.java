@@ -215,8 +215,10 @@ class TerminBefehlTest {
                 List.of("dauer " + offen + " dauerhaft", "hoechstens 14 Tage"),
                 List.of("absagen 99", "Einen Termin Nr. 99 gibt es nicht"),
                 List.of("zeigen 99", "Einen Termin Nr. 99 gibt es nicht"),
-                List.of("absagen " + fest, "/wettbewerb anmelden"),
-                List.of("dabei " + fest, "/wettbewerb anmelden"),
+                // Die Zeilen, die das Plugin fuehrt (Angelwettbewerb, Bootsrennen): wie man
+                // mitmacht, steht in ihrer Beschreibung [05.12.2026].
+                List.of("absagen " + fest, "steht in seiner Beschreibung"),
+                List.of("dabei " + fest, "steht in seiner Beschreibung"),
                 List.of("absagen " + laeuft, "hat schon begonnen"),
                 List.of("dabei " + vorbei, "ist schon vorbei"),
                 List.of("preis " + offen + " Anna 5", "Preise gibt es vom Beginn"),

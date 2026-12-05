@@ -100,6 +100,20 @@ def test_zum_laufenden_wettbewerb_meldet_man_sich_gleich_an():
     assert "Mitmachen: <code>/wettbewerb anmelden</code>" in seite and "ab Beginn" not in seite
 
 
+def test_zum_bootsrennen_meldet_man_sich_vor_dem_start_an():
+    # Die zweite Zeile, die das Plugin selbst fuehrt: angemeldet wird VOR dem Start, und mit
+    # /rennen - nicht mit /wettbewerb.
+    bank = Probenbank()
+    bank.lege("termine", _termin(1, JETZT + timedelta(hours=1), JETZT + timedelta(hours=2),
+                                 titel="Bootsrennen im Hafen", schluessel="bootsrennen"),
+              _termin(2, JETZT - timedelta(minutes=5), JETZT + timedelta(minutes=10),
+                      titel="Laufendes Rennen", schluessel="bootsrennen"))
+    seite = baue(quelle=bank).client.get("/termine").text
+    assert "Anmelden bis zum Start: <code>/rennen anmelden</code>" in seite
+    assert "Das Rennen läuft gerade." in seite
+    assert "/wettbewerb anmelden" not in seite
+
+
 def _vergangene(seite: str) -> list[str]:
     return [_text(z) for z in re.findall(r"<li>.*?</li>", _teil(seite, "Vergangene Termine"), re.S)]
 
@@ -250,7 +264,7 @@ def test_wirtschaft_zeigt_die_letzte_woche_gerundet():
     seite = baue(quelle=_wirtschaft()).client.get("/chronik/wirtschaft").text
     assert re.findall(r'<p class="wert">(.*?)<span', seite) == ["1,23 Mio. ", "154.000 "]
     assert _zeilen(_teil(seite, "Woher Geld kam")) == [["Berufe", "100.000 Mark"],
-                                                       ["Tagesbonus und Fundstücke", "1.200 Mark"]]
+                                                       ["Tagesbonus, Fundstücke und Rennen", "1.200 Mark"]]
     # Der größte Abfluss zuerst.
     assert _zeilen(_teil(seite, "Wohin es ging")) == [
         ["Einkauf beim Bund und Gebühren", "300.000 Mark"],

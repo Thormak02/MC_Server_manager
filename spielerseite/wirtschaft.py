@@ -35,14 +35,14 @@ PREISTAGE = 7
 # (test_kalender hält beide zusammen).
 GRUPPEN = {
     "arbeit": "Berufe",
-    "bonus": "Tagesbonus und Fundstücke",
+    "bonus": "Tagesbonus, Fundstücke und Rennen",
     "bundesmarkt": "Verkauf an den Bundesmarkt",
     "handel": "Einkauf beim Bund und Gebühren",
     "boden": "Parzellen, Städte und Inseln",
     "kaution": "Kautionen für Läden",
     "laeden": "Lizenzen und Miete für Läden",
     "lotterie": "Lotterie",
-    "wettbewerb": "Angelwettbewerb",
+    "wettbewerb": "Angelwettbewerb und Bootsrennen",
     "termine": "Preise bei Terminen",
     "wechsel": "Wechselstube",
     "bund": "Vom Betreiber gebucht",

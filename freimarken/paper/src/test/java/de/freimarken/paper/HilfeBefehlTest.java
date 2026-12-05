@@ -76,6 +76,8 @@ class HilfeBefehlTest {
                         // 05.12.2026: /funde haengt an freimarken.funde (default true)
                         // und nicht an JEDER - wie /rang.
                         "&#e3c57e/funde&#6e7a82 - &#a5b4bfDeine Fundstuecke in Altfurt - wie viele du schon hast",
+                        // 05.12.2026: /rennen haengt an freimarken.rennen (default true).
+                        "&#e3c57e/rennen&#6e7a82 - &#a5b4bfBootsrennen und Jump and Run - starten, Bestzeiten, anmelden",
                         "&#edf1f3Der Bund",
                         "&#e3c57e/menu&#6e7a82 - &#a5b4bfDas Hauptmenue - jeder Befehl mit "
                                 + "einem Klick",
@@ -250,7 +252,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(43, ALLES.size());
+        assertEquals(44, ALLES.size());
     }
 
     @Test

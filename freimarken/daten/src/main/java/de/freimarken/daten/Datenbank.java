@@ -1992,6 +1992,82 @@ public final class Datenbank implements AutoCloseable {
               gefunden_am DATETIME(3) NOT NULL,
               PRIMARY KEY (spieler, stelle)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DIE RENNEN IN ALTFURT [05.12.2026]: Bootsrennen im Hafen und das Jump and Run.
+            // Sechs Tabellen, alle ohne Fremdschluessel wie fundstuecke; strecke ist so breit
+            // wie Rennstrecke.HOECHSTE_SCHLUESSELLAENGE, Zeiten in UTC.
+            //
+            // Die BESTZEIT je Strecke und Spieler - sie wird nur besser (MariaRennen.merkeZeit).
+            // Der zweite Schluessel dient der Bestenliste und dem eigenen Platz.
+            """
+            CREATE TABLE IF NOT EXISTS rennen_bestzeit (
+              strecke     VARCHAR(32) NOT NULL,
+              spieler     CHAR(36)    NOT NULL,
+              zeit_ms     BIGINT      NOT NULL,
+              gefahren_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (strecke, spieler),
+              KEY ix_rennen_bestzeit_zeit (strecke, zeit_ms)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Die beste Zeit je WOCHE (der Montag), Strecke und Spieler - daraus kommt der
+            // Wochenbeste. Abgerechnete Wochen raeumt das Rennbuch weg.
+            """
+            CREATE TABLE IF NOT EXISTS rennen_wochenzeit (
+              woche       DATE        NOT NULL,
+              strecke     VARCHAR(32) NOT NULL,
+              spieler     CHAR(36)    NOT NULL,
+              zeit_ms     BIGINT      NOT NULL,
+              gefahren_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (woche, strecke, spieler)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Die Marke ERSTES ZIEL - der Riegel gegen die zweite Belohnung, geschrieben mit
+            // INSERT IGNORE als erster Schritt des Zuges, der bucht (Rennbuch).
+            """
+            CREATE TABLE IF NOT EXISTS rennen_erstes_ziel (
+              spieler     CHAR(36)    NOT NULL,
+              strecke     VARCHAR(32) NOT NULL,
+              erreicht_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (spieler, strecke)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Der WOCHENPREIS je Woche und Strecke - derselbe Riegel, einmal je Woche.
+            """
+            CREATE TABLE IF NOT EXISTS rennen_wochenpreis (
+              woche       DATE        NOT NULL,
+              strecke     VARCHAR(32) NOT NULL,
+              spieler     CHAR(36)    NOT NULL,
+              zeit_ms     BIGINT      NOT NULL,
+              vergeben_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (woche, strecke)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Die ANMELDUNGEN zu einem geplanten Bootsrennen - mit dem Betrag, der WIRKLICH
+            // gezahlt wurde, wie wettbewerb_punkte. lauf ist Rennplan.Regatta.schluessel(),
+            // beginn das Startsignal: Daran erkennt die Nachlese ein Rennen, das nie lief.
+            """
+            CREATE TABLE IF NOT EXISTS rennen_anmeldung (
+              lauf          VARCHAR(64) NOT NULL,
+              spieler       CHAR(36)    NOT NULL,
+              beginn        DATETIME(3) NOT NULL,
+              eingezahlt    BIGINT      NOT NULL,
+              angemeldet_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (lauf, spieler)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Die ABGERECHNETEN Rennen - der Riegel gegen den zweiten Topf, wie wettbewerb_lauf.
+            """
+            CREATE TABLE IF NOT EXISTS rennen_lauf (
+              lauf           VARCHAR(64) NOT NULL,
+              abgerechnet_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (lauf)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """);
 
     /**
@@ -2334,6 +2410,14 @@ public final class Datenbank implements AutoCloseable {
             // Die Fundstuecke, aus demselben Grund: Eine Probe ueber den ERSTEN Fund faende
             // ihn sonst schon eingetragen, und die Belohnung bliebe aus.
             anweisung.execute("DELETE FROM fundstuecke");
+            // Die Rennen, aus demselben Grund: Eine Probe ueber das ERSTE Ziel faende es sonst
+            // schon eingetragen, und die Belohnung bliebe aus.
+            anweisung.execute("DELETE FROM rennen_bestzeit");
+            anweisung.execute("DELETE FROM rennen_wochenzeit");
+            anweisung.execute("DELETE FROM rennen_erstes_ziel");
+            anweisung.execute("DELETE FROM rennen_wochenpreis");
+            anweisung.execute("DELETE FROM rennen_anmeldung");
+            anweisung.execute("DELETE FROM rennen_lauf");
             // Das Blockbuch haengt an keinem Fremdschluessel - mit Absicht, siehe den
             // Schemaschritt -, seine Stelle in dieser Liste ist also frei. Es steht hier,
             // damit es nicht uebersehen wird. Ohne diese Zeile wandern Protokollzeilen

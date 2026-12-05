@@ -32,7 +32,7 @@ GET_SEITEN = {"/", "/datenschutz", "/verknuepfen", "/profil", "/meldungen",
               "/termine", "/chronik", "/chronik/wirtschaft",
               "/shop", "/shop/bestellen", "/shop/bestellungen", "/shop/qr.png", "/agb",
               "/widerruf", "/widerruf/formular", "/regeln", "/datenschutz/spielserver", "/impressum",
-              "/vertrag/widerrufen", "/vertrag/kuendigen"}
+              "/vertrag/widerrufen", "/vertrag/kuendigen", "/altfurt"}
 BEISPIEL_PFAD = {"/staedte/{nummer}": "/staedte/1"}
 
 
@@ -109,7 +109,7 @@ def test_private_seiten_werden_nie_zwischengespeichert():
     # eigene (test_shop.py).
     for pfad in ("/", "/datenschutz", "/ranglisten", "/staedte", "/bannliste", "/team",
                  "/termine", "/chronik", "/chronik/wirtschaft", "/shop", "/agb", "/widerruf",
-                 "/widerruf/formular"):
+                 "/widerruf/formular", "/altfurt"):
         assert a.client.get(pfad).headers.get("cache-control") is None, pfad
 
 

@@ -25,6 +25,9 @@ public final class Zugattrappe implements Zug {
             "alle", "besitztIn", "angebote", "besitz", "auswahl", "auswahlAller",
             "angelegtJePosten", "lies", "fuerMieter", "fuerEinheit", "gutschein", "beleg",
             "zeile", "zeilen", "istAbgeschlossen", "stand", "gefunden",
+            // Die Rennen [05.12.2026]: was Bestenliste, Woche und Anmeldungen nur LIEST.
+            "bestzeit", "bestzeiten", "platz", "fahrer", "wochenbester",
+            "wochenpreisVergeben", "anmeldungen", "istAbgerechnet", "offeneLaeufe",
             "toString", "hashCode", "equals");
 
     private final Zug echter;

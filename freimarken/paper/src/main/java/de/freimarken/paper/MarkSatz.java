@@ -414,6 +414,12 @@ enum MarkSatz implements Satz {
     /** Das Wort fuer die Belohnung eines Fundstuecks in Altfurt [05.12.2026]. */
     VERLAUF_GRUND_FUNDSTUECK("mark.verlauf.grund.fundstueck", Art.WORT),
 
+    /** Die vier Woerter der Rennen in Altfurt [05.12.2026]. */
+    VERLAUF_GRUND_RENNEN_BELOHNUNG("mark.verlauf.grund.rennen-belohnung", Art.WORT),
+    VERLAUF_GRUND_RENNEN_START("mark.verlauf.grund.rennen-start", Art.WORT),
+    VERLAUF_GRUND_RENNEN_PREIS("mark.verlauf.grund.rennen-preis", Art.WORT),
+    VERLAUF_GRUND_RENNEN_ERSTATTET("mark.verlauf.grund.rennen-erstattet", Art.WORT),
+
     /**
      * Das Wort fuer das gekaufte STADTRECHT einer Freistadt.
      *

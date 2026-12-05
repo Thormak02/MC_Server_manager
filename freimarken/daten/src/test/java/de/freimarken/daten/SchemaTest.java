@@ -112,6 +112,12 @@ class SchemaTest {
         1551032013, // Schritt 55 - Tabelle wirtschaft_gruppe
         -1879198338, // Schritt 56 - Tabelle wirtschaft_preis
         -837506674, // Schritt 57 - Tabelle fundstuecke [05.12.2026]
+        1103645470, // Schritt 58 - Tabelle rennen_bestzeit [05.12.2026]
+        -1173311680, // Schritt 59 - Tabelle rennen_wochenzeit
+        -402907091, // Schritt 60 - Tabelle rennen_erstes_ziel
+        393658857, // Schritt 61 - Tabelle rennen_wochenpreis
+        850222630, // Schritt 62 - Tabelle rennen_anmeldung
+        -1169137481, // Schritt 63 - Tabelle rennen_lauf
     };
 
     private static String datenbanktext() {

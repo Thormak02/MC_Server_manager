@@ -250,6 +250,12 @@ mark:
       termin-preis: "Preis bei einem Termin"
       # 05.12.2026: die Belohnung eines Fundstuecks - auch die fuer "alle gefunden".
       fundstueck: "Fundstueck in Altfurt"
+      # 05.12.2026: die Rennen - das erste Ziel und der Wochenpreis, das Startgeld eines
+      #   Bootsrennens, ein Preis daraus und das Startgeld zurueck, wenn es ausfiel.
+      rennen-belohnung: "Belohnung eines Rennens"
+      rennen-start: "Startgeld fuer ein Bootsrennen"
+      rennen-preis: "Preis aus einem Bootsrennen"
+      rennen-erstattet: "Bootsrennen fiel aus - erstattet"
       stadtrecht: "Stadtrecht"
       # Der Shop ohne Abo [Plan 12b.7]: beide Zeilen stehen im GOLDbuch. Der Kauf
       #   bucht beim Empfaenger - auch beim Beschenkten -, der Gutschein erst beim
@@ -489,6 +495,8 @@ befehl:
     gutschein: "Einen Gutschein aus dem Shop einloesen"
     # 05.12.2026: die Fundstuecke in Altfurt. Fuer JEDEN - der eigene Stand, ohne Orte.
     funde: "Deine Fundstuecke in Altfurt - wie viele du schon hast"
+    # 05.12.2026: die Rennen in Altfurt. Fuer JEDEN.
+    rennen: "Bootsrennen und Jump and Run - starten, Bestzeiten, anmelden"
 
 parzelle:
   # Das Wort fuer den Preis 0 - es wird in info.frei, info.frei-am-limit und
@@ -3349,6 +3357,158 @@ funde:
     erledigt: "<bestaetigung>Die Fundstuecke von {spieler} sind zurueckgesetzt ({anzahl} Eintraege).</bestaetigung>\n<hinweis>Findet er sie wieder, gibt es die Belohnung erneut - Kosmetik, die er schon hat, bleibt.</hinweis>"
 
 
+# DIE RENNEN IN ALTFURT - Bootsrennen im Hafen und das Jump and Run vor dem Osttor
+#   [05.12.2026].
+#
+# WELCHE STRECKEN ES GIBT, steht in der config.yml unter rennen.strecken - mit ihrem TITEL.
+#   Der Titel wird hier als {titel} eingesetzt und steht darum nicht in dieser Datei. Er
+#   bleibt Text: Eine spitze Klammer darin wird nie zu einer Farbe.
+#
+# {zeit} ist eine gefahrene Zeit in der Form des Programms: Minuten, Sekunden und
+#   Hundertstel, etwa 1:23,45. {betrag}, {startgeld}, {topf}, {preis} und {guthaben} tragen das
+#   Wort aus waehrung. {wann} und {ab} haben die Form von wann-muster ganz unten.
+rennen:
+  # Die Woerter - eingesetzt als {art}. KEIN FARBTAG.
+  art:
+    boot: "Bootsrennen"
+    lauf: "Jump and Run"
+  # /rennen - die Uebersicht.
+  uebersicht:
+    kopf: "<kopf>Die Rennen von Altfurt</kopf>"
+    # Eine Strecke mit deiner Bestzeit. {titel} {name} der Name zum Starten, {art}, {zeit}.
+    zeile: "<fliesstext>  <betont>{titel}</betont> <gedaempft>({art}, /rennen start {name})</gedaempft> - deine Bestzeit: {zeit}</fliesstext>"
+    # Dieselbe Zeile ohne eigene Zeit - und auf der Konsole.
+    zeile-ohne: "<fliesstext>  <betont>{titel}</betont> <gedaempft>({art}, /rennen start {name}) - noch keine Zeit</gedaempft></fliesstext>"
+    # Das naechste geplante Bootsrennen. {titel} {wann} das Startsignal, {ab} ab wann man
+    # sich anmeldet, {startgeld}.
+    regatta: "<hinweis>Naechstes Bootsrennen auf {titel}: {wann} - Anmeldung ab {ab} mit /rennen anmelden, Startgeld {startgeld}</hinweis>"
+    fuss: "<gedaempft>Bestzeiten: /rennen bestzeiten und der Name der Strecke. Abbrechen: /rennen abbrechen</gedaempft>"
+  keine: "<fliesstext>In Altfurt gibt es noch keine Rennstrecke.</fliesstext>"
+  # {name} wie getippt.
+  unbekannt: "<warnung>Eine Strecke {name} gibt es nicht. Alle Strecken zeigt /rennen.</warnung>"
+  nur-spieler: "<warnung>Fahren und anmelden kann ein Spieler. Von der Konsole geht das nicht.</warnung>"
+  nicht-lesbar: "<warnung>Die Rennleitung hat gerade nicht geantwortet - versuch es gleich noch einmal.</warnung>"
+  # /rennen start - das Zeitfahren.
+  start:
+    wer: "<hinweis>Welche Strecke? Hinter /rennen start gehoert ihr Name - alle zeigt /rennen.</hinweis>"
+    nicht-im-start: "<warnung>Gestartet wird am Start von {titel} - geh dorthin und versuch es dort.</warnung>"
+    schon-unterwegs: "<warnung>Du bist schon auf {titel} unterwegs. Aufhoeren: /rennen abbrechen</warnung>"
+    kein-platz: "<warnung>Auf {titel} ist gerade kein Liegeplatz frei - versuch es gleich noch einmal.</warnung>"
+    regatta: "<hinweis>Auf {titel} beginnt gleich ein Bootsrennen - Zeitfahren geht erst danach wieder.</hinweis>"
+    fliegen: "<warnung>Zum Start stehst du auf eigenen Fuessen - nicht fliegend, nicht gleitend und nicht auf einem Reittier.</warnung>"
+    welt-fehlt: "<warnung>Die Welt der Rennen ist gerade nicht geladen.</warnung>"
+    # {titel} {tore} wie viele Tore die Strecke hat.
+    bereit-boot: "<bestaetigung>{titel}: Dein Boot liegt bereit.</bestaetigung> <fliesstext>Die Zeit laeuft, sobald du den Anleger verlaesst - {tore} Tore in ihrer Reihenfolge, dann ins Ziel. Wer aussteigt, hat aufgegeben.</fliesstext>"
+    bereit-lauf: "<bestaetigung>{titel}: Bereit!</bestaetigung> <fliesstext>Die Zeit laeuft, sobald du den Start verlaesst - {tore} Kontrollpunkte, dann ins Ziel. Wer faellt, macht am letzten Kontrollpunkt weiter.</fliesstext>"
+    # Wer einen Startbereich betritt. {titel} {name}.
+    hinweis: "<gedaempft>{titel} - starten mit /rennen start {name}</gedaempft>"
+  # Der Handbalken ueber dem Gegenstandsgurt - GENAU EINE Zeile je Satz.
+  handbalken:
+    bereit: "<hinweis>{titel} - die Zeit laeuft ab dem Start</hinweis>"
+    # {zeit} {tor} wie viele Tore geschafft sind, {tore} wie viele es gibt.
+    boot: "<betont>{zeit}</betont> <gedaempft>{titel} - Tor {tor} von {tore}</gedaempft>"
+    # Dazu {abschnitt} - 1 leicht, 2 mittel, 3 schwer.
+    lauf: "<betont>{zeit}</betont> <gedaempft>{titel} - Abschnitt {abschnitt}, Kontrollpunkt {tor} von {tore}</gedaempft>"
+    zurueck: "<warnung>Abgestuerzt - weiter am letzten Kontrollpunkt</warnung>"
+    abschnitt: "<bestaetigung>Abschnitt {abschnitt} erreicht!</bestaetigung>"
+  # Im Ziel.
+  ziel:
+    kopf: "<bestaetigung>Im Ziel! </bestaetigung><betont>{titel}</betont><fliesstext> in {zeit}</fliesstext>"
+    # {vorher} die alte Bestzeit.
+    bestzeit: "<bestaetigung>  Neue Bestzeit!</bestaetigung> <gedaempft>(vorher {vorher})</gedaempft>"
+    # {bestzeit} die Bestzeit, die bleibt.
+    keine-bestzeit: "<gedaempft>  Deine Bestzeit bleibt {bestzeit}.</gedaempft>"
+    # {platz} auf der Bestenliste von {fahrer}.
+    platz: "<fliesstext>  Platz {platz} von {fahrer} auf der Bestenliste</fliesstext>"
+    # Die Mark fuer das ERSTE Ziel auf dieser Strecke - kommt genau einmal.
+    belohnung: "<fliesstext>  Erstes Ziel auf dieser Strecke: <geld>{betrag}</geld></fliesstext>"
+    gestoert: "<warnung>Im Ziel in {zeit} - aber die Rennleitung hat nicht geantwortet, und die Zeit ist nicht eingetragen. Bezahlt wird nie doppelt.</warnung>"
+  # {name} das Wort der Kosmetik aus muenzhaus.posten, {posten} ihr Schluessel.
+  freigeschaltet: "<fliesstext>  Freigeschaltet: <betont>{name}</betont> - anlegen mit /mark muenzhaus tragen {posten}</fliesstext>"
+  # Abgebrochen. {titel}; beim Zeitlimit {minuten}.
+  abbruch:
+    befehl: "<fliesstext>{titel}: abgebrochen.</fliesstext>"
+    ausgestiegen: "<warnung>{titel}: Du bist ausgestiegen - die Fahrt ist vorbei.</warnung>"
+    verlassen: "<warnung>{titel}: Du hast die Strecke verlassen - der Lauf ist vorbei.</warnung>"
+    zeitlimit: "<warnung>{titel}: Nach {minuten} Minuten ist Schluss - der Lauf ist vorbei.</warnung>"
+    fliegen: "<warnung>{titel}: Fliegen und Gleiten gilt nicht - der Lauf ist vorbei.</warnung>"
+    # Dreizack-Sog oder Windladung beim Lauf.
+    schwung: "<warnung>{titel}: Dreizack-Sog und Windladungen gelten nicht - der Lauf ist vorbei.</warnung>"
+    nichts: "<hinweis>Du bist gerade auf keiner Strecke unterwegs.</hinweis>"
+  # /rennen bestzeiten.
+  bestzeiten:
+    wer: "<hinweis>Welche Strecke? Hinter /rennen bestzeiten gehoert ihr Name - alle zeigt /rennen.</hinweis>"
+    kopf: "<kopf>Bestzeiten: {titel}</kopf>"
+    # {platz} {name} {zeit}. Die zwei Leerzeichen am Anfang sind die EINRUECKUNG.
+    zeile: "<fliesstext>  {platz}. {name} - {zeit}</fliesstext>"
+    leer: "<gedaempft>  Noch ist niemand ins Ziel gekommen.</gedaempft>"
+    eigene: "<fliesstext>Du: Platz {platz} von {fahrer} mit {zeit}</fliesstext>"
+    keine-eigene: "<gedaempft>Du hast hier noch keine Zeit.</gedaempft>"
+    # Der Beste DIESER Woche - er bekommt am Montag den Wochenpreis.
+    woche: "<hinweis>Diese Woche vorn: {name} mit {zeit} - der Wochenbeste bekommt am Montag einen Preis.</hinweis>"
+  # Der Wochenbeste - zum Wochenwechsel.
+  wochenbester:
+    # AN ALLE. {titel} {name} {zeit}.
+    ansage: "<kopf>Wochenbester auf {titel}:</kopf> <fliesstext>{name} mit {zeit}</fliesstext>"
+    # An den Wochenbesten selbst. {titel} {zeit} {betrag}.
+    du: "<bestaetigung>Du warst diese Woche der Schnellste auf {titel} ({zeit}):</bestaetigung> <geld>{betrag}</geld>"
+  # /rennen anmelden - das geplante Bootsrennen.
+  anmelden:
+    # {startgeld} was gezahlt wurde, {topf} was danach im Topf liegt, {wann} das Startsignal.
+    ok: "<bestaetigung>Du bist dabei - {startgeld} gezahlt.</bestaetigung> <fliesstext>Start {wann}, im Topf: <geld>{topf}</geld>. Die Liegeplaetze werden ausgelost. Sei dann online - wer fehlt, dessen Startgeld bleibt im Topf.</fliesstext>"
+    schon: "<hinweis>Du bist schon angemeldet - Start {wann}.</hinweis>"
+    # {wann} das naechste Startsignal, {ab} ab wann man sich anmeldet.
+    geschlossen: "<hinweis>Die Anmeldung ist gerade nicht offen. Naechstes Bootsrennen {wann}, Anmeldung ab {ab}.</hinweis>"
+    keines: "<hinweis>Gerade ist kein Bootsrennen geplant.</hinweis>"
+    # {plaetze} so viele Boote hat die Strecke.
+    voll: "<hinweis>Alle {plaetze} Boote sind vergeben - beim naechsten Mal frueher anmelden.</hinweis>"
+    zu-wenig: "<warnung>Das Startgeld ist {startgeld} - du hast {guthaben}.</warnung>"
+    gestoert: "<warnung>Die Anmeldung hat nicht geantwortet - es ist nichts passiert.</warnung>"
+  # Das Bootsrennen selbst.
+  regatta:
+    # AN ALLE, wenn die Anmeldung aufgeht. {titel} {wann} {startgeld}.
+    ansage: "<kopf>Bootsrennen auf {titel}!</kopf> <fliesstext>Start {wann}, Startgeld {startgeld} - anmelden mit /rennen anmelden</fliesstext>"
+    # An jeden Starter im Boot. {titel} {sekunden} bis zum Start.
+    aufruf: "<bestaetigung>{titel}: Du sitzt im Boot.</bestaetigung> <fliesstext>Start in {sekunden} Sekunden - bleib am Liegeplatz. Deine Uhr laeuft ab der Startlinie, gewertet wird die Zeit. Aussteigen heisst aufgeben.</fliesstext>"
+    # Der Handbalken: GENAU EINE Zeile.
+    countdown: "<betont>Start in {sekunden}</betont>"
+    los: "<bestaetigung>LOS!</bestaetigung>"
+    fehlstart: "<warnung>Fehlstart - zurueck an den Liegeplatz</warnung>"
+    # AN ALLE: zu wenige Starter. {titel} {mindestens}.
+    abgesagt: "<hinweis>Das Bootsrennen auf {titel} faellt aus - es braucht mindestens {mindestens} Starter. Jedes Startgeld ist zurueck.</hinweis>"
+    # An einen Angemeldeten, fuer den beim Startsignal kein Boot frei war. {betrag} was
+    #   zurueckkam.
+    kein-boot: "<warnung>Fuer dich war beim Start kein Boot frei - du faehrst nicht mit.</warnung> <fliesstext>Dein Startgeld ist zurueck: <geld>{betrag}</geld></fliesstext>"
+    # An einen Angemeldeten. {betrag} was zurueckkam.
+    erstattet: "<fliesstext>Dein Startgeld fuer das Bootsrennen ist zurueck: <geld>{betrag}</geld></fliesstext>"
+    # AN ALLE am Ende. {titel} {topf}; darunter je Platz eine Zeile - platziert nach der
+    #   ZEIT jedes Bootes ab der Startlinie, nicht nach der Reihenfolge im Ziel.
+    ergebnis: "<kopf>Das Bootsrennen auf {titel} ist entschieden!</kopf> <fliesstext>Im Topf: <geld>{topf}</geld></fliesstext>"
+    platz: "<fliesstext>  {platz}. {name} - {zeit}, <geld>{preis}</geld></fliesstext>"
+    # AN ALLE: niemand im Ziel. {titel}.
+    niemand: "<hinweis>Beim Bootsrennen auf {titel} ist niemand ins Ziel gekommen - jedes Startgeld ist zurueck.</hinweis>"
+    # An den Sieger allein. {platz} {preis}.
+    gewonnen: "<bestaetigung>Platz {platz} im Bootsrennen:</bestaetigung> <geld>{preis}</geld>"
+  # /rennen zuruecksetzen - fuer das Team. {spieler} der getippte Name, {anzahl} wie viele
+  #   Zeilen es waren, {strecke} der Titel der Strecke - oder das Wort alle darunter.
+  #   DANACH ZAHLT DAS ERSTE ZIEL ERNEUT - darum sagt es die Zeile.
+  zuruecksetzen:
+    wer: "<hinweis>Wessen Zeiten? Hinter /rennen zuruecksetzen gehoert der Name des Spielers, auf Wunsch dahinter die Strecke.</hinweis>"
+    unbekannt: "<warnung>Einen Spieler {spieler} kennt dieser Server nicht.</warnung>"
+    nichts: "<fliesstext>{spieler} hat hier keine Zeit - es gibt nichts zurueckzusetzen.</fliesstext>"
+    erledigt: "<bestaetigung>Die Rennzeiten von {spieler} sind zurueckgesetzt ({strecke}, {anzahl} Eintraege).</bestaetigung>\n<hinweis>Kommt er wieder ins Ziel, gibt es die Belohnung fuer das erste Ziel erneut - Kosmetik und Wochenpreise bleiben.</hinweis>"
+    # Statt eines Titels, wenn alle Strecken zurueckgesetzt sind. KEIN FARBTAG.
+    alle: "alle Strecken"
+  # Der Kalender: die Zeile des naechsten Bootsrennens - auch auf der Spielerseite. KEIN
+  #   FARBTAG. titel hoechstens 48 Zeichen, text hoechstens 256.
+  kalender:
+    titel: "Bootsrennen im Hafen"
+    # {startgeld} mit dem Wort aus waehrung.
+    text: "Anmelden bis zum Start mit /rennen anmelden, Startgeld {startgeld}. Preise fuer die ersten Plaetze aus dem Topf."
+  # Tag.Monat. Stunde:Minute - die Form von {wann} und {ab}.
+  wann-muster: "dd.MM. HH:mm"
+
+
 # ALLE BEFEHLE - /hilfe [21.11.2026, Schritt 13 Teil B].
 #
 # DIE BESCHREIBUNG EINES BEFEHLS STEHT HIER NICHT: Sie steht einmal unter
@@ -3450,6 +3610,9 @@ muenzhaus:
     # Die zwei Titel der Fundstuecke in Altfurt: ein schwerer Fund und "alle gefunden".
     titel-spurensucher: "Spurensucher"
     titel-entdecker: "Entdecker von Altfurt"
+    # Die zwei Titel der Rennen: der Wochenbeste der Regatta und der des Jump and Run.
+    titel-hafenkapitaen: "Hafenkapitaen"
+    titel-turmlaeufer: "Turmlaeufer"
     namensfarbe-gold: "Gold"
     namensfarbe-aqua: "Aqua"
     chatfarbe-himmel: "Himmelblau"
@@ -3770,7 +3933,9 @@ termine:
   doch-nicht: "<fliesstext>Du bist nicht mehr angemeldet: {titel}</fliesstext>"
   nur-spieler: "<warnung>Anmelden kann sich nur ein Spieler.</warnung>"
   # Die Zeile des Angelwettbewerbs fuehrt das Plugin selbst.
-  dabei-wettbewerb: "<hinweis>Diesen Termin fuehrt der Server selbst. Mitmachen geht mit /wettbewerb anmelden.</hinweis>"
+  # Zeilen, die das Plugin selbst fuehrt (Angelwettbewerb, Bootsrennen): Wie man mitmacht,
+  #   steht in ihrer Beschreibung.
+  dabei-wettbewerb: "<hinweis>Diesen Termin fuehrt der Server selbst - wie man mitmacht, steht in seiner Beschreibung.</hinweis>"
   unbekannt: "<warnung>Einen Termin Nr. {nummer} gibt es nicht.</warnung>"
   schon-begonnen: "<warnung>Termin Nr. {nummer} hat schon begonnen. Absagen und verschieben geht nur vorher.</warnung>"
   vorbei: "<warnung>Termin Nr. {nummer} ist schon vorbei.</warnung>"

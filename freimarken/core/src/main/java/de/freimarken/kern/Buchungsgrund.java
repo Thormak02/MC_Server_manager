@@ -657,6 +657,30 @@ public enum Buchungsgrund {
     FUNDSTUECK("fundstueck", Richtung.EINNAHME),
 
     /**
+     * Eine Belohnung der RENNEN in Altfurt - das erste Ziel je Strecke und der Preis des
+     * Wochenbesten [Entscheidung 05.12.2026]. Neues Geld wie der Tagesbonus und die
+     * Fundstuecke, darum dieselbe Gruppe. EIN Grund fuer beide: Wofuer ein Spieler es bekam,
+     * steht in der Ablage der Rennen und nicht im Buch.
+     */
+    RENNEN_BELOHNUNG("rennen_belohnung", Richtung.EINNAHME),
+
+    /**
+     * Das Startgeld eines geplanten Bootsrennens - es geht in den Topf. Wie
+     * {@link #WETTBEWERB_START} ist diese Buchung NICHT der Beleg der Anmeldung; die steht in
+     * {@link Rennablage} samt dem Betrag, der WIRKLICH gezahlt wurde.
+     */
+    RENNEN_START("rennen_start", Richtung.AUSGABE),
+
+    /** Ein Preis aus dem Topf eines geplanten Bootsrennens - nach der Zielreihenfolge. */
+    RENNEN_PREIS("rennen_preis", Richtung.EINNAHME),
+
+    /**
+     * Das Startgeld ist zurueck: Das Rennen fiel aus (zu wenige Starter, niemand im Ziel oder
+     * nie gelaufen, etwa wegen eines Neustarts).
+     */
+    RENNEN_ERSTATTET("rennen_erstattet", Richtung.EINNAHME),
+
+    /**
      * Das STADTRECHT einer Freistadt - einmal gekauft, danach darf dort gehandelt
      * werden [Chat 27.11.2026: "nur in der mall oder in der eigenen stadt mit
      * freihandels lizens / stadtrecht erlaubt (kostet geld)"].
@@ -801,6 +825,7 @@ public enum Buchungsgrund {
                      WECHSEL_MARK_ZURUECK, BETREIBER_GUTSCHRIFT, BETREIBER_ABZUG,
                      LOS_GEZOGEN, LOS_ERSTATTET, LOTTERIE_GEWINN,
                      WETTBEWERB_START, WETTBEWERB_PREIS, TERMIN_PREIS, FUNDSTUECK,
+                     RENNEN_BELOHNUNG, RENNEN_START, RENNEN_PREIS, RENNEN_ERSTATTET,
                      WETTBEWERB_ERSTATTET, STADTRECHT, HANDEL_GEZAHLT, HANDEL_ERHALTEN,
                      HANDEL_GEBUEHR, HANDEL_ERSTATTET, HANDEL_ZURUECK -> Buch.MARK;
         };
@@ -813,7 +838,7 @@ public enum Buchungsgrund {
     public Wirtschaftsgruppe gruppe() {
         return switch (this) {
             case BERUF_VERLASSEN, BERUF_ERSTATTET, BERUF_VERDIENST -> Wirtschaftsgruppe.ARBEIT;
-            case TAGESBONUS, FUNDSTUECK -> Wirtschaftsgruppe.BONUS;
+            case TAGESBONUS, FUNDSTUECK, RENNEN_BELOHNUNG -> Wirtschaftsgruppe.BONUS;
             case BUNDESMARKT_VERKAUF -> Wirtschaftsgruppe.BUNDESMARKT;
             case BUNDSHOP_GEKAUFT, BUNDSHOP_ERSTATTET, SHOP_GEBUEHR,
                      HANDEL_GEBUEHR -> Wirtschaftsgruppe.HANDEL;
@@ -830,8 +855,8 @@ public enum Buchungsgrund {
                      LADEN_ERSTATTET -> Wirtschaftsgruppe.KAUTION;
             case LADEN_LIZENZ, LADEN_MIETE -> Wirtschaftsgruppe.LAEDEN;
             case LOS_GEZOGEN, LOS_ERSTATTET, LOTTERIE_GEWINN -> Wirtschaftsgruppe.LOTTERIE;
-            case WETTBEWERB_START, WETTBEWERB_PREIS,
-                     WETTBEWERB_ERSTATTET -> Wirtschaftsgruppe.WETTBEWERB;
+            case WETTBEWERB_START, WETTBEWERB_PREIS, WETTBEWERB_ERSTATTET, RENNEN_START,
+                     RENNEN_PREIS, RENNEN_ERSTATTET -> Wirtschaftsgruppe.WETTBEWERB;
             case TERMIN_PREIS -> Wirtschaftsgruppe.TERMINE;
             case WECHSEL_MARK_WEG, WECHSEL_MARK_HER,
                      WECHSEL_MARK_ZURUECK -> Wirtschaftsgruppe.WECHSEL;

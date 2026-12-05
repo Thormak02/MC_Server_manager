@@ -1,0 +1,207 @@
+package de.freimarken.paper;
+
+import java.util.Set;
+
+/**
+ * Was ein Spieler zu den Rennen in Altfurt liest - Zeitfahren, Bestzeiten, Wochenbester und
+ * die geplanten Bootsrennen [05.12.2026].
+ *
+ * <p><b>Der Titel einer Strecke steht hier nicht.</b> Er kommt mit der Strecke aus der
+ * {@code config.yml} (geschrieben von der Bauseite) und wird als {@code {titel}} EINGESETZT -
+ * als Blatt, also bleibt eine spitze Klammer darin Text. Ebenso die Zeit: {@code {zeit}} ist
+ * Minuten, Sekunden und Hundertstel in der Form des Programms ({@link Rennzeit}).
+ */
+enum RennSatz implements Satz {
+
+    // --- Die Woerter ----------------------------------------------------------
+
+    ART_BOOT("rennen.art.boot", Art.WORT),
+    ART_LAUF("rennen.art.lauf", Art.WORT),
+
+    /** Statt eines Streckentitels beim Zuruecksetzen ALLER Strecken. */
+    ALLE_STRECKEN("rennen.zuruecksetzen.alle", Art.WORT),
+
+    /** Der Titel des Bootsrennens im Kalender - auch auf der Spielerseite. */
+    KALENDER_TITEL("rennen.kalender.titel", Art.WORT),
+
+    /** Die Beschreibung im Kalender. {@code {startgeld}} mit dem Wort der Waehrung. */
+    KALENDER_TEXT("rennen.kalender.text", Art.WORT, "startgeld"),
+
+    /** Tag und Uhrzeit eines Bootsrennens in jeder Meldung. */
+    WANN_MUSTER("rennen.wann-muster", Art.MUSTER),
+
+    // --- /rennen: die Uebersicht ------------------------------------------------
+
+    UEBERSICHT_KOPF("rennen.uebersicht.kopf", Art.SATZ),
+
+    /** Eine Strecke mit der eigenen Bestzeit. */
+    UEBERSICHT_ZEILE("rennen.uebersicht.zeile", Art.SATZ, "titel", "name", "art", "zeit"),
+
+    /** Eine Strecke ohne eigene Zeit - oder auf der Konsole. */
+    UEBERSICHT_ZEILE_OHNE("rennen.uebersicht.zeile-ohne", Art.SATZ, "titel", "name", "art"),
+
+    /** Das naechste geplante Bootsrennen. */
+    UEBERSICHT_REGATTA("rennen.uebersicht.regatta", Art.SATZ, "titel", "wann", "ab",
+            "startgeld"),
+
+    UEBERSICHT_FUSS("rennen.uebersicht.fuss", Art.SATZ),
+
+    /** Es gibt keine Strecke. */
+    KEINE("rennen.keine", Art.SATZ),
+
+    /** Den Namen gibt es nicht. */
+    UNBEKANNT("rennen.unbekannt", Art.SATZ, "name"),
+
+    /** Nur ein Spieler kann fahren oder sich anmelden. */
+    NUR_SPIELER("rennen.nur-spieler", Art.SATZ),
+
+    /** Die Rennen haben gerade nicht geantwortet. */
+    NICHT_LESBAR("rennen.nicht-lesbar", Art.SATZ),
+
+    // --- /rennen start ----------------------------------------------------------
+
+    /** {@code /rennen start} ohne Namen. */
+    START_WER("rennen.start.wer", Art.SATZ),
+
+    NICHT_IM_START("rennen.start.nicht-im-start", Art.SATZ, "titel"),
+    SCHON_UNTERWEGS("rennen.start.schon-unterwegs", Art.SATZ, "titel"),
+    KEIN_PLATZ("rennen.start.kein-platz", Art.SATZ, "titel"),
+    REGATTA_BELEGT("rennen.start.regatta", Art.SATZ, "titel"),
+    START_FLIEGEN("rennen.start.fliegen", Art.SATZ),
+    WELT_FEHLT("rennen.start.welt-fehlt", Art.SATZ),
+    BEREIT_BOOT("rennen.start.bereit-boot", Art.SATZ, "titel", "tore"),
+    BEREIT_LAUF("rennen.start.bereit-lauf", Art.SATZ, "titel", "tore"),
+
+    /** Wer einen Startbereich betritt, liest, wie man startet. */
+    HINWEIS_START("rennen.start.hinweis", Art.SATZ, "titel", "name"),
+
+    // --- Unterwegs: der Handbalken ---------------------------------------------
+
+    HANDBALKEN_BEREIT("rennen.handbalken.bereit", Art.HANDBALKEN, "titel"),
+    HANDBALKEN_BOOT("rennen.handbalken.boot", Art.HANDBALKEN, "titel", "zeit", "tor", "tore"),
+    HANDBALKEN_LAUF("rennen.handbalken.lauf", Art.HANDBALKEN, "titel", "zeit", "tor", "tore",
+            "abschnitt"),
+
+    /** Nach einem Absturz - zurueck am letzten Kontrollpunkt. */
+    HANDBALKEN_ZURUECK("rennen.handbalken.zurueck", Art.HANDBALKEN),
+
+    /** Ein neuer Abschnitt des Laufs ist erreicht. */
+    HANDBALKEN_ABSCHNITT("rennen.handbalken.abschnitt", Art.HANDBALKEN, "abschnitt"),
+
+    // --- Im Ziel ------------------------------------------------------------------
+
+    ZIEL("rennen.ziel.kopf", Art.SATZ, "titel", "zeit"),
+    ZIEL_BESTZEIT("rennen.ziel.bestzeit", Art.SATZ, "vorher"),
+    ZIEL_KEINE_BESTZEIT("rennen.ziel.keine-bestzeit", Art.SATZ, "bestzeit"),
+    ZIEL_PLATZ("rennen.ziel.platz", Art.SATZ, "platz", "fahrer"),
+    ZIEL_BELOHNUNG("rennen.ziel.belohnung", Art.SATZ, "betrag"),
+
+    /** Eine Kosmetik, die ein erstes Ziel oder ein Wochenpreis freigeschaltet hat. */
+    FREIGESCHALTET("rennen.freigeschaltet", Art.SATZ, "name", "posten"),
+
+    ZIEL_GESTOERT("rennen.ziel.gestoert", Art.SATZ, "zeit"),
+
+    // --- Abgebrochen ----------------------------------------------------------------
+
+    ABBRUCH_BEFEHL("rennen.abbruch.befehl", Art.SATZ, "titel"),
+    ABBRUCH_AUSGESTIEGEN("rennen.abbruch.ausgestiegen", Art.SATZ, "titel"),
+    ABBRUCH_VERLASSEN("rennen.abbruch.verlassen", Art.SATZ, "titel"),
+    ABBRUCH_ZEITLIMIT("rennen.abbruch.zeitlimit", Art.SATZ, "titel", "minuten"),
+    ABBRUCH_FLIEGEN("rennen.abbruch.fliegen", Art.SATZ, "titel"),
+    ABBRUCH_SCHWUNG("rennen.abbruch.schwung", Art.SATZ, "titel"),
+    NICHTS_ABZUBRECHEN("rennen.abbruch.nichts", Art.SATZ),
+
+    // --- /rennen bestzeiten -----------------------------------------------------
+
+    BESTZEITEN_WER("rennen.bestzeiten.wer", Art.SATZ),
+    BESTZEITEN_KOPF("rennen.bestzeiten.kopf", Art.SATZ, "titel"),
+    BESTZEITEN_ZEILE("rennen.bestzeiten.zeile", Art.SATZ, "platz", "name", "zeit"),
+    BESTZEITEN_LEER("rennen.bestzeiten.leer", Art.SATZ),
+    BESTZEITEN_EIGENE("rennen.bestzeiten.eigene", Art.SATZ, "platz", "fahrer", "zeit"),
+    BESTZEITEN_KEINE_EIGENE("rennen.bestzeiten.keine-eigene", Art.SATZ),
+    BESTZEITEN_WOCHE("rennen.bestzeiten.woche", Art.SATZ, "name", "zeit"),
+
+    // --- Der Wochenbeste ---------------------------------------------------------
+
+    /** An alle, wenn die Woche abgeschlossen ist. */
+    WOCHENBESTER("rennen.wochenbester.ansage", Art.SATZ, "titel", "name", "zeit"),
+
+    /** An den Wochenbesten selbst, wenn er da ist. */
+    WOCHENBESTER_DU("rennen.wochenbester.du", Art.SATZ, "titel", "zeit", "betrag"),
+
+    // --- Das geplante Bootsrennen -------------------------------------------------
+
+    ANMELDEN_OK("rennen.anmelden.ok", Art.SATZ, "startgeld", "topf", "wann"),
+    ANMELDEN_SCHON("rennen.anmelden.schon", Art.SATZ, "wann"),
+    ANMELDEN_GESCHLOSSEN("rennen.anmelden.geschlossen", Art.SATZ, "wann", "ab"),
+    ANMELDEN_KEINES("rennen.anmelden.keines", Art.SATZ),
+    ANMELDEN_VOLL("rennen.anmelden.voll", Art.SATZ, "plaetze"),
+    ANMELDEN_ZU_WENIG("rennen.anmelden.zu-wenig", Art.SATZ, "startgeld", "guthaben"),
+    ANMELDEN_GESTOERT("rennen.anmelden.gestoert", Art.SATZ),
+
+    /** An alle, wenn die Anmeldung aufgeht. */
+    ANSAGE_ANMELDUNG("rennen.regatta.ansage", Art.SATZ, "titel", "wann", "startgeld"),
+
+    /** An jeden Starter, wenn er im Boot sitzt. */
+    REGATTA_AUFRUF("rennen.regatta.aufruf", Art.SATZ, "titel", "sekunden"),
+
+    /** Der Countdown an den Liegeplaetzen, das Startsignal und ein Fehlstart. */
+    REGATTA_COUNTDOWN("rennen.regatta.countdown", Art.HANDBALKEN, "sekunden"),
+    REGATTA_LOS("rennen.regatta.los", Art.HANDBALKEN),
+    REGATTA_FEHLSTART("rennen.regatta.fehlstart", Art.HANDBALKEN),
+
+    /** An alle: zu wenige Starter - jedes Startgeld ist zurueck. */
+    REGATTA_ABGESAGT("rennen.regatta.abgesagt", Art.SATZ, "titel", "mindestens"),
+
+    /** An einen Angemeldeten, fuer den beim Startsignal kein Boot frei war. */
+    REGATTA_KEIN_BOOT("rennen.regatta.kein-boot", Art.SATZ, "betrag"),
+
+    /** An einen Angemeldeten: sein Startgeld ist zurueck. */
+    REGATTA_ERSTATTET("rennen.regatta.erstattet", Art.SATZ, "betrag"),
+
+    REGATTA_ERGEBNIS("rennen.regatta.ergebnis", Art.SATZ, "titel", "topf"),
+    REGATTA_PLATZ("rennen.regatta.platz", Art.SATZ, "platz", "name", "zeit", "preis"),
+
+    /** An alle: niemand ist im Ziel - jedes Startgeld ist zurueck. */
+    REGATTA_NIEMAND("rennen.regatta.niemand", Art.SATZ, "titel"),
+
+    /** An den Sieger allein. */
+    REGATTA_GEWONNEN("rennen.regatta.gewonnen", Art.SATZ, "platz", "preis"),
+
+    // --- /rennen zuruecksetzen: das Team ------------------------------------------
+
+    ZURUECKSETZEN_WER("rennen.zuruecksetzen.wer", Art.SATZ),
+    ZURUECKSETZEN_UNBEKANNT("rennen.zuruecksetzen.unbekannt", Art.SATZ, "spieler"),
+    ZURUECKSETZEN_NICHTS("rennen.zuruecksetzen.nichts", Art.SATZ, "spieler"),
+    ZURUECKGESETZT("rennen.zuruecksetzen.erledigt", Art.SATZ, "spieler", "anzahl", "strecke");
+
+    private final String pfad;
+    private final Art art;
+    private final Set<String> platzhalter;
+
+    RennSatz(String pfad, Art art, String... platzhalter) {
+        this.pfad = pfad;
+        this.art = art;
+        this.platzhalter = Set.of(platzhalter);
+    }
+
+    @Override
+    public String pfad() {
+        return pfad;
+    }
+
+    @Override
+    public Art art() {
+        return art;
+    }
+
+    @Override
+    public Set<String> platzhalter() {
+        return platzhalter;
+    }
+
+    @Override
+    public boolean darfLeerSein() {
+        return false;
+    }
+}

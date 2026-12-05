@@ -1,0 +1,779 @@
+{
+ "stadt": {
+  "von": [
+   -180,
+   -180
+  ],
+  "bis": [
+   179,
+   179
+  ],
+  "bild": "karte.png",
+  "blockJePixel": 1
+ },
+ "umland": {
+  "von": [
+   -832,
+   -832
+  ],
+  "bis": [
+   831,
+   831
+  ],
+  "bild": "umland.png",
+  "blockJePixel": 4,
+  "orte": [
+   {
+    "name": "Burg Reiherstein",
+    "punkt": [
+     -314,
+     -330
+    ],
+    "text": "Burgruine auf dem Hügel mit Bergfried und Brunnen."
+   },
+   {
+    "name": "Weiler Krummwisch",
+    "punkt": [
+     -306,
+     34
+    ],
+    "text": "Bauernweiler im Westen."
+   },
+   {
+    "name": "Weiler Nienhof",
+    "punkt": [
+     -10,
+     -238
+    ],
+    "text": "Weiler an der Nordstraße."
+   },
+   {
+    "name": "Weiler Osterfeld",
+    "punkt": [
+     262,
+     -50
+    ],
+    "text": "Weiler im Osten."
+   },
+   {
+    "name": "Strandkaten",
+    "punkt": [
+     -350,
+     392
+    ],
+    "text": "Fischerkaten am Südweststrand."
+   },
+   {
+    "name": "Torfmoor",
+    "punkt": [
+     -304,
+     -86
+    ],
+    "text": "Moor mit Bohlenweg."
+   },
+   {
+    "name": "Steinbruch",
+    "punkt": [
+     304,
+     -203
+    ],
+    "text": "Alter Steinbruch im Nordosten."
+   },
+   {
+    "name": "Heide",
+    "punkt": [
+     -600,
+     -50
+    ],
+    "text": "Weite Heide im Westen."
+   },
+   {
+    "name": "Leuchtturm",
+    "punkt": [
+     -40,
+     328
+    ],
+    "text": "Leuchtturm auf der Insel in der Förde."
+   },
+   {
+    "name": "Wrack",
+    "punkt": [
+     315,
+     553
+    ],
+    "text": "Gestrandetes Schiff am Südstrand."
+   },
+   {
+    "name": "Jump and Run",
+    "punkt": [
+     167,
+     32
+    ],
+    "text": "Vor dem Osttor."
+   }
+  ]
+ },
+ "orte": [
+  {
+   "id": "spawn",
+   "art": "ankunft",
+   "name": "Ankunft",
+   "punkt": [
+    0,
+    0
+   ],
+   "text": "Hier kommst du in Altfurt an, mitten auf dem Bundesmarkt."
+  },
+  {
+   "id": "rathaus",
+   "art": "gebaeude",
+   "name": "Bundesratshaus",
+   "kasten": [
+    -27,
+    -68,
+    22,
+    -35
+   ],
+   "text": "Sitz des Bundes. Hier gründest du eine Freistadt (/freistadt gruenden <Name>) und reist in jede Freistadt (/warp freistadt <Name>)."
+  },
+  {
+   "id": "buergeramt",
+   "art": "gebaeude",
+   "name": "Bürgeramt",
+   "kasten": [
+    40,
+    -31,
+    65,
+    -10
+   ],
+   "text": "Anmeldung und Regeln. Deine erste Parzelle in der Marktstadt ist gratis: /parzelle nehmen."
+  },
+  {
+   "id": "muenzhaus",
+   "art": "gebaeude",
+   "name": "Münzhaus",
+   "kasten": [
+    40,
+    0,
+    63,
+    21
+   ],
+   "text": "Kontostand und Verlauf, Wechselstube Mark und Goldmark, Kosmetik: /mark."
+  },
+  {
+   "id": "markthalle",
+   "art": "gebaeude",
+   "name": "Markthalle",
+   "kasten": [
+    -86,
+    -40,
+    -41,
+    37
+   ],
+   "text": "48 Läden von Spielern für Spieler (/laden mieten), dazu die Freie Truhe und das Abholfach."
+  },
+  {
+   "id": "zunfthaus",
+   "art": "gebaeude",
+   "name": "Zunfthaus",
+   "kasten": [
+    -35,
+    38,
+    -12,
+    65
+   ],
+   "text": "Berufe wählen und mit dem verdienen, was du gern machst: /beruf."
+  },
+  {
+   "id": "kontor",
+   "art": "gebaeude",
+   "name": "Kaufmannskontor",
+   "kasten": [
+    8,
+    38,
+    29,
+    69
+   ],
+   "text": "Ankaufpreise des Bundes (/markt), Lotterie (/lotterie ziehen) und Termine (/termine)."
+  },
+  {
+   "id": "kirche",
+   "art": "gebaeude",
+   "name": "Stadtkirche",
+   "kasten": [
+    41,
+    -113,
+    74,
+    -48
+   ],
+   "text": "Die Kirche mit dem höchsten Turm der Stadt."
+  },
+  {
+   "id": "hafenhaus",
+   "art": "gebaeude",
+   "name": "Hafenhaus",
+   "kasten": [
+    -73,
+    69,
+    -46,
+    89
+   ],
+   "text": "Tor nach Hafenwerder zu den Meerinseln, Anmeldung zum Angelwettbewerb."
+  },
+  {
+   "id": "krantor",
+   "art": "gebaeude",
+   "name": "Krantor",
+   "kasten": [
+    8,
+    100,
+    21,
+    113
+   ],
+   "text": "Der große Hafenkran am Kai."
+  },
+  {
+   "id": "speicher1",
+   "art": "gebaeude",
+   "name": "Salzspeicher",
+   "kasten": [
+    -41,
+    72,
+    -28,
+    90
+   ],
+   "text": "Speicher am Kai."
+  },
+  {
+   "id": "speicher2",
+   "art": "gebaeude",
+   "name": "Bier- und Tuchspeicher",
+   "kasten": [
+    -26,
+    71,
+    -13,
+    90
+   ],
+   "text": "Speicher am Kai."
+  },
+  {
+   "id": "kornpforte",
+   "art": "gebaeude",
+   "name": "Kornpforte",
+   "kasten": [
+    92,
+    30,
+    115,
+    55
+   ],
+   "text": "Portal nach Kornmark, der Farmwelt."
+  },
+  {
+   "id": "forsttor",
+   "art": "gebaeude",
+   "name": "Forsttor",
+   "kasten": [
+    -112,
+    -72,
+    -89,
+    -47
+   ],
+   "text": "Portal in den Hochwald zum freien Bauen."
+  },
+  {
+   "id": "wolkenturm",
+   "art": "gebaeude",
+   "name": "Wolkenturm",
+   "kasten": [
+    88,
+    -92,
+    106,
+    -74
+   ],
+   "text": "Portal nach Wolkenwerder zu den Himmelsinseln."
+  },
+  {
+   "id": "tor_nord",
+   "art": "gebaeude",
+   "name": "Nordtor",
+   "kasten": [
+    -6,
+    -143,
+    18,
+    -131
+   ],
+   "text": "Portale in die Marktstadt (Parzellen) und in die Freistädte."
+  },
+  {
+   "id": "tor_west",
+   "art": "gebaeude",
+   "name": "Westtor",
+   "kasten": [
+    -139,
+    2,
+    -127,
+    26
+   ],
+   "text": "Portale in die Vogtei (für Förderer) und nach Stollenberg (Bergbau)."
+  },
+  {
+   "id": "tor_ost",
+   "art": "gebaeude",
+   "name": "Osttor",
+   "kasten": [
+    123,
+    -6,
+    135,
+    18
+   ],
+   "text": "Portale in den Nether und ins Ende."
+  },
+  {
+   "id": "stand1",
+   "art": "markt",
+   "name": "Bundesstand 1",
+   "kasten": [
+    -33,
+    -26,
+    -23,
+    -22
+   ],
+   "text": "Stand des Bundes am Markt: hier kaufst und verkaufst du Waren zu Bundespreisen."
+  },
+  {
+   "id": "stand2",
+   "art": "markt",
+   "name": "Bundesstand 2",
+   "kasten": [
+    -33,
+    -21,
+    -23,
+    -17
+   ],
+   "text": "Stand des Bundes am Markt: hier kaufst und verkaufst du Waren zu Bundespreisen."
+  },
+  {
+   "id": "stand3",
+   "art": "markt",
+   "name": "Bundesstand 3",
+   "kasten": [
+    22,
+    -26,
+    32,
+    -22
+   ],
+   "text": "Stand des Bundes am Markt: hier kaufst und verkaufst du Waren zu Bundespreisen."
+  },
+  {
+   "id": "stand4",
+   "art": "markt",
+   "name": "Bundesstand 4",
+   "kasten": [
+    22,
+    -21,
+    32,
+    -17
+   ],
+   "text": "Stand des Bundes am Markt: hier kaufst und verkaufst du Waren zu Bundespreisen."
+  },
+  {
+   "id": "stand5",
+   "art": "markt",
+   "name": "Bundesstand 5",
+   "kasten": [
+    -33,
+    17,
+    -23,
+    21
+   ],
+   "text": "Stand des Bundes am Markt: hier kaufst und verkaufst du Waren zu Bundespreisen."
+  },
+  {
+   "id": "stand6",
+   "art": "markt",
+   "name": "Bundesstand 6",
+   "kasten": [
+    -33,
+    22,
+    -23,
+    26
+   ],
+   "text": "Stand des Bundes am Markt: hier kaufst und verkaufst du Waren zu Bundespreisen."
+  },
+  {
+   "id": "stand7",
+   "art": "markt",
+   "name": "Bundesstand 7",
+   "kasten": [
+    22,
+    17,
+    32,
+    21
+   ],
+   "text": "Stand des Bundes am Markt: hier kaufst und verkaufst du Waren zu Bundespreisen."
+  },
+  {
+   "id": "stand8",
+   "art": "markt",
+   "name": "Bundesstand 8",
+   "kasten": [
+    22,
+    22,
+    32,
+    26
+   ],
+   "text": "Stand des Bundes am Markt: hier kaufst und verkaufst du Waren zu Bundespreisen."
+  },
+  {
+   "id": "gasthaus_west",
+   "art": "gebaeude",
+   "name": "Gasthaus Zur Goldenen Glocke",
+   "kasten": [
+    -14,
+    -178,
+    1,
+    -159
+   ],
+   "text": "Gasthaus an der Landstraße vor dem Nordtor."
+  },
+  {
+   "id": "gasthaus_ost",
+   "art": "gebaeude",
+   "name": "Gasthaus Zur Goldenen Glocke",
+   "kasten": [
+    14,
+    -178,
+    29,
+    -159
+   ],
+   "text": "Das zweite Gasthaus gegenüber - welches ist schöner?"
+  },
+  {
+   "id": "portal_hafenwerder",
+   "art": "portal",
+   "name": "Portal: Hafenwerder",
+   "punkt": [
+    -60,
+    72
+   ],
+   "text": "Führt nach Hafenwerder – Meerinseln. Im Hafenhaus.",
+   "ziel": "hafenwerder"
+  },
+  {
+   "id": "portal_kornmark",
+   "art": "portal",
+   "name": "Portal: Kornmark",
+   "punkt": [
+    110,
+    37
+   ],
+   "text": "Führt nach Kornmark – Farmwelt. Im Kornpforte.",
+   "ziel": "kornmark"
+  },
+  {
+   "id": "portal_hochwald",
+   "art": "portal",
+   "name": "Portal: Hochwald",
+   "punkt": [
+    -108,
+    -58
+   ],
+   "text": "Führt nach Hochwald – freies Bauen. Im Forsttor.",
+   "ziel": "hochwald"
+  },
+  {
+   "id": "portal_wolkenwerder",
+   "art": "portal",
+   "name": "Portal: Wolkenwerder",
+   "punkt": [
+    97,
+    -87
+   ],
+   "text": "Führt nach Wolkenwerder – Himmelsinseln. Im Wolkenturm.",
+   "ziel": "wolkenwerder"
+  },
+  {
+   "id": "portal_marktstadt",
+   "art": "portal",
+   "name": "Portal: Marktstadt",
+   "punkt": [
+    -1,
+    -134
+   ],
+   "text": "Führt nach Marktstadt – Parzellen. Im Nordtor, westliche Nische.",
+   "ziel": "marktstadt"
+  },
+  {
+   "id": "portal_freistaedte",
+   "art": "portal",
+   "name": "Portal: Freistädte",
+   "punkt": [
+    13,
+    -134
+   ],
+   "text": "Führt nach Freistädte. Im Nordtor, östliche Nische.",
+   "ziel": "freistaedte"
+  },
+  {
+   "id": "portal_vogtei",
+   "art": "portal",
+   "name": "Portal: Vogtei",
+   "punkt": [
+    -130,
+    23
+   ],
+   "text": "Führt nach Vogtei – für Förderer. Im Westtor.",
+   "ziel": "vogtei"
+  },
+  {
+   "id": "portal_stollenberg",
+   "art": "portal",
+   "name": "Portal: Stollenberg",
+   "punkt": [
+    -130,
+    5
+   ],
+   "text": "Führt nach Stollenberg – Bergbau. Im Westtor.",
+   "ziel": "stollenberg"
+  },
+  {
+   "id": "portal_nether",
+   "art": "portal",
+   "name": "Portal: Nether",
+   "punkt": [
+    126,
+    -2
+   ],
+   "text": "Führt nach Nether. Im Osttor.",
+   "ziel": "nether"
+  },
+  {
+   "id": "portal_end",
+   "art": "portal",
+   "name": "Portal: Das Ende",
+   "punkt": [
+    126,
+    14
+   ],
+   "text": "Führt nach Das Ende. Im Osttor.",
+   "ziel": "end"
+  },
+  {
+   "id": "rundgang_buergeramt",
+   "art": "rundgang",
+   "name": "1. Bürgeramt",
+   "punkt": [
+    56,
+    -20
+   ],
+   "text": "Station 1 des Rundgangs für Neulinge.",
+   "nr": 1
+  },
+  {
+   "id": "rundgang_muenzhaus",
+   "art": "rundgang",
+   "name": "2. Münzhaus",
+   "punkt": [
+    53,
+    11
+   ],
+   "text": "Station 2 des Rundgangs für Neulinge.",
+   "nr": 2
+  },
+  {
+   "id": "rundgang_kontor",
+   "art": "rundgang",
+   "name": "3. Kontor",
+   "punkt": [
+    19,
+    54
+   ],
+   "text": "Station 3 des Rundgangs für Neulinge.",
+   "nr": 3
+  },
+  {
+   "id": "rundgang_zunfthaus",
+   "art": "rundgang",
+   "name": "4. Zunfthaus",
+   "punkt": [
+    -23,
+    52
+   ],
+   "text": "Station 4 des Rundgangs für Neulinge.",
+   "nr": 4
+  },
+  {
+   "id": "rundgang_markthalle",
+   "art": "rundgang",
+   "name": "5. Markthalle",
+   "punkt": [
+    -47,
+    -1
+   ],
+   "text": "Station 5 des Rundgangs für Neulinge.",
+   "nr": 5
+  },
+  {
+   "id": "rundgang_bundesratshaus",
+   "art": "rundgang",
+   "name": "6. Bundesratshaus",
+   "punkt": [
+    -2,
+    -48
+   ],
+   "text": "Station 6 des Rundgangs für Neulinge.",
+   "nr": 6
+  },
+  {
+   "id": "rundgang_nordtor",
+   "art": "rundgang",
+   "name": "7. Nordtor",
+   "punkt": [
+    6,
+    -130
+   ],
+   "text": "Station 7 des Rundgangs für Neulinge.",
+   "nr": 7
+  },
+  {
+   "id": "angeln_-4_112",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    -4,
+    112
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "angeln_4_112",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    4,
+    112
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "angeln_-81_106",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    -81,
+    106
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "angeln_-51_109",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    -51,
+    109
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "angeln_51_109",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    51,
+    109
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "angeln_84_106",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    84,
+    106
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "angeln_-34_147",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    -34,
+    147
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "angeln_68_139",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    68,
+    139
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "angeln_-89_141",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    -89,
+    141
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "angeln_-105_153",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    -105,
+    153
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "angeln_86_141",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    86,
+    141
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "angeln_102_153",
+   "art": "angeln",
+   "name": "Angelplatz",
+   "punkt": [
+    102,
+    153
+   ],
+   "text": "Hier angelst du, auch beim Angelwettbewerb."
+  },
+  {
+   "id": "rennen_regatta",
+   "art": "rennen",
+   "name": "Regatta im Hafen",
+   "punkt": [
+    21,
+    169
+   ],
+   "text": "Start der Regatta: Zeitfahren jederzeit, dazu geplante Rennen. /rennen start regatta"
+  },
+  {
+   "id": "rennen_turm",
+   "art": "rennen",
+   "name": "Gauklerturm",
+   "punkt": [
+    152,
+    19
+   ],
+   "text": "Jump and Run in drei Abschnitten. /rennen start turm"
+  }
+ ]
+}

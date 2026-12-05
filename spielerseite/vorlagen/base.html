@@ -8,7 +8,8 @@
 <title>{% if titel %}{{ titel }} – {% endif %}{{ seitenname }}</title>
 {# Alles kommt von dieser Seite selbst: keine fremden Schriften, Skripte oder Bilder.
    Die Content-Security-Policy (default-src 'self') ließe anderes auch nicht zu - darum
-   stehen auch keine style-Attribute in den Vorlagen. #}
+   stehen auch keine style-Attribute und kein Skript im HTML; ein Skript kommt nur als
+   eigene Datei unter /statisch/js/ (bisher nur die Altfurt-Karte). #}
 <link rel="icon" href="/statisch/wappen.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/statisch/css/schriften.css">
 <link rel="stylesheet" href="/statisch/css/seite.css">
@@ -25,6 +26,7 @@
     ("/bannliste", "Bannliste"),
     ("/team", "Team"),
     ("/shop", "Shop"),
+    ("/altfurt", "Altfurt"),
     ("/karte/", "Karte"),
     konto,
 ] %}

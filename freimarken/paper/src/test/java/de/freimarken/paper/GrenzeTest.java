@@ -346,6 +346,9 @@ class GrenzeTest {
             // Die Fundstuecke [05.12.2026]: je EINE Sendestelle - die Fundmeldung der
             // Wache und jede Antwort von /funde.
             "Fundwache.java", "FundBefehle.java",
+            // Die Rennen [05.12.2026]: der Befehl, die Leitung (Chat UND Handbalken) und die
+            // Ansagen des Takts - je Weg EINE Sendestelle.
+            "RennBefehle.java", "Rennleitung.java", "Renntakt.java",
             // /rang [20.11.2026]: EINE Sendestelle fuer beide Zweige und jede Absage.
             "RangBefehle.java",
             "Reise.java", "RueckrollBefehle.java", "RueckwegBefehle.java", "Schutzwache.java",
@@ -590,6 +593,10 @@ class GrenzeTest {
             Map.entry("Rundgangswache.java", 1),
             Map.entry("Fundwache.java", 1),
             Map.entry("FundBefehle.java", 1),
+            // Die Rennleitung sendet Chatzeilen und den Handbalken - zwei Wege, je einer.
+            Map.entry("RennBefehle.java", 1),
+            Map.entry("Rennleitung.java", 2),
+            Map.entry("Renntakt.java", 1),
             // /rang: beide Zweige, die Absage an die Konsole, die Stoerung und "keine
             // Raenge" gehen durch dasselbe private sende(). Eine Zwei hier heisst, dass
             // sich ein Zweig seinen eigenen Weg gebaut hat.
@@ -1275,6 +1282,7 @@ class GrenzeTest {
             "BEFEHL_GUTSCHEIN -> WORT",
             "BEFEHL_PORTAL -> WORT",
             "BEFEHL_FUNDE -> WORT",
+            "BEFEHL_RENNEN -> WORT",
             "STAND_KOPF -> SATZ",
             "STAND_VERSION -> SATZ",
             "STAND_ABLAGE_FLUECHTIG -> SATZ",
@@ -3280,7 +3288,7 @@ class GrenzeTest {
         // new Spielzeitwache( oder kommt sein Bau hinter richteSpielzeitEin, wird sie rot.
         assertEquals(List.of("blockraeumung", "truhenlauf", "besuchslauf",
                         "verfallslauf", "ladengebuehrlauf", "kartenlauf",
-                        "handelsklaerung"), geprueft,
+                        "handelsklaerung", "renntakt"), geprueft,
                 "GEPRUEFT werden muessen alle Mitfahrer, die aus einer eigenen"
                         + " richte-Methode kommen. Diese Liste steht hier, damit ein Lauf"
                         + " ohne Messung nicht gruen meldet: Fiele die Erkennung aus,"
@@ -4614,6 +4622,28 @@ class GrenzeTest {
         assertTrue(plugin.contains("fundliste = Fundliste.ausKonfiguration(getConfig(),"
                         + " kanten,"),
                 "die Fundstuecke werden nicht gelesen - oder nicht mit den Kanten der Welten");
+
+        // DIE RENNEN [05.12.2026], dieselbe Gestalt: Ohne diese Zeilen staenden die Strecken
+        // im Verzeichnis, und kein Schritt und kein Boot kaeme bei der Rennleitung an. Die
+        // Leitung hoert nur bei vorhandenen Strecken zu; ihre Boote verschwinden beim
+        // Abschalten. Den Mitfahrer im Takt haelt die Ernte ueber schlag().
+        int rennschalter = plugin.indexOf("if (rennleitung.hatStrecken())");
+        int rennanmelden = plugin.indexOf("registerEvents(rennleitung, this)");
+        assertTrue(rennschalter >= 0 && rennschalter < rennanmelden,
+                "die Rennleitung wird nicht angemeldet, oder nicht innerhalb von"
+                        + " if (rennleitung.hatStrecken())");
+        assertTrue(plugin.contains("rennablage = new SpeicherRennen()"),
+                "ohne Datenbank gibt es keine Rennablage");
+        assertTrue(plugin.contains("rennablage = new MariaRennen(datenbank)"),
+                "mit Datenbank gibt es keine Rennablage");
+        assertTrue(plugin.contains("rennliste = Rennliste.ausKonfiguration(getConfig(),"
+                        + " kanten,"),
+                "die Rennen werden nicht gelesen - oder nicht mit den Kanten der Welten");
+        assertTrue(plugin.contains("rennleitung.beende();"),
+                "beim Abschalten blieben die Rennboote liegen");
+        assertTrue(plugin.contains("Rennbuch rennbuch = new Rennbuch(rennablage,"
+                        + " rennliste.verzeichnis(), rennliste.werte(),"),
+                "das Rennbuch wird nirgends gebaut - oder nicht aus der gelesenen Liste");
     }
 
     @Test
@@ -6512,6 +6542,15 @@ class GrenzeTest {
                         "funde()>ARGUMENT; funde()>ARGUMENT>LISTE; "
                                 + "funde()>ARGUMENT>ZURUECKSETZEN; "
                                 + "funde()>ARGUMENT>ZURUECKSETZEN>\"spieler\""),
+                // 05.12.2026: Uebersicht, Zeitfahren, Bestzeiten und Anmeldung fuer jeden,
+                // das Zuruecksetzen fuer das Team - jedes Literal vor einem Namen mit
+                // eigenem executes.
+                Map.entry("RennBefehle",
+                        "rennen()>ARGUMENT; rennen()>ARGUMENT>ABBRECHEN; "
+                                + "rennen()>ARGUMENT>ANMELDEN; rennen()>ARGUMENT>BESTZEITEN; "
+                                + "rennen()>ARGUMENT>START; rennen()>ARGUMENT>ZURUECKSETZEN; "
+                                + "rennen()>ARGUMENT>ZURUECKSETZEN>\"spieler\"; "
+                                + "streckenargument()>\"strecke\""),
                 Map.entry("HandelBefehle",
                         "handel()>\"handel\"; handel()>\"handel\">\"spieler\""),
                 Map.entry("WarpBefehle",
@@ -6822,6 +6861,12 @@ class GrenzeTest {
                                 + "uelle.getSender().hasPermission(RECHT_VERWALTEN); "
                                 + "funde()>ARGUMENT>ZURUECKSETZEN=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT_VERWALTEN)"),
+                // Das Zuruecksetzen laesst das erste Ziel erneut zahlen - am eigenen Recht.
+                Map.entry("RennBefehle",
+                        "rennen()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT); "
+                                + "rennen()>ARGUMENT>ZURUECKSETZEN=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_VERWALTEN)"),
                 // Ohne Recht, wie /mark: Den Handel beschraenkt nichts (Plan 7.1).
                 Map.entry("HandelBefehle",
                         "handel()>\"handel\"=quelle -> q"
@@ -6973,6 +7018,8 @@ class GrenzeTest {
             "PortalBefehle.RECHT=freimarken.portal",
             "RangBefehle.RECHT=freimarken.rang",
             "RegelnBefehle.RECHT=freimarken.regeln",
+            "RennBefehle.RECHT=freimarken.rennen",
+            "RennBefehle.RECHT_VERWALTEN=freimarken.rennen.verwalten",
             "RueckrollBefehle.RECHT=freimarken.blockbuch.zurueck",
             "RueckwegBefehle.RECHT_ZURUECK=freimarken.zurueck",
             "ShopBefehle.RECHT=freimarken.shop",
@@ -7101,6 +7148,10 @@ class GrenzeTest {
             "freimarken.rang=true",
             "freimarken.regeln=true",
             "freimarken.reisen=true",
+            // 05.12.2026: fahren, Bestzeiten und anmelden darf jeder; das Zuruecksetzen
+            // (danach zahlt das erste Ziel erneut) nur das Team.
+            "freimarken.rennen.verwalten=op",
+            "freimarken.rennen=true",
             "freimarken.shop.bund=op",
             "freimarken.shop=true",
             "freimarken.sofort=op",
@@ -7225,6 +7276,7 @@ class GrenzeTest {
             "portal()",
             "rang()",
             "regeln()",
+            "rennen()",
             "shop()",
             "strafe()",
             "team()",
@@ -7858,7 +7910,8 @@ class GrenzeTest {
         // DIE ANZAHL UND DIE NAMEN: Ein neuer Zuhoerer macht diese Zeile rot - pruef ihn
         // oben, dann nimm ihn hier dazu.
         assertEquals(List.of("Aufwaermzeit.beiSchaden", "Feuerwerkwache.beimSchaden",
-                        "Messwache.beimSchlagen", "Schutzwache.beimWesenSchaden"),
+                        "Messwache.beimSchlagen", "Rennleitung.beimSchaden",
+                        "Schutzwache.beimWesenSchaden"),
                 gefunden.stream().sorted().toList(),
                 "die Zuhoerer auf EntityDamageEvent und seine Unterklassen");
     }
@@ -8194,8 +8247,8 @@ class GrenzeTest {
                 "terminablage = new SpeicherTermine();",
                 "terminablage = new MariaTermine(datenbank);",
                 "registerEvents(terminwache, this)",
-                "handelsklaerung, terminwache, chroniklauf, berichtslauf, wirtschaft,"
-                        + " getLogger());",
+                "handelsklaerung, terminwache, chroniklauf, berichtslauf, renntakt,"
+                        + " wirtschaft, getLogger());",
                 "new Terminbuch(terminablage, chronikablage, kasse, zug,"
                         + " () -> wirtschaft.werte().kalender(),"
                         + " () -> wirtschaft.werte().zeit().zone())",

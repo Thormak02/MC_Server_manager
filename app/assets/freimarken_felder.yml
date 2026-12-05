@@ -97,7 +97,12 @@ seiten:
       Die Fundstuecke sind Eier, Glocken und Turmspitzen in Altfurt: Jedes zahlt einmal je
       Spieler die Mark seiner Stufe, wer alle findet, bekommt die Belohnung unter alle.
       Die Stellen traegt die Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
-    bloecke: [lotterie, wettbewerb, kalender, fundstuecke]
+
+      Die Rennen sind die Regatta im Hafen und das Jump and Run vor dem Osttor: Das erste
+      Ziel je Strecke zahlt einmal, der Wochenbeste je Strecke bekommt am Montag Preis und
+      Titel. Die geplanten Bootsrennen laufen wie der Angelwettbewerb mit Startgeld und Topf.
+      Die Strecken traegt die Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
+    bloecke: [lotterie, wettbewerb, kalender, fundstuecke, rennen]
 
   - schluessel: texte
     name: Texte

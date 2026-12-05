@@ -19,6 +19,8 @@
       <p class="vermerk">{{ t.beschreibung }}</p>
       {% endif %}
       {% if t.abgesagt %}
+      {% elif t.bootsrennen %}
+      <p class="leise">{% if t.laeuft %}Das Rennen läuft gerade.{% else %}Anmelden bis zum Start: <code>/rennen anmelden</code>{% endif %}</p>
       {% elif t.wettbewerb %}
       <p class="leise">{% if t.laeuft %}Mitmachen{% else %}Anmelden ab Beginn{% endif %}: <code>/wettbewerb anmelden</code></p>
       {% else %}

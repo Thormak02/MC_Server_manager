@@ -517,18 +517,31 @@ def test_vorlagen_maskieren_alles():
                 assert isinstance(knoten.value, ast.Constant) and knoten.value.value is True
 
 
+# Ein Skript nur als eigene Datei unter /statisch/js/, ohne Inhalt im HTML - die CSP sperrte
+# Inline-Skript und Inline-Handler ohnehin. Welche Vorlage eines lädt, steht hier.
+SKRIPT = re.compile(r'<script src="/statisch/js/([a-z_]+\.js)" defer></script>')
+VORLAGEN_MIT_SKRIPT = {"altfurt.html"}
+
+
 def test_nichts_wird_von_fremden_servern_geladen():
     lade = re.compile(r"<(link|img|script|iframe|source|video|audio|embed|object)\b[^>]*?"
                       r"\b(?:src|href)=\"([^\"]*)\"", re.I)
     gesehen = 0
+    mit_skript = set()
     for pfad in _dateien(".html"):
         text = pfad.read_text(encoding="utf-8")
-        assert "<script" not in text.lower(), pfad.name
+        skripte = SKRIPT.findall(text)
+        assert text.lower().count("<script") == len(skripte), pfad.name
+        for name in skripte:
+            mit_skript.add(pfad.name)
+            assert (PAKET / "statisch" / "js" / name).is_file(), (pfad.name, name)
+        assert not re.search(r"\son[a-z]+\s*=", text, re.I), pfad.name  # kein Inline-Handler
         assert " style=" not in text, pfad.name           # die CSP sperrt Inline-Stile
         for _, ziel in lade.findall(text):
             gesehen += 1
             assert ziel.startswith("/") and not ziel.startswith("//"), (pfad.name, ziel)
     assert gesehen >= 4
+    assert mit_skript == VORLAGEN_MIT_SKRIPT
     for pfad in _dateien(".css"):
         text = pfad.read_text(encoding="utf-8").lower()
         assert "@import" not in text and "url(http" not in text and "url(//" not in text

@@ -1,4 +1,4 @@
-/* Spielerseite der Freimarken - ein Stylesheet, ohne Skript.
+/* Spielerseite der Freimarken - ein Stylesheet; Skript nur fuer die Altfurt-Karte.
  *
  * Farben aus Plan 2.2: Bundesrot #8C3431, Markgold #C6A15B, Forstgruen #395948,
  * Schiefer #333B40. Hell und dunkel folgen der Einstellung des Geraets
@@ -420,6 +420,167 @@ h1 .abzeichen { font-size: 0.9rem; }
 .qr { display: block; margin-top: 0.6rem; background: #fff; padding: 0.4rem; }
 .rechtstext .banner { margin-bottom: 1.2rem; }
 .rechtstext .verweise { margin-top: 2rem; }
+
+/* --- Altfurt: Karte der Spawnstadt --------------------------------------------- */
+
+/* Die Farben AUF der Karte bleiben hell wie dunkel gleich - das Bild darunter auch. Die
+ * Marken sind SVG in Bloecken; Raender bleiben mit non-scaling-stroke gleich dick. */
+.karte-feld {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.8rem;
+}
+@media (min-width: 52rem) {
+  .karte-feld { grid-template-columns: minmax(0, 1fr) 16.5rem; align-items: start; }
+}
+.karte { margin: 0; }
+.karte figcaption { font-size: 0.88rem; margin-top: 0.35rem; }
+.karte-rahmen {
+  position: relative;
+  max-width: max(18rem, calc(100vh - 7rem));
+  border: 1px solid var(--rand);
+  border-radius: var(--rundung);
+  overflow: hidden;
+  background: #1B2023;
+  line-height: 0;
+}
+.karte-rahmen img {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+.karte-ebene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.karte-norden {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  background: rgba(27, 32, 35, 0.78);
+  color: #F4EFE4;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.karte-ebene a { cursor: pointer; }
+.karte-form { vector-effect: non-scaling-stroke; stroke-width: 1.5px; }
+.karte-flaeche { fill-opacity: 0.5; }
+.karte-treffer { fill: transparent; stroke: none; }
+.karte-ebene a:hover .karte-form,
+.karte-ebene a:focus-visible .karte-form { stroke: #F2C94C; stroke-width: 3px; }
+.karte-ebene a.karte-gewaehlt .karte-form { stroke: #FFFCF6; stroke-width: 3.5px; }
+.karte-ebene a.karte-gewaehlt .karte-flaeche { fill-opacity: 0.75; }
+.karte-aus { display: none; }
+
+.karte-schrift {
+  font-family: var(--schrift);
+  font-weight: 800;
+  fill: #FFFCF6;
+  stroke: #1B2023;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  dominant-baseline: central;
+}
+.karte-nr {
+  font-family: var(--schrift);
+  font-weight: 800;
+  fill: #FFFCF6;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.karte-rundweg {
+  fill: none;
+  stroke: #8C3431;
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.karte-stadt .karte-form { fill: transparent; stroke: #F2C94C; stroke-dasharray: 6 4; }
+
+/* Eine Farbe je Art - auf der Karte und in der Legende. Unbekannte Arten: sonst. */
+.karte-art-ankunft .karte-form, .karte-muster.karte-art-ankunft { fill: #F2C94C; stroke: #1B2023; background: #F2C94C; border-color: #1B2023; }
+.karte-art-gebaeude .karte-form, .karte-muster.karte-art-gebaeude { fill: #E8C26A; stroke: #3B2A0C; background: #E8C26A; border-color: #3B2A0C; }
+.karte-art-markt .karte-form, .karte-muster.karte-art-markt { fill: #2F7A55; stroke: #FFFCF6; background: #2F7A55; border-color: #FFFCF6; }
+.karte-art-portal .karte-form, .karte-muster.karte-art-portal { fill: #7A3FA8; stroke: #FFFCF6; background: #7A3FA8; border-color: #FFFCF6; }
+.karte-art-rundgang .karte-form, .karte-muster.karte-art-rundgang { fill: #8C3431; stroke: #FFFCF6; background: #8C3431; border-color: #FFFCF6; }
+.karte-art-angeln .karte-form, .karte-muster.karte-art-angeln { fill: #1F7FA3; stroke: #FFFCF6; background: #1F7FA3; border-color: #FFFCF6; }
+.karte-art-rennen .karte-form, .karte-muster.karte-art-rennen { fill: #D9762B; stroke: #1B2023; background: #D9762B; border-color: #1B2023; }
+.karte-art-ort .karte-form, .karte-muster.karte-art-ort { fill: #333B40; stroke: #F2C94C; background: #333B40; border-color: #F2C94C; }
+.karte-art-sonst .karte-form, .karte-muster.karte-art-sonst { fill: #8A9296; stroke: #1B2023; background: #8A9296; border-color: #1B2023; }
+.karte-art-portal .karte-schrift { fill: #F1E4FA; }
+
+.karte-seite { display: grid; gap: 1rem; align-content: start; }
+.karte-info { border-top-color: var(--bundesrot); }
+.karte-info h2 { font-size: 1.2rem; overflow-wrap: anywhere; }
+.karte-info p { overflow-wrap: anywhere; }
+.karte-info .vorzeile { margin-bottom: 0.1em; }
+.altfurt:not(.karte-mit-skript) .karte-info,
+.altfurt:not(.karte-mit-skript) .karte-nur-skript { display: none; }
+
+.karte-legende h2 { font-size: 1.05rem; margin-bottom: 0.2em; }
+.karte-legende p { font-size: 0.88rem; margin-bottom: 0.4em; }
+.karte-legende ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+@media (min-width: 52rem) {
+  .karte-legende ul { flex-direction: column; }
+}
+button.karte-schalter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.25rem 0.6rem;
+  font-weight: 500;
+  text-align: left;
+  color: var(--text);
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+}
+button.karte-schalter:disabled { cursor: default; }
+button.karte-schalter:hover:not(:disabled) { border-color: var(--linie); filter: none; }
+button.karte-schalter[aria-pressed="false"] { opacity: 0.55; text-decoration: line-through; }
+.karte-schalter .leise { margin-left: auto; font-variant-numeric: tabular-nums; }
+.karte-muster {
+  display: inline-block;
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid;
+  border-radius: 50%;
+}
+.karte-muster-flaeche { border-radius: 2px; }
+
+.karte-portale, .karte-orte { margin-bottom: 1.6rem; }
+.karte-portale td.karte-ziel { overflow-wrap: normal; }
+.karte-ziel code { display: inline-block; font-size: 0.8rem; color: var(--leise); }
+@media (max-width: 40rem) {
+  .karte-portale table { font-size: 0.88rem; }
+  .karte-ziel code { display: block; width: fit-content; margin-top: 0.15rem; }
+}
+.karte-orte ul { padding-left: 1.2rem; margin: 0 0 0.6rem; }
+.karte-orte li { margin-bottom: 0.3em; overflow-wrap: anywhere; }
+.karte-lagen { color: var(--leise); font-size: 0.9rem; }
+.karte-lage { white-space: nowrap; }
+.karte-lage + .karte-lage::before { content: " · "; }
+.karte-lage:target, .karte-portale tr:target { background: var(--hinweis-grund); outline: 2px solid var(--markgold); }
 
 /* --- Fuss ------------------------------------------------------------------- */
 

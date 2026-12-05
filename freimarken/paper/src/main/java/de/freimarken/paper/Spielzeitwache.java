@@ -233,6 +233,13 @@ final class Spielzeitwache implements Listener {
     /** Der vierzehnte Mitfahrer: der Wirtschaftsbericht. */
     private final Berichtslauf berichtslauf;
 
+    /**
+     * Der fuenfzehnte Mitfahrer: die Rennen [05.12.2026] - Wochenwechsel, Anmeldung der
+     * Bootsrennen, Nachlese und Kalender. Nicht {@code null}: Er wird immer gebaut, auch ohne
+     * Strecke - die Nachlese erstattet auch dann.
+     */
+    private final Renntakt renntakt;
+
     private final Wirtschaftsstand wirtschaft;
     private final Logger protokoll;
 
@@ -247,7 +254,7 @@ final class Spielzeitwache implements Listener {
                    Wettbewerbswache wettbewerbswache,
                    Verknuepfraeumung verknuepfraeumung, Kartenlauf kartenlauf,
                    Handelsklaerung handelsklaerung, Terminwache terminwache,
-                   Chroniklauf chroniklauf, Berichtslauf berichtslauf,
+                   Chroniklauf chroniklauf, Berichtslauf berichtslauf, Renntakt renntakt,
                    Wirtschaftsstand wirtschaft, Logger protokoll) {
         if (rangwache == null) {
             // DIE EINE PRUEFUNG IN DIESEM KONSTRUKTOR, und sie steht hier, weil das
@@ -280,6 +287,7 @@ final class Spielzeitwache implements Listener {
         this.terminwache = terminwache;
         this.chroniklauf = chroniklauf;
         this.berichtslauf = berichtslauf;
+        this.renntakt = renntakt;
         this.wirtschaft = wirtschaft;
         this.protokoll = protokoll;
     }
@@ -521,6 +529,7 @@ final class Spielzeitwache implements Listener {
             terminwache.imTakt();
             chroniklauf.imTakt();
             berichtslauf.imTakt();
+            renntakt.imTakt();
         } catch (Throwable fehler) {
             protokoll.log(Level.SEVERE, "Der Spielzeittakt ist in einen Fehler gelaufen."
                     + " Die Zeit dieses Taktes ist verloren; der Zeitgeber laeuft weiter.",

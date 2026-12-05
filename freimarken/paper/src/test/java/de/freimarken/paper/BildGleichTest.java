@@ -2667,8 +2667,8 @@ class BildGleichTest {
                 new Zeile(TerminSatz.NUR_SPIELER, 1L, Einsatz.keine(),
                         "&#d9564dAnmelden kann sich nur ein Spieler."),
                 new Zeile(TerminSatz.DABEI_WETTBEWERB, 1L, Einsatz.keine(),
-                        "&#e3c57eDiesen Termin fuehrt der Server selbst. Mitmachen geht"
-                                + " mit /wettbewerb anmelden."),
+                        "&#e3c57eDiesen Termin fuehrt der Server selbst - wie man mitmacht,"
+                                + " steht in seiner Beschreibung."),
                 new Zeile(TerminSatz.LEITEN_HINWEIS, 1L, Einsatz.keine(),
                         "&#e3c57eSo legst du einen Termin an und aenderst"
                                 + " ihn:\n&#a5b4bf/termine neu 24.12. 19:00"
@@ -2870,6 +2870,226 @@ class BildGleichTest {
                         "&#73bf96Die Fundstuecke von Bert sind zurueckgesetzt (4 Eintraege).\n&"
                                 + "#e3c57eFindet er sie wieder, gibt es die Belohnung erneut - Kosmetik, "
                                 + "die er schon hat, bleibt."),
+                // DIE RENNEN [05.12.2026]: Zeitfahren, Bestzeiten, Wochenbester und das
+                // geplante Bootsrennen.
+                new Zeile(RennSatz.UEBERSICHT_KOPF, 1L, Einsatz.keine(),
+                        "&#c6a15bDie Rennen von Altfurt"),
+                new Zeile(RennSatz.UEBERSICHT_ZEILE, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("name", "turm")
+                                .mit("art", "Jump and Run").mit("zeit", "1:00,23"),
+                        "&#a5b4bf  &#edf1f3Gauklerturm&#a5b4bf &#6e7a82(Jump and Run, /rennen s"
+                                + "tart turm)&#a5b4bf - deine Bestzeit: 1:00,23"),
+                new Zeile(RennSatz.UEBERSICHT_ZEILE_OHNE, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("name", "turm")
+                                .mit("art", "Jump and Run"),
+                        "&#a5b4bf  &#edf1f3Gauklerturm&#a5b4bf &#6e7a82(Jump and Run, /rennen s"
+                                + "tart turm) - noch keine Zeit"),
+                new Zeile(RennSatz.UEBERSICHT_REGATTA, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("wann", "05.12. 19:00")
+                                .mit("ab", "05.12. 18:30").mit("startgeld", "250 Mark"),
+                        "&#e3c57eNaechstes Bootsrennen auf Gauklerturm: 05.12. 19:00 - Anmeldun"
+                                + "g ab 05.12. 18:30 mit /rennen anmelden, Startgeld 250 Mark"),
+                new Zeile(RennSatz.UEBERSICHT_FUSS, 1L, Einsatz.keine(),
+                        "&#6e7a82Bestzeiten: /rennen bestzeiten und der Name der Strecke. Abbre"
+                                + "chen: /rennen abbrechen"),
+                new Zeile(RennSatz.KEINE, 1L, Einsatz.keine(),
+                        "&#a5b4bfIn Altfurt gibt es noch keine Rennstrecke."),
+                new Zeile(RennSatz.UNBEKANNT, 1L, Einsatz.von("name", "turm"),
+                        "&#d9564dEine Strecke turm gibt es nicht. Alle Strecken zeigt /rennen."),
+                new Zeile(RennSatz.NUR_SPIELER, 1L, Einsatz.keine(),
+                        "&#d9564dFahren und anmelden kann ein Spieler. Von der Konsole geht das"
+                                + " nicht."),
+                new Zeile(RennSatz.NICHT_LESBAR, 1L, Einsatz.keine(),
+                        "&#d9564dDie Rennleitung hat gerade nicht geantwortet - versuch es glei"
+                                + "ch noch einmal."),
+                new Zeile(RennSatz.START_WER, 1L, Einsatz.keine(),
+                        "&#e3c57eWelche Strecke? Hinter /rennen start gehoert ihr Name - alle z"
+                                + "eigt /rennen."),
+                new Zeile(RennSatz.NICHT_IM_START, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#d9564dGestartet wird am Start von Gauklerturm - geh dorthin und vers"
+                                + "uch es dort."),
+                new Zeile(RennSatz.SCHON_UNTERWEGS, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#d9564dDu bist schon auf Gauklerturm unterwegs. Aufhoeren: /rennen ab"
+                                + "brechen"),
+                new Zeile(RennSatz.KEIN_PLATZ, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#d9564dAuf Gauklerturm ist gerade kein Liegeplatz frei - versuch es g"
+                                + "leich noch einmal."),
+                new Zeile(RennSatz.REGATTA_BELEGT, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#e3c57eAuf Gauklerturm beginnt gleich ein Bootsrennen - Zeitfahren ge"
+                                + "ht erst danach wieder."),
+                new Zeile(RennSatz.START_FLIEGEN, 1L, Einsatz.keine(),
+                        "&#d9564dZum Start stehst du auf eigenen Fuessen - nicht fliegend, nich"
+                                + "t gleitend und nicht auf einem Reittier."),
+                new Zeile(RennSatz.WELT_FEHLT, 1L, Einsatz.keine(),
+                        "&#d9564dDie Welt der Rennen ist gerade nicht geladen."),
+                new Zeile(RennSatz.BEREIT_BOOT, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("tore", 8L),
+                        "&#73bf96Gauklerturm: Dein Boot liegt bereit. &#a5b4bfDie Zeit laeuft, "
+                                + "sobald du den Anleger verlaesst - 8 Tore in ihrer Reihenfolge, dann in"
+                                + "s Ziel. Wer aussteigt, hat aufgegeben."),
+                new Zeile(RennSatz.BEREIT_LAUF, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("tore", 8L),
+                        "&#73bf96Gauklerturm: Bereit! &#a5b4bfDie Zeit laeuft, sobald du den St"
+                                + "art verlaesst - 8 Kontrollpunkte, dann ins Ziel. Wer faellt, macht am "
+                                + "letzten Kontrollpunkt weiter."),
+                new Zeile(RennSatz.HINWEIS_START, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("name", "turm"),
+                        "&#6e7a82Gauklerturm - starten mit /rennen start turm"),
+                new Zeile(RennSatz.HANDBALKEN_BEREIT, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#e3c57eGauklerturm - die Zeit laeuft ab dem Start"),
+                new Zeile(RennSatz.HANDBALKEN_BOOT, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("zeit", "1:00,23").mit("tor", 3L)
+                                .mit("tore", 8L),
+                        "&#edf1f31:00,23 &#6e7a82Gauklerturm - Tor 3 von 8"),
+                new Zeile(RennSatz.HANDBALKEN_LAUF, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("zeit", "1:00,23").mit("tor", 3L)
+                                .mit("tore", 8L).mit("abschnitt", 2L),
+                        "&#edf1f31:00,23 &#6e7a82Gauklerturm - Abschnitt 2, Kontrollpunkt 3 von"
+                                + " 8"),
+                new Zeile(RennSatz.HANDBALKEN_ZURUECK, 1L, Einsatz.keine(),
+                        "&#d9564dAbgestuerzt - weiter am letzten Kontrollpunkt"),
+                new Zeile(RennSatz.HANDBALKEN_ABSCHNITT, 1L, Einsatz.von("abschnitt", 2L),
+                        "&#73bf96Abschnitt 2 erreicht!"),
+                new Zeile(RennSatz.ZIEL, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("zeit", "1:00,23"),
+                        "&#73bf96Im Ziel! &#edf1f3Gauklerturm&#a5b4bf in 1:00,23"),
+                new Zeile(RennSatz.ZIEL_BESTZEIT, 1L, Einsatz.von("vorher", "1:05,00"),
+                        "&#73bf96  Neue Bestzeit! &#6e7a82(vorher 1:05,00)"),
+                new Zeile(RennSatz.ZIEL_KEINE_BESTZEIT, 1L, Einsatz.von("bestzeit", "0:58,10"),
+                        "&#6e7a82  Deine Bestzeit bleibt 0:58,10."),
+                new Zeile(RennSatz.ZIEL_PLATZ, 1L, Einsatz.von("platz", 2L).mit("fahrer", 17L),
+                        "&#a5b4bf  Platz 2 von 17 auf der Bestenliste"),
+                new Zeile(RennSatz.ZIEL_BELOHNUNG, 1L, Einsatz.von("betrag", "750 Mark"),
+                        "&#a5b4bf  Erstes Ziel auf dieser Strecke: &#c6a15b750 Mark"),
+                new Zeile(RennSatz.FREIGESCHALTET, 1L,
+                        Einsatz.von("name", "Turmlaeufer").mit("posten", "titel-turmlaeufer"),
+                        "&#a5b4bf  Freigeschaltet: &#edf1f3Turmlaeufer&#a5b4bf - anlegen mit /m"
+                                + "ark muenzhaus tragen titel-turmlaeufer"),
+                new Zeile(RennSatz.ZIEL_GESTOERT, 1L, Einsatz.von("zeit", "1:00,23"),
+                        "&#d9564dIm Ziel in 1:00,23 - aber die Rennleitung hat nicht geantworte"
+                                + "t, und die Zeit ist nicht eingetragen. Bezahlt wird nie doppelt."),
+                new Zeile(RennSatz.ABBRUCH_BEFEHL, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#a5b4bfGauklerturm: abgebrochen."),
+                new Zeile(RennSatz.ABBRUCH_AUSGESTIEGEN, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#d9564dGauklerturm: Du bist ausgestiegen - die Fahrt ist vorbei."),
+                new Zeile(RennSatz.ABBRUCH_VERLASSEN, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#d9564dGauklerturm: Du hast die Strecke verlassen - der Lauf ist vorb"
+                                + "ei."),
+                new Zeile(RennSatz.ABBRUCH_ZEITLIMIT, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("minuten", 20L),
+                        "&#d9564dGauklerturm: Nach 20 Minuten ist Schluss - der Lauf ist vorbei"
+                                + "."),
+                new Zeile(RennSatz.ABBRUCH_FLIEGEN, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#d9564dGauklerturm: Fliegen und Gleiten gilt nicht - der Lauf ist vor"
+                                + "bei."),
+                new Zeile(RennSatz.ABBRUCH_SCHWUNG, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#d9564dGauklerturm: Dreizack-Sog und Windladungen gelten nicht - der"
+                                + " Lauf ist vorbei."),
+                new Zeile(RennSatz.NICHTS_ABZUBRECHEN, 1L, Einsatz.keine(),
+                        "&#e3c57eDu bist gerade auf keiner Strecke unterwegs."),
+                new Zeile(RennSatz.BESTZEITEN_WER, 1L, Einsatz.keine(),
+                        "&#e3c57eWelche Strecke? Hinter /rennen bestzeiten gehoert ihr Name - a"
+                                + "lle zeigt /rennen."),
+                new Zeile(RennSatz.BESTZEITEN_KOPF, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#c6a15bBestzeiten: Gauklerturm"),
+                new Zeile(RennSatz.BESTZEITEN_ZEILE, 1L,
+                        Einsatz.von("platz", 2L).mit("name", "Bert").mit("zeit", "1:00,23"),
+                        "&#a5b4bf  2. Bert - 1:00,23"),
+                new Zeile(RennSatz.BESTZEITEN_LEER, 1L, Einsatz.keine(),
+                        "&#6e7a82  Noch ist niemand ins Ziel gekommen."),
+                new Zeile(RennSatz.BESTZEITEN_EIGENE, 1L,
+                        Einsatz.von("platz", 2L).mit("fahrer", 17L).mit("zeit", "1:00,23"),
+                        "&#a5b4bfDu: Platz 2 von 17 mit 1:00,23"),
+                new Zeile(RennSatz.BESTZEITEN_KEINE_EIGENE, 1L, Einsatz.keine(),
+                        "&#6e7a82Du hast hier noch keine Zeit."),
+                new Zeile(RennSatz.BESTZEITEN_WOCHE, 1L,
+                        Einsatz.von("name", "Bert").mit("zeit", "1:00,23"),
+                        "&#e3c57eDiese Woche vorn: Bert mit 1:00,23 - der Wochenbeste bekommt a"
+                                + "m Montag einen Preis."),
+                new Zeile(RennSatz.WOCHENBESTER, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("name", "Bert")
+                                .mit("zeit", "1:00,23"),
+                        "&#c6a15bWochenbester auf Gauklerturm: &#a5b4bfBert mit 1:00,23"),
+                new Zeile(RennSatz.WOCHENBESTER_DU, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("zeit", "1:00,23")
+                                .mit("betrag", "750 Mark"),
+                        "&#73bf96Du warst diese Woche der Schnellste auf Gauklerturm (1:00,23):"
+                                + " &#c6a15b750 Mark"),
+                new Zeile(RennSatz.ANMELDEN_OK, 1L,
+                        Einsatz.von("startgeld", "250 Mark").mit("topf", "500 Mark")
+                                .mit("wann", "05.12. 19:00"),
+                        "&#73bf96Du bist dabei - 250 Mark gezahlt. &#a5b4bfStart 05.12. 19:00, "
+                                + "im Topf: &#c6a15b500 Mark&#a5b4bf. Die Liegeplaetze werden ausgelost."
+                                + " Sei dann online - wer fehlt, dessen Startgeld bleibt im Topf."),
+                new Zeile(RennSatz.ANMELDEN_SCHON, 1L, Einsatz.von("wann", "05.12. 19:00"),
+                        "&#e3c57eDu bist schon angemeldet - Start 05.12. 19:00."),
+                new Zeile(RennSatz.ANMELDEN_GESCHLOSSEN, 1L,
+                        Einsatz.von("wann", "05.12. 19:00").mit("ab", "05.12. 18:30"),
+                        "&#e3c57eDie Anmeldung ist gerade nicht offen. Naechstes Bootsrennen 05"
+                                + ".12. 19:00, Anmeldung ab 05.12. 18:30."),
+                new Zeile(RennSatz.ANMELDEN_KEINES, 1L, Einsatz.keine(),
+                        "&#e3c57eGerade ist kein Bootsrennen geplant."),
+                new Zeile(RennSatz.ANMELDEN_VOLL, 1L, Einsatz.von("plaetze", 8L),
+                        "&#e3c57eAlle 8 Boote sind vergeben - beim naechsten Mal frueher anmeld"
+                                + "en."),
+                new Zeile(RennSatz.ANMELDEN_ZU_WENIG, 1L,
+                        Einsatz.von("startgeld", "250 Mark").mit("guthaben", "100 Mark"),
+                        "&#d9564dDas Startgeld ist 250 Mark - du hast 100 Mark."),
+                new Zeile(RennSatz.ANMELDEN_GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDie Anmeldung hat nicht geantwortet - es ist nichts passiert."),
+                new Zeile(RennSatz.ANSAGE_ANMELDUNG, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("wann", "05.12. 19:00")
+                                .mit("startgeld", "250 Mark"),
+                        "&#c6a15bBootsrennen auf Gauklerturm! &#a5b4bfStart 05.12. 19:00, Start"
+                                + "geld 250 Mark - anmelden mit /rennen anmelden"),
+                new Zeile(RennSatz.REGATTA_AUFRUF, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("sekunden", 5L),
+                        "&#73bf96Gauklerturm: Du sitzt im Boot. &#a5b4bfStart in 5 Sekunden - b"
+                                + "leib am Liegeplatz. Deine Uhr laeuft ab der Startlinie, gewertet"
+                                + " wird die Zeit. Aussteigen heisst aufgeben."),
+                new Zeile(RennSatz.REGATTA_COUNTDOWN, 1L, Einsatz.von("sekunden", 5L),
+                        "&#edf1f3Start in 5"),
+                new Zeile(RennSatz.REGATTA_LOS, 1L, Einsatz.keine(),
+                        "&#73bf96LOS!"),
+                new Zeile(RennSatz.REGATTA_FEHLSTART, 1L, Einsatz.keine(),
+                        "&#d9564dFehlstart - zurueck an den Liegeplatz"),
+                new Zeile(RennSatz.REGATTA_ABGESAGT, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("mindestens", 2L),
+                        "&#e3c57eDas Bootsrennen auf Gauklerturm faellt aus - es braucht mindes"
+                                + "tens 2 Starter. Jedes Startgeld ist zurueck."),
+                new Zeile(RennSatz.REGATTA_KEIN_BOOT, 1L, Einsatz.von("betrag", "750 Mark"),
+                        "&#d9564dFuer dich war beim Start kein Boot frei - du faehrst nicht mit."
+                                + " &#a5b4bfDein Startgeld ist zurueck: &#c6a15b750 Mark"),
+                new Zeile(RennSatz.REGATTA_ERSTATTET, 1L, Einsatz.von("betrag", "750 Mark"),
+                        "&#a5b4bfDein Startgeld fuer das Bootsrennen ist zurueck: &#c6a15b750 M"
+                                + "ark"),
+                new Zeile(RennSatz.REGATTA_ERGEBNIS, 1L,
+                        Einsatz.von("titel", "Gauklerturm").mit("topf", "500 Mark"),
+                        "&#c6a15bDas Bootsrennen auf Gauklerturm ist entschieden! &#a5b4bfIm To"
+                                + "pf: &#c6a15b500 Mark"),
+                new Zeile(RennSatz.REGATTA_PLATZ, 1L,
+                        Einsatz.von("platz", 2L).mit("name", "Bert").mit("zeit", "1:00,23")
+                                .mit("preis", "250 Mark"),
+                        "&#a5b4bf  2. Bert - 1:00,23, &#c6a15b250 Mark"),
+                new Zeile(RennSatz.REGATTA_NIEMAND, 1L, Einsatz.von("titel", "Gauklerturm"),
+                        "&#e3c57eBeim Bootsrennen auf Gauklerturm ist niemand ins Ziel gekommen"
+                                + " - jedes Startgeld ist zurueck."),
+                new Zeile(RennSatz.REGATTA_GEWONNEN, 1L,
+                        Einsatz.von("platz", 2L).mit("preis", "250 Mark"),
+                        "&#73bf96Platz 2 im Bootsrennen: &#c6a15b250 Mark"),
+                new Zeile(RennSatz.ZURUECKSETZEN_WER, 1L, Einsatz.keine(),
+                        "&#e3c57eWessen Zeiten? Hinter /rennen zuruecksetzen gehoert der Name d"
+                                + "es Spielers, auf Wunsch dahinter die Strecke."),
+                new Zeile(RennSatz.ZURUECKSETZEN_UNBEKANNT, 1L, Einsatz.von("spieler", "Bert"),
+                        "&#d9564dEinen Spieler Bert kennt dieser Server nicht."),
+                new Zeile(RennSatz.ZURUECKSETZEN_NICHTS, 1L, Einsatz.von("spieler", "Bert"),
+                        "&#a5b4bfBert hat hier keine Zeit - es gibt nichts zurueckzusetzen."),
+                new Zeile(RennSatz.ZURUECKGESETZT, 1L, Einsatz.von("spieler", "Bert")
+                        .mit("anzahl", 3L).mit("strecke", "Gauklerturm"),
+                        "&#73bf96Die Rennzeiten von Bert sind zurueckgesetzt (Gauklerturm, 3"
+                                + " Eintraege).\n&#e3c57eKommt er wieder ins Ziel, gibt es die"
+                                + " Belohnung fuer das erste Ziel erneut - Kosmetik und"
+                                + " Wochenpreise bleiben."),
                 new Zeile(MenueSatz.TERMINE_NAME, 1L, Einsatz.keine(),
                         "&#c6a15bTermine"),
                 new Zeile(MenueSatz.TERMINE_ERKLAERUNG, 1L, Einsatz.keine(),

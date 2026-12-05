@@ -10,6 +10,7 @@ import de.freimarken.daten.MariaFreischaltungen;
 import de.freimarken.daten.MariaKosmetik;
 import de.freimarken.daten.MariaRundgang;
 import de.freimarken.daten.MariaFunde;
+import de.freimarken.daten.MariaRennen;
 import de.freimarken.daten.MariaBerufe;
 import de.freimarken.daten.Kassentabellen;
 import de.freimarken.daten.MariaRaenge;
@@ -40,6 +41,10 @@ import de.freimarken.kern.Rundgangsablage;
 import de.freimarken.kern.Fundablage;
 import de.freimarken.kern.Fundbuch;
 import de.freimarken.kern.SpeicherFunde;
+import de.freimarken.kern.Regattabuch;
+import de.freimarken.kern.Rennablage;
+import de.freimarken.kern.Rennbuch;
+import de.freimarken.kern.SpeicherRennen;
 import de.freimarken.kern.Richtung;
 import de.freimarken.kern.Rundgangsverzeichnis;
 import de.freimarken.kern.Stadtplan;
@@ -1030,6 +1035,24 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** Das Fundbuch - die EINE Stelle, die einen Fund eintraegt und belohnt. */
     private Fundbuch fundbuch;
 
+    /** Wo Bestzeiten, Marken und Anmeldungen der Rennen liegen [05.12.2026]. */
+    private Rennablage rennablage;
+
+    /**
+     * Die Rennen in Altfurt - NUR BEIM START gelesen, Strecken, Belohnungen und die geplanten
+     * Bootsrennen. Ab Werk ohne Strecken: Die Bauseite traegt sie ein.
+     */
+    private Rennliste.Ergebnis rennliste;
+
+    /** Die Rennleitung - wer gerade faehrt; gebaut in richteRennenEin. */
+    private Rennleitung rennleitung;
+
+    /** Der Mitfahrer der Rennen im Spielzeittakt - gebaut in richteRennenEin. */
+    private Renntakt renntakt;
+
+    /** Der Befehl /rennen - gebaut in richteRennenEin. */
+    private RennBefehle rennBefehle;
+
     /**
      * Die Wache, die aus dem abgelegten Rang Rechte macht.
      *
@@ -1470,6 +1493,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 wirtschaft.werte().muenzhaus().kosmetik());
         fundliste.klagen().forEach(getLogger()::severe);
         fundliste.bericht().forEach(getLogger()::info);
+        // DIE RENNEN [05.12.2026]: hier, aus demselben Grund wie die Fundstuecke -
+        // dieselben Kanten, dieselbe Welt, dieselbe Kosmetik als Pruefung der Belohnungen.
+        rennliste = Rennliste.ausKonfiguration(getConfig(), kanten,
+                wirtschaft.werte().muenzhaus().kosmetik());
+        rennliste.klagen().forEach(getLogger()::severe);
+        rennliste.bericht().forEach(getLogger()::info);
         // DIE PLATZHALTERBAUTEN [Plan 2.1]: hier und nicht an einer eigenen Stelle, aus
         // demselben Grund wie der Rundgang - dieselben Kanten, dieselbe Welt. Dazu
         // bekommt dieser Leser die Quader aller TORE: Ein Bau wird GESETZT, und einer
@@ -1870,6 +1899,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteWolkenEin();
         richteReisenEin(ankunftswelt);
         richteHandelEin();
+        // DIE RENNEN VOR dem Spielzeittakt: Ihr Mitfahrer (renntakt) geht in den Takt, und
+        // ein Feld, das danach gefuellt wird, kaeme dort nie an (Tafel 31ai).
+        richteRennenEin();
         richteSpielzeitEin();
         // NACH der Spielzeit, und das ist kein Geschmack: Die Bedingungen der Rangleiter
         // werden an ihr gemessen. Steht die Leiter vor ihr im Protokoll, liest der
@@ -2109,6 +2141,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Andersherum waere die letzte Sitzung jedes anwesenden Spielers verloren, und eine
         // Ablage, die nach close() noch schreibt, baut eine neue Verbindung auf, die
         // niemand mehr schliesst.
+        // Die Rennboote, VOR dem Spielzeittakt: Ein Boot, das stehen bliebe, laege am
+        // Anleger, und wer darin sass, fuehre ohne Uhr weiter.
+        if (rennleitung != null) {
+            rennleitung.beende();
+            rennleitung = null;
+        }
         if (spielzeitwache != null) {
             spielzeitwache.beende();
             spielzeitwache = null;
@@ -2237,6 +2275,48 @@ public final class FreimarkenPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Truhenwache(buch, sprache),
                 this);
         getLogger().info(Truhenliste.rechenprobe(wirtschaft.werte().truhe()));
+    }
+
+    /**
+     * DIE RENNEN [05.12.2026]: das Buch, die geplanten Bootsrennen, die Leitung (Zuhoerer und
+     * eigener Zeitgeber fuer Handbalken und Countdown), der Mitfahrer im Spielzeittakt und der
+     * Befehl.
+     *
+     * <p>Buch, Takt und Befehl stehen IMMER - {@code /rennen} antwortet auch ohne Strecke, und
+     * die Nachlese erstattet auch dann. Die Leitung hoert nur zu, wenn es Strecken gibt.
+     *
+     * <p>Die Zeit misst eine fortlaufende Uhr ({@code System.nanoTime}) und nicht die
+     * Wanduhr: Eine Zeitumstellung oder ein Abgleich mitten im Lauf verfaelschte sonst die
+     * Bestzeit.
+     */
+    private void richteRennenEin() {
+        Rennbuch rennbuch = new Rennbuch(rennablage, rennliste.verzeichnis(), rennliste.werte(),
+                kasse, kosmetikablage, () -> wirtschaft.werte().muenzhaus().kosmetik(), zug,
+                () -> wirtschaft.werte().zeit().zone(), uhr);
+        Regattabuch regattabuch = new Regattabuch(rennablage, rennliste.verzeichnis(),
+                rennliste.plan(), kasse, zug, () -> wirtschaft.werte().zeit().zone(), uhr);
+        rennleitung = new Rennleitung(rennbuch, regattabuch, eigeneWelt(rennliste.welt()),
+                sprache, Rennleitung.Werft.ueberBukkit(this), (schlag, abstand) -> {
+                    BukkitTask aufgabe = getServer().getScheduler()
+                            .runTaskTimer(this, schlag, abstand, abstand);
+                    return aufgabe::cancel;
+                }, () -> System.nanoTime() / 1_000_000L, uhr, Rennleitung::spieleKlang,
+                Rennleitung::istStartknopf, wer -> getServer().getPlayer(wer),
+                getServer()::getOnlinePlayers, Spielername::von, new java.util.Random(),
+                getLogger());
+        if (rennleitung.hatStrecken()) {
+            getServer().getPluginManager().registerEvents(rennleitung, this);
+        } else if (!rennliste.verzeichnis().leer()) {
+            getLogger().severe("Rennen: " + rennliste.verzeichnis().anzahl() + " Strecken"
+                    + " eingetragen, aber die Welt \"" + rennliste.welt() + "\" ist nicht"
+                    + " geladen - keine ist zu fahren.");
+        }
+        renntakt = new Renntakt(rennbuch, regattabuch, rennleitung, terminablage, sprache, uhr,
+                getServer()::getOnlinePlayers, wer -> getServer().getPlayer(wer),
+                Spielername::von, getLogger());
+        // Die Namenssuche findet auch einen lange Abwesenden, wie bei /funde.
+        rennBefehle = new RennBefehle(rennbuch, regattabuch, rennleitung, sprache, uhr,
+                Spielername::von, Spielername::kennungAuchAbwesend, getLogger());
     }
 
     /**
@@ -2531,7 +2611,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         spielzeitwache = new Spielzeitwache(this, buch, bonuswache, rangwache, mietwache,
                 blockraeumung, truhenlauf, besuchslauf, verfallslauf,
                 ladengebuehrlauf, wettbewerbswache, verknuepfraeumung, kartenlauf,
-                handelsklaerung, terminwache, chroniklauf, berichtslauf, wirtschaft,
+                handelsklaerung, terminwache, chroniklauf, berichtslauf, renntakt, wirtschaft,
                 getLogger());
         getServer().getPluginManager().registerEvents(spielzeitwache, this);
         spielzeitwache.starte();
@@ -2844,6 +2924,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // Die Fundstuecke [05.12.2026] - fluechtig, und das kostet Geld: Nach einem
             // Neustart zahlt jeder Fund noch einmal. Die Warnung darunter sagt es.
             fundablage = new SpeicherFunde();
+            // Die Rennen [05.12.2026] - ebenso fluechtig, und auch das kostet Geld: Nach
+            // einem Neustart zahlt jedes erste Ziel noch einmal, und das Startgeld eines
+            // angemeldeten Bootsrennens kommt nie zurueck. Die Warnung darunter sagt es.
+            rennablage = new SpeicherRennen();
             // Dieselbe Bauart wie bei den Shops: derselbe Zwischenspeicher, nur mit
             // einer anderen Wahrheit darunter.
             wolkenstaende = new ZwischenspeicherWolken(new SpeicherWolken());
@@ -2851,6 +2935,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     + " Abholfach gelten nur bis zum naechsten Neustart.");
             getLogger().warning("Und die FUNDSTUECKE: Wer was gefunden hat, liegt nur im"
                     + " Speicher - nach einem Neustart zahlt jeder Fund noch einmal.");
+            getLogger().warning("Und die RENNEN: Bestzeiten und erste Ziele liegen nur im"
+                    + " Speicher - nach einem Neustart zahlt jedes erste Ziel noch einmal, und"
+                    + " das Startgeld eines angemeldeten Bootsrennens ist verloren.");
             getLogger().warning("Und die MELDUNGEN: Ein Neustart wirft jede offene"
                     + " Meldung weg. Der Melder hat gemeldet, nichts geschah, und er"
                     + " meldet nicht wieder - das ist der Zustand, gegen den das"
@@ -3002,6 +3089,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // KEIN Zwischenspeicher, wie beim Rundgang: Der Eintrag ist der Riegel gegen
             // die zweite Belohnung, und er gehoert in denselben Zug wie die Buchung.
             fundablage = new MariaFunde(datenbank);
+            // Die Rennen [05.12.2026]: KEIN Zwischenspeicher, wie bei den Funden - die
+            // Marken sind Riegel und gehoeren in denselben Zug wie die Buchung.
+            rennablage = new MariaRennen(datenbank);
             // VOLLSTAENDIG und ohne Verfall, wie die Grundstuecke - und mit einer
             // Obergrenze aus der Weltgeometrie: hoechstens 1443 Inseln. Die Rechnung
             // steht an ZwischenspeicherWolken. Gefuellt wird in richteWolkenEin.
@@ -3522,6 +3612,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 angemeldet.addAll(verzeichnis.register(fundBefehle().funde(),
                         sprache.wort(BundSatz.BEFEHL_FUNDE, Einsatz.keine()),
                         List.of("eastereggs")));
+            }
+            // /rennen [05.12.2026] mit /race als zweitem Namen - dieselbe Linie wie
+            // eastereggs und contest. Die Pruefung auf null faengt den abgebrochenen Start.
+            if (rennBefehle != null) {
+                angemeldet.addAll(verzeichnis.register(rennBefehle.rennen(),
+                        sprache.wort(BundSatz.BEFEHL_RENNEN, Einsatz.keine()),
+                        List.of("race")));
             }
             angemeldet.addAll(verzeichnis.register(terminBefehle.termine(),
                     sprache.wort(BundSatz.BEFEHL_TERMINE, Einsatz.keine()),

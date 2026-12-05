@@ -1202,6 +1202,118 @@ fundstuecke:
   stellen: {}
 
 
+# DIE RENNEN IN ALTFURT - Bootsrennen im Hafen und das Jump and Run vor dem Osttor
+#   [05.12.2026].
+#
+# ZEITFAHREN, jederzeit und allein: /rennen start <name> im Startbereich der Strecke (oder
+#   ein Rechtsklick auf ein Schild oder einen Knopf dort). Beim BOOT setzt das Plugin an
+#   einem freien Liegeplatz ein Boot und dich hinein; wer aussteigt, hat aufgegeben, und das
+#   Boot verschwindet. Beim LAUF kommt, wer faellt (unter absturz oder ins Wasser), an den
+#   letzten Kontrollpunkt zurueck; Fallschaden gibt es waehrend des Laufs nicht. Die Zeit
+#   laeuft ab dem Verlassen des Startbereichs, die Tore zaehlen nur in ihrer Reihenfolge,
+#   das Ziel erst nach dem letzten. Fliegen, Gleiten, Teleportieren oder Sterben bricht ab.
+#
+# BELOHNUNG (Entscheidung vom 05.12.2026): einmal je Strecke und Spieler die Mark unter
+#   erstes-ziel. Eine neue Bestzeit bringt nichts extra. Zum Wochenwechsel (Montag, Zone aus
+#   zeit.zone) bekommt der Schnellste der vergangenen Woche je Strecke die Belohnung unter
+#   wochenbester - war der Server am Montag aus, wird es bis zu vier Wochen nachgeholt.
+#   mark ist eine ganze Zahl von 0 bis 1000000; kosmetik darf fehlen und ist sonst der
+#   Schluessel eines Postens unter muenzhaus.kosmetik.posten, der einem SPIELER gehoert
+#   (am besten einer mit nur-belohnung: true). Fehlt er dort, faellt nur die Kosmetik weg.
+#
+# GEPLANTE BOOTSRENNEN wie der Angelwettbewerb: An den Tagen unter tage ist um beginn das
+#   Startsignal; anmeldung-minuten vorher geht die Anmeldung auf (/rennen anmelden, mit
+#   Startgeld in den Topf). Beim Startsignal kommt jeder Angemeldete, der online ist, an
+#   einen AUSGELOSTEN Liegeplatz ins Boot, nach countdown-sekunden geht es los. Die Uhr
+#   jedes Bootes laeuft erst ab der Startlinie (wie beim Zeitfahren), platziert wird nach
+#   dieser ZEIT. Die Plaetze bekommen den Topf (Startgelder plus zuschuss) nach
+#   verteilung-prozent. Mit weniger als mindestens
+#   Startern, oder wenn niemand ins Ziel kommt, faellt das Rennen aus, und jedes Startgeld
+#   geht zurueck - wer angemeldet war und fehlt, dessen Startgeld bleibt im Topf. Nach
+#   hoechstens-minuten ist Schluss. Das naechste Rennen steht im Kalender (/termine).
+#   Ein Zuschuss ueber 0 ist NEUES Geld; ab Werk ist er 0.
+#
+# DIE STRECKEN TRAEGT DIE BAUSEITE EIN (rennen.json ueber einmessen.js). Ab Werk steht hier
+#   keine. Je Strecke ein Block, der Name links ist der Schluessel der Bestzeiten und
+#   bleibt fuer immer gleich (klein, ohne Umlaute, hoechstens 32 Zeichen):
+#
+#     strecken:
+#       regatta:
+#         art: boot
+#         titel: "Regatta im Hafen"
+#         start: { von: [10, -58, 158], bis: [32, -55, 163] }
+#         boote: [[12, -58, 162, 90], [15, -58, 162, 90]]
+#         tore:
+#           - { von: [40, -59, 150], bis: [40, -55, 156] }
+#         ziel: { von: [33, -59, 165], bis: [35, -54, 179] }
+#         ausstieg: [30, -56, 155, 180]
+#       turm:
+#         art: lauf
+#         titel: "Gauklerturm"
+#         start: { von: [150, -60, 20], bis: [154, -58, 24] }
+#         tore:
+#           - { von: [160, -55, 20], bis: [162, -52, 22], zurueck: [161, -55, 21, 90], abschnitt: 1 }
+#         ziel: { von: [180, -40, 40], bis: [182, -37, 42] }
+#         absturz: -56
+#
+#   titel: hoechstens 30 Zeichen. start, ziel und jedes Tor: zwei Ecken, beide
+#     eingeschlossen, hoechstens 64x64x64 Bloecke; Start und Ziel duerfen derselbe Quader
+#     sein. boote (nur boot): Liegeplaetze x, y, z und Blickrichtung (0 Sueden, 90 Westen,
+#     180 Norden, 270 Osten) - so viele, wie ein Bootsrennen Starter haben kann. tore: in
+#     ihrer Reihenfolge, mindestens eines; beim Lauf je Tor zurueck (wohin ein Absturz
+#     danach fuehrt) und abschnitt 1, 2 oder 3. absturz (nur lauf): die y-Hoehe.
+#     ausstieg (nur boot, darf fehlen): x, y, z und Blickrichtung - dort steht der Fahrer
+#     nach Ziel, Abbruch oder Zeitlimit trocken an Land, und sein Boot ist weg. Fehlt die
+#     Zeile, steht er am Startbereich auf dem ersten festen Block ueber dem Wasser.
+#   Eine Strecke, die nicht taugt, faellt GANZ weg - mit einer Klage im Startprotokoll.
+#
+# /rennen zeigt die Strecken und die eigenen Bestzeiten, /rennen bestzeiten <name> die zehn
+#   Besten. /rennen zuruecksetzen <spieler> [name] (danach zahlt das erste Ziel erneut)
+#   braucht das Recht freimarken.rennen.verwalten.
+#
+# NUR BEIM START GELESEN, alles: Die Strecken sind ORTE, und ein Abschnitt, der nur zur
+#   Haelfte neuladbar waere, wirkte nur zur Haelfte.
+rennen:
+  # Die Welt der Strecken. Sie muss im Abschnitt welten: stehen, sonst gilt keine.
+  welt: altfurt
+
+  # So lange darf ein Zeitfahren hoechstens dauern (1 bis 120 Minuten) - danach ist es
+  # abgebrochen, damit kein Boot ewig am Anleger liegt.
+  zeitlimit-minuten: 20
+
+  # Die Belohnungen je Art der Strecke.
+  belohnung:
+    boot:
+      erstes-ziel: { mark: 500 }
+      wochenbester: { mark: 1500, kosmetik: "titel-hafenkapitaen" }
+    lauf:
+      erstes-ziel: { mark: 750 }
+      wochenbester: { mark: 1500, kosmetik: "titel-turmlaeufer" }
+    # Abweichend fuer eine einzelne Strecke, nach ihrem Namen - dieselben zwei Zeilen; eine,
+    # die fehlt, gilt wie bei der Art:
+    #   turm: { erstes-ziel: { mark: 1000 } }
+    je-strecke: {}
+
+  # Die geplanten Bootsrennen - siehe oben.
+  bootsrennen:
+    an: true
+    # Eine Bootsstrecke aus strecken: unten.
+    strecke: regatta
+    tage: [samstag]
+    # Das Startsignal, Ortszeit - MIT Anfuehrungszeichen.
+    beginn: "19:00"
+    anmeldung-minuten: 30
+    startgeld: 250
+    zuschuss: 0
+    verteilung-prozent: [50, 30, 20]
+    mindestens: 2
+    countdown-sekunden: 10
+    hoechstens-minuten: 15
+
+  # Je Strecke ein Block - ab Werk keiner, siehe oben.
+  strecken: {}
+
+
 muenzhaus:
   # Ob ueberhaupt verkauft wird. Aus heisst: Kontostand und Verlauf der Goldmark bleiben
   # zu sehen, gekauft wird nichts. Dasselbe gilt fuer einen leeren Katalog - aber die
@@ -1332,6 +1444,17 @@ muenzhaus:
         nur-belohnung: true
 
       titel-entdecker:
+        art: titel
+        nur-belohnung: true
+
+      # Die zwei Titel der RENNEN (rennen: weiter oben): der Wochenbeste der Regatta
+      # bekommt titel-hafenkapitaen, der des Jump and Run titel-turmlaeufer. NUR ALS
+      # BELOHNUNG - zu erfahren, nicht zu kaufen.
+      titel-hafenkapitaen:
+        art: titel
+        nur-belohnung: true
+
+      titel-turmlaeufer:
         art: titel
         nur-belohnung: true
 

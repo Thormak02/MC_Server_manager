@@ -4,9 +4,10 @@ Angelegt wird ein Termin nur im Spiel (``/termine``), das Plugin ist der einzige
 Was es entfernt hat (``verborgen``), steht nirgends. Ein ABGESAGTER Termin bleibt bis zu
 seinem Ende unter den kommenden, mit Vermerk, und kommt nie zu den vergangenen.
 
-Eine Zeile mit ``schluessel`` führt das Plugin selbst: Sie ist der nächste Angelwettbewerb.
-Zu ihm meldet man sich mit ``/wettbewerb anmelden``, und erst, wenn er läuft. Darum trägt sie
-keine Anmeldezahl, und ihre Sieger kommen aus der Chronik, einer je Lauf. ``am`` ist dort der Beginn des Lauftags -
+Eine Zeile mit ``schluessel`` führt das Plugin selbst: der nächste Angelwettbewerb oder (mit
+``bootsrennen``) das nächste Bootsrennen. Zum Angelwettbewerb meldet man sich mit
+``/wettbewerb anmelden``, und erst, wenn er läuft; zum Bootsrennen mit ``/rennen anmelden``, und
+nur BIS zum Start. Darum tragen sie keine Anmeldezahl, und ihre Sieger kommen aus der Chronik, einer je Lauf. ``am`` ist dort der Beginn des Lauftags -
 gezeigt wird nur das Datum.
 
 Gewinner erscheinen erst nach dem Ende eines Termins.
@@ -83,6 +84,7 @@ def lies_termine(leser: Any, *, stichzeit: datetime,
             "abgesagt": t["abgesagt_am"] is not None,
             "laeuft": t["beginn"] <= stichzeit,
             "wettbewerb": t["schluessel"] is not None,
+            "bootsrennen": t["schluessel"] == "bootsrennen",
             "dabei": int(t["dabei"]),
         } for t in kommende[:hoechstens]],
         "vergangene": [{

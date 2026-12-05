@@ -97,6 +97,15 @@ permissions:
   freimarken.funde.verwalten:
     description: Alle Fundstuecke mit Ort auflisten und die Funde eines Spielers zuruecksetzen
     default: op
+  # Die Rennen in Altfurt (/rennen) [05.12.2026]: Zeitfahren, Bestzeiten und die Anmeldung zum
+  # Bootsrennen fuer JEDEN. Das Zuruecksetzen ist ein eigenes Recht - danach zahlt das erste
+  # Ziel erneut.
+  freimarken.rennen:
+    description: Bootsrennen und Jump and Run fahren, Bestzeiten ansehen, zum Bootsrennen anmelden
+    default: true
+  freimarken.rennen.verwalten:
+    description: Die Rennzeiten eines Spielers zuruecksetzen
+    default: op
   # Den eigenen Rang nachsehen: /rang und /rang leiter [20.11.2026]. Fuer JEDEN -
   # darum default true. Ohne diese Anmeldung antwortet Bukkit mit der Vorgabe OP, und
   # der Befehl waere fuer einen gewoehnlichen Spieler verborgen UND verwehrt, waehrend

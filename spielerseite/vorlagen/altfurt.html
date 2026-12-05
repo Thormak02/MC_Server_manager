@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{# Die Karte der Spawnstadt (seiten/altfurt.py). Alles steht schon im HTML: die Marken als
+   SVG-Verweise auf die Liste unter der Karte, Legende, Portale und Orte. Das Skript
+   (statisch/js/altfurt.js) macht daraus nur das Infofeld und die Schalter der Legende -
+   ohne Skript springt ein Klick auf eine Marke zu ihrem Eintrag in der Liste. #}
+{% block inhalt %}
+<section class="altfurt">
+  <p class="vorzeile">Die Spawnstadt</p>
+  <h1>Altfurt</h1>
+  <p class="einleitung">Hier kommst du an. Tippe auf einen Ort der Karte, um zu sehen, was
+    es dort gibt – und wohin die Portale führen.</p>
+
+  <nav class="reiter" aria-label="Ansicht wählen">
+    <ul>
+    {% for schluessel, wort in ansichten.items() %}
+      <li><a href="/altfurt{% if schluessel != 'stadt' %}?ansicht={{ schluessel }}{% endif %}"{% if gewaehlt == schluessel %} aria-current="page"{% endif %}>{{ wort }}</a></li>
+    {% endfor %}
+    </ul>
+  </nav>
+
+  {% if unbekannt %}
+  <p class="hinweis" role="status">{{ unbekannt }}</p>
+  {% elif fehler %}
+  <p class="hinweis" role="status">{{ fehler }}</p>
+  {% endif %}
+
+  {% if karte %}
+  {% set r = karte.rahmen %}
+  <div class="karte-feld">
+    <figure class="karte">
+      <div class="karte-rahmen">
+        <img src="/statisch/altfurt/{{ r.bild }}" width="{{ r.bild_breite }}" height="{{ r.bild_hoehe }}" alt="{{ 'Altfurt' if karte.schluessel == 'stadt' else 'Das Umland von Altfurt' }} von oben, Norden oben">
+        <svg class="karte-ebene" viewBox="{{ r.viewbox }}" preserveAspectRatio="none" role="group" aria-label="Orte auf der Karte">
+          {% if karte.stadtrahmen %}
+          {% set s = karte.stadtrahmen %}
+          <a class="karte-stadt" href="/altfurt"><title>Altfurt – zur Stadtkarte</title><rect class="karte-form" x="{{ s.x0 }}" y="{{ s.z0 }}" width="{{ s.breite }}" height="{{ s.hoehe }}"/></a>
+          {% endif %}
+          {% for g in karte.gruppen if g.flaechen %}
+          <g class="karte-art-{{ g.klasse }}" data-art="{{ g.art }}">
+            {% for o in g.flaechen %}
+            <a class="karte-ort" href="#{{ o.dom }}" data-name="{{ o.name }}" data-text="{{ o.text }}" data-artname="{{ o.artname }}" data-ziel="{{ o.zielname }}" data-lage="{{ o.lage }}"><title>{{ o.name }}</title><rect class="karte-form karte-flaeche" x="{{ o.x }}" y="{{ o.y }}" width="{{ o.breite }}" height="{{ o.hoehe }}"/>{% if o.beschriftung %}<text class="karte-schrift" x="{{ o.bx }}" y="{{ o.cy }}" text-anchor="{{ o.anker }}" font-size="{{ karte.wert('schrift') }}" stroke-width="{{ karte.wert('saum') }}">{{ o.beschriftung }}</text>{% endif %}</a>
+            {% endfor %}
+          </g>
+          {% endfor %}
+          {% for g in karte.gruppen|reverse if g.punkte %}
+          <g class="karte-art-{{ g.klasse }}" data-art="{{ g.art }}">
+            {% if g.rundweg %}
+            <polyline class="karte-rundweg" points="{{ g.rundweg }}"/>
+            {% endif %}
+            {% for o in g.punkte %}
+            <a class="karte-ort" href="#{{ o.dom }}" data-name="{{ o.name }}" data-text="{{ o.text }}" data-artname="{{ o.artname }}" data-ziel="{{ o.zielname }}" data-lage="{{ o.lage }}"><title>{{ o.name }}</title><circle class="karte-treffer" cx="{{ o.cx }}" cy="{{ o.cy }}" r="{{ karte.wert('treffer') }}"/>{% if o.pfad %}<path class="karte-form" d="{{ o.pfad }}"/>{% else %}<circle class="karte-form" cx="{{ o.cx }}" cy="{{ o.cy }}" r="{{ o.radius }}"/>{% endif %}{% if o.nr is not none and o.form == 'kreis' %}<text class="karte-nr" x="{{ o.cx }}" y="{{ o.cy }}" font-size="{{ karte.wert('nr_schrift') }}">{{ o.nr }}</text>{% endif %}{% if o.beschriftung %}<text class="karte-schrift" x="{{ o.bx }}" y="{{ o.cy }}" text-anchor="{{ o.anker }}" font-size="{{ karte.wert('schrift') }}" stroke-width="{{ karte.wert('saum') }}">{{ o.beschriftung }}</text>{% endif %}</a>
+            {% endfor %}
+          </g>
+          {% endfor %}
+        </svg>
+        <span class="karte-norden" aria-hidden="true">N ↑</span>
+      </div>
+      <figcaption class="leise">Norden ist oben; x von {{ r.x0 }} bis {{ r.x_bis }}, z von {{ r.z0 }} bis {{ r.z_bis }}.</figcaption>
+    </figure>
+
+    <div class="karte-seite">
+      <aside class="karte-info tafel" aria-live="polite">
+        <p class="vorzeile" data-feld="art">Ort wählen</p>
+        <h2 data-feld="name">{{ 'Altfurt' if karte.schluessel == 'stadt' else 'Umland' }}</h2>
+        <p data-feld="text">Tippe auf eine Marke oder ein Gebäude.</p>
+        <p data-feld="ziel" hidden>Zielwelt: <strong data-feld="ziel-wert"></strong></p>
+        <p class="leise" data-feld="lage"></p>
+      </aside>
+      <section class="karte-legende" aria-labelledby="karte-legende-titel">
+        <h2 id="karte-legende-titel">Legende</h2>
+        <p class="leise karte-nur-skript">Antippen blendet eine Art aus und wieder ein.</p>
+        <ul>
+        {% for g in karte.gruppen %}
+          <li><button type="button" class="karte-schalter" data-art="{{ g.art }}" aria-pressed="true" disabled><span class="karte-muster karte-art-{{ g.klasse }}{% if g.flaechen and not g.punkte %} karte-muster-flaeche{% endif %}" aria-hidden="true"></span><span>{{ g.name }}</span> <span class="leise">{{ g.anzahl }}</span></button></li>
+        {% endfor %}
+        </ul>
+      </section>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if portale %}
+  <section class="karte-portale" aria-labelledby="karte-portale-titel">
+    <h2 id="karte-portale-titel">Portale</h2>
+    <div class="tabelle">
+      <table>
+        <thead><tr><th>Zielwelt</th><th>Wo</th><th>Lage</th></tr></thead>
+        <tbody>
+        {% for p in portale %}
+          <tr id="{{ p.dom }}"><td class="karte-ziel"><strong>{{ p.zielname or p.name }}</strong>{% if p.ziel %} <code>{{ p.ziel }}</code>{% endif %}</td><td>{{ p.text }}</td><td class="datum">{{ p.lage }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if karte %}
+  <section class="karte-orte" aria-labelledby="karte-orte-titel">
+    <h2 id="karte-orte-titel">{{ 'Orte in Altfurt' if karte.schluessel == 'stadt' else 'Orte im Umland' }}</h2>
+    {% for g in karte.gruppen if g.art != 'portal' %}
+    <h3>{{ g.name }}</h3>
+    <ul>
+      {% for e in g.eintraege %}
+      <li><strong>{{ e.name }}</strong>{% if e.text %} – {{ e.text }}{% endif %} <span class="karte-lagen">{% for o in e.orte %}<span class="karte-lage" id="{{ o.dom }}">{{ o.lage }}</span>{% endfor %}</span></li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+  </section>
+  {% endif %}
+</section>
+<script src="/statisch/js/altfurt.js" defer></script>
+{% endblock %}

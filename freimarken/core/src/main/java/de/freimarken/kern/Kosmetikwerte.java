@@ -300,6 +300,12 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
                     new Kosmetikposten.Titel()),
             Kosmetikposten.nurAlsBelohnung("titel-entdecker", Kosmetikart.TITEL,
                     new Kosmetikposten.Titel()),
+            // Die zwei Titel der RENNEN [05.12.2026]: der Wochenbeste der Regatta und der des
+            // Jump and Run (Rennwerte.VORGABE). Ebenso NUR ALS BELOHNUNG.
+            Kosmetikposten.nurAlsBelohnung("titel-hafenkapitaen", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-turmlaeufer", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
             new Kosmetikposten("namensfarbe-gold", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
                     new Kosmetikposten.Namensfarbe("gold")),
             new Kosmetikposten("namensfarbe-aqua", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
