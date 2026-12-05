@@ -6,13 +6,19 @@ import de.freimarken.kern.Shopschild;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Location;
 import org.bukkit.Tag;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockState;
 import org.bukkit.block.Sign;
+import org.bukkit.block.sign.Side;
+import org.bukkit.block.sign.SignSide;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -218,17 +224,37 @@ final class Shopwache implements Listener {
         if (!Shopschild.istGemeint(zeilen)) {
             return;
         }
+        Shopbuch.Anlage anlage = legeAn(spieler, schild, welt, zeilen, ereignis::line);
+        sende(spieler, Shoptext.anlageZeilen(sprache, anlage, zeilen[3]));
+        if (anlage.bescheid() == Shopbuch.Bescheid.KEIN_BUNDRECHT) {
+            // DAS BUNDWORT BLEIBT NICHT STEHEN. Sonst wartete das Schild auf das naechste
+            // liesBundschilderEin: Der Betreiber liest ein Viertel ein, und der Preis, den
+            // ein Spieler getippt hat, wird ein Ankaufstand mit unbegrenztem Geld. Der
+            // Rest bleibt - die Absage raet ihm ohnehin zur leeren ersten Zeile.
+            ereignis.line(0, Component.empty());
+        }
+    }
+
+    /**
+     * Aus vier Schildzeilen ein Shop - der EINE Weg, von Hand und beim Einlesen.
+     *
+     * <p>Sendet nichts: Von Hand liest der Spieler eine Antwort je Schild, beim Einlesen
+     * eine fuer alle.
+     *
+     * @param schreiber setzt eine Zeile aufs Schild - am Ereignis oder am Block selbst
+     */
+    private Shopbuch.Anlage legeAn(Player spieler, Block schild, String welt,
+            String[] zeilen, BiConsumer<Integer, Component> schreiber) {
         Block kiste = kisteNeben(schild);
         Shopbuch.Anlage anlage = buch.anlege(spieler.getUniqueId(), welt, schild.getX(),
                 schild.getY(), schild.getZ(), kiste.getX(), kiste.getY(), kiste.getZ(),
                 zeilen, spieler.hasPermission(RECHT_BUNDSHOP),
                 spieler.hasPermission(Schutzwache.UEBERALL));
-        sende(spieler, Shoptext.anlageZeilen(sprache, anlage, zeilen[3]));
         if (anlage.bescheid() != Shopbuch.Bescheid.ANGELEGT) {
             // Das Schild bleibt stehen, wie er es getippt hat - und unbewachst. So sieht
             // er seinen Fehler und kann ihn an derselben Stelle berichtigen. Ein geleertes
             // Schild liesse ihn alles neu tippen, ohne zu wissen, was falsch war.
-            return;
+            return anlage;
         }
         // BEIDE Namen hinein, und WELCHER genommen wird, entscheidet der Kern - FUND
         // VOM 10.11.2026. Diese Stelle gab vorher immer den Spielernamen, auch bei
@@ -239,11 +265,76 @@ final class Shopwache implements Listener {
         String[] fertig = Shopschild.schreibe(spieler.getName(), buch.bundWort(),
                 anlage.shop());
         for (int i = 0; i < fertig.length; i++) {
-            ereignis.line(i, Component.text(fertig[i]));
+            schreiber.accept(i, Component.text(fertig[i]));
         }
         // Erst im naechsten Takt, denn JETZT ist der Text noch nicht geschrieben.
-        Block zuWachsen = schild;
-        nachtrag.imNaechstenTakt(() -> wachse(zuWachsen));
+        nachtrag.imNaechstenTakt(() -> wachse(schild));
+        return anlage;
+    }
+
+    /**
+     * Meldet die schon beschrifteten Bundschilder im Umkreis an -
+     * {@code /shop bund einlesen}.
+     *
+     * <p>Fuer eine fertig gelieferte Welt: Dort haengen Schilder, die nie jemand von Hand
+     * beschrieben hat, also hat {@link #beimSchildSchreiben} sie nie gesehen.
+     *
+     * <p><b>Ein Schild, an dem schon ein Shop haengt, wird uebergangen</b> und nicht
+     * abgesagt: Ein zweiter Lauf ueber dasselbe Viertel ist der Normalfall.
+     *
+     * <p>Nur GELADENE Chunks und nur ihre Blockwesen - der Umkreis ist ein Kasten, wie
+     * beim Zurueckrollen.
+     */
+    Einlesung liesBundschilderEin(Player spieler, int radius) {
+        World welt = spieler.getWorld();
+        Location mitte = spieler.getLocation();
+        int x = mitte.getBlockX();
+        int y = mitte.getBlockY();
+        int z = mitte.getBlockZ();
+        int neu = 0;
+        List<Absage> absagen = new ArrayList<>();
+        for (int chunkX = (x - radius) >> 4; chunkX <= (x + radius) >> 4; chunkX++) {
+            for (int chunkZ = (z - radius) >> 4; chunkZ <= (z + radius) >> 4; chunkZ++) {
+                if (!welt.isChunkLoaded(chunkX, chunkZ)) {
+                    continue;
+                }
+                for (BlockState stand : welt.getChunkAt(chunkX, chunkZ).getTileEntities(
+                        block -> Math.abs(block.getX() - x) <= radius
+                                && Math.abs(block.getY() - y) <= radius
+                                && Math.abs(block.getZ() - z) <= radius, false)) {
+                    if (!(stand instanceof Sign tafel)) {
+                        continue;
+                    }
+                    Block schild = tafel.getBlock();
+                    SignSide vorn = tafel.getSide(Side.FRONT);
+                    String[] zeilen = alsText(vorn.lines());
+                    if (!Shopschild.istGemeint(zeilen)
+                            || !Shopschild.istBundwort(zeilen[0], buch.bundWort())
+                            || buch.anDemSchild(weltVon(schild), schild.getX(),
+                                    schild.getY(), schild.getZ()) != null) {
+                        continue;
+                    }
+                    Shopbuch.Anlage anlage = legeAn(spieler, schild, weltVon(schild),
+                            zeilen, vorn::line);
+                    if (anlage.bescheid() == Shopbuch.Bescheid.ANGELEGT) {
+                        tafel.update(true, false);
+                        neu++;
+                    } else {
+                        absagen.add(new Absage(schild.getX(), schild.getY(),
+                                schild.getZ(), anlage, zeilen[3]));
+                    }
+                }
+            }
+        }
+        return new Einlesung(neu, absagen);
+    }
+
+    /** Was {@link #liesBundschilderEin} ergeben hat. */
+    record Einlesung(int neu, List<Absage> absagen) {
+    }
+
+    /** Ein Bundschild, aus dem kein Stand wurde - samt der getippten Ware. */
+    record Absage(int x, int y, int z, Shopbuch.Anlage anlage, String getippteWare) {
     }
 
     /**

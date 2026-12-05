@@ -1653,6 +1653,14 @@ class BildGleichTest {
                 // Geblieben ist der DECKEL, und der ist der Grund des ganzen Schrittes.
                 new Zeile(ShopSatz.SHOP_BUND_DECKEL, 1L, Einsatz.keine(),
                         "&#e3c57eHeute ist genug verkauft - morgen kauft der Bund wieder."),
+                // /shop bund einlesen: die Bilanz, darunter je Absage die Stelle.
+                new Zeile(ShopSatz.SHOP_BUND_EINGELESEN, 1L,
+                        Einsatz.von("neu", 46L).mit("absagen", 2L),
+                        "&#73bf96Neue Bundstaende: 46&#a5b4bf - Absagen: 2"),
+                new Zeile(ShopSatz.SHOP_BUND_ABSAGE, 1L,
+                        Einsatz.von("x", -12L).mit("y", -60L).mit("z", 7L)
+                                .mit("grund", "Neben dem Schild steht keine Kiste."),
+                        "&#a5b4bf  -12 -60 7: Neben dem Schild steht keine Kiste."),
 
                 // --- Die Freie Truhe [Teil D]: ACHT Zeilen -------------------
                 //

@@ -446,10 +446,26 @@ class ShopwacheTafel {
         // nur werfen - mitten im Schildschreiben, nachdem der Shop schon steht. Dass
         // die Wahl im Kern liegt, prueft ShopschildTest; dass diese Stelle sie
         // ueberhaupt treffen KANN, steht hier.
-        assertTrue(methode("Shopwache.java", "beimSchildSchreiben")
+        assertTrue(methode("Shopwache.java", "legeAn")
                         .contains("Shopschild.schreibe(spieler.getName(),"
                                 + " buch.bundWort(),"),
                 "die Wache gibt BEIDE Namen hinein - den Spieler und das Bundwort");
+    }
+
+    @Test
+    @DisplayName("/shop bund einlesen ist an die ECHTE Wache angeschlossen")
+    void einlesenIstAngeschlossen() {
+        // Jede Probe gibt dem Befehl ihren eigenen Bundleser. Ein null im Plugin - oder
+        // eine oertliche Variable, die das Feld verdeckt - liesse ihn fuer immer "liess
+        // sich nicht anlegen" antworten, und alles bliebe gruen.
+        String plugin = quelle("FreimarkenPlugin.java");
+
+        assertTrue(plugin.contains("        shopwache = new Shopwache("),
+                "das FELD wird gesetzt");
+        int befehl = plugin.indexOf("ShopBefehle.ueberBukkit(");
+        assertTrue(plugin.substring(befehl, plugin.indexOf(".shop(),", befehl))
+                        .contains("shopwache.liesBundschilderEin("),
+                "und der Befehl ruft es");
     }
 
     // --- Werkzeug -------------------------------------------------------------

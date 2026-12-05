@@ -633,6 +633,16 @@ enum ShopSatz implements Satz {
     SHOP_BUND_DECKEL("shop.bund.deckel", Art.SATZ),
 
     /**
+     * Die Bilanz von {@code /shop bund einlesen}.
+     *
+     * <p>{@code {absagen}} zaehlt ALLE, auch wenn darunter nur die ersten zehn stehen.
+     */
+    SHOP_BUND_EINGELESEN("shop.bund.eingelesen", Art.SATZ, "neu", "absagen"),
+
+    /** Ein Bundschild, aus dem kein Stand wurde - Stelle und Grund. */
+    SHOP_BUND_ABSAGE("shop.bund.absage", Art.SATZ, "x", "y", "z", "grund"),
+
+    /**
      * Er hat die Regeln noch nicht angenommen - Plan 10.1 [21.11.2026].
      *
      * <p>{@code Art.HANDBALKEN} wie die uebrigen Handelssaetze und nicht {@code Art.SATZ}

@@ -6,6 +6,7 @@ import de.freimarken.kern.Shopregel;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 /**
  * Die Zeilen der Kistenshops - reine Rechnung, kein Bukkit, kein Senden.
@@ -36,6 +37,9 @@ import net.kyori.adventure.text.Component;
  */
 final class Shoptext {
 
+    /** So viele Absagen nennt {@link #einlesungZeilen} - die Zahl oben nennt alle. */
+    static final int HOECHSTENS_ABSAGEN = 10;
+
     private Shoptext() {
     }
 
@@ -57,6 +61,29 @@ final class Shoptext {
         // alle Arten ist. Dieselbe 1L steht in Miettext.absageZeilen.
         return sprache.bau(Sprachschluessel.shopAnlage(anlage.bescheid(),
                 anlage.fehler()), 1L, absagewerte(sprache, anlage, getippteWare));
+    }
+
+    /**
+     * Die Antwort auf {@code /shop bund einlesen} - die Bilanz, dann je Absage die Stelle.
+     *
+     * <p>Der GRUND ist die erste Zeile derselben Absage, die ein Schild von Hand bekaeme.
+     * Die Hilfe darunter bleibt weg: Sie gilt dem, der gerade tippt.
+     */
+    static List<Component> einlesungZeilen(Sprache sprache,
+            Shopwache.Einlesung einlesung) {
+        List<Shopwache.Absage> absagen = einlesung.absagen();
+        List<Component> zeilen = new ArrayList<>(sprache.bau(
+                ShopSatz.SHOP_BUND_EINGELESEN, 1L, Einsatz.von("neu", einlesung.neu())
+                        .mit("absagen", absagen.size())));
+        for (Shopwache.Absage absage : absagen.subList(0,
+                Math.min(HOECHSTENS_ABSAGEN, absagen.size()))) {
+            String grund = PlainTextComponentSerializer.plainText().serialize(
+                    anlageZeilen(sprache, absage.anlage(), absage.getippteWare()).get(0));
+            zeilen.addAll(sprache.bau(ShopSatz.SHOP_BUND_ABSAGE, 1L,
+                    Einsatz.von("x", absage.x()).mit("y", absage.y())
+                            .mit("z", absage.z()).mit("grund", grund)));
+        }
+        return zeilen;
     }
 
     /**

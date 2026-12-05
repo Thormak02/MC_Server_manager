@@ -100,6 +100,11 @@ final class ShopBefehle {
         String von(UUID wer);
     }
 
+    /** Liest die Bundschilder im Umkreis ein - {@code null}, wenn es keine Shops gibt. */
+    interface Bundleser {
+        Shopwache.Einlesung liesEin(Player wer, int radius);
+    }
+
     private final Shopablage ablage;
     private final Sprache sprache;
     private final Blickfang blickfang;
@@ -119,17 +124,19 @@ final class ShopBefehle {
      */
     private final Wirtschaftsstand wirtschaft;
 
+    private final Bundleser bundleser;
+
     private final Logger protokoll;
 
     ShopBefehle(Shopablage ablage, Sprache sprache, Blickfang blickfang,
                 Namenssuche namenssuche, Namensgeber namen,
-                Wirtschaftsstand wirtschaft, Logger protokoll) {
+                Wirtschaftsstand wirtschaft, Bundleser bundleser, Logger protokoll) {
         if (ablage == null || sprache == null || blickfang == null
                 || namenssuche == null || namen == null || wirtschaft == null
-                || protokoll == null) {
+                || bundleser == null || protokoll == null) {
             throw new IllegalArgumentException("Ablage, Sprache, Blickfang,"
-                    + " Namenssuche, Namensgeber, Wirtschaftsstand und Protokoll sind"
-                    + " Pflicht");
+                    + " Namenssuche, Namensgeber, Wirtschaftsstand, Bundleser und"
+                    + " Protokoll sind Pflicht");
         }
         this.ablage = ablage;
         this.sprache = sprache;
@@ -137,6 +144,7 @@ final class ShopBefehle {
         this.namenssuche = namenssuche;
         this.namen = namen;
         this.wirtschaft = wirtschaft;
+        this.bundleser = bundleser;
         this.protokoll = protokoll;
     }
 
@@ -198,7 +206,29 @@ final class ShopBefehle {
                                 .executes(zusammenhang -> zeigeListe(zusammenhang,
                                         IntegerArgumentType.getInteger(zusammenhang,
                                                 "seite")))))
+                // Fuer eine fertig gelieferte Welt: Ihre Bundschilder hat nie jemand von
+                // Hand beschrieben. Dasselbe Recht wie fuer das Schreiben selbst.
+                .then(Commands.literal("bund")
+                        .requires(quelle -> quelle.getSender()
+                                .hasPermission(Shopwache.RECHT_BUNDSHOP))
+                        .then(Commands.literal("einlesen")
+                                .then(Commands.argument("radius",
+                                                IntegerArgumentType.integer(1, 64))
+                                        .executes(this::liesBundschilderEin))))
                 .build();
+    }
+
+    /** {@code /shop bund einlesen <radius>}. */
+    private int liesBundschilderEin(CommandContext<CommandSourceStack> zusammenhang) {
+        Shopwache.Einlesung einlesung = bundleser.liesEin(
+                (Player) zusammenhang.getSource().getExecutor(),
+                IntegerArgumentType.getInteger(zusammenhang, "radius"));
+        if (einlesung == null) {
+            sende(zusammenhang, ShopSatz.SHOP_GESTOERT, Einsatz.keine());
+            return 0;
+        }
+        sendeZeilen(zusammenhang, Shoptext.einlesungZeilen(sprache, einlesung));
+        return Command.SINGLE_SUCCESS;
     }
 
     /** {@code /shop freigeben <name>}. */
@@ -502,7 +532,7 @@ final class ShopBefehle {
     /**
      * Die EINE Stelle, an der dieser Befehl etwas abschickt.
      *
-     * <p>Alle vier Zweige und jede ihrer Absagen laufen hier durch - dieselbe
+     * <p>Alle Zweige und jede ihrer Absagen laufen hier durch - dieselbe
      * Hausregel wie bei {@link LadenBefehle}. Haette die Liste von
      * {@code /shop freigaben} ihren eigenen Weg, waere sie die erste, deren Zeilen keine
      * Bildtafel haelt, und eine weggefallene Sendung bliebe unsichtbar.
@@ -519,10 +549,11 @@ final class ShopBefehle {
      * beantworten dieselbe Frage "wer und was ist da draussen".
      */
     static ShopBefehle ueberBukkit(Shopablage ablage, Sprache sprache,
-                                   Wirtschaftsstand wirtschaft, Logger protokoll) {
+                                   Wirtschaftsstand wirtschaft, Bundleser bundleser,
+                                   Logger protokoll) {
         return new ShopBefehle(ablage, sprache,
                 (wer, reichweite) -> wer.getTargetBlockExact(reichweite),
                 Spielername::kennungAuchAbwesend, Spielername::von, wirtschaft,
-                protokoll);
+                bundleser, protokoll);
     }
 }

@@ -2654,6 +2654,12 @@ shop:
     # Geblieben ist der Deckel - der Grund des ganzen Schrittes (Plan 7.4). Er kommt nur,
     #   wenn bundesmarkt.tagesdeckel ueber 0 steht.
     deckel: "<hinweis>Heute ist genug verkauft - morgen kauft der Bund wieder.</hinweis>"
+    # {neu} {absagen} - die Antwort auf /shop bund einlesen. {absagen} zaehlt ALLE, auch
+    #   wenn darunter nur die ersten zehn stehen.
+    eingelesen: "<bestaetigung>Neue Bundstaende: {neu}</bestaetigung><fliesstext> - Absagen: {absagen}</fliesstext>"
+    # {x} {y} {z} {grund} - eine Zeile je Absage. {grund} ist die erste Zeile des Satzes
+    #   unter shop.absage, den ein Schild von Hand bekaeme.
+    absage: "<fliesstext>  {x} {y} {z}: {grund}</fliesstext>"
 
 # Die Freie Truhe (Plan 7.2, Schritt 8 Teil D): eine offene Kiste in der Markthalle, aus
 #   der jeder nehmen und in die jeder legen darf.

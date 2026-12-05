@@ -6438,7 +6438,10 @@ class GrenzeTest {
                                 + "lt\">\"x\">\"y\">\"z\""),
                 Map.entry("RueckwegBefehle", "zurueck()>\"zurueck\""),
                 Map.entry("ShopBefehle",
-                        "shop()>\"shop\"; shop()>\"shop\">\"freigaben\"; "
+                        "shop()>\"shop\"; shop()>\"shop\">\"bund\"; "
+                                + "shop()>\"shop\">\"bund\">\"einlesen\"; "
+                                + "shop()>\"shop\">\"bund\">\"einlesen\">\"radius\"; "
+                                + "shop()>\"shop\">\"freigaben\"; "
                                 + "shop()>\"shop\">\"freigeben\"; "
                                 + "shop()>\"shop\">\"freigeben\">\"name\"; "
                                 + "shop()>\"shop\">\"liste\"; "
@@ -6741,7 +6744,10 @@ class GrenzeTest {
                 Map.entry("ShopBefehle",
                         "shop()>\"shop\"=quelle -> q"
                                 + "uelle.getExecutor() instanceof Player && q"
-                                + "uelle.getSender().hasPermission(RECHT)"),
+                                + "uelle.getSender().hasPermission(RECHT); "
+                                + "shop()>\"shop\">\"bund\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(Shopwache.RE"
+                                + "CHT_BUNDSHOP)"),
                 Map.entry("SpielzeitBefehle",
                         "spielzeit()>\"spielzeit\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT); "

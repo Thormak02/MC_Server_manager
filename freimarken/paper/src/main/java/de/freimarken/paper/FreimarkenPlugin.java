@@ -458,6 +458,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
      */
     private Shopklick shopklick;
 
+    /** Fuer {@code /shop bund einlesen} - {@code null}, solange es keine Shops gibt. */
+    private Shopwache shopwache;
+
     /**
      * Die Ladenmiete - entsteht erst, wenn Verzeichnis UND Ablage stehen.
      *
@@ -2554,7 +2557,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                             && (wer.ganzGebaut() || wer.fuer(welt, x, z).isPresent());
                 },
                 getLogger());
-        Shopwache shopwache = new Shopwache(shopbuch, shopware, sprache,
+        shopwache = new Shopwache(shopbuch, shopware, sprache,
                 tat -> getServer().getScheduler().runTask(this, tat), getLogger(),
                 // Auch die SHOPKISTE oeffnet die Einsicht: Dort steht Ware, und Ware
                 // ist der haeufigste Streitgegenstand. Diese Wache fragt
@@ -3574,6 +3577,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // "kistenshop" tippt niemand, der /shop sucht.
             angemeldet.addAll(verzeichnis.register(
                     ShopBefehle.ueberBukkit(shopablage, sprache, wirtschaft,
+                            (wer, radius) -> shopwache == null ? null
+                                    : shopwache.liesBundschilderEin(wer, radius),
                             getLogger()).shop(),
                     sprache.wort(BundSatz.BEFEHL_SHOP, Einsatz.keine()),
                     List.of()));

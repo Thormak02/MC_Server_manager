@@ -14,6 +14,7 @@ import de.freimarken.kern.Shopwerte;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import de.freimarken.kern.Warenprobe;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,6 +67,11 @@ class ShopBefehlTest {
 
     /** Welches Schild der Spieler ansieht - von der Probe gestellt. */
     private Block imBlick;
+
+    /** Was das Einlesen der Bundschilder ergibt - {@code null} heisst: keine Shops. */
+    private Shopwache.Einlesung einlesung;
+
+    private int gelesenerRadius;
 
     private final Map<String, UUID> bekannt = new HashMap<>();
     private final Map<UUID, String> schreibweise = new HashMap<>();
@@ -128,6 +134,10 @@ class ShopBefehlTest {
                 kennung -> schreibweise.getOrDefault(kennung, "unbekannt"),
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitHandel(
                         new Shopwerte(0, 0, 0, "Bund", ZEILEN_JE_SEITE))),
+                (wer, radius) -> {
+                    gelesenerRadius = radius;
+                    return einlesung;
+                },
                 Logger.getLogger("Probe"));
         return new Befehlsprobe(List.of(befehle.shop()));
     }
@@ -703,6 +713,59 @@ class ShopBefehlTest {
         assertTrue(gelesen.get(0).contains("NICHT weg"), gelesen.get(0));
     }
 
+    // --- /shop bund einlesen --------------------------------------------------
+
+    @Test
+    @DisplayName("Einlesen nennt die neuen Staende und hoechstens zehn Absagen mit Stelle")
+    void einlesenNenntBilanzUndAbsagen() throws CommandSyntaxException {
+        List<Shopwache.Absage> absagen = new ArrayList<>();
+        for (int i = 1; i <= 12; i++) {
+            absagen.add(new Shopwache.Absage(-i, -60, 7, new Shopbuch.Anlage(
+                    Shopbuch.Bescheid.KEINE_KISTE, null, null, 0, null, null, 0L),
+                    "STONE"));
+        }
+        einlesung = new Shopwache.Einlesung(36, absagen);
+        Spielerprobe chef = new Spielerprobe("Anna", ANNA, ShopBefehle.RECHT,
+                Shopwache.RECHT_BUNDSHOP);
+
+        assertEquals(1, probe().tippe("shop bund einlesen 64", chef));
+
+        assertEquals(64, gelesenerRadius);
+        List<String> gelesen = chef.chatBild();
+        assertEquals(11, gelesen.size(), "die Bilanz und zehn Absagen: " + gelesen);
+        assertTrue(gelesen.get(0).contains("36") && gelesen.get(0).contains("12"),
+                "die Bilanz zaehlt ALLE Absagen: " + gelesen.get(0));
+        assertEquals("&#a5b4bf  -1 -60 7: Neben dem Schild steht keine Kiste.",
+                gelesen.get(1), "eine Zeile - ohne die Hilfe darunter");
+    }
+
+    @Test
+    @DisplayName("Einlesen gehoert dem Bundrecht, und der Radius endet bei 64")
+    void einlesenBrauchtDasBundrecht() {
+        einlesung = new Shopwache.Einlesung(0, List.of());
+        Spielerprobe chef = new Spielerprobe("Anna", ANNA, ShopBefehle.RECHT,
+                Shopwache.RECHT_BUNDSHOP);
+
+        assertThrows(CommandSyntaxException.class,
+                () -> probe().tippe("shop bund einlesen 8", anna()));
+        assertThrows(CommandSyntaxException.class,
+                () -> probe().tippe("shop bund einlesen 65", chef));
+        assertThrows(CommandSyntaxException.class,
+                () -> probe().tippe("shop bund einlesen 0", chef));
+    }
+
+    @Test
+    @DisplayName("Ohne Shops in diesem Lauf sagt das Einlesen es")
+    void einlesenOhneShops() throws CommandSyntaxException {
+        Spielerprobe chef = new Spielerprobe("Anna", ANNA, ShopBefehle.RECHT,
+                Shopwache.RECHT_BUNDSHOP);
+
+        assertEquals(0, probe().tippe("shop bund einlesen 8", chef));
+
+        assertTrue(chef.chatBild().get(0).contains("nicht anlegen"),
+                chef.chatBild().toString());
+    }
+
     @Test
     @DisplayName("Ohne Pflichtangabe wird der Befehl nicht gebaut")
     void ohnePflichtangabeWirdAbgewiesen() {
@@ -713,20 +776,25 @@ class ShopBefehlTest {
         Logger log = Logger.getLogger("Probe");
 
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
+        ShopBefehle.Bundleser bund = (wer, radius) -> null;
 
         assertThrows(IllegalArgumentException.class,
-                () -> new ShopBefehle(null, sprache, blick, suche, geber, stand, log));
+                () -> new ShopBefehle(null, sprache, blick, suche, geber, stand, bund, log));
         assertThrows(IllegalArgumentException.class,
-                () -> new ShopBefehle(shops, null, blick, suche, geber, stand, log));
+                () -> new ShopBefehle(shops, null, blick, suche, geber, stand, bund, log));
         assertThrows(IllegalArgumentException.class,
-                () -> new ShopBefehle(shops, sprache, null, suche, geber, stand, log));
+                () -> new ShopBefehle(shops, sprache, null, suche, geber, stand, bund, log));
         assertThrows(IllegalArgumentException.class,
-                () -> new ShopBefehle(shops, sprache, blick, null, geber, stand, log));
+                () -> new ShopBefehle(shops, sprache, blick, null, geber, stand, bund, log));
         assertThrows(IllegalArgumentException.class,
-                () -> new ShopBefehle(shops, sprache, blick, suche, null, stand, log));
+                () -> new ShopBefehle(shops, sprache, blick, suche, null, stand, bund, log));
         assertThrows(IllegalArgumentException.class,
-                () -> new ShopBefehle(shops, sprache, blick, suche, geber, null, log));
+                () -> new ShopBefehle(shops, sprache, blick, suche, geber, null, bund, log));
         assertThrows(IllegalArgumentException.class,
-                () -> new ShopBefehle(shops, sprache, blick, suche, geber, stand, null));
+                () -> new ShopBefehle(shops, sprache, blick, suche, geber, stand, null,
+                        log));
+        assertThrows(IllegalArgumentException.class,
+                () -> new ShopBefehle(shops, sprache, blick, suche, geber, stand, bund,
+                        null));
     }
 }
