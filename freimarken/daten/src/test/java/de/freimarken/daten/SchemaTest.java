@@ -118,6 +118,9 @@ class SchemaTest {
         393658857, // Schritt 61 - Tabelle rennen_wochenpreis
         850222630, // Schritt 62 - Tabelle rennen_anmeldung
         -1169137481, // Schritt 63 - Tabelle rennen_lauf
+        -391689235, // Schritt 64 - Tabelle jagd_woche [06.12.2026]
+        637273534, // Schritt 65 - Tabelle jagd_lauf
+        1603245983, // Schritt 66 - Tabelle jagd_zahlung
     };
 
     private static String datenbanktext() {

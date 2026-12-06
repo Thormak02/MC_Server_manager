@@ -10,6 +10,7 @@ import de.freimarken.daten.MariaFreischaltungen;
 import de.freimarken.daten.MariaKosmetik;
 import de.freimarken.daten.MariaRundgang;
 import de.freimarken.daten.MariaFunde;
+import de.freimarken.daten.MariaJagd;
 import de.freimarken.daten.MariaRennen;
 import de.freimarken.daten.MariaBerufe;
 import de.freimarken.daten.Kassentabellen;
@@ -39,8 +40,11 @@ import de.freimarken.kern.Handelskasse;
 import de.freimarken.kern.Rundgang;
 import de.freimarken.kern.Rundgangsablage;
 import de.freimarken.kern.Fundablage;
+import de.freimarken.kern.Jagdablage;
+import de.freimarken.kern.Jagdbuch;
 import de.freimarken.kern.Fundbuch;
 import de.freimarken.kern.SpeicherFunde;
+import de.freimarken.kern.SpeicherJagd;
 import de.freimarken.kern.Regattabuch;
 import de.freimarken.kern.Rennablage;
 import de.freimarken.kern.Rennbuch;
@@ -1089,6 +1093,21 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** Der Befehl /rennen - gebaut in richteRennenEin. */
     private RennBefehle rennBefehle;
 
+    /** Wo Ziehung, Laeufe und Zahlungsmarken der Schnitzeljagd liegen [06.12.2026]. */
+    private Jagdablage jagdablage;
+
+    /**
+     * Die Schnitzeljagd in Altfurt - NUR BEIM START gelesen, Stationen, Aushang, Startschild
+     * und Belohnungen. Ab Werk ohne Stationen: Die Bauseite traegt sie ein.
+     */
+    private Jagdliste.Ergebnis jagdliste;
+
+    /** Die Aushangtafel am Markt - gebaut in richteJagdEin. */
+    private Jagdaushang jagdaushang;
+
+    /** Der Befehl /jagd - gebaut in richteJagdEin. */
+    private JagdBefehle jagdBefehle;
+
     /**
      * Die Wache, die aus dem abgelegten Rang Rechte macht.
      *
@@ -1542,6 +1561,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 wirtschaft.werte().muenzhaus().kosmetik());
         rennliste.klagen().forEach(getLogger()::severe);
         rennliste.bericht().forEach(getLogger()::info);
+        // DIE SCHNITZELJAGD [06.12.2026]: hier, aus demselben Grund wie die Fundstuecke -
+        // dieselben Kanten, dieselbe Kosmetik. Dazu die Fundstuecke: Keine Station darf auf
+        // dem Klickblock eines Fundstuecks liegen.
+        jagdliste = Jagdliste.ausKonfiguration(getConfig(), kanten,
+                wirtschaft.werte().muenzhaus().kosmetik(), fundliste.verzeichnis());
+        jagdliste.klagen().forEach(getLogger()::severe);
+        jagdliste.bericht().forEach(getLogger()::info);
         // DIE PLATZHALTERBAUTEN [Plan 2.1]: hier und nicht an einer eigenen Stelle, aus
         // demselben Grund wie der Rundgang - dieselben Kanten, dieselbe Welt. Dazu
         // bekommt dieser Leser die Quader aller TORE: Ein Bau wird GESETZT, und einer
@@ -2193,6 +2219,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
             rennaushang.beende();
             rennaushang = null;
         }
+        if (jagdaushang != null) {
+            jagdaushang.beende();
+            jagdaushang = null;
+        }
         if (rennleitung != null) {
             rennleitung.beende();
             rennleitung = null;
@@ -2576,6 +2606,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     + " Stellen eingetragen, aber die Welt \"" + fundliste.welt()
                     + "\" ist nicht geladen - keines ist zu finden.");
         }
+        richteJagdEin();
         // Die Rangwache [Schritt 12 Teil C/D]. OHNE DIESE ZWEI ZEILEN ist die ganze
         // Leiter unsichtbar wirkungslos: Teil A rechnet, Teil B liest, Teil C legt
         // ab - und kein Spieler merkt davon etwas. Tafel 31cr haelt sie fest.
@@ -3058,6 +3089,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // einem Neustart zahlt jedes erste Ziel noch einmal, und das Startgeld eines
             // angemeldeten Bootsrennens kommt nie zurueck. Die Warnung darunter sagt es.
             rennablage = new SpeicherRennen();
+            // Die Schnitzeljagd [06.12.2026] - ebenso fluechtig: Nach einem Neustart ist die
+            // Ziehung neu, und "geschafft" zahlt noch einmal. Die Warnung darunter sagt es.
+            jagdablage = new SpeicherJagd();
             // Dieselbe Bauart wie bei den Shops: derselbe Zwischenspeicher, nur mit
             // einer anderen Wahrheit darunter.
             wolkenstaende = new ZwischenspeicherWolken(new SpeicherWolken());
@@ -3068,6 +3102,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
             getLogger().warning("Und die RENNEN: Bestzeiten und erste Ziele liegen nur im"
                     + " Speicher - nach einem Neustart zahlt jedes erste Ziel noch einmal, und"
                     + " das Startgeld eines angemeldeten Bootsrennens ist verloren.");
+            getLogger().warning("Und die SCHNITZELJAGD: Ziehung, Laeufe und Zahlungen liegen"
+                    + " nur im Speicher - nach einem Neustart zahlt \"geschafft\" noch einmal.");
             getLogger().warning("Und die MELDUNGEN: Ein Neustart wirft jede offene"
                     + " Meldung weg. Der Melder hat gemeldet, nichts geschah, und er"
                     + " meldet nicht wieder - das ist der Zustand, gegen den das"
@@ -3222,6 +3258,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // Die Rennen [05.12.2026]: KEIN Zwischenspeicher, wie bei den Funden - die
             // Marken sind Riegel und gehoeren in denselben Zug wie die Buchung.
             rennablage = new MariaRennen(datenbank);
+            // Die Schnitzeljagd [06.12.2026]: KEIN Zwischenspeicher - Stempel und Marken
+            // sind Riegel und gehoeren in denselben Zug wie die Buchung.
+            jagdablage = new MariaJagd(datenbank);
             // VOLLSTAENDIG und ohne Verfall, wie die Grundstuecke - und mit einer
             // Obergrenze aus der Weltgeometrie: hoechstens 1443 Inseln. Die Rechnung
             // steht an ZwischenspeicherWolken. Gefuellt wird in richteWolkenEin.
@@ -3355,6 +3394,61 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         ? java.util.Map.of()
                         : aufstiegslauf.messeFuer(wer, gebraucht)),
                 sprache, getLogger());
+    }
+
+    /**
+     * DIE SCHNITZELJAGD [06.12.2026]: das Buch, die Wache (Startschild und Stempel), der Takt
+     * des Wochenabschlusses, der Aushang und der Befehl.
+     *
+     * <p>Buch, Takt und Befehl stehen IMMER - {@code /jagd} antwortet auch ohne Station, und
+     * der Wochenabschluss zahlt auch dann. Die Wache hoert nur zu, wenn es Stationen gibt.
+     * Der Zufall der Ziehung ist ein {@link SecureRandom}: Das Repo ist oeffentlich, und eine
+     * vorhersagbare Ziehung waere eine Liste der Stationen.
+     *
+     * <p>OHNE DIESE ZEILEN stempelt niemand: Die Stationen stuenden im Plan, und kein Klick
+     * kaeme beim Jagdbuch an.
+     */
+    private void richteJagdEin() {
+        Jagdbuch jagdbuch = new Jagdbuch(jagdablage, jagdliste.plan(), jagdliste.werte(), kasse,
+                kosmetikablage, () -> wirtschaft.werte().muenzhaus().kosmetik(), zug,
+                () -> wirtschaft.werte().zeit().zone(), uhr, new SecureRandom());
+        org.bukkit.World jagdwelt = eigeneWelt(jagdliste.welt());
+        Jagdwache jagdwache = new Jagdwache(jagdbuch, jagdwelt,
+                jagdliste.startknopf().orElse(null), sprache, Jagdwache::spieleEffekt, uhr,
+                getServer()::getOnlinePlayers, wer -> getServer().getPlayer(wer),
+                Spielername::von, getLogger());
+        if (jagdwache.hatStationen()) {
+            getServer().getPluginManager().registerEvents(jagdwache, this);
+        } else if (!jagdliste.plan().leer() && jagdliste.werte().an()) {
+            getLogger().severe("Schnitzeljagd: " + jagdliste.plan().anzahl() + " Stationen"
+                    + " eingetragen, aber die Welt \"" + jagdliste.welt() + "\" ist nicht"
+                    + " geladen - keine ist zu stempeln.");
+        }
+        // Der Takt des Wochenabschlusses - jede Minute, unabhaengig vom Aushang. Er fragt die
+        // Ablage nur einmal je Woche, danach merkt er sich die abgeschlossene Woche.
+        getServer().getScheduler().runTaskTimer(this, jagdwache::imTakt, 1_200L, 1_200L);
+        // Eine Station der gespeicherten Ziehung, die im Plan fehlt, liesse das Jagdbuch stumm
+        // weg - und mitten im Lauf verrutschte die Reihenfolge.
+        if (jagdbuch.aktiv()) {
+            try {
+                jagdablage.ziehung(jagdbuch.wocheVon(uhr.instant())).flatMap(namen ->
+                        Jagdliste.fehltInZiehung(namen, jagdliste.plan()))
+                        .ifPresent(getLogger()::severe);
+            } catch (RuntimeException fehler) {
+                getLogger().warning("Schnitzeljagd: Die Ziehung dieser Woche war beim Start"
+                        + " nicht lesbar (" + fehler.getClass().getSimpleName() + ").");
+            }
+        }
+        jagdaushang = new Jagdaushang(jagdwelt, jagdbuch, jagdliste.aushang().orElse(null),
+                sprache, Spielername::von, getLogger(), uhr);
+        if (jagdaushang.hatTafel()) {
+            getServer().getPluginManager().registerEvents(jagdaushang, this);
+            jagdaushang.stelle();
+            getServer().getScheduler().runTaskTimer(this, jagdaushang::schlag, 1_200L, 1_200L);
+        }
+        // Die Namenssuche findet auch einen lange Abwesenden, wie bei /funde.
+        jagdBefehle = new JagdBefehle(jagdbuch, sprache, Spielername::kennungAuchAbwesend,
+                Spielername::von, getLogger());
     }
 
     /**
@@ -3749,6 +3843,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 angemeldet.addAll(verzeichnis.register(rennBefehle.rennen(),
                         sprache.wort(BundSatz.BEFEHL_RENNEN, Einsatz.keine()),
                         List.of("race")));
+            }
+            // /jagd [06.12.2026] - die Schnitzeljagd, ohne zweiten Namen: "hunt" belegt
+            // anderswo schon etwas. Die Pruefung auf null faengt den abgebrochenen Start.
+            if (jagdBefehle != null) {
+                angemeldet.addAll(verzeichnis.register(jagdBefehle.jagd(),
+                        sprache.wort(BundSatz.BEFEHL_JAGD, Einsatz.keine()), List.of()));
             }
             // /weg [06.12.2026] - ohne zweiten Namen: "path" und "way" belegt anderswo schon
             // etwas. Die Pruefung auf null faengt den abgebrochenen Start.

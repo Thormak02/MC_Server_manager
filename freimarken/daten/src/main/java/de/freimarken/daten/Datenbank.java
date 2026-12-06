@@ -2068,6 +2068,52 @@ public final class Datenbank implements AutoCloseable {
               abgerechnet_am DATETIME(3) NOT NULL,
               PRIMARY KEY (lauf)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DIE SCHNITZELJAGD IN ALTFURT [06.12.2026]: drei Tabellen ohne Fremdschluessel
+            // wie die Rennen, Zeiten in UTC, woche ist der Montag.
+            //
+            // Die ZIEHUNG je Woche - EINE Zeile, die Schluessel mit Komma in ihrer
+            // Reihenfolge (hoechstens Jagdwerte.HOECHSTENS mal 32 Zeichen plus Kommas).
+            // Geschrieben mit INSERT IGNORE; die gespeicherte gewinnt (Jagdbuch).
+            """
+            CREATE TABLE IF NOT EXISTS jagd_woche (
+              woche       DATE         NOT NULL,
+              stationen   VARCHAR(400) NOT NULL,
+              gezogen_am  DATETIME(3)  NOT NULL,
+              PRIMARY KEY (woche)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Der LAUF je Woche und Spieler. stempel wird nur mit
+            // UPDATE ... WHERE stempel = ? weitergezaehlt - der Riegel gegen den doppelten
+            // Stempel. zeit_ms ist NULL, bis er fertig ist; daraus kommt der Wochenbeste.
+            """
+            CREATE TABLE IF NOT EXISTS jagd_lauf (
+              woche         DATE        NOT NULL,
+              spieler       CHAR(36)    NOT NULL,
+              stempel       INT         NOT NULL,
+              begonnen_am   DATETIME(3) NOT NULL,
+              gestempelt_am DATETIME(3) NOT NULL,
+              zeit_ms       BIGINT      NULL,
+              fertig_am     DATETIME(3) NULL,
+              PRIMARY KEY (woche, spieler),
+              KEY ix_jagd_lauf_zeit (woche, zeit_ms)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Die ZAHLUNGEN - je Woche eine Marke "geschafft:<spieler>" und eine
+            // "*wochenbester", geschrieben mit INSERT IGNORE als Riegel im Zug, der bucht.
+            """
+            CREATE TABLE IF NOT EXISTS jagd_zahlung (
+              woche       DATE        NOT NULL,
+              marke       VARCHAR(48) NOT NULL,
+              spieler     CHAR(36)    NOT NULL,
+              mark        BIGINT      NOT NULL,
+              zeit_ms     BIGINT      NOT NULL,
+              gezahlt_am  DATETIME(3) NOT NULL,
+              PRIMARY KEY (woche, marke)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """);
 
     /**
@@ -2418,6 +2464,11 @@ public final class Datenbank implements AutoCloseable {
             anweisung.execute("DELETE FROM rennen_wochenpreis");
             anweisung.execute("DELETE FROM rennen_anmeldung");
             anweisung.execute("DELETE FROM rennen_lauf");
+            // Die Schnitzeljagd, aus demselben Grund: Eine Probe ueber den ERSTEN Lauf faende
+            // ihn sonst schon begonnen, und die Zahlung bliebe aus.
+            anweisung.execute("DELETE FROM jagd_woche");
+            anweisung.execute("DELETE FROM jagd_lauf");
+            anweisung.execute("DELETE FROM jagd_zahlung");
             // Das Blockbuch haengt an keinem Fremdschluessel - mit Absicht, siehe den
             // Schemaschritt -, seine Stelle in dieser Liste ist also frei. Es steht hier,
             // damit es nicht uebersehen wird. Ohne diese Zeile wandern Protokollzeilen

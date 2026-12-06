@@ -356,7 +356,9 @@ class VorlageTest {
                 "HandelSatz",
                 // Plan 15 Zeile 18a: die Kosmetik im Muenzhaus - ein eigener Bereich unter
                 // dem Befehl /mark muenzhaus, weil sie Besitz ist und kein Gegenstand.
-                "KosmetikSatz", "FundSatz", "RennSatz"));
+                "KosmetikSatz", "FundSatz", "RennSatz",
+                // 06.12.2026: die Saetze von /jagd, der Schnitzeljagd.
+                "JagdSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));
@@ -989,6 +991,11 @@ class VorlageTest {
             // aus waehrung.betrag.
             "Inselliste.java -> \"Mark einmalig\"",
             "Inselliste.java -> \" Mark je Insel, \"",
+            // Die Schnitzeljagd [06.12.2026]: die Protokollzeile fuer das Team - der
+            // geschaffte Lauf und der Wochenbeste. Konsole, kein Spieler liest sie; was
+            // ein Spieler liest, kommt aus JagdSatz und damit aus waehrung.betrag.
+            "Jagdwache.java -> \" Mark\"",
+            "Jagdwache.java -> \" Mark\"",
             // Der Kalender: die Einheit des Sprungschutzes und die Rechenprobe.
             "Kalenderliste.java -> \"Mark\"",
             "Kalenderliste.java -> \" Mark am Tag, ueber alle Termine zusammen.\"",

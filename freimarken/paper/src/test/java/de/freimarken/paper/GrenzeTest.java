@@ -346,6 +346,9 @@ class GrenzeTest {
             // Die Fundstuecke [05.12.2026]: je EINE Sendestelle - die Fundmeldung der
             // Wache und jede Antwort von /funde.
             "Fundwache.java", "FundBefehle.java",
+            // Die Schnitzeljagd [06.12.2026]: je EINE Sendestelle - die Antworten von /jagd
+            // und die Meldung der Wache beim Klick auf Startschild oder Station.
+            "JagdBefehle.java", "Jagdwache.java",
             // Die Rennen [05.12.2026]: der Befehl, die Leitung (Chat UND Handbalken) und die
             // Ansagen des Takts - je Weg EINE Sendestelle.
             "RennBefehle.java", "Rennleitung.java", "Renntakt.java",
@@ -601,6 +604,8 @@ class GrenzeTest {
             Map.entry("Rundgangswache.java", 1),
             Map.entry("Fundwache.java", 1),
             Map.entry("FundBefehle.java", 1),
+            Map.entry("JagdBefehle.java", 1),
+            Map.entry("Jagdwache.java", 1),
             // Die Rennleitung sendet Chatzeilen und den Handbalken - zwei Wege, je einer.
             Map.entry("RennBefehle.java", 1),
             Map.entry("Rennleitung.java", 2),
@@ -1296,6 +1301,7 @@ class GrenzeTest {
             "BEFEHL_PORTAL -> WORT",
             "BEFEHL_FUNDE -> WORT",
             "BEFEHL_RENNEN -> WORT",
+            "BEFEHL_JAGD -> WORT",
             "BEFEHL_RUNDGANG -> WORT",
             "BEFEHL_WEG -> WORT",
             "STAND_KOPF -> SATZ",
@@ -6426,6 +6432,13 @@ class GrenzeTest {
                                 + " freistadt()>ARGUMENT>\"stadtbuerger\"; "
                                 + "freistadt()>ARGUMENT>\"stadtrecht\""),
                 Map.entry("HilfeBefehle", "hilfe()>ARGUMENT"),
+                // 06.12.2026: der eigene Stand und der Tipp fuer jeden, Liste, neue Woche und
+                // Zuruecksetzen fuer das Team - jedes Literal vor einem Namen mit eigenem
+                // executes.
+                Map.entry("JagdBefehle",
+                        "jagd()>ARGUMENT; jagd()>ARGUMENT>LISTE; jagd()>ARGUMENT>NEU; "
+                                + "jagd()>ARGUMENT>TIPP; jagd()>ARGUMENT>ZURUECKSETZEN; "
+                                + "jagd()>ARGUMENT>ZURUECKSETZEN>\"spieler\""),
                 Map.entry("LadenBefehle",
                         "laden()>ARGUMENT; "
                                 + "laden()>ARGUMENT>\"abholfach\"; "
@@ -6819,6 +6832,18 @@ class GrenzeTest {
                 Map.entry("HilfeBefehle",
                         "hilfe()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
+                // Der Tipp und der eigene Stand am Recht fuer jeden; die Liste nennt jede
+                // Station mit Ort, neu und Zuruecksetzen greifen in fremde Woche - alle drei
+                // am eigenen Recht.
+                Map.entry("JagdBefehle",
+                        "jagd()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT); "
+                                + "jagd()>ARGUMENT>LISTE=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_VERWALTEN); "
+                                + "jagd()>ARGUMENT>NEU=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_VERWALTEN); "
+                                + "jagd()>ARGUMENT>ZURUECKSETZEN=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_VERWALTEN)"),
                 Map.entry("LadenBefehle",
                         "laden()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT); "
@@ -7074,6 +7099,8 @@ class GrenzeTest {
             "FundBefehle.RECHT_VERWALTEN=freimarken.funde.verwalten",
             "GutscheinBefehle.RECHT=freimarken.gutschein",
             "HilfeBefehle.RECHT=freimarken.hilfe",
+            "JagdBefehle.RECHT=freimarken.jagd",
+            "JagdBefehle.RECHT_VERWALTEN=freimarken.jagd.verwalten",
             "LadenBefehle.RECHT=freimarken.laden",
             "LadenBefehle.RECHT_MIETEN=freimarken.laden.mieten",
             "LotterieBefehle.RECHT=freimarken.lotterie",
@@ -7205,6 +7232,10 @@ class GrenzeTest {
             // Konto.
             "freimarken.gutschein=true",
             "freimarken.hilfe=true",
+            // 06.12.2026: Stand und Tipp darf jeder; Liste, neue Woche und Zuruecksetzen
+            // nur das Team.
+            "freimarken.jagd.verwalten=op",
+            "freimarken.jagd=true",
             "freimarken.laden.mieten=true",
             "freimarken.laden=true",
             "freimarken.lotterie=true",
@@ -7336,6 +7367,7 @@ class GrenzeTest {
             "gutschein()",
             "handel()",
             "hilfe()",
+            "jagd()",
             "laden()",
             "lotterie()",
             "mark()",

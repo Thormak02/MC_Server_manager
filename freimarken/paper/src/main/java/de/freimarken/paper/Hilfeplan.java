@@ -167,7 +167,10 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // /rennen [05.12.2026] - alle Rennarten (Boot, Lauf, Pferd, Ringflug,
                     // Schiessstand, Labyrinth) mit nochmal/zurueck nach dem Ziel [06.12.2026],
                     // ein Spiel wie die Fundstuecke. Mit dem Recht davor: default true.
-                    new Eintrag("rennen", RennBefehle.RECHT, BundSatz.BEFEHL_RENNEN))),
+                    new Eintrag("rennen", RennBefehle.RECHT, BundSatz.BEFEHL_RENNEN),
+                    // /jagd [06.12.2026] - die Schnitzeljagd, ein Spiel wie die Fundstuecke.
+                    // Mit dem Recht davor: default true.
+                    new Eintrag("jagd", JagdBefehle.RECHT, BundSatz.BEFEHL_JAGD))),
             new Gruppe(HilfeSatz.GRUPPE_BUND, List.of(
                     new Eintrag("menu", MenueBefehle.RECHT, BundSatz.BEFEHL_MENU),
                     new Eintrag("hilfe", HilfeBefehle.RECHT, BundSatz.BEFEHL_HILFE),

@@ -256,6 +256,8 @@ mark:
       rennen-start: "Startgeld fuer ein Bootsrennen"
       rennen-preis: "Preis aus einem Bootsrennen"
       rennen-erstattet: "Bootsrennen fiel aus - erstattet"
+      # 06.12.2026: die Schnitzeljagd - geschafft und der Preis des Wochenbesten.
+      jagd-belohnung: "Belohnung der Schnitzeljagd"
       stadtrecht: "Stadtrecht"
       # Der Shop ohne Abo [Plan 12b.7]: beide Zeilen stehen im GOLDbuch. Der Kauf
       #   bucht beim Empfaenger - auch beim Beschenkten -, der Gutschein erst beim
@@ -495,6 +497,7 @@ befehl:
     gutschein: "Einen Gutschein aus dem Shop einloesen"
     # 05.12.2026: die Fundstuecke in Altfurt. Fuer JEDEN - der eigene Stand, ohne Orte.
     funde: "Deine Fundstuecke in Altfurt - wie viele du schon hast"
+    jagd: "Die Schnitzeljagd in Altfurt - Stempelpass, Raetsel, Tipp"
     # 05.12.2026: die Rennen in Altfurt. Fuer JEDEN.
     rennen: "Bootsrennen, Jump and Run, Pferderennen, Ringflug, Schiessstand und Labyrinth - starten, stoppen, nochmal, zurueck, Bestzeiten, anmelden"
     # 05.12.2026: der gefuehrte Rundgang durch Altfurt. Fuer JEDEN.
@@ -3425,6 +3428,69 @@ funde:
     erledigt: "<bestaetigung>Die Fundstuecke von {spieler} sind zurueckgesetzt ({anzahl} Eintraege).</bestaetigung>\n<hinweis>Findet er sie wieder, gibt es die Belohnung erneut - Kosmetik, die er schon hat, bleibt.</hinweis>"
 
 
+# DIE SCHNITZELJAGD IN ALTFURT - der Stempelpass [06.12.2026].
+#
+# WELCHE STATIONEN ES GIBT, steht in der config.yml unter jagd.stationen - mit Ort, Raetsel
+#   und Tipp. Die werden hier als {ort}, {zeile} und {tipp} eingesetzt und bleiben Text.
+# {zeit} hat die Form der Rennen (1:23,45), {betrag} traegt das Wort aus waehrung.
+# Die Jagd verraet keine Station vorab: {ort} kommt erst NACH dem Stempel.
+jagd:
+  # {von} - wie viele Stationen die Woche hat. Darunter kommt das erste Raetsel.
+  gestartet: "<bestaetigung>Die Schnitzeljagd beginnt!</bestaetigung><gedaempft> {von} Stationen - die Uhr laeuft.</gedaempft>"
+  neu-begonnen: "<hinweis>Dein Zeitlimit war um - die Jagd beginnt von vorn.</hinweis><gedaempft> {von} Stationen, die Uhr laeuft.</gedaempft>"
+  # {stempel} {von} - der Stempelpass.
+  stempelpass: "<kopf>Dein Stempelpass</kopf><gedaempft> - {stempel}/{von} gestempelt</gedaempft>"
+  # {nummer} die Station, deren Raetsel jetzt gilt, {von} wie viele es sind.
+  raetsel-kopf: "<betont>Raetsel {nummer} von {von}:</betont>"
+  # {zeile} - EINE Zeile des Raetsels aus der config.yml.
+  raetsel-zeile: "<fliesstext>  {zeile}</fliesstext>"
+  # {ort} - jetzt darf man ihn kennen. {stempel} {von}.
+  gestempelt: "<bestaetigung>Gestempelt: </bestaetigung><betont>{ort}</betont><gedaempft> ({stempel}/{von})</gedaempft>"
+  # {zeit} {von} - die letzte Station.
+  geschafft: "<bestaetigung>Geschafft! Alle {von} Stationen in </bestaetigung><betont>{zeit}</betont><bestaetigung>.</bestaetigung>"
+  belohnung: "<fliesstext>  Belohnung: <geld>{betrag}</geld></fliesstext>"
+  freigeschaltet: "<fliesstext>  Freigeschaltet: <betont>{name}</betont> - anlegen mit /mark muenzhaus tragen {posten}</fliesstext>"
+  # {zeit} - diese Woche schon geschafft. Montag gibt es neue Stationen.
+  schon-fertig: "<fliesstext>Diese Woche hast du die Jagd schon geschafft ({zeit}). Am Montag gibt es neue Stationen.</fliesstext>"
+  abgelaufen: "<hinweis>Dein Zeitlimit ist um. Am Aushang auf dem Markt beginnst du neu.</hinweis>"
+  keine: "<fliesstext>Diese Woche gibt es keine Schnitzeljagd.</fliesstext>"
+  gestoert: "<warnung>Die Jagd hat gerade nicht geantwortet - versuch es gleich noch einmal. Doppelt bezahlt wird nie.</warnung>"
+  kein-lauf: "<fliesstext>Du jagst diese Woche noch nicht. Der Aushang mit dem Startschild steht auf dem Markt.</fliesstext>"
+  keine-konsole: "<fliesstext>/jagd zeigt den Stempelpass eines Spielers - auf der Konsole gibt es keinen. Die Liste: /jagd liste</fliesstext>"
+  # {tipp} - der deutlichere Hinweis aus der config.yml.
+  tipp: "<hinweis>Tipp: </hinweis><fliesstext>{tipp}</fliesstext>"
+  # {minuten} - wie lange noch.
+  tipp-noch-nicht: "<gedaempft>Gib nicht so schnell auf - ein Tipp kommt in {minuten} Min.</gedaempft>"
+  # An alle: {name} {zeit} - der Schnellste der vergangenen Woche.
+  wochenbester: "<bestaetigung>Faehrtenleser der Woche: </bestaetigung><betont>{name}</betont><gedaempft> - die Schnitzeljagd in {zeit}</gedaempft>"
+  wochenbester-du: "<bestaetigung>Du warst der Schnellste der Schnitzeljagd ({zeit}):</bestaetigung> <geld>{betrag}</geld>"
+  # /jagd liste - fuer das Team. {alle} der Vorrat, {nummer} {name} {ort} {block} {bereich}.
+  liste:
+    kopf: "<kopf>Schnitzeljagd</kopf><gedaempft> ({alle} Stationen im Vorrat) - diese Woche:</gedaempft>"
+    woche: "<fliesstext>  {nummer}. <betont>{name}</betont> {ort} <gedaempft>- {block}</gedaempft></fliesstext>"
+    zeile: "<fliesstext>  <betont>{name}</betont> {ort} <gedaempft>- {bereich} - {block}</gedaempft></fliesstext>"
+    stand: "<gedaempft>Diese Woche fertig: {fertige} - am schnellsten {name} in {zeit}. Der Vorrat:</gedaempft>"
+    stand-leer: "<gedaempft>Diese Woche ist noch niemand fertig. Der Vorrat:</gedaempft>"
+  neu:
+    erledigt: "<bestaetigung>Neu gezogen: {von} Stationen.</bestaetigung>\n<hinweis>{verfallen} Laeufe dieser Woche sind verfallen. Wer schon bezahlt wurde, wird es diese Woche nicht noch einmal.</hinweis>"
+  zuruecksetzen:
+    wer: "<hinweis>Wessen Lauf? Hinter /jagd zuruecksetzen gehoert der Name des Spielers.</hinweis>"
+    unbekannt: "<warnung>Einen Spieler {spieler} kennt dieser Server nicht.</warnung>"
+    nichts: "<fliesstext>{spieler} jagt diese Woche nicht - es gibt nichts zurueckzusetzen.</fliesstext>"
+    erledigt: "<bestaetigung>Der Lauf von {spieler} ist zurueckgesetzt.</bestaetigung>\n<hinweis>Wer diese Woche schon bezahlt wurde, wird es nicht noch einmal.</hinweis>"
+  nicht-lesbar: "<warnung>Die Jagd hat gerade nicht geantwortet - versuch es gleich noch einmal.</warnung>"
+  # Der Aushang am Markt - je Zeile genau ein Satz. {von} {geschafft} {bester} {fertige}
+  # {name} {zeit}.
+  tafel:
+    kopf: "<kopf>Schnitzeljagd</kopf>"
+    text: "<fliesstext>{von} Stationen, jede Woche neue. Klick das Schild!</fliesstext>"
+    belohnung: "<gedaempft>Geschafft: {geschafft} - der Schnellste: {bester}</gedaempft>"
+    fertige: "<fliesstext>Diese Woche fertig: {fertige}</fliesstext>"
+    bester: "<fliesstext>Am schnellsten: <betont>{name}</betont> ({zeit})</fliesstext>"
+    kein-bester: "<gedaempft>Noch ist niemand fertig.</gedaempft>"
+    aus: "<gedaempft>Diese Woche ruht die Jagd.</gedaempft>"
+
+
 # DIE RENNEN IN ALTFURT - Bootsrennen im Hafen und das Jump and Run vor dem Osttor
 #   [05.12.2026].
 #
@@ -3741,6 +3807,8 @@ muenzhaus:
     titel-reiter: "Reiter"
     titel-himmelsstuermer: "Himmelsstuermer"
     titel-meisterschuetze: "Meisterschuetze"
+    # Der Titel der Schnitzeljagd: der Schnellste der Woche.
+    titel-faehrtenleser: "Faehrtenleser"
     namensfarbe-gold: "Gold"
     namensfarbe-aqua: "Aqua"
     chatfarbe-himmel: "Himmelblau"

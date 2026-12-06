@@ -163,7 +163,7 @@ final class Fundliste {
      * Steht dort etwas, das nicht taugt, ist es eine Klage. Fehlt nur {@code kosmetik}, gibt
      * es keine: Das ist eine Entscheidung und kein Fehler.
      */
-    private static Fundwerte.Belohnung belohnung(ConfigurationSection wurzel, String pfad,
+    static Fundwerte.Belohnung belohnung(ConfigurationSection wurzel, String pfad,
             Fundwerte.Belohnung vorgabe, List<String> klagen, List<String> bericht) {
         if (!wurzel.contains(pfad, true)) {
             bericht.add(Wirtschaftsliste.fehltText(pfad, text(vorgabe)));
@@ -228,7 +228,7 @@ final class Fundliste {
         return geprueft;
     }
 
-    private static boolean taugt(Fundwerte.Belohnung belohnung, String pfad,
+    static boolean taugt(Fundwerte.Belohnung belohnung, String pfad,
             Kosmetikwerte kosmetik, List<String> klagen) {
         if (belohnung.kosmetik().isEmpty()) {
             return true;
@@ -318,7 +318,7 @@ final class Fundliste {
      * Abschnitts - die vierte Fassung; zusammengelegt wird sie mit den anderen in einem
      * eigenen Schritt, nicht waehrend dieses Baus.
      */
-    private static int[] drei(ConfigurationSection zeilen, String pfad, String schluessel,
+    static int[] drei(ConfigurationSection zeilen, String pfad, String schluessel,
             List<String> klagen) {
         if (!zeilen.contains(schluessel, true)) {
             klagen.add(pfad + "." + schluessel + " fehlt - die Stelle wird uebersprungen."
@@ -447,7 +447,7 @@ final class Fundliste {
     }
 
     /** Eine Belohnung in einer Zeile: {@code 2000 Mark + titel-spurensucher}. */
-    private static String text(Fundwerte.Belohnung belohnung) {
+    static String text(Fundwerte.Belohnung belohnung) {
         return belohnung.mark() + " Mark"
                 + belohnung.kosmetik().map(posten -> " + " + posten).orElse("");
     }

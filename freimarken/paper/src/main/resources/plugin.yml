@@ -97,6 +97,15 @@ permissions:
   freimarken.funde.verwalten:
     description: Alle Fundstuecke mit Ort auflisten und die Funde eines Spielers zuruecksetzen
     default: op
+  # Die Schnitzeljagd in Altfurt (/jagd) [06.12.2026]. Stempelpass und Tipp fuer JEDEN - sie
+  # nennen keine Station vorab. Liste (alle Stationen mit Koordinaten), Neuziehen und
+  # Zuruecksetzen sind ein eigenes Recht.
+  freimarken.jagd:
+    description: Den eigenen Stempelpass der Schnitzeljagd und den Tipp ansehen
+    default: true
+  freimarken.jagd.verwalten:
+    description: Alle Stationen der Schnitzeljagd auflisten, neu ziehen und einen Lauf zuruecksetzen
+    default: op
   # Die Rennen in Altfurt (/rennen) [05.12.2026]: Zeitfahren, Bestzeiten und die Anmeldung zum
   # Bootsrennen fuer JEDEN. Das Zuruecksetzen ist ein eigenes Recht - danach zahlt das erste
   # Ziel erneut.

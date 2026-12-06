@@ -86,6 +86,8 @@ class HilfeBefehlTest {
                         "&#e3c57e/funde&#6e7a82 - &#a5b4bfDeine Fundstuecke in Altfurt - wie viele du schon hast",
                         // 05.12.2026: /rennen haengt an freimarken.rennen (default true).
                         "&#e3c57e/rennen&#6e7a82 - &#a5b4bfBootsrennen, Jump and Run, Pferderennen, Ringflug, Schiessstand und Labyrinth - starten, stoppen, nochmal, zurueck, Bestzeiten, anmelden",
+                        // 06.12.2026: /jagd haengt an freimarken.jagd (default true).
+                        "&#e3c57e/jagd&#6e7a82 - &#a5b4bfDie Schnitzeljagd in Altfurt - Stempelpass, Raetsel, Tipp",
                         "&#edf1f3Der Bund",
                         "&#e3c57e/menu&#6e7a82 - &#a5b4bfDas Hauptmenue - jeder Befehl mit "
                                 + "einem Klick",
@@ -260,7 +262,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(46, ALLES.size());
+        assertEquals(47, ALLES.size());
     }
 
     @Test

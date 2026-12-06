@@ -314,6 +314,10 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
                     new Kosmetikposten.Titel()),
             Kosmetikposten.nurAlsBelohnung("titel-meisterschuetze", Kosmetikart.TITEL,
                     new Kosmetikposten.Titel()),
+            // Der Titel der SCHNITZELJAGD [06.12.2026]: der Schnellste der Woche
+            // (Jagdwerte.VORGABE). Ebenso NUR ALS BELOHNUNG.
+            Kosmetikposten.nurAlsBelohnung("titel-faehrtenleser", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
             new Kosmetikposten("namensfarbe-gold", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
                     new Kosmetikposten.Namensfarbe("gold")),
             new Kosmetikposten("namensfarbe-aqua", Kosmetikart.NAMENSFARBE, 4L, Map.of(),

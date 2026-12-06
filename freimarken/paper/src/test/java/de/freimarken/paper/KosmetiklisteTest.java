@@ -78,13 +78,13 @@ class KosmetiklisteTest {
         assertEquals(List.of(), ergebnis.klagen(), "die ausgelieferte Datei klagt");
         assertEquals(Kosmetikwerte.VORGABE, ergebnis.werte());
         assertEquals(List.of(
-                "Kosmetik: 18 Posten (je Art: titel 9, namensfarbe 2, chatfarbe 2, laufspur 2,"
+                "Kosmetik: 19 Posten (je Art: titel 10, namensfarbe 2, chatfarbe 2, laufspur 2,"
                         + " feuerwerk 1, stadtbanner 1, kartenfarbe 1) von 2 Goldmark (2000"
                         + " Mark) bis 5 Goldmark (5000"
                         + " Mark); der teuerste ist laufspur-herzen. Nur als Belohnung:"
                         + " titel-spurensucher, titel-entdecker, titel-hafenkapitaen,"
                         + " titel-turmlaeufer, titel-reiter, titel-himmelsstuermer,"
-                        + " titel-meisterschuetze.",
+                        + " titel-meisterschuetze, titel-faehrtenleser.",
                 "Kosmetik im Betrieb: Titel und Namensfarbe im Chat ja, in der Tabliste ja,"
                         + " ueber dem Kopf ja; Laufspur alle 150 ms mit 2 Partikeln, sichtbar"
                         + " bis 32 Bloecke, in marktstadt, altfurt, freistaedte, hafenwerder,"
@@ -308,7 +308,7 @@ class KosmetiklisteTest {
         assertEquals(List.of(), ergebnis.klagen());
         assertFalse(ergebnis.werte().schluessel().contains("titel-wanderer"),
                 ergebnis.werte().schluessel().toString());
-        assertEquals(17, ergebnis.werte().posten().size());
+        assertEquals(18, ergebnis.werte().posten().size());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten.titel-wanderer"
                 + " steht auch unter muenzhaus.katalog.titel-wanderer"),
                 ergebnis.bericht().toString());
@@ -519,7 +519,7 @@ class KosmetiklisteTest {
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.anzeige.kopf steht nicht in"
                 + " deiner config.yml - es gilt true."), ergebnis.bericht().toString());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten steht nicht in deiner"
-                + " config.yml - es gilt 18 Posten."), ergebnis.bericht().toString());
+                + " config.yml - es gilt 19 Posten."), ergebnis.bericht().toString());
         assertEquals(Kosmetikwerte.VORGABE_POSTEN, ergebnis.werte().posten());
     }
 

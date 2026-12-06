@@ -102,7 +102,12 @@ seiten:
       Ziel je Strecke zahlt einmal, der Wochenbeste je Strecke bekommt am Montag Preis und
       Titel. Die geplanten Bootsrennen laufen wie der Angelwettbewerb mit Startgeld und Topf.
       Die Strecken traegt die Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
-    bloecke: [lotterie, wettbewerb, kalender, fundstuecke, rennen]
+
+      Die Schnitzeljagd zieht jede Woche zufaellig einige Stationen aus dem Vorrat: Wer alle
+      stempelt, bekommt einmal je Woche die Belohnung geschafft, der Schnellste der Woche am
+      Montag die Belohnung wochenbester. Stationen, Aushang und Startschild traegt die
+      Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
+    bloecke: [lotterie, wettbewerb, kalender, fundstuecke, rennen, jagd]
 
   - schluessel: texte
     name: Texte

@@ -59,6 +59,11 @@ final class Einzeiler {
             BundSatz.STAND_VERSION,
             FreistadtSatz.KOPF, FreistadtSatz.LEER, FreistadtSatz.ZEILE,
             HandelSatz.TITEL,
+            // Der Aushang der Schnitzeljagd [06.12.2026]: jede Zeile der Tafel ist EIN
+            // Component, und die Tafel holt sie einzeln.
+            JagdSatz.TAFEL_AUS, JagdSatz.TAFEL_BELOHNUNG, JagdSatz.TAFEL_BESTER,
+            JagdSatz.TAFEL_FERTIGE, JagdSatz.TAFEL_KEIN_BESTER, JagdSatz.TAFEL_KOPF,
+            JagdSatz.TAFEL_TEXT,
             // Die Anzeige am Namen [Plan 15 Zeile 18a]: Chatzeile, Tablistenname und das
             // Stueck ueber dem Kopf nehmen je EIN Component, der Titel wird als ein Stueck
             // in sie eingesetzt. Eine Umbruchmarke darin ist beim LADEN eine Klage - sonst

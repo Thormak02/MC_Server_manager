@@ -220,7 +220,7 @@ final class FundBefehle {
         return sprache.wort(wort, Einsatz.keine());
     }
 
-    private static String bereichswort(Sprache sprache, Fundstelle.Bereich bereich) {
+    static String bereichswort(Sprache sprache, Fundstelle.Bereich bereich) {
         FundSatz wort = switch (bereich) {
             case STADT -> FundSatz.BEREICH_STADT;
             case UMLAND -> FundSatz.BEREICH_UMLAND;

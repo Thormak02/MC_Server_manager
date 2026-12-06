@@ -546,7 +546,7 @@ class MarkBefehlTest {
                 "feuerwerk-goldstern", "kartenfarbe-forst", "laufspur-glut",
                 "laufspur-herzen", "namensfarbe-aqua", "namensfarbe-gold",
                 "stadtbanner-kreuz", "titel-baumeister", "titel-entdecker",
-                "titel-hafenkapitaen", "titel-himmelsstuermer", "titel-meisterschuetze",
+                "titel-faehrtenleser", "titel-hafenkapitaen", "titel-himmelsstuermer", "titel-meisterschuetze",
                 "titel-reiter", "titel-spurensucher", "titel-turmlaeufer", "titel-wanderer");
         assertEquals(kosmetik, stand.baum().vorschlaege("mark muenzhaus tragen ", spieler));
         assertEquals(kosmetik, stand.baum().vorschlaege("mark muenzhaus ablegen ", spieler));

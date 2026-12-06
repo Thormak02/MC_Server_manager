@@ -87,7 +87,7 @@ class MuenzlisteTest {
             assertEquals(Muenzwerte.VORGABE, ergebnis.werte());
             assertTrue(berichtetUeber(ergebnis, "Muenzhaus: 4 Posten"),
                     "die Rechenprobe gehoert in den Bericht: " + ergebnis.bericht().toString());
-            assertTrue(berichtetUeber(ergebnis, "Kosmetik: 18 Posten"),
+            assertTrue(berichtetUeber(ergebnis, "Kosmetik: 19 Posten"),
                     "und die der Kosmetik: " + ergebnis.bericht().toString());
         }
     }
@@ -200,7 +200,7 @@ class MuenzlisteTest {
         assertFalse(berichtetUeber(ergebnis, "nichts zu kaufen"),
                 ergebnis.bericht().toString());
         assertTrue(berichtetUeber(ergebnis, "Muenzhaus: der Katalog ist leer - verkauft"
-                + " wird nur die Kosmetik (18 Posten)"), ergebnis.bericht().toString());
+                + " wird nur die Kosmetik (19 Posten)"), ergebnis.bericht().toString());
     }
 
     @Test
@@ -441,7 +441,7 @@ class MuenzlisteTest {
                         + " die Kosmetik auch"));
         // DIE GEGENRICHTUNG: Mit Kosmetik ist ein leerer Katalog kein "nichts zu kaufen".
         assertEquals("Muenzhaus: der Katalog ist leer - verkauft wird nur die Kosmetik"
-                        + " (18 Posten). Gewechselt wird zu 1000 Mark je Goldmark.",
+                        + " (19 Posten). Gewechselt wird zu 1000 Mark je Goldmark.",
                 Muenzliste.rechenprobe(Muenzwerte.VORGABE.mitKatalog(List.of()),
                         Wechselwerte.VORGABE));
         assertTrue(Muenzliste.rechenprobe(Muenzwerte.VORGABE.mitAn(false),

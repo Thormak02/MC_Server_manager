@@ -1251,6 +1251,47 @@ fundstuecke:
   stellen: {}
 
 
+# DIE SCHNITZELJAGD IN ALTFURT - der Stempelpass [06.12.2026].
+#
+# Jede Woche (Montag 00:00 in zeit.zone) zieht das Plugin ZUFAELLIG stationen-je-woche
+#   Stationen aus dem Vorrat jagd.stationen, in fester Reihenfolge, und merkt sich die
+#   Ziehung. Wer das Startschild am Aushang anklickt, bekommt das erste Raetsel; jeder
+#   Stempel (ein Rechtsklick auf den Block der Station) bringt das naechste. Wer alle
+#   schafft, bekommt einmal je Woche belohnung.geschafft; der Schnellste der Woche am
+#   Wochenende belohnung.wochenbester. /jagd tipp gibt einen deutlicheren Hinweis, aber
+#   erst tipp-nach-minuten nach dem Start bzw. dem letzten Stempel.
+#
+# Die STATIONEN, der AUSHANG und das STARTSCHILD traegt die Bauseite ein (welt, aushang:
+#   [x, y, z, blick], startknopf: [x, y, z], stationen: <name>: ort, bereich, block,
+#   raetsel, tipp). Ab Werk gibt es keine - dann ruht die Jagd.
+#
+# /jagd liste (alle Stationen mit Koordinaten), /jagd neu (neu ziehen, die Laeufe der Woche
+#   verfallen) und /jagd zuruecksetzen <spieler> brauchen freimarken.jagd.verwalten.
+#
+# NUR BEIM START GELESEN: Die Stationen sind ORTE, und ein Abschnitt, der nur zur Haelfte
+#   neuladbar waere, wirkte nur zur Haelfte.
+jagd:
+  an: true
+  # Die Welt der Jagd. Sie muss im Abschnitt welten: stehen.
+  welt: altfurt
+  # So viele Stationen je Woche (1 bis 10).
+  stationen-je-woche: 5
+  # So viele davon aus dem Umland, wenn der Vorrat reicht (0 bis stationen-je-woche).
+  umland-mindestens: 3
+  # Der Tipp kommt so viele Minuten nach dem Start bzw. dem letzten Stempel (0 bis 240).
+  tipp-nach-minuten: 5
+  # 0 = ohne Limit: Der Lauf gilt die ganze Woche. Sonst Minuten bis 10080.
+  zeitlimit-minuten: 0
+  belohnung:
+    geschafft: { mark: 1000 }
+    wochenbester: { mark: 1500, kosmetik: "titel-faehrtenleser" }
+  # Die Breite der Aushangtafel in Pixeln (60 bis 600).
+  tafel:
+    breite: 220
+  # Der Vorrat - ab Werk keiner, siehe oben.
+  stationen: {}
+
+
 # DIE RENNEN IN ALTFURT - Bootsrennen im Hafen und das Jump and Run vor dem Osttor
 #   [05.12.2026].
 #
@@ -1591,6 +1632,12 @@ muenzhaus:
         nur-belohnung: true
 
       titel-meisterschuetze:
+        art: titel
+        nur-belohnung: true
+
+      # Der Titel der SCHNITZELJAGD [06.12.2026]: der Schnellste der Woche. NUR ALS
+      # BELOHNUNG.
+      titel-faehrtenleser:
         art: titel
         nur-belohnung: true
 

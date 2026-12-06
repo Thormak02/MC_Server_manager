@@ -138,6 +138,12 @@ enum BundSatz implements Satz {
     BEFEHL_RENNEN("befehl.beschreibung.rennen", Art.WORT),
 
     /**
+     * {@code /jagd} - die Schnitzeljagd in Altfurt [06.12.2026]. Fuer jeden, und darum auch
+     * in {@code /hilfe}.
+     */
+    BEFEHL_JAGD("befehl.beschreibung.jagd", Art.WORT),
+
+    /**
      * {@code /rundgang} - der gefuehrte Rundgang durch Altfurt [05.12.2026]: Stand, Spur aus
      * und an, von vorn. Fuer jeden, und darum auch in {@code /hilfe}.
      */
