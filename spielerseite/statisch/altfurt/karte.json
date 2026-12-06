@@ -456,7 +456,7 @@
     -60,
     72
    ],
-   "text": "Führt nach Hafenwerder – Meerinseln. Im Hafenhaus. Vom Markt führen blaue Steine im Pflaster hin, Spur: /weg hafenwerder.",
+   "text": "Führt nach Hafenwerder – Meerinseln. Im Hafenhaus. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg hafenwerder.",
    "ziel": "hafenwerder",
    "farbe": "#6c8cff"
   },
@@ -468,7 +468,7 @@
     110,
     37
    ],
-   "text": "Führt nach Kornmark – Farmwelt. Im Kornpforte. Vom Markt führen gelbe Steine im Pflaster hin, Spur: /weg kornmark.",
+   "text": "Führt nach Kornmark – Farmwelt. Im Kornpforte. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg kornmark.",
    "ziel": "kornmark",
    "farbe": "#ffd84a"
   },
@@ -480,7 +480,7 @@
     -108,
     -58
    ],
-   "text": "Führt nach Hochwald – freies Bauen. Im Forsttor. Vom Markt führen grüne Steine im Pflaster hin, Spur: /weg hochwald.",
+   "text": "Führt nach Hochwald – freies Bauen. Im Forsttor. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg hochwald.",
    "ziel": "hochwald",
    "farbe": "#7fd34e"
   },
@@ -492,7 +492,7 @@
     97,
     -87
    ],
-   "text": "Führt nach Wolkenwerder – Himmelsinseln. Im Wolkenturm. Vom Markt führen hellblaue Steine im Pflaster hin, Spur: /weg wolkenwerder.",
+   "text": "Führt nach Wolkenwerder – Himmelsinseln. Im Wolkenturm. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg wolkenwerder.",
    "ziel": "wolkenwerder",
    "farbe": "#7fd0ff"
   },
@@ -504,7 +504,7 @@
     -1,
     -134
    ],
-   "text": "Führt nach Marktstadt – Parzellen. Im Nordtor, westliche Nische. Vom Markt führen rote Steine im Pflaster hin, Spur: /weg marktstadt.",
+   "text": "Führt nach Marktstadt – Parzellen. Im Nordtor, westliche Nische. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg marktstadt.",
    "ziel": "marktstadt",
    "farbe": "#ff5a4a"
   },
@@ -516,7 +516,7 @@
     13,
     -134
    ],
-   "text": "Führt nach Freistädte. Im Nordtor, östliche Nische. Vom Markt führen rote Steine im Pflaster hin, Spur: /weg freistaedte.",
+   "text": "Führt nach Freistädte. Im Nordtor, östliche Nische. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg freistaedte.",
    "ziel": "freistaedte",
    "farbe": "#ff5a4a"
   },
@@ -528,7 +528,7 @@
     -130,
     23
    ],
-   "text": "Führt nach Vogtei – für Förderer. Im Westtor. Vom Markt führen orange Steine im Pflaster hin, Spur: /weg vogtei.",
+   "text": "Führt nach Vogtei – für Förderer. Im Westtor. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg vogtei.",
    "ziel": "vogtei",
    "farbe": "#ff9a2e"
   },
@@ -540,7 +540,7 @@
     -130,
     5
    ],
-   "text": "Führt nach Stollenberg – Bergbau. Im Westtor. Vom Markt führen orange Steine im Pflaster hin, Spur: /weg stollenberg.",
+   "text": "Führt nach Stollenberg – Bergbau. Im Westtor. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg stollenberg.",
    "ziel": "stollenberg",
    "farbe": "#ff9a2e"
   },
@@ -552,7 +552,7 @@
     126,
     -2
    ],
-   "text": "Führt nach Nether. Im Osttor. Vom Markt führen lila Steine im Pflaster hin, Spur: /weg nether.",
+   "text": "Führt nach Nether. Im Osttor. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg nether.",
    "ziel": "nether",
    "farbe": "#c77dff"
   },
@@ -564,7 +564,7 @@
     126,
     14
    ],
-   "text": "Führt nach Das Ende. Im Osttor. Vom Markt führen lila Steine im Pflaster hin, Spur: /weg ende.",
+   "text": "Führt nach Das Ende. Im Osttor. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg ende.",
    "ziel": "end",
    "farbe": "#c77dff"
   },
