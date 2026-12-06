@@ -3438,6 +3438,12 @@ jagd:
   # {von} - wie viele Stationen die Woche hat. Darunter kommt das erste Raetsel.
   gestartet: "<bestaetigung>Die Schnitzeljagd beginnt!</bestaetigung><gedaempft> {von} Stationen - die Uhr laeuft.</gedaempft>"
   neu-begonnen: "<hinweis>Dein Zeitlimit war um - die Jagd beginnt von vorn.</hinweis><gedaempft> {von} Stationen, die Uhr laeuft.</gedaempft>"
+  # Ein ZWEITLAUF - nach einem Lauf mit mindestens einem Stempel, der abgelaufen oder
+  # zurueckgesetzt ist. Steht beim Start und in /jagd. {betrag} - was "geschafft" noch
+  # bringt (aus der config.yml). Ist das nichts mehr (diese Woche schon bezahlt), kommt
+  # zweitlauf-ohne-belohnung.
+  zweitlauf: "<hinweis>Dieser Lauf zaehlt nicht fuer den Wochenbesten - du kanntest schon Stationen.</hinweis><gedaempft> Die {betrag} fuers Ziel gibt es trotzdem.</gedaempft>"
+  zweitlauf-ohne-belohnung: "<hinweis>Dieser Lauf zaehlt nicht fuer den Wochenbesten - du kanntest schon Stationen.</hinweis>"
   # {stempel} {von} - der Stempelpass.
   stempelpass: "<kopf>Dein Stempelpass</kopf><gedaempft> - {stempel}/{von} gestempelt</gedaempft>"
   # {nummer} die Station, deren Raetsel jetzt gilt, {von} wie viele es sind.
@@ -3477,7 +3483,10 @@ jagd:
     wer: "<hinweis>Wessen Lauf? Hinter /jagd zuruecksetzen gehoert der Name des Spielers.</hinweis>"
     unbekannt: "<warnung>Einen Spieler {spieler} kennt dieser Server nicht.</warnung>"
     nichts: "<fliesstext>{spieler} jagt diese Woche nicht - es gibt nichts zurueckzusetzen.</fliesstext>"
-    erledigt: "<bestaetigung>Der Lauf von {spieler} ist zurueckgesetzt.</bestaetigung>\n<hinweis>Wer diese Woche schon bezahlt wurde, wird es nicht noch einmal.</hinweis>"
+    # erledigt: noch ohne Stempel - der neue Lauf zaehlt fuer den Wochenbesten.
+    # erledigt-zweitlauf: er kannte schon Stationen - der neue Lauf zaehlt nicht.
+    erledigt: "<bestaetigung>Der Lauf von {spieler} ist zurueckgesetzt.</bestaetigung>\n<hinweis>Wer diese Woche schon bezahlt wurde, wird es nicht noch einmal. Der neue Lauf zaehlt fuer den Wochenbesten.</hinweis>"
+    erledigt-zweitlauf: "<bestaetigung>Der Lauf von {spieler} ist zurueckgesetzt.</bestaetigung>\n<hinweis>Wer diese Woche schon bezahlt wurde, wird es nicht noch einmal. Der neue Lauf zaehlt nicht fuer den Wochenbesten - {spieler} kannte schon Stationen.</hinweis>"
   nicht-lesbar: "<warnung>Die Jagd hat gerade nicht geantwortet - versuch es gleich noch einmal.</warnung>"
   # Der Aushang am Markt - je Zeile genau ein Satz. {von} {geschafft} {bester} {fertige}
   # {name} {zeit}.

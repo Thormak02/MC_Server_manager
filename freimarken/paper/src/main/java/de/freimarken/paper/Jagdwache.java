@@ -162,14 +162,17 @@ final class Jagdwache implements Listener {
             case KEINE_JAGD -> zeilen.addAll(sprache.bau(JagdSatz.KEINE, 1L, Einsatz.keine()));
             case GESTARTET -> {
                 zeilen.addAll(sprache.bau(JagdSatz.GESTARTET, 1L, Einsatz.von("von", von)));
+                zweitlauf(sprache, zeilen, antwort);
                 raetsel(sprache, zeilen, antwort, 1);
             }
             case NEU_BEGONNEN -> {
                 zeilen.addAll(sprache.bau(JagdSatz.NEU_BEGONNEN, 1L, Einsatz.von("von", von)));
+                zweitlauf(sprache, zeilen, antwort);
                 raetsel(sprache, zeilen, antwort, 1);
             }
             case LAEUFT -> {
                 zeilen.addAll(pass(sprache, antwort));
+                zweitlauf(sprache, zeilen, antwort);
                 raetsel(sprache, zeilen, antwort, antwort.stempel() + 1);
             }
             case SCHON_FERTIG -> zeilen.addAll(sprache.bau(JagdSatz.SCHON_FERTIG, 1L,
@@ -215,6 +218,25 @@ final class Jagdwache implements Listener {
         return sprache.bau(JagdSatz.GESTEMPELT, 1L, Einsatz.von("ort",
                 antwort.gestempelt().map(Jagdstation::ort).orElse("-"))
                 .mit("stempel", antwort.stempel()).mit("von", antwort.von()));
+    }
+
+    /**
+     * Der Hinweis, dass dieser Lauf nicht fuer den Wochenbesten zaehlt - nur bei einem
+     * Zweitlauf. Ohne offene Mark ein eigener Satz: "0 Mark gibt es trotzdem" waere falsch.
+     */
+    private static void zweitlauf(Sprache sprache, List<Component> zeilen,
+            Jagdbuch.Antwort antwort) {
+        if (antwort.zweitlauf().isEmpty()) {
+            return;
+        }
+        long offen = antwort.zweitlauf().getAsLong();
+        if (offen > 0L) {
+            zeilen.addAll(sprache.bau(JagdSatz.ZWEITLAUF, 1L,
+                    Einsatz.von("betrag", sprache.betrag(offen))));
+        } else {
+            zeilen.addAll(sprache.bau(JagdSatz.ZWEITLAUF_OHNE_BELOHNUNG, 1L,
+                    Einsatz.keine()));
+        }
     }
 
     /** Das Raetsel der Station, die jetzt gilt - je Zeile ein Satz. */

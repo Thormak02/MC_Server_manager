@@ -73,6 +73,12 @@ class MariaJagdTest extends JagdVertrag {
         return jagd;
     }
 
+    /** Die Zweitlauf-Regel laeuft durch den echten Zug - wie im Betrieb. */
+    @Override
+    protected de.freimarken.kern.Zug jagdzug() {
+        return zug();
+    }
+
     @Test
     @DisplayName("leereAlles raeumt alle drei Tabellen mit weg")
     void leereAllesRaeumtMitWeg() throws SQLException {

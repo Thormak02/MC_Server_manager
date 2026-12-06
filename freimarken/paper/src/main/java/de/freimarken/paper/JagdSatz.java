@@ -20,6 +20,10 @@ enum JagdSatz implements Satz {
     GESTARTET("jagd.gestartet", Art.SATZ, "von"),
     /** Das Zeitlimit war um, der Startknopf beginnt von vorn. */
     NEU_BEGONNEN("jagd.neu-begonnen", Art.SATZ, "von"),
+    /** Ein Zweitlauf: zaehlt nicht fuer den Wochenbesten - "geschafft" zahlt noch. */
+    ZWEITLAUF("jagd.zweitlauf", Art.SATZ, "betrag"),
+    /** Ein Zweitlauf, und "geschafft" zahlt nichts mehr (schon bezahlt oder ohne Mark). */
+    ZWEITLAUF_OHNE_BELOHNUNG("jagd.zweitlauf-ohne-belohnung", Art.SATZ),
     /** Der Stempelpass - {@code /jagd} und der Startknopf bei laufender Jagd. */
     STEMPELPASS("jagd.stempelpass", Art.SATZ, "stempel", "von"),
     /** Die Kopfzeile eines Raetsels. */
@@ -74,7 +78,10 @@ enum JagdSatz implements Satz {
     ZURUECKSETZEN_WER("jagd.zuruecksetzen.wer", Art.SATZ),
     ZURUECKSETZEN_UNBEKANNT("jagd.zuruecksetzen.unbekannt", Art.SATZ, "spieler"),
     ZURUECKSETZEN_NICHTS("jagd.zuruecksetzen.nichts", Art.SATZ, "spieler"),
+    /** Zurueckgesetzt - der neue Lauf zaehlt fuer den Wochenbesten. */
     ZURUECKGESETZT("jagd.zuruecksetzen.erledigt", Art.SATZ, "spieler"),
+    /** Zurueckgesetzt - der neue Lauf ist ein Zweitlauf. */
+    ZURUECKGESETZT_ZWEITLAUF("jagd.zuruecksetzen.erledigt-zweitlauf", Art.SATZ, "spieler"),
     /** Die Ablage hat beim Lesen nicht geantwortet. */
     NICHT_LESBAR("jagd.nicht-lesbar", Art.SATZ),
 

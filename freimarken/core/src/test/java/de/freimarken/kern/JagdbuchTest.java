@@ -1,6 +1,7 @@
 package de.freimarken.kern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -244,8 +246,11 @@ class JagdbuchTest {
             assertEquals(11L, kasse.guthaben(ANNA));
             assertEquals(Jagdbuch.Bescheid.SCHON_FERTIG, buch.starte(ANNA).bescheid(),
                     "ein Lauf je Woche");
-            assertEquals(1, buch.setzeZurueck(ANNA));
-            buch.starte(ANNA);
+            assertEquals(new Jagdbuch.Ruecksetzung(1, true), buch.setzeZurueck(ANNA));
+            Jagdbuch.Antwort zweiter = buch.starte(ANNA);
+            assertEquals(OptionalLong.of(0L), zweiter.zweitlauf(),
+                    "ein Zweitlauf, und geschafft ist schon bezahlt - kein Betrag im Hinweis");
+            assertEquals(OptionalLong.of(0L), buch.stand(ANNA).zweitlauf());
             for (Jagdstation station : woche) {
                 klick(buch, ANNA, station);
             }
@@ -362,7 +367,10 @@ class JagdbuchTest {
             klick(knapp, ANNA, woche.get(0));
             klick(knapp, ANNA, woche.get(1));
             uhr.minuten(31);
-            assertEquals(Jagdbuch.Bescheid.NEU_BEGONNEN, knapp.starte(ANNA).bescheid());
+            Jagdbuch.Antwort neu = knapp.starte(ANNA);
+            assertEquals(Jagdbuch.Bescheid.NEU_BEGONNEN, neu.bescheid());
+            assertEquals(OptionalLong.of(11L), neu.zweitlauf(),
+                    "der Hinweis beim Neubeginn - geschafft zahlt noch");
             knapp.starte(BERT);
             uhr.minuten(1);
             woche.forEach(station -> klick(knapp, ANNA, station));
@@ -387,14 +395,76 @@ class JagdbuchTest {
             buch.starte(BERT);
             uhr.minuten(5);
             klick(buch, ANNA, woche.get(0));
-            assertEquals(1, buch.setzeZurueck(ANNA));
-            assertEquals(Jagdbuch.Bescheid.GESTARTET, buch.starte(ANNA).bescheid());
+            assertEquals(new Jagdbuch.Ruecksetzung(1, true), buch.setzeZurueck(ANNA));
+            Jagdbuch.Antwort neu = buch.starte(ANNA);
+            assertEquals(Jagdbuch.Bescheid.GESTARTET, neu.bescheid());
+            assertEquals(OptionalLong.of(11L), neu.zweitlauf());
             uhr.minuten(1);
             woche.forEach(station -> klick(buch, ANNA, station));
             uhr.minuten(9);
             woche.forEach(station -> klick(buch, BERT, station));
             assertEquals(Optional.of(new Jagdablage.Zeitzeile(BERT, 15 * 60_000L)),
                     buch.wochenbester());
+        }
+
+        @Test
+        @DisplayName("L12 - Zuruecksetzen OHNE Stempel: kein Zweitlauf, der neue Lauf zaehlt fuer"
+                + " den Wochenbesten (Gegenstueck zu L10, nur ohne den Stempel)")
+        void zuruecksetzenOhneStempelGewertet() {
+            List<Jagdstation> woche = buch.dieseWoche();
+            buch.starte(ANNA);
+            buch.starte(BERT);
+            uhr.minuten(5);
+            assertEquals(new Jagdbuch.Ruecksetzung(1, false), buch.setzeZurueck(ANNA));
+            assertFalse(ablage.zahlungVergeben(buch.wocheVon(uhr.instant()),
+                    Jagdablage.markeZweitlauf(ANNA)), "keine Marke");
+            Jagdbuch.Antwort neu = buch.starte(ANNA);
+            assertEquals(Jagdbuch.Bescheid.GESTARTET, neu.bescheid());
+            assertEquals(OptionalLong.empty(), neu.zweitlauf());
+            uhr.minuten(1);
+            woche.forEach(station -> klick(buch, ANNA, station));
+            uhr.minuten(9);
+            woche.forEach(station -> klick(buch, BERT, station));
+            assertEquals(Optional.of(new Jagdablage.Zeitzeile(ANNA, 60_000L)),
+                    buch.wochenbester());
+        }
+
+        @Test
+        @DisplayName("L13 - Neustart nach Ablauf OHNE Stempel: kein Zweitlauf (Gegenstueck zu L9)")
+        void neustartOhneStempelGewertet() {
+            Jagdbuch knapp = new Jagdbuch(ablage, Jagdplan.ausStationen(vorrat()),
+                    new Jagdwerte(true, 3, 1, 5, 30, WERTE.geschafft(), WERTE.wochenbester(),
+                            220), kasse, kosmetik, () -> Kosmetikwerte.VORGABE,
+                    new Speicherzug(), () -> UTC, uhr, new Random(7));
+            List<Jagdstation> woche = knapp.dieseWoche();
+            knapp.starte(ANNA);
+            uhr.minuten(31);
+            Jagdbuch.Antwort neu = knapp.starte(ANNA);
+            assertEquals(Jagdbuch.Bescheid.NEU_BEGONNEN, neu.bescheid());
+            assertEquals(OptionalLong.empty(), neu.zweitlauf());
+            assertEquals(OptionalLong.empty(), knapp.stand(ANNA).zweitlauf());
+            knapp.starte(BERT);
+            uhr.minuten(1);
+            woche.forEach(station -> klick(knapp, ANNA, station));
+            uhr.minuten(9);
+            woche.forEach(station -> klick(knapp, BERT, station));
+            assertEquals(Optional.of(new Jagdablage.Zeitzeile(ANNA, 60_000L)),
+                    knapp.wochenbester(), "Anna zaehlt - sie kannte keine Station");
+        }
+
+        @Test
+        @DisplayName("L14 - eine stehende Zweitlauf-Marke bleibt: ein spaeteres Zuruecksetzen"
+                + " ohne Stempel macht den Lauf nicht wieder wertbar")
+        void markeBleibt() {
+            List<Jagdstation> woche = buch.dieseWoche();
+            buch.starte(ANNA);
+            klick(buch, ANNA, woche.get(0));
+            assertEquals(new Jagdbuch.Ruecksetzung(1, true), buch.setzeZurueck(ANNA));
+            buch.starte(ANNA);
+            assertEquals(new Jagdbuch.Ruecksetzung(1, true), buch.setzeZurueck(ANNA));
+            assertEquals(OptionalLong.of(11L), buch.starte(ANNA).zweitlauf());
+            assertEquals(OptionalLong.of(11L), buch.stand(ANNA).zweitlauf());
+            assertEquals(0, buch.setzeZurueck(BERT).weg(), "Bert jagt nicht");
         }
 
         @Test

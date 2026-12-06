@@ -173,19 +173,23 @@ final class JagdBefehle {
         if (kennung == null) {
             return satz(JagdSatz.ZURUECKSETZEN_UNBEKANNT, Einsatz.von("spieler", name));
         }
-        int geloescht;
+        Jagdbuch.Ruecksetzung ruecksetzung;
         try {
-            geloescht = buch.setzeZurueck(kennung);
+            ruecksetzung = buch.setzeZurueck(kennung);
         } catch (RuntimeException fehler) {
             protokoll.log(Level.WARNING, "Schnitzeljagd von " + name + " nicht zurueckgesetzt: "
                     + fehler.getClass().getSimpleName(), fehler);
             return satz(JagdSatz.NICHT_LESBAR, Einsatz.keine());
         }
-        if (geloescht == 0) {
+        if (ruecksetzung.weg() == 0) {
             return satz(JagdSatz.ZURUECKSETZEN_NICHTS, Einsatz.von("spieler", name));
         }
         protokoll.info(wer.getName() + " hat den Lauf der Schnitzeljagd von " + name + " ("
-                + kennung + ") zurueckgesetzt.");
+                + kennung + ") zurueckgesetzt" + (ruecksetzung.zweitlauf()
+                ? " - der neue Lauf ist ein Zweitlauf." : "."));
+        if (ruecksetzung.zweitlauf()) {
+            return satz(JagdSatz.ZURUECKGESETZT_ZWEITLAUF, Einsatz.von("spieler", name));
+        }
         return satz(JagdSatz.ZURUECKGESETZT, Einsatz.von("spieler", name));
     }
 

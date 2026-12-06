@@ -4,11 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Random;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,6 +33,90 @@ public abstract class JagdVertrag {
 
     /** Eine frische, leere Ablage. */
     protected abstract Jagdablage ablage();
+
+    /** Der Zug der Jagdbuch-Proben - in MariaDB der echte. */
+    protected Zug jagdzug() {
+        return new Speicherzug();
+    }
+
+    /** Ein Jagdbuch ueber diese Ablage: zwei Stationen, Zeitlimit 30 Min., geschafft 11. */
+    private Jagdbuch jagdbuch(Jagdablage ablage, Instant jetzt) {
+        Jagdplan plan = Jagdplan.ausStationen(List.of(
+                new Jagdstation("glocke", "Die Glocke", Fundstelle.Bereich.STADT, 1, -60, 1,
+                        List.of("Ich laeute"), "Am Markt"),
+                new Jagdstation("brunnen", "Der Brunnen", Fundstelle.Bereich.UMLAND, 9, -60,
+                        9, List.of("Ich spruedele"), "Im Wald")));
+        return new Jagdbuch(ablage, plan, new Jagdwerte(true, 2, 0, 5, 30,
+                new Fundwerte.Belohnung(11L), new Fundwerte.Belohnung(0L), 220),
+                new SpeicherKasse(0L), new SpeicherKosmetik(), () -> Kosmetikwerte.VORGABE,
+                jagdzug(), () -> ZoneOffset.UTC, Clock.fixed(jetzt, ZoneOffset.UTC),
+                new Random(1L));
+    }
+
+    private static Jagdbuch.Bescheid klick(Jagdbuch buch, UUID wer, Jagdstation station) {
+        return buch.klick(wer, station.x(), station.y(), station.z()).bescheid();
+    }
+
+    @Test
+    @DisplayName("Zuruecksetzen ohne Stempel macht keinen Zweitlauf - der neue Lauf zaehlt fuer"
+            + " den Wochenbesten; ab dem ersten Stempel ist er ein Zweitlauf")
+    void zuruecksetzenErstAbDemErstenStempel() {
+        Jagdablage ablage = ablage();
+        Jagdbuch buch = jagdbuch(ablage, MITTAGS);
+        List<Jagdstation> woche = buch.dieseWoche();
+        buch.starte(A);
+        buch.starte(B);
+        assertEquals(Jagdbuch.Bescheid.GESTEMPELT, klick(buch, B, woche.get(0)));
+
+        assertEquals(new Jagdbuch.Ruecksetzung(1, false), buch.setzeZurueck(A));
+        assertEquals(new Jagdbuch.Ruecksetzung(1, true), buch.setzeZurueck(B));
+
+        assertFalse(ablage.zahlungVergeben(WOCHE, Jagdablage.markeZweitlauf(A)),
+                "A hatte keinen Stempel - er kannte keine Station");
+        assertTrue(ablage.zahlungVergeben(WOCHE, Jagdablage.markeZweitlauf(B)));
+        Jagdbuch.Antwort neuA = buch.starte(A);
+        Jagdbuch.Antwort neuB = buch.starte(B);
+        assertEquals(Jagdbuch.Bescheid.GESTARTET, neuA.bescheid());
+        assertEquals(OptionalLong.empty(), neuA.zweitlauf());
+        assertEquals(Jagdbuch.Bescheid.GESTARTET, neuB.bescheid());
+        assertEquals(OptionalLong.of(11L), neuB.zweitlauf(), "geschafft zahlt noch 11");
+        for (Jagdstation station : woche) {
+            klick(buch, A, station);
+            klick(buch, B, station);
+        }
+        assertEquals(2, ablage.fertige(WOCHE));
+        assertEquals(List.of(new Jagdablage.Zeitzeile(A, 0L)), ablage.wochenbeste(WOCHE, 5),
+                "nur B kannte Stationen");
+    }
+
+    @Test
+    @DisplayName("Neustart nach Ablauf ohne Stempel macht keinen Zweitlauf; mit Stempel einen")
+    void neustartErstAbDemErstenStempel() {
+        Jagdablage ablage = ablage();
+        Jagdbuch frueh = jagdbuch(ablage, MITTAGS);
+        List<Jagdstation> woche = frueh.dieseWoche();
+        frueh.starte(A);
+        frueh.starte(B);
+        assertEquals(Jagdbuch.Bescheid.GESTEMPELT, klick(frueh, B, woche.get(0)));
+
+        Jagdbuch spaet = jagdbuch(ablage, MITTAGS.plusSeconds(31L * 60L));
+        Jagdbuch.Antwort neuA = spaet.starte(A);
+        Jagdbuch.Antwort neuB = spaet.starte(B);
+
+        assertEquals(Jagdbuch.Bescheid.NEU_BEGONNEN, neuA.bescheid());
+        assertEquals(OptionalLong.empty(), neuA.zweitlauf());
+        assertEquals(Jagdbuch.Bescheid.NEU_BEGONNEN, neuB.bescheid());
+        assertEquals(OptionalLong.of(11L), neuB.zweitlauf());
+        assertFalse(ablage.zahlungVergeben(WOCHE, Jagdablage.markeZweitlauf(A)));
+        assertTrue(ablage.zahlungVergeben(WOCHE, Jagdablage.markeZweitlauf(B)));
+        assertEquals(OptionalLong.of(11L), spaet.stand(B).zweitlauf(), "auch in /jagd");
+        assertEquals(OptionalLong.empty(), spaet.stand(A).zweitlauf());
+        for (Jagdstation station : woche) {
+            klick(spaet, A, station);
+            klick(spaet, B, station);
+        }
+        assertEquals(List.of(new Jagdablage.Zeitzeile(A, 0L)), ablage.wochenbeste(WOCHE, 5));
+    }
 
     @Test
     @DisplayName("Eine Ziehung je Woche - die zweite schreibt nicht, die erste bleibt")

@@ -10,6 +10,7 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Random;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -25,9 +26,13 @@ import java.util.function.Supplier;
  *
  * <p><b>Ein Lauf je Woche</b>: Wer fertig ist, ist fertig - sonst lernte man die Stationen
  * und liefe dann auf Bestzeit. Nur ein ABGELAUFENER Lauf (mit Zeitlimit) beginnt von vorn,
- * und ein Teamler kann einen Lauf zuruecksetzen. Beides ist ein ZWEITLAUF
+ * und ein Teamler kann einen Lauf zuruecksetzen. Hatte der verworfene Lauf schon einen
+ * Stempel ({@link #machtZweitlauf}), ist der naechste ein ZWEITLAUF
  * ({@link Jagdablage#ZWEITLAUF}): Er zahlt "geschafft", wenn das noch offen ist, zaehlt aber
- * nicht fuer den Wochenbesten - wer die Stationen kennt, laeuft nicht auf Bestzeit.
+ * nicht fuer den Wochenbesten - wer die Stationen kennt, laeuft nicht auf Bestzeit. Ohne
+ * Stempel kannte er keine Station, und der neue Lauf zaehlt [06.12.2026, Entscheidung des
+ * Nutzers]. Das Spiel sagt es dem Spieler beim Start und in {@code /jagd}
+ * ({@link Antwort#zweitlauf()}).
  *
  * <p><b>Der letzte Stempel ist ein {@link Zug}</b>: Stempel, Zeit, Marke "geschafft" und
  * Geld gehen zusammen durch oder gar nicht. Gezahlt wird nur, wenn die Marke NEU ist - so
@@ -93,14 +98,33 @@ public final class Jagdbuch {
      * @param minuten       beim Tipp: wie lange noch
      * @param nichtVergeben Kosmetik, die nicht vergeben werden konnte
      * @param stoerung      was geworfen hat
+     * @param zweitlauf     beim Start und bei laufender Jagd: leer, wenn der Lauf fuer den
+     *                      Wochenbesten zaehlt; sonst ein Zweitlauf, und darin die Mark, die
+     *                      "geschafft" noch bringt (0, wenn schon bezahlt oder ohne Mark)
      */
     public record Antwort(Bescheid bescheid, int stempel, int von,
                           Optional<Jagdstation> gestempelt, Optional<Jagdstation> naechste,
                           long zeitMs, long mark, Optional<String> kosmetik, int minuten,
-                          List<String> nichtVergeben, Optional<RuntimeException> stoerung) {
+                          List<String> nichtVergeben, Optional<RuntimeException> stoerung,
+                          OptionalLong zweitlauf) {
 
         public Antwort {
             nichtVergeben = List.copyOf(nichtVergeben);
+        }
+
+        /** Ohne Zweitlauf-Hinweis. */
+        public Antwort(Bescheid bescheid, int stempel, int von,
+                       Optional<Jagdstation> gestempelt, Optional<Jagdstation> naechste,
+                       long zeitMs, long mark, Optional<String> kosmetik, int minuten,
+                       List<String> nichtVergeben, Optional<RuntimeException> stoerung) {
+            this(bescheid, stempel, von, gestempelt, naechste, zeitMs, mark, kosmetik, minuten,
+                    nichtVergeben, stoerung, OptionalLong.empty());
+        }
+
+        /** Dieselbe Antwort mit dem Zweitlauf-Hinweis. */
+        Antwort mitZweitlauf(OptionalLong hinweis) {
+            return new Antwort(bescheid, stempel, von, gestempelt, naechste, zeitMs, mark,
+                    kosmetik, minuten, nichtVergeben, stoerung, hinweis);
         }
 
         static Antwort nur(Bescheid bescheid, int stempel, int von) {
@@ -159,6 +183,15 @@ public final class Jagdbuch {
         public Neuziehung {
             stationen = List.copyOf(stationen);
         }
+    }
+
+    /**
+     * Was {@code /jagd zuruecksetzen} ergab.
+     *
+     * @param weg       wie viele Laeufe herausgenommen sind - 0, wenn er nicht jagte
+     * @param zweitlauf ob sein naechster Lauf ein Zweitlauf ist
+     */
+    public record Ruecksetzung(int weg, boolean zweitlauf) {
     }
 
     private final Jagdablage ablage;
@@ -271,9 +304,17 @@ public final class Jagdbuch {
             }
             int von = stationen.size();
             Optional<Jagdablage.Lauf> lauf = ablage.lauf(woche, spieler);
+            if (lauf.isPresent() && lauf.get().fertig()) {
+                return fertig(lauf.get(), von);
+            }
+            // Alles fuer den Hinweis wird VOR dem Schreiben gelesen: Wuerfe eine Lesung nach
+            // dem Start, laese der Spieler "gestoert", und seine Uhr liefe doch schon.
+            boolean markeSteht = zweitlaufMarkeSteht(woche, spieler);
             if (lauf.isEmpty()) {
+                OptionalLong hinweis = zweitlaufHinweis(woche, spieler, markeSteht);
                 if (ablage.beginne(woche, spieler, jetzt)) {
-                    return Antwort.mit(Bescheid.GESTARTET, 0, von, stationen.get(0));
+                    return Antwort.mit(Bescheid.GESTARTET, 0, von, stationen.get(0))
+                            .mitZweitlauf(hinweis);
                 }
                 lauf = ablage.lauf(woche, spieler);
                 if (lauf.isEmpty()) {
@@ -284,29 +325,70 @@ public final class Jagdbuch {
             if (da.fertig()) {
                 return fertig(da, von);
             }
-            if (abgelaufen(da, jetzt)
-                    && zug.fuehreAus(() -> beginneZweitlauf(woche, spieler, jetzt))) {
-                return Antwort.mit(Bescheid.NEU_BEGONNEN, 0, von, stationen.get(0));
+            if (abgelaufen(da, jetzt)) {
+                OptionalLong hinweis = zweitlaufHinweis(woche, spieler,
+                        markeSteht || machtZweitlauf(da));
+                if (zug.fuehreAus(() -> beginneNachAblauf(woche, spieler, da, jetzt))) {
+                    return Antwort.mit(Bescheid.NEU_BEGONNEN, 0, von, stationen.get(0))
+                            .mitZweitlauf(hinweis);
+                }
             }
             return Antwort.mit(Bescheid.LAEUFT, da.stempel(), von,
-                    stationen.get(Math.min(da.stempel(), von - 1)));
+                    stationen.get(Math.min(da.stempel(), von - 1)))
+                    .mitZweitlauf(zweitlaufHinweis(woche, spieler, markeSteht));
         } catch (RuntimeException fehler) {
             return Antwort.gestoert(fehler);
         }
     }
 
-    /** Neu beginnen und die Zweitlauf-Marke setzen - im Zug, also beides oder keins. */
-    private boolean beginneZweitlauf(LocalDate woche, UUID spieler, Instant jetzt) {
+    /**
+     * Neu beginnen und, nach der Regel, die Zweitlauf-Marke setzen - im Zug, also beides oder
+     * keins.
+     */
+    private boolean beginneNachAblauf(LocalDate woche, UUID spieler, Jagdablage.Lauf alt,
+                                      Instant jetzt) {
         if (!ablage.beginneNeu(woche, spieler, jetzt)) {
             return false;
         }
-        merkeZweitlauf(woche, spieler, jetzt);
+        merkeZweitlauf(woche, spieler, alt, jetzt);
         return true;
     }
 
-    /** Die EINE Stelle, die einen Zweitlauf markiert - steht die Marke schon, bleibt sie. */
-    private void merkeZweitlauf(LocalDate woche, UUID spieler, Instant jetzt) {
-        ablage.merkeZahlung(woche, Jagdablage.markeZweitlauf(spieler), spieler, 0L, 0L, jetzt);
+    /**
+     * Die EINE Regel [06.12.2026, Entscheidung des Nutzers]: Ein verworfener Lauf - abgelaufen
+     * oder zurueckgesetzt - macht den naechsten erst dann zum Zweitlauf, wenn er schon
+     * mindestens einen Stempel hatte. Vorher kannte der Spieler keine Station.
+     */
+    static boolean machtZweitlauf(Jagdablage.Lauf verworfen) {
+        return verworfen.stempel() >= 1;
+    }
+
+    /**
+     * Die EINE Stelle, die einen Zweitlauf markiert - nur nach {@link #machtZweitlauf}; steht
+     * die Marke schon, bleibt sie.
+     */
+    private void merkeZweitlauf(LocalDate woche, UUID spieler, Jagdablage.Lauf verworfen,
+                                Instant jetzt) {
+        if (machtZweitlauf(verworfen)) {
+            ablage.merkeZahlung(woche, Jagdablage.markeZweitlauf(spieler), spieler, 0L, 0L,
+                    jetzt);
+        }
+    }
+
+    private boolean zweitlaufMarkeSteht(LocalDate woche, UUID spieler) {
+        return ablage.zahlungVergeben(woche, Jagdablage.markeZweitlauf(spieler));
+    }
+
+    /**
+     * Der Hinweis fuer {@link Antwort#zweitlauf()}: leer ohne Zweitlauf, sonst die Mark, die
+     * "geschafft" noch bringt - 0, wenn sie diese Woche schon bezahlt ist.
+     */
+    private OptionalLong zweitlaufHinweis(LocalDate woche, UUID spieler, boolean zweitlauf) {
+        if (!zweitlauf) {
+            return OptionalLong.empty();
+        }
+        return OptionalLong.of(ablage.zahlungVergeben(woche, markeGeschafft(spieler))
+                ? 0L : Math.max(0L, werte.geschafft().mark()));
     }
 
     private static Antwort fertig(Jagdablage.Lauf lauf, int von) {
@@ -336,7 +418,9 @@ public final class Jagdbuch {
                 return Antwort.nur(Bescheid.ABGELAUFEN, lauf.get().stempel(), von);
             }
             return Antwort.mit(Bescheid.LAEUFT, lauf.get().stempel(), von,
-                    stationen.get(Math.min(lauf.get().stempel(), von - 1)));
+                    stationen.get(Math.min(lauf.get().stempel(), von - 1)))
+                    .mitZweitlauf(zweitlaufHinweis(woche, spieler,
+                            zweitlaufMarkeSteht(woche, spieler)));
         } catch (RuntimeException fehler) {
             return Antwort.gestoert(fehler);
         }
@@ -467,18 +551,20 @@ public final class Jagdbuch {
 
     /**
      * Setzt den Lauf eines Spielers in dieser Woche zurueck. Die Marke "geschafft" bleibt:
-     * Wer schon bezahlt ist, wird diese Woche nicht noch einmal bezahlt. Der naechste Lauf
-     * ist ein Zweitlauf und zaehlt nicht fuer den Wochenbesten. Wirft mit der Ablage.
+     * Wer schon bezahlt ist, wird diese Woche nicht noch einmal bezahlt. Hatte der Lauf schon
+     * einen Stempel ({@link #machtZweitlauf}), ist der naechste ein Zweitlauf und zaehlt nicht
+     * fuer den Wochenbesten. Wirft mit der Ablage.
      */
-    public int setzeZurueck(UUID spieler) {
+    public Ruecksetzung setzeZurueck(UUID spieler) {
         Instant jetzt = uhr.instant();
         LocalDate woche = wocheVon(jetzt);
         return zug.fuehreAus(() -> {
+            Optional<Jagdablage.Lauf> alt = ablage.lauf(woche, spieler);
             int weg = ablage.vergiss(woche, spieler);
-            if (weg > 0) {
-                merkeZweitlauf(woche, spieler, jetzt);
+            if (weg > 0 && alt.isPresent()) {
+                merkeZweitlauf(woche, spieler, alt.get(), jetzt);
             }
-            return weg;
+            return new Ruecksetzung(weg, zweitlaufMarkeSteht(woche, spieler));
         });
     }
 

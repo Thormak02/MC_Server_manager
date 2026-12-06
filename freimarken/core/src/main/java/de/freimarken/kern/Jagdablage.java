@@ -32,8 +32,9 @@ public interface Jagdablage {
 
     /**
      * Der Anfang der Marke eines ZWEITLAUFS [06.12.2026]: Wer sie in einer Woche traegt, hatte
-     * dort schon einen Lauf (abgelaufen und neu begonnen, oder zurueckgesetzt) und kannte die
-     * Stationen. Seine Zeit zaehlt nicht fuer {@link #wochenbeste}.
+     * dort schon einen Lauf mit mindestens einem Stempel (abgelaufen und neu begonnen, oder
+     * zurueckgesetzt) und kannte Stationen. Seine Zeit zaehlt nicht fuer {@link #wochenbeste}.
+     * Wann die Marke gesetzt wird, entscheidet allein das Jagdbuch.
      */
     String ZWEITLAUF = "zweitlauf:";
 

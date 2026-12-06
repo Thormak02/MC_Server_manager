@@ -154,4 +154,63 @@ class JagdwacheTest {
         assertEquals(List.of(), chat(), "die Wache verraet nichts");
         assertEquals(0, buch.stand(anna.spieler().getUniqueId()).stempel());
     }
+
+    private static final String ZWEITLAUF =
+            "Dieser Lauf zaehlt nicht fuer den Wochenbesten - du kanntest schon Stationen.";
+
+    private List<String> standImChat() {
+        return Jagdwache.zeilen(Sprachprobe.spracheAusDemJar(),
+                buch.stand(anna.spieler().getUniqueId())).stream()
+                .map(Sprachprobe::nurText).toList();
+    }
+
+    @Test
+    @DisplayName("5 - nach dem Zuruecksetzen mit einem Stempel: das Startschild und /jagd sagen,"
+            + " dass der Lauf nicht fuer den Wochenbesten zaehlt - mit der Mark aus der Konfig")
+    void zweitlaufHinweis() {
+        wache.beimKlicken(klick(27, -53, 33, EquipmentSlot.HAND));
+        Jagdstation erste = buch.dieseWoche().get(0);
+        wache.beimKlicken(klick(erste.x(), erste.y(), erste.z(), EquipmentSlot.HAND));
+        assertTrue(buch.setzeZurueck(anna.spieler().getUniqueId()).zweitlauf());
+        mitschrift.clear();
+
+        wache.beimKlicken(klick(27, -53, 33, EquipmentSlot.HAND));
+
+        assertTrue(chat().get(0).startsWith("Die Schnitzeljagd beginnt!"), chat().toString());
+        assertTrue(chat().get(1).startsWith(ZWEITLAUF), chat().toString());
+        assertTrue(chat().get(1).contains("100"), "der Betrag aus den Werten: " + chat());
+        assertTrue(chat().get(2).startsWith("Raetsel 1"), "erst der Hinweis, dann das Raetsel");
+        assertTrue(standImChat().get(1).startsWith(ZWEITLAUF), standImChat().toString());
+    }
+
+    @Test
+    @DisplayName("6 - nach dem Zuruecksetzen OHNE Stempel: kein Hinweis, weder am Schild noch in"
+            + " /jagd")
+    void ohneStempelKeinHinweis() {
+        wache.beimKlicken(klick(27, -53, 33, EquipmentSlot.HAND));
+        assertFalse(buch.setzeZurueck(anna.spieler().getUniqueId()).zweitlauf());
+        mitschrift.clear();
+
+        wache.beimKlicken(klick(27, -53, 33, EquipmentSlot.HAND));
+
+        assertTrue(chat().get(0).startsWith("Die Schnitzeljagd beginnt!"), chat().toString());
+        assertTrue(chat().stream().noneMatch(zeile -> zeile.startsWith(ZWEITLAUF)),
+                chat().toString());
+        assertTrue(standImChat().stream().noneMatch(zeile -> zeile.startsWith(ZWEITLAUF)),
+                standImChat().toString());
+    }
+
+    @Test
+    @DisplayName("7 - Zweitlauf ohne offene Mark (schon bezahlt): der Satz ohne Betrag")
+    void zweitlaufOhneBelohnung() {
+        Jagdbuch.Antwort laeuft = new Jagdbuch.Antwort(Jagdbuch.Bescheid.LAEUFT, 1, 2,
+                java.util.Optional.empty(), java.util.Optional.of(BRUNNEN), 0L, 0L,
+                java.util.Optional.empty(), 0, List.of(), java.util.Optional.empty(),
+                java.util.OptionalLong.of(0L));
+
+        List<String> zeilen = Jagdwache.zeilen(Sprachprobe.spracheAusDemJar(), laeuft).stream()
+                .map(Sprachprobe::nurText).toList();
+
+        assertEquals(ZWEITLAUF, zeilen.get(1), zeilen.toString());
+    }
 }
