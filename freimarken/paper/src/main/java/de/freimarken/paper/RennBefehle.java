@@ -313,8 +313,13 @@ final class RennBefehle {
     }
 
     private String artwort(Rennstrecke strecke) {
-        return sprache.wort(strecke.art() == Rennstrecke.Art.BOOT ? RennSatz.ART_BOOT
-                : RennSatz.ART_LAUF, Einsatz.keine());
+        return sprache.wort(switch (strecke.art()) {
+            case BOOT -> RennSatz.ART_BOOT;
+            case LAUF -> RennSatz.ART_LAUF;
+            case PFERD -> RennSatz.ART_PFERD;
+            case FLUG -> RennSatz.ART_FLUG;
+            case SCHIESSEN -> RennSatz.ART_SCHIESSEN;
+        }, Einsatz.keine());
     }
 
     private String regattatitel() {

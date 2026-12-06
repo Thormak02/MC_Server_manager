@@ -1316,6 +1316,19 @@ fundstuecke:
 #     Zeile, steht er am Startbereich auf dem ersten festen Block ueber dem Wasser.
 #   Eine Strecke, die nicht taugt, faellt GANZ weg - mit einer Klage im Startprotokoll.
 #
+# DIE NEUEN ARTEN [06.12.2026] - Leihgaben, die NIE beim Spieler bleiben:
+#   pferd:     wie boot, aber mit pferde: statt boote: - das Plugin setzt ein geliehenes
+#              Pferd (Werte unter pferd: unten) und dich darauf; Absteigen gibt auf.
+#   flug:      start, tore (die Ringe), ziel (die Landewiese) - mit einer geliehenen Elytra
+#              im LEEREN Brustplatz, ohne Raketen. Wer vorher landet oder ins Wasser kommt,
+#              ist raus.
+#   schiessen: start (der Stand) und scheiben: [[x, y, z], ...] - keine tore, kein ziel.
+#              Leihbogen und ein Pfeil (zwei freie Plaetze), Countdown 3-2-1, dann zaehlt
+#              jede Scheibe beim ersten Treffer; alle getroffen ist das Ziel. Wer den Stand
+#              verlaesst, hoert auf.
+#   Elytra, Bogen und Pfeil tragen eine Marke und gehen bei jedem Ende zurueck - auch bei
+#   Tod, Abmelden, Weltwechsel und beim naechsten Beitreten nach einem Absturz.
+#
 # /rennen zeigt die Strecken und die eigenen Bestzeiten, /rennen bestzeiten <name> die zehn
 #   Besten. /rennen zuruecksetzen <spieler> [name] (danach zahlt das erste Ziel erneut)
 #   braucht das Recht freimarken.rennen.verwalten.
@@ -1338,6 +1351,15 @@ rennen:
     lauf:
       erstes-ziel: { mark: 750 }
       wochenbester: { mark: 1500, kosmetik: "titel-turmlaeufer" }
+    pferd:
+      erstes-ziel: { mark: 500 }
+      wochenbester: { mark: 1500, kosmetik: "titel-reiter" }
+    flug:
+      erstes-ziel: { mark: 750 }
+      wochenbester: { mark: 1500, kosmetik: "titel-himmelsstuermer" }
+    schiessen:
+      erstes-ziel: { mark: 500 }
+      wochenbester: { mark: 1500, kosmetik: "titel-meisterschuetze" }
     # Abweichend fuer eine einzelne Strecke, nach ihrem Namen - dieselben zwei Zeilen; eine,
     # die fehlt, gilt wie bei der Art:
     #   turm: { erstes-ziel: { mark: 1000 } }
@@ -1358,6 +1380,15 @@ rennen:
     mindestens: 2
     countdown-sekunden: 10
     hoechstens-minuten: 15
+
+  # Das geliehene Pferd der Pferderennen - fuer alle gleich, damit nur der Reiter zaehlt.
+  # tempo 0.1 bis 0.5 (ein Wildpferd hat 0.1125 bis 0.3375), sprung 0.4 bis 1.2, leben 1
+  # bis 60 (zwei sind ein Herz). Sprung 0.45 sind rund 1.35 Bloecke: eine Stufe hinauf,
+  # aber nicht ueber den Koppelzaun (1.5) - ab etwa 0.5 kuerzt ein Pferd durchs Innenfeld ab.
+  pferd:
+    tempo: 0.3
+    sprung: 0.45
+    leben: 20
 
   # Je Strecke ein Block - ab Werk keiner, siehe oben.
   strecken: {}
@@ -1504,6 +1535,20 @@ muenzhaus:
         nur-belohnung: true
 
       titel-turmlaeufer:
+        art: titel
+        nur-belohnung: true
+
+      # Die drei Titel der neuen Strecken [06.12.2026]: Wochenbester im Pferderennen,
+      # im Ringflug und am Schiessstand. NUR ALS BELOHNUNG.
+      titel-reiter:
+        art: titel
+        nur-belohnung: true
+
+      titel-himmelsstuermer:
+        art: titel
+        nur-belohnung: true
+
+      titel-meisterschuetze:
         art: titel
         nur-belohnung: true
 

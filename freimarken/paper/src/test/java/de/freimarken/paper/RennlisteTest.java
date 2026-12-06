@@ -89,8 +89,11 @@ class RennlisteTest {
             assertEquals(List.of("Rennen: keine Strecke - rennen.strecken ist leer. Die"
                     + " Bauseite traegt sie ein, sobald die Kurse stehen. boot: erstes Ziel"
                     + " 500 Mark, Wochenbester 1500 Mark + titel-hafenkapitaen; lauf: erstes"
-                    + " Ziel 750 Mark, Wochenbester 1500 Mark + titel-turmlaeufer; Bootsrennen"
-                    + " auf regatta um 19:00 an 1 Wochentag(en), Startgeld 250, Zuschuss 0,"
+                    + " Ziel 750 Mark, Wochenbester 1500 Mark + titel-turmlaeufer; pferd: erstes"
+                    + " Ziel 500 Mark, Wochenbester 1500 Mark + titel-reiter; flug: erstes Ziel"
+                    + " 750 Mark, Wochenbester 1500 Mark + titel-himmelsstuermer; schiessen:"
+                    + " erstes Ziel 500 Mark, Wochenbester 1500 Mark + titel-meisterschuetze;"
+                    + " Bootsrennen auf regatta um 19:00 an 1 Wochentag(en), Startgeld 250, Zuschuss 0,"
                     + " Verteilung [50, 30, 20] Prozent. NUR BEIM START gelesen."),
                     gelesen.bericht());
         }

@@ -17,6 +17,14 @@ enum RennSatz implements Satz {
 
     ART_BOOT("rennen.art.boot", Art.WORT),
     ART_LAUF("rennen.art.lauf", Art.WORT),
+    ART_PFERD("rennen.art.pferd", Art.WORT),
+    ART_FLUG("rennen.art.flug", Art.WORT),
+    ART_SCHIESSEN("rennen.art.schiessen", Art.WORT),
+
+    /** Die Namen der Leihgaben - auf dem Gegenstand selbst. */
+    LEIHGABE_ELYTRA("rennen.leihgabe.elytra", Art.WORT),
+    LEIHGABE_BOGEN("rennen.leihgabe.bogen", Art.WORT),
+    LEIHGABE_PFEIL("rennen.leihgabe.pfeil", Art.WORT),
 
     /** Statt eines Streckentitels beim Zuruecksetzen ALLER Strecken. */
     ALLE_STRECKEN("rennen.zuruecksetzen.alle", Art.WORT),
@@ -71,6 +79,16 @@ enum RennSatz implements Satz {
     WELT_FEHLT("rennen.start.welt-fehlt", Art.SATZ),
     BEREIT_BOOT("rennen.start.bereit-boot", Art.SATZ, "titel", "tore"),
     BEREIT_LAUF("rennen.start.bereit-lauf", Art.SATZ, "titel", "tore"),
+    BEREIT_PFERD("rennen.start.bereit-pferd", Art.SATZ, "titel", "tore"),
+    BEREIT_FLUG("rennen.start.bereit-flug", Art.SATZ, "titel", "tore"),
+    BEREIT_SCHIESSEN("rennen.start.bereit-schiessen", Art.SATZ, "titel", "tore"),
+
+    /** Geliehen wird nur im Ueberlebens- oder Abenteuermodus. */
+    START_SPIELMODUS("rennen.start.spielmodus", Art.SATZ),
+    /** Die Leih-Elytra braucht einen leeren Brustplatz - kein Tausch. */
+    START_BRUSTPLATZ("rennen.start.brustplatz", Art.SATZ),
+    /** Bogen und Pfeil brauchen zwei freie Plaetze. */
+    START_RUCKSACK("rennen.start.rucksack", Art.SATZ),
 
     /** Wer einen Startbereich betritt, liest, wie man startet. */
     HINWEIS_START("rennen.start.hinweis", Art.SATZ, "titel", "name"),
@@ -81,6 +99,9 @@ enum RennSatz implements Satz {
     HANDBALKEN_BOOT("rennen.handbalken.boot", Art.HANDBALKEN, "titel", "zeit", "tor", "tore"),
     HANDBALKEN_LAUF("rennen.handbalken.lauf", Art.HANDBALKEN, "titel", "zeit", "tor", "tore",
             "abschnitt"),
+    HANDBALKEN_FLUG("rennen.handbalken.flug", Art.HANDBALKEN, "titel", "zeit", "tor", "tore"),
+    HANDBALKEN_SCHIESSEN("rennen.handbalken.schiessen", Art.HANDBALKEN, "titel", "zeit", "tor",
+            "tore"),
 
     /** Nach einem Absturz - zurueck am letzten Kontrollpunkt. */
     HANDBALKEN_ZURUECK("rennen.handbalken.zurueck", Art.HANDBALKEN),
@@ -109,6 +130,8 @@ enum RennSatz implements Satz {
     ABBRUCH_ZEITLIMIT("rennen.abbruch.zeitlimit", Art.SATZ, "titel", "minuten"),
     ABBRUCH_FLIEGEN("rennen.abbruch.fliegen", Art.SATZ, "titel"),
     ABBRUCH_SCHWUNG("rennen.abbruch.schwung", Art.SATZ, "titel"),
+    ABBRUCH_GELANDET("rennen.abbruch.gelandet", Art.SATZ, "titel"),
+    ABBRUCH_STAND("rennen.abbruch.stand", Art.SATZ, "titel"),
     NICHTS_ABZUBRECHEN("rennen.abbruch.nichts", Art.SATZ),
 
     // --- /rennen bestzeiten -----------------------------------------------------

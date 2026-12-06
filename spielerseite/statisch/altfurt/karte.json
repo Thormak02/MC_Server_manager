@@ -24,6 +24,22 @@
   "blockJePixel": 4,
   "orte": [
    {
+    "name": "Irrgarten",
+    "punkt": [
+     211,
+     107
+    ],
+    "text": "Heckenlabyrinth mit einem Platz in der Mitte."
+   },
+   {
+    "name": "Landewiese",
+    "punkt": [
+     234,
+     68
+    ],
+    "text": "Ziel des Ringflugs vom Wolkenturm."
+   },
+   {
     "name": "Burg Reiherstein",
     "punkt": [
      -314,
@@ -850,6 +866,36 @@
     19
    ],
    "text": "Jump and Run in drei Abschnitten. /rennen start turm"
+  },
+  {
+   "id": "rennen_koppel",
+   "art": "rennen",
+   "name": "Pferderennen auf der Koppel",
+   "punkt": [
+    225,
+    -147
+   ],
+   "text": "Eine Runde auf der Koppel mit geliehenem Pferd, acht Fahnentore. /rennen start koppel"
+  },
+  {
+   "id": "rennen_ringflug",
+   "art": "rennen",
+   "name": "Ringflug am Wolkenturm",
+   "punkt": [
+    108,
+    -84
+   ],
+   "text": "Gleitflug mit geliehener Elytra von der Plattform am Wolkenturm durch neun Ringe zur Landewiese. /rennen start ringflug"
+  },
+  {
+   "id": "rennen_schiessstand",
+   "art": "rennen",
+   "name": "Schießstand",
+   "punkt": [
+    -206,
+    -16
+   ],
+   "text": "Neun Zielscheiben gegen die Uhr, Bogen wird geliehen. /rennen start schiessstand"
   }
  ]
 }

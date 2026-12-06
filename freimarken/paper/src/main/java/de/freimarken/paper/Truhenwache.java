@@ -486,7 +486,11 @@ final class Truhenwache implements Listener {
             ItemStack[] plaetze = woraus.getContents();
             for (int i = 0; i < plaetze.length && offen > 0; i++) {
                 ItemStack stapel = plaetze[i];
-                if (stapel == null || !stapel.getType().name().equals(material)) {
+                // Nie eine Leihgabe der Rennleitung [06.12.2026]: Sie traegt denselben
+                // Materialnamen wie die Ware (Bogen, Pfeil), und ohne Klick sperrt hier
+                // niemand - der Leihbogen kaeme als markiertes Stueck in die Truhe.
+                if (stapel == null || !stapel.getType().name().equals(material)
+                        || Leihgaben.istLeihgabe(stapel)) {
                     continue;
                 }
                 merke(stapel);
@@ -573,7 +577,9 @@ final class Truhenwache implements Listener {
         private ItemStack vorlageFuer(String material) {
             for (Inventory woraus : List.of(spieler.getInventory(), truhe)) {
                 for (ItemStack stapel : woraus.getContents()) {
-                    if (stapel != null && stapel.getType().name().equals(material)) {
+                    // Nie aus einer Leihgabe - sonst kaemen markierte Kopien heraus.
+                    if (stapel != null && stapel.getType().name().equals(material)
+                            && !Leihgaben.istLeihgabe(stapel)) {
                         ItemStack eines = stapel.clone();
                         eines.setAmount(1);
                         return eines;

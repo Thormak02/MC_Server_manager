@@ -42,7 +42,7 @@ class KosmetikwerteTest {
     // ------------------------------------------------------------------ die Vorgabe
 
     @Test
-    @DisplayName("1 - die Vorgabe: fuenfzehn Posten bis zum Stadtschmuck, 2 bis 5 Goldmark,"
+    @DisplayName("1 - die Vorgabe: achtzehn Posten bis zum Stadtschmuck, 2 bis 5 Goldmark,"
             + " die zwei Fundtitel und die zwei Renntitel nur als Belohnung")
     void vorgabePosten() {
         // Jede Art kam erst mit dem Bauschritt, der sie ZEIGT - ein Posten davor waere
@@ -52,6 +52,7 @@ class KosmetikwerteTest {
         // ohne Bedingung, und in keiner Kaufliste. Ebenso die zwei Titel der Rennen.
         assertEquals(List.of("titel-baumeister", "titel-wanderer", "titel-spurensucher",
                 "titel-entdecker", "titel-hafenkapitaen", "titel-turmlaeufer",
+                "titel-reiter", "titel-himmelsstuermer", "titel-meisterschuetze",
                 "namensfarbe-gold",
                 "namensfarbe-aqua", "chatfarbe-himmel", "chatfarbe-gold", "laufspur-herzen",
                 "laufspur-glut", "feuerwerk-goldstern", "stadtbanner-kreuz",
@@ -63,10 +64,12 @@ class KosmetikwerteTest {
             preise.add(posten.preis());
             merkmale.add(posten.art().schluessel() + "|" + posten.merkmal().text());
         }
-        assertEquals(List.of(3L, 2L, 0L, 0L, 0L, 0L, 4L, 4L, 3L, 3L, 5L, 5L, 5L, 5L, 4L),
+        assertEquals(List.of(3L, 2L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 4L, 4L, 3L, 3L, 5L, 5L, 5L, 5L,
+                4L),
                 preise);
         for (String fundtitel : List.of("titel-spurensucher", "titel-entdecker",
-                "titel-hafenkapitaen", "titel-turmlaeufer")) {
+                "titel-hafenkapitaen", "titel-turmlaeufer", "titel-reiter",
+                "titel-himmelsstuermer", "titel-meisterschuetze")) {
             Kosmetikposten posten = Kosmetikwerte.VORGABE.posten(fundtitel).orElseThrow();
             assertTrue(posten.nurBelohnung(), fundtitel + " gibt es nur als Belohnung");
             assertEquals(Map.of(), posten.bedingungen(), fundtitel);
@@ -77,6 +80,7 @@ class KosmetikwerteTest {
                 "kartenfarbe-forst"), Kosmetikwerte.VORGABE.kaeuflicheSchluessel(),
                 "verkauft wird alles ausser den Belohnungen");
         assertEquals(List.of("titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
+                "titel|", "titel|", "titel|",
                 "namensfarbe|farbe: gold",
                 "namensfarbe|farbe: aqua", "chatfarbe|farbe: #9fd3ff",
                 "chatfarbe|farbe: gold", "laufspur|partikel: heart",

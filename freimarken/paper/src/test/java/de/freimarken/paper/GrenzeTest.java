@@ -7976,6 +7976,7 @@ class GrenzeTest {
         // DIE ANZAHL UND DIE NAMEN: Ein neuer Zuhoerer macht diese Zeile rot - pruef ihn
         // oben, dann nimm ihn hier dazu.
         assertEquals(List.of("Aufwaermzeit.beiSchaden", "Feuerwerkwache.beimSchaden",
+                        "Leihgaben.beimPferdeschaden",
                         "Messwache.beimSchlagen", "Rennleitung.beimSchaden",
                         "Schutzwache.beimWesenSchaden"),
                 gefunden.stream().sorted().toList(),

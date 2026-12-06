@@ -76,7 +76,22 @@ public record Rennstrecke(String schluessel, Art art, String titel, Quader start
         BOOT("boot"),
 
         /** Zu Fuss ueber den Kurs - das Jump and Run. */
-        LAUF("lauf");
+        LAUF("lauf"),
+
+        /**
+         * Auf einem geliehenen Pferd durch die Tore der Koppel [06.12.2026]. Die Plaetze in
+         * {@code boote} sind hier die Pferdeplaetze im Startbereich.
+         */
+        PFERD("pferd"),
+
+        /** Mit einer geliehenen Elytra durch die Ringe am Wolkenturm - reiner Gleitflug. */
+        FLUG("flug"),
+
+        /**
+         * Der Schiessstand: Die {@code tore} sind hier die Scheiben (je ein Block, beliebige
+         * Reihenfolge), ein Ziel gibt es nicht - alle getroffen ist das Ziel.
+         */
+        SCHIESSEN("schiessen");
 
         private final String schluessel;
 
@@ -87,6 +102,11 @@ public record Rennstrecke(String schluessel, Art art, String titel, Quader start
         /** Das Wort in der Datei. */
         public String schluessel() {
             return schluessel;
+        }
+
+        /** Ob die Strecke Plaetze fuer ein Fahrzeug braucht - Boot oder Pferd. */
+        public boolean mitPlaetzen() {
+            return this == BOOT || this == PFERD;
         }
 
         /** Die Art zu diesem Wort - leer, wenn es sie nicht gibt. */
@@ -221,7 +241,24 @@ public record Rennstrecke(String schluessel, Art art, String titel, Quader start
             }
         }
         tore = List.copyOf(geprueft);
-        if (art == Art.BOOT) {
+        if (art != Art.LAUF && absturz.isPresent()) {
+            throw new IllegalArgumentException("Die Strecke \"" + schluessel + "\""
+                    + " hat eine Absturzhoehe - die gibt es nur bei einem Lauf.");
+        }
+        if (art != Art.BOOT && ausstieg.isPresent()) {
+            throw new IllegalArgumentException("Die Strecke \"" + schluessel + "\" hat einen"
+                    + " Ausstieg - den gibt es nur auf einer Bootsstrecke.");
+        }
+        if (art == Art.SCHIESSEN) {
+            for (Tor scheibe : tore) {
+                if (scheibe.bereich().bloecke() != 1L) {
+                    throw new IllegalArgumentException("Eine Scheibe des Schiessstands \""
+                            + schluessel + "\" ist mehr als ein Block: "
+                            + scheibe.bereich().alsText());
+                }
+            }
+        }
+        if (art.mitPlaetzen()) {
             if (boote.isEmpty()) {
                 throw new IllegalArgumentException("Die Bootsstrecke \"" + schluessel + "\""
                         + " hat keinen Liegeplatz - es gaebe kein Boot.");
@@ -230,10 +267,6 @@ public record Rennstrecke(String schluessel, Art art, String titel, Quader start
                 throw new IllegalArgumentException("Die Bootsstrecke \"" + schluessel + "\""
                         + " hat " + boote.size() + " Liegeplaetze, erlaubt sind hoechstens "
                         + HOECHSTE_BOOTE + ".");
-            }
-            if (absturz.isPresent()) {
-                throw new IllegalArgumentException("Die Bootsstrecke \"" + schluessel + "\""
-                        + " hat eine Absturzhoehe - die gibt es nur bei einem Lauf.");
             }
             for (Punkt platz : boote) {
                 if (platz == null) {
@@ -244,14 +277,10 @@ public record Rennstrecke(String schluessel, Art art, String titel, Quader start
             boote = List.copyOf(boote);
         } else {
             if (!boote.isEmpty()) {
-                throw new IllegalArgumentException("Der Lauf \"" + schluessel + "\" hat"
-                        + " Liegeplaetze - Boote gibt es nur auf einer Bootsstrecke.");
+                throw new IllegalArgumentException("Die Strecke \"" + schluessel + "\" hat"
+                        + " Liegeplaetze - Plaetze gibt es nur fuer Boot und Pferd.");
             }
             boote = List.of();
-            if (ausstieg.isPresent()) {
-                throw new IllegalArgumentException("Der Lauf \"" + schluessel + "\" hat einen"
-                        + " Ausstieg - den gibt es nur auf einer Bootsstrecke.");
-            }
         }
     }
 
@@ -270,6 +299,22 @@ public record Rennstrecke(String schluessel, Art art, String titel, Quader start
     /** Wie viele Tore die Strecke hat. */
     public int anzahlTore() {
         return tore.size();
+    }
+
+    /**
+     * Die Nummer der Scheibe an diesem Block (0-basiert) - oder -1. Nur beim Schiessstand;
+     * -1 ist hier sicher, denn eine Nummer ist nie negativ.
+     */
+    public int scheibeAn(int x, int y, int z) {
+        if (art != Art.SCHIESSEN) {
+            return -1;
+        }
+        for (int nummer = 0; nummer < tore.size(); nummer++) {
+            if (tore.get(nummer).bereich().enthaelt(x, y, z)) {
+                return nummer;
+            }
+        }
+        return -1;
     }
 
     /** Ob dieser Block im Startbereich liegt. */

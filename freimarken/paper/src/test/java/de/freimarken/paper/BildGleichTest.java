@@ -3003,6 +3003,31 @@ class BildGleichTest {
                         "&#73bf96Gauklerturm: Bereit! &#a5b4bfDie Zeit laeuft, sobald du den St"
                                 + "art verlaesst - 8 Kontrollpunkte, dann ins Ziel. Wer faellt, macht am "
                                 + "letzten Kontrollpunkt weiter."),
+                new Zeile(RennSatz.BEREIT_PFERD, 1L,
+                        Einsatz.von("titel", "Koppel").mit("tore", 6L),
+                        "&#73bf96Koppel: Dein Leihpferd steht bereit. &#a5b4bfDie Zeit laeuft, "
+                                + "sobald du den Start verlaesst - 6 Tore in ihrer Reihenfolge, dann ins"
+                                + " Ziel. Wer absteigt, hat aufgegeben, und das Pferd geht zurueck in de"
+                                + "n Stall."),
+                new Zeile(RennSatz.BEREIT_FLUG, 1L,
+                        Einsatz.von("titel", "Ringflug").mit("tore", 10L),
+                        "&#73bf96Ringflug: Die Leih-Elytra sitzt. &#a5b4bfSpring ab und gleite "
+                                + "- die Zeit laeuft ab dem Start. 10 Ringe in ihrer Reihenfolge, dann a"
+                                + "uf die Landewiese. Raketen gibt es keine; wer vorher landet, ist raus"
+                                + "."),
+                new Zeile(RennSatz.BEREIT_SCHIESSEN, 1L,
+                        Einsatz.von("titel", "Schiessstand").mit("tore", 9L),
+                        "&#73bf96Schiessstand: Leihbogen und Pfeil sind bei dir. &#a5b4bfNach d"
+                                + "em Countdown laeuft die Zeit - triff alle 9 Scheiben, in beliebiger R"
+                                + "eihenfolge. Wer den Stand verlaesst, hoert auf."),
+                new Zeile(RennSatz.START_SPIELMODUS, 1L, Einsatz.keine(),
+                        "&#d9564dGeliehen wird nur im Ueberlebens- oder Abenteuermodus."),
+                new Zeile(RennSatz.START_BRUSTPLATZ, 1L, Einsatz.keine(),
+                        "&#d9564dLeg erst deinen Brustpanzer ab - die Leih-Elytra braucht einen"
+                                + " leeren Brustplatz."),
+                new Zeile(RennSatz.START_RUCKSACK, 1L, Einsatz.keine(),
+                        "&#d9564dFuer Leihbogen und Pfeil brauchst du zwei freie Plaetze im Ruc"
+                                + "ksack."),
                 new Zeile(RennSatz.HINWEIS_START, 1L,
                         Einsatz.von("titel", "Gauklerturm").mit("name", "turm"),
                         "&#6e7a82Gauklerturm - starten mit /rennen start turm"),
@@ -3017,6 +3042,14 @@ class BildGleichTest {
                                 .mit("tore", 8L).mit("abschnitt", 2L),
                         "&#edf1f31:00,23 &#6e7a82Gauklerturm - Abschnitt 2, Kontrollpunkt 3 von"
                                 + " 8"),
+                new Zeile(RennSatz.HANDBALKEN_FLUG, 1L,
+                        Einsatz.von("titel", "Ringflug").mit("zeit", "1:00,23").mit("tor", 3L)
+                                .mit("tore", 10L),
+                        "&#edf1f31:00,23 &#6e7a82Ringflug - Ring 3 von 10"),
+                new Zeile(RennSatz.HANDBALKEN_SCHIESSEN, 1L,
+                        Einsatz.von("titel", "Schiessstand").mit("zeit", "0:12,50").mit("tor", 4L)
+                                .mit("tore", 9L),
+                        "&#edf1f30:12,50 &#6e7a82Schiessstand - Scheibe 4 von 9 getroffen"),
                 new Zeile(RennSatz.HANDBALKEN_ZURUECK, 1L, Einsatz.keine(),
                         "&#d9564dAbgestuerzt - weiter am letzten Kontrollpunkt"),
                 new Zeile(RennSatz.HANDBALKEN_ABSCHNITT, 1L, Einsatz.von("abschnitt", 2L),
@@ -3056,6 +3089,12 @@ class BildGleichTest {
                 new Zeile(RennSatz.ABBRUCH_SCHWUNG, 1L, Einsatz.von("titel", "Gauklerturm"),
                         "&#d9564dGauklerturm: Dreizack-Sog und Windladungen gelten nicht - der"
                                 + " Lauf ist vorbei."),
+                new Zeile(RennSatz.ABBRUCH_GELANDET, 1L, Einsatz.von("titel", "Ringflug"),
+                        "&#d9564dRingflug: Gelandet, bevor du durch alle Ringe warst - der Flug"
+                                + " ist vorbei."),
+                new Zeile(RennSatz.ABBRUCH_STAND, 1L, Einsatz.von("titel", "Schiessstand"),
+                        "&#d9564dSchiessstand: Du hast den Schuetzenstand verlassen - der Durch"
+                                + "gang ist vorbei."),
                 new Zeile(RennSatz.NICHTS_ABZUBRECHEN, 1L, Einsatz.keine(),
                         "&#e3c57eDu bist gerade auf keiner Strecke unterwegs."),
                 new Zeile(RennSatz.BESTZEITEN_WER, 1L, Einsatz.keine(),

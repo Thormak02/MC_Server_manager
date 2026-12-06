@@ -57,6 +57,8 @@ public final class Rennlauf {
     private long startMs;
     private long zielzeit;
     private int naechstesTor;
+    /** Nur beim Schiessstand: welche Scheiben schon getroffen sind. */
+    private final boolean[] getroffen;
 
     private Rennlauf(Rennstrecke strecke, Phase phase, long startMs) {
         if (strecke == null) {
@@ -65,6 +67,7 @@ public final class Rennlauf {
         this.strecke = strecke;
         this.phase = phase;
         this.startMs = startMs;
+        this.getroffen = new boolean[strecke.tore().size()];
     }
 
     /**
@@ -73,6 +76,40 @@ public final class Rennlauf {
      */
     public static Rennlauf zeitfahren(Rennstrecke strecke) {
         return new Rennlauf(strecke, Phase.BEREIT, 0L);
+    }
+
+    /**
+     * Ein Durchgang am Schiessstand - die Zeit laeuft ab {@code startMs}, dem Ende des
+     * Countdowns; gezaehlt wird nur ueber {@link #treffer(int, long)}.
+     */
+    public static Rennlauf schiessen(Rennstrecke strecke, long startMs) {
+        if (strecke == null || strecke.art() != Rennstrecke.Art.SCHIESSEN) {
+            throw new IllegalArgumentException("Ein Durchgang am Schiessstand braucht einen"
+                    + " Schiessstand");
+        }
+        return new Rennlauf(strecke, Phase.LAEUFT, startMs);
+    }
+
+    /**
+     * Ein Treffer auf die Scheibe mit dieser Nummer. Jede Scheibe zaehlt beim ERSTEN Treffer,
+     * in beliebiger Reihenfolge; die letzte ist das Ziel.
+     *
+     * @return {@link Ereignis#TOR} fuer eine neue Scheibe, {@link Ereignis#ZIEL} fuer die
+     *         letzte, sonst {@link Ereignis#NICHTS}
+     */
+    public Ereignis treffer(int scheibe, long jetztMs) {
+        if (strecke.art() != Rennstrecke.Art.SCHIESSEN || phase != Phase.LAEUFT
+                || scheibe < 0 || scheibe >= getroffen.length || getroffen[scheibe]) {
+            return Ereignis.NICHTS;
+        }
+        getroffen[scheibe] = true;
+        naechstesTor++;
+        if (naechstesTor == getroffen.length) {
+            phase = Phase.ZIEL;
+            zielzeit = Math.max(0L, jetztMs - startMs);
+            return Ereignis.ZIEL;
+        }
+        return Ereignis.TOR;
     }
 
     public Rennstrecke strecke() {
@@ -129,7 +166,8 @@ public final class Rennlauf {
      */
     public Ereignis schritt(double vonX, double vonY, double vonZ, double zuX, double zuY,
                             double zuZ, long jetztMs) {
-        if (phase == Phase.ZIEL) {
+        if (phase == Phase.ZIEL || strecke.art() == Rennstrecke.Art.SCHIESSEN) {
+            // Am Schiessstand zaehlen nur Treffer - das "Ziel" ist dort der Stand selbst.
             return Ereignis.NICHTS;
         }
         Ereignis ergebnis = Ereignis.NICHTS;

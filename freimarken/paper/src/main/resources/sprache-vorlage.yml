@@ -3434,6 +3434,14 @@ rennen:
   art:
     boot: "Bootsrennen"
     lauf: "Jump and Run"
+    pferd: "Pferderennen"
+    flug: "Ringflug"
+    schiessen: "Schiessstand"
+  # Die Namen der Leihgaben - sie stehen auf dem Gegenstand. KEIN FARBTAG.
+  leihgabe:
+    elytra: "Leihgabe Elytra"
+    bogen: "Leihgabe Bogen"
+    pfeil: "Leihgabe Pfeil"
   # /rennen - die Uebersicht.
   uebersicht:
     kopf: "<kopf>Die Rennen von Altfurt</kopf>"
@@ -3462,6 +3470,13 @@ rennen:
     # {titel} {tore} wie viele Tore die Strecke hat.
     bereit-boot: "<bestaetigung>{titel}: Dein Boot liegt bereit.</bestaetigung> <fliesstext>Die Zeit laeuft, sobald du den Anleger verlaesst - {tore} Tore in ihrer Reihenfolge, dann ins Ziel. Wer aussteigt, hat aufgegeben.</fliesstext>"
     bereit-lauf: "<bestaetigung>{titel}: Bereit!</bestaetigung> <fliesstext>Die Zeit laeuft, sobald du den Start verlaesst - {tore} Kontrollpunkte, dann ins Ziel. Wer faellt, macht am letzten Kontrollpunkt weiter.</fliesstext>"
+    bereit-pferd: "<bestaetigung>{titel}: Dein Leihpferd steht bereit.</bestaetigung> <fliesstext>Die Zeit laeuft, sobald du den Start verlaesst - {tore} Tore in ihrer Reihenfolge, dann ins Ziel. Wer absteigt, hat aufgegeben, und das Pferd geht zurueck in den Stall.</fliesstext>"
+    bereit-flug: "<bestaetigung>{titel}: Die Leih-Elytra sitzt.</bestaetigung> <fliesstext>Spring ab und gleite - die Zeit laeuft ab dem Start. {tore} Ringe in ihrer Reihenfolge, dann auf die Landewiese. Raketen gibt es keine; wer vorher landet, ist raus.</fliesstext>"
+    # {tore} wie viele Scheiben es gibt.
+    bereit-schiessen: "<bestaetigung>{titel}: Leihbogen und Pfeil sind bei dir.</bestaetigung> <fliesstext>Nach dem Countdown laeuft die Zeit - triff alle {tore} Scheiben, in beliebiger Reihenfolge. Wer den Stand verlaesst, hoert auf.</fliesstext>"
+    spielmodus: "<warnung>Geliehen wird nur im Ueberlebens- oder Abenteuermodus.</warnung>"
+    brustplatz: "<warnung>Leg erst deinen Brustpanzer ab - die Leih-Elytra braucht einen leeren Brustplatz.</warnung>"
+    rucksack: "<warnung>Fuer Leihbogen und Pfeil brauchst du zwei freie Plaetze im Rucksack.</warnung>"
     # Wer einen Startbereich betritt. {titel} {name}.
     hinweis: "<gedaempft>{titel} - starten mit /rennen start {name}</gedaempft>"
   # Der Handbalken ueber dem Gegenstandsgurt - GENAU EINE Zeile je Satz.
@@ -3471,6 +3486,8 @@ rennen:
     boot: "<betont>{zeit}</betont> <gedaempft>{titel} - Tor {tor} von {tore}</gedaempft>"
     # Dazu {abschnitt} - 1 leicht, 2 mittel, 3 schwer.
     lauf: "<betont>{zeit}</betont> <gedaempft>{titel} - Abschnitt {abschnitt}, Kontrollpunkt {tor} von {tore}</gedaempft>"
+    flug: "<betont>{zeit}</betont> <gedaempft>{titel} - Ring {tor} von {tore}</gedaempft>"
+    schiessen: "<betont>{zeit}</betont> <gedaempft>{titel} - Scheibe {tor} von {tore} getroffen</gedaempft>"
     zurueck: "<warnung>Abgestuerzt - weiter am letzten Kontrollpunkt</warnung>"
     abschnitt: "<bestaetigung>Abschnitt {abschnitt} erreicht!</bestaetigung>"
   # Im Ziel.
@@ -3496,6 +3513,8 @@ rennen:
     fliegen: "<warnung>{titel}: Fliegen und Gleiten gilt nicht - der Lauf ist vorbei.</warnung>"
     # Dreizack-Sog oder Windladung beim Lauf.
     schwung: "<warnung>{titel}: Dreizack-Sog und Windladungen gelten nicht - der Lauf ist vorbei.</warnung>"
+    gelandet: "<warnung>{titel}: Gelandet, bevor du durch alle Ringe warst - der Flug ist vorbei.</warnung>"
+    stand: "<warnung>{titel}: Du hast den Schuetzenstand verlassen - der Durchgang ist vorbei.</warnung>"
     nichts: "<hinweis>Du bist gerade auf keiner Strecke unterwegs.</hinweis>"
   # /rennen bestzeiten.
   bestzeiten:
@@ -3675,6 +3694,10 @@ muenzhaus:
     # Die zwei Titel der Rennen: der Wochenbeste der Regatta und der des Jump and Run.
     titel-hafenkapitaen: "Hafenkapitaen"
     titel-turmlaeufer: "Turmlaeufer"
+    # Die drei Titel der neuen Strecken: Pferderennen, Ringflug, Schiessstand.
+    titel-reiter: "Reiter"
+    titel-himmelsstuermer: "Himmelsstuermer"
+    titel-meisterschuetze: "Meisterschuetze"
     namensfarbe-gold: "Gold"
     namensfarbe-aqua: "Aqua"
     chatfarbe-himmel: "Himmelblau"

@@ -342,6 +342,55 @@ class TruhenwacheEreignisTest {
                 "angerechnet wird, was nach dem Zuruecklegen bei ihm bleibt");
     }
 
+    @Test
+    @DisplayName("Den Ueberschuss nimmt die Hand nie aus einer Leihgabe - und die Truhe"
+            + " bekommt keine markierte Kopie")
+    void ueberschussNieAusDerLeihgabe() {
+        // DER BEFUND DER PRUEFUNG [06.12.2026]: Der Schuetze traegt den Leihpfeil, nimmt
+        // zwanzig Pfeile und wirft sie bei offenem Fenster weg. Beim Schliessen nahm die
+        // Hand den Ueberschuss nach dem Materialnamen - also den LEIHPFEIL -, und legte
+        // ihn als markiertes Stueck in die Freie Truhe, wo er unklickbar klemmt.
+        ItemStack[] plaetze = new ItemStack[27];
+        plaetze[0] = new Wesenprobe.Probestapel(Material.ARROW, 20);
+        Inventory truhe = kiste(X, plaetze, zuschauer(anna));
+        anna.mitImRucksack(Wesenprobe.Probestapel.leihgabe(Material.ARROW));
+        wache.beimOeffnen(new InventoryOpenEvent(sichtAuf(anna.spieler(), truhe)));
+        plaetze[0] = null;
+
+        wache.beimSchliessen(new InventoryCloseEvent(sichtAuf(anna.spieler(), truhe),
+                InventoryCloseEvent.Reason.PLAYER));
+
+        assertEquals(1, anna.imRucksack(Material.ARROW), "der Leihpfeil bleibt bei ihm");
+        assertEquals(0, inDerKiste(plaetze, Material.ARROW),
+                "und keine Leihgabe liegt in der Freien Truhe");
+    }
+
+    @Test
+    @DisplayName("Verbotenes kommt als SEINES zurueck - nie als Kopie seiner Leihgabe")
+    void verbotenesNieAlsLeihgabe() {
+        // Die andere Richtung: Die Vorlage fuer den Rueckweg kam aus seinem Rucksack, und
+        // dort lag der Leihpfeil. Aus fuenf eigenen Pfeilen wurden fuenf markierte.
+        Truhenwache streng = new Truhenwache(buch(new Truhenwerte(16, Set.of("arrow"))),
+                Sprachprobe.spracheAusDemJar());
+        ItemStack[] plaetze = new ItemStack[27];
+        Inventory truhe = kiste(X, plaetze, zuschauer(anna));
+        anna.mitImRucksack(Wesenprobe.Probestapel.leihgabe(Material.ARROW));
+        streng.beimOeffnen(new InventoryOpenEvent(sichtAuf(anna.spieler(), truhe)));
+        plaetze[0] = new Wesenprobe.Probestapel(Material.ARROW, 5);
+
+        streng.beimSchliessen(new InventoryCloseEvent(sichtAuf(anna.spieler(), truhe),
+                InventoryCloseEvent.Reason.PLAYER));
+
+        assertEquals(6, anna.imRucksack(Material.ARROW), "fuenf eigene und der Leihpfeil");
+        int markiert = 0;
+        for (ItemStack stapel : anna.spieler().getInventory().getContents()) {
+            if (stapel instanceof Wesenprobe.Probestapel probe && probe.markiert()) {
+                markiert += probe.getAmount();
+            }
+        }
+        assertEquals(1, markiert, "markiert ist nur der eine Leihpfeil");
+    }
+
     // --- Werkzeug -------------------------------------------------------------
 
     private Truhenbuch buch() {

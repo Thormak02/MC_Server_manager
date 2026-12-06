@@ -634,6 +634,14 @@ final class Serverprobe {
                         griffOderKlage(griff).setze(x, y, z, (Material) werte[0]);
                         yield null;
                     }
+                    // Durchlaessig ist Luft und Wasser - mehr unterscheidet keine Probe
+                    // [06.12.2026, Landeregel des Ringflugs]. Die echte Antwort kommt aus
+                    // der Registry und wirft ohne Server.
+                    case "isPassable" -> {
+                        Material art = griffOderKlage(griff).bei(x, y, z);
+                        yield art == Material.AIR || art == Material.CAVE_AIR
+                                || art == Material.VOID_AIR || art == Material.WATER;
+                    }
                     case "getX" -> x;
                     case "getY" -> y;
                     case "getZ" -> z;

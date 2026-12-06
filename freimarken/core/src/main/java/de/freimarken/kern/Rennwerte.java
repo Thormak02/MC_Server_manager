@@ -30,7 +30,49 @@ import java.util.Optional;
  *                  abgebrochen, damit kein Lauf ewig offen steht
  */
 public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeStrecke,
-                        Duration zeitlimit) {
+                        Duration zeitlimit, Pferd pferd) {
+
+    /**
+     * Die festen Werte des geliehenen Pferdes - gleich fuer alle, damit nur der Reiter
+     * zaehlt [06.12.2026].
+     *
+     * @param tempo  das Attribut der Bewegung, wie Minecraft es zaehlt (ein Wildpferd hat
+     *               0.1125 bis 0.3375)
+     * @param sprung die Sprungkraft (0.4 bis 1.0)
+     * @param leben  die Lebenspunkte (ein Herz sind 2)
+     */
+    public record Pferd(double tempo, double sprung, double leben) {
+
+        /** Die Grenzen - die eines Wildpferdes, etwas weiter. */
+        public static final double TEMPO_VON = 0.1;
+        public static final double TEMPO_BIS = 0.5;
+        public static final double SPRUNG_VON = 0.4;
+        public static final double SPRUNG_BIS = 1.2;
+        public static final double LEBEN_VON = 1.0;
+        public static final double LEBEN_BIS = 60.0;
+
+        /**
+         * Ab Werk: ein gutes, aber kein Spitzenpferd. Sprung 0.45 sind rund 1.35 Bloecke -
+         * eine Stufe hinauf, aber nicht ueber den Koppelzaun (1.5) und quer durchs
+         * Innenfeld [06.12.2026; 0.7 waren fast drei Bloecke].
+         */
+        public static final Pferd VORGABE = new Pferd(0.3, 0.45, 20.0);
+
+        public Pferd {
+            if (!(tempo >= TEMPO_VON && tempo <= TEMPO_BIS)
+                    || !(sprung >= SPRUNG_VON && sprung <= SPRUNG_BIS)
+                    || !(leben >= LEBEN_VON && leben <= LEBEN_BIS)) {
+                throw new IllegalArgumentException("Pferdewerte ausserhalb der Grenzen: tempo "
+                        + tempo + ", sprung " + sprung + ", leben " + leben);
+            }
+        }
+    }
+
+    /** Werte mit dem Pferd ab Werk. */
+    public Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeStrecke,
+                     Duration zeitlimit) {
+        this(jeArt, jeStrecke, zeitlimit, Pferd.VORGABE);
+    }
 
     /** So viel Mark darf eine Belohnung hoechstens bringen - eine Schranke gegen Tippfehler. */
     public static final long HOECHSTER_BETRAG = 1_000_000L;
@@ -100,11 +142,18 @@ public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeSt
             Rennstrecke.Art.BOOT, new Paar(new Belohnung(500L),
                     new Belohnung(1_500L, Optional.of("titel-hafenkapitaen"))),
             Rennstrecke.Art.LAUF, new Paar(new Belohnung(750L),
-                    new Belohnung(1_500L, Optional.of("titel-turmlaeufer")))),
+                    new Belohnung(1_500L, Optional.of("titel-turmlaeufer"))),
+            // Die neuen Strecken [06.12.2026]: Pferderennen, Ringflug, Schiessstand.
+            Rennstrecke.Art.PFERD, new Paar(new Belohnung(500L),
+                    new Belohnung(1_500L, Optional.of("titel-reiter"))),
+            Rennstrecke.Art.FLUG, new Paar(new Belohnung(750L),
+                    new Belohnung(1_500L, Optional.of("titel-himmelsstuermer"))),
+            Rennstrecke.Art.SCHIESSEN, new Paar(new Belohnung(500L),
+                    new Belohnung(1_500L, Optional.of("titel-meisterschuetze")))),
             Map.of(), VORGABE_LIMIT);
 
     public Rennwerte {
-        if (jeArt == null || jeStrecke == null || zeitlimit == null) {
+        if (jeArt == null || jeStrecke == null || zeitlimit == null || pferd == null) {
             throw new IllegalArgumentException("Rennwerte ohne Belohnungen oder Zeitlimit");
         }
         Map<Rennstrecke.Art, Paar> geprueft = new EnumMap<>(Rennstrecke.Art.class);
@@ -144,11 +193,11 @@ public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeSt
     public Rennwerte mitArt(Rennstrecke.Art art, Paar paar) {
         Map<Rennstrecke.Art, Paar> neu = new EnumMap<>(jeArt);
         neu.put(art, paar);
-        return new Rennwerte(neu, jeStrecke, zeitlimit);
+        return new Rennwerte(neu, jeStrecke, zeitlimit, pferd);
     }
 
     /** Dieselben Werte mit anderen Belohnungen je Strecke. */
     public Rennwerte mitStrecken(Map<String, Paar> strecken) {
-        return new Rennwerte(jeArt, strecken, zeitlimit);
+        return new Rennwerte(jeArt, strecken, zeitlimit, pferd);
     }
 }

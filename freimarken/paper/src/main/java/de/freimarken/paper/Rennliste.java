@@ -62,6 +62,9 @@ final class Rennliste {
 
     static final String PFAD_STRECKEN = PFAD + ".strecken";
 
+    /** Das geliehene Pferd der Pferderennen - tempo, sprung, leben. */
+    static final String PFAD_PFERD = PFAD + ".pferd";
+
     /** Die Welt, wenn die Zeile fehlt - Altfurt, wie in der ausgelieferten Datei. */
     static final String VORGABE_WELT = "altfurt";
 
@@ -184,7 +187,42 @@ final class Rennliste {
                 limit = Duration.ofMinutes(minuten);
             }
         }
-        return new Rennwerte(jeArt, Map.of(), limit);
+        return new Rennwerte(jeArt, Map.of(), limit, pferd(wurzel, klagen, bericht));
+    }
+
+    /** Das geliehene Pferd: {@code rennen.pferd} mit tempo, sprung und leben. */
+    private static Rennwerte.Pferd pferd(ConfigurationSection wurzel, List<String> klagen,
+            List<String> bericht) {
+        Rennwerte.Pferd vorgabe = Rennwerte.Pferd.VORGABE;
+        if (!wurzel.contains(PFAD_PFERD, true)) {
+            bericht.add(Wirtschaftsliste.fehltText(PFAD_PFERD, "tempo " + vorgabe.tempo()
+                    + ", sprung " + vorgabe.sprung() + ", leben " + vorgabe.leben()));
+            return vorgabe;
+        }
+        double tempo = kommazahl(wurzel, PFAD_PFERD + ".tempo", vorgabe.tempo(),
+                Rennwerte.Pferd.TEMPO_VON, Rennwerte.Pferd.TEMPO_BIS, klagen);
+        double sprung = kommazahl(wurzel, PFAD_PFERD + ".sprung", vorgabe.sprung(),
+                Rennwerte.Pferd.SPRUNG_VON, Rennwerte.Pferd.SPRUNG_BIS, klagen);
+        double leben = kommazahl(wurzel, PFAD_PFERD + ".leben", vorgabe.leben(),
+                Rennwerte.Pferd.LEBEN_VON, Rennwerte.Pferd.LEBEN_BIS, klagen);
+        return new Rennwerte.Pferd(tempo, sprung, leben);
+    }
+
+    /** Eine Kommazahl in ihren Grenzen - sonst die Vorgabe mit einer Klage. */
+    private static double kommazahl(ConfigurationSection wurzel, String pfad, double vorgabe,
+            double von, double bis, List<String> klagen) {
+        Object roh = wurzel.get(pfad);
+        if (roh == null) {
+            klagen.add(pfad + " fehlt - es gilt " + vorgabe + ".");
+            return vorgabe;
+        }
+        if (!(roh instanceof Number zahl) || !(zahl.doubleValue() >= von
+                && zahl.doubleValue() <= bis)) {
+            klagen.add(pfad + " ist " + Wirtschaftsliste.wieGetippt(roh) + " - erlaubt sind "
+                    + von + " bis " + bis + ". Es gilt " + vorgabe + ".");
+            return vorgabe;
+        }
+        return zahl.doubleValue();
     }
 
     /** Was {@code je-strecke} fuer eine Strecke nennt - jede Zeile darf fehlen. */
@@ -512,36 +550,73 @@ final class Rennliste {
         Optional<Rennstrecke.Art> art = Rennstrecke.Art.ausSchluessel(zeilen.getString("art"));
         if (art.isEmpty()) {
             klagen.add(pfad + ".art ist " + Wirtschaftsliste.wieGetippt(zeilen.get("art"))
-                    + " - erlaubt sind boot und lauf. Uebersprungen.");
+                    + " - erlaubt sind boot, lauf, pferd, flug und schiessen. Uebersprungen.");
             return null;
         }
+        boolean schiessen = art.get() == Rennstrecke.Art.SCHIESSEN;
         Quader start = bereich(zeilen.get("start"), pfad + ".start", klagen);
-        Quader ziel = bereich(zeilen.get("ziel"), pfad + ".ziel", klagen);
+        // Der Schiessstand hat kein Ziel: alle Scheiben getroffen IST das Ziel. Die Zeile
+        // ziel steht dort fuer den Stand selbst.
+        Quader ziel = schiessen ? start : bereich(zeilen.get("ziel"), pfad + ".ziel", klagen);
         if (start == null || ziel == null) {
             return null;
         }
+        if (schiessen && zeilen.contains("ziel", true)) {
+            klagen.add(pfad + ".ziel: Der Schiessstand hat kein Ziel - alle Scheiben getroffen"
+                    + " ist das Ziel. Die Zeile wird uebergangen.");
+        }
         List<Rennstrecke.Punkt> boote = new ArrayList<>();
-        if (art.get() == Rennstrecke.Art.BOOT) {
-            List<?> roh = zeilen.getList("boote");
+        String plaetze = art.get() == Rennstrecke.Art.PFERD ? "pferde" : "boote";
+        if (art.get().mitPlaetzen()) {
+            List<?> roh = zeilen.getList(plaetze);
             if (roh == null) {
-                klagen.add(pfad + ".boote fehlt - eine Bootsstrecke braucht Liegeplaetze wie"
+                klagen.add(pfad + "." + plaetze + " fehlt - die Strecke braucht Plaetze wie"
                         + " [[12, -58, 162, 90]]. Uebersprungen.");
                 return null;
             }
             for (int nummer = 0; nummer < roh.size(); nummer++) {
                 Rennstrecke.Punkt platz = punkt(roh.get(nummer),
-                        pfad + ".boote[" + (nummer + 1) + "]", klagen);
+                        pfad + "." + plaetze + "[" + (nummer + 1) + "]", klagen);
                 if (platz == null) {
                     return null;
                 }
                 boote.add(platz);
             }
-        } else if (zeilen.contains("boote", true)) {
-            klagen.add(pfad + ".boote: Liegeplaetze gibt es nur auf einer Bootsstrecke -"
-                    + " die Zeile wird uebergangen.");
+        }
+        for (String fremd : List.of("boote", "pferde")) {
+            if (!(art.get().mitPlaetzen() && fremd.equals(plaetze))
+                    && zeilen.contains(fremd, true)) {
+                klagen.add(pfad + "." + fremd + ": Diese Plaetze gehoeren nicht zu einer"
+                        + " Strecke der Art " + art.get().schluessel() + " - die Zeile wird"
+                        + " uebergangen.");
+            }
         }
         List<Rennstrecke.Tor> tore = new ArrayList<>();
-        List<?> rohTore = zeilen.getList("tore");
+        if (schiessen) {
+            List<?> rohScheiben = zeilen.getList("scheiben");
+            if (rohScheiben == null) {
+                klagen.add(pfad + ".scheiben fehlt - ein Schiessstand braucht seine Scheiben"
+                        + " wie [[40, -59, 150], [44, -58, 152]]. Uebersprungen.");
+                return null;
+            }
+            for (int nummer = 0; nummer < rohScheiben.size(); nummer++) {
+                int[] ort = zahlen(rohScheiben.get(nummer), 3,
+                        pfad + ".scheiben[" + (nummer + 1) + "]", klagen);
+                if (ort == null) {
+                    return null;
+                }
+                tore.add(Rennstrecke.Tor.boot(new Quader(ort[0], ort[1], ort[2], ort[0],
+                        ort[1], ort[2])));
+            }
+            if (zeilen.contains("tore", true)) {
+                klagen.add(pfad + ".tore: Der Schiessstand hat Scheiben statt Tore - die"
+                        + " Zeile wird uebergangen.");
+            }
+        } else if (zeilen.contains("scheiben", true)) {
+            klagen.add(pfad + ".scheiben: Scheiben gibt es nur am Schiessstand - die Zeile"
+                    + " wird uebergangen.");
+        }
+        List<?> rohTore = schiessen ? List.of() : zeilen.getList("tore");
         if (rohTore == null) {
             klagen.add(pfad + ".tore fehlt - eine Strecke braucht ihre Tore in Reihenfolge."
                     + " Uebersprungen.");
@@ -558,7 +633,7 @@ final class Rennliste {
         OptionalInt absturz = OptionalInt.empty();
         Object rohAbsturz = zeilen.get("absturz");
         if (rohAbsturz != null) {
-            if (art.get() == Rennstrecke.Art.BOOT) {
+            if (art.get() != Rennstrecke.Art.LAUF) {
                 klagen.add(pfad + ".absturz: Eine Absturzhoehe gibt es nur bei einem Lauf -"
                         + " die Zeile wird uebergangen.");
             } else if (rohAbsturz instanceof Integer hoehe) {
@@ -571,7 +646,7 @@ final class Rennliste {
         }
         Optional<Rennstrecke.Punkt> ausstieg = Optional.empty();
         if (zeilen.contains("ausstieg", true)) {
-            if (art.get() == Rennstrecke.Art.LAUF) {
+            if (art.get() != Rennstrecke.Art.BOOT) {
                 klagen.add(pfad + ".ausstieg: Einen Ausstieg gibt es nur bei einem Boot - die"
                         + " Zeile wird uebergangen.");
             } else {
@@ -599,7 +674,7 @@ final class Rennliste {
             if (!strecke.imStart(platz.x(), platz.y(), platz.z())) {
                 // Keine Absage: Die Strecke geht - nur laeuft die Zeit dann ab dem ersten
                 // Ruderschlag statt ab dem Verlassen des Anlegers.
-                klagen.add("Der Liegeplatz " + platz.x() + "/" + platz.y() + "/" + platz.z()
+                klagen.add("Der Platz " + platz.x() + "/" + platz.y() + "/" + platz.z()
                         + " der Strecke " + strecke.schluessel() + " liegt nicht im"
                         + " Startbereich " + strecke.start().alsText() + " - die Zeit laeuft"
                         + " dort ab dem ersten Ruderschlag.");
@@ -622,7 +697,8 @@ final class Rennliste {
         if (bereich == null) {
             return null;
         }
-        if (art == Rennstrecke.Art.BOOT) {
+        if (art != Rennstrecke.Art.LAUF) {
+            // Ruecksetzpunkt und Abschnitt gibt es nur beim Lauf.
             return Rennstrecke.Tor.boot(bereich);
         }
         Rennstrecke.Punkt zurueck = punkt(zeilen.get("zurueck"), pfad + ".zurueck", klagen);
@@ -818,9 +894,15 @@ final class Rennliste {
         }
         List<String> namen = new ArrayList<>();
         verzeichnis.alle().forEach(strecke -> namen.add(strecke.schluessel() + " ("
-                + strecke.art().schluessel() + ", " + strecke.anzahlTore() + " Tore)"));
+                + strecke.art().schluessel() + ", " + strecke.anzahlTore()
+                + (strecke.art() == Rennstrecke.Art.SCHIESSEN ? " Scheiben"
+                        : strecke.art() == Rennstrecke.Art.FLUG ? " Ringe" : " Tore")
+                + (strecke.art().mitPlaetzen() ? ", " + strecke.boote().size() + " Plaetze"
+                        : "") + ")"));
         return "Rennen in " + welt + ": " + String.join(", ", namen) + ". " + belohnungen
-                + regatta + ". Zeitlimit " + werte.zeitlimit().toMinutes()
+                + regatta + ". Leihpferd: tempo " + werte.pferd().tempo() + ", sprung "
+                + werte.pferd().sprung() + ", leben " + werte.pferd().leben()
+                + ". Zeitlimit " + werte.zeitlimit().toMinutes()
                 + " Minuten. NUR BEIM START gelesen.";
     }
 

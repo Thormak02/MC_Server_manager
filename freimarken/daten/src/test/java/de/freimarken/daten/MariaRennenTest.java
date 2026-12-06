@@ -123,7 +123,10 @@ class MariaRennenTest extends RennVertrag {
                 Rennstrecke.Art.BOOT, new Rennwerte.Paar(new Rennwerte.Belohnung(300L,
                         Optional.of("titel-wanderer")), new Rennwerte.Belohnung(0L)),
                 Rennstrecke.Art.LAUF, new Rennwerte.Paar(new Rennwerte.Belohnung(1L),
-                        new Rennwerte.Belohnung(0L))), Map.of(), Rennwerte.VORGABE_LIMIT);
+                        new Rennwerte.Belohnung(0L)),
+            Rennstrecke.Art.PFERD, Rennwerte.VORGABE.jeArt().get(Rennstrecke.Art.PFERD),
+            Rennstrecke.Art.FLUG, Rennwerte.VORGABE.jeArt().get(Rennstrecke.Art.FLUG),
+            Rennstrecke.Art.SCHIESSEN, Rennwerte.VORGABE.jeArt().get(Rennstrecke.Art.SCHIESSEN)), Map.of(), Rennwerte.VORGABE_LIMIT);
         Clock uhr = Clock.fixed(MITTAGS, ZoneOffset.UTC);
         Rennverzeichnis verzeichnis = Rennverzeichnis.ausStrecken(List.of(regatta()));
         Rennbuch gestoert = new Rennbuch(rennen, verzeichnis, werte,

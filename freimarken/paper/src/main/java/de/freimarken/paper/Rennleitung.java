@@ -6,6 +6,7 @@ import de.freimarken.kern.Rennbuch;
 import de.freimarken.kern.Rennlauf;
 import de.freimarken.kern.Rennplan;
 import de.freimarken.kern.Rennstrecke;
+import de.freimarken.kern.Rennwerte;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -107,6 +108,15 @@ final class Rennleitung implements Listener {
         boolean belegt(World welt, Rennstrecke.Punkt platz);
 
         /**
+         * Setzt ein geliehenes Pferd (markiert, gezaehmt, gesattelt, feste Werte, nie
+         * dauerhaft) auf den Platz und den Reiter darauf - {@code null}, wenn es nicht geht.
+         */
+        default Entity pferd(World welt, Rennstrecke.Punkt platz, Player reiter,
+                             Rennwerte.Pferd werte) {
+            return null;
+        }
+
+        /**
          * Setzt den Fahrer trocken an Land - an den Ausstieg der Strecke, sonst am
          * Startbereich auf den ersten festen Block ueber dem Wasser, nahe der Mitte. Einen
          * Takt spaeter: Mitten im Absteigen nimmt der Server keinen Teleport an.
@@ -151,7 +161,52 @@ final class Rennleitung implements Listener {
                 @Override
                 public boolean belegt(World welt, Rennstrecke.Punkt platz) {
                     return !welt.getNearbyEntities(ort(welt, platz), 0.9, 1.0, 0.9,
-                            wesen -> wesen instanceof Boat).isEmpty();
+                            wesen -> wesen instanceof Boat
+                                    || wesen instanceof org.bukkit.entity.AbstractHorse)
+                            .isEmpty();
+                }
+
+                @Override
+                public Entity pferd(World welt, Rennstrecke.Punkt platz, Player reiter,
+                                    Rennwerte.Pferd werte) {
+                    Location ort = ort(welt, platz);
+                    org.bukkit.entity.Horse pferd = welt.spawn(ort, org.bukkit.entity.Horse.class,
+                            neu -> {
+                                // NIE dauerhaft und markiert: Was ein Absturz liegen liesse,
+                                // raeumen die Leihgaben beim Laden ab.
+                                neu.setPersistent(false);
+                                Leihgaben.markiere(neu);
+                                neu.setAdult();
+                                neu.setAgeLock(true);
+                                neu.setBreed(false);
+                                neu.setTamed(true);
+                                neu.setOwner(reiter);
+                                neu.setInvulnerable(true);
+                                neu.getInventory().setSaddle(
+                                        org.bukkit.inventory.ItemStack.of(
+                                                org.bukkit.Material.SADDLE));
+                                setze(neu, org.bukkit.attribute.Attribute.MOVEMENT_SPEED,
+                                        werte.tempo());
+                                setze(neu, org.bukkit.attribute.Attribute.JUMP_STRENGTH,
+                                        werte.sprung());
+                                setze(neu, org.bukkit.attribute.Attribute.MAX_HEALTH,
+                                        werte.leben());
+                                neu.setHealth(werte.leben());
+                            });
+                    reiter.teleport(ort);
+                    if (!pferd.addPassenger(reiter)) {
+                        pferd.remove();
+                        return null;
+                    }
+                    return pferd;
+                }
+
+                private void setze(org.bukkit.entity.LivingEntity wesen,
+                                   org.bukkit.attribute.Attribute was, double wert) {
+                    org.bukkit.attribute.AttributeInstance eigenschaft = wesen.getAttribute(was);
+                    if (eigenschaft != null) {
+                        eigenschaft.setBaseValue(wert);
+                    }
                 }
 
             };
@@ -198,13 +253,20 @@ final class Rennleitung implements Listener {
 
     /** Die Klaenge - nur fuer den Fahrer. */
     enum Klang {
-        TOR, ZIEL, ABSTURZ, COUNTDOWN, LOS
+        TOR, ZIEL, ABSTURZ, COUNTDOWN, LOS, TREFFER
     }
 
     /** Warum eine Fahrt endet, ohne im Ziel zu sein. */
     enum Abbruch {
-        BEFEHL, AUSGESTIEGEN, VERLASSEN, ZEITLIMIT, FLIEGEN, SCHWUNG, STILL
+        BEFEHL, AUSGESTIEGEN, VERLASSEN, ZEITLIMIT, FLIEGEN, SCHWUNG, STILL,
+        /** Beim Ringflug: auf dem Boden oder im Wasser ausserhalb von Start und Ziel. */
+        GELANDET,
+        /** Am Schiessstand: den Stand verlassen. */
+        STAND
     }
+
+    /** So lange zaehlt der Schiessstand herunter, bevor die Zeit laeuft. */
+    static final long COUNTDOWN_SCHIESSEN_MS = 3_000L;
 
     /** Eine laufende Fahrt. */
     private static final class Fahrt {
@@ -214,7 +276,15 @@ final class Rennleitung implements Listener {
         final Location rueckpunkt;
         final long begonnenMs;
         Rennlauf lauf;
-        Boat boot;
+        /** Das Boot oder das Leihpferd. */
+        Entity boot;
+        /** Pferd: wo es beim letzten Schlag stand - der Schritt geht durch den Zeitgeber. */
+        Location zuletzt;
+        /** Schiessstand: wann der Countdown endet, und die zuletzt gezeigte Sekunde. */
+        long countdownBisMs;
+        long letzteSekunde = -1L;
+        /** Schiessstand: die verschossenen Leihpfeile - am Ende weg. */
+        final List<Entity> pfeile = new ArrayList<>();
         int liegeplatz = -1;
         boolean eigeneBewegung;
         /**
@@ -223,6 +293,11 @@ final class Rennleitung implements Listener {
          * Teleport oder vom naechsten Schritt.
          */
         boolean ruecksetzung;
+        /**
+         * Ein fremder Teleport (Enderperle, Heimatpunkt, /tpa) hat die Fahrt beendet - sein
+         * Ziel gilt, der Ringflug setzt dann nicht selbst noch ab.
+         */
+        boolean fremderTeleport;
         int abschnitt;
         Component hinweis;
         long hinweisBisMs;
@@ -270,6 +345,8 @@ final class Rennleitung implements Listener {
     private final Blocktext.Namensgeber namen;
     private final java.util.Random zufall;
     private final Logger protokoll;
+    /** Die Leihgaben - {@code null} heisst: Ringflug und Schiessstand starten nicht. */
+    private final Leihgaben leihgaben;
 
     private final Map<UUID, Fahrt> fahrten = new HashMap<>();
     private final Map<UUID, UUID> bootZuFahrer = new HashMap<>();
@@ -298,6 +375,18 @@ final class Rennleitung implements Listener {
                 Function<UUID, Player> spieler,
                 Supplier<? extends Collection<? extends Player>> alle,
                 Blocktext.Namensgeber namen, java.util.Random zufall, Logger protokoll) {
+        this(buch, regatten, welt, sprache, werft, taktquelle, millis, uhr, klang, startknopf,
+                spieler, alle, namen, zufall, protokoll, null);
+    }
+
+    /** Mit den Leihgaben fuer Ringflug und Schiessstand. */
+    Rennleitung(Rennbuch buch, Regattabuch regatten, World welt, Sprache sprache, Werft werft,
+                Taktquelle taktquelle, LongSupplier millis, Clock uhr,
+                BiConsumer<Player, Klang> klang, Predicate<Block> startknopf,
+                Function<UUID, Player> spieler,
+                Supplier<? extends Collection<? extends Player>> alle,
+                Blocktext.Namensgeber namen, java.util.Random zufall, Logger protokoll,
+                Leihgaben leihgaben) {
         if (buch == null || regatten == null || sprache == null || werft == null
                 || taktquelle == null || millis == null || uhr == null || klang == null
                 || startknopf == null || spieler == null || alle == null || namen == null
@@ -321,6 +410,7 @@ final class Rennleitung implements Listener {
         this.namen = namen;
         this.zufall = zufall;
         this.protokoll = protokoll;
+        this.leihgaben = leihgaben;
     }
 
     /** Ob es ueberhaupt eine Strecke gibt - sonst braucht sich niemand anzumelden. */
@@ -372,20 +462,55 @@ final class Rennleitung implements Listener {
         if (wer.isFlying() || wer.isGliding() || wer.isInsideVehicle()) {
             return satz(RennSatz.START_FLIEGEN, Einsatz.keine());
         }
+        boolean leihe = strecke.art() == Rennstrecke.Art.FLUG
+                || strecke.art() == Rennstrecke.Art.SCHIESSEN;
+        if (leihe) {
+            if (leihgaben == null) {
+                return satz(RennSatz.WELT_FEHLT, Einsatz.keine());
+            }
+            // Im Kreativmodus liesse sich eine Leihgabe kopieren - geliehen wird nur dem,
+            // der ueberlebt oder abenteuert.
+            if (wer.getGameMode() != org.bukkit.GameMode.SURVIVAL
+                    && wer.getGameMode() != org.bukkit.GameMode.ADVENTURE) {
+                return satz(RennSatz.START_SPIELMODUS, Einsatz.keine());
+            }
+            if (strecke.art() == Rennstrecke.Art.FLUG && !Leihgaben.brustplatzFrei(wer)) {
+                return satz(RennSatz.START_BRUSTPLATZ, Einsatz.keine());
+            }
+            if (strecke.art() == Rennstrecke.Art.SCHIESSEN && !Leihgaben.platzFuerBogen(wer)) {
+                return satz(RennSatz.START_RUCKSACK, Einsatz.keine());
+            }
+        }
         long jetzt = millis.getAsLong();
         Fahrt fahrt = new Fahrt(wer.getUniqueId(), strecke, false, ort, jetzt);
-        if (strecke.art() == Rennstrecke.Art.BOOT) {
+        if (strecke.art().mitPlaetzen()) {
             int platz = freierLiegeplatz(strecke);
             if (platz < 0 || !setzeInsBoot(fahrt, wer, platz)) {
                 return satz(RennSatz.KEIN_PLATZ, titel);
             }
         }
-        fahrt.lauf = Rennlauf.zeitfahren(strecke);
-        fahrt.abschnitt = fahrt.lauf.abschnitt();
+        if (strecke.art() == Rennstrecke.Art.SCHIESSEN) {
+            // Erst der Countdown, dann laeuft die Zeit - der Lauf entsteht beim LOS.
+            fahrt.countdownBisMs = jetzt + COUNTDOWN_SCHIESSEN_MS;
+        } else {
+            fahrt.lauf = Rennlauf.zeitfahren(strecke);
+            fahrt.abschnitt = fahrt.lauf.abschnitt();
+        }
         fahrten.put(fahrt.spieler, fahrt);
+        if (strecke.art() == Rennstrecke.Art.FLUG) {
+            leihgaben.gibElytra(wer);
+        } else if (strecke.art() == Rennstrecke.Art.SCHIESSEN) {
+            leihgaben.gibBogen(wer);
+        }
         starteTakt();
-        return satz(strecke.art() == Rennstrecke.Art.BOOT ? RennSatz.BEREIT_BOOT
-                : RennSatz.BEREIT_LAUF, titel.mit("tore", strecke.anzahlTore()));
+        RennSatz bereit = switch (strecke.art()) {
+            case BOOT -> RennSatz.BEREIT_BOOT;
+            case LAUF -> RennSatz.BEREIT_LAUF;
+            case PFERD -> RennSatz.BEREIT_PFERD;
+            case FLUG -> RennSatz.BEREIT_FLUG;
+            case SCHIESSEN -> RennSatz.BEREIT_SCHIESSEN;
+        };
+        return satz(bereit, titel.mit("tore", strecke.anzahlTore()));
     }
 
     /** Der erste Liegeplatz, an dem weder eine Fahrt noch ein fremdes Boot liegt - oder -1. */
@@ -405,9 +530,12 @@ final class Rennleitung implements Listener {
     }
 
     private boolean setzeInsBoot(Fahrt fahrt, Player wer, int platz) {
-        Boat boot;
+        Entity boot;
         try {
-            boot = werft.setze(welt, fahrt.strecke.boote().get(platz), wer);
+            boot = fahrt.strecke.art() == Rennstrecke.Art.PFERD
+                    ? werft.pferd(welt, fahrt.strecke.boote().get(platz), wer,
+                            buch.werte().pferd())
+                    : werft.setze(welt, fahrt.strecke.boote().get(platz), wer);
         } catch (RuntimeException fehler) {
             protokoll.log(Level.WARNING, "Rennen: kein Boot fuer " + wer.getName() + " ("
                     + fehler.getClass().getSimpleName() + ")", fehler);
@@ -438,8 +566,11 @@ final class Rennleitung implements Listener {
      */
     private List<Component> beende(Fahrt fahrt, Abbruch grund) {
         trageAus(fahrt);
+        // Im Ringflug JEDES Ende [06.12.2026]: Die Leih-Elytra ist weg, und wer in der Luft
+        // ist (Windladung, Spielmodus, Abmelden, als Passagier "gelandet"), fiele sonst ohne
+        // sie. Wer am Boden oder im Wasser ist, bleibt dort - das prueft bringeAnLand.
         if (grund == Abbruch.BEFEHL || grund == Abbruch.AUSGESTIEGEN
-                || grund == Abbruch.ZEITLIMIT) {
+                || grund == Abbruch.ZEITLIMIT || fahrt.strecke.art() == Rennstrecke.Art.FLUG) {
             bringeAnLand(fahrt);
         }
         Einsatz titel = Einsatz.von("titel", fahrt.strecke.titel());
@@ -452,6 +583,8 @@ final class Rennleitung implements Listener {
                             : buch.werte().zeitlimit().toMinutes()));
             case FLIEGEN -> satz(RennSatz.ABBRUCH_FLIEGEN, titel);
             case SCHWUNG -> satz(RennSatz.ABBRUCH_SCHWUNG, titel);
+            case GELANDET -> satz(RennSatz.ABBRUCH_GELANDET, titel);
+            case STAND -> satz(RennSatz.ABBRUCH_STAND, titel);
             case STILL -> List.of();
         };
     }
@@ -479,6 +612,25 @@ final class Rennleitung implements Listener {
             }
             fahrt.boot = null;
         }
+        for (Entity pfeil : fahrt.pfeile) {
+            try {
+                pfeil.remove();
+            } catch (RuntimeException fehler) {
+                // Ein Pfeil, der nicht geht, verschwindet beim naechsten Laden.
+            }
+        }
+        fahrt.pfeile.clear();
+        // JEDES Ende eines Laufs nimmt die Leihgaben zurueck - auch das stille.
+        Player wer = spieler.apply(fahrt.spieler);
+        if (leihgaben != null && wer != null) {
+            try {
+                leihgaben.nimmZurueck(wer);
+            } catch (RuntimeException fehler) {
+                protokoll.warning("Rennen: Leihgaben von " + fahrt.spieler + " nicht"
+                        + " zurueckgenommen (" + fehler.getClass().getSimpleName() + ") - beim"
+                        + " naechsten Beitreten.");
+            }
+        }
     }
 
     /**
@@ -486,6 +638,21 @@ final class Rennleitung implements Listener {
      * dem Austragen - der Teleport ist dann keiner, der eine Fahrt abbricht.
      */
     private void bringeAnLand(Fahrt fahrt) {
+        if (fahrt.strecke.art() == Rennstrecke.Art.FLUG && welt != null) {
+            // Ohne Elytra in der Luft fiele er - sanft auf den Boden darunter. Nicht, wer tot
+            // ist, wer die Welt gewechselt hat (er kaeme zurueck nach Altfurt) und wer
+            // gerade woandershin teleportiert wird (dessen Ziel gilt).
+            Player wer = spieler.apply(fahrt.spieler);
+            if (wer == null || wer.isDead()) {
+                return;
+            }
+            wer.setFallDistance(0f);
+            if (!fahrt.fremderTeleport && welt.equals(wer.getWorld()) && !wer.isInWater()
+                    && !amBoden(wer, wer.getLocation())) {
+                Leihgaben.setzeAb(wer);
+            }
+            return;
+        }
         if (fahrt.strecke.art() != Rennstrecke.Art.BOOT || welt == null) {
             return;
         }
@@ -506,6 +673,11 @@ final class Rennleitung implements Listener {
     void beende() {
         for (Fahrt fahrt : List.copyOf(fahrten.values())) {
             trageAus(fahrt);
+            if (fahrt.strecke.art() == Rennstrecke.Art.FLUG) {
+                // Auch beim Abschalten: Ohne Elytra in der Luft gespeichert, fiele er beim
+                // naechsten Beitreten.
+                bringeAnLand(fahrt);
+            }
         }
         regatta = null;
         stoppeTakt();
@@ -533,6 +705,16 @@ final class Rennleitung implements Listener {
             }
             return;
         }
+        if (fahrt.strecke.art() == Rennstrecke.Art.SCHIESSEN) {
+            if (!amStand(fahrt, wer, zu)) {
+                brecheAb(fahrt, Abbruch.STAND);
+            }
+            return;
+        }
+        if (fahrt.strecke.art() == Rennstrecke.Art.FLUG && fahrt.lauf != null) {
+            fliege(fahrt, wer, ereignis.getFrom(), zu);
+            return;
+        }
         if (fahrt.strecke.art() != Rennstrecke.Art.LAUF || fahrt.lauf == null) {
             return;
         }
@@ -556,6 +738,62 @@ final class Rennleitung implements Listener {
             return;
         }
         schritt(fahrt, wer, ereignis.getFrom(), zu);
+    }
+
+    /**
+     * Ein Schritt im Ringflug. Gleiten ist hier der Sinn - Fliegen (Kreativ, /fly) und der
+     * Dreizack nicht. ERST der Schritt (er kann das Ziel sein), DANN die Landung: Wer nach
+     * dem Start auf dem Boden oder im Wasser ist, ausserhalb von Start und Ziel, ist
+     * gelandet. Der freie Fall vor dem Aufspannen der Elytra ist keine Landung.
+     */
+    private void fliege(Fahrt fahrt, Player wer, Location von, Location zu) {
+        if (wer.isFlying()) {
+            brecheAb(fahrt, Abbruch.FLIEGEN);
+            return;
+        }
+        if (wer.isRiptiding()) {
+            brecheAb(fahrt, Abbruch.SCHWUNG);
+            return;
+        }
+        schritt(fahrt, wer, von, zu);
+        if (fahrten.get(fahrt.spieler) != fahrt || fahrt.lauf.phase() != Rennlauf.Phase.LAEUFT) {
+            return;
+        }
+        if (gelandet(fahrt.strecke, wer.isGliding(), amBoden(wer, zu), wer.isInWater(),
+                zu.getBlockX(), zu.getBlockY(), zu.getBlockZ())) {
+            brecheAb(fahrt, Abbruch.GELANDET);
+        }
+    }
+
+    /**
+     * Ob der Flieger auf dem Boden steht. {@code isOnGround} meldet sein SPIEL (am Spieler
+     * ist auch die Fassung an {@link Entity} dieselbe Methode) - ein veraendertes meldet
+     * dauerhaft "in der Luft" und liefe ueber den Boden, ohne je zu landen. Darum zaehlt
+     * dazu, was der Server selbst sieht: Klettern (Leiter, Ranke - dort gleitet niemand) und
+     * ein fester Block unmittelbar unter den Fuessen.
+     */
+    private static boolean amBoden(Player wer, Location hier) {
+        Block darunter = hier.getWorld() == null ? null : hier.getWorld().getBlockAt(
+                hier.getBlockX(), (int) Math.floor(hier.getY() - 0.05), hier.getBlockZ());
+        return amBoden(wer.isOnGround(), wer.isClimbing(),
+                darunter != null && !darunter.isPassable());
+    }
+
+    /** Die Regel dazu - paketweit sichtbar fuer die Probe. */
+    static boolean amBoden(boolean gemeldet, boolean klettert, boolean festDarunter) {
+        return gemeldet || klettert || festDarunter;
+    }
+
+    /** Die Landeregel des Ringflugs - paketweit sichtbar fuer die Probe. */
+    static boolean gelandet(Rennstrecke strecke, boolean gleitet, boolean amBoden,
+                            boolean imWasser, int x, int y, int z) {
+        if (gleitet && !imWasser) {
+            return false;
+        }
+        if (!amBoden && !imWasser) {
+            return false;
+        }
+        return !strecke.imStart(x, y, z) && !strecke.ziel().enthaelt(x, y, z);
     }
 
     /** Ob der Laeufer gefallen ist - unter die Absturzhoehe oder ins Wasser. */
@@ -586,7 +824,8 @@ final class Rennleitung implements Listener {
         }
         Fahrt fahrt = fahrten.get(fahrer);
         Player wer = spieler.apply(fahrer);
-        if (fahrt == null || wer == null) {
+        if (fahrt == null || wer == null || fahrt.strecke.art() == Rennstrecke.Art.PFERD) {
+            // Das Pferd geht durch den Zeitgeber - siehe pruefe.
             return;
         }
         if (fahrt.lauf == null) {
@@ -602,7 +841,7 @@ final class Rennleitung implements Listener {
                 boolean sitzt;
                 fahrt.eigeneBewegung = true;
                 try {
-                    Boat alt = fahrt.boot;
+                    Entity alt = fahrt.boot;
                     bootZuFahrer.remove(alt.getUniqueId());
                     fahrt.boot = null;
                     alt.remove();
@@ -747,6 +986,7 @@ final class Rennleitung implements Listener {
             fahrt.ruecksetzung = false;
             return;
         }
+        fahrt.fremderTeleport = true;
         brecheAb(fahrt, ereignis.getCause() == PlayerTeleportEvent.TeleportCause.DISMOUNT
                 ? Abbruch.AUSGESTIEGEN : Abbruch.VERLASSEN);
     }
@@ -791,29 +1031,152 @@ final class Rennleitung implements Listener {
         }
     }
 
-    /** Ein Stoss durch eine Explosion (Windladung, auch eines anderen) beim Lauf. */
+    /**
+     * Ein Stoss durch eine Explosion (Windladung, auch eines anderen) beim Lauf. Beim
+     * Pferderennen nicht: Dort trifft der Stoss das Leihpferd, und den weisen die
+     * Leihgaben ab - ein Dritter soll niemanden aus dem Rennen werfen koennen.
+     */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void beimStoss(io.papermc.paper.event.entity.EntityKnockbackEvent ereignis) {
         if (ereignis.getCause() == io.papermc.paper.event.entity.EntityKnockbackEvent
                 .Cause.EXPLOSION && ereignis.getEntity() instanceof Player wer) {
-            brecheLaufAb(wer, Abbruch.SCHWUNG);
+            Fahrt fahrt = fahrten.get(wer.getUniqueId());
+            if (fahrt != null && fahrt.strecke.art() != Rennstrecke.Art.PFERD) {
+                brecheLaufAb(wer, Abbruch.SCHWUNG);
+            }
         }
     }
 
-    /** Bricht nur einen LAUF ab - im Boot gibt es weder Sog noch Windladung, die zaehlten. */
+    /**
+     * Bricht einen LAUF, RINGFLUG oder ein PFERDERENNEN ab - im Boot gibt es weder Sog noch
+     * Windladung, die zaehlten. Im Sattel wirft man eine Windladung und schleudert das
+     * Leihpferd weit nach vorn [06.12.2026].
+     */
     void brecheLaufAb(Player wer, Abbruch grund) {
         Fahrt fahrt = fahrten.get(wer.getUniqueId());
-        if (fahrt != null && fahrt.strecke.art() == Rennstrecke.Art.LAUF) {
+        if (fahrt != null && (fahrt.strecke.art() == Rennstrecke.Art.LAUF
+                || fahrt.strecke.art() == Rennstrecke.Art.FLUG
+                || fahrt.strecke.art() == Rennstrecke.Art.PFERD)) {
             brecheAb(fahrt, grund);
+        }
+    }
+
+    /** Keine Rakete im Ringflug - reiner Gleitflug ist fair. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void beimRaketenschub(com.destroystokyo.paper.event.player.PlayerElytraBoostEvent
+                                         ereignis) {
+        Fahrt fahrt = fahrten.get(ereignis.getPlayer().getUniqueId());
+        if (fahrt != null && fahrt.strecke.art() == Rennstrecke.Art.FLUG) {
+            ereignis.setCancelled(true);
+            ereignis.setShouldConsume(false);
+        }
+    }
+
+    /** Wer mitten im Lauf den Spielmodus wechselt, hat die Strecke verlassen. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void beimSpielmodus(org.bukkit.event.player.PlayerGameModeChangeEvent ereignis) {
+        Fahrt fahrt = fahrten.get(ereignis.getPlayer().getUniqueId());
+        if (fahrt != null) {
+            brecheAb(fahrt, Abbruch.VERLASSEN);
+        }
+    }
+
+    /** Am Schiessstand: kein Schuss im Countdown; jeder Leihpfeil wird gemerkt. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void beimSchiessen(org.bukkit.event.entity.EntityShootBowEvent ereignis) {
+        if (!(ereignis.getEntity() instanceof Player wer)) {
+            return;
+        }
+        Fahrt fahrt = fahrten.get(wer.getUniqueId());
+        if (fahrt == null || fahrt.strecke.art() != Rennstrecke.Art.SCHIESSEN) {
+            return;
+        }
+        if (fahrt.lauf == null) {
+            ereignis.setCancelled(true);
+            return;
+        }
+        if (!amStand(fahrt, wer, wer.getLocation())) {
+            ereignis.setCancelled(true);
+            brecheAb(fahrt, Abbruch.STAND);
+            return;
+        }
+        // Am Stand schiesst nur der Leihbogen [06.12.2026] - eine eigene Armbrust mit
+        // Mehrfachschuss machte aus dem Leihpfeil drei zaehlende Pfeile.
+        if (!Leihgaben.istLeihgabe(ereignis.getBow())) {
+            ereignis.setCancelled(true);
+            return;
+        }
+        fahrt.pfeile.add(ereignis.getProjectile());
+    }
+
+    /**
+     * Ob der Schuetze im Stand steht - auf eigenen Fuessen. Als Passagier (Pferd, Boot) gibt
+     * es keinen eigenen Schritt, und vom Pferd aus liesse sich jede Scheibe aus naechster
+     * Naehe treffen; darum fragt auch der Zeitgeber [06.12.2026].
+     */
+    private boolean amStand(Fahrt fahrt, Player wer, Location ort) {
+        return !wer.isInsideVehicle() && welt != null && welt.equals(ort.getWorld())
+                && fahrt.strecke.imStart(ort.getBlockX(), ort.getBlockY(), ort.getBlockZ());
+    }
+
+    /** Ein Pfeil trifft - zaehlt er auf einer Scheibe dieses Schuetzen? */
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+    public void beimTreffer(org.bukkit.event.entity.ProjectileHitEvent ereignis) {
+        Block block = ereignis.getHitBlock();
+        if (block == null || !(ereignis.getEntity().getShooter() instanceof Player wer)
+                || !Leihgaben.istLeihgabe(ereignis.getEntity())) {
+            return;
+        }
+        Fahrt fahrt = fahrten.get(wer.getUniqueId());
+        if (fahrt == null || fahrt.lauf == null
+                || fahrt.strecke.art() != Rennstrecke.Art.SCHIESSEN
+                || !fahrt.pfeile.contains(ereignis.getEntity())) {
+            return;
+        }
+        treffer(wer.getUniqueId(), block.getX(), block.getY(), block.getZ());
+        if (fahrten.containsKey(wer.getUniqueId())) {
+            try {
+                wer.spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER,
+                        block.getLocation().add(0.5, 0.5, 0.5), 12, 0.4, 0.4, 0.4);
+            } catch (RuntimeException fehler) {
+                // Ein Funke, der nicht spruehen will, haelt keinen Durchgang auf.
+            }
+        }
+    }
+
+    /**
+     * Ein Treffer auf diesen Block - paketweit sichtbar, damit die Probe einen Durchgang
+     * ohne Ereignis gehen kann.
+     */
+    void treffer(UUID schuetze, int x, int y, int z) {
+        Fahrt fahrt = fahrten.get(schuetze);
+        Player wer = spieler.apply(schuetze);
+        if (fahrt == null || fahrt.lauf == null || wer == null) {
+            return;
+        }
+        int scheibe = fahrt.strecke.scheibeAn(x, y, z);
+        switch (fahrt.lauf.treffer(scheibe, millis.getAsLong())) {
+            case TOR -> klinge(wer, Klang.TREFFER);
+            case ZIEL -> imZiel(fahrt, wer);
+            default -> {
+                // Keine Scheibe oder schon getroffen.
+            }
         }
     }
 
     /** Kein Fallschaden waehrend eines Laufs - wer faellt, kommt zum Kontrollpunkt. */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void beimSchaden(EntityDamageEvent ereignis) {
+        if (!(ereignis.getEntity() instanceof Player wer)) {
+            return;
+        }
+        Fahrt fahrt = fahrten.get(wer.getUniqueId());
+        if (fahrt == null) {
+            return;
+        }
         if (ereignis.getCause() == EntityDamageEvent.DamageCause.FALL
-                && ereignis.getEntity() instanceof Player wer
-                && fahrten.containsKey(wer.getUniqueId())) {
+                || (fahrt.strecke.art() == Rennstrecke.Art.FLUG && ereignis.getCause()
+                        == EntityDamageEvent.DamageCause.FLY_INTO_WALL)) {
             ereignis.setCancelled(true);
         }
     }
@@ -937,6 +1300,17 @@ final class Rennleitung implements Listener {
             beende(fahrt, Abbruch.STILL);
             return;
         }
+        if (fahrt.strecke.art() == Rennstrecke.Art.SCHIESSEN
+                && !amStand(fahrt, wer, wer.getLocation())) {
+            // Auch im Countdown, und ohne Schritt: Wer aufsteigt oder geritten wird,
+            // schickt kein PlayerMoveEvent.
+            brecheAb(fahrt, Abbruch.STAND);
+            return;
+        }
+        if (fahrt.lauf == null && fahrt.strecke.art() == Rennstrecke.Art.SCHIESSEN) {
+            zaehleHerunter(fahrt, wer, jetzt);
+            return;
+        }
         if (fahrt.lauf == null) {
             // Im Countdown zeigt die Regatta den Handbalken.
             return;
@@ -949,12 +1323,51 @@ final class Rennleitung implements Listener {
             brecheAb(fahrt, Abbruch.FLIEGEN);
             return;
         }
+        if (fahrt.strecke.art() == Rennstrecke.Art.FLUG && wer.isFlying()) {
+            brecheAb(fahrt, Abbruch.FLIEGEN);
+            return;
+        }
+        if (fahrt.strecke.art() == Rennstrecke.Art.FLUG && wer.isInsideVehicle()) {
+            // Als Passagier gibt es keinen Gleitflug und kein PlayerMoveEvent - das ist eine
+            // Landung [06.12.2026].
+            brecheAb(fahrt, Abbruch.GELANDET);
+            return;
+        }
+        if (fahrt.strecke.art() == Rennstrecke.Art.PFERD && fahrt.boot != null) {
+            // Ein Reiter schickt keine eigenen Schritte - der Zeitgeber fragt das Pferd.
+            Location hier = fahrt.boot.getLocation();
+            if (fahrt.zuletzt != null) {
+                schritt(fahrt, wer, fahrt.zuletzt, hier);
+                if (fahrten.get(fahrt.spieler) != fahrt) {
+                    return;
+                }
+            }
+            fahrt.zuletzt = hier;
+        }
         if (fahrt.hinweis != null && jetzt < fahrt.hinweisBisMs) {
             zeige(wer, fahrt.hinweis);
             return;
         }
         fahrt.hinweis = null;
         zeige(wer, handbalken(fahrt, jetzt));
+    }
+
+    /** Der Countdown am Schiessstand - dann LOS, und die Zeit laeuft. */
+    private void zaehleHerunter(Fahrt fahrt, Player wer, long jetzt) {
+        long rest = fahrt.countdownBisMs - jetzt;
+        if (rest > 0L) {
+            long sekunden = (rest + 999L) / 1_000L;
+            if (sekunden != fahrt.letzteSekunde) {
+                fahrt.letzteSekunde = sekunden;
+                zeige(wer, sprache.eineZeile(RennSatz.REGATTA_COUNTDOWN,
+                        Einsatz.von("sekunden", sekunden)));
+                klinge(wer, Klang.COUNTDOWN);
+            }
+            return;
+        }
+        fahrt.lauf = Rennlauf.schiessen(fahrt.strecke, jetzt);
+        zeigeHinweis(fahrt, RennSatz.REGATTA_LOS, Einsatz.keine());
+        klinge(wer, Klang.LOS);
     }
 
     /** Der Handbalken einer Fahrt - paketweit sichtbar fuer die Probe. */
@@ -972,10 +1385,13 @@ final class Rennleitung implements Listener {
         }
         Einsatz werte = titel.mit("zeit", Rennzeit.text(lauf.zeit(jetzt)))
                 .mit("tor", lauf.toreGeschafft()).mit("tore", fahrt.strecke.anzahlTore());
-        return fahrt.strecke.art() == Rennstrecke.Art.LAUF
-                ? sprache.eineZeile(RennSatz.HANDBALKEN_LAUF,
-                        werte.mit("abschnitt", lauf.abschnitt()))
-                : sprache.eineZeile(RennSatz.HANDBALKEN_BOOT, werte);
+        return switch (fahrt.strecke.art()) {
+            case LAUF -> sprache.eineZeile(RennSatz.HANDBALKEN_LAUF,
+                    werte.mit("abschnitt", lauf.abschnitt()));
+            case FLUG -> sprache.eineZeile(RennSatz.HANDBALKEN_FLUG, werte);
+            case SCHIESSEN -> sprache.eineZeile(RennSatz.HANDBALKEN_SCHIESSEN, werte);
+            case BOOT, PFERD -> sprache.eineZeile(RennSatz.HANDBALKEN_BOOT, werte);
+        };
     }
 
     private void zeigeHinweis(Fahrt fahrt, RennSatz satz, Einsatz werte) {
@@ -1286,6 +1702,7 @@ final class Rennleitung implements Listener {
             case ABSTURZ -> wer.playSound(bei, Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 0.7f);
             case COUNTDOWN -> wer.playSound(bei, Sound.BLOCK_NOTE_BLOCK_HAT, 1.0f, 1.0f);
             case LOS -> wer.playSound(bei, Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 1.4f);
+            case TREFFER -> wer.playSound(bei, Sound.BLOCK_NOTE_BLOCK_CHIME, 1.0f, 1.5f);
         }
     }
 

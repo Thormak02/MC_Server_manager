@@ -63,8 +63,66 @@ final class Wesenprobe {
         }
 
         Probestapel(Material art, int menge) {
+            this(art, menge, false);
+        }
+
+        /**
+         * Ob dieser Stapel die Marke der Leihgaben traegt [06.12.2026]. Ohne laufenden
+         * Server gibt es keinen Bauplan, also auch keine Marke darin - dieser Stapel
+         * beantwortet {@code hasItemMeta} und {@code getItemMeta} darum selbst.
+         */
+        private final boolean markiert;
+
+        private Probestapel(Material art, int menge, boolean markiert) {
             this.art = art;
             this.menge = menge;
+            this.markiert = markiert;
+        }
+
+        /** Ein Stueck mit der Marke der Leihgaben - Leihbogen, Leihpfeil, Leih-Elytra. */
+        static Probestapel leihgabe(Material art) {
+            return new Probestapel(art, 1, true);
+        }
+
+        boolean markiert() {
+            return markiert;
+        }
+
+        /**
+         * Leer ist Luft oder kein Stueck - gemessen und nicht gewaehlt: Das echte
+         * {@code isEmpty} geht ueber den Bauplan und wirft ohne Server.
+         */
+        @Override
+        public boolean isEmpty() {
+            return art == Material.AIR || menge < 1;
+        }
+
+        @Override
+        public boolean hasItemMeta() {
+            return markiert;
+        }
+
+        /** Nur fuer den markierten Stapel - ein Bauplan, dessen Datenbehaelter die Marke hat. */
+        @Override
+        public org.bukkit.inventory.meta.ItemMeta getItemMeta() {
+            if (!markiert) {
+                throw new UnsupportedOperationException("Probestapel ohne Marke hat keinen"
+                        + " Bauplan - frag erst hasItemMeta.");
+            }
+            org.bukkit.persistence.PersistentDataContainer daten =
+                    mitMarke(org.bukkit.persistence.PersistentDataContainer.class);
+            return (org.bukkit.inventory.meta.ItemMeta) Proxy.newProxyInstance(
+                    Wesenprobe.class.getClassLoader(),
+                    new Class<?>[] {org.bukkit.inventory.meta.ItemMeta.class},
+                    (eigen, methode, werte) -> switch (methode.getName()) {
+                        case "getPersistentDataContainer" -> daten;
+                        case "toString" -> "Bauplanprobe mit Marke";
+                        case "hashCode" -> 1;
+                        case "equals" -> eigen == (werte == null ? null : werte[0]);
+                        default -> throw new UnsupportedOperationException(
+                                "Wesenprobe beantwortet ItemMeta." + methode.getName()
+                                        + " nicht");
+                    });
         }
 
         @Override
@@ -92,7 +150,7 @@ final class Wesenprobe {
          */
         @Override
         public Probestapel clone() {
-            return new Probestapel(art, menge);
+            return new Probestapel(art, menge, markiert);
         }
 
         /**
@@ -109,8 +167,27 @@ final class Wesenprobe {
 
         @Override
         public String toString() {
-            return "Probestapel " + menge + " x " + art;
+            return "Probestapel " + menge + " x " + art + (markiert ? " (Leihgabe)" : "");
         }
+    }
+
+    /**
+     * Ein Datenbehaelter, der nur die Marke der Leihgaben kennt - fuer Stapel, Pferd und
+     * Pfeil [06.12.2026]. {@code has} antwortet fuer jede Frage nach {@link Leihgaben#MARKE}
+     * mit ja, fuer jede andere mit nein.
+     */
+    static <T> T mitMarke(Class<T> art) {
+        return art.cast(Proxy.newProxyInstance(Wesenprobe.class.getClassLoader(),
+                new Class<?>[] {art},
+                (eigen, methode, werte) -> switch (methode.getName()) {
+                    case "has" -> Leihgaben.MARKE.equals(werte[0]);
+                    case "toString" -> "Datenbehaelter mit Marke";
+                    case "hashCode" -> 2;
+                    case "equals" -> eigen == (werte == null ? null : werte[0]);
+                    default -> throw new UnsupportedOperationException(
+                            "Wesenprobe beantwortet PersistentDataContainer."
+                                    + methode.getName() + " nicht");
+                }));
     }
 
     /**

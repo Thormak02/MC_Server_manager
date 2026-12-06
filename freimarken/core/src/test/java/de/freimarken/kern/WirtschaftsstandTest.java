@@ -631,10 +631,11 @@ class WirtschaftsstandTest {
         var geaendert = stand.uebernimm(mitKosmetik(anders)).geaendert();
 
         for (String zeile : List.of(
-                "muenzhaus.kosmetik.posten: 15 -> 4 Namen, dazu: titel-neu, weg:"
+                "muenzhaus.kosmetik.posten: 18 -> 4 Namen, dazu: titel-neu, weg:"
                         + " chatfarbe-himmel, feuerwerk-goldstern, kartenfarbe-forst,"
                         + " laufspur-glut, laufspur-herzen, namensfarbe-aqua,"
                         + " stadtbanner-kreuz, titel-entdecker, titel-hafenkapitaen,"
+                        + " titel-himmelsstuermer, titel-meisterschuetze, titel-reiter,"
                         + " titel-spurensucher, titel-turmlaeufer, titel-wanderer",
                 "muenzhaus.kosmetik.posten.titel-baumeister.preis: 3 -> 5",
                 "muenzhaus.kosmetik.posten.titel-baumeister.bedingungen: 1 -> 1 Zeilen"

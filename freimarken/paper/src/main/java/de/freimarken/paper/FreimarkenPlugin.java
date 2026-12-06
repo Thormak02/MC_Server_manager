@@ -1067,6 +1067,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
 
     /** Die Rennleitung - wer gerade faehrt; gebaut in richteRennenEin. */
     private Rennleitung rennleitung;
+    private Leihgaben leihgaben;
 
     /** Der Mitfahrer der Rennen im Spielzeittakt - gebaut in richteRennenEin. */
     private Renntakt renntakt;
@@ -2175,6 +2176,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
             rennleitung.beende();
             rennleitung = null;
         }
+        if (leihgaben != null) {
+            // Nach der Rennleitung: Jede Leihgabe geht beim Ende des Plugins zurueck.
+            leihgaben.raeumeAlle(getServer().getOnlinePlayers(), getServer().getWorlds());
+            leihgaben = null;
+        }
         // Die Anzeigen des Rundgangs [05.12.2026]: Sonst bliebe sie bei jedem Anwesenden
         // stehen, bis er neu verbindet - mit einem Ziel, zu dem keine Spur mehr fuehrt.
         if (wegfuehrung != null) {
@@ -2328,6 +2334,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * Bestzeit.
      */
     private void richteRennenEin() {
+        // Die Leihgaben IMMER - auch ohne Strecke: Ein Absturz kann eine Elytra hinterlassen
+        // haben, und die geht beim Beitreten zurueck.
+        leihgaben = new Leihgaben(sprache, getLogger());
+        getServer().getPluginManager().registerEvents(leihgaben, this);
+        leihgaben.raeumeAlle(getServer().getOnlinePlayers(), getServer().getWorlds());
         Rennbuch rennbuch = new Rennbuch(rennablage, rennliste.verzeichnis(), rennliste.werte(),
                 kasse, kosmetikablage, () -> wirtschaft.werte().muenzhaus().kosmetik(), zug,
                 () -> wirtschaft.werte().zeit().zone(), uhr);
@@ -2341,7 +2352,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 }, () -> System.nanoTime() / 1_000_000L, uhr, Rennleitung::spieleKlang,
                 Rennleitung::istStartknopf, wer -> getServer().getPlayer(wer),
                 getServer()::getOnlinePlayers, Spielername::von, new java.util.Random(),
-                getLogger());
+                getLogger(), leihgaben);
         if (rennleitung.hatStrecken()) {
             getServer().getPluginManager().registerEvents(rennleitung, this);
         } else if (!rennliste.verzeichnis().leer()) {
