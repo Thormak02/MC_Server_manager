@@ -2962,7 +2962,8 @@ class BildGleichTest {
                                 + "g ab 05.12. 18:30 mit /rennen anmelden, Startgeld 250 Mark"),
                 new Zeile(RennSatz.UEBERSICHT_FUSS, 1L, Einsatz.keine(),
                         "&#6e7a82Bestzeiten: /rennen bestzeiten und der Name der Strecke. Abbre"
-                                + "chen: /rennen abbrechen"),
+                                + "chen: /rennen stop. Nach dem Ziel: /rennen nochmal oder /rennen zur"
+                                + "ueck"),
                 new Zeile(RennSatz.KEINE, 1L, Einsatz.keine(),
                         "&#a5b4bfIn Altfurt gibt es noch keine Rennstrecke."),
                 new Zeile(RennSatz.UNBEKANNT, 1L, Einsatz.von("name", "turm"),
@@ -2980,8 +2981,8 @@ class BildGleichTest {
                         "&#d9564dGestartet wird am Start von Gauklerturm - geh dorthin und vers"
                                 + "uch es dort."),
                 new Zeile(RennSatz.SCHON_UNTERWEGS, 1L, Einsatz.von("titel", "Gauklerturm"),
-                        "&#d9564dDu bist schon auf Gauklerturm unterwegs. Aufhoeren: /rennen ab"
-                                + "brechen"),
+                        "&#d9564dDu bist schon auf Gauklerturm unterwegs. Aufhoeren: /rennen st"
+                                + "op"),
                 new Zeile(RennSatz.KEIN_PLATZ, 1L, Einsatz.von("titel", "Gauklerturm"),
                         "&#d9564dAuf Gauklerturm ist gerade kein Liegeplatz frei - versuch es g"
                                 + "leich noch einmal."),
@@ -3010,11 +3011,12 @@ class BildGleichTest {
                                 + " Ziel. Wer absteigt, hat aufgegeben, und das Pferd geht zurueck in de"
                                 + "n Stall."),
                 new Zeile(RennSatz.BEREIT_FLUG, 1L,
-                        Einsatz.von("titel", "Ringflug").mit("tore", 10L),
+                        Einsatz.von("titel", "Ringflug").mit("tore", 10L).mit("schuebe", 3L),
                         "&#73bf96Ringflug: Die Leih-Elytra sitzt. &#a5b4bfSpring ab und gleite "
                                 + "- die Zeit laeuft ab dem Start. 10 Ringe in ihrer Reihenfolge, dann a"
-                                + "uf die Landewiese. Raketen gibt es keine; wer vorher landet, ist raus"
-                                + "."),
+                                + "uf die Landewiese. F = Schub, noch 3. Aufwinde (Wolken) tragen dich h"
+                                + "och, Schubringe beschleunigen. Wer vorher landet, gleitet ab dem letz"
+                                + "ten Ring weiter - die Zeit laeuft."),
                 new Zeile(RennSatz.BEREIT_SCHIESSEN, 1L,
                         Einsatz.von("titel", "Schiessstand").mit("tore", 9L),
                         "&#73bf96Schiessstand: Leihbogen und Pfeil sind bei dir. &#a5b4bfNach d"
@@ -3044,14 +3046,64 @@ class BildGleichTest {
                                 + " 8"),
                 new Zeile(RennSatz.HANDBALKEN_FLUG, 1L,
                         Einsatz.von("titel", "Ringflug").mit("zeit", "1:00,23").mit("tor", 3L)
-                                .mit("tore", 10L),
-                        "&#edf1f31:00,23 &#6e7a82Ringflug - Ring 3 von 10"),
+                                .mit("tore", 10L).mit("schuebe", 2L),
+                        "&#edf1f31:00,23 &#6e7a82Ringflug - Ring 3 von 10 - F-Schub: 2"),
+                new Zeile(RennSatz.HANDBALKEN_FLUG_ZURUECK, 1L, Einsatz.von("schuebe", 2L),
+                        "&#d9564dGelandet - weiter ab dem letzten Ring, F-Schub: 2, die Zeit la"
+                                + "euft"),
+                new Zeile(RennSatz.HANDBALKEN_FLUG_NEU, 1L, Einsatz.keine(),
+                        "&#d9564dGelandet - zurueck zum Start, der Flug beginnt neu"),
+                new Zeile(RennSatz.HANDBALKEN_SCHUB, 1L, Einsatz.von("schuebe", 2L),
+                        "&#73bf96Schub! Noch 2"),
+                new Zeile(RennSatz.HANDBALKEN_SCHUB_LEER, 1L, Einsatz.keine(),
+                        "&#d9564dKein Schub mehr in diesem Flug"),
+                new Zeile(RennSatz.RUECKWEG_NOCHMAL, 1L, Einsatz.keine(),
+                        "&#e3c57e[Nochmal]"),
+                new Zeile(RennSatz.RUECKWEG_ZURUECK, 1L, Einsatz.keine(),
+                        "&#e3c57e[Zurueck zum Start]"),
+                new Zeile(RennSatz.RUECKWEG_KEINER, 1L, Einsatz.keine(),
+                        "&#e3c57eNochmal und Zurueck gehen nur eine Weile nach dem Ziel einer St"
+                                + "recke - starten kannst du jederzeit am Start mit /rennen start."),
+                new Zeile(RennSatz.RUECKWEG_DA, 1L,
+                        Einsatz.von("titel", "Ringflug").mit("name", "ringflug"),
+                        "&#a5b4bfAm Start von &#edf1f3Ringflug&#a5b4bf - nochmal mit /rennen sta"
+                                + "rt ringflug"),
                 new Zeile(RennSatz.HANDBALKEN_SCHIESSEN, 1L,
                         Einsatz.von("titel", "Schiessstand").mit("zeit", "0:12,50").mit("tor", 4L)
                                 .mit("tore", 9L),
                         "&#edf1f30:12,50 &#6e7a82Schiessstand - Scheibe 4 von 9 getroffen"),
                 new Zeile(RennSatz.HANDBALKEN_ZURUECK, 1L, Einsatz.keine(),
                         "&#d9564dAbgestuerzt - weiter am letzten Kontrollpunkt"),
+                new Zeile(RennSatz.BEREIT_IRRGARTEN, 1L, Einsatz.von("titel", "Heckenlabyrinth"),
+                        "&#73bf96Heckenlabyrinth: Bereit! &#a5b4bfDie Zeit laeuft, sobald du durch den Torbogen gehst - finde den Weg zum Mittelplatz."),
+                new Zeile(RennSatz.BEREIT_KLAPP, 1L,
+                        Einsatz.von("titel", "Schiessstand").mit("tore", 5L).mit("fenster", 3L).mit("strafe", 2L),
+                        "&#73bf96Schiessstand: Leihbogen und Pfeil sind bei dir. &#a5b4bfNach dem Countdown leuchtet immer eine der 5 Scheiben 3 Sekunden lang auf - nur sie zaehlt. Daneben oder eine dunkle Scheibe kostet 2 Strafsekunden."),
+                new Zeile(RennSatz.HANDBALKEN_KLAPP, 1L,
+                        Einsatz.von("titel", "Schiessstand").mit("zeit", "0:12,50").mit("tor", 4L)
+                                .mit("tore", 9L).mit("strafe", 2L),
+                        "&#edf1f30:12,50 &#6e7a82Schiessstand - Scheibe 4 von 9, nur die leuchtende zaehlt (Strafe 2 s)"),
+                new Zeile(RennSatz.HANDBALKEN_STRAFE, 1L, Einsatz.von("sekunden", 2L),
+                        "&#d9564dDaneben - 2 Strafsekunden"),
+                new Zeile(RennSatz.HANDBALKEN_IRRGARTEN, 1L,
+                        Einsatz.von("titel", "Heckenlabyrinth").mit("zeit", "0:42,10"),
+                        "&#edf1f30:42,10 &#6e7a82Heckenlabyrinth - finde den Weg zur Mitte"),
+                new Zeile(RennSatz.TAFEL_KOPF, 1L, Einsatz.von("titel", "Ringflug"),
+                        "&#c6a15bRingflug"),
+                new Zeile(RennSatz.TAFEL_WOCHE, 1L, Einsatz.keine(),
+                        "&#6e7a82Wochenbeste"),
+                new Zeile(RennSatz.TAFEL_ZEILE, 1L,
+                        Einsatz.von("platz", 1L).mit("name", "Anna").mit("zeit", "1:02,30"),
+                        "&#a5b4bf1. Anna - 1:02,30"),
+                new Zeile(RennSatz.TAFEL_LEER, 1L, Einsatz.keine(),
+                        "&#6e7a82Diese Woche noch niemand im Ziel"),
+                new Zeile(RennSatz.TAFEL_REKORD, 1L,
+                        Einsatz.von("name", "Anna").mit("zeit", "0:59,00"),
+                        "&#edf1f3Rekord: Anna - 0:59,00"),
+                new Zeile(RennSatz.TAFEL_KEIN_REKORD, 1L, Einsatz.keine(),
+                        "&#6e7a82Noch kein Rekord"),
+                new Zeile(WacheSatz.FRIEDEN_GESPERRT, 1L, Einsatz.keine(),
+                        "&#e3c57eHier im Stadtfrieden nicht moeglich"),
                 new Zeile(RennSatz.HANDBALKEN_ABSCHNITT, 1L, Einsatz.von("abschnitt", 2L),
                         "&#73bf96Abschnitt 2 erreicht!"),
                 new Zeile(RennSatz.ZIEL, 1L,

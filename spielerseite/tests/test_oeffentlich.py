@@ -688,3 +688,75 @@ def test_profil_zeigt_die_verfallene_eigene_stadt_mit_vermerk_und_ihr_grundstuec
     a = baue(quelle=bank)
     assert "Leerau" not in a.client.get("/staedte").text
     assert a.client.get("/staedte/31").status_code == 404
+
+
+# --- Bestzeiten der Rennen ---------------------------------------------------------------
+
+def _zeit(bank: Probenbank, strecke: str, kennung: str, ms: int, am: datetime | None = None):
+    bank.lege("rennen_bestzeit", {"strecke": strecke, "spieler": kennung, "zeit_ms": ms,
+                                  "gefahren_am": am or naiv(2026, 3, 1)})
+
+
+def test_bestzeiten_strecken_aus_den_daten_und_nach_zeit_nicht_nach_name():
+    bank = _bank(K1="Clara", K2="Berta", K3="Anton")
+    _zeit(bank, "koppel", K[1], 61500)
+    _zeit(bank, "koppel", K[2], 59000)
+    _zeit(bank, "koppel", K[3], 75000)
+    _zeit(bank, "turm", K[3], 20000)
+    a = baue(quelle=bank)
+    seite = a.client.get("/ranglisten?liste=bestzeiten&strecke=koppel").text
+    assert _zeilen(seite) == [["1", "Berta", "59,000 s"], ["2", "Clara", "1:01,500 Min."],
+                              ["3", "Anton", "1:15,000 Min."]]
+    assert "strecke=turm" in seite and "strecke=koppel" in seite
+    # ohne Angabe: die erste Strecke der Daten
+    assert _spalte(a.client.get("/ranglisten?liste=bestzeiten").text, 1) == ["Berta", "Clara", "Anton"]
+    assert _spalte(a.client.get("/ranglisten?liste=bestzeiten&strecke=turm").text, 1) == ["Anton"]
+
+
+def test_bestzeiten_gleichstand_wer_zuerst_fuhr_dann_kennung():
+    bank = _bank(K1="Clara", K2="Berta", K3="Anton")
+    _zeit(bank, "turm", K[3], 5000, naiv(2026, 3, 2))
+    _zeit(bank, "turm", K[1], 5000, naiv(2026, 3, 3))
+    _zeit(bank, "turm", K[2], 5000, naiv(2026, 3, 2))
+    a = baue(quelle=bank)
+    assert _spalte(a.client.get("/ranglisten?liste=bestzeiten&strecke=turm").text, 1) == \
+        ["Berta", "Anton", "Clara"]
+
+
+def test_bestzeiten_woche_ist_der_montag_in_ortszeit():
+    bank = _bank(K1="Clara", K2="Berta")
+    _zeit(bank, "turm", K[2], 1000)   # die Strecke steht in den Allzeit-Daten
+    for woche, kennung, ms in [(date(2026, 3, 9), K[1], 9000), (date(2026, 3, 2), K[2], 1000),
+                               (date(2026, 3, 9), K[2], 8000)]:
+        bank.lege("rennen_wochenzeit", {"woche": woche, "strecke": "turm", "spieler": kennung,
+                                        "zeit_ms": ms, "gefahren_am": naiv(2026, 3, 9)})
+    # Sonntag 15.03. 23:30 UTC ist in Berlin schon Montag der 16. - eine neue Woche
+    a = baue(quelle=bank, uhr=Uhr(datetime(2026, 3, 10, 14, 30, tzinfo=timezone.utc)))
+    url = "/ranglisten?liste=bestzeiten&strecke=turm&zeitraum=woche"
+    assert _zeilen(a.client.get(url).text) == [["1", "Berta", "8,000 s"], ["2", "Clara", "9,000 s"]]
+    neu = baue(quelle=bank, uhr=Uhr(datetime(2026, 3, 15, 23, 30, tzinfo=timezone.utc)))
+    assert _zeilen(neu.client.get(url).text) == []
+    aufruf = neu.quelle.gefragt(R.SQL_RENNEN_WOCHE)[-1]
+    assert aufruf[2]["woche"] == date(2026, 3, 16)
+
+
+@pytest.mark.parametrize("anfrage", ["&strecke=gibtsnicht", "&strecke=turm&zeitraum=jahr"])
+def test_bestzeiten_unbekannte_auswahl_ist_404_ohne_abfrage_der_zeiten(anfrage):
+    bank = _bank(K1="Clara")
+    _zeit(bank, "turm", K[1], 5000)
+    a = baue(quelle=bank)
+    assert a.client.get("/ranglisten?liste=bestzeiten" + anfrage).status_code == 404
+    assert not a.quelle.gefragt(R.SQL_RENNEN_ALLZEIT) and not a.quelle.gefragt(R.SQL_RENNEN_WOCHE)
+
+
+def test_bestzeiten_ohne_rennen_und_grenze():
+    a = baue()
+    antwort = a.client.get("/ranglisten?liste=bestzeiten")
+    assert antwort.status_code == 200 and "Noch ist keine Rennzeit" in antwort.text
+    bank = _bank()
+    for i in range(1, 6):
+        _zeit(bank, "turm", K[i], 1000 * i)
+    a = baue(quelle=bank, bestzeiten_plaetze=3)
+    assert len(_zeilen(a.client.get("/ranglisten?liste=bestzeiten&strecke=turm").text)) == 3
+    [aufruf] = a.quelle.gefragt(R.SQL_RENNEN_ALLZEIT)
+    assert aufruf[2]["grenze"] == aufruf[3] == 3

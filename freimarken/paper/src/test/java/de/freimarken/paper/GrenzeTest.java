@@ -372,6 +372,8 @@ class GrenzeTest {
             // Die Einrichtung der Stadt [11.11.2026]: EIN Handbalken, wenn eine Kiste
             // zubleibt, die niemandem gehoert.
             "Einrichtungswache.java",
+            // Der Stadtfrieden [06.12.2026]: EIN gedrosselter Handbalken fuer jede Sperre.
+            "Stadtfrieden.java",
             "SpielzeitBefehle.java", "Sprache.java", "WarpBefehle.java",
             // /weg [06.12.2026]: EINE Sendestelle fuer Liste, Ziel und aus - und die
             // Fuehrung meldet die Ankunft, ihre einzige Zeile (der Rest geht durch die Hand).
@@ -636,6 +638,7 @@ class GrenzeTest {
             // TruhenwacheTest.
             Map.entry("Truhenwache.java", 1),
             Map.entry("Einrichtungswache.java", 1),
+            Map.entry("Stadtfrieden.java", 1),
             Map.entry("SpielzeitBefehle.java", 4),
             Map.entry("Sprache.java", 3),
             // 7 seit Teil E3: der Satz, der eine Stadt ohne erfuellte Auflage
@@ -1234,7 +1237,8 @@ class GrenzeTest {
             "ANKUNFT_KEIN_SPAWNPUNKT -> SATZ",
             "ANKUNFT_ABENTEUER -> SATZ",
             "ANKUNFT_HEIMGEHOLT -> SATZ",
-            "PORTAL_KEIN_AUSGANG -> SATZ");
+            "PORTAL_KEIN_AUSGANG -> SATZ",
+            "FRIEDEN_GESPERRT -> HANDBALKEN");
 
     /**
      * Welche Art JEDE Konstante von {@code BundSatz} traegt - in
@@ -6593,7 +6597,10 @@ class GrenzeTest {
                 Map.entry("RennBefehle",
                         "rennen()>ARGUMENT; rennen()>ARGUMENT>ABBRECHEN; "
                                 + "rennen()>ARGUMENT>ANMELDEN; rennen()>ARGUMENT>BESTZEITEN; "
-                                + "rennen()>ARGUMENT>START; rennen()>ARGUMENT>ZURUECKSETZEN; "
+                                + "rennen()>ARGUMENT>NOCHMAL; "
+                                + "rennen()>ARGUMENT>START; rennen()>ARGUMENT>STOP; "
+                                + "rennen()>ARGUMENT>ZURUECK; "
+                                + "rennen()>ARGUMENT>ZURUECKSETZEN; "
                                 + "rennen()>ARGUMENT>ZURUECKSETZEN>\"spieler\"; "
                                 + "streckenargument()>\"strecke\""),
                 Map.entry("HandelBefehle",
@@ -7978,7 +7985,8 @@ class GrenzeTest {
         assertEquals(List.of("Aufwaermzeit.beiSchaden", "Feuerwerkwache.beimSchaden",
                         "Leihgaben.beimPferdeschaden",
                         "Messwache.beimSchlagen", "Rennleitung.beimSchaden",
-                        "Schutzwache.beimWesenSchaden"),
+                        "Schutzwache.beimWesenSchaden", "Stadtfrieden.beimSchaden",
+                        "Stadtfrieden.beimWesenSchaden"),
                 gefunden.stream().sorted().toList(),
                 "die Zuhoerer auf EntityDamageEvent und seine Unterklassen");
     }

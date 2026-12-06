@@ -51,11 +51,20 @@ final class RennBefehle {
 
     static final String ABBRECHEN = "abbrechen";
 
+    /** Dasselbe wie {@link #ABBRECHEN}, der kurze Name [06.12.2026]. */
+    static final String STOP = "stop";
+
     static final String BESTZEITEN = "bestzeiten";
 
     static final String ANMELDEN = "anmelden";
 
     static final String ZURUECKSETZEN = "zuruecksetzen";
+
+    /** Nach dem Ziel: dieselbe Strecke noch einmal [06.12.2026]. */
+    static final String NOCHMAL = "nochmal";
+
+    /** Nach dem Ziel: zurueck an den Start der Strecke [06.12.2026]. */
+    static final String ZURUECK = "zurueck";
 
     /** So viele Zeilen hat die Bestenliste. */
     static final int PLAETZE_IM_CHAT = 10;
@@ -113,12 +122,22 @@ final class RennBefehle {
                 .then(Commands.literal(ABBRECHEN)
                         .executes(z -> antworte(z, () -> brecheAb(
                                 z.getSource().getExecutor()))))
+                // Derselbe Abbruch, der kurze Name - kein zweiter Weg, nur ein zweites Wort.
+                .then(Commands.literal(STOP)
+                        .executes(z -> antworte(z, () -> brecheAb(
+                                z.getSource().getExecutor()))))
                 .then(Commands.literal(BESTZEITEN)
                         .executes(z -> antworte(z, () -> satz(RennSatz.BESTZEITEN_WER,
                                 Einsatz.keine())))
                         .then(streckenargument()
                                 .executes(z -> antworte(z, () -> bestzeiten(
                                         z.getSource().getExecutor(), strecke(z))))))
+                .then(Commands.literal(NOCHMAL)
+                        .executes(z -> antworte(z, () -> rueckweg(
+                                z.getSource().getExecutor(), true))))
+                .then(Commands.literal(ZURUECK)
+                        .executes(z -> antworte(z, () -> rueckweg(
+                                z.getSource().getExecutor(), false))))
                 .then(Commands.literal(ANMELDEN)
                         .executes(z -> antworte(z, () -> meldeAn(
                                 z.getSource().getExecutor()))))
@@ -196,6 +215,14 @@ final class RennBefehle {
             return satz(RennSatz.NUR_SPIELER, Einsatz.keine());
         }
         return leitung.starte(spieler, name);
+    }
+
+    /** {@code /rennen nochmal} oder {@code /rennen zurueck} - die Grenzen prueft die Leitung. */
+    List<Component> rueckweg(Entity wer, boolean nochmal) {
+        if (!(wer instanceof Player spieler)) {
+            return satz(RennSatz.NUR_SPIELER, Einsatz.keine());
+        }
+        return nochmal ? leitung.nochmal(spieler) : leitung.zumStart(spieler);
     }
 
     private List<Component> brecheAb(Entity wer) {

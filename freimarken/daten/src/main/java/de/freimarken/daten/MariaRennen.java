@@ -187,6 +187,25 @@ public final class MariaRennen implements Rennablage {
     }
 
     @Override
+    public List<Zeitzeile> wochenbeste(String strecke, LocalDate woche, int hoechstens) {
+        Rennablage.pruefePflicht(woche);
+        String name = name(strecke);
+        if (hoechstens <= 0) {
+            return List.of();
+        }
+        try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(
+                "SELECT spieler, strecke, zeit_ms, gefahren_am FROM rennen_wochenzeit"
+                        + " WHERE woche = ? AND strecke = ?" + ORDNUNG + " LIMIT ?")) {
+            anfrage.setObject(1, woche);
+            anfrage.setString(2, name);
+            anfrage.setInt(3, hoechstens);
+            return liste(anfrage);
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Wochenzeiten nicht lesbar: " + name, fehler);
+        }
+    }
+
+    @Override
     public boolean merkeErstesZiel(UUID spieler, String strecke, Instant jetzt) {
         Rennablage.pruefePflicht(spieler, jetzt);
         String name = name(strecke);

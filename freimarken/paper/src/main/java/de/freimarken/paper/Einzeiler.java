@@ -108,6 +108,10 @@ final class Einzeiler {
             // Knopf des Fensters, und beides nimmt EIN Component. Der TEXT steht
             // ausdruecklich nicht hier - er darf und soll mehrzeilig sein.
             RegelnSatz.KNOPF, RegelnSatz.KOPF,
+            // Die Bestenlisten-Tafeln [06.12.2026]: jede Zeile der Tafel ist EIN Component.
+            RennSatz.RUECKWEG_NOCHMAL, RennSatz.RUECKWEG_ZURUECK,
+            RennSatz.TAFEL_KEIN_REKORD, RennSatz.TAFEL_KOPF, RennSatz.TAFEL_LEER,
+            RennSatz.TAFEL_REKORD, RennSatz.TAFEL_WOCHE, RennSatz.TAFEL_ZEILE,
             ShopSatz.SHOP_ABGEBAUT, ShopSatz.SHOP_ANGELEGT, ShopSatz.SHOP_ANGELEGT_BUND,
             ShopSatz.SHOP_FREIGABEN_KOPF, ShopSatz.SHOP_FREIGABEN_LEER,
             ShopSatz.SHOP_FREIGABEN_ZEILE, ShopSatz.SHOP_LISTE_KOPF,

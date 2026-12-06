@@ -121,6 +121,8 @@ class Einstellungen(BaseSettings):
     zwischenspeicher_hoechstens: int = Field(default=2000, gt=0)
     # Plätze je Rangliste (Plan 12b.6).
     ranglisten_plaetze: int = Field(default=50, gt=0)
+    # Plaetze je Bestzeiten-Liste einer Rennstrecke (Wochenbeste und Allzeit).
+    bestzeiten_plaetze: int = Field(default=10, gt=0)
     # Höchstens so viele Zeilen zeigen Städteverzeichnis, Bannliste, Teamliste und die
     # Listen einer Stadt; was darüber hinausgeht, meldet die Seite als gekürzt.
     listen_hoechstens: int = Field(default=500, gt=0)

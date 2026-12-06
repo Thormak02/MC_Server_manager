@@ -334,6 +334,12 @@ public final class Rennbuch {
         return ablage.fahrer(strecke.schluessel());
     }
 
+    /** Die Besten dieser Woche, der Beste zuerst - wirft, wenn die Ablage wirft. */
+    public List<Rennablage.Zeitzeile> wochenbeste(Rennstrecke strecke, Instant jetzt,
+                                                  int hoechstens) {
+        return ablage.wochenbeste(strecke.schluessel(), wocheVon(jetzt), hoechstens);
+    }
+
     /** Der bisher Beste dieser Woche - wirft, wenn die Ablage wirft. */
     public Optional<Rennablage.Zeitzeile> wochenbester(Rennstrecke strecke, Instant jetzt) {
         return ablage.wochenbester(strecke.schluessel(), wocheVon(jetzt));

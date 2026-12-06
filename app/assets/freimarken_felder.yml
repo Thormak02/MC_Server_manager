@@ -209,6 +209,11 @@ nicht-im-dashboard:
     data/freimarken/datenbank.properties ab. In eine Weboberflaeche gehoeren sie nicht:
     Ein Kennwort, das eine Seite anzeigen kann, ist ein Kennwort, das in einem
     Browserverlauf, einem Bildschirmfoto und einem Protokoll landet.
+  frieden: >-
+    Der Stadtfrieden in Altfurt: Welten, erlaubte Klicks, Ursachenlisten und
+    Spielregeln. Das sind Listen und eine Tabelle von Spielregelnamen, keine Einzelwerte,
+    und alles wird nur beim Start gelesen. Geaendert wird die Datei im Dateieditor;
+    eine Dashboard-Seite dafuer ist noch nicht gebaut.
 
 # Welcher Geldwert welchen Schluessel unter wirtschaft.sprung-bestaetigt braucht.
 #

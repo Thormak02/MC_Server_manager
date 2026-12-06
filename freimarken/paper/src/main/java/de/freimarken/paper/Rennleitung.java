@@ -128,6 +128,14 @@ final class Rennleitung implements Listener {
         void anLand(Player fahrer, World welt, Rennstrecke strecke,
                     java.util.function.BooleanSupplier nochFrei);
 
+        /**
+         * Wo man am Start einer Strecke sicher steht - fuer {@code /rennen nochmal} und
+         * {@code /rennen zurueck} [06.12.2026]. Dieselbe Suche wie beim Anlandsetzen.
+         */
+        default Location startplatz(World welt, Rennstrecke strecke) {
+            return Werft.amStart(welt, strecke.start());
+        }
+
         /** Die echte Werft. */
         static Werft ueberBukkit(org.bukkit.plugin.Plugin plugin) {
             return new Werft() {
@@ -253,7 +261,9 @@ final class Rennleitung implements Listener {
 
     /** Die Klaenge - nur fuer den Fahrer. */
     enum Klang {
-        TOR, ZIEL, ABSTURZ, COUNTDOWN, LOS, TREFFER
+        TOR, ZIEL, ABSTURZ, COUNTDOWN, LOS, TREFFER,
+        /** Ringflug: ein F-Schub oder ein Schubring [06.12.2026]. */
+        SCHUB
     }
 
     /** Warum eine Fahrt endet, ohne im Ziel zu sein. */
@@ -298,7 +308,27 @@ final class Rennleitung implements Listener {
          * Ziel gilt, der Ringflug setzt dann nicht selbst noch ab.
          */
         boolean fremderTeleport;
+        /** Klappscheiben: die noch offenen Scheiben, die leuchtende (-1 keine), bis wann. */
+        java.util.BitSet offen;
+        int licht = -1;
+        long lichtBisMs;
+        /** Klappscheiben: die Strafzeit bisher - sie zaehlt zur Zeit. */
+        long strafeMs;
         int abschnitt;
+        /** Ringflug: die uebrigen F-Schuebe dieses Laufs [06.12.2026]. */
+        int schuebe;
+        /**
+         * Ringflug: die F-Schuebe beim Passieren des Ringes, dessen Ruecksetzpunkt gerade gilt
+         * - eine Landung gibt sie zurueck [06.12.2026]. Absichtlich abstuerzen bringt keinen
+         * Schub, ein Absturz kostet keinen.
+         */
+        int schuebeAmPunkt;
+        /**
+         * Ringflug: nach einer Landung zurueckgesetzt - im naechsten Takt beginnt der
+         * Gleitflug neu, mit einem Anfangsschub in diese Richtung (Grad wie Minecraft).
+         */
+        boolean neuGleiten;
+        float neuBlick;
         Component hinweis;
         long hinweisBisMs;
 
@@ -351,6 +381,8 @@ final class Rennleitung implements Listener {
     private final Map<UUID, Fahrt> fahrten = new HashMap<>();
     private final Map<UUID, UUID> bootZuFahrer = new HashMap<>();
     private final Map<UUID, Long> hingewiesen = new HashMap<>();
+    /** Der Rueckweg nach dem Ziel je Spieler [06.12.2026] - fluechtig, weg beim Abmelden. */
+    private final Map<UUID, Rueckweg> rueckwege = new HashMap<>();
     private Regattalauf regatta;
 
     /**
@@ -360,6 +392,10 @@ final class Rennleitung implements Listener {
      */
     private String erledigt;
     private Runnable stoppe;
+    /** Wie der Schiessstand zaehlt - ohne Konfiguration wie bisher: jede Scheibe zaehlt. */
+    private Schiessregel schiessregel = Schiessregel.OHNE_KLAPP;
+    /** Wer nach einem Zieleinlauf Bescheid will - die Bestenlisten-Tafeln. */
+    private java.util.function.Consumer<Rennstrecke> nachZiel = strecke -> { };
 
     /**
      * @param welt       die Welt der Strecken - darf {@code null} sein, dann startet nichts
@@ -411,6 +447,19 @@ final class Rennleitung implements Listener {
         this.zufall = zufall;
         this.protokoll = protokoll;
         this.leihgaben = leihgaben;
+    }
+
+    /** Stellt die Regel des Schiessstands (rennen.schiessen) - beim Start. */
+    void stelleSchiessregel(Schiessregel regel) {
+        if (regel == null) {
+            throw new IllegalArgumentException("Eine Schiessregel ist keine Lucke");
+        }
+        this.schiessregel = regel;
+    }
+
+    /** Wer nach jedem eingetragenen Zieleinlauf Bescheid bekommt - die Tafeln. */
+    void nachZiel(java.util.function.Consumer<Rennstrecke> horcher) {
+        this.nachZiel = horcher == null ? strecke -> { } : horcher;
     }
 
     /** Ob es ueberhaupt eine Strecke gibt - sonst braucht sich niemand anzumelden. */
@@ -496,6 +545,8 @@ final class Rennleitung implements Listener {
             fahrt.lauf = Rennlauf.zeitfahren(strecke);
             fahrt.abschnitt = fahrt.lauf.abschnitt();
         }
+        fahrt.schuebe = buch.werte().flug().schuebe();
+        fahrt.schuebeAmPunkt = fahrt.schuebe;
         fahrten.put(fahrt.spieler, fahrt);
         if (strecke.art() == Rennstrecke.Art.FLUG) {
             leihgaben.gibElytra(wer);
@@ -503,6 +554,14 @@ final class Rennleitung implements Listener {
             leihgaben.gibBogen(wer);
         }
         starteTakt();
+        if (strecke.art() == Rennstrecke.Art.LAUF && strecke.anzahlTore() == 0) {
+            return satz(RennSatz.BEREIT_IRRGARTEN, titel);
+        }
+        if (strecke.art() == Rennstrecke.Art.SCHIESSEN && schiessregel.klapp()) {
+            return satz(RennSatz.BEREIT_KLAPP, titel.mit("tore", strecke.anzahlTore())
+                    .mit("fenster", sekunden(schiessregel.fensterMs()))
+                    .mit("strafe", sekunden(schiessregel.strafeMs())));
+        }
         RennSatz bereit = switch (strecke.art()) {
             case BOOT -> RennSatz.BEREIT_BOOT;
             case LAUF -> RennSatz.BEREIT_LAUF;
@@ -510,7 +569,8 @@ final class Rennleitung implements Listener {
             case FLUG -> RennSatz.BEREIT_FLUG;
             case SCHIESSEN -> RennSatz.BEREIT_SCHIESSEN;
         };
-        return satz(bereit, titel.mit("tore", strecke.anzahlTore()));
+        return satz(bereit, titel.mit("tore", strecke.anzahlTore())
+                .mit("schuebe", (long) fahrt.schuebe));
     }
 
     /** Der erste Liegeplatz, an dem weder eine Fahrt noch ein fremdes Boot liegt - oder -1. */
@@ -712,7 +772,7 @@ final class Rennleitung implements Listener {
             return;
         }
         if (fahrt.strecke.art() == Rennstrecke.Art.FLUG && fahrt.lauf != null) {
-            fliege(fahrt, wer, ereignis.getFrom(), zu);
+            fliege(fahrt, wer, ereignis, zu);
             return;
         }
         if (fahrt.strecke.art() != Rennstrecke.Art.LAUF || fahrt.lauf == null) {
@@ -745,8 +805,16 @@ final class Rennleitung implements Listener {
      * Dreizack nicht. ERST der Schritt (er kann das Ziel sein), DANN die Landung: Wer nach
      * dem Start auf dem Boden oder im Wasser ist, ausserhalb von Start und Ziel, ist
      * gelandet. Der freie Fall vor dem Aufspannen der Elytra ist keine Landung.
+     *
+     * <p>Seit dem 06.12.2026 ist eine Landung bei {@code rennen.flug.landung: zurueck} kein
+     * Ende mehr: zurueck zum Ruecksetzpunkt des letzten Ringes, der einen traegt, und weiter
+     * gleiten - siehe {@link #setzeFliegerZurueck}.
      */
-    private void fliege(Fahrt fahrt, Player wer, Location von, Location zu) {
+    private void fliege(Fahrt fahrt, Player wer, PlayerMoveEvent ereignis, Location zu) {
+        Location von = ereignis.getFrom();
+        // Wie beim Lauf: Ein Merker der letzten Ruecksetzung gilt nur bis zum naechsten
+        // Schritt - sonst schluckte er spaeter einen fremden Teleport (Enderperle).
+        fahrt.ruecksetzung = false;
         if (wer.isFlying()) {
             brecheAb(fahrt, Abbruch.FLIEGEN);
             return;
@@ -761,7 +829,139 @@ final class Rennleitung implements Listener {
         }
         if (gelandet(fahrt.strecke, wer.isGliding(), amBoden(wer, zu), wer.isInWater(),
                 zu.getBlockX(), zu.getBlockY(), zu.getBlockZ())) {
-            brecheAb(fahrt, Abbruch.GELANDET);
+            if (buch.werte().flug().landung() == Rennwerte.Landung.ABBRUCH) {
+                brecheAb(fahrt, Abbruch.GELANDET);
+                return;
+            }
+            Location ziel = setzeFliegerZurueck(fahrt, wer);
+            fahrt.ruecksetzung = true;
+            ereignis.setTo(ziel);
+        }
+    }
+
+    /**
+     * Eine Landung im Ringflug bei {@code landung: zurueck} [06.12.2026]. Mit einem
+     * Ruecksetzpunkt: dorthin (freie Luft), die Zeit laeuft weiter, die F-Schuebe wie beim
+     * Passieren seines Ringes ({@link #merkeSchuebe}), und im naechsten Takt beginnt der
+     * Gleitflug neu ({@link #gleiteWeiter}). Vor dem ersten Punkt: zurueck an den
+     * Ort des Starts, der Lauf beginnt von vorn (die Zeit ab dem Verlassen des Starts, die
+     * Schuebe wieder voll) - wer am Absprung landet, hat noch nichts geschafft.
+     *
+     * <p>Fallhoehe 0 und keine Geschwindigkeit - auch wenn der Stadtfrieden allen Schaden
+     * abfaengt, verlaesst sich der Ringflug nicht darauf.
+     *
+     * @return wohin der Schritt umgesetzt wird
+     */
+    private Location setzeFliegerZurueck(Fahrt fahrt, Player wer) {
+        Optional<Rennstrecke.Punkt> punkt = fahrt.lauf.zurueck();
+        Location ziel;
+        if (punkt.isPresent()) {
+            Rennstrecke.Punkt p = punkt.get();
+            ziel = new Location(welt, p.x() + 0.5, p.y(), p.z() + 0.5, p.blick(), 0f);
+            // Die Schuebe wie beim Passieren dieses Ringes - siehe merkeSchuebe.
+            fahrt.schuebe = fahrt.schuebeAmPunkt;
+            fahrt.neuGleiten = true;
+            fahrt.neuBlick = p.blick();
+            zeigeHinweis(fahrt, RennSatz.HANDBALKEN_FLUG_ZURUECK, Einsatz.von("schuebe",
+                    (long) fahrt.schuebe));
+        } else {
+            ziel = fahrt.rueckpunkt.clone();
+            fahrt.lauf = Rennlauf.zeitfahren(fahrt.strecke);
+            fahrt.abschnitt = fahrt.lauf.abschnitt();
+            fahrt.schuebe = buch.werte().flug().schuebe();
+            fahrt.schuebeAmPunkt = fahrt.schuebe;
+            fahrt.neuGleiten = false;
+            zeigeHinweis(fahrt, RennSatz.HANDBALKEN_FLUG_NEU, Einsatz.keine());
+        }
+        wer.setFallDistance(0f);
+        wer.setVelocity(new org.bukkit.util.Vector());
+        klinge(wer, Klang.ABSTURZ);
+        return ziel;
+    }
+
+    /**
+     * Im Takt nach einer Ruecksetzung: Gleitflug an und ein Anfangsschub nach vorn - in die
+     * Blickrichtung des Ruecksetzpunktes, leicht abwaerts.
+     */
+    private void gleiteWeiter(Fahrt fahrt, Player wer) {
+        fahrt.neuGleiten = false;
+        wer.setFallDistance(0f);
+        wer.setGliding(true);
+        double bogen = Math.toRadians(fahrt.neuBlick);
+        wer.setVelocity(new org.bukkit.util.Vector(-Math.sin(bogen), -0.1, Math.cos(bogen))
+                .multiply(ANFANGSSCHUB));
+    }
+
+    /** So schnell geht es nach einer Ruecksetzung los - Bloecke je Tick. */
+    static final double ANFANGSSCHUB = 0.8;
+
+    /**
+     * Ein Aufwind im Takt: Wer darin gleitet, wird nach oben gedrueckt - je Takt die Haelfte
+     * der Staerke dazu, hoechstens bis zur Staerke. Paketweit fuer die Probe.
+     *
+     * @return die neue Steiggeschwindigkeit
+     */
+    static double hebe(double steigen, double staerke) {
+        if (steigen >= staerke) {
+            return steigen;
+        }
+        return Math.min(staerke, steigen + staerke * 0.5);
+    }
+
+    /** Der Aufwind, in dem der Flieger gerade gleitet - und die Wolken, die er sieht. */
+    private void aufwind(Fahrt fahrt, Player wer) {
+        if (fahrt.strecke.aufwinde().isEmpty()) {
+            return;
+        }
+        Location hier = wer.getLocation();
+        zeigeAufwinde(fahrt.strecke, wer, hier, zufall);
+        if (!wer.isGliding()) {
+            return;
+        }
+        Optional<Rennstrecke.Aufwind> zone = fahrt.strecke.aufwindAn(hier.getBlockX(),
+                hier.getBlockY(), hier.getBlockZ());
+        if (zone.isEmpty()) {
+            return;
+        }
+        double staerke = zone.get().staerke() > 0.0 ? zone.get().staerke()
+                : buch.werte().flug().aufwindStaerke();
+        org.bukkit.util.Vector tempo = wer.getVelocity();
+        double neu = hebe(tempo.getY(), staerke);
+        if (neu != tempo.getY()) {
+            wer.setVelocity(tempo.setY(neu));
+        }
+    }
+
+    /** So weit sieht ein Flieger die Wolken eines Aufwinds - Bloecke. */
+    static final double AUFWIND_SICHT = 96.0;
+
+    /** So viele Wolkenteilchen je Aufwind und Takt. */
+    static final int AUFWIND_TEILCHEN = 6;
+
+    /**
+     * Die Wolken der Aufwinde in Sichtweite - nur fuer diesen Flieger. Faengt alles: Ohne
+     * Server gibt es keine Partikel, und Wolken halten keinen Flug auf.
+     */
+    private static void zeigeAufwinde(Rennstrecke strecke, Player wer, Location hier,
+                                      java.util.Random zufall) {
+        try {
+            for (Rennstrecke.Aufwind aufwind : strecke.aufwinde()) {
+                de.freimarken.kern.Quader q = aufwind.bereich();
+                double dx = q.mitteX() - hier.getX();
+                double dz = q.mitteZ() - hier.getZ();
+                if (dx * dx + dz * dz > AUFWIND_SICHT * AUFWIND_SICHT) {
+                    continue;
+                }
+                for (int teil = 0; teil < AUFWIND_TEILCHEN; teil++) {
+                    double x = q.vonX() + zufall.nextDouble() * (q.bisX() - q.vonX() + 1);
+                    double y = q.vonY() + zufall.nextDouble() * (q.bisY() - q.vonY() + 1);
+                    double z = q.vonZ() + zufall.nextDouble() * (q.bisZ() - q.vonZ() + 1);
+                    wer.spawnParticle(org.bukkit.Particle.CLOUD, x, y, z, 0, 0.0, 0.25, 0.0,
+                            1.0);
+                }
+            }
+        } catch (RuntimeException | LinkageError ohneServer) {
+            // Keine Wolken - der Aufwind wirkt trotzdem.
         }
     }
 
@@ -873,14 +1073,21 @@ final class Rennleitung implements Listener {
     }
 
     private void schritt(Fahrt fahrt, Player wer, Location von, Location zu) {
+        int vorher = fahrt.lauf.naechstesTor();
         Rennlauf.Ereignis ereignis = fahrt.lauf.schritt(von.getX(), von.getY(), von.getZ(),
                 zu.getX(), zu.getY(), zu.getZ(), millis.getAsLong());
+        if (fahrt.strecke.art() == Rennstrecke.Art.FLUG) {
+            merkeSchuebe(fahrt, vorher, fahrt.lauf.naechstesTor());
+        }
         switch (ereignis) {
             case NICHTS, GESTARTET -> {
                 // Der Handbalken zeigt es im naechsten Schlag.
             }
             case TOR -> {
                 klinge(wer, Klang.TOR);
+                if (fahrt.strecke.art() == Rennstrecke.Art.FLUG) {
+                    schubring(fahrt, wer, vorher, fahrt.lauf.naechstesTor());
+                }
                 if (fahrt.strecke.art() == Rennstrecke.Art.LAUF
                         && fahrt.lauf.abschnitt() != fahrt.abschnitt) {
                     fahrt.abschnitt = fahrt.lauf.abschnitt();
@@ -892,9 +1099,80 @@ final class Rennleitung implements Listener {
         }
     }
 
+    /**
+     * Ringflug: Traegt einer der gerade passierten Ringe einen Ruecksetzpunkt, gilt ab jetzt
+     * seiner - dieselbe Zuordnung wie {@link Rennlauf#zurueck()}. Dann merkt sich die Fahrt
+     * die F-Schuebe dieses Moments; eine Landung gibt sie zurueck ({@link #setzeFliegerZurueck}).
+     * Ein Ring ohne Punkt aendert nichts - der Ruecksetzpunkt bleibt der alte.
+     */
+    private static void merkeSchuebe(Fahrt fahrt, int von, int bis) {
+        for (int nummer = von; nummer < bis && nummer < fahrt.strecke.tore().size(); nummer++) {
+            if (fahrt.strecke.tore().get(nummer).zurueck().isPresent()) {
+                fahrt.schuebeAmPunkt = fahrt.schuebe;
+                return;
+            }
+        }
+    }
+
+    /**
+     * Die Schubringe unter den gerade durchflogenen Ringen [06.12.2026]: Der staerkste
+     * zaehlt - die Geschwindigkeit mal seinen Faktor, in Blickrichtung, mindestens ein Block
+     * je Tick vor dem Faktor und hoechstens {@link Rennwerte.Flug#SCHUB_BIS}.
+     */
+    private void schubring(Fahrt fahrt, Player wer, int von, int bis) {
+        double faktor = 0.0;
+        for (int nummer = von; nummer < bis && nummer < fahrt.strecke.tore().size(); nummer++) {
+            faktor = Math.max(faktor, fahrt.strecke.tore().get(nummer).schub());
+        }
+        if (faktor <= 0.0) {
+            return;
+        }
+        double tempo = Math.min(Rennwerte.Flug.SCHUB_BIS,
+                Math.max(1.0, wer.getVelocity().length()) * faktor);
+        wer.setVelocity(wer.getLocation().getDirection().multiply(tempo));
+        klinge(wer, Klang.SCHUB);
+    }
+
+    /**
+     * Die F-Taste (Haende tauschen) im Gleitflug des Ringflugs [06.12.2026]: statt des
+     * Tauschs ein Schub wie von einer Rakete - {@code rennen.flug.schub-staerke} in
+     * Blickrichtung, hoechstens {@code rennen.flug.schuebe} Mal je Lauf. Echte Raketen bleiben
+     * gesperrt ({@link #beimRaketenschub}).
+     *
+     * <p><b>Die EINE Stelle der F-Regel.</b> {@link Leihgaben#beimTausch} sperrt nur einen
+     * Tausch, an dem eine Leihgabe in einer HAND beteiligt ist; die Leih-Elytra sitzt im
+     * Brustplatz, dort gilt sie also nicht. {@code ignoreCancelled = false}: Eine fruehere
+     * Absage (Leihgaben, Stadtfrieden) darf den Schub nicht schlucken - abgesagt wird der
+     * Tausch hier ohnehin. Am Boden oder ausserhalb eines Ringflugs bleibt der Tausch, wie er
+     * ist.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = false)
+    public void beimTausch(org.bukkit.event.player.PlayerSwapHandItemsEvent ereignis) {
+        Player wer = ereignis.getPlayer();
+        Fahrt fahrt = fahrten.get(wer.getUniqueId());
+        if (fahrt == null || fahrt.strecke.art() != Rennstrecke.Art.FLUG || fahrt.lauf == null
+                || !wer.isGliding()) {
+            return;
+        }
+        ereignis.setCancelled(true);
+        if (fahrt.lauf.phase() == Rennlauf.Phase.ZIEL) {
+            return;
+        }
+        if (fahrt.schuebe <= 0) {
+            zeigeHinweis(fahrt, RennSatz.HANDBALKEN_SCHUB_LEER, Einsatz.keine());
+            return;
+        }
+        fahrt.schuebe--;
+        wer.setVelocity(wer.getLocation().getDirection()
+                .multiply(buch.werte().flug().schubStaerke()));
+        klinge(wer, Klang.SCHUB);
+        zeigeHinweis(fahrt, RennSatz.HANDBALKEN_SCHUB, Einsatz.von("schuebe",
+                (long) fahrt.schuebe));
+    }
+
     /** Im Ziel: austragen, Boot weg, eintragen und melden. */
     private void imZiel(Fahrt fahrt, Player wer) {
-        long zeit = fahrt.lauf.zeit(millis.getAsLong());
+        long zeit = fahrt.lauf.zeit(millis.getAsLong()) + fahrt.strafeMs;
         trageAus(fahrt);
         bringeAnLand(fahrt);
         if (fahrt.regatta && regatta != null && regatta.starter.contains(fahrt.spieler)) {
@@ -902,9 +1180,89 @@ final class Rennleitung implements Listener {
             regatta.zeiten.put(fahrt.spieler, zeit);
         }
         Rennbuch.Zieleinlauf einlauf = buch.ziel(fahrt.spieler, fahrt.strecke, zeit);
+        if (einlauf.bescheid() == Rennbuch.Bescheid.EINGETRAGEN) {
+            try {
+                nachZiel.accept(fahrt.strecke);
+            } catch (RuntimeException fehler) {
+                protokoll.warning("Rennen: Tafel nach dem Ziel nicht erneuert - " + fehler);
+            }
+        }
         protokolliere(wer.getName(), einlauf);
         klinge(wer, Klang.ZIEL);
         sende(wer, zielzeilen(einlauf));
+        if (!fahrt.regatta) {
+            // Der Rueckweg [06.12.2026]: [Nochmal] und [Zurueck] - fuer DIESE Strecke und
+            // eine Weile (rennen.rueckweg-minuten), nie als freier Teleport.
+            rueckwege.put(fahrt.spieler, new Rueckweg(fahrt.strecke.schluessel(),
+                    millis.getAsLong()));
+            sende(wer, List.of(rueckwegZeile()));
+        }
+    }
+
+    /** Die Strecke, die ein Spieler zuletzt beendet hat, und wann. */
+    private record Rueckweg(String strecke, long imZielMs) {
+    }
+
+    /** Die Zeile mit den zwei Klicktexten - die Befehle stehen hier, nie in der Sprachdatei. */
+    Component rueckwegZeile() {
+        return Component.text("  ")
+                .append(sprache.eineZeile(RennSatz.RUECKWEG_NOCHMAL, Einsatz.keine())
+                        .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(
+                                "/" + RennBefehle.ARGUMENT + " " + RennBefehle.NOCHMAL)))
+                .append(Component.text(" "))
+                .append(sprache.eineZeile(RennSatz.RUECKWEG_ZURUECK, Einsatz.keine())
+                        .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(
+                                "/" + RennBefehle.ARGUMENT + " " + RennBefehle.ZURUECK)));
+    }
+
+    /** Die Strecke des Rueckwegs - oder {@code null}, wenn keiner (mehr) gilt. */
+    private Rennstrecke rueckweg(Player wer) {
+        Rueckweg weg = rueckwege.get(wer.getUniqueId());
+        if (weg == null || welt == null || !welt.equals(wer.getWorld())
+                || millis.getAsLong() - weg.imZielMs() > buch.werte().rueckweg().toMillis()) {
+            return null;
+        }
+        return buch.verzeichnis().mitNamen(weg.strecke());
+    }
+
+    /**
+     * {@code /rennen nochmal}: dieselbe Strecke noch einmal - wer nicht im Start steht, kommt
+     * erst dorthin. Nur fuer die zuletzt beendete Strecke, nur in ihrer Welt und nur eine
+     * Weile nach dem Ziel.
+     */
+    List<Component> nochmal(Player wer) {
+        Rennstrecke strecke = rueckweg(wer);
+        if (strecke == null) {
+            return satz(RennSatz.RUECKWEG_KEINER, Einsatz.keine());
+        }
+        Fahrt laufende = fahrten.get(wer.getUniqueId());
+        if (laufende != null) {
+            return satz(RennSatz.SCHON_UNTERWEGS, Einsatz.von("titel",
+                    laufende.strecke.titel()));
+        }
+        Location ort = wer.getLocation();
+        if (!strecke.imStart(ort.getBlockX(), ort.getBlockY(), ort.getBlockZ())) {
+            wer.setFallDistance(0f);
+            wer.teleport(werft.startplatz(welt, strecke));
+        }
+        return starte(wer, strecke);
+    }
+
+    /** {@code /rennen zurueck}: an den Start der zuletzt beendeten Strecke - dieselben Grenzen. */
+    List<Component> zumStart(Player wer) {
+        Rennstrecke strecke = rueckweg(wer);
+        if (strecke == null) {
+            return satz(RennSatz.RUECKWEG_KEINER, Einsatz.keine());
+        }
+        Fahrt laufende = fahrten.get(wer.getUniqueId());
+        if (laufende != null) {
+            return satz(RennSatz.SCHON_UNTERWEGS, Einsatz.von("titel",
+                    laufende.strecke.titel()));
+        }
+        wer.setFallDistance(0f);
+        wer.teleport(werft.startplatz(welt, strecke));
+        return satz(RennSatz.RUECKWEG_DA, Einsatz.von("titel", strecke.titel())
+                .mit("name", strecke.schluessel()));
     }
 
     /** Was ein Spieler im Ziel liest - paketweit sichtbar fuer die Probe. */
@@ -1010,6 +1368,7 @@ final class Rennleitung implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimAbmelden(PlayerQuitEvent ereignis) {
         hingewiesen.remove(ereignis.getPlayer().getUniqueId());
+        rueckwege.remove(ereignis.getPlayer().getUniqueId());
         Fahrt fahrt = fahrten.get(ereignis.getPlayer().getUniqueId());
         if (fahrt != null) {
             beende(fahrt, Abbruch.STILL);
@@ -1123,7 +1482,7 @@ final class Rennleitung implements Listener {
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void beimTreffer(org.bukkit.event.entity.ProjectileHitEvent ereignis) {
         Block block = ereignis.getHitBlock();
-        if (block == null || !(ereignis.getEntity().getShooter() instanceof Player wer)
+        if (!(ereignis.getEntity().getShooter() instanceof Player wer)
                 || !Leihgaben.istLeihgabe(ereignis.getEntity())) {
             return;
         }
@@ -1133,7 +1492,17 @@ final class Rennleitung implements Listener {
                 || !fahrt.pfeile.contains(ereignis.getEntity())) {
             return;
         }
+        if (block == null) {
+            // Ein Wesen getroffen statt einer Scheibe - bei den Klappscheiben ein Fehlschuss.
+            fehlschuss(wer.getUniqueId());
+            return;
+        }
+        int vorher = fahrt.lauf.toreGeschafft();
         treffer(wer.getUniqueId(), block.getX(), block.getY(), block.getZ());
+        if (fahrt.lauf.toreGeschafft() == vorher) {
+            // Kein zaehlender Treffer - kein Funke.
+            return;
+        }
         if (fahrten.containsKey(wer.getUniqueId())) {
             try {
                 wer.spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER,
@@ -1155,13 +1524,108 @@ final class Rennleitung implements Listener {
             return;
         }
         int scheibe = fahrt.strecke.scheibeAn(x, y, z);
-        switch (fahrt.lauf.treffer(scheibe, millis.getAsLong())) {
-            case TOR -> klinge(wer, Klang.TREFFER);
+        long jetzt = millis.getAsLong();
+        if (schiessregel.klapp() && fahrt.strecke.art() == Rennstrecke.Art.SCHIESSEN) {
+            // Klappscheiben: nur die leuchtende zaehlt; eine dunkle oder daneben kostet.
+            if (scheibe < 0 || scheibe != fahrt.licht || jetzt >= fahrt.lichtBisMs) {
+                strafe(fahrt, wer);
+                return;
+            }
+        }
+        switch (fahrt.lauf.treffer(scheibe, jetzt)) {
+            case TOR -> {
+                klinge(wer, Klang.TREFFER);
+                if (fahrt.offen != null) {
+                    fahrt.offen.clear(scheibe);
+                    waehleLicht(fahrt, jetzt);
+                }
+            }
             case ZIEL -> imZiel(fahrt, wer);
             default -> {
                 // Keine Scheibe oder schon getroffen.
             }
         }
+    }
+
+    /** Ein Pfeil ohne Block (ein Wesen getroffen) - paketweit sichtbar fuer die Probe. */
+    void fehlschuss(UUID schuetze) {
+        Fahrt fahrt = fahrten.get(schuetze);
+        Player wer = spieler.apply(schuetze);
+        if (fahrt == null || fahrt.lauf == null || wer == null || !schiessregel.klapp()
+                || fahrt.strecke.art() != Rennstrecke.Art.SCHIESSEN) {
+            return;
+        }
+        strafe(fahrt, wer);
+    }
+
+    /** Klappscheiben: die Strafzeit dazu und ein Hinweis im Handbalken. */
+    private void strafe(Fahrt fahrt, Player wer) {
+        if (fahrt.lauf.phase() != Rennlauf.Phase.LAEUFT) {
+            return;
+        }
+        fahrt.strafeMs += schiessregel.strafeMs();
+        zeigeHinweis(fahrt, RennSatz.HANDBALKEN_STRAFE,
+                Einsatz.von("sekunden", sekunden(schiessregel.strafeMs())));
+    }
+
+    /**
+     * Klappscheiben: eine zufaellige noch offene Scheibe leuchtet auf - moeglichst nicht
+     * dieselbe wie eben. Paketweit sichtbar ueber {@link #licht(UUID)}.
+     */
+    private void waehleLicht(Fahrt fahrt, long jetzt) {
+        int offene = fahrt.offen.cardinality();
+        if (offene == 0) {
+            fahrt.licht = -1;
+            return;
+        }
+        int ausser = offene > 1 && fahrt.licht >= 0 && fahrt.offen.get(fahrt.licht)
+                ? fahrt.licht : -1;
+        int wahl = zufall.nextInt(ausser < 0 ? offene : offene - 1);
+        int scheibe = fahrt.offen.nextSetBit(0);
+        while (true) {
+            if (scheibe != ausser) {
+                if (wahl == 0) {
+                    break;
+                }
+                wahl--;
+            }
+            scheibe = fahrt.offen.nextSetBit(scheibe + 1);
+        }
+        fahrt.licht = scheibe;
+        fahrt.lichtBisMs = jetzt + schiessregel.fensterMs();
+    }
+
+    /** Die leuchtende Klappscheibe dieses Schuetzen - -1 keine. Fuer die Probe. */
+    int licht(UUID schuetze) {
+        Fahrt fahrt = fahrten.get(schuetze);
+        return fahrt == null ? -1 : fahrt.licht;
+    }
+
+    /** Klappscheiben im Takt: abgelaufenes Fenster weiterschalten, die Scheibe leuchten. */
+    private void leuchte(Fahrt fahrt, Player wer, long jetzt) {
+        if (fahrt.offen == null || fahrt.lauf.phase() != Rennlauf.Phase.LAEUFT) {
+            return;
+        }
+        if (fahrt.licht < 0 || jetzt >= fahrt.lichtBisMs) {
+            waehleLicht(fahrt, jetzt);
+        }
+        if (fahrt.licht < 0) {
+            return;
+        }
+        de.freimarken.kern.Quader bereich = fahrt.strecke.tore().get(fahrt.licht).bereich();
+        try {
+            // Nur der Schuetze sieht das Leuchten - kein Wesen, nichts aufzuraeumen.
+            wer.spawnParticle(org.bukkit.Particle.END_ROD, new Location(welt,
+                    bereich.vonX() + 0.5, bereich.vonY() + 0.5, bereich.vonZ() + 0.5),
+                    4, 0.35, 0.35, 0.35, 0.0);
+        } catch (RuntimeException fehler) {
+            // Ein Funke, der nicht spruehen will, haelt keinen Durchgang auf.
+        }
+    }
+
+    /** Millisekunden als ganze Sekunden fuer eine Meldung. */
+    private static long sekunden(long ms) {
+        return (ms + 999L) / 1_000L;
     }
 
     /** Kein Fallschaden waehrend eines Laufs - wer faellt, kommt zum Kontrollpunkt. */
@@ -1333,6 +1797,13 @@ final class Rennleitung implements Listener {
             brecheAb(fahrt, Abbruch.GELANDET);
             return;
         }
+        if (fahrt.strecke.art() == Rennstrecke.Art.FLUG) {
+            // Nach einer Ruecksetzung gleitet er im naechsten Takt weiter; dann der Aufwind.
+            if (fahrt.neuGleiten) {
+                gleiteWeiter(fahrt, wer);
+            }
+            aufwind(fahrt, wer);
+        }
         if (fahrt.strecke.art() == Rennstrecke.Art.PFERD && fahrt.boot != null) {
             // Ein Reiter schickt keine eigenen Schritte - der Zeitgeber fragt das Pferd.
             Location hier = fahrt.boot.getLocation();
@@ -1343,6 +1814,9 @@ final class Rennleitung implements Listener {
                 }
             }
             fahrt.zuletzt = hier;
+        }
+        if (fahrt.offen != null) {
+            leuchte(fahrt, wer, jetzt);
         }
         if (fahrt.hinweis != null && jetzt < fahrt.hinweisBisMs) {
             zeige(wer, fahrt.hinweis);
@@ -1366,6 +1840,11 @@ final class Rennleitung implements Listener {
             return;
         }
         fahrt.lauf = Rennlauf.schiessen(fahrt.strecke, jetzt);
+        if (schiessregel.klapp()) {
+            fahrt.offen = new java.util.BitSet(fahrt.strecke.anzahlTore());
+            fahrt.offen.set(0, fahrt.strecke.anzahlTore());
+            waehleLicht(fahrt, jetzt);
+        }
         zeigeHinweis(fahrt, RennSatz.REGATTA_LOS, Einsatz.keine());
         klinge(wer, Klang.LOS);
     }
@@ -1383,12 +1862,20 @@ final class Rennleitung implements Listener {
         if (lauf.phase() == Rennlauf.Phase.BEREIT) {
             return sprache.eineZeile(RennSatz.HANDBALKEN_BEREIT, titel);
         }
-        Einsatz werte = titel.mit("zeit", Rennzeit.text(lauf.zeit(jetzt)))
+        Einsatz werte = titel.mit("zeit", Rennzeit.text(lauf.zeit(jetzt) + fahrt.strafeMs))
                 .mit("tor", lauf.toreGeschafft()).mit("tore", fahrt.strecke.anzahlTore());
+        if (fahrt.strecke.art() == Rennstrecke.Art.LAUF && fahrt.strecke.anzahlTore() == 0) {
+            return sprache.eineZeile(RennSatz.HANDBALKEN_IRRGARTEN, werte);
+        }
+        if (fahrt.offen != null) {
+            return sprache.eineZeile(RennSatz.HANDBALKEN_KLAPP,
+                    werte.mit("strafe", sekunden(fahrt.strafeMs)));
+        }
         return switch (fahrt.strecke.art()) {
             case LAUF -> sprache.eineZeile(RennSatz.HANDBALKEN_LAUF,
                     werte.mit("abschnitt", lauf.abschnitt()));
-            case FLUG -> sprache.eineZeile(RennSatz.HANDBALKEN_FLUG, werte);
+            case FLUG -> sprache.eineZeile(RennSatz.HANDBALKEN_FLUG,
+                    werte.mit("schuebe", (long) fahrt.schuebe));
             case SCHIESSEN -> sprache.eineZeile(RennSatz.HANDBALKEN_SCHIESSEN, werte);
             case BOOT, PFERD -> sprache.eineZeile(RennSatz.HANDBALKEN_BOOT, werte);
         };
@@ -1703,6 +2190,7 @@ final class Rennleitung implements Listener {
             case COUNTDOWN -> wer.playSound(bei, Sound.BLOCK_NOTE_BLOCK_HAT, 1.0f, 1.0f);
             case LOS -> wer.playSound(bei, Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 1.4f);
             case TREFFER -> wer.playSound(bei, Sound.BLOCK_NOTE_BLOCK_CHIME, 1.0f, 1.5f);
+            case SCHUB -> wer.playSound(bei, Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0f, 1.0f);
         }
     }
 

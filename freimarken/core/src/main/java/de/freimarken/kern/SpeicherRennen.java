@@ -114,6 +114,16 @@ public final class SpeicherRennen implements Rennablage {
     }
 
     @Override
+    public synchronized List<Zeitzeile> wochenbeste(String strecke, LocalDate woche,
+                                                    int hoechstens) {
+        Rennablage.pruefePflicht(woche);
+        List<Zeitzeile> alle = new ArrayList<>(wochen.getOrDefault(woche, Map.of())
+                .getOrDefault(name(strecke), Map.of()).values());
+        alle.sort(ORDNUNG);
+        return List.copyOf(alle.subList(0, Math.min(Math.max(hoechstens, 0), alle.size())));
+    }
+
+    @Override
     public synchronized boolean merkeErstesZiel(UUID spieler, String strecke, Instant jetzt) {
         Rennablage.pruefePflicht(spieler, jetzt);
         return ersteZiele.add(spieler + "|" + name(strecke));

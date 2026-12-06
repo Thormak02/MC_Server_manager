@@ -383,7 +383,14 @@ enum WacheSatz implements Satz {
      * demselben Schwanz und zwei verschiedenen Anfaengen bleiben zwei - der Betreiber
      * darf sie auseinanderentwickeln, und keine Probe haelt sie mehr gleich.
      */
-    PORTAL_KEIN_AUSGANG("wache.portal.kein-ausgang", Art.SATZ);
+    PORTAL_KEIN_AUSGANG("wache.portal.kein-ausgang", Art.SATZ),
+
+    /**
+     * Im Stadtfrieden gesperrt [06.12.2026] - ein Klick, ein Wurf, ein Wegwerfen in einer
+     * Friedenswelt ({@code frieden.welten}). Gedrosselt wie der Bauschutz: hoechstens
+     * einer je Spieler und zwei Sekunden.
+     */
+    FRIEDEN_GESPERRT("wache.frieden.gesperrt", Art.HANDBALKEN);
 
     private final String pfad;
     private final Art art;

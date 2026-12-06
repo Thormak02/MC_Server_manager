@@ -135,19 +135,28 @@ public final class Rennlauf {
      * letzten der des letzten. 0 bei einer Bootsstrecke.
      */
     public int abschnitt() {
+        if (strecke.tore().isEmpty()) {
+            // Ein Lauf ohne Tor (das Labyrinth) hat keinen Abschnitt.
+            return 0;
+        }
         int index = Math.min(naechstesTor, strecke.tore().size() - 1);
         return strecke.tore().get(index).abschnitt();
     }
 
     /**
-     * Wohin ein Absturz fuehrt - der Punkt des zuletzt erreichten Tores. Leer heisst: noch
-     * vor dem ersten Tor, also an den Start.
+     * Wohin ein Absturz (oder im Ringflug eine Landung) fuehrt - der Punkt des zuletzt
+     * erreichten Tores, das einen traegt. Beim Lauf hat jedes Tor einen; beim Ringflug
+     * duerfen Ringe ohne sein, dann gilt der eines frueheren. Leer heisst: noch vor dem
+     * ersten Punkt, also an den Start.
      */
     public Optional<Rennstrecke.Punkt> zurueck() {
-        if (naechstesTor == 0) {
-            return Optional.empty();
+        for (int nummer = naechstesTor - 1; nummer >= 0; nummer--) {
+            Optional<Rennstrecke.Punkt> punkt = strecke.tore().get(nummer).zurueck();
+            if (punkt.isPresent()) {
+                return punkt;
+            }
         }
-        return strecke.tore().get(naechstesTor - 1).zurueck();
+        return Optional.empty();
     }
 
     /** Die gelaufene Zeit in Millisekunden - 0, solange der Lauf bereit steht. */

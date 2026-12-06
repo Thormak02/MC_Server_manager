@@ -26,8 +26,8 @@
    {
     "name": "Irrgarten",
     "punkt": [
-     211,
-     107
+     190,
+     115
     ],
     "text": "Heckenlabyrinth mit einem Platz in der Mitte."
    },
@@ -126,6 +126,14 @@
      32
     ],
     "text": "Vor dem Osttor."
+   },
+   {
+    "name": "Garnison",
+    "punkt": [
+     -246,
+     -64
+    ],
+    "text": "Kleine Garnison mit Wachhaus, Mannschaftsbaracke, Zeughaus, Stallung und Exerzierplatz; daneben der Schießstand."
    }
   ]
  },
@@ -872,8 +880,8 @@
    "art": "rennen",
    "name": "Pferderennen auf der Koppel",
    "punkt": [
-    225,
-    -147
+    227,
+    -167
    ],
    "text": "Eine Runde auf der Koppel mit geliehenem Pferd, acht Fahnentore. /rennen start koppel"
   },
@@ -885,7 +893,7 @@
     108,
     -84
    ],
-   "text": "Gleitflug mit geliehener Elytra von der Plattform am Wolkenturm durch neun Ringe zur Landewiese. /rennen start ringflug"
+   "text": "Himmelsrunde mit geliehener Elytra vom Sprungbrett am Wolkenturm: 3 Etappen, 18 Ringe im Bogen über die Stadt mit Kirchturm, Markt und Hafen, dann die Förde entlang, über Irrgarten, Weiler Osterfeld und den Fluss zur Landewiese. Aufwind über Rauchfeuern, orange Schubringe und Raketenschub mit F. Wer landet, startet die Etappe neu. /rennen start ringflug"
   },
   {
    "id": "rennen_schiessstand",
@@ -896,6 +904,16 @@
     -16
    ],
    "text": "Neun Zielscheiben gegen die Uhr, Bogen wird geliehen. /rennen start schiessstand"
+  },
+  {
+   "id": "rennen_irrgarten",
+   "art": "rennen",
+   "name": "Irrgarten",
+   "punkt": [
+    168,
+    115
+   ],
+   "text": "Jump and Run in drei Abschnitten. /rennen start irrgarten"
   }
  ]
 }

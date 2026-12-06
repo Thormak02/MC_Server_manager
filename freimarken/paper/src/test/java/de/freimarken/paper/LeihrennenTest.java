@@ -144,7 +144,8 @@ class LeihrennenTest {
 
     static Rennstrecke ringflug() {
         return new Rennstrecke("ringflug", Rennstrecke.Art.FLUG, "Ringflug", FLUG_START,
-                List.of(), List.of(Rennstrecke.Tor.boot(new Quader(20, -25, 0, 20, -20, 5))),
+                List.of(), List.of(Rennstrecke.Tor.flug(new Quader(20, -25, 0, 20, -20, 5),
+                        new Rennstrecke.Punkt(20, -22, 2, 270f), 1, 1.5)),
                 new Quader(100, -60, 0, 110, -58, 10), OptionalInt.empty());
     }
 
@@ -201,6 +202,9 @@ class LeihrennenTest {
         boolean amBoden;
         boolean imFahrzeug;
         boolean tot;
+        boolean gleitet;
+        org.bukkit.util.Vector tempo = new org.bukkit.util.Vector();
+        final List<org.bukkit.util.Vector> geschoben = new ArrayList<>();
         final Spielerprobe probe;
 
         Flieger(World welt, int nummer, Location start) {
@@ -208,7 +212,17 @@ class LeihrennenTest {
             wo[0] = welt;
             Map<String, Function<Object[], Object>> antworten = new HashMap<>();
             antworten.put("isFlying", w -> false);
-            antworten.put("isGliding", w -> false);
+            antworten.put("isGliding", w -> gleitet);
+            antworten.put("setGliding", w -> {
+                gleitet = (Boolean) w[0];
+                return null;
+            });
+            antworten.put("getVelocity", w -> tempo.clone());
+            antworten.put("setVelocity", w -> {
+                tempo = ((org.bukkit.util.Vector) w[0]).clone();
+                geschoben.add(tempo.clone());
+                return null;
+            });
             antworten.put("isRiptiding", w -> false);
             antworten.put("isInWater", w -> false);
             antworten.put("isClimbing", w -> false);
@@ -746,5 +760,179 @@ class LeihrennenTest {
                         new Wesenprobe.Probestapel(Material.CROSSBOW), EquipmentSlot.HAND);
         zustellen(eigenesLaden, a.leihgaben);
         assertFalse(eigenesLaden.isCancelled(), "eigene Pfeile laedt jeder");
+    }
+
+    // --- Ringflug mit Etappen [06.12.2026] ------------------------------------------------
+
+    /** Ein Schritt, wie der Server ihn meldet - am Ende steht der Flieger am Ziel des Schrittes. */
+    private static org.bukkit.event.player.PlayerMoveEvent schritt(Aufbau a, Flieger f,
+            double x, double y, double z) {
+        Location von = f.ort[0].clone();
+        Location zu = new Location(a.welt, x, y, z);
+        org.bukkit.event.player.PlayerMoveEvent ereignis =
+                new org.bukkit.event.player.PlayerMoveEvent(f.spieler(), von, zu);
+        zustellen(ereignis, a.leitung);
+        f.ort[0] = ereignis.getTo().clone();
+        return ereignis;
+    }
+
+    @Test
+    @DisplayName("Ringflug: Landung nach dem Ring - zurueck an seinen Punkt, Fallhoehe 0, im"
+            + " naechsten Takt gleitet er weiter; die Zeit laeuft")
+    void landungSetztZurueck() {
+        Aufbau a = new Aufbau();
+        Flieger f = a.flieger(1, 2.5, -19, 2.5);
+        a.leitung.starte(f.spieler(), "ringflug");
+        f.gleitet = true;
+        a.millis.set(1_000L);
+        schritt(a, f, 10.5, -21, 2.5);
+        a.millis.set(2_000L);
+        schritt(a, f, 25.5, -22, 2.5);
+        assertFalse(f.geschoben.isEmpty(), "der Schubring hat geschoben");
+        f.gleitet = false;
+        f.amBoden = true;
+        a.millis.set(3_000L);
+        org.bukkit.event.player.PlayerMoveEvent landung = schritt(a, f, 40.5, -59, 2.5);
+        assertTrue(a.leitung.faehrt(f.kennung()), "eine Landung ist kein Ende mehr");
+        assertEquals(20.5, landung.getTo().getX(), 1e-9);
+        assertEquals(-22.0, landung.getTo().getY(), 1e-9);
+        assertTrue(f.fallhoehe.contains(0f), "ohne Fallhoehe");
+        // Der Server meldet unseren Teleport - er bricht nichts ab.
+        zustellen(new PlayerTeleportEvent(f.spieler(), new Location(a.welt, 40.5, -59, 2.5),
+                landung.getTo().clone()), a.leitung);
+        assertTrue(a.leitung.faehrt(f.kennung()));
+        f.amBoden = false;
+        a.leitung.schlag();
+        assertTrue(f.gleitet, "im naechsten Takt gleitet er wieder");
+        assertTrue(f.tempo.getX() > 0.5, "mit einem Anfangsschub nach Osten (Blick 270)");
+        assertTrue(Sprachprobe.nurText(a.leitung.handbalken(f.kennung(), 4_000L))
+                .contains("Ring 1 von 1"), "der Ring bleibt geschafft: "
+                + Sprachprobe.nurText(a.leitung.handbalken(f.kennung(), 4_000L)));
+    }
+
+    @Test
+    @DisplayName("Ringflug: Landung vor dem ersten Punkt - zurueck an den Start, der Lauf"
+            + " beginnt neu")
+    void landungVorDemErstenRing() {
+        Aufbau a = new Aufbau();
+        Flieger f = a.flieger(1, 2.5, -19, 2.5);
+        a.leitung.starte(f.spieler(), "ringflug");
+        schritt(a, f, 10.5, -30, 2.5);
+        f.amBoden = true;
+        org.bukkit.event.player.PlayerMoveEvent landung = schritt(a, f, 12.5, -59, 2.5);
+        assertTrue(a.leitung.faehrt(f.kennung()));
+        assertEquals(2.5, landung.getTo().getX(), 1e-9, "an den Ort des Starts");
+        assertEquals(-19.0, landung.getTo().getY(), 1e-9);
+    }
+
+    /** Die F-Taste - im Gleitflug ein Schub. */
+    private static void drueckeF(Aufbau a, Flieger f) {
+        zustellen(new org.bukkit.event.player.PlayerSwapHandItemsEvent(f.spieler(), null, null),
+                a.leihgaben, a.leitung);
+    }
+
+    private static String balken(Aufbau a, Flieger f, long jetzt) {
+        return Sprachprobe.nurText(a.leitung.handbalken(f.kennung(), jetzt));
+    }
+
+    @Test
+    @DisplayName("Ringflug: eine Landung gibt die F-Schuebe zurueck, die seit dem Ring verbraucht"
+            + " sind - so viele wie beim Passieren, nicht mehr [06.12.2026]")
+    void landungGibtSchuebeZurueck() {
+        int voll = Rennwerte.Flug.VORGABE.schuebe();
+        Aufbau a = new Aufbau();
+        Flieger f = a.flieger(1, 2.5, -19, 2.5);
+        a.leitung.starte(f.spieler(), "ringflug");
+        f.gleitet = true;
+        a.millis.set(1_000L);
+        schritt(a, f, 10.5, -21, 2.5);
+        drueckeF(a, f);
+        a.millis.set(2_000L);
+        // Der Ring mit Ruecksetzpunkt - jetzt hat er einen Schub weniger als voll.
+        schritt(a, f, 25.5, -22, 2.5);
+        for (int schub = 1; schub < voll; schub++) {
+            drueckeF(a, f);
+        }
+        assertTrue(balken(a, f, 2_500L).contains("F-Schub: 0"), balken(a, f, 2_500L));
+        f.gleitet = false;
+        f.amBoden = true;
+        a.millis.set(3_000L);
+        schritt(a, f, 40.5, -59, 2.5);
+        assertTrue(a.leitung.faehrt(f.kennung()));
+        assertTrue(balken(a, f, 3_000L).contains("F-Schub: " + (voll - 1)),
+                "die Schuebe wie am Ring: " + balken(a, f, 3_000L));
+
+        // Noch einmal abstuerzen, ohne zu schieben: kein Gewinn.
+        f.amBoden = false;
+        a.leitung.schlag();
+        assertTrue(f.gleitet);
+        f.gleitet = false;
+        f.amBoden = true;
+        a.millis.set(4_000L);
+        schritt(a, f, 40.5, -59, 2.5);
+        assertTrue(balken(a, f, 4_000L).contains("F-Schub: " + (voll - 1)),
+                balken(a, f, 4_000L));
+
+        // Und genau so viele lassen sich wieder verbrauchen.
+        f.amBoden = false;
+        a.leitung.schlag();
+        int vorher = f.geschoben.size();
+        for (int schub = 0; schub < voll; schub++) {
+            drueckeF(a, f);
+        }
+        assertEquals(voll - 1, f.geschoben.size() - vorher, "nur die vom Ring");
+    }
+
+    @Test
+    @DisplayName("Ringflug: Landung vor dem ersten Punkt - die F-Schuebe sind wieder voll")
+    void landungVorDemErstenRingFuelltSchuebe() {
+        int voll = Rennwerte.Flug.VORGABE.schuebe();
+        Aufbau a = new Aufbau();
+        Flieger f = a.flieger(1, 2.5, -19, 2.5);
+        a.leitung.starte(f.spieler(), "ringflug");
+        f.gleitet = true;
+        schritt(a, f, 10.5, -30, 2.5);
+        drueckeF(a, f);
+        drueckeF(a, f);
+        assertTrue(balken(a, f, 0L).contains("F-Schub: " + (voll - 2)), balken(a, f, 0L));
+        f.gleitet = false;
+        f.amBoden = true;
+        schritt(a, f, 12.5, -59, 2.5);
+        f.amBoden = false;
+        f.gleitet = true;
+        schritt(a, f, 10.5, -21, 2.5);
+        assertTrue(balken(a, f, 0L).contains("F-Schub: " + voll), balken(a, f, 0L));
+    }
+
+    @Test
+    @DisplayName("Ringflug: F im Gleitflug ist ein Schub statt eines Tauschs - begrenzt; am"
+            + " Boden bleibt F ein Tausch")
+    void schubMitF() {
+        Aufbau a = new Aufbau();
+        Flieger f = a.inDerLuft(1);
+        org.bukkit.event.player.PlayerSwapHandItemsEvent amBoden =
+                new org.bukkit.event.player.PlayerSwapHandItemsEvent(f.spieler(), null, null);
+        zustellen(amBoden, a.leihgaben, a.leitung);
+        assertFalse(amBoden.isCancelled(), "ohne Gleitflug ein gewoehnlicher Tausch");
+        f.gleitet = true;
+        for (int schub = 0; schub < 4; schub++) {
+            org.bukkit.event.player.PlayerSwapHandItemsEvent taste =
+                    new org.bukkit.event.player.PlayerSwapHandItemsEvent(f.spieler(), null,
+                            null);
+            zustellen(taste, a.leihgaben, a.leitung);
+            assertTrue(taste.isCancelled(), "kein Tausch im Gleitflug");
+        }
+        assertEquals(Rennwerte.Flug.VORGABE.schuebe(), f.geschoben.size(),
+                "nur so viele Schuebe, wie die Konfig erlaubt");
+        assertEquals(Rennwerte.Flug.VORGABE.schubStaerke(), f.geschoben.getFirst().length(),
+                1e-9);
+    }
+
+    @Test
+    @DisplayName("Ringflug: Aufwind hebt je Takt um die halbe Staerke, nie ueber sie hinaus")
+    void aufwindHebt() {
+        assertEquals(-0.2, Rennleitung.hebe(-0.5, 0.6), 1e-9);
+        assertEquals(0.6, Rennleitung.hebe(0.5, 0.6), 1e-9);
+        assertEquals(0.9, Rennleitung.hebe(0.9, 0.6), 1e-9, "schneller bleibt schneller");
     }
 }

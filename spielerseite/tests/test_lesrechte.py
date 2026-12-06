@@ -117,7 +117,7 @@ def test_jeder_lesesatz_wird_zerlegt():
     saetze = _saetze()
     # Gegen die NAMEN und gegen die ZAHL - eine Tafel, die nichts sieht, wäre sonst grün.
     assert set(saetze) == ERWARTETE_SQL
-    assert len(saetze) == 37
+    assert len(saetze) == 40
     gestalten = {"JOIN": 0, "Unterabfrage": 0, "mehrere Tabellen": 0}
     for satz in saetze.values():
         z = zerlege(satz)
@@ -177,7 +177,7 @@ def test_kein_satz_nennt_eine_gesperrte_spalte_oder_tabelle():
         gelesen += 1
         treffer += [name + ": " + w for w in sorted(woerter & verboten)]
     assert treffer == []
-    assert gelesen == 37
+    assert gelesen == 40
 
 
 # --- die Datei selbst ---------------------------------------------------------------------

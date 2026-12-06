@@ -37,7 +37,8 @@ ERWARTETE_SQL = {
     "ueberblick.SQL_SPIELER_ZAHL", "ueberblick.SQL_FREISTAEDTE_ZAHL",
     "ranglisten.SQL_RANG_SPIELZEIT", "ranglisten.SQL_RANG_SPIELZEIT_GESAMT",
     "ranglisten.SQL_RANG_VERMOEGEN", "ranglisten.SQL_RANG_WOLKEN",
-    "ranglisten.SQL_RANG_STAEDTE",
+    "ranglisten.SQL_RANG_STAEDTE", "ranglisten.SQL_RENNEN_STRECKEN",
+    "ranglisten.SQL_RENNEN_ALLZEIT", "ranglisten.SQL_RENNEN_WOCHE",
     "staedte.SQL_STAEDTE", "staedte.SQL_STADT", "staedte.SQL_STADT_BUERGER",
     "staedte.SQL_STADT_ANGEBOTE",
     "aushang.SQL_BANNLISTE", "aushang.SQL_TEAM",
@@ -428,7 +429,7 @@ def test_jeder_aufruf_nennt_eine_konstante():
     # 16: shop.unter_fassung_bestellt (g3-F1, "gilt nicht mehr" nur nach einer Bestellung).
     # frage_eigen 18, schreibe_eigen 13: Widerruf und Kündigung (vertrag.py), Impressum.
     # frage 30: dazu kamen die acht Sätze von Kalender, Chronik und Wirtschaftsbericht.
-    assert befund.gezaehlt == {"frage": 30, "frage_eigen": 18, "schreibe_eigen": 13}
+    assert befund.gezaehlt == {"frage": 33, "frage_eigen": 18, "schreibe_eigen": 13}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
     assert befund.weitergereicht == 12
     assert befund.durchreicher == ["zwischenspeicher.py:frage",

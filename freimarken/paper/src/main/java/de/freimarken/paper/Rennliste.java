@@ -65,6 +65,12 @@ final class Rennliste {
     /** Das geliehene Pferd der Pferderennen - tempo, sprung, leben. */
     static final String PFAD_PFERD = PFAD + ".pferd";
 
+    /** Die Technik des Ringflugs - Schuebe, Aufwind, Landung [06.12.2026]. */
+    static final String PFAD_FLUG = PFAD + ".flug";
+
+    /** Wie lange nach dem Ziel [Nochmal] und [Zurueck] gelten [06.12.2026]. */
+    static final String PFAD_RUECKWEG = PFAD + ".rueckweg-minuten";
+
     /** Die Welt, wenn die Zeile fehlt - Altfurt, wie in der ausgelieferten Datei. */
     static final String VORGABE_WELT = "altfurt";
 
@@ -187,7 +193,56 @@ final class Rennliste {
                 limit = Duration.ofMinutes(minuten);
             }
         }
-        return new Rennwerte(jeArt, Map.of(), limit, pferd(wurzel, klagen, bericht));
+        Duration rueckweg = Rennwerte.VORGABE_RUECKWEG;
+        Long rueckMinuten = Wirtschaftsliste.ganzeZahl(wurzel, PFAD_RUECKWEG,
+                Rennwerte.VORGABE_RUECKWEG.toMinutes(), klagen, bericht);
+        if (rueckMinuten != null) {
+            if (rueckMinuten < Rennwerte.KUERZESTER_RUECKWEG.toMinutes()
+                    || rueckMinuten > Rennwerte.LAENGSTER_RUECKWEG.toMinutes()) {
+                klagen.add(PFAD_RUECKWEG + " ist " + rueckMinuten + " - erlaubt sind "
+                        + Rennwerte.KUERZESTER_RUECKWEG.toMinutes() + " bis "
+                        + Rennwerte.LAENGSTER_RUECKWEG.toMinutes() + " Minuten. Es gilt "
+                        + Rennwerte.VORGABE_RUECKWEG.toMinutes() + ".");
+            } else {
+                rueckweg = Duration.ofMinutes(rueckMinuten);
+            }
+        }
+        return new Rennwerte(jeArt, Map.of(), limit, pferd(wurzel, klagen, bericht),
+                flug(wurzel, klagen, bericht), rueckweg);
+    }
+
+    /** Die Technik des Ringflugs: {@code rennen.flug} [06.12.2026]. */
+    private static Rennwerte.Flug flug(ConfigurationSection wurzel, List<String> klagen,
+            List<String> bericht) {
+        Rennwerte.Flug vorgabe = Rennwerte.Flug.VORGABE;
+        if (!wurzel.contains(PFAD_FLUG, true)) {
+            bericht.add(Wirtschaftsliste.fehltText(PFAD_FLUG, "schuebe " + vorgabe.schuebe()
+                    + ", schub-staerke " + vorgabe.schubStaerke() + ", aufwind-staerke "
+                    + vorgabe.aufwindStaerke() + ", landung " + vorgabe.landung().schluessel()));
+            return vorgabe;
+        }
+        double schuebe = kommazahl(wurzel, PFAD_FLUG + ".schuebe", vorgabe.schuebe(), 0,
+                Rennwerte.Flug.SCHUEBE_BIS, klagen);
+        double schub = kommazahl(wurzel, PFAD_FLUG + ".schub-staerke", vorgabe.schubStaerke(),
+                Rennwerte.Flug.SCHUB_VON, Rennwerte.Flug.SCHUB_BIS, klagen);
+        double aufwind = kommazahl(wurzel, PFAD_FLUG + ".aufwind-staerke",
+                vorgabe.aufwindStaerke(), Rennwerte.Flug.AUFWIND_VON,
+                Rennwerte.Flug.AUFWIND_BIS, klagen);
+        Rennwerte.Landung landung = vorgabe.landung();
+        String rohLandung = wurzel.getString(PFAD_FLUG + ".landung");
+        if (rohLandung == null) {
+            klagen.add(PFAD_FLUG + ".landung fehlt - es gilt " + landung.schluessel() + ".");
+        } else {
+            Optional<Rennwerte.Landung> gelesen = Rennwerte.Landung.ausSchluessel(
+                    rohLandung.trim().toLowerCase(java.util.Locale.ROOT));
+            if (gelesen.isPresent()) {
+                landung = gelesen.get();
+            } else {
+                klagen.add(PFAD_FLUG + ".landung ist " + rohLandung + " - erlaubt sind"
+                        + " zurueck und abbruch. Es gilt " + landung.schluessel() + ".");
+            }
+        }
+        return new Rennwerte.Flug((int) Math.round(schuebe), schub, aufwind, landung);
     }
 
     /** Das geliehene Pferd: {@code rennen.pferd} mit tempo, sprung und leben. */
@@ -661,7 +716,7 @@ final class Rennliste {
         Rennstrecke strecke;
         try {
             strecke = new Rennstrecke(name, art.get(), zeilen.getString("titel"), start, boote,
-                    tore, ziel, absturz, ausstieg);
+                    tore, ziel, absturz, ausstieg, aufwinde(zeilen, art.get(), pfad, klagen));
         } catch (IllegalArgumentException fehler) {
             klagen.add(pfad + ": " + fehler.getMessage() + " Uebersprungen.");
             return null;
@@ -697,8 +752,11 @@ final class Rennliste {
         if (bereich == null) {
             return null;
         }
+        if (art == Rennstrecke.Art.FLUG) {
+            return ring(zeilen, bereich, pfad, klagen);
+        }
         if (art != Rennstrecke.Art.LAUF) {
-            // Ruecksetzpunkt und Abschnitt gibt es nur beim Lauf.
+            // Ruecksetzpunkt und Abschnitt gibt es nur bei Lauf und Ringflug.
             return Rennstrecke.Tor.boot(bereich);
         }
         Rennstrecke.Punkt zurueck = punkt(zeilen.get("zurueck"), pfad + ".zurueck", klagen);
@@ -712,6 +770,108 @@ final class Rennliste {
             return null;
         }
         return Rennstrecke.Tor.lauf(bereich, zurueck, nummer);
+    }
+
+    /**
+     * Ein Ring des Ringflugs {@code { von, bis, zurueck, abschnitt, schub }} [06.12.2026].
+     * Nur von und bis sind Pflicht: Ein Ring ohne zurueck nimmt den eines frueheren, und
+     * eine kaputte Zusatzzeile kostet nur diese Zeile - nie die ganze Strecke.
+     */
+    private static Rennstrecke.Tor ring(Map<?, ?> zeilen, Quader bereich, String pfad,
+            List<String> klagen) {
+        Rennstrecke.Punkt zurueck = null;
+        if (zeilen.get("zurueck") != null) {
+            List<String> fehler = new ArrayList<>();
+            zurueck = punkt(zeilen.get("zurueck"), pfad + ".zurueck", fehler);
+            if (zurueck == null) {
+                klagen.add(pfad + ".zurueck ist " + Wirtschaftsliste.wieGetippt(
+                        zeilen.get("zurueck")) + " - erwartet wird [x, y, z, blick]. Der Ring"
+                        + " hat keinen eigenen Ruecksetzpunkt.");
+            }
+        }
+        int abschnitt = 0;
+        Object rohAbschnitt = zeilen.get("abschnitt");
+        if (rohAbschnitt != null) {
+            if (rohAbschnitt instanceof Integer nummer && nummer >= 0
+                    && nummer <= Rennstrecke.HOECHSTER_ABSCHNITT) {
+                abschnitt = nummer;
+            } else {
+                klagen.add(pfad + ".abschnitt ist " + Wirtschaftsliste.wieGetippt(rohAbschnitt)
+                        + " - erwartet wird 0 bis " + Rennstrecke.HOECHSTER_ABSCHNITT
+                        + ". Es gilt 0.");
+            }
+        }
+        double schub = 0.0;
+        Object rohSchub = zeilen.get("schub");
+        if (rohSchub != null) {
+            if (rohSchub instanceof Number zahl && (zahl.doubleValue() == 0.0
+                    || (zahl.doubleValue() >= Rennstrecke.KLEINSTER_SCHUB
+                            && zahl.doubleValue() <= Rennstrecke.HOECHSTER_SCHUB))) {
+                schub = zahl.doubleValue();
+            } else {
+                klagen.add(pfad + ".schub ist " + Wirtschaftsliste.wieGetippt(rohSchub)
+                        + " - erlaubt sind 0 oder " + Rennstrecke.KLEINSTER_SCHUB + " bis "
+                        + Rennstrecke.HOECHSTER_SCHUB + ". Der Ring hat keinen Schub.");
+            }
+        }
+        return Rennstrecke.Tor.flug(bereich, zurueck, abschnitt, schub);
+    }
+
+    /**
+     * Die Aufwinde eines Ringflugs {@code aufwinde: - { von, bis, staerke }} [06.12.2026].
+     * Ein kaputter Eintrag kostet nur sich selbst.
+     */
+    private static List<Rennstrecke.Aufwind> aufwinde(ConfigurationSection zeilen,
+            Rennstrecke.Art art, String pfad, List<String> klagen) {
+        if (!zeilen.contains("aufwinde", true)) {
+            return List.of();
+        }
+        if (art != Rennstrecke.Art.FLUG) {
+            klagen.add(pfad + ".aufwinde: Aufwinde gibt es nur beim Ringflug - die Zeile wird"
+                    + " uebergangen.");
+            return List.of();
+        }
+        List<?> roh = zeilen.getList("aufwinde");
+        if (roh == null) {
+            klagen.add(pfad + ".aufwinde ist keine Liste - die Zeile wird uebergangen.");
+            return List.of();
+        }
+        List<Rennstrecke.Aufwind> aufwinde = new ArrayList<>();
+        for (int nummer = 0; nummer < roh.size(); nummer++) {
+            String hier = pfad + ".aufwinde[" + (nummer + 1) + "]";
+            Map<?, ?> eintrag = karte(roh.get(nummer));
+            List<String> fehler = new ArrayList<>();
+            Quader bereich = eintrag == null ? null : bereich(eintrag, hier, fehler);
+            double staerke = 0.0;
+            Object rohStaerke = eintrag == null ? null : eintrag.get("staerke");
+            if (rohStaerke instanceof Number zahl) {
+                staerke = zahl.doubleValue();
+            } else if (rohStaerke != null) {
+                staerke = -1.0;
+            }
+            try {
+                if (bereich == null) {
+                    throw new IllegalArgumentException("erwartet wird { von: [x, y, z],"
+                            + " bis: [x, y, z], staerke: 0.6 }");
+                }
+                Rennstrecke.Aufwind aufwind = new Rennstrecke.Aufwind(bereich, staerke);
+                if (bereich.bloecke() > Rennstrecke.HOECHSTE_BLOECKE) {
+                    throw new IllegalArgumentException("der Bereich hat " + bereich.bloecke()
+                            + " Bloecke, erlaubt sind " + Rennstrecke.HOECHSTE_BLOECKE);
+                }
+                aufwinde.add(aufwind);
+            } catch (IllegalArgumentException falsch) {
+                klagen.add(hier + " taugt nicht (" + Wirtschaftsliste.wieGetippt(
+                        roh.get(nummer)) + "): " + falsch.getMessage() + " - der Aufwind wird"
+                        + " uebergangen.");
+            }
+        }
+        if (aufwinde.size() > Rennstrecke.HOECHSTE_AUFWINDE) {
+            klagen.add(pfad + ".aufwinde: " + aufwinde.size() + " Aufwinde, erlaubt sind "
+                    + Rennstrecke.HOECHSTE_AUFWINDE + " - die uebrigen werden uebergangen.");
+            return List.copyOf(aufwinde.subList(0, Rennstrecke.HOECHSTE_AUFWINDE));
+        }
+        return List.copyOf(aufwinde);
     }
 
     /** Ein Bereich aus {@code { von: [x, y, z], bis: [x, y, z] }}. */

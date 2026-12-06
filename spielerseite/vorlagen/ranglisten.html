@@ -13,7 +13,22 @@
   {% if unbekannt %}
   <p class="hinweis warnung" role="alert">{{ unbekannt }}</p>
   {% else %}
-  {% if liste.schluessel == "spielzeit" %}
+  {% if liste.schluessel == "bestzeiten" %}
+  <nav class="reiter klein" aria-label="Strecke wählen">
+    <ul>
+    {% for s in strecken %}
+      <li><a href="/ranglisten?liste=bestzeiten&amp;strecke={{ s|urlencode }}&amp;zeitraum={{ bestzeit_zeitraum }}"{% if strecke == s %} aria-current="page"{% endif %}>{{ s }}</a></li>
+    {% endfor %}
+    </ul>
+  </nav>
+  <nav class="reiter klein" aria-label="Zeitraum wählen">
+    <ul>
+    {% for k, t in bestzeit_zeitraeume %}
+      <li><a href="/ranglisten?liste=bestzeiten&amp;strecke={{ strecke|urlencode }}&amp;zeitraum={{ k }}"{% if bestzeit_zeitraum == k %} aria-current="page"{% endif %}>{{ t }}</a></li>
+    {% endfor %}
+    </ul>
+  </nav>
+  {% elif liste.schluessel == "spielzeit" %}
   <nav class="reiter klein" aria-label="Zeitraum wählen">
     <ul>
     {% for z in zeitraeume %}
@@ -23,8 +38,10 @@
   </nav>
   {% endif %}
 
-  <h2>{{ liste.titel }}{% if liste.schluessel == "spielzeit" %} – {{ zeitraum.titel }}{% endif %}</h2>
-  {% if liste.schluessel == "spielzeit" %}
+  <h2>{{ liste.titel }}{% if liste.schluessel == "spielzeit" %} – {{ zeitraum.titel }}{% elif liste.schluessel == "bestzeiten" and strecke %} – {{ strecke }}{% endif %}</h2>
+  {% if liste.schluessel == "bestzeiten" %}
+  <p class="leise">Die schnellsten Zeiten der Rennen in Altfurt, je Strecke{% if bestzeit_zeitraum == "woche" %} – die Besten dieser Kalenderwoche (Montag bis Sonntag){% else %} – die besten Zeiten aller Zeiten{% endif %}. Jeder Spieler steht mit seiner besten Zeit einmal darin.</p>
+  {% elif liste.schluessel == "spielzeit" %}
   <p class="leise">Gezählt wird die aktive Zeit im Spiel, nicht die bloße Anwesenheit{% if zeitraum.tage == 1 %}, für den heutigen Tag{% elif zeitraum.tage %}, für heute und die {{ zeitraum.tage - 1 }} Tage davor{% endif %}.</p>
   {% elif liste.schluessel == "vermoegen" %}
   <p class="leise">Der Kontostand in Mark. Stadtkassen zählen nicht mit, und wer nichts auf dem Konto hat, steht nicht in der Liste.</p>
@@ -37,7 +54,7 @@
   {% if fehler %}
   <p class="hinweis warnung" role="alert">{{ fehler }}</p>
   {% elif not zeilen %}
-  <p class="leise">In dieser Liste steht noch niemand.</p>
+  <p class="leise">{% if liste.schluessel == "bestzeiten" and not strecke %}Noch ist keine Rennzeit gefahren worden.{% else %}In dieser Liste steht noch niemand.{% endif %}</p>
   {% else %}
   <div class="tabelle"><table class="rangliste">
     <thead><tr>
@@ -53,15 +70,15 @@
         {% if liste.schluessel == "freistaedte" %}
         <td><a href="/staedte/{{ z.stadt_id }}">{{ z.stadt }}</a></td><td>{{ z.name }}{% if z.abzeichen %} <span class="abzeichen">{{ z.abzeichen }}</span>{% endif %}</td>
         {% else %}
-        <td>{{ z.name }}{% if z.abzeichen %} <span class="abzeichen">{{ z.abzeichen }}</span>{% endif %}</td>
+        <td>{{ z.name }}{% if z.abzeichen is defined and z.abzeichen %} <span class="abzeichen">{{ z.abzeichen }}</span>{% endif %}</td>
         {% endif %}
-        <td class="zahlspalte">{% if liste.schluessel == "spielzeit" %}{{ z.wert|dauer }}{% else %}{{ z.wert|zahl }}{% endif %}</td>
+        <td class="zahlspalte">{% if liste.schluessel == "spielzeit" %}{{ z.wert|dauer }}{% elif liste.schluessel == "bestzeiten" %}{{ z.wert|rennzeit }}{% else %}{{ z.wert|zahl }}{% endif %}</td>
         {% if liste.schluessel == "wolkenwerder" %}<td class="zahlspalte">{{ z.stufe }}</td>{% endif %}
       </tr>
     {% endfor %}
     </tbody>
   </table></div>
-  <p class="leise">Höchstens {{ plaetze }} Plätze.{% if liste.schluessel == "wolkenwerder" %} Bei Gleichstand steht die ältere Insel vorn.{% elif liste.schluessel == "freistaedte" %} Bei Gleichstand steht die früher gegründete Stadt vorn.{% endif %}</p>
+  <p class="leise">Höchstens {{ plaetze if liste.schluessel != "bestzeiten" else bestzeiten_plaetze }} Plätze.{% if liste.schluessel == "wolkenwerder" %} Bei Gleichstand steht die ältere Insel vorn.{% elif liste.schluessel == "freistaedte" %} Bei Gleichstand steht die früher gegründete Stadt vorn.{% endif %}</p>
   {% endif %}
   {% endif %}
 </section>

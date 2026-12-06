@@ -1390,6 +1390,48 @@ rennen:
     sprung: 0.45
     leben: 20
 
+  # Der Ringflug mit Etappen [06.12.2026].
+  # schuebe: wie viele Raketenschuebe mit F (Haende tauschen) ein Flug hat, 0 bis 20.
+  #   Echte Raketen bleiben gesperrt.
+  # schub-staerke: Geschwindigkeit eines F-Schubs in Bloecken je Tick in Blickrichtung,
+  #   0.5 bis 3.0 (eine Rakete bringt rund 1.5).
+  # aufwind-staerke: wie schnell ein Aufwind nach oben drueckt, Bloecke je Tick, 0.1 bis
+  #   1.5 - das Hoechste, was er erreicht; je Takt kommt die Haelfte dazu. Eine Zone mit
+  #   eigener staerke (in rennen.strecken.<name>.aufwinde) nimmt ihre.
+  # landung: zurueck - wer vor dem Ziel landet, kommt an den Ruecksetzpunkt des letzten
+  #   Ringes (zurueck: [x, y, z, blick]) und gleitet sofort weiter, die Zeit laeuft; vor dem
+  #   ersten Punkt geht es an den Start und die Zeit beginnt neu. abbruch - der Flug ist
+  #   vorbei.
+  # Ein Ring mit schub: 1.5 (1.0 bis 3.0) ist ein Schubring: die Geschwindigkeit beim
+  #   Durchfliegen mal diesen Faktor, in Blickrichtung.
+  flug:
+    schuebe: 3
+    schub-staerke: 1.6
+    aufwind-staerke: 0.6
+    landung: zurueck
+
+  # Wie lange nach dem Ziel die Klicktexte [Nochmal] und [Zurueck] gelten (Teleport an den
+  # Start der Strecke, die man gerade beendet hat), 1 bis 60 Minuten.
+  rueckweg-minuten: 10
+
+  # Der Schiessstand [06.12.2026]. modus: klapp (immer leuchtet EINE zufaellige offene
+  # Scheibe fenster-sekunden lang auf, nur sie zaehlt; eine dunkle Scheibe oder daneben
+  # kostet fehlschuss-strafe-sekunden) oder fest (jede Scheibe zaehlt, beliebige Folge).
+  # fenster-sekunden 1 bis 60, fehlschuss-strafe-sekunden 0 bis 600.
+  schiessen:
+    modus: klapp
+    fenster-sekunden: 3
+    fehlschuss-strafe-sekunden: 2
+
+  # Die Bestenlisten-Tafeln an den Strecken - je Strecke mit einer Zeile
+  # tafel: [x, y, z, blick] unter rennen.strecken.<name>. Nur Spielername und Zeit.
+  # plaetze: so viele Wochenbeste (1 bis 10); erneuern-minuten: ohne neuen Zieleinlauf
+  # hoechstens so oft neu gelesen (1 bis 60); breite: Zeilenbreite in Pixeln (60 bis 600).
+  tafeln:
+    plaetze: 3
+    erneuern-minuten: 5
+    breite: 200
+
   # Je Strecke ein Block - ab Werk keiner, siehe oben.
   strecken: {}
 
@@ -4260,6 +4302,57 @@ weltregeln:
     # Nether und End: gewoehnliches Minecraft, und niemand baut dort dauerhaft.
     nether: []
     end: []
+
+# DER STADTFRIEDEN [06.12.2026] - der Spawn ist ein Ort ohne Gefahr und ohne Eingriff.
+#
+# In jeder Welt aus welten gilt fuer SPIELER: kein Schaden und kein Tod (jede Ursache;
+# wer in die Leere faellt, steht am Weltspawn), kein Hunger (Essen geht), kein
+# Rueckstoss durch Spieler, Geschosse oder Windladung. Spieler schaden dort auch keinen
+# Wesen, Rahmen, Ruestungsstaendern oder Fahrzeugen.
+#
+# ANKLICKBAR ist nur, was in erlaubt steht. Alles andere - Knoepfe, Hebel, Falltueren,
+# Druckplatten, Betten, Werkbaenke, Wesen - bleibt still, und Werfen, Spawn-Eier, Boote
+# setzen und Wegwerfen gehen nicht. Ausgenommen sind die Wege des Plugins selbst:
+# Shopschilder, Bundesstaende, Kisten (dort entscheidet die Einrichtungswache), Fund-
+# stuecke, Startschilder, Leihgaben, Angeln.
+#
+# DAS TEAM mit freimarken.bauen.ueberall darf alles ANFASSEN - aber auch das Team nimmt
+# keinen Schaden und teilt keinen an Spieler aus.
+#
+# NUR BEIM START GELESEN. Das Protokoll nennt beim Start je Welt, was gilt.
+frieden:
+  # Kurze Namen wie unter welten:. Eine leere Liste schaltet den Frieden ab.
+  welten: [altfurt]
+  # Was angeklickt werden darf: Namen von Block-Tags (doors, fence_gates, trapdoors,
+  # buttons ...) oder einzelne Bloecke (lectern, bell). Ein unbekannter Name wird beim
+  # Start beklagt und wirkt nicht.
+  erlaubt: [doors, fence_gates]
+  # Schadensursachen, die TROTZDEM wirken (Namen wie bei Paper: kill, void, fall ...).
+  # kill bleibt, damit /kill geht. void steht NICHT hier: Wer in die Leere faellt,
+  # wird an den Weltspawn gesetzt, statt zu sterben.
+  schaden-erlaubt: [kill]
+  # Werkbank-Oberflaechen, die sich nicht oeffnen (Inventartypen nach Paper). Ein
+  # Amboss nutzt sich sonst ab und zerbricht.
+  werkbaenke: [anvil, workbench, crafter, grindstone, smithing, loom, cartography,
+               stonecutter, enchanting, beacon, merchant]
+  # Warum KEIN Wesen entstehen darf (Paper-Gruende). Spawn-Eier und geworfene Eier.
+  wesen-gesperrt: [spawner_egg, egg, dispense_egg]
+  # Welche Rueckstoesse an Spielern ausbleiben (Paper-Ursachen). push - das Schieben
+  # beim Aneinanderlaufen - bleibt.
+  rueckstoss: [entity_attack, sweep_attack, explosion, damage, shield_block, unknown]
+  # Gegenstaende wegwerfen sperren. Weitergeben geht ueber /handel.
+  wegwerfen-gesperrt: true
+  # Die Spielregeln, die beim Start in JEDE Friedenswelt geschrieben werden - der
+  # Rueckhalt, falls eine Welt neu gebaut wird. Namen wie in Minecraft (/gamerule).
+  # Der Schutz selbst haengt NICHT an ihnen: Er faengt jede Ursache auch so ab.
+  spielregeln:
+    pvp: false
+    fall_damage: false
+    drowning_damage: false
+    spawn_mobs: false
+    spawn_monsters: false
+    keep_inventory: true
+    advance_weather: false
 
 # Das Blockbuch (Moderation): wer wann wo was getan hat.
 #

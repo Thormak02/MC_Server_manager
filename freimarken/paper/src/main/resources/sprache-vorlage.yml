@@ -496,7 +496,7 @@ befehl:
     # 05.12.2026: die Fundstuecke in Altfurt. Fuer JEDEN - der eigene Stand, ohne Orte.
     funde: "Deine Fundstuecke in Altfurt - wie viele du schon hast"
     # 05.12.2026: die Rennen in Altfurt. Fuer JEDEN.
-    rennen: "Bootsrennen und Jump and Run - starten, Bestzeiten, anmelden"
+    rennen: "Bootsrennen, Jump and Run, Pferderennen, Ringflug, Schiessstand und Labyrinth - starten, stoppen, nochmal, zurueck, Bestzeiten, anmelden"
     # 05.12.2026: der gefuehrte Rundgang durch Altfurt. Fuer JEDEN.
     rundgang: "Dein Rundgang durch Altfurt - Stand, Spur aus und an, von vorn"
     # 06.12.2026: die Spur zu einem Portal oder Ort in Altfurt. Fuer JEDEN.
@@ -1607,6 +1607,12 @@ wache:
     #   wache.schutz.parzelle-frei. Benennt das Programm sie um, gehoert diese Zeile
     #   geaendert.
     kein-ausgang: "<warnung>Hier fuehrt kein Portal hinaus.</warnung>\n<fliesstext>Nether und Ende erreichst du mit /warp nether und /warp end - oder durch ein Tor am Bundesmarkt.</fliesstext>"
+  # DER STADTFRIEDEN [06.12.2026]. In den Welten aus frieden.welten (config.yml) ist
+  # nur anklickbar, was in frieden.erlaubt steht - Tueren und Zauntore ab Werk. Diese
+  # Zeile liest, wer etwas anderes versucht: einen Knopf, eine Werkbank, einen Wurf,
+  # ein Wegwerfen. Handbalken, also EINE Zeile; gedrosselt auf eine je zwei Sekunden.
+  frieden:
+    gesperrt: "<hinweis>Hier im Stadtfrieden nicht moeglich</hinweis>"
 
 # /FREIMARKEN - was der Befehl ueber sich selbst sagt.
 #
@@ -3452,7 +3458,7 @@ rennen:
     # Das naechste geplante Bootsrennen. {titel} {wann} das Startsignal, {ab} ab wann man
     # sich anmeldet, {startgeld}.
     regatta: "<hinweis>Naechstes Bootsrennen auf {titel}: {wann} - Anmeldung ab {ab} mit /rennen anmelden, Startgeld {startgeld}</hinweis>"
-    fuss: "<gedaempft>Bestzeiten: /rennen bestzeiten und der Name der Strecke. Abbrechen: /rennen abbrechen</gedaempft>"
+    fuss: "<gedaempft>Bestzeiten: /rennen bestzeiten und der Name der Strecke. Abbrechen: /rennen stop. Nach dem Ziel: /rennen nochmal oder /rennen zurueck</gedaempft>"
   keine: "<fliesstext>In Altfurt gibt es noch keine Rennstrecke.</fliesstext>"
   # {name} wie getippt.
   unbekannt: "<warnung>Eine Strecke {name} gibt es nicht. Alle Strecken zeigt /rennen.</warnung>"
@@ -3462,7 +3468,7 @@ rennen:
   start:
     wer: "<hinweis>Welche Strecke? Hinter /rennen start gehoert ihr Name - alle zeigt /rennen.</hinweis>"
     nicht-im-start: "<warnung>Gestartet wird am Start von {titel} - geh dorthin und versuch es dort.</warnung>"
-    schon-unterwegs: "<warnung>Du bist schon auf {titel} unterwegs. Aufhoeren: /rennen abbrechen</warnung>"
+    schon-unterwegs: "<warnung>Du bist schon auf {titel} unterwegs. Aufhoeren: /rennen stop</warnung>"
     kein-platz: "<warnung>Auf {titel} ist gerade kein Liegeplatz frei - versuch es gleich noch einmal.</warnung>"
     regatta: "<hinweis>Auf {titel} beginnt gleich ein Bootsrennen - Zeitfahren geht erst danach wieder.</hinweis>"
     fliegen: "<warnung>Zum Start stehst du auf eigenen Fuessen - nicht fliegend, nicht gleitend und nicht auf einem Reittier.</warnung>"
@@ -3471,9 +3477,14 @@ rennen:
     bereit-boot: "<bestaetigung>{titel}: Dein Boot liegt bereit.</bestaetigung> <fliesstext>Die Zeit laeuft, sobald du den Anleger verlaesst - {tore} Tore in ihrer Reihenfolge, dann ins Ziel. Wer aussteigt, hat aufgegeben.</fliesstext>"
     bereit-lauf: "<bestaetigung>{titel}: Bereit!</bestaetigung> <fliesstext>Die Zeit laeuft, sobald du den Start verlaesst - {tore} Kontrollpunkte, dann ins Ziel. Wer faellt, macht am letzten Kontrollpunkt weiter.</fliesstext>"
     bereit-pferd: "<bestaetigung>{titel}: Dein Leihpferd steht bereit.</bestaetigung> <fliesstext>Die Zeit laeuft, sobald du den Start verlaesst - {tore} Tore in ihrer Reihenfolge, dann ins Ziel. Wer absteigt, hat aufgegeben, und das Pferd geht zurueck in den Stall.</fliesstext>"
-    bereit-flug: "<bestaetigung>{titel}: Die Leih-Elytra sitzt.</bestaetigung> <fliesstext>Spring ab und gleite - die Zeit laeuft ab dem Start. {tore} Ringe in ihrer Reihenfolge, dann auf die Landewiese. Raketen gibt es keine; wer vorher landet, ist raus.</fliesstext>"
+    # Dazu {schuebe} - wie viele F-Schuebe der Flug hat.
+    bereit-flug: "<bestaetigung>{titel}: Die Leih-Elytra sitzt.</bestaetigung> <fliesstext>Spring ab und gleite - die Zeit laeuft ab dem Start. {tore} Ringe in ihrer Reihenfolge, dann auf die Landewiese. F = Schub, noch {schuebe}. Aufwinde (Wolken) tragen dich hoch, Schubringe beschleunigen. Wer vorher landet, gleitet ab dem letzten Ring weiter - die Zeit laeuft.</fliesstext>"
     # {tore} wie viele Scheiben es gibt.
     bereit-schiessen: "<bestaetigung>{titel}: Leihbogen und Pfeil sind bei dir.</bestaetigung> <fliesstext>Nach dem Countdown laeuft die Zeit - triff alle {tore} Scheiben, in beliebiger Reihenfolge. Wer den Stand verlaesst, hoert auf.</fliesstext>"
+    # Ein Lauf ohne Kontrollpunkte - das Labyrinth. {titel}.
+    bereit-irrgarten: "<bestaetigung>{titel}: Bereit!</bestaetigung> <fliesstext>Die Zeit laeuft, sobald du durch den Torbogen gehst - finde den Weg zum Mittelplatz.</fliesstext>"
+    # Klappscheiben. {tore} wie viele Scheiben, {fenster} Sekunden je Scheibe, {strafe} Strafsekunden.
+    bereit-klapp: "<bestaetigung>{titel}: Leihbogen und Pfeil sind bei dir.</bestaetigung> <fliesstext>Nach dem Countdown leuchtet immer eine der {tore} Scheiben {fenster} Sekunden lang auf - nur sie zaehlt. Daneben oder eine dunkle Scheibe kostet {strafe} Strafsekunden.</fliesstext>"
     spielmodus: "<warnung>Geliehen wird nur im Ueberlebens- oder Abenteuermodus.</warnung>"
     brustplatz: "<warnung>Leg erst deinen Brustpanzer ab - die Leih-Elytra braucht einen leeren Brustplatz.</warnung>"
     rucksack: "<warnung>Fuer Leihbogen und Pfeil brauchst du zwei freie Plaetze im Rucksack.</warnung>"
@@ -3486,11 +3497,33 @@ rennen:
     boot: "<betont>{zeit}</betont> <gedaempft>{titel} - Tor {tor} von {tore}</gedaempft>"
     # Dazu {abschnitt} - 1 leicht, 2 mittel, 3 schwer.
     lauf: "<betont>{zeit}</betont> <gedaempft>{titel} - Abschnitt {abschnitt}, Kontrollpunkt {tor} von {tore}</gedaempft>"
-    flug: "<betont>{zeit}</betont> <gedaempft>{titel} - Ring {tor} von {tore}</gedaempft>"
+    # Dazu {schuebe} - die uebrigen F-Schuebe.
+    flug: "<betont>{zeit}</betont> <gedaempft>{titel} - Ring {tor} von {tore} - F-Schub: {schuebe}</gedaempft>"
+    # Ringflug: nach einer Landung zurueck am letzten Ring. Dazu {schuebe} - die F-Schuebe,
+    # so viele wie beim Passieren dieses Ringes.
+    flug-zurueck: "<warnung>Gelandet - weiter ab dem letzten Ring, F-Schub: {schuebe}, die Zeit laeuft</warnung>"
+    # Ringflug: gelandet, bevor ein Ring einen Ruecksetzpunkt hatte - zurueck zum Start.
+    flug-neu: "<warnung>Gelandet - zurueck zum Start, der Flug beginnt neu</warnung>"
+    # Ein F-Schub. {schuebe} die uebrigen.
+    schub: "<bestaetigung>Schub! Noch {schuebe}</bestaetigung>"
+    schub-leer: "<warnung>Kein Schub mehr in diesem Flug</warnung>"
     schiessen: "<betont>{zeit}</betont> <gedaempft>{titel} - Scheibe {tor} von {tore} getroffen</gedaempft>"
+    # Klappscheiben (rennen.schiessen.modus klapp): {strafe} die Strafsekunden bisher, in {zeit} schon enthalten.
+    klapp: "<betont>{zeit}</betont> <gedaempft>{titel} - Scheibe {tor} von {tore}, nur die leuchtende zaehlt (Strafe {strafe} s)</gedaempft>"
+    # Treffer auf eine dunkle Scheibe oder daneben. {sekunden} die Strafe.
+    strafe: "<warnung>Daneben - {sekunden} Strafsekunden</warnung>"
+    # Ein Lauf ohne Kontrollpunkte - das Labyrinth.
+    irrgarten: "<betont>{zeit}</betont> <gedaempft>{titel} - finde den Weg zur Mitte</gedaempft>"
     zurueck: "<warnung>Abgestuerzt - weiter am letzten Kontrollpunkt</warnung>"
     abschnitt: "<bestaetigung>Abschnitt {abschnitt} erreicht!</bestaetigung>"
   # Im Ziel.
+  # Nach dem Ziel - zwei Klicktexte; der Befehl dahinter steht im Plugin, nicht hier.
+  rueckweg:
+    nochmal: "<hinweis>[Nochmal]</hinweis>"
+    zurueck: "<hinweis>[Zurueck zum Start]</hinweis>"
+    keiner: "<hinweis>Nochmal und Zurueck gehen nur eine Weile nach dem Ziel einer Strecke - starten kannst du jederzeit am Start mit /rennen start.</hinweis>"
+    # {titel} {name}.
+    da: "<fliesstext>Am Start von <betont>{titel}</betont> - nochmal mit /rennen start {name}</fliesstext>"
   ziel:
     kopf: "<bestaetigung>Im Ziel! </bestaetigung><betont>{titel}</betont><fliesstext> in {zeit}</fliesstext>"
     # {vorher} die alte Bestzeit.
@@ -3516,6 +3549,16 @@ rennen:
     gelandet: "<warnung>{titel}: Gelandet, bevor du durch alle Ringe warst - der Flug ist vorbei.</warnung>"
     stand: "<warnung>{titel}: Du hast den Schuetzenstand verlassen - der Durchgang ist vorbei.</warnung>"
     nichts: "<hinweis>Du bist gerade auf keiner Strecke unterwegs.</hinweis>"
+  # Die Bestenliste als Tafel an der Strecke (rennen.strecken.<name>.tafel). Nur Name und Zeit.
+  tafel:
+    kopf: "<kopf>{titel}</kopf>"
+    woche: "<gedaempft>Wochenbeste</gedaempft>"
+    # {platz} {name} {zeit}.
+    zeile: "<fliesstext>{platz}. {name} - {zeit}</fliesstext>"
+    leer: "<gedaempft>Diese Woche noch niemand im Ziel</gedaempft>"
+    # Die beste Zeit aller Zeiten. {name} {zeit}.
+    rekord: "<betont>Rekord: {name} - {zeit}</betont>"
+    kein-rekord: "<gedaempft>Noch kein Rekord</gedaempft>"
   # /rennen bestzeiten.
   bestzeiten:
     wer: "<hinweis>Welche Strecke? Hinter /rennen bestzeiten gehoert ihr Name - alle zeigt /rennen.</hinweis>"

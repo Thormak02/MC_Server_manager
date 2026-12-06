@@ -96,6 +96,57 @@ SQL_RANG_STAEDTE = (
     "FROM parzellen s WHERE " + AKTIVE_STADT + " ORDER BY wert DESC, s.id LIMIT :grenze")
 
 
+# BESTZEITEN der Rennen in Altfurt (Plugin: ``rennen_bestzeit``, ``rennen_wochenzeit``).
+# Die Strecken kommen aus den DATEN, keine Liste im Code. Die Ordnung ist die des Plugins
+# (``MariaRennen.ORDNUNG``): Zeit, dann wer sie zuerst gefahren hat, dann Kennung.
+SQL_RENNEN_STRECKEN = (
+    "SELECT DISTINCT strecke FROM rennen_bestzeit ORDER BY strecke LIMIT :grenze")
+
+SQL_RENNEN_ALLZEIT = (
+    "SELECT spieler, zeit_ms AS wert FROM rennen_bestzeit WHERE strecke = :strecke "
+    "ORDER BY zeit_ms, gefahren_am, spieler LIMIT :grenze")
+
+SQL_RENNEN_WOCHE = (
+    "SELECT spieler, zeit_ms AS wert FROM rennen_wochenzeit "
+    "WHERE woche = :woche AND strecke = :strecke "
+    "ORDER BY zeit_ms, gefahren_am, spieler LIMIT :grenze")
+
+BESTZEITEN_ZEITRAEUME = (("woche", "Diese Woche"), ("allzeit", "Allzeit"))
+VORGABE_BESTZEITEN_ZEITRAUM = "allzeit"
+
+
+def wochenmontag(jetzt: datetime, zone: ZoneInfo) -> date:
+    """Der Montag der Kalenderwoche, in der Zone des Plugins (``Rennbuch.wochenMontag``)."""
+    tag = ortsdatum(jetzt, zone)
+    return tag - timedelta(days=tag.weekday())
+
+
+def lies_strecken(leser: Any, *, einstellungen: Einstellungen) -> list[str]:
+    grenze = einstellungen.listen_hoechstens
+    zeilen = leser.frage(SQL_RENNEN_STRECKEN, {"grenze": grenze}, grenze=grenze)
+    return [str(z["strecke"]) for z in zeilen]
+
+
+def lies_bestzeiten(leser: Any, strecke: str, zeitraum: str, *, jetzt: datetime,
+                    stichzeit: datetime, einstellungen: Einstellungen) -> list[dict[str, Any]]:
+    """Die Bestzeiten einer Strecke: nur Platz, Name und Zeit in Millisekunden.
+    ``zeitraum`` ist ``woche`` oder ``allzeit``; die Strecke prueft der Aufrufer gegen
+    ``lies_strecken``."""
+    grenze = einstellungen.bestzeiten_plaetze
+    if zeitraum == "woche":
+        zeilen = leser.frage(SQL_RENNEN_WOCHE,
+                             {"woche": wochenmontag(jetzt, einstellungen.zone),
+                              "strecke": strecke, "grenze": grenze}, grenze=grenze)
+    elif zeitraum == "allzeit":
+        zeilen = leser.frage(SQL_RENNEN_ALLZEIT, {"strecke": strecke, "grenze": grenze},
+                             grenze=grenze)
+    else:
+        raise ValueError("Unbekannter Zeitraum: " + zeitraum)
+    namen = oeffentliche_namen(leser, [z.get("spieler") for z in zeilen], einstellungen)
+    return [{"platz": platz, "name": namen.get(str(z.get("spieler") or ""), ""),
+             "wert": int(z.get("wert") or 0)} for platz, z in enumerate(zeilen, start=1)]
+
+
 @dataclass(frozen=True)
 class Liste:
     schluessel: str
@@ -109,6 +160,7 @@ LISTEN = (
     Liste("vermoegen", "Vermögen", "Mark", "Spieler"),
     Liste("wolkenwerder", "Wolkenwerder", "Punkte", "Besitzer"),
     Liste("freistaedte", "Freistädte", "Stadtbürger", "Freistadt"),
+    Liste("bestzeiten", "Bestzeiten", "Zeit", "Spieler"),
 )
 NACH_SCHLUESSEL = {liste.schluessel: liste for liste in LISTEN}
 
@@ -164,7 +216,7 @@ def lies_rangliste(leser: Any, liste: Liste, zeitraum: Zeitraum, *, jetzt: datet
     elif liste.schluessel == "freistaedte":
         zeilen = leser.frage(SQL_RANG_STAEDTE, {"grenze": grenze}, grenze=grenze)
     else:
-        raise ValueError("Unbekannte Rangliste: " + liste.schluessel)
+        raise ValueError("Unbekannte Rangliste: " + liste.schluessel)  # bestzeiten: lies_bestzeiten
 
     namen = oeffentliche_namen(leser, [z.get("spieler") for z in zeilen], einstellungen)
     abzeichen = abzeichen_fuer(leser, [z.get("spieler") for z in zeilen], jetzt=stichzeit,

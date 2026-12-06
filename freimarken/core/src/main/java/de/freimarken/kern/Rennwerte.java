@@ -30,7 +30,84 @@ import java.util.Optional;
  *                  abgebrochen, damit kein Lauf ewig offen steht
  */
 public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeStrecke,
-                        Duration zeitlimit, Pferd pferd) {
+                        Duration zeitlimit, Pferd pferd, Flug flug, Duration rueckweg) {
+
+    /**
+     * Die Technik des Ringflugs [06.12.2026] - {@code rennen.flug} in der config.yml.
+     *
+     * @param schuebe        wie viele F-Schuebe ein Lauf hat (0 heisst keiner)
+     * @param schubStaerke   die Geschwindigkeit eines F-Schubs in Bloecken je Tick, in
+     *                       Blickrichtung (eine Rakete bringt rund 1.5-1.7)
+     * @param aufwindStaerke wie schnell ein Aufwind ohne eigene Staerke nach oben drueckt -
+     *                       Bloecke je Tick, das Hoechste, was er erreicht
+     * @param landung        was eine Landung vor dem Ziel tut
+     */
+    public record Flug(int schuebe, double schubStaerke, double aufwindStaerke,
+                       Landung landung) {
+
+        public static final int SCHUEBE_BIS = 20;
+        public static final double SCHUB_VON = 0.5;
+        public static final double SCHUB_BIS = 3.0;
+        public static final double AUFWIND_VON = 0.1;
+        public static final double AUFWIND_BIS = Rennstrecke.HOECHSTER_AUFWIND;
+
+        /** Ab Werk - gleich der ausgelieferten Datei. */
+        public static final Flug VORGABE = new Flug(3, 1.6, 0.6, Landung.ZURUECK);
+
+        public Flug {
+            if (schuebe < 0 || schuebe > SCHUEBE_BIS
+                    || !(schubStaerke >= SCHUB_VON && schubStaerke <= SCHUB_BIS)
+                    || !(aufwindStaerke >= AUFWIND_VON && aufwindStaerke <= AUFWIND_BIS)
+                    || landung == null) {
+                throw new IllegalArgumentException("Flugwerte ausserhalb der Grenzen: schuebe "
+                        + schuebe + ", schub-staerke " + schubStaerke + ", aufwind-staerke "
+                        + aufwindStaerke + ", landung " + landung);
+            }
+        }
+    }
+
+    /** Was eine Landung im Ringflug tut. */
+    public enum Landung {
+
+        /** Zurueck zum letzten Ruecksetzpunkt, der Gleitflug beginnt neu, die Zeit laeuft. */
+        ZURUECK("zurueck"),
+
+        /** Der Flug ist vorbei - das Verhalten bis 06.12.2026. */
+        ABBRUCH("abbruch");
+
+        private final String schluessel;
+
+        Landung(String schluessel) {
+            this.schluessel = schluessel;
+        }
+
+        public String schluessel() {
+            return schluessel;
+        }
+
+        /** Die Landung zu diesem Wort - leer, wenn es sie nicht gibt. */
+        public static Optional<Landung> ausSchluessel(String roh) {
+            for (Landung landung : values()) {
+                if (landung.schluessel.equals(roh)) {
+                    return Optional.of(landung);
+                }
+            }
+            return Optional.empty();
+        }
+    }
+
+    /** Wie lange nach dem Ziel [Nochmal] und [Zurueck] gelten - ab Werk. */
+    public static final Duration VORGABE_RUECKWEG = Duration.ofMinutes(10);
+
+    /** Die Grenzen des Rueckwegs - eine Minute bis eine Stunde. */
+    public static final Duration KUERZESTER_RUECKWEG = Duration.ofMinutes(1);
+    public static final Duration LAENGSTER_RUECKWEG = Duration.ofHours(1);
+
+    /** Werte mit Flug und Rueckweg ab Werk. */
+    public Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeStrecke,
+                     Duration zeitlimit, Pferd pferd) {
+        this(jeArt, jeStrecke, zeitlimit, pferd, Flug.VORGABE, VORGABE_RUECKWEG);
+    }
 
     /**
      * Die festen Werte des geliehenen Pferdes - gleich fuer alle, damit nur der Reiter
@@ -153,6 +230,12 @@ public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeSt
             Map.of(), VORGABE_LIMIT);
 
     public Rennwerte {
+        if (flug == null || rueckweg == null || rueckweg.compareTo(KUERZESTER_RUECKWEG) < 0
+                || rueckweg.compareTo(LAENGSTER_RUECKWEG) > 0) {
+            throw new IllegalArgumentException("Rennwerte ohne Flugwerte oder mit einem"
+                    + " Rueckweg ausserhalb von " + KUERZESTER_RUECKWEG + " bis "
+                    + LAENGSTER_RUECKWEG + ": " + rueckweg);
+        }
         if (jeArt == null || jeStrecke == null || zeitlimit == null || pferd == null) {
             throw new IllegalArgumentException("Rennwerte ohne Belohnungen oder Zeitlimit");
         }
@@ -193,11 +276,11 @@ public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeSt
     public Rennwerte mitArt(Rennstrecke.Art art, Paar paar) {
         Map<Rennstrecke.Art, Paar> neu = new EnumMap<>(jeArt);
         neu.put(art, paar);
-        return new Rennwerte(neu, jeStrecke, zeitlimit, pferd);
+        return new Rennwerte(neu, jeStrecke, zeitlimit, pferd, flug, rueckweg);
     }
 
     /** Dieselben Werte mit anderen Belohnungen je Strecke. */
     public Rennwerte mitStrecken(Map<String, Paar> strecken) {
-        return new Rennwerte(jeArt, strecken, zeitlimit, pferd);
+        return new Rennwerte(jeArt, strecken, zeitlimit, pferd, flug, rueckweg);
     }
 }

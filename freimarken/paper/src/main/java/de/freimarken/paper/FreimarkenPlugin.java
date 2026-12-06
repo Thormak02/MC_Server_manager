@@ -720,6 +720,18 @@ public final class FreimarkenPlugin extends JavaPlugin {
         }
         return getServer().getWorld(new NamespacedKey(this, name));
     }
+
+    /**
+     * Der Stadtfrieden [06.12.2026] - kein Schaden, kein Hunger, nur Tueren anklickbar in
+     * den Welten aus {@code frieden.welten}. Nur beim Start gelesen; immer angemeldet,
+     * eine leere Liste ist eine Wache ohne Welt.
+     */
+    private void richteStadtfriedenEin() {
+        Stadtfrieden stadtfrieden = Stadtfrieden.baue(
+                Stadtfrieden.Werte.aus(getConfig().getConfigurationSection("frieden")),
+                this::weltschluessel, this::eigeneWelt, sprache, getLogger());
+        getServer().getPluginManager().registerEvents(stadtfrieden, this);
+    }
     private Berufsablage berufsablage;
 
     /**
@@ -1067,6 +1079,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
 
     /** Die Rennleitung - wer gerade faehrt; gebaut in richteRennenEin. */
     private Rennleitung rennleitung;
+    /** Die Bestenlisten-Tafeln an den Strecken - nur wenn eine Strecke eine tafel hat. */
+    private Rennaushang rennaushang;
     private Leihgaben leihgaben;
 
     /** Der Mitfahrer der Rennen im Spielzeittakt - gebaut in richteRennenEin. */
@@ -1931,6 +1945,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // DIE RENNEN VOR dem Spielzeittakt: Ihr Mitfahrer (renntakt) geht in den Takt, und
         // ein Feld, das danach gefuellt wird, kaeme dort nie an (Tafel 31ai).
         richteRennenEin();
+        // DER STADTFRIEDEN NACH den Rennen: Er laesst deren Leihgaben durch, und die
+        // Welten stehen da. Eine eigene Wache - die Begruendung steht an Stadtfrieden.
+        richteStadtfriedenEin();
         richteSpielzeitEin();
         // NACH der Spielzeit, und das ist kein Geschmack: Die Bedingungen der Rangleiter
         // werden an ihr gemessen. Steht die Leiter vor ihr im Protokoll, liest der
@@ -2172,6 +2189,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // niemand mehr schliesst.
         // Die Rennboote, VOR dem Spielzeittakt: Ein Boot, das stehen bliebe, laege am
         // Anleger, und wer darin sass, fuehre ohne Uhr weiter.
+        if (rennaushang != null) {
+            rennaushang.beende();
+            rennaushang = null;
+        }
         if (rennleitung != null) {
             rennleitung.beende();
             rennleitung = null;
@@ -2353,6 +2374,21 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 Rennleitung::istStartknopf, wer -> getServer().getPlayer(wer),
                 getServer()::getOnlinePlayers, Spielername::von, new java.util.Random(),
                 getLogger(), leihgaben);
+        // Klappscheiben und Bestenlisten-Tafeln [06.12.2026]: rennen.schiessen, rennen.tafeln
+        // und die tafel-Zeilen der Strecken.
+        List<String> aushangKlagen = new ArrayList<>();
+        Rennaushang.Einstellung aushang = Rennaushang.ausKonfiguration(getConfig(),
+                aushangKlagen);
+        aushangKlagen.forEach(getLogger()::severe);
+        rennleitung.stelleSchiessregel(aushang.schiessen());
+        rennaushang = new Rennaushang(eigeneWelt(rennliste.welt()), rennbuch, sprache,
+                Spielername::von, aushang, getLogger());
+        if (rennaushang.hatTafeln()) {
+            getServer().getPluginManager().registerEvents(rennaushang, this);
+            rennleitung.nachZiel(rennaushang::erneuere);
+            rennaushang.stelle();
+            getServer().getScheduler().runTaskTimer(this, rennaushang::schlag, 1_200L, 1_200L);
+        }
         if (rennleitung.hatStrecken()) {
             getServer().getPluginManager().registerEvents(rennleitung, this);
         } else if (!rennliste.verzeichnis().leer()) {

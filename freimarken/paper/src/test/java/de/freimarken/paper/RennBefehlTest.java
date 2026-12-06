@@ -202,7 +202,8 @@ class RennBefehlTest {
 
         assertEquals(List.of("Im Ziel! Gauklerturm in 1:00,23",
                 "  Platz 1 von 1 auf der Bestenliste",
-                "  Erstes Ziel auf dieser Strecke: 22 Mark"), text(annaLas));
+                "  Erstes Ziel auf dieser Strecke: 22 Mark",
+                "  [Nochmal] [Zurueck zum Start]"), text(annaLas));
         assertFalse(leitung.faehrt(anna.kennung()));
         assertEquals(22L, kasse.summeSeit(anna.kennung(), Instant.EPOCH,
                 Buchungsgrund.RENNEN_BELOHNUNG));
@@ -221,12 +222,14 @@ class RennBefehlTest {
 
         assertEquals(List.of("Im Ziel! Gauklerturm in 1:10,00",
                 "  Deine Bestzeit bleibt 1:00,00.",
-                "  Platz 1 von 1 auf der Bestenliste"), text(annaLas));
+                "  Platz 1 von 1 auf der Bestenliste",
+                "  [Nochmal] [Zurueck zum Start]"), text(annaLas));
         assertEquals(22L, kasse.guthaben(anna.kennung()), "das erste Ziel zahlt einmal");
     }
 
     @Test
-    @DisplayName("3 - Absagen: fremde Strecke, ausserhalb des Starts, schon unterwegs, abbrechen")
+    @DisplayName("3 - Absagen: fremde Strecke, ausserhalb des Starts, schon unterwegs, abbrechen,"
+            + " stop")
     void absagen() throws CommandSyntaxException {
         probe.tippe("rennen start nirgends", anna);
         probe.tippe("rennen start", anna);
@@ -240,8 +243,17 @@ class RennBefehlTest {
         probe.tippe("rennen abbrechen", anna);
 
         assertEquals(List.of(
-                "Du bist schon auf Gauklerturm unterwegs. Aufhoeren: /rennen abbrechen",
+                "Du bist schon auf Gauklerturm unterwegs. Aufhoeren: /rennen stop",
                 "Gauklerturm: abgebrochen."), text(annaLas));
+        assertFalse(leitung.faehrt(anna.kennung()));
+
+        // 06.12.2026: /rennen stop ist derselbe Abbruch unter dem kurzen Namen.
+        anna.anOrt(bei(152.5, -60, 22.5));
+        probe.tippe("rennen start turm", anna);
+        assertTrue(leitung.faehrt(anna.kennung()));
+        annaLas.clear();
+        probe.tippe("rennen stop", anna);
+        assertEquals(List.of("Gauklerturm: abgebrochen."), text(annaLas));
         assertFalse(leitung.faehrt(anna.kennung()));
     }
 
@@ -291,7 +303,8 @@ class RennBefehlTest {
                 "Naechstes Bootsrennen auf Regatta im Hafen: 05.12. 18:00 - Anmeldung ab"
                         + " 05.12. 17:30 mit /rennen anmelden, Startgeld 100 Mark",
                 "Bestzeiten: /rennen bestzeiten und der Name der Strecke. Abbrechen:"
-                        + " /rennen abbrechen"), text(annaLas));
+                        + " /rennen stop. Nach dem Ziel: /rennen nochmal oder /rennen"
+                        + " zurueck"), text(annaLas));
     }
 
     @Test

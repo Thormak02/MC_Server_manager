@@ -84,6 +84,15 @@ public interface Rennablage {
     /** Die beste Zeit einer Woche - leer, wenn niemand gefahren ist. */
     Optional<Zeitzeile> wochenbester(String strecke, LocalDate woche);
 
+    /**
+     * Die besten Zeiten einer Woche, die beste zuerst - hoechstens so viele (die Tafel an
+     * der Strecke [06.12.2026]). Die Vorgabe kennt nur den Besten.
+     */
+    default List<Zeitzeile> wochenbeste(String strecke, LocalDate woche, int hoechstens) {
+        return hoechstens <= 0 ? List.of()
+                : wochenbester(strecke, woche).map(List::of).orElse(List.of());
+    }
+
     /** @return {@code true}, wenn dieser Spieler zum ERSTEN Mal im Ziel ist - nur dann wird belohnt */
     boolean merkeErstesZiel(UUID spieler, String strecke, Instant jetzt);
 

@@ -104,7 +104,17 @@ def grob(wert: Any) -> str:
     return ("-" if int(wert) < 0 else "") + text
 
 
+def rennzeit(millisekunden: Any) -> str:
+    """Eine Rennzeit: "23,456 s" unter einer Minute, sonst "1:23,456 Min."."""
+    gesamt = max(0, int(millisekunden or 0))
+    minuten, rest = divmod(gesamt, 60000)
+    sekunden, milli = divmod(rest, 1000)
+    if minuten:
+        return f"{minuten}:{sekunden:02d},{milli:03d} Min."
+    return f"{sekunden},{milli:03d} s"
+
+
 def filter_fuer(zone: ZoneInfo) -> dict[str, Callable[[Any], str]]:
     return {"zahl": zahl, "datum": datum_in(zone), "zeit": zeit_in(zone),
             "uhrzeit": uhrzeit_in(zone), "dauer": dauer, "grossanfang": grossanfang,
-            "euro": euro, "hundertstel": hundertstel, "grob": grob}
+            "euro": euro, "hundertstel": hundertstel, "grob": grob, "rennzeit": rennzeit}

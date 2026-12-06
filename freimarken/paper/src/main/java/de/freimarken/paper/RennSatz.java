@@ -80,8 +80,12 @@ enum RennSatz implements Satz {
     BEREIT_BOOT("rennen.start.bereit-boot", Art.SATZ, "titel", "tore"),
     BEREIT_LAUF("rennen.start.bereit-lauf", Art.SATZ, "titel", "tore"),
     BEREIT_PFERD("rennen.start.bereit-pferd", Art.SATZ, "titel", "tore"),
-    BEREIT_FLUG("rennen.start.bereit-flug", Art.SATZ, "titel", "tore"),
+    BEREIT_FLUG("rennen.start.bereit-flug", Art.SATZ, "titel", "tore", "schuebe"),
     BEREIT_SCHIESSEN("rennen.start.bereit-schiessen", Art.SATZ, "titel", "tore"),
+    /** Ein Lauf ohne Kontrollpunkte - das Labyrinth [06.12.2026]. */
+    BEREIT_IRRGARTEN("rennen.start.bereit-irrgarten", Art.SATZ, "titel"),
+    /** Der Schiessstand mit Klappscheiben (rennen.schiessen.modus klapp). */
+    BEREIT_KLAPP("rennen.start.bereit-klapp", Art.SATZ, "titel", "tore", "fenster", "strafe"),
 
     /** Geliehen wird nur im Ueberlebens- oder Abenteuermodus. */
     START_SPIELMODUS("rennen.start.spielmodus", Art.SATZ),
@@ -99,9 +103,25 @@ enum RennSatz implements Satz {
     HANDBALKEN_BOOT("rennen.handbalken.boot", Art.HANDBALKEN, "titel", "zeit", "tor", "tore"),
     HANDBALKEN_LAUF("rennen.handbalken.lauf", Art.HANDBALKEN, "titel", "zeit", "tor", "tore",
             "abschnitt"),
-    HANDBALKEN_FLUG("rennen.handbalken.flug", Art.HANDBALKEN, "titel", "zeit", "tor", "tore"),
+    HANDBALKEN_FLUG("rennen.handbalken.flug", Art.HANDBALKEN, "titel", "zeit", "tor", "tore",
+            "schuebe"),
+    /**
+     * Ringflug: nach einer Landung zurueck am letzten Ring - weiter gleiten [06.12.2026];
+     * {@code {schuebe}} die F-Schuebe, so viele wie beim Passieren dieses Ringes.
+     */
+    HANDBALKEN_FLUG_ZURUECK("rennen.handbalken.flug-zurueck", Art.HANDBALKEN, "schuebe"),
+    /** Ringflug: vor dem ersten Ruecksetzpunkt gelandet - zurueck an den Start. */
+    HANDBALKEN_FLUG_NEU("rennen.handbalken.flug-neu", Art.HANDBALKEN),
+    /** Ringflug: ein F-Schub, {@code {schuebe}} die uebrigen. */
+    HANDBALKEN_SCHUB("rennen.handbalken.schub", Art.HANDBALKEN, "schuebe"),
+    HANDBALKEN_SCHUB_LEER("rennen.handbalken.schub-leer", Art.HANDBALKEN),
     HANDBALKEN_SCHIESSEN("rennen.handbalken.schiessen", Art.HANDBALKEN, "titel", "zeit", "tor",
             "tore"),
+    HANDBALKEN_KLAPP("rennen.handbalken.klapp", Art.HANDBALKEN, "titel", "zeit", "tor", "tore",
+            "strafe"),
+    /** Daneben oder eine dunkle Klappscheibe getroffen. */
+    HANDBALKEN_STRAFE("rennen.handbalken.strafe", Art.HANDBALKEN, "sekunden"),
+    HANDBALKEN_IRRGARTEN("rennen.handbalken.irrgarten", Art.HANDBALKEN, "titel", "zeit"),
 
     /** Nach einem Absturz - zurueck am letzten Kontrollpunkt. */
     HANDBALKEN_ZURUECK("rennen.handbalken.zurueck", Art.HANDBALKEN),
@@ -112,6 +132,14 @@ enum RennSatz implements Satz {
     // --- Im Ziel ------------------------------------------------------------------
 
     ZIEL("rennen.ziel.kopf", Art.SATZ, "titel", "zeit"),
+
+    /** Die Klicktexte nach dem Ziel [06.12.2026] - der Befehl kommt aus dem Code. */
+    RUECKWEG_NOCHMAL("rennen.rueckweg.nochmal", Art.SATZ),
+    RUECKWEG_ZURUECK("rennen.rueckweg.zurueck", Art.SATZ),
+    /** /rennen nochmal oder zurueck ohne frisch beendete Strecke. */
+    RUECKWEG_KEINER("rennen.rueckweg.keiner", Art.SATZ),
+    /** Am Start angekommen. */
+    RUECKWEG_DA("rennen.rueckweg.da", Art.SATZ, "titel", "name"),
     ZIEL_BESTZEIT("rennen.ziel.bestzeit", Art.SATZ, "vorher"),
     ZIEL_KEINE_BESTZEIT("rennen.ziel.keine-bestzeit", Art.SATZ, "bestzeit"),
     ZIEL_PLATZ("rennen.ziel.platz", Art.SATZ, "platz", "fahrer"),
@@ -137,6 +165,15 @@ enum RennSatz implements Satz {
     // --- /rennen bestzeiten -----------------------------------------------------
 
     BESTZEITEN_WER("rennen.bestzeiten.wer", Art.SATZ),
+    // --- Die Bestenliste als Tafel an der Strecke [06.12.2026] ------------------------
+
+    TAFEL_KOPF("rennen.tafel.kopf", Art.SATZ, "titel"),
+    TAFEL_WOCHE("rennen.tafel.woche", Art.SATZ),
+    TAFEL_ZEILE("rennen.tafel.zeile", Art.SATZ, "platz", "name", "zeit"),
+    TAFEL_LEER("rennen.tafel.leer", Art.SATZ),
+    TAFEL_REKORD("rennen.tafel.rekord", Art.SATZ, "name", "zeit"),
+    TAFEL_KEIN_REKORD("rennen.tafel.kein-rekord", Art.SATZ),
+
     BESTZEITEN_KOPF("rennen.bestzeiten.kopf", Art.SATZ, "titel"),
     BESTZEITEN_ZEILE("rennen.bestzeiten.zeile", Art.SATZ, "platz", "name", "zeit"),
     BESTZEITEN_LEER("rennen.bestzeiten.leer", Art.SATZ),
