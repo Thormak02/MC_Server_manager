@@ -497,6 +497,10 @@ befehl:
     funde: "Deine Fundstuecke in Altfurt - wie viele du schon hast"
     # 05.12.2026: die Rennen in Altfurt. Fuer JEDEN.
     rennen: "Bootsrennen und Jump and Run - starten, Bestzeiten, anmelden"
+    # 05.12.2026: der gefuehrte Rundgang durch Altfurt. Fuer JEDEN.
+    rundgang: "Dein Rundgang durch Altfurt - Stand, Spur aus und an, von vorn"
+    # 06.12.2026: die Spur zu einem Portal oder Ort in Altfurt. Fuer JEDEN.
+    weg: "Die Spur zu einem Portal oder Ort in Altfurt - Liste, Ziel, aus"
 
 parzelle:
   # Das Wort fuer den Preis 0 - es wird in info.frei, info.frei-am-limit und
@@ -3290,6 +3294,64 @@ rundgang:
   # Naechstes tun soll (Plan 10: "ein sichtbares naechstes Ziel"); darum darf die Zeile
   # mehrzeilig sein.
   abgeschlossen: "<bestaetigung>Rundgang geschafft - du kennst Altfurt!</bestaetigung>\n<fliesstext>Jetzt fehlt nur noch deine erste Parzelle: /parzelle nehmen, und sie ist gratis.</fliesstext>"
+  # DIE FUEHRUNG [05.12.2026]. Solange ein Spieler den Rundgang geht, zeigt eine Spur, die
+  # nur er sieht, den Weg zur naechsten Station, und oben am Bildschirm steht diese Zeile.
+  # {nummer} ist der Platz des Ziels auf dem Weg, {alle} die Zahl der Stationen,
+  # {station} ihr Name aus rundgang.station.<name>.name, {rest} der Weg dorthin in
+  # Bloecken. GENAU EINE Zeile - keine Umbruchmarke.
+  balken: "<kopf>Rundgang {nummer}/{alle}</kopf><gedaempft> - </gedaempft><betont>{station}</betont><gedaempft> - noch {rest} m</gedaempft>"
+  # {station} - nach jeder Station, solange der Weg nicht fertig ist: wohin es weitergeht.
+  weiter: "<fliesstext>Weiter zur naechsten Station: </fliesstext><betont>{station}</betont><gedaempft> - folge der Spur.</gedaempft>"
+  # {station} - derselbe Hinweis, wenn KEINE Spur kommt: die Fuehrung ist auf dem Server
+  # abgeschaltet, oder der Spieler hat sie mit /rundgang aus ausgeschaltet.
+  weiter-ohne-spur: "<fliesstext>Weiter zur naechsten Station: </fliesstext><betont>{station}</betont>"
+  # Das Ende einer neuen Runde (/rundgang neu). Der Abschluss oben kommt nur einmal.
+  runde-fertig: "<bestaetigung>Rundgang noch einmal geschafft - die Spur ruht.</bestaetigung>"
+  # Das Ende einer Runde, in die der Abschluss fiel - sie war kein "noch einmal".
+  runde-ende: "<bestaetigung>Ende der Runde - die Spur ruht.</bestaetigung>"
+  # /rundgang - der eigene Stand. {gesehen} {alle} in der Kopfzeile; {station} {nummer}
+  # {alle} beim naechsten Ziel; {rest} der Weg dorthin, wenn du in Altfurt bist.
+  stand:
+    kopf: "<kopf>Dein Rundgang durch Altfurt</kopf><gedaempft> - {gesehen} von {alle} Stationen</gedaempft>"
+    ziel: "<fliesstext>  Naechstes Ziel: </fliesstext><betont>{station}</betont><gedaempft> (Station {nummer} von {alle})</gedaempft>"
+    spur: "<fliesstext>  Folge der Spur - noch {rest} m.</fliesstext>"
+    anderswo: "<fliesstext>  In Altfurt zeigt dir eine Spur den Weg.</fliesstext>"
+    aus: "<fliesstext>  Die Spur ist aus - /rundgang an schaltet sie wieder ein.</fliesstext>"
+    fertig: "<bestaetigung>  Du kennst Altfurt.</bestaetigung><fliesstext> Noch einmal mit Spur: /rundgang neu</fliesstext>"
+  aus: "<fliesstext>Spur und Anzeige des Rundgangs sind aus. Wieder an: /rundgang an</fliesstext>"
+  an: "<bestaetigung>Spur und Anzeige des Rundgangs sind an.</bestaetigung>"
+  # {station} - die erste Station der neuen Runde.
+  neu: "<bestaetigung>Der Rundgang beginnt von vorn.</bestaetigung><fliesstext> Erste Station: </fliesstext><betont>{station}</betont><fliesstext> - folge der Spur. Was du schon gesehen hast, bleibt fuer deinen Rang gezaehlt.</fliesstext>"
+  # Die Spur laeuft nicht - rundgang.fuehrung.an ist false, oder die Welt des Rundgangs ist
+  # nicht geladen. Antwort auf /rundgang aus, an und neu.
+  abgeschaltet: "<fliesstext>Die Spur des Rundgangs laeuft gerade nicht. Deinen Stand zeigt /rundgang.</fliesstext>"
+  keiner: "<fliesstext>In Altfurt gibt es noch keinen Rundgang.</fliesstext>"
+  keine-konsole: "<fliesstext>/rundgang zeigt den Rundgang eines Spielers - auf der Konsole gibt es keinen.</fliesstext>"
+  nicht-lesbar: "<warnung>Der Rundgang hat gerade nicht geantwortet - versuch es gleich noch einmal.</warnung>"
+
+
+# DIE SPUR ZU EINEM ZIEL - /weg [06.12.2026].
+#
+# Die Ziele (Portale und Orte) und ihre Namen stehen NICHT hier, sondern in wegweiser.yml
+# im Plugin-Ordner - die Welt-Seite erzeugt sie. Hier steht der Rahmen darum.
+#   {ziel} der Name des Ziels aus wegweiser.yml, {rest} der Weg dorthin in Bloecken,
+#   {schluessel} das Wort, das man nach /weg tippt.
+weg:
+  # Die Anzeige oben am Bildschirm - EINE Zeile.
+  balken: "<kopf>Weg</kopf><gedaempft> - </gedaempft><betont>{ziel}</betont><gedaempft> - noch {rest} m</gedaempft>"
+  liste:
+    kopf: "<kopf>Wohin willst du?</kopf>"
+    zeile: "<fliesstext>  /weg {schluessel}</fliesstext><gedaempft> - </gedaempft><betont>{ziel}</betont>"
+    fuss: "<gedaempft>Eine Spur zeigt dir den Weg, nur dir. Beenden: /weg aus</gedaempft>"
+  los: "<bestaetigung>Die Spur zu </bestaetigung><betont>{ziel}</betont><bestaetigung> beginnt.</bestaetigung><fliesstext> Beenden: /weg aus</fliesstext>"
+  schon-da: "<fliesstext>Du bist schon da: </fliesstext><betont>{ziel}</betont>"
+  angekommen: "<bestaetigung>Angekommen: </bestaetigung><betont>{ziel}</betont>"
+  aus: "<fliesstext>Die Spur ist aus.</fliesstext>"
+  nichts-laufend: "<fliesstext>Gerade zeigt dir keine Spur den Weg.</fliesstext>"
+  unbekannt: "<warnung>Dieses Ziel kenne ich nicht: {eingabe}.</warnung><fliesstext> Alle Ziele zeigt /weg.</fliesstext>"
+  andere-welt: "<fliesstext>Die Spur gibt es nur in Altfurt.</fliesstext>"
+  keine: "<fliesstext>Es gibt gerade keine Wege, denen eine Spur folgen koennte.</fliesstext>"
+  keine-konsole: "<fliesstext>/weg zeigt die Spur eines Spielers - auf der Konsole gibt es keine.</fliesstext>"
 
 
 # DIE FUNDSTUECKE IN ALTFURT - Eier, Glocken, Turmspitzen [05.12.2026].

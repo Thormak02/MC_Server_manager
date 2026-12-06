@@ -50,17 +50,27 @@ final class Rundgangswache implements Listener {
     private final Sprache sprache;
 
     /**
+     * Die Fuehrung [05.12.2026] - sie erfaehrt JEDEN Schritt in eine Station, damit die
+     * Spur sofort zur naechsten zeigt, und sie sagt, ob eine neue Runde die Station noch
+     * einmal erzaehlen laesst. Pflicht und nicht {@code null}-erlaubt: Ein vergessener
+     * Aufruf liesse die Spur stumm auf eine erreichte Station zeigen.
+     */
+    private final Rundgangsfuehrung fuehrung;
+
+    /**
      * @param welt die Welt, in der die Stationen liegen - darf {@code null} sein, wenn es
      *             keine Stationen gibt. Dann wird diese Wache ohnehin nicht angemeldet
      */
-    Rundgangswache(Rundgang rundgang, World welt, Sprache sprache) {
-        if (rundgang == null || sprache == null) {
-            throw new IllegalArgumentException("Die Rundgangswache braucht den Rundgang"
-                    + " und Sprache");
+    Rundgangswache(Rundgang rundgang, World welt, Sprache sprache,
+                   Rundgangsfuehrung fuehrung) {
+        if (rundgang == null || sprache == null || fuehrung == null) {
+            throw new IllegalArgumentException("Die Rundgangswache braucht den Rundgang,"
+                    + " Sprache und die Fuehrung");
         }
         this.rundgang = rundgang;
         this.welt = welt;
         this.sprache = sprache;
+        this.fuehrung = fuehrung;
     }
 
     /** Ob es ueberhaupt eine Station gibt - sonst braucht sich der Zuhoerer nicht
@@ -92,16 +102,47 @@ final class Rundgangswache implements Listener {
      * <p>Die Entscheidung liegt in {@link Rundgang#betreten} und nicht hier: Ob eine
      * Station neu ist und ob sie die letzte war, ist eine Rechnung ueber Ablage und
      * Verzeichnis - und die laeuft ohne Server.
+     *
+     * <p>Paketweit sichtbar fuer die Nahtprobe: Sie haelt, dass die Fuehrung JEDEN Schritt
+     * erfaehrt - ohne diesen Aufruf zeigte die Spur weiter auf die erreichte Station.
      */
-    private void melde(Player wer, Rundgangsstation station) {
+    void melde(Player wer, Rundgangsstation station) {
         Rundgang.Bescheid bescheid = rundgang.betreten(wer.getUniqueId(),
                 station.schluessel());
-        if (bescheid == Rundgang.Bescheid.SCHON_GESEHEN) {
-            // Der haeufigste Fall: nichts senden, nichts schreiben.
+        // DIE FUEHRUNG ERFAEHRT ES IMMER, auch bei SCHON_GESEHEN: Sie fuehrt womoeglich
+        // eine neue Runde, in der diese Station noch offen ist.
+        boolean nochmal = fuehrung.betreten(wer, station);
+        // Ob eine Spur kommt - sonst darf kein Satz "folge der Spur" sagen.
+        boolean mitSpur = fuehrung.laeuft() && !fuehrung.istAus(wer);
+        if (bescheid != Rundgang.Bescheid.SCHON_GESEHEN) {
+            // Zum ersten Mal hier. Der Abschluss kommt genau hier und genau einmal - AUCH
+            // mitten in einer Runde, und dann geht der Weg danach weiter.
+            //
+            // DIE ZAHL: In einer Runde die der Runde (nochmal heisst hier: er geht eine,
+            // und die Station ist darin neu), sonst die der Ablage, denn an ihr haengt
+            // der Rang. Gemischt sprang die Kopfzeile von Station zu Station hin und her.
+            int gesehen = nochmal ? fuehrung.erledigt(wer)
+                    : rundgang.gesehen(wer.getUniqueId());
+            sende(wer, zeilen(station, gesehen,
+                    bescheid == Rundgang.Bescheid.ABGESCHLOSSEN
+                            ? RundgangSatz.ABGESCHLOSSEN : null,
+                    fuehrung.naechste(wer), mitSpur));
             return;
         }
-        sende(wer, zeilen(station, rundgang.gesehen(wer.getUniqueId()),
-                bescheid == Rundgang.Bescheid.ABGESCHLOSSEN));
+        if (nochmal) {
+            // Eine neue Runde (/rundgang neu): Die Station erzaehlt noch einmal, und der
+            // Fortschritt ist der der Runde. Ihr Ende ist nur dann "noch einmal
+            // geschafft", wenn der Abschluss nicht in dieser Runde fiel.
+            Rundgangsstation naechste = fuehrung.naechste(wer);
+            RundgangSatz schluss = null;
+            if (naechste == null) {
+                schluss = fuehrung.rundeVorAbschluss(wer) ? RundgangSatz.RUNDE_ENDE
+                        : RundgangSatz.RUNDE_FERTIG;
+            }
+            sende(wer, zeilen(station, fuehrung.erledigt(wer), schluss, naechste,
+                    mitSpur));
+        }
+        // Sonst der haeufigste Fall: nichts senden, nichts schreiben.
     }
 
     /**
@@ -113,8 +154,13 @@ final class Rundgangswache implements Listener {
      * <p>Jede Zeile ueber {@code bau} und nicht ueber {@code eineZeile}: Der Stationstext
      * DARF mehrzeilig sein, und eine Umbruchmarke in der Kopfzeile waere sonst ein Wurf
      * mitten im Schritt eines Spielers.
+     *
+     * @param schluss  der Schlusssatz - Abschluss oder Ende der Runde -, {@code null}: keiner
+     * @param naechste wohin es weitergeht - {@code null}: nirgends
+     * @param mitSpur  ob eine Spur dorthin zeigt; sonst nennt der Hinweis nur den Namen
      */
-    List<Component> zeilen(Rundgangsstation station, int gesehen, boolean fertig) {
+    List<Component> zeilen(Rundgangsstation station, int gesehen, RundgangSatz schluss,
+                           Rundgangsstation naechste, boolean mitSpur) {
         List<Component> zeilen = new ArrayList<>();
         // ZAEHLZAHL 1 und nicht die Zahl der gesehenen Stationen: Jene gehoert in den
         // EINSATZ ({gesehen}), und die Zaehlzahl waehlt bei Art.GEZAEHLT zwischen Einzahl
@@ -128,8 +174,18 @@ final class Rundgangswache implements Listener {
                         .mit("alle", rundgang.stationen())));
         zeilen.addAll(sprache.bau(new Stationssatz(station.schluessel(),
                 Stationssatz.Teil.TEXT), 1L, Einsatz.keine()));
-        if (fertig) {
-            zeilen.addAll(sprache.bau(RundgangSatz.ABGESCHLOSSEN, 1L, Einsatz.keine()));
+        if (schluss != null) {
+            zeilen.addAll(sprache.bau(schluss, 1L, Einsatz.keine()));
+        }
+        if (naechste != null) {
+            // DER HINWEIS AUF DIE NAECHSTE STATION [05.12.2026]: Ein Neuling soll nach
+            // jeder Station wissen, wohin es weitergeht - die Spur zeigt den Weg, dieser
+            // Satz den Namen. Unabhaengig vom Schluss: Faellt der Abschluss mitten in eine
+            // Runde, fuehrt die Spur danach weiter.
+            zeilen.addAll(sprache.bau(mitSpur ? RundgangSatz.WEITER
+                    : RundgangSatz.WEITER_OHNE_SPUR, 1L, Einsatz.von("station",
+                    sprache.wort(new Stationssatz(naechste.schluessel(),
+                            Stationssatz.Teil.NAME), Einsatz.keine()))));
         }
         return List.copyOf(zeilen);
     }

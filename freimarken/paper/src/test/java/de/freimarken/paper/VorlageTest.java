@@ -338,7 +338,7 @@ class VorlageTest {
                 // FENSTER steht und nicht im Chat - und der erste mit einem Satz, der
                 // ausdruecklich mehrzeilig sein darf.
                 "MenueSatz", "RegelnSatz", "HilfeSatz", "AnmeldeSatz",
-                "RundgangSatz", "LotterieSatz", "WettbewerbSatz", "TerminSatz",
+                "RundgangSatz", "WegSatz", "LotterieSatz", "WettbewerbSatz", "TerminSatz",
                 "ChronikSatz",
                 // Schritt 16a Teil A: die Saetze von /team.
                 "TeamSatz",

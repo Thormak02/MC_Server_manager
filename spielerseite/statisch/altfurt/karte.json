@@ -456,8 +456,9 @@
     -60,
     72
    ],
-   "text": "Führt nach Hafenwerder – Meerinseln. Im Hafenhaus.",
-   "ziel": "hafenwerder"
+   "text": "Führt nach Hafenwerder – Meerinseln. Im Hafenhaus. Vom Markt führen blaue Steine im Pflaster hin, Spur: /weg hafenwerder.",
+   "ziel": "hafenwerder",
+   "farbe": "#6c8cff"
   },
   {
    "id": "portal_kornmark",
@@ -467,8 +468,9 @@
     110,
     37
    ],
-   "text": "Führt nach Kornmark – Farmwelt. Im Kornpforte.",
-   "ziel": "kornmark"
+   "text": "Führt nach Kornmark – Farmwelt. Im Kornpforte. Vom Markt führen gelbe Steine im Pflaster hin, Spur: /weg kornmark.",
+   "ziel": "kornmark",
+   "farbe": "#ffd84a"
   },
   {
    "id": "portal_hochwald",
@@ -478,8 +480,9 @@
     -108,
     -58
    ],
-   "text": "Führt nach Hochwald – freies Bauen. Im Forsttor.",
-   "ziel": "hochwald"
+   "text": "Führt nach Hochwald – freies Bauen. Im Forsttor. Vom Markt führen grüne Steine im Pflaster hin, Spur: /weg hochwald.",
+   "ziel": "hochwald",
+   "farbe": "#7fd34e"
   },
   {
    "id": "portal_wolkenwerder",
@@ -489,8 +492,9 @@
     97,
     -87
    ],
-   "text": "Führt nach Wolkenwerder – Himmelsinseln. Im Wolkenturm.",
-   "ziel": "wolkenwerder"
+   "text": "Führt nach Wolkenwerder – Himmelsinseln. Im Wolkenturm. Vom Markt führen hellblaue Steine im Pflaster hin, Spur: /weg wolkenwerder.",
+   "ziel": "wolkenwerder",
+   "farbe": "#7fd0ff"
   },
   {
    "id": "portal_marktstadt",
@@ -500,8 +504,9 @@
     -1,
     -134
    ],
-   "text": "Führt nach Marktstadt – Parzellen. Im Nordtor, westliche Nische.",
-   "ziel": "marktstadt"
+   "text": "Führt nach Marktstadt – Parzellen. Im Nordtor, westliche Nische. Vom Markt führen rote Steine im Pflaster hin, Spur: /weg marktstadt.",
+   "ziel": "marktstadt",
+   "farbe": "#ff5a4a"
   },
   {
    "id": "portal_freistaedte",
@@ -511,8 +516,9 @@
     13,
     -134
    ],
-   "text": "Führt nach Freistädte. Im Nordtor, östliche Nische.",
-   "ziel": "freistaedte"
+   "text": "Führt nach Freistädte. Im Nordtor, östliche Nische. Vom Markt führen rote Steine im Pflaster hin, Spur: /weg freistaedte.",
+   "ziel": "freistaedte",
+   "farbe": "#ff5a4a"
   },
   {
    "id": "portal_vogtei",
@@ -522,8 +528,9 @@
     -130,
     23
    ],
-   "text": "Führt nach Vogtei – für Förderer. Im Westtor.",
-   "ziel": "vogtei"
+   "text": "Führt nach Vogtei – für Förderer. Im Westtor. Vom Markt führen orange Steine im Pflaster hin, Spur: /weg vogtei.",
+   "ziel": "vogtei",
+   "farbe": "#ff9a2e"
   },
   {
    "id": "portal_stollenberg",
@@ -533,8 +540,9 @@
     -130,
     5
    ],
-   "text": "Führt nach Stollenberg – Bergbau. Im Westtor.",
-   "ziel": "stollenberg"
+   "text": "Führt nach Stollenberg – Bergbau. Im Westtor. Vom Markt führen orange Steine im Pflaster hin, Spur: /weg stollenberg.",
+   "ziel": "stollenberg",
+   "farbe": "#ff9a2e"
   },
   {
    "id": "portal_nether",
@@ -544,8 +552,9 @@
     126,
     -2
    ],
-   "text": "Führt nach Nether. Im Osttor.",
-   "ziel": "nether"
+   "text": "Führt nach Nether. Im Osttor. Vom Markt führen lila Steine im Pflaster hin, Spur: /weg nether.",
+   "ziel": "nether",
+   "farbe": "#c77dff"
   },
   {
    "id": "portal_end",
@@ -555,8 +564,9 @@
     126,
     14
    ],
-   "text": "Führt nach Das Ende. Im Osttor.",
-   "ziel": "end"
+   "text": "Führt nach Das Ende. Im Osttor. Vom Markt führen lila Steine im Pflaster hin, Spur: /weg ende.",
+   "ziel": "end",
+   "farbe": "#c77dff"
   },
   {
    "id": "rundgang_buergeramt",
@@ -581,59 +591,125 @@
    "nr": 2
   },
   {
-   "id": "rundgang_kontor",
+   "id": "rundgang_osttor",
    "art": "rundgang",
-   "name": "3. Kontor",
+   "name": "3. Osttor",
    "punkt": [
-    19,
-    54
+    122,
+    6
    ],
    "text": "Station 3 des Rundgangs für Neulinge.",
    "nr": 3
   },
   {
-   "id": "rundgang_zunfthaus",
+   "id": "rundgang_kornpforte",
    "art": "rundgang",
-   "name": "4. Zunfthaus",
+   "name": "4. Kornpforte",
    "punkt": [
-    -23,
-    52
+    107,
+    37
    ],
    "text": "Station 4 des Rundgangs für Neulinge.",
    "nr": 4
   },
   {
-   "id": "rundgang_markthalle",
+   "id": "rundgang_kontor",
    "art": "rundgang",
-   "name": "5. Markthalle",
+   "name": "5. Kontor",
    "punkt": [
-    -47,
-    -1
+    19,
+    54
    ],
    "text": "Station 5 des Rundgangs für Neulinge.",
    "nr": 5
   },
   {
-   "id": "rundgang_bundesratshaus",
+   "id": "rundgang_zunfthaus",
    "art": "rundgang",
-   "name": "6. Bundesratshaus",
+   "name": "6. Zunfthaus",
    "punkt": [
-    -2,
-    -48
+    -23,
+    52
    ],
    "text": "Station 6 des Rundgangs für Neulinge.",
    "nr": 6
   },
   {
+   "id": "rundgang_hafenhaus",
+   "art": "rundgang",
+   "name": "7. Hafenhaus",
+   "punkt": [
+    -60,
+    76
+   ],
+   "text": "Station 7 des Rundgangs für Neulinge.",
+   "nr": 7
+  },
+  {
+   "id": "rundgang_markthalle",
+   "art": "rundgang",
+   "name": "8. Markthalle",
+   "punkt": [
+    -47,
+    -1
+   ],
+   "text": "Station 8 des Rundgangs für Neulinge.",
+   "nr": 8
+  },
+  {
+   "id": "rundgang_westtor",
+   "art": "rundgang",
+   "name": "9. Westtor",
+   "punkt": [
+    -126,
+    14
+   ],
+   "text": "Station 9 des Rundgangs für Neulinge.",
+   "nr": 9
+  },
+  {
+   "id": "rundgang_forsttor",
+   "art": "rundgang",
+   "name": "10. Forsttor",
+   "punkt": [
+    -104,
+    -58
+   ],
+   "text": "Station 10 des Rundgangs für Neulinge.",
+   "nr": 10
+  },
+  {
+   "id": "rundgang_bundesratshaus",
+   "art": "rundgang",
+   "name": "11. Bundesratshaus",
+   "punkt": [
+    -2,
+    -48
+   ],
+   "text": "Station 11 des Rundgangs für Neulinge.",
+   "nr": 11
+  },
+  {
+   "id": "rundgang_wolkenturm",
+   "art": "rundgang",
+   "name": "12. Wolkenturm",
+   "punkt": [
+    97,
+    -83
+   ],
+   "text": "Station 12 des Rundgangs für Neulinge.",
+   "nr": 12
+  },
+  {
    "id": "rundgang_nordtor",
    "art": "rundgang",
-   "name": "7. Nordtor",
+   "name": "13. Nordtor",
    "punkt": [
     6,
     -130
    ],
-   "text": "Station 7 des Rundgangs für Neulinge.",
-   "nr": 7
+   "text": "Station 13 des Rundgangs für Neulinge.",
+   "nr": 13
   },
   {
    "id": "angeln_-4_112",

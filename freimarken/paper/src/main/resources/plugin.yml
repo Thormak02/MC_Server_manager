@@ -106,6 +106,16 @@ permissions:
   freimarken.rennen.verwalten:
     description: Die Rennzeiten eines Spielers zuruecksetzen
     default: op
+  # Der gefuehrte Rundgang (/rundgang) [05.12.2026]: Stand, Spur aus und an, von vorn - fuer
+  # JEDEN, denn jeder Zweig betrifft nur den, der tippt.
+  freimarken.rundgang:
+    description: Den eigenen Rundgang ansehen, seine Spur aus- und einschalten, von vorn beginnen
+    default: true
+  # Die Spur zu einem Portal oder Ort (/weg) [06.12.2026]: Liste, Spur, aus - fuer JEDEN, denn
+  # jeder Zweig betrifft nur den, der tippt.
+  freimarken.weg:
+    description: Sich die Spur zu einem Portal oder Ort in Altfurt zeigen lassen
+    default: true
   # Den eigenen Rang nachsehen: /rang und /rang leiter [20.11.2026]. Fuer JEDEN -
   # darum default true. Ohne diese Anmeldung antwortet Bukkit mit der Vorgabe OP, und
   # der Befehl waere fuer einen gewoehnlichen Spieler verborgen UND verwehrt, waehrend

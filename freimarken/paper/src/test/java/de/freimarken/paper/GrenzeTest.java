@@ -349,6 +349,9 @@ class GrenzeTest {
             // Die Rennen [05.12.2026]: der Befehl, die Leitung (Chat UND Handbalken) und die
             // Ansagen des Takts - je Weg EINE Sendestelle.
             "RennBefehle.java", "Rennleitung.java", "Renntakt.java",
+            // /rundgang [05.12.2026]: EINE Sendestelle fuer Stand, aus, an und neu. Die
+            // Fuehrung selbst sendet keine Zeile - Spur und Anzeige gehen durch ihre Hand.
+            "RundgangBefehle.java",
             // /rang [20.11.2026]: EINE Sendestelle fuer beide Zweige und jede Absage.
             "RangBefehle.java",
             "Reise.java", "RueckrollBefehle.java", "RueckwegBefehle.java", "Schutzwache.java",
@@ -370,6 +373,9 @@ class GrenzeTest {
             // zubleibt, die niemandem gehoert.
             "Einrichtungswache.java",
             "SpielzeitBefehle.java", "Sprache.java", "WarpBefehle.java",
+            // /weg [06.12.2026]: EINE Sendestelle fuer Liste, Ziel und aus - und die
+            // Fuehrung meldet die Ankunft, ihre einzige Zeile (der Rest geht durch die Hand).
+            "WegBefehle.java", "Wegfuehrung.java",
             // Schritt 10: der Befehl der Meerinseln. EINE Sendestelle, wie bei
             // /freistadt - jeder Zweig geht durch sende().
             "WerderBefehle.java",
@@ -597,6 +603,7 @@ class GrenzeTest {
             Map.entry("RennBefehle.java", 1),
             Map.entry("Rennleitung.java", 2),
             Map.entry("Renntakt.java", 1),
+            Map.entry("RundgangBefehle.java", 1),
             // /rang: beide Zweige, die Absage an die Konsole, die Stoerung und "keine
             // Raenge" gehen durch dasselbe private sende(). Eine Zwei hier heisst, dass
             // sich ein Zweig seinen eigenen Weg gebaut hat.
@@ -635,6 +642,8 @@ class GrenzeTest {
             // abweist. Ohne ihn erschien sie als warp.stadt-unbekannt, also als
             // Tippfehler.
             Map.entry("WarpBefehle.java", 7),
+            Map.entry("WegBefehle.java", 1),
+            Map.entry("Wegfuehrung.java", 1),
             Map.entry("WerderBefehle.java", 1),
             Map.entry("WolkeBefehle.java", 1),
             Map.entry("LotterieBefehle.java", 1),
@@ -1283,6 +1292,8 @@ class GrenzeTest {
             "BEFEHL_PORTAL -> WORT",
             "BEFEHL_FUNDE -> WORT",
             "BEFEHL_RENNEN -> WORT",
+            "BEFEHL_RUNDGANG -> WORT",
+            "BEFEHL_WEG -> WORT",
             "STAND_KOPF -> SATZ",
             "STAND_VERSION -> SATZ",
             "STAND_ABLAGE_FLUECHTIG -> SATZ",
@@ -4603,6 +4614,36 @@ class GrenzeTest {
                         < plugin.indexOf("aufstiegslauf = new Aufstiegslauf("),
                 "der Rundgang muss VOR dem Aufstiegslauf gebaut werden");
 
+        // DIE FUEHRUNG [05.12.2026]: Ohne diese Zeilen gaebe es keine Spur und keine
+        // Anzeige - und kein Probenlauf merkte es, denn der Takt laeuft nur im Server.
+        // Gebaut aus den GELESENEN Wegen und Werten, an die Wache gereicht (sonst zeigte
+        // die Spur weiter auf eine erreichte Station), angemeldet und mit Zeitgeber. Der
+        // Zeitgeber steht innerhalb von if (rundgangswache.hatStationen()) und nur bei
+        // laeuft(); ANGEMELDET wird sie davor, also immer: /rundgang legt auch ohne
+        // geladene Welt einen Stand an, und nur ihr Quit-Zuhoerer raeumt ihn wieder weg.
+        assertTrue(plugin.contains("rundgangsfuehrung = new Rundgangsfuehrung(rundgang,"
+                        + " rundgangswege,"),
+                "die Fuehrung wird nirgends gebaut - oder nicht aus den gelesenen Wegen");
+        // Die Wache nimmt die Fuehrung als Pflicht - die einzige in Reichweite.
+        assertTrue(plugin.contains("new Rundgangswache(rundgang, rundgangsort, sprache,"),
+                "die Wache bekommt die Fuehrung nicht - die Spur zeigte nach dem Betreten"
+                        + " weiter auf die erreichte Station");
+        int fuehrungAnmelden = plugin.indexOf("registerEvents(rundgangsfuehrung, this)");
+        int fuehrungSchalter = plugin.indexOf("if (rundgangsfuehrung.laeuft())");
+        int fuehrungTakt = plugin.indexOf("runTaskTimer(this, rundgangsfuehrung::imTakt,");
+        int fuehrungGebaut = plugin.indexOf("rundgangsfuehrung = new Rundgangsfuehrung(");
+        assertTrue(fuehrungGebaut < fuehrungAnmelden && fuehrungAnmelden < schalter,
+                "die Fuehrung wird nicht angemeldet, oder erst im Block der Wache - dann"
+                        + " blieben ohne geladene Welt die Staende von /rundgang liegen");
+        assertTrue(schalter < fuehrungSchalter && fuehrungSchalter < fuehrungTakt,
+                "der Zeitgeber der Fuehrung steht nicht innerhalb von"
+                        + " if (rundgangsfuehrung.laeuft()) im Block der Wache");
+        assertTrue(plugin.contains("rundgangswege = stationen.wege();")
+                        && plugin.contains("rundgangsfuehrungswerte = stationen.fuehrung();"),
+                "Wege und Fuehrung werden gelesen, aber nie uebernommen");
+        assertTrue(plugin.contains("rundgangsfuehrung.allesAus();"),
+                "beim Abschalten blieben die Anzeigen stehen");
+
         // DIE FUNDSTUECKE [05.12.2026], dieselbe Gestalt: Ohne diese Zeilen staenden die
         // Stellen im Verzeichnis, und kein Klick und kein Schritt kaeme beim Fundbuch an.
         // Das Buch selbst steht IMMER (/funde fragt es auch ohne Stellen), die Wache nur
@@ -6545,6 +6586,10 @@ class GrenzeTest {
                 // 05.12.2026: Uebersicht, Zeitfahren, Bestzeiten und Anmeldung fuer jeden,
                 // das Zuruecksetzen fuer das Team - jedes Literal vor einem Namen mit
                 // eigenem executes.
+                // 05.12.2026: der Stand und drei Literale - jedes mit eigenem executes.
+                Map.entry("RundgangBefehle",
+                        "rundgang()>ARGUMENT; rundgang()>ARGUMENT>AN; "
+                                + "rundgang()>ARGUMENT>AUS; rundgang()>ARGUMENT>NEU"),
                 Map.entry("RennBefehle",
                         "rennen()>ARGUMENT; rennen()>ARGUMENT>ABBRECHEN; "
                                 + "rennen()>ARGUMENT>ANMELDEN; rennen()>ARGUMENT>BESTZEITEN; "
@@ -6557,6 +6602,10 @@ class GrenzeTest {
                         "warp()>\"warp\"; warp()>\"warp\">\"freistadt\"; "
                                 + "warp()>\"warp\">\"freistadt\">\"stadt\"; "
                                 + "warp()>\"warp\">\"ziel\""),
+                // 06.12.2026: /weg - die Liste, das Literal aus und das Zielwort, jedes mit
+                // eigenem executes.
+                Map.entry("WegBefehle",
+                        "weg()>ARGUMENT; weg()>ARGUMENT>\"ziel\"; weg()>ARGUMENT>AUS"),
                 Map.entry("WerderBefehle",
                         "werder()>ARGUMENT; "
                                 + "werder()>ARGUMENT>\"liste\"; "
@@ -6861,6 +6910,11 @@ class GrenzeTest {
                                 + "uelle.getSender().hasPermission(RECHT_VERWALTEN); "
                                 + "funde()>ARGUMENT>ZURUECKSETZEN=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT_VERWALTEN)"),
+                // /rundgang [05.12.2026]: EIN Riegel am Baum - jeder Zweig betrifft nur den,
+                // der tippt.
+                Map.entry("RundgangBefehle",
+                        "rundgang()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
                 // Das Zuruecksetzen laesst das erste Ziel erneut zahlen - am eigenen Recht.
                 Map.entry("RennBefehle",
                         "rennen()>ARGUMENT=quelle -> q"
@@ -6876,6 +6930,11 @@ class GrenzeTest {
                                 + "uelle.getExecutor() instanceof Player && q"
                                 + "uelle.getSender().hasPermission(RECHT_REISEN"
                                 + ")"),
+                // /weg [06.12.2026]: EIN Riegel am Baum - jeder Zweig betrifft nur den, der
+                // tippt.
+                Map.entry("WegBefehle",
+                        "weg()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
                 Map.entry("WerderBefehle",
                         "werder()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT); "
@@ -7022,6 +7081,7 @@ class GrenzeTest {
             "RennBefehle.RECHT_VERWALTEN=freimarken.rennen.verwalten",
             "RueckrollBefehle.RECHT=freimarken.blockbuch.zurueck",
             "RueckwegBefehle.RECHT_ZURUECK=freimarken.zurueck",
+            "RundgangBefehle.RECHT=freimarken.rundgang",
             "ShopBefehle.RECHT=freimarken.shop",
             "SpielzeitBefehle.RECHT=freimarken.spielzeit",
             "SpielzeitBefehle.RECHT_ANDERE=freimarken.spielzeit.andere",
@@ -7033,6 +7093,7 @@ class GrenzeTest {
             "TerminBefehle.RECHT_PREIS=freimarken.termine.preis",
             "VerknuepfBefehle.RECHT=freimarken.verknuepfen",
             "WarpBefehle.RECHT_REISEN=freimarken.reisen",
+            "WegBefehle.RECHT=freimarken.weg",
             "WerderBefehle.RECHT=freimarken.werder",
             "WerderBefehle.RECHT_NEHMEN=freimarken.werder.nehmen",
             "WettbewerbBefehle.RECHT=freimarken.wettbewerb",
@@ -7152,6 +7213,8 @@ class GrenzeTest {
             // (danach zahlt das erste Ziel erneut) nur das Team.
             "freimarken.rennen.verwalten=op",
             "freimarken.rennen=true",
+            // 05.12.2026: der eigene Rundgang - jeder Zweig betrifft nur den, der tippt.
+            "freimarken.rundgang=true",
             "freimarken.shop.bund=op",
             "freimarken.shop=true",
             "freimarken.sofort=op",
@@ -7175,6 +7238,7 @@ class GrenzeTest {
             // und der Code betrifft nur das eigene Konto.
             "freimarken.verknuepfen=true",
             "freimarken.verwalten=op",
+            "freimarken.weg=true",
             "freimarken.werder.nehmen=true",
             "freimarken.werder=true",
             "freimarken.wettbewerb=true",
@@ -7277,6 +7341,7 @@ class GrenzeTest {
             "rang()",
             "regeln()",
             "rennen()",
+            "rundgang()",
             "shop()",
             "strafe()",
             "team()",
@@ -7287,6 +7352,7 @@ class GrenzeTest {
             "tpdeny()",
             "verknuepfen()",
             "warp()",
+            "weg()",
             "werder()",
             "wettbewerb()",
             "wolke()",
@@ -8237,6 +8303,30 @@ class GrenzeTest {
             assertTrue(ende.startsWith("} catch (RuntimeException | LinkageError ",
                     ende.indexOf("} catch (", stelle)), "ohne Fang bliebe der Rest liegen");
         }
+    }
+
+    @Test
+    @DisplayName("31wa - /weg ist verdrahtet: Datei beim Start, Zuhoerer, Zeitgeber, Befehl, Abschalten")
+    void wegIstVerdrahtet() {
+        String plugin = plugintext();
+        // Ohne diese Zeilen gaebe es keine Ziele, keine Spur und keinen Befehl - und kein
+        // Probenlauf merkte es, denn der Takt laeuft nur im Server.
+        assertTrue(plugin.contains("Wegliste.ausDatei(new java.io.File(getDataFolder(),"
+                + " Wegliste.DATEI))"), "wegweiser.yml wird nirgends gelesen");
+        assertTrue(plugin.contains("wegfuehrung = new Wegfuehrung(wegziele.ziele(),"),
+                "die Wegfuehrung wird nicht aus den gelesenen Zielen gebaut");
+        assertTrue(plugin.contains("registerEvents(wegfuehrung, this)"),
+                "ohne Zuhoerer bliebe ein Weg nach dem Verlassen liegen");
+        assertTrue(plugin.contains("runTaskTimer(this, wegfuehrung::imTakt,"),
+                "ohne Zeitgeber gibt es nie eine Spur");
+        assertTrue(plugin.contains("verzeichnis.register(wegBefehle.weg(),"),
+                "der Befehl wird nicht angemeldet");
+        String ende = koerper(plugin, "public void onDisable(");
+        assertTrue(ende.contains("wegfuehrung.allesAus()"),
+                "beim Abschalten blieben die Anzeigen stehen");
+        assertTrue(ende.indexOf("wegfuehrung.allesAus()")
+                        < ende.indexOf("rundgangsfuehrung.allesAus()"),
+                "erst die Wege, dann der Rundgang");
     }
 
     @Test

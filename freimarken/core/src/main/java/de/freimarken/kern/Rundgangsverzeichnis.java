@@ -38,12 +38,19 @@ public final class Rundgangsverzeichnis {
     /**
      * So viele Stationen darf ein Rundgang hoechstens haben.
      *
-     * <p>Zwoelf, also das Doppelte der sechs aus Plan 10.2. Die Grenze ist keine
-     * Rechengrenze, sondern eine ueber den Einstieg: Ein Rundgang mit dreissig Stationen
-     * ist kein Einstieg mehr, sondern eine Aufgabe - und er haette einen Spieler, der
-     * nach der zwanzigsten aufhoert und nie Siedler wird.
+     * <p>Sechzehn. Bis zum 05.12.2026 waren es zwoelf, das Doppelte der sechs aus Plan
+     * 10.2 - dann kam der Wunsch, dass ALLE Portale in den Rundgang gehoeren (der
+     * Bauherr fand das Kornmark-Portal in zehn Minuten nicht), und der Weg durch Altfurt
+     * hat seither dreizehn Stationen. Sechzehn laesst Luft fuer ein, zwei weitere Tore,
+     * ohne dass jede Erweiterung an dieser Zahl scheitert.
+     *
+     * <p>Die Grenze ist keine Rechengrenze, sondern eine ueber den Einstieg: Ein Rundgang
+     * mit dreissig Stationen ist kein Einstieg mehr, sondern eine Aufgabe - und er haette
+     * einen Spieler, der nach der zwanzigsten aufhoert und nie Siedler wird. Dass
+     * dreizehn noch tragen, liegt an der Fuehrung: Die Spur zeigt den Weg, gesucht wird
+     * nicht mehr.
      */
-    public static final int HOECHSTENS = 12;
+    public static final int HOECHSTENS = 16;
 
     private final Map<String, Rundgangsstation> stationen;
 
@@ -144,6 +151,57 @@ public final class Rundgangsverzeichnis {
             }
         }
         return null;
+    }
+
+    /**
+     * Die naechste Station auf dem Weg - die ERSTE in der Reihenfolge der Datei, die noch
+     * nicht erledigt ist; {@code null}, wenn alle erledigt sind [05.12.2026].
+     *
+     * <p>Die EINE Antwort auf "wohin jetzt?" - die Fuehrung zeigt die Spur dorthin, die
+     * Wache nennt sie nach jeder Station, und {@code /rundgang} schreibt sie hin. Drei
+     * Fassungen derselben Suche wichen eines Tages ab, und dann zeigte die Spur woanders
+     * hin als der Satz.
+     *
+     * <p><b>Die erste OFFENE, nicht die nach der zuletzt gesehenen.</b> Die Reihenfolge
+     * ist eine Anzeige und kein Zwang: Wer am Muenzhaus vorbeilaeuft, bevor er im
+     * Buergeramt war, hat das Muenzhaus gesehen - und wird danach trotzdem zum
+     * Buergeramt gefuehrt, statt eine Station zu ueberspringen, die er nie sah.
+     *
+     * @param erledigt die Namen, die nicht mehr zaehlen - darf Namen enthalten, die es
+     *                 nicht (mehr) gibt
+     */
+    public Rundgangsstation naechste(java.util.Set<String> erledigt) {
+        if (erledigt == null) {
+            throw new IllegalArgumentException("Ohne erledigte Stationen gibt es keine"
+                    + " naechste - eine leere Menge ist der Anfang");
+        }
+        for (Rundgangsstation station : stationen.values()) {
+            if (!erledigt.contains(station.schluessel())) {
+                return station;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Die wievielte Station des Weges das ist - ab 1; 0, wenn es sie nicht gibt.
+     *
+     * <p>Fuer "Rundgang 3/13": Die Zahl ist der Platz auf dem WEG und nicht die Zahl der
+     * gesehenen Stationen, denn sie steht neben dem Namen des Ziels.
+     */
+    public int nummer(String name) {
+        Rundgangsstation gesucht = mitNamen(name);
+        if (gesucht == null) {
+            return 0;
+        }
+        int nummer = 1;
+        for (String schluessel : stationen.keySet()) {
+            if (schluessel.equals(gesucht.schluessel())) {
+                return nummer;
+            }
+            nummer++;
+        }
+        return 0;
     }
 
     /**

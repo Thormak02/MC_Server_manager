@@ -1112,9 +1112,10 @@ bauten:
 #   DIE REIHENFOLGE IST DER WEG. Sie entscheidet nicht, wohin ein Spieler zuerst darf -
 #     jede Station zaehlt, sobald er sie betritt -, aber sie steht so im Startprotokoll,
 #     und daran siehst du, ob dein Weg am Ausgang beginnt.
-#   HOECHSTENS ZWOELF Stationen, und hoechstens 64x64x64 Bloecke je Station: Eine Station
-#     ist ein Gebaeude, kein Stadtteil. Ein Bereich von der Groesse Altfurts waere mit dem
-#     ersten Schritt gesehen.
+#   HOECHSTENS SECHZEHN Stationen, und hoechstens 64x64x64 Bloecke je Station: Eine
+#     Station ist ein Gebaeude, kein Stadtteil. Ein Bereich von der Groesse Altfurts waere
+#     mit dem ersten Schritt gesehen. Der Weg durch Altfurt hat dreizehn - jedes Portal
+#     ist eine Station.
 #   ZWEI STATIONEN, DIE SICH BLOECKE TEILEN, werden BEIDE verworfen - sonst entschiede die
 #     Reihenfolge der Eintraege, welche ein Spieler gesehen hat.
 #
@@ -1142,6 +1143,54 @@ rundgang:
 
   # Je Station ein Block mit von und bis. Ab Werk keiner - siehe oben.
   stationen: {}
+
+  # DIE WEGE ZU DEN STATIONEN [05.12.2026] - fuer die Spur, die einen Spieler an die Hand
+  #   nimmt. Je Station eine Liste von Punkten: der Weg ZU ihr, vom Ankunftspunkt (erste
+  #   Station) oder von der vorigen Station aus. Punkte in Fusshoehe (der Luftblock, in dem
+  #   ein Spieler steht), etwa alle zwei bis drei Bloecke, laufbar und am besten ueber
+  #   Strassen; der letzte Punkt liegt in der Station:
+  #
+  #     wege:
+  #       buergeramt: [[0, -60, 0], [2, -60, -1], [4, -60, -2]]
+  #       muenzhaus: [[6, -60, -2], [8, -60, -2]]
+  #
+  #   Die Altfurt-Einspielung schreibt sie aus dem Laufmodell der Stadt. Eine Station OHNE
+  #   Weg ist erlaubt: Dann zeigt die Spur in Luftlinie zu ihrer Mitte. Ein Punkt, der
+  #   nicht aus drei ganzen Zahlen besteht, verwirft den ganzen Weg seiner Station.
+  #   Hoechstens 4096 Punkte je Weg.
+  #
+  # NUR BEIM START GELESEN, wie die Stationen.
+  wege: {}
+
+  # DIE FUEHRUNG [05.12.2026]: Solange ein Spieler den Rundgang geht und in Altfurt ist,
+  #   zeigt eine Spur - nur fuer ihn sichtbar - den Weg zur naechsten Station, und oben am
+  #   Bildschirm steht "Rundgang 3/13 - Osttor - noch 85 m". Neulinge bekommen sie von
+  #   selbst; mit /rundgang aus schaltet jeder sie fuer sich ab, mit /rundgang an wieder
+  #   ein, mit /rundgang neu geht er den Weg noch einmal von vorn.
+  #
+  # NUR BEIM START GELESEN: Der Takt steckt im Zeitgeber, und ein Neuladen stellt keinen.
+  fuehrung:
+    # false schaltet Spur und Anzeige fuer ALLE ab. Die Stationen zaehlen weiter, und nach
+    # jeder steht weiter, wohin es geht.
+    an: true
+    # Der Partikel der Spur, wie in Minecraft unter /particle, ohne minecraft: davor.
+    # Erlaubt sind Partikel ohne Angaben und dust mit einer farbe.
+    partikel: dust
+    # Die Farbe - nur bei dust, als Raute mit sechs Stellen IN ANFUEHRUNGSZEICHEN (sonst
+    # beginnt die Raute einen Kommentar). Ab Werk Markgold. Bei jedem anderen Partikel
+    # wird sie uebergangen.
+    farbe: "#c6a15b"
+    # Alle wie viele Ticks die Spur gezeichnet wird - 20 Ticks sind eine Sekunde. Von 2 bis
+    # 100. Kleiner ist fluessiger und kostet mehr.
+    takt-ticks: 10
+    # Wie viele Punkte voraus die Spur zeigt - von 1 bis 32. Bei zwei bis drei Bloecken
+    # Abstand sind 8 Punkte gut zwanzig Bloecke Weg.
+    vorschau-punkte: 8
+    # Wie weit die Spur ueber der Fusshoehe schwebt, in Bloecken - von 0 bis 3.
+    abstand-hoehe: 0.3
+    # Ab wie vielen Bloecken Abstand zum Weg die Spur in Luftlinie zum Weg zurueckzeigt -
+    # von 4 bis 256. Naeher daran folgt sie dem Weg.
+    abweichung: 24
 
 
 # DIE FUNDSTUECKE IN ALTFURT - Eier, Glocken, Turmspitzen [05.12.2026].

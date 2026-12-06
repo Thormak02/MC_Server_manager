@@ -192,6 +192,8 @@ class HilfeplanTest {
                         Map.entry("termine", TerminBefehle.RECHT),
                         Map.entry("funde", FundBefehle.RECHT),
                         Map.entry("rennen", RennBefehle.RECHT),
+                        Map.entry("rundgang", RundgangBefehle.RECHT),
+                        Map.entry("weg", WegBefehle.RECHT),
                         Map.entry("freimarken", Hilfeplan.JEDER),
                         // Schritt 17: /verknuepfen traegt sein eigenes Recht, wie
                         // /rang - und nicht JEDER: Die Zeile soll nur sehen, wer den

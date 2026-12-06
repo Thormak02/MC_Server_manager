@@ -306,7 +306,7 @@ final class Kosmetikliste {
     }
 
     /** Ein Partikel, den dieser Server kennt und den die Datei beschreiben kann. */
-    private static String partikel(Kosmetikposten.Laufspur spur) {
+    static String partikel(Kosmetikposten.Laufspur spur) {
         Particle partikel;
         try {
             partikel = Particle.valueOf(spur.partikel().toUpperCase(Locale.ROOT));

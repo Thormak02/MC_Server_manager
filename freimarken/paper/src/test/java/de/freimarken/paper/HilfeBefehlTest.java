@@ -51,6 +51,14 @@ class HilfeBefehlTest {
                                 + "ganze Leiter",
                         "&#e3c57e/beruf&#6e7a82 - &#a5b4bfDeinen Beruf waehlen, ansehen und "
                                 + "aufgeben",
+                        // 05.12.2026: /rundgang haengt an freimarken.rundgang (default
+                        // true) und nicht an JEDER - wie /rang.
+                        "&#e3c57e/rundgang&#6e7a82 - &#a5b4bfDein Rundgang durch Altfurt - "
+                                + "Stand, Spur aus und an, von vorn",
+                        // 06.12.2026: /weg - die Spur zu einem Portal oder Ort, am eigenen
+                        // Recht (default true).
+                        "&#e3c57e/weg&#6e7a82 - &#a5b4bfDie Spur zu einem Portal oder Ort in "
+                                + "Altfurt - Liste, Ziel, aus",
                         "&#edf1f3Reisen und Treffen",
                         "&#e3c57e/warp&#6e7a82 - &#a5b4bfReisen zwischen den Welten des "
                                 + "Freimarkenbunds",
@@ -252,7 +260,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(44, ALLES.size());
+        assertEquals(46, ALLES.size());
     }
 
     @Test

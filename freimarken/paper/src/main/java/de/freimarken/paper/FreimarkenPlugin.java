@@ -1023,6 +1023,27 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** Die Welt, in der die Stationen liegen - leer, solange es keine gibt. */
     private String rundgangswelt = "";
 
+    /** Die Wege zu den Stationen [05.12.2026] - NUR BEIM START gelesen, mit den Stationen. */
+    private Map<String, de.freimarken.kern.Rundgangsweg> rundgangswege = Map.of();
+
+    /** Wie die Fuehrung aussieht [05.12.2026] - NUR BEIM START gelesen. */
+    private Fuehrungswerte rundgangsfuehrungswerte = Fuehrungswerte.VORGABE;
+
+    /** Die Fuehrung des Rundgangs - Spur und Anzeige; gebaut mit der Rundgangswache. */
+    private Rundgangsfuehrung rundgangsfuehrung;
+
+    /** Der Befehl /rundgang - gebaut mit der Fuehrung. */
+    private RundgangBefehle rundgangBefehle;
+
+    /** Die Ziele von /weg aus wegweiser.yml [06.12.2026] - nur beim Start gelesen. */
+    private Wegliste.Ergebnis wegziele = Wegliste.Ergebnis.OHNE;
+
+    /** Die Spur von /weg - gebaut mit der Rundgangsfuehrung, deren Spur sie ruhen laesst. */
+    private Wegfuehrung wegfuehrung;
+
+    /** Der Befehl /weg - gebaut mit der Wegfuehrung. */
+    private WegBefehle wegBefehle;
+
     /** Wo die Funde der Fundstuecke liegen [05.12.2026] - je Spieler und Stelle eine Zeile. */
     private Fundablage fundablage;
 
@@ -1485,6 +1506,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
         stationen.bericht().forEach(getLogger()::info);
         rundgangswelt = stationen.welt();
         rundgangsstationen = stationen.verzeichnis();
+        rundgangswege = stationen.wege();
+        rundgangsfuehrungswerte = stationen.fuehrung();
+        // DIE WEGE VON /weg [06.12.2026]: eigene Datei, nur beim Start gelesen. Eine fehlende
+        // Datei ist keine Klage - /weg sagt dann freundlich, dass es keine Wege gibt.
+        wegziele = Wegliste.ausDatei(new java.io.File(getDataFolder(), Wegliste.DATEI));
+        wegziele.klagen().forEach(getLogger()::severe);
+        wegziele.bericht().forEach(getLogger()::info);
         // DIE FUNDSTUECKE [05.12.2026]: hier, aus demselben Grund wie der Rundgang -
         // dieselben Kanten, dieselbe Welt. Dazu die Kosmetik: Jede Kosmetik einer
         // Belohnung wird gegen sie geprueft, und eine fehlende ist eine Klage beim Start
@@ -2147,6 +2175,16 @@ public final class FreimarkenPlugin extends JavaPlugin {
             rennleitung.beende();
             rennleitung = null;
         }
+        // Die Anzeigen des Rundgangs [05.12.2026]: Sonst bliebe sie bei jedem Anwesenden
+        // stehen, bis er neu verbindet - mit einem Ziel, zu dem keine Spur mehr fuehrt.
+        if (wegfuehrung != null) {
+            wegfuehrung.allesAus();
+            wegfuehrung = null;
+        }
+        if (rundgangsfuehrung != null) {
+            rundgangsfuehrung.allesAus();
+            rundgangsfuehrung = null;
+        }
         if (spielzeitwache != null) {
             spielzeitwache.beende();
             spielzeitwache = null;
@@ -2422,11 +2460,56 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // OHNE DIESE ZEILEN ist der ganze Rundgang unsichtbar wirkungslos: Die Ablage
         // bliebe leer, niemand saehe eine Station, und eine Rangstufe, die ihn verlangt,
         // waere unerreichbar. Tafel 31dk haelt sie.
-        Rundgangswache rundgangswache = new Rundgangswache(rundgang,
-                eigeneWelt(rundgangswelt), sprache);
+        //
+        // DIE FUEHRUNG [05.12.2026] mit ihr: Sie erfaehrt jeden Schritt in eine Station von
+        // der Wache, hoert selbst nur auf das Verlassen des Servers und zeichnet die Spur
+        // in einem eigenen Zeitgeber - gestellt HIER, beim Start, und nie beim Neuladen.
+        // Ohne den Zeitgeber gaebe es weder Spur noch Anzeige; Tafel 31dk haelt ihn.
+        //
+        // DAS VERLASSEN HOERT SIE IMMER, ausserhalb des Blocks der Wache: /rundgang legt
+        // auch ohne geladene Welt einen Stand an, und ohne diesen Zuhoerer bliebe er bis
+        // zum Neustart liegen - je Spieler einer, und nach dem Neuverbinden veraltet.
+        org.bukkit.World rundgangsort = eigeneWelt(rundgangswelt);
+        rundgangsfuehrung = new Rundgangsfuehrung(rundgang, rundgangswege,
+                rundgangsfuehrungswerte, rundgangsort == null ? null : rundgangsort::getPlayers,
+                sprache, Rundgangsfuehrung.Hand.ueberBukkit(this, rundgangsfuehrungswerte),
+                getLogger());
+        getServer().getPluginManager().registerEvents(rundgangsfuehrung, this);
+        Rundgangswache rundgangswache = new Rundgangswache(rundgang, rundgangsort, sprache,
+                rundgangsfuehrung);
         if (rundgangswache.hatStationen()) {
             getServer().getPluginManager().registerEvents(rundgangswache, this);
+            if (rundgangsfuehrung.laeuft()) {
+                getServer().getScheduler().runTaskTimer(this, rundgangsfuehrung::imTakt,
+                        rundgangsfuehrung.taktTicks(), rundgangsfuehrung.taktTicks());
+            }
+        } else if (!rundgangsstationen.leer()) {
+            getLogger().severe("Rundgang: " + rundgangsstationen.anzahl() + " Stationen"
+                    + " eingetragen, aber die Welt \"" + rundgangswelt + "\" ist nicht"
+                    + " geladen - niemand sieht eine Station, und keine Spur fuehrt.");
         }
+        rundgangBefehle = new RundgangBefehle(rundgang, rundgangsfuehrung, sprache,
+                getLogger());
+        // DIE SPUR VON /weg [06.12.2026]: dieselbe Hand, dieselben Werte, derselbe Takt wie
+        // die Rundgangsfuehrung - und in DEREN Welt-Schluessel nicht: Die Welt kommt aus
+        // wegweiser.yml (welt:). Ohne Zuhoerer bliebe ein Weg nach dem Verlassen liegen;
+        // ohne Zeitgeber gaebe es nie eine Spur. Beides hier, beim Start.
+        org.bukkit.World wegort = eigeneWelt(wegziele.welt());
+        if (wegort == null && !wegziele.ziele().isEmpty()) {
+            getLogger().severe("Wegweiser: " + wegziele.ziele().size() + " Ziele, aber die"
+                    + " Welt \"" + wegziele.welt() + "\" ist nicht geladen - /weg fuehrt"
+                    + " nirgends hin.");
+        }
+        wegfuehrung = new Wegfuehrung(wegziele.ziele(), rundgangsfuehrungswerte,
+                wegort == null ? null : wegort::getPlayers, sprache,
+                Rundgangsfuehrung.Hand.ueberBukkit(this, rundgangsfuehrungswerte),
+                rundgangsfuehrung, getLogger());
+        getServer().getPluginManager().registerEvents(wegfuehrung, this);
+        if (wegfuehrung.gibtEs()) {
+            getServer().getScheduler().runTaskTimer(this, wegfuehrung::imTakt,
+                    wegfuehrung.taktTicks(), wegfuehrung.taktTicks());
+        }
+        wegBefehle = new WegBefehle(wegfuehrung, sprache);
         // DIE FUNDSTUECKE [05.12.2026]: das Buch immer - /funde fragt es auch ohne
         // Stellen -, die Wache nur bei vorhandenen Stellen, wie beim Rundgang. Die
         // Kosmetik wird beim GEBRAUCH gefragt, denn sie ist neuladbar.
@@ -3619,6 +3702,19 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 angemeldet.addAll(verzeichnis.register(rennBefehle.rennen(),
                         sprache.wort(BundSatz.BEFEHL_RENNEN, Einsatz.keine()),
                         List.of("race")));
+            }
+            // /weg [06.12.2026] - ohne zweiten Namen: "path" und "way" belegt anderswo schon
+            // etwas. Die Pruefung auf null faengt den abgebrochenen Start.
+            if (wegBefehle != null) {
+                angemeldet.addAll(verzeichnis.register(wegBefehle.weg(),
+                        sprache.wort(BundSatz.BEFEHL_WEG, Einsatz.keine()), List.of()));
+            }
+            // /rundgang [05.12.2026] mit /tour als zweitem Namen - dieselbe Linie wie race
+            // und eastereggs. Die Pruefung auf null faengt den abgebrochenen Start.
+            if (rundgangBefehle != null) {
+                angemeldet.addAll(verzeichnis.register(rundgangBefehle.rundgang(),
+                        sprache.wort(BundSatz.BEFEHL_RUNDGANG, Einsatz.keine()),
+                        List.of("tour")));
             }
             angemeldet.addAll(verzeichnis.register(terminBefehle.termine(),
                     sprache.wort(BundSatz.BEFEHL_TERMINE, Einsatz.keine()),

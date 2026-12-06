@@ -131,7 +131,14 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     new Eintrag("shop", ShopBefehle.RECHT, BundSatz.BEFEHL_SHOP))),
             new Gruppe(HilfeSatz.GRUPPE_SELBST, List.of(
                     new Eintrag("rang", RangBefehle.RECHT, BundSatz.BEFEHL_RANG),
-                    new Eintrag("beruf", BerufeBefehle.RECHT, BundSatz.BEFEHL_BERUF))),
+                    new Eintrag("beruf", BerufeBefehle.RECHT, BundSatz.BEFEHL_BERUF),
+                    // /rundgang [05.12.2026] - der eigene Weg durch Altfurt, neben Rang und
+                    // Beruf: Er gehoert zum Einstieg. Mit dem Recht davor: default true.
+                    new Eintrag("rundgang", RundgangBefehle.RECHT,
+                            BundSatz.BEFEHL_RUNDGANG),
+                    // /weg [06.12.2026] - die Spur zu einem Portal oder Ort, gleich neben
+                    // dem Rundgang: Er fuehrt einmal, /weg jedes Mal.
+                    new Eintrag("weg", WegBefehle.RECHT, BundSatz.BEFEHL_WEG))),
             new Gruppe(HilfeSatz.GRUPPE_REISEN, List.of(
                     new Eintrag("warp", WarpBefehle.RECHT_REISEN, BundSatz.BEFEHL_WARP),
                     new Eintrag("zurueck", RueckwegBefehle.RECHT_ZURUECK,

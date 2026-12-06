@@ -2486,6 +2486,77 @@ class BildGleichTest {
                         "&#73bf96Rundgang geschafft - du kennst Altfurt!"
                         + "\n&#a5b4bfJetzt fehlt nur noch deine erste Parzelle:"
                         + " /parzelle nehmen, und sie ist gratis."),
+                // DIE FUEHRUNG [05.12.2026]: Anzeige, Hinweis und /rundgang. Die Zahlen
+                // sind VERSCHIEDEN voneinander, damit ein vertauschter Platzhalter auffaellt.
+                new Zeile(RundgangSatz.BALKEN, 1L,
+                        Einsatz.von("nummer", 3L).mit("alle", 13L)
+                                .mit("station", "Das Osttor").mit("rest", 85L),
+                        "&#c6a15bRundgang 3/13&#6e7a82 - &#edf1f3Das Osttor&#6e7a82 -"
+                        + " noch 85 m"),
+                new Zeile(RundgangSatz.WEITER, 1L, Einsatz.von("station", "Das Osttor"),
+                        "&#a5b4bfWeiter zur naechsten Station: &#edf1f3Das"
+                        + " Osttor&#6e7a82 - folge der Spur."),
+                new Zeile(RundgangSatz.WEITER_OHNE_SPUR, 1L,
+                        Einsatz.von("station", "Das Osttor"),
+                        "&#a5b4bfWeiter zur naechsten Station: &#edf1f3Das Osttor"),
+                new Zeile(RundgangSatz.RUNDE_FERTIG, 1L, Einsatz.keine(),
+                        "&#73bf96Rundgang noch einmal geschafft - die Spur ruht."),
+                new Zeile(RundgangSatz.RUNDE_ENDE, 1L, Einsatz.keine(),
+                        "&#73bf96Ende der Runde - die Spur ruht."),
+                new Zeile(RundgangSatz.STAND_KOPF, 1L,
+                        Einsatz.von("gesehen", 2L).mit("alle", 13L),
+                        "&#c6a15bDein Rundgang durch Altfurt&#6e7a82 - 2 von 13 Stationen"),
+                new Zeile(RundgangSatz.STAND_ZIEL, 1L,
+                        Einsatz.von("station", "Das Osttor").mit("nummer", 3L)
+                                .mit("alle", 13L),
+                        "&#a5b4bf  Naechstes Ziel: &#edf1f3Das Osttor&#6e7a82 (Station 3"
+                        + " von 13)"),
+                new Zeile(RundgangSatz.STAND_SPUR, 1L, Einsatz.von("rest", 85L),
+                        "&#a5b4bf  Folge der Spur - noch 85 m."),
+                new Zeile(RundgangSatz.STAND_ANDERSWO, 1L, Einsatz.keine(),
+                        "&#a5b4bf  In Altfurt zeigt dir eine Spur den Weg."),
+                new Zeile(RundgangSatz.STAND_AUS, 1L, Einsatz.keine(),
+                        "&#a5b4bf  Die Spur ist aus - /rundgang an schaltet sie wieder"
+                        + " ein."),
+                new Zeile(RundgangSatz.STAND_FERTIG, 1L, Einsatz.keine(),
+                        "&#73bf96  Du kennst Altfurt.&#a5b4bf Noch einmal mit Spur:"
+                        + " /rundgang neu"),
+                new Zeile(RundgangSatz.AUS, 1L, Einsatz.keine(),
+                        "&#a5b4bfSpur und Anzeige des Rundgangs sind aus. Wieder an:"
+                        + " /rundgang an"),
+                new Zeile(RundgangSatz.AN, 1L, Einsatz.keine(),
+                        "&#73bf96Spur und Anzeige des Rundgangs sind an."),
+                new Zeile(RundgangSatz.NEU, 1L, Einsatz.von("station", "Das Buergeramt"),
+                        "&#73bf96Der Rundgang beginnt von vorn.&#a5b4bf Erste Station:"
+                        + " &#edf1f3Das Buergeramt&#a5b4bf - folge der Spur. Was du schon"
+                        + " gesehen hast, bleibt fuer deinen Rang gezaehlt."),
+                new Zeile(RundgangSatz.ABGESCHALTET, 1L, Einsatz.keine(),
+                        "&#a5b4bfDie Spur des Rundgangs laeuft gerade nicht. Deinen"
+                        + " Stand zeigt /rundgang."),
+                new Zeile(RundgangSatz.KEINER, 1L, Einsatz.keine(),
+                        "&#a5b4bfIn Altfurt gibt es noch keinen Rundgang."),
+                new Zeile(RundgangSatz.KEINE_KONSOLE, 1L, Einsatz.keine(),
+                        "&#a5b4bf/rundgang zeigt den Rundgang eines Spielers - auf der"
+                        + " Konsole gibt es keinen."),
+                new Zeile(RundgangSatz.NICHT_LESBAR, 1L, Einsatz.keine(),
+                        "&#d9564dDer Rundgang hat gerade nicht geantwortet - versuch es"
+                        + " gleich noch einmal."),
+                // /weg [06.12.2026]: die Spur zu einem Ziel. Das Bild kommt aus dem Lauf.
+                new Zeile(WegSatz.BALKEN, 1L, Einsatz.von("ziel", "Kornmark").mit("rest", 85L),
+                        "&#c6a15bWeg&#6e7a82 - &#edf1f3Kornmark&#6e7a82 - noch 85 m"),
+                new Zeile(WegSatz.LISTE_KOPF, 1L, Einsatz.keine(), "&#c6a15bWohin willst du?"),
+                new Zeile(WegSatz.LISTE_ZEILE, 1L, Einsatz.von("schluessel", "kornmark")
+                        .mit("ziel", "Kornmark"), "&#a5b4bf  /weg kornmark&#6e7a82 - &#edf1f3Kornmark"),
+                new Zeile(WegSatz.LISTE_FUSS, 1L, Einsatz.keine(), "&#6e7a82Eine Spur zeigt dir den Weg, nur dir. Beenden: /weg aus"),
+                new Zeile(WegSatz.LOS, 1L, Einsatz.von("ziel", "Kornmark"), "&#73bf96Die Spur zu &#edf1f3Kornmark&#73bf96 beginnt.&#a5b4bf Beenden: /weg aus"),
+                new Zeile(WegSatz.SCHON_DA, 1L, Einsatz.von("ziel", "Kornmark"), "&#a5b4bfDu bist schon da: &#edf1f3Kornmark"),
+                new Zeile(WegSatz.ANGEKOMMEN, 1L, Einsatz.von("ziel", "Kornmark"), "&#73bf96Angekommen: &#edf1f3Kornmark"),
+                new Zeile(WegSatz.AUS, 1L, Einsatz.keine(), "&#a5b4bfDie Spur ist aus."),
+                new Zeile(WegSatz.NICHTS_LAUFEND, 1L, Einsatz.keine(), "&#a5b4bfGerade zeigt dir keine Spur den Weg."),
+                new Zeile(WegSatz.UNBEKANNT, 1L, Einsatz.von("eingabe", "mond"), "&#d9564dDieses Ziel kenne ich nicht: mond.&#a5b4bf Alle Ziele zeigt /weg."),
+                new Zeile(WegSatz.ANDERE_WELT, 1L, Einsatz.keine(), "&#a5b4bfDie Spur gibt es nur in Altfurt."),
+                new Zeile(WegSatz.KEINE, 1L, Einsatz.keine(), "&#a5b4bfEs gibt gerade keine Wege, denen eine Spur folgen koennte."),
+                new Zeile(WegSatz.KEINE_KONSOLE, 1L, Einsatz.keine(), "&#a5b4bf/weg zeigt die Spur eines Spielers - auf der Konsole gibt es keine."),
                 // SCHRITT 14: die Lotterie in Altfurt [22.11.2026]. Die Zahlen sind
                 // klein und VERSCHIEDEN voneinander: Bei zweimal derselben Zahl waere
                 // ein vertauschter Platzhalter nicht zu sehen.

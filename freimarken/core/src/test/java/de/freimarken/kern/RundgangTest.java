@@ -232,4 +232,63 @@ class RundgangTest {
                 () -> new Rundgangsstation("Mit Leerzeichen",
                         new Quader(0, -60, 0, 1, -60, 1)));
     }
+
+    @Test
+    @DisplayName("13 - der Weg durch Altfurt mit allen Portalen hat dreizehn Stationen")
+    void dreizehnStationenGehenDurch() {
+        // WUNSCH DES BAUHERRN [05.12.2026]: Alle Portale gehoeren in den Rundgang, und
+        // der Weg hat seitdem DREIZEHN Stationen. Mit der alten Grenze (zwoelf) warf das
+        // Verzeichnis, der Leser schrieb "es gilt kein Rundgang" - und niemand sah eine
+        // einzige Station. Diese Zahl steht hier mit Absicht als Zahl und nicht als
+        // HOECHSTENS: Sie ist der Weg, der wirklich gebaut ist.
+        List<String> namen = List.of("buergeramt", "muenzhaus", "osttor", "kornpforte",
+                "kontor", "zunfthaus", "hafenhaus", "markthalle", "westtor", "forsttor",
+                "bundesratshaus", "wolkenturm", "nordtor");
+        List<Rundgangsstation> stationen = new java.util.ArrayList<>();
+        for (int i = 0; i < namen.size(); i++) {
+            stationen.add(station(namen.get(i), i * 10));
+        }
+
+        Rundgangsverzeichnis verzeichnis = Rundgangsverzeichnis.ausStationen(stationen);
+
+        assertEquals(13, verzeichnis.anzahl());
+        assertEquals(namen, verzeichnis.namen());
+    }
+
+    @Test
+    @DisplayName("14 - die naechste Station ist die ERSTE offene, nicht die nach der letzten")
+    void naechsteIstDieErsteOffene() {
+        Rundgang rundgang = mit(new SpeicherRundgang(), station("buergeramt", 10),
+                station("muenzhaus", 20), station("osttor", 30));
+
+        assertEquals("buergeramt", rundgang.naechste(ANNA).schluessel());
+        // Er laeuft zuerst ans Osttor: Es zaehlt, aber das Buergeramt bleibt das Ziel -
+        // sonst ueberspraenge die Fuehrung eine Station, die er nie sah.
+        rundgang.betreten(ANNA, "osttor");
+        assertEquals("buergeramt", rundgang.naechste(ANNA).schluessel());
+        rundgang.betreten(ANNA, "buergeramt");
+        assertEquals("muenzhaus", rundgang.naechste(ANNA).schluessel());
+        assertEquals(java.util.Set.of("osttor", "buergeramt"), rundgang.welcheGesehen(ANNA));
+        rundgang.betreten(ANNA, "muenzhaus");
+        assertEquals(null, rundgang.naechste(ANNA), "alles gesehen - kein Ziel mehr");
+
+        // Ein Name in der erledigten Menge, den es nicht (mehr) gibt, stoert nicht.
+        assertEquals("buergeramt", rundgang.verzeichnis()
+                .naechste(java.util.Set.of("abgerissen")).schluessel());
+        assertThrows(IllegalArgumentException.class,
+                () -> rundgang.verzeichnis().naechste(null));
+    }
+
+    @Test
+    @DisplayName("15 - die Nummer ist der Platz auf dem Weg, ab 1")
+    void nummerIstDerPlatz() {
+        Rundgangsverzeichnis verzeichnis = Rundgangsverzeichnis.ausStationen(List.of(
+                station("buergeramt", 10), station("muenzhaus", 20),
+                station("osttor", 30)));
+
+        assertEquals(1, verzeichnis.nummer("buergeramt"));
+        assertEquals(3, verzeichnis.nummer("OSTTOR"));
+        assertEquals(0, verzeichnis.nummer("gibtsnicht"));
+        assertEquals(0, verzeichnis.nummer(null));
+    }
 }

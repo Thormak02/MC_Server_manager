@@ -96,6 +96,26 @@ public final class Rundgang {
     }
 
     /**
+     * WELCHE Stationen dieser Spieler gesehen hat - die Namen aus der Ablage [05.12.2026].
+     *
+     * <p>Fuer die Fuehrung, die sich den Stand EINMAL je Spieler holt und dann selbst
+     * fortschreibt: Ein Blick in die Ablage bei jedem Takt waere eine Datenbankabfrage
+     * alle paar Ticks je Spieler. Darin koennen Namen stehen, die es nicht mehr gibt -
+     * {@link Rundgangsverzeichnis#naechste} ueberspringt sie.
+     */
+    public java.util.Set<String> welcheGesehen(UUID spieler) {
+        return ablage.gesehen(spieler);
+    }
+
+    /**
+     * Die naechste Station dieses Spielers - {@code null}, wenn er alle gesehen hat oder
+     * es keinen Rundgang gibt [05.12.2026].
+     */
+    public Rundgangsstation naechste(UUID spieler) {
+        return verzeichnis.naechste(ablage.gesehen(spieler));
+    }
+
+    /**
      * Ob der Rundgang abgeschlossen ist.
      *
      * <p><b>Die Frage, die der Aufstiegslauf stellt.</b> Ohne Stationen ist sie

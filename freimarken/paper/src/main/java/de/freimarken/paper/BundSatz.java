@@ -137,6 +137,18 @@ enum BundSatz implements Satz {
      */
     BEFEHL_RENNEN("befehl.beschreibung.rennen", Art.WORT),
 
+    /**
+     * {@code /rundgang} - der gefuehrte Rundgang durch Altfurt [05.12.2026]: Stand, Spur aus
+     * und an, von vorn. Fuer jeden, und darum auch in {@code /hilfe}.
+     */
+    BEFEHL_RUNDGANG("befehl.beschreibung.rundgang", Art.WORT),
+
+    /**
+     * {@code /weg} - die Spur zu einem Portal oder Ort in Altfurt [06.12.2026]. Fuer jeden,
+     * und darum auch in {@code /hilfe}.
+     */
+    BEFEHL_WEG("befehl.beschreibung.weg", Art.WORT),
+
     // --- Das nackte /freimarken: vier oder fuenf Chatzeilen -----------------
     STAND_KOPF("stand.kopf", Art.SATZ),
     STAND_VERSION("stand.version", Art.SATZ, "version", "java", "minecraft"),

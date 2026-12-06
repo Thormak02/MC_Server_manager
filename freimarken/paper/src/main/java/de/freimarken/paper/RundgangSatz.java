@@ -43,7 +43,83 @@ enum RundgangSatz implements Satz {
      * <p>MEHRZEILIG erlaubt: Hier gehoert hin, was ein Neuling als Naechstes tun soll -
      * Plan 10 nennt "ein sichtbares naechstes Ziel". Das ist mehr als eine Zeile wert.
      */
-    ABGESCHLOSSEN("rundgang.abgeschlossen", Art.SATZ);
+    ABGESCHLOSSEN("rundgang.abgeschlossen", Art.SATZ),
+
+    // --- Die Fuehrung [05.12.2026] -------------------------------------------
+
+    /**
+     * Die Anzeige oben am Bildschirm, solange der Rundgang offen ist - "Rundgang 3/13 -
+     * Osttor - noch 85 m". {@code {nummer}} ist der Platz des Ziels auf dem Weg,
+     * {@code {rest}} der Weg dorthin in Bloecken. EINE Zeile ({@code Art.HANDBALKEN}): Eine
+     * Anzeige nimmt ein Component und keine Liste.
+     */
+    BALKEN("rundgang.balken", Art.HANDBALKEN, "nummer", "alle", "station", "rest"),
+
+    /** Nach jeder Station, solange der Weg nicht fertig ist - wohin es weitergeht. */
+    WEITER("rundgang.weiter", Art.SATZ, "station"),
+
+    /**
+     * Derselbe Hinweis OHNE Spur - die Fuehrung laeuft auf dem Server nicht, oder der
+     * Spieler hat sie ausgeschaltet. Sonst versprach der Satz eine Spur, die nie kommt.
+     */
+    WEITER_OHNE_SPUR("rundgang.weiter-ohne-spur", Art.SATZ, "station"),
+
+    /**
+     * Das Ende einer NEUEN Runde ({@code /rundgang neu}). Ein eigener Satz und nicht der
+     * Abschluss: Jener sagt, was ein Neuling als Naechstes tun soll, und kommt genau
+     * einmal; wer die Runde wiederholt, kennt das schon.
+     */
+    RUNDE_FERTIG("rundgang.runde-fertig", Art.SATZ),
+
+    /**
+     * Das Ende einer Runde, in die der Abschluss FIEL (sie begann vor ihm) - ein "noch
+     * einmal geschafft" waere dann falsch, denn es war das erste Mal.
+     */
+    RUNDE_ENDE("rundgang.runde-ende", Art.SATZ),
+
+    // --- /rundgang -------------------------------------------------------------
+
+    /** Die Kopfzeile von {@code /rundgang} - wie weit er ist. */
+    STAND_KOPF("rundgang.stand.kopf", Art.SATZ, "gesehen", "alle"),
+
+    /** Das naechste Ziel, mit seinem Platz auf dem Weg. */
+    STAND_ZIEL("rundgang.stand.ziel", Art.SATZ, "station", "nummer", "alle"),
+
+    /** Er steht in Altfurt, die Spur ist an - wie weit es noch ist. */
+    STAND_SPUR("rundgang.stand.spur", Art.SATZ, "rest"),
+
+    /** Er ist woanders - die Spur zeigt sich erst in Altfurt. */
+    STAND_ANDERSWO("rundgang.stand.anderswo", Art.SATZ),
+
+    /** Er hat die Spur ausgeschaltet - und wie sie wieder angeht. */
+    STAND_AUS("rundgang.stand.aus", Art.SATZ),
+
+    /** Alles gesehen - und wie man noch einmal gefuehrt wird. */
+    STAND_FERTIG("rundgang.stand.fertig", Art.SATZ),
+
+    /** {@code /rundgang aus}. */
+    AUS("rundgang.aus", Art.SATZ),
+
+    /** {@code /rundgang an}. */
+    AN("rundgang.an", Art.SATZ),
+
+    /** {@code /rundgang neu} - und die erste Station. */
+    NEU("rundgang.neu", Art.SATZ, "station"),
+
+    /**
+     * Die Spur laeuft nicht ({@code an: false} in der config.yml, oder die Welt ist nicht
+     * geladen) - aus, an und neu gibt es dann nicht.
+     */
+    ABGESCHALTET("rundgang.abgeschaltet", Art.SATZ),
+
+    /** Es gibt keine Stationen. */
+    KEINER("rundgang.keiner", Art.SATZ),
+
+    /** Auf der Konsole gibt es keinen eigenen Rundgang. */
+    KEINE_KONSOLE("rundgang.keine-konsole", Art.SATZ),
+
+    /** Die Ablage hat nicht geantwortet. */
+    NICHT_LESBAR("rundgang.nicht-lesbar", Art.SATZ);
 
     private final String pfad;
     private final Art art;

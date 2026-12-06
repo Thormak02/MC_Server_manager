@@ -52,7 +52,7 @@ final class Sprachschluessel {
             ShopSatz.class, BlockSatz.class, TruheSatz.class, FreistadtSatz.class,
             WerderSatz.class, WolkeSatz.class, RangSatz.class,
             MenueSatz.class, RegelnSatz.class, HilfeSatz.class,
-            AnmeldeSatz.class, RundgangSatz.class, LotterieSatz.class,
+            AnmeldeSatz.class, RundgangSatz.class, WegSatz.class, LotterieSatz.class,
             WettbewerbSatz.class, TeamSatz.class, MeldeSatz.class,
             StrafSatz.class, EinsichtSatz.class, PortalSatz.class,
             VerknuepfSatz.class, GutscheinSatz.class, KosmetikSatz.class, HandelSatz.class,
