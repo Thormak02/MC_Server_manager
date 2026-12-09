@@ -377,9 +377,11 @@ class SendewegTest {
         // KEIN_SHOP fehlt, weil shopHandel dafuer wirft: Auf einen Klick, an dem
         // kein Shop haengt, wird geschwiegen. Ein Satz dafuer waere einer, den
         // nie jemand liest, und jeder Klick auf jedes Wegweiserschild
-        // beantwortet.
+        // beantwortet. STEUERSCHULD fehlt aus demselben Grund [08.12.2026, F3]: Sie hat
+        // den Satz aller Bundkaeufe (Steuerwache.kaufZeilen), keinen Shopsatz.
         for (Shophandel.Bescheid bescheid : Shophandel.Bescheid.values()) {
-            if (bescheid == Shophandel.Bescheid.KEIN_SHOP) {
+            if (bescheid == Shophandel.Bescheid.KEIN_SHOP
+                    || bescheid == Shophandel.Bescheid.STEUERSCHULD) {
                 continue;
             }
             for (Handelsart art : Handelsart.values()) {
@@ -1014,6 +1016,9 @@ class SendewegTest {
                 &#d9564dStell dich auf das Feld, das du meinst - nicht auf den Weg.
                 == HAELT_ZUSAMMEN
                 &#d9564dDieses Feld haelt dein Grundstueck zusammen. Loese erst eines am Rand heraus.
+                == STEUERSCHULD
+                &#d9564dDu hast Grundsteuerschuld - bis sie bezahlt ist, kannst du nichts Neues kaufen.
+                &#a5b4bfBegleichen: /steuer zahlen
                 """, tafel.ganz());
     }
 
@@ -1070,6 +1075,9 @@ class SendewegTest {
                 &#d9564dStell dich auf das Feld, das du meinst - nicht auf den Weg.
                 == HAELT_ZUSAMMEN
                 &#d9564dDieses Feld haelt dein Grundstueck zusammen. Loese erst eines am Rand heraus.
+                == STEUERSCHULD
+                &#d9564dDu hast Grundsteuerschuld - bis sie bezahlt ist, kannst du nichts Neues kaufen.
+                &#a5b4bfBegleichen: /steuer zahlen
                 """, tafel.ganz());
     }
 
@@ -1784,7 +1792,7 @@ class SendewegTest {
                 &#a5b4bfStand 0.1.0 · Java 25 · 1.21.4
                 &#d9564dAblage fluechtig - nichts ueberlebt den Neustart
                 &#a5b4bf/parzelle · /mark · /freimarken preis <anzahl> · /freimarken spielzeit
-                &#6e7a82/freimarken welt · parzelle <x> <z> · neuladen · messstelle · blockbuch · blockbuch zurueck <radius> <minuten> · geld <spieler> <betrag> · goldgeld <spieler> <betrag> · besitz uebertragen <x> <z> <spieler> · besitz freigeben <x> <z> bestaetigen · altfurt sichern <bau> · chronik
+                &#6e7a82/freimarken welt · parzelle <x> <z> · neuladen · messstelle · figuren neu · blockbuch · blockbuch zurueck <radius> <minuten> · geld <spieler> <betrag> · goldgeld <spieler> <betrag> · besitz uebertragen <x> <z> <spieler> · besitz freigeben <x> <z> bestaetigen · altfurt sichern <bau> · chronik
                 == stand/mariadb-ohne-recht
                 &#c6a15bDer Freimarkenbund
                 &#a5b4bfStand 0.1.0 · Java 25 · 1.21.4
@@ -1795,7 +1803,7 @@ class SendewegTest {
                 &#a5b4bfStand 0.1.0 · Java 25 · 1.21.4
                 &#6e7a82Ablage MariaDB
                 &#a5b4bf/parzelle · /mark · /freimarken preis <anzahl> · /freimarken spielzeit
-                &#6e7a82/freimarken welt · parzelle <x> <z> · neuladen · messstelle · blockbuch · blockbuch zurueck <radius> <minuten> · geld <spieler> <betrag> · goldgeld <spieler> <betrag> · besitz uebertragen <x> <z> <spieler> · besitz freigeben <x> <z> bestaetigen · altfurt sichern <bau> · chronik
+                &#6e7a82/freimarken welt · parzelle <x> <z> · neuladen · messstelle · figuren neu · blockbuch · blockbuch zurueck <radius> <minuten> · geld <spieler> <betrag> · goldgeld <spieler> <betrag> · besitz uebertragen <x> <z> <spieler> · besitz freigeben <x> <z> bestaetigen · altfurt sichern <bau> · chronik
                 == preis/gratis
                 &#73bf96Die erste Parzelle ist gratis.
                 &#6e7a82Bisher ausgegeben: 0 Mark

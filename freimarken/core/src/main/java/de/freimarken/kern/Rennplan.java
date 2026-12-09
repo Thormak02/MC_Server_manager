@@ -38,11 +38,13 @@ import java.util.Set;
  *                          und jedes Startgeld geht zurueck
  * @param countdownSekunden wie lange der Countdown an den Liegeplaetzen dauert
  * @param hoechstensMinuten wie lange das Rennen nach dem Startsignal hoechstens dauert
+ * @param abschlagProzent   so viel Prozent des Topfes verschwinden vor der Verteilung
+ *                          (0 = kein Abschlag)
  */
 public record Rennplan(boolean an, String strecke, Set<DayOfWeek> tage, LocalTime beginn,
                        int anmeldungMinuten, long startgeld, long zuschuss,
                        List<Integer> verteilungProzent, int mindestens,
-                       int countdownSekunden, int hoechstensMinuten) {
+                       int countdownSekunden, int hoechstensMinuten, int abschlagProzent) {
 
     /** Der hoechste Geldbetrag - dieselbe Hausgrenze wie beim Angelwettbewerb. */
     public static final long HOECHSTER_BETRAG = Wettbewerbswerte.HOECHSTER_BETRAG;
@@ -62,7 +64,7 @@ public record Rennplan(boolean an, String strecke, Set<DayOfWeek> tage, LocalTim
     /** Was ohne Datei gilt - gleich der ausgelieferten {@code config.yml}. */
     public static final Rennplan VORGABE = new Rennplan(true, VORGABE_STRECKE,
             Set.of(DayOfWeek.SATURDAY), LocalTime.of(19, 0), 30, 250L, 0L,
-            List.of(50, 30, 20), 2, 10, 15);
+            List.of(50, 30, 20), 2, 10, 15, Wettbewerbswerte.VORGABE_ABSCHLAG);
 
     public Rennplan {
         if (strecke == null || strecke.isBlank()) {
@@ -109,10 +111,21 @@ public record Rennplan(boolean an, String strecke, Set<DayOfWeek> tage, LocalTim
             throw new IllegalArgumentException("Ein Countdown von " + countdownSekunden
                     + " Sekunden - erlaubt sind 3 bis " + LAENGSTER_COUNTDOWN + ".");
         }
+        if (!Wettbewerbswerte.brauchbarerAbschlag(abschlagProzent)) {
+            throw new IllegalArgumentException("Ein Abschlag von " + abschlagProzent
+                    + " Prozent - erlaubt sind 0 bis " + Wettbewerbswerte.HOECHSTER_ABSCHLAG
+                    + ".");
+        }
         if (hoechstensMinuten < 1 || hoechstensMinuten > LAENGSTES_RENNEN) {
             throw new IllegalArgumentException("Ein Rennen von hoechstens " + hoechstensMinuten
                     + " Minuten - erlaubt sind 1 bis " + LAENGSTES_RENNEN + ".");
         }
+    }
+
+    /** Derselbe Plan mit anderem Abschlag auf den Topf. */
+    public Rennplan mitAbschlag(int anderer) {
+        return new Rennplan(an, strecke, tage, beginn, anmeldungMinuten, startgeld, zuschuss,
+                verteilungProzent, mindestens, countdownSekunden, hoechstensMinuten, anderer);
     }
 
     /** Ob dieser Plan ueberhaupt etwas tut - an und an mindestens einem Tag. */

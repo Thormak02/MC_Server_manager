@@ -78,10 +78,12 @@ public final class SpeicherBericht implements Berichtsablage {
     public long geldmengeNach(long id) {
         long jetzt = staende.entrySet().stream()
                 .filter(konto -> !stadtkassen.contains(konto.getKey()))
+                .filter(konto -> !Treuhand.KONTO.equals(konto.getKey()))
                 .mapToLong(Map.Entry::getValue).sum();
         long seither = buch.stream().filter(zeile -> zeile.id() > id)
                 .filter(zeile -> Berichtsregel.gruppe(zeile.grund())
-                        .filter(gruppe -> gruppe == Wirtschaftsgruppe.STADTKASSEN).isEmpty())
+                        .filter(gruppe -> gruppe == Wirtschaftsgruppe.STADTKASSEN
+                                || gruppe == Wirtschaftsgruppe.TREUHAND).isEmpty())
                 .mapToLong(Zeile::betrag).sum();
         return jetzt - seither;
     }

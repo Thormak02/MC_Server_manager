@@ -97,6 +97,12 @@ enum RundgangSatz implements Satz {
     /** Alles gesehen - und wie man noch einmal gefuehrt wird. */
     STAND_FERTIG("rundgang.stand.fertig", Art.SATZ),
 
+    /**
+     * Alles gesehen, aber die Spur laeuft auf dem Server nicht - dann ohne den Hinweis auf
+     * {@code /rundgang neu}, das hier nur "laeuft gerade nicht" antwortete [06.12.2026].
+     */
+    STAND_FERTIG_OHNE_SPUR("rundgang.stand.fertig-ohne-spur", Art.SATZ),
+
     /** {@code /rundgang aus}. */
     AUS("rundgang.aus", Art.SATZ),
 

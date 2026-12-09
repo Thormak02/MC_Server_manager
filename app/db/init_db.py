@@ -29,6 +29,7 @@ from app.models.server_permission import ServerPermission  # noqa: F401
 from app.models.server_template import ServerTemplate  # noqa: F401
 from app.models.shop_bestellung import ShopBestellung  # noqa: F401
 from app.models.shop_erklaerung import ShopErklaerung  # noqa: F401
+from app.models.wiki_seite import WikiSeite, WikiVersion  # noqa: F401
 from app.models.user import User
 from app.services.app_setting_service import (
     ensure_backup_storage_initialized,
@@ -46,6 +47,7 @@ def init_db() -> None:
     _ensure_backup_schema()
     _ensure_scheduled_job_schema()
     _ensure_shop_schema()
+    _ensure_wiki_schema()
     _migrate_gateway_settings_to_network()
     _normalize_runtime_states()
     _cleanup_orphaned_server_relations()
@@ -223,6 +225,27 @@ def _ensure_scheduled_job_schema() -> None:
     with engine.begin() as conn:
         conn.execute(text(
             "ALTER TABLE scheduled_jobs ADD COLUMN created_by_user_id INTEGER"))
+
+
+def _ensure_wiki_schema() -> None:
+    """Eindeutigkeit (seite_id, version) auch in einer wiki_versionen-Tabelle nachziehen,
+    die vor dem UniqueConstraint im Modell entstand (create_all aendert keine Tabelle).
+    Liegen schon doppelte Fassungen vor, bleibt es beim Versionsschutz im ORM."""
+    inspector = inspect(engine)
+    try:
+        eindeutig = [u["column_names"] for u in inspector.get_unique_constraints("wiki_versionen")]
+        eindeutig += [i["column_names"] for i in inspector.get_indexes("wiki_versionen")
+                      if i.get("unique")]
+    except Exception:  # noqa: BLE001 - Tabelle noch nicht da
+        return
+    if any(sorted(spalten) == ["seite_id", "version"] for spalten in eindeutig):
+        return
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_wiki_version_seite "
+                              "ON wiki_versionen (seite_id, version)"))
+    except Exception:  # noqa: BLE001 - doppelte Altfassungen: Index bleibt weg
+        return
 
 
 def _ensure_shop_schema() -> None:

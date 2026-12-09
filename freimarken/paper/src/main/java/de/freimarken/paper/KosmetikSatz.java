@@ -54,6 +54,21 @@ enum KosmetikSatz implements Satz {
     /** Siehe {@link #ART_TITEL}. */
     ART_KARTENFARBE("kosmetik.art.kartenfarbe", Art.WORT),
 
+    /** Siehe {@link #ART_TITEL} [08.12.2026, E7]. */
+    ART_PFEILSPUR("kosmetik.art.pfeilspur", Art.WORT),
+
+    /** Siehe {@link #ART_TITEL}. */
+    ART_FLUGSPUR("kosmetik.art.flugspur", Art.WORT),
+
+    /** Siehe {@link #ART_TITEL}. */
+    ART_REITSPUR("kosmetik.art.reitspur", Art.WORT),
+
+    /** Das Wort fuer die Decke des eigenen Pferdes [C14]. */
+    ART_PFERDEDECKE("kosmetik.art.pferdedecke", Art.WORT),
+
+    /** Das Wort fuer die Namensfarbe des eigenen Pferdes [C14]. */
+    ART_PFERDENAMENSFARBE("kosmetik.art.pferdename", Art.WORT),
+
     /**
      * Die eine Zeile unter der Tafel des Muenzhauses - der Weg zur Kosmetik.
      *
@@ -131,6 +146,18 @@ enum KosmetikSatz implements Satz {
      * Schon Gekauftes steht weiter mit {@link #ZEILE_BESITZ} da, denn anlegen geht.
      */
     ZEILE_OHNE_KARTE("kosmetik.zeile-ohne-karte", Art.SATZ, "name"),
+
+    /** Stadtschmuck, den es erst ab einer hoeheren Ausbaustufe gibt [07.12.2026, C1]. */
+    ZEILE_STUFE_ZU_NIEDRIG("kosmetik.zeile-stufe-zu-niedrig", Art.SATZ, "name", "preis"),
+
+    /**
+     * Ein Posten, den es nur in bestimmten Monaten gibt, und heute ist keiner davon
+     * [08.12.2026, E9]. {@code monate} die Monate als Wortliste ({@code Kosmetiktext.monat}),
+     * {@code wieder} der Monat, ab dessen Erstem es ihn wieder gibt. Nur, solange er nicht
+     * gekauft ist - Gekauftes laesst sich das ganze Jahr anlegen.
+     */
+    ZEILE_AUSSER_SAISON("kosmetik.zeile-ausser-saison", Art.SATZ, "name", "preis", "monate",
+            "wieder"),
 
     /** Es gibt keine Kosmetik - statt einer leeren Tafel. */
     LEER("kosmetik.leer", Art.SATZ),
@@ -214,6 +241,13 @@ enum KosmetikSatz implements Satz {
     NUR_BELOHNUNG("kosmetik.nur-belohnung", Art.SATZ, "name"),
 
     /**
+     * Der Posten wird heute nicht verkauft - es gibt ihn nur in bestimmten Monaten
+     * [08.12.2026, E9]. Nichts ist geschehen, nichts gebucht. {@code monate} wie bei
+     * {@link #ZEILE_AUSSER_SAISON}.
+     */
+    AUSSER_SAISON("kosmetik.ausser-saison", Art.SATZ, "name", "monate"),
+
+    /**
      * Der Name ist gekauft, aber nur unter einer FRUEHEREN Art - er laesst sich nicht
      * anlegen und nicht noch einmal kaufen [R2, R1-G2].
      *
@@ -250,6 +284,9 @@ enum KosmetikSatz implements Satz {
      */
     OHNE_KARTE("kosmetik.ohne-karte", Art.SATZ, "name"),
 
+    /** Stadtschmuck erst ab einer hoeheren Ausbaustufe - {@code {name}} [07.12.2026, C1]. */
+    STUFE_ZU_NIEDRIG("kosmetik.stufe-zu-niedrig", Art.SATZ, "name"),
+
     /** Angelegt. */
     ANGELEGT("kosmetik.angelegt", Art.SATZ, "name"),
 
@@ -258,6 +295,9 @@ enum KosmetikSatz implements Satz {
 
     /** Anlegen ohne Kauf - mit dem Befehl zum Kaufen. */
     NICHT_IM_BESITZ("kosmetik.nicht-im-besitz", Art.SATZ, "name", "posten"),
+
+    /** Anlegen eines nur-mitglied-Postens ohne Stufe [09.12.2026, C11] - Besitz bleibt. */
+    NUR_MITGLIED("kosmetik.nur-mitglied", Art.SATZ, "name"),
 
     /** Ablegen, was gerade nicht angelegt ist. */
     NICHT_ANGELEGT("kosmetik.nicht-angelegt", Art.SATZ, "name"),
@@ -298,6 +338,55 @@ enum KosmetikSatz implements Satz {
      * das Spiel selbst dahinter.
      */
     ANZEIGE_KOPF("kosmetik.anzeige.kopf", Art.SATZ, "titel"),
+
+    /**
+     * Das Abzeichen der Mitgliedsstufe vor Titel und Name [09.12.2026, C12] - {@code
+     * {abzeichen}} ist der Text aus {@code mitgliedschaft.stufen[].abzeichen}, als fertiges
+     * Stueck. Genau eine Zeile.
+     */
+    ANZEIGE_ABZEICHEN("kosmetik.anzeige.abzeichen", Art.SATZ, "abzeichen"),
+
+    /**
+     * Die zwoelf Monatsnamen [08.12.2026, E9] - eine GESCHLOSSENE Familie, gewaehlt ueber
+     * {@code Kosmetiktext.monat}. KEIN FARBTAG: Sie stehen mitten in anderen Saetzen.
+     */
+    MONAT_1("kosmetik.monat.januar", Art.WORT),
+
+    /** Siehe {@link #MONAT_1}. */
+    MONAT_2("kosmetik.monat.februar", Art.WORT),
+
+    /** Siehe {@link #MONAT_1}. */
+    MONAT_3("kosmetik.monat.maerz", Art.WORT),
+
+    /** Siehe {@link #MONAT_1}. */
+    MONAT_4("kosmetik.monat.april", Art.WORT),
+
+    /** Siehe {@link #MONAT_1}. */
+    MONAT_5("kosmetik.monat.mai", Art.WORT),
+
+    /** Siehe {@link #MONAT_1}. */
+    MONAT_6("kosmetik.monat.juni", Art.WORT),
+
+    /** Siehe {@link #MONAT_1}. */
+    MONAT_7("kosmetik.monat.juli", Art.WORT),
+
+    /** Siehe {@link #MONAT_1}. */
+    MONAT_8("kosmetik.monat.august", Art.WORT),
+
+    /** Siehe {@link #MONAT_1}. */
+    MONAT_9("kosmetik.monat.september", Art.WORT),
+
+    /** Siehe {@link #MONAT_1}. */
+    MONAT_10("kosmetik.monat.oktober", Art.WORT),
+
+    /** Siehe {@link #MONAT_1}. */
+    MONAT_11("kosmetik.monat.november", Art.WORT),
+
+    /** Siehe {@link #MONAT_1}. */
+    MONAT_12("kosmetik.monat.dezember", Art.WORT),
+
+    /** Das Wort zwischen den letzten zwei Monaten einer Liste - "Dezember und Januar". */
+    MONAT_UND("kosmetik.monat.und", Art.WORT),
 
     /**
      * DIE KARTE [K7]: der Name der Ebene, unter der die Freistaedte auf der Karte stehen.
@@ -348,6 +437,11 @@ enum KosmetikSatz implements Satz {
             case FEUERWERK -> ART_FEUERWERK;
             case STADTBANNER -> ART_STADTBANNER;
             case KARTENFARBE -> ART_KARTENFARBE;
+            case PFEILSPUR -> ART_PFEILSPUR;
+            case FLUGSPUR -> ART_FLUGSPUR;
+            case REITSPUR -> ART_REITSPUR;
+            case PFERDEDECKE -> ART_PFERDEDECKE;
+            case PFERDENAMENSFARBE -> ART_PFERDENAMENSFARBE;
         };
     }
 

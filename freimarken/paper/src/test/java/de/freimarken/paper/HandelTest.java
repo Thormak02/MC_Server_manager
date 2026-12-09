@@ -207,7 +207,8 @@ class HandelTest {
                 List.of(anna.rucksack[0] + "", anna.rucksack[1] + "", anna.rucksack[2] + "",
                         anna.rucksack[9] + ""));
         assertEquals(List.of("1x DIAMOND"), ben.inhalt());
-        assertEquals(List.of(1_000L + 99L - 9L, 1_000L - 99L), p.guthaben());
+        // 10 Prozent von 99 sind 9,9 - aufgerundet 10 [08.12.2026, E2].
+        assertEquals(List.of(1_000L + 99L - 10L, 1_000L - 99L), p.guthaben());
         for (Handelsprobe.Handelnder wer : List.of(anna, ben)) {
             assertEquals(Arrays.asList(wer.rucksack), Arrays.asList(wer.gespeichert));
             assertNull(wer.fenster);

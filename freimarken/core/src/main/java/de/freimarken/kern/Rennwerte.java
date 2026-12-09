@@ -28,9 +28,22 @@ import java.util.Optional;
  * @param jeStrecke abweichende Belohnungen einzelner Strecken, nach ihrem Namen
  * @param zeitlimit wie lange ein Zeitfahren hoechstens dauern darf - danach wird es
  *                  abgebrochen, damit kein Lauf ewig offen steht
+ * @param startgeld was ein WERTUNGSLAUF kostet [07.12.2026, B4] - 0 heisst gratis; ein
+ *                  Trainingslauf kostet nie etwas
+ * @param startgeldJeStrecke abweichendes Startgeld einzelner Strecken, nach ihrem Namen
  */
 public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeStrecke,
-                        Duration zeitlimit, Pferd pferd, Flug flug, Duration rueckweg) {
+                        Duration zeitlimit, Pferd pferd, Flug flug, Duration rueckweg,
+                        long startgeld, Map<String, Long> startgeldJeStrecke) {
+
+    /** Das Startgeld eines Wertungslaufs ab Werk [07.12.2026, B4]. */
+    public static final long VORGABE_STARTGELD = 100L;
+
+    /** Werte ohne Startgeld - jeder Lauf ist gratis und zaehlt, wie vor dem 07.12.2026. */
+    public Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeStrecke,
+                     Duration zeitlimit, Pferd pferd, Flug flug, Duration rueckweg) {
+        this(jeArt, jeStrecke, zeitlimit, pferd, flug, rueckweg, 0L, Map.of());
+    }
 
     /**
      * Die Technik des Ringflugs [06.12.2026] - {@code rennen.flug} in der config.yml.
@@ -118,7 +131,8 @@ public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeSt
      * @param sprung die Sprungkraft (0.4 bis 1.0)
      * @param leben  die Lebenspunkte (ein Herz sind 2)
      */
-    public record Pferd(double tempo, double sprung, double leben) {
+    public record Pferd(double tempo, double sprung, double leben, double eigenBonusJeStufe,
+                        double eigenBonusHoechstens) {
 
         /** Die Grenzen - die eines Wildpferdes, etwas weiter. */
         public static final double TEMPO_VON = 0.1;
@@ -128,20 +142,38 @@ public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeSt
         public static final double LEBEN_VON = 1.0;
         public static final double LEBEN_BIS = 60.0;
 
+        /** Die Grenzen des Bonus fuer das eigene Pferd [C10] - 0 heisst kein Bonus. */
+        public static final double BONUS_JE_STUFE_BIS = 0.05;
+        public static final double BONUS_HOECHSTENS_BIS = 0.1;
+
+        /** Der Bonus ab Werk: je Tempostufe 0.005, zusammen hoechstens 0.025 (+11 %). */
+        public static final double VORGABE_BONUS_JE_STUFE = 0.005;
+        public static final double VORGABE_BONUS_HOECHSTENS = 0.025;
+
         /**
          * Ab Werk: ein gutes, aber kein Spitzenpferd. Sprung 0.45 sind rund 1.35 Bloecke -
          * eine Stufe hinauf, aber nicht ueber den Koppelzaun (1.5) und quer durchs
          * Innenfeld [06.12.2026; 0.7 waren fast drei Bloecke].
          */
-        public static final Pferd VORGABE = new Pferd(0.3, 0.45, 20.0);
+        public static final Pferd VORGABE = new Pferd(0.225, 0.45, 20.0,
+                VORGABE_BONUS_JE_STUFE, VORGABE_BONUS_HOECHSTENS);
 
         public Pferd {
             if (!(tempo >= TEMPO_VON && tempo <= TEMPO_BIS)
                     || !(sprung >= SPRUNG_VON && sprung <= SPRUNG_BIS)
-                    || !(leben >= LEBEN_VON && leben <= LEBEN_BIS)) {
+                    || !(leben >= LEBEN_VON && leben <= LEBEN_BIS)
+                    || !(eigenBonusJeStufe >= 0.0 && eigenBonusJeStufe <= BONUS_JE_STUFE_BIS)
+                    || !(eigenBonusHoechstens >= 0.0
+                            && eigenBonusHoechstens <= BONUS_HOECHSTENS_BIS)) {
                 throw new IllegalArgumentException("Pferdewerte ausserhalb der Grenzen: tempo "
-                        + tempo + ", sprung " + sprung + ", leben " + leben);
+                        + tempo + ", sprung " + sprung + ", leben " + leben + ", bonus "
+                        + eigenBonusJeStufe + "/" + eigenBonusHoechstens);
             }
+        }
+
+        /** Ein Leihpferd mit dem Bonus ab Werk. */
+        public Pferd(double tempo, double sprung, double leben) {
+            this(tempo, sprung, leben, VORGABE_BONUS_JE_STUFE, VORGABE_BONUS_HOECHSTENS);
         }
     }
 
@@ -227,7 +259,7 @@ public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeSt
                     new Belohnung(1_500L, Optional.of("titel-himmelsstuermer"))),
             Rennstrecke.Art.SCHIESSEN, new Paar(new Belohnung(500L),
                     new Belohnung(1_500L, Optional.of("titel-meisterschuetze")))),
-            Map.of(), VORGABE_LIMIT);
+            Map.of(), VORGABE_LIMIT).mitStartgeld(VORGABE_STARTGELD, Map.of());
 
     public Rennwerte {
         if (flug == null || rueckweg == null || rueckweg.compareTo(KUERZESTER_RUECKWEG) < 0
@@ -239,6 +271,20 @@ public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeSt
         if (jeArt == null || jeStrecke == null || zeitlimit == null || pferd == null) {
             throw new IllegalArgumentException("Rennwerte ohne Belohnungen oder Zeitlimit");
         }
+        if (startgeldJeStrecke == null) {
+            throw new IllegalArgumentException("Kein Startgeld je Strecke ist Map.of()");
+        }
+        Map<String, Long> eigenes = new LinkedHashMap<>();
+        for (Map.Entry<String, Long> eintrag : startgeldJeStrecke.entrySet()) {
+            if (eintrag.getKey() == null || eintrag.getValue() == null) {
+                throw new IllegalArgumentException("Ein Startgeld je Strecke ohne Namen oder"
+                        + " Betrag");
+            }
+            pruefeStartgeld(eintrag.getValue());
+            eigenes.put(eintrag.getKey(), eintrag.getValue());
+        }
+        startgeldJeStrecke = Map.copyOf(eigenes);
+        pruefeStartgeld(startgeld);
         Map<Rennstrecke.Art, Paar> geprueft = new EnumMap<>(Rennstrecke.Art.class);
         for (Rennstrecke.Art art : Rennstrecke.Art.values()) {
             Paar paar = jeArt.get(art);
@@ -272,15 +318,36 @@ public record Rennwerte(Map<Rennstrecke.Art, Paar> jeArt, Map<String, Paar> jeSt
         return eigene != null ? eigene : jeArt.get(strecke.art());
     }
 
+    private static void pruefeStartgeld(long betrag) {
+        if (betrag < 0L || betrag > HOECHSTER_BETRAG) {
+            throw new IllegalArgumentException("Ein Startgeld von " + betrag + " Mark liegt"
+                    + " nicht zwischen 0 und " + HOECHSTER_BETRAG + ".");
+        }
+    }
+
+    /** Was ein Wertungslauf auf dieser Strecke kostet - das eigene, sonst das allgemeine. */
+    public long startgeldFuer(Rennstrecke strecke) {
+        Long eigenes = startgeldJeStrecke.get(strecke.schluessel());
+        return eigenes != null ? eigenes : startgeld;
+    }
+
     /** Dieselben Werte mit anderen Belohnungen fuer diese Art. */
     public Rennwerte mitArt(Rennstrecke.Art art, Paar paar) {
         Map<Rennstrecke.Art, Paar> neu = new EnumMap<>(jeArt);
         neu.put(art, paar);
-        return new Rennwerte(neu, jeStrecke, zeitlimit, pferd, flug, rueckweg);
+        return new Rennwerte(neu, jeStrecke, zeitlimit, pferd, flug, rueckweg, startgeld,
+                startgeldJeStrecke);
     }
 
     /** Dieselben Werte mit anderen Belohnungen je Strecke. */
     public Rennwerte mitStrecken(Map<String, Paar> strecken) {
-        return new Rennwerte(jeArt, strecken, zeitlimit, pferd, flug, rueckweg);
+        return new Rennwerte(jeArt, strecken, zeitlimit, pferd, flug, rueckweg, startgeld,
+                startgeldJeStrecke);
+    }
+
+    /** Dieselben Werte mit anderem Startgeld fuer Wertungslaeufe [07.12.2026, B4]. */
+    public Rennwerte mitStartgeld(long allgemein, Map<String, Long> jeStreckeEigenes) {
+        return new Rennwerte(jeArt, jeStrecke, zeitlimit, pferd, flug, rueckweg, allgemein,
+                jeStreckeEigenes);
     }
 }

@@ -2,6 +2,7 @@ package de.freimarken.paper;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import de.freimarken.kern.Reisekostenwerte;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.List;
@@ -74,7 +75,9 @@ final class RueckwegBefehle {
             keinOrtGemerktZeilen(sprache).forEach(spieler::sendMessage);
             return;
         }
-        reise.fuehre(spieler, ziel.get(), letzterOrtWort(sprache));
+        // Kostet IMMER - auch zurueck nach Altfurt [Nachentscheidung 06.12.2026].
+        reise.fuehre(spieler, ziel.get(), letzterOrtWort(sprache), null, List.of(
+                new Reise.Zahler(spieler, Reisekostenwerte.Weg.ZURUECK)));
     }
 
     // --- Die Naht: EIN Satz und EIN Wortstueck, beide ohne Player und ohne Bukkit ----

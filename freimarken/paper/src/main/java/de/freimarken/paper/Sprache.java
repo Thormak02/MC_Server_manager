@@ -236,6 +236,14 @@ final class Sprache {
         return stand.buch().wortlaut(schluessel).isBlank();
     }
 
+    /**
+     * Ob die Sprachdatei diesen Satz FUEHRT [08.12.2026, J1-Rest] - fuer eine offene Familie
+     * mit Rueckfall (Stufenname, Faehigkeit): Ohne die Frage gaebe das Buch den Pfad.
+     */
+    boolean hat(Satz schluessel) {
+        return stand.buch().saetze().containsKey(schluessel.pfad());
+    }
+
     /** Ein {@code Art.WORT} als Wert fuer einen anderen Satz - ohne Farbe, ohne Component. */
     String wort(Satz schluessel, Einsatz werte) {
         if (schluessel.art() != Satz.Art.WORT) {
@@ -355,6 +363,15 @@ final class Sprache {
      */
     private MiniMessage leser() {
         return stand.buch().farben().leser();
+    }
+
+    /**
+     * Ein Stueck MiniMessage aus der {@code config.yml} (nicht aus der Sprachdatei) mit dem
+     * Leser der GELTENDEN Palette [09.12.2026, C12] - das Abzeichen einer Mitgliedsstufe.
+     * Ein kaputtes Tag kann werfen; der Aufrufer faengt es.
+     */
+    Component ausDerDatei(String wortlaut) {
+        return leser().deserialize(wortlaut);
     }
 
     private static Component ersetze(MiniMessage leser, Satz schluessel, String wortlaut,

@@ -183,13 +183,13 @@ final class Verdienstliste {
      */
     private static long deckel(ConfigurationSection wurzel, List<String> klagen,
                                List<String> bericht) {
-        long gelesen = Wirtschaftsliste.betrag(wurzel, Verdienstwerte.PFAD_TAGESDECKEL,
+        long gelesen = Wirtschaftsliste.deckelbetrag(wurzel, Verdienstwerte.PFAD_TAGESDECKEL,
                 "tagesdeckel", Verdienstwerte.VORGABE_TAGESDECKEL,
                 Verdienstwerte.HOECHSTER_TAGESDECKEL, "Mark", klagen, bericht);
         if (!Verdienstwerte.brauchbarerDeckel(gelesen)) {
             klagen.add(Verdienstwerte.PFAD_TAGESDECKEL + " ist " + gelesen
-                    + " - verworfen. Eine 0 hiesse, niemand verdient etwas; wer die"
-                    + " Berufe abschalten will, laesst die Lohnliste leer. "
+                    + " - verworfen. Erlaubt sind " + Verdienstwerte.KEIN_DECKEL
+                    + " (kein Deckel) bis " + Verdienstwerte.HOECHSTER_TAGESDECKEL + ". "
                     + Wirtschaftsliste.esBleibt(Verdienstwerte.VORGABE_TAGESDECKEL));
             return Verdienstwerte.VORGABE_TAGESDECKEL;
         }
@@ -357,6 +357,9 @@ final class Verdienstliste {
         }
     }
 
+    /** Das Material des Leih-Geruests [J4g] - in der Lohnliste beklagt. */
+    static final String GERUEST = "scaffolding";
+
     private static List<Lohntafel.Lohn> jeBeruf(ConfigurationSection jeTaetigkeit,
                                                 String beruf, String berufpfad,
                                                 Set<String> saat,
@@ -415,6 +418,14 @@ final class Verdienstliste {
                     + " saeen-umschlagen-saeen waere eine Maschine. Trage den Satz unter"
                     + " ernten ein - dort zahlt nur die reife Pflanze.");
             return null;
+        }
+        if (GERUEST.equals(material.trim().toLowerCase(Locale.ROOT))) {
+            // Nur Klage [J4g]: Das Leih-Geruest zahlt ohnehin nie - Setzen nicht
+            // (Setzwache), Abbauen nicht (die Position ist markiert). Der Satz gilt dann nur
+            // fuer EIGENES Geruest, und das soll der Betreiber wissen.
+            klagen.add(pfad + ": \"" + material + "\" ist das Leih-Geruest des Baumeisters."
+                    + " Ein geliehener Block zahlt nie (weder Setzen noch Abbauen) - dieser"
+                    + " Satz zahlt nur fuer eigenes Geruest. Ist das gewollt?");
         }
         String warum = taetigkeit.namensart() == Taetigkeit.Namensart.WESEN
                 ? warumKeinWesen(material)

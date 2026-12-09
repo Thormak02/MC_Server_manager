@@ -1559,6 +1559,31 @@ def test_eine_stadtkasse_wird_als_solche_benannt(monkeypatch, tmp_path):
     assert zeilen[mensch]["name"] == mensch[:8]
 
 
+def test_konten_benennt_das_treuhandkonto(monkeypatch, tmp_path):
+    """Die Treuhand des Auftragsbretts (feste Kennung) steht benannt in der Liste."""
+    from app.models.server import Server
+    from app.services.freimarken_spieldaten_service import konten
+
+    treuhand = "00000000-0000-0000-7472-657568616e64"
+    mensch = "aaaaaaaa-1111-4111-8111-111111111111"
+    _setze_frage_ab(monkeypatch, {
+        "SELECT spieler, mark": [{"spieler": treuhand, "mark": 700},
+                                 {"spieler": mensch, "mark": 500}],
+        "SELECT spieler, goldmark": [],
+        "SELECT DISTINCT kasse": [],
+        "SELECT DISTINCT spieler FROM buchungen": [],
+    })
+    server = Server(name="s", slug="s", server_type="paper", mc_version="26.3",
+                    base_path=str(tmp_path), port=25631, status="stopped",
+                    start_mode="command", start_command="java -jar server.jar",
+                    freimarken_enabled=True)
+    zeilen = {z["kennung"]: z for z in konten(server)}
+    assert zeilen[treuhand]["name"] == "Treuhand (Auftragsbrett)"
+    assert zeilen[treuhand]["ist_treuhand"] is True
+    assert zeilen[treuhand]["ist_stadtkasse"] is False
+    assert zeilen[mensch]["ist_treuhand"] is False
+
+
 def test_kein_goldkonto_ist_nicht_null_goldmark(monkeypatch, tmp_path):
     """Ein eroeffnetes Konto mit 0 und gar kein Konto sind zwei verschiedene Dinge."""
     from app.models.server import Server
@@ -1661,7 +1686,8 @@ def test_die_kasse_einer_aufgeloesten_stadt_bleibt_eine_stadtkasse(plugindb, tmp
 
 
 STADTGRUENDE_AUSGESCHRIEBEN = ("stadtkasse_gebuehr", "stadtkasse_ladengebuehr",
-                               "stadtkasse_zurueck", "stadtkasse_abgehoben", "stadtrecht")
+                               "stadtkasse_zurueck", "stadtkasse_abgehoben", "stadtrecht",
+                               "stadtkasse_grundsteuer", "freistadt_ausbau")
 
 
 @pytest.mark.parametrize("grund", STADTGRUENDE_AUSGESCHRIEBEN)
@@ -1777,7 +1803,7 @@ def test_eine_leere_kassentabelle_gibt_null_und_nicht_none(monkeypatch, tmp_path
         "SELECT art, COUNT(*)": [],
         "SELECT COUNT(*) AS zahl FROM kassen": [{"zahl": 0}],
         "SELECT COUNT(*) AS zahl FROM goldkassen": [{"zahl": 0}],
-        "SELECT SUM(mark)": [{"summe": None}],
+        "SELECT SUM(CASE": [{"summe": None, "treuhand": None}],
         "SELECT bis, geldmenge, aktive": [],
     })
 
@@ -1788,7 +1814,26 @@ def test_eine_leere_kassentabelle_gibt_null_und_nicht_none(monkeypatch, tmp_path
 
     ergebnis = zusammenfassung(server)
     assert ergebnis["mark_gesamt"] == 0
+    assert ergebnis["mark_treuhand"] == 0
     assert ergebnis["wochenbericht"] is None
+
+
+def test_die_markssumme_nimmt_das_treuhandkonto_aus_und_zeigt_es_getrennt(plugindb, tmp_path):
+    """Treuhand ist hinterlegte Belohnung, kein Spielergeld - wie im Bericht des Plugins.
+
+    Gegen SQLite, die Abfrage laeuft wirklich. Die Summe weicht ohne den Ausschluss genau
+    um den Stand des Treuhandkontos ab; die Kennung kann auch gross geschrieben sein.
+    """
+    from app.services.freimarken_spieldaten_service import TREUHAND_KENNUNG, zusammenfassung
+
+    _fuelle(plugindb, kassen=[(MENSCH, 500), (ALTE_STADT, 40),
+                              (TREUHAND_KENNUNG.upper(), 7000)])
+    plugindb.execute("CREATE TABLE wirtschaft_woche (bis TEXT, geldmenge INTEGER, aktive INTEGER)")
+
+    ergebnis = zusammenfassung(_kontenserver(tmp_path, 25641))
+    assert ergebnis["mark_gesamt"] == 540, "ohne das Treuhandkonto"
+    assert ergebnis["mark_treuhand"] == 7000
+    assert ergebnis["konten"] == 3, "gezaehlt wird jedes Konto"
 
 
 def test_der_wochenbericht_vergleicht_mit_der_woche_vier_wochen_davor(monkeypatch):

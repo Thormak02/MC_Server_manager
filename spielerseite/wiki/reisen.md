@@ -1,0 +1,49 @@
+---
+titel: Reisen
+kategorie: Unterwegs
+reihenfolge: 300
+kurz: Portale, Teleports, Heimatpunkte und Warps – was gratis ist und was kostet.
+---
+Im Freimarkenbund kommst du schnell überall hin. Manche Wege sind gratis, für Teleports zahlst du eine kleine Gebühr.
+
+## Gratis
+
+- **Alle Portale in Altfurt.** Jedes Tor bringt dich kostenlos in seine Welt – und zurück. Welche Welt hinter welchem Tor liegt, steht unter [Altfurt](/wiki/altfurt#die-portale).
+- **`/warp altfurt`** bringt dich von überall kostenlos auf den Bundesmarkt.
+- **Zu Fuß, zu Pferd, mit dem Boot** – natürlich.
+
+Darum lohnt es sich, die Portale zu nutzen: Altfurt ist der Knotenpunkt, und auf dem Weg durch die Stadt entdeckst du immer etwas Neues.
+
+## Teleports, die kosten
+
+| Befehl | Was er tut | Preis (Vorgabe) |
+|---|---|---|
+| `/warp <welt>` | in eine andere Welt reisen | 250 Mark |
+| `/warp freistadt <name>` | in eine Freistadt reisen | 150 Mark |
+| `/tpa <spieler>` | fragen, ob du zu jemandem kommen darfst | 200 Mark |
+| `/tpahere <spieler>` | jemanden zu dir einladen | beide zahlen je 200 Mark |
+| `/zurueck` | zurück zum letzten Ort – nach Tod, Reise oder Teleport | 250 Mark |
+| `/zuhause` | zu deinem Heimatpunkt | 150 Mark |
+| zu einem eigenen Warp | zu deinem Warp | 200 Mark |
+| `/wolke heim` | auf deine Wolkeninsel | 150 Mark |
+
+Eine Anfrage nimmst du mit `/tpaccept` an oder lehnst sie mit `/tpdeny` ab. Auch `/tpa` und `/zurueck` kosten immer – selbst wenn das Ziel in Altfurt liegt. Der Preis steht da, bevor du zahlst.
+
+## Heimatpunkte
+
+Ein Heimatpunkt ist ein Ort, an den du dich zurückteleportieren kannst.
+
+- Den **ersten Heimatpunkt** setzt du kostenlos mit `/zuhause setzen <name>`.
+- Weitere Plätze kaufst du mit `/zuhause` (Vorgabe: ab 5.000 Mark, jeder weitere etwas teurer).
+- Wie viele du höchstens haben kannst, hängt von deinem **Rang** ab. Der Rang schenkt keine Plätze, er erlaubt nur, mehr zu kaufen.
+- Verlierst du einen Rang, ruhen die Plätze darüber, bis du ihn wieder hast. Gelöscht wird nichts.
+
+## Eigene Warps
+
+Mit einem eigenen Warp machst du einen Ort für dich anreisbar – zum Beispiel deinen Laden oder deine Farm. Ein Platz für einen Warp kostet mehr als ein Heimatpunkt (Vorgabe: ab 25.000 Mark). Auch hier bestimmt der Rang, wie viele du höchstens haben kannst.
+
+## Den Weg finden
+
+- `/weg <ziel>` zeigt dir in Altfurt eine Spur zum Portal oder Ort.
+- `/rundgang` führt dich einmal durch die ganze Stadt.
+- Die **Laterne des Wanderers** vom Schmied zeigt dir den Weg zu deinem letzten Todesort. Siehe [Schmied](/wiki/schmied#spezialwerkzeuge).

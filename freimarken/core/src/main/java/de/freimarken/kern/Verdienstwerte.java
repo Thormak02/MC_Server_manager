@@ -116,15 +116,25 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
     public static final String PFAD_INSELBONUS = "verdienst.inselbonus";
 
     /**
-     * 20.000 Mark am Tag.
+     * Die Zahl, die KEIN Deckel bedeutet - dieselbe Hausregel wie
+     * {@link Marktwerte#KEIN_DECKEL}.
      *
-     * <p>Gerechnet gegen die Kalibrierung: Bei 2.000 bis 5.000 Mark je Spielstunde sind
-     * das vier bis zehn Stunden Arbeit AN EINEM TAG. Wer das erreicht, farmt - und der
-     * Deckel soll "grosszuegig genug sein, dass ihn normales Spielen nicht erreicht"
-     * (Plan 9.1). Zwei Stunden waeren zu knapp fuer einen Samstag, hunderttausend waeren
-     * kein Deckel.
+     * <p><b>Bis zum 06.12.2026 war die 0 verboten</b> ("niemand verdient etwas"). Der
+     * Nutzer hat entschieden: keine Tagesdeckel, die Vielspieler bremsen, und 0 heisst
+     * ueberall "kein Deckel". Wer die Berufe abschalten will, laesst die Lohnliste leer.
+     * Gegen Farmen bleiben die Minderung und die Stundenmenge - sie wachsen mit der
+     * Spielzeit mit und halten nur die Farm an.
      */
-    public static final long VORGABE_TAGESDECKEL = 20_000L;
+    public static final long KEIN_DECKEL = 0L;
+
+    /**
+     * Ab Werk KEIN Deckel [Entscheidung des Nutzers 06.12.2026].
+     *
+     * <p>Vorher 20.000 Mark - ein 4-h- und ein 8-h-Spieler lagen damit gleichauf. Ein
+     * spaeter eingetragener Deckel ist von 0 aus immer ein Sprung ueber Faktor 2 und
+     * braucht darum {@code wirtschaft.sprung-bestaetigt.tagesdeckel}.
+     */
+    public static final long VORGABE_TAGESDECKEL = KEIN_DECKEL;
 
     /**
      * Die ersten 200 Ereignisse eines Namens zahlen voll.
@@ -291,8 +301,8 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
         }
         if (!brauchbarerDeckel(tagesdeckel)) {
             throw new IllegalArgumentException("Tagesdeckel " + tagesdeckel + " liegt"
-                    + " nicht zwischen 1 und " + HOECHSTER_TAGESDECKEL
-                    + ". Eine 0 hiesse, niemand verdient etwas - wer die Berufe"
+                    + " nicht zwischen " + KEIN_DECKEL + " und " + HOECHSTER_TAGESDECKEL
+                    + ". Eine " + KEIN_DECKEL + " heisst: kein Deckel - wer die Berufe"
                     + " abschalten will, laesst die Lohnliste leer.");
         }
         if (!brauchbareAnzahl(vollBis)) {
@@ -458,8 +468,16 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
                 bodenProzent, stundenmengen, spawngruende, andere, loehne, inselbonus);
     }
 
+    /**
+     * Ob ueberhaupt ein Deckel gilt - die Bedeutung der 0 an EINER Stelle, wie
+     * {@link Marktwerte#gedeckelt()}.
+     */
+    public boolean gedeckelt() {
+        return tagesdeckel > KEIN_DECKEL;
+    }
+
     public static boolean brauchbarerDeckel(long mark) {
-        return mark >= 1L && mark <= HOECHSTER_TAGESDECKEL;
+        return mark >= KEIN_DECKEL && mark <= HOECHSTER_TAGESDECKEL;
     }
 
     public static boolean brauchbareAnzahl(long zahl) {

@@ -159,7 +159,7 @@ enum ReiseSatz implements Satz {
      * verlangte Stufe NENNT, kann von dort nicht kommen.
      */
     ZUTRITT_NUR_FUER_MITGLIEDER("reise.zutritt.nur-fuer-mitglieder", Art.SATZ,
-            "ziel"),
+            "ziel", "welt"),
 
     /**
      * Die Welt verlangt eine hoehere Rangstufe - an den Reisenden.
@@ -219,6 +219,23 @@ enum ReiseSatz implements Satz {
      * die Wegabschaetzung lesen.
      */
     ABKLINGZEIT("reise.abklingzeit", Art.GEZAEHLT, "anzahl"),
+
+    // --- Die Reisekosten [06.12.2026, B3] -------------------------------------
+
+    /**
+     * Zu wenig Geld fuer diese Reise - an den, der nicht zahlen kann. Vor dem Aufwaermen
+     * gefragt; gebucht ist nichts.
+     */
+    KOSTEN_ZU_WENIG_GELD("reise.kosten.zu-wenig-geld", Art.SATZ, "preis", "ziel"),
+
+    /** Bei {@code /tpahere}: Der ANDERE kann nicht zahlen - an jeden uebrigen Zahler. */
+    KOSTEN_ANDERER_ZAHLT_NICHT("reise.kosten.anderer-zahlt-nicht", Art.SATZ, "wer"),
+
+    /** Die Quittung nach einem gelungenen Sprung - an jeden, der gezahlt hat. */
+    KOSTEN_BEZAHLT("reise.kosten.bezahlt", Art.SATZ, "preis"),
+
+    /** Der Server hat den Teleport abgelehnt, und das Geld geht zurueck. */
+    KOSTEN_ERSTATTET("reise.kosten.erstattet", Art.SATZ, "preis"),
 
     // --- Die Aufwaermzeit ------------------------------------------------------
 
@@ -445,7 +462,39 @@ enum ReiseSatz implements Satz {
      * den Spieler „geht es nach  - bis dahin stehen bleiben" lesen, und das ist ein
      * kaputter Satz und kein enger Spalt.
      */
-    ZURUECK_LETZTER_ORT("zurueck.letzter-ort", Art.WORT);
+    ZURUECK_LETZTER_ORT("zurueck.letzter-ort", Art.WORT),
+
+    // --- /zuhause und die eigenen Warps [07.12.2026, E1] -----------------------
+    // {art} ist eines der zwei Worte HEIM_ART_HEIM/HEIM_ART_WARP, {befehl} der Befehl
+    // (/zuhause oder /warp) - so tragen beide Befehle dieselben Saetze.
+
+    HEIM_ART_HEIM("heim.art-heim", Art.WORT),
+    HEIM_ART_WARP("heim.art-warp", Art.WORT),
+    HEIM_GESETZT("heim.gesetzt", Art.SATZ, "art", "name"),
+    HEIM_ERSETZT("heim.ersetzt", Art.SATZ, "art", "name"),
+    HEIM_KEIN_PLATZ("heim.kein-platz", Art.SATZ, "art", "plaetze", "befehl"),
+    HEIM_NAME_UNGUELTIG("heim.name-ungueltig", Art.SATZ, "name"),
+    HEIM_NAME_RESERVIERT("heim.name-reserviert", Art.SATZ, "name"),
+    HEIM_INAKTIV("heim.inaktiv", Art.SATZ, "art", "name", "befehl"),
+    HEIM_ENTFERNT("heim.entfernt", Art.SATZ, "art", "name"),
+    HEIM_UNBEKANNT("heim.unbekannt", Art.SATZ, "art", "name", "befehl"),
+    HEIM_LISTE("heim.liste", Art.SATZ, "art", "liste", "belegt", "plaetze", "befehl"),
+    HEIM_LISTE_LEER("heim.liste-leer", Art.SATZ, "art", "plaetze", "befehl"),
+    HEIM_LISTE_TRENNER("heim.liste-trenner", Art.WORT, Satz.LEER_ERLAUBT),
+    HEIM_LISTE_RUHT("heim.liste-ruht", Art.WORT, "name"),
+    HEIM_FREMDE_LISTE("heim.fremde-liste", Art.SATZ, "spieler", "liste"),
+    HEIM_FREMDE_LISTE_LEER("heim.fremde-liste-leer", Art.SATZ, "spieler"),
+    HEIM_ANGEBOT("heim.angebot", Art.SATZ, "art", "preis", "befehl"),
+    HEIM_GEKAUFT("heim.gekauft", Art.SATZ, "art", "preis", "plaetze"),
+    HEIM_OBERGRENZE("heim.obergrenze", Art.SATZ, "art"),
+    HEIM_ZU_WENIG("heim.zu-wenig", Art.SATZ, "art", "preis"),
+    HEIM_PREIS_GEAENDERT("heim.preis-geaendert", Art.SATZ, "preis", "befehl"),
+    HEIM_SPIELER_UNBEKANNT("heim.spieler-unbekannt", Art.SATZ, "spieler"),
+    HEIM_WELT_FEHLT("heim.welt-fehlt", Art.SATZ, "name"),
+    /** {@code name} liegt auf einer fremden Wolkeninsel - hin nur Eigentuemer, Mitbauer. */
+    HEIM_FREMDE_WOLKE("heim.fremde-wolke", Art.SATZ, "name"),
+    HEIM_AUFSCHRIFT("heim.aufschrift", Art.WORT, "name"),
+    HEIM_WARP_AUFSCHRIFT("heim.warp-aufschrift", Art.WORT, "spieler", "name");
 
     private final String pfad;
     private final Art art;

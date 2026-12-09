@@ -92,7 +92,10 @@ final class RundgangBefehle {
                             .mit("alle", rundgang.stationen())));
             Rundgangsstation ziel = fuehrung.naechste(spieler);
             if (ziel == null) {
-                zeilen.addAll(satz(RundgangSatz.STAND_FERTIG, Einsatz.keine()));
+                // Den Hinweis auf /rundgang neu nur mit laufender Spur - sonst antwortete neu
+                // "laeuft gerade nicht". Selbst ausgeschaltet gilt er: neu schaltet sie an.
+                zeilen.addAll(satz(fuehrung.laeuft() ? RundgangSatz.STAND_FERTIG
+                        : RundgangSatz.STAND_FERTIG_OHNE_SPUR, Einsatz.keine()));
                 return zeilen;
             }
             zeilen.addAll(satz(RundgangSatz.STAND_ZIEL, Einsatz.von("station",

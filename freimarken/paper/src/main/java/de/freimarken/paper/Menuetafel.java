@@ -32,13 +32,27 @@ import java.util.Set;
  * ein ZWEITES Menue gibt (der Rundgang in Teil D braucht eines) - ein Einstellblock fuer
  * genau eine Tafel waere eine Zusage, die heute niemand einloest.
  */
-record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege) {
+record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege,
+                  Einsatz titelwerte) {
+
+    /** Die alte Form ohne Werte im Titel - das Hauptmenue. */
+    Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege) {
+        this(titel, zeilen, eintraege, Einsatz.keine());
+    }
 
     /** Die groesste Truhe, die Minecraft kennt - sechs Reihen zu neun Faechern. */
     static final int ZEILEN_HOECHSTENS = 6;
 
     /** Faecher je Zeile. Keine Einstellung: Das ist die Breite jeder Truhe. */
     static final int BREITE = 9;
+
+    /**
+     * Zwei Werte, mit denen ein Eintrag seinen Namen GEFAERBT zeigt [07.12.2026, O1b]: eine
+     * der sechzehn benannten Farben und der Text. Die Hand schreibt den Namen dann wie die
+     * Gravur ({@code Farbtafel.gravurName}) statt aus dem Satz - der Satz bleibt der Rueckfall.
+     */
+    static final String GEFAERBT = "gefaerbt";
+    static final String GEFAERBT_TEXT = "gefaerbt-text";
 
     /**
      * Ein Eintrag des Menues.
@@ -56,14 +70,25 @@ record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege) {
      *                   Verzeichnis des Servers ist - die Hand loest ihn auf und klagt,
      *                   wenn es ihn nicht gibt. Der Konstruktor legt ihn ueber
      *                   {@link Menuetafel#artname} klein und ohne Rand ab
-     * @param befehl     der Befehl OHNE Schraegstrich, den ein Klick ausfuehrt. Leer heisst
+     * @param ziel       was ein Klick tut ({@link Ziel}); ein Befehl steht OHNE Schraegstrich.
+     *                   Die alte Form mit einem Befehlstext: leer heisst
      *                   "nichts" - fuer eine Zierde oder eine Ueberschrift im Menue. Ein
      *                   Befehl, den {@link Hilfeplan} nicht kennt, wird abgewiesen: Ohne
      *                   ihn dort gibt es kein Recht, nach dem {@link #fuerRechte} fragen
      *                   koennte
+     * @param einsatz    die Werte fuer Name und Erklaerung (Preis, Zaehler, Name)
      */
     record Eintrag(int fach, Satz name, Satz erklaerung, String gegenstand,
-                   String befehl) {
+                   Ziel ziel, Einsatz einsatz) {
+
+        /**
+         * Die alte Form [21.11.2026]: ein Befehl als Text, leer heisst "nichts", keine
+         * Werte im Namen. Das Hauptmenue und seine Proben bleiben damit unveraendert.
+         */
+        Eintrag(int fach, Satz name, Satz erklaerung, String gegenstand, String befehl) {
+            this(fach, name, erklaerung, gegenstand, befehl == null || befehl.isBlank()
+                    ? new Ziel.Nichts() : new Ziel.Befehl(befehl.trim()), Einsatz.keine());
+        }
 
         Eintrag {
             if (fach < 0) {
@@ -82,12 +107,17 @@ record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege) {
             // jenes macht aus einem fuehrenden Leerzeichen ein _GRASS_BLOCK und damit
             // null - eine Absage im Spiel fuer einen Rand, den niemand sieht.
             gegenstand = artname(gegenstand);
-            befehl = befehl == null ? "" : befehl.trim();
+            ziel = ziel == null ? new Ziel.Nichts() : ziel;
+            einsatz = einsatz == null ? Einsatz.keine() : einsatz;
+            String befehl = getippt(ziel);
             if (befehl.startsWith("/")) {
                 throw new IllegalArgumentException("Der Befehl steht OHNE Schraegstrich"
                         + " da - performCommand nimmt ihn so: " + befehl);
             }
-            if (!befehl.isEmpty() && Hilfeplan.ALLE.recht(befehl) == null) {
+            // Das Recht haengt an der WURZEL des Befehls [07.12.2026, O1]: Ein Ortsmenue
+            // tippt "schmied reparieren bestaetigen", und der Hilfeplan kennt nur
+            // "schmied". Dasselbe Recht verlangt der Befehl selbst an seiner Wurzel.
+            if (!befehl.isEmpty() && Hilfeplan.ALLE.recht(wurzel(befehl)) == null) {
                 throw new IllegalArgumentException("Den Befehl " + befehl + " kennt der"
                         + " Hilfeplan nicht, also gibt es kein Recht, nach dem das Menue"
                         + " fragen koennte - und es boete ihn jedem an. Erst in den Plan"
@@ -97,7 +127,12 @@ record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege) {
 
         /** Ob ein Klick auf diesen Eintrag etwas tut. */
         boolean tut() {
-            return !befehl.isEmpty();
+            return !(ziel instanceof Ziel.Nichts);
+        }
+
+        /** Der Befehl, den ein Klick tippt - leer, wenn das Ziel kein Befehl ist. */
+        String befehl() {
+            return ziel instanceof Ziel.Befehl b ? b.text() : "";
         }
 
         /**
@@ -108,8 +143,84 @@ record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege) {
          * verlangt. Eine Zierde ohne Befehl darf jeder sehen.
          */
         String recht() {
-            return befehl.isEmpty() ? Hilfeplan.JEDER : Hilfeplan.ALLE.recht(befehl);
+            String befehl = getippt(ziel);
+            return befehl.isEmpty() ? Hilfeplan.JEDER : Hilfeplan.ALLE.recht(wurzel(befehl));
         }
+    }
+
+    /**
+     * Was ein Klick bedeutet [07.12.2026, O1].
+     *
+     * <p>{@link Befehl} bucht oder aendert - er geht durch denselben Befehlszweig wie von
+     * Hand. {@link Seite} ist Navigation (blaettern, zurueck, Bestaetigungsseite zeichnen)
+     * und bucht nie; nur eine Ja-Seite mit Preis im Namen bucht, nach Naehe- und
+     * Preisprobe (Kaemmerer, Stall, Haus). {@link Vorschlag} schliesst und legt einen
+     * Befehl zum Ergaenzen in die Chatzeile (Texteingabe, bis das Dialogfenster kommt).
+     * {@link Nichts} ist eine
+     * Zierde oder ein grauer Knopf.
+     */
+    sealed interface Ziel {
+        record Befehl(String text) implements Ziel {
+        }
+
+        record Seite(String name) implements Ziel {
+        }
+
+        record Vorschlag(String text) implements Ziel {
+        }
+
+        record Nichts() implements Ziel {
+        }
+
+        record Schliessen() implements Ziel {
+        }
+    }
+
+    /** Der Text, den ein Ziel tippt oder vorschlaegt - sonst leer. */
+    static String getippt(Ziel ziel) {
+        if (ziel instanceof Ziel.Befehl b) {
+            return b.text() == null ? "" : b.text().trim();
+        }
+        if (ziel instanceof Ziel.Vorschlag v) {
+            return v.text() == null ? "" : v.text().trim();
+        }
+        return "";
+    }
+
+    /** Das erste Wort eines Befehls - daran haengt sein Recht. */
+    static String wurzel(String befehl) {
+        String t = befehl == null ? "" : befehl.trim();
+        int leer = t.indexOf(' ');
+        return leer < 0 ? t : t.substring(0, leer);
+    }
+
+    /**
+     * Ein Ausschnitt einer langen Liste - die reine Blaetterrechnung [07.12.2026, O1].
+     *
+     * @param stuecke die Eintraege dieser Seite
+     * @param nr      die Seite (von 0 an), auf den gueltigen Bereich gezogen
+     * @param seiten  wie viele Seiten es gibt (mindestens 1)
+     */
+    record Seitenschnitt<T>(List<T> stuecke, int nr, int seiten) {
+        boolean vor() {
+            return nr + 1 < seiten;
+        }
+
+        boolean zurueck() {
+            return nr > 0;
+        }
+    }
+
+    /** Schneidet die Seite {@code nr} aus {@code alle}, {@code jeSeite} Stueck je Seite. */
+    static <T> Seitenschnitt<T> seite(List<T> alle, int nr, int jeSeite) {
+        if (jeSeite < 1) {
+            throw new IllegalArgumentException("Eine Seite braucht mindestens ein Fach");
+        }
+        int seiten = Math.max(1, (alle.size() + jeSeite - 1) / jeSeite);
+        int gezogen = Math.max(0, Math.min(nr, seiten - 1));
+        int von = gezogen * jeSeite;
+        int bis = Math.min(alle.size(), von + jeSeite);
+        return new Seitenschnitt<>(List.copyOf(alle.subList(von, bis)), gezogen, seiten);
     }
 
     Menuetafel {
@@ -122,6 +233,7 @@ record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege) {
                     + " Zeilen, nicht " + zeilen);
         }
         eintraege = List.copyOf(eintraege);
+        titelwerte = titelwerte == null ? Einsatz.keine() : titelwerte;
         Set<Integer> gesehen = new LinkedHashSet<>();
         for (Eintrag eintrag : eintraege) {
             if (eintrag.fach() >= zeilen * BREITE) {
@@ -228,7 +340,7 @@ record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege) {
                 erlaubt.add(eintrag);
             }
         }
-        return new Menuetafel(titel, zeilen, erlaubt);
+        return new Menuetafel(titel, zeilen, erlaubt, titelwerte);
     }
 
     /**

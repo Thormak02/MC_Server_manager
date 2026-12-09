@@ -120,6 +120,7 @@ final class Schutztext {
             case ANKUNFTSFELD -> WacheSatz.SCHUTZ_ANKUNFTSFELD;
             case FREIES_FELD -> WacheSatz.SCHUTZ_STADT_FREI;
             case VERFALLENE_STADT -> WacheSatz.SCHUTZ_STADT_VERFALLEN;
+            case AUSSERHALB_AUSBAU -> WacheSatz.SCHUTZ_STADT_AUSBAU;
             case ERLAUBT, ERLAUBT_GRUNDSTUECK, ERLAUBT_STADTBUERGER, FREMDE_STADT,
                     FREMDES_GRUNDSTUECK ->
                     throw new IllegalArgumentException("Fuer " + urteil + " gibt es hier"

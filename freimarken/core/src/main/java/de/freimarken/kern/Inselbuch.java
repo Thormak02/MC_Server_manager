@@ -42,6 +42,8 @@ public final class Inselbuch {
         GRENZE_ERREICHT,
         /** Das Guthaben reicht nicht. */
         ZU_WENIG_MARK,
+        /** Grundsteuerschuld - Neukaufsperre, bis sie bezahlt ist [06.12.2026, Nutzer B1]. */
+        STEUERSCHULD,
         /** Die Ablage antwortet nicht. */
         GESTOERT
     }
@@ -74,6 +76,17 @@ public final class Inselbuch {
     private final Kasse kasse;
 
     private final Zug zug;
+
+    /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt, siehe {@link Steuersperre}. */
+    private Steuersperre steuersperre = Steuersperre.NIE;
+
+    /**
+     * Die echte Neukaufsperre hereingeben - einmal beim Start, nach dem Muster von
+     * {@code Freistadtbuch.gibGrundstuecke}. Bis dahin ist nie gesperrt.
+     */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
 
     /**
      * Woher der Preis kommt.
@@ -164,6 +177,9 @@ public final class Inselbuch {
             if (bereits >= hoechstzahl) {
                 return Entscheid.nein(Bescheid.GRENZE_ERREICHT);
             }
+            if (steuersperre.gesperrt(spieler)) {
+                return Entscheid.nein(Bescheid.STEUERSCHULD);
+            }
             long preis = preis();
             return zug.fuehreAus(() ->
                     kasse.abbuchen(spieler, preis, Buchungsgrund.WERDER_GEKAUFT)
@@ -189,6 +205,11 @@ public final class Inselbuch {
             return Optional.empty();
         }
         return lager.finde(welt, plan.feldNummer(weltX), plan.feldNummer(weltZ));
+    }
+
+    /** Der Schreibweg fuer {@link Umbenennung} [J7] - mit Riegel auf den alten Namen. */
+    public boolean umbenennen(Parzelle insel, String alt, String neu) {
+        return lager.umbenennen(insel.id(), alt, neu);
     }
 
     /** Alle Inseln dieses Spielers, nach Lage sortiert. */

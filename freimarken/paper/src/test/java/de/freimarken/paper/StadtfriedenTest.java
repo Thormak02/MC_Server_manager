@@ -202,7 +202,7 @@ class StadtfriedenTest {
                 List.of("kill", "sturz"), List.of(), List.of(), List.of(), true,
                 Map.of());
         Stadtfrieden frieden = Stadtfrieden.baue(werte, name -> "freimarken:" + name,
-                name -> null, null, protokoll);
+                name -> null, null, protokoll, Schutzwache.KEINE_ORTSREGEL);
         assertNotNull(frieden);
         assertEquals(2, zeilen.size(), zeilen.toString());
         assertTrue(zeilen.get(0).contains("sturz"), zeilen.get(0));

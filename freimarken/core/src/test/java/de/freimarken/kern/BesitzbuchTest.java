@@ -692,6 +692,11 @@ class BesitzbuchTest {
         }
 
         @Override
+        public boolean umbenennen(long id, String alt, String neu) {
+            return echt.umbenennen(id, alt, neu);
+        }
+
+        @Override
         public void regelnSetzen(long id, String regeln) {
             echt.regelnSetzen(id, regeln);
         }
@@ -826,6 +831,11 @@ class BesitzbuchTest {
         }
 
         @Override
+        public boolean umbenennen(long id, String alt, String neu) {
+            return echt.umbenennen(id, alt, neu);
+        }
+
+        @Override
         public void regelnSetzen(long id, String regeln) {
             echt.regelnSetzen(id, regeln);
         }
@@ -897,5 +907,43 @@ class BesitzbuchTest {
         // Dritte Parzelle: 60.000 mal 2 - der neue Grundpreis, nicht der alte.
         assertEquals(120_000L, eigenesBuch.nehmen(WELT, anna, 200, 10, VIELE).kosten(),
                 "der Kauf muss den Stand von JETZT nehmen");
+    }
+
+    @Test
+    @DisplayName("Grundsteuer: Mit Steuerschuld keine Parzelle - nichts gebucht, nichts angelegt")
+    void steuerschuldSperrtDasNehmen() {
+        buch.gibSteuersperre(GesperrteSteuer.spieler(anna));
+
+        var entscheid = buch.nehmen(WELT, anna, mitte(1), mitte(1), VIELE);
+
+        assertEquals(Besitzbuch.Bescheid.STEUERSCHULD, entscheid.bescheid());
+        assertEquals(REICH, kasse.guthaben(anna), "nichts abgebucht");
+        assertTrue(lager.finde(WELT, 1, 1).isEmpty(), "nichts angelegt");
+        assertEquals(Besitzbuch.Bescheid.ERTEILT,
+                buch.nehmen(WELT, bert, mitte(1), mitte(1), VIELE).bescheid(),
+                "wer keine Schuld hat, kauft weiter");
+    }
+
+    @Test
+    @DisplayName("Grundsteuer: Mit Steuerschuld kein Zusammenlegen - auch die Warnung sagt es")
+    void steuerschuldSperrtDasZusammenlegen() {
+        lager.anlegen(WELT, 0, 0, anna, 0L);
+        lager.anlegen(WELT, 1, 0, anna, 0L);
+        buch.gibSteuersperre(GesperrteSteuer.spieler(anna));
+
+        assertEquals(Besitzbuch.Bescheid.STEUERSCHULD, buch.pruefeZusammenlegen(WELT, anna,
+                mitte(0), 32, Richtung.OST, VIELE).bescheid());
+        assertEquals(Besitzbuch.Bescheid.STEUERSCHULD, buch.zusammenlegen(WELT, anna,
+                mitte(0), 32, Richtung.OST, VIELE).bescheid());
+        assertEquals(REICH, kasse.guthaben(anna), "nichts abgebucht");
+        assertFalse(lager.finde(WELT, 0, 0).orElseThrow().hatElternteil(), "keine Gruppe");
+    }
+
+    @Test
+    @DisplayName("Grundsteuer: Ab Werk ist nie gesperrt, und null nimmt das Buch nicht an")
+    void vorgabeNieGesperrt() {
+        assertEquals(Besitzbuch.Bescheid.ERTEILT,
+                buch.nehmen(WELT, anna, mitte(1), mitte(1), VIELE).bescheid());
+        assertThrows(IllegalArgumentException.class, () -> buch.gibSteuersperre(null));
     }
 }

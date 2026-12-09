@@ -26,39 +26,144 @@ seiten:
     name: Wirtschaft
     hinweis: >-
       Preise, Gebuehren und das Startguthaben. Grundpreis und Zusammenlegung gelten fuer
-      NEUE Kaeufe; was schon gekauft ist, behaelt seinen Preis.
-    bloecke: [wirtschaft, parzellen, kasse, bundesmarkt, handel, spielerhandel, blockbuch,
-              freie-truhe, bericht]
+      NEUE Kaeufe; was schon gekauft ist, behaelt seinen Preis. Die Spezialwerkzeuge
+      (spezialwerkzeuge mit laterne, vermesserstab und sammelbeutel) werden NUR BEIM START
+      gelesen - /freimarken neuladen aendert dort nichts. Das Auftragsbrett (auftraege,
+      Menue am Kontorschreiber): gebuehr-prozent unter spielerhandel.marktgebuehr-prozent
+      wirkt nicht - es gilt die hoehere Gebuehr. 0 bei hoechstens-offen-je-spieler = kein
+      Deckel. an: false nimmt keine neuen Auftraege an; Liefern, Zurueckziehen und Ablauf
+      laufen weiter. abnahme-tage (1 bis 60, ab Werk 3): so viele Tage nach "fertig" darf
+      der Geber einen Dienstauftrag pruefen, danach zahlt das Brett selbst aus.
+      Dienstauftraege sind noch nicht spielbar; der Wert wirkt erst dann. Gebaut ist der
+      Streit: Der Geber kann eine fertige Arbeit ablehnen (die Abnahmefrist steht still),
+      das Team entscheidet ganz oder anteilig mit /auftrag streitfaelle und /auftrag
+      entscheiden (Recht freimarken.auftrag.schlichten).
+    bloecke:
+      - wirtschaft
+      - parzellen
+      - kasse
+      - bundesmarkt
+      - handel
+      - spielerhandel
+      - blockbuch
+      - freie-truhe
+      - bericht
+      - grundsteuer
+      - reisekosten
+      - heimat
+      - bundesprojekte
+      - werkstatt
+      - schmied
+      - spezialwerkzeuge
+      - umbenennen
+      - auftraege
+      # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: waehrung
     name: Waehrung
     hinweis: >-
       Die Goldmark, ihr Wechsel und was es dafuer im Muenzhaus gibt - Gegenstaende und
       die Kosmetik. Beide Kurse und der Tagesdeckel sind Geldwerte: eine Aenderung um mehr
-      als Faktor 2 braucht eine zweite Bestaetigung.
-    bloecke: [wechsel, muenzhaus]
+      als Faktor 2 braucht eine zweite Bestaetigung. Jeder geaenderte Wappenwert steht beim
+      Neuladen in der Antwort. Bedienung: Menue am Wappenmeister (Figur mit menue:
+      wappenrolle) - Entwurf frei, Eintragen und Banner in Goldmark ueber eine
+      Bestaetigungsseite. Recht freimarken.wappen hat jeder.
+    bloecke:
+      - wechsel
+      - muenzhaus
+      - wappen
+      # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: raenge
     name: Raenge
     hinweis: >-
       Die Rangleiter, ihre Bedingungen und was jede Stufe freischaltet. Dazu die Anmeldung
       im Buergeramt und der Rundgang.
-    bloecke: [raenge, anmeldung, rundgang]
+    bloecke:
+      - raenge
+      - anmeldung
+      - rundgang
+      # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: berufe
     name: Berufe
     hinweis: >-
       Berufe, Loehne und Deckel. Die Lohntafel unter verdienst ist die laengste Liste des
-      Plugins - sie steht nach Beruf gruppiert.
-    bloecke: [berufe, verdienst, tagesbonus, angeln]
+      Plugins - sie steht nach Beruf gruppiert. Unter berufsstufen stehen auch die
+      Faehigkeiten: Zuordnung je Beruf und Stufe, Werkzeug der Geste und je Faehigkeit Dauer,
+      Abklingzeit und ihre Zahlen (gelten ab der naechsten Aktivierung), optional welten je
+      Faehigkeit (ein Weltname, der nicht unter welten steht, sperrt die Faehigkeit ganz);
+      beim Massenabbau auch je-tick und ketten-lohn-prozent. Giesskanne und Erntesegen
+      wirken sofort (keine dauer), ihre pflanzen nur aus den sechs Feldfruechten des
+      Kommentars; Nachpflanzen braucht die boden-Liste, Saubere Beute chance-prozent,
+      erfahrung-prozent und materialien. Grubenlicht nachtsicht und eile (Stufen; nie ein
+      Trank weg), Kraftschlag eile und holz (Muster mit *), Tiefseefang chance-prozent und
+      die eigene Tabelle schaetze (Name: Gewicht; verzauberbare Dinge weist der Leser ab),
+      Messband nur dauer und abklingzeit. Lockruf reichweite, radius, hoechstens,
+      tempo-prozent und tiere (nur Nutztiere des Kommentars; Absage ohne Abklingzeit),
+      Feldwerkbank dauer, abklingzeit und arten (werkbank, steinsaege, webstuhl).
+      Geruest stapel, lebenszeit (Sekunden je gesetztem Block), rueckgabe-beim-abbau
+      (0 oder 1) und sanfter-fall (Sekunden, 0 = aus); seine welten eng halten (nie Farmwelten oder Wolkenwerder) - leer gilt
+      dort als Vorgabe, nicht als ueberall.
+      Netherwarze steht bewusst nicht in der Vorgabe von Giesskanne und Erntesegen. kauf-radius (Kauf nur beim Zunftmeister) gilt erst
+      nach einem Neustart.
+    bloecke:
+      - berufe
+      - verdienst
+      - tagesbonus
+      - angeln
+      - berufsstufen
+      # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: laeden
     name: Laeden
     hinweis: >-
       Markthalle und Ladeneinheiten. Miete und Kaution haben Bestandsschutz: eine
       Erhoehung gilt fuer neue Vertraege, laufende behalten ihren Satz bis zur
-      Verlaengerung.
-    bloecke: [laeden]
+      Verlaengerung. Die Bankfaecher im Muenzhaus (bankfach) ebenso: ein Fach behaelt die
+      Miete, zu der es gemietet wurde. Hausmiete: Steuerschuld stoppt das Weiterzahlen im
+      Wochenlauf (wie fehlendes Geld), Nachzahlen bleibt frei. Tueren: Mieter, Gaeste,
+      Team; Truhen: Mieter. Bedienung am Tuerschild und beim Hausverwalter (Figur mit
+      menue: haus); Hausschuld auch beim Kaemmerer; Namensschild am Tuerschild-Menue; Heim
+      am Tuerschild oder /haus heim; /haus bleibt Rueckfall. Innenausbau
+      (hausmiete.innenausbau): an = der Mieter darf im Bauraum seines Hauses bauen, beim
+      Auszug wird zurueckgebaut und der Hausrat geht ins Abholfach (Kaemmerer); aus = Bauen
+      im Haus aus, ein laufender Rueckbau geht weiter. Wirkt nur mit Datenbank. Erst
+      einschalten nach dem Probeserver-Test (alle Wege gebaut, Gegenproben nur teilweise).
+      Seit B12 gilt an jedem Haus, auch bei aus: ein fallender Block, der im Haus landet,
+      wird an der Landestelle als Gegenstand abgeworfen (am Probeserver noch nicht
+      gemessen), und Setzen im Haus bringt keinen Lohn. Vor an steht noch die Messung am
+      Probeserver.
+      Der Rueckbau gibt dann Gegenstaende samt Stueckzahl, Topfpflanze, Mustern und Inhalt
+      ins Kaemmerer-Abholfach.
+      hausmiete.rueckbau-je-tick (1 bis 1024, ab Werk 64): Orte je Rueckbau-Schlag (einmal
+      je Sekunde); zu hoch = Ruckler, zu niedrig = langer Rueckbau. Wirkt beim Neuladen.
+    bloecke:
+      - laeden
+      - bankfach
+      - werbung
+      # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+      - hausmiete
+      # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: welten
     name: Welten
@@ -66,8 +171,26 @@ seiten:
       Weltgrenzen, Freistaedte, Inseln und Wolkeninseln. Der ganze Abschnitt welten wird
       NUR BEIM START gelesen, und eine Weltgrenze wird nie nach innen geschoben. Die
       Weltregeln dagegen uebernimmt /freimarken neuladen sofort - sie stehen hier, weil
-      sie je Welt gelten und nicht je Spieler.
-    bloecke: [welten, weltregeln, freistaedte, inseln, wolken, reisen]
+      sie je Welt gelten und nicht je Spieler. Der Ratsherr (ratsherr) steht neben dem
+      Landepunkt jeder Freistadt; sein Rechtsklick oeffnet das Stadtmenue dieser Stadt.
+      an: false stellt keinen, /freistadt in der Stadt oeffnet das Menue weiter. Friedrich,
+      Wilhelm und Johann sind den Statuen vorbehalten - dann gilt die Vorgabe. Der Ratsherr
+      wirkt beim Neuladen, die Figuren werden sofort neu gestellt. Das Stadtwappen entwirft
+      der Besitzer an der Wappenrolle und traegt es im Stadtmenue ein (Goldmark, ab der
+      Stufe fuer das Stadtbanner); es endet mit der Stadt (Aufgeben, Raeumen, Verfall).
+    bloecke:
+      - welten
+      - weltregeln
+      - freistaedte
+      - inseln
+      - wolken
+      - reisen
+      - ratsherr
+      # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: betrieb
     name: Betrieb
@@ -75,7 +198,18 @@ seiten:
       Spielzeit, Messstelle und die Hinweise im Chat. Hier steht nichts, was Geld bewegt.
       Dazu /verknuepfen: wie lange ein Code fuer die Spielerseite gilt und unter welcher
       Adresse er eingegeben wird - beides uebernimmt /freimarken neuladen sofort.
-    bloecke: [zeit, messstelle, hinweise, verknuepfung]
+    bloecke:
+      - zeit
+      - messstelle
+      - hinweise
+      - verknuepfung
+      - ortsmenue
+      - figuren
+      # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: spiele
     name: Spiele
@@ -101,13 +235,41 @@ seiten:
       Die Rennen sind die Regatta im Hafen und das Jump and Run vor dem Osttor: Das erste
       Ziel je Strecke zahlt einmal, der Wochenbeste je Strecke bekommt am Montag Preis und
       Titel. Die geplanten Bootsrennen laufen wie der Angelwettbewerb mit Startgeld und Topf.
+      Am Start waehlt jeder: Training (gratis, zaehlt nicht) oder Wertungslauf - der kostet
+      startgeld (je Strecke abweichend unter startgeld-je-strecke, 0 = gratis) und zaehlt.
       Die Strecken traegt die Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
+      Wer ein eigenes Pferd im Stall hat, reitet im Rennen ein Leihpferd mit Fell und
+      Abzeichen seines Pferdes und etwas mehr Tempo: eigen-bonus-je-stufe je Tempostufe
+      (0 bis 0.05), zusammen hoechstens eigen-bonus-hoechstens (0 bis 0.1); ab Werk +0.005
+      je Stufe, hoechstens +0.025 (0.225 -> 0.25, rund +11 %). 0 schaltet den Bonus ab.
+      Sprung und Leben bleiben die des Leihpferds; ein verletztes Pferd gibt keinen Bonus.
 
       Die Schnitzeljagd zieht jede Woche zufaellig einige Stationen aus dem Vorrat: Wer alle
       stempelt, bekommt einmal je Woche die Belohnung geschafft, der Schnellste der Woche am
       Montag die Belohnung wochenbester. Stationen, Aushang und Startschild traegt die
       Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
-    bloecke: [lotterie, wettbewerb, kalender, fundstuecke, rennen, jagd]
+
+      Der Stall verkauft beim Stallmeister (Figur mit menue: gestuet) ein Pferd, seine
+      Stufen und die Ruestung. Gerufen wird es mit /pferd rufen, heim geht es mit /pferd heim
+      (Preis und Abklingzeit unter stall.rufen, 0 = frei; nur in den Welten aus
+      stall.ruf-welten). Kaufpreis und Stufenpreise sind Geldwerte (Faktor 2 braucht eine
+      zweite Bestaetigung). Stirbt das gerufene Pferd, ist es verletzt: Rufen geht erst
+      wieder nach dem Tierarzt beim Stallmeister (Preis stall.tierarzt: grund + je-stufe je
+      Stufe; die Steuerschuld sperrt ihn nicht). Theke, Tafel, Boxen und
+      Auslauf traegt die Bauseite ein. Der Abschnitt wird beim Start und beim Neuladen gelesen.
+    bloecke:
+      - lotterie
+      - wettbewerb
+      - kalender
+      - fundstuecke
+      - rennen
+      - jagd
+      # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      - stall
+      # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: texte
     name: Texte
@@ -135,14 +297,40 @@ seiten:
       Befehl an den laufenden Server und ist Sache des Super-Admins.
     bloecke: []
 
+  - schluessel: projekte
+    name: Bundesprojekte
+    quelle: spieldaten
+    hinweis: >-
+      Die Bundesprojekte und ihre Spenden, gelesen aus der Datenbank des Plugins - nur zur
+      Anzeige. Geaendert wird im Spiel mit /bundesprojekt (neu, beschreibung, schliessen,
+      gebaut). Ein Abbruch zahlt jedem Spender alles zurueck.
+    bloecke: []
+
+  - schluessel: dienste
+    name: Dienste
+    quelle: spieldaten
+    hinweis: >-
+      Bankfaecher, Schmied und Verzierungen, gelesen aus der Datenbank des Plugins - nur zur
+      Anzeige. Die Bundesprojekte haben eine eigene Seite.
+    bloecke: []
+
   - schluessel: mitglieder
     name: Mitgliedschaften
     quelle: mitglieder
     hinweis: >-
       Wer eine Mitgliedschaft hat, seit wann, bis wann und aus welcher Zahlung. Diese
       Zeilen stehen im Manager, nicht im Plugin: Das Plugin spricht nie mit einem
-      Zahlungsanbieter, es liest nur das Recht freimarken.extra.<name>.<zahl>.
-    bloecke: []
+      Zahlungsanbieter; es fuehrt die Rechte selbst (Tabelle mitgliedsrechte, mit Ablauf).
+      mitgliedschaft.stufen (je Stufe name, leihe, abzeichen): leihe = Kosmetikposten, die
+      gelten, SOLANGE die Stufe gilt - ohne Kauf, je Art einer; eigener Besitz geht vor.
+      Leihe ruht nach dem Ablauf, Besitz bleibt. abzeichen: Text (MiniMessage), leer =
+      keins. Das Abzeichen steht vor dem Namen, solange die Stufe gilt; Spieler schalten es
+      mit /mitglied abzeichen aus. Ein Posten mit nur-mitglied wird ohne Stufe weder
+      gekauft noch getragen; Gekauftes bleibt. Leihe nimmt nur Spielerposten (Titel bis
+      Reitspur); Stadtschmuck wird abgewiesen. Eine Stufe ohne leihe nennt der Bericht beim
+      Laden; ein Abzeichen mit falschem oder offenem Farbtag faellt mit Klage weg.
+    bloecke:
+      - mitgliedschaft
 
   - schluessel: moderation
     name: Moderation
@@ -162,7 +350,15 @@ seiten:
       Wache liest, sieht die Zeile, bevor sie sie abfaengt - Plugins auf dem Proxy
       (Velocity), ein frueher geladenes Plugin, das wie die Wache als erstes hoert, und
       im Chat jedes Plugin am alten Chat-Ereignis (etwa eine Chatbruecke nach aussen).
-    bloecke: [moderation, team, gutschein]
+    bloecke:
+      - moderation
+      - team
+      - gutschein
+      # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: strafen
     name: Strafen und Meldungen
@@ -197,6 +393,39 @@ seiten:
     hinweis: >-
       Jede Aenderung, die ueber dieses Dashboard lief: wer, wann, von was auf was, warum.
     bloecke: []
+  # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+  # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+  # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+  - schluessel: gedenken
+    name: Gedenktafeln
+    hinweis: >-
+      Gedenktafeln in der Spendenhalle (Teil 6, D11): Ein Spieler stiftet eine Tafel mit
+      eigenem Text (4 Zeilen je 24 Zeichen); der Preis wird beim Antrag abgebucht, das Team
+      gibt frei oder lehnt ab. an: false nimmt keine neuen Antraege an; Freigeben, Ablehnen
+      und Entfernen gehen weiter. Die Plaetze (gedenken.tafeln) setzt der Installer; sie
+      werden nur beim Start gelesen. Gestiftet wird am Spendenverwalter (Seite Stiften,
+      Text per Eingabefenster; offen, sobald gedenken.tafeln Plaetze hat). Antraege gibt
+      das Team im Spiel am Spendenverwalter frei (Seite Antraege, Recht
+      freimarken.gedenken.verwalten). Stifter erfahren Freigabe, Ablehnung und Entfernung
+      sofort oder beim naechsten Beitritt; den Ablehnungsgrund nur, wenn sie gerade online
+      sind. Statuen-Sockel (gedenken.sockel) setzt der Installer; ein Sockel oder
+      Tafelplatz ohne lesbaren Ort faellt weg (Klage im Log). Statuen fehlen noch.
+    bloecke:
+      - gedenken
+
+  # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+  # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+
+# Abschnitte, die in der AUSGELIEFERTEN config.yml leer stehen ("name: {}") und erst auf dem
+# Server Eintraege bekommen [07.12.2026, O1b]. Ohne diese Liste saehen die Proben den
+# Abschnitt nicht (ein leerer Abschnitt hat kein Feld), und ein Sperrmuster darunter
+# traefe in der Vorlage nie etwas. Die Proben halten beide Richtungen: Ein Name hier muss
+# in der Vorlage wirklich leer stehen, und seine Sperrmuster pruefen sie an einem Beispiel.
+leere-abschnitte:
+  figuren: >-
+    Die Dorfbewohner in Altfurt. Die Vorlage hat keine; der Installer schreibt sie mit den
+    Orten aus dem Bau. Namen, Berufe, Typen und Plauschzeilen sind frei - der Standort
+    (welt, ort) ist gesperrt.
 
 # Abschnitte, die bewusst NICHT im Dashboard stehen. Der Grund wird dem Nutzer gezeigt -
 # eine gesperrte Einstellung mit Begruendung ist freundlicher als eine fehlende.
@@ -227,6 +456,9 @@ nicht-im-dashboard:
 # Dashboard baut diesen Riegel nicht nach, es bedient ihn: Es fragt ein zweites Mal und
 # schreibt dann beide Zeilen. Der Riegel bleibt an einer Stelle, naemlich im Plugin.
 #
+# Ausnahme Tagesdeckel (verdienst, bundesmarkt): ein Wechsel von oder zu 0 (Deckel an/aus)
+# ist seit 08.12.2026 kein Sprung - nur zwischen zwei Deckeln.
+#
 # Die Namen sind NICHT aus dem Pfad ableitbar (wechsel.mark-je-goldmark heisst dort
 # wechsel-hin), darum stehen sie hier. Geerntet am 22.11.2026 aus den Aufrufen von
 # Wirtschaftsliste.betrag; Wechselliste.java sagt ausdruecklich, dass die Schluessel am
@@ -244,6 +476,47 @@ sprung:
   tagesbonus.grundbetrag: bonus-grundbetrag
   tagesbonus.je-serientag: bonus-je-serientag
   tagesbonus.hoechstbetrag: bonus-hoechstbetrag
+  reisekosten.tpa: reise-tpa
+  reisekosten.tpahere-einladender: reise-tpahere-einladender
+  reisekosten.tpahere-geholter: reise-tpahere-geholter
+  reisekosten.zurueck: reise-zurueck
+  reisekosten.warp: reise-warp
+  reisekosten.freistadt: reise-freistadt
+  reisekosten.heim: reise-heim
+  reisekosten.spielerwarp: reise-spielerwarp
+  reisekosten.wolke-heim: reise-wolke-heim
+  heimat.platz-grundpreis: heimat-platz
+  heimat.warp-grundpreis: heimat-warp
+  bundesprojekte.mindestspende: spende-mindest
+  bundesprojekte.bestaetigen-ab: spende-bestaetigen
+  bundesprojekte.ziel-von: bundesprojekt-ziel-von
+  bundesprojekte.ziel-bis: bundesprojekt-ziel-bis
+  schmied.reparatur.je-punkt: schmied-je-punkt
+  schmied.reparatur.mindestpreis: schmied-mindestpreis
+  schmied.zaehler-zuruecksetzen: schmied-zaehler
+  schmied.verzierung.anwenden-gebuehr: verzierung-anwenden
+  schmied.verzierung.entfernen-gebuehr: verzierung-entfernen
+  schmied.gravur.preis: gravur-preis
+  schmied.gravur.entfernen-gebuehr: gravur-entfernen
+  bankfach.groessen.klein.miete-je-woche: bankfach-klein
+  bankfach.groessen.gross.miete-je-woche: bankfach-gross
+  werbung.markt.je-tag: werbung-markt
+  werbung.aushang.je-woche: werbung-aushang
+  umbenennen.insel: umbenennen-insel
+  umbenennen.laden: umbenennen-laden
+  umbenennen.freistadt: umbenennen-freistadt
+  berufsstufen.stufen.1.preis: berufsstufe-1
+  berufsstufen.stufen.2.preis: berufsstufe-2
+  berufsstufen.stufen.3.preis: berufsstufe-3
+  spezialwerkzeuge.arten.wuenschelrute.preis: werkzeug-wuenschelrute
+  spezialwerkzeuge.arten.wuenschelrute.reparatur-je-punkt: werkzeug-wuenschelrute-reparatur
+  spezialwerkzeuge.arten.vermesserstab.preis: werkzeug-vermesserstab
+  spezialwerkzeuge.arten.vermesserstab.reparatur-je-punkt: werkzeug-vermesserstab-reparatur
+  spezialwerkzeuge.arten.laterne.preis: werkzeug-laterne
+  spezialwerkzeuge.arten.laterne.reparatur-je-punkt: werkzeug-laterne-reparatur
+  spezialwerkzeuge.arten.sammelbeutel.preis: werkzeug-sammelbeutel
+  spezialwerkzeuge.arten.sammelbeutel.reparatur-je-punkt: werkzeug-sammelbeutel-reparatur
+  spezialwerkzeuge.ersatz-prozent: werkzeug-ersatz-prozent
   freistaedte.gruendungspreis: freistadt-gruendung
   inseln.preis: insel-kauf
   wolken.preis: wolken-kauf
@@ -255,12 +528,60 @@ sprung:
   lotterie.hoechstpreis: lotterie-hoechstpreis
   wettbewerb.startgeld: wettbewerb-startgeld
   wettbewerb.zuschuss: wettbewerb-zuschuss
+  rennen.startgeld: rennen-wertung
+  freistaedte.ausbau.stufen.2.preis: freistadt-ausbau-2
+  freistaedte.ausbau.stufen.3.preis: freistadt-ausbau-3
+  freistaedte.ausbau.stufen.4.preis: freistadt-ausbau-4
+  freistaedte.ausbau.stufen.5.preis: freistadt-ausbau-5
   kalender.preisgeld-je-tag: kalender-preisgeld
+  grundsteuer.feld: grundsteuer-feld
+  grundsteuer.insel: grundsteuer-insel
+  grundsteuer.wolke: grundsteuer-wolke
+  grundsteuer.stadtzelle: grundsteuer-stadtzelle
+  laeden.eckstand.miete-je-tag: laden-eckstand
+  auftraege.gebuehr-mindestens: auftrag-gebuehr
+  auftraege.belohnung-mindestens: auftrag-belohnung
+  # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+  hausmiete.stufen.patrizier.miete-je-woche: hausmiete-patrizier
+  hausmiete.stufen.stadthaus.miete-je-woche: hausmiete-stadthaus
+  hausmiete.stufen.hof.miete-je-woche: hausmiete-hof
+  # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+  stall.kaufpreis: stall-kauf
+  stall.stufenpreis.tempo: stall-stufe-tempo
+  stall.stufenpreis.sprung: stall-stufe-sprung
+  stall.stufenpreis.leben: stall-stufe-leben
+  stall.tierarzt.grund: stall-tierarzt
+  stall.tierarzt.je-stufe: stall-tierarzt-je-stufe
+  # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+  gedenken.tafel-preis: gedenken-tafel
+  # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+  # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
 # Klasse 3 nach Plan 12a.6: sichtbar, aber gesperrt - mit dem Satz, warum.
 # Diese Werte SEHEN aus wie Einstellungen, sind aber Struktur. Der Schluessel ist ein
 # Muster; * steht fuer genau einen Pfadabschnitt.
 gesperrt:
+  werbung.aushang.welt: &bauort >-
+    Kommt aus der Welt (Installer, config-altfurt.yml); von Hand geaendert zeigt der Ort
+    ins Leere - Tafel, Theke oder Knopf stehen dann an Koordinaten, an denen nichts gebaut
+    ist. Geaendert wird er mit dem Bauwerkzeug und dem Installer.
+  werbung.aushang.ort: *bauort
+  bundesprojekte.aushang: *bauort
+  bundesprojekte.spendenstock: *bauort
+  jagd.aushang: *bauort
+  jagd.startknopf: *bauort
+  schmied.theke: *bauort
+  schmied.tafel: *bauort
+  bankfach.schalter: *bauort
+  berufsstufen.meisterbuch: *bauort
+  berufsstufen.aushang: *bauort
+  figuren.*.welt: >-
+    Die Welt einer Figur gehoert zu ihrem Standort im Bau. In einer anderen Welt stuende
+    sie an Koordinaten, an denen dort nichts gebaut ist.
+  figuren.*.ort: >-
+    Der Standort ist beim Bau eingemessen - frei vor einer Theke, nicht auf einem Weg,
+    nicht in einer Tafel. Verschoben stuende die Figur womoeglich im Stein oder vor einem
+    Schild; geaendert wird er mit dem Bauwerkzeug und dem Installer.
   welten.*.art: >-
     Die Art der Welt entscheidet, wie ihr Gelaende gerechnet wird. Eine bestehende Welt
     behaelt ihre Umgebung; eine Aenderung hier gaebe kein neues Gelaende, sondern eine
@@ -278,7 +599,35 @@ gesperrt:
     liegt unter Art UND Name: Unter einer neuen Art steht das Gekaufte nicht mehr am Namen
     und laesst sich nicht anlegen. Ein zweiter Kauf desselben Namens wird nur abgewiesen,
     solange die Art beim Spieler bzw. bei der Stadt bleibt - wechselt sie zwischen beiden,
-    wird derselbe Name ein zweites Mal bezahlt.
+    wird derselbe Name ein zweites Mal bezahlt. Arten des Spielers: titel, namensfarbe,
+    chatfarbe, laufspur, pfeilspur, flugspur, reitspur, feuerwerk, pferdedecke, pferdename;
+    der Stadt: stadtbanner, kartenfarbe. Die Pferdedecke wirkt nur auf Lederruestung; das
+    Fell waehlt man beim Kauf im Stall.
+  wappen.welt: *bauort
+  wappen.rolle: *bauort
+  wappen.tafel: *bauort
+  # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+  hausmiete.welt: *bauort
+  hausmiete.haeuser: *bauort
+  # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+  stall.welt: *bauort
+  stall.theke: *bauort
+  stall.tafel: *bauort
+  stall.boxen: *bauort
+  stall.auslauf: *bauort
+  # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+  # Bahn F12: Bauseite ohne Leser (BahnF11Test gemessen)
+  bankfach.welt: *bauort
+  bankfach.tafel: *bauort
+  auftraege.welt: *bauort
+  auftraege.brett: *bauort
+  auftraege.tafel: *bauort
+  mitgliedschaft.stiftertafel: *bauort
+  gedenken.welt: *bauort
+  gedenken.tafeln: *bauort
+  gedenken.sockel: *bauort
+  # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+  # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
 # Die Zuschlaege, die eine Mitgliedschaft geben kann - Plan 12a.5, Bauschritt 16.
 #
@@ -293,6 +642,46 @@ gesperrt:
 # RangzahlTest "ein Tippfehler, kein Entzug" - mitZuschlag rechnet mit Math.max(zahl, 0)
 # und tut bei einer negativen Zahl gar nichts. Eine Mitgliedschaft, die stumm nichts
 # bewirkt, ist schlimmer als eine abgewiesene Eingabe.
+# Felder, die NUR die Bauseite setzt (Installer aus config-altfurt.yml) und die darum
+# NICHT in der ausgelieferten config.yml des Plugins stehen. Ein Muster unter gesperrt
+# darf eines davon treffen statt eines Feldes der Vorlage; die Katalogprobe haelt beide
+# Richtungen (nicht in der Vorlage, von einem Sperrmuster gedeckt).
+bauseite:
+  - werbung.aushang.welt
+  - werbung.aushang.ort
+  - bundesprojekte.aushang
+  - bundesprojekte.spendenstock
+  - jagd.aushang
+  - jagd.startknopf
+  - schmied.theke
+  - schmied.tafel
+  - bankfach.schalter
+  - berufsstufen.meisterbuch
+  - berufsstufen.aushang
+  - wappen.welt
+  - wappen.rolle
+  - wappen.tafel
+  # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+  - hausmiete.haeuser
+  # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+  - stall.theke
+  - stall.tafel
+  - stall.boxen
+  - stall.auslauf
+  # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+  # Bahn F12: Bauseite ohne Leser (BahnF11Test gemessen)
+  - bankfach.welt
+  - bankfach.tafel
+  - auftraege.welt
+  - auftraege.brett
+  - auftraege.tafel
+  - mitgliedschaft.stiftertafel
+  - gedenken.welt
+  - gedenken.tafeln
+  - gedenken.sockel
+  # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+  # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+
 zuschlaege:
   parzellen: >-
     Wie viele Parzellen der Spieler ueber seinen Rang hinaus halten darf.
@@ -304,6 +693,11 @@ zuschlaege:
     Wie viele Wolkeninseln ueber den Rang hinaus.
   freistaedte: >-
     Wie viele Freistaedte ueber den Rang hinaus.
+  heimatpunkte: >-
+    Wie viele Heimatpunkt-Plaetze ueber den Rang hinaus KAUFBAR sind - geschenkt wird
+    kein Platz, nur das Maximum der Kaeufe steigt.
+  warps: >-
+    Wie viele Plaetze fuer eigene Warps ueber den Rang hinaus kaufbar sind.
 
 # Klasse 2 nach Plan 12a.6: anpassbar, aber nur fuer neue Vertraege.
 bestandsschutz:
@@ -311,11 +705,32 @@ bestandsschutz:
     Laufende Mietvertraege behalten ihren Satz bis zur Verlaengerung und sehen den neuen
     vorher. Wird die Miete sofort fuer alle erhoeht, fuehlt sich jeder Ladenbesitzer
     uebervorteilt - zu Recht.
+  laeden.eckstand.miete-je-tag: >-
+    Gilt fuer neue Vertraege an einem Eckstand. Ein laufender Vertrag behaelt den Satz,
+    mit dem er abgeschlossen wurde - auch beim Verlaengern. Dasselbe gilt fuer die Liste
+    der Eckstaende (laeden.eckstand.einheiten).
   laeden.kaution: >-
     Gilt fuer neue Vertraege. Eine schon gezahlte Kaution wird in der Hoehe
     zurueckgegeben, in der sie gezahlt wurde.
+  bankfach.groessen.*.miete-je-woche: >-
+    Gilt fuer neu gemietete Faecher. Ein laufendes Fach behaelt die Wochenmiete, zu der
+    es gemietet wurde.
+  bankfach.groessen.*.reihen: >-
+    Gilt fuer neu gemietete Faecher. Ein laufendes Fach behaelt seine Plaetze - sonst
+    laege Inhalt auf Plaetzen, die es nicht mehr gibt.
+  bankfach.mindestlaufzeit-tage: >-
+    Kuendigen erst so viele Tage nach dem Mieten, gezaehlt ab dem Mietbeginn - gilt auch
+    fuer laufende Faecher. 0 = jederzeit. Nur beim Start gelesen.
   muenzhaus.katalog.*.preis: >-
     Gilt fuer kuenftige Kaeufe. Was gekauft ist, bleibt gekauft.
+  freistaedte.ausbau.stufen.*.kante: >-
+    Nutzbare Kante in Zellen (1 bis 16), mittig im Feld; von Stufe zu Stufe nie kleiner.
+    Eine kleinere Kante nimmt keiner Stadt Bauten weg, sperrt aber das Bauen im Aussenring.
+  freistaedte.ausbau.stufen.*.preis: >-
+    Gilt fuer kuenftige Ausbauten. Eine erreichte Stufe bleibt. Stufe 1 kostet immer 0.
+  freistaedte.ausbau.stufen.*.gebuehr-hoechst-prozent: >-
+    Bis zu so viel Prozent Verkaufsgebuehr setzt der Stadtbesitzer auf dieser Stufe
+    selbst (0 bis 50). Sinkt die Zahl, gilt fuer jede Stadt hoechstens die neue.
   muenzhaus.kosmetik.posten.*.preis: >-
     Gilt fuer kuenftige Kaeufe. Was gekauft ist, bleibt gekauft.
   muenzhaus.kosmetik.posten.*.nur-belohnung: >-
@@ -334,8 +749,9 @@ bestandsschutz:
     Kartenfarbe: seine Freistadt) traegt danach die neue Farbe. Fuer eine andere Ware einen
     neuen Posten anlegen.
   muenzhaus.kosmetik.posten.*.partikel: >-
-    Wirkt rueckwirkend auf JEDEN, der die Laufspur schon gekauft hat - er zieht danach den
-    neuen Partikel hinter sich her. Fuer eine andere Spur einen neuen Posten anlegen.
+    Wirkt rueckwirkend auf JEDEN, der die Spur (Lauf-, Pfeil-, Flug- oder Reitspur) schon
+    gekauft hat - er zieht danach den neuen Partikel. Fuer eine andere Spur einen neuen
+    Posten anlegen.
   muenzhaus.kosmetik.posten.*.form: >-
     Wirkt rueckwirkend auf JEDEN, der das Feuerwerk schon gekauft hat - es zuendet danach
     in der neuen Form. Fuer ein anderes Feuerwerk einen neuen Posten anlegen.
@@ -357,3 +773,15 @@ bestandsschutz:
   muenzhaus.kosmetik.posten.*.zeichen: >-
     Wirkt rueckwirkend auf JEDE Freistadt, die das Banner schon gekauft hat - auf der Karte
     stehen danach die neuen Zeichen. Fuer ein anderes Banner einen neuen Posten anlegen.
+  muenzhaus.kosmetik.posten.*.monate: >-
+    Gilt nur fuer neue Kaeufe. Wer den Posten schon besitzt, legt ihn das ganze Jahr an.
+  # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+  hausmiete.stufen.*.miete-je-woche: >-
+    Gilt fuer neue Vertraege; ein laufender Vertrag behaelt seine Miete.
+  # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+  # nur-mitglied [C11] (true: nur mit Mitgliedsstufe anlegen/zeigen, Besitz bleibt) traegt
+  # heute kein ausgelieferter Posten - die Zeile kommt, sobald einer sie traegt
+  # (test_jedes_muster_trifft_mindestens_ein_feld).
+  # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+  # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+  # BAHN-E: neue Eintraege direkt UEBER dieser Zeile

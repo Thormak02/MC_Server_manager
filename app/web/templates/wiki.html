@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "_wiki_stil.html" %}
+<div class="wiki-kopf">
+    <h1>Team-Wiki</h1>
+    {% if darf_bearbeiten %}<a class="button-like" href="/wiki/neu{% if kategorie %}?kategorie={{ kategorie|urlencode }}{% endif %}">Neue Seite</a>{% endif %}
+</div>
+
+{#
+  Lesen ab Moderator, bearbeiten ab Admin. Die Inhalte liegen in der Manager-Datenbank,
+  nicht im oeffentlichen Repo - darum gehoeren hier auch keine Zugangsdaten hinein.
+#}
+
+<section class="card">
+    <form method="get" action="/wiki" class="inline-form">
+        <input type="text" name="q" value="{{ suche }}" placeholder="Suchen in Titel und Text" maxlength="100">
+        <select name="kategorie">
+            <option value="">Alle Kategorien</option>
+            {% for k in kategorien %}<option value="{{ k }}" {% if k == kategorie %}selected{% endif %}>{{ k }}</option>{% endfor %}
+        </select>
+        <button type="submit">Suchen</button>
+        {% if suche or kategorie %}<a class="button-like" href="/wiki">Zuruecksetzen</a>{% endif %}
+    </form>
+</section>
+
+<section class="card">
+    {% if not seiten %}
+    <p class="muted">{% if suche or kategorie %}Keine Treffer.{% else %}Noch keine Seiten.{% if darf_bearbeiten %} Mit "Startseiten importieren" unten kommt der Erstinhalt.{% endif %}{% endif %}</p>
+    {% else %}
+    {% set ns = namespace(kat=None) %}
+    {% for s in seiten %}
+        {% if s.kategorie != ns.kat %}
+            {% if ns.kat is not none %}</ul>{% endif %}
+            <h2>{{ s.kategorie }}</h2><ul class="wiki-liste">
+            {% set ns.kat = s.kategorie %}
+        {% endif %}
+        <li><a href="/wiki/seite/{{ s.slug }}">{{ s.titel }}</a>
+            <span class="muted">- {{ s.geaendert_am.strftime('%d.%m.%Y') }}, {{ s.geaendert_von }}</span>
+            {% if suche %}<br><span class="muted">{{ ausschnitt(s, suche) }}</span>{% endif %}
+        </li>
+    {% endfor %}
+    </ul>
+    {% endif %}
+</section>
+
+{% if darf_bearbeiten %}
+<section class="card">
+    <h2>Startseiten importieren</h2>
+    <p class="muted">Liest die Markdown-Dateien aus dem Ordner <code>{{ import_ordner }}/</code> im
+        Datenordner des Managers und legt nur FEHLENDE Seiten an. Vorhandene Seiten - auch
+        geaenderte oder geloeschte - bleiben unberuehrt.</p>
+    <form method="post" action="/wiki/import"><button type="submit">Fehlende Seiten importieren</button></form>
+</section>
+{% if geloescht %}
+<section class="card">
+    <h2>Geloeschte Seiten</h2>
+    <ul class="wiki-liste">
+    {% for s in geloescht %}
+        <li><a href="/wiki/seite/{{ s.slug }}">{{ s.titel }}</a>
+            <span class="muted">- geloescht {{ s.geloescht_am.strftime('%d.%m.%Y') }} von {{ s.geloescht_von }}</span>
+            <form method="post" action="/wiki/seite/{{ s.slug }}/wiederherstellen" style="display:inline">
+                <button type="submit" class="ghost">Wiederherstellen</button></form>
+        </li>
+    {% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -67,6 +67,20 @@ class BiombuchTest {
     }
 
     @Test
+    @DisplayName("Steuerschuld: Biom gesperrt, nichts gebucht, nichts gesetzt; ohne Sperre gesetzt [F4]")
+    void steuerschuldSperrtBiom() {
+        long vorher = kasse.guthaben(anna);
+        biome.gibSteuersperre(new NurBundkaufGesperrt(anna));
+        Biombuch.Entscheid gesperrt = setze(anna, "swamp");
+        assertEquals(Biombuch.Bescheid.STEUERSCHULD, gesperrt.bescheid());
+        assertEquals(vorher, kasse.guthaben(anna), "nichts gebucht");
+        assertTrue(staende.stand(insel.id()) == null
+                || !"swamp".equals(staende.stand(insel.id()).biom()), "nichts gesetzt");
+        biome.gibSteuersperre(Steuersperre.NIE);
+        assertTrue(setze(anna, "swamp").erteilt(), "der Zwilling ohne Sperre");
+    }
+
+    @Test
     @DisplayName("JEDER Wechsel kostet - auch der auf dasselbe Biom")
     void jederWechselKostet() {
         // DIE AUSDRUECKLICHE VORGABE, und sie hat zwei Gruende: Hinter dem Wechsel steht

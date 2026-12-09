@@ -2114,7 +2114,522 @@ public final class Datenbank implements AutoCloseable {
               gezahlt_am  DATETIME(3) NOT NULL,
               PRIMARY KEY (woche, marke)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-            """);
+            """,
+
+            // Die GRUNDSTEUER [06.12.2026] - je Woche und Konto (Spieler oder Stadtkasse)
+            // EINE Zeile, geschrieben mit INSERT IGNORE als Riegel im Zug, der bucht. Das
+            // Konto 00000000-0000-0000-0000-000000000000 ist der Lauf selbst.
+            """
+            CREATE TABLE IF NOT EXISTS steuer_woche (
+              woche       DATE        NOT NULL,
+              konto       CHAR(36)    NOT NULL,
+              betrag      BIGINT      NOT NULL,
+              erhoben_am  DATETIME(3) NOT NULL,
+              PRIMARY KEY (woche, konto)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Die offene SCHULD je Konto - keine Zeile heisst keine Schuld. Solange eine
+            // steht, gilt die Neukaufsperre (Steuerbuch).
+            """
+            CREATE TABLE IF NOT EXISTS steuer_schuld (
+              konto       CHAR(36)    NOT NULL,
+              betrag      BIGINT      NOT NULL,
+              geaendert_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (konto)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // HEIMATPUNKTE UND EIGENE WARPS [07.12.2026, E1] - je Besitzer, Art und Name
+            // EINE Zeile. Die Reihenfolge (aelteste zuerst) entscheidet, welche Punkte bei
+            // zu wenig Plaetzen ruhen; darum bleibt gesetzt_am beim Versetzen stehen.
+            """
+            CREATE TABLE IF NOT EXISTS heimat_punkte (
+              besitzer    CHAR(36)    NOT NULL,
+              art         VARCHAR(8)  NOT NULL,
+              name        VARCHAR(16) NOT NULL,
+              welt        VARCHAR(128) NOT NULL,
+              x           DOUBLE      NOT NULL,
+              y           DOUBLE      NOT NULL,
+              z           DOUBLE      NOT NULL,
+              yaw         FLOAT       NOT NULL,
+              pitch       FLOAT       NOT NULL,
+              gesetzt_am  DATETIME(3) NOT NULL,
+              PRIMARY KEY (besitzer, art, name)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Die GEKAUFTEN Plaetze je Besitzer und Art - keine Zeile heisst keiner. Der
+            // Zaehler waechst nur per INSERT IGNORE (erster Kauf) bzw. UPDATE ... WHERE
+            // gekauft = bisher, im Zug der Abbuchung: Zwei schnelle Kaeufe kaufen so nie
+            // zwei Plaetze zum selben Preis.
+            """
+            CREATE TABLE IF NOT EXISTS heimat_plaetze (
+              besitzer    CHAR(36)    NOT NULL,
+              art         VARCHAR(8)  NOT NULL,
+              gekauft     INT         NOT NULL,
+              PRIMARY KEY (besitzer, art)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DIE AUSBAUSTUFE JE FREISTADT [07.12.2026, C1] - keine Zeile heisst Stufe 1.
+            // Gehoben wird nur per INSERT IGNORE (von 1 auf 2) bzw. UPDATE ... WHERE
+            // stufe = bisher, im Zug der Abbuchung aus der Stadtkasse. Der Fremdschluessel
+            // auf CASCADE nimmt die Stufe mit, wenn die Stadt endet - eine neue Stadt mit
+            // derselben Nummer beginnt sonst nicht bei 1.
+            """
+            CREATE TABLE IF NOT EXISTS freistadt_ausbau (
+              parzelle_id BIGINT      NOT NULL,
+              stufe       INT         NOT NULL,
+              PRIMARY KEY (parzelle_id),
+              CONSTRAINT fk_freistadt_ausbau FOREIGN KEY (parzelle_id)
+                REFERENCES parzellen (id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DIE VERKAUFSGEBUEHR JE STADT [Nutzer 07.12.2026] - vom Besitzer gesetzt, bis
+            // zur Hoechstgebuehr seiner Stufe. NULL heisst nicht gesetzt: Dann gilt
+            // freistaedte.verkaufsgebuehr-prozent. Eine Zeile mit Gebuehr steht auf Stufe
+            // 1, wenn die Stadt noch nicht ausgebaut hat; der Fremdschluessel der Tabelle
+            // nimmt beides mit, und leereAlles raeumt die Tabelle schon.
+            """
+            ALTER TABLE freistadt_ausbau
+              ADD COLUMN IF NOT EXISTS gebuehr_prozent INT NULL DEFAULT NULL
+            """,
+
+            // BUNDESPROJEKTE [07.12.2026, B2] - je Projekt EINE Zeile. stand waechst nur per
+            // UPDATE ... WHERE zustand IN ('offen', 'erreicht') im Zug der Abbuchung; nach
+            // oben offen, also ohne Deckel am Ziel [Nutzer 07.12.2026]. Jeder Zustandswechsel
+            // nur per UPDATE ... WHERE zustand = bisher - so wird "erreicht" genau einmal
+            // gemeldet und ein geschlossenes Projekt nie zweimal erstattet. Es wird nie
+            // geloescht; der Schluessel bleibt belegt.
+            """
+            CREATE TABLE IF NOT EXISTS bundesprojekte (
+              id            BIGINT       NOT NULL AUTO_INCREMENT,
+              schluessel    VARCHAR(32)  NOT NULL,
+              name          VARCHAR(64)  NOT NULL,
+              beschreibung  VARCHAR(255) NOT NULL,
+              ziel          BIGINT       NOT NULL,
+              stand         BIGINT       NOT NULL,
+              zustand       VARCHAR(12)  NOT NULL,
+              erstattet     BOOLEAN      NOT NULL DEFAULT FALSE,
+              eroeffnet_am  DATETIME(3)  NOT NULL,
+              erreicht_am   DATETIME(3)  NULL,
+              beendet_am    DATETIME(3)  NULL,
+              PRIMARY KEY (id),
+              UNIQUE KEY uk_bundesprojekt_schluessel (schluessel)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Die SPENDEN je Projekt und Spieler, aufsummiert (die einzelne Spende steht als
+            // SPENDE im Buchungsbuch). erstattung_offen: das Projekt ist geschlossen und die
+            // Summe zurueckgebucht, aber der Spieler hat es noch nicht gelesen - die Zeile
+            // kommt beim naechsten Beitritt und wird per UPDATE ... WHERE erstattung_offen =
+            // TRUE quittiert (eine Zeile an einen Abwesenden erreicht sonst niemanden).
+            """
+            CREATE TABLE IF NOT EXISTS bundesprojekt_spenden (
+              projekt_id        BIGINT      NOT NULL,
+              spieler           CHAR(36)    NOT NULL,
+              summe             BIGINT      NOT NULL,
+              anzahl            INT         NOT NULL,
+              zuletzt_am        DATETIME(3) NOT NULL,
+              erstattung_offen  BOOLEAN     NOT NULL DEFAULT FALSE,
+              PRIMARY KEY (projekt_id, spieler),
+              KEY ix_bundesprojekt_spenden_summe (projekt_id, summe),
+              KEY ix_bundesprojekt_spenden_spieler (spieler),
+              CONSTRAINT fk_bundesprojekt_spende FOREIGN KEY (projekt_id)
+                REFERENCES bundesprojekte (id) ON DELETE RESTRICT
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // FREIGESCHALTETE VERZIERUNGSMUSTER [07.12.2026, E4] - eine Zeile je Spieler und
+            // Muster. Der Hauptschluessel ist der Riegel gegen den Doppelkauf: INSERT IGNORE
+            // im Zug der Abbuchung, eine Null heisst schon frei. waehrung und preis halten
+            // fest, was bezahlt wurde (mark | goldmark). Es wird nie geloescht.
+            """
+            CREATE TABLE IF NOT EXISTS verzierung_frei (
+              spieler   CHAR(36)    NOT NULL,
+              muster    VARCHAR(32) NOT NULL,
+              waehrung  VARCHAR(8)  NOT NULL,
+              preis     BIGINT      NOT NULL,
+              am        DATETIME(3) NOT NULL,
+              PRIMARY KEY (spieler, muster)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // BANKFAECHER [07.12.2026, C3] - eine Zeile je gemietetem Fach. miete und plaetze
+            // sind beim Mieten festgeschrieben (Bestandsschutz). bezahlt_bis ist die Wahrheit
+            // ueber "bezahlt": Der Wochenlauf aendert die Zeile bedingt auf den gelesenen
+            // Stand und bucht im selben Zug dahinter - nie zweimal dieselbe Woche. ausfaelle
+            // ueber 0 heisst gesperrt, die Schuld ist ausfaelle * miete. inhalt: je Platz eine
+            // Zeile platz:beschriftung(Base64):stapel (Bankfachinhalt), version zaehlt jede
+            // Inhaltsaenderung. geraeumt_am: nach der Raeumung wartet die Zeile (Inhalt leer)
+            // nur noch auf die Nachricht beim Beitritt und wird danach geloescht.
+            """
+            CREATE TABLE IF NOT EXISTS bankfaecher (
+              id           BIGINT      NOT NULL AUTO_INCREMENT,
+              spieler      CHAR(36)    NOT NULL,
+              nr           INT         NOT NULL,
+              groesse      VARCHAR(16) NOT NULL,
+              plaetze      INT         NOT NULL,
+              miete        BIGINT      NOT NULL,
+              bezahlt_bis  DATE        NOT NULL,
+              ausfaelle    INT         NOT NULL DEFAULT 0,
+              inhalt       MEDIUMTEXT  NOT NULL,
+              version      BIGINT      NOT NULL DEFAULT 0,
+              gemietet_am  DATETIME(3) NOT NULL,
+              geraeumt_am  DATETIME(3) NULL DEFAULT NULL,
+              PRIMARY KEY (id),
+              UNIQUE KEY uq_bankfach_nr (spieler, nr)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // BANKFACH-RESTSCHULD [07.12.2026, C3-Nachentscheidung] - die offene Miete eines
+            // GERAEUMTEN Fachs bleibt stehen. Eine Zeile je Spieler; geschrieben im Zug der
+            // Raeumung (betrag + Schuld des Fachs), getilgt ganz und bedingt auf den
+            // gelesenen Betrag. Solange es die Zeile gibt, mietet der Spieler kein Fach.
+            """
+            CREATE TABLE IF NOT EXISTS bankfach_schuld (
+              spieler  CHAR(36) NOT NULL,
+              betrag   BIGINT   NOT NULL,
+              PRIMARY KEY (spieler)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // MARKTWERBUNG [07.12.2026, C4] - eine Zeile je Hervorhebung in /markt (art
+            // markt, mit der Schildstelle welt/x/y/z) oder Aushangzeile im Kontor (art
+            // aushang, mit text). Laeuft bis bis; bezahlt zaehlt Verlaengerungen mit, jede im
+            // Zug ihrer Buchung und bedingt auf das gelesene bis. entfernt: das Teammitglied,
+            // das sie abgenommen hat (ohne Erstattung). Der Ablauf-Lauf loescht Zeilen 30 Tage
+            // nach ihrem Ende.
+            """
+            CREATE TABLE IF NOT EXISTS werbung (
+              id        BIGINT       NOT NULL AUTO_INCREMENT,
+              art       VARCHAR(16)  NOT NULL,
+              spieler   CHAR(36)     NOT NULL,
+              welt      VARCHAR(64)  NULL DEFAULT NULL,
+              x         INT          NOT NULL DEFAULT 0,
+              y         INT          NOT NULL DEFAULT 0,
+              z         INT          NOT NULL DEFAULT 0,
+              text      VARCHAR(512) NULL DEFAULT NULL,
+              von       DATETIME(3)  NOT NULL,
+              bis       DATETIME(3)  NOT NULL,
+              bezahlt   BIGINT       NOT NULL,
+              entfernt  CHAR(36)     NULL DEFAULT NULL,
+              PRIMARY KEY (id),
+              KEY ix_werbung_art_bis (art, bis)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DER LADENNAME [08.12.2026, J7] - vom Mieter mit /laden name gesetzt; NULL
+            // heisst noch keiner (der erste ist frei). Der eindeutige Schluessel ist der
+            // Riegel gegen zwei Laeden, die gleichzeitig denselben Namen nehmen; NULL
+            // zaehlt dort mehrfach. Die Zeile verschwindet beim Raeumen, der Name mit ihr.
+            """
+            ALTER TABLE ladenmiete
+              ADD COLUMN IF NOT EXISTS name VARCHAR(32) NULL DEFAULT NULL,
+              ADD UNIQUE KEY IF NOT EXISTS uq_ladenmiete_name (name)
+            """,
+
+            // BERUFSSTUFEN [08.12.2026, E2, J1] - je Spieler und GRUNDBERUF eine Zeile, keine
+            // Zeile = Stufe 0. Gehoben nur per INSERT IGNORE (0 -> 1) bzw. UPDATE ... WHERE
+            // stufe = <bisher>, im Zug der Abbuchung. Ablegen des Berufs laesst die Zeile
+            // stehen: Die Stufe ruht und gilt bei der Wiederwahl wieder.
+            """
+            CREATE TABLE IF NOT EXISTS berufsstufen (
+              spieler     CHAR(36)    NOT NULL,
+              beruf       VARCHAR(32) NOT NULL,
+              stufe       TINYINT     NOT NULL,
+              gekauft_am  DATETIME(3) NOT NULL,
+              PRIMARY KEY (spieler, beruf)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // DER NAMENSMERKER [08.12.2026, J7-Rest, Nutzerentscheidung]: Der erste Name von
+            // Laden und Insel ist EINMAL je Spieler und Art frei, nicht je Vertrag. Die Zeile
+            // ueberlebt Kuendigen und Inselverlust; geschrieben per INSERT IGNORE im Zug des
+            // Namens. art: 'laden' oder 'insel'.
+            """
+            CREATE TABLE IF NOT EXISTS namensmerker (
+              spieler  CHAR(36)    NOT NULL,
+              art      VARCHAR(16) NOT NULL,
+              PRIMARY KEY (spieler, art)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+
+            // Nachtrag zum Namensmerker: Wer VOR dem Merker schon einen Laden- oder
+            // Inselnamen gesetzt hat, zahlt den naechsten ebenfalls.
+            """
+            INSERT IGNORE INTO namensmerker (spieler, art)
+              SELECT mieter, 'laden' FROM ladenmiete WHERE name IS NOT NULL
+              UNION
+              SELECT eigentuemer, 'insel' FROM parzellen
+                WHERE art = 'werder' AND name IS NOT NULL
+            """,
+
+            // SPEZIALWERKZEUGE [08.12.2026, E3, J5a] - ein Stueck je Besitzer und Art (der
+            // eindeutige Schluessel ist der Riegel: ein zweites Stueck verdoppelte den
+            // Abnutzungstopf). Die Wahrheit steht HIER, nicht am Gegenstand; die Marke traegt
+            // nur art:nummer:generation. Ersatz: generation + 1 bedingt auf die gelesene,
+            // Reparatur: abnutzung = 0 bedingt auf die gelesene - beides im Zug der Abbuchung.
+            """
+            CREATE TABLE IF NOT EXISTS werkzeuge (
+              nummer       BIGINT      NOT NULL AUTO_INCREMENT,
+              besitzer     CHAR(36)    NOT NULL,
+              art          VARCHAR(32) NOT NULL,
+              generation   INT         NOT NULL,
+              abnutzung    INT         NOT NULL,
+              gekauft_am   DATETIME(3) NOT NULL,
+              geaendert_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (nummer),
+              UNIQUE KEY uk_werkzeug_besitzer_art (besitzer, art)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 84 - HAUSMIETE [08.12.2026, D1]: je Haus hoechstens ein Vertrag (der
+            // Schluessel aus hausmiete.haeuser ist der Primaerschluessel). Miete und Kaution
+            // stehen am Vertrag (Bestandsschutz); jede Aenderung ist bedingt auf die Version.
+            // schildtext ist fuer das Tuerschild (B2) schon da.
+            """
+            CREATE TABLE IF NOT EXISTS hausmiete (
+              haus        VARCHAR(32) NOT NULL,
+              mieter      CHAR(36)    NOT NULL,
+              miete       BIGINT      NOT NULL,
+              kaution     BIGINT      NOT NULL,
+              bezahlt_bis DATE        NOT NULL,
+              ausfaelle   INT         NOT NULL DEFAULT 0,
+              gesperrt    BOOLEAN     NOT NULL DEFAULT FALSE,
+              gekuendigt  BOOLEAN     NOT NULL DEFAULT FALSE,
+              schildtext  VARCHAR(48) NULL,
+              gemietet_am DATETIME(3) NOT NULL,
+              version     BIGINT      NOT NULL DEFAULT 0,
+              PRIMARY KEY (haus),
+              KEY ix_hausmiete_mieter (mieter)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 85 - die Gaeste eines Hauses (B2); sie enden mit dem Vertrag.
+            """
+            CREATE TABLE IF NOT EXISTS hausmiete_gaeste (
+              haus VARCHAR(32) NOT NULL,
+              gast CHAR(36)    NOT NULL,
+              PRIMARY KEY (haus, gast),
+              CONSTRAINT fk_hausgast_haus FOREIGN KEY (haus) REFERENCES hausmiete (haus)
+                ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 86 - die Hausschuld nach einer Raeumung: sie sperrt jede Neumiete, bis
+            // sie bezahlt ist.
+            """
+            CREATE TABLE IF NOT EXISTS haus_schuld (
+              spieler CHAR(36)    NOT NULL,
+              betrag  BIGINT      NOT NULL,
+              seit    DATETIME(3) NOT NULL,
+              PRIMARY KEY (spieler)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 87 - MITGLIEDSRECHTE [08.12.2026, Teil 8 M1]: Das Plugin fuehrt die
+            // Rechte selbst (kein LuckPerms). bis = das gesendete Ende, KEIN Maximum - der
+            // Manager rechnet es. Eine abgelaufene Zeile bleibt stehen und gilt nicht.
+            """
+            CREATE TABLE IF NOT EXISTS mitgliedsrechte (
+              spieler      CHAR(36)    NOT NULL,
+              knoten       VARCHAR(96) NOT NULL,
+              bis          DATETIME(3) NOT NULL,
+              beleg        VARCHAR(24) NOT NULL,
+              geaendert_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (spieler, knoten),
+              KEY ix_mitgliedsrechte_bis (bis)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 88 - MITGLIEDSBELEGE [08.12.2026, Teil 8 M1]: der Beleg je
+            // Konsolenbefehl, den der Manager LIEST. Der Primaerschluessel (beleg, knoten)
+            // ist der Riegel gegen ein zweites Setzen mit demselben Beleg.
+            """
+            CREATE TABLE IF NOT EXISTS mitgliedsbelege (
+              beleg        VARCHAR(24) NOT NULL,
+              knoten       VARCHAR(96) NOT NULL,
+              spieler      CHAR(36)    NOT NULL,
+              bis          DATETIME(3) NOT NULL,
+              am           DATETIME(3) NOT NULL,
+              PRIMARY KEY (beleg, knoten)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 89 - WAPPEN [08.12.2026, E6, J6]: ein Wappen je Traeger (art spieler, ab
+            // B8 auch stadt). uq_wappen_bild ist der Riegel "dasselbe Bild nur einmal"; bild
+            // ist das PNG fuer die Spielerseite, die es nur liest.
+            """
+            CREATE TABLE IF NOT EXISTS wappen (
+              traeger       CHAR(36)     NOT NULL,
+              art           VARCHAR(8)   NOT NULL,
+              grund         VARCHAR(16)  NOT NULL,
+              zeichen       VARCHAR(512) NOT NULL,
+              fingerabdruck CHAR(64)     NOT NULL,
+              bild          MEDIUMBLOB   NOT NULL,
+              eingetragen   DATETIME(3)  NOT NULL,
+              geaendert     DATETIME(3)  NOT NULL,
+              version       BIGINT       NOT NULL DEFAULT 0,
+              PRIMARY KEY (traeger),
+              UNIQUE KEY uq_wappen_bild (fingerabdruck)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 90 - PFERDE [08.12.2026, Teil 7 D5, C3]: das eigene Pferd, eine Zeile
+            // je Spieler (der Schluessel ist der Riegel gegen ein zweites). geaendert_am ist
+            // die Schranke beim Ersetzen; umbenannt zaehlt die Namen (der erste ist frei).
+            """
+            CREATE TABLE IF NOT EXISTS pferde (
+              spieler      CHAR(36)    NOT NULL,
+              name         VARCHAR(32) NULL,
+              umbenannt    INT         NOT NULL DEFAULT 0,
+              fell         VARCHAR(16) NOT NULL,
+              abzeichen    VARCHAR(16) NOT NULL,
+              tempo        TINYINT     NOT NULL DEFAULT 0,
+              sprung       TINYINT     NOT NULL DEFAULT 0,
+              leben        TINYINT     NOT NULL DEFAULT 0,
+              ruestung     VARCHAR(24) NULL,
+              zustand      VARCHAR(12) NOT NULL DEFAULT 'gesund',
+              verletzt_am  DATETIME(3) NULL,
+              gekauft_am   DATETIME(3) NOT NULL,
+              geaendert_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (spieler)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 91 - AUFTRAEGE [09.12.2026, A8, E8, S4]: das Auftragsbrett. rest ist,
+            // was noch in der Treuhand liegt. Jeder Zustandswechsel ist ein UPDATE ... WHERE
+            // zustand = bisher (Muster Bundesprojekte) - ein Doppelklick zahlt einmal.
+            """
+            CREATE TABLE IF NOT EXISTS auftraege (
+              id            BIGINT       NOT NULL AUTO_INCREMENT,
+              geber         CHAR(36)     NOT NULL,
+              art           VARCHAR(8)   NOT NULL,
+              muster        MEDIUMTEXT   NULL,
+              menge         INT          NOT NULL DEFAULT 0,
+              geliefert     INT          NOT NULL DEFAULT 0,
+              text          VARCHAR(160) NOT NULL,
+              belohnung     BIGINT       NOT NULL,
+              rest          BIGINT       NOT NULL,
+              gebuehr       BIGINT       NOT NULL,
+              nehmer        CHAR(36)     NULL,
+              zustand       VARCHAR(12)  NOT NULL,
+              geber_ungelesen  BOOLEAN   NOT NULL DEFAULT FALSE,
+              nehmer_ungelesen BOOLEAN   NOT NULL DEFAULT FALSE,
+              eingestellt   DATETIME(3)  NOT NULL,
+              frist         DATETIME(3)  NOT NULL,
+              fertig_am     DATETIME(3)  NULL,
+              entschieden_von CHAR(36)   NULL,
+              vermerk       VARCHAR(256) NOT NULL DEFAULT '',
+              PRIMARY KEY (id),
+              KEY ix_auftrag_zustand (zustand, frist),
+              KEY ix_auftrag_geber (geber)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 92 - AUFTRAG_LIEFERUNGEN [09.12.2026, A8, S4]: je Lieferung eine Zeile;
+            // RESTRICT, damit kein Auftrag mit Lieferungen still verschwindet.
+            """
+            CREATE TABLE IF NOT EXISTS auftrag_lieferungen (
+              id        BIGINT      NOT NULL AUTO_INCREMENT,
+              auftrag   BIGINT      NOT NULL,
+              lieferer  CHAR(36)    NOT NULL,
+              menge     INT         NOT NULL,
+              betrag    BIGINT      NOT NULL,
+              am        DATETIME(3) NOT NULL,
+              PRIMARY KEY (id),
+              KEY ix_lieferung_auftrag (auftrag),
+              CONSTRAINT fk_lieferung_auftrag FOREIGN KEY (auftrag) REFERENCES auftraege (id)
+                ON DELETE RESTRICT
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 93 - HAUS_RUECKBAU
+            // [09.12.2026, B8]: der Ursprung je Blockort eines Miethauses, gemerkt bei der
+            // ERSTEN Aenderung (der Schluessel ist der Riegel gegen ein zweites Merken).
+            // KEIN Fremdschluessel auf hausmiete: Der Vertrag wird vor dem Rueckbau
+            // geloescht, CASCADE vernichtete das Journal. Welt = hausmiete.welt.
+            """
+            CREATE TABLE IF NOT EXISTS haus_rueckbau (
+              haus       VARCHAR(32)   NOT NULL,
+              x          INT           NOT NULL,
+              y          INT           NOT NULL,
+              z          INT           NOT NULL,
+              ursprung   VARCHAR(1024) NOT NULL,
+              gemerkt_am DATETIME(3)   NOT NULL,
+              PRIMARY KEY (haus, x, y, z)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 94 - HAUS_HINWEISE [09.12.2026, B8]: der Beitrittshinweis zu
+            // Sperre, Raeumung und Vertragsende (art sperre|raeumung|ende). Angelegt beim
+            // Ereignis, gelesen erst NACH dem Senden vermerkt (Muster Meldewesen).
+            """
+            CREATE TABLE IF NOT EXISTS haus_hinweise (
+              id      BIGINT      NOT NULL AUTO_INCREMENT,
+              spieler CHAR(36)    NOT NULL,
+              haus    VARCHAR(32) NOT NULL,
+              art     VARCHAR(12) NOT NULL,
+              am      DATETIME(3) NOT NULL,
+              gelesen BOOLEAN     NOT NULL DEFAULT FALSE,
+              PRIMARY KEY (id),
+              KEY ix_haus_hinweise_spieler (spieler, gelesen)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 95 - HAUS_RUECKBAU.MIETER [09.12.2026, B9]: wem der Hausrat beim
+            // Rueckbau ins Abholfach geht. Der Vertrag ist dann schon geloescht; NULL nur fuer
+            // Zeilen von vor diesem Schritt (die baut der Rueckbau nicht, er klagt).
+            """
+            ALTER TABLE haus_rueckbau
+              ADD COLUMN IF NOT EXISTS mieter CHAR(36) NULL
+            """,
+            // Schritt 96 - RENNEN_BESTZEIT.PFERD_STUFE [09.12.2026, C10]: die Tempostufe des
+            // eigenen Pferdes an der Bestzeit; NULL auf jeder anderen Strecke und fuer Zeilen
+            // von vor diesem Schritt.
+            """
+            ALTER TABLE rennen_bestzeit
+              ADD COLUMN IF NOT EXISTS pferd_stufe TINYINT NULL
+            """,
+            // Schritt 97 - RENNEN_WOCHENZEIT.PFERD_STUFE [09.12.2026, C10]: dasselbe an der
+            // Wochenzeit.
+            """
+            ALTER TABLE rennen_wochenzeit
+              ADD COLUMN IF NOT EXISTS pferd_stufe TINYINT NULL
+            """,
+            // Schritt 98 - MITGLIED_EINSTELLUNG [09.12.2026, C11]: je Mitglied Abzeichen
+            // an/aus, Stiftertafel an/aus (ab Werk aus - Zustimmung) und die letzte
+            // Erinnerung; NULL = nie erinnert.
+            """
+            CREATE TABLE IF NOT EXISTS mitglied_einstellung (
+              spieler CHAR(36) NOT NULL PRIMARY KEY,
+              abzeichen BOOLEAN NOT NULL DEFAULT TRUE,
+              tafel BOOLEAN NOT NULL DEFAULT FALSE,
+              erinnert_am DATETIME(3) NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 99 - GEDENKEN [09.12.2026, D2, D11, S6]: die Gedenk-Antraege. platz
+            // bleibt NULL bis zur Freigabe (UNIQUE laesst mehrere NULL zu); gesetzt wird er nur
+            // mit AND platz IS NULL, so wird eine doppelte Freigabe zu einer.
+            """
+            CREATE TABLE IF NOT EXISTS gedenken (
+              id                BIGINT       NOT NULL AUTO_INCREMENT,
+              art               VARCHAR(8)   NOT NULL,
+              stifter           CHAR(36)     NOT NULL,
+              vorlage           VARCHAR(32)  NULL,
+              text              VARCHAR(256) NOT NULL,
+              preis             BIGINT       NOT NULL,
+              platz             VARCHAR(32)  NULL,
+              zustand           VARCHAR(12)  NOT NULL,
+              stifter_ungelesen BOOLEAN      NOT NULL DEFAULT FALSE,
+              beantragt         DATETIME(3)  NOT NULL,
+              entschieden       DATETIME(3)  NULL,
+              entschieden_von   CHAR(36)     NULL,
+              PRIMARY KEY (id),
+              UNIQUE KEY uq_gedenken_platz (art, platz),
+              KEY ix_gedenken_stifter (stifter)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // BAHN-A-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // BAHN-B-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // BAHN-C-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // BAHN-D-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // BAHN-E-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // ENDWAECHTER [08.12.2026, R0]: der leere Text haelt das Listenende fest, damit
+            // keine Bahn die Schlusszeile aendert; der Filter nimmt ihn wieder heraus, die
+            // Nummern der Schritte bleiben ihre Positionen.
+            "").stream().filter(schritt -> !schritt.isEmpty()).toList();
 
     /**
      * Der Kalender fuer JEDE Zeitspalte dieses Schemas - UTC, ohne Ausnahme.
@@ -2184,10 +2699,55 @@ public final class Datenbank implements AutoCloseable {
     /** Der Zug, der auf DIESEM Faden laeuft - siehe {@link Datenbankzug}. */
     private final ThreadLocal<Connection> zugsicht = new ThreadLocal<>();
 
+    /**
+     * Die SCHREIBVERBINDUNG des Rueckbau-Journals [09.12.2026, F12, last-0] - siehe
+     * {@link #schreibverbindung()}. Eigener Riegel statt {@code this}: Der Schreibfaden
+     * wartet so nie auf eine Migration oder ein leereAlles im Hauptfaden.
+     */
+    private final Eigenleitung schreibend = new Eigenleitung("Schreibverbindung");
+
+    /**
+     * Die LESENDE Verbindung der Nebenfaeden [09.12.2026, F13, Pruefer 11 Befund 1] - siehe
+     * {@link #leseverbindung()}. Ebenso mit eigenem Riegel.
+     */
+    private final Eigenleitung lesend = new Eigenleitung("lesende Verbindung");
+
+    /**
+     * Der Faden, dem die gemeinsame Verbindung gehoert [F13] - im Plugin der Hauptfaden,
+     * siehe {@link #setzeHauptfaden}. {@code null}, solange keiner gesetzt ist (Proben,
+     * Werkzeuge): Dann gilt wie bisher jeder Faden als Hauptfaden.
+     */
+    private volatile Thread hauptfaden;
+
+    /**
+     * Nach {@link #close()} gesetzt [F13, Pruefer 11 Befund 3]: Schreib- und Leseverbindung
+     * werden danach nie mehr neu gebaut - ein ueberfaelliger Faden bekommt einen Wurf statt
+     * einer neuen Verbindung, die bis zum Prozessende leckt und an der neuen Instanz vorbei
+     * schreibt.
+     */
+    private volatile boolean geschlossen;
+
+    /** Baut eine neue Verbindung: im Betrieb ueber den Treiber, in einer Probe eine Attrappe. */
+    @FunctionalInterface
+    interface Aufbau {
+        Connection baue() throws SQLException;
+    }
+
+    private final Aufbau aufbau;
+
     public Datenbank(String url, String benutzer, String passwort) {
         this.url = url;
         this.benutzer = benutzer;
         this.passwort = passwort;
+        this.aufbau = this::baueUeberTreiber;
+    }
+
+    /** Fuer Proben ohne Datenbank [F12]: jede neue Verbindung kommt aus {@code aufbau}. */
+    Datenbank(Aufbau aufbau) {
+        this.url = "";
+        this.benutzer = "";
+        this.passwort = "";
+        this.aufbau = aufbau;
     }
 
     /**
@@ -2199,10 +2759,40 @@ public final class Datenbank implements AutoCloseable {
      * <p>Laeuft auf diesem Faden ein {@link Datenbankzug}, ist es dessen Verbindung - ohne
      * Pruefung und ohne Wiederaufbau: Auf einer neuen stuende der Rest des Zuges ausserhalb
      * seiner Transaktion.
+     *
+     * <p><b>Auf einem Nebenfaden</b> (ist ein {@link #setzeHauptfaden Hauptfaden} gesetzt und
+     * ist es nicht dieser) ist es die {@link #leseverbindung() lesende Verbindung} [F13,
+     * Pruefer 11 Befund 1]. Die gemeinsame haelt der Hauptfaden ausserhalb eines Zuges auf
+     * autoCommit=false (MariaKasse, MariaAbholfach); ein Nebenfaden, der dort nach mehr als
+     * einer Sekunde Pause pruefte und die Verbindung schloesse, risse dessen Transaktion
+     * mittendurch - die erste Haelfte zurueckgerollt, die zweite auf einer neuen Verbindung
+     * festgeschrieben. Und seine Lesezugriffe saehen nicht Festgeschriebenes. Die Regel steht
+     * HIER und nicht an der Strafwache, damit auch der naechste Nebenfaden-Leser darunter
+     * faellt.
      */
     public Connection verbindung() throws SQLException {
         Connection imZug = zugsicht.get();
-        return imZug != null ? imZug : gemeinsame();
+        if (imZug != null) {
+            return imZug;
+        }
+        return imNebenfaden() ? leseverbindung() : gemeinsame();
+    }
+
+    /**
+     * Legt den Faden fest, dem die gemeinsame Verbindung gehoert [F13] - im Plugin der
+     * Hauptfaden, direkt nach dem Bau. Jeder andere Faden liest danach ueber
+     * {@link #leseverbindung()}, und {@link #verwerfen()} trifft dort nur diese.
+     */
+    public void setzeHauptfaden(Thread faden) {
+        if (faden == null) {
+            throw new IllegalArgumentException("Ohne Faden gibt es keinen Hauptfaden");
+        }
+        hauptfaden = faden;
+    }
+
+    private boolean imNebenfaden() {
+        Thread haupt = hauptfaden;
+        return haupt != null && Thread.currentThread() != haupt;
     }
 
     private synchronized Connection gemeinsame() throws SQLException {
@@ -2216,7 +2806,140 @@ public final class Datenbank implements AutoCloseable {
         return verbindung;
     }
 
+    /**
+     * Die eigene Verbindung des Rueckbau-Schreibfadens [09.12.2026, F12, last-0] - NUR von
+     * diesem Faden zu benutzen.
+     *
+     * <p>Getrennt von der gemeinsamen, weil der Hauptfaden diese ausserhalb eines Zuges auf
+     * autoCommit=false schaltet (MariaKasse beim Login, MariaAbholfach je Rueckbau-Ort): Eine
+     * Journalzeile, die dort hineinfiele, verschwaende mit deren rollback - nach dem Neustart
+     * liefe der Rueckbau doppelt, und der Hausrat laege zweimal im Abholfach. Auch schliesst
+     * der Schreibfaden so nie die gemeinsame Verbindung, waehrend der Hauptfaden darin eine
+     * Transaktion haelt.
+     *
+     * <p>Immer autoCommit=true, nie im Zug (in einem Zug wirft sie), eigene Pruefung und
+     * eigener Wiederaufbau. {@link #verwerfen()} laesst sie stehen; geschlossen wird sie in
+     * {@link #schliesseSchreibverbindung()} und als Rueckhalt in {@link #close()}.
+     */
+    public Connection schreibverbindung() throws SQLException {
+        if (zugsicht.get() != null) {
+            throw new IllegalStateException("Die Schreibverbindung gehoert nie in einen Zug");
+        }
+        return schreibend.hole();
+    }
+
+    /**
+     * Die eigene LESENDE Verbindung der Nebenfaeden [09.12.2026, F13, Pruefer 11 Befund 1] -
+     * {@link #verbindung()} gibt sie auf jedem Faden ausser dem {@link #setzeHauptfaden
+     * Hauptfaden} heraus.
+     *
+     * <p>Die Leser darauf sind gezaehlt (Stand 09.12.): die Strafwache bei jeder Anmeldung
+     * ({@code AsyncPlayerPreLoginEvent}) und jeder Chatzeile ({@code AsyncChatEvent}) ueber
+     * MariaStrafen.geltende. Die anderen Nebenfaeden fragen keine Ablage (Chat-, Gutschein-,
+     * Mess-, Namens- und Ankunftswache, Karte, Vorgenerierung) oder schreiben ueber
+     * {@link #schreibverbindung()} (Rueckbau-Journal).
+     *
+     * <p>Wie die Schreibverbindung: immer autoCommit=true, eigene Pruefung, eigener
+     * Wiederaufbau, eigener Riegel - ein Nebenfaden, der sie verwirft oder neu baut, trifft
+     * nie die gemeinsame. Mehrere Nebenfaeden teilen sie sich; der Treiber reiht ihre
+     * Anweisungen hintereinander. Eine Transaktion gehoert NICHT hierher (wer auf einem
+     * Nebenfaden schreiben muss, nimmt einen Zug): Wer sie auf autoCommit=false stellt,
+     * dem schliesst der naechste Zugriff sie unter der Hand.
+     */
+    Connection leseverbindung() throws SQLException {
+        return lesend.hole();
+    }
+
+    /**
+     * Schliesst die Schreibverbindung - im Abschalten NACH dem Ende des Schreibfadens und VOR
+     * {@link #close()}. Ein spaeterer Zugriff baut eine neue auf, nach {@link #close()} nicht
+     * mehr [F13].
+     */
+    public void schliesseSchreibverbindung() {
+        schreibend.schliesse();
+    }
+
+    /**
+     * Eine eigene Verbindung neben der gemeinsamen [F12 Schreiben, F13 Lesen]: immer
+     * autoCommit=true, eigener Riegel, eigene Pruefung, eigener Wiederaufbau - und nach
+     * {@link #close()} kein Wiederaufbau mehr.
+     */
+    private final class Eigenleitung {
+
+        private final String wofuer;
+        private Connection offen;
+        private long geprueft;
+
+        Eigenleitung(String wofuer) {
+            this.wofuer = wofuer;
+        }
+
+        synchronized Connection hole() throws SQLException {
+            if (geschlossen) {
+                // Ein ueberfaelliger Faden nach dem Abschalten [Pruefer 11 Befund 3]: Eine
+                // neue Verbindung leckte bis zum Prozessende, und bei einem Neuladen
+                // schriebe er an der neuen Instanz vorbei, die ihr Journal schon gelesen hat.
+                throw new IllegalStateException("Die Datenbank ist geschlossen - die "
+                        + wofuer + " wird nicht neu gebaut");
+            }
+            if (offen != null && !brauchbar()) {
+                schliesse();
+            }
+            if (offen == null) {
+                Connection neu = baueAuf();
+                try {
+                    neu.setAutoCommit(true);
+                } catch (SQLException | RuntimeException fehler) {
+                    try {
+                        neu.close();
+                    } catch (SQLException ignoriert) {
+                        // Sie ist ohnehin hin; der Wurf oben ist die Nachricht.
+                    }
+                    throw fehler;
+                }
+                offen = neu;
+                geprueft = System.nanoTime();
+            }
+            return offen;
+        }
+
+        /**
+         * Wie {@link Datenbank#brauchbar()}. Hat jemand sie doch auf autoCommit=false
+         * gestellt, ist sie unbrauchbar: Das Schliessen rollt zurueck, statt dass eine Zeile
+         * in einer Transaktion landet, die niemand festschreibt.
+         */
+        private boolean brauchbar() throws SQLException {
+            if (offen.isClosed() || !offen.getAutoCommit()) {
+                return false;
+            }
+            long seit = (System.nanoTime() - geprueft) / 1_000_000L;
+            if (seit < PRUEFABSTAND_MS) {
+                return true;
+            }
+            boolean gut = offen.isValid(2);
+            if (gut) {
+                geprueft = System.nanoTime();
+            }
+            return gut;
+        }
+
+        synchronized void schliesse() {
+            if (offen != null) {
+                try {
+                    offen.close();
+                } catch (SQLException ignoriert) {
+                    // Wie bei schliesseLeise: ohnehin hin.
+                }
+                offen = null;
+            }
+        }
+    }
+
     private Connection baueAuf() throws SQLException {
+        return aufbau.baue();
+    }
+
+    private Connection baueUeberTreiber() throws SQLException {
         Properties angaben = new Properties();
         angaben.setProperty("user", benutzer);
         angaben.setProperty("password", passwort);
@@ -2365,6 +3088,25 @@ public final class Datenbank implements AutoCloseable {
                             + "url.test, angelegt von skripte/mariadb_einrichten.bat.");
         }
         try (Statement anweisung = verbindung().createStatement()) {
+            // Tabellen der Bahnen zuerst [08.12.2026, R0]: Kinder vor allen alten Tabellen.
+            // BAHN-A-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-B-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-C-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-D-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM mitglied_einstellung");
+            anweisung.execute("DELETE FROM gedenken");
+            anweisung.execute("DELETE FROM auftrag_lieferungen");
+            anweisung.execute("DELETE FROM auftraege");
+            anweisung.execute("DELETE FROM haus_rueckbau");
+            anweisung.execute("DELETE FROM haus_hinweise");
+            anweisung.execute("DELETE FROM wappen");
+            anweisung.execute("DELETE FROM pferde");
+            anweisung.execute("DELETE FROM hausmiete_gaeste");
+            anweisung.execute("DELETE FROM hausmiete");
+            anweisung.execute("DELETE FROM haus_schuld");
+            anweisung.execute("DELETE FROM mitgliedsbelege");
+            anweisung.execute("DELETE FROM mitgliedsrechte");
             // DIE GRUNDSTUECKE ZUERST, und zwar VOR den Parzellen [12.11.2026]:
             // fk_grundstueck_stadt zeigt auf parzellen.id und steht auf RESTRICT. Ohne
             // diese Zeile scheitert jedes leereAlles, sobald ein einziges Grundstueck
@@ -2378,6 +3120,7 @@ public final class Datenbank implements AutoCloseable {
             // auf die Elternzeile scheitert ohne sie am Riegel von InnoDB.
             anweisung.execute("DELETE FROM wolke_herausforderung");
             anweisung.execute("DELETE FROM wolkeninsel");
+            anweisung.execute("DELETE FROM freistadt_ausbau");
             anweisung.execute("DELETE FROM freistadt_rechte");
             anweisung.execute("DELETE FROM grundstuecke_mitbauer");
             anweisung.execute("DELETE FROM grundstuecke");
@@ -2469,6 +3212,33 @@ public final class Datenbank implements AutoCloseable {
             anweisung.execute("DELETE FROM jagd_woche");
             anweisung.execute("DELETE FROM jagd_lauf");
             anweisung.execute("DELETE FROM jagd_zahlung");
+            // Die Grundsteuer, aus demselben Grund: Eine Probe ueber die ERSTE Erhebung faende
+            // die Woche sonst schon erhoben.
+            anweisung.execute("DELETE FROM steuer_woche");
+            anweisung.execute("DELETE FROM steuer_schuld");
+            // Heimatpunkte und gekaufte Plaetze, aus demselben Grund: Eine Probe ueber den
+            // ERSTEN Kauf faende den Zaehler sonst schon gestellt.
+            anweisung.execute("DELETE FROM heimat_punkte");
+            anweisung.execute("DELETE FROM heimat_plaetze");
+            // Die Bundesprojekte, aus demselben Grund - die Spenden ZUERST, ihr Fremdschluessel
+            // steht auf RESTRICT.
+            anweisung.execute("DELETE FROM bundesprojekt_spenden");
+            anweisung.execute("DELETE FROM bundesprojekte");
+            // Die Verzierungsmuster, aus demselben Grund: Eine Probe ueber die ERSTE
+            // Freischaltung faende das Muster sonst schon frei.
+            anweisung.execute("DELETE FROM verzierung_frei");
+            // Die Bankfaecher: Eine Probe ueber das ERSTE Fach faende sonst Nummer 1 belegt.
+            anweisung.execute("DELETE FROM bankfaecher");
+            anweisung.execute("DELETE FROM bankfach_schuld");
+            // Die Werbung: Eine Probe ueber die ERSTE Aushangzeile faende die Tafel sonst voll.
+            anweisung.execute("DELETE FROM werbung");
+            // Die Berufsstufen: Eine Probe ueber den ERSTEN Kauf faende die Stufe sonst gekauft.
+            anweisung.execute("DELETE FROM berufsstufen");
+            // Der Namensmerker: Eine Probe ueber den ERSTEN Namen faende ihn sonst gemerkt.
+            anweisung.execute("DELETE FROM namensmerker");
+            // Die Spezialwerkzeuge: Eine Probe ueber den ERSTEN Kauf faende die Art sonst
+            // gekauft.
+            anweisung.execute("DELETE FROM werkzeuge");
             // Das Blockbuch haengt an keinem Fremdschluessel - mit Absicht, siehe den
             // Schemaschritt -, seine Stelle in dieser Liste ist also frei. Es steht hier,
             // damit es nicht uebersehen wird. Ohne diese Zeile wandern Protokollzeilen
@@ -2578,10 +3348,24 @@ public final class Datenbank implements AutoCloseable {
      *
      * <p>In einem Zug trifft das nie die gemeinsame Verbindung: Dort wurde nichts verstellt,
      * und der Zug wirft seine eigene am Ende ohnehin weg.
+     *
+     * <p>Die {@link #schreibverbindung() Schreibverbindung} bleibt stehen [F12]: Ihr Faden
+     * koennte gerade darin schreiben, und verstellt hat sie niemand.
+     *
+     * <p>Auf einem Nebenfaden trifft es nur die {@link #leseverbindung() lesende} [F13]: Die
+     * gemeinsame gehoert dem Hauptfaden, und der haelt darin womoeglich gerade eine
+     * Transaktion.
      */
     public void verwerfen() {
-        if (zugsicht.get() == null) {
-            close();
+        if (zugsicht.get() != null) {
+            return;
+        }
+        if (imNebenfaden()) {
+            lesend.schliesse();
+            return;
+        }
+        synchronized (this) {
+            schliesseLeise();
         }
     }
 
@@ -2608,8 +3392,16 @@ public final class Datenbank implements AutoCloseable {
         }
     }
 
+    /**
+     * Schliesst alle Verbindungen - die Schreibverbindung als Rueckhalt [F12], die lesende
+     * der Nebenfaeden [F13]. Danach baut keine der beiden eigenen mehr neu auf
+     * ({@link #geschlossen}, VOR dem Schliessen gesetzt); die gemeinsame schon.
+     */
     @Override
     public synchronized void close() {
+        geschlossen = true;
         schliesseLeise();
+        schreibend.schliesse();
+        lesend.schliesse();
     }
 }

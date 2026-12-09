@@ -83,7 +83,8 @@ class RangwacheTest {
         // jedem offenstehen, der ueberhaupt in der Leiter steht.
         assertEquals(Set.of("freimarken.parzellen.1", "freimarken.gruppe.1",
                         "freimarken.inseln.1", "freimarken.wolken.1",
-                        "freimarken.freistaedte.1", "freimarken.stufe.reisender"),
+                        "freimarken.freistaedte.1", "freimarken.heimatpunkte.1",
+                        "freimarken.warps.1", "freimarken.stufe.reisender"),
                 griff.gesetzt(anna));
     }
 
@@ -202,7 +203,8 @@ class RangwacheTest {
         // jedem offenstehen, der ueberhaupt in der Leiter steht.
         assertEquals(Set.of("freimarken.parzellen.1", "freimarken.gruppe.1",
                         "freimarken.inseln.1", "freimarken.wolken.1",
-                        "freimarken.freistaedte.1", "freimarken.stufe.reisender"),
+                        "freimarken.freistaedte.1", "freimarken.heimatpunkte.1",
+                        "freimarken.warps.1", "freimarken.stufe.reisender"),
                 griff.gesetzt(anna));
         assertEquals(1, gemeldet.size(), gemeldet.toString());
         assertTrue(gemeldet.get(0).contains("fuerst"), gemeldet.get(0));

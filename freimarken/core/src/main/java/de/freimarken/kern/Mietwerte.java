@@ -1,5 +1,9 @@
 package de.freimarken.kern;
 
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+
 /**
  * Die Zahlen der Ladenmiete - was ein Laden kostet und wie lange ein Vertrag laeuft.
  *
@@ -28,9 +32,21 @@ package de.freimarken.kern;
  *                  heisst nach dem, was sie zaehlt, und nicht nach der Wirkung; "drei
  *                  Warnungen" waere die haeufigste Fehllesung einer Einstellung, die
  *                  darueber entscheidet, wann jemand seinen Laden verliert
+ * @param eckMiete  die Tagesmiete eines Eckstands (laeden.eckstand.miete-je-tag)
+ *                  [07.12.2026, C4] - gilt beim ABSCHLUSS, der Vertrag traegt sie dann
+ *                  selbst (Bestandsschutz wie bei der normalen Miete)
+ * @param eckEinheiten die Einheiten, die Eckstaende sind - klein geschrieben, getrimmt;
+ *                  leer = keine Eckstaende
  */
 public record Mietwerte(long miete, long kaution, long lizenz, int dauerTage,
-                        int ausfaelleBisRaeumung) {
+                        int ausfaelleBisRaeumung, long eckMiete, Set<String> eckEinheiten) {
+
+    /** Pfad der Eckstand-Miete. */
+    public static final String PFAD_ECK_MIETE = "laeden.eckstand.miete-je-tag";
+    /** Pfad der Eckstand-Einheiten (setzt die Bauseite aus der Welt). */
+    public static final String PFAD_ECK_EINHEITEN = "laeden.eckstand.einheiten";
+    /** Vorgabe der Eckstand-Miete. */
+    public static final long VORGABE_ECK_MIETE = 1_000L;
 
     public static final String PFAD_MIETE = "laeden.miete-je-tag";
 
@@ -94,7 +110,29 @@ public record Mietwerte(long miete, long kaution, long lizenz, int dauerTage,
     public static final Mietwerte VORGABE = new Mietwerte(VORGABE_MIETE, VORGABE_KAUTION,
             VORGABE_LIZENZ, VORGABE_DAUER, VORGABE_AUSFAELLE);
 
+    /** Ohne Eckstaende - die Form vor dem 07.12.2026. */
+    public Mietwerte(long miete, long kaution, long lizenz, int dauerTage,
+                     int ausfaelleBisRaeumung) {
+        this(miete, kaution, lizenz, dauerTage, ausfaelleBisRaeumung, VORGABE_ECK_MIETE,
+                Set.of());
+    }
+
     public Mietwerte {
+        if (eckMiete < 1L || eckMiete > HOECHSTER_BETRAG) {
+            throw new IllegalArgumentException("Die Eckstand-Miete ist " + eckMiete
+                    + " und liegt nicht zwischen 1 und " + HOECHSTER_BETRAG + ".");
+        }
+        if (eckEinheiten == null) {
+            throw new IllegalArgumentException("Die Eckstaende sind Pflicht - leer heisst"
+                    + " keine");
+        }
+        TreeSet<String> genormt = new TreeSet<>();
+        for (String e : eckEinheiten) {
+            if (e != null && !e.isBlank()) {
+                genormt.add(e.trim().toLowerCase(Locale.ROOT));
+            }
+        }
+        eckEinheiten = Set.copyOf(genormt);
         if (miete < 1L || miete > HOECHSTER_BETRAG) {
             throw new IllegalArgumentException("Die Miete ist " + miete
                     + " und liegt nicht zwischen 1 und " + HOECHSTER_BETRAG
@@ -142,29 +180,50 @@ public record Mietwerte(long miete, long kaution, long lizenz, int dauerTage,
         }
     }
 
+    /** Dieselben Werte mit anderen Eckstaenden. */
+    public Mietwerte mitEckstand(long andereMiete, Set<String> andereEinheiten) {
+        return new Mietwerte(miete, kaution, lizenz, dauerTage, ausfaelleBisRaeumung,
+                andereMiete, andereEinheiten);
+    }
+
+    /** Ist diese Einheit ein Eckstand? Gross/klein und Raender zaehlen nicht. */
+    public boolean eckstand(String einheit) {
+        return einheit != null && eckEinheiten.contains(einheit.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /** Die Tagesmiete, die ein NEUER Vertrag fuer diese Einheit bekommt. */
+    public long mieteFuer(String einheit) {
+        return eckstand(einheit) ? eckMiete : miete;
+    }
+
     /** Dieselben Werte mit anderer Miete - fuer die Proben und den Leser. */
     public Mietwerte mitMiete(long andere) {
-        return new Mietwerte(andere, kaution, lizenz, dauerTage, ausfaelleBisRaeumung);
+        return new Mietwerte(andere, kaution, lizenz, dauerTage, ausfaelleBisRaeumung,
+                eckMiete, eckEinheiten);
     }
 
     /** Dieselben Werte mit anderer Kaution. */
     public Mietwerte mitKaution(long andere) {
-        return new Mietwerte(miete, andere, lizenz, dauerTage, ausfaelleBisRaeumung);
+        return new Mietwerte(miete, andere, lizenz, dauerTage, ausfaelleBisRaeumung,
+                eckMiete, eckEinheiten);
     }
 
     /** Dieselben Werte mit anderer Lizenz. */
     public Mietwerte mitLizenz(long andere) {
-        return new Mietwerte(miete, kaution, andere, dauerTage, ausfaelleBisRaeumung);
+        return new Mietwerte(miete, kaution, andere, dauerTage, ausfaelleBisRaeumung,
+                eckMiete, eckEinheiten);
     }
 
     /** Dieselben Werte mit anderer Dauer. */
     public Mietwerte mitDauer(int andere) {
-        return new Mietwerte(miete, kaution, lizenz, andere, ausfaelleBisRaeumung);
+        return new Mietwerte(miete, kaution, lizenz, andere, ausfaelleBisRaeumung,
+                eckMiete, eckEinheiten);
     }
 
     /** Dieselben Werte mit anderer Ausfallschranke. */
     public Mietwerte mitAusfaellen(int andere) {
-        return new Mietwerte(miete, kaution, lizenz, dauerTage, andere);
+        return new Mietwerte(miete, kaution, lizenz, dauerTage, andere,
+                eckMiete, eckEinheiten);
     }
 
     /** Ob eine Kaution hinterlegt wird - fuer die Meldungen und die Startzeile. */

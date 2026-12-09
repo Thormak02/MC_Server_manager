@@ -42,6 +42,153 @@ enum MarkSatz implements Satz {
     /** Die zweite Zeile von {@code /mark}: der Hinweis auf den Verlauf. */
     VERLAUF_HINWEIS("mark.verlauf-hinweis", Art.SATZ),
 
+    /** Beim Einloggen: offene Grundsteuerschuld und die Neukaufsperre [06.12.2026, B1]. */
+    STEUERSCHULD_BEITRITT("mark.steuerschuld-beitritt", Art.SATZ, "schuld"),
+
+    /** Absage eines Kaufs beim Bund wegen Steuerschuld [08.12.2026, Gesamtgutachten E3]. */
+    STEUERSCHULD_KAUF("mark.steuerschuld-kauf", Art.SATZ),
+
+    /** Steuerschuld sperrt das Weiterzahlen laufender Mieten [08.12.2026, F4]. */
+    STEUERSCHULD_MIETE("mark.steuerschuld-miete", Art.SATZ),
+
+    // --- /steuer und /steuer zahlen [07.12.2026] - jeder Nullfall mit eigenem Satz ---
+
+    /** Kopfzeile von {@code /steuer}. */
+    STEUER_KOPF("mark.steuer.kopf", Art.SATZ),
+    /** Die Grundsteuer ist abgeschaltet (alle Saetze 0). */
+    STEUER_ABGESCHALTET("mark.steuer.abgeschaltet", Art.SATZ),
+    /** Parzellen und Felder: Anzahl, Satz je Stueck, zusammen - das erste ist frei. */
+    STEUER_FELDER("mark.steuer.felder", Art.SATZ, "anzahl", "satz", "betrag"),
+    /** Meerinseln. */
+    STEUER_INSELN("mark.steuer.inseln", Art.SATZ, "anzahl", "satz", "betrag"),
+    /** Wolken. */
+    STEUER_WOLKEN("mark.steuer.wolken", Art.SATZ, "anzahl", "satz", "betrag"),
+    /** Kein Besitz, der zaehlt. */
+    STEUER_KEIN_BESITZ("mark.steuer.kein-besitz", Art.SATZ),
+    /** Satz je Woche und naechste Erhebung. */
+    STEUER_SUMME("mark.steuer.summe", Art.SATZ, "betrag", "tag"),
+    /** Der Besitz kostet nichts (nur das freie erste Feld). */
+    STEUER_SUMME_NULL("mark.steuer.summe-null", Art.SATZ),
+    /** Offene Schuld und der Hinweis auf das Begleichen. */
+    STEUER_SCHULD("mark.steuer.schuld", Art.SATZ, "schuld"),
+    /** Keine offene Schuld. */
+    STEUER_SCHULDFREI("mark.steuer.schuldfrei", Art.SATZ),
+    /** Eine eigene Freistadt ohne Schuld. */
+    STEUER_STADT("mark.steuer.stadt", Art.SATZ, "stadt", "zellen", "betrag"),
+    /** Eine eigene Freistadt mit Schuld - Abheben und Stadtrecht gesperrt. */
+    STEUER_STADT_SCHULD("mark.steuer.stadt-schuld", Art.SATZ, "stadt", "zellen", "betrag",
+            "schuld"),
+    /** Das Datum der naechsten Erhebung. */
+    STEUER_TAG_MUSTER("mark.steuer.tag-muster", Art.MUSTER),
+    /** {@code /steuer zahlen}: nichts offen, weder eigene noch Stadtschuld. */
+    STEUER_ZAHLEN_NICHTS("mark.steuer.zahlen.nichts", Art.SATZ),
+    /** Die eigene Schuld ist ganz bezahlt. */
+    STEUER_ZAHLEN_BEZAHLT("mark.steuer.zahlen.bezahlt", Art.SATZ, "betrag"),
+    /** Teilweise bezahlt, der Rest bleibt. */
+    STEUER_ZAHLEN_REST("mark.steuer.zahlen.rest", Art.SATZ, "betrag", "rest"),
+    /** Schuld da, aber kein Guthaben - nichts bezahlt. */
+    STEUER_ZAHLEN_LEER("mark.steuer.zahlen.leer", Art.SATZ, "rest"),
+    /** Eine eigene Stadt: ganz aus der Stadtkasse bezahlt. */
+    STEUER_ZAHLEN_STADT_BEZAHLT("mark.steuer.zahlen.stadt-bezahlt", Art.SATZ, "stadt",
+            "betrag"),
+    /** Eine eigene Stadt: teilweise bezahlt, der Rest bleibt. */
+    STEUER_ZAHLEN_STADT_REST("mark.steuer.zahlen.stadt-rest", Art.SATZ, "stadt", "betrag",
+            "rest"),
+    /** Eine eigene Stadt: Stadtkasse leer - nichts bezahlt. */
+    STEUER_ZAHLEN_STADT_LEER("mark.steuer.zahlen.stadt-leer", Art.SATZ, "stadt", "rest"),
+    /** Auf der Konsole gibt es keine eigene Grundsteuer. */
+    STEUER_KONSOLE("mark.steuer.konsole", Art.SATZ),
+    /** Die Ablage war nicht erreichbar. */
+    STEUER_STOERUNG("mark.steuer.stoerung", Art.SATZ),
+
+    // /bankfach und der Wochenlauf der Bankfaecher [07.12.2026, C3].
+    BANKFACH_KOPF("mark.bankfach.kopf", Art.SATZ),
+    BANKFACH_LEER("mark.bankfach.leer", Art.SATZ),
+    BANKFACH_FACH("mark.bankfach.fach", Art.SATZ, "nr", "groesse", "plaetze", "miete", "tag"),
+    BANKFACH_FACH_GESPERRT("mark.bankfach.fach-gesperrt", Art.SATZ, "nr", "groesse", "schuld"),
+    BANKFACH_PREIS("mark.bankfach.preis", Art.SATZ, "groesse", "plaetze", "miete"),
+    BANKFACH_PREISE_KOPF("mark.bankfach.preise-kopf", Art.SATZ),
+    BANKFACH_TAG_MUSTER("mark.bankfach.tag-muster", Art.MUSTER),
+    BANKFACH_AUS("mark.bankfach.aus", Art.SATZ),
+    BANKFACH_ANGEBOT("mark.bankfach.angebot", Art.SATZ, "groesse", "plaetze", "miete"),
+    BANKFACH_GEMIETET("mark.bankfach.gemietet", Art.SATZ, "nr", "groesse", "miete", "tag"),
+    BANKFACH_UNBEKANNT("mark.bankfach.unbekannt", Art.SATZ, "liste"),
+    BANKFACH_HOECHSTZAHL("mark.bankfach.hoechstzahl", Art.SATZ, "anzahl"),
+    BANKFACH_GESPERRT_MIETEN("mark.bankfach.gesperrt-mieten", Art.SATZ, "schuld"),
+    BANKFACH_ZU_WENIG("mark.bankfach.zu-wenig", Art.SATZ, "betrag"),
+    BANKFACH_NEUES_ANGEBOT("mark.bankfach.neues-angebot", Art.SATZ, "betrag"),
+    BANKFACH_VERALTET("mark.bankfach.veraltet", Art.SATZ),
+    BANKFACH_UNGEWISS("mark.bankfach.ungewiss", Art.SATZ),
+    BANKFACH_STOERUNG("mark.bankfach.stoerung", Art.SATZ),
+    BANKFACH_KONSOLE("mark.bankfach.konsole", Art.SATZ),
+    BANKFACH_ZAHLEN_NICHTS("mark.bankfach.zahlen.nichts", Art.SATZ),
+    BANKFACH_ZAHLEN_BEZAHLT("mark.bankfach.zahlen.bezahlt", Art.SATZ, "betrag"),
+    BANKFACH_ZAHLEN_REST("mark.bankfach.zahlen.rest", Art.SATZ, "betrag", "rest"),
+    BANKFACH_ZAHLEN_LEER("mark.bankfach.zahlen.leer", Art.SATZ, "rest"),
+    BANKFACH_KUENDIGEN_FRAGE("mark.bankfach.kuendigen.frage", Art.SATZ, "nr"),
+    BANKFACH_GEKUENDIGT("mark.bankfach.kuendigen.erledigt", Art.SATZ, "nr", "stapel"),
+    BANKFACH_KEIN_FACH("mark.bankfach.kuendigen.kein-fach", Art.SATZ, "nr"),
+    BANKFACH_KUENDIGEN_GESPERRT("mark.bankfach.kuendigen.gesperrt", Art.SATZ, "nr", "schuld"),
+    /** Kuendigen vor dem Ende der Mindestlaufzeit [08.12.2026, E1]. */
+    BANKFACH_ZU_FRUEH("mark.bankfach.kuendigen.zu-frueh", Art.SATZ, "nr", "tage"),
+    BANKFACH_UNLESBAR("mark.bankfach.unlesbar", Art.SATZ, "nr"),
+    BANKFACH_GERAEUMT_BEITRITT("mark.bankfach.geraeumt-beitritt", Art.SATZ, "nr", "wochen"),
+    BANKFACH_GESPERRT_BEITRITT("mark.bankfach.gesperrt-beitritt", Art.SATZ, "schuld"),
+    /** Das Fenster dieses Fachs ist schon offen [J5]. */
+    BANKFACH_FENSTER_BELEGT("mark.bankfach.fenster-belegt", Art.SATZ, "nr"),
+    /** Zu weit vom Kaemmerer, um das Fenster zu oeffnen [J5]. */
+    BANKFACH_FENSTER_FERN("mark.bankfach.fenster-fern", Art.SATZ),
+
+    // /werbung, Marktvogt und Werbeaushang [07.12.2026, C4]. {tag} hat die Form von
+    // mark.bankfach.tag-muster.
+    WERBUNG_KOPF("mark.werbung.kopf", Art.SATZ, "markt", "aushang"),
+    WERBUNG_AUS("mark.werbung.aus", Art.SATZ),
+    WERBUNG_KEINE_SHOPS("mark.werbung.keine-shops", Art.SATZ),
+    WERBUNG_SHOP("mark.werbung.shop", Art.SATZ, "nr", "ort"),
+    WERBUNG_LAUFEND_MARKT("mark.werbung.laufend-markt", Art.SATZ, "ort", "tag"),
+    WERBUNG_LAUFEND_AUSHANG("mark.werbung.laufend-aushang", Art.SATZ, "id", "text", "tag"),
+    WERBUNG_TEAM_ZEILE("mark.werbung.team-zeile", Art.SATZ, "id", "name", "text"),
+    WERBUNG_ANGEBOT_MARKT("mark.werbung.angebot-markt", Art.SATZ, "nr", "tage", "preis", "tag"),
+    WERBUNG_ANGEBOT_AUSHANG("mark.werbung.angebot-aushang", Art.SATZ, "wochen", "preis", "text",
+            "tag"),
+    WERBUNG_ANGEBOT_VERLAENGERN("mark.werbung.angebot-verlaengern", Art.SATZ, "id", "wochen",
+            "preis", "tag"),
+    WERBUNG_GEBUCHT("mark.werbung.gebucht", Art.SATZ, "preis", "tag"),
+    WERBUNG_DAUER("mark.werbung.dauer", Art.SATZ, "tage", "wochen"),
+    WERBUNG_KEIN_SHOP("mark.werbung.kein-shop", Art.SATZ, "nr"),
+    WERBUNG_TAFEL_VOLL("mark.werbung.tafel-voll", Art.SATZ, "tag"),
+    WERBUNG_ZU_VIELE("mark.werbung.zu-viele", Art.SATZ, "anzahl"),
+    /** Das Umbenennen [J7] - Antworten aus Umbenennbefehl. */
+    UMBENENNEN_ANGEBOT("mark.umbenennen.angebot", Art.SATZ, "name", "preis", "befehl"),
+    UMBENENNEN_FREI("mark.umbenennen.frei", Art.SATZ, "name", "befehl"),
+    UMBENENNEN_NEUES_ANGEBOT("mark.umbenennen.neues-angebot", Art.SATZ, "name", "preis",
+            "befehl"),
+    UMBENENNEN_FERTIG("mark.umbenennen.fertig", Art.SATZ, "name", "preis"),
+    UMBENENNEN_LAENGE("mark.umbenennen.laenge", Art.SATZ, "von", "bis"),
+    UMBENENNEN_ZEICHEN("mark.umbenennen.zeichen", Art.SATZ),
+    UMBENENNEN_RESERVIERT("mark.umbenennen.reserviert", Art.SATZ, "name"),
+    UMBENENNEN_VERGEBEN("mark.umbenennen.vergeben", Art.SATZ, "name"),
+    UMBENENNEN_SCHON_SO("mark.umbenennen.schon-so", Art.SATZ, "name"),
+    UMBENENNEN_KEIN_ANGEBOT("mark.umbenennen.kein-angebot", Art.SATZ),
+    UMBENENNEN_ZU_WENIG("mark.umbenennen.zu-wenig", Art.SATZ, "preis"),
+    UMBENENNEN_UNGEWISS("mark.umbenennen.ungewiss", Art.SATZ),
+    UMBENENNEN_GESTOERT("mark.umbenennen.gestoert", Art.SATZ),
+    UMBENENNEN_KEIN_BESITZ("mark.umbenennen.kein-besitz", Art.SATZ),
+    WERBUNG_TEXT("mark.werbung.text", Art.SATZ, "laenge"),
+    WERBUNG_KEINE("mark.werbung.keine", Art.SATZ, "id"),
+    WERBUNG_NEUES_ANGEBOT("mark.werbung.neues-angebot", Art.SATZ, "preis"),
+    WERBUNG_ZU_WENIG("mark.werbung.zu-wenig", Art.SATZ, "preis"),
+    WERBUNG_VERALTET("mark.werbung.veraltet", Art.SATZ),
+    WERBUNG_UNGEWISS("mark.werbung.ungewiss", Art.SATZ),
+    WERBUNG_STOERUNG("mark.werbung.stoerung", Art.SATZ),
+    WERBUNG_KONSOLE("mark.werbung.konsole", Art.SATZ),
+    WERBUNG_ENTFERNT("mark.werbung.entfernt", Art.SATZ, "id"),
+    WERBUNG_NICHT_ENTFERNT("mark.werbung.nicht-entfernt", Art.SATZ, "id"),
+    WERBUNG_TAFEL_KOPF("mark.werbung.tafel.kopf", Art.SATZ),
+    WERBUNG_TAFEL_LEER("mark.werbung.tafel.leer", Art.SATZ),
+    WERBUNG_TAFEL_ZEILE("mark.werbung.tafel.zeile", Art.SATZ, "name", "text"),
+    WERBUNG_TAFEL_FUSS("mark.werbung.tafel.fuss", Art.SATZ, "preis"),
+
     /** {@code /mark verlauf} ohne eine einzige Buchung. */
     VERLAUF_LEER("mark.verlauf.leer", Art.SATZ),
 
@@ -420,6 +567,9 @@ enum MarkSatz implements Satz {
     VERLAUF_GRUND_RENNEN_START("mark.verlauf.grund.rennen-start", Art.WORT),
     VERLAUF_GRUND_RENNEN_PREIS("mark.verlauf.grund.rennen-preis", Art.WORT),
     VERLAUF_GRUND_RENNEN_ERSTATTET("mark.verlauf.grund.rennen-erstattet", Art.WORT),
+    VERLAUF_GRUND_RENNEN_WERTUNG("mark.verlauf.grund.rennen-wertung", Art.WORT),
+    VERLAUF_GRUND_RENNEN_WERTUNG_ERSTATTET("mark.verlauf.grund.rennen-wertung-erstattet",
+            Art.WORT),
 
     /** Das Wort fuer die Belohnung der Schnitzeljagd in Altfurt [06.12.2026]. */
     VERLAUF_GRUND_JAGD_BELOHNUNG("mark.verlauf.grund.jagd-belohnung", Art.WORT),
@@ -451,6 +601,53 @@ enum MarkSatz implements Satz {
     VERLAUF_GRUND_HANDEL_GEBUEHR("mark.verlauf.grund.handel-gebuehr", Art.WORT),
     VERLAUF_GRUND_HANDEL_ERSTATTET("mark.verlauf.grund.handel-erstattet", Art.WORT),
     VERLAUF_GRUND_HANDEL_ZURUECK("mark.verlauf.grund.handel-zurueck", Art.WORT),
+    VERLAUF_GRUND_GRUNDSTEUER("mark.verlauf.grund.grundsteuer", Art.WORT),
+    VERLAUF_GRUND_STADTKASSE_GRUNDSTEUER("mark.verlauf.grund.stadtkasse-grundsteuer",
+            Art.WORT),
+    VERLAUF_GRUND_REISEKOSTEN("mark.verlauf.grund.reisekosten", Art.WORT),
+    VERLAUF_GRUND_REISEKOSTEN_ERSTATTET("mark.verlauf.grund.reisekosten-erstattet",
+            Art.WORT),
+    VERLAUF_GRUND_HEIMATPLATZ("mark.verlauf.grund.heimatplatz", Art.WORT),
+    VERLAUF_GRUND_WARPPLATZ("mark.verlauf.grund.warpplatz", Art.WORT),
+    VERLAUF_GRUND_FREISTADT_AUSBAU("mark.verlauf.grund.freistadt-ausbau", Art.WORT),
+    VERLAUF_GRUND_SPENDE("mark.verlauf.grund.spende", Art.WORT),
+    VERLAUF_GRUND_SPENDE_ERSTATTET("mark.verlauf.grund.spende-erstattet", Art.WORT),
+    VERLAUF_GRUND_SCHMIED_REPARATUR("mark.verlauf.grund.schmied-reparatur", Art.WORT),
+    VERLAUF_GRUND_SCHMIED_ZAEHLER("mark.verlauf.grund.schmied-zaehler", Art.WORT),
+    VERLAUF_GRUND_SCHMIED_MUSTER("mark.verlauf.grund.schmied-muster", Art.WORT),
+    VERLAUF_GRUND_SCHMIED_ZIER("mark.verlauf.grund.schmied-zier", Art.WORT),
+    VERLAUF_GRUND_SCHMIED_GRAVUR("mark.verlauf.grund.schmied-gravur", Art.WORT),
+    VERLAUF_GRUND_BANKFACH_MIETE("mark.verlauf.grund.bankfach-miete", Art.WORT),
+    VERLAUF_GRUND_WERBUNG("mark.verlauf.grund.werbung", Art.WORT),
+    VERLAUF_GRUND_UMBENENNUNG("mark.verlauf.grund.umbenennung", Art.WORT),
+    VERLAUF_GRUND_BERUFSSTUFE("mark.verlauf.grund.berufsstufe", Art.WORT),
+    VERLAUF_GRUND_WERKZEUG_KAUF("mark.verlauf.grund.werkzeug-kauf", Art.WORT),
+    VERLAUF_GRUND_WERKZEUG_ERSATZ("mark.verlauf.grund.werkzeug-ersatz", Art.WORT),
+    VERLAUF_GRUND_WAPPEN("mark.verlauf.grund.wappen", Art.WORT),
+    VERLAUF_GRUND_AUFTRAG_HINTERLEGT("mark.verlauf.grund.auftrag-hinterlegt", Art.WORT),
+    VERLAUF_GRUND_AUFTRAG_BELOHNUNG("mark.verlauf.grund.auftrag-belohnung", Art.WORT),
+    VERLAUF_GRUND_AUFTRAG_ERSTATTET("mark.verlauf.grund.auftrag-erstattet", Art.WORT),
+    VERLAUF_GRUND_AUFTRAG_GEBUEHR("mark.verlauf.grund.auftrag-gebuehr", Art.WORT),
+    VERLAUF_GRUND_TREUHAND_EINGANG("mark.verlauf.grund.treuhand-eingang", Art.WORT),
+    VERLAUF_GRUND_TREUHAND_AUSGANG("mark.verlauf.grund.treuhand-ausgang", Art.WORT),
+    // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+    VERLAUF_GRUND_HAUS_MIETE("mark.verlauf.grund.haus-miete", Art.WORT),
+    VERLAUF_GRUND_HAUS_KAUTION("mark.verlauf.grund.haus-kaution", Art.WORT),
+    VERLAUF_GRUND_HAUS_KAUTION_ZURUECK("mark.verlauf.grund.haus-kaution-zurueck", Art.WORT),
+    /** Beim Beitritt: beim Kaemmerer wartet Ware (Bereich BANKFACH) [B14]. */
+    BANKFACH_KAEMMERER_BEITRITT("mark.bankfach.kaemmerer-beitritt", Art.SATZ),
+    // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+    VERLAUF_GRUND_PFERD_KAUF("mark.verlauf.grund.pferd-kauf", Art.WORT),
+    VERLAUF_GRUND_PFERD_STUFE("mark.verlauf.grund.pferd-stufe", Art.WORT),
+    VERLAUF_GRUND_PFERD_RUESTUNG("mark.verlauf.grund.pferd-ruestung", Art.WORT),
+    VERLAUF_GRUND_PFERD_NAME("mark.verlauf.grund.pferd-name", Art.WORT),
+    VERLAUF_GRUND_PFERD_RUFEN("mark.verlauf.grund.pferd-rufen", Art.WORT),
+    VERLAUF_GRUND_PFERD_TIERARZT("mark.verlauf.grund.pferd-tierarzt", Art.WORT),
+    // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+    VERLAUF_GRUND_GEDENKEN("mark.verlauf.grund.gedenken", Art.WORT),
+    VERLAUF_GRUND_GEDENKEN_ERSTATTET("mark.verlauf.grund.gedenken-erstattet", Art.WORT),
+    // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+    // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
     /**
      * Die Tafel des Muenzhauses - der Kopf von {@code /mark muenzhaus} [Teil G].

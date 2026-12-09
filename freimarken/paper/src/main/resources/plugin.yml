@@ -106,6 +106,32 @@ permissions:
   freimarken.jagd.verwalten:
     description: Alle Stationen der Schnitzeljagd auflisten, neu ziehen und einen Lauf zuruecksetzen
     default: op
+  # Die Bundesprojekte [07.12.2026, B2]: Spenden fuer JEDEN. Anlegen, schliessen (mit voller
+  # Rueckzahlung) und als gebaut markieren nur Betreiber/op [Nutzer 07.12.2026].
+  freimarken.spenden:
+    description: Mark fuer Bundesprojekte spenden und den Stand ansehen
+    default: true
+  freimarken.schmied:
+    description: Beim Schmied in Altfurt reparieren und den Zu-teuer-Zaehler zuruecksetzen
+    default: true
+  # Spezialwerkzeuge von Hand geben oder ersetzen, OHNE Geld [08.12.2026, F5]:
+  # /freimarken werkzeug geben|ersetzen - der Weg nach einem ungewissen Kauf. Nur Team.
+  freimarken.werkzeug.verwalten:
+    description: Spezialwerkzeuge ohne Geld geben oder ersetzen (Team)
+    default: op
+  # Bankfaecher im Muenzhaus mieten, zahlen und kuendigen [07.12.2026, C3]. Fuer JEDEN.
+  freimarken.bankfach:
+    description: Bankfaecher im Muenzhaus mieten, die offene Miete zahlen und kuendigen
+    default: true
+  freimarken.werbung:
+    description: Marktwerbung buchen - Hervorhebung in /markt und Zeile am Aushang im Kontor
+    default: true
+  freimarken.werbung.verwalten:
+    description: Anstoessige Aushangzeilen der Marktwerbung entfernen (ohne Erstattung)
+    default: op
+  freimarken.bundesprojekt.verwalten:
+    description: Bundesprojekte anlegen, beschreiben, schliessen (mit Rueckzahlung) und als gebaut markieren
+    default: op
   # Die Rennen in Altfurt (/rennen) [05.12.2026]: Zeitfahren, Bestzeiten und die Anmeldung zum
   # Bootsrennen fuer JEDEN. Das Zuruecksetzen ist ein eigenes Recht - danach zahlt das erste
   # Ziel erneut.
@@ -124,6 +150,11 @@ permissions:
   # jeder Zweig betrifft nur den, der tippt.
   freimarken.weg:
     description: Sich die Spur zu einem Portal oder Ort in Altfurt zeigen lassen
+    default: true
+  # Die eigene Grundsteuer (/steuer) [07.12.2026]: Stand und zahlen - fuer JEDEN, denn jeder
+  # Zweig betrifft nur den, der tippt, und seine eigenen Freistaedte.
+  freimarken.steuer:
+    description: Die eigene Grundsteuer ansehen und die eigene Schuld und die eigener Staedte begleichen
     default: true
   # Den eigenen Rang nachsehen: /rang und /rang leiter [20.11.2026]. Fuer JEDEN -
   # darum default true. Ohne diese Anmeldung antwortet Bukkit mit der Vorgabe OP, und
@@ -150,6 +181,9 @@ permissions:
   freimarken.beruf:
     description: Waehlt einen Beruf und sieht die Lohnsaetze - jeder
     default: true
+  freimarken.beruf.stufe:
+    description: Sieht und kauft Berufsstufen (Meisterbuch, /beruf stufe) - jeder
+    default: true
   freimarken.beruf.spezialisierung:
     # Ein RECHT und keine Rangzahl: Raenge sind auf diesem Server Rechte, und eine
     # Rangzahl hier waere eine zweite Quelle fuer dieselbe Frage. Wer den Rang Buerger
@@ -162,12 +196,20 @@ permissions:
   freimarken.reisen:
     description: Darf mit /warp zwischen den Welten reisen
     default: true
+  freimarken.zuhause:
+    description: Darf mit /zuhause Heimatpunkte setzen, kaufen und anreisen
+    default: true
   freimarken.zurueck:
     description: Darf mit /zurueck zum letzten Ort
     default: true
   freimarken.tpa:
     description: Darf mit /tpa einen Spieler fragen und Anfragen annehmen
     default: true
+  freimarken.reisekosten.frei:
+    # Reist ohne Reisekosten (/tpa, /tpahere, /zurueck, /warp). Fuer Betreiber - darum
+    # sieht ein Spieltest mit Operatorrechten keine Kosten.
+    description: Reist ohne Reisekosten
+    default: op
   freimarken.sofort:
     # Ueberspringt die drei Sekunden Wartezeit vor jedem Teleport. Fuer Betreiber und
     # ihre Werkzeuge: /freimarken parzelle soll nicht abbrechen, weil man sich dabei dreht.
@@ -493,10 +535,51 @@ permissions:
     # an. Ein Operator im Spiel kann sich so keinen Gutschein ausstellen.
     description: Darf bezahlte Shop-Bestellungen freischalten - nur von der Konsole
     default: op
-  # FUENF Obergrenzen kommen ueber ein Recht mit Zahl: freimarken.parzellen.8 erlaubt
+  # Beim Wappenmeister ein Wappen entwerfen, eintragen und Banner holen [09.12.2026, A6].
+  # Fuer JEDEN - der Entwurf ist frei, bezahlt wird in Goldmark.
+  freimarken.wappen:
+    description: Beim Wappenmeister ein Wappen entwerfen und eintragen
+    default: true
+  # Am Kontorschreiber Auftraege einstellen, beliefern und zurueckziehen [09.12.2026, A9].
+  # Fuer JEDEN - die Belohnung liegt in der Treuhand, die Gebuehr geht an den Bund.
+  freimarken.auftrag:
+    description: Am Auftragsbrett Auftraege einstellen, beliefern und zurueckziehen
+    default: true
+  # Streit um Dienstauftraege entscheiden: /auftrag streitfaelle und entscheiden [09.12.2026,
+  # A13]. Nur das Team - die Belohnung aus der Treuhand geht dabei an Nehmer und Geber.
+  freimarken.auftrag.schlichten:
+    description: Streit um Dienstauftraege ansehen und entscheiden (/auftrag)
+    default: op
+  # BAHN-A: neue Rechte direkt UEBER dieser Zeile
+  # Haeuser in Altfurt mieten, zahlen, Gaeste, kuendigen [08.12.2026, B2]. Fuer JEDEN.
+  freimarken.haus:
+    description: Haeuser in Altfurt mieten, die Miete zahlen, Gaeste einladen und kuendigen
+    default: true
+  # Ein Haus sofort raeumen (Kaution verfaellt, offene Miete wird Hausschuld). Nur das Team.
+  freimarken.haus.raeumen:
+    description: Ein vermietetes Haus auf Anordnung des Teams raeumen
+    default: op
+  # BAHN-B: neue Rechte direkt UEBER dieser Zeile
+  # Der Stallmeister [C5]: das eigene Pferd kaufen und aufwerten.
+  freimarken.pferd:
+    description: Beim Stallmeister ein eigenes Pferd kaufen, aufwerten und ruesten
+    default: true
+  # /mitglied [C12]: der eigene Mitgliedsstand, Abzeichen und Tafel an/aus.
+  freimarken.mitglied:
+    description: Den eigenen Mitgliedsstand sehen, Abzeichen und Stiftertafel an- und abschalten
+    default: true
+  # BAHN-C: neue Rechte direkt UEBER dieser Zeile
+  # Die Gedenktafeln [D12]: Antraege beim Spendenverwalter freigeben, ablehnen, entfernen.
+  freimarken.gedenken.verwalten:
+    description: Gedenktafel-Antraege am Spendenverwalter freigeben, ablehnen und entfernen
+    default: op
+  # BAHN-D: neue Rechte direkt UEBER dieser Zeile
+  # BAHN-E: neue Rechte direkt UEBER dieser Zeile
+  # SIEBEN Obergrenzen kommen ueber ein Recht mit Zahl: freimarken.parzellen.8 erlaubt
   # acht Parzellen, freimarken.gruppe.4 vier Felder je zusammengelegter Gruppe,
   # freimarken.inseln.2 zwei Meerinseln, freimarken.wolken.2 zwei Wolkeninseln,
-  # freimarken.freistaedte.2 zwei Freistaedte. Die Vorsilben heissen nach der SACHE und
+  # freimarken.freistaedte.2 zwei Freistaedte, freimarken.heimatpunkte.3 drei und
+  # freimarken.warps.2 zwei KAUFBARE Plaetze (Maximum der Kaeufe). Die Vorsilben heissen nach der SACHE und
   # nicht nach dem Befehl - darum inseln neben /werder und wolken neben /wolke. Die
   # hoechste Zahl gewinnt, der Wert aus der config.yml ist die Untergrenze. Hier steht
   # kein Eintrag dafuer, weil die Zahl frei waehlbar ist - eingetragen wird sie in der
@@ -504,5 +587,6 @@ permissions:
   #
   # Je Grenze gibt es dazu einen ZUSCHLAG fuer eine Mitgliedschaft:
   # freimarken.extra.parzellen.<n>, .extra.gruppe.<n>, .extra.inseln.<n>,
-  # .extra.wolken.<n>, .extra.freistaedte.<n>. Er kommt auf den Rang und ersetzt ihn
+  # .extra.wolken.<n>, .extra.freistaedte.<n>, .extra.heimatpunkte.<n>,
+  # .extra.warps.<n>. Er kommt auf den Rang und ersetzt ihn
   # nicht.

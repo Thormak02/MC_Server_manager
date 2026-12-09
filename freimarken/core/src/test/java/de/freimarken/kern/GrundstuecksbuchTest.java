@@ -589,9 +589,9 @@ class GrundstuecksbuchTest {
     }
 
     @Test
-    @DisplayName("Eine ABGERUNDETE Gebuehr von null erzeugt KEINE Buchungszeile")
+    @DisplayName("Eine Gebuehr von null (Preis 0, zu verschenken) erzeugt KEINE Buchungszeile")
     void abgerundeteNullOhneZeile() {
-        // Bei 5 Prozent auf 19 Mark ist die Gebuehr abgerundet 0 - und eine Zeile ueber
+        // Seit 08.12.2026 wird aufgerundet [E2]; 0 bleibt nur auf 0 Mark - und eine Zeile ueber
         // 0 Mark waere eine Zeile ohne Geldbewegung. Geprueft wird die ZAHL der Zeilen
         // und nicht die Summe: Eine Summe von 0 kaeme auch bei einer Zeile heraus.
         Grundstuecksbuch mitGebuehr = new Grundstuecksbuch(Feldgrenze.freistaedte(),
@@ -599,7 +599,7 @@ class GrundstuecksbuchTest {
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE
                         .mitFreistaedten(Freistadtwerte.VORGABE
                                 .mitVerkaufsgebuehr(5))), new Speicherzug());
-        annasAngebot(19L);
+        annasAngebot(0L);
 
         Grundstuecksbuch.Entscheid kauf = mitGebuehr.kaufe(WELT, bert, ecke(0, 0).x(),
                 ecke(0, 0).z());
@@ -682,5 +682,56 @@ class GrundstuecksbuchTest {
         assertEquals(KEIN_GRUNDSTUECK,
                 ohneStadt.kaufe(WELT, bert, ecke(0, 0).x(), ecke(0, 0).z()).bescheid());
         assertEquals(anna, ablage.angebote(WELT).getFirst().eigentuemer());
+    }
+
+    @Test
+    @DisplayName("Grundsteuer: Mit Steuerschuld kein Grundstueckskauf - kein Geld, kein Wechsel")
+    void steuerschuldSperrtDenKauf() {
+        Grundstueck angebot = annasAngebot(7_500L);
+        buch.gibSteuersperre(GesperrteSteuer.spieler(bert));
+
+        Grundstuecksbuch.Entscheid entscheid = buch.kaufe(WELT, bert, ecke(0, 0).x(),
+                ecke(0, 0).z());
+
+        assertEquals(Grundstuecksbuch.Bescheid.STEUERSCHULD, entscheid.bescheid());
+        assertEquals(10_000_000L, kasse.guthaben(bert), "nichts abgebucht");
+        assertEquals(anna, buch.angebote(WELT).get(0).eigentuemer(), "kein Besitzwechsel");
+        assertEquals(angebot.id(), buch.angebote(WELT).get(0).id());
+    }
+
+    @Test
+    @DisplayName("Grundsteuer: Stadtschuld sperrt auch den KAUF eines alten Angebots des Stadtbesitzers")
+    void stadtschuldSperrtAltesAngebot() {
+        Grundstueck angebot = annasAngebot(7_500L);
+        buch.gibSteuersperre(GesperrteSteuer.stadt(annastadt));
+
+        Grundstuecksbuch.Entscheid entscheid = buch.kaufe(WELT, bert, ecke(0, 0).x(),
+                ecke(0, 0).z());
+
+        assertEquals(Grundstuecksbuch.Bescheid.STADT_GESPERRT, entscheid.bescheid());
+        assertEquals(10_000_000L, kasse.guthaben(bert), "nichts abgebucht");
+        assertEquals(anna, buch.angebote(WELT).get(0).eigentuemer(), "kein Besitzwechsel");
+        assertEquals(angebot.id(), buch.angebote(WELT).get(0).id());
+        buch.gibSteuersperre(Steuersperre.NIE);
+        assertEquals(Grundstuecksbuch.Bescheid.GEKAUFT, buch.kaufe(WELT, bert, ecke(0, 0).x(),
+                ecke(0, 0).z()).bescheid(), "ohne Schuld kaufbar");
+    }
+
+    @Test
+    @DisplayName("Grundsteuer: Stadtschuld sperrt das Anbieten des Stadtbesitzers, nicht das Zuruecknehmen")
+    void stadtschuldSperrtDasAnbieten() {
+        buch.schneideZu(WELT, anna, ecke(0, 0), ecke(1, 1));
+        int x = ecke(0, 0).x();
+        int z = ecke(0, 0).z();
+        buch.biete(WELT, anna, x, z, 7_500L);
+        buch.gibSteuersperre(GesperrteSteuer.stadt(annastadt));
+
+        assertEquals(Grundstuecksbuch.Bescheid.STADT_STEUERSCHULD,
+                buch.biete(WELT, anna, x, z, 9_000L).bescheid());
+        assertEquals(7_500L, buch.angebote(WELT).get(0).angebotspreis(), "Preis unveraendert");
+        assertEquals(Grundstuecksbuch.Bescheid.ANGEBOTEN,
+                buch.biete(WELT, anna, x, z, Grundstueck.KEIN_ANGEBOT).bescheid(),
+                "zuruecknehmen geht weiter");
+        assertTrue(buch.angebote(WELT).isEmpty());
     }
 }

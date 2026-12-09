@@ -91,7 +91,7 @@ final class Marktliste {
      */
     private static long deckel(ConfigurationSection wurzel, List<String> klagen,
                                List<String> bericht) {
-        long gelesen = Wirtschaftsliste.betrag(wurzel, Marktwerte.PFAD_TAGESDECKEL,
+        long gelesen = Wirtschaftsliste.deckelbetrag(wurzel, Marktwerte.PFAD_TAGESDECKEL,
                 "markt-tagesdeckel", Marktwerte.VORGABE_TAGESDECKEL,
                 Marktwerte.HOECHSTER_TAGESDECKEL, "Mark", klagen, bericht);
         if (!Marktwerte.brauchbarerDeckel(gelesen)) {

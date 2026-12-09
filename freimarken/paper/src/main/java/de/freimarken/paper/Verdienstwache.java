@@ -123,7 +123,17 @@ final class Verdienstwache implements Listener {
     private final Taktquelle taktquelle;
 
     private final Verdienstbuch buch;
+    /**
+     * Der Stufenzuschlag je gehaltenem Beruf [08.12.2026, E2, J1] - gesetzt vom Plugin,
+     * ohne ihn (Proben) gibt es keinen. Ein Wurf heisst: kein Zuschlag, Lohn wie ohne Stufe.
+     */
+    private volatile java.util.function.BiFunction<UUID, Set<String>,
+            java.util.Map<String, Integer>> stufen = (wer, berufe) -> java.util.Map.of();
+    /** Der Kettenanteil [J3] - gesetzt vom Plugin, ohne ihn (Proben) immer 100. */
+    private volatile java.util.function.ToIntFunction<UUID> kette = wer -> 100;
     private final Blockmarken marken;
+    /** Im Haus kein Lohn [B10] - die Frage stellt der Hausschutz; ohne ihn nie. */
+    private volatile java.util.function.Predicate<org.bukkit.Location> imHaus = ort -> false;
     private final Berufsablage berufe;
 
     /**
@@ -257,6 +267,9 @@ final class Verdienstwache implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void beimAbbauen(BlockBreakEvent ereignis) {
         Block block = ereignis.getBlock();
+        if (imHaus.test(block.getLocation())) {
+            return;
+        }
         String name = namenVon(block.getType());
         boolean ernte = werte().loehne().materialien(Taetigkeit.ERNTEN).contains(name);
         if (ernte && !istReif(block)) {
@@ -312,9 +325,10 @@ final class Verdienstwache implements Listener {
         if (toeter == null) {
             return;
         }
-        if (!werte().zahltAusGrund(grundVon(gefallen))) {
+        if (!zahltWesen(werte(), gefallen)) {
             // Gezuechtet, gespawnt, aus einem Ei gerufen: Das Wesen ist schon bezahlt oder
-            // es ist aus einer Maschine. Dieselbe Rolle wie die Blockmarke.
+            // es ist aus einer Maschine. Dieselbe Rolle wie die Blockmarke. Dazu jedes
+            // Haustier (zahm, benannt, angeleint) - siehe zahltWesen.
             return;
         }
         verdiene(toeter, null, Taetigkeit.TOETEN, namenVon(gefallen.getType()), 1);
@@ -361,6 +375,11 @@ final class Verdienstwache implements Listener {
             protokoll.log(Level.SEVERE, "Abrechnen beim Abgang von "
                     + ereignis.getPlayer().getName() + " fehlgeschlagen", fehler);
         }
+    }
+
+    /** Die Hausfrage hereingeben [B10]: im Haus zahlt Abbauen nichts. */
+    void gibHausfrage(java.util.function.Predicate<org.bukkit.Location> frage) {
+        imHaus = frage == null ? ort -> false : frage;
     }
 
     /**
@@ -413,13 +432,14 @@ final class Verdienstwache implements Listener {
         if (gehalten.isEmpty()) {
             return;
         }
+        java.util.Map<String, Integer> zuschlag = zuschlaege(kennung, gehalten);
         for (int mal = 0; mal < wiederholt; mal++) {
             // DER INSELBONUS, und er haengt an DIESEM Vergleich [Schritt 10]: Die Welt
             // steht schon oben als Schluessel da, weil die Weissliste sie braucht. Ein
             // zweites Lesen waere ein zweiter Ort, an dem die Umwandlung schiefgehen
             // kann - genau der Fehler vom 09.11.2026.
             buch.verdiene(kennung, gehalten, taetigkeit, name,
-                    inselschluessel.equals(welt));
+                    inselschluessel.equals(welt), zuschlag, kettenanteil(kennung));
         }
         zeige(wer, kennung);
     }
@@ -446,7 +466,7 @@ final class Verdienstwache implements Listener {
      * Liste steht - und wer {@code fire} dort eintraegt, bekommt vom Leser eine Klage,
      * sobald er es als Wesensart verwechselt, und sonst einen Satz, der nie greift.
      */
-    private static boolean istReif(Block block) {
+    static boolean istReif(Block block) {
         BlockData daten = block.getBlockData();
         if (daten instanceof CaveVinesPlant ranke) {
             return ranke.hasBerries();
@@ -463,9 +483,57 @@ final class Verdienstwache implements Listener {
      * <p>Ein {@code null} heisst "kein Lohn", und das ist die sichere Richtung: Wer den
      * Grund nicht kennt, kann nicht wissen, ob das Wesen schon bezahlt wurde.
      */
-    private static String grundVon(LivingEntity wesen) {
+    static String grundVon(LivingEntity wesen) {
         CreatureSpawnEvent.SpawnReason grund = wesen.getEntitySpawnReason();
         return grund == null ? null : grund.name().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Ob dieses Wesen beim Erlegen ueberhaupt zahlen KANN - die EINE Stelle fuer Lohn,
+     * Faehrte und Saubere Beute [J4]: natuerlich entstanden UND kein Haustier.
+     *
+     * <p>Haustier heisst: gezaehmt, benannt oder angeleint. Ein wild entstandenes und dann
+     * gezaehmtes Pferd traegt weiter den Grund {@code natural} - ohne diese Frage fuehrte
+     * die Faehrte einen Jaeger durch Waende zum Pferd eines anderen Spielers, und das Toeten
+     * zahlte obendrein.
+     */
+    static boolean zahltWesen(de.freimarken.kern.Verdienstwerte v, LivingEntity wesen) {
+        return v.zahltAusGrund(grundVon(wesen)) && !istHaustier(wesen);
+    }
+
+    /** Gezaehmt, benannt oder angeleint. */
+    static boolean istHaustier(LivingEntity wesen) {
+        return (wesen instanceof org.bukkit.entity.Tameable zahm && zahm.isTamed())
+                || wesen.customName() != null || wesen.isLeashed();
+    }
+
+    /** Setzt die Frage nach dem Stufenzuschlag [J1] - einmal beim Start. */
+    void setzeStufen(java.util.function.BiFunction<UUID, Set<String>,
+            java.util.Map<String, Integer>> frage) {
+        this.stufen = frage == null ? (wer, berufe) -> java.util.Map.of() : frage;
+    }
+
+    /**
+     * Setzt die Frage nach dem Kettenanteil [J3] - einmal beim Start ({@link Kettenabbau}
+     * traegt ihn, solange er einen Zusatzblock bricht). Ohne Frage: 100.
+     */
+    void setzeKettenanteil(java.util.function.ToIntFunction<UUID> frage) {
+        this.kette = frage == null ? wer -> 100 : frage;
+    }
+
+    /** Der Kettenanteil in Prozent - 100 ausserhalb einer Kette. */
+    private int kettenanteil(UUID wer) {
+        int p = kette.applyAsInt(wer);
+        return Math.max(0, Math.min(100, p));
+    }
+
+    /** Der Stufenzuschlag - ein Ausfall der Ablage heisst: kein Zuschlag, wie bei den Berufen. */
+    private java.util.Map<String, Integer> zuschlaege(UUID wer, Set<String> gehalten) {
+        try {
+            return stufen.apply(wer, gehalten);
+        } catch (RuntimeException fehler) {
+            return java.util.Map.of();
+        }
     }
 
     /**
@@ -523,7 +591,7 @@ final class Verdienstwache implements Listener {
     }
 
     /** Der Name, wie er in der Lohnliste steht - kleingeschrieben. */
-    private static String namenVon(Enum<?> art) {
+    static String namenVon(Enum<?> art) {
         return art.name().toLowerCase(Locale.ROOT);
     }
 

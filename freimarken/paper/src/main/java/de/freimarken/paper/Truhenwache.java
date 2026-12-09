@@ -490,7 +490,7 @@ final class Truhenwache implements Listener {
                 // Materialnamen wie die Ware (Bogen, Pfeil), und ohne Klick sperrt hier
                 // niemand - der Leihbogen kaeme als markiertes Stueck in die Truhe.
                 if (stapel == null || !stapel.getType().name().equals(material)
-                        || Leihgaben.istLeihgabe(stapel)) {
+                        || Leihgaben.istLeihgabe(stapel) || Werkzeugschutz.ist(stapel)) {
                     continue;
                 }
                 merke(stapel);
@@ -579,7 +579,7 @@ final class Truhenwache implements Listener {
                 for (ItemStack stapel : woraus.getContents()) {
                     // Nie aus einer Leihgabe - sonst kaemen markierte Kopien heraus.
                     if (stapel != null && stapel.getType().name().equals(material)
-                            && !Leihgaben.istLeihgabe(stapel)) {
+                            && !Leihgaben.istLeihgabe(stapel) && !Werkzeugschutz.ist(stapel)) {
                         ItemStack eines = stapel.clone();
                         eines.setAmount(1);
                         return eines;

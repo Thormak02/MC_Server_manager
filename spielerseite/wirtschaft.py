@@ -31,19 +31,20 @@ SQL_WARENPREISE = ("SELECT tag, ware, hundertstel FROM wirtschaft_preis "
 
 PREISTAGE = 7
 
-# Die Schlüssel sind die von Wirtschaftsgruppe.java, ohne die drei, die nie im Bericht stehen
-# (test_kalender hält beide zusammen).
+# Die Schlüssel sind die von Wirtschaftsgruppe.java, ohne die vier, die nie im Bericht stehen
+# (umlauf, stadtkassen, goldmark, treuhand; test_kalender hält beide zusammen).
 GRUPPEN = {
     "arbeit": "Berufe",
     "bonus": "Tagesbonus, Fundstücke und Rennen",
     "bundesmarkt": "Verkauf an den Bundesmarkt",
-    "handel": "Einkauf beim Bund und Gebühren",
+    "handel": "Einkauf beim Bund, Stall und Gebühren",
     "boden": "Parzellen, Städte und Inseln",
     "kaution": "Kautionen für Läden",
     "laeden": "Lizenzen und Miete für Läden",
     "lotterie": "Lotterie",
     "wettbewerb": "Angelwettbewerb und Bootsrennen",
     "termine": "Preise bei Terminen",
+    "spenden": "Spenden für Bundesprojekte und Gedenktafeln",
     "wechsel": "Wechselstube",
     "bund": "Vom Betreiber gebucht",
     "anfang": "Startguthaben",

@@ -19,6 +19,13 @@ public enum Wirtschaftsgruppe {
     KAUTION("kaution"),
     LAEDEN("laeden"),
     LOTTERIE("lotterie"),
+
+    /**
+     * Spenden fuer Bundesprojekte und ihre Erstattung [07.12.2026, B2]. Verdeckt niemanden: Die
+     * Tafel der Spendenhalle nennt Stand und groesste Spender ohnehin.
+     */
+    SPENDEN("spenden"),
+
     WETTBEWERB("wettbewerb"),
     TERMINE("termine"),
     WECHSEL("wechsel"),
@@ -39,7 +46,20 @@ public enum Wirtschaftsgruppe {
     STADTKASSEN("stadtkassen"),
 
     /** Was nur im Goldbuch steht - nie im Bericht. */
-    GOLDMARK("goldmark");
+    GOLDMARK("goldmark"),
+
+    /**
+     * Was nur auf dem Treuhandkonto steht - nie im Bericht [09.12.2026, A8]. Die Gegenzeile
+     * beim Spieler (hinterlegt, Belohnung, erstattet) ist {@link #UMLAUF}.
+     */
+    TREUHAND("treuhand"),
+
+    // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+    // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+    // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+    // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+    // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+    ;
 
     private final String schluessel;
 
@@ -60,8 +80,15 @@ public enum Wirtschaftsgruppe {
     public boolean schuetzt() {
         return switch (this) {
             case ARBEIT, BUNDESMARKT, HANDEL, LOTTERIE, WECHSEL -> true;
-            case BONUS, BODEN, KAUTION, LAEDEN, WETTBEWERB, TERMINE, BUND, ANFANG, SONSTIGES,
-                     UMLAUF, STADTKASSEN, GOLDMARK -> false;
+            case BONUS, BODEN, KAUTION, LAEDEN, SPENDEN, WETTBEWERB, TERMINE, BUND, ANFANG,
+                     SONSTIGES, UMLAUF, STADTKASSEN, GOLDMARK -> false;
+            // je Bahn EIGENE case-Zeilen, nie an eine bestehende Liste anhaengen
+            case TREUHAND -> false;
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
         };
     }
 }

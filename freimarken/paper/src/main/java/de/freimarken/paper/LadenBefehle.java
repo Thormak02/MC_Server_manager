@@ -111,6 +111,39 @@ final class LadenBefehle {
         this.dauerTage = dauerTage;
     }
 
+    /** Der Ablauf fuers Umbenennen [J7] - ohne ihn sagt /laden name "gestoert". */
+    private Umbenennbefehl umbenennen;
+
+    /** Das Umbenennen hereingeben - einmal beim Start. */
+    LadenBefehle mitUmbenennung(Umbenennbefehl ablauf) {
+        this.umbenennen = ablauf;
+        return this;
+    }
+
+    /** /laden name NAME [bestaetigen] - der EIGENE Laden (ein Laden je Spieler). */
+    private int benenne(CommandContext<CommandSourceStack> zusammenhang, String roh,
+                        boolean bestaetigt) {
+        if (!(zusammenhang.getSource().getExecutor() instanceof org.bukkit.entity.Player
+                spieler)) {
+            return 0;
+        }
+        if (umbenennen == null) {
+            return 0;
+        }
+        de.freimarken.kern.Mietvertrag vertrag = mietbuch.vertragVon(spieler.getUniqueId());
+        if (vertrag == null) {
+            umbenennen.keinBesitz(spieler);
+            return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+        }
+        umbenennen.fuehreAus(spieler, new de.freimarken.kern.Umbenennung.Ziel(
+                        de.freimarken.kern.Umbenennung.Was.LADEN, vertrag.einheit(),
+                        vertrag.mieter(), vertrag.name()),
+                roh == null ? "" : roh, bestaetigt, "/" + ARGUMENT + " name", n -> false,
+                (alt, neu) -> mietbuch.umbenenne(vertrag.einheit(), vertrag.mieter(), alt,
+                        neu), null);
+        return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+    }
+
     LiteralCommandNode<CommandSourceStack> laden() {
         return Commands.literal(ARGUMENT)
                 .requires(quelle -> quelle.getSender().hasPermission(RECHT))
@@ -126,6 +159,16 @@ final class LadenBefehle {
                                     return bauer.buildFuture();
                                 })
                                 .executes(this::miete)))
+                .then(Commands.literal("name")
+                        .requires(quelle -> quelle.getSender().hasPermission(RECHT_MIETEN))
+                        .executes(z -> benenne(z, null, false))
+                        .then(Commands.argument("neuer", StringArgumentType.word())
+                                .executes(z -> benenne(z,
+                                        StringArgumentType.getString(z, "neuer"), false))
+                                .then(Commands.literal("bestaetigen")
+                                        .executes(z -> benenne(z,
+                                                StringArgumentType.getString(z, "neuer"),
+                                                true)))))
                 .then(Commands.literal("verlaengern")
                         .requires(quelle -> quelle.getSender().hasPermission(RECHT_MIETEN))
                         .executes(this::verlaengere))
@@ -153,7 +196,8 @@ final class LadenBefehle {
         }
         // Die Standzeile wird MITGEGEBEN und nicht angehaengt: So steht das ganze Bild in
         // einer Naht, und eine Probe sieht die Reihenfolge, die der Spieler sieht.
-        sende(spieler, Ladentext.listeZeilen(sprache, verzeichnis, standZeile(spieler)));
+        sende(spieler, Ladentext.listeZeilen(sprache, verzeichnis, standZeile(spieler),
+                mietbuch.werte()));
         // Das Abholfach DANACH und nur, wenn etwas darin liegt [Teil C]. Nicht in
         // listeZeilen hinein: Jene Naht zeigt die Markthalle, und ein Fach kann voll
         // sein, ohne dass der Spieler je einen Laden hatte - ein Betreiber kann ihm etwas

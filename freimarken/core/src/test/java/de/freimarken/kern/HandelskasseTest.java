@@ -152,12 +152,14 @@ class HandelskasseTest {
     }
 
     @Test
-    @DisplayName("Wo die Gebuehr auf null rundet, steht keine Zeile")
+    @DisplayName("Kleine Gebuehr wird aufgerundet: 9 Mark kosten 1 Mark, eine eigene Zeile [E2]")
     void kleineGebuehr() {
         handle(9L, 0L);
 
-        stand(991L, 1_009L);
-        assertEquals(Buchungsgrund.HANDEL_ERHALTEN, kasse.verlauf(BEN, 1).getFirst().grund());
+        stand(991L, 1_008L);
+        assertEquals(1L, kasse.verlauf(BEN, 5).stream()
+                .filter(z -> z.grund() == Buchungsgrund.HANDEL_GEBUEHR && z.betrag() == -1L)
+                .count());
     }
 
     @Test

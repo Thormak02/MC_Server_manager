@@ -20,6 +20,8 @@ enum RennSatz implements Satz {
     ART_PFERD("rennen.art.pferd", Art.WORT),
     ART_FLUG("rennen.art.flug", Art.WORT),
     ART_SCHIESSEN("rennen.art.schiessen", Art.WORT),
+    /** Eine Pferdezeit mit der Tempostufe des eigenen Pferdes [C10] - eingesetzt als zeit. */
+    ZEIT_STUFE("rennen.zeit-stufe", Art.WORT, "zeit", "stufe"),
 
     /** Die Namen der Leihgaben - auf dem Gegenstand selbst. */
     LEIHGABE_ELYTRA("rennen.leihgabe.elytra", Art.WORT),
@@ -97,6 +99,29 @@ enum RennSatz implements Satz {
     /** Wer einen Startbereich betritt, liest, wie man startet. */
     HINWEIS_START("rennen.start.hinweis", Art.SATZ, "titel", "name"),
 
+    // --- Training oder Wertungslauf [07.12.2026, B4] ------------------------------
+
+    /** Die Frage am Start - darunter die zwei Klicktexte. */
+    START_WAHL("rennen.start.wahl", Art.SATZ, "titel"),
+    /** Die zwei Klicktexte - der Befehl kommt aus dem Code. */
+    WAHL_TRAINING("rennen.start.wahl-training", Art.SATZ),
+    WAHL_WERTUNG("rennen.start.wahl-wertung", Art.SATZ, "betrag"),
+    /** Vor der Bereit-Zeile: welche Art von Lauf es ist. */
+    START_TRAINING("rennen.start.training", Art.SATZ),
+    START_WERTUNG("rennen.start.wertung", Art.SATZ, "betrag"),
+    /** Das Startgeld reicht nicht - nichts gebucht. */
+    START_ZU_WENIG("rennen.start.zu-wenig", Art.SATZ, "betrag"),
+    /** Die Kasse hat nicht geantwortet - der Lauf beginnt nicht. */
+    START_GESTOERT("rennen.start.gestoert", Art.SATZ),
+    /** Der Lauf konnte nach dem Abbuchen technisch nicht beginnen - Geld zurueck. */
+    START_ERSTATTET("rennen.start.erstattet", Art.SATZ, "betrag"),
+    /** Der Lauf konnte nicht beginnen, bezahlt war nichts (Training, gratis) [07.12.2026]. */
+    START_NICHT_BEGONNEN("rennen.start.nicht-begonnen", Art.SATZ),
+    /** Die Erstattung des Startgelds ist gescheitert - die Leitung steht im Protokoll. */
+    ERSTATTUNG_GESTOERT("rennen.start.erstattung-gestoert", Art.SATZ),
+    /** Der Server hat einen bezahlten Wertungslauf beendet (Bootsrennen, Abschalten). */
+    LAUF_ERSTATTET("rennen.start.lauf-erstattet", Art.SATZ, "betrag"),
+
     // --- Unterwegs: der Handbalken ---------------------------------------------
 
     HANDBALKEN_BEREIT("rennen.handbalken.bereit", Art.HANDBALKEN, "titel"),
@@ -135,6 +160,8 @@ enum RennSatz implements Satz {
 
     /** Die Klicktexte nach dem Ziel [06.12.2026] - der Befehl kommt aus dem Code. */
     RUECKWEG_NOCHMAL("rennen.rueckweg.nochmal", Art.SATZ),
+    /** [Nochmal] nach einem Wertungslauf - kostet erneut {betrag} [07.12.2026]. */
+    RUECKWEG_NOCHMAL_WERTUNG("rennen.rueckweg.nochmal-wertung", Art.SATZ, "betrag"),
     RUECKWEG_ZURUECK("rennen.rueckweg.zurueck", Art.SATZ),
     /** /rennen nochmal oder zurueck ohne frisch beendete Strecke. */
     RUECKWEG_KEINER("rennen.rueckweg.keiner", Art.SATZ),
@@ -149,6 +176,9 @@ enum RennSatz implements Satz {
     FREIGESCHALTET("rennen.freigeschaltet", Art.SATZ, "name", "posten"),
 
     ZIEL_GESTOERT("rennen.ziel.gestoert", Art.SATZ, "zeit"),
+
+    /** Im Ziel nach einem Trainingslauf - nicht eingetragen [07.12.2026, B4]. */
+    ZIEL_TRAINING("rennen.ziel.training", Art.SATZ),
 
     // --- Abgebrochen ----------------------------------------------------------------
 

@@ -329,7 +329,9 @@ class TeamlisteTest {
                 "freimarken.portal",
                 // Der Kalender: Leiten darf auch der Verwalter, auszahlen nur der
                 // Eventleiter.
-                "freimarken.termine.leiten", "freimarken.termine.preis");
+                "freimarken.termine.leiten", "freimarken.termine.preis",
+                // 08.12.2026: anstoessige Aushangzeilen entfernen - Moderator und Verwalter.
+                "freimarken.werbung.verwalten");
 
         assertEquals(List.of(),
                 Teamliste.unbekannteRechte(Teamwerte.VORGABE, angemeldet),

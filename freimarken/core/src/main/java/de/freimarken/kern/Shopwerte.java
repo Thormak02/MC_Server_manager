@@ -57,7 +57,8 @@ public record Shopwerte(int spielershopKauf, int spielershopVerkauf,
             "handel.marktgebuehr-bundshop-verkauf-prozent";
 
     /**
-     * 3 Prozent, wenn ein Kunde bei einem Spielershop kauft.
+     * 5 Prozent, wenn ein Kunde bei einem Spielershop kauft [Entscheidung des Nutzers
+     * 06.12.2026: Handelsgebuehr 5 Prozent, wie Plan 7.4].
      *
      * <p><b>Bis zum 26.11.2026 waren es 0</b>, mit der Begruendung "der Spielermarkt
      * soll zuerst laufen; die Ladenmiete ist ohnehin die staerkere Senke". Jene
@@ -66,18 +67,21 @@ public record Shopwerte(int spielershopKauf, int spielershopVerkauf,
      * 22.361 Mark je Spieler und Tag. Sie ist die EINZIGE automatische
      * wiederkehrende Senke des Servers.
      *
-     * <p>Drei Prozent und nicht fuenf (Plan 7.4 sieht fuenf vor): Die Gebuehr ist
-     * noch nie gelaufen. Drei sind spuerbar - von 1.000 Mark Umsatz bleiben 970 -
-     * und lassen Raum nach oben. Der Weg nach unten waere teurer: Eine gesenkte
-     * Gebuehr merkt niemand, eine erhoehte schon.
+     * <p>Vom 26.11. bis 06.12.2026 standen hier drei Prozent; seit die Tagesdeckel
+     * gefallen sind, sind es fuenf - von 1.000 Mark Umsatz bleiben 950.
      */
-    public static final int VORGABE_SPIELER_KAUF = 3;
+    public static final int VORGABE_SPIELER_KAUF = 5;
 
-    /** 3 Prozent, wenn ein Kunde an einen Spielershop verkauft - derselbe Grund. */
-    public static final int VORGABE_SPIELER_VERKAUF = 3;
+    /** 5 Prozent, wenn ein Kunde an einen Spielershop verkauft - derselbe Grund. */
+    public static final int VORGABE_SPIELER_VERKAUF = 5;
 
     /**
-     * 0 Prozent am Bundesmarkt - <b>die Ausnahme, und sie bleibt es [26.11.2026]</b>.
+     * 5 Prozent am Bundesmarkt [Entscheidung des Nutzers 06.12.2026: Bund-Ankauf 5
+     * Prozent]. Der Grund: Der Bundesmarkt-Tagesdeckel ist gefallen, und der Ankauf ist
+     * damit die staerkste ungedeckelte Quelle. Die Gebuehr senkt sie, ohne die Preise
+     * auf den Schildern anzufassen.
+     *
+     * <p>Bis dahin 0 - die alte Begruendung:
      *
      * <p>Der Ankaufpreis IST hier schon der Abzug: Plan 8.2 setzt ihn bewusst niedrig,
      * damit Verkaufen die Verwertung bleibt und keine zweite Arbeit wird. Eine Gebuehr
@@ -91,7 +95,7 @@ public record Shopwerte(int spielershopKauf, int spielershopVerkauf,
      * es neu -, und eine Gebuehr darauf senkt nur, was neu entsteht. Dasselbe tut die
      * Ankauftafel, nur sichtbar.
      */
-    public static final int VORGABE_BUND_VERKAUF = 0;
+    public static final int VORGABE_BUND_VERKAUF = 5;
 
     /**
      * Das Wort in der ersten Schildzeile, das einen Bundshop anzeigt.

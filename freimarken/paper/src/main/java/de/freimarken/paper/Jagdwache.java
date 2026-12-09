@@ -109,9 +109,7 @@ final class Jagdwache implements Listener {
             // Das Startschild: fuer BEIDE Haende abgebrochen, sonst oeffnet sich das Schild.
             ereignis.setCancelled(true);
             if (ereignis.getHand() == EquipmentSlot.HAND) {
-                Jagdbuch.Antwort antwort = buch.starte(wer.getUniqueId());
-                protokolliere(wer, antwort);
-                sende(wer, zeilen(sprache, antwort));
+                sende(wer, starte(wer));
             }
             return;
         }
@@ -145,6 +143,26 @@ final class Jagdwache implements Listener {
         }
         protokolliere(wer, antwort);
         sende(wer, zeilen(sprache, antwort));
+    }
+
+    /**
+     * DER EINE Start einer Jagd [07.12.2026, O2] - fuer das Startschild am Aushang und den
+     * Jagdmeister. Ein zweiter Start auf einen laufenden Lauf antwortet nur mit dem Stand.
+     */
+    List<Component> starte(Player wer) {
+        Jagdbuch.Antwort antwort = buch.starte(wer.getUniqueId());
+        protokolliere(wer, antwort);
+        return zeilen(sprache, antwort);
+    }
+
+    /** Was der Jagdmeister zeigt [O2]: Stempel, Stationen der Woche, Wochenbester. */
+    Figurmenue.Jagdlage lage(Player wer, String figur) {
+        Jagdbuch.Antwort stand = buch.stand(wer.getUniqueId());
+        java.util.Optional<de.freimarken.kern.Jagdablage.Zeitzeile> bester =
+                buch.wochenbester();
+        return new Figurmenue.Jagdlage(figur, stand.stempel(), stand.von(),
+                bester.map(z -> namen.von(z.spieler())).orElse(null),
+                bester.map(z -> Rennzeit.text(z.zeitMs())).orElse(null));
     }
 
     private static long schluessel(int x, int y, int z) {

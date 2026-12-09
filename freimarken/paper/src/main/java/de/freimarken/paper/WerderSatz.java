@@ -37,6 +37,9 @@ enum WerderSatz implements Satz {
     /** Eine Zeile je Insel - die Feldnummer ist ihre Adresse. */
     ZEILE("werder.zeile", Art.SATZ, "feld"),
 
+    /** Dieselbe Zeile fuer eine benannte Insel [08.12.2026, J7-Rest, /werder name]. */
+    ZEILE_BENANNT("werder.zeile-benannt", Art.SATZ, "feld", "name"),
+
     /**
      * Du hast keine Insel.
      *
@@ -66,6 +69,12 @@ enum WerderSatz implements Satz {
 
     /** Die Insel eines anderen - mit Adresse und Besitzer. */
     HIER_FREMD("werder.hier.fremd", Art.SATZ, "feld", "besitzer"),
+
+    /** Die eigene Insel mit Namen [08.12.2026, J7-Rest]. */
+    HIER_EIGENE_BENANNT("werder.hier.eigene-benannt", Art.SATZ, "feld", "name"),
+
+    /** Die Insel eines anderen mit Namen [08.12.2026, J7-Rest] - so sehen ANDERE ihn. */
+    HIER_FREMD_BENANNT("werder.hier.fremd-benannt", Art.SATZ, "feld", "besitzer", "name"),
 
     /**
      * Genommen - mit Adresse, Preis und dem, was danach bleibt.
@@ -116,6 +125,9 @@ enum WerderSatz implements Satz {
      * ihm liegt - und der Betreiber findet die Ursache im Protokoll.
      */
     ABSAGE_GESTOERT("werder.absage.gestoert", Art.SATZ),
+
+    /** Grundsteuerschuld - Neukaufsperre, bis sie bezahlt ist. */
+    ABSAGE_STEUERSCHULD("werder.absage.steuerschuld", Art.SATZ),
 
     /**
      * Es gibt gar keine Inselwelt.

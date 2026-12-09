@@ -3,6 +3,7 @@ package de.freimarken.paper;
 import de.freimarken.kern.Berufsverzeichnis;
 import de.freimarken.kern.Preisstaffel;
 import de.freimarken.kern.Sprungregel;
+import de.freimarken.kern.Steuerwerte;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import de.freimarken.kern.Zeitwerte;
@@ -343,6 +344,20 @@ final class Wirtschaftsliste {
         klagen.addAll(wochenbericht.klagen());
         bericht.addAll(wochenbericht.bericht());
 
+        Steuerwerte grundsteuer = grundsteuer(wurzel, klagen, bericht);
+        Reisekostenliste.Ergebnis reisekosten = Reisekostenliste.ausKonfiguration(wurzel);
+        Werbeliste.Ergebnis marktwerbung = Werbeliste.ausKonfiguration(wurzel);
+        klagen.addAll(marktwerbung.klagen());
+        bericht.addAll(marktwerbung.bericht());
+        Berufsstufenliste.Ergebnis berufsstufen = Berufsstufenliste.ausKonfiguration(wurzel, gilt);
+        klagen.addAll(berufsstufen.klagen());
+        bericht.addAll(berufsstufen.bericht());
+        Umbenennliste.Ergebnis umbenennen = Umbenennliste.ausKonfiguration(wurzel);
+        klagen.addAll(umbenennen.klagen());
+        bericht.addAll(umbenennen.bericht());
+        klagen.addAll(reisekosten.klagen());
+        bericht.addAll(reisekosten.bericht());
+
         Preisstaffel preise = new Preisstaffel(grundpreis, jeFeld);
         if (grundpreis == 0L) {
             bericht.add(Wirtschaftswerte.PFAD_GRUNDPREIS + " ist 0 - jede weitere Parzelle"
@@ -387,7 +402,39 @@ final class Wirtschaftsliste {
             // fuer Start und Neuladen.
             de.freimarken.kern.Weltregelwerte.VORGABE,
                 verknuepfung.werte(), gutschein.werte(), spielerhandel.werte(),
-                kalender.werte(), wochenbericht.werte()), klagen, bericht);
+                kalender.werte(), wochenbericht.werte(), grundsteuer,
+                reisekosten.werte(), marktwerbung.werte(), umbenennen.werte(),
+                berufsstufen.werte()), klagen,
+                bericht);
+    }
+
+    /**
+     * Die Grundsteuer [06.12.2026, B1] - vier Wochensaetze mit Sprungschutz und die
+     * Nachholwochen (1 bis 52).
+     */
+    static Steuerwerte grundsteuer(ConfigurationSection wurzel, List<String> klagen,
+                                   List<String> bericht) {
+        Steuerwerte v = Steuerwerte.VORGABE;
+        long feld = betrag(wurzel, Steuerwerte.PFAD_FELD, "grundsteuer-feld", v.feld(),
+                Steuerwerte.HOECHSTER_SATZ, "Mark", klagen, bericht);
+        long insel = betrag(wurzel, Steuerwerte.PFAD_INSEL, "grundsteuer-insel", v.insel(),
+                Steuerwerte.HOECHSTER_SATZ, "Mark", klagen, bericht);
+        long wolke = betrag(wurzel, Steuerwerte.PFAD_WOLKE, "grundsteuer-wolke", v.wolke(),
+                Steuerwerte.HOECHSTER_SATZ, "Mark", klagen, bericht);
+        long zelle = betrag(wurzel, Steuerwerte.PFAD_STADTZELLE, "grundsteuer-stadtzelle",
+                v.stadtzelle(), Steuerwerte.HOECHSTER_SATZ, "Mark", klagen, bericht);
+        int wochen = v.nachholwochen();
+        Long gelesen = ganzeZahl(wurzel, Steuerwerte.PFAD_NACHHOLWOCHEN, wochen, klagen,
+                bericht);
+        if (gelesen != null) {
+            if (gelesen < 1L || gelesen > 52L) {
+                klagen.add(Steuerwerte.PFAD_NACHHOLWOCHEN + " ist " + gelesen
+                        + " - verworfen. Erlaubt sind 1 bis 52. " + esBleibt(wochen));
+            } else {
+                wochen = gelesen.intValue();
+            }
+        }
+        return new Steuerwerte(feld, insel, wolke, zelle, wochen);
     }
 
     /**
@@ -401,6 +448,25 @@ final class Wirtschaftsliste {
     static long betrag(ConfigurationSection wurzel, String pfad, String name,
                        long vorgabe, long hoechstens, String einheit,
                        List<String> klagen, List<String> bericht) {
+        return betrag(wurzel, pfad, name, vorgabe, hoechstens, einheit, false, klagen,
+                bericht);
+    }
+
+    /**
+     * Ein Tagesdeckel, bei dem 0 "kein Deckel" heisst [08.12.2026]: dieselbe Pruefung, nur
+     * ist ein Wechsel von oder zu 0 kein Sprung ({@link Sprungregel#grosserDeckelsprung}).
+     */
+    static long deckelbetrag(ConfigurationSection wurzel, String pfad, String name,
+                             long vorgabe, long hoechstens, String einheit,
+                             List<String> klagen, List<String> bericht) {
+        return betrag(wurzel, pfad, name, vorgabe, hoechstens, einheit, true, klagen,
+                bericht);
+    }
+
+    private static long betrag(ConfigurationSection wurzel, String pfad, String name,
+                               long vorgabe, long hoechstens, String einheit,
+                               boolean nullHeisstOhne, List<String> klagen,
+                               List<String> bericht) {
         Long gelesen = ganzeZahl(wurzel, pfad, vorgabe, klagen, bericht);
         if (gelesen == null) {
             return vorgabe;
@@ -413,7 +479,8 @@ final class Wirtschaftsliste {
                     + " beim Kauf. " + esBleibt(vorgabe));
             return vorgabe;
         }
-        if (wert != vorgabe && Sprungregel.grosserSprung(vorgabe, wert)) {
+        if (wert != vorgabe && (nullHeisstOhne ? Sprungregel.grosserDeckelsprung(vorgabe, wert)
+                : Sprungregel.grosserSprung(vorgabe, wert))) {
             String schluessel = Wirtschaftswerte.PFAD_BESTAETIGT + "." + name;
             if (!Sprungregel.bestaetigt(wurzel.getString(schluessel), vorgabe, wert)) {
                 klagen.add(pfad + " ist " + wert + ", ausgeliefert sind " + vorgabe
@@ -474,7 +541,7 @@ final class Wirtschaftsliste {
         }
         if (!(roh instanceof String text)) {
             klagen.add(pfad + " ist kein Text (" + wieGetippt(roh) + ") - verworfen."
-                    + " Es bleibt bei dem Text, der bisher galt (ausgeliefert: \""
+                    + " Statt dessen nimmt der Leser die Vorgabe (ausgeliefert: \""
                     + Wirtschaftswerte.VORGABE_RANG_WERBUNG + "\"). Mehrere Zeilen"
                     + " gehoeren in Anfuehrungszeichen, nicht in eine Liste.");
             return Wirtschaftswerte.VORGABE_RANG_WERBUNG;
@@ -687,7 +754,10 @@ final class Wirtschaftsliste {
 
     /** Dasselbe fuer einen Wert, der keine Zahl ist - die Zone. */
     static String esBleibt(String vorgabe) {
-        return "Es bleibt bei dem Wert, der bisher galt (ausgeliefert: " + vorgabe + ").";
+        // Was der LESER tut, nicht was auf dem Server laeuft [08.12.2026, Probeserver]: "der
+        // bisher galt" war falsch, sobald sich die Vorgabe geaendert hatte (20000 lief, die
+        // Vorgabe war 0). Beim Neuladen lehnt das Plugin mit einer Klage ohnehin alles ab.
+        return "Statt dessen nimmt der Leser die Vorgabe (ausgeliefert: " + vorgabe + ").";
     }
 
     /**

@@ -353,7 +353,8 @@ final class Shopware implements Shopbuch.Warenleser, Shophandel.Warenhand {
      * aus einer gemischten Kiste gar nicht entsteht.
      */
     private static boolean passt(ItemStack vorbild, ItemStack stapel) {
-        return vorbild.isSimilar(stapel);
+        // Nie ein gebundenes Spezialwerkzeug [J5b] - auch nicht in einer Kiste darin.
+        return vorbild.isSimilar(stapel) && !Werkzeugschutz.ist(stapel);
     }
 
     /**

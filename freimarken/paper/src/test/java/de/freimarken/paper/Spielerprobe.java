@@ -374,6 +374,8 @@ final class Spielerprobe {
                     // Ein Metadatum, das nie gesetzt wurde, ist eine LEERE Liste - so
                     // antwortet Bukkit.
                     case "isInvisible" -> unsichtbar;
+                    // [08.12.2026, A2] die Spurwache fragt, ob er gleitet oder sitzt
+                    case "isGliding", "isInsideVehicle" -> Boolean.FALSE;
                     case "getMetadata" -> metadaten.getOrDefault(String.valueOf(werte[0]),
                             List.of());
                     case "toString" -> "Spielerprobe " + name;

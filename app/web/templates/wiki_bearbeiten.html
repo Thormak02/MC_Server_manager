@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "_wiki_stil.html" %}
+<p class="muted"><a href="/wiki">Team-Wiki</a>{% if seite %} / <a href="/wiki/seite/{{ seite.slug }}">{{ seite.titel }}</a>{% endif %}</p>
+<h1>{{ "Seite bearbeiten" if seite else "Neue Seite" }}</h1>
+{% if fehler %}<div class="flash flash-error">{{ fehler }}</div>{% endif %}
+<section class="card wiki-editor">
+    <form method="post" action="{{ '/wiki/seite/' ~ seite.slug ~ '/bearbeiten' if seite else '/wiki/neu' }}">
+        <div class="grid grid-3">
+            <div>
+                <label for="titel">Titel</label>
+                <input id="titel" name="titel" maxlength="160" required value="{{ werte.titel or '' }}">
+            </div>
+            <div>
+                <label for="kategorie">Kategorie</label>
+                <select id="kategorie" name="kategorie">
+                    {% for k in kategorien %}<option value="{{ k }}" {% if k == werte.kategorie %}selected{% endif %}>{{ k }}</option>{% endfor %}
+                </select>
+            </div>
+            {% if not seite %}
+            <div>
+                <label for="slug">Kurzadresse (leer = aus dem Titel)</label>
+                <input id="slug" name="slug" maxlength="80" pattern="[a-z0-9][a-z0-9-]*" value="{{ werte.slug or '' }}">
+            </div>
+            {% endif %}
+        </div>
+        {% if seite %}<input type="hidden" name="basis_version" value="{{ werte.basis_version }}">{% endif %}
+        <label for="inhalt">Text (Markdown)</label>
+        <textarea id="inhalt" name="inhalt">{{ werte.inhalt or '' }}</textarea>
+        <p class="muted">Erlaubt: # Ueberschrift, - Liste, 1. Liste, &gt; Zitat, ``` Codeblock ```, | Tabelle |,
+            **fett**, *kursiv*, `code`, [Text](https://...), [[kurzadresse]] fuer andere Wiki-Seiten.
+            Rohes HTML wird als Text gezeigt. Keine Zugangsdaten, Kennwoerter oder Adressen von Rechnern eintragen.</p>
+        <button type="submit">Speichern</button>
+        <a class="button-like" href="{{ '/wiki/seite/' ~ seite.slug if seite else '/wiki' }}">Abbrechen</a>
+    </form>
+</section>
+{% endblock %}

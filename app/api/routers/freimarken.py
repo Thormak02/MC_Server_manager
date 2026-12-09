@@ -242,6 +242,10 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
         try:
             if seite == "besitz":
                 spieldaten["zeilen"] = freimarken_spieldaten_service.besitz(server)
+            elif seite == "projekte":
+                spieldaten["zeilen"] = freimarken_spieldaten_service.bundesprojekte(server)
+            elif seite == "dienste":
+                spieldaten["zeilen"] = freimarken_spieldaten_service.dienste(server)
             else:
                 spieldaten["zeilen"] = freimarken_spieldaten_service.konten(server)
                 spieldaten["zusammen"] = \

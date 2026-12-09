@@ -64,13 +64,29 @@ final class Einzeiler {
             JagdSatz.TAFEL_AUS, JagdSatz.TAFEL_BELOHNUNG, JagdSatz.TAFEL_BESTER,
             JagdSatz.TAFEL_FERTIGE, JagdSatz.TAFEL_KEIN_BESTER, JagdSatz.TAFEL_KOPF,
             JagdSatz.TAFEL_TEXT,
+            SpendenSatz.TAFEL_BALKEN, SpendenSatz.TAFEL_ERREICHT, SpendenSatz.TAFEL_FUSS,
+            MarkSatz.WERBUNG_TAFEL_KOPF, MarkSatz.WERBUNG_TAFEL_LEER, MarkSatz.WERBUNG_TAFEL_ZEILE,
+            MarkSatz.WERBUNG_TAFEL_FUSS,
+            SpendenSatz.TAFEL_KOPF, SpendenSatz.TAFEL_LEER, SpendenSatz.TAFEL_PROJEKT,
+            SpendenSatz.TAFEL_SPENDER, SpendenSatz.KNOPF, SpendenSatz.BOSSBAR,
+            // Der Schmied [07.12.2026, C2]: Preistafel und Knoepfe der Chatkarte.
+            SchmiedSatz.TAFEL_KOPF, SchmiedSatz.TAFEL_JE_PUNKT, SchmiedSatz.TAFEL_AUFSCHLAG,
+            SchmiedSatz.TAFEL_ZAEHLER, SchmiedSatz.TAFEL_FUSS, SchmiedSatz.KNOPF_REPARIEREN,
+            // Die Tafel der Berufsstufen im Zunfthaus [08.12.2026, J1-Rest].
+            BerufSatz.STUFE_TAFEL_KOPF, BerufSatz.STUFE_TAFEL_ZEILE, BerufSatz.STUFE_TAFEL_FUSS,
+            SchmiedSatz.KNOPF_ZAEHLER, SchmiedSatz.KNOPF_VERZIEREN, SchmiedSatz.KNOPF_ENTFERNEN,
+            // Die Gravur [07.12.2026, E5]: zwei Knoepfe und die Zeile der Beschreibung.
+            SchmiedSatz.KNOPF_GRAVIEREN, SchmiedSatz.KNOPF_GRAVUR_ENTFERNEN,
+            SchmiedSatz.GRAVUR_ZEILE,
             // Die Anzeige am Namen [Plan 15 Zeile 18a]: Chatzeile, Tablistenname und das
             // Stueck ueber dem Kopf nehmen je EIN Component, der Titel wird als ein Stueck
             // in sie eingesetzt. Eine Umbruchmarke darin ist beim LADEN eine Klage - sonst
             // bekaeme ein geschmueckter Spieler seine Chatzeile nur als Vanillabild.
+            // [C12] Das Abzeichen geht als ein Stueck vor den Titel.
+            KosmetikSatz.ANZEIGE_ABZEICHEN,
             KosmetikSatz.ANZEIGE_CHAT, KosmetikSatz.ANZEIGE_KOPF,
             KosmetikSatz.ANZEIGE_TABLISTE, KosmetikSatz.ANZEIGE_TITEL,
-            LadenSatz.KOPF, LadenSatz.LEER, LadenSatz.ZEILE,
+            LadenSatz.KOPF, LadenSatz.LEER, LadenSatz.ZEILE, LadenSatz.ZEILE_ECK,
             MarkSatz.VERLAUF_ZEILE,
             // Schritt 16a Teil C: die sieben Zeilen, die Meldetext einzeln holt - eine
             // fuer die Liste, sechs fuer die Einzelansicht. Eine Umbruchmarke in einer
@@ -94,15 +110,20 @@ final class Einzeiler {
             StrafSatz.VERLAUF_ZEILE, StrafSatz.BANNLISTE_ZEILE,
             MarktSatz.DECKEL_UNLESBAR, MarktSatz.FREI, MarktSatz.GESTOERT,
             MarktSatz.KEINE_SEITE, MarktSatz.KOPF, MarktSatz.LEER, MarktSatz.OHNE_DECKEL,
-            MarktSatz.WEITER, MarktSatz.ZEILE,
+            MarktSatz.WEITER, MarktSatz.ZEILE, MarktSatz.TIPPS_KOPF,
             MenueSatz.GESTOERT, MenueSatz.KEINE_KONSOLE, MenueSatz.KLICK,
+            MenueSatz.ORT_VORSCHLAG, MenueSatz.EINGABE_WEITER, MenueSatz.EINGABE_ABBRECHEN,
+            MenueSatz.EINGABE_ZU_LANG, MenueSatz.EINGABE_ZEICHEN,
+            // Der Titel des Bankfach-Fensters [J5] - createInventory nimmt EIN Component.
+            MenueSatz.KF_FACH_NAME,
             MietSatz.ABHOLFACH_BLEIBT, MietSatz.ABHOLFACH_GEHOLT,
             MietSatz.ABHOLFACH_KEIN_PLATZ, MietSatz.ABHOLFACH_LEER, MietSatz.ABHOLFACH_STAND,
             MietSatz.ABHOLFACH_UNLESBAR, MietSatz.GEKUENDIGT, MietSatz.GEKUENDIGT_KAUTION,
             MietSatz.GEMIETET_ERSTMALS, MietSatz.GEMIETET_KOPF, MietSatz.GEMIETET_KOSTEN,
             MietSatz.GEMIETET_TAEGLICH, MietSatz.MIETE_ABGELAUFEN, MietSatz.MIETE_GERAEUMT,
             MietSatz.MIETE_GEWARNT, MietSatz.MIETE_INS_FACH, MietSatz.MIETE_VERZUG,
-            MietSatz.STAND, MietSatz.STAND_KEINER, MietSatz.VERLAENGERT,
+            MietSatz.STAND, MietSatz.STAND_BENANNT, MietSatz.STAND_KEINER,
+            MietSatz.VERLAENGERT,
             RangSatz.AUFGESTIEGEN, RangSatz.AUS, RangSatz.GESTOERT, RangSatz.HOECHSTE,
             RangSatz.KEINE_KONSOLE, RangSatz.LEITER_ERREICHT, RangSatz.LEITER_JETZT,
             RangSatz.LEITER_KOPF, RangSatz.LEITER_OFFEN, RangSatz.NAECHSTER,
@@ -114,7 +135,9 @@ final class Einzeiler {
             // ausdruecklich nicht hier - er darf und soll mehrzeilig sein.
             RegelnSatz.KNOPF, RegelnSatz.KOPF,
             // Die Bestenlisten-Tafeln [06.12.2026]: jede Zeile der Tafel ist EIN Component.
-            RennSatz.RUECKWEG_NOCHMAL, RennSatz.RUECKWEG_ZURUECK,
+            RennSatz.RUECKWEG_NOCHMAL, RennSatz.RUECKWEG_NOCHMAL_WERTUNG,
+            RennSatz.RUECKWEG_ZURUECK,
+            RennSatz.WAHL_TRAINING, RennSatz.WAHL_WERTUNG,
             RennSatz.TAFEL_KEIN_REKORD, RennSatz.TAFEL_KOPF, RennSatz.TAFEL_LEER,
             RennSatz.TAFEL_REKORD, RennSatz.TAFEL_WOCHE, RennSatz.TAFEL_ZEILE,
             ShopSatz.SHOP_ABGEBAUT, ShopSatz.SHOP_ANGELEGT, ShopSatz.SHOP_ANGELEGT_BUND,
@@ -127,7 +150,22 @@ final class Einzeiler {
             SpielzeitSatz.ZUSTAND_GEZAEHLT, SpielzeitSatz.ZUSTAND_UNTAETIG,
             TruheSatz.BEHALTEN, TruheSatz.BESETZT, TruheSatz.DECKEL, TruheSatz.GESTOERT,
             TruheSatz.OFFEN, TruheSatz.OFFEN_FREI, TruheSatz.VERBOTEN, TruheSatz.ZURUECK,
-            WerderSatz.LEER, WerderSatz.ZEILE);
+            SchmiedSatz.WZ_STUMPF,
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            // Hausschutz-Handbalken [B3].
+            HausSatz.SCHUTZ_FREI, HausSatz.SCHUTZ_FREMD, HausSatz.SCHUTZ_GESPERRT,
+            HausSatz.STOERUNG,
+            HausSatz.SCHUTZ_FEST, HausSatz.SCHUTZ_SHULKER,
+            HausSatz.SCHUTZ_WEG,
+            // Die Kaemmerer-Zeile beim Beitritt [B14].
+            MarkSatz.BANKFACH_KAEMMERER_BEITRITT,
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // Die Gedenktafel am Ort [D12]: je Satz genau eine Zeile.
+            GedenkSatz.TAFEL_ZEILE, GedenkSatz.TAFEL_STIFTER,
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            WerderSatz.LEER, WerderSatz.ZEILE, WerderSatz.ZEILE_BENANNT);
 
 
     /**
@@ -169,7 +207,51 @@ final class Einzeiler {
             MenueSatz.WOLKE_NAME, MenueSatz.WOLKE_ERKLAERUNG,
             MenueSatz.HILFE_NAME, MenueSatz.HILFE_ERKLAERUNG,
             MenueSatz.REGELN_NAME, MenueSatz.REGELN_ERKLAERUNG,
-            MenueSatz.TERMINE_NAME, MenueSatz.TERMINE_ERKLAERUNG);
+            MenueSatz.TERMINE_NAME, MenueSatz.TERMINE_ERKLAERUNG,
+            // Die Ortsmenues [07.12.2026, O1]: Knoepfe der Bestaetigungsseite und die Seiten
+            // des Schmiedmenues - VorlageTest 10j rechnet sie aus allen Lagen.
+            MenueSatz.ORT_SCHLIESSEN_NAME, MenueSatz.ORT_SCHLIESSEN_ERKLAERUNG,
+            MenueSatz.ORT_JA_NAME, MenueSatz.ORT_JA_ERKLAERUNG,
+            MenueSatz.ORT_NEIN_NAME, MenueSatz.ORT_NEIN_ERKLAERUNG,
+            SchmiedSatz.MENUE_TITEL, SchmiedSatz.MENUE_STUECK_NAME,
+            SchmiedSatz.MENUE_STUECK_ERKLAERUNG, SchmiedSatz.MENUE_LEER_NAME,
+            SchmiedSatz.MENUE_LEER_ERKLAERUNG, SchmiedSatz.MENUE_REPARIEREN_NAME,
+            SchmiedSatz.MENUE_REPARIEREN_ERKLAERUNG, SchmiedSatz.MENUE_REPARIEREN_NICHT,
+            SchmiedSatz.MENUE_ZAEHLER_NAME, SchmiedSatz.MENUE_ZAEHLER_ERKLAERUNG,
+            SchmiedSatz.MENUE_ZAEHLER_NICHT, SchmiedSatz.MENUE_NICHT_ERKLAERUNG,
+            SchmiedSatz.MENUE_VERWEIS_NAME, SchmiedSatz.MENUE_NIEMAND_NAME,
+            SchmiedSatz.MENUE_VERWEIS_ERKLAERUNG, SchmiedSatz.MENUE_GRAVIEREN_NAME,
+            SchmiedSatz.MENUE_GRAVIEREN_ERKLAERUNG, SchmiedSatz.MENUE_GRAVUR_WEG_NAME,
+            SchmiedSatz.MENUE_GRAVUR_WEG_ERKLAERUNG, SchmiedSatz.MENUE_MUSTER_NAME,
+            SchmiedSatz.MENUE_MUSTER_ERKLAERUNG, SchmiedSatz.MENUE_ZIER_WEG_NAME,
+            SchmiedSatz.MENUE_ZIER_WEG_ERKLAERUNG,
+            // Gravur und Verzierungen [07.12.2026, O1b]: Seiten, Vorschau und die
+            // Texteingabe (Titel und Feld laufen ueber die Variable der Dialogeingabe).
+            SchmiedSatz.MENUE_ZURUECK_NAME, SchmiedSatz.MENUE_ZURUECK_ERKLAERUNG,
+            SchmiedSatz.MENUE_FARBE_NAME, SchmiedSatz.MENUE_FARBE_ERKLAERUNG,
+            SchmiedSatz.MENUE_GRAVUR_TITEL, SchmiedSatz.MENUE_GRAVUR_FELD,
+            SchmiedSatz.MENUE_GRAVUR_VORSCHAU, SchmiedSatz.GRAVUR_ZEILE,
+            SchmiedSatz.MENUE_MUSTER_FREI_NAME, SchmiedSatz.MENUE_MUSTER_FREI_ERKLAERUNG,
+            SchmiedSatz.MENUE_MUSTER_MITGLIED_ERKLAERUNG, SchmiedSatz.MENUE_MUSTER_KAUF_NAME,
+            SchmiedSatz.MENUE_MUSTER_KAUF_ERKLAERUNG, SchmiedSatz.MENUE_MUSTER_GESPERRT_NAME,
+            SchmiedSatz.MENUE_MUSTER_GESPERRT_ERKLAERUNG, SchmiedSatz.MENUE_BLAETTERN_ZURUECK,
+            SchmiedSatz.MENUE_BLAETTERN_VOR, SchmiedSatz.MENUE_BLAETTERN_ERKLAERUNG,
+            SchmiedSatz.MENUE_MATERIAL_NAME, SchmiedSatz.MENUE_MATERIAL_ERKLAERUNG,
+            SchmiedSatz.MENUE_KEIN_MATERIAL_NAME, SchmiedSatz.MENUE_KEIN_MATERIAL_ERKLAERUNG,
+            SchmiedSatz.MENUE_ZU_DEN_MUSTERN, SchmiedSatz.MENUE_ZU_DEN_MUSTERN_ERKLAERUNG,
+            SchmiedSatz.MENUE_ZIER_VORSCHAU_NAME, SchmiedSatz.MENUE_ZIER_VORSCHAU_ERKLAERUNG,
+            SchmiedSatz.MENUE_FREI_VORSCHAU_NAME, SchmiedSatz.MENUE_FREI_VORSCHAU_ERKLAERUNG,
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            // Spezialwerkzeuge [J5a].
+            SchmiedSatz.MENUE_WERKZEUGE_NAME, SchmiedSatz.MENUE_WERKZEUGE_ERKLAERUNG,
+            SchmiedSatz.MENUE_WZ_NEU_NAME, SchmiedSatz.MENUE_WZ_TEXT,
+            SchmiedSatz.MENUE_WZ_HAT_NAME, SchmiedSatz.MENUE_WZ_ERSATZ_NAME,
+            SchmiedSatz.MENUE_WZ_ERSATZ_ERKLAERUNG, SchmiedSatz.MENUE_WZ_REPARATUR_NAME,
+            SchmiedSatz.MENUE_WZ_REPARATUR_ERKLAERUNG);
 
     private Einzeiler() {
     }

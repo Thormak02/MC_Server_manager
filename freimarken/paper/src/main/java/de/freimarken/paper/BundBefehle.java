@@ -82,6 +82,12 @@ final class BundBefehle {
     static final String RECHT_FREISCHALTUNG = "freimarken.freischaltung";
 
     /**
+     * Spezialwerkzeuge von Hand geben oder ersetzen - OHNE Geld [08.12.2026, F5]. Ein eigenes
+     * Recht (op): Es schreibt die Werkzeugablage, und das ist weder Verwalten noch Geld.
+     */
+    static final String RECHT_WERKZEUG = "freimarken.werkzeug.verwalten";
+
+    /**
      * Was die Standzeile nennt - vier einfache Werte, ohne Server und ohne Plugin.
      *
      * @param version     der Stand des Plugins
@@ -106,6 +112,21 @@ final class BundBefehle {
     /** Der Zweig mit zwei Zahlen: {@code /freimarken parzelle <x> <z>}. */
     interface Versetzung {
         void tue(Audience empfaenger, int parzelleX, int parzelleZ);
+    }
+
+    /**
+     * Der Team-Zweig {@code /freimarken werkzeug geben|ersetzen <spieler> <art>} [08.12.2026,
+     * F5] - ohne Geld; {@code wer} gehoert in das Protokoll. Eingehaengt ueber
+     * {@link #werkzeugEinhaengen}; bis dahin zeigt jede Form nur die Benutzung.
+     */
+    interface Werkzeugzweig {
+
+        /** @param ersetzen {@code false}: geben (neue Zeile), {@code true}: ersetzen */
+        void tue(Audience empfaenger, String wer, boolean ersetzen, String spieler,
+                 String art);
+
+        /** Die Benutzung - fuer jede unvollstaendige Form des Zweigs. */
+        void hilfe(Audience empfaenger);
     }
 
     /**
@@ -177,6 +198,30 @@ final class BundBefehle {
     }
 
     /**
+     * Der Zweig der Mitgliedsrechte [08.12.2026, Teil 8 M1]:
+     * {@code /freimarken mitglied setze <beleg> <uuid> <knoten> <bis>} - nur die Konsole,
+     * gesendet vom Manager. Dieselbe Bauart wie {@link Freischaltzweig}; {@code wer} gehoert
+     * in das Protokoll, auch bei der Absage an einen Spieler.
+     *
+     * <p>Eingehaengt wird er NACH dem Bau ueber {@link #mitgliedEinhaengen}; bis dahin
+     * antwortet der Zweig "nicht bereit" (die Konsolenwache gilt trotzdem).
+     */
+    interface Mitgliedszweig {
+
+        void setze(Audience empfaenger, String wer, String beleg, String spieler,
+                   String knoten, long bis);
+
+        /** Die Benutzung - fuer jede unvollstaendige Form des Zweigs. */
+        void hilfe(Audience empfaenger);
+
+        /** Die Absage an jeden, der nicht die Konsole ist - mit Protokollzeile. */
+        void nurKonsole(Audience empfaenger, String wer);
+    }
+
+    /** Das letzte darstellbare Ende einer DATETIME-Spalte, in Epochsekunden. */
+    static final long MITGLIED_BIS_HOECHSTENS = 253402300799L;
+
+    /**
      * Der Zweig, der Altfurt sichert: {@code /freimarken altfurt sichern}.
      *
      * <p>DREI Methoden, dieselbe Bauart wie {@link Geldzweig} und {@link Besitzzweig}:
@@ -239,6 +284,11 @@ final class BundBefehle {
     private final Besitzzweig besitz;
     private final Altfurtzweig altfurt;
     private final Freischaltzweig freischaltung;
+    /** Der Werkzeugzweig [F5] - {@code null} bis zum Einhaengen. */
+    private volatile Werkzeugzweig werkzeug;
+    /** Der Mitgliedszweig - bis zum Einhaengen die Antwort "nicht bereit". */
+    private volatile Mitgliedszweig mitglied = Mitgliedskonsole.NICHT_BEREIT;
+    private final Betreiberzweig figuren;
     private final int von;
     private final int bis;
 
@@ -251,6 +301,7 @@ final class BundBefehle {
      * @param von       kleinste Parzellennummer, die {@code parzelle} annimmt
      * @param bis       groesste - die Grenzen kommen aus der Stadt und nicht aus einer
      *                  geratenen Zahl
+     * @param figuren   {@code /freimarken figuren neu} - stellt die Dorfbewohner neu
      */
     BundBefehle(Sprache sprache, Stand stand, Wirtschaftsstand wirtschaft,
                 LiteralArgumentBuilder<CommandSourceStack> spielzeit,
@@ -260,7 +311,7 @@ final class BundBefehle {
                 Betreiberzweig vorgenerieren, Betreiberzweig neuladen,
                 Betreiberzweig messstelle, Versetzung versetzung, Geldzweig geld,
                 Besitzzweig besitz, Altfurtzweig altfurt,
-                Freischaltzweig freischaltung, int von, int bis) {
+                Freischaltzweig freischaltung, int von, int bis, Betreiberzweig figuren) {
         this.blockbuch = blockbuch;
         this.chronik = chronik;
         this.sprache = sprache;
@@ -276,8 +327,34 @@ final class BundBefehle {
         this.besitz = besitz;
         this.altfurt = altfurt;
         this.freischaltung = freischaltung;
+        this.figuren = figuren;
         this.von = von;
         this.bis = bis;
+    }
+
+    /**
+     * Haengt den Mitgliedszweig ein [08.12.2026, Teil 8 M1] - ein Setter, damit der
+     * Konstruktor und alle seine Aufrufe unveraendert bleiben. {@code null} laesst den
+     * Zweig "nicht bereit".
+     *
+     * @return dieselben Befehle, fuer den Aufruf am Ende des Baus
+     */
+    BundBefehle mitgliedEinhaengen(Mitgliedszweig zweig) {
+        if (zweig != null) {
+            this.mitglied = zweig;
+        }
+        return this;
+    }
+
+    /**
+     * Haengt den Team-Zweig der Spezialwerkzeuge ein [08.12.2026, F5]; {@code null} laesst
+     * ihn bei der Benutzung.
+     *
+     * @return dieselben Befehle, fuer den Aufruf am Ende des Baus
+     */
+    BundBefehle werkzeugEinhaengen(Werkzeugzweig zweig) {
+        this.werkzeug = zweig;
+        return this;
     }
 
     LiteralCommandNode<CommandSourceStack> freimarken() {
@@ -327,6 +404,13 @@ final class BundBefehle {
                 .then(Commands.literal("messstelle")
                         .requires(darfVerwalten())
                         .executes(z -> rufe(z, messstelle)))
+                // DIE FIGUREN NEU STELLEN [07.12.2026, O1]: liest figuren: frisch aus der
+                // Datei und stellt jeden Dorfbewohner neu. Beim Verwalter - er SETZT Wesen.
+                .then(Commands.literal("figuren")
+                        .requires(darfVerwalten())
+                        .executes(z -> rufe(z, figuren))
+                        .then(Commands.literal("neu")
+                                .executes(z -> rufe(z, figuren))))
                 // ALTFURT SICHERN: Der Gegenweg zum Bauen. Was von Hand im Quader steht,
                 // wird in eine Datei geschrieben und beim naechsten Start gesetzt statt
                 // gerechnet.
@@ -501,6 +585,35 @@ final class BundBefehle {
                                                 .then(Commands.argument("goldmark",
                                                                 goldmarkArgument())
                                                         .executes(this::gutscheinFreischalten))))))
+                // DIE MITGLIEDSRECHTE [08.12.2026, Teil 8 M1]: nur der Manager, nur die
+                // Konsole, dasselbe Recht wie die Freischaltung. Jede unvollstaendige Form
+                // hat ihr eigenes .executes (Benutzung statt Brigadiers englischer Zeile).
+                .then(Commands.literal("mitglied")
+                        .requires(quelle -> quelle.getSender()
+                                .hasPermission(RECHT_FREISCHALTUNG))
+                        .executes(z -> nurKonsoleMitglied(z, an -> mitglied.hilfe(an)))
+                        .then(Commands.literal("setze")
+                                .executes(z -> nurKonsoleMitglied(z,
+                                        an -> mitglied.hilfe(an)))
+                                .then(Commands.argument("beleg", StringArgumentType.word())
+                                        .executes(z -> nurKonsoleMitglied(z,
+                                                an -> mitglied.hilfe(an)))
+                                        .then(Commands.argument("uuid",
+                                                        StringArgumentType.word())
+                                                .executes(z -> nurKonsoleMitglied(z,
+                                                        an -> mitglied.hilfe(an)))
+                                                .then(Commands.argument("knoten",
+                                                                StringArgumentType.word())
+                                                        .executes(z -> nurKonsoleMitglied(z,
+                                                                an -> mitglied.hilfe(an)))
+                                                        .then(Commands.argument("bis",
+                                                                        LongArgumentType.longArg(
+                                                                                0L,
+                                                                                MITGLIED_BIS_HOECHSTENS))
+                                                                .executes(this::mitgliedSetzen)))))))
+                // DER TEAM-WEG DER SPEZIALWERKZEUGE [08.12.2026, F5]: ohne Geld, eigenes
+                // Recht. Jede unvollstaendige Form hat ihr eigenes .executes (Benutzung).
+                .then(werkzeugbaum())
                 .then(Commands.literal("parzelle")
                         .requires(darfVerwalten())
                         // Die Grenzen kommen aus der Stadt, nicht aus einer geratenen
@@ -619,6 +732,71 @@ final class BundBefehle {
                 StringArgumentType.getString(z, "bestellung"),
                 StringArgumentType.getString(z, "hash"),
                 LongArgumentType.getLong(z, "goldmark")));
+    }
+
+    /**
+     * Die Wache des Mitgliedszweigs: NUR die Konsole - wie {@link #nurKonsole}, aber mit
+     * der Absage und Protokollzeile des Mitgliedszweigs.
+     */
+    private int nurKonsoleMitglied(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z,
+            Consumer<CommandSender> tat) {
+        CommandSender absender = z.getSource().getSender();
+        if (absender instanceof ConsoleCommandSender) {
+            tat.accept(absender);
+        } else {
+            mitglied.nurKonsole(absender, absender.getName());
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** {@code mitglied setze <beleg> <uuid> <knoten> <bis>} - nur die Konsole. */
+    private int mitgliedSetzen(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
+        return nurKonsoleMitglied(z, an -> mitglied.setze(an, an.getName(),
+                StringArgumentType.getString(z, "beleg"),
+                StringArgumentType.getString(z, "uuid"),
+                StringArgumentType.getString(z, "knoten"),
+                LongArgumentType.getLong(z, "bis")));
+    }
+
+    /** {@code werkzeug geben|ersetzen <spieler> <art>} - Recht {@link #RECHT_WERKZEUG}. */
+    private LiteralArgumentBuilder<CommandSourceStack> werkzeugbaum() {
+        return Commands.literal("werkzeug")
+                .requires(quelle -> quelle.getSender().hasPermission(RECHT_WERKZEUG))
+                .executes(this::werkzeugHilfe)
+                .then(werkzeugtat("geben", false))
+                .then(werkzeugtat("ersetzen", true));
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> werkzeugtat(String wort,
+                                                                    boolean ersetzen) {
+        return Commands.literal(wort)
+                .executes(this::werkzeugHilfe)
+                .then(Commands.argument("spieler", StringArgumentType.word())
+                        .executes(this::werkzeugHilfe)
+                        .then(Commands.argument("art", StringArgumentType.word())
+                                .executes(z -> werkzeugTun(z, ersetzen))));
+    }
+
+    private int werkzeugHilfe(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
+        Werkzeugzweig zweig = werkzeug;
+        if (zweig != null) {
+            zweig.hilfe(z.getSource().getSender());
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int werkzeugTun(com.mojang.brigadier.context.CommandContext<CommandSourceStack> z,
+                            boolean ersetzen) {
+        Werkzeugzweig zweig = werkzeug;
+        if (zweig != null) {
+            CommandSender an = z.getSource().getSender();
+            zweig.tue(an, an.getName(), ersetzen, StringArgumentType.getString(z, "spieler"),
+                    StringArgumentType.getString(z, "art"));
+        }
+        return Command.SINGLE_SUCCESS;
     }
 
     /** Ruft den Altfurtzweig - alle Formen gehen durch diese eine Stelle. */

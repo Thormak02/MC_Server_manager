@@ -57,7 +57,7 @@ class VerdienstlisteTest {
      */
     private static final String VOLLSTAENDIG = """
             verdienst:
-              tagesdeckel: 20000
+              tagesdeckel: 0
               minderung:
                 voll-bis: 200
                 stufe: 200
@@ -106,7 +106,7 @@ class VerdienstlisteTest {
 
         assertTrue(ergebnis.klagen().isEmpty(), ergebnis.klagen().toString());
         Verdienstwerte werte = ergebnis.werte();
-        assertEquals(20_000L, werte.tagesdeckel());
+        assertEquals(0L, werte.tagesdeckel());
         assertEquals(200, werte.vollBis());
         assertEquals(200, werte.stufe());
         assertEquals(50, werte.faktorProzent());
@@ -141,7 +141,7 @@ class VerdienstlisteTest {
         // Betreiber sonst keinen Preis mehr neu laden, nur weil er keine Loehne hat.
         var ergebnis = lies("""
                 verdienst:
-                  tagesdeckel: 20000
+                  tagesdeckel: 0
                 """);
 
         assertTrue(ergebnis.klagen().isEmpty(), ergebnis.klagen().toString());
@@ -172,13 +172,17 @@ class VerdienstlisteTest {
     }
 
     @Test
-    @DisplayName("Ein Deckel von 0 gilt nicht - abschalten geht ueber die Lohnliste")
+    @DisplayName("Ein Deckel von 0 heisst kein Deckel; negativ wird verworfen")
     void deckelNullGiltNicht() {
-        // Eine 0 hiesse "niemand verdient etwas", und das stuende an der falschen Stelle:
-        // Wer die Berufe abschalten will, laesst die Loehne weg. Ein Deckel von 0 sieht
-        // dagegen aus wie ein Vertipper, und ein Vertipper darf nicht alles abschalten.
-        for (String getippt : new String[] {"0", "-1", "-20000"}) {
-            var ergebnis = lies(VOLLSTAENDIG.replace("tagesdeckel: 20000",
+        // Seit dem 06.12.2026 heisst die 0 "kein Deckel" (Entscheidung des Nutzers) und
+        // ist die Vorgabe. Wer die Berufe abschalten will, laesst weiter die Loehne weg.
+        var ohne = lies(VOLLSTAENDIG);
+        assertFalse(klagtUeber(ohne, Verdienstwerte.PFAD_TAGESDECKEL),
+                ohne.klagen().toString());
+        assertEquals(0L, ohne.werte().tagesdeckel());
+        assertFalse(ohne.werte().gedeckelt());
+        for (String getippt : new String[] {"-1", "-20000"}) {
+            var ergebnis = lies(VOLLSTAENDIG.replace("tagesdeckel: 0",
                     "tagesdeckel: " + getippt));
 
             assertTrue(klagtUeber(ergebnis, Verdienstwerte.PFAD_TAGESDECKEL),
@@ -192,22 +196,23 @@ class VerdienstlisteTest {
     }
 
     @Test
-    @DisplayName("Ein Deckel um mehr als Faktor 2 braucht die zweite Bestaetigung")
+    @DisplayName("Ein Deckel von 0 aus (kein Deckel) braucht keine zweite Bestaetigung")
     void grosserDeckelspringBrauchtBestaetigung() {
-        // Derselbe Schutz wie bei jedem anderen Geldwert: Was ein Vertipper
-        // zweihunderttausend macht, liegt binnen Minuten auf vielen Konten.
-        var ohne = lies(VOLLSTAENDIG.replace("tagesdeckel: 20000",
+        // Seit dem 08.12.2026 [Probeserver]: Ein Wechsel von oder zu 0 schaltet den Deckel
+        // an oder aus und ist kein Sprung - sonst lehnte jede Bestandsdatei mit dem alten
+        // Deckel 20000 jedes Neuladen ab. Jeder Deckel begrenzt staerker als keiner.
+        var ohne = lies(VOLLSTAENDIG.replace("tagesdeckel: 0",
                 "tagesdeckel: 200000"));
 
-        assertTrue(klagtUeber(ohne, Verdienstwerte.PFAD_TAGESDECKEL),
+        assertFalse(klagtUeber(ohne, Verdienstwerte.PFAD_TAGESDECKEL),
                 ohne.klagen().toString());
-        assertEquals(Verdienstwerte.VORGABE_TAGESDECKEL, ohne.werte().tagesdeckel());
+        assertEquals(200_000L, ohne.werte().tagesdeckel());
 
-        var mit = lies(VOLLSTAENDIG.replace("tagesdeckel: 20000",
+        var mit = lies(VOLLSTAENDIG.replace("tagesdeckel: 0",
                 "tagesdeckel: 200000") + """
                 wirtschaft:
                   sprung-bestaetigt:
-                    tagesdeckel: "20000 -> 200000"
+                    tagesdeckel: "0 -> 200000"
                 """);
 
         assertTrue(mit.klagen().isEmpty(), mit.klagen().toString());
@@ -953,7 +958,7 @@ class VerdienstlisteTest {
                 """);
         var ohneAbschnitt = lies("""
                 verdienst:
-                  tagesdeckel: 20000
+                  tagesdeckel: 0
                 """);
 
         assertEquals(0, ohneZeilen.werte().inselbonusFuer("fischer"));

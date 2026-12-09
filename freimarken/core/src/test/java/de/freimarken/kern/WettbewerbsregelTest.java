@@ -34,6 +34,40 @@ class WettbewerbsregelTest {
     }
 
     @Test
+    @DisplayName("Abschlag: 10 Prozent von 1.000 lassen 900, verteilt 450/270/180")
+    void abschlagGlatt() {
+        long rest = Wettbewerbsregel.nachAbschlag(1_000L, 10);
+        assertEquals(900L, rest);
+        Map<UUID, Long> preise = Wettbewerbsregel.preise(List.of(zeile(A, 3, 0L),
+                zeile(B, 2, 0L), zeile(C, 1, 0L)), rest, List.of(50, 30, 20));
+        assertEquals(Map.of(A, 450L, B, 270L, C, 180L), preise);
+    }
+
+    @Test
+    @DisplayName("Abschlag rundet ab: 10 Prozent von 1.005 sind 100, Rest 905 -> 452/271/181")
+    void abschlagRundetZugunstenDerSpieler() {
+        long rest = Wettbewerbsregel.nachAbschlag(1_005L, 10);
+        assertEquals(905L, rest);
+        Map<UUID, Long> preise = Wettbewerbsregel.preise(List.of(zeile(A, 3, 0L),
+                zeile(B, 2, 0L), zeile(C, 1, 0L)), rest, List.of(50, 30, 20));
+        assertEquals(Map.of(A, 452L, B, 271L, C, 181L), preise);
+    }
+
+    @Test
+    @DisplayName("Abschlag 0 laesst den Topf, 100 nimmt ihn ganz; grosser Topf laeuft nicht ueber")
+    void abschlagRaender() {
+        assertEquals(999L, Wettbewerbsregel.nachAbschlag(999L, 0));
+        assertEquals(0L, Wettbewerbsregel.nachAbschlag(999L, 100));
+        long gross = Long.MAX_VALUE - 7L;
+        long rest = Wettbewerbsregel.nachAbschlag(gross, 10);
+        assertTrue(rest > 0L && rest < gross);
+        assertThrows(IllegalArgumentException.class,
+                () -> Wettbewerbsregel.nachAbschlag(100L, 101));
+        assertThrows(IllegalArgumentException.class,
+                () -> Wettbewerbsregel.nachAbschlag(100L, -1));
+    }
+
+    @Test
     @DisplayName("Die Rangliste sortiert nach Punkten, absteigend")
     void sortiertNachPunkten() {
         List<Punktzeile> sortiert = Wettbewerbsregel.rangliste(List.of(

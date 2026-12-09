@@ -17,7 +17,8 @@ Wert aus der Anfrage. Die Spalten sind in ``Datenbank.java`` des Plugins nachges
 - ``raenge`` (31) - KEINE Zeile heißt unterste Stufe.
 - ``kassen`` (3) und ``goldkassen`` (32) - getrennt, nie addiert. Ein fehlendes Konto
   ist "keins" und nicht 0.
-- ``berufe`` (10) mit ``zustand = 'aktiv'``. Stufen gibt es nicht.
+- ``berufe`` (10) mit ``zustand = 'aktiv'``; ``berufsstufen`` (80) je Grundberuf (1 Geselle,
+  2 Meister, 3 Altmeister; keine Zeile = Stufe 0, abgelegte Berufe behalten ihre Stufe).
 - ``parzellen`` (1, 4, 19, 24, 28): Parzellen und Gruppen; die Kinder einer Gruppe tragen
   ``eltern_id`` und zählen zur Gruppe. Die EIGENEN Freistädte in jedem Zustand, mit
   Vermerk: Eine verfallene Stadt bleibt im Spiel Besitz (``staedteVon`` zählt sie gegen
@@ -34,7 +35,7 @@ Wert aus der Anfrage. Die Spalten sind in ``Datenbank.java`` des Plugins nachges
   nicht nach (Plan 12b.6: kein zweiter Weg zur selben Regel), sie zeigt "Serie bis zum
   ..." und verweist auf ``/mark``.
 
-Die Rangfortschritte und Berufsstufen stehen NICHT in der Datenbank und darum nicht hier
+Die Rangfortschritte stehen NICHT in der Datenbank und darum nicht hier
 (Plan 12b.6, "Nicht in Schritt 17"). Die laufende Mitgliedschaft (Förderer, Stifter) kommt
 aus dem EIGENEN Schema: ``mitglieder_spiegel``, geschrieben vom Manager (``abzeichen.py``).
 """
@@ -77,6 +78,11 @@ SQL_GOLDMARK = "SELECT goldmark FROM goldkassen WHERE spieler = :ich"
 SQL_BERUFE = ("SELECT beruf, geaendert_am FROM berufe "
               "WHERE spieler = :ich AND zustand = 'aktiv' ORDER BY beruf LIMIT :grenze")
 
+# Berufsstufen (80): je Grundberuf eine Zeile, keine Zeile = Stufe 0. Abgelegte Berufe behalten
+# ihre Zeile (die Stufe ruht), darum steht hier jede, nicht nur die der aktiven Berufe.
+SQL_BERUFSSTUFEN = ("SELECT beruf, stufe FROM berufsstufen "
+                    "WHERE spieler = :ich AND stufe > 0 ORDER BY beruf LIMIT :grenze")
+
 SQL_PARZELLEN = ("SELECT id, welt, x, z, art, eltern_id, name, erworben_am FROM parzellen "
                  "WHERE eigentuemer = :ich AND art IN ('parzelle', 'gruppe') "
                  "ORDER BY welt, id LIMIT :grenze")
@@ -104,6 +110,10 @@ SQL_INSELN = (
 
 SQL_TAGESBONUS = "SELECT serie, laengste_serie, letzter_tag FROM tagesbonus WHERE spieler = :ich"
 
+# Nur ob es ein Wappen gibt und wann es zuletzt geaendert wurde (wappen, Schritt 89): das Bild
+# selbst liefert wappen.py an einem eigenen Pfad; "geaendert" macht die Adresse neu, wenn es wechselt.
+SQL_WAPPEN = "SELECT geaendert FROM wappen WHERE traeger = :ich"
+
 INSELART = {"werder": "Hafenwerder", "wolke": "Wolkenwerder"}
 
 # Was neben einer eigenen Freistadt steht, die nicht aktiv ist. "gekuendigt" setzt bei
@@ -124,6 +134,11 @@ def _liste(quelle: Quelle, sql: str, ich: str) -> tuple[list[dict[str, Any]], bo
 def _eine(quelle: Quelle, sql: str, werte: dict[str, Any]) -> dict[str, Any] | None:
     zeilen = quelle.frage(sql, werte, grenze=1)
     return zeilen[0] if zeilen else None
+
+
+def _stand(wert: Any) -> int:
+    """Die Änderungszeit als Zahl für die Adresse des Wappens (0, wenn sie kein Zeitpunkt ist)."""
+    return int(wert.timestamp() * 1000) if isinstance(wert, datetime) else 0
 
 
 def _zahl(wert: Any) -> int:
@@ -165,10 +180,20 @@ def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
     mark = _eine(quelle, SQL_MARK, {"ich": ich})
     gold = _eine(quelle, SQL_GOLDMARK, {"ich": ich})
     bonus = _eine(quelle, SQL_TAGESBONUS, {"ich": ich})
+    wappen = _eine(quelle, SQL_WAPPEN, {"ich": ich})
 
     berufe, mehr = _liste(quelle, SQL_BERUFE, ich)
     if mehr:
         gekuerzt.append("Berufe")
+
+    stufen_roh, mehr = _liste(quelle, SQL_BERUFSSTUFEN, ich)
+    if mehr:
+        gekuerzt.append("Berufsstufen")
+    aktive = {str(z.get("beruf") or "") for z in berufe}
+    berufsstufen = [{"beruf": str(z.get("beruf") or ""),
+                     "stufe": einstellungen.stufenname(_zahl(z.get("stufe"))),
+                     "ruht": str(z.get("beruf") or "") not in aktive}
+                    for z in stufen_roh]
 
     parzellen_roh, mehr = _liste(quelle, SQL_PARZELLEN, ich)
     if mehr:
@@ -229,6 +254,7 @@ def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
         "goldmark": None if gold is None else _zahl(gold.get("goldmark")),
         "berufe": [{"beruf": str(z.get("beruf") or ""), "seit": z.get("geaendert_am")}
                    for z in berufe],
+        "berufsstufen": berufsstufen,
         "parzellen": parzellen,
         "staedte": [{"name": z.get("name") or ("Freistadt " + str(z.get("id"))),
                      "welt": z.get("welt") or "", "seit": z.get("erworben_am"),
@@ -249,6 +275,7 @@ def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
             "laengste": _zahl(bonus.get("laengste_serie")),
             "letzter_tag": bonus.get("letzter_tag"),
         },
+        "wappen_stand": _stand(wappen.get("geaendert")) if wappen else None,
         "mitgliedschaft": mitgliedschaft(quelle, ich, jetzt=jetzt, einstellungen=einstellungen),
         "gekuerzt": gekuerzt,
     }

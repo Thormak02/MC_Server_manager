@@ -57,6 +57,23 @@ final class Rechtebuendel {
      */
     static Set<String> fuer(Rangwerte raenge, Rangstand rangstand,
                             Teamwerte team, Teamstand teamstand) {
+        return fuer(raenge, rangstand, team, teamstand, Set.of());
+    }
+
+    /**
+     * Die Rechte aus DREI Quellen [08.12.2026, Teil 8 M2]: Rang, Teamrolle und die
+     * gueltigen Mitgliedsknoten. Eine Menge fuer EIN Anhaengsel - ein zweites
+     * Anhaengsel fuer die Mitgliedschaft loeschte mit seinem Zug die beiden anderen
+     * Quellen (siehe den Klassenkopf).
+     *
+     * <p>Die Mitgliedsknoten kommen schon gefiltert herein (nur {@code bis > jetzt},
+     * {@link Mitgliederstand#knoten}); ein abgelaufener Knoten fehlt hier also, und
+     * Rang- und Teamrechte bleiben davon unberuehrt.
+     *
+     * @param mitglied die gueltigen Mitgliedsknoten; {@code null} heisst: keine
+     */
+    static Set<String> fuer(Rangwerte raenge, Rangstand rangstand,
+                            Teamwerte team, Teamstand teamstand, Set<String> mitglied) {
         // LinkedHashSet und nicht HashSet: Die Reihenfolge steht im Startbericht und in
         // /team zeigen, und eine Liste, die bei jedem Start anders sortiert ist, laesst
         // sich zwischen zwei Starts nicht vergleichen. Erst der Rang, dann das Team -
@@ -64,6 +81,9 @@ final class Rechtebuendel {
         Set<String> rechte = new LinkedHashSet<>(rangrechte(raenge, rangstand));
         if (team != null && teamstand != null) {
             rechte.addAll(team.rechteFuer(teamstand.rollen()));
+        }
+        if (mitglied != null) {
+            rechte.addAll(mitglied);
         }
         return Collections.unmodifiableSet(rechte);
     }

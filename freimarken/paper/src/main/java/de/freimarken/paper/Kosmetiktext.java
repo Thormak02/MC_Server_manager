@@ -64,9 +64,16 @@ final class Kosmetiktext {
             zeilen.addAll(sprache.bau(KosmetikSatz.GRUPPE, 1L,
                     Einsatz.von("art", artwort(sprache, gruppe.getKey()))));
             for (Kosmetikhaus.Zeile zeile : gruppe.getValue()) {
-                zeilen.addAll(sprache.bau(satzFuer(zeile), 1L,
-                        Einsatz.von("name", name(sprache, zeile.posten()))
-                                .mit("preis", sprache.goldmark(zeile.posten().preis()))));
+                KosmetikSatz satz = satzFuer(zeile);
+                Einsatz werte = Einsatz.von("name", name(sprache, zeile.posten()))
+                        .mit("preis", sprache.goldmark(zeile.posten().preis()));
+                if (satz == KosmetikSatz.ZEILE_AUSSER_SAISON) {
+                    // Nur hier: Die Monate brauchen die anderen Gestalten nicht.
+                    werte = werte.mit("monate", monate(sprache, zeile.posten()))
+                            .mit("wieder", sprache.wort(monat(
+                                    zeile.wiederAb().getAsInt()), Einsatz.keine()));
+                }
+                zeilen.addAll(sprache.bau(satz, 1L, werte));
             }
         }
         zeilen.addAll(sprache.bau(KosmetikSatz.HILFE, 1L, Einsatz.keine()));
@@ -102,6 +109,10 @@ final class Kosmetiktext {
             // [05.12.2026] Eine Belohnung wird nicht verkauft - auch nicht an ihren Besitzer.
             case NUR_BELOHNUNG -> sprache.bau(KosmetikSatz.NUR_BELOHNUNG, 1L,
                     Einsatz.von("name", name(sprache, posten(entscheid))));
+            // [08.12.2026, E9] Nur in seinen Monaten verkauft - gekauft bleibt anlegbar.
+            case AUSSER_SAISON -> sprache.bau(KosmetikSatz.AUSSER_SAISON, 1L,
+                    Einsatz.von("name", name(sprache, posten(entscheid)))
+                            .mit("monate", monate(sprache, posten(entscheid))));
             case KEINE_STADT -> sprache.bau(KosmetikSatz.KEINE_STADT, 1L,
                     Einsatz.von("name", name(sprache, posten(entscheid))));
             case FREMDE_STADT -> sprache.bau(KosmetikSatz.FREMDE_STADT, 1L,
@@ -110,6 +121,8 @@ final class Kosmetiktext {
                     Einsatz.keine());
             case OHNE_KARTE -> sprache.bau(KosmetikSatz.OHNE_KARTE, 1L,
                     Einsatz.von("name", name(sprache, posten(entscheid))));
+            case STUFE_ZU_NIEDRIG -> sprache.bau(KosmetikSatz.STUFE_ZU_NIEDRIG, 1L,
+                    Einsatz.von("name", name(sprache, posten(entscheid))));
             case SCHON_IM_BESITZ -> sprache.bau(KosmetikSatz.SCHON_IM_BESITZ, 1L,
                     Einsatz.von("name", name(sprache, posten(entscheid)))
                             .mit("posten", posten(entscheid).schluessel()));
@@ -117,6 +130,7 @@ final class Kosmetiktext {
                     Einsatz.von("name", name(sprache, posten(entscheid))));
             case BEDINGUNG_FEHLT -> Muenztext.bedingungZeilen(sprache,
                     name(sprache, posten(entscheid)), entscheid.fehlend());
+            case STEUERSCHULD -> Steuerwache.kaufZeilen(sprache);
             case ZU_WENIG_GOLDMARK -> sprache.bau(MarkSatz.MUENZHAUS_ZU_WENIG, 1L,
                     Einsatz.von("preis", sprache.goldmark(entscheid.preis()))
                             .mit("stand", sprache.goldmark(entscheid.stand()))
@@ -148,6 +162,9 @@ final class Kosmetiktext {
             case NICHT_IM_BESITZ -> sprache.bau(KosmetikSatz.NICHT_IM_BESITZ, 1L,
                     Einsatz.von("name", name(sprache, posten(entscheid)))
                             .mit("posten", posten(entscheid).schluessel()));
+            // [C11] nur-mitglied ohne Stufe - der Besitz bleibt.
+            case NUR_MITGLIED -> sprache.bau(KosmetikSatz.NUR_MITGLIED, 1L,
+                    Einsatz.von("name", name(sprache, posten(entscheid))));
             case NICHT_ANGELEGT -> sprache.bau(KosmetikSatz.NICHT_ANGELEGT, 1L,
                     Einsatz.von("name", name(sprache, posten(entscheid))));
         };
@@ -201,6 +218,11 @@ final class Kosmetiktext {
      * Den nur, solange er nicht gekauft ist: Gekauftes laesst sich anlegen.
      */
     private static KosmetikSatz satzFuer(Kosmetikhaus.Zeile zeile) {
+        // [08.12.2026, E9] AUSSER DER SAISON - wie in der Rueckfrage vor Karte und Ort, und
+        // wie dort nur, solange er nicht gekauft ist: Gekauftes laesst sich anlegen.
+        if (!zeile.jetztKaufbar() && !zeile.besessen()) {
+            return KosmetikSatz.ZEILE_AUSSER_SAISON;
+        }
         if (zeile.ohneKarte() && !zeile.besessen()) {
             return KosmetikSatz.ZEILE_OHNE_KARTE;
         }
@@ -208,8 +230,11 @@ final class Kosmetiktext {
             // Die drei Absagen am Ort ergeben zwei Saetze: keine Stadt und eine fremde
             // sagen beide "nur in deiner eigenen" - der Spieler tut in beiden Faellen
             // dasselbe, er geht in seine Stadt.
-            return zeile.ortsabsage().get() == Kosmetikhaus.Bescheid.STADT_VERFALLEN
-                    ? KosmetikSatz.ZEILE_STADT_VERFALLEN : KosmetikSatz.ZEILE_OHNE_STADT;
+            return switch (zeile.ortsabsage().get()) {
+                case STADT_VERFALLEN -> KosmetikSatz.ZEILE_STADT_VERFALLEN;
+                case STUFE_ZU_NIEDRIG -> KosmetikSatz.ZEILE_STUFE_ZU_NIEDRIG;
+                default -> KosmetikSatz.ZEILE_OHNE_STADT;
+            };
         }
         if (zeile.angelegt()) {
             return KosmetikSatz.ZEILE_ANGELEGT;
@@ -226,6 +251,50 @@ final class Kosmetiktext {
             return KosmetikSatz.ZEILE_GESPERRT;
         }
         return zeile.bezahlbar() ? KosmetikSatz.ZEILE : KosmetikSatz.ZEILE_ZU_TEUER;
+    }
+
+    /**
+     * Das Wort fuer einen Monat (1 bis 12) [08.12.2026, E9] - ein Wurf fuer jede andere Zahl,
+     * denn der Kern laesst keine andere durch.
+     *
+     * <p>Hier und nicht in {@link KosmetikSatz}: GrenzeTest 30 verlangt die Nennung jedes
+     * Satzes AUSSERHALB seiner Aufzaehlung.
+     */
+    static KosmetikSatz monat(int monat) {
+        return switch (monat) {
+            case 1 -> KosmetikSatz.MONAT_1;
+            case 2 -> KosmetikSatz.MONAT_2;
+            case 3 -> KosmetikSatz.MONAT_3;
+            case 4 -> KosmetikSatz.MONAT_4;
+            case 5 -> KosmetikSatz.MONAT_5;
+            case 6 -> KosmetikSatz.MONAT_6;
+            case 7 -> KosmetikSatz.MONAT_7;
+            case 8 -> KosmetikSatz.MONAT_8;
+            case 9 -> KosmetikSatz.MONAT_9;
+            case 10 -> KosmetikSatz.MONAT_10;
+            case 11 -> KosmetikSatz.MONAT_11;
+            case 12 -> KosmetikSatz.MONAT_12;
+            default -> throw new IllegalArgumentException("Einen Monat " + monat
+                    + " gibt es nicht");
+        };
+    }
+
+    /**
+     * Die Monate eines Postens als Wortliste - "Dezember", "Dezember und Januar",
+     * "April, Mai und Juni" - in der Reihenfolge der Datei. Die Woerter kommen aus der
+     * Sprachdatei ({@link #monat}, {@link KosmetikSatz#MONAT_UND}).
+     */
+    static String monate(Sprache sprache, Kosmetikposten posten) {
+        List<String> namen = new ArrayList<>();
+        for (int monat : posten.monate()) {
+            namen.add(sprache.wort(monat(monat), Einsatz.keine()));
+        }
+        if (namen.size() <= 1) {
+            return String.join("", namen);
+        }
+        return String.join(", ", namen.subList(0, namen.size() - 1)) + " "
+                + sprache.wort(KosmetikSatz.MONAT_UND, Einsatz.keine()) + " "
+                + namen.get(namen.size() - 1);
     }
 
     /** Der Posten eines Entscheids, der einen haben MUSS - sonst ist es ein Bauunfall. */

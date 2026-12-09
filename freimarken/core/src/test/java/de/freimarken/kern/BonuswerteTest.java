@@ -32,14 +32,12 @@ class BonuswerteTest {
         // Die Rechenprobe des Entwurfs: Plan 8.2 fuehrt den Bonus als die kleinste der
         // drei Quellen. Waere er so gross wie ein Arbeitstag, waere er eine zweite
         // Arbeit - und zwar eine, die gar nichts verlangt.
-        assertTrue(Bonuswerte.VORGABE.hoechstbetrag()
-                        <= Verdienstwerte.VORGABE_TAGESDECKEL / 5L,
+        // Seit dem 06.12.2026 gibt es ab Werk keinen Verdienstdeckel mehr; die Messlatte
+        // ist darum die Kalibrierung selbst: hoechstens eine Spielstunde Arbeit (Plan 8.2:
+        // 2.000 bis 5.000 Mark je Stunde), also das Fuenftel der frueheren 20.000.
+        assertTrue(Bonuswerte.VORGABE.hoechstbetrag() <= 4_000L,
                 "der Hoechstbetrag " + Bonuswerte.VORGABE.hoechstbetrag()
-                        + " muss hoechstens ein Fuenftel des Verdienstdeckels "
-                        + Verdienstwerte.VORGABE_TAGESDECKEL + " sein");
-        // Und kleiner als der Markt, der Erarbeitetes verwertet und darum mehr darf.
-        assertTrue(Bonuswerte.VORGABE.hoechstbetrag() < Marktwerte.VORGABE_TAGESDECKEL,
-                "der Bonus verlangt nichts und muss darum unter dem Markt bleiben");
+                        + " muss hoechstens eine Spielstunde Arbeit sein");
     }
 
     @Test

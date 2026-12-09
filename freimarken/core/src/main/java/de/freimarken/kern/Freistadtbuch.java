@@ -50,6 +50,8 @@ public final class Freistadtbuch {
         KEIN_FREIES_FELD,
         /** Das Guthaben reicht nicht. */
         ZU_WENIG_MARK,
+        /** Grundsteuerschuld des Gruenders - Neukaufsperre [06.12.2026, Nutzer B1]. */
+        STEUERSCHULD,
         /** Eine Stoerung. Gegruendet ist nichts, und gebucht auch nicht. */
         GESTOERT,
         /** Ob es durchging, weiss niemand - Stadt und Preis gehen aber zusammen. */
@@ -184,7 +186,13 @@ public final class Freistadtbuch {
          * aus {@link Zustand#erlaubtBauen()} - der einen Stelle, die weiss, welcher
          * Zustand Bauen erlaubt.
          */
-        VERFALLENE_STADT(false);
+        VERFALLENE_STADT(false),
+        /**
+         * Ausserhalb der NUTZBAREN Flaeche dieser Stadt [07.12.2026, C1]: Die Stadt hat
+         * ihre Ausbaustufe noch nicht, hier baut niemand - auch ihr Besitzer nicht. Ein
+         * vorhandenes Grundstueck sticht es; Tueren und Behaelter bleiben benutzbar.
+         */
+        AUSSERHALB_AUSBAU(false);
 
         private final boolean erlaubt;
 
@@ -256,6 +264,50 @@ public final class Freistadtbuch {
     private final Kosmetikablage kosmetik;
 
     private final Zug zug;
+
+    /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt, siehe {@link Steuersperre}. */
+    private Steuersperre steuersperre = Steuersperre.NIE;
+
+    /**
+     * Die echte Neukaufsperre hereingeben - einmal beim Start, nach dem Muster von
+     * {@code Freistadtbuch.gibGrundstuecke}. Bis dahin ist nie gesperrt.
+     */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
+
+    /**
+     * Was beim Ende einer Stadt ihr Stadtwappen loescht [09.12.2026, E14] - ab Werk nichts.
+     * Der Haken klagt selbst (Tabelle {@code wappen}) und wirft nicht; danach ist das Bild
+     * wieder eintragbar.
+     */
+    private java.util.function.Consumer<UUID> wappenEnde = kasse -> { };
+
+    /** Den Wappen-Haken hereingeben - einmal beim Start (richteBahnEEin). */
+    public void gibWappenEnde(java.util.function.Consumer<UUID> haken) {
+        this.wappenEnde = haken == null ? kasse -> { } : haken;
+    }
+
+    /**
+     * DIE EINE STELLE [E14]: das Stadtwappen endet mit der Stadt - mit Aufgeben, Raeumen
+     * (beide ueber beende) und Verfall, jeweils VOR dem Schmuck, damit dessen frueher
+     * Rueckweg es nicht ueberspringt. Wirft nie.
+     */
+    private void wappenWeg(UUID kasse) {
+        if (kasse == null) {
+            return;
+        }
+        try {
+            wappenEnde.accept(kasse);
+        } catch (RuntimeException | LinkageError fehler) {
+            // Der Haken klagt selbst; ein Wurf darf das Ende der Stadt nicht aufhalten.
+        }
+    }
+
+    /** Ob die Stadt Grundsteuerschuld hat - fuer die Rueckfrage vor dem Aufgeben. */
+    public boolean stadtGesperrt(Parzelle stadt) {
+        return steuersperre.stadtGesperrt(stadt);
+    }
 
     /**
      * @param kosmetik die Kosmetikablage; ihre Stadtarten raeumt dieses Buch beim Ende und
@@ -336,6 +388,23 @@ public final class Freistadtbuch {
         return lager.besitzIn(welt, Art.FREISTADT);
     }
 
+    /**
+     * Ob ein Stadtname wie ein Warpziel heisst [J7] - dieselbe Frage wie beim Gruenden,
+     * damit ein neuer Name /warp nicht mehrdeutig macht.
+     */
+    public boolean nameReserviert(String name) {
+        return warps.reserviert(name);
+    }
+
+    /**
+     * Der Schreibweg fuer {@link Umbenennung} [J7] - mit Riegel auf den alten Namen.
+     * Das Verzeichnis zieht der Aufrufer NACH dem Zug mit {@link #erneuereVerzeichnis}
+     * nach; vorher waere ein zurueckgerollter Name schon vorgeschlagen.
+     */
+    public boolean umbenennen(Parzelle stadt, String alt, String neu) {
+        return lager.umbenennen(stadt.id(), alt, neu);
+    }
+
     /** Die Namen fuer den Vorschlagsgeber - siehe {@link Stadtverzeichnis}. */
     public Stadtverzeichnis verzeichnis() {
         return verzeichnis;
@@ -355,6 +424,22 @@ public final class Freistadtbuch {
      */
     public void gibGrundstuecke(Grundstuecksablage ablage) {
         this.grundstuecke = ablage;
+    }
+
+    /** Die Ausbaustufen [07.12.2026, C1] - bis dahin ist das ganze Feld nutzbar. */
+    private Stadtausbau ausbau;
+
+    /**
+     * Die Ausbaustufen hereingeben - einmal beim Start, nach dem Muster von
+     * {@link #gibGrundstuecke}. Bis dahin ist das ganze Feld nutzbar, wie vor C1.
+     */
+    public void gibAusbau(Stadtausbau stand) {
+        this.ausbau = stand;
+    }
+
+    /** Die Ausbaustufen - leer, solange keine hereingegeben sind. */
+    public Optional<Stadtausbau> ausbau() {
+        return Optional.ofNullable(ausbau);
     }
 
     /**
@@ -452,6 +537,13 @@ public final class Freistadtbuch {
                         ? Bauurteil.ERLAUBT_GRUNDSTUECK
                         : Bauurteil.FREMDES_GRUNDSTUECK;
             }
+        }
+        // DIE AUSBAUSTUFE [07.12.2026, C1]: NACH dem Grundstueck - ein vorhandenes
+        // behaelt sein Baurecht, beim Ausbau geht nichts verloren - und VOR Besitzer und
+        // Buerger. Nur fuers BAUEN: Tueren und Behaelter im Aussenring bleiben benutzbar.
+        if (ausbau != null && tat != Tat.BENUTZEN && tat != Tat.BEHAELTER
+                && !ausbau.nutzbarerBlock(stadt.get(), blockX, blockZ)) {
+            return Bauurteil.AUSSERHALB_AUSBAU;
         }
         if (spieler != null && stadt.get().darfBauen(spieler)) {
             return Bauurteil.ERLAUBT;
@@ -651,6 +743,13 @@ public final class Freistadtbuch {
         Optional<int[]> feld = freiesFeld(vorhandene);
         if (feld.isEmpty()) {
             return Entscheid.nein(Bescheid.KEIN_FREIES_FELD);
+        }
+        try {
+            if (steuersperre.gesperrt(spieler)) {
+                return Entscheid.nein(Bescheid.STEUERSCHULD);
+            }
+        } catch (RuntimeException fehler) {
+            return Entscheid.nein(Bescheid.GESTOERT, 0L, fehler);
         }
 
         long preis = preis();
@@ -1039,11 +1138,18 @@ public final class Freistadtbuch {
         if (stadt.zustand() == Zustand.VERFALLEN) {
             return new Verfall(false, Optional.empty());
         }
-        lager.zustandSetzen(stadt.id(), Zustand.VERFALLEN);
+        // Zustand und Stadtschuld in EINEM Zug [07.12.2026, Nutzer]: Die Schuld wird aus der
+        // Stadtkasse getilgt, der Rest geht auf das Steuerkonto des Besitzers.
+        zug.fuehreAus(() -> {
+            lager.zustandSetzen(stadt.id(), Zustand.VERFALLEN);
+            steuersperre.uebertrageStadtschuld(stadt);
+            return null;
+        });
         // DER SCHMUCK ENDET MIT DEM VERFALL [Entscheidung 3 vom 01.12.2026] - und zwar
         // NACH dem Zustand: Andersherum verloere bei einem Wurf eine Stadt, die weiterlebt,
         // ihre Ware. So behaelt schlimmstenfalls eine verfallene Stadt ihren Schmuck, und
         // der Server verliert. Eine wiederbelebte Stadt bekommt ihn NICHT zurueck (beleb).
+        wappenWeg(stadt.kasse());
         try {
             kosmetik.beendeStadt(stadt.kasse());
         } catch (RuntimeException | LinkageError fehler) {
@@ -1182,6 +1288,18 @@ public final class Freistadtbuch {
          */
         NOCH_BUERGER,
 
+        /**
+         * Die Stadt hat Grundsteuerschuld - der Besitzer gibt sie erst nach
+         * {@code /steuer zahlen} auf [Gutachten W1, 07.12.2026].
+         *
+         * <p>Aufgeben zahlt die ganze Stadtkasse aus, und das ist ein Abheben: Ohne diesen
+         * Riegel umginge es die Abhebesperre, und die Schuld bliebe auf dem Konto einer
+         * Stadt liegen, die es nicht mehr gibt - keine Erhebung faende sie je wieder. Nur
+         * der Besitzerweg ist gesperrt; das Raeumen durch das Team bleibt offen, sonst
+         * liesse sich eine verfallene Stadt mit Schuld nie mehr raeumen.
+         */
+        STEUERSCHULD,
+
         /** Eine Stoerung, und nichts ist geschehen: Die Stadt steht, kein Geld floss. */
         GESTOERT,
 
@@ -1265,6 +1383,15 @@ public final class Freistadtbuch {
         if (spieler == null || !stadt.get().gehoert(spieler)) {
             return new Endeentscheid(Endebescheid.FREMDE_STADT, stadt, 0L, 0L);
         }
+        // NACH der Besitzfrage, wie beim Abheben: Ein Fremder erfaehrt nichts von der
+        // Schuld der Stadt.
+        try {
+            if (steuersperre.stadtGesperrt(stadt.get())) {
+                return new Endeentscheid(Endebescheid.STEUERSCHULD, stadt, 0L, 0L);
+            }
+        } catch (RuntimeException fehler) {
+            return Endeentscheid.geworfen(Endebescheid.GESTOERT, stadt, fehler);
+        }
         return beende(stadt.get());
     }
 
@@ -1313,9 +1440,14 @@ public final class Freistadtbuch {
         if (ende.bescheid() != Endebescheid.BEENDET) {
             return ende;
         }
+        // Die Ausbaustufe geht per Fremdschluessel mit; hier nur der Zwischenspeicher.
+        if (ausbau != null) {
+            ausbau.vergiss(stadt.id());
+        }
         // Der SCHMUCK endet mit der Stadt [Entscheidung 3 vom 01.12.2026], und erst NACH dem
         // Zug: Er soll kein Ende aufhalten. Scheitert er, bleibt eine Waise, und die ist
         // harmlos - die Kasse kehrt nie wieder, und die Karte liest nur lebende Staedte.
+        wappenWeg(stadt.kasse());
         try {
             kosmetik.beendeStadt(stadt.kasse());
         } catch (RuntimeException | LinkageError fehler) {
@@ -1330,6 +1462,10 @@ public final class Freistadtbuch {
             return new Endeentscheid(Endebescheid.NOCH_BUERGER, Optional.of(stadt), 0L, 0L);
         }
         long erstattung = erstattungFuer(stadt);
+        // DIE STADTSCHULD ZUERST [07.12.2026, Nutzer]: aus der Stadtkasse getilgt, der Rest
+        // auf das Steuerkonto des Besitzers - im selben Zug, sonst verwaiste sie mit der
+        // Stadtzeile. Erst danach wird ausgezahlt, was in der Kasse uebrig ist.
+        steuersperre.uebertrageStadtschuld(stadt);
         // Das Guthaben der Stadtkasse geht MIT: Der Weg zu ihrem Konto fuehrt ueber die
         // Stadtzeile - ohne sie kaeme niemand mehr daran.
         long kassenstand = stadtkasse.stand(stadt);
@@ -1508,6 +1644,9 @@ public final class Freistadtbuch {
         /** So viel liegt nicht in der Kasse. */
         ZU_WENIG,
 
+        /** Die Stadt hat Grundsteuerschuld - Abheben gesperrt, Einzahlen frei [06.12.2026]. */
+        STEUERSCHULD,
+
         /** Eine Stoerung - abgehoben ist nichts. */
         GESTOERT,
 
@@ -1583,6 +1722,14 @@ public final class Freistadtbuch {
         if (spieler == null || !hier.gehoert(spieler)) {
             return new Kassenentscheid(Kassenbescheid.FREMDE_STADT, stadt, 0L, 0L);
         }
+        // NACH der Besitzfrage: Ein Fremder erfaehrt nichts von der Schuld der Stadt.
+        try {
+            if (steuersperre.stadtGesperrt(hier)) {
+                return new Kassenentscheid(Kassenbescheid.STEUERSCHULD, stadt, 0L, stand);
+            }
+        } catch (RuntimeException fehler) {
+            return Kassenentscheid.geworfen(Kassenbescheid.GESTOERT, stadt, 0L, fehler);
+        }
         if (betrag > stand) {
             // Die Zahl kommt MIT: Ein Spieler soll ausrechnen koennen, was fehlt -
             // dieselbe Entscheidung wie bei ZU_WENIG_MARK im Grundstueckskauf.
@@ -1640,6 +1787,9 @@ public final class Freistadtbuch {
      */
     public static final String ART_GRUNDSTUECK = "grundstueck";
 
+    /** Die Art des Aussenrings einer Stadt [C1] - die Nummer ist die der Stadt. */
+    public static final String ART_AUSBAU_RAND = "ausbau-rand";
+
     /**
      * Welche Einheit diesen Block regelt - OHNE Spieler.
      *
@@ -1686,6 +1836,12 @@ public final class Freistadtbuch {
                 return Optional.of(
                         new Einheit(ART_GRUNDSTUECK, darauf.get().id()));
             }
+        }
+        // DER AUSSENRING [C1] ist eine eigene Einheit - NACH dem Grundstueck, wie in
+        // darfBauen: Sonst schoebe ein Kolben am Rand Bloecke hinaus oder liefe Lava
+        // hinein, wo der Riegel AUSSERHALB_AUSBAU nur die Hand sperrt.
+        if (ausbau != null && !ausbau.nutzbarerBlock(stadt.get(), blockX, blockZ)) {
+            return Optional.of(new Einheit(ART_AUSBAU_RAND, stadt.get().id()));
         }
         // Die Art kommt aus der ZEILE und nicht aus einer Konstante hier: Eine
         // Parzelle kennt ihre Art selbst, und Marktstadt, Freistaedte, Werder und
@@ -1758,6 +1914,9 @@ public final class Freistadtbuch {
 
         /** So viel liegt nicht in der Stadtkasse. */
         ZU_WENIG,
+
+        /** Die Stadt hat Grundsteuerschuld - Neukaufsperre [06.12.2026, Nutzer B1]. */
+        STEUERSCHULD,
 
         /** Die Ablage oder die Kasse war stumm. */
         GESTOERT
@@ -1832,6 +1991,14 @@ public final class Freistadtbuch {
             return new Stadtrechtentscheid(Stadtrechtbescheid.SCHON_GEKAUFT, stadt,
                     preis, stand);
         }
+        try {
+            if (steuersperre.stadtGesperrt(hier)) {
+                return new Stadtrechtentscheid(Stadtrechtbescheid.STEUERSCHULD, stadt,
+                        preis, stand);
+            }
+        } catch (RuntimeException fehler) {
+            return new Stadtrechtentscheid(Stadtrechtbescheid.GESTOERT, stadt, preis, 0L);
+        }
         if (preis > stand) {
             // Die Zahl kommt MIT: Der Besitzer soll ausrechnen koennen, was fehlt.
             return new Stadtrechtentscheid(Stadtrechtbescheid.ZU_WENIG, stadt, preis,
@@ -1851,5 +2018,253 @@ public final class Freistadtbuch {
             return new Stadtrechtentscheid(Stadtrechtbescheid.GESTOERT, stadt, preis,
                     stand);
         }
+    }
+
+    // --- Die Ausbaustufen [07.12.2026, C1] ------------------------------------
+
+    /** Wie ein Ausbau ausgegangen ist. */
+    public enum Ausbaubescheid {
+        /** Ausgebaut - die Stadt steht eine Stufe hoeher. */
+        AUSGEBAUT,
+        /** Nur angesehen - Stufe, naechste Stufe und Preis. */
+        STAND,
+        /** Der Ausbau ist abgeschaltet (leere Stufenliste). */
+        AUS,
+        /** Hier steht keine Freistadt. */
+        KEINE_STADT,
+        /** Die Stadt gehoert einem anderen - nur ihr Besitzer baut aus. */
+        FREMDE_STADT,
+        /** Die Stadt steht schon auf der hoechsten Stufe. */
+        HOECHSTSTUFE,
+        /**
+         * Die bestaetigte Stufe ist nicht (mehr) die naechste - ein zweites, schnelles
+         * Bestaetigen oder ein Ausbau dazwischen. Nichts ist gebucht.
+         */
+        STUFE_VERALTET,
+        /** So viel liegt nicht in der Stadtkasse. */
+        ZU_WENIG,
+        /** Die Stadt hat Grundsteuerschuld - Neukaufsperre. */
+        STEUERSCHULD,
+        /** Die Ablage oder die Kasse war stumm. Nichts ist gebucht. */
+        GESTOERT,
+        /** Ob der Ausbau festgeschrieben ist, weiss niemand. Geld und Stufe gehen zusammen. */
+        UNGEWISS
+    }
+
+    /**
+     * Das Ergebnis.
+     *
+     * @param stufe die Stufe NACHHER (bei AUSGEBAUT die neue, sonst die jetzige)
+     * @param preis was die naechste Stufe kostet - 0, wenn es keine gibt
+     * @param stand was nachher in der Stadtkasse liegt
+     */
+    public record Ausbauentscheid(Ausbaubescheid bescheid, Optional<Parzelle> stadt,
+                                  int stufe, long preis, long stand) {
+    }
+
+    /** Wie {@code /freistadt gebuehr} ausgegangen ist [Nutzer 07.12.2026]. */
+    public enum Gebuehrbescheid {
+        /** Nur angesehen. */
+        STAND,
+        /** Gesetzt. */
+        GESETZT,
+        /** Ausserhalb von Untergrenze bis Hoechstgebuehr - nichts gesetzt. */
+        AUSSER_BEREICH,
+        /** Der Ausbau ist aus - es gilt fuer jede Stadt der Grundwert. */
+        AUS,
+        /** Nicht die Stadt des Spielers. */
+        FREMDE_STADT,
+        /** Hier steht keine Stadt. */
+        KEINE_STADT,
+        /** Die Ablage antwortete nicht - nichts gesetzt. */
+        GESTOERT
+    }
+
+    /**
+     * @param wirksam     der Satz, der jetzt fuer Verkaeufe gilt
+     * @param untergrenze der Grundwert {@code freistaedte.verkaufsgebuehr-prozent}
+     * @param hoechst     bis wohin der Besitzer auf der jetzigen Stufe setzen kann
+     * @param mehrMitAusbau ob eine hoehere Stufe mehr erlaubt - auf der Hoechststufe nicht
+     */
+    public record Gebuehrentscheid(Gebuehrbescheid bescheid, Optional<Parzelle> stadt,
+                                   int wirksam, int untergrenze, int hoechst,
+                                   boolean mehrMitAusbau) {
+
+        /** Ohne Aussicht auf mehr - fuer jeden Bescheid ausser dem Stand. */
+        public Gebuehrentscheid(Gebuehrbescheid bescheid, Optional<Parzelle> stadt,
+                                int wirksam, int untergrenze, int hoechst) {
+            this(bescheid, stadt, wirksam, untergrenze, hoechst, false);
+        }
+    }
+
+    /**
+     * Die Verkaufsgebuehr der Stadt an dieser Stelle ansehen - oder setzen, nur der
+     * Besitzer [Nutzer 07.12.2026]. Sie fliesst wie bisher in die Stadtkasse.
+     *
+     * @param prozent der neue Satz, oder {@code null} zum Ansehen
+     */
+    public Gebuehrentscheid setzeGebuehr(String welt, UUID spieler, int blockX, int blockZ,
+                                         Integer prozent) {
+        int grundwert = wirtschaft.werte().freistaedte().verkaufsgebuehrProzent();
+        Optional<Parzelle> stadt;
+        try {
+            stadt = stadtAn(welt, blockX, blockZ);
+        } catch (RuntimeException fehler) {
+            return new Gebuehrentscheid(Gebuehrbescheid.GESTOERT, Optional.empty(),
+                    grundwert, grundwert, grundwert);
+        }
+        if (stadt.isEmpty()) {
+            return new Gebuehrentscheid(Gebuehrbescheid.KEINE_STADT, stadt, grundwert,
+                    grundwert, grundwert);
+        }
+        Parzelle hier = stadt.get();
+        if (spieler == null || !hier.gehoert(spieler)) {
+            return new Gebuehrentscheid(Gebuehrbescheid.FREMDE_STADT, stadt, grundwert,
+                    grundwert, grundwert);
+        }
+        if (ausbau == null || !ausbau.werte().an()) {
+            return new Gebuehrentscheid(Gebuehrbescheid.AUS, stadt, grundwert, grundwert,
+                    grundwert);
+        }
+        int hoechst = ausbau.gebuehrObergrenze(hier, grundwert);
+        if (prozent == null) {
+            return new Gebuehrentscheid(Gebuehrbescheid.STAND, stadt,
+                    ausbau.gebuehrProzent(hier, grundwert), grundwert, hoechst,
+                    ausbau.mehrMitAusbau(hier, grundwert));
+        }
+        if (prozent < grundwert || prozent > hoechst) {
+            return new Gebuehrentscheid(Gebuehrbescheid.AUSSER_BEREICH, stadt,
+                    ausbau.gebuehrProzent(hier, grundwert), grundwert, hoechst);
+        }
+        try {
+            ausbau.setzeGebuehr(hier.id(), prozent);
+        } catch (RuntimeException fehler) {
+            return new Gebuehrentscheid(Gebuehrbescheid.GESTOERT, stadt,
+                    ausbau.gebuehrProzent(hier, grundwert), grundwert, hoechst);
+        }
+        return new Gebuehrentscheid(Gebuehrbescheid.GESETZT, stadt,
+                ausbau.gebuehrProzent(hier, grundwert), grundwert, hoechst);
+    }
+
+    /**
+     * Die Ausbaustufe der Stadt an dieser Stelle ansehen - oder kaufen.
+     *
+     * <p><b>Aus der STADTKASSE</b>, wie das Stadtrecht; die Stufe gehoert der Stadt.
+     * Die Riegel in der Reihenfolge von {@link #kaufeStadtrecht}: Stadt, Besitz, Stufe,
+     * Steuersperre, Stand. Abbuchung und Stufe gehen in EINEM Zug, und die Stufe hebt
+     * sich nur, wenn sie noch auf der alten steht.
+     *
+     * @param zielstufe die Stufe, die der Besitzer BESTAETIGT; {@code 0} heisst: nur
+     *                  ansehen. Gebunden, damit ein doppeltes Bestaetigen nie zwei
+     *                  Stufen kauft
+     */
+    public Ausbauentscheid baueAus(String welt, UUID spieler, int blockX, int blockZ,
+                                   int zielstufe) {
+        Optional<Parzelle> stadt;
+        try {
+            stadt = stadtAn(welt, blockX, blockZ);
+        } catch (RuntimeException fehler) {
+            return new Ausbauentscheid(Ausbaubescheid.GESTOERT, Optional.empty(), 0, 0L, 0L);
+        }
+        if (stadt.isEmpty()) {
+            return new Ausbauentscheid(Ausbaubescheid.KEINE_STADT, stadt, 0, 0L, 0L);
+        }
+        Parzelle hier = stadt.get();
+        if (spieler == null || !hier.gehoert(spieler)) {
+            return new Ausbauentscheid(Ausbaubescheid.FREMDE_STADT, stadt, 0, 0L, 0L);
+        }
+        if (ausbau == null || !ausbau.werte().an()) {
+            return new Ausbauentscheid(Ausbaubescheid.AUS, stadt, 1, 0L, 0L);
+        }
+        Ausbauwerte werte = ausbau.werte();
+        int bisher = ausbau.stufe(hier);
+        long stand;
+        try {
+            stand = stadtkasse.stand(hier);
+        } catch (RuntimeException fehler) {
+            return new Ausbauentscheid(Ausbaubescheid.GESTOERT, stadt, bisher, 0L, 0L);
+        }
+        Optional<Ausbauwerte.Stufe> naechste = werte.stufe(bisher + 1);
+        if (naechste.isEmpty()) {
+            return new Ausbauentscheid(zielstufe == 0 ? Ausbaubescheid.STAND
+                    : Ausbaubescheid.HOECHSTSTUFE, stadt, bisher, 0L, stand);
+        }
+        long preis = naechste.get().preis();
+        if (zielstufe == 0) {
+            return new Ausbauentscheid(Ausbaubescheid.STAND, stadt, bisher, preis, stand);
+        }
+        if (zielstufe != bisher + 1) {
+            return new Ausbauentscheid(Ausbaubescheid.STUFE_VERALTET, stadt, bisher, preis,
+                    stand);
+        }
+        try {
+            // Schuld der Stadt ODER des Besitzers: Ausbau ist ein Kauf beim Bund [08.12.2026].
+            if (steuersperre.stadtGesperrt(hier) || steuersperre.bundkaufGesperrt(spieler)) {
+                return new Ausbauentscheid(Ausbaubescheid.STEUERSCHULD, stadt, bisher, preis,
+                        stand);
+            }
+        } catch (RuntimeException fehler) {
+            return new Ausbauentscheid(Ausbaubescheid.GESTOERT, stadt, bisher, preis, 0L);
+        }
+        // Die Vorpruefung ist tragend: Der Speicherzug rollt nichts zurueck.
+        if (preis > stand) {
+            return new Ausbauentscheid(Ausbaubescheid.ZU_WENIG, stadt, bisher, preis, stand);
+        }
+        Ausbaubescheid aus;
+        try {
+            aus = zug.fuehreAus(() -> {
+                // Die GESPEICHERTE Stufe, frisch aus der Ablage: Der Zwischenspeicher
+                // koennte hinter einem zweiten Server oder einem Neuladen stehen.
+                int gespeichert = ausbau.ablage().stufe(hier.id());
+                if (werte.wirksam(gespeichert) != bisher) {
+                    return Ausbaubescheid.STUFE_VERALTET;
+                }
+                if (!stadtkasse.abbuchen(hier, preis, Buchungsgrund.FREISTADT_AUSBAU)) {
+                    return Ausbaubescheid.ZU_WENIG;
+                }
+                if (!ausbau.ablage().erhoehe(hier.id(), gespeichert)) {
+                    // Wirft, damit der Zug die Abbuchung zuruecknimmt.
+                    throw new IllegalStateException("Ausbaustufe hat sich bewegt: "
+                            + hier.id());
+                }
+                return Ausbaubescheid.AUSGEBAUT;
+            });
+        } catch (Zug.Ungewiss fehler) {
+            // Bei einem ungewissen Zug antwortet die Datenbank oft auch hier nicht - das
+            // Nachlesen darf den Satz UNGEWISS nicht in einen rohen Befehlsfehler kippen.
+            try {
+                ausbau.ladeNeu(hier.id());
+            } catch (RuntimeException nochmal) {
+                // Der naechste Versuch liest im Zug frisch und ergibt STUFE_VERALTET.
+            }
+            return new Ausbauentscheid(Ausbaubescheid.UNGEWISS, stadt, bisher, preis, stand);
+        } catch (RuntimeException | LinkageError fehler) {
+            try {
+                ausbau.ladeNeu(hier.id());
+            } catch (RuntimeException nochmal) {
+                // Der Zwischenspeicher bleibt, wie er war - nichts ist gebucht.
+            }
+            return new Ausbauentscheid(Ausbaubescheid.GESTOERT, stadt, bisher, preis, stand);
+        }
+        long nachher;
+        try {
+            nachher = stadtkasse.stand(hier);
+        } catch (RuntimeException fehler) {
+            nachher = stand - (aus == Ausbaubescheid.AUSGEBAUT ? preis : 0L);
+        }
+        if (aus != Ausbaubescheid.AUSGEBAUT) {
+            if (aus == Ausbaubescheid.STUFE_VERALTET) {
+                // Die Ablage stand weiter als der Zwischenspeicher - nachziehen, sonst
+                // bliebe jeder weitere Kauf bis zum Neustart veraltet.
+                try {
+                    ausbau.ladeNeu(hier.id());
+                } catch (RuntimeException fehler) {
+                    // Beim naechsten Versuch noch einmal - gebucht ist nichts.
+                }
+            }
+            return new Ausbauentscheid(aus, stadt, bisher, preis, nachher);
+        }
+        ausbau.merke(hier.id(), bisher + 1);
+        return new Ausbauentscheid(aus, stadt, bisher + 1, preis, nachher);
     }
 }

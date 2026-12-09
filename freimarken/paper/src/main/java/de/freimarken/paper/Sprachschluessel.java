@@ -46,18 +46,61 @@ final class Sprachschluessel {
      * ueber {@link #zuPfad} erkannt und nicht aufgezaehlt - siehe dort.
      */
     private static final List<Class<? extends Satz>> BEREICHE = List.of(
-            BundSatz.class, MarkSatz.class, ParzellenSatz.class, AnfragenSatz.class,
-            SpielzeitSatz.class, ReiseSatz.class, WacheSatz.class, BerufSatz.class,
-            MarktSatz.class, BonusSatz.class, LadenSatz.class, MietSatz.class,
-            ShopSatz.class, BlockSatz.class, TruheSatz.class, FreistadtSatz.class,
-            WerderSatz.class, WolkeSatz.class, RangSatz.class,
-            MenueSatz.class, RegelnSatz.class, HilfeSatz.class,
-            AnmeldeSatz.class, RundgangSatz.class, WegSatz.class, LotterieSatz.class,
-            WettbewerbSatz.class, TeamSatz.class, MeldeSatz.class,
-            StrafSatz.class, EinsichtSatz.class, PortalSatz.class,
-            VerknuepfSatz.class, GutscheinSatz.class, KosmetikSatz.class, HandelSatz.class,
-            TerminSatz.class, ChronikSatz.class, FundSatz.class, RennSatz.class,
-            JagdSatz.class);
+            BundSatz.class,
+            MarkSatz.class,
+            ParzellenSatz.class,
+            AnfragenSatz.class,
+            SpielzeitSatz.class,
+            ReiseSatz.class,
+            WacheSatz.class,
+            BerufSatz.class,
+            MarktSatz.class,
+            BonusSatz.class,
+            LadenSatz.class,
+            MietSatz.class,
+            ShopSatz.class,
+            BlockSatz.class,
+            TruheSatz.class,
+            FreistadtSatz.class,
+            WerderSatz.class,
+            WolkeSatz.class,
+            RangSatz.class,
+            MenueSatz.class,
+            RegelnSatz.class,
+            HilfeSatz.class,
+            AnmeldeSatz.class,
+            RundgangSatz.class,
+            WegSatz.class,
+            LotterieSatz.class,
+            WettbewerbSatz.class,
+            TeamSatz.class,
+            MeldeSatz.class,
+            StrafSatz.class,
+            EinsichtSatz.class,
+            PortalSatz.class,
+            VerknuepfSatz.class,
+            GutscheinSatz.class,
+            KosmetikSatz.class,
+            HandelSatz.class,
+            TerminSatz.class,
+            ChronikSatz.class,
+            FundSatz.class,
+            RennSatz.class,
+            JagdSatz.class,
+            SpendenSatz.class,
+            WappenSatz.class,
+            AuftragSatz.class,
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            HausSatz.class,
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            MitgliedSatz.class,
+            StallSatz.class,
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            GedenkSatz.class,
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            StadtmenueSatz.class,
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            SchmiedSatz.class);
 
     /** Alle Saetze, aus ALLEN Bereichen - einmal gebaut, unveraenderlich. */
     private static final List<Satz> ALLE = sammle();
@@ -158,7 +201,15 @@ final class Sprachschluessel {
         // Die FUENFTE Familie, seit es Teamrollen gibt [Schritt 16a Teil A]. Welche
         // Rollen ein Server hat, steht in der config.yml - ein Betreiber, der eine
         // sechste anlegt, muss ihr einen Namen geben koennen.
-        return Teamrolle.passt(pfad) ? Teamrolle.ausPfad(pfad) : null;
+        if (Teamrolle.passt(pfad)) {
+            return Teamrolle.ausPfad(pfad);
+        }
+        // Die Stufennamen und Faehigkeiten der Berufsstufen [08.12.2026, J1-Rest]: Stufen
+        // und Berufe stehen in der config.yml.
+        if (Stufenname.passt(pfad)) {
+            return Stufenname.ausPfad(pfad);
+        }
+        return Faehigkeitssatz.passt(pfad) ? Faehigkeitssatz.ausPfad(pfad) : null;
     }
 
     /**
@@ -188,7 +239,9 @@ final class Sprachschluessel {
                 // Muenzhaus, und mit demselben Unterschied: Hier trifft es ein
                 // Betreiberwerkzeug, und der Betreiber ist der, der die Zeile vergessen
                 // hat - aber die Liste, die er dann braucht, waere genau die, die wirft.
-                || satz instanceof Teamrolle;
+                || satz instanceof Teamrolle
+                // Die sechste und siebte [08.12.2026, J1-Rest]: Stufennamen und Faehigkeiten.
+                || satz instanceof Stufenname || satz instanceof Faehigkeitssatz;
     }
 
     /** Alle Pfade, die in der Datei stehen duerfen - mit {@code .eins}/{@code .viele}. */
@@ -270,6 +323,7 @@ final class Sprachschluessel {
             case KEINE_GRUPPE -> ParzellenSatz.BESCHEID_KEINE_GRUPPE;
             case AUF_DEM_WEG -> ParzellenSatz.BESCHEID_AUF_DEM_WEG;
             case HAELT_ZUSAMMEN -> ParzellenSatz.BESCHEID_HAELT_ZUSAMMEN;
+            case STEUERSCHULD -> ParzellenSatz.BESCHEID_STEUERSCHULD;
         };
     }
 
@@ -306,7 +360,7 @@ final class Sprachschluessel {
             case ERTEILT, KEINE_PARZELLE, SCHON_VERGEBEN, AUSSERHALB, ZU_WENIG_MARK,
                     NICHT_EIGENTUEMER, SCHON_EINGETRAGEN, NICHT_EINGETRAGEN,
                     TEIL_EINER_GRUPPE, NACHBAR_FREI, NACHBAR_FREMD, SCHON_IN_GRUPPE,
-                    SCHON_ZUSAMMEN, KEINE_GRUPPE, AUF_DEM_WEG, HAELT_ZUSAMMEN
+                    SCHON_ZUSAMMEN, KEINE_GRUPPE, AUF_DEM_WEG, HAELT_ZUSAMMEN, STEUERSCHULD
                     -> Zahlquelle.KEINE;
         };
     }
@@ -435,6 +489,8 @@ final class Sprachschluessel {
             case NICHT_ANGEMELDET -> ShopSatz.SHOP_NICHT_ANGEMELDET;
             case GESTOERT -> ShopSatz.SHOP_HANDEL_GESTOERT;
             case UNGEWISS -> ShopSatz.SHOP_HANDEL_UNGEWISS;
+            case STEUERSCHULD -> throw new IllegalArgumentException("Steuerschuld hat den"
+                    + " Satz aller Bundkaeufe (Steuerwache.kaufZeilen), keinen Shopsatz.");
             case KEIN_SHOP -> throw new IllegalArgumentException("Auf einen Klick"
                     + " ohne Shop wird geschwiegen - dafuer gibt es keinen Satz,"
                     + " und wer hier danach fragt, hat die Pruefung auf KEIN_SHOP"
@@ -637,7 +693,8 @@ final class Sprachschluessel {
         // Richtung und Gebuehrlage einen eigenen Satz. Mit nur einem Durchlauf
         // fehlten genau die zwei, die ein Spieler am oeftesten liest.
         for (Shophandel.Bescheid bescheid : Shophandel.Bescheid.values()) {
-            if (bescheid == Shophandel.Bescheid.KEIN_SHOP) {
+            if (bescheid == Shophandel.Bescheid.KEIN_SHOP
+                    || bescheid == Shophandel.Bescheid.STEUERSCHULD) {
                 continue;
             }
             for (Handelsart art : Handelsart.values()) {

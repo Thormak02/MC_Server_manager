@@ -1,5 +1,6 @@
 package de.freimarken.paper;
 
+import de.freimarken.kern.Kosmetikart;
 import de.freimarken.kern.Kosmetikposten;
 import de.freimarken.kern.Kosmetikwerte;
 import de.freimarken.kern.Spurregel;
@@ -77,6 +78,12 @@ final class Spurwache implements Listener {
             return;
         }
         Player spieler = ereignis.getPlayer();
+        if (Spurregel.welcheArt(spieler.isGliding(), spieler.isInsideVehicle())
+                != Kosmetikart.LAUFSPUR) {
+            // Wer gleitet oder reitet, zieht keine Laufspur - dafuer gibt es Flug- und
+            // Reitspur, und der Vorrang steht an EINER Stelle [08.12.2026, E7].
+            return;
+        }
         UUID wer = spieler.getUniqueId();
         Optional<Kosmetikposten.Laufspur> spur = stand.bild(wer)
                 .flatMap(Kosmetikstand.Schnappschuss::laufspur);

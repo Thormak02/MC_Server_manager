@@ -8,6 +8,8 @@ import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Kistenshop;
 import de.freimarken.kern.Marktwerte;
 import de.freimarken.kern.Shopablage;
+import de.freimarken.kern.Werbebuch;
+import de.freimarken.kern.Werbung;
 import de.freimarken.kern.Wirtschaftsstand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -15,6 +17,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
@@ -70,6 +73,8 @@ final class MarktBefehle {
     private final Clock uhr;
     private final Sprache sprache;
     private final Logger protokoll;
+    /** Das Werbebuch fuer die Haendler-Tipps - beim Gebrauch gefragt; null = kein Block. */
+    private final Supplier<Werbebuch> werbung;
 
     /**
      * @param shops die Shopablage - der Bundesmarkt steht darin, nicht in der Datei.
@@ -78,6 +83,19 @@ final class MarktBefehle {
      */
     MarktBefehle(Shopablage shops, Wirtschaftsstand wirtschaft, Kasse kasse, Clock uhr,
                  Sprache sprache, Logger protokoll) {
+        this(shops, wirtschaft, kasse, uhr, sprache, protokoll, () -> null);
+    }
+
+    /**
+     * @param werbung woher das Werbebuch kommt (Haendler-Tipps); liefert es {@code null},
+     *                fehlt der Block
+     */
+    MarktBefehle(Shopablage shops, Wirtschaftsstand wirtschaft, Kasse kasse, Clock uhr,
+                 Sprache sprache, Logger protokoll, Supplier<Werbebuch> werbung) {
+        if (werbung == null) {
+            throw new IllegalArgumentException("Die Werbequelle ist Pflicht");
+        }
+        this.werbung = werbung;
         if (shops == null || wirtschaft == null || kasse == null || uhr == null
                 || sprache == null || protokoll == null) {
             throw new IllegalArgumentException("Shopablage, Wirtschaftsstand, Kasse,"
@@ -165,6 +183,17 @@ final class MarktBefehle {
                         stoerung);
             }
         }
+        // Die Haendler-Tipps oben, nur auf Seite 1 - und VOR den fruehen Rueckwegen der
+        // Liste: Ein frischer Server ohne Bundstand soll die Tipps trotzdem zeigen.
+        // Eigener Fang: Eine Werbestoerung nimmt die Bundliste nicht weg.
+        if (seite == 1) {
+            try {
+                sende(wer, Markttext.tippZeilen(sprache, tipps()));
+            } catch (RuntimeException stoerung) {
+                protokoll.log(Level.WARNING, "Die Haendler-Tipps sind nicht lesbar - "
+                        + wer.getName() + " bekommt die Liste ohne sie.", stoerung);
+            }
+        }
         sende(wer, Markttext.listeZeilen(sprache, staende, seite,
                 wirtschaft.werte().handel().zeilenJeSeite(), markt, heuteSchon));
         return Command.SINGLE_SUCCESS;
@@ -193,6 +222,46 @@ final class MarktBefehle {
             }
         }
         return gefunden;
+    }
+
+    /** Die laufenden Hervorhebungen, deren Shop noch steht - leer ohne Werbebuch. */
+    private List<Kistenshop> tipps() {
+        Werbebuch buch = werbung.get();
+        if (buch == null || !buch.werte().an()) {
+            return List.of();
+        }
+        return stehende(buch, shops);
+    }
+
+    /**
+     * Die Tipps als Shops: Das Werbebuch filtert mit {@link #beworbener} VOR dem Rotieren,
+     * hier wird jede uebrig gebliebene Zeile nur noch ihrem Shop zugeordnet.
+     */
+    static List<Kistenshop> stehende(Werbebuch buch, Shopablage shops) {
+        List<Kistenshop> l = new ArrayList<>();
+        for (Werbung w : buch.tipps(w -> beworbener(w, shops) != null)) {
+            Kistenshop shop = beworbener(w, shops);
+            if (shop != null) {
+                l.add(shop);
+            }
+        }
+        return l;
+    }
+
+    /**
+     * DIE Regel, ob eine Hervorhebung noch zaehlt - an EINER Stelle: am Schild steht ein
+     * Kistenshop, er ist kein Bundstand, und er gehoert dem, der die Werbung bezahlt hat. Ein
+     * abgerissener oder weitergegebener Shop faellt weg (keine Erstattung, siehe Entwurf C4);
+     * setzt ein anderer Spieler an dieselbe Stelle einen Shop, wirbt nicht fremdes Geld fuer ihn.
+     *
+     * @return der beworbene Shop, sonst {@code null}
+     */
+    static Kistenshop beworbener(Werbung w, Shopablage shops) {
+        Kistenshop shop = shops.anDemSchild(w.welt(), w.x(), w.y(), w.z());
+        if (shop == null || shop.demBund() || !w.spieler().equals(shop.besitzer())) {
+            return null;
+        }
+        return shop;
     }
 
     private void sende(Player wer, List<Component> zeilen) {

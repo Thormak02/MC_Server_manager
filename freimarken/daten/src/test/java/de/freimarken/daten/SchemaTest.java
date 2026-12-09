@@ -121,6 +121,44 @@ class SchemaTest {
         -391689235, // Schritt 64 - Tabelle jagd_woche [06.12.2026]
         637273534, // Schritt 65 - Tabelle jagd_lauf
         1603245983, // Schritt 66 - Tabelle jagd_zahlung
+        -400130160, // Schritt 67 - Tabelle steuer_woche [06.12.2026]
+        965953463, // Schritt 68 - Tabelle steuer_schuld
+        1711588061, // Schritt 69 - Tabelle heimat_punkte [07.12.2026]
+        -2049286346, // Schritt 70 - Tabelle heimat_plaetze
+        1532592860, // Schritt 71 - Tabelle freistadt_ausbau [07.12.2026, C1]
+        1423922170, // Schritt 72 - freistadt_ausbau.gebuehr_prozent [07.12.2026]
+        1501000061, // Schritt 73 - Tabelle bundesprojekte [07.12.2026, B2]
+        1024161846, // Schritt 74 - Tabelle bundesprojekt_spenden
+        1457760389, // Schritt 75 - Tabelle verzierung_frei [07.12.2026, E4]
+        -663292252, // Schritt 76 - Tabelle bankfaecher [07.12.2026, C3]
+        -968098482, // Schritt 77 - Tabelle bankfach_schuld [07.12.2026, C3-Restschuld]
+        -1473519485, // Schritt 78 - Tabelle werbung [07.12.2026, C4]
+        267847494, // Schritt 79 - ladenmiete.name [08.12.2026, J7]
+        -1511097280, // Schritt 80 - Tabelle berufsstufen [08.12.2026, E2, J1]
+        1443944791, // Schritt 81 - Tabelle namensmerker [08.12.2026, J7-Rest]
+        -1358887712, // Schritt 82 - Nachtrag namensmerker aus Laden- und Inselnamen
+        1926226571, // Schritt 83 - Tabelle werkzeuge [08.12.2026, E3, J5a]
+        1408194586, // Schritt 84 - Tabelle hausmiete [08.12.2026, D1]
+        -1365053371, // Schritt 85 - Tabelle hausmiete_gaeste
+        -618983393, // Schritt 86 - Tabelle haus_schuld
+        1454118239, // Schritt 87 - Tabelle mitgliedsrechte [08.12.2026, Teil 8 M1]
+        -2020839929, // Schritt 88 - Tabelle mitgliedsbelege
+        330590508, // Schritt 89 - Tabelle wappen [08.12.2026, E6, J6]
+        115711259, // Schritt 90 - Tabelle pferde [08.12.2026, C3]
+        59614552, // Schritt 91 - Tabelle auftraege [09.12.2026, A8, S4]
+        -339776519, // Schritt 92 - Tabelle auftrag_lieferungen
+        -1246707428, // Schritt 93 - Tabelle haus_rueckbau [09.12.2026, B8]
+        939785194, // Schritt 94 - Tabelle haus_hinweise
+        1349087106, // Schritt 95 - haus_rueckbau.mieter [09.12.2026, B9]
+        -441106589, // Schritt 96 - rennen_bestzeit.pferd_stufe [09.12.2026, C10]
+        -1350984475, // Schritt 97 - rennen_wochenzeit.pferd_stufe
+        -310641817, // Schritt 98 - mitglied_einstellung
+        1811387371, // Schritt 99 - Tabelle gedenken [09.12.2026, D11, S6] (in Bahn D Position 98)
+        // BAHN-A-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        // BAHN-B-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        // BAHN-C-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        // BAHN-D-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        // BAHN-E-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
     };
 
     private static String datenbanktext() {

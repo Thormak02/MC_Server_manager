@@ -270,6 +270,31 @@ class RennlisteTest {
         "      absturz: -52"};
 
     @Test
+    @DisplayName("10 - das Startgeld ist ein Geldwert mit Sprungschutz, auch je Strecke")
+    void startgeldSprungschutz() {
+        var ohne = lies(mitStrecken("  startgeld: 1000", "  startgeld-je-strecke:",
+                "    turm: 250"));
+        assertEquals(Rennwerte.VORGABE_STARTGELD, ohne.werte().startgeld(),
+                "ohne Bestaetigung bleibt die Vorgabe");
+        assertTrue(ohne.klagen().stream().anyMatch(klage -> klage.startsWith(
+                "rennen.startgeld ist 1000, ausgeliefert sind 100")), ohne.klagen().toString());
+        assertTrue(ohne.klagen().stream().anyMatch(klage -> klage.contains(
+                "wirtschaft.sprung-bestaetigt.rennen-wertung-turm: \"100 -> 250\"")),
+                ohne.klagen().toString());
+        Rennstrecke turm = ohne.verzeichnis().mitNamen("turm");
+        assertEquals(100L, ohne.werte().startgeldFuer(turm), "turm faellt auf das allgemeine");
+
+        YamlConfiguration bestaetigt = mitStrecken("  startgeld: 1000",
+                "  startgeld-je-strecke:", "    turm: 1500");
+        bestaetigt.set("wirtschaft.sprung-bestaetigt.rennen-wertung", "100 -> 1000");
+        var mit = lies(bestaetigt);
+        assertEquals(1000L, mit.werte().startgeld());
+        assertEquals(1500L, mit.werte().startgeldFuer(mit.verzeichnis().mitNamen("turm")),
+                "1,5fach neben dem allgemeinen braucht keine Bestaetigung");
+        assertEquals(List.of(), mit.klagen());
+    }
+
+    @Test
     @DisplayName("9 - die echten Strecken der Bauseite lesen sich klaglos")
     void echteStrecken() {
         // Die Kante, die der Installer fuer Altfurt eintraegt (welten.altfurt.kante).

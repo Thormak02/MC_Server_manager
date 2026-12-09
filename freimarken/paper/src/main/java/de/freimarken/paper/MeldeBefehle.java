@@ -262,7 +262,7 @@ final class MeldeBefehle {
      * Schalter in der {@code config.yml}: Der Wortlaut IST der Schalter - dieselbe
      * Entscheidung wie bei den Ansagen des Angelwettbewerbs.
      */
-    private void sageAn(Meldung neue) {
+    void sageAn(Meldung neue) {
         if (sprache.leerGelassen(MeldeSatz.ANSAGE)) {
             return;
         }

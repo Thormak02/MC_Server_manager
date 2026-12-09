@@ -31,7 +31,7 @@ class HandelslisteTest {
             assertEquals(List.of(), gelesen.klagen());
             assertEquals(Handelswerte.VORGABE, gelesen.werte());
             assertEquals(List.of("Direkter Handel: Von 1.000 Mark bleiben dem, der sie"
-                    + " bekommt, 970 (3 Prozent Gebuehr). Gehandelt wird ueberall, nach jeder"
+                    + " bekommt, 950 (5 Prozent Gebuehr). Gehandelt wird ueberall, nach jeder"
                     + " Aenderung ist das Bestaetigen 3 Sekunden gesperrt. Betragstasten: 1,"
                     + " 10, 100, 1.000, 10.000, 100.000."), gelesen.bericht());
         }

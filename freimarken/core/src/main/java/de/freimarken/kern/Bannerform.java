@@ -26,61 +26,61 @@ import java.util.Optional;
 public enum Bannerform {
 
     /** Ein Streifen ueber das obere Drittel. */
-    STREIFEN_OBEN("streifen-oben"),
+    STREIFEN_OBEN("streifen-oben", "stripe_top"),
 
     /** Ein Streifen ueber das untere Drittel. */
-    STREIFEN_UNTEN("streifen-unten"),
+    STREIFEN_UNTEN("streifen-unten", "stripe_bottom"),
 
     /** Ein Streifen ueber das linke Drittel. */
-    STREIFEN_LINKS("streifen-links"),
+    STREIFEN_LINKS("streifen-links", "stripe_left"),
 
     /** Ein Streifen ueber das rechte Drittel. */
-    STREIFEN_RECHTS("streifen-rechts"),
+    STREIFEN_RECHTS("streifen-rechts", "stripe_right"),
 
     /** Das mittlere Drittel, waagerecht. */
-    BALKEN("balken"),
+    BALKEN("balken", "stripe_middle"),
 
     /** Das mittlere Drittel, senkrecht. */
-    PFAHL("pfahl"),
+    PFAHL("pfahl", "stripe_center"),
 
     /** Ein aufrechtes Kreuz, beide Arme vier Punkte stark. */
-    KREUZ("kreuz"),
+    KREUZ("kreuz", "straight_cross"),
 
     /** Beide Schraegen zugleich. */
-    SCHRAEGKREUZ("schraegkreuz"),
+    SCHRAEGKREUZ("schraegkreuz", "cross"),
 
     /** Eine Schraege von rechts oben nach links unten. */
-    SCHRAEG_LINKS("schraeg-links"),
+    SCHRAEG_LINKS("schraeg-links", "stripe_downleft"),
 
     /** Eine Schraege von links oben nach rechts unten. */
-    SCHRAEG_RECHTS("schraeg-rechts"),
+    SCHRAEG_RECHTS("schraeg-rechts", "stripe_downright"),
 
     /** Ein Rand, zwei Punkte breit. */
-    RAND("rand"),
+    RAND("rand", "border"),
 
     /** Ein Kreis in der Mitte, sechs Punkte im Halbmesser. */
-    KREIS("kreis"),
+    KREIS("kreis", "circle"),
 
     /** Eine Raute in der Mitte. */
-    RAUTE("raute"),
+    RAUTE("raute", "rhombus"),
 
     /** Die obere Haelfte. */
-    HALB_OBEN("halb-oben"),
+    HALB_OBEN("halb-oben", "half_horizontal"),
 
     /** Die untere Haelfte. */
-    HALB_UNTEN("halb-unten"),
+    HALB_UNTEN("halb-unten", "half_horizontal_bottom"),
 
     /** Die linke Haelfte. */
-    HALB_LINKS("halb-links"),
+    HALB_LINKS("halb-links", "half_vertical"),
 
     /** Die rechte Haelfte. */
-    HALB_RECHTS("halb-rechts"),
+    HALB_RECHTS("halb-rechts", "half_vertical_right"),
 
     /** Ein Dreieck, dessen Grundseite die obere Kante ist und dessen Spitze die Mitte. */
-    DREIECK_OBEN("dreieck-oben"),
+    DREIECK_OBEN("dreieck-oben", "triangle_top"),
 
     /** Ein Dreieck, dessen Grundseite die untere Kante ist und dessen Spitze die Mitte. */
-    DREIECK_UNTEN("dreieck-unten");
+    DREIECK_UNTEN("dreieck-unten", "triangle_bottom");
 
     /** Wie breit das Raster ist, in Punkten. */
     public static final int BREITE = 20;
@@ -93,8 +93,22 @@ public enum Bannerform {
 
     private final String schluessel;
 
-    Bannerform(String schluessel) {
+    private final String muster;
+
+    Bannerform(String schluessel, String muster) {
         this.schluessel = schluessel;
+        this.muster = muster;
+    }
+
+    /**
+     * Der Minecraft-Musterschluessel dieser Form (ohne {@code minecraft:}) - damit das
+     * Wappenbanner im Spiel dasselbe Bild zeigt wie {@link Bannerbild}.
+     *
+     * <p>Ob es das Muster im laufenden Spiel gibt, prueft erst der Server beim Start; hier
+     * steht nur die Zuordnung (eine je Form, keine doppelt).
+     */
+    public String muster() {
+        return muster;
     }
 
     /** Das Wort in der Einstellungsdatei - klein, ASCII. */

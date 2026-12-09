@@ -38,7 +38,13 @@ class VerdienstregelTest {
 
 
     /** Die Vorgabe: 200 voll, dann je 200 auf die Haelfte, Boden ein Zehntel. */
-    private static final Verdienstwerte WERTE = Verdienstwerte.VORGABE;
+    /**
+     * Die Vorgabe mit einem Deckel von 20.000 - die Probe setzt ihn SELBST, denn ab Werk
+     * gibt es seit dem 06.12.2026 keinen.
+     */
+    private static final Verdienstwerte WERTE = Verdienstwerte.VORGABE.mitMinderung(20_000L,
+            Verdienstwerte.VORGABE.vollBis(), Verdienstwerte.VORGABE.stufe(),
+            Verdienstwerte.VORGABE.faktorProzent(), Verdienstwerte.VORGABE.bodenProzent());
 
     private static final Set<String> BERGMANN = Set.of("bergmann");
 
@@ -260,6 +266,18 @@ class VerdienstregelTest {
     }
 
     // --- Der Tagesdeckel ------------------------------------------------------
+
+    @Test
+    @DisplayName("Ohne Deckel (0) geht der ganze Wunsch durch")
+    void ohneDeckelGehtAllesDurch() {
+        Verdienstwerte ohne = WERTE.mitMinderung(Verdienstwerte.KEIN_DECKEL,
+                WERTE.vollBis(), WERTE.stufe(), WERTE.faktorProzent(), WERTE.bodenProzent());
+        assertEquals(false, ohne.gedeckelt());
+        assertEquals(5_000_000L, Verdienstregel.unterDemDeckel(ohne, 9_000_000L,
+                5_000_000L));
+        assertThrows(IllegalArgumentException.class,
+                () -> Verdienstregel.unterDemDeckel(ohne, 0L, -1L));
+    }
 
     @Test
     @DisplayName("Unter dem Deckel wird voll gezahlt")

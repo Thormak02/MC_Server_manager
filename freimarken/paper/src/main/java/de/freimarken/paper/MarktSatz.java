@@ -125,7 +125,10 @@ enum MarktSatz implements Satz {
      * kein Schild" aussieht, laesst einen Spieler auf einen Markt warten, der dasteht.
      * Dieselbe Entscheidung wie bei {@code shop.liste.gestoert}.
      */
-    GESTOERT("markt.gestoert", Art.SATZ);
+    GESTOERT("markt.gestoert", Art.SATZ),
+
+    /** Kopf des Blocks Haendler-Tipps - die Zeilen darunter sind {@link #ZEILE}. */
+    TIPPS_KOPF("markt.tipps-kopf", Art.SATZ);
 
     private final String pfad;
     private final Art art;

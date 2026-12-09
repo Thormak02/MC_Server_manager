@@ -8,6 +8,7 @@ import de.freimarken.kern.Mietablage;
 import de.freimarken.kern.Mietregel;
 import de.freimarken.kern.Mietvertrag;
 import de.freimarken.kern.Mietwerte;
+import de.freimarken.kern.Steuersperre;
 import de.freimarken.kern.Tagesgrenze;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Zug;
@@ -85,6 +86,11 @@ final class Mietlauf {
         SCHON_BEZAHLT,
         /** Das Geld fehlte; der Ausfall ist gezaehlt, der Laden bleibt noch. */
         GEWARNT,
+        /**
+         * Steuerschuld sperrt das Weiterzahlen [08.12.2026, F4, Nutzer]: nicht abgebucht, der
+         * Ausfall ist gezaehlt wie bei {@link #GEWARNT}, der Laden bleibt noch.
+         */
+        STEUERSCHULD,
         /** Zu viele Ausfaelle - der Laden ist weg, die Kaution VERFALLEN. */
         GERAEUMT,
         /** Die Mietdauer ist um, ohne dass verlaengert wurde - die Kaution kommt zurueck. */
@@ -155,6 +161,14 @@ final class Mietlauf {
     private final Clock uhr;
     private final Logger protokoll;
     private final Zug zug;
+
+    /** Die Steuersperre - ab Werk nie gesperrt [08.12.2026, F4]. */
+    private volatile Steuersperre steuersperre = Steuersperre.NIE;
+
+    /** Die echte Sperre hereingeben - einmal beim Start. */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
 
     /**
      * Der Tag, an dem zuletzt vollstaendig gelaufen wurde - {@code null} vor dem ersten.
@@ -255,6 +269,11 @@ final class Mietlauf {
                 return new Posten(Ausgang.SCHON_BEZAHLT, vertrag, 0L,
                         vertrag.ausfaelle(), uebrig(vertrag.ausfaelle(), werte), 0L, 0);
             }
+            // Steuerschuld sperrt das Weiterzahlen [08.12.2026, F4, Nutzer] - dann zaehlt der
+            // Tag wie ein Zahlungsausfall, mit eigenem Ausgang fuer den Satz an den Mieter.
+            if (steuersperre.bundkaufGesperrt(vertrag.mieter())) {
+                return nichtBezahlt(vertrag, werte, true);
+            }
             boolean gezahlt = zug.fuehreAus(() -> {
                 if (!kasse.abbuchen(vertrag.mieter(), vertrag.miete(),
                         Buchungsgrund.LADEN_MIETE)) {
@@ -267,7 +286,7 @@ final class Mietlauf {
                 }
                 return true;
             });
-            return gezahlt ? bezahlt(vertrag, werte) : nichtBezahlt(vertrag, werte);
+            return gezahlt ? bezahlt(vertrag, werte) : nichtBezahlt(vertrag, werte, false);
         } catch (RuntimeException fehler) {
             protokoll.log(Level.SEVERE, "Die Ladenmiete fuer \"" + vertrag.einheit()
                     + "\" (" + vertrag.mieter() + ") liess sich heute nicht abrechnen -"
@@ -288,8 +307,8 @@ final class Mietlauf {
                 werte.ausfaelleBisRaeumung(), 0L, 0);
     }
 
-    /** Nicht bezahlt - warnen oder raeumen. */
-    private Posten nichtBezahlt(Mietvertrag vertrag, Mietwerte werte) {
+    /** Nicht bezahlt - warnen oder raeumen; {@code steuer}: die Steuerschuld sperrte. */
+    private Posten nichtBezahlt(Mietvertrag vertrag, Mietwerte werte, boolean steuer) {
         Mietvertrag mitAusfall = vertrag.mitAusfall();
         if (!Mietregel.raeumungsreif(mitAusfall.ausfaelle(),
                 werte.ausfaelleBisRaeumung())) {
@@ -297,9 +316,10 @@ final class Mietlauf {
             protokoll.info("Ladenmiete \"" + vertrag.einheit() + "\": "
                     + vertrag.miete() + " Mark fehlen (" + mitAusfall.ausfaelle()
                     + ". Ausfall). Geraeumt wird beim "
-                    + werte.ausfaelleBisRaeumung() + ".");
-            return new Posten(Ausgang.GEWARNT, vertrag, vertrag.miete(),
-                    mitAusfall.ausfaelle(),
+                    + werte.ausfaelleBisRaeumung() + "."
+                    + (steuer ? " Grund: Steuerschuld sperrt das Weiterzahlen." : ""));
+            return new Posten(steuer ? Ausgang.STEUERSCHULD : Ausgang.GEWARNT, vertrag,
+                    vertrag.miete(), mitAusfall.ausfaelle(),
                     uebrig(mitAusfall.ausfaelle(), werte), 0L, 0);
         }
         return beenden(mitAusfall, Ausgang.GERAEUMT);

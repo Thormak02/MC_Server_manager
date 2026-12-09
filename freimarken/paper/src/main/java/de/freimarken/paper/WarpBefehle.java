@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Parzelle;
+import de.freimarken.kern.Reisekostenwerte;
 import de.freimarken.kern.Warpverzeichnis;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -21,9 +22,11 @@ import org.bukkit.entity.Player;
  * dazu steht in {@link Warpverzeichnis} im Kern und ist dort geprueft. Hier bleibt der
  * Befehl.
  *
- * <p>Spielereigene Warps ({@code /warp setzen}) gehoeren zur Rangleiter (Plan 11.1) und
- * stehen hier noch nicht. Die Regel, dass ein eigener Warp dann nicht {@code kornmark}
- * heissen darf, steht als {@code Warpverzeichnis#reserviert} schon bereit.
+ * <p>Spielereigene Warps [07.12.2026, E1]: {@code /warp setzen|entfernen|liste|kaufen}
+ * und {@code /warp spieler <spieler> <warp>} kommen aus {@link HeimatBefehle}. Ein eigener
+ * Warp darf nicht wie eine Welt heissen ({@code Warpverzeichnis#reserviert}). Die fuenf
+ * Literale verdecken eine Welt gleichen Namens - die Weltnamen stehen in der
+ * {@code config.yml} und heissen heute anders.
  */
 final class WarpBefehle {
 
@@ -53,8 +56,18 @@ final class WarpBefehle {
     /** Die Welt der Stadtfelder - {@code null}, wenn sie fehlt. */
     private final World freistadtwelt;
 
+    /** Die eigenen Warps - {@code null} heisst: ohne diese Zweige (Proben). */
+    private final HeimatBefehle heimat;
+
     WarpBefehle(Warpverzeichnis verzeichnis, Map<String, World> welten, Reise reise,
                 Sprache sprache, Freistadtbuch freistadtbuch, World freistadtwelt) {
+        this(verzeichnis, welten, reise, sprache, freistadtbuch, freistadtwelt, null);
+    }
+
+    WarpBefehle(Warpverzeichnis verzeichnis, Map<String, World> welten, Reise reise,
+                Sprache sprache, Freistadtbuch freistadtbuch, World freistadtwelt,
+                HeimatBefehle heimat) {
+        this.heimat = heimat;
         this.sprache = sprache;
         this.verzeichnis = verzeichnis;
         this.welten = welten;
@@ -64,7 +77,7 @@ final class WarpBefehle {
     }
 
     LiteralCommandNode<CommandSourceStack> warp() {
-        return Commands.literal("warp")
+        var wurzel = Commands.literal("warp")
                 // Spielerpflichtig an der Wurzel: Die Konsole hat keinen Ort, in den sie
                 // reisen koennte. Die Pruefung laeuft beim Einlesen gegen die
                 // ursprueungliche Quelle - deshalb scheitert auch
@@ -110,7 +123,12 @@ final class WarpBefehle {
                                     reiseInStadt(z.getSource().getExecutor(),
                                             StringArgumentType.getString(z, "stadt"));
                                     return Command.SINGLE_SUCCESS;
-                                })))
+                                })));
+        if (heimat != null) {
+            heimat.haengeEigeneAn(wurzel, de.freimarken.kern.Heimatwerte.Art.WARP);
+            wurzel.then(heimat.spielerZweig());
+        }
+        return wurzel
                 .then(Commands.argument("ziel", StringArgumentType.word())
                         .suggests((zusammenhang, bauer) -> {
                             // Ein Vorschlagsgeber laeuft bei jedem Tastendruck: keine
@@ -196,7 +214,8 @@ final class WarpBefehle {
                         plan.feldMitte(stadt.x()) + 0.5, Feldboden.BODEN + 1,
                         plan.feldMitte(stadt.z()) + 0.5),
                 sprache.wort(ReiseSatz.WARP_STADT_AUFSCHRIFT,
-                        Einsatz.von("name", stadt.name())));
+                        Einsatz.von("name", stadt.name())), null,
+                List.of(new Reise.Zahler(spieler, Reisekostenwerte.Weg.WARP_FREISTADT)));
     }
 
     /**
@@ -238,7 +257,9 @@ final class WarpBefehle {
             weltFehltZeilen(sprache, name).forEach(spieler::sendMessage);
             return;
         }
-        reise.fuehre(spieler, ziel, name);
+        // Der Preis je Welt - die Ankunftswelt rechnet Reisekostenwerte.preis auf 0.
+        reise.fuehre(spieler, ziel, name, null, List.of(
+                new Reise.Zahler(spieler, Reisekostenwerte.Weg.WARP_WELT)));
     }
 
     // --- Die Naht: drei Antworten, ohne Player und ohne Bukkit -----------------

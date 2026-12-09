@@ -69,6 +69,8 @@ class WegfuehrungTest {
         assertEquals(8, hand.spuren.get(anna.kennung()).size());
         assertEquals("&#c6a15bWeg&#6e7a82 - &#edf1f3Kornmark&#6e7a82 - noch 18 m",
                 hand.balkenBild(anna.kennung()));
+        // Auch die Anzeige in der Zielfarbe - nicht im Gelb des Rundgangs.
+        assertEquals("#ffd84a", hand.balkenfarben.get(anna.kennung()));
     }
 
     @Test
@@ -80,6 +82,7 @@ class WegfuehrungTest {
         weg.imTakt();
 
         assertFalse(hand.farben.containsKey(anna.kennung()));
+        assertFalse(hand.balkenfarben.containsKey(anna.kennung()));
         assertEquals(new Rundgangsweg.Ort(2.5, -59.7, 0.5),
                 hand.spuren.get(anna.kennung()).get(0));
         assertEquals(new Rundgangsweg.Ort(0.5, -59.7, 0.5),

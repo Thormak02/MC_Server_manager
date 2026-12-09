@@ -29,7 +29,7 @@ ERWARTETE_SQL = {
     # Der Empfänger eines Geschenks im Shop (Plan 12b.7).
     "namen.SQL_KENNUNG_ZUM_NAMEN",
     "profil.SQL_DABEI_SEIT", "profil.SQL_SPIELZEIT", "profil.SQL_RANG", "profil.SQL_MARK",
-    "profil.SQL_GOLDMARK", "profil.SQL_BERUFE", "profil.SQL_PARZELLEN",
+    "profil.SQL_GOLDMARK", "profil.SQL_BERUFE", "profil.SQL_BERUFSSTUFEN", "profil.SQL_PARZELLEN",
     "profil.SQL_FREISTAEDTE", "profil.SQL_GRUNDSTUECKE", "profil.SQL_INSELN",
     "profil.SQL_TAGESBONUS",
     "meldungen.SQL_MELDUNGEN",
@@ -46,6 +46,11 @@ ERWARTETE_SQL = {
     "termine.SQL_TERMINE", "termine.SQL_TERMINE_VERGANGEN", "termine.SQL_TERMIN_PREISE",
     "termine.SQL_ANGELSIEGER", "chronik.SQL_CHRONIK", "wirtschaft.SQL_GELDMENGE",
     "wirtschaft.SQL_GRUPPEN", "wirtschaft.SQL_WARENPREISE",
+    # Die Bundesprojekte und ihre Gönnerliste.
+    "bundesprojekte.SQL_BUNDESPROJEKTE", "bundesprojekte.SQL_SPENDER",
+    "ranglisten.SQL_RANG_GOENNER",
+    # Das Wappen (Schritt 89): Vorhandensein im Profil, das PNG an eigenem Pfad.
+    "profil.SQL_WAPPEN", "wappen.SQL_WAPPEN_BILD",
 }
 # Die Sätze ins eigene Schema - beim Namen, nicht als Zahl: Ein neuer Satz kostet hier
 # eine Zeile, und die steht im Diff.
@@ -429,9 +434,10 @@ def test_jeder_aufruf_nennt_eine_konstante():
     # 16: shop.unter_fassung_bestellt (g3-F1, "gilt nicht mehr" nur nach einer Bestellung).
     # frage_eigen 18, schreibe_eigen 13: Widerruf und Kündigung (vertrag.py), Impressum.
     # frage 30: dazu kamen die acht Sätze von Kalender, Chronik und Wirtschaftsbericht.
-    assert befund.gezaehlt == {"frage": 33, "frage_eigen": 18, "schreibe_eigen": 13}
+    # frage 37: wappen.lies_wappen_bild (das Bild; weitergereicht 14: _eine(SQL_WAPPEN) kam dazu).
+    assert befund.gezaehlt == {"frage": 37, "frage_eigen": 18, "schreibe_eigen": 13}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
-    assert befund.weitergereicht == 12
+    assert befund.weitergereicht == 14
     assert befund.durchreicher == ["zwischenspeicher.py:frage",
                                    "zwischenspeicher.py:frage_eigen"]
     assert befund.formatiert == [":".join(FORMAT_ERLAUBT)]

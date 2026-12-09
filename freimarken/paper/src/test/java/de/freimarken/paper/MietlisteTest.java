@@ -62,6 +62,31 @@ class MietlisteTest {
     }
 
     @Test
+    @DisplayName("Eckstand: Miete und Einheiten gelesen, Sprung ueber Faktor 2 nur bestaetigt")
+    void eckstandGelesen() {
+        var mit = lies("""
+                wirtschaft:
+                  sprung-bestaetigt:
+                    laden-eckstand: "1000 -> 3000"
+                laeden:
+                  eckstand:
+                    miete-je-tag: 3000
+                    einheiten: [stand-01, Stand-48]
+                """);
+        assertEquals(3_000L, mit.werte().eckMiete());
+        assertEquals(java.util.Set.of("stand-01", "stand-48"), mit.werte().eckEinheiten());
+        assertTrue(rechenprobe(mit).contains("Eckstaende (2): 3000"), rechenprobe(mit));
+
+        var ohne = lies("""
+                laeden:
+                  eckstand:
+                    miete-je-tag: 3000
+                """);
+        assertEquals(de.freimarken.kern.Mietwerte.VORGABE_ECK_MIETE, ohne.werte().eckMiete());
+        assertEquals(java.util.Set.of(), ohne.werte().eckEinheiten());
+    }
+
+    @Test
     @DisplayName("Eine vollstaendige Datei kommt ganz an")
     void vollstaendigKommtAn() {
         var ergebnis = lies(VOLLSTAENDIG);

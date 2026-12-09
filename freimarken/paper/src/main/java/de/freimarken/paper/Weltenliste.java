@@ -155,7 +155,8 @@ final class Weltenliste {
                     premium(eintrag, name, klagen),
                     eintrag.getString("ab-rang", "").trim(),
                     wahrheit(eintrag, name, "reset-je-version", false,
-                            klagen)));
+                            klagen),
+                    anzeigename(eintrag, name, klagen)));
             nenneUmgezogenesTor(eintrag, name, klagen);
         }
         pruefeStartwerte(welten, klagen);
@@ -216,6 +217,26 @@ final class Weltenliste {
                 + " Datei selbst, wenn du im Spiel /portal setzen " + name
                 + " eingibst. Trag das Tor dort ein und nimm diese Zeile heraus;"
                 + " solange sie steht, kommt diese Klage bei jedem Start.");
+    }
+
+    /**
+     * {@code anzeigename} [08.12.2026, Teil 8 M2]: optional; fehlt er, heisst die Welt in
+     * Saetzen wie ihr Schluessel. Leer oder zu lang -> Klage, es gilt der Schluessel.
+     */
+    static String anzeigename(ConfigurationSection eintrag, String name,
+                              List<String> klagen) {
+        if (!eintrag.contains("anzeigename", true)) {
+            return "";
+        }
+        String roh = eintrag.getString("anzeigename");
+        String text = roh == null ? "" : roh.trim();
+        if (text.isEmpty() || text.length() > Weltangabe.ANZEIGENAME_HOECHSTENS) {
+            klagen.add("welten." + name + ".anzeigename ist " + (text.isEmpty() ? "leer"
+                    : "laenger als " + Weltangabe.ANZEIGENAME_HOECHSTENS + " Zeichen")
+                    + " - in Saetzen steht der Schluessel " + name + ".");
+            return "";
+        }
+        return text;
     }
 
     /**

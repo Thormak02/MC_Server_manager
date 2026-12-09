@@ -89,6 +89,14 @@ final class Rundgangsfuehrung implements Listener {
         /** Zeigt oder erneuert seine Anzeige. {@code anteil} zwischen 0 und 1. */
         void balken(Player wer, Component titel, float anteil);
 
+        /**
+         * Die Anzeige in der Farbe, die {@code farbe} ({@code #rrggbb}) am naechsten kommt -
+         * fuer {@code /weg} [06.12.2026]. Die Vorgabe zeigt sie wie die des Rundgangs.
+         */
+        default void farbbalken(Player wer, Component titel, float anteil, String farbe) {
+            balken(wer, titel, anteil);
+        }
+
         /** Nimmt seine Anzeige weg - auch, wenn er keine hat. */
         void balkenWeg(Player wer);
 
@@ -163,10 +171,25 @@ final class Rundgangsfuehrung implements Listener {
 
                 @Override
                 public void balken(Player wer, Component titel, float anteil) {
+                    zeige(wer, titel, anteil, BossBar.Color.YELLOW);
+                }
+
+                @Override
+                public void farbbalken(Player wer, Component titel, float anteil,
+                                       String farbe) {
+                    zeige(wer, titel, anteil, Effekthand.balkenfarbe(farbe));
+                }
+
+                /**
+                 * Die Farbe auch bei einer vorhandenen Anzeige: {@code /weg} zu einem
+                 * anderen Ziel behaelt sie, und sie hatte die Farbe des alten.
+                 */
+                private void zeige(Player wer, Component titel, float anteil,
+                                   BossBar.Color farbe) {
                     float wert = Math.max(0f, Math.min(1f, anteil));
                     BossBar vorhanden = balken.get(wer.getUniqueId());
                     if (vorhanden == null) {
-                        BossBar neu = BossBar.bossBar(titel, wert, BossBar.Color.YELLOW,
+                        BossBar neu = BossBar.bossBar(titel, wert, farbe,
                                 BossBar.Overlay.PROGRESS);
                         balken.put(wer.getUniqueId(), neu);
                         wer.showBossBar(neu);
@@ -174,6 +197,7 @@ final class Rundgangsfuehrung implements Listener {
                     }
                     vorhanden.name(titel);
                     vorhanden.progress(wert);
+                    vorhanden.color(farbe);
                 }
 
                 @Override

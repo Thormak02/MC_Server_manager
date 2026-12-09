@@ -9,6 +9,7 @@ import de.freimarken.kern.Rennplan;
 import de.freimarken.kern.Rennstrecke;
 import de.freimarken.kern.Rennverzeichnis;
 import de.freimarken.kern.Rennwerte;
+import de.freimarken.kern.Wettbewerbswerte;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalTime;
@@ -70,6 +71,12 @@ final class Rennliste {
 
     /** Wie lange nach dem Ziel [Nochmal] und [Zurueck] gelten [06.12.2026]. */
     static final String PFAD_RUECKWEG = PFAD + ".rueckweg-minuten";
+
+    /** Was ein Wertungslauf kostet - 0 heisst gratis [07.12.2026, B4]. */
+    static final String PFAD_STARTGELD = PFAD + ".startgeld";
+
+    /** Abweichendes Startgeld einzelner Strecken, nach ihrem Namen [07.12.2026, B4]. */
+    static final String PFAD_STARTGELD_JE_STRECKE = PFAD + ".startgeld-je-strecke";
 
     /** Die Welt, wenn die Zeile fehlt - Altfurt, wie in der ausgelieferten Datei. */
     static final String VORGABE_WELT = "altfurt";
@@ -141,6 +148,9 @@ final class Rennliste {
             verzeichnis = Rennverzeichnis.ohneStrecken();
         }
         werte = werte.mitStrecken(vervollstaendige(jeStrecke, verzeichnis, werte, klagen));
+        if (abschnitt) {
+            werte = startgeld(wurzel, werte, verzeichnis, klagen, bericht);
+        }
         // AB HIER fuer jeden Weg dieselben Riegel - auch fuer die Werte ab Werk.
         werte = pruefeKosmetik(werte, kosmetik, klagen);
         pruefeVerweise(verzeichnis, plan, klagen);
@@ -260,7 +270,25 @@ final class Rennliste {
                 Rennwerte.Pferd.SPRUNG_VON, Rennwerte.Pferd.SPRUNG_BIS, klagen);
         double leben = kommazahl(wurzel, PFAD_PFERD + ".leben", vorgabe.leben(),
                 Rennwerte.Pferd.LEBEN_VON, Rennwerte.Pferd.LEBEN_BIS, klagen);
-        return new Rennwerte.Pferd(tempo, sprung, leben);
+        // Der Bonus des eigenen Pferdes [C10]: fehlt er, gilt die Vorgabe (eine Zeile im
+        // Bericht, keine Klage - eine aeltere Datei kennt ihn nicht); falsch -> Klage.
+        double jeStufe = bonus(wurzel, PFAD_PFERD + ".eigen-bonus-je-stufe",
+                vorgabe.eigenBonusJeStufe(), Rennwerte.Pferd.BONUS_JE_STUFE_BIS, klagen,
+                bericht);
+        double hoechstens = bonus(wurzel, PFAD_PFERD + ".eigen-bonus-hoechstens",
+                vorgabe.eigenBonusHoechstens(), Rennwerte.Pferd.BONUS_HOECHSTENS_BIS, klagen,
+                bericht);
+        return new Rennwerte.Pferd(tempo, sprung, leben, jeStufe, hoechstens);
+    }
+
+    /** Ein Bonus von 0 bis {@code bis}; fehlt er, die Vorgabe mit einer Berichtzeile. */
+    private static double bonus(ConfigurationSection wurzel, String pfad, double vorgabe,
+            double bis, List<String> klagen, List<String> bericht) {
+        if (!wurzel.contains(pfad, true)) {
+            bericht.add(Wirtschaftsliste.fehltText(pfad, String.valueOf(vorgabe)));
+            return vorgabe;
+        }
+        return kommazahl(wurzel, pfad, vorgabe, 0.0, bis, klagen);
     }
 
     /** Eine Kommazahl in ihren Grenzen - sonst die Vorgabe mit einer Klage. */
@@ -279,6 +307,47 @@ final class Rennliste {
         }
         return zahl.doubleValue();
     }
+
+    /**
+     * Das Startgeld der Wertungslaeufe: {@code rennen.startgeld} und
+     * {@code rennen.startgeld-je-strecke} [07.12.2026, B4]. Eine Zeile zu einer Strecke, die
+     * es nicht gibt, ist eine Klage - ausser es gibt noch gar keine Strecke.
+     */
+    private static Rennwerte startgeld(ConfigurationSection wurzel, Rennwerte werte,
+            Rennverzeichnis verzeichnis, List<String> klagen, List<String> bericht) {
+        // Ein Geldwert wie jeder andere: Sprung ueber Faktor 2 gegen die Vorgabe braucht
+        // wirtschaft.sprung-bestaetigt.rennen-wertung [07.12.2026].
+        long allgemein = Wirtschaftsliste.betrag(wurzel, PFAD_STARTGELD, "rennen-wertung",
+                Rennwerte.VORGABE_STARTGELD, Rennwerte.HOECHSTER_BETRAG, "Mark", klagen,
+                bericht);
+        Map<String, Long> eigenes = new LinkedHashMap<>();
+        ConfigurationSection block = wurzel.getConfigurationSection(PFAD_STARTGELD_JE_STRECKE);
+        if (block != null) {
+            for (String name : block.getKeys(false)) {
+                String rein = name.trim().toLowerCase(Locale.ROOT);
+                String pfad = PFAD_STARTGELD_JE_STRECKE + "." + name;
+                if (verzeichnis.mitNamen(rein) == null) {
+                    if (!verzeichnis.leer()) {
+                        klagen.add(pfad + ": Eine Strecke dieses Namens gibt es nicht - die"
+                                + " Zeile wirkt nicht.");
+                    }
+                    continue;
+                }
+                // Je Strecke gegen das ALLGEMEINE Startgeld: ein Sprung ueber Faktor 2
+                // braucht wirtschaft.sprung-bestaetigt.rennen-wertung-<name>. Der Name ist
+                // gerechnet und steht darum NICHT in der ausgelieferten Datei (dort ist
+                // startgeld-je-strecke leer); die Klage nennt ihn vollstaendig.
+                String sprung = SPRUNG_JE_STRECKE + rein;
+                eigenes.putIfAbsent(rein, Wirtschaftsliste.betrag(wurzel, pfad, sprung,
+                        allgemein, Rennwerte.HOECHSTER_BETRAG, "Mark", klagen,
+                        new ArrayList<>()));
+            }
+        }
+        return werte.mitStartgeld(allgemein, eigenes);
+    }
+
+    /** Vorsilbe der Namen unter wirtschaft.sprung-bestaetigt je Strecke. */
+    static final String SPRUNG_JE_STRECKE = "rennen-wertung-";
 
     /** Was {@code je-strecke} fuer eine Strecke nennt - jede Zeile darf fehlen. */
     private record Teil(Optional<Rennwerte.Belohnung> erstesZiel,
@@ -488,8 +557,11 @@ final class Rennliste {
                 vorgabe.countdownSekunden(), 3, Rennplan.LAENGSTER_COUNTDOWN, klagen, bericht);
         int hoechstens = zahl(wurzel, PFAD_PLAN + ".hoechstens-minuten",
                 vorgabe.hoechstensMinuten(), 1, Rennplan.LAENGSTES_RENNEN, klagen, bericht);
+        int abschlag = zahl(wurzel, PFAD_PLAN + ".abschlag-prozent",
+                vorgabe.abschlagProzent(), 0, Wettbewerbswerte.HOECHSTER_ABSCHLAG, klagen,
+                bericht);
         return new Rennplan(an == null ? vorgabe.an() : an, strecke, tage, beginn, anmeldung,
-                startgeld, zuschuss, verteilung, mindestens, countdown, hoechstens);
+                startgeld, zuschuss, verteilung, mindestens, countdown, hoechstens, abschlag);
     }
 
     private static int zahl(ConfigurationSection wurzel, String pfad, int vorgabe, int von,

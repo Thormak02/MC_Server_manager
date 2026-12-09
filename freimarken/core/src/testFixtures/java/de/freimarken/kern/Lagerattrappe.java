@@ -97,6 +97,11 @@ public class Lagerattrappe implements BesitzLager {
     }
 
     @Override
+    public boolean umbenennen(long id, String alt, String neu) {
+        return echtes.umbenennen(id, alt, neu);
+    }
+
+    @Override
     public void regelnSetzen(long id, String regeln) {
         echtes.regelnSetzen(id, regeln);
     }

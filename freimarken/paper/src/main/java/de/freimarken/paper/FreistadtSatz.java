@@ -93,6 +93,9 @@ enum FreistadtSatz implements Satz {
     /** Das Guthaben reicht nicht - mit Preis und dem, was fehlt. */
     ZU_WENIG_MARK("freistadt.absage.zu-wenig-mark", Art.SATZ, "preis", "fehlt"),
 
+    /** Grundsteuerschuld des Spielers - Neukaufsperre (Gruenden und Grundstueckskauf). */
+    STEUERSCHULD("freistadt.absage.steuerschuld", Art.SATZ),
+
     /** Es ging nicht durch: Gegruendet ist nichts, und gekostet hat es nichts. */
     GESTOERT("freistadt.absage.gestoert", Art.SATZ),
 
@@ -179,6 +182,12 @@ enum FreistadtSatz implements Satz {
     /** Zum Verkauf gestellt - mit dem Preis und dem Weg, wie ein anderer kauft. */
     ANGEBOTEN("freistadt.grundstueck.angeboten", Art.SATZ, "zuschnitt", "preis"),
 
+    /**
+     * Nach dem Angebot: der WIRKSAME Gebuehrsatz der Stadt - nur ueber 0 und nur bei einem
+     * Preis, sonst waere es eine Zeile ohne Geldbewegung.
+     */
+    ANGEBOTEN_GEBUEHR("freistadt.grundstueck.angeboten-gebuehr", Art.SATZ, "prozent"),
+
     /** Zu VERSCHENKEN - ein eigener Satz, denn "fuer 0 Mark" liest sich falsch. */
     ANGEBOTEN_GRATIS("freistadt.grundstueck.angeboten-gratis", Art.SATZ, "zuschnitt"),
 
@@ -225,6 +234,11 @@ enum FreistadtSatz implements Satz {
     /** Das Guthaben reicht nicht - der Satz nennt Preis UND Fehlbetrag. */
     GRUNDSTUECK_ZU_WENIG("freistadt.grundstueck.zu-wenig-mark", Art.SATZ, "preis",
             "fehlt"),
+
+    /** Die Stadt des Besitzers hat Grundsteuerschuld - er bietet nichts an. */
+    GRUNDSTUECK_STADT_STEUERSCHULD("freistadt.grundstueck.stadt-steuerschuld", Art.SATZ),
+    /** Der Kaeufer vor einem Angebot des Stadtbesitzers bei Stadtschuld [08.12.2026]. */
+    GRUNDSTUECK_STADT_GESPERRT("freistadt.grundstueck.stadt-gesperrt", Art.SATZ),
 
     /** Ein negativer Preis ist keiner. */
     PREIS_UNGUELTIG("freistadt.grundstueck.preis-ungueltig", Art.SATZ),
@@ -343,6 +357,9 @@ enum FreistadtSatz implements Satz {
      */
     KASSE_UNGEWISS("freistadt.kasse.ungewiss", Art.SATZ),
 
+    /** Die Stadt hat Grundsteuerschuld - Abheben gesperrt, Einzahlen frei. */
+    KASSE_STEUERSCHULD("freistadt.kasse.steuerschuld", Art.SATZ),
+
     /**
      * So viel liegt nicht darin - {@code stand}.
      *
@@ -375,6 +392,64 @@ enum FreistadtSatz implements Satz {
     /** So viel liegt nicht in der Stadtkasse - mit beiden Zahlen. */
     STADTRECHT_ZU_WENIG("freistadt.stadtrecht.zu-wenig", Art.SATZ, "preis",
             "stand"),
+
+    /** Die Stadt hat Grundsteuerschuld - kein Stadtrecht, bis sie bezahlt ist. */
+    STADTRECHT_STEUERSCHULD("freistadt.stadtrecht.steuerschuld", Art.SATZ),
+
+    // --- Die Ausbaustufen [07.12.2026, C1] ------------------------------------
+
+    /** Zuschnitt oder Angebot ausserhalb der nutzbaren Flaeche der Ausbaustufe. */
+    AUSSERHALB_AUSBAU("freistadt.grundstueck.ausserhalb-ausbau", Art.SATZ),
+
+    /** Der Stand: {@code stufe} von {@code hoechste}, nutzbar {@code kante}. */
+    AUSBAU_STAND("freistadt.ausbau.stand", Art.SATZ, "stufe", "hoechste", "kante"),
+
+    /** Die naechste Stufe mit Preis, Kante und Gebuehr - und wie man sie kauft. */
+    AUSBAU_NAECHSTE("freistadt.ausbau.naechste", Art.SATZ, "stufe", "preis", "kante",
+            "gebuehr", "stand"),
+
+    /** Schon die hoechste Stufe - Auskunft, kein Fehler. */
+    AUSBAU_HOECHST("freistadt.ausbau.hoechst", Art.SATZ),
+
+    /** Ausgebaut - mit dem Rest der Stadtkasse. */
+    AUSBAU_GEKAUFT("freistadt.ausbau.gekauft", Art.SATZ, "stufe", "kante", "preis", "rest"),
+
+    /** Die Ansage an die Buerger der Stadt. */
+    AUSBAU_ANSAGE("freistadt.ausbau.ansage", Art.SATZ, "stadt", "stufe", "kante"),
+
+    /** Der Ausbau ist auf diesem Server abgeschaltet. */
+    AUSBAU_AUS("freistadt.ausbau.aus", Art.SATZ),
+
+    /** Die bestaetigte Stufe ist nicht die naechste - nichts gebucht. */
+    AUSBAU_VERALTET("freistadt.ausbau.veraltet", Art.SATZ, "stufe"),
+
+    /** So viel liegt nicht in der Stadtkasse. */
+    AUSBAU_ZU_WENIG("freistadt.ausbau.zu-wenig", Art.SATZ, "preis", "stand"),
+
+    /** Grundsteuerschuld - kein Ausbau. */
+    AUSBAU_STEUERSCHULD("freistadt.ausbau.steuerschuld", Art.SATZ),
+
+    /** Ob der Ausbau ankam, ist ungewiss. */
+    AUSBAU_UNGEWISS("freistadt.ausbau.ungewiss", Art.SATZ),
+
+    // --- Die Verkaufsgebuehr je Stadt [Nutzer 07.12.2026] ---------------------
+
+    /** Der wirksame Satz und der Bereich, in dem der Besitzer setzen kann. */
+    GEBUEHR_STAND("freistadt.gebuehr.stand", Art.SATZ, "stadt", "prozent", "untergrenze",
+            "hoechst"),
+
+    /** Derselbe Stand, wenn keine hoehere Stufe mehr erlaubt - ohne den Hinweis darauf. */
+    GEBUEHR_STAND_HOECHST("freistadt.gebuehr.stand-hoechst", Art.SATZ, "stadt", "prozent",
+            "untergrenze", "hoechst"),
+
+    /** Gesetzt - mit dem Satz, der jetzt gilt. */
+    GEBUEHR_GESETZT("freistadt.gebuehr.gesetzt", Art.SATZ, "prozent"),
+
+    /** Ausserhalb von Untergrenze bis Hoechstgebuehr - nichts gesetzt. */
+    GEBUEHR_BEREICH("freistadt.gebuehr.bereich", Art.SATZ, "untergrenze", "hoechst"),
+
+    /** Ohne Ausbaustufen setzt keine Stadt ihre Gebuehr - es gilt der Grundwert. */
+    GEBUEHR_AUS("freistadt.gebuehr.aus", Art.SATZ, "prozent"),
 
     /** Die Kasse einer fremden Stadt - {@code stadt}, {@code besitzer}. */
     KASSE_NICHT_DEINE("freistadt.kasse.nicht-deine", Art.SATZ, "stadt", "besitzer"),
@@ -464,6 +539,12 @@ enum FreistadtSatz implements Satz {
      * Stadtbesitzer.
      */
     AUFGABE_NOCH_BUERGER("freistadt.aufgabe.noch-buerger", Art.SATZ, "stadt"),
+
+    /**
+     * Die Stadt hat Grundsteuerschuld - {@code stadt}. Aufgeben zahlt die Kasse aus, und
+     * das ist bis zum Begleichen gesperrt. Nennt den Ausweg: /steuer zahlen.
+     */
+    AUFGABE_STEUERSCHULD("freistadt.aufgabe.steuerschuld", Art.SATZ, "stadt"),
 
     /**
      * Ein Ende, das nicht durchging - und eine Rueckfrage, die nicht lesen konnte. Es ist

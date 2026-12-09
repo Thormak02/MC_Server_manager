@@ -118,7 +118,7 @@ class GeldwegezugTest {
                                 ""))))
                 .mitWettbewerb(new Wettbewerbswerte(true, LocalTime.of(18, 0),
                         Duration.ofMinutes(60), EnumSet.allOf(DayOfWeek.class), 200L, 1_000L,
-                        List.of(60, 40), 1, Map.of("cod", 5)))
+                        List.of(60, 40), 1, Map.of("cod", 5), 0))
                 .mitWolken(Wolkenwerte.VORGABE.mitAufgaben(new Aufgabenwerte(true, List.of(
                         new Aufgabenwerte.Aufgabe("erster-stein", Map.of("cobblestone", 64),
                                 50L))))));

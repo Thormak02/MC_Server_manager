@@ -157,6 +157,32 @@ class MietbuchTest {
     // ------------------------------------------------------------------- mieten
 
     @Test
+    @DisplayName("Eckstand: neuer Vertrag nimmt den Eckstand-Satz, ein laufender behaelt seinen")
+    void eckstandNurFuerNeueVertraege() {
+        Probentruhe truhe = new Probentruhe();
+        Mietbuch buch = buch(truhe);
+        assertEquals(Mietbuch.Bescheid.GEMIETET, buch.mieten(ANNA, "halle-1").bescheid());
+        assertEquals(500L, ablage.fuerMieter(ANNA).miete());
+
+        // Jetzt werden BEIDE Einheiten Eckstaende - der Name in anderer Schreibweise.
+        wirtschaft.uebernimm(Wirtschaftswerte.VORGABE.mitLaeden(Mietwerte.VORGABE
+                .mitDauer(30).mitEckstand(1_000L, java.util.Set.of(" HALLE-1", "halle-2"))));
+
+        assertEquals(500L, ablage.fuerMieter(ANNA).miete(), "Bestandsschutz");
+        assertEquals(Mietbuch.Bescheid.GEMIETET, buch.mieten(BERT, "halle-2").bescheid());
+        assertEquals(1_000L, ablage.fuerMieter(BERT).miete());
+    }
+
+    @Test
+    @DisplayName("Eckstand: ohne Liste gilt fuer jede Einheit die normale Miete")
+    void ohneEckstandNormaleMiete() {
+        Mietwerte w = Mietwerte.VORGABE.mitEckstand(1_000L, java.util.Set.of("halle-2"));
+        assertEquals(500L, w.mieteFuer("halle-1"));
+        assertEquals(1_000L, w.mieteFuer("Halle-2 "));
+        assertEquals(500L, Mietwerte.VORGABE.mieteFuer("halle-2"));
+    }
+
+    @Test
     @DisplayName("Beim VERMIETEN wird die Truhe geleert - sonst erbt der Neue eine Kopie")
     void vermietenLeertDieTruhe() {
         // DAS LETZTE DUPLIKATIONSFENSTER. Die Raeumung legt die Ware ins Abholfach,
@@ -452,6 +478,48 @@ class MietbuchTest {
         assertEquals(TAG.plusDays(59), ergebnis.vertrag().laeuftBis());
         assertEquals(30L, ergebnis.restTage());
         assertEquals(nachDemMieten, kasse.guthaben(ANNA), "kostet nichts");
+    }
+
+    @Test
+    @DisplayName("Steuerschuld sperrt Mieten und Verlaengern, nichts gebucht, nichts verlaengert; ohne Sperre geht beides [F4]")
+    void steuerschuldSperrtMietenUndVerlaengern() {
+        Mietbuch buch = buch();
+        long vorher = kasse.guthaben(ANNA);
+        buch.gibSteuersperre(nurBundkauf(ANNA));
+        assertEquals(Mietbuch.Bescheid.STEUERSCHULD, buch.mieten(ANNA, "halle-1").bescheid());
+        assertEquals(vorher, kasse.guthaben(ANNA), "nichts gebucht");
+        buch.gibSteuersperre(de.freimarken.kern.Steuersperre.NIE);
+        assertEquals(Mietbuch.Bescheid.GEMIETET, buch.mieten(ANNA, "halle-1").bescheid());
+        uhr.weiter(Duration.ofDays(29));
+        buch.gibSteuersperre(nurBundkauf(ANNA));
+        Mietbuch.Verlaengerung gesperrt = buch.verlaengern(ANNA);
+        assertEquals(Mietbuch.Bescheid.STEUERSCHULD, gesperrt.bescheid());
+        assertEquals(TAG.plusDays(29), ablage.fuerMieter(ANNA).laeuftBis(), "nicht verlaengert");
+        buch.gibSteuersperre(de.freimarken.kern.Steuersperre.NIE);
+        assertEquals(Mietbuch.Bescheid.VERLAENGERT, buch.verlaengern(ANNA).bescheid());
+    }
+
+    /**
+     * Nur {@code bundkaufGesperrt} sagt ja (fuer {@code wer}) - {@code gesperrt} bleibt nein,
+     * damit ein Buch auffaellt, das die falsche Frage stellt [F4].
+     */
+    private static de.freimarken.kern.Steuersperre nurBundkauf(UUID wer) {
+        return new de.freimarken.kern.Steuersperre() {
+            @Override
+            public boolean gesperrt(UUID spieler) {
+                return false;
+            }
+
+            @Override
+            public boolean stadtGesperrt(de.freimarken.kern.Parzelle stadt) {
+                return false;
+            }
+
+            @Override
+            public boolean bundkaufGesperrt(UUID spieler) {
+                return wer.equals(spieler);
+            }
+        };
     }
 
     @Test

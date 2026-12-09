@@ -70,6 +70,14 @@ final class WettbewerbBefehle {
         this.namen = namen;
     }
 
+    /** Was nach einer gelungenen Anmeldung geschieht (die Angel-Faehigkeiten enden). */
+    private java.util.function.Consumer<Player> nachAnmeldung = wer -> { };
+
+    /** Setzt den Haken nach der Anmeldung [J4, Gutachten] - einmal beim Start. */
+    void setzeNachAnmeldung(java.util.function.Consumer<Player> haken) {
+        this.nachAnmeldung = haken == null ? wer -> { } : haken;
+    }
+
     /** Der Baum: {@code /wettbewerb} und {@code /wettbewerb anmelden}. */
     LiteralCommandNode<CommandSourceStack> wettbewerb() {
         return Commands.literal(ARGUMENT)
@@ -195,6 +203,9 @@ final class WettbewerbBefehle {
             case ABGERECHNET, SCHON_ABGERECHNET, NIEMAND_DABEI ->
                     sprache.bau(WettbewerbSatz.GESTOERT, 1L, Einsatz.keine());
         });
+        if (entscheid.bescheid() == Wettbewerbsbuch.Bescheid.ANGEMELDET) {
+            nachAnmeldung.accept(wer);
+        }
         return Command.SINGLE_SUCCESS;
     }
 

@@ -76,7 +76,10 @@ class WirtschaftsstandTest {
                 Meldewerte.VORGABE, Strafwerte.VORGABE,
                 Einsichtswerte.VORGABE, Weltregelwerte.VORGABE,
                 Verknuepfwerte.VORGABE, Gutscheinwerte.VORGABE, Handelswerte.VORGABE,
-                Terminwerte.VORGABE, Berichtswerte.VORGABE);
+                Terminwerte.VORGABE, Berichtswerte.VORGABE,
+                Steuerwerte.VORGABE,
+                Reisekostenwerte.VORGABE, Werbewerte.VORGABE, Umbenennwerte.VORGABE,
+                Berufsstufenwerte.VORGABE);
     }
 
     /**
@@ -213,7 +216,7 @@ class WirtschaftsstandTest {
         // dazukommt - genau dann, wenn man sie braucht. Jeder Teil des Satzes muss hier
         // namentlich auftauchen, sonst wird er beim Neuladen stumm uebernommen.
         assertTrue(uebernahme.geaendert().contains(
-                Verdienstwerte.PFAD_TAGESDECKEL + ": 20000 -> 9000"),
+                Verdienstwerte.PFAD_TAGESDECKEL + ": 0 -> 9000"),
                 uebernahme.geaendert().toString());
         for (String pfad : new String[] {Verdienstwerte.PFAD_VOLL_BIS,
                                          Verdienstwerte.PFAD_STUFE,
@@ -631,12 +634,26 @@ class WirtschaftsstandTest {
         var geaendert = stand.uebernimm(mitKosmetik(anders)).geaendert();
 
         for (String zeile : List.of(
-                "muenzhaus.kosmetik.posten: 19 -> 4 Namen, dazu: titel-neu, weg:"
-                        + " chatfarbe-himmel, feuerwerk-goldstern, kartenfarbe-forst,"
-                        + " laufspur-glut, laufspur-herzen, namensfarbe-aqua,"
-                        + " stadtbanner-kreuz, titel-entdecker, titel-faehrtenleser, titel-hafenkapitaen,"
-                        + " titel-himmelsstuermer, titel-meisterschuetze, titel-reiter,"
-                        + " titel-spurensucher, titel-turmlaeufer, titel-wanderer",
+                // [08.12.2026] 48 Posten in der Vorgabe (A4/E9, A2/E7).
+                // [09.12.2026, C14] +2 Pferdekosmetik.
+                "muenzhaus.kosmetik.posten: 50 -> 4 Namen, dazu: titel-neu, weg:"
+                        + " chatfarbe-himmel, chatfarbe-moos, chatfarbe-rose,"
+                        + " feuerwerk-blaukugel, feuerwerk-goldstern, feuerwerk-rotgold,"
+                        + " feuerwerk-silvester, flugspur-wolke, kartenfarbe-forst,"
+                        + " kartenfarbe-meer,"
+                        + " laufspur-bluete, laufspur-glut, laufspur-herzen,"
+                        + " laufspur-irrlicht, laufspur-noten, laufspur-schnee,"
+                        + " laufspur-zauber, namensfarbe-aqua, namensfarbe-gruen,"
+                        + " namensfarbe-purpur, namensfarbe-rot, pfeilspur-funken,"
+                        + " pfeilspur-sternschnuppe, pferdedecke-weinrot, pferdename-gold,"
+                        + " reitspur-staub, stadtbanner-kreuz,"
+                        + " stadtbanner-schraegkreuz, titel-entdecker, titel-erntedank,"
+                        + " titel-faehrtenleser, titel-goenner, titel-hafenkapitaen,"
+                        + " titel-himmelsstuermer, titel-kaufherr, titel-maezen,"
+                        + " titel-maienkoenig, titel-meisterschuetze, titel-reiter,"
+                        + " titel-seefahrer, titel-spurensucher, titel-stadtvater,"
+                        + " titel-turmlaeufer, titel-wanderer, titel-weltenbummler,"
+                        + " titel-winterwanderer, titel-zunftbruder",
                 "muenzhaus.kosmetik.posten.titel-baumeister.preis: 3 -> 5",
                 "muenzhaus.kosmetik.posten.titel-baumeister.bedingungen: 1 -> 1 Zeilen"
                         + " (geaendert)",

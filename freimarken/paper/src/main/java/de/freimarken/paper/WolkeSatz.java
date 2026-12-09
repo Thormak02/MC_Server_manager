@@ -130,6 +130,9 @@ enum WolkeSatz implements Satz {
     /** Die Ablage hat nicht geantwortet. Nichts ist passiert, auch nicht am Konto. */
     ABSAGE_GESTOERT("wolke.absage.gestoert", Art.SATZ),
 
+    /** Grundsteuerschuld - Neukaufsperre, bis sie bezahlt ist. */
+    ABSAGE_STEUERSCHULD("wolke.absage.steuerschuld", Art.SATZ),
+
     /**
      * Es gibt keine Wolkenwelt.
      *

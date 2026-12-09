@@ -123,12 +123,27 @@ record Hilfeplan(List<Gruppe> gruppen) {
     static final Hilfeplan ALLE = new Hilfeplan(List.of(
             new Gruppe(HilfeSatz.GRUPPE_GRUND, List.of(
                     new Eintrag("parzelle", JEDER, BundSatz.BEFEHL_PARZELLE),
+                    // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                    // /haus [08.12.2026, B2] - ein Haus in Altfurt, beim Grund.
+                    new Eintrag("haus", HausBefehle.RECHT, BundSatz.BEFEHL_HAUS),
+                    // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                     new Eintrag("laden", LadenBefehle.RECHT, BundSatz.BEFEHL_LADEN))),
             new Gruppe(HilfeSatz.GRUPPE_GELD, List.of(
                     new Eintrag("mark", JEDER, BundSatz.BEFEHL_MARK),
                     new Eintrag("handel", JEDER, BundSatz.BEFEHL_HANDEL),
                     new Eintrag("markt", MarktBefehle.RECHT, BundSatz.BEFEHL_MARKT),
-                    new Eintrag("shop", ShopBefehle.RECHT, BundSatz.BEFEHL_SHOP))),
+                    new Eintrag("shop", ShopBefehle.RECHT, BundSatz.BEFEHL_SHOP),
+                    // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+                    // /steuer [07.12.2026] - die Grundsteuer, beim Geld. Mit dem Recht
+                    // davor: default true.
+                    new Eintrag("steuer", SteuerBefehle.RECHT, BundSatz.BEFEHL_STEUER))),
             new Gruppe(HilfeSatz.GRUPPE_SELBST, List.of(
                     new Eintrag("rang", RangBefehle.RECHT, BundSatz.BEFEHL_RANG),
                     new Eintrag("beruf", BerufeBefehle.RECHT, BundSatz.BEFEHL_BERUF),
@@ -136,11 +151,19 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // Beruf: Er gehoert zum Einstieg. Mit dem Recht davor: default true.
                     new Eintrag("rundgang", RundgangBefehle.RECHT,
                             BundSatz.BEFEHL_RUNDGANG),
+                    // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                    // /mitglied [09.12.2026, C12] - der eigene Mitgliedsstand.
+                    new Eintrag("mitglied", MitgliedBefehle.RECHT, BundSatz.BEFEHL_MITGLIED),
+                    // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                     // /weg [06.12.2026] - die Spur zu einem Portal oder Ort, gleich neben
                     // dem Rundgang: Er fuehrt einmal, /weg jedes Mal.
                     new Eintrag("weg", WegBefehle.RECHT, BundSatz.BEFEHL_WEG))),
             new Gruppe(HilfeSatz.GRUPPE_REISEN, List.of(
                     new Eintrag("warp", WarpBefehle.RECHT_REISEN, BundSatz.BEFEHL_WARP),
+                    new Eintrag("zuhause", HeimatBefehle.RECHT, BundSatz.BEFEHL_ZUHAUSE),
                     new Eintrag("zurueck", RueckwegBefehle.RECHT_ZURUECK,
                             BundSatz.BEFEHL_ZURUECK),
                     new Eintrag("tpa", AnfragenBefehle.RECHT_TPA, BundSatz.BEFEHL_TPA),
@@ -148,12 +171,24 @@ record Hilfeplan(List<Gruppe> gruppen) {
                             BundSatz.BEFEHL_TPAHERE),
                     new Eintrag("tpaccept", AnfragenBefehle.RECHT_TPA,
                             BundSatz.BEFEHL_TPACCEPT),
+                    // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                    // /pferd [09.12.2026, C8] - das eigene Pferd rufen, beim Reisen.
+                    new Eintrag("pferd", PferdBefehle.RECHT, BundSatz.BEFEHL_PFERD),
+                    // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                     new Eintrag("tpdeny", AnfragenBefehle.RECHT_TPA,
                             BundSatz.BEFEHL_TPDENY))),
             new Gruppe(HilfeSatz.GRUPPE_WELTEN, List.of(
                     new Eintrag("freistadt", FreistadtBefehle.RECHT,
                             BundSatz.BEFEHL_FREISTADT),
                     new Eintrag("werder", WerderBefehle.RECHT, BundSatz.BEFEHL_WERDER),
+                    // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                     new Eintrag("wolke", WolkeBefehle.RECHT, BundSatz.BEFEHL_WOLKE))),
             new Gruppe(HilfeSatz.GRUPPE_SPIELE, List.of(
                     new Eintrag("lotterie", LotterieBefehle.RECHT,
@@ -168,6 +203,11 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // Schiessstand, Labyrinth) mit nochmal/zurueck nach dem Ziel [06.12.2026],
                     // ein Spiel wie die Fundstuecke. Mit dem Recht davor: default true.
                     new Eintrag("rennen", RennBefehle.RECHT, BundSatz.BEFEHL_RENNEN),
+                    // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                     // /jagd [06.12.2026] - die Schnitzeljagd, ein Spiel wie die Fundstuecke.
                     // Mit dem Recht davor: default true.
                     new Eintrag("jagd", JagdBefehle.RECHT, BundSatz.BEFEHL_JAGD))),
@@ -199,6 +239,18 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // Ein angemeldeter Befehl, den /hilfe nicht kennt, ist einer, den
                     // niemand findet - und zwar gerade der Betreiber, der ihn braucht.
                     new Eintrag("team", TeamBefehle.RECHT, BundSatz.BEFEHL_TEAM),
+                    // /spenden und /bundesprojekt [07.12.2026, B2]: Projekte des Bundes.
+                    // /spenden fuer jeden, /bundesprojekt mit seinem Recht davor - die
+                    // Zeile bleibt einem gewoehnlichen Spieler verborgen.
+                    new Eintrag("spenden", SpendenBefehle.RECHT, BundSatz.BEFEHL_SPENDEN),
+                    new Eintrag("bundesprojekt", SpendenBefehle.RECHT_VERWALTEN,
+                            BundSatz.BEFEHL_BUNDESPROJEKT),
+                    // /schmied [07.12.2026, C2]: Reparatur nur noch beim Schmied - fuer jeden.
+                    new Eintrag("schmied", SchmiedBefehle.RECHT, BundSatz.BEFEHL_SCHMIED),
+                    // /bankfach [07.12.2026, C3]: Bankfaecher im Muenzhaus - fuer jeden.
+                    new Eintrag("bankfach", BankfachBefehle.RECHT, BundSatz.BEFEHL_BANKFACH),
+                    // /werbung [07.12.2026, C4]: Marktwerbung - fuer jeden.
+                    new Eintrag("werbung", WerbungBefehle.RECHT, BundSatz.BEFEHL_WERBUNG),
                     // /melden steht fuer JEDEN in der Liste [Schritt 16a Teil C] - das
                     // ist der Sinn der Einrichtung: Wer einen Vorfall sieht, soll den
                     // Befehl finden, ohne jemanden zu fragen. Darum JEDER und nicht
@@ -228,6 +280,13 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // nicht lesen - sonst tippt er den Befehl und liest eine Absage.
                     new Eintrag("einsehen", EinsichtBefehle.RECHT,
                             BundSatz.BEFEHL_EINSEHEN),
+                    // /auftrag [09.12.2026, A13] - Streit um Dienste, nur fuers Team.
+                    new Eintrag("auftrag", AuftragBefehle.RECHT, BundSatz.BEFEHL_AUFTRAG),
+                    // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                    // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                     // /portal [25.11.2026] mit seinem Recht davor - dasselbe
                     // Muster wie bei /einsehen: Wer keine Tore setzen darf, soll
                     // die Zeile nicht lesen. Sie steht hier und nicht im

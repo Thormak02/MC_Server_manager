@@ -1,0 +1,76 @@
+---
+titel: Berufe, Stufen und Fähigkeiten
+kategorie: Berufe und Handwerk
+reihenfolge: 400
+kurz: Mit deinem Beruf Mark verdienen, Meisterbriefe erwerben und 18 Fähigkeiten freischalten.
+---
+Mit einem Beruf verdienst du Mark mit dem, was du ohnehin tust. Jeder Block, den ein Bergmann gräbt, jeder Baum, den ein Holzfäller fällt, jede Ernte des Bauern bringt ein paar Mark. Der Lohn blitzt kurz über deiner Handleiste auf.
+
+## Die Berufe
+
+| Grundberuf | Verdient mit | Spezialisierung |
+|---|---|---|
+| **Bergmann** | Erz und Stein graben | Steinmetz |
+| **Holzfäller** | Holz schlagen | Zimmermann |
+| **Bauer** | Ernten und Tiere züchten | Müller |
+| **Fischer** | Angeln | Reeder |
+| **Jäger** | Jagen | Gerber |
+| **Baumeister** | Bauen | Architekt |
+
+- Im **Zunfthaus** in Altfurt erfährst du mehr; wählen kannst du mit `/beruf waehlen <beruf>`. `/beruf liste` zeigt alle.
+- Eine **Spezialisierung** baut auf ihrem Grundberuf auf und zahlt für weitere Tätigkeiten. Sie steht dir ab dem Rang Bürger offen.
+- Wie viele Berufe du gleichzeitig haben darfst, hängt von deinem Rang ab.
+- Einen Beruf aufzugeben kostet eine Gebühr (Vorgabe: 5.000 Mark), und danach musst du eine Weile warten, bis du wieder wechseln kannst (Vorgabe: 24 Stunden).
+- Dieselbe Tätigkeit zahlt innerhalb einer Stunde allmählich weniger. Wechsle ab – etwas anderes zahlt weiter.
+
+## Meisterbriefe – die Berufsstufen
+
+Jeder Grundberuf hat drei Stufen. Jede Stufe erhöht deinen Lohn und schaltet eine neue Fähigkeit frei. Die Meisterbriefe stellt **Zunftmeister Ludwig** im Zunfthaus aus – sprich ihn mit Rechtsklick an. Deinen Stand siehst du überall mit `/beruf stufe`.
+
+| Stufe | Preis (Vorgabe) | Lohn | Fähigkeit |
+|---|---|---|---|
+| Geselle | 25.000 Mark | +5 % | erste Fähigkeit |
+| Meister | 60.000 Mark | +10 % | zweite Fähigkeit |
+| Altmeister | 120.000 Mark | +15 % | dritte Fähigkeit |
+
+- Die Stufen kommen der Reihe nach, und der Zuschlag gilt insgesamt (ein Altmeister bekommt +15 %, nicht +30 %).
+- Die Stufe deines Grundberufs gilt auch für seine Spezialisierung.
+- Gibst du einen Beruf auf, **ruht** seine Stufe. Wählst du ihn später wieder, gilt sie sofort wieder. Erstattet wird nichts.
+- Ein Meisterbrief rechnet sich erst nach einigen Wochen fleißiger Arbeit – er ist ein Ziel für Fortgeschrittene, kein Muss für Anfänger.
+
+## So löst du eine Fähigkeit aus: die Geste
+
+Fähigkeiten löst du mit einer **Geste** aus: **Schleichen** und dabei mit dem Werkzeug deines Berufs in die **Luft** klicken.
+
+| Geste | Löst aus |
+|---|---|
+| Schleichen + **Rechtsklick** in die Luft | Fähigkeit der Stufe 1 (Geselle) |
+| Schleichen + **Linksklick** in die Luft | Fähigkeit der Stufe 2 (Meister) |
+| Schleichen + **F** (Hand wechseln) | Fähigkeit der Stufe 3 (Altmeister) |
+
+**Ausnahme Fischer und Jäger:** Angel und Bogen brauchen den Rechtsklick selbst. Darum gilt bei ihnen: Schleichen + **Linksklick** für Stufe 1, Schleichen + **zweimal Linksklick** (innerhalb einer Sekunde) für Stufe 2. Stufe 3 wie bei allen mit Schleichen + **F**.
+
+Der **Baumeister** hat kein Werkzeug – er macht die Geste mit leerer Hand.
+
+Wer sich die Gesten nicht merken mag: `/beruf faehigkeit` zeigt deine Fähigkeiten, und `/beruf faehigkeit <name>` löst eine direkt aus.
+
+## Die 18 Fähigkeiten
+
+| Beruf | Stufe 1 – Geselle | Stufe 2 – Meister | Stufe 3 – Altmeister |
+|---|---|---|---|
+| **Bergmann** (Spitzhacke) | **Erzspürsinn:** Erze in der Nähe leuchten kurz auf – nur für dich | **Aderabbau:** ein Erz abbauen bricht die ganze Ader | **Grubenlicht:** Nachtsicht und Eile II |
+| **Holzfäller** (Axt) | **Ganzer Stamm:** ein Schlag fällt den ganzen Baum | **Setzlinge nachpflanzen:** nach dem Fällen pflanzt du aus deinem Rucksack nach | **Kraftschlag:** Eile III beim Holz |
+| **Bauer** (Hacke) | **Erntesichel:** erntet 3x3 auf einmal | **Gießkanne:** Feldfrüchte um dich herum wachsen schneller | **Erntesegen:** ein kräftiger Wachstumsschub auf 7x7 Feldern |
+| **Fischer** (Angel) | **Glücksköder:** bessere Fische am Haken | **Schnellbiss:** die Fische beißen schneller | **Tiefseefang:** öfter ein Schatz am Haken |
+| **Jäger** (Schwert, Bogen, Armbrust, Speer) | **Fährte:** eine Spur zum nächsten Tier, das Lohn bringt | **Saubere Beute:** Chance auf mehr Beute und mehr Erfahrung | **Lockruf:** ruft Tiere einer Art zu dir |
+| **Baumeister** (leere Hand) | **Gerüst:** Gerüstblöcke, die nach einiger Zeit von selbst verschwinden | **Messband:** misst Strecken, Flächen und Räume | **Feldwerkbank:** Werkbank, Steinsäge und Webstuhl unterwegs |
+
+## Gut zu wissen
+
+- Jede Fähigkeit wirkt eine Weile und braucht danach eine **Abklingzeit**, bevor du sie wieder nutzen kannst. Die verbleibende Zeit siehst du über deiner Handleiste. Die Abklingzeiten der Fähigkeiten laufen unabhängig voneinander.
+- Fähigkeiten brauchen einen aktiven Beruf und die passende Stufe.
+- In **Altfurt ruhen alle Fähigkeiten** – dort gilt der Stadtfrieden.
+- Fähigkeiten wirken nur dort, wo du auch abbauen oder bauen darfst. Fremde Grundstücke und gebaute Häuser bleiben unberührt; ein Holzfäller fällt nur echte Bäume, kein Fachwerk.
+- Das **Gerüst** stellst du nur dort auf, wo du bauen darfst – nicht in den Farmwelten und nicht auf Wolkenwerder. Die Gerüstblöcke lassen nichts fallen und bringen keinen Lohn.
+- Während eines **Angelwettbewerbs** ruhen die Fähigkeiten der Fischer für die Teilnehmer – damit es fair bleibt.
+- Endet die Wirkung durch Tod, Weltwechsel oder Abmelden, ist sie vorbei.

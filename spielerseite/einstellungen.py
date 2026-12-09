@@ -108,6 +108,10 @@ class Einstellungen(BaseSettings):
     unterste_stufe: str = "Reisender"
     # Anzeigenamen für Rangschlüssel; fehlt einer, gilt der Schlüssel mit großem Anfang.
     rangnamen: dict[str, str] = Field(default_factory=lambda: {"buerger": "Bürger"})
+    # Anzeigenamen der Berufsstufen (Nummer -> Name), wie in der sprache.yml des Plugins unter
+    # beruf.stufe.name; fehlt eine Nummer, zeigt die Seite "Stufe <Nummer>".
+    stufennamen: dict[int, str] = Field(
+        default_factory=lambda: {1: "Geselle", 2: "Meister", 3: "Altmeister"})
     # Die Adresse, unter der man den Spielserver betritt - für die Startseite. Leer: Die
     # Zeile entfällt.
     spieladresse: str = ""
@@ -238,6 +242,10 @@ class Einstellungen(BaseSettings):
         if schluessel in self.rangnamen:
             return self.rangnamen[schluessel]
         return schluessel[:1].upper() + schluessel[1:]
+
+    def stufenname(self, nummer: int) -> str:
+        """Der Anzeigename einer Berufsstufe; unbekannt heisst "Stufe <Nummer>"."""
+        return self.stufennamen.get(nummer, "Stufe " + str(nummer))
 
     def abzeichen(self, stufe: str | None) -> str:
         """Das Wort für das Abzeichen einer Stufe - leer ohne Stufe."""

@@ -403,4 +403,18 @@ class WolkenbuchTest {
             throw new IllegalStateException("Ablage stumm");
         }
     }
+
+    @Test
+    @DisplayName("Grundsteuer: Mit Steuerschuld keine Wolkeninsel - nichts gebucht, nichts angelegt")
+    void steuerschuldSperrt() {
+        buch.gibSteuersperre(GesperrteSteuer.spieler(anna));
+
+        Wolkenbuch.Entscheid entscheid = buch.nehmen(WELT, anna, 1);
+
+        assertEquals(Wolkenbuch.Bescheid.STEUERSCHULD, entscheid.bescheid());
+        assertEquals(1_000_000L, kasse.guthaben(anna), "nichts abgebucht");
+        assertEquals(0, lager.anzahlVon(WELT, anna), "nichts angelegt");
+        assertEquals(Wolkenbuch.Bescheid.ERTEILT, buch.nehmen(WELT, bert, 1).bescheid(),
+                "wer keine Schuld hat, kauft weiter");
+    }
 }

@@ -4,6 +4,7 @@ import de.freimarken.kern.Absteckbuch;
 import de.freimarken.kern.Blockecke;
 import de.freimarken.kern.Buchung;
 import de.freimarken.kern.Buchungsgrund;
+import de.freimarken.kern.Ausbauwerte;
 import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Grundstueck;
 import de.freimarken.kern.Grundstuecksbuch;
@@ -109,6 +110,8 @@ final class Freistadttext {
             case FREMDE_STADT -> sprache.bau(FreistadtSatz.NICHT_DEINE_STADT, 1L,
                     Einsatz.keine());
             case NOCH_BUERGER -> sprache.bau(FreistadtSatz.AUFGABE_NOCH_BUERGER, 1L,
+                    Einsatz.von("stadt", entscheid.stadt().orElseThrow().name()));
+            case STEUERSCHULD -> sprache.bau(FreistadtSatz.AUFGABE_STEUERSCHULD, 1L,
                     Einsatz.von("stadt", entscheid.stadt().orElseThrow().name()));
             // Ein eigener Satz fuer das Ende - der des Gruendens waere hier falsch.
             case GESTOERT -> sprache.bau(FreistadtSatz.AUFGABE_GING_NICHT, 1L,
@@ -255,6 +258,8 @@ final class Freistadttext {
                     .von("preis", sprache.betrag(entscheid.kosten()))
                     .mit("fehlt", sprache.betrag(entscheid.kosten()
                             - guthaben)));
+            case STEUERSCHULD -> sprache.bau(FreistadtSatz.STEUERSCHULD, 1L,
+                    Einsatz.keine());
             case GESTOERT -> sprache.bau(FreistadtSatz.GESTOERT, 1L, Einsatz.keine());
             case UNGEWISS -> sprache.bau(FreistadtSatz.UNGEWISS, 1L, Einsatz.keine());
         };
@@ -314,6 +319,8 @@ final class Freistadttext {
                     Einsatz.keine());
             case UEBERSCHNEIDUNG -> sprache.bau(FreistadtSatz.UEBERSCHNEIDUNG, 1L,
                     Einsatz.keine());
+            case AUSSERHALB_AUSBAU -> sprache.bau(FreistadtSatz.AUSSERHALB_AUSBAU, 1L,
+                    Einsatz.keine());
             case ZU_GROSS -> sprache.bau(FreistadtSatz.ZU_GROSS, entscheid.zellen(),
                     Einsatz.von("zellen", String.valueOf(entscheid.zellen()))
                             .mit("hoechstens", String.valueOf(hoechstzellen)));
@@ -337,6 +344,12 @@ final class Freistadttext {
                                     - guthaben)));
             case PREIS_UNGUELTIG -> sprache.bau(FreistadtSatz.PREIS_UNGUELTIG, 1L,
                     Einsatz.keine());
+            case STEUERSCHULD -> sprache.bau(FreistadtSatz.STEUERSCHULD, 1L,
+                    Einsatz.keine());
+            case STADT_STEUERSCHULD -> sprache.bau(
+                    FreistadtSatz.GRUNDSTUECK_STADT_STEUERSCHULD, 1L, Einsatz.keine());
+            case STADT_GESPERRT -> sprache.bau(
+                    FreistadtSatz.GRUNDSTUECK_STADT_GESPERRT, 1L, Einsatz.keine());
             // GEKAUFT fehlt hier mit Absicht und WIRFT: Dieser Satz nennt den
             // VERKAEUFER beim Namen, und ein Name kommt nicht aus dem Kern - er kommt
             // ueber Spielername.von von aussen herein. Dafuer gibt es kaufZeilen. Ein
@@ -367,13 +380,19 @@ final class Freistadttext {
             return sprache.bau(FreistadtSatz.ZURUECKGEZOGEN, 1L,
                     Einsatz.von("zuschnitt", zuschnitt));
         }
-        return eines.angebotspreis() == 0L
-                ? sprache.bau(FreistadtSatz.ANGEBOTEN_GRATIS, 1L,
-                        Einsatz.von("zuschnitt", zuschnitt))
-                : sprache.bau(FreistadtSatz.ANGEBOTEN, 1L,
-                        Einsatz.von("zuschnitt", zuschnitt)
-                                .mit("preis",
-                                        sprache.betrag(eines.angebotspreis())));
+        if (eines.angebotspreis() == 0L) {
+            return sprache.bau(FreistadtSatz.ANGEBOTEN_GRATIS, 1L,
+                    Einsatz.von("zuschnitt", zuschnitt));
+        }
+        List<Component> zeilen = new ArrayList<>(sprache.bau(FreistadtSatz.ANGEBOTEN, 1L,
+                Einsatz.von("zuschnitt", zuschnitt)
+                        .mit("preis", sprache.betrag(eines.angebotspreis()))));
+        // Der WIRKSAME Satz der Stadt [Nutzer 07.12.2026] - nur ueber 0.
+        if (entscheid.prozent() > 0) {
+            zeilen.addAll(sprache.bau(FreistadtSatz.ANGEBOTEN_GEBUEHR, 1L,
+                    Einsatz.von("prozent", String.valueOf(entscheid.prozent()))));
+        }
+        return zeilen;
     }
 
     /**
@@ -645,6 +664,8 @@ final class Freistadttext {
                     Einsatz.keine());
             case UNGEWISS -> sprache.bau(FreistadtSatz.KASSE_UNGEWISS, 1L,
                     Einsatz.keine());
+            case STEUERSCHULD -> sprache.bau(FreistadtSatz.KASSE_STEUERSCHULD, 1L,
+                    Einsatz.keine());
         };
     }
 
@@ -667,6 +688,8 @@ final class Freistadttext {
                     Einsatz.keine());
             case NICHT_NOETIG -> sprache.bau(
                     FreistadtSatz.STADTRECHT_NICHT_NOETIG, 1L, Einsatz.keine());
+            case STEUERSCHULD -> sprache.bau(FreistadtSatz.STADTRECHT_STEUERSCHULD, 1L,
+                    Einsatz.keine());
             case ZU_WENIG -> sprache.bau(FreistadtSatz.STADTRECHT_ZU_WENIG, 1L,
                     Einsatz.von("preis", sprache.betrag(entscheid.preis()))
                             .mit("stand", sprache.betrag(entscheid.stand())));
@@ -680,6 +703,106 @@ final class Freistadttext {
             case GESTOERT -> sprache.bau(FreistadtSatz.GRUNDSTUECK_GESTOERT, 1L,
                     Einsatz.keine());
         };
+    }
+
+    // --- Die Ausbaustufen [07.12.2026, C1] ------------------------------------
+
+    /**
+     * Die Antwort auf {@code /freistadt ausbau}. Keine Stadt, fremde Stadt und Stoerung
+     * teilen ihre Saetze mit dem Stadtrecht. Ohne {@code default}.
+     *
+     * @param grundwert die Grund-Verkaufsgebuehr - die Zeile der naechsten Stufe nennt,
+     *                  bis wohin der Besitzer dort setzen kann
+     */
+    static List<Component> ausbauZeilen(Sprache sprache,
+            Freistadtbuch.Ausbauentscheid entscheid, Ausbauwerte werte, int grundwert,
+            Function<UUID, String> namenVon) {
+        int stufe = entscheid.stufe();
+        return switch (entscheid.bescheid()) {
+            case STAND -> {
+                List<Component> zeilen = new ArrayList<>(sprache.bau(
+                        FreistadtSatz.AUSBAU_STAND, 1L,
+                        Einsatz.von("stufe", String.valueOf(stufe))
+                                .mit("hoechste", String.valueOf(werte.hoechste()))
+                                .mit("kante", String.valueOf(werte.kante(stufe)))));
+                if (werte.stufe(stufe + 1).isPresent()) {
+                    zeilen.addAll(sprache.bau(FreistadtSatz.AUSBAU_NAECHSTE, 1L,
+                            Einsatz.von("stufe", String.valueOf(stufe + 1))
+                                    .mit("preis", sprache.betrag(entscheid.preis()))
+                                    .mit("kante", String.valueOf(werte.kante(stufe + 1)))
+                                    .mit("gebuehr", String.valueOf(
+                                            werte.gebuehrObergrenze(grundwert, stufe + 1)))
+                                    .mit("stand", sprache.betrag(entscheid.stand()))));
+                } else {
+                    zeilen.addAll(sprache.bau(FreistadtSatz.AUSBAU_HOECHST, 1L,
+                            Einsatz.keine()));
+                }
+                yield zeilen;
+            }
+            case AUSGEBAUT -> sprache.bau(FreistadtSatz.AUSBAU_GEKAUFT, 1L,
+                    Einsatz.von("stufe", String.valueOf(stufe))
+                            .mit("kante", String.valueOf(werte.kante(stufe)))
+                            .mit("preis", sprache.betrag(entscheid.preis()))
+                            .mit("rest", sprache.betrag(entscheid.stand())));
+            case HOECHSTSTUFE -> sprache.bau(FreistadtSatz.AUSBAU_HOECHST, 1L,
+                    Einsatz.keine());
+            case AUS -> sprache.bau(FreistadtSatz.AUSBAU_AUS, 1L, Einsatz.keine());
+            case STUFE_VERALTET -> sprache.bau(FreistadtSatz.AUSBAU_VERALTET, 1L,
+                    Einsatz.von("stufe", String.valueOf(stufe)));
+            case ZU_WENIG -> sprache.bau(FreistadtSatz.AUSBAU_ZU_WENIG, 1L,
+                    Einsatz.von("preis", sprache.betrag(entscheid.preis()))
+                            .mit("stand", sprache.betrag(entscheid.stand())));
+            case STEUERSCHULD -> sprache.bau(FreistadtSatz.AUSBAU_STEUERSCHULD, 1L,
+                    Einsatz.keine());
+            case UNGEWISS -> sprache.bau(FreistadtSatz.AUSBAU_UNGEWISS, 1L,
+                    Einsatz.keine());
+            case FREMDE_STADT -> sprache.bau(FreistadtSatz.KASSE_NICHT_DEINE, 1L,
+                    Einsatz.von("stadt", entscheid.stadt().orElseThrow().name())
+                            .mit("besitzer", namenVon.apply(
+                                    entscheid.stadt().orElseThrow().eigentuemer())));
+            case KEINE_STADT -> sprache.bau(FreistadtSatz.KEINE_STADT, 1L,
+                    Einsatz.keine());
+            case GESTOERT -> sprache.bau(FreistadtSatz.GRUNDSTUECK_GESTOERT, 1L,
+                    Einsatz.keine());
+        };
+    }
+
+    /**
+     * Die Antwort auf {@code /freistadt gebuehr} [Nutzer 07.12.2026]. Keine Stadt, fremde
+     * Stadt und Stoerung teilen ihre Saetze mit dem Stadtrecht. Ohne {@code default}.
+     */
+    static List<Component> gebuehrZeilen(Sprache sprache,
+            Freistadtbuch.Gebuehrentscheid entscheid, Function<UUID, String> namenVon) {
+        return switch (entscheid.bescheid()) {
+            case STAND -> sprache.bau(entscheid.mehrMitAusbau() ? FreistadtSatz.GEBUEHR_STAND
+                            : FreistadtSatz.GEBUEHR_STAND_HOECHST, 1L,
+                    Einsatz.von("stadt", entscheid.stadt().orElseThrow().name())
+                            .mit("prozent", String.valueOf(entscheid.wirksam()))
+                            .mit("untergrenze", String.valueOf(entscheid.untergrenze()))
+                            .mit("hoechst", String.valueOf(entscheid.hoechst())));
+            case GESETZT -> sprache.bau(FreistadtSatz.GEBUEHR_GESETZT, 1L,
+                    Einsatz.von("prozent", String.valueOf(entscheid.wirksam())));
+            case AUSSER_BEREICH -> sprache.bau(FreistadtSatz.GEBUEHR_BEREICH, 1L,
+                    Einsatz.von("untergrenze", String.valueOf(entscheid.untergrenze()))
+                            .mit("hoechst", String.valueOf(entscheid.hoechst())));
+            case AUS -> sprache.bau(FreistadtSatz.GEBUEHR_AUS, 1L,
+                    Einsatz.von("prozent", String.valueOf(entscheid.wirksam())));
+            case FREMDE_STADT -> sprache.bau(FreistadtSatz.KASSE_NICHT_DEINE, 1L,
+                    Einsatz.von("stadt", entscheid.stadt().orElseThrow().name())
+                            .mit("besitzer", namenVon.apply(
+                                    entscheid.stadt().orElseThrow().eigentuemer())));
+            case KEINE_STADT -> sprache.bau(FreistadtSatz.KEINE_STADT, 1L,
+                    Einsatz.keine());
+            case GESTOERT -> sprache.bau(FreistadtSatz.GRUNDSTUECK_GESTOERT, 1L,
+                    Einsatz.keine());
+        };
+    }
+
+    /** Die Ansage an die Buerger nach einem Ausbau. */
+    static List<Component> ausbauAnsage(Sprache sprache, String stadt, int stufe, int kante) {
+        return sprache.bau(FreistadtSatz.AUSBAU_ANSAGE, 1L,
+                Einsatz.von("stadt", stadt).mit("stufe", String.valueOf(stufe))
+                        .mit("kante", String.valueOf(kante)));
     }
 
     // --- Teil E2: der Regeltext -----------------------------------------------

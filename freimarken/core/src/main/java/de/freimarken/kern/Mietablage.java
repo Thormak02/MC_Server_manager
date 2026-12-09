@@ -83,4 +83,31 @@ public interface Mietablage {
      * @throws IllegalStateException wenn nicht geloescht werden konnte
      */
     boolean loesche(String einheit);
+
+    /**
+     * Den Ladennamen setzen oder aendern [J7] - mit Riegel auf Mieter und ALTEN Namen.
+     *
+     * <p>Die Vorgabe geht ueber {@link #fuerEinheit} und {@link #schreibe} und genuegt
+     * fuer eine Ablage im Speicher; die Datenbank schreibt EIN UPDATE mit
+     * {@code name <=> alt} und hat den eindeutigen Schluessel als Riegel.
+     *
+     * @param alt der gelesene Name, {@code null} fuer "noch keiner"
+     * @return ob geschrieben wurde - {@code false}, wenn der Vertrag fehlt, einem anderen
+     *         gehoert oder der Name inzwischen ein anderer ist
+     * @throws Namenskonflikt wenn ein anderer Laden schon so heisst
+     */
+    default boolean umbenennen(String einheit, UUID mieter, String alt, String neu) {
+        Mietvertrag vertrag = fuerEinheit(einheit);
+        if (vertrag == null || !vertrag.mieter().equals(mieter)
+                || !java.util.Objects.equals(vertrag.name(), alt)) {
+            return false;
+        }
+        for (Mietvertrag anderer : alle()) {
+            if (!anderer.einheit().equals(vertrag.einheit()) && neu.equals(anderer.name())) {
+                throw new Namenskonflikt(neu, null);
+            }
+        }
+        schreibe(vertrag.mitName(neu));
+        return true;
+    }
 }

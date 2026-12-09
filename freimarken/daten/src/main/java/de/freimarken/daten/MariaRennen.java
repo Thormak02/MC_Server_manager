@@ -49,7 +49,7 @@ public final class MariaRennen implements Rennablage {
         Rennablage.pruefePflicht(spieler);
         String name = name(strecke);
         try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(
-                "SELECT spieler, strecke, zeit_ms, gefahren_am FROM rennen_bestzeit"
+                "SELECT spieler, strecke, zeit_ms, gefahren_am, pferd_stufe FROM rennen_bestzeit"
                         + " WHERE strecke = ? AND spieler = ?")) {
             anfrage.setString(1, name);
             anfrage.setString(2, spieler.toString());
@@ -64,7 +64,7 @@ public final class MariaRennen implements Rennablage {
 
     @Override
     public Optional<Long> merkeZeit(UUID spieler, String strecke, LocalDate woche,
-                                    long zeitMs, Instant jetzt) {
+                                    long zeitMs, Instant jetzt, Integer pferdStufe) {
         Rennablage.pruefePflicht(spieler, woche, jetzt);
         if (zeitMs < 0L) {
             throw new IllegalArgumentException("Eine Zeit unter null: " + zeitMs);
@@ -73,33 +73,39 @@ public final class MariaRennen implements Rennablage {
         Optional<Long> vorher = bestzeit(spieler, name).map(Zeitzeile::zeitMs);
         try {
             if (vorher.isEmpty()) {
-                schreibe("INSERT INTO rennen_bestzeit (strecke, spieler, zeit_ms, gefahren_am)"
-                        + " VALUES (?, ?, ?, ?)", name, spieler, zeitMs, jetzt);
+                schreibe("INSERT INTO rennen_bestzeit (strecke, spieler, zeit_ms, gefahren_am,"
+                        + " pferd_stufe) VALUES (?, ?, ?, ?, ?)", name, spieler, zeitMs, jetzt,
+                        pferdStufe);
             } else if (zeitMs < vorher.get()) {
                 try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(
-                        "UPDATE rennen_bestzeit SET zeit_ms = ?, gefahren_am = ?"
-                                + " WHERE strecke = ? AND spieler = ?")) {
+                        "UPDATE rennen_bestzeit SET zeit_ms = ?, gefahren_am = ?,"
+                                + " pferd_stufe = ? WHERE strecke = ? AND spieler = ?")) {
                     anfrage.setLong(1, zeitMs);
                     anfrage.setObject(2, utc(jetzt));
-                    anfrage.setString(3, name);
-                    anfrage.setString(4, spieler.toString());
+                    stufe(anfrage, 3, pferdStufe);
+                    anfrage.setString(4, name);
+                    anfrage.setString(5, spieler.toString());
                     anfrage.executeUpdate();
                 }
             }
             // Die Wochenzeit in EINER Anweisung: neu, oder besser als die der Woche. Die
             // Reihenfolge der Zuweisungen traegt: erst gefahren_am mit der ALTEN Zeit
-            // vergleichen, dann die Zeit setzen.
+            // vergleichen, dann die Zeit setzen. Die Pferdestufe [C10] wie gefahren_am.
             try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(
                     "INSERT INTO rennen_wochenzeit (woche, strecke, spieler, zeit_ms,"
-                            + " gefahren_am) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE"
+                            + " gefahren_am, pferd_stufe) VALUES (?, ?, ?, ?, ?, ?)"
+                            + " ON DUPLICATE KEY UPDATE"
                             + " gefahren_am = IF(VALUES(zeit_ms) < zeit_ms,"
                             + " VALUES(gefahren_am), gefahren_am),"
+                            + " pferd_stufe = IF(VALUES(zeit_ms) < zeit_ms,"
+                            + " VALUES(pferd_stufe), pferd_stufe),"
                             + " zeit_ms = LEAST(zeit_ms, VALUES(zeit_ms))")) {
                 anfrage.setObject(1, woche);
                 anfrage.setString(2, name);
                 anfrage.setString(3, spieler.toString());
                 anfrage.setLong(4, zeitMs);
                 anfrage.setObject(5, utc(jetzt));
+                stufe(anfrage, 6, pferdStufe);
                 anfrage.executeUpdate();
             }
         } catch (SQLException fehler) {
@@ -116,7 +122,7 @@ public final class MariaRennen implements Rennablage {
             return List.of();
         }
         try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(
-                "SELECT spieler, strecke, zeit_ms, gefahren_am FROM rennen_bestzeit"
+                "SELECT spieler, strecke, zeit_ms, gefahren_am, pferd_stufe FROM rennen_bestzeit"
                         + " WHERE strecke = ?" + ORDNUNG + " LIMIT ?")) {
             anfrage.setString(1, name);
             anfrage.setInt(2, hoechstens);
@@ -175,7 +181,7 @@ public final class MariaRennen implements Rennablage {
         Rennablage.pruefePflicht(woche);
         String name = name(strecke);
         try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(
-                "SELECT spieler, strecke, zeit_ms, gefahren_am FROM rennen_wochenzeit"
+                "SELECT spieler, strecke, zeit_ms, gefahren_am, pferd_stufe FROM rennen_wochenzeit"
                         + " WHERE woche = ? AND strecke = ?" + ORDNUNG + " LIMIT 1")) {
             anfrage.setObject(1, woche);
             anfrage.setString(2, name);
@@ -194,7 +200,7 @@ public final class MariaRennen implements Rennablage {
             return List.of();
         }
         try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(
-                "SELECT spieler, strecke, zeit_ms, gefahren_am FROM rennen_wochenzeit"
+                "SELECT spieler, strecke, zeit_ms, gefahren_am, pferd_stufe FROM rennen_wochenzeit"
                         + " WHERE woche = ? AND strecke = ?" + ORDNUNG + " LIMIT ?")) {
             anfrage.setObject(1, woche);
             anfrage.setString(2, name);
@@ -457,14 +463,25 @@ public final class MariaRennen implements Rennablage {
         }
     }
 
-    private void schreibe(String sql, String strecke, UUID spieler, long zeitMs, Instant am)
-            throws SQLException {
+    private void schreibe(String sql, String strecke, UUID spieler, long zeitMs, Instant am,
+                          Integer pferdStufe) throws SQLException {
         try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(sql)) {
             anfrage.setString(1, strecke);
             anfrage.setString(2, spieler.toString());
             anfrage.setLong(3, zeitMs);
             anfrage.setObject(4, utc(am));
+            stufe(anfrage, 5, pferdStufe);
             anfrage.executeUpdate();
+        }
+    }
+
+    /** Die Pferdestufe [C10] - NULL ausser beim Pferderennen. */
+    private static void stufe(PreparedStatement anfrage, int stelle, Integer pferdStufe)
+            throws SQLException {
+        if (pferdStufe == null) {
+            anfrage.setNull(stelle, java.sql.Types.TINYINT);
+        } else {
+            anfrage.setInt(stelle, pferdStufe);
         }
     }
 
@@ -479,9 +496,11 @@ public final class MariaRennen implements Rennablage {
     }
 
     private static Zeitzeile zeile(ResultSet ergebnis) throws SQLException {
+        int stufe = ergebnis.getInt("pferd_stufe");
+        Integer pferdStufe = ergebnis.wasNull() ? null : stufe;
         return new Zeitzeile(UUID.fromString(ergebnis.getString("spieler")),
                 ergebnis.getString("strecke"), ergebnis.getLong("zeit_ms"),
-                zeitpunkt(ergebnis.getObject("gefahren_am", LocalDateTime.class)));
+                zeitpunkt(ergebnis.getObject("gefahren_am", LocalDateTime.class)), pferdStufe);
     }
 
     private static LocalDateTime utc(Instant zeitpunkt) {

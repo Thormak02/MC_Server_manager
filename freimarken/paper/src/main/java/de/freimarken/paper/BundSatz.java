@@ -34,6 +34,7 @@ enum BundSatz implements Satz {
     BEFEHL_PARZELLE("befehl.beschreibung.parzelle", Art.WORT),
     BEFEHL_MARK("befehl.beschreibung.mark", Art.WORT),
     BEFEHL_WARP("befehl.beschreibung.warp", Art.WORT),
+    BEFEHL_ZUHAUSE("befehl.beschreibung.zuhause", Art.WORT),
     BEFEHL_ZURUECK("befehl.beschreibung.zurueck", Art.WORT),
     BEFEHL_TPA("befehl.beschreibung.tpa", Art.WORT),
     BEFEHL_TPAHERE("befehl.beschreibung.tpahere", Art.WORT),
@@ -154,6 +155,34 @@ enum BundSatz implements Satz {
      * und darum auch in {@code /hilfe}.
      */
     BEFEHL_WEG("befehl.beschreibung.weg", Art.WORT),
+
+    /**
+     * {@code /steuer} - die eigene Grundsteuer, ansehen und begleichen [07.12.2026]. Fuer
+     * jeden, und darum auch in {@code /hilfe}.
+     */
+    BEFEHL_STEUER("befehl.beschreibung.steuer", Art.WORT),
+
+    /** {@code /spenden} - Mark fuer Bundesprojekte [07.12.2026, B2]. Fuer jeden. */
+    BEFEHL_SPENDEN("befehl.beschreibung.spenden", Art.WORT),
+
+    /** {@code /bundesprojekt} - Bundesprojekte verwalten [07.12.2026, B2]. Nur das Team. */
+    BEFEHL_BUNDESPROJEKT("befehl.beschreibung.bundesprojekt", Art.WORT),
+
+    /** {@code /schmied} - Reparatur und Zaehler beim Schmied [07.12.2026, C2]. Fuer jeden. */
+    BEFEHL_SCHMIED("befehl.beschreibung.schmied", Art.WORT),
+
+    /** {@code /bankfach} - Bankfaecher im Muenzhaus [07.12.2026, C3]. Fuer jeden. */
+    BEFEHL_BANKFACH("befehl.beschreibung.bankfach", Art.WORT),
+    /** {@code /haus} - Hausmiete in Altfurt [08.12.2026, B2]. Fuer jeden. */
+    BEFEHL_HAUS("befehl.beschreibung.haus", Art.WORT),
+    /** {@code /pferd} - das eigene Pferd rufen und heimschicken [09.12.2026, C8]. */
+    BEFEHL_PFERD("befehl.beschreibung.pferd", Art.WORT),
+    /** {@code /mitglied} - der eigene Mitgliedsstand [09.12.2026, C12]. Fuer jeden. */
+    BEFEHL_MITGLIED("befehl.beschreibung.mitglied", Art.WORT),
+    /** {@code /auftrag} - Streit um Dienstauftraege [09.12.2026, A13]. Nur das Team. */
+    BEFEHL_AUFTRAG("befehl.beschreibung.auftrag", Art.WORT),
+    /** {@code /werbung} - Marktwerbung [07.12.2026, C4]. Fuer jeden. */
+    BEFEHL_WERBUNG("befehl.beschreibung.werbung", Art.WORT),
 
     // --- Das nackte /freimarken: vier oder fuenf Chatzeilen -----------------
     STAND_KOPF("stand.kopf", Art.SATZ),

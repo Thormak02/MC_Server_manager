@@ -36,6 +36,11 @@
         {% set offen = offene_bestellungen() %}
         <a href="/bestellungen" class="{% if path.startswith('/bestellungen') %}active{% endif %}">Bestellungen{% if offen %} ({{ offen }}){% endif %}</a>
         {% endif %}
+        {# TEAM-WIKI lesen ab Moderator, bearbeiten ab Admin. Die Inhalte liegen in der
+           Manager-Datenbank und nicht im (oeffentlichen) Repo. #}
+        {% if current_user.role in ("moderator", "admin", "super_admin") %}
+        <a href="/wiki" class="{% if path.startswith('/wiki') %}active{% endif %}">Team-Wiki</a>
+        {% endif %}
         {% if current_user.role == "super_admin" %}
         <a href="/servers/create" class="{% if path.startswith('/servers/create') %}active{% endif %}">Server erstellen</a>
         <a href="/modpacks/import" class="{% if path.startswith('/modpacks/import') %}active{% endif %}">Modpack importieren</a>

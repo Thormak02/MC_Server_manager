@@ -209,6 +209,23 @@ public interface BesitzLager {
     void regelnSetzen(long id, String regeln);
 
     /**
+     * Einen Namen setzen oder aendern [J7] - nur an einer Freistadt oder Meerinsel.
+     *
+     * <p><b>Mit Riegel auf den ALTEN Namen</b> ({@code name <=> alt}): Geschrieben wird
+     * nur, wenn die Zeile noch so heisst, wie der Aufrufer sie gelesen hat. Zwei
+     * Bestaetigungen hintereinander aendern den Namen also genau einmal, und der zweite
+     * Zug erfaehrt es an {@code false}, bevor er Geld anfasst.
+     *
+     * @param alt der gelesene Name, {@code null} fuer "noch keiner"
+     * @param neu der genormte neue Name, siehe {@link Stadtname#genormt}
+     * @return ob geschrieben wurde - {@code false}, wenn die Nummer fehlt, keine
+     *         Freistadt oder Meerinsel ist oder der Name inzwischen ein anderer ist
+     * @throws Namenskonflikt wenn der neue Name in dieser Welt schon vergeben ist - ein
+     *                        Riegel der Ablage (eindeutiger Schluessel), keine Frage davor
+     */
+    boolean umbenennen(long id, String alt, String neu);
+
+    /**
      * Setzt den TAG des letzten Besuchs einer Freistadt [Teil E4].
      *
      * <p><b>Der Tag kommt herein und wird nicht hier gerechnet.</b> Ein Lager hat keine

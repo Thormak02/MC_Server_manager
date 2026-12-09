@@ -20,11 +20,10 @@ package de.freimarken.kern;
  *       aufbringen, die nirgends steht.</li>
  * </ul>
  *
- * <p><b>Die Gebuehr wird ABGERUNDET, und das ist die sichere Richtung.</b> Bei 5 % von 99
- * Mark sind es 4 und nicht 5: Der Staat bekommt weniger, der Verkaeufer mehr. Die andere
- * Rundung koennte bei kleinen Betraegen den ganzen Erloes verschlucken - 5 % von 1 Mark
- * aufgerundet ist 1, und der Verkaeufer bekaeme 0 fuer seine Ware. Das ist genau die
- * Form, in der ChestShops Rundung zum Nulltarif wurde, nur in der anderen Richtung.
+ * <p><b>Die Gebuehr wird AUFGERUNDET</b> [08.12.2026, Nutzer, Gesamtgutachten E2]: bei
+ * prozent > 0 kostet jeder Handel ueber 0 Mark mindestens 1 Mark. Abgerundet war
+ * Stueckeln (Einzelklicks zu 19 Mark) gebuehrenfrei und die Senke fuer Kleinware wirkungslos.
+ * Hingenommen: 5 % von 1 Mark ist 1, der Verkaeufer bekommt dann 0.
  *
  * <p><b>Vorrat und Platz kommen als ZAHLEN herein, in STUECK.</b> Was wirklich in einer
  * Kiste liegt und was in einen Rucksack passt, kann nur die Bukkit-Schicht sehen; wie
@@ -101,8 +100,8 @@ public final class Shopregel {
          * Vergleiche daneben liefen auseinander, und dann sieht ein Spieler eine Zeile,
          * die nicht gebucht wurde - oder umgekehrt.
          *
-         * <p>Gefragt wird die GERECHNETE Gebuehr und nicht der Satz: Bei 5 Prozent auf 19
-         * Mark ist die Gebuehr abgerundet 0, und eine Zeile ueber 0 Mark ist genau das,
+         * <p>Gefragt wird die GERECHNETE Gebuehr und nicht der Satz: Bei 0 Prozent oder
+         * auf 0 Mark ist die Gebuehr 0, und eine Zeile ueber 0 Mark ist genau das,
          * was {@code Kasse} verbietet ("Keine Zeile im Buch ohne Geldbewegung").
          */
         public boolean kostetGebuehr() {
@@ -195,8 +194,8 @@ public final class Shopregel {
         // sagt.
         long preis = Math.multiplyExact(stufenpreis, (long) stufen);
         int stueck = Math.multiplyExact(shopmenge, stufen);
-        // Abgerundet - siehe den Klassenkopf. Erst vervielfachen, dann teilen: Die andere
-        // Reihenfolge rundete je Stufe und verloere bei 20 Stufen bis zu 20 Mark.
+        // Aufgerundet - siehe den Klassenkopf. Erst vervielfachen, dann teilen: Die andere
+        // Reihenfolge rundete je Stufe.
         long gebuehr = gebuehrAuf(preis, gebuehrProzent);
         return new Handel(preis, gebuehr, preis - gebuehr, stueck);
     }
@@ -321,16 +320,15 @@ public final class Shopregel {
     }
 
     /**
-     * Die Marktgebuehr auf einen Betrag - ABGERUNDET.
+     * Die Marktgebuehr auf einen Betrag - AUFGERUNDET (siehe Klassenkopf).
      *
      * <p><b>Hier und nicht zweimal</b>: Seit dem 12.11.2026 rechnet auch der
      * Grundstuecksverkauf eine Gebuehr ({@code Grundstuecksbuch.kaufe}), und zwei
      * Abschriften derselben Zeile liefen beim naechsten Rundungsstreit auseinander. Die
-     * REGEL steht im Kopf dieser Klasse: abgerundet, auf die ganze Summe, und wer
-     * rundet, rundet zugunsten des Spielers.
+     * REGEL steht im Kopf dieser Klasse: aufgerundet, auf die ganze Summe.
      *
-     * <p>Bei 5 Prozent auf 19 Mark sind das 0 - und wo die gerechnete Gebuehr 0 ist,
-     * faellt auch keine Gebuehrzeile im Buchungsbuch. Das ist der Grund, aus dem der
+     * <p>Bei 5 Prozent auf 19 Mark ist das 1; 0 nur bei 0 Prozent oder 0 Mark - und wo die
+     * gerechnete Gebuehr 0 ist, faellt auch keine Gebuehrzeile im Buchungsbuch. Das ist der Grund, aus dem der
      * Aufrufer die ZAHL braucht und nicht nur den Satz.
      */
     public static long gebuehrAuf(long betrag, int prozent) {
@@ -343,7 +341,9 @@ public final class Shopregel {
                     + " Prozent ist keine - erlaubt ist 0 bis "
                     + HOECHSTE_GEBUEHR_PROZENT);
         }
-        return betrag * prozent / 100L;
+        // AUFGERUNDET [08.12.2026, Gesamtgutachten E2]: bei prozent > 0 kostet jeder Handel
+        // ueber 0 Mark mindestens 1 Mark - Stueckeln spart nichts mehr.
+        return Math.ceilDiv(Math.multiplyExact(betrag, (long) prozent), 100L);
     }
 
     private static int[] nichtNull(int[] mengen) {

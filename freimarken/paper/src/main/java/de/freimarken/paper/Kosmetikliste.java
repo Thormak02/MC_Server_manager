@@ -67,7 +67,10 @@ final class Kosmetikliste {
             elternpfad(Kosmetikwerte.PFAD_ANZEIGE_CHAT),
             elternpfad(Kosmetikwerte.PFAD_SPUR_ABSTAND),
             elternpfad(Kosmetikwerte.PFAD_FEUERWERK_PAUSE),
-            elternpfad(Kosmetikwerte.PFAD_KARTE_AN));
+            elternpfad(Kosmetikwerte.PFAD_KARTE_AN),
+            elternpfad(Kosmetikwerte.PFAD_PFEILSPUR_ANZAHL),
+            elternpfad(Kosmetikwerte.PFAD_FLUGSPUR_ANZAHL),
+            elternpfad(Kosmetikwerte.PFAD_REITSPUR_ANZAHL));
 
     /** Was in der Datei stand - und woran es gehapert hat. */
     record Ergebnis(Kosmetikwerte werte, List<String> klagen, List<String> bericht) {
@@ -86,6 +89,15 @@ final class Kosmetikliste {
      */
     static Ergebnis ausKonfiguration(ConfigurationSection wurzel, Set<String> katalog,
                                      Wechselwerte kurs) {
+        return ausKonfiguration(wurzel, katalog, kurs, java.time.LocalDate.now());
+    }
+
+    /**
+     * Wie oben, mit dem Tag, fuer den die Rechenprobe "gerade gueltig" zaehlt [09.12.2026,
+     * A4 Befund 3] - hereingegeben, damit keine Probe an der Tageszeit haengt.
+     */
+    static Ergebnis ausKonfiguration(ConfigurationSection wurzel, Set<String> katalog,
+                                     Wechselwerte kurs, java.time.LocalDate heute) {
         List<String> klagen = new ArrayList<>();
         List<String> bericht = new ArrayList<>();
         Kosmetikwerte vorgabe = Kosmetikwerte.VORGABE;
@@ -96,6 +108,9 @@ final class Kosmetikliste {
         Kosmetikwerte.Spurwerte spur;
         Kosmetikwerte.Feuerwerkwerte feuerwerk;
         Kosmetikwerte.Kartenwerte karte;
+        Kosmetikwerte.Pfeilspurwerte pfeilspur = vorgabe.pfeilspur();
+        Kosmetikwerte.Flugspurwerte flugspur = vorgabe.flugspur();
+        Kosmetikwerte.Reitspurwerte reitspur = vorgabe.reitspur();
         boolean abWerk = wurzel == null || !wurzel.contains(Kosmetikwerte.PFAD_KOSMETIK, true);
         if (!abWerk && keinAbschnitt(wurzel, Kosmetikwerte.PFAD_KOSMETIK,
                 " Wer keine Kosmetik verkaufen will, schreibt darunter posten: {}.",
@@ -130,6 +145,9 @@ final class Kosmetikliste {
             List<Kosmetikposten> getippt = posten(wurzel, klagen, bericht);
             posten = getippt == null ? ohneKatalog(vorgabe.posten(), katalog, bericht)
                     : ohneKatalog(getippt, katalog, klagen);
+            if (getippt != null) {
+                fehlende(vorgabe.posten(), getippt).ifPresent(bericht::add);
+            }
             anzeige = new Kosmetikwerte.Anzeige(
                     jaNein(wurzel, Kosmetikwerte.PFAD_ANZEIGE_CHAT, vorgabe.anzeige().chat(),
                             klagen, bericht),
@@ -180,11 +198,43 @@ final class Kosmetikliste {
                     zahl(wurzel, Kosmetikwerte.PFAD_KARTE_BANNER,
                             vorgabe.karte().bannerGroesse(), Kosmetikwerte.KARTE_BANNER_VON,
                             Kosmetikwerte.KARTE_BANNER_BIS, "fach", klagen, bericht));
+            pfeilspur = new Kosmetikwerte.Pfeilspurwerte(
+                    zahl(wurzel, Kosmetikwerte.PFAD_PFEILSPUR_ANZAHL, pfeilspur.anzahl(),
+                            Kosmetikwerte.SPUR_ANZAHL_VON, Kosmetikwerte.SPUR_ANZAHL_BIS,
+                            "Partikel je Takt", klagen, bericht),
+                    zahl(wurzel, Kosmetikwerte.PFAD_PFEILSPUR_TAKT, pfeilspur.taktTicks(),
+                            Kosmetikwerte.SPURTAKT_VON, Kosmetikwerte.SPURTAKT_BIS, "Ticks",
+                            klagen, bericht),
+                    zahl(wurzel, Kosmetikwerte.PFAD_PFEILSPUR_HOECHSTENS,
+                            pfeilspur.hoechstensTicks(), Kosmetikwerte.PFEIL_HOECHSTENS_VON,
+                            Kosmetikwerte.PFEIL_HOECHSTENS_BIS, "Ticks", klagen, bericht));
+            flugspur = new Kosmetikwerte.Flugspurwerte(
+                    zahl(wurzel, Kosmetikwerte.PFAD_FLUGSPUR_ANZAHL, flugspur.anzahl(),
+                            Kosmetikwerte.SPUR_ANZAHL_VON, Kosmetikwerte.SPUR_ANZAHL_BIS,
+                            "Partikel je Takt", klagen, bericht),
+                    zahl(wurzel, Kosmetikwerte.PFAD_FLUGSPUR_TAKT, flugspur.taktTicks(),
+                            Kosmetikwerte.SPURTAKT_VON, Kosmetikwerte.SPURTAKT_BIS, "Ticks",
+                            klagen, bericht),
+                    weg(wurzel, Kosmetikwerte.PFAD_FLUGSPUR_MINDESTWEG, flugspur.mindestweg(),
+                            klagen, bericht));
+            reitspur = new Kosmetikwerte.Reitspurwerte(
+                    zahl(wurzel, Kosmetikwerte.PFAD_REITSPUR_ANZAHL, reitspur.anzahl(),
+                            Kosmetikwerte.SPUR_ANZAHL_VON, Kosmetikwerte.SPUR_ANZAHL_BIS,
+                            "Partikel je Takt", klagen, bericht),
+                    zahl(wurzel, Kosmetikwerte.PFAD_REITSPUR_TAKT, reitspur.taktTicks(),
+                            Kosmetikwerte.SPURTAKT_VON, Kosmetikwerte.SPURTAKT_BIS, "Ticks",
+                            klagen, bericht),
+                    weg(wurzel, Kosmetikwerte.PFAD_REITSPUR_MINDESTWEG, reitspur.mindestweg(),
+                            klagen, bericht),
+                    jaNein(wurzel, Kosmetikwerte.PFAD_REITSPUR_IN_RENNEN, reitspur.inRennen(),
+                            klagen, bericht),
+                    reittiere(wurzel, reitspur.reittiere(), klagen, bericht));
         }
 
         Kosmetikwerte werte;
         try {
-            werte = new Kosmetikwerte(posten, anzeige, spur, feuerwerk, karte);
+            werte = new Kosmetikwerte(posten, anzeige, spur, feuerwerk, karte, pfeilspur,
+                    flugspur, reitspur);
         } catch (IllegalArgumentException unbrauchbar) {
             // Der Leser wirft NIE, der record sehr wohl. Hierher kommt nur, was die Posten
             // ZUSAMMEN verletzen koennen: zu viele, oder zwei Namen, die erst klein
@@ -193,11 +243,39 @@ final class Kosmetikliste {
                     + " Die ganze Postenliste ist verworfen; es gelten die ausgelieferten"
                     + " Posten.");
             werte = new Kosmetikwerte(ohneKatalog(vorgabe.posten(), katalog, bericht),
-                    anzeige, spur, feuerwerk, karte);
+                    anzeige, spur, feuerwerk, karte, pfeilspur, flugspur, reitspur);
         }
-        bericht.add(rechenprobe(werte, kurs));
+        bericht.add(rechenprobe(werte, kurs) + saison(werte, heute));
         bericht.add(betrieb(werte));
         return new Ergebnis(werte, klagen, bericht);
+    }
+
+    /**
+     * Der Hinweis auf Posten der Vorgabe, die in der Datei fehlen [08.12.2026, Rest A2] -
+     * leer, wenn keiner fehlt.
+     *
+     * <p>Ein Hinweis und keine Klage, und angelegt wird nichts: Ein Betreiber darf einen
+     * Posten absichtlich streichen. Ein Bestandsserver mit alter Datei sieht so aber, dass
+     * neue Posten (Saison, Spuren) bei ihm nicht zu kaufen sind.
+     */
+    static Optional<String> fehlende(List<Kosmetikposten> vorgabe,
+                                     List<Kosmetikposten> getippt) {
+        Set<String> da = new LinkedHashSet<>();
+        for (Kosmetikposten eines : getippt) {
+            da.add(eines.schluessel().toLowerCase(Locale.ROOT));
+        }
+        List<String> fehlen = new ArrayList<>();
+        for (Kosmetikposten eines : vorgabe) {
+            if (!da.contains(eines.schluessel().toLowerCase(Locale.ROOT))) {
+                fehlen.add(eines.schluessel());
+            }
+        }
+        if (fehlen.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of("Kosmetik: Die Vorgabe kennt " + fehlen.size() + " Posten, die in"
+                + " der config fehlen: " + String.join(", ", fehlen) + ". Sie sind nicht zu"
+                + " kaufen; angelegt wird nichts (der Installer ergaenzt sie).");
     }
 
     /**
@@ -248,6 +326,36 @@ final class Kosmetikliste {
     }
 
     /**
+     * Der Saisonteil der Rechenprobe [09.12.2026, A4 Befund 3]: welche Posten nur in
+     * bestimmten Monaten verkauft werden, mit ihren Monaten in der Reihenfolge der Datei, und
+     * wie viele davon am Tag {@code heute} zu kaufen sind. Ohne Saisonposten ein eigener
+     * kurzer Satz - sonst saehe der Betreiber nicht, ob die Zeile ueberhaupt gezaehlt hat.
+     */
+    static String saison(Kosmetikwerte werte, java.time.LocalDate heute) {
+        List<String> namen = new ArrayList<>();
+        int gerade = 0;
+        for (Kosmetikposten eines : werte.posten()) {
+            if (eines.ganzjaehrig()) {
+                continue;
+            }
+            List<String> monate = new ArrayList<>();
+            eines.monate().forEach(monat -> monate.add(String.valueOf(monat)));
+            namen.add(eines.schluessel() + " " + String.join("/", monate));
+            if (eines.kaufbarAm(heute)) {
+                gerade++;
+            }
+        }
+        if (werte.posten().isEmpty()) {
+            return "";
+        }
+        if (namen.isEmpty()) {
+            return " Saison: keine Posten, alle das ganze Jahr.";
+        }
+        return " Saison: " + namen.size() + " Posten (" + String.join(", ", namen)
+                + "), gerade gueltig: " + gerade + ".";
+    }
+
+    /**
      * Die Zeile mit den Werten des Betriebs - je Teil die Zahlen, wie sie gelten.
      *
      * <p>Eine Zahl, die niemand im Zusammenhang liest, faellt beim Vertippen nicht auf:
@@ -273,7 +381,16 @@ final class Kosmetikliste {
                 + (karte.an() ? "an" : "AUS (Stadtschmuck ist nicht zu kaufen)")
                 + ", Vorgabefarbe " + karte.vorgabefarbe() + ", Flaeche "
                 + karte.deckkraftProzent() + " %, Rand " + karte.linieProzent()
-                + " %, Banner " + karte.bannerGroesse() + "fach.";
+                + " %, Banner " + karte.bannerGroesse() + "fach; Pfeilspur alle "
+                + werte.pfeilspur().taktTicks() + " Ticks mit " + werte.pfeilspur().anzahl()
+                + " Partikeln, hoechstens " + werte.pfeilspur().hoechstensTicks()
+                + " Ticks je Pfeil; Flugspur alle " + werte.flugspur().taktTicks()
+                + " Ticks mit " + werte.flugspur().anzahl() + " Partikeln ab "
+                + werte.flugspur().mindestweg() + " Bloecken Weg; Reitspur alle "
+                + werte.reitspur().taktTicks() + " Ticks mit " + werte.reitspur().anzahl()
+                + " Partikeln ab " + werte.reitspur().mindestweg() + " Bloecken Weg, im Rennen "
+                + jaNein(werte.reitspur().inRennen()) + ", auf "
+                + werte.reitspur().reittiere().size() + " Reittierarten.";
     }
 
     /**
@@ -302,6 +419,11 @@ final class Kosmetikliste {
                             + ".";
             case Kosmetikposten.Stadtbanner _ -> null;
             case Kosmetikposten.Kartenfarbe _ -> null;
+            case Kosmetikposten.Pferdefarbe farbe -> farbe.farbe().startsWith("#")
+                    || Farbtafel.istFarbname(farbe.farbe()) ? null
+                    : "Die Pferdefarbe \"" + farbe.farbe() + "\" gibt es nicht. Erlaubt sind"
+                    + " eine Farbe wie \"#9fd3ff\" oder einer der sechzehn Namen ("
+                    + String.join(", ", Farbtafel.farbnamen()) + ").";
         };
     }
 
@@ -420,10 +542,28 @@ final class Kosmetikliste {
             }
         }
         boolean nurBelohnung;
+        boolean nurMitglied;
         try {
             nurBelohnung = schalter(eintrag, Kosmetikwerte.SCHLUESSEL_NUR_BELOHNUNG);
+            nurMitglied = schalter(eintrag, Kosmetikwerte.SCHLUESSEL_NUR_MITGLIED);
         } catch (IllegalArgumentException unbrauchbar) {
             klagen.add(pfad + "." + unbrauchbar.getMessage() + folge);
+            return null;
+        }
+        if (nurBelohnung && nurMitglied) {
+            // [09.12.2026, C11] Eine Belohnung, die ohne Stufe nie zu sehen ist, waere ein
+            // Fund, den der Finder nicht tragen darf.
+            klagen.add(pfad + ": " + Kosmetikwerte.SCHLUESSEL_NUR_MITGLIED + " und "
+                    + Kosmetikwerte.SCHLUESSEL_NUR_BELOHNUNG + " widersprechen sich - nimm"
+                    + " eines heraus." + folge);
+            return null;
+        }
+        Set<Integer> monate;
+        try {
+            monate = monate(eintrag);
+        } catch (IllegalArgumentException unbrauchbar) {
+            klagen.add(pfad + "." + Kosmetikwerte.SCHLUESSEL_MONATE + " " + unbrauchbar.getMessage()
+                    + folge);
             return null;
         }
         Kosmetikposten posten;
@@ -431,9 +571,9 @@ final class Kosmetikliste {
             // NUR ALS BELOHNUNG [05.12.2026]: Preis und Bedingungen wirkten nie, denn
             // verkauft wird er nicht. Wer sie trotzdem eintraegt, glaubt an einen Verkauf,
             // den es nicht gibt - das ist eine Klage wie bei jedem Schluessel, der nie
-            // wirkt.
+            // wirkt. Ebenso die Monate [08.12.2026, Nutzerentscheidung]: Verkauft wird er nie.
             for (String nieWirksam : List.of(Kosmetikwerte.SCHLUESSEL_PREIS,
-                    Kosmetikwerte.SCHLUESSEL_BEDINGUNGEN)) {
+                    Kosmetikwerte.SCHLUESSEL_BEDINGUNGEN, Kosmetikwerte.SCHLUESSEL_MONATE)) {
                 if (eintrag.contains(nieWirksam, true)) {
                     klagen.add(pfad + "." + nieWirksam + " wirkt nie: Mit "
                             + Kosmetikwerte.SCHLUESSEL_NUR_BELOHNUNG + ": true wird der"
@@ -443,7 +583,7 @@ final class Kosmetikliste {
             }
             try {
                 posten = Kosmetikposten.nurAlsBelohnung(name, art.get(),
-                        merkmal(eintrag, art.get()));
+                        merkmal(eintrag, art.get()), monate);
             } catch (IllegalArgumentException unbrauchbar) {
                 klagen.add(pfad + ": " + unbrauchbar.getMessage() + folge);
                 return null;
@@ -460,7 +600,7 @@ final class Kosmetikliste {
             }
             try {
                 posten = new Kosmetikposten(name, art.get(), preis, bedingungen,
-                        merkmal(eintrag, art.get()));
+                        merkmal(eintrag, art.get()), false, monate, nurMitglied);
             } catch (IllegalArgumentException unbrauchbar) {
                 klagen.add(pfad + ": " + unbrauchbar.getMessage() + folge);
                 return null;
@@ -483,7 +623,7 @@ final class Kosmetikliste {
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_FARBE));
             case CHATFARBE -> new Kosmetikposten.Chatfarbe(
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_FARBE));
-            case LAUFSPUR -> new Kosmetikposten.Laufspur(
+            case LAUFSPUR, PFEILSPUR, FLUGSPUR, REITSPUR -> new Kosmetikposten.Laufspur(art,
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_PARTIKEL),
                     eintrag.contains(Kosmetikwerte.SCHLUESSEL_FARBE, true)
                             ? Optional.of(text(eintrag, Kosmetikwerte.SCHLUESSEL_FARBE))
@@ -498,19 +638,62 @@ final class Kosmetikliste {
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_GRUND), zeichen(eintrag));
             case KARTENFARBE -> new Kosmetikposten.Kartenfarbe(
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_FARBE));
+            case PFERDEDECKE, PFERDENAMENSFARBE -> new Kosmetikposten.Pferdefarbe(art,
+                    text(eintrag, Kosmetikwerte.SCHLUESSEL_FARBE));
         };
+    }
+
+    /**
+     * Die Monate eines Postens [08.12.2026, E9] - leer, wenn die Zeile fehlt (das ganze
+     * Jahr), in der Reihenfolge der Datei. Ein Wurf nennt, was nicht stimmt.
+     *
+     * <p>Eine LEERE Liste ist eine Klage und nicht "das ganze Jahr": Wer {@code monate: []}
+     * schreibt, hat die Monate vergessen und nicht das Jahr gemeint - das ganze Jahr heisst,
+     * die Zeile herauszunehmen. Ein doppelter Monat ebenso: Er wirkte nie.
+     */
+    private static Set<Integer> monate(ConfigurationSection eintrag) {
+        if (!eintrag.contains(Kosmetikwerte.SCHLUESSEL_MONATE, true)) {
+            return Set.of();
+        }
+        List<?> roh = eintrag.getList(Kosmetikwerte.SCHLUESSEL_MONATE);
+        if (roh == null) {
+            throw new IllegalArgumentException("ist "
+                    + Wirtschaftsliste.wieGetippt(eintrag.get(Kosmetikwerte.SCHLUESSEL_MONATE))
+                    + " und keine Liste - erwartet wird etwa [12, 1].");
+        }
+        if (roh.isEmpty()) {
+            throw new IllegalArgumentException("ist leer. Das ganze Jahr heisst: die Zeile"
+                    + " herausnehmen; sonst die Monate als Zahlen, etwa [12, 1].");
+        }
+        Set<Integer> monate = new LinkedHashSet<>();
+        for (Object eines : roh) {
+            if (!(eines instanceof Integer monat) || monat < Kosmetikposten.MONAT_VON
+                    || monat > Kosmetikposten.MONAT_BIS) {
+                throw new IllegalArgumentException("nennt " + Wirtschaftsliste.wieGetippt(eines)
+                        + " - erlaubt sind die Zahlen " + Kosmetikposten.MONAT_VON + " bis "
+                        + Kosmetikposten.MONAT_BIS + ", etwa [12, 1] fuer Dezember und"
+                        + " Januar.");
+            }
+            if (!monate.add(monat)) {
+                throw new IllegalArgumentException("nennt den Monat " + monat
+                        + " zweimal - er wirkte nur einmal.");
+            }
+        }
+        return monate;
     }
 
     /** Welche Schluessel ein Posten dieser Art tragen darf - in der Reihenfolge der Datei. */
     static List<String> erlaubteSchluessel(Kosmetikart art) {
         List<String> erlaubt = new ArrayList<>(List.of(Kosmetikwerte.SCHLUESSEL_ART,
                 Kosmetikwerte.SCHLUESSEL_PREIS, Kosmetikwerte.SCHLUESSEL_BEDINGUNGEN,
-                Kosmetikwerte.SCHLUESSEL_NUR_BELOHNUNG));
+                Kosmetikwerte.SCHLUESSEL_NUR_BELOHNUNG, Kosmetikwerte.SCHLUESSEL_MONATE,
+                Kosmetikwerte.SCHLUESSEL_NUR_MITGLIED));
         erlaubt.addAll(switch (art) {
             case TITEL -> List.of();
-            case NAMENSFARBE, CHATFARBE, KARTENFARBE -> List.of(Kosmetikwerte.SCHLUESSEL_FARBE);
-            case LAUFSPUR -> List.of(Kosmetikwerte.SCHLUESSEL_PARTIKEL,
-                    Kosmetikwerte.SCHLUESSEL_FARBE);
+            case NAMENSFARBE, CHATFARBE, KARTENFARBE, PFERDEDECKE, PFERDENAMENSFARBE ->
+                    List.of(Kosmetikwerte.SCHLUESSEL_FARBE);
+            case LAUFSPUR, PFEILSPUR, FLUGSPUR, REITSPUR -> List.of(
+                    Kosmetikwerte.SCHLUESSEL_PARTIKEL, Kosmetikwerte.SCHLUESSEL_FARBE);
             case FEUERWERK -> List.of(Kosmetikwerte.SCHLUESSEL_FORM,
                     Kosmetikwerte.SCHLUESSEL_FEUERWERKSFARBEN,
                     Kosmetikwerte.SCHLUESSEL_VERBLASSEN, Kosmetikwerte.SCHLUESSEL_FUNKELN,
@@ -637,6 +820,78 @@ final class Kosmetikliste {
             return vorgabe;
         }
         return gelesen.intValue();
+    }
+
+    /**
+     * Ein Weg in Bloecken, auch mit Komma wie {@code 0.5} - fehlt er oder taugt er nicht, gilt
+     * die Vorgabe [08.12.2026, E7].
+     */
+    private static double weg(ConfigurationSection wurzel, String pfad, double vorgabe,
+                              List<String> klagen, List<String> bericht) {
+        Object roh = wurzel.get(pfad);
+        if (roh == null) {
+            bericht.add(Wirtschaftsliste.fehltText(pfad, String.valueOf(vorgabe)));
+            return vorgabe;
+        }
+        if (!(roh instanceof Number zahl) || Double.isNaN(zahl.doubleValue())
+                || zahl.doubleValue() < Kosmetikwerte.MINDESTWEG_VON
+                || zahl.doubleValue() > Kosmetikwerte.MINDESTWEG_BIS) {
+            klagen.add(pfad + " ist " + Wirtschaftsliste.wieGetippt(roh) + " - erwartet wird"
+                    + " eine Zahl von " + Kosmetikwerte.MINDESTWEG_VON + " bis "
+                    + Kosmetikwerte.MINDESTWEG_BIS + " Bloecke. "
+                    + Wirtschaftsliste.esBleibt(String.valueOf(vorgabe)));
+            return vorgabe;
+        }
+        return zahl.doubleValue();
+    }
+
+    /**
+     * Die Reittiere der Reitspur - jedes muss ein Wesen des Spiels sein. Ein unbekanntes
+     * wird beklagt und faellt weg; die anderen gelten [08.12.2026, E7].
+     */
+    private static Set<String> reittiere(ConfigurationSection wurzel, Set<String> vorgabe,
+                                         List<String> klagen, List<String> bericht) {
+        String pfad = Kosmetikwerte.PFAD_REITSPUR_REITTIERE;
+        if (!wurzel.contains(pfad, true)) {
+            bericht.add(Wirtschaftsliste.fehltText(pfad, "[" + String.join(", ", vorgabe)
+                    + "]"));
+            return vorgabe;
+        }
+        List<?> roh = wurzel.getList(pfad);
+        if (roh == null) {
+            klagen.add(pfad + " ist keine Liste (" + Wirtschaftsliste.wieGetippt(
+                    wurzel.get(pfad)) + ") - verworfen. Erwartet wird eine Liste in eckigen"
+                    + " Klammern, etwa [horse, camel]. "
+                    + Wirtschaftsliste.esBleibt("[" + String.join(", ", vorgabe) + "]"));
+            return vorgabe;
+        }
+        Set<String> namen = new LinkedHashSet<>();
+        for (Object eintrag : roh) {
+            String sauber = eintrag instanceof String name
+                    ? name.trim().toLowerCase(Locale.ROOT) : "";
+            if (sauber.startsWith("minecraft:")) {
+                sauber = sauber.substring("minecraft:".length());
+            }
+            if (sauber.isEmpty() || !istWesen(sauber)) {
+                klagen.add(pfad + ": " + Wirtschaftsliste.wieGetippt(eintrag)
+                        + " ist kein Wesen des Spiels - uebersprungen. Erlaubt sind Namen"
+                        + " aus /summon, etwa horse oder camel.");
+                continue;
+            }
+            namen.add(sauber);
+        }
+        return namen;
+    }
+
+    /** Ob es ein Wesen dieses Namens gibt - ueber die Aufzaehlung, ohne Server. */
+    static boolean istWesen(String name) {
+        for (org.bukkit.entity.EntityType wesen : org.bukkit.entity.EntityType.values()) {
+            if (wesen != org.bukkit.entity.EntityType.UNKNOWN
+                    && wesen.name().toLowerCase(Locale.ROOT).equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Eine Farbe wie {@code #9aa5ab} - fehlt sie oder taugt sie nicht, gilt die Vorgabe. */

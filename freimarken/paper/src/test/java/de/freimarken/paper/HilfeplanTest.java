@@ -176,6 +176,7 @@ class HilfeplanTest {
                         Map.entry("rang", RangBefehle.RECHT),
                         Map.entry("beruf", BerufeBefehle.RECHT),
                         Map.entry("warp", WarpBefehle.RECHT_REISEN),
+                        Map.entry("zuhause", HeimatBefehle.RECHT),
                         Map.entry("zurueck", RueckwegBefehle.RECHT_ZURUECK),
                         Map.entry("tpa", AnfragenBefehle.RECHT_TPA),
                         Map.entry("tpahere", AnfragenBefehle.RECHT_TPA),
@@ -195,6 +196,12 @@ class HilfeplanTest {
                         Map.entry("jagd", JagdBefehle.RECHT),
                         Map.entry("rundgang", RundgangBefehle.RECHT),
                         Map.entry("weg", WegBefehle.RECHT),
+                        Map.entry("steuer", SteuerBefehle.RECHT),
+                        Map.entry("bankfach", BankfachBefehle.RECHT),
+                        Map.entry("haus", HausBefehle.RECHT),
+                        Map.entry("pferd", PferdBefehle.RECHT),
+                        Map.entry("mitglied", MitgliedBefehle.RECHT),
+                        Map.entry("werbung", WerbungBefehle.RECHT),
                         Map.entry("freimarken", Hilfeplan.JEDER),
                         // Schritt 17: /verknuepfen traegt sein eigenes Recht, wie
                         // /rang - und nicht JEDER: Die Zeile soll nur sehen, wer den
@@ -208,6 +215,9 @@ class HilfeplanTest {
                         // wer die ZEILE sieht, und sehen darf sie, wer das Team
                         // ansehen darf - vergeben ist ein zweiter Riegel am Zweig.
                         Map.entry("team", TeamBefehle.RECHT),
+                        Map.entry("spenden", SpendenBefehle.RECHT),
+                        Map.entry("bundesprojekt", SpendenBefehle.RECHT_VERWALTEN),
+                        Map.entry("schmied", SchmiedBefehle.RECHT),
                         // /melden traegt JEDER und nicht MeldeBefehle.RECHT -
                         // siehe die Begruendung am Eintrag selbst: Die Zeile soll
                         // auch dann stehen, wenn ein Betreiber das Recht umhaengt.
@@ -228,6 +238,8 @@ class HilfeplanTest {
                         // Recht. Kein JEDER wie /melden: Wer es tippen kann,
                         // oeffnet damit fremde Behaelter.
                         Map.entry("einsehen", EinsichtBefehle.RECHT),
+                        // /auftrag [A14] - Streit um Dienste, nur das Team.
+                        Map.entry("auftrag", AuftragBefehle.RECHT),
                         Map.entry("portal", PortalBefehle.RECHT))),
                 gebaut, "Ein Eintrag traegt ein anderes Recht als sein Befehl.");
     }

@@ -209,7 +209,7 @@ public record Teamwerte(List<Teamwerte.Rolle> rollen) {
             // Meldungen, ohne einzugreifen.
             new Rolle("moderator", List.of("tpa", "sofort", "meldungen", "blockbuch",
                     "spielzeit.andere", "strafen.stumm", "strafen.rauswurf",
-                    "strafen.bann", "strafen.aufheben", "einsehen")),
+                    "strafen.bann", "strafen.aufheben", "werbung.verwalten", "einsehen")),
             // Dazu die drei Eingriffe aus Plan 12c.2: Besitz uebertragen, Freistaedte
             // aufloesen, die Welt nachsehen. NICHT freimarken.geld - Geldkorrekturen sind
             // nach Plan 12a Sache des Super-Admins im Dashboard und keine Moderation.
@@ -220,8 +220,9 @@ public record Teamwerte(List<Teamwerte.Rolle> rollen) {
             new Rolle("verwalter", List.of("tpa", "sofort", "meldungen", "blockbuch",
                     "spielzeit.andere", "verwalten", "besitz", "freistadt.raeumen",
                     "team", "team.vergeben", "strafen.stumm", "strafen.rauswurf",
-                    "strafen.bann", "strafen.aufheben", "strafen.dauerhaft",
-                    "strafen.team", "portal", "einsehen", "termine.leiten")),
+                    "strafen.bann", "strafen.aufheben", "werbung.verwalten",
+                    "strafen.dauerhaft", "strafen.team", "portal", "einsehen",
+                    "termine.leiten")),
             // Das Geldrecht hat nur er, der Verwalter nicht - siehe freimarken.geld oben.
             new Rolle("eventleiter", List.of("tpa", "sofort", "termine.leiten",
                     "termine.preis")),

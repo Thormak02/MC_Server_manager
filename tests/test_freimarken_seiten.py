@@ -78,7 +78,7 @@ def _aufbau(client, tmp_path, *, name, port, rolle="super_admin", steuern=True):
 
 # ------------------------------------------------------- Die Seiten sind erreichbar
 
-@pytest.mark.parametrize("seite", ["besitz", "konten", "mitglieder"])
+@pytest.mark.parametrize("seite", ["besitz", "konten", "mitglieder", "projekte", "dienste"])
 def test_die_seiten_oeffnen_sich_ab_moderator(client, tmp_path, seite):
     """Lesen ist Moderatorensache - auch bei Spieldaten."""
     server_id = _aufbau(client, tmp_path, name="lesen-" + seite, port=25660 + len(seite),
@@ -89,7 +89,7 @@ def test_die_seiten_oeffnen_sich_ab_moderator(client, tmp_path, seite):
     assert antwort.status_code == 200
 
 
-@pytest.mark.parametrize("seite", ["besitz", "konten"])
+@pytest.mark.parametrize("seite", ["besitz", "konten", "projekte", "dienste"])
 def test_ohne_datenbank_sagt_die_seite_warum(client, tmp_path, seite):
     """Leer ist ein gueltiger Zustand des Plugins, kein Fehler.
 
@@ -785,3 +785,59 @@ def test_eine_unbefristete_laeuft_nicht_bald_ab(client, tmp_path):
 
     with SessionLocal() as db:
         assert ms.laeuft_bald_ab(db, server_id) == []
+
+
+def test_die_projektseite_zeigt_stand_und_spender(client, tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    from app.services import freimarken_spieldaten_service as sp
+
+    server_id = _aufbau(client, tmp_path, name="projekte-zeigen", port=25690,
+                        rolle="moderator")
+    monkeypatch.setattr(sp, "bundesprojekte", lambda server: [{
+        "id": 1, "schluessel": "tor", "name": "Stadttor", "ziel": 1000, "stand": 1300,
+        "zustand": "erreicht", "zustand_wort": "Ziel erreicht", "prozent": 130,
+        "spender_zahl": 1, "erstattet": False, "eroeffnet_am": datetime(2026, 12, 1, tzinfo=timezone.utc),
+        "erreicht_am": datetime(2026, 12, 5, tzinfo=timezone.utc),
+        "spender": [{"kennung": "k-1", "name": "Clara", "summe": 1300, "anzahl": 2,
+                     "zuletzt_am": datetime(2026, 12, 4, tzinfo=timezone.utc)}]}])
+
+    seite = " ".join(client.get("/freimarken/" + str(server_id) + "/projekte").text.split())
+
+    assert "Stadttor" in seite and "130 %" in seite and "Clara" in seite
+
+
+def test_die_diensteseite_zeigt_faecher_schmied_und_muster(client, tmp_path, monkeypatch):
+    from app.services import freimarken_spieldaten_service as sp
+
+    server_id = _aufbau(client, tmp_path, name="dienste-zeigen", port=25691,
+                        rolle="moderator")
+    monkeypatch.setattr(sp, "dienste", lambda server: {
+        "faecher": {"je_groesse": [{"groesse": "klein", "anzahl": 3, "gesperrt": 1}],
+                    "gesamt": 3, "gesperrt": 1, "geraeumt": 2, "tage": 30,
+                    "schuld_zahl": 1, "schuld_summe": 40},
+        "schuldner": [{"kennung": "k-1", "name": "Clara", "betrag": 40}],
+        "schmied": [{"grund": "schmied_reparatur", "anzahl": 4, "summe": 120}],
+        "verzierungen": [{"muster": "streifen", "anzahl": 5}], "schmied_tage": 7,
+        "werbung": {"markt": 2, "aushang": 3, "anzahl": 4, "summe": 80, "tage": 7},
+        "berufsstufen": {"je_stufe": [{"stufe": 2, "name": "Meister", "anzahl": 6}],
+                         "anzahl": 7, "summe": 175000, "tage": 7},
+        "werkzeuge": {"je_art": [{"art": "wuenschelrute", "anzahl": 9}], "gesamt": 9,
+                      "einnahmen": [{"grund": "werkzeug_kauf", "anzahl": 3, "summe": 111},
+                                    {"grund": "werkzeug_ersatz", "anzahl": 1, "summe": 22}],
+                      "tage": 7},
+        "haeuser": {"je_stufe": [{"stufe": "hof", "vermietet": 2, "gesperrt": 1,
+                                 "gekuendigt": 0}],
+                    "vermietet": 2, "gesamt": 5, "schuld_zahl": 1, "schuld_summe": 777,
+                    "einnahmen": [{"grund": "haus_miete", "anzahl": 3, "summe": 4321}],
+                    "tage": 7}})
+
+    seite = " ".join(client.get("/freimarken/" + str(server_id) + "/dienste").text.split())
+    assert "2 von 5 Haeusern vermietet" in seite and "1 Spieler, 777 Mark" in seite
+    assert "haus_miete: 3 Buchungen, 4321 Mark" in seite
+    assert "Meister" in seite and "175000 Mark" in seite
+    assert "wuenschelrute" in seite and "werkzeug_ersatz: 1 Buchungen, 22 Mark" in seite
+
+    assert "klein" in seite and "Clara" in seite and "schmied_reparatur" in seite
+    assert "streifen" in seite and "/projekte" in seite
+    assert "Marktwerbung" in seite and "80 Mark" in seite

@@ -175,20 +175,26 @@ final class Jagdliste {
 
     private static String welt(ConfigurationSection wurzel, List<String> klagen,
             List<String> bericht) {
-        if (!wurzel.contains(PFAD_WELT, true)) {
-            bericht.add(Wirtschaftsliste.fehltText(PFAD_WELT, VORGABE_WELT));
+        return welt(wurzel, PFAD_WELT, klagen, bericht);
+    }
+
+    /** Die Welt unter {@code pfad} - auch fuer die Spendenhalle [07.12.2026]. */
+    static String welt(ConfigurationSection wurzel, String pfad, List<String> klagen,
+            List<String> bericht) {
+        if (!wurzel.contains(pfad, true)) {
+            bericht.add(Wirtschaftsliste.fehltText(pfad, VORGABE_WELT));
             return VORGABE_WELT;
         }
-        String gelesen = wurzel.getString(PFAD_WELT);
+        String gelesen = wurzel.getString(pfad);
         if (gelesen == null || gelesen.isBlank()) {
-            klagen.add(PFAD_WELT + " ist " + Wirtschaftsliste.wieGetippt(
-                    wurzel.get(PFAD_WELT)) + " - es gilt " + VORGABE_WELT + ".");
+            klagen.add(pfad + " ist " + Wirtschaftsliste.wieGetippt(
+                    wurzel.get(pfad)) + " - es gilt " + VORGABE_WELT + ".");
             return VORGABE_WELT;
         }
         return gelesen.trim().toLowerCase(Locale.ROOT);
     }
 
-    private static boolean janein(ConfigurationSection wurzel, String pfad, boolean vorgabe,
+    static boolean janein(ConfigurationSection wurzel, String pfad, boolean vorgabe,
             List<String> klagen, List<String> bericht) {
         if (!wurzel.contains(pfad, true)) {
             bericht.add(Wirtschaftsliste.fehltText(pfad, String.valueOf(vorgabe)));
@@ -203,7 +209,7 @@ final class Jagdliste {
         return vorgabe;
     }
 
-    private static int ganz(ConfigurationSection wurzel, String pfad, int vorgabe, int von,
+    static int ganz(ConfigurationSection wurzel, String pfad, int vorgabe, int von,
             int bis, List<String> klagen, List<String> bericht) {
         if (!wurzel.contains(pfad, true)) {
             bericht.add(Wirtschaftsliste.fehltText(pfad, String.valueOf(vorgabe)));
@@ -220,18 +226,24 @@ final class Jagdliste {
 
     private static Optional<Rennstrecke.Punkt> aushang(ConfigurationSection wurzel,
             List<String> klagen) {
-        if (!wurzel.contains(PFAD_AUSHANG, true)) {
+        return aushang(wurzel, PFAD_AUSHANG, klagen);
+    }
+
+    /** Ein Aushang {@code [x, y, z, blick]} unter {@code pfad} - auch fuer die Spendenhalle. */
+    static Optional<Rennstrecke.Punkt> aushang(ConfigurationSection wurzel, String pfad,
+            List<String> klagen) {
+        if (!wurzel.contains(pfad, true)) {
             return Optional.empty();
         }
-        List<?> roh = wurzel.getList(PFAD_AUSHANG);
+        List<?> roh = wurzel.getList(pfad);
         if (roh != null && roh.size() == 4 && roh.get(0) instanceof Integer x
                 && roh.get(1) instanceof Integer y && roh.get(2) instanceof Integer z
                 && roh.get(3) instanceof Number blick
                 && Double.isFinite(blick.doubleValue())) {
             return Optional.of(new Rennstrecke.Punkt(x, y, z, blick.floatValue()));
         }
-        klagen.add(PFAD_AUSHANG + " ist " + Wirtschaftsliste.wieGetippt(
-                wurzel.get(PFAD_AUSHANG)) + " - erwartet wird [x, y, z, blick]. Kein Aushang.");
+        klagen.add(pfad + " ist " + Wirtschaftsliste.wieGetippt(
+                wurzel.get(pfad)) + " - erwartet wird [x, y, z, blick]. Kein Aushang.");
         return Optional.empty();
     }
 

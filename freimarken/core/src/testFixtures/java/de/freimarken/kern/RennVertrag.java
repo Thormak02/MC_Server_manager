@@ -251,4 +251,28 @@ public abstract class RennVertrag {
                 () -> ablage.meldeAn("x".repeat(65), MITTAGS, A, 1L, MITTAGS));
         assertEquals(Optional.empty(), ablage.bestzeit(A, REGATTA));
     }
+
+    @Test
+    @DisplayName("31qk - die Pferdestufe steht an Bestzeit und Wochenzeit und wechselt nur mit"
+            + " der Zeit [C10]")
+    void pferdestufeAnDerZeit() {
+        Rennablage ablage = ablage();
+
+        ablage.merkeZeit(A, TURM, WOCHE, 50_000L, MITTAGS, 3);
+        assertEquals(Integer.valueOf(3), ablage.bestzeit(A, TURM).orElseThrow().pferdStufe());
+        // Langsamer mit besserem Pferd: Zeit und Stufe bleiben.
+        ablage.merkeZeit(A, TURM, WOCHE, 60_000L, SPAETER, 5);
+        assertEquals(Integer.valueOf(3), ablage.bestzeit(A, TURM).orElseThrow().pferdStufe());
+        assertEquals(Integer.valueOf(3), ablage.wochenbester(TURM, WOCHE).orElseThrow()
+                .pferdStufe());
+        // Schneller mit dem blanken Leihpferd: Stufe 0 mit der neuen Zeit.
+        ablage.merkeZeit(A, TURM, WOCHE, 40_000L, SPAETER, 0);
+        assertEquals(Integer.valueOf(0), ablage.bestzeit(A, TURM).orElseThrow().pferdStufe());
+        assertEquals(Integer.valueOf(0), ablage.bestzeiten(TURM, 1).get(0).pferdStufe());
+        assertEquals(Integer.valueOf(0), ablage.wochenbester(TURM, WOCHE).orElseThrow()
+                .pferdStufe());
+        // Jede andere Strecke: keine Stufe.
+        ablage.merkeZeit(B, REGATTA, WOCHE, 40_000L, MITTAGS);
+        assertEquals(null, ablage.bestzeit(B, REGATTA).orElseThrow().pferdStufe());
+    }
 }

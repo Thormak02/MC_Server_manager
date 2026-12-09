@@ -8,6 +8,9 @@
 {% else %}
 {% set p = profil %}
 <section class="profilkopf">
+  {% if p.wappen_stand is not none %}
+  <img class="wappenbild" src="/profil/wappen.png?v={{ p.wappen_stand }}" alt="Dein Wappen" width="96" height="96">
+  {% endif %}
   <p class="vorzeile">Dein Profil</p>
   <h1>{{ p.name }}{% if p.mitgliedschaft %} <span class="abzeichen">{{ p.mitgliedschaft.wort }}</span>{% endif %}</h1>
   {% if p.mitgliedschaft %}
@@ -80,6 +83,14 @@
   </ul>
   {% else %}
   <p class="leise">Kein aktiver Beruf – im Zunfthaus in Altfurt kannst du einen wählen.</p>
+  {% endif %}
+  {% if p.berufsstufen %}
+  <h3>Berufsstufen</h3>
+  <ul class="marken">
+    {% for s in p.berufsstufen %}
+    <li>{{ s.beruf|grossanfang }}: {{ s.stufe }}{% if s.ruht %} <span class="leise">(ruht, der Beruf ist abgelegt)</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
   {% endif %}
 </section>
 

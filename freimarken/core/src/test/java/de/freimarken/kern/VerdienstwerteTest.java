@@ -28,7 +28,8 @@ class VerdienstwerteTest {
     @Test
     @DisplayName("Die Vorgabe im Programm ist genau das, was die Datei ausliefert")
     void vorgabeStimmt() {
-        assertEquals(20_000L, Verdienstwerte.VORGABE.tagesdeckel());
+        assertEquals(Verdienstwerte.KEIN_DECKEL, Verdienstwerte.VORGABE.tagesdeckel());
+        assertFalse(Verdienstwerte.VORGABE.gedeckelt());
         assertEquals(200, Verdienstwerte.VORGABE.vollBis());
         assertEquals(200, Verdienstwerte.VORGABE.stufe());
         assertEquals(50, Verdienstwerte.VORGABE.faktorProzent());
@@ -58,10 +59,12 @@ class VerdienstwerteTest {
     }
 
     @Test
-    @DisplayName("Ein Tagesdeckel von 0 waere kein Deckel, sondern ein Verbot")
+    @DisplayName("Ein Tagesdeckel von 0 heisst kein Deckel; negativ und zu gross werfen")
     void deckelgrenzen() {
         assertEquals(1L, satz(1L, 200, 200, 50, 10).tagesdeckel());
-        assertThrows(IllegalArgumentException.class, () -> satz(0L, 200, 200, 50, 10));
+        assertTrue(satz(1L, 200, 200, 50, 10).gedeckelt());
+        assertEquals(0L, satz(0L, 200, 200, 50, 10).tagesdeckel());
+        assertFalse(satz(0L, 200, 200, 50, 10).gedeckelt());
         assertThrows(IllegalArgumentException.class, () -> satz(-1L, 200, 200, 50, 10));
         assertThrows(IllegalArgumentException.class,
                 () -> satz(Verdienstwerte.HOECHSTER_TAGESDECKEL + 1L, 200, 200, 50, 10));
@@ -112,7 +115,8 @@ class VerdienstwerteTest {
         // anders als die Schranke, meldete die Datei eine brauchbare Zahl und der Bau des
         // Satzes brachte den Start zum Stehen.
         assertTrue(Verdienstwerte.brauchbarerDeckel(1L));
-        assertFalse(Verdienstwerte.brauchbarerDeckel(0L));
+        assertTrue(Verdienstwerte.brauchbarerDeckel(0L));
+        assertFalse(Verdienstwerte.brauchbarerDeckel(-1L));
         assertTrue(Verdienstwerte.brauchbareAnzahl(1L));
         assertFalse(Verdienstwerte.brauchbareAnzahl(0L));
         assertTrue(Verdienstwerte.brauchbarerFaktor(99L));

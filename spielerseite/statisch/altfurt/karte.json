@@ -271,14 +271,14 @@
   {
    "id": "speicher2",
    "art": "gebaeude",
-   "name": "Bier- und Tuchspeicher",
+   "name": "Bauhof des Bundes",
    "kasten": [
     -26,
     71,
     -13,
     90
    ],
-   "text": "Speicher am Kai."
+   "text": "Speicher am Kai. Der Bund verkauft hier Baustoffe: Beton in allen Farben, Glas, Prismarin, Seelaternen, Quarz, Terrakotta, Stein- und Holzsorten, Musikplatten und Shulkerkisten."
   },
   {
    "id": "kornpforte",
@@ -914,6 +914,90 @@
     115
    ],
    "text": "Jump and Run in drei Abschnitten. /rennen start irrgarten"
+  },
+  {
+   "id": "spendenhalle",
+   "art": "ort",
+   "name": "Spendenhalle",
+   "punkt": [
+    -2,
+    -53
+   ],
+   "text": "Gewölbekeller unter dem Bundesratshaus: Spendenstock und Tafel der Bundesprojekte (/spenden). Die Kellertreppe liegt hinter der großen Treppe."
+  },
+  {
+   "id": "gestuet",
+   "art": "gebaeude",
+   "name": "Gestüt",
+   "kasten": [
+    247,
+    -173,
+    273,
+    -145
+   ],
+   "text": "Pferdehof an der Koppel: Stall mit acht Boxen, Sattelkammer, Tierarzt und Paddock. Beim Stallmeister (Lesepult im Haus am Hof oder /pferd) kaufst und pflegst du dein eigenes Pferd."
+  },
+  {
+   "id": "statuen",
+   "art": "ort",
+   "name": "Statuen im Ratsgarten",
+   "punkt": [
+    13,
+    -76
+   ],
+   "text": "Vier Sockel für gestiftete Statuen von Wilhelm, Johann und Friedrich (/gedenken)."
+  },
+  {
+   "id": "schmiede",
+   "art": "gebaeude",
+   "name": "Schmiede",
+   "kasten": [
+    88,
+    21,
+    110,
+    25
+   ],
+   "text": "Schmiedehof in der Oststadt: Reparatur, Verzierung und Gravur beim Schmied (Rechtsklick auf den Amboss oder /schmied)."
+  },
+  {
+   "id": "meisterbuch",
+   "art": "ort",
+   "name": "Meisterbuch",
+   "punkt": [
+    -28,
+    46
+   ],
+   "text": "Lesepult im Zunfthaus: Meisterbriefe für deinen Beruf (/beruf stufe)."
+  },
+  {
+   "id": "bankfaecher",
+   "art": "ort",
+   "name": "Bankfächer",
+   "punkt": [
+    60,
+    13
+   ],
+   "text": "Schließfachwand im Tresor des Münzhauses: eigene Bankfächer mieten und öffnen (/bankfach)."
+  },
+  {
+   "id": "wappenrolle",
+   "art": "ort",
+   "name": "Wappenrolle",
+   "punkt": [
+    52,
+    -28
+   ],
+   "text": "Lesepult im Bürgeramt: eigenes Wappen eintragen und die Wappen der Bürger ansehen (/wappen)."
+  },
+  {
+   "id": "auftragsbrett",
+   "art": "ort",
+   "name": "Auftragsbrett",
+   "punkt": [
+    21,
+    41
+   ],
+   "text": "Brett im Kaufmannskontor gleich am Eingang: Liefer- und Dienstaufträge geben und annehmen (/auftrag)."
   }
  ]
 }

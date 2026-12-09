@@ -362,6 +362,218 @@
 </section>
 {% endif %}
 
+{% elif inhalt.seite.quelle == "spieldaten" and spieldaten.art == "projekte" %}
+<section class="card">
+    <h2>Bundesprojekte</h2>
+    <p class="hint">
+        Gelesen aus der Datenbank des Plugins &ndash; nur zur Anzeige. Geaendert wird im Spiel
+        mit <code>/bundesprojekt</code>. Spenden sind nach oben offen: Ein Stand ueber dem Ziel
+        ist richtig. Bei einem abgebrochenen Projekt stehen die Spender noch da, ihr Geld ist
+        aber zurueckgezahlt.
+    </p>
+    {% if spieldaten.zeilen %}
+    <table class="table">
+        <thead>
+            <tr><th>Projekt</th><th>Zustand</th><th>Stand</th><th>Ziel</th><th>Prozent</th>
+                <th>Spender</th><th>Eroeffnet</th><th>Erreicht</th></tr>
+        </thead>
+        <tbody>
+            {% for p in spieldaten.zeilen %}
+            <tr>
+                <td title="{{ p.schluessel }}">{{ p.name }}</td>
+                <td>{{ p.zustand_wort }}</td>
+                <td>{{ p.stand }}</td>
+                <td>{{ p.ziel }}</td>
+                <td>{% if p.prozent is none %}&ndash;{% else %}{{ p.prozent }} %{% endif %}</td>
+                <td>{{ p.spender_zahl }}</td>
+                <td>{{ p.eroeffnet_am.strftime("%d.%m.%Y") if p.eroeffnet_am else "" }}</td>
+                <td>{{ p.erreicht_am.strftime("%d.%m.%Y") if p.erreicht_am else "" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% for p in spieldaten.zeilen %}{% if p.spender %}
+    <h3>{{ p.name }}: die groessten Spender{% if p.erstattet %} (zurueckgezahlt){% endif %}</h3>
+    <table class="table">
+        <thead><tr><th>Wer</th><th>Summe</th><th>Spenden</th><th>Zuletzt</th></tr></thead>
+        <tbody>
+            {% for s in p.spender %}
+            <tr>
+                <td title="{{ s.kennung }}">{{ s.name }}</td>
+                <td>{{ s.summe }}</td>
+                <td>{{ s.anzahl }}</td>
+                <td>{{ s.zuletzt_am.strftime("%d.%m.%Y") if s.zuletzt_am else "" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}{% endfor %}
+    {% else %}
+    <p>Auf diesem Server gibt es noch kein Bundesprojekt.</p>
+    {% endif %}
+</section>
+
+{% elif inhalt.seite.quelle == "spieldaten" and spieldaten.art == "dienste" %}
+{% set d = spieldaten.zeilen %}
+{% if d is mapping and d %}
+<section class="card">
+    <h2>Bankfaecher</h2>
+    {% if d.faecher is none %}
+    <p>Die Bankfach-Tabellen sind auf diesem Server nicht lesbar.</p>
+    {% else %}
+    <p class="hint">
+        {{ d.faecher.gesamt }} Faecher in Miete, davon {{ d.faecher.gesperrt }} gesperrt.
+        In den letzten {{ d.faecher.tage }} Tagen geraeumt: {{ d.faecher.geraeumt }}.
+        Offene Restschuld: {{ d.faecher.schuld_summe }} bei {{ d.faecher.schuld_zahl }} Spielern.
+    </p>
+    {% if d.faecher.je_groesse %}
+    <table class="table">
+        <thead><tr><th>Groesse</th><th>Faecher</th><th>Gesperrt</th></tr></thead>
+        <tbody>
+            {% for g in d.faecher.je_groesse %}
+            <tr><td>{{ g.groesse }}</td><td>{{ g.anzahl }}</td><td>{{ g.gesperrt }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+    {% if d.schuldner %}
+    <h3>Die groessten Restschulden</h3>
+    <table class="table">
+        <thead><tr><th>Wer</th><th>Betrag</th></tr></thead>
+        <tbody>
+            {% for s in d.schuldner %}
+            <tr><td title="{{ s.kennung }}">{{ s.name }}</td><td>{{ s.betrag }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Schmied</h2>
+    {% if d.schmied is none %}
+    <p>Die Buchungen sind auf diesem Server nicht lesbar.</p>
+    {% else %}
+    <p class="hint">Buchungen der letzten {{ d.schmied_tage }} Tage, ohne Namen.</p>
+    <table class="table">
+        <thead><tr><th>Leistung</th><th>Buchungen</th><th>Summe</th></tr></thead>
+        <tbody>
+            {% for z in d.schmied %}
+            <tr><td>{{ z.grund }}</td><td>{{ z.anzahl }}</td><td>{{ z.summe }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Verzierungen</h2>
+    {% if d.verzierungen is none %}
+    <p>Die Verzierungsmuster sind auf diesem Server nicht lesbar.</p>
+    {% elif d.verzierungen %}
+    <table class="table">
+        <thead><tr><th>Muster</th><th>Freigeschaltet</th></tr></thead>
+        <tbody>
+            {% for z in d.verzierungen %}
+            <tr><td>{{ z.muster }}</td><td>{{ z.anzahl }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Noch kein Muster freigeschaltet.</p>
+    {% endif %}
+    <p><a href="/freimarken/{{ server.id }}/projekte">Zu den Bundesprojekten</a></p>
+</section>
+
+<section class="card">
+    <h2>Berufsstufen</h2>
+    {% if d.berufsstufen is none %}
+    <p>Die Berufsstufen sind auf diesem Server nicht lesbar.</p>
+    {% else %}
+    <p class="hint">
+        Einnahmen der letzten {{ d.berufsstufen.tage }} Tage: {{ d.berufsstufen.anzahl }}
+        Kaeufe, {{ d.berufsstufen.summe }} Mark. Gezaehlt wird je Spieler und Grundberuf.
+    </p>
+    <table class="table">
+        <thead><tr><th>Stufe</th><th>Anzahl</th></tr></thead>
+        <tbody>
+            {% for s in d.berufsstufen.je_stufe %}
+            <tr><td>{{ s.name }}</td><td>{{ s.anzahl }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Spezialwerkzeuge</h2>
+    {% if d.werkzeuge is none %}
+    <p>Die Spezialwerkzeuge sind auf diesem Server nicht lesbar.</p>
+    {% else %}
+    <p class="hint">
+        {{ d.werkzeuge.gesamt }} Werkzeuge verkauft (ein Stueck je Besitzer und Art).
+        Einnahmen der letzten {{ d.werkzeuge.tage }} Tage:
+        {% for e in d.werkzeuge.einnahmen %}{{ e.grund }}: {{ e.anzahl }} Buchungen,
+        {{ e.summe }} Mark{% if not loop.last %}; {% endif %}{% endfor %}.
+    </p>
+    {% if d.werkzeuge.je_art %}
+    <table class="table">
+        <thead><tr><th>Art</th><th>Verkauft</th></tr></thead>
+        <tbody>
+            {% for z in d.werkzeuge.je_art %}
+            <tr><td>{{ z.art }}</td><td>{{ z.anzahl }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Noch kein Werkzeug verkauft.</p>
+    {% endif %}
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Miethaeuser</h2>
+    {% if d.haeuser is none %}
+    <p>Die Hausmiete ist auf diesem Server nicht lesbar.</p>
+    {% else %}
+    <p class="hint">
+        {{ d.haeuser.vermietet }} von {{ d.haeuser.gesamt }} Haeusern vermietet.
+        Offene Hausschuld: {{ d.haeuser.schuld_zahl }} Spieler, {{ d.haeuser.schuld_summe }} Mark.
+        Buchungen der letzten {{ d.haeuser.tage }} Tage:
+        {% for e in d.haeuser.einnahmen %}{{ e.grund }}: {{ e.anzahl }} Buchungen,
+        {{ e.summe }} Mark{% if not loop.last %}; {% endif %}{% endfor %}.
+    </p>
+    {% if d.haeuser.je_stufe %}
+    <table class="table">
+        <thead><tr><th>Stufe</th><th>Vermietet</th><th>Gesperrt</th><th>Gekuendigt</th></tr></thead>
+        <tbody>
+            {% for z in d.haeuser.je_stufe %}
+            <tr><td>{{ z.stufe or "(unbekannt)" }}</td><td>{{ z.vermietet }}</td>
+                <td>{{ z.gesperrt }}</td><td>{{ z.gekuendigt }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Noch kein Haus vermietet.</p>
+    {% endif %}
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Marktwerbung</h2>
+    {% if d.werbung is none %}
+    <p>Die Marktwerbung ist auf diesem Server nicht lesbar.</p>
+    {% else %}
+    <p class="hint">
+        Laufend: {{ d.werbung.markt }} Hervorhebungen im Markt, {{ d.werbung.aushang }}
+        Aushangzeilen im Kontor. Einnahmen der letzten {{ d.werbung.tage }} Tage:
+        {{ d.werbung.anzahl }} Buchungen, {{ d.werbung.summe }} Mark.
+    </p>
+    {% endif %}
+</section>
+{% endif %}
+
 {% elif inhalt.seite.quelle == "spieldaten" and spieldaten.art == "konten" %}
 <section class="card">
     <h2>Konten</h2>
@@ -736,8 +948,10 @@
     <h2>Mitgliedschaften</h2>
     <p class="hint">
         Diese Zeilen stehen im Manager, nicht im Plugin: Das Plugin spricht nie mit einem
-        Zahlungsanbieter. Es liest nur das Recht &ndash; und das vergibt die
-        Rechteverwaltung des Servers, nicht der Manager.
+        Zahlungsanbieter. Es kennt nur die Mitgliedsrechte in seiner eigenen Ablage
+        (Tabelle mitgliedsrechte); der Manager setzt sie ueber die Konsole und rechnet das Ende.
+        Die Wirkung der Zuschlaege (Recht <code>freimarken.extra.&hellip;</code>) wird gerade
+        angeschlossen.
     </p>
     {% if mitglieder.zeilen %}
     <table class="table">

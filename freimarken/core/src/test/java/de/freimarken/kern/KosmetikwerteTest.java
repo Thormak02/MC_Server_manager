@@ -53,10 +53,23 @@ class KosmetikwerteTest {
         assertEquals(List.of("titel-baumeister", "titel-wanderer", "titel-spurensucher",
                 "titel-entdecker", "titel-hafenkapitaen", "titel-turmlaeufer",
                 "titel-reiter", "titel-himmelsstuermer", "titel-meisterschuetze",
-                "titel-faehrtenleser", "namensfarbe-gold",
-                "namensfarbe-aqua", "chatfarbe-himmel", "chatfarbe-gold", "laufspur-herzen",
+                "titel-faehrtenleser", "titel-goenner", "titel-maezen", "titel-stadtvater",
+                "namensfarbe-gold", "namensfarbe-aqua", "chatfarbe-himmel", "chatfarbe-gold", "laufspur-herzen",
                 "laufspur-glut", "feuerwerk-goldstern", "stadtbanner-kreuz",
-                "kartenfarbe-forst"),
+                "kartenfarbe-forst",
+                // Die neuen Posten und die Saisonposten [08.12.2026, A4/E9].
+                "titel-zunftbruder", "titel-kaufherr", "titel-seefahrer",
+                "titel-weltenbummler", "namensfarbe-gruen", "namensfarbe-purpur",
+                "namensfarbe-rot", "chatfarbe-moos", "chatfarbe-rose", "laufspur-noten",
+                "laufspur-zauber", "feuerwerk-rotgold", "feuerwerk-blaukugel",
+                "stadtbanner-schraegkreuz", "kartenfarbe-meer", "laufspur-schnee",
+                "titel-winterwanderer", "feuerwerk-silvester", "laufspur-bluete",
+                "titel-maienkoenig", "laufspur-irrlicht", "titel-erntedank",
+                // Die Pferdekosmetik [09.12.2026, C14].
+                "pferdedecke-weinrot", "pferdename-gold",
+                // Die Spuren fuer Pfeil, Flug und Ritt [08.12.2026, A2/E7].
+                "pfeilspur-funken", "flugspur-wolke", "reitspur-staub",
+                "pfeilspur-sternschnuppe"),
                 Kosmetikwerte.VORGABE.schluessel());
         List<Long> preise = new ArrayList<>();
         List<String> merkmale = new ArrayList<>();
@@ -64,12 +77,20 @@ class KosmetikwerteTest {
             preise.add(posten.preis());
             merkmale.add(posten.art().schluessel() + "|" + posten.merkmal().text());
         }
-        assertEquals(List.of(3L, 2L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 4L, 4L, 3L, 3L, 5L, 5L, 5L, 5L,
-                4L),
+        assertEquals(List.of(3L, 2L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 4L, 4L, 3L, 3L, 5L, 5L, 5L, 5L,
+                4L,
+                // [08.12.2026] die neuen Posten, dann die Saisonposten
+                2L, 3L, 2L, 3L, 4L, 4L, 4L, 3L, 3L, 5L, 5L, 5L, 5L, 5L, 4L,
+                6L, 5L, 6L, 6L, 5L, 6L, 5L,
+                // [09.12.2026, C14] die Pferdekosmetik
+                5L, 4L,
+                // [08.12.2026, A2] die Spuren
+                5L, 6L, 5L, 6L),
                 preise);
         for (String fundtitel : List.of("titel-spurensucher", "titel-entdecker",
                 "titel-hafenkapitaen", "titel-turmlaeufer", "titel-reiter",
-                "titel-himmelsstuermer", "titel-meisterschuetze", "titel-faehrtenleser")) {
+                "titel-himmelsstuermer", "titel-meisterschuetze", "titel-faehrtenleser",
+                "titel-goenner", "titel-maezen", "titel-stadtvater")) {
             Kosmetikposten posten = Kosmetikwerte.VORGABE.posten(fundtitel).orElseThrow();
             assertTrue(posten.nurBelohnung(), fundtitel + " gibt es nur als Belohnung");
             assertEquals(Map.of(), posten.bedingungen(), fundtitel);
@@ -77,10 +98,20 @@ class KosmetikwerteTest {
         assertEquals(List.of("titel-baumeister", "titel-wanderer", "namensfarbe-gold",
                 "namensfarbe-aqua", "chatfarbe-himmel", "chatfarbe-gold", "laufspur-herzen",
                 "laufspur-glut", "feuerwerk-goldstern", "stadtbanner-kreuz",
-                "kartenfarbe-forst"), Kosmetikwerte.VORGABE.kaeuflicheSchluessel(),
+                "kartenfarbe-forst",
+                "titel-zunftbruder", "titel-kaufherr", "titel-seefahrer",
+                "titel-weltenbummler", "namensfarbe-gruen", "namensfarbe-purpur",
+                "namensfarbe-rot", "chatfarbe-moos", "chatfarbe-rose", "laufspur-noten",
+                "laufspur-zauber", "feuerwerk-rotgold", "feuerwerk-blaukugel",
+                "stadtbanner-schraegkreuz", "kartenfarbe-meer", "laufspur-schnee",
+                "titel-winterwanderer", "feuerwerk-silvester", "laufspur-bluete",
+                "titel-maienkoenig", "laufspur-irrlicht", "titel-erntedank",
+                "pferdedecke-weinrot", "pferdename-gold",
+                "pfeilspur-funken", "flugspur-wolke", "reitspur-staub",
+                "pfeilspur-sternschnuppe"), Kosmetikwerte.VORGABE.kaeuflicheSchluessel(),
                 "verkauft wird alles ausser den Belohnungen");
         assertEquals(List.of("titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
-                "titel|", "titel|", "titel|", "titel|",
+                "titel|", "titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
                 "namensfarbe|farbe: gold",
                 "namensfarbe|farbe: aqua", "chatfarbe|farbe: #9fd3ff",
                 "chatfarbe|farbe: gold", "laufspur|partikel: heart",
@@ -88,7 +119,27 @@ class KosmetikwerteTest {
                 "feuerwerk|form: star, farben: [#c6a15b], verblassen: [#ffffff], funkeln:"
                         + " true, schweif: false",
                 "stadtbanner|grund: #8c3431, zeichen: [kreuz #c6a15b, rand #2b2b2b]",
-                "kartenfarbe|farbe: #395948"), merkmale);
+                "kartenfarbe|farbe: #395948",
+                "titel|", "titel|", "titel|", "titel|",
+                "namensfarbe|farbe: green", "namensfarbe|farbe: light_purple",
+                "namensfarbe|farbe: red", "chatfarbe|farbe: #8fbf7f",
+                "chatfarbe|farbe: #e8a0b4", "laufspur|partikel: note",
+                "laufspur|partikel: enchant",
+                "feuerwerk|form: burst, farben: [#8c3431, #c6a15b], verblassen: [], funkeln:"
+                        + " false, schweif: false",
+                "feuerwerk|form: large_ball, farben: [#3b6fb6], verblassen: [], funkeln:"
+                        + " false, schweif: false",
+                "stadtbanner|grund: #ffffff, zeichen: [schraegkreuz #8c3431]",
+                "kartenfarbe|farbe: #2f5d7c",
+                "laufspur|partikel: snowflake", "titel|",
+                "feuerwerk|form: star, farben: [#ffffff, #c6a15b], verblassen: [], funkeln:"
+                        + " true, schweif: false",
+                "laufspur|partikel: cherry_leaves", "titel|",
+                "laufspur|partikel: soul_fire_flame", "titel|",
+                "pferdedecke|farbe: #7b2335", "pferdename|farbe: gold",
+                "pfeilspur|partikel: crit", "flugspur|partikel: cloud",
+                "reitspur|partikel: dust, farbe: #8b6b4a", "pfeilspur|partikel: end_rod"),
+                merkmale);
         assertEquals(Map.of(Bedingungsart.TAETIGE_STUNDEN, 10L),
                 Kosmetikwerte.VORGABE.posten("titel-baumeister").orElseThrow().bedingungen());
         assertEquals(List.of(Bedingungsart.TAETIGE_STUNDEN),
@@ -241,6 +292,9 @@ class KosmetikwerteTest {
             case STADTBANNER -> new Kosmetikposten.Stadtbanner("#8c3431",
                     List.of(Kosmetikposten.Zeichen.ausText("kreuz #c6a15b")));
             case KARTENFARBE -> new Kosmetikposten.Kartenfarbe("#395948");
+            case PFEILSPUR, FLUGSPUR, REITSPUR -> new Kosmetikposten.Laufspur(art, "crit",
+                    Optional.empty());
+            case PFERDEDECKE, PFERDENAMENSFARBE -> new Kosmetikposten.Pferdefarbe(art, "#7b2335");
         };
     }
 

@@ -84,7 +84,11 @@ final class WolkeBefehle {
      */
     interface Heimweg {
 
-        void fuehre(Player spieler, Location ziel);
+        /**
+         * @param bezahlt ob die Reise {@code reisekosten.wolke-heim} kostet ({@code /wolke
+         *                heim}); die erste Fahrt nach dem Nehmen gehoert zum Kauf und ist frei
+         */
+        void fuehre(Player spieler, Location ziel, boolean bezahlt);
     }
 
     /**
@@ -407,7 +411,8 @@ final class WolkeBefehle {
             sende(spieler, Wolkentext.keineInselZeilen(sprache));
             return Command.SINGLE_SUCCESS;
         }
-        fuehreZurInsel(spieler, meine.get(0));
+        // /wolke heim KOSTET wie ein Heimatpunkt [Nutzer 07.12.2026].
+        fuehreZurInsel(spieler, meine.get(0), true);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -792,7 +797,7 @@ final class WolkeBefehle {
         if (!aufsetzer.setze(insel)) {
             return false;
         }
-        fuehreZurInsel(spieler, insel);
+        fuehreZurInsel(spieler, insel, false);
         return true;
     }
 
@@ -802,7 +807,7 @@ final class WolkeBefehle {
      * <p>Ueber {@link Heimweg} und damit ueber {@code Reise} - siehe dort, warum es
      * eine Naht ist.
      */
-    private void fuehreZurInsel(Player spieler, Parzelle insel) {
+    private void fuehreZurInsel(Player spieler, Parzelle insel, boolean bezahlt) {
         World welt = weltOderNull();
         if (welt == null) {
             sende(spieler, Wolkentext.keineWeltZeilen(sprache));
@@ -810,7 +815,7 @@ final class WolkeBefehle {
         }
         heimweg.fuehre(spieler, new Location(welt,
                 buch.plan().feldMitte(insel.x()) + 0.5, Wolkenaufbau.stehhoehe(),
-                buch.plan().feldMitte(insel.z()) + 0.5));
+                buch.plan().feldMitte(insel.z()) + 0.5), bezahlt);
     }
 
     /**

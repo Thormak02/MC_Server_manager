@@ -90,6 +90,23 @@ final class Markttext {
         return zeilen;
     }
 
+    /**
+     * Der Block "Haendler-Tipps" ueber der Liste [07.12.2026, C4]: bezahlte Hervorhebungen
+     * stehender Spielershops, Zeilen wie die Bundzeilen. Ohne Tipp gibt es keinen Block -
+     * auch keinen Kopf. Welche Shops noch stehen, entscheidet der Aufrufer.
+     */
+    static List<Component> tippZeilen(Sprache sprache, List<Kistenshop> tipps) {
+        List<Component> zeilen = new ArrayList<>();
+        if (tipps.isEmpty()) {
+            return zeilen;
+        }
+        zeilen.add(sprache.eineZeile(MarktSatz.TIPPS_KOPF, Einsatz.keine()));
+        for (Kistenshop shop : tipps) {
+            zeilen.add(sprache.eineZeile(MarktSatz.ZEILE, zeilenwerte(sprache, shop)));
+        }
+        return zeilen;
+    }
+
     /** Die acht Werte einer Standzeile - die zwei Preisstuecke eingesetzt. */
     private static Einsatz zeilenwerte(Sprache sprache, Kistenshop stand) {
         return Einsatz.von("welt", stand.schildWelt())

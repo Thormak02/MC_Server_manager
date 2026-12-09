@@ -235,4 +235,31 @@ class MenuewacheTest {
         return new InventoryDragEvent(sicht(gerd.spieler(), oben, unten), null, null,
                 false, new java.util.HashMap<>());
     }
+
+    @Test
+    @DisplayName("8 - Ja auf der Bestaetigungsseite tippt genau EINEN Befehl, auch beim"
+            + " Doppelklick")
+    void jaTipptGenauEinmal() {
+        // Die Attrappe schliesst nicht wirklich - genau die Lage, in der ein zweiter Klick
+        // ankommt, bevor das Schliessen beim Spieler ist. Gezaehlt wird der AUFRUF, nicht
+        // ein Ergebnis: Ohne die Marke am Halter tippten die zwei LEFT zwei Befehle.
+        Schmiedmenue.Lage lage = new Schmiedmenue.Lage("ruestung", "Ruestungsschmied",
+                new de.freimarken.kern.Schmiedebuch.Stueck("diamond_chestplate", 528, 10,
+                        false, false, false, 0, 0), null, null, null, false, false, true, "");
+        Menuetafel ja = Schmiedmenue.bestaetige(lage, Schmiedmenue.wegVorschau(lage, false),
+                Schmiedmenue.wegBefehl(false), "80 Mark", Schmiedmenue.START);
+        Menuehalter halter = new Menuehalter(ja, GERD, "schmied-ruestung", "r");
+        Inventory oben = inventar(halter, FAECHER);
+        Inventory unten = inventar(null, 36);
+        for (ClickType art : List.of(ClickType.LEFT, ClickType.LEFT, ClickType.DOUBLE_CLICK,
+                ClickType.SHIFT_LEFT)) {
+            var ereignis = new InventoryClickEvent(sicht(gerd.spieler(), oben, unten),
+                    InventoryType.SlotType.CONTAINER, Schmiedmenue.FACH_JA, art,
+                    InventoryAction.PICKUP_ALL);
+            wache.beimKlicken(ereignis);
+            assertTrue(ereignis.isCancelled(), art + " ist abgesagt");
+        }
+        assertEquals(List.of(Spielerprobe.INVENTAR_ZU,
+                "/schmied verzieren entfernen bestaetigen"), gerd.gefuehrt());
+    }
 }

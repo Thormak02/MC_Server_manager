@@ -22,7 +22,7 @@ class ShopwerteTest {
     }
 
     @Test
-    @DisplayName("Ab Werk: 3 Prozent im Spielerhandel, 0 am Bundesmarkt")
+    @DisplayName("Ab Werk: 5 Prozent im Spielerhandel und am Bundesmarkt")
     void vorgabeTrifftDenSpielerhandel() {
         // GEAENDERT AM 26.11.2026, und zwar gemessen: Der Server hatte 22.361 Mark
         // Ueberschuss je Spieler und Tag und genau EINE automatische wiederkehrende
@@ -37,11 +37,11 @@ class ShopwerteTest {
         //
         // DIESE Probe darf an der Vorgabe haengen: Sie sagt etwas UEBER sie aus.
         // Die zwei Proben weiter unten setzen ihre Zahlen dagegen selbst.
-        assertEquals(3, Shopwerte.VORGABE.spielershopKauf());
-        assertEquals(3, Shopwerte.VORGABE.spielershopVerkauf());
-        assertEquals(0, Shopwerte.VORGABE.bundshopVerkauf(),
-                "der Bundesmarkt ist die Ausnahme - dort ist der Ankaufpreis schon"
-                        + " der Abzug");
+        // GEAENDERT AM 06.12.2026: alle drei Lagen 5 Prozent, auch der Bundesmarkt
+        // (Entscheidung des Nutzers - die Tagesdeckel sind gefallen).
+        assertEquals(5, Shopwerte.VORGABE.spielershopKauf());
+        assertEquals(5, Shopwerte.VORGABE.spielershopVerkauf());
+        assertEquals(5, Shopwerte.VORGABE.bundshopVerkauf());
         assertTrue(Shopwerte.VORGABE.erhebtGebuehr());
     }
 

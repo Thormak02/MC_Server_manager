@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{# Eine Seite des Spieler-Wikis. Der Text kommt als Blöcke aus wikitexte.py und wird in
+   wiki_teile.html Stück für Stück maskiert eingesetzt. #}
+{% import "wiki_teile.html" as teile %}
+{% block inhalt %}
+<nav class="wiki-pfad leise" aria-label="Brotkrumen"><a href="/wiki">Wiki</a> › {{ seite.kategorie }}</nav>
+<div class="wiki-rahmen">
+<article class="blatt text wiki-text">
+  <h1>{{ seite.titel }}</h1>
+  {% if seite.kurz %}<p class="einleitung">{{ seite.kurz }}</p>{% endif %}
+  {% if seite.gliederung|length >= 3 %}
+  <nav class="wiki-gliederung" aria-label="Auf dieser Seite">
+    <p class="leise">Auf dieser Seite</p>
+    <ul>
+    {% for b in seite.gliederung %}
+      <li><a href="#{{ b.anker }}">{{ teile.zeile(b.teile) }}</a></li>
+    {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+  {{ teile.bloecke(seite.bloecke) }}
+  <p class="leise wiki-fuss">Preise und Gebühren hier sind Vorgaben ab Werk – das Team kann sie anpassen. Den aktuellen Stand zeigt dir das Spiel selbst (die Befehle stehen jeweils dabei).</p>
+  <nav class="wiki-blaettern" aria-label="Blättern">
+    {% if vorige %}<a href="/wiki/{{ vorige.name }}">‹ {{ vorige.titel }}</a>{% else %}<span></span>{% endif %}
+    {% if naechste %}<a href="/wiki/{{ naechste.name }}">{{ naechste.titel }} ›</a>{% endif %}
+  </nav>
+</article>
+<aside class="tafel wiki-seitenleiste" aria-label="{{ seite.kategorie }}">
+  <h2>{{ seite.kategorie }}</h2>
+  <ul class="wiki-liste">
+  {% for s in nachbarschaft %}
+    <li><a href="/wiki/{{ s.name }}"{% if s.name == seite.name %} aria-current="page"{% endif %}>{{ s.titel }}</a></li>
+  {% endfor %}
+  </ul>
+  <form method="get" action="/wiki" role="search">
+    <label class="leise" for="wiki-q">Suchen</label>
+    <input id="wiki-q" name="q" type="search" maxlength="80">
+  </form>
+  <p><a href="/wiki">Alle Seiten</a></p>
+</aside>
+</div>
+{% endblock %}

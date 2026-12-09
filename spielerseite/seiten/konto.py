@@ -9,7 +9,7 @@ import logging
 
 from fastapi import APIRouter, Form
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, RedirectResponse, Response
+from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
 from spielerseite.darstellung import zeige
 from spielerseite.datenbank import DatenFehler
@@ -18,6 +18,7 @@ from spielerseite.meldungen import lies_meldungen
 from spielerseite.profil import lies_profil
 from spielerseite.sitzung import COOKIE, Sitzung
 from spielerseite.verknuepfung import Ausgang, loese_ein, nimm_zurueck
+from spielerseite.wappen import lies_wappen_bild
 
 log = logging.getLogger("spielerseite.konto")
 
@@ -118,6 +119,27 @@ def profil(request: Request) -> Response:
         log.warning("Profil nicht lesbar: %s", fehler.genauer)
         return zeige(request, "profil.html", titel="Dein Profil", fehler=fehler.satz)
     return zeige(request, "profil.html", titel="Dein Profil", profil=daten)
+
+
+@router.get("/profil/wappen.png")
+def wappen(request: Request) -> Response:
+    """Das eigene Wappen als PNG - nie HTML aus der Datenbank. Die Kennung kommt aus der
+    Sitzung. Die Adresse trägt ``?v=<Änderungszeit>``, darum darf der Browser das Bild
+    lange behalten; wird das Wappen geändert, ändert sich die Adresse."""
+    laufzeit = von(request)
+    try:
+        sitzung = laufzeit.sitzungen.pruefe(request.cookies.get(COOKIE))
+        bild = None if sitzung is None else lies_wappen_bild(laufzeit.quelle, sitzung.spieler)
+    except DatenFehler as fehler:
+        log.warning("Wappen nicht lesbar: %s", fehler.genauer)
+        return PlainTextResponse("Das Wappen ist gerade nicht lesbar.", status_code=503,
+                                 headers={"Cache-Control": "private, no-store"})
+    if bild is None:
+        return PlainTextResponse("Kein Wappen.", status_code=404,
+                                 headers={"Cache-Control": "private, no-store"})
+    return Response(bild, media_type="image/png",
+                    headers={"Cache-Control": "private, max-age=86400",
+                             "Content-Disposition": "inline"})
 
 
 @router.get("/meldungen", response_class=HTMLResponse)

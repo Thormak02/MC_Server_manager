@@ -259,11 +259,10 @@ public enum Buchungsgrund {
      *
      * <p><b>Die Zeile faellt nur, wenn die GERECHNETE Gebuehr ueber 0 liegt</b>, und das
      * entscheidet {@code Shopregel.Handel.kostetGebuehr} an einer Stelle. Nicht der SATZ
-     * ist die Frage: Bei 5 Prozent auf 19 Mark ist die Gebuehr abgerundet 0, und eine
+     * ist die Frage: Bei 0 Prozent oder 0 Mark ist die Gebuehr 0, und eine
      * Zeile ueber 0 Mark waere genau das, was {@link Kasse} verbietet - "Keine Zeile im
-     * Buch ohne Geldbewegung". Ab Werk stehen alle Saetze auf 0, diese Buchung faellt
-     * also heute nie; sie steht da, damit sie nicht fehlt, wenn der erste Satz
-     * hochgeht.
+     * Buch ohne Geldbewegung". Ab Werk stehen alle drei Saetze auf 5 Prozent
+     * (handel.marktgebuehr-*, Entscheidung 06.12.2026); 0 heisst keine Gebuehr.
      */
     SHOP_GEBUEHR("shop_gebuehr", Richtung.AUSGABE),
 
@@ -688,6 +687,16 @@ public enum Buchungsgrund {
     RENNEN_ERSTATTET("rennen_erstattet", Richtung.EINNAHME),
 
     /**
+     * Das Startgeld eines WERTUNGSLAUFS auf einer Strecke der Rennleitung [07.12.2026, B4].
+     * Anders als {@link #RENNEN_START} geht es in keinen Topf: eine reine Senke. Ein
+     * eigener Grund, damit der Wochenbericht die Senke vom umverteilten Topfgeld trennt.
+     */
+    RENNEN_WERTUNG("rennen_wertung", Richtung.AUSGABE),
+
+    /** Der Wertungslauf konnte nach dem Abbuchen technisch nicht beginnen - Geld zurueck. */
+    RENNEN_WERTUNG_ERSTATTET("rennen_wertung_erstattet", Richtung.EINNAHME),
+
+    /**
      * Das STADTRECHT einer Freistadt - einmal gekauft, danach darf dort gehandelt
      * werden [Chat 27.11.2026: "nur in der mall oder in der eigenen stadt mit
      * freihandels lizens / stadtrecht erlaubt (kostet geld)"].
@@ -740,7 +749,187 @@ public enum Buchungsgrund {
     HANDEL_ERSTATTET("handel_erstattet", Richtung.EINNAHME),
 
     /** ... und der Empfaenger gibt sie wieder her. Zwei Gruende, weil jeder EINE Richtung hat. */
-    HANDEL_ZURUECK("handel_zurueck", Richtung.AUSGABE);
+    HANDEL_ZURUECK("handel_zurueck", Richtung.AUSGABE),
+
+    /**
+     * Die woechentliche Grundsteuer [06.12.2026, B1] - vom Spieler und aus der Stadtkasse.
+     * Eine reine Senke: Das Geld verschwindet.
+     */
+    GRUNDSTEUER("grundsteuer", Richtung.AUSGABE),
+
+    /** Die Grundsteuer einer Freistadt, aus ihrer Stadtkasse [06.12.2026, B1]. */
+    STADTKASSE_GRUNDSTEUER("stadtkasse_grundsteuer", Richtung.AUSGABE),
+
+    /**
+     * Was eine Komfortreise kostet [06.12.2026, B3]: /tpa, /tpahere, /zurueck, /warp. Eine
+     * reine Senke - das Geld verschwindet. Tore und Portale buchen nie.
+     */
+    REISEKOSTEN("reisekosten", Richtung.AUSGABE),
+
+    /** Die Reise kam nach dem Abbuchen nicht zustande - das Geld geht zurueck. */
+    REISEKOSTEN_ERSTATTET("reisekosten_erstattet", Richtung.EINNAHME),
+
+    /**
+     * Ein weiterer Heimatpunkt-Platz, fuer Mark gekauft [06.12.2026, E1]. Eine reine Senke;
+     * der Platz bleibt, das Geld verschwindet.
+     */
+    HEIMATPLATZ("heimatplatz", Richtung.AUSGABE),
+
+    /** Ein Platz fuer einen eigenen Warp, fuer Mark gekauft [06.12.2026, E1]. */
+    WARPPLATZ("warpplatz", Richtung.AUSGABE),
+
+    /**
+     * Eine AUSBAUSTUFE der Freistadt, aus der STADTKASSE bezahlt [07.12.2026, C1]. Eine
+     * reine Senke wie das Stadtrecht; die Stufe bleibt bei der Stadt.
+     */
+    FREISTADT_AUSBAU("freistadt_ausbau", Richtung.AUSGABE),
+
+    /**
+     * Eine SPENDE fuer ein Bundesprojekt [07.12.2026, B2]. Eine reine Senke: Das Geld
+     * verschwindet, das Projekt waechst.
+     */
+    SPENDE("spende", Richtung.AUSGABE),
+
+    /**
+     * Die Spenden eines Projekts, das das Team abgebrochen hat, kommen VOLL zurueck
+     * [Nutzer 07.12.2026] - eine Zeile je Spender und Projekt.
+     */
+    SPENDE_ERSTATTET("spende_erstattet", Richtung.EINNAHME),
+
+    /**
+     * Eine REPARATUR beim Schmied in Altfurt [07.12.2026, C2]. Eine reine Senke: Der
+     * Gegenstand ist wieder heil, das Geld verschwindet.
+     */
+    SCHMIED_REPARATUR("schmied_reparatur", Richtung.AUSGABE),
+
+    /** Der "Zu teuer"-Zaehler des Ambosses, beim Schmied zurueckgesetzt [07.12.2026, C2]. */
+    SCHMIED_ZAEHLER("schmied_zaehler", Richtung.AUSGABE),
+
+    /**
+     * Ein Verzierungsmuster beim Schmied FREIGESCHALTET, in Mark [07.12.2026, E4]. Ein
+     * Goldmark-Muster bucht stattdessen {@link #MUENZHAUS_KAUF} ins Goldbuch.
+     */
+    SCHMIED_MUSTER("schmied_muster", Richtung.AUSGABE),
+
+    /** Eine Verzierung beim Schmied angebracht oder entfernt [07.12.2026, E4]. */
+    SCHMIED_ZIER("schmied_zier", Richtung.AUSGABE),
+    /** Eine Gravur beim Schmied angebracht oder entfernt [07.12.2026, E5]. */
+    SCHMIED_GRAVUR("schmied_gravur", Richtung.AUSGABE),
+
+    /**
+     * Die Wochenmiete eines Bankfachs im Muenzhaus [07.12.2026, C3] - beim Mieten, im
+     * Wochenlauf und beim Nachzahlen einer offenen Miete.
+     */
+    BANKFACH_MIETE("bankfach_miete", Richtung.AUSGABE),
+
+    /**
+     * Marktwerbung [07.12.2026, C4] - Hervorhebung in /markt (je Tag) oder eine Zeile am
+     * Aushang im Kontor (je Woche). Vorkasse, keine Erstattung beim Ablauf.
+     */
+    WERBUNG("werbung", Richtung.AUSGABE),
+
+    /**
+     * Eine Namensaenderung [D4, J7] - Insel, Laden oder Freistadt, vom Konto des Besitzers.
+     * Der ERSTE Name von Insel und Laden ist frei und bucht nichts.
+     */
+    UMBENENNUNG("umbenennung", Richtung.AUSGABE),
+
+    /**
+     * Kauf einer Berufsstufe [08.12.2026, E2, J1] - Geselle, Meister, Altmeister am
+     * Meisterbuch. Keine Erstattung; Ablegen des Berufs laesst die Stufe ruhen.
+     */
+    BERUFSSTUFE("berufsstufe", Richtung.AUSGABE),
+
+    /**
+     * Kauf eines Spezialwerkzeugs beim Werkzeugschmied [08.12.2026, E3, J5a] - eines je Art
+     * und Spieler, an ihn gebunden. Keine Erstattung.
+     */
+    WERKZEUG_KAUF("werkzeug_kauf", Richtung.AUSGABE),
+
+    /**
+     * Ersatz eines Spezialwerkzeugs [08.12.2026, E3, J5a] - ein Teil des Kaufpreises; das
+     * alte Stueck erlischt. Die Reparatur bucht SCHMIED_REPARATUR.
+     */
+    WERKZEUG_ERSATZ("werkzeug_ersatz", Richtung.AUSGABE),
+
+    /**
+     * Ein Wappen eintragen, aendern oder als Banner holen [08.12.2026, E6] - Kosmetik,
+     * darum Goldmark. Das Bild wird VOR dem Geld gelegt und bei "zu wenig" zurueckgenommen;
+     * eine Erstattung gibt es nicht.
+     */
+    WAPPEN("wappen", Richtung.AUSGABE),
+
+    /**
+     * Die Belohnung eines Auftrags geht beim Einstellen in die Treuhand [09.12.2026, A8, E8].
+     * Gegenzeile auf dem Treuhandkonto: {@link #TREUHAND_EINGANG}.
+     */
+    AUFTRAG_HINTERLEGT("auftrag_hinterlegt", Richtung.AUSGABE),
+
+    /** Der Lieferer bekommt seinen Teil der Belohnung aus der Treuhand [A8, E8]. */
+    AUFTRAG_BELOHNUNG("auftrag_belohnung", Richtung.EINNAHME),
+
+    /** Der offene Rest geht an den Geber zurueck - Zurueckziehen oder Ablauf [A8, E8]. */
+    AUFTRAG_ERSTATTET("auftrag_erstattet", Richtung.EINNAHME),
+
+    /** Die Gebuehr des Bundes beim Einstellen - keine Erstattung [A8, E8]. */
+    AUFTRAG_GEBUEHR("auftrag_gebuehr", Richtung.AUSGABE),
+
+    /** Geld kommt auf dem Treuhandkonto an - nie auf einem Spielerkonto [A8]. */
+    TREUHAND_EINGANG("treuhand_eingang", Richtung.EINNAHME),
+
+    /** Geld verlaesst das Treuhandkonto - an Lieferer oder Geber [A8]. */
+    TREUHAND_AUSGANG("treuhand_ausgang", Richtung.AUSGABE),
+
+    // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+    /**
+     * Hausmiete [08.12.2026, D1] - die Wochenmiete eines Miethauses, auch die Nachzahlung
+     * einer Hausschuld.
+     */
+    HAUS_MIETE("haus_miete", Richtung.AUSGABE),
+
+    /** Die Kaution beim Mieten eines Hauses [08.12.2026, D1]. */
+    HAUS_KAUTION("haus_kaution", Richtung.AUSGABE),
+
+    /** Die Kaution kommt zurueck - nach der Kuendigung oder als Ueberschuss der Raeumung. */
+    HAUS_KAUTION_ZURUECK("haus_kaution_zurueck", Richtung.EINNAHME),
+
+    // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+    /** Ein Pferd beim Stallmeister gekauft [08.12.2026, Teil 7 D5, C3]. */
+    PFERD_KAUF("pferd_kauf", Richtung.AUSGABE),
+
+    /** Eine Stufe Tempo, Sprung oder Leben fuer das eigene Pferd [C3]. */
+    PFERD_STUFE("pferd_stufe", Richtung.AUSGABE),
+
+    /** Eine (virtuelle) Ruestung fuer das eigene Pferd [C3]. */
+    PFERD_RUESTUNG("pferd_ruestung", Richtung.AUSGABE),
+
+    /** Ein neuer Name fuer das eigene Pferd - der erste ist frei [C3]. */
+    PFERD_NAME("pferd_name", Richtung.AUSGABE),
+
+    /**
+     * Das eigene Pferd herbeigerufen [09.12.2026, C8] - gebucht erst, wenn es erschienen ist
+     * und der Besitzer im Sattel sitzt. Die Steuerschuld sperrt es nicht (wie Reisekosten).
+     */
+    PFERD_RUFEN("pferd_rufen", Richtung.AUSGABE),
+
+    /**
+     * Der Tierarzt im Gestuet [09.12.2026, C9] - ein verletztes Pferd wird wieder gesund.
+     * Die Steuerschuld sperrt ihn nicht: Die Behandlung kauft nichts Neues.
+     */
+    PFERD_TIERARZT("pferd_tierarzt", Richtung.AUSGABE),
+
+    // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+    /**
+     * Eine Gedenktafel gestiftet [09.12.2026, D2, D11] - Vorkasse beim Antrag. Eine reine
+     * Senke wie die Spende; die Steuerschuld sperrt sie (Bundkauf).
+     */
+    GEDENKEN("gedenken", Richtung.AUSGABE),
+
+    /** Der Preis einer Gedenktafel zurueck - Ablehnung oder Entfernung nach Einstellung. */
+    GEDENKEN_ERSTATTET("gedenken_erstattet", Richtung.EINNAHME),
+    // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+    // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+    ;
 
     /** Ob Geld zum Spieler hin oder von ihm weg fliesst. */
     public enum Richtung {
@@ -833,9 +1022,29 @@ public enum Buchungsgrund {
                      LOS_GEZOGEN, LOS_ERSTATTET, LOTTERIE_GEWINN,
                      WETTBEWERB_START, WETTBEWERB_PREIS, TERMIN_PREIS, FUNDSTUECK,
                      RENNEN_BELOHNUNG, JAGD_BELOHNUNG, RENNEN_START, RENNEN_PREIS,
-                     RENNEN_ERSTATTET,
+                     RENNEN_ERSTATTET, RENNEN_WERTUNG, RENNEN_WERTUNG_ERSTATTET,
                      WETTBEWERB_ERSTATTET, STADTRECHT, HANDEL_GEZAHLT, HANDEL_ERHALTEN,
-                     HANDEL_GEBUEHR, HANDEL_ERSTATTET, HANDEL_ZURUECK -> Buch.MARK;
+                     HANDEL_GEBUEHR, HANDEL_ERSTATTET, HANDEL_ZURUECK,
+                     GRUNDSTEUER, STADTKASSE_GRUNDSTEUER, REISEKOSTEN,
+                     REISEKOSTEN_ERSTATTET, HEIMATPLATZ, WARPPLATZ,
+                     FREISTADT_AUSBAU, SPENDE, SPENDE_ERSTATTET, SCHMIED_REPARATUR,
+                     SCHMIED_ZAEHLER, SCHMIED_MUSTER, SCHMIED_ZIER,
+                     SCHMIED_GRAVUR, BANKFACH_MIETE, WERBUNG, UMBENENNUNG,
+                     BERUFSSTUFE, WERKZEUG_KAUF, WERKZEUG_ERSATZ -> Buch.MARK;
+            // je Bahn EIGENE case-Zeilen, nie an eine bestehende Liste anhaengen
+            case WAPPEN -> Buch.GOLDMARK;
+            case AUFTRAG_HINTERLEGT, AUFTRAG_BELOHNUNG, AUFTRAG_ERSTATTET, AUFTRAG_GEBUEHR,
+                     TREUHAND_EINGANG, TREUHAND_AUSGANG -> Buch.MARK;
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            case HAUS_MIETE, HAUS_KAUTION, HAUS_KAUTION_ZURUECK -> Buch.MARK;
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            case PFERD_KAUF, PFERD_STUFE, PFERD_RUESTUNG, PFERD_NAME -> Buch.MARK;
+            case PFERD_RUFEN -> Buch.MARK;
+            case PFERD_TIERARZT -> Buch.MARK;
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            case GEDENKEN, GEDENKEN_ERSTATTET -> Buch.MARK;
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
         };
     }
 
@@ -845,12 +1054,18 @@ public enum Buchungsgrund {
      */
     public Wirtschaftsgruppe gruppe() {
         return switch (this) {
-            case BERUF_VERLASSEN, BERUF_ERSTATTET, BERUF_VERDIENST -> Wirtschaftsgruppe.ARBEIT;
+            case BERUF_VERLASSEN, BERUF_ERSTATTET, BERUF_VERDIENST,
+                 BERUFSSTUFE -> Wirtschaftsgruppe.ARBEIT;
             case TAGESBONUS, FUNDSTUECK, RENNEN_BELOHNUNG,
                      JAGD_BELOHNUNG -> Wirtschaftsgruppe.BONUS;
             case BUNDESMARKT_VERKAUF -> Wirtschaftsgruppe.BUNDESMARKT;
             case BUNDSHOP_GEKAUFT, BUNDSHOP_ERSTATTET, SHOP_GEBUEHR,
-                     HANDEL_GEBUEHR -> Wirtschaftsgruppe.HANDEL;
+                     HANDEL_GEBUEHR, REISEKOSTEN,
+                     REISEKOSTEN_ERSTATTET, HEIMATPLATZ, WARPPLATZ, SCHMIED_REPARATUR,
+                     SCHMIED_ZAEHLER, SCHMIED_MUSTER,
+                     SCHMIED_ZIER, SCHMIED_GRAVUR, UMBENENNUNG, WERKZEUG_KAUF,
+                     WERKZEUG_ERSATZ -> Wirtschaftsgruppe.HANDEL;
+            case SPENDE, SPENDE_ERSTATTET -> Wirtschaftsgruppe.SPENDEN;
             case SHOP_GEKAUFT, SHOP_VERKAUFT, SHOP_ERSTATTET, HANDEL_GEZAHLT, HANDEL_ERHALTEN,
                      HANDEL_ERSTATTET, HANDEL_ZURUECK, GRUNDSTUECK_GEKAUFT,
                      GRUNDSTUECK_VERKAUFT, GRUNDSTUECK_ERSTATTET, GRUNDSTUECK_GEBUEHR,
@@ -859,24 +1074,44 @@ public enum Buchungsgrund {
                      ZUSAMMENLEGUNG_ERSTATTET, FREISTADT_GEGRUENDET, FREISTADT_ERSTATTET,
                      FREISTADT_AUFGEGEBEN, WERDER_GEKAUFT, WERDER_ERSTATTET, WOLKE_GENOMMEN,
                      WOLKE_ERSTATTET, WOLKE_AUFGABE, WOLKE_BIOM,
-                     WOLKE_BIOM_ERSTATTET -> Wirtschaftsgruppe.BODEN;
+                     WOLKE_BIOM_ERSTATTET, GRUNDSTEUER -> Wirtschaftsgruppe.BODEN;
             case LADEN_KAUTION, LADEN_KAUTION_ZURUECK,
                      LADEN_ERSTATTET -> Wirtschaftsgruppe.KAUTION;
-            case LADEN_LIZENZ, LADEN_MIETE -> Wirtschaftsgruppe.LAEDEN;
+            case LADEN_LIZENZ, LADEN_MIETE, BANKFACH_MIETE,
+                     WERBUNG -> Wirtschaftsgruppe.LAEDEN;
             case LOS_GEZOGEN, LOS_ERSTATTET, LOTTERIE_GEWINN -> Wirtschaftsgruppe.LOTTERIE;
             case WETTBEWERB_START, WETTBEWERB_PREIS, WETTBEWERB_ERSTATTET, RENNEN_START,
-                     RENNEN_PREIS, RENNEN_ERSTATTET -> Wirtschaftsgruppe.WETTBEWERB;
+                     RENNEN_PREIS, RENNEN_ERSTATTET, RENNEN_WERTUNG,
+                     RENNEN_WERTUNG_ERSTATTET -> Wirtschaftsgruppe.WETTBEWERB;
             case TERMIN_PREIS -> Wirtschaftsgruppe.TERMINE;
             case WECHSEL_MARK_WEG, WECHSEL_MARK_HER,
                      WECHSEL_MARK_ZURUECK -> Wirtschaftsgruppe.WECHSEL;
             case BETREIBER_GUTSCHRIFT, BETREIBER_ABZUG -> Wirtschaftsgruppe.BUND;
             case EROEFFNUNG, BESTAND -> Wirtschaftsgruppe.ANFANG;
             case STADTKASSE_GEBUEHR, STADTKASSE_LADENGEBUEHR, STADTKASSE_ZURUECK,
-                     STADTKASSE_ABGEHOBEN, STADTRECHT -> Wirtschaftsgruppe.STADTKASSEN;
+                     STADTKASSE_ABGEHOBEN, STADTRECHT,
+                     STADTKASSE_GRUNDSTEUER, FREISTADT_AUSBAU -> Wirtschaftsgruppe.STADTKASSEN;
             case WECHSEL_GOLDMARK_HER, WECHSEL_GOLDMARK_WEG, WECHSEL_GOLDMARK_ZURUECK,
                      MUENZHAUS_KAUF, MUENZHAUS_ERSTATTET, LOTTERIE_GOLDGEWINN,
                      BETREIBER_GOLDGUTSCHRIFT, BETREIBER_GOLDABZUG, GOLDKAUF,
                      GUTSCHEIN_EINGELOEST -> Wirtschaftsgruppe.GOLDMARK;
+            // je Bahn EIGENE case-Zeilen, nie an eine bestehende Liste anhaengen
+            case WAPPEN -> Wirtschaftsgruppe.GOLDMARK;
+            case AUFTRAG_HINTERLEGT, AUFTRAG_BELOHNUNG,
+                     AUFTRAG_ERSTATTET -> Wirtschaftsgruppe.UMLAUF;
+            case AUFTRAG_GEBUEHR -> Wirtschaftsgruppe.HANDEL;
+            case TREUHAND_EINGANG, TREUHAND_AUSGANG -> Wirtschaftsgruppe.TREUHAND;
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            case HAUS_MIETE -> Wirtschaftsgruppe.LAEDEN;
+            case HAUS_KAUTION, HAUS_KAUTION_ZURUECK -> Wirtschaftsgruppe.KAUTION;
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            case PFERD_KAUF, PFERD_STUFE, PFERD_RUESTUNG, PFERD_NAME -> Wirtschaftsgruppe.HANDEL;
+            case PFERD_RUFEN -> Wirtschaftsgruppe.HANDEL;
+            case PFERD_TIERARZT -> Wirtschaftsgruppe.HANDEL;
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            case GEDENKEN, GEDENKEN_ERSTATTET -> Wirtschaftsgruppe.SPENDEN;
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
         };
     }
 

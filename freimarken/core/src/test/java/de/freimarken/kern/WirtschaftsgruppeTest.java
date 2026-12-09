@@ -19,36 +19,53 @@ class WirtschaftsgruppeTest {
 
     /** Wie es der Entwurf festlegt - aufgeschrieben und nicht aus dem Programm geholt. */
     private static final Map<String, String> TAFEL = Map.ofEntries(
-            Map.entry("arbeit", "beruf_verlassen beruf_erstattet beruf_verdienst"),
+            Map.entry("arbeit", "beruf_verlassen beruf_erstattet beruf_verdienst berufsstufe"),
             Map.entry("bonus", "tagesbonus fundstueck rennen_belohnung jagd_belohnung"),
             Map.entry("bundesmarkt", "bundesmarkt_verkauf"),
             Map.entry("handel", "bundshop_gekauft bundshop_erstattet shop_gebuehr"
-                    + " handel_gebuehr"),
+                    + " handel_gebuehr reisekosten reisekosten_erstattet"
+                    + " heimatplatz warpplatz schmied_reparatur schmied_zaehler"
+                    + " schmied_muster schmied_zier schmied_gravur umbenennung"
+                    + " werkzeug_kauf werkzeug_ersatz"
+                    + " pferd_kauf pferd_stufe pferd_ruestung pferd_name pferd_rufen"
+                    + " pferd_tierarzt"
+                    + " auftrag_gebuehr"),
+            Map.entry("spenden", "spende spende_erstattet gedenken gedenken_erstattet"),
             // Genau die, deren Gegenseite auch ein Konto ist.
             Map.entry("umlauf", "shop_gekauft shop_verkauft shop_erstattet handel_gezahlt"
                     + " handel_erhalten handel_erstattet handel_zurueck grundstueck_gekauft"
                     + " grundstueck_verkauft grundstueck_erstattet grundstueck_gebuehr"
-                    + " freistadt_ladengebuehr stadtkasse_ausgezahlt"),
+                    + " freistadt_ladengebuehr stadtkasse_ausgezahlt"
+                    + " auftrag_hinterlegt auftrag_belohnung auftrag_erstattet"),
             Map.entry("boden", "parzelle_gekauft parzelle_erstattet zusammenlegung"
                     + " zusammenlegung_erstattet freistadt_gegruendet freistadt_erstattet"
                     + " freistadt_aufgegeben werder_gekauft werder_erstattet wolke_genommen"
-                    + " wolke_erstattet wolke_aufgabe wolke_biom wolke_biom_erstattet"),
-            Map.entry("kaution", "laden_kaution laden_kaution_zurueck laden_erstattet"),
-            Map.entry("laeden", "laden_lizenz laden_miete"),
+                    + " wolke_erstattet wolke_aufgabe wolke_biom wolke_biom_erstattet grundsteuer"),
+            Map.entry("kaution", "laden_kaution laden_kaution_zurueck laden_erstattet"
+                    + " haus_kaution haus_kaution_zurueck"),
+            Map.entry("laeden", "laden_lizenz laden_miete bankfach_miete werbung haus_miete"),
             Map.entry("lotterie", "los_gezogen los_erstattet lotterie_gewinn"),
             Map.entry("wettbewerb", "wettbewerb_start wettbewerb_preis wettbewerb_erstattet"
-                    + " rennen_start rennen_preis rennen_erstattet"),
+                    + " rennen_start rennen_preis rennen_erstattet rennen_wertung"
+                    + " rennen_wertung_erstattet"),
             Map.entry("termine", "termin_preis"),
             Map.entry("wechsel", "wechsel_mark_weg wechsel_mark_her wechsel_mark_zurueck"),
             Map.entry("bund", "betreiber_gutschrift betreiber_abzug"),
             Map.entry("anfang", "eroeffnung bestand"),
-            // Dieselben fuenf wie STADTKONTO_GRUENDE im Manager.
+            // Dieselben sechs wie STADTKONTO_GRUENDE im Manager.
             Map.entry("stadtkassen", "stadtkasse_gebuehr stadtkasse_ladengebuehr"
-                    + " stadtkasse_zurueck stadtkasse_abgehoben stadtrecht"),
+                    + " stadtkasse_zurueck stadtkasse_abgehoben stadtrecht stadtkasse_grundsteuer"
+                    + " freistadt_ausbau"),
+            Map.entry("treuhand", "treuhand_eingang treuhand_ausgang"),
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             Map.entry("goldmark", "wechsel_goldmark_her wechsel_goldmark_weg"
                     + " wechsel_goldmark_zurueck muenzhaus_kauf muenzhaus_erstattet"
                     + " lotterie_goldgewinn betreiber_goldgutschrift betreiber_goldabzug goldkauf"
-                    + " gutschein_eingeloest"));
+                    + " gutschein_eingeloest wappen"));
 
     @Test
     @DisplayName("Jeder Grund steht in genau der Gruppe, die der Bericht ihm zusagt")

@@ -100,8 +100,9 @@ final class Wettbewerbsliste {
                     + " - damit zaehlt kein Fang, und jeder Lauf endet ohne Punkte.");
         }
 
+        int abschlag = abschlag(wurzel, klagen, bericht);
         Wettbewerbswerte werte = new Wettbewerbswerte(an, beginn, dauer, tage, startgeld,
-                zuschuss, verteilung, jeFang, punkte);
+                zuschuss, verteilung, jeFang, punkte, abschlag);
         bericht.add(rechenprobe(werte));
         return new Ergebnis(werte, klagen, bericht);
     }
@@ -320,6 +321,24 @@ final class Wettbewerbsliste {
             return Wettbewerbswerte.VORGABE_VERTEILUNG;
         }
         return List.copyOf(anteile);
+    }
+
+    /** Der Abschlag auf den Topf - 0 bis 100 Prozent, sonst Klage und Vorgabe. */
+    private static int abschlag(ConfigurationSection wurzel, List<String> klagen,
+                                List<String> bericht) {
+        Long gelesen = Wirtschaftsliste.ganzeZahl(wurzel, Wettbewerbswerte.PFAD_ABSCHLAG,
+                Wettbewerbswerte.VORGABE_ABSCHLAG, klagen, bericht);
+        if (gelesen == null) {
+            return Wettbewerbswerte.VORGABE_ABSCHLAG;
+        }
+        if (!Wettbewerbswerte.brauchbarerAbschlag(gelesen)) {
+            klagen.add(Wettbewerbswerte.PFAD_ABSCHLAG + " ist " + gelesen + " - verworfen."
+                    + " Erlaubt sind 0 (kein Abschlag) bis "
+                    + Wettbewerbswerte.HOECHSTER_ABSCHLAG + " Prozent. "
+                    + Wirtschaftsliste.esBleibt(Wettbewerbswerte.VORGABE_ABSCHLAG));
+            return Wettbewerbswerte.VORGABE_ABSCHLAG;
+        }
+        return (int) (long) gelesen;
     }
 
     private static int punkteJeFang(ConfigurationSection wurzel, List<String> klagen,

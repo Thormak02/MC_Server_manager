@@ -66,7 +66,7 @@ class WettbewerbBefehlTest {
 
     private static Wettbewerbswerte werte(Set<DayOfWeek> tage) {
         return new Wettbewerbswerte(true, LocalTime.of(18, 0), Duration.ofMinutes(60),
-                tage, 250L, 0L, List.of(50, 30, 20), 1, Map.of("heart_of_the_sea", 100));
+                tage, 250L, 0L, List.of(50, 30, 20), 1, Map.of("heart_of_the_sea", 100), 0);
     }
 
     @BeforeAll

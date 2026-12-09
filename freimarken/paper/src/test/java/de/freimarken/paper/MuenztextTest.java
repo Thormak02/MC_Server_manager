@@ -203,7 +203,8 @@ class MuenztextTest {
                         List.of(new Rangregel.Bedingungsstand(Bedingungsart.PARZELLEN, 1L, 0L)),
                         0);
                 case KEIN_PLATZ -> entscheid(bescheid, hut(), 10L, List.of(), 1);
-                case ZU_WENIG_GOLDMARK -> entscheid(bescheid, hut(), 1L, List.of(), 0);
+                case ZU_WENIG_GOLDMARK, STEUERSCHULD -> entscheid(bescheid, hut(), 1L, List.of(),
+                        0);
                 case BEREIT, GEKAUFT -> entscheid(bescheid, hut(), 10L, List.of(), 0);
             };
 

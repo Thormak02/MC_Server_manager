@@ -298,7 +298,9 @@ public final class Regattabuch {
         if (plaetze.isEmpty()) {
             return erstatte(lauf, Optional.of(regatta));
         }
-        long topf = topf(dabei);
+        // Der Abschlag vor der Verteilung - dieselbe Rechnung wie beim Angelwettbewerb.
+        // Die Erstattung eines abgesagten Rennens bleibt voll: Sie rechnet nicht hier.
+        long topf = Wettbewerbsregel.nachAbschlag(topf(dabei), plan.abschlagProzent());
         List<Gewinner> gewinner = new ArrayList<>();
         try {
             boolean neu = zug.fuehreAus(() -> {

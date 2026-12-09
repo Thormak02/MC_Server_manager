@@ -1,0 +1,38 @@
+{# Bausteine des Wikis (wikitexte.py): Jedes Textstück kommt maskiert hinein - aus den
+   Dateien wird nie HTML. Ein Verweis hat sein Ziel schon in wikitexte.teile geprüft. #}
+{% macro zeile(teile) %}{% for t in teile %}{% if t.art == "fett" %}<strong>{{ t.text }}</strong>{% elif t.art == "code" %}<code>{{ t.text }}</code>{% elif t.art == "verweis" %}<a href="{{ t.ziel }}">{{ t.text }}</a>{% else %}{{ t.text }}{% endif %}{% endfor %}{% endmacro %}
+
+{% macro bloecke(liste) %}
+{% for b in liste %}
+{% if b.art == "h2" %}
+<h2 id="{{ b.anker }}">{{ zeile(b.teile) }}</h2>
+{% elif b.art == "h3" %}
+<h3 id="{{ b.anker }}">{{ zeile(b.teile) }}</h3>
+{% elif b.art == "liste" %}
+<ul>
+{% for p in b.punkte %}
+  <li>{{ zeile(p) }}</li>
+{% endfor %}
+</ul>
+{% elif b.art == "zahlliste" %}
+<ol class="schritte">
+{% for p in b.punkte %}
+  <li>{{ zeile(p) }}</li>
+{% endfor %}
+</ol>
+{% elif b.art == "tabelle" %}
+<div class="tabelle"><table>
+  <thead><tr>{% for z in b.kopf %}<th>{{ zeile(z) }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in b.zeilen %}
+    <tr>{% for z in r %}<td>{{ zeile(z) }}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% elif b.art == "hinweis" %}
+<p class="hinweis">{{ zeile(b.teile) }}</p>
+{% else %}
+<p>{{ zeile(b.teile) }}</p>
+{% endif %}
+{% endfor %}
+{% endmacro %}

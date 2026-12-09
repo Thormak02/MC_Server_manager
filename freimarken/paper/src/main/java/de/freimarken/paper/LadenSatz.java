@@ -34,6 +34,9 @@ enum LadenSatz implements Satz {
      */
     ZEILE("laden.zeile", Art.SATZ, "name", "ort"),
 
+    /** Eine Einheit, die ein Eckstand ist - mit ihrer Tagesmiete [07.12.2026, C4]. */
+    ZEILE_ECK("laden.zeile-eck", Art.SATZ, "name", "ort", "miete"),
+
     /**
      * Es gibt noch keine Ladeneinheiten.
      *

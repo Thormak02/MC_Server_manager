@@ -316,13 +316,30 @@ final class Wesenprobe {
      */
     static LivingEntity wesen(EntityType art, Player toeter,
                               CreatureSpawnEvent.SpawnReason grund) {
+        return haustier(art, toeter, grund, "");
+    }
+
+    /**
+     * Ein Wesen mit EINEM Haustier-Merkmal [J4]: {@code zahm} (ein Tameable, gezaehmt),
+     * {@code name} (traegt einen Namen), {@code leine} (angeleint) - oder {@code ""} fuer
+     * keines. Sonst gleich: So unterscheidet sich das Gegenbeispiel nur im Merkmal.
+     */
+    static LivingEntity haustier(EntityType art, Player toeter,
+                                 CreatureSpawnEvent.SpawnReason grund, String merkmal) {
         UUID kennung = UUID.randomUUID();
+        Class<?>[] arten = merkmal.equals("zahm")
+                ? new Class<?>[] {LivingEntity.class, org.bukkit.entity.Tameable.class}
+                : new Class<?>[] {LivingEntity.class};
         return (LivingEntity) Proxy.newProxyInstance(Wesenprobe.class.getClassLoader(),
-                new Class<?>[] {LivingEntity.class},
+                arten,
                 (eigen, methode, werte) -> switch (methode.getName()) {
                     case "getType" -> art;
                     case "getKiller" -> toeter;
                     case "getEntitySpawnReason" -> grund;
+                    case "customName" -> merkmal.equals("name")
+                            ? net.kyori.adventure.text.Component.text("Bello") : null;
+                    case "isLeashed" -> merkmal.equals("leine");
+                    case "isTamed" -> merkmal.equals("zahm");
                     case "getUniqueId" -> kennung;
                     case "getName" -> art.name();
                     case "toString" -> "Wesenprobe " + art;

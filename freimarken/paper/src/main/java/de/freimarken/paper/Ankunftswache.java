@@ -212,7 +212,7 @@ final class Ankunftswache implements Listener {
      * stehen dort noch nicht. Eine Welt zu laden kostet hier nichts - alle
      * eigenen Welten stehen seit dem Start.
      */
-    private void holeHeim(Player wer) {
+    void holeHeim(Player wer) {
         if (!wer.isOnline()) {
             return;
         }

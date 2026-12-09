@@ -207,6 +207,9 @@ enum WacheSatz implements Satz {
      */
     SCHUTZ_STADT_VERFALLEN("wache.schutz.stadt-verfallen", Art.HANDBALKEN),
 
+    /** Ausserhalb der nutzbaren Flaeche der Ausbaustufe [07.12.2026, C1]. */
+    SCHUTZ_STADT_AUSBAU("wache.schutz.stadt-ausbau", Art.HANDBALKEN),
+
     /**
      * Die Freistadt eines anderen - mit NAMEN und Eigentuemer.
      *
@@ -390,7 +393,25 @@ enum WacheSatz implements Satz {
      * Friedenswelt ({@code frieden.welten}). Gedrosselt wie der Bauschutz: hoechstens
      * einer je Spieler und zwei Sekunden.
      */
-    FRIEDEN_GESPERRT("wache.frieden.gesperrt", Art.HANDBALKEN);
+    FRIEDEN_GESPERRT("wache.frieden.gesperrt", Art.HANDBALKEN),
+
+    /**
+     * Amboss, Schleifstein oder Werkbank sollten ausbessern [07.12.2026, E10] - der Weg zum
+     * Schmied. Gedrosselt je Spieler und Satz auf zwei Sekunden.
+     */
+    WERKSTATT_REPARATUR("wache.werkstatt.reparatur", Art.HANDBALKEN),
+
+    /**
+     * Mending wirkt nicht und kommt nicht neu herein [07.12.2026, E10] - am Amboss, beim
+     * Handel und, selten gedrosselt, wenn eine Erfahrungskugel ein Stueck ausbessern wollte.
+     */
+    WERKSTATT_MENDING("wache.werkstatt.mending", Art.HANDBALKEN),
+
+    /** Verzieren und Vorlagen vervielfaeltigen nur beim Schmied [07.12.2026, E4]. */
+    WERKSTATT_VERZIERUNG("wache.werkstatt.verzierung", Art.HANDBALKEN),
+
+    /** Ein graviertes Stueck behaelt seinen Namen - der Amboss benennt es nicht um [E5]. */
+    WERKSTATT_GRAVUR("wache.werkstatt.gravur", Art.HANDBALKEN);
 
     private final String pfad;
     private final Art art;

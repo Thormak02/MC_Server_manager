@@ -94,11 +94,17 @@ STADTKONTO_GRUENDE = (
     "stadtkasse_zurueck",  # nur noch in alten Buchungen
     "stadtkasse_abgehoben",
     "stadtrecht",
+    "stadtkasse_grundsteuer",
+    "freistadt_ausbau",
 )
 
 # Hoechstens so viele Stadtkassen je Abfrage, fuer beide Wege in ``_stadtkassen``. Weit
 # ueber jeder denkbaren Zahl an Staedten - die Grenze ist nur da, weil ``frage`` eine will.
 GRENZE_STADTKASSEN = 10_000
+
+# Das Treuhandkonto des Auftragsbretts (Treuhand.java): feste Kennung, nie ein Spieler.
+TREUHAND_KENNUNG = "00000000-0000-0000-7472-657568616e64"
+TREUHAND_NAME = "Treuhand (Auftragsbrett)"
 
 
 def art_wort(roh: Any) -> str:
@@ -315,12 +321,15 @@ def konten(server: Server, *, grenze: int = GRENZE) -> list[dict[str, Any]]:
     raus = []
     for kennung, eintrag in nach_kennung.items():
         ist_stadt = kennung.strip().lower() in staedte
+        ist_treuhand = kennung.strip().lower() == TREUHAND_KENNUNG
         raus.append({
             **eintrag,
             # Eine Stadtkasse wird BENANNT und nicht mit einem Kuerzel beschriftet: Sonst
             # steht sie als Spieler in der Liste, den niemand kennt.
-            "name": ("Stadtkasse" if ist_stadt else beschriftung(kennung, bekannt)),
+            "name": (TREUHAND_NAME if ist_treuhand else "Stadtkasse" if ist_stadt
+                     else beschriftung(kennung, bekannt)),
             "ist_stadtkasse": ist_stadt,
+            "ist_treuhand": ist_treuhand,
         })
     # Nach dem Markstand, absteigend - und bei Gleichstand nach der Kennung, damit die
     # Reihenfolge zwischen zwei Aufrufen dieselbe ist. None zaehlt als kleinster Wert.
@@ -386,7 +395,15 @@ def zusammenfassung(server: Server) -> dict[str, Any]:
         grenze=50)
     konten_zahl = fdb.frage(server, "SELECT COUNT(*) AS zahl FROM kassen", grenze=1)
     gold_zahl = fdb.frage(server, "SELECT COUNT(*) AS zahl FROM goldkassen", grenze=1)
-    summe = fdb.frage(server, "SELECT SUM(mark) AS summe FROM kassen", grenze=1)
+    # Das Treuhandkonto (hinterlegte Belohnungen des Auftragsbretts) ist KEIN Spielergeld:
+    # Der Bericht des Plugins nimmt es aus der Geldmenge, und diese Summe tut es auch. Sie
+    # steht getrennt als "mark_treuhand". Die Kennung geht als Parameter, nicht in den Text.
+    summe = fdb.frage(
+        server,
+        "SELECT SUM(CASE WHEN LOWER(spieler) = :treuhand THEN 0 ELSE mark END) AS summe,"
+        " SUM(CASE WHEN LOWER(spieler) = :treuhand THEN mark ELSE 0 END) AS treuhand"
+        " FROM kassen",
+        {"treuhand": TREUHAND_KENNUNG}, grenze=1)
 
     return {
         "nach_art": [{"art": art_wort(z.get("art")), "zahl": z.get("zahl")}
@@ -396,5 +413,296 @@ def zusammenfassung(server: Server) -> dict[str, Any]:
         # SUM ueber eine leere Tabelle gibt NULL, nicht 0 - und None in einer Vorlage
         # schreibt "None" in die Seite.
         "mark_gesamt": ((summe[0].get("summe") if summe else None) or 0),
+        # Davon getrennt: was im Treuhandkonto liegt (nicht in mark_gesamt enthalten).
+        "mark_treuhand": ((summe[0].get("treuhand") if summe else None) or 0),
         "wochenbericht": _wochenbericht(server),
     }
+
+
+# Die Zustaende eines Bundesprojekts - die Schluessel sind die von Bundesprojekt.java.
+# Ein neuer Zustand des Plugins erscheint mit dem Rohwert, nie stumm.
+PROJEKT_ZUSTAENDE = {
+    "offen": "offen (nimmt Spenden)",
+    "erreicht": "Ziel erreicht (nimmt weiter Spenden)",
+    "gebaut": "gebaut",
+    "geschlossen": "abgebrochen (alles zurueckgezahlt)",
+}
+
+# So viele der groessten Spender je Projekt zeigt die Datenseite.
+PROJEKT_SPENDER = 10
+
+
+def bundesprojekte(server: Server, *, grenze: int = GRENZE) -> list[dict[str, Any]]:
+    """Alle Bundesprojekte mit Stand, Prozent, Spenderzahl und den groessten Spendern.
+
+    NUR SELECT. ``stand`` kann ueber ``ziel`` liegen (Spenden sind nach oben offen); der
+    Prozentwert ist dann ueber hundert, und das ist richtig so. Bei einem abgebrochenen
+    Projekt (``erstattet``) steht die Summe der Spender als zurueckgezahlt da: Die Zeilen
+    bleiben im Plugin stehen, das Geld ist aber wieder bei den Spielern.
+    """
+    projekte = fdb.frage(
+        server,
+        "SELECT id, schluessel, name, beschreibung, ziel, stand, zustand, erstattet, "
+        "eroeffnet_am, erreicht_am, beendet_am FROM bundesprojekte "
+        "ORDER BY eroeffnet_am DESC, id DESC", grenze=grenze)
+    zahlen = {z.get("projekt_id"): int(z.get("zahl") or 0) for z in fdb.frage(
+        server,
+        "SELECT projekt_id, COUNT(*) AS zahl FROM bundesprojekt_spenden GROUP BY projekt_id",
+        grenze=grenze)}
+    bekannt = namen(server) if projekte else {}
+    raus = []
+    for p in projekte:
+        stand, ziel = int(p.get("stand") or 0), int(p.get("ziel") or 0)
+        spender = fdb.frage(
+            server,
+            "SELECT spieler, summe, anzahl, zuletzt_am FROM bundesprojekt_spenden "
+            "WHERE projekt_id = :projekt ORDER BY summe DESC, zuletzt_am ASC, spieler",
+            {"projekt": p.get("id")}, grenze=PROJEKT_SPENDER)
+        zustand = str(p.get("zustand") or "")
+        raus.append({
+            **p,
+            "zustand_wort": PROJEKT_ZUSTAENDE.get(zustand) or "(" + zustand + ")",
+            "prozent": (stand * 100 // ziel) if ziel > 0 else None,
+            "spender_zahl": zahlen.get(p.get("id"), 0),
+            "erstattet": bool(p.get("erstattet")),
+            "spender": [{"kennung": str(s.get("spieler") or ""),
+                         "name": beschriftung(s.get("spieler"), bekannt),
+                         "summe": s.get("summe"), "anzahl": s.get("anzahl"),
+                         "zuletzt_am": s.get("zuletzt_am")} for s in spender],
+        })
+    return raus
+
+
+# Die Buchungsgruende des Schmieds - die Schluessel sind die von Buchungsgrund.java.
+SCHMIED_GRUENDE = ("schmied_reparatur", "schmied_zaehler", "schmied_muster", "schmied_zier",
+                   "schmied_gravur", "werkzeug_kauf", "werkzeug_ersatz")
+SCHMIED_TAGE = 7
+# Die Buchungsgruende der Hausmiete (Buchungsgrund.java) - die Einnahmen der Seite.
+HAUS_GRUENDE = ("haus_miete", "haus_kaution", "haus_kaution_zurueck")
+BANKFACH_TAGE = 30
+WERBUNG_TAGE = 7
+# So viele Restschuldner zeigt die Seite - wie die Spenderlisten der Bundesprojekte.
+SCHULDNER_ZAHL = 10
+
+
+# Stufe -> Name: Rueckfall, wenn die sprache.yml des Servers keinen kennt (die Namen stehen
+# dort unter beruf.stufe.name - Spielwerte gehoeren in die Datei, nicht in den Code).
+BERUFSSTUFEN_NAMEN = {1: "Geselle", 2: "Meister", 3: "Altmeister"}
+
+
+def berufsstufen_namen(server: Server) -> dict[int, str]:
+    """Die Stufennamen des Servers aus plugins/Freimarken/sprache.yml (beruf.stufe.name);
+    je fehlender Nummer gilt der Rueckfall BERUFSSTUFEN_NAMEN."""
+    namen = dict(BERUFSSTUFEN_NAMEN)
+    try:
+        import yaml
+
+        pfad = Path(str(server.base_path or "")) / "plugins" / "Freimarken" / "sprache.yml"
+        gelesen = yaml.safe_load(pfad.read_text(encoding="utf-8", errors="replace")) or {}
+        for nr, wort in (((gelesen.get("beruf") or {}).get("stufe") or {}).get("name") or {}).items():
+            if str(wort or "").strip():
+                namen[int(nr)] = str(wort).strip()
+    except Exception:  # noqa: BLE001 - fehlende oder kaputte Datei: der Rueckfall genuegt
+        pass
+    return namen
+
+
+def haus_stufen(server: Server) -> dict[str, str]:
+    """Haus -> Stufe aus plugins/Freimarken/config.yml (hausmiete.haeuser.<haus>.stufe).
+
+    Die Tabelle ``hausmiete`` kennt die Stufe nicht, nur die Miete des Vertrags; die Stufe
+    steht in der Datei. Fehlt sie oder ist sie kaputt, ist die Karte leer."""
+    try:
+        import yaml
+
+        pfad = Path(str(server.base_path or "")) / "plugins" / "Freimarken" / "config.yml"
+        gelesen = yaml.safe_load(pfad.read_text(encoding="utf-8", errors="replace")) or {}
+        haeuser = (gelesen.get("hausmiete") or {}).get("haeuser") or {}
+        return {str(k): str((v or {}).get("stufe") or "") for k, v in haeuser.items()
+                if isinstance(v, dict)}
+    except Exception:  # noqa: BLE001 - fehlende oder kaputte Datei: die Stufe bleibt unbekannt
+        return {}
+
+
+def _utc_vor(tage: int) -> Any:
+    """Die Grenze als naive UTC-Zeit - so liegen die Zeitspalten des Plugins in der Datenbank."""
+    from datetime import datetime, timezone
+    return (datetime.now(timezone.utc) - timedelta(days=tage)).replace(tzinfo=None)
+
+
+def dienste(server: Server) -> dict[str, Any]:
+    """Bankfaecher, Schmied und Verzierungen auf einer Seite - NUR SELECT.
+
+    Jeder Block liest fuer sich: Faellt einer aus (aelteres Plugin ohne die Tabelle), steht
+    er als ``None`` da und die uebrigen bleiben. Fallen ALLE aus, ist die Datenbank selbst
+    das Problem, und der Fehler geht weiter nach oben - die Seite sagt dann, warum.
+    Summen tragen keine Namen; nur die Restschuldner stehen einzeln da (wie die Spender
+    der Bundesprojekte).
+    """
+    ergebnis: dict[str, Any] = {}
+    letzter: fdb.FreimarkenDbFehler | None = None
+
+    def block(schluessel: str, lesen) -> None:
+        nonlocal letzter
+        try:
+            ergebnis[schluessel] = lesen()
+        except fdb.FreimarkenDbFehler as problem:
+            letzter = problem
+            ergebnis[schluessel] = None
+
+    def faecher() -> dict[str, Any]:
+        je_groesse = fdb.frage(
+            server,
+            "SELECT groesse, COUNT(*) AS anzahl, "
+            "SUM(CASE WHEN ausfaelle > 0 THEN 1 ELSE 0 END) AS gesperrt "
+            "FROM bankfaecher WHERE geraeumt_am IS NULL GROUP BY groesse ORDER BY groesse",
+            grenze=50)
+        geraeumt = fdb.frage(
+            server,
+            "SELECT COUNT(*) AS zahl FROM bankfaecher WHERE geraeumt_am IS NOT NULL "
+            "AND geraeumt_am >= :ab", {"ab": _utc_vor(BANKFACH_TAGE)}, grenze=1)
+        schuld = fdb.frage(
+            server, "SELECT COUNT(*) AS zahl, SUM(betrag) AS summe FROM bankfach_schuld",
+            grenze=1)
+        zeilen = [{"groesse": str(z.get("groesse") or ""), "anzahl": int(z.get("anzahl") or 0),
+                   "gesperrt": int(z.get("gesperrt") or 0)} for z in je_groesse]
+        s = schuld[0] if schuld else {}
+        return {
+            "je_groesse": zeilen,
+            "gesamt": sum(z["anzahl"] for z in zeilen),
+            "gesperrt": sum(z["gesperrt"] for z in zeilen),
+            "geraeumt": int((geraeumt[0].get("zahl") if geraeumt else 0) or 0),
+            "tage": BANKFACH_TAGE,
+            "schuld_zahl": int(s.get("zahl") or 0),
+            "schuld_summe": int(s.get("summe") or 0),
+        }
+
+    def schuldner() -> list[dict[str, Any]]:
+        zeilen = fdb.frage(
+            server, "SELECT spieler, betrag FROM bankfach_schuld "
+            "ORDER BY betrag DESC, spieler", grenze=SCHULDNER_ZAHL)
+        bekannt = namen(server) if zeilen else {}
+        return [{"kennung": str(z.get("spieler") or ""),
+                 "name": beschriftung(z.get("spieler"), bekannt),
+                 "betrag": int(z.get("betrag") or 0)} for z in zeilen]
+
+    def schmied() -> list[dict[str, Any]]:
+        marken = ", ".join(":g" + str(i) for i in range(len(SCHMIED_GRUENDE)))
+        werte: dict[str, Any] = {"g" + str(i): g for i, g in enumerate(SCHMIED_GRUENDE)}
+        werte["ab"] = _utc_vor(SCHMIED_TAGE)
+        gelesen = {z.get("grund"): z for z in fdb.frage(
+            server,
+            "SELECT grund, COUNT(*) AS anzahl, SUM(ABS(betrag)) AS summe FROM buchungen "
+            "WHERE grund IN (" + marken + ") AND zeitpunkt >= :ab GROUP BY grund",
+            werte, grenze=20)}
+        # Jeder Grund steht da, auch mit 0 - eine fehlende Zeile saehe wie ein Lesefehler aus.
+        return [{"grund": g, "anzahl": int((gelesen.get(g) or {}).get("anzahl") or 0),
+                 "summe": int((gelesen.get(g) or {}).get("summe") or 0)}
+                for g in SCHMIED_GRUENDE]
+
+    def verzierungen() -> list[dict[str, Any]]:
+        return [{"muster": str(z.get("muster") or ""), "anzahl": int(z.get("anzahl") or 0)}
+                for z in fdb.frage(
+                    server,
+                    "SELECT muster, COUNT(*) AS anzahl FROM verzierung_frei "
+                    "GROUP BY muster ORDER BY anzahl DESC, muster", grenze=100)]
+
+    def werbung() -> dict[str, Any]:
+        laufend = {str(z.get("art")): int(z.get("anzahl") or 0) for z in fdb.frage(
+            server,
+            "SELECT art, COUNT(*) AS anzahl FROM werbung "
+            "WHERE entfernt IS NULL AND bis > :jetzt GROUP BY art",
+            {"jetzt": _utc_vor(0)}, grenze=10)}
+        einnahmen = fdb.frage(
+            server,
+            "SELECT COUNT(*) AS anzahl, SUM(ABS(betrag)) AS summe FROM buchungen "
+            "WHERE grund = :g AND zeitpunkt >= :ab",
+            {"g": "werbung", "ab": _utc_vor(WERBUNG_TAGE)}, grenze=1)
+        e = einnahmen[0] if einnahmen else {}
+        return {"markt": laufend.get("markt", 0), "aushang": laufend.get("aushang", 0),
+                "anzahl": int(e.get("anzahl") or 0), "summe": int(e.get("summe") or 0),
+                "tage": WERBUNG_TAGE}
+
+    def berufsstufen() -> dict[str, Any]:
+        je_stufe = {int(z.get("stufe") or 0): int(z.get("anzahl") or 0) for z in fdb.frage(
+            server, "SELECT stufe, COUNT(*) AS anzahl FROM berufsstufen "
+            "WHERE stufe > 0 GROUP BY stufe", grenze=20)}
+        einnahmen = fdb.frage(
+            server,
+            "SELECT COUNT(*) AS anzahl, SUM(ABS(betrag)) AS summe FROM buchungen "
+            "WHERE grund = :g AND zeitpunkt >= :ab",
+            {"g": "berufsstufe", "ab": _utc_vor(SCHMIED_TAGE)}, grenze=1)
+        e = einnahmen[0] if einnahmen else {}
+        # Stufe 1-3 stehen immer da (auch mit 0); eine weitere Stufe aus den Werten kaeme mit.
+        namen = berufsstufen_namen(server)
+        stufen = sorted(set(namen) | set(je_stufe))
+        return {"je_stufe": [{"stufe": s, "name": namen.get(s, "Stufe " + str(s)),
+                              "anzahl": je_stufe.get(s, 0)} for s in stufen],
+                "anzahl": int(e.get("anzahl") or 0), "summe": int(e.get("summe") or 0),
+                "tage": SCHMIED_TAGE}
+
+    def werkzeuge() -> dict[str, Any]:
+        je_art = [{"art": str(z.get("art") or ""), "anzahl": int(z.get("anzahl") or 0)}
+                  for z in fdb.frage(
+                      server, "SELECT art, COUNT(*) AS anzahl FROM werkzeuge "
+                      "GROUP BY art ORDER BY art", grenze=50)]
+        gelesen = {z.get("grund"): z for z in fdb.frage(
+            server,
+            "SELECT grund, COUNT(*) AS anzahl, SUM(ABS(betrag)) AS summe FROM buchungen "
+            "WHERE grund IN (:k, :e) AND zeitpunkt >= :ab GROUP BY grund",
+            {"k": "werkzeug_kauf", "e": "werkzeug_ersatz", "ab": _utc_vor(SCHMIED_TAGE)},
+            grenze=5)}
+        return {"je_art": je_art, "gesamt": sum(z["anzahl"] for z in je_art),
+                "einnahmen": [{"grund": g, "anzahl": int((gelesen.get(g) or {}).get("anzahl") or 0),
+                               "summe": int((gelesen.get(g) or {}).get("summe") or 0)}
+                              for g in ("werkzeug_kauf", "werkzeug_ersatz")],
+                "tage": SCHMIED_TAGE}
+
+    def haeuser() -> dict[str, Any]:
+        vertraege = fdb.frage(
+            server, "SELECT haus, gesperrt, gekuendigt FROM hausmiete ORDER BY haus",
+            grenze=500)
+        schuld = fdb.frage(
+            server, "SELECT COUNT(*) AS zahl, SUM(betrag) AS summe FROM haus_schuld", grenze=1)
+        marken = ", ".join(":g" + str(i) for i in range(len(HAUS_GRUENDE)))
+        werte: dict[str, Any] = {"g" + str(i): g for i, g in enumerate(HAUS_GRUENDE)}
+        werte["ab"] = _utc_vor(SCHMIED_TAGE)
+        gelesen = {z.get("grund"): z for z in fdb.frage(
+            server,
+            "SELECT grund, COUNT(*) AS anzahl, SUM(ABS(betrag)) AS summe FROM buchungen "
+            "WHERE grund IN (" + marken + ") AND zeitpunkt >= :ab GROUP BY grund",
+            werte, grenze=10)}
+        stufen = haus_stufen(server)
+        je_stufe: dict[str, dict[str, int]] = {}
+        for v in vertraege:
+            z = je_stufe.setdefault(stufen.get(str(v.get("haus"))) or "", {"vermietet": 0,
+                                                                          "gesperrt": 0,
+                                                                          "gekuendigt": 0})
+            z["vermietet"] += 1
+            z["gesperrt"] += 1 if v.get("gesperrt") else 0
+            z["gekuendigt"] += 1 if v.get("gekuendigt") else 0
+        s = schuld[0] if schuld else {}
+        return {
+            "je_stufe": [{"stufe": k, **je_stufe[k]} for k in sorted(je_stufe)],
+            "vermietet": len(vertraege),
+            "gesamt": len(stufen),
+            "schuld_zahl": int(s.get("zahl") or 0),
+            "schuld_summe": int(s.get("summe") or 0),
+            "einnahmen": [{"grund": g, "anzahl": int((gelesen.get(g) or {}).get("anzahl") or 0),
+                           "summe": int((gelesen.get(g) or {}).get("summe") or 0)}
+                          for g in HAUS_GRUENDE],
+            "tage": SCHMIED_TAGE,
+        }
+
+    block("faecher", faecher)
+    block("schuldner", schuldner)
+    block("schmied", schmied)
+    block("verzierungen", verzierungen)
+    block("werbung", werbung)
+    block("berufsstufen", berufsstufen)
+    block("werkzeuge", werkzeuge)
+    block("haeuser", haeuser)
+    if letzter is not None and all(ergebnis[k] is None for k in ergebnis):
+        raise letzter
+    ergebnis["schmied_tage"] = SCHMIED_TAGE
+    return ergebnis

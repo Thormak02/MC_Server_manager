@@ -68,6 +68,20 @@ final class Mietwache implements Listener {
         // Zeile nur fuer Mieter traefe jeden ausser den Betroffenen.
         sende(spieler, Miettext.fachstandZeilen(sprache,
                 abholbuch.stand(spieler.getUniqueId())));
+        // Der Bereich des Kaemmerers [B14, F14 Befund 2]: Bankfach-Inhalt und Hausrat aus dem
+        // Rueckbau. Die EINE Zeile, die beim Beitritt den Ort nennt - die Ereignissaetze
+        // (Bankfach geraeumt, Haus zurueckgebaut) nennen ihn darum nicht noch einmal.
+        sende(spieler, kaemmererZeilen(sprache,
+                abholbuch.stand(spieler.getUniqueId(), Abholbuch.BANKFACH)));
+    }
+
+    /** Die Kaemmerer-Zeile beim Beitritt [B14] - keine, wenn dort nichts wartet. */
+    static List<Component> kaemmererZeilen(Sprache sprache, int stapel) {
+        if (stapel < 1) {
+            return List.of();
+        }
+        return List.of(sprache.eineZeile(MarkSatz.BANKFACH_KAEMMERER_BEITRITT,
+                Einsatz.keine()));
     }
 
     /**

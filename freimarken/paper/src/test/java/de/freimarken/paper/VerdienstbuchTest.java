@@ -403,6 +403,25 @@ class VerdienstbuchTest {
     }
 
     @Test
+    @DisplayName("stundeVoll [Saubere Beute]: genau an der Grenze, je Taetigkeit, nach einer Stunde leer, legt nichts an")
+    void stundeVollLiestNur() {
+        var buch = new Verdienstbuch(kasse, stand(werte(
+                Verdienstwerte.VORGABE_TAGESDECKEL)
+                .mitStundenmenge(Taetigkeit.ABBAUEN, 2)), uhr, protokoll);
+        assertFalse(buch.stundeVoll(ANNA, Taetigkeit.ABBAUEN), "nie gearbeitet");
+        buch.verdiene(ANNA, BERGMANN, Taetigkeit.ABBAUEN, ERZ, FESTLAND);
+        assertFalse(buch.stundeVoll(ANNA, Taetigkeit.ABBAUEN), "eins von zwei");
+        buch.verdiene(ANNA, BERGMANN, Taetigkeit.ABBAUEN, ERZ, FESTLAND);
+        assertTrue(buch.stundeVoll(ANNA, Taetigkeit.ABBAUEN), "zwei von zwei: voll");
+        assertFalse(buch.stundeVoll(ANNA, Taetigkeit.SETZEN), "je Taetigkeit");
+        assertEquals(0L, buch.verdiene(ANNA, BERGMANN, Taetigkeit.ABBAUEN, ERZ, FESTLAND),
+                "dieselbe Grenze, an der das Zahlen endet");
+        uhr.weiter(Verdienstbuch.FENSTER);
+        assertFalse(buch.stundeVoll(ANNA, Taetigkeit.ABBAUEN), "neue Stunde");
+        assertTrue(buch.verdiene(ANNA, BERGMANN, Taetigkeit.ABBAUEN, ERZ, FESTLAND) > 0L);
+    }
+
+    @Test
     @DisplayName("Die Grenze gilt in JEDER neuen Stunde wieder - und zwar ab eins")
     void grenzeGiltJedeStundeNeu() {
         // Wer eine Stunde lang gegen die Grenze haut, hat in der naechsten wieder genau

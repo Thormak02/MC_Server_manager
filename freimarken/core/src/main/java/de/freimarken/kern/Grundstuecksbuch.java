@@ -38,6 +38,11 @@ public final class Grundstuecksbuch {
         UEBERSCHNEIDUNG,
         /** Mehr Zellen, als die Einstellung je Grundstueck erlaubt. */
         ZU_GROSS,
+        /**
+         * Die Flaeche liegt (teils) ausserhalb der nutzbaren Flaeche der Ausbaustufe
+         * [07.12.2026, C1] - beim Zuschneiden und beim Anbieten durch den Stadtbesitzer.
+         */
+        AUSSERHALB_AUSBAU,
         /** Hier liegt kein Grundstueck - beim Aufloesen. */
         KEIN_GRUNDSTUECK,
         /** Es gehoert einem anderen - beim Aufloesen. */
@@ -59,6 +64,12 @@ public final class Grundstuecksbuch {
         EIGENES_GRUNDSTUECK,
         /** Das Guthaben reicht nicht fuer den Angebotspreis. */
         ZU_WENIG_MARK,
+        /** Der Kaeufer hat Grundsteuerschuld - Neukaufsperre [06.12.2026, Nutzer B1]. */
+        STEUERSCHULD,
+        /** Die Stadt des Anbieters hat Grundsteuerschuld - ihr Besitzer bietet nichts an. */
+        STADT_STEUERSCHULD,
+        /** Kauf eines Angebots des Stadtbesitzers, waehrend die Stadt Steuerschuld hat. */
+        STADT_GESPERRT,
         /** Ein negativer Preis ist keiner. */
         PREIS_UNGUELTIG,
         /** Die Ablage hat gestoert. Nichts ist geschehen. */
@@ -78,9 +89,18 @@ public final class Grundstuecksbuch {
      *                    lesen, wie weit er darueber ist
      * @param fehler      was beim Kauf warf - nur bei {@link Bescheid#GESTOERT} und
      *                    {@link Bescheid#UNGEWISS}; der Befehl protokolliert es
+     * @param prozent     der WIRKSAME Gebuehrsatz der Stadt - bei {@link Bescheid#GEKAUFT}
+     *                    der angewandte, bei {@link Bescheid#ANGEBOTEN} der jetzt geltende;
+     *                    sonst 0. So nennt die Meldung den Satz, mit dem gebucht wurde
      */
     public record Entscheid(Bescheid bescheid, Optional<Grundstueck> grundstueck,
-                            int zellen, long preis, long gebuehr, Optional<Throwable> fehler) {
+                            int zellen, long preis, long gebuehr, Optional<Throwable> fehler,
+                            int prozent) {
+
+        public Entscheid(Bescheid bescheid, Optional<Grundstueck> grundstueck, int zellen,
+                         long preis, long gebuehr, Optional<Throwable> fehler) {
+            this(bescheid, grundstueck, zellen, preis, gebuehr, fehler, 0);
+        }
 
         public Entscheid(Bescheid bescheid, Optional<Grundstueck> grundstueck, int zellen,
                          long preis, long gebuehr) {
@@ -165,6 +185,25 @@ public final class Grundstuecksbuch {
 
     private final Zug zug;
 
+    /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt, siehe {@link Steuersperre}. */
+    private Steuersperre steuersperre = Steuersperre.NIE;
+
+    /**
+     * Die echte Neukaufsperre hereingeben - einmal beim Start, nach dem Muster von
+     * {@code Freistadtbuch.gibGrundstuecke}. Bis dahin ist nie gesperrt.
+     */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
+
+    /** Die Ausbaustufen [07.12.2026, C1] - bis dahin ist das ganze Feld nutzbar. */
+    private Stadtausbau ausbau;
+
+    /** Die Ausbaustufen hereingeben - einmal beim Start, wie die Steuersperre. */
+    public void gibAusbau(Stadtausbau stand) {
+        this.ausbau = stand;
+    }
+
     /**
      * @param grenze     die Weltgrenze der Stadtfelder - aus ihr kommt auch der Plan
      * @param lager      wo die STAEDTE liegen; daraus folgt, wem ein Feld gehoert
@@ -210,6 +249,15 @@ public final class Grundstuecksbuch {
     /** Was der Staat von einem Verkauf nimmt - beim GEBRAUCH gefragt, nicht kopiert. */
     public int verkaufsgebuehrProzent() {
         return wirtschaft.werte().freistaedte().verkaufsgebuehrProzent();
+    }
+
+    /**
+     * Der WIRKSAME Gebuehrsatz in dieser Stadt: der Grundwert, oder was der Besitzer bis zur
+     * Hoechstgebuehr seiner Stufe gesetzt hat [Nutzer 07.12.2026].
+     */
+    public int gebuehrProzent(Parzelle stadt) {
+        int grundwert = verkaufsgebuehrProzent();
+        return ausbau == null ? grundwert : ausbau.gebuehrProzent(stadt, grundwert);
     }
 
     /**
@@ -267,6 +315,10 @@ public final class Grundstuecksbuch {
             }
             if (!stadt.get().gehoert(spieler)) {
                 return Entscheid.nein(Bescheid.NICHT_DEINE_STADT, flaeche.zellen());
+            }
+            // Erst hier ist die Stadt bekannt - und mit ihr die Ausbaustufe.
+            if (ausbau != null && !ausbau.nutzbar(stadt.get(), flaeche)) {
+                return Entscheid.nein(Bescheid.AUSSERHALB_AUSBAU, flaeche.zellen());
             }
             vorhandene = ablage.inStadt(stadt.get().id());
         } catch (RuntimeException fehler) {
@@ -366,10 +418,43 @@ public final class Grundstuecksbuch {
             return Entscheid.nein(Bescheid.NICHT_DEIN_GRUNDSTUECK,
                     eines.flaeche().zellen());
         }
+        // Der Verkauf durch den STADTBESITZER ist gesperrt, solange die Stadt Steuerschuld
+        // hat. Zuruecknehmen bleibt frei, ebenso der Weiterverkauf durch einen Buerger.
+        if (angebotspreis != null) {
+            try {
+                Optional<Parzelle> stadt = lager.finde(welt, plan.feldNummer(blockX),
+                        plan.feldNummer(blockZ));
+                if (stadt.isPresent() && stadt.get().gehoert(spieler)
+                        && steuersperre.stadtGesperrt(stadt.get())) {
+                    return Entscheid.nein(Bescheid.STADT_STEUERSCHULD,
+                            eines.flaeche().zellen());
+                }
+                // Der Stadtbesitzer verkauft nur aus der NUTZBAREN Flaeche [C1]. Ein
+                // Buerger, der ein altes Grundstueck im Aussenring gekauft hat, darf es
+                // weiterverkaufen - er hat dafuer bezahlt.
+                if (besitzerAusserhalbAusbau(stadt, eines)) {
+                    return Entscheid.nein(Bescheid.AUSSERHALB_AUSBAU,
+                            eines.flaeche().zellen());
+                }
+            } catch (RuntimeException fehler) {
+                return Entscheid.nein(Bescheid.GESTOERT, eines.flaeche().zellen());
+            }
+        }
         try {
             ablage.anbieten(eines.id(), angebotspreis);
         } catch (RuntimeException fehler) {
             return Entscheid.nein(Bescheid.GESTOERT, eines.flaeche().zellen());
+        }
+        // Der Satz fuer die Angebotszeile - Zierde, eine Stoerung kostet nur die Zeile.
+        int prozent = 0;
+        if (angebotspreis != null) {
+            try {
+                Optional<Parzelle> stadt = lager.finde(welt, plan.feldNummer(blockX),
+                        plan.feldNummer(blockZ));
+                prozent = stadt.map(this::gebuehrProzent).orElse(0);
+            } catch (RuntimeException fehler) {
+                prozent = 0;
+            }
         }
         // Das Grundstueck NACH der Schreibung und nicht davor: Der Entscheid sagt
         // zu, das neue zu tragen (siehe dort), und die Naht unterscheidet an ihm,
@@ -378,7 +463,7 @@ public final class Grundstuecksbuch {
         return new Entscheid(Bescheid.ANGEBOTEN,
                 Optional.of(eines.mitAngebot(angebotspreis)),
                 eines.flaeche().zellen(),
-                angebotspreis == null ? 0L : angebotspreis, 0L);
+                angebotspreis == null ? 0L : angebotspreis, 0L, Optional.empty(), prozent);
     }
 
     /**
@@ -413,6 +498,24 @@ public final class Grundstuecksbuch {
         if (eines.gehoert(kaeufer)) {
             return Entscheid.nein(Bescheid.EIGENES_GRUNDSTUECK, zellen);
         }
+        // Derselbe Riegel wie beim Anbieten: Ein Angebot des Stadtbesitzers, das vor dem
+        // Ausbau oder vor einer kleineren Kante gestellt wurde, ist nicht mehr kaufbar.
+        if (besitzerAusserhalbAusbau(stadt, eines)) {
+            return Entscheid.nein(Bescheid.AUSSERHALB_AUSBAU, zellen);
+        }
+        try {
+            if (steuersperre.gesperrt(kaeufer)) {
+                return Entscheid.nein(Bescheid.STEUERSCHULD, zellen);
+            }
+            // Die Verkaufssperre der Stadt gilt auch fuer ALTE Angebote ihres Besitzers
+            // [08.12.2026, Gesamtgutachten] - sonst liefe der Verkauf an ihr vorbei.
+            if (stadt.isPresent() && stadt.get().gehoert(eines.eigentuemer())
+                    && steuersperre.stadtGesperrt(stadt.get())) {
+                return Entscheid.nein(Bescheid.STADT_GESPERRT, zellen);
+            }
+        } catch (RuntimeException | LinkageError fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, zellen, 0L, fehler);
+        }
         long preis = eines.angebotspreis();
         try {
             return zug.fuehreAus(() -> kaufeImZug(stadt.get(), eines, kaeufer));
@@ -434,10 +537,11 @@ public final class Grundstuecksbuch {
         Grundstueck neu = ablage.eigentuemerSetzen(eines.id(), kaeufer, preis);
         kasse.eroeffne(verkaeufer);
         kasse.gutschreiben(verkaeufer, preis, Buchungsgrund.GRUNDSTUECK_VERKAUFT);
-        // Gefragt wird die GERECHNETE Gebuehr: Bei 5 Prozent auf 19 Mark ist sie 0, und eine
+        // Gefragt wird die GERECHNETE Gebuehr: Bei 0 Prozent oder 0 Mark ist sie 0, und eine
         // Zeile ueber 0 Mark waere eine ohne Geldbewegung.
-        long gebuehr = Shopregel.gebuehrAuf(preis,
-                wirtschaft.werte().freistaedte().verkaufsgebuehrProzent());
+        // Der Satz der Stadt - vom Besitzer gesetzt, in Grundwert bis Hoechstgebuehr.
+        int prozent = gebuehrProzent(stadt);
+        long gebuehr = Shopregel.gebuehrAuf(preis, prozent);
         if (gebuehr > 0L) {
             if (!kasse.abbuchen(verkaeufer, gebuehr, Buchungsgrund.GRUNDSTUECK_GEBUEHR)) {
                 throw new IllegalStateException("Die Gebuehr ist nicht gedeckt, obwohl der"
@@ -445,7 +549,20 @@ public final class Grundstuecksbuch {
             }
             stadtkasse.einzahlen(stadt, gebuehr, Buchungsgrund.STADTKASSE_GEBUEHR);
         }
-        return new Entscheid(Bescheid.GEKAUFT, Optional.of(neu), zellen, preis, gebuehr);
+        return new Entscheid(Bescheid.GEKAUFT, Optional.of(neu), zellen, preis, gebuehr,
+                Optional.empty(), prozent);
+    }
+
+    /**
+     * Die EINE Regel [C1] fuer Anbieten und Kaufen: Verkauft der STADTBESITZER ein
+     * Grundstueck, das nicht ganz in der nutzbaren Flaeche liegt? Ein Buerger, der ein
+     * altes Grundstueck im Aussenring gekauft hat, darf es weiterverkaufen - er hat dafuer
+     * bezahlt.
+     */
+    private boolean besitzerAusserhalbAusbau(Optional<Parzelle> stadt, Grundstueck eines) {
+        return ausbau != null && stadt.isPresent()
+                && stadt.get().gehoert(eines.eigentuemer())
+                && !ausbau.nutzbar(stadt.get(), eines.flaeche());
     }
 
     /** Die Grundstuecke dieser Welt, die zum Verkauf stehen. */

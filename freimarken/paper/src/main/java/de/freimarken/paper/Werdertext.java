@@ -65,8 +65,10 @@ final class Werdertext {
         zeilen.addAll(sprache.bau(WerderSatz.KOPF, inseln.size(),
                 Einsatz.von("anzahl", inseln.size())));
         for (Parzelle insel : inseln) {
-            zeilen.add(sprache.eineZeile(WerderSatz.ZEILE,
-                    Einsatz.von("feld", feld(insel))));
+            zeilen.add(insel.name() == null
+                    ? sprache.eineZeile(WerderSatz.ZEILE, Einsatz.von("feld", feld(insel)))
+                    : sprache.eineZeile(WerderSatz.ZEILE_BENANNT, Einsatz.von("feld",
+                            feld(insel)).mit("name", insel.name())));
         }
         return List.copyOf(zeilen);
     }
@@ -111,12 +113,15 @@ final class Werdertext {
         }
         Parzelle da = insel.get();
         if (da.gehoert(wer)) {
-            return sprache.bau(WerderSatz.HIER_EIGENE, 1L,
-                    Einsatz.von("feld", feld(da)));
+            return da.name() == null
+                    ? sprache.bau(WerderSatz.HIER_EIGENE, 1L, Einsatz.von("feld", feld(da)))
+                    : sprache.bau(WerderSatz.HIER_EIGENE_BENANNT, 1L,
+                            Einsatz.von("feld", feld(da)).mit("name", da.name()));
         }
-        return sprache.bau(WerderSatz.HIER_FREMD, 1L,
-                Einsatz.von("feld", feld(da))
-                        .mit("besitzer", namen.apply(da.eigentuemer())));
+        Einsatz fremd = Einsatz.von("feld", feld(da))
+                .mit("besitzer", namen.apply(da.eigentuemer()));
+        return da.name() == null ? sprache.bau(WerderSatz.HIER_FREMD, 1L, fremd)
+                : sprache.bau(WerderSatz.HIER_FREMD_BENANNT, 1L, fremd.mit("name", da.name()));
     }
 
     /**
@@ -159,6 +164,8 @@ final class Werdertext {
                     Einsatz.von("preis", sprache.betrag(entscheid.kosten()))
                             .mit("fehlt", sprache.betrag(
                                     entscheid.kosten() - guthaben)));
+            case STEUERSCHULD -> sprache.bau(WerderSatz.ABSAGE_STEUERSCHULD, 1L,
+                    Einsatz.keine());
             case GESTOERT -> sprache.bau(WerderSatz.ABSAGE_GESTOERT, 1L,
                     Einsatz.keine());
         };

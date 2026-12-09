@@ -219,7 +219,7 @@ class MuenzwerteTest {
         // nichts verkauft", waehrend die Kosmetik zu kaufen ist.
         Muenzwerte nurKosmetik = new Muenzwerte(true, List.of());
 
-        assertEquals(19, nurKosmetik.kosmetik().posten().size(), "die Vorbereitung: die"
+        assertEquals(50, nurKosmetik.kosmetik().posten().size(), "die Vorbereitung: die"
                 + " Kosmetik der Vorgabe");
         assertTrue(nurKosmetik.greift(), "die Kosmetik wird verkauft");
         assertFalse(nurKosmetik.mitAn(false).greift(), "aus ist aus - auch mit Kosmetik");

@@ -2437,4 +2437,134 @@ class FreistadtbuchTest {
         assertEquals(List.of("alle " + WELT), gefragt,
                 "EINE Abfrage fuer drei Staedte - keine je Stadt");
     }
+
+    @Test
+    @DisplayName("Grundsteuer: Mit Steuerschuld keine Gruendung - nichts gebucht, keine Stadt")
+    void steuerschuldSperrtDasGruenden() {
+        buch.gibSteuersperre(GesperrteSteuer.spieler(anna));
+
+        Freistadtbuch.Entscheid entscheid = buch.gruende(WELT, anna, "schuldheim", VIELE);
+
+        assertEquals(Freistadtbuch.Bescheid.STEUERSCHULD, entscheid.bescheid());
+        assertEquals(REICH, kasse.guthaben(anna), "nichts abgebucht");
+        assertTrue(buch.staedte(WELT).isEmpty(), "keine Stadt");
+        assertEquals(GEGRUENDET, buch.gruende(WELT, bert, "freiheim", VIELE).bescheid(),
+                "wer keine Schuld hat, gruendet weiter");
+    }
+
+    @Test
+    @DisplayName("Grundsteuer: Stadtschuld sperrt das Abheben, nicht das Einzahlen")
+    void stadtschuldSperrtDasAbheben() {
+        Parzelle stadt = gegruendet();
+        fuelleKasse(stadt, 5_000L);
+        buch.gibSteuersperre(GesperrteSteuer.stadt(stadt));
+
+        Freistadtbuch.Kassenentscheid entscheid = buch.hebeAb(WELT, anna, mitteX(stadt),
+                mitteZ(stadt), 1_000L);
+
+        assertEquals(Freistadtbuch.Kassenbescheid.STEUERSCHULD, entscheid.bescheid());
+        assertEquals(5_000L, stadtkasse.stand(stadt), "nichts abgehoben");
+        fuelleKasse(stadt, 1_000L);
+        assertEquals(6_000L, stadtkasse.stand(stadt), "Einzahlen geht weiter");
+        assertEquals(Freistadtbuch.Kassenbescheid.FREMDE_STADT, buch.hebeAb(WELT, bert,
+                mitteX(stadt), mitteZ(stadt), 1_000L).bescheid(),
+                "ein Fremder erfaehrt nichts von der Schuld");
+    }
+
+    @Test
+    @DisplayName("Grundsteuer: Stadtschuld sperrt den Kauf des Stadtrechts")
+    void stadtschuldSperrtDasStadtrecht() {
+        Parzelle stadt = gegruendet();
+        fuelleKasse(stadt, 50_000L);
+        buch.gibSteuersperre(GesperrteSteuer.stadt(stadt));
+
+        Freistadtbuch.Stadtrechtentscheid entscheid = buch.kaufeStadtrecht(WELT, anna,
+                mitteX(stadt), mitteZ(stadt));
+
+        assertEquals(Freistadtbuch.Stadtrechtbescheid.STEUERSCHULD, entscheid.bescheid());
+        assertEquals(50_000L, stadtkasse.stand(stadt), "nichts abgebucht");
+        assertFalse(buch.hatStadtrecht(stadt), "kein Stadtrecht");
+    }
+
+    @Test
+    @DisplayName("Grundsteuer: Stadtschuld sperrt das Aufgeben - die Kasse geht nicht am"
+            + " Abheberiegel vorbei")
+    void stadtschuldSperrtDasAufgeben() {
+        // Gutachten W1 [07.12.2026]: Aufgeben zahlte Kasse und Erstattung trotz Schuld aus,
+        // und die Schuld blieb auf dem Konto einer Stadt liegen, die es nicht mehr gab.
+        Parzelle stadt = gegruendet();
+        fuelleKasse(stadt, 20_000L);
+        buch.gibSteuersperre(GesperrteSteuer.stadt(stadt));
+        long vorher = kasse.guthaben(anna);
+
+        Freistadtbuch.Endeentscheid entscheid = buch.gibAuf(WELT, anna, mitteX(stadt),
+                mitteZ(stadt));
+
+        assertEquals(Freistadtbuch.Endebescheid.STEUERSCHULD, entscheid.bescheid());
+        assertEquals(stadt.id(), entscheid.stadt().orElseThrow().id());
+        assertTrue(lager.finde(WELT, stadt.x(), stadt.z()).isPresent(),
+                "die Stadt steht noch");
+        assertEquals(20_000L, stadtkasse.stand(stadt), "nichts aus der Kasse");
+        assertEquals(vorher, kasse.guthaben(anna), "keine Erstattung");
+        assertEquals(Freistadtbuch.Endebescheid.FREMDE_STADT, buch.gibAuf(WELT, bert,
+                mitteX(stadt), mitteZ(stadt)).bescheid(),
+                "ein Fremder erfaehrt nichts von der Schuld");
+        // Das Team raeumt weiter - sonst bliebe eine verfallene Stadt mit Schuld fuer
+        // immer stehen.
+        assertEquals(Freistadtbuch.Endebescheid.BEENDET,
+                buch.raeume(WELT, stadt.name()).bescheid());
+    }
+
+    /** Ein echtes Steuerbuch auf denselben Kassen - fuer die Stadtschuld beim Ende. */
+    private SpeicherSteuer steuerMitStadtschuld(Parzelle stadt, long schuld) {
+        SpeicherSteuer ablage = new SpeicherSteuer();
+        ablage.setzeSchuld(stadt.kasse(), schuld, java.time.Instant.EPOCH);
+        buch.gibSteuersperre(new Steuerbuch(ablage, () -> Steuerwerte.VORGABE, kasse,
+                stadtkasse, List::of, p -> 0, new Speicherzug(),
+                () -> java.time.ZoneOffset.UTC, java.time.Clock.systemUTC()));
+        return ablage;
+    }
+
+    @Test
+    @DisplayName("Grundsteuer: Raeumen tilgt die Stadtschuld aus der Kasse, der Rest geht auf"
+            + " den Besitzer")
+    void raeumenUebertraegtStadtschuld() {
+        Parzelle stadt = gegruendet();
+        fuelleKasse(stadt, 2_000L);
+        SpeicherSteuer ablage = steuerMitStadtschuld(stadt, 3_000L);
+        long vorher = kasse.guthaben(anna);
+
+        Freistadtbuch.Endeentscheid ende = buch.raeume(WELT, stadt.name());
+
+        assertEquals(Freistadtbuch.Endebescheid.BEENDET, ende.bescheid());
+        assertEquals(0L, ende.kasse(), "die Kasse ging in die Schuld, nicht an den Besitzer");
+        assertEquals(0L, ablage.schuld(stadt.kasse()), "keine verwaiste Stadtschuld");
+        assertEquals(1_000L, ablage.schuld(anna), "der Rest ist Schuld des Besitzers");
+        assertEquals(vorher + ende.erstattung(), kasse.guthaben(anna));
+        assertEquals(-2_000L, staedtekasse.summeSeit(stadt.kasse(), java.time.Instant.EPOCH,
+                Buchungsgrund.STADTKASSE_GRUNDSTEUER));
+    }
+
+    @Test
+    @DisplayName("Grundsteuer: Verfall tilgt die Stadtschuld aus der Kasse - reicht sie, bleibt"
+            + " der Besitzer schuldfrei")
+    void verfallTilgtStadtschuld() {
+        Parzelle stadt = gegruendet();
+        fuelleKasse(stadt, 5_000L);
+        SpeicherSteuer ablage = steuerMitStadtschuld(stadt, 3_000L);
+
+        assertTrue(buch.lasseVerfallen(stadt).geschrieben());
+
+        assertEquals(0L, ablage.schuld(stadt.kasse()));
+        assertEquals(0L, ablage.schuld(anna));
+        assertEquals(2_000L, stadtkasse.stand(stadt), "die Stadt behaelt den Rest");
+
+        // Reicht die Kasse nicht: Rest auf den Besitzer.
+        Parzelle zweite = buch.gruende(WELT, anna, "zweite", VIELE).stadt().orElseThrow();
+        fuelleKasse(zweite, 500L);
+        SpeicherSteuer zweiteAblage = steuerMitStadtschuld(zweite, 1_200L);
+        assertTrue(buch.lasseVerfallen(zweite).geschrieben());
+        assertEquals(0L, stadtkasse.stand(zweite));
+        assertEquals(700L, zweiteAblage.schuld(anna));
+    }
 }

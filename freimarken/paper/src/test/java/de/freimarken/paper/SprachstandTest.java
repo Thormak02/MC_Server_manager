@@ -56,6 +56,7 @@ class SprachstandTest {
         Set<String> erwartet = new LinkedHashSet<>(List.of(
                 "befehl.beschreibung.freimarken", "befehl.beschreibung.parzelle",
                 "befehl.beschreibung.mark", "befehl.beschreibung.warp",
+                "befehl.beschreibung.zuhause",
                 "befehl.beschreibung.zurueck", "befehl.beschreibung.tpa",
                 "befehl.beschreibung.tpahere", "befehl.beschreibung.tpaccept",
                 "befehl.beschreibung.tpdeny", "befehl.beschreibung.beruf",
@@ -100,7 +101,22 @@ class SprachstandTest {
                 "befehl.beschreibung.rennen",
                 "befehl.beschreibung.jagd",
                 "befehl.beschreibung.rundgang",
-                "befehl.beschreibung.weg"));
+                "befehl.beschreibung.weg",
+                "befehl.beschreibung.steuer",
+                "befehl.beschreibung.spenden",
+                "befehl.beschreibung.bundesprojekt",
+                "befehl.beschreibung.schmied",
+                "befehl.beschreibung.bankfach",
+                "befehl.beschreibung.auftrag",
+                // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                "befehl.beschreibung.haus",
+                // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                "befehl.beschreibung.pferd",
+                "befehl.beschreibung.mitglied",
+                // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+                "befehl.beschreibung.werbung"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachstand.NUR_BEIM_START.forEach(satz -> gefuehrt.add(satz.pfad()));
         // assertEquals auf Groesse UND Inhalt: contains haette auch eine Liste mit einem
@@ -149,7 +165,7 @@ class SprachstandTest {
         // die Zeile - der Betreiber sieht daran, ob seine Aenderung dabei ist. Hier ist
         // die Zahl eine Zusicherung ueber die Zeile und keine Ueberschrift: Sie steht im
         // Text, den er liest.
-        assertTrue(ohne.get(0).contains("38 Saetze"), ohne.get(0));
+        assertTrue(ohne.get(0).contains("49 Saetze"), ohne.get(0));
         // BEIDE LESER [21.11.2026]: Seit es /hilfe gibt, liest ein zweiter Befehl
         // dieselben Saetze aus demselben Buch. Nannte die Zeile nur /help, verbesserte
         // der Betreiber eine Beschreibung, las die Einschraenkung - und tippte dann

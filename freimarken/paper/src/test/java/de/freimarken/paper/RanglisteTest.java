@@ -96,12 +96,12 @@ class RanglisteTest {
                   leiter:
                     reisender:
                       zahlen:
-                        heimatpunkte: 1
+                        wohnungen: 1
                 """);
 
         assertEquals(List.of(), ergebnis.werte().schluessel());
         assertEquals(1, ergebnis.klagen().size(), ergebnis.klagen().toString());
-        assertTrue(ergebnis.klagen().get(0).contains("heimatpunkte"),
+        assertTrue(ergebnis.klagen().get(0).contains("wohnungen"),
                 ergebnis.klagen().get(0));
         assertTrue(ergebnis.klagen().get(0).contains("nichts tut"),
                 ergebnis.klagen().get(0));
@@ -232,8 +232,12 @@ class RanglisteTest {
     private static Map<String, Integer> untergrenzen(int parzellen, int gruppe,
                                                      int inseln, int wolken,
                                                      int freistaedte) {
+        // Heimatpunkte und Warps [07.12.2026] mit der Programmvorgabe - die ist die Zahl
+        // der untersten Stufe, und 31-Probe "Datei gegen Vorgabe" haelt die Datei daran.
         return Map.of("parzellen", parzellen, "gruppe", gruppe, "inseln", inseln,
-                "wolken", wolken, "freistaedte", freistaedte);
+                "wolken", wolken, "freistaedte", freistaedte,
+                "heimatpunkte", de.freimarken.kern.Heimatwerte.VORGABE.heimHoechstens(),
+                "warps", de.freimarken.kern.Heimatwerte.VORGABE.warpHoechstens());
     }
 
     @Test
@@ -313,6 +317,12 @@ class RanglisteTest {
         assertEquals(Freistadtwerte.VORGABE_HOECHSTZAHL,
                 datei.getInt(Freistadtwerte.PFAD_HOECHSTZAHL), "Datei gegen Vorgabe: "
                         + Freistadtwerte.PFAD_HOECHSTZAHL);
+        assertEquals(de.freimarken.kern.Heimatwerte.VORGABE.heimHoechstens(),
+                datei.getInt(de.freimarken.kern.Heimatwerte.PFAD_HEIM_HOECHSTENS),
+                "Datei gegen Vorgabe: " + de.freimarken.kern.Heimatwerte.PFAD_HEIM_HOECHSTENS);
+        assertEquals(de.freimarken.kern.Heimatwerte.VORGABE.warpHoechstens(),
+                datei.getInt(de.freimarken.kern.Heimatwerte.PFAD_WARP_HOECHSTENS),
+                "Datei gegen Vorgabe: " + de.freimarken.kern.Heimatwerte.PFAD_WARP_HOECHSTENS);
 
         var gelesen = Rangliste.ausKonfiguration(datei);
         assertTrue(gelesen.klagen().isEmpty(),
@@ -383,7 +393,8 @@ class RanglisteTest {
         // Startbericht vergisst, hat eine Grenze, ueber die nie wieder jemand warnt.
         // Genau das war beim Bau von Teil H der erste Lauf.
         var saetze = Rangliste.wirkungslose(Rangwerte.VORGABE,
-                Map.of("parzellen", 1, "gruppe", 1, "inseln", 1, "wolken", 1));
+                Map.of("parzellen", 1, "gruppe", 1, "inseln", 1, "wolken", 1,
+                        "heimatpunkte", 1, "warps", 1));
 
         assertEquals(1, saetze.size(),
                 "erwartet wird eine Zeile ueber die unbeobachtete Grenze: " + saetze);

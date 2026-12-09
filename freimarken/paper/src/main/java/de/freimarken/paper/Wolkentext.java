@@ -132,6 +132,8 @@ final class Wolkentext {
                     Einsatz.von("preis", sprache.betrag(entscheid.kosten()))
                             .mit("fehlt", sprache.betrag(
                                     entscheid.kosten() - guthaben)));
+            case STEUERSCHULD -> sprache.bau(WolkeSatz.ABSAGE_STEUERSCHULD, 1L,
+                    Einsatz.keine());
             case GESTOERT -> sprache.bau(WolkeSatz.ABSAGE_GESTOERT, 1L, Einsatz.keine());
             case UNGEWISS -> sprache.bau(MarkSatz.UNGEWISS, 1L, Einsatz.keine());
         };
@@ -464,6 +466,7 @@ final class Wolkentext {
                     Einsatz.von("biom", entscheid.biom())
                             .mit("biome", String.join(", ", angebot)));
             case KEINE_INSEL -> sprache.bau(WolkeSatz.KEINE_INSEL, 1L, Einsatz.keine());
+            case STEUERSCHULD -> Steuerwache.kaufZeilen(sprache);
             case NICHT_EIGENTUEMER -> sprache.bau(WolkeSatz.BIOM_NICHT_DEINE, 1L,
                     Einsatz.von("eigentuemer", namen.apply(
                             entscheid.insel().orElseThrow().eigentuemer())));

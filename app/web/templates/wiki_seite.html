@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "_wiki_stil.html" %}
+<p class="muted"><a href="/wiki">Team-Wiki</a> / <a href="/wiki?kategorie={{ seite.kategorie|urlencode }}">{{ seite.kategorie }}</a></p>
+<div class="wiki-kopf">
+    <h1>{{ fassung.titel if fassung else seite.titel }}</h1>
+    <div class="inline-form">
+        <a class="button-like" href="/wiki/seite/{{ seite.slug }}/versionen">Versionen</a>
+        {% if darf_bearbeiten and not fassung and not seite.geloescht_am %}
+        <a class="button-like" href="/wiki/seite/{{ seite.slug }}/bearbeiten">Bearbeiten</a>
+        <form method="post" action="/wiki/seite/{{ seite.slug }}/loeschen"
+              onsubmit="return confirm('Seite loeschen? Sie laesst sich wiederherstellen.');">
+            <button type="submit" class="danger">Loeschen</button></form>
+        {% endif %}
+    </div>
+</div>
+{% if seite.geloescht_am %}
+<div class="flash flash-error">Diese Seite ist geloescht ({{ seite.geloescht_am.strftime('%d.%m.%Y %H:%M') }} UTC, {{ seite.geloescht_von }}).
+    {% if darf_bearbeiten %}<form method="post" action="/wiki/seite/{{ seite.slug }}/wiederherstellen" style="display:inline"><button type="submit">Wiederherstellen</button></form>{% endif %}
+</div>
+{% endif %}
+{% if fassung %}
+<div class="flash flash-info">Alte Fassung {{ fassung.version }} vom {{ fassung.zeitpunkt.strftime('%d.%m.%Y %H:%M') }} UTC ({{ fassung.autor }}, {{ fassung.aktion }}).
+    <a href="/wiki/seite/{{ seite.slug }}">Zur aktuellen Fassung</a></div>
+{% endif %}
+<section class="card wiki-inhalt">
+{# Der EINZIGE |safe im Wiki: rendern() escapt jeden Text, bevor es Auszeichnung setzt. #}
+{{ html_inhalt|safe }}
+</section>
+<p class="muted">Fassung {{ seite.version }} - zuletzt {{ seite.geaendert_am.strftime('%d.%m.%Y %H:%M') }} UTC von {{ seite.geaendert_von }}; angelegt von {{ seite.erstellt_von }}.</p>
+{% endblock %}

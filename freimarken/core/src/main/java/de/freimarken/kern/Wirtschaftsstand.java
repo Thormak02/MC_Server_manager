@@ -137,6 +137,99 @@ public final class Wirtschaftsstand {
         List<String> geaendert = new ArrayList<>();
         nenneZahl(geaendert, Wirtschaftswerte.PFAD_GRUNDPREIS,
                 alt.preise().grundpreis(), neu.preise().grundpreis());
+        nenneZahl(geaendert, Steuerwerte.PFAD_FELD,
+                alt.grundsteuer().feld(), neu.grundsteuer().feld());
+        nenneZahl(geaendert, Steuerwerte.PFAD_INSEL,
+                alt.grundsteuer().insel(), neu.grundsteuer().insel());
+        nenneZahl(geaendert, Steuerwerte.PFAD_WOLKE,
+                alt.grundsteuer().wolke(), neu.grundsteuer().wolke());
+        nenneZahl(geaendert, Steuerwerte.PFAD_STADTZELLE,
+                alt.grundsteuer().stadtzelle(), neu.grundsteuer().stadtzelle());
+        nenneZahl(geaendert, Steuerwerte.PFAD_NACHHOLWOCHEN,
+                alt.grundsteuer().nachholwochen(), neu.grundsteuer().nachholwochen());
+        // Die Marktwerbung [07.12.2026, C4]: gilt fuer die NAECHSTE Bestellung.
+        nenneJaNein(geaendert, Werbewerte.PFAD_AN, alt.marktwerbung().an(),
+                neu.marktwerbung().an());
+        nenneZahl(geaendert, Werbewerte.PFAD_MARKT_JE_TAG, alt.marktwerbung().marktJeTag(),
+                neu.marktwerbung().marktJeTag());
+        nenneZahl(geaendert, Werbewerte.PFAD_MARKT_TAGE, alt.marktwerbung().marktTage(),
+                neu.marktwerbung().marktTage());
+        nenneZahl(geaendert, Werbewerte.PFAD_MARKT_ZEILEN, alt.marktwerbung().marktZeilen(),
+                neu.marktwerbung().marktZeilen());
+        nenneZahl(geaendert, Werbewerte.PFAD_AUSHANG_JE_WOCHE,
+                alt.marktwerbung().aushangJeWoche(), neu.marktwerbung().aushangJeWoche());
+        nenneZahl(geaendert, Werbewerte.PFAD_AUSHANG_WOCHEN,
+                alt.marktwerbung().aushangWochen(), neu.marktwerbung().aushangWochen());
+        nenneZahl(geaendert, Werbewerte.PFAD_AUSHANG_ZEILEN,
+                alt.marktwerbung().aushangZeilen(), neu.marktwerbung().aushangZeilen());
+        nenneZahl(geaendert, Werbewerte.PFAD_TEXTLAENGE, alt.marktwerbung().textlaenge(),
+                neu.marktwerbung().textlaenge());
+        nenneZahl(geaendert, Werbewerte.PFAD_AUSHANG_JE_SPIELER,
+                alt.marktwerbung().aushangJeSpieler(), neu.marktwerbung().aushangJeSpieler());
+        // Die Berufsstufen [08.12.2026, E2, J1]: Preis fuer den NAECHSTEN Kauf, Zuschlag sofort.
+        nenneJaNein(geaendert, Berufsstufenwerte.PFAD_AN, alt.berufsstufen().an(),
+                neu.berufsstufen().an());
+        nenneWort(geaendert, Berufsstufenwerte.PFAD_STUFEN,
+                String.valueOf(alt.berufsstufen().stufen()),
+                String.valueOf(neu.berufsstufen().stufen()));
+        // Die Faehigkeiten [J2]: wirken ab der NAECHSTEN Aktivierung.
+        Faehigkeitswerte fa = alt.berufsstufen().faehigkeiten();
+        Faehigkeitswerte fn = neu.berufsstufen().faehigkeiten();
+        nenneWort(geaendert, Faehigkeitswerte.PFAD_ZUORDNUNG, String.valueOf(fa.zuordnung()),
+                String.valueOf(fn.zuordnung()));
+        nenneWort(geaendert, Faehigkeitswerte.PFAD_WERKZEUG,
+                String.valueOf(new java.util.TreeMap<>(fa.werkzeug())),
+                String.valueOf(new java.util.TreeMap<>(fn.werkzeug())));
+        nenneWort(geaendert, Faehigkeitswerte.PFAD_NUR_LINKS,
+                String.valueOf(new java.util.TreeSet<>(fa.nurLinks())),
+                String.valueOf(new java.util.TreeSet<>(fn.nurLinks())));
+        nenneWort(geaendert, Faehigkeitswerte.PFAD_WERTE, String.valueOf(fa.einstellungen()),
+                String.valueOf(fn.einstellungen()));
+        // Das Umbenennen [08.12.2026, J7]: gilt fuer das NAECHSTE Angebot.
+        nenneZahl(geaendert, Umbenennwerte.PFAD_INSEL, alt.umbenennen().insel(),
+                neu.umbenennen().insel());
+        nenneZahl(geaendert, Umbenennwerte.PFAD_LADEN, alt.umbenennen().laden(),
+                neu.umbenennen().laden());
+        nenneZahl(geaendert, Umbenennwerte.PFAD_FREISTADT, alt.umbenennen().freistadt(),
+                neu.umbenennen().freistadt());
+        nenneZahl(geaendert, Umbenennwerte.PFAD_HOECHSTENS_ZEICHEN,
+                alt.umbenennen().hoechstensZeichen(), neu.umbenennen().hoechstensZeichen());
+        // Die Reisekosten [06.12.2026, B3]: sechs Zahlen und die Zieltafel.
+        nenneZahl(geaendert, Reisekostenwerte.PFAD_TPA,
+                alt.reisekosten().tpa(), neu.reisekosten().tpa());
+        nenneZahl(geaendert, Reisekostenwerte.PFAD_TPAHERE_EINLADENDER,
+                alt.reisekosten().tpahereEinladender(), neu.reisekosten().tpahereEinladender());
+        nenneZahl(geaendert, Reisekostenwerte.PFAD_TPAHERE_GEHOLTER,
+                alt.reisekosten().tpahereGeholter(), neu.reisekosten().tpahereGeholter());
+        nenneZahl(geaendert, Reisekostenwerte.PFAD_ZURUECK,
+                alt.reisekosten().zurueck(), neu.reisekosten().zurueck());
+        nenneZahl(geaendert, Reisekostenwerte.PFAD_WARP,
+                alt.reisekosten().warp(), neu.reisekosten().warp());
+        nenneTabelle(geaendert, Reisekostenwerte.PFAD_WARP_JE_ZIEL,
+                alt.reisekosten().warpJeZiel(), neu.reisekosten().warpJeZiel());
+        nenneZahl(geaendert, Reisekostenwerte.PFAD_FREISTADT,
+                alt.reisekosten().freistadt(), neu.reisekosten().freistadt());
+        // Heimatpunkte und eigene Warps [06.12.2026, E1]: zwei Reisepreise, fuenf Platzwerte.
+        nenneZahl(geaendert, Reisekostenwerte.PFAD_HEIM,
+                alt.reisekosten().heim(), neu.reisekosten().heim());
+        nenneZahl(geaendert, Reisekostenwerte.PFAD_SPIELERWARP,
+                alt.reisekosten().spielerwarp(), neu.reisekosten().spielerwarp());
+        nenneZahl(geaendert, Reisekostenwerte.PFAD_WOLKE_HEIM,
+                alt.reisekosten().wolkeHeim(), neu.reisekosten().wolkeHeim());
+        nenneZahl(geaendert, Heimatwerte.PFAD_HEIM_FREI,
+                alt.reisekosten().heimat().heimFrei(), neu.reisekosten().heimat().heimFrei());
+        nenneZahl(geaendert, Heimatwerte.PFAD_HEIM_GRUNDPREIS,
+                alt.reisekosten().heimat().heimGrundpreis(),
+                neu.reisekosten().heimat().heimGrundpreis());
+        nenneZahl(geaendert, Heimatwerte.PFAD_HEIM_HOECHSTENS,
+                alt.reisekosten().heimat().heimHoechstens(),
+                neu.reisekosten().heimat().heimHoechstens());
+        nenneZahl(geaendert, Heimatwerte.PFAD_WARP_GRUNDPREIS,
+                alt.reisekosten().heimat().warpGrundpreis(),
+                neu.reisekosten().heimat().warpGrundpreis());
+        nenneZahl(geaendert, Heimatwerte.PFAD_WARP_HOECHSTENS,
+                alt.reisekosten().heimat().warpHoechstens(),
+                neu.reisekosten().heimat().warpHoechstens());
         nenneZahl(geaendert, Wirtschaftswerte.PFAD_ZUSAMMENLEGUNG,
                 alt.preise().zusammenlegungJeFeld(), neu.preise().zusammenlegungJeFeld());
         nenneZahl(geaendert, Wirtschaftswerte.PFAD_HOECHSTZAHL,
@@ -528,6 +621,10 @@ public final class Wirtschaftsstand {
                         vorher.get().bedingungen(), posten.bedingungen());
                 nenneJaNein(geaendert, wurzel + "." + Kosmetikwerte.SCHLUESSEL_NUR_BELOHNUNG,
                         vorher.get().nurBelohnung(), posten.nurBelohnung());
+                nenneJaNein(geaendert, wurzel + "." + Kosmetikwerte.SCHLUESSEL_NUR_MITGLIED,
+                        vorher.get().nurMitglied(), posten.nurMitglied());
+                nenneWort(geaendert, wurzel + "." + Kosmetikwerte.SCHLUESSEL_MONATE,
+                        vorher.get().monateText(), posten.monateText());
                 nenneWort(geaendert, wurzel, vorher.get().merkmal().text(),
                         posten.merkmal().text());
             }
@@ -546,6 +643,35 @@ public final class Wirtschaftsstand {
                 kosmetikVorher.spur().anzahl(), kosmetikJetzt.spur().anzahl());
         nenneMenge(geaendert, Kosmetikwerte.PFAD_SPUR_WELTEN,
                 kosmetikVorher.spur().welten(), kosmetikJetzt.spur().welten());
+        // Die drei neuen Spuren [08.12.2026, E7].
+        var pfeilVorher = kosmetikVorher.pfeilspur();
+        var pfeilJetzt = kosmetikJetzt.pfeilspur();
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_PFEILSPUR_ANZAHL, pfeilVorher.anzahl(),
+                pfeilJetzt.anzahl());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_PFEILSPUR_TAKT, pfeilVorher.taktTicks(),
+                pfeilJetzt.taktTicks());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_PFEILSPUR_HOECHSTENS,
+                pfeilVorher.hoechstensTicks(), pfeilJetzt.hoechstensTicks());
+        var flugVorher = kosmetikVorher.flugspur();
+        var flugJetzt = kosmetikJetzt.flugspur();
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_FLUGSPUR_ANZAHL, flugVorher.anzahl(),
+                flugJetzt.anzahl());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_FLUGSPUR_TAKT, flugVorher.taktTicks(),
+                flugJetzt.taktTicks());
+        nenneWort(geaendert, Kosmetikwerte.PFAD_FLUGSPUR_MINDESTWEG,
+                String.valueOf(flugVorher.mindestweg()), String.valueOf(flugJetzt.mindestweg()));
+        var reitVorher = kosmetikVorher.reitspur();
+        var reitJetzt = kosmetikJetzt.reitspur();
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_REITSPUR_ANZAHL, reitVorher.anzahl(),
+                reitJetzt.anzahl());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_REITSPUR_TAKT, reitVorher.taktTicks(),
+                reitJetzt.taktTicks());
+        nenneWort(geaendert, Kosmetikwerte.PFAD_REITSPUR_MINDESTWEG,
+                String.valueOf(reitVorher.mindestweg()), String.valueOf(reitJetzt.mindestweg()));
+        nenneJaNein(geaendert, Kosmetikwerte.PFAD_REITSPUR_IN_RENNEN, reitVorher.inRennen(),
+                reitJetzt.inRennen());
+        nenneMenge(geaendert, Kosmetikwerte.PFAD_REITSPUR_REITTIERE, reitVorher.reittiere(),
+                reitJetzt.reittiere());
         nenneZahl(geaendert, Kosmetikwerte.PFAD_FEUERWERK_VERZOEGERUNG,
                 kosmetikVorher.feuerwerk().verzoegerungTicks(),
                 kosmetikJetzt.feuerwerk().verzoegerungTicks());
@@ -598,6 +724,11 @@ public final class Wirtschaftsstand {
                 alt.laeden().dauerTage(), neu.laeden().dauerTage());
         nenneZahl(geaendert, Mietwerte.PFAD_AUSFAELLE,
                 alt.laeden().ausfaelleBisRaeumung(), neu.laeden().ausfaelleBisRaeumung());
+        // Eckstaende [07.12.2026]: gelten fuer NEUE Vertraege, laufende behalten ihre Miete.
+        nenneZahl(geaendert, Mietwerte.PFAD_ECK_MIETE,
+                alt.laeden().eckMiete(), neu.laeden().eckMiete());
+        nenneMenge(geaendert, Mietwerte.PFAD_ECK_EINHEITEN,
+                alt.laeden().eckEinheiten(), neu.laeden().eckEinheiten());
 
         // Der Kistenhandel: drei Gebuehrensaetze, die Seitenlaenge des Verzeichnisses und
         // das Wort, mit dem ein Bundshop sich ausweist. Das WORT steht hier als Zeile mit
@@ -659,6 +790,11 @@ public final class Wirtschaftsstand {
         nenneZahl(geaendert, Freistadtwerte.PFAD_STADTRECHT_PREIS,
                 alt.freistaedte().stadtrechtPreis(),
                 neu.freistaedte().stadtrechtPreis());
+        nenneWort(geaendert, Ausbauwerte.PFAD_STUFEN,
+                alt.freistaedte().ausbau().text(), neu.freistaedte().ausbau().text());
+        nenneWort(geaendert, Ausbauwerte.PFAD_SCHMUCK,
+                alt.freistaedte().ausbau().schmuckText(),
+                neu.freistaedte().ausbau().schmuckText());
         nenneJaNein(geaendert, Verfallswerte.PFAD_AN,
                 alt.freistaedte().verfall().an(), neu.freistaedte().verfall().an());
         nenneZahl(geaendert, Verfallswerte.PFAD_UNBESUCHT_TAGE,
@@ -780,6 +916,9 @@ public final class Wirtschaftsstand {
         nenneWort(geaendert, Wettbewerbswerte.PFAD_VERTEILUNG,
                 alt.wettbewerb().verteilungProzent().toString(),
                 neu.wettbewerb().verteilungProzent().toString());
+        nenneWort(geaendert, Wettbewerbswerte.PFAD_ABSCHLAG,
+                String.valueOf(alt.wettbewerb().abschlagProzent()),
+                String.valueOf(neu.wettbewerb().abschlagProzent()));
         nenneZahl(geaendert, Wettbewerbswerte.PFAD_PUNKTE_JE_FANG,
                 alt.wettbewerb().punkteJeFang(), neu.wettbewerb().punkteJeFang());
         nenneTabelle(geaendert, Wettbewerbswerte.PFAD_PUNKTE,

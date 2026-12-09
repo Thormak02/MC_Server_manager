@@ -26,7 +26,7 @@ SO HÄNGT SICH EINE NEUE SEITE EIN (Ranglisten, Städte, Bann- und Teamliste):
    ``konto.py`` (oder prüfen die Sitzung mit dessen ``_angemeldet``, wie ``shop.py``) und
    in ``PRIVATE_PFADE`` (main.py), damit nichts davon zwischengespeichert wird.
 6. Die Navigation in ``base.html`` nennt die Pfade: ``/termine``, ``/ranglisten``,
-   ``/staedte``, ``/chronik``, ``/bannliste``, ``/team``, ``/shop``, ``/altfurt``; ``/karte/``
+   ``/staedte``, ``/chronik``, ``/bannliste``, ``/team``, ``/shop``, ``/altfurt``, ``/bundesprojekte``, ``/wiki``; ``/karte/``
    liefert Caddy (BlueMap).
 7. Daten aus dem EIGENEN Schema (Shop, Abzeichen) über ``.frage_eigen(EIGEN_..., werte,
    grenze=...)`` - öffentlich ebenfalls über den Zwischenspeicher.
@@ -35,9 +35,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from spielerseite.seiten import (allgemein, altfurt, aushang, chronik, konto, ranglisten, shop,
-                                 staedte, termine, vertrag)
+from spielerseite.seiten import (allgemein, altfurt, aushang, bundesprojekte, chronik, konto,
+                                 ranglisten, shop, staedte, termine, vertrag, wiki)
 
 ALLE: list[APIRouter] = [allgemein.router, ranglisten.router, staedte.router, aushang.router,
                          termine.router, chronik.router, konto.router, shop.router, vertrag.router,
-                         altfurt.router]
+                         altfurt.router, bundesprojekte.router, wiki.router]

@@ -58,7 +58,24 @@ final class Mietliste {
         int dauer = dauer(wurzel, klagen, bericht);
         int ausfaelle = ausfaelle(wurzel, klagen, bericht);
 
-        Mietwerte werte = new Mietwerte(miete, kaution, lizenz, dauer, ausfaelle);
+        long eckMiete = Wirtschaftsliste.betrag(wurzel, Mietwerte.PFAD_ECK_MIETE,
+                "laden-eckstand", Mietwerte.VORGABE_ECK_MIETE, Mietwerte.HOECHSTER_BETRAG,
+                "Mark je Tag", klagen, bericht);
+        if (eckMiete < 1L) {
+            klagen.add(Mietwerte.PFAD_ECK_MIETE + " ist " + eckMiete + " - verworfen, wie"
+                    + " bei der normalen Miete. "
+                    + Wirtschaftsliste.esBleibt(Mietwerte.VORGABE_ECK_MIETE));
+            eckMiete = Mietwerte.VORGABE_ECK_MIETE;
+        }
+        java.util.List<String> eck = wurzel.getStringList(Mietwerte.PFAD_ECK_EINHEITEN);
+        Mietwerte werte = new Mietwerte(miete, kaution, lizenz, dauer, ausfaelle, eckMiete,
+                new java.util.HashSet<>(eck));
+        if (werte.mitKaution() && !werte.eckEinheiten().isEmpty()
+                && !Mietwerte.brauchbaresPaar(werte.kaution(), eckMiete)) {
+            bericht.add("Achtung: Die Kaution " + werte.kaution() + " liegt unter der"
+                    + " Eckstand-Miete " + eckMiete + " - an einem Eckstand kostet das"
+                    + " Weglaufen dann weniger als ein Miettag.");
+        }
         nenneSchwacheKaution(werte, bericht);
         bericht.add(rechenprobe(werte));
         return new Ergebnis(werte, klagen, bericht);
@@ -104,6 +121,11 @@ final class Mietliste {
         // billiger ist als das Zahlen. Keine Zahlengrenze sieht das - die Paarregel
         // prueft die Kaution gegen EINEN Miettag, nicht gegen alle, die ein Saeumiger
         // noch bekommt.
+        if (!werte.eckEinheiten().isEmpty()) {
+            satz.append("Eckstaende (").append(werte.eckEinheiten().size())
+                    .append("): ").append(werte.eckMiete())
+                    .append(" Mark je Tag fuer neue Vertraege. ");
+        }
         satz.append("Geraeumt wird beim ").append(werte.ausfaelleBisRaeumung())
                 .append(". Ausfall in Folge - bis dahin laufen ")
                 .append(werte.verlustBisRaeumung())

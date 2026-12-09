@@ -118,6 +118,7 @@ final class Muenztext {
                     Einsatz.von("posten", getippt));
             case BEDINGUNG_FEHLT -> bedingungZeilen(sprache,
                     name(sprache, posten(entscheid)), entscheid.fehlend());
+            case STEUERSCHULD -> Steuerwache.kaufZeilen(sprache);
             case ZU_WENIG_GOLDMARK -> sprache.bau(MarkSatz.MUENZHAUS_ZU_WENIG, 1L,
                     Einsatz.von("preis", sprache.goldmark(entscheid.preis()))
                             .mit("stand", sprache.goldmark(entscheid.stand()))

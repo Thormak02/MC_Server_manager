@@ -111,6 +111,13 @@ final class Rangwache implements Listener {
      */
     private final Set<String> gemeldeteRollen = new LinkedHashSet<>();
 
+    /**
+     * Die Mitgliedsrechte - die DRITTE Quelle [08.12.2026, Teil 8 M2], gesetzt vom
+     * Plugin gleich nach dem Bau ({@link #mitgliedschaft}). {@code null} heisst: keine
+     * Mitgliedschaft, dann vergibt die Wache wie vorher Rang und Team.
+     */
+    private volatile Mitgliederstand mitglieder;
+
     Rangwache(Rangablage ablage, Teamablage team, Wirtschaftsstand wirtschaft,
               Rechtegriff griff, Aufstiegslauf lauf, Sprache sprache, Logger protokoll) {
         if (ablage == null || team == null || wirtschaft == null || griff == null
@@ -130,7 +137,46 @@ final class Rangwache implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimBeitritt(PlayerJoinEvent ereignis) {
-        hebeUndVergib(ereignis.getPlayer());
+        Player spieler = ereignis.getPlayer();
+        Mitgliederstand stand = mitglieder;
+        if (stand == null) {
+            hebeUndVergib(spieler);
+            return;
+        }
+        // ERST die Mitgliedsrechte lesen, dann heben und vergeben: Sonst bekaeme ein
+        // Mitglied beim Beitritt ein Buendel ohne seine Knoten, und die Ankunftswache
+        // holte es gleich danach aus der Vogtei.
+        stand.lade(spieler, true, () -> hebeUndVergib(spieler));
+    }
+
+    /** Haengt die Mitgliedsrechte an [08.12.2026, Teil 8 M2] - einmal, vom Plugin. */
+    void mitgliedschaft(Mitgliederstand stand) {
+        this.mitglieder = stand;
+    }
+
+    /**
+     * Ein {@code freimarken mitglied setze} hat fuer diesen ANWESENDEN etwas geschrieben:
+     * neu lesen und SOFORT neu vergeben - nicht erst beim naechsten Taktschlag.
+     */
+    void mitgliedGeaendert(Player spieler) {
+        Mitgliederstand stand = mitglieder;
+        if (spieler == null || stand == null) {
+            return;
+        }
+        stand.lade(spieler, false, () -> vergibNeu(spieler));
+    }
+
+    /**
+     * Nach einem Plugin-Neustart bei laufendem Server [09.12.2026, C13, Gutachten 4
+     * Befund 1]: Der Stufenspeicher ist leer, und ohne diese Schleife fehlten jedem
+     * Anwesenden Mitgliedsrechte, Leihe und nur-mitglied bis zum naechsten Beitritt. Je
+     * Anwesendem derselbe Weg wie nach {@code mitglied setze} - lesen, vergeben, beim
+     * Wechsel neu zeichnen. Ohne Mitgliedschaft tut sie nichts.
+     */
+    void anwesendeNeu(Iterable<? extends Player> anwesende) {
+        for (Player schonDa : anwesende) {
+            mitgliedGeaendert(schonDa);
+        }
     }
 
     /**
@@ -177,6 +223,10 @@ final class Rangwache implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimVerlassen(PlayerQuitEvent ereignis) {
         griff.loese(ereignis.getPlayer());
+        Mitgliederstand stand = mitglieder;
+        if (stand != null) {
+            stand.vergiss(ereignis.getPlayer().getUniqueId());
+        }
     }
 
     /**
@@ -191,7 +241,8 @@ final class Rangwache implements Listener {
      * {@link Rechtebuendel} und nicht hier - dort steht auch, warum der fruehere
      * Rueckweg bei abgeschalteter Rangleiter weg musste: Er nahm die Teamrechte mit.
      *
-     * <p>ZWEI Lesezugriffe je Beitritt statt einem. Dieselbe Linie wie vorher, mit
+     * <p>ZWEI Lesezugriffe je Beitritt statt einem (mit Mitgliedschaft DREI - der dritte
+     * in {@link Mitgliederstand#lade}). Dieselbe Linie wie vorher, mit
      * derselben Begruendung: Bei zwanzig Spielern an einer Datenbank im selben Netz ist
      * das keine Zahl, fuer die sich ein zweiter Faden lohnte - und eine Rolle, die erst
      * einen Takt spaeter gilt, waere ein Moderator, der in seiner ersten Sekunde nicht
@@ -213,8 +264,16 @@ final class Rangwache implements Listener {
         }
         Teamstand rollen = rollenVon(spieler);
         meldeRollen(rollen, spieler);
+        Mitgliederstand mitstand = mitglieder;
+        Set<String> mitglied = mitstand == null ? Set.of()
+                : mitstand.knoten(spieler.getUniqueId());
         griff.setze(spieler, Rechtebuendel.fuer(werte, stand,
-                wirtschaft.werte().team(), rollen));
+                wirtschaft.werte().team(), rollen, mitglied));
+        // NACH dem Setzen: Die Ankunftswache fragt hasPermission, und das sieht erst
+        // jetzt, dass ein Knoten weg ist.
+        if (mitstand != null) {
+            mitstand.nachVergabe(spieler, mitglied);
+        }
     }
 
     /**

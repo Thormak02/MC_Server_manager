@@ -3,11 +3,13 @@ package de.freimarken.paper;
 import de.freimarken.kern.Abholablage;
 import de.freimarken.kern.Abholgut;
 import de.freimarken.kern.Abholstueck;
+import de.freimarken.kern.Bankfachbuch;
 import java.time.Clock;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Das Abholfach - die eine Stelle, die Stapel herausgibt.
@@ -89,6 +91,15 @@ final class Abholbuch {
         boolean gib(String inhalt);
     }
 
+    /**
+     * Der allgemeine Bereich: alles AUSSER Bankfach-Ware - {@code /laden abholfach}.
+     * Bankfach-Ware (Kuendigen, Raeumen) gibt NUR der Kaemmerer heraus [08.12.2026, E1].
+     */
+    static final Predicate<Abholstueck> ALLGEMEIN = s -> !Bankfachbuch.ausBankfach(s);
+
+    /** Der Bankfach-Bereich - nur beim Kaemmerer. */
+    static final Predicate<Abholstueck> BANKFACH = Bankfachbuch::ausBankfach;
+
     private final Abholablage fach;
     private final Clock uhr;
     private final Logger protokoll;
@@ -107,11 +118,22 @@ final class Abholbuch {
      * Hinweises.
      */
     int stand(UUID wer) {
+        return stand(wer, ALLGEMEIN);
+    }
+
+    /**
+     * Wie viele Stapel in DIESEM Bereich liegen. Der Normalfall (leeres Fach) bleibt eine
+     * Zaehlfrage; nur wenn etwas liegt, wird gelesen und nach dem Bereich gefiltert.
+     */
+    int stand(UUID wer, Predicate<Abholstueck> bereich) {
         if (wer == null) {
             return 0;
         }
         try {
-            return fach.anzahlFuer(wer);
+            if (fach.anzahlFuer(wer) == 0) {
+                return 0;
+            }
+            return (int) fach.fuerSpieler(wer).stream().filter(bereich).count();
         } catch (RuntimeException fehler) {
             protokoll.log(Level.WARNING, "Abholfach von " + wer + " nicht zaehlbar",
                     fehler);
@@ -132,12 +154,17 @@ final class Abholbuch {
      *                verloren, zu wenig geholt heisst noch einmal tippen
      */
     Griff hole(UUID wer, Zusteller zusteller, int plaetze) {
+        return hole(wer, zusteller, plaetze, ALLGEMEIN);
+    }
+
+    /** Holt aus EINEM Bereich - {@link #ALLGEMEIN} oder {@link #BANKFACH}. */
+    Griff hole(UUID wer, Zusteller zusteller, int plaetze, Predicate<Abholstueck> bereich) {
         if (wer == null) {
             return new Griff(Bescheid.FACH_LEER, 0, 0, 0);
         }
         List<Abholstueck> alle;
         try {
-            alle = fach.fuerSpieler(wer);
+            alle = fach.fuerSpieler(wer).stream().filter(bereich).toList();
         } catch (RuntimeException fehler) {
             protokoll.log(Level.WARNING, "Abholfach von " + wer + " nicht lesbar",
                     fehler);
@@ -189,7 +216,7 @@ final class Abholbuch {
             }
             geholt++;
         }
-        return abschluss(wer, geholt, unlesbar);
+        return abschluss(wer, geholt, unlesbar, bereich);
     }
 
     /**
@@ -220,11 +247,12 @@ final class Abholbuch {
     }
 
     /** Was uebrig ist - frisch gezaehlt und nicht aus der Anfangszahl gerechnet. */
-    private Griff abschluss(UUID wer, int geholt, int unlesbar) {
+    private Griff abschluss(UUID wer, int geholt, int unlesbar,
+                            Predicate<Abholstueck> bereich) {
         // FRISCH gezaehlt, weil zwischen Anfang und Ende dieses Griffs ein zweiter Befehl
         // gelaufen sein kann und weil ein zurueckgelegter Stapel die Rechnung
         // "Anfang minus geholt" falsch macht.
-        int bleibt = stand(wer);
+        int bleibt = stand(wer, bereich);
         if (geholt > 0) {
             return new Griff(Bescheid.GEHOLT, geholt, bleibt, unlesbar);
         }

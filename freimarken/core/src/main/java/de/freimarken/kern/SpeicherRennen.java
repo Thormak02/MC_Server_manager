@@ -58,13 +58,13 @@ public final class SpeicherRennen implements Rennablage {
     @Override
     public synchronized Optional<Long> merkeZeit(UUID spieler, String strecke,
                                                  LocalDate woche, long zeitMs,
-                                                 Instant jetzt) {
+                                                 Instant jetzt, Integer pferdStufe) {
         Rennablage.pruefePflicht(spieler, woche, jetzt);
         if (zeitMs < 0L) {
             throw new IllegalArgumentException("Eine Zeit unter null: " + zeitMs);
         }
         String name = name(strecke);
-        Zeitzeile neu = new Zeitzeile(spieler, name, zeitMs, jetzt);
+        Zeitzeile neu = new Zeitzeile(spieler, name, zeitMs, jetzt, pferdStufe);
         Map<UUID, Zeitzeile> strecken = bestzeiten.computeIfAbsent(name, n -> new HashMap<>());
         Zeitzeile vorher = strecken.get(spieler);
         if (vorher == null || zeitMs < vorher.zeitMs()) {

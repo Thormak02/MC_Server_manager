@@ -314,4 +314,15 @@ final class Farbtafel {
         }
         return farbe;
     }
+
+    /**
+     * Der Name einer Gravur [07.12.2026, E5]: Klartext in einer der sechzehn benannten Farben,
+     * nie MiniMessage, nicht kursiv. Hier, weil die Farbe aus einem NAMEN der Datei wird -
+     * dieselbe Art Stelle wie die Rollen oben.
+     */
+    static net.kyori.adventure.text.Component gravurName(String farbname, String text) {
+        return net.kyori.adventure.text.Component.text(text,
+                        NamedTextColor.NAMES.value(farbname))
+                .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false);
+    }
 }

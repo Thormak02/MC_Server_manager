@@ -72,19 +72,29 @@ class KosmetiklisteTest {
     void ausgelieferteDatei() throws Exception {
         // DIE NAHT zwischen Datei und Programm - in beide Richtungen: Die Vorgabe hat ihre
         // eigene Probe in KosmetikwerteTest, hier steht, dass die Datei dasselbe sagt.
+        // Mit festem Tag [09.12.2026, A4 Befund 3]: "gerade gueltig" zaehlt am 9. Dezember.
         var ergebnis = Kosmetikliste.ausKonfiguration(ausgeliefert(), Set.of("kuerbishut",
-                "blumenkiste", "musikscheibe", "rathausglocke"), Wechselwerte.VORGABE);
+                "blumenkiste", "musikscheibe", "rathausglocke"), Wechselwerte.VORGABE,
+                java.time.LocalDate.of(2026, 12, 9));
 
         assertEquals(List.of(), ergebnis.klagen(), "die ausgelieferte Datei klagt");
         assertEquals(Kosmetikwerte.VORGABE, ergebnis.werte());
         assertEquals(List.of(
-                "Kosmetik: 19 Posten (je Art: titel 10, namensfarbe 2, chatfarbe 2, laufspur 2,"
-                        + " feuerwerk 1, stadtbanner 1, kartenfarbe 1) von 2 Goldmark (2000"
-                        + " Mark) bis 5 Goldmark (5000"
-                        + " Mark); der teuerste ist laufspur-herzen. Nur als Belohnung:"
+                // [09.12.2026, C14] +2 Pferdekosmetik (Decke, Namensfarbe).
+                // [08.12.2026] 48 Posten mit den neuen, den Saisonposten (A4/E9) und den
+                // Spuren fuer Pfeil, Flug und Ritt (A2/E7).
+                "Kosmetik: 50 Posten (je Art: titel 20, namensfarbe 5, chatfarbe 4, laufspur 7,"
+                        + " feuerwerk 4, stadtbanner 2, kartenfarbe 2, pfeilspur 2, flugspur 1,"
+                        + " reitspur 1, pferdedecke 1, pferdename 1) von 2 Goldmark (2000"
+                        + " Mark) bis 6 Goldmark (6000"
+                        + " Mark); der teuerste ist laufspur-schnee. Nur als Belohnung:"
                         + " titel-spurensucher, titel-entdecker, titel-hafenkapitaen,"
                         + " titel-turmlaeufer, titel-reiter, titel-himmelsstuermer,"
-                        + " titel-meisterschuetze, titel-faehrtenleser.",
+                        + " titel-meisterschuetze, titel-faehrtenleser, titel-goenner,"
+                        + " titel-maezen, titel-stadtvater. Saison: 8 Posten (laufspur-schnee"
+                        + " 12/1, titel-winterwanderer 12, feuerwerk-silvester 12/1,"
+                        + " laufspur-bluete 4/5, titel-maienkoenig 5, laufspur-irrlicht 10,"
+                        + " titel-erntedank 9/10, pfeilspur-sternschnuppe 8), gerade gueltig: 3.",
                 "Kosmetik im Betrieb: Titel und Namensfarbe im Chat ja, in der Tabliste ja,"
                         + " ueber dem Kopf ja; Laufspur alle 150 ms mit 2 Partikeln, sichtbar"
                         + " bis 32 Bloecke, in marktstadt, altfurt, freistaedte, hafenwerder,"
@@ -92,7 +102,10 @@ class KosmetiklisteTest {
                         + " hoechstens alle 30 Minuten, fuer alle hoechstens alle 5 Sekunden,"
                         + " in marktstadt, altfurt, freistaedte, hafenwerder, wolkenwerder;"
                         + " Karte an, Vorgabefarbe #9aa5ab, Flaeche 35 %, Rand 80 %, Banner"
-                        + " 2fach."),
+                        + " 2fach; Pfeilspur alle 2 Ticks mit 2 Partikeln, hoechstens 100 Ticks je"
+                        + " Pfeil; Flugspur alle 4 Ticks mit 3 Partikeln ab 0.5 Bloecken Weg;"
+                        + " Reitspur alle 4 Ticks mit 2 Partikeln ab 0.5 Bloecken Weg, im"
+                        + " Rennen ja, auf 9 Reittierarten."),
                 ergebnis.bericht(), "nur die zwei Rechenproben - sonst fehlte eine Zeile");
     }
 
@@ -308,7 +321,7 @@ class KosmetiklisteTest {
         assertEquals(List.of(), ergebnis.klagen());
         assertFalse(ergebnis.werte().schluessel().contains("titel-wanderer"),
                 ergebnis.werte().schluessel().toString());
-        assertEquals(18, ergebnis.werte().posten().size());
+        assertEquals(49, ergebnis.werte().posten().size());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten.titel-wanderer"
                 + " steht auch unter muenzhaus.katalog.titel-wanderer"),
                 ergebnis.bericht().toString());
@@ -506,7 +519,7 @@ class KosmetiklisteTest {
                 + " bis 32 Bloecke, in altfurt; Feuerwerk 2 Ticks nach dem Beitritt, je"
                 + " Spieler hoechstens alle 1440 Minuten, fuer alle hoechstens alle 0"
                 + " Sekunden, in marktstadt; Karte AUS (Stadtschmuck ist nicht zu kaufen),"
-                + " Vorgabefarbe #abcdef, Flaeche 0 %, Rand 100 %, Banner 4fach."),
+                + " Vorgabefarbe #abcdef, Flaeche 0 %, Rand 100 %, Banner 4fach; Pfeilspur"),
                 ergebnis.bericht().toString());
     }
 
@@ -519,7 +532,7 @@ class KosmetiklisteTest {
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.anzeige.kopf steht nicht in"
                 + " deiner config.yml - es gilt true."), ergebnis.bericht().toString());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten steht nicht in deiner"
-                + " config.yml - es gilt 19 Posten."), ergebnis.bericht().toString());
+                + " config.yml - es gilt 50 Posten."), ergebnis.bericht().toString());
         assertEquals(Kosmetikwerte.VORGABE_POSTEN, ergebnis.werte().posten());
     }
 
@@ -685,5 +698,30 @@ class KosmetiklisteTest {
         }
         assertTrue(ergebnis.bericht().stream().anyMatch(zeile -> zeile.contains(
                 "Nur als Belohnung: titel-fund.")), ergebnis.bericht().toString());
+    }
+
+    @Test
+    @DisplayName("31ka-52 - Saisonteil der Rechenprobe: mehrere Saisonposten mit Monaten und"
+            + " der Zahl, die am Tag gilt; ohne Saisonposten ein eigener Satz")
+    void saisonteil() {
+        Kosmetikwerte v = Kosmetikwerte.VORGABE;
+        String dezember = Kosmetikliste.saison(v, java.time.LocalDate.of(2026, 12, 31));
+        String juli = Kosmetikliste.saison(v, java.time.LocalDate.of(2026, 7, 1));
+        String mai = Kosmetikliste.saison(v, java.time.LocalDate.of(2026, 5, 1));
+        assertTrue(dezember.startsWith(" Saison: 8 Posten (laufspur-schnee 12/1,"), dezember);
+        assertTrue(dezember.endsWith("), gerade gueltig: 3."), dezember);
+        assertTrue(juli.endsWith("), gerade gueltig: 0."), juli);
+        // Mai: laufspur-bluete [4, 5] und titel-maienkoenig [5].
+        assertTrue(mai.endsWith("), gerade gueltig: 2."), mai);
+
+        var ganzjaehrig = v.posten().stream().filter(Kosmetikposten::ganzjaehrig).toList();
+        var ohneSaison = new Kosmetikwerte(ganzjaehrig, v.anzeige(), v.spur(), v.feuerwerk(),
+                v.karte(), v.pfeilspur(), v.flugspur(), v.reitspur());
+        assertEquals(" Saison: keine Posten, alle das ganze Jahr.",
+                Kosmetikliste.saison(ohneSaison, java.time.LocalDate.of(2026, 12, 31)));
+        var leer = new Kosmetikwerte(List.of(), v.anzeige(), v.spur(), v.feuerwerk(),
+                v.karte(), v.pfeilspur(), v.flugspur(), v.reitspur());
+        assertEquals("", Kosmetikliste.saison(leer, java.time.LocalDate.of(2026, 12, 31)),
+                "ohne Posten sagt die Zeile schon \"keine Posten\"");
     }
 }

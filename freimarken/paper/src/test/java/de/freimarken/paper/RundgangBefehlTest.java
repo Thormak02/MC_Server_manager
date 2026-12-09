@@ -198,6 +198,31 @@ class RundgangBefehlTest {
     }
 
     @Test
+    @DisplayName("9 - fertig ohne laufende Spur verspricht kein /rundgang neu")
+    void fertigOhneSpur() throws CommandSyntaxException {
+        for (String station : List.of("buergeramt", "muenzhaus", "osttor")) {
+            rundgang.betreten(anna.kennung(), station);
+        }
+        var abgeschaltet = befehle(rundgang, fuehrung(new Fuehrungswerte(false,
+                Fuehrungswerte.VORGABE.spur(), 10, 8, 0.3, 24)));
+
+        abgeschaltet.tippe("rundgang", anna);
+
+        // neu antwortete hier "laeuft gerade nicht" - der Hinweis waere eine leere Zusage.
+        assertEquals(List.of(
+                        "Dein Rundgang durch Altfurt - 3 von 3 Stationen",
+                        "  Du kennst Altfurt."),
+                gelesen());
+
+        // Selbst ausgeschaltet bleibt der Hinweis: neu schaltet die Spur wieder an.
+        probe.tippe("rundgang aus", anna);
+        gelesen();
+        probe.tippe("rundgang", anna);
+        assertEquals("  Du kennst Altfurt. Noch einmal mit Spur: /rundgang neu",
+                gelesen().get(1));
+    }
+
+    @Test
     @DisplayName("7 - ohne das Recht ist der Befehl nicht da")
     void ohneRecht() {
         var ohne = new Spielerprobe("Otto", Spielerprobe.kennungAus(9)).inWelt(altfurt);

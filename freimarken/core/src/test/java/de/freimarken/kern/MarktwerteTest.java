@@ -20,17 +20,15 @@ import org.junit.jupiter.api.Test;
 class MarktwerteTest {
 
     @Test
-    @DisplayName("Die VORGABE ist ein Viertel des Verdienstdeckels")
+    @DisplayName("Die VORGABE ist kein Deckel (0)")
     void vorgabeIstEinViertel() {
         // Gerechnet gegen die Rolle: Der Markt ist die Verwertung und keine zweite
         // Arbeit. Die Zahl steht hier und nicht nur in der Datei, denn eine Datei kann
         // fehlen - dann gilt diese.
-        assertEquals(5_000L, Marktwerte.VORGABE.tagesdeckel());
-        assertEquals(Verdienstwerte.VORGABE_TAGESDECKEL / 4L,
-                Marktwerte.VORGABE.tagesdeckel(),
-                "ein Viertel des Verdienstdeckels - wer die eine Zahl aendert, soll"
-                        + " diese Probe lesen und nicht raten");
-        assertTrue(Marktwerte.VORGABE.gedeckelt());
+        // Seit dem 06.12.2026 ab Werk KEIN Deckel - Entscheidung des Nutzers: keine
+        // Tagesdeckel, die Vielspieler bremsen.
+        assertEquals(Marktwerte.KEIN_DECKEL, Marktwerte.VORGABE.tagesdeckel());
+        assertFalse(Marktwerte.VORGABE.gedeckelt());
     }
 
     @Test

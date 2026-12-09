@@ -1,5 +1,6 @@
 package de.freimarken.paper;
 
+import de.freimarken.kern.Ausbauwerte;
 import de.freimarken.kern.Freistadtwerte;
 import de.freimarken.kern.Verfallswerte;
 import de.freimarken.kern.Tat;
@@ -41,7 +42,8 @@ final class Freistadtliste {
             Verfallswerte.PFAD_UNBESUCHT_TAGE, Verfallswerte.PFAD_WARNUNG_FRUEH,
             Verfallswerte.PFAD_WARNUNG_SPAET, Freistadtwerte.PFAD_ERSTATTUNG,
             Freistadtwerte.PFAD_LADENGEBUEHR_ANLAGE,
-            Freistadtwerte.PFAD_LADENGEBUEHR_TAG);
+            Freistadtwerte.PFAD_LADENGEBUEHR_TAG, Ausbauwerte.PFAD_STUFEN,
+            Ausbauwerte.PFAD_SCHMUCK);
 
     /**
      * @param welt der Weltname OHNE Namensraum, wie er in der Datei steht. Der Schluessel
@@ -95,7 +97,8 @@ final class Freistadtliste {
                 betrag(wurzel, Freistadtwerte.PFAD_LADENGEBUEHR_TAG,
                         Freistadtwerte.VORGABE_LADENGEBUEHR_TAG, klagen, bericht),
                 betrag(wurzel, Freistadtwerte.PFAD_STADTRECHT_PREIS,
-                        Freistadtwerte.VORGABE_STADTRECHT_PREIS, klagen, bericht));
+                        Freistadtwerte.VORGABE_STADTRECHT_PREIS, klagen, bericht),
+                mitSchmuck(ausbau(wurzel, klagen), wurzel, klagen));
         bericht.add(rechenprobe(werte) + " Welt: " + welt + ".");
         return new Ergebnis(welt, werte, klagen, bericht);
     }
@@ -163,7 +166,162 @@ final class Freistadtliste {
                     .append(" Mark aus der Stadtkasse - ohne das handelt in der"
                             + " Stadt niemand.");
         }
+        satz.append(" Ausbaustufen: ").append(werte.ausbau().text()).append('.');
+        satz.append(" Stadtschmuck: ").append(werte.ausbau().schmuckText()).append('.');
         return satz.toString();
+    }
+
+    /** Die Schluessel einer Ausbaustufe unter {@code freistaedte.ausbau.stufen.<n>}. */
+    static final String SCHLUESSEL_PREIS = "preis";
+    static final String SCHLUESSEL_KANTE = "kante";
+    static final String SCHLUESSEL_HOECHST = "gebuehr-hoechst-prozent";
+    /** Der Schluessel aus dem C1-Jar - er wirkt nicht mehr und wird beklagt. */
+    static final String SCHLUESSEL_ALT_NACHLASS = "gebuehr-nachlass-prozent";
+
+    /** Der Name unter {@code wirtschaft.sprung-bestaetigt} fuer den Preis der Stufe n. */
+    static final String SPRUNG_AUSBAU = "freistadt-ausbau-";
+
+    /**
+     * Die Ausbaustufen [07.12.2026, C1] - je Stufe eine Zeile {@code "1"}, {@code "2"} ...
+     * mit preis, kante und gebuehr-hoechst-prozent. Eine LEERE Liste ({@code {}}) schaltet
+     * den Ausbau ab; fehlt der Abschnitt, gilt die Vorgabe. Ist eine Zeile kaputt, gilt
+     * die ganze Vorgabe - eine halbe Liste wuerde Stufen verschieben.
+     *
+     * <p><b>Der Preis wird ROH gelesen</b> wie bei {@code Muenzliste.preis}: getLong
+     * machte aus {@code 1.000.000} (Text), {@code "100000"} und einer fehlenden Zeile still
+     * eine 0 - die Stufe waere gratis. Und er laeuft durch den Sprungschutz, je Stufe gegen
+     * den Vorgabepreis derselben Stufe (ab Stufe 6 gegen den der letzten).
+     */
+    static Ausbauwerte ausbau(ConfigurationSection wurzel, List<String> klagen) {
+        if (!wurzel.contains(Ausbauwerte.PFAD_STUFEN, true)) {
+            return Ausbauwerte.VORGABE;
+        }
+        ConfigurationSection abschnitt =
+                wurzel.getConfigurationSection(Ausbauwerte.PFAD_STUFEN);
+        if (abschnitt == null || abschnitt.getKeys(false).isEmpty()) {
+            return Ausbauwerte.AUS;
+        }
+        java.util.TreeMap<Integer, Ausbauwerte.Stufe> gelesen = new java.util.TreeMap<>();
+        try {
+            for (String name : abschnitt.getKeys(false)) {
+                int nummer;
+                try {
+                    nummer = Integer.parseInt(name.trim());
+                } catch (NumberFormatException kaputt) {
+                    throw new IllegalArgumentException("Stufe \"" + name + "\" ist keine Zahl");
+                }
+                ConfigurationSection zeile = abschnitt.getConfigurationSection(name);
+                if (zeile == null || !zeile.isInt(SCHLUESSEL_KANTE)) {
+                    throw new IllegalArgumentException("Stufe " + name + " hat keine kante");
+                }
+                if (zeile.contains(SCHLUESSEL_ALT_NACHLASS, true)) {
+                    klagen.add(Ausbauwerte.PFAD_STUFEN + "." + name + "."
+                            + SCHLUESSEL_ALT_NACHLASS + " wirkt nicht mehr - die Stadt setzt"
+                            + " ihre Gebuehr selbst, bis " + SCHLUESSEL_HOECHST + ". Zeile"
+                            + " loeschen.");
+                }
+                Object hoechst = zeile.get(SCHLUESSEL_HOECHST);
+                if (hoechst != null && !(hoechst instanceof Integer)) {
+                    throw new IllegalArgumentException("Stufe " + name + ": "
+                            + SCHLUESSEL_HOECHST + " ist " + Wirtschaftsliste.wieGetippt(hoechst)
+                            + ", erwartet wird eine ganze Zahl");
+                }
+                if (hoechst == null) {
+                    // Nicht still 0: Die Stadt koennte sonst nur den Grundwert setzen.
+                    hoechst = vorgabeHoechst(nummer);
+                    klagen.add(Ausbauwerte.PFAD_STUFEN + "." + name + "." + SCHLUESSEL_HOECHST
+                            + " fehlt - es gilt die Vorgabe " + hoechst + ".");
+                }
+                gelesen.put(nummer, new Ausbauwerte.Stufe(
+                        stufenpreis(wurzel, zeile, name, nummer),
+                        zeile.getInt(SCHLUESSEL_KANTE), (Integer) hoechst));
+            }
+            if (gelesen.firstKey() != 1 || gelesen.lastKey() != gelesen.size()) {
+                throw new IllegalArgumentException("die Stufen muessen 1, 2, 3 ... ohne"
+                        + " Luecke heissen, nicht " + gelesen.keySet());
+            }
+            return new Ausbauwerte(new ArrayList<>(gelesen.values()));
+        } catch (IllegalArgumentException fehler) {
+            klagen.add(Ausbauwerte.PFAD_STUFEN + ": " + fehler.getMessage() + " - verworfen. "
+                    + Wirtschaftsliste.esBleibt(Ausbauwerte.VORGABE.text()));
+            return Ausbauwerte.VORGABE;
+        }
+    }
+
+    /** Die ausgelieferte Hoechstgebuehr derselben Stufe - ab Stufe 6 die der letzten. */
+    static int vorgabeHoechst(int nummer) {
+        List<Ausbauwerte.Stufe> vorgabe = Ausbauwerte.VORGABE.stufen();
+        return vorgabe.get(Math.max(1, Math.min(nummer, vorgabe.size())) - 1).gebuehrHoechst();
+    }
+
+    /**
+     * Der Preis EINER Stufe - wirft mit dem Grund, und der Aufrufer nimmt dann die ganze
+     * Vorgabe. Stufe 1 darf ohne Preis stehen (sie kostet ohnehin nichts).
+     */
+    private static long stufenpreis(ConfigurationSection wurzel, ConfigurationSection zeile,
+                                    String name, int nummer) {
+        Object roh = zeile.get(SCHLUESSEL_PREIS);
+        if (roh == null && nummer == 1) {
+            return 0L;
+        }
+        if (!(roh instanceof Integer || roh instanceof Long)
+                || ((Number) roh).longValue() < 0L
+                || ((Number) roh).longValue() > Ausbauwerte.HOECHSTPREIS) {
+            throw new IllegalArgumentException("Stufe " + name + ": preis ist "
+                    + Wirtschaftsliste.wieGetippt(roh) + ", erwartet wird eine ganze Zahl"
+                    + " von 0 bis " + Ausbauwerte.HOECHSTPREIS + " ohne Anfuehrungszeichen"
+                    + " (ein Punkt trennt in YAML keine Tausender)");
+        }
+        long preis = ((Number) roh).longValue();
+        if (nummer <= 1) {
+            return preis;
+        }
+        List<Ausbauwerte.Stufe> vorgabe = Ausbauwerte.VORGABE.stufen();
+        long alt = vorgabe.get(Math.min(nummer, vorgabe.size()) - 1).preis();
+        if (preis != alt && de.freimarken.kern.Sprungregel.grosserSprung(alt, preis)) {
+            String schluessel = de.freimarken.kern.Wirtschaftswerte.PFAD_BESTAETIGT + "."
+                    + SPRUNG_AUSBAU + nummer;
+            if (!de.freimarken.kern.Sprungregel.bestaetigt(wurzel.getString(schluessel),
+                    alt, preis)) {
+                throw new IllegalArgumentException("Stufe " + name + ": preis " + preis
+                        + " statt ausgeliefert " + alt + " ist mehr als Faktor 2 und braucht"
+                        + " die Bestaetigung " + schluessel + ": \""
+                        + de.freimarken.kern.Sprungregel.sprungText(alt, preis) + "\"");
+            }
+        }
+        return preis;
+    }
+
+    /**
+     * Stadtschmuck je Stufe [07.12.2026, C1 Vorteil b]: {@code schmuck-ab-stufe} mit einer
+     * Zeile je Art Stadtschmuck. Fehlt der Abschnitt, gilt die Vorgabe; ist eine Zeile
+     * kaputt, gilt die ganze Vorgabe.
+     */
+    static Ausbauwerte mitSchmuck(Ausbauwerte stufen, ConfigurationSection wurzel,
+                                  List<String> klagen) {
+        ConfigurationSection abschnitt =
+                wurzel.getConfigurationSection(Ausbauwerte.PFAD_SCHMUCK);
+        if (abschnitt == null) {
+            return new Ausbauwerte(stufen.stufen(), Ausbauwerte.VORGABE_SCHMUCK);
+        }
+        java.util.Map<de.freimarken.kern.Kosmetikart, Integer> ab =
+                new java.util.EnumMap<>(de.freimarken.kern.Kosmetikart.class);
+        for (String name : abschnitt.getKeys(false)) {
+            var art = de.freimarken.kern.Kosmetikart.ausSchluessel(name);
+            Object roh = abschnitt.get(name);
+            boolean stadt = art.isPresent()
+                    && art.get().traeger() == de.freimarken.kern.Kosmetikart.Traeger.STADT;
+            if (!stadt || !(roh instanceof Integer zahl) || zahl < 1) {
+                klagen.add(Ausbauwerte.PFAD_SCHMUCK + "." + name + " ist "
+                        + Wirtschaftsliste.wieGetippt(roh) + " - erlaubt ist je Art"
+                        + " Stadtschmuck (stadtbanner, kartenfarbe) eine Stufe ab 1."
+                        + " Es gilt die Vorgabe: "
+                        + new Ausbauwerte(List.of()).schmuckText() + ".");
+                return new Ausbauwerte(stufen.stufen(), Ausbauwerte.VORGABE_SCHMUCK);
+            }
+            ab.put(art.get(), zahl);
+        }
+        return new Ausbauwerte(stufen.stufen(), ab);
     }
 
     private static String staedte(int zahl) {

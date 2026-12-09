@@ -18,9 +18,9 @@ from spielerseite.tests.hilfen import (SPIELER_A, SPIELER_B, START, Attrappe, Uh
 from spielerseite.tests.probenbank import Probenbank
 
 PROFILSAETZE = {N.SQL_NAME, P.SQL_DABEI_SEIT, P.SQL_SPIELZEIT, P.SQL_RANG, P.SQL_MARK,
-                P.SQL_GOLDMARK, P.SQL_TAGESBONUS, P.SQL_BERUFE, P.SQL_PARZELLEN,
-                P.SQL_FREISTAEDTE, P.SQL_GRUNDSTUECKE, P.SQL_INSELN}
-LISTENSAETZE = {P.SQL_BERUFE, P.SQL_PARZELLEN, P.SQL_FREISTAEDTE, P.SQL_GRUNDSTUECKE,
+                P.SQL_GOLDMARK, P.SQL_TAGESBONUS, P.SQL_BERUFE, P.SQL_BERUFSSTUFEN, P.SQL_PARZELLEN,
+                P.SQL_FREISTAEDTE, P.SQL_GRUNDSTUECKE, P.SQL_INSELN, P.SQL_WAPPEN}
+LISTENSAETZE = {P.SQL_BERUFE, P.SQL_BERUFSSTUFEN, P.SQL_PARZELLEN, P.SQL_FREISTAEDTE, P.SQL_GRUNDSTUECKE,
                 P.SQL_INSELN}
 
 
@@ -101,6 +101,9 @@ def test_meldungen_fragen_nur_nach_der_kennung_der_sitzung():
 SPIELER_C = "33333333-cccc-4ccc-8ccc-333333333333"
 
 
+PNG = bytes([0x89]) + b"PNG" + bytes([13, 10, 26, 10])
+
+
 def _utc(*teile: int) -> datetime:
     """Ein Zeitpunkt in UTC, so wie die Spalte ihn führt (naiv)."""
     return naiv(datetime(*teile, tzinfo=timezone.utc))
@@ -147,6 +150,10 @@ def _zwei_spieler() -> Probenbank:
                "geaendert_am": _utc(2025, 12, 1, 12)},
               {"spieler": a, "beruf": "angler", "zustand": "aktiv",
                "geaendert_am": _utc(2026, 1, 2, 12)})
+    bank.lege("berufsstufen",
+              {"spieler": b, "beruf": "jaeger", "stufe": 3},
+              {"spieler": a, "beruf": "angler", "stufe": 2},
+              {"spieler": a, "beruf": "koch", "stufe": 1})
     bank.lege("parzellen",
               {"id": 11, "art": "parzelle", "welt": "marktstadt", "x": 7, "z": 8,
                "eigentuemer": b, "erworben_am": _utc(2026, 1, 1, 12)},
@@ -173,6 +180,8 @@ def _zwei_spieler() -> Probenbank:
               {"parzelle_id": 30, "punkte": 1500})
     bank.lege("wolke_herausforderung", {"parzelle_id": 32}, {"parzelle_id": 32},
               {"parzelle_id": 32}, {"parzelle_id": 30}, {"parzelle_id": 30})
+    bank.lege("wappen", {"traeger": b, "bild": PNG + b"B", "geaendert": _utc(2026, 1, 1, 9)},
+              {"traeger": a, "bild": PNG + b"A", "geaendert": _utc(2026, 2, 1, 9)})
     return bank
 
 
@@ -184,12 +193,12 @@ def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
     genannt = {t for t in belegt.tabellen for satz in PROFILSAETZE
                if re.search(r"\b" + t + r"\b", satz)}
     assert genannt == {"spielernamen", "spielzeit", "anmeldungen", "raenge", "kassen",
-                       "goldkassen", "tagesbonus", "berufe", "parzellen", "grundstuecke",
-                       "wolkeninsel", "wolke_herausforderung"}
+                       "goldkassen", "tagesbonus", "berufe", "berufsstufen", "parzellen", "grundstuecke",
+                       "wolkeninsel", "wolke_herausforderung", "wappen"}
     for tabelle in sorted(genannt):
         spalten = belegt.tabellen[tabelle]
-        if "spieler" in spalten or "eigentuemer" in spalten:
-            wer = "spieler" if "spieler" in spalten else "eigentuemer"
+        if "spieler" in spalten or "eigentuemer" in spalten or "traeger" in spalten:
+            wer = next(s for s in ("spieler", "eigentuemer", "traeger") if s in spalten)
             satz = "SELECT " + wer + " AS wer FROM " + tabelle + " ORDER BY rowid"
         else:
             assert "parzelle_id" in spalten, tabelle + ": Wem gehört eine Zeile?"
@@ -203,6 +212,9 @@ def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
     antwort = a.client.get("/profil")
     assert antwort.status_code == 200
     seite = antwort.text
+    # Berufsstufen: nur die eigenen; Koch hat keinen aktiven Beruf, seine Stufe ruht.
+    assert "Angler: Meister" in seite and "Koch: Geselle" in seite
+    assert "ruht, der Beruf ist abgelegt" in seite and "Altmeister" not in seite
     # Jeder Satz der Seite lief einmal gegen die Bank - keiner fehlt in diesem Aufbau.
     assert {z[1] for z in a.quelle.gefragt()} == PROFILSAETZE | {V.SQL_CODE_PRUEFEN}
     freistaedte = seite.split("<h3>Deine Freistädte</h3>")[1].split("</ul>")[0]
@@ -232,7 +244,8 @@ def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
         "Goldmark": "5 Goldmark",
         "Tagesbonus": "3 Tage Serie bis zum 09.03.2026, die längste 4 Tage. Ob sie heute "
                       "weiterläuft, zeigt /mark im Spiel.",
-        "Berufe": ["Angler seit 02.01.2026"],
+        "Berufe": ["Angler seit 02.01.2026", "Angler: Meister",
+                   "Koch: Geselle (ruht, der Beruf ist abgelegt)"],
         "Parzellen": [["marktstadt", "Parzelle", "1/2", "03.01.2026"]],
         "Freistädte": ["Eichhafen gegründet 04.01.2026"],
         "Grundstücke": [["Eichhafen", "6 Zellen", "07.01.2026"]],

@@ -49,7 +49,7 @@ import java.util.UUID;
 public final class MariaMiete implements Mietablage {
 
     private static final String SPALTEN =
-            "einheit, mieter, beginn, laeuft_bis, miete, kaution, ausfaelle";
+            "einheit, mieter, beginn, laeuft_bis, miete, kaution, ausfaelle, name";
 
     private static final String LESEN_EINHEIT =
             "SELECT " + SPALTEN + " FROM ladenmiete WHERE einheit = ?";
@@ -84,12 +84,34 @@ public final class MariaMiete implements Mietablage {
     private static final String RAEUMEN = "DELETE FROM ladenmiete WHERE einheit = ?";
 
     private static final String EINFUEGEN =
-            "INSERT INTO ladenmiete (" + SPALTEN + ") VALUES (?, ?, ?, ?, ?, ?, ?)";
+            "INSERT INTO ladenmiete (" + SPALTEN + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+    /**
+     * Der Ladenname [J7] - EIN UPDATE mit Riegel auf Mieter und alten Namen ({@code <=>}
+     * ist NULL-sicher). Ein vergebener Name faellt am Schluessel uq_ladenmiete_name.
+     */
+    private static final String UMBENENNEN =
+            "UPDATE ladenmiete SET name = ? WHERE einheit = ? AND mieter = ? AND name <=> ?";
 
     private final Datenbank datenbank;
 
     public MariaMiete(Datenbank datenbank) {
         this.datenbank = datenbank;
+    }
+
+    @Override
+    public boolean umbenennen(String einheit, UUID mieter, String alt, String neu) {
+        try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(UMBENENNEN)) {
+            anfrage.setString(1, neu);
+            anfrage.setString(2, schluessel(einheit));
+            anfrage.setString(3, mieter.toString());
+            anfrage.setString(4, alt);
+            return anfrage.executeUpdate() == 1;
+        } catch (java.sql.SQLIntegrityConstraintViolationException schonDa) {
+            throw new de.freimarken.kern.Namenskonflikt(neu, schonDa);
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Ladenname nicht schreibbar: " + einheit, fehler);
+        }
     }
 
     @Override
@@ -241,6 +263,7 @@ public final class MariaMiete implements Mietablage {
             anfrage.setLong(5, vertrag.miete());
             anfrage.setLong(6, vertrag.kaution());
             anfrage.setInt(7, vertrag.ausfaelle());
+            anfrage.setString(8, vertrag.name());
             anfrage.executeUpdate();
         }
     }
@@ -260,7 +283,7 @@ public final class MariaMiete implements Mietablage {
                 // stumm auf 0 - dann zaehlt nichts jemals hoch, und kein Laden wird je
                 // geraeumt. Der taegliche Lauf laeuft, warnt jeden Tag neu und bewirkt
                 // nie etwas. Dagegen steht MietVertrag.ausfaelleUeberlebenDieAblage.
-                zeile.getInt("ausfaelle"));
+                zeile.getInt("ausfaelle"), zeile.getString("name"));
     }
 
     private static String schluessel(String einheit) {

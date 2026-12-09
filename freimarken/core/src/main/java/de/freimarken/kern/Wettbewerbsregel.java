@@ -74,6 +74,30 @@ public final class Wettbewerbsregel {
     }
 
     /**
+     * Was nach dem Abschlag vom Topf zur Verteilung bleibt - die EINE Rechnung fuer
+     * Angelwettbewerb und Bootsrennen.
+     *
+     * <p>Der Abschlag wird ABGERUNDET (zugunsten der Spieler), der Rest geht prozentual
+     * an die Plaetze. Was abgezogen ist, verschwindet: Die Startgelder sind schon
+     * abgebucht, der Abschlag kommt nur nicht zurueck - eine Senke ohne eigene Buchung.
+     * Erst teilen, dann malnehmen, wie bei den Preisen: ein nacktes topf * prozent
+     * liefe bei einem grossen Topf ueber.
+     *
+     * @param topf    was im Topf liegt
+     * @param prozent der Abschlag, 0 bis 100 - 0 heisst: kein Abschlag
+     */
+    public static long nachAbschlag(long topf, int prozent) {
+        if (topf < 0L) {
+            throw new IllegalArgumentException("Ein Topf kann nicht negativ sein: " + topf);
+        }
+        if (!Wettbewerbswerte.brauchbarerAbschlag(prozent)) {
+            throw new IllegalArgumentException("Ein Abschlag von " + prozent + " Prozent");
+        }
+        long abzug = topf / 100L * prozent + topf % 100L * prozent / 100L;
+        return topf - abzug;
+    }
+
+    /**
      * Wer wie viel bekommt - die Preise eines Laufs.
      *
      * <p><b>Abgerundet wird, und der Rest bleibt im Nichts.</b> Bei einem Topf von 1.000

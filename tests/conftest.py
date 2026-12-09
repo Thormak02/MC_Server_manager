@@ -203,6 +203,9 @@ def _nie_wirklich_melden(monkeypatch, request):
     monkeypatch.setattr(meldung_service, "_ntfy_senden", nur_ntfy_merken)
     monkeypatch.setattr(meldung_service, "_starte_faden", mitschrift["faden"].append)
     monkeypatch.setattr(shop_takt_service, "planer_takt", nur_planer_merken)
+    from app.services import bundesprojekte_takt_service
+
+    monkeypatch.setattr(bundesprojekte_takt_service, "planer_takt", nur_planer_merken)
     return mitschrift
 
 

@@ -533,21 +533,43 @@ class MarkBefehlTest {
         Stand stand = stand();
         Spielerprobe spieler = spieler(79, stand.kasse());
 
-        assertEquals(List.of("blumenkiste", "chatfarbe-gold", "chatfarbe-himmel",
-                        "feuerwerk-goldstern", "kartenfarbe-forst", "kuerbishut",
-                        "laufspur-glut", "laufspur-herzen", "musikscheibe",
-                        "namensfarbe-aqua", "namensfarbe-gold", "rathausglocke",
-                        "stadtbanner-kreuz", "titel-baumeister", "titel-wanderer"),
+        // [08.12.2026] mit den neuen Posten und den Saisonposten (A4/E9)
+        assertEquals(List.of("blumenkiste", "chatfarbe-gold", "chatfarbe-himmel", "chatfarbe-moos",
+                        "chatfarbe-rose", "feuerwerk-blaukugel", "feuerwerk-goldstern",
+                        "feuerwerk-rotgold", "feuerwerk-silvester", "flugspur-wolke",
+                        "kartenfarbe-forst",
+                        "kartenfarbe-meer", "kuerbishut", "laufspur-bluete", "laufspur-glut",
+                        "laufspur-herzen", "laufspur-irrlicht", "laufspur-noten",
+                        "laufspur-schnee", "laufspur-zauber", "musikscheibe",
+                        "namensfarbe-aqua", "namensfarbe-gold", "namensfarbe-gruen",
+                        "namensfarbe-purpur", "namensfarbe-rot", "pfeilspur-funken",
+                        "pfeilspur-sternschnuppe", "pferdedecke-weinrot", "pferdename-gold",
+                        "rathausglocke", "reitspur-staub",
+                        "stadtbanner-kreuz", "stadtbanner-schraegkreuz", "titel-baumeister",
+                        "titel-erntedank", "titel-kaufherr", "titel-maienkoenig",
+                        "titel-seefahrer", "titel-wanderer", "titel-weltenbummler",
+                        "titel-winterwanderer", "titel-zunftbruder"),
                 stand.baum().vorschlaege("mark muenzhaus kaufen ", spieler),
                 "ohne die zwei Titel NUR ALS BELOHNUNG - sie werden nicht verkauft");
         // Zum Anlegen und Ablegen NUR die Kosmetik - einen Hut legt man nicht an. Und es
         // wird keine Ablage gefragt: Was einer besitzt, steht in der Datenbank.
-        List<String> kosmetik = List.of("chatfarbe-gold", "chatfarbe-himmel",
-                "feuerwerk-goldstern", "kartenfarbe-forst", "laufspur-glut",
-                "laufspur-herzen", "namensfarbe-aqua", "namensfarbe-gold",
-                "stadtbanner-kreuz", "titel-baumeister", "titel-entdecker",
-                "titel-faehrtenleser", "titel-hafenkapitaen", "titel-himmelsstuermer", "titel-meisterschuetze",
-                "titel-reiter", "titel-spurensucher", "titel-turmlaeufer", "titel-wanderer");
+        List<String> kosmetik = List.of("chatfarbe-gold", "chatfarbe-himmel", "chatfarbe-moos", "chatfarbe-rose",
+                "feuerwerk-blaukugel", "feuerwerk-goldstern", "feuerwerk-rotgold",
+                "feuerwerk-silvester", "flugspur-wolke", "kartenfarbe-forst",
+                "kartenfarbe-meer",
+                "laufspur-bluete", "laufspur-glut", "laufspur-herzen", "laufspur-irrlicht",
+                "laufspur-noten", "laufspur-schnee", "laufspur-zauber", "namensfarbe-aqua",
+                "namensfarbe-gold", "namensfarbe-gruen", "namensfarbe-purpur",
+                "namensfarbe-rot", "pfeilspur-funken", "pfeilspur-sternschnuppe",
+                "pferdedecke-weinrot", "pferdename-gold", "reitspur-staub",
+                "stadtbanner-kreuz", "stadtbanner-schraegkreuz",
+                "titel-baumeister", "titel-entdecker", "titel-erntedank",
+                "titel-faehrtenleser", "titel-goenner", "titel-hafenkapitaen",
+                "titel-himmelsstuermer", "titel-kaufherr", "titel-maezen", "titel-maienkoenig",
+                "titel-meisterschuetze", "titel-reiter", "titel-seefahrer",
+                "titel-spurensucher", "titel-stadtvater", "titel-turmlaeufer",
+                "titel-wanderer", "titel-weltenbummler", "titel-winterwanderer",
+                "titel-zunftbruder");
         assertEquals(kosmetik, stand.baum().vorschlaege("mark muenzhaus tragen ", spieler));
         assertEquals(kosmetik, stand.baum().vorschlaege("mark muenzhaus ablegen ", spieler));
         assertEquals(List.of(), stand.ablage().mitschrift(), "ein Vorschlag fragt die"
@@ -664,27 +686,75 @@ class MarkBefehlTest {
                         "&#a5b4bfTitel:",
                         "&#6e7a82  - Baumeister fuer 3 Goldmark (noch nicht frei)",
                         "&#a5b4bf  - &#edf1f3Wanderer&#a5b4bf fuer &#c6a15b2 Goldmark",
+                        "&#a5b4bf  - &#edf1f3Zunftbruder&#a5b4bf fuer &#c6a15b2 Goldmark",
+                        "&#a5b4bf  - &#edf1f3Kaufherr&#a5b4bf fuer &#c6a15b3 Goldmark",
+                        "&#a5b4bf  - &#edf1f3Seefahrer&#a5b4bf fuer &#c6a15b2 Goldmark",
+                        "&#a5b4bf  - &#edf1f3Weltenbummler&#a5b4bf fuer &#c6a15b3 Goldmark",
+                        // [08.12.2026, E9] Saisonposten ausser ihrer Monate: grau, mit
+                        // Monaten und Wiederkehr - die Uhr dieser Probe steht nicht im Winter.
+                        "&#6e7a82  - Winterwanderer fuer 5 Goldmark (nur im Dezember -"
+                                + " wieder ab 1. Dezember)",
+                        "&#6e7a82  - Maienkoenig fuer 5 Goldmark (nur im Mai - wieder ab"
+                                + " 1. Mai)",
+                        "&#6e7a82  - Erntedank fuer 5 Goldmark (nur im September und"
+                                + " Oktober - wieder ab 1. September)",
                         // Die zwei Titel der Fundstuecke [05.12.2026] stehen hier NICHT:
                         // Eine Belohnung erscheint erst mit dem Besitz.
                         "&#a5b4bfNamensfarbe:",
                         "&#6e7a82  - Gold fuer 4 Goldmark",
                         "&#6e7a82  - Aqua fuer 4 Goldmark",
+                        "&#6e7a82  - Gruen fuer 4 Goldmark",
+                        "&#6e7a82  - Purpur fuer 4 Goldmark",
+                        "&#6e7a82  - Rot fuer 4 Goldmark",
                         "&#a5b4bfChatfarbe:",
                         "&#a5b4bf  - &#edf1f3Himmelblau&#a5b4bf fuer &#c6a15b3 Goldmark",
                         "&#a5b4bf  - &#edf1f3Goldene Schrift&#a5b4bf fuer &#c6a15b3 Goldmark",
+                        "&#a5b4bf  - &#edf1f3Moosgruene Schrift&#a5b4bf fuer &#c6a15b3"
+                                + " Goldmark",
+                        "&#a5b4bf  - &#edf1f3Rosenschrift&#a5b4bf fuer &#c6a15b3 Goldmark",
                         "&#a5b4bfLaufspur:",
                         "&#6e7a82  - Herzspur fuer 5 Goldmark",
                         "&#6e7a82  - Glutspur fuer 5 Goldmark",
+                        "&#6e7a82  - Notenspur fuer 5 Goldmark",
+                        "&#6e7a82  - Zauberspur fuer 5 Goldmark",
+                        "&#6e7a82  - Schneespur fuer 6 Goldmark (nur im Dezember und Januar"
+                                + " - wieder ab 1. Dezember)",
+                        "&#6e7a82  - Bluetenspur fuer 6 Goldmark (nur im April und Mai -"
+                                + " wieder ab 1. April)",
+                        "&#6e7a82  - Irrlicht fuer 6 Goldmark (nur im Oktober - wieder ab 1."
+                                + " Oktober)",
                         "&#a5b4bfBeitrittsfeuerwerk:",
                         "&#6e7a82  - Goldstern fuer 5 Goldmark",
+                        "&#6e7a82  - Rotgoldener Funkenregen fuer 5 Goldmark",
+                        "&#6e7a82  - Blaue Kugel fuer 5 Goldmark",
+                        "&#6e7a82  - Silvesterstern fuer 6 Goldmark (nur im Dezember und"
+                                + " Januar - wieder ab 1. Dezember)",
                         // [K7] Stadtschmuck AUSSERHALB der eigenen Stadt: nur der Preis
                         // und wo es geht - die Rueckfrage saehe es genauso.
                         "&#a5b4bfStadtbanner (Karte):",
                         "&#6e7a82  - Rotes Kreuz fuer 5 Goldmark (nur in deiner eigenen"
                                 + " Freistadt)",
+                        "&#6e7a82  - Rotes Schraegkreuz fuer 5 Goldmark (nur in deiner"
+                                + " eigenen Freistadt)",
                         "&#a5b4bfKartenfarbe der Stadt:",
                         "&#6e7a82  - Forstgruen fuer 4 Goldmark (nur in deiner eigenen"
                                 + " Freistadt)",
+                        "&#6e7a82  - Meeresblau fuer 4 Goldmark (nur in deiner eigenen"
+                                + " Freistadt)",
+                        // [09.12.2026, C14] die Pferdekosmetik (vor den Spuren in der Datei)
+                        "&#a5b4bfPferdedecke:",
+                        "&#6e7a82  - Weinrote Decke fuer 5 Goldmark",
+                        "&#a5b4bfNamensfarbe des Pferdes:",
+                        "&#6e7a82  - Goldener Pferdename fuer 4 Goldmark",
+                        // [08.12.2026, A2/E7] die Spuren fuer Pfeil, Flug und Ritt
+                        "&#a5b4bfPfeilspur:",
+                        "&#6e7a82  - Funkenpfeil fuer 5 Goldmark",
+                        "&#6e7a82  - Sternschnuppe fuer 6 Goldmark (nur im August - wieder ab"
+                                + " 1. August)",
+                        "&#a5b4bfFlugspur:",
+                        "&#6e7a82  - Wolkenflug fuer 6 Goldmark",
+                        "&#a5b4bfReitspur:",
+                        "&#6e7a82  - Staubfahne fuer 5 Goldmark",
                         "&#6e7a82Kaufen: /mark muenzhaus kaufen [name] - anlegen: /mark"
                                 + " muenzhaus tragen [name] - ablegen: /mark muenzhaus"
                                 + " ablegen [name]"),

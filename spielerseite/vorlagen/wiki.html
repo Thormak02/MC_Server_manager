@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{# Übersicht des Spieler-Wikis mit Suche (?q=). Seiten und Kategorien aus wikitexte.lade. #}
+{% block inhalt %}
+<section class="blatt">
+  <h1>Wiki</h1>
+  <p class="einleitung">Alles, was du im Freimarkenbund wissen musst – von den ersten Schritten in Altfurt bis zum Meisterbrief.</p>
+  <form class="wiki-suche" method="get" action="/wiki" role="search">
+    <label for="wiki-q">Im Wiki suchen</label>
+    <div class="codezeile">
+      <input id="wiki-q" name="q" type="search" value="{{ anfrage }}" maxlength="80" placeholder="z. B. Grundsteuer, Schmied, Rennen">
+      <button class="knopf" type="submit">Suchen</button>
+    </div>
+  </form>
+</section>
+
+{% if treffer is not none %}
+<section class="blatt">
+  <h2>Treffer für „{{ anfrage }}“</h2>
+  {% if treffer %}
+  <ul class="wiki-treffer">
+  {% for t in treffer %}
+    <li>
+      <a href="/wiki/{{ t.seite.name }}"><strong>{{ t.seite.titel }}</strong></a>
+      <span class="leise">· {{ t.seite.kategorie }}</span><br>
+      <span>{{ t.vor }}<mark>{{ t.fund }}</mark>{{ t.nach }}</span>
+    </li>
+  {% endfor %}
+  </ul>
+  {% else %}
+  <p>Dazu steht nichts im Wiki. Versuch ein anderes Wort – oder frag im Spiel mit <code>/hilfe</code>.</p>
+  {% endif %}
+  <p class="leise"><a href="/wiki">Zur Übersicht</a></p>
+</section>
+{% endif %}
+
+{% if wiki.kategorien %}
+<div class="raster wiki-raster">
+{% for k in wiki.kategorien %}
+  <section class="tafel">
+    <h2>{{ k.name }}</h2>
+    <ul class="wiki-liste">
+    {% for s in k.seiten %}
+      <li><a href="/wiki/{{ s.name }}">{{ s.titel }}</a>{% if s.kurz %}<br><span class="leise">{{ s.kurz }}</span>{% endif %}</li>
+    {% endfor %}
+    </ul>
+  </section>
+{% endfor %}
+</div>
+{% else %}
+<section class="blatt"><p>Das Wiki wird gerade geschrieben. Schau bald wieder vorbei!</p></section>
+{% endif %}
+{% endblock %}

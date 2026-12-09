@@ -2,6 +2,7 @@ package de.freimarken.daten;
 
 import de.freimarken.kern.Art;
 import de.freimarken.kern.BesitzLager;
+import de.freimarken.kern.Namenskonflikt;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.Tat;
 import de.freimarken.kern.Zustand;
@@ -448,6 +449,25 @@ public final class MariaLager implements BesitzLager {
             }
         } catch (SQLException fehler) {
             throw weiterreichen("Setzen der Buergerrechte", fehler);
+        }
+    }
+
+    @Override
+    public boolean umbenennen(long id, String alt, String neu) {
+        // EIN UPDATE mit dem Riegel auf den alten Namen: <=> ist der NULL-sichere
+        // Vergleich, also trifft alt = null genau eine Zeile ohne Namen. Die Art steht
+        // im WHERE wie bei regelnSetzen. Laeuft im Zug des Aufrufers (dieselbe Verbindung).
+        try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(
+                "UPDATE parzellen SET name = ? WHERE id = ? AND name <=> ?"
+                        + " AND art IN ('freistadt', 'werder')")) {
+            anfrage.setString(1, neu);
+            anfrage.setLong(2, id);
+            anfrage.setString(3, alt);
+            return anfrage.executeUpdate() == 1;
+        } catch (SQLIntegrityConstraintViolationException schonDa) {
+            throw new Namenskonflikt(neu, schonDa);
+        } catch (SQLException fehler) {
+            throw weiterreichen("Umbenennen", fehler);
         }
     }
 

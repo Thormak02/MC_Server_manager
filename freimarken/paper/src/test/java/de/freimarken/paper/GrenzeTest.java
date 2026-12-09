@@ -298,10 +298,14 @@ class GrenzeTest {
             "Anmeldeformular.java",
             "Ankunftswache.java", "Aufwaermzeit.java",
             "BerufeBefehle.java",
+            // Die Berufsfaehigkeiten [J2]: EIN sende() fuer Geste und Befehl - beide gehen
+            // durch Faehigkeiten.aktiviere.
+            "Faehigkeiten.java",
             // Der Verfallslauf [Teil E5]: Er warnt den Stadtbesitzer beim Beitritt und
             // meldet ihm die Wiederbelebung. Eine Durchsage, die am Beitritt haengt,
             // weil ein abwesender Besitzer sonst nie erfaehrt, dass seine Stadt
             // ablaeuft.
+            "Umbenennbefehl.java",
             "Verfallslauf.java",
             // Die taegliche Ladengebuehr [Teil E6]: EINE Sendestelle - die Zeile an
             // den Haendler, dessen Laden sie gekostet hat. Dass die Ware noch in der
@@ -322,6 +326,7 @@ class GrenzeTest {
             // Teil C: die zwei Beitrittszeilen und die Zeilen des taeglichen
             // Laufs - alle durch dasselbe private sende().
             "Mietwache.java",
+            "Ortsmenues.java",
             "ParzellenBefehle.java",
             // /portal [25.11.2026]: EINE Sendestelle fuer jede Antwort, dazu die
             // Konsolenabsage - jene kann nicht durch sende() laufen, weil es dort
@@ -338,6 +343,21 @@ class GrenzeTest {
             // selbst sendet nichts - es oeffnet ein Inventar, und was darin steht, ist
             // kein Chat.
             "MenueBefehle.java",
+            // Die Mitgliedsrechte [08.12.2026, Teil 8 M1, Bahn C]: EINE Sendestelle fuer
+            // jede Antwort des Konsolenzweigs, auch "nicht bereit" - Klartext ohne Farbe.
+            "Mitgliedskonsole.java",
+            // Teil 8 M2: Ablauf und Erinnerung an den Spieler.
+            "Mitgliederstand.java",
+            // C5: der Sager des Stallmenues (Absagen, gekauft, aufgewertet, fern).
+            "Stallmenue.java",
+            // A6: der Sager des Wappenmenues (Absagen, eingetragen, fern).
+            "Wappenmenue.java",
+            // A9: der Sager des Auftragsbretts (Absagen, geliefert, eingestellt, fern).
+            "Auftragmenue.java",
+            // A14: /auftrag - das Team-Werkzeug (streitfaelle, entscheiden).
+            "AuftragBefehle.java",
+            // E12: der Sager des Stadtmenues (Antworten der Nahten, Absagen).
+            "Stadtmenue.java",
             "Rangwache.java",
             // Die Rundgangswache [21.11.2026]: EINE Sendestelle - was ein
             // Spieler beim ERSTEN Betreten einer Station liest. Beim zweiten
@@ -377,12 +397,22 @@ class GrenzeTest {
             "Einrichtungswache.java",
             // Der Stadtfrieden [06.12.2026]: EIN gedrosselter Handbalken fuer jede Sperre.
             "Stadtfrieden.java",
+            // /zuhause und die eigenen Warps [07.12.2026]: EIN sende() fuer alle Saetze,
+            // dazu die Freistadt-Absage aus WarpBefehle.
+            "HeimatBefehle.java",
             "SpielzeitBefehle.java", "Sprache.java", "WarpBefehle.java",
             // /weg [06.12.2026]: EINE Sendestelle fuer Liste, Ziel und aus - und die
             // Fuehrung meldet die Ankunft, ihre einzige Zeile (der Rest geht durch die Hand).
             "WegBefehle.java", "Wegfuehrung.java",
+            // Die Werkstatt [07.12.2026]: EIN gedrosselter Handbalken je Spieler und Satz.
+            "Werkstattwache.java",
+            // Der Vermesserstab [08.12.2026, J6]: EIN Handbalken je Messung (wem der Grund
+            // gehoert) - dieselben Saetze wie die Schutzwache.
+            "Werkzeughand.java",
             // Schritt 10: der Befehl der Meerinseln. EINE Sendestelle, wie bei
             // /freistadt - jeder Zweig geht durch sende().
+            // /werbung [07.12.2026, C4]: eine Sendestelle fuer die Befehle.
+            "WerbungBefehle.java",
             "WerderBefehle.java",
             // Schritt 11: /wolke - eine Sendestelle, dieselbe Bauart wie /werder.
             "WolkeBefehle.java",
@@ -423,7 +453,33 @@ class GrenzeTest {
             "GutscheinBefehle.java",
             // Punkt 33 der Shop-Sichtung: ein Code im Chat. EINE Sendestelle - der
             // Satz an den, der ihn getippt hat, und an niemanden sonst.
-            "Gutscheinwache.java"));
+            "Gutscheinwache.java",
+            // Die Grundsteuer beim Einloggen [06.12.2026, B1].
+            "Steuerwache.java",
+            // /steuer [07.12.2026]: EINE Sendestelle fuer Stand und zahlen.
+            "SteuerBefehle.java",
+            // /bankfach [07.12.2026, C3]: eine Sendestelle fuer die Befehle, eine fuer die
+            // Wache beim Beitritt (Raeumung und offene Miete).
+            "BankfachBefehle.java",
+            "Bankfachfenster.java",
+            // /haus [08.12.2026, B2]: Befehle und Meldungen an den Anwesenden.
+            "HausBefehle.java",
+            // Das Hausmenue [09.12.2026, B5]: EINE Sendestelle (Absage, getane Tat).
+            "Hausseiten.java",
+            // Die Gedenk-Seiten [09.12.2026, D12]: EINE Sendestelle (Antwort, Grund).
+            "Gedenkseiten.java",
+            // Der Innenausbau [09.12.2026, B9]: EINE, die Absage an der Shulkerkiste.
+            "Ausbauwache.java",
+            // /pferd [09.12.2026, C8]: rufen, heim und die Zeile ohne Zusatz - an den Tipper.
+            "PferdBefehle.java",
+            // /mitglied [C12]: die Antworten an den Tipper, die Absage an die Konsole.
+            "MitgliedBefehle.java",
+            // /spenden und /bundesprojekt [07.12.2026]: EINE Sendestelle fuer Antworten,
+            // Ansagen und erstattete Spenden.
+            "SpendenBefehle.java",
+            // /schmied und die Theke [07.12.2026, C2]: EINE Sendestelle fuer Karte und
+            // Antworten.
+            "SchmiedBefehle.java"));
 
     /**
      * Wo ein Satz aus Text werden darf - zwei Dateien, und das ist der ganze Weg
@@ -534,6 +590,8 @@ class GrenzeTest {
             // stuende hier eine Zwei, und eine zweite Stelle koennte wegfallen, ohne dass
             // die Zahl faellt.
             Map.entry("BerufeBefehle.java", 1),
+            // Faehigkeiten [J2]: alle Saetze durch EIN privates sende().
+            Map.entry("Faehigkeiten.java", 1),
             // EINE Sendestelle fuer alle vier Zweige von /shop und jede ihrer Absagen:
             // alles geht durch dasselbe private sende(). Eine Zwei hiesse, dass ein
             // Zweig sich einen eigenen Weg gebaut hat - und der waere der erste, dessen
@@ -565,7 +623,13 @@ class GrenzeTest {
             // den, der neu geladen hat (nennePostenOhneWort, beim Start an niemanden).
             // + 1 [Kosmetik, K5]: die Zeilen ueber verwaiste Auswahlen an den, der neu
             // geladen hat (nenneVerwaisteKosmetik, beim Start an niemanden).
-            Map.entry("FreimarkenPlugin.java", 72),
+            // + 1 [F5]: die Antwort des Team-Zweigs /freimarken werkzeug (Betreibertext).
+            // + 2 [A9]: Auftragsbrett - der Bote an den anwesenden Geber und die Zeile
+            // beim Ablauf.
+            // + 1 [B9]: der Satz "Rueckbau fertig" an den anwesenden Mieter; - 1 [B13]: er
+            // sendet jetzt ueber HausBefehle.rueckbauFertig (dort sende()).
+            // + 1 [C9]: der Satz an den Besitzer, wenn sein Pferd stirbt (verletzt).
+            Map.entry("FreimarkenPlugin.java", 77),
             // EINE Sendestelle, und das BLEIBT so, obwohl Teil B drei Taten dazugebracht
             // hat: Alle vier Zweige von /laden laufen durch dasselbe sende(). Eine Zwei
             // hiesse, dass ein Zweig sich einen eigenen Weg gebaut hat - und der waere
@@ -581,10 +645,12 @@ class GrenzeTest {
             // alle durch dasselbe private sende(). Haette jeder Zweig sein eigenes,
             // stuende hier eine 3, und eine verlorene Sendung waere nicht zu sehen.
             Map.entry("Mietwache.java", 1),
+            Map.entry("Ortsmenues.java", 2),
             // ZWEI im Verfallslauf [Teil E5]: die Warnung beim Beitritt und - ueber
             // denselben forEach - die Meldung, dass die Stadt verfallen IST. Beide
             // gehen durch Freistadttext.verfallszeilen, aber die Stelle zaehlt, nicht
             // der Satz.
+            Map.entry("Umbenennbefehl.java", 1),
             Map.entry("Verfallslauf.java", 1),
             // EINS im Besuchsstempel: die Wiederbelebung. Das Stempeln sendet nie.
             Map.entry("Besuchslauf.java", 1),
@@ -615,7 +681,7 @@ class GrenzeTest {
             // Raenge" gehen durch dasselbe private sende(). Eine Zwei hier heisst, dass
             // sich ein Zweig seinen eigenen Weg gebaut hat.
             Map.entry("RangBefehle.java", 1),
-            Map.entry("Reise.java", 8),
+            Map.entry("Reise.java", 13),
             // Der RUECKWEG des Blockbuchs: EINE Sendestelle, und das ist die
             // Entscheidung dieses Zweiges. Elf Absagen und zwei Ergebniszeilen gehen
             // alle durch dasselbe private sende() - eine Zwei hier heisst, dass sich
@@ -650,8 +716,13 @@ class GrenzeTest {
             // abweist. Ohne ihn erschien sie als warp.stadt-unbekannt, also als
             // Tippfehler.
             Map.entry("WarpBefehle.java", 7),
+            // 07.12.2026: sende() und die Freistadt-Absage vor der Reise.
+            Map.entry("HeimatBefehle.java", 4),
             Map.entry("WegBefehle.java", 1),
+            Map.entry("Werkstattwache.java", 1),
+            Map.entry("Werkzeughand.java", 2),
             Map.entry("Wegfuehrung.java", 1),
+            Map.entry("WerbungBefehle.java", 1),
             Map.entry("WerderBefehle.java", 1),
             Map.entry("WolkeBefehle.java", 1),
             Map.entry("LotterieBefehle.java", 1),
@@ -664,6 +735,12 @@ class GrenzeTest {
             Map.entry("MeldeBefehle.java", 1),
             Map.entry("MeldungBefehle.java", 1),
             Map.entry("Meldewache.java", 1),
+            Map.entry("Steuerwache.java", 1),
+            Map.entry("SteuerBefehle.java", 1),
+            Map.entry("BankfachBefehle.java", 2),
+            Map.entry("Bankfachfenster.java", 1),
+            Map.entry("SpendenBefehle.java", 1),
+            Map.entry("SchmiedBefehle.java", 1),
             // /strafe sendet an DREI Stellen: die Antwort an den Absender, die
             // Ansage an alle und die Ansage der Aufhebung. Die Strafwache an ZWEI:
             // Chat und gesperrter Befehl.
@@ -684,6 +761,41 @@ class GrenzeTest {
             // Plan 12b.7: EINE, in sende() - auch die Absage an die Konsole und die
             // Bremse. Der Code geht in keine davon.
             Map.entry("GutscheinBefehle.java", 1),
+            // A6: EINE - der Sager des Wappenmenues (Absagen, eingetragen, fern).
+            Map.entry("Wappenmenue.java", 1),
+            // A9: EINE - der Sager des Auftragsbretts.
+            Map.entry("Auftragmenue.java", 1),
+            // A14: EINE - /auftrag (Team: streitfaelle, entscheiden).
+            Map.entry("AuftragBefehle.java", 1),
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            // /haus [08.12.2026, B2]: eine Sendestelle fuer die Befehle, eine fuer die
+            // Meldungen an den Anwesenden (Wochenlauf, Raeumung).
+            Map.entry("HausBefehle.java", 2),
+            // Das Hausmenue [B5]: EINE, in senden().
+            Map.entry("Hausseiten.java", 1),
+            // Der Innenausbau [B9]: die Absage an der Shulkerkiste; [B10] drei mehr - der
+            // Weg nach aussen, die Absage ohne Journal (weise) und die heikle Hand; [B13]
+            // eine mehr - nein() fuer Teilabbau, Schildtext und Drachenei.
+            Map.entry("Ausbauwache.java", 5),
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            // Teil 8 M1: EINE, in sende() - jede Antwort von /freimarken mitglied.
+            Map.entry("Mitgliedskonsole.java", 1),
+            // Teil 8 M2: ZWEI - abgelaufen (nachVergabe) und die Erinnerung (erinnere).
+            Map.entry("Mitgliederstand.java", 2),
+            // C5: EINE - der Sager des Stallmenues (Absage, gekauft, aufgewertet, fern).
+            // C12: dazu der Ruf-Knopf (die Antwort der Rufnaht).
+            Map.entry("Stallmenue.java", 2),
+            // C8: DREI - /pferd ohne Zusatz, rufen und heim, je an den Tipper.
+            Map.entry("PferdBefehle.java", 3),
+            // C12: /mitglied - an den Spieler, an die Konsole.
+            Map.entry("MitgliedBefehle.java", 2),
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // D12: EINE - die Antworten der Gedenk-Seiten und der Grund an den Stifter.
+            Map.entry("Gedenkseiten.java", 1),
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // E12: EINE - der Sager des Stadtmenues (Absagen, Antworten der Nahten).
+            Map.entry("Stadtmenue.java", 1),
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             // Punkt 33: EINE, in sende() - nur an den Sprecher, und ohne den Code.
             Map.entry("Gutscheinwache.java", 1));
 
@@ -905,10 +1017,19 @@ class GrenzeTest {
             Map.entry("nichtGeklapptZeilen", 1),
             Map.entry("schonDaZeilen", 1),
             Map.entry("sendeKeinPlatzAmErscheinungspunkt", 1),
-            Map.entry("sendeNichtGeklappt", 1),
+            // Zwei [06.12.2026]: nach dem abgelehnten Teleport UND wenn die Buchung der
+            // Reisekosten gestoert ist - beide Male geht es nicht los.
+            Map.entry("sendeNichtGeklappt", 2),
             Map.entry("sendeSchonDa", 1),
             Map.entry("zuSchnellZeilen", 1),
-            Map.entry("zutrittZeilen", 1));
+            Map.entry("zutrittZeilen", 1),
+            // Die Reisekosten: Absage an den Knappen, an den anderen Zahler, Quittung
+            // und Erstattung.
+            Map.entry("zuWenigGeldZeilen", 1),
+            Map.entry("andererZahltNichtZeilen", 1),
+            Map.entry("sendeZuWenig", 1),
+            Map.entry("bezahltZeilen", 1),
+            Map.entry("erstattetZeilen", 1));
 
     /** Dasselbe fuer {@code Aufwaermzeit} - zwei Saetze, zwei Sendewege. */
     private static final Map<String, Integer> AUFRUFE_IN_AUFWAERMZEIT = Map.ofEntries(
@@ -1219,6 +1340,7 @@ class GrenzeTest {
             "SCHUTZ_ANKUNFTSFELD -> HANDBALKEN",
             "SCHUTZ_STADT_FREI -> HANDBALKEN",
             "SCHUTZ_STADT_VERFALLEN -> HANDBALKEN",
+            "SCHUTZ_STADT_AUSBAU -> HANDBALKEN",
             "SCHUTZ_FREMDE_STADT -> HANDBALKEN",
             // Auch dieser ist ein Handbalken, und hier ist es besonders wichtig:
             // Er erscheint, waehrend jemand BAUT - eine zweite Zeile wuerde dort
@@ -1243,7 +1365,12 @@ class GrenzeTest {
             "ANKUNFT_ABENTEUER -> SATZ",
             "ANKUNFT_HEIMGEHOLT -> SATZ",
             "PORTAL_KEIN_AUSGANG -> SATZ",
-            "FRIEDEN_GESPERRT -> HANDBALKEN");
+            "FRIEDEN_GESPERRT -> HANDBALKEN",
+            // Die Werkstatt [07.12.2026]: drei Handbalken durch EIN gedrosseltes melde.
+            "WERKSTATT_REPARATUR -> HANDBALKEN",
+            "WERKSTATT_MENDING -> HANDBALKEN",
+            "WERKSTATT_VERZIERUNG -> HANDBALKEN",
+            "WERKSTATT_GRAVUR -> HANDBALKEN");
 
     /**
      * Welche Art JEDE Konstante von {@code BundSatz} traegt - in
@@ -1271,6 +1398,7 @@ class GrenzeTest {
             "BEFEHL_PARZELLE -> WORT",
             "BEFEHL_MARK -> WORT",
             "BEFEHL_WARP -> WORT",
+            "BEFEHL_ZUHAUSE -> WORT",
             "BEFEHL_ZURUECK -> WORT",
             "BEFEHL_TPA -> WORT",
             "BEFEHL_TPAHERE -> WORT",
@@ -1304,6 +1432,16 @@ class GrenzeTest {
             "BEFEHL_JAGD -> WORT",
             "BEFEHL_RUNDGANG -> WORT",
             "BEFEHL_WEG -> WORT",
+            "BEFEHL_STEUER -> WORT",
+            "BEFEHL_SPENDEN -> WORT",
+            "BEFEHL_BUNDESPROJEKT -> WORT",
+            "BEFEHL_SCHMIED -> WORT",
+            "BEFEHL_BANKFACH -> WORT",
+            "BEFEHL_HAUS -> WORT",
+            "BEFEHL_PFERD -> WORT",
+            "BEFEHL_MITGLIED -> WORT",
+            "BEFEHL_AUFTRAG -> WORT",
+            "BEFEHL_WERBUNG -> WORT",
             "STAND_KOPF -> SATZ",
             "STAND_VERSION -> SATZ",
             "STAND_ABLAGE_FLUECHTIG -> SATZ",
@@ -1342,7 +1480,7 @@ class GrenzeTest {
             Map.entry("gewaehltZeilen", 1),
             Map.entry("listeZeilen", 1),
             Map.entry("mitNamen", 4),
-            Map.entry("name", 10),
+            Map.entry("name", 15),
             Map.entry("standZeilen", 1),
             Map.entry("verlassenZeilen", 1),
             Map.entry("warnungZeilen", 1));
@@ -2357,7 +2495,7 @@ class GrenzeTest {
     private static final Pattern REISEPAAR = Pattern.compile(
             "reise\\s*[.]\\s*fuehre\\s*\\(\\s*(\\w+)\\s*,\\s*(\\w+)\\s*[.]\\s*"
                     + "getLocation\\s*\\(\\s*\\)\\s*,\\s*(\\w+)\\s*[.]\\s*getName"
-                    + "\\s*\\(\\s*\\)\\s*\\)");
+                    + "\\s*\\(\\s*\\)\\s*[,)]");
 
     /**
      * Die Richtung von {@code /tpaccept}: wer wandert und wer bleibt.
@@ -3570,12 +3708,24 @@ class GrenzeTest {
             // die Vorsilbe bis zum 20.11.2026 die EINZIGE, die niemand las: Der Riegel
             // nahm allein die Zahl aus der config.yml.
             "freimarken.freistaedte.", "freimarken.extra.freistaedte.",
+            // 07.12.2026: das Maximum KAUFBARER Heimatpunkte und Warps (HeimatBefehle).
+            "freimarken.heimatpunkte.", "freimarken.extra.heimatpunkte.",
+            "freimarken.warps.", "freimarken.extra.warps.",
             // 25.11.2026: Die zwei GEFRAGTEN Vorsilben - siehe den Klassenkopf
             // oben. freimarken.stufe. und NICHT freimarken.rang.: Jenes ist schon
             // das angemeldete Recht von /rang, und 31cy liesse mit dieser Vorsilbe
             // jedes Stufenrecht ungeprueft durch (sie beginnt dann mit einem
             // angemeldeten Recht plus Punkt).
-            "freimarken.welt.", "freimarken.stufe.");
+            "freimarken.welt.", "freimarken.stufe.",
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            // 07.12.2026, Vertrag aus Teil 7/8: GEFRAGT von der Mitgliedsfrage - je Stufe
+            // ein Werteknoten, den der Manager setzt. Gelesen ueber die WIRKSAMEN Rechte,
+            // nie ueber hasPermission (dort waere jeder Operator Mitglied).
+            "freimarken.mitgliedsstufe.");
 
     @Test
     @DisplayName("31am - jeder Sprungschluessel steht in der ausgelieferten config.yml")
@@ -3603,6 +3753,23 @@ class GrenzeTest {
             while (suche.find()) {
                 imProgramm.add(suche.group(1));
             }
+        }
+        // Die Stufenpreise der Freistaedte [07.12.2026]: je Stufe ein GERECHNETER Name
+        // (Freistadtliste.stufenpreis), einer je Stufe der Vorgabe ab der zweiten.
+        for (int stufe = 2; stufe <= de.freimarken.kern.Ausbauwerte.VORGABE.stufen().size();
+                stufe++) {
+            imProgramm.add(Freistadtliste.SPRUNG_AUSBAU + stufe);
+        }
+        // Die Spezialwerkzeuge [J5a]: je Art der Vorgabe zwei gerechnete Namen.
+        for (de.freimarken.kern.Werkzeugart art : de.freimarken.kern.Werkzeugwerte.VORGABE
+                .arten().keySet()) {
+            imProgramm.add(Werkzeugliste.sprungPreis(art));
+            imProgramm.add(Werkzeugliste.sprungReparatur(art));
+        }
+        // Die Berufsstufen [J1]: je Stufe der Vorgabe ein gerechneter Name.
+        for (int stufe = 1; stufe <= de.freimarken.kern.Berufsstufenwerte.VORGABE.hoechste();
+                stufe++) {
+            imProgramm.add(Berufsstufenliste.SPRUNG + stufe);
         }
         assertTrue(imProgramm.size() >= 5,
                 "nur " + imProgramm.size() + " Sprungschluessel im Programm gefunden -"
@@ -4319,7 +4486,8 @@ class GrenzeTest {
                 .matcher(Quellen.text(datei("ParzellenBefehle.java"))
                         + Quellen.text(datei("WerderBefehle.java"))
                         + Quellen.text(datei("WolkeBefehle.java"))
-                        + Quellen.text(datei("FreistadtBefehle.java")));
+                        + Quellen.text(datei("FreistadtBefehle.java"))
+                        + Quellen.text(datei("HeimatBefehle.java")));
         java.util.Set<String> gelesen = new java.util.TreeSet<>();
         while (sucher.find()) {
             if (!"extra".equals(sucher.group(1))) {
@@ -4548,7 +4716,7 @@ class GrenzeTest {
         // UND die gefilterte Tafel muss in den HALTER gehen, nicht nur ins Inventar: Die
         // Wache liest sie von dort wieder heraus, und nur deshalb ist ein weggefallenes
         // Fach auch per Klick unbekannt.
-        assertTrue(hand.contains("new Menuehalter(sichtbar)"),
+        assertTrue(hand.contains("new Menuehalter(sichtbar, "),
                 "der Halter bekommt die ungefilterte Tafel - dann findet die Wache den"
                         + " Eintrag doch und fuehrt den Befehl aus");
     }
@@ -4762,14 +4930,41 @@ class GrenzeTest {
         assertTrue(hand.contains("DialogType.confirmation(ja, nein)"),
                 "der JA-Knopf muss der ERSTE sein: DialogType.confirmation(ja, nein)."
                         + " Vertauscht stimmt der Spaeter-Knopf zu.");
-        // UND DIE TAT HAENGT AM JA-KNOPF, nicht am anderen: Ein commandTemplate am
+        // UND DIE TAT HAENGT AM JA-KNOPF, nicht am anderen: Ein Befehl am
         // Nein-Knopf liesse das Schliessen zustimmen.
         int jaKnopf = hand.indexOf("ActionButton ja = ");
-        int tat = hand.indexOf("DialogAction.commandTemplate(befehl)");
+        int tat = hand.indexOf("DialogAction.staticAction(ClickEvent.runCommand(");
         int neinKnopf = hand.indexOf("ActionButton nein = ");
         assertTrue(jaKnopf >= 0 && tat > jaKnopf && tat < neinKnopf,
-                "DialogAction.commandTemplate muss am JA-Knopf stehen und vor dem"
-                        + " Nein-Knopf - sonst tippt das Schliessen den Befehl");
+                "DialogAction.staticAction(ClickEvent.runCommand(...)) muss am JA-Knopf"
+                        + " stehen und vor dem Nein-Knopf - sonst tippt das Schliessen"
+                        + " den Befehl");
+
+        // KEIN commandTemplate OHNE $( IM GANZEN PLUGIN [Probeserver Paper 26.3,
+        // 08.12.2026]: commandTemplate nimmt nur eine Vorlage mit $(variable) und wirft
+        // bei einem festen Befehl "No variables in macro". Das Anmeldeformular kam
+        // dadurch bei keinem Spieler als Fenster, und der Lauf war gruen, weil die
+        // Dialog-API auf dem Probenklassenpfad nie gebaut wird. Jede Gestalt zaehlt:
+        // DialogAction.commandTemplate(...), ein statischer Import und ::commandTemplate.
+        List<Path> dateien = Quellen.alle();
+        assertFalse(dateien.isEmpty(), "die Quellen des Plugins wurden nicht gefunden -"
+                + " die Tafel liefe leer und gruen");
+        List<String> funde = new ArrayList<>();
+        for (Path datei : dateien) {
+            String text = Quellen.text(datei);
+            for (int stelle = text.indexOf("commandTemplate"); stelle >= 0;
+                    stelle = text.indexOf("commandTemplate", stelle + 1)) {
+                int ende = text.indexOf(';', stelle);
+                String aufruf = text.substring(stelle, ende < 0 ? text.length() : ende);
+                boolean verweis = stelle >= 2 && text.startsWith("::", stelle - 2);
+                if (verweis || !aufruf.contains("$(")) {
+                    funde.add(datei.getFileName() + ": " + aufruf.strip());
+                }
+            }
+        }
+        assertTrue(funde.isEmpty(), "commandTemplate ohne $(variable) wirft in Paper 26.3"
+                + " \"No variables in macro\" - fuer einen festen Befehl"
+                + " DialogAction.staticAction(ClickEvent.runCommand(...)) nehmen: " + funde);
     }
 
     @Test
@@ -5140,7 +5335,7 @@ class GrenzeTest {
     }
 
     @Test
-    @DisplayName("31de - die Menuewache wird angemeldet")
+    @DisplayName("31de - Menuewache, Ortsfiguren und Texteingabe sind angemeldet")
     void menuewacheIstVerdrahtet() {
         // DIE EINE ZEILE, AN DER DAS GANZE MENUEGERUEST HAENGT [21.11.2026]. Faellt sie
         // bei einem Umbau weg, bleiben MenuewacheTest, MenuetafelTest und
@@ -5153,6 +5348,29 @@ class GrenzeTest {
                 "die Menuewache wird nicht angemeldet - dann ist jeder Gegenstand im"
                         + " Menue eine Ware, und ein Hilfetext laesst sich als Diamant"
                         + " herausnehmen");
+        // DIE ORTSFIGUREN UND DIE TEXTEINGABE [07.12.2026, O1b]: Ohne Anmeldung stehen die
+        // Schmiede als gewoehnliche Dorfbewohner da - Rechtsklick oeffnet ihr
+        // Handelsfenster, und kein Ortsmenue geht auf. Die Wache bekommt die Ortsmenues
+        // als Seitenwechsel, die Ortsmenues bekommen die Dialogeingabe.
+        String plugin = plugintext();
+        assertTrue(plugin.contains("registerEvents(ortsfiguren, this)"),
+                "die Ortsfiguren werden nicht angemeldet - ein Klick auf den Schmied"
+                        + " oeffnet dann das Handelsfenster statt des Menues");
+        assertTrue(plugin.contains("ortsmenues != null ? ortsmenues"),
+                "die Menuewache bekommt die Ortsmenues nicht - jeder Seitenknopf tut nichts");
+        assertTrue(plugin.contains("new Dialogeingabe(sprache, spaeter, getLogger())"),
+                "die Ortsmenues bekommen keine Dialogeingabe - der Gravurknopf oeffnet"
+                        + " kein Fenster");
+        // Und die Figur bricht den Klick ab, BEVOR das Handelsfenster aufgeht.
+        String figuren = Quellen.text(Quellen.alle().stream().filter(d -> d.getFileName()
+                .toString().equals("Ortsfiguren.java")).findFirst().orElseThrow());
+        int klick = figuren.indexOf("public void beimKlicken(PlayerInteractEntityEvent");
+        assertTrue(klick > 0, "Ortsfiguren.beimKlicken nicht gefunden");
+        String kopf = figuren.substring(Math.max(0, klick - 120), klick);
+        assertTrue(kopf.contains("priority = EventPriority.LOWEST"), kopf);
+        int naechste = figuren.indexOf("public void", klick + 1);
+        String rumpf = figuren.substring(klick, naechste < 0 ? figuren.length() : naechste);
+        assertTrue(rumpf.contains("ereignis.setCancelled(true);"), rumpf);
     }
 
     /**
@@ -5507,6 +5725,13 @@ class GrenzeTest {
      * heraus.
      */
     private static final Set<String> OHNE_NEULADEZEILE = Set.of(
+            // Die SPEZIALWERKZEUGE [J5a] gelten wie der Schmied nur beim Start - die
+            // Berichtszeile des Lesers sagt es.
+            "Werkzeugwerte.PFAD_AN", "Werkzeugwerte.PFAD_ERSATZ", "Werkzeugwerte.PFAD_ARTEN",
+            "Werkzeugwerte.PFAD_RUTE",
+            // F5: Laterne, Vermesserstab, Sammelbeutel - ebenso nur beim Start.
+            "Werkzeugwerte.PFAD_LATERNE", "Werkzeugwerte.PFAD_VERMESSERSTAB",
+            "Werkzeugwerte.PFAD_SAMMELBEUTEL",
             // Das BLOCKBUCH ist kein Bestandteil der Wirtschaftswerte - es hat seine
             // eigenen Werte und wird beim Start in seine Wache gegeben.
             "Blockbuchwerte.PFAD_BENUTZBAR",
@@ -5544,6 +5769,11 @@ class GrenzeTest {
             "Kosmetikwerte.SCHLUESSEL_FORM", "Kosmetikwerte.SCHLUESSEL_FEUERWERKSFARBEN",
             "Kosmetikwerte.SCHLUESSEL_VERBLASSEN", "Kosmetikwerte.SCHLUESSEL_FUNKELN",
             "Kosmetikwerte.SCHLUESSEL_SCHWEIF", "Kosmetikwerte.SCHLUESSEL_GRUND",
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             "Kosmetikwerte.SCHLUESSEL_ZEICHEN");
 
     @Test
@@ -6322,6 +6552,12 @@ class GrenzeTest {
                                 + "beruf()>ARGUMENT>\"verlassen\"; "
                                 + "beruf()>ARGUMENT>\"verlassen\">BESTAETIGEN; "
                                 + "beruf()>ARGUMENT>\"waehlen\"; "
+                                + "beruf()>ARGUMENT>FAEHIGKEIT; "
+                                + "beruf()>ARGUMENT>FAEHIGKEIT>FAEHIGKEIT_ARGUMENT; "
+                                + "beruf()>ARGUMENT>FAEHIGKEIT>FAEHIGKEIT_ARGUMENT>WAHL_ARGUMENT; "
+                                + "beruf()>ARGUMENT>STUFE; "
+                                + "beruf()>ARGUMENT>STUFE>KAUFEN; "
+                                + "beruf()>ARGUMENT>STUFE>KAUFEN>BESTAETIGEN; "
                                 + "berufsargument()>ARGUMENT"),
                 Map.entry("BlockBefehle",
                         "blockbuch()>\"blockbuch\"; "
@@ -6353,6 +6589,8 @@ class GrenzeTest {
                                 + "gen\">\"x\">\"z\"; "
                                 + "freimarken()>\"freimarken\">\"besitz\">\"uebertra"
                                 + "gen\">\"x\">\"z\">\"spieler\"; "
+                                + "freimarken()>\"freimarken\">\"figuren\"; "
+                                + "freimarken()>\"freimarken\">\"figuren\">\"neu\"; "
                                 + "freimarken()>\"freimarken\">\"freischaltung\"; "
                                 + "freimarken()>\"freimarken\">\"freischaltung\">\"gold\""
                                 + "; "
@@ -6371,6 +6609,15 @@ class GrenzeTest {
                                 + "freimarken()>\"freimarken\">\"freischaltung\">\"gutsc"
                                 + "hein\">\"bestellung\">\"hash\">\"goldmark\"; "
                                 + "freimarken()>\"freimarken\">\"messstelle\"; "
+                                + "freimarken()>\"freimarken\">\"mitglied\"; "
+                                + "freimarken()>\"freimarken\">\"mitglied\">\"setze\"; "
+                                + "freimarken()>\"freimarken\">\"mitglied\">\"setze\">\"beleg\"; "
+                                + "freimarken()>\"freimarken\">\"mitglied\">\"setze\">\"beleg\""
+                                + ">\"uuid\"; "
+                                + "freimarken()>\"freimarken\">\"mitglied\">\"setze\">\"beleg\""
+                                + ">\"uuid\">\"knoten\"; "
+                                + "freimarken()>\"freimarken\">\"mitglied\">\"setze\">\"beleg\""
+                                + ">\"uuid\">\"knoten\">\"bis\"; "
                                 + "freimarken()>\"freimarken\">\"neuladen\"; "
                                 + "freimarken()>\"freimarken\">\"parzelle\"; "
                                 + "freimarken()>\"freimarken\">\"parzelle\">\"x\"; "
@@ -6384,7 +6631,12 @@ class GrenzeTest {
                                 + "freimarken()>waehrung.befehlswort()>\"spieler"
                                 + "\"; "
                                 + "freimarken()>waehrung.befehlswort()>\"spieler"
-                                + "\">\"betrag\""),
+                                + "\">\"betrag\"; "
+                                // F5: der Team-Zweig der Spezialwerkzeuge.
+                                + "werkzeugbaum()>\"werkzeug\"; "
+                                + "werkzeugbaum()>wort; "
+                                + "werkzeugbaum()>wort>\"spieler\"; "
+                                + "werkzeugbaum()>wort>\"spieler\">\"art\""),
                 Map.entry("EinsichtBefehle",
                         "einsehen()>ARGUMENT; "
                                 + "einsehen()>ARGUMENT>AN; "
@@ -6394,7 +6646,12 @@ class GrenzeTest {
                                 + "freistadt()>ARGUMENT>\"angebote\"; "
                                 + "freistadt()>ARGUMENT>\"aufgeben\"; "
                                 + "freistadt()>ARGUMENT>\"aufgeben\">\"bestaetigen"
-                                + "\"; freistadt()>ARGUMENT>\"gruenden\"; "
+                                + "\"; freistadt()>ARGUMENT>\"ausbau\"; "
+                                + "freistadt()>ARGUMENT>\"ausbau\">\"bestaetigen\"; "
+                                + "freistadt()>ARGUMENT>\"ausbau\">\"bestaetigen\">ARGUMENT_STUFE; "
+                                + "freistadt()>ARGUMENT>\"gebuehr\"; "
+                                + "freistadt()>ARGUMENT>\"gebuehr\">ARGUMENT_PROZENT; "
+                                + "freistadt()>ARGUMENT>\"gruenden\"; "
                                 + "freistadt()>ARGUMENT>\"gruenden\">ARGUMENT_NAM"
                                 + "E; "
                                 + "freistadt()>ARGUMENT>\"gruenden\">ARGUMENT_NAM"
@@ -6430,7 +6687,10 @@ class GrenzeTest {
                                 + "freistadt()>ARGUMENT>\"regeln\">\"loeschen\"; "
                                 + "freistadt()>ARGUMENT>\"regeln\">ARGUMENT_TEXT;"
                                 + " freistadt()>ARGUMENT>\"stadtbuerger\"; "
-                                + "freistadt()>ARGUMENT>\"stadtrecht\""),
+                                + "freistadt()>ARGUMENT>\"stadtrecht\"; "
+                                + "freistadt()>ARGUMENT>\"umbenennen\"; "
+                                + "freistadt()>ARGUMENT>\"umbenennen\">\"neuer\"; "
+                                + "freistadt()>ARGUMENT>\"umbenennen\">\"neuer\">\"bestaetigen\""),
                 Map.entry("HilfeBefehle", "hilfe()>ARGUMENT"),
                 // 06.12.2026: der eigene Stand und der Tipp fuer jeden, Liste, neue Woche und
                 // Zuruecksetzen fuer das Team - jedes Literal vor einem Namen mit eigenem
@@ -6446,6 +6706,9 @@ class GrenzeTest {
                                 + "laden()>ARGUMENT>\"liste\"; "
                                 + "laden()>ARGUMENT>\"mieten\"; "
                                 + "laden()>ARGUMENT>\"mieten\">ARGUMENT_NAME; "
+                                + "laden()>ARGUMENT>\"name\"; "
+                                + "laden()>ARGUMENT>\"name\">\"neuer\"; "
+                                + "laden()>ARGUMENT>\"name\">\"neuer\">\"bestaetigen\"; "
                                 + "laden()>ARGUMENT>\"verlaengern\""),
                 Map.entry("LotterieBefehle",
                         "lotterie()>ARGUMENT; "
@@ -6565,6 +6828,85 @@ class GrenzeTest {
                 Map.entry("SpielzeitBefehle",
                         "spielzeit()>\"spielzeit\"; "
                                 + "spielzeit()>\"spielzeit\">\"spieler\""),
+                // 07.12.2026: /steuer - Stand und das Literal zahlen, jedes mit eigenem
+                // executes.
+                Map.entry("SteuerBefehle",
+                        "steuer()>ARGUMENT; steuer()>ARGUMENT>ZAHLEN"),
+                // 07.12.2026, C3: /bankfach - jedes Literal und jedes Argument mit eigenem
+                // executes.
+                Map.entry("BankfachBefehle",
+                        "bankfach()>ARGUMENT; bankfach()>ARGUMENT>KUENDIGEN; "
+                                + "bankfach()>ARGUMENT>KUENDIGEN>\"nr\"; "
+                                + "bankfach()>ARGUMENT>KUENDIGEN>\"nr\">BESTAETIGEN; "
+                                + "bankfach()>ARGUMENT>LISTE; bankfach()>ARGUMENT>MIETEN; "
+                                + "bankfach()>ARGUMENT>MIETEN>\"groesse\"; "
+                                + "bankfach()>ARGUMENT>MIETEN>\"groesse\">BESTAETIGEN; "
+                                + "bankfach()>ARGUMENT>ZAHLEN"),
+                // 07.12.2026: /spenden und /bundesprojekt - jedes Literal und jedes
+                // Zwischenargument mit eigenem executes.
+                Map.entry("SpendenBefehle",
+                        "bundesprojekt()>\"bundesprojekt\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"beschreibung\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"beschreibung\">\"projekt\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"beschreibung\">\"projekt\">\"text\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"gebaut\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"gebaut\">\"projekt\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"liste\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"neu\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"neu\">\"projekt\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"neu\">\"projekt\">\"ziel\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"neu\">\"projekt\">\"ziel\">\"name\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"schliessen\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"schliessen\">\"projekt\"; "
+                                + "bundesprojekt()>\"bundesprojekt\">\"schliessen\">\"projekt\">BESTAETIGEN; "
+                                + "spenden()>\"spenden\"; "
+                                + "spenden()>\"spenden\">\"betrag\"; "
+                                + "spenden()>\"spenden\">\"betrag\">\"projekt\"; "
+                                + "spenden()>\"spenden\">\"betrag\">\"projekt\">BESTAETIGEN"),
+                // 07.12.2026: /schmied - jedes Literal mit eigenem executes.
+                Map.entry("SchmiedBefehle",
+                        "schmied()>\"schmied\"; "
+                                // Gravur [07.12.2026, E5]: Restargument text, Literal entfernen
+                                // neben dem Farbargument mit eigenem executes.
+                                + "schmied()>\"schmied\">\"gravur\"; "
+                                + "schmied()>\"schmied\">\"gravur\">\"farbe\"; "
+                                + "schmied()>\"schmied\">\"gravur\">\"farbe\">\"text\"; "
+                                + "schmied()>\"schmied\">\"gravur\">"
+                                + "Schmiedeliste.VERBOTENER_MUSTERNAME; "
+                                + "schmied()>\"schmied\">\"gravur\">"
+                                + "Schmiedeliste.VERBOTENER_MUSTERNAME>BESTAETIGEN; "
+                                // Verzierungen [07.12.2026, E4].
+                                + "schmied()>\"schmied\">\"muster\"; "
+                                + "schmied()>\"schmied\">\"muster\">\"freischalten\"; "
+                                + "schmied()>\"schmied\">\"muster\">\"freischalten\">\"muster\"; "
+                                + "schmied()>\"schmied\">\"muster\">\"freischalten\">\"muster\""
+                                + ">BESTAETIGEN; "
+                                + "schmied()>\"schmied\">\"muster\">\"liste\"; "
+                                + "schmied()>\"schmied\">\"reparieren\"; "
+                                + "schmied()>\"schmied\">\"reparieren\">BESTAETIGEN; "
+                                + "schmied()>\"schmied\">\"verzieren\"; "
+                                + "schmied()>\"schmied\">\"verzieren\">\"muster\"; "
+                                + "schmied()>\"schmied\">\"verzieren\">\"muster\">\"material\"; "
+                                + "schmied()>\"schmied\">\"verzieren\">\"muster\">\"material\""
+                                + ">BESTAETIGEN; "
+                                + "schmied()>\"schmied\">\"verzieren\">"
+                                + "Schmiedeliste.VERBOTENER_MUSTERNAME; "
+                                + "schmied()>\"schmied\">\"verzieren\">"
+                                + "Schmiedeliste.VERBOTENER_MUSTERNAME>BESTAETIGEN; "
+                                // Spezialwerkzeuge [08.12.2026, E3, J5a].
+                                + "schmied()>\"schmied\">\"werkzeug\"; "
+                                + "schmied()>\"schmied\">\"werkzeug\">\"ersatz\"; "
+                                + "schmied()>\"schmied\">\"werkzeug\">\"ersatz\">\"art\"; "
+                                + "schmied()>\"schmied\">\"werkzeug\">\"ersatz\">\"art\">BESTAETIGEN; "
+                                + "schmied()>\"schmied\">\"werkzeug\">\"kaufen\"; "
+                                + "schmied()>\"schmied\">\"werkzeug\">\"kaufen\">\"art\"; "
+                                + "schmied()>\"schmied\">\"werkzeug\">\"kaufen\">\"art\">BESTAETIGEN; "
+                                + "schmied()>\"schmied\">\"werkzeug\">\"reparieren\"; "
+                                + "schmied()>\"schmied\">\"werkzeug\">\"reparieren\">\"art\"; "
+                                + "schmied()>\"schmied\">\"werkzeug\">\"reparieren\">\"art\">"
+                                + "BESTAETIGEN; "
+                                + "schmied()>\"schmied\">\"zaehler\"; "
+                                + "schmied()>\"schmied\">\"zaehler\">BESTAETIGEN"),
                 Map.entry("StrafBefehle",
                         "bannliste()>ARGUMENT_BANNLISTE; "
                                 + "strafe()>ARGUMENT; "
@@ -6612,12 +6954,33 @@ class GrenzeTest {
                                 + "rennen()>ARGUMENT>ANMELDEN; rennen()>ARGUMENT>BESTZEITEN; "
                                 + "rennen()>ARGUMENT>NOCHMAL; "
                                 + "rennen()>ARGUMENT>START; rennen()>ARGUMENT>STOP; "
+                                + "rennen()>ARGUMENT>TRAINING; rennen()>ARGUMENT>WERTUNG; "
                                 + "rennen()>ARGUMENT>ZURUECK; "
                                 + "rennen()>ARGUMENT>ZURUECKSETZEN; "
                                 + "rennen()>ARGUMENT>ZURUECKSETZEN>\"spieler\"; "
                                 + "streckenargument()>\"strecke\""),
                 Map.entry("HandelBefehle",
                         "handel()>\"handel\"; handel()>\"handel\">\"spieler\""),
+                // 07.12.2026: /zuhause. Die Ernte liest TEXTUELL: Die vier Zweige aus
+                // haengeEigeneAn (setzen, entfernen, liste, kaufen) stehen darum unter
+                // zuhause(), obwohl WarpBefehle sie ebenfalls an /warp haengt - dort mit
+                // dem Riegel freimarken.reisen der warp-Wurzel. listeFuerWarp() und
+                // spielerZweig() sind die zwei /warp-eigenen Teile.
+                Map.entry("HeimatBefehle",
+                        "listeFuerWarp()>\"liste\"; "
+                                + "listeFuerWarp()>\"liste\">\"spieler\"; "
+                                + "spielerZweig()>\"spieler\"; "
+                                + "spielerZweig()>\"spieler\">\"spieler\"; "
+                                + "spielerZweig()>\"spieler\">\"spieler\">\"warp\"; "
+                                + "zuhause()>\"zuhause\"; "
+                                + "zuhause()>\"zuhause\">\"entfernen\"; "
+                                + "zuhause()>\"zuhause\">\"entfernen\">\"name\"; "
+                                + "zuhause()>\"zuhause\">\"kaufen\"; "
+                                + "zuhause()>\"zuhause\">\"kaufen\">\"bestaetigen\"; "
+                                + "zuhause()>\"zuhause\">\"liste\"; "
+                                + "zuhause()>\"zuhause\">\"name\"; "
+                                + "zuhause()>\"zuhause\">\"setzen\"; "
+                                + "zuhause()>\"zuhause\">\"setzen\">\"name\""),
                 Map.entry("WarpBefehle",
                         "warp()>\"warp\"; warp()>\"warp\">\"freistadt\"; "
                                 + "warp()>\"warp\">\"freistadt\">\"stadt\"; "
@@ -6626,9 +6989,28 @@ class GrenzeTest {
                 // eigenem executes.
                 Map.entry("WegBefehle",
                         "weg()>ARGUMENT; weg()>ARGUMENT>\"ziel\"; weg()>ARGUMENT>AUS"),
+                // 07.12.2026, C4: /werbung - jedes Literal und jedes Argument mit eigenem
+                // executes; "text" ist ein Restargument mit bestaetigen am Ende.
+                Map.entry("WerbungBefehle",
+                        "werbung()>ARGUMENT; werbung()>ARGUMENT>AUSHANG; "
+                                + "werbung()>ARGUMENT>AUSHANG>\"wochen\"; "
+                                + "werbung()>ARGUMENT>AUSHANG>\"wochen\">\"text\"; "
+                                + "werbung()>ARGUMENT>ENTFERNEN; "
+                                + "werbung()>ARGUMENT>ENTFERNEN>\"id\"; "
+                                + "werbung()>ARGUMENT>LISTE; werbung()>ARGUMENT>MARKT; "
+                                + "werbung()>ARGUMENT>MARKT>\"nr\"; "
+                                + "werbung()>ARGUMENT>MARKT>\"nr\">\"tage\"; "
+                                + "werbung()>ARGUMENT>MARKT>\"nr\">\"tage\">BESTAETIGEN; "
+                                + "werbung()>ARGUMENT>VERLAENGERN; "
+                                + "werbung()>ARGUMENT>VERLAENGERN>\"id\"; "
+                                + "werbung()>ARGUMENT>VERLAENGERN>\"id\">\"wochen\"; "
+                                + "werbung()>ARGUMENT>VERLAENGERN>\"id\">\"wochen\">BESTAETIGEN"),
                 Map.entry("WerderBefehle",
                         "werder()>ARGUMENT; "
                                 + "werder()>ARGUMENT>\"liste\"; "
+                                + "werder()>ARGUMENT>\"name\"; "
+                                + "werder()>ARGUMENT>\"name\">\"neuer\"; "
+                                + "werder()>ARGUMENT>\"name\">\"neuer\">\"bestaetigen\"; "
                                 + "werder()>ARGUMENT>ARGUMENT_HAFEN; "
                                 + "werder()>ARGUMENT>ARGUMENT_HAFEN>\"nehmen\""),
                 Map.entry("ChronikBefehle",
@@ -6654,6 +7036,58 @@ class GrenzeTest {
                 Map.entry("WettbewerbBefehle",
                         "wettbewerb()>ARGUMENT; "
                                 + "wettbewerb()>ARGUMENT>ANMELDEN"),
+                // /auftrag [A14] - Team: streitfaelle, entscheiden (jedes Literal mit executes).
+                Map.entry("AuftragBefehle",
+                        "auftrag()>\"auftrag\"; "
+                                + "auftrag()>\"auftrag\">\"entscheiden\"; "
+                                + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\"; "
+                                + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"geber\"; "
+                                + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"geber\">\"vermerk\"; "
+                                + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"nehmer\"; "
+                                + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"nehmer\">\"vermerk\"; "
+                                + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"teilen\"; "
+                                + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"teilen\">\"prozent\"; "
+                                + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"teilen\">\"prozent\">\"vermerk\"; "
+                                + "auftrag()>\"auftrag\">\"streitfaelle\""),
+                // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                // /haus [08.12.2026, B2] - jedes Literal und jedes Zwischenargument mit
+                // eigenem executes; ENTFERNE steht neben dem Spielerargument.
+                Map.entry("HausBefehle",
+                        "haus()>ARGUMENT; "
+                                + "haus()>ARGUMENT>GAST; "
+                                + "haus()>ARGUMENT>GAST>\"spieler\"; "
+                                + "haus()>ARGUMENT>GAST>ENTFERNE; "
+                                + "haus()>ARGUMENT>GAST>ENTFERNE>\"spieler\"; "
+                                + "haus()>ARGUMENT>HEIM; "
+                                + "haus()>ARGUMENT>HEIM>\"haus\"; "
+                                + "haus()>ARGUMENT>KUENDIGEN; "
+                                + "haus()>ARGUMENT>KUENDIGEN>\"haus\"; "
+                                + "haus()>ARGUMENT>KUENDIGEN>\"haus\">BESTAETIGEN; "
+                                + "haus()>ARGUMENT>LISTE; "
+                                + "haus()>ARGUMENT>MIETEN; "
+                                + "haus()>ARGUMENT>MIETEN>\"haus\"; "
+                                + "haus()>ARGUMENT>MIETEN>\"haus\">BESTAETIGEN; "
+                                + "haus()>ARGUMENT>RAEUMEN; "
+                                + "haus()>ARGUMENT>RAEUMEN>\"haus\"; "
+                                + "haus()>ARGUMENT>RAEUMEN>\"haus\">\"grund\"; "
+                                + "haus()>ARGUMENT>ZAHLEN"),
+                // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                // C8: /pferd - rufen und heim, je mit eigenem executes; ohne Zusatz eine Zeile.
+                Map.entry("PferdBefehle",
+                        "pferd()>\"pferd\"; pferd()>\"pferd\">\"heim\"; "
+                                + "pferd()>\"pferd\">\"rufen\""),
+                // C12: /mitglied - Stand, abzeichen an|aus, tafel an|aus; jedes Literal mit executes.
+                Map.entry("MitgliedBefehle",
+                        "mitglied()>\"mitglied\"; "
+                                + "mitglied()>\"mitglied\">\"abzeichen\"; "
+                                + "mitglied()>\"mitglied\">\"abzeichen\">\"an\"; "
+                                + "mitglied()>\"mitglied\">\"abzeichen\">\"aus\"; "
+                                + "mitglied()>\"mitglied\">\"tafel\"; "
+                                + "mitglied()>\"mitglied\">\"tafel\">\"an\"; "
+                                + "mitglied()>\"mitglied\">\"tafel\">\"aus\""),
+                // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                 Map.entry("WolkeBefehle",
                         "anwesendeNamen()>\"spieler\"; "
                                 + "aufgabenNamen()>\"aufgabe\"; "
@@ -6758,7 +7192,11 @@ class GrenzeTest {
                                 + "tpdeny()>\"tpdeny\"=diesesIstEinSpieler()"),
                 Map.entry("BerufeBefehle",
                         "beruf()>ARGUMENT=quelle -> q"
-                                + "uelle.getSender().hasPermission(RECHT)"),
+                                + "uelle.getSender().hasPermission(RECHT); "
+                                + "beruf()>ARGUMENT>FAEHIGKEIT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_STUFE); "
+                                + "beruf()>ARGUMENT>STUFE=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_STUFE)"),
                 Map.entry("BlockBefehle",
                         "blockbuch()>\"blockbuch\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
@@ -6769,12 +7207,15 @@ class GrenzeTest {
                                 + "> q"
                                 + "uelle.getSender().hasPermission(RECHT_BESITZ"
                                 + "); "
+                                + "freimarken()>\"freimarken\">\"figuren\"=darfVerwalten(); "
                                 + "freimarken()>\"freimarken\">\"freischaltung\"=quelle -> "
                                 + "q"
                                 + "uelle.getSender().hasPermission(RECHT_FREISCHALTUNG)"
                                 + "; "
                                 + "freimarken()>\"freimarken\">\"messstelle\"=darfV"
                                 + "erwalten(); "
+                                + "freimarken()>\"freimarken\">\"mitglied\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_FREISCHALTUNG); "
                                 + "freimarken()>\"freimarken\">\"neuladen\"=darfVer"
                                 + "walten(); "
                                 + "freimarken()>\"freimarken\">\"parzelle\"=darfVer"
@@ -6785,7 +7226,9 @@ class GrenzeTest {
                                 + "en(); "
                                 + "freimarken()>waehrung.befehlswort()=quelle -"
                                 + "> q"
-                                + "uelle.getSender().hasPermission(RECHT_GELD)"),
+                                + "uelle.getSender().hasPermission(RECHT_GELD); "
+                                + "werkzeugbaum()>\"werkzeug\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_WERKZEUG)"),
                 Map.entry("EinsichtBefehle",
                         "einsehen()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
@@ -6853,6 +7296,9 @@ class GrenzeTest {
                                 + "laden()>ARGUMENT>\"mieten\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT_MIETEN"
                                 + "); "
+                                + "laden()>ARGUMENT>\"name\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_MIETEN"
+                                + "); "
                                 + "laden()>ARGUMENT>\"verlaengern\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT_MIETEN"
                                 + ")"),
@@ -6906,6 +7352,27 @@ class GrenzeTest {
                                 + "spielzeit()>\"spielzeit\">\"spieler\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT_ANDERE"
                                 + ")"),
+                // /steuer [07.12.2026]: EIN Riegel am Baum - jeder Zweig betrifft nur den,
+                // der tippt, und seine eigenen Staedte.
+                Map.entry("SteuerBefehle",
+                        "steuer()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
+                // /bankfach [07.12.2026, C3]: EIN Riegel am Baum - jeder Zweig betrifft nur
+                // die eigenen Faecher.
+                Map.entry("BankfachBefehle",
+                        "bankfach()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
+                // /bundesprojekt [07.12.2026]: EIN Riegel am Baum - jeder Zweig verwaltet
+                // (und schliessen bucht Geld zurueck), darum nur Betreiber/op.
+                Map.entry("SpendenBefehle",
+                        "bundesprojekt()>\"bundesprojekt\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_VERWALTEN); "
+                                + "spenden()>\"spenden\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
+                // /schmied [07.12.2026, C2]: EIN Riegel am Baum, fuer jeden.
+                Map.entry("SchmiedBefehle",
+                        "schmied()>\"schmied\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
                 Map.entry("StrafBefehle",
                         "bannliste()>ARGUMENT_BANNLISTE=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT_BANNLI"
@@ -6957,6 +7424,12 @@ class GrenzeTest {
                 Map.entry("HandelBefehle",
                         "handel()>\"handel\"=quelle -> q"
                                 + "uelle.getExecutor() instanceof Player"),
+                // 07.12.2026: /zuhause - EIN Riegel an der Wurzel, wie /warp.
+                Map.entry("HeimatBefehle",
+                        "zuhause()>\"zuhause\"=quelle -> q"
+                                + "uelle.getExecutor() instanceof Player && q"
+                                + "uelle.getSender().hasPermission(RECHT"
+                                + ")"),
                 Map.entry("WarpBefehle",
                         "warp()>\"warp\"=quelle -> q"
                                 + "uelle.getExecutor() instanceof Player && q"
@@ -6967,6 +7440,13 @@ class GrenzeTest {
                 Map.entry("WegBefehle",
                         "weg()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
+                // /werbung [07.12.2026, C4]: der Riegel am Baum fuer jeden, das Entfernen
+                // am eigenen Recht des Teams.
+                Map.entry("WerbungBefehle",
+                        "werbung()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT); "
+                                + "werbung()>ARGUMENT>ENTFERNEN=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_VERWALTEN)"),
                 Map.entry("WerderBefehle",
                         "werder()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT); "
@@ -6997,6 +7477,28 @@ class GrenzeTest {
                 Map.entry("WettbewerbBefehle",
                         "wettbewerb()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
+                // /auftrag [A14]: requires nur fuer Vorschlaege; die Frage stellt alsTeam.
+                Map.entry("AuftragBefehle",
+                        "auftrag()>\"auftrag\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
+                // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                // /haus [08.12.2026, B2]: der Riegel am Baum und ein zweiter an RAEUMEN -
+                // nur das Team raeumt.
+                Map.entry("HausBefehle",
+                        "haus()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT); "
+                                + "haus()>ARGUMENT>RAEUMEN=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_RAEUMEN)"),
+                // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                Map.entry("PferdBefehle",
+                        "pferd()>\"pferd\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
+                Map.entry("MitgliedBefehle",
+                        "mitglied()>\"mitglied\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
+                // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                 Map.entry("WolkeBefehle",
                         "wolke()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT); "
@@ -7078,14 +7580,18 @@ class GrenzeTest {
      */
     private static final List<String> WERT_JE_RECHTEKONSTANTE = List.of(
             "AnfragenBefehle.RECHT_TPA=freimarken.tpa",
+            "BankfachBefehle.RECHT=freimarken.bankfach",
             "BerufeBefehle.RECHT=freimarken.beruf",
             "BerufeBefehle.RECHT_SPEZIALISIERUNG=freimarken.beruf.spezialisierung",
+            "BerufeBefehle.RECHT_STUFE=freimarken.beruf.stufe",
             "BlockBefehle.RECHT=freimarken.blockbuch",
             "BundBefehle.RECHT_BESITZ=freimarken.besitz",
             // Plan 12b.7: op, und der Zweig nimmt zusaetzlich nur die Konsole an.
             "BundBefehle.RECHT_FREISCHALTUNG=freimarken.freischaltung",
             "BundBefehle.RECHT_GELD=freimarken.geld",
             "BundBefehle.RECHT_VERWALTEN=freimarken.verwalten",
+            // F5: op - Spezialwerkzeuge ohne Geld geben oder ersetzen.
+            "BundBefehle.RECHT_WERKZEUG=freimarken.werkzeug.verwalten",
             "EinsichtBefehle.RECHT=freimarken.einsehen",
             "FreistadtBefehle.RECHT=freimarken.freistadt",
             "FreistadtBefehle.RECHT_AUFGEBEN=freimarken.freistadt.aufgeben",
@@ -7098,6 +7604,7 @@ class GrenzeTest {
             "FundBefehle.RECHT=freimarken.funde",
             "FundBefehle.RECHT_VERWALTEN=freimarken.funde.verwalten",
             "GutscheinBefehle.RECHT=freimarken.gutschein",
+            "HeimatBefehle.RECHT=freimarken.zuhause",
             "HilfeBefehle.RECHT=freimarken.hilfe",
             "JagdBefehle.RECHT=freimarken.jagd",
             "JagdBefehle.RECHT_VERWALTEN=freimarken.jagd.verwalten",
@@ -7116,9 +7623,13 @@ class GrenzeTest {
             "RueckrollBefehle.RECHT=freimarken.blockbuch.zurueck",
             "RueckwegBefehle.RECHT_ZURUECK=freimarken.zurueck",
             "RundgangBefehle.RECHT=freimarken.rundgang",
+            "SchmiedBefehle.RECHT=freimarken.schmied",
             "ShopBefehle.RECHT=freimarken.shop",
+            "SpendenBefehle.RECHT=freimarken.spenden",
+            "SpendenBefehle.RECHT_VERWALTEN=freimarken.bundesprojekt.verwalten",
             "SpielzeitBefehle.RECHT=freimarken.spielzeit",
             "SpielzeitBefehle.RECHT_ANDERE=freimarken.spielzeit.andere",
+            "SteuerBefehle.RECHT=freimarken.steuer",
             "StrafBefehle.RECHT_BANNLISTE=freimarken.bannliste",
             "TeamBefehle.RECHT=freimarken.team",
             "TeamBefehle.RECHT_VERGEBEN=freimarken.team.vergeben",
@@ -7128,10 +7639,22 @@ class GrenzeTest {
             "VerknuepfBefehle.RECHT=freimarken.verknuepfen",
             "WarpBefehle.RECHT_REISEN=freimarken.reisen",
             "WegBefehle.RECHT=freimarken.weg",
+            "WerbungBefehle.RECHT=freimarken.werbung",
+            "WerbungBefehle.RECHT_VERWALTEN=freimarken.werbung.verwalten",
             "WerderBefehle.RECHT=freimarken.werder",
             "WerderBefehle.RECHT_NEHMEN=freimarken.werder.nehmen",
             "WettbewerbBefehle.RECHT=freimarken.wettbewerb",
             "WolkeBefehle.RECHT=freimarken.wolke",
+            "AuftragBefehle.RECHT=freimarken.auftrag.schlichten",
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            "HausBefehle.RECHT=freimarken.haus",
+            "HausBefehle.RECHT_RAEUMEN=freimarken.haus.raeumen",
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            "PferdBefehle.RECHT=freimarken.pferd",
+            "MitgliedBefehle.RECHT=freimarken.mitglied",
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             "WolkeBefehle.RECHT_NEHMEN=freimarken.wolke.nehmen");
 
     @Test
@@ -7161,7 +7684,7 @@ class GrenzeTest {
         assertTrue(gefunden.size() >= 35,
                 "nur " + gefunden.size() + " Rechtekonstanten gefunden - dann liest"
                         + " diese Tafel die Befehlsklassen nicht mehr: " + gefunden);
-        assertEquals(WERT_JE_RECHTEKONSTANTE, gefunden,
+        assertEquals(WERT_JE_RECHTEKONSTANTE.stream().sorted().toList(), gefunden,
                 "Eine Rechtekonstante traegt einen anderen Wert als in dieser"
                         + " Tafel. Zeigt sie auf ein Recht mit einem schwaecheren"
                         + " default, ist der Zweig offen - und 31eh und 31ei"
@@ -7203,13 +7726,17 @@ class GrenzeTest {
      * unsichtbar in jeder Rollenliste. Bisher war das eine Zusage im Kommentar.
      */
     private static final List<String> DEFAULT_JE_RECHT = List.of(
+            "freimarken.bankfach=true",
             "freimarken.bannliste=true",
             "freimarken.bauen.ueberall=op",
             "freimarken.beruf.spezialisierung=op",
+            "freimarken.beruf.stufe=true",
             "freimarken.beruf=true",
             "freimarken.besitz=op",
             "freimarken.blockbuch.zurueck=op",
             "freimarken.blockbuch=op",
+            // 07.12.2026: Bundesprojekte verwalten (mit Rueckzahlung) nur Betreiber/op [Nutzer].
+            "freimarken.bundesprojekt.verwalten=op",
             "freimarken.einsehen=op",
             // Plan 12b.7: op - der Manager sendet von der Konsole, und die Konsole
             // hat jedes Recht. Im Spiel sagt der Zweig ohnehin jedem ab.
@@ -7246,6 +7773,7 @@ class GrenzeTest {
             "freimarken.portal=op",
             "freimarken.rang=true",
             "freimarken.regeln=true",
+            "freimarken.reisekosten.frei=op",
             "freimarken.reisen=true",
             // 05.12.2026: fahren, Bestzeiten und anmelden darf jeder; das Zuruecksetzen
             // (danach zahlt das erste Ziel erneut) nur das Team.
@@ -7253,13 +7781,18 @@ class GrenzeTest {
             "freimarken.rennen=true",
             // 05.12.2026: der eigene Rundgang - jeder Zweig betrifft nur den, der tippt.
             "freimarken.rundgang=true",
+            // 07.12.2026: Reparatur gibt es nur noch beim Schmied - fuer jeden.
+            "freimarken.schmied=true",
             "freimarken.shop.bund=op",
             "freimarken.shop=true",
             "freimarken.sofort=op",
             "freimarken.spawnpunkt.setzen=op",
+            // 07.12.2026: Spenden fuer Bundesprojekte darf jeder.
+            "freimarken.spenden=true",
             "freimarken.spielmodus.frei=op",
             "freimarken.spielzeit.andere=op",
             "freimarken.spielzeit=true",
+            "freimarken.steuer=true",
             "freimarken.strafen.aufheben=op",
             "freimarken.strafen.bann=op",
             "freimarken.strafen.dauerhaft=op",
@@ -7277,11 +7810,28 @@ class GrenzeTest {
             "freimarken.verknuepfen=true",
             "freimarken.verwalten=op",
             "freimarken.weg=true",
+            "freimarken.werbung.verwalten=op",
+            "freimarken.werbung=true",
             "freimarken.werder.nehmen=true",
             "freimarken.werder=true",
+            "freimarken.werkzeug.verwalten=op",
             "freimarken.wettbewerb=true",
             "freimarken.wolke.nehmen=true",
             "freimarken.wolke=true",
+            "freimarken.zuhause=true",
+            "freimarken.wappen=true",
+            "freimarken.auftrag=true",
+            "freimarken.auftrag.schlichten=op",
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            "freimarken.haus.raeumen=op",
+            "freimarken.haus=true",
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            "freimarken.pferd=true",
+            "freimarken.mitglied=true",
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            "freimarken.gedenken.verwalten=op",
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             "freimarken.zurueck=true");
 
     @Test
@@ -7324,7 +7874,7 @@ class GrenzeTest {
                         + " woertlich in der Datei: ein einzelner waere eine zweite"
                         + " Art, Rechte zu verknuepfen, unsichtbar in jeder"
                         + " Rollenliste und in jedem Manager-Formular.");
-        assertEquals(DEFAULT_JE_RECHT, gefunden,
+        assertEquals(DEFAULT_JE_RECHT.stream().sorted().toList(), gefunden,
                 "Der default eines Rechts ist ein anderer als in dieser Tafel."
                         + " Von op auf true heisst: JEDER darf, was bisher nur ein"
                         + " Operator durfte - bei freimarken.freistadt.raeumen"
@@ -7358,8 +7908,10 @@ class GrenzeTest {
      * haelt diese Liste.
      */
     private static final List<String> ANGEMELDETE_BAEUME = List.of(
+            "bankfach()",
             "bannliste()",
             "beruf()",
+            "bundesprojekt()",
             "einsehen()",
             "freimarken()",
             "freistadt()",
@@ -7381,7 +7933,10 @@ class GrenzeTest {
             "regeln()",
             "rennen()",
             "rundgang()",
+            "schmied()",
             "shop()",
+            "spenden()",
+            "steuer()",
             "strafe()",
             "team()",
             "termine()",
@@ -7392,9 +7947,20 @@ class GrenzeTest {
             "verknuepfen()",
             "warp()",
             "weg()",
+            "werbung()",
             "werder()",
             "wettbewerb()",
             "wolke()",
+            "zuhause()",
+            "auftrag()",
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            "haus()",
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            "pferd()",
+            "mitglied()",
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             "zurueck()");
 
     @Test
@@ -7535,7 +8101,7 @@ class GrenzeTest {
             stelle += marke.length();
         }
         java.util.Collections.sort(gefunden);
-        assertEquals(ANGEMELDETE_BAEUME, gefunden,
+        assertEquals(ANGEMELDETE_BAEUME.stream().sorted().toList(), gefunden,
                 "Es wird ein anderer Satz Befehlsbaeume angemeldet als in dieser"
                         + " Tafel. Faellt eine Anmeldung weg, gibt es den Befehl"
                         + " nicht mehr - und auf der Konsole antwortet ein"
@@ -8014,9 +8580,11 @@ class GrenzeTest {
                 + " - die Liste ist veraltet: " + gefunden);
         // DIE ANZAHL UND DIE NAMEN: Ein neuer Zuhoerer macht diese Zeile rot - pruef ihn
         // oben, dann nimm ihn hier dazu.
-        assertEquals(List.of("Aufwaermzeit.beiSchaden", "Feuerwerkwache.beimSchaden",
+        assertEquals(List.of("Aufwaermzeit.beiSchaden", "Ausbauwache.wegWesenSchaden",
+                        "Begleiterwache.beimSchaden",
+                        "Feuerwerkwache.beimSchaden",
                         "Leihgaben.beimPferdeschaden",
-                        "Messwache.beimSchlagen", "Rennleitung.beimSchaden",
+                        "Messwache.beimSchlagen", "Ortsfiguren.beimSchaden", "Rennleitung.beimSchaden",
                         "Schutzwache.beimWesenSchaden", "Stadtfrieden.beimSchaden",
                         "Stadtfrieden.beimWesenSchaden"),
                 gefunden.stream().sorted().toList(),

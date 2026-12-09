@@ -32,8 +32,9 @@ GET_SEITEN = {"/", "/datenschutz", "/verknuepfen", "/profil", "/meldungen",
               "/termine", "/chronik", "/chronik/wirtschaft",
               "/shop", "/shop/bestellen", "/shop/bestellungen", "/shop/qr.png", "/agb",
               "/widerruf", "/widerruf/formular", "/regeln", "/datenschutz/spielserver", "/impressum",
-              "/vertrag/widerrufen", "/vertrag/kuendigen", "/altfurt"}
-BEISPIEL_PFAD = {"/staedte/{nummer}": "/staedte/1"}
+              "/vertrag/widerrufen", "/vertrag/kuendigen", "/altfurt", "/bundesprojekte",
+              "/wiki", "/wiki/{seite}", "/profil/wappen.png"}
+BEISPIEL_PFAD = {"/staedte/{nummer}": "/staedte/1", "/wiki/{seite}": "/wiki/erste-schritte"}
 
 
 def _kopf_pruefen(antwort, was: str) -> None:

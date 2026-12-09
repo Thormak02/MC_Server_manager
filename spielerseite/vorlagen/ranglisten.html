@@ -17,7 +17,7 @@
   <nav class="reiter klein" aria-label="Strecke wählen">
     <ul>
     {% for s in strecken %}
-      <li><a href="/ranglisten?liste=bestzeiten&amp;strecke={{ s|urlencode }}&amp;zeitraum={{ bestzeit_zeitraum }}"{% if strecke == s %} aria-current="page"{% endif %}>{{ s }}</a></li>
+      <li><a href="/ranglisten?liste=bestzeiten&amp;strecke={{ s|urlencode }}&amp;zeitraum={{ bestzeit_zeitraum }}"{% if strecke == s %} aria-current="page"{% endif %}>{{ streckentitel.get(s, s) }}</a></li>
     {% endfor %}
     </ul>
   </nav>
@@ -38,7 +38,7 @@
   </nav>
   {% endif %}
 
-  <h2>{{ liste.titel }}{% if liste.schluessel == "spielzeit" %} – {{ zeitraum.titel }}{% elif liste.schluessel == "bestzeiten" and strecke %} – {{ strecke }}{% endif %}</h2>
+  <h2>{{ liste.titel }}{% if liste.schluessel == "spielzeit" %} – {{ zeitraum.titel }}{% elif liste.schluessel == "bestzeiten" and strecke %} – {{ streckentitel.get(strecke, strecke) }}{% endif %}</h2>
   {% if liste.schluessel == "bestzeiten" %}
   <p class="leise">Die schnellsten Zeiten der Rennen in Altfurt, je Strecke{% if bestzeit_zeitraum == "woche" %} – die Besten dieser Kalenderwoche (Montag bis Sonntag){% else %} – die besten Zeiten aller Zeiten{% endif %}. Jeder Spieler steht mit seiner besten Zeit einmal darin.</p>
   {% elif liste.schluessel == "spielzeit" %}
@@ -47,6 +47,8 @@
   <p class="leise">Der Kontostand in Mark. Stadtkassen zählen nicht mit, und wer nichts auf dem Konto hat, steht nicht in der Liste.</p>
   {% elif liste.schluessel == "wolkenwerder" %}
   <p class="leise">Die Inseln in Wolkenwerder nach Punkten, in derselben Reihenfolge wie <code>/wolke rangliste</code> im Spiel. Die Stufe ist die Zahl der erfüllten Herausforderungen.</p>
+  {% elif liste.schluessel == "goenner" %}
+  <p class="leise">Die Spenden an <a href="/bundesprojekte">Bundesprojekte</a>, über alle Projekte zusammengezählt. Was nach einem Abbruch zurückgezahlt wurde, zählt nicht mit.</p>
   {% else %}
   <p class="leise">Die Freistädte nach der Zahl ihrer Stadtbürger – wer dort ein Grundstück besitzt, ohne den Besitzer der Stadt.</p>
   {% endif %}

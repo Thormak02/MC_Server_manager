@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="/wiki">Team-Wiki</a> / <a href="/wiki/seite/{{ seite.slug }}">{{ seite.titel }}</a></p>
+<h1>Versionen</h1>
+<section class="card">
+    <table>
+        <thead><tr><th>Fassung</th><th>Zeit (UTC)</th><th>Wer</th><th>Was</th><th>Titel</th>{% if darf_bearbeiten %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+        {% for v in versionen %}
+            <tr>
+                <td><a href="/wiki/seite/{{ seite.slug }}/versionen/{{ v.version }}">{{ v.version }}</a></td>
+                <td>{{ v.zeitpunkt.strftime('%d.%m.%Y %H:%M') }}</td>
+                <td>{{ v.autor }}</td>
+                <td>{{ v.aktion }}</td>
+                <td>{{ v.titel }}</td>
+                {% if darf_bearbeiten %}<td>{% if v.version != seite.version and v.aktion != 'getilgt' %}
+                    <form method="post" action="/wiki/seite/{{ seite.slug }}/versionen/{{ v.version }}/tilgen"
+                          onsubmit="return confirm('Text von Fassung {{ v.version }} endgueltig tilgen? Das laesst sich nicht rueckgaengig machen.');">
+                        <button type="submit" class="danger">Tilgen</button></form>
+                {% endif %}</td>{% endif %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

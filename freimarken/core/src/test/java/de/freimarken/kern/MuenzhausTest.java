@@ -514,6 +514,23 @@ class MuenzhausTest {
     }
 
     @Test
+    @DisplayName("Steuerschuld: pruefe UND kaufe sagen STEUERSCHULD, nichts gebucht; ohne Sperre BEREIT [F4]")
+    void steuerschuldSperrtSchonBeimFragen() {
+        Haus haus = haus();
+        gib(haus.gold(), 10L);
+        haus.muenzhaus().gibSteuersperre(new NurBundkaufGesperrt(ANNA));
+        assertEquals(Muenzhaus.Bescheid.STEUERSCHULD, haus.muenzhaus().pruefe(ANNA,
+                "kuerbishut", haus.vorrat()).bescheid());
+        assertEquals(Muenzhaus.Bescheid.STEUERSCHULD, haus.muenzhaus().kaufe(ANNA,
+                "kuerbishut", haus.vorrat()).bescheid());
+        assertEquals(10L, haus.gold().guthaben(ANNA), "nichts gebucht");
+        assertTrue(haus.vorrat().inhalt.isEmpty(), "nichts geliefert");
+        haus.muenzhaus().gibSteuersperre(Steuersperre.NIE);
+        assertEquals(Muenzhaus.Bescheid.BEREIT, haus.muenzhaus().pruefe(ANNA, "kuerbishut",
+                haus.vorrat()).bescheid(), "der Zwilling ohne Sperre");
+    }
+
+    @Test
     @DisplayName("pruefe gibt genau die Absage, die auch kaufe geben wuerde")
     void pruefeUndKaufeSagenDasselbe() {
         // Sonst erfaehrt ein Spieler erst NACH der Bestaetigung, dass ihm etwas fehlt.

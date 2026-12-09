@@ -116,6 +116,22 @@ final class Verdienstbuch {
      */
     long verdiene(UUID wer, Set<String> berufe, Taetigkeit taetigkeit, String material,
                   boolean inDerInselwelt) {
+        return verdiene(wer, berufe, taetigkeit, material, inDerInselwelt, Map.of());
+    }
+
+    /** Dasselbe mit dem Stufenzuschlag je Beruf [08.12.2026, E2, J1]. */
+    long verdiene(UUID wer, Set<String> berufe, Taetigkeit taetigkeit, String material,
+                  boolean inDerInselwelt, Map<String, Integer> stufenProzent) {
+        return verdiene(wer, berufe, taetigkeit, material, inDerInselwelt, stufenProzent, 100);
+    }
+
+    /**
+     * Dasselbe mit dem Kettenanteil [08.12.2026, E2, J3] - ein Zusatzblock zaehlt voll und
+     * zahlt nur seinen Anteil ({@code Verdienstregel.pfennige}).
+     */
+    long verdiene(UUID wer, Set<String> berufe, Taetigkeit taetigkeit, String material,
+                  boolean inDerInselwelt, Map<String, Integer> stufenProzent,
+                  int kettenProzent) {
         if (wer == null || berufe == null || taetigkeit == null || material == null) {
             throw new IllegalArgumentException("Ohne Spieler, Berufe, Taetigkeit und"
                     + " Material gibt es nichts zu verdienen");
@@ -152,7 +168,7 @@ final class Verdienstbuch {
         Zaehler jeName = imFenster(stand.arten,
                 taetigkeit.schluessel() + "/" + material, jetzt);
         long pfennige = Verdienstregel.pfennige(werte, berufe, taetigkeit, material,
-                jeName.anzahl, inDerInselwelt);
+                jeName.anzahl, inDerInselwelt, stufenProzent, kettenProzent);
         jeName.anzahl++;
         jeTaetigkeit.anzahl++;
         stand.anDerGrenze = null;
@@ -203,6 +219,21 @@ final class Verdienstbuch {
         stand.seitAnzeige = 0L;
         stand.letzteAnzeige = jetzt;
         return summe;
+    }
+
+    /**
+     * Ob seine Stundenmenge dieser Taetigkeit voll ist - nur gelesen, legt nichts an
+     * [Gutachten J4a, Saubere Beute]. Dieselbe Grenze und dasselbe Fenster wie
+     * {@link #verdiene}: Ein abgelaufenes Fenster zaehlt als leer.
+     */
+    boolean stundeVoll(UUID wer, Taetigkeit taetigkeit) {
+        Stand stand = wer == null ? null : staende.get(wer);
+        Zaehler z = stand == null ? null : stand.taetigkeiten.get(taetigkeit.schluessel());
+        if (z == null || Duration.between(z.fensterBeginn, uhr.instant())
+                .compareTo(FENSTER) >= 0) {
+            return false;
+        }
+        return z.anzahl >= wirtschaft.werte().verdienst().stundenmenge(taetigkeit);
     }
 
     /** Ob dieser Spieler seinen Tagesdeckel erreicht hat - fuer den Handbalken. */

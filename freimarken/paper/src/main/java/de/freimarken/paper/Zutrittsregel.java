@@ -75,7 +75,7 @@ final class Zutrittsregel {
      * @param rang  die verlangte Stufe, oder {@code ""} - gefuellt nur bei
      *              {@link Grund#RANG_ZU_NIEDRIG}
      */
-    record Absage(Grund grund, String rang) {
+    record Absage(Grund grund, String rang, String welt) {
 
         Absage {
             if (grund == null) {
@@ -83,6 +83,12 @@ final class Zutrittsregel {
                         + " leere Zeile beim Spieler.");
             }
             rang = rang == null ? "" : rang;
+            welt = welt == null ? "" : welt;
+        }
+
+        /** Ohne Weltnamen - die Absage nennt dann das Reiseziel [Teil 8 M2]. */
+        Absage(Grund grund, String rang) {
+            this(grund, rang, "");
         }
     }
 
@@ -111,7 +117,7 @@ final class Zutrittsregel {
             return Optional.empty();
         }
         if (welt.premium() && !rechte.hat(weltrecht(welt.name()))) {
-            return Optional.of(new Absage(Grund.NUR_FUER_MITGLIEDER, ""));
+            return Optional.of(new Absage(Grund.NUR_FUER_MITGLIEDER, "", welt.anzeige()));
         }
         if (welt.hatRangschranke() && !rechte.hat(stufenrecht(welt.abRang()))) {
             return Optional.of(new Absage(Grund.RANG_ZU_NIEDRIG, welt.abRang()));

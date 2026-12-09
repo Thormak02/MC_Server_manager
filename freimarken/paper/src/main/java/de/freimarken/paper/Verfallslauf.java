@@ -66,6 +66,14 @@ final class Verfallslauf implements Listener {
      */
     private LocalDate zuletzt;
 
+    /** Was nach einem Verfall die Ratsherren neu stellt [09.12.2026, E13] - sonst nichts. */
+    private Runnable nachVerfall = () -> { };
+
+    /** Den Ratsherren-Lauf hereingeben - einmal beim Start [E13]. */
+    void nachVerfall(Runnable neu) {
+        this.nachVerfall = neu == null ? () -> { } : neu;
+    }
+
     Verfallslauf(Freistadtbuch buch, String weltschluessel, Clock uhr,
             Wirtschaftsstand wirtschaft, Sprache sprache, Logger protokoll) {
         if (buch == null) {
@@ -131,6 +139,7 @@ final class Verfallslauf implements Listener {
                                     + ".", fehler));
                 }
             }
+            if (verfallen > 0) { nachVerfall.run(); }
             // ERST JETZT gemerkt: Bei einer Stoerung soll der naechste Takt es erneut
             // versuchen, und nicht erst morgen.
             zuletzt = heute;

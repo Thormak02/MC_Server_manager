@@ -210,11 +210,10 @@ class ShophandelTest {
     @Test
     @DisplayName("Eine gerechnete Gebuehr von 0 bekommt KEINE Zeile")
     void keineZeileOhneGebuehr() {
-        // Gefragt wird die GERECHNETE Gebuehr und nicht der Satz: Bei 5 Prozent auf 19
-        // Mark ist sie abgerundet 0, und eine Zeile ueber 0 Mark waere eine Zeile ohne
-        // Geldbewegung - genau das verbietet die Kasse. Mit einem Shop zu 19 Mark und 5
-        // Prozent ist die Lage erreichbar, OBWOHL ein Satz eingestellt ist.
-        var werte = OHNE_GEBUEHR.mitSpielerKauf(5);
+        // Gefragt wird die GERECHNETE Gebuehr und nicht der Satz. Seit 08.12.2026 wird
+        // aufgerundet [E2]: 0 gibt es nur noch bei 0 Prozent - und dann keine Zeile ueber
+        // 0 Mark, denn das verbietet die Kasse.
+        var werte = OHNE_GEBUEHR.mitSpielerKauf(0);
         Kistenshop billig = new Kistenshop(WELT, 60, 71, 6, 61, 71, 6, BESITZER, 1,
                 19L, 0L, ware(), Set.of());
         var ausgang = handle(billig, Handelsart.KUNDE_KAUFT, false, werte);

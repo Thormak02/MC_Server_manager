@@ -50,7 +50,12 @@ public record Marktwerte(long tagesdeckel) {
     public static final long KEIN_DECKEL = 0L;
 
     /**
-     * 5.000 Mark am Tag - ein Viertel des Verdienstdeckels.
+     * Ab Werk KEIN Deckel [Entscheidung des Nutzers 06.12.2026: keine Tagesdeckel, die
+     * Vielspieler bremsen]. Bis dahin 5.000 Mark - die Begruendung von damals steht
+     * darunter, falls der Betreiber wieder einen Deckel eintraegt (von 0 aus braucht
+     * das {@code wirtschaft.sprung-bestaetigt.markt-tagesdeckel}).
+     *
+     * <p>Frueher: 5.000 Mark am Tag - ein Viertel des Verdienstdeckels.
      *
      * <p>Gerechnet gegen die Rolle: Der Markt soll die Verwertung sein und keine zweite
      * Arbeit. Bei 2.000 bis 5.000 Mark je Spielstunde aus Arbeit (Plan 8.2) ist das
@@ -61,7 +66,7 @@ public record Marktwerte(long tagesdeckel) {
      * Erarbeiten schon einmal bezahlt worden. Wer sie auch noch zum halben Tagessatz
      * verwertet, verdient am selben Block zweimal.
      */
-    public static final long VORGABE_TAGESDECKEL = 5_000L;
+    public static final long VORGABE_TAGESDECKEL = KEIN_DECKEL;
 
     /** Derselbe Hoechstwert wie beim Verdienstdeckel - dieselbe Rechnung dahinter. */
     public static final long HOECHSTER_TAGESDECKEL = Verdienstwerte.HOECHSTER_TAGESDECKEL;

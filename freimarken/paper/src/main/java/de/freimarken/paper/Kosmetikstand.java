@@ -4,6 +4,7 @@ import de.freimarken.kern.Kosmetikablage;
 import de.freimarken.kern.Kosmetikart;
 import de.freimarken.kern.Kosmetikposten;
 import de.freimarken.kern.Kosmetikwerte;
+import de.freimarken.kern.Mitgliedswerte;
 import de.freimarken.kern.Namensbild;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -33,8 +34,9 @@ import org.bukkit.entity.Player;
  *
  * <p><b>Gelesen wird beim Beitritt, nach jedem Kauf, Anlegen und Ablegen (ueber den
  * {@code Kosmetikwandel}), beim Neuladen und beim Start fuer alle, die schon da sind.</b>
- * Einen Takt gibt es nicht: Gekauftes laeuft nicht ab, und die Mitgliedschaft verleiht
- * nichts.
+ * Einen Takt gibt es nicht: Gekauftes laeuft nicht ab. Die LEIHE der Mitgliedsstufe
+ * [09.12.2026, C11] fragt {@link #gibLeihe die Stufenquelle} bei jedem Lesen - ohne Quelle
+ * ist niemand Mitglied (geschlossen). Neu gezeichnet beim Stufenwechsel wird erst mit C12.
  *
  * <p><b>Wer nichts traegt, wird nicht angefasst</b> - kein Anzeigename, keine Tabliste,
  * kein Team, kein Renderer. Fuer alle anderen Spieler bleibt das Bild, wie es ohne dieses
@@ -60,7 +62,23 @@ final class Kosmetikstand {
                          Optional<Component> anzeigename, Optional<Component> tabliste,
                          Optional<Component> kopf, Optional<String> kopffarbe,
                          Optional<Kosmetikposten.Laufspur> laufspur,
-                         Optional<Kosmetikposten.Feuerwerk> beitrittsfeuerwerk) {
+                         Optional<Kosmetikposten.Feuerwerk> beitrittsfeuerwerk,
+                         Map<Kosmetikart, Kosmetikposten.Laufspur> spuren) {
+
+        /** Ein Schnappschuss ohne Pfeil-, Flug- und Reitspur. */
+        Schnappschuss(Component titel, Component name, Optional<Style> chatfarbe,
+                      Optional<Component> anzeigename, Optional<Component> tabliste,
+                      Optional<Component> kopf, Optional<String> kopffarbe,
+                      Optional<Kosmetikposten.Laufspur> laufspur,
+                      Optional<Kosmetikposten.Feuerwerk> beitrittsfeuerwerk) {
+            this(titel, name, chatfarbe, anzeigename, tabliste, kopf, kopffarbe, laufspur,
+                    beitrittsfeuerwerk, Map.of());
+        }
+
+        /** Die Pfeil-, Flug- oder Reitspur, die er traegt - leer ohne [08.12.2026, E7]. */
+        Optional<Kosmetikposten.Laufspur> spur(Kosmetikart art) {
+            return Optional.ofNullable(spuren.get(art));
+        }
 
         /** Titel oder Namensfarbe - dann steht etwas am Namen. */
         boolean amNamen() {
@@ -81,6 +99,56 @@ final class Kosmetikstand {
     private final Function<UUID, Player> spielerVon;
     private final Supplier<? extends Collection<? extends Player>> anwesende;
     private final Logger protokoll;
+    /** Die GELTENDE Mitgliedsstufe je Spieler [C11] - ohne Quelle niemand (geschlossen). */
+    private volatile Function<UUID, Optional<Mitgliedswerte.Stufe>> leihe =
+            wer -> Optional.empty();
+
+    /**
+     * Die Stufenquelle der Leihe hereingeben - einmal beim Start, gleich nach dem Bau
+     * [09.12.2026, C11]. Ohne diesen Aufruf wirkt keine Leihe und kein nur-mitglied.
+     */
+    void gibLeihe(Function<UUID, Optional<Mitgliedswerte.Stufe>> quelle) {
+        if (quelle == null) {
+            throw new IllegalArgumentException("Ohne Quelle heisst: niemand ist Mitglied");
+        }
+        this.leihe = quelle;
+    }
+
+    /** Ob dieser Spieler sein Abzeichen zeigt [C12] - ab Werk ja (Mitgliedseinstellung). */
+    private volatile java.util.function.Predicate<UUID> abzeichenAn = wer -> true;
+
+    /**
+     * Den Abzeichen-Schalter hereingeben - einmal beim Start, gleich nach gibLeihe
+     * [09.12.2026, C12, {@code /mitglied abzeichen an|aus}].
+     */
+    void gibAbzeichenschalter(java.util.function.Predicate<UUID> schalter) {
+        if (schalter == null) {
+            throw new IllegalArgumentException("Ohne Schalter heisst: ab Werk an");
+        }
+        this.abzeichenAn = schalter;
+    }
+
+    /** Wer nach dem Erneuern sein gerufenes Pferd neu zeichnet [C14] - ab Werk niemand. */
+    private volatile java.util.function.Consumer<UUID> pferdNeu = wer -> { };
+
+    /** Den Pferdeweg hereingeben [C14]: Anlegen/Ablegen zeichnet das gerufene Pferd neu. */
+    void gibPferdNeu(java.util.function.Consumer<UUID> neu) {
+        if (neu == null) {
+            throw new IllegalArgumentException("Ohne Weg heisst: niemand zeichnet neu");
+        }
+        this.pferdNeu = neu;
+    }
+
+    /**
+     * Was dieser Spieler an seinem Pferd traegt [C14] - frisch aus Auswahl, Werten und Leihe,
+     * dieselbe Regel wie am Namen.
+     */
+    Pferdekosmetik.Stand pferdeschmuck(UUID wer) {
+        if (wer == null) {
+            return Pferdekosmetik.Stand.KEINE;
+        }
+        return Pferdekosmetik.aus(ablage.auswahl(wer), werte.get(), leihe.apply(wer));
+    }
 
     /**
      * @param werte      die Kosmetik, die GILT - beim Gebrauch gefragt, damit ein
@@ -104,6 +172,18 @@ final class Kosmetikstand {
         this.spielerVon = spielerVon;
         this.anwesende = anwesende;
         this.protokoll = protokoll;
+    }
+
+    /**
+     * Wer gerade eine Spur dieser Art traegt, mit der Spur - fuer den Spurtakt. Nur die
+     * Traeger; wer keine traegt, kostet den Takt nichts [08.12.2026, E7].
+     */
+    Map<UUID, Kosmetikposten.Laufspur> traeger(Kosmetikart art) {
+        Map<UUID, Kosmetikposten.Laufspur> traeger = new java.util.HashMap<>();
+        for (var eintrag : stand.entrySet()) {
+            eintrag.getValue().spur(art).ifPresent(spur -> traeger.put(eintrag.getKey(), spur));
+        }
+        return traeger;
     }
 
     /** Was dieser Spieler zeigt - leer, wenn er nichts traegt. Auch fuer den Chatfaden. */
@@ -136,7 +216,9 @@ final class Kosmetikstand {
         Kosmetikwerte gilt = werte.get();
         Optional<Schnappschuss> neu;
         try {
-            neu = schnappschuss(spieler, Namensbild.aus(ablage.auswahl(wer), gilt));
+            Optional<Mitgliedswerte.Stufe> stufe = leihe.apply(wer);
+            neu = schnappschuss(spieler, Namensbild.aus(ablage.auswahl(wer), gilt, stufe),
+                    Namensbild.abzeichen(stufe, abzeichenAn.test(wer)));
         } catch (RuntimeException fehler) {
             protokoll.warning("Kosmetik von " + spieler.getName() + " (" + wer + ") liess"
                     + " sich nicht lesen - " + fehler.getClass().getSimpleName() + ": "
@@ -155,6 +237,13 @@ final class Kosmetikstand {
             protokoll.warning("Der Name von " + spieler.getName() + " (" + wer + ") liess"
                     + " sich nicht setzen - " + fehler.getClass().getSimpleName() + ": "
                     + fehler.getMessage() + ". Im Chat gilt der Schmuck trotzdem.");
+        }
+        // Das gerufene Pferd [C14]: Anlegen und Ablegen zeichnen es sofort neu.
+        try {
+            pferdNeu.accept(wer);
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Das Pferd von " + spieler.getName() + " (" + wer + ") liess"
+                    + " sich nicht neu schmuecken - " + fehler.getClass().getSimpleName());
         }
     }
 
@@ -215,8 +304,9 @@ final class Kosmetikstand {
      * <p>Der Titel ist das WORT des Postens aus {@code muenzhaus.posten.<name>}, gesetzt in
      * {@code kosmetik.anzeige.titel}; Tabliste und Kopf bekommen ihn als fertiges Stueck.
      */
-    private Optional<Schnappschuss> schnappschuss(Player spieler, Namensbild gezeigt) {
-        if (gezeigt.leer()) {
+    private Optional<Schnappschuss> schnappschuss(Player spieler, Namensbild gezeigt,
+                                                  Optional<String> abzeichen) {
+        if (gezeigt.leer() && abzeichen.isEmpty()) {
             return Optional.empty();
         }
         String spielername = spieler.getName();
@@ -229,7 +319,14 @@ final class Kosmetikstand {
                 .map(posten -> sprache.eineZeile(KosmetikSatz.ANZEIGE_TITEL,
                         Einsatz.von("titel", titelwort(posten))))
                 .orElse(Component.empty());
-        boolean amNamen = gezeigt.titel().isPresent() || namensstil.isPresent();
+        // DAS ABZEICHEN [C12] steht VOR dem Titel - als Teil desselben Stuecks geht es in
+        // Tabliste, Kopf und Chat (die eine Stelle).
+        if (abzeichen.isPresent()) {
+            titel = sprache.zeileMitTeilen(KosmetikSatz.ANZEIGE_ABZEICHEN,
+                    Map.of("abzeichen", sprache.ausDerDatei(abzeichen.get()))).append(titel);
+        }
+        boolean amNamen = gezeigt.titel().isPresent() || namensstil.isPresent()
+                || abzeichen.isPresent();
         Optional<Component> tabliste = amNamen
                 ? Optional.of(sprache.zeileMitTeilen(KosmetikSatz.ANZEIGE_TABLISTE,
                         Map.of("titel", titel, "name", name)))
@@ -242,7 +339,18 @@ final class Kosmetikstand {
                 gezeigt.farbeDesChats().map(Farbtafel::farbstil),
                 namensstil.map(stil -> Component.text(spielername).style(stil)),
                 tabliste, kopf, gezeigt.farbeDesNamens(), gezeigt.merkmalDerSpur(),
-                gezeigt.merkmalDesFeuerwerks()));
+                gezeigt.merkmalDesFeuerwerks(), spuren(gezeigt)));
+    }
+
+    /** Pfeil-, Flug- und Reitspur aus dem Bild - nur die angelegten. */
+    private static Map<Kosmetikart, Kosmetikposten.Laufspur> spuren(Namensbild gezeigt) {
+        Map<Kosmetikart, Kosmetikposten.Laufspur> spuren =
+                new java.util.EnumMap<>(Kosmetikart.class);
+        for (Kosmetikart art : List.of(Kosmetikart.PFEILSPUR, Kosmetikart.FLUGSPUR,
+                Kosmetikart.REITSPUR)) {
+            gezeigt.merkmalDerSpur(art).ifPresent(spur -> spuren.put(art, spur));
+        }
+        return Map.copyOf(spuren);
     }
 
     private String titelwort(Kosmetikposten posten) {

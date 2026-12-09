@@ -1,12 +1,17 @@
 package de.freimarken.kern;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -72,6 +77,9 @@ public final class Kosmetikhaus {
         /** Das Muenzhaus ist zu - es wird nichts verkauft. Gekauftes bleibt sichtbar. */
         AUS,
 
+        /** Grundsteuerschuld - Kosmetik ist ein Kauf beim Bund [08.12.2026]. Nichts erworben. */
+        STEUERSCHULD,
+
         /** Diesen Posten kennt die Kosmetik nicht. */
         UNBEKANNT,
 
@@ -82,6 +90,14 @@ public final class Kosmetikhaus {
          */
         NUR_BELOHNUNG,
 
+        /**
+         * Diesen Posten gibt es nur in bestimmten Monaten, und heute ist keiner davon
+         * [08.12.2026, E9 Saisonkosmetik]. Der Monat zaehlt in der Zone des Servers
+         * ({@code wirtschaft.zeit.zone}), wie beim Bankfach. Nichts ist geschehen, nichts
+         * gebucht, die Kasse nicht gefragt; wer ihn besitzt, legt ihn weiter an.
+         */
+        AUSSER_SAISON,
+
         /** Stadtkosmetik, aber der Spieler steht in keiner Freistadt. */
         KEINE_STADT,
 
@@ -90,6 +106,12 @@ public final class Kosmetikhaus {
 
         /** Stadtkosmetik in einer verfallenen Stadt - erst, wenn sie wieder wach ist. */
         STADT_VERFALLEN,
+
+        /**
+         * Stadtschmuck, den es erst ab einer hoeheren Ausbaustufe gibt [07.12.2026, C1
+         * Vorteil b]. Ablegen geht immer; nichts gebucht.
+         */
+        STUFE_ZU_NIEDRIG,
 
         /**
          * Stadtkosmetik, aber gerade zeigt keine Karte die Freistaedte - sie waere
@@ -175,6 +197,13 @@ public final class Kosmetikhaus {
         /** Der Traeger besitzt den Posten nicht - angelegt wird nur Gekauftes. */
         NICHT_IM_BESITZ,
 
+        /**
+         * Der Posten traegt {@code nur-mitglied}, und der Spieler hat gerade keine Stufe
+         * [09.12.2026, C11] - nicht angelegt; der Besitz bleibt. Seit C12 auch beim Kauf:
+         * nichts gegriffen, nichts gebucht.
+         */
+        NUR_MITGLIED,
+
         /** Der Posten ist gerade nicht angelegt - abgelegt wird nur, was GENAU so traegt. */
         NICHT_ANGELEGT
     }
@@ -229,10 +258,23 @@ public final class Kosmetikhaus {
      *                   angemeldet ist [R3, K7-Fund 4] - DIESELBE Frage wie vor jedem Kauf
      *                   ({@link Bescheid#OHNE_KARTE}). Bei Spielerposten immer false.
      *                   Anlegen geht trotzdem, darum zeigt die Tafel Gekauftes weiter so
+     * @param wiederAb   leer, wenn der Posten HEUTE verkauft wird (das ganze Jahr oder in
+     *                   seinem Monat); sonst der Monat (1 bis 12), ab dem es ihn wieder
+     *                   gibt [08.12.2026, E9] - DIESELBE Frage wie vor jedem Kauf
+     *                   ({@link Bescheid#AUSSER_SAISON}). Gekauftes zeigt die Tafel
+     *                   trotzdem als gekauft, denn anlegen geht das ganze Jahr
      */
     public record Zeile(Kosmetikposten posten, boolean besessen, boolean anlegbar,
                         boolean angelegt, boolean erfuellt, boolean bezahlbar,
-                        Optional<Bescheid> ortsabsage, boolean ohneKarte) {
+                        Optional<Bescheid> ortsabsage, boolean ohneKarte,
+                        OptionalInt wiederAb) {
+
+        public Zeile {
+            if (wiederAb == null) {
+                throw new IllegalArgumentException("Heute kaufbar ist OptionalInt.empty(),"
+                        + " null nicht");
+            }
+        }
 
         /** Eine Zeile ohne Ortsabsage - ein Spielerposten oder die eigene, wache Stadt. */
         public Zeile(Kosmetikposten posten, boolean besessen, boolean anlegbar,
@@ -247,6 +289,19 @@ public final class Kosmetikhaus {
                      Optional<Bescheid> ortsabsage) {
             this(posten, besessen, anlegbar, angelegt, erfuellt, bezahlbar, ortsabsage,
                     false);
+        }
+
+        /** Eine Zeile fuer einen Posten, der heute verkauft wird - so, wie vor E9. */
+        public Zeile(Kosmetikposten posten, boolean besessen, boolean anlegbar,
+                     boolean angelegt, boolean erfuellt, boolean bezahlbar,
+                     Optional<Bescheid> ortsabsage, boolean ohneKarte) {
+            this(posten, besessen, anlegbar, angelegt, erfuellt, bezahlbar, ortsabsage,
+                    ohneKarte, OptionalInt.empty());
+        }
+
+        /** Ob der Posten heute verkauft wird - nach seinen Monaten. */
+        public boolean jetztKaufbar() {
+            return wiederAb.isEmpty();
         }
     }
 
@@ -272,6 +327,15 @@ public final class Kosmetikhaus {
     private final Kosmetikwandel wandel;
     private final Supplier<Instant> uhr;
     private final BooleanSupplier karte;
+    private final Supplier<ZoneId> zone;
+
+    /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt, siehe {@link Steuersperre}. */
+    private volatile Steuersperre steuersperre = Steuersperre.NIE;
+
+    /** Die echte Sperre hereingeben - einmal beim Start [08.12.2026, Gesamtgutachten E3]. */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
 
     /**
      * @param haus   das Muenzhaus - seine Werte, seine Goldkasse, seine Messung
@@ -284,19 +348,65 @@ public final class Kosmetikhaus {
      *               seinem eigenen Start [R3, K7-Fund 4], und der Schalter
      *               {@code karte.an} wechselt mit dem Neuladen [R4]. Ein Pflichtparameter
      *               und kein Setzer: Ein vergessener Setzer liesse stumm weiter verkaufen
+     * @param zone   in welcher Zone der MONAT eines Kaufs zaehlt [08.12.2026, E9] -
+     *               dieselbe Quelle wie beim Bankfach ({@code wirtschaft.zeit.zone}), beim
+     *               Gebrauch gefragt. Ein Pflichtparameter aus demselben Grund wie die Karte
      */
     public Kosmetikhaus(Muenzhaus haus, Kosmetikablage ablage, Kosmetikwandel wandel,
-                        Supplier<Instant> uhr, BooleanSupplier karte) {
-        if (haus == null || ablage == null || wandel == null || uhr == null
+                        Supplier<ZoneId> zone, Supplier<Instant> uhr, BooleanSupplier karte) {
+        if (haus == null || ablage == null || wandel == null || zone == null || uhr == null
                 || karte == null) {
             throw new IllegalArgumentException("Das Kosmetikhaus braucht Muenzhaus, Ablage,"
-                    + " Meldung, Uhr und die Frage nach der Karte");
+                    + " Meldung, Zone, Uhr und die Frage nach der Karte");
         }
         this.haus = haus;
         this.ablage = ablage;
         this.wandel = wandel;
+        this.zone = zone;
         this.uhr = uhr;
         this.karte = karte;
+    }
+
+    /**
+     * Ein Kosmetikhaus, dessen Monat in UTC zaehlt - fuer Proben, die keine Saison pruefen.
+     * Das Plugin baut mit der Zone (GrenzeBahnATest 31ka haelt es).
+     */
+    public Kosmetikhaus(Muenzhaus haus, Kosmetikablage ablage, Kosmetikwandel wandel,
+                        Supplier<Instant> uhr, BooleanSupplier karte) {
+        this(haus, ablage, wandel, () -> ZoneOffset.UTC, uhr, karte);
+    }
+
+    /** Ob eine Art Stadtschmuck fuer diese Stadt schon zu haben ist - die Ausbaustufe. */
+    @FunctionalInterface
+    public interface Stufenregel {
+        boolean erlaubt(Parzelle stadt, Kosmetikart art);
+
+        /** Ohne Ausbau: jeder Schmuck auf jeder Stufe. */
+        Stufenregel IMMER = (stadt, art) -> true;
+    }
+
+    private volatile Stufenregel stufenregel = Stufenregel.IMMER;
+
+    /** Wer gerade eine Mitgliedsstufe hat [C11] - ohne Quelle niemand (geschlossen). */
+    private volatile Predicate<UUID> mitglied = wer -> false;
+
+    /**
+     * Die Mitgliedsfrage hereingeben - einmal beim Start [09.12.2026, C11]. Ohne sie legt
+     * niemand einen Posten mit {@code nur-mitglied} an.
+     */
+    public void gibMitgliedschaft(Predicate<UUID> frage) {
+        if (frage == null) {
+            throw new IllegalArgumentException("Ohne Frage heisst: niemand ist Mitglied");
+        }
+        this.mitglied = frage;
+    }
+
+    /** Der Stadtausbau - gesetzt, sobald er gebaut ist (er entsteht nach dem Haus). */
+    public void gibStufenregel(Stufenregel regel) {
+        if (regel == null) {
+            throw new IllegalArgumentException("Ohne Regel heisst Stufenregel.IMMER");
+        }
+        this.stufenregel = regel;
     }
 
     /**
@@ -312,7 +422,8 @@ public final class Kosmetikhaus {
      * Alles pruefen, nichts tun - die erste Stufe des Kaufs.
      *
      * <p>Die Reihenfolge: Muenzhaus offen, Posten bekannt, Posten verkaeuflich (sonst
-     * {@link Bescheid#NUR_BELOHNUNG}), bei Stadtkosmetik die Karte
+     * {@link Bescheid#NUR_BELOHNUNG}), heute verkauft (sonst
+     * {@link Bescheid#AUSSER_SAISON}), bei Stadtkosmetik die Karte
      * ({@link Bescheid#OHNE_KARTE}) und die Stadt, dann der BESITZ, dann die Bedingung,
      * dann das Geld. Der Besitz steht vor der
      * Bedingung, wie beim Stadtrecht "schon gekauft" vor "zu wenig": Wer etwas schon
@@ -356,6 +467,10 @@ public final class Kosmetikhaus {
         long preis = posten.preis();
         long stand = geprueft.stand();
         try {
+            if (preis > 0L && steuersperre.bundkaufGesperrt(spieler)) {
+                return entscheid(Bescheid.STEUERSCHULD, posten, stand, stadtHier,
+                        Optional.empty());
+            }
             if (!ablage.erwirb(new Kosmetikstueck(traeger, art, posten.schluessel(), spieler,
                     preis, uhr.get()))) {
                 return entscheid(Bescheid.SCHON_IM_BESITZ, posten, stand, stadtHier,
@@ -421,9 +536,13 @@ public final class Kosmetikhaus {
             return Entscheid.nein(Bescheid.UNBEKANNT);
         }
         Kosmetikposten posten = gesucht.get();
-        Optional<Bescheid> ort = ortsabsage(posten, spieler, stadtHier);
+        Optional<Bescheid> ort = ortsabsage(posten, spieler, stadtHier, true);
         if (ort.isPresent()) {
             return entscheid(ort.get(), posten, 0L, stadtHier, Optional.empty());
+        }
+        // NUR MIT STUFE [C11]: vor der Ablage - ohne Stufe wird nichts gewaehlt.
+        if (posten.nurMitglied() && !mitglied.test(spieler)) {
+            return entscheid(Bescheid.NUR_MITGLIED, posten, 0L, stadtHier, Optional.empty());
         }
         UUID traeger = traegerFuer(posten, spieler, stadtHier);
         try {
@@ -453,7 +572,7 @@ public final class Kosmetikhaus {
             return Entscheid.nein(Bescheid.UNBEKANNT);
         }
         Kosmetikposten posten = gesucht.get();
-        Optional<Bescheid> ort = ortsabsage(posten, spieler, stadtHier);
+        Optional<Bescheid> ort = ortsabsage(posten, spieler, stadtHier, false);
         if (ort.isPresent()) {
             return entscheid(ort.get(), posten, 0L, stadtHier, Optional.empty());
         }
@@ -492,6 +611,7 @@ public final class Kosmetikhaus {
             Map<Bedingungsart, Long> gemessen = haus.messung().fuer(spieler,
                     kosmetik.gebraucht());
             Optional<Parzelle> eigene = stadtHier.filter(stadt -> stadt.gehoert(spieler));
+            LocalDate heute = heute();
             List<Kosmetikstueck> spielerBesitz = ablage.besitz(spieler);
             Map<Kosmetikart, String> spielerAuswahl = ablage.auswahl(spieler);
             List<Kosmetikstueck> stadtBesitz = List.of();
@@ -513,11 +633,14 @@ public final class Kosmetikhaus {
                     continue;
                 }
                 zeilen.add(new Zeile(posten, lage.unterDieserArt() || lage.unterAndererArt(),
-                        lage.unterDieserArt(),
+                        // [C12] nur-mitglied ohne Stufe: grau - dieselbe Frage wie trage.
+                        lage.unterDieserArt()
+                                && (!posten.nurMitglied() || mitglied.test(spieler)),
                         posten.schluessel().equals(auswahl.get(posten.art())),
                         Rangregel.fehlend(posten.bedingungen(), gemessen).isEmpty(),
                         stand >= posten.preis(),
-                        ortsabsage(posten, spieler, stadtHier), stadtart && ohneKarte));
+                        ortsabsage(posten, spieler, stadtHier, true), stadtart && ohneKarte,
+                        posten.wiederAb(heute)));
             }
             return Optional.of(new Kosmetiktafel(stand, zeilen, eigene));
         } catch (RuntimeException fehler) {
@@ -553,6 +676,24 @@ public final class Kosmetikhaus {
         if (posten.nurBelohnung()) {
             return entscheid(Bescheid.NUR_BELOHNUNG, posten, 0L, stadtHier, Optional.empty());
         }
+        // DER RIEGEL DER SAISON [08.12.2026, E9] - im gemeinsamen Weg von Rueckfrage und
+        // Kauf, gleich nach der Belohnung und vor Karte, Ort, Besitz und Geld: Auch er ist
+        // eine Eigenschaft der WARE. Weil kaufe() hier noch einmal durchgeht, faengt er
+        // auch die Rueckfrage vom 31. um 23:59, die am 1. bestaetigt wird. Anlegen und
+        // Ablegen gehen nicht hier durch und bleiben das ganze Jahr erlaubt.
+        if (!posten.ganzjaehrig()) {
+            boolean kaufbar;
+            try {
+                kaufbar = posten.kaufbarAm(heute());
+            } catch (RuntimeException fehler) {
+                return entscheid(Bescheid.GESTOERT, posten, 0L, stadtHier,
+                        Optional.of(fehler));
+            }
+            if (!kaufbar) {
+                return entscheid(Bescheid.AUSSER_SAISON, posten, 0L, stadtHier,
+                        Optional.empty());
+            }
+        }
         // DER RIEGEL GEGEN SCHMUCK OHNE KARTE [R3, K7-Fund 4] - im gemeinsamen Weg von
         // Rueckfrage und Kauf, vor dem Ort, vor dem Besitz und vor jedem Geld: Die Kasse
         // wird nicht einmal gefragt. VOR dem Ort, weil "stell dich in deine Stadt" einen
@@ -561,9 +702,15 @@ public final class Kosmetikhaus {
         if (posten.art().traeger() == Kosmetikart.Traeger.STADT && !karte.getAsBoolean()) {
             return entscheid(Bescheid.OHNE_KARTE, posten, 0L, stadtHier, Optional.empty());
         }
-        Optional<Bescheid> ort = ortsabsage(posten, spieler, stadtHier);
+        Optional<Bescheid> ort = ortsabsage(posten, spieler, stadtHier, true);
         if (ort.isPresent()) {
             return entscheid(ort.get(), posten, 0L, stadtHier, Optional.empty());
+        }
+        // NUR MIT STUFE BEIM KAUF [09.12.2026, C12]: dieselbe Frage wie beim Anlegen
+        // (trage), im gemeinsamen Weg von Rueckfrage und Kauf - vor Besitz und Geld, also
+        // wird nichts gegriffen und nichts gebucht.
+        if (posten.nurMitglied() && !mitglied.test(spieler)) {
+            return entscheid(Bescheid.NUR_MITGLIED, posten, 0L, stadtHier, Optional.empty());
         }
         try {
             Besitzlage lage = Besitzlage.aus(ablage.besitz(traegerFuer(posten, spieler,
@@ -596,9 +743,11 @@ public final class Kosmetikhaus {
     /**
      * Was einer Stadtkosmetik am Standort entgegensteht - leer bei Spielerkosmetik und bei
      * einer eigenen, wachen Stadt.
+     *
+     * @param mitStufe ob die Ausbaustufe zaehlt - nicht beim Ablegen, das geht immer
      */
-    private static Optional<Bescheid> ortsabsage(Kosmetikposten posten, UUID spieler,
-                                                 Optional<Parzelle> stadtHier) {
+    private Optional<Bescheid> ortsabsage(Kosmetikposten posten, UUID spieler,
+                                          Optional<Parzelle> stadtHier, boolean mitStufe) {
         if (posten.art().traeger() != Kosmetikart.Traeger.STADT) {
             return Optional.empty();
         }
@@ -611,6 +760,9 @@ public final class Kosmetikhaus {
         }
         if (stadt.zustand() == Zustand.VERFALLEN) {
             return Optional.of(Bescheid.STADT_VERFALLEN);
+        }
+        if (mitStufe && !stufenregel.erlaubt(stadt, posten.art())) {
+            return Optional.of(Bescheid.STUFE_ZU_NIEDRIG);
         }
         return Optional.empty();
     }
@@ -708,6 +860,11 @@ public final class Kosmetikhaus {
         } catch (RuntimeException | LinkageError fehler) {
             // Siehe oben - absichtlich ohne Folge.
         }
+    }
+
+    /** Der heutige Tag in der Zone des Servers - fuer den Monat der Saison. */
+    private LocalDate heute() {
+        return LocalDate.ofInstant(uhr.get(), zone.get());
     }
 
     /** Die Pflichten jedes Aufrufs: ein Spieler, und "keine Stadt" als leeres Optional. */

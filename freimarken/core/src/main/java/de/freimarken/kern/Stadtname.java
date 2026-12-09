@@ -69,6 +69,15 @@ public final class Stadtname {
         return laenge >= MINDESTENS_ZEICHEN && laenge <= HOECHSTENS_ZEICHEN;
     }
 
+    /**
+     * Dieselbe Laengenfrage mit einer engeren Obergrenze [J7] - {@code umbenennen.
+     * hoechstens-zeichen}. Die Regel bleibt HIER: Inselnamen, Ladennamen und neue
+     * Stadtnamen fragen dieselbe Stelle wie das Gruenden.
+     */
+    public static boolean brauchbareLaenge(String roh, int hoechstens) {
+        return brauchbareLaenge(roh) && roh.trim().length() <= hoechstens;
+    }
+
     /** Die zweite Haelfte derselben Regel - siehe {@link #brauchbareLaenge}. */
     public static boolean brauchbareZeichen(String roh) {
         return roh != null && roh.trim().toLowerCase(Locale.ROOT).matches(MUSTER);

@@ -224,6 +224,95 @@ enum BerufSatz implements Satz {
      */
     ABSAGE_GLEICHZEITIG("beruf.absage.gleichzeitig", Art.SATZ),
 
+    // --- Die Berufsstufen [08.12.2026, E2, J1] ----------------------------------
+
+    /** Die Ueberschrift von /beruf stufe. */
+    STUFE_KOPF("beruf.stufe.kopf", Art.SATZ),
+    /** Er haelt keinen Grundberuf - nichts zu steigern. */
+    STUFE_KEINER("beruf.stufe.keiner", Art.SATZ),
+    /** Ein Grundberuf mit Stufe und der naechsten samt Preis. */
+    STUFE_ZEILE("beruf.stufe.zeile", Art.SATZ, "name", "stufe", "prozent", "naechste",
+            "preis", "lohn"),
+    /** Ein Grundberuf auf der hoechsten Stufe. */
+    STUFE_ZEILE_HOECHSTE("beruf.stufe.zeile-hoechste", Art.SATZ, "name", "stufe", "prozent"),
+    /** Das Angebot vor dem Kauf - Bestaetigen bucht. */
+    STUFE_ANGEBOT("beruf.stufe.angebot", Art.SATZ, "name", "naechste", "preis", "lohn",
+            "schluessel"),
+    /** Gekauft. */
+    STUFE_GEKAUFT("beruf.stufe.gekauft", Art.SATZ, "name", "stufe", "lohn", "betrag"),
+    /** Kauf ist aus (berufsstufen.an: false). */
+    STUFE_ABSAGE_AUS("beruf.stufe.absage.aus", Art.SATZ),
+    /** Kein Grundberuf - Stufen gibt es nur fuer Grundberufe. */
+    STUFE_ABSAGE_KEIN_GRUNDBERUF("beruf.stufe.absage.kein-grundberuf", Art.SATZ, "eingabe"),
+    /** Er haelt den Beruf nicht. */
+    STUFE_ABSAGE_NICHT_GEHALTEN("beruf.stufe.absage.nicht-gehalten", Art.SATZ, "name"),
+    /** Schon die hoechste Stufe. */
+    STUFE_ABSAGE_HOECHSTE("beruf.stufe.absage.hoechste", Art.SATZ, "name"),
+    /** Das Geld reicht nicht. */
+    STUFE_ABSAGE_GELD("beruf.stufe.absage.geld-fehlt", Art.SATZ, "betrag", "guthaben"),
+    /** Ob die Buchung ankam, ist ungewiss. */
+    STUFE_ABSAGE_UNGEWISS("beruf.stufe.absage.ungewiss", Art.SATZ),
+    /** Kaufen nur beim Zunftmeister [J2-Nachzug] - der Stand geht ueberall. */
+    STUFE_ABSAGE_ORT("beruf.stufe.absage.ort", Art.SATZ),
+    /** Die Tafel am Aushang im Zunfthaus [08.12.2026, J1-Rest]: Kopf, je Stufe, Fuss. */
+    STUFE_TAFEL_KOPF("beruf.stufe.tafel.kopf", Art.SATZ),
+    /** {nr} {stufe} {preis} {lohn} - eine Stufe auf der Tafel. */
+    STUFE_TAFEL_ZEILE("beruf.stufe.tafel.zeile", Art.SATZ, "nr", "stufe", "preis", "lohn"),
+    STUFE_TAFEL_FUSS("beruf.stufe.tafel.fuss", Art.SATZ),
+
+    // --- Die Faehigkeiten [08.12.2026, E2, J2] -----------------------------------
+
+    /** Aktiviert: {name} wirkt {dauer} Sekunden. */
+    FAEHIGKEIT_GUT("beruf.faehigkeiten.gut", Art.SATZ, "name", "dauer"),
+    /** Aktiviert, wirkt sofort (Dauer 0): {name} - es gibt keine Dauer zu nennen. */
+    FAEHIGKEIT_GUT_SOFORT("beruf.faehigkeiten.gut-sofort", Art.SATZ, "name"),
+    /** Die Dauer ist um. */
+    FAEHIGKEIT_ENDE("beruf.faehigkeiten.ende", Art.SATZ, "name"),
+    /** Kopf von /beruf faehigkeit. */
+    FAEHIGKEIT_KOPF("beruf.faehigkeiten.kopf", Art.SATZ),
+    /** Er haelt keinen Beruf mit Faehigkeiten. */
+    FAEHIGKEIT_KEINE("beruf.faehigkeiten.keine", Art.SATZ),
+    FAEHIGKEIT_ZEILE_BEREIT("beruf.faehigkeiten.zeile.bereit", Art.SATZ, "name", "schluessel"),
+    FAEHIGKEIT_ZEILE_ABKLINGEN("beruf.faehigkeiten.zeile.abklingen", Art.SATZ, "name",
+            "sekunden"),
+    FAEHIGKEIT_ZEILE_STUFE("beruf.faehigkeiten.zeile.stufe", Art.SATZ, "name", "stufe"),
+    FAEHIGKEIT_ZEILE_BALD("beruf.faehigkeiten.zeile.kommt-bald", Art.SATZ, "name"),
+    FAEHIGKEIT_ABSAGE_UNBEKANNT("beruf.faehigkeiten.absage.unbekannt", Art.SATZ, "eingabe"),
+    FAEHIGKEIT_ABSAGE_BALD("beruf.faehigkeiten.absage.kommt-bald", Art.SATZ, "name"),
+    FAEHIGKEIT_ABSAGE_BERUF("beruf.faehigkeiten.absage.kein-beruf", Art.SATZ, "name", "beruf"),
+    FAEHIGKEIT_ABSAGE_STUFE("beruf.faehigkeiten.absage.stufe", Art.SATZ, "name", "beruf",
+            "stufe"),
+    FAEHIGKEIT_ABSAGE_FRIEDEN("beruf.faehigkeiten.absage.frieden", Art.SATZ, "name"),
+    FAEHIGKEIT_ABSAGE_WELT("beruf.faehigkeiten.absage.welt", Art.SATZ, "name"),
+    FAEHIGKEIT_ABSAGE_LAEUFT("beruf.faehigkeiten.absage.laeuft", Art.SATZ, "name"),
+    FAEHIGKEIT_ABSAGE_ABKLINGEN("beruf.faehigkeiten.absage.abklingen", Art.SATZ, "name",
+            "sekunden"),
+    FAEHIGKEIT_ABSAGE_WETTBEWERB("beruf.faehigkeiten.absage.wettbewerb", Art.SATZ, "name"),
+    /** Messband [J4]: Punkt A gesetzt - {x} {y} {z} ohne Tausenderpunkt. */
+    FAEHIGKEIT_MESSBAND_A("beruf.faehigkeiten.messband.punkt-a", Art.SATZ, "x", "y", "z"),
+    /** Messband: Punkt B gesetzt. */
+    FAEHIGKEIT_MESSBAND_B("beruf.faehigkeiten.messband.punkt-b", Art.SATZ, "x", "y", "z"),
+    /** Messband: die Masse von A bis B, beide Ecken eingeschlossen. */
+    FAEHIGKEIT_MESSBAND_MASS("beruf.faehigkeiten.messband.mass", Art.SATZ, "breite", "hoehe",
+            "tiefe", "bloecke"),
+    /** Lockruf [J4b]: Er schaut auf kein Tier der Liste - {name}. */
+    FAEHIGKEIT_LOCKRUF_ZIEL("beruf.faehigkeiten.lockruf.kein-ziel", Art.SATZ, "name"),
+    /** Lockruf: Er steht auf Grund, auf dem er nicht bauen darf - {name}. */
+    FAEHIGKEIT_LOCKRUF_ORT("beruf.faehigkeiten.lockruf.ort", Art.SATZ, "name"),
+    /** Lockruf: Kein Tier der Art darf kommen - {name}. */
+    FAEHIGKEIT_LOCKRUF_KEINE("beruf.faehigkeiten.lockruf.keine", Art.SATZ, "name"),
+    /** Geruest [J4g]: Kein freier Platz in der Schnellleiste fuer den Leihstapel - {name}. */
+    FAEHIGKEIT_GERUEST_PLATZ("beruf.faehigkeiten.geruest.platz", Art.SATZ, "name"),
+    /** Feldwerkbank [J4b]: Titel des Wahlmenues. */
+    FAEHIGKEIT_FELDWERKBANK_TITEL("beruf.faehigkeiten.feldwerkbank.titel", Art.SATZ),
+    FAEHIGKEIT_FELDWERKBANK_WERKBANK("beruf.faehigkeiten.feldwerkbank.werkbank", Art.SATZ),
+    FAEHIGKEIT_FELDWERKBANK_STEINSAEGE("beruf.faehigkeiten.feldwerkbank.steinsaege",
+            Art.SATZ),
+    FAEHIGKEIT_FELDWERKBANK_WEBSTUHL("beruf.faehigkeiten.feldwerkbank.webstuhl", Art.SATZ),
+    /** Feldwerkbank: die Zeile unter jedem Knopf. */
+    FAEHIGKEIT_FELDWERKBANK_ERKLAERUNG("beruf.faehigkeiten.feldwerkbank.erklaerung",
+            Art.SATZ),
+
     // --- Der Verdienst: zwei Handbalken ----------------------------------------
 
     /**

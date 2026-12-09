@@ -267,7 +267,7 @@ def test_wirtschaft_zeigt_die_letzte_woche_gerundet():
                                                        ["Tagesbonus, Fundstücke und Rennen", "1.200 Mark"]]
     # Der größte Abfluss zuerst.
     assert _zeilen(_teil(seite, "Wohin es ging")) == [
-        ["Einkauf beim Bund und Gebühren", "300.000 Mark"],
+        ["Einkauf beim Bund, Stall und Gebühren", "300.000 Mark"],
         ["Parzellen, Städte und Inseln", "45.700 Mark"], ["Neu_im_plugin", "5 Mark"]]
     assert _zeilen(_teil(seite, "Die letzten Wochen")) == [
         ["08.03.2026", "1,23 Mio.", "154.000"], ["01.03.2026", "987", "–"],
@@ -342,7 +342,8 @@ def _schluessel(datei: str) -> set[str]:
 def test_worte_fuer_jede_art_und_jede_gruppe_des_plugins():
     # Der Angelsieger steht unter /termine.
     assert _schluessel("Chronikart.java") - {"angelsieger"} == set(C.ARTEN)
-    nie_im_bericht = {"umlauf", "stadtkassen", "goldmark"}
+    # treuhand: das Konto des Auftragsbretts steht nie im Bericht (Berichtsbuch nimmt es aus).
+    nie_im_bericht = {"umlauf", "stadtkassen", "goldmark", "treuhand"}
     gruppen = _schluessel("Wirtschaftsgruppe.java")
     assert nie_im_bericht <= gruppen
     assert gruppen - nie_im_bericht == set(W.GRUPPEN)

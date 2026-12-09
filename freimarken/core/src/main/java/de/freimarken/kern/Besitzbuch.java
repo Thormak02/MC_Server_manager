@@ -63,7 +63,9 @@ public final class Besitzbuch {
         /** Der Spieler steht auf dem gefuellten Weg seiner Gruppe, braucht aber eine Rasterzelle. */
         AUF_DEM_WEG,
         /** Ohne dieses Feld laege das Grundstueck in zwei Teilen. */
-        HAELT_ZUSAMMEN
+        HAELT_ZUSAMMEN,
+        /** Grundsteuerschuld - Neukaufsperre, bis sie bezahlt ist [06.12.2026, Nutzer B1]. */
+        STEUERSCHULD
     }
 
     /**
@@ -107,6 +109,17 @@ public final class Besitzbuch {
     private final Wirtschaftsstand wirtschaft;
 
     private final Zug zug;
+
+    /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt, siehe {@link Steuersperre}. */
+    private Steuersperre steuersperre = Steuersperre.NIE;
+
+    /**
+     * Die echte Neukaufsperre hereingeben - einmal beim Start, nach dem Muster von
+     * {@code Freistadtbuch.gibGrundstuecke}. Bis dahin ist nie gesperrt.
+     */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
 
     public Besitzbuch(Stadtgrenze grenze, BesitzLager lager, Kasse kasse,
                       Wirtschaftsstand wirtschaft, Zug zug) {
@@ -238,6 +251,9 @@ public final class Besitzbuch {
         int bereits = lager.anzahlVon(welt, spieler);
         if (bereits >= hoechstzahl) {
             return Entscheid.nein(Bescheid.GRENZE_ERREICHT);
+        }
+        if (steuersperre.gesperrt(spieler)) {
+            return Entscheid.nein(Bescheid.STEUERSCHULD);
         }
 
         long preis = wirtschaft.werte().preise().preisFuerNaechste(bereits);
@@ -419,6 +435,10 @@ public final class Besitzbuch {
         long gebuehr = wirtschaft.werte().preise().zusammenlegungsGebuehr(nachher);
         if (nachher > hoechsteFelder) {
             return Entscheid.nein(Bescheid.GRUPPE_ZU_GROSS, gebuehr);
+        }
+        // Auch in der Warnung: Pruefen und Tun lesen dieselbe Rechnung.
+        if (steuersperre.gesperrt(eigentuemer)) {
+            return Entscheid.nein(Bescheid.STEUERSCHULD, gebuehr);
         }
 
         // Die Vereinigung der Mitbauer. Leeren waere stiller Rechteverlust, "die des

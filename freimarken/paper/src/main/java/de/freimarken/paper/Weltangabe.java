@@ -29,11 +29,30 @@ import org.bukkit.World;
  *                         angelegt wird. Das Plugin setzt sie NICHT selbst
  *                         zurueck - es erinnert daran, wenn es veraltete Chunks
  *                         sieht
+ * @param anzeigename      wie die Welt in Saetzen heisst [08.12.2026, Teil 8 M2], oder
+ *                         {@code ""} - dann der Schluessel ({@link #anzeige})
  */
 record Weltangabe(String name, World.Environment umgebung, Weltangabe.Art art,
                   Long startwert, int kante, String sprungBestaetigt,
                   GameMode spielmodus, boolean premium, String abRang,
-                  boolean resetJeVersion) {
+                  boolean resetJeVersion, String anzeigename) {
+
+    /** Hoechstens so viele Zeichen fuer {@link #anzeigename}. */
+    static final int ANZEIGENAME_HOECHSTENS = 48;
+
+    /** Ohne Anzeigenamen - fuer Aufrufer von vor Teil 8 M2. */
+    Weltangabe(String name, World.Environment umgebung, Weltangabe.Art art,
+               Long startwert, int kante, String sprungBestaetigt,
+               GameMode spielmodus, boolean premium, String abRang,
+               boolean resetJeVersion) {
+        this(name, umgebung, art, startwert, kante, sprungBestaetigt, spielmodus,
+                premium, abRang, resetJeVersion, "");
+    }
+
+    /** Der Name fuer Saetze: der Anzeigename, sonst der Schluessel. */
+    String anzeige() {
+        return anzeigename == null || anzeigename.isBlank() ? name : anzeigename;
+    }
 
     /**
      * Woher die Bloecke kommen.

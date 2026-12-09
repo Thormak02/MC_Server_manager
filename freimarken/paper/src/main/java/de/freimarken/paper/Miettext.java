@@ -66,6 +66,7 @@ final class Miettext {
                     .mit("fehlt", sprache.betrag(
                             abschluss.kosten() - abschluss.guthaben())));
             case GESTOERT -> absage(sprache, MietSatz.ABSAGE_GESTOERT, Einsatz.keine());
+            case STEUERSCHULD -> Steuerwache.kaufZeilen(sprache);
             // Die Bescheide der anderen beiden Taten koennen hier nicht ankommen -
             // genannt, weil der Ausdruck jeden nennen muss.
             case VERLAENGERT, GEKUENDIGT, KEIN_LADEN, NOCH_ZU_FRUEH ->
@@ -98,9 +99,10 @@ final class Miettext {
             case KEIN_LADEN -> absage(sprache, MietSatz.ABSAGE_KEIN_LADEN,
                     Einsatz.keine());
             case GESTOERT -> absage(sprache, MietSatz.ABSAGE_GESTOERT, Einsatz.keine());
+            case STEUERSCHULD -> Steuerwache.mieteZeilen(sprache);
             case GEMIETET, GEKUENDIGT, KEINE_EINHEIT, SCHON_VERMIETET, SCHON_EIN_LADEN,
-                 ZU_WENIG_GELD -> throw new IllegalArgumentException(ergebnis.bescheid()
-                    + " kommt nicht aus verlaengern()");
+                 ZU_WENIG_GELD -> throw new IllegalArgumentException(
+                         ergebnis.bescheid() + " kommt nicht aus verlaengern()");
         };
     }
 
@@ -130,7 +132,7 @@ final class Miettext {
                     Einsatz.keine());
             case GESTOERT -> absage(sprache, MietSatz.ABSAGE_GESTOERT, Einsatz.keine());
             case GEMIETET, VERLAENGERT, KEINE_EINHEIT, SCHON_VERMIETET, SCHON_EIN_LADEN,
-                 NOCH_ZU_FRUEH, ZU_WENIG_GELD ->
+                 NOCH_ZU_FRUEH, STEUERSCHULD, ZU_WENIG_GELD ->
                     throw new IllegalArgumentException(ergebnis.bescheid()
                             + " kommt nicht aus kuendigen()");
         };
@@ -148,6 +150,14 @@ final class Miettext {
     static Component standZeile(Sprache sprache, Mietvertrag vertrag, long restTage) {
         if (vertrag == null) {
             return sprache.eineZeile(MietSatz.STAND_KEINER, Einsatz.keine());
+        }
+        if (vertrag.name() != null) {
+            return sprache.eineZeile(MietSatz.STAND_BENANNT, Einsatz
+                    .von("laden", vertrag.einheit())
+                    .mit("name", vertrag.name())
+                    .mit("bis", tag(sprache, vertrag))
+                    .mit("resttage", String.valueOf(restTage))
+                    .mit("miete", sprache.betrag(vertrag.miete())));
         }
         return sprache.eineZeile(MietSatz.STAND, Einsatz
                 .von("laden", vertrag.einheit())
@@ -182,6 +192,19 @@ final class Miettext {
                     .mit("ausfall", String.valueOf(posten.ausfaelle()))
                     .mit("schranke", String.valueOf(
                             posten.ausfaelle() + posten.bisRaeumung()))));
+            // Steuerschuld [F4]: dieselbe Ausfallzeile, dazu der Grund - "konnte nicht
+            // abgebucht werden" allein liest jemand mit Geld auf dem Konto falsch.
+            case STEUERSCHULD -> {
+                List<Component> zeilen = new ArrayList<>();
+                zeilen.add(sprache.eineZeile(MietSatz.MIETE_GEWARNT, Einsatz
+                        .von("laden", posten.vertrag().einheit())
+                        .mit("betrag", sprache.betrag(posten.betrag()))
+                        .mit("ausfall", String.valueOf(posten.ausfaelle()))
+                        .mit("schranke", String.valueOf(
+                                posten.ausfaelle() + posten.bisRaeumung()))));
+                zeilen.addAll(Steuerwache.mieteZeilen(sprache));
+                yield zeilen;
+            }
             case GERAEUMT -> endeZeilen(sprache, posten,
                     sprache.eineZeile(MietSatz.MIETE_GERAEUMT, Einsatz
                             .von("laden", posten.vertrag().einheit())

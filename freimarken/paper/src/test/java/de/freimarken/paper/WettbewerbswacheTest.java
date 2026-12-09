@@ -107,7 +107,7 @@ class WettbewerbswacheTest {
         stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE
                 .mitWettbewerb(new Wettbewerbswerte(true, LocalTime.of(18, 0),
                         Duration.ofMinutes(60), EnumSet.allOf(DayOfWeek.class), 250L, 0L,
-                        List.of(100), 1, Map.of()))
+                        List.of(100), 1, Map.of(), 0))
                 .mitZeit(new Zeitwerte(BERLIN, Zeitwerte.VORGABE.takt(),
                         Zeitwerte.VORGABE.untaetigNach())));
         protokolliert = new ArrayList<>();

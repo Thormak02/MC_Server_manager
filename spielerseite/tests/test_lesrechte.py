@@ -117,7 +117,7 @@ def test_jeder_lesesatz_wird_zerlegt():
     saetze = _saetze()
     # Gegen die NAMEN und gegen die ZAHL - eine Tafel, die nichts sieht, wäre sonst grün.
     assert set(saetze) == ERWARTETE_SQL
-    assert len(saetze) == 40
+    assert len(saetze) == 46
     gestalten = {"JOIN": 0, "Unterabfrage": 0, "mehrere Tabellen": 0}
     for satz in saetze.values():
         z = zerlege(satz)
@@ -127,7 +127,7 @@ def test_jeder_lesesatz_wird_zerlegt():
         gestalten["mehrere Tabellen"] += len(z.tabellen) > 1
     # Die Gestalten, die der Zerleger oben einzeln zeigt, kommen in den echten Sätzen vor.
     # termine.SQL_TERMINE (Unterabfrage) und SQL_TERMIN_PREISE (JOIN) sind die neuesten.
-    assert gestalten == {"JOIN": 5, "Unterabfrage": 7, "mehrere Tabellen": 10}
+    assert gestalten == {"JOIN": 6, "Unterabfrage": 7, "mehrere Tabellen": 11}
 
 
 def test_nichts_wird_gelesen_was_nicht_in_der_liste_steht():
@@ -177,7 +177,7 @@ def test_kein_satz_nennt_eine_gesperrte_spalte_oder_tabelle():
         gelesen += 1
         treffer += [name + ": " + w for w in sorted(woerter & verboten)]
     assert treffer == []
-    assert gelesen == 40
+    assert gelesen == 46
 
 
 # --- die Datei selbst ---------------------------------------------------------------------

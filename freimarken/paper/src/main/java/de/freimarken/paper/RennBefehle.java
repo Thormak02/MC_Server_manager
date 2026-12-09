@@ -60,6 +60,12 @@ final class RennBefehle {
 
     static final String ZURUECKSETZEN = "zuruecksetzen";
 
+    /** Ein Trainingslauf - gratis, zaehlt nicht [07.12.2026, B4]. */
+    static final String TRAINING = "training";
+
+    /** Ein Wertungslauf - kostet rennen.startgeld und zaehlt [07.12.2026, B4]. */
+    static final String WERTUNG = "wertung";
+
     /** Nach dem Ziel: dieselbe Strecke noch einmal [06.12.2026]. */
     static final String NOCHMAL = "nochmal";
 
@@ -119,6 +125,20 @@ final class RennBefehle {
                         .then(streckenargument()
                                 .executes(z -> antworte(z, () -> starte(
                                         z.getSource().getExecutor(), strecke(z))))))
+                // Training oder Wertungslauf [07.12.2026, B4] - die Klicktexte am Start rufen
+                // diese zwei Zweige. Eigenes executes am Literal, wie bei start.
+                .then(Commands.literal(TRAINING)
+                        .executes(z -> antworte(z, () -> satz(RennSatz.START_WER,
+                                Einsatz.keine())))
+                        .then(streckenargument()
+                                .executes(z -> antworte(z, () -> starte(
+                                        z.getSource().getExecutor(), strecke(z), false)))))
+                .then(Commands.literal(WERTUNG)
+                        .executes(z -> antworte(z, () -> satz(RennSatz.START_WER,
+                                Einsatz.keine())))
+                        .then(streckenargument()
+                                .executes(z -> antworte(z, () -> starte(
+                                        z.getSource().getExecutor(), strecke(z), true)))))
                 .then(Commands.literal(ABBRECHEN)
                         .executes(z -> antworte(z, () -> brecheAb(
                                 z.getSource().getExecutor()))))
@@ -171,6 +191,39 @@ final class RennBefehle {
                 });
     }
 
+    /**
+     * Was der Rennleiter seiner Strecke zeigt [07.12.2026, O2] - null, wenn es die Strecke
+     * nicht gibt (die Figur sagt dann "kommt bald").
+     */
+    Figurmenue.Rennlage lage(Player wer, String figur, String name) {
+        Rennstrecke strecke = buch.verzeichnis().mitNamen(name);
+        if (strecke == null) {
+            return null;
+        }
+        // Die Zeiten mit "(Stufe N)" [C11] - ueber Rennaushang.zeit, DIE eine Stelle.
+        List<Figurmenue.Platz> beste = new ArrayList<>();
+        for (Rennablage.Zeitzeile z : buch.bestzeiten(strecke, 5)) {
+            beste.add(platz(sprache, namen.von(z.spieler()), z));
+        }
+        Figurmenue.Platz woche = buch.wochenbester(strecke, uhr.instant())
+                .map(z -> platz(sprache, namen.von(z.spieler()), z)).orElse(null);
+        String eigene = buch.bestzeit(wer.getUniqueId(), strecke)
+                .map(z -> Rennaushang.zeit(sprache, z)).orElse(null);
+        return new Figurmenue.Rennlage(figur, strecke.schluessel(), strecke.titel(),
+                sprache.betrag(buch.startgeld(strecke)), eigene, beste, woche,
+                leitung.faehrt(wer.getUniqueId()));
+    }
+
+    /** Ein Platz im Renn-Menue: Name und Zeit, mit Stufe, wo eine gefahren wurde [C11]. */
+    static Figurmenue.Platz platz(Sprache sprache, String name, Rennablage.Zeitzeile zeile) {
+        return new Figurmenue.Platz(name, Rennaushang.zeit(sprache, zeile));
+    }
+
+    /** Der Rennleiter stellt an den Start seiner Strecke - leer heisst "steht". */
+    List<Component> anDenStart(Player wer, String name) {
+        return leitung.anDenStart(wer, name);
+    }
+
     private static String strecke(CommandContext<CommandSourceStack> zusammenhang) {
         return StringArgumentType.getString(zusammenhang, "strecke");
     }
@@ -217,6 +270,13 @@ final class RennBefehle {
         return leitung.starte(spieler, name);
     }
 
+    private List<Component> starte(Entity wer, String name, boolean wertung) {
+        if (!(wer instanceof Player spieler)) {
+            return satz(RennSatz.NUR_SPIELER, Einsatz.keine());
+        }
+        return leitung.starte(spieler, name, wertung);
+    }
+
     /** {@code /rennen nochmal} oder {@code /rennen zurueck} - die Grenzen prueft die Leitung. */
     List<Component> rueckweg(Entity wer, boolean nochmal) {
         if (!(wer instanceof Player spieler)) {
@@ -249,12 +309,12 @@ final class RennBefehle {
                 Rennablage.Zeitzeile zeile = liste.get(platz);
                 zeilen.addAll(satz(RennSatz.BESTZEITEN_ZEILE, Einsatz.von("platz", platz + 1)
                         .mit("name", namen.von(zeile.spieler()))
-                        .mit("zeit", Rennzeit.text(zeile.zeitMs()))));
+                        .mit("zeit", Rennaushang.zeit(sprache, zeile))));
             }
             Optional<Rennablage.Zeitzeile> woche = buch.wochenbester(strecke, uhr.instant());
             woche.ifPresent(bester -> zeilen.addAll(satz(RennSatz.BESTZEITEN_WOCHE,
                     Einsatz.von("name", namen.von(bester.spieler()))
-                            .mit("zeit", Rennzeit.text(bester.zeitMs())))));
+                            .mit("zeit", Rennaushang.zeit(sprache, bester)))));
             if (wer instanceof Player spieler) {
                 Optional<Rennablage.Zeitzeile> eigene = buch.bestzeit(spieler.getUniqueId(),
                         strecke);

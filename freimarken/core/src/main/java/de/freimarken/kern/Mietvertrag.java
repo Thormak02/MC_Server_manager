@@ -47,7 +47,23 @@ import java.util.UUID;
  *                  danach wieder zahlt, soll nicht Wochen spaeter dafuer geraeumt werden
  */
 public record Mietvertrag(String einheit, UUID mieter, LocalDate beginn,
-                          LocalDate laeuftBis, long miete, long kaution, int ausfaelle) {
+                          LocalDate laeuftBis, long miete, long kaution, int ausfaelle,
+                          String name) {
+
+    /**
+     * Ein Vertrag ohne Ladennamen [J7] - die Form vor dem Namen. Der Name ist
+     * {@code null}, bis der Mieter mit /laden name einen setzt.
+     */
+    public Mietvertrag(String einheit, UUID mieter, LocalDate beginn, LocalDate laeuftBis,
+            long miete, long kaution, int ausfaelle) {
+        this(einheit, mieter, beginn, laeuftBis, miete, kaution, ausfaelle, null);
+    }
+
+    /** Derselbe Vertrag mit anderem Ladennamen [J7]. */
+    public Mietvertrag mitName(String anderer) {
+        return new Mietvertrag(einheit, mieter, beginn, laeuftBis, miete, kaution, ausfaelle,
+                anderer);
+    }
 
     /**
      * Ein frischer Vertrag - ohne Ausfaelle.
@@ -130,7 +146,7 @@ public record Mietvertrag(String einheit, UUID mieter, LocalDate beginn,
         // gutgemacht - sonst waere das Verlaengern der kostenlose Weg, die Raeumung
         // beliebig weit wegzuschieben, ohne je Miete zu zahlen.
         return new Mietvertrag(einheit, mieter, beginn, neuesEnde, miete, kaution,
-                ausfaelle);
+                ausfaelle, name);
     }
 
     /**
@@ -142,7 +158,7 @@ public record Mietvertrag(String einheit, UUID mieter, LocalDate beginn,
      */
     public Mietvertrag mitAusfall() {
         return new Mietvertrag(einheit, mieter, beginn, laeuftBis, miete, kaution,
-                ausfaelle + 1);
+                ausfaelle + 1, name);
     }
 
     /**
@@ -158,7 +174,7 @@ public record Mietvertrag(String einheit, UUID mieter, LocalDate beginn,
         if (ausfaelle == 0) {
             return this;
         }
-        return new Mietvertrag(einheit, mieter, beginn, laeuftBis, miete, kaution, 0);
+        return new Mietvertrag(einheit, mieter, beginn, laeuftBis, miete, kaution, 0, name);
     }
 
     /** Ob gegen diesen Vertrag Ausfaelle stehen. */

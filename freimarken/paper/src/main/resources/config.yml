@@ -99,6 +99,8 @@ wirtschaft:
     laden-miete: ""
     laden-kaution: ""
     laden-lizenz: ""
+    # Die Miete eines Eckstands (laeden.eckstand.miete-je-tag).
+    laden-eckstand: ""
     # Und die drei des Tagesbonus (tagesbonus.*).
     bonus-grundbetrag: ""
     bonus-je-serientag: ""
@@ -131,8 +133,98 @@ wirtschaft:
     # Geld neben Verdienst und Tagesbonus, und der soll bewusst entstehen.
     wettbewerb-startgeld: ""
     wettbewerb-zuschuss: ""
+    # Das Startgeld je Wertungslauf (rennen.startgeld). Eine Zeile unter
+    # rennen.startgeld-je-strecke wird gegen das ALLGEMEINE Startgeld geprueft und braucht
+    # ueber Faktor 2 ihren eigenen Schluessel rennen-wertung-<strecke>, etwa
+    # rennen-wertung-turm: "100 -> 250".
+    rennen-wertung: ""
+    # Die Preise der Ausbaustufen (freistaedte.ausbau.stufen.<n>.preis), je Stufe ein
+    # Schluessel.
+    freistadt-ausbau-2: ""
+    freistadt-ausbau-3: ""
+    freistadt-ausbau-4: ""
+    freistadt-ausbau-5: ""
     # Das Preisgeld der Termine (kalender.preisgeld-je-tag).
     kalender-preisgeld: ""
+    # Die vier Geldzahlen der Bundesprojekte (bundesprojekte.*): kleinste Spende, ab wann
+    # bestaetigt wird, und die Grenzen eines neuen Ziels.
+    spende-mindest: ""
+    spende-bestaetigen: ""
+    bundesprojekt-ziel-von: ""
+    bundesprojekt-ziel-bis: ""
+    # Die drei Geldzahlen des Schmieds (schmied.*): je Punkt, Mindestpreis, Zaehler.
+    schmied-je-punkt: ""
+    schmied-mindestpreis: ""
+    schmied-zaehler: ""
+    # Die zwei Gebuehren der Verzierung (schmied.verzierung.*): anbringen, entfernen.
+    verzierung-anwenden: ""
+    verzierung-entfernen: ""
+    # Die zwei Gebuehren der Gravur (schmied.gravur.*): gravieren, entfernen.
+    gravur-preis: ""
+    gravur-entfernen: ""
+    # Die Wochenmiete der zwei ausgelieferten Bankfachgroessen (bankfach.groessen.*).
+    bankfach-klein: ""
+    bankfach-gross: ""
+    # Die Wochenmiete der drei ausgelieferten Hausstufen (hausmiete.stufen.*).
+    hausmiete-patrizier: ""
+    hausmiete-stadthaus: ""
+    hausmiete-hof: ""
+    # Der Preis einer Gedenktafel (gedenken.tafel-preis).
+    gedenken-tafel: ""
+    # Die zwei Preise der Marktwerbung (werbung.markt.je-tag, werbung.aushang.je-woche).
+    werbung-markt: ""
+    werbung-aushang: ""
+    # Die drei Preise fuer einen neuen Namen (umbenennen.insel, .laden, .freistadt).
+    umbenennen-insel: ""
+    umbenennen-laden: ""
+    umbenennen-freistadt: ""
+    # Das Auftragsbrett (auftraege.gebuehr-mindestens, auftraege.belohnung-mindestens).
+    auftrag-gebuehr: ""
+    auftrag-belohnung: ""
+    # Die Preise der Berufsstufen (berufsstufen.stufen.<n>.preis), je Stufe ein Schluessel.
+    berufsstufe-1: ""
+    berufsstufe-2: ""
+    berufsstufe-3: ""
+    # Die Spezialwerkzeuge (spezialwerkzeuge.arten.<art>.preis und .reparatur-je-punkt).
+    werkzeug-wuenschelrute: ""
+    werkzeug-wuenschelrute-reparatur: ""
+    werkzeug-vermesserstab: ""
+    werkzeug-vermesserstab-reparatur: ""
+    werkzeug-laterne: ""
+    werkzeug-laterne-reparatur: ""
+    werkzeug-sammelbeutel: ""
+    werkzeug-sammelbeutel-reparatur: ""
+    # Der Ersatz der Spezialwerkzeuge (spezialwerkzeuge.ersatz-prozent).
+    werkzeug-ersatz-prozent: ""
+    # Die vier Saetze der Grundsteuer (grundsteuer.*). Von wolke 0 aus ist jede Zahl ein
+    # Sprung.
+    grundsteuer-feld: ""
+    grundsteuer-insel: ""
+    grundsteuer-wolke: ""
+    grundsteuer-stadtzelle: ""
+    # Die Reisekosten (reisekosten.*). Von einem Preis 0 aus ist jede Zahl ein Sprung.
+    reise-tpa: ""
+    reise-tpahere-einladender: ""
+    reise-tpahere-geholter: ""
+    reise-zurueck: ""
+    reise-warp: ""
+    reise-freistadt: ""
+    # Heimatpunkte und eigene Warps [E1]: zwei Reisepreise, zwei Platzpreise.
+    reise-heim: ""
+    reise-spielerwarp: ""
+    # /wolke heim (reisekosten.wolke-heim).
+    reise-wolke-heim: ""
+    heimat-platz: ""
+    heimat-warp: ""
+    # Der Stall [C5]: Kaufpreis (stall.kaufpreis) und je Eigenschaft der Grundpreis der
+    # Stufen (stall.stufenpreis.tempo, .sprung, .leben).
+    stall-kauf: ""
+    stall-stufe-tempo: ""
+    stall-stufe-sprung: ""
+    stall-stufe-leben: ""
+    # Der Tierarzt [C10]: stall.tierarzt.grund und stall.tierarzt.je-stufe.
+    stall-tierarzt: ""
+    stall-tierarzt-je-stufe: ""
 
 parzellen:
   # Wie viele Parzellen ein Spieler ohne besonderes Recht haben darf.
@@ -238,6 +330,8 @@ raenge:
         inseln: 1
         wolken: 1
         freistaedte: 1
+        heimatpunkte: 1
+        warps: 1
 
     siedler:
       bedingungen:
@@ -249,6 +343,8 @@ raenge:
         inseln: 1
         wolken: 1
         freistaedte: 1
+        heimatpunkte: 3
+        warps: 2
       rechte:
         - laden.mieten
 
@@ -263,6 +359,8 @@ raenge:
         inseln: 1
         wolken: 1
         freistaedte: 1
+        heimatpunkte: 5
+        warps: 3
       rechte:
         - freistadt.gruenden
         - beruf.spezialisierung
@@ -418,7 +516,8 @@ wechsel:
 # steht das Gekaufte nicht mehr am Namen und laesst sich nicht anlegen; die Tafel zeigt es
 # als Kauf aus einem frueheren Angebot. Ein zweiter Kauf desselben Namens wird nur
 # abgewiesen, solange die Art beim SPIELER bleibt (titel, namensfarbe, chatfarbe,
-# laufspur, feuerwerk) bzw. bei der STADT (stadtbanner, kartenfarbe) - wechselt sie
+# laufspur, pfeilspur, flugspur, reitspur, feuerwerk) bzw. bei der STADT (stadtbanner,
+# kartenfarbe) - wechselt sie
 # zwischen beiden, liegt der alte Besitz bei einem anderen, und derselbe Name wird ein
 # zweites Mal bezahlt. Ein geaendertes MERKMAL - farbe und die anderen Zeilen je Art -
 # trifft rueckwirkend jeden, der den Posten schon gekauft hat; wer eine andere Ware
@@ -1292,6 +1391,148 @@ jagd:
   stationen: {}
 
 
+# DIE BUNDESPROJEKTE [07.12.2026, B2] - Bauten des Bundes, fuer die die Spieler Mark spenden.
+#
+# Spenden mit /spenden (Recht freimarken.spenden, ab Werk jeder). Das Geld VERSCHWINDET
+# (Buchungsgrund spende). Spenden sind NACH OBEN OFFEN: Erreicht ein Projekt sein Ziel, wird
+# es allen angesagt und nimmt weiter Spenden, bis das Team es als gebaut markiert oder
+# schliesst. Schliesst das Team ein Projekt, bekommt JEDER Spender seine ganze Summe zurueck
+# (spende_erstattet); wer nicht online ist, liest es beim naechsten Beitritt. Vergebene
+# Titel bleiben, die erstattete Summe zaehlt fuer kuenftige Titel nicht mehr.
+#
+# /bundesprojekt neu, beschreibung, schliessen, gebaut und liste brauchen
+#   freimarken.bundesprojekt.verwalten (ab Werk nur op).
+#
+# Geldwerte (mindestspende, bestaetigen-ab, ziel-von, ziel-bis): eine Aenderung um mehr als
+#   Faktor 2 braucht wirtschaft.sprung-bestaetigt.spende-mindest (bzw. spende-bestaetigen,
+#   bundesprojekt-ziel-von, bundesprojekt-ziel-bis).
+#
+# Den ORT traegt die Bauseite ein (welt, aushang: [x, y, z, blick], spendenstock: [x, y, z],
+#   bossbar-radius). Ohne aushang gibt es keine Tafel. Ein Rechtsklick auf den Spendenstock
+#   oeffnet ihn NIE (auch nicht fuer das Team) und zeigt die Projekte mit Knoepfen fuer die
+#   Betraege aus spendenstock-betraege. Wer im Umkreis bossbar-radius um den Spendenstock
+#   steht, sieht je Projekt eine Bossbar (0 = keine). Ohne spendenstock gibt es beides nicht.
+#
+# NUR BEIM START GELESEN, wie jagd: Tafel und Spendenstock sind ORTE.
+bundesprojekte:
+  an: true
+  # Die kleinste Spende in Mark.
+  mindestspende: 100
+  # Ab diesem Betrag kommt erst ein Angebot, dann "bestaetigen". 0 = nie.
+  bestaetigen-ab: 10000
+  # Die Grenzen fuer das Ziel eines NEUEN Projekts.
+  ziel-von: 250000
+  ziel-bis: 2000000
+  # So viele Projekte nehmen hoechstens zugleich Spenden (offen und erreicht, 1 bis 10).
+  hoechstens-offen: 3
+  # Bei diesen Prozenten wird allen angesagt (1 bis 99; die 100 sagt das Erreichen an).
+  meilensteine: [25, 50, 75]
+  # Ab welcher Summe ALLER eigenen Spenden welcher Titel kommt (Posten unter
+  # muenzhaus.kosmetik.posten, nur-belohnung).
+  titel-stufen:
+    - { ab: 50000, kosmetik: "titel-goenner" }
+    - { ab: 250000, kosmetik: "titel-maezen" }
+    - { ab: 1000000, kosmetik: "titel-stadtvater" }
+  tafel:
+    # Die Breite der Tafel in Pixeln (60 bis 600).
+    breite: 240
+    # So viele groesste Spender nennt die Tafel je Projekt (0 bis 10).
+    spender: 5
+  # Die Knoepfe nach dem Klick auf den Spendenstock, in Mark (ganze Zahlen ohne Punkt, ab
+  # mindestspende, hoechstens 6). Ab bestaetigen-ab kommt erst das Angebot.
+  spendenstock-betraege: [1000, 10000, 50000, 100000]
+  # Die Welt der Spendenhalle. Sie muss im Abschnitt welten: stehen.
+  welt: altfurt
+
+
+# DIE GRUNDSTEUER - je Woche, in Mark [06.12.2026, Entscheidung des Nutzers B1].
+#
+# Die ERSTE Parzelle ist steuerfrei. Erhoben wird beim ersten Takt der neuen Woche (Montag in
+# der Zone von zeit.zone) fuer die vergangene; die Kaufwoche ist frei. Reicht das Guthaben
+# nicht, laeuft Schuld auf, und solange sie besteht, sind Neukaeufe gesperrt (Parzellen,
+# Felder, Inseln, Freistadt, Grundstuecke, Zusammenlegen) - KEINE Enteignung. Eine Stadt
+# zahlt aus der Stadtkasse; reicht sie nicht, sind Stadtrecht und Grundstuecksverkauf der
+# Stadt gesperrt.
+#
+# Verfallener Besitz wird nicht besteuert. Neuladbar; jeder Satz ist ein Geldwert, eine
+#   Aenderung um mehr als Faktor 2 braucht wirtschaft.sprung-bestaetigt.grundsteuer-feld
+#   (bzw. -insel, -wolke, -stadtzelle).
+#
+# 0 heisst bei jedem Satz: diese Art kostet nichts.
+grundsteuer:
+  # Je weitere Parzelle (jedes Feld ab dem zweiten) und Woche.
+  feld: 1000
+  # Je Meerinsel und Woche.
+  insel: 1500
+  # Je Wolkeninsel und Woche - ab Werk frei.
+  wolke: 0
+  # Je belegte Zelle einer Freistadt und Woche, aus der Stadtkasse.
+  stadtzelle: 50
+  # So viele verpasste Wochen holt der Lauf nach einer Pause hoechstens nach (1 bis 52).
+  nachholwochen: 4
+
+# REISEKOSTEN [06.12.2026, Senke B3]: was eine Komfortreise kostet. Abgebucht wird erst,
+#   wenn es nach der Wartezeit wirklich losgeht; scheitert der Teleport, kommt das Geld
+#   zurueck. Wer zu wenig hat, liest es vorher - und nichts ist gebucht.
+#
+# IMMER FREI: alle Tore und Portale und /warp in die Ankunftswelt (reisen.ankunftswelt,
+#   Altfurt). /tpa und /zurueck kosten dagegen IMMER, auch mit Ziel Altfurt.
+# Wer das Recht freimarken.reisekosten.frei hat (ab Werk: Operatoren), reist frei - ein
+#   Spieltest mit Op-Rechten sieht also keine Kosten.
+#
+# Ganze Zahlen in Mark, 0 heisst: dieser Weg kostet nichts. Geldwerte: eine Aenderung um
+#   mehr als Faktor 2 braucht wirtschaft.sprung-bestaetigt.reise-*. /freimarken neuladen
+#   uebernimmt alle Zeilen.
+reisekosten:
+  # /tpa - zahlt, wer reist (der Fragende), sobald die Anfrage angenommen ist.
+  tpa: 200
+  # /tpahere - es zahlen BEIDE: der Einladende (er bleibt) und der Geholte (er reist).
+  #   Kann einer nicht zahlen, geht es fuer beide nicht los, und keiner zahlt.
+  tpahere-einladender: 200
+  tpahere-geholter: 200
+  # /zurueck (auch /back) - immer, auch zurueck nach Altfurt.
+  zurueck: 250
+  # /warp <welt> - fuer jede Welt ausser der Ankunftswelt.
+  warp: 250
+  # Abweichend je Welt, nach ihrem Namen unter welten. Beispiel:
+  #   warp-je-ziel: { farmwelt: 100, nether: 500 }
+  warp-je-ziel: {}
+  # /warp freistadt <stadt>
+  freistadt: 150
+  # Reise zum eigenen Heimatpunkt - kostet auch, wenn er in Altfurt liegt.
+  heim: 150
+  # Reise zum eigenen Warp eines Spielers (auch zum eigenen).
+  spielerwarp: 200
+  # /wolke heim - auf die eigene Wolkeninsel, wie ein Heimatpunkt [07.12.2026]. 0 = frei.
+  # Die erste Fahrt nach /wolke nehmen gehoert zum Kauf und kostet nichts.
+  wolke-heim: 150
+
+# HEIMATPUNKTE UND EIGENE WARPS [06.12.2026, E1; 07.12.2026]: /zuhause (/home) und
+#   /warp setzen. Plaetze = frei + gekauft. RAENGE SCHENKEN KEINE PLAETZE: Sie heben nur
+#   das MAXIMUM der Kaeufe - die Staffel steht in raenge.leiter unter heimatpunkte und
+#   warps, eine Mitgliedschaft legt freimarken.extra.heimatpunkte.<n> bzw.
+#   freimarken.extra.warps.<n> obendrauf. plaetze-hoechstens und warps-hoechstens hier
+#   sind die Zahl der UNTERSTEN Stufe und gelten fuer jeden (Untergrenze); 0 heisst
+#   unbegrenzt fuer jeden, dann fragt das Plugin weder Rang noch Zuschlag. Wer niemanden
+#   ohne Rang Warps kaufen lassen will, kann das darum nicht mit 0 sagen.
+#   Wird frei gesenkt, wird nichts geloescht: die aeltesten Punkte bleiben nutzbar, die
+#   uebrigen ruhen.
+# STAFFEL: Der k-te KAUF kostet grundpreis * 2^(k-1), gezaehlt werden nur die Kaeufe.
+#   Ab Werk Heimatpunkte 5.000 / 10.000 / 20.000 ..., Warps 25.000 / 50.000 ...
+#   Geldwerte mit Sprungschutz (wirtschaft.sprung-bestaetigt.heimat-platz bzw.
+#   heimat-warp). /freimarken neuladen uebernimmt alle Zeilen.
+heimat:
+  # So viele Heimatpunkte hat jeder ohne Kauf.
+  frei: 1
+  # Was der erste gekaufte Heimatpunkt-Platz kostet; jeder weitere das Doppelte.
+  platz-grundpreis: 5000
+  # Hoechstzahl der KAEUFE ohne Rang (unterste Stufe der Leiter).
+  plaetze-hoechstens: 1
+  # Was der erste Platz fuer einen eigenen Warp kostet; jeder weitere das Doppelte.
+  warp-grundpreis: 25000
+  warps-hoechstens: 1
+
+
 # DIE RENNEN IN ALTFURT - Bootsrennen im Hafen und das Jump and Run vor dem Osttor
 #   [05.12.2026].
 #
@@ -1406,6 +1647,19 @@ rennen:
     #   turm: { erstes-ziel: { mark: 1000 } }
     je-strecke: {}
 
+  # STARTGELD JE WERTUNGSLAUF [07.12.2026, B4] - Strecken der Rennleitung (Boot-Zeitfahren,
+  # Lauf, Irrgarten, Pferd, Flug, Schiessen). Am Start waehlt der Fahrer: Training (gratis,
+  # zaehlt NICHT fuer Bestenliste, Wochenbesten und erstes Ziel) oder Wertungslauf (kostet
+  # dieses Startgeld und zaehlt). Das Geld verschwindet (Senke); erstattet wird nur, wenn der
+  # Lauf technisch nicht beginnen kann - nie bei /rennen stop, Absturz oder Zeitlimit.
+  # 0 = gratis: Dann gibt es keine Wahl, jeder Lauf zaehlt wie bisher. Das Bootsrennen
+  # (bootsrennen.startgeld) bleibt davon unberuehrt.
+  startgeld: 100
+  # Abweichend fuer eine einzelne Strecke, nach ihrem Namen. Mehr als Faktor 2 neben
+  # startgeld braucht wirtschaft.sprung-bestaetigt.rennen-wertung-<name>:
+  #   turm: 200
+  startgeld-je-strecke: {}
+
   # Die geplanten Bootsrennen - siehe oben.
   bootsrennen:
     an: true
@@ -1418,6 +1672,9 @@ rennen:
     startgeld: 250
     zuschuss: 0
     verteilung-prozent: [50, 30, 20]
+    # Der Abschlag auf den Topf, wie wettbewerb.abschlag-prozent: so viel Prozent
+    # verschwinden vor der Verteilung. 0 heisst kein Abschlag; 0 bis 100.
+    abschlag-prozent: 10
     mindestens: 2
     countdown-sekunden: 10
     hoechstens-minuten: 15
@@ -1426,10 +1683,17 @@ rennen:
   # tempo 0.1 bis 0.5 (ein Wildpferd hat 0.1125 bis 0.3375), sprung 0.4 bis 1.2, leben 1
   # bis 60 (zwei sind ein Herz). Sprung 0.45 sind rund 1.35 Bloecke: eine Stufe hinauf,
   # aber nicht ueber den Koppelzaun (1.5) - ab etwa 0.5 kuerzt ein Pferd durchs Innenfeld ab.
+  # Wer ein eigenes Pferd im Stall hat [C10], reitet trotzdem ein frisches Leihpferd -
+  # mit Fell und Abzeichen des eigenen und etwas mehr Tempo: je Tempostufe
+  # eigen-bonus-je-stufe, zusammen hoechstens eigen-bonus-hoechstens (0 bis 0.05 bzw. 0
+  # bis 0.1; 0 = kein Bonus). Ab Werk +11 % hart gedeckelt (0.225 -> 0.25). Sprung und
+  # Leben bleiben immer die des Leihpferds; ein verletztes Pferd gibt keinen Bonus.
   pferd:
-    tempo: 0.3
+    tempo: 0.225
     sprung: 0.45
     leben: 20
+    eigen-bonus-je-stufe: 0.005
+    eigen-bonus-hoechstens: 0.025
 
   # Der Ringflug mit Etappen [06.12.2026].
   # schuebe: wie viele Raketenschuebe mit F (Haende tauschen) ein Flug hat, 0 bis 20.
@@ -1549,8 +1813,10 @@ muenzhaus:
   # Raute einen Kommentar, und die Zeile ist leer.
   kosmetik:
     # DIE POSTEN. Je Posten ein Abschnitt, und darin:
-    #   art:          titel, namensfarbe, chatfarbe, laufspur, feuerwerk, stadtbanner oder
-    #                 kartenfarbe. Die ersten fuenf gehoeren dem SPIELER und bleiben bei
+    #   art:          titel, namensfarbe, chatfarbe, laufspur, feuerwerk, stadtbanner,
+    #                 kartenfarbe, pfeilspur, flugspur, reitspur, pferdedecke oder
+    #                 pferdename (Namensfarbe des Pferdes). Alle ausser
+    #                 stadtbanner und kartenfarbe gehoeren dem SPIELER und bleiben bei
     #                 ihm. stadtbanner und kartenfarbe gehoeren der FREISTADT, in der der
     #                 Kaeufer steht - nur ihr Besitzer kauft sie, und sie enden mit ihr.
     #   preis:        in GOLDMARK, von 0 bis 1000000, wie beim Katalog. Eine 0 heisst
@@ -1560,6 +1826,14 @@ muenzhaus:
     #                 etwa fuer ein Fundstueck. Er steht in keiner Kaufliste, ein Kaufversuch
     #                 wird abgelehnt, und wer ihn besitzt, legt ihn an wie jeden anderen.
     #                 Dann OHNE preis und OHNE bedingungen - sie wirkten nie.
+    #   monate:       darf fehlen - dann wird der Posten das GANZE JAHR verkauft. Sonst eine
+    #                 Liste von Monaten als Zahlen von 1 bis 12, etwa [12, 1] fuer Dezember
+    #                 und Januar (in dieser Reihenfolge steht sie auch in der Tafel). Nur in
+    #                 diesen Monaten ist er zu KAUFEN; der Monat zaehlt in der Zone unter
+    #                 wirtschaft.zeit.zone. GEKAUFT BLEIBT ANLEGBAR: Wer ihn besitzt, legt
+    #                 ihn das ganze Jahr an. Eine leere Liste, eine Zahl ausserhalb 1 bis 12,
+    #                 ein Wort oder ein doppelter Monat lassen den Posten wegfallen. Bei
+    #                 nur-belohnung: true wirken die Monate nicht.
     # Und je Art:
     #   titel:        nichts weiter. Der TITEL ist der Name des Postens in der sprache.yml
     #                 unter muenzhaus.posten.<name>.
@@ -1570,6 +1844,12 @@ muenzhaus:
     #   chatfarbe:    farbe - ein Farbname oder eine Farbe wie "#9fd3ff".
     #   laufspur:     partikel - ein Name aus /particle, ohne minecraft: davor. Nur dust
     #                 braucht dazu eine farbe wie "#ff7a1a"; alle anderen haben keine.
+    #   pfeilspur, flugspur, reitspur: wie laufspur - partikel, bei dust auch farbe.
+    #   pferdedecke:  farbe - ein Farbname oder "#rrggbb". Faerbt die LEDER-Ruestung des
+    #                 gerufenen Pferdes; ohne Lederruestung (auch im Rennen) ruht sie.
+    #                 Das Fell waehlt man beim Kauf im Stall, nicht hier.
+    #   pferdename:   farbe - ein Farbname oder "#rrggbb", die Farbe des Namens ueber dem
+    #                 eigenen Pferd.
     #   feuerwerk:    form (small_ball, large_ball, star, burst oder creeper), farben (1 bis
     #                 8), verblassen (0 bis 8, darf fehlen), funkeln und schweif (true oder
     #                 false; fehlen sie, heissen sie false).
@@ -1641,6 +1921,20 @@ muenzhaus:
         art: titel
         nur-belohnung: true
 
+      # Die drei Titel der BUNDESPROJEKTE [07.12.2026] (bundesprojekte.titel-stufen weiter
+      # oben): nach der Summe aller eigenen Spenden. NUR ALS BELOHNUNG.
+      titel-goenner:
+        art: titel
+        nur-belohnung: true
+
+      titel-maezen:
+        art: titel
+        nur-belohnung: true
+
+      titel-stadtvater:
+        art: titel
+        nur-belohnung: true
+
       namensfarbe-gold:
         art: namensfarbe
         farbe: gold
@@ -1701,6 +1995,163 @@ muenzhaus:
         art: kartenfarbe
         farbe: "#395948"
         preis: 4
+
+      # DIE NEUEN POSTEN [08.12.2026] - alle in GOLDMARK, wie die Kosmetik bisher.
+      titel-zunftbruder:
+        art: titel
+        preis: 2
+
+      titel-kaufherr:
+        art: titel
+        preis: 3
+
+      titel-seefahrer:
+        art: titel
+        preis: 2
+
+      titel-weltenbummler:
+        art: titel
+        preis: 3
+
+      namensfarbe-gruen:
+        art: namensfarbe
+        farbe: green
+        preis: 4
+
+      namensfarbe-purpur:
+        art: namensfarbe
+        farbe: light_purple
+        preis: 4
+
+      namensfarbe-rot:
+        art: namensfarbe
+        farbe: red
+        preis: 4
+
+      chatfarbe-moos:
+        art: chatfarbe
+        farbe: "#8fbf7f"
+        preis: 3
+
+      chatfarbe-rose:
+        art: chatfarbe
+        farbe: "#e8a0b4"
+        preis: 3
+
+      laufspur-noten:
+        art: laufspur
+        partikel: note
+        preis: 5
+
+      laufspur-zauber:
+        art: laufspur
+        partikel: enchant
+        preis: 5
+
+      feuerwerk-rotgold:
+        art: feuerwerk
+        form: burst
+        farben: ["#8c3431", "#c6a15b"]
+        preis: 5
+
+      feuerwerk-blaukugel:
+        art: feuerwerk
+        form: large_ball
+        farben: ["#3b6fb6"]
+        preis: 5
+
+      # Ein rotes Schraegkreuz auf Weiss - Schmuck der STADT wie das Kreuz oben.
+      stadtbanner-schraegkreuz:
+        art: stadtbanner
+        grund: "#ffffff"
+        zeichen: ["schraegkreuz #8c3431"]
+        preis: 5
+
+      kartenfarbe-meer:
+        art: kartenfarbe
+        farbe: "#2f5d7c"
+        preis: 4
+
+      # DIE SAISONPOSTEN [08.12.2026]: nur in ihren Monaten zu kaufen (monate:), gekauft
+      # das ganze Jahr anzulegen. Im Winter Schnee und Silvester, im Fruehling Blueten, im
+      # Herbst Irrlicht und Erntedank.
+      laufspur-schnee:
+        art: laufspur
+        partikel: snowflake
+        preis: 6
+        monate: [12, 1]
+
+      titel-winterwanderer:
+        art: titel
+        preis: 5
+        monate: [12]
+
+      feuerwerk-silvester:
+        art: feuerwerk
+        form: star
+        farben: ["#ffffff", "#c6a15b"]
+        funkeln: true
+        preis: 6
+        monate: [12, 1]
+
+      laufspur-bluete:
+        art: laufspur
+        partikel: cherry_leaves
+        preis: 6
+        monate: [4, 5]
+
+      titel-maienkoenig:
+        art: titel
+        preis: 5
+        monate: [5]
+
+      laufspur-irrlicht:
+        art: laufspur
+        partikel: soul_fire_flame
+        preis: 6
+        monate: [10]
+
+      titel-erntedank:
+        art: titel
+        preis: 5
+        monate: [9, 10]
+
+      # DIE PFERDEKOSMETIK [09.12.2026] - in Goldmark: Decke (nur auf Lederruestung) und
+      # Namensfarbe des eigenen Pferdes. Das Fell waehlt man beim Kauf im Stall.
+      pferdedecke-weinrot:
+        art: pferdedecke
+        farbe: "#7b2335"
+        preis: 5
+
+      pferdename-gold:
+        art: pferdename
+        farbe: gold
+        preis: 4
+
+      # DIE SPUREN FUER PFEIL, FLUG UND RITT [08.12.2026] - in Goldmark. Je Art traegt ein
+      # Spieler hoechstens eine, alle vier Spurarten zusammen gehen. Die Sternschnuppe gibt
+      # es nur im August zu kaufen.
+      pfeilspur-funken:
+        art: pfeilspur
+        partikel: crit
+        preis: 5
+
+      flugspur-wolke:
+        art: flugspur
+        partikel: cloud
+        preis: 6
+
+      reitspur-staub:
+        art: reitspur
+        partikel: dust
+        farbe: "#8b6b4a"
+        preis: 5
+
+      pfeilspur-sternschnuppe:
+        art: pfeilspur
+        partikel: end_rod
+        preis: 6
+        monate: [8]
 
     # WO TITEL UND NAMENSFARBE ERSCHEINEN - je Ort ein Schalter, true oder false. Wer ein
     # eigenes Chat- oder Tablisten-Plugin hat, schaltet genau diesen Ort ab und behaelt die
@@ -1765,6 +2216,47 @@ muenzhaus:
       sichtweite: 32
       anzahl: 2
       welten: [marktstadt, altfurt, freistaedte, hafenwerder, wolkenwerder]
+
+    # DIE SPUREN FUER PFEIL, FLUG UND RITT [08.12.2026] - Partikel hinter einem Pfeil, beim
+    # Gleiten mit Elytren und beim Reiten. Sichtweite und Welten nehmen sie von laufspur:
+    # oben; auch hier zeigt nichts, wer zusieht, unsichtbar oder versteckt ist. Wer gleitet,
+    # zieht die Flugspur, wer reitet, die Reitspur - die Laufspur schweigt dann.
+    #   anzahl:           1 bis 10 Partikel je Takt. Mehr ist Last fuer jeden, der zusieht.
+    #   takt-ticks:       1 bis 20 - alle wie viele Ticks gezeichnet wird (20 Ticks sind eine
+    #                     Sekunde). Kleiner ist dichter und teurer; 1 laesst den Server
+    #                     jeden Tick ueber alle Traeger laufen.
+    #   hoechstens-ticks: (pfeilspur) 20 bis 400 - wie lange ein Geschoss hoechstens
+    #                     verfolgt wird. Ein Pfeil, der trifft oder liegen bleibt, faellt
+    #                     sofort heraus; zu gross laesst einen Pfeil, der ins Leere fliegt,
+    #                     lange eine Spur ziehen.
+    #   mindestweg:       (flugspur, reitspur) 0 bis 5 Bloecke seit der letzten gezeichneten
+    #                     Spur dieser Art - darunter
+    #                     keine Spur. 0 zeichnet auch im Stillstand, gross macht die Spur
+    #                     lueckenhaft.
+    #   in-rennen:        (reitspur) true oder false - ob sie auch im Pferderennen erscheint.
+    #   reittiere:        (reitspur) auf welchen Tieren, Namen aus /summon ohne minecraft:.
+    #                     Ein Name, den das Spiel nicht kennt, wird beklagt und faellt weg;
+    #                     eine leere Liste [] heisst: auf keinem. Boot und Lore gehoeren nicht
+    #                     hinein - darin gibt es keine Spur.
+    # Ein Wert ausserhalb seines Bereichs wird beklagt; dann gilt der ausgelieferte. Ein
+    # geaenderter Wert wirkt mit dem naechsten /freimarken neuladen.
+    pfeilspur:
+      anzahl: 2
+      takt-ticks: 2
+      hoechstens-ticks: 100
+
+    flugspur:
+      anzahl: 3
+      takt-ticks: 4
+      mindestweg: 0.5
+
+    reitspur:
+      anzahl: 2
+      takt-ticks: 4
+      mindestweg: 0.5
+      in-rennen: true
+      reittiere: [horse, donkey, mule, camel, skeleton_horse, zombie_horse, pig, strider,
+                  happy_ghast]
 
     # DAS BEITRITTSFEUERWERK - ein Feuerwerk ueber dem Kopf eines Spielers, der eines
     # angelegt hat, kurz nach seinem Beitritt.
@@ -1988,14 +2480,17 @@ verdienst:
   # doppelt. Gezaehlt wird ab Mitternacht Ortszeit (zeit.zone), und gezaehlt wird, was
   # gebucht ist: Die Summe steht im Kontobuch, es gibt keine zweite Liste daneben.
   #
-  # 20.000 sind vier bis zehn Stunden Arbeit AN EINEM TAG. Wer das erreicht, farmt - der
-  # Deckel soll grosszuegig genug sein, dass normales Spielen ihn nicht erreicht. Was
-  # darueber anfaellt, VERFAELLT; es wandert nicht in den naechsten Tag, sonst waere der
-  # Deckel nur eine Verzoegerung. Der Spieler erfaehrt es ueber dem Gegenstandsgurt.
+  # 0 HEISST: KEIN DECKEL - und so steht es ab Werk [Entscheidung 06.12.2026: keine
+  # Tagesdeckel, die Vielspieler bremsen]. Gegen Farmen wirken die Minderung und die
+  # Stundenmenge darunter; sie wachsen mit der Spielzeit mit.
   #
-  # Ganze Zahl ab 1. Mehr als Faktor 2 gegenueber 20.000 braucht die Bestaetigung unter
-  # wirtschaft.sprung-bestaetigt.tagesdeckel.
-  tagesdeckel: 20000
+  # Mit einem Deckel (Zahl ab 1) VERFAELLT, was darueber anfaellt; es wandert nicht in
+  # den naechsten Tag. Der Spieler erfaehrt es ueber dem Gegenstandsgurt.
+  #
+  # Ganze Zahl ab 0. Ein Wechsel von oder zu 0 (Deckel an oder aus) ist kein Sprung und
+  # braucht keine Bestaetigung; nur zwischen zwei Deckeln braucht mehr als Faktor 2 die
+  # Bestaetigung unter wirtschaft.sprung-bestaetigt.tagesdeckel.
+  tagesdeckel: 0
 
   # DER ABNEHMENDE ERTRAG. Derselbe Block bringt innerhalb einer Stunde immer weniger -
   # ohne das ist jede Mobfarm eine Gelddruckmaschine.
@@ -2433,11 +2928,8 @@ bundesmarkt:
   # jede der zwei Quellen durch die andere zu verschliessen - wer vormittags verkauft,
   # koennte nachmittags nicht mehr arbeiten.
   #
-  # 5.000 ist ein Viertel des Verdienstdeckels. Bei 2.000 bis 5.000 Mark je Spielstunde
-  # aus Arbeit ist das etwa eine Stunde: genug, damit Verkaufen sich lohnt, zu wenig,
-  # damit es die Arbeit ersetzt. Die Ware ist beim Erarbeiten schon einmal bezahlt
-  # worden; wer sie auch noch zum halben Tagessatz verwertet, verdient am selben Block
-  # zweimal.
+  # AB WERK 0 [Entscheidung 06.12.2026: keine Tagesdeckel, die Vielspieler bremsen].
+  # Bis dahin standen hier 5.000 (ein Viertel des damaligen Verdienstdeckels).
   #
   # EINE 0 HEISST: KEIN DECKEL [10.11.2026]. Dann kann ein Spieler beliebig viel am Tag
   # an den Bund verkaufen - begrenzt nur dadurch, was er zusammentraegt und welche
@@ -2445,10 +2937,10 @@ bundesmarkt:
   # verkaufen"); den Ankauf abzuschalten geht jetzt dadurch, dass kein Schild dafuer
   # steht, und darum ist die Zahl frei fuer die Einstellung, um die es wirklich geht.
   #
-  # Mehr als Faktor 2 gegen diesen Wert braucht eine Bestaetigung unter
-  # wirtschaft.sprung-bestaetigt.markt-tagesdeckel - es ist ein Geldwert. Das gilt auch
-  # fuer die 0: Wer den Deckel abschaltet, traegt die Bestaetigung ein.
-  tagesdeckel: 5000
+  # Ein Wechsel von oder zu 0 (Deckel an oder aus) ist kein Sprung und braucht keine
+  # Bestaetigung; nur zwischen zwei Deckeln braucht mehr als Faktor 2 eine unter
+  # wirtschaft.sprung-bestaetigt.markt-tagesdeckel - es ist ein Geldwert.
+  tagesdeckel: 0
   # DAS SORTIMENT STAND HIER BIS ZUM 10.11.2026 - eine Tafel mit 56 Materialien und
   # je einem Ankaufpreis in Pfennigen. Sie ist gefallen, und der Satz, der sie
   # ersetzt, ist einer des Betreibers: "es kann ja nur ge- und verkauft werden,
@@ -2821,6 +3313,11 @@ freistaedte:
   # zu tun hat. Was beide Bereiche teilen, ist die RECHNUNG: Shopregel.gebuehrAuf.
   #
   # Neuladbar: Die Zahl wird beim Kauf gefragt und nicht beim Start kopiert.
+  #
+  # Zugleich die UNTERGRENZE der Gebuehr je Stadt: Mit /freistadt gebuehr setzt der
+  #   Stadtbesitzer seinen Satz zwischen dieser Zahl und der Hoechstgebuehr seiner
+  #   Ausbaustufe (ausbau.stufen.<n>.gebuehr-hoechst-prozent). Wer nichts setzt, nimmt
+  #   diese Zahl.
   verkaufsgebuehr-prozent: 0
 
   # Was die STADTBUERGER einer NEU GEGRUENDETEN Stadt im Gemeinschaftsgebiet duerfen
@@ -2989,6 +3486,66 @@ freistaedte:
   #   senkt, macht das Recht sofort billiger; wer sie auf 0 stellt, schaltet die Regel
   #   ab. Schon gekaufte Rechte bleiben - die Buchung steht ja im Buch.
   stadtrecht-preis: 25000
+
+  # DIE AUSBAUSTUFEN [07.12.2026, C1]. Das Stadtfeld bleibt fest 256x256 Bloecke = 16x16
+  #   Zellen. Jede Stufe gibt eine NUTZBARE KANTE in Zellen vor, mittig im Feld. Nur dort
+  #   legt der Besitzer Grundstuecke an, bietet sie an, und nur dort baut jemand ohne
+  #   Grundstueck. Was aussen liegt, bleibt Stadtgrund des Besitzers: Bauten bleiben
+  #   stehen, Tueren und Behaelter bleiben benutzbar, und ein vorhandenes Grundstueck
+  #   behaelt sein Baurecht. Beim Ausbau geht nichts verloren - die Kante darf von Stufe
+  #   zu Stufe nur gleich bleiben oder wachsen.
+  #
+  # UNGERADER RAND: Der Rand innen beginnt bei (16 - kante) / 2, abgerundet. Bleibt ein
+  #   Streifen uebrig (kante 13: 3 Zellen Rand), liegt der breitere Teil im OSTEN und
+  #   SUEDEN (+X/+Z).
+  #
+  # Je Stufe: preis (Mark aus der STADTKASSE fuer den Ausbau AUF diese Stufe; Stufe 1
+  #   ist die Gruendung und kostet nichts extra; eine ganze Zahl OHNE Punkte und ohne
+  #   Anfuehrungszeichen), kante (1 bis 16 Zellen) und gebuehr-hoechst-prozent (bis zu
+  #   so viel Prozent Verkaufsgebuehr darf der Stadtbesitzer mit /freistadt gebuehr fuer
+  #   Grundstuecksverkaeufe in SEINER Stadt setzen, 0 bis 50; die Untergrenze ist
+  #   verkaufsgebuehr-prozent oben. 0 heisst: nichts ueber der Untergrenze. Sinkt die
+  #   Zahl beim Neuladen, gilt fuer jede Stadt hoechstens die neue).
+  #
+  # SPRUNGSCHUTZ: Weicht ein Stufenpreis um mehr als Faktor 2 vom ausgelieferten Preis
+  #   derselben Stufe ab, braucht er wirtschaft.sprung-bestaetigt.freistadt-ausbau-<n>
+  #   (etwa freistadt-ausbau-2: "100000 -> 300000"); ab Stufe 6 gilt der Preis der
+  #   Stufe 5 als Vergleich. Ohne Bestaetigung gilt die ganze Vorgabe.
+  #
+  # Gekauft wird mit /freistadt ausbau (zeigt Stufe und Preis) und
+  #   /freistadt ausbau bestaetigen <stufe>, nur vom Besitzer, nur ohne Steuerschuld.
+  #
+  # stufen: {} schaltet den Ausbau AB - dann ist das ganze Feld nutzbar wie frueher.
+  #   /freimarken neuladen uebernimmt die Liste.
+  ausbau:
+    stufen:
+      "1":
+        preis: 0
+        kante: 10
+        gebuehr-hoechst-prozent: 5
+      "2":
+        preis: 100000
+        kante: 12
+        gebuehr-hoechst-prozent: 8
+      "3":
+        preis: 250000
+        kante: 13
+        gebuehr-hoechst-prozent: 10
+      "4":
+        preis: 500000
+        kante: 14
+        gebuehr-hoechst-prozent: 12
+      "5":
+        preis: 1000000
+        kante: 16
+        gebuehr-hoechst-prozent: 15
+    # STADTSCHMUCK JE STUFE [07.12.2026]: ab welcher Ausbaustufe eine Art Stadtschmuck
+    # (Muenzhaus-Kosmetik) zu kaufen und anzulegen ist. Ablegen geht immer. Fehlt eine Art
+    # oder steht 1 da, gibt es sie ab der Gruendung; ist der Ausbau aus (stufen: {}), gilt
+    # keine Schranke.
+    schmuck-ab-stufe:
+      stadtbanner: 2
+      kartenfarbe: 3
 
   # BEIDE GETRENNT EINSTELLBAR, und jede 0 ist ein Ausschalter:
   ladengebuehr:
@@ -3207,6 +3764,12 @@ wettbewerb:
   # Plaetze haengen voneinander ab. Faellt der zweite weg, bekaeme der Dritte den Preis
   # des Zweiten, und niemand haette es gelesen.
   verteilung-prozent: [50, 30, 20]
+
+  # DER ABSCHLAG: so viel Prozent des Topfes verschwinden VOR der Verteilung
+  # [Entscheidung 06.12.2026]. Verteilt wird der Rest nach verteilung-prozent - bei
+  # 1.000 Mark Topf und 10 Prozent also 900, davon 450/270/180. Abgerundet wird der
+  # Abschlag, zugunsten der Spieler. 0 heisst: kein Abschlag. Erlaubt ist 0 bis 100.
+  abschlag-prozent: 10
 
   # Was ein Fang wert ist, der in der Tabelle unten NICHT steht.
   #
@@ -3929,6 +4492,15 @@ laeden:
   # Vertrag immer vorher ab, und beim Ablauf kommt die Kaution zurueck.
   ausfaelle-bis-raeumung: 3
 
+  # Eckstaende (Marktwerbung C4): Einheiten an den Ecken der Halle kosten mehr. Der Satz
+  # gilt beim ABSCHLUSS - ein laufender Vertrag behaelt seine Miete, auch beim
+  # Verlaengern (Bestandsschutz). Eine 0 ist nicht erlaubt (wie miete-je-tag).
+  #   einheiten  die Namen der Eckstaende (wie unter einheiten:). Die Bauseite setzt die
+  #              Liste aus der Welt; leer = keine Eckstaende.
+  eckstand:
+    miete-je-tag: 1000
+    einheiten: []
+
   # Je Einheit ein Block mit drei Zeilen. Der Name steht auch im Befehl
   # /laden mieten <name>, also nur kleine Buchstaben, Ziffern und Striche.
   #
@@ -4021,18 +4593,11 @@ handel:
   #
   # Fuer alle drei gilt dasselbe:
   #
-  #   * 0 heisst: keine Gebuehr. Bei den zwei SPIELERSHOP-Lagen stand das bis zum
-  #     26.11.2026 ab Werk so da - "erst
-  #     soll der Handel laufen, die Senke kommt spaeter". Jetzt sind es DREI Prozent,
-  #     und der Grund ist gemessen: 22.361 Mark Ueberschuss je Spieler und Tag, bei
-  #     genau EINER automatischen wiederkehrenden Senke (Ladenmiete 500/Tag, server-
-  #     weit hoechstens 1.500 - also 2 Prozent der Einnahme). Die einmaligen Senken
-  #     (Freistadt 400.000, Meerinsel 75.000) verlaengern die Anlaufstrecke und loesen
-  #     das Dauerproblem nicht; das tun nur wiederkehrende.
-  #     DER BUNDESMARKT BLEIBT BEI 0, und das ist kein Vergessen: Dort ENTSTEHT das
-  #     Geld gerade (der Staat zahlt es neu), und der Ankaufpreis ist schon der
-  #     Abzug. Eine Gebuehr darauf waere ein zweiter an derselben Stelle - wer den
-  #     Ankauf senken will, hat dafuer die Tafel in bundesmarkt.ankauf.
+  #   * 0 heisst: keine Gebuehr. Ab Werk stehen ALLE DREI Lagen auf 5 Prozent
+  #     [Entscheidung 06.12.2026, wie Plan 7.4]: Die Tagesdeckel sind gefallen, und
+  #     wiederkehrende Senken sollen 30 bis 50 Prozent des Wocheneinkommens aktiver
+  #     Spieler abschoepfen. Beim Bundesmarkt senkt die Gebuehr den Ankauf, ohne die
+  #     Preise auf den Schildern anzufassen.
   #   * Erlaubt ist 0 bis 50. Ueber der Haelfte waere die Gebuehr hoeher als der Erloes,
   #     und dann verkauft niemand mehr: eine Steuer, die ihre eigene Grundlage abschafft.
   #   * Abgezogen wird sie IMMER dem, der das Geld BEKOMMT - nie als Aufschlag auf den
@@ -4043,18 +4608,18 @@ handel:
 
   # KUNDE KAUFT bei einem Spielershop (Rechtsklick). Das Geld bekommt der BESITZER, also
   # zahlt er die Gebuehr - von 1.000 Mark Umsatz bleiben ihm bei 5 Prozent 950.
-  marktgebuehr-spielershop-kauf-prozent: 3
+  marktgebuehr-spielershop-kauf-prozent: 5
 
   # KUNDE VERKAUFT an einen Spielershop (Linksklick). Das Geld bekommt der KUNDE, also
   # zahlt er die Gebuehr. Das war die Lage, die vorher als die einzige dastand.
-  marktgebuehr-spielershop-verkauf-prozent: 3
+  marktgebuehr-spielershop-verkauf-prozent: 5
 
   # KUNDE VERKAUFT an einen BUNDSHOP, also an einen Shop ohne Besitzer. Getrennt, weil es
   # etwas anderes ist: Beim Spielershop zahlt jemand etwas an den Staat, hier verkauft er
   # AN den Staat. Die Gebuehr senkt also den Ankaufpreis, ohne die Tafel in
-  # bundesmarkt.ankauf anzufassen. Plan 7.4 sieht hier spaeter 5 Prozent vor; bis dahin
-  # steht auch diese auf 0.
-  marktgebuehr-bundshop-verkauf-prozent: 0
+  # bundesmarkt.ankauf anzufassen. Ab Werk 5 Prozent (Plan 7.4, Entscheidung
+  # 06.12.2026); 0 heisst keine Gebuehr.
+  marktgebuehr-bundshop-verkauf-prozent: 5
 
   # Die vierte Lage - KUNDE KAUFT bei einem Bundshop - hat ABSICHTLICH keinen Schluessel.
   # Dort bekommt niemand Geld, dem eine Gebuehr abzuziehen waere: Der Bund hat kein Konto,
@@ -4098,7 +4663,7 @@ spielerhandel:
   # Was der Staat dem abzieht, der Mark BEKOMMT. 0 bis 50, abgerundet. Dieselbe Zahl wie
   # an Spielershops (handel.marktgebuehr-spielershop-*) - steht sie hier tiefer, handelt
   # niemand mehr am Schild.
-  marktgebuehr-prozent: 3
+  marktgebuehr-prozent: 5
   # Wie nah die zwei beieinander stehen muessen, in Bloecken und in derselben Welt.
   # Gefragt wird beim Anfragen, beim Oeffnen und bei der Uebergabe.
   # 0 heisst: ueberall, auch von einer Welt in die andere.
@@ -4401,6 +4966,688 @@ frieden:
     keep_inventory: true
     advance_weather: false
 
+# DER SCHMIED in Altfurt [07.12.2026, C2]: Reparatur und das Zuruecksetzen des
+# "Zu teuer"-Zaehlers. Die Theke ist ein Amboss im Schmiedehof; ein Rechtsklick darauf
+# oeffnet ihn NIE, sondern zeigt den Preis fuer den Gegenstand in der Hand, mit Knoepfen.
+# Dazu /schmied reparieren bzw. /schmied zaehler und danach "bestaetigen" (Recht
+# freimarken.schmied, ab Werk jeder) - nur bis radius Bloecke vor der Theke. Bezahlt wird
+# der GENANNTE Preis; liegt beim Bestaetigen ein anderer Gegenstand in der Hand, wird
+# nichts gebucht. Das Geld VERSCHWINDET (Buchungsgruende schmied_reparatur,
+# schmied_zaehler).
+#
+# Preis = aufgerundet Schaden x je-punkt x Prozent / 100, mindestens mindestpreis. Eine
+#   volle Diamantspitzhacke kostet ab Werk 3.122, eine volle Netheritspitzhacke 6.093.
+# Abgewiesen ohne Buchung: unbeschaedigt, unzerbrechlich, ohne Haltbarkeit, Leihgaben und
+#   Spezialwerkzeuge (die bekommen einen eigenen Weg).
+#
+# Geldwerte (je-punkt, mindestpreis, zaehler-zuruecksetzen): eine Aenderung um mehr als
+#   Faktor 2 braucht wirtschaft.sprung-bestaetigt.schmied-je-punkt (bzw.
+#   schmied-mindestpreis, schmied-zaehler).
+#
+# Den ORT traegt die Bauseite ein (welt, theke: [x, y, z], tafel: [x, y, z, blick]).
+#   Ohne theke gibt es KEINEN Schmied - und mit den Werkstatt-Sperren dann gar keine
+#   Reparatur; der Start klagt darum laut. Ohne tafel keine Preistafel.
+#
+# NUR BEIM START GELESEN, wie bundesprojekte: Theke und Tafel sind ORTE, und die Preise
+# stehen auf der Tafel. Ausnahme: schmied.arten liest auch /freimarken figuren neu.
+schmied:
+  an: true
+  # So nah an der Theke - und an jeder Schmied-Figur (figuren:) - gelten die Befehle und
+  # das Menue, in Bloecken (3 bis 64).
+  radius: 6
+  # WER WAS REPARIERT [07.12.2026, O1]: je Schmied-Figur (menue schmied-<gruppe>) eine
+  # Liste. Ein Name (elytra), ein Ende mit Stern davor (*_pickaxe) oder ein Anfang mit Stern
+  # dahinter (netherite_*). Die ERSTE passende Gruppe ist zustaendig; eine Figur verweist
+  # freundlich auf den richtigen Schmied. An der Theke (Amboss) repariert der Schmied alles.
+  # Zaehler zuruecksetzen geht bei jedem. Nur beim Start und bei /freimarken figuren neu.
+  arten:
+    werkzeug: ["*_pickaxe", "*_axe", "*_shovel", "*_hoe", "shears", "fishing_rod", "flint_and_steel", "brush", "carrot_on_a_stick", "warped_fungus_on_a_stick"]
+    waffen: ["*_sword", "*_spear", "bow", "crossbow", "trident", "mace"]
+    ruestung: ["*_helmet", "*_chestplate", "*_leggings", "*_boots", "elytra", "shield", "wolf_armor"]
+  reparatur:
+    # Mark je fehlendem Haltbarkeitspunkt.
+    je-punkt: 2
+    # Die billigste Reparatur.
+    mindestpreis: 10
+    # Prozent des Preises je Gegenstand; die ERSTE passende Zeile gilt, sonst 100.
+    # gegenstaende: ein Name (elytra) oder ein Anfang mit Stern am Ende (netherite_*).
+    aufschlaege:
+      - { gegenstaende: "netherite_*", prozent: 150 }
+  # Was das Zuruecksetzen des "Zu teuer"-Zaehlers (Amboss) kostet.
+  zaehler-zuruecksetzen: 5000
+  # DIE VERZIERUNGEN [07.12.2026, E4]: /schmied muster zeigt die Liste, /schmied muster
+  # freischalten <muster> kauft ein Muster EINMAL, /schmied verzieren <muster> <material>
+  # bringt es an der Theke auf die Ruestung in der Hand, /schmied verzieren entfernen
+  # nimmt es ab - jeweils mit "bestaetigen" zum genannten Preis. Buchungsgruende
+  # schmied_muster (Mark), muenzhaus_kauf (Goldmark-Muster) und schmied_zier.
+  verzierung:
+    # Mark je Anbringen, dazu der Aufpreis des Materials und EIN Stueck des Materials aus
+    # dem Inventar. Aenderung um mehr als Faktor 2: wirtschaft.sprung-bestaetigt.
+    # verzierung-anwenden.
+    anwenden-gebuehr: 250
+    # Mark je Entfernen (Sprung: verzierung-entfernen).
+    entfernen-gebuehr: 100
+    # Aufpreis in Mark je Trim-Material. Ein Material, das hier fehlt, verziert der Schmied
+    # nicht. Erlaubt sind iron, copper, gold, lapis, emerald, redstone, quartz, amethyst,
+    # resin, diamond und netherite.
+    materialien:
+      iron: 0
+      copper: 0
+      gold: 0
+      lapis: 0
+      emerald: 0
+      redstone: 0
+      quartz: 0
+      amethyst: 0
+      resin: 0
+      diamond: 250
+      netherite: 1000
+    # Je Muster: waehrung (mark oder goldmark) und preis der Freischaltung - einmal je
+    # Spieler. preis 0 = frei fuer jeden. nur-mitglied: true = nur Mitglieder bringen es an,
+    # ohne Freischaltung (waehrung und preis entfallen); laeuft die Mitgliedschaft ab, bleibt
+    # die verzierte Ruestung, nur neu angebracht wird es nicht mehr. Ein Muster, das hier
+    # fehlt, gibt es beim Schmied nicht. Der Name "entfernen" ist verboten (ein Befehlswort).
+    muster:
+      sentry:    { waehrung: mark, preis: 5000 }
+      coast:     { waehrung: mark, preis: 5000 }
+      dune:      { waehrung: mark, preis: 5000 }
+      snout:     { waehrung: mark, preis: 7500 }
+      rib:       { waehrung: mark, preis: 7500 }
+      wayfinder: { waehrung: mark, preis: 7500 }
+      raiser:    { waehrung: mark, preis: 7500 }
+      shaper:    { waehrung: mark, preis: 7500 }
+      host:      { waehrung: mark, preis: 7500 }
+      tide:      { waehrung: mark, preis: 10000 }
+      flow:      { waehrung: mark, preis: 10000 }
+      bolt:      { waehrung: mark, preis: 10000 }
+      wild:      { waehrung: goldmark, preis: 6 }
+      ward:      { waehrung: goldmark, preis: 8 }
+      vex:       { waehrung: goldmark, preis: 10 }
+      spire:     { waehrung: goldmark, preis: 10 }
+      eye:       { nur-mitglied: true }
+      silence:   { nur-mitglied: true }
+  # DIE GRAVUR [07.12.2026, E5]: /schmied gravur <farbe> <text> gibt dem Stueck in der Hand
+  # (nur mit Haltbarkeit: Werkzeug, Waffen, Ruestung) einen farbigen Namen und die Zeile
+  # "Geschmiedet von ..."; mit "bestaetigen" am Ende zum genannten Preis. /schmied gravur
+  # entfernen nimmt sie ab. Der Amboss benennt ein graviertes Stueck nicht um (werkstatt.
+  # sperren: gravur-umbenennen). Buchungsgrund schmied_gravur.
+  gravur:
+    # Mark je Gravieren, dazu der Aufpreis der Farbe. Neu gravieren kostet wieder.
+    # Aenderung um mehr als Faktor 2: wirtschaft.sprung-bestaetigt.gravur-preis.
+    preis: 1500
+    # Mark je Entfernen (Sprung: gravur-entfernen).
+    entfernen-gebuehr: 300
+    # So viele Zeichen hat ein Text hoechstens (1 bis 50). Erlaubt sind Buchstaben samt
+    # Umlauten, Ziffern, Leerzeichen und - ' . ! ? - sonst nichts.
+    hoechstlaenge: 32
+    # Aufpreis in Mark je Farbe. Eine Farbe, die hier fehlt, gibt es nicht. Erlaubt sind die
+    # Namen von Minecraft: black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple,
+    # gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white.
+    farben:
+      white: 0
+      gray: 0
+      yellow: 0
+      gold: 250
+      aqua: 250
+      green: 250
+      red: 250
+      light_purple: 500
+  # Die Welt des Schmieds. Sie muss im Abschnitt welten: stehen.
+  welt: altfurt
+
+# DIE SPEZIALWERKZEUGE [08.12.2026, E3, J5a]: beim Werkzeugschmied (Figur mit menue:
+# schmied-werkzeug, Seite "Spezialwerkzeuge") oder an der Theke; /schmied werkzeug ist der
+# Rueckfall: kaufen|ersatz|reparieren <art> [bestaetigen]. Nur Mark, je Art EIN Stueck je
+# Spieler, an den Kaeufer gebunden. Verloren: Ersatz fuer ersatz-prozent des Kaufpreises,
+# das alte Stueck erlischt (es zerfaellt, sobald es jemand benutzt). Die Abnutzung steht
+# in der Datenbank, nicht am Gegenstand - eine Kopie teilt sie. Reparatur nur beim Schmied
+# (Buchungsgrund schmied_reparatur); Kauf werkzeug_kauf, Ersatz werkzeug_ersatz.
+# Die Arten sind Programm (wuenschelrute, vermesserstab, laterne, sammelbeutel); eine Art,
+# die hier fehlt, verkauft der Schmied nicht. Was sie tun: Wuenschelrute (Abschnitt
+# wuenschelrute: unten). Vermesserstab: Rechtsklick auf einen Block zeigt 30 s die Grenze
+# des Grundes dort (Parzelle, Freistadt, Grundstueck, Insel, Wolke, Ladeneinheit) als
+# Partikelrahmen nur fuer ihn, und wem er gehoert; 1 Nutzung je Messung. Laterne in Haupt-
+# oder Nebenhand: Licht nur bei ihm (die Welt aendert sich nicht), 1 Nutzung je
+# Leuchtminute; Schleichen + Rechtsklick: 20 s ein Pfad zum letzten Todesort, sonst zum
+# ersten Heimatpunkt in dieser Welt, 5 Nutzungen. Sammelbeutel im Rucksack: Drops aus
+# eigenem Abbau und eigener Jagd (nie Spielerbeute) gehen in den Rucksack, der Rest faellt;
+# 1 Nutzung je 128 Gegenstaende. Diese Zahlen stehen unten (laterne:, vermesserstab:,
+# sammelbeutel:). Jede Nutzung zaehlt
+# abnutzung-je-nutzung; ist die Haltbarkeit verbraucht, tut das Stueck nichts bis zur
+# Reparatur. Ein ersetztes oder fremdes Stueck tut nie etwas.
+# Preis und reparatur-je-punkt: Aenderung um mehr als Faktor 2 braucht
+# wirtschaft.sprung-bestaetigt.werkzeug-<art> bzw. werkzeug-<art>-reparatur.
+#
+# NUR BEIM START GELESEN - /freimarken neuladen aendert hier nichts.
+spezialwerkzeuge:
+  an: true
+  # Der Ersatz in Prozent des Kaufpreises (1 bis 100), aufgerundet. Ein Preis: Aenderung um
+  # mehr als Faktor 2 braucht wirtschaft.sprung-bestaetigt.werkzeug-ersatz-prozent. 0 waere
+  # ein Gratis-Neustueck und wird abgewiesen.
+  ersatz-prozent: 25
+  # Je Art: aussehen (Gegenstandsmodell), preis (Mark), haltbarkeit (Abnutzungspunkte bis
+  # stumpf), abnutzung-je-nutzung (Punkte je Nutzung, 0 bis haltbarkeit) und
+  # reparatur-je-punkt (Mark je Abnutzungspunkt).
+  arten:
+    wuenschelrute:
+      aussehen: stick
+      preis: 40000
+      haltbarkeit: 200
+      abnutzung-je-nutzung: 1
+      reparatur-je-punkt: 40
+    vermesserstab:
+      aussehen: spyglass
+      preis: 15000
+      haltbarkeit: 300
+      abnutzung-je-nutzung: 1
+      reparatur-je-punkt: 20
+    laterne:
+      aussehen: lantern
+      preis: 20000
+      haltbarkeit: 600
+      abnutzung-je-nutzung: 1
+      reparatur-je-punkt: 10
+    sammelbeutel:
+      aussehen: bundle
+      preis: 50000
+      haltbarkeit: 500
+      abnutzung-je-nutzung: 1
+      reparatur-je-punkt: 20
+  # Die Wuenschelrute: Rechtsklick -> Partikelstrahl zum naechsten Erz der Liste (Flamme:
+  # naeher als 8 Bloecke, Zauberglitzer: naeher als 16, Rauch: weiter), nur auf Grund, auf
+  # dem der Spieler bauen darf, nie ein gesetzter Block; nur in den Verdienstwelten ausser-
+  # halb des Stadtfriedens. Abnutzung nur bei einem Ausschlag.
+  # radius (1 bis 48), hoechstens-bloecke (1 bis 1000000; darueber wird der Radius kleiner -
+  # zu hoch ruckelt der Server bei jedem Klick), pause (Sekunden je Spieler, 1 bis 60),
+  # erze (nur *_ore und ancient_debris - alles andere ist eine Klage).
+  wuenschelrute:
+    radius: 32
+    hoechstens-bloecke: 300000
+    pause: 2
+    erze: [diamond_ore, deepslate_diamond_ore, emerald_ore, deepslate_emerald_ore,
+      ancient_debris, gold_ore, deepslate_gold_ore, nether_gold_ore]
+  # Die Laterne: takt-ticks (1 bis 20; so oft zieht das Licht nach - kleiner ist ruhiger,
+  # aber mehr Last; eine Leuchtminute kostet 1 Nutzung), wegweisung-abnutzung (Nutzungen je
+  # Wegweisung, 1 bis 1000), weg-sekunden (so lange steht der Pfad, 1 bis 120), lichtstufe
+  # (1 bis 15). Ein falscher Wert ist eine Klage beim Start, es gilt dann die Vorgabe.
+  laterne:
+    takt-ticks: 4
+    wegweisung-abnutzung: 5
+    weg-sekunden: 20
+    lichtstufe: 15
+  # Der Vermesserstab: rahmen-sekunden (so lange steht der Partikelrahmen, 1 bis 120),
+  # rahmen-punkte-je-seite (4 bis 256; mehr Punkte ist ein dichterer Rahmen und mehr
+  # Pakete), pause (Sekunden zwischen zwei Messungen je Spieler, 1 bis 60 - jede Messung
+  # fragt die Datenbank). Falscher Wert: Klage, es gilt die Vorgabe.
+  vermesserstab:
+    rahmen-sekunden: 30
+    rahmen-punkte-je-seite: 48
+    pause: 1
+  # Der Sammelbeutel: gegenstaende-je-nutzung (1 bis 2304) - so viele umgeleitete
+  # Gegenstaende kosten 1 Nutzung. Falscher Wert: Klage, es gilt die Vorgabe.
+  sammelbeutel:
+    gegenstaende-je-nutzung: 128
+
+# DIE BANKFAECHER [07.12.2026, C3]: Schliessfaecher zur Miete im Muenzhaus. Bedient beim
+# Kaemmerer (Figur mit menue: bankfach), /bankfach ist der Rueckfall: liste, mieten
+# <groesse> [bestaetigen], zahlen, kuendigen <nr> [bestaetigen]. Nur Mark - ohne
+# Mitgliedsrabatt und ohne Rangvorteil. Buchungsgrund bankfach_miete.
+#
+# Die Miete geht jede Woche im Voraus aus dem Guthaben, auch wenn der Spieler nicht da ist;
+# die erste beim Mieten. Ein Fach behaelt die Miete, zu der es gemietet wurde. Reicht das
+# Guthaben nicht, ist das Fach SOFORT gesperrt (nichts hinein, nichts heraus, kein
+# Kuendigen), und die Woche bleibt als Schuld stehen - /bankfach zahlen entsperrt. Nach
+# raeumung-nach-wochen Wochen Sperre wandert der Inhalt in den Bankfach-Abholbereich (NUR
+# beim Kaemmerer abzuholen, NIE verloren) und das Fach endet; der Spieler liest es beim
+# naechsten Beitritt. War der Server aus, wird nicht nachgefordert: die naechste Woche beginnt am Tag des Laufs.
+# Kuendigen: erst nach mindestlaufzeit-tage, Inhalt in den Bankfach-Abholbereich beim
+# Kaemmerer, keine Erstattung der laufenden Woche.
+#
+# NUR BEIM START GELESEN - /freimarken neuladen aendert hier nichts.
+bankfach:
+  # false = es werden keine neuen Faecher vermietet; laufende zahlen weiter.
+  an: true
+  # Je Groesse: reihen (1 bis 6, je 9 Plaetze) und miete-je-woche in Mark. Der Name ist ein
+  # Wort im Befehl (a-z, 0-9, Bindestrich), nicht "bestaetigen". Eine Aenderung um mehr als
+  # Faktor 2 braucht bei klein und gross wirtschaft.sprung-bestaetigt.bankfach-klein bzw.
+  # bankfach-gross. Eine neue Groesse gilt nur fuer neue Faecher.
+  groessen:
+    klein:
+      reihen: 3
+      miete-je-woche: 1500
+    gross:
+      reihen: 6
+      miete-je-woche: 4000
+  # Wie viele laufende Faecher ein Spieler hoechstens hat. 0 = kein Deckel.
+  hoechstens-je-spieler: 0
+  # Kuendigen erst so viele Tage nach dem Mieten (Mindestlaufzeit). 0 = jederzeit.
+  mindestlaufzeit-tage: 7
+  # Nach so vielen Wochen Sperre wird geraeumt. 0 = nie raeumen (nur sperren).
+  raeumung-nach-wochen: 3
+
+# DIE MARKTWERBUNG [07.12.2026, C4]: ein Haendler bezahlt die Hervorhebung seines EIGENEN
+#   Kistenshops in /markt (Haendler-Tipps) oder eine Zeile am Aushang im Kontor. Gebucht
+#   wird beim Bestaetigen, in Mark, ohne Rabatt; entfernt das Team eine Werbung, gibt es
+#   nichts zurueck. Abgelaufene Zeilen loescht der Plugin-Lauf 30 Tage nach ihrem Ende.
+#
+# Ganze Zahlen. Die zwei Preise sind Geldwerte: eine Aenderung um mehr als Faktor 2 braucht
+#   wirtschaft.sprung-bestaetigt.werbung-markt bzw. werbung-aushang. /freimarken neuladen
+#   uebernimmt alle Zeilen; sie gelten fuer die NAECHSTE Bestellung.
+werbung:
+  # false = keine neuen Bestellungen; was laeuft, laeuft zu Ende.
+  an: true
+  markt:
+    # Preis je Tag Hervorhebung in /markt.
+    je-tag: 1000
+    # Hoechstens so viele Tage im Voraus, ab jetzt gerechnet (1 bis 365).
+    hoechstens-tage: 30
+    # So viele Haendler-Tipps zeigt /markt; sind es mehr, wechseln sie je Minute (1 bis 365;
+    # 0 nur mit an: false - sonst waere bezahlte Werbung unsichtbar, der Start klagt).
+    zeilen: 5
+  aushang:
+    # Preis je Woche fuer eine Zeile am Aushang.
+    je-woche: 2500
+    # Hoechstens so viele Wochen im Voraus (1 bis 365).
+    hoechstens-wochen: 4
+    # Plaetze am Aushang - ist er voll, wartet die naechste Bestellung (1 bis 365; 0 nur mit
+    # an: false).
+    zeilen: 8
+    # Hoechstens so viele Zeichen je Zeile (1 bis 120).
+    textlaenge: 40
+    # Hoechstens so viele laufende Zeilen je Spieler fuer eine NEUE Buchung - sonst kauft
+    # einer die ganze Tafel und haelt sie mit Verlaengern. Verlaengern zaehlt nicht.
+    # 0 = kein Deckel (0 bis 365).
+    je-spieler: 2
+
+# DAS UMBENENNEN [08.12.2026, J7]: /werder name, /laden name und /freistadt umbenennen.
+#   Nur der Besitzer; der Befehl nennt erst Name und Preis, "bestaetigen" bucht. Gebucht wird
+#   vom KONTO des Besitzers, auch bei einer Freistadt (nicht aus der Stadtkasse). Der ERSTE
+#   Name einer Meerinsel und eines Ladens ist frei; eine Freistadt hat ihren Namen schon vom
+#   Gruenden, bei ihr kostet jede Aenderung. Ein geraeumter Laden verliert seinen Namen.
+#
+# Ganze Zahlen. Die drei Preise sind Geldwerte: eine Aenderung um mehr als Faktor 2 braucht
+#   wirtschaft.sprung-bestaetigt.umbenennen-insel, umbenennen-laden bzw. umbenennen-freistadt.
+#   /freimarken neuladen uebernimmt alle Zeilen; sie gelten fuer das NAECHSTE Angebot.
+umbenennen:
+  # Mark fuer jede Aenderung des Inselnamens (0 = frei).
+  insel: 10000
+  # Mark fuer jede Aenderung des Ladennamens (0 = frei).
+  laden: 5000
+  # Mark fuer jede Aenderung des Stadtnamens (0 = frei).
+  freistadt: 25000
+  # Hoechstens so viele Zeichen (3 bis 32). Erlaubt sind a-z, 0-9 und der Bindestrich,
+  # vorne ein Buchstabe - dieselbe Regel wie beim Gruenden einer Freistadt.
+  hoechstens-zeichen: 32
+
+# DIE BERUFSSTUFEN [08.12.2026, E2, J1]: Geselle, Meister, Altmeister je GRUNDBERUF, gekauft
+#   am Meisterbuch beim Zunftmeister im Zunfthaus (Rueckfall: /beruf stufe kaufen <beruf>).
+#   Nur der Reihe nach, nur fuer einen gehaltenen Grundberuf, keine Erstattung. Die Stufe
+#   gilt auch fuer die Spezialisierung des Grundberufs. Wer einen Beruf ablegt, behaelt die
+#   Stufe - sie ruht und gilt bei der Wiederwahl wieder.
+#
+# lohn-prozent ist der GESAMTE Zuschlag der Stufe (nicht addiert), auf den vollen Satz VOR
+#   der Stundenminderung, zusammen mit dem Inselbonus: satz * (100 + insel + stufe) / 100,
+#   abgerundet auf ganze Pfennige. 0 bis 100, von Stufe zu Stufe nicht fallend.
+#
+# Je Stufe ein Abschnitt mit der Nummer als Schluessel (1, 2, 3 ...), lueckenlos ab 1:
+#   name          Sprachschluessel beruf.stufe.name.<name> (a-z, 0-9, Bindestrich)
+#   preis         Mark (0 = frei). Ein Geldwert: eine Aenderung um mehr als Faktor 2
+#                 braucht wirtschaft.sprung-bestaetigt.berufsstufe-<n>.
+#   lohn-prozent  Lohnzuschlag dieser Stufe.
+# Eine Luecke, ein falscher Name oder ein fallender Zuschlag: Klage im Startbericht, und
+#   es gelten die drei Stufen der Vorgabe. Eine neue Stufe 4 ist eine Zeile hier; ihr
+#   Preis zaehlt als Sprung von 0, braucht also wirtschaft.sprung-bestaetigt.berufsstufe-4:
+#   "0 -> <preis>". Fehlt ihr Preis oder wird er verworfen, entfallen Stufe 4 und alle
+#   darueber (Klage) - eine neue Stufe kostet nie stillschweigend 0. Streicht man eine
+#   Stufe, die schon gekauft ist, gilt fuer ihre Besitzer der Zuschlag der hoechsten,
+#   die noch steht.
+# /freimarken neuladen uebernimmt alles: Preise fuer den NAECHSTEN Kauf, Zuschlag sofort.
+# an: false - kein Kauf mehr; gekaufte Stufen behalten ihren Zuschlag.
+berufsstufen:
+  an: true
+  # Meisterbriefe KAUFEN nur beim Zunftmeister (Figur mit menue: meisterbuch) oder am
+  #   Meisterbuch-Pult: Abstand in Bloecken, 1 bis 64. /beruf stufe zeigt den Stand
+  #   ueberall. Ist weder Figur noch Pult eingetragen, geht der Kauf ueberall.
+  #   NUR BEIM START gelesen.
+  kauf-radius: 8
+  stufen:
+    1:
+      name: geselle
+      preis: 25000
+      lohn-prozent: 5
+    2:
+      name: meister
+      preis: 60000
+      lohn-prozent: 10
+    3:
+      name: altmeister
+      preis: 120000
+      lohn-prozent: 15
+  # DIE FAEHIGKEITEN [08.12.2026, E2, J2] - je GRUNDBERUF und Stufe eine. Die Arten sind
+  #   Programm, die Zuordnung steht hier: Stufe -> Name. Ein unbekannter Name oder eine Art
+  #   an zwei Stellen: Klage, der Eintrag faellt weg. Ein Beruf, der kein Grundberuf aus
+  #   berufe.liste ist: Klage, der Eintrag faellt weg. Alle Faehigkeiten sind gebaut.
+  # Ausloesen: Schleichen + Klick in die Luft mit dem Berufswerkzeug (werkzeug), sonst
+  #   /beruf faehigkeit <name>. Rechts = Stufe 1, Links = Stufe 2. Berufe unter nur-links
+  #   (Angel wirft, Bogen spannt beim Rechtsklick): Links = Stufe 1, zweimal Links binnen
+  #   einer Sekunde = Stufe 2. Stufe 3 fuer ALLE: Schleichen + F (Handtausch) mit dem
+  #   Werkzeug in der Haupthand; der Tausch faellt nur aus, wenn die Faehigkeit wirkt.
+  #   Die Geste schweigt, wenn die Stufe fehlt oder die Faehigkeit noch nicht gebaut ist.
+  # Nie in Altfurt (frieden.welten), nur in den Welten, in denen verdient wird, und nur wo
+  #   der Spieler hin darf. Abklingzeit zaehlt ab der Aktivierung und ueberlebt Neustart;
+  #   Wirkung endet bei Tod, Weltwechsel und Abmelden.
+  # /freimarken neuladen uebernimmt alles; es gilt ab der naechsten Aktivierung.
+  faehigkeiten:
+    bergmann:
+      1: erzspuersinn
+      2: aderabbau
+      3: grubenlicht
+    holzfaeller:
+      1: ganzer-stamm
+      2: nachpflanzen
+      3: kraftschlag
+    bauer:
+      1: erntesichel
+      2: giesskanne
+      3: erntesegen
+    fischer:
+      1: glueckskoeder
+      2: schnellbiss
+      3: tiefseefang
+    jaeger:
+      1: faehrte
+      2: saubere-beute
+      3: lockruf
+    baumeister:
+      1: geruest
+      2: messband
+      3: feldwerkbank
+  # Welches Werkzeug in der Hand die Geste ausloest: Materialname, * vorn oder hinten als
+  #   Platzhalter, "leer" fuer die leere Hand. Ein Beruf ohne Zeile hat keine Geste.
+  werkzeug:
+    bergmann: ["*_pickaxe"]
+    holzfaeller: ["*_axe"]
+    bauer: ["*_hoe"]
+    fischer: [fishing_rod]
+    jaeger: ["*_sword", bow, crossbow, "*_spear"]
+    baumeister: [leer]
+  nur-links: [fischer, jaeger]
+  # Je Faehigkeit: dauer (Sekunden, 1 bis 3600), abklingzeit (Sekunden ab der Aktivierung,
+  #   0 bis 86400, 0 = keine) und ihre eigenen Zahlen. Ein Wert ausser Bereich: Klage, es
+  #   gilt seine Vorgabe. Eine fehlende Faehigkeit hat die Werte der Vorgabe.
+  #   Jede Faehigkeit darf zusaetzlich welten: [kornmark, ...] tragen (Namen wie unter
+  #   welten:) - dann wirkt sie NUR dort. Leer oder fehlend = alle Arbeitswelten. Die
+  #   Liste verengt nur: Altfurt und Welten ohne Verdienst bleiben immer gesperrt.
+  # Massenabbau (aderabbau, ganzer-stamm, erntesichel): Jeder Zusatzblock wird abgebaut,
+  #   als haette er ihn selbst abgebaut - Grundstuecksschutz, Blockbuch, Lohnminderung und
+  #   Werkzeugabnutzung gelten je Block. Gesetzte Bloecke werden nie mitgenommen und
+  #   trennen die Kette. Ein verweigerter Block, ein Werkzeugwechsel, Weltwechsel oder das
+  #   Ende der Faehigkeit beendet die Kette. je-tick = Bloecke je Tick (Last fuer den
+  #   Server); ketten-lohn-prozent 0 bis 100 = Lohn der ZUSATZbloecke in Prozent (der von
+  #   Hand gebrochene zahlt voll; gezaehlt fuer die Minderung wird jeder Block).
+  werte:
+    # Erze im Umkreis leuchten nur fuer ihn (durch Waende). Nur Bloecke, die nicht gesetzt
+    #   wurden. radius 1 bis 16; hoechstens 1 bis 512 leuchtende Bloecke (mehr kostet die
+    #   Spieler-Verbindung); erze = welche Bloecke.
+    erzspuersinn:
+      dauer: 10
+      abklingzeit: 600
+      radius: 8
+      hoechstens: 64
+      erze: [coal_ore, deepslate_coal_ore, iron_ore, deepslate_iron_ore, copper_ore,
+        deepslate_copper_ore, gold_ore, deepslate_gold_ore, redstone_ore,
+        deepslate_redstone_ore, lapis_ore, deepslate_lapis_ore, diamond_ore,
+        deepslate_diamond_ore, emerald_ore, deepslate_emerald_ore, nether_gold_ore,
+        nether_quartz_ore, ancient_debris]
+    # Eine Spur nur fuer ihn zum naechsten Wesen, das ihm beim Toeten Lohn zahlt (Lohnliste
+    #   und verdienst.spawngruende; nie ein Haustier: zahm, benannt oder angeleint). Wesen
+    #   auf fremdem Grund (wo er nicht bauen darf) bleiben aus. radius 8 bis 128.
+    faehrte:
+      dauer: 20
+      abklingzeit: 300
+      radius: 48
+    # Glueck (eigener Glueckswert, kein Trank - ein Glueckstrank bleibt) beim Angeln:
+    #   bessere Schatzchance nach Minecraft-Regel. Wirkt
+    #   NICHT auf das Angelgut von Hafenwerder (eigene Fangtabelle). glueck 1 bis 5.
+    #   im-wettbewerb: false = fuer Teilnehmer eines laufenden Angelwettbewerbs gesperrt
+    #   (auch wenn er vorher aktiviert wurde - dann endet das Glueck beim Auswerfen).
+    glueckskoeder:
+      dauer: 300
+      abklingzeit: 1800
+      glueck: 2
+      im-wettbewerb: false
+    # Die Fische beissen schneller: Wartezeit beim Auswerfen zwischen warten-von und
+    #   warten-bis Ticks (20 Ticks = 1 Sekunde; Minecraft sonst 100 bis 600). 1 bis 1200,
+    #   von nicht groesser als bis. im-wettbewerb wie beim Glueckskoeder.
+    schnellbiss:
+      dauer: 180
+      abklingzeit: 1200
+      warten-von: 40
+      warten-bis: 160
+      im-wettbewerb: false
+    # Ein abgebautes Erz der Liste bricht die zusammenhaengende Ader (auch schraeg; Erz und
+    #   Tiefenschiefer-Erz zaehlen gleich). hoechstens 1 bis 64 Zusatzbloecke, je-tick 1
+    #   bis 16. Nur mit Spitzhacke in der Hand.
+    aderabbau:
+      dauer: 30
+      abklingzeit: 300
+      hoechstens: 12
+      je-tick: 4
+      ketten-lohn-prozent: 100
+      erze: [coal_ore, deepslate_coal_ore, iron_ore, deepslate_iron_ore, copper_ore,
+        deepslate_copper_ore, gold_ore, deepslate_gold_ore, redstone_ore,
+        deepslate_redstone_ore, lapis_ore, deepslate_lapis_ore, diamond_ore,
+        deepslate_diamond_ore, emerald_ore, deepslate_emerald_ore, nether_gold_ore,
+        nether_quartz_ore]
+      welten: []
+    # Ein Stammblock der Liste faellt den Baum: gleiche Holzart, seitlich und nach oben
+    #   zusammenhaengend - aber nur, wenn mindestens mindest-blaetter NATUERLICHE Blaetter
+    #   (nicht gesetzte) am Stamm sitzen. So bleiben Fachwerk und Dorfhaeuser stehen.
+    #   hoechstens 1 bis 256, je-tick 1 bis 16, mindest-blaetter 1 bis 64. Nur mit Axt.
+    ganzer-stamm:
+      dauer: 30
+      abklingzeit: 300
+      hoechstens: 48
+      je-tick: 6
+      mindest-blaetter: 4
+      ketten-lohn-prozent: 100
+      holz: [oak_log, spruce_log, birch_log, jungle_log, acacia_log, dark_oak_log,
+        mangrove_log, cherry_log, pale_oak_log]
+      welten: []
+    # Eine REIFE Pflanze der Liste ernten: reife gleiche Pflanzen im Quadrat um sie (radius
+    #   1 = 3x3, bis 3 = 7x7, gleiche Hoehe) werden mitgeerntet. je-tick 1 bis 49. Nur mit
+    #   Hacke in der Hand.
+    erntesichel:
+      dauer: 30
+      abklingzeit: 300
+      radius: 1
+      je-tick: 9
+      ketten-lohn-prozent: 100
+      pflanzen: [wheat, carrots, potatoes, beetroots, nether_wart]
+      welten: []
+    # Faellt der UNTERSTE Stammblock (darunter ein Boden der Liste), setzt er einen
+    #   passenden Setzling aus seinem Rucksack - wie von Hand gesetzt (Grundstuecksschutz,
+    #   Blockbuch, Setzlohn gelten). Ohne Setzling im Rucksack: nichts.
+    nachpflanzen:
+      dauer: 120
+      abklingzeit: 600
+      boden: [dirt, grass_block, podzol, coarse_dirt, rooted_dirt, moss_block, mud,
+        muddy_mangrove_roots]
+      welten: []
+    # Giesskanne und Erntesegen wirken SOFORT (keine dauer): Feldfruechte im Quadrat um den
+    #   Block, auf den er schaut (bis reichweite 1 bis 8 Bloecke; sonst um ihn), eine Hoehe
+    #   darueber und darunter, wachsen um stufen (0 = sofort reif). Nur wo er bauen darf.
+    #   pflanzen NUR aus: wheat, carrots, potatoes, beetroots, nether_wart, torchflower_crop
+    #   (Staengel, Rohr, Bambus, Kaktus, Setzlinge wachsen auf fremde Nachbarbloecke).
+    #   Giesskanne radius 1 bis 4, Erntesegen radius 1 bis 5; stufen 0 bis 7.
+    #   Netherwarze ist erlaubt, steht aber bewusst NICHT in der Vorgabe: Knochenmehl wirkt
+    #   an ihr nicht, ein Schub waere ein neuer Beschleunigungsweg (zwei Lagen Warze im
+    #   Erntesegen = bis zu 98 je Einsatz). Wer sie will, traegt nether_wart selbst ein.
+    giesskanne:
+      abklingzeit: 900
+      radius: 2
+      stufen: 2
+      reichweite: 5
+      pflanzen: [wheat, carrots, potatoes, beetroots, torchflower_crop]
+      welten: []
+    erntesegen:
+      abklingzeit: 1800
+      radius: 3
+      stufen: 0
+      reichweite: 5
+      pflanzen: [wheat, carrots, potatoes, beetroots, torchflower_crop]
+      welten: []
+    # Ein erlegtes Wesen, das ihm Lohn zahlt (wie bei der Faehrte), gibt mit chance-prozent
+    #   (0 bis 100) ein Stueck MEHR eines vorhandenen Drops der Liste materialien, und
+    #   erfahrung-prozent (0 bis 200) mehr Erfahrung. Der Lohn bleibt gleich.
+    saubere-beute:
+      dauer: 120
+      abklingzeit: 900
+      chance-prozent: 25
+      erfahrung-prozent: 50
+      materialien: [leather, rabbit_hide, feather, bone, string, gunpowder]
+      welten: []
+    # Grubenlicht (Bergmann Stufe 3): Nachtsicht und Eile, alle 3 Sekunden fuer kurze Zeit
+    #   nachgesetzt (Nachtsicht 15 s, Eile 8 s) - nach dem Ende laeuft der Rest von selbst
+    #   aus. Ein eigener Trank oder ein Leuchtfeuer bleibt immer (stark und lang gewinnt).
+    #   nachtsicht 0 = aus, 1 = an; eile 0 = aus, 1 bis 3 = Stufe.
+    grubenlicht:
+      dauer: 300
+      abklingzeit: 1200
+      nachtsicht: 1
+      eile: 2
+      welten: []
+    # Kraftschlag (Holzfaeller Stufe 3): Schlaegt er mit der Axt einen Block der Liste an,
+    #   bekommt er Eile (eile 1 bis 3) fuer 2 Sekunden - nur auf Grund, wo er bauen darf.
+    #   holz: Materialnamen, * vorn oder hinten als Platzhalter.
+    kraftschlag:
+      dauer: 120
+      abklingzeit: 900
+      eile: 3
+      holz: ["*_log", "*_wood", "*_stem", "*_hyphae", bamboo_block]
+      welten: []
+    # Tiefseefang (Fischer Stufe 3): Ein Fang aus offenem Wasser wird mit chance-prozent
+    #   (0 bis 100) gegen einen Schatz aus schaetze getauscht (Name: Gewicht 1 bis 1000000,
+    #   je hoeher, je oefter). Immer EIN nacktes Stueck - nie verzaubert; verzauberbare
+    #   Dinge (Buecher, Werkzeug, Waffen, Ruestung, Angel, Koepfe) weist der Leser ab. Lohn
+    #   zahlt der Schatz nach der Lohntafel (Reeder) und zaehlt in die Stundenmenge fischen.
+    #   In Hafenwerder hat dessen Angeltabelle Vorrang. im-wettbewerb wie beim Glueckskoeder.
+    tiefseefang:
+      dauer: 300
+      abklingzeit: 1800
+      chance-prozent: 20
+      im-wettbewerb: false
+      schaetze:
+        nautilus_shell: 40
+        name_tag: 20
+        saddle: 20
+        prismarine_crystals: 15
+        heart_of_the_sea: 1
+      welten: []
+    # Geruest (Baumeister Stufe 1): ein Stapel von stapel (1 bis 64) Leih-Geruest in einen
+    #   freien Platz der Schnellleiste (kein Platz: Absage, Abklingzeit bleibt frei). Er
+    #   setzt ECHTE Geruestbloecke; JEDER verschwindet lebenszeit Sekunden (10 bis 3600)
+    #   nach dem Setzen - auch ueber einen Neustart (das Register liegt im Chunk). Nach
+    #   dauer, bei Tod, Weltwechsel und Abmelden geht der Stapel zurueck; die Bloecke
+    #   stehen bis zu ihrem Ablauf. Leihgabe: nicht ablegen, handeln, einlagern, werfen.
+    #   Nie ein echtes Geruest: Abbau, Zerfall, Kolben, Explosion, Brand und Fall geben
+    #   nichts; rueckgabe-beim-abbau 1 = ein abgebauter Block kommt in den Stapel zurueck
+    #   (0 = nicht). sanfter-fall (0 bis 60, 0 = aus): so viele Sekunden Sanften Fall
+    #   bekommt jeder Spieler bis 2 Bloecke neben einem verschwindenden oder zerfallenden
+    #   Block und darueber - 0 laesst jeden oben auf einem ablaufenden Turm abstuerzen.
+    #   Kein Setzlohn, kein Abbaulohn. Nur wo er bauen darf. Waehrend er den
+    #   Stapel traegt, oeffnet ein Rechtsklick keine Tueren und Truhen (Leihgabe).
+    #   welten ENG halten: nie Farmwelten (kornmark, hochwald, stollenberg, nether, end,
+    #   vogtei), nie wolkenwerder; Altfurt ist ohnehin gesperrt. Eine leere Liste gilt
+    #   NICHT als "ueberall" - dann gilt die Vorgabe [marktstadt, freistaedte, hafenwerder].
+    geruest:
+      dauer: 600
+      abklingzeit: 900
+      stapel: 64
+      lebenszeit: 600
+      rueckgabe-beim-abbau: 1
+      sanfter-fall: 6
+      welten: [marktstadt, freistaedte, hafenwerder]
+    # Messband (Baumeister Stufe 2): Schleichen + Linksklick auf einen Block mit leerer
+    #   Hand = Punkt A, Rechtsklick = Punkt B. Dann Masse im Chat und ein Kasten nur fuer
+    #   ihn. Liest nur.
+    messband:
+      dauer: 300
+      abklingzeit: 30
+      welten: []
+    # Lockruf (Jaeger Stufe 3): Er schaut auf ein Tier (bis reichweite 1 bis 32 Bloecke);
+    #   bis zu hoechstens (1 bis 24) Tiere dieser Art im radius (4 bis 64) laufen dauer
+    #   Sekunden zu ihm - per Pfadsuche, nie versetzt (Zaeune und Tore halten). tempo-prozent
+    #   50 bis 200 (100 = normal). Nie gezaehmte, benannte, angeleinte Tiere, keine in einem
+    #   Fahrzeug, keine Leihgaben, keine fremden: nur Tiere, wo er bauen darf, und nur, wenn
+    #   er selbst dort steht, wo er bauen darf. tiere NUR aus: cow, sheep, pig, chicken,
+    #   goat, rabbit, mooshroom, turtle, frog, armadillo. Absage ohne Abklingzeit.
+    lockruf:
+      dauer: 20
+      abklingzeit: 600
+      reichweite: 16
+      radius: 32
+      hoechstens: 12
+      tempo-prozent: 125
+      tiere: [cow, sheep, pig, chicken, goat, rabbit, mooshroom]
+      welten: []
+    # Feldwerkbank (Baumeister Stufe 3): Die Geste oeffnet ein kleines Wahlmenue, ein Klick
+    #   oeffnet die Oberflaeche ohne Block. Waehrend dauer oeffnet die Geste erneut, ohne
+    #   neue Abklingzeit. arten NUR aus: werkbank, steinsaege, webstuhl. Die Werkstatt-
+    #   Sperren (Werkbank-Reparatur) gelten auch hier. Weltwechsel, Abmelden, Tod und das
+    #   Ende schliessen sie; in Altfurt ruht sie.
+    feldwerkbank:
+      dauer: 600
+      abklingzeit: 1200
+      arten: [werkbank, steinsaege, webstuhl]
+      welten: []
+
+# DIE WERKSTATT [07.12.2026]: Reparieren und Verzieren nur beim Schmied in Altfurt,
+# kein neues Mending, keine Verzierungsvorlagen in der Welt. Gilt auf dem GANZEN Server.
+#
+# NUR BEIM START GELESEN - /freimarken neuladen aendert hier nichts. Das Protokoll nennt
+# beim Start, was WIRKLICH gilt.
+#
+# Vorhandene Mending-Stuecke bleiben im Besitz, bessern aber nicht mehr aus. Alte
+# Verzierungsvorlagen bleiben ebenfalls, wirken am Schmiedetisch aber nicht. Die
+# Netherit-Aufwertungsvorlage ist keine Verzierung: Sie bleibt findbar, kopierbar und
+# nutzbar - dafuer gibt es keinen Schalter.
+werkstatt:
+  # Der Hauptschalter. Reparieren geht dann NUR beim Schmied (Abschnitt schmied) - steht
+  # dort keine Theke, gibt es gar keine Reparatur; der Start klagt das.
+  # Nur true oder false; ein anderes Wort wird beklagt und laesst die Werkstatt AUS.
+  an: true
+  # Welche Wege gesperrt sind, sobald an: true. Einen Weg freigeben = Zeile streichen.
+  # Ein unbekannter Name wird beim Start beklagt und wirkt nicht.
+  sperren:
+    - amboss-reparatur            # Amboss: Material oder zweites Stueck bessert aus
+    - schleifstein                # Schleifstein: zwei Stuecke werden eins
+    - werkbank-reparatur          # Werkbank: zwei gleiche Stuecke werden eins
+    - crafter-reparatur           # dasselbe im Crafter
+    - mending-wirkung             # Mending bessert mit Erfahrung aus
+    - mending-amboss              # Mending-Buch auf ein Stueck ohne Mending
+    - mending-beute               # Mending in Strukturtruhen
+    - mending-angeln              # Mending als Angelschatz
+    - mending-tresor              # Mending aus Tresoren der Pruefkammern
+    - mending-handel              # Mending von Dorfbewohnern und Haendlern
+    - mending-verzauberungstisch  # Rueckhalt gegen Datapacks
+    # Seit der Schmied verziert (schmied.verzierung) - die Verzierungs-Wege:
+    - vorlagen-beute              # Verzierungsvorlagen in Strukturtruhen
+    - vorlagen-tresor             # ... aus Tresoren der Pruefkammern
+    - vorlagen-mobs               # ... vom Grossen Waechter
+    - vorlagen-werkbank           # Vorlage vervielfaeltigen an der Werkbank
+    - vorlagen-crafter            # ... im Crafter
+    - schmiedetisch-verzierung    # Verzieren am Schmiedetisch (nur noch beim Schmied)
+    - wolfspanzer-schuppe         # Hornschild bessert den Wolfspanzer am Wolf aus
+    # Seit der Schmied graviert (schmied.gravur):
+    - gravur-umbenennen           # Amboss benennt ein graviertes Stueck um
+  # Noch NICHT in der Vorgabe, bis am Probeserver gemessen ist, dass der Pinsel wirklich
+  # dieses Ereignis ausloest. Eintragen kannst du ihn schon:
+  #   - vorlagen-archaeologie       # ... aus verdaechtigem Sand und Kies
+  # Was ein Buch aus Beute oder Angeln bekommt, das NUR Mending trug - hoechste Stufe.
+  # "" = das Buch faellt weg.
+  mending-ersatz: unbreaking
+
 # Das Blockbuch (Moderation): wer wann wo was getan hat.
 #
 # NUR BEIM START GELESEN - /freimarken neuladen aendert hier nichts. Was aufgeschrieben
@@ -4691,18 +5938,14 @@ welten:
   #           Altfurts mitten im Bauen heruntergestuft.
   # premium:  true oder false (Vorgabe). true heisst: Diese Welt steht nur offen,
   #           wer das Recht freimarken.welt.<welt> hat - fuer vogtei also
-  #           freimarken.welt.vogtei. Das Recht vergibt die Rechteverwaltung des
-  #           Servers und nicht diese Datei - also von Hand, etwa
-  #             lp user <spieler> permission set freimarken.welt.vogtei true
-  #           ODER, besser, mit dem Ablauf im Recht selbst:
-  #             lp user <spieler> permission settemp freimarken.welt.vogtei true 30d
-  #           DER MANAGER ZEIGT DIESE ZEILE HEUTE NICHT [gemessen 26.11.2026]: Seine
-  #           Tafel 'Rechte, die gesetzt sein muessen' kennt nur Zuschlaege der Form
-  #           freimarken.extra.parzellen.<n> - eine WELT passt in diese Gestalt
-  #           nicht. Solange das so ist, erfaehrt niemand vom Manager, dass dieses
-  #           Recht zu setzen und beim Ablauf zu entziehen ist. Mit settemp traegt
-  #           das Recht seinen Ablauf selbst, und die Ankunftswache holt den
-  #           Ex-Foerderer beim naechsten Beitritt aus der Welt.
+  #           freimarken.welt.vogtei. Das Recht fuehrt das PLUGIN selbst (Tabelle
+  #           mitgliedsrechte, mit Ablauf): Der Manager sendet beim Kauf
+  #             freimarken mitglied setze <beleg> <uuid> freimarken.welt.vogtei <bis>
+  #           von der Konsole. Laeuft es ab, nimmt der naechste Takt (60 s) das
+  #           Recht weg und holt den Spieler aus der Welt - Gebautes bleibt.
+  # anzeigename: wie die Welt in Saetzen heisst, etwa in der Absage einer
+  #           Premiumwelt. Fehlt er, steht dort der Schluessel. Hoechstens 48
+  #           Zeichen; leer -> Klage, es gilt der Schluessel.
   #           SCHREIB true UND NICHT ja: YAML liest jedes andere Wort als false,
   #           und eine Mitgliederwelt stuende dann fuer alle offen. Das Plugin
   #           klagt beim Start darueber und sperrt die Welt vorsichtshalber.
@@ -4927,14 +6170,14 @@ welten:
 
   # Farmwelt fuer Mitglieder. Wie kornmark ohne Besitz und bei jeder neuen
   # Minecraft-Version zurueckgesetzt - deshalb haengt an ihr kein Grundstueck.
-  # Kein tor: Alle acht Nischen der vier Torhaeuser sind belegt; bis ein
-  # neues Torhaus steht, fuehrt /warp vogtei hierher. Das Tor kommt dann mit
-  # /portal setzen vogtei und landet in tore.yml, nicht hier.
+  # Das Vogtei-Tor steht in tore.yml (gesetzt mit /portal setzen vogtei), nicht
+  # hier; daneben fuehrt /warp vogtei hierher.
   vogtei:
     art: gewoehnlich
     startwert: 110926008
     kante: 2000
     premium: true
+    anzeigename: "Vogtei - Farmwelt der Foerderer"
     # Der Reset ist hier keine Aufraeumarbeit, sondern die Begruendung: Weil die
     # Welt zurueckgesetzt wird, bleibt in ihr kein Besitz - und darum ist das
     # Auslaufen einer Mitgliedschaft harmlos (Plan 8.5).
@@ -5026,6 +6269,9 @@ team:
         - strafen.rauswurf
         - strafen.bann
         - strafen.aufheben
+        # Anstoessige bezahlte Aushangzeilen entfernen - Moderation von
+        # Spielertext, wie strafen.stumm [08.12.2026, Gesamtgutachten].
+        - werbung.verwalten
         # Das EINSEHEN aus Plan 12c.2 ("Grundstuecke einsehen"): in fremde
         # Behaelter sehen, ohne etwas zu nehmen. Beim Moderator und nicht beim
         # Helfer - ein Blick in eine fremde Kiste ist ein Zugriff auf Eigentum.
@@ -5054,6 +6300,7 @@ team:
         - strafen.rauswurf
         - strafen.bann
         - strafen.aufheben
+        - werbung.verwalten
         # DIE ZWEI RECHTE, DIE DEN VERWALTER VOM MODERATOR TRENNEN (Plan
         # 12c.2): dauerhaft bannen und jemanden strafen, der selbst im Team
         # ist. Beide sind seine Sache allein.
@@ -5333,3 +6580,271 @@ gutschein:
     - say
     - teammsg
     - tm
+
+# DIE FIGUREN [07.12.2026, O1]: benannte Dorfbewohner an den Orten - Rechtsklick oeffnet das
+# Ortsmenue. Nicht dauerhaft gespeichert, KI aus, unverwundbar, still, kein Handel. Die ORTE
+# liefert die Welt (config-altfurt.yml); hier bleibt der Abschnitt leer. Je Figur:
+#   <id>:                      # a-z, 0-9, Bindestrich - stabil
+#     welt: altfurt
+#     ort: [x, y, z, blick]    # Standpunkt, blick 0=Sued, 90=West, 180=Nord, 270=Ost
+#     beruf: toolsmith         # toolsmith, weaponsmith, armorer, cleric, farmer, librarian,
+#                              # cartographer, shepherd, leatherworker, butcher, fisherman,
+#                              # fletcher, mason, nitwit, none
+#     typ: plains              # plains, taiga, snow, desert, jungle, savanna, swamp
+#     name: "Werkzeugschmied Konrad"   # nie Friedrich, Wilhelm oder Johann (Statuen)
+#     menue: schmied-werkzeug  # schmied-werkzeug, schmied-waffen, schmied-ruestung (gebaut);
+#                              # spenden, jagd, rennen-<strecke>, rundgang, bankfach
+#                              # (Kaemmerer), meisterbuch, werbung, gestuet (Stallmeister),
+#                              # wappenrolle (Wappenmeister), haus (Hausverwalter) gebaut;
+#                              # auftragsbrett, ratsherr ("kommt bald");
+#                              # keins (Deko/Plausch)
+#     plausch: "Zeile1|Zeile2" # optional - eine zufaellige Zeile beim Klick
+# NUR BEIM START GELESEN (und bei /freimarken figuren neu) - /freimarken neuladen aendert
+# hier nichts.
+figuren: {}
+
+# DIE ORTSMENUES [07.12.2026, O1]: Klaenge als Schluessel (leer = still). NUR BEIM START
+# GELESEN (und bei /freimarken figuren neu) - /freimarken neuladen aendert hier nichts.
+ortsmenue:
+  klang:
+    oeffnen: "block.note_block.hat"
+    blaettern: "ui.button.click"
+    bestaetigen: "block.note_block.bell"
+    absage: "entity.villager.no"
+    erfolg: "block.anvil.use"
+
+# DIE WAPPENROLLE [08.12.2026, E6, J6]: Ein Spieler entwirft beim Wappenmeister (Figur
+# wappenmeister, menue wappenrolle) sein Wappen und traegt es ein. Dasselbe Bild traegt nur
+# EINER. Alle Preise in GOLDMARK (Kosmetik; das Muenzhaus kostet 2 bis 6). Steuerschuld
+# sperrt Eintragen, Aendern und Banner; der Entwurf ist frei. Kein Sprungschutz.
+# Beim Start UND bei /freimarken neuladen gelesen; jeder geaenderte Wert steht als Zeile
+# "wappen.<schluessel>: alt -> neu" in der Antwort des Neuladens.
+# Bedienung: Menue am Wappenmeister (Recht freimarken.wappen, fuer jeden).
+wappen:
+  # false = nichts eintragen und keine Banner; eingetragene Wappen bleiben.
+  an: true
+  # Das erste Eintragen.
+  eintragen: 25
+  # Jedes weitere Eintragen; das alte Bild wird frei.
+  aendern: 10
+  # Bis zu so vielen Zeichen ist ein Wappen gewoehnlich (1 bis hoechstens-zeichen).
+  gewoehnlich-bis: 6
+  # Mehr Zeichen nimmt der Entwurf nicht (1 bis 16). Am Webstuhl gehen nur 6 Ebenen -
+  # darueber ist es ein Prunkwappen.
+  hoechstens-zeichen: 12
+  # Aufpreis je Zeichen ueber gewoehnlich-bis.
+  prunk-je-ebene: 5
+  # Ein Banner mit dem eingetragenen Wappen.
+  banner-stueck: 1
+  # Das Stadtwappen zahlt der Besitzer in Goldmark (wirkt erst mit dem Stadtwappen, B8).
+  stadt:
+    eintragen: 50
+    aendern: 25
+  # BAUSEITE (Installer aus config-altfurt.yml): welt, rolle [x,y,z], tafel [x,y,z,blick].
+
+# DAS AUFTRAGSBRETT [09.12.2026, E8, A10]: Ein Spieler stellt beim Kontorschreiber (Figur
+# kontorschreiber, menue auftragsbrett) einen Lieferauftrag ein; die Belohnung liegt in der
+# Treuhand, bis geliefert wird, die Gebuehr geht an den Bund und kommt nie zurueck. Alle
+# Betraege in MARK. Steuerschuld sperrt das Einstellen; Liefern und Zurueckziehen bleiben.
+# Beim Start UND bei /freimarken neuladen gelesen; jeder geaenderte Wert steht als Zeile
+# "auftraege.<schluessel>: alt -> neu" in der Antwort des Neuladens, eine Klage ebenso.
+# Ein Wert ausserhalb seines Bereichs ergibt eine Klage, und es gilt die Vorgabe.
+# Bedienung: Menue am Kontorschreiber (Recht freimarken.auftrag, fuer jeden).
+auftraege:
+  # false = keine neuen Auftraege (das Menue sagt "geschlossen"); Liefern, Zurueckziehen
+  # und der Ablauf laufen weiter, sonst saesse hinterlegtes Geld fest.
+  an: true
+  # Gebuehr des Bundes auf die Belohnung, 0 bis 100. Es gilt der HOEHERE Satz aus diesem
+  # und spielerhandel.marktgebuehr-prozent - darunter wirkt der Wert nicht (Klage), sonst
+  # waere das Brett ein billiger Umweg um die Handelsgebuehr.
+  gebuehr-prozent: 5
+  # Die Gebuehr betraegt mindestens so viel Mark (0 = keine Untergrenze). Mehr als Faktor 2
+  # Abstand zur Vorgabe braucht wirtschaft.sprung-bestaetigt.auftrag-gebuehr.
+  gebuehr-mindestens: 100
+  # Kleinere Belohnungen weist das Brett ab (ab 1). Zu klein, und das Brett wird zur
+  # Spielerei mit Kleinstbetraegen; Sprung ueber Faktor 2: sprung-bestaetigt.auftrag-belohnung.
+  belohnung-mindestens: 100
+  # So viele Tage ist ein Auftrag offen (ab 1); danach kommt die Restbelohnung zurueck.
+  laufzeit-tage: 14
+  # Hoechstens so viele offene Auftraege je Spieler; 0 = kein Deckel. Ohne Deckel kann einer
+  # das Brett mit Auftraegen zuschuetten - das Geld liegt dabei in der Treuhand fest.
+  hoechstens-offen-je-spieler: 0
+  # DIENSTAUFTRAEGE [A12] - NOCH NICHT SPIELBAR (der Streit fehlt; der Wert wirkt erst dann):
+  # so viele Tage nach "fertig" darf der Geber einen Dienst pruefen (1 bis 60); danach zahlt
+  # das Brett die Belohnung von selbst an den Nehmer aus.
+  abnahme-tage: 3
+  # BAUSEITE (Installer): welt, brett, tafel - das Brett bedient der Kontorschreiber (Figur,
+  # menue auftragsbrett). welt und brett liest das Plugin nur als Ort einer Streitmeldung
+  # (A13); fehlen sie, steht die Meldung am Spawn der ersten Welt.
+
+# BAHN-A: neue Abschnitte direkt UEBER dieser Zeile
+# DIE HAUSMIETE [08.12.2026, D1]: Miethaeuser und Hoefe in Altfurt, Wochenmiete in Mark -
+# ohne Mitgliedsrabatt und ohne Rangvorteil. Buchungsgruende haus_miete, haus_kaution,
+# haus_kaution_zurueck.
+#
+# BEDIENUNG HALB GEBAUT [08.12.2026, B2/B3]: /haus kann mieten, zahlen, kuendigen und Gaeste
+# einladen; das Team raeumt mit /haus raeumen <haus> <grund>. Der Anwesende liest Sperre,
+# Raeumung und Vertragsende sofort. HAUSSCHUTZ [B3]: Tueren nur fuer Mieter, Gaeste und
+# Team, Truhen nur fuer den Mieter; ein unvermietetes Haus ist zum Anschauen offen; ein
+# gesperrtes Haus ist zu; gebaut wird nirgends (Innenausbau folgt).
+#
+# BEDIENUNG [09.12.2026, B5-B7]: Rechtsklick aufs Tuerschild oeffnet das Hausmenue, der
+# Hausverwalter (Figur mit menue: haus) zeigt alle Haeuser, der Kaemmerer nimmt die
+# Hausschuld. Im Menue des eigenen Hauses setzt [Namensschild] kostenlos den Text am
+# Weltschild (Eingabefenster), [Heim] reist zum Heimpunkt des Hauses (kostet wie ein
+# Heimatpunkt, reisekosten.heim; auch /haus heim [haus]); /haus bleibt Rueckfall.
+#
+# Beim Mieten gehen die erste Woche und die Kaution sofort ab (Mindestlaufzeit eine
+# Woche). Danach jede Woche im Voraus aus dem Guthaben, auch wenn der Mieter nicht da ist.
+# Ein Vertrag behaelt die Miete, zu der er geschlossen wurde. Reicht das Guthaben nicht,
+# ist das Haus SOFORT gesperrt und die Woche bleibt als Schuld stehen. Nach
+# ausfaelle-bis-raeumung Wochen Sperre endet der Vertrag: die Kaution wird mit der Schuld
+# verrechnet, ein Ueberschuss geht zurueck, der Rest bleibt als Hausschuld - bis sie
+# bezahlt ist, mietet der Spieler kein Haus. Kuendigen endet mit der bezahlten Woche, dann
+# kommt die Kaution zurueck. Raeumt das Team, verfaellt die Kaution. Steuerschuld sperrt
+# das Mieten UND das Weiterzahlen im Wochenlauf (wie fehlendes Geld); Nachzahlen bleibt.
+#
+# Die Werte oben liest auch /freimarken neuladen (sie gelten fuer NEUE Vertraege); welt und
+# haeuser NUR BEIM START.
+hausmiete:
+  # false = keine neuen Vertraege; laufende zahlen weiter.
+  an: true
+  # Nach so vielen Wochen Sperre endet der Vertrag. 0 = nie raeumen (nur sperren).
+  ausfaelle-bis-raeumung: 3
+  # Die Kaution in Wochenmieten. 0 = keine Kaution.
+  kaution-wochen: 1
+  # Wie viele Haeuser ein Spieler hoechstens mietet. 0 = kein Deckel.
+  hoechstens-je-spieler: 1
+  # Wie viele Gaeste ein Haus hoechstens hat. 0 = kein Deckel. Wirkt beim Einladen
+  # (/haus gast) und an der Tuer (Hausschutz).
+  hoechstens-gaeste: 8
+  # So viele Zeichen hat das Namensschild am Haus hoechstens (1 bis 32). Ein Schild, das
+  # schon laenger ist, bleibt; nur neue Eingaben pruefen gegen den Wert.
+  namensschild-laenge: 15
+  # Innenausbau: der Mieter baut im Bauraum, beim Auszug kommt der Ursprung zurueck und sein
+  # Hausrat (Bloecke und Kisteninhalt) ins Abholfach beim Kaemmerer. false = Bauen im Haus
+  # aus; ein laufender Rueckbau geht weiter. Wirkt nur mit Datenbank. Bleibt false, bis jeder
+  # Weg (Eimer, Kolben, Feuer, Explosion, Fluss, Haengendes) gegengeprueft ist (B10).
+  innenausbau: false
+  # So viele Orte setzt der Rueckbau je Schlag (einmal je Sekunde) zurueck, 1 bis 1024. Zu
+  # hoch = Ruckler, zu niedrig = ein langer Rueckbau. Liest auch das Neuladen.
+  rueckbau-je-tick: 64
+  # Je Stufe die Wochenmiete in Mark; der Name ist die stufe der Haeuser. Eine Aenderung um
+  # mehr als Faktor 2 braucht wirtschaft.sprung-bestaetigt.hausmiete-patrizier,
+  # hausmiete-stadthaus bzw. hausmiete-hof.
+  stufen:
+    patrizier:
+      miete-je-woche: 100000
+    stadthaus:
+      miete-je-woche: 50000
+    hof:
+      miete-je-woche: 35000
+  # BAUSEITE: Der Installer setzt welt und haeuser aus config-altfurt.yml (je Haus stufe,
+  # name, tueren, bauraum, schild, heim); die Werte oben bleiben.
+  welt: ""
+  haeuser: {}
+# BAHN-B: neue Abschnitte direkt UEBER dieser Zeile
+# DIE MITGLIEDSCHAFT [08.12.2026, Teil 8 M1]: Das Plugin fuehrt die Mitgliedsrechte
+# selbst (kein LuckPerms); der Manager setzt sie ueber die Konsole. /freimarken
+# neuladen liest die Stufen neu.
+mitgliedschaft:
+  # Reihenfolge = Rang (letzte = hoechste). Name -> Knoten freimarken.mitgliedsstufe.<name>.
+  # Kleinbuchstaben, Ziffern, Bindestrich; doppelt oder leer -> Klage, Eintrag faellt.
+  # leihe: Kosmetikposten (muenzhaus.kosmetik.posten), die gelten, SOLANGE die Stufe gilt -
+  # ohne Kauf, je Art einer; eigener Besitz geht vor. Nach dem Ablauf ruht die Leihe, der
+  # Besitz bleibt. Unbekannter Posten -> Klage, er faellt weg.
+  # abzeichen: Text (MiniMessage), leer = keins.
+  stufen:
+    - { name: foerderer, leihe: [namensfarbe-gruen, laufspur-glut] }
+    - { name: stifter, abzeichen: "<gold>Stifter</gold>", leihe: [namensfarbe-gold, laufspur-glut] }
+  # Erinnerung beim Beitritt, wenn das Ende naeher ist als so viele Tage (0..30);
+  # 0 = keine Erinnerung im Spiel. Einmal je Sitzung.
+  erinnerung-tage: 7
+  # BAUSEITE: stiftertafel kommt vom Installer (config-altfurt.yml); liest erst A8 - der Leser klagt NICHT darueber.
+
+# DER STALL [09.12.2026, Teil 7 D5, C5]: das eigene Pferd beim Stallmeister (Figur mit
+# menue gestuet). Kaufen mit Fell und Abzeichen, Aufwerten je Eigenschaft (Tempo, Sprung,
+# Leben) in Stufen. Alles in Mark; Steuerschuld sperrt jede Tat. Ein Pferd je Spieler.
+# Im Spiel [Stand 09.12.2026]: Rufen und Heim (/pferd rufen|heim, mit Abklingzeit), der
+# Tierarzt, die Ruestung (virtuell, nur Mark) und der Name (Eingabefenster) im Menue.
+# NOCH NICHT im Spiel: ein Ruf-Knopf im Stallmenue (heute nur /pferd rufen) und ein
+# Heim-Takt nach Leerlauf oder Abstand - heute geht das Pferd heim beim Absteigen, beim
+# Tod, beim Gehen oder Weltwechsel des Besitzers und beim Entladen.
+#
+# Was ein falscher Wert anrichtet: Ein falscher oder fehlender Wert wird mit einer Klage
+# im Protokoll verworfen, es gilt die Vorgabe. Ein Preis, der um mehr als Faktor 2 von der
+# Vorgabe abweicht, braucht wirtschaft.sprung-bestaetigt.stall-kauf bzw.
+# stall-stufe-tempo, stall-stufe-sprung, stall-stufe-leben, stall-tierarzt (grund) und
+# stall-tierarzt-je-stufe. Werte ueber dem Wildpferd
+# (tempo 0.3375, sprung 1.0, leben 30) kappt der Leser mit einer Klage.
+#
+# /freimarken neuladen liest alle Werte unten neu (sie gelten ab dem naechsten Angebot);
+# welt, theke, tafel, boxen und auslauf NUR BEIM START.
+stall:
+  # false = kein Kauf und keine Stufe; der Stand bleibt.
+  an: true
+  # plaetze kommt mit Mehrpferd - heute hat jeder Spieler hoechstens ein Pferd.
+  # Kaufpreis in Mark, 0 bis 100000000.
+  kaufpreis: 10000
+  # Hoechste Stufe je Eigenschaft, 0 bis 5. 0 = kein Aufwerten.
+  stufen-hoechstens: 5
+  # Die Werte bei Stufe 0 und bei Stufe 5; dazwischen linear. Nie ueber dem Wildpferd.
+  stufe-0: { tempo: 0.225, sprung: 0.5, leben: 20 }
+  stufe-5: { tempo: 0.3375, sprung: 1.0, leben: 30 }
+  # Grundpreis je Eigenschaft in Mark; die k-te Stufe kostet preis * 2^(k-1).
+  stufenpreis: { tempo: 4000, sprung: 3000, leben: 2000 }
+  # Pferderuestung (Gegenstandsname, endet auf _horse_armor) und Preis in Mark.
+  # Ein unbekannter Name faellt mit einer Klage.
+  ruestung: { leather_horse_armor: 2000, iron_horse_armor: 6000, golden_horse_armor: 10000, diamond_horse_armor: 25000 }
+  # Felle und Abzeichen zur Wahl beim Kauf; ein unbekannter Name faellt mit einer Klage.
+  felle: [white, creamy, chestnut, brown, black, gray, dark_brown]
+  abzeichen: [none, white, white_field, white_dots, black_dots]
+  # Der Tierarzt: grund + je-stufe * Summe der Stufen, in Mark. Wirkt mit dem Begleiter.
+  tierarzt: { grund: 1000, je-stufe: 400 }
+  # Ein neuer Name in Mark; der erste Name ist frei.
+  umbenennen: 2500
+  # So viele Bloecke darf der Spieler hoechstens vom Stallmeister entfernt stehen, 1 bis 64.
+  reichweite: 6
+  # Das eigene Pferd rufen (/pferd rufen): preis in Mark (0 = frei), abklingzeit-sekunden
+  # nach einem Ruf und nach dem Tod des Pferdes (0 = keine, hoechstens 86400). Gebucht wird
+  # erst, wenn das Pferd erschienen ist und der Spieler aufsitzt; die Steuerschuld sperrt nicht.
+  rufen: { preis: 50, abklingzeit-sekunden: 120 }
+  # In diesen Welten (Namen wie unter welten:) darf gerufen werden. Leer: Klage, es gilt die Vorgabe.
+  ruf-welten: [altfurt, grundstuecke, freistaedte, kornmark, vogtei, stollenberg]
+  # BAUSEITE: Der Installer setzt welt, theke, tafel, boxen und auslauf aus
+  # config-altfurt.yml - nur beim Start, der Leser klagt nicht darueber.
+  welt: ""
+# BAHN-C: neue Abschnitte direkt UEBER dieser Zeile
+# DIE GEDENKTAFELN [09.12.2026, D2, D11]: Ein Spieler stiftet eine Tafel mit eigenem Text
+# (4 Zeilen je 24 Zeichen, | trennt) in der Spendenhalle. Der Preis wird beim Antrag
+# abgebucht; das Team gibt frei (naechster freier Platz) oder lehnt ab. Die Steuerschuld
+# sperrt das Stiften (Bundkauf), nie das Erstatten.
+gedenken:
+  # false: niemand kann stiften; Freigeben, Ablehnen und Entfernen gehen weiter.
+  an: true
+  # Der Preis einer Gedenktafel in Mark, einmalig (Sprungschluessel gedenken-tafel).
+  tafel-preis: 50000
+  # true: eine Ablehnung gibt den Preis zurueck.
+  erstatten-bei-ablehnung: true
+  # true: das Entfernen einer stehenden Tafel gibt den Preis zurueck (false = Regelverstoss).
+  erstatten-bei-entfernung: false
+  # BAUSEITE: Der Installer setzt welt und tafeln ({t1: [x,y,z,blick], ...}) aus
+  # config-altfurt.yml - nur beim Start. Ohne tafeln gibt es keine Plaetze (Klage).
+# BAHN-D: neue Abschnitte direkt UEBER dieser Zeile
+# DER RATSHERR [09.12.2026, E13]: In jeder Freistadt steht ein Dorfbewohner neben dem
+# Landepunkt des Warps; sein Rechtsklick oeffnet das Stadtmenue DIESER Stadt. Er entsteht
+# mit der Stadt und geht mit ihr. Gelesen beim Start und bei /freimarken neuladen.
+ratsherr:
+  # false: kein Ratsherr steht; /freistadt in einer Stadt oeffnet das Menue weiter.
+  an: true
+  # Der Name ueber der Figur, 1 bis 32 Zeichen. Friedrich, Wilhelm und Johann tragen die
+  # Statuen - ein solcher Name klagt, und es gilt die Vorgabe.
+  name: "Ratsherr Reinhold"
+  # Beruf und Typ wie unter figuren: (librarian, cleric, ... / plains, taiga, ...).
+  beruf: librarian
+  typ: plains
+  # [x, z] Bloecke neben dem Landepunkt, je -16 bis 16, nie [0, 0].
+  versatz: [2, 2]
+  # Blickrichtung in Grad (0 Sueden, 90 Westen, 180 Norden, 270 Osten).
+  blick: 135
+# BAHN-E: neue Abschnitte direkt UEBER dieser Zeile

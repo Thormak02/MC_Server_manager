@@ -368,12 +368,14 @@ class LeihrennenTest {
                     RennleitungTest.regatta(), ringflug(), schiessstand(), koppel()));
             Clock uhr = Clock.fixed(Instant.parse("2026-12-06T12:00:00Z"), ZoneOffset.UTC);
             SpeicherKasse kasse = new SpeicherKasse(0L);
-            Rennbuch buch = new Rennbuch(ablage, verzeichnis, Rennwerte.VORGABE, kasse,
+            // Ohne Startgeld: Diese Proben pruefen die Technik, nicht die Wahl am Start.
+            Rennbuch buch = new Rennbuch(ablage, verzeichnis,
+                    Rennwerte.VORGABE.mitStartgeld(0L, java.util.Map.of()), kasse,
                     new SpeicherKosmetik(), () -> Kosmetikwerte.VORGABE, new Speicherzug(),
                     () -> ZoneOffset.UTC, uhr);
             Regattabuch regatten = new Regattabuch(ablage, verzeichnis, new Rennplan(true,
                     "regatta", Set.of(DayOfWeek.SATURDAY), LocalTime.of(18, 0), 30, 100L, 0L,
-                    List.of(100), 1, 5, 10), kasse, new Speicherzug(), () -> ZoneOffset.UTC,
+                    List.of(100), 1, 5, 10, 0), kasse, new Speicherzug(), () -> ZoneOffset.UTC,
                     uhr);
             leitung = new Rennleitung(buch, regatten, welt, Sprachprobe.spracheAusDemJar(),
                     new Rennleitung.Werft() {

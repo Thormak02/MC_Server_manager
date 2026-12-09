@@ -246,6 +246,9 @@ enum ParzellenSatz implements Satz {
     BESCHEID_AUF_DEM_WEG("parzelle.bescheid.auf-dem-weg", Art.SATZ),
     BESCHEID_HAELT_ZUSAMMEN("parzelle.bescheid.haelt-zusammen", Art.SATZ),
 
+    /** Grundsteuerschuld - Neukaufsperre, bis sie bezahlt ist. */
+    BESCHEID_STEUERSCHULD("parzelle.bescheid.steuerschuld", Art.SATZ),
+
     // --- /parzelle mitbauer ---------------------------------------------------
 
     MITBAUER_KEINE_PARZELLE("parzelle.mitbauer.keine-parzelle", Art.SATZ),

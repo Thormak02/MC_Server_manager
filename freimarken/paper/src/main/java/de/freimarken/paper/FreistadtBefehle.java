@@ -1,6 +1,7 @@
 package de.freimarken.paper;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -292,10 +293,163 @@ final class FreistadtBefehle {
         this.protokoll = protokoll;
     }
 
+    /** Der Ablauf fuers Umbenennen [J7] - ohne ihn sagt /freistadt umbenennen nichts. */
+    private Umbenennbefehl umbenennen;
+
+    /** Das Umbenennen hereingeben - einmal beim Start. */
+    FreistadtBefehle mitUmbenennung(Umbenennbefehl ablauf) {
+        this.umbenennen = ablauf;
+        return this;
+    }
+
+    /** Was nach einem Umbenennen die Karte neu zeichnet [J7-Rest] - sonst nichts. */
+    private Runnable karteNeu = () -> { };
+
+    /** Den Kartenlauf hereingeben - einmal beim Start; er liest sein Feld beim Aufruf. */
+    FreistadtBefehle mitKarte(Runnable neu) {
+        this.karteNeu = neu == null ? () -> { } : neu;
+        return this;
+    }
+
+    /**
+     * Was nach Gruenden und Aufgeben die Ratsherren neu stellt [09.12.2026, E13] - die
+     * EINE Stelle {@code stadtfigurenNeu} im Plugin. Gerufen nur nach Erfolg oder
+     * Ungewiss [E14]: Sie liest den Stand frisch, und ein Ungewiss bleibt so nie mit einer
+     * falschen Figur stehen; eine Absage laesst die Figuren in Ruhe.
+     */
+    private Runnable stadtfigurenNeu = () -> { };
+
+    /** Den Ratsherren-Lauf hereingeben - einmal beim Start [E13]. */
+    FreistadtBefehle mitStadtfiguren(Runnable neu) {
+        this.stadtfigurenNeu = neu == null ? () -> { } : neu;
+        return this;
+    }
+
+    /**
+     * Ob nach einer Gruendung die Ratsherren neu zu stellen sind [09.12.2026, E14, Pruefer-13
+     * Befund 3]: nur nach einer geschriebenen Gruendung - und bei UNGEWISS, wo der Stand
+     * frisch gelesen werden muss. Eine Absage aendert keine Stadt, also keine Figur.
+     */
+    static boolean figurenNachGruendung(Freistadtbuch.Bescheid bescheid) {
+        return bescheid == Freistadtbuch.Bescheid.GEGRUENDET
+                || bescheid == Freistadtbuch.Bescheid.UNGEWISS;
+    }
+
+    /** Ob nach einem Ende die Ratsherren neu zu stellen sind [E14]: BEENDET oder UNGEWISS. */
+    static boolean figurenNachEnde(Freistadtbuch.Endebescheid bescheid) {
+        return bescheid == Freistadtbuch.Endebescheid.BEENDET
+                || bescheid == Freistadtbuch.Endebescheid.UNGEWISS;
+    }
+
+    /** Die Ratsherren neu stellen; ein Fehler dort laesst die Antwort an den Spieler stehen. */
+    private void stadtfigurenNeu() {
+        try {
+            stadtfigurenNeu.run();
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Freistaedte: die Ratsherren liessen sich nicht neu stellen ("
+                    + fehler.getClass().getSimpleName() + ") - beim naechsten Start oder"
+                    + " Neuladen stehen sie wieder richtig.");
+        }
+    }
+
+    /**
+     * Das Stadtmenue [09.12.2026, E12]: oeffnet es fuer den Spieler in der Stadt, in der er
+     * steht - {@code false}, wenn er in keiner steht oder das Menue fehlt (dann die Liste).
+     */
+    private java.util.function.Predicate<Player> stadtmenue = wer -> false;
+
+    /**
+     * Das Stadtmenue hereingeben [E12] - einmal beim Anmelden. {@code merker} bekommt
+     * DIESES Exemplar (die Nahten des Menues); das Anmelden kann mehrfach laufen, das Menue
+     * liest darum immer das zuletzt gemerkte.
+     */
+    FreistadtBefehle mitStadtmenue(java.util.function.Consumer<FreistadtBefehle> merker,
+                                   java.util.function.Predicate<Player> oeffner) {
+        if (merker != null) {
+            merker.accept(this);
+        }
+        this.stadtmenue = oeffner == null ? wer -> false : oeffner;
+        return this;
+    }
+
+    /**
+     * Der nackte Befehl [E12]: in einer Stadt ihr Menue, sonst (und an der Konsole) die
+     * Liste wie bisher. {@code /freistadt liste} zeigt immer die Liste.
+     */
+    int wurzel(CommandContext<CommandSourceStack> zusammenhang) {
+        Player spieler = spielerAus(zusammenhang);
+        if (spieler != null && stadtmenue.test(spieler)) {
+            return Command.SINGLE_SUCCESS;
+        }
+        return zeigeListe(zusammenhang);
+    }
+
+    /** Die Weltkennung der Freistaedte - leer, wenn die Welt fehlt [E12, Stadtmenue]. */
+    String weltschluessel() {
+        return weltschluessel;
+    }
+
+    /** Das Buch der Freistaedte - fuer das Stadtmenue [E12]; null, wenn die Welt fehlt. */
+    Freistadtbuch buch() {
+        return buch;
+    }
+
+    /**
+     * /freistadt umbenennen NAME [bestaetigen] - die Stadt, in der der Spieler steht, nur
+     * der Besitzer. Bezahlt vom KONTO des Besitzers, nicht aus der Stadtkasse.
+     */
+    private int benenne(CommandContext<CommandSourceStack> zusammenhang, String roh,
+                        boolean bestaetigt) {
+        Player spieler = spielerAus(zusammenhang);
+        if (spieler == null || umbenennen == null) {
+            return 0;
+        }
+        benenne(spieler, spieler.getLocation().getBlockX(), spieler.getLocation().getBlockZ(),
+                roh, bestaetigt);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * DIE NAHT des Umbenennens [E12] - Befehl und Stadtmenue: die Stadt am Block
+     * {@code x/z}, nur der Besitzer; Preis, Rueckfrage und Antwort sendet der Ablauf.
+     */
+    void benenne(Player spieler, int x, int z, String roh, boolean bestaetigt) {
+        if (umbenennen == null) {
+            return;
+        }
+        if (buch == null || weltschluessel.isEmpty()) {
+            sende(spieler, Freistadttext.keineWeltZeilen(sprache));
+            return;
+        }
+        java.util.Optional<de.freimarken.kern.Parzelle> stadt;
+        try {
+            stadt = buch.stadtAn(weltschluessel, x, z);
+        } catch (RuntimeException fehler) {
+            stadt = java.util.Optional.empty();
+        }
+        if (stadt.isEmpty() || !stadt.get().gehoert(spieler.getUniqueId())) {
+            umbenennen.keinBesitz(spieler);
+            return;
+        }
+        de.freimarken.kern.Parzelle meine = stadt.get();
+        String welt = weltschluessel;
+        umbenennen.fuehreAus(spieler, new de.freimarken.kern.Umbenennung.Ziel(
+                        de.freimarken.kern.Umbenennung.Was.FREISTADT,
+                        String.valueOf(meine.id()), meine.eigentuemer(), meine.name()),
+                roh == null ? "" : roh, bestaetigt, "/" + ARGUMENT + " umbenennen",
+                buch::nameReserviert, (alt, neu) -> buch.umbenennen(meine, alt, neu),
+                neu -> {
+                    buch.erneuereVerzeichnis(welt);
+                    // Die Karte der Freistaedte traegt den Namen - gleich neu zeichnen,
+                    // nicht erst im naechsten Takt.
+                    karteNeu.run();
+                });
+    }
+
     LiteralCommandNode<CommandSourceStack> freistadt() {
         return Commands.literal(ARGUMENT)
                 .requires(quelle -> quelle.getSender().hasPermission(RECHT))
-                .executes(this::zeigeListe)
+                .executes(this::wurzel)
                 .then(Commands.literal("liste")
                         .executes(this::zeigeListe))
                 .then(Commands.literal("gruenden")
@@ -376,6 +530,39 @@ final class FreistadtBefehle {
                 // Stadt" ist die sprechendere.
                 .then(Commands.literal("stadtrecht")
                         .executes(this::kaufeStadtrecht))
+                // DIE AUSBAUSTUFEN [07.12.2026, C1]. Der nackte Zweig zeigt Stufe, naechste
+                // Stufe und Preis; gekauft wird nur mit der STUFE dahinter - so kauft ein
+                // doppeltes Bestaetigen nie zwei Stufen. Den Besitz prueft das Buch.
+                .then(Commands.literal("ausbau")
+                        .executes(zusammenhang -> baueAus(zusammenhang, 0))
+                        .then(Commands.literal("bestaetigen")
+                                .executes(zusammenhang -> baueAus(zusammenhang, 0))
+                                .then(Commands.argument(ARGUMENT_STUFE,
+                                                IntegerArgumentType.integer(1, 99))
+                                        .executes(zusammenhang -> baueAus(zusammenhang,
+                                                IntegerArgumentType.getInteger(zusammenhang,
+                                                        ARGUMENT_STUFE))))))
+                // DIE VERKAUFSGEBUEHR JE STADT [Nutzer 07.12.2026]. Der nackte Zweig zeigt
+                // Satz und Bereich; die Zahl dahinter setzt ihn. Das Argument hat KEINE
+                // Grenzen: Jede ganze Zahl ausserhalb des Bereichs (auch -1 und 101)
+                // bekommt den deutschen Satz aus dem Buch, nicht Brigadiers englischen.
+                // Den Besitz prueft das Buch.
+                .then(Commands.literal("gebuehr")
+                        .executes(zusammenhang -> setzeGebuehr(zusammenhang, null))
+                        .then(Commands.argument(ARGUMENT_PROZENT,
+                                        IntegerArgumentType.integer())
+                                .executes(zusammenhang -> setzeGebuehr(zusammenhang,
+                                        IntegerArgumentType.getInteger(zusammenhang,
+                                                ARGUMENT_PROZENT)))))
+                .then(Commands.literal("umbenennen")
+                        .executes(z -> benenne(z, null, false))
+                        .then(Commands.argument("neuer", StringArgumentType.word())
+                                .executes(z -> benenne(z,
+                                        StringArgumentType.getString(z, "neuer"), false))
+                                .then(Commands.literal("bestaetigen")
+                                        .executes(z -> benenne(z,
+                                                StringArgumentType.getString(z, "neuer"),
+                                                true)))))
                 .then(Commands.literal("regeln")
                         .executes(this::zeigeRegeln)
                         .then(Commands.literal("loeschen")
@@ -519,6 +706,9 @@ final class FreistadtBefehle {
         Freistadtbuch.Entscheid entscheid =
                 buch.gruende(weltschluessel, spieler.getUniqueId(), getippt, erlaubt);
         protokolliereGruendung(entscheid, getippt, spieler.getUniqueId());
+        if (figurenNachGruendung(entscheid.bescheid())) {
+            stadtfigurenNeu();
+        }
         // Nur diese Absage nennt, was fehlt - und bei ihr ist nichts abgebucht.
         long guthaben = entscheid.bescheid() == Freistadtbuch.Bescheid.ZU_WENIG_MARK
                 ? kasse.guthaben(spieler.getUniqueId()) : 0L;
@@ -566,6 +756,13 @@ final class FreistadtBefehle {
         long erstattung;
         long kassenstand;
         try {
+            // STADTSCHULD [07.12.2026]: Die Rueckfrage nennt die Sperre, nicht einen Betrag,
+            // der nie ausgezahlt wuerde - ueber denselben Weg wie die Tat.
+            if (buch.stadtGesperrt(stadt.get())) {
+                sende(spieler, Freistadttext.endeZeilen(sprache, new Freistadtbuch.Endeentscheid(
+                        Freistadtbuch.Endebescheid.STEUERSCHULD, stadt, 0L, 0L), ""));
+                return Command.SINGLE_SUCCESS;
+            }
             erstattung = buch.erstattungFuer(stadt.get());
             kassenstand = buch.kassenstand(stadt.get());
         } catch (RuntimeException fehler) {
@@ -590,6 +787,9 @@ final class FreistadtBefehle {
                 spieler.getUniqueId(), spieler.getLocation().getBlockX(),
                 spieler.getLocation().getBlockZ());
         protokolliereEnde(entscheid, "");
+        if (figurenNachEnde(entscheid.bescheid())) {
+            stadtfigurenNeu();
+        }
         sende(spieler, Freistadttext.endeZeilen(sprache, entscheid, ""));
         return Command.SINGLE_SUCCESS;
     }
@@ -763,6 +963,9 @@ final class FreistadtBefehle {
         String getippt = StringArgumentType.getString(zusammenhang, ARGUMENT_NAME);
         Freistadtbuch.Endeentscheid entscheid = buch.raeume(weltschluessel, getippt);
         protokolliereEnde(entscheid, getippt);
+        if (figurenNachEnde(entscheid.bescheid())) {
+            stadtfigurenNeu();
+        }
         sende(spieler, Freistadttext.endeZeilen(sprache, entscheid, getippt));
         return Command.SINGLE_SUCCESS;
     }
@@ -848,9 +1051,10 @@ final class FreistadtBefehle {
             // zu durchlaufen.
             Player derAndere = org.bukkit.Bukkit.getPlayer(verkaeufer);
             if (derAndere != null) {
+                // Der Satz, mit dem GEBUCHT wurde - aus dem Entscheid, nicht neu
+                // gerechnet: Ein Neuladen dazwischen liesse Betrag und Satz auseinander.
                 sende(derAndere, Freistadttext.verkaufZeilen(sprache, entscheid,
-                        kaeufer.getName(),
-                        grundstuecksbuch.verkaufsgebuehrProzent()));
+                        kaeufer.getName(), entscheid.prozent()));
             }
         }
         return Command.SINGLE_SUCCESS;
@@ -1145,20 +1349,23 @@ final class FreistadtBefehle {
         if (spieler == null) {
             return 0;
         }
+        sende(spieler, kasse(spieler, spieler.getLocation().getBlockX(),
+                spieler.getLocation().getBlockZ()));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** DIE NAHT der Kassenanzeige [E12] - Befehl und Stadtmenue: die Stadt am Block x/z. */
+    List<Component> kasse(Player spieler, int x, int z) {
         if (weltschluessel.isEmpty()) {
-            sende(spieler, Freistadttext.keineWeltZeilen(sprache));
-            return Command.SINGLE_SUCCESS;
+            return Freistadttext.keineWeltZeilen(sprache);
         }
         Optional<Parzelle> stadt;
         long stand;
         List<Buchung> verlauf;
         try {
-            stadt = buch.stadtAn(weltschluessel, spieler.getLocation().getBlockX(),
-                    spieler.getLocation().getBlockZ());
+            stadt = buch.stadtAn(weltschluessel, x, z);
             if (stadt.isEmpty()) {
-                sende(spieler, sprache.bau(FreistadtSatz.KEINE_STADT, 1L,
-                        Einsatz.keine()));
-                return Command.SINGLE_SUCCESS;
+                return sprache.bau(FreistadtSatz.KEINE_STADT, 1L, Einsatz.keine());
             }
             stand = buch.kassenstand(stadt.get());
             verlauf = buch.kassenverlauf(stadt.get(), KASSE_ZEILEN);
@@ -1168,13 +1375,10 @@ final class FreistadtBefehle {
             // redet.
             protokoll.log(Level.WARNING, "Eine Stadtkasse liess sich nicht lesen - "
                     + typ(fehler), fehler);
-            sende(spieler, sprache.bau(FreistadtSatz.GRUNDSTUECK_GESTOERT, 1L,
-                    Einsatz.keine()));
-            return Command.SINGLE_SUCCESS;
+            return sprache.bau(FreistadtSatz.GRUNDSTUECK_GESTOERT, 1L, Einsatz.keine());
         }
-        sende(spieler, Freistadttext.kassenZeilen(sprache, stadt.get().name(), stand,
-                verlauf, zone.get()));
-        return Command.SINGLE_SUCCESS;
+        return Freistadttext.kassenZeilen(sprache, stadt.get().name(), stand, verlauf,
+                zone.get());
     }
 
     /** Geld aus der Kasse nehmen - nur der Stadtbesitzer. */
@@ -1183,18 +1387,31 @@ final class FreistadtBefehle {
         if (spieler == null) {
             return 0;
         }
-        if (weltschluessel.isEmpty()) {
-            sende(spieler, Freistadttext.keineWeltZeilen(sprache));
-            return Command.SINGLE_SUCCESS;
-        }
         long betrag = LongArgumentType.getLong(zusammenhang, ARGUMENT_BETRAG);
-        Freistadtbuch.Kassenentscheid entscheid = buch.hebeAb(weltschluessel,
-                spieler.getUniqueId(), spieler.getLocation().getBlockX(),
-                spieler.getLocation().getBlockZ(), betrag);
-        protokolliereAbheben(entscheid, betrag);
-        sende(spieler, Freistadttext.abhebenZeilen(sprache, entscheid,
-                Spielername::von));
+        sende(spieler, hebeAb(spieler, spieler.getLocation().getBlockX(),
+                spieler.getLocation().getBlockZ(), betrag));
         return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * DIE NAHT des Abhebens [E12] - Befehl und Stadtmenue. Das Recht {@link #RECHT_KASSE}
+     * fragt SIE: Am Befehl haengt es auch am Zweig (Vorschlagsliste), das Menue ruft nur
+     * diese Naht. Besitz und Steuersperre prueft das Buch.
+     */
+    List<Component> hebeAb(Player spieler, int x, int z, long betrag) {
+        if (!spieler.hasPermission(RECHT_KASSE)) {
+            return sprache.bau(StadtmenueSatz.KASSE_KEIN_RECHT, 1L, Einsatz.keine());
+        }
+        if (weltschluessel.isEmpty()) {
+            return Freistadttext.keineWeltZeilen(sprache);
+        }
+        if (betrag < 1L) {
+            return kasse(spieler, x, z);
+        }
+        Freistadtbuch.Kassenentscheid entscheid = buch.hebeAb(weltschluessel,
+                spieler.getUniqueId(), x, z, betrag);
+        protokolliereAbheben(entscheid, betrag);
+        return Freistadttext.abhebenZeilen(sprache, entscheid, Spielername::von);
     }
 
 
@@ -1280,5 +1497,103 @@ final class FreistadtBefehle {
         sende(spieler, Freistadttext.stadtrechtZeilen(sprache, entscheid,
                 Spielername::von));
         return Command.SINGLE_SUCCESS;
+    }
+
+    /** Das Argument der Verkaufsgebuehr. */
+    private static final String ARGUMENT_PROZENT = "prozent";
+
+    /**
+     * {@code /freistadt gebuehr [prozent]} - die Verkaufsgebuehr der Stadt hier ansehen oder
+     * setzen [Nutzer 07.12.2026].
+     */
+    private int setzeGebuehr(CommandContext<CommandSourceStack> zusammenhang,
+                             Integer prozent) {
+        Player spieler = spielerAus(zusammenhang);
+        if (spieler == null) {
+            return 0;
+        }
+        sende(spieler, setzeGebuehr(spieler, spieler.getLocation().getBlockX(),
+                spieler.getLocation().getBlockZ(), prozent));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * DIE NAHT der Verkaufsgebuehr [E12] - Befehl und Stadtmenue: die Stadt am Block x/z,
+     * {@code null} zeigt nur. Besitz und Bereich prueft das Buch.
+     */
+    List<Component> setzeGebuehr(Player spieler, int x, int z, Integer prozent) {
+        return Freistadttext.gebuehrZeilen(sprache, gebuehr(spieler, x, z, prozent),
+                Spielername::von);
+    }
+
+    /** Der Entscheid der Gebuehr - fuer die Knoepfe des Stadtmenues [E12]. */
+    Freistadtbuch.Gebuehrentscheid gebuehr(Player spieler, int x, int z, Integer prozent) {
+        if (weltschluessel.isEmpty()) {
+            return new Freistadtbuch.Gebuehrentscheid(Freistadtbuch.Gebuehrbescheid.KEINE_STADT,
+                    Optional.empty(), 0, 0, 0);
+        }
+        return buch.setzeGebuehr(weltschluessel, spieler.getUniqueId(), x, z, prozent);
+    }
+
+    /** Das Argument der bestaetigten Ausbaustufe. */
+    private static final String ARGUMENT_STUFE = "stufe";
+
+    /**
+     * {@code /freistadt ausbau [bestaetigen <stufe>]} - die Ausbaustufe der Stadt hier
+     * ansehen oder kaufen [07.12.2026, C1]. Nach einem Kauf hoeren es die Buerger der
+     * Stadt, die gerade da sind.
+     */
+    private int baueAus(CommandContext<CommandSourceStack> zusammenhang, int zielstufe) {
+        Player spieler = spielerAus(zusammenhang);
+        if (spieler == null) {
+            return 0;
+        }
+        sende(spieler, baueAus(spieler, spieler.getLocation().getBlockX(),
+                spieler.getLocation().getBlockZ(), zielstufe));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * DIE NAHT des Ausbaus [E12] - Befehl und Stadtmenue: die Stadt am Block x/z.
+     * {@code zielstufe} 0 zeigt nur; sonst kauft sie GENAU diese Stufe (ein zweites Ja mit
+     * derselben Zielstufe ist veraltet). Besitz, Kasse und Steuersperre prueft das Buch.
+     */
+    List<Component> baueAus(Player spieler, int x, int z, int zielstufe) {
+        if (weltschluessel.isEmpty()) {
+            return Freistadttext.keineWeltZeilen(sprache);
+        }
+        Freistadtbuch.Ausbauentscheid entscheid = ausbau(spieler, x, z, zielstufe);
+        de.freimarken.kern.Ausbauwerte werte = ausbauwerte();
+        List<Component> zeilen = Freistadttext.ausbauZeilen(sprache, entscheid, werte,
+                grundstuecksbuch.verkaufsgebuehrProzent(), Spielername::von);
+        if (entscheid.bescheid() == Freistadtbuch.Ausbaubescheid.AUSGEBAUT) {
+            Parzelle stadt = entscheid.stadt().orElseThrow();
+            List<Component> ansage = Freistadttext.ausbauAnsage(sprache, stadt.name(),
+                    entscheid.stufe(), werte.kante(entscheid.stufe()));
+            try {
+                for (var buerger : de.freimarken.kern.Stadtbuergerschaft.aus(stadt,
+                        grundstuecksbuch.inStadt(stadt.id()))) {
+                    Player da = org.bukkit.Bukkit.getPlayer(buerger.wer());
+                    if (da != null && !da.getUniqueId().equals(spieler.getUniqueId())) {
+                        sende(da, ansage);
+                    }
+                }
+            } catch (RuntimeException fehler) {
+                // Die Ansage ist Zierde - der Ausbau ist gebucht.
+            }
+        }
+        return zeilen;
+    }
+
+    /** Der Entscheid des Ausbaus - auch fuer die Seiten des Stadtmenues [E12]. */
+    Freistadtbuch.Ausbauentscheid ausbau(Player spieler, int x, int z, int zielstufe) {
+        return buch.baueAus(weltschluessel, spieler.getUniqueId(), x, z, zielstufe);
+    }
+
+    /** Die Ausbauwerte - AUS, wenn es keinen Ausbau gibt [E12]. */
+    de.freimarken.kern.Ausbauwerte ausbauwerte() {
+        return buch == null ? de.freimarken.kern.Ausbauwerte.AUS
+                : buch.ausbau().map(de.freimarken.kern.Stadtausbau::werte)
+                        .orElse(de.freimarken.kern.Ausbauwerte.AUS);
     }
 }

@@ -112,7 +112,8 @@ class TeamBefehlTest {
         // diese Zahl die, an der man eine verrutschte Rolle merkt.
         // SIEBZEHN seit Teil D: die sechzehn von Teil B plus einsehen. Dazu portal und
         // termine.leiten.
-        assertTrue(zeilen.get(3).contains("19 Rechte"), zeilen.get(3));
+        // ZWANZIG seit 08.12.2026: werbung.verwalten.
+        assertTrue(zeilen.get(3).contains("20 Rechte"), zeilen.get(3));
     }
 
     @Test

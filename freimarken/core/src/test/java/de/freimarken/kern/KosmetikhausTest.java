@@ -356,6 +356,31 @@ class KosmetikhausTest {
     }
 
     @Test
+    @DisplayName("Stadtschmuck unter seiner Ausbaustufe: STUFE_ZU_NIEDRIG, Ablegen geht")
+    void stadtschmuckUnterDerStufe() {
+        Aufbau a = new Aufbau(true);
+        a.gib(ANNA, 10L);
+        a.besitzt(KASSE, Kosmetikart.KARTENFARBE, "kartenfarbe-see");
+        Optional<Parzelle> hier = Optional.of(annastadt(Zustand.AKTIV));
+        a.haus.gibStufenregel((stadt, art) -> art != Kosmetikart.KARTENFARBE);
+
+        assertEquals(Kosmetikhaus.Bescheid.STUFE_ZU_NIEDRIG,
+                a.haus.pruefe(ANNA, "kartenfarbe-forst", hier).bescheid());
+        assertEquals(Kosmetikhaus.Bescheid.STUFE_ZU_NIEDRIG,
+                a.haus.kaufe(ANNA, "kartenfarbe-forst", hier).bescheid());
+        assertEquals(Kosmetikhaus.Bescheid.STUFE_ZU_NIEDRIG,
+                a.haus.trage(ANNA, "kartenfarbe-see", hier).bescheid());
+        assertEquals(10L, a.gold.guthaben(ANNA), "nichts gebucht");
+        assertTrue(a.haus.lege(ANNA, "kartenfarbe-see", hier).bescheid()
+                != Kosmetikhaus.Bescheid.STUFE_ZU_NIEDRIG, "Ablegen geht immer");
+
+        a.haus.gibStufenregel(Kosmetikhaus.Stufenregel.IMMER);
+        assertEquals(Kosmetikhaus.Bescheid.BEDINGUNG_FEHLT,
+                a.haus.pruefe(ANNA, "kartenfarbe-forst", hier).bescheid(),
+                "reicht die Stufe, greift der naechste Riegel (forst hat eine Bedingung)");
+    }
+
+    @Test
     @DisplayName("Stadtkosmetik in einer verfallenen Stadt: STADT_VERFALLEN")
     void stadtkosmetikInVerfallenerStadt() {
         Aufbau a = new Aufbau(true);
@@ -517,6 +542,19 @@ class KosmetikhausTest {
         assertEquals(Kosmetikhaus.Bescheid.BEREIT,
                 a.haus.pruefe(ANNA, "titel-baumeister", KEINE).bescheid(),
                 "genau zehn Stunden reichen");
+    }
+
+    @Test
+    @DisplayName("Steuerschuld sperrt den Kosmetikkauf - nichts erworben, nichts gebucht [E3]")
+    void steuerschuldSperrt() {
+        Aufbau a = new Aufbau(true);
+        a.gib(ANNA, 100L);
+        a.haus.gibSteuersperre(GesperrteSteuer.spieler(ANNA));
+        Kosmetikhaus.Entscheid entscheid = a.haus.kaufe(ANNA, "titel-wanderer", KEINE);
+        assertEquals(Kosmetikhaus.Bescheid.STEUERSCHULD, entscheid.bescheid());
+        a.haus.gibSteuersperre(Steuersperre.NIE);
+        assertEquals(Kosmetikhaus.Bescheid.GEKAUFT,
+                a.haus.kaufe(ANNA, "titel-wanderer", KEINE).bescheid(), "erst jetzt gekauft");
     }
 
     @Test

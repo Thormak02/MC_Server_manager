@@ -117,6 +117,15 @@ final class Rennleitung implements Listener {
         }
 
         /**
+         * Wie oben, mit Fell und Abzeichen des eigenen Pferdes [C10] - {@code null} laesst
+         * das Leihpferd, wie es ist. Ab Werk ohne beides.
+         */
+        default Entity pferd(World welt, Rennstrecke.Punkt platz, Player reiter,
+                             Rennwerte.Pferd werte, String fell, String abzeichen) {
+            return pferd(welt, platz, reiter, werte);
+        }
+
+        /**
          * Setzt den Fahrer trocken an Land - an den Ausstieg der Strecke, sonst am
          * Startbereich auf den ersten festen Block ueber dem Wasser, nahe der Mitte. Einen
          * Takt spaeter: Mitten im Absteigen nimmt der Server keinen Teleport an.
@@ -177,6 +186,12 @@ final class Rennleitung implements Listener {
                 @Override
                 public Entity pferd(World welt, Rennstrecke.Punkt platz, Player reiter,
                                     Rennwerte.Pferd werte) {
+                    return pferd(welt, platz, reiter, werte, null, null);
+                }
+
+                @Override
+                public Entity pferd(World welt, Rennstrecke.Punkt platz, Player reiter,
+                                    Rennwerte.Pferd werte, String fell, String abzeichen) {
                     Location ort = ort(welt, platz);
                     org.bukkit.entity.Horse pferd = welt.spawn(ort, org.bukkit.entity.Horse.class,
                             neu -> {
@@ -200,6 +215,7 @@ final class Rennleitung implements Listener {
                                 setze(neu, org.bukkit.attribute.Attribute.MAX_HEALTH,
                                         werte.leben());
                                 neu.setHealth(werte.leben());
+                                Begleiterwache.kleide(neu, fell, abzeichen);
                             });
                     reiter.teleport(ort);
                     if (!pferd.addPassenger(reiter)) {
@@ -288,6 +304,8 @@ final class Rennleitung implements Listener {
         Rennlauf lauf;
         /** Das Boot oder das Leihpferd. */
         Entity boot;
+        /** Pferd [C10]: die Tempostufe des eigenen Pferdes beim Aufsitzen - sonst null. */
+        Integer pferdStufe;
         /** Pferd: wo es beim letzten Schlag stand - der Schritt geht durch den Zeitgeber. */
         Location zuletzt;
         /** Schiessstand: wann der Countdown endet, und die zuletzt gezeigte Sekunde. */
@@ -331,6 +349,17 @@ final class Rennleitung implements Listener {
         float neuBlick;
         Component hinweis;
         long hinweisBisMs;
+        /**
+         * Ein Wertungslauf zaehlt fuer Bestenliste, Woche und erstes Ziel; ein Training nicht
+         * [07.12.2026, B4]. Ein geplantes Rennen zaehlt immer.
+         */
+        boolean wertung = true;
+        /**
+         * Das bezahlte Startgeld dieses Laufs; 0 bei Training, Gratisstrecke oder schon
+         * erstattet. Beendet der SERVER den Lauf (Bootsrennen, Abschalten), geht es genau
+         * einmal zurueck - danach steht hier 0 [07.12.2026].
+         */
+        long bezahlt;
 
         Fahrt(UUID spieler, Rennstrecke strecke, boolean regatta, Location rueckpunkt,
               long begonnenMs) {
@@ -365,6 +394,94 @@ final class Rennleitung implements Listener {
     private final World welt;
     private final Sprache sprache;
     private final Werft werft;
+
+    /** Wie ein Spieler die Welt wechselt - ein Weg mit Namen fuer die Reisezeile. */
+    @FunctionalInterface
+    interface Weltwechsel {
+        void fuehre(Player wer, Location ort, String name);
+    }
+
+    /**
+     * Der Weltwechsel an den Start [08.12.2026, F3]: im Plugin ueber {@code Reise.fuehre}
+     * mit {@code Reise.FREI} (Wartezeit, Rueckweg und Ankunft wie jede Reise, ohne Kosten).
+     * Ab Werk der blanke Teleport - so bleibt die Rennleitung ohne Reise pruefbar.
+     */
+    private volatile Weltwechsel weltwechsel = (wer, ort, name) -> wer.teleport(ort);
+
+    /** Das eigene Pferd [C10]: sein Stand je Start - ab Werk keins. */
+    private volatile Function<UUID, Optional<de.freimarken.kern.Pferdestand>> eigenesPferd =
+            wer -> Optional.empty();
+
+    /** Der eigene Begleiter geht beim Rennstart heim [C10] - ab Werk niemand. */
+    private volatile java.util.function.Consumer<UUID> begleiterHeim = wer -> { };
+
+    /** Den Stall hereingeben [C10] - einmal beim Start (richteBahnCEin). */
+    void gibStall(Function<UUID, Optional<de.freimarken.kern.Pferdestand>> stand,
+                  java.util.function.Consumer<UUID> heim) {
+        if (stand == null || heim == null) {
+            throw new IllegalArgumentException("Ohne Stand und Heimweg gibt es keinen Stall");
+        }
+        this.eigenesPferd = stand;
+        this.begleiterHeim = heim;
+    }
+
+    /** Die Pferdekosmetik des Reiters [C14] - ab Werk nichts. */
+    private volatile Function<UUID, Pferdekosmetik.Stand> pferdeschmuck =
+            wer -> Pferdekosmetik.Stand.KEINE;
+
+    /** Die Pferdekosmetik hereingeben [C14] - einmal beim Start (richteBahnCEin). */
+    void gibPferdeschmuck(Function<UUID, Pferdekosmetik.Stand> quelle) {
+        if (quelle == null) {
+            throw new IllegalArgumentException("Ohne Quelle heisst: nichts angelegt");
+        }
+        this.pferdeschmuck = quelle;
+    }
+
+    /**
+     * Das Rennpferd traegt Name und Schmuck des eigenen Pferdes [C14] - ueber DIE EINE
+     * Stelle {@link Pferdekosmetik#trageAuf}. Eine Stoerung kostet nur den Schmuck.
+     */
+    private void schmueckeRennpferd(org.bukkit.entity.Horse pferd, UUID reiter,
+                                    de.freimarken.kern.Pferdestand eigenes) {
+        try {
+            Optional.ofNullable(eigenes)
+                    .filter(stand -> !stand.istVerletzt())
+                    .map(de.freimarken.kern.Pferdestand::name)
+                    .filter(name -> !name.isBlank())
+                    .ifPresent(name -> {
+                        pferd.customName(net.kyori.adventure.text.Component.text(name));
+                        pferd.setCustomNameVisible(true);
+                    });
+            Pferdekosmetik.trageAuf(pferd, pferdeschmuck.apply(reiter));
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Rennen: Schmuck des Pferdes von " + reiter + " nicht"
+                    + " gesetzt (" + fehler.getClass().getSimpleName() + ")");
+        }
+    }
+
+    /**
+     * Das Pferd fuer diesen Reiter [C10] - Pferdewerte.rennpferd, die eine Rechnung. Eine
+     * Stoerung beim Lesen des Standes kostet nur den Bonus.
+     */
+    private de.freimarken.kern.Pferdestand standVon(UUID reiter) {
+        de.freimarken.kern.Pferdestand stand = null;
+        try {
+            stand = eigenesPferd.apply(reiter).orElse(null);
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Rennen: Stand des eigenen Pferdes von " + reiter
+                    + " nicht lesbar (" + fehler.getClass().getSimpleName()
+                    + ") - es gilt das Leihpferd.");
+        }
+        return stand;
+    }
+
+    /** Den Weltwechsel hereingeben - einmal beim Start. */
+    void gibWeltwechsel(Weltwechsel wechsel) {
+        if (wechsel == null) {
+            throw new IllegalArgumentException("Ohne Weltwechsel gibt es keinen");
+        }
+        this.weltwechsel = wechsel;
+    }
     private final Taktquelle taktquelle;
     private final LongSupplier millis;
     private final Clock uhr;
@@ -488,10 +605,30 @@ final class Rennleitung implements Listener {
         if (strecke == null) {
             return satz(RennSatz.UNBEKANNT, Einsatz.von("name", name));
         }
-        return starte(wer, strecke);
+        return starte(wer, strecke, null);
     }
 
-    private List<Component> starte(Player wer, Rennstrecke strecke) {
+    /**
+     * {@code /rennen training} und {@code /rennen wertung} [07.12.2026, B4]: startet die
+     * gewaehlte Art. Der Wertungslauf bucht sein Startgeld erst, wenn der Lauf wirklich
+     * beginnt.
+     */
+    List<Component> starte(Player wer, String name, boolean wertung) {
+        Rennstrecke strecke = buch.verzeichnis().mitNamen(name);
+        if (strecke == null) {
+            return satz(RennSatz.UNBEKANNT, Einsatz.von("name", name));
+        }
+        return starte(wer, strecke, wertung);
+    }
+
+    /**
+     * Der EINE Start eines Zeitfahrens - Schild, Befehl und Nochmal.
+     *
+     * @param gewaehlt Wertungslauf, Training oder {@code null}: noch nicht gewaehlt. Dann
+     *                 fragt die Leitung, sobald ein Startgeld gilt; ohne Startgeld zaehlt
+     *                 jeder Lauf wie bisher
+     */
+    private List<Component> starte(Player wer, Rennstrecke strecke, Boolean gewaehlt) {
         Einsatz titel = Einsatz.von("titel", strecke.titel());
         if (welt == null) {
             return satz(RennSatz.WELT_FEHLT, Einsatz.keine());
@@ -530,14 +667,37 @@ final class Rennleitung implements Listener {
                 return satz(RennSatz.START_RUCKSACK, Einsatz.keine());
             }
         }
+        long startgeld = buch.startgeld(strecke);
+        if (gewaehlt == null && startgeld > 0L) {
+            return wahl(strecke, startgeld);
+        }
+        boolean wertung = gewaehlt == null || gewaehlt;
         long jetzt = millis.getAsLong();
         Fahrt fahrt = new Fahrt(wer.getUniqueId(), strecke, false, ort, jetzt);
+        fahrt.wertung = wertung;
         if (strecke.art().mitPlaetzen()) {
             int platz = freierLiegeplatz(strecke);
             if (platz < 0 || !setzeInsBoot(fahrt, wer, platz)) {
                 return satz(RennSatz.KEIN_PLATZ, titel);
             }
         }
+        // DAS STARTGELD ERST JETZT [07.12.2026, B4]: alle Pruefungen bestanden, Boot oder
+        // Pferd liegt bereit. Reicht das Geld nicht, geht das Boot wieder - gebucht ist nichts.
+        long bezahlt = 0L;
+        if (wertung) {
+            Rennbuch.Zahlung zahlung = buch.zahleStartgeld(wer.getUniqueId(), strecke);
+            if (zahlung == Rennbuch.Zahlung.ZU_WENIG || zahlung == Rennbuch.Zahlung.GESTOERT) {
+                entferneBoot(fahrt);
+                return zahlung == Rennbuch.Zahlung.ZU_WENIG
+                        ? satz(RennSatz.START_ZU_WENIG, Einsatz.von("betrag",
+                                sprache.betrag(startgeld)))
+                        : satz(RennSatz.START_GESTOERT, Einsatz.keine());
+            }
+            if (zahlung == Rennbuch.Zahlung.BEZAHLT) {
+                bezahlt = startgeld;
+            }
+        }
+        fahrt.bezahlt = bezahlt;
         if (strecke.art() == Rennstrecke.Art.SCHIESSEN) {
             // Erst der Countdown, dann laeuft die Zeit - der Lauf entsteht beim LOS.
             fahrt.countdownBisMs = jetzt + COUNTDOWN_SCHIESSEN_MS;
@@ -548,19 +708,44 @@ final class Rennleitung implements Listener {
         fahrt.schuebe = buch.werte().flug().schuebe();
         fahrt.schuebeAmPunkt = fahrt.schuebe;
         fahrten.put(fahrt.spieler, fahrt);
-        if (strecke.art() == Rennstrecke.Art.FLUG) {
-            leihgaben.gibElytra(wer);
-        } else if (strecke.art() == Rennstrecke.Art.SCHIESSEN) {
-            leihgaben.gibBogen(wer);
+        try {
+            if (strecke.art() == Rennstrecke.Art.FLUG) {
+                leihgaben.gibElytra(wer);
+            } else if (strecke.art() == Rennstrecke.Art.SCHIESSEN) {
+                leihgaben.gibBogen(wer);
+            }
+        } catch (RuntimeException fehler) {
+            // Der Lauf kann technisch nicht beginnen - das Startgeld geht ganz zurueck.
+            protokoll.log(Level.WARNING, "Rennen: keine Leihgabe fuer " + wer.getName() + " ("
+                    + fehler.getClass().getSimpleName() + ")", fehler);
+            trageAus(fahrt);
+            if (fahrt.bezahlt <= 0L) {
+                // Nichts bezahlt (Training, gratis) - die Zeile spricht nicht von Geld.
+                return satz(RennSatz.START_NICHT_BEGONNEN, Einsatz.keine());
+            }
+            long zurueck = fahrt.bezahlt;
+            return erstatteVomServer(fahrt)
+                    ? satz(RennSatz.START_ERSTATTET, Einsatz.von("betrag",
+                            sprache.betrag(zurueck)))
+                    : satz(RennSatz.ERSTATTUNG_GESTOERT, Einsatz.keine());
         }
         starteTakt();
+        List<Component> zeilen = new ArrayList<>();
+        if (!wertung) {
+            zeilen.addAll(satz(RennSatz.START_TRAINING, Einsatz.keine()));
+        } else if (bezahlt > 0L) {
+            zeilen.addAll(satz(RennSatz.START_WERTUNG, Einsatz.von("betrag",
+                    sprache.betrag(bezahlt))));
+        }
         if (strecke.art() == Rennstrecke.Art.LAUF && strecke.anzahlTore() == 0) {
-            return satz(RennSatz.BEREIT_IRRGARTEN, titel);
+            zeilen.addAll(satz(RennSatz.BEREIT_IRRGARTEN, titel));
+            return List.copyOf(zeilen);
         }
         if (strecke.art() == Rennstrecke.Art.SCHIESSEN && schiessregel.klapp()) {
-            return satz(RennSatz.BEREIT_KLAPP, titel.mit("tore", strecke.anzahlTore())
+            zeilen.addAll(satz(RennSatz.BEREIT_KLAPP, titel.mit("tore", strecke.anzahlTore())
                     .mit("fenster", sekunden(schiessregel.fensterMs()))
-                    .mit("strafe", sekunden(schiessregel.strafeMs())));
+                    .mit("strafe", sekunden(schiessregel.strafeMs()))));
+            return List.copyOf(zeilen);
         }
         RennSatz bereit = switch (strecke.art()) {
             case BOOT -> RennSatz.BEREIT_BOOT;
@@ -569,8 +754,81 @@ final class Rennleitung implements Listener {
             case FLUG -> RennSatz.BEREIT_FLUG;
             case SCHIESSEN -> RennSatz.BEREIT_SCHIESSEN;
         };
-        return satz(bereit, titel.mit("tore", strecke.anzahlTore())
-                .mit("schuebe", (long) fahrt.schuebe));
+        zeilen.addAll(satz(bereit, titel.mit("tore", strecke.anzahlTore())
+                .mit("schuebe", (long) fahrt.schuebe)));
+        return List.copyOf(zeilen);
+    }
+
+    /** Die Frage am Start: Training oder Wertungslauf - zwei Klicktexte [07.12.2026, B4]. */
+    List<Component> wahl(Rennstrecke strecke, long startgeld) {
+        List<Component> zeilen = new ArrayList<>(satz(RennSatz.START_WAHL,
+                Einsatz.von("titel", strecke.titel())));
+        String befehl = "/" + RennBefehle.ARGUMENT + " ";
+        zeilen.add(Component.text("  ")
+                .append(sprache.eineZeile(RennSatz.WAHL_TRAINING, Einsatz.keine())
+                        .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(
+                                befehl + RennBefehle.TRAINING + " " + strecke.schluessel())))
+                .append(Component.text(" "))
+                .append(sprache.eineZeile(RennSatz.WAHL_WERTUNG, Einsatz.von("betrag",
+                                sprache.betrag(startgeld)))
+                        .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(
+                                befehl + RennBefehle.WERTUNG + " " + strecke.schluessel()))));
+        return List.copyOf(zeilen);
+    }
+
+    /**
+     * Das Startgeld eines Laufs zurueck, den nicht der Spieler beendet hat (Leihgabe
+     * gescheitert, Bootsrennen, Abschalten) - GENAU EINMAL: der Betrag wird vor der Buchung
+     * auf 0 gesetzt [07.12.2026]. Nichts bezahlt: true, nichts zu tun.
+     *
+     * @return ob das Geld gutgeschrieben ist; false, wenn die Kasse gestoert war
+     */
+    private boolean erstatteVomServer(Fahrt fahrt) {
+        long betrag = fahrt.bezahlt;
+        fahrt.bezahlt = 0L;
+        if (betrag <= 0L) {
+            return true;
+        }
+        if (buch.erstatteStartgeld(fahrt.spieler, betrag)) {
+            return true;
+        }
+        protokoll.warning("Rennen: Startgeld von " + betrag + " fuer " + fahrt.spieler
+                + " NICHT erstattet - bitte von Hand gutschreiben (RENNEN_WERTUNG_ERSTATTET).");
+        return false;
+    }
+
+    /**
+     * Der Server beendet einen laufenden Wertungslauf - das Startgeld geht zurueck, und der
+     * Fahrer erfaehrt es, falls er da ist.
+     */
+    private void erstatteLaufendem(Fahrt fahrt) {
+        long betrag = fahrt.bezahlt;
+        if (betrag <= 0L) {
+            return;
+        }
+        boolean geklappt = erstatteVomServer(fahrt);
+        Player wer = spieler.apply(fahrt.spieler);
+        if (wer != null) {
+            sende(wer, geklappt
+                    ? satz(RennSatz.LAUF_ERSTATTET, Einsatz.von("betrag", sprache.betrag(betrag)))
+                    : satz(RennSatz.ERSTATTUNG_GESTOERT, Einsatz.keine()));
+        }
+    }
+
+    /** Nimmt das eben gesetzte Boot oder Pferd wieder weg - vor dem Eintragen der Fahrt. */
+    private void entferneBoot(Fahrt fahrt) {
+        if (fahrt.boot == null) {
+            return;
+        }
+        bootZuFahrer.remove(fahrt.boot.getUniqueId());
+        fahrt.eigeneBewegung = true;
+        try {
+            fahrt.boot.remove();
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Rennen: Boot von " + fahrt.spieler + " nicht entfernt ("
+                    + fehler.getClass().getSimpleName() + ")");
+        }
+        fahrt.boot = null;
     }
 
     /** Der erste Liegeplatz, an dem weder eine Fahrt noch ein fremdes Boot liegt - oder -1. */
@@ -590,12 +848,32 @@ final class Rennleitung implements Listener {
     }
 
     private boolean setzeInsBoot(Fahrt fahrt, Player wer, int platz) {
+        // Rennstart [C10]: Der eigene Begleiter geht heim - auf der Bahn reitet jeder ein
+        // frisches, markiertes Leihpferd.
+        try {
+            begleiterHeim.accept(wer.getUniqueId());
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Rennen: Begleiter von " + wer.getName() + " nicht heim ("
+                    + fehler.getClass().getSimpleName() + ")");
+        }
         Entity boot;
         try {
-            boot = fahrt.strecke.art() == Rennstrecke.Art.PFERD
-                    ? werft.pferd(welt, fahrt.strecke.boote().get(platz), wer,
-                            buch.werte().pferd())
-                    : werft.setze(welt, fahrt.strecke.boote().get(platz), wer);
+            if (fahrt.strecke.art() == Rennstrecke.Art.PFERD) {
+                // DIE EINE Stelle des Rennpferdes [C10]: Bonus, Fell und Abzeichen des
+                // eigenen Pferdes; die Stufe geht mit der Zeit ins Buch.
+                // Der Stand EINMAL je Start [C14]: Rechnung und Schmuck lesen denselben.
+                de.freimarken.kern.Pferdestand eigenes = standVon(wer.getUniqueId());
+                de.freimarken.kern.Pferdewerte.Rennpferd rennpferd =
+                        de.freimarken.kern.Pferdewerte.rennpferd(buch.werte().pferd(), eigenes);
+                fahrt.pferdStufe = rennpferd.stufe();
+                boot = werft.pferd(welt, fahrt.strecke.boote().get(platz), wer,
+                        rennpferd.werte(), rennpferd.fell(), rennpferd.abzeichen());
+                if (boot instanceof org.bukkit.entity.Horse rennpferdWesen) {
+                    schmueckeRennpferd(rennpferdWesen, wer.getUniqueId(), eigenes);
+                }
+            } else {
+                boot = werft.setze(welt, fahrt.strecke.boote().get(platz), wer);
+            }
         } catch (RuntimeException fehler) {
             protokoll.log(Level.WARNING, "Rennen: kein Boot fuer " + wer.getName() + " ("
                     + fehler.getClass().getSimpleName() + ")", fehler);
@@ -733,6 +1011,7 @@ final class Rennleitung implements Listener {
     void beende() {
         for (Fahrt fahrt : List.copyOf(fahrten.values())) {
             trageAus(fahrt);
+            erstatteLaufendem(fahrt);
             if (fahrt.strecke.art() == Rennstrecke.Art.FLUG) {
                 // Auch beim Abschalten: Ohne Elytra in der Luft gespeichert, fiele er beim
                 // naechsten Beitreten.
@@ -1179,7 +1458,21 @@ final class Rennleitung implements Listener {
             regatta.ziel.add(fahrt.spieler);
             regatta.zeiten.put(fahrt.spieler, zeit);
         }
-        Rennbuch.Zieleinlauf einlauf = buch.ziel(fahrt.spieler, fahrt.strecke, zeit);
+        if (!fahrt.regatta && !fahrt.wertung) {
+            // TRAINING [07.12.2026, B4]: nichts eingetragen - keine Bestzeit, keine Woche,
+            // kein erstes Ziel. Nur die Zeit fuer den Fahrer.
+            klinge(wer, Klang.ZIEL);
+            List<Component> zeilen = new ArrayList<>(satz(RennSatz.ZIEL, Einsatz.von("titel",
+                    fahrt.strecke.titel()).mit("zeit", Rennzeit.text(zeit))));
+            zeilen.addAll(satz(RennSatz.ZIEL_TRAINING, Einsatz.keine()));
+            sende(wer, zeilen);
+            rueckwege.put(fahrt.spieler, new Rueckweg(fahrt.strecke.schluessel(),
+                    millis.getAsLong(), false));
+            sende(wer, List.of(rueckwegZeile(0L)));
+            return;
+        }
+        Rennbuch.Zieleinlauf einlauf = buch.ziel(fahrt.spieler, fahrt.strecke, zeit,
+                fahrt.pferdStufe);
         if (einlauf.bescheid() == Rennbuch.Bescheid.EINGETRAGEN) {
             try {
                 nachZiel.accept(fahrt.strecke);
@@ -1194,19 +1487,28 @@ final class Rennleitung implements Listener {
             // Der Rueckweg [06.12.2026]: [Nochmal] und [Zurueck] - fuer DIESE Strecke und
             // eine Weile (rennen.rueckweg-minuten), nie als freier Teleport.
             rueckwege.put(fahrt.spieler, new Rueckweg(fahrt.strecke.schluessel(),
-                    millis.getAsLong()));
-            sende(wer, List.of(rueckwegZeile()));
+                    millis.getAsLong(), true));
+            sende(wer, List.of(rueckwegZeile(buch.startgeld(fahrt.strecke))));
         }
     }
 
-    /** Die Strecke, die ein Spieler zuletzt beendet hat, und wann. */
-    private record Rueckweg(String strecke, long imZielMs) {
+    /**
+     * Die Strecke, die ein Spieler zuletzt beendet hat, wann - und ob als Wertungslauf:
+     * {@code /rennen nochmal} wiederholt dieselbe Art und zahlt bei einer Wertung erneut.
+     */
+    private record Rueckweg(String strecke, long imZielMs, boolean wertung) {
     }
 
-    /** Die Zeile mit den zwei Klicktexten - die Befehle stehen hier, nie in der Sprachdatei. */
-    Component rueckwegZeile() {
+    /**
+     * Die Zeile mit den zwei Klicktexten - die Befehle stehen hier, nie in der Sprachdatei.
+     * Kostet [Nochmal] Startgeld (nach einem Wertungslauf), steht der Betrag darauf.
+     */
+    Component rueckwegZeile(long startgeld) {
         return Component.text("  ")
-                .append(sprache.eineZeile(RennSatz.RUECKWEG_NOCHMAL, Einsatz.keine())
+                .append((startgeld > 0L
+                        ? sprache.eineZeile(RennSatz.RUECKWEG_NOCHMAL_WERTUNG,
+                                Einsatz.von("betrag", sprache.betrag(startgeld)))
+                        : sprache.eineZeile(RennSatz.RUECKWEG_NOCHMAL, Einsatz.keine()))
                         .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(
                                 "/" + RennBefehle.ARGUMENT + " " + RennBefehle.NOCHMAL)))
                 .append(Component.text(" "))
@@ -1245,7 +1547,37 @@ final class Rennleitung implements Listener {
             wer.setFallDistance(0f);
             wer.teleport(werft.startplatz(welt, strecke));
         }
-        return starte(wer, strecke);
+        return starte(wer, strecke, rueckwege.get(wer.getUniqueId()).wertung());
+    }
+
+    /**
+     * Der Rennleiter an seiner Strecke [07.12.2026, O2]: Training und Wertungslauf aus dem
+     * Menue stellen den Spieler zuerst an den Start - wie {@code /rennen zurueck}, nur fuer
+     * die Strecke der Figur. Gestartet wird danach ueber den Befehl; leer heisst "steht".
+     */
+    List<Component> anDenStart(Player wer, String name) {
+        Rennstrecke strecke = buch.verzeichnis().mitNamen(name);
+        if (strecke == null) {
+            return satz(RennSatz.UNBEKANNT, Einsatz.von("name", name));
+        }
+        if (welt == null) {
+            return satz(RennSatz.WELT_FEHLT, Einsatz.keine());
+        }
+        Fahrt laufende = fahrten.get(wer.getUniqueId());
+        if (laufende != null) {
+            return satz(RennSatz.SCHON_UNTERWEGS, Einsatz.von("titel",
+                    laufende.strecke.titel()));
+        }
+        Location ort = wer.getLocation();
+        if (!welt.equals(wer.getWorld())) {
+            // Aus einer anderen Welt: eine Reise wie jede andere, frei [08.12.2026, F3].
+            wer.setFallDistance(0f);
+            weltwechsel.fuehre(wer, werft.startplatz(welt, strecke), strecke.titel());
+        } else if (!strecke.imStart(ort.getBlockX(), ort.getBlockY(), ort.getBlockZ())) {
+            wer.setFallDistance(0f);
+            wer.teleport(werft.startplatz(welt, strecke));
+        }
+        return List.of();
     }
 
     /** {@code /rennen zurueck}: an den Start der zuletzt beendeten Strecke - dieselben Grenzen. */
@@ -1695,7 +2027,7 @@ final class Rennleitung implements Listener {
         if (!wer.hasPermission(RennBefehle.RECHT)) {
             return;
         }
-        sende(wer, starte(wer, strecke));
+        sende(wer, starte(wer, strecke, null));
     }
 
     /**
@@ -2027,6 +2359,7 @@ final class Rennleitung implements Listener {
                     sende(wer, satz(RennSatz.REGATTA_BELEGT,
                             Einsatz.von("titel", lauf.strecke.titel())));
                 }
+                erstatteLaufendem(fahrt);
             }
         }
         // Die Liegeplaetze werden AUSGELOST - wer sich zuerst anmeldet, liegt nicht vorn.
@@ -2037,6 +2370,7 @@ final class Rennleitung implements Listener {
             Fahrt laufende = fahrten.get(wer.getUniqueId());
             if (laufende != null) {
                 beende(laufende, Abbruch.STILL);
+                erstatteLaufendem(laufende);
             }
             if (platz >= lauf.strecke.boote().size()) {
                 ohneBoot.add(wer);

@@ -59,7 +59,7 @@ class WirtschaftslisteTest {
               takt-sekunden: 60
               untaetig-minuten: 10
             verdienst:
-              tagesdeckel: 20000
+              tagesdeckel: 0
               minderung:
                 voll-bis: 200
                 stufe: 200
@@ -100,6 +100,12 @@ class WirtschaftslisteTest {
     private static final Berufsverzeichnis BERUFE = Berufsverzeichnis.ausAngaben(List.of(
             new Berufsangabe("bergmann", null),
             new Berufsangabe("bauer", null),
+            // Die uebrigen Grundberufe der Vorgabe [J2-Nachzug]: Die Faehigkeiten haengen
+            // nur an Grundberufen, sonst waere die gelesene Zuordnung nicht die Vorgabe.
+            new Berufsangabe("holzfaeller", null),
+            new Berufsangabe("fischer", null),
+            new Berufsangabe("jaeger", null),
+            new Berufsangabe("baumeister", null),
             new Berufsangabe("steinmetz", "bergmann")));
 
     private static Wirtschaftsliste.Ergebnis lies(String yaml) {

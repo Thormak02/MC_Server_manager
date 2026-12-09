@@ -554,4 +554,28 @@ class LotteriebuchTest {
                 () -> new Lotteriebuch.Entscheid(Lotteriebuch.Bescheid.GEZOGEN,
                         java.util.Optional.of(werte().gewinne().get(0)), 0L, 0, 0));
     }
+
+    @Test
+    @DisplayName("Steuerschuld: das bezahlte Los ist gesperrt, nichts gebucht - der Zwilling ohne Sperre zieht [F4]")
+    void steuerschuldSperrtBezahltesLos() {
+        for (boolean sperre : new boolean[] {true, false}) {
+            Welt welt = new Welt(werte(), 10_000L);
+            welt.buch.ziehe(welt.anna, MITTAGS, WURF_MARK, welt.rucksack);
+            if (sperre) {
+                welt.buch.gibSteuersperre(new NurBundkaufGesperrt(welt.anna));
+            }
+            long vorher = welt.mark.guthaben(welt.anna);
+            Lotteriebuch.Entscheid e =
+                    welt.buch.ziehe(welt.anna, MITTAGS, WURF_MARK, welt.rucksack);
+            if (sperre) {
+                assertEquals(Lotteriebuch.Bescheid.STEUERSCHULD, e.bescheid());
+                assertEquals(vorher, welt.mark.guthaben(welt.anna), "nichts gebucht");
+                assertEquals(1, lotteriezeilen(welt.mark, welt.anna).stream()
+                        .filter(g -> g == Buchungsgrund.LOS_GEZOGEN).count(), "nur das Gratislos");
+            } else {
+                assertEquals(Lotteriebuch.Bescheid.GEZOGEN, e.bescheid());
+                assertEquals(500L, e.preis());
+            }
+        }
+    }
 }

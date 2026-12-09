@@ -1,6 +1,7 @@
 package de.freimarken.paper;
 
 import de.freimarken.kern.Blockort;
+import de.freimarken.kern.Tat;
 import de.freimarken.kern.Truhenverzeichnis;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -76,6 +77,9 @@ final class Einrichtungswache implements Listener {
     /** Ob der Leser gerade einsieht - siehe {@link Schutzwache.Einsicht}. */
     private final Schutzwache.Einsicht einsicht;
 
+    /** Die Ortsregel-Kette [B3] - der Mieter oeffnet seine Truhe. */
+    private final Schutzwache.Ortsregel ortsregel;
+
     /**
      * @param weltschluessel die Ladenwelt, fertig als {@code freimarken:altfurt}
      * @param truhen         die Stellen der Freien Truhen - darf leer sein
@@ -83,13 +87,16 @@ final class Einrichtungswache implements Listener {
      */
     Einrichtungswache(String weltschluessel, Truhenverzeichnis truhen, Shopfrage shops,
             Sprache sprache) {
-        this(weltschluessel, truhen, shops, sprache, Schutzwache.KEINE_EINSICHT);
+        this(weltschluessel, truhen, shops, sprache, Schutzwache.KEINE_EINSICHT,
+                Schutzwache.KEINE_ORTSREGEL);
     }
 
+    /** @param ortsregel die Ortsregel-Kette [B3] - was sie ERLAUBT, geht auf */
     Einrichtungswache(String weltschluessel, Truhenverzeichnis truhen, Shopfrage shops,
-            Sprache sprache, Schutzwache.Einsicht einsicht) {
+            Sprache sprache, Schutzwache.Einsicht einsicht, Schutzwache.Ortsregel ortsregel) {
         if (weltschluessel == null || weltschluessel.isBlank() || truhen == null
-                || shops == null || sprache == null || einsicht == null) {
+                || shops == null || sprache == null || einsicht == null
+                || ortsregel == null) {
             throw new IllegalArgumentException("Eine Einrichtungswache ohne Welt, Truhen,"
                     + " Shopbuch, Sprache oder Einsicht waere eine, die nichts"
                     + " entscheiden kann");
@@ -99,6 +106,7 @@ final class Einrichtungswache implements Listener {
         this.shops = shops;
         this.sprache = sprache;
         this.einsicht = einsicht;
+        this.ortsregel = ortsregel;
     }
 
     /**
@@ -160,6 +168,12 @@ final class Einrichtungswache implements Listener {
                 continue;
             }
             if (!gehoertZurStadt(welt, block.getX(), block.getY(), block.getZ())) {
+                return;
+            }
+            // DIE KETTE [B3]: Was sie hier ERLAUBT (der Mieter an seiner Truhe), ist
+            // keine Einrichtung der Stadt mehr. Nach den billigen Fragen.
+            if (ortsregel.pruefe(spieler, Tat.BEHAELTER, block.getLocation())
+                    == Schutzwache.Ortsregel.Urteil.ERLAUBT) {
                 return;
             }
             stadt = true;

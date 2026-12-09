@@ -4,9 +4,12 @@ import com.destroystokyo.paper.ParticleBuilder;
 import de.freimarken.kern.Effektlage;
 import de.freimarken.kern.Kosmetikposten;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.GameMode;
@@ -182,5 +185,79 @@ interface Effekthand {
     /** Eine Farbe wie {@code #ff7a1a} - die Form hat der Kern schon geprueft. */
     static Color farbe(String hex) {
         return Color.fromRGB(Integer.parseInt(hex.substring(1), 16));
+    }
+
+    /**
+     * Die Farben, die eine Anzeige oben am Bildschirm kennt, mit der Farbe ihres Balkens im
+     * Spiel. Kein Inhalt, sondern was das Spiel zeichnet - darum hier und nicht in einer
+     * Datei. WEISS fehlt: Es hat keinen Farbton. (Eine Methode und kein Feld: In einer
+     * Schnittstelle waere ein Feld oeffentlich.)
+     */
+    private static Map<BossBar.Color, Integer> balkenfarben() {
+        Map<BossBar.Color, Integer> farben = new EnumMap<>(BossBar.Color.class);
+        farben.put(BossBar.Color.PINK, 0xEC00B8);
+        farben.put(BossBar.Color.BLUE, 0x00B7EC);
+        farben.put(BossBar.Color.RED, 0xEC3500);
+        farben.put(BossBar.Color.GREEN, 0x1DEC00);
+        farben.put(BossBar.Color.YELLOW, 0xE9EC00);
+        farben.put(BossBar.Color.PURPLE, 0x7B00EC);
+        return farben;
+    }
+
+    /**
+     * Die Anzeige, die einer Farbe wie {@code #7fd0ff} am naechsten kommt [06.12.2026] -
+     * DIE Stelle dafuer. Gemessen wird der Abstand im Farbkreis (Farbton), nicht im
+     * RGB-Wuerfel: Dort laege ein helles Blau naeher am Weiss als am Blau. Eine graue Farbe
+     * gibt WEISS.
+     */
+    static BossBar.Color balkenfarbe(String hex) {
+        int rgb = Integer.parseInt(hex.substring(1), 16);
+        // Unter dieser Saettigung ist eine Farbe grau.
+        if (saettigung(rgb) < 0.2) {
+            return BossBar.Color.WHITE;
+        }
+        double ton = farbton(rgb);
+        BossBar.Color beste = BossBar.Color.WHITE;
+        double kleinster = Double.MAX_VALUE;
+        for (Map.Entry<BossBar.Color, Integer> kandidat : balkenfarben().entrySet()) {
+            double abstand = Math.abs(ton - farbton(kandidat.getValue()));
+            abstand = Math.min(abstand, 360 - abstand);
+            if (abstand < kleinster) {
+                kleinster = abstand;
+                beste = kandidat.getKey();
+            }
+        }
+        return beste;
+    }
+
+    /** Die Saettigung (HSV) - 0 grau, 1 rein. */
+    private static double saettigung(int rgb) {
+        int r = rgb >> 16 & 0xFF;
+        int g = rgb >> 8 & 0xFF;
+        int b = rgb & 0xFF;
+        int hoch = Math.max(r, Math.max(g, b));
+        int tief = Math.min(r, Math.min(g, b));
+        return hoch == 0 ? 0 : (double) (hoch - tief) / hoch;
+    }
+
+    /** Der Farbton in Grad, 0 bis unter 360. */
+    private static double farbton(int rgb) {
+        int r = rgb >> 16 & 0xFF;
+        int g = rgb >> 8 & 0xFF;
+        int b = rgb & 0xFF;
+        int hoch = Math.max(r, Math.max(g, b));
+        double spanne = hoch - Math.min(r, Math.min(g, b));
+        if (spanne == 0) {
+            return 0;
+        }
+        double ton;
+        if (hoch == r) {
+            ton = (g - b) / spanne;
+        } else if (hoch == g) {
+            ton = 2 + (b - r) / spanne;
+        } else {
+            ton = 4 + (r - g) / spanne;
+        }
+        return (ton * 60 + 360) % 360;
     }
 }

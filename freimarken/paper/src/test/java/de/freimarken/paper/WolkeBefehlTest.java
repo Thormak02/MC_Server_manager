@@ -196,6 +196,7 @@ class WolkeBefehlTest {
         assertTrue(gereist != null,
                 "und er wird HINGEBRACHT: Ohne Reise stuende er weiter auf der"
                         + " Ankunftsplattform und wuesste nicht, wohin");
+        assertFalse(gereistBezahlt, "die erste Fahrt gehoert zum Kauf");
         assertEquals(2, gelesen().size(), gelesen().toString());
         assertTrue(gelesen().get(0).contains("gehoert jetzt dir"), gelesen().get(0));
         assertTrue(gelesen().get(1).contains("Truhe"), gelesen().get(1));
@@ -339,6 +340,7 @@ class WolkeBefehlTest {
                 "mitten auf die Wiese");
         assertEquals(buch.plan().feldMitte(insel.z()) + 0.5, gereist.getZ());
         assertEquals(Wolkenboden.BODEN + 1, gereist.getY(), "einen Block darueber");
+        assertTrue(gereistBezahlt, "/wolke heim kostet wie ein Heimatpunkt [07.12.2026]");
     }
 
     // --------------------------------------------------------------------- Mitbauer
@@ -810,9 +812,13 @@ class WolkeBefehlTest {
     }
 
     /** Die zweite Naht: Sie merkt sich, WOHIN gereist werden sollte. */
-    private void merkeReise(org.bukkit.entity.Player wer, Location ziel) {
+    private void merkeReise(org.bukkit.entity.Player wer, Location ziel, boolean bezahlt) {
         gereist = ziel;
+        gereistBezahlt = bezahlt;
     }
+
+    /** Ob die mitgeschriebene Reise etwas kostet - /wolke heim ja, nach dem Nehmen nein. */
+    private boolean gereistBezahlt;
 
     /** Die Naht: Sie merkt sich, WAS gesetzt werden sollte - und darf scheitern. */
     private boolean setzeAuf(Parzelle insel) {

@@ -50,7 +50,7 @@ class WettbewerbsbuchTest {
     private static Wettbewerbswerte werte(long startgeld, long zuschuss) {
         return new Wettbewerbswerte(true, LocalTime.of(18, 0), Duration.ofMinutes(60),
                 EnumSet.allOf(DayOfWeek.class), startgeld, zuschuss,
-                List.of(50, 30, 20), 1, Map.of("heart_of_the_sea", 100));
+                List.of(50, 30, 20), 1, Map.of("heart_of_the_sea", 100), 0);
     }
 
     /** Alles, was eine Tat braucht - damit jede Probe ihre eigene Welt hat. */

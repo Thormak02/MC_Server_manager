@@ -4,8 +4,8 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Welche Arten Kosmetik es im Muenzhaus gibt - fuenf fuer den Spieler, zwei fuer seine
- * Freistadt (Plan 15 Zeile 18a).
+ * Welche Arten Kosmetik es im Muenzhaus gibt - acht fuer den Spieler, zwei fuer seine
+ * Freistadt (Plan 15 Zeile 18a; die drei Spuren fuer Pfeil, Flug und Ritt seit 08.12.2026, E7).
  *
  * <p><b>Die Arten sind Mechanik und keine Einstellung.</b> Jede braucht eine Stelle, die
  * sie ZEIGT - der Titel das Namensbild, die Laufspur eine Wache, die Kartenfarbe die
@@ -44,7 +44,26 @@ public enum Kosmetikart {
     STADTBANNER("stadtbanner", Traeger.STADT),
 
     /** Die Farbe der Stadtflaeche auf der Karte. */
-    KARTENFARBE("kartenfarbe", Traeger.STADT);
+    KARTENFARBE("kartenfarbe", Traeger.STADT),
+
+    /**
+     * Partikel hinter einem abgeschossenen Pfeil, Bolzen oder Dreizack [08.12.2026, E7] -
+     * gezeigt von der Pfeilwache. Hinten angehaengt: Die Reihenfolge ist die der Tafel,
+     * und die bestehenden Arten behalten ihre Stelle.
+     */
+    PFEILSPUR("pfeilspur", Traeger.SPIELER),
+
+    /** Partikel hinter dem Spieler beim Gleiten mit Elytren - gezeigt vom Spurtakt. */
+    FLUGSPUR("flugspur", Traeger.SPIELER),
+
+    /** Partikel hinter dem Spieler, waehrend er reitet - gezeigt vom Spurtakt. */
+    REITSPUR("reitspur", Traeger.SPIELER),
+
+    /** Die Farbe der LEDER-Pferderuestung des eigenen Pferdes [C14]; ohne Leder ruht sie. */
+    PFERDEDECKE("pferdedecke", Traeger.SPIELER),
+
+    /** Die Farbe des Namens ueber dem eigenen Pferd [C14]. */
+    PFERDENAMENSFARBE("pferdename", Traeger.SPIELER);
 
     /**
      * Wem die Kosmetik gehoert.
@@ -80,6 +99,14 @@ public enum Kosmetikart {
     /** Wem Kosmetik dieser Art gehoert. */
     public Traeger traeger() {
         return traeger;
+    }
+
+    /**
+     * Ob diese Art eine Spur ist - Laufspur, Pfeilspur, Flugspur oder Reitspur. Alle vier
+     * beschreibt dasselbe Merkmal ({@code Kosmetikposten.Laufspur}: Partikel und Farbe).
+     */
+    public boolean istSpur() {
+        return this == LAUFSPUR || this == PFEILSPUR || this == FLUGSPUR || this == REITSPUR;
     }
 
     /**

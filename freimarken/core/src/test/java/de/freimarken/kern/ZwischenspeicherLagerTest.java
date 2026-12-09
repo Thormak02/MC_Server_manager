@@ -118,6 +118,11 @@ class ZwischenspeicherLagerTest {
         }
 
         @Override
+        public boolean umbenennen(long id, String alt, String neu) {
+            return echt.umbenennen(id, alt, neu);
+        }
+
+        @Override
         public void regelnSetzen(long id, String regeln) {
             echt.regelnSetzen(id, regeln);
         }

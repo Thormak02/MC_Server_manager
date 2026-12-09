@@ -622,6 +622,34 @@ class VerdienstwacheTest {
     }
 
     @Test
+    @DisplayName("J4 - Ein Haustier (zahm, benannt, angeleint) zahlt nichts; dasselbe Wesen ohne Merkmal zahlt")
+    void haustierZahltNicht() {
+        for (String merkmal : List.of("zahm", "name", "leine", "")) {
+            var buch = buch(Verdienstwerte.VORGABE_TAGESDECKEL);
+            var wache = wache(buch, berufe("jaeger"));
+            wache.beimToeten(new EntityDeathEvent(Wesenprobe.haustier(EntityType.ZOMBIE,
+                    anna.spieler(), CreatureSpawnEvent.SpawnReason.NATURAL, merkmal), null,
+                    new ArrayList<>()));
+            assertEquals(merkmal.isEmpty() ? 2000L : 0L, buch.rest(anna.kennung()),
+                    "Merkmal " + merkmal);
+            assertEquals(!merkmal.isEmpty(), Verdienstwache.istHaustier(Wesenprobe.haustier(
+                    EntityType.ZOMBIE, null, CreatureSpawnEvent.SpawnReason.NATURAL, merkmal)));
+        }
+    }
+
+    @Test
+    @DisplayName("J4 - Faehrte und Lohn fragen DIESELBE Stelle (zahltWesen)")
+    void faehrteUndLohnEineStelle() {
+        String plugin = Quellen.ohneKommentare(Quellen.text(Quellen.ordner()
+                .resolve("FreimarkenPlugin.java")));
+        String wache = Quellen.ohneKommentare(Quellen.text(Quellen.ordner()
+                .resolve("Verdienstwache.java")));
+        assertTrue(plugin.contains("Verdienstwache.zahltWesen(v, wesen)"), "Faehrte");
+        assertTrue(wache.contains("if (!zahltWesen(werte(), gefallen))"), "Lohn");
+        assertFalse(plugin.contains("zahltAusGrund"), "keine zweite Frage im Plugin");
+    }
+
+    @Test
     @DisplayName("Ohne Toeter zahlt niemand - Fall, Lava, Kaktus")
     void ohneToeterNichts() {
         // getKiller() ist null, wenn kein Spieler zugeschrieben wird. Das ist dieselbe

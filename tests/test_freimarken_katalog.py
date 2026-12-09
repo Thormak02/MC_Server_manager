@@ -16,6 +16,7 @@ ausgelieferten Datei, erreicht keinen Server.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -37,9 +38,21 @@ def felder() -> dict:
         return ya.felder_nach_pfad(offen.read())
 
 
+def _leer_in_der_vorlage() -> set[str]:
+    """Abschnitte, die in der Vorlage als ``name: {}`` stehen - sie haben kein Feld."""
+    text = VORLAGE.read_text(encoding="utf-8")
+    return set(re.findall(r"(?m)^([a-z0-9][a-z0-9-]*):[ \t]*\{\}[ \t]*$", text))
+
+
+def _leere_abschnitte() -> set[str]:
+    return set((fs.katalog().get("leere-abschnitte") or {}).keys())
+
+
 @pytest.fixture(scope="module")
 def abschnitte(felder: dict) -> set[str]:
-    return {eintrag["pfad"][0] for eintrag in felder.values()}
+    # Ein leerer Abschnitt hat kein Feld und fiele hier stumm heraus [07.12.2026, O1b].
+    return ({eintrag["pfad"][0] for eintrag in felder.values()}
+            | _leer_in_der_vorlage())
 
 
 def test_jeder_abschnitt_ist_verortet_oder_begruendet_ausgenommen(abschnitte):
@@ -113,12 +126,50 @@ def test_jedes_muster_trifft_mindestens_ein_feld(felder, abteilung):
     unbemerkt danebenliegt, weil ein Pfad umbenannt wurde.
     """
     leer = []
+    # Unter einem Abschnitt, der in der Vorlage leer steht, trifft ein Muster dort nie
+    # etwas - es wird an einem Beispiel geprueft (test_leerer_abschnitt_*).
+    beispiel = ya.felder_nach_pfad(BEISPIEL_LEERE_ABSCHNITTE)
+    ausgenommen = _leere_abschnitte() & _leer_in_der_vorlage()
+    # Felder, die nur die Bauseite setzt, stehen nicht in der Vorlage - ein Sperrmuster
+    # darf sie treffen (test_bauseite_* haelt die Gegenrichtung).
+    bauseite = set(_bauseite()) if abteilung == "gesperrt" else set()
     for muster in (fs.katalog().get(abteilung) or {}):
-        if not any(fs.passt_muster(str(muster), pfad) for pfad in felder):
+        pruefgrund = beispiel if str(muster).split(".")[0] in ausgenommen else felder
+        pruefgrund = set(pruefgrund) | bauseite
+        if not any(fs.passt_muster(str(muster), pfad) for pfad in pruefgrund):
             leer.append(str(muster))
     assert not leer, (
         "Diese Muster unter '" + abteilung + "' treffen kein einziges Feld der "
         "ausgelieferten config.yml: " + ", ".join(leer))
+
+
+def _bauseite() -> list[str]:
+    return [str(p) for p in (fs.katalog().get("bauseite") or [])]
+
+
+def test_bauseite_steht_nicht_in_der_vorlage_und_ist_gesperrt(felder):
+    """Ein Bauseiten-Feld steht NICHT in der ausgelieferten config.yml (sonst ist es kein
+    Bauseiten-Feld, und das Sperrmuster braucht die Ausnahme nicht) und ist von einem
+    Muster unter gesperrt gedeckt (sonst stellt es das Dashboard frei).
+    """
+    eintraege = _bauseite()
+    assert eintraege, "bauseite: fehlt oder ist leer"
+    assert len(eintraege) == len(set(eintraege)), eintraege
+    in_der_vorlage = sorted(b for b in eintraege
+                            if any(p == b or p.startswith(b + ".") or p.startswith(b + "[")
+                                   for p in felder))
+    assert not in_der_vorlage, ("Diese Bauseiten-Felder stehen in der ausgelieferten "
+                                "config.yml: " + ", ".join(in_der_vorlage))
+    ungesperrt = sorted(b for b in eintraege if fs.sperrgrund(b) is None)
+    assert not ungesperrt, "Bauseiten-Felder ohne Sperrmuster: " + ", ".join(ungesperrt)
+
+
+def test_bauseiten_muster_gilt_auch_fuer_listeneintraege():
+    """Der Installer schreibt Orte als Liste - jeder Eintrag ist gesperrt, der Nachbar frei."""
+    assert fs.sperrgrund("werbung.aushang.ort[0]")
+    assert fs.sperrgrund("jagd.startknopf[2]")
+    assert fs.sperrgrund("werbung.aushang.je-woche") is None
+    assert fs.sperrgrund("schmied.radius") is None
 
 
 def test_jeder_muenzhauspreis_steht_unter_bestandsschutz(felder):
@@ -140,7 +191,9 @@ def test_jeder_muenzhauspreis_steht_unter_bestandsschutz(felder):
 
 
 # Die Zeilen eines Kosmetikpostens, die kein Merkmal sind - alles andere beschreibt die Ware.
-KEIN_MERKMAL = ("art", "preis", "bedingungen", "nur-belohnung")
+# monate [08.12.2026, A1] regelt nur, WANN gekauft werden kann; wer den Posten hat, legt
+# ihn das ganze Jahr an - das wirkt also nicht rueckwirkend auf einen Kaeufer.
+KEIN_MERKMAL = ("art", "preis", "bedingungen", "nur-belohnung", "monate")
 
 
 def _postenzeilen(felder: dict) -> list[str]:
@@ -185,7 +238,7 @@ def test_jedes_kosmetikmerkmal_steht_unter_bestandsschutz(felder):
     """
     abbildung = fs.katalog().get("bestandsschutz") or {}
     merkmale = [pfad for pfad in _postenzeilen(felder)
-                if pfad.rsplit(".", 1)[1] not in KEIN_MERKMAL]
+                if pfad.rsplit(".", 1)[1].split("[")[0] not in KEIN_MERKMAL]
     assert merkmale, ("In der ausgelieferten config.yml steht kein Merkmal eines "
                       "Kosmetikpostens - dann prueft diese Probe nichts")
     ohne = []
@@ -254,3 +307,46 @@ def test_ausgenommene_abschnitte_haben_eine_begruendung():
 ])
 def test_musterabgleich(muster, pfad, erwartet):
     assert fs.passt_muster(muster, pfad) is erwartet
+
+
+# Ein Eintrag je leerem Abschnitt, so wie der Installer ihn auf dem Server schreibt.
+BEISPIEL_LEERE_ABSCHNITTE = """
+figuren:
+  werkzeugschmied:
+    welt: altfurt
+    ort: [96, -54, 23, 90]
+    beruf: toolsmith
+    typ: plains
+    name: "Werkzeugschmied Konrad"
+    menue: schmied-werkzeug
+    plausch: "Guten Tag|Schon wieder stumpf?"
+"""
+
+
+def test_leerer_abschnitt_steht_in_der_vorlage_wirklich_leer():
+    """Sonst nimmt die Ausnahme einen Abschnitt aus, der Felder HAT - und ein Sperrmuster,
+    das dort nichts trifft, bliebe stumm gruen."""
+    katalog = _leere_abschnitte()
+    vorlage = _leer_in_der_vorlage()
+    assert katalog, "leere-abschnitte ist leer - dann prueft diese Probe nichts"
+    assert katalog == vorlage, (
+        "leere-abschnitte im Katalog und die leeren Abschnitte (name: {}) der Vorlage "
+        "weichen ab: nur Katalog " + ", ".join(sorted(katalog - vorlage))
+        + "; nur Vorlage " + ", ".join(sorted(vorlage - katalog)))
+
+
+def test_leerer_abschnitt_beispiel_deckt_jeden_ab():
+    beispiel = {eintrag["pfad"][0] for eintrag
+                in ya.felder_nach_pfad(BEISPIEL_LEERE_ABSCHNITTE).values()}
+    assert _leere_abschnitte() <= beispiel
+
+
+def test_figuren_standort_gesperrt_namen_frei():
+    """Der Block figuren: Orte gesperrt, Namen, Berufe, Typen und Plausch frei."""
+    felder = ya.felder_nach_pfad(BEISPIEL_LEERE_ABSCHNITTE)
+    gesperrt = sorted(p for p in felder if fs.sperrgrund(p))
+    assert gesperrt == ["figuren.werkzeugschmied.ort[0]", "figuren.werkzeugschmied.ort[1]",
+                        "figuren.werkzeugschmied.ort[2]", "figuren.werkzeugschmied.ort[3]",
+                        "figuren.werkzeugschmied.welt"], gesperrt
+    for frei in ("name", "beruf", "typ", "plausch", "menue"):
+        assert fs.sperrgrund("figuren.werkzeugschmied." + frei) is None, frei

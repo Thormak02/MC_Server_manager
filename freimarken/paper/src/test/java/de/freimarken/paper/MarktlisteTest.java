@@ -35,7 +35,14 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Bundesmarkt aus der config.yml")
 class MarktlisteTest {
 
+    /**
+     * Mit Deckel 5.000 - seit dem 06.12.2026 ist ab Werk KEIN Deckel, und von 0 aus ist
+     * jede Zahl ein Sprung. Die Probe traegt ihre Bestaetigung darum selbst.
+     */
     private static final String VOLLSTAENDIG = """
+            wirtschaft:
+              sprung-bestaetigt:
+                markt-tagesdeckel: "0 -> 5000"
             bundesmarkt:
               tagesdeckel: 5000
             """;
@@ -78,19 +85,23 @@ class MarktlisteTest {
         //
         // Die BESTAETIGUNG gehoert dazu: 5.000 auf 0 ist mehr als Faktor 2, und das ist
         // ein Geldwert. Ohne sie bleibt es bei der Vorgabe - diese Probe zeigt beides.
+        // Seit dem 06.12.2026 ist die 0 die VORGABE - sie braucht also keine
+        // Bestaetigung mehr. Umgekehrt braucht jetzt ein DECKEL eine: von 0 aus ist jede
+        // Zahl ein Sprung ueber Faktor 2.
+        // Seit dem 08.12.2026 [Probeserver]: Von oder zu 0 ist KEIN Sprung - der Deckel
+        // wird an- oder abgeschaltet, und der alte Deckel einer Bestandsdatei sperrte sonst
+        // jedes Neuladen.
         var ohneBestaetigung = lies("""
                 bundesmarkt:
-                  tagesdeckel: 0
+                  tagesdeckel: 5000
                 """);
         assertEquals(5_000L, ohneBestaetigung.werte().tagesdeckel(),
-                "ohne Sprungbestaetigung bleibt es bei der Vorgabe");
-        assertTrue(klagtUeber(ohneBestaetigung, Marktwerte.PFAD_TAGESDECKEL),
+                "von 0 aus braucht ein Deckel keine Sprungbestaetigung");
+        assertFalse(klagtUeber(ohneBestaetigung, Marktwerte.PFAD_TAGESDECKEL),
                 ohneBestaetigung.klagen().toString());
+        assertEquals(5_000L, lies(VOLLSTAENDIG).werte().tagesdeckel());
 
         var mitBestaetigung = lies("""
-                wirtschaft:
-                  sprung-bestaetigt:
-                    markt-tagesdeckel: "5000 -> 0"
                 bundesmarkt:
                   tagesdeckel: 0
                 """);
@@ -108,12 +119,12 @@ class MarktlisteTest {
         var ergebnis = lies("""
                 wirtschaft:
                   sprung-bestaetigt:
-                    markt-tagesdeckel: "5000 -> -100"
+                    markt-tagesdeckel: "0 -> -100"
                 bundesmarkt:
                   tagesdeckel: -100
                 """);
 
-        assertEquals(5_000L, ergebnis.werte().tagesdeckel());
+        assertEquals(Marktwerte.VORGABE_TAGESDECKEL, ergebnis.werte().tagesdeckel());
         assertTrue(klagtUeber(ergebnis, Marktwerte.PFAD_TAGESDECKEL),
                 ergebnis.klagen().toString());
     }
@@ -129,7 +140,7 @@ class MarktlisteTest {
                   irgendwas: 1
                 """);
 
-        assertEquals(5_000L, ergebnis.werte().tagesdeckel());
+        assertEquals(Marktwerte.VORGABE_TAGESDECKEL, ergebnis.werte().tagesdeckel());
         assertEquals(java.util.List.of(), ergebnis.klagen(),
                 ergebnis.klagen().toString());
         assertTrue(berichtetUeber(ergebnis, Marktwerte.PFAD_TAGESDECKEL),
@@ -163,7 +174,7 @@ class MarktlisteTest {
                     ergebnis.werte().tagesdeckel(),
                     "die ausgelieferte Zahl und die Vorgabe des Programms sind dieselbe"
                             + " - zwei verschiedene waeren zwei Wahrheiten");
-            assertTrue(ergebnis.werte().gedeckelt());
+            assertFalse(ergebnis.werte().gedeckelt(), "ab Werk kein Deckel [06.12.2026]");
         } catch (IOException fehler) {
             throw new AssertionError(fehler);
         }
@@ -180,9 +191,7 @@ class MarktlisteTest {
         //
         // Eine KLAGE und kein Bericht: Die Folge ist dieselbe wie bei einer verworfenen
         // Zahl - der Server tut etwas anderes, als in der Datei steht.
-        var ergebnis = lies("""
-                bundesmarkt:
-                  tagesdeckel: 5000
+        var ergebnis = lies(VOLLSTAENDIG + """
                   ankauf:
                     stone: 20
                 """);

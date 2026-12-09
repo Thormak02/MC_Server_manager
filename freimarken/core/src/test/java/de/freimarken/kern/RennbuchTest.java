@@ -297,6 +297,66 @@ class RennbuchTest {
         }
 
         @Test
+        @DisplayName("B20 - ein Wertungslauf bucht sein Startgeld genau einmal, unter eigenem Grund")
+        void startgeldEinmal() {
+            kasse.gutschreiben(ANNA, 250L, Buchungsgrund.BETREIBER_GUTSCHRIFT);
+            Rennbuch buch = buch(new Speicherzug(), WERTE.mitStartgeld(100L,
+                    Map.of("turm", 40L)), MITTAGS, UTC);
+
+            assertEquals(100L, buch.startgeld(regatta()));
+            assertEquals(40L, buch.startgeld(turm()), "je Strecke ueberschrieben");
+            assertEquals(Rennbuch.Zahlung.BEZAHLT, buch.zahleStartgeld(ANNA, regatta()));
+            assertEquals(150L, kasse.guthaben(ANNA));
+            assertEquals(-100L, kasse.summeSeit(ANNA, Instant.EPOCH,
+                    Buchungsgrund.RENNEN_WERTUNG));
+            assertEquals(0L, kasse.summeSeit(ANNA, Instant.EPOCH, Buchungsgrund.RENNEN_START),
+                    "nicht der Topf-Grund des Bootsrennens");
+            assertEquals(Rennbuch.Zahlung.BEZAHLT, buch.zahleStartgeld(ANNA, turm()));
+            assertEquals(110L, kasse.guthaben(ANNA));
+        }
+
+        @Test
+        @DisplayName("B21 - zu wenig Mark: Absage ohne Buchung; Startgeld 0: gratis ohne Buchung")
+        void startgeldAbsageUndGratis() {
+            kasse.gutschreiben(ANNA, 99L, Buchungsgrund.BETREIBER_GUTSCHRIFT);
+            Rennbuch buch = buch(new Speicherzug(), WERTE.mitStartgeld(100L,
+                    Map.of("turm", 0L)), MITTAGS, UTC);
+
+            assertEquals(Rennbuch.Zahlung.ZU_WENIG, buch.zahleStartgeld(ANNA, regatta()));
+            assertEquals(99L, kasse.guthaben(ANNA));
+            assertEquals(0L, kasse.summeSeit(ANNA, Instant.EPOCH,
+                    Buchungsgrund.RENNEN_WERTUNG), "keine Buchung");
+            assertEquals(Rennbuch.Zahlung.GRATIS, buch.zahleStartgeld(ANNA, turm()));
+            assertEquals(99L, kasse.guthaben(ANNA));
+        }
+
+        @Test
+        @DisplayName("B22 - die Erstattung gibt genau den Betrag zurueck, unter eigenem Grund")
+        void startgeldErstattet() {
+            kasse.gutschreiben(ANNA, 100L, Buchungsgrund.BETREIBER_GUTSCHRIFT);
+            Rennbuch buch = buch(new Speicherzug(), WERTE.mitStartgeld(100L, Map.of()),
+                    MITTAGS, UTC);
+            assertEquals(Rennbuch.Zahlung.BEZAHLT, buch.zahleStartgeld(ANNA, regatta()));
+
+            assertTrue(buch.erstatteStartgeld(ANNA, 100L));
+
+            assertEquals(100L, kasse.guthaben(ANNA));
+            assertEquals(100L, kasse.summeSeit(ANNA, Instant.EPOCH,
+                    Buchungsgrund.RENNEN_WERTUNG_ERSTATTET));
+        }
+
+        @Test
+        @DisplayName("B23 - ein Startgeld ausserhalb 0 bis Hoechstbetrag wird abgewiesen")
+        void startgeldGrenzen() {
+            assertThrows(IllegalArgumentException.class, () -> WERTE.mitStartgeld(-1L,
+                    Map.of()));
+            assertThrows(IllegalArgumentException.class, () -> WERTE.mitStartgeld(0L,
+                    Map.of("turm", Rennwerte.HOECHSTER_BETRAG + 1L)));
+            assertEquals(0L, WERTE.startgeld(), "ohne Angabe gratis");
+            assertEquals(Rennwerte.VORGABE_STARTGELD, Rennwerte.VORGABE.startgeld());
+        }
+
+        @Test
         @DisplayName("B3 - im Zug zuerst Zeit und Marke, dann das Geld")
         void reihenfolgeImZug() {
             Zugattrappe zug = new Zugattrappe(new Speicherzug());
@@ -413,7 +473,7 @@ class RennbuchTest {
         /** Samstags 18:00 UTC, Anmeldung 30 Minuten vorher, eigene Zahlen. */
         private final Rennplan plan = new Rennplan(true, "regatta",
                 Set.of(DayOfWeek.SATURDAY), LocalTime.of(18, 0), 30, 100L, 50L,
-                List.of(60, 40), 2, 5, 10);
+                List.of(60, 40), 2, 5, 10, 0);
 
         private final Instant anmeldung = Instant.parse("2026-12-05T17:40:00Z");
 
@@ -442,7 +502,7 @@ class RennbuchTest {
         @DisplayName("P1 - ein Startsignal um 00:10 oeffnet die Anmeldung am Vortag")
         void ueberMitternacht() {
             Rennplan frueh = new Rennplan(true, "regatta", Set.of(DayOfWeek.SUNDAY),
-                    LocalTime.of(0, 10), 30, 0L, 0L, List.of(100), 1, 5, 10);
+                    LocalTime.of(0, 10), 30, 0L, 0L, List.of(100), 1, 5, 10, 0);
             Instant samstagnacht = Instant.parse("2026-12-05T23:45:00Z");
 
             Rennplan.Regatta regatta = frueh.aktuell(samstagnacht, UTC).orElseThrow();

@@ -28,7 +28,8 @@ public record Freistadtwerte(long gruendungspreis, int hoechstzahl,
                              Set<Tat> buergerrechte, boolean auflageTeleporter,
                              boolean auflageLadenrecht, Verfallswerte verfall,
                              int erstattungProzent, long ladengebuehrAnlage,
-                             long ladengebuehrTag, long stadtrechtPreis) {
+                             long ladengebuehrTag, long stadtrechtPreis,
+                             Ausbauwerte ausbau) {
 
     public static final String PFAD_GRUENDUNGSPREIS = "freistaedte.gruendungspreis";
 
@@ -268,9 +269,12 @@ public record Freistadtwerte(long gruendungspreis, int hoechstzahl,
             VORGABE_VERKAUFSGEBUEHR, VORGABE_BUERGERRECHTE, VORGABE_AUFLAGE,
             VORGABE_AUFLAGE, Verfallswerte.VORGABE, VORGABE_ERSTATTUNG,
             VORGABE_LADENGEBUEHR_ANLAGE, VORGABE_LADENGEBUEHR_TAG,
-            VORGABE_STADTRECHT_PREIS);
+            VORGABE_STADTRECHT_PREIS, Ausbauwerte.VORGABE);
 
     public Freistadtwerte {
+        if (ausbau == null) {
+            ausbau = Ausbauwerte.VORGABE;
+        }
         if (gruendungspreis < 0L || gruendungspreis > HOECHSTER_BETRAG) {
             throw new IllegalArgumentException("Der Gruendungspreis ist "
                     + gruendungspreis + " und liegt nicht zwischen 0 und "
@@ -337,7 +341,7 @@ public record Freistadtwerte(long gruendungspreis, int hoechstzahl,
         return new Freistadtwerte(anderer, hoechstzahl, hoechstzellen,
                 verkaufsgebuehrProzent, buergerrechte, auflageTeleporter,
                 auflageLadenrecht, verfall, erstattungProzent,
-                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis);
+                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis, ausbau);
     }
 
     /** Dieselben Werte mit anderer Hoechstzahl. */
@@ -345,7 +349,7 @@ public record Freistadtwerte(long gruendungspreis, int hoechstzahl,
         return new Freistadtwerte(gruendungspreis, andere, hoechstzellen,
                 verkaufsgebuehrProzent, buergerrechte, auflageTeleporter,
                 auflageLadenrecht, verfall, erstattungProzent,
-                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis);
+                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis, ausbau);
     }
 
     /** Dieselben Werte mit anderer Zellengrenze. */
@@ -353,14 +357,14 @@ public record Freistadtwerte(long gruendungspreis, int hoechstzahl,
         return new Freistadtwerte(gruendungspreis, hoechstzahl, andere,
                 verkaufsgebuehrProzent, buergerrechte, auflageTeleporter,
                 auflageLadenrecht, verfall, erstattungProzent,
-                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis);
+                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis, ausbau);
     }
 
     /** Dieselben Werte mit anderer Verkaufsgebuehr. */
     public Freistadtwerte mitVerkaufsgebuehr(int andere) {
         return new Freistadtwerte(gruendungspreis, hoechstzahl, hoechstzellen, andere,
                 buergerrechte, auflageTeleporter, auflageLadenrecht, verfall, erstattungProzent,
-                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis);
+                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis, ausbau);
     }
 
     /** Dieselben Werte mit anderen Vorgabe-Buergerrechten. */
@@ -368,7 +372,7 @@ public record Freistadtwerte(long gruendungspreis, int hoechstzahl,
         return new Freistadtwerte(gruendungspreis, hoechstzahl, hoechstzellen,
                 verkaufsgebuehrProzent, andere, auflageTeleporter, auflageLadenrecht,
                 verfall, erstattungProzent,
-                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis);
+                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis, ausbau);
     }
 
     /** Dieselben Werte mit anderem Teleporter-Gatter. */
@@ -376,7 +380,7 @@ public record Freistadtwerte(long gruendungspreis, int hoechstzahl,
         return new Freistadtwerte(gruendungspreis, hoechstzahl, hoechstzellen,
                 verkaufsgebuehrProzent, buergerrechte, andere, auflageLadenrecht,
                 verfall, erstattungProzent,
-                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis);
+                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis, ausbau);
     }
 
     /** Dieselben Werte mit anderem Erstattungsanteil. */
@@ -384,14 +388,14 @@ public record Freistadtwerte(long gruendungspreis, int hoechstzahl,
         return new Freistadtwerte(gruendungspreis, hoechstzahl, hoechstzellen,
                 verkaufsgebuehrProzent, buergerrechte, auflageTeleporter,
                 auflageLadenrecht, verfall, andere, ladengebuehrAnlage,
-                ladengebuehrTag, stadtrechtPreis);
+                ladengebuehrTag, stadtrechtPreis, ausbau);
     }
 
     /** Dieselben Werte mit anderen Ladengebuehren - beide zusammen, weil sie es sind. */
     public Freistadtwerte mitLadengebuehren(long anlage, long tag) {
         return new Freistadtwerte(gruendungspreis, hoechstzahl, hoechstzellen,
                 verkaufsgebuehrProzent, buergerrechte, auflageTeleporter,
-                auflageLadenrecht, verfall, erstattungProzent, anlage, tag, stadtrechtPreis);
+                auflageLadenrecht, verfall, erstattungProzent, anlage, tag, stadtrechtPreis, ausbau);
     }
 
     /** Dieselben Werte mit anderen Verfallsfristen. */
@@ -399,7 +403,7 @@ public record Freistadtwerte(long gruendungspreis, int hoechstzahl,
         return new Freistadtwerte(gruendungspreis, hoechstzahl, hoechstzellen,
                 verkaufsgebuehrProzent, buergerrechte, auflageTeleporter,
                 auflageLadenrecht, andere, erstattungProzent,
-                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis);
+                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis, ausbau);
     }
 
     /** Dieselben Werte mit anderem Ladenrecht-Gatter. */
@@ -407,7 +411,7 @@ public record Freistadtwerte(long gruendungspreis, int hoechstzahl,
         return new Freistadtwerte(gruendungspreis, hoechstzahl, hoechstzellen,
                 verkaufsgebuehrProzent, buergerrechte, auflageTeleporter, andere,
                 verfall, erstattungProzent,
-                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis);
+                ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis, ausbau);
     }
 
     /**
@@ -420,6 +424,31 @@ public record Freistadtwerte(long gruendungspreis, int hoechstzahl,
         return new Freistadtwerte(gruendungspreis, hoechstzahl, hoechstzellen,
                 verkaufsgebuehrProzent, buergerrechte, auflageTeleporter,
                 auflageLadenrecht, verfall, erstattungProzent, ladengebuehrAnlage,
-                ladengebuehrTag, andere);
+                ladengebuehrTag, andere, ausbau);
+    }
+
+    /** Dieselben Werte mit anderen Ausbaustufen [07.12.2026, C1]. */
+    public Freistadtwerte mitAusbau(Ausbauwerte andere) {
+        return new Freistadtwerte(gruendungspreis, hoechstzahl, hoechstzellen,
+                verkaufsgebuehrProzent, buergerrechte, auflageTeleporter,
+                auflageLadenrecht, verfall, erstattungProzent, ladengebuehrAnlage,
+                ladengebuehrTag, stadtrechtPreis, andere);
+    }
+
+    /**
+     * Die Fassung OHNE Ausbaustufen - sie bekommt die Vorgabe. Damit die vorhandenen
+     * Aufrufe (Proben, Leser) nicht alle ein dreizehntes Argument mitschleppen; wer die
+     * Stufen liest, nimmt {@link #mitAusbau}.
+     */
+    public Freistadtwerte(long gruendungspreis, int hoechstzahl, int hoechstzellen,
+                          int verkaufsgebuehrProzent, Set<Tat> buergerrechte,
+                          boolean auflageTeleporter, boolean auflageLadenrecht,
+                          Verfallswerte verfall, int erstattungProzent,
+                          long ladengebuehrAnlage, long ladengebuehrTag,
+                          long stadtrechtPreis) {
+        this(gruendungspreis, hoechstzahl, hoechstzellen, verkaufsgebuehrProzent,
+                buergerrechte, auflageTeleporter, auflageLadenrecht, verfall,
+                erstattungProzent, ladengebuehrAnlage, ladengebuehrTag, stadtrechtPreis,
+                Ausbauwerte.VORGABE);
     }
 }

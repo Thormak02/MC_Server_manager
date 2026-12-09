@@ -35,7 +35,7 @@ public record Handelswerte(boolean an, int gebuehrProzent, long reichweite,
     /** So viele Faecher hat das Fenster dafuer. */
     public static final int HOECHSTENS_TASTEN = 8;
 
-    public static final Handelswerte VORGABE = new Handelswerte(true, 3, UEBERALL, 3L, 60L,
+    public static final Handelswerte VORGABE = new Handelswerte(true, 5, UEBERALL, 3L, 60L,
             List.of(1L, 10L, 100L, 1_000L, 10_000L, 100_000L));
 
     public Handelswerte {

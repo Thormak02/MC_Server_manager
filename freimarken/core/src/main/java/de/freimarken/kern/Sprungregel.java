@@ -50,6 +50,17 @@ public final class Sprungregel {
     }
 
     /**
+     * Dasselbe fuer einen DECKEL, bei dem 0 "kein Deckel" heisst [08.12.2026, Probeserver]:
+     * Ein Wechsel von oder zu 0 schaltet den Deckel an oder aus - das ist eine Entscheidung
+     * und kein Vertipper um eine Groessenordnung, er braucht keine zweite Bestaetigung.
+     * Sonst sperrte die neue Vorgabe 0 jede Bestandsdatei mit einem alten Deckel, und ein
+     * Neuladen uebernaehme nichts. Zwischen zwei echten Deckeln gilt {@link #grosserSprung}.
+     */
+    public static boolean grosserDeckelsprung(long alt, long neu) {
+        return alt != 0 && neu != 0 && grosserSprung(alt, neu);
+    }
+
+    /**
      * Der Text, mit dem ein solcher Sprung bestaetigt wird, etwa {@code "25000 -> 100000"}.
      *
      * <p>Der alte Wert steht mit drin, damit die Bestaetigung nicht fuer jede kuenftige

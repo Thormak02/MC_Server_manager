@@ -51,6 +51,14 @@ final class Ladentext {
      */
     static List<Component> listeZeilen(Sprache sprache, Ladenverzeichnis verzeichnis,
                                        Component standzeile) {
+        return listeZeilen(sprache, verzeichnis, standzeile,
+                de.freimarken.kern.Mietwerte.VORGABE);
+    }
+
+    /** Wie oben, Eckstaende mit ihrer Tagesmiete [07.12.2026, C4]. */
+    static List<Component> listeZeilen(Sprache sprache, Ladenverzeichnis verzeichnis,
+                                       Component standzeile,
+                                       de.freimarken.kern.Mietwerte miete) {
         if (standzeile == null) {
             throw new IllegalArgumentException("Ohne Standzeile ist die Liste nicht"
                     + " vollstaendig - wer keinen Laden hat, bekommt den Hinweis");
@@ -66,6 +74,13 @@ final class Ladentext {
             return List.copyOf(zeilen);
         }
         for (Ladeneinheit einheit : verzeichnis.alle()) {
+            if (miete.eckstand(einheit.name())) {
+                zeilen.add(sprache.eineZeile(LadenSatz.ZEILE_ECK, Einsatz
+                        .von("name", einheit.name())
+                        .mit("ort", einheit.truheAlsText())
+                        .mit("miete", sprache.betrag(miete.eckMiete()))));
+                continue;
+            }
             zeilen.add(sprache.eineZeile(LadenSatz.ZEILE, Einsatz
                     .von("name", einheit.name())
                     .mit("ort", einheit.truheAlsText())));

@@ -285,6 +285,28 @@ public final class SpeicherLager implements BesitzLager {
     }
 
     @Override
+    public synchronized boolean umbenennen(long id, String alt, String neu) {
+        String schluessel = orteNachId.get(id);
+        if (schluessel == null) {
+            return false;
+        }
+        Parzelle vorher = nachOrt.get(schluessel);
+        if ((vorher.art() != Art.FREISTADT && vorher.art() != Art.WERDER)
+                || !java.util.Objects.equals(vorher.name(), alt)) {
+            return false;
+        }
+        // Der eindeutige Schluessel (welt, name) - wie die Datenbank ihn fuehrt.
+        for (Parzelle andere : nachOrt.values()) {
+            if (andere.id() != id && andere.welt().equals(vorher.welt())
+                    && neu.equals(andere.name())) {
+                throw new Namenskonflikt(neu, null);
+            }
+        }
+        nachOrt.put(schluessel, vorher.mitName(neu));
+        return true;
+    }
+
+    @Override
     public synchronized void besuchSetzen(long id, java.time.LocalDate tag) {
         String schluessel = orteNachId.get(id);
         if (schluessel == null) {

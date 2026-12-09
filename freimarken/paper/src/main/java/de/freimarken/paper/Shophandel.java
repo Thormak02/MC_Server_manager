@@ -10,6 +10,7 @@ import de.freimarken.kern.Handelskasse.Weg;
 import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Kistenshop;
 import de.freimarken.kern.Shopregel;
+import de.freimarken.kern.Steuersperre;
 import de.freimarken.kern.Wirtschaftsstand;
 import java.time.Clock;
 import java.util.List;
@@ -133,6 +134,11 @@ final class Shophandel {
          * Buergeramt.
          */
         NICHT_ANGEMELDET,
+        /**
+         * Steuerschuld sperrt den KAUF am Bundshop [08.12.2026, F3]. Der Verkauf an den
+         * Bund bleibt offen - er bringt Geld, mit dem die Schuld zu tilgen ist.
+         */
+        STEUERSCHULD,
         // DREI WEITERE BESCHEIDE STANDEN HIER einen halben Tag lang:
         // BUND_KAUFT_NICHT, BUND_ZWEI_RICHTUNGEN und BUND_UNEBEN. Sie gehoerten zur
         // Tafel bundesmarkt.ankauf, und die ist am 10.11.2026 gefallen - der Preis steht
@@ -286,6 +292,14 @@ final class Shophandel {
     private final Clock uhr;
     private final Logger protokoll;
 
+    /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt [08.12.2026, F3]. */
+    private volatile Steuersperre steuersperre = Steuersperre.NIE;
+
+    /** Die echte Sperre hereingeben - einmal beim Start. */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
+
     /** @param aussicht wie ein ungewisser Handel zu Ende geht - fuer das Protokoll */
     Shophandel(Shopbuch buch, Warenhand waren, Kasse kasse, Handelskasse geld,
             Supplier<String> aussicht, Wirtschaftsstand wirtschaft, Anmeldung anmeldung, Clock uhr,
@@ -366,6 +380,11 @@ final class Shophandel {
             return absage(Bescheid.NICHT_ANGEMELDET, art, shop);
         }
         try {
+            if (shop.demBund() && art == Handelsart.KUNDE_KAUFT
+                    && !Bundankauf.istAnkaufstand(shop, art)
+                    && steuersperre.bundkaufGesperrt(kunde)) {
+                return absage(Bescheid.STEUERSCHULD, art, shop);
+            }
             return pruefeUndHandle(kunde, shop, art, ganzerStapel);
         } catch (RuntimeException fehler) {
             // Was hier ankommt, kam aus Bukkit oder aus der Kasse und ist VOR der ersten

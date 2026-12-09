@@ -3,6 +3,9 @@
   "tabellen": {
     "anmeldungen": ["angenommen_am", "spieler"],
     "berufe": ["beruf", "geaendert_am", "spieler", "zustand"],
+    "berufsstufen": ["beruf", "spieler", "stufe"],
+    "bundesprojekt_spenden": ["projekt_id", "spieler", "summe", "zuletzt_am"],
+    "bundesprojekte": ["beendet_am", "beschreibung", "eroeffnet_am", "erreicht_am", "erstattet", "id", "name", "schluessel", "stand", "ziel", "zustand"],
     "chronik": ["am", "art", "name", "nummer", "spieler", "verborgen", "wert"],
     "goldkassen": ["goldmark", "spieler"],
     "grundstuecke": ["angebotspreis", "bis_x", "bis_z", "eigentuemer", "erworben_am", "id", "stadt_id", "von_x", "von_z", "welt"],
@@ -21,6 +24,7 @@
     "termin_preise": ["mark", "spieler", "termin"],
     "termine": ["abgesagt_am", "beginn", "beschreibung", "ende", "nummer", "schluessel", "titel", "verborgen"],
     "verknuepfcodes": ["code_hash", "gilt_bis", "spieler"],
+    "wappen": ["bild", "geaendert", "traeger"],
     "wirtschaft_gruppe": ["bis", "gruppe", "netto"],
     "wirtschaft_preis": ["hundertstel", "tag", "ware"],
     "wirtschaft_woche": ["aktive", "bis", "geldmenge", "von"],

@@ -191,6 +191,10 @@ enum MietSatz implements Satz {
     /** Der eigene Laden in der Liste - die letzte Zeile von {@code /laden}. */
     STAND("laden.stand.eigener", Art.SATZ, "laden", "bis", "resttage", "miete"),
 
+    /** Der eigene Laden MIT Namen [08.12.2026, J7-Rest] - sonst wie {@link #STAND}. */
+    STAND_BENANNT("laden.stand.benannt", Art.SATZ, "laden", "name", "bis", "resttage",
+            "miete"),
+
     /**
      * Noch kein Laden - die letzte Zeile von {@code /laden} fuer alle anderen.
      *

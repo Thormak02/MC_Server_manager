@@ -87,7 +87,9 @@ class Leihgaben implements Listener {
 
     /** Was verliehen wird. */
     enum Stueck {
-        ELYTRA, BOGEN, PFEIL
+        ELYTRA, BOGEN, PFEIL,
+        /** Das Geruest des Baumeisters [J4g] - ein Stapel, kein Einzelstueck. */
+        GERUEST
     }
 
     private final Sprache sprache;
@@ -156,21 +158,37 @@ class Leihgaben implements Listener {
 
     /** Ein neues, markiertes Stueck - unzerbrechlich, mit dem Namen aus der Sprachdatei. */
     ItemStack neu(Stueck was) {
-        ItemStack stueck = ItemStack.of(switch (was) {
-            case ELYTRA -> Material.ELYTRA;
-            case BOGEN -> Material.BOW;
-            case PFEIL -> Material.ARROW;
-        });
         RennSatz name = switch (was) {
             case ELYTRA -> RennSatz.LEIHGABE_ELYTRA;
             case BOGEN -> RennSatz.LEIHGABE_BOGEN;
             case PFEIL -> RennSatz.LEIHGABE_PFEIL;
+            case GERUEST -> null;
         };
-        String text = sprache.wort(name, Einsatz.keine());
+        return neu(was, 1, name == null ? "" : sprache.wort(name, Einsatz.keine()));
+    }
+
+    /** Das Material eines Stuecks. */
+    static Material material(Stueck was) {
+        return switch (was) {
+            case ELYTRA -> Material.ELYTRA;
+            case BOGEN -> Material.BOW;
+            case PFEIL -> Material.ARROW;
+            case GERUEST -> Material.SCAFFOLDING;
+        };
+    }
+
+    /**
+     * Ein neuer, markierter Stapel - {@code menge} Stueck, {@code text} als Name (leer =
+     * der Name des Spiels). Das Geruest [J4g] traegt den Namen seiner Faehigkeit.
+     */
+    ItemStack neu(Stueck was, int menge, String text) {
+        ItemStack stueck = ItemStack.of(material(was), Math.max(1, menge));
         stueck.editMeta(meta -> {
             meta.getPersistentDataContainer().set(MARKE, PersistentDataType.BYTE, (byte) 1);
             meta.setUnbreakable(true);
-            meta.displayName(Component.text(text));
+            if (text != null && !text.isBlank()) {
+                meta.displayName(Component.text(text));
+            }
             if (was == Stueck.BOGEN) {
                 meta.addEnchant(Enchantment.INFINITY, 1, true);
             }
@@ -214,16 +232,62 @@ class Leihgaben implements Listener {
             wer.getPersistentDataContainer().set(OHNE_ELYTRA, PersistentDataType.BYTE,
                     (byte) 1);
         }
-        int entfernt = raeume(wer.getInventory());
-        if (istLeihgabe(wer.getItemOnCursor())) {
+        return nimmZurueck(wer, Leihgaben::istLeihgabe);
+    }
+
+    /**
+     * Nimmt nur die Leihgaben EINER Art zurueck [J4g] - das Ende des Geruests laesst eine
+     * Leihgabe der Rennleitung liegen (und umgekehrt nimmt {@link #nimmZurueck(Player)}
+     * alles). Dieselben Orte: Rucksack, Mauszeiger, kleines Handwerksfeld.
+     */
+    int nimmZurueck(Player wer, Stueck was) {
+        Material m = material(was);
+        return nimmZurueck(wer, x -> istLeihgabe(x) && x.getType() == m);
+    }
+
+    private static int nimmZurueck(Player wer, Predicate<ItemStack> weg) {
+        int entfernt = raeume(wer.getInventory(), weg);
+        if (weg.test(wer.getItemOnCursor())) {
             wer.setItemOnCursor(null);
             entfernt++;
         }
         Inventory oben = wer.getOpenInventory().getTopInventory();
         if (oben instanceof CraftingInventory) {
-            entfernt += raeume(oben);
+            entfernt += raeume(oben, weg);
         }
         return entfernt;
+    }
+
+    /**
+     * Ein Stueck zurueck in den Leihstapel [J4g, Geruest] - auf einen markierten Stapel
+     * derselben Art, sonst als neuer Stapel. Kein Platz: nichts (es faellt NIE in die Welt).
+     */
+    void gibZurueck(Player wer, Stueck was, String text) {
+        PlayerInventory rucksack = wer.getInventory();
+        Material m = material(was);
+        for (int platz = 0; platz < rucksack.getSize(); platz++) {
+            ItemStack x = rucksack.getItem(platz);
+            if (x != null && x.getType() == m && istLeihgabe(x)
+                    && x.getAmount() < x.getMaxStackSize()) {
+                x.setAmount(x.getAmount() + 1);
+                rucksack.setItem(platz, x);
+                return;
+            }
+        }
+        int frei = rucksack.firstEmpty();
+        if (frei >= 0) {
+            rucksack.setItem(frei, neu(was, 1, text));
+        }
+    }
+
+    /** Der erste freie Platz der Schnellleiste (0 bis 8) - oder -1. Pruefbar. */
+    static <T> int freierPlatzInLeiste(T[] inhalt, Predicate<T> leer) {
+        for (int platz = 0; platz < Math.min(9, inhalt.length); platz++) {
+            if (inhalt[platz] == null || leer.test(inhalt[platz])) {
+                return platz;
+            }
+        }
+        return -1;
     }
 
     /**
@@ -250,8 +314,8 @@ class Leihgaben implements Listener {
         wer.setFallDistance(0f);
     }
 
-    private static int raeume(Inventory inhalt) {
-        List<Integer> stellen = markierteStellen(inhalt.getContents(), Leihgaben::istLeihgabe);
+    private static int raeume(Inventory inhalt, Predicate<ItemStack> weg) {
+        List<Integer> stellen = markierteStellen(inhalt.getContents(), weg);
         for (int stelle : stellen) {
             inhalt.setItem(stelle, null);
         }

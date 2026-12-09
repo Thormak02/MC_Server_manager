@@ -56,7 +56,7 @@ class TerminwacheTest {
         return Wirtschaftswerte.VORGABE.mitKalender(new Terminwerte(List.of(60, 10, 0), 60, 50,
                 10, 0L)).mitWettbewerb(new Wettbewerbswerte(an, LocalTime.of(18, 0),
                 Duration.ofMinutes(60), EnumSet.allOf(DayOfWeek.class), 0L, 0L, List.of(100), 1,
-                Map.of()));
+                Map.of(), 0));
     }
 
     private Terminwache wache(Sprache sprache) {

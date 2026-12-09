@@ -33,7 +33,8 @@ PROPERTIES = PAKET.parent / "data" / "freimarken" / "datenbank.properties"
 # Diese Tabellen baut das Plugin in diesem Bauabschnitt erst; fehlen sie, wird übersprungen.
 NEU_IM_PLUGIN = {"spielernamen", "verknuepfcodes", "termine", "termin_preise",
                  "termin_anmeldungen", "chronik", "wirtschaft_woche", "wirtschaft_gruppe",
-                 "wirtschaft_preis", "rennen_bestzeit", "rennen_wochenzeit"}
+                 "wirtschaft_preis", "rennen_bestzeit", "rennen_wochenzeit",
+                 "bundesprojekte", "bundesprojekt_spenden", "wappen"}
 
 # Beispielwerte je Platzhaltername. Ein Name, der hier fehlt, macht die Probe ROT - so
 # fällt ein neuer Satz mit neuem Platzhalter nicht still heraus.
@@ -51,6 +52,8 @@ BEISPIEL = {
     "grenze": 5,
     "strecke": "regatta",
     "woche": date(2025, 12, 29),
+    "projekt": 1,
+    "hoechst": 65536,
 }
 
 # Ein Zugang, der nirgends hinführt: Fragt jemand hier das eigene Schema, scheitert es laut.
@@ -99,7 +102,7 @@ def test_es_gibt_lesesaetze_zu_pruefen():
     # Ohne Sätze liefe die Probe unten null Mal und meldete trotzdem grün. Gegen die NAMEN
     # und nicht nur gegen eine Zahl: Ein umbenannter Satz fiele sonst unbemerkt heraus.
     assert set(SAETZE) == ERWARTETE_SQL
-    assert len(SAETZE) == 40
+    assert len(SAETZE) == 46
 
 
 def test_leseliste_steht_im_probenschema(probenschema):

@@ -175,6 +175,56 @@ class MietlaufTest {
     }
 
     @Test
+    @DisplayName("Steuerschuld: nicht abgebucht, Ausfall gezaehlt (eigener Ausgang), Raeumung nach der Frist; ohne Sperre bezahlt [F4]")
+    void steuerschuldIstEinAusfall() {
+        ablage.schreibe(vertrag(ANNA, "halle-1", 500L, 5_000L));
+        ablage.schreibe(vertrag(BERT, "halle-2", 500L, 5_000L));
+        Mietlauf lauf = lauf();
+        lauf.gibSteuersperre(nurBundkauf(ANNA));
+        List<Mietlauf.Posten> posten = lauf.laufe(TAG);
+        Mietlauf.Posten anna = posten.stream()
+                .filter(p -> p.vertrag().mieter().equals(ANNA)).findFirst().orElseThrow();
+        Mietlauf.Posten bert = posten.stream()
+                .filter(p -> p.vertrag().mieter().equals(BERT)).findFirst().orElseThrow();
+        assertEquals(Mietlauf.Ausgang.STEUERSCHULD, anna.ausgang());
+        assertEquals(1, anna.ausfaelle());
+        assertEquals(0L, zeilen(ANNA, Buchungsgrund.LADEN_MIETE), "nichts abgebucht");
+        assertEquals(1, ablage.fuerEinheit("halle-1").ausfaelle());
+        assertEquals(Mietlauf.Ausgang.BEZAHLT, bert.ausgang(), "der Zwilling ohne Sperre");
+        Mietlauf.Posten letzter = null;
+        for (int tag = 1; tag < SCHRANKE; tag++) {
+            uhr.weiter(Duration.ofDays(1));
+            letzter = lauf.laufe(TAG.plusDays(tag)).stream()
+                    .filter(p -> p.vertrag().mieter().equals(ANNA)).findFirst().orElseThrow();
+        }
+        assertEquals(Mietlauf.Ausgang.GERAEUMT, letzter.ausgang(), "nach der Frist geraeumt");
+        assertEquals(0L, zeilen(ANNA, Buchungsgrund.LADEN_MIETE));
+    }
+
+    /**
+     * Nur {@code bundkaufGesperrt} sagt ja (fuer {@code wer}) - {@code gesperrt} bleibt nein,
+     * damit ein Buch auffaellt, das die falsche Frage stellt [F4].
+     */
+    private static de.freimarken.kern.Steuersperre nurBundkauf(UUID wer) {
+        return new de.freimarken.kern.Steuersperre() {
+            @Override
+            public boolean gesperrt(UUID spieler) {
+                return false;
+            }
+
+            @Override
+            public boolean stadtGesperrt(de.freimarken.kern.Parzelle stadt) {
+                return false;
+            }
+
+            @Override
+            public boolean bundkaufGesperrt(UUID spieler) {
+                return wer.equals(spieler);
+            }
+        };
+    }
+
+    @Test
     @DisplayName("Ein Tag, an dem alle zahlen, schreibt KEINE Zeile neu")
     void ohneVerzugKeinSchreibzug() {
         // Der haeufigste Tag. ohneAusfaelle() gibt dasselbe Stueck zurueck, wenn keine

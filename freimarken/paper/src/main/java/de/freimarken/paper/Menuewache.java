@@ -27,28 +27,82 @@ import org.bukkit.event.inventory.InventoryDragEvent;
  * ({@code /menu} aus einem Menue heraus), liefe sonst gegen ein offenes - und Bukkit
  * schickt dafuer ein Schliessereignis mitten in die Ausfuehrung. Dieselbe Reihenfolge
  * macht der Spieler von Hand: Truhe zu, dann tippen.
+ *
+ * <p><b>Ein Befehl aus dem Menue loest KEIN Befehlsereignis aus</b> [08.12.2026, F3]: Was
+ * am getippten Befehl haengt (Stummschaltung, Befehlssperren), sieht diesen Weg nicht.
+ * Eine Sperre fuer eine Tat gehoert darum an die Tat selbst (so Aushang und Gravur).
  */
 final class Menuewache implements Listener {
 
+    /**
+     * Was ein Ortsmenue ausser einem Befehl tun kann [07.12.2026, O1] - die Naht zur
+     * Bukkit-Haelfte. Die Wache entscheidet, die Umsetzung zeichnet.
+     */
+    interface Seitenwechsel {
+
+        /** Zeichnet die Seite {@code seite} des Menues hinter {@code halter} neu. */
+        void zeige(Player wer, Menuehalter halter, String seite);
+
+        /** Schlaegt einen Befehl zum Ergaenzen vor (Menue ist schon zu). */
+        void schlageVor(Player wer, String befehl);
+
+        /** Nichts - fuer das Hauptmenue, das keine Seiten hat. */
+        Seitenwechsel KEINER = new Seitenwechsel() {
+            @Override
+            public void zeige(Player wer, Menuehalter halter, String seite) {
+            }
+
+            @Override
+            public void schlageVor(Player wer, String befehl) {
+            }
+        };
+    }
+
     private final Logger protokoll;
+    private final Seitenwechsel seiten;
 
     Menuewache(Logger protokoll) {
-        if (protokoll == null) {
-            throw new IllegalArgumentException("Ohne Protokoll keine Menuewache");
+        this(protokoll, Seitenwechsel.KEINER);
+    }
+
+    Menuewache(Logger protokoll, Seitenwechsel seiten) {
+        if (protokoll == null || seiten == null) {
+            throw new IllegalArgumentException("Ohne Protokoll und Seitenwechsel keine"
+                    + " Menuewache");
         }
         this.protokoll = protokoll;
+        this.seiten = seiten;
+    }
+
+    /**
+     * Die Klickarten, die etwas tun duerfen [07.12.2026, O1] - wie beim Handelsfenster.
+     * Zahlentaste (Hotbar-Tausch), F (Zweithand), Q, Mittelklick, Doppelklick (Sammeln),
+     * Kreativ- und Randklicks bleiben abgesagt und tun NICHTS: Ein schneller Doppelklick
+     * kommt als zwei Klicks und danach noch einmal als Doppelklick - der dritte darf keinen
+     * zweiten Befehl ausloesen.
+     */
+    static boolean erlaubt(org.bukkit.event.inventory.ClickType art) {
+        return switch (art) {
+            case LEFT, RIGHT, SHIFT_LEFT, SHIFT_RIGHT -> true;
+            default -> false;
+        };
     }
 
     @EventHandler(ignoreCancelled = true)
     public void beimKlicken(InventoryClickEvent ereignis) {
-        Optional<Menuetafel> tafel = Menuehalter.tafelVon(ereignis.getInventory());
-        if (tafel.isEmpty()) {
+        Optional<Menuehalter> halter = Menuehalter.von(ereignis.getInventory());
+        if (halter.isEmpty()) {
             return;
         }
+        Optional<Menuetafel> tafel = Optional.of(halter.get().tafel());
         // ZUERST absagen, dann handeln: Ein Rueckweg nach einer Ausnahme im Zweig darunter
         // liesse den Knopf in der Hand des Spielers.
         ereignis.setCancelled(true);
         if (!(ereignis.getWhoClicked() instanceof Player wer)) {
+            return;
+        }
+        // Nur der Besitzer, und nur die vier schlichten Klickarten [07.12.2026, O1].
+        if (!halter.get().gehoert(wer.getUniqueId()) || !erlaubt(ereignis.getClick())) {
             return;
         }
         // getRawSlot und nicht getSlot, und das ist der EINZIGE Riegel gegen einen Klick
@@ -66,6 +120,28 @@ final class Menuewache implements Listener {
         // MenuewacheTest 3 haelt den Fall jetzt wirklich.
         Optional<Menuetafel.Eintrag> eintrag = tafel.get().imFach(ereignis.getRawSlot());
         if (eintrag.isEmpty() || !eintrag.get().tut()) {
+            return;
+        }
+        Menuetafel.Ziel ziel = eintrag.get().ziel();
+        if (ziel instanceof Menuetafel.Ziel.Seite seite) {
+            // Navigation bucht nie; nur eine Ja-Seite mit Preis im Namen bucht, nach Naehe-
+            // und Preisprobe (Kaemmerer, Stall, Haus). Die naechste Seite zeichnet die
+            // Bukkit-Haelfte.
+            seiten.zeige(wer, halter.get(), seite.name());
+            return;
+        }
+        if (ziel instanceof Menuetafel.Ziel.Schliessen) {
+            wer.closeInventory();
+            return;
+        }
+        if (ziel instanceof Menuetafel.Ziel.Vorschlag vorschlag) {
+            wer.closeInventory();
+            seiten.schlageVor(wer, vorschlag.text());
+            return;
+        }
+        // Hoechstens EIN Befehl je Menue [07.12.2026, O1b] - ein Doppelklick auf Ja bucht
+        // so nie zweimal, auch wenn das Schliessen den Spieler erst spaeter erreicht.
+        if (!halter.get().ersterBefehl()) {
             return;
         }
         String befehl = eintrag.get().befehl();

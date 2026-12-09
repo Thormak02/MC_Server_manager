@@ -218,6 +218,7 @@ code {
 .einheit { font-size: 0.85rem; font-weight: 500; }
 
 .profilkopf { margin-bottom: 1.3rem; }
+.wappenbild { display: block; width: 6rem; height: auto; margin-bottom: 0.6rem; image-rendering: pixelated; }
 .profilkopf h1 { margin-bottom: 0.2em; overflow-wrap: anywhere; }
 .kennung { overflow-wrap: anywhere; }
 
@@ -581,6 +582,35 @@ button.karte-schalter[aria-pressed="false"] { opacity: 0.55; text-decoration: li
 .karte-lage { white-space: nowrap; }
 .karte-lage + .karte-lage::before { content: " · "; }
 .karte-lage:target, .karte-portale tr:target { background: var(--hinweis-grund); outline: 2px solid var(--markgold); }
+
+/* --- Wiki ------------------------------------------------------------------- */
+
+.wiki-suche label { display: block; font-weight: 700; margin-bottom: 0.3rem; }
+.wiki-suche input { flex: 1 1 14rem; min-width: 0; font: inherit; padding: 0.45rem 0.6rem;
+  border: 1px solid var(--rand); border-radius: var(--rundung); background: var(--grund); color: var(--text); }
+.wiki-liste { list-style: none; padding: 0; margin: 0; }
+.wiki-liste li { margin-bottom: 0.55em; }
+.wiki-liste a[aria-current="page"] { font-weight: 700; color: var(--text); }
+.wiki-treffer { list-style: none; padding: 0; }
+.wiki-treffer li { margin-bottom: 0.9em; }
+.wiki-treffer mark { background: var(--hinweis-grund); color: inherit; border-bottom: 2px solid var(--markgold); }
+.wiki-pfad { margin-bottom: 0.6rem; }
+.wiki-rahmen { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1.2rem; align-items: start; }
+.wiki-rahmen .blatt.text { max-width: none; }
+.wiki-text h3 { margin-top: 1.1em; }
+.wiki-text .tabelle { margin: 0.6rem 0 1rem; }
+.wiki-gliederung { border-left: 3px solid var(--linie); padding-left: 0.8rem; margin: 0.8rem 0 1.2rem; }
+.wiki-gliederung p { margin: 0 0 0.2em; }
+.wiki-gliederung ul { margin: 0; }
+.wiki-gliederung li { margin-bottom: 0.15em; }
+.wiki-seitenleiste input { width: 100%; font: inherit; padding: 0.35rem 0.5rem;
+  border: 1px solid var(--rand); border-radius: var(--rundung); background: var(--grund); color: var(--text); }
+.wiki-blaettern { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  border-top: 1px solid var(--rand); padding-top: 0.8rem; margin-top: 1.2rem; }
+.wiki-fuss { font-size: 0.9rem; margin-top: 1.6rem; }
+@media (max-width: 52rem) {
+  .wiki-rahmen { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* --- Fuss ------------------------------------------------------------------- */
 

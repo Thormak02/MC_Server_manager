@@ -183,6 +183,41 @@ class MarktBefehlTest {
     }
 
     @Test
+    @DisplayName("Haendler-Tipps: nur stehende Shops des Zahlers, nur auf Seite 1, vor der Liste")
+    void haendlerTipps() throws CommandSyntaxException {
+        UUID zahler = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        shops.schreibe(stand(100, 5, 0L, 1L, "STONE"));
+        shops.schreibe(annasLaden(110));
+        de.freimarken.kern.SpeicherWerbung ablage = new de.freimarken.kern.SpeicherWerbung();
+        Instant jetzt = UHR.instant();
+        for (int x : new int[] {100, 110, 130}) {
+            // 100: Bundstand (kein Besitzer), 110: eigener stehender Laden, 130: abgerissen
+            ablage.lege(new de.freimarken.kern.Werbung(0L, de.freimarken.kern.Werbebuch.MARKT,
+                    zahler, ALTFURT, x, -60, 19, null, jetzt.minusSeconds(60),
+                    jetzt.plusSeconds(86_400L), 1_000L, null));
+        }
+        de.freimarken.kern.Werbebuch buch = new de.freimarken.kern.Werbebuch(ablage, kasse,
+                new de.freimarken.kern.Speicherzug(),
+                () -> de.freimarken.kern.Werbewerte.VORGABE, () -> jetzt);
+        Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
+        var befehle = new MarktBefehle(shops, stand, kasse, UHR,
+                Sprachprobe.spracheAusDemJar(), Logger.getAnonymousLogger(), () -> buch);
+        Befehlsprobe probe = new Befehlsprobe(List.of(befehle.markt()));
+
+        probe.tippe("markt", anna);
+
+        assertEquals(5, gelesen().size(), gelesen().toString());
+        assertTrue(gelesen().get(0).contains("Haendler-Tipps"), gelesen().get(0));
+        assertTrue(gelesen().get(1).contains("110/-60/19"), gelesen().get(1));
+        assertTrue(gelesen().get(2).contains("(1)"), gelesen().get(2));
+        assertTrue(!String.join(" ", gelesen()).contains("130/"), gelesen().toString());
+
+        anna.vergessen();
+        probe.tippe("markt liste 2", anna);
+        assertEquals(1, gelesen().size(), gelesen().toString());
+    }
+
+    @Test
     @DisplayName("/markt nennt jeden Stand mit Ort, Ware und Preis")
     void marktNenntDieStaende() throws CommandSyntaxException {
         shops.schreibe(stand(100, 5, 0L, 1L, "STONE"));

@@ -196,8 +196,8 @@ class GoldkasseTest {
         }
 
         // Zehn seit dem 29.11.2026: GOLDKAUF und GUTSCHEIN_EINGELOEST aus dem Shop ohne
-        // Abo (Plan 12b.7).
-        assertEquals(10, geprueft, "gemessen am 23.11.2026: acht Gruende im Goldbuch."
+        // Abo (Plan 12b.7). Elf seit dem 08.12.2026: WAPPEN (Bahn A, J6).
+        assertEquals(11, geprueft, "gemessen am 23.11.2026: acht Gruende im Goldbuch."
                 + " Kommt einer dazu, ist das die Zeile, die es sagt");
         assertEquals(erwartet, kasse.guthaben(anna),
                 "jede Buchung muss auch angekommen sein - sonst waere ein Riegel, der"

@@ -157,9 +157,11 @@ public record Parzelle(
         if (art == Art.FREISTADT && (name == null || name.isBlank())) {
             throw new IllegalArgumentException("Eine Freistadt braucht einen Namen: " + id);
         }
-        if (art != Art.FREISTADT && name != null) {
-            throw new IllegalArgumentException("Nur eine Freistadt traegt einen Namen,"
-                    + " nicht " + art.schluessel() + ": " + name);
+        // Seit J7 [08.12.2026] darf auch eine MEERINSEL einen Namen tragen - den gibt
+        // ihr Besitzer mit /werder name. Sie entsteht weiter OHNE Namen.
+        if (art != Art.FREISTADT && art != Art.WERDER && name != null) {
+            throw new IllegalArgumentException("Nur eine Freistadt oder Meerinsel traegt"
+                    + " einen Namen, nicht " + art.schluessel() + ": " + name);
         }
         // DIE BUERGERRECHTE GEHOEREN ZUR ART, genau wie der Name: Buerger hat nur eine
         // Freistadt. Ein Recht an einer Marktstadtparzelle waere eine Zeile in
@@ -334,6 +336,12 @@ public record Parzelle(
      * derselben Stelle wieder verloren - und ab dem dreizehnten Feld lautlos, weil nicht
      * jedes einen Riegel hat wie der Name.
      */
+    public Parzelle mitName(String anderer) {
+        return new Parzelle(id, welt, x, z, eigentuemer, mitbauer, preis, erworbenAm,
+                art, elternId, zustand, anderer, buergerrechte, kasse, regeln, besucht);
+    }
+
+    /** Dieselbe Zeile mit anderen Mitbauern - siehe {@link #mitName}. */
     public Parzelle mitMitbauern(Set<UUID> andere) {
         return new Parzelle(id, welt, x, z, eigentuemer, andere, preis, erworbenAm,
                 art, elternId, zustand, name, buergerrechte, kasse, regeln, besucht);

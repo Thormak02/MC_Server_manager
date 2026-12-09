@@ -97,6 +97,136 @@ mark:
   # Die zweite Zeile von /mark. Sie steht unter stand und nicht in verlauf: Gelesen
   # wird sie bei /mark, nicht bei /mark verlauf.
   verlauf-hinweis: "<gedaempft>/mark verlauf zeigt die letzten Buchungen.</gedaempft>"
+  # {schuld} - beim Einloggen, solange Grundsteuerschuld offen ist.
+  steuerschuld-beitritt: "<warnung>Du hast Grundsteuerschuld: {schuld}. Bis sie bezahlt ist, kannst du nichts Neues kaufen.</warnung>\n<fliesstext>Begleichen: /steuer zahlen - sonst nimmt sie die naechste Erhebung aus deinem Guthaben.</fliesstext>"
+  # Absage eines Kaufs beim Bund (Bankfach, Berufsstufe, Heimatplatz, Werkzeug, Werbung,
+  # Umbenennen, Ausbau, Schmied, Kosmetik) bei Grundsteuerschuld [08.12.2026].
+  steuerschuld-kauf: "<warnung>Du hast Grundsteuerschuld - bis sie bezahlt ist, kaufst du beim Bund nichts.</warnung>\n<fliesstext>Spenden und Reisen gehen weiter. Begleichen: /steuer zahlen</fliesstext>"
+  # Steuerschuld sperrt das Weiterzahlen laufender Mieten (Bankfach, Laden) [F4].
+  steuerschuld-miete: "<warnung>Du hast Grundsteuerschuld - bis sie bezahlt ist, laufen deine Mieten nicht weiter: Jede faellige Miete zaehlt wie ein Zahlungsausfall, nach der Frist wird geraeumt.</warnung>\n<fliesstext>Aufgelaufene Mietschuld nachzahlen geht weiter. Begleichen: /steuer zahlen</fliesstext>"
+  # /steuer und /steuer zahlen [07.12.2026]. {anzahl} ist eine Zahl, {satz} {betrag}
+  # {schuld} {rest} sind Betraege mit Waehrung, {tag} hat die Form von tag-muster,
+  # {stadt} ist der Name einer Freistadt, {zellen} ihre belegten Zellen.
+  steuer:
+    kopf: "<kopf>Deine Grundsteuer</kopf>"
+    abgeschaltet: "<fliesstext>Die Grundsteuer ist abgeschaltet - es wird nichts erhoben.</fliesstext>"
+    felder: "<fliesstext>Parzellen und Felder: {anzahl}, das erste frei - je </fliesstext><geld>{satz}</geld><fliesstext>, zusammen </fliesstext><geld>{betrag}</geld>"
+    inseln: "<fliesstext>Meerinseln: {anzahl} - je </fliesstext><geld>{satz}</geld><fliesstext>, zusammen </fliesstext><geld>{betrag}</geld>"
+    wolken: "<fliesstext>Wolken: {anzahl} - je </fliesstext><geld>{satz}</geld><fliesstext>, zusammen </fliesstext><geld>{betrag}</geld>"
+    kein-besitz: "<fliesstext>Du besitzt nichts, was Grundsteuer kostet.</fliesstext>"
+    summe: "<fliesstext>Je Woche: </fliesstext><geld>{betrag}</geld><fliesstext> - naechste Erhebung am {tag}.</fliesstext>"
+    summe-null: "<fliesstext>Je Woche zahlst du fuer deinen Besitz nichts.</fliesstext>"
+    schuld: "<warnung>Offene Schuld: {schuld} - bis sie bezahlt ist, kaufst du nichts Neues.</warnung><fliesstext> Begleichen: /steuer zahlen</fliesstext>"
+    schuldfrei: "<fliesstext>Keine offene Schuld.</fliesstext>"
+    stadt: "<fliesstext>Freistadt </fliesstext><betont>{stadt}</betont><fliesstext>: {zellen} belegte Zellen - je Woche </fliesstext><geld>{betrag}</geld><fliesstext> aus der Stadtkasse, keine Schuld.</fliesstext>"
+    stadt-schuld: "<fliesstext>Freistadt </fliesstext><betont>{stadt}</betont><fliesstext>: {zellen} belegte Zellen - je Woche </fliesstext><geld>{betrag}</geld><fliesstext>.</fliesstext>\n<warnung>Offene Schuld der Stadt: {schuld} - kein Abheben, kein Stadtrecht.</warnung><fliesstext> Begleichen: /steuer zahlen</fliesstext>"
+    tag-muster: "dd.MM.yyyy"
+    zahlen:
+      nichts: "<fliesstext>Weder du noch deine Staedte haben Grundsteuerschuld.</fliesstext>"
+      bezahlt: "<bestaetigung>Grundsteuerschuld bezahlt: {betrag}. Du kannst wieder kaufen.</bestaetigung>"
+      rest: "<fliesstext>Bezahlt: {betrag}.</fliesstext><warnung> Offen bleiben {rest} - dein Guthaben reicht nicht, bis dahin kaufst du nichts Neues.</warnung>"
+      leer: "<warnung>Dein Guthaben ist leer - offen bleiben {rest}, bis dahin kaufst du nichts Neues.</warnung>"
+      stadt-bezahlt: "<bestaetigung>Freistadt </bestaetigung><betont>{stadt}</betont><bestaetigung>: {betrag} aus der Stadtkasse bezahlt - Abheben und Stadtrecht gehen wieder.</bestaetigung>"
+      stadt-rest: "<fliesstext>Freistadt </fliesstext><betont>{stadt}</betont><fliesstext>: {betrag} aus der Stadtkasse bezahlt.</fliesstext><warnung> Offen bleiben {rest} - zahle in die Stadtkasse ein und versuche es noch einmal.</warnung>"
+      stadt-leer: "<warnung>Freistadt </warnung><betont>{stadt}</betont><warnung>: Die Stadtkasse ist leer - offen bleiben {rest}. Zahle ein und versuche es noch einmal.</warnung>"
+    konsole: "<fliesstext>/steuer zeigt die Grundsteuer eines Spielers - auf der Konsole gibt es keine.</fliesstext>"
+    stoerung: "<warnung>Die Grundsteuer ist gerade nicht erreichbar - versuche es gleich noch einmal.</warnung>"
+  # /bankfach und der Wochenlauf [07.12.2026, C3]. {nr} ist die Nummer des Fachs, {groesse}
+  # der Schluessel aus bankfach.groessen, {plaetze} und {anzahl} und {wochen} sind Zahlen,
+  # {miete} {schuld} {betrag} {rest} Betraege mit Waehrung, {tag} hat die Form von
+  # tag-muster, {liste} die Groessen mit Komma.
+  bankfach:
+    kopf: "<kopf>Deine Bankfaecher im Muenzhaus</kopf>"
+    leer: "<fliesstext>Du hast kein Bankfach. Mieten beim Kaemmerer im Muenzhaus oder mit /bankfach mieten und der Groesse.</fliesstext>"
+    fach: "<fliesstext>Fach {nr} ({groesse}, {plaetze} Plaetze): </fliesstext><geld>{miete}</geld><fliesstext> je Woche, bezahlt bis {tag}</fliesstext>"
+    fach-gesperrt: "<warnung>Fach {nr} ({groesse}) ist GESPERRT - offene Miete {schuld}.</warnung><fliesstext> Begleichen: /bankfach zahlen</fliesstext>"
+    preis: "<fliesstext>  {groesse}: {plaetze} Plaetze, </fliesstext><geld>{miete}</geld><fliesstext> je Woche</fliesstext>"
+    preise-kopf: "<fliesstext>Zu mieten (die erste Woche gleich, dann jede Woche aus dem Guthaben):</fliesstext>"
+    tag-muster: "dd.MM.yyyy"
+    aus: "<warnung>Bankfaecher werden gerade nicht vermietet.</warnung>"
+    angebot: "<fliesstext>Ein Bankfach {groesse} mit {plaetze} Plaetzen kostet </fliesstext><geld>{miete}</geld><fliesstext> je Woche - die erste sofort. Bestaetigen: /bankfach mieten {groesse} bestaetigen</fliesstext>"
+    gemietet: "<bestaetigung>Bankfach {nr} ({groesse}) gemietet - {miete} bezahlt bis {tag}. Danach bucht der Wochenlauf die Miete aus deinem Guthaben.</bestaetigung>"
+    unbekannt: "<warnung>Diese Groesse gibt es nicht - zur Wahl: {liste}</warnung>"
+    hoechstzahl: "<warnung>Mehr Bankfaecher gehen nicht - die Hoechstzahl je Spieler ist {anzahl}.</warnung>"
+    gesperrt-mieten: "<warnung>Erst die offene Miete zahlen ({schuld}) - solange mietest du kein neues Fach.</warnung><fliesstext> /bankfach zahlen</fliesstext>"
+    zu-wenig: "<warnung>Dein Guthaben reicht nicht - noetig sind {betrag}.</warnung>"
+    neues-angebot: "<warnung>Der Preis hat sich geaendert: jetzt {betrag}. Bitte noch einmal bestaetigen.</warnung>"
+    veraltet: "<warnung>Das Fach hat sich gerade geaendert - schau mit /bankfach nach und versuche es noch einmal.</warnung>"
+    ungewiss: "<warnung>Ob das angekommen ist, liess sich nicht feststellen - schau mit /bankfach nach, bevor du es wiederholst.</warnung>"
+    stoerung: "<warnung>Die Bankfaecher sind gerade nicht erreichbar - versuche es gleich noch einmal.</warnung>"
+    konsole: "<fliesstext>/bankfach gehoert einem Spieler - auf der Konsole gibt es keine Faecher.</fliesstext>"
+    zahlen:
+      nichts: "<fliesstext>Keine offene Bankfachmiete.</fliesstext>"
+      bezahlt: "<bestaetigung>Offene Bankfachmiete bezahlt: {betrag}. Deine Faecher sind wieder offen.</bestaetigung>"
+      rest: "<fliesstext>Bezahlt: {betrag}.</fliesstext><warnung> Offen bleiben {rest} - dafuer reicht dein Guthaben nicht, diese Faecher bleiben gesperrt.</warnung>"
+      leer: "<warnung>Dein Guthaben reicht nicht - offen bleiben {rest}, die Faecher bleiben gesperrt.</warnung>"
+    kuendigen:
+      frage: "<fliesstext>Bankfach {nr} kuendigen? Der Inhalt liegt danach beim Kaemmerer zum Abholen, die laufende Woche wird nicht erstattet. Bestaetigen: /bankfach kuendigen {nr} bestaetigen</fliesstext>"
+      erledigt: "<bestaetigung>Bankfach {nr} gekuendigt. Beim Kaemmerer abzuholen: {stapel} Stapel.</bestaetigung>"
+      kein-fach: "<warnung>Du hast kein Bankfach {nr}.</warnung>"
+      gesperrt: "<warnung>Bankfach {nr} ist gesperrt - erst die offene Miete zahlen ({schuld}), dann kuendigen.</warnung>"
+      # {tage} - wie viele Tage die Mindestlaufzeit noch dauert [08.12.2026].
+      zu-frueh: "<warnung>Bankfach {nr} ist noch in der Mindestlaufzeit - kuendbar in {tage} Tagen.</warnung>"
+    unlesbar: "<warnung>Der Inhalt von Bankfach {nr} ist gerade nicht lesbar - es bleibt, wie es ist, nichts geht verloren. Sag dem Team Bescheid.</warnung>"
+    # Den Ort des Inhalts nennt beim Beitritt EINMAL kaemmerer-beitritt [B14] - hier nicht noch einmal.
+    geraeumt-beitritt: "<warnung>Dein Bankfach {nr} wurde nach {wochen} Wochen ohne Miete geraeumt und ist beendet - die offene Miete bleibt stehen.</warnung>"
+    # Beim Beitritt, solange beim Kaemmerer Ware wartet (Bankfach-Inhalt oder Hausrat) [B14].
+    kaemmerer-beitritt: "<fliesstext>Beim Kaemmerer im Muenzhaus liegt Ware fuer dich - abholen kannst du sie nur dort.</fliesstext>"
+    gesperrt-beitritt: "<warnung>Offene Bankfachmiete: {schuld} - gesperrte Faecher bleiben zu, und ein neues Fach gibt es erst danach.</warnung><fliesstext> Begleichen beim Kaemmerer im Muenzhaus oder mit /bankfach zahlen</fliesstext>"
+    fenster-belegt: "<warnung>Bankfach {nr} ist schon offen - erst dort schliessen.</warnung>"
+    fenster-fern: "<warnung>Das Bankfach oeffnet nur beim Kaemmerer - geh naeher heran.</warnung>"
+  # Das Umbenennen [J7]: {name} der genormte Name, {preis} Betrag mit Waehrung, {befehl}
+  # die Bestaetigungszeile, {von} {bis} die Laengengrenzen.
+  umbenennen:
+    angebot: "<fliesstext>Neuer Name </fliesstext><betont>{name}</betont><fliesstext> fuer </fliesstext><geld>{preis}</geld><fliesstext> vom Konto. Bestaetigen: {befehl}</fliesstext>"
+    frei: "<fliesstext>Der erste Name </fliesstext><betont>{name}</betont><fliesstext> ist frei. Bestaetigen: {befehl}</fliesstext>"
+    neues-angebot: "<warnung>Name oder Preis haben sich geaendert - jetzt {name} fuer {preis}. Bestaetigen: {befehl}</warnung>"
+    fertig: "<bestaetigung>Der Name ist jetzt {name} - {preis} bezahlt.</bestaetigung>"
+    laenge: "<warnung>Der Name braucht {von} bis {bis} Zeichen.</warnung>"
+    zeichen: "<warnung>Erlaubt sind a-z, 0-9 und der Bindestrich, vorne ein Buchstabe.</warnung>"
+    reserviert: "<warnung>{name} heisst wie ein Reiseziel - nimm einen anderen Namen.</warnung>"
+    vergeben: "<warnung>{name} ist schon vergeben - nichts wurde gebucht.</warnung>"
+    schon-so: "<warnung>Der Name ist schon {name}.</warnung>"
+    kein-angebot: "<warnung>Kein offenes Angebot mehr - erst ohne bestaetigen fragen.</warnung>"
+    zu-wenig: "<warnung>Dafuer fehlen Mark - es kostet {preis}. Der Name bleibt, wie er war.</warnung>"
+    ungewiss: "<warnung>Ob der neue Name ankam, ist ungewiss - schau nach, bevor du es noch einmal versuchst.</warnung>"
+    gestoert: "<warnung>Der Name laesst sich gerade nicht aendern - die Ablage antwortet nicht.</warnung>"
+    kein-besitz: "<warnung>Hier ist nichts, das dir gehoert - stell dich auf deine Insel oder in deine Stadt.</warnung>"
+  # /werbung, Marktvogt und Werbeaushang [07.12.2026, C4]. {nr} ist die Nummer des eigenen
+  # Shops in der Liste, {id} die Nummer einer Werbung, {ort} "x y z" des Schildes, {text} der
+  # Aushangtext des Spielers (ein eingesetzter Wert, nie MiniMessage), {preis} {markt}
+  # {aushang} Betraege mit Waehrung, {tag} in der Form von bankfach.tag-muster.
+  werbung:
+    kopf: "<kopf>Marktwerbung</kopf><fliesstext> - Hervorhebung in /markt </fliesstext><geld>{markt}</geld><fliesstext> je Tag, Zeile am Aushang im Kontor </fliesstext><geld>{aushang}</geld><fliesstext> je Woche. Bequemer beim Marktvogt.</fliesstext>"
+    aus: "<warnung>Marktwerbung ist zur Zeit abgeschaltet - laufende Werbung laeuft zu Ende.</warnung>"
+    keine-shops: "<fliesstext>Du hast keinen eigenen Kistenshop - erst einer, dann kann er hervorgehoben werden.</fliesstext>"
+    shop: "<fliesstext>Shop {nr} bei {ort} - hervorheben: /werbung markt {nr} und die Tage</fliesstext>"
+    laufend-markt: "<bestaetigung>Hervorgehoben: Shop bei {ort} bis {tag}</bestaetigung>"
+    laufend-aushang: "<bestaetigung>Aushang {id}: \"{text}\" bis {tag}</bestaetigung><fliesstext> - verlaengern: /werbung verlaengern {id} und die Wochen</fliesstext>"
+    team-zeile: "<fliesstext>Aushang {id} von {name}: \"{text}\" - entfernen: /werbung entfernen {id}</fliesstext>"
+    angebot-markt: "<fliesstext>Shop {nr} fuer {tage} Tage hervorheben kostet </fliesstext><geld>{preis}</geld><fliesstext> - bis {tag}. Bestaetigen: /werbung markt {nr} {tage} bestaetigen</fliesstext>"
+    angebot-aushang: "<fliesstext>Die Zeile \"{text}\" fuer {wochen} Wochen kostet </fliesstext><geld>{preis}</geld><fliesstext> - bis {tag}. Bestaetigen: denselben Befehl mit bestaetigen am Ende.</fliesstext>"
+    angebot-verlaengern: "<fliesstext>Aushang {id} um {wochen} Wochen verlaengern kostet </fliesstext><geld>{preis}</geld><fliesstext> - bis {tag}. Bestaetigen: /werbung verlaengern {id} {wochen} bestaetigen</fliesstext>"
+    gebucht: "<bestaetigung>Werbung gebucht - {preis} bezahlt, sie laeuft bis {tag}.</bestaetigung>"
+    dauer: "<warnung>Diese Dauer geht nicht - Hervorhebung hoechstens {tage} Tage, Aushang hoechstens {wochen} Wochen im Voraus.</warnung>"
+    kein-shop: "<warnung>Shop {nr} ist nicht dein eigener, stehender Kistenshop - schau mit /werbung nach.</warnung>"
+    tafel-voll: "<warnung>Der Aushang ist voll - der naechste Platz wird am {tag} frei.</warnung>"
+    zu-viele: "<warnung>Du hast schon {anzahl} Zeilen am Aushang - mehr gibt es je Spieler nicht. Verlaengern geht.</warnung>"
+    text: "<warnung>Der Text geht so nicht - hoechstens {laenge} Zeichen, Buchstaben, Ziffern und einfache Satzzeichen.</warnung>"
+    keine: "<warnung>Du hast keine laufende Aushangzeile {id}.</warnung>"
+    neues-angebot: "<warnung>Der Preis hat sich geaendert - jetzt {preis}. Noch einmal bestaetigen, wenn es recht ist.</warnung>"
+    zu-wenig: "<warnung>Dafuer reicht dein Guthaben nicht - es kostet {preis}.</warnung>"
+    veraltet: "<warnung>Die Werbung hat sich gerade geaendert - schau mit /werbung nach und versuche es noch einmal.</warnung>"
+    ungewiss: "<warnung>Ob das angekommen ist, liess sich nicht feststellen - schau mit /werbung nach, bevor du es wiederholst.</warnung>"
+    stoerung: "<warnung>Die Marktwerbung ist gerade nicht erreichbar - versuche es gleich noch einmal.</warnung>"
+    konsole: "<fliesstext>/werbung gehoert einem Spieler - auf der Konsole gibt es keine Shops.</fliesstext>"
+    entfernt: "<bestaetigung>Aushangzeile {id} entfernt - ohne Erstattung.</bestaetigung>"
+    nicht-entfernt: "<warnung>Aushangzeile {id} steht nicht (mehr) am Aushang.</warnung>"
+    tafel:
+      kopf: "<kopf>Marktaushang</kopf>"
+      leer: "<fliesstext>Noch haengt nichts aus - beim Marktvogt eine Zeile buchen.</fliesstext>"
+      zeile: "<geld>{name}:</geld><fliesstext> {text}</fliesstext>"
+      fuss: "<fliesstext>Eine Zeile {preis} je Woche - beim Marktvogt</fliesstext>"
   verlauf:
     # Noch keine Buchung - dann steht nur diese eine Zeile da.
     leer: "<fliesstext>Noch keine Buchungen.</fliesstext>"
@@ -179,6 +309,37 @@ mark:
       # Der einzige WIEDERKEHRENDE Grund dieses Bereichs - einmal je Tag und Laden.
       # Ein Mieter liest ihn oefter als jeden anderen, darum ist das Wort kurz.
       laden-miete: "Ladenmiete"
+      bankfach-miete: "Bankfachmiete"
+      werbung: "Marktwerbung"
+      umbenennung: "Umbenennung"
+      berufsstufe: "Berufsstufe"
+      werkzeug-kauf: "Spezialwerkzeug"
+      werkzeug-ersatz: "Werkzeugersatz"
+      wappen: "Wappen"
+      # DAS AUFTRAGSBRETT [A8]: die Belohnung liegt in der Treuhand, bis geliefert ist.
+      #   Die zwei treuhand-Worte stehen nur im Verlauf des Treuhandkontos.
+      auftrag-hinterlegt: "Auftragsbelohnung hinterlegt"
+      auftrag-belohnung: "Auftragsbelohnung"
+      auftrag-erstattet: "Auftragsrest erstattet"
+      auftrag-gebuehr: "Auftragsgebuehr"
+      treuhand-eingang: "in die Treuhand"
+      treuhand-ausgang: "aus der Treuhand"
+      # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+      haus-miete: "Hausmiete"
+      haus-kaution: "Hauskaution"
+      haus-kaution-zurueck: "Hauskaution zurueck"
+      # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      pferd-kauf: "Pferdekauf"
+      pferd-stufe: "Pferdestufe"
+      pferd-ruestung: "Pferderuestung"
+      pferd-name: "Pferdename"
+      pferd-rufen: "Pferd gerufen"
+      pferd-tierarzt: "Tierarzt fuers Pferd"
+      # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+      gedenken: "Gedenktafel gestiftet"
+      gedenken-erstattet: "Gedenktafel zurueck"
+      # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
       # DER HANDEL AN KISTENSHOPS: drei Zeilen fuer EINEN Handel, weil drei verschiedene
       #   Fluesse laufen - aber zwischen ZWEI Konten und einer Senke. Was gezahlt wurde,
       #   steht in der Zeile des Zahlers; was ankam, in der des Empfaengers; was der
@@ -256,6 +417,8 @@ mark:
       rennen-start: "Startgeld fuer ein Bootsrennen"
       rennen-preis: "Preis aus einem Bootsrennen"
       rennen-erstattet: "Bootsrennen fiel aus - erstattet"
+      rennen-wertung: "Startgeld fuer einen Wertungslauf"
+      rennen-wertung-erstattet: "Wertungslauf begann nicht - erstattet"
       # 06.12.2026: die Schnitzeljagd - geschafft und der Preis des Wochenbesten.
       jagd-belohnung: "Belohnung der Schnitzeljagd"
       stadtrecht: "Stadtrecht"
@@ -271,6 +434,20 @@ mark:
       handel-gebuehr: "Handelsgebuehr"
       handel-erstattet: "Handel erstattet"
       handel-zurueck: "Handel zurueckgezahlt"
+      grundsteuer: "Grundsteuer"
+      stadtkasse-grundsteuer: "Grundsteuer der Stadt"
+      reisekosten: "Reisekosten"
+      reisekosten-erstattet: "Reisekosten erstattet"
+      heimatplatz: "Heimatpunkt-Platz gekauft"
+      warpplatz: "Warp-Platz gekauft"
+      freistadt-ausbau: "Ausbaustufe der Stadt"
+      spende: "Spende Bundesprojekt"
+      spende-erstattet: "Spende zurueck"
+      schmied-reparatur: "Reparatur beim Schmied"
+      schmied-zaehler: "Schmied: Zaehler zurueckgesetzt"
+      schmied-muster: "Verzierungsmuster freigeschaltet"
+      schmied-zier: "Verzierung beim Schmied"
+      schmied-gravur: "Gravur beim Schmied"
 
   # /MARK TAUSCHEN - die Wechselstube. Plan 2.1 nennt fuer das Muenzhaus "Kontostand,
   # Verlauf, Wechsel Mark - Goldmark, Wechseldeckel sichtbar"; das Haus selbst kommt
@@ -446,6 +623,8 @@ befehl:
     parzelle: "Parzellen nehmen, ansehen und verwalten"
     mark: "Dein Guthaben in Mark"
     warp: "Reisen zwischen den Welten des Freimarkenbunds"
+    # 07.12.2026: die Heimatpunkte.
+    zuhause: "Heimatpunkte setzen, kaufen und anreisen"
     zurueck: "Zurueck zum letzten Ort - nach Tod, Reise oder Teleport"
     tpa: "Frage einen Spieler, ob du zu ihm kommen darfst"
     tpahere: "Lade einen Spieler ein, zu dir zu kommen"
@@ -453,7 +632,7 @@ befehl:
     tpdeny: "Teleportanfragen ablehnen"
     markt: "Was der Bundesmarkt ankauft - verkauft wird an seinen Schildern"
     laden: "Die Markthalle und ihre Ladeneinheiten"
-    freistadt: "Die Freistaedte - Liste, gruenden, Grundstuecke, Stadtbuerger, Regeln, Kasse"
+    freistadt: "Die Freistaedte - Liste, gruenden, Grundstuecke, Stadtbuerger, Regeln, Kasse, Ausbau, Gebuehr"
     # Schritt 10: die Meerinseln.
     werder: "Meerinseln auf Hafenwerder ansehen und eine nehmen"
     wolke: "die eigenen Wolkeninseln, eine nehmen, heimreisen"
@@ -504,6 +683,22 @@ befehl:
     rundgang: "Dein Rundgang durch Altfurt - Stand, Spur aus und an, von vorn"
     # 06.12.2026: die Spur zu einem Portal oder Ort in Altfurt. Fuer JEDEN.
     weg: "Die Spur zu einem Portal oder Ort in Altfurt - Liste, Ziel, aus"
+    steuer: "Deine Grundsteuer je Art, deine Schuld und die deiner Staedte - und begleichen"
+    # 07.12.2026: die Bundesprojekte. /spenden fuer JEDEN, /bundesprojekt nur fuer das Team.
+    spenden: "Mark fuer Bundesprojekte spenden - Liste, Stand, Titel"
+    bundesprojekt: "Bundesprojekte anlegen, beschreiben, schliessen und als gebaut markieren"
+    schmied: "Der Schmied in Altfurt - Reparatur, Zu-teuer-Zaehler, Verzierungen und Gravur, Preise"
+    # 07.12.2026: die Bankfaecher im Muenzhaus. Fuer JEDEN.
+    bankfach: "Deine Bankfaecher im Muenzhaus - Liste, mieten, offene Miete zahlen, kuendigen"
+    haus: "Haeuser in Altfurt mieten, Miete zahlen, Gaeste einladen, kuendigen"
+    # 07.12.2026: die Marktwerbung. Fuer JEDEN.
+    werbung: "Marktwerbung - eigenen Shop in /markt hervorheben und Zeile am Aushang im Kontor"
+    # 09.12.2026, C8: das eigene Pferd rufen. Fuer JEDEN (freimarken.pferd).
+    pferd: "Dein Pferd rufen und heimschicken"
+    # 09.12.2026, C12: der eigene Mitgliedsstand, Abzeichen und Tafel. Fuer JEDEN (freimarken.mitglied).
+    mitglied: "Deine Mitgliedschaft - Stand, Abzeichen an/aus, Stiftertafel an/aus"
+    # 09.12.2026, A13: Streit um Dienstauftraege entscheiden. Nur das Team (freimarken.auftrag.schlichten).
+    auftrag: "Streit um Dienstauftraege - Streitfaelle ansehen und entscheiden"
 
 parzelle:
   # Das Wort fuer den Preis 0 - es wird in info.frei, info.frei-am-limit und
@@ -666,6 +861,7 @@ parzelle:
     keine-gruppe: "<warnung>Hier ist keine Gruppe.</warnung>"
     auf-dem-weg: "<warnung>Stell dich auf das Feld, das du meinst - nicht auf den Weg.</warnung>"
     haelt-zusammen: "<warnung>Dieses Feld haelt dein Grundstueck zusammen. Loese erst eines am Rand heraus.</warnung>"
+    steuerschuld: "<warnung>Du hast Grundsteuerschuld - bis sie bezahlt ist, kannst du nichts Neues kaufen.</warnung>\n<fliesstext>Begleichen: /steuer zahlen</fliesstext>"
 
   # /parzelle mitbauer - wer sonst auf deiner Parzelle bauen darf.
   mitbauer:
@@ -1073,6 +1269,135 @@ beruf:
     # /parzelle aufgeben. ZWEI Werte fuer denselben Beruf: {name} ist das Wort von
     # unten, {schluessel} das, was in der Befehlszeile zum Abschreiben stehen muss.
     warnung: "<hinweis>{name} aufgeben?</hinweis>\n<fliesstext>  Es kostet <geld>{betrag}</geld>, und danach kannst du {dauer} lang nicht wechseln.</fliesstext>\n<warnung>  /beruf verlassen {schluessel} bestaetigen</warnung>"
+  # Die Berufsstufen [08.12.2026, E2, J1] - /beruf stufe und das Meisterbuch. {stufe} und
+  # {naechste} sind die Namen aus berufsstufen.stufen (geselle, meister, altmeister ...),
+  # gross geschrieben; {prozent} und {lohn} der GESAMTE Lohnzuschlag der Stufe.
+  stufe:
+    kopf: "<kopf>Deine Berufsstufen</kopf>"
+    keiner: "<fliesstext>Du haeltst keinen Grundberuf - Stufen gibt es fuer Grundberufe.</fliesstext>"
+    # {name} {stufe} {prozent} {naechste} {preis} {lohn} {schluessel}
+    zeile: "<fliesstext>  <betont>{name}</betont>: {stufe} (+{prozent} %) - naechste: {naechste} fuer <geld>{preis}</geld> (+{lohn} %)</fliesstext>"
+    # {name} {stufe} {prozent} - die hoechste Stufe ist erreicht.
+    zeile-hoechste: "<fliesstext>  <betont>{name}</betont>: {stufe} (+{prozent} %) - hoechste Stufe</fliesstext>"
+    # {name} {naechste} {preis} {lohn} {schluessel} - das Angebot; erst bestaetigen bucht.
+    angebot: "<hinweis>{naechste} {name} fuer {preis}?</hinweis>\n<fliesstext>  Danach +{lohn} % Lohn in diesem Beruf und seiner Spezialisierung.</fliesstext>\n<warnung>  /beruf stufe kaufen {schluessel} bestaetigen</warnung>"
+    # {name} {stufe} {lohn} {betrag}
+    gekauft: "<bestaetigung>Du bist jetzt {stufe} {name}: +{lohn} % Lohn. Gebucht: <geld>{betrag}</geld>.</bestaetigung>"
+    absage:
+      aus: "<fliesstext>Berufsstufen werden gerade nicht vergeben.</fliesstext>"
+      # {eingabe}
+      kein-grundberuf: "<warnung>\"{eingabe}\" ist kein Grundberuf - Stufen gibt es nur fuer Grundberufe.</warnung>"
+      # {name}
+      nicht-gehalten: "<warnung>Dafuer musst du {name} sein.</warnung>"
+      # {name}
+      hoechste: "<fliesstext>Du hast als {name} schon die hoechste Stufe.</fliesstext>"
+      # {betrag} {guthaben}
+      geld-fehlt: "<warnung>Die Stufe kostet {betrag}, du hast {guthaben}.</warnung>"
+      ungewiss: "<warnung>Ob der Kauf ankam, ist ungewiss - schau mit /beruf stufe nach, bevor du es noch einmal versuchst.</warnung>"
+      ort: "<fliesstext>Meisterbriefe stellt nur der Zunftmeister im Zunfthaus von Altfurt aus - geh zu ihm. Deinen Stand zeigt /beruf stufe ueberall.</fliesstext>"
+    # Die Tafel am Aushang im Zunfthaus [08.12.2026, J1-Rest] - je Zeile eine Tafelzeile.
+    tafel:
+      kopf: "<kopf>Meisterbuch der Zunft</kopf>"
+      # {nr} {stufe} {preis} {lohn}
+      zeile: "<fliesstext>{nr}. {stufe}: <geld>{preis}</geld> - +{lohn} % Lohn</fliesstext>"
+      fuss: "<fliesstext>Der Reihe nach, je Grundberuf - beim Zunftmeister</fliesstext>"
+    # DIE NAMEN DER STUFEN [08.12.2026, J1-Rest] - je Nummer aus berufsstufen.stufen der
+    # config.yml eine Zeile. Fehlt eine, gilt der Name aus der config.yml (gross
+    # geschrieben), und der Start nennt die Luecke. Ein WORT: ohne Farbtag.
+    name:
+      1: "Geselle"
+      2: "Meister"
+      3: "Altmeister"
+  # Die Faehigkeiten wirken [08.12.2026, E2, J2] - Geste (Schleichen + Klick in die Luft mit
+  # dem Berufswerkzeug) oder /beruf faehigkeit <name>. {name} ist der Teil VOR dem
+  # Doppelpunkt der Zeile unter beruf.faehigkeit; {schluessel} der Name zum Tippen.
+  faehigkeiten:
+    # {name} {dauer} - in Sekunden, immer mindestens 1.
+    gut: "<bestaetigung>{name} wirkt {dauer} Sekunden.</bestaetigung>"
+    # {name} - eine Faehigkeit ohne Dauer (Giesskanne, Erntesegen): sie wirkt einmal, jetzt.
+    gut-sofort: "<bestaetigung>{name} wirkt.</bestaetigung>"
+    # {name}
+    ende: "<fliesstext>{name} ist vorbei.</fliesstext>"
+    kopf: "<kopf>Deine Faehigkeiten</kopf>"
+    keine: "<fliesstext>Du haeltst keinen Beruf mit Faehigkeiten - Stufen gibt es beim Zunftmeister im Zunfthaus.</fliesstext>"
+    zeile:
+      # {name} {schluessel}
+      bereit: "<fliesstext>  <betont>{name}</betont> - bereit (/beruf faehigkeit {schluessel})</fliesstext>"
+      # {name} {sekunden} - immer mindestens 1.
+      abklingen: "<fliesstext>  <betont>{name}</betont> - wieder bereit in {sekunden} s</fliesstext>"
+      # {name} {stufe}
+      stufe: "<fliesstext>  <betont>{name}</betont> - ab {stufe}</fliesstext>"
+      # {name}
+      kommt-bald: "<fliesstext>  <betont>{name}</betont> - kommt bald</fliesstext>"
+    absage:
+      # {eingabe} - so getippt.
+      unbekannt: "<warnung>Eine Faehigkeit \"{eingabe}\" hast du nicht. /beruf faehigkeit zeigt deine.</warnung>"
+      # {name}
+      kommt-bald: "<fliesstext>{name} kommt bald.</fliesstext>"
+      # {name} {beruf}
+      kein-beruf: "<warnung>{name} gehoert zum Beruf {beruf} - den haeltst du nicht.</warnung>"
+      # {name} {beruf} {stufe}
+      stufe: "<warnung>{name} braucht {stufe} {beruf} - Stufen gibt es beim Zunftmeister.</warnung>"
+      # {name}
+      frieden: "<fliesstext>In Altfurt ruht {name} - wie alle Faehigkeiten.</fliesstext>"
+      # {name}
+      welt: "<fliesstext>Hier wirkt {name} nicht.</fliesstext>"
+      # {name}
+      laeuft: "<fliesstext>{name} wirkt schon.</fliesstext>"
+      # {name} {sekunden} - immer mindestens 1.
+      abklingen: "<fliesstext>{name} ist wieder bereit in {sekunden} s.</fliesstext>"
+      # {name}
+      wettbewerb: "<fliesstext>Waehrend des Angelwettbewerbs ruht {name}.</fliesstext>"
+    # Messband [J4]: Schleichen + Klick auf einen Block mit leerer Hand. {x} {y} {z} - die
+    # Koordinaten des Blocks (ohne Tausenderpunkt).
+    messband:
+      punkt-a: "<fliesstext>Punkt A: {x} {y} {z}</fliesstext>"
+      punkt-b: "<fliesstext>Punkt B: {x} {y} {z}</fliesstext>"
+      # {breite} {hoehe} {tiefe} {bloecke} - von A bis B, beide Ecken eingeschlossen.
+      mass: "<bestaetigung>Masse: {breite} x {hoehe} x {tiefe} - Rauminhalt {bloecke}</bestaetigung>"
+    # Lockruf [J4b] - die Absagen vor dem Ruf (die Abklingzeit bleibt frei). {name}
+    lockruf:
+      kein-ziel: "<fliesstext>{name}: Schau auf das Tier, dessen Art du rufen willst.</fliesstext>"
+      ort: "<warnung>{name}: Hier darfst du nicht rufen - nur wo du bauen darfst.</warnung>"
+      keine: "<fliesstext>{name}: Kein Tier dieser Art kann dich hier hoeren.</fliesstext>"
+    # Geruest [J4g] - die Absage vor dem Start (die Abklingzeit bleibt frei). {name}
+    geruest:
+      platz: "<fliesstext>{name}: Mach einen Platz in deiner Schnellleiste frei.</fliesstext>"
+    # Feldwerkbank [J4b] - das kleine Wahlmenue. Ohne Werte.
+    feldwerkbank:
+      titel: "<kopf>Feldwerkbank</kopf>"
+      werkbank: "<betont>Werkbank</betont>"
+      steinsaege: "<betont>Steinsaege</betont>"
+      webstuhl: "<betont>Webstuhl</betont>"
+      erklaerung: "<fliesstext>Klick oeffnet sie hier</fliesstext>"
+  # DIE FAEHIGKEITEN DER STUFEN [08.12.2026, E2] - je Grundberuf und Stufe eine Zeile,
+  # gezeigt im Meisterbuch beim Zunftmeister. Fehlt eine, bleibt sie dort weg, und der
+  # Start nennt die Luecke. Ein WORT: ohne Farbtag.
+  faehigkeit:
+    bergmann:
+      1: "Erzspuersinn: zeigt Erze in der Naehe"
+      2: "Aderabbau: baut eine ganze Erzader ab"
+      3: "Grubenlicht: Nachtsicht und Eile II"
+    holzfaeller:
+      1: "Ganzer Stamm: faellt den ganzen Baum"
+      2: "Setzlinge nachpflanzen: pflanzt nach dem Faellen nach"
+      3: "Kraftschlag: Eile III beim Holz"
+    bauer:
+      1: "Erntesichel: erntet 3x3 auf einmal"
+      2: "Giesskanne: laesst Feldfruechte schneller wachsen"
+      3: "Erntesegen: einmaliger Wachstumsschub 7x7 fuer Feldfruechte"
+    fischer:
+      1: "Glueckskoeder: bessere Fische am Haken"
+      2: "Schnellbiss: die Fische beissen schneller"
+      3: "Tiefseefang: hoehere Schatzchance"
+    jaeger:
+      1: "Faehrte: zeigt Tiere in der Naehe"
+      2: "Saubere Beute: mehr Beute je Tier"
+      3: "Lockruf: ruft Tiere einer Art herbei"
+    baumeister:
+      1: "Geruest: Geruestbloecke, die nach Zeit verschwinden"
+      2: "Messband: misst Strecken, Flaechen und Raeume"
+      3: "Feldwerkbank: Werkbank, Steinsaege und Webstuhl unterwegs"
   absage:
     # {eingabe} - diesen Beruf gibt es nicht. Hier steht, was DU getippt hast, und
     # kein Wort von unten: Es gibt ja keines dafuer.
@@ -1242,7 +1567,8 @@ reise:
     # Die Welt steht nur Mitgliedern offen - gefragt wird das Recht
     # freimarken.welt.<welt>. Nenne hier KEINEN Preis und keinen Rang: Was eine
     # Mitgliedschaft kostet, steht an einer Stelle, und das ist nicht diese.
-    nur-fuer-mitglieder: "<warnung>Die Reise nach {ziel} geht nicht - diese Welt steht nur Mitgliedern offen.</warnung>"
+    # {welt} ist welten.<w>.anzeigename (fehlt er: das Reiseziel).
+    nur-fuer-mitglieder: "<warnung>Die Reise nach {ziel} geht nicht - {welt} steht nur Mitgliedern offen. Eine Mitgliedschaft gibt es im Shop der Spielerseite.</warnung>"
     # {rang} - die verlangte Stufe, so wie sie unter raenge.leiter heisst. Nenne sie
     # im Satz, nicht im Kommentar: Die Stufen sind frei benannt, und ein Satz ohne
     # {rang} laesst den Spieler raten, was ihm fehlt.
@@ -1267,6 +1593,20 @@ reise:
   abklingzeit:
     eins: "<fliesstext>Einen Augenblick - noch {anzahl} Sekunde.</fliesstext>"
     viele: "<fliesstext>Einen Augenblick - noch {anzahl} Sekunden.</fliesstext>"
+
+  # WAS EINE REISE KOSTET [06.12.2026]. Die Preise stehen in der config.yml unter
+  # reisekosten - nenne hier keine Zahl. {preis} ist ein fertiger Betrag samt Waehrung.
+  # Tore, Portale und der Warp nach Altfurt kosten nichts und senden keine dieser Zeilen.
+  kosten:
+    # {preis} {ziel} - er hat nicht genug. Gefragt, bevor gewartet wird; gebucht ist nichts.
+    zu-wenig-geld: "<warnung>Die Reise nach {ziel} kostet dich {preis} - so viel hast du nicht.</warnung>"
+    # {wer} - bei /tpahere zahlen beide. Diese Zeile liest der, der zahlen KANN, wenn der
+    # andere nicht kann. Auch fuer ihn ist nichts gebucht.
+    anderer-zahlt-nicht: "<warnung>Die Reise geht nicht los - {wer} kann den eigenen Anteil nicht bezahlen.</warnung>"
+    # {preis} - die Quittung nach der Ankunft.
+    bezahlt: "<fliesstext>Die Reise hat dich {preis} gekostet.</fliesstext>"
+    # {preis} - der Server hat den Teleport abgelehnt; das Geld ist schon zurueckgebucht.
+    erstattet: "<fliesstext>Du bekommst die {preis} zurueck.</fliesstext>"
 
   # {sekunden} {ziel} - die Wartezeit hat begonnen. Drei Sekunden, in denen der
   # Spieler bleiben muss, wo er ist; sonst ist jeder Teleport ein Fluchtweg aus einem
@@ -1312,6 +1652,63 @@ reise:
 #   die das duerfen, denn ein Trenner sendet keine Chatzeile - leer stossen die Namen
 #   aneinander, und das ist haesslich und nicht kaputt. Jede andere Zeile dieser Datei
 #   wird, wenn du sie leer laesst, eine Klage - auch zurueck.letzter-ort gleich darunter.
+# /zuhause (Heimatpunkte) und die eigenen Warps unter /warp [07.12.2026, E1]. Beide
+#   Befehle teilen sich die Saetze: {art} ist eines der zwei Worte art-heim/art-warp,
+#   {befehl} der Befehl, mit dem der Spieler weitermacht (/zuhause oder /warp).
+heim:
+  # Die zwei Worte fuer {art}. KEIN Farbtag - sie gehen als Wert in andere Saetze.
+  art-heim: "Heimatpunkt"
+  art-warp: "Warp"
+  # {art} {name} - neu gesetzt.
+  gesetzt: "<bestaetigung>{art} {name} gesetzt.</bestaetigung>"
+  # {art} {name} - ein vorhandener Punkt an die neue Stelle versetzt.
+  ersetzt: "<bestaetigung>{art} {name} versetzt.</bestaetigung>"
+  # {art} {plaetze} {befehl} - alle Plaetze belegt. {plaetze} ist die Zahl.
+  kein-platz: "<warnung>Alle {plaetze} Plaetze fuer {art} sind belegt.</warnung>\n<fliesstext>Einen weiteren Platz gibt es mit {befehl} kaufen - oder entferne einen.</fliesstext>"
+  # {name} - erlaubt sind klein a-z, Ziffern, _ und -, 1 bis 16 Zeichen.
+  name-ungueltig: "<warnung>{name} geht nicht als Name.</warnung>\n<fliesstext>Erlaubt sind a-z, Ziffern, _ und -, hoechstens 16 Zeichen.</fliesstext>"
+  # {name} - ein Unterbefehl oder ein Weltname.
+  name-reserviert: "<warnung>{name} ist vergeben - der Name gehoert einem Befehl oder einer Welt.</warnung>"
+  # {art} {name} {befehl} - der Punkt ruht, weil es weniger Plaetze als Punkte gibt.
+  inaktiv: "<warnung>{art} {name} ruht - es gibt gerade weniger Plaetze als Punkte.</warnung>\n<fliesstext>Entferne einen anderen oder kaufe mit {befehl} kaufen einen Platz.</fliesstext>"
+  # {art} {name}
+  entfernt: "<bestaetigung>{art} {name} entfernt.</bestaetigung>"
+  # {art} {name} {befehl}
+  unbekannt: "<warnung>Einen {art} {name} gibt es nicht.</warnung>\n<fliesstext>Deine Liste zeigt {befehl} liste.</fliesstext>"
+  # {art} {liste} {belegt} {plaetze} {befehl} - die eigene Liste.
+  liste: "<kopf>{art}: {belegt} von {plaetze} Plaetzen</kopf>\n<betont>{liste}</betont>\n<fliesstext>Weitere Plaetze: {befehl} kaufen</fliesstext>"
+  # {art} {plaetze} {befehl}
+  liste-leer: "<fliesstext>Noch kein {art} gesetzt ({plaetze} Plaetze). Setzen mit {befehl} setzen und einem Namen.</fliesstext>"
+  # Was zwischen zwei Namen der Liste steht. Kein Farbtag. Darf leer sein.
+  liste-trenner: "  "
+  # {name} - ein ruhender Punkt in der Liste. Kein Farbtag.
+  liste-ruht: "{name} (ruht)"
+  # {spieler} {liste} - die Warps eines anderen Spielers.
+  fremde-liste: "<kopf>Warps von {spieler}</kopf>\n<betont>{liste}</betont>\n<fliesstext>Hin mit /warp spieler {spieler} und dem Namen.</fliesstext>"
+  # {spieler}
+  fremde-liste-leer: "<fliesstext>{spieler} hat keine Warps.</fliesstext>"
+  # {art} {preis} {befehl} - der Preis VOR dem Kauf.
+  angebot: "<fliesstext>Ein weiterer Platz fuer {art} kostet <geld>{preis}</geld>.</fliesstext>\n<hinweis>Kaufen mit {befehl} kaufen bestaetigen</hinweis>"
+  # {art} {preis} {plaetze}
+  gekauft: "<bestaetigung>Platz fuer {art} gekauft fuer <geld>{preis}</geld> - du hast jetzt {plaetze}.</bestaetigung>"
+  # {art} - kein weiterer Platz fuer diesen Rang.
+  obergrenze: "<warnung>Mehr Plaetze fuer {art} gibt es fuer deinen Rang nicht.</warnung>"
+  # {art} {preis}
+  zu-wenig: "<warnung>Ein Platz fuer {art} kostet <geld>{preis}</geld> - so viel hast du nicht.</warnung>"
+  # {preis} {befehl} - der bestaetigte Preis stimmt nicht mehr (schon gekauft?).
+  preis-geaendert: "<warnung>Der Preis hat sich geaendert: jetzt <geld>{preis}</geld>.</warnung>\n<fliesstext>Nochmal mit {befehl} kaufen ansehen.</fliesstext>"
+  # {spieler} - kein Spieler dieses Namens war je hier.
+  spieler-unbekannt: "<warnung>{spieler} war noch nie auf diesem Server.</warnung>"
+  # {name} - die Welt des Punktes gibt es nicht mehr.
+  welt-fehlt: "<warnung>Die Welt von {name} ist nicht geladen.</warnung>"
+  # {name} - der Punkt liegt auf einer fremden Wolkeninsel. Hin reisen nur Eigentuemer und
+  #   Mitbauer - und jeder zu einem Warp, den der Eigentuemer selbst gesetzt hat.
+  fremde-wolke: "<warnung>{name} liegt auf einer fremden Wolkeninsel - dorthin reist nur, wer dort bauen darf.</warnung>"
+  # {name} - die Aufschrift der Reise. KEIN Farbtag.
+  aufschrift: "Heimatpunkt {name}"
+  # {spieler} {name} - die Aufschrift der Reise zu einem Warp. KEIN Farbtag.
+  warp-aufschrift: "Warp {name} von {spieler}"
+
 warp:
   # {liste} - DREI Chatzeilen in einer Zeile dieser Datei, getrennt von der Umbruchmarke.
   # Jede traegt ihre eigene Rolle: die Ueberschrift kopf, die Liste betont, der
@@ -1498,6 +1895,8 @@ wache:
     #   bleiben, dann weckt der Besuchsstempel die Stadt im naechsten Minutentakt. Ohne
     #   den Hinweis stuende er vor seiner eigenen Stadt und hielte sie fuer verloren.
     stadt-verfallen: "<warnung>Diese Stadt ist verfallen - hier baut niemand.</warnung><fliesstext> Gehoert sie dir, bleib einen Augenblick: Sie wacht von selbst wieder auf.</fliesstext>"
+    # Ausserhalb der nutzbaren Flaeche der Ausbaustufe [C1] - auch fuer den Besitzer.
+    stadt-ausbau: "<warnung>Hier ist noch Aussenring - die Stadt hat diese Flaeche noch nicht ausgebaut.</warnung><fliesstext> /freistadt ausbau</fliesstext>"
     stadt-frei: "<hinweis>Dieses Stadtfeld ist frei - /freistadt gruenden</hinweis>"
     # {stadt} {eigentuemer} - die Stadt eines anderen. ZWEI Farben in einer Zeile wie
     # bei fremde-parzelle, und BEIDE Werte: Mit dem Namen findet ein Besucher den Weg
@@ -1616,6 +2015,15 @@ wache:
   # ein Wegwerfen. Handbalken, also EINE Zeile; gedrosselt auf eine je zwei Sekunden.
   frieden:
     gesperrt: "<hinweis>Hier im Stadtfrieden nicht moeglich</hinweis>"
+  # DIE WERKSTATT [07.12.2026]. Reparieren und Verzieren gibt es nur beim Schmied in
+  # Altfurt (config.yml werkstatt). Handbalken, also EINE Zeile; gedrosselt auf eine je
+  # zwei Sekunden, die Mending-Zeile beim Sammeln von Erfahrung auf eine je zehn Minuten.
+  # "Schmied in Altfurt" STEHT HART IM SATZ - zieht die Werkstatt um, gehoert er geaendert.
+  werkstatt:
+    reparatur: "<hinweis>Reparieren kann hier nur der Schmied in Altfurt</hinweis>"
+    mending: "<hinweis>Mending wirkt hier nicht - der Schmied in Altfurt repariert</hinweis>"
+    verzierung: "<hinweis>Verzierungen bringt der Schmied in Altfurt an</hinweis>"
+    gravur: "<hinweis>Ein graviertes Stueck behaelt seinen Namen - der Schmied nimmt die Gravur ab</hinweis>"
 
 # /FREIMARKEN - was der Befehl ueber sich selbst sagt.
 #
@@ -1682,7 +2090,7 @@ stand:
   #   Einladung. Nimmst du einen anderen hier heraus, bleibt er trotzdem tippbar -
   #   der Befehlsbaum steht im Programm, nicht in dieser Datei -, aber die Tafel
   #   wird rot.
-  befehle-verwaltung: "<gedaempft>/freimarken welt · parzelle \\<x> \\<z> · neuladen · messstelle · blockbuch · blockbuch zurueck \\<radius> \\<minuten> · geld \\<spieler> \\<betrag> · goldgeld \\<spieler> \\<betrag> · besitz uebertragen \\<x> \\<z> \\<spieler> · besitz freigeben \\<x> \\<z> bestaetigen · altfurt sichern \\<bau> · chronik</gedaempft>"
+  befehle-verwaltung: "<gedaempft>/freimarken welt · parzelle \\<x> \\<z> · neuladen · messstelle · figuren neu · blockbuch · blockbuch zurueck \\<radius> \\<minuten> · geld \\<spieler> \\<betrag> · goldgeld \\<spieler> \\<betrag> · besitz uebertragen \\<x> \\<z> \\<spieler> · besitz freigeben \\<x> \\<z> bestaetigen · altfurt sichern \\<bau> · chronik</gedaempft>"
 
 # /FREIMARKEN PREIS - was die naechste Parzelle kostet.
 #
@@ -1771,6 +2179,9 @@ markt:
   deckel-unlesbar: "<fliesstext>Wie viel du heute noch bekommen kannst, liess sich nicht lesen</fliesstext><warnung> - verkaufe lieber erst, wenn es wieder dasteht.</warnung>"
   # Die Staende selbst sind nicht lesbar. Dann kommt keine Liste.
   gestoert: "<warnung>Die Staende des Bundes liessen sich nicht lesen</warnung><fliesstext> - sie sind deswegen NICHT weg. Der Grund steht im Serverprotokoll.</fliesstext>"
+  # Kopf des Blocks Haendler-Tipps (bezahlte Hervorhebung, /werbung markt) - die
+  # Zeilen darunter sind markt.zeile. Ohne laufende Werbung fehlt der ganze Block.
+  tipps-kopf: "<kopf>Haendler-Tipps</kopf>"
 
 # Die Markthalle (Plan 7.1, Schritt 8 Teil A): /laden zeigt die Ladeneinheiten.
 #
@@ -1829,6 +2240,7 @@ freistadt:
     kein-freies-feld: "<warnung>In dieser Welt ist kein Stadtfeld mehr frei.</warnung>"
     # {preis} {fehlt} - das Guthaben reicht nicht.
     zu-wenig-mark: "<warnung>Eine Freistadt kostet {preis} - dir fehlen {fehlt}.</warnung>"
+    steuerschuld: "<warnung>Du hast Grundsteuerschuld - bis sie bezahlt ist, kannst du nichts Neues kaufen.</warnung>\n<fliesstext>Begleichen: /steuer zahlen</fliesstext>"
     # Es ging nicht durch: Gegruendet ist nichts, und abgebucht wurde auch nichts.
     gestoert: "<warnung>Das Gruenden hat nicht geklappt - es hat dich nichts gekostet. Versuch es noch einmal.</warnung>"
     # Ob gegruendet wurde, weiss in diesem Augenblick niemand. Stadt und Preis gehen aber
@@ -1889,6 +2301,8 @@ freistadt:
       eins: "<warnung>Ein Grundstueck darf hoechstens {hoechstens} Zellen haben - dein Zuschnitt hat 1.</warnung>"
       viele: "<warnung>Ein Grundstueck darf hoechstens {hoechstens} Zellen haben - dein Zuschnitt hat {zellen}.</warnung>"
     kein-grundstueck: "<warnung>Hier liegt kein Grundstueck.</warnung>\n<fliesstext>Stell dich darauf und tippe den Befehl noch einmal.</fliesstext>"
+    # Ausserhalb der nutzbaren Flaeche der Ausbaustufe [C1].
+    ausserhalb-ausbau: "<warnung>Das liegt im Aussenring - diese Flaeche hat die Stadt noch nicht ausgebaut.</warnung>\n<fliesstext>Stufe und naechste Flaeche: /freistadt ausbau</fliesstext>"
     # NICHT der Stadtbesitzer loest auf, sondern der des Grundstuecks. Sonst koennte
     # er ein verkauftes Grundstueck einziehen, und der Kaeufer haette fuer nichts
     # gezahlt.
@@ -1912,6 +2326,8 @@ freistadt:
     # {zuschnitt} {preis} - zum Verkauf gestellt. MIT dem Weg, wie ein anderer kauft:
     # Sonst muesste der Besitzer seinen Kunden erklaeren, wie es geht.
     angeboten: "<bestaetigung>Zum Verkauf gestellt</bestaetigung><fliesstext> - Zellen {zuschnitt} fuer {preis}.\nWer darauf steht, kauft mit /freistadt grundstueck kaufen.</fliesstext>"
+    # {prozent} - der WIRKSAME Gebuehrsatz der Stadt, nur ueber 0 und nur bei einem Preis.
+    angeboten-gebuehr: "<fliesstext>Beim Verkauf gehen {prozent} Prozent Verkaufsgebuehr in die Stadtkasse.</fliesstext>"
     # {zuschnitt} - zu verschenken.
     angeboten-gratis: "<bestaetigung>Zu verschenken</bestaetigung><fliesstext> - Zellen {zuschnitt}, kostenlos.\nWer darauf steht, nimmt es mit /freistadt grundstueck kaufen.</fliesstext>"
     # {zuschnitt} - das Angebot ist zurueckgezogen.
@@ -1936,6 +2352,9 @@ freistadt:
     # {preis} {fehlt} - das Guthaben reicht nicht. BEIDE Zahlen: Ohne den Fehlbetrag
     # muesste der Spieler rechnen.
     zu-wenig-mark: "<warnung>Das Grundstueck kostet {preis} - dir fehlen {fehlt}.</warnung>"
+    stadt-steuerschuld: "<warnung>Deine Stadt hat Grundsteuerschuld - bis sie bezahlt ist, bietest du keine Grundstuecke an.</warnung>\n<fliesstext>Zuruecknehmen geht weiter. Begleichen: /steuer zahlen, aus der Stadtkasse.</fliesstext>"
+    # Der Kaeufer vor einem Angebot des Stadtbesitzers, solange die Stadt Steuerschuld hat.
+    stadt-gesperrt: "<warnung>Die Stadt dieses Grundstuecks hat Grundsteuerschuld - bis sie bezahlt ist, verkauft ihr Besitzer nichts.</warnung>"
     # Ein negativer Preis. Brigadier faengt das schon am Argument ab; dieser Satz ist
     # der zweite Riegel fuer jeden anderen Weg ins Buch.
     preis-ungueltig: "<warnung>Ein Preis unter null ist keiner.</warnung>\n<fliesstext>Eine 0 ist erlaubt und heisst: zu verschenken.</fliesstext>"
@@ -2038,6 +2457,7 @@ freistadt:
     ungewiss: "<warnung>Ob das Abheben geklappt hat, liess sich gerade nicht feststellen - sieh in einer Minute mit /freistadt kasse nach.</warnung>\n<fliesstext>Steht es dort mit der Uhrzeit von eben, hast du das Geld. Fehlt es, liegt alles noch in der Kasse - versuch es noch einmal.</fliesstext>"
     # {stand} - zu wenig darin. Die Zahl kommt MIT, damit man ausrechnen kann, was fehlt.
     zu-wenig: "<warnung>So viel liegt nicht in der Kasse - darin sind <betont>{stand}</betont></warnung>"
+    steuerschuld: "<warnung>Deine Stadt hat Grundsteuerschuld - solange hebt niemand aus ihrer Kasse ab.</warnung>\n<fliesstext>Einzahlen geht weiter. Der Besitzer der Stadt begleicht sie mit /steuer zahlen, soweit die Kasse reicht.</fliesstext>"
     # {stadt} {besitzer} - eine fremde Kasse. Lesen darf jeder, nehmen nur der Besitzer.
     nicht-deine: "<warnung>Die Kasse von {stadt} gehoert <betont>{besitzer}</betont></warnung>"
 
@@ -2064,6 +2484,43 @@ freistadt:
     # {preis} {stand} - zu wenig in der Kasse. BEIDE Zahlen, damit der Besitzer
     #   ausrechnen kann, was fehlt - wie bei kasse.zu-wenig.
     zu-wenig: "<warnung>Das Stadtrecht kostet {preis} - in der Stadtkasse sind <betont>{stand}</betont>.</warnung>\n<fliesstext>Einzahlen geht mit /freistadt kasse.</fliesstext>"
+    steuerschuld: "<warnung>Deine Stadt hat Grundsteuerschuld - bis sie bezahlt ist, kauft sie kein Stadtrecht.</warnung>\n<fliesstext>Begleichen: /steuer zahlen, aus der Stadtkasse.</fliesstext>"
+
+  # DIE AUSBAUSTUFEN [07.12.2026, C1] - aus der STADTKASSE, nur der Besitzer. Keine
+  #   Stadt, fremde Stadt und Stoerung teilen ihre Zeilen mit dem Stadtrecht.
+  ausbau:
+    # {stufe} {hoechste} {kante}
+    stand: "<kopf>Ausbaustufe {stufe} von {hoechste}</kopf>\n<fliesstext>Nutzbar: die mittleren <betont>{kante} x {kante}</betont> Zellen des Feldes.</fliesstext>"
+    # {stufe} {preis} {kante} {gebuehr} {stand}
+    naechste: "<fliesstext>Stufe {stufe}: {kante} x {kante} Zellen, Verkaufsgebuehr bis {gebuehr} %, fuer <betont>{preis}</betont> aus der Stadtkasse (darin: {stand}).</fliesstext>\n<fliesstext>Kaufen: /freistadt ausbau bestaetigen {stufe}</fliesstext>"
+    hoechst: "<fliesstext>Deine Stadt hat die hoechste Ausbaustufe.</fliesstext>"
+    # {stufe} {kante} {preis} {rest}
+    gekauft: "<bestaetigung>Ausgebaut auf Stufe {stufe} fuer {preis}.</bestaetigung>\n<fliesstext>Nutzbar sind jetzt {kante} x {kante} Zellen. In der Kasse bleiben <betont>{rest}</betont>.</fliesstext>"
+    # {stadt} {stufe} {kante} - an jeden Buerger der Stadt, der gerade da ist.
+    ansage: "<bestaetigung>{stadt} ist ausgebaut: Stufe {stufe}, {kante} x {kante} Zellen.</bestaetigung>"
+    aus: "<fliesstext>Auf diesem Server gibt es keine Ausbaustufen - das ganze Feld ist nutzbar.</fliesstext>"
+    # {stufe} - die jetzige. Kommt bei einem zweiten, schnellen Bestaetigen.
+    veraltet: "<warnung>Deine Stadt steht schon auf Stufe {stufe} - nichts gebucht.</warnung>\n<fliesstext>Sieh mit /freistadt ausbau nach, was als naechstes kommt.</fliesstext>"
+    # {preis} {stand}
+    zu-wenig: "<warnung>Der Ausbau kostet {preis} - in der Stadtkasse sind <betont>{stand}</betont>.</warnung>\n<fliesstext>Einzahlen geht mit /freistadt kasse.</fliesstext>"
+    steuerschuld: "<warnung>Du oder deine Stadt habt Grundsteuerschuld - bis sie bezahlt ist, baut die Stadt nicht aus.</warnung>\n<fliesstext>Begleichen: /steuer zahlen, aus der Stadtkasse.</fliesstext>"
+    ungewiss: "<warnung>Ob der Ausbau ankam, ist ungewiss.</warnung>\n<fliesstext>Sieh mit /freistadt ausbau nach - Geld und Stufe gehen zusammen.</fliesstext>"
+
+  # DIE VERKAUFSGEBUEHR JE STADT [Nutzer 07.12.2026] - der Besitzer setzt sie mit
+  #   /freistadt gebuehr, von freistaedte.verkaufsgebuehr-prozent bis zur Hoechstgebuehr
+  #   seiner Ausbaustufe. Sie fliesst in die Stadtkasse. Keine Stadt, fremde Stadt und
+  #   Stoerung teilen ihre Zeilen mit dem Stadtrecht.
+  gebuehr:
+    # {stadt} {prozent} {untergrenze} {hoechst}
+    stand: "<kopf>Verkaufsgebuehr in {stadt}: {prozent} Prozent</kopf>\n<fliesstext>Setzbar von {untergrenze} bis {hoechst} Prozent: /freistadt gebuehr und die Zahl. Mehr erlaubt eine hoehere Ausbaustufe.</fliesstext>"
+    # {stadt} {prozent} {untergrenze} {hoechst} - wie stand, wenn keine hoehere Stufe mehr erlaubt.
+    stand-hoechst: "<kopf>Verkaufsgebuehr in {stadt}: {prozent} Prozent</kopf>\n<fliesstext>Setzbar von {untergrenze} bis {hoechst} Prozent: /freistadt gebuehr und die Zahl.</fliesstext>"
+    # {prozent} - der Satz, der jetzt fuer Grundstuecksverkaeufe gilt.
+    gesetzt: "<bestaetigung>Die Verkaufsgebuehr deiner Stadt ist jetzt {prozent} Prozent.</bestaetigung>"
+    # {untergrenze} {hoechst}
+    bereich: "<warnung>Setzbar sind {untergrenze} bis {hoechst} Prozent - nichts geaendert.</warnung>"
+    # {prozent} - der Grundwert, der ohne Ausbaustufen fuer jede Stadt gilt.
+    aus: "<fliesstext>Auf diesem Server gilt in jeder Stadt dieselbe Verkaufsgebuehr: {prozent} Prozent.</fliesstext>"
 
   # DIE REGELN EINER STADT [Teil E]. Was Besucher dort beachten sollen, vom Besitzer
   #   gesetzt. Zusammen mit einem vergebenen Grundstueck ist das die Auflage fuer den
@@ -2115,6 +2572,9 @@ freistadt:
     # DER SATZ, OHNE DEN DIESER BEFEHL EIN DIEBSTAHL WAERE: Ein Stadtbuerger hat sein
     #   Grundstueck BEZAHLT. Nennt darum den Ausweg - zurueckkaufen kann der Besitzer.
     noch-buerger: "<warnung>In {stadt} gehoert noch jemand anderem ein Grundstueck.</warnung>\n<fliesstext>Kauf es zurueck, dann laesst sich die Stadt aufloesen - sie verfaellt ohnehin nicht, solange dort jemand wohnt.</fliesstext>"
+    # {stadt} - die Stadt hat Grundsteuerschuld. Aufgeben zahlt die Stadtkasse aus, und
+    #   das ist bis zum Begleichen gesperrt wie das Abheben.
+    steuerschuld: "<warnung>{stadt} hat Grundsteuerschuld - bis sie bezahlt ist, laesst sich die Stadt nicht aufgeben.</warnung>\n<fliesstext>Begleichen: /steuer zahlen, aus der Stadtkasse.</fliesstext>"
     # Es ging nicht durch - auch fuer die Rueckfrage, die nicht lesen konnte. Es ist
     #   wirklich nichts geschehen: Stadt, Grundstuecke und Geld gehen zusammen.
     ging-nicht: "<warnung>Das ging gerade nicht - es ist nichts geschehen. Versuch es noch einmal.</warnung>"
@@ -2184,6 +2644,9 @@ laden:
   # {name} {ort} - eine Zeile je Ladeneinheit. {ort} ist die Stelle der Ladentruhe als
   #   x/y/z, damit ein Spieler hingehen kann, bevor er mietet.
   zeile: "<fliesstext>  {name}</fliesstext><gedaempft> - Truhe bei {ort}</gedaempft>"
+  # {name} {ort} {miete} - eine Einheit, die ein Eckstand ist (laeden.eckstand). Die
+  #   Miete gilt fuer NEUE Vertraege; ein laufender behaelt seine.
+  zeile-eck: "<fliesstext>  {name}</fliesstext><gedaempft> - Truhe bei {ort}</gedaempft><hinweis> · Eckstand, {miete} je Tag</hinweis>"
   # Es gibt noch keine Einheiten. Diese Zeile MUSS es geben: Wer nur die Ueberschrift
   #   sieht, haelt es fuer einen Fehler. Ab Werk ist das der Normalfall - die
   #   Markthalle ist von Hand zu bauen (Plan 2.1).
@@ -2198,6 +2661,9 @@ laden:
     #   Abschlusstag steht hier eine andere Zahl als in laden.gemietet.kopf, und das
     #   ist richtig. Ohne das Wort "noch" sah es am 09.11.2026 wie ein Fehler aus.
     eigener: "<fliesstext>Dein Laden: {laden}, bis {bis} (noch {resttage} Tage), {miete} je Tag.</fliesstext>"
+    # {laden} {name} {bis} {resttage} {miete} - dasselbe, wenn der Laden einen Namen hat
+    #   (/laden name).
+    benannt: "<fliesstext>Dein Laden: <betont>{name}</betont> ({laden}), bis {bis} (noch {resttage} Tage), {miete} je Tag.</fliesstext>"
     # Diese Zeile MUSS es geben: Wer die Liste sieht und keinen Laden hat, soll
     #   erfahren, wie man mietet. Ohne sie waere /laden mieten nur in der Hilfe
     #   zu finden.
@@ -2856,6 +3322,8 @@ werder:
   # {feld} - eine Zeile je Insel. Die Feldnummer IST die Adresse: Hin kommt man mit dem
   #   Boot, und wer die Zahlen kennt, findet sie auf der Karte.
   zeile: "<fliesstext>  Insel {feld}</fliesstext>"
+  # {feld} {name} - eine Insel mit Namen (/werder name).
+  zeile-benannt: "<fliesstext>  Insel <betont>{name}</betont> ({feld})</fliesstext>"
   # {preis} - du hast keine. Diese Zeile MUSS es geben: Wer nur die Ueberschrift sieht,
   #   haelt es fuer einen Fehler, und am ersten Tag ist das der Normalfall. Sie nennt
   #   den Preis, denn das ist die naechste Frage.
@@ -2873,6 +3341,10 @@ werder:
     # {feld} {besitzer} - die eines anderen. Der Name ist ein BLATT: Er kommt von
     #   Bukkit und nicht aus einer Datei.
     fremd: "<fliesstext>Insel {feld} gehoert </fliesstext><betont>{besitzer}</betont><fliesstext>.</fliesstext>"
+    # {feld} {name} - die eigene, mit Namen (/werder name).
+    eigene-benannt: "<bestaetigung>Insel {name} ({feld}) gehoert dir.</bestaetigung>"
+    # {feld} {besitzer} {name} - die eines anderen, mit Namen.
+    fremd-benannt: "<fliesstext>Insel </fliesstext><betont>{name}</betont><fliesstext> ({feld}) gehoert </fliesstext><betont>{besitzer}</betont><fliesstext>.</fliesstext>"
   # {feld} {preis} {danach} - genommen. {danach} ist das Guthaben, das bleibt: 75.000
   #   liest man, ohne es zu fuehlen - was danach bleibt, fuehlt man.
   genommen: "<bestaetigung>Insel {feld} gehoert jetzt dir - {preis} abgebucht.</bestaetigung>\n<fliesstext>Es bleiben {danach}.</fliesstext>"
@@ -2895,6 +3367,7 @@ werder:
       viele: "<warnung>Du hast schon {hoechstzahl} Meerinseln - mehr erlaubt dein Rang nicht.</warnung>"
     # {preis} {fehlt} - das Guthaben reicht nicht.
     zu-wenig: "<warnung>Eine Insel kostet {preis} - dir fehlen {fehlt}.</warnung>"
+    steuerschuld: "<warnung>Du hast Grundsteuerschuld - bis sie bezahlt ist, kannst du nichts Neues kaufen.</warnung>\n<fliesstext>Begleichen: /steuer zahlen</fliesstext>"
     # Die Ablage hat geschwiegen. Ein eigener Satz und kein stilles Nein: Wer 75.000
     #   Mark ausgeben will und irgendeine Absage liest, versucht es wieder.
     gestoert: "<warnung>Die Inseln sind gerade nicht nachsehbar - versuch es noch einmal.</warnung>"
@@ -2971,6 +3444,7 @@ wolke:
     # {preis} {fehlt} - das Guthaben reicht nicht. Erscheint nur, wenn der Betreiber
     #   einen Preis gesetzt hat.
     zu-wenig: "<warnung>Eine Wolkeninsel kostet {preis} - dir fehlen {fehlt}.</warnung>"
+    steuerschuld: "<warnung>Du hast Grundsteuerschuld - bis sie bezahlt ist, kannst du nichts Neues kaufen.</warnung>\n<fliesstext>Begleichen: /steuer zahlen</fliesstext>"
     # Die Ablage hat geschwiegen. Ein eigener Satz und kein stilles Nein: Wer nichts
     #   liest, tippt den Befehl wieder.
     gestoert: "<warnung>Die Wolkeninseln sind gerade nicht nachsehbar - versuch es noch einmal.</warnung>"
@@ -3164,6 +3638,241 @@ menue:
   # Ein Gegenstand der Tafel ist unbekannt - ein Baufehler. Der Spieler soll einen Satz
   #   lesen und nicht in ein leeres Fenster sehen; der Grund steht im Serverprotokoll.
   gestoert: "<warnung>Das Menue liess sich nicht oeffnen</warnung><fliesstext> - der Grund steht im Serverprotokoll.</fliesstext>"
+  # DAS ORTSMENUE [07.12.2026, O1]: die Knoepfe, die jedes Ortsmenue gleich hat. Sie gehen in
+  #   den GEGENSTAND und nicht in den Chat. {preis} - der Betrag des gemerkten Angebots.
+  ort:
+    schliessen:
+      name: "<kopf>Schliessen</kopf>"
+      erklaerung: "<gedaempft>Nichts tun und gehen</gedaempft>"
+    ja:
+      name: "<bestaetigung>Ja, fuer {preis}</bestaetigung>"
+      erklaerung: "<fliesstext>Bezahlt wird genau {preis}. Liegt beim Klick ein anderes Stueck in der Hand, wird nichts gebucht.</fliesstext>"
+    nein:
+      name: "<warnung>Nein, zurueck</warnung>"
+      erklaerung: "<gedaempft>Es wird nichts gebucht</gedaempft>"
+    # {befehl} - eine Chatzeile; der Klick darauf legt den Befehl in die Eingabezeile.
+    vorschlag: "<hinweis>[Klick: /{befehl} ...]</hinweis><gedaempft> - ergaenzen und abschicken</gedaempft>"
+  # DIE TEXTEINGABE [07.12.2026, O1b]: ein Dialogfenster mit Textfeld (Gravurtext ...).
+  eingabe:
+    weiter: "<bestaetigung>Weiter</bestaetigung>"
+    abbrechen: "<warnung>Abbrechen</warnung>"
+    # {laenge} - so viele Zeichen nimmt das Feld.
+    zu-lang: "<warnung>Zu lang - hoechstens {laenge} Zeichen.</warnung>"
+    zeichen: "<warnung>Erlaubt sind Buchstaben, Ziffern, Leerzeichen und - ' . ! ?</warnung>"
+  # DIE FIGUREN [07.12.2026, O1]: Dorfbewohner aus dem Abschnitt figuren der config.yml.
+  figur:
+    # {name} - ein Menue, das es noch nicht gibt.
+    bald: "<kopf>{name}</kopf><fliesstext>: Hier gibt es bald mehr - komm wieder!</fliesstext>"
+    # {name} {zeile} - eine Plauschzeile aus der config.yml (Feld plausch).
+    plausch: "<kopf>{name}</kopf><fliesstext>: {zeile}</fliesstext>"
+    # {anzahl} {klagen} - Antwort auf /freimarken figuren neu.
+    neu: "<fliesstext>Figuren neu gestellt: {anzahl}. Klagen beim Lesen: {klagen} (Serverprotokoll).</fliesstext>"
+    titel: "<kopf>{name}</kopf>"
+    gestoert: "<warnung>Das ist gerade nicht lesbar - versuch es gleich noch einmal.</warnung>"
+    zurueck:
+      name: "<kopf>Zurueck</kopf>"
+      erklaerung: "<gedaempft>Zur ersten Seite</gedaempft>"
+  # DIE ORTSMENUES DER FIGUREN [07.12.2026, O2]: Spendenverwalter, Jagdmeister, Rennleiter,
+  #   Stadtfuehrerin. name ist der Gegenstandsname, erklaerung die Zeile darunter.
+  spenden:
+    projekt:
+      name: "<kopf>{name}</kopf><gedaempft> - {prozent} %</gedaempft>"
+      erklaerung: "<fliesstext>{stand} von {ziel} </fliesstext><bestaetigung>{voll}</bestaetigung><gedaempft>{leer} - von dir {eigene}</gedaempft>"
+    leer:
+      name: "<kopf>Gerade kein Projekt</kopf>"
+      erklaerung: "<gedaempft>Der Bund sammelt im Moment fuer nichts - komm spaeter wieder</gedaempft>"
+    info:
+      name: "<kopf>Der Spendenstock</kopf>"
+      erklaerung: "<fliesstext>Mindestens {mindest}; ab {ab} fragt der Stock noch einmal nach</fliesstext>"
+    betrag:
+      name: "<kopf>{betrag} spenden</kopf>"
+      erklaerung: "<fliesstext>Ein Klick spendet sofort an {name}</fliesstext>"
+      frage: "<fliesstext>An {name} - mit Rueckfrage</fliesstext>"
+    eigen:
+      name: "<kopf>Eigener Betrag</kopf>"
+      erklaerung: "<fliesstext>Betrag selbst eintippen, mindestens {mindest}</fliesstext>"
+    spender:
+      name: "<kopf>{platz}. {spieler}</kopf>"
+      erklaerung: "<fliesstext>hat {betrag} gespendet</fliesstext>"
+    ja:
+      name: "<bestaetigung>Ja, {betrag} spenden</bestaetigung>"
+      erklaerung: "<fliesstext>Gebucht wird genau {betrag} fuer {name}</fliesstext>"
+    eingabe:
+      titel: "<kopf>Spende fuer {name}</kopf>"
+      feld: "<fliesstext>Betrag in Mark (mindestens {mindest})</fliesstext>"
+  jagd:
+    pass:
+      name: "<kopf>Stempelpass {stempel}/{von}</kopf>"
+      erklaerung: "<fliesstext>Klick: Stand, Zeit und das naechste Raetsel im Chat</fliesstext>"
+    start:
+      name: "<bestaetigung>Jagd beginnen</bestaetigung>"
+      erklaerung: "<fliesstext>Wie das Startschild am Aushang - die Uhr laeuft ab dem ersten Klick</fliesstext>"
+    tipp:
+      name: "<kopf>Tipp</kopf>"
+      erklaerung: "<fliesstext>Ein Hinweis, sobald er faellig ist - sonst die Restzeit</fliesstext>"
+    beste:
+      name: "<kopf>Wochenbester: {name}</kopf><gedaempft> ({zeit})</gedaempft>"
+      leer: "<kopf>Wochenbester: noch niemand</kopf>"
+      erklaerung: "<gedaempft>Die schnellste Jagd dieser Woche</gedaempft>"
+    regeln:
+      name: "<kopf>Regeln</kopf>"
+      erklaerung: "<fliesstext>Fuenf Stationen je Woche, in der Reihenfolge der Raetsel stempeln</fliesstext>"
+  rennen:
+    info:
+      name: "<kopf>{titel}</kopf>"
+      erklaerung: "<fliesstext>Deine Bestzeit: {zeit}</fliesstext>"
+      ohne: "<gedaempft>Noch keine Bestzeit - fahr einen Wertungslauf</gedaempft>"
+    training:
+      name: "<kopf>Training</kopf>"
+      erklaerung: "<fliesstext>Gratis und ohne Wertung - bringt dich an den Start</fliesstext>"
+    wertung:
+      name: "<kopf>Wertungslauf</kopf><gedaempft> ({betrag})</gedaempft>"
+      erklaerung: "<fliesstext>Startgeld {betrag}, zaehlt fuer Bestenliste und Wochenpreis</fliesstext>"
+    nochmal:
+      name: "<kopf>Nochmal</kopf>"
+      erklaerung: "<fliesstext>Dieselbe Strecke, dieselbe Art wie eben</fliesstext>"
+    start:
+      name: "<kopf>Zum Start</kopf>"
+      erklaerung: "<fliesstext>An den Start der zuletzt gefahrenen Strecke</fliesstext>"
+    platz:
+      name: "<kopf>{platz}. {name}</kopf>"
+      erklaerung: "<fliesstext>{zeit}</fliesstext>"
+    woche:
+      name: "<kopf>Wochenbester: {name}</kopf>"
+      leer: "<kopf>Wochenbester: noch niemand</kopf>"
+      erklaerung: "<fliesstext>{zeit}</fliesstext>"
+    stop:
+      name: "<warnung>Lauf abbrechen</warnung>"
+      erklaerung: "<fliesstext>Wie /rennen stop - ein Wertungslauf zaehlt dann nicht</fliesstext>"
+    regeln:
+      name: "<kopf>Regeln</kopf>"
+      erklaerung: "<fliesstext>Alle Tore der Reihe nach; /rennen stop bricht jederzeit ab</fliesstext>"
+    los:
+      name: "<bestaetigung>Los - Training</bestaetigung>"
+      erklaerung: "<fliesstext>Du stehst am Start; kostet nichts</fliesstext>"
+    ja:
+      erklaerung: "<fliesstext>Das Startgeld {preis} wird erst beim Start gebucht</fliesstext>"
+  rundgang:
+    stand:
+      name: "<kopf>Wie weit bin ich?</kopf>"
+      erklaerung: "<fliesstext>Stand und naechste Station im Chat</fliesstext>"
+    an:
+      name: "<bestaetigung>Rundgang starten oder fortsetzen</bestaetigung>"
+      erklaerung: "<fliesstext>Die Spur fuehrt dich zur naechsten Station</fliesstext>"
+    aus:
+      name: "<kopf>Pause</kopf>"
+      erklaerung: "<fliesstext>Die Spur ausblenden; der Stand bleibt</fliesstext>"
+    neu:
+      name: "<warnung>Von vorn beginnen</warnung>"
+      erklaerung: "<fliesstext>Alle Stationen wieder offen</fliesstext>"
+    ja:
+      name: "<bestaetigung>Ja, von vorn</bestaetigung>"
+      erklaerung: "<fliesstext>Dein bisheriger Stand wird geloescht</fliesstext>"
+  # Der Kaemmerer im Muenzhaus [07.12.2026, C3]: Bankfaecher mieten, zahlen, kuendigen.
+  bankfach:
+    info:
+      name: "<kopf>Bankfaecher</kopf>"
+      erklaerung: "<fliesstext>Miete je Woche aus dem Guthaben; reicht es nicht, ist das Fach gesperrt - nach {wochen} Wochen liegt der Inhalt hier zum Abholen</fliesstext>"
+    fach:
+      name: "<kopf>Fach {nr} ({groesse})</kopf>"
+      erklaerung: "<fliesstext>{plaetze} Plaetze, {miete} je Woche, bezahlt bis {tag}</fliesstext>"
+      gesperrt: "<warnung>Gesperrt - offene Miete {schuld}</warnung>"
+    mieten:
+      name: "<bestaetigung>Fach mieten: {groesse}</bestaetigung>"
+      erklaerung: "<fliesstext>{plaetze} Plaetze, {miete} je Woche</fliesstext>"
+    zahlen:
+      name: "<warnung>Offene Miete zahlen</warnung>"
+      erklaerung: "<fliesstext>{schuld} aus dem Guthaben - danach ist das Fach wieder offen</fliesstext>"
+    abholen:
+      name: "<bestaetigung>Bankfach-Ware abholen</bestaetigung>"
+      erklaerung: "<fliesstext>Was aus gekuendigten oder geraeumten Faechern stammt und Hausrat aus Haeusern - nur hier beim Kaemmerer</fliesstext>"
+    oeffnen:
+      name: "<bestaetigung>Fach oeffnen</bestaetigung>"
+      erklaerung: "<fliesstext>Hineinlegen und herausnehmen - nur hier beim Kaemmerer</fliesstext>"
+    kuendigen:
+      name: "<warnung>Fach {nr} kuendigen</warnung>"
+      erklaerung: "<fliesstext>Der Inhalt liegt danach hier beim Kaemmerer zum Abholen; keine Erstattung</fliesstext>"
+    ja:
+      mieten: "<fliesstext>Fach {groesse} fuer {preis} - die erste Woche sofort</fliesstext>"
+      kuendigen-name: "<warnung>Ja, Fach {nr} kuendigen</warnung>"
+      kuendigen: "<fliesstext>Der Inhalt liegt danach hier beim Kaemmerer zum Abholen, die laufende Woche wird nicht erstattet</fliesstext>"
+  # Der Marktvogt: die Marktwerbung [07.12.2026, C4]. {text} ist der Aushangtext des Spielers.
+  werbung:
+    info:
+      name: "<kopf>Marktwerbung</kopf>"
+      erklaerung: "<fliesstext>Hervorhebung in /markt {markt} je Tag, Aushangzeile {aushang} je Woche - Vorkasse, keine Erstattung</fliesstext>"
+    markt:
+      name: "<bestaetigung>Shop hervorheben</bestaetigung>"
+      erklaerung: "<fliesstext>Ganz oben in /markt als Haendler-Tipp, {preis} je Tag</fliesstext>"
+    aushang:
+      name: "<bestaetigung>Zeile am Aushang</bestaetigung>"
+      erklaerung: "<fliesstext>Eine Zeile auf der Tafel im Kontor, {preis} je Woche</fliesstext>"
+    eckstand:
+      name: "<kopf>Eckstand</kopf>"
+      # {preis} - die Tagesmiete eines Eckstands (laeden.eckstand.miete-je-tag)
+      erklaerung: "<fliesstext>Die Eckstaende der Markthalle sieht jeder zuerst - mieten wie jeden Laden, fuer {preis} je Tag</fliesstext>"
+    shop:
+      name: "<kopf>Shop {nr}</kopf>"
+      erklaerung: "<fliesstext>Schild bei {ort}</fliesstext>"
+    leer:
+      name: "<kopf>Kein eigener Shop</kopf>"
+      erklaerung: "<fliesstext>Erst einen Kistenshop aufstellen</fliesstext>"
+    tage:
+      name: "<bestaetigung>{tage} Tage</bestaetigung>"
+    wochen:
+      name: "<bestaetigung>{wochen} Wochen</bestaetigung>"
+    dauer:
+      erklaerung: "<fliesstext>Kostet {preis}</fliesstext>"
+    laufend:
+      markt-name: "<kopf>Hervorgehoben: {ort}</kopf>"
+      erklaerung: "<fliesstext>Laeuft bis {tag} - klicken zum Verlaengern</fliesstext>"
+      aushang-name: "<kopf>Aushang {id}</kopf>"
+      aushang-erklaerung: "<fliesstext>{text} - bis {tag}, klicken zum Verlaengern</fliesstext>"
+    vorschau:
+      erklaerung: "<fliesstext>{text} - {wochen} Wochen</fliesstext>"
+    ja:
+      erklaerung: "<fliesstext>Vorkasse aus dem Guthaben, keine Erstattung</fliesstext>"
+    team:
+      name: "<warnung>Aushang verwalten</warnung>"
+      erklaerung: "<fliesstext>Anstoessige Zeilen abnehmen - ohne Erstattung</fliesstext>"
+    entfernen:
+      name: "<warnung>Aushang {id} entfernen</warnung>"
+      erklaerung: "<fliesstext>{name}: {text}</fliesstext>"
+    eingabe:
+      titel: "<kopf>Zeile fuer den Aushang</kopf>"
+      feld: "<fliesstext>Dein Text, hoechstens {laenge} Zeichen</fliesstext>"
+  # Der Zunftmeister: das Meisterbuch der Berufsstufen [08.12.2026, J1-Rest]. Die Namen der
+  # Stufen stehen unter beruf.stufe.name, die Faehigkeiten unter beruf.faehigkeit.
+  meisterbuch:
+    info:
+      name: "<kopf>Meisterbuch der Zunft</kopf>"
+      erklaerung: "<fliesstext>Je Grundberuf drei Stufen, der Reihe nach: mehr Lohn und je Stufe eine Faehigkeit</fliesstext>"
+    beruf:
+      # {name} {stufe} {prozent} - die erreichte Stufe; "-" fuer noch keine.
+      name: "<kopf>{name}: {stufe} (+{prozent} %)</kopf>"
+      # {naechste} {preis} {lohn} - die naechste Stufe.
+      erklaerung: "<fliesstext>Naechste: {naechste} fuer {preis}, dann +{lohn} % Lohn</fliesstext>"
+      hoechste: "<fliesstext>Hoechste Stufe erreicht</fliesstext>"
+    keiner:
+      name: "<kopf>Kein Grundberuf</kopf>"
+      erklaerung: "<fliesstext>Stufen gibt es fuer Grundberufe - waehlen mit /beruf waehlen</fliesstext>"
+    stufe:
+      # {nr} {stufe} {preis}
+      name: "<kopf>Stufe {nr}: {stufe} ({preis})</kopf>"
+      # {lohn} {faehigkeit} - die Faehigkeit dieser Stufe (beruf.faehigkeit.<beruf>.<nr>).
+      erklaerung: "<fliesstext>+{lohn} % Lohn - {faehigkeit} (kommt bald)</fliesstext>"
+      # {lohn} {faehigkeit} - die Faehigkeit ist gebaut und wirkt [J2].
+      gebaut: "<fliesstext>+{lohn} % Lohn - {faehigkeit}</fliesstext>"
+      # {lohn} - zu dieser Stufe steht keine Faehigkeit in der Sprachdatei.
+      ohne: "<fliesstext>+{lohn} % Lohn</fliesstext>"
+    kaufen:
+      # {naechste} {preis}
+      name: "<bestaetigung>{naechste} werden fuer {preis}</bestaetigung>"
+      # {lohn}
+      erklaerung: "<fliesstext>Danach +{lohn} % Lohn in diesem Beruf und seiner Spezialisierung</fliesstext>"
+    ja:
+      # {name} {naechste} {lohn}
+      erklaerung: "<fliesstext>{naechste} {name}: +{lohn} % Lohn, sofort gebucht</fliesstext>"
   # JE EINTRAG ZWEI ZEILEN: name ist der Anzeigename des Gegenstands, erklaerung die Zeile
   #   darunter. Beide gehen in den GEGENSTAND und nicht in den Chat - Paper uebersetzt
   #   Gegenstandsnamen nicht, darum loest das Plugin sie beim Bauen des Menues auf.
@@ -3327,6 +4036,9 @@ rundgang:
     anderswo: "<fliesstext>  In Altfurt zeigt dir eine Spur den Weg.</fliesstext>"
     aus: "<fliesstext>  Die Spur ist aus - /rundgang an schaltet sie wieder ein.</fliesstext>"
     fertig: "<bestaetigung>  Du kennst Altfurt.</bestaetigung><fliesstext> Noch einmal mit Spur: /rundgang neu</fliesstext>"
+    # Dasselbe, wenn die Spur auf dem Server nicht laeuft (rundgang.fuehrung.an false oder
+    # die Welt nicht geladen) - dann ohne Hinweis auf /rundgang neu.
+    fertig-ohne-spur: "<bestaetigung>  Du kennst Altfurt.</bestaetigung>"
   aus: "<fliesstext>Spur und Anzeige des Rundgangs sind aus. Wieder an: /rundgang an</fliesstext>"
   an: "<bestaetigung>Spur und Anzeige des Rundgangs sind an.</bestaetigung>"
   # {station} - die erste Station der neuen Runde.
@@ -3510,6 +4222,400 @@ jagd:
 # {zeit} ist eine gefahrene Zeit in der Form des Programms: Minuten, Sekunden und
 #   Hundertstel, etwa 1:23,45. {betrag}, {startgeld}, {topf}, {preis} und {guthaben} tragen das
 #   Wort aus waehrung. {wann} und {ab} haben die Form von wann-muster ganz unten.
+# DIE BUNDESPROJEKTE [07.12.2026, B2] - /spenden, die Ansagen, die Tafel der Spendenhalle und
+# /bundesprojekt fuer das Team. {name} ist der Projektname, den das Team getippt hat,
+# {projekt} sein Schluessel. Spenden sind nach oben offen: {prozent} darf ueber 100 liegen.
+spenden:
+  liste-kopf: "<kopf>Bundesprojekte</kopf>"
+  # {projekt} {name} {stand} {ziel} {prozent} {eigene} - ein Projekt, das Spenden nimmt.
+  liste-zeile: "<betont>{name}</betont><gedaempft> ({projekt})</gedaempft><fliesstext> - <geld>{stand}</geld> von <geld>{ziel}</geld> ({prozent} %), von dir <geld>{eigene}</geld></fliesstext>"
+  liste-leer: "<fliesstext>Gerade sammelt der Bund fuer kein Projekt.</fliesstext>"
+  # {mindest} - die kleinste Spende.
+  liste-fuss: "<gedaempft>Spenden mit /spenden, dem Betrag und dem Projekt - ab {mindest}.</gedaempft>"
+  # {betrag} {name} {prozent} {eigene} {gesamt}
+  gespendet: "<bestaetigung>Danke! </bestaetigung><geld>{betrag}</geld><bestaetigung> fuer {name}.</bestaetigung><gedaempft> Stand {prozent} % - von dir hier {eigene}, insgesamt {gesamt}.</gedaempft>"
+  # {posten} - der Schluessel des Titels im Muenzhaus.
+  titel: "<hinweis>Neuer Titel freigeschaltet! </hinweis><fliesstext>Anlegen mit /mark muenzhaus tragen {posten}</fliesstext>"
+  # {betrag} {name} {zahl} {projekt} - ab bestaetigen-ab. {zahl} ist der Betrag ohne Punkte.
+  angebot: "<hinweis>{betrag} an {name} spenden?</hinweis>\n<gedaempft>Bestaetigen mit /spenden {zahl} {projekt} bestaetigen</gedaempft>"
+  mehrere: "<warnung>Der Bund sammelt fuer mehrere Projekte - nenne eines.</warnung>"
+  keines: "<warnung>Gerade sammelt der Bund fuer kein Projekt.</warnung>"
+  unbekannt: "<warnung>Ein Projekt {projekt} gibt es nicht.</warnung><gedaempft> Die Liste zeigt /spenden.</gedaempft>"
+  nimmt-nichts: "<warnung>{name} nimmt keine Spenden mehr.</warnung>"
+  unter-mindest: "<warnung>Die kleinste Spende ist {mindest}.</warnung>"
+  betrag-ungueltig: "<warnung>{betrag} ist kein Betrag.</warnung><gedaempft> Erwartet wird eine ganze Zahl, etwa 1000.</gedaempft>"
+  zu-wenig: "<warnung>Fuer {betrag} reicht dein Guthaben nicht.</warnung>"
+  aus: "<warnung>Spenden sind gerade abgeschaltet.</warnung>"
+  keine-konsole: "<warnung>Spenden kann nur ein Spieler.</warnung>"
+  gestoert: "<warnung>Die Spendenkasse antwortet gerade nicht - es ist nichts gebucht.</warnung>"
+  # Die Verbindung riss beim Festschreiben - die Spende kann angekommen sein. Nachsehen, nicht wiederholen.
+  ungewiss: "<warnung>Ob deine Spende ankam, liess sich gerade nicht feststellen</warnung><fliesstext> - sieh mit /mark verlauf oder /spenden nach, bevor du noch einmal spendest.</fliesstext>"
+  # {betrag} {name} - das Team hat das Projekt geschlossen; die ganze Summe ist zurueck.
+  erstattet: "<hinweis>{name} wurde abgebrochen - deine Spenden von </hinweis><geld>{betrag}</geld><hinweis> sind zurueck auf deinem Konto.</hinweis>"
+  ansage:
+    # {name} {ziel}
+    neu: "<kopf>Neues Bundesprojekt: </kopf><betont>{name}</betont><fliesstext> - der Bund sammelt {ziel}. Spenden mit /spenden.</fliesstext>"
+    # {name} {prozent} {spieler} - der Spender, dessen Spende den Meilenstein ueberschritten hat.
+    meilenstein: "<betont>{name}</betont><fliesstext> ist zu {prozent} % finanziert - Dank an {spieler}!</fliesstext>"
+    # {name} {spieler}
+    erreicht: "<kopf>Ziel erreicht! </kopf><betont>{name}</betont><fliesstext> ist finanziert - Dank an {spieler} und alle Spender. Der Bund baut.</fliesstext>"
+    gebaut: "<kopf>{name} steht!</kopf><fliesstext> Danke an alle Spender.</fliesstext>"
+    geschlossen: "<hinweis>{name} wurde abgebrochen - alle Spenden gehen zurueck.</hinweis>"
+  team:
+    wie: "<fliesstext>/bundesprojekt neu, Schluessel, Ziel und Name - oder beschreibung, schliessen, gebaut je mit dem Schluessel - oder liste.</fliesstext>"
+    # {projekt} {name} {ziel}
+    neu: "<bestaetigung>Bundesprojekt {name} ({projekt}) angelegt - Ziel {ziel}.</bestaetigung>"
+    schluessel-ungueltig: "<warnung>{projekt} geht nicht als Schluessel.</warnung><gedaempft> Erlaubt sind a-z, Ziffern und -, hoechstens 32 Zeichen.</gedaempft>"
+    vergeben: "<warnung>Den Schluessel {projekt} gibt es schon.</warnung>"
+    # {hoechstens} Zeichen
+    name-ungueltig: "<warnung>Der Name fehlt oder ist laenger als {hoechstens} Zeichen.</warnung>"
+    # {von} {bis}
+    ziel-ausserhalb: "<warnung>Das Ziel liegt zwischen {von} und {bis}.</warnung>"
+    # {hoechstens}
+    zu-viele: "<warnung>Es sammeln schon {hoechstens} Projekte - erst eines bauen oder schliessen.</warnung>"
+    beschrieben: "<bestaetigung>Beschreibung von {projekt} gesetzt.</bestaetigung>"
+    # {name} {projekt} {spender} {stand} - vor dem Schliessen.
+    schliessen-frage: "<warnung>{name} schliessen? {spender} Spender bekommen zusammen {stand} zurueck.</warnung>\n<gedaempft>Bestaetigen mit /bundesprojekt schliessen {projekt} bestaetigen</gedaempft>"
+    # {name} {spender} {stand}
+    geschlossen: "<bestaetigung>{name} geschlossen - {stand} an {spender} Spender zurueckgebucht.</bestaetigung>"
+    gebaut: "<bestaetigung>{name} ist als gebaut markiert.</bestaetigung>"
+    # {name} {zustand}
+    falscher-zustand: "<warnung>{name} ist {zustand} - das geht so nicht.</warnung>"
+    # Die Verbindung riss beim Festschreiben - geschlossen und erstattet ist womoeglich schon.
+    ungewiss: "<warnung>Ob das geklappt hat, liess sich gerade nicht feststellen</warnung><fliesstext> - sieh mit /bundesprojekt liste nach, bevor du es noch einmal versuchst.</fliesstext>"
+    # {projekt} {name} {zustand} {stand} {ziel} {prozent} {spender}
+    liste-zeile: "<betont>{projekt}</betont><fliesstext> {name} - {zustand}, <geld>{stand}</geld> von <geld>{ziel}</geld> ({prozent} %), {spender} Spender</fliesstext>"
+  zustand:
+    offen: "offen"
+    erreicht: "erreicht"
+    gebaut: "gebaut"
+    geschlossen: "geschlossen"
+  tafel:
+    kopf: "<kopf>Bundesprojekte - Spendenstock</kopf>"
+    # {name} {stand} {ziel} {prozent}
+    projekt: "<betont>{name}</betont><fliesstext> {stand} / {ziel} ({prozent} %)</fliesstext>"
+    # {voll} {leer} - je 20 Zeichen zusammen; ueber 100 % ist der Balken voll.
+    balken: "<geld>{voll}</geld><gedaempft>{leer}</gedaempft>"
+    erreicht: "<bestaetigung>Erreicht - der Bund baut. Spenden gehen weiter.</bestaetigung>"
+    # {platz} {name} {summe}
+    spender: "<gedaempft>{platz}. {name} {summe}</gedaempft>"
+    leer: "<fliesstext>Gerade sammelt der Bund fuer kein Projekt.</fliesstext>"
+    fuss: "<gedaempft>/spenden - ab {mindest}</gedaempft>"
+    # Ein Zeichen des Balkens. Kein Farbtag.
+    balken-zeichen: "|"
+  # {betrag} - ein Knopf unter einem Projekt nach dem Klick auf den Spendenstock. Der Klick
+  #   (er fuehrt /spenden, Betrag und Projekt aus) kommt aus dem Plugin.
+  knopf: "<hinweis>[{betrag}]</hinweis>"
+  # {name} {prozent} - die Bossbar in der Spendenhalle; ueber 100 % ist der Balken voll.
+  bossbar: "<betont>{name}</betont><fliesstext> - {prozent} %</fliesstext>"
+
+# Der Schmied in Altfurt [07.12.2026, C2] - Reparatur und "Zu teuer"-Zaehler, Theke im
+# Schmiedehof. {art} ist der Gegenstandsname ohne Namensraum (diamond_pickaxe).
+schmied:
+  # {art} {name} - dieses Stueck repariert ein anderer Schmied (Figuren, 07.12.2026).
+  verweis: "<fliesstext>{art} repariert hier </fliesstext><kopf>{name}</kopf><fliesstext> - geh zu ihm.</fliesstext>"
+  # {art} - dieses Stueck repariert keiner der Schmiede.
+  niemand: "<fliesstext>{art} repariert hier niemand.</fliesstext>"
+  # DAS SCHMIEDMENUE an den drei Schmied-Figuren [07.12.2026, O1]. Alles geht in Gegenstaende.
+  menue:
+    # {name} - der Name der Figur aus der config.yml.
+    titel: "<kopf>{name}</kopf>"
+    stueck:
+      name: "<kopf>{art}</kopf>"
+      erklaerung: "<fliesstext>Schaden {schaden} von {hoechst}, Zaehler {zaehler}</fliesstext>"
+    leer:
+      name: "<kopf>Nimm ein Stueck in die Hand</kopf>"
+      # {arten} - was diese Figur repariert.
+      erklaerung: "<gedaempft>Ich repariere: {arten}</gedaempft>"
+    reparieren:
+      name: "<bestaetigung>Reparieren - {preis}</bestaetigung>"
+      erklaerung: "<fliesstext>Haltbarkeit wieder voll, fuer {preis}</fliesstext>"
+      nicht: "<gedaempft>Reparieren geht nicht</gedaempft>"
+    zaehler:
+      name: "<bestaetigung>Zaehler {zaehler} zuruecksetzen - {preis}</bestaetigung>"
+      erklaerung: "<fliesstext>Der Amboss-Zaehler (Zu teuer) auf 0, fuer {preis}</fliesstext>"
+      nicht: "<gedaempft>Zaehler zuruecksetzen geht nicht</gedaempft>"
+    nicht-erklaerung: "<gedaempft>Klick: der Schmied sagt dir, warum</gedaempft>"
+    verweis:
+      # {name} - der zustaendige Schmied.
+      name: "<warnung>Das repariert {name}</warnung>"
+      erklaerung: "<gedaempft>Geh zu ihm in den Schmiedehof</gedaempft>"
+    niemand:
+      name: "<warnung>Das repariert hier niemand</warnung>"
+    werkzeuge:
+      name: "<kopf>Spezialwerkzeuge</kopf>"
+      erklaerung: "<fliesstext>Kaufen, ersetzen, reparieren</fliesstext>"
+    # {name} {preis}
+    wz-neu:
+      name: "<bestaetigung>{name} - {preis}</bestaetigung>"
+    # {text}
+    wz-text: "<fliesstext>{text}</fliesstext>"
+    # {name} {abnutzung} {haltbarkeit}
+    wz-hat:
+      name: "<kopf>{name}</kopf><gedaempft> - Abnutzung {abnutzung} von {haltbarkeit}</gedaempft>"
+    wz-ersatz:
+      # {preis}
+      name: "<bestaetigung>Ersatz - {preis}</bestaetigung>"
+      erklaerung: "<fliesstext>Neues Stueck; das alte erlischt</fliesstext>"
+    wz-reparatur:
+      # {preis}
+      name: "<bestaetigung>Reparieren - {preis}</bestaetigung>"
+      # {abnutzung} {haltbarkeit}
+      erklaerung: "<fliesstext>Abnutzung {abnutzung} von {haltbarkeit} wieder auf 0</fliesstext>"
+    gravieren:
+      name: "<kopf>Gravieren</kopf>"
+      erklaerung: "<fliesstext>Farbe waehlen, Text eingeben, Vorschau ansehen</fliesstext>"
+    gravur-weg:
+      name: "<kopf>Gravur entfernen</kopf>"
+      erklaerung: "<fliesstext>Name und Zeile kommen ab - mit Bestaetigung</fliesstext>"
+    muster:
+      name: "<kopf>Verzierungen</kopf>"
+      erklaerung: "<fliesstext>Muster freischalten und Ruestung verzieren</fliesstext>"
+    zier-weg:
+      name: "<kopf>Verzierung entfernen</kopf>"
+      erklaerung: "<fliesstext>Das Muster kommt ab - mit Bestaetigung</fliesstext>"
+    # GRAVUR UND VERZIERUNGEN [07.12.2026, O1b]
+    zurueck:
+      name: "<kopf>Zurueck</kopf>"
+      erklaerung: "<gedaempft>Zur ersten Seite des Schmieds</gedaempft>"
+    farbe:
+      # {farbe} - Rueckfall; der Knopf zeigt den Farbnamen in seiner Farbe.
+      name: "<kopf>{farbe}</kopf>"
+      # {preis} - Gravieren in dieser Farbe.
+      erklaerung: "<fliesstext>Gravieren in dieser Farbe: {preis}</fliesstext>"
+    gravur-eingabe:
+      # {farbe} - Titel des Eingabefensters.
+      titel: "<kopf>Gravur ({farbe})</kopf>"
+      # {laenge} - die Zeile ueber dem Textfeld.
+      feld: "<fliesstext>Dein Text, hoechstens {laenge} Zeichen</fliesstext>"
+    # {text} - Rueckfall; die Vorschau zeigt den Text in seiner Farbe.
+    gravur-vorschau: "<kopf>{text}</kopf>"
+    muster-frei:
+      name: "<bestaetigung>{muster}</bestaetigung>"
+      erklaerung: "<fliesstext>Freigeschaltet - Klick: Material waehlen</fliesstext>"
+    muster-mitglied:
+      erklaerung: "<fliesstext>Fuer Mitglieder frei - Klick: Material waehlen</fliesstext>"
+    muster-kauf:
+      name: "<kopf>{muster}</kopf>"
+      # {preis} - in Mark oder Goldmark.
+      erklaerung: "<fliesstext>Freischalten fuer {preis}</fliesstext>"
+    muster-gesperrt:
+      name: "<gedaempft>{muster}</gedaempft>"
+      erklaerung: "<gedaempft>Nur fuer Mitglieder</gedaempft>"
+    blaettern:
+      zurueck: "<kopf>Vorige Seite</kopf>"
+      vor: "<kopf>Naechste Seite</kopf>"
+      # {seite} {seiten}
+      erklaerung: "<gedaempft>Seite {seite} von {seiten}</gedaempft>"
+    material:
+      name: "<kopf>{material}</kopf>"
+      # {anzahl} - so viele hat der Spieler dabei; {aufpreis} - Aufpreis des Materials.
+      erklaerung: "<fliesstext>Dabei: {anzahl}, Aufpreis {aufpreis}</fliesstext>"
+    kein-material:
+      name: "<warnung>Kein Material dabei</warnung>"
+      erklaerung: "<gedaempft>Ein Stueck des Materials muss im Rucksack liegen</gedaempft>"
+    zu-den-mustern:
+      name: "<kopf>Zu den Mustern</kopf>"
+      erklaerung: "<gedaempft>Ein anderes Muster waehlen</gedaempft>"
+    zier-vorschau:
+      name: "<kopf>{art}</kopf>"
+      erklaerung: "<fliesstext>Muster {muster}, Material {material}</fliesstext>"
+    frei-vorschau:
+      name: "<kopf>Muster {muster} freischalten</kopf>"
+      erklaerung: "<fliesstext>Danach verzierst du jederzeit - nur die Gebuehr je Stueck</fliesstext>"
+  # {art} {schaden} {hoechst} - Kopf der Chatkarte nach dem Klick auf die Theke.
+  karte-kopf: "<kopf>Schmied</kopf><fliesstext> - {art}: {schaden} von {hoechst} Haltbarkeit fehlen.</fliesstext>"
+  # {preis} - der Knopf bestaetigt das eben genannte Angebot. Der Klick kommt aus dem Plugin.
+  knopf-reparieren: "<hinweis>[Reparieren fuer {preis}]</hinweis>"
+  # {preis} {zaehler} - der Zaehler des Ambosses ("Zu teuer").
+  knopf-zaehler: "<hinweis>[Zaehler {zaehler} zuruecksetzen fuer {preis}]</hinweis>"
+  # {jepunkt} {mindest} {zaehler} {radius} - die Preisliste.
+  preise: "<kopf>Schmied</kopf><fliesstext> - Reparatur {jepunkt} je fehlendem Haltbarkeitspunkt, mindestens {mindest}. \"Zu teuer\"-Zaehler zuruecksetzen: {zaehler}.</fliesstext>\n<gedaempft>Gegenstand in die Hand, dann Rechtsklick auf den Amboss im Schmiedehof oder /schmied reparieren bzw. /schmied zaehler - bis {radius} Bloecke vor der Theke.</gedaempft>"
+  # {muster} {prozent} - eine Zeile je Aufschlag.
+  aufschlag: "<gedaempft>  {muster}: {prozent} % des Preises</gedaempft>"
+  # {art} {schaden} {preis}
+  angebot-reparatur: "<hinweis>{art} reparieren ({schaden} Punkte) fuer {preis}?</hinweis>\n<gedaempft>Bestaetigen mit /schmied reparieren bestaetigen - den Gegenstand in der Hand lassen.</gedaempft>"
+  # {art} {zaehler} {preis}
+  angebot-zaehler: "<hinweis>Den Zaehler von {art} ({zaehler}) zuruecksetzen fuer {preis}?</hinweis>\n<gedaempft>Bestaetigen mit /schmied zaehler bestaetigen - den Gegenstand in der Hand lassen.</gedaempft>"
+  # {art} {preis}
+  repariert: "<bestaetigung>{art} ist wieder heil.</bestaetigung><gedaempft> Bezahlt: {preis}.</gedaempft>"
+  # {art} {preis}
+  zaehler-zurueck: "<bestaetigung>Der Zaehler von {art} steht wieder auf 0.</bestaetigung><gedaempft> Bezahlt: {preis}.</gedaempft>"
+  # {preis}
+  zu-wenig: "<warnung>Fuer {preis} reicht dein Guthaben nicht.</warnung>"
+  neues-angebot: "<warnung>Der Gegenstand in deiner Hand oder sein Preis hat sich geaendert - es ist nichts gebucht.</warnung><gedaempft> Hier das neue Angebot:</gedaempft>"
+  kein-gegenstand: "<warnung>Nimm den Gegenstand in die Hand, den der Schmied richten soll.</warnung>"
+  # {art}
+  ohne-haltbarkeit: "<warnung>{art} nutzt sich nicht ab - da gibt es nichts zu reparieren.</warnung>"
+  # {art}
+  unzerbrechlich: "<warnung>{art} ist unzerbrechlich - da gibt es nichts zu reparieren.</warnung>"
+  # {art}
+  unbeschaedigt: "<warnung>{art} ist unbeschaedigt.</warnung>"
+  # {art}
+  ohne-zaehler: "<warnung>{art} hat keinen Zaehler - da gibt es nichts zurueckzusetzen.</warnung>"
+  leihgabe: "<warnung>Leihgaben richtet der Schmied nicht.</warnung>"
+  # Markierte Spezialwerkzeuge haben einen eigenen Reparaturweg beim Werkzeugschmied.
+  spezialwerkzeug: "<warnung>Spezialwerkzeuge repariert der Werkzeugschmied eigens.</warnung><gedaempft> Im Menue unter Spezialwerkzeuge oder mit /schmied werkzeug.</gedaempft>"
+  # DIE SPEZIALWERKZEUGE [08.12.2026, E3, J5a] - beim Werkzeugschmied, /schmied werkzeug.
+  werkzeug:
+    # Name und Beschreibung je Art - Woerter ohne Farbe, sie gehen in andere Saetze.
+    namen:
+      wuenschelrute: "Wuenschelrute"
+      vermesserstab: "Vermesserstab"
+      laterne: "Laterne des Wanderers"
+      sammelbeutel: "Sammelbeutel"
+    texte:
+      wuenschelrute: "schlaegt zur naechsten wertvollen Erzader aus"
+      vermesserstab: "zeigt die Grenzen des Grundstuecks, auf dem du stehst"
+      laterne: "leuchtet nur dir und weist den Weg zum letzten Todesort"
+      sammelbeutel: "legt deine Beute aus Abbau und Jagd gleich in den Rucksack"
+    # Balkenzeile, wenn ein Spezialwerkzeug stumpf ist und darum nichts tut [F4].
+    stumpf: "<warnung>Dieses Werkzeug ist stumpf und tut nichts mehr.</warnung><gedaempft> Der Werkzeugschmied repariert es.</gedaempft>"
+    # {radius}
+    kopf: "<kopf>Spezialwerkzeuge</kopf><gedaempft> - je Art eines, an dich gebunden. Kaufen beim Werkzeugschmied (bis {radius} Bloecke).</gedaempft>"
+    # {name} {text} {preis} {art}
+    zeile-neu: "<fliesstext>{name}</fliesstext><gedaempft>: {text} - {preis}, /schmied werkzeug kaufen {art}</gedaempft>"
+    # {name} {abnutzung} {haltbarkeit} {ersatz} {art}
+    zeile-hat: "<fliesstext>{name}</fliesstext><gedaempft>: deins, Abnutzung {abnutzung} von {haltbarkeit}; Ersatz {ersatz}, /schmied werkzeug ersatz {art}</gedaempft>"
+    # {name} {preis} {art}
+    angebot-kauf: "<fliesstext>{name} fuer {preis}.</fliesstext><gedaempft> Bestaetigen: /schmied werkzeug kaufen {art} bestaetigen</gedaempft>"
+    # {name} {preis} {art}
+    angebot-ersatz: "<fliesstext>Ersatz fuer {name}: {preis}. Dein altes Stueck erlischt.</fliesstext><gedaempft> Bestaetigen: /schmied werkzeug ersatz {art} bestaetigen</gedaempft>"
+    # {name} {abnutzung} {preis} {art}
+    angebot-reparatur: "<fliesstext>{name} reparieren ({abnutzung} Punkte): {preis}.</fliesstext><gedaempft> Bestaetigen: /schmied werkzeug reparieren {art} bestaetigen</gedaempft>"
+    # {name} {preis}
+    gekauft: "<bestaetigung>{name} gehoert jetzt dir</bestaetigung><fliesstext> - {preis} bezahlt.</fliesstext>"
+    # {name} {preis}
+    ersetzt: "<bestaetigung>Neue {name}</bestaetigung><fliesstext> - {preis} bezahlt. Das alte Stueck gilt nicht mehr.</fliesstext>"
+    # {name} {preis}
+    repariert: "<bestaetigung>{name} ist wieder wie neu</bestaetigung><fliesstext> - {preis} bezahlt.</fliesstext>"
+    # {name} - das Team hat das Stueck ohne Geld gegeben (/freimarken werkzeug geben).
+    team-gegeben: "<bestaetigung>Das Team hat dir {name} gegeben.</bestaetigung>"
+    # {name} - das Team hat ersetzt (/freimarken werkzeug ersetzen); das alte erlischt.
+    team-ersetzt: "<bestaetigung>Das Team hat dir {name} ersetzt</bestaetigung><fliesstext> - das alte Stueck ist erloschen.</fliesstext>"
+    # {name} {art}
+    schon: "<warnung>Du hast schon eine {name}.</warnung><gedaempft> Verloren? /schmied werkzeug ersatz {art}</gedaempft>"
+    # {name} {art}
+    nicht-gekauft: "<warnung>Du hast keine {name}.</warnung><gedaempft> Kaufen: /schmied werkzeug kaufen {art}</gedaempft>"
+    # {name}
+    unbeschaedigt: "<warnung>{name} ist nicht abgenutzt.</warnung>"
+    # {liste}
+    unbekannt: "<warnung>Dieses Werkzeug fuehrt der Schmied nicht.</warnung><gedaempft> Es gibt: {liste}</gedaempft>"
+    aus: "<warnung>Spezialwerkzeuge gibt es gerade nicht.</warnung>"
+    kein-platz: "<warnung>Mach erst einen Platz im Rucksack frei</warnung><fliesstext> - es ist nichts gebucht.</fliesstext>"
+    # {name}
+    erloschen: "<warnung>Diese {name} ist ersetzt worden und zerfaellt.</warnung>"
+    # {name} - der Werkzeugschmied.
+    nicht-hier: "<warnung>Spezialwerkzeuge fuehrt </warnung><kopf>{name}</kopf><warnung> - geh zu ihm.</warnung>"
+  # {radius}
+  zu-weit: "<warnung>Der Schmied hoert dich nicht.</warnung><gedaempft> Stell dich bis {radius} Bloecke vor seine Theke im Schmiedehof von Altfurt.</gedaempft>"
+  kein-schmied: "<warnung>Der Schmied hat gerade keine Theke.</warnung>"
+  aus: "<warnung>Der Schmied arbeitet gerade nicht.</warnung>"
+  keine-konsole: "<warnung>Zum Schmied kann nur ein Spieler.</warnung>"
+  gestoert: "<warnung>Die Kasse antwortet gerade nicht - es ist nichts gebucht.</warnung>"
+  # Die Verbindung riss beim Abbuchen - es kann gebucht sein. Nachsehen, nicht wiederholen.
+  ungewiss: "<warnung>Ob bezahlt wurde, liess sich gerade nicht feststellen</warnung><fliesstext> - der Gegenstand ist unveraendert. Sieh mit /mark verlauf nach und melde dich beim Team, bevor du noch einmal bezahlst.</fliesstext>"
+  # {sekunden} - nach einer ungewissen Zahlung nimmt der Schmied eine Weile nichts an.
+  warte: "<warnung>Der Schmied prueft noch deine letzte Zahlung.</warnung><gedaempft> Versuch es in {sekunden} Sek. wieder - und sieh vorher mit /mark verlauf nach.</gedaempft>"
+  # Die Gravur-Knoepfe - [Gravieren] schreibt den Befehl nur vor, er bestaetigt nichts.
+  knopf-gravieren: "<hinweis>[Gravieren]</hinweis>"
+  # {preis} - bestaetigt das Entfernen der Gravur zum genannten Preis.
+  knopf-gravur-entfernen: "<hinweis>[Gravur entfernen fuer {preis}]</hinweis>"
+  # /schmied gravur - ein farbiger Name und eine Zeile "Geschmiedet von" auf einem Stueck mit
+  # Haltbarkeit. {text} ist der Text des Spielers, eingesetzt als Klartext.
+  gravur:
+    # {liste} {preis} {entfernen} {laenge}
+    hilfe: "<fliesstext>/schmied gravur, Farbe, Text - dann dasselbe mit bestaetigen am Ende. Entfernen mit /schmied gravur entfernen.</fliesstext>\n<gedaempft>Farben: {liste}. Gravieren {preis} plus Aufpreis der Farbe, entfernen {entfernen}. Hoechstens {laenge} Zeichen: Buchstaben, Ziffern, Leerzeichen und - ' . ! ?</gedaempft>"
+    # {art} {farbe} {text} {preis}
+    angebot: "<hinweis>{art} gravieren mit \"{text}\" in {farbe} fuer {preis}?</hinweis>\n<gedaempft>Bestaetigen: denselben Befehl mit bestaetigen am Ende - den Gegenstand in der Hand lassen.</gedaempft>"
+    # {art} {preis}
+    angebot-entfernen: "<hinweis>Die Gravur von {art} entfernen fuer {preis}?</hinweis>\n<gedaempft>Bestaetigen mit /schmied gravur entfernen bestaetigen - den Gegenstand in der Hand lassen.</gedaempft>"
+    # {art} {preis}
+    fertig: "<bestaetigung>{art} ist graviert.</bestaetigung><gedaempft> Bezahlt: {preis}.</gedaempft>"
+    # {art} {preis}
+    entfernt: "<bestaetigung>Die Gravur von {art} ist ab.</bestaetigung><gedaempft> Bezahlt: {preis}.</gedaempft>"
+    # {art}
+    nicht-gravierbar: "<warnung>{art} graviert der Schmied nicht - nur Werkzeug, Waffen und Ruestung.</warnung>"
+    # {art}
+    fremde-beschreibung: "<warnung>{art} traegt schon eine Beschreibung - die graviert der Schmied nicht ueber.</warnung>"
+    # {art}
+    ungraviert: "<warnung>{art} traegt keine Gravur.</warnung>"
+    # {farbe} {liste}
+    unbekannte-farbe: "<warnung>Die Farbe {farbe} hat der Schmied nicht.</warnung><gedaempft> Moeglich: {liste}.</gedaempft>"
+    # {laenge}
+    zu-lang: "<warnung>Der Text ist zu lang - hoechstens {laenge} Zeichen.</warnung>"
+    zeichen: "<warnung>Der Text enthaelt Zeichen, die der Schmied nicht graviert.</warnung><gedaempft> Erlaubt sind Buchstaben, Ziffern, Leerzeichen und - ' . ! ?</gedaempft>"
+    # {spieler} - die Zeile in der Beschreibung des gravierten Stuecks (kein Chat).
+    zeile: "<gedaempft>Geschmiedet von {spieler}</gedaempft>"
+  # Die Knoepfe fuer Ruestung - [Verzieren] schreibt den Befehl nur vor, er bestaetigt nichts.
+  knopf-verzieren: "<hinweis>[Verzieren]</hinweis>"
+  # {preis} - bestaetigt das Entfernen der Verzierung zum genannten Preis.
+  knopf-entfernen: "<hinweis>[Verzierung entfernen fuer {preis}]</hinweis>"
+  # {preis} - zu wenig Goldmark fuer eine Freischaltung.
+  zu-wenig-goldmark: "<warnung>Fuer {preis} reicht deine Goldmark nicht.</warnung><gedaempft> Goldmark gibt es im Muenzhaus.</gedaempft>"
+  # /schmied muster - die Verzierungsmuster. {muster} ist der Mustername von Minecraft.
+  muster:
+    kopf: "<kopf>Schmied - Verzierungsmuster</kopf>"
+    # {muster} - frei fuer dich (freigeschaltet oder ohne Preis).
+    frei: "<bestaetigung>  {muster}</bestaetigung><gedaempft> - frei</gedaempft>"
+    # {muster} {preis}
+    mark: "<fliesstext>  {muster}</fliesstext><gedaempft> - freischalten fuer {preis}</gedaempft>"
+    # {muster} {preis}
+    goldmark: "<fliesstext>  {muster}</fliesstext><gedaempft> - freischalten fuer {preis}</gedaempft>"
+    # {muster} - gehoert zur Mitgliedschaft.
+    mitglied: "<fliesstext>  {muster}</fliesstext><gedaempft> - nur fuer Mitglieder</gedaempft>"
+    # {liste} {anwenden} {entfernen}
+    materialien: "<gedaempft>Materialien: {liste}. Anbringen {anwenden} plus Aufpreis des Materials und ein Stueck davon aus dem Inventar, entfernen {entfernen}.</gedaempft>\n<gedaempft>/schmied muster freischalten, Muster - dann /schmied verzieren, Muster, Material.</gedaempft>"
+  freischalten:
+    # {muster} {preis}
+    angebot-mark: "<hinweis>Das Muster {muster} freischalten fuer {preis}?</hinweis>\n<gedaempft>Bestaetigen mit /schmied muster freischalten {muster} bestaetigen.</gedaempft>"
+    # {muster} {preis}
+    angebot-goldmark: "<hinweis>Das Muster {muster} freischalten fuer {preis}?</hinweis>\n<gedaempft>Bestaetigen mit /schmied muster freischalten {muster} bestaetigen.</gedaempft>"
+    # {muster}
+    fertig: "<bestaetigung>Das Muster {muster} ist fuer dich freigeschaltet.</bestaetigung><gedaempft> Anbringen mit /schmied verzieren {muster} und dem Material.</gedaempft>"
+    # {muster}
+    schon-frei: "<hinweis>Das Muster {muster} ist fuer dich schon frei.</hinweis>"
+    # {muster}
+    mitgliedsmuster: "<hinweis>Das Muster {muster} gehoert zur Mitgliedschaft - Mitglieder bringen es ohne Freischalten an.</hinweis>"
+    ohne-name: "<warnung>Welches Muster? Die Liste zeigt /schmied muster.</warnung>"
+  verzieren:
+    # {muster}
+    unbekanntes-muster: "<warnung>Ein Muster {muster} kennt der Schmied nicht.</warnung><gedaempft> Die Liste zeigt /schmied muster.</gedaempft>"
+    # {material}
+    unbekanntes-material: "<warnung>Mit {material} verziert der Schmied nicht.</warnung><gedaempft> Die Materialien zeigt /schmied muster.</gedaempft>"
+    # {muster}
+    nur-mitglied: "<warnung>Das Muster {muster} bringt der Schmied nur fuer Mitglieder an.</warnung>"
+    # {muster}
+    nicht-frei: "<warnung>Das Muster {muster} hast du noch nicht freigeschaltet.</warnung><gedaempft> Mit /schmied muster freischalten {muster}.</gedaempft>"
+    # {art}
+    keine-ruestung: "<warnung>{art} laesst sich nicht verzieren - nur Ruestung.</warnung>"
+    # {art}
+    schon-so: "<hinweis>{art} traegt genau diese Verzierung schon.</hinweis>"
+    # {art}
+    unverziert: "<warnung>{art} traegt keine Verzierung.</warnung>"
+    # {gegenstand} - das Material fehlt im Inventar.
+    kein-material: "<warnung>Dafuer braucht der Schmied ein Stueck {gegenstand} aus deinem Inventar.</warnung>"
+    ohne-material: "<warnung>Mit welchem Material? Zum Beispiel /schmied verzieren dune iron.</warnung>"
+    hilfe: "<fliesstext>/schmied verzieren, Muster, Material - oder /schmied verzieren entfernen.</fliesstext><gedaempft> Die Liste zeigt /schmied muster.</gedaempft>"
+    # {art} {muster} {material} {gegenstand} {preis}
+    angebot: "<hinweis>{art} mit {muster} in {material} verzieren fuer {preis} und ein Stueck {gegenstand}?</hinweis>\n<gedaempft>Bestaetigen mit /schmied verzieren {muster} {material} bestaetigen - die Ruestung in der Hand lassen.</gedaempft>"
+    # {art} {preis}
+    angebot-entfernen: "<hinweis>Die Verzierung von {art} entfernen fuer {preis}?</hinweis>\n<gedaempft>Bestaetigen mit /schmied verzieren entfernen bestaetigen - die Ruestung in der Hand lassen.</gedaempft>"
+    # {art} {muster} {material} {preis}
+    fertig: "<bestaetigung>{art} traegt jetzt {muster} in {material}.</bestaetigung><gedaempft> Bezahlt: {preis}.</gedaempft>"
+    # {art} {preis}
+    entfernt: "<bestaetigung>Die Verzierung von {art} ist ab.</bestaetigung><gedaempft> Bezahlt: {preis}.</gedaempft>"
+  # Die Preistafel im Schmiedehof - je Satz genau eine Zeile.
+  tafel:
+    kopf: "<kopf>Schmied - Preise</kopf>"
+    # {jepunkt} {mindest}
+    je-punkt: "<fliesstext>Reparatur: {jepunkt} je Haltbarkeitspunkt, mindestens {mindest}</fliesstext>"
+    # {muster} {prozent}
+    aufschlag: "<gedaempft>{muster}: {prozent} %</gedaempft>"
+    # {zaehler}
+    zaehler: "<fliesstext>\"Zu teuer\"-Zaehler zuruecksetzen: {zaehler}</fliesstext>"
+    fuss: "<gedaempft>Gegenstand in die Hand, Rechtsklick auf den Amboss</gedaempft>"
+
 rennen:
   # Die Woerter - eingesetzt als {art}. KEIN FARBTAG.
   art:
@@ -3518,6 +4624,9 @@ rennen:
     pferd: "Pferderennen"
     flug: "Ringflug"
     schiessen: "Schiessstand"
+  # Eine Zeit vom Pferderennen mit der Tempostufe des eigenen Pferdes [C10] - eingesetzt
+  # als {zeit} in Tafel und Bestenliste; 0 ist das blanke Leihpferd. KEIN FARBTAG.
+  zeit-stufe: "{zeit} (Stufe {stufe})"
   # Die Namen der Leihgaben - sie stehen auf dem Gegenstand. KEIN FARBTAG.
   leihgabe:
     elytra: "Leihgabe Elytra"
@@ -3565,6 +4674,22 @@ rennen:
     rucksack: "<warnung>Fuer Leihbogen und Pfeil brauchst du zwei freie Plaetze im Rucksack.</warnung>"
     # Wer einen Startbereich betritt. {titel} {name}.
     hinweis: "<gedaempft>{titel} - starten mit /rennen start {name}</gedaempft>"
+    # Training oder Wertungslauf [07.12.2026]. {titel}; darunter die zwei Klicktexte, der
+    # Befehl dahinter steht im Plugin. {betrag} das Startgeld (rennen.startgeld).
+    wahl: "<fliesstext>{titel}: Training (gratis, zaehlt nicht) oder Wertungslauf (zaehlt fuer Bestenliste und Wochenbesten)?</fliesstext>"
+    wahl-training: "<hinweis>[Training]</hinweis>"
+    wahl-wertung: "<hinweis>[Wertungslauf - {betrag}]</hinweis>"
+    training: "<gedaempft>Trainingslauf - zaehlt nicht fuer Bestenliste und Wochenbesten.</gedaempft>"
+    wertung: "<gedaempft>Wertungslauf - Startgeld <geld>{betrag}</geld> bezahlt.</gedaempft>"
+    zu-wenig: "<warnung>Ein Wertungslauf kostet <geld>{betrag}</geld> - so viel hast du nicht. Training ist gratis.</warnung>"
+    gestoert: "<warnung>Das Startgeld liess sich gerade nicht abbuchen - der Lauf beginnt nicht.</warnung>"
+    erstattet: "<warnung>Der Lauf konnte nicht beginnen - dein Startgeld von <geld>{betrag}</geld> ist zurueck.</warnung>"
+    # Training oder Gratisstrecke: nichts bezahlt, also kein Wort vom Geld.
+    nicht-begonnen: "<warnung>Der Lauf konnte nicht beginnen - versuch es gleich noch einmal.</warnung>"
+    # Die Gutschrift des Startgelds ist gescheitert.
+    erstattung-gestoert: "<warnung>Dein Startgeld liess sich gerade nicht zurueckbuchen - die Leitung ist informiert.</warnung>"
+    # Der Server hat einen bezahlten Wertungslauf beendet (Bootsrennen, Neustart). {betrag}.
+    lauf-erstattet: "<hinweis>Dein Wertungslauf wurde vom Server beendet - das Startgeld von <geld>{betrag}</geld> ist zurueck.</hinweis>"
   # Der Handbalken ueber dem Gegenstandsgurt - GENAU EINE Zeile je Satz.
   handbalken:
     bereit: "<hinweis>{titel} - die Zeit laeuft ab dem Start</hinweis>"
@@ -3595,6 +4720,8 @@ rennen:
   # Nach dem Ziel - zwei Klicktexte; der Befehl dahinter steht im Plugin, nicht hier.
   rueckweg:
     nochmal: "<hinweis>[Nochmal]</hinweis>"
+    # Nach einem Wertungslauf: [Nochmal] kostet erneut das Startgeld {betrag}.
+    nochmal-wertung: "<hinweis>[Nochmal - {betrag}]</hinweis>"
     zurueck: "<hinweis>[Zurueck zum Start]</hinweis>"
     keiner: "<hinweis>Nochmal und Zurueck gehen nur eine Weile nach dem Ziel einer Strecke - starten kannst du jederzeit am Start mit /rennen start.</hinweis>"
     # {titel} {name}.
@@ -3610,6 +4737,8 @@ rennen:
     # Die Mark fuer das ERSTE Ziel auf dieser Strecke - kommt genau einmal.
     belohnung: "<fliesstext>  Erstes Ziel auf dieser Strecke: <geld>{betrag}</geld></fliesstext>"
     gestoert: "<warnung>Im Ziel in {zeit} - aber die Rennleitung hat nicht geantwortet, und die Zeit ist nicht eingetragen. Bezahlt wird nie doppelt.</warnung>"
+    # Nach einem Trainingslauf [07.12.2026].
+    training: "<gedaempft>  Trainingslauf - nicht gewertet.</gedaempft>"
   # {name} das Wort der Kosmetik aus muenzhaus.posten, {posten} ihr Schluessel.
   freigeschaltet: "<fliesstext>  Freigeschaltet: <betont>{name}</betont> - anlegen mit /mark muenzhaus tragen {posten}</fliesstext>"
   # Abgebrochen. {titel}; beim Zeitlimit {minuten}.
@@ -3818,6 +4947,10 @@ muenzhaus:
     titel-meisterschuetze: "Meisterschuetze"
     # Der Titel der Schnitzeljagd: der Schnellste der Woche.
     titel-faehrtenleser: "Faehrtenleser"
+    # Die drei Titel der Bundesprojekte: Summe aller eigenen Spenden.
+    titel-goenner: "Goenner"
+    titel-maezen: "Maezen"
+    titel-stadtvater: "Stadtvater"
     namensfarbe-gold: "Gold"
     namensfarbe-aqua: "Aqua"
     chatfarbe-himmel: "Himmelblau"
@@ -3827,6 +4960,39 @@ muenzhaus:
     feuerwerk-goldstern: "Goldstern"
     stadtbanner-kreuz: "Rotes Kreuz"
     kartenfarbe-forst: "Forstgruen"
+    # Die neuen Posten [08.12.2026] - alle in Goldmark.
+    titel-zunftbruder: "Zunftbruder"
+    titel-kaufherr: "Kaufherr"
+    titel-seefahrer: "Seefahrer"
+    titel-weltenbummler: "Weltenbummler"
+    namensfarbe-gruen: "Gruen"
+    namensfarbe-purpur: "Purpur"
+    namensfarbe-rot: "Rot"
+    chatfarbe-moos: "Moosgruene Schrift"
+    chatfarbe-rose: "Rosenschrift"
+    laufspur-noten: "Notenspur"
+    laufspur-zauber: "Zauberspur"
+    feuerwerk-rotgold: "Rotgoldener Funkenregen"
+    feuerwerk-blaukugel: "Blaue Kugel"
+    stadtbanner-schraegkreuz: "Rotes Schraegkreuz"
+    kartenfarbe-meer: "Meeresblau"
+    # Die Saisonposten [08.12.2026]: nur in ihren Monaten zu kaufen (monate: in der
+    # config.yml), gekauft das ganze Jahr anzulegen.
+    laufspur-schnee: "Schneespur"
+    titel-winterwanderer: "Winterwanderer"
+    feuerwerk-silvester: "Silvesterstern"
+    laufspur-bluete: "Bluetenspur"
+    titel-maienkoenig: "Maienkoenig"
+    laufspur-irrlicht: "Irrlicht"
+    titel-erntedank: "Erntedank"
+    # Die Pferdekosmetik [09.12.2026, C14].
+    pferdedecke-weinrot: "Weinrote Decke"
+    pferdename-gold: "Goldener Pferdename"
+    # Die Spuren fuer Pfeil, Flug und Ritt [08.12.2026].
+    pfeilspur-funken: "Funkenpfeil"
+    flugspur-wolke: "Wolkenflug"
+    reitspur-staub: "Staubfahne"
+    pfeilspur-sternschnuppe: "Sternschnuppe"
 
 # DIE KOSMETIK IM MUENZHAUS - /mark muenzhaus kosmetik, kaufen, tragen und ablegen
 # [Plan 15 Zeile 18a].
@@ -3847,7 +5013,7 @@ muenzhaus:
 #   Tippfehler beim Anlegen und Ablegen sagt kosmetik.unbekannt - dort kann der Name
 #   auch ein Posten des Katalogs sein.
 kosmetik:
-  # Die sieben Arten - eingesetzt als {art}. KEIN FARBTAG: Sie stehen mitten in anderen
+  # Die zehn Arten - eingesetzt als {art}. KEIN FARBTAG: Sie stehen mitten in anderen
   # Saetzen.
   art:
     titel: "Titel"
@@ -3857,6 +5023,11 @@ kosmetik:
     feuerwerk: "Beitrittsfeuerwerk"
     stadtbanner: "Stadtbanner (Karte)"
     kartenfarbe: "Kartenfarbe der Stadt"
+    pfeilspur: "Pfeilspur"
+    flugspur: "Flugspur"
+    reitspur: "Reitspur"
+    pferdedecke: "Pferdedecke"
+    pferdename: "Namensfarbe des Pferdes"
   # Die eine Zeile unter der Tafel von /mark muenzhaus - nur, wenn es Kosmetik gibt.
   hinweis: "<gedaempft>Titel, Farben und mehr: /mark muenzhaus kosmetik</gedaempft>"
   # DIE TAFEL. Die erste Zeile; {stand} dein Goldmarkstand.
@@ -3883,6 +5054,12 @@ kosmetik:
   # dass es erst nach dem Aufwachen geht.
   zeile-ohne-stadt: "<gedaempft>  - {name} fuer {preis} (nur in deiner eigenen Freistadt)</gedaempft>"
   zeile-stadt-verfallen: "<gedaempft>  - {name} fuer {preis} (erst, wenn deine Stadt wieder wach ist)</gedaempft>"
+  zeile-stufe-zu-niedrig: "<gedaempft>  - {name} fuer {preis} (erst ab einer hoeheren Ausbaustufe - /freistadt ausbau)</gedaempft>"
+  # Ein Posten, den es nur in bestimmten Monaten gibt (monate: in der config.yml), und
+  # heute ist keiner davon. {monate} die Monate als Liste (Woerter unter kosmetik.monat),
+  # {wieder} der Monat, ab dessen Erstem es ihn wieder gibt. Nur, solange du ihn nicht
+  # besitzt: Gekauftes steht als gekauft da und laesst sich das ganze Jahr anlegen.
+  zeile-ausser-saison: "<gedaempft>  - {name} fuer {preis} (nur im {monate} - wieder ab 1. {wieder})</gedaempft>"
   # Schmuck einer Freistadt, solange GERADE keine Karte die Freistaedte zeigt: kein
   # BlueMap auf diesem Server, BlueMap laedt noch (nach dem Start oder bei bluemap
   # reload), BlueMap ohne Karte der Freistaedte, oder muenzhaus.kosmetik.karte.an ist
@@ -3925,6 +5102,9 @@ kosmetik:
   # Ein Posten NUR ALS BELOHNUNG wird nicht verkauft - auch nicht an den, der ihn schon hat.
   # Wer ihn besitzt, legt ihn mit /mark muenzhaus tragen an wie jeden anderen.
   nur-belohnung: "<hinweis>{name} gibt es nur als Belohnung, etwa fuer Fundstuecke.</hinweis>"
+  # Ein Posten, den es nur in bestimmten Monaten gibt - heute nicht. Nichts ist
+  # geschehen, nichts abgebucht. {monate} wie bei zeile-ausser-saison.
+  ausser-saison: "<hinweis>{name} gibt es nur im {monate}. Was du schon besitzt, legst du das ganze Jahr an.</hinweis>"
   # Gekauft, aber unter einer Art, die der Posten heute nicht mehr hat - der Betreiber hat
   # sie geaendert. Noch einmal kaufen geht nicht, anlegen auch nicht. Darum KEIN Befehl
   # in der Zeile: Helfen kann nur das Team.
@@ -3933,6 +5113,8 @@ kosmetik:
   keine-stadt: "<warnung>{name} gehoert einer Freistadt - stell dich dafuer in deine Stadt.</warnung>"
   fremde-stadt: "<warnung>Schmuck fuer diese Freistadt kauft und waehlt nur ihr Besitzer.</warnung>"
   stadt-verfallen: "<warnung>Diese Freistadt ist verfallen - Schmuck gibt es erst, wenn sie wieder wach ist.</warnung>"
+  # Stadtschmuck je Ausbaustufe (freistaedte.ausbau.schmuck-ab-stufe). {name}.
+  stufe-zu-niedrig: "<warnung>{name} gibt es erst fuer eine weiter ausgebaute Stadt - was die naechste Stufe kostet, zeigt /freistadt ausbau.</warnung>"
   # Schmuck einer Freistadt erscheint auf der Karte - und gerade zeigt keine Karte die
   # Freistaedte (dieselben Faelle wie bei zeile-ohne-karte, auch "BlueMap laedt noch").
   # Darum ist er jetzt nicht zu kaufen; abgebucht ist nichts. Gekauftes laesst sich
@@ -3942,11 +5124,30 @@ kosmetik:
   angelegt: "<bestaetigung>{name} ist angelegt.</bestaetigung>"
   abgelegt: "<fliesstext>{name} ist abgelegt - gekauft bleibt er trotzdem.</fliesstext>"
   nicht-im-besitz: "<warnung>{name} ist noch nicht gekauft. Kaufen: /mark muenzhaus kaufen {posten}</warnung>"
+  # [C11, C12] Ein Posten mit nur-mitglied, ohne Mitgliedsstufe angelegt ODER gekauft. Der Besitz bleibt; gekauft wird nichts.
+  nur-mitglied: "<hinweis>{name} ist nur fuer Mitglieder - ohne Stufe wird er weder gekauft noch getragen. Gekauftes bleibt dir.</hinweis>"
   nicht-angelegt: "<hinweis>{name} ist gerade nicht angelegt.</hinweis>"
   # {posten} - der getippte Name ist keine Kosmetik: ein Tippfehler oder ein Posten des
   # Katalogs. Darum nicht mark.muenzhaus.unbekannt - "gibt es im Katalog nicht" waere fuer
   # einen Katalogposten falsch.
   unbekannt: "<warnung>\"{posten}\" ist keine Kosmetik - /mark muenzhaus kosmetik zeigt sie.</warnung>"
+  # DIE MONATE der Saisonposten - eingesetzt als {monate} und {wieder}. KEIN FARBTAG: Sie
+  # stehen mitten in anderen Saetzen. und steht zwischen den letzten zwei Monaten einer
+  # Liste ("Dezember und Januar").
+  monat:
+    januar: "Januar"
+    februar: "Februar"
+    maerz: "Maerz"
+    april: "April"
+    mai: "Mai"
+    juni: "Juni"
+    juli: "Juli"
+    august: "August"
+    september: "September"
+    oktober: "Oktober"
+    november: "November"
+    dezember: "Dezember"
+    und: "und"
   # DIE ANZEIGE AM NAMEN - Titel und Farben im Chat, in der Tabliste und ueber dem Kopf.
   # Wer nichts angelegt hat, wird nicht angefasst: Seine Zeilen sehen aus wie ohne Plugin.
   # Welche Orte eingeschaltet sind, steht in der config.yml unter
@@ -3969,6 +5170,10 @@ kosmetik:
     # Was ueber dem Kopf VOR dem Namen steht. Den Namen in seiner Farbe setzt das Spiel
     # selbst dahinter.
     kopf: "{titel}"
+    # [C12] Das Abzeichen der Mitgliedsstufe VOR dem Titel - {abzeichen} ist der Text aus
+    # mitgliedschaft.stufen (abzeichen), samt seinen Farben. Es geht mit dem Titel in die
+    # drei Zeilen oben. Abschalten: /mitglied abzeichen aus.
+    abzeichen: "{abzeichen} "
   # DIE FREISTAEDTE AUF DER KARTE (BlueMap) [K7]. Beide Zeilen gehen als KLARTEXT auf die
   # Karte: Farbtags wirken dort nicht, und jedes Zeichen, das HTML etwas bedeutet, wird
   # maskiert. Auf der Karte stehen nur der Name und die Zahlen - kein Besitzer, keine
@@ -4807,3 +6012,621 @@ spielerhandel:
     er-wartet: "<gedaempft>{name} hat noch nicht bestaetigt</gedaempft>"
     er-bestaetigt: "<bestaetigung>{name} hat bestaetigt</bestaetigung>"
     abbrechen: "<warnung>Abbrechen</warnung>"
+
+# DIE WAPPENROLLE [09.12.2026, E6, A6]: das Menue des Wappenmeisters und die Antworten der
+# Wappenrolle. Alle Preise in Goldmark ({preis} mit dem Wort aus mark.waehrung-goldmark).
+wappen:
+  menue:
+    leer:
+      name: "<kopf>Noch kein Entwurf</kopf>"
+      erklaerung: "<gedaempft>Waehle zuerst eine Grundfarbe - entwerfen kostet nichts.</gedaempft>"
+    # {grund} - die Grundfarbe als Wort; {zeichen} - die Zeichen als Woerter, von unten nach oben.
+    entwurf:
+      name: "<kopf>Dein Entwurf: Grund {grund}</kopf>"
+      erklaerung: "<fliesstext>Zeichen ({stand} von {hoechstens}): {zeichen}</fliesstext>"
+    eingetragen:
+      name: "<bestaetigung>Dein eingetragenes Wappen: Grund {grund}</bestaetigung>"
+      erklaerung: "<fliesstext>Zeichen: {zeichen}</fliesstext>"
+    grund:
+      name: "<bestaetigung>Grundfarbe waehlen</bestaetigung>"
+      erklaerung: "<fliesstext>Beginnt einen Entwurf oder faerbt seinen Grund neu.</fliesstext>"
+    zeichen:
+      name: "<bestaetigung>Zeichen dazu ({stand} von {hoechstens})</bestaetigung>"
+      # {gewoehnlich} - wappen.gewoehnlich-bis.
+      erklaerung: "<fliesstext>Erst die Form, dann die Farbe. Ueber {gewoehnlich} Zeichen kostet jedes Prunk.</fliesstext>"
+    weg:
+      name: "<bestaetigung>Oberstes Zeichen weg</bestaetigung>"
+      erklaerung: "<gedaempft>Nimmt das zuletzt gelegte Zeichen ab.</gedaempft>"
+    verwerfen:
+      name: "<warnung>Entwurf verwerfen</warnung>"
+      erklaerung: "<gedaempft>Dein eingetragenes Wappen bleibt.</gedaempft>"
+    eintragen:
+      name: "<bestaetigung>Eintragen</bestaetigung>"
+      erklaerung: "<fliesstext>Der Preis steht auf der naechsten Seite - noch nichts bezahlt.</fliesstext>"
+    farbe:
+      name: "<kopf>{farbe}</kopf>"
+      erklaerung: "<gedaempft>Klick: diese Grundfarbe</gedaempft>"
+    form:
+      name: "<kopf>{form}</kopf>"
+      erklaerung: "<gedaempft>Klick: diese Form, danach die Farbe</gedaempft>"
+    zeichenfarbe:
+      erklaerung: "<gedaempft>Klick: {form} in dieser Farbe obenauf</gedaempft>"
+    neu:
+      name: "<kopf>Wappen eintragen fuer {preis}</kopf>"
+    aendern:
+      name: "<kopf>Wappen aendern fuer {preis}</kopf>"
+    # {prunk} - Zeichen ueber wappen.gewoehnlich-bis; ihr Aufpreis steckt im Preis.
+    bestaetigung:
+      erklaerung: "<fliesstext>Grund {grund}, Zeichen {zeichen} - davon Prunk: {prunk}.</fliesstext>"
+    ja:
+      erklaerung: "<fliesstext>Bezahlt wird genau {preis} aus deinem Goldmark-Guthaben.</fliesstext>"
+    banner:
+      name: "<bestaetigung>Banner holen ({preis})</bestaetigung>"
+      erklaerung: "<fliesstext>Ein Banner mit deinem eingetragenen Wappen - es braucht einen freien Platz.</fliesstext>"
+  # Die Woerter der sechzehn Farben (Schluessel = Farbe des Spiels) und der Formen - reiner
+  # Text ohne Farbtag, sie werden in die Menuezeilen eingesetzt.
+  farbe:
+    white: "Weiss"
+    orange: "Orange"
+    magenta: "Magenta"
+    light-blue: "Hellblau"
+    yellow: "Gelb"
+    lime: "Hellgruen"
+    pink: "Rosa"
+    gray: "Grau"
+    light-gray: "Hellgrau"
+    cyan: "Tuerkis"
+    purple: "Violett"
+    blue: "Blau"
+    brown: "Braun"
+    green: "Gruen"
+    red: "Rot"
+    black: "Schwarz"
+  form:
+    streifen-oben: "Oberer Streifen"
+    streifen-unten: "Unterer Streifen"
+    streifen-links: "Linker Streifen"
+    streifen-rechts: "Rechter Streifen"
+    balken: "Balken"
+    pfahl: "Pfahl"
+    kreuz: "Kreuz"
+    schraegkreuz: "Schraegkreuz"
+    schraeg-links: "Schraegbalken links"
+    schraeg-rechts: "Schraegbalken rechts"
+    rand: "Rand"
+    kreis: "Kreis"
+    raute: "Raute"
+    halb-oben: "Obere Haelfte"
+    halb-unten: "Untere Haelfte"
+    halb-links: "Linke Haelfte"
+    halb-rechts: "Rechte Haelfte"
+    dreieck-oben: "Dreieck oben"
+    dreieck-unten: "Dreieck unten"
+  # {form}, {farbe} - ein Zeichen des Wappens, beide schon als Woerter.
+  zeichenwort: "{form} in {farbe}"
+  # {name} - der Spielername; steht als Lore am Banner.
+  banner:
+    lore: "<gedaempft>Wappen von {name}</gedaempft>"
+  eingetragen: "<bestaetigung>Dein Wappen steht in der Wappenrolle - bezahlt {preis}.</bestaetigung>"
+  banner-bezahlt: "<bestaetigung>Dein Banner ist bezahlt ({preis}).</bestaetigung>"
+  absage:
+    aus: "<warnung>Die Wappenrolle nimmt gerade nichts an.</warnung>"
+    kein-entwurf: "<warnung>Du hast noch keinen Entwurf - waehle zuerst eine Grundfarbe.</warnung>"
+    unbekannt: "<warnung>Diese Farbe oder Form gibt es nicht - waehle im Menue neu.</warnung>"
+    zu-viele-zeichen: "<warnung>Mehr Zeichen nimmt dein Entwurf nicht.</warnung>"
+    kein-angebot: "<warnung>Nichts gebucht - frag das Eintragen noch einmal an.</warnung>"
+    neues-angebot: "<warnung>Der Preis hat sich gerade geaendert - jetzt {preis}. Nichts gebucht; bitte noch einmal bestaetigen.</warnung>"
+    unveraendert: "<warnung>Genau dieses Wappen traegst du schon - nichts gebucht.</warnung>"
+    belegt: "<warnung>Dieses Wappen traegt schon ein anderer - nichts gebucht. Aendere eine Farbe oder ein Zeichen.</warnung>"
+    zu-wenig-goldmark: "<warnung>Dafuer fehlen dir Goldmark - es kostet {preis}. Nichts gebucht.</warnung>"
+    kein-platz: "<warnung>Kein Platz im Inventar - nichts gebucht.</warnung>"
+    kein-wappen: "<warnung>Du hast noch kein eingetragenes Wappen.</warnung>"
+    zahlung-ungewiss: "<warnung>Ob das angekommen ist, liess sich nicht feststellen - vielleicht gebucht. Das Team prueft; wiederhole es nicht.</warnung>"
+    gestoert: "<warnung>Die Wappenrolle ist gerade gestoert - nichts gebucht. Versuch es spaeter noch einmal.</warnung>"
+    fern: "<warnung>Tritt naeher an den Wappenmeister heran.</warnung>"
+  # Handbalken an Werkbank und Crafter [A11]: ein Wappenbanner laesst sich nicht kopieren
+  #   und nicht auf einen Schild legen.
+  kopie-gesperrt: "<hinweis>Ein Wappenbanner laesst sich hier nicht kopieren und nicht auf einen Schild legen</hinweis>"
+
+# DAS AUFTRAGSBRETT [09.12.2026, E8, A9]: das Menue am Kontorschreiber, die Eingabefenster
+# beim Einstellen und die Antworten. Alle Betraege in Mark ({preis}, {belohnung}, {betrag}).
+auftrag:
+  menue:
+    leer:
+      name: "<kopf>Keine offenen Auftraege</kopf>"
+      erklaerung: "<gedaempft>Stell selbst einen ein - unten das Buch.</gedaempft>"
+    # {menge}, {ware} - was der Auftrag verlangt.
+    auftrag:
+      name: "<kopf>{menge}x {ware}</kopf>"
+      # {geliefert}, {menge} - Stand; {belohnung} - fuer alles; {tage} - bis zur Frist.
+      erklaerung: "<fliesstext>{geliefert} von {menge} geliefert - Belohnung {belohnung}, noch {tage} Tage</fliesstext>"
+    eigener:
+      name: "<bestaetigung>Dein Auftrag: {menge}x {ware}</bestaetigung>"
+      # {rest} - was noch in der Treuhand liegt.
+      erklaerung: "<fliesstext>{geliefert} von {menge} geliefert, {rest} hinterlegt, noch {tage} Tage - Klick: zurueckziehen</fliesstext>"
+    weiter:
+      name: "<bestaetigung>Weiter</bestaetigung>"
+      erklaerung: "<gedaempft>Die naechsten Auftraege</gedaempft>"
+    einstellen:
+      name: "<bestaetigung>Auftrag einstellen</bestaetigung>"
+      erklaerung: "<fliesstext>Ware in der Hand oder per Name - Menge und Belohnung fragt das Fenster.</fliesstext>"
+    # Statt des Einstellen-Knopfs, wenn auftraege.an false ist; die Erklaerung ist absage.aus.
+    geschlossen:
+      name: "<warnung>Brett geschlossen</warnung>"
+    # {offen} - was noch fehlt; {belohnung} - was davon noch hinterlegt ist.
+    liefern:
+      name: "<bestaetigung>Liefern (bis {offen} Stueck)</bestaetigung>"
+      erklaerung: "<fliesstext>Nimmt die passende Ware aus deinem Rucksack - offen sind noch {belohnung}.</fliesstext>"
+    # {text} - der Text des Gebers.
+    text:
+      name: "<bestaetigung>Text zum Auftrag</bestaetigung>"
+      erklaerung: "<fliesstext>{text}</fliesstext>"
+    bestaetigung:
+      name: "<kopf>Einstellen: {menge}x {ware}</kopf>"
+      # {gebuehr} - geht an den Bund und kommt nie zurueck; {tage} - so lange ist er offen.
+      erklaerung: "<fliesstext>Belohnung {belohnung} in die Treuhand, Gebuehr {gebuehr} an den Bund, {tage} Tage offen.</fliesstext>"
+    ja:
+      erklaerung: "<gedaempft>Klick: verbindlich</gedaempft>"
+    zurueckziehen:
+      name: "<kopf>Zurueckziehen: {menge}x {ware}</kopf>"
+      erklaerung: "<fliesstext>{rest} kommen zurueck - die Gebuehr bleibt beim Bund.</fliesstext>"
+  eingabe:
+    titel: "<kopf>Auftrag einstellen</kopf>"
+    ware: "<fliesstext>Welche Ware? Der Name wie im Spiel, z. B. oak_log</fliesstext>"
+    menge: "<fliesstext>Wie viele {ware}?</fliesstext>"
+    belohnung: "<fliesstext>Belohnung in Mark fuer alles (mindestens {mindestens})</fliesstext>"
+    text: "<fliesstext>Ein Text zum Auftrag (hoechstens {laenge} Zeichen)</fliesstext>"
+  # {nr} - die Nummer des Auftrags; {preis} - Belohnung und Gebuehr zusammen.
+  eingestellt: "<bestaetigung>Auftrag {nr} haengt am Brett - bezahlt {preis}.</bestaetigung>"
+  geliefert: "<bestaetigung>{menge} Stueck geliefert - du bekommst {belohnung}.</bestaetigung>"
+  an-geber:
+    geliefert: "<bestaetigung>Fuer deinen Auftrag {nr} kamen {menge} Stueck - sie liegen in deinem Abholfach.</bestaetigung>"
+    abgelaufen: "<fliesstext>Dein Auftrag {nr} ist abgelaufen - {betrag} sind zurueck auf deinem Konto.</fliesstext>"
+    # Beim Beitritt, wenn der Geber nicht da war [A10]: {nr}, {geliefert} von {menge}.
+    beitritt-geliefert: "<bestaetigung>Waehrend du weg warst, kam Ware fuer deinen Auftrag {nr} - {geliefert} von {menge} geliefert, sie liegt in deinem Abholfach.</bestaetigung>"
+    beitritt-abgelaufen: "<fliesstext>Waehrend du weg warst, lief dein Auftrag {nr} ab ({geliefert} von {menge} geliefert) - der Rest der Belohnung ist zurueck auf deinem Konto.</fliesstext>"
+    # {anzahl} - ab vier wartenden Auftraegen eine Zeile statt vieler.
+    beitritt-sammel: "<bestaetigung>Waehrend du weg warst, tat sich bei {anzahl} deiner Auftraege etwas - schau am Auftragsbrett und mit /laden abholfach nach.</bestaetigung>"
+  zurueckgezogen: "<bestaetigung>Zurueckgezogen - {betrag} sind zurueck auf deinem Konto.</bestaetigung>"
+  ware-im-fach: "<fliesstext>Nicht alles passte in den Rucksack - der Rest liegt in deinem Abholfach.</fliesstext>"
+  ungewiss: "<warnung>Ob das angekommen ist, liess sich nicht feststellen - vielleicht gebucht. Das Team prueft; wiederhole es nicht.</warnung>"
+  absage:
+    aus: "<warnung>Das Auftragsbrett nimmt gerade keine neuen Auftraege an.</warnung>"
+    ungueltig: "<warnung>Das passt nicht - Menge und Belohnung als ganze Zahl, ab 1. Nichts gebucht.</warnung>"
+    zu-klein: "<warnung>Die Belohnung muss mindestens {mindestens} sein - nichts gebucht.</warnung>"
+    hoechstzahl: "<warnung>Du hast schon {zahl} offene Auftraege - mehr nimmt das Brett nicht.</warnung>"
+    zu-wenig-geld: "<warnung>Dafuer fehlt dir Geld - es kostet {preis}. Nichts gebucht.</warnung>"
+    unbekannt: "<warnung>Diesen Auftrag gibt es nicht.</warnung>"
+    nicht-offen: "<warnung>Dieser Auftrag hat sich gerade geaendert oder ist nicht mehr offen - nichts gebucht.</warnung>"
+    eigener: "<warnung>Deinen eigenen Auftrag kannst du nicht beliefern.</warnung>"
+    nicht-deiner: "<warnung>Das ist nicht dein Auftrag.</warnung>"
+    abgelaufen: "<warnung>Dieser Auftrag ist abgelaufen - deine Ware ist zurueck.</warnung>"
+    keine-ware: "<warnung>Du hast keine passende Ware dabei (Leihgaben und gebundene Werkzeuge zaehlen nicht).</warnung>"
+    ware-gesperrt: "<warnung>Leihgaben und gebundene Werkzeuge taugen nicht als Ware.</warnung>"
+    material-unbekannt: "<warnung>Diese Ware kennt das Brett nicht - nichts gebucht.</warnung>"
+    kein-entwurf: "<warnung>Nichts gebucht - beginne das Einstellen noch einmal.</warnung>"
+    neuer-preis: "<warnung>Der Preis hat sich gerade geaendert - jetzt {preis}. Nichts gebucht; bitte noch einmal bestaetigen.</warnung>"
+    fern: "<warnung>Tritt naeher an den Kontorschreiber heran.</warnung>"
+  # Das Team-Werkzeug /auftrag [A13]: Streit um Dienstauftraege (Recht freimarken.auftrag.schlichten).
+  schlichten:
+    kein-recht: "<warnung>Streit um Auftraege entscheidet das Team - dir fehlt das Recht dazu.</warnung>"
+    nutzung: "<fliesstext>/auftrag streitfaelle - /auftrag entscheiden Nummer nehmer, geber oder teilen Prozent, dahinter ein Vermerk.</fliesstext>"
+    leer: "<fliesstext>Kein Auftrag steht im Streit.</fliesstext>"
+    # {nr}, {geber}, {nehmer}, {betrag} - was in der Treuhand liegt; {grund} - der Grund des Gebers.
+    fall: "<fliesstext>Auftrag {nr}: {geber} gegen {nehmer}, {betrag} hinterlegt - {grund}</fliesstext>"
+    # {nehmer}, {geber} - die Betraege, die jeder bekommt.
+    entschieden: "<bestaetigung>Auftrag {nr} entschieden - der Nehmer bekommt {nehmer}, der Geber {geber}.</bestaetigung>"
+    kein-streit: "<warnung>Dieser Auftrag steht nicht (mehr) im Streit - nichts gebucht.</warnung>"
+    ungueltig: "<warnung>Das passt nicht - Prozent von 0 bis 100, der Vermerk hoechstens 200 sichtbare Zeichen. Nichts gebucht.</warnung>"
+    gestoert: "<warnung>Das Auftragsbrett ist gerade nicht erreichbar - nichts gebucht.</warnung>"
+
+# BAHN-A: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+# DIE HAUSMIETE [08.12.2026, B2] - /haus. Der Hauptweg wird das Tuerschild und der
+# Hausverwalter im Buergeramt; der Befehl ist der Rueckfall. Platzhalter je Zeile im Namen.
+haus:
+  konsole: "<fliesstext>/haus gehoert einem Spieler - auf der Konsole gibt es keine Haeuser.</fliesstext>"
+  stoerung: "<warnung>Die Hausmiete ist gerade nicht erreichbar - versuche es gleich noch einmal.</warnung>"
+  ungewiss: "<warnung>Ob das angekommen ist, liess sich nicht feststellen - schau mit /haus nach, bevor du es wiederholst.</warnung>"
+  veraltet: "<warnung>Das Haus hat sich gerade geaendert - schau mit /haus nach und versuche es noch einmal.</warnung>"
+  aus: "<warnung>Haeuser werden gerade nicht vermietet.</warnung>"
+  tag-muster: "dd.MM.yyyy"
+  liste:
+    kopf: "<kopf>Haeuser in Altfurt</kopf>"
+    keins: "<fliesstext>Du mietest kein Haus.</fliesstext>"
+    eigen: "<fliesstext>Haus {haus} ({stufe}): </fliesstext><geld>{miete}</geld><fliesstext> je Woche, bezahlt bis {tag}</fliesstext>"
+    eigen-gesperrt: "<warnung>Haus {haus} ist GESPERRT - offene Miete {schuld}.</warnung><fliesstext> Begleichen: /haus zahlen</fliesstext>"
+    eigen-gekuendigt: "<fliesstext>Haus {haus}: gekuendigt, dein bis {tag} - danach kommt die Kaution zurueck.</fliesstext>"
+    gaeste: "<gedaempft>  Gaeste: {liste}</gedaempft>"
+    schuld: "<warnung>Offene Hausmiete: {schuld} - solange mietest du kein weiteres Haus.</warnung><fliesstext> /haus zahlen</fliesstext>"
+    frei-kopf: "<fliesstext>Frei (erste Woche und Kaution sofort, dann jede Woche aus dem Guthaben):</fliesstext>"
+    frei: "<fliesstext>  {haus} ({stufe}): </fliesstext><geld>{miete}</geld><fliesstext> je Woche</fliesstext>"
+    frei-keins: "<fliesstext>  Gerade ist kein Haus frei.</fliesstext>"
+  mieten:
+    angebot: "<fliesstext>Haus {haus} ({stufe}): </fliesstext><geld>{miete}</geld><fliesstext> je Woche plus </fliesstext><geld>{kaution}</geld><fliesstext> Kaution - zusammen </fliesstext><geld>{betrag}</geld><fliesstext> sofort. Bestaetigen: /haus mieten {haus} bestaetigen</fliesstext>"
+    gemietet: "<bestaetigung>Haus {haus} gemietet - {betrag} gezahlt, bezahlt bis {tag}. Danach bucht der Wochenlauf die Miete aus deinem Guthaben.</bestaetigung>"
+    unbekannt: "<warnung>Ein Haus {haus} gibt es nicht - /haus zeigt die freien.</warnung>"
+    belegt: "<warnung>Haus {haus} ist schon vermietet.</warnung>"
+    # Der Rueckbau des Vormieters laeuft noch [B9] - danach ist das Haus wieder frei.
+    geraeumt: "<warnung>Haus {haus} wird gerade geraeumt - bald ist es wieder frei.</warnung>"
+    hoechstzahl: "<warnung>Mehr Haeuser gehen nicht - die Hoechstzahl je Spieler ist {anzahl}.</warnung>"
+    gesperrt: "<warnung>Erst die offene Hausmiete zahlen ({schuld}) - solange mietest du kein Haus.</warnung><fliesstext> /haus zahlen</fliesstext>"
+    zu-wenig: "<warnung>Dein Guthaben reicht nicht - noetig sind {betrag}.</warnung>"
+    neues-angebot: "<warnung>Der Preis hat sich geaendert: jetzt {betrag}. Nichts gebucht - bitte noch einmal bestaetigen.</warnung>"
+  zahlen:
+    nichts: "<fliesstext>Keine offene Hausmiete.</fliesstext>"
+    bezahlt: "<bestaetigung>Offene Hausmiete bezahlt: {betrag}.</bestaetigung>"
+    rest: "<fliesstext>Bezahlt: {betrag}.</fliesstext><warnung> Offen bleiben {rest} - dafuer reicht dein Guthaben nicht.</warnung>"
+    leer: "<warnung>Dein Guthaben reicht nicht - offen bleiben {rest}.</warnung>"
+  kuendigen:
+    frage: "<fliesstext>Haus {haus} kuendigen? Es bleibt dein bis {tag}, dann kommt die Kaution ({kaution}) zurueck. Bestaetigen: /haus kuendigen {haus} bestaetigen</fliesstext>"
+    erledigt: "<bestaetigung>Haus {haus} gekuendigt - dein bis {tag}, dann kommt die Kaution zurueck.</bestaetigung>"
+    kein-vertrag: "<warnung>Du mietest kein Haus {haus}.</warnung>"
+    schon: "<warnung>Haus {haus} ist schon gekuendigt.</warnung>"
+    gesperrt: "<warnung>Haus {haus} ist gesperrt - erst die offene Miete zahlen ({schuld}), dann kuendigen.</warnung>"
+  gast:
+    kein-haus: "<warnung>Gaeste laedt nur ein, wer ein Haus mietet.</warnung>"
+    mehrere: "<warnung>Du mietest mehrere Haeuser ({liste}) - Gaeste per Befehl gehen nur bei einem Haus.</warnung>"
+    unbekannt: "<warnung>Einen Spieler {name} kennt der Server nicht.</warnung>"
+    dazu: "<bestaetigung>{name} ist jetzt Gast in Haus {haus}.</bestaetigung>"
+    weg: "<bestaetigung>{name} ist kein Gast mehr in Haus {haus}.</bestaetigung>"
+    schon: "<warnung>{name} ist schon dein Gast.</warnung>"
+    keiner: "<warnung>{name} ist nicht dein Gast.</warnung>"
+    selbst: "<warnung>Du wohnst schon hier.</warnung>"
+    deckel: "<warnung>Mehr Gaeste gehen nicht - hoechstens {anzahl} je Haus.</warnung>"
+    gesperrt: "<warnung>Erst die offene Miete zahlen ({schuld}) - solange laedt das Haus niemanden ein.</warnung>"
+  raeumen:
+    erledigt: "<bestaetigung>Haus {haus} geraeumt. Offene Miete als Hausschuld: {schuld}, die Kaution ist verfallen.</bestaetigung>"
+    frei: "<warnung>Haus {haus} ist nicht vermietet.</warnung>"
+  meldung:
+    gesperrt: "<warnung>Die Miete fuer Haus {haus} fehlt - das Haus ist gesperrt, offen {schuld}.</warnung><fliesstext> /haus zahlen</fliesstext>"
+    geraeumt: "<warnung>Haus {haus} ist geraeumt - zu lange keine Miete. Hausschuld nach der Kaution: {schuld}.</warnung>"
+    beendet: "<fliesstext>Dein Mietvertrag fuer Haus {haus} ist zu Ende - die Kaution ({kaution}) ist zurueck.</fliesstext>"
+    raeumung-team: "<warnung>Das Team hat Haus {haus} geraeumt: {grund}</warnung>"
+  # Beitrittshinweise [B8]: wer bei Sperre, Raeumung oder Vertragsende nicht da war, liest es
+  # EINMAL beim naechsten Beitritt. {haus} ist der Anzeigename des Hauses.
+  hinweis:
+    sperre: "<warnung>Waehrend du fort warst, wurde Haus {haus} gesperrt - die Miete fehlt.</warnung><fliesstext> /haus zahlen</fliesstext>"
+    raeumung: "<warnung>Waehrend du fort warst, wurde Haus {haus} geraeumt.</warnung><fliesstext> Eine Hausschuld zeigt /haus.</fliesstext>"
+    ende: "<fliesstext>Waehrend du fort warst, endete dein Mietvertrag fuer Haus {haus}.</fliesstext>"
+    # Den Hausrat nennt beim Beitritt EINMAL mark.bankfach.kaemmerer-beitritt [B14].
+    rueckbau: "<fliesstext>Waehrend du fort warst, wurde Haus {haus} zurueckgebaut.</fliesstext>"
+  # Der Handbalken an Tuer und Truhe eines Hauses [B3]. frei: unvermietet - anschauen ja,
+  # einrichten nein. fremd: {spieler} ist der Mieter. gesperrt: nur der Mieter liest ihn.
+  schutz:
+    frei: "<warnung>Haus {haus} ist zu vermieten - anschauen ja, einrichten nein.</warnung>"
+    fremd: "<warnung>Haus {haus} - bewohnt von {spieler}.</warnung>"
+    gesperrt: "<warnung>Miete offen: {schuld} - Haus {haus} bleibt zu, bis sie bezahlt ist.</warnung>"
+    # Innenausbau [B9]: fest = Ursprungsausstattung mit Inhalt oder Text (Kiste, Schild ...);
+    # shulker = Shulkerkisten bleiben in v1 draussen.
+    fest: "<warnung>Das gehoert zum Haus {haus} - es bleibt stehen.</warnung>"
+    shulker: "<warnung>Shulkerkisten kommen nicht ins Haus - der Rueckbau kennt ihren Inhalt nicht.</warnung>"
+    # weg = Eimer, Feuer, Werkzeug, Rahmen, Ruestungsstaender: nur Setzen und Abbauen [B10].
+    weg: "<warnung>Im Haus nur Bloecke setzen und abbauen - das hier kaeme beim Auszug nicht zurueck.</warnung>"
+  # Der Rueckbau beim Auszug [B9]: Bloecke und Kisteninhalt des Mieters gehen zum Kaemmerer.
+  rueckbau:
+    fertig: "<fliesstext>Haus {haus} ist zurueckgebaut - dein Hausrat liegt beim Kaemmerer.</fliesstext>"
+  # DAS HAUSMENUE [09.12.2026, B5]: beim Hausverwalter und am Tuerschild. Die Knoepfe gehen
+  # in den GEGENSTAND. {haus} der Name des Hauses, {stufe} seine Stufe, {miete} die Woche,
+  # {spieler} der Mieter, {tag} bezahlt bis, {schuld} die offene Miete, {preis} der Betrag
+  # des gemerkten Angebots. fern: Ja ausser Reichweite (Hausverwalter, Kaemmerer oder Tuerschild).
+  menue:
+    info:
+      name: "<kopf>Haeuser in Altfurt</kopf>"
+      erklaerung: "<fliesstext>Oben deine Haeuser, darunter alle. Klick auf ein Haus zeigt es.</fliesstext>"
+    haus:
+      name: "<kopf>{haus}</kopf>"
+    frei: "<fliesstext>{stufe} - zu vermieten, </fliesstext><geld>{miete}</geld><fliesstext> je Woche</fliesstext>"
+    bewohnt: "<fliesstext>{stufe} - bewohnt von {spieler}</fliesstext>"
+    gesperrt: "<warnung>Gesperrt - offene Miete {schuld}</warnung>"
+    eigen: "<fliesstext>{stufe} - dein Haus, </fliesstext><geld>{miete}</geld><fliesstext> je Woche, bezahlt bis {tag}</fliesstext>"
+    mieten:
+      name: "<bestaetigung>Mieten</bestaetigung>"
+      erklaerung: "<fliesstext>Erste Woche </fliesstext><geld>{miete}</geld><fliesstext> und Kaution </fliesstext><geld>{kaution}</geld>"
+    ja-mieten: "<fliesstext>Gebucht wird genau {preis} fuer Haus {haus} - erste Woche und Kaution.</fliesstext>"
+    zahlen:
+      name: "<bestaetigung>Hausschuld zahlen</bestaetigung>"
+      erklaerung: "<fliesstext>Offen: </fliesstext><geld>{schuld}</geld>"
+    ja-zahlen: "<fliesstext>Gezahlt wird bis zu {preis}, soweit dein Guthaben reicht.</fliesstext>"
+    kuendigen:
+      name: "<warnung>Kuendigen</warnung>"
+      erklaerung: "<fliesstext>Endet mit der bezahlten Woche, dann kommt die Kaution zurueck.</fliesstext>"
+    ja-kuendigen-name: "<warnung>Ja, kuendigen</warnung>"
+    ja-kuendigen: "<fliesstext>Haus {haus} wird gekuendigt. Beim Auszug wird zurueckgebaut, dein Hausrat geht zum Kaemmerer.</fliesstext>"
+    gaeste:
+      name: "<kopf>Gaeste</kopf>"
+      erklaerung: "<fliesstext>Wer deine Tueren und Truhen benutzen darf.</fliesstext>"
+    gast:
+      name: "<kopf>{name}</kopf>"
+      erklaerung: "<gedaempft>Klick: ausladen</gedaempft>"
+    einladen:
+      name: "<bestaetigung>Gast einladen</bestaetigung>"
+      erklaerung: "<gedaempft>Schlaegt /haus gast und den Namen vor</gedaempft>"
+    fern: "<warnung>Dafuer musst du beim Hausverwalter, beim Kaemmerer oder am Tuerschild des Hauses stehen. Nichts gebucht.</warnung>"
+    namensschild:
+      name: "<bestaetigung>Namensschild</bestaetigung>"
+      erklaerung: "<fliesstext>Der Text am Schild deines Hauses - kostenlos.</fliesstext>"
+    heim:
+      name: "<bestaetigung>Heim</bestaetigung>"
+      erklaerung: "<fliesstext>Reise zu deinem Haus - kostet wie ein Heimatpunkt.</fliesstext>"
+  # DAS WELTSCHILD am Haus [09.12.2026, B6]: hoechstens VIER Zeilen (Umbruchmarke), mehr
+  # schneidet das Schild ab. Ein gesperrtes Haus zeigt bewohnt - die Schuld bleibt privat.
+  # {haus} das Namensschild des Mieters, sonst der Name des Hauses; {spieler} der Mieter.
+  # Ohne Farbtag: die Schildschrift (schwarz auf Holz); Rollen-Farben gehen auch.
+  schild:
+    frei: "Zu vermieten\nRechtsklick"
+    bewohnt: "{haus}\nbewohnt von\n{spieler}"
+  # DAS NAMENSSCHILD [09.12.2026, B7]: Eingabefenster am eigenen Haus, kostenlos. {haus} der
+  # Name (titel) bzw. Schluessel (gesetzt) des Hauses, {laenge} die Hoechstlaenge aus
+  # hausmiete.namensschild-laenge, {text} das neue Schild. unbrauchbar: leer, zu lang oder
+  # falsche Zeichen - nichts gespeichert.
+  namensschild:
+    titel: "<kopf>Namensschild - {haus}</kopf>"
+    feld: "<fliesstext>Bis {laenge} Zeichen: Buchstaben, Ziffern, Leerzeichen und . , ' ! ? -</fliesstext>"
+    gesetzt: "<bestaetigung>Das Schild an Haus {haus} lautet jetzt: {text}</bestaetigung>"
+    unbrauchbar: "<warnung>Das geht nicht aufs Schild: bis {laenge} Zeichen, nur Buchstaben, Ziffern, Leerzeichen und . , ' ! ? - Nichts gespeichert.</warnung>"
+  # DER HEIMWEG [09.12.2026, B7]: /haus heim [haus] und der Knopf [Heim]; die Reise selbst
+  # meldet sich ueber reise.*. {liste} die eigenen Haeuser (Schluessel), {haus} der Anzeigename.
+  heim:
+    kein-haus: "<warnung>Du mietest kein Haus.</warnung>"
+    mehrere: "<warnung>Du mietest mehrere Haeuser ({liste}) - nenne eines: /haus heim und der Name.</warnung>"
+    gesperrt: "<warnung>Haus {haus} ist gesperrt, bis die Miete bezahlt ist.</warnung>"
+    kein-punkt: "<warnung>Fuer Haus {haus} ist kein Heimpunkt eingetragen.</warnung>"
+
+# BAHN-B: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+# Die Mitgliedschaft im Spiel [08.12.2026, Teil 8 M2]. {stufe} ist der Name aus
+# mitgliedschaft.stufen. Gebautes bleibt beim Ablauf - sag es, sonst fragt jeder.
+mitglied:
+  abgelaufen: "<warnung>Deine Mitgliedschaft ({stufe}) ist abgelaufen - Gebautes bleibt.</warnung>"
+  # {datum} - das Ende als Tag.Monat.Jahr. Kommt beim Beitritt, einmal je Sitzung,
+  # wenn das Ende naeher ist als mitgliedschaft.erinnerung-tage.
+  erinnerung: "<hinweis>Deine Mitgliedschaft ({stufe}) endet am {datum} - verlaengern geht im Shop der Spielerseite.</hinweis>"
+  # /mitglied [09.12.2026, C12] - der eigene Stand. {stufe} der Name der Stufe, {datum} ihr Ende (Tag.Monat.Jahr).
+  stand:
+    stufe: "<kopf>Deine Mitgliedschaft: {stufe} bis {datum}</kopf>"
+    keine: "<fliesstext>Du hast gerade keine Mitgliedsstufe - eine gibt es im Shop der Spielerseite.</fliesstext>"
+    # {leihe} - die geliehenen Posten der Stufe, mit Komma.
+    leihe: "<fliesstext>Geliehen, solange die Stufe gilt: {leihe}</fliesstext>"
+    leihe-keine: "<fliesstext>Deine Stufe leiht keinen Schmuck.</fliesstext>"
+    abzeichen-an: "<fliesstext>Abzeichen vor dem Namen: an - abschalten mit /mitglied abzeichen aus</fliesstext>"
+    abzeichen-aus: "<fliesstext>Abzeichen vor dem Namen: aus - einschalten mit /mitglied abzeichen an</fliesstext>"
+    tafel-an: "<fliesstext>Stiftertafel: du stehst darauf - /mitglied tafel aus</fliesstext>"
+    tafel-aus: "<fliesstext>Stiftertafel: du stehst nicht darauf - /mitglied tafel an</fliesstext>"
+  abzeichen:
+    an: "<bestaetigung>Dein Abzeichen steht wieder vor deinem Namen, solange deine Stufe gilt.</bestaetigung>"
+    aus: "<bestaetigung>Dein Abzeichen ist ausgeblendet.</bestaetigung>"
+    hinweis: "<fliesstext>/mitglied abzeichen an|aus - das Abzeichen vor deinem Namen zeigen oder ausblenden</fliesstext>"
+  tafel:
+    an: "<bestaetigung>Du stehst kuenftig auf der Stiftertafel.</bestaetigung>"
+    aus: "<bestaetigung>Du stehst nicht auf der Stiftertafel.</bestaetigung>"
+    hinweis: "<fliesstext>/mitglied tafel an|aus - auf der Stiftertafel stehen oder nicht</fliesstext>"
+  einstellung-gestoert: "<warnung>Das liess sich gerade nicht speichern - versuch es gleich noch einmal.</warnung>"
+  nur-spieler: "<warnung>Eine Mitgliedschaft hat nur ein Spieler.</warnung>"
+
+# DER STALL [09.12.2026, C5]: das Menue des Stallmeisters und die Antworten des Stalls.
+stall:
+  # Die Woerter der drei Eigenschaften - ohne Farbtag, sie stehen in anderen Saetzen.
+  wort:
+    tempo: "Tempo"
+    sprung: "Sprung"
+    leben: "Leben"
+  menue:
+    pferd:
+      name: "<kopf>Dein Pferd {name}</kopf>"
+      # {fell} {abzeichen} - die Namen aus stall.felle/abzeichen; {tempo} {sprung} {leben} - die Stufen 0 bis 5.
+      erklaerung: "<fliesstext>Fell {fell}, Abzeichen {abzeichen} - Tempo {tempo}, Sprung {sprung}, Leben {leben}</fliesstext>"
+      # Dasselbe fuer ein verletztes Pferd [C9] - es laesst sich erst nach dem Tierarzt rufen.
+      erklaerung-verletzt: "<warnung>verletzt</warnung><fliesstext> - Fell {fell}, Abzeichen {abzeichen} - Tempo {tempo}, Sprung {sprung}, Leben {leben}</fliesstext>"
+    kaufen:
+      name: "<bestaetigung>Pferd kaufen ({preis})</bestaetigung>"
+      erklaerung: "<fliesstext>Fell und Abzeichen waehlst du selbst, die Werte beginnen bei Stufe 0.</fliesstext>"
+    fell:
+      name: "<kopf>Fell: {fell}</kopf>"
+      erklaerung: "<gedaempft>Klick: dieses Fell waehlen</gedaempft>"
+    abzeichen:
+      name: "<kopf>Abzeichen: {abzeichen}</kopf>"
+      erklaerung: "<gedaempft>Zum Fell {fell} - Klick: waehlen</gedaempft>"
+    vorschau:
+      name: "<kopf>Dein neues Pferd: {fell}, {abzeichen}</kopf>"
+      erklaerung: "<fliesstext>Alle Werte auf Stufe 0. Preis {preis}.</fliesstext>"
+    aufwerten:
+      name: "<bestaetigung>Aufwerten</bestaetigung>"
+      erklaerung: "<fliesstext>Tempo, Sprung und Leben in Stufen - jede Stufe kostet das Doppelte der vorigen.</fliesstext>"
+    # {art} - der Gegenstandsname aus stall.ruestung (oder - ohne Ruestung).
+    ruestung:
+      name: "<bestaetigung>Ruestung (jetzt: {art})</bestaetigung>"
+      erklaerung: "<fliesstext>Eine Pferderuestung - bezahlt in Mark, sie ersetzt die alte.</fliesstext>"
+      art-name: "<kopf>{art} fuer {preis}</kopf>"
+      art-erklaerung: "<gedaempft>Klick: diese Ruestung waehlen</gedaempft>"
+    kosmetik:
+      name: "<kopf>Kosmetik</kopf>"
+      erklaerung: "<gedaempft>Schmuck fuer dein Pferd gibt es im Muenzhaus.</gedaempft>"
+    stufe:
+      erreicht: "<bestaetigung>{eigenschaft} {stufe} - erreicht</bestaetigung>"
+      naechste: "<kopf>{eigenschaft} {stufe} fuer {preis}</kopf>"
+      offen: "<gedaempft>{eigenschaft} {stufe}</gedaempft>"
+      erklaerung: "<gedaempft>Stufen gehen nur der Reihe nach.</gedaempft>"
+    ja:
+      erklaerung: "<fliesstext>Bezahlt wird genau {preis} aus deinem Guthaben.</fliesstext>"
+    # Der Tierarzt [C9] - nur bei einem verletzten Pferd. {preis} - stall.tierarzt: grund + je-stufe * Stufensumme.
+    tierarzt:
+      name: "<bestaetigung>Tierarzt ({preis})</bestaetigung>"
+      erklaerung: "<fliesstext>Dein Pferd ist verletzt - nach der Behandlung kannst du es wieder rufen.</fliesstext>"
+    # {name} - der jetzige Name (oder -); {preis} - was ein neuer Name kostet (stall.umbenennen).
+    name:
+      name: "<bestaetigung>Name (jetzt: {name})</bestaetigung>"
+      erklaerung: "<fliesstext>Ein neuer Name kostet {preis}.</fliesstext>"
+      erklaerung-frei: "<fliesstext>Der erste Name ist frei.</fliesstext>"
+      eingabe-titel: "<kopf>Wie soll dein Pferd heissen?</kopf>"
+      # {min} {max} - die erlaubte Laenge in Zeichen.
+      eingabe-feld: "<fliesstext>Name, {min} bis {max} Zeichen: a-z, 0-9 und -</fliesstext>"
+      vorschau: "<kopf>Neuer Name: {name}</kopf>"
+      ja-frei: "<fliesstext>Der erste Name ist frei - es wird nichts abgebucht.</fliesstext>"
+    # Der Ruf-Knopf [C12]: ruft wie /pferd rufen - Preis, Abklingzeit und Absagen dieselben.
+    rufen:
+      name: "<bestaetigung>Pferd rufen</bestaetigung>"
+      erklaerung: "<fliesstext>Klick: dein Pferd kommt zu dir - wie mit /pferd rufen.</fliesstext>"
+  gekauft: "<bestaetigung>Dein Pferd gehoert dir - bezahlt {preis}.</bestaetigung><fliesstext> Rufen kannst du es mit /pferd rufen; aufwerten geht hier beim Stallmeister.</fliesstext>"
+  benannt: "<bestaetigung>Dein Pferd heisst jetzt {name} - bezahlt {preis}.</bestaetigung>"
+  benannt-frei: "<bestaetigung>Dein Pferd heisst jetzt {name}. Der erste Name war frei.</bestaetigung>"
+  aufgewertet: "<bestaetigung>{eigenschaft} steht jetzt auf Stufe {stufe} - bezahlt {preis}.</bestaetigung>"
+  geruestet: "<bestaetigung>Dein Pferd traegt jetzt {art} - bezahlt {preis}.</bestaetigung>"
+  geheilt: "<bestaetigung>Dein Pferd ist wieder gesund - bezahlt {preis}.</bestaetigung>"
+  geheilt-frei: "<bestaetigung>Dein Pferd ist wieder gesund.</bestaetigung>"
+  # Beim Tod des gerufenen Pferdes [C9] - an den Besitzer, wenn er da ist.
+  verletzt: "<warnung>Dein Pferd ist verletzt in den Stall zurueckgekehrt.</warnung><fliesstext> Bring es zum Tierarzt im Gestuet.</fliesstext>"
+  absage:
+    aus: "<warnung>Der Stall verkauft gerade nichts.</warnung>"
+    ungueltig: "<warnung>Das gibt es im Stall nicht - waehle im Menue neu.</warnung>"
+    schon-pferd: "<warnung>Du hast schon ein Pferd - werte es lieber auf.</warnung>"
+    kein-pferd: "<warnung>Du hast noch kein Pferd - kaufe zuerst eins.</warnung>"
+    stufe-max: "<warnung>Diese Eigenschaft ist schon auf der hoechsten Stufe.</warnung>"
+    gleich: "<warnung>Das traegt dein Pferd schon.</warnung>"
+    nicht-verletzt: "<warnung>Dein Pferd ist gesund - der Tierarzt hat nichts zu tun.</warnung>"
+    tierarzt-ungewiss: "<warnung>Ob die Behandlung ankam, liess sich nicht feststellen - vielleicht gebucht.</warnung><fliesstext> Sieh mit /mark verlauf nach, bevor du es wiederholst.</fliesstext>"
+    neues-angebot: "<warnung>Der Preis hat sich gerade geaendert - jetzt {preis}. Bitte noch einmal bestaetigen.</warnung>"
+    zu-wenig-geld: "<warnung>Dafuer fehlt dir Geld - es kostet {preis}.</warnung>"
+    ungewiss: "<warnung>Ob das angekommen ist, liess sich nicht feststellen - vielleicht gebucht. Das Team prueft; schau beim Stallmeister nach, bevor du es wiederholst.</warnung>"
+    # {reichweite} - stall.reichweite in Bloecken.
+    fern: "<warnung>Tritt naeher an den Stallmeister heran - hoechstens {reichweite} Bloecke.</warnung>"
+  # Das Rufen [C8]: /pferd rufen und /pferd heim. {preis} - stall.rufen.preis.
+  ruf:
+    ueberblick: "<fliesstext>/pferd rufen - dein Pferd herbeirufen ({preis}); /pferd heim - zurueck in den Stall</fliesstext>"
+    ueberblick-frei: "<fliesstext>/pferd rufen - dein Pferd herbeirufen; /pferd heim - zurueck in den Stall</fliesstext>"
+    gerufen: "<bestaetigung>Dein Pferd ist da - bezahlt {preis}.</bestaetigung>"
+    gerufen-frei: "<bestaetigung>Dein Pferd ist da.</bestaetigung>"
+    heim: "<bestaetigung>Dein Pferd ist zurueck im Stall.</bestaetigung>"
+    heim-keins: "<warnung>Du hast gerade kein Pferd draussen.</warnung>"
+    absage:
+      welt: "<warnung>In dieser Welt kannst du dein Pferd nicht rufen.</warnung>"
+      wasser: "<warnung>Im Wasser kannst du dein Pferd nicht rufen.</warnung>"
+      fahrzeug: "<warnung>Steig erst ab - aus einem Fahrzeug rufst du kein Pferd.</warnung>"
+      rennen: "<warnung>Waehrend eines Rennens rufst du kein Pferd.</warnung>"
+      # {sekunden} - die verbleibende Abklingzeit (stall.rufen.abklingzeit-sekunden).
+      warten: "<warnung>Dein Pferd ist noch erschoepft - rufe es in {sekunden} s wieder.</warnung>"
+      kein-platz: "<warnung>Hier ist kein Platz fuer dein Pferd - geh ein paar Schritte ins Freie.</warnung>"
+      verletzt: "<warnung>Dein Pferd ist verletzt.</warnung><fliesstext> Bring es zum Tierarzt im Gestuet.</fliesstext>"
+      gescheitert: "<warnung>Dein Pferd liess dich nicht aufsitzen - es ist zurueck im Stall, nichts gebucht.</warnung>"
+
+# BAHN-C: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+# Die Gedenktafeln [09.12.2026, D2, D12] - Seite "Stiften" und Team-Seite "Antraege" beim
+# Spendenverwalter, dazu die Tafel am Ort. {text} und {zeile} sind der Text des Stifters,
+# woertlich eingesetzt (eine spitze Klammer darin bleibt Zeichen).
+gedenken:
+  knopf:
+    name: "<betont>Gedenktafel stiften</betont>"
+    # {preis} - gedenken.tafel-preis; {frei} - freie Plaetze.
+    erklaerung: "<fliesstext>Eine Tafel mit deinem Text in der Spendenhalle - </fliesstext><geld>{preis}</geld><fliesstext>, noch {frei} Plaetze. Das Team gibt sie frei.</fliesstext>"
+    bald: "<gedaempft>Die Gedenktafeln kommen bald.</gedaempft>"
+  eingabe:
+    titel: "Gedenktafel stiften"
+    # {zeilen} {zeichen} - Gedenkbuch.ZEILEN und ZEICHEN_JE_ZEILE.
+    feld: "Dein Text: hoechstens {zeilen} Zeilen zu je {zeichen} Zeichen, | trennt die Zeilen"
+  ja:
+    sache-name: "<betont>Deine Gedenktafel</betont>"
+    # {text}
+    sache-erklaerung: "<fliesstext>{text}</fliesstext>"
+    name: "<bestaetigung>Ja, fuer {preis} stiften</bestaetigung>"
+    erklaerung: "<fliesstext>Der Preis wird sofort abgebucht; das Team prueft deinen Antrag.</fliesstext>"
+  antwort:
+    # {preis}
+    beantragt: "<bestaetigung>Deine Gedenktafel ist beantragt - bezahlt </bestaetigung><geld>{preis}</geld><bestaetigung>.</bestaetigung><fliesstext> Das Team gibt sie frei.</fliesstext>"
+    ungewiss: "<warnung>Ob dein Antrag ankam, liess sich nicht feststellen - vielleicht gebucht.</warnung><fliesstext> Sieh mit /mark verlauf nach, bevor du noch einmal stiftest.</fliesstext>"
+    keine-plaetze: "<warnung>Alle Plaetze fuer Gedenktafeln sind vergeben - nichts gebucht.</warnung>"
+    steuerschuld: "<warnung>Erst die Grundsteuer begleichen - solange stiftest du nichts.</warnung>"
+    # {zeilen} {zeichen}
+    ungueltig: "<warnung>Dieser Text passt nicht auf die Tafel.</warnung><fliesstext> Hoechstens {zeilen} Zeilen zu je {zeichen} Zeichen, | trennt die Zeilen.</fliesstext>"
+    aus: "<warnung>Gedenktafeln werden gerade nicht gestiftet.</warnung>"
+    # {preis}
+    zu-wenig-geld: "<warnung>Dafuer fehlt dir Geld - die Tafel kostet {preis}.</warnung>"
+    # {grund} - vom Team; {betrag} - zurueck (0, wenn nichts erstattet wird).
+    abgelehnt: "<warnung>Deine Gedenktafel wurde abgelehnt: {grund}</warnung><fliesstext> Zurueck: {betrag}.</fliesstext>"
+    # Die Hinweise an den Stifter - live oder beim naechsten Beitritt. {text} - sein Text
+    # (Zeilen mit " / " getrennt); {platz} - der Platz der Tafel.
+    freigegeben: "<bestaetigung>Deine Gedenktafel steht jetzt - Platz {platz}:</bestaetigung><fliesstext> {text}</fliesstext>"
+    abgelehnt-ohne-grund: "<warnung>Deine Gedenktafel wurde abgelehnt:</warnung><fliesstext> {text}. Ob etwas erstattet wurde, zeigt /mark verlauf.</fliesstext>"
+    entfernt: "<warnung>Deine Gedenktafel wurde entfernt:</warnung><fliesstext> {text}. Ob etwas erstattet wurde, zeigt /mark verlauf.</fliesstext>"
+  team:
+    name: "<betont>Antraege (Team)</betont>"
+    # {offen} {stehen}
+    erklaerung: "<fliesstext>{offen} offen, {stehen} stehen.</fliesstext>"
+    # {nr} {name}
+    antrag-name: "<betont>Antrag {nr} von {name}</betont>"
+    # {text} {preis}
+    antrag-erklaerung: "<fliesstext>{text} - bezahlt {preis}</fliesstext>"
+    # {nr} {platz}
+    steht-name: "<betont>Tafel {nr} auf {platz}</betont>"
+    # {name} {text}
+    steht-erklaerung: "<fliesstext>{text} - gestiftet von {name}</fliesstext>"
+    freigeben-name: "<bestaetigung>Freigeben</bestaetigung>"
+    freigeben-erklaerung: "<fliesstext>Die Tafel kommt auf den naechsten freien Platz.</fliesstext>"
+    ablehnen-name: "<warnung>Ablehnen</warnung>"
+    ablehnen-erklaerung: "<fliesstext>Mit Grund; erstattet nach gedenken.erstatten-bei-ablehnung.</fliesstext>"
+    entfernen-name: "<warnung>Entfernen</warnung>"
+    entfernen-erklaerung: "<fliesstext>Der Platz wird frei; erstattet nach gedenken.erstatten-bei-entfernung.</fliesstext>"
+    # {nr}
+    grund-titel: "Antrag {nr} ablehnen"
+    grund-feld: "Der Grund fuer den Stifter"
+    # {nr} {platz}
+    freigegeben: "<bestaetigung>Antrag {nr} ist freigegeben - Platz {platz}.</bestaetigung>"
+    # {nr} {betrag}
+    abgelehnt: "<bestaetigung>Antrag {nr} ist abgelehnt - zurueck {betrag}.</bestaetigung>"
+    entfernt: "<bestaetigung>Tafel {nr} ist entfernt - zurueck {betrag}.</bestaetigung>"
+    # {nr}
+    schon-entschieden: "<warnung>Ueber {nr} ist schon entschieden.</warnung>"
+    keine-plaetze: "<warnung>Kein Platz frei - erst eine Tafel entfernen.</warnung>"
+    ungewiss: "<warnung>Ob das ankam, liess sich nicht feststellen - sieh in der Liste nach, bevor du es wiederholst.</warnung>"
+  tafel:
+    # {zeile} - eine Zeile des Stiftertextes.
+    zeile: "<betont>{zeile}</betont>"
+    # {name} {monat} {jahr}
+    stifter: "<gedaempft>gestiftet von {name}, {monat} {jahr}</gedaempft>"
+
+# BAHN-D: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+# Das Stadtmenue [09.12.2026, E12]: beim Ratsherrn und ueber /freistadt ohne Argument in einer Stadt.
+stadtmenue:
+  info:
+    name: "<kopf>{stadt}</kopf>"
+    # {stufe} - die Ausbaustufe; {stand} - der Kassenstand; {besitzer} - der Name des Besitzers.
+    erklaerung: "<fliesstext>Stufe {stufe}, Kasse {stand}, Besitzer {besitzer}</fliesstext>"
+  nur-besitzer: "<hinweis>nur der Besitzer</hinweis>"
+  umbenennen:
+    name: "<kopf>Umbenennen</kopf>"
+    erklaerung: "<fliesstext>Einen neuen Namen geben - der Preis kommt vor dem Bestaetigen.</fliesstext>"
+    eingabe-titel: "<kopf>Neuer Stadtname</kopf>"
+    eingabe-feld: "<fliesstext>Neuer Name fuer {stadt}</fliesstext>"
+  ausbau:
+    name: "<kopf>Ausbau</kopf>"
+    erklaerung: "<fliesstext>Stufe, naechste Stufe und Preis ansehen.</fliesstext>"
+    ja-name: "<kopf>Ja, auf Stufe {stufe} ausbauen</kopf>"
+    # {kante} - die Kantenlaenge der Stufe; {stand} - was in der Stadtkasse liegt.
+    ja-erklaerung: "<fliesstext>Stufe {stufe} fuer {preis} aus der Stadtkasse ({stand}), Kante {kante}.</fliesstext>"
+    hoechst-name: "<kopf>Hoechste Stufe {stufe}</kopf>"
+    hoechst-erklaerung: "<fliesstext>Weiter ausbauen geht nicht.</fliesstext>"
+  gebuehr:
+    name: "<kopf>Verkaufsgebuehr</kopf>"
+    erklaerung: "<fliesstext>Den Satz fuer Grundstuecksverkaeufe waehlen.</fliesstext>"
+    knopf-name: "<kopf>{prozent} %</kopf>"
+    knopf-erklaerung: "<fliesstext>Diesen Satz setzen.</fliesstext>"
+    knopf-wirksam: "<hinweis>gilt jetzt</hinweis>"
+  kasse:
+    name: "<kopf>Stadtkasse</kopf>"
+    erklaerung: "<fliesstext>Stand und Verlauf ansehen.</fliesstext>"
+    buch-name: "<kopf>Kassenbuch</kopf>"
+    buch-erklaerung: "<fliesstext>Die letzten Buchungen im Chat.</fliesstext>"
+    abheben-name: "<kopf>Abheben</kopf>"
+    abheben-erklaerung: "<fliesstext>Einen Betrag auf dein Konto nehmen.</fliesstext>"
+    eingabe-titel: "<kopf>Abheben</kopf>"
+    eingabe-feld: "<fliesstext>Betrag aus der Kasse von {stadt}</fliesstext>"
+  wappen:
+    name: "<kopf>Stadtwappen</kopf>"
+    erklaerung: "<fliesstext>Deinen Entwurf aus der Wappenrolle als Wappen der Stadt eintragen - in Goldmark.</fliesstext>"
+    ab-stufe: "<hinweis>erst ab der Stufe fuer das Stadtbanner</hinweis>"
+    kein-entwurf: "<hinweis>zuerst einen Entwurf an der Wappenrolle machen</hinweis>"
+    ja-name: "<kopf>Ja, als Wappen von {stadt} eintragen</kopf>"
+    ja-erklaerung: "<fliesstext>Kostet {preis} von deinem Goldmark-Konto. Es endet mit der Stadt.</fliesstext>"
+    # {preis} - was abgebucht wurde (Goldmark).
+    eingetragen: "<bestaetigung>Das Stadtwappen von {stadt} steht in der Wappenrolle - bezahlt {preis}.</bestaetigung>"
+  keine-stadt: "<warnung>Hier ist keine Freistadt.</warnung>"
+  kasse-kein-recht: "<warnung>Abheben darfst du nicht.</warnung>"
+
+# BAHN-E: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile

@@ -34,14 +34,25 @@ import java.util.UUID;
  */
 public interface Rennablage {
 
-    /** Eine gefahrene Zeit. */
-    record Zeitzeile(UUID spieler, String strecke, long zeitMs, Instant am) {
+    /**
+     * Eine gefahrene Zeit.
+     *
+     * @param pferdStufe die Tempostufe des eigenen Pferdes beim Pferderennen [C10] (0 = das
+     *                   blanke Leihpferd) - {@code null} auf jeder anderen Strecke
+     */
+    record Zeitzeile(UUID spieler, String strecke, long zeitMs, Instant am, Integer pferdStufe) {
 
         public Zeitzeile {
-            if (spieler == null || strecke == null || am == null || zeitMs < 0L) {
+            if (spieler == null || strecke == null || am == null || zeitMs < 0L
+                    || (pferdStufe != null && pferdStufe < 0)) {
                 throw new IllegalArgumentException("Eine Zeit braucht Spieler, Strecke,"
                         + " Zeitpunkt und eine Zahl ab 0");
             }
+        }
+
+        /** Eine Zeit ohne Pferdestufe - jede Strecke ausser dem Pferderennen. */
+        public Zeitzeile(UUID spieler, String strecke, long zeitMs, Instant am) {
+            this(spieler, strecke, zeitMs, am, null);
         }
     }
 
@@ -69,8 +80,20 @@ public interface Rennablage {
      * @param woche der Montag der Woche, in der gefahren wurde
      * @return die Bestzeit VORHER - leer, wenn es die erste Zeit auf dieser Strecke ist
      */
+    default Optional<Long> merkeZeit(UUID spieler, String strecke, LocalDate woche,
+                                     long zeitMs, Instant jetzt) {
+        return merkeZeit(spieler, strecke, woche, zeitMs, jetzt, null);
+    }
+
+    /**
+     * Wie oben, mit der Tempostufe des eigenen Pferdes [C10] - sie steht an der Bestzeit
+     * und an der Wochenzeit, und sie wechselt nur mit der Zeit (eine schlechtere Zeit
+     * aendert sie nicht).
+     *
+     * @param pferdStufe {@code null} ausser beim Pferderennen
+     */
     Optional<Long> merkeZeit(UUID spieler, String strecke, LocalDate woche, long zeitMs,
-                             Instant jetzt);
+                             Instant jetzt, Integer pferdStufe);
 
     /** Die besten Zeiten einer Strecke, die beste zuerst - hoechstens so viele. */
     List<Zeitzeile> bestzeiten(String strecke, int hoechstens);

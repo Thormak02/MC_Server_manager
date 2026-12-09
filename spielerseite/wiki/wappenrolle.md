@@ -1,0 +1,37 @@
+---
+titel: Die Wappenrolle
+kategorie: Geld und Handel
+reihenfolge: 125
+kurz: Dein eigenes Wappen entwerfen, in die Rolle eintragen und als Banner tragen.
+---
+Beim **Wappenmeister Hartmut** entwirfst du dein persönliches **Wappen**. Rechtsklick öffnet sein Menü. Ein eingetragenes Wappen gehört dir allein: Dasselbe Bild trägt immer nur **ein** Spieler.
+
+## Entwerfen ist gratis
+
+1. Wähle eine **Grundfarbe** (16 Farben stehen zur Wahl).
+2. Lege **Zeichen** darüber: erst die Form (Streifen, Balken, Pfahl, Kreuz, Kreis, Raute, Hälften, Dreiecke und mehr), dann ihre Farbe. Jedes neue Zeichen liegt obenauf.
+3. **Oberstes Zeichen weg** nimmt das zuletzt gelegte wieder ab, **Entwurf verwerfen** beginnt von vorn. Dein eingetragenes Wappen bleibt dabei unberührt.
+
+Der Entwurf kostet nichts, und bezahlt wird erst auf der Seite **Eintragen**, wenn du auf **Ja** klickst.
+
+## Eintragen und ändern
+
+Bezahlt wird in **Goldmark** (siehe [Geld](/wiki/geld)). Die Preise sind Vorgaben.
+
+| Was | Vorgabe |
+|---|---|
+| Wappen das erste Mal eintragen | 25 Goldmark |
+| Wappen ändern | 10 Goldmark |
+| Banner mit deinem Wappen | 1 Goldmark |
+| Aufpreis je Zeichen über 6 (**Prunk**) | 5 Goldmark |
+
+- Bis zu **6 Zeichen** ist ein Wappen gewöhnlich. Jedes weitere Zeichen ist Prunk und kostet den Aufpreis. Mehr als **12 Zeichen** nimmt der Entwurf nicht.
+- Ändern macht dein altes Bild frei, ein anderer Spieler kann es dann eintragen.
+- Trägt schon ein anderer genau dein Bild, nimmt die Rolle es nicht an. Ändere eine Farbe oder ein Zeichen.
+- Mit einer offenen [Grundsteuer](/wiki/grundsteuer)-Schuld kannst du nichts eintragen, ändern oder als Banner holen. Entwerfen geht weiter.
+
+## Das Banner
+
+Der Knopf **Banner holen** gibt dir ein Banner mit deinem eingetragenen Wappen. Dein Inventar braucht dafür einen freien Platz, sonst bucht der Wappenmeister nichts.
+
+> Das Wappen bedienst du nur beim Wappenmeister; einen Befehl dafür gibt es nicht.

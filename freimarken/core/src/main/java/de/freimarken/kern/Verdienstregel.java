@@ -94,6 +94,54 @@ public final class Verdienstregel {
     public static long pfennige(Verdienstwerte werte, Set<String> berufe,
                                 Taetigkeit taetigkeit, String material,
                                 int schonGezaehlt, boolean inDerInselwelt) {
+        return pfennige(werte, berufe, taetigkeit, material, schonGezaehlt, inDerInselwelt,
+                java.util.Map.of());
+    }
+
+    /**
+     * Dasselbe mit dem STUFENZUSCHLAG [08.12.2026, E2, J1] - die EINE Stelle, an der er
+     * wirkt. Er liegt wie der Inselbonus VOR der Minderung und addiert sich zu ihm:
+     * {@code satz + satz * (insel + stufe) / 100}, abgerundet auf ganze Pfennige.
+     *
+     * @param stufenProzent der Zuschlag je gehaltenem Beruf in Prozent (eine Spezialisierung
+     *                      traegt schon die Stufe ihres Grundberufs); leer = keine Stufe
+     */
+    public static long pfennige(Verdienstwerte werte, Set<String> berufe,
+                                Taetigkeit taetigkeit, String material,
+                                int schonGezaehlt, boolean inDerInselwelt,
+                                java.util.Map<String, Integer> stufenProzent) {
+        return pfennige(werte, berufe, taetigkeit, material, schonGezaehlt, inDerInselwelt,
+                stufenProzent, 100);
+    }
+
+    /**
+     * Dasselbe mit dem KETTENANTEIL [08.12.2026, E2, J3] - die EINE Stelle, an der er wirkt:
+     * Ein Zusatzblock aus Aderabbau, Ganzem Stamm oder Erntesichel zahlt nur
+     * {@code kettenProzent} des fertigen Betrags (nach Zuschlag und Minderung, abgerundet).
+     * Gezaehlt wird er trotzdem voll - die Minderung bremst die Kette wie jeden Block.
+     *
+     * @param kettenProzent 0 bis 100; 100 = kein Abschlag (Hand-Block)
+     */
+    public static long pfennige(Verdienstwerte werte, Set<String> berufe,
+                                Taetigkeit taetigkeit, String material,
+                                int schonGezaehlt, boolean inDerInselwelt,
+                                java.util.Map<String, Integer> stufenProzent,
+                                int kettenProzent) {
+        if (kettenProzent < 0 || kettenProzent > 100) {
+            throw new IllegalArgumentException("Kettenanteil ausser 0..100: " + kettenProzent);
+        }
+        long voll = vollerBetrag(werte, berufe, taetigkeit, material, schonGezaehlt,
+                inDerInselwelt, stufenProzent);
+        return kettenProzent == 100 ? voll : voll * kettenProzent / 100L;
+    }
+
+    private static long vollerBetrag(Verdienstwerte werte, Set<String> berufe,
+                                     Taetigkeit taetigkeit, String material,
+                                     int schonGezaehlt, boolean inDerInselwelt,
+                                     java.util.Map<String, Integer> stufenProzent) {
+        if (stufenProzent == null) {
+            throw new IllegalArgumentException("Ohne Stufen heisst Map.of(), nicht null");
+        }
         if (werte == null) {
             throw new IllegalArgumentException("Ohne Werte gibt es keinen Lohn");
         }
@@ -104,8 +152,9 @@ public final class Verdienstregel {
         if (voll <= 0L) {
             return 0L;
         }
-        if (inDerInselwelt) {
-            voll = Math.max(voll, mitZuschlag(werte, berufe, taetigkeit, material));
+        if (inDerInselwelt || !stufenProzent.isEmpty()) {
+            voll = Math.max(voll, mitZuschlag(werte, berufe, taetigkeit, material,
+                    inDerInselwelt, stufenProzent));
         }
         return voll * anteilProzent(werte, schonGezaehlt) / 100L;
     }
@@ -118,15 +167,18 @@ public final class Verdienstregel {
      * ueber hoechstens drei Namen.
      */
     private static long mitZuschlag(Verdienstwerte werte, Set<String> berufe,
-                                    Taetigkeit taetigkeit, String material) {
+                                    Taetigkeit taetigkeit, String material,
+                                    boolean inDerInselwelt,
+                                    java.util.Map<String, Integer> stufenProzent) {
         long bester = 0L;
         for (String beruf : berufe) {
             long satz = werte.loehne().pfennige(beruf, taetigkeit, material);
             if (satz <= 0L) {
                 continue;
             }
-            bester = Math.max(bester,
-                    satz + satz * werte.inselbonusFuer(beruf) / 100L);
+            long prozent = (inDerInselwelt ? werte.inselbonusFuer(beruf) : 0)
+                    + stufenProzent.getOrDefault(beruf, 0);
+            bester = Math.max(bester, satz + satz * prozent / 100L);
         }
         return bester;
     }
@@ -146,6 +198,16 @@ public final class Verdienstregel {
                                       long wunsch) {
         if (werte == null) {
             throw new IllegalArgumentException("Ohne Werte gibt es keinen Deckel");
+        }
+        // Ohne Deckel (0) geht der ganze Wunsch durch - dieselbe Kurzschlusszeile wie
+        // im Bundankauf. Deckelregel selbst bleibt bei "mindestens 1", denn der
+        // Wechsel liest dort eine 0 als "Rueckweg zu".
+        if (!werte.gedeckelt()) {
+            if (wunsch < 0L) {
+                throw new IllegalArgumentException("Ein Wunsch von " + wunsch
+                        + " waere eine Abbuchung auf dem Weg einer Einnahme");
+            }
+            return wunsch;
         }
         // Gerechnet wird in Deckelregel und nicht hier: Seit Teil F gibt es ZWEI
         // gedeckelte Quellen, und zwei Abschriften derselben Rechnung liefen auseinander.

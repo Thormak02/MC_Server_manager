@@ -95,6 +95,9 @@ final class Setzwache implements Listener {
 
     private final Saatgut saatgut;
 
+    /** Im Haus kein Setzlohn [B12, Muster Verdienstwache B10] - die Hausfrage des Schutzes. */
+    private volatile java.util.function.Predicate<org.bukkit.Location> imHaus = ort -> false;
+
     /**
      * In welchen Welten markiert wird - die Weltschluessel, nicht die Namen.
      *
@@ -151,8 +154,27 @@ final class Setzwache implements Listener {
             // Maschine - saeen, umschlagen, saeen. Bezahlt wird die ERNTE.
             return;
         }
-        int neue = merke(orteAus(ereignis));
-        if (neue <= 0) {
+        gesetzt(ereignis.getPlayer(), () -> ereignis.getBlock().getType(), orteAus(ereignis),
+                // Im Haus markiert, zahlt aber nie [B12] - wie die Leihgabe.
+                imHaus.test(ereignis.getBlock().getLocation())
+                        || Leihgaben.istLeihgabe(ereignis.getItemInHand()));
+    }
+
+    /** Die Hausfrage hereingeben [B12]: im Haus zahlt Setzen nichts. */
+    void gibHausfrage(java.util.function.Predicate<org.bukkit.Location> frage) {
+        imHaus = frage == null ? ort -> false : frage;
+    }
+
+    /**
+     * Markieren und zahlen - pruefbar. Eine LEIHGABE in der Hand [J4g, Leih-Geruest]
+     * markiert, zahlt aber nie: Sonst bekaeme der Baumeister fuer jede neue Luftposition
+     * seines Geruests Setzlohn. Die Marke bleibt nach dem Verschwinden stehen - ein
+     * spaeterer echter Block genau dort zahlt keinen Setzlohn mehr (hingenommen).
+     */
+    void gesetzt(org.bukkit.entity.Player wer, java.util.function.Supplier<Material> art,
+                 List<Blockort> orte, boolean geliehen) {
+        int neue = merke(orte);
+        if (neue <= 0 || geliehen) {
             // Nichts Neues - und darum wird auch nicht nach der Blockart gefragt. Der
             // Zahlmeister bekaeme sonst eine Null und muesste sie wegwerfen, und die Art
             // eines Blocks zu lesen ist Arbeit fuer nichts.
@@ -162,7 +184,7 @@ final class Setzwache implements Listener {
         // wurden - genau das, was Teil E braucht. Erst markieren, dann zahlen: Andersherum
         // zahlte ein Absturz zwischen beiden Schritten fuer eine Position, die danach
         // unmarkiert dasteht, und sie zahlte noch einmal.
-        zahlmeister.zahle(ereignis.getPlayer(), ereignis.getBlock().getType(), neue);
+        zahlmeister.zahle(wer, art.get(), neue);
     }
 
     /**

@@ -265,7 +265,10 @@ public final class Wettbewerbsbuch {
             return Entscheid.nein(Bescheid.NIEMAND_DABEI);
         }
         List<Punktzeile> rangliste = Wettbewerbsregel.rangliste(zeilen);
-        long topf = Wettbewerbsregel.topf(zeilen, w.zuschuss());
+        // Der Abschlag zuerst: Verteilt wird der Rest, und der Rest steht auch im
+        // Entscheid - Anzeige und Auszahlung nennen dieselbe Zahl.
+        long topf = Wettbewerbsregel.nachAbschlag(Wettbewerbsregel.topf(zeilen, w.zuschuss()),
+                w.abschlagProzent());
         Map<UUID, Long> preise =
                 Wettbewerbsregel.preise(rangliste, topf, w.verteilungProzent());
 
@@ -299,6 +302,15 @@ public final class Wettbewerbsbuch {
                 Optional.of(lauf), List.copyOf(gewinner), topf);
     }
 
+    /**
+     * Ob er im OFFENEN Lauf angemeldet ist [08.12.2026, J2] - der Riegel der Angel-
+     * Faehigkeiten. Fragt nur Lauf und Zeile, nicht Kasse und Rangliste wie {@link #frage}.
+     */
+    public boolean dabei(UUID spieler, Instant jetzt) {
+        Optional<Wettbewerbswerte.Lauf> lauf = offenerLauf(jetzt);
+        return lauf.isPresent() && ablage.zeile(spieler, lauf.get().schluessel()).isPresent();
+    }
+
     /** Der Stand eines Spielers im laufenden Wettbewerb - fuer die Auskunft. */
     public Auskunft frage(UUID spieler, Instant jetzt) {
         if (spieler == null || jetzt == null) {
@@ -316,7 +328,8 @@ public final class Wettbewerbsbuch {
         return new Auskunft(w.greift(), lauf,
                 ablage.zeile(spieler, schluessel),
                 Wettbewerbsregel.rangliste(zeilen),
-                Wettbewerbsregel.topf(zeilen, w.zuschuss()), w.startgeld(),
+                Wettbewerbsregel.nachAbschlag(Wettbewerbsregel.topf(zeilen, w.zuschuss()),
+                        w.abschlagProzent()), w.startgeld(),
                 kasse.guthaben(spieler));
     }
 

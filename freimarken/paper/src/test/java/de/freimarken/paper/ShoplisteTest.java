@@ -418,11 +418,15 @@ class ShoplisteTest {
         // der EINZIGE Weg, mit dem Bund zu handeln - /markt verkaufen gibt es nicht mehr,
         // und ein Sortiment in der config.yml auch nicht. Ein Betreiber, der kein Schild
         // gestellt hat, hat damit einen Markt, der nichts tut, und nirgends fehlt etwas.
-        String zeile = Shopliste.bundzeile(0, de.freimarken.kern.Marktwerte.VORGABE);
+        // Der Deckel wird SELBST gesetzt: ab Werk gibt es seit dem 06.12.2026 keinen.
+        String zeile = Shopliste.bundzeile(0,
+                de.freimarken.kern.Marktwerte.VORGABE.mitDeckel(5_000L));
 
         assertTrue(zeile.contains("KEINER"), zeile);
         assertTrue(zeile.contains("Schild"), zeile);
         assertTrue(zeile.contains("5000") || zeile.contains("5.000"), zeile);
+        String ohne = Shopliste.bundzeile(0, de.freimarken.kern.Marktwerte.VORGABE);
+        assertTrue(ohne.contains("OHNE Tagesdeckel"), ohne);
     }
 
     @Test

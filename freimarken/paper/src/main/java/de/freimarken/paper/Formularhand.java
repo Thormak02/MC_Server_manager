@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
 
 /**
@@ -111,14 +112,20 @@ final class Formularhand {
      * zwischen Annehmen und Abbrechen. Ein vertauschtes Paar waere ein Fenster, das auf
      * "Spaeter" zustimmt; die Probe des Aufrufers haelt die Reihenfolge fest.
      *
-     * <p><b>{@code DialogAction.commandTemplate} und kein eigener Rumpf</b>: Der Knopf
-     * tippt fuer den Spieler, genau wie das Menue, und der Befehl prueft danach seine
-     * Rechte selbst. Ein {@code customClick} mit eigenem Rumpf waere eine Entscheidung in
-     * der einen Klasse ohne Zeugen.
+     * <p><b>{@code DialogAction.staticAction(ClickEvent.runCommand)} und kein eigener
+     * Rumpf</b>: Der Knopf tippt fuer den Spieler, genau wie das Menue, und der Befehl
+     * prueft danach seine Rechte selbst. Ein {@code customClick} mit eigenem Rumpf waere
+     * eine Entscheidung in der einen Klasse ohne Zeugen.
+     *
+     * <p><b>Nicht {@code commandTemplate}</b> [Probeserver Paper 26.3, 08.12.2026]: Das
+     * nimmt nur eine Vorlage mit {@code $(variable)} und wirft bei einem festen Befehl
+     * "No variables in macro" - das Fenster kam bei KEINEM Spieler, nur der Rueckfall in
+     * den Chat. GrenzeTest 31dm haelt das fuer das ganze Plugin fest.
      *
      * <p><b>Der Befehl steht OHNE Schraegstrich da.</b> Dieselbe Form wie bei
      * {@code performCommand} im Menue - und derselbe Riegel: Wer hier einen mit
-     * Schraegstrich hereingibt, bekommt ihn abgewiesen, bevor ein Fenster aufgeht.
+     * Schraegstrich hereingibt, bekommt ihn abgewiesen, bevor ein Fenster aufgeht. Den
+     * Schraegstrich fuer {@code runCommand} setzt diese Methode selbst davor.
      *
      * <p>Gefangen wird dasselbe wie in {@link #zeige} und mit derselben Einschraenkung:
      * ein Fehler auf dem SERVER. Einen alten CLIENT faengt das nicht - der Aufrufer
@@ -131,8 +138,8 @@ final class Formularhand {
             Component neinKnopf, String befehl) {
         if (befehl == null || befehl.isBlank() || befehl.startsWith("/")) {
             throw new IllegalArgumentException("Der Befehl eines Knopfes steht OHNE"
-                    + " Schraegstrich da und darf nicht leer sein - commandTemplate"
-                    + " nimmt ihn so: " + befehl);
+                    + " Schraegstrich da und darf nicht leer sein - den Schraegstrich"
+                    + " setzt das Formular selbst davor: " + befehl);
         }
         try {
             List<DialogBody> koerper = new ArrayList<>();
@@ -140,7 +147,7 @@ final class Formularhand {
                 koerper.add(DialogBody.plainMessage(zeile));
             }
             ActionButton ja = ActionButton.create(jaKnopf, null, KNOPFBREITE,
-                    DialogAction.commandTemplate(befehl));
+                    DialogAction.staticAction(ClickEvent.runCommand("/" + befehl)));
             ActionButton nein = ActionButton.create(neinKnopf, null, KNOPFBREITE, null);
             wer.showDialog(Dialog.create(bauer -> bauer.empty()
                     .base(DialogBase.builder(titel).body(koerper).build())

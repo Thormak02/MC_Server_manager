@@ -57,8 +57,10 @@ DIE LISTEN IM EINZELNEN
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -80,6 +82,7 @@ SQL_RANG_SPIELZEIT_GESAMT = (
 SQL_RANG_VERMOEGEN = (
     "SELECT k.spieler, k.mark AS wert FROM kassen k "
     "WHERE k.mark > 0 "
+    "AND k.spieler <> '00000000-0000-0000-7472-657568616e64' "  # Treuhand (Auftragsbrett)
     "AND k.spieler NOT IN (SELECT p.kasse FROM parzellen p WHERE p.kasse IS NOT NULL) "
     "ORDER BY k.mark DESC, k.spieler LIMIT :grenze")
 
@@ -94,6 +97,14 @@ SQL_RANG_WOLKEN = (
 SQL_RANG_STAEDTE = (
     "SELECT s.id, s.name, s.eigentuemer AS spieler, " + BUERGERZAHL + " AS wert "
     "FROM parzellen s WHERE " + AKTIVE_STADT + " ORDER BY wert DESC, s.id LIMIT :grenze")
+
+# GOENNER: die Summe aller Spenden an Bundesprojekte (Plugin: ``bundesprojekt_spenden``).
+# Ein abgebrochenes Projekt hat alles zurueckgezahlt (``erstattet``) und zaehlt nicht mit -
+# so rechnet auch das Plugin die Titel (Bundesprojektbuch).
+SQL_RANG_GOENNER = (
+    "SELECT s.spieler, SUM(s.summe) AS wert FROM bundesprojekt_spenden s "
+    "JOIN bundesprojekte p ON p.id = s.projekt_id WHERE p.erstattet = FALSE "
+    "GROUP BY s.spieler HAVING wert > 0 ORDER BY wert DESC, s.spieler LIMIT :grenze")
 
 
 # BESTZEITEN der Rennen in Altfurt (Plugin: ``rennen_bestzeit``, ``rennen_wochenzeit``).
@@ -119,6 +130,46 @@ def wochenmontag(jetzt: datetime, zone: ZoneInfo) -> date:
     """Der Montag der Kalenderwoche, in der Zone des Plugins (``Rennbuch.wochenMontag``)."""
     tag = ortsdatum(jetzt, zone)
     return tag - timedelta(days=tag.weekday())
+
+
+# Die schoenen Strecken-Titel stehen schon in der Karte von Altfurt (Orte mit der Kennung
+# ``rennen_<strecke>``, Name = Titel aus ``rennen.json``) - keine zweite Pflege. Fehlt die
+# Datei oder der Ort, gilt der Schluessel selbst. Zwischengespeichert nach Aenderungszeit.
+KARTE_PFAD = Path(__file__).resolve().parent / "statisch" / "altfurt" / "karte.json"
+STRECKE_VORSILBE = "rennen_"
+_titel_zwischen: dict[str, Any] = {"stand": None, "titel": {}}
+
+
+def _sammle_titel(knoten: Any, ziel: dict[str, str]) -> None:
+    if isinstance(knoten, dict):
+        kennung, name = knoten.get("id"), knoten.get("name")
+        if (isinstance(kennung, str) and kennung.startswith(STRECKE_VORSILBE)
+                and isinstance(name, str) and name.strip()):
+            ziel[kennung[len(STRECKE_VORSILBE):]] = name.strip()
+        for wert in knoten.values():
+            _sammle_titel(wert, ziel)
+    elif isinstance(knoten, list):
+        for wert in knoten:
+            _sammle_titel(wert, ziel)
+
+
+def streckentitel(pfad: Path | None = None) -> dict[str, str]:
+    """Schluessel -> Titel der Rennstrecken; leer, wenn die Karte fehlt oder kaputt ist."""
+    pfad = KARTE_PFAD if pfad is None else pfad
+    try:
+        info = pfad.stat()
+        stand = (str(pfad), info.st_mtime_ns, info.st_size)
+    except OSError:
+        return {}
+    if _titel_zwischen["stand"] == stand:
+        return _titel_zwischen["titel"]
+    titel: dict[str, str] = {}
+    try:
+        _sammle_titel(json.loads(pfad.read_text(encoding="utf-8")), titel)
+    except (OSError, ValueError):
+        return {}
+    _titel_zwischen["stand"], _titel_zwischen["titel"] = stand, titel
+    return titel
 
 
 def lies_strecken(leser: Any, *, einstellungen: Einstellungen) -> list[str]:
@@ -161,6 +212,7 @@ LISTEN = (
     Liste("wolkenwerder", "Wolkenwerder", "Punkte", "Besitzer"),
     Liste("freistaedte", "Freistädte", "Stadtbürger", "Freistadt"),
     Liste("bestzeiten", "Bestzeiten", "Zeit", "Spieler"),
+    Liste("goenner", "Gönner", "Mark", "Spieler"),
 )
 NACH_SCHLUESSEL = {liste.schluessel: liste for liste in LISTEN}
 
@@ -215,6 +267,8 @@ def lies_rangliste(leser: Any, liste: Liste, zeitraum: Zeitraum, *, jetzt: datet
                                                "grenze": grenze}, grenze=grenze)
     elif liste.schluessel == "freistaedte":
         zeilen = leser.frage(SQL_RANG_STAEDTE, {"grenze": grenze}, grenze=grenze)
+    elif liste.schluessel == "goenner":
+        zeilen = leser.frage(SQL_RANG_GOENNER, {"grenze": grenze}, grenze=grenze)
     else:
         raise ValueError("Unbekannte Rangliste: " + liste.schluessel)  # bestzeiten: lies_bestzeiten
 

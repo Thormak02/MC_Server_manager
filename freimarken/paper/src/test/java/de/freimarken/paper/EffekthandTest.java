@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.FireworkEffect;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -198,5 +199,26 @@ class EffekthandTest {
 
         // DIE NAHT ZUR WACHE: Die Marke, die die Hand schreibt, erkennt die Wache.
         assertTrue(Feuerwerkwache.istKosmetikfeuerwerk(rakete.rakete(), MARKE));
+    }
+
+    @Test
+    @DisplayName("6 - die Anzeige von /weg: die naechste Balkenfarbe zu jeder Torfarbe")
+    void balkenfarbe() {
+        // Die sieben Torfarben aus wegweiser.yml (Vorgabe Orientierung, 06.12.2026).
+        assertEquals(BossBar.Color.YELLOW, Effekthand.balkenfarbe("#ffd84a"), "Kornmark");
+        assertEquals(BossBar.Color.GREEN, Effekthand.balkenfarbe("#7fd34e"), "Hochwald");
+        // Hellblau: im RGB-Wuerfel laege es naeher am Weiss - der Farbton entscheidet.
+        assertEquals(BossBar.Color.BLUE, Effekthand.balkenfarbe("#7fd0ff"), "Wolkenwerder");
+        assertEquals(BossBar.Color.BLUE, Effekthand.balkenfarbe("#6c8cff"), "Hafenwerder");
+        assertEquals(BossBar.Color.RED, Effekthand.balkenfarbe("#ff5a4a"), "Tor Nord");
+        // Orange gibt es nicht - der Balken in RED ist rotorange, naeher als das Gelb.
+        assertEquals(BossBar.Color.RED, Effekthand.balkenfarbe("#ff9a2e"), "Tor West");
+        assertEquals(BossBar.Color.PURPLE, Effekthand.balkenfarbe("#c77dff"), "Tor Ost");
+
+        // Grau hat keinen Farbton: WEISS. Und die Reinfarben finden sich selbst.
+        assertEquals(BossBar.Color.WHITE, Effekthand.balkenfarbe("#808080"));
+        assertEquals(BossBar.Color.WHITE, Effekthand.balkenfarbe("#000000"));
+        assertEquals(BossBar.Color.PINK, Effekthand.balkenfarbe("#ff55ff"));
+        assertEquals(BossBar.Color.GREEN, Effekthand.balkenfarbe("#00ff00"));
     }
 }

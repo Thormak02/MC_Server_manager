@@ -113,7 +113,7 @@ class RennleitungTest {
                     () -> ZoneOffset.UTC, uhr);
             regatten = new Regattabuch(ablage, verzeichnis, new Rennplan(true, "regatta",
                     Set.of(DayOfWeek.SATURDAY), LocalTime.of(18, 0), 30, 100L, 0L,
-                    List.of(100), mindestens, 5, 10), kasse, new Speicherzug(),
+                    List.of(100), mindestens, 5, 10, 0), kasse, new Speicherzug(),
                     () -> ZoneOffset.UTC, uhr);
             leitung = new Rennleitung(buch, regatten, welt, Sprachprobe.spracheAusDemJar(),
                     new Rennleitung.Werft() {

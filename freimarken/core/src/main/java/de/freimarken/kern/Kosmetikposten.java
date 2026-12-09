@@ -1,10 +1,15 @@
 package de.freimarken.kern;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
 
 /**
  * EIN Posten der Kosmetik im Muenzhaus - was er ist, was er kostet und wie er aussieht
@@ -32,6 +37,12 @@ import java.util.Optional;
  * haelt. Die Kennung ist eine Eigenschaft der WARE und keine Bedingung des Kaeufers - eine
  * unerreichbare Bedingung zeigte im Muenzhaus einen Preis und einen Weg, den es nicht gibt.
  *
+ * <p><b>Ein Posten NUR IN BESTIMMTEN MONATEN</b> [08.12.2026, E9 Saisonkosmetik] wird nur in
+ * diesen Monaten VERKAUFT. Wer ihn besitzt, legt ihn das ganze Jahr an - die Monate sind
+ * eine Eigenschaft des Verkaufs, nicht des Besitzes. Die Monate gelten fuer JEDE Art, auch
+ * fuer einen Posten nur als Belohnung (dort wirken sie nicht, denn verkauft wird er nie).
+ * Die Reihenfolge bleibt die der Datei: {@code [12, 1]} heisst "Dezember und Januar".
+ *
  * @param schluessel  der Name in der Datei, kleingeschrieben - er steht in der Sprachdatei,
  *                    im getippten Befehl und in der Ablage
  * @param art         welche Art Kosmetik - sie muss zum Merkmal passen
@@ -40,22 +51,53 @@ import java.util.Optional;
  * @param merkmal     wie er aussieht
  * @param nurBelohnung ob es ihn nur als Belohnung gibt - dann sind Preis 0 und keine
  *                     Bedingung Pflicht
+ * @param monate      in welchen Monaten (1 bis 12) er verkauft wird, in der Reihenfolge der
+ *                    Datei - leer heisst: das ganze Jahr
+ * @param nurMitglied ob ihn nur traegt, wer gerade eine Mitgliedsstufe hat [09.12.2026, C11]
+ *                    - anlegen nur mit Stufe, gezeigt nur mit Stufe; der Besitz bleibt
  */
 public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
                              Map<Bedingungsart, Long> bedingungen, Merkmal merkmal,
-                             boolean nurBelohnung) {
+                             boolean nurBelohnung, Set<Integer> monate,
+                             boolean nurMitglied) {
+
+    /** Ein Posten fuer jeden - ohne die Mitgliedsfrage. */
+    public Kosmetikposten(String schluessel, Kosmetikart art, long preis,
+                          Map<Bedingungsart, Long> bedingungen, Merkmal merkmal,
+                          boolean nurBelohnung, Set<Integer> monate) {
+        this(schluessel, art, preis, bedingungen, merkmal, nurBelohnung, monate, false);
+    }
 
     /** Ein Posten, der im Muenzhaus verkauft wird - die gewoehnliche Form. */
     public Kosmetikposten(String schluessel, Kosmetikart art, long preis,
                           Map<Bedingungsart, Long> bedingungen, Merkmal merkmal) {
-        this(schluessel, art, preis, bedingungen, merkmal, false);
+        this(schluessel, art, preis, bedingungen, merkmal, false, Set.of());
+    }
+
+    /** Ein Posten das ganze Jahr - verkauft oder nur als Belohnung. */
+    public Kosmetikposten(String schluessel, Kosmetikart art, long preis,
+                          Map<Bedingungsart, Long> bedingungen, Merkmal merkmal,
+                          boolean nurBelohnung) {
+        this(schluessel, art, preis, bedingungen, merkmal, nurBelohnung, Set.of());
     }
 
     /** Ein Posten NUR als Belohnung - ohne Preis und ohne Bedingung. */
     public static Kosmetikposten nurAlsBelohnung(String schluessel, Kosmetikart art,
                                                  Merkmal merkmal) {
-        return new Kosmetikposten(schluessel, art, 0L, Map.of(), merkmal, true);
+        return nurAlsBelohnung(schluessel, art, merkmal, Set.of());
     }
+
+    /** Ein Posten NUR als Belohnung, mit Monaten - sie wirken nicht, er bleibt Belohnung. */
+    public static Kosmetikposten nurAlsBelohnung(String schluessel, Kosmetikart art,
+                                                 Merkmal merkmal, Set<Integer> monate) {
+        return new Kosmetikposten(schluessel, art, 0L, Map.of(), merkmal, true, monate);
+    }
+
+    /** Der erste Monat, den {@code monate} nennen darf - Januar. */
+    public static final int MONAT_VON = 1;
+
+    /** Der letzte Monat, den {@code monate} nennen darf - Dezember. */
+    public static final int MONAT_BIS = 12;
 
     /** Wie eine Farbe als Zahl aussieht - immer mit Raute, immer klein. */
     static final String HEX = "#[0-9a-f]{6}";
@@ -111,6 +153,69 @@ public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
                     + "\" gibt es nur als Belohnung - ein Preis oder eine Bedingung wirkten"
                     + " nie, denn verkauft wird er nicht.");
         }
+        if (nurBelohnung && nurMitglied) {
+            // Eine Belohnung bekommt man fuer eine Tat, nicht fuer eine Stufe - beides
+            // zusammen hiesse: verdient, aber ohne Stufe nie zu sehen.
+            throw new IllegalArgumentException("Der Kosmetikposten \"" + schluessel
+                    + "\" ist nur Belohnung UND nur fuer Mitglieder - das widerspricht sich;"
+                    + " nimm eines der beiden heraus.");
+        }
+        if (monate == null) {
+            throw new IllegalArgumentException("Der Kosmetikposten \"" + schluessel
+                    + "\" ohne Angabe zu den Monaten - das ganze Jahr ist Set.of(), null"
+                    + " nicht");
+        }
+        for (Integer monat : monate) {
+            if (monat == null || monat < MONAT_VON || monat > MONAT_BIS) {
+                throw new IllegalArgumentException("Der Kosmetikposten \"" + schluessel
+                        + "\" nennt den Monat " + monat + " - erlaubt sind " + MONAT_VON
+                        + " bis " + MONAT_BIS + ".");
+            }
+        }
+        // IN DER REIHENFOLGE DER DATEI und nicht Set.copyOf: Jenes ist ungeordnet, und
+        // [12, 1] stuende dann womoeglich als "Januar und Dezember" in der Tafel.
+        monate = Collections.unmodifiableSet(new LinkedHashSet<>(monate));
+    }
+
+    /** Ob dieser Posten das ganze Jahr verkauft wird. */
+    public boolean ganzjaehrig() {
+        return monate.isEmpty();
+    }
+
+    /**
+     * Ob das Muenzhaus diesen Posten an diesem Tag verkaufen darf - nur nach den Monaten.
+     *
+     * <p>Der Tag kommt schon in der Zone des Servers herein; welche das ist, weiss nur der
+     * Aufrufer ({@code Kosmetikhaus}).
+     */
+    public boolean kaufbarAm(LocalDate tag) {
+        if (tag == null) {
+            throw new IllegalArgumentException("Ohne Tag gibt es keinen Monat");
+        }
+        return ganzjaehrig() || monate.contains(tag.getMonthValue());
+    }
+
+    /**
+     * Ab welchem Monat der Posten wieder verkauft wird - leer, wenn er an diesem Tag
+     * kaufbar ist. Der naechste genannte Monat NACH dem heutigen, ueber den Jahreswechsel.
+     */
+    public OptionalInt wiederAb(LocalDate tag) {
+        if (kaufbarAm(tag)) {
+            return OptionalInt.empty();
+        }
+        int heute = tag.getMonthValue();
+        for (int schritt = 1; schritt <= MONAT_BIS; schritt++) {
+            int monat = (heute - 1 + schritt) % MONAT_BIS + 1;
+            if (monate.contains(monat)) {
+                return OptionalInt.of(monat);
+            }
+        }
+        return OptionalInt.empty();
+    }
+
+    /** Die Monate in EINER Zeile, wie die Datei sie schreibt - fuer die Antwort beim Neuladen. */
+    public String monateText() {
+        return monate.toString();
     }
 
     /** Ob das Muenzhaus diesen Posten verkauft. */
@@ -130,7 +235,7 @@ public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
      * fehlende Art erinnert wird.
      */
     public sealed interface Merkmal permits Titel, Namensfarbe, Chatfarbe, Laufspur,
-            Feuerwerk, Stadtbanner, Kartenfarbe {
+            Feuerwerk, Stadtbanner, Kartenfarbe, Pferdefarbe {
 
         /** Zu welcher Art dieses Merkmal gehoert. */
         Kosmetikart art();
@@ -209,25 +314,35 @@ public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
     }
 
     /**
-     * Eine Laufspur.
+     * Eine Spur - die Laufspur und seit 08.12.2026 (E7) auch Pfeil-, Flug- und Reitspur.
      *
+     * <p>EIN Merkmal fuer alle vier: Gezeichnet wird ueberall dasselbe, ein Partikel mit
+     * hoechstens einer Farbe. Nur WANN, entscheidet die Art - und die steht darum hier mit
+     * im Merkmal, sonst passten Art und Merkmal eines Postens nicht zusammen.
+     *
+     * @param art      welche Spur - eine Art mit {@link Kosmetikart#istSpur()}
      * @param partikel der Name des Partikels, klein
      * @param farbe    eine Farbe wie {@code #ff7a1a} - nur fuer Partikel, die eine brauchen
      */
-    public record Laufspur(String partikel, Optional<String> farbe) implements Merkmal {
+    public record Laufspur(Kosmetikart art, String partikel, Optional<String> farbe)
+            implements Merkmal {
+
+        /** Eine Laufspur im engeren Sinn - die Spur beim Gehen. */
+        public Laufspur(String partikel, Optional<String> farbe) {
+            this(Kosmetikart.LAUFSPUR, partikel, farbe);
+        }
 
         public Laufspur {
+            if (art == null || !art.istSpur()) {
+                throw new IllegalArgumentException("Eine Spur braucht eine Spurart, nicht "
+                        + art + ".");
+            }
             partikel = spielname("Der Partikel", partikel);
             if (farbe == null) {
                 throw new IllegalArgumentException("Eine Laufspur ohne Angabe zur Farbe -"
                         + " KEINE Farbe ist Optional.empty(), null nicht");
             }
             farbe = farbe.map(roh -> hex("Die Farbe der Laufspur", roh));
-        }
-
-        @Override
-        public Kosmetikart art() {
-            return Kosmetikart.LAUFSPUR;
         }
 
         @Override
@@ -375,6 +490,34 @@ public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
         @Override
         public Kosmetikart art() {
             return Kosmetikart.KARTENFARBE;
+        }
+
+        @Override
+        public String text() {
+            return Kosmetikwerte.SCHLUESSEL_FARBE + ": " + farbe;
+        }
+    }
+
+    /**
+     * Eine Farbe am eigenen Pferd [09.12.2026, C14] - die Decke (Farbe der LEDER-Ruestung)
+     * oder die Farbe seines Namens. EIN Merkmal fuer beide, wie die Spuren: Welche Stelle
+     * sie liest, sagt die Art.
+     *
+     * @param art   {@link Kosmetikart#PFERDEDECKE} oder {@link Kosmetikart#PFERDENAMENSFARBE}
+     * @param farbe ein Farbname oder {@code #rrggbb}
+     */
+    public record Pferdefarbe(Kosmetikart art, String farbe) implements Merkmal {
+
+        public Pferdefarbe {
+            if (art != Kosmetikart.PFERDEDECKE && art != Kosmetikart.PFERDENAMENSFARBE) {
+                throw new IllegalArgumentException("Eine Pferdefarbe ist Decke oder"
+                        + " Namensfarbe des Pferdes, nicht " + art);
+            }
+            farbe = klein("Die Pferdefarbe", farbe);
+            if (!farbe.matches(HEX) && !farbe.matches(NAME)) {
+                throw new IllegalArgumentException("Die Pferdefarbe \"" + farbe + "\" ist"
+                        + " weder ein Farbname noch eine Farbe wie #9fd3ff.");
+            }
         }
 
         @Override

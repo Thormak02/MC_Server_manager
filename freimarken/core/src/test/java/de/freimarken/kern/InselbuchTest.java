@@ -333,4 +333,19 @@ class InselbuchTest {
             throw new IllegalStateException("Die Datenbank antwortet nicht");
         }
     }
+
+    @Test
+    @DisplayName("Grundsteuer: Mit Steuerschuld keine Insel - nichts gebucht, nichts angelegt")
+    void steuerschuldSperrt() {
+        buch.gibSteuersperre(GesperrteSteuer.spieler(anna));
+
+        Inselbuch.Entscheid entscheid = buch.nehmen(WELT, anna, mitte(1), mitte(1), 1);
+
+        assertEquals(Inselbuch.Bescheid.STEUERSCHULD, entscheid.bescheid());
+        assertEquals(1_000_000L, kasse.guthaben(anna), "nichts abgebucht");
+        assertTrue(lager.finde(WELT, 1, 1).isEmpty(), "nichts angelegt");
+        assertEquals(Inselbuch.Bescheid.ERTEILT,
+                buch.nehmen(WELT, bert, mitte(1), mitte(1), 1).bescheid(),
+                "wer keine Schuld hat, kauft weiter");
+    }
 }

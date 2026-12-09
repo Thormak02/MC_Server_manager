@@ -1016,7 +1016,7 @@ public final class Schutzwache implements Listener {
         return null;
     }
 
-    private static boolean aendertBlock(ItemStack gegenstand) {
+    static boolean aendertBlock(ItemStack gegenstand) {
         if (gegenstand == null) {
             return false;
         }

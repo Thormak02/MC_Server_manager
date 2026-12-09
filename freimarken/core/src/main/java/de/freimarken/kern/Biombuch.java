@@ -45,6 +45,9 @@ public final class Biombuch {
         /** Das Guthaben reicht nicht. */
         ZU_WENIG_MARK,
 
+        /** Steuerschuld sperrt den Kauf beim Bund [08.12.2026, F3]. Nichts ist passiert. */
+        STEUERSCHULD,
+
         /** Die Ablage hat geschwiegen - der Preis ist zurueck. */
         GESTOERT,
         /** Ob gebucht ist, weiss niemand. Geld und Ergebnis gehen zusammen. */
@@ -74,6 +77,14 @@ public final class Biombuch {
     private final Wolkenablage wolken;
     private final Kasse kasse;
     private final Wirtschaftsstand wirtschaft;
+
+    /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt, siehe {@link Steuersperre}. */
+    private volatile Steuersperre steuersperre = Steuersperre.NIE;
+
+    /** Die echte Sperre hereingeben - einmal beim Start [08.12.2026, F3]. */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
 
     public Biombuch(Wolkenbuch buch, Wolkenablage wolken, Kasse kasse,
                     Wirtschaftsstand wirtschaft, Zug zug) {
@@ -128,6 +139,9 @@ public final class Biombuch {
             if (!insel.gehoert(spieler)) {
                 return new Entscheid(Bescheid.NICHT_EIGENTUEMER, gefunden, kosten,
                         gewuenscht);
+            }
+            if (kosten > 0L && steuersperre.bundkaufGesperrt(spieler)) {
+                return new Entscheid(Bescheid.STEUERSCHULD, gefunden, kosten, gewuenscht);
             }
             return zug.fuehreAus(() -> {
                 if (!kasse.abbuchen(spieler, kosten, Buchungsgrund.WOLKE_BIOM)) {

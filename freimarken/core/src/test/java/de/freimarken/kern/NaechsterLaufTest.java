@@ -23,7 +23,7 @@ class NaechsterLaufTest {
 
     private static Optional<LocalDate> tag(boolean an, LocalTime beginn, Instant jetzt) {
         Wettbewerbswerte werte = new Wettbewerbswerte(an, beginn, Duration.ofHours(1),
-                Set.of(DayOfWeek.SUNDAY), 0L, 0L, List.of(100), 1, Map.of());
+                Set.of(DayOfWeek.SUNDAY), 0L, 0L, List.of(100), 1, Map.of(), 0);
         return new Wettbewerbsbuch(new SpeicherKasse(0L), new SpeicherWettbewerb(),
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitWettbewerb(werte)
                         .mitZeit(new Zeitwerte(BERLIN, Zeitwerte.VORGABE.takt(),

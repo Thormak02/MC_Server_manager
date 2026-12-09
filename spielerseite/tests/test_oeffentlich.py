@@ -213,6 +213,18 @@ def test_vermoegen_ohne_stadtkasse_auch_wenn_sie_die_reichste_ist():
     assert "10.000.000" not in seite                       # Goldmark nie öffentlich
 
 
+def test_vermoegen_ohne_das_treuhandkonto_des_auftragsbretts():
+    # Die Treuhand liegt in kassen wie ein Spieler und ist nie in parzellen.kasse:
+    # nur die feste Kennung (Treuhand.java) haelt sie aus der Liste.
+    treuhand = "00000000-0000-0000-7472-657568616e64"
+    bank = _bank(K1="Clara", K2="Berta")
+    bank.lege("kassen", {"spieler": treuhand, "mark": 900_000},
+              {"spieler": K[1], "mark": 500}, {"spieler": K[2], "mark": 300})
+    seite = baue(quelle=bank).client.get("/ranglisten?liste=vermoegen").text
+    assert _zeilen(seite) == [["1", "Clara", "500"], ["2", "Berta", "300"]]
+    assert "900.000" not in seite and "00000000" not in seite
+
+
 def test_vermoegen_ohne_die_kasse_einer_entfernten_stadt():
     # Freistadtbuch.beende bucht die Stadtkasse auf 0 ab und löscht die Stadtzeile - die
     # Kassenzeile bleibt stehen. Hier gibt es darum KEINE Parzelle mit dieser Kasse, und
@@ -760,3 +772,24 @@ def test_bestzeiten_ohne_rennen_und_grenze():
     assert len(_zeilen(a.client.get("/ranglisten?liste=bestzeiten&strecke=turm").text)) == 3
     [aufruf] = a.quelle.gefragt(R.SQL_RENNEN_ALLZEIT)
     assert aufruf[2]["grenze"] == aufruf[3] == 3
+
+
+def test_bestzeiten_titel_aus_der_karte_mit_rueckfall(tmp_path, monkeypatch):
+    bank = _bank(K1="Anton")
+    _zeit(bank, "turm", K[1], 20000)
+    _zeit(bank, "unbekannt", K[1], 21000)
+    a = baue(quelle=bank)
+    seite = a.client.get("/ranglisten?liste=bestzeiten&strecke=turm").text
+    assert "Gauklerturm" in seite and ">unbekannt<" in seite
+    assert "strecke=turm" in seite  # der Schluessel bleibt die Adresse
+    karte = tmp_path / "karte.json"
+    karte.write_text('{"umland": {"orte": [{"id": "rennen_turm", "name": " Test-Titel "}, '
+                     '{"id": "rennen_x", "name": ""}, {"id": "andere", "name": "Nein"}]}}',
+                     encoding="utf-8")
+    assert R.streckentitel(karte) == {"turm": "Test-Titel"}
+    assert R.streckentitel(tmp_path / "fehlt.json") == {}
+    karte.write_text("kaputt", encoding="utf-8")
+    assert R.streckentitel(karte) == {}
+    monkeypatch.setattr(R, "KARTE_PFAD", tmp_path / "fehlt.json")
+    seite = baue(quelle=bank).client.get("/ranglisten?liste=bestzeiten&strecke=turm").text
+    assert "Gauklerturm" not in seite and ">turm<" in seite

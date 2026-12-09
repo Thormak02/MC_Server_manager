@@ -62,6 +62,7 @@ def _bestzeiten(request: Request, zeitraum: str, strecke: str) -> HTMLResponse:
                 plaetze=laufzeit.einstellungen.ranglisten_plaetze, liste=gewaehlt,
                 bestzeiten_plaetze=laufzeit.einstellungen.bestzeiten_plaetze,
                 bestzeit_zeitraeume=R.BESTZEITEN_ZEITRAEUME, strecken=[], strecke="",
+                streckentitel=R.streckentitel(),
                 bestzeit_zeitraum=zeitraum, zeitraum=None, zeilen=[], unbekannt="")
     if zeitraum not in dict(R.BESTZEITEN_ZEITRAEUME):
         return zeige(request, "ranglisten.html", status_code=404, **{**kopf, "unbekannt": SATZ_UNBEKANNT})

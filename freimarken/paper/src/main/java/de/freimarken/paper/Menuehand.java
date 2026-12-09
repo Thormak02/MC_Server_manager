@@ -61,14 +61,24 @@ final class Menuehand {
      * @return ob das Menue offen ist
      */
     boolean oeffne(Player wer, Menuetafel tafel) {
+        return oeffne(wer, tafel, null, "", "");
+    }
+
+    /**
+     * Ein Ortsmenue oeffnen [07.12.2026, O1] - mit Besitzer, Ort und Figur im Halter.
+     *
+     * @param besitzer nur er darf klicken; {@code null} = jeder (Hauptmenue)
+     */
+    boolean oeffne(Player wer, Menuetafel tafel, java.util.UUID besitzer, String ort,
+                   String figur) {
         // GEFILTERT, und zwar vor dem Halter: Was hier hineingeht, liest die Wache beim
         // Klick wieder heraus. Ein Fach, das der Spieler nicht haben darf, ist damit
         // nicht nur leer, sondern unbekannt - sonst klickte er auf das leere Fach und
         // bekaeme doch Brigadiers englische Zeile.
         Menuetafel sichtbar = tafel.fuerRechte(wer::hasPermission);
-        Menuehalter halter = new Menuehalter(sichtbar);
+        Menuehalter halter = new Menuehalter(sichtbar, besitzer, ort, figur);
         Inventory inventar = Bukkit.createInventory(halter, sichtbar.faecher(),
-                sprache.eineZeile(sichtbar.titel(), Einsatz.keine()));
+                sprache.eineZeile(sichtbar.titel(), sichtbar.titelwerte()));
         halter.setzeInventar(inventar);
         for (Menuetafel.Eintrag eintrag : sichtbar.eintraege()) {
             Material art = Material.matchMaterial(eintrag.gegenstand());
@@ -90,10 +100,16 @@ final class Menuehand {
 
     /** Ein Gegenstand mit Namen und Erklaerung - beide aus der Sprachdatei. */
     private ItemStack gegenstand(Material art, Menuetafel.Eintrag eintrag) {
-        Component name = sprache.eineZeile(eintrag.name(), Einsatz.keine());
+        // Ein gefaerbter Name [07.12.2026, O1b]: die Gravurvorschau und die Farbknoepfe
+        // zeigen den Text so, wie die Gravur ihn schreibt - ueber dieselbe Stelle.
+        String farbe = eintrag.einsatz().werte().get(Menuetafel.GEFAERBT);
+        String text = eintrag.einsatz().werte().get(Menuetafel.GEFAERBT_TEXT);
+        Component name = farbe != null && text != null && Farbtafel.istFarbname(farbe)
+                ? Farbtafel.gravurName(farbe, text)
+                : sprache.eineZeile(eintrag.name(), eintrag.einsatz());
         List<Component> zeilen = new java.util.ArrayList<>();
-        zeilen.add(sprache.eineZeile(eintrag.erklaerung(), Einsatz.keine()));
-        if (eintrag.tut()) {
+        zeilen.add(sprache.eineZeile(eintrag.erklaerung(), eintrag.einsatz()));
+        if (!eintrag.befehl().isEmpty()) {
             zeilen.add(sprache.eineZeile(MenueSatz.KLICK,
                     Einsatz.von("befehl", eintrag.befehl())));
         }

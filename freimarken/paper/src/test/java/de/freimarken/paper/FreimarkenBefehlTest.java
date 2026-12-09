@@ -181,7 +181,7 @@ class FreimarkenBefehlTest {
                         gerufen.add("freischaltung-nur-konsole");
                     }
                 },
-                VON, BIS);
+                VON, BIS, (empfaenger, wer) -> gerufen.add("figuren:" + wer));
     }
 
     private Spielerprobe spieler(int zahl, String... rechte) {
@@ -221,7 +221,7 @@ class FreimarkenBefehlTest {
         // NUR vorgenerieren fehlt mit Absicht; die Begruendung steht in der
         // Sprachvorlage und in NICHT_IN_DER_UEBERSICHT.
         assertEquals("&#6e7a82/freimarken welt · parzelle <x> <z> · neuladen"
-                        + " · messstelle · blockbuch · blockbuch zurueck <radius>"
+                        + " · messstelle · figuren neu · blockbuch · blockbuch zurueck <radius>"
                         + " <minuten> · geld <spieler> <betrag> · goldgeld <spieler>"
                         + " <betrag> · besitz uebertragen <x> <z> <spieler> · besitz"
                         + " freigeben <x> <z> bestaetigen · altfurt sichern <bau>"
@@ -662,7 +662,13 @@ class FreimarkenBefehlTest {
             "preis", "Steht in der Spielerzeile mit seinem Argument\\<anzahl> und"
                     + " wird darum von der Wortsuche unten nicht als blankes Wort"
                     + " gefunden - er IST genannt.",
-            "freischaltung", "Nur fuer den MANAGER an der Konsole [Plan 12b.7]:"
+            "mitglied", "Nur fuer den MANAGER an der Konsole [08.12.2026, Teil 8 M1],"
+                    + " wie freischaltung: Er setzt Mitgliedsrechte nach dem Shop-Takt.",
+            "werkzeug", "Eigenes Team-Recht, nicht verwalten [08.12.2026, F5]: der Weg nach"
+                    + " einem ungewissen Werkzeugkauf. Die Protokollzeile des Schmieds nennt"
+                    + " ihn dort, wo er gebraucht wird; die Verwaltungszeile liest, wer ihn"
+                    + " gar nicht benutzen darf.",
+            "freischaltung","Nur fuer den MANAGER an der Konsole [Plan 12b.7]:"
                     + " Er sendet ihn nach der bestaetigten Zahlung, und im Spiel"
                     + " sagt der Zweig jedem ab. Die Verwaltungszeile liest ein"
                     + " Mensch im Spiel - dort waere er eine Einladung zu einem"

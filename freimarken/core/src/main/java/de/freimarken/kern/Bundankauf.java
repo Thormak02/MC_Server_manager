@@ -27,7 +27,7 @@ package de.freimarken.kern;
  * noch EINEN Weg vom Spieler zum Geld des Bundes, und ob der gedeckelt ist, entscheidet
  * der Betreiber ({@link Marktwerte#KEIN_DECKEL}).
  *
- * <p>Die MARKTGEBUEHR bleibt, wo sie war: {@code Shopwerte.bundshopVerkauf}, ab Werk 0.
+ * <p>Die MARKTGEBUEHR bleibt, wo sie war: {@code Shopwerte.bundshopVerkauf}, ab Werk 5 Prozent.
  * Sie ist eine Ausgabe des Kunden und darum keine zweite Quelle - der Deckel haengt am
  * Gutgeschriebenen.
  */

@@ -2,6 +2,7 @@ package de.freimarken.daten;
 
 import de.freimarken.kern.Berichtsablage;
 import de.freimarken.kern.Buchungsgrund;
+import de.freimarken.kern.Treuhand;
 import de.freimarken.kern.Warenpreis;
 import de.freimarken.kern.Wirtschaftsgruppe;
 import de.freimarken.kern.Wirtschaftswoche;
@@ -21,9 +22,10 @@ import java.util.Optional;
  */
 public final class MariaBericht implements Berichtsablage {
 
-    /** Die Gruende, die nur auf Stadtkassen stehen. */
+    /** Die Gruende, die nur auf Stadtkassen oder dem Treuhandkonto stehen. */
     private static final List<String> NUR_STADT = Arrays.stream(Buchungsgrund.values())
-            .filter(grund -> grund.gruppe() == Wirtschaftsgruppe.STADTKASSEN)
+            .filter(grund -> grund.gruppe() == Wirtschaftsgruppe.STADTKASSEN
+                    || grund.gruppe() == Wirtschaftsgruppe.TREUHAND)
             .map(Buchungsgrund::schluessel).toList();
 
     /**
@@ -31,7 +33,7 @@ public final class MariaBericht implements Berichtsablage {
      * entscheidet dieselbe Bedingung wie in der Vermoegensrangliste der Spielerseite.
      */
     private static final String GELDMENGE = "SELECT (SELECT COALESCE(SUM(k.mark), 0) FROM kassen k"
-            + " WHERE k.spieler NOT IN"
+            + " WHERE k.spieler <> ? AND k.spieler NOT IN"
             + " (SELECT p.kasse FROM parzellen p WHERE p.kasse IS NOT NULL))"
             + " - (SELECT COALESCE(SUM(b.betrag), 0) FROM buchungen b"
             + " WHERE b.id > ? AND b.grund NOT IN ("
@@ -73,7 +75,8 @@ public final class MariaBericht implements Berichtsablage {
 
     @Override
     public long geldmengeNach(long id) {
-        List<Object> werte = new ArrayList<>(List.of(id));
+        // Reihenfolge wie die Fragezeichen in GELDMENGE: erst das Treuhandkonto, dann die Nummer.
+        List<Object> werte = new ArrayList<>(List.of(Treuhand.KONTO, id));
         werte.addAll(NUR_STADT);
         return abfrage.lies(zeile -> zeile.getLong(1), GELDMENGE, werte.toArray()).getFirst();
     }

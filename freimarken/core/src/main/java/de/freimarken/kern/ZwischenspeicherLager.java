@@ -166,6 +166,16 @@ public final class ZwischenspeicherLager implements BesitzLager {
     }
 
     @Override
+    public boolean umbenennen(long id, String alt, String neu) {
+        try {
+            return wahrheit.umbenennen(id, alt, neu);
+        } finally {
+            // Auch beim Wurf: Ob der Zug danach zurueckgerollt wird, weiss hier niemand.
+            leeren();
+        }
+    }
+
+    @Override
     public void zustandSetzen(long id, Zustand zustand) {
         wahrheit.zustandSetzen(id, zustand);
         // LEEREN wie jeder Setzer hier. Der Preis ist niedrig: Ein Verfall faellt je

@@ -7,6 +7,7 @@ import de.freimarken.kern.Mietablage;
 import de.freimarken.kern.Mietregel;
 import de.freimarken.kern.Mietvertrag;
 import de.freimarken.kern.Mietwerte;
+import de.freimarken.kern.Steuersperre;
 import de.freimarken.kern.Tagesgrenze;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Zug;
@@ -66,6 +67,8 @@ final class Mietbuch {
         NOCH_ZU_FRUEH,
         /** Das Guthaben reicht nicht fuer Kaution und Lizenz. */
         ZU_WENIG_GELD,
+        /** Steuerschuld sperrt Mieten [F3] und Verlaengern [F4] beim Bund (08.12.2026). */
+        STEUERSCHULD,
         /** Die Datenbank hat geschwiegen. Steht im Protokoll. */
         GESTOERT
     }
@@ -124,6 +127,14 @@ final class Mietbuch {
     private final Clock uhr;
     private final Zug zug;
     private final Logger protokoll;
+
+    /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt [08.12.2026, F3]. */
+    private volatile Steuersperre steuersperre = Steuersperre.NIE;
+
+    /** Die echte Sperre hereingeben - einmal beim Start. */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
 
     /**
      * @param wirtschaft  woher Zone und Mietwerte kommen - beim GEBRAUCH gefragt und nicht
@@ -184,6 +195,11 @@ final class Mietbuch {
         }
     }
 
+    /** Die heutigen Mietwerte - fuer die Anzeige der Eckstaende in /laden. */
+    Mietwerte werte() {
+        return wirtschaft.werte().laeden();
+    }
+
     /**
      * Mietet eine Ladeneinheit.
      *
@@ -238,6 +254,13 @@ final class Mietbuch {
                     Instant.EPOCH, Buchungsgrund.LADEN_LIZENZ) == 0L;
             long kosten = werte.abschlusskosten(!lizenzFaellig);
             long guthaben = kasse.guthaben(wer);
+            // Miete und Lizenz beim Mieten sind ein Kauf beim Bund [08.12.2026, F3]; die
+            // Miete im Lauf (Mietlauf) und das Verlaengern fragen dieselbe Sperre an ihrer
+            // eigenen Stelle [F4].
+            if (kosten > 0L && steuersperre.bundkaufGesperrt(wer)) {
+                return new Abschluss(Bescheid.STEUERSCHULD, null, kosten, lizenzFaellig,
+                        guthaben);
+            }
             if (guthaben < kosten) {
                 return new Abschluss(Bescheid.ZU_WENIG_GELD, null, kosten, lizenzFaellig,
                         guthaben);
@@ -245,8 +268,10 @@ final class Mietbuch {
 
             LocalDate heute = heute();
             Mietvertrag vertrag = new Mietvertrag(einheit, wer, heute,
-                    Mietregel.laeuftBisAb(heute, werte.dauerTage()), werte.miete(),
-                    werte.kaution());
+                    Mietregel.laeuftBisAb(heute, werte.dauerTage()),
+                    // Eckstand [07.12.2026]: der Satz der EINHEIT beim Abschluss - danach
+                    // traegt der Vertrag ihn selbst (Bestandsschutz, auch beim Verlaengern).
+                    werte.mieteFuer(einheit), werte.kaution());
             zug.fuehreAus(() -> {
                 if (lizenzFaellig) {
                     zahle(wer, werte.lizenz(), Buchungsgrund.LADEN_LIZENZ);
@@ -277,7 +302,10 @@ final class Mietbuch {
      * Verlaengert den Laden dieses Spielers.
      *
      * <p>Moegliche Bescheide: {@link Bescheid#VERLAENGERT}, {@link Bescheid#KEIN_LADEN},
-     * {@link Bescheid#NOCH_ZU_FRUEH}, {@link Bescheid#GESTOERT}.
+     * {@link Bescheid#NOCH_ZU_FRUEH}, {@link Bescheid#STEUERSCHULD}, {@link Bescheid#GESTOERT}.
+     *
+     * <p>Steuerschuld sperrt auch das Verlaengern [08.12.2026, F4, Nutzer] - es haelt eine
+     * laufende Miete am Leben, und die laeuft bei Steuerschuld nicht weiter.
      *
      * <p><b>Das Verlaengern kostet nichts</b>, und das ist kein Versehen: Gezahlt wird
      * TAEGLICH (Plan 7.1), vom Lauf aus Teil C. Die Laufzeit sagt nicht, wofuer bezahlt
@@ -296,6 +324,9 @@ final class Mietbuch {
             Mietvertrag vertrag = ablage.fuerMieter(wer);
             if (vertrag == null) {
                 return new Verlaengerung(Bescheid.KEIN_LADEN, null, 0L);
+            }
+            if (steuersperre.bundkaufGesperrt(wer)) {
+                return new Verlaengerung(Bescheid.STEUERSCHULD, null, 0L);
             }
             int dauer = wirtschaft.werte().laeden().dauerTage();
             LocalDate heute = heute();
@@ -355,6 +386,11 @@ final class Mietbuch {
         }
         return new Kuendigung(Bescheid.GEKUENDIGT, vertrag.einheit(),
                 vertrag.mitKaution() ? vertrag.kaution() : 0L);
+    }
+
+    /** Der Schreibweg fuer die Umbenennung [J7] - mit Riegel auf Mieter und alten Namen. */
+    boolean umbenenne(String einheit, UUID mieter, String alt, String neu) {
+        return ablage.umbenennen(einheit, mieter, alt, neu);
     }
 
     /** Der Vertrag dieses Spielers, oder {@code null} - fuer die Liste und die Auskunft. */

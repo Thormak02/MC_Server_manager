@@ -54,6 +54,8 @@ public final class Wolkenbuch {
         WELT_VOLL,
         /** Das Geld reicht nicht. Ab Werk kostet eine Insel nichts, also nie. */
         ZU_WENIG_MARK,
+        /** Grundsteuerschuld - Neukaufsperre, bis sie bezahlt ist [06.12.2026, Nutzer B1]. */
+        STEUERSCHULD,
         /** Die Ablage hat nicht geantwortet. Nichts ist passiert, auch nicht am Konto. */
         GESTOERT,
         /** Ob gebucht ist, weiss niemand. Geld und Ergebnis gehen zusammen. */
@@ -89,6 +91,17 @@ public final class Wolkenbuch {
     private final Kasse kasse;
 
     private final Zug zug;
+
+    /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt, siehe {@link Steuersperre}. */
+    private Steuersperre steuersperre = Steuersperre.NIE;
+
+    /**
+     * Die echte Neukaufsperre hereingeben - einmal beim Start, nach dem Muster von
+     * {@code Freistadtbuch.gibGrundstuecke}. Bis dahin ist nie gesperrt.
+     */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
 
     /**
      * Woher Preis und Obergrenze kommen.
@@ -173,6 +186,9 @@ public final class Wolkenbuch {
                 // VOR der Suche: Wer schon genug hat, braucht kein freies Feld - und die
                 // Suche liest die ganze Liste der vergebenen.
                 return Entscheid.nein(Bescheid.GRENZE_ERREICHT);
+            }
+            if (steuersperre.gesperrt(spieler)) {
+                return Entscheid.nein(Bescheid.STEUERSCHULD);
             }
             Optional<int[]> feld = freiesFeld(welt);
             if (feld.isEmpty()) {

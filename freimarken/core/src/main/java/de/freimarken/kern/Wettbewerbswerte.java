@@ -54,11 +54,26 @@ import java.util.Set;
  *                           erste Platz. Die Summe darf 100 nicht ueberschreiten
  * @param punkteJeFang       Punkte fuer einen Fang, der in keiner Punktzeile steht
  * @param punkte             Gegenstandsname auf Punkte - fuer die seltenen Faenge
+ * @param abschlagProzent    so viel Prozent des Topfes verschwinden vor der Verteilung
+ *                           (0 = kein Abschlag)
  */
 public record Wettbewerbswerte(boolean an, LocalTime beginn, Duration dauer,
                                Set<DayOfWeek> tage, long startgeld, long zuschuss,
                                List<Integer> verteilungProzent, int punkteJeFang,
-                               Map<String, Integer> punkte) {
+                               Map<String, Integer> punkte, int abschlagProzent) {
+
+    /**
+     * Der Schluessel des Abschlags: wie viel Prozent des Topfes VOR der Verteilung
+     * verschwinden [Entscheidung des Nutzers 06.12.2026: 10 Prozent, der Rest
+     * verschwindet]. 0 heisst: kein Abschlag.
+     */
+    public static final String PFAD_ABSCHLAG = "wettbewerb.abschlag-prozent";
+
+    /** 10 Prozent - auch die Vorgabe des Bootsrennens ({@link Rennplan}). */
+    public static final int VORGABE_ABSCHLAG = 10;
+
+    /** Hoechstens der ganze Topf. */
+    public static final int HOECHSTER_ABSCHLAG = 100;
 
     /** Der Schluessel des Schalters in der Einstellungsdatei. */
     public static final String PFAD_AN = "wettbewerb.an";
@@ -172,9 +187,13 @@ public record Wettbewerbswerte(boolean an, LocalTime beginn, Duration dauer,
     /** Die Werte, die das Programm mitbringt. */
     public static final Wettbewerbswerte VORGABE = new Wettbewerbswerte(
             true, VORGABE_BEGINN, VORGABE_DAUER, VORGABE_TAGE, VORGABE_STARTGELD,
-            VORGABE_ZUSCHUSS, VORGABE_VERTEILUNG, VORGABE_PUNKTE_JE_FANG, VORGABE_PUNKTE);
+            VORGABE_ZUSCHUSS, VORGABE_VERTEILUNG, VORGABE_PUNKTE_JE_FANG, VORGABE_PUNKTE, VORGABE_ABSCHLAG);
 
     public Wettbewerbswerte {
+        if (!brauchbarerAbschlag(abschlagProzent)) {
+            throw new IllegalArgumentException("Ein Abschlag von " + abschlagProzent
+                    + " Prozent - erlaubt sind 0 bis " + HOECHSTER_ABSCHLAG + ".");
+        }
         if (beginn == null) {
             throw new IllegalArgumentException("Ohne Beginnzeit gibt es kein Fenster");
         }
@@ -320,10 +339,21 @@ public record Wettbewerbswerte(boolean an, LocalTime beginn, Duration dauer,
                 beginnt.plus(dauer).toInstant()));
     }
 
+    /** Ob ein Abschlag zulaessig ist - 0 bis 100 Prozent. */
+    public static boolean brauchbarerAbschlag(long prozent) {
+        return prozent >= 0L && prozent <= HOECHSTER_ABSCHLAG;
+    }
+
+    /** Dieselben Werte mit anderem Abschlag. */
+    public Wettbewerbswerte mitAbschlag(int anderer) {
+        return new Wettbewerbswerte(an, beginn, dauer, tage, startgeld, zuschuss,
+                verteilungProzent, punkteJeFang, punkte, anderer);
+    }
+
     /** Dieselben Werte mit anderem Schalter. */
     public Wettbewerbswerte mitAn(boolean anders) {
         return new Wettbewerbswerte(anders, beginn, dauer, tage, startgeld, zuschuss,
-                verteilungProzent, punkteJeFang, punkte);
+                verteilungProzent, punkteJeFang, punkte, abschlagProzent);
     }
 
 

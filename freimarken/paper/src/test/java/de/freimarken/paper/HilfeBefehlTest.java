@@ -36,6 +36,9 @@ class HilfeBefehlTest {
                         "&#edf1f3Grund und Bauen",
                         "&#e3c57e/parzelle&#6e7a82 - &#a5b4bfParzellen nehmen, ansehen und "
                                 + "verwalten",
+                        // 08.12.2026, B2: /haus fuer jeden, beim Grund.
+                        "&#e3c57e/haus&#6e7a82 - &#a5b4bfHaeuser in Altfurt mieten, Miete "
+                                + "zahlen, Gaeste einladen, kuendigen",
                         "&#e3c57e/laden&#6e7a82 - &#a5b4bfDie Markthalle und ihre "
                                 + "Ladeneinheiten",
                         "&#edf1f3Geld und Handel",
@@ -46,6 +49,9 @@ class HilfeBefehlTest {
                                 + "verkauft wird an seinen Schildern",
                         "&#e3c57e/shop&#6e7a82 - &#a5b4bfDeine Kistenshops auflisten und fuer "
                                 + "andere freigeben",
+                        // 07.12.2026: /steuer - am eigenen Recht (default true).
+                        "&#e3c57e/steuer&#6e7a82 - &#a5b4bfDeine Grundsteuer je Art, deine "
+                                + "Schuld und die deiner Staedte - und begleichen",
                         "&#edf1f3Rang und Beruf",
                         "&#e3c57e/rang&#6e7a82 - &#a5b4bfDein Rang, die naechste Stufe und die "
                                 + "ganze Leiter",
@@ -55,6 +61,9 @@ class HilfeBefehlTest {
                         // true) und nicht an JEDER - wie /rang.
                         "&#e3c57e/rundgang&#6e7a82 - &#a5b4bfDein Rundgang durch Altfurt - "
                                 + "Stand, Spur aus und an, von vorn",
+                        // 09.12.2026, C12: /mitglied fuer jeden (freimarken.mitglied).
+                        "&#e3c57e/mitglied&#6e7a82 - &#a5b4bfDeine Mitgliedschaft - Stand, "
+                                + "Abzeichen an/aus, Stiftertafel an/aus",
                         // 06.12.2026: /weg - die Spur zu einem Portal oder Ort, am eigenen
                         // Recht (default true).
                         "&#e3c57e/weg&#6e7a82 - &#a5b4bfDie Spur zu einem Portal oder Ort in "
@@ -62,6 +71,9 @@ class HilfeBefehlTest {
                         "&#edf1f3Reisen und Treffen",
                         "&#e3c57e/warp&#6e7a82 - &#a5b4bfReisen zwischen den Welten des "
                                 + "Freimarkenbunds",
+                        // 07.12.2026: /zuhause am eigenen Recht (default true).
+                        "&#e3c57e/zuhause&#6e7a82 - &#a5b4bfHeimatpunkte setzen, kaufen und "
+                                + "anreisen",
                         "&#e3c57e/zurueck&#6e7a82 - &#a5b4bfZurueck zum letzten Ort - nach Tod, "
                                 + "Reise oder Teleport",
                         "&#e3c57e/tpa&#6e7a82 - &#a5b4bfFrage einen Spieler, ob du zu ihm "
@@ -69,10 +81,12 @@ class HilfeBefehlTest {
                         "&#e3c57e/tpahere&#6e7a82 - &#a5b4bfLade einen Spieler ein, zu dir zu "
                                 + "kommen",
                         "&#e3c57e/tpaccept&#6e7a82 - &#a5b4bfEine Teleportanfrage annehmen",
+                        // 09.12.2026, C8: /pferd fuer jeden (freimarken.pferd), beim Reisen.
+                        "&#e3c57e/pferd&#6e7a82 - &#a5b4bfDein Pferd rufen und heimschicken",
                         "&#e3c57e/tpdeny&#6e7a82 - &#a5b4bfTeleportanfragen ablehnen",
                         "&#edf1f3Eigene Welten",
                         "&#e3c57e/freistadt&#6e7a82 - &#a5b4bfDie Freistaedte - Liste, "
-                                + "gruenden, Grundstuecke, Stadtbuerger, Regeln, Kasse",
+                                + "gruenden, Grundstuecke, Stadtbuerger, Regeln, Kasse, Ausbau, Gebuehr",
                         "&#e3c57e/werder&#6e7a82 - &#a5b4bfMeerinseln auf Hafenwerder ansehen "
                                 + "und eine nehmen",
                         "&#e3c57e/wolke&#6e7a82 - &#a5b4bfdie eigenen Wolkeninseln, eine "
@@ -110,6 +124,20 @@ class HilfeBefehlTest {
                         // Zusage, denn freimarken.team gehoert ab Werk nur
                         // Operatoren.
                         "&#e3c57e/team&#6e7a82 - &#a5b4bfTeamrollen ansehen, vergeben und entziehen",
+                        // 07.12.2026: /spenden fuer jeden, /bundesprojekt nur mit Recht.
+                        "&#e3c57e/spenden&#6e7a82 - &#a5b4bfMark fuer Bundesprojekte spenden - "
+                                + "Liste, Stand, Titel",
+                        "&#e3c57e/bundesprojekt&#6e7a82 - &#a5b4bfBundesprojekte anlegen, "
+                                + "beschreiben, schliessen und als gebaut markieren",
+                        // 07.12.2026: /schmied fuer jeden.
+                        "&#e3c57e/schmied&#6e7a82 - &#a5b4bfDer Schmied in Altfurt - "
+                                + "Reparatur, Zu-teuer-Zaehler, Verzierungen und Gravur, Preise",
+                        // 07.12.2026, C3: /bankfach fuer jeden.
+                        "&#e3c57e/bankfach&#6e7a82 - &#a5b4bfDeine Bankfaecher im Muenzhaus - "
+                                + "Liste, mieten, offene Miete zahlen, kuendigen",
+                        // 07.12.2026, C4: /werbung fuer jeden.
+                        "&#e3c57e/werbung&#6e7a82 - &#a5b4bfMarktwerbung - eigenen Shop in "
+                                + "/markt hervorheben und Zeile am Aushang im Kontor",
                         // Schritt 16a Teil C: /melden gehoert JEDEM (siehe Hilfeplan),
                         // /meldung haengt an freimarken.meldungen und steht nur in
                         // dieser Liste, weil hier jedes Recht gesetzt ist.
@@ -124,7 +152,14 @@ class HilfeBefehlTest {
                         // Liste - es haengt an freimarken.einsehen, und wer
                         // das nicht hat, soll nicht lesen, dass es das gibt.
                         "&#e3c57e/einsehen&#6e7a82 - &#a5b4bfIn fremde Behaelter sehen, ohne etwas zu nehmen",
+                        // /auftrag [A14] steht NUR hier - es haengt am Teamrecht.
+                        "&#e3c57e/auftrag&#6e7a82 - &#a5b4bfStreit um Dienstauftraege - Streitfaelle ansehen und entscheiden",
                         "&#e3c57e/portal&#6e7a82 - &#a5b4bfTore am Bundesmarkt setzen und entfernen",
+                        // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                         "&#6e7a82Jeder Befehl ohne Zusatz zeigt, was er kann.");
 
     /** Was ein Spieler OHNE jedes Recht sieht: drei Befehle in zwei Gruppen. */
@@ -146,6 +181,11 @@ class HilfeBefehlTest {
                         // 12c.4 macht die Bannliste ausdruecklich oeffentlich.
                         "&#e3c57e/melden&#6e7a82 - &#a5b4bfEinen Spieler melden - mit Grund, ein Moderator sieht es sich an",
                         "&#e3c57e/bannliste&#6e7a82 - &#a5b4bfWer gesperrt ist, warum und bis wann",
+                        // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                         "&#6e7a82Jeder Befehl ohne Zusatz zeigt, was er kann.");
 
     /** Dieselbe Lage mit EINEM Recht - die Gruppe Rang und Beruf kommt dazu. */
@@ -170,6 +210,11 @@ class HilfeBefehlTest {
                         // 12c.4 macht die Bannliste ausdruecklich oeffentlich.
                         "&#e3c57e/melden&#6e7a82 - &#a5b4bfEinen Spieler melden - mit Grund, ein Moderator sieht es sich an",
                         "&#e3c57e/bannliste&#6e7a82 - &#a5b4bfWer gesperrt ist, warum und bis wann",
+                        // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+                        // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                         "&#6e7a82Jeder Befehl ohne Zusatz zeigt, was er kann.");
 
     @BeforeAll
@@ -262,7 +307,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(47, ALLES.size());
+        assertEquals(58, ALLES.size());
     }
 
     @Test

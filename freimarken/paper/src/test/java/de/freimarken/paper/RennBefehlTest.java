@@ -69,7 +69,7 @@ class RennBefehlTest {
 
     private static final Rennplan PLAN = new Rennplan(true, "regatta",
             Set.of(DayOfWeek.SATURDAY), LocalTime.of(18, 0), 30, 100L, 0L, List.of(100), 1,
-            5, 10);
+            5, 10, 0);
 
     static Rennstrecke turm() {
         return new Rennstrecke("turm", Rennstrecke.Art.LAUF, "Gauklerturm",
@@ -109,12 +109,17 @@ class RennBefehlTest {
 
     @BeforeEach
     void aufbauen() {
+        baue(WERTE);
+    }
+
+    /** Baut Buch, Leitung und Befehl mit diesen Werten - auch mit Startgeld [07.12.2026]. */
+    private void baue(Rennwerte rennwerte) {
         welt = Serverprobe.welt("freimarken:altfurt");
         ablage = new SpeicherRennen();
         kasse = new SpeicherKasse(0L);
         Rennverzeichnis verzeichnis = Rennverzeichnis.ausStrecken(List.of(regatta(), turm()));
         Clock uhr = Clock.fixed(JETZT, ZoneOffset.UTC);
-        buch = new Rennbuch(ablage, verzeichnis, WERTE, kasse, new SpeicherKosmetik(),
+        buch = new Rennbuch(ablage, verzeichnis, rennwerte, kasse, new SpeicherKosmetik(),
                 () -> Kosmetikwerte.VORGABE, new Speicherzug(), () -> ZoneOffset.UTC, uhr);
         Regattabuch regatten = new Regattabuch(ablage, verzeichnis, PLAN, kasse,
                 new Speicherzug(), () -> ZoneOffset.UTC, uhr);
@@ -175,6 +180,144 @@ class RennBefehlTest {
         leitung.schritt(anna.kennung(), bei(169.5, -49, 21.5), bei(170.5, -49, 21.5));
         millis.set(zielMs);
         leitung.schritt(anna.kennung(), bei(179.5, -39, 41.5), bei(180.5, -39, 41.5));
+    }
+
+    @Test
+    @DisplayName("W1 - mit Startgeld fragt der Start; Training ist gratis und wird nicht eingetragen")
+    void trainingGratisUndUngewertet() throws CommandSyntaxException {
+        baue(WERTE.mitStartgeld(100L, Map.of()));
+        kasse.gutschreiben(anna.kennung(), 500L, Buchungsgrund.BETREIBER_GUTSCHRIFT);
+
+        probe.tippe("rennen start turm", anna);
+
+        assertFalse(leitung.faehrt(anna.kennung()), "erst die Wahl, dann der Start");
+        assertTrue(text(annaLas).getFirst().startsWith("Gauklerturm: Training (gratis"),
+                text(annaLas).toString());
+        assertTrue(text(annaLas).get(1).contains("[Training]")
+                && text(annaLas).get(1).contains("[Wertungslauf - "), text(annaLas).toString());
+        annaLas.clear();
+
+        probe.tippe("rennen training turm", anna);
+
+        assertTrue(leitung.faehrt(anna.kennung()));
+        assertEquals("Trainingslauf - zaehlt nicht fuer Bestenliste und Wochenbesten.",
+                text(annaLas).getFirst());
+        laufe(1_000L, 61_000L);
+        assertFalse(leitung.faehrt(anna.kennung()));
+        assertTrue(buch.bestzeit(anna.kennung(), turm()).isEmpty(), "nicht eingetragen");
+        assertTrue(text(annaLas).contains("  Trainingslauf - nicht gewertet."),
+                text(annaLas).toString());
+        assertEquals(500L, kasse.guthaben(anna.kennung()), "Training kostet nichts");
+
+        annaLas.clear();
+        probe.tippe("rennen nochmal", anna);
+
+        assertTrue(leitung.faehrt(anna.kennung()));
+        assertEquals("Trainingslauf - zaehlt nicht fuer Bestenliste und Wochenbesten.",
+                text(annaLas).getFirst(), "nochmal wiederholt die Art");
+        assertEquals(500L, kasse.guthaben(anna.kennung()));
+    }
+
+    @Test
+    @DisplayName("W2 - ein Wertungslauf zahlt beim Start genau einmal, zaehlt, und stop erstattet nichts")
+    void wertungZahltUndZaehlt() throws CommandSyntaxException {
+        baue(WERTE.mitStartgeld(100L, Map.of()));
+        kasse.gutschreiben(anna.kennung(), 500L, Buchungsgrund.BETREIBER_GUTSCHRIFT);
+
+        probe.tippe("rennen wertung turm", anna);
+
+        assertTrue(leitung.faehrt(anna.kennung()));
+        assertEquals(400L, kasse.guthaben(anna.kennung()));
+        assertEquals(-100L, kasse.summeSeit(anna.kennung(), Instant.EPOCH,
+                Buchungsgrund.RENNEN_WERTUNG));
+        laufe(1_000L, 61_000L);
+        assertTrue(buch.bestzeit(anna.kennung(), turm()).isPresent(), "eingetragen");
+        assertEquals(422L, kasse.guthaben(anna.kennung()),
+                "das Ziel bucht kein Startgeld - nur die 22 des ersten Ziels kommen dazu");
+
+        probe.tippe("rennen nochmal", anna);
+        assertTrue(leitung.faehrt(anna.kennung()));
+        assertEquals(322L, kasse.guthaben(anna.kennung()), "nochmal zahlt bei Wertung erneut");
+
+        probe.tippe("rennen stop", anna);
+        assertFalse(leitung.faehrt(anna.kennung()));
+        assertEquals(322L, kasse.guthaben(anna.kennung()), "keine Erstattung beim Abbruch");
+        assertEquals(0L, kasse.summeSeit(anna.kennung(), Instant.EPOCH,
+                Buchungsgrund.RENNEN_WERTUNG_ERSTATTET));
+    }
+
+    @Test
+    @DisplayName("W2b - beendet der SERVER einen Wertungslauf, geht das Startgeld genau einmal zurueck")
+    void serverEndeErstattetEinmal() throws CommandSyntaxException {
+        baue(WERTE.mitStartgeld(100L, Map.of()));
+        kasse.gutschreiben(anna.kennung(), 500L, Buchungsgrund.BETREIBER_GUTSCHRIFT);
+        probe.tippe("rennen wertung turm", anna);
+        assertEquals(400L, kasse.guthaben(anna.kennung()));
+        annaLas.clear();
+
+        leitung.beende();
+
+        assertFalse(leitung.faehrt(anna.kennung()));
+        assertEquals(500L, kasse.guthaben(anna.kennung()), "Abschalten erstattet");
+        assertEquals(100L, kasse.summeSeit(anna.kennung(), Instant.EPOCH,
+                Buchungsgrund.RENNEN_WERTUNG_ERSTATTET));
+        assertEquals(List.of("Dein Wertungslauf wurde vom Server beendet - das Startgeld von"
+                + " 100 Mark ist zurueck."), text(annaLas));
+
+        leitung.beende();
+        assertEquals(500L, kasse.guthaben(anna.kennung()), "nie zweimal");
+
+        // Training: nichts bezahlt, nichts erstattet, keine Zeile vom Geld.
+        probe.tippe("rennen training turm", anna);
+        annaLas.clear();
+        leitung.beende();
+        assertEquals(500L, kasse.guthaben(anna.kennung()));
+        assertEquals(List.of(), text(annaLas));
+    }
+
+    @Test
+    @DisplayName("W2c - [Nochmal] nennt nach einem Wertungslauf den Betrag, nach Training nicht")
+    void nochmalNenntDenBetrag() throws CommandSyntaxException {
+        baue(WERTE.mitStartgeld(100L, Map.of()));
+        kasse.gutschreiben(anna.kennung(), 500L, Buchungsgrund.BETREIBER_GUTSCHRIFT);
+        probe.tippe("rennen wertung turm", anna);
+        annaLas.clear();
+        laufe(1_000L, 61_000L);
+        assertTrue(text(annaLas).contains("  [Nochmal - 100 Mark] [Zurueck zum Start]"),
+                text(annaLas).toString());
+
+        anna.anOrt(new Location(welt, 152.5, -60, 22.5));
+        probe.tippe("rennen training turm", anna);
+        annaLas.clear();
+        laufe(70_000L, 130_000L);
+        assertTrue(text(annaLas).contains("  [Nochmal] [Zurueck zum Start]"),
+                text(annaLas).toString());
+    }
+
+    @Test
+    @DisplayName("W3 - zu wenig Mark: klare Absage mit Betrag, keine Buchung, kein Lauf")
+    void wertungZuWenig() throws CommandSyntaxException {
+        baue(WERTE.mitStartgeld(100L, Map.of()));
+        kasse.gutschreiben(anna.kennung(), 99L, Buchungsgrund.BETREIBER_GUTSCHRIFT);
+
+        probe.tippe("rennen wertung turm", anna);
+
+        assertFalse(leitung.faehrt(anna.kennung()));
+        assertEquals(99L, kasse.guthaben(anna.kennung()));
+        assertEquals(0L, kasse.summeSeit(anna.kennung(), Instant.EPOCH,
+                Buchungsgrund.RENNEN_WERTUNG));
+        assertTrue(text(annaLas).getFirst().startsWith("Ein Wertungslauf kostet 100"),
+                text(annaLas).toString());
+    }
+
+    @Test
+    @DisplayName("W4 - Startgeld 0: keine Wahl, jeder Lauf zaehlt wie bisher")
+    void ohneStartgeldKeineWahl() throws CommandSyntaxException {
+        probe.tippe("rennen start turm", anna);
+
+        assertTrue(leitung.faehrt(anna.kennung()));
+        laufe(1_000L, 61_000L);
+        assertTrue(buch.bestzeit(anna.kennung(), turm()).isPresent());
     }
 
     @Test

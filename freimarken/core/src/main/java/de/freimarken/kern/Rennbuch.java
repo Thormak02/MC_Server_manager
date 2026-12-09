@@ -186,6 +186,16 @@ public final class Rennbuch {
      * einem Bewegungsereignis, und ein Wurf dort waere ein Fehler mitten im Spiel.
      */
     public Zieleinlauf ziel(UUID spieler, Rennstrecke strecke, long zeitMs) {
+        return ziel(spieler, strecke, zeitMs, null);
+    }
+
+    /**
+     * Wie oben, mit der Tempostufe des eigenen Pferdes [C10] - sie steht an der Zeit.
+     *
+     * @param pferdStufe {@code null} ausser beim Pferderennen
+     */
+    public Zieleinlauf ziel(UUID spieler, Rennstrecke strecke, long zeitMs,
+                            Integer pferdStufe) {
         if (spieler == null || strecke == null || zeitMs < 0L) {
             throw new IllegalArgumentException("Ein Zieleinlauf braucht Spieler, Strecke und"
                     + " eine Zeit ab 0");
@@ -195,7 +205,8 @@ public final class Rennbuch {
         Zieleinlauf einlauf;
         try {
             woche = wocheVon(jetzt);
-            einlauf = zug.fuehreAus(() -> trageEin(spieler, strecke, zeitMs, woche, jetzt));
+            einlauf = zug.fuehreAus(() -> trageEin(spieler, strecke, zeitMs, woche, jetzt,
+                    pferdStufe));
         } catch (RuntimeException fehler) {
             return new Zieleinlauf(Bescheid.GESTOERT, strecke, zeitMs, Optional.empty(),
                     false, 0L, Optional.empty(), 0, 0, List.of(), Optional.of(fehler));
@@ -211,9 +222,9 @@ public final class Rennbuch {
 
     /** Der Inhalt des Zuges - ERST die Zeit und die Marke, dann das Geld. */
     private Zieleinlauf trageEin(UUID spieler, Rennstrecke strecke, long zeitMs,
-                                 LocalDate woche, Instant jetzt) {
+                                 LocalDate woche, Instant jetzt, Integer pferdStufe) {
         Optional<Long> vorher = ablage.merkeZeit(spieler, strecke.schluessel(), woche, zeitMs,
-                jetzt);
+                jetzt, pferdStufe);
         boolean erstes = ablage.merkeErstesZiel(spieler, strecke.schluessel(), jetzt);
         List<String> nichtVergeben = new ArrayList<>();
         long mark = 0L;
@@ -312,6 +323,63 @@ public final class Rennbuch {
         boolean neu = kosmetik.erwirb(new Kosmetikstueck(spieler, ware.art(),
                 ware.schluessel(), spieler, 0L, jetzt));
         return neu ? Optional.of(ware.schluessel()) : Optional.empty();
+    }
+
+    /** Wie das Startgeld eines Wertungslaufs ausging [07.12.2026, B4]. */
+    public enum Zahlung {
+
+        /** Abgebucht - der Lauf zaehlt. */
+        BEZAHLT,
+
+        /** Das Startgeld ist 0 - nichts gebucht, der Lauf zaehlt trotzdem. */
+        GRATIS,
+
+        /** Das Guthaben reicht nicht - nichts gebucht. */
+        ZU_WENIG,
+
+        /** Die Kasse hat geworfen - nichts gebucht oder ungewiss; der Lauf beginnt nicht. */
+        GESTOERT
+    }
+
+    /** Was ein Wertungslauf auf dieser Strecke kostet - 0 heisst gratis. */
+    public long startgeld(Rennstrecke strecke) {
+        return werte.startgeldFuer(strecke);
+    }
+
+    /**
+     * Bucht das Startgeld eines Wertungslaufs ab - die EINE Stelle dafuer. Gerufen erst,
+     * wenn alle Pruefungen des Starts bestanden sind; scheitert danach ein technischer
+     * Schritt, gibt {@link #erstatteStartgeld} es zurueck.
+     */
+    public Zahlung zahleStartgeld(UUID spieler, Rennstrecke strecke) {
+        long betrag = startgeld(strecke);
+        if (betrag <= 0L) {
+            return Zahlung.GRATIS;
+        }
+        try {
+            return kasse.abbuchen(spieler, betrag, Buchungsgrund.RENNEN_WERTUNG)
+                    ? Zahlung.BEZAHLT : Zahlung.ZU_WENIG;
+        } catch (RuntimeException fehler) {
+            return Zahlung.GESTOERT;
+        }
+    }
+
+    /**
+     * Das Startgeld zurueck, weil der Lauf technisch nicht beginnen konnte. Nie bei einem
+     * Abbruch durch den Fahrer, einen Absturz oder das Zeitlimit.
+     *
+     * @return ob die Gutschrift durchging
+     */
+    public boolean erstatteStartgeld(UUID spieler, long betrag) {
+        if (betrag <= 0L) {
+            return true;
+        }
+        try {
+            kasse.gutschreiben(spieler, betrag, Buchungsgrund.RENNEN_WERTUNG_ERSTATTET);
+            return true;
+        } catch (RuntimeException fehler) {
+            return false;
+        }
     }
 
     /** Die Bestzeit eines Spielers - wirft, wenn die Ablage wirft. */

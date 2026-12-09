@@ -1,0 +1,59 @@
+---
+titel: Dein Pferd und der Stall
+kategorie: Unterwegs
+reihenfolge: 310
+kurz: Ein eigenes Pferd beim Stallmeister kaufen, aufwerten, rüsten, rufen und zum Tierarzt bringen.
+---
+Beim **Stallmeister Ulrich** im Gestüt an der Koppel kaufst du dein eigenes Pferd. Rechtsklick auf ihn öffnet das Menü; dort erledigst du fast alles. Jeder Spieler hat **ein** Pferd.
+
+> Alle Preise in dieser Seite sind Mark und **Vorgaben**: Das Team kann sie ändern. Das Menü nennt dir den Preis, bevor du etwas bezahlst. Steht eine Steuerschuld offen, geht im Stall nichts, siehe [Grundsteuer](/wiki/grundsteuer).
+
+## Pferd kaufen
+
+- Ein Pferd kostet **10.000 Mark** (Vorgabe).
+- **Fell** und **Abzeichen** suchst du dir selbst aus. Eine Vorschau zeigt dein neues Pferd, bevor du bezahlst.
+- Alle Werte beginnen bei **Stufe 0**.
+- Beim Stallmeister musst du in der Nähe stehen (höchstens 6 Blöcke, Vorgabe).
+
+## Aufwerten
+
+**Tempo**, **Sprung** und **Leben** lassen sich einzeln von Stufe 0 bis **Stufe 5** verbessern. Die Stufen gehen nur der Reihe nach, und jede kostet das Doppelte der vorigen.
+
+| Stufe | Tempo | Sprung | Leben |
+|---|---|---|---|
+| 1 | 4.000 | 3.000 | 2.000 |
+| 2 | 8.000 | 6.000 | 4.000 |
+| 3 | 16.000 | 12.000 | 8.000 |
+| 4 | 32.000 | 24.000 | 16.000 |
+| 5 | 64.000 | 48.000 | 32.000 |
+
+Ein Pferd auf Stufe 5 ist so gut wie ein starkes Wildpferd, aber nie besser.
+
+## Rüstung und Name
+
+- **Rüstung:** Eine Pferderüstung kostet nur Mark und ersetzt die alte: Leder 2.000, Eisen 6.000, Gold 10.000, Diamant 25.000.
+- **Name:** Den ersten Namen gibt es gratis, jeder neue kostet 2.500 Mark. Erlaubt sind Kleinbuchstaben a bis z, Ziffern und der Bindestrich.
+- **Schmuck** für dein Pferd gibt es im Münzhaus, siehe [Geld](/wiki/geld).
+
+## Pferd rufen
+
+Dein Pferd wartet im Stall, bis du es rufst. Am einfachsten geht das im Gestüt: Öffne das Menü des Stallmeisters und klick auf **Pferd rufen** (den Knopf gibt es nur, wenn du ein Pferd hast). Das Menü schließt sich, und dein Pferd kommt zu dir, genau wie mit dem Befehl. Die Antwort steht im Chat.
+
+| Befehl | Wirkung |
+|---|---|
+| `/pferd` | zeigt, was du tun kannst, und was das Rufen kostet |
+| `/pferd rufen` | dein Pferd kommt zu dir (Vorgabe: 50 Mark), dasselbe wie der Knopf |
+| `/pferd heim` | schickt es zurück in den Stall |
+
+- Knopf und Befehl haben dieselben Regeln: Bezahlt wird erst, wenn das Pferd erschienen ist und du aufsitzt.
+- Nach jedem Ruf und nach dem Tod deines Pferdes muss es sich ausruhen (Vorgabe: 120 Sekunden), bevor du es wieder rufen kannst.
+- Rufen geht nur in bestimmten Welten: in Altfurt, auf den Grundstücken und in den Freistädten sowie in Kornmark, Vogtei und Stollenberg.
+- **Nicht** rufen kannst du im Wasser, aus einem Fahrzeug, während eines Rennens, ohne freien Platz um dich und bei einem verletzten Pferd (der Knopf sagt dir dann, dass es zum Tierarzt muss).
+
+## Verletzt und der Tierarzt
+
+Stirbt dein gerufenes Pferd, kehrt es **verletzt** in den Stall zurück. Es lässt sich dann nicht mehr rufen, bis der **Tierarzt** im Gestüt es behandelt hat. Die Behandlung kostet 1.000 Mark plus 400 Mark für jede Stufe, die dein Pferd insgesamt hat. Ein Pferd auf Stufe 3 in allen drei Werten kostet also 4.600 Mark.
+
+## Mit dem eigenen Pferd im Rennen
+
+Beim Pferderennen reitest du ein geliehenes Pferd, aber mit **Fell und Abzeichen deines eigenen** und einem kleinen Tempo-Bonus. Mehr dazu unter [Spiele und Wettbewerbe](/wiki/spiele).

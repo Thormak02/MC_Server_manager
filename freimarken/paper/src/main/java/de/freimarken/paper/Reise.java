@@ -1,9 +1,15 @@
 package de.freimarken.paper;
 
 import de.freimarken.kern.Quader;
+import de.freimarken.kern.Reisekasse;
+import de.freimarken.kern.Reisekostenwerte;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
@@ -79,13 +85,58 @@ final class Reise {
      */
     private final Zutritt zutritt;
 
+    /**
+     * Wer reist, ohne je etwas zu zahlen - fuer Betreiber und ihre Werkzeuge.
+     *
+     * <p>Angemeldet mit {@code default: op}. Darum sieht ein Spieltest mit Operatorrechten
+     * KEINE Reisekosten - zum Pruefen ohne Op spielen.
+     */
+    static final String RECHT_REISEKOSTEN_FREI = "freimarken.reisekosten.frei";
+
+    /** Das Geld der Komfortreisen - {@code null} heisst: jede Reise ist frei. */
+    private final Reisekasse reisekasse;
+
+    /** Was gerade gilt - beim Gebrauch gefragt, damit ein Neuladen wirkt. */
+    private final Supplier<Reisekostenwerte> reisekosten;
+
+    /** {@code reisen.ankunftswelt}: Der Warp dorthin ist immer frei. */
+    private final String ankunftswelt;
+
+    /** Eine Reise ohne Kasse: Jeder Weg ist frei. Fuer Proben, die nur Absagen pruefen. */
     Reise(Logger protokoll, Rueckweg rueckweg, Aufwaermzeit aufwaermzeit,
           Sprache sprache, Zutritt zutritt) {
+        this(protokoll, rueckweg, aufwaermzeit, sprache, zutritt, null,
+                () -> Reisekostenwerte.FREI, "");
+    }
+
+    Reise(Logger protokoll, Rueckweg rueckweg, Aufwaermzeit aufwaermzeit,
+          Sprache sprache, Zutritt zutritt, Reisekasse reisekasse,
+          Supplier<Reisekostenwerte> reisekosten, String ankunftswelt) {
         this.sprache = sprache;
         this.protokoll = protokoll;
         this.rueckweg = rueckweg;
         this.aufwaermzeit = aufwaermzeit;
         this.zutritt = zutritt;
+        this.reisekasse = reisekasse;
+        this.reisekosten = reisekosten;
+        this.ankunftswelt = ankunftswelt == null ? "" : ankunftswelt;
+    }
+
+    /**
+     * Wer fuer eine Reise zahlt und ueber welchen Weg [06.12.2026, B3].
+     *
+     * <p>Bei {@code /tpahere} sind es ZWEI - der Einladende und der Geholte. Die leere
+     * Liste ({@link #FREI}) ist jede Reise, die nichts kostet: Tore, Portale, Meldungen,
+     * Parzelle und die erste Fahrt auf eine eben genommene Wolkeninsel (/wolke heim kostet).
+     */
+    record Zahler(Player wer, Reisekostenwerte.Weg weg) {
+    }
+
+    /** Niemand zahlt. */
+    static final List<Zahler> FREI = List.of();
+
+    /** Ein Zahler mit seinem fertigen Preis - der Preis ist dann schon gerechnet. */
+    record Anteil(Player wer, long betrag) {
     }
 
     /**
@@ -115,6 +166,12 @@ final class Reise {
 
     /** Wie {@link #fuehre(Player, World, String)}, mit einem eigenen Aufwaermbereich. */
     void fuehre(Player spieler, World ziel, String name, Quader bleibeIn) {
+        fuehre(spieler, ziel, name, bleibeIn, FREI);
+    }
+
+    /** Wie {@link #fuehre(Player, World, String, Quader)} - und diese Zahler zahlen. */
+    void fuehre(Player spieler, World ziel, String name, Quader bleibeIn,
+                List<Zahler> zahler) {
         if (ziel.equals(spieler.getWorld())) {
             sendeSchonDa(sprache, spieler, name);
             return;
@@ -129,7 +186,7 @@ final class Reise {
                     + " /setworldspawn in " + ziel.key().asString() + " setzen.");
             return;
         }
-        fuehre(spieler, ankunft.get(), name, bleibeIn);
+        fuehre(spieler, ankunft.get(), name, bleibeIn, zahler);
     }
 
     /** Wie {@link #fuehre(Player, Location, String, Quader)}, mit dem eigenen Block. */
@@ -148,6 +205,16 @@ final class Reise {
      * @param name wie das Ziel in einer Meldung heisst, etwa „Kornmark" oder „Anna"
      */
     void fuehre(Player spieler, Location ziel, String name, Quader bleibeIn) {
+        fuehre(spieler, ziel, name, bleibeIn, FREI);
+    }
+
+    /**
+     * Wie {@link #fuehre(Player, Location, String, Quader)} - und diese Zahler zahlen.
+     *
+     * @param zahler wer zahlt; {@link #FREI} fuer Tore, Portale und alles Kostenlose
+     */
+    void fuehre(Player spieler, Location ziel, String name, Quader bleibeIn,
+                List<Zahler> zahler) {
         // Laeuft schon eine Wartezeit, ist nichts zu tun und nichts zu melden: Der
         // Spieler hat „stehen bleiben" gelesen. Ohne diese Zeile wuerde jeder Schritt im
         // Tor eine zweite Reise anstossen, die dann an der Abklingzeit scheitert - zwei
@@ -182,6 +249,14 @@ final class Reise {
             zutrittZeilen(sprache, absage.get(), name).forEach(spieler::sendMessage);
             return;
         }
+        // DAS GELD NACH DEM ZUTRITT UND VOR pruefe [06.12.2026, B3]: Wer nicht hinein
+        // darf, erfaehrt keinen Preis; und hinter pruefe waere die Absage in keiner Probe
+        // erreichbar (siehe 3. oben). Hier wird nur GEFRAGT - abgebucht wird erst im
+        // Sprung, damit ein abgebrochenes Aufwaermen nichts kostet.
+        List<Anteil> anteile = anteile(zahler, name);
+        if (!gedeckt(anteile, name)) {
+            return;
+        }
         Optional<Hindernis> klage = pruefe(spieler, ziel);
         if (klage.isPresent()) {
             hindernisZeilen(sprache, klage.get()).forEach(spieler::sendMessage);
@@ -195,7 +270,8 @@ final class Reise {
             leineReisstZeilen(sprache).forEach(spieler::sendMessage);
         }
         Quader bereich = bleibeIn != null ? bleibeIn : Aufwaermzeit.seinBlock(spieler);
-        aufwaermzeit.beginne(spieler, name, bereich, () -> springe(spieler, ziel, name));
+        aufwaermzeit.beginne(spieler, name, bereich,
+                () -> springe(spieler, ziel, name, anteile));
     }
 
     /**
@@ -237,25 +313,224 @@ final class Reise {
     }
 
     /** Der Sprung selbst - nach der Wartezeit, und erst nach einer zweiten Pruefung. */
-    private void springe(Player spieler, Location ziel, String name) {
+    private void springe(Player spieler, Location ziel, String name, List<Anteil> anteile) {
         Optional<Hindernis> klage = pruefe(spieler, ziel);
         if (klage.isPresent()) {
             hindernisZeilen(sprache, klage.get()).forEach(spieler::sendMessage);
             return;
         }
+        // Abgebucht erst JETZT, nach der zweiten Pruefung: Was davor scheitert, kostet
+        // nichts. Alle Zahler oder keiner - das haelt Reisekasse.bezahle.
+        if (!bezahle(anteile, name)) {
+            return;
+        }
         // Der Rueckweg, an der einen Stelle, an der jeder Teleport vorbeikommt - und erst
         // hier: Ein abgebrochenes Aufwaermen soll keinen Rueckweg hinterlassen.
         rueckweg.merken(spieler.getUniqueId(), spieler.getLocation());
-        spieler.teleportAsync(ziel, PlayerTeleportEvent.TeleportCause.COMMAND)
-                .thenAccept(geklappt -> {
-                    if (!Boolean.TRUE.equals(geklappt)) {
-                        // Ohne diese Auswertung bliebe der Spieler stehen und haette
-                        // „stehen bleiben" gelesen.
-                        sendeNichtGeklappt(sprache, spieler, name);
-                        protokoll.warning("Teleport von " + spieler.getName() + " nach "
-                                + ziel.getWorld().key().asString() + " abgelehnt.");
-                    }
-                });
+        String weltschluessel = ziel.getWorld().key().asString();
+        werteAus(spieler.teleportAsync(ziel, PlayerTeleportEvent.TeleportCause.COMMAND),
+                spieler, name, weltschluessel, anteile);
+    }
+
+    /**
+     * Wie der Rueckruf des Teleports in den Hauptfaden kommt [F14 Befund 1, 09.12.2026].
+     * Eine Naht nur, damit eine Probe den fremden Faden spielen kann.
+     */
+    interface Faden {
+        /** Laeuft der Aufrufer schon im Hauptfaden? */
+        boolean imHauptfaden();
+
+        /** Reiht den Auftrag in den Hauptfaden ein (naechster Tick). */
+        void reiheEin(Runnable auftrag);
+    }
+
+    /** Der echte Faden: Bukkit fragt und reiht ueber den Planer ein. */
+    static final Faden BUKKIT_FADEN = new Faden() {
+        @Override
+        public boolean imHauptfaden() {
+            return org.bukkit.Bukkit.isPrimaryThread();
+        }
+
+        @Override
+        public void reiheEin(Runnable auftrag) {
+            org.bukkit.Bukkit.getScheduler().runTask(
+                    org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Reise.class), auftrag);
+        }
+    };
+
+    /** Nur Proben setzen ihn um; sonst immer {@link #BUKKIT_FADEN}. */
+    private Faden faden = BUKKIT_FADEN;
+
+    /** Fuer Proben: einen anderen Faden einsetzen. */
+    void mitFaden(Faden anderer) {
+        this.faden = anderer;
+    }
+
+    /**
+     * Haengt die Auswertung an den Teleport - auch an einen, der mit einer AUSNAHME endet
+     * [Gutachten W1, 07.12.2026].
+     *
+     * <p>{@code whenComplete} und nicht {@code thenAccept}: Jenes liefe bei einem Wurf
+     * (Chunk nicht ladbar, Welt beim Wechsel entladen) gar nicht - der Spieler haette
+     * bezahlt, bliebe stehen und laese nichts, und kein Protokoll zeigte es. Ein Wurf
+     * zaehlt darum wie eine Ablehnung: Absage und Erstattung. Paketsichtbar, weil
+     * {@link #springe} hinter {@link #pruefe} liegt.
+     *
+     * <p>Der Rueckruf kann auf einem fremden Faden kommen; die Erstattung schreibt in die
+     * Datenbank und sendet Zeilen. Darum laeuft die Auswertung nur im Hauptfaden - sonst
+     * wird sie dorthin eingereiht [F14 Befund 1].
+     */
+    void werteAus(CompletableFuture<Boolean> sprung, Player spieler, String name,
+                  String weltschluessel, List<Anteil> anteile) {
+        sprung.whenComplete((geklappt, fehler) -> {
+            if (fehler != null) {
+                protokoll.log(Level.WARNING, "Teleport von " + spieler.getName() + " nach "
+                        + weltschluessel + " warf " + fehler.getClass().getSimpleName(),
+                        fehler);
+            }
+            Boolean ergebnis = fehler == null ? geklappt : Boolean.FALSE;
+            Runnable auswertung = () -> nachDemSprung(ergebnis, spieler, name,
+                    weltschluessel, anteile);
+            if (faden.imHauptfaden()) {
+                auswertung.run();
+                return;
+            }
+            try {
+                faden.reiheEin(auswertung);
+            } catch (RuntimeException | LinkageError wurf) {
+                // Plugin schon abgeschaltet: Die Posten ins Protokoll, von Hand ausgleichen.
+                protokoll.log(Level.SEVERE, "Teleport-Auswertung nicht eingereiht ("
+                        + wurf.getClass().getSimpleName() + "), Reisekosten NICHT erstattet: "
+                        + posten(anteile), wurf);
+            }
+        });
+    }
+
+    /**
+     * Was nach dem Teleport kommt - gelungen: die Quittung; abgelehnt: Absage und
+     * ERSTATTUNG.
+     *
+     * <p>Herausgezogen und paketsichtbar, weil {@link #springe} hinter {@link #pruefe}
+     * liegt und keine Probe dorthin kommt. Hier kann eine Probe beide Ausgaenge mit
+     * Stellvertretern aufrufen.
+     */
+    void nachDemSprung(Boolean geklappt, Player spieler, String name, String weltschluessel,
+                       List<Anteil> anteile) {
+        if (!Boolean.TRUE.equals(geklappt)) {
+            // Ohne diese Auswertung bliebe der Spieler stehen und haette "stehen
+            // bleiben" gelesen.
+            sendeNichtGeklappt(sprache, spieler, name);
+            protokoll.warning("Teleport von " + spieler.getName() + " nach "
+                    + weltschluessel + " abgelehnt.");
+            if (!anteile.isEmpty() && reisekasse != null) {
+                try {
+                    reisekasse.erstatte(posten(anteile));
+                } catch (de.freimarken.kern.Zug.Ungewiss ungewiss) {
+                    protokoll.log(Level.SEVERE, "Reisekosten VIELLEICHT erstattet - vor einem"
+                            + " Ausgleich die Buchungen pruefen: " + posten(anteile), ungewiss);
+                    return;
+                } catch (RuntimeException | LinkageError fehler) {
+                    // Im Rueckruf schluckte das Future den Wurf still - das Geld waere
+                    // weg, und keine Zeile zeigte es. Die Posten in die Zeile: Von Hand
+                    // gleicht der Betreiber danach aus.
+                    protokoll.log(Level.SEVERE, "Reisekosten NICHT erstattet ("
+                            + fehler.getClass().getSimpleName() + "): " + posten(anteile),
+                            fehler);
+                    return;
+                }
+                for (Anteil anteil : anteile) {
+                    erstattetZeilen(sprache, anteil.betrag())
+                            .forEach(anteil.wer()::sendMessage);
+                }
+            }
+            return;
+        }
+        for (Anteil anteil : anteile) {
+            bezahltZeilen(sprache, anteil.betrag()).forEach(anteil.wer()::sendMessage);
+        }
+    }
+
+    /**
+     * Was jeder Zahler fuer diese Reise zahlt - die EINE Stelle, an der das Recht
+     * {@link #RECHT_REISEKOSTEN_FREI} gefragt wird. Posten von 0 Mark fallen heraus, damit
+     * keine Nullzeile ins Buch kommt.
+     *
+     * @param zielwelt der Name des Ziels; zaehlt nur bei {@code /warp <welt>}
+     */
+    List<Anteil> anteile(List<Zahler> zahler, String zielwelt) {
+        List<Anteil> anteile = new ArrayList<>();
+        if (reisekasse == null || zahler == null) {
+            return anteile;
+        }
+        Reisekostenwerte werte = reisekosten.get();
+        for (Zahler einer : zahler) {
+            if (einer.wer().hasPermission(RECHT_REISEKOSTEN_FREI)) {
+                continue;
+            }
+            long preis = werte.preis(einer.weg(), zielwelt, ankunftswelt);
+            if (preis > 0L) {
+                anteile.add(new Anteil(einer.wer(), preis));
+            }
+        }
+        return List.copyOf(anteile);
+    }
+
+    private static List<Reisekasse.Posten> posten(List<Anteil> anteile) {
+        return anteile.stream()
+                .map(a -> new Reisekasse.Posten(a.wer().getUniqueId(), a.betrag()))
+                .toList();
+    }
+
+    /** Haben alle genug? Sonst die Absage an ALLE Zahler - und nichts ist gebucht. */
+    private boolean gedeckt(List<Anteil> anteile, String name) {
+        if (anteile.isEmpty()) {
+            return true;
+        }
+        Optional<Reisekasse.Posten> fehlt = reisekasse.fehlt(posten(anteile));
+        if (fehlt.isEmpty()) {
+            return true;
+        }
+        meldeZuWenig(anteile, fehlt.get(), name);
+        return false;
+    }
+
+    /** Bucht ab - alle oder keiner. Bei {@code false} ist die Absage schon gesendet. */
+    private boolean bezahle(List<Anteil> anteile, String name) {
+        if (anteile.isEmpty()) {
+            return true;
+        }
+        List<Reisekasse.Posten> posten = posten(anteile);
+        try {
+            if (reisekasse.bezahle(posten)) {
+                return true;
+            }
+        } catch (de.freimarken.kern.Zug.Ungewiss ungewiss) {
+            // Vielleicht gebucht [08.12.2026]: kein Teleport, keine Erstattung, eigener
+            // Satz - der Spieler sieht im Verlauf nach. Nie "nicht geklappt".
+            protokoll.log(Level.SEVERE, "Reisekosten UNGEWISS (vielleicht gebucht): "
+                    + posten, ungewiss);
+            for (Anteil anteil : anteile) {
+                sprache.bau(MarkSatz.UNGEWISS, 1L, Einsatz.keine())
+                        .forEach(anteil.wer()::sendMessage);
+            }
+            return false;
+        } catch (RuntimeException fehler) {
+            protokoll.log(Level.SEVERE, "Reisekosten nicht buchbar: " + posten, fehler);
+            for (Anteil anteil : anteile) {
+                sendeNichtGeklappt(sprache, anteil.wer(), name);
+            }
+            return false;
+        }
+        // In den drei Sekunden hat einer sein Geld ausgegeben.
+        reisekasse.fehlt(posten).ifPresent(einer -> meldeZuWenig(anteile, einer, name));
+        return false;
+    }
+
+    private void meldeZuWenig(List<Anteil> anteile, Reisekasse.Posten fehlt, String name) {
+        Anteil knapp = anteile.stream()
+                .filter(a -> a.wer().getUniqueId().equals(fehlt.wer()))
+                .findFirst().orElse(anteile.get(0));
+        sendeZuWenig(sprache, anteile, knapp, name);
     }
 
     /**
@@ -393,9 +668,12 @@ final class Reise {
     static List<Component> zutrittZeilen(Sprache sprache,
                                         Zutrittsregel.Absage absage, String ziel) {
         return switch (absage.grund()) {
+            // {welt} ist der Anzeigename der Welt [08.12.2026, Teil 8 M2] - fehlt er in
+            // der Absage, das Reiseziel.
             case NUR_FUER_MITGLIEDER -> sprache.bau(
                     ReiseSatz.ZUTRITT_NUR_FUER_MITGLIEDER, 1L,
-                    Einsatz.von("ziel", ziel));
+                    Einsatz.von("ziel", ziel).mit("welt",
+                            absage.welt().isEmpty() ? ziel : absage.welt()));
             case RANG_ZU_NIEDRIG -> sprache.bau(
                     ReiseSatz.ZUTRITT_RANG_ZU_NIEDRIG, 1L,
                     Einsatz.von("ziel", ziel).mit("rang", absage.rang()));
@@ -405,6 +683,30 @@ final class Reise {
     /** Keine Absage - die Reise laeuft danach weiter. Nur bei Weltwechsel MIT Tier. */
     static List<Component> leineReisstZeilen(Sprache sprache) {
         return sprache.bau(ReiseSatz.LEINE_REISST, 1L, Einsatz.keine());
+    }
+
+    /** {@link ReiseSatz#KOSTEN_ZU_WENIG_GELD} - an den, der nicht zahlen kann. */
+    static List<Component> zuWenigGeldZeilen(Sprache sprache, long preis, String ziel) {
+        return sprache.bau(ReiseSatz.KOSTEN_ZU_WENIG_GELD, 1L,
+                Einsatz.von("preis", sprache.betrag(preis)).mit("ziel", ziel));
+    }
+
+    /** {@link ReiseSatz#KOSTEN_ANDERER_ZAHLT_NICHT} - an jeden anderen Zahler. */
+    static List<Component> andererZahltNichtZeilen(Sprache sprache, String wer) {
+        return sprache.bau(ReiseSatz.KOSTEN_ANDERER_ZAHLT_NICHT, 1L,
+                Einsatz.von("wer", wer));
+    }
+
+    /** {@link ReiseSatz#KOSTEN_BEZAHLT} - die Quittung nach dem Sprung. */
+    static List<Component> bezahltZeilen(Sprache sprache, long preis) {
+        return sprache.bau(ReiseSatz.KOSTEN_BEZAHLT, 1L,
+                Einsatz.von("preis", sprache.betrag(preis)));
+    }
+
+    /** {@link ReiseSatz#KOSTEN_ERSTATTET} - der Teleport scheiterte, das Geld kommt zurueck. */
+    static List<Component> erstattetZeilen(Sprache sprache, long preis) {
+        return sprache.bau(ReiseSatz.KOSTEN_ERSTATTET, 1L,
+                Einsatz.von("preis", sprache.betrag(preis)));
     }
 
     /** Der Server hat den Teleport abgelehnt - gesendet aus dem Rueckruf von teleportAsync. */
@@ -440,5 +742,22 @@ final class Reise {
 
     static void sendeNichtGeklappt(Sprache sprache, Player spieler, String ziel) {
         nichtGeklapptZeilen(sprache, ziel).forEach(spieler::sendMessage);
+    }
+
+    /**
+     * Die Absage "zu wenig Geld" - an ALLE Zahler, und jeder liest seine eigene Zeile:
+     * der Knappe seinen Preis, jeder andere den Namen des Knappen.
+     */
+    static void sendeZuWenig(Sprache sprache, List<Anteil> anteile, Anteil knapp,
+                             String ziel) {
+        for (Anteil anteil : anteile) {
+            if (anteil.equals(knapp)) {
+                zuWenigGeldZeilen(sprache, knapp.betrag(), ziel)
+                        .forEach(anteil.wer()::sendMessage);
+            } else {
+                andererZahltNichtZeilen(sprache, knapp.wer().getName())
+                        .forEach(anteil.wer()::sendMessage);
+            }
+        }
     }
 }

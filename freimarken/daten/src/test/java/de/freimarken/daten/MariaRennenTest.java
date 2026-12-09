@@ -167,7 +167,7 @@ class MariaRennenTest extends RennVertrag {
         kasse.gutschreiben(anna, 500L, Buchungsgrund.BETREIBER_GUTSCHRIFT);
         kasse.gutschreiben(bert, 500L, Buchungsgrund.BETREIBER_GUTSCHRIFT);
         Rennplan plan = new Rennplan(true, "regatta", Set.of(DayOfWeek.SATURDAY),
-                LocalTime.of(18, 0), 30, 100L, 20L, List.of(70, 30), 2, 5, 10);
+                LocalTime.of(18, 0), 30, 100L, 20L, List.of(70, 30), 2, 5, 10, 0);
         Instant anmeldung = Instant.parse("2026-12-05T17:45:00Z");
         Regattabuch buch = new Regattabuch(rennen,
                 Rennverzeichnis.ausStrecken(List.of(regatta())), plan, kasse, zug(),

@@ -1,5 +1,6 @@
 package de.freimarken.paper;
 
+import de.freimarken.kern.Tat;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -13,6 +14,7 @@ import java.util.function.Function;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -186,13 +188,20 @@ final class Stadtfrieden implements Listener {
     private final Set<io.papermc.paper.event.entity.EntityKnockbackEvent.Cause> rueckstoss;
     private final boolean wegwerfenGesperrt;
     private final Sprache sprache;
+    /** Die Ortsregel-Kette [B3] - was sie ERLAUBT, sperrt der Frieden nicht. */
+    private final Schutzwache.Ortsregel ortsregel;
     private final Map<UUID, Long> letzteMeldung = new HashMap<>();
 
     private Stadtfrieden(Set<String> welten, Set<Material> erlaubt,
             Set<EntityDamageEvent.DamageCause> schadenErlaubt, Set<InventoryType> werkbaenke,
             Set<CreatureSpawnEvent.SpawnReason> wesenGesperrt,
             Set<io.papermc.paper.event.entity.EntityKnockbackEvent.Cause> rueckstoss,
-            boolean wegwerfenGesperrt, Sprache sprache) {
+            boolean wegwerfenGesperrt, Sprache sprache, Schutzwache.Ortsregel ortsregel) {
+        if (ortsregel == null) {
+            throw new IllegalArgumentException("Ohne Ortsregel-Kette waere der Mieter im"
+                    + " eigenen Haus gesperrt - KEINE_ORTSREGEL ist die leere Kette");
+        }
+        this.ortsregel = ortsregel;
         this.welten = Set.copyOf(welten);
         this.erlaubt = erlaubt;
         this.schadenErlaubt = schadenErlaubt;
@@ -211,7 +220,8 @@ final class Stadtfrieden implements Listener {
      * @param welt kurzer Weltname zur geladenen Welt oder {@code null}
      */
     static Stadtfrieden baue(Werte werte, Function<String, String> schluessel,
-            Function<String, World> welt, Sprache sprache, Logger protokoll) {
+            Function<String, World> welt, Sprache sprache, Logger protokoll,
+            Schutzwache.Ortsregel ortsregel) {
         List<String> unbekannt = new ArrayList<>();
         Set<Material> erlaubt = EnumSet.noneOf(Material.class);
         for (String name : werte.erlaubt()) {
@@ -237,7 +247,7 @@ final class Stadtfrieden implements Listener {
                 namen(CreatureSpawnEvent.SpawnReason.class, werte.wesenGesperrt(), unbekannt),
                 namen(io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.class,
                         werte.rueckstoss(), unbekannt),
-                werte.wegwerfenGesperrt(), sprache);
+                werte.wegwerfenGesperrt(), sprache, ortsregel);
         if (!unbekannt.isEmpty()) {
             protokoll.warning("[Stadtfrieden] Unbekannte Namen in frieden, sie wirken nicht: "
                     + unbekannt);
@@ -307,6 +317,22 @@ final class Stadtfrieden implements Listener {
     /** Ob dieser Spieler hier gesperrt ist - Ort und Person in einer Frage. */
     private boolean gesperrt(Player spieler, World welt) {
         return imFrieden(welt) && !darfAnfassen(spieler);
+    }
+
+    /**
+     * Wie {@link #gesperrt(Player, World)}, aber an einem ORT mit einer {@link Tat}: Was
+     * die Ortsregel-Kette dort ERLAUBT (der Mieter in seinem Haus, im Stand), sperrt der
+     * Frieden nicht [B3]. Die Kette erst nach den billigen Fragen.
+     */
+    private boolean gesperrt(Player spieler, Location ort, Tat tat) {
+        return gesperrt(spieler, ort.getWorld()) && !kettenErlaubnis(ortsregel, spieler, tat,
+                ort);
+    }
+
+    /** Ob die Kette hier ausdruecklich ERLAUBT - die reine Frage, ohne Server pruefbar. */
+    static boolean kettenErlaubnis(Schutzwache.Ortsregel kette, Player spieler, Tat tat,
+            Location ort) {
+        return kette.pruefe(spieler, tat, ort) == Schutzwache.Ortsregel.Urteil.ERLAUBT;
     }
 
     private void melde(Player spieler) {
@@ -402,7 +428,8 @@ final class Stadtfrieden implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void beimFahrzeugSchaden(VehicleDamageEvent ereignis) {
         Player taeter = urheber(ereignis.getAttacker());
-        if (taeter != null && gesperrt(taeter, ereignis.getVehicle().getWorld())) {
+        if (taeter != null && gesperrt(taeter, ereignis.getVehicle().getLocation(),
+                Tat.BAUEN)) {
             ereignis.setCancelled(true);
         }
     }
@@ -410,7 +437,8 @@ final class Stadtfrieden implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void beimBildAbnehmen(HangingBreakByEntityEvent ereignis) {
         Player taeter = urheber(ereignis.getRemover());
-        if (taeter != null && gesperrt(taeter, ereignis.getEntity().getWorld())) {
+        if (taeter != null && gesperrt(taeter, ereignis.getEntity().getLocation(),
+                Tat.BAUEN)) {
             ereignis.setCancelled(true);
         }
     }
@@ -431,6 +459,13 @@ final class Stadtfrieden implements Listener {
         Block block = ereignis.getClickedBlock();
         if (block == null || ereignis.useInteractedBlock() == Event.Result.DENY
                 || !gesperrt(ereignis.getPlayer(), block.getWorld())) {
+            return;
+        }
+        // Ohne benannte Tat (Werkbank, Gegenstand in der Hand) fragt der Frieden nach
+        // BAUEN - die sichere Richtung: Eine Besichtigung oeffnet keine Werkstatt.
+        Tat tat = Schutzwache.tatAn(block);
+        if (kettenErlaubnis(ortsregel, ereignis.getPlayer(), tat == null ? Tat.BAUEN : tat,
+                block.getLocation())) {
             return;
         }
         if (blockDurch(erlaubt.contains(block.getType()),
@@ -456,7 +491,7 @@ final class Stadtfrieden implements Listener {
         if (ereignis.getPlayer() instanceof Player spieler
                 && ereignis.getInventory().getLocation() != null
                 && werkbaenke.contains(ereignis.getInventory().getType())
-                && gesperrt(spieler, spieler.getWorld())) {
+                && gesperrt(spieler, ereignis.getInventory().getLocation(), Tat.BAUEN)) {
             ereignis.setCancelled(true);
             melde(spieler);
         }
@@ -465,7 +500,8 @@ final class Stadtfrieden implements Listener {
     /** Wesen anklicken - auch Spieler, Tiere, Rahmen. Faengt PlayerInteractAtEntityEvent. */
     @EventHandler(ignoreCancelled = true)
     public void beimWesenKlick(PlayerInteractEntityEvent ereignis) {
-        if (gesperrt(ereignis.getPlayer(), ereignis.getRightClicked().getWorld())) {
+        if (gesperrt(ereignis.getPlayer(), ereignis.getRightClicked().getLocation(),
+                Tat.BAUEN)) {
             ereignis.setCancelled(true);
             if (ereignis.getHand() == EquipmentSlot.HAND) {
                 melde(ereignis.getPlayer());
@@ -476,7 +512,8 @@ final class Stadtfrieden implements Listener {
     /** Eigene Handlerliste - darum ein eigener Zugang. */
     @EventHandler(ignoreCancelled = true)
     public void beimStaender(PlayerArmorStandManipulateEvent ereignis) {
-        if (gesperrt(ereignis.getPlayer(), ereignis.getRightClicked().getWorld())) {
+        if (gesperrt(ereignis.getPlayer(), ereignis.getRightClicked().getLocation(),
+                Tat.BAUEN)) {
             ereignis.setCancelled(true);
             melde(ereignis.getPlayer());
         }
@@ -516,7 +553,8 @@ final class Stadtfrieden implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void beimPlatzieren(EntityPlaceEvent ereignis) {
         Player spieler = ereignis.getPlayer();
-        if (spieler != null && gesperrt(spieler, ereignis.getEntity().getWorld())) {
+        if (spieler != null && gesperrt(spieler, ereignis.getEntity().getLocation(),
+                Tat.BAUEN)) {
             ereignis.setCancelled(true);
             melde(spieler);
         }

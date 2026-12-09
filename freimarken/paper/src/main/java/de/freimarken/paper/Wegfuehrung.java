@@ -216,7 +216,12 @@ final class Wegfuehrung implements Listener {
         lauf.anfang = Math.max(lauf.anfang, spur.restweg());
         float anteil = lauf.anfang <= 0 ? 1f
                 : 1f - (float) spur.restweg() / lauf.anfang;
-        hand.balken(wer, balkentext(lauf.ziel, spur.restweg()), anteil);
+        Component titel = balkentext(lauf.ziel, spur.restweg());
+        if (farbe == null) {
+            hand.balken(wer, titel, anteil);
+        } else {
+            hand.farbbalken(wer, titel, anteil, farbe);
+        }
     }
 
     /** Die Zeile der Anzeige - "Weg - Kornmark - noch 85 m". */

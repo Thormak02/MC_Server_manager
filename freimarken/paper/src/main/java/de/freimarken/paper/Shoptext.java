@@ -289,6 +289,13 @@ final class Shoptext {
         if (ausgang.bescheid() == Shophandel.Bescheid.KEIN_SHOP) {
             return List.of();
         }
+        // Steuerschuld [08.12.2026, F3]: der Satz aller Bundkaeufe, als EINE Balkenzeile.
+        if (ausgang.bescheid() == Shophandel.Bescheid.STEUERSCHULD) {
+            return List.of(net.kyori.adventure.text.Component.join(
+                    net.kyori.adventure.text.JoinConfiguration.separator(
+                            net.kyori.adventure.text.Component.space()),
+                    Steuerwache.kaufZeilen(sprache)));
+        }
         // Am eigenen Shop nur beim RECHTSklick ein Hinweis. Der Linksklick des
         // Besitzers ist sein Abbau - eine Meldung daneben waere eine zweite Antwort
         // auf eine Tat, die gerade stattfindet, und der Spieler las beides gleichzeitig.

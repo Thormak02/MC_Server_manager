@@ -1,6 +1,7 @@
 package de.freimarken.paper;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.freimarken.kern.Inselbuch;
@@ -126,6 +127,15 @@ final class WerderBefehle {
                 //
                 // Und es zeigt, WAS HIER LIEGT: Wer nehmen will, braucht als erstes die
                 // Auskunft, ob hier ueberhaupt etwas zu nehmen ist und was es kostet.
+                .then(Commands.literal("name")
+                        .executes(z -> benenne(z, null, false))
+                        .then(Commands.argument("neuer", StringArgumentType.word())
+                                .executes(z -> benenne(z,
+                                        StringArgumentType.getString(z, "neuer"), false))
+                                .then(Commands.literal("bestaetigen")
+                                        .executes(z -> benenne(z,
+                                                StringArgumentType.getString(z, "neuer"),
+                                                true)))))
                 .then(Commands.literal(ARGUMENT_HAFEN)
                         .executes(this::zeigeHier)
                         .then(Commands.literal("nehmen")
@@ -218,6 +228,54 @@ final class WerderBefehle {
 
         sende(spieler, Werdertext.nehmenZeilen(sprache, entscheid, erlaubt, guthaben,
                 rangWerbung.get(), Spielername::von));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Der Ablauf fuers Umbenennen [J7] - ohne ihn sagt /werder name "gestoert". */
+    private Umbenennbefehl umbenennen;
+
+    /** Das Umbenennen hereingeben - einmal beim Start. */
+    WerderBefehle mitUmbenennung(Umbenennbefehl ablauf) {
+        this.umbenennen = ablauf;
+        return this;
+    }
+
+    /**
+     * /werder name NAME [bestaetigen] - die Insel, auf der der Spieler steht, nur der
+     * Besitzer. Ohne Namen (Literal ohne Argument) dieselbe Laengenabsage wie bei einem
+     * leeren Namen, statt Brigadiers englischer Meldung.
+     */
+    private int benenne(CommandContext<CommandSourceStack> zusammenhang, String roh,
+                        boolean bestaetigt) {
+        Player spieler = spielerAus(zusammenhang);
+        if (spieler == null) {
+            return 0;
+        }
+        Location ort = ortInHafenwerder(spieler);
+        if (ort == null) {
+            return Command.SINGLE_SUCCESS;
+        }
+        if (umbenennen == null) {
+            sende(spieler, sprache.bau(WerderSatz.ABSAGE_GESTOERT, 1L, Einsatz.keine()));
+            return Command.SINGLE_SUCCESS;
+        }
+        java.util.Optional<Parzelle> insel;
+        try {
+            insel = buch.inselAn(weltschluessel, ort.getBlockX(), ort.getBlockZ());
+        } catch (RuntimeException fehler) {
+            sende(spieler, sprache.bau(WerderSatz.ABSAGE_GESTOERT, 1L, Einsatz.keine()));
+            return Command.SINGLE_SUCCESS;
+        }
+        if (insel.isEmpty() || !spieler.getUniqueId().equals(insel.get().eigentuemer())) {
+            umbenennen.keinBesitz(spieler);
+            return Command.SINGLE_SUCCESS;
+        }
+        Parzelle meine = insel.get();
+        umbenennen.fuehreAus(spieler, new de.freimarken.kern.Umbenennung.Ziel(
+                        de.freimarken.kern.Umbenennung.Was.INSEL, String.valueOf(meine.id()),
+                        meine.eigentuemer(), meine.name()),
+                roh == null ? "" : roh, bestaetigt, "/" + ARGUMENT + " name", n -> false,
+                (alt, neu) -> buch.umbenennen(meine, alt, neu), null);
         return Command.SINGLE_SUCCESS;
     }
 

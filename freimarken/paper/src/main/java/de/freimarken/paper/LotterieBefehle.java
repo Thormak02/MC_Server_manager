@@ -198,6 +198,7 @@ final class LotterieBefehle {
         return switch (entscheid.bescheid()) {
             case GEZOGEN -> gewinnzeile(entscheid);
             case AUS -> sprache.bau(LotterieSatz.AUS, 1L, Einsatz.keine());
+            case STEUERSCHULD -> Steuerwache.kaufZeilen(sprache);
             // 1L: auch HEUTE_GENUG ist Art.SATZ - siehe standzeile().
             case HEUTE_GENUG -> sprache.bau(LotterieSatz.HEUTE_GENUG, 1L,
                     Einsatz.von("hoechste", werte.hoechsteLoseJeTag()));

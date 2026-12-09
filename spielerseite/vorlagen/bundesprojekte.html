@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% macro spenderliste(p) %}
+  {% if p.spender %}
+  <h3>Die größten Spender</h3>
+  <div class="tabelle"><table class="rangliste">
+    <thead><tr><th class="platz">Platz</th><th>Spieler</th><th class="zahlspalte">Mark</th></tr></thead>
+    <tbody>
+    {% for s in p.spender %}
+      <tr><td class="platz">{{ s.platz }}</td><td>{{ s.name }}</td><td class="zahlspalte">{{ s.summe|zahl }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+{% endmacro %}
+{% block inhalt %}
+<section class="blatt">
+  <h1>Bundesprojekte</h1>
+  <p class="leise">Gemeinsame Vorhaben des Bundes, bezahlt mit Spenden aller Spieler. Spenden geht im Spiel mit <code>/spenden</code> – oder an der Spendenhalle in Altfurt.</p>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif not laufend and not geschichte %}
+  <p>Zurzeit gibt es kein Bundesprojekt.</p>
+  {% endif %}
+</section>
+
+{% if laufend %}
+<section class="blatt">
+  <h2>Laufende Projekte</h2>
+  {% for p in laufend %}
+  <article class="projekt">
+    <h3>{{ p.name }} <span class="leise">– {{ p.zustand_wort }}</span></h3>
+    {% if p.beschreibung %}<p>{{ p.beschreibung }}</p>{% endif %}
+    <div class="kostenbalken">
+      <label for="projekt-{{ p.id }}">{{ p.stand|zahl }} von {{ p.ziel|zahl }} Mark ({{ p.prozent }} %)</label>
+      <meter id="projekt-{{ p.id }}" min="0" max="{{ p.ziel }}" value="{{ p.voll }}">{{ p.prozent }} %</meter>
+    </div>
+    {% if p.stand > p.ziel %}<p class="leise">Spenden sind über das Ziel hinaus willkommen.</p>{% endif %}
+    {% if p.erreicht_am %}<p class="leise">Ziel erreicht am {{ p.erreicht_am|datum }}.</p>{% endif %}
+    {{ spenderliste(p) }}
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if geschichte %}
+<section class="blatt">
+  <h2>Geschichte</h2>
+  {% for p in geschichte %}
+  <article class="projekt">
+    <h3>{{ p.name }} <span class="leise">– {{ p.zustand_wort }}</span></h3>
+    {% if p.beschreibung %}<p>{{ p.beschreibung }}</p>{% endif %}
+    {% if p.erstattet %}
+    <p class="leise">Das Projekt wurde abgebrochen{% if p.beendet_am %} am {{ p.beendet_am|datum }}{% endif %}. Alle Spenden gingen zurück an die Spender.</p>
+    {% else %}
+    <p class="leise">{{ p.stand|zahl }} Mark gespendet, Ziel {{ p.ziel|zahl }} Mark{% if p.beendet_am %}; fertig am {{ p.beendet_am|datum }}{% endif %}.</p>
+    {% endif %}
+    {{ spenderliste(p) }}
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

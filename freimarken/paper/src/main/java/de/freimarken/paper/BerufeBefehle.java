@@ -8,6 +8,8 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.freimarken.kern.Berufsablage;
 import de.freimarken.kern.Berufsregel;
 import de.freimarken.kern.Berufsstand;
+import de.freimarken.kern.Berufsstufenbuch;
+import de.freimarken.kern.Berufsstufenwerte;
 import de.freimarken.kern.Berufsverzeichnis;
 import de.freimarken.kern.Berufswerte;
 import de.freimarken.kern.Buchungsgrund;
@@ -63,8 +65,19 @@ final class BerufeBefehle {
      */
     static final String RECHT_SPEZIALISIERUNG = "freimarken.beruf.spezialisierung";
 
+    /** Wer Berufsstufen sehen und kaufen darf [08.12.2026, E2, J1] - jeder. */
+    static final String RECHT_STUFE = "freimarken.beruf.stufe";
+
+    /** Das Wort des Stufenzweigs: {@code /beruf stufe [kaufen <beruf> [bestaetigen]]}. */
+    static final String STUFE = "stufe";
+    static final String KAUFEN = "kaufen";
+
+    /** Das Wort des Faehigkeitszweigs: {@code /beruf faehigkeit [name]} [J2]. */
+    static final String FAEHIGKEIT = "faehigkeit";
+    private static final String FAEHIGKEIT_ARGUMENT = "name";
+
     /** Das Wort, das die bezahlte Tat freigibt - wie bei {@code /parzelle aufgeben}. */
-    private static final String BESTAETIGEN = "bestaetigen";
+    static final String BESTAETIGEN = "bestaetigen";
 
     /** Der Name des Argumentes - er steht WOERTLICH in den Saetzen der Sprachdatei. */
     private static final String ARGUMENT = "beruf";
@@ -99,10 +112,37 @@ final class BerufeBefehle {
     private final Logger protokoll;
     private final Sprache sprache;
     private final Zug zug;
+    /** Die Berufsstufen [J1] - {@code null} in Proben ohne Stufen: dann sagt der Zweig "aus". */
+    private final Berufsstufenbuch stufen;
+    /** Das gemerkte Angebot je Spieler - verbraucht beim ersten Bestaetigen. */
+    private final java.util.Map<UUID, Berufsstufenbuch.Angebot> angebote =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    /** Die Faehigkeiten [J2] - {@code null} in Proben ohne: dann sagt der Zweig "aus". */
+    private Faehigkeiten faehigkeiten;
+
+    /** Setzt die Faehigkeiten - einmal beim Start, nach der Faehigkeitswache. */
+    void setzeFaehigkeiten(Faehigkeiten f) {
+        this.faehigkeiten = f;
+    }
+
+    /** Was nach einem abgelegten Beruf geschieht (alle Faehigkeiten enden) [J4]. */
+    private java.util.function.Consumer<UUID> nachAblegen = wer -> { };
+
+    /** Setzt den Haken nach dem Ablegen - einmal beim Start. */
+    void setzeNachAblegen(java.util.function.Consumer<UUID> haken) {
+        this.nachAblegen = haken == null ? wer -> { } : haken;
+    }
 
     BerufeBefehle(Berufsablage ablage, Berufsverzeichnis verzeichnis,
                   Wirtschaftsstand wirtschaft, Kasse kasse, Clock uhr, Logger protokoll,
                   Sprache sprache, Zug zug) {
+        this(ablage, verzeichnis, wirtschaft, kasse, uhr, protokoll, sprache, zug, null);
+    }
+
+    BerufeBefehle(Berufsablage ablage, Berufsverzeichnis verzeichnis,
+                  Wirtschaftsstand wirtschaft, Kasse kasse, Clock uhr, Logger protokoll,
+                  Sprache sprache, Zug zug, Berufsstufenbuch stufen) {
+        this.stufen = stufen;
         this.sprache = sprache;
         this.ablage = ablage;
         this.verzeichnis = verzeichnis;
@@ -151,6 +191,53 @@ final class BerufeBefehle {
                                         .executes(zusammenhang -> rufe(zusammenhang,
                                                 auftrag -> verlasse(auftrag,
                                                         getippt(zusammenhang), true))))))
+                // Die Berufsstufen [J1] - Rueckfall zum Meisterbuch. Jedes Literal hat sein
+                // eigenes executes (Lehre literal-verdeckt-sein-argument).
+                .then(Commands.literal(STUFE)
+                        .requires(quelle -> quelle.getSender().hasPermission(RECHT_STUFE))
+                        .executes(zusammenhang -> rufe(zusammenhang, this::zeigeStufen))
+                        .then(Commands.literal(KAUFEN)
+                                .executes(zusammenhang -> rufe(zusammenhang,
+                                        this::zeigeStufen))
+                                .then(berufsargument()
+                                        .executes(zusammenhang -> rufe(zusammenhang,
+                                                auftrag -> kaufeStufe(auftrag,
+                                                        getippt(zusammenhang), false)))
+                                        .then(Commands.literal(BESTAETIGEN)
+                                                .executes(zusammenhang -> rufe(zusammenhang,
+                                                        auftrag -> kaufeStufe(auftrag,
+                                                                getippt(zusammenhang),
+                                                                true)))))))
+                // Die Faehigkeiten [J2] - Rueckfall und Anzeige zur Geste. Derselbe Weg:
+                // Faehigkeiten.aktiviere. Das Literal hat sein eigenes executes.
+                .then(Commands.literal(FAEHIGKEIT)
+                        .requires(quelle -> quelle.getSender().hasPermission(RECHT_STUFE))
+                        .executes(zusammenhang -> faehigkeit(zusammenhang, null))
+                        .then(Commands.argument(FAEHIGKEIT_ARGUMENT, StringArgumentType.word())
+                                .suggests((zusammenhang, bauer) -> {
+                                    if (faehigkeiten != null) {
+                                        String anfang = bauer.getRemainingLowerCase();
+                                        faehigkeiten.faehigkeiten().zuordnung().values()
+                                                .forEach(je -> je.values().forEach(a -> {
+                                                    if (a.schluessel().startsWith(anfang)) {
+                                                        bauer.suggest(a.schluessel());
+                                                    }
+                                                }));
+                                    }
+                                    return bauer.buildFuture();
+                                })
+                                .executes(zusammenhang -> faehigkeit(zusammenhang,
+                                        StringArgumentType.getString(zusammenhang,
+                                                FAEHIGKEIT_ARGUMENT)))
+                                // Die Wahl [J4b, Feldwerkbank: welche Oberflaeche] - das
+                                // Wahlmenue tippt sie; derselbe Weg ueber die Faehigkeiten.
+                                .then(Commands.argument(WAHL_ARGUMENT,
+                                                StringArgumentType.word())
+                                        .executes(zusammenhang -> waehle(zusammenhang,
+                                                StringArgumentType.getString(zusammenhang,
+                                                        FAEHIGKEIT_ARGUMENT),
+                                                StringArgumentType.getString(zusammenhang,
+                                                        WAHL_ARGUMENT))))))
                 .build();
     }
 
@@ -220,6 +307,55 @@ final class BerufeBefehle {
         }
         zweig.tue(new Auftrag(spieler.getUniqueId(), quelle.getSender(),
                 quelle.getSender().hasPermission(RECHT_SPEZIALISIERUNG)));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Das Argument der Wahl hinter dem Namen einer Faehigkeit [J4b]. */
+    static final String WAHL_ARGUMENT = "wahl";
+
+    /** {@code /beruf faehigkeit <name> <wahl>} [J4b]: die Wahl einer Faehigkeit. */
+    private int waehle(CommandContext<CommandSourceStack> zusammenhang, String name,
+                       String wahl) {
+        CommandSourceStack quelle = zusammenhang.getSource();
+        if (!(quelle.getExecutor() instanceof Player spieler)) {
+            sende(quelle.getSender(), keineKonsoleZeilen(sprache));
+            return Command.SINGLE_SUCCESS;
+        }
+        java.util.Optional<de.freimarken.kern.Faehigkeitsart> art =
+                de.freimarken.kern.Faehigkeitsart.von(name);
+        if (faehigkeiten == null || art.isEmpty()) {
+            sende(quelle.getSender(), sprache.bau(BerufSatz.FAEHIGKEIT_ABSAGE_UNBEKANNT, 1L,
+                    Einsatz.von("eingabe", name)));
+            return Command.SINGLE_SUCCESS;
+        }
+        faehigkeiten.waehle(spieler, art.get(), wahl);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** {@code /beruf faehigkeit [name]} [J2]: ohne Namen die Uebersicht, sonst aktivieren. */
+    private int faehigkeit(CommandContext<CommandSourceStack> zusammenhang, String name) {
+        CommandSourceStack quelle = zusammenhang.getSource();
+        if (!(quelle.getExecutor() instanceof Player spieler)) {
+            sende(quelle.getSender(), keineKonsoleZeilen(sprache));
+            return Command.SINGLE_SUCCESS;
+        }
+        if (faehigkeiten == null) {
+            sende(quelle.getSender(), sprache.bau(BerufSatz.FAEHIGKEIT_KEINE, 1L,
+                    Einsatz.keine()));
+            return Command.SINGLE_SUCCESS;
+        }
+        if (name == null) {
+            sende(quelle.getSender(), faehigkeiten.uebersicht(spieler));
+            return Command.SINGLE_SUCCESS;
+        }
+        java.util.Optional<de.freimarken.kern.Faehigkeitsart> art =
+                de.freimarken.kern.Faehigkeitsart.von(name);
+        if (art.isEmpty()) {
+            sende(quelle.getSender(), sprache.bau(BerufSatz.FAEHIGKEIT_ABSAGE_UNBEKANNT, 1L,
+                    Einsatz.von("eingabe", name)));
+            return Command.SINGLE_SUCCESS;
+        }
+        faehigkeiten.aktiviere(spieler, art.get());
         return Command.SINGLE_SUCCESS;
     }
 
@@ -326,7 +462,266 @@ final class BerufeBefehle {
             sende(an, gleichzeitigZeilen(sprache));
             return;
         }
+        // Die Wirkungen gehoerten zum alten Stand - sie enden alle, die Abklingzeit bleibt.
+        nachAblegen.accept(wer);
         sende(an, Beruftext.verlassenZeilen(sprache, urteil.beruf(), urteil.kosten()));
+    }
+
+    /** {@code /beruf stufe}: je gehaltenem Grundberuf Stufe, Zuschlag und die naechste. */
+    private void zeigeStufen(Auftrag auftrag) {
+        Berufsstand stand = gelesen(auftrag.wer(), auftrag.an());
+        if (stand == null) {
+            return;
+        }
+        if (stufen == null) {
+            sende(auftrag.an(), sprache.bau(BerufSatz.STUFE_ABSAGE_AUS, 1L, Einsatz.keine()));
+            return;
+        }
+        java.util.Map<String, Integer> je;
+        try {
+            je = stufen.stufen(auftrag.wer());
+        } catch (RuntimeException fehler) {
+            protokoll.log(Level.SEVERE, "Berufsstufen nicht lesbar fuer " + auftrag.wer(),
+                    fehler);
+            sende(auftrag.an(), nichtLesbarZeilen(sprache));
+            return;
+        }
+        sende(auftrag.an(), stufenZeilen(sprache, verzeichnis, stufen.werte(), stand, je));
+    }
+
+    /** Die Uebersicht der Stufen - rein, ohne Server. */
+    static List<Component> stufenZeilen(Sprache sprache, Berufsverzeichnis verzeichnis,
+                                        Berufsstufenwerte werte, Berufsstand stand,
+                                        java.util.Map<String, Integer> je) {
+        List<Component> zeilen = new java.util.ArrayList<>(
+                sprache.bau(BerufSatz.STUFE_KOPF, 1L, Einsatz.keine()));
+        boolean einer = false;
+        for (String beruf : stand.berufe()) {
+            if (!verzeichnis.istGrundberuf(beruf)) {
+                continue;
+            }
+            einer = true;
+            int stufe = je.getOrDefault(beruf, 0);
+            Berufsstufenwerte.Stufe naechste = werte.stufe(stufe + 1);
+            Einsatz e = Einsatz.von("name", Beruftext.name(sprache, beruf))
+                    .mit("stufe", stufenname(sprache, werte, stufe))
+                    .mit("prozent", werte.lohnProzent(stufe));
+            zeilen.addAll(naechste == null
+                    ? sprache.bau(BerufSatz.STUFE_ZEILE_HOECHSTE, 1L, e)
+                    : sprache.bau(BerufSatz.STUFE_ZEILE, 1L, e
+                            .mit("naechste", stufenwort(sprache, naechste))
+                            .mit("preis", sprache.betrag(naechste.preis()))
+                            .mit("lohn", naechste.lohnProzent())));
+        }
+        if (!einer) {
+            zeilen.addAll(sprache.bau(BerufSatz.STUFE_KEINER, 1L, Einsatz.keine()));
+        }
+        return zeilen;
+    }
+
+    /** Der Name einer erreichten Stufe - "-" fuer keine. */
+    static String stufenname(Berufsstufenwerte werte, int stufe) {
+        if (stufe <= 0 || werte.stufen().isEmpty()) {
+            return "-";
+        }
+        return gross(werte.stufe(Math.min(stufe, werte.hoechste())).name());
+    }
+
+    /**
+     * Der Name einer erreichten Stufe aus der Sprachdatei [J1-Rest] - "-" fuer keine. Fehlt
+     * die Zeile {@code beruf.stufe.name.<n>}, gilt der Name aus der config.yml.
+     */
+    static String stufenname(Sprache sprache, Berufsstufenwerte werte, int stufe) {
+        if (stufe <= 0 || werte.stufen().isEmpty()) {
+            return "-";
+        }
+        return stufenwort(sprache, werte.stufe(Math.min(stufe, werte.hoechste())));
+    }
+
+    /** Das Wort einer Stufe: die Zeile der Sprachdatei, sonst der Config-Name gross. */
+    static String stufenwort(Sprache sprache, Berufsstufenwerte.Stufe s) {
+        if (s.nummer() >= 1 && s.nummer() <= 9) {
+            Stufenname satz = new Stufenname(s.nummer());
+            if (sprache.hat(satz)) {
+                return sprache.wort(satz, Einsatz.keine());
+            }
+        }
+        return gross(s.name());
+    }
+
+    /** Die Faehigkeit einer Stufe - {@code null}, wenn die Sprachdatei keine Zeile hat. */
+    static String faehigkeit(Sprache sprache, String beruf, int nummer) {
+        if (nummer < 1 || nummer > 9) {
+            return null;
+        }
+        Faehigkeitssatz satz = new Faehigkeitssatz(beruf, nummer);
+        return sprache.hat(satz) ? sprache.wort(satz, Einsatz.keine()) : null;
+    }
+
+    /**
+     * Die Lage beim Zunftmeister [08.12.2026, J1-Rest]: je gehaltener Grundberuf die
+     * erreichte Stufe und ALLE Stufen mit Preis, Lohn und Faehigkeit. {@code null}, wenn
+     * es keine Stufen gibt (Proben ohne Buch) - dann sagt die Figur "kommt bald". Wirft
+     * bei stummer Ablage; das Ortsmenue faengt es.
+     */
+    Figurmenue.Meisterlage meisterlage(UUID wer, String figur) {
+        if (stufen == null) {
+            return null;
+        }
+        Berufsstand stand = ablage.lies(wer);
+        java.util.Map<String, Integer> je = stufen.stufen(wer);
+        Berufsstufenwerte werte = stufen.werte();
+        List<Figurmenue.Meisterberuf> berufe = new java.util.ArrayList<>();
+        for (String beruf : stand.berufe()) {
+            if (!verzeichnis.istGrundberuf(beruf)) {
+                continue;
+            }
+            int stufe = je.getOrDefault(beruf, 0);
+            List<Figurmenue.Meisterstufe> alle = new java.util.ArrayList<>();
+            for (Berufsstufenwerte.Stufe s : werte.stufen()) {
+                de.freimarken.kern.Faehigkeitsart art = werte.faehigkeiten().art(beruf,
+                        s.nummer());
+                alle.add(new Figurmenue.Meisterstufe(s.nummer(), stufenwort(sprache, s),
+                        sprache.betrag(s.preis()), s.lohnProzent(),
+                        faehigkeit(sprache, beruf, s.nummer()), art != null && art.gebaut()));
+            }
+            berufe.add(new Figurmenue.Meisterberuf(beruf, Beruftext.name(sprache, beruf),
+                    stufe, stufenname(sprache, werte, stufe), werte.lohnProzent(stufe),
+                    List.copyOf(alle)));
+        }
+        return new Figurmenue.Meisterlage(figur, List.copyOf(berufe));
+    }
+
+    /**
+     * Die Bestaetigungsseite des Meisterbuchs fragt VOR dem Zeichnen [J1-Rest]: Das Angebot
+     * wird hier GEMERKT - Ja tippt dann {@code beruf stufe kaufen <beruf> bestaetigen} und
+     * findet es. Leer heisst: gemerkt; sonst die Absage.
+     */
+    List<Component> frageStufe(UUID wer, String beruf) {
+        if (stufen == null) {
+            return sprache.bau(BerufSatz.STUFE_ABSAGE_AUS, 1L, Einsatz.keine());
+        }
+        Berufsstufenbuch.Angebot a;
+        try {
+            java.util.Set<String> gehalten = new java.util.HashSet<>(ablage.lies(wer).berufe());
+            a = stufen.biete(wer, beruf, gehalten, verzeichnis);
+        } catch (RuntimeException fehler) {
+            protokoll.log(Level.SEVERE, "Berufsstufe nicht lesbar fuer " + wer, fehler);
+            return nichtLesbarZeilen(sprache);
+        }
+        if (a.gut()) {
+            angebote.put(wer, a);
+            return List.of();
+        }
+        return stufenantwort(sprache, a, beruf, false, kasse.guthaben(wer));
+    }
+
+    private static String gross(String name) {
+        return name.isEmpty() ? name : Character.toUpperCase(name.charAt(0)) + name.substring(1);
+    }
+
+    /**
+     * {@code /beruf stufe kaufen <beruf> [bestaetigen]}: erst das Angebot (gemerkt), dann
+     * genau EINE Buchung. Das gemerkte Angebot wird beim Bestaetigen verbraucht - ein
+     * zweites Bestaetigen findet keins und zeigt ein neues Angebot.
+     */
+    private void kaufeStufe(Auftrag auftrag, String getippt, boolean bestaetigt) {
+        UUID wer = auftrag.wer();
+        Audience an = auftrag.an();
+        if (stufen == null) {
+            sende(an, sprache.bau(BerufSatz.STUFE_ABSAGE_AUS, 1L, Einsatz.keine()));
+            return;
+        }
+        // Kaufen nur beim Zunftmeister [J2-Nachzug] - VOR dem Verbrauch des gemerkten
+        // Angebots: Ein Fehlversuch aus der Ferne laesst das Angebot stehen.
+        if (!beimZunftmeister(wer)) {
+            sende(an, sprache.bau(BerufSatz.STUFE_ABSAGE_ORT, 1L, Einsatz.keine()));
+            return;
+        }
+        Berufsstand stand = gelesen(wer, an);
+        if (stand == null) {
+            return;
+        }
+        String beruf = verzeichnis.aufgeloest(getippt).orElse(getippt);
+        java.util.Set<String> gehalten = new java.util.HashSet<>(stand.berufe());
+        Berufsstufenbuch.Angebot a;
+        try {
+            a = bestaetigt
+                    ? stufen.kaufe(wer, beruf, gehalten, verzeichnis, angebote.remove(wer))
+                    : stufen.biete(wer, beruf, gehalten, verzeichnis);
+        } catch (RuntimeException fehler) {
+            protokoll.log(Level.SEVERE, "Berufsstufe nicht kaufbar fuer " + wer, fehler);
+            sende(an, nichtLesbarZeilen(sprache));
+            return;
+        }
+        if (a.gut() && !bestaetigt) {
+            angebote.put(wer, a);
+        }
+        if (a.bescheid() == Berufsstufenbuch.Bescheid.NEUES_ANGEBOT) {
+            // Das neue Angebot ist jetzt das gemerkte - erst ein weiteres Bestaetigen bucht.
+            angebote.put(wer, new Berufsstufenbuch.Angebot(Berufsstufenbuch.Bescheid.GUT,
+                    a.beruf(), a.bisher(), a.naechste(), a.preis()));
+        }
+        sende(an, stufenantwort(sprache, a, getippt, bestaetigt, kasse.guthaben(wer)));
+    }
+
+    /** Die Antwort auf Angebot oder Kauf - EINE Stelle, rein, ohne Server. */
+    static List<Component> stufenantwort(Sprache sprache, Berufsstufenbuch.Angebot a,
+                                         String getippt, boolean gekauft, long guthaben) {
+        String name = Beruftext.name(sprache, a.beruf());
+        return switch (a.bescheid()) {
+            case GUT -> gekauft
+                    ? sprache.bau(BerufSatz.STUFE_GEKAUFT, 1L, Einsatz.von("name", name)
+                            .mit("stufe", stufenwort(sprache, a.naechste()))
+                            .mit("lohn", a.naechste().lohnProzent())
+                            .mit("betrag", sprache.betrag(a.preis())))
+                    : angebotZeilen(sprache, a, name);
+            case NEUES_ANGEBOT -> angebotZeilen(sprache, a, name);
+            case AUS -> sprache.bau(BerufSatz.STUFE_ABSAGE_AUS, 1L, Einsatz.keine());
+            case KEIN_GRUNDBERUF -> sprache.bau(BerufSatz.STUFE_ABSAGE_KEIN_GRUNDBERUF, 1L,
+                    Einsatz.von("eingabe", getippt));
+            case NICHT_GEHALTEN -> sprache.bau(BerufSatz.STUFE_ABSAGE_NICHT_GEHALTEN, 1L,
+                    Einsatz.von("name", name));
+            case HOECHSTE_STUFE -> sprache.bau(BerufSatz.STUFE_ABSAGE_HOECHSTE, 1L,
+                    Einsatz.von("name", name));
+            case STEUERSCHULD -> Steuerwache.kaufZeilen(sprache);
+            case ZU_WENIG_GELD -> sprache.bau(BerufSatz.STUFE_ABSAGE_GELD, 1L,
+                    Einsatz.von("betrag", sprache.betrag(a.preis()))
+                            .mit("guthaben", sprache.betrag(guthaben)));
+            case VERALTET -> gleichzeitigZeilen(sprache);
+            case UNGEWISS -> sprache.bau(BerufSatz.STUFE_ABSAGE_UNGEWISS, 1L, Einsatz.keine());
+        };
+    }
+
+    /** Wo gekauft werden darf; {@code null} = ueberall (Proben ohne Welt). */
+    private volatile java.util.function.Predicate<UUID> kaufort;
+
+    /**
+     * Setzt die Ortsfrage des Stufenkaufs [J2-Nachzug] - einmal beim Start. Die Frage
+     * selbst ist {@link Meisterbuchpult#inReichweite}.
+     */
+    void setzeKaufort(java.util.function.Predicate<UUID> frage) {
+        this.kaufort = frage;
+    }
+
+    /** Ob er in Reichweite des Zunftmeisters (oder des Pults) steht. */
+    boolean beimZunftmeister(UUID wer) {
+        java.util.function.Predicate<UUID> k = kaufort;
+        return k == null || k.test(wer);
+    }
+
+    /** Ob ein Angebot fuer diesen Spieler gemerkt ist - fuer das Meisterbuch. */
+    boolean hatAngebot(UUID wer) {
+        return angebote.containsKey(wer);
+    }
+
+    private static List<Component> angebotZeilen(Sprache sprache, Berufsstufenbuch.Angebot a,
+                                                 String name) {
+        return sprache.bau(BerufSatz.STUFE_ANGEBOT, 1L, Einsatz.von("name", name)
+                .mit("naechste", stufenwort(sprache, a.naechste()))
+                .mit("preis", sprache.betrag(a.preis()))
+                .mit("lohn", a.naechste().lohnProzent())
+                .mit("schluessel", a.beruf()));
     }
 
     /**

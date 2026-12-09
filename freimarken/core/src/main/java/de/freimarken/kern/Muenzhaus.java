@@ -88,6 +88,9 @@ public final class Muenzhaus {
         /** Nicht genug Goldmark. Nichts ist passiert. */
         ZU_WENIG_GOLDMARK,
 
+        /** Steuerschuld sperrt den Kauf beim Bund [08.12.2026, F3]. Nichts ist passiert. */
+        STEUERSCHULD,
+
         /**
          * Im Rucksack ist zu wenig Platz - gefragt VOR der Zahlung.
          *
@@ -213,6 +216,14 @@ public final class Muenzhaus {
     private final Wirtschaftsstand wirtschaft;
     private final Bedingungsmessung messung;
     private final Zug zug;
+
+    /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt, siehe {@link Steuersperre}. */
+    private volatile Steuersperre steuersperre = Steuersperre.NIE;
+
+    /** Die echte Sperre hereingeben - einmal beim Start [08.12.2026, F3]. */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
 
     /**
      * @param gold       die Goldkasse - dieselbe, auf der die Wechselstube steht. Zwei
@@ -390,6 +401,10 @@ public final class Muenzhaus {
             if (fehlenderPlatz > 0) {
                 return new Entscheid(Bescheid.KEIN_PLATZ, gesucht, posten.preis(), stand,
                         List.of(), fehlenderPlatz);
+            }
+            // Schon beim Fragen [08.12.2026, F3] - kaufe geht durch dieselbe Pruefung.
+            if (posten.preis() > 0L && steuersperre.bundkaufGesperrt(spieler)) {
+                return Entscheid.nein(Bescheid.STEUERSCHULD, posten, stand);
             }
             if (stand < posten.preis()) {
                 return Entscheid.nein(Bescheid.ZU_WENIG_GOLDMARK, posten, stand);

@@ -52,23 +52,25 @@ class ShopregelTest {
         Shopregel.Handel kleinst = Shopregel.rechne(1, 1L, 1, 50);
 
         assertEquals(1L, kleinst.preis(), "der Kunde zahlt immer mindestens 1");
-        assertEquals(0L, kleinst.gebuehr(), "50 Prozent von 1 Mark sind abgerundet 0");
-        assertEquals(1L, kleinst.erloes(), "und der Verkaeufer bekommt seine 1 Mark");
+        // Seit 08.12.2026 aufgerundet [E2, Nutzer]: hingenommen, dass der Verkaeufer 0 bekommt.
+        assertEquals(1L, kleinst.gebuehr(), "50 Prozent von 1 Mark sind aufgerundet 1");
+        assertEquals(0L, kleinst.erloes(), "der Verkaeufer bekommt dann 0");
     }
 
     @Test
-    @DisplayName("Die Gebuehr wird ABGERUNDET - zugunsten des Verkaeufers")
-    void gebuehrWirdAbgerundet() {
-        // Die sichere Richtung: Bei 5 Prozent von 99 Mark sind es 4 und nicht 5. Die
-        // andere Rundung koennte bei kleinen Betraegen den ganzen Erloes verschlucken -
-        // 5 Prozent von 1 Mark aufgerundet waere 1, und der Verkaeufer bekaeme 0 fuer
-        // seine Ware. Dieselbe Form, in der ChestShops Rundung zum Nulltarif wurde, nur
-        // in der anderen Richtung.
+    @DisplayName("Die Gebuehr wird AUFGERUNDET - bei Prozent ueber 0 mindestens 1 Mark [E2]")
+    void gebuehrWirdAufgerundet() {
+        // Nutzer 08.12.2026: Stueckeln (Einzelklicks zu 19 Mark) war abgerundet frei.
         Shopregel.Handel handel = Shopregel.rechne(1, 99L, 1, 5);
 
         assertEquals(99L, handel.preis());
-        assertEquals(4L, handel.gebuehr(), "4,95 abgerundet");
-        assertEquals(95L, handel.erloes());
+        assertEquals(5L, handel.gebuehr(), "4,95 aufgerundet");
+        assertEquals(94L, handel.erloes());
+        assertEquals(1L, Shopregel.gebuehrAuf(19L, 5), "19 Mark kosten 1, nicht 0");
+        assertEquals(1L, Shopregel.gebuehrAuf(1L, 5), "mindestens 1 Mark");
+        assertEquals(5L, Shopregel.gebuehrAuf(100L, 5), "glatt bleibt glatt");
+        assertEquals(0L, Shopregel.gebuehrAuf(0L, 5), "auf 0 Mark keine");
+        assertEquals(0L, Shopregel.gebuehrAuf(19L, 0), "0 Prozent keine");
     }
 
     @Test
@@ -370,14 +372,15 @@ class ShopregelTest {
         // Unterschied, an dem eine Zeile ueber 0 Mark entsteht: Bei 5 Prozent auf 19
         // Mark ist die Gebuehr abgerundet 0. Wer an erhebtGebuehr() haengt, schreibt
         // dann eine Zeile ohne Geldbewegung - und genau das verbietet die Kasse.
-        assertFalse(Shopregel.rechne(1, 19L, 1, 5).kostetGebuehr(),
-                "5 Prozent von 19 Mark sind abgerundet 0");
+        assertTrue(Shopregel.rechne(1, 19L, 1, 5).kostetGebuehr(),
+                "5 Prozent von 19 Mark sind aufgerundet 1 [E2]");
         assertFalse(Shopregel.rechne(1, 1_000L, 1, 0).kostetGebuehr(),
                 "ohne Satz keine Gebuehr");
         assertTrue(Shopregel.rechne(1, 1_000L, 1, 7).kostetGebuehr(),
                 "7 Prozent von 1.000 Mark sind 70");
         // Und die Zahl stimmt: Die Frage darf nicht von der Hoehe abweichen.
         assertEquals(70L, Shopregel.rechne(1, 1_000L, 1, 7).gebuehr());
-        assertEquals(0L, Shopregel.rechne(1, 19L, 1, 5).gebuehr());
+        assertEquals(1L, Shopregel.rechne(1, 19L, 1, 5).gebuehr());
+        assertEquals(0L, Shopregel.rechne(1, 19L, 1, 0).gebuehr());
     }
 }

@@ -225,13 +225,15 @@ public record Rangwerte(boolean an, List<Rangwerte.Stufe> leiter) {
      *
      * <p><b>{@code freistaedte} kam mit Teil H</b> [20.11.2026]: Der Riegel dort nahm
      * bis dahin nur die Zahl aus der {@code config.yml}, obwohl der Satz dem Spieler
-     * schon sagte "so viele, wie dein Rang erlaubt" - eine Zusage ohne Bau. Heimatpunkte
-     * und eigene Warps (Plan 9) gibt es noch gar nicht; sie kommen mit ihrer Mechanik und
-     * nicht vorher, denn ein Recht ohne Leser ist genau das, was dieser Absatz verhindern
-     * soll.
+     * schon sagte "so viele, wie dein Rang erlaubt" - eine Zusage ohne Bau.
+     *
+     * <p><b>{@code heimatpunkte} und {@code warps} kamen am 07.12.2026</b> mit ihrer
+     * Mechanik (/zuhause, /warp setzen): Sie sind das MAXIMUM der KAUFBAREN Plaetze - ein
+     * Rang schenkt keinen Platz, er erlaubt nur mehr Kaeufe (Nutzerentscheidung E1).
      */
     public static final Set<String> BEKANNTE_ZAHLEN =
-            Set.of("parzellen", "gruppe", "inseln", "wolken", "freistaedte");
+            Set.of("parzellen", "gruppe", "inseln", "wolken", "freistaedte",
+                    "heimatpunkte", "warps");
 
     /**
      * Die ausgelieferte Leiter - drei Stufen nach Plan 9.
@@ -254,20 +256,20 @@ public record Rangwerte(boolean an, List<Rangwerte.Stufe> leiter) {
     public static final List<Stufe> VORGABE_LEITER = List.of(
             new Stufe("reisender", Map.of(),
                     Map.of("parzellen", 1, "gruppe", 1, "inseln", 1, "wolken", 1,
-                            "freistaedte", 1),
+                            "freistaedte", 1, "heimatpunkte", 1, "warps", 1),
                     List.of()),
             new Stufe("siedler",
                     Map.of(Bedingungsart.TAETIGE_STUNDEN, 5L,
                             Bedingungsart.PARZELLEN, 1L),
                     Map.of("parzellen", 2, "gruppe", 2, "inseln", 1, "wolken", 1,
-                            "freistaedte", 1),
+                            "freistaedte", 1, "heimatpunkte", 3, "warps", 2),
                     List.of("laden.mieten")),
             new Stufe("buerger",
                     Map.of(Bedingungsart.TAETIGE_STUNDEN, 40L,
                             Bedingungsart.PARZELLEN, 1L,
                             Bedingungsart.BERUF, 1L),
                     Map.of("parzellen", 4, "gruppe", 4, "inseln", 1, "wolken", 1,
-                            "freistaedte", 1),
+                            "freistaedte", 1, "heimatpunkte", 5, "warps", 3),
                     List.of("freistadt.gruenden", "beruf.spezialisierung")));
 
     /** Die Werte, die das Programm mitbringt. */

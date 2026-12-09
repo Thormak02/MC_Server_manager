@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 
 /**
  * Das Bild eines Stadtbanners - ein PNG aus reinem JDK, fuer das Symbol der Stadt auf der
@@ -38,13 +39,22 @@ public final class Bannerbild {
      *                {@link Kosmetikwerte.Kartenwerte}, und nur von dort kommt sie
      */
     public static BufferedImage bild(Kosmetikposten.Stadtbanner banner, int groesse) {
+        return bild(banner.grund(), banner.zeichen(), groesse);
+    }
+
+    /**
+     * Dasselbe Bild aus Grund und Zeichen - fuer das Wappen eines Spielers, das mehr Ebenen
+     * tragen darf als ein Stadtbanner der Kosmetik ({@link Wappen}).
+     */
+    public static BufferedImage bild(String grundHex, List<Kosmetikposten.Zeichen> zeichenliste,
+                                     int groesse) {
         BufferedImage bild = new BufferedImage(Bannerform.BREITE * groesse,
                 Bannerform.HOEHE * groesse, BufferedImage.TYPE_INT_RGB);
-        int grund = farbwert(banner.grund());
+        int grund = farbwert(grundHex);
         for (int y = 0; y < Bannerform.HOEHE; y++) {
             for (int x = 0; x < Bannerform.BREITE; x++) {
                 int farbe = grund;
-                for (Kosmetikposten.Zeichen zeichen : banner.zeichen()) {
+                for (Kosmetikposten.Zeichen zeichen : zeichenliste) {
                     if (zeichen.form().deckt(x, y)) {
                         farbe = farbwert(zeichen.farbe());
                     }
@@ -61,7 +71,11 @@ public final class Bannerbild {
 
     /** Das Banner als PNG-Datei im Speicher. */
     public static byte[] png(Kosmetikposten.Stadtbanner banner, int groesse) {
-        BufferedImage bild = bild(banner, groesse);
+        return png(bild(banner, groesse));
+    }
+
+    /** Ein fertiges Bild als PNG-Datei im Speicher. */
+    static byte[] png(BufferedImage bild) {
         ByteArrayOutputStream datei = new ByteArrayOutputStream();
         try {
             if (!javax.imageio.ImageIO.write(bild, "png", datei)) {

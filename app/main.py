@@ -24,6 +24,7 @@ from app.api.routers.shop import router as shop_router
 from app.api.routers.server_templates import router as server_templates_router
 from app.api.routers.system_status import router as system_status_router
 from app.api.routers.users import router as users_router
+from app.api.routers.wiki import router as wiki_router
 from app.core.config import get_settings
 from app.db.init_db import init_db
 from app.middleware.csrf import CSRFSameOriginMiddleware
@@ -55,6 +56,11 @@ async def lifespan(app: FastAPI):
     from app.services import shop_takt_service
 
     shop_takt_service.melde_beim_planer_an()
+    # Der Melder der Bundesprojekte (alle 300 s): sagt dem Betreiber, wenn eines sein Ziel
+    # erreicht hat. Meldet nur, wenn ein Meldeweg eingerichtet ist.
+    from app.services import bundesprojekte_takt_service
+
+    bundesprojekte_takt_service.melde_beim_planer_an()
     # Die Karte (BlueMap) der Freimarken-Server: setzt ihre Dateien nach dem ersten Start
     # und laedt sie neu (alle 5 Minuten, sonst tut er nichts).
     from app.services import bluemap_service
@@ -179,6 +185,7 @@ def create_app() -> FastAPI:
     app.include_router(server_templates_router)
     app.include_router(system_status_router)
     app.include_router(users_router)
+    app.include_router(wiki_router)
     app.include_router(console_ws_router)
 
     return app

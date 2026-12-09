@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import de.freimarken.kern.Reisekostenwerte;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.ArrayList;
@@ -217,7 +218,24 @@ final class AnfragenBefehle {
                 anfragen.offeneFuer(annehmer.getUniqueId(), System.nanoTime()));
         // Der Ort erst jetzt geholt: Der Bleibende kann in der Minute seit der Anfrage
         // weitergelaufen sein, und sein Chunk ist geladen, weil er darin steht.
-        reise.fuehre(wandert, bleibt.getLocation(), bleibt.getName());
+        reise.fuehre(wandert, bleibt.getLocation(), bleibt.getName(), null,
+                fahrgeld(annehmer, fragender, annehmerWandert));
+    }
+
+    /**
+     * Wer fuer eine angenommene Anfrage zahlt [06.12.2026, B3].
+     *
+     * <p>{@code /tpa}: der Fragende - er reist. {@code /tpahere}: BEIDE, der Fragende als
+     * Einladender und der Annehmer als Geholter, je ihren eigenen Preis.
+     */
+    static List<Reise.Zahler> fahrgeld(Player annehmer, Player fragender,
+                                       boolean annehmerWandert) {
+        if (annehmerWandert) {
+            return List.of(
+                    new Reise.Zahler(fragender, Reisekostenwerte.Weg.TPAHERE_EINLADENDER),
+                    new Reise.Zahler(annehmer, Reisekostenwerte.Weg.TPAHERE_GEHOLTER));
+        }
+        return List.of(new Reise.Zahler(fragender, Reisekostenwerte.Weg.TPA));
     }
 
     /**

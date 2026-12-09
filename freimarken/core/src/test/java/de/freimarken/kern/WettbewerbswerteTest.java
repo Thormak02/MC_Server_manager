@@ -38,7 +38,7 @@ class WettbewerbswerteTest {
     private static Wettbewerbswerte werte(LocalTime beginn, long minuten,
                                           Set<DayOfWeek> tage) {
         return new Wettbewerbswerte(true, beginn, Duration.ofMinutes(minuten), tage,
-                250L, 0L, List.of(50, 30, 20), 1, Map.of("cod", 5));
+                250L, 0L, List.of(50, 30, 20), 1, Map.of("cod", 5), 0);
     }
 
     private static Instant am(LocalDate tag, int stunde, int minute) {
@@ -222,7 +222,7 @@ class WettbewerbswerteTest {
     void punkteFuer() {
         Wettbewerbswerte w = new Wettbewerbswerte(true, LocalTime.of(18, 0),
                 Duration.ofMinutes(60), EnumSet.allOf(DayOfWeek.class), 250L, 0L,
-                List.of(50, 30, 20), 2, Map.of("heart_of_the_sea", 100));
+                List.of(50, 30, 20), 2, Map.of("heart_of_the_sea", 100), 0);
 
         assertEquals(100, w.punkteFuer("heart_of_the_sea"));
         assertEquals(2, w.punkteFuer("cod"), "nicht in der Tabelle - der Grundwert");
@@ -234,7 +234,7 @@ class WettbewerbswerteTest {
     void keinePunkteMoeglich() {
         Wettbewerbswerte w = new Wettbewerbswerte(true, LocalTime.of(18, 0),
                 Duration.ofMinutes(60), EnumSet.allOf(DayOfWeek.class), 250L, 0L,
-                List.of(50), 0, Map.of());
+                List.of(50), 0, Map.of(), 0);
 
         assertFalse(w.greift(), "kein Fang kann zaehlen - das Fenster waere leer");
     }
@@ -244,7 +244,7 @@ class WettbewerbswerteTest {
     void nurTabelleZaehlt() {
         Wettbewerbswerte w = new Wettbewerbswerte(true, LocalTime.of(18, 0),
                 Duration.ofMinutes(60), EnumSet.allOf(DayOfWeek.class), 250L, 0L,
-                List.of(50), 0, Map.of("heart_of_the_sea", 100));
+                List.of(50), 0, Map.of("heart_of_the_sea", 100), 0);
 
         assertTrue(w.greift());
         assertEquals(100, w.punkteFuer("heart_of_the_sea"));
@@ -257,7 +257,7 @@ class WettbewerbswerteTest {
         IllegalArgumentException wurf = assertThrows(IllegalArgumentException.class,
                 () -> new Wettbewerbswerte(true, LocalTime.of(18, 0),
                         Duration.ofMinutes(60), EnumSet.allOf(DayOfWeek.class), 250L, 0L,
-                        List.of(60, 50), 1, Map.of()));
+                        List.of(60, 50), 1, Map.of(), 0));
         assertTrue(wurf.getMessage().contains("mehr als den Topf"), wurf.getMessage());
     }
 
@@ -266,7 +266,7 @@ class WettbewerbswerteTest {
     void verteilungUnterHundert() {
         Wettbewerbswerte w = new Wettbewerbswerte(true, LocalTime.of(18, 0),
                 Duration.ofMinutes(60), EnumSet.allOf(DayOfWeek.class), 250L, 0L,
-                List.of(40, 20), 1, Map.of("cod", 1));
+                List.of(40, 20), 1, Map.of("cod", 1), 0);
 
         assertEquals(List.of(40, 20), w.verteilungProzent());
     }
@@ -277,7 +277,7 @@ class WettbewerbswerteTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new Wettbewerbswerte(true, LocalTime.of(18, 0),
                         Duration.ofMinutes(60), EnumSet.allOf(DayOfWeek.class), 250L, 0L,
-                        List.of(50, 0), 1, Map.of()));
+                        List.of(50, 0), 1, Map.of(), 0));
     }
 
     @Test
@@ -286,7 +286,7 @@ class WettbewerbswerteTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new Wettbewerbswerte(true, LocalTime.of(18, 0),
                         Duration.ofMinutes(60), EnumSet.allOf(DayOfWeek.class), 250L, 0L,
-                        List.of(), 1, Map.of()));
+                        List.of(), 1, Map.of(), 0));
     }
 
     @Test

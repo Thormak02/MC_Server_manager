@@ -91,6 +91,11 @@ class KosmetiktextTest {
         worte.put(Kosmetikart.FEUERWERK, "Beitrittsfeuerwerk");
         worte.put(Kosmetikart.STADTBANNER, "Stadtbanner (Karte)");
         worte.put(Kosmetikart.KARTENFARBE, "Kartenfarbe der Stadt");
+        worte.put(Kosmetikart.PFEILSPUR, "Pfeilspur");
+        worte.put(Kosmetikart.FLUGSPUR, "Flugspur");
+        worte.put(Kosmetikart.REITSPUR, "Reitspur");
+        worte.put(Kosmetikart.PFERDEDECKE, "Pferdedecke");
+        worte.put(Kosmetikart.PFERDENAMENSFARBE, "Namensfarbe des Pferdes");
         assertEquals(Kosmetikart.values().length, worte.size(), "jede Art steht hier");
         for (Kosmetikart art : Kosmetikart.values()) {
             assertEquals("kosmetik.art." + art.schluessel(),

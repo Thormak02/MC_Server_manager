@@ -60,7 +60,7 @@ public final class Berichtsbuch {
                 // Er kann eine Umbuchung sein und verdeckt darum niemanden.
                 return Wirtschaftsgruppe.UMLAUF;
             });
-            if (gruppe != Wirtschaftsgruppe.STADTKASSEN) {
+            if (gruppe != Wirtschaftsgruppe.STADTKASSEN && gruppe != Wirtschaftsgruppe.TREUHAND) {
                 Berichtsregel.zaehle(jeGruppe.computeIfAbsent(gruppe, neu -> new HashMap<>()),
                         zeile.spieler(), zeile.betrag());
             }

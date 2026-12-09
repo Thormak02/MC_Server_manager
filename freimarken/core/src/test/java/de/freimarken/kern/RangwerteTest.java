@@ -80,7 +80,7 @@ class RangwerteTest {
         // saehe eine Zeile in der Datei und im Spiel keine Wirkung - der teuerste aller
         // stillen Fehler, weil er nach einer Einstellung aussieht.
         var fehler = assertThrows(IllegalArgumentException.class,
-                () -> stufe("siedler", Map.of(), Map.of("heimatpunkte", 3), List.of()));
+                () -> stufe("siedler", Map.of(), Map.of("wohnungen", 3), List.of()));
         assertTrue(fehler.getMessage().contains("kennt das Programm nicht"),
                 fehler.getMessage());
         for (String bekannt : Rangwerte.BEKANNTE_ZAHLEN) {

@@ -66,6 +66,30 @@ class AbholbuchTest {
     }
 
     @Test
+    @DisplayName("Bankfach-Ware liegt im EIGENEN Bereich: /laden abholfach sieht sie nicht, nur der Kaemmerer [E1]")
+    void bankfachBereich() {
+        lege(ANNA, "64x STONE");
+        fach.lege(ANNA, "Bankfach 1", UHR.instant(), List.of(new Abholgut("27x SHULKER_BOX",
+                "inhalt-von-27x SHULKER_BOX")));
+
+        assertEquals(1, buch().stand(ANNA), "der allgemeine Stand zaehlt die Bankfach-Ware nicht");
+        assertEquals(1, buch().stand(ANNA, Abholbuch.BANKFACH));
+        Abholbuch.Griff laden = buch().hole(ANNA, zusteller, 36);
+        assertEquals(Abholbuch.Bescheid.GEHOLT, laden.bescheid());
+        assertEquals(List.of("inhalt-von-64x STONE"), zusteller.gegeben);
+        assertEquals(0, laden.bleibt());
+        assertEquals(Abholbuch.Bescheid.FACH_LEER, buch().hole(ANNA, zusteller, 36).bescheid(),
+                "nur Bankfach-Ware uebrig: fuer den Laden leer, nicht GESTOERT");
+        assertEquals(1, fach.anzahlFuer(ANNA), "die Bankfach-Ware liegt noch");
+
+        Abholbuch.Griff kaemmerer = buch().hole(ANNA, zusteller, 36, Abholbuch.BANKFACH);
+        assertEquals(Abholbuch.Bescheid.GEHOLT, kaemmerer.bescheid());
+        assertEquals(List.of("inhalt-von-64x STONE", "inhalt-von-27x SHULKER_BOX"),
+                zusteller.gegeben);
+        assertEquals(0, fach.anzahlFuer(ANNA));
+    }
+
+    @Test
     @DisplayName("Was im Fach liegt, kommt heraus - und ist DANN weg")
     void holenGibtUndLoescht() {
         lege(ANNA, "64x STONE", "12x OAK_LOG");

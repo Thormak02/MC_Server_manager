@@ -358,7 +358,23 @@ class VorlageTest {
                 // dem Befehl /mark muenzhaus, weil sie Besitz ist und kein Gegenstand.
                 "KosmetikSatz", "FundSatz", "RennSatz",
                 // 06.12.2026: die Saetze von /jagd, der Schnitzeljagd.
-                "JagdSatz"));
+                "JagdSatz",
+                // 08.12.2026 (Bahn C, Teil 8 M2): die Mitgliedschaft im Spiel.
+                "MitgliedSatz",
+                // 07.12.2026: /spenden und /bundesprojekt.
+                "SpendenSatz",
+                // 09.12.2026, D12: die Gedenktafeln.
+                "GedenkSatz",
+                // 08.12.2026, B2: /haus, die Hausmiete.
+                "HausSatz",
+                // 09.12.2026, C5: der Stall.
+                // 09.12.2026, E12: das Stadtmenue.
+                "StadtmenueSatz",
+                "StallSatz", "SchmiedSatz",
+                // 09.12.2026, A6: die Wappenrolle.
+                "WappenSatz",
+                // 09.12.2026, A9: das Auftragsbrett.
+                "AuftragSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));
@@ -468,7 +484,8 @@ class VorlageTest {
                 gefunden.add(datei.getFileName() + " -> " + suche.group());
             }
         }
-        assertEquals(GELDWORT_IM_PROGRAMM, gefunden,
+        assertEquals(GELDWORT_IM_PROGRAMM.stream().sorted().toList(),
+                gefunden.stream().sorted().toList(),
                 "Das Wort fuer einen Geldbetrag steht in waehrung.betrag, und ueberall"
                         + " dort, wo ein SPIELER es liest, kommt es von da. Eine Zahl zu"
                         + " hoch heisst, ein Satz sagt sein Geldwort wieder selbst -"
@@ -624,6 +641,8 @@ class VorlageTest {
         ausDerTafel.add(Menuetafel.HAUPT.titel().pfad());
         // Und die Knoepfe des Handelsfensters, gezeichnet in jeder Lage.
         HandelsbildTest.knoepfe().forEach(satz -> ausDerTafel.add(satz.pfad()));
+        // Und die Seiten des Schmiedmenues [07.12.2026, O1], gezeichnet in jeder Lage.
+        OrtsmenueTest.alleSaetze().forEach(satz -> ausDerTafel.add(satz.pfad()));
         var ueberVariable = new TreeSet<String>();
         for (Satz satz : Einzeiler.ueberVariable()) {
             ueberVariable.add(satz.pfad());
@@ -676,7 +695,8 @@ class VorlageTest {
                 }
             }
         }
-        assertEquals(VERDECKTE_HOLSTELLEN, verdeckt, "An diesen Stellen steht der Satz"
+        assertEquals(VERDECKTE_HOLSTELLEN.stream().sorted().toList(),
+                verdeckt.stream().sorted().toList(), "An diesen Stellen steht der Satz"
                 + " nicht im Quelltext, also kann Probe 10h ihn nicht bauen. Kommt eine"
                 + " Zeile dazu, sieh nach, welche Saetze durch diese Variable laufen -"
                 + " traegt einer davon eine Umbruchmarke, wirft der Zweig im Betrieb.");
@@ -720,6 +740,15 @@ class VorlageTest {
      */
     private static final List<String> VERDECKTE_HOLSTELLEN = List.of(
             "Bonustext.java -> satz",
+            // DIE TEXTEINGABE [07.12.2026, O1b]: Titel und Feld eines Dialogfensters kommen
+            // aus der Texteingabe. Heute laeuft nur die Gravur hindurch (MENUE_GRAVUR_TITEL,
+            // MENUE_GRAVUR_FELD); beide stehen in Einzeiler.UEBER_VARIABLE, und 10j rechnet
+            // sie aus OrtsmenueTest.alleSaetze.
+            "Dialogeingabe.java -> eingabe.beschriftung()",
+            "Dialogeingabe.java -> eingabe.titel()",
+            // Die Feldwerkbank [J4b]: der Titel ihrer Ansicht aus knopf(art) - nur die drei
+            // einzeiligen Saetze FAEHIGKEIT_FELDWERKBANK_WERKBANK/STEINSAEGE/WEBSTUHL.
+            "Faehigkeitswirkung.java -> knopf(art)",
             // Die Knoepfe des direkten Handels: Durch beide laufen nur die Saetze, die
             // Handelsbild setzt, und Tafel 10j haelt sie gegen Einzeiler.UEBER_VARIABLE.
             "Handelsfenster.java -> knopf.name()",
@@ -761,7 +790,16 @@ class VorlageTest {
             // Die Deklaration von zeileMitTeilen [Plan 15 Zeile 18a] - wie die von
             // eineZeile eine Zeile darueber. Sie WIRFT selbst bei einer Umbruchmarke, und
             // jede Stelle, die sie ruft, nennt ihren Satz (KosmetikSatz.ANZEIGE_*).
-            "Sprache.java -> Satz schluessel");
+            "Sprache.java -> Satz schluessel",
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            // Der gedrosselte Handbalken der Werkstatt [07.12.2026]: Durch melde laufen
+            // nur WacheSatz.WERKSTATT_*, alle drei Art.HANDBALKEN (31u haelt das) -
+            // Sprachliste klagt beim LADEN ueber jede Umbruchmarke darin.
+            "Werkstattwache.java -> satz");
 
     /**
      * Die zwei Wege, einen Satz als GENAU EINE Zeile zu holen: mit Werten als Text, und
@@ -904,12 +942,30 @@ class VorlageTest {
             "Aufgabenliste.java -> \" Mark zu verdienen - je Insel EINMAL.\"",
             "Aufgabenliste.java -> \" Mark. Diese Herausforderung faellt weg, die"
                     + " uebrigen\"",
+            // Das Auftragsbrett [A10]: Klagen und Rechenprobe der Auftragsliste - an den
+            // Betreiber (Protokoll und Antwort des Neuladens).
+            "Auftragsliste.java -> \" Erlaubt ist ab 1; eine Belohnung von 0 Mark ist kein"
+                    + " Auftrag.\"",
+            "Auftragsliste.java -> \" Mark, Belohnung ab \"",
+            "Auftragsliste.java -> \" Mark.\"",
+            "Auftragsliste.java -> \"Mark\"",
             // Geht ins Protokoll.
+            // Die Bankfaecher [07.12.2026, C3]: Protokollzeilen des Wochenlaufs (Konsole) und
+            // die Einheit der Klagen des Lesers - kein Spieler liest sie.
+            "BankfachBefehle.java -> \" Mark Miete gebucht.\"",
+            "BankfachBefehle.java -> \" Mark.\"",
+            "Bankfachliste.java -> \"Mark\"",
+            "Bankfachliste.java -> \"Mark\"",
+            "Bankfachliste.java -> \" Mark. Groesse \"",
             "Berichtslauf.java -> \" Mark ohne\"",
             // Die Einheit in der Klage ueber eine unbrauchbare Wechselgebuehr. Sie geht
             // an den Betreiber und in die Konsole, nie an einen Spieler - wie die drei
             // Stellen in Wirtschaftsliste, deren Helfer sie benutzt.
             "Berufsliste.java -> \"Mark\"",
+            // Der Leser der Berufsstufen [J1]: Einheit des Sprungschutzes und Rechenprobe.
+            "Berufsstufenliste.java -> \"Mark\"",
+            "Berufsstufenliste.java -> \" Mark +\"",
+            "Berufsstufenliste.java -> \" Mark je Grundberuf.\"",
             // Teil H: Der Leser des Tagesbonus und seine Klagen gehen an den
             // BETREIBER, nicht an einen Spieler. Was ein Spieler liest, kommt
             // aus Bonustext und damit aus waehrung.betrag.
@@ -920,13 +976,20 @@ class VorlageTest {
             "Bonusliste.java -> \"Mark\"",
             "Bonusliste.java -> \" Bonus eine Nachricht ueber 0 Mark schickt. \"",
             "Bonusliste.java -> \"Mark\"",
+            // Die Bundesprojekte [07.12.2026]: Einheit der vier Geldwerte, eine Klage und
+            // die Rechenprobe - alles an den Betreiber.
+            "Bundesprojektliste.java -> \"Mark\"",
+            "Bundesprojektliste.java -> \"Mark\"",
+            "Bundesprojektliste.java -> \"Mark\"",
+            "Bundesprojektliste.java -> \"Mark\"",
+            "Bundesprojektliste.java -> \" Mark vergibt nichts.\"",
+            "Bundesprojektliste.java -> \" Mark, bestaetigen ab \"",
             "FreimarkenPlugin.java -> \" Minuten als Mark auf vielen"
                     + " Konten. Lieber kein Parzellensystem\"",
             "FreimarkenPlugin.java -> \" Mark - friert bei der"
                     + " Eroeffnung eines Kontos ein.\"",
             // Die Startzeile, die den Tagesdeckel nennt - sie geht in die Konsole.
-            "FreimarkenPlugin.java -> \" Mark je Spieler. Gebucht wird gesammelt,"
-                    + " nicht je Block.\"",
+            "FreimarkenPlugin.java -> \" Mark je Spieler.\"",
             // Die Klage ueber einen verlorenen Verdienst: Serverprotokoll, nie ein
             // Spieler.
             // Die Startzeile zum Bundesmarkt - Konsole. Sie ist am 10.11.2026 zweimal
@@ -1027,11 +1090,14 @@ class VorlageTest {
             "Mietlauf.java -> \" Mark zurueck)\"",
             "Mietlauf.java -> \" Mark verfallen)\"",
             "Mietliste.java -> \"Mark einmalig\"",
+            // Eckstand [07.12.2026]: Leser und Rechenprobe, beide an den Betreiber.
+            "Mietliste.java -> \"Mark je Tag\"",
             "Mietliste.java -> \" Mark je Tag, \"",
             "Mietliste.java -> \" Mark voller Zeitraum). \"",
             "Mietliste.java -> \" Mark - zurueck beim Kuendigen und beim"
                     + " Ablaufen, nicht\"",
             "Mietliste.java -> \" Mark einmalig. \"",
+            "Mietliste.java -> \" Mark je Tag fuer neue Vertraege. \"",
             // Teil C: der Verlust bis zur Raeumung, NEBEN der Kaution. Genau
             // diese Gegenueberstellung ist der Zweck der Zeile - wer "1.500
             // Mark bis zur Raeumung" neben einer Kaution von 500 liest, sieht,
@@ -1073,9 +1139,16 @@ class VorlageTest {
             // Die Rennen [05.12.2026]: Protokollzeilen der Leitung und des Takts, Klagen
             // und Rechenprobe des Lesers - alle an den Betreiber. Was ein Spieler liest,
             // holt seinen Betrag ueber waehrung.betrag.
+            // Die Reisekosten [06.12.2026]: Klagen und Rechenprobe des Lesers.
+            "Reisekostenliste.java -> \"Mark\"",
+            "Reisekostenliste.java -> \" Mark. Der Warp in die\"",
             "Rennleitung.java -> \" Mark\"",
             "Rennleitung.java -> \" Mark\"",
             "Rennleitung.java -> \" Mark)\"",
+            // Startgeld je Wertungslauf ueber Wirtschaftsliste.betrag [07.12.2026]: die
+            // Einheit in deren Klage, an den Betreiber.
+            "Rennliste.java -> \"Mark\"",
+            "Rennliste.java -> \"Mark\"",
             "Rennliste.java -> \" Mark\"",
             "Rennliste.java -> \" Mark.\"",
             "Rennliste.java -> \"Mark\"",
@@ -1083,6 +1156,30 @@ class VorlageTest {
             "Rennliste.java -> \" Mark\"",
             "Renntakt.java -> \" Mark\"",
             "Renntakt.java -> \" Mark an \"",
+            // Der Schmied: die Protokollzeile einer ungewissen Zahlung (Reparatur, Verzierung,
+            // Gravur, Spezialwerkzeug) nennt den Preis fuers Team - Konsole, kein Spieler
+            // liest sie.
+            "SchmiedBefehle.java -> \" Mark\"",
+            "SchmiedBefehle.java -> \" Mark\"",
+            "SchmiedBefehle.java -> \" Mark\"",
+            "SchmiedBefehle.java -> \" Mark\"",
+            // Der Schmied [07.12.2026, C2]: Einheit der Klagen und die Rechenprobe.
+            "Schmiedeliste.java -> \"Mark\"",
+            "Schmiedeliste.java -> \"Mark\"",
+            "Schmiedeliste.java -> \"Mark\"",
+            // Die Gravur [07.12.2026, E5]: Einheit der Klagen und die Rechenprobe.
+            "Schmiedeliste.java -> \"Mark\"",
+            "Schmiedeliste.java -> \"Mark\"",
+            "Schmiedeliste.java -> \" Aufpreis in Mark von 0 bis \"",
+            "Schmiedeliste.java -> \" Mark plus Aufpreis \"",
+            // Die Verzierungen [07.12.2026, E4]: Einheit der Klagen und die Rechenprobe -
+            // sie stehen im Quelltext VOR der Rechenprobe der Reparatur.
+            "Schmiedeliste.java -> \"Mark\"",
+            "Schmiedeliste.java -> \"Mark\"",
+            "Schmiedeliste.java -> \" Aufpreis in Mark. Uebersprungen.\"",
+            "Schmiedeliste.java -> \" Mark plus Aufpreis \"",
+            "Schmiedeliste.java -> \". Muster in Mark \"",
+            "Schmiedeliste.java -> \" Mark je Punkt, mindestens \"",
             // Zwei Zeilen ins Protokoll, wenn eine Ladengebuehr nicht gebucht
             // werden konnte [Teil E6]: Konsole, kein Spieler liest sie.
             "Shopbuch.java -> \" Mark fuer den Shop\"",
@@ -1092,10 +1189,16 @@ class VorlageTest {
             // Die Startzeile ueber die Staende des Bundes - Konsole, wie die uebrigen
             // Startzeilen.
             "Shopliste.java -> \" Mark je Spieler und Tag\"",
+            // Drei Protokollzeilen der Bundesprojekte: Spende, neues Projekt, Schliessen.
+            "SpendenBefehle.java -> \" Mark fuer Bundesprojekt \"",
+            "SpendenBefehle.java -> \" Mark).\"",
+            "SpendenBefehle.java -> \" Mark an \"",
             // Zwei Protokollzeilen: der Wurf eines Programmfehlers und die
             // Verlustzeile, wenn die Serie nach einer Zahlung nicht geschrieben
             // werden konnte. Beide liest nur der Betreiber.
             "Tagesbonus.java -> \" Mark ist keine - wo nichts gezahlt wurde, steht null\"",
+            "Umbenennliste.java -> \"Mark\"",
+            "Umbenennliste.java -> \" Mark vom Konto des Besitzers (erster\"",
             "Verdienstbuch.java -> \" Mark sind verloren. Es wird NICHT wiederholt:"
                     + " Ein zweiter Versuch\"",
             // Die Einheit und die zwei Erklaerzeilen des Lesers - alle drei gehen an den
@@ -1125,12 +1228,24 @@ class VorlageTest {
             "Wechselliste.java -> \"Mark\"",
             "Wechselliste.java -> \" in Mark zurueckwechseln. Achtung, hier heisst die 0"
                     + " etwas anderes\"",
+            // Der Leser der Marktwerbung [07.12.2026, C4]: die Einheit des Sprungschutzes
+            // und die Rechenprobe - beide an den Betreiber.
+            "Werbeliste.java -> \"Mark\"",
+            "Werbeliste.java -> \" Mark.\"",
+            // Die Spezialwerkzeuge [J5a]: Einheit der Klagen (Preis, Reparatur je Punkt).
+            "Werkzeugliste.java -> \"Mark\"",
+            "Werkzeugliste.java -> \"Mark\"",
             "Wettbewerbsliste.java -> \"Mark\"",
             "Wettbewerbsliste.java -> \"Mark\"",
             "Wettbewerbswache.java -> \" Mark, \"",
             "Wettbewerbswache.java -> \" Mark)\"",
             "Wirtschaftsliste.java -> \"Mark\"",
             "Wirtschaftsliste.java -> \"Mark je Feld\"",
+            "Wirtschaftsliste.java -> \"Mark\"",
+            // Die vier Saetze der Grundsteuer [06.12.2026] - Klagen an den Betreiber.
+            "Wirtschaftsliste.java -> \"Mark\"",
+            "Wirtschaftsliste.java -> \"Mark\"",
+            "Wirtschaftsliste.java -> \"Mark\"",
             "Wirtschaftsliste.java -> \"Mark\"",
             // Die Einheit des Sprungschutzes und die Rechenprobe der Wolkeninseln -
             // beide gehen an den Betreiber. Der Spieler liest den Preis einer Insel
@@ -1140,6 +1255,21 @@ class VorlageTest {
             // Sprungschutzes und die Klammer in der Rechenprobe.
             "Wolkenliste.java -> \"Mark je Wechsel\"",
             "Wolkenliste.java -> \" Mark je Insel\"",
+            // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+            // Die Hausmiete [08.12.2026, D1]: die Einheit des Sprungschutzes und die Klage
+            // ueber eine neue Stufe - beide an den Betreiber.
+            "Hausliste.java -> \"Mark\"",
+            // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            // Der Stall [C5]: die Einheit des Sprungschutzes - an den Betreiber.
+            "Stallliste.java -> \"Mark\"",
+            // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // Die Gedenktafeln [D11]: Einheit des Sprungschutzes und Rechenprobe des Lesers -
+            // an den Betreiber.
+            "Gedenkliste.java -> \"Mark\"",
+            "Gedenkliste.java -> \" Mark, Ablehnung \"",
+            "Gedenkliste.java -> \" Mark.\"",
+            // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             "Wolkenliste.java -> \" Mark)\"");
 
 

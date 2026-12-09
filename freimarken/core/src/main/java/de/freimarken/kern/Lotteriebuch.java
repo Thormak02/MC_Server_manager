@@ -29,6 +29,14 @@ public final class Lotteriebuch {
     private final Zug zug;
     private final Wirtschaftsstand wirtschaft;
 
+    /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt, siehe {@link Steuersperre}. */
+    private volatile Steuersperre steuersperre = Steuersperre.NIE;
+
+    /** Die echte Sperre hereingeben - einmal beim Start [08.12.2026, F3]. */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
+
     /**
      * @param mark       das Markkonto - daraus wird das Los bezahlt
      * @param gold       das Goldkonto - ein GOLDMARK-Gewinn landet dort. Eine eigene
@@ -133,6 +141,14 @@ public final class Lotteriebuch {
             return Entscheid.nein(Bescheid.HEUTE_GENUG, 0L, schonHeute);
         }
         long preis = w.preisFuerNaechstes(schonHeute);
+        // Ein Los ist ein Kauf beim Bund [08.12.2026, F3] - ein Gratislos nicht.
+        try {
+            if (preis > 0L && steuersperre.bundkaufGesperrt(spieler)) {
+                return Entscheid.nein(Bescheid.STEUERSCHULD, preis, schonHeute);
+            }
+        } catch (RuntimeException fehler) {
+            return Entscheid.nein(Bescheid.GESTOERT, preis, schonHeute);
+        }
         if (mark.guthaben(spieler) < preis) {
             // Fuer die ABSAGE, nicht als Riegel - der ist abbuchen selbst.
             return Entscheid.nein(Bescheid.ZU_WENIG_MARK, preis, schonHeute);
@@ -230,6 +246,9 @@ public final class Lotteriebuch {
 
         /** Das Geld reicht nicht. */
         ZU_WENIG_MARK,
+
+        /** Steuerschuld sperrt den Kauf beim Bund - nichts ist passiert. */
+        STEUERSCHULD,
 
         /** Der Gewinn kam nicht an - das Los ist weder gezaehlt noch bezahlt. */
         ERSTATTET,

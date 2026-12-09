@@ -30,9 +30,14 @@ import java.util.Set;
  * @param spur      wie die Laufspur gezeichnet wird
  * @param feuerwerk wann das Beitrittsfeuerwerk zuendet
  * @param karte     wie die Freistaedte auf der Karte erscheinen
+ * @param pfeilspur wie die Pfeilspur gezeichnet wird [08.12.2026, E7]
+ * @param flugspur  wie die Flugspur gezeichnet wird
+ * @param reitspur  wie die Reitspur gezeichnet wird
  */
 public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwerte spur,
-                            Feuerwerkwerte feuerwerk, Kartenwerte karte) {
+                            Feuerwerkwerte feuerwerk, Kartenwerte karte,
+                            Pfeilspurwerte pfeilspur, Flugspurwerte flugspur,
+                            Reitspurwerte reitspur) {
 
     /** Der Unterabschnitt selbst - kein Wert, sondern der Ort, an dem die Werte stehen. */
     public static final String PFAD_KOSMETIK = "muenzhaus.kosmetik";
@@ -54,6 +59,18 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
      * Mit {@code true} traegt der Posten weder Preis noch Bedingung.
      */
     public static final String SCHLUESSEL_NUR_BELOHNUNG = "nur-belohnung";
+
+    /**
+     * Ob ein Posten nur mit einer Mitgliedsstufe angelegt und gezeigt wird [09.12.2026, C11].
+     * Fehlt er, {@code false}. Zusammen mit {@link #SCHLUESSEL_NUR_BELOHNUNG} eine Klage.
+     */
+    public static final String SCHLUESSEL_NUR_MITGLIED = "nur-mitglied";
+
+    /**
+     * In welchen Monaten ein Posten verkauft wird - eine Liste wie {@code [12, 1]}, jede Zahl
+     * von 1 bis 12. Fehlt sie, das ganze Jahr. Gekauftes bleibt anlegbar [08.12.2026, E9].
+     */
+    public static final String SCHLUESSEL_MONATE = "monate";
 
     /** Namensfarbe, Chatfarbe, Kartenfarbe und die Farbe einer Laufspur. */
     public static final String SCHLUESSEL_FARBE = "farbe";
@@ -102,6 +119,62 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
 
     /** Laufspur: in welchen Welten. */
     public static final String PFAD_SPUR_WELTEN = PFAD_KOSMETIK + ".laufspur.welten";
+
+    // DIE DREI NEUEN SPUREN [08.12.2026, E7]. Sichtweite und Welten teilen sie mit der
+    // Laufspur (laufspur.sichtweite, laufspur.welten) - eine Spur, die in einer Welt
+    // erscheint, in der die andere schweigt, waere eine zweite Antwort auf dieselbe Frage.
+
+    /** Pfeilspur: wie viele Partikel je Takt. */
+    public static final String PFAD_PFEILSPUR_ANZAHL = PFAD_KOSMETIK + ".pfeilspur.anzahl";
+
+    /** Pfeilspur: alle wie viele Ticks gezeichnet wird. */
+    public static final String PFAD_PFEILSPUR_TAKT = PFAD_KOSMETIK + ".pfeilspur.takt-ticks";
+
+    /** Pfeilspur: wie viele Ticks ein Geschoss hoechstens verfolgt wird. */
+    public static final String PFAD_PFEILSPUR_HOECHSTENS =
+            PFAD_KOSMETIK + ".pfeilspur.hoechstens-ticks";
+
+    /** Flugspur: wie viele Partikel je Takt. */
+    public static final String PFAD_FLUGSPUR_ANZAHL = PFAD_KOSMETIK + ".flugspur.anzahl";
+
+    /** Flugspur: alle wie viele Ticks gezeichnet wird. */
+    public static final String PFAD_FLUGSPUR_TAKT = PFAD_KOSMETIK + ".flugspur.takt-ticks";
+
+    /** Flugspur: wie weit er seit der letzten gezeichneten Spur gekommen sein muss. */
+    public static final String PFAD_FLUGSPUR_MINDESTWEG = PFAD_KOSMETIK + ".flugspur.mindestweg";
+
+    /** Reitspur: wie viele Partikel je Takt. */
+    public static final String PFAD_REITSPUR_ANZAHL = PFAD_KOSMETIK + ".reitspur.anzahl";
+
+    /** Reitspur: alle wie viele Ticks gezeichnet wird. */
+    public static final String PFAD_REITSPUR_TAKT = PFAD_KOSMETIK + ".reitspur.takt-ticks";
+
+    /** Reitspur: wie weit er seit der letzten gezeichneten Spur gekommen sein muss. */
+    public static final String PFAD_REITSPUR_MINDESTWEG = PFAD_KOSMETIK + ".reitspur.mindestweg";
+
+    /** Reitspur: ob sie auch waehrend eines Rennens erscheint. */
+    public static final String PFAD_REITSPUR_IN_RENNEN = PFAD_KOSMETIK + ".reitspur.in-rennen";
+
+    /** Reitspur: auf welchen Tieren - Namen aus /summon, ohne minecraft: davor. */
+    public static final String PFAD_REITSPUR_REITTIERE = PFAD_KOSMETIK + ".reitspur.reittiere";
+
+    /** Pfeil-, Flug- und Reitspur: wenigstens ein Takt-Tick. */
+    public static final int SPURTAKT_VON = 1;
+
+    /** Pfeil-, Flug- und Reitspur: hoechstens eine Sekunde zwischen zwei Takten. */
+    public static final int SPURTAKT_BIS = 20;
+
+    /** Pfeilspur: wenigstens eine Sekunde Verfolgung. */
+    public static final int PFEIL_HOECHSTENS_VON = 20;
+
+    /** Pfeilspur: hoechstens zwanzig Sekunden - ein Pfeil, der so lange fliegt, faellt. */
+    public static final int PFEIL_HOECHSTENS_BIS = 400;
+
+    /** Flug- und Reitspur: kein Mindestweg - dann auch im Stehen. */
+    public static final double MINDESTWEG_VON = 0.0;
+
+    /** Flug- und Reitspur: hoechstens fuenf Bloecke je Takt. */
+    public static final double MINDESTWEG_BIS = 5.0;
 
     /** Feuerwerk: wie viele Ticks nach dem Beitritt es zuendet. */
     public static final String PFAD_FEUERWERK_VERZOEGERUNG =
@@ -227,6 +300,59 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
     }
 
     /**
+     * Wie eine Pfeilspur gezeichnet wird [08.12.2026, E7].
+     *
+     * @param anzahl          Partikel je Takt
+     * @param taktTicks       alle wie viele Ticks
+     * @param hoechstensTicks wie lange ein Geschoss hoechstens verfolgt wird
+     */
+    public record Pfeilspurwerte(int anzahl, int taktTicks, int hoechstensTicks) {
+
+        public Pfeilspurwerte {
+            bereich(PFAD_PFEILSPUR_ANZAHL, anzahl, SPUR_ANZAHL_VON, SPUR_ANZAHL_BIS);
+            bereich(PFAD_PFEILSPUR_TAKT, taktTicks, SPURTAKT_VON, SPURTAKT_BIS);
+            bereich(PFAD_PFEILSPUR_HOECHSTENS, hoechstensTicks, PFEIL_HOECHSTENS_VON,
+                    PFEIL_HOECHSTENS_BIS);
+        }
+    }
+
+    /**
+     * Wie eine Flugspur gezeichnet wird.
+     *
+     * @param anzahl     Partikel je Takt
+     * @param taktTicks  alle wie viele Ticks
+     * @param mindestweg wie weit er seit dem letzten gezeichneten Takt gekommen sein muss
+     */
+    public record Flugspurwerte(int anzahl, int taktTicks, double mindestweg) {
+
+        public Flugspurwerte {
+            bereich(PFAD_FLUGSPUR_ANZAHL, anzahl, SPUR_ANZAHL_VON, SPUR_ANZAHL_BIS);
+            bereich(PFAD_FLUGSPUR_TAKT, taktTicks, SPURTAKT_VON, SPURTAKT_BIS);
+            weg(PFAD_FLUGSPUR_MINDESTWEG, mindestweg);
+        }
+    }
+
+    /**
+     * Wie eine Reitspur gezeichnet wird.
+     *
+     * @param anzahl     Partikel je Takt
+     * @param taktTicks  alle wie viele Ticks
+     * @param mindestweg wie weit er seit dem letzten gezeichneten Takt gekommen sein muss
+     * @param inRennen   ob sie auch im Rennen erscheint
+     * @param reittiere  die Tiere, klein und ohne {@code minecraft:} - leer heisst auf keinem
+     */
+    public record Reitspurwerte(int anzahl, int taktTicks, double mindestweg, boolean inRennen,
+                                Set<String> reittiere) {
+
+        public Reitspurwerte {
+            bereich(PFAD_REITSPUR_ANZAHL, anzahl, SPUR_ANZAHL_VON, SPUR_ANZAHL_BIS);
+            bereich(PFAD_REITSPUR_TAKT, taktTicks, SPURTAKT_VON, SPURTAKT_BIS);
+            weg(PFAD_REITSPUR_MINDESTWEG, mindestweg);
+            reittiere = weltnamen(PFAD_REITSPUR_REITTIERE, reittiere);
+        }
+    }
+
+    /**
      * Wann das Beitrittsfeuerwerk zuendet.
      *
      * @param verzoegerungTicks Ticks nach dem Beitritt
@@ -276,6 +402,17 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
     private static final List<String> VORGABE_WELTEN = List.of(
             "marktstadt", "altfurt", "freistaedte", "hafenwerder", "wolkenwerder");
 
+    /** Pfeilspur ab Werk - gleich der ausgelieferten {@code config.yml}. */
+    public static final Pfeilspurwerte VORGABE_PFEILSPUR = new Pfeilspurwerte(2, 2, 100);
+
+    /** Flugspur ab Werk. */
+    public static final Flugspurwerte VORGABE_FLUGSPUR = new Flugspurwerte(3, 4, 0.5);
+
+    /** Reitspur ab Werk - die Tiere, auf denen ein Spieler sitzt und lenkt. */
+    public static final Reitspurwerte VORGABE_REITSPUR = new Reitspurwerte(2, 4, 0.5, true,
+            new LinkedHashSet<>(List.of("horse", "donkey", "mule", "camel", "skeleton_horse",
+                    "zombie_horse", "pig", "strider", "happy_ghast")));
+
     /**
      * Die ausgelieferten Posten - Titel, Namens- und Chatfarben, Laufspuren, ein
      * Beitrittsfeuerwerk und der Schmuck einer Freistadt: ein Banner und eine Kartenfarbe.
@@ -318,6 +455,14 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
             // (Jagdwerte.VORGABE). Ebenso NUR ALS BELOHNUNG.
             Kosmetikposten.nurAlsBelohnung("titel-faehrtenleser", Kosmetikart.TITEL,
                     new Kosmetikposten.Titel()),
+            // Die drei Titel der BUNDESPROJEKTE [07.12.2026] (Bundesprojektwerte.VORGABE):
+            // nach der Summe aller eigenen Spenden. Ebenso NUR ALS BELOHNUNG.
+            Kosmetikposten.nurAlsBelohnung("titel-goenner", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-maezen", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-stadtvater", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
             new Kosmetikposten("namensfarbe-gold", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
                     new Kosmetikposten.Namensfarbe("gold")),
             new Kosmetikposten("namensfarbe-aqua", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
@@ -338,14 +483,107 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
                             new Kosmetikposten.Zeichen(Bannerform.KREUZ, "#c6a15b"),
                             new Kosmetikposten.Zeichen(Bannerform.RAND, "#2b2b2b")))),
             new Kosmetikposten("kartenfarbe-forst", Kosmetikart.KARTENFARBE, 4L, Map.of(),
-                    new Kosmetikposten.Kartenfarbe("#395948")));
+                    new Kosmetikposten.Kartenfarbe("#395948")),
+            // DIE NEUEN POSTEN [08.12.2026, A4], alle in GOLDMARK: vier Titel, drei
+            // Namensfarben, zwei Chatfarben, zwei Laufspuren, zwei Feuerwerke, ein Banner,
+            // eine Kartenfarbe.
+            new Kosmetikposten("titel-zunftbruder", Kosmetikart.TITEL, 2L, Map.of(),
+                    new Kosmetikposten.Titel()),
+            new Kosmetikposten("titel-kaufherr", Kosmetikart.TITEL, 3L, Map.of(),
+                    new Kosmetikposten.Titel()),
+            new Kosmetikposten("titel-seefahrer", Kosmetikart.TITEL, 2L, Map.of(),
+                    new Kosmetikposten.Titel()),
+            new Kosmetikposten("titel-weltenbummler", Kosmetikart.TITEL, 3L, Map.of(),
+                    new Kosmetikposten.Titel()),
+            new Kosmetikposten("namensfarbe-gruen", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
+                    new Kosmetikposten.Namensfarbe("green")),
+            new Kosmetikposten("namensfarbe-purpur", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
+                    new Kosmetikposten.Namensfarbe("light_purple")),
+            new Kosmetikposten("namensfarbe-rot", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
+                    new Kosmetikposten.Namensfarbe("red")),
+            new Kosmetikposten("chatfarbe-moos", Kosmetikart.CHATFARBE, 3L, Map.of(),
+                    new Kosmetikposten.Chatfarbe("#8fbf7f")),
+            new Kosmetikposten("chatfarbe-rose", Kosmetikart.CHATFARBE, 3L, Map.of(),
+                    new Kosmetikposten.Chatfarbe("#e8a0b4")),
+            new Kosmetikposten("laufspur-noten", Kosmetikart.LAUFSPUR, 5L, Map.of(),
+                    new Kosmetikposten.Laufspur("note", Optional.empty())),
+            new Kosmetikposten("laufspur-zauber", Kosmetikart.LAUFSPUR, 5L, Map.of(),
+                    new Kosmetikposten.Laufspur("enchant", Optional.empty())),
+            new Kosmetikposten("feuerwerk-rotgold", Kosmetikart.FEUERWERK, 5L, Map.of(),
+                    new Kosmetikposten.Feuerwerk("burst", List.of("#8c3431", "#c6a15b"),
+                            List.of(), false, false)),
+            new Kosmetikposten("feuerwerk-blaukugel", Kosmetikart.FEUERWERK, 5L, Map.of(),
+                    new Kosmetikposten.Feuerwerk("large_ball", List.of("#3b6fb6"),
+                            List.of(), false, false)),
+            new Kosmetikposten("stadtbanner-schraegkreuz", Kosmetikart.STADTBANNER, 5L,
+                    Map.of(), new Kosmetikposten.Stadtbanner("#ffffff", List.of(
+                            new Kosmetikposten.Zeichen(Bannerform.SCHRAEGKREUZ, "#8c3431")))),
+            new Kosmetikposten("kartenfarbe-meer", Kosmetikart.KARTENFARBE, 4L, Map.of(),
+                    new Kosmetikposten.Kartenfarbe("#2f5d7c")),
+            // DIE SAISONPOSTEN [08.12.2026, E9]: nur in ihren Monaten zu kaufen, gekauft
+            // das ganze Jahr anlegbar.
+            new Kosmetikposten("laufspur-schnee", Kosmetikart.LAUFSPUR, 6L, Map.of(),
+                    new Kosmetikposten.Laufspur("snowflake", Optional.empty()), false,
+                    monate(12, 1)),
+            new Kosmetikposten("titel-winterwanderer", Kosmetikart.TITEL, 5L, Map.of(),
+                    new Kosmetikposten.Titel(), false,
+                    monate(12)),
+            new Kosmetikposten("feuerwerk-silvester", Kosmetikart.FEUERWERK, 6L, Map.of(),
+                    new Kosmetikposten.Feuerwerk("star", List.of("#ffffff", "#c6a15b"),
+                            List.of(), true, false), false,
+                    monate(12, 1)),
+            new Kosmetikposten("laufspur-bluete", Kosmetikart.LAUFSPUR, 6L, Map.of(),
+                    new Kosmetikposten.Laufspur("cherry_leaves", Optional.empty()), false,
+                    monate(4, 5)),
+            new Kosmetikposten("titel-maienkoenig", Kosmetikart.TITEL, 5L, Map.of(),
+                    new Kosmetikposten.Titel(), false,
+                    monate(5)),
+            new Kosmetikposten("laufspur-irrlicht", Kosmetikart.LAUFSPUR, 6L, Map.of(),
+                    new Kosmetikposten.Laufspur("soul_fire_flame", Optional.empty()), false,
+                    monate(10)),
+            new Kosmetikposten("titel-erntedank", Kosmetikart.TITEL, 5L, Map.of(),
+                    new Kosmetikposten.Titel(), false,
+                    monate(9, 10)),
+            // PFERDEKOSMETIK [09.12.2026, C14], in GOLDMARK: Decke (nur auf Lederruestung) und
+            // Namensfarbe des eigenen Pferdes. Das Fell waehlt man beim Kauf im Stall.
+            new Kosmetikposten("pferdedecke-weinrot", Kosmetikart.PFERDEDECKE, 5L, Map.of(),
+                    new Kosmetikposten.Pferdefarbe(Kosmetikart.PFERDEDECKE, "#7b2335")),
+            new Kosmetikposten("pferdename-gold", Kosmetikart.PFERDENAMENSFARBE, 4L,
+                    Map.of(), new Kosmetikposten.Pferdefarbe(Kosmetikart.PFERDENAMENSFARBE,
+                            "gold")),
+            // DIE NEUEN SPUREN [08.12.2026, E7], in GOLDMARK: Pfeil, Flug, Ritt - und die
+            // Sternschnuppe nur im August (Perseiden).
+            new Kosmetikposten("pfeilspur-funken", Kosmetikart.PFEILSPUR, 5L, Map.of(),
+                    new Kosmetikposten.Laufspur(Kosmetikart.PFEILSPUR, "crit",
+                            Optional.empty())),
+            new Kosmetikposten("flugspur-wolke", Kosmetikart.FLUGSPUR, 6L, Map.of(),
+                    new Kosmetikposten.Laufspur(Kosmetikart.FLUGSPUR, "cloud",
+                            Optional.empty())),
+            new Kosmetikposten("reitspur-staub", Kosmetikart.REITSPUR, 5L, Map.of(),
+                    new Kosmetikposten.Laufspur(Kosmetikart.REITSPUR, "dust",
+                            Optional.of("#8b6b4a"))),
+            new Kosmetikposten("pfeilspur-sternschnuppe", Kosmetikart.PFEILSPUR, 6L,
+                    Map.of(), new Kosmetikposten.Laufspur(Kosmetikart.PFEILSPUR, "end_rod",
+                            Optional.empty()), false,
+                    monate(8)));
 
     /** Was ohne Datei gilt - gleich der ausgelieferten {@code config.yml}. */
     public static final Kosmetikwerte VORGABE = new Kosmetikwerte(VORGABE_POSTEN,
             new Anzeige(true, true, true),
             new Spurwerte(150, 32, 2, new LinkedHashSet<>(VORGABE_WELTEN)),
             new Feuerwerkwerte(40, 30, 5, new LinkedHashSet<>(VORGABE_WELTEN)),
-            new Kartenwerte(true, "#9aa5ab", 35, 80, 2));
+            new Kartenwerte(true, "#9aa5ab", 35, 80, 2), VORGABE_PFEILSPUR, VORGABE_FLUGSPUR,
+            VORGABE_REITSPUR);
+
+    /**
+     * Die Werte mit den drei neuen Spuren ab Werk - fuer jede Stelle, die nur die fuenf
+     * alten Teile kennt.
+     */
+    public Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwerte spur,
+                         Feuerwerkwerte feuerwerk, Kartenwerte karte) {
+        this(posten, anzeige, spur, feuerwerk, karte, VORGABE_PFEILSPUR, VORGABE_FLUGSPUR,
+                VORGABE_REITSPUR);
+    }
 
     public Kosmetikwerte {
         if (posten == null) {
@@ -367,9 +605,11 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
             }
         }
         posten = List.copyOf(posten);
-        if (anzeige == null || spur == null || feuerwerk == null || karte == null) {
+        if (anzeige == null || spur == null || feuerwerk == null || karte == null
+                || pfeilspur == null || flugspur == null || reitspur == null) {
             throw new IllegalArgumentException("Kosmetik ohne Anzeige, Laufspur,"
-                    + " Feuerwerk oder Karte - jeder Teil braucht seine Werte");
+                    + " Feuerwerk, Karte oder eine der drei Spuren - jeder Teil braucht"
+                    + " seine Werte");
         }
     }
 
@@ -432,7 +672,22 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
 
     /** Dieselben Werte mit anderen Posten. */
     public Kosmetikwerte mitPosten(List<Kosmetikposten> andere) {
-        return new Kosmetikwerte(andere, anzeige, spur, feuerwerk, karte);
+        return new Kosmetikwerte(andere, anzeige, spur, feuerwerk, karte, pfeilspur, flugspur,
+                reitspur);
+    }
+
+    /** Monate in der Reihenfolge der Datei - {@code Set.of} waere ungeordnet. */
+    private static Set<Integer> monate(Integer... monate) {
+        return new LinkedHashSet<>(List.of(monate));
+    }
+
+    /** Ein Weg in Bloecken im erlaubten Bereich - oder ein Wurf, der den Pfad nennt. */
+    private static void weg(String pfad, double wert) {
+        if (Double.isNaN(wert) || wert < MINDESTWEG_VON || wert > MINDESTWEG_BIS) {
+            throw new IllegalArgumentException(pfad + " ist " + wert
+                    + " und liegt nicht zwischen " + MINDESTWEG_VON + " und " + MINDESTWEG_BIS
+                    + ".");
+        }
     }
 
     /** Eine Zahl im erlaubten Bereich - oder ein Wurf, der den Pfad nennt. */

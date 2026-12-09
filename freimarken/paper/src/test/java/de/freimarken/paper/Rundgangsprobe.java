@@ -121,6 +121,16 @@ final class Rundgangsprobe {
         public void balken(Player wer, Component titel, float anteil) {
             balken.put(wer.getUniqueId(), titel);
             anteile.put(wer.getUniqueId(), anteil);
+            balkenfarben.remove(wer.getUniqueId());
+        }
+
+        /** Die Farbe der Anzeige je Spieler - fehlt sie, ist es die des Rundgangs. */
+        final Map<UUID, String> balkenfarben = new HashMap<>();
+
+        @Override
+        public void farbbalken(Player wer, Component titel, float anteil, String farbe) {
+            balken(wer, titel, anteil);
+            balkenfarben.put(wer.getUniqueId(), farbe);
         }
 
         @Override

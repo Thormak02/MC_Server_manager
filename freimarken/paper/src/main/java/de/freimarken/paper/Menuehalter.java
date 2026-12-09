@@ -28,13 +28,73 @@ import org.bukkit.inventory.InventoryHolder;
 final class Menuehalter implements InventoryHolder {
 
     private final Menuetafel tafel;
+    private final java.util.UUID wer;
+    private final String ort;
+    private final String figur;
+    private boolean getippt;
     private Inventory inventar;
 
     Menuehalter(Menuetafel tafel) {
+        this(tafel, null, "", "");
+    }
+
+    /**
+     * Ein Ortsmenue [07.12.2026, O1]: mit BESITZER (nur er darf klicken - ein zweiter
+     * Betrachter tut nichts), dem Ort (welches Menue) und der Figur, an der es geoeffnet
+     * wurde. Daraus baut die Wache die naechste Seite.
+     *
+     * @param wer der Besitzer - {@code null} nur fuer das Hauptmenue der alten Form
+     */
+    Menuehalter(Menuetafel tafel, java.util.UUID wer, String ort, String figur) {
         if (tafel == null) {
             throw new IllegalArgumentException("Ein Menue ohne Tafel gibt es nicht");
         }
         this.tafel = tafel;
+        this.wer = wer;
+        this.ort = ort == null ? "" : ort;
+        this.figur = figur == null ? "" : figur;
+    }
+
+    /** Der Besitzer - oder {@code null} (Hauptmenue der alten Form). */
+    java.util.UUID wer() {
+        return wer;
+    }
+
+    /** Welches Ortsmenue - leer fuer das Hauptmenue. */
+    String ort() {
+        return ort;
+    }
+
+    /** Die Figur, an der das Menue geoeffnet wurde - leer, wenn keine. */
+    String figur() {
+        return figur;
+    }
+
+    /**
+     * Ob dieses Menue noch keinen Befehl getippt hat - und ab jetzt hat es einen
+     * [07.12.2026, O1b]. Ein Menue tippt hoechstens EINEN Befehl: Kommt ein zweiter Klick
+     * an, bevor das Schliessen beim Spieler angekommen ist, bucht er nicht noch einmal.
+     */
+    boolean ersterBefehl() {
+        if (getippt) {
+            return false;
+        }
+        getippt = true;
+        return true;
+    }
+
+    /** Ob dieser Spieler hier klicken darf: der Besitzer, oder jeder ohne Besitzer. */
+    boolean gehoert(java.util.UUID klicker) {
+        return wer == null || wer.equals(klicker);
+    }
+
+    /** Der Halter hinter einem Inventar - oder leer. */
+    static Optional<Menuehalter> von(Inventory inventar) {
+        if (inventar == null) {
+            return Optional.empty();
+        }
+        return inventar.getHolder(false) instanceof Menuehalter halter
+                ? Optional.of(halter) : Optional.empty();
     }
 
     /** Was in diesem Menue steht. */

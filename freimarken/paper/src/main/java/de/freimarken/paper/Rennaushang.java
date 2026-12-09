@@ -138,6 +138,16 @@ final class Rennaushang implements Listener {
     }
 
     /**
+     * Die Zeit einer Zeile [C10]: beim Pferderennen mit "Stufe N" des eigenen Pferdes, sonst
+     * die blanke Zeit. Fuer Tafel und Bestenliste (RennBefehle).
+     */
+    static String zeit(Sprache sprache, Rennablage.Zeitzeile zeile) {
+        String zeit = Rennzeit.text(zeile.zeitMs());
+        return zeile.pferdStufe() == null ? zeit : sprache.wort(RennSatz.ZEIT_STUFE,
+                Einsatz.von("zeit", zeit).mit("stufe", zeile.pferdStufe()));
+    }
+
+    /**
      * Die Zeilen einer Tafel - rein, ohne Welt, fuer die Probe.
      */
     static List<Component> zeilen(Sprache sprache, Rennstrecke strecke,
@@ -154,11 +164,11 @@ final class Rennaushang implements Listener {
             Rennablage.Zeitzeile zeile = woche.get(platz);
             zeilen.add(sprache.eineZeile(RennSatz.TAFEL_ZEILE, Einsatz.von("platz", platz + 1)
                     .mit("name", namen.von(zeile.spieler()))
-                    .mit("zeit", Rennzeit.text(zeile.zeitMs()))));
+                    .mit("zeit", zeit(sprache, zeile))));
         }
         zeilen.add(rekord.map(zeile -> sprache.eineZeile(RennSatz.TAFEL_REKORD,
                         Einsatz.von("name", namen.von(zeile.spieler()))
-                                .mit("zeit", Rennzeit.text(zeile.zeitMs()))))
+                                .mit("zeit", zeit(sprache, zeile))))
                 .orElseGet(() -> sprache.eineZeile(RennSatz.TAFEL_KEIN_REKORD,
                         Einsatz.keine())));
         return zeilen;
