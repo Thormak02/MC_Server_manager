@@ -64,6 +64,10 @@ public final class Wappenbuch {
         EINGETRAGEN,
         /** Das Banner ist bezahlt - jetzt auszuhaendigen. */
         BANNER_BEZAHLT,
+        /** Das Schildwappen ist bezahlt - jetzt auf den Schild legen [A18]. */
+        SCHILD_BEZAHLT,
+        /** Nicht mehr der Schild der Ja-Seite (getauscht, andere Hand) - nichts gebucht. */
+        SCHILD_GETAUSCHT,
         /** Die Kasse hat geworfen: vielleicht gebucht. Nichts wiederholen. */
         ZAHLUNG_UNGEWISS,
         /** Die Ablage hat geworfen, bevor Geld floss. */
@@ -112,6 +116,24 @@ public final class Wappenbuch {
     /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt, siehe {@link Steuersperre}. */
     public void gibSteuersperre(Steuersperre sperre) {
         this.steuersperre = Steuersperre.pruefe(sperre);
+    }
+
+    /** Der Rueckruf nach einem Eintrag [09.12.2026, B18] - ab Werk tut er nichts. */
+    private volatile java.util.function.Consumer<UUID> rueckruf = wer -> { };
+
+    /**
+     * Wer nach einem neuen oder geaenderten Wappen nachzieht [B18, Hauswappen] - gerufen
+     * nach EINGETRAGEN und nach ZAHLUNG_UNGEWISS (das Bild liegt dann beim Spieler). Ein
+     * Wurf darin bleibt hier: die Buchung davor gilt.
+     */
+    public void gibRueckruf(java.util.function.Consumer<UUID> nachzug) {
+        this.rueckruf = nachzug == null ? wer -> { } : wer -> {
+            try {
+                nachzug.accept(wer);
+            } catch (RuntimeException | LinkageError fehler) {
+                // Die Buchung steht schon; der Nachzug klagt selbst.
+            }
+        };
     }
 
     // --- Entwurf --------------------------------------------------------------------------
@@ -254,6 +276,7 @@ public final class Wappenbuch {
                 bezahlt = gold.abbuchen(spieler, preis, Buchungsgrund.WAPPEN);
             } catch (RuntimeException | LinkageError fehler) {
                 eintragAngebote.remove(spieler);
+                rueckruf.accept(spieler);
                 return new Entscheid(Bescheid.ZAHLUNG_UNGEWISS, preis, geprueft.aenderung(),
                         Optional.of(wappen), Optional.of(fehler));
             }
@@ -269,6 +292,7 @@ public final class Wappenbuch {
             }
         }
         eintragAngebote.remove(spieler);
+        rueckruf.accept(spieler);
         return new Entscheid(Bescheid.EINGETRAGEN, preis, geprueft.aenderung(),
                 Optional.of(wappen), Optional.empty());
     }
@@ -385,6 +409,104 @@ public final class Wappenbuch {
             return Entscheid.nur(Bescheid.KEIN_WAPPEN);
         }
         long preis = gilt.bannerStueck();
+        Optional<Wappen> wappen = Optional.of(eintrag.get().wappen());
+        if (preis > 0L && steuersperre.bundkaufGesperrt(spieler)) {
+            return new Entscheid(Bescheid.STEUERSCHULD, preis, false, wappen, Optional.empty());
+        }
+        return new Entscheid(Bescheid.ANGEBOT, preis, false, wappen, Optional.empty());
+    }
+
+    // --- Schildwappen [09.12.2026, A18] ---------------------------------------------------
+    // Das eingetragene Wappen auf einen Schild beim Ruestungsschmied: Preis
+    // wappen.schildwappen (Goldmark, Grund WAPPEN), Prunk erlaubt, Steuersperre wie beim
+    // Banner. Ob der Schild taugt (kein Schild, Leihgabe, verziert) fragt das Menue VOR
+    // dem Angebot; ob er beim Klick noch DERSELBE ist, sagt der Aufrufer mit "gleich" -
+    // die Absage kommt VOR dem Geld.
+
+    /** Das gemerkte Schild-Angebot je Spieler: Wappen und Preis der Ja-Seite. */
+    private final Map<UUID, Angebot> schildAngebote = new ConcurrentHashMap<>();
+
+    /** Der Preis des gemerkten Schild-Angebots - leer ohne Angebot. */
+    public java.util.OptionalLong schildAngebot(UUID spieler) {
+        Angebot angebot = schildAngebote.get(spieler);
+        return angebot == null ? java.util.OptionalLong.empty()
+                : java.util.OptionalLong.of(angebot.preis());
+    }
+
+    /** Fragt das Schildwappen an und merkt das Angebot (Wappen und Preis). */
+    public Entscheid bieteSchild(UUID spieler) {
+        Entscheid geprueft = schildVorab(spieler);
+        if (geprueft.bescheid() == Bescheid.ANGEBOT) {
+            schildAngebote.put(spieler,
+                    new Angebot(geprueft.wappen().orElseThrow(), geprueft.preis()));
+        }
+        return geprueft;
+    }
+
+    /**
+     * Bestaetigt das Schild-Angebot.
+     *
+     * @param gezeigt der Preis auf der Ja-Seite - weicht er vom gemerkten oder heutigen ab
+     *                (oder das Wappen vom gemerkten), gibt es NEUES_ANGEBOT
+     * @param gleich  ob in der Haupthand noch DERSELBE Schild liegt wie auf der Ja-Seite -
+     *                sonst SCHILD_GETAUSCHT, vor dem Geld
+     */
+    public Entscheid schild(UUID spieler, long gezeigt, boolean gleich) {
+        Angebot gemerkt = schildAngebote.get(spieler);
+        if (gemerkt == null) {
+            return Entscheid.nur(Bescheid.KEIN_ANGEBOT);
+        }
+        Entscheid geprueft = schildVorab(spieler);
+        if (geprueft.bescheid() != Bescheid.ANGEBOT) {
+            return geprueft;
+        }
+        long preis = geprueft.preis();
+        Wappen wappen = geprueft.wappen().orElseThrow();
+        if (preis != gemerkt.preis() || gezeigt != gemerkt.preis()
+                || !wappen.equals(gemerkt.wappen())) {
+            schildAngebote.put(spieler, new Angebot(wappen, preis));
+            return new Entscheid(Bescheid.NEUES_ANGEBOT, preis, false, Optional.of(wappen),
+                    Optional.empty());
+        }
+        if (!gleich) {
+            return new Entscheid(Bescheid.SCHILD_GETAUSCHT, preis, false, Optional.of(wappen),
+                    Optional.empty());
+        }
+        if (preis > 0L) {
+            boolean bezahlt;
+            try {
+                bezahlt = gold.abbuchen(spieler, preis, Buchungsgrund.WAPPEN);
+            } catch (RuntimeException | LinkageError fehler) {
+                schildAngebote.remove(spieler);
+                return new Entscheid(Bescheid.ZAHLUNG_UNGEWISS, preis, false,
+                        Optional.of(wappen), Optional.of(fehler));
+            }
+            if (!bezahlt) {
+                return new Entscheid(Bescheid.ZU_WENIG_GOLDMARK, preis, false,
+                        Optional.of(wappen), Optional.empty());
+            }
+        }
+        schildAngebote.remove(spieler);
+        return new Entscheid(Bescheid.SCHILD_BEZAHLT, preis, false, Optional.of(wappen),
+                Optional.empty());
+    }
+
+    private Entscheid schildVorab(UUID spieler) {
+        Wappenwerte gilt = werte.get();
+        if (!gilt.an()) {
+            return Entscheid.nur(Bescheid.AUS);
+        }
+        Optional<Wappenablage.Eintrag> eintrag;
+        try {
+            eintrag = ablage.lies(spieler);
+        } catch (RuntimeException fehler) {
+            return new Entscheid(Bescheid.GESTOERT, 0L, false, Optional.empty(),
+                    Optional.of(fehler));
+        }
+        if (eintrag.isEmpty()) {
+            return Entscheid.nur(Bescheid.KEIN_WAPPEN);
+        }
+        long preis = gilt.schildwappen();
         Optional<Wappen> wappen = Optional.of(eintrag.get().wappen());
         if (preis > 0L && steuersperre.bundkaufGesperrt(spieler)) {
             return new Entscheid(Bescheid.STEUERSCHULD, preis, false, wappen, Optional.empty());

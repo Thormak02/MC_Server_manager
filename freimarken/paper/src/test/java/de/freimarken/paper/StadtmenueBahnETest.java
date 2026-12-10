@@ -235,10 +235,10 @@ class StadtmenueBahnETest {
         assertEquals(1, Quellen.zaehle(menue, "return KENNUNG + stadt.kasse();"));
         assertEquals(0, Quellen.zaehle(menue, "KENNUNG + stadt.id()"));
         assertEquals(null, Stadtmenue.figurZu("schmied-1", List.of(), null, "w",
-                Ratsherrliste.Werte.VORGABE));
+                Ratsherrliste.Werte.VORGABE, de.freimarken.kern.Ratsherrorte.leer()));
         assertEquals(null, Stadtmenue.figurZu(Stadtmenue.KENNUNG + "x", List.of(), null, "w",
-                Ratsherrliste.Werte.VORGABE));
+                Ratsherrliste.Werte.VORGABE, de.freimarken.kern.Ratsherrorte.leer()));
         assertEquals(null, Stadtmenue.figurZu(null, List.of(), null, "w",
-                Ratsherrliste.Werte.VORGABE));
+                Ratsherrliste.Werte.VORGABE, de.freimarken.kern.Ratsherrorte.leer()));
     }
 }

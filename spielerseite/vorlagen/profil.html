@@ -162,6 +162,48 @@
   {% endif %}
 </section>
 
+<section class="blatt">
+  <h2>Haus</h2>
+  {% if "haus" in p.nicht_lesbar %}
+  <p class="leise">Dein Haus ist gerade nicht lesbar – versuch es später noch einmal.</p>
+  {% elif p.haeuser %}
+  <div class="tabelle"><table>
+    <thead><tr><th>Haus</th><th>Miete</th><th>Bezahlt bis</th><th>Seit</th></tr></thead>
+    <tbody>
+    {% for h in p.haeuser %}
+      <tr>
+        <td>{{ h.name }}{% if h.schild %} <span class="leise">– Schild: {{ h.schild }}</span>{% endif %}{% if h.offen_wochen > 0 %} <span class="leise">· gesperrt: {{ h.offen_wochen }} {{ "Woche" if h.offen_wochen == 1 else "Wochen" }} Miete offen</span>{% endif %}{% if h.gekuendigt %} <span class="leise">· gekündigt</span>{% endif %}</td>
+        <td>{{ h.miete|zahl }} Mark</td>
+        <td>{{ h.bezahlt_bis|datum }}</td>
+        <td>{{ h.seit|datum }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="leise">Kein gemietetes Haus – in Altfurt gibt es Häuser zur Miete.</p>
+  {% endif %}
+</section>
+
+<section class="blatt">
+  <h2>Gestiftet</h2>
+  {% if "gedenken" in p.nicht_lesbar %}
+  <p class="leise">Was du gestiftet hast, ist gerade nicht lesbar – versuch es später noch einmal.</p>
+  {% elif p.gedenken %}
+  <ul class="marken">
+    {% for g in p.gedenken %}
+    <li>{{ g.art }}{% if g.figur %} ({{ g.figur }}){% endif %}: {{ g.text }}{% if g.seit %} <span class="leise">seit {{ g.seit|datum }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="leise">Noch keine Gedenktafel und keine Statue gestiftet.</p>
+  {% endif %}
+  {% set t = p.stiftertafel %}
+  {% if t %}
+  <p class="leise">Stiftertafel in der Spendenhalle: {% if t.zustand == "unlesbar" %}gerade nicht lesbar – versuch es später noch einmal{% elif t.zustand == "drauf" %}dein Name steht darauf (abschalten mit <code>/mitglied tafel aus</code>){% elif t.zustand == "aus" %}dein Name steht nicht darauf – nur mit deiner Zustimmung, <code>/mitglied tafel an</code>{% else %}{% if t.zugestimmt %}deine Zustimmung ist gespeichert – {% endif %}{% if t.stufen %}auf der Tafel stehen {% if t.zugestimmt %}aber {% endif %}nur: {{ t.stufen }}{% else %}auf der Tafel steht gerade niemand{% endif %}{% if t.zugestimmt %} (zurücknehmen mit <code>/mitglied tafel aus</code>){% endif %}{% endif %}.</p>
+  {% endif %}
+</section>
+
 <section class="blatt aktionen">
   <a class="knopf leise" href="/meldungen">Deine Meldungen</a>
   <form method="post" action="/abmelden">

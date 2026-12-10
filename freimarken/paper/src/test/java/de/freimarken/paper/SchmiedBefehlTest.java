@@ -2,6 +2,7 @@ package de.freimarken.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.freimarken.kern.Buchungsgrund;
@@ -654,7 +655,8 @@ class SchmiedBefehlTest {
 
         PlayerInteractEvent haupt = klick(anna, amboss, EquipmentSlot.HAND);
         s.beimKlicken(haupt);
-        assertTrue(haupt.isCancelled());
+        // Abgebrochen heisst beim Klick: der Block bleibt zu (das veraltete isCancelled
+        // fragt genau useInteractedBlock gegen DENY).
         assertEquals(Event.Result.DENY, haupt.useInteractedBlock(), "der Amboss bleibt zu");
         String karte = text(post);
         assertTrue(karte.contains(Sprachprobe.nurText(Component.text(
@@ -676,11 +678,13 @@ class SchmiedBefehlTest {
         PlayerInteractEvent daneben = klick(anna, block(ALTFURT, 93, -54, 24),
                 EquipmentSlot.HAND);
         s.beimKlicken(daneben);
-        assertFalse(daneben.isCancelled(), "ein anderer Block bleibt frei");
+        assertNotEquals(Event.Result.DENY, daneben.useInteractedBlock(),
+                "ein anderer Block bleibt frei");
         PlayerInteractEvent fremd = klick(anna, block(ANDERE, 93, -54, 23),
                 EquipmentSlot.HAND);
         s.beimKlicken(fremd);
-        assertFalse(fremd.isCancelled(), "dieselbe Stelle in einer anderen Welt bleibt frei");
+        assertNotEquals(Event.Result.DENY, fremd.useInteractedBlock(),
+                "dieselbe Stelle in einer anderen Welt bleibt frei");
 
         // Die Karte IST das Angebot: bestaetigen bucht ohne weiteres reparieren.
         s.bezahle(anna, Schmiedebuch.Tat.REPARATUR);

@@ -50,7 +50,9 @@ class SteuersperreTafelTest {
             Map.entry("Mietlauf", "mietlauf"),
             Map.entry("Shophandel", "shophandel"),
             // Die Gedenktafel [09.12.2026, D11] - Nutzerregel: alle Bundkaeufe ausser Rennstart.
-            Map.entry("Gedenkbuch", "gedenkbuch"));
+            Map.entry("Gedenkbuch", "gedenkbuch"),
+            // Das Stadtfest [09.12.2026, E17] - die Steuerschuld der STADT sperrt es.
+            Map.entry("Festbuch", "festbuch"));
 
     @Test
     @DisplayName("Jedes Buch mit gibSteuersperre steht in der Tafel - aus dem Quelltext geerntet")

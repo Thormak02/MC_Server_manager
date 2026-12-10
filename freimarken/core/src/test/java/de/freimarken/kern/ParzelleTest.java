@@ -281,7 +281,14 @@ class ParzelleTest {
         assertFalse(stadtMitRegeln("   ").hatRegeln(),
                 "drei Leerzeichen - genau der Weg, auf dem die Auflage sonst zu"
                         + " umgehen waere");
+        // [10.12.2026, Schlusspruefer] Was isBlank nicht kennt: drei geschuetzte
+        // Leerzeichen und drei Fueller zeigen ebenso nichts.
+        assertFalse(stadtMitRegeln("\u00A0\u00A0\u00A0").hatRegeln(),
+                "drei geschuetzte Leerzeichen");
+        assertFalse(stadtMitRegeln("\u3164\u3164\u3164").hatRegeln(), "drei Fueller");
         assertTrue(stadtMitRegeln("Kein PvP.").hatRegeln(), "und ein echter Text zaehlt");
+        assertTrue(stadtMitRegeln("\u00A0Hausordnung\u00A0").hatRegeln(),
+                "auch mit geschuetztem Leerzeichen am Rand");
     }
 
     @Test

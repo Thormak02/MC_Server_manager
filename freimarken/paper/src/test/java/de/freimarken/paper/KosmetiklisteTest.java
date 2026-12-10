@@ -83,9 +83,9 @@ class KosmetiklisteTest {
                 // [09.12.2026, C14] +2 Pferdekosmetik (Decke, Namensfarbe).
                 // [08.12.2026] 48 Posten mit den neuen, den Saisonposten (A4/E9) und den
                 // Spuren fuer Pfeil, Flug und Ritt (A2/E7).
-                "Kosmetik: 50 Posten (je Art: titel 20, namensfarbe 5, chatfarbe 4, laufspur 7,"
+                "Kosmetik: 55 Posten (je Art: titel 20, namensfarbe 5, chatfarbe 4, laufspur 7,"
                         + " feuerwerk 4, stadtbanner 2, kartenfarbe 2, pfeilspur 2, flugspur 1,"
-                        + " reitspur 1, pferdedecke 1, pferdename 1) von 2 Goldmark (2000"
+                        + " reitspur 1, pferdedecke 1, pferdename 1, haustier 5) von 2 Goldmark (2000"
                         + " Mark) bis 6 Goldmark (6000"
                         + " Mark); der teuerste ist laufspur-schnee. Nur als Belohnung:"
                         + " titel-spurensucher, titel-entdecker, titel-hafenkapitaen,"
@@ -321,7 +321,7 @@ class KosmetiklisteTest {
         assertEquals(List.of(), ergebnis.klagen());
         assertFalse(ergebnis.werte().schluessel().contains("titel-wanderer"),
                 ergebnis.werte().schluessel().toString());
-        assertEquals(49, ergebnis.werte().posten().size());
+        assertEquals(54, ergebnis.werte().posten().size());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten.titel-wanderer"
                 + " steht auch unter muenzhaus.katalog.titel-wanderer"),
                 ergebnis.bericht().toString());
@@ -532,7 +532,7 @@ class KosmetiklisteTest {
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.anzeige.kopf steht nicht in"
                 + " deiner config.yml - es gilt true."), ergebnis.bericht().toString());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten steht nicht in deiner"
-                + " config.yml - es gilt 50 Posten."), ergebnis.bericht().toString());
+                + " config.yml - es gilt 55 Posten."), ergebnis.bericht().toString());
         assertEquals(Kosmetikwerte.VORGABE_POSTEN, ergebnis.werte().posten());
     }
 

@@ -2621,6 +2621,74 @@ public final class Datenbank implements AutoCloseable {
               KEY ix_gedenken_stifter (stifter)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
+            // Schritt 100 - DER RATSHERR JE STADT [09.12.2026, E15, Gutachten 6
+            // Befund 0]: eigener Ort (alle drei NULL = Vorgabeort) und Schalter. Eine Zeile
+            // nur dafuer steht auf Stufe 1 (Muster der Gebuehr); der Fremdschluessel nimmt sie
+            // mit der Stadt mit, leereAlles raeumt die Tabelle schon.
+            """
+            ALTER TABLE freistadt_ausbau
+              ADD COLUMN IF NOT EXISTS ratsherr_x INT NULL DEFAULT NULL,
+              ADD COLUMN IF NOT EXISTS ratsherr_y INT NULL DEFAULT NULL,
+              ADD COLUMN IF NOT EXISTS ratsherr_z INT NULL DEFAULT NULL,
+              ADD COLUMN IF NOT EXISTS ratsherr_aus BOOLEAN NOT NULL DEFAULT FALSE
+            """,
+            // Schritt 101 - DER ABLEHNUNGSGRUND [09.12.2026, D16]: gespeichert fuer
+            // den abwesenden Stifter (Beitrittshinweis); NULL = kein Grund. Geschrieben im
+            // selben bedingten UPDATE wie Zustand und Zeit, mit LEFT(?, 256).
+            """
+            ALTER TABLE gedenken
+              ADD COLUMN IF NOT EXISTS grund VARCHAR(256) NULL DEFAULT NULL
+            """,
+            // Schritt 102 - DIE STADTFESTE [09.12.2026, E17, J3, S7]: je Fest eine
+            // Zeile; der Zustand wechselt nur mit AND zustand = alt (doppelte Absage, doppelter
+            // Beginn -> eine Wirkung). Name der Stadt zum Zeitpunkt der Buchung. Zeiten in UTC.
+            """
+            CREATE TABLE IF NOT EXISTS stadtfeste (
+              id      BIGINT      NOT NULL AUTO_INCREMENT,
+              kasse   CHAR(36)    NOT NULL,
+              stadt   VARCHAR(32) NOT NULL,
+              paket   VARCHAR(16) NOT NULL,
+              preis   BIGINT      NOT NULL,
+              welt    VARCHAR(64) NOT NULL,
+              x       INT         NOT NULL,
+              y       INT         NOT NULL,
+              z       INT         NOT NULL,
+              beginn  DATETIME(3) NOT NULL,
+              ende    DATETIME(3) NOT NULL,
+              zustand VARCHAR(12) NOT NULL,
+              termin  BIGINT      NULL,
+              PRIMARY KEY (id),
+              KEY ix_fest_beginn (zustand, beginn)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 103 - DER STIFTER HAT ES GEHOERT [09.12.2026, D22, Pruefer 20]:
+            // FALSE nur nach einer Freigabe, deren Statue nicht gesetzt wurde (still
+            // gelesen); dann meldet [neu setzen] "steht jetzt" EINMAL. Altbestand = gemeldet.
+            // Geschrieben im selben bedingten UPDATE wie stifter_ungelesen.
+            """
+            ALTER TABLE gedenken
+              ADD COLUMN IF NOT EXISTS stifter_gemeldet BOOLEAN NOT NULL DEFAULT TRUE
+            """,
+            // Schritt 104 - NIE GEBAUT [10.12.2026, D27, Pruefer 25]: TRUE ab der Freigabe
+            // einer Statue (im selben bedingten UPDATE wie steht), FALSE nach dem ersten
+            // gelungenen Bau. Solange hoert der Stifter "steht" nicht - auch nach einem
+            // Neustart. Altbestand = gebaut.
+            """
+            ALTER TABLE gedenken
+              ADD COLUMN IF NOT EXISTS nie_gebaut BOOLEAN NOT NULL DEFAULT FALSE
+            """,
+            // Schritt 105 - DER VORRAT AN VERBRAUCHSWARE [10.12.2026, A28]: je
+            // Traeger und Posten (Vorratsart.posten) eine Zahl Ladungen. Verbraucht wird nur
+            // mit AND ladungen > 0 (MariaVorrat) - nie unter 0. zuletzt in UTC, aus Java.
+            """
+            CREATE TABLE IF NOT EXISTS kosmetik_vorrat (
+              traeger  CHAR(36)    NOT NULL,
+              posten   VARCHAR(32) NOT NULL,
+              ladungen INT         NOT NULL,
+              zuletzt  DATETIME(3) NOT NULL,
+              PRIMARY KEY (traeger, posten)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
             // BAHN-A-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // BAHN-B-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // BAHN-C-SCHEMA: neue Schritte direkt UEBER dieser Zeile
@@ -3089,11 +3157,13 @@ public final class Datenbank implements AutoCloseable {
         }
         try (Statement anweisung = verbindung().createStatement()) {
             // Tabellen der Bahnen zuerst [08.12.2026, R0]: Kinder vor allen alten Tabellen.
+            anweisung.execute("DELETE FROM kosmetik_vorrat");
             // BAHN-A-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-B-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-C-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-D-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-E-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM stadtfeste");
             anweisung.execute("DELETE FROM mitglied_einstellung");
             anweisung.execute("DELETE FROM gedenken");
             anweisung.execute("DELETE FROM auftrag_lieferungen");

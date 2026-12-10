@@ -15,6 +15,10 @@ import java.util.UUID;
 public final class SpeicherGedenken implements Gedenkablage {
 
     private final Map<Long, Eintrag> eintraege = new TreeMap<>();
+    /** [D22] Die Nummern, deren Stifter "steht" nie gehoert hat - sonst gilt: gemeldet. */
+    private final Set<Long> nieGemeldet = new TreeSet<>();
+    /** [D27] Die Nummern freigegebener Statuen, die noch nie gesetzt wurden. */
+    private final Set<Long> nieGebaut = new TreeSet<>();
     private long naechste = 1L;
 
     @Override
@@ -67,19 +71,23 @@ public final class SpeicherGedenken implements Gedenkablage {
             return false;
         }
         eintraege.put(id, new Eintrag(id, e.art(), e.stifter(), e.vorlage(), e.text(),
-                e.preis(), platz, STEHT, true, e.beantragt(), am, team));
+                e.preis(), platz, STEHT, true, e.beantragt(), am, team, e.grund()));
+        if (Gedenkwerte.STATUE.equals(e.art())) {
+            nieGebaut.add(id);
+        }
         return true;
     }
 
     @Override
     public synchronized boolean entscheide(long id, String von, String nach, UUID team,
-                                           Instant am) {
+                                           Instant am, String grund) {
         Eintrag e = eintraege.get(id);
         if (e == null || !von.equals(e.zustand())) {
             return false;
         }
         eintraege.put(id, new Eintrag(id, e.art(), e.stifter(), e.vorlage(), e.text(),
-                e.preis(), null, nach, true, e.beantragt(), am, team));
+                e.preis(), null, nach, true, e.beantragt(), am, team,
+                Gedenkablage.gedeckelt(grund)));
         return true;
     }
 
@@ -91,13 +99,54 @@ public final class SpeicherGedenken implements Gedenkablage {
 
     @Override
     public synchronized boolean vermerkeGelesen(long id, String zustand) {
+        return vermerke(id, zustand, true);
+    }
+
+    @Override
+    public synchronized boolean vermerkeStill(long id, String zustand) {
+        return vermerke(id, zustand, false);
+    }
+
+    private boolean vermerke(long id, String zustand, boolean gemeldet) {
         Eintrag e = eintraege.get(id);
         if (e == null || !e.stifterUngelesen() || !e.zustand().equals(zustand)) {
             return false;
         }
+        if (gemeldet) {
+            nieGemeldet.remove(id);
+        } else {
+            nieGemeldet.add(id);
+        }
         eintraege.put(id, new Eintrag(id, e.art(), e.stifter(), e.vorlage(), e.text(),
                 e.preis(), e.platz(), e.zustand(), false, e.beantragt(), e.entschieden(),
-                e.entschiedenVon()));
+                e.entschiedenVon(), e.grund()));
         return true;
+    }
+
+    @Override
+    public synchronized boolean merkeNeu(long id) {
+        Eintrag e = eintraege.get(id);
+        if (e == null || e.stifterUngelesen() || !STEHT.equals(e.zustand())
+                || !nieGemeldet.contains(id)) {
+            return false;
+        }
+        eintraege.put(id, new Eintrag(id, e.art(), e.stifter(), e.vorlage(), e.text(),
+                e.preis(), e.platz(), e.zustand(), true, e.beantragt(), e.entschieden(),
+                e.entschiedenVon(), e.grund()));
+        return true;
+    }
+
+    @Override
+    public synchronized boolean gebaut(long id) {
+        Eintrag e = eintraege.get(id);
+        if (e == null || !STEHT.equals(e.zustand())) {
+            return false;
+        }
+        return nieGebaut.remove(id);
+    }
+
+    @Override
+    public synchronized boolean nieGebaut(long id) {
+        return nieGebaut.contains(id);
     }
 }

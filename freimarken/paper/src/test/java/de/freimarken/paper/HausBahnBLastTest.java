@@ -182,8 +182,9 @@ class HausBahnBLastTest {
         assertEquals(Hausbuch.Bescheid.GUT, buch.ladeEin(MIETER, "anker", GAST).bescheid());
         assertEquals(List.of(GAST), buch.gaesteImSpeicher("anker"));
         entferneWirft = true;
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
-                () -> buch.entferneGast(MIETER, "anker", GAST));
+        // [B25] Der Wurf beim Schreiben ist jetzt der Bescheid UNGEWISS, kein Wurf mehr.
+        assertEquals(Hausbuch.Bescheid.UNGEWISS,
+                buch.entferneGast(MIETER, "anker", GAST).bescheid());
         assertEquals(List.of(), buch.gaesteImSpeicher("anker"), "Gast nicht mehr im Speicher");
     }
 

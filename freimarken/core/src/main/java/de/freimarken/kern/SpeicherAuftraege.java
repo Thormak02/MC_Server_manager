@@ -100,9 +100,10 @@ public final class SpeicherAuftraege implements Auftragsablage {
     }
 
     @Override
-    public synchronized boolean gelesen(long id, UUID geber) {
+    public synchronized boolean gelesen(long id, UUID geber, Auftrag.Zustand zustand) {
         Auftrag a = auftraege.get(id);
-        return a != null && a.geber().equals(geber) && ungelesen.remove(id);
+        return a != null && a.geber().equals(geber)
+                && a.zustand() == zustand && ungelesen.remove(id);
     }
 
     @Override
@@ -114,14 +115,22 @@ public final class SpeicherAuftraege implements Auftragsablage {
 
     @Override
     public synchronized boolean nimmAn(long id, UUID nehmer) {
+        return nimmAn(id, nehmer, null);
+    }
+
+    @Override
+    public synchronized boolean nimmAn(long id, UUID nehmer, Instant spaetestens) {
         Auftrag a = auftraege.get(id);
         if (a == null || nehmer == null || !Auftrag.DIENST.equals(a.art())
                 || a.zustand() != Auftrag.Zustand.OFFEN || a.nehmer() != null
                 || a.geber().equals(nehmer)) {
             return false;
         }
-        auftraege.put(id, a.mit(a.geliefert(), a.rest(), Auftrag.Zustand.ANGENOMMEN, nehmer,
-                null));
+        Instant frist = spaetestens != null && spaetestens.isBefore(a.frist()) ? spaetestens
+                : a.frist();
+        auftraege.put(id, new Auftrag(a.id(), a.geber(), a.art(), a.muster(), a.menge(),
+                a.geliefert(), a.text(), a.belohnung(), a.rest(), a.gebuehr(),
+                Auftrag.Zustand.ANGENOMMEN, a.eingestellt(), frist, nehmer, null));
         return true;
     }
 
@@ -177,7 +186,7 @@ public final class SpeicherAuftraege implements Auftragsablage {
         }
         auftraege.put(id, a.mit(a.geliefert(), a.rest(), Auftrag.Zustand.STREIT, a.nehmer(),
                 a.fertigAm()));
-        vermerke.put(id, grund);
+        vermerke.put(id, grund.length() > 256 ? grund.substring(0, 256) : grund);
         return true;
     }
 
@@ -200,6 +209,42 @@ public final class SpeicherAuftraege implements Auftragsablage {
     @Override
     public synchronized String vermerk(long id) {
         return vermerke.getOrDefault(id, "");
+    }
+
+    @Override
+    public synchronized List<Auftrag> ungeleseneFuerNehmer(UUID nehmer) {
+        return nehmerUngelesen.stream().map(auftraege::get)
+                .filter(a -> a != null && nehmer != null && nehmer.equals(a.nehmer())).toList();
+    }
+
+    @Override
+    public synchronized boolean nehmerGelesen(long id, UUID nehmer, Auftrag.Zustand zustand) {
+        Auftrag a = auftraege.get(id);
+        return a != null && nehmer != null && nehmer.equals(a.nehmer())
+                && a.zustand() == zustand && nehmerUngelesen.remove(id);
+    }
+
+    @Override
+    public synchronized boolean entferne(long id, int bisherGeliefert, UUID nehmer, UUID team,
+                                         String grund) {
+        Auftrag a = auftraege.get(id);
+        if (a == null) {
+            return false;
+        }
+        boolean offen = a.zustand() == Auftrag.Zustand.OFFEN && a.geliefert() == bisherGeliefert;
+        // Wie "nehmer = ?" in SQL: null trifft nie [A22].
+        boolean angenommen = a.zustand() == Auftrag.Zustand.ANGENOMMEN
+                && Auftrag.DIENST.equals(a.art()) && nehmer != null && nehmer.equals(a.nehmer());
+        if (!offen && !angenommen) {
+            return false;
+        }
+        auftraege.put(id, a.mit(a.geliefert(), 0L, Auftrag.Zustand.ZURUECK, a.nehmer(),
+                a.fertigAm()));
+        if (team != null) {
+            entschiedenVon.put(id, team);
+        }
+        vermerke.put(id, grund.length() > 256 ? grund.substring(0, 256) : grund);
+        return true;
     }
 
     /** entschieden_von, fuer Proben [A13]. */

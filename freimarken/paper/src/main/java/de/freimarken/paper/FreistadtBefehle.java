@@ -755,6 +755,7 @@ final class FreistadtBefehle {
         // Auch die BETRAEGE im Fang: Der Kassenstand fragt die Datenbank.
         long erstattung;
         long kassenstand;
+        List<de.freimarken.kern.Festbuch.Endfest> fest;
         try {
             // STADTSCHULD [07.12.2026]: Die Rueckfrage nennt die Sperre, nicht einen Betrag,
             // der nie ausgezahlt wuerde - ueber denselben Weg wie die Tat.
@@ -765,11 +766,12 @@ final class FreistadtBefehle {
             }
             erstattung = buch.erstattungFuer(stadt.get());
             kassenstand = buch.kassenstand(stadt.get());
+            fest = buch.festerstattungBeimEnde(stadt.get());
         } catch (RuntimeException fehler) {
             return rueckfrageGestoert(spieler, fehler, stadt, "");
         }
         sende(spieler, Freistadttext.aufgabeFrageZeilen(sprache, stadt.get(), erstattung,
-                kassenstand));
+                kassenstand, fest, zone.get()));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -939,14 +941,16 @@ final class FreistadtBefehle {
         // Die Betraege im Fang - wie bei der Rueckfrage zum Aufgeben.
         long erstattung;
         long kassenstand;
+        List<de.freimarken.kern.Festbuch.Endfest> fest;
         try {
             erstattung = buch.erstattungFuer(stadt.get());
             kassenstand = buch.kassenstand(stadt.get());
+            fest = buch.festerstattungBeimEnde(stadt.get());
         } catch (RuntimeException fehler) {
             return rueckfrageGestoert(spieler, fehler, stadt, getippt);
         }
         sende(spieler, Freistadttext.raeumungFrageZeilen(sprache, stadt.get(), erstattung,
-                kassenstand));
+                kassenstand, fest, zone.get()));
         return Command.SINGLE_SUCCESS;
     }
 

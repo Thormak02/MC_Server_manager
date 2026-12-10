@@ -177,9 +177,14 @@ class HausBahnBRueckgabeTest {
         assertFalse(text.contains("Bisected"), "kein zweiter Haelften-Test");
         assertFalse(text.contains("Bed.Part"), "kein zweiter Haelften-Test");
         int setze = text.indexOf("public void setze(");
-        String s = text.substring(setze, text.indexOf("static Inventory inhalt(", setze));
-        assertTrue(s.indexOf("inhalt.clear();") > 0
-                && s.indexOf("inhalt.clear();") < s.indexOf("block.setBlockData("),
+        // [B15] Geleert wird ueber leere (Behaelter UND Lagerfeuer), VOR dem Setzen.
+        String s = text.substring(setze, text.indexOf("static List<ItemStack> inhaltStapel(",
+                setze));
+        assertTrue(s.indexOf("leere(block.getState(false));") > 0
+                && s.indexOf("leere(block.getState(false));") < s.indexOf("block.setBlockData("),
                 "leeren VOR dem Setzen");
+        int leere = text.indexOf("static void leere(BlockState zustand)");
+        assertTrue(leere > 0 && text.indexOf("inhalt.clear();", leere) > leere,
+                "leere leert den Behaelter");
     }
 }

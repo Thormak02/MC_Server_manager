@@ -24,7 +24,16 @@ NIE_TABELLEN = {"abholfach", "blockbuch", "kistenshop", "kistenshop_freigabe", "
 NIE_SPALTEN = {"strafen": {"von_wem", "aufgehoben_von", "aufhebungsgrund"},
                "team": {"vergeben_am", "vergeber"},
                "termine": {"angelegt_von"},
-               "termin_preise": {"vergeben_von"}}
+               "termin_preise": {"vergeben_von"},
+               # Das Brett nennt im Spiel keinen Geber - die Seite auch nicht (auftragsbrett.py).
+               # "vermerk" und "grund" heißen anderswo lesbare Spalten (meldungen, strafen) -
+               # gegen auftraege und gedenken hält sie test_auftragsbrett.py einzeln.
+               "auftraege": {"geber", "nehmer", "entschieden_von", "gebuehr", "rest",
+                             "geber_ungelesen", "nehmer_ungelesen"},
+               # Wer entschied und warum abgelehnt wurde, ist Sache des Teams und des Stifters.
+               "gedenken": {"entschieden_von", "preis", "platz"},
+               "hausmiete": {"kaution", "version"},
+               "mitglied_einstellung": {"abzeichen", "erinnert_am"}}
 
 
 def _saetze() -> dict[str, str]:
@@ -117,7 +126,7 @@ def test_jeder_lesesatz_wird_zerlegt():
     saetze = _saetze()
     # Gegen die NAMEN und gegen die ZAHL - eine Tafel, die nichts sieht, wäre sonst grün.
     assert set(saetze) == ERWARTETE_SQL
-    assert len(saetze) == 46
+    assert len(saetze) == 50
     gestalten = {"JOIN": 0, "Unterabfrage": 0, "mehrere Tabellen": 0}
     for satz in saetze.values():
         z = zerlege(satz)
@@ -177,7 +186,7 @@ def test_kein_satz_nennt_eine_gesperrte_spalte_oder_tabelle():
         gelesen += 1
         treffer += [name + ": " + w for w in sorted(woerter & verboten)]
     assert treffer == []
-    assert gelesen == 46
+    assert gelesen == 50
 
 
 # --- die Datei selbst ---------------------------------------------------------------------

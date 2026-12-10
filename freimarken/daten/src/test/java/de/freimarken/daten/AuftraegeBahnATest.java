@@ -111,10 +111,11 @@ class AuftraegeBahnATest {
         assertEquals(List.of(a.id()), ablage.ungeleseneFuer(GEBER).stream().map(Auftrag::id)
                 .toList());
         assertEquals(List.of(), ablage.ungeleseneFuer(FREMD));
-        assertFalse(ablage.gelesen(a.id(), FREMD), "fremder Geber liest nicht");
+        assertFalse(ablage.gelesen(a.id(), FREMD, Auftrag.Zustand.OFFEN),
+                "fremder Geber liest nicht");
         assertEquals(1, ablage.ungeleseneFuer(GEBER).size());
-        assertTrue(ablage.gelesen(a.id(), GEBER));
-        assertFalse(ablage.gelesen(a.id(), GEBER), "schon gelesen");
+        assertTrue(ablage.gelesen(a.id(), GEBER, Auftrag.Zustand.OFFEN));
+        assertFalse(ablage.gelesen(a.id(), GEBER, Auftrag.Zustand.OFFEN), "schon gelesen");
         assertEquals(List.of(), ablage.ungeleseneFuer(GEBER));
     }
 
@@ -224,5 +225,266 @@ class AuftraegeBahnATest {
         assertEquals(List.of(Boolean.TRUE), direkt.lies(z -> z.getBoolean(1), marke, a.id()));
         assertEquals(Auftrag.Zustand.STREIT, ablage.hole(a.id()).orElseThrow().zustand());
         assertEquals(1_000L, ablage.hole(a.id()).orElseThrow().rest(), "Marke laesst den Rest");
+    }
+
+    @Test
+    @DisplayName("31kc-27 - Nehmer-Leser: ablehnen setzt die Marke, ungeleseneFuerNehmer aelteste"
+            + " zuerst, fremder Nehmer leer; gelesen im Zustand STREIT, dann entscheide ->"
+            + " nehmerGelesen(STREIT) false, Marke bleibt; streite mit 300 Zeichen speichert 256"
+            + " [A15]")
+    void nehmerLeser() {
+        MariaAuftraege ablage = new MariaAuftraege(datenbank);
+        Abfrage direkt = new Abfrage(datenbank, "Probe");
+        List<Long> nr = new java.util.ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            Auftrag a = ablage.lege(new Auftrag(0L, GEBER, Auftrag.DIENST, null, 0, 0, "Zaun",
+                    1_000L, 1_000L, 50L, Auftrag.Zustand.OFFEN, JETZT,
+                    JETZT.plusSeconds(3_600L)));
+            assertTrue(ablage.nimmAn(a.id(), BERT));
+            assertTrue(ablage.meldeFertig(a.id(), BERT, JETZT));
+            assertTrue(ablage.streite(a.id(), GEBER, i == 0 ? "g".repeat(300) : "Zaun schief"));
+            assertTrue(ablage.merkeNehmerUngelesen(a.id(), BERT));
+            nr.add(a.id());
+        }
+        assertEquals(List.of(256), direkt.lies(z -> z.getInt(1),
+                "SELECT CHAR_LENGTH(vermerk) FROM auftraege WHERE id = ?", nr.get(0)));
+        assertEquals(nr, ablage.ungeleseneFuerNehmer(BERT).stream().map(Auftrag::id).toList());
+        assertEquals(List.of(), ablage.ungeleseneFuerNehmer(FREMD));
+        Auftrag gelesen = ablage.ungeleseneFuerNehmer(BERT).get(1);
+        assertEquals(Auftrag.Zustand.STREIT, gelesen.zustand());
+        assertTrue(ablage.entscheide(gelesen.id(), null, " | Team 50% an den Nehmer"));
+        assertFalse(ablage.nehmerGelesen(gelesen.id(), BERT, gelesen.zustand()),
+                "neuere Entscheidung - nichts vermerkt");
+        String marke = "SELECT nehmer_ungelesen FROM auftraege WHERE id = ?";
+        assertEquals(List.of(Boolean.TRUE), direkt.lies(z -> z.getBoolean(1), marke,
+                gelesen.id()), "Marke bleibt");
+        assertFalse(ablage.nehmerGelesen(gelesen.id(), FREMD, Auftrag.Zustand.ENTSCHIEDEN));
+        assertTrue(ablage.nehmerGelesen(gelesen.id(), BERT, Auftrag.Zustand.ENTSCHIEDEN));
+        assertFalse(ablage.nehmerGelesen(gelesen.id(), BERT, Auftrag.Zustand.ENTSCHIEDEN),
+                "einmal");
+        assertEquals(List.of(nr.get(0)),
+                ablage.ungeleseneFuerNehmer(BERT).stream().map(Auftrag::id).toList());
+    }
+
+    @Test
+    @DisplayName("31kc-31 - Geber-Leser: gelesen im Zustand FERTIG, dann abgenommen ->"
+            + " gelesen(FERTIG) false, Marke bleibt TRUE; fremder Geber 0; im neuen Zustand"
+            + " einmal [A16]")
+    void geberLeser() {
+        MariaAuftraege ablage = new MariaAuftraege(datenbank);
+        Abfrage direkt = new Abfrage(datenbank, "Probe");
+        Auftrag a = ablage.lege(new Auftrag(0L, GEBER, Auftrag.DIENST, null, 0, 0, "Zaun",
+                1_000L, 1_000L, 50L, Auftrag.Zustand.OFFEN, JETZT, JETZT.plusSeconds(3_600L)));
+        assertTrue(ablage.nimmAn(a.id(), BERT));
+        assertTrue(ablage.meldeFertig(a.id(), BERT, JETZT));
+        assertTrue(ablage.merkeUngelesen(a.id(), GEBER));
+        Auftrag gelesen = ablage.ungeleseneFuer(GEBER).get(0);
+        assertEquals(Auftrag.Zustand.FERTIG, gelesen.zustand());
+        assertTrue(ablage.nimmAb(a.id(), GEBER));
+        String marke = "SELECT geber_ungelesen FROM auftraege WHERE id = ?";
+        assertEquals(List.of(Boolean.TRUE), direkt.lies(z -> z.getBoolean(1), marke, a.id()),
+                "Marke steht vor dem Vermerken");
+        assertFalse(ablage.gelesen(a.id(), GEBER, gelesen.zustand()),
+                "neuerer Zustand - nichts vermerkt");
+        assertEquals(List.of(Boolean.TRUE), direkt.lies(z -> z.getBoolean(1), marke, a.id()),
+                "Marke bleibt");
+        assertFalse(ablage.gelesen(a.id(), FREMD, Auftrag.Zustand.ABGENOMMEN), "fremd");
+        assertTrue(ablage.gelesen(a.id(), GEBER, Auftrag.Zustand.ABGENOMMEN));
+        assertFalse(ablage.gelesen(a.id(), GEBER, Auftrag.Zustand.ABGENOMMEN), "einmal");
+        assertEquals(List.of(Boolean.FALSE), direkt.lies(z -> z.getBoolean(1), marke, a.id()));
+    }
+
+    @Test
+    @DisplayName("31kc-47 - ablehnen rollt zurueck [A19, zu 31kc-18]: wirft die Ablage im Zug"
+            + " beim Setzen der Nehmer-Marke, bleiben Zustand FERTIG, Vermerk, Marke, Rest und"
+            + " die Kassen unveraendert; der Fehler kommt beim Aufrufer an")
+    void ablehnenRolltZurueck() {
+        MariaAuftraege echt = new MariaAuftraege(datenbank);
+        Abfrage direkt = new Abfrage(datenbank, "Probe");
+        // Startguthaben 0: die Treuhand verlangt eine Kasse ohne Startguthaben [Merge 19].
+        de.freimarken.kern.Kasse kasse = new MariaKasse(datenbank, 0L);
+        de.freimarken.kern.ZwischenspeicherGrundstuecke grund =
+                new de.freimarken.kern.ZwischenspeicherGrundstuecke(
+                        new MariaGrundstuecke(datenbank));
+        grund.fuellen("freistaedte");
+        Datenbankzug zug = new Datenbankzug(datenbank,
+                new de.freimarken.kern.ZwischenspeicherLager(new MariaLager(datenbank)), grund);
+        List<String> gerufen = new java.util.ArrayList<>();
+        de.freimarken.kern.Auftragsablage wirft = (de.freimarken.kern.Auftragsablage)
+                java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                        new Class<?>[] {de.freimarken.kern.Auftragsablage.class},
+                        (selbst, m, args) -> {
+                            gerufen.add(m.getName());
+                            if (m.getName().equals("merkeNehmerUngelesen")) {
+                                throw new IllegalStateException("Leitung weg");
+                            }
+                            try {
+                                return m.invoke(echt, args);
+                            } catch (java.lang.reflect.InvocationTargetException f) {
+                                throw f.getCause();
+                            }
+                        });
+        de.freimarken.kern.Auftragsbuch buch = new de.freimarken.kern.Auftragsbuch(wirft, kasse,
+                new Treuhand(kasse), zug, () -> de.freimarken.kern.Auftragswerte.VORGABE,
+                () -> 0, () -> JETZT);
+        Auftrag a = echt.lege(new Auftrag(0L, GEBER, Auftrag.DIENST, null, 0, 0, "Zaun",
+                1_000L, 1_000L, 50L, Auftrag.Zustand.OFFEN, JETZT, JETZT.plusSeconds(3_600L)));
+        assertTrue(echt.nimmAn(a.id(), BERT));
+        assertTrue(echt.meldeFertig(a.id(), BERT, JETZT));
+        long geber = kasse.guthaben(GEBER);
+        long nehmer = kasse.guthaben(BERT);
+        long treu = kasse.guthaben(Treuhand.KONTO);
+        IllegalStateException f = org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalStateException.class, () -> buch.ablehnen(GEBER, a.id(), "Zaun schief"));
+        assertEquals("Leitung weg", f.getMessage());
+        // Der Fehler kam IM Zug, nach streite: ohne Zurueckrollen stuende der Streit.
+        assertEquals(List.of("hole", "streite", "merkeNehmerUngelesen"), gerufen);
+        Auftrag nach = echt.hole(a.id()).orElseThrow();
+        assertEquals(Auftrag.Zustand.FERTIG, nach.zustand(), "kein Streit");
+        assertEquals(1_000L, nach.rest());
+        assertEquals("", echt.vermerk(a.id()), "kein Vermerk");
+        assertEquals(List.of(Boolean.FALSE), direkt.lies(z -> z.getBoolean(1),
+                "SELECT nehmer_ungelesen FROM auftraege WHERE id = ?", a.id()));
+        assertEquals(List.of(), echt.mitZustand(Auftrag.Zustand.STREIT));
+        assertEquals(geber, kasse.guthaben(GEBER));
+        assertEquals(nehmer, kasse.guthaben(BERT));
+        assertEquals(treu, kasse.guthaben(Treuhand.KONTO));
+    }
+
+    @Test
+    @DisplayName("31kc-58 - entferne [A21, A22]: aus offen mit dem bisherigen Stand oder als"
+            + " angenommener Dienst DIESES Nehmers (fremder/kein Nehmer, veraltet und ein"
+            + " zweites Mal schreiben nichts), Zustand zurueck, rest 0, Nehmer bleibt, Vermerk"
+            + " auf 256, entschieden_von Team bzw. NULL fuer die Konsole")
+    void entferne() {
+        MariaAuftraege ablage = new MariaAuftraege(datenbank);
+        Abfrage direkt = new Abfrage(datenbank, "Probe");
+        Auftrag dienst = ablage.lege(new Auftrag(0L, GEBER, Auftrag.DIENST, null, 0, 0, "Zaun",
+                1_000L, 1_000L, 50L, Auftrag.Zustand.OFFEN, JETZT, JETZT.plusSeconds(3_600L)));
+        assertTrue(ablage.nimmAn(dienst.id(), BERT));
+        assertFalse(ablage.entferne(dienst.id(), 0, FREMD, FREMD, "weg"), "fremder Nehmer");
+        assertFalse(ablage.entferne(dienst.id(), 0, null, FREMD, "weg"), "kein Nehmer");
+        assertEquals(Auftrag.Zustand.ANGENOMMEN, ablage.hole(dienst.id()).orElseThrow().zustand());
+        assertEquals("", ablage.vermerk(dienst.id()));
+        assertTrue(ablage.entferne(dienst.id(), 0, BERT, FREMD, "Dienst weg"), "angenommen");
+        Auftrag dienstNach = ablage.hole(dienst.id()).orElseThrow();
+        assertEquals(Auftrag.Zustand.ZURUECK, dienstNach.zustand());
+        assertEquals(0L, dienstNach.rest());
+        assertEquals(BERT, dienstNach.nehmer());
+        assertEquals("Dienst weg", ablage.vermerk(dienst.id()));
+        assertFalse(ablage.entferne(dienst.id(), 0, BERT, FREMD, "zweimal"), "Dienst zweimal");
+        // Ein FERTIG gemeldeter Dienst (das gleichzeitige meldeFertig) verliert nicht.
+        Auftrag fertig = ablage.lege(new Auftrag(0L, GEBER, Auftrag.DIENST, null, 0, 0, "Dach",
+                500L, 500L, 50L, Auftrag.Zustand.OFFEN, JETZT, JETZT.plusSeconds(3_600L)));
+        assertTrue(ablage.nimmAn(fertig.id(), BERT));
+        assertTrue(ablage.meldeFertig(fertig.id(), BERT, JETZT));
+        assertFalse(ablage.entferne(fertig.id(), 0, BERT, FREMD, "weg"), "fertig");
+        assertEquals(Auftrag.Zustand.FERTIG, ablage.hole(fertig.id()).orElseThrow().zustand());
+
+        Auftrag ware = ablage.lege(entwurf());
+        assertTrue(ablage.liefere(ware.id(), 0, BERT, 1, 333L, false, JETZT));
+        assertFalse(ablage.entferne(ware.id(), 0, null, FREMD, "veraltet"), "veraltet");
+        String lang = "w".repeat(300);
+        assertTrue(ablage.entferne(ware.id(), 1, null, FREMD, lang));
+        assertFalse(ablage.entferne(ware.id(), 1, null, FREMD, "zweimal"), "zweimal");
+        Auftrag nach = ablage.hole(ware.id()).orElseThrow();
+        assertEquals(Auftrag.Zustand.ZURUECK, nach.zustand());
+        assertEquals(0L, nach.rest());
+        assertEquals(1, nach.geliefert());
+        assertEquals(lang.substring(0, 256), ablage.vermerk(ware.id()));
+        assertEquals(List.of(FREMD.toString()), direkt.lies(z -> z.getString(1),
+                "SELECT entschieden_von FROM auftraege WHERE id = ?", ware.id()));
+
+        Auftrag konsole = ablage.lege(entwurf());
+        assertTrue(ablage.entferne(konsole.id(), 0, null, null, "Werbung"));
+        assertEquals(1L, (long) direkt.lies(z -> z.getLong(1), "SELECT COUNT(*) FROM auftraege"
+                + " WHERE id = ? AND entschieden_von IS NULL", konsole.id()).getFirst(),
+                "Konsole");
+        assertEquals("Werbung", ablage.vermerk(konsole.id()));
+    }
+
+    /** Dieselben Dienste in eine Ablage: zwei laufend je Spieler, dazu Gegenbeispiele [A25]. */
+    private static void laufendeBestand(de.freimarken.kern.Auftragsablage ablage, UUID dora,
+                                        UUID fremd) {
+        java.util.function.Function<String, Auftrag> dienst = text -> ablage.lege(new Auftrag(
+                0L, GEBER, Auftrag.DIENST, null, 0, 0, text, 500L, 500L, 50L,
+                Auftrag.Zustand.OFFEN, JETZT, JETZT.plusSeconds(3_600L)));
+        Auftrag angenommen = dienst.apply("angenommen");
+        assertTrue(ablage.nimmAn(angenommen.id(), BERT));
+        Auftrag eigen = ablage.lege(new Auftrag(0L, BERT, Auftrag.DIENST, null, 0, 0,
+                "bert-fertig", 500L, 500L, 50L, Auftrag.Zustand.OFFEN, JETZT,
+                JETZT.plusSeconds(3_600L)));
+        assertTrue(ablage.nimmAn(eigen.id(), dora));
+        assertTrue(ablage.meldeFertig(eigen.id(), dora, JETZT));
+        Auftrag streit = dienst.apply("streit");
+        assertTrue(ablage.nimmAn(streit.id(), dora));
+        assertTrue(ablage.meldeFertig(streit.id(), dora, JETZT));
+        assertTrue(ablage.streite(streit.id(), GEBER, "schief"));
+        dienst.apply("offen");
+        Auftrag ab = dienst.apply("abgenommen");
+        assertTrue(ablage.nimmAn(ab.id(), BERT));
+        assertTrue(ablage.meldeFertig(ab.id(), BERT, JETZT));
+        assertTrue(ablage.nimmAb(ab.id(), GEBER));
+        Auftrag anderer = ablage.lege(new Auftrag(0L, dora, Auftrag.DIENST, null, 0, 0,
+                "fremd", 500L, 500L, 50L, Auftrag.Zustand.OFFEN, JETZT,
+                JETZT.plusSeconds(3_600L)));
+        assertTrue(ablage.nimmAn(anderer.id(), fremd));
+        ablage.lege(new Auftrag(0L, BERT, Auftrag.WARE, "wheat|Weizen", 3, 0, "ware", 1_000L,
+                1_000L, 50L, Auftrag.Zustand.OFFEN, JETZT, JETZT.plusSeconds(3_600L)));
+    }
+
+    private static List<String> laufende(de.freimarken.kern.Auftragsablage ablage, UUID wer) {
+        return ablage.laufendeVon(wer).stream().map(a -> a.text() + "/" + a.zustand()).toList();
+    }
+
+    @Test
+    @DisplayName("31kc-78 - laufendeVon [A25]: Geber ODER Nehmer, nur angenommen/fertig/streit,"
+            + " nur Dienste, kleinste Nummer zuerst - MariaDB liefert dasselbe wie der Speicher")
+    void laufendeVon() {
+        UUID dora = new UUID(0L, 23L);
+        UUID fremd = new UUID(0L, 24L);
+        MariaAuftraege maria = new MariaAuftraege(datenbank);
+        de.freimarken.kern.SpeicherAuftraege speicher = new de.freimarken.kern.SpeicherAuftraege();
+        laufendeBestand(maria, dora, fremd);
+        laufendeBestand(speicher, dora, fremd);
+        assertEquals(List.of("angenommen/ANGENOMMEN", "bert-fertig/FERTIG"),
+                laufende(maria, BERT));
+        assertEquals(List.of("angenommen/ANGENOMMEN", "streit/STREIT"), laufende(maria, GEBER));
+        // Merge 25: dora ist auch Geberin von "fremd" (angenommen) - Geber ODER Nehmer; die
+        // Bahn sah diese DB-Probe nur uebersprungen.
+        assertEquals(List.of("bert-fertig/FERTIG", "streit/STREIT", "fremd/ANGENOMMEN"),
+                laufende(maria, dora));
+        assertEquals(List.of(), laufende(maria, new UUID(0L, 99L)));
+        for (UUID wer : List.of(BERT, GEBER, dora, fremd)) {
+            assertEquals(laufende(speicher, wer), laufende(maria, wer), wer.toString());
+        }
+    }
+
+    /** Drei Dienste annehmen: kuerzere Grenze, laengere Grenze, keine Grenze [A26]. */
+    private static List<Instant> fertigFristen(de.freimarken.kern.Auftragsablage ablage) {
+        List<Instant> fristen = new java.util.ArrayList<>();
+        Instant[] grenzen = {JETZT.plusSeconds(600L), JETZT.plusSeconds(7_200L), null};
+        for (Instant grenze : grenzen) {
+            Auftrag a = ablage.lege(new Auftrag(0L, GEBER, Auftrag.DIENST, null, 0, 0, "d",
+                    500L, 500L, 50L, Auftrag.Zustand.OFFEN, JETZT, JETZT.plusSeconds(3_600L)));
+            assertTrue(ablage.nimmAn(a.id(), BERT, grenze));
+            assertFalse(ablage.nimmAn(a.id(), BERT, grenze), "Doppelklick");
+            Auftrag n = ablage.hole(a.id()).orElseThrow();
+            assertEquals(Auftrag.Zustand.ANGENOMMEN, n.zustand());
+            fristen.add(n.frist());
+        }
+        return fristen;
+    }
+
+    @Test
+    @DisplayName("31kc-96 - nimmAn mit Fertig-Frist [A26]: frist = LEAST(frist, Grenze), eine"
+            + " laengere Grenze und null lassen sie stehen - MariaDB schreibt dasselbe wie der"
+            + " Speicher")
+    void fertigFrist() {
+        List<Instant> maria = fertigFristen(new MariaAuftraege(datenbank));
+        List<Instant> speicher = fertigFristen(new de.freimarken.kern.SpeicherAuftraege());
+        assertEquals(List.of(JETZT.plusSeconds(600L), JETZT.plusSeconds(3_600L),
+                JETZT.plusSeconds(3_600L)), speicher);
+        assertEquals(speicher, maria);
     }
 }

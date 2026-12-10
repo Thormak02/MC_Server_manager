@@ -176,10 +176,16 @@ Fassung, Ablauf in [spielerseite/recht/LIESMICH.md](../spielerseite/recht/LIESMI
      für die wartende. Solange sie wartet, lässt sie sich stornieren.
    - Gutschein: Code aus Geheimnis und Bestellnummer abgeleitet; das Plugin bekommt nur
      den Hash.
-   - Mitgliedschaft: Mitgliedszeilen je Zuschlag, LuckPerms-Rechte per `settemp`, Spiegel
-     für das Abzeichen. Die Tage werden an eine laufende Mitgliedschaft DERSELBEN Stufe
+   - Mitgliedschaft: Mitgliedszeilen je Zuschlag, je Knoten (samt Stufenknoten
+     `freimarken.mitgliedsstufe.<stufe>`) `freimarken mitglied setze <nummer> <uuid> <knoten>
+     <bis>` an die Konsole - das Plugin führt die Rechte selbst, kein LuckPerms; gebucht
+     ist erst, wenn jeder Beleg in `mitgliedsbelege` steht. Spiegel für das Abzeichen.
+     Sieben Tage vor dem Ende die Mail „erinnerung“, nach dem Ende „abgelaufen“
+     (`fristen` in shop_vorgabe.yml). Die Tage werden an eine laufende Mitgliedschaft DERSELBEN Stufe
      angehängt, und zwar für alle Rechte des Artikels an EIN Ende: das späteste laufende,
-     auch das einer von Hand eingetragenen Mitgliedschaft.
+     auch das einer von Hand eingetragenen Mitgliedschaft. Läuft derselbe Knoten aus einer
+     anderen Quelle länger (etwa eine unbefristete Handvergabe), geht dieses längere Ende
+     hinaus – das Plugin setzt genau das gesendete Ende, ein Kauf kürzt also nichts.
    - Kaffeekasse: nichts freizuschalten.
 
    **Stufenwechsel hält an**: Eine andere Stufe beginnt erst, wenn die laufende abgelaufen
@@ -245,14 +251,28 @@ laufen von Hand; maßgeblich sind AGB und Widerrufsbelehrung der Fassung an der 
 - **Leistung zurücknehmen** (nach Widerruf, Rückbuchung oder fehlender Zustimmung der
   Eltern):
   - Goldmark: Manager → Freimarken → Konten, Goldmark abziehen.
-  - Mitgliedschaft: Manager → Freimarken → Mitglieder → beenden; die Rechte in der Konsole
-    des Shop-Servers entfernen, je Knoten eine Zeile, etwa:
-
-    ```
-    lp user <spielername> permission unsettemp freimarken.extra.parzellen.2
-    lp user <spielername> permission unsettemp freimarken.extra.gruppe.1
-    lp user <spielername> permission unsettemp freimarken.welt.vogtei
-    ```
+  - Mitgliedschaft: Manager → Bestellungen → „Leistung zurücknehmen“. Der Manager rechnet
+    je Knoten das Ende ohne diesen Beleg (eine andere laufende Mitgliedschaft bleibt),
+    sendet es als Beleg `<nummer>-R`, beendet die Mitgliedszeilen und setzt das Ende;
+    das Abzeichen folgt im nächsten Takt. Scheitert ein Knoten, gehen die übrigen
+    trotzdem hinaus; die Meldung nennt die nicht gesetzten, der Knopf lässt sich
+    wiederholen. Eine von Hand eingetragene Zeile: Freimarken → Mitglieder → beenden
+    (sendet ebenfalls).
+    War an diese Bestellung eine spätere Verlängerung angehängt, zieht der Manager sie
+    vor: Sie beginnt neu bei ihrem eigenen Kauf (oder am Ende einer anderen
+    laufenden Quelle) und behält nur ihre eigenen Tage. Angehängt heißt: Sie teilt
+    einen Rechteknoten mit ihr oder mit einer selbst angehängten Bestellung; eine
+    spätere Bestellung ohne gemeinsamen Knoten bleibt stehen. Plan, Ende, Mitgliedszeilen
+    und Rechte ziehen mit; die Bestellung trägt den Hinweis „Vorgezogen auf …“ (grau,
+    kein Fehler; ein Haltegrund bleibt daneben stehen). Scheitert das Senden, sendet
+    die Wiederholung auch die Knoten, die nur die vorgezogene Bestellung hat - auch
+    wenn deren neues Ende schon vor der Rücknahme liegt (die Knoten stehen dafür an
+    der zurückgenommenen Bestellung).
+    Eine schon verschickte Mail „freigeschaltet“ nennt dann das alte Ende.
+  - Altbestand aus der LuckPerms-Zeit (vor dem Plugin-Weg freigeschaltet): Das Plugin
+    zählt per `lp … settemp` gesetzte Rechte weiter mit, und `<nummer>-R` ändert nur seine
+    eigene Ablage. Den LuckPerms-Knoten darum zusätzlich von Hand entfernen:
+    `lp user <name> permission unsettemp <knoten>` je Knoten der Bestellung.
 
   - Ein noch nicht eingelöster Gutscheincode lässt sich heute nicht sperren.
 - **Rückbuchung über PayPal** (Käuferschutz): im PayPal-Fall antworten, dann wie oben

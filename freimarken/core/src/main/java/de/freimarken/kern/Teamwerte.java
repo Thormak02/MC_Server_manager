@@ -207,9 +207,14 @@ public record Teamwerte(List<Teamwerte.Rolle> rollen) {
             // Es steht beim Moderator und nicht beim Helfer: Ein Blick in eine fremde
             // Kiste ist ein Zugriff auf Eigentum, und der Helfer bearbeitet
             // Meldungen, ohne einzugreifen.
+            // Dazu das SCHLICHTEN von Streit um Dienstauftraege [09.12.2026, A16,
+            // Gutachten 7-0]: Moderator und Verwalter, wie Strafen und Werbung. Kein
+            // Geldrecht - eine Teilung bucht nur aus der Treuhand; in eigener Sache
+            // entscheidet ein anderes Teammitglied.
             new Rolle("moderator", List.of("tpa", "sofort", "meldungen", "blockbuch",
                     "spielzeit.andere", "strafen.stumm", "strafen.rauswurf",
-                    "strafen.bann", "strafen.aufheben", "werbung.verwalten", "einsehen")),
+                    "strafen.bann", "strafen.aufheben", "werbung.verwalten", "einsehen",
+                    "auftrag.schlichten")),
             // Dazu die drei Eingriffe aus Plan 12c.2: Besitz uebertragen, Freistaedte
             // aufloesen, die Welt nachsehen. NICHT freimarken.geld - Geldkorrekturen sind
             // nach Plan 12a Sache des Super-Admins im Dashboard und keine Moderation.
@@ -222,7 +227,7 @@ public record Teamwerte(List<Teamwerte.Rolle> rollen) {
                     "team", "team.vergeben", "strafen.stumm", "strafen.rauswurf",
                     "strafen.bann", "strafen.aufheben", "werbung.verwalten",
                     "strafen.dauerhaft", "strafen.team", "portal", "einsehen",
-                    "termine.leiten")),
+                    "termine.leiten", "auftrag.schlichten")),
             // Das Geldrecht hat nur er, der Verwalter nicht - siehe freimarken.geld oben.
             new Rolle("eventleiter", List.of("tpa", "sofort", "termine.leiten",
                     "termine.preis")),

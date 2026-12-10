@@ -21,7 +21,15 @@ package de.freimarken.kern;
  * muss die der SPALTE sein - sonst bricht der strict mode von MariaDB mitten in einer
  * Buchung ab, und der Absender glaubt, es sei nichts passiert.
  */
-final class Klartext {
+public final class Klartext {
+
+    /**
+     * Die Fueller [10.12.2026, Pruefer 28]: als Buchstabe oder Symbol gefuehrt (Hangul-Fueller
+     * Lo, leeres Braillemuster So), nicht als Leerraum und nicht als Formatzeichen - und doch
+     * leer gezeichnet. Frueher zwei Mengen (Auftragsbuch A28, Hausbuch B28), jetzt diese eine.
+     */
+    private static final java.util.Set<Integer> FUELLER = java.util.Set.of(0x115F, 0x1160,
+            0x3164, 0xFFA0, 0x2800);
 
     private Klartext() {
     }
@@ -40,7 +48,7 @@ final class Klartext {
         if (text == null) {
             throw new IllegalArgumentException("Ein Eintrag ohne " + was);
         }
-        String rein = text.trim();
+        String rein = ohneRand(text);
         if (rein.length() > hoechstens) {
             throw new IllegalArgumentException("Der " + was + " ist laenger als "
                     + hoechstens + " Zeichen (" + rein.length() + ")");
@@ -66,7 +74,7 @@ final class Klartext {
         if (text == null) {
             return false;
         }
-        String rein = text.trim();
+        String rein = ohneRand(text);
         return rein.length() >= kuerzestens && rein.length() <= hoechstens
                 && ersteStoerung(rein) < 0;
     }
@@ -78,11 +86,84 @@ final class Klartext {
      * <p>Nur beim EINTIPPEN zu fragen und darum nicht in {@link #geprueft}: Das laeuft auch
      * beim Lesen gespeicherter Eintraege, und ein alter mit so einem Zeichen waere unlesbar.
      */
-    static boolean nurSichtbares(String text) {
+    public static boolean nurSichtbares(String text) {
         return text.codePoints().map(Character::getType).noneMatch(art ->
                 art == Character.CONTROL || art == Character.FORMAT
                         || art == Character.LINE_SEPARATOR
                         || art == Character.PARAGRAPH_SEPARATOR);
+    }
+
+    /**
+     * Ob dieses Zeichen etwas zeigt [10.12.2026, Pruefer 28] - DIE Zaehlregel hinter
+     * {@link #sichtbarBrauchbar}. Nicht sichtbar ist: Leerraum ({@code isWhitespace},
+     * {@code isSpaceChar}, alles bis zum Leerzeichen), Steuer- und Formatzeichen, Zeilen- und
+     * Absatztrenner, ein Fueller ({@link #FUELLER}), ein kombinierendes Zeichen (Kategorie Mn,
+     * Me - es setzt nur etwas auf ein anderes) und ein Variantenwaehler (FE00-FE0F,
+     * E0100-E01EF). Ein solches Zeichen bleibt NEBEN echtem Text erlaubt (Akzente, Thai,
+     * Emoji mit Variantenwaehler) - es zaehlt nur nicht als das eine sichtbare.
+     */
+    public static boolean sichtbaresZeichen(int zeichen) {
+        if (zeichen <= ' ' || Character.isWhitespace(zeichen)
+                || Character.isSpaceChar(zeichen) || FUELLER.contains(zeichen)
+                || (zeichen >= 0xFE00 && zeichen <= 0xFE0F)
+                || (zeichen >= 0xE0100 && zeichen <= 0xE01EF)) {
+            return false;
+        }
+        int art = Character.getType(zeichen);
+        return art != Character.CONTROL && art != Character.FORMAT
+                && art != Character.LINE_SEPARATOR && art != Character.PARAGRAPH_SEPARATOR
+                && art != Character.NON_SPACING_MARK && art != Character.ENCLOSING_MARK;
+    }
+
+    /** Ob der Text mindestens ein {@link #sichtbaresZeichen} hat - mehr fragt das nicht. */
+    public static boolean hatSichtbares(String text) {
+        return text != null && text.codePoints().anyMatch(Klartext::sichtbaresZeichen);
+    }
+
+    /**
+     * Text ist sichtbar brauchbar [10.12.2026, Pruefer 28] - DIE Regel fuer jede Eingabe, die
+     * ein anderer liest: kein unsichtbares Steuer-, Format- oder Umkehrzeichen
+     * ({@link #nurSichtbares}) und mindestens ein Zeichen, das etwas zeigt
+     * ({@link #hatSichtbares}). Ein Text nur aus geschuetzten Leerzeichen, Fuellern,
+     * kombinierenden Zeichen oder Variantenwaehlern sagt so wenig wie ein leerer.
+     */
+    public static boolean sichtbarBrauchbar(String text) {
+        return text != null && nurSichtbares(text) && hatSichtbares(text);
+    }
+
+    /**
+     * Eine Eingabe vor dem Anlegen [10.12.2026, Pruefer 28]: {@link #brauchbar} (Laenge, kein
+     * Abschnittszeichen) und {@link #sichtbarBrauchbar}. Bei {@code kuerzestens} 0 bleibt der
+     * leere Text erlaubt (ein freiwilliger Vermerk; nur Leerraum gilt als leer); ein nicht
+     * leerer muss etwas zeigen - nur Fueller etwa wird abgewiesen.
+     */
+    public static boolean eingabeBrauchbar(String text, int kuerzestens, int hoechstens) {
+        return brauchbar(text, kuerzestens, hoechstens)
+                && (ohneRand(text).isEmpty() || sichtbarBrauchbar(text));
+    }
+
+    /**
+     * Der Text ohne Rand [10.12.2026, F28] - die EINE Regel fuer {@link #geprueft} und
+     * {@link #brauchbar}. Rand ist, was {@code trim} nimmt (bis zum Leerzeichen), und dazu
+     * jeder Leerraum: {@code Character.isWhitespace} oder {@code isSpaceChar}. Sonst war ein
+     * Text aus geschuetzten Leerzeichen (0x00A0, 0x2007, 0x202F) brauchbar und stand als
+     * leere Zeile im Protokoll.
+     */
+    private static String ohneRand(String text) {
+        int anfang = 0;
+        int ende = text.length();
+        while (anfang < ende && leerraum(text.charAt(anfang))) {
+            anfang++;
+        }
+        while (ende > anfang && leerraum(text.charAt(ende - 1))) {
+            ende--;
+        }
+        return text.substring(anfang, ende);
+    }
+
+    private static boolean leerraum(char zeichen) {
+        return zeichen <= ' ' || Character.isWhitespace(zeichen)
+                || Character.isSpaceChar(zeichen);
     }
 
     /**

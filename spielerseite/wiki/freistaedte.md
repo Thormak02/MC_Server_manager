@@ -6,6 +6,8 @@ kurz: Eine eigene Stadt gründen, ausbauen, schmücken – und Grundstücke an a
 ---
 Eine **Freistadt** ist eine Stadt, die Spieler selbst gründen und führen. Der Gründer ist ihr Besitzer: Er teilt die Stadt in Grundstücke, nimmt Stadtbürger auf, legt Regeln fest und führt die Stadtkasse. Alle Freistädte findest du auf der Seite [Städte](/staedte).
 
+Die **Regeln** deiner Stadt setzt der Besitzer mit `/freistadt regeln <Text>` (bis 256 Zeichen); wer in der Stadt steht, liest sie mit `/freistadt regeln`. Der Text muss etwas zeigen: Leerzeichen, unsichtbare Zeichen oder Zeichen, die die Zeile umdrehen, werden abgewiesen, und ein früher gespeicherter Text nur aus unsichtbaren Zeichen zählt nicht als Regeln.
+
 ## Eine Freistadt gründen
 
 - Gründen darf, wer den Rang **Bürger** erreicht hat.
@@ -28,7 +30,35 @@ Das Menü hat diese Seiten:
 
 Umbenennen, Ausbau, Gebühr und Abheben darf nur der **Besitzer**; für alle anderen sind die Knöpfe grau mit dem Vermerk „nur der Besitzer“. Den Stand der Kasse und das Kassenbuch darf jeder ansehen, der in der Stadt steht. Bei Steuerschuld kann auch der Besitzer nicht abheben, siehe unten.
 
-Name, Beruf und Standort des Ratsherrn legt das Team fest; es kann ihn auch ganz abstellen, dann bleibt der Befehl.
+### Den Ratsherrn versetzen oder abschalten
+
+Als **Besitzer** deiner Stadt stellst du den Ratsherrn selbst, im Stadtmenü auf der Seite **Ratsherr**. Sie kostet nichts.
+
+- **Ratsherr hierher:** Er steht danach an deinem Standort, nachdem du auf der Bestätigungsseite **Ja** geklickt hast. Das geht nur im eigenen Stadtfeld, nicht auf dem Punkt, an dem Reisende ankommen, und nur, wenn Fuß- und Kopfblock an deinem Standort frei sind. Sonst ist der Knopf grau und sagt dir, woran es liegt.
+- **Ratsherr abschalten:** Es steht dann keine Figur mehr in deiner Stadt. Das Stadtmenü öffnest du weiter mit `/freistadt`, wenn du in der Stadt stehst.
+- **Ratsherr zeigen:** Stellt ihn wieder auf. Der Knopf erscheint an der Stelle von „abschalten“, solange er abgeschaltet ist.
+- Ist der Ratsherr abgeschaltet und du willst ihn woanders haben, klickst du **erst auf zeigen und dann auf hierher**. Bei einem abgeschalteten Ratsherrn sagt der Knopf „hierher“: „erst zeigen“.
+
+Für alle anderen ist der Knopf im Stadtmenü grau mit dem Vermerk „nur der Besitzer“. Ohne eigene Wahl steht der Ratsherr an dem Platz, den das Team für alle Städte vorgibt. Name und Beruf legt das Team fest. Schaltet das Team den Ratsherrn **für alle Städte** ab, steht nirgends eine Figur; `/freistadt` in der Stadt öffnet das Menü dann weiter.
+
+## Das Stadtfest
+
+Der **Besitzer** bucht ein Fest im Stadtmenü auf der Seite **Stadtfest** (beim Ratsherrn oder mit `/freistadt`). Für alle anderen ist der Knopf grau, und auch die Seiten zur Buchung (Paket und Beginn) öffnen sich nur für den Besitzer: Jeder andere liest „nur der Besitzer“, gebucht wird nichts.
+
+- **Festplatz** ist dein Standort in deiner eigenen Stadt, wenn du auf **Ja** klickst. In einer fremden Stadt oder Welt bucht der Ratsherr nichts.
+- Du wählst ein **Paket** (Vorgabe: klein, 25.000 Mark für 5 Minuten; groß, 100.000 Mark für 15 Minuten; das Menü zeigt höchstens 16 Pakete) und den **Beginn**: Das Menü bietet Knöpfe an, die das Team festlegt (Vorgabe: sofort oder in 1, 2, 3, 6, 12, 24, 36 oder 48 Stunden, höchstens 9 Knöpfe). Weiter als **48 Stunden** voraus geht nicht (Vorgabe); ein Paket kann einen **Mindestvorlauf** verlangen: Vorgabe groß 24 Stunden, klein keinen (sofort geht). Das Menü bietet dann nur passende Beginne an. Verlangt ein Paket mehr Vorlauf, als der Server überhaupt vorausbuchen lässt, taucht es im Menü nicht auf. Ist der Beginn für das Paket zu früh, sagt der Ratsherr, wie viele Stunden Vorlauf das Paket braucht, und bucht nichts.
+- Bezahlt wird aus der **Stadtkasse**. Die Ja-Seite nennt Preis, Dauer und Uhrzeit des Beginns. Das Fest beginnt zu dieser Uhrzeit, nicht erst, wenn du klickst. Bei „sofort“ gilt der Moment deines Klicks. Ist der gezeigte Beginn beim Klick schon vorbei, wird nichts gebucht: „Der Beginn … ist schon vorbei – nichts gebucht.“ Wähle dann einen neuen Beginn.
+- Je Stadt gibt es höchstens **ein** offenes Fest. Serverweit liegen zwischen zwei Festen mindestens 30 Minuten (Vorgabe); ein Fest zu einer Zeit, die zu nah an einem anderen liegt, wird abgewiesen.
+- **Absagen** geht bis 60 Minuten vor Beginn (Vorgabe) mit dem Knopf **Absagen**; 90 % des Preises gehen zurück in die Stadtkasse. Danach findet das Fest statt.
+- **Endet die Stadt** (aufgegeben, geräumt oder verfallen), sind ihre Feste abgesagt. Ein geplantes Fest wird wie bei der Absage erstattet (90 %, Vorgabe), auch wenn die Absagefrist schon vorbei ist. Ein laufendes Fest endet ohne Erstattung. Gibst du die Stadt auf oder wird sie geräumt, nennt die Rückfrage den Betrag **samt** der Erstattung eines geplanten Festes und weist darauf hin, dass das Fest abgesagt wird. Die Rückfrage nennt dazu das Paket und den Beginn des Festes. Gibt der Betrag nichts zurück (Erstattung 0 %, Vorgabe 90 %), steht dort „fällt weg – ohne Erstattung“.
+- Bei Steuerschuld der Stadt oder zu wenig Geld in der Kasse bucht der Ratsherr nichts.
+- **Beginn und Ende** hören alle auf dem Server als Ansage. Der Beginn hat einen Klicktext zum Hinreisen. Hat das Paket einen Mindestvorlauf, hören **alle** schon bei der Buchung eine **Ankündigung** mit Stadt, Paket und Beginn. Hat deine Stadt aber eben erst ein Fest angesagt (Vorgabe: je Stadt eine Ansage in 6 Stunden) und hält das Spiel die Ansage deshalb wirklich zurück, liest **du** als Bucher nach dem Buchungssatz: „Die Ansage an alle fällt aus – deine Stadt hat eben erst ein Fest angesagt. Dein Fest bleibt gebucht und steht im Stadtmenü.“ Niemand sonst hört etwas.
+- **Im Kalender:** Jedes gebuchte Fest steht im Kalender: `/termine` zeigt es als „Stadtfest in *Stadt*“ mit Paket, Beginn und dem Hinweis `/warp freistadt <Stadt>` zum Hinreisen (Vorgabe). Eine Absage nimmt den Eintrag wieder heraus, ebenso das Ende der Stadt; das geschieht nach wenigen Sekunden.
+- **Absage hören alle:** War die Buchung angesagt (das Paket hat einen Mindestvorlauf), hören **alle** auch die Absage: „Das Stadtfest (*Paket*) in *Stadt* am *Beginn* faellt aus - es wurde abgesagt.“ Ohne Mindestvorlauf bleibt die Absage still. Endet die Stadt (aufgegeben, geräumt oder verfallen), hören alle die Absage eines **angesagten, noch geplanten** Festes ebenfalls, einen Augenblick nach dem Ende der Stadt; ein laufendes Fest bekommt keine Absage-Ansage.
+- **Freie Fahrt zum Fest:** Solange das Fest läuft, reist du mit `/warp freistadt <stadt>` **kostenlos in diese Stadt**. Alle anderen Wege kosten weiter ihren Preis: `/tpa`, `/zurueck`, Heimatpunkte und der Warp in eine Stadt ohne Fest. Siehe [Reisen](/wiki/reisen).
+- **Die Leiste:** Wer in einer Stadt mit laufendem Fest steht, sieht oben am Bildschirm eine Leiste „Stadtfest in *Stadt* – noch *N* Min.“ Sie zeigt die Restminuten (aufgerundet) und verschwindet, sobald das Fest endet oder du die Stadt verlässt, spätestens nach ein paar Sekunden.
+- **Erinnerung:** Ein großes Fest kündigt sich vor Beginn noch einmal an: Vorgabe **24 Stunden** vorher hören alle, die gerade auf dem Server sind, „Erinnerung: In *Stadt* beginnt am *Beginn* ein Stadtfest (*Paket*).“ Sie kommt **einmal** je Fest. Das kleine Paket erinnert nicht (Vorgabe 0 Stunden). Ist das Fest dann schon abgesagt, bleibt sie aus; buchst du so spät, dass der Zeitpunkt der Erinnerung schon vorbei ist, entfällt sie.
+- **Feuerwerk und Musik:** Solange ein Fest läuft, steigen am **Festplatz** Feuerwerkswellen auf: Vorgabe alle **20 Sekunden** eine Welle mit **5 Raketen** in Rot, Gelb, Blau und Weiß, dazu Musik. Die Musik kommt vom **Festplatz** selbst, nicht von dir: Wer höchstens **64 Blöcke** (Vorgabe) davon entfernt steht, sieht die Wellen und hört sie; steht niemand im Umkreis, steigt nichts auf. Die Wellen leuchten in den **Farben der feiernden Stadt** (Vorgabe): in ihrer Kartenfarbe, sonst in der Grundfarbe ihres Stadtbanners. Hat die Stadt keinen Schmuck, gelten Rot, Gelb, Blau und Weiß. Die Raketen richten keinen Schaden an. Mit dem Ende des Festes (auch wenn die Stadt endet) hört beides auf, spätestens nach einer halben Minute. Ändert das Team mitten im Fest die Musik, endet die alte Platte am Festplatz gleich, und die neue beginnt; ist keine Musik mehr eingestellt, bleibt es still. Das Team kann Wellen und Musik ganz abschalten und die Stadtfarben ausschalten.
 
 ## Ausbaustufen
 
@@ -52,6 +82,8 @@ Ausgebaute Städte dürfen sich schmücken (Vorgabe):
 
 - ab Stufe 2 ein eigenes **Stadtbanner**,
 - ab Stufe 3 eine eigene **Farbe auf der Karte**.
+
+Im Stadtmenü kannst du als Besitzer deinen Entwurf aus der [Wappenrolle](/wiki/wappenrolle) als **Stadtwappen** eintragen (Goldmark; erst ab der Stufe für das Stadtbanner; es endet mit der Stadt). Auf der Karte steht dann das **Stadtwappen anstelle des Stadtbanners**, nie beides zugleich. Endet die Stadt oder verfällt sie, ist das Wappen von der Karte weg. Sagt das Spiel „vielleicht gebucht“, liegt das Bild schon bei der Stadt: Ein zweiter Klick bucht nichts doppelt und antwortet, dass genau dieses Wappen schon eingetragen ist („nichts gebucht“). Sieh trotzdem mit `/mark verlauf` nach, ob der Betrag abgegangen ist.
 
 ## Stadtkasse und Steuer
 

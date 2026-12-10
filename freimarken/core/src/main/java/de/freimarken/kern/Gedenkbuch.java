@@ -110,7 +110,7 @@ public final class Gedenkbuch {
                     || zeile.chars().anyMatch(c -> Character.isSurrogate((char) c))) {
                 return Optional.empty();
             }
-            etwas |= !zeile.isEmpty();
+            etwas |= Klartext.hatSichtbares(zeile);
             if (i > 0) {
                 text.append(TRENNER);
             }
@@ -119,14 +119,23 @@ public final class Gedenkbuch {
         return etwas ? Optional.of(text.toString()) : Optional.empty();
     }
 
-    /** Die offenen Antraege auf eine Tafel, aelteste zuerst - fuer das Team. */
+    /** Die offenen Antraege beider Arten (Tafeln, dann Statuen) - fuer das Team [D15]. */
     public List<Gedenkablage.Eintrag> antraege() {
-        return ablage.beantragte(Gedenkwerte.TAFEL);
+        List<Gedenkablage.Eintrag> alle = new java.util.ArrayList<>(
+                ablage.beantragte(Gedenkwerte.TAFEL));
+        alle.addAll(ablage.beantragte(Gedenkwerte.STATUE));
+        return List.copyOf(alle);
     }
 
-    /** Die stehenden Tafeln - fuer die Gedenktafel am Ort und die Team-Seite [D12]. */
+    /**
+     * Die stehenden Eintraege beider Arten - fuer die Team-Seite [D12, D15]. Die Tafel am Ort
+     * fragt je Art ({@link #stehende(String)}).
+     */
     public List<Gedenkablage.Eintrag> stehende() {
-        return ablage.stehende(Gedenkwerte.TAFEL);
+        List<Gedenkablage.Eintrag> alle = new java.util.ArrayList<>(
+                ablage.stehende(Gedenkwerte.TAFEL));
+        alle.addAll(ablage.stehende(Gedenkwerte.STATUE));
+        return List.copyOf(alle);
     }
 
     /** Die Werte, wie sie jetzt gelten - fuer die Seiten [D12]. */
@@ -153,6 +162,33 @@ public final class Gedenkbuch {
      */
     public boolean gelesen(Gedenkablage.Eintrag e) {
         return e != null && ablage.vermerkeGelesen(e.id(), e.zustand());
+    }
+
+    /**
+     * Vermerkt einen Hinweis STILL als gelesen [D22]: der Stifter hat "steht" nicht gehoert
+     * (Freigabe gegeben, Statue nicht gesetzt) - {@link #stehtWieder} meldet es spaeter.
+     */
+    public boolean stillGelesen(Gedenkablage.Eintrag e) {
+        return e != null && ablage.vermerkeStill(e.id(), e.zustand());
+    }
+
+    /**
+     * Die Statue steht wieder [D20, nach gelungenem neu setzen]: die Marke fuer den Stifter
+     * neu setzen - nur im Zustand steht, kein Geld, und [D22] nur, wenn er es nie gehoert
+     * hat. {@code true}: gemerkt, der Stifter soll es hoeren.
+     */
+    public boolean stehtWieder(Gedenkablage.Eintrag e) {
+        return e != null && ablage.merkeNeu(e.id());
+    }
+
+    /** Die Statue ist gesetzt [D27]: der Merker "nie gebaut" faellt. Ein Fehler geht hinaus. */
+    public boolean gebaut(long nr) {
+        return ablage.gebaut(nr);
+    }
+
+    /** Ist die freigegebene Statue nie gesetzt worden [D27]? Ein Lesefehler geht hinaus. */
+    public boolean nieGebaut(long nr) {
+        return ablage.nieGebaut(nr);
     }
 
     // --- Stiften -----------------------------------------------------------------------
@@ -337,24 +373,42 @@ public final class Gedenkbuch {
 
     /** Lehnt einen offenen Antrag ab; erstattet nach {@code erstatten-bei-ablehnung}. */
     public Antwort ablehnen(long nr, UUID team, Instant jetzt) {
+        return ablehnen(nr, team, jetzt, null);
+    }
+
+    /**
+     * Wie oben, mit dem Grund des Teams [D16]: gespeichert (hoechstens
+     * {@link Gedenkablage#GRUND_ZEICHEN} Zeichen), damit ein abwesender Stifter ihn beim
+     * Beitritt liest; leer heisst kein Grund.
+     */
+    public Antwort ablehnen(long nr, UUID team, Instant jetzt, String grund) {
         return entscheide(nr, Gedenkablage.BEANTRAGT, Gedenkablage.ABGELEHNT, team, jetzt,
-                werte.get().erstattenBeiAblehnung());
+                werte.get().erstattenBeiAblehnung(), grund);
     }
 
     /** Entfernt eine stehende Tafel (der Platz wird frei); erstattet nach Einstellung. */
     public Antwort entfernen(long nr, UUID team, Instant jetzt) {
+        return entfernen(nr, team, jetzt, null);
+    }
+
+    /** Wie oben, mit dem Grund des Teams [D16] (gespeichert wie beim Ablehnen). */
+    public Antwort entfernen(long nr, UUID team, Instant jetzt, String grund) {
         return entscheide(nr, Gedenkablage.STEHT, Gedenkablage.ENTFERNT, team, jetzt,
-                werte.get().erstattenBeiEntfernung());
+                werte.get().erstattenBeiEntfernung(), grund);
     }
 
     private Antwort entscheide(long nr, String von, String nach, UUID team, Instant jetzt,
-                               boolean erstatten) {
+                               boolean erstatten, String grund) {
+        // [Pruefer 28] Ein Grund, der nichts zeigt (nur Leerraum oder Fueller) oder etwas
+        // Unsichtbares traegt, ist kein Grund - dasselbe wie leer; das Fenster weist ihn ab.
+        String gespeichert = !Klartext.sichtbarBrauchbar(grund) ? null
+                : Gedenkablage.gedeckelt(grund.strip());
         return imZug(() -> {
             Optional<Gedenkablage.Eintrag> e = ablage.lies(nr);
             if (e.isEmpty()) {
                 return Antwort.nur(Bescheid.UNBEKANNT);
             }
-            if (!ablage.entscheide(nr, von, nach, team, jetzt)) {
+            if (!ablage.entscheide(nr, von, nach, team, jetzt, gespeichert)) {
                 return Antwort.nur(Bescheid.SCHON_ENTSCHIEDEN);
             }
             long zurueck = erstatten ? e.get().preis() : 0L;

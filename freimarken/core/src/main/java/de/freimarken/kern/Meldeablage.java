@@ -92,6 +92,22 @@ public interface Meldeablage {
     List<Meldung> offene(int hoechstens);
 
     /**
+     * Nur die NUMMERN der unerledigten Meldungen - die neuesten (hoechsten) zuerst.
+     *
+     * <p>Fuer die Vervollstaendigung von {@code /meldung <nummer>} [F17]: Sie fragt bei
+     * jedem Tastendruck, darum liest sie nur die Nummernspalte und hoechstens so viele,
+     * wie das Vorschlagsfenster braucht. Die neuesten, weil die gerade eingegangene
+     * Meldung die ist, die ein Moderator als naechste aufruft. Die Liste
+     * {@link #offene} bleibt davon unberuehrt.
+     *
+     * @param hoechstens wie viele hoechstens; mindestens 1
+     * @return offene und in Arbeit befindliche, nach Nummer absteigend, nie {@code null}
+     * @throws IllegalArgumentException wenn {@code hoechstens} kleiner als 1 ist
+     * @throws IllegalStateException wenn nicht gelesen werden konnte
+     */
+    List<Long> offeneNummern(int hoechstens);
+
+    /**
      * Wie viele unerledigte Meldungen dieser Spieler abgegeben hat.
      *
      * <p>Fuer die Hoechstzahl aus {@link Meldewerte#hoechsteOffeneJeMelder()}. Eine

@@ -607,14 +607,20 @@ class BegleiterBahnCTest {
         String text = Quellen.text(Path.of(
                 "src/main/java/de/freimarken/paper/Begleiterwache.java"));
         int remove = text.split("\\.remove\\(\\)", -1).length - 1;
-        assertEquals(2, remove);
+        // [C15] drei: heimTier (das Haustier), heim und heimFuer.
+        assertEquals(3, remove);
+        int heimTier = text.indexOf("boolean heimTier(UUID besitzer, Grund grund)");
+        int tierTakt = text.indexOf("void tierTakt()");
         int heim = text.indexOf("boolean heim(UUID besitzer, Grund grund)");
         int heimFuer = text.indexOf("private void heimFuer(");
         int riegel = text.indexOf("public void beimWesen(");
-        int erstes = text.indexOf(".remove()");
+        int nulltes = text.indexOf(".remove()");
+        int erstes = text.indexOf(".remove()", nulltes + 1);
         int zweites = text.indexOf(".remove()", erstes + 1);
+        assertTrue(heimTier < nulltes && nulltes < tierTakt && tierTakt < heim,
+                "das erste remove steht in heimTier");
         assertTrue(heim < erstes && erstes < heimFuer && heimFuer < zweites && zweites < riegel,
-                "beide remove stehen in heim und heimFuer");
+                "die zwei anderen remove stehen in heim und heimFuer");
         // C8: genau EIN spawn - im Abschnitt Rufen (rufe und sein Erscheinen), vor den Riegeln.
         assertEquals(1, text.split("\\.spawn\\(", -1).length - 1);
         int rufe = text.indexOf("Rufantwort rufe(Player spieler)");

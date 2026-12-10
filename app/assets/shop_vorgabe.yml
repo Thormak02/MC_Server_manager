@@ -47,6 +47,13 @@ fristen:
   # FMS_STORNIERTE_LOESCHEN_TAGE (ab Werk ebenfalls 30), und ihr Datenschutz sagt fuer die
   # Kopie hier dieselbe Frist zu: beide gemeinsam aendern (tests/test_shop_naehte.py).
   storniert_loeschen_tage: 30
+  # [Teil 8 P2] So viele Tage vor dem Ende einer Mitgliedschaft geht die Mail "erinnerung"
+  # an den Kaeufer (0 = keine). Je Empfaenger nur fuer das SPAETESTE Ende: Eine
+  # Verlaengerung verschiebt die Erinnerung.
+  erinnerung_tage: 7
+  # Die Mail "abgelaufen" geht nur so viele Tage nach dem Ende noch hinaus (1 bis 30) -
+  # ein Takt, der laenger aus war, schreibt keine alten Ablaeufe nach.
+  ablaufmail_hoechstens_tage: 3
 
 sortiment:
   - artikel: gold_2

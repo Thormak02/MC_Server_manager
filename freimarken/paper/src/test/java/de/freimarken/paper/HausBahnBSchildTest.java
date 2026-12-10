@@ -202,7 +202,8 @@ class HausBahnBSchildTest {
         assertEquals(1, Quellen.zaehle(hausbuch, "ablage.lege("));
         assertEquals(3, Quellen.zaehle(hausbuch, "ablage.loesche("));
         assertEquals(1, Quellen.zaehle(hausbuch, "ablage.setzeSchildtext("));
-        assertEquals(8, Quellen.zaehle(hausbuch, "zieheNach("), "Erklaerung + 7 Rufe (B7: beschrifte)");
+        assertEquals(10, Quellen.zaehle(hausbuch, "zieheNach("),
+                "Erklaerung + 7 Rufe (B7: beschrifte) + 2 Entsperren (B17)");
     }
 
     private static String quelle(String name) {

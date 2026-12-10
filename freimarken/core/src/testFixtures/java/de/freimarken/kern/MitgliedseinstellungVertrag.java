@@ -48,4 +48,18 @@ public abstract class MitgliedseinstellungVertrag {
         assertThrows(IllegalArgumentException.class, () -> ablage().setze(null));
         assertEquals(Optional.empty(), ablage().lies(null));
     }
+
+    @Test
+    @DisplayName("31qq-04 mitTafel [A23]: nur wer zugestimmt hat, nach Kennung sortiert;"
+            + " Zustimmung zurueck -> weg")
+    void mitTafel() {
+        assertEquals(java.util.List.of(), ablage().mitTafel());
+        ablage().setze(new Mitgliedseinstellung(BERT, true, true, Optional.empty()));
+        ablage().setze(new Mitgliedseinstellung(ANNA, true, false, Optional.of(ZEIT)));
+        assertEquals(java.util.List.of(BERT), ablage().mitTafel(), "Anna ohne Zustimmung");
+        ablage().setze(new Mitgliedseinstellung(ANNA, false, true, Optional.of(ZEIT)));
+        assertEquals(java.util.List.of(ANNA, BERT), ablage().mitTafel());
+        ablage().setze(Mitgliedseinstellung.abWerk(BERT));
+        assertEquals(java.util.List.of(ANNA), ablage().mitTafel(), "Bert nahm sie zurueck");
+    }
 }

@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 /**
@@ -273,5 +274,50 @@ final class Quellen {
             anzahl++;
         }
         return anzahl;
+    }
+
+    /**
+     * Jedes Literal eines Textes ohne Kommentare, mit der Zeile, in der es beginnt
+     * [Bahn F22, 09.12.2026].
+     *
+     * <p>Zeichenketten, Textbloecke und Zeichenliterale werden mit demselben Abtaster
+     * gelesen, der auch die Kommentare trennt. Ein Muster von Anfuehrungszeichen zu
+     * Anfuehrungszeichen kennt weder den Textblock noch das Zeichenliteral, das selbst
+     * ein Anfuehrungszeichen ist, und paart ab dort still falsch.
+     *
+     * <p>Was er nicht kennt, sind Unicode-Folgen: Der Uebersetzer loest sie vor allem
+     * anderen auf, der Abtaster liest sie als Text. Zwei Proben halten die Folgen, die eine
+     * Grenze verschieben - {@code BahnF22Test} F22-1 das Anfuehrungszeichen (dazu ein
+     * Literal, das nicht schliesst oder ueber das Zeilenende laeuft), {@code BahnF23Test}
+     * F23-1 Zeilenende, Stern, Schraegstrich und Rueckstrich [Bahn F23, 10.12.2026]. Eine
+     * Folge fuer jedes andere Zeichen verschiebt keine Grenze, bleibt in Literal und Code
+     * aber unaufgeloest - ein Wort, in dem ein Buchstabe als Folge steht, findet keine
+     * Textsuche, weder das Geldwort in {@code BahnF21Test} noch eine Tafel ueber Namen im
+     * Code. Darum haelt {@code BahnF24Test} F24-1 jedes druckbare ASCII-Zeichen als Folge
+     * [Bahn F24, Satzzeichen seit Bahn F26, 10.12.2026]; Umlaute und alles ausserhalb von
+     * ASCII bleiben erlaubt.
+     *
+     * @param ohneKommentare der Text, wie {@link #text} ihn liefert
+     * @return je Literal die Zeile seines Anfangs und das Literal samt seinen Raendern
+     */
+    static List<Map.Entry<Integer, String>> literale(String ohneKommentare) {
+        List<Map.Entry<Integer, String>> gefunden = new ArrayList<>();
+        int zeile = 1;
+        int stelle = 0;
+        while (stelle < ohneKommentare.length()) {
+            char zeichen = ohneKommentare.charAt(stelle);
+            if (zeichen == '"' || zeichen == '\'') {
+                StringBuilder literal = new StringBuilder();
+                stelle = uebernimmLiteral(ohneKommentare, stelle, literal);
+                gefunden.add(Map.entry(zeile, literal.toString()));
+                zeile += zaehle(literal.toString(), "\n");
+            } else {
+                if (zeichen == '\n') {
+                    zeile++;
+                }
+                stelle++;
+            }
+        }
+        return List.copyOf(gefunden);
     }
 }

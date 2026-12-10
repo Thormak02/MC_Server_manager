@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -68,6 +69,27 @@ final class HausBefehle {
     /** Die Wahl des Heimwegs [B7]: das Haus, oder die Absage mit ihren Werten. */
     record Heimwahl(Haus haus, Satz absage, Einsatz werte) {
     }
+
+    /**
+     * Was eine Tat dem Spieler sagt UND ob sie gelang [B21] - fuer den Klang am Hausmenue.
+     * Nicht gelungen: jede Absage, eine neue Frage, ein neues Angebot und UNGEWISS (vielleicht
+     * gebucht). Der Befehlsweg nimmt nur die Zeilen.
+     *
+     * <p>{@code unterwegs} [B24]: Die Tat ist angestossen, ihr Ausgang kommt spaeter (der
+     * Heimweg nach dem Sprung) - jetzt KEIN Klang, keine Zeile.
+     */
+    record Antwort(List<Component> zeilen, boolean gelungen, boolean unterwegs) {
+        Antwort(List<Component> zeilen, boolean gelungen) {
+            this(zeilen, gelungen, false);
+        }
+
+        static Antwort nein(List<Component> zeilen) {
+            return new Antwort(zeilen, false);
+        }
+    }
+
+    /** Die Reise ist angestossen [B24]: der Bescheid kommt nach dem Sprung, jetzt still. */
+    static final Antwort UNTERWEGS = new Antwort(List.of(), false, true);
 
     private final Hausbuch buch;
     private final Sprache sprache;
@@ -222,14 +244,19 @@ final class HausBefehle {
 
     /** {@code /haus mieten <haus> [bestaetigen]}. */
     List<Component> mieten(Entity wer, String haus, boolean bestaetigt) {
+        return mietenTat(wer, haus, bestaetigt).zeilen();
+    }
+
+    /** DAS Mieten mit dem Bescheid [B21]: gelungen nur, wenn gemietet ist. */
+    Antwort mietenTat(Entity wer, String haus, boolean bestaetigt) {
         if (!(wer instanceof Player spieler)) {
-            return sprache.bau(HausSatz.KONSOLE, 1L, Einsatz.keine());
+            return Antwort.nein(sprache.bau(HausSatz.KONSOLE, 1L, Einsatz.keine()));
         }
         UUID id = spieler.getUniqueId();
         try {
             String name = haus.toLowerCase(Locale.ROOT);
             if (!bestaetigt) {
-                return merke(spieler, name);
+                return Antwort.nein(merke(spieler, name));
             }
             String gemerkt = angebote.get(id);
             long preis = -1L;
@@ -237,7 +264,7 @@ final class HausBefehle {
                 preis = Long.parseLong(gemerkt.substring(name.length() + 1));
             }
             if (preis < 0L) {
-                return merke(spieler, name);
+                return Antwort.nein(merke(spieler, name));
             }
             Hausbuch.Ergebnis e = buch.miete(id, name, preis);
             // Das Angebot geht erst NACH den Riegeln weg: Gebucht (oder vielleicht gebucht)
@@ -248,9 +275,10 @@ final class HausBefehle {
                 case NEUES_ANGEBOT -> angebote.put(id, name + ":" + e.betrag());
                 default -> { }
             }
-            return mietZeilen(sprache, e, anzeigename(name), buch.werte());
+            return new Antwort(mietZeilen(sprache, e, anzeigename(name), buch.werte()),
+                    e.bescheid() == Hausbuch.Bescheid.GUT);
         } catch (RuntimeException fehler) {
-            return stoerung("Mieten", fehler);
+            return Antwort.nein(stoerung("Mieten", fehler));
         }
     }
 
@@ -263,8 +291,9 @@ final class HausBefehle {
         }
         angebote.put(wer.getUniqueId(), haus + ":" + e.betrag());
         Haus h = buch.verzeichnis().mitSchluessel(haus);
-        // Der Schluessel BLEIBT [B14]: die Rueckfrage nennt ihn im Befehl zum Bestaetigen.
+        // Der Text nennt den Namen, der Schluessel steht NUR im Befehl zum Bestaetigen [B16].
         return sprache.bau(HausSatz.ANGEBOT, 1L, Einsatz.von("haus", haus)
+                .mit("name", anzeigename(haus))
                 .mit("stufe", h.stufe())
                 .mit("miete", sprache.betrag(e.betrag() - e.kaution()))
                 .mit("kaution", sprache.betrag(e.kaution()))
@@ -295,20 +324,31 @@ final class HausBefehle {
 
     /** {@code /haus zahlen}. */
     List<Component> zahlen(Entity wer) {
+        return zahlenTat(wer).zeilen();
+    }
+
+    /** DAS Zahlen mit dem Bescheid [B21]: gelungen nur, wenn alles bezahlt ist. */
+    Antwort zahlenTat(Entity wer) {
         if (!(wer instanceof Player spieler)) {
-            return sprache.bau(HausSatz.KONSOLE, 1L, Einsatz.keine());
+            return Antwort.nein(sprache.bau(HausSatz.KONSOLE, 1L, Einsatz.keine()));
         }
         try {
-            return zahlZeilen(sprache, buch.zahle(spieler.getUniqueId()));
+            Hausbuch.Ergebnis e = buch.zahle(spieler.getUniqueId());
+            return new Antwort(zahlZeilen(sprache, e), e.bescheid() == Hausbuch.Bescheid.GUT);
         } catch (RuntimeException fehler) {
-            return stoerung("Zahlen", fehler);
+            return Antwort.nein(stoerung("Zahlen", fehler));
         }
     }
 
     /** {@code /haus kuendigen <haus> [bestaetigen]}. */
     List<Component> kuendigen(Entity wer, String haus, boolean bestaetigt) {
+        return kuendigenTat(wer, haus, bestaetigt).zeilen();
+    }
+
+    /** DAS Kuendigen mit dem Bescheid [B21]: gelungen nur, wenn gekuendigt ist. */
+    Antwort kuendigenTat(Entity wer, String haus, boolean bestaetigt) {
         if (!(wer instanceof Player spieler)) {
-            return sprache.bau(HausSatz.KONSOLE, 1L, Einsatz.keine());
+            return Antwort.nein(sprache.bau(HausSatz.KONSOLE, 1L, Einsatz.keine()));
         }
         try {
             UUID id = spieler.getUniqueId();
@@ -334,9 +374,10 @@ final class HausBefehle {
             if (!vollzogen && e.bescheid() == Hausbuch.Bescheid.GUT) {
                 kuendigungen.put(id, name + "=" + e.vertrag().gemietetAm());
             }
-            return kuendigZeilen(sprache, e, name, anzeigename(name), vollzogen);
+            return new Antwort(kuendigZeilen(sprache, e, name, anzeigename(name), vollzogen),
+                    vollzogen && e.bescheid() == Hausbuch.Bescheid.GUT);
         } catch (RuntimeException fehler) {
-            return stoerung("Kuendigen", fehler);
+            return Antwort.nein(stoerung("Kuendigen", fehler));
         }
     }
 
@@ -355,16 +396,50 @@ final class HausBefehle {
                 return sprache.bau(HausSatz.MEHRERE, 1L, Einsatz.von("liste",
                         String.join(", ", eigene.stream().map(Hausvertrag::haus).toList())));
             }
-            UUID gast = kennungVon.apply(name);
-            if (gast == null) {
-                return sprache.bau(HausSatz.GAST_UNBEKANNT, 1L, Einsatz.von("name", name));
-            }
-            String haus = eigene.get(0).haus();
-            Hausbuch.Ergebnis e = dazu ? buch.ladeEin(id, haus, gast)
-                    : buch.entferneGast(id, haus, gast);
-            return gastZeilen(sprache, e, anzeigename(haus), name, dazu);
+            return gast(spieler, eigene.get(0).haus(), name, dazu);
         } catch (RuntimeException fehler) {
             return stoerung("Gast", fehler);
+        }
+    }
+
+    /**
+     * DIE Gast-Tat [B19] - fuer {@code /haus gast} (bei genau einem Haus) UND die Knoepfe
+     * der Gaeste-Seite (Einladen ueber das Eingabefenster, Ausladen je Kopf), immer mit
+     * IHREM Haus. Ob er dort Mieter ist, fragt das Hausbuch beim Schreiben.
+     */
+    List<Component> gast(Entity wer, String haus, String name, boolean dazu) {
+        return gastTat(wer, haus, name, dazu).zeilen();
+    }
+
+    /** DIE Gast-Tat mit dem Bescheid [B21]: gelungen nur, wenn eingetragen/ausgetragen. */
+    Antwort gastTat(Entity wer, String haus, String name, boolean dazu) {
+        return gastTat(wer, haus, name, dazu, false);
+    }
+
+    /**
+     * DIE Gast-Tat [B23]. {@code ausFenster}: die Antwort kommt aus dem Eingabefenster -
+     * dann sagen VERALTET und UNGEWISS ihre Fenstersaetze ohne Befehlsverweis
+     * ({@link #gastFensterZeilen}), sonst alles wie in {@link #gastZeilen}.
+     */
+    Antwort gastTat(Entity wer, String haus, String name, boolean dazu, boolean ausFenster) {
+        if (!(wer instanceof Player spieler)) {
+            return Antwort.nein(sprache.bau(HausSatz.KONSOLE, 1L, Einsatz.keine()));
+        }
+        try {
+            UUID gast = kennungVon.apply(name);
+            if (gast == null) {
+                return Antwort.nein(sprache.bau(HausSatz.GAST_UNBEKANNT, 1L,
+                        Einsatz.von("name", name)));
+            }
+            UUID id = spieler.getUniqueId();
+            Hausbuch.Ergebnis e = dazu ? buch.ladeEin(id, haus, gast)
+                    : buch.entferneGast(id, haus, gast);
+            return new Antwort(ausFenster
+                    ? gastFensterZeilen(sprache, e, anzeigename(haus), name, dazu)
+                    : gastZeilen(sprache, e, anzeigename(haus), name, dazu),
+                    e.bescheid() == Hausbuch.Bescheid.GUT);
+        } catch (RuntimeException fehler) {
+            return Antwort.nein(stoerung("Gast", fehler));
         }
     }
 
@@ -374,12 +449,37 @@ final class HausBefehle {
      * einmal und zieht das Weltschild nach.
      */
     List<Component> beschrifte(Player wer, String haus, String text, Instant gefragt) {
+        return beschrifteTat(wer, haus, text, gefragt).zeilen();
+    }
+
+    /** DAS Namensschild mit dem Bescheid [B21]: gelungen nur, wenn gespeichert. */
+    Antwort beschrifteTat(Player wer, String haus, String text, Instant gefragt) {
+        return beschrifteTat(wer, haus, text, gefragt, false);
+    }
+
+    /**
+     * DIE Tat des Namensschilds [B22]. {@code ausFenster}: die Antwort kommt aus dem
+     * Eingabefenster - dann sagt VERALTET (neuer Vertrag oder beim Speichern geaendert)
+     * {@link HausSatz#SCHILD_VERALTET} ohne Befehlsverweis, denn der Weg zurueck ist das
+     * Tuerschild. Sonst bleibt alles wie in {@link #schildZeilen}. Steht das Haus nicht
+     * (mehr) im Verzeichnis, wird nichts beschriftet [B26]: der Satz {@link #hausWeg} [B27] -
+     * der Vertrag allein genuegt nicht.
+     */
+    Antwort beschrifteTat(Player wer, String haus, String text, Instant gefragt,
+                          boolean ausFenster) {
         try {
+            if (buch.verzeichnis().mitSchluessel(haus.toLowerCase(Locale.ROOT)) == null) {
+                return Antwort.nein(hausWeg(sprache, haus));
+            }
             Hausbuch.Ergebnis e = buch.beschrifte(wer.getUniqueId(), haus, text, gefragt);
-            return schildZeilen(sprache, e, anzeigename(haus), text,
-                    buch.werte().namensschildLaenge());
+            if (ausFenster && e.bescheid() == Hausbuch.Bescheid.VERALTET) {
+                return Antwort.nein(sprache.bau(HausSatz.SCHILD_VERALTET, 1L,
+                        Einsatz.von("haus", anzeigename(haus))));
+            }
+            return new Antwort(schildZeilen(sprache, e, anzeigename(haus), text,
+                    buch.werte().namensschildLaenge()), e.bescheid() == Hausbuch.Bescheid.GUT);
         } catch (RuntimeException fehler) {
-            return stoerung("Namensschild", fehler);
+            return Antwort.nein(stoerung("Namensschild", fehler));
         }
     }
 
@@ -390,14 +490,29 @@ final class HausBefehle {
      * Die Reise meldet selbst; zurueck kommen nur Absagen.
      */
     List<Component> heim(Entity wer, String haus) {
+        return heimTat(wer, haus).zeilen();
+    }
+
+    /** DER Heimweg ohne Rueckruf - fuer den Befehlsweg, der nie klingt. */
+    Antwort heimTat(Entity wer, String haus) {
+        return heimTat(wer, haus, Reise.NACHHER_NICHTS);
+    }
+
+    /**
+     * DER Heimweg mit dem Bescheid [B21, B24]: Absagen VOR der Reise kommen sofort; ist die
+     * Reise angestossen, kommt {@link #UNTERWEGS} (jetzt still), und {@code nachher} erfaehrt
+     * den Ausgang des Sprungs von der Reise - nur dort klingt das Hausmenue erfolg. Was die
+     * Reise vorher absagt (Wartezeit, Zutritt, Geld, Hindernis), sagt sie selbst - ohne Klang.
+     */
+    Antwort heimTat(Entity wer, String haus, Consumer<Boolean> nachher) {
         if (!(wer instanceof Player spieler)) {
-            return sprache.bau(HausSatz.KONSOLE, 1L, Einsatz.keine());
+            return Antwort.nein(sprache.bau(HausSatz.KONSOLE, 1L, Einsatz.keine()));
         }
         try {
             Heimwahl wahl = waehleHeim(buch.vertraege(spieler.getUniqueId()), haus,
                     buch.verzeichnis()::mitSchluessel);
             if (wahl.absage() != null) {
-                return sprache.bau(wahl.absage(), 1L, wahl.werte());
+                return Antwort.nein(sprache.bau(wahl.absage(), 1L, wahl.werte()));
             }
             Haus h = wahl.haus();
             Reise r = reise.get();
@@ -405,14 +520,14 @@ final class HausBefehle {
             if (r == null || welt == null) {
                 protokoll.warning("Hausmiete: /haus heim ohne Reise oder Welt '" + h.welt()
                         + "' (" + h.schluessel() + ")");
-                return sprache.bau(HausSatz.STOERUNG, 1L, Einsatz.keine());
+                return Antwort.nein(sprache.bau(HausSatz.STOERUNG, 1L, Einsatz.keine()));
             }
             r.fuehre(spieler, new Location(welt, h.heim().x() + 0.5, h.heim().y(),
-                            h.heim().z() + 0.5, h.heimBlick(), 0F), h.name(), null,
-                    List.of(new Reise.Zahler(spieler, Reisekostenwerte.Weg.HEIM)));
-            return List.of();
+                            h.heim().z() + 0.5, h.heimBlick(), 0F), h.anzeigename(), null,
+                    List.of(new Reise.Zahler(spieler, Reisekostenwerte.Weg.HEIM)), nachher);
+            return UNTERWEGS;
         } catch (RuntimeException fehler) {
-            return stoerung("Heim", fehler);
+            return Antwort.nein(stoerung("Heim", fehler));
         }
     }
 
@@ -560,13 +675,24 @@ final class HausBefehle {
     }
 
     /**
-     * DIE Namensregel der Hausmeldungen [B14, wirtschaft.md 9.12.]: Spielersaetze nennen den
-     * Anzeigenamen, ein unbekannter Schluessel bleibt er selbst. Den Schluessel behalten nur
-     * Saetze, die ihn als Befehlsargument zeigen (Angebot, Kuendigungsfrage, freie Haeuser).
+     * Der Name zum Schluessel [B14, wirtschaft.md 9.12.]: Spielersaetze nennen den
+     * Anzeigenamen aus {@link Haus#anzeigename()} [B17], ein unbekannter Schluessel bleibt
+     * er selbst. Den Schluessel zeigen nur
+     * Befehlsargumente (Angebot, Kuendigungsfrage, freie Haeuser) - neben dem Namen [B16].
      */
     static String anzeigename(Function<String, Haus> haeuser, String schluessel) {
         Haus h = schluessel == null ? null : haeuser.apply(schluessel);
-        return h == null ? schluessel : h.name();
+        return h == null ? schluessel : h.anzeigename();
+    }
+
+    /**
+     * DER Satz fuer ein Haus, das es nicht mehr gibt [B27]: aus dem Verzeichnis gefallen,
+     * waehrend der Spieler im Menue oder im Eingabefenster war. Die EINE Stelle, die ihn
+     * waehlt (Fenster-Rueckweg der Hausseiten, Verzeichnis-Riegel des Namensschilds); ein
+     * Tippfehler im Befehl bleibt der Satz fuer ein unbekanntes Haus.
+     */
+    static List<Component> hausWeg(Sprache sprache, String haus) {
+        return sprache.bau(HausSatz.HAUS_WEG, 1L, Einsatz.von("haus", haus));
     }
 
     /** Der Satz zu einem Hinweis; {@code haus} ist der Anzeigename. */
@@ -659,8 +785,9 @@ final class HausBefehle {
             if (miete == null) {
                 continue;
             }
-            // Der Schluessel BLEIBT [B14]: hier lernt der Spieler, was er bei /haus mieten tippt.
+            // Name zum Lesen, Schluessel zum Tippen bei /haus mieten [B16].
             zeilen.addAll(sprache.bau(HausSatz.FREI, 1L, Einsatz.von("haus", h.schluessel())
+                    .mit("name", anzeigename(haeuser, h.schluessel()))
                     .mit("stufe", h.stufe()).mit("miete", sprache.betrag(miete))));
             gezeigt++;
         }
@@ -712,8 +839,8 @@ final class HausBefehle {
     }
 
     /**
-     * {@code haus} ist der Schluessel - nur fuer die Rueckfrage, die ihn im Befehl nennt;
-     * {@code name} der Anzeigename fuer alle anderen Saetze [B14].
+     * {@code haus} ist der Schluessel - nur fuer den Befehl in der Rueckfrage; {@code name}
+     * der Anzeigename fuer alle Texte, auch den der Rueckfrage [B14, B16].
      */
     static List<Component> kuendigZeilen(Sprache sprache, Hausbuch.Ergebnis e, String haus,
                                          String name, boolean bestaetigt) {
@@ -723,6 +850,7 @@ final class HausBefehle {
                             .mit("tag", sprache.muster(HausSatz.TAG_MUSTER)
                                     .format(e.vertrag().bezahltBis())))
                     : sprache.bau(HausSatz.KUENDIGEN_FRAGE, 1L, Einsatz.von("haus", haus)
+                            .mit("name", name)
                             .mit("tag", sprache.muster(HausSatz.TAG_MUSTER)
                                     .format(e.vertrag().bezahltBis()))
                             .mit("kaution", sprache.betrag(e.kaution())));
@@ -749,7 +877,23 @@ final class HausBefehle {
             case GESPERRT -> sprache.bau(HausSatz.GAST_GESPERRT, 1L,
                     Einsatz.von("schuld", sprache.betrag(e.betrag())));
             case KEIN_VERTRAG -> sprache.bau(HausSatz.KEIN_HAUS, 1L, Einsatz.keine());
+            // Die Ablage warf beim Schreiben [B25]: vielleicht eingetragen - nachsehen.
+            case UNGEWISS -> sprache.bau(HausSatz.UNGEWISS, 1L, Einsatz.keine());
             default -> sprache.bau(HausSatz.VERALTET, 1L, Einsatz.keine());
+        };
+    }
+
+    /**
+     * Die Zeilen der Gast-Tat aus dem Eingabefenster [B23]: VERALTET (Wettlauf nach der
+     * Vorpruefung) sagt GAST_VERALTET, UNGEWISS den eigenen Satz - beide ohne /haus, denn
+     * der Weg zurueck ist das Tuerschild. Alles andere wie {@link #gastZeilen}.
+     */
+    static List<Component> gastFensterZeilen(Sprache sprache, Hausbuch.Ergebnis e,
+                                             String haus, String name, boolean dazu) {
+        return switch (e.bescheid()) {
+            case VERALTET -> sprache.bau(HausSatz.GAST_VERALTET, 1L, Einsatz.von("haus", haus));
+            case UNGEWISS -> sprache.bau(HausSatz.GAST_UNGEWISS, 1L, Einsatz.keine());
+            default -> gastZeilen(sprache, e, haus, name, dazu);
         };
     }
 

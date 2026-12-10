@@ -235,7 +235,7 @@ public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
      * fehlende Art erinnert wird.
      */
     public sealed interface Merkmal permits Titel, Namensfarbe, Chatfarbe, Laufspur,
-            Feuerwerk, Stadtbanner, Kartenfarbe, Pferdefarbe {
+            Feuerwerk, Stadtbanner, Kartenfarbe, Pferdefarbe, Haustierart {
 
         /** Zu welcher Art dieses Merkmal gehoert. */
         Kosmetikart art();
@@ -523,6 +523,42 @@ public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
         @Override
         public String text() {
             return Kosmetikwerte.SCHLUESSEL_FARBE + ": " + farbe;
+        }
+    }
+
+    /**
+     * Die Tiere, die ein Haustier sein duerfen [09.12.2026, C15] - die Namen des Spiels.
+     * Festgelegt (Nutzer/Plan): nur Jungtiere ohne Kampf, ohne Schulter und ohne Scheu;
+     * Katze, Wolf und Papagei bleiben draussen. Welche davon verkauft werden, sagen die
+     * Posten in der Datei.
+     */
+    public static final List<String> HAUSTIERE = List.of("pig", "chicken", "sheep", "fox",
+            "rabbit");
+
+    /**
+     * Ein Haustier [09.12.2026, C15]: das Tier nach seinem Namen im Spiel ({@code pig}).
+     * Ein Tier ausserhalb von {@link #HAUSTIERE} ist eine Klage.
+     *
+     * @param tier der Name des Tiers, klein
+     */
+    public record Haustierart(String tier) implements Merkmal {
+
+        public Haustierart {
+            tier = klein("Das Haustier", tier);
+            if (!HAUSTIERE.contains(tier)) {
+                throw new IllegalArgumentException("Das Haustier \"" + tier + "\" gibt es"
+                        + " nicht. Es gibt: " + String.join(", ", HAUSTIERE) + ".");
+            }
+        }
+
+        @Override
+        public Kosmetikart art() {
+            return Kosmetikart.HAUSTIER;
+        }
+
+        @Override
+        public String text() {
+            return Kosmetikwerte.SCHLUESSEL_TIER + ": " + tier;
         }
     }
 

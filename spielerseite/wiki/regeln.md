@@ -32,7 +32,7 @@ In der Marktstadt, den Freistädten, auf Hafenwerder und Wolkenwerder schützt d
 
 ## Einen Vorfall melden
 
-Siehst du, dass jemand gegen die Regeln verstößt, melde es mit `/melden <spieler> <grund>`. Ein Moderator sieht es sich an. Wer gesperrt ist, warum und bis wann, steht öffentlich auf der [Bannliste](/bannliste) – so muss jede Sperre gut begründet sein.
+Siehst du, dass jemand gegen die Regeln verstößt, melde es mit `/melden <spieler> <grund>`. Der Grund muss etwas zeigen; Leerzeichen und unsichtbare Zeichen allein nimmt das Spiel nicht an. Ein Moderator sieht es sich an. Wer gesperrt ist, warum und bis wann, steht öffentlich auf der [Bannliste](/bannliste) – so muss jede Sperre gut begründet sein.
 
 ## Reparieren ohne Mending
 

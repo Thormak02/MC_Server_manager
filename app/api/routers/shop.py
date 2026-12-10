@@ -359,6 +359,21 @@ async def bestellung_storniert(request: Request, db: Session = Depends(get_db)):
     return _zurueck(request, satz, "success" if ok else "error", "/bestellungen")
 
 
+@router.post("/bestellungen/zuruecknehmen")
+async def bestellung_zuruecknehmen(request: Request, db: Session = Depends(get_db)):
+    """Die Leistung einer Mitgliedschaft zuruecknehmen (Widerruf, Kuendigung,
+    Rueckbuchung) - neues Ende je Knoten ohne diesen Beleg, Beleg <nummer>-R."""
+    from app.services import shop_takt_service
+
+    current_user = _fuer_shop(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    nummer = await _nummer(request)
+    ok, satz = await run_in_threadpool(shop_takt_service.nimm_zurueck, db, nummer,
+                                       current_user.id)
+    return _zurueck(request, satz, "success" if ok else "error", "/bestellungen")
+
+
 @router.post("/bestellungen/erneut")
 async def bestellung_erneut(request: Request, db: Session = Depends(get_db)):
     current_user = _fuer_shop(request, db)

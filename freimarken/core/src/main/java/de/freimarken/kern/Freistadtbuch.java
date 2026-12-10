@@ -289,6 +289,41 @@ public final class Freistadtbuch {
     }
 
     /**
+     * Was beim Ende einer Stadt ihre offenen Feste abraeumt [09.12.2026, E19, Gutachten 10] -
+     * ab Werk nichts. Laeuft IM Zug des Endes (beendeImZug, Verfall) und darf darum keinen
+     * eigenen oeffnen; wirft er, geht das Ende zurueck.
+     */
+    private java.util.function.Consumer<Parzelle> stadtende = stadt -> { };
+
+    /** Den Stadtende-Haken hereingeben - einmal beim Start (richteBahnEEin). */
+    public void gibStadtende(java.util.function.Consumer<Parzelle> haken) {
+        this.stadtende = haken == null ? stadt -> { } : haken;
+    }
+
+    /**
+     * Welche geplanten Feste das Stadtende absagen wuerde [E20, Pruefer 19; E22 mit Paket und
+     * Beginn] - ab Werk keine.
+     */
+    private java.util.function.Function<Parzelle, List<Festbuch.Endfest>> festerstattung =
+            stadt -> List.of();
+
+    /** Den Lese-Haken zur Festerstattung hereingeben - einmal beim Start (richteBahnEEin). */
+    public void gibFesterstattung(
+            java.util.function.Function<Parzelle, List<Festbuch.Endfest>> haken) {
+        this.festerstattung = haken == null ? stadt -> List.of() : haken;
+    }
+
+    /**
+     * Die Feste, die das Stadtende absagt, je mit dem Betrag, den es in die Stadtkasse
+     * zurueckbucht [E20, Pruefer 19; E22] - fuer die Rueckfrage: Die Tat zahlt den Kassenstand
+     * NACH dem Stadtende-Haken aus. Wirft bei einer Stoerung wie {@link #kassenstand}.
+     */
+    public List<Festbuch.Endfest> festerstattungBeimEnde(Parzelle stadt) {
+        List<Festbuch.Endfest> feste = festerstattung.apply(stadt);
+        return feste == null ? List.of() : feste;
+    }
+
+    /**
      * DIE EINE STELLE [E14]: das Stadtwappen endet mit der Stadt - mit Aufgeben, Raeumen
      * (beide ueber beende) und Verfall, jeweils VOR dem Schmuck, damit dessen frueher
      * Rueckweg es nicht ueberspringt. Wirft nie.
@@ -1142,6 +1177,8 @@ public final class Freistadtbuch {
         // Stadtkasse getilgt, der Rest geht auf das Steuerkonto des Besitzers.
         zug.fuehreAus(() -> {
             lager.zustandSetzen(stadt.id(), Zustand.VERFALLEN);
+            // Die Feste enden im selben Zug [E19]; die Erstattung bleibt in der Stadtkasse.
+            stadtende.accept(stadt);
             steuersperre.uebertrageStadtschuld(stadt);
             return null;
         });
@@ -1433,6 +1470,11 @@ public final class Freistadtbuch {
         try {
             ende = zug.fuehreAus(() -> beendeImZug(stadt));
         } catch (Zug.Ungewiss fehler) {
+            // UNGEWISS [09.12.2026, E15, Pruefer-14 Befund 2]: die Stadt FRISCH lesen - ist
+            // sie weg, endet ihr Stadtwappen trotzdem; sonst bliebe das Bild fuer immer belegt.
+            if (stadtWeg(stadt)) {
+                wappenWeg(stadt.kasse());
+            }
             return Endeentscheid.geworfen(Endebescheid.UNGEWISS, Optional.of(stadt), fehler);
         } catch (RuntimeException | LinkageError fehler) {
             return Endeentscheid.geworfen(Endebescheid.GESTOERT, Optional.of(stadt), fehler);
@@ -1457,11 +1499,28 @@ public final class Freistadtbuch {
         return ende;
     }
 
+    /**
+     * Ob die Stadt nach einem ungewissen Ende wirklich weg ist [E15] - frisch aus dem Lager;
+     * nicht lesbar heisst "vielleicht noch da", dann bleibt das Wappen (Handarbeit, Klage
+     * beim Aufrufer).
+     */
+    private boolean stadtWeg(Parzelle stadt) {
+        try {
+            Optional<Parzelle> jetzt = lager.finde(stadt.welt(), stadt.x(), stadt.z());
+            return jetzt.isEmpty() || jetzt.get().id() != stadt.id();
+        } catch (RuntimeException | LinkageError fehler) {
+            return false;
+        }
+    }
+
     private Endeentscheid beendeImZug(Parzelle stadt) {
         if (fremdesGrundstueckIn(stadt)) {
             return new Endeentscheid(Endebescheid.NOCH_BUERGER, Optional.of(stadt), 0L, 0L);
         }
         long erstattung = erstattungFuer(stadt);
+        // DIE FESTE ENDEN MIT [E19]: geplante abgesagt und erstattet, laufende vorbei - VOR
+        // der Schuld, so tilgt die Erstattung erst sie, der Rest geht mit der Kasse hinaus.
+        stadtende.accept(stadt);
         // DIE STADTSCHULD ZUERST [07.12.2026, Nutzer]: aus der Stadtkasse getilgt, der Rest
         // auf das Steuerkonto des Besitzers - im selben Zug, sonst verwaiste sie mit der
         // Stadtzeile. Erst danach wird ausgezahlt, was in der Kasse uebrig ist.
@@ -1548,6 +1607,14 @@ public final class Freistadtbuch {
         /** Der Text ist laenger als erlaubt. */
         ZU_LANG,
 
+        /**
+         * Der Text zeigt nichts oder traegt ein Zeichen, das dort nicht hingehoert
+         * [10.12.2026, Schlusspruefer]: nur geschuetzte Leerzeichen oder Fueller, ein
+         * Umkehr- oder Steuerzeichen, ein Abschnittszeichen. Die Regel dafuer steht in
+         * {@link Klartext#eingabeBrauchbar}.
+         */
+        UNBRAUCHBAR,
+
         /** Hier steht keine Stadt. */
         KEINE_STADT,
 
@@ -1594,6 +1661,13 @@ public final class Freistadtbuch {
             // Kosten wie bei gruende().
             return new Regelentscheid(Regelbescheid.ZU_LANG, Optional.empty());
         }
+        if (!loeschen && !Klartext.eingabeBrauchbar(text, 1, Parzelle.REGELN_GROESSTENS)) {
+            // DIE ZENTRALE REGEL fuer jede Eingabe, die ein anderer liest [10.12.2026,
+            // Schlusspruefer]. isBlank kennt weder das geschuetzte Leerzeichen noch einen
+            // Fueller: Drei davon standen sonst als Regeltext da, erfuellten die Auflage
+            // und zeigten dem Besucher nichts; ein Umkehrzeichen drehte seine Zeile.
+            return new Regelentscheid(Regelbescheid.UNBRAUCHBAR, Optional.empty());
+        }
         Optional<Parzelle> stadt;
         try {
             stadt = stadtAn(welt, blockX, blockZ);
@@ -1607,7 +1681,11 @@ public final class Freistadtbuch {
         if (spieler == null || !hier.gehoert(spieler)) {
             return new Regelentscheid(Regelbescheid.FREMDE_STADT, stadt);
         }
-        if (loeschen && !hier.hatRegeln()) {
+        // Gefragt wird die gespeicherte Zeile und nicht hatRegeln [10.12.2026,
+        // Schlusspruefer]: Ein frueher gespeicherter Text nur aus Fuellern zaehlt nicht
+        // als Regel, soll sich aber loeschen lassen - sonst bliebe er fuer immer stehen.
+        // Beide Lager machen aus Leerraum KEINE_REGELN, also heisst null hier leer.
+        if (loeschen && hier.regeln() == Parzelle.KEINE_REGELN) {
             return new Regelentscheid(Regelbescheid.WAR_SCHON_LEER, stadt);
         }
         if (!loeschen && text.equals(hier.regeln())) {

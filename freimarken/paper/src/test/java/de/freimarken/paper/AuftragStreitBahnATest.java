@@ -12,14 +12,20 @@ import de.freimarken.kern.SpeicherAuftraege;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.Speicherzug;
 import de.freimarken.kern.Treuhand;
+import de.freimarken.kern.Teamwerte;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +45,7 @@ class AuftragStreitBahnATest {
             new Speicherzug(), () -> Auftragswerte.VORGABE, () -> 0, () -> jetzt);
     private final AuftragBefehle befehle = new AuftragBefehle(() -> buch,
             wer -> wer.equals(GEBER) ? "Gerd" : "Nora", Sprachprobe.spracheAusDemJar(),
-            Logger.getLogger("A14"));
+            Logger.getLogger("A14"), (wer, satz, einsatz) -> false);
 
     @Test
     @DisplayName("31kc-11 - der Meldehaken steckt im Plugin und nimmt die Meldeablage (kein"
@@ -169,11 +175,78 @@ class AuftragStreitBahnATest {
         // Literal neben Argument: streitfaelle, entscheiden, nehmer, geber, teilen und das
         // Wurzel-Literal - jedes mit eigenem executes (literal-verdeckt-sein-argument).
         for (String wort : List.of("\"auftrag\")", "\"streitfaelle\")", "\"entscheiden\")",
-                "\"nehmer\")", "\"geber\")", "\"teilen\")")) {
+                "\"nehmer\")", "\"geber\")", "\"teilen\")", "\"entfernen\")")) {
             int i = befehl.indexOf("Commands.literal(" + wort);
             assertTrue(i > 0, wort);
             String danach = befehl.substring(i, befehl.indexOf(".executes(", i));
             assertTrue(!danach.contains(".then("), wort + " ohne eigenes executes");
+        }
+    }
+
+    /** Die Rollen der AUSGELIEFERTEN config.yml, ueber denselben Leser wie beim Start. */
+    private static Teamwerte ausgelieferteRollen() throws Exception {
+        try (var strom = AuftragStreitBahnATest.class.getResourceAsStream("/config.yml")) {
+            assertTrue(strom != null, "config.yml liegt nicht im Klassenpfad");
+            var ergebnis = Teamliste.ausKonfiguration(YamlConfiguration.loadConfiguration(
+                    new InputStreamReader(strom, StandardCharsets.UTF_8)));
+            assertEquals(List.of(), ergebnis.klagen());
+            return ergebnis.werte();
+        }
+    }
+
+    /** Was eine Rolle darf: ihre Rechte mit der Vorsilbe, wie das Attachment sie setzt. */
+    private static Predicate<String> darf(Teamwerte werte, String rolle) {
+        Set<String> knoten = werte.rollen().stream()
+                .filter(r -> r.schluessel().equals(rolle))
+                .flatMap(r -> r.rechte().stream()).map(r -> Teamwerte.VORSILBE + r)
+                .collect(java.util.stream.Collectors.toSet());
+        assertTrue(!knoten.isEmpty(), "Rolle " + rolle + " fehlt");
+        return knoten::contains;
+    }
+
+    @Test
+    @DisplayName("31kc-28 - Schlichtrecht an der ROLLE (ausgelieferte config.yml): Moderator"
+            + " entscheidet fremden Streit; Helfer ohne Recht; Moderator als Geber SELBST,"
+            + " nichts gebucht")
+    void schlichtenAnDerRolle() throws Exception {
+        assertEquals(AuftragBefehle.RECHT, Teamwerte.VORSILBE + "auftrag.schlichten");
+        Teamwerte werte = ausgelieferteRollen();
+        Predicate<String> moderator = darf(werte, "moderator");
+        Predicate<String> helfer = darf(werte, "helfer");
+        // Der Helfer sieht /auftrag nicht: requires fragt dasselbe RECHT (Tafel 31kc-17).
+        assertTrue(!helfer.test(AuftragBefehle.RECHT));
+
+        long nr = streit();
+        long nehmerVorher = kasse.guthaben(NEHMER);
+        long geberVorher = kasse.guthaben(GEBER);
+        assertTrue(text(befehle.alsTeam(helfer, TEAM, wer -> befehle.entscheide(wer, nr,
+                100, ""))).contains("dir fehlt das Recht"));
+        String selbst = text(befehle.alsTeam(moderator, GEBER, wer -> befehle.entscheide(wer,
+                nr, 0, "")));
+        assertTrue(selbst.contains("betrifft dich selbst") && selbst.contains("Nichts gebucht"),
+                selbst);
+        assertEquals(Auftrag.Zustand.STREIT, ablage.hole(nr).orElseThrow().zustand());
+        assertEquals(nehmerVorher, kasse.guthaben(NEHMER));
+        assertEquals(geberVorher, kasse.guthaben(GEBER));
+        assertEquals(1_000L, treuhand.stand());
+
+        String gut = text(befehle.alsTeam(moderator, TEAM, wer -> befehle.entscheide(wer, nr,
+                100, "")));
+        assertTrue(gut.contains("Auftrag " + nr + " entschieden"), gut);
+        assertEquals(Auftrag.Zustand.ENTSCHIEDEN, ablage.hole(nr).orElseThrow().zustand());
+        assertEquals(nehmerVorher + 1_000L, kasse.guthaben(NEHMER));
+        assertEquals(geberVorher, kasse.guthaben(GEBER));
+    }
+
+    @Test
+    @DisplayName("31kc-29 - Schlichtrecht in BEIDEN Quellen: genau moderator und verwalter"
+            + " (Teamwerte-Vorgabe und ausgelieferte config.yml)")
+    void schlichtenBeideQuellen() throws Exception {
+        for (Teamwerte werte : List.of(Teamwerte.VORGABE, ausgelieferteRollen())) {
+            List<String> mit = werte.rollen().stream()
+                    .filter(r -> r.rechte().contains("auftrag.schlichten"))
+                    .map(Teamwerte.Rolle::schluessel).sorted().toList();
+            assertEquals(List.of("moderator", "verwalter"), mit);
         }
     }
 

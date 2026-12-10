@@ -62,4 +62,5 @@ def mitgliedschaft(quelle: Quelle, ich: str, *, jetzt: datetime,
     if not zeilen or not zeilen[0].get("stufe"):
         return None
     return {"wort": einstellungen.abzeichen(str(zeilen[0]["stufe"])),
+            "stufe": str(zeilen[0]["stufe"]),
             "bis": zeilen[0].get("bis")}

@@ -275,6 +275,6 @@ public record Strafe(long nummer, UUID betroffener, Strafart art, String grund,
 
     /** Ob aus diesem Grund eine Strafe werden kann - fuer die Stelle VOR dem Anlegen. */
     public static boolean brauchbarerGrund(String grund) {
-        return Klartext.brauchbar(grund, KUERZESTER_GRUND, LAENGSTER_GRUND);
+        return Klartext.eingabeBrauchbar(grund, KUERZESTER_GRUND, LAENGSTER_GRUND);
     }
 }

@@ -1031,4 +1031,25 @@ class VerdienstwacheTest {
             throw new IllegalStateException("die Datenbank ist weg");
         }
     }
+
+    @Test
+    @DisplayName("31ru - Kein Lohn beim Abbau im Haus [B15]: im Bauraum 0, draussen Lohn;"
+            + " die Hausfrage kommt bei jedem Abbau")
+    void keinLohnImHaus() {
+        var buch = buch(Verdienstwerte.VORGABE_TAGESDECKEL);
+        var wache = wache(buch);
+        List<Integer> gefragt = new ArrayList<>();
+        wache.gibHausfrage(ort -> {
+            gefragt.add(ort.getBlockX());
+            return ort.getBlockX() == 7;
+        });
+
+        wache.beimAbbauen(abbauen(7, 71, 13));
+        assertEquals(0L, buch.rest(anna.kennung()), "im Haus kein Lohn");
+        assertEquals(List.of(), anna.handbalkenBild(), "im Haus kein Satz");
+
+        wache.beimAbbauen(abbauen(8, 71, 13));
+        assertEquals(40L, buch.rest(anna.kennung()), "draussen Lohn wie sonst");
+        assertEquals(List.of(7, 8), gefragt, "die Hausfrage mit dem Ort des Blocks");
+    }
 }

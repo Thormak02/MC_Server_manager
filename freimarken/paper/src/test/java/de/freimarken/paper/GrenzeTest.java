@@ -301,12 +301,16 @@ class GrenzeTest {
             // Die Berufsfaehigkeiten [J2]: EIN sende() fuer Geste und Befehl - beide gehen
             // durch Faehigkeiten.aktiviere.
             "Faehigkeiten.java",
+            // Die Festansage [E18]: Beginn und Ende des Stadtfests an alle, EIN sende().
+            "Festansage.java",
             // Der Verfallslauf [Teil E5]: Er warnt den Stadtbesitzer beim Beitritt und
             // meldet ihm die Wiederbelebung. Eine Durchsage, die am Beitritt haengt,
             // weil ein abwesender Besitzer sonst nie erfaehrt, dass seine Stadt
             // ablaeuft.
             "Umbenennbefehl.java",
             "Verfallslauf.java",
+            // F28: /freimarken vorgaben - EIN sende() fuer zeigen, ok und "nicht bereit".
+            "Vorgabeabgleich.java",
             // Die taegliche Ladengebuehr [Teil E6]: EINE Sendestelle - die Zeile an
             // den Haendler, dessen Laden sie gekostet hat. Dass die Ware noch in der
             // Kiste liegt, erfaehrt er nur hier.
@@ -592,6 +596,8 @@ class GrenzeTest {
             Map.entry("BerufeBefehle.java", 1),
             // Faehigkeiten [J2]: alle Saetze durch EIN privates sende().
             Map.entry("Faehigkeiten.java", 1),
+            // Die Festansage [E18]: EIN sende() fuer Beginn und Ende.
+            Map.entry("Festansage.java", 1),
             // EINE Sendestelle fuer alle vier Zweige von /shop und jede ihrer Absagen:
             // alles geht durch dasselbe private sende(). Eine Zwei hiesse, dass ein
             // Zweig sich einen eigenen Weg gebaut hat - und der waere der erste, dessen
@@ -652,6 +658,8 @@ class GrenzeTest {
             // der Satz.
             Map.entry("Umbenennbefehl.java", 1),
             Map.entry("Verfallslauf.java", 1),
+            // F28: /freimarken vorgaben - EIN sende() fuer zeigen, ok und "nicht bereit".
+            Map.entry("Vorgabeabgleich.java", 1),
             // EINS im Besuchsstempel: die Wiederbelebung. Das Stempeln sendet nie.
             Map.entry("Besuchslauf.java", 1),
             // EINS im Tageslauf der Ladengebuehr: die Zeile an den Haendler. Das
@@ -3771,6 +3779,10 @@ class GrenzeTest {
                 stufe++) {
             imProgramm.add(Berufsstufenliste.SPRUNG + stufe);
         }
+        // Das Stadtfest [E28]: je Paket der Vorgabe ein gerechneter Name.
+        for (String paket : de.freimarken.kern.Festwerte.VORGABE.pakete().keySet()) {
+            imProgramm.add(Festliste.SPRUNG + paket);
+        }
         assertTrue(imProgramm.size() >= 5,
                 "nur " + imProgramm.size() + " Sprungschluessel im Programm gefunden -"
                         + " dann prueft diese Probe fast nichts: " + imProgramm);
@@ -5771,6 +5783,8 @@ class GrenzeTest {
             "Kosmetikwerte.SCHLUESSEL_SCHWEIF", "Kosmetikwerte.SCHLUESSEL_GRUND",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+            // [C15] das Tier des Haustiers - in derselben Merkmalszeile.
+            "Kosmetikwerte.SCHLUESSEL_TIER",
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
@@ -6625,6 +6639,9 @@ class GrenzeTest {
                                 + "; freimarken()>\"freimarken\">\"preis\"; "
                                 + "freimarken()>\"freimarken\">\"preis\">\"besessen\""
                                 + "; "
+                                // F28: Vorgaben zeigen und bestaetigen.
+                                + "freimarken()>\"freimarken\">\"vorgaben\"; "
+                                + "freimarken()>\"freimarken\">\"vorgaben\">\"ok\"; "
                                 + "freimarken()>\"freimarken\">\"vorgenerieren\"; "
                                 + "freimarken()>\"freimarken\">\"welt\"; "
                                 + "freimarken()>waehrung.befehlswort(); "
@@ -7036,9 +7053,13 @@ class GrenzeTest {
                 Map.entry("WettbewerbBefehle",
                         "wettbewerb()>ARGUMENT; "
                                 + "wettbewerb()>ARGUMENT>ANMELDEN"),
-                // /auftrag [A14] - Team: streitfaelle, entscheiden (jedes Literal mit executes).
+                // /auftrag [A14, A21] - Team: streitfaelle, entscheiden, entfernen (jedes
+                // Literal mit executes).
                 Map.entry("AuftragBefehle",
                         "auftrag()>\"auftrag\"; "
+                                + "auftrag()>\"auftrag\">\"entfernen\"; "
+                                + "auftrag()>\"auftrag\">\"entfernen\">\"nr\"; "
+                                + "auftrag()>\"auftrag\">\"entfernen\">\"nr\">\"grund\"; "
                                 + "auftrag()>\"auftrag\">\"entscheiden\"; "
                                 + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\"; "
                                 + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"geber\"; "
@@ -7220,6 +7241,8 @@ class GrenzeTest {
                                 + "walten(); "
                                 + "freimarken()>\"freimarken\">\"parzelle\"=darfVer"
                                 + "walten(); "
+                                // F28: Vorgaben zeigen und bestaetigen, Recht wie neuladen.
+                                + "freimarken()>\"freimarken\">\"vorgaben\"=darfVerwalten(); "
                                 + "freimarken()>\"freimarken\">\"vorgenerieren\"=da"
                                 + "rfVerwalten(); "
                                 + "freimarken()>\"freimarken\">\"welt\"=darfVerwalt"
@@ -8583,6 +8606,7 @@ class GrenzeTest {
         assertEquals(List.of("Aufwaermzeit.beiSchaden", "Ausbauwache.wegWesenSchaden",
                         "Begleiterwache.beimSchaden",
                         "Feuerwerkwache.beimSchaden",
+                        "Kampfmerker.beimSchaden",
                         "Leihgaben.beimPferdeschaden",
                         "Messwache.beimSchlagen", "Ortsfiguren.beimSchaden", "Rennleitung.beimSchaden",
                         "Schutzwache.beimWesenSchaden", "Stadtfrieden.beimSchaden",

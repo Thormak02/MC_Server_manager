@@ -96,16 +96,18 @@ class HausBahnBNameTest {
 
     @Test
     @DisplayName("31rm - Anzeigename-Tafel: jedes {haus} in HausBefehle mit seinem Wert;"
-            + " der Schluessel nur in Angebot, Kuendigungsfrage und freien Haeusern; die"
+            + " der Schluessel nur im Befehl (Angebot, Kuendigungsfrage, freie Haeuser); die"
             + " Naehte bekommen den Namen; EINE Namensregel")
     void anzeigenameTafel() {
         String quelle = quelle("HausBefehle.java");
         assertEquals(List.of(
                 "ANGEBOT=haus",
+                "SCHILD_VERALTET=anzeigename(haus)",
                 "KEIN_VERTRAG=anzeigename(haeuser, name)",
                 "HEIM_GESPERRT=anzeigename(haeuser, v.haus())",
                 "HEIM_KEIN_PUNKT=anzeigename(haeuser, v.haus())",
                 "MELDUNG_RAEUMUNG_TEAM=anzeigename(name)",
+                "HAUS_WEG=haus",
                 "HINWEIS_RUECKBAU=haus",
                 "RUECKBAU_FERTIG=anzeigename(haus)",
                 "EIGEN_GESPERRT=name",
@@ -122,6 +124,7 @@ class HausBahnBNameTest {
                 "SCHON_GEKUENDIGT=name",
                 "KUENDIGEN_GESPERRT=name",
                 "GAST_WEG=haus",
+                "GAST_VERALTET=haus",
                 "SCHILD_GESETZT=haus",
                 "KEIN_VERTRAG=haus",
                 "GERAEUMT_TEAM=haus",
@@ -132,17 +135,19 @@ class HausBahnBNameTest {
         // In den statischen Naehten ist "haus" der Anzeigename - den reichen die Aufrufer.
         for (String ruf : List.of(
                 "return mietZeilen(sprache, e, anzeigename(haus), buch.werte());",
-                "return mietZeilen(sprache, e, anzeigename(name), buch.werte());",
-                "return kuendigZeilen(sprache, e, name, anzeigename(name), vollzogen);",
-                "return gastZeilen(sprache, e, anzeigename(haus), name, dazu);",
-                "return schildZeilen(sprache, e, anzeigename(haus), text,",
+                "return new Antwort(mietZeilen(sprache, e, anzeigename(name), buch.werte()),",
+                "return new Antwort(kuendigZeilen(sprache, e, name, anzeigename(name), vollzogen),",
+                "? gastFensterZeilen(sprache, e, anzeigename(haus), name, dazu)",
+                ": gastZeilen(sprache, e, anzeigename(haus), name, dazu),",
+                "return new Antwort(schildZeilen(sprache, e, anzeigename(haus), text,",
                 "return raeumZeilen(sprache, e, anzeigename(name));",
                 "meldung(sprache, p, anzeigename(p.vertrag().haus()));",
                 "hinweisZeilen(sprache, h, anzeigename(h.haus()))")) {
             assertEquals(1, zaehle(quelle, ruf), ruf);
         }
         assertEquals(2, zaehle(quelle, "mietZeilen(sprache, e, "), "kein dritter Aufruf");
-        assertEquals(1, zaehle(quelle, "? schluessel : h.name();"), "EINE Namensregel");
+        assertEquals(1, zaehle(quelle, "? schluessel : h.anzeigename();"),
+                "EINE Namensregel [B17]");
         assertEquals(1, zaehle(quelle, "return anzeigename(buch.verzeichnis()::mitSchluessel,"
                 + " schluessel);"), "die Instanzmethode reicht weiter");
     }
@@ -171,18 +176,18 @@ class HausBahnBNameTest {
 
     @Test
     @DisplayName("31rn - Spielersaetze nennen den Anzeigenamen (Kuendigen, Gast, Liste,"
-            + " Mieten, Heim, Raeumen), die Rueckfrage und die freien Haeuser den Schluessel;"
-            + " Haus ohne Namen und unbekannter Schluessel -> der Schluessel")
+            + " Mieten, Heim, Raeumen), die Rueckfrage und freie Haeuser dazu den Schluessel"
+            + " [B16]; Haus ohne Namen und unbekannter Schluessel -> der Schluessel")
     void spielersaetzeMitNamen() {
         Player mira = new Spielerprobe("Mira", MIETER).spieler();
         Player gero = new Spielerprobe("Gero", GAST).spieler();
         String liste = text(befehle.liste(mira));
         assertTrue(liste.contains("Haus Am Anker (patrizier)"), liste);
-        assertTrue(liste.contains("  kahl (patrizier)"), "frei: der Schluessel zum Tippen");
+        assertTrue(liste.contains("  kahl (kahl, patrizier)"), "frei: Name und Schluessel [B16]");
         String weg = text(befehle.gast(mira, "Gero", false));
         assertEquals("Gero ist kein Gast mehr in Haus Am Anker.", weg);
         String frage = text(befehle.kuendigen(mira, "anker", false));
-        assertTrue(frage.startsWith("Haus anker kuendigen?"), frage);
+        assertTrue(frage.startsWith("Haus Am Anker kuendigen?"), frage);
         assertTrue(frage.endsWith("Bestaetigen: /haus kuendigen anker bestaetigen"), frage);
         String erledigt = text(befehle.kuendigen(mira, "anker", true));
         assertTrue(erledigt.startsWith("Haus Am Anker gekuendigt - dein bis"), erledigt);

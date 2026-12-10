@@ -4,9 +4,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
@@ -28,8 +30,11 @@ import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Breedable;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Horse;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
@@ -38,10 +43,12 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityDropItemEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityEnterLoveModeEvent;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntityPortalEvent;
+import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.PlayerLeashEntityEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -50,6 +57,7 @@ import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
@@ -79,6 +87,11 @@ import org.bukkit.persistence.PersistentDataType;
  * beim Entladen von Chunk oder Welt, wenn der Besitzer stirbt, geht oder die Welt wechselt,
  * und beim Ende des Plugins.
  *
+ * <p><b>Das Haustier [C15]</b> geht durch DIESELBEN Riegel: gleiche Marke, Wert
+ * {@code besitzer:tier-generation}, ein eigener Speicher je Besitzer neben dem Pferd. Es
+ * ist ein Jungtier fuer immer, unverwundbar, nie dauerhaft; beim Tod nur heim (kein Stand,
+ * nichts verletzt), kein Aufsitzen, nichts fallen lassen.
+ *
  * <p>Diese Klasse sendet nichts - sie weist ab, traegt aus und raeumt.
  */
 final class Begleiterwache implements Listener {
@@ -90,12 +103,18 @@ final class Begleiterwache implements Listener {
     enum Grund {
         ABGESTIEGEN, TOD, BESITZER_TOD, ABGEMELDET, WELTWECHSEL, ENTLADEN, PORTAL, ERSETZT,
         PLUGINENDE, BEFEHL,
+        /** Das Haustier wurde abgelegt [C15]. */
+        ABGELEGT,
         /** Der Ruf kam nicht zu Ende (Aufsitzen gescheitert, nicht bezahlt) [C8]. */
         RUF_GESCHEITERT,
         /** Ein markiertes Wesen, das nicht das aktive ist (Absturz, alte Generation). */
         FREMD,
         /** Der Besitzer startet ein Rennen - auf der Bahn reitet jeder ein Leihpferd [C10]. */
-        RENNEN
+        RENNEN,
+        /** Niemand ritt es {@code stall.leerlauf-minuten} lang [C17]. */
+        LEERLAUF,
+        /** Der Besitzer ist fort, in fremder Welt oder weiter als {@code stall.abstand-bloecke}. */
+        FERN
     }
 
     /** Ein aktiver Begleiter - das Wesen und seine volle Marke. */
@@ -104,6 +123,8 @@ final class Begleiterwache implements Listener {
 
     private final Map<UUID, Aktiv> aktive = new HashMap<>();
     private final Map<UUID, Instant> gesperrtBis = new HashMap<>();
+    /** Seit wann das gerufene Pferd ohne Reiter steht [C17] - faellt mit dem Pferd. */
+    private final Map<UUID, Instant> leerSeit = new HashMap<>();
     private final String sitzung;
     private long zaehler;
     private final Supplier<Instant> uhr;
@@ -163,6 +184,347 @@ final class Begleiterwache implements Listener {
         Optional<Entity> begleiter = begleiterVon(wer);
         if (begleiter.isPresent() && begleiter.get() instanceof Horse pferd) {
             Pferdekosmetik.trageAuf(pferd, schmuckVon(wer));
+        }
+    }
+
+    // --- Haustier [C15] -------------------------------------------------------------------
+
+    /** Die Art-Kennung des Haustiers im Wert der Marke - hinter dem Doppelpunkt. */
+    static final String TIERKENNUNG = "tier-";
+
+    /** Das Haustier je Besitzer - neben dem Pferd, nie zwei. */
+    private final Map<UUID, Aktiv> tiere = new HashMap<>();
+
+    /**
+     * Wessen Tier wegen der Lage fehlt [C17], keinen freien Stand fand [C19] oder mit Chunk
+     * oder Welt entladen wurde [C20] - es kommt im Takt zurueck, sobald er wieder sichtbar in
+     * einer Rufwelt steht und Platz ist. Ein selbst abgelegtes Tier steht hier nie. Der Wert:
+     * ob in dieser Wartezeit schon eine Lesestoerung geklagt wurde [C20] - er faellt mit der
+     * Merke, ohne eigene Raeumstelle.
+     */
+    private final Map<UUID, Boolean> wartend = new HashMap<>();
+
+    /**
+     * Die Drossel der Rueckkehr nach einem FREMDEN Entfernen [C21]: hoechstens so viele
+     * Rueckkehren je Besitzer im Fenster - technisch wie {@code SchmiedBefehle
+     * .UNGEWISS_SPERRE_MS}, kein Einstellwert. Entfernt ein fremdes Plugin jedes frische Tier
+     * sofort, entsteht so kein Kreislauf je Sekunde.
+     */
+    static final int RUECKKEHR_HOECHSTENS = 3;
+    static final long RUECKKEHR_FENSTER_MS = 60_000L;
+
+    /**
+     * Wann das Tier je Besitzer von aussen entfernt wurde [C21] - nur im Fenster. Gewolltes
+     * heim, Tod, Abmelden und Weltwechsel zaehlen nie (sie nehmen den Karteneintrag vor dem
+     * Entfernen); die Merke faellt mit Abmelden, Tod und Weltwechsel.
+     */
+    private final Map<UUID, java.util.ArrayDeque<Instant>> entferntUm = new HashMap<>();
+
+    /**
+     * Wer im engen Gang wartet, sucht den freien Stand hoechstens alle so viele Takte [C21] -
+     * technisch, kein Einstellwert; der Ruf und die anderen Wartenden bleiben je Takt.
+     */
+    static final int ENG_TAKTE = 2;
+
+    /** Wie viele Takte das Tier nach einem Fehlversuch ohne Stand noch ruht [C21]. */
+    private final Map<UUID, Integer> engRuhe = new HashMap<>();
+
+    /** Die Naht zur Welt: ein Tier neben dem Spieler erscheinen lassen. */
+    @FunctionalInterface
+    interface Tiererscheinen {
+        /** Das neue, schon ausgestattete Wesen - {@code null}, wenn es nicht erscheint. */
+        Entity erscheine(Player spieler, String tier, Consumer<Entity> ausstattung);
+    }
+
+    /** Was das Haustier von aussen braucht - einmal beim Start (richteBahnCEin). */
+    record Tieranschluss(Function<UUID, Optional<String>> angelegt,
+                         Function<UUID, Player> spielerVon, Tiererscheinen erscheinen,
+                         Consumer<Runnable> spaeter, java.util.function.IntSupplier abstand) {
+
+        Tieranschluss {
+            if (angelegt == null || spielerVon == null || erscheinen == null
+                    || spaeter == null || abstand == null) {
+                throw new IllegalArgumentException("Dem Tieranschluss fehlt ein Teil");
+            }
+        }
+    }
+
+    private volatile Tieranschluss tieranschluss;
+
+    /** Schliesst das Haustier an - einmal beim Start. */
+    void gibHaustier(Tieranschluss anschluss) {
+        this.tieranschluss = anschluss;
+    }
+
+    /** Ob ein Markenwert der eines Haustiers ist. */
+    static boolean istTiermarke(String marke) {
+        int trenner = marke == null ? -1 : marke.indexOf(':');
+        return trenner > 0 && marke.startsWith(TIERKENNUNG, trenner + 1);
+    }
+
+    /** Ob dieses Wesen ein Haustier ist - nur nach der Marke gefragt. */
+    static boolean istTier(Entity wesen) {
+        return istTiermarke(markeVon(wesen));
+    }
+
+    /** Das Haustier eines Spielers. */
+    Optional<Entity> tierVon(UUID besitzer) {
+        Aktiv aktiv = tiere.get(besitzer);
+        return aktiv == null ? Optional.empty() : Optional.of(aktiv.wesen());
+    }
+
+    /**
+     * DIE EINE Stelle des Haustiers: angelegt heisst da (dieselbe Art bleibt stehen),
+     * abgelegt oder abwesend heisst weg. Gerufen nach Anlegen/Ablegen, beim Beitritt, nach
+     * Weltwechsel und Wiederbeleben. Eine Stoerung beim Lesen kostet nur das Tier.
+     */
+    void zeichneTier(UUID wer) {
+        Tieranschluss a = tieranschluss;
+        if (a == null || wer == null) {
+            return;
+        }
+        Player spieler = a.spielerVon().apply(wer);
+        Optional<String> tier;
+        try {
+            tier = spieler == null ? Optional.empty() : a.angelegt().apply(wer);
+        } catch (RuntimeException fehler) {
+            // [C20] Wartet es, versucht der Takt es je Sekunde: eine Warnung je Wartezeit.
+            if (!wartend.containsKey(wer) || wartend.replace(wer, Boolean.FALSE, Boolean.TRUE)) {
+                protokoll.warning("Haustier von " + wer + " nicht lesbar ("
+                        + fehler.getClass().getSimpleName() + ") - es bleibt, wie es ist.");
+            }
+            return;
+        }
+        if (tier == null || tier.isEmpty()) {
+            heimTier(wer, Grund.ABGELEGT);
+            wartend.remove(wer);
+            return;
+        }
+        if (!tierDarf(spieler)) {
+            warteTier(wer, Grund.ABGELEGT);
+            return;
+        }
+        Aktiv da = tiere.get(wer);
+        if (da != null && da.wesen().isValid()
+                && Haustier.typ(tier.get()).map(t -> t == da.wesen().getType()).orElse(false)) {
+            return;
+        }
+        rufeTier(spieler, tier.get());
+    }
+
+    /** Laesst das Tier erscheinen - NUR aus zeichneTier; ein altes geht vorher heim. */
+    private void rufeTier(Player spieler, String tier) {
+        Tieranschluss a = tieranschluss;
+        UUID wer = spieler.getUniqueId();
+        heimTier(wer, Grund.ERSETZT);
+        if (Haustier.typ(tier).isEmpty()) {
+            // Unbekannt kommt nie - die Merke faellt sofort, sonst ein Versuch je Sekunde.
+            wartend.remove(wer);
+            protokoll.warning("Haustier \"" + tier + "\" von " + wer + " ist kein bekanntes"
+                    + " Tier - es erscheint nicht.");
+            return;
+        }
+        String marke = marke(wer, TIERKENNUNG + neueGeneration());
+        Entity wesen;
+        try {
+            wesen = a.erscheinen().erscheine(spieler, tier, neu -> statteTier(neu, marke));
+        } catch (RuntimeException | LinkageError fehler) {
+            // [C20, Pruefer 19] Ein werfendes Erscheinen versucht es nicht je Sekunde wieder:
+            // die Merke faellt, eine Klage.
+            wartend.remove(wer);
+            protokoll.warning("Haustier von " + wer + " erscheint nicht ("
+                    + fehler.getClass().getSimpleName() + ") - es wartet nicht weiter.");
+            return;
+        }
+        // [C21] Kein Stand: der Takt ruht, bevor er wieder sucht; ein Erscheinen hebt es auf.
+        if (wesen == null) {
+            engRuhe.put(wer, ENG_TAKTE - 1);
+        } else {
+            engRuhe.remove(wer);
+        }
+        if (wesen != null) {
+            // [C19, Gutachten 10] Die Merke faellt erst, wenn es wirklich da ist.
+            wartend.remove(wer);
+            tiere.put(wer, new Aktiv(wesen, marke));
+        } else if (wartend.putIfAbsent(wer, Boolean.FALSE) == null) {
+            // Kein freier Stand (enger Gang, Wasser): der Takt versucht es je Sekunde
+            // wieder - eine Zeile beim Eintritt, keine je Fehlversuch.
+            protokoll.fine("Haustier von " + wer + " findet keinen freien Stand - es kommt,"
+                    + " sobald Platz ist.");
+        }
+    }
+
+    /**
+     * Ob das Haustier bei ihm sein darf [C17, Gutachten 8] - DIESELBE Frage wie Spur,
+     * Feuerwerk und Pfeil, mit den Welten, in denen das Pferd gerufen werden darf. Wer
+     * zusieht, unsichtbar oder versteckt ist, wird von seinem Tier nicht verraten.
+     */
+    boolean tierDarf(Player spieler) {
+        return Effekthand.lage(spieler).erlaubtIn(rufschluessel());
+    }
+
+    /**
+     * DER Weg zurueck: das Tier still heim und gemerkt, bis die Lage es wieder erlaubt - kein
+     * Satz an Unsichtbare. Auch ein entladenes Tier [C20] (ungueltig im Takt, Chunk oder Welt
+     * entladen, auf anderem Weg entfernt) kommt so ueber die Rueckkehr im Takt wieder. Ein
+     * gewolltes heim (Abmelden, ERSETZT, Weltwechsel, Tod, alleHeim) kommt nie hierher.
+     */
+    private void warteTier(UUID wer, Grund grund) {
+        heimTier(wer, grund);
+        wartend.putIfAbsent(wer, Boolean.FALSE);
+    }
+
+    /** Ob der Besitzer da ist [C20] - nur dann wartet ein entladenes Tier auf ihn. */
+    private boolean besitzerDa(UUID wer) {
+        Tieranschluss a = tieranschluss;
+        return a != null && a.spielerVon().apply(wer) != null;
+    }
+
+    /** Wie viele Tiere auf eine bessere Lage warten - fuer die Probe [C17]. */
+    int wartendeTiere() {
+        return wartend.size();
+    }
+
+    /** Wie viele Leerlauf-Merken stehen - fuer die Probe [C18]; faellt mit dem Pferd. */
+    int leerlaufMerken() {
+        return leerSeit.size();
+    }
+
+    /**
+     * Die Ausstattung im Erscheinen - bevor das Tier in der Welt ist: nie dauerhaft,
+     * markiert, unverwundbar, Jungtier fuer immer, keine Zucht, hebt nichts auf.
+     */
+    static void statteTier(Entity neu, String marke) {
+        neu.setPersistent(false);
+        neu.getPersistentDataContainer().set(MARKE, PersistentDataType.STRING, marke);
+        neu.setInvulnerable(true);
+        if (neu instanceof Breedable jung) {
+            jung.setBaby();
+            jung.setAgeLock(true);
+            jung.setBreed(false);
+        }
+        if (neu instanceof LivingEntity lebend) {
+            lebend.setCanPickupItems(false);
+        }
+    }
+
+    /** Das Haustier heim - der einzige Weg des Tiers aus der Welt. */
+    boolean heimTier(UUID besitzer, Grund grund) {
+        if (besitzer == null) {
+            return false;
+        }
+        Aktiv aktiv = tiere.remove(besitzer);
+        if (aktiv == null) {
+            return false;
+        }
+        aktiv.wesen().remove();
+        protokoll.fine("Haustier von " + besitzer + " heim (" + grund + ").");
+        return true;
+    }
+
+    /**
+     * Der Takt des Haustiers (je Sekunde): folgt dem Besitzer ueber die Pfadsuche; weiter
+     * als {@code stall.haustier-abstand} -> neben ihm neu gestellt. Erlaubt die Lage es
+     * nicht mehr (unsichtbar, Zuschauer, versteckt, keine Rufwelt), geht es still heim und
+     * kommt zurueck, sobald sie es wieder erlaubt [C17] - genau einmal, ueber zeichneTier.
+     */
+    void tierTakt() {
+        Tieranschluss a = tieranschluss;
+        if (a == null) {
+            return;
+        }
+        pferdTakt(a);
+        int abstand = Math.max(1, a.abstand().getAsInt());
+        for (Map.Entry<UUID, Aktiv> eintrag : new ArrayList<>(tiere.entrySet())) {
+            UUID wer = eintrag.getKey();
+            Entity wesen = eintrag.getValue().wesen();
+            Player spieler = a.spielerVon().apply(wer);
+            if (spieler == null) {
+                heimTier(wer, Grund.ABGEMELDET);
+                continue;
+            }
+            if (!wesen.isValid()) {
+                // [C20] Entladen, nicht gewollt: es kommt ueber die Rueckkehr wieder.
+                warteTier(wer, Grund.ENTLADEN);
+                continue;
+            }
+            if (!tierDarf(spieler)) {
+                warteTier(wer, Grund.ABGELEGT);
+                continue;
+            }
+            Location hier = wesen.getLocation();
+            Location dort = spieler.getLocation();
+            if (hier.getWorld() != dort.getWorld()
+                    || hier.distanceSquared(dort) > (double) abstand * abstand) {
+                Location neu = freierStand(dort);
+                if (neu != null) {
+                    wesen.teleport(neu);
+                }
+            } else if (hier.distanceSquared(dort) > 9.0 && wesen instanceof Mob mob) {
+                mob.getPathfinder().moveTo(spieler, 1.25);
+            }
+        }
+        // Die Rueckkehr [C17, C19]: wer wegen der Lage oder ohne freien Stand wartet; die
+        // Auswahl liest zeichneTier.
+        for (UUID wer : new ArrayList<>(wartend.keySet())) {
+            try {
+                Player spieler = a.spielerVon().apply(wer);
+                if (spieler == null) {
+                    wartend.remove(wer);
+                } else if (ruht(wer)) {
+                    continue;
+                } else if (tierDarf(spieler)) {
+                    zeichneTier(wer);
+                }
+            } catch (RuntimeException | LinkageError fehler) {
+                // [C20, Pruefer 19] Ein Fehler kostet nur DIESES Tier - die anderen Wartenden
+                // kommen trotzdem; die Merke faellt, eine Klage statt einer je Takt.
+                wartend.remove(wer);
+                protokoll.warning("Haustier von " + wer + " kommt nicht zurueck ("
+                        + fehler.getClass().getSimpleName() + ") - es wartet nicht weiter.");
+            }
+        }
+    }
+
+    /**
+     * Der Takt der gerufenen Pferde [C17], im selben Lauf wie das Haustier: ohne Reiter
+     * {@code stall.leerlauf-minuten} lang (0 = nie), Besitzer fort, in fremder Welt oder
+     * weiter als {@code stall.abstand-bloecke} -> heim, nur ueber {@link #heim}. Ein
+     * ungueltiges Pferd (Chunk entladen, ohne Ereignis fort, Welt entladen) geht ZUERST heim,
+     * vor jeder Frage an die Welt [C18] - die Karte und die Leerlauf-Merke fallen mit.
+     */
+    private void pferdTakt(Tieranschluss a) {
+        Rufanschluss r = ruf;
+        Rufwerte w = r == null ? Rufwerte.VORGABE : r.rufwerte().get();
+        Instant jetzt = uhr.get();
+        double weit = (double) w.abstandBloecke() * w.abstandBloecke();
+        for (Map.Entry<UUID, Aktiv> eintrag : new ArrayList<>(aktive.entrySet())) {
+            UUID wer = eintrag.getKey();
+            Entity pferd = eintrag.getValue().wesen();
+            if (!pferd.isValid()) {
+                heim(wer, Grund.ENTLADEN);
+                continue;
+            }
+            Player besitzer = a.spielerVon().apply(wer);
+            if (besitzer == null) {
+                heim(wer, Grund.FERN);
+                continue;
+            }
+            Location hier = pferd.getLocation();
+            Location dort = besitzer.getLocation();
+            if (hier.getWorld() != dort.getWorld() || hier.distanceSquared(dort) > weit) {
+                heim(wer, Grund.FERN);
+                continue;
+            }
+            if (!pferd.getPassengers().isEmpty()) {
+                leerSeit.remove(wer);
+                continue;
+            }
+            Instant seit = leerSeit.computeIfAbsent(wer, neu -> jetzt);
+            if (w.leerlaufMinuten() > 0
+                    && !jetzt.isBefore(seit.plus(Duration.ofMinutes(w.leerlaufMinuten())))) {
+                heim(wer, Grund.LEERLAUF);
+            }
         }
     }
 
@@ -236,7 +598,7 @@ final class Begleiterwache implements Listener {
         if (besitzer.isEmpty()) {
             return false;
         }
-        Aktiv aktiv = aktive.get(besitzer.get());
+        Aktiv aktiv = (istTiermarke(marke) ? tiere : aktive).get(besitzer.get());
         return aktiv != null && aktiv.wesen() == wesen && aktiv.marke().equals(marke);
     }
 
@@ -284,6 +646,7 @@ final class Begleiterwache implements Listener {
             return false;
         }
         Aktiv aktiv = aktive.remove(besitzer);
+        leerSeit.remove(besitzer);
         if (aktiv == null) {
             return false;
         }
@@ -300,9 +663,18 @@ final class Begleiterwache implements Listener {
         if (!istBegleiter(wesen)) {
             return;
         }
-        if (istAktiv(wesen)) {
+        if (istAktiv(wesen) && istTier(wesen)) {
+            UUID wer = besitzerAus(markeVon(wesen)).orElseThrow();
+            if (grund == Grund.ENTLADEN && besitzerDa(wer)) {
+                // [C20] Chunk oder Welt entladen: es kommt ueber die Rueckkehr wieder.
+                warteTier(wer, grund);
+            } else {
+                heimTier(wer, grund);
+            }
+        } else if (istAktiv(wesen)) {
             heim(besitzerAus(markeVon(wesen)).orElseThrow(), grund);
-        } else {
+        } else if (grund != Grund.ENTLADEN || wesen.isValid()) {
+            // [C21] Nach Entfernen -> Entladen ist das Wesen schon fort: kein zweites remove().
             wesen.remove();
         }
     }
@@ -311,6 +683,9 @@ final class Begleiterwache implements Listener {
     void alleHeim(Grund grund) {
         for (UUID besitzer : new ArrayList<>(aktive.keySet())) {
             heim(besitzer, grund);
+        }
+        for (UUID besitzer : new ArrayList<>(tiere.keySet())) {
+            heimTier(besitzer, grund);
         }
     }
 
@@ -329,10 +704,12 @@ final class Begleiterwache implements Listener {
         /** Das Aufsitzen schlug fehl - das Pferd ging heim, nichts gebucht. */
         AUFSITZEN_GESCHEITERT,
         /** Ob die Buchung ankam, ist offen - vielleicht gebucht; das Pferd bleibt. */
-        UNGEWISS
+        UNGEWISS,
+        /** Im Kampf [C17]: erst nach {@code stall.kampf-sekunden}; nichts gebucht. */
+        KAMPF
     }
 
-    /** Die Antwort: Bescheid, Preis und (bei WARTEN) die verbleibende Zeit. */
+    /** Die Antwort: Bescheid, Preis und (bei WARTEN und KAMPF) die verbleibende Zeit. */
     record Rufantwort(Rufbescheid bescheid, long preis, Duration warten) {
 
         static Rufantwort nur(Rufbescheid bescheid) {
@@ -344,16 +721,40 @@ final class Begleiterwache implements Listener {
      * Die Rufwerte aus {@code stall.rufen} und {@code stall.ruf-welten}. Die Abklingzeit
      * liest die Wache ueber ihren eigenen Zulieferer (Neuladen wirkt sofort).
      */
-    record Rufwerte(long preis, long abklingzeitSekunden, List<String> welten) {
+    record Rufwerte(long preis, long abklingzeitSekunden, List<String> welten,
+                    int haustierAbstand, int leerlaufMinuten, int abstandBloecke,
+                    int kampfSekunden) {
+
+        /** Ab Werk [C17]: 5 Minuten ohne Reiter, 64 Bloecke Abstand, 15 s nach dem Kampf. */
+        static final int VORGABE_LEERLAUF = 5;
+        static final int VORGABE_ABSTAND = 64;
+        static final int VORGABE_KAMPF = 15;
+
+        /** Der Haustier-Abstand ab Werk [C15] - Bloecke, dann steht es neben dem Spieler. */
+        static final int VORGABE_HAUSTIER_ABSTAND = 16;
 
         /** Die Vorgabe - dieselben Zahlen wie {@code stall:} in der config.yml des Jars. */
         static final Rufwerte VORGABE = new Rufwerte(50L, 120L, List.of("altfurt",
                 "grundstuecke", "freistaedte", "kornmark", "vogtei", "stollenberg"));
 
+        /** Die Form vor dem Haustier [C8] - Abstand ab Werk. */
+        Rufwerte(long preis, long abklingzeitSekunden, List<String> welten) {
+            this(preis, abklingzeitSekunden, welten, VORGABE_HAUSTIER_ABSTAND);
+        }
+
+        /** Die Form vor dem Pferd-Takt [C15] - Leerlauf, Abstand und Kampf ab Werk. */
+        Rufwerte(long preis, long abklingzeitSekunden, List<String> welten,
+                 int haustierAbstand) {
+            this(preis, abklingzeitSekunden, welten, haustierAbstand, VORGABE_LEERLAUF,
+                    VORGABE_ABSTAND, VORGABE_KAMPF);
+        }
+
         Rufwerte {
-            if (preis < 0L || abklingzeitSekunden < 0L || welten == null || welten.isEmpty()) {
-                throw new IllegalArgumentException("Rufwerte: Preis und Abklingzeit ab 0,"
-                        + " mindestens eine Welt");
+            if (preis < 0L || abklingzeitSekunden < 0L || welten == null || welten.isEmpty()
+                    || haustierAbstand < 1 || leerlaufMinuten < 0 || abstandBloecke < 1
+                    || kampfSekunden < 0) {
+                throw new IllegalArgumentException("Rufwerte: Preis, Abklingzeit, Leerlauf und"
+                        + " Kampf ab 0, mindestens eine Welt, Abstaende ab 1");
             }
             welten = List.copyOf(welten);
         }
@@ -412,6 +813,30 @@ final class Begleiterwache implements Listener {
         this.ruf = anschluss;
     }
 
+    /** Wer gerade kaempft [C17] - ohne Merker sperrt kein Kampf. */
+    private volatile Kampfmerker kampf;
+
+    /** Schliesst den Kampfmerker an - einmal beim Start (richteBahnCEin). */
+    void gibKampf(Kampfmerker merker) {
+        this.kampf = merker;
+    }
+
+    /**
+     * Die Rufwelten als SCHLUESSEL - DIE EINE Umrechnung fuer Pferd und Haustier [C17].
+     * Die Datei nennt Namen, die Welt traegt Schluessel; ohne Rufanschluss keine Welt.
+     */
+    private Set<String> rufschluessel() {
+        Rufanschluss a = ruf;
+        if (a == null) {
+            return Set.of();
+        }
+        Set<String> schluessel = new HashSet<>();
+        for (String name : a.rufwerte().get().welten()) {
+            schluessel.add(a.weltschluessel().apply(name));
+        }
+        return schluessel;
+    }
+
     /**
      * Ruft das eigene Pferd herbei. Die Reihenfolge IST die Dupe-Sicherheit [bericht_C7]:
      * erst alle Pruefungen, dann erscheinen (markiert, nie dauerhaft), dann eintragen
@@ -428,8 +853,7 @@ final class Begleiterwache implements Listener {
         Rufwerte w = a.rufwerte().get();
         World welt = spieler.getWorld();
         String hier = welt == null ? null : welt.getKey().asString();
-        if (hier == null || w.welten().stream().map(a.weltschluessel())
-                .noneMatch(hier::equals)) {
+        if (hier == null || !rufschluessel().contains(hier)) {
             return Rufantwort.nur(Rufbescheid.FALSCHE_WELT);
         }
         if (spieler.isInWater()) {
@@ -452,6 +876,13 @@ final class Begleiterwache implements Listener {
         // zuerst vom Tierarzt hoeren, nicht "erschoepft".
         if (stand.get().istVerletzt()) {
             return Rufantwort.nur(Rufbescheid.VERLETZT);
+        }
+        // Im Kampf VOR Abklingzeit und Kasse [C17]: nichts gebucht, die Abklingzeit bleibt.
+        Kampfmerker merker = kampf;
+        Optional<Duration> imKampf = merker == null ? Optional.empty()
+                : merker.rest(wer, uhr.get(), w.kampfSekunden());
+        if (imKampf.isPresent()) {
+            return new Rufantwort(Rufbescheid.KAMPF, w.preis(), imKampf.get());
         }
         Optional<Duration> warten = wartezeit(wer);
         if (warten.isPresent()) {
@@ -590,7 +1021,7 @@ final class Begleiterwache implements Listener {
         return ort.getWorld().spawn(ort, Horse.class, ausstattung::accept);
     }
 
-    private static Location freierStand(Location bei) {
+    static Location freierStand(Location bei) {
         Block fuss = bei.getBlock();
         int[][] nachbarn = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1},
             {-1, 1}, {-1, -1}};
@@ -687,12 +1118,37 @@ final class Begleiterwache implements Listener {
         }
     }
 
+    /**
+     * Riegel 4b [09.12.2026, C16, Pruefer 15]: keine Verwandlung - der Blitz machte aus dem
+     * Ferkel einen Zombifizierten Piglin ohne Marke. Zwei Ereignisse, weil Paper sie mit
+     * GETRENNTEN Listen sendet: der Blitz (EntityZapEvent - auch das Ferkel, dessen eigene
+     * Unterklasse keine eigene Liste hat) und jede andere Verwandlung (EntityTransformEvent).
+     * Ob beim Blitz beide kommen, misst der Probeserver.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void beimVerwandeln(org.bukkit.event.entity.EntityTransformEvent ereignis) {
+        if (istBegleiter(ereignis.getEntity())) {
+            ereignis.setCancelled(true);
+        }
+    }
+
+    /** ... und der Blitz selbst (Ferkel, Dorfbewohner) - eigene Liste, siehe oben. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void beimBlitz(com.destroystokyo.paper.event.entity.EntityZapEvent ereignis) {
+        if (istBegleiter(ereignis.getEntity())) {
+            ereignis.setCancelled(true);
+        }
+    }
+
     /** Riegel 5: Tod - keine Beute, keine Erfahrung, heim mit Abklingzeit, verletzt [C9]. */
     @EventHandler(priority = EventPriority.HIGH)
     public void beimTod(EntityDeathEvent ereignis) {
         if (ereignis instanceof PlayerDeathEvent tod) {
             // Riegel 15: Der Besitzer stirbt.
             heim(tod.getEntity().getUniqueId(), Grund.BESITZER_TOD);
+            heimTier(tod.getEntity().getUniqueId(), Grund.BESITZER_TOD);
+            wartend.remove(tod.getEntity().getUniqueId());
+            entferntUm.remove(tod.getEntity().getUniqueId());
             return;
         }
         if (!istBegleiter(ereignis.getEntity())) {
@@ -700,6 +1156,11 @@ final class Begleiterwache implements Listener {
         }
         ereignis.getDrops().clear();
         ereignis.setDroppedExp(0);
+        // Das Haustier [C15]: nur heim - kein Stand, nichts verletzt, keine Abklingzeit.
+        if (istTier(ereignis.getEntity())) {
+            heimFuer(ereignis.getEntity(), Grund.TOD);
+            return;
+        }
         // Die Abklingzeit gilt unabhaengig davon, ob der Reiter vorher abstieg (dann ist
         // das Wesen schon ausgetragen) - die Reihenfolge der Ereignisse ist nicht gemessen.
         Optional<UUID> besitzer = besitzerAus(markeVon(ereignis.getEntity()));
@@ -741,6 +1202,11 @@ final class Begleiterwache implements Listener {
     public void beimAufsitzen(EntityMountEvent ereignis) {
         Entity pferd = ereignis.getMount();
         if (!istBegleiter(pferd)) {
+            return;
+        }
+        // Auf ein Haustier sitzt niemand auf [C15].
+        if (istTier(pferd)) {
+            ereignis.setCancelled(true);
             return;
         }
         boolean besitzer = ereignis.getEntity() instanceof Player wer
@@ -799,10 +1265,77 @@ final class Begleiterwache implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimEntfernen(com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent
                                       ereignis) {
-        Entity wesen = ereignis.getEntity();
-        if (istAktiv(wesen)) {
-            besitzerAus(markeVon(wesen)).ifPresent(wer -> aktive.remove(wer));
+        austragen(ereignis.getEntity(), false);
+    }
+
+    /**
+     * Riegel 13 [C23]: Ein Entfernen, das der Server selbst als Entladen ausweist
+     * ({@link EntityRemoveEvent.Cause#UNLOAD}), traegt aus wie {@link #beimEntfernen}, zaehlt
+     * aber NICHT in die Drossel ({@link #rueckkehrFrei}) - es geht den Weg ENTLADEN. Alle
+     * anderen Ursachen bleiben beim Fangnetz {@link #beimEntfernen}. Wirkt nur, wenn dieses
+     * Ereignis VOR dem Austragen aus der Welt kommt; kommt es danach, ist der Eintrag schon
+     * fort und alles bleibt wie vorher.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void beimEntfernenMitGrund(EntityRemoveEvent ereignis) {
+        if (ereignis.getCause() == EntityRemoveEvent.Cause.UNLOAD) {
+            austragen(ereignis.getEntity(), true);
         }
+    }
+
+    /** Traegt ein aktives Wesen aus; ein Tier wartet, beim Entladen ohne Zaehlen [C23]. */
+    private void austragen(Entity wesen, boolean entladen) {
+        // Der Riegel "noch in der Karte": ein gewolltes heim nimmt den Eintrag VOR remove().
+        if (istAktiv(wesen)) {
+            boolean tier = istTier(wesen);
+            Map<UUID, Aktiv> karte = tier ? tiere : aktive;
+            besitzerAus(markeVon(wesen)).ifPresent(wer -> {
+                karte.remove(wer);
+                if (tier && besitzerDa(wer) && (entladen || rueckkehrFrei(wer))) {
+                    // [C20] Derselbe Weg zurueck - der Eintrag ist schon fort, also kein
+                    // zweites remove() mitten im Entfernen.
+                    warteTier(wer, Grund.ENTLADEN);
+                }
+            });
+        }
+    }
+
+    /** Ob das Tier im engen Gang diesen Takt noch ruht [C21] - zaehlt die Ruhe herunter. */
+    private boolean ruht(UUID wer) {
+        Integer ruhe = engRuhe.remove(wer);
+        if (ruhe == null || ruhe <= 0) {
+            return false;
+        }
+        if (ruhe > 1) {
+            engRuhe.put(wer, ruhe - 1);
+        }
+        return true;
+    }
+
+    /**
+     * Ob das von aussen entfernte Tier noch einmal zurueckkehrt [C21]: zaehlt dieses
+     * Entfernen und sagt nein ab der {@link #RUECKKEHR_HOECHSTENS}+1-ten im Fenster - dann
+     * keine Merke, eine Warnzeile, und das Tier kommt erst ueber das naechste Ereignis
+     * (Beitritt, Ruf, Weltwechsel, Wiederbeleben). Festgelegt [C22]: auch jedes gesperrte
+     * Entfernen zaehlt ins Fenster, es verlaengert sich also, solange von aussen weiter
+     * entfernt wird.
+     */
+    private boolean rueckkehrFrei(UUID wer) {
+        Instant jetzt = uhr.get();
+        java.util.ArrayDeque<Instant> zeiten =
+                entferntUm.computeIfAbsent(wer, k -> new java.util.ArrayDeque<>());
+        while (!zeiten.isEmpty()
+                && !zeiten.peekFirst().plusMillis(RUECKKEHR_FENSTER_MS).isAfter(jetzt)) {
+            zeiten.pollFirst();
+        }
+        zeiten.addLast(jetzt);
+        if (zeiten.size() <= RUECKKEHR_HOECHSTENS) {
+            return true;
+        }
+        protokoll.warning("Haustier von " + wer + " zum " + zeiten.size() + ". Mal in "
+                + RUECKKEHR_FENSTER_MS / 1_000L + " s entfernt (entfernt von aussen?) - es"
+                + " kommt erst beim naechsten Ruf, Beitritt, Weltwechsel oder Wiederbeleben.");
+        return false;
     }
 
     /** Riegel 14: Ein geladenes markiertes Wesen, das nicht aktiv ist, wird entfernt. */
@@ -820,6 +1353,10 @@ final class Begleiterwache implements Listener {
     public void beimAbmelden(PlayerQuitEvent ereignis) {
         UUID wer = ereignis.getPlayer().getUniqueId();
         heim(wer, Grund.ABGEMELDET);
+        heimTier(wer, Grund.ABGEMELDET);
+        wartend.remove(wer);
+        entferntUm.remove(wer);
+        engRuhe.remove(wer);
         // [C11, last-4] Nur eine ABGELAUFENE Sperre faellt beim Gehen - eine laufende
         // bleibt, sonst hebt ein Neuanmelden die Abklingzeit nach dem Tod auf.
         Instant bis = gesperrtBis.get(wer);
@@ -836,7 +1373,34 @@ final class Begleiterwache implements Listener {
     /** ... oder wechselt die Welt. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimWeltwechsel(PlayerChangedWorldEvent ereignis) {
-        heim(ereignis.getPlayer().getUniqueId(), Grund.WELTWECHSEL);
+        UUID wer = ereignis.getPlayer().getUniqueId();
+        heim(wer, Grund.WELTWECHSEL);
+        // Das Haustier [C15]: weg, und in der neuen Welt neu (einen Takt spaeter).
+        heimTier(wer, Grund.WELTWECHSEL);
+        wartend.remove(wer);
+        entferntUm.remove(wer);
+        spaeterTier(wer);
+    }
+
+    /** Nach dem Wiederbeleben kommt das Haustier wieder [C15] - einen Takt spaeter. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void beimWiederbeleben(PlayerRespawnEvent ereignis) {
+        spaeterTier(ereignis.getPlayer().getUniqueId());
+    }
+
+    private void spaeterTier(UUID wer) {
+        Tieranschluss a = tieranschluss;
+        if (a != null) {
+            a.spaeter().accept(() -> zeichneTier(wer));
+        }
+    }
+
+    /** Riegel 19 [C15]: Ein Begleiter laesst nichts fallen (Huhn-Ei, Fuchs-Beute). */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void beimFallenlassen(EntityDropItemEvent ereignis) {
+        if (istBegleiter(ereignis.getEntity())) {
+            ereignis.setCancelled(true);
+        }
     }
 
     /** Riegel 16: Absteigen des Besitzers - heim. */

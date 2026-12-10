@@ -42,6 +42,13 @@ final class Stallliste {
     static final String PFAD_RUFEN_PREIS = PFAD + ".rufen.preis";
     static final String PFAD_RUFEN_ABKLINGZEIT = PFAD + ".rufen.abklingzeit-sekunden";
     static final String PFAD_RUF_WELTEN = PFAD + ".ruf-welten";
+    /** Ab welchem Abstand das Haustier neben dem Spieler neu steht [C15]. */
+    static final String PFAD_HAUSTIER_ABSTAND = PFAD + ".haustier-abstand";
+    static final int HOECHSTER_HAUSTIER_ABSTAND = 64;
+    /** Der Pferd-Takt [C17]: Leerlauf (0 = nie), Abstand zum Besitzer, Sperre nach Kampf. */
+    static final String PFAD_LEERLAUF = PFAD + ".leerlauf-minuten";
+    static final String PFAD_ABSTAND = PFAD + ".abstand-bloecke";
+    static final String PFAD_KAMPF = PFAD + ".kampf-sekunden";
     /** Hoechste Abklingzeit des Rufens - ein Tag. */
     static final int HOECHSTE_ABKLINGZEIT = 86_400;
     private static final String WELTWORT = "[a-z0-9_-]{1,32}";
@@ -153,7 +160,16 @@ final class Stallliste {
                 }
             }
         }
-        return new Begleiterwache.Rufwerte(preis, abklingzeit, welten);
+        int abstand = Jagdliste.ganz(wurzel, PFAD_HAUSTIER_ABSTAND, v.haustierAbstand(), 4,
+                HOECHSTER_HAUSTIER_ABSTAND, klagen, bericht);
+        int leerlauf = Jagdliste.ganz(wurzel, PFAD_LEERLAUF, v.leerlaufMinuten(), 0, 60, klagen,
+                bericht);
+        int fern = Jagdliste.ganz(wurzel, PFAD_ABSTAND, v.abstandBloecke(), 16, 256, klagen,
+                bericht);
+        int kampf = Jagdliste.ganz(wurzel, PFAD_KAMPF, v.kampfSekunden(), 0, 120, klagen,
+                bericht);
+        return new Begleiterwache.Rufwerte(preis, abklingzeit, welten, abstand, leerlauf, fern,
+                kampf);
     }
 
     /** Die Startberichtzeile des Rufens - bei jedem Start und Neuladen. */
@@ -347,6 +363,11 @@ final class Stallliste {
         nenne(zeilen, PFAD_RUFEN_ABKLINGZEIT, altRuf.abklingzeitSekunden(),
                 neuRuf.abklingzeitSekunden());
         nenne(zeilen, PFAD_RUF_WELTEN, altRuf.welten(), neuRuf.welten());
+        nenne(zeilen, PFAD_HAUSTIER_ABSTAND, altRuf.haustierAbstand(),
+                neuRuf.haustierAbstand());
+        nenne(zeilen, PFAD_LEERLAUF, altRuf.leerlaufMinuten(), neuRuf.leerlaufMinuten());
+        nenne(zeilen, PFAD_ABSTAND, altRuf.abstandBloecke(), neuRuf.abstandBloecke());
+        nenne(zeilen, PFAD_KAMPF, altRuf.kampfSekunden(), neuRuf.kampfSekunden());
         return zeilen;
     }
 

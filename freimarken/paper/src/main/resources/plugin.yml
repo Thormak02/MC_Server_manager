@@ -548,7 +548,7 @@ permissions:
   # Streit um Dienstauftraege entscheiden: /auftrag streitfaelle und entscheiden [09.12.2026,
   # A13]. Nur das Team - die Belohnung aus der Treuhand geht dabei an Nehmer und Geber.
   freimarken.auftrag.schlichten:
-    description: Streit um Dienstauftraege ansehen und entscheiden (/auftrag)
+    description: Streit um Dienstauftraege entscheiden, offene Auftraege und angenommene Dienste entfernen (/auftrag)
     default: op
   # BAHN-A: neue Rechte direkt UEBER dieser Zeile
   # Haeuser in Altfurt mieten, zahlen, Gaeste, kuendigen [08.12.2026, B2]. Fuer JEDEN.

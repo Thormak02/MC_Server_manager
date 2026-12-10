@@ -361,7 +361,10 @@ final class Ausbauwache implements Listener {
         return jetzt.startsWith(art) ? "minecraft:air" : jetzt;
     }
 
-    /** Das Haus an diesem Ort (Bauraum oder Tuer mit oberer Haelfte) - oder null. */
+    /**
+     * Das Haus an diesem Ort - oder null. Ein Hausblock (Haus.hausblock): Bauraum, Tuer mit
+     * oberer Haelfte, Wappenplatz und seine Stuetze.
+     */
     String hausAm(Location ort) {
         World welt = ort == null ? null : ort.getWorld();
         if (welt == null || !weltschluessel.equals(welt.key().asString())) {
@@ -371,13 +374,9 @@ final class Ausbauwache implements Listener {
         int y = ort.getBlockY();
         int z = ort.getBlockZ();
         for (Haus haus : buch.verzeichnis().alle()) {
-            if (haus.enthaelt(x, y, z)) {
+            // DIE Hausfrage [B18] - dieselbe wie im Hausschutz, mit Wappenplatz und Stuetze.
+            if (haus.hausblock(x, y, z)) {
                 return haus.schluessel();
-            }
-            for (Haus.Punkt tuer : haus.tueren()) {
-                if (tuer.x() == x && tuer.z() == z && (tuer.y() == y || tuer.y() + 1 == y)) {
-                    return haus.schluessel();
-                }
             }
         }
         return null;

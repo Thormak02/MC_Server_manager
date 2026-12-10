@@ -53,7 +53,9 @@ class AuftraglisteBahnATest {
         assertEquals(List.of(), ergebnis.klagen());
         assertEquals(Auftragswerte.VORGABE, ergebnis.werte());
         assertEquals(List.of("Auftragsbrett: an, Gebuehr 5 % (Handel 5 %, die hoehere gilt),"
-                + " mindestens 100 Mark, Belohnung ab 100, 14 Tage offen, kein Deckel -"
+                + " mindestens 100 Mark, Belohnung ab 100, 14 Tage offen, kein Deckel,"
+                + " hoechstens 3 angenommene Dienste je Spieler, fertig binnen 7 Tagen nach"
+                + " der Annahme -"
                 + " Rechenprobe: der kleinste Auftrag kostet 100 + 100 Mark."),
                 ergebnis.bericht());
         assertEquals("", datei.getString("wirtschaft.sprung-bestaetigt.auftrag-gebuehr"));
@@ -191,7 +193,7 @@ class AuftraglisteBahnATest {
                         "auftraege.laufzeit-tage: 14 -> 7",
                         "auftraege.hoechstens-offen-je-spieler: 0 -> 3"),
                 Auftragsliste.neuladezeilen(v,
-                        new Auftragswerte(false, 7, 150L, 120L, 7, 3)));
+                        new Auftragswerte(false, 7, 150L, 120L, 7, 3, 3, 3, 7)));
         String neu = koerper("private List<String> uebernimmBahnA(");
         assertTrue(neu.contains("Auftragsliste.neuladezeilen(auftragswerte, auftraege.werte())")
                 && neu.indexOf("Auftragsliste.neuladezeilen(")

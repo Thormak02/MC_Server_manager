@@ -221,7 +221,8 @@ class EinsichtswacheTest {
         stand.schalteEin(wer, MITTAGS);
 
         wache().beimVerlassen(new org.bukkit.event.player.PlayerQuitEvent(
-                moderator.spieler(), net.kyori.adventure.text.Component.empty()));
+                moderator.spieler(), net.kyori.adventure.text.Component.empty(),
+                org.bukkit.event.player.PlayerQuitEvent.QuitReason.DISCONNECTED));
 
         assertFalse(stand.schaut(wer, MITTAGS));
         assertEquals(0, stand.anzahl(MITTAGS), "und die Tabelle waechst nicht");

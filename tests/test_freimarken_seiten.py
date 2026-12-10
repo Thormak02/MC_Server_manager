@@ -474,9 +474,9 @@ def test_eine_mitgliedschaft_nennt_ihr_recht_auf_der_seite(client, tmp_path):
     seite = client.get("/freimarken/" + str(server_id) + "/mitglieder").text
 
     assert "freimarken.extra.parzellen.3" in seite
-    # Der Manager vergibt das Recht NICHT - er nennt es. Das muss dastehen, sonst haelt
-    # der Betreiber die Mitgliedschaft fuer wirksam.
-    assert "Rechteverwaltung" in seite
+    # Ohne erreichbares Plugin ist das Recht NICHT gesetzt [Teil 8 P1]. Das muss
+    # dastehen, sonst haelt der Betreiber die Mitgliedschaft fuer wirksam.
+    assert "NICHT gesetzt" in seite and "an Server senden" in seite
     assert "Anna" in seite
 
 
@@ -588,14 +588,14 @@ def test_die_dauer_wird_nach_oben_gerundet():
     from app.services import freimarken_mitglied_service as ms
 
     jetzt = datetime(2026, 11, 26, 12, 0, tzinfo=timezone.utc)
-    assert ms.luckperms_dauer(jetzt + timedelta(days=30), stichtag=jetzt) == "30d"
-    assert ms.luckperms_dauer(jetzt + timedelta(hours=12), stichtag=jetzt) == "12h"
-    assert ms.luckperms_dauer(jetzt + timedelta(minutes=45), stichtag=jetzt) \
+    assert ms.dauer_text(jetzt + timedelta(days=30), stichtag=jetzt) == "30d"
+    assert ms.dauer_text(jetzt + timedelta(hours=12), stichtag=jetzt) == "12h"
+    assert ms.dauer_text(jetzt + timedelta(minutes=45), stichtag=jetzt) \
         == "45m"
     # Die Rundung nach oben: 30 Tage und eine Sekunde sind nicht 30 Tage.
-    assert ms.luckperms_dauer(jetzt + timedelta(days=30, seconds=1),
+    assert ms.dauer_text(jetzt + timedelta(days=30, seconds=1),
                               stichtag=jetzt) != "30d"
-    assert ms.luckperms_dauer(None) is None, "ohne bis laeuft es weiter"
+    assert ms.dauer_text(None) is None, "ohne bis laeuft es weiter"
 
 
 def test_eine_abgelaufene_dauer_ist_null_und_nicht_unbefristet():
@@ -610,7 +610,7 @@ def test_eine_abgelaufene_dauer_ist_null_und_nicht_unbefristet():
     from app.services import freimarken_mitglied_service as ms
 
     jetzt = datetime(2026, 11, 26, 12, 0, tzinfo=timezone.utc)
-    assert ms.luckperms_dauer(jetzt - timedelta(days=1), stichtag=jetzt) == "0s"
+    assert ms.dauer_text(jetzt - timedelta(days=1), stichtag=jetzt) == "0s"
 
 
 def test_das_datum_aus_dem_formular_ist_der_ganze_tag():
@@ -629,126 +629,186 @@ def test_das_datum_aus_dem_formular_ist_der_ganze_tag():
         " abweisen - eine unbefristete Mitgliedschaft laesst sich beenden")
 
 
-def test_die_rechtezeile_ist_settemp_wo_es_befristet_ist(client, tmp_path):
-    """Ein dauerhaft gesetztes Recht neben einer befristeten Mitgliedschaft ist die
-    halbe Einstellung, gegen die dieses Projekt sonst warnt: Die beiden
-    widersprechen sich still, und keiner merkt es."""
-    server_id = _aufbau(client, tmp_path, name="mitglied-settemp", port=25731)
+# ------------------------------------ Teil 8 P1: Das Plugin fuehrt die Rechte selbst
 
-    client.post("/freimarken/" + str(server_id) + "/mitglieder",
-                data={"kennung": "bbbbbbbb-1111-4111-8111-111111111111",
-                      "name": "Anna", "zuschlag": "wolken", "zahl": "2",
-                      "bis": "2099-12-31"},
-                follow_redirects=False)
-    seite = client.get("/freimarken/" + str(server_id) + "/mitglieder").text
+def _plugin(monkeypatch):
+    """Die Konsole und die Tabelle mitgliedsbelege, wie das Plugin sie fuehrt."""
+    import shop_attrappe as sa
 
-    assert "permission settemp freimarken.extra.wolken.2 true" in seite, (
-        "die Zeile muss BEFRISTET sein - sonst bleibt das Recht stehen, wenn die"
-        " Mitgliedschaft ablaeuft")
+    from app.services import freimarken_mitglied_service as ms
+
+    monkeypatch.setattr(ms, "WARTEN_AUF_BELEG", ())
+    return sa.Plugin(monkeypatch)
 
 
-def test_die_rechtezeile_ist_set_wo_es_unbefristet_ist(client, tmp_path):
-    """Die Gegenrichtung: Ohne sie waere ein \"immer settemp\" ebenfalls gruen -
-    und dann liefe eine unbefristete Mitgliedschaft nach einer Dauer ab, die
-    niemand eingetragen hat."""
-    server_id = _aufbau(client, tmp_path, name="mitglied-set", port=25732)
-
-    client.post("/freimarken/" + str(server_id) + "/mitglieder",
-                data={"kennung": "cccccccc-1111-4111-8111-111111111111",
-                      "name": "Bert", "zuschlag": "wolken", "zahl": "1"},
-                follow_redirects=False)
-    seite = client.get("/freimarken/" + str(server_id) + "/mitglieder").text
-
-    assert "permission set freimarken.extra.wolken.1 true" in seite
-    assert "settemp freimarken.extra.wolken.1" not in seite
+def _epoch(text):
+    from datetime import datetime, timezone
+    return int(datetime.fromisoformat(text).replace(tzinfo=timezone.utc).timestamp())
 
 
-def test_ein_abgelaufenes_recht_steht_zum_entzug_auf_der_seite(client, tmp_path):
-    """DER ANSCHLUSS. Eine Liste, die nur der Dienst kennt, ist unsichtbar
-    wirkungslos - und genau das war der Zustand: Die Rechtetafel liest nur die
-    laufenden Zeilen."""
+def _eintragen(client, server_id, kennung, zahl, bis=""):
     from app.db.session import SessionLocal
     from app.services import freimarken_mitglied_service as ms
 
-    server_id = _aufbau(client, tmp_path, name="mitglied-entzug", port=25733)
     client.post("/freimarken/" + str(server_id) + "/mitglieder",
-                data={"kennung": "dddddddd-1111-4111-8111-111111111111",
-                      "name": "Cara", "zuschlag": "wolken", "zahl": "3"},
+                data={"kennung": kennung, "name": "Anna", "zuschlag": "wolken",
+                      "zahl": str(zahl), "bis": bis},
                 follow_redirects=False)
     with SessionLocal() as db:
-        nummer = ms.liste(db, server_id)[0]["id"]
+        return ms.liste(db, server_id)[0]["id"]
+
+
+def test_eintragen_setzt_das_recht_beim_plugin(client, tmp_path, monkeypatch):
+    """Kein LuckPerms mehr: Eintragen sendet 'freimarken mitglied setze' mit dem Beleg
+    HAND-<id> und dem letzten gueltigen Augenblick als Ende."""
+    plugin = _plugin(monkeypatch)
+    server_id = _aufbau(client, tmp_path, name="mitglied-plugin", port=25731)
+    kennung = "bbbbbbbb-1111-4111-8111-111111111111"
+
+    nummer = _eintragen(client, server_id, kennung, 2, "2099-12-31")
+
+    assert plugin.befehle() == [
+        "freimarken mitglied setze HAND-" + str(nummer) + " " + kennung
+        + " freimarken.extra.wolken.2 " + str(_epoch("2099-12-31T23:59:59"))]
+    assert list(plugin.mitgliedsrechte()) == ["freimarken.extra.wolken.2"]
+    seite = client.get("/freimarken/" + str(server_id) + "/mitglieder").text
+    assert "freimarken mitglied setze HAND-" + str(nummer) in seite
+    assert "settemp" not in seite and "lp user" not in seite
+
+
+def test_unbefristet_geht_mit_dem_spaetesten_ende_hinaus(client, tmp_path, monkeypatch):
+    """Das Plugin kennt kein "unbefristet" - es nimmt hoechstens 9999-12-31 23:59:59."""
+    from app.services import freimarken_mitglied_service as ms
+
+    plugin = _plugin(monkeypatch)
+    server_id = _aufbau(client, tmp_path, name="mitglied-immer", port=25732)
+
+    _eintragen(client, server_id, "cccccccc-1111-4111-8111-111111111111", 1)
+
+    assert plugin.befehle()[0].endswith(" 253402300799")
+    assert ms.BIS_UNBEFRISTET == _epoch("9999-12-31T23:59:59")
+
+
+def test_eine_kuerzere_handzeile_kuerzt_kein_laengeres_recht(client, tmp_path, monkeypatch):
+    """DAS GEGENBEISPIEL zu "sende das Ende der Zeile": Das Plugin nimmt kein Maximum.
+    Laeuft dasselbe Recht schon laenger (hier von Hand bis 2099, unten aus dem Shop),
+    muss das LAENGERE Ende hinausgehen - sonst kuerzte der Handeintrag Bezahltes."""
+    plugin = _plugin(monkeypatch)
+    server_id = _aufbau(client, tmp_path, name="mitglied-laenger", port=25733)
+    kennung = "dddddddd-1111-4111-8111-111111111111"
+    _eintragen(client, server_id, kennung, 3, "2099-12-31")
+
+    kurz = _eintragen(client, server_id, kennung, 3, "2030-01-01")
+
+    zeile = [b for b in plugin.befehle() if " HAND-" + str(kurz) + " " in b][0]
+    assert zeile.endswith(" " + str(_epoch("2099-12-31T23:59:59"))), zeile
+    rechte = plugin.mitgliedsrechte()
+    assert rechte["freimarken.extra.wolken.3"].year == 2099
+
+
+def test_ein_shop_ende_zaehlt_beim_handeintrag_mit(client, tmp_path, monkeypatch):
+    """Dieselbe Rechnung mit einem Shop-Plan als laengerer Quelle (Welt/Stufe stehen nur
+    dort)."""
+    import json
+    from datetime import datetime, timezone
+
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import freimarken_mitglied_service as ms
+
+    _plugin(monkeypatch)
+    server_id = _aufbau(client, tmp_path, name="mitglied-shop", port=25734)
+    kennung = "eeeeeeee-1111-4111-8111-111111111111"
+    shopende = datetime(2098, 6, 1, 12, 0, tzinfo=timezone.utc)
+    with SessionLocal() as db:
+        db.add(ShopBestellung(
+            nummer="FM-ABCDEFGH", spieler=kennung, empfaenger=kennung,
+            art="mitgliedschaft", server_id=server_id,
+            rechte_bis=json.dumps({"freimarken.extra.wolken.1": shopende.isoformat(),
+                                   "freimarken.welt.vogtei": shopende.isoformat()})))
+        db.commit()
+        hier = datetime(2030, 1, 1, tzinfo=timezone.utc)
+        ms.lege_an(db, server_id=server_id, spieler_kennung=kennung, spieler_name="E",
+                   zuschlag_name="wolken", zuschlag_zahl=1, bis=hier)
+
+        assert ms.soll_ende(db, server_id, kennung, "freimarken.extra.wolken.1") \
+            == (True, shopende)
+        assert ms.soll_ende(db, server_id, kennung, "freimarken.welt.vogtei") \
+            == (True, shopende)
+        assert ms.soll_ende(db, server_id, kennung, "freimarken.welt.vogtei",
+                            ohne_beleg="FM-ABCDEFGH") == (False, None), \
+            "die Ruecknahme rechnet ohne ihren Beleg"
+
+
+def test_beenden_setzt_das_ende_beim_plugin(client, tmp_path, monkeypatch):
+    """Beenden sendet HAND-<id>-E mit dem gespeicherten Ende (jetzt) - das Plugin nimmt
+    das Recht damit zurueck, ohne Entzugszeile zum Kopieren."""
+    from datetime import datetime, timedelta, timezone
+
+    plugin = _plugin(monkeypatch)
+    server_id = _aufbau(client, tmp_path, name="mitglied-ende", port=25735)
+    nummer = _eintragen(client, server_id, "ffffffff-1111-4111-8111-111111111111", 2)
+
     client.post("/freimarken/" + str(server_id) + "/mitglieder/beenden",
                 data={"eintrag": str(nummer)}, follow_redirects=False)
 
-    seite = client.get("/freimarken/" + str(server_id) + "/mitglieder").text
-
-    assert "zu ENTZIEHEN" in seite, (
-        "die Tafel muss erscheinen, sobald ein Recht ungedeckt ist")
-    assert "permission unset freimarken.extra.wolken.3" in seite, (
-        "und die fertige Zeile zum Kopieren nennen")
+    zeile = plugin.befehle()[-1]
+    assert " HAND-" + str(nummer) + "-E " in zeile
+    bis = plugin.mitgliedsrechte()["freimarken.extra.wolken.2"]
+    assert bis <= datetime.now(timezone.utc) + timedelta(seconds=2)
 
 
-def test_eine_verlaengerung_mit_kleinerer_zahl_nennt_den_ERSATZ(client, tmp_path):
-    """DER FALL, DER SONST GELD KOSTET.
+def test_beenden_laesst_ein_gedecktes_recht_stehen(client, tmp_path, monkeypatch):
+    """Die Gegenrichtung: Deckt eine zweite laufende Zeile dasselbe Recht, geht deren
+    Ende hinaus und nicht "jetzt"."""
+    plugin = _plugin(monkeypatch)
+    server_id = _aufbau(client, tmp_path, name="mitglied-gedeckt", port=25736)
+    kennung = "12121212-1111-4111-8111-111111111111"
+    _eintragen(client, server_id, kennung, 2, "2099-12-31")
+    zweite = _eintragen(client, server_id, kennung, 2, "2031-01-01")
 
-    Wer zwei Mitgliedschaften auf denselben Zuschlag hatte und nur eine mit
-    KLEINERER Zahl verlaengert, behaelt ein Recht - nur ein schwaecheres. Eine
-    Liste der abgelaufenen Zeilen naennte hier das alte Recht zum Entzug und
-    verschwiege das neue: Der Betreiber entzieht und setzt nichts, und der Spieler
-    verliert einen Zuschlag, fuer den er bezahlt hat.
-    """
-    from app.db.session import SessionLocal
+    client.post("/freimarken/" + str(server_id) + "/mitglieder/beenden",
+                data={"eintrag": str(zweite)}, follow_redirects=False)
+
+    assert plugin.befehle()[-1].endswith(" " + str(_epoch("2099-12-31T23:59:59")))
+    assert plugin.mitgliedsrechte()["freimarken.extra.wolken.2"].year == 2099
+
+
+def test_ohne_laufenden_server_bleibt_die_zeile_und_senden_holt_es_nach(
+        client, tmp_path, monkeypatch):
+    plugin = _plugin(monkeypatch)
+    plugin.laeuft = False
+    server_id = _aufbau(client, tmp_path, name="mitglied-spaeter", port=25737)
+
+    nummer = _eintragen(client, server_id, "34343434-1111-4111-8111-111111111111", 1,
+                        "2099-12-31")
+
+    assert plugin.befehle() == [] and plugin.mitgliedsrechte() == {}
+    plugin.laeuft = True
+    client.post("/freimarken/" + str(server_id) + "/mitglieder/senden",
+                data={"eintrag": str(nummer)}, follow_redirects=False)
+    client.post("/freimarken/" + str(server_id) + "/mitglieder/senden",
+                data={"eintrag": str(nummer)}, follow_redirects=False)
+    assert len(plugin.befehle()) == 1, "die Wiederholung findet den Beleg und sendet nicht"
+    assert list(plugin.mitgliedsrechte()) == ["freimarken.extra.wolken.1"]
+
+
+def test_die_vorsilben_stehen_wie_im_plugin():
+    """Schreiber (Manager) und Leser (Plugin) derselben Gestalt - gegen den Quelltext."""
+    from pathlib import Path
+
     from app.services import freimarken_mitglied_service as ms
 
-    server_id = _aufbau(client, tmp_path, name="mitglied-ersatz", port=25734)
-    kennung = "eeeeeeee-1111-4111-8111-111111111111"
-    for zahl in ("3", "1"):
-        client.post("/freimarken/" + str(server_id) + "/mitglieder",
-                    data={"kennung": kennung, "name": "Dora",
-                          "zuschlag": "wolken", "zahl": zahl},
-                    follow_redirects=False)
-    with SessionLocal() as db:
-        # Die GROESSERE beenden - die kleinere laeuft weiter.
-        gross = [z for z in ms.liste(db, server_id) if z["zahl"] == 3][0]["id"]
-    client.post("/freimarken/" + str(server_id) + "/mitglieder/beenden",
-                data={"eintrag": str(gross)}, follow_redirects=False)
-
-    with SessionLocal() as db:
-        offen = ms.zu_entziehen(db, server_id)
-
-    assert len(offen) == 1, offen
-    assert offen[0]["recht"] == "freimarken.extra.wolken.3"
-    assert offen[0]["statt_recht"] == "freimarken.extra.wolken.1", (
-        "was stattdessen gelten MUSS, gehoert daneben - sonst entzieht der"
-        " Betreiber das alte und setzt das neue nicht")
-
-
-def test_ein_noch_gedecktes_recht_steht_NICHT_zum_entzug(client, tmp_path):
-    """Die Gegenrichtung: Eine abgelaufene Zeile, deren Recht eine laufende Zeile
-    noch deckt, gehoert nicht in die Entzugsliste. Ohne diesen Satz waere ein
-    \"nenne alles Abgelaufene\" gruen - und der Betreiber entzoege ein Recht, das
-    gelten muss."""
-    from app.db.session import SessionLocal
-    from app.services import freimarken_mitglied_service as ms
-
-    server_id = _aufbau(client, tmp_path, name="mitglied-gedeckt", port=25735)
-    kennung = "ffffffff-1111-4111-8111-111111111111"
-    for _ in range(2):
-        client.post("/freimarken/" + str(server_id) + "/mitglieder",
-                    data={"kennung": kennung, "name": "Emil",
-                          "zuschlag": "wolken", "zahl": "2"},
-                    follow_redirects=False)
-    with SessionLocal() as db:
-        eine = ms.liste(db, server_id)[0]["id"]
-    client.post("/freimarken/" + str(server_id) + "/mitglieder/beenden",
-                data={"eintrag": str(eine)}, follow_redirects=False)
-
-    with SessionLocal() as db:
-        offen = ms.zu_entziehen(db, server_id)
-
-    assert offen == [], (
-        "dasselbe Recht laeuft noch ueber die zweite Zeile - es darf nicht zum"
-        f" Entzug stehen: {offen}")
+    wurzel = Path("freimarken/paper/src/main/java/de/freimarken/paper/")
+    frage = (wurzel / "Mitgliedsfrage.java").read_text(encoding="utf-8")
+    befehle = (wurzel / "BundBefehle.java").read_text(encoding="utf-8")
+    ablage = Path("freimarken/core/src/main/java/de/freimarken/kern/Mitgliedsablage.java"
+                  ).read_text(encoding="utf-8")
+    assert 'VORSILBE = "' + ms.VORSILBE_STUFE + '"' in frage
+    assert "MITGLIED_BIS_HOECHSTENS = " + str(ms.BIS_UNBEFRISTET) + "L" in befehle
+    assert 'Pattern.compile("[A-Za-z0-9-]{1,24}")' in ablage
+    assert ms.MUSTER_BELEG.pattern == "^[A-Za-z0-9-]{1,24}$"
+    assert 'Commands.literal("mitglied")' in befehle and 'Commands.literal("setze")' in befehle
 
 
 def test_was_bald_ablaeuft_steht_auf_der_seite(client, tmp_path):
@@ -841,3 +901,121 @@ def test_die_diensteseite_zeigt_faecher_schmied_und_muster(client, tmp_path, mon
     assert "klein" in seite and "Clara" in seite and "schmied_reparatur" in seite
     assert "streifen" in seite and "/projekte" in seite
     assert "Marktwerbung" in seite and "80 Mark" in seite
+
+
+# ------------------------------------------- P21: Shop-Zeilen und Abgleich Soll/Ist
+
+def test_an_einer_shop_zeile_steht_kein_senden_knopf(client, tmp_path, monkeypatch):
+    """Eine Shop-Zeile setzt der Takt unter der Bestellnummer - 'an Server senden' gaebe
+    einen zweiten Beleg HAND-<id>. Kein Knopf, und ein POST sendet nichts. Gegenprobe:
+    An der Handzeile steht der Knopf weiter."""
+    from datetime import datetime, timezone
+
+    from app.db.session import SessionLocal
+    from app.services import freimarken_mitglied_service as ms
+
+    plugin = _plugin(monkeypatch)
+    server_id = _aufbau(client, tmp_path, name="mitglied-shopzeile", port=25738)
+    kennung = "56565656-1111-4111-8111-111111111111"
+    hand = _eintragen(client, server_id, kennung, 1, "2099-12-31")
+    with SessionLocal() as db:
+        shopzeile = ms.lege_an(
+            db, server_id=server_id, spieler_kennung=kennung, spieler_name="Anna",
+            zuschlag_name="wolken", zuschlag_zahl=2,
+            bis=datetime(2098, 1, 1, tzinfo=timezone.utc),
+            zahlung_herkunft=ms.HERKUNFT_SHOP, zahlung_beleg="FM-ABCDEFGH").id
+    plugin.gesendet.clear()
+
+    seite = client.get("/freimarken/" + str(server_id) + "/mitglieder").text
+    antwort = client.post("/freimarken/" + str(server_id) + "/mitglieder/senden",
+                          data={"eintrag": str(shopzeile)}, follow_redirects=True)
+
+    assert plugin.befehle() == [], "an einer Shop-Zeile geht nichts hinaus"
+    assert "kommt aus dem Shop" in antwort.text
+    knoepfe = seite.count('name="eintrag" value="' + str(hand) + '"')
+    assert knoepfe == 2, "Handzeile: senden und beenden"
+    assert seite.count('name="eintrag" value="' + str(shopzeile) + '"') == 1, \
+        "Shop-Zeile: nur beenden"
+
+
+def test_der_shop_riegel_haengt_nicht_an_der_grenze_der_liste(client, tmp_path, monkeypatch):
+    """[P23] Der Riegel liest die EINE Zeile direkt. Vorher suchte er in
+    liste(grenze=5000) - eine Zeile jenseits der Grenze kam am Riegel vorbei. Hier liefert
+    die Liste nichts (wie jenseits der Grenze), und trotzdem geht nichts hinaus."""
+    from datetime import datetime, timezone
+
+    from app.db.session import SessionLocal
+    from app.services import freimarken_mitglied_service as ms
+
+    plugin = _plugin(monkeypatch)
+    server_id = _aufbau(client, tmp_path, name="mitglied-shopriegel", port=25741)
+    kennung = "57575757-1111-4111-8111-111111111111"
+    with SessionLocal() as db:
+        shopzeile = ms.lege_an(
+            db, server_id=server_id, spieler_kennung=kennung, spieler_name="Anna",
+            zuschlag_name="wolken", zuschlag_zahl=2,
+            bis=datetime(2098, 1, 1, tzinfo=timezone.utc),
+            zahlung_herkunft=ms.HERKUNFT_SHOP, zahlung_beleg="FM-ABCDEFGH").id
+    plugin.gesendet.clear()
+    monkeypatch.setattr(ms, "liste", lambda *_a, **_k: [])
+
+    antwort = client.post("/freimarken/" + str(server_id) + "/mitglieder/senden",
+                          data={"eintrag": str(shopzeile)}, follow_redirects=True)
+
+    assert plugin.befehle() == [], "an einer Shop-Zeile geht nichts hinaus"
+    assert "kommt aus dem Shop" in antwort.text
+
+
+def test_der_abgleich_zeigt_soll_gegen_ist(client, tmp_path, monkeypatch):
+    """Passend, fehlt beim Plugin (Server lag still) und beim Plugin ohne Quelle."""
+    plugin = _plugin(monkeypatch)
+    server_id = _aufbau(client, tmp_path, name="mitglied-abgleich", port=25739)
+    kennung = "78787878-1111-4111-8111-111111111111"
+    _eintragen(client, server_id, kennung, 1, "2099-12-31")
+    plugin.laeuft = False
+    _eintragen(client, server_id, kennung, 2, "2099-12-31")
+    plugin.setze_mitglied("HAND-999", kennung, "freimarken.extra.wolken.3", 4_000_000_000)
+
+    seite = client.get("/freimarken/" + str(server_id) + "/mitglieder").text
+
+    assert "Abgleich mit dem Plugin" in seite
+    assert "1 passend, 2" in seite, seite[seite.find("Abgleich"):][:600]
+    assert "fehlt beim Plugin" in seite and "beim Plugin ohne Quelle" in seite
+
+
+def test_ohne_plugin_datenbank_steht_der_abgleich_als_hinweis(client, tmp_path):
+    """Die Datenbank des Plugins kann fehlen - die Seite steht, der Abgleich sagt es."""
+    server_id = _aufbau(client, tmp_path, name="mitglied-ohne-db", port=25740)
+
+    seite = client.get("/freimarken/" + str(server_id) + "/mitglieder")
+
+    assert seite.status_code == 200
+    assert "kein Abgleich" in seite.text
+
+
+def test_das_senden_einer_mitgliederzeile_laeuft_im_fadenvorrat(client, tmp_path, monkeypatch):
+    """Befund P21 mittel: Unter sende_eintrag liegen Plugin-DB-Abfragen und bis zu 3 s
+    time.sleep. Eintragen, Senden und Beenden rufen es ueber run_in_threadpool - in der
+    Ereignisschleife stuenden so lange alle Seiten und Konsolen."""
+    from app.api.routers import freimarken as router
+    from app.services import freimarken_mitglied_service as ms
+
+    plugin = _plugin(monkeypatch)
+    server_id = _aufbau(client, tmp_path, name="mitglied-faden", port=25799)
+    gerufen = []
+    echt = router.run_in_threadpool
+
+    async def spion(funktion, *args, **kwargs):
+        gerufen.append(funktion)
+        return await echt(funktion, *args, **kwargs)
+
+    monkeypatch.setattr(router, "run_in_threadpool", spion)
+    nummer = _eintragen(client, server_id, "34343434-2222-4222-8222-222222222222", 1,
+                        "2099-12-31")
+    client.post("/freimarken/" + str(server_id) + "/mitglieder/senden",
+                data={"eintrag": str(nummer)}, follow_redirects=False)
+    client.post("/freimarken/" + str(server_id) + "/mitglieder/beenden",
+                data={"eintrag": str(nummer)}, follow_redirects=False)
+
+    assert gerufen == [ms.sende_eintrag] * 3
+    assert list(plugin.mitgliedsrechte()) == ["freimarken.extra.wolken.1"]

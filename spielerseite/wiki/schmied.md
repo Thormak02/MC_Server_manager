@@ -42,6 +42,17 @@ Rüstungsverzierungen sind die Muster, mit denen Rüstungen in Minecraft geschm�
 
 Läuft eine Mitgliedschaft aus, behält deine verzierte Rüstung ihr Muster – nur neu anbringen geht dann nicht mehr.
 
+## Dein Wappen auf den Schild
+
+Hast du in der [Wappenrolle](/wiki/wappenrolle) ein Wappen eingetragen, legt dir der **Rüstungsschmied Heinrich** es auf einen Schild. Im Menü steht dafür der Knopf **Wappen auftragen** mit dem Preis.
+
+- Der Schild muss in deiner **Haupthand** liegen, **schlicht** sein (ohne Muster und Grundfarbe, ohne Gravur) und kein Leihstück sein. Sonst ist der Knopf grau und nennt den Grund.
+- Preis (Vorgabe): 1 Goldmark, auch für ein Prunkwappen. Die Seite mit **Ja** zeigt den Preis noch einmal; bezahlt wird erst mit dem Klick.
+- Legst du zwischen Anfrage und **Ja** einen anderen Schild in die Hand, bucht der Schmied nichts.
+- Meldet der Schmied „Ob das angekommen ist, liess sich nicht feststellen – vielleicht gebucht“, wartest du kurz: Danach nimmt der Schmied 60 Sekunden lang nichts mehr an und sagt dir, wie lange noch. Bezahle in der Zeit **nicht noch einmal**. Der Satz des Schmieds verweist dich selbst auf die Buchungen: bei einer Zahlung in Mark auf `/mark verlauf`, bei Goldmark auf `/mark muenzhaus verlauf`. Sieh dort nach und melde dich beim Team, falls etwas fehlt.
+- Der Schild bekommt die Zeile „Wappen von …“. Gravierst du ihn später, ersetzt die Gravur diese Zeile; eine Gravur vor dem Wappen sperrt den Knopf.
+- Ein Wappenbanner lässt sich nicht kopieren und nicht auf einen Schild legen – das Wappen auf den Schild legt nur der Rüstungsschmied.
+
 ## Gravur
 
 Wer stummgeschaltet ist, kann keinen Gravurtext einreichen. Ein Schmied graviert deinen Namen oder einen kurzen Text in ein Stück, auf Wunsch farbig, mit dem Vermerk, wer es geschmiedet hat (Vorgabe: 1.500 Mark, Sonderfarben mit Aufpreis, Entfernen 300 Mark). Bevor du bezahlst, zeigt dir der Schmied, wie die Gravur aussehen wird.

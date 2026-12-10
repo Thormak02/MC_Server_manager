@@ -191,6 +191,21 @@ final class ParzellenBefehle {
      */
     private final Function<Player, Optional<Parzelle>> stadtHier;
 
+    /**
+     * Ob das eigene Pferd Lederruestung traegt [09.12.2026, C16] - fuer den Decken-Hinweis.
+     * Ab Werk ja (kein Hinweis); das Plugin setzt die Stallfrage in richteBahnCEin, eine
+     * Quelltextzusage haelt den Aufruf.
+     */
+    private volatile java.util.function.Predicate<UUID> traegtLeder = wer -> true;
+
+    /** Die Stallfrage fuer den Decken-Hinweis hereingeben - einmal beim Start [C16]. */
+    void gibLederfrage(java.util.function.Predicate<UUID> frage) {
+        if (frage == null) {
+            throw new IllegalArgumentException("Ohne Frage heisst: kein Hinweis");
+        }
+        this.traegtLeder = frage;
+    }
+
     ParzellenBefehle(Besitzbuch buch, World marktstadt, Wirtschaftsstand wirtschaft,
                      Logger protokoll, Sprache sprache, Bonusauskunft bonusauskunft,
                      Wechselbuch wechselbuch, Muenzhaus muenzhaus,
@@ -2118,7 +2133,20 @@ final class ParzellenBefehle {
             return Kosmetiktext.gestoertZeilen(sprache);
         }
         protokolliere(spieler, tat, posten, entscheid.get());
-        return Kosmetiktext.entscheidZeilen(sprache, posten, entscheid.get());
+        List<Component> zeilen = new ArrayList<>(
+                Kosmetiktext.entscheidZeilen(sprache, posten, entscheid.get()));
+        // [C16] Decke ohne Lederruestung: ein Hinweis dahinter, keine Sperre. Wirft der
+        // Stall, faellt nur der Hinweis weg - gekauft und angelegt ist schon.
+        zeilen.addAll(Kosmetiktext.deckenhinweis(sprache, entscheid.get(), () -> {
+            try {
+                return traegtLeder.test(spieler.getUniqueId());
+            } catch (RuntimeException fehler) {
+                protokoll.warning("[Kosmetik] Decken-Hinweis fuer " + spieler.getName()
+                        + ": Stall nicht lesbar - " + fehler.getClass().getSimpleName());
+                return true;
+            }
+        }));
+        return zeilen;
     }
 
     /**

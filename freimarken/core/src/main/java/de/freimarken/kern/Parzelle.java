@@ -413,9 +413,14 @@ public record Parzelle(
      * <p>Die eine Stelle, die das entscheidet - und sie fragt nicht nur auf
      * {@code null}, sondern auch auf Leerraum: Ein Text aus drei Leerzeichen ist keine
      * Regel, und ohne diese Frage waere er eine erfuellte Auflage.
+     *
+     * <p>Gefragt wird {@link Klartext#hatSichtbares} und nicht {@code isBlank}
+     * [10.12.2026, Schlusspruefer]: isBlank kennt weder das geschuetzte Leerzeichen noch
+     * einen Fueller, und ein frueher gespeicherter Text nur aus ihnen erfuellte sonst
+     * weiter die Auflage, ohne dass ein Besucher etwas liest.
      */
     public boolean hatRegeln() {
-        return regeln != null && !regeln.isBlank();
+        return Klartext.hatSichtbares(regeln);
     }
 
     /**

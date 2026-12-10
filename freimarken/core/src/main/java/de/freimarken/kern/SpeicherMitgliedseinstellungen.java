@@ -22,4 +22,10 @@ public final class SpeicherMitgliedseinstellungen implements Mitgliedseinstellun
         }
         stand.put(einstellung.spieler(), einstellung);
     }
+
+    @Override
+    public java.util.List<UUID> mitTafel() {
+        return stand.values().stream().filter(Mitgliedseinstellung::tafel)
+                .map(Mitgliedseinstellung::spieler).sorted().toList();
+    }
 }

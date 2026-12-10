@@ -62,12 +62,13 @@ class GedenkBahnDStiftenTest {
                 wer -> wer.equals(ANNA) ? "Anna" : "Bert", () -> T0, null);
     }
 
-    private void zeichne() {
+    private boolean zeichne() {
         tafel.clear();
         for (Gedenkablage.Eintrag e : buch.stehende()) {
             tafel.put(e.platz(), Gedenktafel.zeilen(SPRACHE, e, "Anna", ZoneOffset.UTC)
                     .stream().map(Sprachprobe::nurText).collect(Collectors.joining("\n")));
         }
+        return true;
     }
 
     private void gib(UUID wer, long betrag) {

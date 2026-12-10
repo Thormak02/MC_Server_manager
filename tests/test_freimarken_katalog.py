@@ -350,3 +350,31 @@ def test_figuren_standort_gesperrt_namen_frei():
                         "figuren.werkzeugschmied.welt"], gesperrt
     for frei in ("name", "beruf", "typ", "plausch", "menue"):
         assert fs.sperrgrund("figuren.werkzeugschmied." + frei) is None, frei
+
+
+# Der Block gedenken, wie der Installer ihn aus config-altfurt.yml schreibt [F18].
+BEISPIEL_GEDENKEN = """
+gedenken:
+  welt: altfurt
+  tafeln:
+    t1: [-8, -58, -55, 270]
+  sockel:
+    s1: { ort: [8, -51, -79], drehung: 180, inschrift: [8, -52, -77, 0] }
+  vorlagen:
+    wilhelm: { datei: statue_wilhelm_seefahrer, figur: "Wilhelm der Seefahrer" }
+  statue-preis: 750000
+  erstatten-bei-ablehnung: true
+"""
+
+
+def test_gedenken_plaetze_gesperrt_preise_frei():
+    """Tafel- und Sockelplaetze bis ins Blatt gesperrt, Preis und Erstattung frei [F18]."""
+    for pfad in ("gedenken.tafeln.t1", "gedenken.tafeln.t1[0]", "gedenken.sockel.s1.ort",
+                 "gedenken.sockel.s1.ort[0]", "gedenken.sockel.s1.drehung",
+                 "gedenken.sockel.s1.inschrift", "gedenken.sockel.s1.inschrift[3]"):
+        assert fs.sperrgrund(pfad), pfad
+    for frei in ("gedenken.statue-preis", "gedenken.erstatten-bei-ablehnung"):
+        assert fs.sperrgrund(frei) is None, frei
+    felder = ya.felder_nach_pfad(BEISPIEL_GEDENKEN)
+    offen = sorted(p for p in felder if not fs.sperrgrund(p))
+    assert offen == ["gedenken.erstatten-bei-ablehnung", "gedenken.statue-preis"], offen

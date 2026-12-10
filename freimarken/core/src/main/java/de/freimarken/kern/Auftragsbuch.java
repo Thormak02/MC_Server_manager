@@ -29,7 +29,9 @@ public final class Auftragsbuch {
     /** Wie eine Tat ausging. */
     public enum Bescheid {
         GUT, AUS, STEUERSCHULD, UNGUELTIG, ZU_KLEIN, HOECHSTZAHL, ZU_WENIG_GELD, UNBEKANNT,
-        NICHT_OFFEN, EIGENER, NICHT_DEINER, FALSCHE_WARE, ABGELAUFEN, VERALTET, UNGEWISS
+        NICHT_OFFEN, EIGENER, NICHT_DEINER, FALSCHE_WARE, ABGELAUFEN, VERALTET, UNGEWISS,
+        /** Ein Teammitglied ist selbst Geber oder Nehmer des Streits [A15, Pruefer 14]. */
+        SELBST
     }
 
     /**
@@ -47,8 +49,40 @@ public final class Auftragsbuch {
     /** Hoechstlaenge des Auftragstexts - die Spalte {@code text}. */
     public static final int TEXT_HOECHSTENS = 160;
 
+    /**
+     * Ob dieser Text ein Dienst-Text sein kann [A26, Pruefer 24] - DIE eine Regel fuer das
+     * Buch (stelleEin), das Eingabefenster und den Entwurf: hoechstens {@link #TEXT_HOECHSTENS}
+     * Zeichen, kein Steuer- oder Abschnittszeichen, nichts Unsichtbares (Umkehrzeichen,
+     * Nullbreite) und mindestens ein Zeichen, das kein Leerraum ist - ein Text nur aus
+     * geschuetzten Leerzeichen sagt so wenig wie ein leerer. Was als sichtbar zaehlt
+     * (Fueller, kombinierende Zeichen, Variantenwaehler nicht), sagt seit Pruefer 28 die EINE
+     * Regel {@link Klartext#eingabeBrauchbar} - ein Text nur aus ihnen steht sonst als leeres
+     * "Dienst: " am Brett. Auch die Auftragstafel fragt hier, fuer ihren gekuerzten Text.
+     */
+    public static boolean dienstTextBrauchbar(String text) {
+        return Klartext.eingabeBrauchbar(text, 1, TEXT_HOECHSTENS);
+    }
+
+    /**
+     * Ob dieser Text der Text einer Ware sein kann [Pruefer 28] - fuer Buch (stelleEin) und
+     * Eingabefenster: leer bleibt erlaubt, ein nicht leerer muss sichtbar brauchbar sein
+     * (kein Umkehrzeichen, nicht nur Fueller), sonst dreht er die Zeile in fremder Lore.
+     */
+    public static boolean warenTextBrauchbar(String text) {
+        return Klartext.eingabeBrauchbar(text, 0, TEXT_HOECHSTENS);
+    }
+
     /** Hoechstlaenge eines Streitgrunds und eines Team-Vermerks [A13]. */
     public static final int GRUND_HOECHSTENS = 200;
+
+    /**
+     * Ob dieser Grund (Ablehnen, Entfernen, Vermerk) brauchbar ist [Pruefer 28] - fuer Buch und
+     * Fenster dieselbe Frage an {@link Klartext#eingabeBrauchbar}: drei geschuetzte
+     * Leerzeichen oder Fueller sind kein Grund, das Team wuesste nicht, was fehlt.
+     */
+    public static boolean grundBrauchbar(String grund, int kuerzestens) {
+        return Klartext.eingabeBrauchbar(grund, kuerzestens, GRUND_HOECHSTENS);
+    }
 
     /** Kuerzester Streitgrund - derselbe wie bei einer Meldung ({@code Meldung}) [A13]. */
     public static final int GRUND_KUERZESTENS = Meldung.KUERZESTER_GRUND;
@@ -124,10 +158,20 @@ public final class Auftragsbuch {
         return ablage.hole(nr);
     }
 
-    /** Die offenen Auftraege, aelteste zuerst - fuer das Brett [A9]. */
+    /**
+     * Die offenen Auftraege, aelteste zuerst - fuer das Brett [A9]; seit A24 auch Dienste
+     * (das Menue stellt sie ein und nimmt sie an). Ein angenommener Dienst ist nicht offen.
+     */
     public List<Auftrag> offene() {
-        // Dienste kommen erst mit Streit und Bedienung ans Brett (A13) [A12].
-        return ablage.offene().stream().filter(a -> Auftrag.WARE.equals(a.art())).toList();
+        return ablage.offene();
+    }
+
+    /**
+     * Die laufenden Dienste dieses Spielers (Geber oder Nehmer; angenommen, fertig, im Streit)
+     * - fuer "Meine Auftraege" am Kontorschreiber [A25].
+     */
+    public List<Auftrag> laufendeVon(UUID wer) {
+        return ablage.laufendeVon(wer);
     }
 
     /** Was fuer diesen Geber seit seinem letzten Lesen geschah - fuer den Beitritt [A10]. */
@@ -135,9 +179,25 @@ public final class Auftragsbuch {
         return ablage.ungeleseneFuer(geber);
     }
 
-    /** Vermerkt "gelesen" - erst NACH dem Senden aufrufen [A10]. */
-    public boolean gelesen(long nr, UUID geber) {
-        return ablage.gelesen(nr, geber);
+    /**
+     * Vermerkt "gelesen" - erst NACH dem Senden, und nur im GELESENEN Zustand: eine neuere
+     * Entscheidung bleibt ungelesen [A10, A16]. Ohne Zustand (null) vermerkt es nichts.
+     */
+    public boolean gelesen(long nr, UUID geber, Auftrag.Zustand zustand) {
+        return zustand != null && ablage.gelesen(nr, geber, zustand);
+    }
+
+    /** Was fuer diesen Nehmer seit seinem letzten Lesen geschah, aelteste zuerst [A15]. */
+    public List<Auftrag> ungeleseneFuerNehmer(UUID nehmer) {
+        return ablage.ungeleseneFuerNehmer(nehmer);
+    }
+
+    /**
+     * Vermerkt "gelesen" fuer den Nehmer - erst NACH dem Senden, und nur im GELESENEN
+     * Zustand: eine neuere Entscheidung bleibt ungelesen [A15].
+     */
+    public boolean nehmerGelesen(long nr, UUID nehmer, Auftrag.Zustand zustand) {
+        return ablage.nehmerGelesen(nr, nehmer, zustand);
     }
 
     /** Die geltenden Werte - fuer die Seiten des Bretts [A9]. */
@@ -176,6 +236,12 @@ public final class Auftragsbuch {
             return Ergebnis.nur(Bescheid.AUS);
         }
         if (geber == null || text == null || text.length() > TEXT_HOECHSTENS) {
+            return Ergebnis.nur(Bescheid.UNGUELTIG);
+        }
+        // Ein Dienst ohne Text sagt nicht, was zu tun ist [A24]: Pflicht, nur fuer den Dienst;
+        // dieselbe Regel wie im Fenster [A26].
+        if (Auftrag.DIENST.equals(art) ? !dienstTextBrauchbar(text)
+                : !warenTextBrauchbar(text)) {
             return Ergebnis.nur(Bescheid.UNGUELTIG);
         }
         if (steuersperre.bundkaufGesperrt(geber)) {
@@ -278,7 +344,38 @@ public final class Auftragsbuch {
         if (!a.geber().equals(geber)) {
             return new Ergebnis(Bescheid.NICHT_DEINER, a, 0, 0L, 0L);
         }
-        return schliesse(a, Auftrag.Zustand.ZURUECK);
+        return schliesse(a, Auftrag.Zustand.ZURUECK, null, null);
+    }
+
+    /**
+     * Das Team nimmt einen anstoessigen Auftrag vom Brett [A21]: aus {@code offen} (Liefer-
+     * und Dienstauftrag vor der Annahme, auch mit Teillieferungen) und seit A22 auch ein
+     * ANGENOMMENER Dienst - ueber DIESELBE Schliessung wie {@link #zurueckziehen}: der offene
+     * Rest geht an den Geber (AUFTRAG_ERSTATTET), die Gebuehr bleibt weg. Der Grund wird der
+     * Vermerk, der Geber bekommt seine Marke im Zug (antwort-als-zustand), beim angenommenen
+     * Dienst auch der Nehmer. Aus jedem anderen Zustand (fertig, Streit, geschlossen):
+     * {@link Bescheid#NICHT_OFFEN} mit dem Auftrag - der Befehl nennt den wahren Weg.
+     *
+     * @param team wer entfernt; {@code null} = die Konsole
+     * @param grund Pflicht, hoechstens {@link #GRUND_HOECHSTENS} sichtbare Zeichen
+     */
+    public Ergebnis entferne(UUID team, long nr, String grund) {
+        String text = grund == null ? "" : grund.trim();
+        if (!grundBrauchbar(text, 1)) {
+            return Ergebnis.nur(Bescheid.UNGUELTIG);
+        }
+        Auftrag a = ablage.hole(nr).orElse(null);
+        if (a == null) {
+            return Ergebnis.nur(Bescheid.UNBEKANNT);
+        }
+        // Einen angenommenen Dienst in eigener Sache entfernt ein ANDERES Teammitglied - wie
+        // beim Entscheid; sonst holte sich ein Geber im Team die Belohnung am Nehmer vorbei
+        // zurueck. Die Konsole (null) bleibt erlaubt [A22].
+        if (a.zustand() == Auftrag.Zustand.ANGENOMMEN && team != null
+                && (team.equals(a.geber()) || team.equals(a.nehmer()))) {
+            return new Ergebnis(Bescheid.SELBST, a, 0, 0L, 0L);
+        }
+        return schliesse(a, Auftrag.Zustand.ZURUECK, team, text);
     }
 
     /** Alle offenen Auftraege mit abgelaufener Frist: Rest an den Geber zurueck. */
@@ -289,7 +386,7 @@ public final class Auftragsbuch {
         laufend.addAll(ablage.mitZustand(Auftrag.Zustand.ANGENOMMEN));
         for (Auftrag a : laufend) {
             if (!a.frist().isAfter(jetzt)) {
-                erledigt.add(schliesse(a, Auftrag.Zustand.ABGELAUFEN));
+                erledigt.add(schliesse(a, Auftrag.Zustand.ABGELAUFEN, null, null));
             }
         }
         return erledigt;
@@ -316,10 +413,37 @@ public final class Auftragsbuch {
         if (!a.frist().isAfter(uhr.get())) {
             return new Ergebnis(Bescheid.ABGELAUFEN, a, 0, 0L, 0L);
         }
-        if (!ablage.nimmAn(a.id(), nehmer)) {
+        // Die Grenze je Nehmer [A26, Pruefer 24]: nur ANGENOMMEN zaehlt - ein fertig
+        // gemeldeter Dienst zahlt die Abnahmefrist von selbst aus.
+        int grenze = werte.get().hoechstensAngenommenJeSpieler();
+        if (grenze > 0 && angenommenVon(nehmer) >= grenze) {
+            return new Ergebnis(Bescheid.HOECHSTZAHL, a, 0, 0L, grenze);
+        }
+        // Im Zug wie jede andere Tat des Buchs [A27] - ein Wurf geht wie bisher an den
+        // Aufrufer ("vielleicht angenommen"); der Zug des Plugins stoesst die Auftragstafel an.
+        if (!zug.fuehreAus(() -> ablage.nimmAn(a.id(), nehmer, fertigBis()))) {
             return new Ergebnis(Bescheid.VERALTET, a, 0, 0L, 0L);
         }
         return new Ergebnis(Bescheid.GUT, ablage.hole(a.id()).orElse(a), 0, 0L, 0L);
+    }
+
+    /**
+     * Bis wann ein jetzt angenommener Dienst fertig sein muss [A26] - {@code null} bei
+     * {@code auftraege.fertig-frist-tage: 0}. Die Ablage nimmt das Fruehere aus dieser Zeit
+     * und der Laufzeit; ohne Fertigmeldung schliesst {@link #ablaufen} wie bisher.
+     */
+    public Instant fertigBis() {
+        int tage = werte.get().fertigFristTage();
+        return tage == 0 ? null
+                : uhr.get().truncatedTo(ChronoUnit.MILLIS).plus(Duration.ofDays(tage));
+    }
+
+    /** Wie viele Dienste dieser Spieler als Nehmer angenommen und noch nicht fertig hat [A26]. */
+    private long angenommenVon(UUID nehmer) {
+        return ablage.laufendeVon(nehmer).stream()
+                .filter(x -> x.zustand() == Auftrag.Zustand.ANGENOMMEN
+                        && nehmer.equals(x.nehmer()))
+                .count();
     }
 
     /**
@@ -356,11 +480,20 @@ public final class Auftragsbuch {
 
     /**
      * Abnehmen [A12] - die EINE Stelle, die einen Dienst auszahlt: der Geber von Hand, und
-     * der Takt nach der Abnahmefrist ({@link #abnahmefrist}) ruft genau diese Methode. Nur aus
+     * der Takt nach der Abnahmefrist ({@link #abnahmefrist}) ruft dieselbe Auszahlung (mit
+     * der Marke fuer den Geber, A27). Nur aus
      * {@code fertig}, nur mit dem Geber in der Bedingung; Treuhand -> Nehmer in EINEM Zug,
      * dazu die Marke fuer den Nehmer.
      */
     public Ergebnis abnehmen(UUID geber, long nr) {
+        return abnehmen(geber, nr, false);
+    }
+
+    /**
+     * Die Auszahlung selbst; nimmt der Takt ab ({@code geberMarke}), bekommt auch der Geber
+     * seine Marke im Zug - er hat nichts getan und hoert es live oder beim Beitritt [A27].
+     */
+    private Ergebnis abnehmen(UUID geber, long nr, boolean geberMarke) {
         Auftrag a = ablage.hole(nr).orElse(null);
         if (a == null) {
             return Ergebnis.nur(Bescheid.UNBEKANNT);
@@ -380,6 +513,9 @@ public final class Auftragsbuch {
                 if (!ablage.merkeNehmerUngelesen(a.id(), a.nehmer())) {
                     throw new IllegalStateException("Auftrag " + a.id() + ": Marke fuer den"
                             + " Nehmer nicht gesetzt");
+                }
+                if (geberMarke) {
+                    merke(a);
                 }
                 if (betrag > 0L) {
                     if (!treuhand.abbuchen(betrag, Buchungsgrund.TREUHAND_AUSGANG)) {
@@ -401,14 +537,21 @@ public final class Auftragsbuch {
      * keine zweite Auszahlung. Ein zweiter Lauf findet nichts mehr in {@code fertig}.
      */
     public List<Ergebnis> abnahmefrist(Instant jetzt) {
-        Duration frist = Duration.ofDays(werte.get().abnahmeTage());
         List<Ergebnis> erledigt = new ArrayList<>();
         for (Auftrag a : ablage.mitZustand(Auftrag.Zustand.FERTIG)) {
-            if (!a.fertigAm().plus(frist).isAfter(jetzt)) {
-                erledigt.add(abnehmen(a.geber(), a.id()));
+            if (!abnahmeBis(a).isAfter(jetzt)) {
+                erledigt.add(abnehmen(a.geber(), a.id(), true));
             }
         }
         return erledigt;
+    }
+
+    /**
+     * Bis wann der Geber einen fertigen Dienst abnehmen oder ablehnen kann - DIE eine
+     * Rechnung fuer den Takt, das Ablehnen und den Beitrittshinweis [A15].
+     */
+    public Instant abnahmeBis(Auftrag a) {
+        return a.fertigAm().plus(Duration.ofDays(werte.get().abnahmeTage()));
     }
 
     /**
@@ -419,8 +562,7 @@ public final class Auftragsbuch {
      * Streit ueber den eingesteckten {@link Streitmelder} an das Team.
      */
     public Ergebnis ablehnen(UUID geber, long nr, String grund) {
-        if (grund == null || !Klartext.brauchbar(grund, GRUND_KUERZESTENS, GRUND_HOECHSTENS)
-                || !Klartext.nurSichtbares(grund)) {
+        if (!grundBrauchbar(grund, GRUND_KUERZESTENS)) {
             return Ergebnis.nur(Bescheid.UNGUELTIG);
         }
         String rein = grund.trim();
@@ -434,8 +576,7 @@ public final class Auftragsbuch {
         if (a.zustand() != Auftrag.Zustand.FERTIG) {
             return new Ergebnis(Bescheid.NICHT_OFFEN, a, 0, 0L, 0L);
         }
-        Duration frist = Duration.ofDays(werte.get().abnahmeTage());
-        if (!a.fertigAm().plus(frist).isAfter(uhr.get())) {
+        if (!abnahmeBis(a).isAfter(uhr.get())) {
             return new Ergebnis(Bescheid.ABGELAUFEN, a, 0, 0L, 0L);
         }
         Ergebnis e;
@@ -503,8 +644,7 @@ public final class Auftragsbuch {
      */
     public Ergebnis entscheide(UUID team, long nr, int prozent, String vermerk) {
         String zusatz = vermerk == null ? "" : vermerk.trim();
-        if (prozent < 0 || prozent > 100 || !Klartext.brauchbar(zusatz, 0, GRUND_HOECHSTENS)
-                || !Klartext.nurSichtbares(zusatz)) {
+        if (prozent < 0 || prozent > 100 || !grundBrauchbar(zusatz, 0)) {
             return Ergebnis.nur(Bescheid.UNGUELTIG);
         }
         Auftrag a = ablage.hole(nr).orElse(null);
@@ -514,8 +654,13 @@ public final class Auftragsbuch {
         if (a.zustand() != Auftrag.Zustand.STREIT) {
             return new Ergebnis(Bescheid.NICHT_OFFEN, a, 0, 0L, 0L);
         }
+        // Streit in eigener Sache entscheidet ein ANDERES Teammitglied (Muster
+        // Meldebuch.Bescheid.SELBST); die Konsole (null) bleibt erlaubt [A15, Pruefer 14].
+        if (team != null && (team.equals(a.geber()) || team.equals(a.nehmer()))) {
+            return new Ergebnis(Bescheid.SELBST, a, 0, 0L, 0L);
+        }
         Teilung t = teile(a.rest(), prozent);
-        String anhang = " | Team " + prozent + "% an den Nehmer"
+        String anhang = ANHANG_VOR + prozent + ANHANG_NACH
                 + (zusatz.isEmpty() ? "" : ": " + zusatz);
         try {
             return zug.fuehreAus(() -> {
@@ -535,6 +680,48 @@ public final class Auftragsbuch {
         } catch (Zug.Ungewiss ungewiss) {
             return new Ergebnis(Bescheid.UNGEWISS, frisch(a), 0, t.nehmer(), t.geber());
         }
+    }
+
+    /** Der Anhang des Entscheids im Vermerk: {@code " | Team <n>% an den Nehmer"} [A13]. */
+    static final String ANHANG_VOR = " | Team ";
+    static final String ANHANG_NACH = "% an den Nehmer";
+
+    /**
+     * Wie ein entschiedener Streit aufgeteilt wurde - fuer die Beitrittshinweise [A15]. Ohne
+     * eigene Spalte (kein Schema-Schritt) aus dem Vermerk: der Prozentsatz des LETZTEN
+     * Entscheid-Anhangs (der Geber schreibt seinen Grund VOR den Anhang und koennte dort
+     * einen falschen pflanzen), gerechnet mit {@link #teile} ueber die Belohnung (ein Dienst
+     * hat bis zum Streit {@code rest == belohnung}). Leer, wenn nicht entschieden oder kein
+     * Anhang lesbar ist.
+     */
+    public java.util.Optional<Teilung> teilungNachEntscheid(Auftrag a) {
+        if (a == null || a.zustand() != Auftrag.Zustand.ENTSCHIEDEN) {
+            return java.util.Optional.empty();
+        }
+        return teilungAus(a.belohnung(), ablage.vermerk(a.id()));
+    }
+
+    /** Der letzte Entscheid-Anhang im Vermerk, geteilt; sonst leer [A15]. */
+    static java.util.Optional<Teilung> teilungAus(long belohnung, String vermerk) {
+        if (vermerk == null) {
+            return java.util.Optional.empty();
+        }
+        int ab = vermerk.length();
+        while ((ab = vermerk.lastIndexOf(ANHANG_VOR, ab - 1)) >= 0) {
+            int von = ab + ANHANG_VOR.length();
+            int bis = vermerk.indexOf(ANHANG_NACH, von);
+            if (bis > von && bis - von <= 3 && vermerk.substring(von, bis).chars()
+                    .allMatch(c -> c >= '0' && c <= '9')) {
+                int prozent = Integer.parseInt(vermerk.substring(von, bis));
+                if (prozent <= 100) {
+                    return java.util.Optional.of(teile(belohnung, prozent));
+                }
+            }
+            if (ab == 0) {
+                break;
+            }
+        }
+        return java.util.Optional.empty();
     }
 
     /** Treuhand -> Spieler, im Zug des Aufrufers; 0 bucht nichts [A13]. */
@@ -568,21 +755,47 @@ public final class Auftragsbuch {
         }
     }
 
-    private Ergebnis schliesse(Auftrag a, Auftrag.Zustand neu) {
-        boolean angenommen = a.zustand() == Auftrag.Zustand.ANGENOMMEN
+    /**
+     * Die eine Schliessung (zurueckziehen, ablaufen, entfernen): offener Rest aus der
+     * Treuhand an den Geber, in EINEM Zug.
+     *
+     * @param grund {@code null}: Geber oder Ablauf; sonst entfernt das Team ({@code team},
+     *     null = Konsole) mit diesem Grund [A21]
+     */
+    private Ergebnis schliesse(Auftrag a, Auftrag.Zustand neu, UUID team, String grund) {
+        boolean laeuftAb = a.zustand() == Auftrag.Zustand.ANGENOMMEN
                 && neu == Auftrag.Zustand.ABGELAUFEN;
+        // Das Team entfernt einen angenommenen Dienst [A22]; Liefer kennt kein ANGENOMMEN.
+        boolean entferntAngenommen = a.zustand() == Auftrag.Zustand.ANGENOMMEN
+                && grund != null && Auftrag.DIENST.equals(a.art());
+        boolean angenommen = laeuftAb || entferntAngenommen;
         if (a.zustand() != Auftrag.Zustand.OFFEN && !angenommen) {
             return new Ergebnis(Bescheid.NICHT_OFFEN, a, 0, 0L, 0L);
         }
         long rest = a.rest();
         try {
             return zug.fuehreAus(() -> {
-                if (angenommen ? !ablage.laufeAb(a.id(), a.nehmer())
-                        : !ablage.schliesse(a.id(), a.geliefert(), neu)) {
+                boolean geschlossen;
+                if (grund != null) {
+                    geschlossen = ablage.entferne(a.id(), a.geliefert(), a.nehmer(), team,
+                            grund);
+                } else if (laeuftAb) {
+                    geschlossen = ablage.laufeAb(a.id(), a.nehmer());
+                } else {
+                    geschlossen = ablage.schliesse(a.id(), a.geliefert(), neu);
+                }
+                if (!geschlossen) {
                     return new Ergebnis(Bescheid.VERALTET, a, 0, 0L, 0L);
                 }
-                if (neu == Auftrag.Zustand.ABGELAUFEN) {
+                // Der Geber erfaehrt Ablauf UND Entfernen auch abwesend [A10, A21].
+                if (neu == Auftrag.Zustand.ABGELAUFEN || grund != null) {
                     merke(a);
+                }
+                // Der Nehmer verliert den Dienst nicht still [A15, A22]: seine Marke im
+                // selben Zug.
+                if (angenommen && !ablage.merkeNehmerUngelesen(a.id(), a.nehmer())) {
+                    throw new IllegalStateException("Auftrag " + a.id() + ": Marke fuer den"
+                            + " Nehmer nicht gesetzt");
                 }
                 if (rest > 0L) {
                     if (!treuhand.abbuchen(rest, Buchungsgrund.TREUHAND_AUSGANG)) {

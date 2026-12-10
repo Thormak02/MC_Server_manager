@@ -580,7 +580,7 @@ final class Faehigkeitswirkung implements Listener {
                 }
                 for (double[] p : punkte) {
                     Particle.HAPPY_VILLAGER.builder().location(welt, p[0], p[1], p[2])
-                            .count(1).offset(0, 0, 0).extra(0).force(true).receivers(wer)
+                            .count(1).offset(0, 0, 0).speed(0).force(true).receivers(wer)
                             .spawn();
                 }
             }, 0L, 10L);

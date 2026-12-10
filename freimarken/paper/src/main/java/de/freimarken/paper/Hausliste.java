@@ -236,9 +236,27 @@ final class Hausliste {
             haeuser.add(new Haus(schluessel, stufe, h.getString("name", schluessel), welt,
                     tueren, bauraum, s == null ? null : new Haus.Punkt(s[0], s[1], s[2]),
                     heim == null ? null : new Haus.Punkt(heim[0], heim[1], heim[2]),
-                    heim == null ? 0 : heim[3]));
+                    heim == null ? 0 : heim[3], wappenort(h.get("wappen"), pfad, klagen)));
         }
         return new Orte(List.copyOf(haeuser), List.copyOf(klagen));
+    }
+
+    /**
+     * Der Platz des Hauswappens [09.12.2026, B17]: {@code wappen: [x, y, z, blick]}, blick
+     * 0/90/180/270. Fehlt er, gibt es kein Wappen und keine Klage; eine falsche Form klagt,
+     * und das Haus bleibt ohne Wappen (es selbst wird nicht verworfen).
+     */
+    static Haus.Wappenort wappenort(Object roh, String pfad, List<String> klagen) {
+        if (roh == null) {
+            return null;
+        }
+        int[] w = zahlen(roh, 4);
+        if (w == null || w[3] != 0 && w[3] != 90 && w[3] != 180 && w[3] != 270) {
+            klagen.add(pfad + ".wappen: erwartet [x, y, z, blick] mit blick 0, 90, 180 oder"
+                    + " 270 - das Haus bleibt ohne Wappen.");
+            return null;
+        }
+        return new Haus.Wappenort(w[0], w[1], w[2], w[3]);
     }
 
     /** Eine Liste aus genau {@code anzahl} ganzen Zahlen - sonst null. */

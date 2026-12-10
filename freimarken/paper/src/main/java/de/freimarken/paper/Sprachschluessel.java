@@ -90,6 +90,7 @@ final class Sprachschluessel {
             SpendenSatz.class,
             WappenSatz.class,
             AuftragSatz.class,
+            StiftertafelSatz.class,
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             HausSatz.class,
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile

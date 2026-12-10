@@ -164,6 +164,24 @@ def frist_storniert_tage() -> int:
         return 30
 
 
+def erinnerung_tage() -> int:
+    """Tage vor dem Ende einer Mitgliedschaft fuer die Mail "erinnerung" - 0 heisst keine."""
+    fristen = vorgabe().get("fristen") or {}
+    try:
+        return min(30, max(0, int(fristen.get("erinnerung_tage", 7))))
+    except (TypeError, ValueError):
+        return 7
+
+
+def ablaufmail_hoechstens_tage() -> int:
+    """Wie lange nach dem Ende die Mail "abgelaufen" noch hinausgeht (1 bis 30)."""
+    fristen = vorgabe().get("fristen") or {}
+    try:
+        return min(30, max(1, int(fristen.get("ablaufmail_hoechstens_tage", 3))))
+    except (TypeError, ValueError):
+        return 3
+
+
 _PLATZHALTER = re.compile(r"\{([a-z_]+)\}")
 
 

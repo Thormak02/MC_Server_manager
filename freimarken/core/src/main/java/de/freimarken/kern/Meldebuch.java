@@ -122,6 +122,13 @@ public final class Meldebuch {
         }
     }
 
+    /**
+     * Wie viele Nummern die Vervollstaendigung von {@code /meldung <nummer>} hoechstens
+     * vorschlaegt [F17]. Eine feste Zahl und keine Einstellung: Sie haengt am
+     * Vorschlagsfenster und nicht an der Seitenlaenge der Liste.
+     */
+    public static final int VORSCHLAEGE = 20;
+
     private final Meldeablage ablage;
 
     /**
@@ -291,7 +298,9 @@ public final class Meldebuch {
         if (!darfBearbeiten(rechte)) {
             return Entscheid.ohne(Bescheid.OHNE_RECHT);
         }
-        if (vermerk != null && vermerk.trim().length() > Meldung.LAENGSTER_VERMERK) {
+        // [Pruefer 28] Der Vermerk ist freiwillig, aber ein nicht leerer muss etwas zeigen.
+        if (vermerk != null
+                && !Klartext.eingabeBrauchbar(vermerk, 0, Meldung.LAENGSTER_VERMERK)) {
             return Entscheid.ohne(Bescheid.GRUND_UNBRAUCHBAR);
         }
         try {
@@ -354,6 +363,15 @@ public final class Meldebuch {
         return ablage.offene(werte().zeilenJeSeite());
     }
 
+    /**
+     * Die Nummern fuer die Vervollstaendigung - hoechstens {@link #VORSCHLAEGE}, die
+     * neuesten zuerst. Die EINE Stelle, an der die Kappung sitzt [F17]; der Befehl fragt
+     * nur hier und nie die Liste.
+     */
+    public List<Long> vorschlagsnummern() {
+        return ablage.offeneNummern(VORSCHLAEGE);
+    }
+
     /** Eine einzelne Meldung - durchgereicht, damit der Aufrufer EINE Naht hat. */
     public Optional<Meldung> lies(long nummer) {
         return ablage.lies(nummer);
@@ -366,7 +384,7 @@ public final class Meldebuch {
      * zu kurz getippt hat, soll eine Absage lesen und keinen Wurf.
      */
     public static boolean brauchbarerGrund(String grund) {
-        return Klartext.brauchbar(grund, Meldung.KUERZESTER_GRUND,
+        return Klartext.eingabeBrauchbar(grund, Meldung.KUERZESTER_GRUND,
                 Meldung.LAENGSTER_GRUND);
     }
 

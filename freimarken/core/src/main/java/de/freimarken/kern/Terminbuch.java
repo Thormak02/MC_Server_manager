@@ -356,7 +356,7 @@ public final class Terminbuch {
 
     /** Beim Eintippen strenger als beim Lesen: hier auch kein unsichtbares Zeichen. */
     private static boolean brauchbar(String text, int hoechstens) {
-        return Klartext.brauchbar(text, 1, hoechstens) && Klartext.nurSichtbares(text);
+        return Klartext.eingabeBrauchbar(text, 1, hoechstens);
     }
 
     private static Optional<Bescheid> klage(Terminangabe angabe) {

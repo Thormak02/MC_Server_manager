@@ -1705,6 +1705,26 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private org.bukkit.scheduler.BukkitTask auftragTaktLauf;
     /** Das Recht am Kontorschreiber [A9] - in der plugin.yml fuer jeden. */
     static final String AUFTRAG_RECHT = "freimarken.auftrag";
+    /**
+     * Ein Satz an einen anwesenden Spieler fuer das Auftragsbrett [A10, A21] - EINE Stelle fuer
+     * Kontorschreiber und /auftrag; {@code false}: nicht da, die Marke bleibt fuer den Beitritt.
+     */
+    private final Auftragmenue.Bote auftragBote = (wer, satz, einsatz) -> {
+        org.bukkit.entity.Player da = getServer().getPlayer(wer);
+        if (da == null || !da.isOnline()) {
+            return false;
+        }
+        this.sprache.bau(satz, 1L, einsatz).forEach(da::sendMessage);
+        return true;
+    };
+    /** Die Stufen der Stiftertafel [A23] - beim Start und beim Neuladen gelesen. */
+    private volatile java.util.List<String> stiftertafelStufen = Stiftertafel.STUFEN_VORGABE;
+    /** Die Stiftertafel in der Spendenhalle [A23, A8] - null ohne Ort oder Welt. */
+    private Stiftertafel stiftertafel;
+    /** Die Auftragstafel am Kontorschreiber [A27] - null ohne Ort, Welt oder Brett. */
+    private volatile Auftragstafel auftragstafel;
+    /** auftraege.tafel-zeilen [A27] - beim Start und beim Neuladen gelesen. */
+    private volatile int auftragstafelZeilen = Auftragstafel.ZEILEN_VORGABE;
     // BAHN-A-FELDER: neue Eintraege direkt UEBER dieser Zeile
     /** DIE HAUSMIETE [08.12.2026, D1] - gebaut in richteBahnBEin; null bis dahin. */
     private volatile de.freimarken.kern.Hausbuch hausbuch;
@@ -1772,6 +1792,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private volatile de.freimarken.kern.Mitgliedseinstellungsablage mitgliedseinstellungen;
     /** {@code /mitglied} [C12] - null, bis richteBahnCEin lief. */
     private volatile MitgliedBefehle mitgliedBefehle;
+    /** {@code platzfeuerwerk:} [10.12.2026, C25] - beim Start und bei jedem Neuladen. */
+    private volatile Platzfeuerwerk.Werte platzfeuerwerkwerte = Platzfeuerwerk.Werte.VORGABE;
+    /** Wellen und Musik am Festplatz [C25] - null, bis richteBahnCEin lief. */
+    private Platzfeuerwerk platzfeuerwerk;
+    /** Der eigene Lauf des Platzfeuerwerks [C25] - beendet in beendeBahnC. */
+    private org.bukkit.scheduler.BukkitTask platzfeuerwerkLauf;
     // BAHN-C-FELDER: neue Eintraege direkt UEBER dieser Zeile
     /** Die Werte der Gedenktafeln [09.12.2026, D2, D11] - die Plaetze nur vom Start. */
     private volatile de.freimarken.kern.Gedenkwerte gedenkwerte =
@@ -1792,6 +1818,20 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private volatile Ratsherrliste.Werte ratsherrwerte = Ratsherrliste.Werte.VORGABE;
     /** Die Wappenablage fuer das Ende des Stadtwappens [E14] - gesetzt in richteWappenEin. */
     private volatile de.freimarken.kern.Wappenablage stadtwappenAblage;
+    /** Die Ratsherren-Orte je Stadt [E15] - im Speicher; nur beim Start gelesen. */
+    private volatile de.freimarken.kern.Ratsherrorte ratsherrorte =
+            de.freimarken.kern.Ratsherrorte.leer();
+    /** {@code stadtfest:} [E17] - beim Start und bei jedem Neuladen gelesen. */
+    private volatile de.freimarken.kern.Festwerte festwerte =
+            de.freimarken.kern.Festwerte.VORGABE;
+    /** Das Festbuch [E17] - null, bis richteFestEin lief. */
+    private volatile de.freimarken.kern.Festbuch festbuch;
+    /** Der Takt des Stadtfests [E18] - eigener runTaskTimer; null ohne Festbuch. */
+    private org.bukkit.scheduler.BukkitTask festTaktLauf;
+    /** Die Leiste zum Stadtfest [E21] - am Festtakt; null ohne Festbuch. */
+    private Festleiste festleiste;
+    /** Die Drossel der Fest-Ansagen [E25] - fuer den Hinweis an den Bucher [E27]; null ohne Takt. */
+    private Festdrossel festdrossel;
     // BAHN-E-FELDER: neue Eintraege direkt UEBER dieser Zeile
 
     @Override
@@ -1836,6 +1876,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Probeserver 16 von 42 Schluesseln fehlten und trotzdem wirkten. Mit
         // vollstaendig ausgelieferter Datei erreichte eine Satzverbesserung einen
         // laufenden Server nie.
+        Vorgabeabgleich.merkeAlteVorgaben(this);
         Sprachliste.schreibeVorlage(this);
         Sprachliste.legeEigeneAn(this);
         // tore.yml HIER und nicht spaeter: Die Bautenliste bekommt weiter unten die
@@ -3327,6 +3368,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
             Begleiterwache wache = begleiterwache;
             if (wache != null) {
                 wache.schmuecke(wer);
+                // [C15] Das Haustier: derselbe Weg nach Anlegen, Ablegen und Beitritt.
+                wache.zeichneTier(wer);
             }
         });
         getServer().getPluginManager().registerEvents(new Kosmetikwache(kosmetikstand),
@@ -5297,7 +5340,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // Buch wird beim Gebrauch gefragt (richteBahnAEin baut es spaeter).
             angemeldet.addAll(verzeichnis.register(
                     new AuftragBefehle(() -> auftragsbuch, Spielername::von, sprache,
-                            getLogger()).auftrag(),
+                            getLogger(), auftragBote).auftrag(),
                     sprache.wort(BundSatz.BEFEHL_AUFTRAG, Einsatz.keine()),
                     List.of()));
             // BAHN-A-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
@@ -5411,6 +5454,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 freischaltzweig(),
                 grenze.von(), grenze.bis(), this::stelleFigurenNeu)
                 .mitgliedEinhaengen(mitgliedszweig)
+                .vorgabenEinhaengen(Vorgabeabgleich.zeigezweig(this),
+                        Vorgabeabgleich.okzweig(this))
                 .werkzeugEinhaengen(werkzeugzweig());
     }
 
@@ -7541,7 +7586,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * Der Vorgabe-Abgleich [09.12.2026, F7]: welche Schluessel der Jar-Vorgabe in der
      * config.yml fehlen - beim Start ins Protokoll, beim Neuladen in den Bericht. Die Datei
      * wird FRISCH gelesen, mit der Vorgabe dahinter - so, wie sie auf der Platte steht, und
-     * nicht die laufende Konfiguration, die die Leser schon befragt haben.
+     * nicht die laufende Konfiguration, die die Leser schon befragt haben. Dazu kommen die
+     * geaenderten Vorgaben [F27, Merge 26]: Vorgabeabgleich.geaenderteVorgaben haengt je
+     * Schluessel, den der Betreiber selbst traegt, eine Zeile "Vorgabe geaendert" an.
      */
     private java.util.Optional<String> vorgabeluecken() {
         org.bukkit.configuration.Configuration vorgabe = getConfig().getDefaults();
@@ -7552,7 +7599,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
                         new java.io.File(getDataFolder(), "config.yml"));
         frisch.setDefaults(vorgabe);
-        return Vorgabeabgleich.zeile(frisch);
+        java.util.Optional<String> luecken = Vorgabeabgleich.zeile(frisch);
+        // Fehlende Rechte eigener Teamrollen [F18]: nur Protokoll, nichts wird geschrieben.
+        Vorgabeabgleich.fehlendeRollenrechte(frisch).forEach(getLogger()::warning);
+        // Geaenderte Vorgaben [F27]: frisch gegen die Platte, an die Luecken angehaengt.
+        java.util.List<String> zeilen = new java.util.ArrayList<>();
+        luecken.ifPresent(zeilen::add);
+        zeilen.addAll(Vorgabeabgleich.geaenderteVorgaben(getDataFolder().toPath()));
+        return zeilen.isEmpty() ? java.util.Optional.empty()
+                : java.util.Optional.of(String.join("\n  ", zeilen));
     }
 
     /**
@@ -8152,6 +8207,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteSpurenEin();
         richteWappenEin();
         richteAuftraegeEin();
+        richteStiftertafelEin();
+        richteAuftragstafelEin();
         // DAS MENUE DES WAPPENMEISTERS [09.12.2026, A6]: NUR hier gemeldet. Ortsmenues
         // entsteht einmal in richteFigurenEin (vorher); das Neuladen baut es nicht neu, ein
         // zweites melde wuerfe "schon gemeldet". Die Seite liest Werte und Entwurf je Klick.
@@ -8161,9 +8218,17 @@ public final class FreimarkenPlugin extends JavaPlugin {
             Wappenbanner<org.bukkit.block.banner.PatternType> muster =
                     Wappenbanner.ausRegistry();
             muster.klagen().forEach(getLogger()::severe);
-            ortsmenues.melde("wappenrolle", new Wappenmenue(wappenbuch, () -> wappenwerte,
-                    sprache::goldmark, sprache::wort, muster, getLogger()::severe)
+            Wappenmenue wappenmenue = new Wappenmenue(wappenbuch, () -> wappenwerte,
+                    sprache::goldmark, sprache::wort, muster, getLogger()::severe,
+                    new Wappensperre(uhr::millis, getLogger()::severe));
+            ortsmenues.melde("wappenrolle", wappenmenue
                     .alsOrtsseite(this::eigeneWelt, sprache, muster), WAPPEN_RECHT);
+            // DAS SCHILDWAPPEN [A18]: der Knopf beim Ruestungsschmied, dieselben Muster.
+            if (schmiedBefehle != null) {
+                schmiedBefehle.gibWappenschild(new Wappenschild(wappenbuch, () -> wappenwerte,
+                        sprache::goldmark, wappenmenue, getLogger()::severe),
+                        Wappenschild.ueberBukkit(muster, sprache));
+            }
         }
         // Die Marke des Wappenbanners ueberlebt Setzen und Abbauen [A12, Pruefer 11 Befund 2];
         // ohne Bedingung wie die Werkstattwache - sonst laeuft die Kopiersperre ins Leere.
@@ -8193,6 +8258,27 @@ public final class FreimarkenPlugin extends JavaPlugin {
         auftragswerte = auftraege.werte();
         zeilen.addAll(leserzeilen(wappen.klagen(), wappen.bericht()));
         zeilen.addAll(leserzeilen(auftraege.klagen(), auftraege.bericht()));
+        // Die Stufen der Stiftertafel [A23]: neu gelesen, die Tafel gleich neu gestellt.
+        java.util.List<String> tafelklagen = new java.util.ArrayList<>();
+        java.util.List<String> tafelstufen = Stiftertafel.stufen(datei, tafelklagen);
+        tafelklagen.forEach(getLogger()::severe);
+        zeilen.addAll(Stiftertafel.neuladezeilen(stiftertafelStufen, tafelstufen));
+        zeilen.addAll(leserzeilen(tafelklagen, java.util.List.of()));
+        stiftertafelStufen = tafelstufen;
+        if (stiftertafel != null) {
+            stiftertafel.erneuereJetzt();
+        }
+        // Die Zeilen der Auftragstafel [A27]: neu gelesen, die Tafel gleich neu gestellt.
+        java.util.List<String> auftragstafelKlagen = new java.util.ArrayList<>();
+        int auftragstafelNeu = Auftragstafel.zeilenzahl(datei, auftragstafelKlagen);
+        auftragstafelKlagen.forEach(getLogger()::severe);
+        zeilen.addAll(Auftragstafel.neuladezeilen(auftragstafelZeilen, auftragstafelNeu));
+        zeilen.addAll(leserzeilen(auftragstafelKlagen, java.util.List.of()));
+        auftragstafelZeilen = auftragstafelNeu;
+        Auftragstafel brettafel = auftragstafel;
+        if (brettafel != null) {
+            brettafel.erneuereJetzt();
+        }
         return zeilen;
     }
 
@@ -8212,6 +8298,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** Beendet die Laeufe der Bahn A - im Abschalten, vor allem anderen Abbau. */
     private void beendeBahnA() {
         beendeSpuren();
+        if (stiftertafel != null) {
+            stiftertafel.beende();
+            stiftertafel = null;
+        }
+        Auftragstafel brettafel = auftragstafel;
+        auftragstafel = null;
+        if (brettafel != null) {
+            brettafel.beende();
+        }
         if (auftragTaktLauf != null) {
             auftragTaktLauf.cancel();
             auftragTaktLauf = null;
@@ -8305,7 +8400,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
         liste.klagen().forEach(getLogger()::severe);
         liste.bericht().forEach(getLogger()::info);
         auftragswerte = liste.werte();
-        auftragsbuch = new de.freimarken.kern.Auftragsbuch(ablage, kasse, treuhand, zug,
+        // Jede Tat des Buchs stoesst die Auftragstafel an - gebremst [A27].
+        auftragsbuch = new de.freimarken.kern.Auftragsbuch(ablage, kasse, treuhand,
+                Auftragstafel.mitAnstoss(zug, this::stosseAuftragstafelAn, getLogger()),
                 () -> auftragswerte,
                 () -> wirtschaft.werte().spielerhandel().gebuehrProzent(), uhr::instant);
         auftragsbuch.gibSteuersperre(steuerweiche);
@@ -8322,14 +8419,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 getServer().getScheduler().runTaskLater(this, was, ticks)::cancel;
         Ortsmenues auftragmenues = ortsmenues;
         Auftragmenue menue = new Auftragmenue(auftragsbuch, abholablage, uhr::instant,
-                sprache::betrag, Auftragmenue::bildVon, (wer, satz, einsatz) -> {
-                    org.bukkit.entity.Player da = getServer().getPlayer(wer);
-                    if (da == null || !da.isOnline()) {
-                        return false;
-                    }
-                    sprache.bau(satz, 1L, einsatz).forEach(da::sendMessage);
-                    return true;
-                }, getLogger()::severe);
+                sprache::betrag, Auftragmenue::bildVon, auftragBote, getLogger()::severe);
         // Der Beitrittshinweis fuer abwesende Geber [A10]: MONITOR, hier in richteBahnAEin
         // angemeldet - also nach der Steuerwache und vor den Hinweisen der Bahn B.
         getServer().getPluginManager().registerEvents(new Auftragwache(menue), this);
@@ -8363,8 +8453,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
                                     .forEach(da::sendMessage);
                             // Erst nach dem Senden; sonst bleibt die Marke fuer den
                             // Beitritt (Auftragwache) [A10].
-                            buch.gelesen(a.id(), a.geber());
+                            buch.gelesen(a.id(), a.geber(), a.zustand());
                         }
+                        // Der Nehmer eines angenommenen Dienstes [A26]: live, sonst Beitritt.
+                        Auftragmenue.nehmerNachAblauf(buch, auftragBote, a);
                     }
                     case VERALTET, NICHT_OFFEN -> getLogger().info("Auftragsbrett " + wer
                             + ": inzwischen geaendert - der naechste Lauf sieht es neu.");
@@ -8379,8 +8471,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 de.freimarken.kern.Auftrag a = e.auftrag();
                 String wer = a == null ? "-" : "Dienst " + a.id() + " von " + a.geber();
                 switch (e.bescheid()) {
-                    case GUT -> getLogger().info("Auftragsbrett " + wer + ": Abnahmefrist"
-                            + " vorbei, " + e.betrag() + " an " + a.nehmer() + ".");
+                    case GUT -> {
+                        getLogger().info("Auftragsbrett " + wer + ": Abnahmefrist"
+                                + " vorbei, " + e.betrag() + " an " + a.nehmer() + ".");
+                        // Beide Seiten live, sonst die Marke beim Beitritt [A27, Pruefer 25].
+                        Auftragmenue.nachAbnahmefrist(buch, auftragBote, sprache::betrag, a);
+                    }
                     case VERALTET, NICHT_OFFEN -> getLogger().info("Auftragsbrett " + wer
                             + ": inzwischen geaendert - der naechste Lauf sieht es neu.");
                     default -> getLogger().severe("Auftragsbrett " + wer + ": Abnahme "
@@ -8429,6 +8525,75 @@ public final class FreimarkenPlugin extends JavaPlugin {
             getLogger().warning("Streitmeldung " + neue.nummer() + ": Ansage ans Team ging"
                     + " nicht - " + fehler.getClass().getSimpleName() + ": "
                     + fehler.getMessage());
+        }
+    }
+
+    /**
+     * DIE STIFTERTAFEL [A23, A8]: Ort {@code mitgliedschaft.stiftertafel} vom Installer, Welt
+     * der Spendenhalle. Der erste Schlag nach einer Sekunde stellt sie - dann sind auch die
+     * Mitgliedsablagen da (richteBahnCEin laeuft nach dieser Methode).
+     */
+    private void richteStiftertafelEin() {
+        java.util.List<String> klagen = new java.util.ArrayList<>();
+        stiftertafelStufen = Stiftertafel.stufen(getConfig(), klagen);
+        java.util.Optional<de.freimarken.kern.Rennstrecke.Punkt> ort =
+                Jagdliste.aushang(getConfig(), Stiftertafel.PFAD_ORT, klagen);
+        klagen.forEach(getLogger()::severe);
+        if (ort.isEmpty()) {
+            return;
+        }
+        String weltname = bundesprojektliste == null ? null : bundesprojektliste.welt();
+        Stiftertafel neu = new Stiftertafel(weltname == null ? null : eigeneWelt(weltname),
+                ort.get(), () -> mitgliedseinstellungen,
+                wer -> mitgliedsablage == null ? java.util.List.of()
+                        : mitgliedsablage.gueltige(wer, uhr.instant()),
+                () -> stiftertafelStufen, sprache, Spielername::von, getLogger(), uhr);
+        if (!neu.hatTafel()) {
+            getLogger().severe("Stiftertafel: Ort eingetragen, aber die Welt " + weltname
+                    + " ist nicht geladen - keine Tafel.");
+            return;
+        }
+        stiftertafel = neu;
+        getServer().getPluginManager().registerEvents(stiftertafel, this);
+        neu.gibLauf(getServer().getScheduler().runTaskTimer(this, neu::schlag, 20L, 1_200L));
+    }
+
+    /**
+     * DIE AUFTRAGSTAFEL [A27]: Ort {@code auftraege.tafel} und Welt {@code auftraege.welt}
+     * vom Installer - fehlt eins, still keine Tafel. Der erste Schlag nach einer Sekunde
+     * stellt sie; danach liest der Zeitgeber gebremst, eine Tat am Brett stoesst an.
+     */
+    private void richteAuftragstafelEin() {
+        java.util.List<String> klagen = new java.util.ArrayList<>();
+        auftragstafelZeilen = Auftragstafel.zeilenzahl(getConfig(), klagen);
+        java.util.Optional<de.freimarken.kern.Rennstrecke.Punkt> ort =
+                Jagdliste.aushang(getConfig(), Auftragstafel.PFAD_ORT, klagen);
+        klagen.forEach(getLogger()::severe);
+        // Dieselbe Welt wie die Streitmeldung (meldeStreit) - fuer die Tafel nur beim Start.
+        String weltname = getConfig().getString("auftraege.welt", "");
+        de.freimarken.kern.Auftragsbuch buch = auftragsbuch;
+        if (ort.isEmpty() || weltname == null || weltname.isBlank() || buch == null) {
+            return;
+        }
+        org.bukkit.World welt = eigeneWelt(weltname);
+        if (welt == null) {
+            getLogger().severe("Auftragstafel: Ort eingetragen, aber die Welt " + weltname
+                    + " ist nicht geladen - keine Tafel.");
+            return;
+        }
+        Auftragstafel neu = new Auftragstafel(welt, ort.get(), buch::offene,
+                () -> auftragstafelZeilen, Auftragmenue::bildVon, sprache::betrag, sprache,
+                getLogger(), uhr);
+        auftragstafel = neu;
+        getServer().getPluginManager().registerEvents(auftragstafel, this);
+        neu.gibLauf(getServer().getScheduler().runTaskTimer(this, neu::schlag, 20L, 1_200L));
+    }
+
+    /** Der Anstoss nach einer Tat des Auftragsbuchs [A27] - ohne Tafel nichts. */
+    private void stosseAuftragstafelAn() {
+        Auftragstafel brettafel = auftragstafel;
+        if (brettafel != null) {
+            brettafel.anstoss();
         }
     }
 
@@ -8595,6 +8760,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
             return;
         }
         Hausseiten hausseiten = new Hausseiten(befehle, sprache, this::eigeneWelt);
+        // Erfolg/Absage einer Tat [B21] - die Klaenge der Ortsmenues, frisch je Tat.
+        hausseiten.gibKlaenge(() -> figurenklaenge);
         // Das Namensschild [B7]: ein EIGENES Eingabefenster (zustandslos, kein Listener),
         // nur an der Instanz am Hausverwalter und Tuerschild.
         Spaeter hausSpaeter = (ticks, was) ->
@@ -8604,7 +8771,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 hausSpaeter, hausmenues::oeffneSeite);
         ortsmenues.melde("haus", hausseiten, HausBefehle.RECHT);
         // Die Hausschuld auch beim Kaemmerer [B6] - dieselbe Naht, eigene Instanz (zustandslos).
-        ortsmenues.gibHausschuld(new Hausseiten(befehle, sprache, this::eigeneWelt));
+        Hausseiten kaemmererseiten = new Hausseiten(befehle, sprache, this::eigeneWelt);
+        kaemmererseiten.gibKlaenge(() -> figurenklaenge);
+        ortsmenues.gibHausschuld(kaemmererseiten);
         String hauswelt = getConfig().getString(Hausliste.PFAD_WELT, "");
         org.bukkit.World welt = hauswelt.isBlank() ? null : eigeneWelt(hauswelt);
         if (welt == null) {
@@ -8625,6 +8794,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(hausschildwache, this);
         // Das Weltschild [B6]: EIN Nachzug im Hausbuch fuer alle Wege, dann einmal alle.
         befehle.buch().gibNachzug(hausschildwache::setzeSchildtext);
+        hausschildwache.gibWappen(hauswappen(welt, befehle.buch()::vertrag));
+        // Ein neues Wappen haengt sofort am Haus [B18]: der Rueckruf der Wappenrolle zieht
+        // jedes Haus des Traegers ueber setzeSchildtext nach (Hauptfaden: Menueklick).
+        de.freimarken.kern.Wappenbuch rolle = wappenbuch;
+        if (rolle != null) {
+            rolle.gibRueckruf(Hausschildwache.wappenNeu(befehle.buch()::vertraege,
+                    hausschildwache::setzeSchildtext, getLogger()));
+        }
         hausschildwache.setzeAlle();
     }
 
@@ -8711,12 +8888,33 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 + ".");
     }
 
+    /**
+     * DAS HAUSWAPPEN [09.12.2026, B17]: das Wappen des Mieters als Wandbanner am Platz
+     * {@code hausmiete.haeuser.<haus>.wappen}. Das Bild kommt aus Wappenbanner.gegenstand
+     * (dieselben Muster wie das Banner der Wappenrolle); Wappenbuch und Muster liest es erst
+     * beim Zeigen. richteBahnAEin laeuft in onEnable vor richteBahnBEin; fehlte das
+     * Wappenbuch doch, bliebe der Platz leer.
+     */
+    private Hauswappen<org.bukkit.inventory.ItemStack> hauswappen(org.bukkit.World welt,
+            java.util.function.Function<String, de.freimarken.kern.Hausvertrag> vertragVon) {
+        java.util.concurrent.atomic.AtomicReference<Wappenbanner<org.bukkit.block.banner
+                .PatternType>> muster = new java.util.concurrent.atomic.AtomicReference<>();
+        return new Hauswappen<>(vertragVon, wer -> {
+            de.freimarken.kern.Wappenbuch rolle = wappenbuch;
+            return rolle == null ? java.util.Optional.empty()
+                    : rolle.eingetragen(wer).map(de.freimarken.kern.Wappenablage.Eintrag::wappen);
+        }, (wappen, traeger) -> Wappenbanner.gegenstand(
+                muster.updateAndGet(m -> m != null ? m : Wappenbanner.ausRegistry()), wappen,
+                traeger, java.util.List.of()), Hauswappen.imSpiel(welt), getLogger());
+    }
+
     // BAHN-B-METHODEN: neue Methoden direkt UEBER dieser Zeile
 
     // --- Bahn C [08.12.2026, R0] ----------------------------------------------------------
 
     /** Baut Bahn C beim Start - einmal, nach richteSteuerEin. Leer bis zur ersten Runde. */
     private void richteBahnCEin() {
+        richtePlatzfeuerwerkEin();
         // DER STALL [08.12.2026, Teil 7 D5, C3]: das eigene Pferd, nur der Stand in der
         // Datenbank. Die Steuerschuld sperrt jede Tat (Bundkauf). Ohne Datenbank liegt der
         // Stand im Speicher und ist nach einem Neustart weg.
@@ -8739,6 +8937,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     Rennleitung leitung = rennleitung;
                     return leitung != null && leitung.faehrt(wer);
                 }, kasse, zug, Begleiterwache::erscheineNeben));
+        // DER KAMPFMERKER [C17]: Schaden von/an Spieler oder Monster sperrt das Rufen.
+        Kampfmerker kampfmerker = new Kampfmerker(uhr::instant,
+                () -> rufwerte.kampfSekunden());
+        getServer().getPluginManager().registerEvents(kampfmerker, this);
+        begleiterwache.gibKampf(kampfmerker);
         pferdBefehle = new PferdBefehle(begleiterwache, () -> rufwerte, sprache);
         // DAS RENNEN MIT EIGENEM PFERD [C10]: der Stand je Start (Bonus, Fell, Abzeichen,
         // Stufe an der Zeit), und der Begleiter geht beim Rennstart heim.
@@ -8756,6 +8959,21 @@ public final class FreimarkenPlugin extends JavaPlugin {
                             : stand.pferdeschmuck(wer);
                 };
         begleiterwache.gibPferdeschmuck(pferdeschmuck);
+        // DER DECKEN-HINWEIS [C16]: die eine Lederfrage aus dem Stallstand, nur bei einer Decke.
+        ParzellenBefehle deckenbefehle = befehle;
+        if (deckenbefehle != null) {
+            deckenbefehle.gibLederfrage(wer -> Pferdekosmetik.traegtLeder(stall.stand(wer)));
+        }
+        // DAS HAUSTIER [C15]: Erscheinen nur ueber die Begleiterwache (dieselbe Marke, alle
+        // Riegel); welches Tier angelegt ist, sagt der Kosmetikstand. Der Takt folgt.
+        Begleiterwache tierwache = begleiterwache;
+        tierwache.gibHaustier(new Begleiterwache.Tieranschluss(wer -> {
+            Kosmetikstand stand = kosmetikstand;
+            return stand == null ? java.util.Optional.empty() : stand.haustier(wer);
+        }, getServer()::getPlayer, Haustier::erscheineNeben,
+                was -> getServer().getScheduler().runTask(this, was),
+                () -> rufwerte.haustierAbstand()));
+        getServer().getScheduler().runTaskTimer(this, tierwache::tierTakt, 20L, 20L);
         if (rennleitung != null) {
             rennleitung.gibPferdeschmuck(pferdeschmuck);
         }
@@ -8845,6 +9063,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         stand.erneuere(wer);
                     }
                 }, sprache, getLogger());
+        mitgliedBefehle.gibTafel(stiftertafel);
         mitgliedszweig = new Mitgliedskonsole(mitgliedsablage, this::premiumWelten,
                 () -> mitgliedsstufen, uhr::instant, getLogger())
                 .nachNeu(kennung -> {
@@ -8869,11 +9088,21 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private List<String> uebernimmBahnC(org.bukkit.configuration.ConfigurationSection datei) {
         List<String> antwort = new java.util.ArrayList<>(uebernimmMitgliedschaft(datei, false));
         antwort.addAll(uebernimmStall(datei, false));
+        antwort.addAll(uebernimmPlatzfeuerwerk(datei, false));
         return antwort;
     }
 
     /** Beendet die Laeufe der Bahn C - im Abschalten, vor allem anderen Abbau. */
     private void beendeBahnC() {
+        // Das Platzfeuerwerk [C25]: der Lauf endet, jeder Klang am Festplatz verstummt.
+        if (platzfeuerwerkLauf != null) {
+            platzfeuerwerkLauf.cancel();
+            platzfeuerwerkLauf = null;
+        }
+        if (platzfeuerwerk != null) {
+            platzfeuerwerk.beende();
+            platzfeuerwerk = null;
+        }
         // Riegel 17 [C7]: Kein Begleiter bleibt ueber das Ende des Plugins in der Welt.
         if (begleiterwache != null) {
             begleiterwache.alleHeim(Begleiterwache.Grund.PLUGINENDE);
@@ -8994,6 +9223,84 @@ public final class FreimarkenPlugin extends JavaPlugin {
         }
     }
 
+    /**
+     * DAS PLATZFEUERWERK [10.12.2026, C25]: Wellen und Musik am Festplatz waehrend eines
+     * Stadtfests - ein EIGENER Lauf (jede Sekunde ein Schritt), die Feste ueber EINE Naht
+     * (festeFuerPlatzfeuerwerk) und nur alle abtasten-sekunden gelesen. Gerufen als ERSTE
+     * Zeile von richteBahnCEin; das Festbuch entsteht spaeter und wird je
+     * Abtasten frisch gefragt. Die Raketen tragen die Marke der Feuerwerkswache.
+     * [C27] Gelesen wird im Nebenfaden (Platzfeuerwerk.nebenfaden): die Feste und die Auswahl
+     * des Stadtschmucks; die Kosmetikwerte und alle Bukkit-Aufrufe bleiben im Hauptfaden.
+     */
+    private void richtePlatzfeuerwerkEin() {
+        uebernimmPlatzfeuerwerk(getConfig(), true);
+        platzfeuerwerk = new Platzfeuerwerk(this::festeFuerPlatzfeuerwerk,
+                new Platzfeuerwerk.Farbquelle(this::stadtauswahlFuerPlatzfeuerwerk,
+                        this::kosmetikwerteFuerPlatzfeuerwerk),
+                () -> platzfeuerwerkwerte, uhr::instant,
+                Platzfeuerwerk.ueberBukkit(getServer(),
+                        new NamespacedKey(this, Feuerwerkwache.MARKE)),
+                Platzfeuerwerk.nebenfaden(this), getLogger());
+        Platzfeuerwerk lauf = platzfeuerwerk;
+        platzfeuerwerkLauf = getServer().getScheduler().runTaskTimer(this, lauf::schritt,
+                20L, 20L);
+    }
+
+    /**
+     * DIE NAHT der Feste fuer das Platzfeuerwerk [C25; Merge 25: Festbuch.offene() aus E24]:
+     * alle offenen Feste in EINEM Lesen (nur lesen) statt je Freistadt eines; welche gerade
+     * laufen, entscheidet der Lauf. {@code null}, solange das Festbuch fehlt.
+     */
+    private List<de.freimarken.kern.Festablage.Fest> festeFuerPlatzfeuerwerk() {
+        de.freimarken.kern.Festbuch buch = festbuch;
+        return buch == null ? null : buch.offene();
+    }
+
+    /**
+     * Liest {@code platzfeuerwerk:} [C25] - beim Start und bei jedem Neuladen. Klagen und
+     * Berichtzeile ins Protokoll; beim Neuladen je geaenderter Wert eine Zeile und die
+     * Klagen in die Antwort.
+     */
+    private List<String> uebernimmPlatzfeuerwerk(
+            org.bukkit.configuration.ConfigurationSection datei, boolean start) {
+        Platzfeuerwerk.Ergebnis liste = Platzfeuerwerk.ausKonfiguration(datei);
+        liste.klagen().forEach(getLogger()::severe);
+        liste.bericht().forEach(getLogger()::info);
+        List<String> antwort = new java.util.ArrayList<>();
+        if (!start) {
+            List<String> neu = Platzfeuerwerk.neuladezeilen(platzfeuerwerkwerte,
+                    liste.werte());
+            neu.forEach(getLogger()::info);
+            antwort.addAll(neu);
+            antwort.addAll(liste.klagen());
+        }
+        platzfeuerwerkwerte = liste.werte();
+        return antwort;
+    }
+
+    /**
+     * DIE NAHT der Stadtfarben fuer das Platzfeuerwerk [C26, geteilt C27]: EINE Abfrage fuer
+     * alle Stadtkassen (die Traeger des Stadtschmucks), je Abtasten gefragt, nie je Welle -
+     * IM NEBENFADEN, darum nur die Ablage (lesende Verbindung), keine Werte.
+     * {@code null}, solange es keinen Kosmetik-Speicher gibt.
+     */
+    private Map<java.util.UUID, Map<Kosmetikart, String>> stadtauswahlFuerPlatzfeuerwerk() {
+        Kosmetikablage ablage = kosmetikablage;
+        if (ablage == null) {
+            return null;
+        }
+        return ablage.auswahlAller(Platzfeuerwerk.STADTARTEN);
+    }
+
+    /**
+     * Die Kosmetikwerte fuer die Stadtfarben [C27] - NUR im Hauptfaden gefragt (Rueckweg des
+     * Abtastens). {@code null}, solange es keine Wirtschaft gibt.
+     */
+    private de.freimarken.kern.Kosmetikwerte kosmetikwerteFuerPlatzfeuerwerk() {
+        Wirtschaftsstand stand = wirtschaft;
+        return stand == null ? null : stand.werte().muenzhaus().kosmetik();
+    }
+
     // BAHN-C-METHODEN: neue Methoden direkt UEBER dieser Zeile
 
     // --- Bahn D [09.12.2026, R11] ---------------------------------------------------------
@@ -9026,14 +9333,40 @@ public final class FreimarkenPlugin extends JavaPlugin {
         List<String> klagen = new ArrayList<>();
         List<String> bericht = new ArrayList<>();
         Gedenkliste.Tafelorte orte = Gedenkliste.tafelorte(getConfig(), klagen, bericht);
+        // DIE STATUEN [D15]: Vorlagen nur beim Start (Bauseite gedenken.vorlagen); die Groesse
+        // misst der StructureManager AUS DER DATEI. Ohne Welt, Sockel oder Vorlage "kommt bald".
+        java.nio.file.Path statuenOrdner = getDataFolder().toPath().resolve("statuen");
+        // [D16, Pruefer 15] Die gemessene Structure bleibt gehalten: gesetzt wird GENAU die
+        // beim Start gepruefte, kein zweites Laden zur Laufzeit.
+        Map<java.nio.file.Path, org.bukkit.structure.Structure> gemessen =
+                new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.function.Function<java.nio.file.Path, int[]> masse = datei -> {
+            org.bukkit.structure.Structure geladen = ladeStatue(datei);
+            org.bukkit.util.BlockVector g = geladen.getSize();
+            gemessen.put(datei, geladen);
+            return new int[] {g.getBlockX(), g.getBlockY(), g.getBlockZ()};
+        };
+        Map<String, Statuenbau.Vorlage> vorlagen = Gedenkliste.vorlagen(getConfig(),
+                statuenOrdner, masse, klagen);
+        gedenkwerte = gedenkwerte.mitVorlagen(List.copyOf(vorlagen.keySet()));
         klagen.forEach(getLogger()::severe);
         bericht.forEach(getLogger()::info);
-        gedenktafel = new Gedenktafel(eigeneWelt(orte.welt()), gedenkbuch, orte.orte(), sprache,
-                Spielername::von, getLogger(), java.time.ZoneId.systemDefault());
-        if (gedenktafel.hatTafel()) {
+        org.bukkit.World gedenkwelt = eigeneWelt(orte.welt());
+        Statuenbau statuenbau = new Statuenbau(vorlagen, orte.sockel(),
+                gedenkwelt == null ? null : statuensetzer(gedenkwelt, gemessen), getLogger());
+        getLogger().info("Statuen: " + vorlagen.size() + " Vorlagen, " + orte.sockel().size()
+                + " Sockel - " + (statuenbau.offen() ? "stiftbar" : "kommt bald") + ".");
+        Map<String, de.freimarken.kern.Rennstrecke.Punkt> inschriften =
+                new java.util.LinkedHashMap<>();
+        orte.sockel().forEach((sockel, ort) -> inschriften.put(sockel, ort.inschrift()));
+        gedenktafel = new Gedenktafel(gedenkwelt, gedenkbuch, orte.orte(), inschriften,
+                statuenbau::figur, sprache, Spielername::von, getLogger(),
+                java.time.ZoneId.systemDefault());
+        if (gedenktafel.hatOrte()) {
             getServer().getPluginManager().registerEvents(gedenktafel, this);
             gedenktafel.zeichne();
-        } else {
+        }
+        if (!gedenktafel.hatTafel()) {
             getLogger().severe("Gedenktafeln: keine Tafel am Ort (Welt \"" + orte.welt()
                     + "\" nicht geladen oder gedenken.tafeln ohne Orte) - das Stiften"
                     + " bleibt \"kommt bald\".");
@@ -9048,6 +9381,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     new Dialogeingabe(sprache, gedenkSpaeter, getLogger()), gedenkSpaeter,
                     gedenkmenues::oeffneSeite, tafel::hatTafel, tafel::zeichne,
                     Spielername::von, uhr::instant, getServer()::getPlayer);
+            gedenkseiten.gibStatuen(statuenbau);
+            // [D23] "Deine Gedenktafel steht" beim Beitritt erst nach dem Zeichnen.
+            gedenkseiten.gibTafelfrage(tafel::steht);
+            // [D28] "haengt noch" nur auf einem Platz MIT Ort - dieselbe Quelle wie tafelDa.
+            gedenkseiten.gibOrtfrage(tafel::hatOrt);
             ortsmenues.gibGedenken(gedenkseiten);
             // [D13] Der Stifterhinweis beim Beitritt (lesen, senden, vermerken); ein Fehler
             // haelt den Beitritt nicht auf. [Pruefer 12] Beim Gehen faellt das Angebot.
@@ -9108,6 +9446,173 @@ public final class FreimarkenPlugin extends JavaPlugin {
         return zeilen;
     }
 
+    /** Laedt eine Statuen-Datei ueber den StructureManager [D15]; wirft, wenn sie unlesbar ist. */
+    private org.bukkit.structure.Structure ladeStatue(java.nio.file.Path datei) {
+        try {
+            return getServer().getStructureManager().loadStructure(datei.toFile());
+        } catch (java.io.IOException fehler) {
+            throw new java.io.UncheckedIOException(fehler);
+        }
+    }
+
+    /**
+     * Die Naht der Statuen zur Welt [D15]: setzt die Datei ohne Wesen, Mirror NONE, integrity
+     * 1; leert den Quader Block fuer Block auf Luft. [D16] Gesetzt wird die beim Start
+     * gemessene Structure ({@code gemessen}); fehlt sie, wirft setze (Statuenbau meldet).
+     * Spieler im Kasten kommen vorher auf den Stand ausserhalb (Probeserver: Stand frei?).
+     */
+    private Statuenbau.Setzer statuensetzer(org.bukkit.World welt,
+            Map<java.nio.file.Path, org.bukkit.structure.Structure> gemessen) {
+        return new Statuenbau.Setzer() {
+            @Override
+            public void setze(java.nio.file.Path datei, Statuenbau.Setzung s) {
+                org.bukkit.structure.Structure geladen = gemessen.get(datei);
+                if (geladen == null) {
+                    throw new IllegalStateException("Vorlage beim Start nicht gemessen: "
+                            + datei.getFileName());
+                }
+                geladen.place(new org.bukkit.Location(welt, s.x(), s.y(), s.z()),
+                        false, org.bukkit.block.structure.StructureRotation.valueOf(
+                                s.drehung()), org.bukkit.block.structure.Mirror.NONE, 0, 1.0F,
+                        new java.util.Random());
+            }
+
+            @Override
+            public void leere(int x0, int y0, int z0, int x1, int y1, int z1) {
+                for (int x = x0; x <= x1; x++) {
+                    for (int y = y0; y <= y1; y++) {
+                        for (int z = z0; z <= z1; z++) {
+                            welt.getBlockAt(x, y, z).setType(org.bukkit.Material.AIR, false);
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void versetze(String platz, int x0, int y0, int z0, int x1, int y1, int z1,
+                                 int sx, int sy, int sz) {
+                // [D21, Gutachten 12] ERST die Begleiter heim, DANN die Spieler versetzen -
+                // die Regel steht in Statuenbau.raeumeKasten; hier nur die Bukkit-Haken.
+                Begleiterwache wache = begleiterwache;
+                Statuenbau.raeumeKasten(imKasten(x0, y0, z0, x1, y1, z1),
+                        new Statuenbau.Kastenhaken<org.bukkit.entity.Entity>() {
+                            @Override
+                            public boolean istBegleiter(org.bukkit.entity.Entity w) {
+                                return Begleiterwache.istBegleiter(w);
+                            }
+
+                            @Override
+                            public boolean istAktiv(org.bukkit.entity.Entity w) {
+                                return wache != null && wache.istAktiv(w);
+                            }
+
+                            @Override
+                            public boolean istTier(org.bukkit.entity.Entity w) {
+                                return Begleiterwache.istTier(w);
+                            }
+
+                            @Override
+                            public java.util.Optional<java.util.UUID> besitzer(
+                                    org.bukkit.entity.Entity w) {
+                                return Begleiterwache.besitzerAus(Begleiterwache.markeVon(w));
+                            }
+
+                            @Override
+                            public void heim(java.util.UUID b, Begleiterwache.Grund grund) {
+                                wache.heim(b, grund);
+                            }
+
+                            @Override
+                            public void heimTier(java.util.UUID b, Begleiterwache.Grund grund) {
+                                wache.heimTier(b, grund);
+                            }
+
+                            @Override
+                            public void entferne(org.bukkit.entity.Entity w) {
+                                w.remove();
+                            }
+
+                            @Override
+                            public void teleportiere(org.bukkit.entity.Entity w) {
+                                w.teleport(new org.bukkit.Location(welt, sx + 0.5, sy, sz + 0.5,
+                                        w.getLocation().getYaw(), w.getLocation().getPitch()));
+                            }
+
+                            @Override
+                            public void melde(java.util.UUID b) {
+                                Gedenkseiten.meldeBegleiterHeim(sprache, getServer()::getPlayer,
+                                        b, platz);
+                            }
+                        });
+            }
+
+            @Override
+            public boolean spielerImKasten(int x0, int y0, int z0, int x1, int y1, int z1) {
+                // [D19, Pruefer 18] DERSELBE Kasten wie beim Versetzen.
+                return !imKasten(x0, y0, z0, x1, y1, z1).isEmpty();
+            }
+
+            @Override
+            public boolean stehtEtwas(int x0, int y0, int z0, int x1, int y1, int z1) {
+                // [D26] Nie laden: ist ein Chunk des Quaders nicht geladen, heisst es nein.
+                for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+                    for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                        if (!welt.isChunkLoaded(cx, cz)) {
+                            return false;
+                        }
+                    }
+                }
+                for (int x = x0; x <= x1; x++) {
+                    for (int y = y0; y <= y1; y++) {
+                        for (int z = z0; z <= z1; z++) {
+                            if (!welt.getBlockAt(x, y, z).getType().isAir()) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+
+            /**
+             * Spieler UND Begleiter im Quader (beide Ecken eingeschlossen) - EINE
+             * Kastenrechnung [D21]: Spieler nach ihrem Standort, Begleiter, sobald ihr Umriss
+             * den Quader schneidet (ein Pferd ragt ueber seinen Standort hinaus).
+             */
+            private List<org.bukkit.entity.Entity> imKasten(int x0, int y0, int z0, int x1,
+                                                            int y1, int z1) {
+                org.bukkit.util.BoundingBox kasten = new org.bukkit.util.BoundingBox(x0, y0, z0,
+                        x1 + 1, y1 + 1, z1 + 1);
+                return Statuenbau.imKasten(welt.getNearbyEntities(kasten),
+                        w -> w instanceof org.bukkit.entity.Player
+                                && kasten.contains(w.getLocation().toVector()),
+                        Begleiterwache::istBegleiter);
+            }
+
+            @Override
+            public boolean standFrei(int x, int y, int z) {
+                // [D17, D18, Pruefer 16/17] Die Welt liefert die Bloecke, Statuenbau
+                // entscheidet (passierbar, nicht in GEFAHR, fester Boden).
+                org.bukkit.block.Block fuss = welt.getBlockAt(x, y, z);
+                org.bukkit.block.Block kopf = welt.getBlockAt(x, y + 1, z);
+                org.bukkit.block.Block boden = welt.getBlockAt(x, y - 1, z);
+                return Statuenbau.standSicher(fuss.isPassable(), fuss.getType().name(),
+                        kopf.isPassable(), kopf.getType().name(), boden.getType().isSolid(),
+                        boden.getType().name());
+            }
+
+            @Override
+            public java.util.OptionalInt ueberHoechstem(int x, int y, int z) {
+                // [D18, D19, Pruefer 17/18] Nur auf sicherem Grund (fest, nicht in der
+                // Bodenliste) - sonst versetzt niemand.
+                org.bukkit.block.Block oben = welt.getHighestBlockAt(x, z);
+                return Statuenbau.bodenSicher(oben.getType().isSolid(), oben.getType().name())
+                        ? java.util.OptionalInt.of(oben.getY() + 1)
+                        : java.util.OptionalInt.empty();
+            }
+        };
+    }
+
     /** Beendet die Laeufe der Bahn D - im Abschalten, vor allem anderen Abbau. */
     private void beendeBahnD() {
         if (gedenktafel != null) {
@@ -9120,9 +9625,34 @@ public final class FreimarkenPlugin extends JavaPlugin {
 
     /** Baut Bahn E beim Start - einmal, nach richteBahnDEin. */
     private void richteBahnEEin() {
+        richteFestEin();
+        richteFestTaktEin();
+        // DAS STADTENDE RAEUMT DIE FESTE AB [09.12.2026, E19, Gutachten 10]: Aufgeben,
+        // Raeumung und Verfall fragen denselben Haken, im Zug des Endes - VOR dem frueheren
+        // Rueckweg ohne Ortsmenues. [E26] Die Absage an alle danach: gibBeimStadtende
+        // (richteFestTaktEin, Festende) - im Zug nur gemerkt, einen Tick spaeter gesendet.
+        if (festbuch != null && freistadtbuch != null) {
+            de.freimarken.kern.Festbuch feste = festbuch;
+            freistadtbuch.gibStadtende(stadt -> feste.beendeStadt(stadt));
+            // [E20, Pruefer 19] Die Rueckfrage zaehlt dieselbe Festerstattung mit.
+            freistadtbuch.gibFesterstattung(feste::festeBeimEnde);
+        }
+        // DIE FREIFAHRT ZUM FEST [09.12.2026, E21, D3]: /warp freistadt <stadt> ist frei,
+        // solange in GENAU dieser Stadt ein Fest laeuft - EINE Frage in Reise.anteile.
+        if (festbuch != null && reise != null) {
+            reise.gibFreifahrt(Festfreifahrt.frage(this::festStadtAm, festbuch, uhr::instant));
+        }
         // DAS STADTMENUE [09.12.2026, E12]: beim Ratsherrn (Figur mit menue: ratsherr) und
         // ueber /freistadt ohne Argument in einer Stadt. Die Taten gehen durch die Nahten
         // von FreistadtBefehle; die Stadtfiguren kommen als zweite Quelle der Ortsfiguren.
+        // DAS STADTWAPPEN AUF DER KARTE [09.12.2026, E16]: je Kasse einmal gelesen (der
+        // Zwischenspeicher sitzt im Kartenlauf), Vorrang vor dem Banner in der Stadtkarte.
+        if (kartenlauf != null && wappenbuch != null) {
+            de.freimarken.kern.Wappenbuch rolle = wappenbuch;
+            kartenlauf.gibWappen(kasse -> rolle.eingetragen(kasse)
+                    .filter(eintrag -> "stadt".equals(eintrag.art()))
+                    .map(de.freimarken.kern.Wappenablage.Eintrag::wappen));
+        }
         if (ortsmenues == null) {
             return;
         }
@@ -9133,6 +9663,16 @@ public final class FreimarkenPlugin extends JavaPlugin {
         stadtmenue.gibEingabe(new Dialogeingabe(sprache, stadtSpaeter, getLogger()),
                 stadtSpaeter, stadtmenues::oeffneSeite);
         ortsmenues.melde(Stadtmenue.MENUE, stadtmenue, FreistadtBefehle.RECHT);
+        if (festbuch != null) {
+            // DAS STADTFEST IM STADTMENUE [09.12.2026, E18]: Seite [Stadtfest] beim Ratsherrn.
+            de.freimarken.kern.Festbuch fest = festbuch;
+            stadtmenue.gibFest(() -> fest, uhr::instant, this::festUhrzeit);
+            // [E27] Gedrosselt gebucht: der Bucher hoert es - die Frage an DIESELBE Drossel.
+            Festdrossel drossel = festdrossel;
+            if (drossel != null) {
+                stadtmenue.gibFestDrossel(drossel::gedrosselt);
+            }
+        }
         if (ortsfiguren != null) {
             ortsfiguren.gibZweiteQuelle(this::stadtfigur);
         }
@@ -9146,14 +9686,47 @@ public final class FreimarkenPlugin extends JavaPlugin {
         if (verfallslauf != null) {
             verfallslauf.nachVerfall(this::stadtfigurenNeu);
         }
+        // DER RATSHERR JE STADT [09.12.2026, E15]: Ort und Schalter je Stadt EINMAL hier
+        // lesen; danach nur der Speicher (Versetzen/Abschalten schreiben beides).
+        de.freimarken.kern.Ratsherrablage ratsherrablage;
+        if (datenbank != null) {
+            ratsherrablage = new de.freimarken.daten.MariaRatsherr(datenbank);
+        } else {
+            ratsherrablage = new de.freimarken.kern.SpeicherRatsherr();
+            getLogger().warning("Ratsherren: versetzte oder abgeschaltete Ratsherren liegen nur"
+                    + " im Speicher - nach einem Neustart stehen alle wieder am Vorgabeort.");
+        }
+        de.freimarken.kern.Ratsherrorte orte = new de.freimarken.kern.Ratsherrorte(
+                ratsherrablage);
+        try {
+            orte.lade();
+        } catch (RuntimeException fehler) {
+            getLogger().warning("Ratsherren: Orte je Stadt nicht lesbar ("
+                    + fehler.getClass().getSimpleName() + ") - bis zum Neustart steht jeder"
+                    + " am Vorgabeort.");
+        }
+        ratsherrorte = orte;
+        stadtmenue.gibRatsherr(orte, this::stadtfigurenNeu);
         stadtfigurenNeu();
         // DAS STADTWAPPEN [09.12.2026, E14]: Seite im Stadtmenue, Ende mit der Stadt.
         if (wappenbuch != null) {
-            stadtmenue.gibWappen(wappenbuch, sprache::goldmark, kasse -> { },
+            stadtmenue.gibWappen(wappenbuch, sprache::goldmark, this::stadtwappenNeu,
                     getLogger()::warning);
         }
         if (freistadtbuch != null) {
             freistadtbuch.gibWappenEnde(this::stadtwappenWeg);
+        }
+    }
+
+    /**
+     * Nach einem Eintrag des Stadtwappens - auch einem UNGEWISSEN [09.12.2026, E16]: die
+     * Kasse neu lesen und die Karte neu rechnen. Ohne BlueMap geschieht nichts.
+     */
+    private void stadtwappenNeu(java.util.UUID kasse) {
+        Kartenlauf lauf = kartenlauf;
+        if (lauf != null) {
+            lauf.wappenNeu(kasse);
+            lauf.jetzt(false);
         }
     }
 
@@ -9163,6 +9736,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * ist danach wieder eintragbar. Klagt nur und wirft nicht.
      */
     private void stadtwappenWeg(java.util.UUID kasse) {
+        Kartenlauf lauf = kartenlauf;
+        if (lauf != null) {
+            lauf.wappenWeg(kasse); // E16: von der Karte, auch wenn das Loeschen scheitert
+        }
         de.freimarken.kern.Wappenablage ablage = stadtwappenAblage;
         if (ablage == null || kasse == null) {
             return;
@@ -9193,9 +9770,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
             return;
         }
         try {
-            List<Figurenliste.Figur> neu = Stadtmenue.alle(
-                    buch.staedte(weltschluessel(freistadtwelt)), buch.plan(), freistadtwelt,
-                    ratsherrwerte);
+            List<de.freimarken.kern.Parzelle> staedte = buch.staedte(
+                    weltschluessel(freistadtwelt));
+            de.freimarken.kern.Ratsherrorte orte = ratsherrorte;
+            orte.behalteNur(staedte.stream().map(de.freimarken.kern.Parzelle::id)
+                    .collect(java.util.stream.Collectors.toSet()));
+            List<Figurenliste.Figur> neu = Stadtmenue.alle(staedte, buch.plan(), freistadtwelt,
+                    ratsherrwerte, orte);
             int gestellt = figuren.stelleStadtfiguren(neu);
             getLogger().info("Ratsherren: " + gestellt + " von " + neu.size() + " gestellt"
                     + (gestellt < neu.size() ? " (die anderen beim Laden ihres Chunks)."
@@ -9225,8 +9806,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
         } catch (RuntimeException fehler) {
             return false;
         }
-        return stadt.isPresent() && ortsmenues.oeffneSeite(wer, Stadtmenue.figur(stadt.get(),
-                befehle.buch().plan(), freistadtwelt, ratsherrwerte), Figurmenue.START);
+        // Auch ohne Ratsherrn (abgeschaltet) oeffnet /freistadt das Menue [E15].
+        return stadt.isPresent() && ortsmenues.oeffneSeite(wer, Stadtmenue.menuefigur(
+                stadt.get(), befehle.buch().plan(), freistadtwelt, ratsherrwerte, ratsherrorte),
+                Figurmenue.START);
     }
 
     /** Die zweite Quelle der Ortsfiguren [E12]: die Stadtfigur zu einer Kennung - oder null. */
@@ -9238,7 +9821,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         }
         try {
             return Stadtmenue.figurZu(id, befehle.buch().staedte(befehle.weltschluessel()),
-                    befehle.buch().plan(), freistadtwelt, ratsherrwerte);
+                    befehle.buch().plan(), freistadtwelt, ratsherrwerte, ratsherrorte);
         } catch (RuntimeException fehler) {
             return null;
         }
@@ -9257,12 +9840,177 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 ratsherr.werte()));
         zeilen.addAll(ratsherr.klagen());
         ratsherrwerte = ratsherr.werte();
+        // stadtfest: [E17] - je geaendertem Wert eine Zeile, dazu die Klagen.
+        Festliste.Ergebnis fest = Festliste.ausKonfiguration(datei);
+        fest.klagen().forEach(getLogger()::severe);
+        zeilen.addAll(Festliste.neuladezeilen(festwerte, fest.werte()));
+        zeilen.addAll(fest.klagen());
+        festwerte = fest.werte();
         stadtfigurenNeu();
         return zeilen;
     }
 
     /** Beendet die Laeufe der Bahn E - im Abschalten, vor allem anderen Abbau. */
     private void beendeBahnE() {
+        if (festTaktLauf != null) {
+            festTaktLauf.cancel();
+            festTaktLauf = null;
+        }
+        if (festleiste != null) {
+            festleiste.leere();
+            festleiste = null;
+        }
     }
+    /**
+     * Das Stadtfest [09.12.2026, E17, J3]: {@code stadtfest:} lesen, Festbuch auf Stadtkasse
+     * und Zug; die Steuerschuld der Stadt sperrt das Buchen. Ohne Datenbank im Speicher.
+     */
+    private void richteFestEin() {
+        Festliste.Ergebnis fest = Festliste.ausKonfiguration(getConfig());
+        fest.klagen().forEach(getLogger()::severe);
+        fest.bericht().forEach(getLogger()::info);
+        festwerte = fest.werte();
+        if (stadtkasse == null || zug == null) {
+            getLogger().warning("Stadtfest: ohne Stadtkasse oder Zug - kein Festbuch.");
+            return;
+        }
+        de.freimarken.kern.Festablage ablage;
+        if (datenbank != null) {
+            ablage = new de.freimarken.daten.MariaFeste(datenbank);
+        } else {
+            ablage = new de.freimarken.kern.SpeicherFeste();
+            getLogger().warning("Stadtfest: Feste liegen nur im Speicher - nach einem Neustart"
+                    + " sind gebuchte Feste vergessen (das Geld bleibt abgebucht).");
+        }
+        festbuch = new de.freimarken.kern.Festbuch(ablage, () -> festwerte, stadtkasse, zug);
+        festbuch.gibSteuersperre(steuerweiche);
+    }
+
+    /**
+     * Der Takt des Stadtfests [09.12.2026, E18]: Festbuch.takt alle fuenf Sekunden im
+     * Hauptfaden (die Ablage ist die Datenbank), je Wechsel genau EINE Ansage an alle. Ein
+     * EIGENER runTaskTimer, nie der Bankfach-Mitlaeufer.
+     */
+    private void richteFestTaktEin() {
+        if (festbuch == null || sprache == null) {
+            return;
+        }
+        Festansage ansage = new Festansage(sprache);
+        de.freimarken.kern.Festbuch buch = festbuch;
+        // DIE ANKUENDIGUNG [10.12.2026, E23]: ein Fest mit Mindestvorlauf hoeren alle bei der
+        // Buchung - EINMAL, ueber dieselbe Sendestelle; nie im Takt, also nie nach Neustart.
+        // [E24] Ein Fehler darin kippt die Buchung nicht, hinterlaesst aber eine Zeile mit Typ.
+        // [E25, Pruefer 23] DIE DROSSEL: je Stadt hoechstens eine Ansage in
+        // stadtfest.ansage-abstand-stunden (heutiger Wert); gedrosselt bleibt das Fest gebucht,
+        // still, mit EINER Protokollzeile. Im Speicher - ein Neuladen laesst sie stehen.
+        Festdrossel drossel = new Festdrossel(uhr::instant);
+        festdrossel = drossel;
+        buch.gibNachBuchung(fest -> {
+            try {
+                List<net.kyori.adventure.text.Component> zeilen = ansage.buchung(fest,
+                        buch.werte(), this::festUhrzeit);
+                if (!zeilen.isEmpty() && drossel.buchung(fest,
+                        buch.werte().ansageAbstandStunden(), getLogger()::info)) {
+                    Festansage.sende(getServer().getOnlinePlayers(), zeilen);
+                }
+            } catch (RuntimeException fehler) {
+                getLogger().warning("Die Ankuendigung des Stadtfests " + fest.id()
+                        + " fiel aus (" + fehler.getClass().getSimpleName() + ": "
+                        + fehler.getMessage() + ").");
+            }
+        });
+        // DIE ABSAGE AN ALLE [10.12.2026, E24]: die gelungene Absage hoeren alle - [E25] nur,
+        // wenn DIESES Fest angesagt wurde (die Drossel merkt es); danach ist es vergessen.
+        buch.gibNachAbsage(fest -> {
+            try {
+                if (drossel.absage(fest)) {
+                    Festansage.sende(getServer().getOnlinePlayers(), ansage.absage(fest,
+                            this::festUhrzeit));
+                }
+            } catch (RuntimeException fehler) {
+                getLogger().warning("Die Absage-Ansage des Stadtfests " + fest.id()
+                        + " fiel aus (" + fehler.getClass().getSimpleName() + ": "
+                        + fehler.getMessage() + ").");
+            }
+        });
+        // [E26, Nutzer] DAS STADTENDE SAGT AB: Aufgeben, Raeumung und Verfall sagen im Zug ab
+        // (gibStadtende in richteBahnEEin) - dort nur merken, gesendet wird einen Tick spaeter,
+        // wenn das Fest frisch gelesen wirklich abgesagt ist; dieselbe Drossel, dieselbe Ansage.
+        Festende festende = new Festende(drossel,
+                aufgabe -> getServer().getScheduler().runTask(this, aufgabe), buch::lies,
+                fest -> Festansage.sende(getServer().getOnlinePlayers(), ansage.absage(fest,
+                        this::festUhrzeit)), getLogger()::warning);
+        buch.gibBeimStadtende(festende::merke);
+        // DAS STADTFEST IM KALENDER [10.12.2026, E24]: EIN Abgleich je Takt - offen und neu
+        // schreiben, nicht mehr offen aus dem Kalender nehmen; deckt Buchung, ungewisse
+        // Buchung, Absage, Stadtende und Neustart.
+        Festkalender kalender = terminablage == null ? null : new Festkalender(terminablage,
+                sprache, this::festUhrzeit, getLogger()::warning);
+        Festleiste leiste = new Festleiste(sprache);
+        festleiste = leiste;
+        festTaktLauf = getServer().getScheduler().runTaskTimer(this, () -> {
+            try {
+                for (de.freimarken.kern.Festbuch.Wechsel w : buch.takt(uhr.instant())) {
+                    Festansage.sende(getServer().getOnlinePlayers(), ansage.zeilen(w));
+                }
+                // [E21] Die Leiste NACH dem Wechsel: Ein eben beendetes Fest ist schon weg.
+                java.time.Instant jetzt = uhr.instant();
+                leiste.takt(getServer().getOnlinePlayers(),
+                        wer -> festStadtAm(wer.getLocation()), buch.laufende(jetzt), jetzt);
+            } catch (RuntimeException fehler) {
+                // Nicht lesbar: lieber keine Leiste als eine falsche Restzeit.
+                leiste.leere();
+                getLogger().warning("Stadtfest-Takt gestoert (" + fehler.getClass()
+                        .getSimpleName() + ": " + fehler.getMessage() + ") - naechster Takt"
+                        + " versucht es erneut.");
+            }
+            // [E25] DIE ERINNERUNG erinnerung-stunden vor Beginn, mit EIGENEM Fang; der
+            // Einmal-Riegel ist die Zeit (Festdrossel.erinnerungen), dieselbe Sendestelle.
+            try {
+                for (de.freimarken.kern.Festablage.Fest f : drossel.erinnerungen(buch.offene(),
+                        buch.werte(), getLogger()::info)) {
+                    Festansage.sende(getServer().getOnlinePlayers(), ansage.erinnerung(f,
+                            this::festUhrzeit));
+                }
+            } catch (RuntimeException fehler) {
+                getLogger().warning("Stadtfest-Erinnerung gestoert (" + fehler.getClass()
+                        .getSimpleName() + ": " + fehler.getMessage() + ") - naechster Takt"
+                        + " versucht es erneut.");
+            }
+            // [E24] Eigener Fang: Eine Kalenderstoerung leert die Festleiste nicht.
+            if (kalender != null) {
+                try {
+                    kalender.abgleich(buch.offene(), uhr.instant());
+                } catch (RuntimeException fehler) {
+                    getLogger().warning("Stadtfest-Kalender gestoert (" + fehler.getClass()
+                            .getSimpleName() + ": " + fehler.getMessage() + ") - naechster"
+                            + " Takt versucht es erneut.");
+                }
+            }
+        }, 100L, 100L);
+    }
+
+    /** Ein Zeitpunkt als Uhrzeit in der Zone der Wirtschaft - fuer das Stadtmenue [E18]. */
+    private String festUhrzeit(java.time.Instant zeitpunkt) {
+        return Stadtmenue.festZeit(zeitpunkt, wirtschaft.werte().zeit().zone());
+    }
+
+    /**
+     * Die Freistadt an einem Ort [E21] - fuer Freifahrt und Festleiste dieselbe Frage; leer in
+     * einer anderen Welt, ausserhalb jeder Stadt oder ohne Freistadtbuch.
+     */
+    private java.util.Optional<de.freimarken.kern.Parzelle> festStadtAm(
+            org.bukkit.Location ort) {
+        Freistadtbuch buch = freistadtbuch;
+        if (buch == null || ort == null || ort.getWorld() == null) {
+            return java.util.Optional.empty();
+        }
+        String welt = weltschluessel(freistadtwelt);
+        if (!welt.equals(ort.getWorld().getKey().asString())) {
+            return java.util.Optional.empty();
+        }
+        return buch.stadtAn(welt, ort.getBlockX(), ort.getBlockZ());
+    }
+
     // BAHN-E-METHODEN: neue Methoden direkt UEBER dieser Zeile
 }

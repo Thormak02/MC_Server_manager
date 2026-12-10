@@ -158,4 +158,35 @@ public abstract class GedenkVertrag {
         assertEquals(List.of(fremd), a.ungeleseneVon(bert).stream()
                 .map(Gedenkablage.Eintrag::id).toList());
     }
+
+    @Test
+    @DisplayName("31na-86 - merkeNeu [D20, D22]: nur ein stehender, still gelesener (nie"
+            + " gemeldeter) Antrag wird wieder ungelesen; beantragt, abgelehnt, unbekannt und"
+            + " schon ungelesen bleiben")
+    void merkeNeu() {
+        Gedenkablage a = ablage();
+        UUID anna = UUID.randomUUID();
+        long offen = a.beantrage(Gedenkwerte.TAFEL, anna, "Offen", 10L, T0);
+        long steht = a.beantrage(Gedenkwerte.TAFEL, anna, "Steht", 10L, T0);
+        long weg = a.beantrage(Gedenkwerte.TAFEL, anna, "Weg", 10L, T0);
+        assertTrue(a.setzePlatz(steht, "t1", null, T0));
+        assertTrue(a.entscheide(weg, Gedenkablage.BEANTRAGT, Gedenkablage.ABGELEHNT, null, T0));
+        assertFalse(a.merkeNeu(steht), "schon ungelesen: nichts zu merken");
+        // [D22] Still gelesen (Freigabe ohne Bau) - nur dann merkt merkeNeu neu.
+        assertTrue(a.vermerkeStill(steht, Gedenkablage.STEHT));
+        assertTrue(a.vermerkeGelesen(weg, Gedenkablage.ABGELEHNT));
+        assertFalse(a.merkeNeu(offen));
+        assertFalse(a.merkeNeu(weg));
+        assertFalse(a.merkeNeu(steht + 1000L));
+        assertEquals(List.of(), a.ungeleseneVon(anna));
+        assertTrue(a.merkeNeu(steht));
+        Gedenkablage.Eintrag e = a.lies(steht).orElseThrow();
+        assertTrue(e.stifterUngelesen());
+        assertEquals(Gedenkablage.STEHT, e.zustand());
+        assertEquals("t1", e.platz());
+        assertEquals(List.of(steht), a.ungeleseneVon(anna).stream()
+                .map(Gedenkablage.Eintrag::id).toList());
+        assertFalse(a.lies(weg).orElseThrow().stifterUngelesen());
+        assertFalse(a.lies(offen).orElseThrow().stifterUngelesen());
+    }
 }

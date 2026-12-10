@@ -28,6 +28,8 @@ final class Wappenliste {
     static final String PFAD_BANNER = PFAD + ".banner-stueck";
     static final String PFAD_STADT_EINTRAGEN = PFAD + ".stadt.eintragen";
     static final String PFAD_STADT_AENDERN = PFAD + ".stadt.aendern";
+    /** Das Wappen auf einen Schild beim Ruestungsschmied [A18]. */
+    static final String PFAD_SCHILD = PFAD + ".schildwappen";
 
     record Ergebnis(Wappenwerte werte, List<String> klagen, List<String> bericht) {
     }
@@ -61,8 +63,10 @@ final class Wappenliste {
                     (int) v.stadtEintragen(), 0, bis, klagen, bericht);
             int stadtAendern = Jagdliste.ganz(wurzel, PFAD_STADT_AENDERN,
                     (int) v.stadtAendern(), 0, bis, klagen, bericht);
+            int schild = Jagdliste.ganz(wurzel, PFAD_SCHILD, (int) v.schildwappen(), 0, bis,
+                    klagen, bericht);
             werte = new Wappenwerte(an, eintragen, aendern, gewoehnlich, hoechstens, prunk,
-                    banner, stadtEintragen, stadtAendern);
+                    banner, stadtEintragen, stadtAendern, schild);
         }
         bericht.add(rechenprobe(werte));
         return new Ergebnis(werte, List.copyOf(klagen), List.copyOf(bericht));
@@ -89,6 +93,7 @@ final class Wappenliste {
         nenne(zeilen, PFAD_BANNER, alt.bannerStueck(), neu.bannerStueck());
         nenne(zeilen, PFAD_STADT_EINTRAGEN, alt.stadtEintragen(), neu.stadtEintragen());
         nenne(zeilen, PFAD_STADT_AENDERN, alt.stadtAendern(), neu.stadtAendern());
+        nenne(zeilen, PFAD_SCHILD, alt.schildwappen(), neu.schildwappen());
         return List.copyOf(zeilen);
     }
 

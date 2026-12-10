@@ -5,6 +5,7 @@ import de.freimarken.kern.Blockecke;
 import de.freimarken.kern.Buchung;
 import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Ausbauwerte;
+import de.freimarken.kern.Festbuch;
 import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Grundstueck;
 import de.freimarken.kern.Grundstuecksbuch;
@@ -59,17 +60,53 @@ final class Freistadttext {
      * die Erstattung fuer hoeher als sie ist.
      */
     static List<Component> aufgabeFrageZeilen(Sprache sprache, Parzelle stadt,
-            long erstattung, long kasse) {
-        return sprache.bau(FreistadtSatz.AUFGABE_FRAGE, 1L, frageWerte(sprache, stadt,
-                erstattung, kasse, "/freistadt aufgeben bestaetigen"));
+            long erstattung, long kasse, List<Festbuch.Endfest> feste, ZoneId zone) {
+        return mitFest(sprache, sprache.bau(FreistadtSatz.AUFGABE_FRAGE, 1L, frageWerte(
+                sprache, stadt, erstattung, kasse, summe(feste),
+                "/freistadt aufgeben bestaetigen")), feste, zone);
     }
 
     /** Dieselbe Rueckfrage fuer das Team - mit dem Namen der Stadt im Befehl. */
     static List<Component> raeumungFrageZeilen(Sprache sprache, Parzelle stadt,
-            long erstattung, long kasse) {
-        return sprache.bau(FreistadtSatz.RAEUMUNG_FRAGE, 1L, frageWerte(sprache, stadt,
-                erstattung, kasse,
-                "/freistadt raeumen " + stadt.name() + " bestaetigen"));
+            long erstattung, long kasse, List<Festbuch.Endfest> feste, ZoneId zone) {
+        return mitFest(sprache, sprache.bau(FreistadtSatz.RAEUMUNG_FRAGE, 1L, frageWerte(
+                sprache, stadt, erstattung, kasse, summe(feste),
+                "/freistadt raeumen " + stadt.name() + " bestaetigen")), feste, zone);
+    }
+
+    /** Was die Absage der Feste zusammen in die Stadtkasse bucht [E22]. */
+    private static long summe(List<Festbuch.Endfest> feste) {
+        long summe = 0L;
+        for (Festbuch.Endfest f : feste) {
+            summe += f.erstattung();
+        }
+        return summe;
+    }
+
+    /**
+     * Die Festerstattung in der Rueckfrage [09.12.2026, E20, Pruefer 19]: Das Stadtende sagt
+     * die geplanten Feste ab und bucht ihre Erstattung in die Stadtkasse, ehe sie ausgezahlt
+     * wird - die Kasse oben zaehlt es mit, und je Fest nennt eine Zeile die Absage.
+     *
+     * <p>[E22] Mit Paket und Beginn (Uhrzeit wie die Ja-Seite der Buchung) - und auch ohne
+     * Erstattung (absage-erstattung-prozent 0): Dann sagt ein EIGENER Satz, dass das Fest
+     * wegfaellt; "0 Mark gehen zurueck" waere eine Zusage ohne Inhalt.
+     */
+    private static List<Component> mitFest(Sprache sprache, List<Component> frage,
+            List<Festbuch.Endfest> feste, ZoneId zone) {
+        if (feste.isEmpty()) {
+            return frage;
+        }
+        List<Component> zeilen = new java.util.ArrayList<>(frage);
+        for (Festbuch.Endfest f : feste) {
+            Einsatz werte = Einsatz.von("paket", f.paket())
+                    .mit("beginn", Stadtmenue.festZeit(f.beginn(), zone));
+            zeilen.addAll(f.erstattung() > 0L
+                    ? sprache.bau(FreistadtSatz.ENDE_FEST, 1L,
+                            werte.mit("erstattung", sprache.betrag(f.erstattung())))
+                    : sprache.bau(FreistadtSatz.FEST_OHNE_ERSTATTUNG, 1L, werte));
+        }
+        return List.copyOf(zeilen);
     }
 
     /**
@@ -80,11 +117,13 @@ final class Freistadttext {
      * Zahl, die der Besitzer nicht sieht.
      */
     private static Einsatz frageWerte(Sprache sprache, Parzelle stadt, long erstattung,
-            long kasse, String danach) {
+            long kasse, long fest, String danach) {
+        // [E20, Pruefer 19] Die Festerstattung landet vor der Auszahlung in der Kasse.
+        long ausDerKasse = kasse + fest;
         return Einsatz.von("stadt", stadt.name())
                 .mit("erstattung", sprache.betrag(erstattung))
-                .mit("kasse", sprache.betrag(kasse))
-                .mit("zusammen", sprache.betrag(erstattung + kasse))
+                .mit("kasse", sprache.betrag(ausDerKasse))
+                .mit("zusammen", sprache.betrag(erstattung + ausDerKasse))
                 .mit("danach", danach);
     }
 
@@ -846,6 +885,8 @@ final class Freistadttext {
             case SCHON_SO -> sprache.bau(FreistadtSatz.REGELN_SCHON_SO, 1L,
                     Einsatz.keine());
             case WAR_SCHON_LEER -> sprache.bau(FreistadtSatz.REGELN_WAR_LEER, 1L,
+                    Einsatz.keine());
+            case UNBRAUCHBAR -> sprache.bau(FreistadtSatz.REGELN_UNBRAUCHBAR, 1L,
                     Einsatz.keine());
             // BEIDE Zahlen im Satz: Ein Spieler soll wissen, wie viel er kuerzen muss -
             // dieselbe Entscheidung wie bei jeder Grenze dieses Projekts.

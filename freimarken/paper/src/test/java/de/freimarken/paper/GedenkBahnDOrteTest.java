@@ -66,7 +66,7 @@ class GedenkBahnDOrteTest {
     /** Was eine Seite als "frei" zeigt - der Knopf "Stiften" des Spendenverwalters. */
     private String freiAufDerSeite() {
         Gedenkseiten seiten = new Gedenkseiten(buch, Sprachprobe.spracheAusDemJar(), null,
-                null, null, () -> true, () -> { }, wer -> "Anna", () -> T0, null);
+                null, null, () -> true, () -> true, wer -> "Anna", () -> T0, null);
         return seiten.knoepfe(false).get(0).einsatz().werte().get("frei");
     }
 

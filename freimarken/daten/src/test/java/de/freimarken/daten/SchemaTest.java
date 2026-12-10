@@ -154,6 +154,12 @@ class SchemaTest {
         -1350984475, // Schritt 97 - rennen_wochenzeit.pferd_stufe
         -310641817, // Schritt 98 - mitglied_einstellung
         1811387371, // Schritt 99 - Tabelle gedenken [09.12.2026, D11, S6] (in Bahn D Position 98)
+        -1310297698, // Schritt 100 - freistadt_ausbau.ratsherr_* [09.12.2026, E15]
+        -986074336, // Schritt 101 - gedenken.grund [09.12.2026, D16]
+        104486925, // Schritt 102 - Tabelle stadtfeste [09.12.2026, E17, S7]
+        -393348486, // Schritt 103 - gedenken.stifter_gemeldet [09.12.2026, D22]
+        -1933426049, // Schritt 104 - gedenken.nie_gebaut [10.12.2026, D27]
+        570455821, // Schritt 105 - Tabelle kosmetik_vorrat [10.12.2026, A28]
         // BAHN-A-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         // BAHN-B-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         // BAHN-C-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile

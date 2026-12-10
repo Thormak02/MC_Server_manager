@@ -120,10 +120,20 @@ final class Schmiedmenue {
      *
      * @param verweis {@code null} = dieser Schmied ist zustaendig; leer = niemand; sonst der
      *                Name des zustaendigen Schmieds
+     * @param wappen  der Knopf Schildwappen [A18] - nur beim Ruestungsschmied, sonst null
      */
     record Lage(String gruppe, String name, Schmiedebuch.Stueck stueck, String verweis,
                 Schmiedebuch.Ergebnis reparatur, Schmiedebuch.Ergebnis zaehler,
-                boolean gravierbar, boolean graviert, boolean verziert, String arten) {
+                boolean gravierbar, boolean graviert, boolean verziert, String arten,
+                Menuetafel.Eintrag wappen) {
+
+        /** Die Form ohne Schildwappen-Knopf. */
+        Lage(String gruppe, String name, Schmiedebuch.Stueck stueck, String verweis,
+             Schmiedebuch.Ergebnis reparatur, Schmiedebuch.Ergebnis zaehler,
+             boolean gravierbar, boolean graviert, boolean verziert, String arten) {
+            this(gruppe, name, stueck, verweis, reparatur, zaehler, gravierbar, graviert,
+                    verziert, arten, null);
+        }
     }
 
     private Schmiedmenue() {
@@ -167,6 +177,10 @@ final class Schmiedmenue {
             e.add(new Menuetafel.Eintrag(FACH_EXTRA, SchmiedSatz.MENUE_WERKZEUGE_NAME,
                     SchmiedSatz.MENUE_WERKZEUGE_ERKLAERUNG, "spyglass",
                     new Menuetafel.Ziel.Seite(WERKZEUGE), Einsatz.keine()));
+        }
+        if (lage.wappen() != null) {
+            // Das Schildwappen [A18]: auch mit leerer Hand - dann grau mit Grund.
+            e.add(lage.wappen());
         }
         if (!hatStueck(lage)) {
             e.add(new Menuetafel.Eintrag(FACH_STUECK, SchmiedSatz.MENUE_LEER_NAME,

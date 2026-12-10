@@ -113,6 +113,19 @@ public final class MariaAuftraege implements Auftragsablage {
     }
 
     @Override
+    public boolean entferne(long id, int bisherGeliefert, UUID nehmer, UUID team,
+                            String grund) {
+        // Riegel [A21, A22]: offen mit dem gelesenen Stand ODER ein angenommener Dienst
+        // dieses Nehmers - ein gleichzeitiges Fertigmelden verliert. nehmer = NULL trifft nie.
+        return abfrage.schreibe("UPDATE auftraege SET zustand = ?, rest = 0,"
+                + " entschieden_von = ?, vermerk = LEFT(?, 256)"
+                + " WHERE id = ? AND ((zustand = 'offen' AND geliefert = ?)"
+                + " OR (zustand = 'angenommen' AND art = ? AND nehmer = ?))",
+                Auftrag.Zustand.ZURUECK.schluessel(), team, grund, id, bisherGeliefert,
+                Auftrag.DIENST, nehmer) == 1;
+    }
+
+    @Override
     public boolean merkeUngelesen(long id, UUID geber) {
         // Kein "== 1": stand die Marke schon, meldet MariaDB 0 geaenderte Zeilen - darum
         // zaehlt der Vergleich mit TRUE mit, und jede getroffene Zeile ist ein Treffer.
@@ -133,15 +146,28 @@ public final class MariaAuftraege implements Auftragsablage {
     }
 
     @Override
-    public boolean gelesen(long id, UUID geber) {
+    public boolean gelesen(long id, UUID geber, Auftrag.Zustand zustand) {
+        // Wie nehmerGelesen [A16]: nur im GELESENEN Zustand.
         return abfrage.schreibe("UPDATE auftraege SET geber_ungelesen = FALSE"
-                + " WHERE id = ? AND geber = ? AND geber_ungelesen = TRUE", id, geber) == 1;
+                + " WHERE id = ? AND geber = ? AND zustand = ? AND geber_ungelesen = TRUE",
+                id, geber, zustand.schluessel()) == 1;
     }
 
     @Override
     public List<Auftrag> mitZustand(Auftrag.Zustand zustand) {
         return abfrage.lies(MariaAuftraege::lies, "SELECT " + SPALTEN + " FROM auftraege"
                 + " WHERE zustand = ? ORDER BY eingestellt, id", zustand.schluessel());
+    }
+
+    @Override
+    public List<Auftrag> laufendeVon(UUID wer) {
+        if (wer == null) {
+            return List.of();
+        }
+        return abfrage.lies(MariaAuftraege::lies, "SELECT " + SPALTEN + " FROM auftraege"
+                + " WHERE art = 'dienst' AND zustand IN (?, ?, ?) AND (geber = ? OR nehmer = ?)"
+                + " ORDER BY id", LAUFEND.get(0).schluessel(), LAUFEND.get(1).schluessel(),
+                LAUFEND.get(2).schluessel(), wer, wer);
     }
 
     // Die Dienst-Wechsel [A12]: je id UND bisheriger Zustand UND Spieler in der Bedingung.
@@ -151,6 +177,18 @@ public final class MariaAuftraege implements Auftragsablage {
         return abfrage.schreibe("UPDATE auftraege SET zustand = 'angenommen', nehmer = ?"
                 + " WHERE id = ? AND art = 'dienst' AND zustand = 'offen' AND nehmer IS NULL"
                 + " AND geber <> ?", nehmer, id, nehmer) == 1;
+    }
+
+    /** Mit Fertig-Frist [A26]: LEAST laesst eine kuerzere Frist stehen; null = nur annehmen. */
+    @Override
+    public boolean nimmAn(long id, UUID nehmer, Instant spaetestens) {
+        if (spaetestens == null) {
+            return nimmAn(id, nehmer);
+        }
+        return abfrage.schreibe("UPDATE auftraege SET zustand = 'angenommen', nehmer = ?,"
+                + " frist = LEAST(frist, ?)"
+                + " WHERE id = ? AND art = 'dienst' AND zustand = 'offen' AND nehmer IS NULL"
+                + " AND geber <> ?", nehmer, spaetestens, id, nehmer) == 1;
     }
 
     @Override
@@ -186,7 +224,7 @@ public final class MariaAuftraege implements Auftragsablage {
 
     @Override
     public boolean streite(long id, UUID geber, String grund) {
-        return abfrage.schreibe("UPDATE auftraege SET zustand = 'streit', vermerk = ?"
+        return abfrage.schreibe("UPDATE auftraege SET zustand = 'streit', vermerk = LEFT(?, 256)"
                 + " WHERE id = ? AND zustand = 'fertig' AND geber = ?", grund, id, geber) == 1;
     }
 
@@ -202,5 +240,21 @@ public final class MariaAuftraege implements Auftragsablage {
         return abfrage.lies(z -> z.getString("vermerk"),
                 "SELECT vermerk FROM auftraege WHERE id = ?", id).stream().findFirst()
                 .orElse("");
+    }
+
+    // Der Nehmer-Leser [A15]: gelesen wird nur im GELESENEN Zustand (Muster
+    // MariaGedenken.GELESEN) - eine neuere Entscheidung nach dem Lesen bleibt ungelesen.
+
+    @Override
+    public List<Auftrag> ungeleseneFuerNehmer(UUID nehmer) {
+        return abfrage.lies(MariaAuftraege::lies, "SELECT " + SPALTEN + " FROM auftraege"
+                + " WHERE nehmer = ? AND nehmer_ungelesen = TRUE ORDER BY id", nehmer);
+    }
+
+    @Override
+    public boolean nehmerGelesen(long id, UUID nehmer, Auftrag.Zustand zustand) {
+        return abfrage.schreibe("UPDATE auftraege SET nehmer_ungelesen = FALSE"
+                + " WHERE id = ? AND nehmer = ? AND zustand = ? AND nehmer_ungelesen = TRUE",
+                id, nehmer, zustand.schluessel()) == 1;
     }
 }

@@ -346,6 +346,27 @@ final class BundBefehle {
         return this;
     }
 
+    /** {@code /freimarken vorgaben} (zeigen) [F28] - bis zum Einhaengen "nicht bereit". */
+    private volatile Betreiberzweig vorgabenZeigen = Vorgabeabgleich.NICHT_BEREIT;
+    /** {@code /freimarken vorgaben ok} [F28] - bis zum Einhaengen "nicht bereit". */
+    private volatile Betreiberzweig vorgabenOk = Vorgabeabgleich.NICHT_BEREIT;
+
+    /**
+     * Haengt die Zweige von {@code /freimarken vorgaben} ein [10.12.2026, F28] - dieselbe
+     * Bauart wie {@link #mitgliedEinhaengen}; {@code null} laesst den Zweig "nicht bereit".
+     *
+     * @return dieselben Befehle, fuer den Aufruf am Ende des Baus
+     */
+    BundBefehle vorgabenEinhaengen(Betreiberzweig zeigen, Betreiberzweig ok) {
+        if (zeigen != null) {
+            this.vorgabenZeigen = zeigen;
+        }
+        if (ok != null) {
+            this.vorgabenOk = ok;
+        }
+        return this;
+    }
+
     /**
      * Haengt den Team-Zweig der Spezialwerkzeuge ein [08.12.2026, F5]; {@code null} laesst
      * ihn bei der Benutzung.
@@ -397,6 +418,14 @@ final class BundBefehle {
                 .then(Commands.literal("neuladen")
                         .requires(darfVerwalten())
                         .executes(z -> rufe(z, neuladen)))
+                // VORGABEN BESTAETIGEN [10.12.2026, F28]: "Vorgabe geaendert" kommt bei
+                // jedem Start wieder, bis ok die Ablage fortschreibt. Recht wie neuladen.
+                // Die nackte Form ZEIGT nur - bestaetigt wird nie ohne das ok.
+                .then(Commands.literal("vorgaben")
+                        .requires(darfVerwalten())
+                        .executes(z -> rufe(z, vorgabenZeigen))
+                        .then(Commands.literal("ok")
+                                .executes(z -> rufe(z, vorgabenOk))))
                 // Die Messstelle aus Teil G: Sie ZEIGT und greift nicht ein, also ist der
                 // Zweig eine Auskunft wie "welt". Beim Verwalter und nicht bei allen: Er
                 // nennt, was jeder anwesende Spieler gerade tut, und das ist nichts, was

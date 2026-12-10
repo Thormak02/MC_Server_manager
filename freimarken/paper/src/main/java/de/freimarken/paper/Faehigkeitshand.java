@@ -453,7 +453,7 @@ final class Faehigkeitshand implements Faehigkeiten.Hand, Listener {
         for (double t = 1.0; t <= laenge; t += 1.0) {
             Particle.HAPPY_VILLAGER.builder()
                     .location(von.clone().add(schritt.clone().multiply(t)))
-                    .count(1).offset(0, 0, 0).extra(0).force(true).receivers(wer).spawn();
+                    .count(1).offset(0, 0, 0).speed(0).force(true).receivers(wer).spawn();
         }
     }
 

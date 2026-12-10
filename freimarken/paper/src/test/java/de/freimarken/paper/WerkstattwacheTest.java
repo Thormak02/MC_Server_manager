@@ -502,18 +502,18 @@ class WerkstattwacheTest {
     void mendingWirkung() {
         Werkstattwache wache = wache(true);
         var erste = new PlayerItemMendEvent(anna.spieler(), werkzeug(100, true),
-                EquipmentSlot.HAND, null, 2);
+                EquipmentSlot.HAND, null, 2, 1);
         wache.beimAusbessern(erste);
         assertTrue(erste.isCancelled());
         var zweite = new PlayerItemMendEvent(anna.spieler(), werkzeug(98, true),
-                EquipmentSlot.HAND, null, 2);
+                EquipmentSlot.HAND, null, 2, 1);
         wache.beimAusbessern(zweite);
         assertTrue(zweite.isCancelled());
         assertEquals(List.of("&#e3c57eMending wirkt hier nicht - der Schmied in Altfurt"
                 + " repariert"), anna.handbalkenBild());
 
         var aus = new PlayerItemMendEvent(anna.spieler(), werkzeug(100, true),
-                EquipmentSlot.HAND, null, 2);
+                EquipmentSlot.HAND, null, 2, 1);
         wache(false).beimAusbessern(aus);
         assertFalse(aus.isCancelled());
     }

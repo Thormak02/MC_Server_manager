@@ -71,6 +71,17 @@ final class Pferdekosmetik {
     }
 
     /**
+     * Ob das eigene Pferd laut Stall Lederruestung traegt [09.12.2026, C16] - DIESELBE Frage
+     * wie am Pferd ({@link #deckeWirkt}), nur aus dem Stand. Kein Pferd, keine oder eine
+     * andere Ruestung: nein.
+     */
+    static boolean traegtLeder(Optional<de.freimarken.kern.Pferdestand> stand) {
+        return stand != null && stand.map(de.freimarken.kern.Pferdestand::ruestung)
+                .map(name -> Material.getMaterial(name.toUpperCase(java.util.Locale.ROOT)))
+                .filter(Pferdekosmetik::deckeWirkt).isPresent();
+    }
+
+    /**
      * DIE EINE Stelle [C14]: Decke und Namensfarbe auf ein Pferd. Abgelegt heisst: zurueck
      * zur Grundfarbe - so zeichnet derselbe Aufruf Anlegen und Ablegen.
      */

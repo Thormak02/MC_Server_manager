@@ -205,7 +205,7 @@ class MitgliedsrechteBahnCTest {
         // Vor der Schleife: leerer Speicher, wie nach jedem Plugin-Neustart.
         assertEquals(Set.of(), stand.knoten(anna.spieler().getUniqueId()));
         wache.anwesendeNeu(List.of(anna.spieler(), bert.spieler()));
-        assertEquals(List.of("Spieler11:stifter[namensfarbe-gold, laufspur-glut]",
+        assertEquals(List.of("Spieler11:stifter[namensfarbe-gold, laufspur-glut, haustier-ferkel]",
                 "Spieler12:foerderer[namensfarbe-gruen, laufspur-glut]"), gezeichnet);
         assertTrue(griff.von(anna).contains(STIFTER), griff.von(anna).toString());
         assertTrue(griff.von(bert).contains(FOERDERER), griff.von(bert).toString());

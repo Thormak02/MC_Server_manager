@@ -1687,7 +1687,8 @@ def test_die_kasse_einer_aufgeloesten_stadt_bleibt_eine_stadtkasse(plugindb, tmp
 
 STADTGRUENDE_AUSGESCHRIEBEN = ("stadtkasse_gebuehr", "stadtkasse_ladengebuehr",
                                "stadtkasse_zurueck", "stadtkasse_abgehoben", "stadtrecht",
-                               "stadtkasse_grundsteuer", "freistadt_ausbau")
+                               "stadtkasse_grundsteuer", "freistadt_ausbau",
+                               "stadtkasse_fest", "stadtkasse_fest_zurueck")
 
 
 @pytest.mark.parametrize("grund", STADTGRUENDE_AUSGESCHRIEBEN)

@@ -59,16 +59,17 @@ class BahnF11Test {
             Map.entry("stall.theke", NUR_WELT),
             Map.entry("stall.tafel", NUR_WELT),
             Map.entry("stall.boxen", NUR_WELT),
-            Map.entry("stall.auslauf", NUR_WELT),
-            Map.entry("auftraege.welt", NUR_WELT),
-            Map.entry("auftraege.brett", NUR_WELT),
-            Map.entry("auftraege.tafel", NUR_WELT),
-            Map.entry("mitgliedschaft.stiftertafel", "Auftrag an A (Stiftertafel, A8-Plan)"),
+            Map.entry("stall.auslauf", NUR_WELT));
+            // F16: auftraege.welt und auftraege.brett liest meldeStreit ueber getConfig() -
+            // seit der Quelltext-Ernte (INSTANZLESER) zaehlt das als Leser, beide heraus.
             // Merge 11: D11 liest gedenken.tafeln (Gedenkliste, nur beim Start) - die Zeile ist
             // heraus. D12: gedenken.welt liest Gedenkliste.tafelorte (die Tafel am Ort) - heraus.
             // Merge 14: D14 liest gedenken.sockel (Gedenkliste.PFAD_SOCKEL, beim Start) - heraus.
-            Map.entry("gedenken.vorlagen", "Leser kommt mit D15 (Statuenbau); die Bauseite traegt"
-                    + " die Vorlagen schon seit Merge 14"));
+            // D15: gedenken.vorlagen liest Gedenkliste.vorlagen (beim Start) - heraus.
+            // Merge 24: A23 liest mitgliedschaft.stiftertafel (Jagdliste.aushang mit
+            // Stiftertafel.PFAD_ORT, seit F25 vom Helfer-Fang gesehen) - heraus.
+            // Merge 27: A27 liest auftraege.tafel (Jagdliste.aushang mit
+            // Auftragstafel.PFAD_ORT, vom Helfer-Fang gesehen) - heraus.
 
     /** Weniger Schluessel heisst: die Bauseite ist nicht die erwartete Datei. */
     private static final int MINDEST_SCHLUESSEL = 40;
@@ -201,7 +202,7 @@ class BahnF11Test {
     }
 
     private record Messung(Set<String> schluessel, Set<String> gelesen, int leser,
-                           Map<String, String> fehler) {
+                           Map<String, String> fehler, Set<String> nurErnte) {
     }
 
     private static Messung miss(YamlConfiguration bau) throws Exception {
@@ -248,16 +249,180 @@ class BahnF11Test {
                 }
             }
         }
+        // F16: dazu die Instanzleser im Plugin (getConfig().getX("pfad") - der Lauf oben
+        // erreicht sie nicht). Dieselbe Regel: ein Abschnitt zaehlt nicht fuer seine Kinder.
+        Set<String> ernte = instanzleser().keySet();
         Set<String> gelesen = new TreeSet<>();
+        Set<String> nurErnte = new TreeSet<>();
         for (String s : schluessel) {
-            for (String p : wurzel.gelesen) {
-                if (p.equals(s) || p.startsWith(s + ".")) {
-                    gelesen.add(s);
-                    break;
+            boolean lauf = trifft(wurzel.gelesen, s);
+            if (lauf || trifft(ernte, s)) {
+                gelesen.add(s);
+            }
+            if (!lauf && trifft(ernte, s)) {
+                nurErnte.add(s);
+            }
+        }
+        return new Messung(schluessel, gelesen, leser.size(), fehler, nurErnte);
+    }
+
+    /** Ob eine Abfrage den Schluessel selbst oder etwas darunter fragt. */
+    private static boolean trifft(Set<String> abgefragt, String schluessel) {
+        for (String p : abgefragt) {
+            if (p.equals(schluessel) || p.startsWith(schluessel + ".")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Ein Instanzleser [F16]: {@code getConfig().getX(} mit einem Pfad als Zeichenkette oder
+     * als Konstante {@code Klasse.KONSTANTE} - auch ueber einen Zeilenumbruch hinweg.
+     */
+    private static final Pattern INSTANZLESER = Pattern.compile(
+            "getConfig\\(\\)\\s*\\.\\s*get\\w+\\(\\s*(?:\"([^\"]*)\"|([A-Z]\\w*)\\.([A-Z][A-Z0-9_]*)\\b)");
+
+    /** JEDE Abfrage mit Argument; getDefaults() und andere ohne Argument zaehlen nicht. */
+    private static final Pattern INSTANZAUFRUF = Pattern.compile(
+            "getConfig\\(\\)\\s*\\.\\s*get\\w+\\(\\s*+(?!\\))");
+
+    /**
+     * Die Pfade aller Instanzleser im paper-Modul (Pfad nach Datei:Zeile), aus dem Quelltext
+     * ohne Kommentare. Eine Abfrage in anderer Gestalt (Variable, Verkettung) oder eine
+     * unaufloesbare Konstante wirft - sonst saehe die Tafel sie stumm nicht.
+     */
+    static Map<String, String> instanzleser() throws Exception {
+        Map<String, String> pfade = new TreeMap<>();
+        List<String> falsch = new ArrayList<>();
+        Set<String> helfer = lesehelfer();
+        try (Stream<Path> s = Files.list(Quellen.ordner())) {
+            for (Path p : s.sorted().toList()) {
+                String text = Quellen.text(p);
+                String datei = p.getFileName().toString();
+                // F25: dazu die Lese-Helfer, die getConfig() mit einem Pfad bekommen.
+                helferleser(datei, text, helfer, falsch).forEach(pfade::putIfAbsent);
+                int alle = 0;
+                Matcher a = INSTANZAUFRUF.matcher(text);
+                while (a.find()) {
+                    alle++;
+                }
+                int erkannt = 0;
+                Matcher m = INSTANZLESER.matcher(text);
+                while (m.find()) {
+                    erkannt++;
+                    String pfad = m.group(1) != null ? m.group(1)
+                            : konstante(m.group(2), m.group(3));
+                    String wo = datei + ":" + (text.substring(0, m.start()).split("\n", -1)
+                            .length);
+                    if (pfad == null || pfad.isBlank()) {
+                        falsch.add(wo + ": " + m.group() + " - Pfad nicht aufloesbar");
+                    } else {
+                        pfade.putIfAbsent(pfad, wo);
+                    }
+                }
+                if (erkannt != alle) {
+                    falsch.add(datei + ": " + (alle - erkannt) + " getConfig()-Abfrage(n) in"
+                            + " anderer Gestalt - Zeichenkette oder Klasse.KONSTANTE noetig");
                 }
             }
         }
-        return new Messung(schluessel, gelesen, leser.size(), fehler);
+        if (!falsch.isEmpty()) {
+            throw new AssertionError("Instanzleser: " + falsch);
+        }
+        return pfade;
+    }
+
+    /**
+     * Der Kopf eines Lese-Helfers [F25]: eine nicht-private statische Methode, deren erste
+     * Parameter {@code ConfigurationSection} und {@code String pfad} sind (Jagdliste.aushang,
+     * ganz, janein, welt und ihre Geschwister). Die Liste kommt aus dem Quelltext, nicht aus
+     * einer Tafel - ein neuer Helfer zaehlt von selbst.
+     */
+    private static final Pattern HELFERKOPF = Pattern.compile(
+            "(?m)^[ \\t]*+(?:public[ \\t]++|protected[ \\t]++)?static[ \\t][^=;(\\n]*?\\b(\\w+)\\("
+            + "\\s*(?:final\\s+)?ConfigurationSection\\s+\\w+\\s*,"
+            + "\\s*(?:final\\s+)?String\\s+pfad\\b");
+
+    /**
+     * Ein Aufruf {@code Klasse.methode(getConfig(), } - ob es ein Lese-Helfer ist, sagt
+     * die Liste.
+     */
+    private static final Pattern HELFERAUFRUF = Pattern.compile(
+            "\\b([A-Z]\\w*)\\s*\\.\\s*(\\w+)\\(\\s*(?:\\w+\\s*\\.\\s*)?getConfig\\(\\)\\s*,\\s*");
+
+    /**
+     * Der Pfad hinter getConfig(): Zeichenkette, {@code Klasse.KONSTANTE} oder eine Konstante
+     * der eigenen Klasse - und danach muss das Argument zu Ende sein (keine Verkettung).
+     */
+    private static final Pattern HELFERPFAD = Pattern.compile(
+            "(?:\"([^\"]*)\"|([A-Z]\\w*)\\.([A-Z][A-Z0-9_]*)|([A-Z][A-Z0-9_]*))\\s*[,)]");
+
+    /** Die Lese-Helfer des paper-Moduls als "Klasse.methode", ohne Kommentare gelesen. */
+    static Set<String> lesehelfer() throws Exception {
+        Set<String> helfer = new TreeSet<>();
+        try (Stream<Path> s = Files.list(Quellen.ordner())) {
+            for (Path p : s.sorted().toList()) {
+                String klasse = p.getFileName().toString().replace(".java", "");
+                Matcher m = HELFERKOPF.matcher(Quellen.text(p));
+                while (m.find()) {
+                    helfer.add(klasse + "." + m.group(1));
+                }
+            }
+        }
+        return helfer;
+    }
+
+    /**
+     * Die Pfade, die ein Lese-Helfer mit {@code getConfig()} als Wurzel liest [F25] (Pfad nach
+     * Datei:Zeile). Ein unbekannter Helfer zaehlt nicht; ein bekannter mit einem Pfad in anderer
+     * Gestalt (Variable, Verkettung) oder mit unaufloesbarer Konstante kommt nach {@code falsch}.
+     *
+     * @param datei der Dateiname; eine Konstante ohne Klasse gehoert zu dieser Klasse
+     */
+    static Map<String, String> helferleser(String datei, String text, Set<String> helfer,
+                                           List<String> falsch) {
+        Map<String, String> pfade = new TreeMap<>();
+        String eigene = datei.replace(".java", "");
+        Matcher m = HELFERAUFRUF.matcher(text);
+        while (m.find()) {
+            String name = m.group(1) + "." + m.group(2);
+            if (!helfer.contains(name)) {
+                continue;
+            }
+            String wo = datei + ":" + text.substring(0, m.start()).split("\n", -1).length;
+            Matcher a = HELFERPFAD.matcher(text).region(m.end(), text.length());
+            if (!a.lookingAt()) {
+                falsch.add(wo + ": " + name + "(getConfig(), ...) - Pfad in anderer Gestalt,"
+                        + " Zeichenkette oder Konstante noetig");
+                continue;
+            }
+            String pfad = a.group(1) != null ? a.group(1)
+                    : a.group(2) != null ? konstante(a.group(2), a.group(3))
+                    : konstante(eigene, a.group(4));
+            if (pfad == null || pfad.isBlank()) {
+                falsch.add(wo + ": " + name + "(getConfig(), ...) - Pfad nicht aufloesbar");
+            } else {
+                pfade.putIfAbsent(pfad, wo);
+            }
+        }
+        return pfade;
+    }
+
+    /** Der Wert einer statischen String-Konstante aus paper oder kern, sonst null. */
+    private static String konstante(String klasse, String feld) {
+        for (String paket : List.of("de.freimarken.paper.", "de.freimarken.kern.")) {
+            try {
+                var f = Class.forName(paket + klasse, false, BahnF11Test.class.getClassLoader())
+                        .getDeclaredField(feld);
+                f.setAccessible(true);
+                return Modifier.isStatic(f.getModifiers()) && f.get(null) instanceof String w
+                        ? w : null;
+            } catch (ReflectiveOperationException | LinkageError e) {
+                // naechstes Paket
+            }
+        }
+        return null;
     }
 
     @Test
@@ -299,12 +464,14 @@ class BahnF11Test {
                 falsch.add(s + ": steht in OHNE_LESER, die Bauseite hat ihn nicht mehr");
             }
         }
+        // F16: welche Schluessel die Tafel NUR ueber die Quelltext-Ernte sieht (fuer den Bericht).
+        System.out.println("BahnF11 B nur ueber getConfig()-Ernte gelesen: " + m.nurErnte());
         assertEquals(List.of(), falsch, "gelesen: " + m.gelesen());
     }
 
     /** Ein Aufruf des Abgleichs mit EINEM Namen als Argument; jede andere Gestalt zaehlt mit. */
     private static final Pattern ABGLEICH = Pattern.compile(
-            "Vorgabeabgleich\\.(?:zeile|fehlende)\\(\\s*(\\w+)\\s*\\)");
+            "Vorgabeabgleich\\.(?:zeile|fehlendeRollenrechte|fehlende)\\(\\s*(\\w+)\\s*\\)");
 
     @Test
     @DisplayName("C - der Vorgabe-Abgleich bekommt im Plugin nur eine frisch geladene Datei")
@@ -321,7 +488,8 @@ class BahnF11Test {
                     continue;
                 }
                 String text = Files.readString(p, StandardCharsets.UTF_8);
-                int alle = text.split("Vorgabeabgleich\\.(?:zeile|fehlende)\\(", -1).length - 1;
+                int alle = text.split("Vorgabeabgleich\\.(?:zeile|fehlendeRollenrechte|fehlende)\\(",
+                        -1).length - 1;
                 int geprueft = 0;
                 Matcher m = ABGLEICH.matcher(text);
                 while (m.find()) {
@@ -343,5 +511,29 @@ class BahnF11Test {
         }
         assertTrue(aufrufe >= 1, "kein Aufruf des Abgleichs gefunden");
         assertEquals(List.of(), falsch);
+    }
+
+    @Test
+    @DisplayName("F16-4 - die Tafel kennt die Instanzleser: getConfig().getX mit Zeichenkette,"
+            + " ueber einen Zeilenumbruch und mit Klasse.KONSTANTE; auftraege.welt und"
+            + " auftraege.brett liest meldeStreit")
+    void instanzleserGeerntet() throws Exception {
+        Map<String, String> ernte = instanzleser();
+        // Je Gestalt ein Text, keine Zahl: meldeStreit (welt als getString, brett als
+        // getIntegerList), der Umbruch vor .getString, und die Konstante Hausliste.PFAD_WELT.
+        for (String pfad : List.of("auftraege.welt", "auftraege.brett",
+                "reisen.ankunftswelt", Hausliste.PFAD_WELT)) {
+            assertTrue(ernte.containsKey(pfad), pfad + " fehlt in " + ernte);
+            assertTrue(ernte.get(pfad).startsWith("FreimarkenPlugin.java:"), ernte.get(pfad));
+        }
+        // Ein Abschnitt bleibt ein Abschnitt: getConfigurationSection("welten") steht als
+        // "welten" da und macht keinen Schluessel darunter gelesen.
+        assertTrue(ernte.containsKey("welten"), ernte.toString());
+        assertTrue(!trifft(ernte.keySet(), "welten.altfurt"), ernte.toString());
+        // auftraege.tafel liest seit A27 die Auftragstafel ueber Jagdliste.aushang - der
+        // Helfer-Fang [F25] sieht diese Gestalt, darum steht er nicht mehr in OHNE_LESER
+        // [Merge 27].
+        assertTrue(trifft(ernte.keySet(), "auftraege.tafel"), ernte.toString());
+        assertTrue(!OHNE_LESER.containsKey("auftraege.tafel"));
     }
 }

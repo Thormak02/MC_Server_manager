@@ -374,7 +374,9 @@ class VorlageTest {
                 // 09.12.2026, A6: die Wappenrolle.
                 "WappenSatz",
                 // 09.12.2026, A9: das Auftragsbrett.
-                "AuftragSatz"));
+                "AuftragSatz",
+                // 10.12.2026, A23: die Stiftertafel.
+                "StiftertafelSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));
@@ -1269,6 +1271,10 @@ class VorlageTest {
             "Gedenkliste.java -> \" Mark, Ablehnung \"",
             "Gedenkliste.java -> \" Mark.\"",
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // Das Stadtfest [E17]: Einheit des Sprungschutzes und Rechenprobe des Lesers -
+            // an den Betreiber.
+            "Festliste.java -> \"Mark\"",
+            "Festliste.java -> \" Mark/\"",
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             "Wolkenliste.java -> \" Mark)\"");
 

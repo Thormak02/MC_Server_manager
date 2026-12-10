@@ -636,10 +636,12 @@ class WirtschaftsstandTest {
         for (String zeile : List.of(
                 // [08.12.2026] 48 Posten in der Vorgabe (A4/E9, A2/E7).
                 // [09.12.2026, C14] +2 Pferdekosmetik.
-                "muenzhaus.kosmetik.posten: 50 -> 4 Namen, dazu: titel-neu, weg:"
+                "muenzhaus.kosmetik.posten: 55 -> 4 Namen, dazu: titel-neu, weg:"
                         + " chatfarbe-himmel, chatfarbe-moos, chatfarbe-rose,"
                         + " feuerwerk-blaukugel, feuerwerk-goldstern, feuerwerk-rotgold,"
-                        + " feuerwerk-silvester, flugspur-wolke, kartenfarbe-forst,"
+                        + " feuerwerk-silvester, flugspur-wolke, haustier-ferkel,"
+                        + " haustier-fuchswelpe, haustier-hase, haustier-kueken,"
+                        + " haustier-lamm, kartenfarbe-forst,"
                         + " kartenfarbe-meer,"
                         + " laufspur-bluete, laufspur-glut, laufspur-herzen,"
                         + " laufspur-irrlicht, laufspur-noten, laufspur-schnee,"

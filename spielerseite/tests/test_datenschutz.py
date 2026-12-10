@@ -2068,7 +2068,7 @@ def test_shop_abschnitt_steht_hinten_und_nennt_was_der_vertrag_verlangt():
     # Das Abzeichen steht auch bei den öffentlichen Listen und im Profil.
     assert "das Abzeichen einer laufenden Mitgliedschaft (Abschnitt 14)" in abschnitte[6]
     assert "Shop und Bestellungen: wie in Abschnitt 14 beschrieben." in abschnitte[8]
-    assert "Stand: 04.12.2026" in _text(_seite())
+    assert "Stand: 10.12.2026" in _text(_seite())
 
 
 def test_beim_geschenk_traegt_lit_f_mit_widerspruch():

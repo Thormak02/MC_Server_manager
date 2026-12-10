@@ -103,7 +103,9 @@ class GedenkBahnDStatueTest {
         long zwei = statue(BERT, "wilhelm");
         buch.freigeben(zwei, TEAM, T0);
         assertEquals("s2", ablage.lies(zwei).orElseThrow().platz());
-        assertTrue(buch.antraege().isEmpty() && buch.stehende().isEmpty(),
-                "die Tafel-Seiten zeigen keine Statue");
+        // D15: die Team-Seite zeigt beide Arten; die Tafel am Ort fragt je Art.
+        assertTrue(buch.antraege().isEmpty() && buch.stehende(Gedenkwerte.TAFEL).isEmpty(),
+                "die Tafel am Ort zeigt keine Statue");
+        assertEquals(2, buch.stehende().size(), "die Team-Seite zeigt beide Statuen");
     }
 }

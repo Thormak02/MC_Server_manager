@@ -13,4 +13,10 @@ public interface Mitgliedseinstellungsablage {
 
     /** Setzt die Einstellung (anlegen oder ersetzen). */
     void setze(Mitgliedseinstellung einstellung);
+
+    /**
+     * Alle Spieler, die der Stiftertafel zugestimmt haben ({@code tafel} an), nach Kennung
+     * sortiert [A23, A8] - ob ihre Stufe noch gilt, fragt der Aufrufer.
+     */
+    java.util.List<UUID> mitTafel();
 }

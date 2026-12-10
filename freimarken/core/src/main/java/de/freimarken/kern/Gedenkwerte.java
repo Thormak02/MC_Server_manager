@@ -67,12 +67,19 @@ public record Gedenkwerte(boolean an, long tafelPreis, boolean erstattenBeiAbleh
     }
 
     /**
-     * Dieselben Werte mit der Bauseite (Tafelplaetze UND Sockel) von {@code alt} - die
-     * Bauseite kommt nur beim Start, das Neuladen behaelt sie [D14].
+     * Dieselben Werte mit der Bauseite (Tafelplaetze, Sockel UND Vorlagen) von {@code alt} -
+     * die Bauseite kommt nur beim Start, das Neuladen behaelt sie [D14, D15: sonst waere
+     * nach dem Neuladen jede Vorlage unbekannt].
      */
     public Gedenkwerte mitBauseite(Gedenkwerte alt) {
         return new Gedenkwerte(an, tafelPreis, erstattenBeiAblehnung, erstattenBeiEntfernung,
-                alt.plaetze, statuePreis, alt.sockel, vorlagen);
+                alt.plaetze, statuePreis, alt.sockel, alt.vorlagen);
+    }
+
+    /** Dieselben Werte mit diesen Vorlagen - beim Start, nach der Pruefung der Dateien [D15]. */
+    public Gedenkwerte mitVorlagen(List<String> neu) {
+        return new Gedenkwerte(an, tafelPreis, erstattenBeiAblehnung, erstattenBeiEntfernung,
+                plaetze, statuePreis, sockel, neu);
     }
 
     /** Die Plaetze einer Art: Tafel -> {@link #plaetze}, Statue -> {@link #sockel}. */

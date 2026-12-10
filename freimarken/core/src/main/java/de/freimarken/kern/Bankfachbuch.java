@@ -149,6 +149,8 @@ public final class Bankfachbuch {
 
     /** Der Riegel meldete GESCHEITERT - der Aufrufer bricht ab [Gutachten J5]. */
     private static final class Ungeschrieben extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
         Ungeschrieben() {
             super("Fenster nicht zurueckgeschrieben", null, false, false);
         }

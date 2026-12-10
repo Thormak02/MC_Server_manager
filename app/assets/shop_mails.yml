@@ -6,7 +6,9 @@
 # unbekannter Platzhalter bleibt stehen, wie er ist. Verfuegbar sind:
 #   {nummer} {artikel} {inhalt} {art} {betrag} {empfaenger} {goldmark} {tage}
 #   {tage_wort} {bis} {bearbeitungszeit} {betreiber_name} {zahllink} {code} {server}
-#   {fassung} {gebucht} {zustimmungen} {rechtstexte}
+#   {fassung} {gebucht} {zustimmungen} {rechtstexte} {geschenk}
+# {geschenk} ist bei einer verschenkten Mitgliedschaft die Zeile "geschenk" unten mit dem
+# Namen des Beschenkten, sonst leer (die Zeile entfaellt dann).
 # {code} und {server} (der Server, auf dem der Gutschein eingeloest wird) gibt es nur
 # in der Mail "freigeschaltet" eines Gutscheins.
 #
@@ -155,6 +157,37 @@ freigeschaltet:
 
       Viele Grüße
       {betreiber_name}
+
+# [Teil 8 P2] Erinnerung vor dem Ende und Nachricht beim Ende einer Mitgliedschaft - je
+# Empfaenger EINE Mail, zum Beleg mit dem spaetesten Ende, an die Adresse des Kaeufers.
+# Wie viele Tage vorher: fristen.erinnerung_tage in shop_vorgabe.yml.
+geschenk: "Du hast diese Mitgliedschaft {empfaenger} geschenkt."
+erinnerung:
+  betreff: "Deine Mitgliedschaft endet bald ({nummer})"
+  text: |
+    Hallo,
+
+    die Mitgliedschaft aus deiner Bestellung {nummer} endet am {bis} (UTC).
+    {geschenk}
+    Sie endet von selbst - es gibt kein Abo und nichts zu kündigen. Wer verlängern
+    möchte, bestellt im Shop der Spielerseite einfach noch einmal; die Tage werden
+    an das Ende angehängt.
+
+    Viele Grüße
+    {betreiber_name}
+abgelaufen:
+  betreff: "Deine Mitgliedschaft ist beendet ({nummer})"
+  text: |
+    Hallo,
+
+    die Mitgliedschaft aus deiner Bestellung {nummer} ist am {bis} (UTC) zu Ende
+    gegangen.
+    {geschenk}
+    Was gebaut ist, bleibt; Zuschläge und die Mitgliederwelt ruhen, bis wieder eine
+    Mitgliedschaft läuft.
+
+    Viele Grüße
+    {betreiber_name}
 
 # Die Mail nach einem Storno - bei JEDEM Storno genau eine, aus dem Takt. "bezahlt" gilt,
 # sobald die Zahlung bestaetigt ist: Die Bestellung wird dann nicht angenommen, und die

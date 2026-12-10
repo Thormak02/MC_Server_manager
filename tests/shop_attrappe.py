@@ -16,7 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
@@ -61,6 +61,14 @@ SCHEMA_PLUGIN = (
     "CREATE TABLE goldbuchungen (id INTEGER NOT NULL PRIMARY KEY, spieler TEXT NOT NULL,"
     " zeitpunkt TEXT NOT NULL, grund TEXT NOT NULL, betrag INTEGER NOT NULL,"
     " stand_nachher INTEGER NOT NULL)",
+    # Wie Datenbank.java Schritt 87/88 [Teil 8 M1]: der Beleg je (beleg, knoten) und das
+    # Recht je (spieler, knoten) mit GENAU dem gesendeten Ende.
+    "CREATE TABLE mitgliedsbelege (beleg TEXT NOT NULL, knoten TEXT NOT NULL,"
+    " spieler TEXT NOT NULL, bis TEXT NOT NULL, am TEXT NOT NULL,"
+    " PRIMARY KEY (beleg, knoten))",
+    "CREATE TABLE mitgliedsrechte (spieler TEXT NOT NULL, knoten TEXT NOT NULL,"
+    " bis TEXT NOT NULL, beleg TEXT NOT NULL, geaendert_am TEXT NOT NULL,"
+    " PRIMARY KEY (spieler, knoten))",
 )
 
 # Kennungen der Proben - erfunden, Version 4.
@@ -194,11 +202,34 @@ class Plugin:
                     # Wie Freischaltung.gold: ERST der Beleg, DANN die Gutschrift.
                     if art == "gold" and self.bucht:
                         self.buche(wert, gold, "goldkauf")
+            if self.schreibt and teile[:3] == ["freimarken", "mitglied", "setze"]:
+                self.setze_mitglied(teile[3], teile[4], teile[5], int(teile[6]))
             return True, "Gesendet."
 
         monkeypatch.setattr(fdb, "frage", frage)
         monkeypatch.setattr(process_service, "send_console_command", sende)
         monkeypatch.setattr(process_service, "is_running", lambda server_id: self.laeuft)
+
+    def setze_mitglied(self, beleg: str, spieler: str, knoten: str, bis: int) -> str:
+        """Wie Mitgliedsablage.setze: NEU schreibt Beleg und Recht (genau dieses Ende, kein
+        Maximum), GLEICH und ABWEICHEND aendern nichts."""
+        # fromtimestamp wirft unter Windows fuer das Jahr 9999 - darum gerechnet.
+        ende = zeit_text(datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=bis))
+        da = self.db.execute("SELECT spieler, bis FROM mitgliedsbelege WHERE beleg = ?"
+                             " AND knoten = ?", (beleg, knoten)).fetchall()
+        if da:
+            return "GLEICH" if da[0] == (spieler, ende) else "ABWEICHEND"
+        self.db.execute("INSERT INTO mitgliedsbelege VALUES (?, ?, ?, ?, ?)",
+                        (beleg, knoten, spieler, ende, zeit_text()))
+        self.db.execute("INSERT OR REPLACE INTO mitgliedsrechte VALUES (?, ?, ?, ?, ?)",
+                        (spieler, knoten, ende, beleg, zeit_text()))
+        self.db.commit()
+        return "NEU"
+
+    def mitgliedsrechte(self) -> dict[str, datetime]:
+        """Knoten -> Ende, wie das Plugin sie fuehrt (ein Spieler je Probe genuegt)."""
+        return {k: datetime.fromisoformat(b).replace(tzinfo=timezone.utc)
+                for k, b in self.db.execute("SELECT knoten, bis FROM mitgliedsrechte")}
 
     def buche(self, spieler: str, betrag: int, grund: str,
               wann: datetime | None = None) -> None:

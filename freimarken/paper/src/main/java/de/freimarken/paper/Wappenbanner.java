@@ -168,14 +168,28 @@ final class Wappenbanner<T> {
         org.bukkit.inventory.ItemStack stueck = new org.bukkit.inventory.ItemStack(art);
         org.bukkit.inventory.meta.BannerMeta meta =
                 (org.bukkit.inventory.meta.BannerMeta) stueck.getItemMeta();
-        for (Ebene<org.bukkit.block.banner.PatternType> e : banner.ebenen(wappen)
-                .orElseThrow()) {
-            meta.addPattern(new org.bukkit.block.banner.Pattern(org.bukkit.DyeColor.valueOf(
-                    e.farbe().toUpperCase(Locale.ROOT)), e.muster()));
-        }
+        legeMuster(meta, banner, wappen);
         markiere(meta.getPersistentDataContainer(), traeger.toString());
         meta.lore(lore);
         stueck.setItemMeta(meta);
         return stueck;
+    }
+
+    /**
+     * Die EINE Muster-Rechnung [09.12.2026, A18]: die Zeichen eines Wappens als Bannermuster,
+     * unten zuerst - fuer das Banner ({@link #gegenstand}) UND den Schild beim
+     * Ruestungsschmied ({@code ShieldMeta} ist ein {@code BannerMeta}). Setzt die Liste
+     * ganz; was vorher dort lag, ist weg. Nur im Spiel.
+     */
+    static void legeMuster(org.bukkit.inventory.meta.BannerMeta meta,
+                           Wappenbanner<org.bukkit.block.banner.PatternType> banner,
+                           Wappen wappen) {
+        List<org.bukkit.block.banner.Pattern> liste = new ArrayList<>();
+        for (Ebene<org.bukkit.block.banner.PatternType> e : banner.ebenen(wappen)
+                .orElseThrow()) {
+            liste.add(new org.bukkit.block.banner.Pattern(org.bukkit.DyeColor.valueOf(
+                    e.farbe().toUpperCase(Locale.ROOT)), e.muster()));
+        }
+        meta.setPatterns(liste);
     }
 }

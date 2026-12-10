@@ -34,7 +34,8 @@ PROPERTIES = PAKET.parent / "data" / "freimarken" / "datenbank.properties"
 NEU_IM_PLUGIN = {"spielernamen", "verknuepfcodes", "termine", "termin_preise",
                  "termin_anmeldungen", "chronik", "wirtschaft_woche", "wirtschaft_gruppe",
                  "wirtschaft_preis", "rennen_bestzeit", "rennen_wochenzeit",
-                 "bundesprojekte", "bundesprojekt_spenden", "wappen"}
+                 "bundesprojekte", "bundesprojekt_spenden", "wappen",
+                 "hausmiete", "gedenken", "mitglied_einstellung", "auftraege"}
 
 # Beispielwerte je Platzhaltername. Ein Name, der hier fehlt, macht die Probe ROT - so
 # fällt ein neuer Satz mit neuem Platzhalter nicht still heraus.
@@ -102,7 +103,7 @@ def test_es_gibt_lesesaetze_zu_pruefen():
     # Ohne Sätze liefe die Probe unten null Mal und meldete trotzdem grün. Gegen die NAMEN
     # und nicht nur gegen eine Zahl: Ein umbenannter Satz fiele sonst unbemerkt heraus.
     assert set(SAETZE) == ERWARTETE_SQL
-    assert len(SAETZE) == 46
+    assert len(SAETZE) == 50
 
 
 def test_leseliste_steht_im_probenschema(probenschema):

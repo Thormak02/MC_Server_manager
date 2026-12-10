@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
@@ -38,7 +39,12 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
     static final String JA_KUENDIGEN = "ja-hs-kuendigen:";
     static final String TU_KUENDIGEN = "hs-tu-kuendigen:";
     static final String GAESTE = "hs-gaeste:";
-    static final String GAST_WEG = "hs-gastweg:";
+    /** Gast ausladen [B19]: eine Tat, danach die Gaeste-Seite - darum mit der Marke [B23]. */
+    static final String GAST_WEG = Ortsmenues.NACH_TAT + "hs-gastweg:";
+    /** Die Gaeste-Seite nach der Antwort des Gast-Fensters [B23]: die Tat hat geklungen. */
+    static final String GAESTE_NACH_TAT = Ortsmenues.NACH_TAT + GAESTE;
+    /** Die Startseite nach "das Haus ist weg" [B25]: der Satz hat geklungen - still. */
+    static final String START_NACH_TAT = Ortsmenues.NACH_TAT + Figurmenue.START;
     /** Die Hausschuld beim Kaemmerer [B6]: Ja-Seite, und die Tat mit dem Preis im Namen. */
     static final String KF_JA_ZAHLEN = "ja-kf-hausschuld";
     static final String KF_TU_ZAHLEN = "kf-tu-hausschuld:";
@@ -46,6 +52,12 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
     static final String SCHILD = "hs-schild:";
     /** Der Heimweg [B7]: dieselbe Methode wie /haus heim <haus>. */
     static final String HEIM = "hs-heim:";
+    /** Gast einladen [B19]: oeffnet das Eingabefenster fuer den Gastnamen (nur der Mieter). */
+    static final String EINLADEN = "hs-einladen:";
+    /** Die Namensregel fuer Spielernamen - Gaeste-Koepfe UND das Eingabefenster [B19]. */
+    static final String SPIELERNAME = "[A-Za-z0-9_]{1,16}";
+    /** So lang ist ein Spielername hoechstens - das Feld des Gast-Fensters [B19]. */
+    static final int NAMENSLAENGE = 16;
 
     /** Ein Ort, an dem eine Geldtat gilt: Weltname der config.yml und Blockmitte. */
     record Ort(String welt, int x, int y, int z) {
@@ -63,6 +75,8 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
     private Dialogeingabe fenster;
     private Spaeter spaeter;
     private Oeffner oeffner;
+    /** Die Klaenge der Ortsmenues [B21] - null (oder null geliefert): still. */
+    private volatile Supplier<Figurenliste.Klaenge> klaenge;
 
     Hausseiten(HausBefehle befehle, Sprache sprache, Function<String, World> weltVon) {
         if (befehle == null || sprache == null || weltVon == null) {
@@ -88,42 +102,62 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
         this.oeffner = oeffner;
     }
 
+    /**
+     * Gibt die Klaenge herein [B21] - die der Ortsmenues, frisch je Tat (Neuladen). Gespielt
+     * werden nur erfolg und absage, und nur nach einer Tat: Oeffnen, Blaettern und
+     * Bestaetigen spielt Ortsmenues beim Zeigen der Seite. Folgt der Tat eine Seite, traegt
+     * ihr Name die Marke {@link Ortsmenues#NACH_TAT} - dann blaettert es nicht [B23].
+     */
+    void gibKlaenge(Supplier<Figurenliste.Klaenge> klaenge) {
+        this.klaenge = klaenge;
+    }
+
     @Override
     public Menuetafel seite(Player wer, Figurenliste.Figur figur, String seite) {
         Hausbuch buch = befehle.buch();
         UUID id = wer.getUniqueId();
+        // Ein Haus, das zwischen Zeichnen und Klick verschwunden ist: weg(...) [B25].
         if (seite.startsWith(HEIM)) {
-            Haus h = haus(seite.substring(HEIM.length()));
-            return h == null ? start(wer, figur)
-                    : fertig(wer, befehle.heim(wer, h.schluessel()));
+            String k = seite.substring(HEIM.length());
+            Haus h = haus(k);
+            return h == null ? weg(wer, figur, k, false)
+                    : fertig(wer, befehle.heimTat(wer, h.schluessel(), nachHeim(wer)));
         }
         if (seite.startsWith(SCHILD)) {
-            Haus h = haus(seite.substring(SCHILD.length()));
-            return h == null ? start(wer, figur) : schild(wer, figur, h);
+            String k = seite.substring(SCHILD.length());
+            Haus h = haus(k);
+            return h == null ? weg(wer, figur, k, false) : schild(wer, figur, h);
+        }
+        if (seite.startsWith(EINLADEN)) {
+            String k = seite.substring(EINLADEN.length());
+            Haus h = haus(k);
+            return h == null ? weg(wer, figur, k, false) : einladen(wer, figur, h);
         }
         if (seite.startsWith(HAUS)) {
-            Haus h = haus(seite.substring(HAUS.length()));
-            return h == null ? start(wer, figur) : haus(wer, figur, h);
+            String k = seite.substring(HAUS.length());
+            Haus h = haus(k);
+            return h == null ? weg(wer, figur, k, false) : haus(wer, figur, h);
         }
         if (seite.startsWith(JA_MIETEN) || seite.startsWith(TU_MIETEN)) {
             boolean tu = seite.startsWith(TU_MIETEN);
-            Haus h = haus(seite.substring((tu ? TU_MIETEN : JA_MIETEN).length()));
+            String k = seite.substring((tu ? TU_MIETEN : JA_MIETEN).length());
+            Haus h = haus(k);
             if (h == null) {
-                return start(wer, figur);
+                return weg(wer, figur, k, false);
             }
             if (!nahe(wer, orte(figur, List.of(h)))) {
                 return fern(wer);
             }
             if (tu) {
-                return fertig(wer, befehle.mieten(wer, h.schluessel(), true));
+                return fertig(wer, befehle.mietenTat(wer, h.schluessel(), true));
             }
             List<Component> angebot = befehle.merke(wer, h.schluessel());
             long preis = befehle.gemerkt(id, h.schluessel());
             if (preis < 0L) {
-                return fertig(wer, angebot);
+                return fertig(wer, angebot, false);
             }
             return ja(figur, hausknopf(4, h, buch, wer, new Menuetafel.Ziel.Nichts()), sprache.betrag(preis),
-                    HausSatz.MENUE_JA_MIETEN, Einsatz.von("haus", h.name())
+                    HausSatz.MENUE_JA_MIETEN, Einsatz.von("haus", h.anzeigename())
                             .mit("preis", sprache.betrag(preis)),
                     TU_MIETEN + h.schluessel(), HAUS + h.schluessel());
         }
@@ -133,33 +167,38 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
         }
         if (seite.startsWith(JA_KUENDIGEN) || seite.startsWith(TU_KUENDIGEN)) {
             boolean tu = seite.startsWith(TU_KUENDIGEN);
-            Haus h = haus(seite.substring((tu ? TU_KUENDIGEN : JA_KUENDIGEN).length()));
+            String k = seite.substring((tu ? TU_KUENDIGEN : JA_KUENDIGEN).length());
+            Haus h = haus(k);
             if (h == null) {
-                return start(wer, figur);
+                return weg(wer, figur, k, false);
             }
             if (tu) {
-                return fertig(wer, befehle.kuendigen(wer, h.schluessel(), true));
+                return fertig(wer, befehle.kuendigenTat(wer, h.schluessel(), true));
             }
             List<Component> frage = befehle.kuendigen(wer, h.schluessel(), false);
             if (!befehle.kuendigungGefragt(id, h.schluessel())) {
-                return fertig(wer, frage);
+                return fertig(wer, frage, false);
             }
             return jaOhnePreis(figur, hausknopf(4, h, buch, wer, new Menuetafel.Ziel.Nichts()),
                     HausSatz.MENUE_JA_KUENDIGEN_NAME, HausSatz.MENUE_JA_KUENDIGEN,
-                    Einsatz.von("haus", h.name()), TU_KUENDIGEN + h.schluessel(),
+                    Einsatz.von("haus", h.anzeigename()), TU_KUENDIGEN + h.schluessel(),
                     HAUS + h.schluessel());
         }
-        if (seite.startsWith(GAESTE)) {
-            Haus h = haus(seite.substring(GAESTE.length()));
-            return h == null ? start(wer, figur) : gaeste(wer, figur, h);
+        if (seite.startsWith(GAESTE) || seite.startsWith(GAESTE_NACH_TAT)) {
+            // Nach dem Gast-Fenster hat die Tat schon geklungen - dann nur der Satz.
+            boolean geklungen = seite.startsWith(GAESTE_NACH_TAT);
+            String k = seite.substring((geklungen ? GAESTE_NACH_TAT : GAESTE).length());
+            Haus h = haus(k);
+            return h == null ? weg(wer, figur, k, geklungen) : gaeste(wer, figur, h);
         }
         if (seite.startsWith(GAST_WEG)) {
             String[] t = seite.substring(GAST_WEG.length()).split(":", 2);
             Haus h = t.length == 2 ? haus(t[0]) : null;
             if (h == null) {
-                return start(wer, figur);
+                return weg(wer, figur, t[0], false);
             }
-            senden(wer, befehle.gast(wer, t[1], false));
+            // Die Seite bleibt; ihr Name traegt die Marke - es klingt nur die Tat [B23].
+            antworte(wer, befehle.gastTat(wer, h.schluessel(), t[1], false));
             return gaeste(wer, figur, h);
         }
         return start(wer, figur);
@@ -237,7 +276,10 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
         return tafel(figur, 5, e);
     }
 
-    /** Die Gaeste: je Kopf ein Knopf (Klick laedt aus), dazu "einladen" als Vorschlag. */
+    /**
+     * Die Gaeste: je Kopf ein Knopf (Klick laedt aus, an DIESEM Haus), dazu "einladen" - mit
+     * Eingabefenster als Knopf zum Fenster [B19], ohne Fenster als Befehlsvorschlag.
+     */
     Menuetafel gaeste(Player wer, Figurenliste.Figur figur, Haus h) {
         Hausbuch buch = befehle.buch();
         Hausvertrag v = buch.vertrag(h.schluessel());
@@ -252,16 +294,22 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
                 break;
             }
             String name = befehle.spielername(g);
-            if (name == null || !name.matches("[A-Za-z0-9_]{1,16}")) {
+            if (name == null || !name.matches(SPIELERNAME)) {
                 continue;
             }
             e.add(e(fach++, HausSatz.MENUE_GAST_NAME, HausSatz.MENUE_GAST_ERKLAERUNG,
                     "player_head", new Menuetafel.Ziel.Seite(GAST_WEG + h.schluessel() + ":"
                             + name), Einsatz.von("name", name)));
         }
-        e.add(e(38, HausSatz.MENUE_EINLADEN_NAME, HausSatz.MENUE_EINLADEN_ERKLAERUNG,
-                "writable_book", new Menuetafel.Ziel.Vorschlag(HausBefehle.ARGUMENT + " "
-                        + HausBefehle.GAST), Einsatz.keine()));
+        if (fenster != null) {
+            e.add(e(38, HausSatz.MENUE_EINLADEN_NAME, HausSatz.MENUE_EINLADEN_FENSTER,
+                    "writable_book", new Menuetafel.Ziel.Seite(EINLADEN + h.schluessel()),
+                    Einsatz.keine()));
+        } else {
+            e.add(e(38, HausSatz.MENUE_EINLADEN_NAME, HausSatz.MENUE_EINLADEN_ERKLAERUNG,
+                    "writable_book", new Menuetafel.Ziel.Vorschlag(HausBefehle.ARGUMENT + " "
+                            + HausBefehle.GAST), Einsatz.keine()));
+        }
         e.add(zurueck(HAUS + h.schluessel(), 40));
         e.add(schliessen(44));
         return tafel(figur, 5, e);
@@ -286,12 +334,36 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
         wer.closeInventory();
         spaeter.in(1L, () -> {
             if (wer.isOnline()) {
-                fenster.frage(wer, eingabe, List.of(), text -> senden(wer,
-                        befehle.beschrifte(wer, h.schluessel(), text, gefragt)),
+                fenster.frage(wer, eingabe, List.of(),
+                        text -> nachSchildFenster(wer, figur, h, text, gefragt),
                         p -> oeffner.oeffne(p, figur, HAUS + h.schluessel()));
             }
         });
         return null;
+    }
+
+    /**
+     * Der Rueckruf des Namensschild-Fensters [B23]: die Tat und ihr EIN Klang; es folgt
+     * keine Seite (das Menue ist schon zu). Ist das Haus inzwischen weg (frisch gefragt),
+     * keine Tat: {@link #weg} [B26] - wie beim Gast-Fenster.
+     */
+    void nachSchildFenster(Player wer, Figurenliste.Figur figur, Haus h, String text,
+                           java.time.Instant gefragt) {
+        if (haus(h.schluessel()) == null) {
+            weg(wer, figur, h.schluessel(), false);
+            return;
+        }
+        antworte(wer, schildAusFenster(wer, h, text, gefragt));
+    }
+
+    /**
+     * Die Antwort aus dem Namensschild-Fenster [B22] - DIE Schild-Tat mit der Fenster-Weiche:
+     * Ist der Vertrag inzwischen ein anderer, sagt sie den Fenstersatz ohne Befehl (der
+     * Satz selbst steht in HausBefehle).
+     */
+    HausBefehle.Antwort schildAusFenster(Player wer, Haus h, String text,
+                                         java.time.Instant gefragt) {
+        return befehle.beschrifteTat(wer, h.schluessel(), text, gefragt, true);
     }
 
     /**
@@ -300,8 +372,75 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
      */
     static Texteingabe schildEingabe(Haus h, String jetzt, int laenge) {
         return new Texteingabe(HausSatz.SCHILD_EINGABE_TITEL, HausSatz.SCHILD_EINGABE_FELD,
-                Einsatz.von("haus", h.name()).mit("laenge", laenge), laenge,
+                Einsatz.von("haus", h.anzeigename()).mit("laenge", laenge), laenge,
                 text -> Hausbuch.schildtextBrauchbar(text, laenge), jetzt);
+    }
+
+    // --- Gast einladen per Eingabefenster [09.12.2026, B19] -----------------------------
+
+    /**
+     * Der Knopf [Gast einladen]: nur der Mieter, nur mit Fenster - wie das Namensschild
+     * (erst zu, im naechsten Tick fragen). Die Antwort geht durch {@link #nachGastFenster};
+     * danach und nach Abbrechen kommt die Gaeste-Seite wieder - nach der Antwort mit der
+     * Marke (es klingt nur die Tat), nach Abbrechen ohne (blaettern) [B23]. Esc ist gesperrt
+     * [B24]: Nur [Abbrechen] fuehrt hinaus - und damit zurueck zur Gaeste-Seite.
+     */
+    private Menuetafel einladen(Player wer, Figurenliste.Figur figur, Haus h) {
+        Hausvertrag v = befehle.buch().vertrag(h.schluessel());
+        if (fenster == null || v == null || !v.mieter().equals(wer.getUniqueId())) {
+            return haus(wer, figur, h);
+        }
+        Texteingabe eingabe = gastEingabe(h);
+        java.time.Instant gefragt = v.gemietetAm();
+        wer.closeInventory();
+        spaeter.in(1L, () -> {
+            if (wer.isOnline()) {
+                fenster.frage(wer, eingabe, List.of(),
+                        name -> nachGastFenster(wer, figur, h, name, gefragt),
+                        p -> oeffner.oeffne(p, figur, GAESTE + h.schluessel()), false);
+            }
+        });
+        return null;
+    }
+
+    /**
+     * Der Rueckruf des Gast-Fensters [B23]: die Tat mit ihrem EIN Klang, dann die
+     * Gaeste-Seite mit der Marke {@link Ortsmenues#NACH_TAT} - Ortsmenues blaettert nicht.
+     * Ist das Haus inzwischen weg (frisch gefragt), keine Tat: {@link #weg} [B25].
+     */
+    void nachGastFenster(Player wer, Figurenliste.Figur figur, Haus h, String name,
+                         java.time.Instant gefragt) {
+        if (haus(h.schluessel()) == null) {
+            weg(wer, figur, h.schluessel(), false);
+            return;
+        }
+        antworte(wer, gastAusFenster(wer, h, name, gefragt));
+        oeffner.oeffne(wer, figur, GAESTE_NACH_TAT + h.schluessel());
+    }
+
+    /**
+     * Die Antwort aus dem Gast-Fenster - sie kann viel spaeter kommen. Darum FRISCH: Ist er
+     * nicht mehr Mieter dieses Hauses oder ist es ein neuer Vertrag (anderer Mietbeginn als
+     * beim Oeffnen), wird nichts geschrieben (GAST_VERALTET, eigener Satz ohne Befehl [B20]).
+     * Sonst DIE Gast-Tat mit diesem Haus, mit der Fenster-Weiche: Auch ein Wettlauf danach
+     * (VERALTET) und UNGEWISS sagen ihre Saetze ohne /haus [B23].
+     */
+    HausBefehle.Antwort gastAusFenster(Player wer, Haus h, String name,
+                                       java.time.Instant gefragt) {
+        Hausvertrag v = befehle.buch().vertrag(h.schluessel());
+        if (v == null || !v.mieter().equals(wer.getUniqueId())
+                || !v.gemietetAm().equals(gefragt)) {
+            return HausBefehle.Antwort.nein(sprache.bau(HausSatz.GAST_VERALTET, 1L,
+                    Einsatz.von("haus", h.anzeigename())));
+        }
+        return befehle.gastTat(wer, h.schluessel(), name, true, true);
+    }
+
+    /** Das Eingabefenster des Gastnamens: die Namensregel der Gaeste-Koepfe, leer vorbelegt. */
+    static Texteingabe gastEingabe(Haus h) {
+        return new Texteingabe(HausSatz.GAST_EINGABE_TITEL, HausSatz.GAST_EINGABE_FELD,
+                Einsatz.von("haus", h.anzeigename()).mit("laenge", NAMENSLAENGE), NAMENSLAENGE,
+                text -> text.matches(SPIELERNAME), "");
     }
 
     // --- Die Hausschuld: EINE Naht fuer Hausverwalter, Tuerschild und Kaemmerer [B6] ------
@@ -326,7 +465,7 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
             return fern(wer);
         }
         if (tu && (genannt < 0L || genannt == schuld)) {
-            return fertig(wer, befehle.zahlen(wer));
+            return fertig(wer, befehle.zahlenTat(wer));
         }
         String ziel = genannt < 0L ? tuSeite : tuSeite + schuld;
         return ja(figur, zahlknopf(4, schuld, new Menuetafel.Ziel.Nichts()), sprache.betrag(schuld),
@@ -416,23 +555,23 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
         if (v == null) {
             Long miete = buch.werte().stufen().get(h.stufe());
             return e(fach, HausSatz.MENUE_HAUS_NAME, HausSatz.MENUE_FREI, "oak_door", ziel,
-                    Einsatz.von("haus", h.name()).mit("stufe", h.stufe()).mit("miete",
+                    Einsatz.von("haus", h.anzeigename()).mit("stufe", h.stufe()).mit("miete",
                             miete == null ? "-" : sprache.betrag(miete)));
         }
         if (!v.mieter().equals(wer.getUniqueId())) {
             String name = befehle.spielername(v.mieter());
             return e(fach, HausSatz.MENUE_HAUS_NAME, HausSatz.MENUE_BEWOHNT, "iron_door",
-                    ziel, Einsatz.von("haus", h.name()).mit("stufe", h.stufe())
+                    ziel, Einsatz.von("haus", h.anzeigename()).mit("stufe", h.stufe())
                             .mit("spieler", name == null ? "?" : name));
         }
         if (v.gesperrt()) {
             return e(fach, HausSatz.MENUE_HAUS_NAME, HausSatz.MENUE_GESPERRT, "iron_bars",
-                    ziel, Einsatz.von("haus", h.name()).mit("schuld",
+                    ziel, Einsatz.von("haus", h.anzeigename()).mit("schuld",
                             sprache.betrag(v.schuld())));
         }
         DateTimeFormatter tag = sprache.muster(HausSatz.TAG_MUSTER);
         return e(fach, HausSatz.MENUE_HAUS_NAME, HausSatz.MENUE_EIGEN, "red_bed", ziel,
-                Einsatz.von("haus", h.name()).mit("stufe", h.stufe())
+                Einsatz.von("haus", h.anzeigename()).mit("stufe", h.stufe())
                         .mit("miete", sprache.betrag(v.miete()))
                         .mit("tag", tag.format(v.bezahltBis())));
     }
@@ -486,16 +625,72 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
                         new Menuetafel.Ziel.Seite(zurueck), Einsatz.keine())));
     }
 
-    /** Ausser Reichweite: Absage, nichts gebucht, das Menue ist zu. */
-    private Menuetafel fern(Player wer) {
-        return fertig(wer, sprache.bau(HausSatz.MENUE_FERN, 1L, Einsatz.keine()));
+    /**
+     * Das Haus ist weg [B25] - zwischen Zeichnen und Klick aus dem Verzeichnis gefallen. DIE
+     * Stelle fuer alle Zweige: EIN Satz ({@link HausBefehle#hausWeg} [B27]) mit
+     * EINEM absage, dann die Startseite mit der Marke - still. {@code geklungen}: die Tat
+     * davor hat schon geklungen (Gaeste-Seite nach dem Gast-Fenster) - dann nur der Satz.
+     * Ohne Oeffner (oder ohne Recht an der Figur) ist das Menue danach zu.
+     */
+    private Menuetafel weg(Player wer, Figurenliste.Figur figur, String schluessel,
+                           boolean geklungen) {
+        List<Component> satz = HausBefehle.hausWeg(sprache, schluessel.toLowerCase(Locale.ROOT));
+        if (geklungen) {
+            senden(wer, satz);
+        } else {
+            antworte(wer, HausBefehle.Antwort.nein(satz));
+        }
+        if (oeffner == null || !oeffner.oeffne(wer, figur, START_NACH_TAT)) {
+            wer.closeInventory();
+        }
+        return null;
     }
 
-    /** Die Tat ist getan (oder abgesagt): Menue zu, Zeilen in den Chat. */
-    private static Menuetafel fertig(Player wer, List<Component> zeilen) {
+    /** Ausser Reichweite: Absage, nichts gebucht, das Menue ist zu. */
+    private Menuetafel fern(Player wer) {
+        return fertig(wer, sprache.bau(HausSatz.MENUE_FERN, 1L, Einsatz.keine()), false);
+    }
+
+    /** Die Tat ist getan (oder abgesagt): Menue zu, EIN Klang, Zeilen in den Chat. */
+    private Menuetafel fertig(Player wer, List<Component> zeilen, boolean gelungen) {
+        return fertig(wer, new HausBefehle.Antwort(zeilen, gelungen));
+    }
+
+    /** Die Antwort GANZ weiterreichen - auch {@code unterwegs} [B24]. */
+    private Menuetafel fertig(Player wer, HausBefehle.Antwort antwort) {
         wer.closeInventory();
-        senden(wer, zeilen);
+        antworte(wer, antwort);
         return null;
+    }
+
+    /**
+     * Der Rueckruf nach dem Heim-Sprung [B24]: gelungen - DER erfolg, ueber {@link #antworte};
+     * nicht gelungen - still, die Reise sagt selbst ab (und erstattet). Die Reise ruft ihn
+     * nur nach einem Sprung, nie nach einer frueheren Absage.
+     */
+    Consumer<Boolean> nachHeim(Player wer) {
+        return gelungen -> {
+            if (gelungen) {
+                antworte(wer, new HausBefehle.Antwort(List.of(), true));
+            }
+        };
+    }
+
+    /**
+     * Die EINE Klangstelle [B21]: gelungen - erfolg, sonst absage (auch UNGEWISS), dann die
+     * Zeilen. Fuer fertig UND die Taten, nach denen eine Seite bleibt (Gast ausladen, die
+     * Antworten der Eingabefenster). Leerer Schluessel oder keine Klaenge: still. Folgt eine
+     * Seite, traegt ihr Name die Marke {@link Ortsmenues#NACH_TAT}: Der Spieler hoert GENAU
+     * diesen einen Klang, kein blaettern dazu [B23]. Unterwegs (Heimweg angestossen): still,
+     * der Klang kommt ueber {@link #nachHeim} [B24].
+     */
+    private void antworte(Player wer, HausBefehle.Antwort antwort) {
+        Supplier<Figurenliste.Klaenge> k = klaenge;
+        Figurenliste.Klaenge satz = k == null ? null : k.get();
+        if (satz != null && !antwort.unterwegs()) {
+            Ortsmenues.klinge(wer, antwort.gelungen() ? satz.erfolg() : satz.absage());
+        }
+        senden(wer, antwort.zeilen());
     }
 
     /** Die EINE Sendestelle dieser Klasse. */

@@ -26,6 +26,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.core.constants import UserRole
 from app.core.permissions import has_minimum_role
@@ -41,6 +42,7 @@ from app.services import (
     freimarken_moderation_service,
     freimarken_service,
     freimarken_spieldaten_service,
+    freimarken_vorgaenge_service,
 )
 from app.services.auth_service import get_current_user_from_session
 from app.services.server_service import (
@@ -210,6 +212,7 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
     mitglieder: dict = {}
     moderation: dict = {}
     blockbuch: dict = {}
+    vorgaenge: dict = {}
 
     if beschreibung.get("quelle") == "audit":
         # Diese Seite liest nicht die config.yml, sondern das Protokoll des Managers.
@@ -273,17 +276,20 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
             "zeilen": freimarken_mitglied_service.liste(db, server.id),
             "rechte": freimarken_mitglied_service.rechtezeilen(db, server.id),
             "zuschlaege": freimarken_mitglied_service.zuschlaege(),
-            # DIE ABLAUFPRUEFUNG [26.11.2026]. Die Tafel darueber liest nur
-            # die LAUFENDEN - eine abgelaufene Mitgliedschaft verschwand dort
-            # also genau in dem Augenblick, in dem ihr Recht zu entziehen
-            # waere. Diese zwei Listen beantworten die beiden Fragen, die
-            # bisher niemand stellen konnte: Was laeuft bald ab (damit eine
-            # Verlaengerung angesprochen werden kann), und welches Recht ist
-            # gesetzt, ohne noch gedeckt zu sein.
+            # Was bald ablaeuft - damit eine Verlaengerung angesprochen werden kann.
+            # Eine "zu entziehen"-Liste gibt es seit dem Plugin-Weg nicht mehr
+            # [Teil 8 P1]: Das Plugin fuehrt das Ende selbst, und Beenden sendet es.
             "bald": freimarken_mitglied_service.laeuft_bald_ab(db, server.id),
-            "entziehen": freimarken_mitglied_service.zu_entziehen(
-                db, server.id),
+            "abgleich": None,
+            "abgleich_fehler": "",
         }
+        # Der Abgleich Soll gegen Ist [P21] liest die Datenbank des PLUGINS - die kann
+        # fehlen. Nur dieser Teil bekommt darum einen Fehlerzweig, und nur als Hinweis:
+        # Die Zeilen des Managers oben stehen trotzdem.
+        try:
+            mitglieder["abgleich"] = freimarken_mitglied_service.abgleich(db, server)
+        except freimarken_db_service.FreimarkenDbFehler as problem:
+            mitglieder["abgleich_fehler"] = str(problem)
     elif beschreibung.get("quelle") == "blockbuch":
         # Dieselbe Bauart wie bei der Moderation, und aus demselben Grund: Die
         # Zeilen kommen aus der Datenbank des PLUGINS, und die kann fehlen,
@@ -306,6 +312,17 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
                     abgewiesen))
         except freimarken_db_service.FreimarkenDbFehler as problem:
             fehler = str(problem)
+    elif beschreibung.get("quelle") == "vorgaenge":
+        # Streitfaelle, Gedenk-Antraege, Stadtfeste [Teil 5/6 P1] - dieselbe Bauart wie
+        # die Moderation: Die Zeilen kommen aus der Datenbank des PLUGINS, die fehlen kann,
+        # ohne dass etwas kaputt ist. Im Fehlerfall bleibt vorgaenge leer, und die Vorlage
+        # endet VOR dem Block - drei leere Tabellen hiessen sonst 'nichts offen'.
+        # KEIN run_in_threadpool: Diese Route ist ein sync def und laeuft damit schon im
+        # Threadpool von FastAPI (wie der Zweig der Moderation).
+        try:
+            vorgaenge = freimarken_vorgaenge_service.stand(server)
+        except freimarken_db_service.FreimarkenDbFehler as problem:
+            fehler = str(problem)
     elif beschreibung.get("quelle"):
         pass   # eine Quelle, die es noch nicht gibt - die Vorlage sagt es dem Nutzer
     else:
@@ -326,6 +343,7 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
                       sprache=sprache, abschnitt=abschnitt,
                       spieldaten=spieldaten, mitglieder=mitglieder,
                       moderation=moderation, blockbuch=blockbuch,
+                      vorgaenge=vorgaenge,
                       darf_aendern=(has_minimum_role(current_user.role,
                                                      UserRole.ADMIN.value)
                                     and can_edit_server_files(db, current_user, server)),
@@ -549,12 +567,65 @@ async def freimarken_mitglied_beenden(request: Request, server_id: int,
         db, action=freimarken_service.AKTION_MITGLIED, user_id=current_user.id, server_id=server.id,
         details=("beendet: " + eintrag.spieler_kennung + " " + eintrag.zuschlag_name
                  + "." + str(eintrag.zuschlag_zahl)))
-    push_flash(request, "Beendet. Die Zeile bleibt als Beleg stehen - das Recht "
-                        + freimarken_mitglied_service.rechtename(
-                            eintrag.zuschlag_name, eintrag.zuschlag_zahl)
-                        + " muss in der Rechteverwaltung des Servers entzogen werden.",
-               "success")
+    # DAS PLUGIN FUEHRT DIE RECHTE [Teil 8 P1]: Das Ende geht gleich hinaus - auf das
+    # Ende der uebrigen Quellen desselben Knotens, oder jetzt, wenn keine mehr laeuft.
+    await _sende_mitglied(request, db, server, eintrag.id, current_user.id,
+                          "Beendet. Die Zeile bleibt als Beleg stehen. ")
     return RedirectResponse(url=ziel, status_code=303)
+
+
+@router.post("/freimarken/{server_id}/mitglieder/senden")
+async def freimarken_mitglied_senden(request: Request, server_id: int,
+                                     db: Session = Depends(get_db)):
+    """Eine Zeile der Mitgliederliste (erneut) an das Plugin senden - etwa nachdem der
+    Server beim Eintragen nicht lief. Wiederholbar: Steht der Beleg passend da, geht
+    nichts hinaus."""
+    current_user, server = _fuer_korrektur(request, db, server_id)
+    if current_user is None or server is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    form = await request.form()
+    ziel = "/freimarken/" + str(server_id) + "/mitglieder"
+    try:
+        nummer = int(str(form.get("eintrag") or "").strip())
+    except ValueError:
+        push_flash(request, "Ohne die Nummer der Zeile geht es nicht.", "error")
+        return RedirectResponse(url=ziel, status_code=303)
+    # Shop-Zeilen sendet der Shop-Takt unter der Bestellnummer (Bestellungen ->
+    # Ruecknahme); hier gaebe es einen zweiten Beleg HAND-<id> [P21]. Der Riegel steht
+    # hier und nicht in sende_eintrag: Beenden einer Shop-Zeile sendet weiter.
+    # Die EINE Zeile direkt gelesen [P23] - nicht in liste(grenze=...) gesucht: Eine Zeile
+    # jenseits der Grenze kaeme sonst am Riegel vorbei.
+    from app.models.freimarken_mitgliedschaft import FreimarkenMitgliedschaft
+
+    zeile = db.get(FreimarkenMitgliedschaft, nummer)
+    if (zeile is not None and zeile.server_id == server.id
+            and zeile.zahlung_herkunft == freimarken_mitglied_service.HERKUNFT_SHOP):
+        push_flash(request, "Diese Zeile kommt aus dem Shop - ihr Recht setzt der Shop-Takt "
+                            "unter der Bestellnummer " + str(zeile.zahlung_beleg or "")
+                   + ". Nichts gesendet.", "error")
+        return RedirectResponse(url=ziel, status_code=303)
+    await _sende_mitglied(request, db, server, nummer, current_user.id, "")
+    return RedirectResponse(url=ziel, status_code=303)
+
+
+async def _sende_mitglied(request: Request, db: Session, server, eintrag_id: int,
+                          user_id: int, vorsatz: str) -> None:
+    """Die EINE Stelle, an der eine Seite eine Mitgliederzeile ans Plugin schickt.
+
+    IM FADENVORRAT (Prueferbefund P21): Darunter fragt ``setze_beim_plugin`` die
+    Plugin-Datenbank ab und wartet bis zu 3 s mit ``time.sleep`` auf den Beleg. In der
+    Ereignisschleife stuenden so lange alle Seiten und Konsolen. ``db`` wird dabei nur
+    nacheinander benutzt.
+    """
+    try:
+        satz = await run_in_threadpool(freimarken_mitglied_service.sende_eintrag, db,
+                                       server, eintrag_id, user_id=user_id)
+    except freimarken_mitglied_service.MitgliedFehler as problem:
+        push_flash(request, vorsatz + "Beim Plugin ist es NICHT gesetzt: " + str(problem)
+                   + " Mit 'an Server senden' laesst es sich wiederholen.", "error")
+        return
+    push_flash(request, vorsatz + satz, "success")
 
 
 def _bis_aus_formular(roh: str) -> datetime | None:
@@ -590,16 +661,13 @@ def _bis_aus_formular(roh: str) -> datetime | None:
 @router.post("/freimarken/{server_id}/mitglieder")
 async def freimarken_mitglied_anlegen(request: Request, server_id: int,
                                       db: Session = Depends(get_db)):
-    """Eine Mitgliedschaft eintragen.
+    """Eine Mitgliedschaft eintragen - und gleich beim Plugin setzen.
 
-    Hier VERGIBT der Manager das Recht nicht, er NENNT es: ``/lp`` waere ein
-    Konsolenbefehl an ein fremdes Plugin, dessen Form sich mit jeder Fassung aendert. Ein
-    Knopf, der bei einer anderen Rechteverwaltung stumm nichts tut, waere schlimmer als
-    eine Zeile zum Kopieren.
-
-    Der SHOP sendet seine lp-Zeilen dagegen selbst (shop_takt_service._sende), mit der
-    Kennung des Super-Admins, der die Zahlung bestaetigt hat. An der Konsole ist die ganze
-    lp-Wurzel Sache des Super-Admins (process_service.SUPER_ADMIN_WURZELN, 01.12.2026).
+    DAS PLUGIN FUEHRT DIE RECHTE SELBST [Entscheidung des Nutzers 06.12.2026, Teil 8 P1]:
+    Der Manager sendet ``freimarken mitglied setze HAND-<id> ...`` mit dem Ende aus
+    ``soll_ende`` und liest den Beleg zurueck. Laeuft der Server nicht, bleibt die Zeile
+    stehen, und 'an Server senden' holt es nach. Der Zweig ist Sache des Super-Admins
+    (process_service.SUPER_ADMIN_ZWEIGE).
     """
     current_user, server = _fuer_korrektur(request, db, server_id)
     if current_user is None or server is None:
@@ -631,18 +699,7 @@ async def freimarken_mitglied_anlegen(request: Request, server_id: int,
                  + "." + str(eintrag.zuschlag_zahl)
                  + freimarken_service.TRENNER_GRUND
                  + (eintrag.grund or freimarken_service.OHNE_GRUND)))
-    # DIE FERTIGE ZEILE und nicht nur der Rechtename: Der Betreiber soll sie
-    # kopieren koennen. Steht da nur das Recht, setzt er es mit "set" - also
-    # dauerhaft, waehrend die Mitgliedschaft befristet ist, und die beiden
-    # widersprechen sich still.
-    push_flash(request, "Eingetragen. Damit es wirkt, braucht der Spieler in der "
-                        "Rechteverwaltung des Servers dieses Recht - der Manager "
-                        "vergibt es nicht: "
-                        + freimarken_mitglied_service.rechtebefehl(
-                            eintrag.spieler_name or eintrag.spieler_kennung,
-                            freimarken_mitglied_service.rechtename(
-                                eintrag.zuschlag_name, eintrag.zuschlag_zahl),
-                            eintrag.bis), "success")
+    await _sende_mitglied(request, db, server, eintrag.id, current_user.id, "Eingetragen. ")
     return RedirectResponse(url=ziel, status_code=303)
 
 

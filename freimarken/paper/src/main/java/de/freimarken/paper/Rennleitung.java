@@ -1246,7 +1246,9 @@ final class Rennleitung implements Listener {
 
     /**
      * Ob der Flieger auf dem Boden steht. {@code isOnGround} meldet sein SPIEL (am Spieler
-     * ist auch die Fassung an {@link Entity} dieselbe Methode) - ein veraendertes meldet
+     * ist auch die Fassung an {@link Entity} dieselbe Methode; gerufen wird sie ueber die
+     * Entity-Referenz, weil nur die Spieler-Fassung als veraltet markiert ist [C23] - dieselbe
+     * virtuelle Methode, gleiches Verhalten, keine Warnung) - ein veraendertes meldet
      * dauerhaft "in der Luft" und liefe ueber den Boden, ohne je zu landen. Darum zaehlt
      * dazu, was der Server selbst sieht: Klettern (Leiter, Ranke - dort gleitet niemand) und
      * ein fester Block unmittelbar unter den Fuessen.
@@ -1254,7 +1256,8 @@ final class Rennleitung implements Listener {
     private static boolean amBoden(Player wer, Location hier) {
         Block darunter = hier.getWorld() == null ? null : hier.getWorld().getBlockAt(
                 hier.getBlockX(), (int) Math.floor(hier.getY() - 0.05), hier.getBlockZ());
-        return amBoden(wer.isOnGround(), wer.isClimbing(),
+        Entity koerper = wer;
+        return amBoden(koerper.isOnGround(), wer.isClimbing(),
                 darunter != null && !darunter.isPassable());
     }
 

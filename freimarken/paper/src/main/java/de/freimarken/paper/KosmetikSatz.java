@@ -69,6 +69,9 @@ enum KosmetikSatz implements Satz {
     /** Das Wort fuer die Namensfarbe des eigenen Pferdes [C14]. */
     ART_PFERDENAMENSFARBE("kosmetik.art.pferdename", Art.WORT),
 
+    /** Das Wort fuer das Haustier [C15]. */
+    ART_HAUSTIER("kosmetik.art.haustier", Art.WORT),
+
     /**
      * Die eine Zeile unter der Tafel des Muenzhauses - der Weg zur Kosmetik.
      *
@@ -303,6 +306,12 @@ enum KosmetikSatz implements Satz {
     NICHT_ANGELEGT("kosmetik.nicht-angelegt", Art.SATZ, "name"),
 
     /**
+     * Die Decke ist angelegt oder gekauft, aber das eigene Pferd traegt keine Lederruestung
+     * (oder es gibt keins) [09.12.2026, C16] - ein Hinweis, keine Sperre.
+     */
+    DECKE_RUHT("kosmetik.decke-ruht", Art.SATZ),
+
+    /**
      * DIE ANZEIGE AM NAMEN: der Titel, wie er vor dem Namen steht - {@code {titel}} ist das
      * Wort des Postens aus {@code muenzhaus.posten.<name>}.
      *
@@ -442,6 +451,7 @@ enum KosmetikSatz implements Satz {
             case REITSPUR -> ART_REITSPUR;
             case PFERDEDECKE -> ART_PFERDEDECKE;
             case PFERDENAMENSFARBE -> ART_PFERDENAMENSFARBE;
+            case HAUSTIER -> ART_HAUSTIER;
         };
     }
 

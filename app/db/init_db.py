@@ -280,6 +280,30 @@ def _ensure_shop_schema() -> None:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE shop_bestellungen ADD COLUMN "
                               "storno_fehlversuch_am DATETIME"))
+    # [09.12.2026, Teil 8 P2] Erinnerungs- und Ablaufmail, Ruecknahme - NULL fuer jeden
+    # alten Beleg. Die Mails gehen nur in ihrem Zeitfenster hinaus, also nie Wochen spaeter.
+    for spalte in ("erinnerung_mail_am", "ablauf_mail_am", "zurueckgenommen_am",
+                   "mitgliedsmail_fehlversuch_am"):
+        if spalte not in columns:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE shop_bestellungen ADD COLUMN "
+                                  + spalte + " DATETIME"))
+    # [P21] Fehlversuche der Mails "erinnerung"/"abgelaufen" - wie storno_fehlversuche.
+    if "mitgliedsmail_fehlversuche" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE shop_bestellungen ADD COLUMN "
+                              "mitgliedsmail_fehlversuche INTEGER NOT NULL DEFAULT 0"))
+    # [P23] Hinweis ohne Fehlercharakter (Vorziehen) - leer fuer jeden alten Beleg.
+    if "hinweis" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE shop_bestellungen ADD COLUMN "
+                              "hinweis VARCHAR(300) NOT NULL DEFAULT ''"))
+    # [P24] Die vom Vorziehen geaenderten Knoten einer Ruecknahme - leer fuer jeden alten
+    # Beleg (dort greift weiter die Zeitgrenze in _knoten_laufender_plaene).
+    if "vorgezogene_knoten" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE shop_bestellungen ADD COLUMN "
+                              "vorgezogene_knoten TEXT NOT NULL DEFAULT ''"))
 
 
 def _normalize_runtime_states() -> None:

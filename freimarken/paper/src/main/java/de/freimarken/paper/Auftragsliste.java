@@ -30,6 +30,8 @@ final class Auftragsliste {
     static final String PFAD_LAUFZEIT = PFAD + ".laufzeit-tage";
     static final String PFAD_HOECHSTENS_OFFEN = PFAD + ".hoechstens-offen-je-spieler";
     static final String PFAD_ABNAHME = PFAD + ".abnahme-tage";
+    static final String PFAD_HOECHSTENS_ANGENOMMEN = PFAD + ".hoechstens-angenommen-je-spieler";
+    static final String PFAD_FERTIG_FRIST = PFAD + ".fertig-frist-tage";
 
     /** Darueber laeuft Belohnung mal Prozent nicht mehr sicher; wie der Stall. */
     static final long HOECHSTER_BETRAG = 100_000_000L;
@@ -80,8 +82,14 @@ final class Auftragsliste {
             int abnahme = Jagdliste.ganz(wurzel, PFAD_ABNAHME, v.abnahmeTage(),
                     Auftragswerte.ABNAHME_MINDESTENS, Auftragswerte.ABNAHME_HOECHSTENS, klagen,
                     bericht);
+            // Die Grenze je Nehmer [A26, Pruefer 24]: 0 = keine Grenze; unter 0 klagt.
+            int angenommen = Jagdliste.ganz(wurzel, PFAD_HOECHSTENS_ANGENOMMEN,
+                    v.hoechstensAngenommenJeSpieler(), 0, Integer.MAX_VALUE, klagen, bericht);
+            // Die Fertig-Frist nach der Annahme [A26]: 0 = aus, sonst hoechstens die Laufzeit.
+            int fertigFrist = Jagdliste.ganz(wurzel, PFAD_FERTIG_FRIST, v.fertigFristTage(), 0,
+                    HOECHSTE_LAUFZEIT, klagen, bericht);
             werte = new Auftragswerte(an, prozent, gebuehr, belohnung, laufzeit, deckel,
-                    abnahme);
+                    abnahme, angenommen, fertigFrist);
         }
         if (werte.gebuehrProzent() < handelsProzent) {
             klagen.add(PFAD_GEBUEHR_PROZENT + " ist " + werte.gebuehrProzent() + " und liegt"
@@ -113,6 +121,9 @@ final class Auftragsliste {
         nenne(zeilen, PFAD_HOECHSTENS_OFFEN, alt.hoechstensOffenJeSpieler(),
                 neu.hoechstensOffenJeSpieler());
         nenne(zeilen, PFAD_ABNAHME, alt.abnahmeTage(), neu.abnahmeTage());
+        nenne(zeilen, PFAD_HOECHSTENS_ANGENOMMEN, alt.hoechstensAngenommenJeSpieler(),
+                neu.hoechstensAngenommenJeSpieler());
+        nenne(zeilen, PFAD_FERTIG_FRIST, alt.fertigFristTage(), neu.fertigFristTage());
         return List.copyOf(zeilen);
     }
 
@@ -131,6 +142,13 @@ final class Auftragsliste {
                 + ", " + w.laufzeitTage() + " Tage offen, "
                 + (w.hoechstensOffenJeSpieler() == 0 ? "kein Deckel"
                 : "hoechstens " + w.hoechstensOffenJeSpieler() + " offen je Spieler")
+                + (w.hoechstensAngenommenJeSpieler() == 0 ? ", Dienste ohne Annahmegrenze"
+                : w.hoechstensAngenommenJeSpieler() == 1
+                ? ", hoechstens 1 angenommener Dienst je Spieler"
+                : ", hoechstens " + w.hoechstensAngenommenJeSpieler()
+                + " angenommene Dienste je Spieler")
+                + (w.fertigFristTage() == 0 ? ", ohne Fertig-Frist"
+                : ", fertig binnen " + w.fertigFristTage() + " Tagen nach der Annahme")
                 + " - Rechenprobe: der kleinste Auftrag kostet " + b + " + "
                 + w.gebuehr(b, handelsProzent) + " Mark.";
     }

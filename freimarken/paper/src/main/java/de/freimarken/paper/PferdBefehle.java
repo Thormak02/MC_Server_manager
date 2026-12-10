@@ -117,6 +117,8 @@ final class PferdBefehle {
             case AUFSITZEN_GESCHEITERT -> sprache.bau(StallSatz.RUF_GESCHEITERT, 1L,
                     Einsatz.keine());
             case UNGEWISS -> sprache.bau(StallSatz.UNGEWISS, 1L, Einsatz.keine());
+            case KAMPF -> sprache.bau(StallSatz.RUF_KAMPF, 1L, Einsatz.von("sekunden",
+                    Math.max(1L, (a.warten().toMillis() + 999L) / 1000L)));
         };
     }
 

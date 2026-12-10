@@ -89,6 +89,8 @@ enum StallSatz implements Satz {
     RUF_FAHRZEUG("stall.ruf.absage.fahrzeug", Art.SATZ),
     RUF_RENNEN("stall.ruf.absage.rennen", Art.SATZ),
     RUF_WARTEN("stall.ruf.absage.warten", Art.SATZ, "sekunden"),
+    /** Im Kampf [C17]: erst nach stall.kampf-sekunden. */
+    RUF_KAMPF("stall.ruf.absage.kampf", Art.SATZ, "sekunden"),
     RUF_KEIN_PLATZ("stall.ruf.absage.kein-platz", Art.SATZ),
     RUF_VERLETZT("stall.ruf.absage.verletzt", Art.SATZ),
     RUF_GESCHEITERT("stall.ruf.absage.gescheitert", Art.SATZ),

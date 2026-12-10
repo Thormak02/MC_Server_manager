@@ -31,7 +31,16 @@ Wer es nicht will, blendet es aus:
 | `/mitglied abzeichen aus` | blendet das Abzeichen vor deinem Namen aus |
 | `/mitglied abzeichen an` | zeigt es wieder |
 
-Die Einstellung bleibt gespeichert, auch ohne Stufe. Der Befehl `/mitglied tafel an|aus` merkt sich nur, ob du auf einer Stiftertafel stehen willst. Diese Tafel gibt es im Spiel noch nicht.
+Die Einstellung bleibt gespeichert, auch ohne Stufe. Der Befehl `/mitglied tafel an|aus` legt fest, ob du auf der Stiftertafel stehen willst (siehe unten).
+
+## Die Stiftertafel
+
+In der Spendenhalle (siehe [Gedenktafeln stiften](/wiki/gedenktafeln)) hängt die **Stiftertafel** mit den Namen der Stifter von Altfurt, **nach Name** sortiert. Dein Name steht darauf, wenn zwei Dinge zutreffen:
+
+- Du trägst eine **Stufe, die auf der Tafel gelistet ist**. Vorgabe: nur **Stifter**, der Förderer nicht. Das Team kann die Liste ändern.
+- Du hast mit `/mitglied tafel an` **zugestimmt**. Ab Werk ist die Tafel **aus**; `/mitglied` zeigt dir, ob du darauf stehst.
+
+`/mitglied tafel an` und `/mitglied tafel aus` stellen die Tafel **sofort** neu: Du erscheinst oder verschwindest, ohne zu warten. Wechselst du schnell hin und her, folgt die Tafel spätestens nach 60 Sekunden. Sonst wird sie **höchstens alle 5 Minuten** neu gezeichnet (Vorgabe); nach dem Ende deiner Stufe dauert es also bis zu fünf Minuten, bis du verschwindest. Hast du zugestimmt, trägst aber keine Stufe, die auf der Tafel gelistet ist, sagt das Spiel dir nach `/mitglied tafel an` (und in der Anzeige von `/mitglied`): „Deine Zustimmung ist gespeichert - auf der Tafel stehen aber nur: …“ mit den gelisteten Stufen. Die Zustimmung bleibt gespeichert und gilt, sobald du eine solche Stufe trägst. Steht niemand darauf, sagt die Tafel, dass Stifter mit `/mitglied tafel an` hier erscheinen. Gibt es im Spiel keine Tafel (das Team richtet sie ein), ändert die Zustimmung nichts.
 
 ## Erinnerung
 

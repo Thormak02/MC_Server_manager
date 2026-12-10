@@ -590,11 +590,20 @@ def test_eine_mitgliedschaft_legt_zeilen_an_und_sendet_rechte(aufbau):
         assert zeile.spieler_kennung == sa.BESCHENKT
         assert zeile.zahlung_beleg == NUMMER and zeile.zahlung_herkunft == "PayPal (Shop)"
         assert abs((_utc(zeile.bis) - vorher - timedelta(days=30)).total_seconds()) < 60
+    # DER PLUGIN-WEG [Teil 8 P1]: je Knoten EINE setze-Zeile mit der Bestellnummer als
+    # Beleg - und der Stufenknoten, den der Takt aus der Stufe anhaengt.
+    ende = int(_utc(_beleg().mitglied_bis).timestamp())
     assert aufbau.plugin.befehle() == [
-        "lp user " + sa.BESCHENKT + " permission settemp " + knoten + " true 30d replace"
+        "freimarken mitglied setze " + NUMMER + " " + sa.BESCHENKT + " " + knoten + " "
+        + str(ende)
         for knoten in ("freimarken.extra.parzellen.2", "freimarken.extra.gruppe.1",
-                       "freimarken.welt.vogtei")]
+                       "freimarken.welt.vogtei", "freimarken.mitgliedsstufe.foerderer")]
     assert all(g["user_id"] == aufbau.user_id for g in aufbau.plugin.gesendet)
+    rechte = aufbau.plugin.mitgliedsrechte()
+    assert sorted(rechte) == ["freimarken.extra.gruppe.1", "freimarken.extra.parzellen.2",
+                              "freimarken.mitgliedsstufe.foerderer", "freimarken.welt.vogtei"]
+    for bis in rechte.values():
+        assert abs((bis - vorher - timedelta(days=30)).total_seconds()) < 60
     spiegel = sa.zeilen(aufbau.engine, "SELECT spieler, stufe FROM mitglieder_spiegel")
     assert spiegel == [{"spieler": sa.BESCHENKT, "stufe": "foerderer"}]
     beleg = _beleg()
@@ -602,8 +611,8 @@ def test_eine_mitgliedschaft_legt_zeilen_an_und_sendet_rechte(aufbau):
 
 
 def test_eine_verlaengerung_haengt_die_tage_an(aufbau):
-    """Zweimal Foerderer: das zweite Ende = erstes Ende + 30 Tage, und die Rechtezeile
-    sendet die GESAMTDAUER mit 'replace' - sonst scheiterte sie an 'deny'."""
+    """Zweimal Foerderer: das zweite Ende = erstes Ende + 30 Tage, und das Plugin fuehrt
+    danach GENAU dieses Ende (es nimmt kein Maximum - der Manager rechnet)."""
     for nummer in (NUMMER, NUMMER_2):
         sa.lege_bestellung(aufbau.engine, nummer, art="mitgliedschaft",
                            artikel="foerderer_30", preis=1000, goldmark=0, tage=30,
@@ -624,13 +633,11 @@ def test_eine_verlaengerung_haengt_die_tage_an(aufbau):
     assert _utc(parzellen[1].seit) < _utc(parzellen[0].bis), \
         "seit = jetzt, nicht altes Ende - sonst gaelte die Zeile erst spaeter"
     zeilen = aufbau.plugin.befehle()
-    assert len(zeilen) == 3
-    for zeile in zeilen:
-        teile = zeile.split(" ")
-        assert teile[-1] == "replace"
-        assert teile[-2] in ("60d", "59d", "1440h") or teile[-2].endswith("m"), zeile
-    vogtei = [z for z in zeilen if "welt.vogtei" in z][0]
-    assert vogtei.split(" ")[-2] in ("60d", "1440h") or vogtei.split(" ")[-2].endswith("m")
+    assert len(zeilen) == 4
+    assert all(z.split(" ")[3] == NUMMER_2 for z in zeilen), "der Beleg der Verlaengerung"
+    for knoten, bis in aufbau.plugin.mitgliedsrechte().items():
+        assert abs((bis - _utc(parzellen[1].bis)).total_seconds()) < 2, knoten
+        assert bis - datetime.now(timezone.utc) > timedelta(days=59), knoten
 
 
 def test_der_spiegel_zeigt_die_hoechste_laufende_stufe(aufbau):
@@ -1049,7 +1056,8 @@ def test_der_menuezaehler_kommt_aus_dem_takt(aufbau):
 
 def test_eine_abgelaufene_rechtezeile_geht_nicht_hinaus(aufbau):
     """Lag der Server laenger als die Laufzeit still, ist das geplante Ende vorbei.
-    Eine Zeile mit der Dauer 0s geht dann nicht an die Konsole."""
+    Eine Zeile mit einem vergangenen Ende geht dann nicht an die Konsole - das Plugin
+    naehme sie als "endet jetzt", und der Kaeufer bekaeme nichts."""
     from app.db.session import SessionLocal
     from app.models.shop_bestellung import ShopBestellung
 
@@ -1580,8 +1588,9 @@ def test_eine_von_hand_eingetragene_gleiche_stufe_wird_verlaengert(aufbau):
     assert abs((_utc(welt) - soll).total_seconds()) < 60, "die Welt am Handende"
     assert abs((_utc(beleg.mitglied_bis) - soll).total_seconds()) < 60
     assert len(set(plan.values())) == 1, "EIN Ende fuer alle Knoten: " + str(plan)
-    dauern = {b.split(" ")[-2] for b in aufbau.plugin.befehle() if " settemp " in b}
-    assert len(dauern) == 1, "jede Rechtezeile mit derselben Dauer: " + str(dauern)
+    enden = {b.split(" ")[-1] for b in aufbau.plugin.befehle()
+             if b.startswith("freimarken mitglied setze ")}
+    assert len(enden) == 1, "jede Rechtezeile mit demselben Ende: " + str(enden)
 
 
 def test_die_mail_sagt_bei_einem_tag_tag(aufbau):
@@ -2355,3 +2364,874 @@ def test_ein_widerruf_wird_auch_bei_ausgeschaltetem_takt_bestaetigt(aufbau):
     _erklaere(aufbau, "widerruf")
     _takt()
     assert len(_an_anna(aufbau)) == 1
+
+
+# ------------------------------------------- Teil 8 P1: der Plugin-Weg (mitgliedsbelege)
+
+def _foerderer_bezahlt(aufbau):
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="mitgliedschaft", artikel="foerderer_30",
+                       preis=1000, goldmark=0, tage=30, stufe="foerderer",
+                       rechte=sa.RECHTE_FOERDERER)
+    _takt()
+    _bezahlt(aufbau)
+
+
+def test_ohne_beleg_beim_plugin_zaehlt_ein_fehlversuch_je_takt(aufbau):
+    """Gesendet ist nicht gebucht: Legt das Plugin keinen Beleg an, ist nichts
+    freigeschaltet - und es zaehlt EIN Fehlversuch je Takt, nicht einer je Knoten
+    (vier Knoten haetten sonst im ersten Takt angehalten)."""
+    _foerderer_bezahlt(aufbau)
+    aufbau.plugin.schreibt = False
+
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is None and beleg.rechte_gesetzt_am is None
+    assert beleg.fehlversuche == 1, beleg.letzter_fehler
+    assert "noch kein Beleg" in beleg.letzter_fehler
+
+    aufbau.plugin.schreibt = True
+    _takt()
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is not None, beleg.letzter_fehler
+    assert len(aufbau.plugin.mitgliedsrechte()) == 4
+
+
+def test_ein_beleg_mit_anderem_ende_haelt_an(aufbau):
+    """Steht beim Plugin derselbe Beleg mit anderem Ende, sendet der Takt nicht und
+    haelt an - das Plugin aenderte ohnehin nichts (ABWEICHEND)."""
+    _foerderer_bezahlt(aufbau)
+    aufbau.plugin.setze_mitglied(NUMMER, sa.BESCHENKT, "freimarken.extra.parzellen.2",
+                                 1_000_000)
+    aufbau.plugin.gesendet.clear()
+
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is None
+    from app.services import shop_takt_service
+    assert beleg.fehlversuche >= shop_takt_service.GRENZE_VERSUCHE
+    assert "ANDEREM" in beleg.letzter_fehler
+    assert aufbau.plugin.befehle() == [], "vor dem abweichenden Beleg geht nichts hinaus"
+
+
+def test_ein_schlafender_server_kostet_keinen_fehlversuch(aufbau):
+    _foerderer_bezahlt(aufbau)
+    aufbau.plugin.laeuft = False
+
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is None and beleg.fehlversuche == 0
+    assert "Wartet auf den Server" in beleg.letzter_fehler
+
+
+def test_eine_wiederholung_sendet_nur_die_fehlenden_knoten(aufbau):
+    """Ein Lauf, der nach zwei Knoten abbrach: Die schon gesetzten stehen passend beim
+    Plugin und gehen nicht noch einmal hinaus."""
+    _foerderer_bezahlt(aufbau)
+    aufbau.plugin.laeuft = False
+    _takt()            # Plan steht, nichts gesendet
+    plan = json.loads(_beleg().rechte_bis)
+    ende = int(_utc(datetime.fromisoformat(plan["freimarken.extra.parzellen.2"])).timestamp())
+    aufbau.plugin.setze_mitglied(NUMMER, sa.BESCHENKT, "freimarken.extra.parzellen.2", ende)
+    aufbau.plugin.laeuft = True
+    aufbau.plugin.gesendet.clear()
+
+    _takt()
+
+    gesendet = [b.split(" ")[5] for b in aufbau.plugin.befehle()]
+    assert "freimarken.extra.parzellen.2" not in gesendet
+    assert len(gesendet) == 3
+    assert _beleg().freigeschaltet_am is not None
+
+
+# ------------------------------- Teil 8 P2: Erinnerung, Ablaufmail, Ruecknahme
+
+def _setze_ende(nummer, ende, *, freigeschaltet_vor=None):
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+
+    with SessionLocal() as db:
+        beleg = db.get(ShopBestellung, nummer)
+        beleg.mitglied_bis = ende
+        if freigeschaltet_vor is not None:
+            beleg.freigeschaltet_am = datetime.now(timezone.utc) - freigeschaltet_vor
+        db.commit()
+
+
+def _erinnerungen(aufbau):
+    return [m for m in aufbau.mails if "endet bald" in str(m["Subject"])]
+
+
+def test_die_erinnerung_geht_genau_einmal_an_den_kaeufer(aufbau):
+    """Sieben Tage vor dem Ende EINE Mail - an die Adresse des Kaeufers, und weil es
+    ein Geschenk ist, mit dem Namen des Beschenkten."""
+    _foerderer_bezahlt(aufbau)
+    _takt()
+    assert _beleg().freigeschaltet_am is not None
+    assert _erinnerungen(aufbau) == [], "30 Tage vor dem Ende noch keine"
+
+    _setze_ende(NUMMER, datetime.now(timezone.utc) + timedelta(days=3),
+                freigeschaltet_vor=timedelta(days=27))
+    _takt()
+    _takt()
+
+    mails = _erinnerungen(aufbau)
+    assert len(mails) == 1, [str(m["Subject"]) for m in aufbau.mails]
+    assert _an(mails[0]) == sa.mailadresse("kaeufer")
+    beleg = _beleg()
+    assert beleg.erinnerung_mail_am is not None
+    text = mails[0].get_content() if hasattr(mails[0], "get_content") else str(mails[0])
+    assert "geschenkt" in text and (beleg.empfaenger_name or "") in text
+
+
+def test_eine_verlaengerung_verschiebt_die_erinnerung(aufbau):
+    """Zwei angehaengte Bestellungen teilen ein Ende: Erinnert wird nur zum Beleg mit
+    dem SPAETESTEN Ende - zum alten, bald endenden Beleg geht keine."""
+    for nummer in (NUMMER, NUMMER_2):
+        sa.lege_bestellung(aufbau.engine, nummer, art="mitgliedschaft",
+                           artikel="foerderer_30", preis=1000, goldmark=0, tage=30,
+                           stufe="foerderer", rechte=sa.RECHTE_FOERDERER)
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _takt()
+    _bezahlt(aufbau, NUMMER_2)
+    _takt()
+    _setze_ende(NUMMER, datetime.now(timezone.utc) + timedelta(days=2),
+                freigeschaltet_vor=timedelta(days=28))
+
+    _takt()
+
+    assert _erinnerungen(aufbau) == []
+    assert _beleg(NUMMER).erinnerung_mail_am is None
+
+    # Die Gegenprobe: Rueckt das SPAETESTE Ende in die Frist, kommt genau eine - zu ihm.
+    _setze_ende(NUMMER_2, datetime.now(timezone.utc) + timedelta(days=4),
+                freigeschaltet_vor=timedelta(days=26))
+    _takt()
+    assert len(_erinnerungen(aufbau)) == 1
+    assert _beleg(NUMMER_2).erinnerung_mail_am is not None
+
+
+def test_die_ablaufmail_kommt_einmal_und_nicht_fuer_alte_ablaeufe(aufbau):
+    _foerderer_bezahlt(aufbau)
+    _takt()
+    _setze_ende(NUMMER, datetime.now(timezone.utc) - timedelta(days=20))
+    _takt()
+    assert [m for m in aufbau.mails if "beendet" in str(m["Subject"])] == [], \
+        "ein Ablauf vor 20 Tagen ist ausserhalb des Fensters"
+
+    _setze_ende(NUMMER, datetime.now(timezone.utc) - timedelta(hours=1))
+    _takt()
+    _takt()
+
+    beendet = [m for m in aufbau.mails if "beendet" in str(m["Subject"])]
+    assert len(beendet) == 1 and _an(beendet[0]) == sa.mailadresse("kaeufer")
+    assert _beleg().ablauf_mail_am is not None
+
+
+def test_ruecknahme_ohne_weitere_belege_beendet_alle_knoten(aufbau):
+    from app.db.session import SessionLocal
+    from app.services import shop_takt_service
+
+    _foerderer_bezahlt(aufbau)
+    _takt()
+    aufbau.plugin.gesendet.clear()
+
+    with SessionLocal() as db:
+        ok, satz = shop_takt_service.nimm_zurueck(db, NUMMER, aufbau.user_id)
+
+    assert ok, satz
+    zeilen = aufbau.plugin.befehle()
+    assert len(zeilen) == 4 and all(z.split(" ")[3] == NUMMER + "-R" for z in zeilen)
+    jetzt = datetime.now(timezone.utc)
+    for knoten, bis in aufbau.plugin.mitgliedsrechte().items():
+        assert bis <= jetzt + timedelta(seconds=2), knoten
+    beleg = _beleg()
+    assert beleg.zurueckgenommen_am is not None
+    assert _utc(beleg.mitglied_bis) <= jetzt + timedelta(seconds=2)
+    assert all(_utc(z.bis) <= jetzt + timedelta(seconds=2)
+               for z in _mitglieder(aufbau.server_id))
+    _takt()
+    assert sa.zeilen(aufbau.engine, "SELECT spieler FROM mitglieder_spiegel") == [], \
+        "der Spiegel folgt im naechsten Lauf"
+
+    aufbau.plugin.gesendet.clear()
+    with SessionLocal() as db:
+        ok, satz = shop_takt_service.nimm_zurueck(db, NUMMER, aufbau.user_id)
+    assert ok and aufbau.plugin.befehle() == [], "eine Wiederholung sendet nichts neu"
+
+
+def test_ruecknahme_laesst_einen_anderen_beleg_stehen(aufbau):
+    """Zwei angehaengte Foerderer-Bestellungen: Die Ruecknahme der ZWEITEN setzt jeden
+    Knoten auf das Ende der ersten - nicht auf jetzt."""
+    from app.db.session import SessionLocal
+    from app.services import shop_takt_service
+
+    for nummer in (NUMMER, NUMMER_2):
+        sa.lege_bestellung(aufbau.engine, nummer, art="mitgliedschaft",
+                           artikel="foerderer_30", preis=1000, goldmark=0, tage=30,
+                           stufe="foerderer", rechte=sa.RECHTE_FOERDERER)
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _takt()
+    _bezahlt(aufbau, NUMMER_2)
+    _takt()
+    erstes = _utc(_beleg(NUMMER).mitglied_bis)
+
+    with SessionLocal() as db:
+        ok, satz = shop_takt_service.nimm_zurueck(db, NUMMER_2, aufbau.user_id)
+
+    assert ok, satz
+    rechte = aufbau.plugin.mitgliedsrechte()
+    assert len(rechte) == 4
+    for knoten, bis in rechte.items():
+        assert abs((bis - erstes).total_seconds()) < 2, knoten
+    spiegel_vorher = _beleg(NUMMER).zurueckgenommen_am
+    assert spiegel_vorher is None, "die erste bleibt unberuehrt"
+
+
+def test_eine_zurueckgenommene_wartende_bestellung_geht_nie_mehr_hinaus(aufbau):
+    """Ruecknahme, waehrend der Plan noch auf den Server wartete: Der naechste Takt darf
+    die Rechte nicht neu setzen (nur die -R-Zeilen gehen hinaus)."""
+    from app.db.session import SessionLocal
+    from app.services import shop_takt_service
+
+    _foerderer_bezahlt(aufbau)
+    aufbau.plugin.laeuft = False
+    _takt()
+    assert _beleg().rechte_bis, "der Plan steht"
+    aufbau.plugin.laeuft = True
+    with SessionLocal() as db:
+        ok, satz = shop_takt_service.nimm_zurueck(db, NUMMER, aufbau.user_id)
+    assert ok, satz
+    aufbau.plugin.gesendet.clear()
+
+    _takt()
+
+    assert [b for b in aufbau.plugin.befehle() if " " + NUMMER + " " in b] == []
+    jetzt = datetime.now(timezone.utc)
+    assert all(bis <= jetzt + timedelta(seconds=2)
+               for bis in aufbau.plugin.mitgliedsrechte().values())
+
+
+# ------------------------------------------- P21: Befunde des Python-Pruefers zu P20
+
+def test_ein_kauf_kuerzt_keine_unbefristete_handvergabe_desselben_knotens(aufbau):
+    """Befund hoch: Handzeile parzellen.2 ohne Ende, dann Foerderer gekauft. Das Plugin
+    setzt GENAU das gesendete Ende - ginge der Plan hinaus, waere das unbefristete Recht
+    nach 30 Tagen weg. Die uebrigen Knoten bekommen den Plan, der Beleg bleibt beim Plan."""
+    _von_hand(aufbau, 2, None)
+    _foerderer_bezahlt(aufbau)
+
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is not None, beleg.letzter_fehler
+    rechte = aufbau.plugin.mitgliedsrechte()
+    assert rechte["freimarken.extra.parzellen.2"].year == 9999
+    plan = json.loads(beleg.rechte_bis)
+    for knoten in ("freimarken.extra.gruppe.1", "freimarken.welt.vogtei"):
+        soll = _utc(datetime.fromisoformat(plan[knoten]))
+        assert abs((rechte[knoten] - soll).total_seconds()) < 2, knoten
+    assert abs((_utc(beleg.mitglied_bis) - datetime.now(timezone.utc)
+                - timedelta(days=30)).total_seconds()) < 120
+
+    aufbau.plugin.gesendet.clear()
+    _takt()
+    assert aufbau.plugin.befehle() == [], "eine Wiederholung findet die Belege passend"
+
+
+def test_eine_laengere_handvergabe_desselben_knotens_wird_nicht_gekuerzt(aufbau):
+    """Dieselbe Rechnung mit einem Ende: Handzeile parzellen.2 bis in 400 Tagen - der
+    Kauf haengt nur 30 Tage an (Plan bei Handende+30), parzellen.2 bekommt das Spaetere."""
+    weit = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=400)
+    _von_hand(aufbau, 2, weit)
+    _foerderer_bezahlt(aufbau)
+
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.freigeschaltet_am is not None, beleg.letzter_fehler
+    rechte = aufbau.plugin.mitgliedsrechte()
+    plan = json.loads(beleg.rechte_bis)
+    ende = _utc(datetime.fromisoformat(plan["freimarken.extra.parzellen.2"]))
+    assert abs((ende - weit - timedelta(days=30)).total_seconds()) < 2, "angehaengt"
+    assert abs((rechte["freimarken.extra.parzellen.2"] - ende).total_seconds()) < 2
+
+
+def test_eine_ruecknahme_waehrend_des_takts_wird_nicht_ueberschrieben(aufbau):
+    """Befund niedrig: Der Takt hat den Beleg VOR dem Stempel der Ruecknahme geladen.
+    Unter dem Schloss liest er ihn frisch und sendet nichts - sonst saetze seine Zeile
+    das Recht nach dem '-R' wieder bis zum Planende."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import shop_takt_service as takt
+
+    _foerderer_bezahlt(aufbau)
+    aufbau.plugin.laeuft = False
+    _takt()
+    assert _beleg().rechte_bis, "der Plan steht"
+    aufbau.plugin.laeuft = True
+
+    with SessionLocal() as a:
+        alt = a.get(ShopBestellung, NUMMER)
+        server = takt._server_fuer(a, alt)
+        assert alt.zurueckgenommen_am is None
+        with SessionLocal() as b:
+            ok, satz = takt.nimm_zurueck(b, NUMMER, aufbau.user_id)
+        assert ok, satz
+        aufbau.plugin.gesendet.clear()
+
+        assert takt._freischalten_mitglied(a, alt, server) is False
+
+    assert [z for z in aufbau.plugin.befehle() if " " + NUMMER + " " in z] == []
+    jetzt = datetime.now(timezone.utc)
+    assert all(bis <= jetzt + timedelta(seconds=2)
+               for bis in aufbau.plugin.mitgliedsrechte().values())
+
+
+def test_die_ruecknahme_setzt_die_uebrigen_knoten_trotz_eines_fehlers(aufbau):
+    """Befund niedrig: Ein abweichender '-R'-Beleg am ERSTEN Knoten (sortiert) haelt die
+    uebrigen nicht auf. Der Satz nennt den Knoten, der Knopf bleibt wiederholbar."""
+    from app.db.session import SessionLocal
+    from app.services import shop_takt_service
+
+    _foerderer_bezahlt(aufbau)
+    _takt()
+    erster = sorted(json.loads(_beleg().rechte_bis))[0]
+    aufbau.plugin.setze_mitglied(NUMMER + "-R", sa.BESCHENKT, erster, 1_000_000)
+    aufbau.plugin.gesendet.clear()
+
+    with SessionLocal() as db:
+        ok, satz = shop_takt_service.nimm_zurueck(db, NUMMER, aufbau.user_id)
+
+    assert ok is False and erster in satz and "NICHT vollstaendig" in satz
+    gesendet = sorted(z.split(" ")[5] for z in aufbau.plugin.befehle())
+    assert len(gesendet) == 3 and erster not in gesendet
+    jetzt = datetime.now(timezone.utc)
+    for knoten, bis in aufbau.plugin.mitgliedsrechte().items():
+        if knoten != erster:
+            assert bis <= jetzt + timedelta(seconds=2), knoten
+
+
+def test_die_ruecknahme_ohne_gespeicherten_plan_nimmt_die_knoten_des_artikels(aufbau):
+    """Befund niedrig: Altbestand ohne rechte_bis. Frueher lief die Schleife leer, und
+    'Zurueckgenommen' stand da, ohne dass etwas hinausging."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import shop_takt_service
+
+    _foerderer_bezahlt(aufbau)
+    _takt()
+    with SessionLocal() as db:
+        db.get(ShopBestellung, NUMMER).rechte_bis = ""
+        db.commit()
+    aufbau.plugin.gesendet.clear()
+
+    with SessionLocal() as db:
+        ok, satz = shop_takt_service.nimm_zurueck(db, NUMMER, aufbau.user_id)
+
+    assert ok, satz
+    zeilen = aufbau.plugin.befehle()
+    assert len(zeilen) == 4 and all(z.split(" ")[3] == NUMMER + "-R" for z in zeilen)
+    assert "freimarken.mitgliedsstufe.foerderer" in [z.split(" ")[5] for z in zeilen]
+
+
+# ------------------------- P21: Fehlversuche der Mails "erinnerung" und "abgelaufen"
+
+def _mitgliedsmail_zurueck(*, minuten, nummer=NUMMER):
+    """Der letzte Fehlversuch rueckt ``minuten`` zurueck - wie _stornomail_zurueck."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+
+    with SessionLocal() as db:
+        beleg = db.get(ShopBestellung, nummer)
+        if beleg.mitgliedsmail_fehlversuch_am is not None:
+            beleg.mitgliedsmail_fehlversuch_am = (_utc(beleg.mitgliedsmail_fehlversuch_am)
+                                                  - timedelta(minutes=minuten))
+            db.commit()
+
+
+def test_eine_gescheiterte_erinnerung_wartet_den_abstand_und_gibt_auf(aufbau):
+    """Muster storno_fehlversuche: EIN Versuch je Abstand (nicht jede Minute), nach der
+    Grenze aufgegeben. Die aufgegebene Erinnerung sperrt die Ablaufmail NICHT - ein
+    Fehlversuch vor dem Ende zaehlt nicht fuer die Phase danach."""
+    import smtplib
+
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    _foerderer_bezahlt(aufbau)
+    _takt()
+    _setze_ende(NUMMER, datetime.now(timezone.utc) + timedelta(days=3),
+                freigeschaltet_vor=timedelta(days=27))
+    aufbau.mailfehler.append(smtplib.SMTPServerDisconnected("weg"))
+
+    _takt()
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.mitgliedsmail_fehlversuche == 1, "ein Versuch, nicht einer je Takt"
+    assert beleg.erinnerung_mail_am is None and "Versuch 1 von" in beleg.letzter_fehler
+    for _ in range(GRENZE_VERSUCHE):
+        _mitgliedsmail_zurueck(minuten=60)
+        _takt()
+    beleg = _beleg()
+    assert beleg.mitgliedsmail_fehlversuche == GRENZE_VERSUCHE
+    assert "aufgegeben" in beleg.letzter_fehler and beleg.erinnerung_mail_am is None
+
+    aufbau.mailfehler.clear()
+    _mitgliedsmail_zurueck(minuten=60)
+    _setze_ende(NUMMER, datetime.now(timezone.utc) - timedelta(minutes=30))
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.ablauf_mail_am is not None, beleg.letzter_fehler
+    assert beleg.mitgliedsmail_fehlversuche == 0
+    assert _erinnerungen(aufbau) == [], "die aufgegebene Erinnerung kommt nicht nach"
+
+
+def test_der_nachtrag_der_mitgliedsmail_versuche(monkeypatch, tmp_path):
+    """Eine Datenbank mit den P2-Spalten bekommt Zaehler (0) und Zeitpunkt (NULL) per
+    ALTER TABLE; ein zweiter Lauf aendert nichts."""
+    from sqlalchemy import create_engine, text
+
+    from app.db import init_db
+
+    alt = create_engine("sqlite:///" + (tmp_path / "alt.db").as_posix())
+    with alt.begin() as verbindung:
+        verbindung.execute(text("CREATE TABLE shop_bestellungen (nummer VARCHAR(16) "
+                                "PRIMARY KEY, storniert_am DATETIME, storno_mail_am DATETIME,"
+                                " erinnerung_mail_am DATETIME)"))
+        verbindung.execute(text("INSERT INTO shop_bestellungen VALUES "
+                                "('FM-ABCDEFGH', NULL, NULL, NULL)"))
+    monkeypatch.setattr(init_db, "engine", alt)
+
+    init_db._ensure_shop_schema()
+    init_db._ensure_shop_schema()
+
+    with alt.connect() as verbindung:
+        zeile = verbindung.execute(text(
+            "SELECT mitgliedsmail_fehlversuche, mitgliedsmail_fehlversuch_am "
+            "FROM shop_bestellungen")).fetchone()
+    alt.dispose()
+    assert tuple(zeile) == (0, None)
+
+
+# ------------------------------------------- P22: Befunde des Python-Pruefers zu P21
+
+def test_ruecknahme_der_ersten_von_zwei_angehaengten_zieht_die_zweite_vor(aufbau):
+    """Befund mittel: B haengt an A (Ende T_A + 30 Tage). Wird A zurueckgenommen, darf B
+    die Tage von A nicht weiter decken - sonst zwei Monate kaufen, den ersten
+    zurueckbuchen, beide behalten. B beginnt neu beim eigenen Kauf; Plan, mitglied_bis,
+    Mitgliedszeilen und die Rechte beim Plugin ziehen mit."""
+    from app.db.session import SessionLocal
+    from app.services import shop_takt_service
+
+    for nummer in (NUMMER, NUMMER_2):
+        sa.lege_bestellung(aufbau.engine, nummer, art="mitgliedschaft",
+                           artikel="foerderer_30", preis=1000, goldmark=0, tage=30,
+                           stufe="foerderer", rechte=sa.RECHTE_FOERDERER)
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _takt()
+    _bezahlt(aufbau, NUMMER_2)
+    _takt()
+    jetzt = datetime.now(timezone.utc)
+    assert _utc(_beleg(NUMMER_2).mitglied_bis) > jetzt + timedelta(days=59), "angehaengt"
+
+    with SessionLocal() as db:
+        ok, satz = shop_takt_service.nimm_zurueck(db, NUMMER, aufbau.user_id)
+
+    assert ok, satz
+    grenze = jetzt + timedelta(days=30, minutes=5)
+    zweite = _beleg(NUMMER_2)
+    assert zweite.zurueckgenommen_am is None
+    assert jetzt + timedelta(days=29) < _utc(zweite.mitglied_bis) <= grenze
+    assert all(_utc(datetime.fromisoformat(w)) <= grenze
+               for w in json.loads(zweite.rechte_bis).values())
+    assert all(_utc(z.bis) <= grenze for z in _mitglieder(aufbau.server_id)
+               if z.zahlung_beleg == NUMMER_2)
+    rechte = aufbau.plugin.mitgliedsrechte()
+    assert len(rechte) == 4
+    for knoten, bis in rechte.items():
+        assert jetzt + timedelta(days=29) < bis <= grenze, knoten
+
+    # Wiederholt: nichts mehr vorzuziehen, die Enden bleiben.
+    with SessionLocal() as db:
+        ok, satz = shop_takt_service.nimm_zurueck(db, NUMMER, aufbau.user_id)
+    assert ok, satz
+    assert _utc(_beleg(NUMMER_2).mitglied_bis) == _utc(zweite.mitglied_bis)
+
+
+def test_ein_beenden_vor_dem_schloss_des_takts_wird_nicht_ueberschrieben(aufbau, monkeypatch):
+    """Befund niedrig: Das Ziel je Knoten wird UNTER dem Schloss gerechnet. Endet die
+    unbefristete Handzeile, waehrend der Takt aufs Schloss wartet, geht der Plan hinaus
+    und nicht 'unbefristet'."""
+    import inspect
+
+    from app.db.session import SessionLocal
+    from app.services import freimarken_mitglied_service as fms
+    from app.services import shop_service
+
+    _von_hand(aufbau, 2, None)
+    with SessionLocal() as db:
+        hand = next(z for z in _mitglieder(aufbau.server_id) if z.zahlung_beleg in (None, ""))
+    _foerderer_bezahlt(aufbau)
+    echt = shop_service.SCHLOSS_VERTRAG
+
+    class Schloss:
+        def __init__(self):
+            self.erledigt = False
+
+        def __enter__(self):
+            if not self.erledigt and inspect.stack()[1].function == "_freischalten_mitglied":
+                self.erledigt = True
+                with SessionLocal() as andere:
+                    fms.beende(andere, server_id=aufbau.server_id, eintrag_id=hand.id)
+            echt.acquire()
+            return self
+
+        def __exit__(self, *_):
+            echt.release()
+            return False
+
+    schloss = Schloss()
+    monkeypatch.setattr(shop_service, "SCHLOSS_VERTRAG", schloss)
+
+    _takt()
+
+    assert schloss.erledigt
+    assert _beleg().freigeschaltet_am is not None, _beleg().letzter_fehler
+    assert aufbau.plugin.mitgliedsrechte()["freimarken.extra.parzellen.2"].year != 9999
+
+
+def test_nach_einer_ruecknahme_im_takt_kein_freigeschaltet_und_keine_mail(aufbau, monkeypatch):
+    """Befund niedrig: Die Ruecknahme stempelt direkt nach dem Senden des Takts. Danach
+    weder 'freigeschaltet' noch die Mail dazu."""
+    from app.db.session import SessionLocal
+    from app.services import shop_takt_service as takt
+
+    _foerderer_bezahlt(aufbau)
+    echt = takt._freischalten_mitglied
+
+    def mit_ruecknahme(db, beleg, server):
+        ergebnis = echt(db, beleg, server)
+        with SessionLocal() as andere:
+            ok, satz = takt.nimm_zurueck(andere, beleg.nummer, aufbau.user_id)
+        assert ok, satz
+        return ergebnis
+
+    monkeypatch.setattr(takt, "_freischalten_mitglied", mit_ruecknahme)
+
+    _takt()
+
+    beleg = _beleg()
+    assert beleg.zurueckgenommen_am is not None
+    assert beleg.freigeschaltet_am is None and beleg.fertigmail_am is None
+    assert _mails_an_kaeufer(aufbau, "Freigeschaltet") == []
+
+
+def test_die_wiederholte_ruecknahme_setzt_auch_die_knoten_des_vorgezogenen(aufbau,
+                                                                           monkeypatch):
+    """Prueferbefund P22 (mittel): Die erste Ruecknahme zieht B vor, scheitert aber beim
+    Senden. Die Wiederholung findet nichts mehr vorzuziehen - der Knoten, den nur B hat,
+    muss trotzdem mit dem neuen Ende hinaus, sonst behielte der Spieler ihn bis zum alten."""
+    from app.db.session import SessionLocal
+    from app.services import freimarken_mitglied_service as fms
+    from app.services import shop_takt_service
+
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="mitgliedschaft", artikel="foerderer_30",
+                       preis=1000, goldmark=0, tage=30, stufe="foerderer",
+                       rechte=sa.RECHTE_FOERDERER)
+    sa.lege_bestellung(aufbau.engine, NUMMER_2, art="mitgliedschaft", artikel="foerderer_30",
+                       preis=1000, goldmark=0, tage=30, stufe="foerderer",
+                       rechte=sa.RECHTE_FOERDERER + " freimarken.welt.hafen")
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _takt()
+    _bezahlt(aufbau, NUMMER_2)
+    _takt()
+    jetzt = datetime.now(timezone.utc)
+    assert _utc(_beleg(NUMMER_2).mitglied_bis) > jetzt + timedelta(days=59), "angehaengt"
+
+    echt = fms.setze_beim_plugin
+
+    def kaputt(*_a, **_k):
+        raise fms.MitgliedFehler("Server laeuft nicht")
+
+    monkeypatch.setattr(fms, "setze_beim_plugin", kaputt)
+    with SessionLocal() as db:
+        ok, _satz = shop_takt_service.nimm_zurueck(db, NUMMER, aufbau.user_id)
+    assert not ok
+    monkeypatch.setattr(fms, "setze_beim_plugin", echt)
+    with SessionLocal() as db:
+        ok, satz = shop_takt_service.nimm_zurueck(db, NUMMER, aufbau.user_id)
+
+    assert ok, satz
+    assert "freimarken.welt.hafen" in satz
+    zweite = _beleg(NUMMER_2)
+    assert zweite.hinweis.startswith("Vorgezogen auf "), zweite.hinweis
+    assert "Vorgezogen" not in (zweite.letzter_fehler or "")
+    grenze = jetzt + timedelta(days=30, minutes=5)
+    rechte = aufbau.plugin.mitgliedsrechte()
+    assert set(rechte) >= {"freimarken.welt.hafen"}
+    for knoten, bis in rechte.items():
+        assert jetzt + timedelta(days=29) < bis <= grenze, knoten
+
+
+def test_ein_plan_waehrend_der_ruecknahme_behaelt_die_tage_des_vorgaengers_nicht(aufbau,
+                                                                                 monkeypatch):
+    """Prueferbefund P22 (niedrig): Der Plan einer Verlaengerung entsteht UNTER dem Schloss.
+    Laeuft die Ruecknahme des Vorgaengers, waehrend der Takt den Plan rechnet, wartet sie
+    am Schloss und zieht den gespeicherten Plan danach vor - sie kommt nicht zwischen
+    Rechnen und Speichern."""
+    import threading
+
+    from app.db.session import SessionLocal
+    from app.services import shop_service
+    from app.services import shop_takt_service as takt
+
+    for nummer in (NUMMER, NUMMER_2):
+        sa.lege_bestellung(aufbau.engine, nummer, art="mitgliedschaft", artikel="foerderer_30",
+                           preis=1000, goldmark=0, tage=30, stufe="foerderer",
+                           rechte="freimarken.welt.hafen")
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _takt()
+    assert _beleg(NUMMER).freigeschaltet_am is not None, _beleg(NUMMER).letzter_fehler
+    _bezahlt(aufbau, NUMMER_2)
+    echt = takt._plan_mitglied
+    stand: dict = {"faeden": [], "ergebnis": [], "unter_schloss": None}
+
+    def route():
+        with SessionLocal() as andere:
+            stand["ergebnis"].append(takt.nimm_zurueck(andere, NUMMER, aufbau.user_id))
+
+    def mit_ruecknahme(db, beleg, server, knoten, jetzt):
+        plan = echt(db, beleg, server, knoten, jetzt)
+        if beleg.nummer == NUMMER_2 and stand["unter_schloss"] is None:
+            # Ohne Schloss (alter Stand) kaeme die Ruecknahme genau hier dazwischen; mit
+            # Schloss laeuft sie im eigenen Faden und wartet.
+            stand["unter_schloss"] = shop_service.SCHLOSS_VERTRAG.locked()
+            if stand["unter_schloss"]:
+                faden = threading.Thread(target=route)
+                stand["faeden"].append(faden)
+                faden.start()
+            else:
+                route()
+        return plan
+
+    monkeypatch.setattr(takt, "_plan_mitglied", mit_ruecknahme)
+    jetzt = datetime.now(timezone.utc)
+    _takt()
+    for faden in stand["faeden"]:
+        faden.join(timeout=120)
+
+    assert stand["unter_schloss"] is True
+    assert stand["ergebnis"] and stand["ergebnis"][0][0], stand["ergebnis"]
+    grenze = jetzt + timedelta(days=30, minutes=5)
+    assert _utc(_beleg(NUMMER_2).mitglied_bis) <= grenze
+    for knoten, bis in aufbau.plugin.mitgliedsrechte().items():
+        assert bis <= grenze, knoten
+
+
+# ------------------------------------------- P24: Befund des Python-Pruefers zu P23
+
+def _ruecknahme_nach_dem_neuen_ende(aufbau, monkeypatch, *, tage_b, tag):
+    """A (30 Tage) und B (tage_b, angehaengt, ein Knoten mehr). Die Ruecknahme von A kommt
+    am Tag ``tag`` (None = genau am neuen Ende von B); das erste Senden scheitert, die
+    Wiederholung muss trotzdem den Knoten senden, den nur B hat."""
+    from app.db.session import SessionLocal
+    from app.models.freimarken_mitgliedschaft import FreimarkenMitgliedschaft
+    from app.services import freimarken_mitglied_service as fms
+    from app.services import shop_takt_service as takt
+
+    sa.lege_bestellung(aufbau.engine, NUMMER, art="mitgliedschaft", artikel="foerderer_30",
+                       preis=1000, goldmark=0, tage=30, stufe="foerderer",
+                       rechte=sa.RECHTE_FOERDERER)
+    sa.lege_bestellung(aufbau.engine, NUMMER_2, art="mitgliedschaft", artikel="foerderer_30",
+                       preis=1000, goldmark=0, tage=tage_b, stufe="foerderer",
+                       rechte=sa.RECHTE_FOERDERER + " freimarken.welt.hafen")
+    _takt()
+    _bezahlt(aufbau, NUMMER)
+    _takt()
+    _bezahlt(aufbau, NUMMER_2)
+    _takt()
+    jetzt = datetime.now(timezone.utc)
+    assert _utc(_beleg(NUMMER_2).mitglied_bis) > jetzt + timedelta(days=29 + tage_b)
+    if tag is None:
+        with SessionLocal() as db:
+            kauf = min(_utc(z.seit) for z in db.query(FreimarkenMitgliedschaft).filter(
+                FreimarkenMitgliedschaft.zahlung_beleg == NUMMER_2))
+        spaeter = kauf + timedelta(days=tage_b)
+    else:
+        spaeter = jetzt + timedelta(days=tag)
+    monkeypatch.setattr(takt, "_jetzt", lambda: spaeter)
+    monkeypatch.setattr(fms, "_jetzt", lambda: spaeter)
+    echt = fms.setze_beim_plugin
+
+    def kaputt(*_a, **_k):
+        raise fms.MitgliedFehler("Server laeuft nicht")
+
+    monkeypatch.setattr(fms, "setze_beim_plugin", kaputt)
+    with SessionLocal() as db:
+        ok, _satz = takt.nimm_zurueck(db, NUMMER, aufbau.user_id)
+    assert not ok
+    zweite = _beleg(NUMMER_2)
+    assert _utc(zweite.mitglied_bis) <= spaeter, "B liegt am oder vor dem Stempel"
+    monkeypatch.setattr(fms, "setze_beim_plugin", echt)
+    with SessionLocal() as db:
+        ok, satz = takt.nimm_zurueck(db, NUMMER, aufbau.user_id)
+    assert ok, satz
+    assert "freimarken.welt.hafen" in satz
+    rechte = aufbau.plugin.mitgliedsrechte()
+    assert "freimarken.welt.hafen" in rechte
+    for knoten, bis in rechte.items():
+        assert bis <= spaeter + timedelta(minutes=5), knoten
+
+
+def test_die_wiederholte_ruecknahme_nach_ablauf_von_a_setzt_den_knoten_von_b(aufbau,
+                                                                              monkeypatch):
+    """Prueferbefund P23 (mittel): Rueckbuchung an Tag 31, B wird auf Tag 30 gezogen - also
+    VOR den Stempel. Die Wiederholung fand B nicht mehr (Grenze "endet nach dem Stempel"),
+    hafen blieb beim alten Ende."""
+    _ruecknahme_nach_dem_neuen_ende(aufbau, monkeypatch, tage_b=30, tag=31)
+
+
+def test_die_wiederholte_ruecknahme_setzt_den_knoten_eines_kuerzeren_b(aufbau, monkeypatch):
+    """Dasselbe ohne Ablauf von A: B (7 Tage) haengt an A (30), Ruecknahme an Tag 10 - B
+    wird auf Tag 7 gezogen."""
+    _ruecknahme_nach_dem_neuen_ende(aufbau, monkeypatch, tage_b=7, tag=10)
+
+
+def test_die_wiederholte_ruecknahme_genau_am_neuen_ende_von_b(aufbau, monkeypatch):
+    """Grenzfall: Das neue Ende von B ist genau der Stempel (der Vergleich war streng)."""
+    _ruecknahme_nach_dem_neuen_ende(aufbau, monkeypatch, tage_b=30, tag=None)
+
+
+def test_der_nachtrag_der_vorgezogenen_knoten(monkeypatch, tmp_path):
+    """Eine alte Datenbank bekommt vorgezogene_knoten ('' je Beleg) per ALTER TABLE; ein
+    zweiter Lauf aendert nichts."""
+    from sqlalchemy import create_engine, text
+
+    from app.db import init_db
+
+    alt = create_engine("sqlite:///" + (tmp_path / "alt.db").as_posix())
+    with alt.begin() as verbindung:
+        verbindung.execute(text("CREATE TABLE shop_bestellungen (nummer VARCHAR(16) "
+                                "PRIMARY KEY, storniert_am DATETIME)"))
+        verbindung.execute(text("INSERT INTO shop_bestellungen VALUES ('FM-ABCDEFGH', NULL)"))
+    monkeypatch.setattr(init_db, "engine", alt)
+
+    init_db._ensure_shop_schema()
+    init_db._ensure_shop_schema()
+
+    with alt.connect() as verbindung:
+        zeile = verbindung.execute(text(
+            "SELECT vorgezogene_knoten FROM shop_bestellungen")).fetchone()
+    alt.dispose()
+    assert tuple(zeile) == ("",)
+
+
+def test_die_vorgezogenen_knoten_stehen_am_zurueckgenommenen_beleg():
+    """Unlesbares oder Fremdes in der Spalte bricht die Ruecknahme nicht."""
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services.shop_takt_service import _vorgezogene_knoten
+
+    beleg = ShopBestellung(nummer=NUMMER)
+    for roh, soll in (("", set()), (None, set()), ("{kaputt", set()), ('{"a": 1}', set()),
+                      ('["freimarken.welt.hafen"]', {"freimarken.welt.hafen"})):
+        beleg.vorgezogene_knoten = roh
+        assert _vorgezogene_knoten(beleg) == soll, roh
+
+
+# ------------------------------- P25: Vorziehen nur entlang der Knoten (Offen-Punkt P23/P24)
+
+def _plan_beleg(db, nummer, plan, *, tage, kauf, server_id):
+    from app.models.shop_bestellung import ShopBestellung
+
+    beleg = ShopBestellung(
+        nummer=nummer, spieler=sa.KAEUFER, empfaenger=sa.BESCHENKT, art="mitgliedschaft",
+        tage=tage, server_id=server_id, freigeschaltet_am=kauf,
+        rechte_bis=json.dumps({k: v.isoformat() for k, v in plan.items()}),
+        mitglied_bis=max(plan.values()))
+    db.add(beleg)
+    return beleg
+
+
+def _ende(nummer):
+    return _utc(_beleg(nummer).mitglied_bis)
+
+
+@pytest.mark.parametrize("mit_riegel", [True, False])
+def test_eine_spaetere_bestellung_ohne_gemeinsamen_knoten_wird_nicht_vorgezogen(
+        aufbau, monkeypatch, mit_riegel):
+    """D liegt zeitlich hinter A, teilt aber keinen Knoten mit A - sie hing an einer
+    anderen Quelle, die es nicht mehr gibt. Die Ruecknahme von A laesst D stehen.
+    Gegenprobe (ohne Riegel): D wird auf Kauf + Tage gekuerzt - genau der Offen-Punkt."""
+    from types import SimpleNamespace
+
+    from app.db.session import SessionLocal
+    from app.services import shop_takt_service as takt
+
+    if not mit_riegel:
+        monkeypatch.setattr(takt, "_nur_die_kette", lambda _k, kandidaten: sorted(
+            kandidaten, key=lambda k: k[0]))
+    jetzt = datetime.now(timezone.utc)
+    a, d = "FM-AAAAAAAA", "FM-DDDDDDDD"
+    with SessionLocal() as db:
+        beleg_a = _plan_beleg(db, a, {"freimarken.welt.eins": jetzt + timedelta(days=30)},
+                              tage=30, kauf=jetzt, server_id=aufbau.server_id)
+        _plan_beleg(db, d, {"freimarken.welt.zwei": jetzt + timedelta(days=70)},
+                    tage=30, kauf=jetzt - timedelta(days=1), server_id=aufbau.server_id)
+        db.commit()
+        vorgezogen = takt._ziehe_angehaengte_vor(db, beleg_a,
+                                                 SimpleNamespace(id=aufbau.server_id))
+
+    if mit_riegel:
+        assert vorgezogen == []
+        assert _ende(d) > jetzt + timedelta(days=69)
+        assert _beleg(d).hinweis == ""
+    else:
+        assert vorgezogen == ["freimarken.welt.zwei"]
+        assert _ende(d) < jetzt + timedelta(days=30)
+
+
+@pytest.mark.parametrize("nur_a", [False, True])
+def test_die_kette_ueber_einen_knoten_des_vorgaengers_zieht_mit(aufbau, monkeypatch, nur_a):
+    """A->B->C: B teilt die Stufe mit A, C teilt mit B nur den Knoten 'hafen'. Wird A
+    zurueckgenommen, ziehen B UND C vor. Gegenprobe mit dem woertlichen Riegel 'teilt
+    einen Knoten mit A': C fiele heraus und behielte die Tage von A (Lueke P21)."""
+    from types import SimpleNamespace
+
+    from app.db.session import SessionLocal
+    from app.services import shop_takt_service as takt
+
+    if nur_a:
+        monkeypatch.setattr(takt, "_nur_die_kette", lambda knoten_a, kandidaten: sorted(
+            (k for k in kandidaten if knoten_a & set(k[2])), key=lambda k: k[0]))
+    jetzt = datetime.now(timezone.utc)
+    stufe, hafen, gold = ("freimarken.mitgliedsstufe.foerderer", "freimarken.welt.hafen",
+                          "freimarken.mitgliedsstufe.stifter")
+    t_a, t_b, t_c = (jetzt + timedelta(days=30), jetzt + timedelta(days=60),
+                     jetzt + timedelta(days=90))
+    with SessionLocal() as db:
+        beleg_a = _plan_beleg(db, "FM-AAAAAAAA", {stufe: t_a}, tage=30, kauf=jetzt,
+                              server_id=aufbau.server_id)
+        _plan_beleg(db, "FM-BBBBBBBB", {stufe: t_b, hafen: t_b}, tage=30, kauf=jetzt,
+                    server_id=aufbau.server_id)
+        _plan_beleg(db, "FM-CCCCCCCC", {gold: t_c, hafen: t_c}, tage=30, kauf=jetzt,
+                    server_id=aufbau.server_id)
+        db.commit()
+        takt._ziehe_angehaengte_vor(db, beleg_a, SimpleNamespace(id=aufbau.server_id))
+
+    if nur_a:
+        # C faellt heraus und zaehlt als laufende Quelle von 'hafen' - damit haelt es
+        # sogar B fest: beide behalten die Tage von A.
+        assert _ende("FM-CCCCCCCC") > jetzt + timedelta(days=89), "die Luecke"
+        assert _ende("FM-BBBBBBBB") > jetzt + timedelta(days=59)
+    else:
+        assert _ende("FM-BBBBBBBB") < jetzt + timedelta(days=31)
+        assert _ende("FM-CCCCCCCC") < jetzt + timedelta(days=61)

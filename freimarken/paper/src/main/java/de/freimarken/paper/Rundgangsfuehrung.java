@@ -143,7 +143,7 @@ final class Rundgangsfuehrung implements Listener {
                                 .location(new Location(welt, ort.x(), ort.y(), ort.z()))
                                 .count(1)
                                 .offset(0, 0, 0)
-                                .extra(0)
+                                .speed(0)
                                 .force(true)
                                 .receivers(wer);
                         staub.ifPresent(bau::data);
@@ -161,7 +161,7 @@ final class Rundgangsfuehrung implements Listener {
                                 .location(new Location(welt, ort.x(), ort.y(), ort.z()))
                                 .count(1)
                                 .offset(0, 0, 0)
-                                .extra(0)
+                                .speed(0)
                                 .force(true)
                                 .data(staubFarbe)
                                 .receivers(wer)

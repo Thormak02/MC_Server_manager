@@ -204,7 +204,8 @@ class WappenBahnAKopieTest {
         wache().beimBasteln(werkbank(wappenbanner()));
         assertEquals(List.of("leer"), gesetzt);
         assertEquals(List.of("&#e3c57eEin Wappenbanner laesst sich hier nicht kopieren und nicht"
-                + " auf einen Schild legen"), anna.handbalkenBild());
+                + " auf einen Schild legen - dein Wappen auf den Schild legt der"
+                + " Ruestungsschmied"), anna.handbalkenBild());
 
         gesetzt.clear();
         tafel.clear();

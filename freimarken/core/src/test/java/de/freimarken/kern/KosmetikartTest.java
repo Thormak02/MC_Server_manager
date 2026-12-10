@@ -32,7 +32,9 @@ class KosmetikartTest {
         assertEquals(List.of("titel", "namensfarbe", "chatfarbe", "laufspur", "feuerwerk",
                 "stadtbanner", "kartenfarbe", "pfeilspur", "flugspur", "reitspur",
                 // [09.12.2026, C14] die Pferdekosmetik
-                "pferdedecke", "pferdename"), woerter);
+                "pferdedecke", "pferdename",
+                // [09.12.2026, C15] das Haustier
+                "haustier"), woerter);
     }
 
     @Test

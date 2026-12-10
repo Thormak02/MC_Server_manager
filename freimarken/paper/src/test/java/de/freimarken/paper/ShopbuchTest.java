@@ -786,7 +786,7 @@ class ShopbuchTest {
 
     // --- Werkzeug -------------------------------------------------------------
 
-    /**
+    /*
      * Der Halter, aus dem das Buch sein Bundwort nimmt.
      *
      * <p>Veraenderlich, weil GENAU DAS der Fund vom 10.11.2026 war: Das Bundwort kam
@@ -797,7 +797,7 @@ class ShopbuchTest {
      * weil das Buch damals jeden Ankaufstand gegen sie prueefte. Die Tafel ist gefallen -
      * der Preis steht auf dem Schild.
      */
-    /**
+    /*
      * Die Werte dieser Proben - MIT Stadtrechtpreis 0.
      *
      * <p>Seit dem 27.11.2026 braucht eine Freistadt zusaetzlich zur Auflage ein

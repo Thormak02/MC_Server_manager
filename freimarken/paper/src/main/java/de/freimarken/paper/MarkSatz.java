@@ -647,6 +647,8 @@ enum MarkSatz implements Satz {
     VERLAUF_GRUND_GEDENKEN("mark.verlauf.grund.gedenken", Art.WORT),
     VERLAUF_GRUND_GEDENKEN_ERSTATTET("mark.verlauf.grund.gedenken-erstattet", Art.WORT),
     // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+    VERLAUF_GRUND_STADTKASSE_FEST("mark.verlauf.grund.stadtkasse-fest", Art.WORT),
+    VERLAUF_GRUND_STADTKASSE_FEST_ZURUECK("mark.verlauf.grund.stadtkasse-fest-zurueck", Art.WORT),
     // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
     /**

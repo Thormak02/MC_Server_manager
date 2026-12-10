@@ -51,6 +51,9 @@ ERWARTETE_SQL = {
     "ranglisten.SQL_RANG_GOENNER",
     # Das Wappen (Schritt 89): Vorhandensein im Profil, das PNG an eigenem Pfad.
     "profil.SQL_WAPPEN", "wappen.SQL_WAPPEN_BILD",
+    # Teil 5/6 P2: Haus, Gestiftetes und Stiftertafel im Profil, das öffentliche Auftragsbrett.
+    "profil.SQL_HAUS", "profil.SQL_GEDENKEN", "profil.SQL_STIFTERTAFEL",
+    "auftragsbrett.SQL_AUFTRAEGE",
 }
 # Die Sätze ins eigene Schema - beim Namen, nicht als Zahl: Ein neuer Satz kostet hier
 # eine Zeile, und die steht im Diff.
@@ -435,9 +438,11 @@ def test_jeder_aufruf_nennt_eine_konstante():
     # frage_eigen 18, schreibe_eigen 13: Widerruf und Kündigung (vertrag.py), Impressum.
     # frage 30: dazu kamen die acht Sätze von Kalender, Chronik und Wirtschaftsbericht.
     # frage 37: wappen.lies_wappen_bild (das Bild; weitergereicht 14: _eine(SQL_WAPPEN) kam dazu).
-    assert befund.gezaehlt == {"frage": 37, "frage_eigen": 18, "schreibe_eigen": 13}
+    # frage 38: auftragsbrett.lies_auftraege; weitergereicht 17: SQL_HAUS, SQL_GEDENKEN und
+    # SQL_STIFTERTAFEL im Profil (Teil 5/6 P2).
+    assert befund.gezaehlt == {"frage": 38, "frage_eigen": 18, "schreibe_eigen": 13}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
-    assert befund.weitergereicht == 14
+    assert befund.weitergereicht == 17
     assert befund.durchreicher == ["zwischenspeicher.py:frage",
                                    "zwischenspeicher.py:frage_eigen"]
     assert befund.formatiert == [":".join(FORMAT_ERLAUBT)]

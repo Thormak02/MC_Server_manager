@@ -17,23 +17,37 @@ package de.freimarken.kern;
  * @param bannerStueck      ein Banner mit dem eingetragenen Wappen
  * @param stadtEintragen    das Stadtwappen eintragen (B8)
  * @param stadtAendern      das Stadtwappen aendern (B8)
+ * @param schildwappen      das eingetragene Wappen auf einen Schild beim Ruestungsschmied
+ *                          [A18] - ein Preis, Prunk inbegriffen
  */
 public record Wappenwerte(boolean an, long eintragen, long aendern, int gewoehnlichBis,
                           int hoechstensZeichen, long prunkJeEbene, long bannerStueck,
-                          long stadtEintragen, long stadtAendern) {
+                          long stadtEintragen, long stadtAendern, long schildwappen) {
 
     /** Der hoechste Preis je Posten - Goldmark ist knapp, mehr ist ein Tippfehler. */
     public static final long PREIS_BIS = 10_000L;
 
+    /** Der Preis des Schildwappens ab Werk [09.12.2026, A18]. */
+    public static final long SCHILDWAPPEN_VORGABE = 1L;
+
     /** Die Vorgabe, wie sie ausgeliefert wird. */
     public static final Wappenwerte VORGABE =
-            new Wappenwerte(true, 25L, 10L, 6, 12, 5L, 1L, 50L, 25L);
+            new Wappenwerte(true, 25L, 10L, 6, 12, 5L, 1L, 50L, 25L, SCHILDWAPPEN_VORGABE);
+
+    /** Die alte Form ohne Schildwappen [A18] - es gilt {@link #SCHILDWAPPEN_VORGABE}. */
+    public Wappenwerte(boolean an, long eintragen, long aendern, int gewoehnlichBis,
+                       int hoechstensZeichen, long prunkJeEbene, long bannerStueck,
+                       long stadtEintragen, long stadtAendern) {
+        this(an, eintragen, aendern, gewoehnlichBis, hoechstensZeichen, prunkJeEbene,
+                bannerStueck, stadtEintragen, stadtAendern, SCHILDWAPPEN_VORGABE);
+    }
 
     public Wappenwerte {
         preis("eintragen", eintragen);
         preis("aendern", aendern);
         preis("prunk-je-ebene", prunkJeEbene);
         preis("banner-stueck", bannerStueck);
+        preis("schildwappen", schildwappen);
         preis("stadt.eintragen", stadtEintragen);
         preis("stadt.aendern", stadtAendern);
         if (hoechstensZeichen < 1 || hoechstensZeichen > Wappen.HOECHSTE_ZEICHEN) {

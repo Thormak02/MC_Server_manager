@@ -220,9 +220,10 @@ class PferdekosmetikBahnCTest {
         int erscheint = wache.indexOf("Pferdekosmetik.trageAuf(neu, schmuck);", rufe);
         assertTrue(rufe > 0 && erscheint > rufe, "rufe traegt beim Erscheinen auf");
         assertEquals(1, zaehle(renn, "Pferdekosmetik.trageAuf(pferd, pferdeschmuck.apply("));
-        int eineStelle = renn.indexOf("rennpferd.werte(), rennpferd.fell(), rennpferd.abzeichen());");
-        int schmuck = renn.indexOf("schmueckeRennpferd(rennpferdWesen, wer.getUniqueId(), eigenes);",
-                eineStelle);
+        int eineStelle = renn.indexOf(
+                "rennpferd.werte(), rennpferd.fell(), rennpferd.abzeichen());");
+        int schmuck = renn.indexOf(
+                "schmueckeRennpferd(rennpferdWesen, wer.getUniqueId(), eigenes);", eineStelle);
         assertTrue(eineStelle > 0 && schmuck > eineStelle && schmuck - eineStelle < 300,
                 "die C10-Stelle schmueckt das Rennpferd");
         int erneuere = stand.indexOf("void erneuere(Player spieler)");

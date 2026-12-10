@@ -2,6 +2,7 @@ package de.freimarken.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.freimarken.kern.Bundesprojektbuch;
@@ -121,7 +122,6 @@ class SpendenstockKlickTest {
         Player anna = spieler(true);
         PlayerInteractEvent haupt = klick(anna, stock, EquipmentSlot.HAND);
         halle.beimKlicken(haupt);
-        assertTrue(haupt.isCancelled());
         assertEquals(Event.Result.DENY, haupt.useInteractedBlock(), "das Fass bleibt zu");
         assertEquals(List.of(anna), gerufen);
 
@@ -138,11 +138,13 @@ class SpendenstockKlickTest {
         PlayerInteractEvent daneben = klick(anna, block(ALTFURT, -2, -59, -52),
                 EquipmentSlot.HAND);
         halle.beimKlicken(daneben);
-        assertFalse(daneben.isCancelled(), "ein anderer Block bleibt frei");
+        assertNotEquals(Event.Result.DENY, daneben.useInteractedBlock(),
+                "ein anderer Block bleibt frei");
         PlayerInteractEvent fremd = klick(anna, block(ANDERE, -2, -59, -53),
                 EquipmentSlot.HAND);
         halle.beimKlicken(fremd);
-        assertFalse(fremd.isCancelled(), "dieselbe Stelle in einer anderen Welt bleibt frei");
+        assertNotEquals(Event.Result.DENY, fremd.useInteractedBlock(),
+                "dieselbe Stelle in einer anderen Welt bleibt frei");
         assertEquals(1, gerufen.size());
     }
 

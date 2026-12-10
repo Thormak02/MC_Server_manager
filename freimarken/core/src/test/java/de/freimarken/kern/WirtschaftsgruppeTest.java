@@ -55,7 +55,7 @@ class WirtschaftsgruppeTest {
             // Dieselben sechs wie STADTKONTO_GRUENDE im Manager.
             Map.entry("stadtkassen", "stadtkasse_gebuehr stadtkasse_ladengebuehr"
                     + " stadtkasse_zurueck stadtkasse_abgehoben stadtrecht stadtkasse_grundsteuer"
-                    + " freistadt_ausbau"),
+                    + " freistadt_ausbau stadtkasse_fest stadtkasse_fest_zurueck"),
             Map.entry("treuhand", "treuhand_eingang treuhand_ausgang"),
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile

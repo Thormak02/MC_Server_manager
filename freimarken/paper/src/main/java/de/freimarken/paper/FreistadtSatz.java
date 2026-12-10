@@ -494,6 +494,9 @@ enum FreistadtSatz implements Satz {
     /** Der Text ist zu lang - {@code groesstens}, {@code hat}. */
     REGELN_ZU_LANG("freistadt.regeln.zu-lang", Art.SATZ, "groesstens", "hat"),
 
+    /** Der Text zeigt nichts oder traegt ein unsichtbares Zeichen [10.12.2026]. */
+    REGELN_UNBRAUCHBAR("freistadt.regeln.unbrauchbar", Art.SATZ),
+
     /** Die Regeln einer fremden Stadt - {@code stadt}, {@code besitzer}. */
     REGELN_NICHT_DEINE("freistadt.regeln.nicht-deine", Art.SATZ, "stadt",
             "besitzer"),
@@ -517,6 +520,19 @@ enum FreistadtSatz implements Satz {
     /** Dieselbe Rueckfrage fuer das Team - mit {@code besitzer} statt der Anrede. */
     RAEUMUNG_FRAGE("freistadt.aufgabe.raeumung-frage", Art.SATZ, "stadt", "erstattung",
             "kasse", "zusammen", "danach"),
+
+    /**
+     * Zusatz beider Rueckfragen: ein geplantes Stadtfest wird abgesagt [E20, Pruefer 19] - je
+     * Fest mit Paket und Beginn [E22].
+     */
+    ENDE_FEST("freistadt.aufgabe.fest", Art.SATZ, "paket", "beginn", "erstattung"),
+
+    /**
+     * Dasselbe ohne Erstattung (absage-erstattung-prozent 0 oder ein Paket ohne Preis) [E22]:
+     * das Fest faellt weg, nichts geht zurueck - ein eigener Satz statt "0 Mark zurueck".
+     */
+    FEST_OHNE_ERSTATTUNG("freistadt.aufgabe.fest-ohne-erstattung", Art.SATZ, "paket",
+            "beginn"),
 
     /**
      * Den getippten Stadtnamen gibt es nicht - {@code name} [Teil E6].

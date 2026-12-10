@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {# Was der Minecraft-Server selbst speichert - die Webseite hat ihre eigene Erklärung
-   (datenschutz.html). Die eine Frist steht in der config.yml des Plugins
-   (blockbuch.aufbewahrung-tage); test_vertrag.py hält sie gegen diesen Text. #}
+   (datenschutz.html). Zwei Zahlen kommen aus dem Plugin: die Frist des Blockbuchs aus der
+   config.yml (blockbuch.aufbewahrung-tage) und der Takt der Stiftertafel aus
+   FreimarkenPlugin.richteStiftertafelEin, dazu deren Abstand nach einem Lesefehler
+   (Stiftertafel.ERNEUERN_MS); test_vertrag.py hält sie gegen diesen Text. #}
 {% block inhalt %}
 <article class="blatt text">
   <h1>Datenschutz auf dem Minecraft-Server</h1>
@@ -28,7 +30,8 @@
   <p>Damit das Spiel weitergeht, speichert der Server zu Ihrer Kennung Ihren Spielnamen und Ihren
     Spielstand: Inventar und Ort, Spielzeit je Tag, Kontostände mit allen Buchungen, Rang und
     Berufe, Grundstücke, Städte und Inseln, Läden und Handel, Käufe im Spiel, Ihre Zustimmung zu
-    den Regeln und die Teilnahme an Wettbewerben und Terminen. Diese Daten bleiben, bis sie für
+    den Regeln, Ihre Wahl zur Stiftertafel (Abschnitt 7) und die Teilnahme an Wettbewerben und
+    Terminen. Diese Daten bleiben, bis sie für
     das Spiel nicht mehr gebraucht werden oder Sie ihre Löschung verlangen.</p>
 
   <h2>5. Schutz vor Regelverstößen</h2>
@@ -47,7 +50,12 @@
   <h2>6. Wer die Daten bekommt</h2>
   <ul>
     <li><strong>Mitspieler</strong> sehen Ihren Namen, Ihre Figur, Ihre Bauten und Ihre
-      Chatnachrichten. Was davon auf der Webseite steht, nennt deren
+      Chatnachrichten, mit Ihrer Zustimmung auch Ihren Namen auf der Stiftertafel
+      (Abschnitt 7). Tragen Sie eine Mitgliedsstufe mit Abzeichen (etwa „Stifter“), steht
+      es ab Werk vor Ihrem Namen, in der Tabliste, über dem Kopf und im Chat; dazu kommen
+      Verzierungen, die die Stufe leiht, etwa eine Namensfarbe. Das Abzeichen schalten Sie mit
+      <code>/mitglied abzeichen aus</code> ab, die geliehenen Verzierungen bleiben. Was davon
+      auf der Webseite steht, nennt deren
       <a href="/datenschutz">Datenschutzerklärung</a>.</li>
     <li><strong>Das Team</strong> sieht, was es für seine Aufgabe braucht.</li>
     <li><strong>Mojang</strong> erhält Name oder Kennung, um das Konto zu prüfen und den Skin zu
@@ -59,17 +67,38 @@
   </ul>
   <p>Werbung und Verkauf von Daten gibt es nicht.</p>
 
-  <h2>7. Sicherungen</h2>
+  <h2>7. Stiftertafel</h2>
+  <p>In der Spendenhalle der Stadt hängt eine Tafel, die jeder Mitspieler dort lesen kann. Auf
+    ihr steht Ihr Spielername nur, wenn Sie mit <code>/mitglied tafel an</code> zugestimmt haben
+    und gerade eine Mitgliedsstufe tragen, die der Betreiber für die Tafel ausgewählt hat. Ab
+    Werk ist die Zustimmung aus. Die Tafel nennt nur den Namen, nicht die Stufe. Wer darauf
+    steht, trägt aber erkennbar eine dieser Stufen. Endet Ihre Stufe, verschwindet der Name beim
+    nächsten Erneuern der Tafel. Ihre Zustimmung bleibt dabei gespeichert: Tragen Sie später
+    wieder eine solche Stufe, auch als Geschenk, steht Ihr Name ohne neue Rückfrage wieder
+    darauf, bis Sie <code>/mitglied tafel aus</code> wählen. Auf der Webseite erscheint die
+    Tafel nicht.</p>
+  <p>Ihre Zustimmung können Sie jederzeit mit <code>/mitglied tafel aus</code> widerrufen. Ihr
+    Name verschwindet dann meist sofort, sonst spätestens nach 60 Sekunden. Kann der Server
+    die Daten dabei nicht lesen, etwa bei einer Störung der Datenbank, versucht er es erst nach
+    etwa 5 Minuten erneut; so lange steht der Name noch da, bei einer längeren Störung auch
+    länger.</p>
+
+  <h2>8. Sicherungen</h2>
   <p>Sicherungskopien enthalten alle diese Daten. Sie liegen auf eigenen Geräten des Betreibers.
     Eine feste Löschfrist gibt es nicht; alte Sicherungen löscht der Betreiber von Hand.</p>
 
-  <h2>8. Rechtsgrundlagen</h2>
+  <h2>9. Rechtsgrundlagen</h2>
   <p>Die Abschnitte 2 und 4 beruhen auf Art. 6 Abs. 1 lit. b DSGVO: Ohne diese Daten können Sie nicht
-    mitspielen. Alles Übrige beruht auf Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse ist ein
+    mitspielen. Ihr Name auf der Stiftertafel (Abschnitt 7) beruht auf Ihrer Einwilligung nach
+    Art. 6 Abs. 1 lit. a DSGVO. Sie können sie jederzeit mit <code>/mitglied tafel aus</code>
+    widerrufen; der Widerruf wirkt für die Zukunft (Art. 7 Abs. 3 DSGVO). Das Abzeichen im
+    Spiel (Abschnitt 6) ist Teil der Mitgliedschaft (Art. 6 Abs. 1 lit. b DSGVO); bei einer
+    geschenkten Stufe beruht es für den Beschenkten auf Art. 6 Abs. 1 lit. f DSGVO, das
+    berechtigte Interesse ist, das Geschenk zu erfüllen. Alles Übrige beruht auf Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse ist ein
     sicherer, fairer und stabiler Server. Eine automatisierte Entscheidung im Sinne von Art. 22
     DSGVO gibt es nicht.</p>
 
-  <h2>9. Ihre Rechte</h2>
+  <h2>10. Ihre Rechte</h2>
   <p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung
     und Datenübertragbarkeit (Art. 15 bis 20 DSGVO). Schreiben Sie dafür an den
     Betreiber; wie, steht im <a href="{{ impressum }}">Impressum</a>. Beschweren können Sie sich bei
@@ -77,9 +106,9 @@
     Niedersachsen.</p>
 
   <p class="hinweis"><strong>Widerspruchsrecht:</strong> Einer Verarbeitung, die auf Art. 6 Abs. 1
-    lit. f DSGVO beruht (Abschnitt 8), können Sie aus Gründen, die sich aus Ihrer besonderen Situation
+    lit. f DSGVO beruht (Abschnitt 9), können Sie aus Gründen, die sich aus Ihrer besonderen Situation
     ergeben, jederzeit widersprechen (Art. 21 DSGVO).</p>
 
-  <p class="leise">Stand: 04.12.2026</p>
+  <p class="leise">Stand: 10.12.2026</p>
 </article>
 {% endblock %}

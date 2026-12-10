@@ -181,6 +181,29 @@ final class Kosmetiktext {
         return sprache.bau(KosmetikSatz.GESTOERT, 1L, Einsatz.keine());
     }
 
+    /**
+     * Der Decken-Hinweis [09.12.2026, C16]: nach ANGELEGT oder GEKAUFT (gekauft heisst
+     * angelegt) einer Pferdedecke, wenn das eigene Pferd keine Lederruestung traegt. Keine
+     * Sperre - Kauf und Anlegen bleiben, wie sie sind. Gefragt wird der Stall NUR bei einer
+     * Decke.
+     *
+     * @param traegtLeder die eine Frage aus dem Pferdestand ({@link Pferdekosmetik#traegtLeder})
+     */
+    static List<Component> deckenhinweis(Sprache sprache, Kosmetikhaus.Entscheid entscheid,
+                                         java.util.function.BooleanSupplier traegtLeder) {
+        Kosmetikhaus.Bescheid bescheid = entscheid.bescheid();
+        if (bescheid != Kosmetikhaus.Bescheid.ANGELEGT
+                && bescheid != Kosmetikhaus.Bescheid.GEKAUFT) {
+            return List.of();
+        }
+        boolean decke = entscheid.posten().map(Kosmetikposten::art)
+                .filter(art -> art == Kosmetikart.PFERDEDECKE).isPresent();
+        if (!decke || traegtLeder.getAsBoolean()) {
+            return List.of();
+        }
+        return sprache.bau(KosmetikSatz.DECKE_RUHT, 1L, Einsatz.keine());
+    }
+
     /** Das Wort fuer eine Art - ueber {@link KosmetikSatz#artwort}. */
     static String artwort(Sprache sprache, Kosmetikart art) {
         return sprache.wort(KosmetikSatz.artwort(art), Einsatz.keine());

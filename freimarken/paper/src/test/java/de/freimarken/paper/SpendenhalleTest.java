@@ -66,7 +66,7 @@ class SpendenhalleTest {
         Sprache sprache = Sprachprobe.spracheAusDemJar();
         Component zeile = SpendenBefehle.knoepfe(sprache, "turm",
                 List.of(50L, 1_000L, 10_000L), 100L);
-        List<ClickEvent> klicks = new ArrayList<>();
+        List<ClickEvent<?>> klicks = new ArrayList<>();
         for (Component kind : zeile.children()) {
             if (kind.clickEvent() != null) {
                 klicks.add(kind.clickEvent());

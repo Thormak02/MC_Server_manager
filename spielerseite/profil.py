@@ -35,21 +35,43 @@ Wert aus der Anfrage. Die Spalten sind in ``Datenbank.java`` des Plugins nachges
   nicht nach (Plan 12b.6: kein zweiter Weg zur selben Regel), sie zeigt "Serie bis zum
   ..." und verweist auf ``/mark``.
 
+- ``hausmiete`` (84) - das gemietete Haus in Altfurt. Die Datenbank kennt nur den
+  Schlüssel aus ``hausmiete.haeuser`` der config.yml; den Anzeigenamen nennt
+  ``FMS_HAUSNAMEN`` (fehlt er, der Schlüssel mit großem Anfang). Gesperrt ist es wie in
+  ``Hausvertrag.gesperrt()``: ``ausfaelle > 0`` (offene Wochen). Gäste (85), Hausschuld (86)
+  und Rückbau (93) liest die Seite nicht.
+- ``gedenken`` (99, 101, 103) - NUR was steht (``zustand = 'steht'``): Was in der Welt
+  steht, ist ohnehin öffentlich. Anträge, Ablehnungen samt ``grund`` und wer entschieden
+  hat (``entschieden_von``), liest die Seite nicht.
+- ``mitglied_einstellung`` (98) - nur ``tafel``, die Zustimmung zur Stiftertafel (ab Werk
+  aus; keine Zeile = aus). Gezeigt nur neben einer laufenden Mitgliedschaft. Auf der Tafel
+  steht nur, wer zugestimmt hat UND eine Stufe aus ``FMS_STIFTERTAFEL_STUFEN`` trägt (wie
+  ``Stiftertafel`` im Spiel mit ``mitgliedschaft.stiftertafel-stufen``, Vorgabe [stifter]);
+  wer ohne gelistete Stufe zugestimmt hat, liest denselben Satz wie im Spiel
+  (``stiftertafel.ohne-stufe``), und ihm rät die Seite nicht zu ``/mitglied tafel an``.
+
+Die drei Abschnitte Haus, Gestiftet und Stiftertafel fängt die Seite EINZELN ab: Fehlt ein
+Leserecht oder eine Tabelle (Plugin oder ``datenbank_einrichten.ps1`` noch nicht nachgezogen),
+steht dort "gerade nicht lesbar" statt eines Leer-Satzes, und das übrige Profil bleibt.
+
 Die Rangfortschritte stehen NICHT in der Datenbank und darum nicht hier
 (Plan 12b.6, "Nicht in Schritt 17"). Die laufende Mitgliedschaft (Förderer, Stifter) kommt
 aus dem EIGENEN Schema: ``mitglieder_spiegel``, geschrieben vom Manager (``abzeichen.py``).
 """
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from spielerseite.abzeichen import mitgliedschaft
-from spielerseite.datenbank import Quelle
+from spielerseite.datenbank import DatenFehler, Quelle
 from spielerseite.einstellungen import Einstellungen
 from spielerseite.namen import SQL_NAME, anzeigename
 from spielerseite.uhr import ortsdatum
+
+log = logging.getLogger("spielerseite.profil")
 
 # Höchstens so viele Zeilen je Liste. Gefragt wird eine mehr - mit DERSELBEN Zahl im
 # LIMIT und in der Lesefunktion -, damit "gekürzt" gewusst und nicht geraten wird.
@@ -114,6 +136,20 @@ SQL_TAGESBONUS = "SELECT serie, laengste_serie, letzter_tag FROM tagesbonus WHER
 # selbst liefert wappen.py an einem eigenen Pfad; "geaendert" macht die Adresse neu, wenn es wechselt.
 SQL_WAPPEN = "SELECT geaendert FROM wappen WHERE traeger = :ich"
 
+# Das gemietete Haus (84). Ein Spieler hat höchstens eins; die Liste hält trotzdem die Grenze.
+SQL_HAUS = ("SELECT haus, schildtext, miete, bezahlt_bis, ausfaelle, gekuendigt, gemietet_am "
+            "FROM hausmiete WHERE mieter = :ich ORDER BY haus LIMIT :grenze")
+
+# Gestiftetes, das steht (99) - nie Anträge, Ablehnungsgründe oder wer entschied.
+SQL_GEDENKEN = ("SELECT id, art, vorlage, text, entschieden FROM gedenken "
+                "WHERE stifter = :ich AND zustand = 'steht' ORDER BY entschieden, id "
+                "LIMIT :grenze")
+
+# Die Zustimmung zur Stiftertafel (98); keine Zeile heißt: nicht zugestimmt.
+SQL_STIFTERTAFEL = "SELECT tafel FROM mitglied_einstellung WHERE spieler = :ich"
+
+GEDENKART = {"tafel": "Gedenktafel", "statue": "Statue"}
+
 INSELART = {"werder": "Hafenwerder", "wolke": "Wolkenwerder"}
 
 # Was neben einer eigenen Freistadt steht, die nicht aktiv ist. "gekuendigt" setzt bei
@@ -134,6 +170,40 @@ def _liste(quelle: Quelle, sql: str, ich: str) -> tuple[list[dict[str, Any]], bo
 def _eine(quelle: Quelle, sql: str, werte: dict[str, Any]) -> dict[str, Any] | None:
     zeilen = quelle.frage(sql, werte, grenze=1)
     return zeilen[0] if zeilen else None
+
+
+def _abschnitt(name: str, lesen: Any, nicht_lesbar: list[str]) -> Any:
+    """Einen der neuen Abschnitte lesen - scheitert er, ist er "nicht lesbar" (None),
+    und das übrige Profil bleibt stehen."""
+    try:
+        return lesen()
+    except DatenFehler as fehler:
+        log.warning("Profil, Abschnitt %s nicht lesbar: %s", name, fehler.genauer)
+        nicht_lesbar.append(name)
+        return None
+
+
+def _stiftertafel(mitglied: dict[str, Any] | None, tafel: dict[str, Any] | None,
+                  unlesbar: bool, einstellungen: Einstellungen) -> dict[str, Any] | None:
+    """Die Zeile zur Stiftertafel - None ohne laufende Mitgliedschaft (keine Zeile).
+
+    ``zustand``: ``drauf`` (zugestimmt, Stufe gelistet), ``aus`` (Stufe gelistet, nicht
+    zugestimmt), ``ohne_stufe`` (Stufe nicht gelistet - mit oder ohne Zustimmung, wie
+    ``MitgliedBefehle.ohneStufe`` im Spiel) oder ``unlesbar``.
+    """
+    if not mitglied:
+        return None
+    stufen = einstellungen.stiftertafel_stufen
+    gelistet = str(mitglied.get("stufe") or "") in stufen
+    zugestimmt = bool(tafel and tafel.get("tafel"))
+    if unlesbar:
+        zustand = "unlesbar"
+    elif not gelistet:
+        zustand = "ohne_stufe"
+    else:
+        zustand = "drauf" if zugestimmt else "aus"
+    return {"zustand": zustand, "zugestimmt": zugestimmt,
+            "stufen": ", ".join(einstellungen.abzeichen(s) for s in stufen)}
 
 
 def _stand(wert: Any) -> int:
@@ -228,6 +298,24 @@ def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
     if mehr:
         gekuerzt.append("Inseln")
 
+    # Die drei Abschnitte aus Schritt 84/98/99 einzeln abgefangen (Leserechte kommen erst mit
+    # datenbank_einrichten.ps1): ein fehlendes Recht verdeckt nicht das ganze Profil.
+    nicht_lesbar: list[str] = []
+    haus = _abschnitt("haus", lambda: _liste(quelle, SQL_HAUS, ich), nicht_lesbar)
+    haeuser_roh, mehr = haus if haus is not None else ([], False)
+    if mehr:
+        gekuerzt.append("Häuser")
+    gestiftet = _abschnitt("gedenken", lambda: _liste(quelle, SQL_GEDENKEN, ich), nicht_lesbar)
+    gedenken_roh, mehr = gestiftet if gestiftet is not None else ([], False)
+    if mehr:
+        gekuerzt.append("Gestiftetes")
+    mitglied = mitgliedschaft(quelle, ich, jetzt=jetzt, einstellungen=einstellungen)
+    # Immer gefragt (ein Satz je Aufruf, wie die übrigen), gezeigt nur neben einer Mitgliedschaft.
+    vorher = len(nicht_lesbar)
+    tafel = _abschnitt("stiftertafel", lambda: _eine(quelle, SQL_STIFTERTAFEL, {"ich": ich}),
+                       nicht_lesbar)
+    tafel_unlesbar = len(nicht_lesbar) > vorher
+
     inseln = [{
         "art": INSELART.get(str(z.get("art")), str(z.get("art") or "")),
         "wolke": z.get("art") == "wolke",
@@ -276,6 +364,26 @@ def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
             "letzter_tag": bonus.get("letzter_tag"),
         },
         "wappen_stand": _stand(wappen.get("geaendert")) if wappen else None,
-        "mitgliedschaft": mitgliedschaft(quelle, ich, jetzt=jetzt, einstellungen=einstellungen),
+        "haeuser": [{
+            "name": einstellungen.hausname(str(z.get("haus") or "")),
+            "schild": str(z.get("schildtext") or ""),
+            "miete": _zahl(z.get("miete")),
+            "bezahlt_bis": z.get("bezahlt_bis"),
+            # Wie Hausvertrag.gesperrt(): offene Wochen über 0 sperren das Haus.
+            "offen_wochen": _zahl(z.get("ausfaelle")),
+            "gekuendigt": bool(z.get("gekuendigt")),
+            "seit": z.get("gemietet_am"),
+        } for z in haeuser_roh],
+        "gedenken": [{
+            "art": GEDENKART.get(str(z.get("art")), str(z.get("art") or "")[:1].upper()
+                                 + str(z.get("art") or "")[1:]),
+            "figur": (str(z.get("vorlage") or "")[:1].upper() + str(z.get("vorlage") or "")[1:]
+                      if z.get("art") == "statue" else ""),
+            "text": str(z.get("text") or ""),
+            "seit": z.get("entschieden"),
+        } for z in gedenken_roh],
+        "stiftertafel": _stiftertafel(mitglied, tafel, tafel_unlesbar, einstellungen),
+        "nicht_lesbar": nicht_lesbar,
+        "mitgliedschaft": mitglied,
         "gekuerzt": gekuerzt,
     }

@@ -664,6 +664,9 @@ class FreimarkenBefehlTest {
                     + " gefunden - er IST genannt.",
             "mitglied", "Nur fuer den MANAGER an der Konsole [08.12.2026, Teil 8 M1],"
                     + " wie freischaltung: Er setzt Mitgliedsrechte nach dem Shop-Takt.",
+            "vorgaben", "Erst gebraucht, wenn ein Update eine Vorgabe aendert [10.12.2026,"
+                    + " F28]: Dann nennt ihn die letzte Zeile unter \"Vorgabe geaendert\""
+                    + " bei jedem Start und neuladen - dort, wo er gebraucht wird.",
             "werkzeug", "Eigenes Team-Recht, nicht verwalten [08.12.2026, F5]: der Weg nach"
                     + " einem ungewissen Werkzeugkauf. Die Protokollzeile des Schmieds nennt"
                     + " ihn dort, wo er gebraucht wird; die Verwaltungszeile liest, wer ihn"

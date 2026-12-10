@@ -928,6 +928,14 @@ public enum Buchungsgrund {
     /** Der Preis einer Gedenktafel zurueck - Ablehnung oder Entfernung nach Einstellung. */
     GEDENKEN_ERSTATTET("gedenken_erstattet", Richtung.EINNAHME),
     // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+    /**
+     * Ein Stadtfest gebucht [09.12.2026, E17, J3] - aus der STADTKASSE; die Steuerschuld der
+     * Stadt sperrt es wie das Abheben.
+     */
+    STADTKASSE_FEST("stadtkasse_fest", Richtung.AUSGABE),
+
+    /** Ein Teil des Festpreises zurueck in die Stadtkasse - rechtzeitige Absage [E17]. */
+    STADTKASSE_FEST_ZURUECK("stadtkasse_fest_zurueck", Richtung.EINNAHME),
     // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
     ;
 
@@ -1044,6 +1052,7 @@ public enum Buchungsgrund {
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
             case GEDENKEN, GEDENKEN_ERSTATTET -> Buch.MARK;
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            case STADTKASSE_FEST, STADTKASSE_FEST_ZURUECK -> Buch.MARK;
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
         };
     }
@@ -1090,7 +1099,8 @@ public enum Buchungsgrund {
             case EROEFFNUNG, BESTAND -> Wirtschaftsgruppe.ANFANG;
             case STADTKASSE_GEBUEHR, STADTKASSE_LADENGEBUEHR, STADTKASSE_ZURUECK,
                      STADTKASSE_ABGEHOBEN, STADTRECHT,
-                     STADTKASSE_GRUNDSTEUER, FREISTADT_AUSBAU -> Wirtschaftsgruppe.STADTKASSEN;
+                     STADTKASSE_GRUNDSTEUER, FREISTADT_AUSBAU,
+                     STADTKASSE_FEST, STADTKASSE_FEST_ZURUECK -> Wirtschaftsgruppe.STADTKASSEN;
             case WECHSEL_GOLDMARK_HER, WECHSEL_GOLDMARK_WEG, WECHSEL_GOLDMARK_ZURUECK,
                      MUENZHAUS_KAUF, MUENZHAUS_ERSTATTET, LOTTERIE_GOLDGEWINN,
                      BETREIBER_GOLDGUTSCHRIFT, BETREIBER_GOLDABZUG, GOLDKAUF,
@@ -1111,6 +1121,7 @@ public enum Buchungsgrund {
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
             case GEDENKEN, GEDENKEN_ERSTATTET -> Wirtschaftsgruppe.SPENDEN;
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // [Merge 17] STADTKASSEN bleibt EINE case-Zeile (die Manager-Probe liest genau eine).
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
         };
     }

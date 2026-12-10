@@ -11,6 +11,7 @@ import static de.freimarken.kern.Freistadtbuch.Bescheid.ZU_WENIG_MARK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -922,6 +923,68 @@ class FreistadtbuchTest {
         assertEquals(Freistadtbuch.Regelbescheid.ZU_LANG, zuLang.bescheid());
         assertTrue(zuLang.stadt().isEmpty(),
                 "und die Ablage wurde gar nicht gefragt - sonst stuende hier die Stadt");
+    }
+
+    @Test
+    @DisplayName("Ein Regeltext, der nichts zeigt oder die Zeile dreht, wird abgewiesen")
+    void unsichtbarerRegeltextAbgewiesen() {
+        // [10.12.2026, Schlusspruefer] In der EIGENEN Stadt des Besitzers - auf 0/0
+        // verdeckte KEINE_STADT, ob die Pruefung ueberhaupt greift.
+        Parzelle stadt = gegruendet();
+        List<String> faelle = List.of(
+                "\u00A0\u00A0\u00A0",
+                "\u3164\u3164\u3164",
+                "Kein PvP\u202E.",
+                "\u00A7cRot");
+        for (String fall : faelle) {
+            String wo = fall.codePoints().mapToObj(Integer::toHexString).toList().toString();
+            Freistadtbuch.Regelentscheid nein = buch.setzeRegeln(WELT, anna,
+                    mitteX(stadt), mitteZ(stadt), fall);
+            assertEquals(Freistadtbuch.Regelbescheid.UNBRAUCHBAR, nein.bescheid(), wo);
+            assertTrue(nein.stadt().isEmpty(), wo + " - vor dem Blick in die Ablage");
+            assertNull(lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow().regeln(),
+                    wo + " - und geschrieben wurde nichts");
+        }
+
+        // Gegenprobe: ein gewoehnlicher Text in derselben Stadt steht.
+        Freistadtbuch.Regelentscheid ja = buch.setzeRegeln(WELT, anna, mitteX(stadt),
+                mitteZ(stadt), "Hausordnung");
+        assertEquals(Freistadtbuch.Regelbescheid.GESETZT, ja.bescheid());
+        assertEquals("Hausordnung",
+                lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow().regeln());
+    }
+
+    @Test
+    @DisplayName("Ein gespeicherter Fuellertext erfuellt die Auflage nicht und laesst sich"
+            + " loeschen")
+    void gespeicherterFuellertextIstKeineRegel() {
+        // [10.12.2026, Schlusspruefer] Am Buch VORBEI in die Ablage geschrieben - so
+        // stuende ein Text da, der vor dem Riegel in setzeRegeln gespeichert wurde. Nur
+        // hatRegeln entscheidet dann.
+        Parzelle stadt = gegruendet();
+        SpeicherGrundstuecke grundstuecke = new SpeicherGrundstuecke();
+        buch.gibGrundstuecke(grundstuecke);
+        Stadtfeldplan plan = buch.plan();
+        grundstuecke.anlegen(WELT, stadt.id(), Zellquader.eineZelle(
+                plan.ersteZelle(stadt.x()), plan.ersteZelle(stadt.z())), bert, 5_000L);
+
+        for (String fueller : List.of("\u00A0\u00A0\u00A0", "\u3164\u3164\u3164")) {
+            lager.regelnSetzen(stadt.id(), fueller);
+            Parzelle jetzt = lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow();
+            assertEquals(fueller, jetzt.regeln(), "die Ablage traegt ihn wirklich");
+            assertEquals(Freistadtbuch.Auflage.OHNE_REGELN, buch.auflage(jetzt),
+                    "ein Fuellertext ist keine Regel");
+            assertEquals(Freistadtbuch.Regelbescheid.GELOESCHT,
+                    buch.setzeRegeln(WELT, anna, mitteX(stadt), mitteZ(stadt), null)
+                            .bescheid(),
+                    "und der Besitzer wird ihn los - sonst bliebe er fuer immer stehen");
+            assertNull(lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow().regeln());
+        }
+
+        // Gegenprobe: ein gewoehnlicher Text erfuellt sie.
+        lager.regelnSetzen(stadt.id(), "Hausordnung");
+        assertEquals(Freistadtbuch.Auflage.ERFUELLT,
+                buch.auflage(lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow()));
     }
 
     @Test

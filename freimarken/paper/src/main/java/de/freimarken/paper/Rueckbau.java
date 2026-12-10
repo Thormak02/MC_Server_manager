@@ -7,15 +7,21 @@ import de.freimarken.kern.Haus;
 import de.freimarken.kern.Hausvertrag;
 import de.freimarken.kern.Rueckbauablage;
 import de.freimarken.kern.Rueckbaujournal;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -27,6 +33,7 @@ import org.bukkit.World;
 import org.bukkit.block.Banner;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.Campfire;
 import org.bukkit.block.Chest;
 import org.bukkit.block.DecoratedPot;
 import org.bukkit.block.Skull;
@@ -50,7 +57,8 @@ import org.bukkit.inventory.meta.SkullMeta;
  *   <li>der Ursprung muss lesbar sein, sonst bleibt der Ort stehen und es wird geklagt;</li>
  *   <li>Gut (der Block, der jetzt dort steht, als Gegenstand in seiner Stueckzahl und mit
  *       Mustern/Profil/Scherben/Name, ein Topf mit Pflanze als zwei; zweiteilige Bloecke nur
- *       einmal) und Inhalt gesetzter Bloecke mit Inventar ZUERST ins Kaemmerer-Abholfach des
+ *       einmal, ein Kerzenkuchen als Kuchen und Kerze) und Inhalt gesetzter Bloecke mit
+ *       Inventar oder Lagerfeuer-Plaetzen ZUERST ins Kaemmerer-Abholfach des
  *       Mieters - scheitert das, geschieht an diesem Ort nichts;</li>
  *   <li>DANN der Ursprung (Behaelter vorher geleert, ohne Physik);</li>
  *   <li>DANN die Journalzeile vergessen (Arbeitsspeicher sofort, Datenbank ueber den
@@ -74,6 +82,14 @@ final class Rueckbau {
 
         /** Der Block als Gegenstand und der Inhalt eines Behaelters - ohne etwas zu aendern. */
         List<Abholgut> gut(Haus.Punkt ort);
+
+        /**
+         * Wie {@link #gut(Haus.Punkt)}; nennt dazu jeden Materialnamen, der keinen Gegenstand
+         * hat und darum nicht ins Gut kommt [B15] - der Rueckbau klagt ihn einmal je Haus.
+         */
+        default List<Abholgut> gut(Haus.Punkt ort, Consumer<String> ohneGegenstand) {
+            return gut(ort);
+        }
 
         /** Leert einen Behaelter und setzt den Ursprung - ohne Physik. */
         void setze(Haus.Punkt ort, String ursprung);
@@ -104,6 +120,10 @@ final class Rueckbau {
             return List.of();
         }
         String art = art(blockdaten);
+        List<Stueck> kuchen = kerzenkuchen(art);
+        if (!kuchen.isEmpty()) {
+            return kuchen;
+        }
         if (art.startsWith("potted_")) {
             String pflanze = art.substring("potted_".length());
             pflanze = TOPF_AUSNAHMEN.getOrDefault(pflanze, pflanze);
@@ -114,6 +134,23 @@ final class Rueckbau {
             return List.of();
         }
         return List.of(new Stueck(platzierung, stueckzahl(blockdaten)));
+    }
+
+    /**
+     * Ein Kerzenkuchen gibt einen Kuchen UND seine Kerze [B15] - rein ueber den Blocktyp
+     * ({@code red_candle_cake} oder {@code RED_CANDLE_CAKE}, mit oder ohne Namensraum), nie
+     * ueber das Platzierungsmaterial (fuer candle_cake ungemessen). Kein Kerzenkuchen: leer.
+     */
+    static List<Stueck> kerzenkuchen(String blocktyp) {
+        if (blocktyp == null) {
+            return List.of();
+        }
+        String name = blocktyp.substring(blocktyp.indexOf(':') + 1).toUpperCase(Locale.ROOT);
+        if (!name.equals("CANDLE_CAKE") && !name.endsWith("_CANDLE_CAKE")) {
+            return List.of();
+        }
+        String kerze = name.substring(0, name.length() - "_CAKE".length());
+        return List.of(new Stueck("CAKE", 1), new Stueck(kerze, 1));
     }
 
     /**
@@ -164,6 +201,8 @@ final class Rueckbau {
     private final Executor schreiber;
     private final BiConsumer<UUID, String> fertig;
     private final Logger protokoll;
+    /** Je Haus im Rueckbau die schon geklagten Materialien ohne Gegenstand [B15]. */
+    private final Map<String, Set<String>> ohneGegenstandGeklagt = new HashMap<>();
 
     /**
      * @param fertig bekommt Mieter und Hausschluessel, wenn ein Haus fertig zurueckgebaut ist
@@ -228,7 +267,8 @@ final class Rueckbau {
                         + "' nicht setzbar - der Ort bleibt", null);
                 continue;
             }
-            List<Abholgut> gueter = s.gesetztesGut().isPresent() ? welt.gut(s.ort())
+            List<String> ohne = new ArrayList<>();
+            List<Abholgut> gueter = s.gesetztesGut().isPresent() ? welt.gut(s.ort(), ohne::add)
                     : List.of();
             try {
                 fach.lege(mieter, Bankfachbuch.herkunftHausrat(haus), uhr.get(), gueter);
@@ -241,12 +281,27 @@ final class Rueckbau {
             journal.vergiss(haus, s.ort());
             Haus.Punkt ort = s.ort();
             schreiber.execute(() -> vergiss(haus, ort));
+            klageOhneGegenstand(haus, ohne);
             getan++;
         }
         if (!journal.hatOrte(haus)) {
+            ohneGegenstandGeklagt.remove(haus);
             fertig.accept(mieter, haus);
         }
         return getan;
+    }
+
+    /**
+     * Was keinen Gegenstand hat, faellt nicht still weg [B15]: EINE Zeile je Haus-Rueckbau und
+     * Material, erst nachdem der Ort wirklich zurueckgesetzt ist (sonst laeuft er noch einmal).
+     */
+    private void klageOhneGegenstand(String haus, List<String> materialien) {
+        for (String material : materialien) {
+            if (ohneGegenstandGeklagt.computeIfAbsent(haus, h -> new HashSet<>()).add(material)) {
+                protokoll.log(Level.WARNING, "Rueckbau " + haus + ": " + material
+                        + " hat keinen Gegenstand - nicht erstattet.");
+            }
+        }
     }
 
     private void vergiss(String haus, Haus.Punkt ort) {
@@ -298,6 +353,11 @@ final class Rueckbau {
 
         @Override
         public List<Abholgut> gut(Haus.Punkt ort) {
+            return gut(ort, material -> { });
+        }
+
+        @Override
+        public List<Abholgut> gut(Haus.Punkt ort, Consumer<String> ohneGegenstand) {
             Block block = block(ort);
             List<Abholgut> gueter = new ArrayList<>();
             BlockData daten = block.getBlockData();
@@ -305,7 +365,15 @@ final class Rueckbau {
             for (Stueck s : stuecke(daten.getAsString(), daten.getPlacementMaterial().name())) {
                 // Material ist kein Gegenstand: die Frage faellt hier an der Naht.
                 Material als = Material.getMaterial(s.material());
-                if (als == null || !als.isItem() || als.isAir()) {
+                if (als != null && als.isAir()) {
+                    // Platzierung AIR heisst bei einem echten Block: er hat keinen Gegenstand.
+                    if (!block.getType().isAir()) {
+                        ohneGegenstand.accept(block.getType().name());
+                    }
+                    continue;
+                }
+                if (als == null || !als.isItem()) {
+                    ohneGegenstand.accept(s.material());
                     continue;
                 }
                 ItemStack stapel = new ItemStack(als, s.anzahl());
@@ -313,13 +381,10 @@ final class Rueckbau {
                 gueter.add(new Abholgut(Ladenware.beschriftung(stapel),
                         Ladenware.alsText(stapel)));
             }
-            Inventory inhalt = inhalt(zustand);
-            if (inhalt != null) {
-                for (ItemStack stapel : inhalt.getContents()) {
-                    if (stapel != null && !stapel.getType().isAir()) {
-                        gueter.add(new Abholgut(Ladenware.beschriftung(stapel),
-                                Ladenware.alsText(stapel)));
-                    }
+            for (ItemStack stapel : inhaltStapel(zustand)) {
+                if (!stapel.getType().isAir()) {
+                    gueter.add(new Abholgut(Ladenware.beschriftung(stapel),
+                            Ladenware.alsText(stapel)));
                 }
             }
             return gueter;
@@ -328,12 +393,48 @@ final class Rueckbau {
         @Override
         public void setze(Haus.Punkt ort, String ursprung) {
             Block block = block(ort);
-            Inventory inhalt = inhalt(block.getState(false));
+            // Erst leeren: sonst liesse das Ersetzen den Inhalt womoeglich fallen.
+            leere(block.getState(false));
+            block.setBlockData(Bukkit.createBlockData(ursprung), false);
+        }
+
+        /**
+         * Die EINE Sammelstelle fuer den Inhalt eines gesetzten Blocks [B15]: Behaelter (nur
+         * dieser Block) und Lagerfeuer (kein Inventar - je Platz {@code getItem}). Leere Plaetze
+         * (null) fehlen; ob ein Stapel Luft ist, fragt erst der Aufrufer an der Naht.
+         */
+        static List<ItemStack> inhaltStapel(BlockState zustand) {
+            List<ItemStack> stapel = new ArrayList<>();
+            Inventory inhalt = inhalt(zustand);
             if (inhalt != null) {
-                // Erst leeren: sonst liesse das Ersetzen den Inhalt womoeglich fallen.
+                for (ItemStack s : inhalt.getContents()) {
+                    if (s != null) {
+                        stapel.add(s);
+                    }
+                }
+            }
+            if (zustand instanceof Campfire feuer) {
+                for (int platz = 0; platz < feuer.getSize(); platz++) {
+                    ItemStack s = feuer.getItem(platz);
+                    if (s != null) {
+                        stapel.add(s);
+                    }
+                }
+            }
+            return stapel;
+        }
+
+        /** Leert, was {@link #inhaltStapel} gesammelt hat - vor dem Setzen des Ursprungs. */
+        static void leere(BlockState zustand) {
+            Inventory inhalt = inhalt(zustand);
+            if (inhalt != null) {
                 inhalt.clear();
             }
-            block.setBlockData(Bukkit.createBlockData(ursprung), false);
+            if (zustand instanceof Campfire feuer) {
+                for (int platz = 0; platz < feuer.getSize(); platz++) {
+                    feuer.setItem(platz, null);
+                }
+            }
         }
 
         /**
@@ -346,14 +447,13 @@ final class Rueckbau {
             if (meta == null) {
                 return;
             }
+            ResolvableProfile profil = null;
             if (zustand instanceof Banner banner && meta instanceof BannerMeta bild) {
                 bild.setPatterns(banner.getPatterns());
                 Wappenbanner.markeVomBlock(zustand, stapel.getType().getKey().getKey(), meta);
             }
             if (zustand instanceof Skull kopf && meta instanceof SkullMeta kopfbild) {
-                if (kopf.getPlayerProfile() != null) {
-                    kopfbild.setPlayerProfile(kopf.getPlayerProfile());
-                }
+                profil = kopf.getProfile();
                 if (kopf.getNoteBlockSound() != null) {
                     kopfbild.setNoteBlockSound(kopf.getNoteBlockSound());
                 }
@@ -367,6 +467,11 @@ final class Rueckbau {
                 meta.customName(benannt.customName());
             }
             stapel.setItemMeta(meta);
+            // Das Kopf-Profil NACH setItemMeta [B16]: SkullMeta nimmt kein ResolvableProfile,
+            // und setItemMeta wuerde eine vorher gesetzte Komponente ueberschreiben.
+            if (profil != null) {
+                stapel.setData(DataComponentTypes.PROFILE, profil);
+            }
         }
 
         /**

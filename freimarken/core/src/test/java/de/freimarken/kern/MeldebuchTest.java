@@ -555,6 +555,11 @@ class MeldebuchTest {
         }
 
         @Override
+        public List<Long> offeneNummern(int hoechstens) {
+            throw new IllegalStateException("Nummern nicht lesbar");
+        }
+
+        @Override
         public int offeneVon(UUID melder) {
             throw new IllegalStateException("Zahl nicht lesbar");
         }

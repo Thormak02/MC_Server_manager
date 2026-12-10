@@ -125,7 +125,8 @@ class RatsherrBahnETest {
     }
 
     private List<Figurenliste.Figur> ratsherren(Ratsherrliste.Werte w) {
-        return Stadtmenue.alle(buch.staedte(WELT), buch.plan(), WELTNAME, w);
+        return Stadtmenue.alle(buch.staedte(WELT), buch.plan(), WELTNAME, w,
+                de.freimarken.kern.Ratsherrorte.leer());
     }
 
     private static YamlConfiguration jarConfig() {
@@ -177,8 +178,9 @@ class RatsherrBahnETest {
         assertEquals(2, ratsherren(w).size());
         for (Parzelle stadt : List.of(eins, zwei)) {
             Figurenliste.Figur f = Stadtmenue.figurZu(Stadtmenue.kennung(stadt),
-                    buch.staedte(WELT), buch.plan(), WELTNAME, w);
-            assertEquals(Stadtmenue.figur(stadt, buch.plan(), WELTNAME, w), f);
+                    buch.staedte(WELT), buch.plan(), WELTNAME, w, de.freimarken.kern.Ratsherrorte.leer());
+            assertEquals(Stadtmenue.figur(stadt, buch.plan(), WELTNAME, w,
+                    de.freimarken.kern.Ratsherrablage.Ratsherrort.VORGABE).orElseThrow(), f);
             assertEquals(stadt.id(), buch.stadtAn(WELT, f.x(), f.z()).orElseThrow().id(),
                     "die Figur steht in IHRER Stadt");
             assertFalse(f.x() == buch.plan().feldMitte(stadt.x())
@@ -187,7 +189,8 @@ class RatsherrBahnETest {
         // Der groesste Versatz bleibt in der Stadt.
         Ratsherrliste.Werte weit = new Ratsherrliste.Werte(true, "R", "none", "plains",
                 Ratsherrliste.HOECHSTER_VERSATZ, -Ratsherrliste.HOECHSTER_VERSATZ, 0.0F);
-        Figurenliste.Figur f = Stadtmenue.figur(eins, buch.plan(), WELTNAME, weit);
+        Figurenliste.Figur f = Stadtmenue.figur(eins, buch.plan(), WELTNAME, weit,
+                de.freimarken.kern.Ratsherrablage.Ratsherrort.VORGABE).orElseThrow();
         assertEquals(eins.id(), buch.stadtAn(WELT, f.x(), f.z()).orElseThrow().id());
     }
 
@@ -216,7 +219,7 @@ class RatsherrBahnETest {
         stadtkasse.einzahlen(eins, 5_000_000L, Buchungsgrund.STADTKASSE_GEBUEHR);
         Stadtmenue menue = new Stadtmenue(() -> befehle, Sprachprobe.spracheAusDemJar());
         Figurenliste.Figur f = Stadtmenue.figur(eins, buch.plan(), WELTNAME,
-                Ratsherrliste.Werte.VORGABE);
+                Ratsherrliste.Werte.VORGABE, de.freimarken.kern.Ratsherrablage.Ratsherrort.VORGABE).orElseThrow();
         Freistadtbuch.Ausbauentscheid vorher = befehle.ausbau(anna.spieler(), f.x(), f.z(), 0);
         assertEquals(Freistadtbuch.Ausbaubescheid.STAND, vorher.bescheid(),
                 anna.chatBild().toString());
@@ -324,8 +327,10 @@ class RatsherrBahnETest {
         assertEquals(1, Quellen.zaehle(datei("WarpBefehle.java"),
                 "plan.feldMitte(stadt.x()) + 0.5, Feldboden.BODEN + 1,\n"
                         + "                        plan.feldMitte(stadt.z()) + 0.5),"));
+        // [E15] Vorgabeort ohne eigenen Ort: dieselbe Rechnung, je Achse eine Zeile.
         assertEquals(1, Quellen.zaehle(datei("Stadtmenue.java"),
-                "plan.feldMitte(stadt.x()) + w.versatzX(), Feldboden.BODEN + 1,\n"
-                        + "                plan.feldMitte(stadt.z()) + w.versatzZ(),"));
+                "int x = eigen ? ort.x() : plan.feldMitte(stadt.x()) + w.versatzX();\n"
+                        + "        int y = eigen ? ort.y() : Feldboden.BODEN + 1;\n"
+                        + "        int z = eigen ? ort.z() : plan.feldMitte(stadt.z()) + w.versatzZ();"));
     }
 }

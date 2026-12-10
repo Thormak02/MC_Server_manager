@@ -943,6 +943,136 @@
     {% endif %}
 </section>
 
+{% elif inhalt.seite.quelle == "vorgaenge" %}
+{#
+  Streitfaelle, Gedenk-Antraege, Stadtfeste [Teil 5/6 P1]. Bei einem Lesefehler endet die
+  Vorlage schon oben (lesefehler) - drei leere Tabellen hiessen sonst "nichts offen".
+  Alle Spielertexte (Auftragstext, Vermerk, Gedenktext, Grund, Stadt) laufen durch das
+  Escaping von Jinja; kein |safe.
+#}
+{% macro zeit(wert) %}{% if wert %}{{ wert.strftime("%d.%m.%Y %H:%M") }} UTC{% endif %}{% endmacro %}
+{#
+  Die Grenze wird genannt (Befund Pruefer 24): Der Dienst fragt eine Zeile mehr, als er
+  zeigt, und setzt abgeschnitten - nicht liste|length >= grenze, das behauptete genau bei
+  GRENZE Treffern einen Rest, den es nicht gibt.
+#}
+{% macro rest(name) %}{% if vorgaenge.abgeschnitten[name] %}
+    <p class="hint">Mehr als {{ vorgaenge.grenze }} Zeilen &ndash; hier stehen die offenen
+        zuerst, danach die neuesten; die aeltesten fehlen.</p>
+{% endif %}{% endmacro %}
+{% macro zahl(name) %}{{ vorgaenge.offen[name] }}{% if vorgaenge.abgeschnitten[name]
+    and vorgaenge.offen[name] >= vorgaenge.grenze %} oder mehr{% endif %}{% endmacro %}
+<section class="card">
+    <h2>Vorgaenge</h2>
+    <p class="hint">
+        Alles auf dieser Seite ist <strong>nur zur Anzeige</strong>. Entschieden wird im
+        Spiel: <code>/auftrag entscheiden</code>, Freigabe am Spendenverwalter, Absage
+        eines Festes &ndash; dort haengen Ansage, Rechteriegel und Protokollzeile daran.
+    </p>
+    <table class="table">
+        <tbody>
+            <tr><th>Streitfaelle offen</th>
+                <td>{{ zahl("streitfaelle") }}</td></tr>
+            <tr><th>Gedenk-Antraege offen</th>
+                <td>{{ zahl("gedenken") }}</td></tr>
+            <tr><th>Stadtfeste geplant oder laufend</th>
+                <td>{{ zahl("feste") }}</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h2>Streitfaelle</h2>
+    {% if vorgaenge.streitfaelle %}
+    <table class="table">
+        <thead>
+            <tr><th>Nr.</th><th>Stand</th><th>Geber</th><th>Nehmer</th><th>Auftrag</th>
+                <th>Belohnung</th><th>Fertig</th><th>Entschieden von</th>
+                <th>Vermerk</th></tr>
+        </thead>
+        <tbody>
+            {% for zeile in vorgaenge.streitfaelle %}
+            <tr{% if not zeile.offen %} class="muted"{% endif %}>
+                <td>{{ zeile.id }}</td>
+                <td>{{ zeile.zustand_wort }}</td>
+                <td title="{{ zeile.geber }}">{{ zeile.geber_name }}</td>
+                <td title="{{ zeile.nehmer }}">{{ zeile.nehmer_name }}</td>
+                <td>{{ zeile.text }}</td>
+                <td>{{ zeile.belohnung }}</td>
+                <td>{{ zeit(zeile.fertig_am) }}</td>
+                <td title="{{ zeile.entschieden_von or '' }}">{{ zeile.entschieden_von_name }}</td>
+                <td>{{ zeile.vermerk or "" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {{ rest("streitfaelle") }}
+    {% else %}
+    <p>Kein Dienstauftrag steht im Streit oder wurde entschieden.</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Gedenk-Antraege</h2>
+    {% if vorgaenge.gedenken %}
+    <table class="table">
+        <thead>
+            <tr><th>Nr.</th><th>Art</th><th>Stand</th><th>Stifter</th><th>Text</th>
+                <th>Preis</th><th>Beantragt</th><th>Entschieden</th><th>Von</th>
+                <th>Grund</th></tr>
+        </thead>
+        <tbody>
+            {% for zeile in vorgaenge.gedenken %}
+            <tr{% if not zeile.offen %} class="muted"{% endif %}>
+                <td>{{ zeile.id }}</td>
+                <td>{{ zeile.art_wort }}</td>
+                <td>{{ zeile.zustand_wort }}</td>
+                <td title="{{ zeile.stifter }}">{{ zeile.stifter_name }}</td>
+                <td>{{ zeile.text or "" }}</td>
+                <td>{{ zeile.preis }}</td>
+                <td>{{ zeit(zeile.beantragt) }}</td>
+                <td>{{ zeit(zeile.entschieden) }}</td>
+                <td title="{{ zeile.entschieden_von or '' }}">{{ zeile.entschieden_von_name }}</td>
+                <td>{{ zeile.grund }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {{ rest("gedenken") }}
+    {% else %}
+    <p>Es gibt keinen Gedenk-Antrag.</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Stadtfeste</h2>
+    {% if vorgaenge.feste %}
+    <table class="table">
+        <thead>
+            <tr><th>Nr.</th><th>Stand</th><th>Stadt</th><th>Paket</th><th>Preis</th>
+                <th>Ort</th><th>Beginn</th><th>Ende</th></tr>
+        </thead>
+        <tbody>
+            {% for zeile in vorgaenge.feste %}
+            <tr{% if not zeile.offen %} class="muted"{% endif %}>
+                <td>{{ zeile.id }}</td>
+                <td>{{ zeile.zustand_wort }}</td>
+                <td title="{{ zeile.kasse }}">{{ zeile.stadt }}</td>
+                <td>{{ zeile.paket }}</td>
+                <td>{{ zeile.preis }}</td>
+                <td>{{ zeile.ort }}</td>
+                <td>{{ zeit(zeile.beginn) }}</td>
+                <td>{{ zeit(zeile.ende) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {{ rest("feste") }}
+    {% else %}
+    <p>Es ist kein Stadtfest gebucht.</p>
+    {% endif %}
+</section>
+
 {% elif inhalt.seite.quelle == "mitglieder" %}
 <section class="card">
     <h2>Mitgliedschaften</h2>
@@ -972,6 +1102,13 @@
                     <span class="hint">{{ zeile.beleg }}</span>{% endif %}</td>
                 <td>{{ zeile.grund }}</td>
                 <td>
+                    {% if darf_korrigieren and not zeile.aus_shop %}
+                    <form method="post"
+                          action="/freimarken/{{ server.id }}/mitglieder/senden">
+                        <input type="hidden" name="eintrag" value="{{ zeile.id }}">
+                        <button type="submit">an Server senden</button>
+                    </form>
+                    {% endif %}
                     {% if darf_korrigieren and zeile.laeuft %}
                     <form method="post"
                           action="/freimarken/{{ server.id }}/mitglieder/beenden">
@@ -991,24 +1128,20 @@
 
 {% if mitglieder.rechte %}
 <section class="card">
-    <h2>Rechte, die gesetzt sein muessen</h2>
+    <h2>Rechte, die beim Plugin gelten muessen</h2>
     <p class="hint">
         Je Spieler und Zuschlag die <strong>groesste</strong> laufende Zahl &ndash; das
-        Plugin addiert sie einmal und nicht als Summe. Diese Zeilen gehoeren in die
-        Rechteverwaltung des Servers; der Manager setzt sie nicht.
-    </p>
-    <p class="hint">
-        Wo ein <strong>Bis</strong> steht, ist die Zeile <code>settemp</code> mit
-        Dauer &ndash; damit laeuft das Recht von selbst ab, und der
-        Ex-Foerderer wird beim naechsten Beitritt von selbst aus einer
-        Mitgliederwelt heimgeholt. Mit <code>set</code> bliebe es stehen, die
-        Mitgliedschaft waere abgelaufen, und die beiden widersprachen sich
-        still. Die Zeilen sind Beispiele fuer LuckPerms; welche
-        Rechteverwaltung laeuft, weiss der Manager nicht.
+        Plugin addiert sie einmal und nicht als Summe. Das Plugin fuehrt diese Rechte
+        selbst (kein LuckPerms): Eintragen, Beenden und &bdquo;an Server senden&ldquo;
+        schicken die Zeile <code>freimarken mitglied setze</code> an die Konsole, und das
+        Plugin setzt das Recht auf <strong>genau</strong> dieses Ende. Der Manager rechnet
+        es ueber alle Quellen desselben Rechts (Shop und Hand), damit nichts Bezahltes
+        gekuerzt wird. Ohne Bis geht das spaeteste Ende hinaus, das das Plugin annimmt.
+        Senden darf nur der Super-Admin.
     </p>
     <table class="table">
         <thead><tr><th>Wer</th><th>Recht</th><th>Bis</th>
-            <th>Zeile zum Kopieren</th></tr></thead>
+            <th>Zeile, die der Manager sendet</th></tr></thead>
         <tbody>
             {% for zeile in mitglieder.rechte %}
             <tr>
@@ -1025,36 +1158,41 @@
 </section>
 {% endif %}
 
-{% if mitglieder.entziehen %}
 <section class="card">
-    <h2>Rechte, die zu ENTZIEHEN sind</h2>
+    <h2>Abgleich mit dem Plugin</h2>
     <p class="hint">
-        Diese Mitgliedschaften sind abgelaufen, und ihr Recht ist durch keine
-        laufende Zeile mehr gedeckt. <strong>Die Tafel darueber zeigt sie nicht</strong>
-        &ndash; sie liest nur die laufenden, eine abgelaufene verschwindet dort also
-        genau in dem Augenblick, in dem ihr Recht wegmuss. Wer das Recht mit
-        <code>settemp</code> gesetzt hat, muss hier nichts tun: Es ist von selbst
-        abgelaufen.
+        Soll (was der Manager je Spieler und Knoten rechnet, ueber Hand- und Shop-Zeilen)
+        gegen Ist (Tabelle <code>mitgliedsrechte</code> des Plugins). Nur Anzeige &ndash;
+        eine Handzeile richtet &bdquo;an Server senden&ldquo;, eine Shop-Bestellung der
+        Takt oder die Ruecknahme unter <a href="/bestellungen">Bestellungen</a>.
     </p>
+    {% if mitglieder.abgleich_fehler %}
+    <p class="hint">Die Datenbank des Plugins ist nicht lesbar &ndash; kein Abgleich:
+        {{ mitglieder.abgleich_fehler }}</p>
+    {% elif mitglieder.abgleich %}
+    <p>{{ mitglieder.abgleich.passend }} passend, {{ mitglieder.abgleich.zeilen|length }}
+        abweichend.</p>
+    {% if mitglieder.abgleich.zeilen %}
     <table class="table">
-        <thead><tr><th>Wer</th><th>Recht</th><th>Lief ab</th>
-            <th>Stattdessen</th><th>Zeile zum Kopieren</th></tr></thead>
+        <thead><tr><th>Wer</th><th>Knoten</th><th>Soll</th><th>Ist</th><th>Befund</th></tr></thead>
         <tbody>
-            {% for zeile in mitglieder.entziehen %}
+            {% for zeile in mitglieder.abgleich.zeilen %}
             <tr>
                 <td title="{{ zeile.kennung }}">{{ zeile.name }}</td>
-                <td><code>{{ zeile.recht }}</code></td>
-                <td>{{ zeile.bis.strftime("%d.%m.%Y") if zeile.bis else "" }}</td>
-                <td>{% if zeile.statt_recht %}
-                    <code>{{ zeile.statt_recht }}</code>
-                    {% else %}<span class="hint">nichts mehr</span>{% endif %}</td>
-                <td><code>{{ zeile.befehl }}</code></td>
+                <td><code>{{ zeile.knoten }}</code></td>
+                <td>{% if not zeile.soll_laeuft %}<span class="hint">keine Quelle</span>
+                    {% elif zeile.soll %}{{ zeile.soll.strftime("%d.%m.%Y %H:%M") }}
+                    {% else %}unbefristet{% endif %}</td>
+                <td>{% if zeile.ist %}{{ zeile.ist.strftime("%d.%m.%Y %H:%M") }}
+                    {% else %}<span class="hint">fehlt</span>{% endif %}</td>
+                <td>{{ zeile.befund }}</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
+    {% endif %}
+    {% endif %}
 </section>
-{% endif %}
 
 {% if mitglieder.bald %}
 <section class="card">
@@ -1093,9 +1231,10 @@
     </p>
     <p class="hint">
         <strong>Bis</strong> ist der letzte gueltige Tag, nicht der erste ungueltige:
-        Wer bis zum 31. bezahlt hat, ist am 31. noch Mitglied. Steht ein Datum da,
-        nennt die Rechtetafel die Zeile mit <code>settemp</code> &ndash; dann laeuft
-        das Recht von selbst ab, und niemand muss daran denken.
+        Wer bis zum 31. bezahlt hat, ist am 31. noch Mitglied. Das Plugin laesst das
+        Recht zu diesem Ende von selbst ablaufen &ndash; niemand muss daran denken.
+        Beim Eintragen geht es gleich an den Server; laeuft er nicht, holt
+        &bdquo;an Server senden&ldquo; es nach.
     </p>
     <form method="post" action="/freimarken/{{ server.id }}/mitglieder">
         <label>Kennung (UUID)

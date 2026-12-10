@@ -63,7 +63,13 @@ public enum Kosmetikart {
     PFERDEDECKE("pferdedecke", Traeger.SPIELER),
 
     /** Die Farbe des Namens ueber dem eigenen Pferd [C14]. */
-    PFERDENAMENSFARBE("pferdename", Traeger.SPIELER);
+    PFERDENAMENSFARBE("pferdename", Traeger.SPIELER),
+
+    /**
+     * Ein Jungtier, das dem Spieler folgt [09.12.2026, C15] - Kosmetik: es kaempft nicht,
+     * vermehrt sich nicht und laesst nichts fallen. Gezeigt ueber die Begleiterwache.
+     */
+    HAUSTIER("haustier", Traeger.SPIELER);
 
     /**
      * Wem die Kosmetik gehoert.

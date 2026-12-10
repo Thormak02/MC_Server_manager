@@ -194,11 +194,12 @@ class HausBahnBKaemmererTest {
         assertEquals(0, Quellen.zaehle(rumpf, "Figurmenue.kaemmerer(lage);"),
                 "jede Uebersicht traegt die Hausschuld");
         String seitenText = quelle("Hausseiten.java");
-        assertEquals(1, Quellen.zaehle(seitenText, "befehle.zahlen(wer)"), "EINE Zahlstelle");
+        assertEquals(1, Quellen.zaehle(seitenText, "befehle.zahlenTat(wer)"), "EINE Zahlstelle");
         String plugin = quelle("FreimarkenPlugin.java");
         int b = plugin.indexOf("private void richteHausmenueEin(");
         assertTrue(plugin.substring(b, plugin.indexOf("\n    }\n", b))
-                .contains("ortsmenues.gibHausschuld(new Hausseiten("));
+                .contains("Hausseiten kaemmererseiten = new Hausseiten(befehle,"));
+        assertEquals(1, Quellen.zaehle(plugin, "ortsmenues.gibHausschuld(kaemmererseiten);"));
         assertEquals(1, Quellen.zaehle(plugin, "gibHausschuld("));
     }
 

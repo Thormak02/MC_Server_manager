@@ -23,9 +23,10 @@ import org.bukkit.entity.Player;
 /**
  * {@code /mitglied} [09.12.2026, C12, Teil 8] - der eigene Stand (Stufe, Ende, Leihe,
  * Abzeichen, Tafel), {@code /mitglied abzeichen an|aus} und {@code /mitglied tafel an|aus}.
- * Die Tafel wird nur gespeichert - die Stiftertafel kommt mit A8. Nach dem Abzeichen-Schalter
- * zeichnet der Kosmetikstand neu (derselbe Weg wie nach einem Kauf). Die Konsole bekommt
- * eine Absage.
+ * Die Tafel-Wahl wird gespeichert; ist eine {@link Tafelfrage} gegeben (gibTafel, A25),
+ * zeichnet die Stiftertafel danach sofort neu, und ohne gelistete Stufe kommt der eigene
+ * Satz statt "an". Nach dem Abzeichen-Schalter zeichnet der Kosmetikstand neu (derselbe Weg
+ * wie nach einem Kauf). Die Konsole bekommt eine Absage.
  */
 final class MitgliedBefehle {
 
@@ -38,6 +39,20 @@ final class MitgliedBefehle {
     private final Consumer<Player> neuzeichnen;
     private final Sprache sprache;
     private final Logger protokoll;
+    /** Die Stiftertafel [A25, Pruefer 23] - {@code null}: der alte Weg (nur speichern). */
+    private volatile Tafelfrage tafelfrage;
+
+    /** Was {@code /mitglied} von der Stiftertafel braucht [A25, Pruefer 23]. */
+    interface Tafelfrage {
+        /** Ob der Spieler mit einer gelisteten Stufe auf der Tafel stuende. */
+        boolean stuendeDrauf(UUID wer);
+
+        /** Die Stufen der Tafel - fuer den Satz. */
+        List<String> stufen();
+
+        /** Sofort neu lesen und stellen. */
+        void erneuere();
+    }
 
     /**
      * @param stufe       die GELTENDE Stufe je Spieler (leer ohne)
@@ -60,6 +75,11 @@ final class MitgliedBefehle {
         this.neuzeichnen = neuzeichnen;
         this.sprache = sprache;
         this.protokoll = protokoll;
+    }
+
+    /** Der EINE Setter [A25]: die Stiftertafel aus richteBahnCEin - {@code null} = ohne. */
+    void gibTafel(Tafelfrage frage) {
+        this.tafelfrage = frage;
     }
 
     LiteralCommandNode<CommandSourceStack> mitglied() {
@@ -119,6 +139,10 @@ final class MitgliedBefehle {
                 : MitgliedSatz.STAND_ABZEICHEN_AUS, 1L, Einsatz.keine()));
         zeilen.addAll(sprache.bau(e.tafel() ? MitgliedSatz.STAND_TAFEL_AN
                 : MitgliedSatz.STAND_TAFEL_AUS, 1L, Einsatz.keine()));
+        Tafelfrage frage = tafelfrage;
+        if (e.tafel() && frage != null && !drauf(frage, wer)) {
+            zeilen.addAll(ohneStufe(frage));
+        }
         return zeilen;
     }
 
@@ -134,15 +158,47 @@ final class MitgliedBefehle {
                 Einsatz.keine());
     }
 
-    /** {@code /mitglied tafel an|aus} - nur speichern; die Stiftertafel kommt mit A8. */
+    /**
+     * {@code /mitglied tafel an|aus} - speichern; mit Stiftertafel [A25] danach sofort neu
+     * stellen, und wer ohne gelistete Stufe zustimmt, hoert, wer auf der Tafel steht.
+     */
     List<Component> tafel(Player spieler, boolean an) {
         UUID wer = spieler.getUniqueId();
         if (!setze(wer, alt -> new Mitgliedseinstellung(wer, alt.abzeichen(), an,
                 alt.erinnertAm()))) {
             return sprache.bau(MitgliedSatz.GESTOERT, 1L, Einsatz.keine());
         }
+        Tafelfrage frage = tafelfrage;
+        if (frage != null) {
+            try {
+                frage.erneuere();
+            } catch (RuntimeException gestoert) {
+                protokoll.warning("/mitglied tafel: Stiftertafel nicht neu gestellt ("
+                        + gestoert.getClass().getSimpleName() + ") - der Zeitgeber holt es"
+                        + " nach.");
+            }
+            if (an && !drauf(frage, wer)) {
+                return ohneStufe(frage);
+            }
+        }
         return sprache.bau(an ? MitgliedSatz.TAFEL_AN : MitgliedSatz.TAFEL_AUS, 1L,
                 Einsatz.keine());
+    }
+
+    /** Die Frage an die Tafel - stoert sie, kein Zusatzsatz (lieber still als falsch). */
+    private boolean drauf(Tafelfrage frage, UUID wer) {
+        try {
+            return frage.stuendeDrauf(wer);
+        } catch (RuntimeException gestoert) {
+            protokoll.warning("/mitglied: Stufe von " + wer + " fuer die Stiftertafel nicht"
+                    + " lesbar (" + gestoert.getClass().getSimpleName() + ").");
+            return true;
+        }
+    }
+
+    private List<Component> ohneStufe(Tafelfrage frage) {
+        return sprache.bau(StiftertafelSatz.OHNE_STUFE, 1L,
+                Einsatz.von("stufen", String.join(", ", frage.stufen())));
     }
 
     /** Die Einstellung - ab Werk, wenn keine da ist oder die Ablage stoert. */

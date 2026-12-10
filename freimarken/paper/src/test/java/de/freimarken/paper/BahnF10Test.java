@@ -239,6 +239,11 @@ class BahnF10Test {
         if (typ == java.time.LocalDate.class) {
             return java.time.LocalDate.of(2026, 12, 9);
         }
+        // Merge 15: ein Ordner (Gedenkliste.vorlagen, D15) - ein Proxy gaebe bei
+        // toAbsolutePath null, und der Leser fiele vor dem ersten Abfragen um.
+        if (typ == java.nio.file.Path.class) {
+            return java.nio.file.Path.of("statuen");
+        }
         for (Field f : typ.getDeclaredFields()) {
             if (Modifier.isStatic(f.getModifiers()) && f.getType() == typ) {
                 try {

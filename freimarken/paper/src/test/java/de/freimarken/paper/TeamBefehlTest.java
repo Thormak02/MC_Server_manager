@@ -113,7 +113,8 @@ class TeamBefehlTest {
         // SIEBZEHN seit Teil D: die sechzehn von Teil B plus einsehen. Dazu portal und
         // termine.leiten.
         // ZWANZIG seit 08.12.2026: werbung.verwalten.
-        assertTrue(zeilen.get(3).contains("20 Rechte"), zeilen.get(3));
+        // EINUNDZWANZIG seit 09.12.2026 (A16): auftrag.schlichten.
+        assertTrue(zeilen.get(3).contains("21 Rechte"), zeilen.get(3));
     }
 
     @Test

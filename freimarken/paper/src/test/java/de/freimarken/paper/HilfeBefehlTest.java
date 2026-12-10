@@ -153,7 +153,7 @@ class HilfeBefehlTest {
                         // das nicht hat, soll nicht lesen, dass es das gibt.
                         "&#e3c57e/einsehen&#6e7a82 - &#a5b4bfIn fremde Behaelter sehen, ohne etwas zu nehmen",
                         // /auftrag [A14] steht NUR hier - es haengt am Teamrecht.
-                        "&#e3c57e/auftrag&#6e7a82 - &#a5b4bfStreit um Dienstauftraege - Streitfaelle ansehen und entscheiden",
+                        "&#e3c57e/auftrag&#6e7a82 - &#a5b4bfAuftragsbrett fuers Team - Streitfaelle entscheiden, anstoessige Auftraege entfernen",
                         "&#e3c57e/portal&#6e7a82 - &#a5b4bfTore am Bundesmarkt setzen und entfernen",
                         // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                         // BAHN-B: neue Eintraege direkt UEBER dieser Zeile

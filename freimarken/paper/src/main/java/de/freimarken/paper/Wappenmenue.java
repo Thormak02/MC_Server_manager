@@ -77,6 +77,7 @@ final class Wappenmenue {
     private final BiFunction<Satz, Einsatz, String> wort;
     private final Wappenbanner<?> banner;
     private final Consumer<String> klage;
+    private final Wappensperre sperre;
 
     /**
      * @param gold       ein Betrag in Goldmark als Text ({@code sprache::goldmark})
@@ -84,16 +85,18 @@ final class Wappenmenue {
      * @param banner     welche Formen im Spiel zu legen sind - die anderen blendet das Menue
      *                   aus, und ein Wappen mit einer solchen gibt kein Banner
      * @param klage      eine Zeile ins Protokoll (Stoerung, ungewisse Zahlung)
+     * @param sperre     die Wartesperre nach einem ungewissen Banner [A20]
      */
     Wappenmenue(Wappenbuch buch, Supplier<Wappenwerte> werte, LongFunction<String> gold,
                 BiFunction<Satz, Einsatz, String> wort, Wappenbanner<?> banner,
-                Consumer<String> klage) {
+                Consumer<String> klage, Wappensperre sperre) {
         this.buch = java.util.Objects.requireNonNull(buch, "buch");
         this.werte = java.util.Objects.requireNonNull(werte, "werte");
         this.gold = java.util.Objects.requireNonNull(gold, "gold");
         this.wort = java.util.Objects.requireNonNull(wort, "wort");
         this.banner = java.util.Objects.requireNonNull(banner, "banner");
         this.klage = java.util.Objects.requireNonNull(klage, "klage");
+        this.sperre = java.util.Objects.requireNonNull(sperre, "sperre");
     }
 
     /**
@@ -208,6 +211,11 @@ final class Wappenmenue {
             return absage(sag, wer, a);
         }
         if (s.equals(BANNER)) {
+            // DIE WARTESPERRE [A20] vor dem neuen Angebot - sonst stuende gleich nach einem
+            // ungewissen Banner die naechste Ja-Seite da.
+            if (wartet(wer, sag)) {
+                return null;
+            }
             Lage lage = lage(wer, figur);
             if (lage.eingetragen().isPresent() && !banner.legbar(lage.eingetragen().get())) {
                 sage(sag, Wappenbuch.Bescheid.UNBEKANNT, 0L);
@@ -223,6 +231,10 @@ final class Wappenmenue {
             String zahl = s.substring(BANNER_JA.length());
             if (!zahl.matches(ZAHL)) {
                 return start(lage(wer, figur));
+            }
+            // DIE WARTESPERRE [A20] auch an der Tat: eine Ja-Seite von vorher bucht nicht.
+            if (wartet(wer, sag)) {
+                return null;
             }
             if (!nah.getAsBoolean()) {
                 sag.sag(WappenSatz.FERN, Einsatz.keine());
@@ -257,9 +269,27 @@ final class Wappenmenue {
                 sage(sag, a.bescheid(), a.preis());
                 return bannerJa(lage, a);
             }
+            if (a.bescheid() == Wappenbuch.Bescheid.ZAHLUNG_UNGEWISS) {
+                // Vielleicht gebucht: die Sperre beginnt und schreibt die EINE Zeile (Banner,
+                // Preis, Fehlertyp) - darum nicht ueber absage, die klagte ein zweites Mal.
+                sperre.ungewiss(wer, "Banner " + gold.apply(a.preis()),
+                        a.stoerung().orElseThrow());
+                sage(sag, a.bescheid(), a.preis());
+                return null;
+            }
             return absage(sag, wer, a);
         }
         return start(lage(wer, figur));
+    }
+
+    /** Wartet dieser Spieler nach einem ungewissen Banner [A20]? Dann steht der Satz da. */
+    private boolean wartet(UUID wer, Sager sag) {
+        long sekunden = sperre.rest(wer);
+        if (sekunden <= 0L) {
+            return false;
+        }
+        sag.sag(WappenSatz.WARTE, Einsatz.von("sekunden", sekunden));
+        return true;
     }
 
     /** Der Preis im Ja-Knopf ist nicht der gemerkte: neu fragen, nichts buchen. */
@@ -332,6 +362,16 @@ final class Wappenmenue {
         };
     }
 
+    /** Die Grundfarbe eines Wappens als Wort [A18, Vorschau am Schild]. */
+    String grundwort(Wappen w) {
+        return farbwort(w.grund());
+    }
+
+    /** Ob jedes Zeichen dieses Wappens im Spiel zu legen ist [A18]. */
+    boolean legbar(Wappen w) {
+        return banner.legbar(w);
+    }
+
     /** Die Farbe als Text - der Name ist schon geprueft (Wappen, Liste). */
     private String farbwort(String name) {
         return wort.apply(wort(Wappenfarbe.zu(name).orElseThrow(
@@ -364,6 +404,8 @@ final class Wappenmenue {
             case KEIN_WAPPEN -> WappenSatz.KEIN_WAPPEN;
             case EINGETRAGEN -> WappenSatz.EINGETRAGEN;
             case BANNER_BEZAHLT -> WappenSatz.BANNER_BEZAHLT;
+            case SCHILD_BEZAHLT -> WappenSatz.SCHILD_BEZAHLT;
+            case SCHILD_GETAUSCHT -> WappenSatz.SCHILD_GETAUSCHT;
             case ZAHLUNG_UNGEWISS -> WappenSatz.ZAHLUNG_UNGEWISS;
             case GESTOERT -> WappenSatz.GESTOERT;
             case ENTWURF, ANGEBOT -> throw new IllegalArgumentException(b
@@ -416,7 +458,7 @@ final class Wappenmenue {
     }
 
     /** Die Zeichen als Lore-Text in Woertern, von unten nach oben - "-" ohne Zeichen. */
-    private String zeichen(Wappen w) {
+    String zeichen(Wappen w) {
         if (w.zeichen().isEmpty()) {
             return "-";
         }

@@ -631,16 +631,20 @@ def test_luckperms_im_text_bleibt_frei(befehl):
 
 
 def test_die_zeilen_des_shops_sind_sache_des_super_admins():
-    """Die lp-Zeilen, die der Manager selbst sendet (Shop) oder zum Kopieren zeigt
-    (Mitgliedsseite) - aus ihren Vorlagen gebaut, nicht abgeschrieben."""
+    """Die Zeile, die der Manager fuer Mitgliedsrechte sendet (Shop, Handeintrag,
+    Beenden, Ruecknahme) - aus ihrem Bauer gebaut, nicht abgeschrieben. Kein lp mehr
+    [Teil 8 P1]; ohne den Zweig "mitglied" setzte jeder Admin mit Konsolenrecht
+    bezahlte Rechte."""
+    from datetime import datetime, timezone
+
     from app.services import freimarken_mitglied_service as fms
     from app.services.process_service import STUFE_SUPER_ADMIN, stufe_fuer_befehl
 
-    werte = {"spieler": "aaaaaaaa-1111-4111-8111-111111111111",
-             "recht": "freimarken.mitglied", "dauer": "30d"}
-    for vorlage in (fms.LUCKPERMS_SETZEN, fms.LUCKPERMS_BEFRISTET,
-                    fms.LUCKPERMS_ENTZIEHEN):
-        assert stufe_fuer_befehl(vorlage.format(**werte))[0] == STUFE_SUPER_ADMIN, vorlage
+    for bis in (None, datetime(2030, 1, 1, tzinfo=timezone.utc)):
+        befehl = fms.mitgliedsbefehl("FM-ABCDEFGH", "aaaaaaaa-1111-4111-8111-111111111111",
+                                     "freimarken.welt.vogtei", bis)
+        assert stufe_fuer_befehl(befehl)[0] == STUFE_SUPER_ADMIN, befehl
+        assert stufe_fuer_befehl("fm" + befehl[len("freimarken"):])[0]             == STUFE_SUPER_ADMIN, "das Kuerzel traegt denselben Zweig"
 
 
 def test_admin_darf_kein_lp_senden_der_super_admin_schon(client, tmp_path):

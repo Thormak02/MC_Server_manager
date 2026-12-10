@@ -63,16 +63,17 @@ class HausBahnBNachzugTest {
     }
 
     @Test
-    @DisplayName("31lw - Team-Raeumung, Kuendigungsende und Raeumung im Lauf rufen den Nachzug mit freiem Haus; die Sperre nicht")
+    @DisplayName("31lw - Team-Raeumung, Kuendigungsende und Raeumung im Lauf rufen den Nachzug mit freiem Haus; die Sperre mit gesperrtem [B17: Hauswappen]")
     void loeschwege() {
         Hausbuch b = buch(1);
         geld(2_000L);
         b.miete(ANNA, "anker", 2_000L);
         gerufen.clear();
         assertEquals(Hausbuch.Ausgang.GESPERRT, b.laufe(TAG0.plusDays(7)).get(0).ausgang());
-        assertEquals(List.of(), gerufen, "gesperrt zeigt wie vermietet - kein Nachzug");
+        // [B17] Die Sperre zieht nach (das Hauswappen kommt ab); das Schild zeigt wie vermietet.
+        assertEquals(List.of("anker:vermietet"), gerufen, "gesperrt: ein Nachzug");
         assertEquals(Hausbuch.Ausgang.GERAEUMT, b.laufe(TAG0.plusDays(14)).get(0).ausgang());
-        assertEquals(List.of("anker:frei"), gerufen);
+        assertEquals(List.of("anker:vermietet", "anker:frei"), gerufen);
 
         // Team-Raeumung
         gerufen.clear();

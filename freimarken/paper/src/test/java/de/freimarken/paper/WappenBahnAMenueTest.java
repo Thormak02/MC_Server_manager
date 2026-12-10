@@ -58,7 +58,7 @@ class WappenBahnAMenueTest {
         gegeben = new ArrayList<>();
         menue = new Wappenmenue(buch, werte::get, b -> b + " GM", SPRACHE::wort,
                 new Wappenbanner<>(k -> k),
-                klagen::add);
+                klagen::add, new Wappensperre(() -> 0L, klagen::add));
     }
 
     private Menuetafel seite(UUID wer, String seite, boolean nah) {
@@ -280,7 +280,7 @@ class WappenBahnAMenueTest {
         assertTrue(ohneKreis.ebenen(w).isEmpty());
         // Im Menue: nur die zwei Formen, und ein Wappen mit Kreis gibt kein Banner.
         menue = new Wappenmenue(buch, werte::get, b -> b + " GM", SPRACHE::wort, ohneKreis,
-                klagen::add);
+                klagen::add, new Wappensperre(() -> 0L, klagen::add));
         seite("wg:red");
         assertEquals(List.of("wf:kreuz", "wf:rand", Wappenmenue.START),
                 ziele(seite(Wappenmenue.ZEICHEN)));

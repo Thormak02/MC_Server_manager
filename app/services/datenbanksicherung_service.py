@@ -82,8 +82,10 @@ TABELLEN_OHNE_ZEILEN = ("verknuepfcodes",)
 # ein Gutschein VERFAELLT NICHT: Fehlte die Zeile nach einer Wiederherstellung, waere
 # der bezahlte Code wertlos. freischaltungen: der Beleg, dass eine Bestellung schon
 # freigeschaltet ist. Ohne ihn schaltete der Shop-Takt nach einer Wiederherstellung
-# jede Bestellung ein zweites Mal frei.
-TABELLEN_MIT_ZEILEN = ("gutscheine", "freischaltungen")
+# jede Bestellung ein zweites Mal frei. mitgliedsrechte und mitgliedsbelege [09.12.2026,
+# Teil 8 P1]: die bezahlten Mitgliedsrechte und ihr Beleg - fehlten sie, waere die
+# Mitgliedschaft weg, und der Shop-Takt saehe keinen Beleg mehr.
+TABELLEN_MIT_ZEILEN = ("gutscheine", "freischaltungen", "mitgliedsrechte", "mitgliedsbelege")
 
 SUCHORTE = (
     r"C:\Program Files\MariaDB*\bin",

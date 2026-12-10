@@ -115,7 +115,8 @@ class HausBahnBHeimTest {
     @DisplayName("31nm - Quelltext: Knopf und Befehl rufen dieselbe Methode; Zahler HEIM; keine Steuersperre; verdrahtet")
     void quelltext() {
         String seiten = quelle("Hausseiten.java");
-        assertEquals(1, Quellen.zaehle(seiten, "befehle.heim(wer, h.schluessel())"));
+        assertEquals(1, Quellen.zaehle(seiten,
+                "befehle.heimTat(wer, h.schluessel(), nachHeim(wer))"));
         String befehle = quelle("HausBefehle.java");
         assertEquals(2, Quellen.zaehle(befehle, "-> heim("), "/haus heim und /haus heim <haus>");
         assertEquals(1, Quellen.zaehle(befehle, "r.fuehre("));

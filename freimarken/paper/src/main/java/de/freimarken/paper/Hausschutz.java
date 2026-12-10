@@ -154,13 +154,16 @@ final class Hausschutz implements Schutzwache.Ortsregel {
     }
 
     /**
-     * FEST [B9]: die Haustuer und jeder Ursprungsblock mit Inhalt oder Text (Behaelter,
-     * Lesepult, Schild, Banner, Blumentopf, Plattenspieler ...). Das Journal merkt nur den
-     * BlockData-Text - ein Inhalt kaeme beim Rueckbau nicht wieder. Ein gemerkter Ort traegt
-     * schon einen Block des Mieters und ist nie fest.
+     * FEST [B9]: die Haustuer, der Platz des Hauswappens [B17] und jeder Ursprungsblock
+     * mit Inhalt oder Text (Behaelter, Lesepult, Schild, Banner, Blumentopf, Plattenspieler
+     * ...). Das Journal merkt nur den BlockData-Text - ein Inhalt kaeme beim Rueckbau nicht
+     * wieder. Ein gemerkter Ort traegt schon einen Block des Mieters und ist nie fest.
      */
     private boolean fest(Haus haus, Rueckbaujournal j, Location ort) {
         Haus.Punkt p = new Haus.Punkt(ort.getBlockX(), ort.getBlockY(), ort.getBlockZ());
+        if (haus.wappen() != null && haus.wappen().traegt(p.x(), p.y(), p.z())) {
+            return true;
+        }
         for (Haus.Punkt tuer : haus.tueren()) {
             if (tuer.x() == p.x() && tuer.z() == p.z()
                     && (tuer.y() == p.y() || tuer.y() + 1 == p.y())) {
@@ -272,24 +275,26 @@ final class Hausschutz implements Schutzwache.Ortsregel {
                 && buch.werte().innenausbau()
                 && haus.enthaelt(ort.getBlockX(), ort.getBlockY(), ort.getBlockZ())) {
             // Der Mieter darf hier bauen - also hielt ihn ein FESTER Block auf [B9].
-            return sprache.eineZeile(HausSatz.SCHUTZ_FEST, Einsatz.von("haus", haus.name()));
+            return sprache.eineZeile(HausSatz.SCHUTZ_FEST, Einsatz.von("haus", haus.anzeigename()));
         }
         if (vertrag == null) {
             return sprache.eineZeile(HausSatz.SCHUTZ_FREI,
-                    Einsatz.von("haus", haus.name()));
+                    Einsatz.von("haus", haus.anzeigename()));
         }
         if (vertrag.gesperrt() && spieler != null
                 && spieler.getUniqueId().equals(vertrag.mieter())) {
-            return sprache.eineZeile(HausSatz.SCHUTZ_GESPERRT, Einsatz.von("haus", haus.name())
-                    .mit("schuld", sprache.betrag(vertrag.schuld())));
+            return sprache.eineZeile(HausSatz.SCHUTZ_GESPERRT,
+                    Einsatz.von("haus", haus.anzeigename())
+                            .mit("schuld", sprache.betrag(vertrag.schuld())));
         }
-        return sprache.eineZeile(HausSatz.SCHUTZ_FREMD, Einsatz.von("haus", haus.name())
+        return sprache.eineZeile(HausSatz.SCHUTZ_FREMD, Einsatz.von("haus", haus.anzeigename())
                 .mit("spieler", Spielername.von(vertrag.mieter())));
     }
 
     /**
-     * Das Haus an dieser Stelle - oder {@code null}. Bauraum oder Tuer (die Tuer zaehlt mit
-     * ihrer oberen Haelfte, sie darf ausserhalb des Bauraums stehen). Nur Arbeitsspeicher.
+     * Das Haus an dieser Stelle - oder {@code null}. Ein Hausblock (Haus.hausblock): Bauraum,
+     * Tuer (mit ihrer oberen Haelfte, sie darf ausserhalb des Bauraums stehen), Wappenplatz
+     * und seine Stuetze. Nur Arbeitsspeicher.
      */
     private Haus hausAn(Location ort) {
         World welt = ort.getWorld();
@@ -300,13 +305,9 @@ final class Hausschutz implements Schutzwache.Ortsregel {
         int y = ort.getBlockY();
         int z = ort.getBlockZ();
         for (Haus haus : buch.verzeichnis().alle()) {
-            if (haus.enthaelt(x, y, z)) {
+            // DIE Hausfrage [B18]: auch Wappenplatz und Stuetze, ausserhalb des Bauraums.
+            if (haus.hausblock(x, y, z)) {
                 return haus;
-            }
-            for (Haus.Punkt tuer : haus.tueren()) {
-                if (tuer.x() == x && tuer.z() == z && (tuer.y() == y || tuer.y() + 1 == y)) {
-                    return haus;
-                }
             }
         }
         return null;

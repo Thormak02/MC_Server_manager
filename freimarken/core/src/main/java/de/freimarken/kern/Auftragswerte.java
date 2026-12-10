@@ -12,13 +12,19 @@ package de.freimarken.kern;
  * @param hoechstensOffenJeSpieler 0 = kein Deckel
  * @param abnahmeTage            so lange nach "fertig" darf der Geber einen Dienst pruefen;
  *                               danach zahlt der Takt aus [A12, wirtschaft.md E8: 3 Tage]
+ * @param hoechstensAngenommenJeSpieler so viele angenommene (noch nicht fertig gemeldete)
+ *                               Dienste darf ein Nehmer halten; 0 = keine Grenze [A26]
+ * @param fertigFristTage        so viele Tage nach der Annahme muss ein Dienst fertig
+ *                               gemeldet sein (hoechstens bis zum Ende der Laufzeit);
+ *                               0 = aus, es gilt nur die Laufzeit [A26]
  */
 public record Auftragswerte(boolean an, int gebuehrProzent, long gebuehrMindestens,
                             long belohnungMindestens, int laufzeitTage,
-                            int hoechstensOffenJeSpieler, int abnahmeTage) {
+                            int hoechstensOffenJeSpieler, int abnahmeTage,
+                            int hoechstensAngenommenJeSpieler, int fertigFristTage) {
 
     public static final Auftragswerte VORGABE = new Auftragswerte(true, 5, 100L, 100L, 14, 0,
-            3);
+            3, 3, 7);
 
     /** Kleinste und groesste Abnahmefrist in Tagen [A12]. */
     public static final int ABNAHME_MINDESTENS = 1;
@@ -28,12 +34,32 @@ public record Auftragswerte(boolean an, int gebuehrProzent, long gebuehrMindeste
         if (gebuehrProzent < 0 || gebuehrProzent > 100 || gebuehrMindestens < 0L
                 || belohnungMindestens < 1L || laufzeitTage < 1
                 || hoechstensOffenJeSpieler < 0 || abnahmeTage < ABNAHME_MINDESTENS
-                || abnahmeTage > ABNAHME_HOECHSTENS) {
+                || abnahmeTage > ABNAHME_HOECHSTENS || hoechstensAngenommenJeSpieler < 0
+                || fertigFristTage < 0) {
             throw new IllegalArgumentException("Unbrauchbare Auftragswerte: " + gebuehrProzent
                     + "%, mindestens " + gebuehrMindestens + ", Belohnung ab "
                     + belohnungMindestens + ", " + laufzeitTage + " Tage, Deckel "
-                    + hoechstensOffenJeSpieler + ", Abnahme " + abnahmeTage + " Tage");
+                    + hoechstensOffenJeSpieler + ", Abnahme " + abnahmeTage + " Tage,"
+                    + " angenommen hoechstens " + hoechstensAngenommenJeSpieler
+                    + ", Fertig-Frist " + fertigFristTage + " Tage");
         }
+    }
+
+    /** Ohne Fertig-Frist (0) - die Gestalt der ersten Haelfte von A26. */
+    public Auftragswerte(boolean an, int gebuehrProzent, long gebuehrMindestens,
+                         long belohnungMindestens, int laufzeitTage,
+                         int hoechstensOffenJeSpieler, int abnahmeTage,
+                         int hoechstensAngenommenJeSpieler) {
+        this(an, gebuehrProzent, gebuehrMindestens, belohnungMindestens, laufzeitTage,
+                hoechstensOffenJeSpieler, abnahmeTage, hoechstensAngenommenJeSpieler, 0);
+    }
+
+    /** Ohne Grenze fuer angenommene Dienste (0) - die Gestalt vor A26. */
+    public Auftragswerte(boolean an, int gebuehrProzent, long gebuehrMindestens,
+                         long belohnungMindestens, int laufzeitTage,
+                         int hoechstensOffenJeSpieler, int abnahmeTage) {
+        this(an, gebuehrProzent, gebuehrMindestens, belohnungMindestens, laufzeitTage,
+                hoechstensOffenJeSpieler, abnahmeTage, 0);
     }
 
     /** Mit der Abnahmefrist der Vorgabe (3 Tage) - die Gestalt vor A12. */

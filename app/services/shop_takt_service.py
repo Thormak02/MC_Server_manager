@@ -16,7 +16,8 @@ die anderen nicht mit, und ein Fehler beendet nie den Takt:
    benachrichtigen, eine noch nicht freigeschaltete widerrufene Bestellung anhalten.
 5. Bezahlte: ZUERST die Vertragsbestaetigung mit den Rechtstexten der Fassung; NUR wenn
    sie hinaus ist, freischalten; danach Stand 'freigeschaltet' und die Mail dazu.
-6. Spiegeln: Bestellstand und Mitgliederspiegel der Seite nach dem Stand der Belege.
+6. Spiegeln: Bestellstand und Mitgliederspiegel der Seite nach dem Stand der Belege;
+   danach die Mails "erinnerung" und "abgelaufen" einer Mitgliedschaft.
 7. Aufraeumen: stornierte Belege nach ihrer Frist - oder schon, wenn die Seite ihre
    Zeile geloescht hat.
 
@@ -38,7 +39,8 @@ gefragt - steht der Beleg schon in ``freischaltungen``, geht nichts mehr hinaus.
 
 "GESENDET" IST NICHT "GEBUCHT": Der Antworttext der Konsole kommt aus der Sprachdatei
 des Betreibers und wird nicht ausgewertet. Ob gebucht ist, sagt die Zeile des Plugins
-in ``freischaltungen`` - und bei Goldmark zusaetzlich die Gutschrift in
+in ``freischaltungen`` (bei einer Mitgliedschaft je Knoten in ``mitgliedsbelege``)
+- und bei Goldmark zusaetzlich die Gutschrift in
 ``goldbuchungen``: Der Beleg entsteht VOR der Buchung, und ein Wurf dazwischen
 hinterlaesst einen Beleg ohne Gold. Dann haelt der Takt an und meldet es.
 
@@ -77,6 +79,9 @@ GRENZE_VERSUCHE = 3
 # nach dem ersten Versuch auf: Ein Postfach, das ein paar Minuten ausfaellt, kostet keine
 # Stornomail, und eine dauerhaft abgewiesene Adresse hoechstens einen Versuch je Stunde.
 ABSTAND_STORNOMAIL = timedelta(hours=1)
+# Dasselbe fuer die Mails "erinnerung" und "abgelaufen" (``mitgliedsmail_fehlversuch_am``):
+# Das Fenster der Ablaufmail (3 Tage) traegt drei Versuche im Stundenabstand reichlich.
+ABSTAND_MITGLIEDSMAIL = ABSTAND_STORNOMAIL
 
 # Ab wann der Zwischenwert fuer das Menue als veraltet gilt.
 # Nach einer gescheiterten Bestaetigung eines Widerrufs oder einer Kuendigung wartet der Takt
@@ -193,6 +198,7 @@ def takt() -> dict[str, Any]:
                                   ("bezahlte", _bearbeite_bezahlte),
                                   ("spiegeln", _spiegle_stand),
                                   ("mitglieder", _spiegle_mitglieder),
+                                  ("erinnern", _erinnere_mitglieder),
                                   ("aufraeumen", _raeume_auf)):
                 try:
                     schritt(db, kontext, bericht)
@@ -632,6 +638,9 @@ def _bearbeite_bezahlte(db: Session, kontext: dict[str, Any],
     belege = list(db.scalars(select(ShopBestellung).where(
         ShopBestellung.bezahlt_am.is_not(None),
         ShopBestellung.storniert_am.is_(None),
+        # Eine zurueckgenommene Leistung geht nie wieder hinaus - auch nicht, wenn ihr
+        # Plan noch auf den Server wartete (sonst saetze der naechste Takt sie neu).
+        ShopBestellung.zurueckgenommen_am.is_(None),
         ShopBestellung.fehlversuche < GRENZE_VERSUCHE,
         (ShopBestellung.freigeschaltet_am.is_(None)) | (ShopBestellung.fertigmail_am.is_(None)),
     ).order_by(ShopBestellung.bezahlt_am).limit(50)))
@@ -713,6 +722,7 @@ def _stufenwechsel(db: Session, beleg: ShopBestellung) -> str:
             ShopBestellung.art == "mitgliedschaft",
             ShopBestellung.nummer != beleg.nummer,
             ShopBestellung.storniert_am.is_(None),
+            ShopBestellung.zurueckgenommen_am.is_(None),
             ShopBestellung.mitglied_bis.is_not(None))):
         bis = _utc(alt.mitglied_bis)
         if not alt.stufe or alt.stufe == beleg.stufe or bis is None or bis <= jetzt:
@@ -841,12 +851,22 @@ def _bearbeite_eine(db: Session, beleg: ShopBestellung, kontext: dict[str, Any],
             return
         if freischalten is not None and not freischalten(db, beleg, server):
             return
+        # Eine Ruecknahme kann direkt nach dem Senden (Schloss frei) gestempelt haben:
+        # Dann weder "freigeschaltet" noch die Mail dazu (Prueferbefund P21).
+        db.commit()
+        db.refresh(beleg)
+        if beleg.zurueckgenommen_am is not None:
+            return
         beleg.freigeschaltet_am = _jetzt()
         beleg.letzter_fehler = ""
         db.commit()
         bericht["freigeschaltet"] += 1
 
-    # DANACH der Stand und die Mail "freigeschaltet".
+    # DANACH der Stand und die Mail "freigeschaltet" - nicht nach einer Ruecknahme.
+    db.commit()
+    db.refresh(beleg)
+    if beleg.zurueckgenommen_am is not None:
+        return
     _bringe_stand(beleg, "freigeschaltet")
     if beleg.fertigmail_am is None:
         werte = _werte_fuer(beleg, einstellungen, texte)
@@ -1208,8 +1228,9 @@ def _plan_mitglied(db: Session, beleg: ShopBestellung, server,
     an ihrem Ende - auch ein Recht, das die Handvergabe nicht enthielt (bis dahin
     geschenkt). Je Knoten getrennt gerechnet endete die Welt am Ende der frueheren Belege,
     die Zuschlaege am Handende plus Tage, und Mail, Abzeichen und beide Sperren
-    (``mitglied_bis``) naennten ein Ende, bis zu dem nicht das ganze Paket wirkt. Mit
-    'replace' verlaengert die Rechtezeile auch eine von Hand befristet gesetzte Welt.
+    (``mitglied_bis``) naennten ein Ende, bis zu dem nicht das ganze Paket wirkt. Das
+    Plugin setzt genau das gesendete Ende - ein Ende hinter dem Handende verlaengert also auch
+    eine von Hand gesetzte Welt.
 
     Woher die laufenden Enden kommen: fuer einen Zuschlag aus den Mitgliedschaften des
     Managers (auch den von Hand eingetragenen), fuer eine Welt aus den frueheren Belegen -
@@ -1261,7 +1282,8 @@ def _plan_mitglied(db: Session, beleg: ShopBestellung, server,
                         ShopBestellung.art == "mitgliedschaft",
                         ShopBestellung.nummer != beleg.nummer,
                         ShopBestellung.freigeschaltet_am.is_not(None),
-                        ShopBestellung.storniert_am.is_(None)))]
+                        ShopBestellung.storniert_am.is_(None),
+                        ShopBestellung.zurueckgenommen_am.is_(None)))]
             for wann in enden:
                 if wann is not None and wann > spaetestes:
                     spaetestes = wann
@@ -1300,12 +1322,74 @@ def _plan_lesen(beleg: ShopBestellung) -> dict[str, datetime]:
     return raus
 
 
+def _knoten_der_bestellung(beleg: ShopBestellung) -> list[str]:
+    """Die Knoten, die eine Mitgliedschaft setzt: die Rechte des Artikels und der
+    Stufenknoten ``freimarken.mitgliedsstufe.<stufe>`` - an DIESER einen Stelle angehaengt.
+
+    Der Stufenknoten ist die Frage "wer ist Mitglied, welche Stufe" im Plugin
+    (Mitgliedsfrage). Aus der Stufe des Belegs abgeleitet und nicht aus der Artikelliste:
+    Ein Artikel ohne die Zeile gaebe sonst Zuschlaege, aber keine Mitgliedschaft.
+    """
+    from app.services import freimarken_mitglied_service as fms
+
+    knoten = shop.zerlege_rechte(beleg.rechte)
+    if knoten and beleg.stufe and shop.MUSTER_STUFE.match(beleg.stufe):
+        stufe = fms.stufenknoten(beleg.stufe)
+        if stufe not in knoten:
+            knoten.append(stufe)
+    return knoten
+
+
+def _ziel_je_knoten(db: Session, beleg: ShopBestellung, server, knoten: list[str],
+                    plan: dict[str, datetime]) -> dict[str, datetime | None]:
+    """Das Ende, das je Knoten hinausgeht: der Plan - oder mehr, wenn eine andere Quelle
+    desselben Knotens laenger laeuft (``soll_ende``). ``None`` heisst unbefristet.
+
+    Das Plugin setzt GENAU das gesendete Ende, ohne Maximum. Ginge nur der Plan hinaus,
+    kuerzte ein Kauf eine unbefristete oder laengere Handvergabe desselben Knotens
+    (Prueferbefund P20). Der Plan selbst bleibt das Ende des Belegs (Mail, Sperren).
+    """
+    from app.services import freimarken_mitglied_service as fms
+
+    ziel: dict[str, datetime | None] = {}
+    for recht in knoten:
+        gedeckt, soll = fms.soll_ende(db, server.id, beleg.empfaenger, recht)
+        if gedeckt and soll is None:
+            ziel[recht] = None
+        elif gedeckt and soll is not None and _utc(soll) > _utc(plan[recht]):
+            ziel[recht] = _utc(soll)
+        else:
+            ziel[recht] = plan[recht]
+    return ziel
+
+
+def _deckt(vorhanden: dict[str, Any], spieler: str, plan_ende: datetime) -> bool:
+    """Steht der Beleg des Plugins fuer diesen Spieler mit MINDESTENS dem Planende da?
+
+    Mindestens und nicht genau: Gesendet wird ``_ziel_je_knoten``, und das kann bei einer
+    Wiederholung anders ausfallen (eine Handzeile wurde inzwischen verlaengert). Ein Beleg,
+    der den Plan deckt, ist erledigt - die andere Quelle sendet ihr Ende selbst.
+    """
+    from app.services import freimarken_mitglied_service as fms
+
+    if str(vorhanden.get("spieler") or "").lower() != str(spieler or "").lower():
+        return False
+    da = sdb.als_zeit(vorhanden.get("bis"))
+    return da is not None and fms.epoch(da) >= fms.epoch(plan_ende)
+
+
 def _freischalten_mitglied(db: Session, beleg: ShopBestellung, server) -> bool:
-    """Mitgliedschaften anlegen und je Rechteknoten eine LuckPerms-Zeile senden.
+    """Mitgliedschaften anlegen und je Knoten 'freimarken mitglied setze' senden.
+
+    DAS PLUGIN FUEHRT DIE RECHTE (Entscheidung des Nutzers 06.12.2026, kein LuckPerms).
+    Je Knoten: steht der Beleg (Bestellnummer, Knoten) schon passend beim Plugin, geht
+    nichts hinaus; steht er ANDERS da, haelt der Takt an; fehlt er, wird gesendet.
+    Gebucht ist erst, wenn ALLE Belege passend dastehen. Fehlen nach dem Senden noch
+    welche, zaehlt EIN Fehlversuch je Takt - nicht je Knoten, sonst hielte eine
+    Mitgliedschaft mit drei Knoten im ersten Takt an.
 
     Der Plan (Ende je Knoten) wird VOR dem ersten Senden gespeichert. Eine Wiederholung
-    nach einem schlafenden Server sendet damit dieselbe Gesamtdauer bis zum selben Ende
-    und rechnet nicht neu - mit 'replace' ist das folgenlos wiederholbar.
+    sendet damit dasselbe Ende in Sekunden - das Plugin antwortet GLEICH.
     """
     from app.services import freimarken_mitglied_service as fms
 
@@ -1313,40 +1397,346 @@ def _freischalten_mitglied(db: Session, beleg: ShopBestellung, server) -> bool:
         raise shop.ShopFehler("Der Empfaenger ist keine UUID.")
     if not 1 <= int(beleg.tage or 0) <= shop.HOECHSTENS_TAGE:
         raise shop.ShopFehler("Die Laufzeit der Mitgliedschaft ist ungueltig.")
-    knoten = shop.zerlege_rechte(beleg.rechte)
+    knoten = _knoten_der_bestellung(beleg)
     if not knoten:
         _halte_an(db, beleg, "Der Artikel nennt keine Rechte - es gibt nichts freizuschalten.")
         return False
     jetzt = _jetzt()
-    plan = _plan_lesen(beleg)
-    if set(plan) != set(knoten):
-        plan = _plan_mitglied(db, beleg, server, knoten, jetzt)
-        beleg.rechte_bis = json.dumps({k: v.isoformat() for k, v in plan.items()})
-        # Alle Knoten enden zugleich (_plan_mitglied): Das Ende in Mail, Abzeichen und
-        # Sperren ist das, bis zu dem das ganze Paket wirkt.
-        beleg.mitglied_bis = max(plan.values())
+    gesendet = False
+    # UNTER DEM SCHLOSS, das auch die Ruecknahme (Stempel, Vorziehen, '-R') und das Senden
+    # einer Handzeile nehmen: frisch gelesen, DANN das Ziel je Knoten gerechnet und
+    # gesendet. Ohne es saetze ein Takt, der den Beleg vor dem Stempel geladen hat, nach
+    # dem '<nummer>-R' der Ruecknahme das Recht wieder bis zum Planende - und ein vorher
+    # gerechnetes Ziel ueberschriebe ein Beenden oder eine fremde Ruecknahme dazwischen
+    # (Prueferbefund P21). Der Commit leert die Identitaetstabelle der Sitzung: Auch die
+    # Zeilen anderer Quellen kommen frisch aus der Datenbank.
+    with shop.SCHLOSS_VERTRAG:
         db.commit()
-    for recht in knoten:
-        befehl = fms.rechtebefehl(beleg.empfaenger, recht, plan[recht], stichtag=jetzt)
-        if not _ist_rechtezeile(befehl, beleg.empfaenger, recht):
-            raise shop.ShopFehler("Die Rechtezeile hat nicht die erwartete Form.")
-        if not _sende(db, beleg, server, befehl):
+        db.refresh(beleg)
+        if beleg.zurueckgenommen_am is not None:
             return False
+        # Der Plan wird HIER gerechnet und gespeichert, nicht vor dem Schloss (Prueferbefund
+        # P22): Sonst laese _plan_mitglied das Ende eines Belegs, den eine Ruecknahme
+        # gleich danach stempelt - und da der Plan noch nicht gespeichert ist, zoege sie
+        # ihn nicht vor. Ein gespeicherter Plan kommt frisch aus der Datenbank, auch wenn
+        # eine Ruecknahme ihn vorgezogen hat.
+        plan = _plan_lesen(beleg)
+        if set(plan) != set(knoten):
+            plan = _plan_mitglied(db, beleg, server, knoten, jetzt)
+            beleg.rechte_bis = json.dumps({k: v.isoformat() for k, v in plan.items()})
+            # Alle Knoten enden zugleich (_plan_mitglied): Das Ende in Mail, Abzeichen und
+            # Sperren ist das, bis zu dem das ganze Paket wirkt.
+            beleg.mitglied_bis = max(plan.values())
+            db.commit()
+        befehle: dict[str, str] = {}
+        ziel = _ziel_je_knoten(db, beleg, server, knoten, plan)
+        for recht in knoten:
+            try:
+                befehl = fms.mitgliedsbefehl(beleg.nummer, beleg.empfaenger, recht,
+                                             ziel[recht])
+            except fms.MitgliedFehler as fehler:
+                raise shop.ShopFehler("Die Rechtezeile laesst sich nicht bauen: "
+                                      + str(fehler)) from fehler
+            # Ein Ende, das schon vorbei ist, schaltet nichts frei: Der Server lag laenger
+            # als die Laufzeit still. Nicht senden - der Betreiber muss es sehen.
+            if (not fms.ist_mitgliedszeile(befehl, beleg.nummer, beleg.empfaenger, recht)
+                    or _utc(plan[recht]) <= jetzt):
+                raise shop.ShopFehler("Die Rechtezeile hat nicht die erwartete Form oder "
+                                      "ihr Ende ist schon vorbei - nichts gesendet.")
+            befehle[recht] = befehl
+        for recht in knoten:
+            vorhanden = fms.beleg_beim_plugin(server, beleg.nummer, recht)
+            if vorhanden is not None:
+                if _deckt(vorhanden, beleg.empfaenger, plan[recht]):
+                    continue
+                _halte_an(db, beleg, "Beim Plugin steht zu dieser Nummer und " + recht
+                          + " ein Beleg mit ANDEREM Spieler oder Ende - angehalten, bitte "
+                            "von Hand pruefen.")
+                return False
+            if not _sende(db, beleg, server, befehle[recht]):
+                return False
+            gesendet = True
+    fehlen = []
+    for recht in knoten:
+        vorhanden = fms.beleg_beim_plugin(server, beleg.nummer, recht) if gesendet else True
+        if vorhanden is None:
+            fehlen.append(recht)
+        elif vorhanden is not True and not _deckt(vorhanden, beleg.empfaenger, plan[recht]):
+            _halte_an(db, beleg, "Gesendet, aber beim Plugin steht zu " + recht + " ein "
+                                 "Beleg mit ANDEREM Inhalt - angehalten.")
+            return False
+    if fehlen:
+        beleg.fehlversuche = int(beleg.fehlversuche or 0) + 1
+        if beleg.fehlversuche >= GRENZE_VERSUCHE:
+            _halte_an(db, beleg, "Gesendet, aber das Plugin hat nach " + str(GRENZE_VERSUCHE)
+                      + " Versuchen keinen Beleg fuer " + ", ".join(fehlen) + " angelegt - "
+                      "angehalten. Der Ausgang steht in der Serverkonsole hinter 'Mitglied "
+                      + beleg.nummer + "'.")
+        else:
+            _vermerke(db, beleg, "Gesendet, aber noch kein Beleg beim Plugin fuer "
+                      + ", ".join(fehlen) + " (Versuch " + str(beleg.fehlversuche)
+                      + " von " + str(GRENZE_VERSUCHE) + ").")
+        return False
     beleg.rechte_gesetzt_am = _jetzt()
     db.commit()
     return True
 
 
-def _ist_rechtezeile(befehl: str, spieler: str, recht: str) -> bool:
-    """Die Zeile genau in der Form 'lp user <uuid> permission settemp <knoten> true
-    <dauer> replace' - mit einer Dauer, die noch in der Zukunft liegt."""
-    import re
+# ---------------------------------------------- Ruecknahme einer Mitgliedschaft (P2)
 
-    teile = befehl.split(" ")
-    return (len(teile) == 9 and teile[:3] == ["lp", "user", spieler]
-            and teile[3:5] == ["permission", "settemp"] and teile[5] == recht
-            and teile[6] == "true" and re.fullmatch(r"[1-9][0-9]*[dhm]", teile[7]) is not None
-            and teile[8] == "replace")
+AKTION_RUECKNAHME = "shop.ruecknahme"
+
+
+def _ziehe_angehaengte_vor(db: Session, beleg: ShopBestellung, server) -> list[str]:
+    """Belege desselben Empfaengers, die HINTER diesem angehaengt wurden, vorziehen.
+
+    Prueferbefund P21: B (Verlaengerung) haengt an A und endet bei T_A + Tage. Wird A
+    zurueckgenommen und B bliebe stehen, deckte B weiter die Tage von A - zwei Monate
+    kaufen, den ersten zurueckbuchen, beide behalten. Je angehaengtem Beleg (Anfang =
+    Ende - Tage liegt am oder hinter dem Ende von A), nach altem Ende geordnet:
+    neuer Anfang = max(eigener Kaufzeitpunkt, Ende der uebrigen Quellen wie in
+    ``_plan_mitglied``, neues Ende des Vorgaengers in der Kette); neues Ende = neuer
+    Anfang + Tage, NIE laenger als vorher. Plan, ``mitglied_bis`` und die eigenen
+    Mitgliedszeilen ziehen mit. Die Knoten, deren Ende sich aenderte, zurueck - sie gehen
+    mit dem '-R' hinaus (``soll_ende`` liest den neuen Plan). Wiederholbar: Ein zweiter
+    Aufruf findet A nicht mehr als Quelle und nichts mehr zu kuerzen.
+    """
+    from app.models.freimarken_mitgliedschaft import FreimarkenMitgliedschaft
+    from app.services import freimarken_mitglied_service as fms
+
+    plan_a = _plan_lesen(beleg)
+    if not plan_a:
+        return []
+    a_ende = max(_utc(w) for w in plan_a.values())
+    spiel = timedelta(seconds=1)
+    kandidaten = []
+    for anderer in db.scalars(select(ShopBestellung).where(
+            ShopBestellung.empfaenger == beleg.empfaenger,
+            ShopBestellung.art == "mitgliedschaft",
+            ShopBestellung.nummer != beleg.nummer,
+            ShopBestellung.storniert_am.is_(None),
+            ShopBestellung.zurueckgenommen_am.is_(None),
+            ShopBestellung.rechte_bis.is_not(None))):
+        if anderer.server_id is not None and anderer.server_id != server.id:
+            continue
+        plan_b = _plan_lesen(anderer)
+        if not plan_b:
+            continue
+        b_ende = max(_utc(w) for w in plan_b.values())
+        b_tage = timedelta(days=int(anderer.tage or 0))
+        if b_ende - b_tage >= a_ende - spiel:
+            kandidaten.append((b_ende, anderer, plan_b, b_tage))
+    kandidaten = _nur_die_kette(set(plan_a), kandidaten)
+    if not kandidaten:
+        return []
+    ausgeschlossen = {beleg.nummer} | {k[1].nummer for k in kandidaten}
+    jetzt = _jetzt()
+    geaendert: set[str] = set()
+    neue_enden: list[tuple[datetime, datetime]] = []  # (altes Ende, neues Ende)
+    for b_ende, anderer, plan_b, b_tage in kandidaten:
+        zeilen = list(db.scalars(select(FreimarkenMitgliedschaft).where(
+            FreimarkenMitgliedschaft.server_id == server.id,
+            FreimarkenMitgliedschaft.zahlung_beleg == anderer.nummer)))
+        seit = [_utc(z.seit) for z in zeilen if z.seit is not None]
+        kauf = min(seit) if seit else (_utc(anderer.freigeschaltet_am) or jetzt)
+        anfang = kauf
+        for recht in plan_b:
+            extra = shop.MUSTER_EXTRA.match(recht)
+            if extra is not None:
+                enden = [_utc(e.bis) for e in db.scalars(select(FreimarkenMitgliedschaft).where(
+                    FreimarkenMitgliedschaft.server_id == server.id,
+                    FreimarkenMitgliedschaft.spieler_kennung == anderer.empfaenger,
+                    FreimarkenMitgliedschaft.zuschlag_name == extra.group(1),
+                    FreimarkenMitgliedschaft.zuschlag_zahl == int(extra.group(2)),
+                    FreimarkenMitgliedschaft.bis.is_not(None)))
+                    if (e.zahlung_beleg or "") not in ausgeschlossen
+                    and fms.laeuft(e, stichtag=kauf)]
+            else:
+                enden = [_plan_lesen(alt).get(recht) for alt in db.scalars(
+                    select(ShopBestellung).where(
+                        ShopBestellung.empfaenger == anderer.empfaenger,
+                        ShopBestellung.art == "mitgliedschaft",
+                        ShopBestellung.nummer.not_in(sorted(ausgeschlossen)),
+                        ShopBestellung.freigeschaltet_am.is_not(None),
+                        ShopBestellung.storniert_am.is_(None),
+                        ShopBestellung.zurueckgenommen_am.is_(None)))]
+            for wann in enden:
+                if wann is not None and _utc(wann) > anfang:
+                    anfang = _utc(wann)
+        for altes, neues in neue_enden:
+            if altes <= b_ende - b_tage + spiel and neues > anfang:
+                anfang = neues
+        neu = min(b_ende, anfang + b_tage)
+        neue_enden.append((b_ende, neu))
+        if neu >= b_ende:
+            continue
+        for recht, wann in plan_b.items():
+            if _utc(wann) > neu:
+                plan_b[recht] = neu
+                geaendert.add(recht)
+        anderer.rechte_bis = json.dumps({k: _utc(v).isoformat() for k, v in plan_b.items()})
+        if anderer.mitglied_bis is None or _utc(anderer.mitglied_bis) > neu:
+            anderer.mitglied_bis = neu
+        for zeile in zeilen:
+            if zeile.bis is not None and _utc(zeile.bis) > neu:
+                zeile.bis = neu
+        # Ein Hinweis, kein Fehler: eigenes Feld [P23] - letzter_fehler (etwa ein
+        # Haltegrund) bleibt stehen.
+        anderer.hinweis = ("Vorgezogen auf " + neu.strftime("%d.%m.%Y %H:%M")
+                           + " UTC: Die Bestellung " + beleg.nummer + ", an die sie "
+                           "angehaengt war, wurde zurueckgenommen.")[:300]
+    # [P24] Die geaenderten Knoten bleiben AM zurueckgenommenen Beleg stehen - im selben
+    # Commit wie das Vorziehen, damit kein Fenster bleibt, in dem B schon vorgezogen ist,
+    # A die Knoten aber nicht kennt. Scheitert das Senden, findet die Wiederholung B nicht
+    # mehr als Kandidaten; endet B nun am oder vor dem Stempel, auch nicht mehr ueber die
+    # Zeitgrenze. Vereinigt, nie ueberschrieben.
+    if geaendert:
+        beleg.vorgezogene_knoten = json.dumps(
+            sorted(_vorgezogene_knoten(beleg) | geaendert))
+    db.commit()
+    return sorted(geaendert)
+
+
+def _nur_die_kette(knoten_a: set[str], kandidaten: list[tuple]) -> list[tuple]:
+    """Von den Kandidaten nach der Zeit nur die, die ueber Knoten an A haengen [P25].
+
+    ``_plan_mitglied`` haengt Tage an das spaeteste Ende UEBER DIE EIGENEN KNOTEN; an A
+    kann eine Bestellung also nur haengen, wenn sie einen Knoten mit A teilt - oder mit
+    einer Bestellung, die selbst an A haengt (Kette A->B->C, C teilt nur mit B einen
+    Knoten). Eine spaetere Bestellung OHNE gemeinsamen Knoten liegt nur zufaellig hinter
+    A; neu gerechnet wuerde sie gekuerzt, sobald eine IHRER Quellen vorzeitig endete -
+    eine Folge, die mit der Ruecknahme von A nichts zu tun hat (Offen-Punkt P23/P24).
+
+    Ein Durchgang nach altem Ende genuegt: Eine angehaengte Bestellung endet immer NACH
+    ihrem Anker (Anfang = Ende des Ankers, plus mindestens einen Tag).
+    """
+    kette = set(knoten_a)
+    raus = []
+    for eintrag in sorted(kandidaten, key=lambda k: k[0]):
+        plan_b = eintrag[2]
+        if kette & set(plan_b):
+            raus.append(eintrag)
+            kette |= set(plan_b)
+    return raus
+
+
+def _vorgezogene_knoten(beleg: ShopBestellung) -> set[str]:
+    """Die gespeicherten Knoten des Vorziehens (``vorgezogene_knoten``) - leer bei Unlesbarem."""
+    try:
+        liste = json.loads(beleg.vorgezogene_knoten or "[]")
+    except ValueError:
+        return set()
+    return {str(k) for k in liste} if isinstance(liste, list) else set()
+
+
+def _knoten_laufender_plaene(db: Session, beleg: ShopBestellung, server,
+                             stempel: datetime) -> set[str]:
+    """Die Knoten aus den Plaenen der UEBRIGEN Mitgliedschaften desselben Empfaengers, die
+    nach dem Stempel der Ruecknahme noch enden - nicht storniert, nicht zurueckgenommen.
+
+    Dieselbe Auswahl wie die Kandidaten des Vorziehens, nur ohne die Frage "angehaengt?":
+    Nach einem Vorziehen haengt ein Beleg nicht mehr an, sein Plan endet aber noch.
+    """
+    knoten: set[str] = set()
+    for anderer in db.scalars(select(ShopBestellung).where(
+            ShopBestellung.empfaenger == beleg.empfaenger,
+            ShopBestellung.art == "mitgliedschaft",
+            ShopBestellung.nummer != beleg.nummer,
+            ShopBestellung.storniert_am.is_(None),
+            ShopBestellung.zurueckgenommen_am.is_(None),
+            ShopBestellung.rechte_bis.is_not(None))):
+        if anderer.server_id is not None and anderer.server_id != server.id:
+            continue
+        for recht, wann in _plan_lesen(anderer).items():
+            if _utc(wann) > stempel:
+                knoten.add(recht)
+    return knoten
+
+
+def nimm_zurueck(db: Session, nummer: str, user_id: int) -> tuple[bool, str]:
+    """Die Leistung einer freigeschalteten Mitgliedschaft zuruecknehmen [Teil 8 P2].
+
+    Nach Widerruf, Kuendigung oder Rueckbuchung. In dieser Reihenfolge:
+    1. ``zurueckgenommen_am`` stempeln (nur beim ersten Mal) - VOR dem Senden, damit
+       jede Wiederholung dasselbe Ende sendet; ``mitglied_bis`` wird dieses Ende.
+    2. Die Mitgliedszeilen dieses Belegs enden spaetestens dann.
+    3. Je Knoten das neue Ende OHNE diesen Beleg (``soll_ende``): gedeckt von einer
+       anderen Quelle -> deren Ende, sonst der Stempel. Gesendet als Beleg
+       ``<nummer>-R`` mit dem Recht des Klickenden (Super-Admin).
+    Der Spiegel der Seite folgt im naechsten Takt. Wiederholbar: schon passend gesetzte
+    Knoten gehen nicht noch einmal hinaus.
+    """
+    from app.models.freimarken_mitgliedschaft import FreimarkenMitgliedschaft
+    from app.services import audit_service, freimarken_mitglied_service as fms
+
+    beleg = db.get(ShopBestellung, str(nummer or "").strip().upper())
+    if beleg is None or beleg.art != "mitgliedschaft":
+        return False, "Diese Bestellung ist keine Mitgliedschaft."
+    plan = _plan_lesen(beleg)
+    if beleg.freigeschaltet_am is None and not plan:
+        return False, ("Die Bestellung ist noch nicht freigeschaltet - stornieren statt "
+                       "zuruecknehmen.")
+    # Ohne gespeicherten Plan (Altbestand) die Knoten des Artikels - sonst liefe die
+    # Schleife unten leer, und "Zurueckgenommen" stuende da, ohne dass etwas hinausging.
+    alle_knoten = sorted(plan) or sorted(_knoten_der_bestellung(beleg))
+    if not alle_knoten:
+        return False, ("Die Bestellung nennt keine Rechte - beim Plugin ist nichts "
+                       "zurueckzunehmen. Bitte von Hand pruefen.")
+    server = _server_fuer(db, beleg)
+    if server is None:
+        return False, "Es ist kein Shop-Server eingestellt."
+    # ALLES UNTER DEM SCHLOSS, das der Takt beim Senden haelt (Prueferbefund P21):
+    # Stempel, Vorziehen der angehaengten Belege und die '-R'-Zeilen. Entweder ist die
+    # Zeile des Takts schon hinaus (dann ueberschreibt sie das '-R' unten), oder er liest
+    # den Stempel bzw. den vorgezogenen Plan und rechnet sein Ziel danach.
+    with shop.SCHLOSS_VERTRAG:
+        db.commit()
+        db.refresh(beleg)
+        if beleg.zurueckgenommen_am is None:
+            beleg.zurueckgenommen_am = _jetzt()
+            beleg.mitglied_bis = beleg.zurueckgenommen_am
+            db.commit()
+        ende = _utc(beleg.zurueckgenommen_am)
+        for zeile in db.scalars(select(FreimarkenMitgliedschaft).where(
+                FreimarkenMitgliedschaft.server_id == server.id,
+                FreimarkenMitgliedschaft.zahlung_beleg == beleg.nummer)):
+            if zeile.bis is None or _utc(zeile.bis) > ende:
+                zeile.bis = ende
+        db.commit()
+        vorgezogen = _ziehe_angehaengte_vor(db, beleg, server)
+        saetze = []
+        fehler_je_knoten = []
+        # Jeder Knoten fuer sich: Ein abweichender Beleg an EINEM Knoten haelt die
+        # uebrigen nicht auf (sonst behielte der Spieler sie bei jeder Wiederholung).
+        # Die Knoten der vorgezogenen Belege gehen mit: Ihr neues Ende steht in deren
+        # Plan, ``soll_ende`` liest es. Abgeleitet bei JEDEM Aufruf aus den Plaenen der
+        # uebrigen Belege, nicht nur aus der Rueckgabe des Vorziehens (Prueferbefund P22):
+        # Scheitert das Senden, ist das Vorziehen schon gespeichert, und die Wiederholung
+        # findet nichts mehr vorzuziehen - ein Knoten, den nur der vorgezogene Beleg hat,
+        # behielte sonst sein altes Ende. Mehr Knoten kosten nichts: ``soll_ende`` ist
+        # dieselbe Rechnung, und ein passender Beleg geht nicht noch einmal hinaus.
+        # [P24] Dazu die beim ERSTEN Lauf vorgezogenen Knoten (am Beleg gespeichert): Das
+        # Vorziehen kann B gezielt auf oder vor den Stempel ziehen (Ruecknahme nach Ablauf
+        # von A, B kuerzer als A) - dann findet ihn die Zeitgrenze nicht mehr.
+        for knoten in sorted(set(alle_knoten) | set(vorgezogen)
+                             | _vorgezogene_knoten(beleg)
+                             | _knoten_laufender_plaene(db, beleg, server, ende)):
+            gedeckt, bis = fms.soll_ende(db, server.id, beleg.empfaenger, knoten,
+                                         ohne_beleg=beleg.nummer)
+            try:
+                saetze.append(fms.setze_beim_plugin(
+                    db, server, beleg=beleg.nummer + "-R", spieler=beleg.empfaenger,
+                    knoten=knoten, bis=(bis if gedeckt else ende), user_id=user_id))
+            except fms.MitgliedFehler as fehler:
+                fehler_je_knoten.append(knoten + ": " + str(fehler))
+    if fehler_je_knoten:
+        return False, ("Zurueckgenommen im Manager, beim Plugin aber NICHT vollstaendig - "
+                       "nicht gesetzt: " + " | ".join(fehler_je_knoten)
+                       + (" Gesetzt: " + " ".join(saetze) if saetze else "")
+                       + " Der Knopf laesst sich wiederholen.")
+    audit_service.log_action(db, action=AKTION_RUECKNAHME, user_id=user_id,
+                             server_id=server.id, details="zurueckgenommen: " + beleg.nummer)
+    return True, "Zurueckgenommen: " + " ".join(saetze)
 
 
 # ----------------------------------------------------------------- 5. Spiegeln
@@ -1383,6 +1773,7 @@ def _spiegle_mitglieder(db: Session, kontext: dict[str, Any],
             ShopBestellung.art == "mitgliedschaft",
             ShopBestellung.freigeschaltet_am.is_not(None),
             ShopBestellung.storniert_am.is_(None),
+            ShopBestellung.zurueckgenommen_am.is_(None),
             ShopBestellung.mitglied_bis.is_not(None))):
         bis = _utc(beleg.mitglied_bis)
         if bis is None or bis <= jetzt or not beleg.stufe:
@@ -1410,6 +1801,83 @@ def _spiegle_mitglieder(db: Session, kontext: dict[str, Any],
                            {"spieler": spieler}))
     if saetze:
         sdb.schreibe_alle(saetze)
+
+
+def _erinnere_mitglieder(db: Session, kontext: dict[str, Any],
+                         bericht: dict[str, Any]) -> None:
+    """Die Mails "erinnerung" und "abgelaufen" [Teil 8 P2] - je Empfaenger EINE.
+
+    Je Empfaenger zaehlt nur der Beleg mit dem SPAETESTEN ``mitglied_bis`` (angehaengte
+    Bestellungen teilen ein Ende): Eine Verlaengerung hat ein spaeteres Ende und noch
+    keinen Stempel - die Erinnerung rueckt damit von selbst nach hinten, und zum alten
+    Beleg geht keine. Der Stempel am Beleg verhindert den zweiten Versand.
+
+    An die Adresse des KAEUFERS (``mail``); bei einem Geschenk nennt die Mail den
+    Beschenkten. Erinnert wird nur, wenn die Bestellung laenger lief als die Frist (eine
+    Mitgliedschaft fuer drei Tage bekaeme sonst gleich nach der Freischaltung die
+    Erinnerung), und die Ablaufmail geht nur im Fenster nach dem Ende hinaus.
+    Ein gescheiterter Versand steht am Beleg und wird nach ``ABSTAND_MITGLIEDSMAIL``
+    wiederholt, nach ``GRENZE_VERSUCHE`` aufgegeben (Muster der Stornomail) - sonst
+    kostete ein abgewiesenes Postfach im ganzen Fenster jede Minute einen Versuch.
+    """
+    jetzt = _jetzt()
+    vorher = timedelta(days=shop.erinnerung_tage())
+    danach = timedelta(days=shop.ablaufmail_hoechstens_tage())
+    spaeteste: dict[str, ShopBestellung] = {}
+    for beleg in db.scalars(select(ShopBestellung).where(
+            ShopBestellung.art == "mitgliedschaft",
+            ShopBestellung.freigeschaltet_am.is_not(None),
+            ShopBestellung.storniert_am.is_(None),
+            ShopBestellung.zurueckgenommen_am.is_(None),
+            ShopBestellung.mitglied_bis.is_not(None))):
+        da = spaeteste.get(beleg.empfaenger)
+        if da is None or _utc(beleg.mitglied_bis) > _utc(da.mitglied_bis):
+            spaeteste[beleg.empfaenger] = beleg
+    if not spaeteste:
+        return
+    einstellungen = _einstellungen(kontext)
+    texte = shop.mailtexte()
+    for beleg in spaeteste.values():
+        bis = _utc(beleg.mitglied_bis)
+        if bis <= jetzt:
+            if beleg.ablauf_mail_am is not None or jetzt - bis > danach:
+                continue
+            abschnitt, spalte = texte.get("abgelaufen") or {}, "ablauf_mail_am"
+        else:
+            if (beleg.erinnerung_mail_am is not None or not vorher
+                    or bis - jetzt > vorher
+                    or _utc(beleg.freigeschaltet_am) >= bis - vorher):
+                continue
+            abschnitt, spalte = texte.get("erinnerung") or {}, "erinnerung_mail_am"
+        # Fehlversuche NACH der Auswahl des spaetesten Belegs - im SQL-Filter rueckte sonst
+        # ein aelterer Beleg nach und bekaeme die Mail. Gezaehlt wird nur, was in DIESE
+        # Phase faellt: vor dem Ende Erinnerung, danach Ablaufmail.
+        fehl = int(beleg.mitgliedsmail_fehlversuche or 0)
+        fehl_am = _utc(beleg.mitgliedsmail_fehlversuch_am)
+        if fehl_am is not None and (fehl_am < bis) != (jetzt < bis):
+            fehl, fehl_am = 0, None
+        if fehl >= GRENZE_VERSUCHE or (fehl_am is not None
+                                       and fehl_am > jetzt - ABSTAND_MITGLIEDSMAIL):
+            continue
+        werte = _werte_fuer(beleg, einstellungen, texte)
+        werte["geschenk"] = ("" if beleg.spieler == beleg.empfaenger else shop.setze_ein(
+            str(texte.get("geschenk") or ""), werte))
+        ok, satz = _mail(db, beleg, abschnitt, werte, einstellungen)
+        if ok:
+            setattr(beleg, spalte, _jetzt())
+            beleg.mitgliedsmail_fehlversuche = 0
+            beleg.mitgliedsmail_fehlversuch_am = None
+            db.commit()
+            continue
+        beleg.mitgliedsmail_fehlversuche = fehl + 1
+        beleg.mitgliedsmail_fehlversuch_am = _jetzt()
+        name = "abgelaufen" if spalte == "ablauf_mail_am" else "erinnerung"
+        if fehl + 1 < GRENZE_VERSUCHE:
+            _vermerke(db, beleg, "Mail '" + name + "': " + satz + " (Versuch "
+                      + str(fehl + 1) + " von " + str(GRENZE_VERSUCHE) + ")")
+        else:
+            _vermerke(db, beleg, "Mail '" + name + "': nach " + str(GRENZE_VERSUCHE)
+                      + " Versuchen aufgegeben - " + satz)
 
 
 # ----------------------------------------------------------------- 6. Aufraeumen

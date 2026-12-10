@@ -33,7 +33,13 @@ Ein Pferd auf Stufe 5 ist so gut wie ein starkes Wildpferd, aber nie besser.
 
 - **Rüstung:** Eine Pferderüstung kostet nur Mark und ersetzt die alte: Leder 2.000, Eisen 6.000, Gold 10.000, Diamant 25.000.
 - **Name:** Den ersten Namen gibt es gratis, jeder neue kostet 2.500 Mark. Erlaubt sind Kleinbuchstaben a bis z, Ziffern und der Bindestrich.
-- **Schmuck** für dein Pferd gibt es im Münzhaus, siehe [Geld](/wiki/geld).
+- **Schmuck** für dein Pferd gibt es im Münzhaus (für Goldmark), siehe [Geld](/wiki/geld). Zum Beispiel die **weinrote Lederdecke** (Vorgabe: 5 Goldmark) und die **goldene Namensfarbe** über dem Kopf deines Pferdes (Vorgabe: 4 Goldmark). Das Fell wählst du dagegen beim Kauf im Stall.
+
+### Die Decke wirkt nur auf Lederrüstung
+
+Die Pferdedecke färbt die **Lederrüstung** deines Pferdes. Trägt dein Pferd Eisen, Gold oder Diamant oder gar keine Rüstung, ruht die Decke, und du siehst nichts davon. Im Rennen ruht sie ebenfalls. Kaufst oder legst du eine Decke an, während dein Pferd keine Lederrüstung trägt, steht im Chat der Hinweis „Die Decke ruht, bis dein Pferd Lederrüstung traegt.“ Der Kauf bleibt trotzdem erlaubt. Wer die Decke sehen will, rüstet das Pferd im Stall auf **Leder** (Vorgabe: 2.000 Mark). Gekauft bleibt die Decke dir und färbt wieder, sobald dein Pferd Leder trägt.
+
+Ein **Haustier** ist etwas anderes als dein Pferd, siehe [Dein Haustier](/wiki/haustier).
 
 ## Pferd rufen
 
@@ -48,7 +54,17 @@ Dein Pferd wartet im Stall, bis du es rufst. Am einfachsten geht das im Gestüt:
 - Knopf und Befehl haben dieselben Regeln: Bezahlt wird erst, wenn das Pferd erschienen ist und du aufsitzt.
 - Nach jedem Ruf und nach dem Tod deines Pferdes muss es sich ausruhen (Vorgabe: 120 Sekunden), bevor du es wieder rufen kannst.
 - Rufen geht nur in bestimmten Welten: in Altfurt, auf den Grundstücken und in den Freistädten sowie in Kornmark, Vogtei und Stollenberg.
+- Wer **kämpft**, ruft sein Pferd erst nach einer Wartezeit (Vorgabe: 15 Sekunden nach dem letzten Schaden, den du oder ein Monster erlitten oder ausgeteilt hat). Die Absage sagt dir das, und es wird nichts abgebucht. Ausloggen beendet den Kampf nicht: Wer in dieser Frist geht und wiederkommt, wartet weiter.
 - **Nicht** rufen kannst du im Wasser, aus einem Fahrzeug, während eines Rennens, ohne freien Platz um dich und bei einem verletzten Pferd (der Knopf sagt dir dann, dass es zum Tierarzt muss).
+
+## Das Pferd geht selbst heim
+
+Ein gerufenes Pferd geht von selbst zurück in den Stall (Vorgabe):
+
+- wenn es **5 Minuten** ohne Reiter dasteht,
+- wenn du dich **mehr als 64 Blöcke** von ihm entfernst oder in eine andere Welt gehst.
+
+Das kostet nichts; du kannst es danach wieder rufen.
 
 ## Verletzt und der Tierarzt
 

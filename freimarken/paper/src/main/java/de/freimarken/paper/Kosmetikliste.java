@@ -424,6 +424,9 @@ final class Kosmetikliste {
                     : "Die Pferdefarbe \"" + farbe.farbe() + "\" gibt es nicht. Erlaubt sind"
                     + " eine Farbe wie \"#9fd3ff\" oder einer der sechzehn Namen ("
                     + String.join(", ", Farbtafel.farbnamen()) + ").";
+            case Kosmetikposten.Haustierart tier -> Haustier.typ(tier.tier()).isPresent() ? null
+                    : "Das Haustier \"" + tier.tier() + "\" kennt dieser Server nicht als"
+                    + " zuechtbares Tier.";
         };
     }
 
@@ -640,6 +643,8 @@ final class Kosmetikliste {
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_FARBE));
             case PFERDEDECKE, PFERDENAMENSFARBE -> new Kosmetikposten.Pferdefarbe(art,
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_FARBE));
+            case HAUSTIER -> new Kosmetikposten.Haustierart(
+                    text(eintrag, Kosmetikwerte.SCHLUESSEL_TIER));
         };
     }
 
@@ -700,6 +705,7 @@ final class Kosmetikliste {
                     Kosmetikwerte.SCHLUESSEL_SCHWEIF);
             case STADTBANNER -> List.of(Kosmetikwerte.SCHLUESSEL_GRUND,
                     Kosmetikwerte.SCHLUESSEL_ZEICHEN);
+            case HAUSTIER -> List.of(Kosmetikwerte.SCHLUESSEL_TIER);
         });
         return List.copyOf(erlaubt);
     }

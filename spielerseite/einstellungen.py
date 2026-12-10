@@ -25,6 +25,8 @@ DATENORDNER = WURZEL / "data" / "spielerseite"
 _MUSTER_SCHEMA = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 # Eine Spielerkennung, wie sie in mitglieder_spiegel steht: UUID, klein, mit Strichen.
 _MUSTER_KENNUNG = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+# Ein Stufenname wie im Plugin (Stiftertafel.stufen).
+_MUSTER_STUFE = re.compile(r"[a-z0-9-]+")
 
 
 def herkunft_von(adresse: str | None) -> str | None:
@@ -112,6 +114,9 @@ class Einstellungen(BaseSettings):
     # beruf.stufe.name; fehlt eine Nummer, zeigt die Seite "Stufe <Nummer>".
     stufennamen: dict[int, str] = Field(
         default_factory=lambda: {1: "Geselle", 2: "Meister", 3: "Altmeister"})
+    # Anzeigenamen der Miethäuser (Schlüssel -> Name), wie hausmiete.haeuser.<schlüssel>.name
+    # in der config.yml des Plugins; fehlt einer, gilt der Schlüssel mit großem Anfang.
+    hausnamen: dict[str, str] = Field(default_factory=dict)
     # Die Adresse, unter der man den Spielserver betritt - für die Startseite. Leer: Die
     # Zeile entfällt.
     spieladresse: str = ""
@@ -166,6 +171,28 @@ class Einstellungen(BaseSettings):
     # Stufe noch Laufzeit verrät; andere Geschenke und seine eigenen Bestellungen gehen weiter.
     # Steht er auch in namen_ausgeblendet, entfällt die Absage: Sie verriete seinen Namen.
     abzeichen_ausgeblendet: Annotated[frozenset[str], NoDecode] = frozenset()
+    # Die Stufen der Mitgliedschaft, die auf die Stiftertafel in der Spendenhalle kommen -
+    # wie mitgliedschaft.stiftertafel-stufen in der config.yml des Plugins (Stiftertafel.java,
+    # Vorgabe [stifter]). Komma-Liste; leer = niemand. Nur für den Satz im eigenen Profil:
+    # Wer zugestimmt hat, ohne eine dieser Stufen zu tragen, liest dort dasselbe wie im
+    # Spiel (stiftertafel.ohne-stufe). Ein Name außer a-z, 0-9 und Strich hält die Seite
+    # beim Start an.
+    stiftertafel_stufen: Annotated[tuple[str, ...], NoDecode] = ("stifter",)
+
+    @field_validator("stiftertafel_stufen", mode="before")
+    @classmethod
+    def _tafelstufen_lesen(cls, wert: Any) -> tuple[str, ...]:
+        teile = wert.split(",") if isinstance(wert, str) else list(wert or ())
+        stufen: list[str] = []
+        for teil in teile:
+            stufe = str(teil).strip()
+            if not stufe:
+                continue
+            if not _MUSTER_STUFE.fullmatch(stufe):
+                raise ValueError("FMS_STIFTERTAFEL_STUFEN: kein Stufenname: " + stufe[:40])
+            if stufe not in stufen:
+                stufen.append(stufe)
+        return tuple(stufen)
 
     @field_validator("abzeichen_ausgeblendet", "namen_ausgeblendet", mode="before")
     @classmethod
@@ -241,6 +268,12 @@ class Einstellungen(BaseSettings):
             return self.unterste_stufe
         if schluessel in self.rangnamen:
             return self.rangnamen[schluessel]
+        return schluessel[:1].upper() + schluessel[1:]
+
+    def hausname(self, schluessel: str) -> str:
+        """Der Anzeigename eines Miethauses; unbekannt heißt der Schlüssel mit großem Anfang."""
+        if schluessel in self.hausnamen:
+            return self.hausnamen[schluessel]
         return schluessel[:1].upper() + schluessel[1:]
 
     def stufenname(self, nummer: int) -> str:

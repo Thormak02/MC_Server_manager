@@ -1,12 +1,14 @@
 package de.freimarken.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Haus;
+import de.freimarken.kern.Hausablage;
 import de.freimarken.kern.Hausbuch;
 import de.freimarken.kern.Hausverzeichnis;
 import de.freimarken.kern.Hauswerte;
@@ -14,6 +16,7 @@ import de.freimarken.kern.Quader;
 import de.freimarken.kern.SpeicherHausmiete;
 import de.freimarken.kern.SpeicherKasse;
 import de.freimarken.kern.Speicherzug;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -193,7 +196,89 @@ class HausBahnBNamensschildTest {
         assertTrue(haken.contains("hausseiten.gibEingabe(new Dialogeingabe(sprache,"));
         assertTrue(haken.contains("ortsmenues.melde(\"haus\", hausseiten, HausBefehle.RECHT);"));
         String seiten = quelle("Hausseiten.java");
-        assertEquals(1, Quellen.zaehle(seiten, "befehle.beschrifte("));
+        assertEquals(1, Quellen.zaehle(seiten, "befehle.beschrifteTat("));
+    }
+
+    private static final String FENSTER_VERALTET = "&#d9564dNichts gespeichert: dein"
+            + " Mietvertrag fuer"
+            + " Zum Anker hat sich geaendert, seit du das Fenster geoeffnet hast.";
+
+    @Test
+    @DisplayName("31tb - Fenster nach Neumiete: eigener Satz ohne Befehl, nichts gespeichert,"
+            + " gelungen=false; der alte Weg behaelt seinen Satz")
+    void fensterNachNeumiete() {
+        mieten();
+        Haus h = verzeichnis.mitSchluessel("anker");
+        java.time.Instant jetzt = ablage.vonHaus("anker").orElseThrow().gemietetAm();
+        java.time.Instant alt = jetzt.minusSeconds(3_600L);
+        HausBefehle.Antwort a = seiten(true).schildAusFenster(anna, h, "Neu", alt);
+        assertEquals(List.of(FENSTER_VERALTET), a.zeilen().stream()
+                .map(Sprachprobe::bild).toList());
+        assertFalse(a.gelungen());
+        assertEquals("", ablage.vonHaus("anker").orElseThrow().schildtext());
+        // Derselbe Zustand ohne Fenster-Weiche: der alte Satz mit dem Befehl.
+        HausBefehle.Antwort b = befehle.beschrifteTat(anna, "anker", "Neu", alt);
+        assertFalse(b.gelungen());
+        String befehl = Sprachprobe.bild(b.zeilen().get(0));
+        assertTrue(befehl.contains("/haus"), befehl);
+        assertEquals(List.of(befehl), befehle.beschrifte(anna, "anker", "Neu", alt).stream()
+                .map(Sprachprobe::bild).toList());
+        assertEquals("", ablage.vonHaus("anker").orElseThrow().schildtext());
+        // Frischer Stand: das Fenster speichert wie bisher.
+        HausBefehle.Antwort gut = seiten(true).schildAusFenster(anna, h, "Neu", jetzt);
+        assertTrue(gut.gelungen());
+        assertEquals("Neu", ablage.vonHaus("anker").orElseThrow().schildtext());
+    }
+
+    @Test
+    @DisplayName("31tc - setzeSchildtext liefert false: derselbe Fenstersatz, der alte Weg den"
+            + " alten Satz; Quelltext: Weiche genau einmal")
+    void ablageSagtNein() {
+        SpeicherHausmiete echt = new SpeicherHausmiete();
+        Hausablage nein = (Hausablage) Proxy.newProxyInstance(
+                HausBahnBNamensschildTest.class.getClassLoader(),
+                new Class<?>[] {Hausablage.class}, (selbst, m, a) -> {
+                    if (m.getName().equals("setzeSchildtext")) {
+                        return false;
+                    }
+                    try {
+                        return m.invoke(echt, a);
+                    } catch (InvocationTargetException fehler) {
+                        throw fehler.getCause();
+                    }
+                });
+        SpeicherKasse k = new SpeicherKasse(0L);
+        Hausbuch b = new Hausbuch(nein, k, new Speicherzug(), () -> werte, () -> verzeichnis,
+                () -> LocalDate.of(2026, 12, 7).atTime(12, 0).atZone(ZONE).toInstant(),
+                () -> ZONE);
+        k.gutschreiben(ANNA, 2_000L, Buchungsgrund.TAGESBONUS);
+        assertEquals(Hausbuch.Bescheid.GUT, b.miete(ANNA, "anker", 2_000L).bescheid());
+        java.time.Instant jetzt = echt.vonHaus("anker").orElseThrow().gemietetAm();
+        HausBefehle bef = new HausBefehle(b, SPRACHE, Logger.getAnonymousLogger(),
+                name -> null, id -> null, id -> null);
+        Hausseiten s = new Hausseiten(bef, SPRACHE, name -> null);
+        HausBefehle.Antwort a = s.schildAusFenster(anna, verzeichnis.mitSchluessel("anker"),
+                "Neu", jetzt);
+        assertEquals(List.of(FENSTER_VERALTET), a.zeilen().stream()
+                .map(Sprachprobe::bild).toList());
+        assertFalse(a.gelungen());
+        assertEquals("", echt.vonHaus("anker").orElseThrow().schildtext());
+        String befehl = Sprachprobe.bild(bef.beschrifteTat(anna, "anker", "Neu", jetzt)
+                .zeilen().get(0));
+        assertTrue(befehl.contains("/haus"), befehl);
+        // Quelltext: der Fenstersatz steht genau einmal, die Weiche nur am Fenster.
+        String haus = quelle("HausBefehle.java");
+        assertEquals(1, Quellen.zaehle(haus, "HausSatz.SCHILD_VERALTET"));
+        assertEquals(1, Quellen.zaehle(haus, "return beschrifteTat(wer, haus, text, gefragt,"
+                + " false);"));
+        assertEquals(1, Quellen.zaehle(haus,
+                "default -> sprache.bau(HausSatz.VERALTET, 1L, Einsatz.keine());\n        };\n"
+                + "    }\n\n    static List<Component> raeumZeilen("));
+        String seiten = quelle("Hausseiten.java");
+        assertEquals(1, Quellen.zaehle(seiten, "befehle.beschrifteTat(wer, h.schluessel(),"
+                + " text, gefragt, true)"));
+        assertEquals(1, Quellen.zaehle(seiten, "schildAusFenster(wer, h, text, gefragt)"));
+        assertEquals(0, Quellen.zaehle(seiten, "SCHILD_VERALTET"));
     }
 
     private static String quelle(String name) {

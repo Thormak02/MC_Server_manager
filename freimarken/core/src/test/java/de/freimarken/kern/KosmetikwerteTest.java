@@ -67,6 +67,9 @@ class KosmetikwerteTest {
                 "titel-maienkoenig", "laufspur-irrlicht", "titel-erntedank",
                 // Die Pferdekosmetik [09.12.2026, C14].
                 "pferdedecke-weinrot", "pferdename-gold",
+                // Die Haustiere [09.12.2026, C15].
+                "haustier-ferkel", "haustier-kueken", "haustier-lamm",
+                "haustier-fuchswelpe", "haustier-hase",
                 // Die Spuren fuer Pfeil, Flug und Ritt [08.12.2026, A2/E7].
                 "pfeilspur-funken", "flugspur-wolke", "reitspur-staub",
                 "pfeilspur-sternschnuppe"),
@@ -84,6 +87,8 @@ class KosmetikwerteTest {
                 6L, 5L, 6L, 6L, 5L, 6L, 5L,
                 // [09.12.2026, C14] die Pferdekosmetik
                 5L, 4L,
+                // [09.12.2026, C15] die Haustiere
+                3L, 3L, 3L, 3L, 3L,
                 // [08.12.2026, A2] die Spuren
                 5L, 6L, 5L, 6L),
                 preise);
@@ -107,6 +112,9 @@ class KosmetikwerteTest {
                 "titel-winterwanderer", "feuerwerk-silvester", "laufspur-bluete",
                 "titel-maienkoenig", "laufspur-irrlicht", "titel-erntedank",
                 "pferdedecke-weinrot", "pferdename-gold",
+                // Die Haustiere [09.12.2026, C15].
+                "haustier-ferkel", "haustier-kueken", "haustier-lamm",
+                "haustier-fuchswelpe", "haustier-hase",
                 "pfeilspur-funken", "flugspur-wolke", "reitspur-staub",
                 "pfeilspur-sternschnuppe"), Kosmetikwerte.VORGABE.kaeuflicheSchluessel(),
                 "verkauft wird alles ausser den Belohnungen");
@@ -137,6 +145,8 @@ class KosmetikwerteTest {
                 "laufspur|partikel: cherry_leaves", "titel|",
                 "laufspur|partikel: soul_fire_flame", "titel|",
                 "pferdedecke|farbe: #7b2335", "pferdename|farbe: gold",
+                "haustier|tier: pig", "haustier|tier: chicken", "haustier|tier: sheep",
+                "haustier|tier: fox", "haustier|tier: rabbit",
                 "pfeilspur|partikel: crit", "flugspur|partikel: cloud",
                 "reitspur|partikel: dust, farbe: #8b6b4a", "pfeilspur|partikel: end_rod"),
                 merkmale);
@@ -295,6 +305,7 @@ class KosmetikwerteTest {
             case PFEILSPUR, FLUGSPUR, REITSPUR -> new Kosmetikposten.Laufspur(art, "crit",
                     Optional.empty());
             case PFERDEDECKE, PFERDENAMENSFARBE -> new Kosmetikposten.Pferdefarbe(art, "#7b2335");
+            case HAUSTIER -> new Kosmetikposten.Haustierart("pig");
         };
     }
 

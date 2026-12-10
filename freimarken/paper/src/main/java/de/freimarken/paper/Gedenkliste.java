@@ -31,13 +31,23 @@ final class Gedenkliste {
     static final String PFAD_WELT = PFAD + ".welt";
     /** Bauseite: die Sockel der Statuen - nur beim Start [D14]. */
     static final String PFAD_SOCKEL = PFAD + ".sockel";
+    /** Der Preis einer Statue in Mark (Sprungschluessel gedenken-statue) [D15]. */
+    static final String PFAD_STATUE_PREIS = PFAD + ".statue-preis";
+    /**
+     * Bauseite: die Statuen-Vorlagen {schluessel: {datei, figur}} - nur beim Start, mit
+     * Pruefung der Datei unter plugins/Freimarken/statuen/ [D15].
+     */
+    static final String PFAD_VORLAGEN = PFAD + ".vorlagen";
+    /** Die Vornamen der Figuren (memory statuen-namen) [D15]. */
+    static final java.util.Set<String> VORNAMEN = java.util.Set.of("Friedrich", "Wilhelm",
+            "Johann");
     /** Die Drehungen eines Sockels in Grad (Nord-Normlage) [D14]. */
     private static final java.util.Set<Integer> DREHUNGEN = java.util.Set.of(0, 90, 180, 270);
     /** Hoechster Preis in Mark. */
     static final long HOECHSTER_PREIS = 100_000_000L;
     private static final String EINHEIT = "Mark";
     /** Ein Platzname passt in die Spalte {@code platz} (VARCHAR 32). */
-    private static final String PLATZWORT = "[a-z0-9_-]{1,32}";
+    static final String PLATZWORT = "[a-z0-9_-]{1,32}";
 
     record Ergebnis(Gedenkwerte werte, List<String> klagen, List<String> bericht) {
     }
@@ -76,10 +86,14 @@ final class Gedenkliste {
                     v.erstattenBeiAblehnung(), klagen, bericht);
             boolean entfernung = Jagdliste.janein(wurzel, PFAD_ERSTATTEN_ENTFERNUNG,
                     v.erstattenBeiEntfernung(), klagen, bericht);
+            long statuePreis = Wirtschaftsliste.betrag(wurzel, PFAD_STATUE_PREIS,
+                    "gedenken-statue", v.statuePreis(), HOECHSTER_PREIS, EINHEIT, klagen,
+                    bericht);
             // [D14, Gutachten 5 Befund 0] EINE Quelle: ein Platz zaehlt nur mit lesbarem Ort,
-            // sonst wuerde er vergeben und bezahlt, und die Tafel erschiene nie.
+            // sonst wuerde er vergeben und bezahlt, und die Tafel erschiene nie. Die Vorlagen
+            // setzt erst der Start nach der Pruefung der Dateien (vorlagen, mitVorlagen).
             werte = new Gedenkwerte(an, preis, ablehnung, entfernung,
-                    List.copyOf(orte(wurzel, klagen).keySet()), v.statuePreis(),
+                    List.copyOf(orte(wurzel, klagen).keySet()), statuePreis,
                     List.copyOf(sockel(wurzel, klagen).keySet()), v.vorlagen());
         }
         if (werte.plaetze().isEmpty() && (wurzel == null || !wurzel.contains(PFAD_TAFELN,
@@ -219,7 +233,83 @@ final class Gedenkliste {
                 neu.erstattenBeiAblehnung());
         nenne(zeilen, PFAD_ERSTATTEN_ENTFERNUNG, alt.erstattenBeiEntfernung(),
                 neu.erstattenBeiEntfernung());
+        nenne(zeilen, PFAD_STATUE_PREIS, alt.statuePreis(), neu.statuePreis());
         return List.copyOf(zeilen);
+    }
+
+    /**
+     * Die Statuen-Vorlagen [D15] - Bauseite, nur beim Start. Je Schluessel {@code datei}
+     * (Name OHNE .nbt, nur aus der config) und {@code figur} (Vorname Friedrich, Wilhelm oder
+     * Johann). Klage, und die Vorlage faellt weg: der Pfad verlaesst den Ordner, die Datei
+     * fehlt, die Figur hat einen anderen Vornamen, oder die Groesse AUS DER DATEI ist
+     * groesser als 7x12x7. Ohne Abschnitt (Jar-Vorgabe {}) keine Klage - die Statue bleibt
+     * "kommt bald".
+     *
+     * @param masse misst eine Datei: {x, y, z} - die Naht zum StructureManager; wirft oder
+     *              gibt {@code null}, wenn die Datei nicht lesbar ist
+     */
+    static Map<String, Statuenbau.Vorlage> vorlagen(ConfigurationSection wurzel,
+                                                     java.nio.file.Path ordner,
+                                                     java.util.function.Function<
+                                                             java.nio.file.Path, int[]> masse,
+                                                     List<String> klagen) {
+        Map<String, Statuenbau.Vorlage> vorlagen = new LinkedHashMap<>();
+        if (wurzel == null || ordner == null) {
+            return vorlagen;
+        }
+        java.nio.file.Path wurzelordner = ordner.toAbsolutePath().normalize();
+        for (String name : namen(wurzel, PFAD_VORLAGEN, klagen)) {
+            String pfad = PFAD_VORLAGEN + "." + name;
+            ConfigurationSection s = wurzel.getConfigurationSection(pfad);
+            Object datei = s == null ? null : s.get("datei");
+            Object figur = s == null ? null : s.get("figur");
+            if (!(datei instanceof String d) || d.isBlank() || !(figur instanceof String f)
+                    || f.isBlank()) {
+                klagen.add(pfad + " ist " + Wirtschaftsliste.wieGetippt(wurzel.get(pfad))
+                        + " - erwartet wird {datei: name-ohne-nbt, figur: \"Vorname der ...\"}."
+                        + " Die Vorlage faellt weg.");
+                continue;
+            }
+            String vorname = f.trim().split("\\s+")[0];
+            if (!VORNAMEN.contains(vorname)) {
+                klagen.add(pfad + ".figur \"" + f + "\" - eine Figur heisst Friedrich, Wilhelm"
+                        + " oder Johann. Die Vorlage faellt weg.");
+                continue;
+            }
+            java.nio.file.Path ziel = wurzelordner.resolve(d + ".nbt").normalize();
+            if (!ziel.startsWith(wurzelordner)) {
+                klagen.add(pfad + ".datei \"" + d + "\" verlaesst den Ordner " + wurzelordner
+                        + " - die Vorlage faellt weg.");
+                continue;
+            }
+            if (!java.nio.file.Files.isRegularFile(ziel)) {
+                klagen.add(pfad + ".datei: " + ziel + " fehlt (Installer) - die Vorlage faellt"
+                        + " weg.");
+                continue;
+            }
+            int[] g;
+            try {
+                g = masse.apply(ziel);
+            } catch (RuntimeException fehler) {
+                klagen.add(pfad + ".datei: " + ziel + " ist nicht lesbar ("
+                        + fehler.getClass().getSimpleName() + ") - die Vorlage faellt weg.");
+                continue;
+            }
+            if (g == null || g.length != 3) {
+                klagen.add(pfad + ".datei: " + ziel + " ist nicht lesbar - die Vorlage faellt"
+                        + " weg.");
+                continue;
+            }
+            if (g[0] > Statuenbau.BREITE || g[1] > Statuenbau.HOEHE
+                    || g[2] > Statuenbau.TIEFE) {
+                klagen.add(pfad + ".datei: " + ziel + " ist " + g[0] + "x" + g[1] + "x" + g[2]
+                        + " gross - hoechstens " + Statuenbau.BREITE + "x" + Statuenbau.HOEHE
+                        + "x" + Statuenbau.TIEFE + ". Die Vorlage faellt weg.");
+                continue;
+            }
+            vorlagen.put(name, new Statuenbau.Vorlage(name, f.trim(), ziel));
+        }
+        return vorlagen;
     }
 
     private static void nenne(List<String> zeilen, String pfad, Object alt, Object neu) {

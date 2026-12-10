@@ -404,6 +404,9 @@ final class Ortsmenues implements Menuewache.Seitenwechsel {
                     true), Schmiedmenue.wegBefehl(true), z.preis(), Schmiedmenue.START)
                     : abgesagt(wer, z);
         }
+        if (Wappenschild.istSeite(seite)) {
+            return schmied.wappenSeite(wer, figur, lage, seite); // A18: Schildwappen
+        }
         return Schmiedmenue.seite(lage, seite, sprache::betrag);
     }
 
@@ -477,13 +480,31 @@ final class Ortsmenues implements Menuewache.Seitenwechsel {
 
     // --- Die anderen Orte [07.12.2026, O2] ------------------------------------------------
 
+    /**
+     * Die Marke einer Seite, die NACH einer Tat kommt [B23]: Die Tat hat schon geklungen
+     * (erfolg oder absage), darum klingt das Zeigen nicht noch einmal - EIN Klang je Tat.
+     * Die Ortsseite setzt sie vor den Seitennamen und liest den Namen mit ihr.
+     */
+    static final String NACH_TAT = "nach-tat:";
+
+    /**
+     * Zeigt eine Seite eines Ortes - mit dem Seitenklang aus {@link #seitenklang}
+     * (blaettern, Bestaetigung, oder keiner nach einer Tat).
+     */
     private void zeigeOrt(Player wer, Figurenliste.Figur figur, String seite) {
         Menuetafel tafel = ortsseite(wer, figur, seite);
         if (tafel != null && hand.oeffne(wer, tafel, wer.getUniqueId(), figur.menue(),
                 figur.id())) {
-            Figurenliste.Klaenge k = klaenge.get();
-            klinge(wer, seite.startsWith("ja-") ? k.bestaetigen() : k.blaettern());
+            klinge(wer, seitenklang(klaenge.get(), seite));
         }
+    }
+
+    /** Der Klang beim Zeigen einer Ortsseite [B23] - {@code null} (still) nach einer Tat. */
+    static String seitenklang(Figurenliste.Klaenge k, String seite) {
+        if (seite.startsWith(NACH_TAT)) {
+            return null;
+        }
+        return seite.startsWith("ja-") ? k.bestaetigen() : k.blaettern();
     }
 
     /**

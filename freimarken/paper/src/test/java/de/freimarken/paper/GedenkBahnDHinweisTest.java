@@ -44,7 +44,7 @@ class GedenkBahnDHinweisTest {
         buch = new Gedenkbuch(new SpeicherGedenken(), () -> new Gedenkwerte(true, PREIS, true,
                 true, List.of("t1", "t2")), kasse, new Speicherzug());
         da.clear();
-        seiten = new Gedenkseiten(buch, SPRACHE, null, null, null, () -> true, () -> { },
+        seiten = new Gedenkseiten(buch, SPRACHE, null, null, null, () -> true, () -> true,
                 wer -> "Anna", () -> T0, da::get);
         anna = new Spielerprobe("Anna", ANNA);
     }
@@ -76,9 +76,9 @@ class GedenkBahnDHinweisTest {
                 "Zum Gedenken / an Anna"), chat.get(0));
         assertTrue(chat.get(1).contains("entfernt") && chat.get(1).contains("Weg"),
                 chat.get(1));
-        assertTrue(chat.get(2).contains("abgelehnt") && chat.get(2).contains("Nein"),
+        // [D16] Der Grund ist gespeichert: derselbe Satz wie live, mit Grund.
+        assertTrue(chat.get(2).contains("abgelehnt") && chat.get(2).contains("unpassend"),
                 chat.get(2));
-        assertFalse(chat.get(2).contains("unpassend"), "der Grund ist nicht gespeichert");
         assertTrue(buch.ungelesene(ANNA).isEmpty());
         anna.vergessen();
         seiten.liefereHinweise(anna.spieler());

@@ -94,8 +94,9 @@ class KosmetiktextTest {
         worte.put(Kosmetikart.PFEILSPUR, "Pfeilspur");
         worte.put(Kosmetikart.FLUGSPUR, "Flugspur");
         worte.put(Kosmetikart.REITSPUR, "Reitspur");
-        worte.put(Kosmetikart.PFERDEDECKE, "Pferdedecke");
+        worte.put(Kosmetikart.PFERDEDECKE, "Pferdedecke (nur auf Leder)");
         worte.put(Kosmetikart.PFERDENAMENSFARBE, "Namensfarbe des Pferdes");
+        worte.put(Kosmetikart.HAUSTIER, "Haustier");
         assertEquals(Kosmetikart.values().length, worte.size(), "jede Art steht hier");
         for (Kosmetikart art : Kosmetikart.values()) {
             assertEquals("kosmetik.art." + art.schluessel(),

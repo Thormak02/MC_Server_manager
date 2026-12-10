@@ -161,8 +161,8 @@ class AuftraghinweisBahnATest {
             menue.liefern(BERT, a, sack(), (satz, e) -> { });
         }
         assertEquals(nr, ungelesen());
-        assertFalse(buch.gelesen(nr.get(0), BERT), "fremder Geber");
-        assertFalse(buch.gelesen(9_999L, GEBER), "fremde Nummer");
+        assertFalse(buch.gelesen(nr.get(0), BERT, Auftrag.Zustand.OFFEN), "fremder Geber");
+        assertFalse(buch.gelesen(9_999L, GEBER, Auftrag.Zustand.OFFEN), "fremde Nummer");
         assertFalse(ablage.merkeUngelesen(nr.get(0), BERT), "fremder Geber setzt nichts");
         assertEquals(List.of(), ablage.ungeleseneFuer(BERT));
         assertEquals(nr, ungelesen());
@@ -191,7 +191,7 @@ class AuftraghinweisBahnATest {
                 .findFirst().orElseThrow()).split("\\s+"));
         assertTrue(plugin.contains("registerEvents(new Auftragwache(menue), this);"), "Wache");
         int senden = plugin.indexOf("AuftragSatz.AN_GEBER_ABGELAUFEN");
-        int gelesen = plugin.indexOf("buch.gelesen(a.id(), a.geber());", senden);
+        int gelesen = plugin.indexOf("buch.gelesen(a.id(), a.geber(), a.zustand());", senden);
         assertTrue(senden > 0 && gelesen > senden
                 && plugin.indexOf(".forEach(da::sendMessage);", senden) < gelesen,
                 "Ablauf im Takt: erst senden, dann gelesen");

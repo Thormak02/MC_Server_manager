@@ -116,6 +116,24 @@ public final class SpeicherMeldungen implements Meldeablage {
     }
 
     @Override
+    public synchronized List<Long> offeneNummern(int hoechstens) {
+        if (hoechstens < 1) {
+            throw new IllegalArgumentException("Eine Liste von " + hoechstens
+                    + " Zeilen ist keine Liste");
+        }
+        List<Long> gefunden = new ArrayList<>();
+        for (Meldung eine : meldungen.values()) {
+            if (eine.stand().inBearbeitung()) {
+                gefunden.add(eine.nummer());
+            }
+        }
+        // Ausdruecklich sortiert und nicht der Karte vertraut: wie die MariaDB-Fassung
+        // nach der Nummer absteigend, die neueste zuerst [F17].
+        gefunden.sort(Comparator.reverseOrder());
+        return List.copyOf(gefunden.subList(0, Math.min(hoechstens, gefunden.size())));
+    }
+
+    @Override
     public synchronized int offeneVon(UUID melder) {
         pruefe(melder);
         int gezaehlt = 0;

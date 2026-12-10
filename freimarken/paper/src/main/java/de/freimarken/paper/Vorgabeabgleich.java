@@ -8,10 +8,20 @@ import de.freimarken.kern.Lotteriewerte;
 import de.freimarken.kern.Muenzwerte;
 import de.freimarken.kern.Punktwerte;
 import de.freimarken.kern.Rangwerte;
+import de.freimarken.kern.Teamwerte;
 import de.freimarken.kern.Verdienstwerte;
 import de.freimarken.kern.Werkzeugwerte;
 import de.freimarken.kern.Wettbewerbswerte;
 import de.freimarken.kern.Wolkenwerte;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -19,8 +29,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.Component;
 import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * Welche Schluessel der ausgelieferten Vorgabe in der config.yml des Betreibers fehlen
@@ -103,8 +119,9 @@ final class Vorgabeabgleich {
             // Angelliste
             "angeln.an",
             // Auftragsliste [A10] - die zwei Geldwerte liest Wirtschaftsliste.betrag still
-            "auftraege.abnahme-tage", "auftraege.an", "auftraege.gebuehr-prozent",
-            "auftraege.hoechstens-offen-je-spieler",
+            "auftraege.abnahme-tage", "auftraege.an", "auftraege.fertig-frist-tage",
+            "auftraege.gebuehr-prozent",
+            "auftraege.hoechstens-angenommen-je-spieler", "auftraege.hoechstens-offen-je-spieler",
             "auftraege.laufzeit-tage",
             // Bankfachliste
             "bankfach.an", "bankfach.groessen.*.reihen", "bankfach.hoechstens-je-spieler",
@@ -135,6 +152,13 @@ final class Vorgabeabgleich {
             // Bundesprojektliste
             "bundesprojekte.an", "bundesprojekte.hoechstens-offen", "bundesprojekte.tafel",
             "bundesprojekte.welt",
+            // Festliste [E17]
+            "stadtfest.abstand-minuten", "stadtfest.absage-bis-minuten",
+            "stadtfest.absage-erstattung-prozent", "stadtfest.an",
+            "stadtfest.pakete.*.mindest-vorlauf-stunden", "stadtfest.pakete.*.minuten",
+            "stadtfest.vorlauf-stunden",
+            "stadtfest.ansage-abstand-stunden", "stadtfest.pakete.*.erinnerung-stunden",
+            "stadtfest.beginn-stunden",
             // Freistadtliste
             "freistaedte.auflage", "freistaedte.buergerrechte",
             "freistaedte.erstattung-prozent", "freistaedte.gruendungspreis",
@@ -174,6 +198,8 @@ final class Vorgabeabgleich {
             "laeden.mietdauer-tage", "laeden.miete-je-tag",
             // Muenzliste
             "muenzhaus.an",
+            // Platzfeuerwerk [C25]
+            "platzfeuerwerk",
             // Ratsherrliste [E13]
             "ratsherr",
             // Reisekostenliste
@@ -235,7 +261,11 @@ final class Vorgabeabgleich {
             "bankfach.welt", "bankfach.tafel",
             "auftraege.welt", "auftraege.brett", "auftraege.tafel",
             "mitgliedschaft.stiftertafel",
-            "gedenken.welt", "gedenken.tafeln", "gedenken.sockel");
+            "gedenken.welt", "gedenken.tafeln", "gedenken.sockel",
+            // Merge 15 (D15): die Statuen-Vorlagen (Datei und Figur) setzt der Installer.
+            "gedenken.vorlagen", "gedenken.vorlagen.*.datei", "gedenken.vorlagen.*.figur",
+            // F18: die Blaetter der Tafel- und Sockelplaetze (Katalog-Muster, Merge mit Diff).
+            "gedenken.tafeln.*", "gedenken.sockel.*", "gedenken.sockel.*.*");
 
     /** Abschnitte aus benannten Eintraegen - fehlt ein ganzer Eintrag, zaehlt er nicht. */
     static final List<String> SAMMLUNGEN = List.of(
@@ -245,7 +275,9 @@ final class Vorgabeabgleich {
             "laeden.einheiten", "schmied.verzierung.muster", "spezialwerkzeuge.arten",
             "bankfach.groessen", "berufsstufen.faehigkeiten", "berufsstufen.werte", "welten",
             "berufsstufen.stufen",
-            "team.rollen", "hausmiete.stufen", "figuren");
+            "team.rollen", "hausmiete.stufen", "figuren",
+            // Das Stadtfest [E17]: die Pakete.
+            "stadtfest.pakete");
 
     private Vorgabeabgleich() {
     }
@@ -272,6 +304,56 @@ final class Vorgabeabgleich {
             s.append(" (+").append(fehlen.size() - gezeigt).append(" weitere)");
         }
         return Optional.of(s.toString());
+    }
+
+    /**
+     * Rechte, die eine eigene Rolle unter {@code team.rollen} gegenueber der Vorgabe des
+     * Programms NICHT hat [09.12.2026, F18] - je Rolle ein Eintrag fuer das Protokoll; leer,
+     * wenn nichts fehlt. Der Abgleich oben zaehlt {@code team.rollen} als Sammlung und sieht
+     * darum kein Recht, das eine vorhandene Rolle nicht hat (Pruefer 16: auftrag.schlichten
+     * erreicht bestehende Server sonst stumm nicht).
+     *
+     * <p>Verglichen wird nur eine Rolle, die in BEIDEN steht ({@link Teamwerte#VORGABE_ROLLEN}
+     * und ein eigener Abschnitt der Datei); eine umbenannte, gestrichene oder neue Rolle
+     * nicht. Ohne eigenen Abschnitt {@code team.rollen}: nichts - die Datei wird nur dann
+     * gelesen, so legt kein Lesen einen Abschnitt an. Gelesen wird mit {@link Teamliste},
+     * dem Leser des Plugins (dieselbe Rolle, dieselben Rechte). Geschrieben wird NICHTS.
+     * Wer ein Recht absichtlich entzieht, liest den Hinweis bei jedem Start.
+     */
+    static List<String> fehlendeRollenrechte(Configuration datei) {
+        List<String> zeilen = new ArrayList<>();
+        if (datei == null || eigener(datei, Teamwerte.PFAD_ROLLEN) == null) {
+            return zeilen;
+        }
+        Map<String, List<String>> eigene = new HashMap<>();
+        for (Teamwerte.Rolle rolle : Teamliste.ausKonfiguration(datei).werte().rollen()) {
+            eigene.put(rolle.schluessel(), rolle.rechte());
+        }
+        for (Teamwerte.Rolle vorgabe : Teamwerte.VORGABE_ROLLEN) {
+            List<String> hat = eigene.get(vorgabe.schluessel());
+            if (hat == null) {
+                continue;
+            }
+            List<String> fehlen = new ArrayList<>();
+            for (String recht : vorgabe.rechte()) {
+                if (!hat.contains(recht)) {
+                    fehlen.add(recht);
+                }
+            }
+            if (fehlen.isEmpty()) {
+                continue;
+            }
+            StringBuilder s = new StringBuilder(Teamwerte.PFAD_ROLLEN).append('.')
+                    .append(vorgabe.schluessel()).append(": fehlt ")
+                    .append(String.join(", ", fehlen))
+                    .append(" (Vorgabe hat sie) - in der config nachtragen,"
+                            + " unter ").append(Teamwerte.SCHLUESSEL_RECHTE).append(':');
+            for (String recht : fehlen) {
+                s.append("\n        - ").append(recht);
+            }
+            zeilen.add(s.toString());
+        }
+        return zeilen;
     }
 
     /**
@@ -440,5 +522,509 @@ final class Vorgabeabgleich {
             }
         }
         return false;
+    }
+
+    // --- Geaenderte Vorgaben [10.12.2026, F27] ---------------------------------------
+
+    /**
+     * Die Abschrift der Jar-config.yml im Plugin-Ordner - bei jedem Start neu geschrieben,
+     * sobald die Ablage steht [F29], nur Lesestoff wie sprache-vorlage.yml. Fehlt die
+     * Ablage, saet der naechste Start aus ihr die ALTE Vorgabe.
+     */
+    static final String DATEI_CONFIG_VORLAGE = "config-vorlage.yml";
+
+    /** Ein laengerer Wert wird nach so vielen Zeichen abgeschnitten und traegt dann "...". */
+    static final int HOECHSTENS_ZEICHEN = 80;
+
+    /** Was dieser Lauf beim Start gemerkt hat, je Plugin-Ordner (absolut). */
+    private static final Map<Path, List<Aenderung>> GEMERKT = new ConcurrentHashMap<>();
+
+    /**
+     * Eine Vorgabe, deren Wert sich zwischen der alten und der neuen Jar geaendert hat - in
+     * der config ({@code sprache} falsch) oder in der Sprachvorlage. Werte als Text.
+     */
+    record Aenderung(boolean sprache, String pfad, String alt, String neu) {
+    }
+
+    /**
+     * Merkt beim Start, welche Vorgaben die neue Jar anders hat als die alte [F27]. Laeuft
+     * VOR {@code Sprachliste.schreibeVorlage}: Die alte sprache-vorlage.yml und die alte
+     * config-vorlage.yml tragen noch den alten Wortlaut. Danach wird config-vorlage.yml neu
+     * geschrieben. An config.yml und sprache.yml aendert sich nichts - das macht der
+     * Betreiber. Ein Wurf ist EINE Zeile im Protokoll, und der Start laeuft weiter.
+     */
+    static void merkeAlteVorgaben(JavaPlugin plugin) {
+        byte[] jarConfig;
+        byte[] jarSprache;
+        try (InputStream config = plugin.getResource("config.yml");
+                InputStream sprache = plugin.getResource(Sprachliste.VORLAGE)) {
+            jarConfig = config.readAllBytes();
+            jarSprache = sprache.readAllBytes();
+        } catch (IOException | RuntimeException fehler) {
+            plugin.getLogger().warning(klage("die Vorgaben der Jar", fehler));
+            return;
+        }
+        merkeAlteVorgaben(plugin.getDataFolder().toPath(), jarConfig, jarSprache)
+                .forEach(plugin.getLogger()::warning);
+    }
+
+    /**
+     * Der Kern von {@link #merkeAlteVorgaben(JavaPlugin)}, ohne Server: vergleicht die
+     * BESTAETIGTEN Vorgaben ({@link #DATEI_STAND}) mit der Jar, merkt die Aenderungen und
+     * schreibt config-vorlage.yml neu [F28: vorher die alten Vorlagen, darum kam die Zeile
+     * nur im ersten Lauf]. Fehlt die Ablage, wird sie zuerst aus den alten Vorlagen gesaet
+     * ({@link #stand}). Installer-Schluessel ({@link #BAUSEITE}) zaehlen nie. Gibt die
+     * Klagen zurueck - hoechstens eine je Wurf, sonst keine. [F29] Steht die Ablage danach
+     * nicht (Saeen gescheitert, Ablage oder alte Vorlage kaputt), bleibt config-vorlage.yml
+     * unveraendert - sie ist die Saat des naechsten Starts; die Klage sagt es.
+     */
+    static List<String> merkeAlteVorgaben(Path ordner, byte[] jarConfig, byte[] jarSprache) {
+        List<String> klagen = new ArrayList<>();
+        List<Aenderung> gemerkt = new ArrayList<>();
+        boolean ablageSteht = false;
+        int unterschiede = 0;
+        try {
+            Stand stand = stand(ordner, jarConfig, jarSprache, klagen);
+            ablageSteht = klagen.isEmpty();
+            for (Aenderung a : aenderungen(false, ladeText(stand.config(), DATEI_STAND),
+                    ladeText(new String(jarConfig, StandardCharsets.UTF_8)))) {
+                unterschiede++;
+                if (!unterEinem(a.pfad(), BAUSEITE)) {
+                    gemerkt.add(a);
+                }
+            }
+            List<Aenderung> saetze = aenderungen(true, ladeText(stand.sprache(), DATEI_STAND),
+                    ladeText(new String(jarSprache, StandardCharsets.UTF_8)));
+            unterschiede += saetze.size();
+            gemerkt.addAll(saetze);
+        } catch (Unlesbar fehler) {
+            gemerkt.clear();
+            unterschiede = 0;
+            ablageSteht = false;
+            klagen.add(unlesbar(fehler));
+        } catch (InvalidConfigurationException | RuntimeException fehler) {
+            gemerkt.clear();
+            unterschiede = 0;
+            klagen.add(klage("die Vorgaben der Jar", fehler));
+        }
+        GEMERKT.put(schluessel(ordner), List.copyOf(gemerkt));
+        UNTERSCHIEDE.put(schluessel(ordner), unterschiede);
+        // [F29] Die EINE Stelle, die entscheidet: ohne Ablage bleibt die Saat liegen.
+        // [F30] Hier und nur hier merkt der Lauf, dass die Ablage nicht steht - sonst
+        // sagte /freimarken vorgaben "keine offene Zeile", und ein ok bestaetigte blind.
+        if (!ablageSteht) {
+            List<String> start = saatBleibt(klagen);
+            ABLAGE_KLAGEN.put(schluessel(ordner), start);
+            return start;
+        }
+        ABLAGE_KLAGEN.remove(schluessel(ordner));
+        try {
+            Files.createDirectories(ordner);
+            Files.write(ordner.resolve(DATEI_CONFIG_VORLAGE), jarConfig);
+        } catch (IOException | RuntimeException fehler) {
+            klagen.add("Vorgabe geaendert: " + DATEI_CONFIG_VORLAGE + " liess sich nicht"
+                    + " schreiben - " + fehler.getClass().getSimpleName() + ": "
+                    + fehler.getMessage() + ". Der naechste Start meldet geaenderte"
+                    + " config-Vorgaben darum nicht.");
+        }
+        return klagen;
+    }
+
+    /**
+     * Die Zeilen "Vorgabe geaendert: ..." - FRISCH gegen config.yml und sprache.yml im Ordner
+     * geprueft: Zieht der Betreiber nach, verschwindet die Zeile. Nur, was er selbst traegt;
+     * geschrieben wird nichts. Ein Wurf beim Lesen ist EINE Zeile. Gibt es Zeilen, folgt
+     * zuletzt {@link #HINWEIS} [F28].
+     */
+    static List<String> geaenderteVorgaben(Path ordner) {
+        List<Aenderung> gemerkt = GEMERKT.getOrDefault(schluessel(ordner), List.of());
+        if (gemerkt.isEmpty()) {
+            return List.of();
+        }
+        try {
+            List<String> zeilen = new ArrayList<>(geaenderteVorgaben(gemerkt,
+                    ladeDatei(ordner.resolve("config.yml")),
+                    ladeDatei(ordner.resolve(Sprachliste.DATEI))));
+            if (!zeilen.isEmpty()) {
+                zeilen.add(HINWEIS);
+            }
+            return zeilen;
+        } catch (IOException | InvalidConfigurationException | RuntimeException fehler) {
+            return List.of(klage("config.yml oder sprache.yml", fehler));
+        }
+    }
+
+    /**
+     * Die Zeilen zu den gemerkten Aenderungen, je Aenderung hoechstens eine. config: Blatt
+     * in der Datei des Betreibers gleich alt - "hat noch"; weder alt noch neu - "dein Wert
+     * bleibt"; gleich neu oder nicht gesetzt - still. sprache: Schluessel in sprache.yml und
+     * nicht schon der neue Wortlaut - eine Zeile; sonst still.
+     */
+    static List<String> geaenderteVorgaben(List<Aenderung> gemerkt, Configuration config,
+            Configuration sprache) {
+        List<String> zeilen = new ArrayList<>();
+        for (Aenderung a : gemerkt) {
+            Configuration datei = a.sprache() ? sprache : config;
+            if (!datei.isSet(a.pfad()) || datei.isConfigurationSection(a.pfad())) {
+                continue;
+            }
+            String wert = String.valueOf(datei.get(a.pfad()));
+            if (wert.equals(a.neu())) {
+                continue;
+            }
+            if (a.sprache()) {
+                zeilen.add("Vorgabe geaendert: sprache " + a.pfad() + ": \"" + kurz(a.alt())
+                        + "\" -> \"" + kurz(a.neu()) + "\" (deine " + Sprachliste.DATEI
+                        + " ueberdeckt ihn)");
+            } else if (wert.equals(a.alt())) {
+                zeilen.add("Vorgabe geaendert: " + a.pfad() + " " + kurz(a.alt()) + " -> "
+                        + kurz(a.neu()) + " (deine config.yml hat noch " + kurz(a.alt()) + ")");
+            } else {
+                zeilen.add("Vorgabe geaendert: " + a.pfad() + " " + kurz(a.alt()) + " -> "
+                        + kurz(a.neu()) + " (dein Wert " + kurz(wert) + " bleibt)");
+            }
+        }
+        return zeilen;
+    }
+
+    /** Je Blatt, das alt und neu beide als Blatt tragen und das sich geaendert hat, eines. */
+    private static List<Aenderung> aenderungen(boolean sprache, Configuration alt,
+            Configuration neu) {
+        List<Aenderung> liste = new ArrayList<>();
+        for (String pfad : neu.getKeys(true)) {
+            if (neu.isConfigurationSection(pfad) || !alt.isSet(pfad)
+                    || alt.isConfigurationSection(pfad)) {
+                continue;
+            }
+            String vorher = String.valueOf(alt.get(pfad));
+            String nachher = String.valueOf(neu.get(pfad));
+            if (!vorher.equals(nachher)) {
+                liste.add(new Aenderung(sprache, pfad, vorher, nachher));
+            }
+        }
+        return liste;
+    }
+
+    /** Ein Wert fuer die Zeile: Umbruch als Zeichenfolge, ueber 80 Zeichen abgeschnitten. */
+    static String kurz(String wert) {
+        String einzeilig = wert.replace("\n", "\\n");
+        return einzeilig.length() <= HOECHSTENS_ZEICHEN ? einzeilig
+                : einzeilig.substring(0, HOECHSTENS_ZEICHEN) + "...";
+    }
+
+    /** YAML aus Text - wirft, statt wie loadConfiguration still leer zu bleiben. */
+    private static YamlConfiguration ladeText(String text) throws InvalidConfigurationException {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.loadFromString(text);
+        return yaml;
+    }
+
+    /** Eine Datei frisch und ohne Vorgabe; fehlt sie, ist sie leer. */
+    private static YamlConfiguration ladeDatei(Path datei)
+            throws IOException, InvalidConfigurationException {
+        if (!Files.exists(datei)) {
+            return new YamlConfiguration();
+        }
+        return ladeText(Files.readString(datei, StandardCharsets.UTF_8));
+    }
+
+    private static Path schluessel(Path ordner) {
+        return ordner.toAbsolutePath().normalize();
+    }
+
+    private static String klage(String was, Exception fehler) {
+        return "Vorgabe geaendert: " + was + " liessen sich nicht lesen - "
+                + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
+                + ". Geaenderte Vorgaben meldet dieser Lauf darum nicht.";
+    }
+
+    // --- Bestaetigte Vorgaben [10.12.2026, F28] --------------------------------------
+
+    /**
+     * Die BESTAETIGTEN Vorgaben (Nutzer): der Text der Jar-config.yml und der
+     * Jar-sprache-vorlage.yml, die der Betreiber zuletzt bestaetigt hat. Geschrieben nur von
+     * {@link #stand} (Saeen, wenn sie fehlt) und von {@link #bestaetige} - so bleibt "Vorgabe
+     * geaendert" bei jedem Start stehen, bis {@code /freimarken vorgaben ok} kommt.
+     */
+    static final String DATEI_STAND = "vorgabe-stand.yml";
+
+    /** Die letzte Zeile unter "Vorgabe geaendert" - wie die Meldung endet. */
+    static final String HINWEIS = "Vorgabe geaendert: Diese Zeilen kommen bei jedem Start"
+            + " wieder, bis du sie mit /freimarken vorgaben ok bestaetigst.";
+
+    /** Die Antwort, solange die Zweige nicht eingehaengt sind - es ist nichts bestaetigt. */
+    static final BundBefehle.Betreiberzweig NICHT_BEREIT = (empfaenger, wer) -> sende(
+            empfaenger, List.of("/freimarken vorgaben ist nicht bereit - es ist nichts"
+                    + " bestaetigt."));
+
+    /** Die zwei Texte der Ablage, roh wie in der Jar. */
+    record Stand(String config, String sprache) {
+    }
+
+    /**
+     * Die Ablage - oder, fehlt sie (oder ein Teil), GESAET: jeder Teil aus der alten Vorlage
+     * im Ordner (config-vorlage.yml, sprache-vorlage.yml, VOR dem Ueberschreiben), fehlt
+     * sie, aus der Jar (still). Erst geparst, dann geschrieben. Klappt das Schreiben nicht,
+     * gilt der Stand fuer diesen Lauf trotzdem, und {@code klagen} bekommt EINE Zeile.
+     *
+     * @throws Unlesbar die Ablage oder eine alte Vorlage ist nicht lesbar oder kein YAML -
+     *                  mit dem Namen der Datei [F29]
+     */
+    private static Stand stand(Path ordner, byte[] jarConfig, byte[] jarSprache,
+            List<String> klagen) throws Unlesbar {
+        String config = null;
+        String sprache = null;
+        Path datei = ordner.resolve(DATEI_STAND);
+        if (Files.exists(datei)) {
+            YamlConfiguration da = ladeDatei(datei, DATEI_STAND);
+            config = da.isString("config") ? da.getString("config") : null;
+            sprache = da.isString("sprache") ? da.getString("sprache") : null;
+            if (config != null && sprache != null) {
+                return new Stand(config, sprache);
+            }
+            // [F29] Der Teil, der aus der Ablage bleibt, wird vor dem Schreiben geprueft.
+            if (config != null) {
+                ladeText(config, DATEI_STAND);
+            }
+            if (sprache != null) {
+                ladeText(sprache, DATEI_STAND);
+            }
+        }
+        if (config == null) {
+            config = alteVorlage(ordner, DATEI_CONFIG_VORLAGE, jarConfig);
+        }
+        if (sprache == null) {
+            sprache = alteVorlage(ordner, Sprachliste.VORLAGE, jarSprache);
+        }
+        schreibeStand(ordner, config, sprache).ifPresent(klagen::add);
+        return new Stand(config, sprache);
+    }
+
+    /** Der Text der alten Vorlage - fehlt sie, der Text der Jar; geprueft, dass er YAML ist. */
+    private static String alteVorlage(Path ordner, String name, byte[] jar) throws Unlesbar {
+        try {
+            Path datei = ordner.resolve(name);
+            String text = Files.exists(datei) ? Files.readString(datei, StandardCharsets.UTF_8)
+                    : new String(jar, StandardCharsets.UTF_8);
+            ladeText(text);
+            return text;
+        } catch (IOException | InvalidConfigurationException | RuntimeException fehler) {
+            throw new Unlesbar(name, fehler);
+        }
+    }
+
+    /**
+     * Der EINE Schreiber der Ablage: erst ganz im Speicher gebaut, dann daneben in
+     * vorgabe-stand.yml.neu geschrieben und an ihren Platz gezogen - atomar, wo das
+     * Dateisystem es kann, sonst ersetzend [F29]. Ein Abbruch laesst so die alte oder die
+     * neue Ablage liegen, nie eine halbe. Scheitert es, wird eine liegengebliebene .neu
+     * (nur eine Datei) entfernt. Leer, wenn es geklappt hat, sonst die Klage mit Typname.
+     */
+    private static Optional<String> schreibeStand(Path ordner, String config,
+            String sprache) {
+        YamlConfiguration ablage = new YamlConfiguration();
+        ablage.set("config", config);
+        ablage.set("sprache", sprache);
+        byte[] inhalt = ("# Bestaetigte Vorgaben des Freimarken-Plugins. Nicht von Hand"
+                + " aendern -\n# fortgeschrieben nur von /freimarken vorgaben ok.\n"
+                + ablage.saveToString()).getBytes(StandardCharsets.UTF_8);
+        Path ziel = ordner.resolve(DATEI_STAND);
+        Path neu = ordner.resolve(DATEI_STAND_NEU);
+        try {
+            Files.createDirectories(ordner);
+            Files.write(neu, inhalt, StandardOpenOption.CREATE,
+                    StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE,
+                    StandardOpenOption.DSYNC);
+            try {
+                Files.move(neu, ziel, StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ohneAtom) {
+                Files.move(neu, ziel, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return Optional.empty();
+        } catch (IOException | RuntimeException fehler) {
+            if (Files.isRegularFile(neu, LinkOption.NOFOLLOW_LINKS)) {
+                try {
+                    Files.deleteIfExists(neu);
+                } catch (IOException | RuntimeException weg) {
+                    fehler.addSuppressed(weg);
+                }
+            }
+            return Optional.of("Vorgabe geaendert: " + DATEI_STAND + " liess sich nicht"
+                    + " schreiben - " + fehler.getClass().getSimpleName() + ": "
+                    + fehler.getMessage() + ".");
+        }
+    }
+
+    /**
+     * {@code /freimarken vorgaben ok}, ohne Server: bestaetigt ALLES auf einmal - die Ablage
+     * traegt danach die Vorgaben dieser Jar, und die Zeilen sind still (auch im selben Lauf).
+     * Antwort als Berichtzeilen: die Zahl der Zeilen, die vorher offen standen, und getrennt
+     * die stillen Unterschiede (Bauseite, schon nachgezogen) [F29]; ein Wurf ist
+     * EINE Zeile mit Typname, und die Zeilen bleiben. [F30, Pruefer 27] Stand die Ablage
+     * beim Start nicht, traegt die Erfolgszeile den Zusatz {@link #STAND_JETZT}, und das
+     * Merkmal ist danach weg; scheitert das ok, bleibt es.
+     */
+    static List<String> bestaetige(Path ordner, byte[] jarConfig, byte[] jarSprache) {
+        List<String> vorher = geaenderteVorgaben(ordner);
+        int offen = vorher.contains(HINWEIS) ? vorher.size() - 1 : 0;
+        int still = Math.max(0, UNTERSCHIEDE.getOrDefault(schluessel(ordner), 0) - offen);
+        String config;
+        String sprache;
+        try {
+            config = new String(jarConfig, StandardCharsets.UTF_8);
+            sprache = new String(jarSprache, StandardCharsets.UTF_8);
+            ladeText(config);
+            ladeText(sprache);
+        } catch (InvalidConfigurationException | RuntimeException fehler) {
+            return List.of(nichtBestaetigt(fehler));
+        }
+        Optional<String> klage = schreibeStand(ordner, config, sprache);
+        if (klage.isPresent()) {
+            return List.of(klage.get() + " Nichts bestaetigt - die Zeilen bleiben.");
+        }
+        GEMERKT.put(schluessel(ordner), List.of());
+        UNTERSCHIEDE.put(schluessel(ordner), 0);
+        boolean standNicht = ABLAGE_KLAGEN.remove(schluessel(ordner)) != null;
+        return List.of("Vorgaben bestaetigt: " + offen + " Zeile(n) \"Vorgabe geaendert\""
+                + " erledigt, " + still + " stille(r) Unterschied(e) mitbestaetigt - "
+                + DATEI_STAND + " traegt jetzt die Vorgaben dieser Jar."
+                + (standNicht ? STAND_JETZT : ""));
+    }
+
+    private static String nichtBestaetigt(Exception fehler) {
+        return "Vorgaben nicht bestaetigt - " + fehler.getClass().getSimpleName() + ": "
+                + fehler.getMessage() + ". Die Zeilen bleiben.";
+    }
+
+    /**
+     * {@code /freimarken vorgaben} ohne ok: zeigt nur, was offen ist - bestaetigt nie.
+     * [F30, Pruefer 27] Was gezeigt wird, entscheidet allein {@link #zeige}.
+     */
+    static BundBefehle.Betreiberzweig zeigezweig(JavaPlugin plugin) {
+        return (empfaenger, wer) -> sende(empfaenger, zeige(plugin.getDataFolder().toPath()));
+    }
+
+    /** {@code /freimarken vorgaben ok}: liest die Jar, bestaetigt, Antwort und Protokoll. */
+    static BundBefehle.Betreiberzweig okzweig(JavaPlugin plugin) {
+        return (empfaenger, wer) -> {
+            List<String> zeilen;
+            try (InputStream config = plugin.getResource("config.yml");
+                    InputStream sprache = plugin.getResource(Sprachliste.VORLAGE)) {
+                zeilen = bestaetige(plugin.getDataFolder().toPath(), config.readAllBytes(),
+                        sprache.readAllBytes());
+            } catch (IOException | RuntimeException fehler) {
+                zeilen = List.of(nichtBestaetigt(fehler));
+            }
+            zeilen.forEach(z -> plugin.getLogger().info("vorgaben ok von " + wer + ": " + z));
+            sende(empfaenger, zeilen);
+        };
+    }
+
+    /** Die EINE Sendestelle dieser Klasse - Klartext ohne Farbe, wie es die Konsole liest. */
+    private static void sende(Audience empfaenger, List<String> zeilen) {
+        zeilen.forEach(zeile -> empfaenger.sendMessage(Component.text(zeile)));
+    }
+
+    // --- Ablage haerten [10.12.2026, F29] --------------------------------------------
+
+    /** Die Zwischendatei der Ablage - nur waehrend {@link #schreibeStand} da. */
+    static final String DATEI_STAND_NEU = DATEI_STAND + ".neu";
+
+    /** Wie viele Unterschiede Ablage/Jar dieser Lauf beim Start sah, gezeigt oder still. */
+    private static final Map<Path, Integer> UNTERSCHIEDE = new ConcurrentHashMap<>();
+
+    /** Eine Datei des Abgleichs ist nicht lesbar oder kein YAML - mit ihrem Namen. */
+    private static final class Unlesbar extends Exception {
+        private static final long serialVersionUID = 1L;
+        private final String datei;
+
+        Unlesbar(String datei, Exception grund) {
+            super(grund);
+            this.datei = datei;
+        }
+    }
+
+    /** Eine Datei frisch; ein Wurf traegt ihren Namen. */
+    private static YamlConfiguration ladeDatei(Path datei, String name) throws Unlesbar {
+        try {
+            return ladeDatei(datei);
+        } catch (IOException | InvalidConfigurationException | RuntimeException fehler) {
+            throw new Unlesbar(name, fehler);
+        }
+    }
+
+    /** YAML aus Text, der aus der Datei {@code name} kam; ein Wurf traegt ihren Namen. */
+    private static YamlConfiguration ladeText(String text, String name) throws Unlesbar {
+        try {
+            return ladeText(text);
+        } catch (InvalidConfigurationException | RuntimeException fehler) {
+            throw new Unlesbar(name, fehler);
+        }
+    }
+
+    /** Die Klage zu einer kaputten Ablage oder alten Vorlage: Datei, Typname, der Weg. */
+    private static String unlesbar(Unlesbar fehler) {
+        Throwable grund = fehler.getCause();
+        return "Vorgabe geaendert: " + fehler.datei + " ist nicht lesbar - "
+                + grund.getClass().getSimpleName() + ": " + grund.getMessage()
+                + ". Geaenderte Vorgaben meldet dieser Lauf darum nicht; /freimarken vorgaben"
+                + " ok schreibt " + DATEI_STAND + " neu.";
+    }
+
+    /**
+     * Die Ablage steht nicht: config-vorlage.yml bleibt, wie sie ist - die letzte Klage
+     * sagt es (keine zweite Zeile).
+     */
+    private static List<String> saatBleibt(List<String> klagen) {
+        List<String> zeilen = new ArrayList<>(klagen);
+        String zusatz = DATEI_CONFIG_VORLAGE + " bleibt, bis die Ablage steht.";
+        if (zeilen.isEmpty()) {
+            zeilen.add("Vorgabe geaendert: " + zusatz);
+        } else {
+            int letzte = zeilen.size() - 1;
+            zeilen.set(letzte, zeilen.get(letzte) + " " + zusatz);
+        }
+        return zeilen;
+    }
+
+    // --- Zeigen, wenn die Ablage nicht steht [10.12.2026, F30] ----------------------
+
+    /**
+     * Die Startzeilen je Plugin-Ordner (absolut), wenn die Ablage beim Start NICHT stand
+     * [F30, Pruefer 27]. Gesetzt nur an der Entscheidungsstelle in
+     * {@link #merkeAlteVorgaben(Path, byte[], byte[])}, entfernt dort (Ablage steht) und
+     * von einem gelungenen {@link #bestaetige}.
+     */
+    private static final Map<Path, List<String>> ABLAGE_KLAGEN = new ConcurrentHashMap<>();
+
+    /** Die erste Zeile von {@link #zeige}, wenn die Ablage beim Start nicht stand. */
+    static final String ABLAGE_STEHT_NICHT = "Vorgaben: Die Ablage " + DATEI_STAND
+            + " ist nicht lesbar oder nicht geschrieben - welche Vorgaben sich geaendert"
+            + " haben, ist unbekannt. /freimarken vorgaben ok schreibt sie neu und bestaetigt"
+            + " die Vorgaben dieser Jar. Beim Start hiess es:";
+
+    /** Der Zusatz an der Erfolgszeile von {@link #bestaetige}, wenn die Ablage nicht stand. */
+    static final String STAND_JETZT = " Die Ablage stand vorher nicht - sie steht jetzt.";
+
+    /**
+     * Was {@code /freimarken vorgaben} zeigt, ohne Server [F30, Pruefer 27]: offene Zeilen
+     * ({@link #geaenderteVorgaben(Path)}) gehen vor; sonst, stand die Ablage beim Start
+     * nicht, {@link #ABLAGE_STEHT_NICHT} und darunter die Startzeilen; sonst der Satz, dass
+     * nichts offen ist. Bestaetigt nie.
+     */
+    static List<String> zeige(Path ordner) {
+        List<String> zeilen = geaenderteVorgaben(ordner);
+        if (!zeilen.isEmpty()) {
+            return zeilen;
+        }
+        List<String> start = ABLAGE_KLAGEN.get(schluessel(ordner));
+        if (start != null) {
+            List<String> mitKopf = new ArrayList<>();
+            mitKopf.add(ABLAGE_STEHT_NICHT);
+            mitKopf.addAll(start);
+            return mitKopf;
+        }
+        return List.of("Vorgaben: keine offene Zeile \"Vorgabe geaendert\".");
     }
 }

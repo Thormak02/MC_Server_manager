@@ -784,3 +784,29 @@ def test_das_impressum_kommt_in_die_tabelle_der_seite(client, monkeypatch):
     assert [z["inhalt"] for z in sa.zeilen(engine, "SELECT inhalt FROM impressum")] == [
         "## Angaben\n\nProbe\nWeg Eins"]
     assert "Weg Eins</textarea>" in client.get("/shop").text
+
+
+def test_ein_hinweis_steht_nicht_als_fehler_und_eine_aufgegebene_mitgliedsmail_steht_da(
+        client):
+    """[P23] 'Vorgezogen auf ...' ist kein Fehler: eigenes Feld, ohne Warnfarbe, und ein
+    Haltegrund in letzter_fehler bleibt daneben stehen. Eine aufgegebene Erinnerungs- oder
+    Ablaufmail steht eigens da (vorher nur im Fehlertext)."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services.shop_takt_service import GRENZE_VERSUCHE
+
+    _beleg("FM-ABCDEFGH")
+    with SessionLocal() as db:
+        beleg = db.get(ShopBestellung, "FM-ABCDEFGH")
+        beleg.art = "mitgliedschaft"
+        beleg.hinweis = "Vorgezogen auf 09.01.2027 10:00 UTC: weil P23."
+        beleg.letzter_fehler = "Angehalten: Haltegrund P23."
+        beleg.mitgliedsmail_fehlversuche = GRENZE_VERSUCHE
+        db.commit()
+    _anmelden(client, "super_admin", "chef")
+
+    seite = client.get("/bestellungen?alle=1").text
+
+    assert '<span class="muted">Vorgezogen auf 09.01.2027 10:00 UTC: weil P23.</span>' in seite
+    assert '<span class="transfer-warnung">Angehalten: Haltegrund P23.</span>' in seite
+    assert "Erinnerungs-/Ablaufmail: aufgegeben" in seite

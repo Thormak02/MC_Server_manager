@@ -53,6 +53,9 @@ final class Ortsfiguren implements Listener {
     /** Die Ratsherren der Freistaedte [E13] - gestellt wie die Liste. */
     private volatile List<Figurenliste.Figur> stadtfiguren = List.of();
     private final Map<String, Villager> gestellt = new HashMap<>();
+    /** Ratsherren mit belegtem Ort, schon beklagt [E15] - eine Klage je Stadt und Start. */
+    private final java.util.Set<String> geklagt =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     Ortsfiguren(Function<String, World> weltVon,
                 BiConsumer<org.bukkit.entity.Player, Figurenliste.Figur> klick,
@@ -157,6 +160,26 @@ final class Ortsfiguren implements Listener {
         return weg;
     }
 
+    /**
+     * BELEGTER ORT [09.12.2026, E15, Gutachten 6 Befund 0]: ein Ratsherr steht nur, wenn
+     * Fuss- und Kopfblock frei sind - sonst sperrte er dem Besitzer zwei Bloecke bzw. steckte
+     * im Gebauten. Dann keine Figur und EINE Klage je Stadt und Start; das Menue bleibt
+     * ueber {@code /freistadt}. Andere Figuren fragt es nicht.
+     */
+    static boolean darfStellen(Figurenliste.Figur f, java.util.function.BooleanSupplier frei,
+                               java.util.Set<String> geklagt,
+                               java.util.function.Consumer<String> klage) {
+        if (!f.id().startsWith(Stadtmenue.KENNUNG) || frei.getAsBoolean()) {
+            return true;
+        }
+        if (geklagt.add(f.id())) {
+            klage.accept("Ratsherr " + f.id() + ": Fuss- oder Kopfblock bei " + f.x() + " "
+                    + f.y() + " " + f.z() + " ist belegt - nicht gestellt. Das Stadtmenue"
+                    + " oeffnet /freistadt; der Besitzer kann ihn dort versetzen.");
+        }
+        return false;
+    }
+
     /** Die Ratsherren, wie zuletzt gesetzt - fuer Proben und Bericht [E13]. */
     List<Figurenliste.Figur> stadtfiguren() {
         return stadtfiguren;
@@ -177,6 +200,14 @@ final class Ortsfiguren implements Listener {
         Villager alt = gestellt.get(f.id());
         if (alt != null && alt.isValid()) {
             return true;
+        }
+        if (!darfStellen(f, () -> Stadtmenue.frei(welt, f.x(), f.y(), f.z()), geklagt,
+                zeile -> {
+                    if (protokoll != null) {
+                        protokoll.warning(zeile);
+                    }
+                })) {
+            return false;
         }
         Location stelle = new Location(welt, f.x() + 0.5, f.y(), f.z() + 0.5, f.blick(), 0.0F);
         Villager v = welt.spawn(stelle, Villager.class, neu -> {

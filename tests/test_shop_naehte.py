@@ -122,8 +122,11 @@ def test_die_plugintabellen_der_attrappe_sind_die_des_plugins():
     plugin = _tabellen_aus_ddl(DATENBANK_JAVA.read_text(encoding="utf-8"))
     attrappe = _tabellen_der_attrappe(sa.SCHEMA_PLUGIN)
 
-    assert list(attrappe) == ["freischaltungen", "goldbuchungen"]
-    for name, zahl in (("freischaltungen", 6), ("goldbuchungen", 6)):
+    # [P21] Seit Teil 8 P1 liest der Takt auch mitgliedsbelege, die Seite mitgliedsrechte.
+    assert list(attrappe) == ["freischaltungen", "goldbuchungen", "mitgliedsbelege",
+                              "mitgliedsrechte"]
+    for name, zahl in (("freischaltungen", 6), ("goldbuchungen", 6),
+                       ("mitgliedsbelege", 5), ("mitgliedsrechte", 5)):
         assert attrappe[name] == plugin[name], name
         assert len(plugin[name]) == zahl, name
     assert plugin["goldbuchungen"][0] == ("id", False), "die Spalte mit AUTO_INCREMENT"

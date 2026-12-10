@@ -10,6 +10,8 @@ enum HausSatz implements Satz {
     UNGEWISS("haus.ungewiss", Art.SATZ),
     VERALTET("haus.veraltet", Art.SATZ),
     AUS("haus.aus", Art.SATZ),
+    /** Das Haus ist aus dem Verzeichnis gefallen, waehrend der Spieler im Menue war [B27]. */
+    HAUS_WEG("haus.weg", Art.SATZ, "haus"),
     TAG_MUSTER("haus.tag-muster", Art.MUSTER),
 
     // --- /haus liste ---------------------------------------------------------------------
@@ -21,11 +23,12 @@ enum HausSatz implements Satz {
     GAESTE("haus.liste.gaeste", Art.SATZ, "liste"),
     SCHULD("haus.liste.schuld", Art.SATZ, "schuld"),
     FREI_KOPF("haus.liste.frei-kopf", Art.SATZ),
-    FREI("haus.liste.frei", Art.SATZ, "haus", "stufe", "miete"),
+    FREI("haus.liste.frei", Art.SATZ, "haus", "name", "stufe", "miete"),
     FREI_KEINS("haus.liste.frei-keins", Art.SATZ),
 
     // --- /haus mieten --------------------------------------------------------------------
-    ANGEBOT("haus.mieten.angebot", Art.SATZ, "haus", "stufe", "miete", "kaution", "betrag"),
+    ANGEBOT("haus.mieten.angebot", Art.SATZ, "haus", "name", "stufe", "miete", "kaution",
+            "betrag"),
     GEMIETET("haus.mieten.gemietet", Art.SATZ, "haus", "betrag", "tag"),
     UNBEKANNT("haus.mieten.unbekannt", Art.SATZ, "haus"),
     BELEGT("haus.mieten.belegt", Art.SATZ, "haus"),
@@ -43,7 +46,7 @@ enum HausSatz implements Satz {
     ZAHLEN_LEER("haus.zahlen.leer", Art.SATZ, "rest"),
 
     // --- /haus kuendigen -----------------------------------------------------------------
-    KUENDIGEN_FRAGE("haus.kuendigen.frage", Art.SATZ, "haus", "tag", "kaution"),
+    KUENDIGEN_FRAGE("haus.kuendigen.frage", Art.SATZ, "haus", "name", "tag", "kaution"),
     GEKUENDIGT("haus.kuendigen.erledigt", Art.SATZ, "haus", "tag"),
     KEIN_VERTRAG("haus.kuendigen.kein-vertrag", Art.SATZ, "haus"),
     SCHON_GEKUENDIGT("haus.kuendigen.schon", Art.SATZ, "haus"),
@@ -113,6 +116,7 @@ enum HausSatz implements Satz {
     MENUE_GAST_ERKLAERUNG("haus.menue.gast.erklaerung", Art.SATZ),
     MENUE_EINLADEN_NAME("haus.menue.einladen.name", Art.SATZ),
     MENUE_EINLADEN_ERKLAERUNG("haus.menue.einladen.erklaerung", Art.SATZ),
+    MENUE_EINLADEN_FENSTER("haus.menue.einladen.fenster", Art.SATZ),
     MENUE_FERN("haus.menue.fern", Art.SATZ),
 
     // --- Das Weltschild am Haus [B6] ----------------------------------------------------
@@ -126,6 +130,16 @@ enum HausSatz implements Satz {
     SCHILD_EINGABE_FELD("haus.namensschild.feld", Art.SATZ, "laenge"),
     SCHILD_GESETZT("haus.namensschild.gesetzt", Art.SATZ, "haus", "text"),
     SCHILD_UNBRAUCHBAR("haus.namensschild.unbrauchbar", Art.SATZ, "laenge"),
+    /** Die Antwort aus dem Fenster kam nach Auszug oder neuem Vertrag [B22] - ohne Befehl. */
+    SCHILD_VERALTET("haus.namensschild.veraltet", Art.SATZ, "haus"),
+
+    // --- Gast einladen: das Eingabefenster am Hausmenue [B19] ---------------------------
+    GAST_EINGABE_TITEL("haus.gast.titel", Art.SATZ, "haus"),
+    GAST_EINGABE_FELD("haus.gast.feld", Art.SATZ, "laenge"),
+    /** Die Antwort aus dem Fenster kam nach Auszug oder neuem Vertrag [B20] - ohne Befehl. */
+    GAST_VERALTET("haus.gast.veraltet", Art.SATZ, "haus"),
+    /** Die Antwort aus dem Fenster: ob eingetragen, ist ungewiss [B23] - ohne Befehl. */
+    GAST_UNGEWISS("haus.gast.ungewiss", Art.SATZ),
 
     // --- Der Heimweg: /haus heim und der Knopf [Heim] [B7] ------------------------------
     MENUE_HEIM_NAME("haus.menue.heim.name", Art.SATZ),

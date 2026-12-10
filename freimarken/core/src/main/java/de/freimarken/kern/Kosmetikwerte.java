@@ -78,6 +78,9 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
     /** Laufspur: der Partikel. */
     public static final String SCHLUESSEL_PARTIKEL = "partikel";
 
+    /** Haustier: das Tier nach seinem Namen im Spiel [C15]. */
+    public static final String SCHLUESSEL_TIER = "tier";
+
     /** Feuerwerk: die Form. */
     public static final String SCHLUESSEL_FORM = "form";
 
@@ -551,6 +554,17 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
             new Kosmetikposten("pferdename-gold", Kosmetikart.PFERDENAMENSFARBE, 4L,
                     Map.of(), new Kosmetikposten.Pferdefarbe(Kosmetikart.PFERDENAMENSFARBE,
                             "gold")),
+            // HAUSTIERE [09.12.2026, C15], in GOLDMARK: Jungtiere, die folgen.
+            new Kosmetikposten("haustier-ferkel", Kosmetikart.HAUSTIER, 3L, Map.of(),
+                    new Kosmetikposten.Haustierart("pig")),
+            new Kosmetikposten("haustier-kueken", Kosmetikart.HAUSTIER, 3L, Map.of(),
+                    new Kosmetikposten.Haustierart("chicken")),
+            new Kosmetikposten("haustier-lamm", Kosmetikart.HAUSTIER, 3L, Map.of(),
+                    new Kosmetikposten.Haustierart("sheep")),
+            new Kosmetikposten("haustier-fuchswelpe", Kosmetikart.HAUSTIER, 3L, Map.of(),
+                    new Kosmetikposten.Haustierart("fox")),
+            new Kosmetikposten("haustier-hase", Kosmetikart.HAUSTIER, 3L, Map.of(),
+                    new Kosmetikposten.Haustierart("rabbit")),
             // DIE NEUEN SPUREN [08.12.2026, E7], in GOLDMARK: Pfeil, Flug, Ritt - und die
             // Sternschnuppe nur im August (Perseiden).
             new Kosmetikposten("pfeilspur-funken", Kosmetikart.PFEILSPUR, 5L, Map.of(),

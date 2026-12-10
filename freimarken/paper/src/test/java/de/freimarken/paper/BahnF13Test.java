@@ -82,6 +82,8 @@ class BahnF13Test {
             Map.entry("Ankunftswache.java", "AsyncPlayerSpawnLocationEvent"),
             // BlueMap-Marker aus einem fertigen Stand; keine Ablage.
             Map.entry("Stadtkarte.java", "runTaskAsynchronously"),
+            // Liest Feste und Stadtschmuck ueber die lesende; Ergebnis per runTask [C27].
+            Map.entry("Platzfeuerwerk.java", "runTaskAsynchronously"),
             // Der Rueckbau-Journal-Schreibfaden: nur ueber die Schreibverbindung.
             Map.entry("FreimarkenPlugin.java", "Executors Thread"));
 

@@ -22,7 +22,8 @@ public record Mitgliedswerte(List<Stufe> stufen) {
     /** Was gilt, wenn der Abschnitt fehlt oder keine gueltige Stufe traegt. */
     public static final Mitgliedswerte VORGABE = new Mitgliedswerte(List.of(
             new Stufe("foerderer", List.of("namensfarbe-gruen", "laufspur-glut"), ""),
-            new Stufe("stifter", List.of("namensfarbe-gold", "laufspur-glut"),
+            new Stufe("stifter", List.of("namensfarbe-gold", "laufspur-glut",
+                    "haustier-ferkel"),
                     "<gold>Stifter</gold>")));
 
     /**

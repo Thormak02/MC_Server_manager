@@ -29,7 +29,11 @@ import org.bukkit.entity.Player;
  * auf jedem Faden richtig. Der erste Rueckruf nennt im Protokoll, auf welchem er kam.
  *
  * <p>Jeder Knopf gilt EINMAL ({@code uses(1)}) und nur fuer den Spieler, dem das Fenster
- * gezeigt wurde. Schliessen mit Esc ist Abbrechen ohne Rueckweg: Es geschieht nichts.
+ * gezeigt wurde. Schliessen mit Esc: Einen Rueckruf dafuer hat die API nicht (javap
+ * 26.3: {@code exitAction} nur bei multiAction/dialogList/serverLinks, {@code afterAction}
+ * nur nach einem Knopf), und ob der Client dann [Abbrechen] ausloest, ist nicht gemessen.
+ * Wer einen Rueckweg braucht, sperrt Esc ({@code escErlaubt = false}) - dann fuehrt nur
+ * [Abbrechen] hinaus [B24, Gast-Dialog]. Sonst ist Esc Abbrechen ohne Rueckweg.
  */
 final class Dialogeingabe {
 
@@ -64,6 +68,17 @@ final class Dialogeingabe {
      */
     void frage(Player wer, Texteingabe eingabe, List<Component> hinweis,
                Consumer<String> weiter, Consumer<Player> zurueck) {
+        frage(wer, eingabe, hinweis, weiter, zurueck, true);
+    }
+
+    /**
+     * Wie {@link #frage(Player, Texteingabe, List, Consumer, Consumer)} [B24]: ohne
+     * {@code escErlaubt} schliesst Esc das Fenster nicht - der Spieler waehlt [Abbrechen],
+     * und {@code zurueck} fuehrt ihn zurueck. Gilt auch fuer das Nachfragen (zu lang,
+     * falsche Zeichen).
+     */
+    void frage(Player wer, Texteingabe eingabe, List<Component> hinweis,
+               Consumer<String> weiter, Consumer<Player> zurueck, boolean escErlaubt) {
         UUID kennung = wer.getUniqueId();
         ClickCallback.Options einmal = ClickCallback.Options.builder().uses(1)
                 .lifetime(GILT).build();
@@ -71,7 +86,7 @@ final class Dialogeingabe {
                 sprache.eineZeile(MenueSatz.EINGABE_WEITER, Einsatz.keine()), null,
                 KNOPFBREITE, DialogAction.customClick((antwort, klicker) ->
                         aufHauptfaden(klicker, kennung, p -> beantworte(p, eingabe,
-                                antwort.getText(FELD), weiter, zurueck)), einmal));
+                                antwort.getText(FELD), weiter, zurueck, escErlaubt)), einmal));
         ActionButton nein = ActionButton.create(
                 sprache.eineZeile(MenueSatz.EINGABE_ABBRECHEN, Einsatz.keine()), null,
                 KNOPFBREITE, DialogAction.customClick((antwort, klicker) ->
@@ -87,23 +102,25 @@ final class Dialogeingabe {
         Component titel = sprache.eineZeile(eingabe.titel(), eingabe.werte());
         wer.showDialog(Dialog.create(bauer -> bauer.empty()
                 .base(DialogBase.builder(titel).body(koerper).inputs(List.of(feld))
-                        .canCloseWithEscape(true).build())
+                        .canCloseWithEscape(escErlaubt).build())
                 .type(DialogType.confirmation(ja, nein))));
     }
 
     /** Die Antwort aus dem Feld - schon auf dem Hauptfaden. */
     private void beantworte(Player wer, Texteingabe eingabe, String roh,
-                            Consumer<String> weiter, Consumer<Player> zurueck) {
+                            Consumer<String> weiter, Consumer<Player> zurueck,
+                            boolean escErlaubt) {
         Texteingabe.Antwort antwort = eingabe.pruefe(roh);
         switch (antwort.bescheid()) {
             case GUT -> weiter.accept(antwort.text());
             case LEER -> zurueck.accept(wer);
             case ZU_LANG -> frage(wer, eingabe.mitVorbelegung(antwort.text()), List.of(
                     sprache.eineZeile(MenueSatz.EINGABE_ZU_LANG,
-                            Einsatz.von("laenge", eingabe.hoechstlaenge()))), weiter, zurueck);
+                            Einsatz.von("laenge", eingabe.hoechstlaenge()))), weiter, zurueck,
+                    escErlaubt);
             case FALSCHE_ZEICHEN -> frage(wer, eingabe.mitVorbelegung(antwort.text()),
                     List.of(sprache.eineZeile(MenueSatz.EINGABE_ZEICHEN, Einsatz.keine())),
-                    weiter, zurueck);
+                    weiter, zurueck, escErlaubt);
         }
     }
 

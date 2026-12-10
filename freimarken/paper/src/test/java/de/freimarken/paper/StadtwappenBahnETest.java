@@ -136,10 +136,10 @@ class StadtwappenBahnETest {
 
     /** Traegt fuer die Stadt ein - ueber dieselbe Tat wie die Ja-Seite (Stufe reicht). */
     private Wappenbuch.Entscheid eintragen(Parzelle stadt) {
-        Wappenbuch.Entscheid frage = Stadtmenue.wappenTat(wappenbuch, wer(), true, true,
+        Wappenbuch.Entscheid frage = Stadtmenue.wappenTat(wappenbuch, wer(), true, false, true,
                 stadt.kasse(), -1L).orElseThrow();
         assertEquals(Wappenbuch.Bescheid.ANGEBOT, frage.bescheid());
-        return Stadtmenue.wappenTat(wappenbuch, wer(), true, true, stadt.kasse(),
+        return Stadtmenue.wappenTat(wappenbuch, wer(), true, false, true, stadt.kasse(),
                 frage.preis()).orElseThrow();
     }
 
@@ -181,18 +181,18 @@ class StadtwappenBahnETest {
         boolean stufe = Stadtmenue.stufeReicht(befehle, eins);
         assertFalse(stufe);
         assertEquals(Optional.of(StadtmenueSatz.WAPPEN_STUFE),
-                Stadtmenue.wappenGrau(true, stufe, true));
+                Stadtmenue.wappenGrau(true, false, stufe, true));
         assertEquals(Optional.of(StadtmenueSatz.NUR_BESITZER),
-                Stadtmenue.wappenGrau(false, true, true));
+                Stadtmenue.wappenGrau(false, false, true, true));
         assertEquals(Optional.of(StadtmenueSatz.WAPPEN_KEIN_ENTWURF),
-                Stadtmenue.wappenGrau(true, true, false));
-        assertEquals(Optional.empty(), Stadtmenue.wappenGrau(true, true, true));
+                Stadtmenue.wappenGrau(true, false, true, false));
+        assertEquals(Optional.empty(), Stadtmenue.wappenGrau(true, false, true, true));
         // Auch mit dem Preis des Angebots: Stufe 1 bucht nicht.
         long preis = wappenbuch.trageEinFuerStadt(wer(), eins.kasse(), -1L).preis();
         assertTrue(preis > 0L);
-        assertEquals(Optional.empty(), Stadtmenue.wappenTat(wappenbuch, wer(), true, stufe,
+        assertEquals(Optional.empty(), Stadtmenue.wappenTat(wappenbuch, wer(), true, false, stufe,
                 eins.kasse(), preis));
-        assertEquals(Optional.empty(), Stadtmenue.wappenTat(wappenbuch, wer(), false, true,
+        assertEquals(Optional.empty(), Stadtmenue.wappenTat(wappenbuch, wer(), false, false, true,
                 eins.kasse(), preis));
         assertEquals(0L, gebucht(wer()));
         assertEquals(1_000L, gold.guthaben(wer()));
@@ -207,7 +207,7 @@ class StadtwappenBahnETest {
         gold.gutschreiben(wer(), 1_000L, Buchungsgrund.WECHSEL_GOLDMARK_HER);
         entwirf(wer(), "red");
         long preis = wappenbuch.trageEinFuerStadt(wer(), eins.kasse(), -1L).preis();
-        Wappenbuch.Entscheid falsch = Stadtmenue.wappenTat(wappenbuch, wer(), true, true,
+        Wappenbuch.Entscheid falsch = Stadtmenue.wappenTat(wappenbuch, wer(), true, false, true,
                 eins.kasse(), preis + 1L).orElseThrow();
         assertEquals(Wappenbuch.Bescheid.NEUES_ANGEBOT, falsch.bescheid());
         assertEquals(0L, gebucht(wer()));
@@ -227,7 +227,7 @@ class StadtwappenBahnETest {
         assertEquals(Wappenbuch.Bescheid.EINGETRAGEN, wappenbuch.trageEin(bert).bescheid(),
                 bertFrage.toString());
         entwirf(wer(), "blue");
-        Wappenbuch.Entscheid belegt = Stadtmenue.wappenTat(wappenbuch, wer(), true, true,
+        Wappenbuch.Entscheid belegt = Stadtmenue.wappenTat(wappenbuch, wer(), true, false, true,
                 eins.kasse(), -1L).orElseThrow();
         assertEquals(Wappenbuch.Bescheid.BELEGT, belegt.bescheid());
         assertEquals(1L, gebucht(wer()));

@@ -244,9 +244,25 @@ class HausBahnBWegeTest {
         // Jeder Weg-Zuhoerer weist ab - ueber die eine Regel, auf LOW vor der Schutzwache.
         Matcher m = Pattern.compile("@EventHandler\\(priority = EventPriority\\.(\\w+)[^)]*\\)"
                 + "\\s*public void (weg\\w+)\\((\\w+) ereignis\\)").matcher(wache);
-        int wege = 0;
+        // [B15] Die Typmenge aus den @EventHandler-Treffern, keine feste Zahl: jede Stelle
+        // wird gelesen; was nicht Setzen/Abbauen ist, ist ein Weg und muss die strenge Form
+        // unten bestehen.
+        Matcher treffer = Pattern.compile("@EventHandler[^\\n]*\\s*public void (\\w+)\\((\\w+) ")
+                .matcher(wache);
+        int stellen = 0;
+        Set<String> wegeAusTreffern = new TreeSet<>();
+        while (treffer.find()) {
+            stellen++;
+            if (Set.of("BlockBreakEvent", "BlockPlaceEvent").contains(treffer.group(2))) {
+                continue;
+            }
+            wegeAusTreffern.add(treffer.group(1));
+        }
+        assertEquals(wache.split("@EventHandler", -1).length - 1, stellen,
+                "jede @EventHandler-Stelle der Ausbauwache gelesen");
+        Set<String> wege = new TreeSet<>();
         while (m.find()) {
-            wege++;
+            wege.add(m.group(2));
             // Der Schildtext [B13] steht auf LOWEST vor der Shopwache und fragt den Hausschutz.
             boolean schild = m.group(3).equals("SignChangeEvent");
             assertEquals(schild ? "LOWEST" : "LOW", m.group(1), m.group(2));
@@ -255,7 +271,8 @@ class HausBahnBWegeTest {
                     || rumpf.contains("Result.DENY")
                     || schild && rumpf.contains("hausfrage.pruefe("), m.group(2));
         }
-        assertEquals(23, wege, "Zahl der Weg-Zuhoerer (+1 B11: Schwerkraft, +1 B13: Schildtext)");
+        assertEquals(wegeAusTreffern, wege, "jeder Weg-Zuhoerer in der strengen Form");
+        assertTrue(wege.size() > bauen.size(), "die Ernte laeuft nicht leer: " + wege);
         assertTrue(weg.containsKey("SignChangeEvent"), "kein Zuhoerer fuer den Schildtext");
         int weise = wache.indexOf("private void weise(");
         assertTrue(wache.substring(weise, wache.indexOf("}", weise))
@@ -371,6 +388,8 @@ class HausBahnBWegeTest {
 
     /** Wirft die BlockData-Attrappe, wenn die Naht nach dem Gegenstand fragt. */
     private static final class GegenstandGefragt extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
         GegenstandGefragt() {
             super("getPlacementMaterial");
         }

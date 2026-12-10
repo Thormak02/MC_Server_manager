@@ -115,7 +115,7 @@ class HausseitenBahnBTest {
     }
 
     @Test
-    @DisplayName("31ls - Hausmenue: Knoepfe je Lage (frei, fremd, eigen, Schuld); hs:<unbekannt> -> Start")
+    @DisplayName("31ls - Hausmenue: Knoepfe je Lage (frei, fremd, eigen, Schuld); hs:<unbekannt> -> Satz, Start mit Marke")
     void knoepfeJeLage() {
         // Frei: Info und [Mieten] - nichts zum Zahlen, Kuendigen, keine Gaeste.
         List<String> frei = knoepfe(seiten.seite(anna, meinhard, "hs:kate"));
@@ -144,8 +144,14 @@ class HausseitenBahnBTest {
         assertTrue(start.eintraege().stream().anyMatch(e -> e.fach() == 9
                 && e.erklaerung() == HausSatz.MENUE_EIGEN), knoepfe(start).toString());
         assertTrue(knoepfe(start).stream().noneMatch(k -> k.contains("ZAHLEN")));
-        // Unbekanntes Haus: der Start.
-        List<String> unbekannt = knoepfe(seiten.seite(anna, meinhard, "hs:gibtsnicht"));
+        // Unbekanntes Haus [B25]: EIN Satz; ohne Oeffner ist das Menue danach zu, mit
+        // Oeffner kommt die Startseite mit der Marke (HausBahnBWegTest) - und die ist der Start.
+        gesendet.clear();
+        assertNull(seiten.seite(anna, meinhard, "hs:gibtsnicht"));
+        assertEquals(1, gesendet.size(), gesendet.toString());
+        assertTrue(gesendet.get(0).contains("gibtsnicht"), gesendet.toString());
+        List<String> unbekannt = knoepfe(seiten.seite(anna, meinhard,
+                Hausseiten.START_NACH_TAT));
         assertTrue(unbekannt.contains("MENUE_INFO_ERKLAERUNG->Nichts"), unbekannt.toString());
         // Gesperrt mit Schuld: Start und Haus zeigen [Zahlen].
         ablage.mehreHausschuld(BERT, 700L, java.time.Instant.EPOCH);

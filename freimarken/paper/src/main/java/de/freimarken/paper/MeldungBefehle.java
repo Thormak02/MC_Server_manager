@@ -147,6 +147,10 @@ final class MeldungBefehle {
      * Eine Vervollstaendigung ueber alle Nummern waere nach einem Monat eine Liste von
      * Hunderten, in der die eine offene untergeht.
      *
+     * <p>Gefragt wird nur nach den Nummern, hoechstens {@link Meldebuch#VORSCHLAEGE}, die
+     * neuesten zuerst [F17] - nicht nach der Liste, die ganze Zeilen liest und ihre Laenge
+     * aus der Seiteneinstellung nimmt.
+     *
      * <p><b>Der Zugriff auf die Ablage laeuft hier im Vervollstaendigungsfaden</b>, und
      * der ist nebenlaeufig zum Hauptfaden. Das ist vertretbar, weil es eine Abfrage auf
      * einen Index ist und nur laeuft, waehrend ein Moderator tippt - aber es ist der
@@ -159,8 +163,8 @@ final class MeldungBefehle {
         return Commands.argument("nummer", LongArgumentType.longArg(1L))
                 .suggests((z, bauer) -> {
                     try {
-                        for (Meldung eine : buch.offene()) {
-                            bauer.suggest(String.valueOf(eine.nummer()));
+                        for (long nummer : buch.vorschlagsnummern()) {
+                            bauer.suggest(String.valueOf(nummer));
                         }
                     } catch (IllegalStateException gestoert) {
                         // Siehe den Methodenkopf: Der Moderator tippt die Nummer selbst.

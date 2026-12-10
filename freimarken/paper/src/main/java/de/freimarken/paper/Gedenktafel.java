@@ -9,9 +9,11 @@ import java.time.ZonedDateTime;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
@@ -57,56 +59,131 @@ final class Gedenktafel implements Listener {
         return zeilen;
     }
 
+    /**
+     * Die Inschrift einer Statue [D15]: "{@code <Figur> | gestiftet von <Spieler> | <Monat
+     * Jahr>}" - die Figur aus der config, dieselben Saetze wie die Tafel.
+     */
+    static List<Component> inschrift(Sprache sprache, Gedenkablage.Eintrag e, String name,
+                                     String figur, ZoneId zone) {
+        Gedenkablage.Eintrag nurFigur = new Gedenkablage.Eintrag(e.id(), e.art(), e.stifter(),
+                e.vorlage(), figur == null ? "" : figur.replace("|", "/"), e.preis(), e.platz(),
+                e.zustand(), e.stifterUngelesen(), e.beantragt(), e.entschieden(),
+                e.entschiedenVon());
+        return zeilen(sprache, nurFigur, name, zone);
+    }
+
+    /** Die Vorsilbe der Inschriften im Ortsverzeichnis - ein Platzname traegt nie ":". */
+    static final String STATUE = "statue:";
+
     private final World welt;
     private final Gedenkbuch buch;
+    /** Tafelplaetze und, mit {@link #STATUE}, die Inschriften der Sockel. */
     private final Map<String, Rennstrecke.Punkt> orte;
+    private final boolean tafelorte;
+    private final java.util.function.Function<String, String> figur;
     private final Sprache sprache;
     private final Blocktext.Namensgeber namen;
     private final Logger protokoll;
     private final ZoneId zone;
     private final Map<String, TextDisplay> tafeln = new HashMap<>();
     private Map<String, Component> texte = Map.of();
+    /** Die Eintraege des letzten GELUNGENEN Zeichnens [D23] - je id, nicht je Platz. */
+    private Set<Long> gezeichnet = Set.of();
 
-    /** @param welt die Welt der Tafeln - {@code null}, wenn sie nicht geladen ist */
+    /**
+     * @param welt        die Welt der Tafeln - {@code null}, wenn sie nicht geladen ist
+     * @param inschriften die Inschriften der Statuen je Sockel [D15]
+     * @param figur       die Figur einer Vorlage (Statuenbau.figur)
+     */
     Gedenktafel(World welt, Gedenkbuch buch, Map<String, Rennstrecke.Punkt> orte,
+                Map<String, Rennstrecke.Punkt> inschriften,
+                java.util.function.Function<String, String> figur,
                 Sprache sprache, Blocktext.Namensgeber namen, Logger protokoll, ZoneId zone) {
         this.welt = welt;
         this.buch = buch;
-        this.orte = orte == null ? Map.of() : Map.copyOf(orte);
+        Map<String, Rennstrecke.Punkt> alle = new HashMap<>(orte == null ? Map.of() : orte);
+        this.tafelorte = !alle.isEmpty();
+        if (inschriften != null) {
+            inschriften.forEach((sockel, ort) -> alle.put(STATUE + sockel, ort));
+        }
+        this.orte = Map.copyOf(alle);
+        this.figur = figur == null ? String::valueOf : figur;
         this.sprache = sprache;
         this.namen = namen;
         this.protokoll = protokoll;
         this.zone = zone == null ? ZoneId.systemDefault() : zone;
     }
 
-    /** Gibt es ueberhaupt eine Tafel? Ohne sie bleibt der Stiften-Knopf "kommt bald". */
-    boolean hatTafel() {
+    /** Gibt es irgendetwas zu zeichnen (Tafel oder Inschrift)? */
+    boolean hatOrte() {
         return welt != null && buch != null && !orte.isEmpty();
     }
 
-    /** DIE Stelle des Zeichnens: stehende Tafeln lesen, setzen, freie Plaetze leeren. */
-    void zeichne() {
-        if (!hatTafel()) {
-            return;
+    /** Gibt es ueberhaupt eine Tafel? Ohne sie bleibt der Stiften-Knopf "kommt bald". */
+    boolean hatTafel() {
+        return welt != null && buch != null && tafelorte;
+    }
+
+    /**
+     * Hat dieser Tafelplatz einen Ort [D28]? Aus DERSELBEN Quelle wie {@link #hatTafel} (die
+     * Orte der Bauseite beim Start), ohne die Welt - die fragt {@link #hatTafel}. Ein
+     * verwaister Platz (nach dem Start nicht mehr in der Bauseite) hat keinen: Dort hing nie
+     * eine Tafel. Eine Inschrift ist kein Tafelplatz.
+     */
+    boolean hatOrt(String platz) {
+        return platz != null && !platz.startsWith(STATUE) && orte.containsKey(platz);
+    }
+
+    /**
+     * DIE Stelle des Zeichnens: stehende Tafeln lesen, setzen, freie Plaetze leeren. Liefert,
+     * ob gezeichnet wurde [D21] - {@code false} ohne Welt, ohne Orte oder bei einem Lesefehler
+     * (dann bleiben die alten Tafeln stehen).
+     */
+    boolean zeichne() {
+        if (!hatOrte()) {
+            return false;
         }
         try {
             Map<String, Component> neu = new HashMap<>();
-            for (Gedenkablage.Eintrag e : buch.stehende()) {
+            Set<Long> ids = new HashSet<>();
+            for (Gedenkablage.Eintrag e : buch.stehende(de.freimarken.kern.Gedenkwerte.TAFEL)) {
                 if (e.platz() != null && orte.containsKey(e.platz())) {
                     neu.put(e.platz(), Component.join(JoinConfiguration.newlines(),
                             zeilen(sprache, e, namen.von(e.stifter()), zone)));
+                    ids.add(e.id());
+                }
+            }
+            // [D15] Die Inschriften der Statuen ueber DIESELBE Stelle.
+            for (Gedenkablage.Eintrag e : buch.stehende(de.freimarken.kern.Gedenkwerte.STATUE)) {
+                if (e.platz() != null && orte.containsKey(STATUE + e.platz())) {
+                    neu.put(STATUE + e.platz(), Component.join(JoinConfiguration.newlines(),
+                            inschrift(sprache, e, namen.von(e.stifter()),
+                                    figur.apply(e.vorlage()), zone)));
                 }
             }
             texte = neu;
+            gezeichnet = Set.copyOf(ids);
         } catch (RuntimeException fehler) {
             // Die alten Tafeln bleiben stehen; das naechste Zeichnen versucht es erneut.
             if (protokoll != null) {
                 protokoll.warning("Gedenktafeln: nicht lesbar - "
                         + fehler.getClass().getSimpleName());
             }
-            return;
+            return false;
         }
         orte.keySet().forEach(this::setze);
+        return true;
+    }
+
+    /**
+     * Steht diese TAFEL am Ort [D23]? Ja, wenn das letzte gelungene {@link #zeichne} sie
+     * gelesen hat - dieselbe Regel wie live [D21] (zeichne liefert true), auch wenn ihr Chunk
+     * gerade nicht geladen ist: Sie erscheint dann beim Laden. Gefragt wird nach der id, nicht
+     * nach dem Platz: Hing nach einem misslungenen Zeichnen noch der alte Text auf dem Platz,
+     * steht die neue Tafel nicht. Fuer den Hinweis beim Beitritt.
+     */
+    boolean steht(Gedenkablage.Eintrag e) {
+        return e != null && gezeichnet.contains(e.id());
     }
 
     /** Beim Abschalten: alle Tafeln weg. */
@@ -117,7 +194,7 @@ final class Gedenktafel implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimLaden(EntitiesLoadEvent ereignis) {
-        if (!hatTafel() || !welt.equals(ereignis.getWorld())) {
+        if (!hatOrte() || !welt.equals(ereignis.getWorld())) {
             return;
         }
         for (Entity wesen : ereignis.getEntities()) {

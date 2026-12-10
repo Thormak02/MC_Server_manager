@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block inhalt %}
+<section class="blatt">
+  <h1>Auftragsbrett</h1>
+  <p class="leise">Die offenen Aufträge vom Auftragsbrett im Spiel: Waren, die jemand
+    sucht, und Dienste, die jemand braucht. Liefern und annehmen geht nur im Spiel, beim
+    Kontorschreiber am Brett.</p>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif not auftraege %}
+  <p class="leise">Gerade hängt kein offener Auftrag am Brett.</p>
+  {% else %}
+  {% if gekuerzt %}
+  <p class="hinweis">Gezeigt sind die ersten {{ auftraege|length }} Aufträge.</p>
+  {% endif %}
+  <div class="tabelle"><table>
+    <thead><tr><th>Nr.</th><th>Auftrag</th><th>Stand</th><th class="zahlspalte">Belohnung</th><th>Frist</th></tr></thead>
+    <tbody>
+    {% for a in auftraege %}
+      <tr>
+        <td>{{ a.nummer }}</td>
+        {% if a.dienst %}
+        <td>Dienst: {{ a.text }}</td>
+        <td>–</td>
+        {% else %}
+        <td>{{ a.menge|zahl }} × {{ a.ware }}{% if a.besonders %} <span class="leise">(besondere Ausführung)</span>{% endif %}{% if a.text %}<br><span class="leise">{{ a.text }}</span>{% endif %}</td>
+        <td>{{ a.geliefert|zahl }} von {{ a.menge|zahl }} geliefert</td>
+        {% endif %}
+        <td class="zahlspalte">{{ a.belohnung|zahl }} Mark</td>
+        <td>{{ a.frist|zeit }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+</section>
+{% endblock %}

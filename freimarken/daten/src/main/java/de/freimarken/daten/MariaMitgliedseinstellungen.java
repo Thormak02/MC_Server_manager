@@ -76,4 +76,21 @@ public final class MariaMitgliedseinstellungen implements Mitgliedseinstellungsa
                     + einstellung.spieler(), fehler);
         }
     }
+
+    @Override
+    public java.util.List<UUID> mitTafel() {
+        java.util.List<UUID> spieler = new java.util.ArrayList<>();
+        try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(
+                "SELECT spieler FROM mitglied_einstellung WHERE tafel = TRUE"
+                        + " ORDER BY spieler")) {
+            try (ResultSet ergebnis = anfrage.executeQuery()) {
+                while (ergebnis.next()) {
+                    spieler.add(UUID.fromString(ergebnis.getString("spieler")));
+                }
+            }
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Stiftertafel nicht lesbar", fehler);
+        }
+        return java.util.List.copyOf(spieler);
+    }
 }

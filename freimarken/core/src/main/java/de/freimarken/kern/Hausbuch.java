@@ -483,12 +483,13 @@ public final class Hausbuch {
                 });
                 if (ok) {
                     gezahlt += schuld;
-                    frischeStill(v.haus());
+                    // Entsperrt: das Hauswappen kommt wieder [B17].
+                    zieheNach(v.haus());
                 } else {
                     rest += schuld;
                 }
             } catch (Zug.Ungewiss u) {
-                frischeStill(v.haus());
+                zieheNach(v.haus());
                 ungewiss = true;
             }
         }
@@ -551,13 +552,16 @@ public final class Hausbuch {
     /**
      * DIE Zeichenregel des Namensschilds - fuer das Eingabefenster UND fuer
      * {@link #beschrifte}: nicht leer, aussen ohne Leerzeichen, hoechstens {@code hoechstens}
-     * Zeichen, nur die Schildzeichen und mindestens ein Buchstabe oder eine Ziffer.
-     * Keine Mindestlaenge - ein Zeichen ist ein Schild.
+     * Zeichen, nur die Schildzeichen und mindestens ein Buchstabe oder eine Ziffer, der
+     * etwas zeigt [B28] - kein Fueller; was sichtbar ist, sagt die EINE Regel
+     * {@link Klartext#sichtbaresZeichen} [Pruefer 28]. Fueller bleiben neben echtem Text
+     * erlaubt. Keine Mindestlaenge - ein Zeichen ist ein Schild.
      */
     public static boolean schildtextBrauchbar(String text, int hoechstens) {
         return text != null && !text.isEmpty() && text.equals(text.strip())
                 && text.length() <= hoechstens && SCHILDZEICHEN.matcher(text).matches()
-                && text.codePoints().anyMatch(Character::isLetterOrDigit);
+                && text.codePoints().anyMatch(
+                        z -> Character.isLetterOrDigit(z) && Klartext.sichtbaresZeichen(z));
     }
 
     /**
@@ -617,6 +621,8 @@ public final class Hausbuch {
         boolean ok;
         try {
             ok = ablage.fuegeGastHinzu(v, gast);
+        } catch (RuntimeException fehler) {
+            return gastUngewiss("eingetragen", haus, gast, v, fehler);
         } finally {
             frischeStill(haus);
         }
@@ -634,11 +640,27 @@ public final class Hausbuch {
         try {
             // Auch wenn die Antwort wirft: vielleicht ist der Gast schon heraus [B12].
             ok = ablage.entferneGast(haus, gast);
+        } catch (RuntimeException fehler) {
+            return gastUngewiss("ausgetragen", haus, gast, v, fehler);
         } finally {
             frischeStill(haus);
         }
         return ok ? new Ergebnis(Bescheid.GUT, 0L, 0L, 0L, v)
                 : new Ergebnis(Bescheid.KEIN_GAST, 0L, 0L, 0L, v);
+    }
+
+    /**
+     * Die Gaeste-Ablage hat beim SCHREIBEN geworfen [B25]: vielleicht ist es angekommen -
+     * UNGEWISS mit dem Vertrag und EINE Klage mit dem Fehlertyp (ein Programmfehler sieht
+     * sonst wie ein Netzausfall aus). Den Stand liest der naechste Blick frisch: Der Speicher
+     * ist im finally geleert. Wirft schon das Lesen davor, geht der Wurf weiter wie bisher.
+     */
+    private Ergebnis gastUngewiss(String was, String haus, UUID gast, Hausvertrag v,
+                                  RuntimeException fehler) {
+        warnung.accept("Hausmiete: Gast " + gast + " in Haus " + haus + " " + was
+                + " - ungewiss (" + fehler.getClass().getSimpleName() + ": "
+                + fehler.getMessage() + ")");
+        return new Ergebnis(Bescheid.UNGEWISS, 0L, 0L, 0L, v);
     }
 
     // --- Team-Raeumung -------------------------------------------------------------------
@@ -714,8 +736,10 @@ public final class Hausbuch {
                 frischeStill(v.haus());
                 posten.add(p);
                 merkeHinweis(v, hinweisArt(p));
-                // Vertrag geloescht (Ende oder Raeumung): das Weltschild zeigt wieder frei.
-                if (p.ausgang() == Ausgang.BEENDET || p.ausgang() == Ausgang.GERAEUMT) {
+                // Vertrag geloescht (Ende oder Raeumung): das Weltschild zeigt wieder frei;
+                // gesperrt: das Hauswappen kommt ab [B17].
+                if (p.ausgang() == Ausgang.BEENDET || p.ausgang() == Ausgang.GERAEUMT
+                        || p.ausgang() == Ausgang.GESPERRT) {
                     zieheNach(v.haus());
                 }
             } catch (Zug.Ungewiss u) {

@@ -14,6 +14,7 @@ import de.freimarken.kern.Bannerform;
 import de.freimarken.kern.Kartentext;
 import de.freimarken.kern.Kosmetikposten;
 import de.freimarken.kern.Stadtmarke;
+import de.freimarken.kern.Wappen;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
@@ -168,6 +169,8 @@ final class Stadtkarte implements Kartenziel {
                 karte.getMarkerSets().put(EBENE, ebene(stand,
                         banner -> bildadresse(karte.getAssetStorage(), banner,
                                 stand.werte().bannerGroesse()),
+                        wappen -> bildadresse(karte.getAssetStorage(), wappen,
+                                stand.werte().bannerGroesse()),
                         (stadt, wurf) -> fehler.putIfAbsent(
                                 "das Banner von " + stadt.marke().name(), wurf)));
             }
@@ -229,6 +232,22 @@ final class Stadtkarte implements Kartenziel {
     static MarkerSet ebene(Kartenziel.Stand stand,
                            Function<Kosmetikposten.Stadtbanner, String> bildadresse,
                            BiConsumer<Kartenziel.Stadt, Throwable> bannerFehler) {
+        return ebene(stand, bildadresse, wappen -> {
+            throw new IllegalStateException("Stadtwappen ohne Bildadresse");
+        }, bannerFehler);
+    }
+
+    /**
+     * Die Ebene mit Stadtwappen [09.12.2026, E16]: Traegt eine Stadt ein Stadtwappen, steht
+     * es VOR dem gekauften Stadtbanner - an derselben Stelle und unter derselben Kennung, also
+     * nie zwei Symbole. Ohne Wappen das Banner, ohne beides nur die Flaeche.
+     *
+     * @param wappenadresse woher das Bild eines Stadtwappens kommt - schreibt es, wenn noetig
+     */
+    static MarkerSet ebene(Kartenziel.Stand stand,
+                           Function<Kosmetikposten.Stadtbanner, String> bildadresse,
+                           Function<Wappen, String> wappenadresse,
+                           BiConsumer<Kartenziel.Stadt, Throwable> bannerFehler) {
         MarkerSet ebene = new MarkerSet(stand.ebene(), true, false);
         float flaeche = stand.werte().deckkraftProzent() / 100f;
         float linie = stand.werte().linieProzent() / 100f;
@@ -248,10 +267,13 @@ final class Stadtkarte implements Kartenziel {
                     .fillColor(new Color(marke.farbwert(), flaeche))
                     .lineColor(new Color(marke.farbwert(), linie))
                     .build());
-            if (marke.banner().isPresent()) {
+            if (stadt.wappen().isPresent() || marke.banner().isPresent()) {
                 String adresse;
                 try {
-                    adresse = bildadresse.apply(marke.banner().get());
+                    // DER VORRANG [E16], DIE EINE STELLE: Stadtwappen vor Stadtbanner.
+                    adresse = stadt.wappen().isPresent()
+                            ? wappenadresse.apply(stadt.wappen().get())
+                            : bildadresse.apply(marke.banner().get());
                 } catch (RuntimeException | LinkageError fehler) {
                     bannerFehler.accept(stadt, fehler);
                     continue;
@@ -292,6 +314,27 @@ final class Stadtkarte implements Kartenziel {
             if (!ablage.assetExists(name)) {
                 try (OutputStream datei = ablage.writeAsset(name)) {
                     datei.write(Bannerbild.png(banner, groesse));
+                }
+            }
+        } catch (IOException fehler) {
+            throw new UncheckedIOException(fehler);
+        }
+        return ablage.getAssetUrl(name);
+    }
+
+    /** Die Vorsilbe der Wappenbilder auf der Karte - neben {@link Bannerbild#VORSILBE}. */
+    static final String WAPPEN_VORSILBE = "freimarken-wappen-";
+
+    /**
+     * Die Adresse des Bildes eines Stadtwappens [E16] - geschrieben, wenn es noch fehlt. Der
+     * Name traegt den Fingerabdruck UND die Groesse: dasselbe Wappen, dieselbe Datei.
+     */
+    static String bildadresse(AssetStorage ablage, Wappen wappen, int groesse) {
+        String name = WAPPEN_VORSILBE + wappen.fingerabdruck() + "-" + groesse + ".png";
+        try {
+            if (!ablage.assetExists(name)) {
+                try (OutputStream datei = ablage.writeAsset(name)) {
+                    datei.write(wappen.png(groesse));
                 }
             }
         } catch (IOException fehler) {

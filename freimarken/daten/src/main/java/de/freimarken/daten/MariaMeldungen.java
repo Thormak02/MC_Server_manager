@@ -83,6 +83,12 @@ public final class MariaMeldungen implements Meldeablage {
             "SELECT " + SPALTEN + " FROM meldungen WHERE stand IN ('OFFEN', 'IN_ARBEIT')"
                     + " ORDER BY gemeldet_am, nummer LIMIT ?";
 
+    // Nur die Nummernspalte, die neuesten zuerst, mit LIMIT [F17]: fuer die
+    // Vervollstaendigung, die bei jedem Tastendruck fragt. Ueber den Primaerschluessel.
+    private static final String OFFENE_NUMMERN =
+            "SELECT nummer FROM meldungen WHERE stand IN ('OFFEN', 'IN_ARBEIT')"
+                    + " ORDER BY nummer DESC LIMIT ?";
+
     private static final String OFFENE_VON =
             "SELECT COUNT(*) FROM meldungen WHERE melder = ?"
                     + " AND stand IN ('OFFEN', 'IN_ARBEIT')";
@@ -225,6 +231,28 @@ public final class MariaMeldungen implements Meldeablage {
         } catch (SQLException fehler) {
             throw new IllegalStateException("Die offenen Meldungen sind nicht lesbar",
                     fehler);
+        }
+    }
+
+    @Override
+    public List<Long> offeneNummern(int hoechstens) {
+        if (hoechstens < 1) {
+            throw new IllegalArgumentException("Eine Liste von " + hoechstens
+                    + " Zeilen ist keine Liste");
+        }
+        try (PreparedStatement anfrage =
+                     datenbank.verbindung().prepareStatement(OFFENE_NUMMERN)) {
+            anfrage.setInt(1, hoechstens);
+            List<Long> nummern = new ArrayList<>();
+            try (ResultSet ergebnis = anfrage.executeQuery()) {
+                while (ergebnis.next()) {
+                    nummern.add(ergebnis.getLong(1));
+                }
+            }
+            return List.copyOf(nummern);
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Die offenen Meldungsnummern sind nicht"
+                    + " lesbar", fehler);
         }
     }
 

@@ -339,6 +339,8 @@ mark:
       gedenken: "Gedenktafel gestiftet"
       gedenken-erstattet: "Gedenktafel zurueck"
       # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      stadtkasse-fest: "Stadtfest gebucht"
+      stadtkasse-fest-zurueck: "Stadtfest abgesagt"
       # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
       # DER HANDEL AN KISTENSHOPS: drei Zeilen fuer EINEN Handel, weil drei verschiedene
       #   Fluesse laufen - aber zwischen ZWEI Konten und einer Senke. Was gezahlt wurde,
@@ -697,8 +699,8 @@ befehl:
     pferd: "Dein Pferd rufen und heimschicken"
     # 09.12.2026, C12: der eigene Mitgliedsstand, Abzeichen und Tafel. Fuer JEDEN (freimarken.mitglied).
     mitglied: "Deine Mitgliedschaft - Stand, Abzeichen an/aus, Stiftertafel an/aus"
-    # 09.12.2026, A13: Streit um Dienstauftraege entscheiden. Nur das Team (freimarken.auftrag.schlichten).
-    auftrag: "Streit um Dienstauftraege - Streitfaelle ansehen und entscheiden"
+    # 09.12.2026, A13/A21: Streit um Dienstauftraege entscheiden, offene Auftraege entfernen. Nur das Team (freimarken.auftrag.schlichten).
+    auftrag: "Auftragsbrett fuers Team - Streitfaelle entscheiden, anstoessige Auftraege entfernen"
 
 parzelle:
   # Das Wort fuer den Preis 0 - es wird in info.frei, info.frei-am-limit und
@@ -2551,6 +2553,10 @@ freistadt:
     zu-lang: "<warnung>Die Regeln duerfen hoechstens {groesstens} Zeichen haben - dein Text hat <betont>{hat}</betont></warnung>"
     # {stadt} {besitzer} - eine fremde Stadt. Lesen darf jeder, setzen nur der Besitzer.
     nicht-deine: "<warnung>Die Regeln von {stadt} setzt <betont>{besitzer}</betont></warnung>"
+    # Der Text zeigt nichts (nur geschuetzte Leerzeichen oder Fueller) oder traegt ein
+    #   Zeichen, das man nicht sieht (etwa eines, das die Zeile umdreht), oder ein
+    #   Abschnittszeichen, das Farben faelschte.
+    unbrauchbar: "<warnung>Das passt nicht: Regeln brauchen sichtbaren Text - ohne Zeichen, die man nicht sieht, und ohne Abschnittszeichen.</warnung>"
 
   # DAS ENDE EINER STADT [Plan 16, Teil E6]. Zwei Wege: Der Besitzer gibt sie auf
   #   (/freistadt aufgeben), oder das Team raeumt sie (/freistadt raeumen <name>). In
@@ -2564,6 +2570,13 @@ freistadt:
   aufgabe:
     frage: "<kopf>{stadt} aufgeben?</kopf>\n<fliesstext>Zurueck: {erstattung} vom Gruendungspreis und {kasse} aus der Stadtkasse, zusammen <betont>{zusammen}</betont>.</fliesstext>\n<fliesstext>Dann: {danach}</fliesstext>"
     raeumung-frage: "<kopf>{stadt} raeumen?</kopf>\n<fliesstext>Ihr Besitzer bekommt {erstattung} vom Gruendungspreis und {kasse} aus der Stadtkasse, zusammen <betont>{zusammen}</betont>.</fliesstext>\n<fliesstext>Dann: {danach}</fliesstext>"
+    # Zusatz beider Rueckfragen, je geplantem Fest eine Zeile: {paket} und {beginn} (Uhrzeit
+    #   in zeit.zone, wie auf der Ja-Seite der Buchung); {erstattung} - so viel bucht die
+    #   Absage vorher in die Stadtkasse; die Kasse oben zaehlt es schon mit.
+    fest: "<hinweis>Das geplante Stadtfest ({paket}, Beginn {beginn}) wird abgesagt - {erstattung} davon gehen zurueck in die Stadtkasse und sind oben mitgezaehlt.</hinweis>"
+    # Dasselbe, wenn nichts zurueckgeht (stadtfest.absage-erstattung-prozent 0 oder ein
+    #   Paket ohne Preis): {paket}, {beginn} - das Fest faellt trotzdem weg.
+    fest-ohne-erstattung: "<hinweis>Das geplante Stadtfest ({paket}, Beginn {beginn}) faellt weg - ohne Erstattung.</hinweis>"
     # {name} - den getippten Namen gibt es nicht. Ein eigener Satz und nicht
     #   grundstueck.keine-stadt: Jener gilt fuer einen STANDORT, das Team tippt
     #   einen Namen.
@@ -4514,9 +4527,9 @@ schmied:
   keine-konsole: "<warnung>Zum Schmied kann nur ein Spieler.</warnung>"
   gestoert: "<warnung>Die Kasse antwortet gerade nicht - es ist nichts gebucht.</warnung>"
   # Die Verbindung riss beim Abbuchen - es kann gebucht sein. Nachsehen, nicht wiederholen.
-  ungewiss: "<warnung>Ob bezahlt wurde, liess sich gerade nicht feststellen</warnung><fliesstext> - der Gegenstand ist unveraendert. Sieh mit /mark verlauf nach und melde dich beim Team, bevor du noch einmal bezahlst.</fliesstext>"
+  ungewiss: "<warnung>Ob bezahlt wurde, liess sich gerade nicht feststellen</warnung><fliesstext> - der Gegenstand ist unveraendert. Sieh mit /mark verlauf (Mark) bzw. /mark muenzhaus verlauf (Goldmark) nach und melde dich beim Team, bevor du noch einmal bezahlst.</fliesstext>"
   # {sekunden} - nach einer ungewissen Zahlung nimmt der Schmied eine Weile nichts an.
-  warte: "<warnung>Der Schmied prueft noch deine letzte Zahlung.</warnung><gedaempft> Versuch es in {sekunden} Sek. wieder - und sieh vorher mit /mark verlauf nach.</gedaempft>"
+  warte: "<warnung>Der Schmied prueft noch deine letzte Zahlung.</warnung><gedaempft> Versuch es in {sekunden} Sek. wieder - und sieh vorher mit /mark verlauf (Mark) bzw. /mark muenzhaus verlauf (Goldmark) nach.</gedaempft>"
   # Die Gravur-Knoepfe - [Gravieren] schreibt den Befehl nur vor, er bestaetigt nichts.
   knopf-gravieren: "<hinweis>[Gravieren]</hinweis>"
   # {preis} - bestaetigt das Entfernen der Gravur zum genannten Preis.
@@ -4986,8 +4999,14 @@ muenzhaus:
     laufspur-irrlicht: "Irrlicht"
     titel-erntedank: "Erntedank"
     # Die Pferdekosmetik [09.12.2026, C14].
-    pferdedecke-weinrot: "Weinrote Decke"
+    pferdedecke-weinrot: "Weinrote Lederdecke"
     pferdename-gold: "Goldener Pferdename"
+    # Die Haustiere [09.12.2026, C15].
+    haustier-ferkel: "Ferkel"
+    haustier-kueken: "Kueken"
+    haustier-lamm: "Lamm"
+    haustier-fuchswelpe: "Fuchswelpe"
+    haustier-hase: "Hase"
     # Die Spuren fuer Pfeil, Flug und Ritt [08.12.2026].
     pfeilspur-funken: "Funkenpfeil"
     flugspur-wolke: "Wolkenflug"
@@ -5026,8 +5045,9 @@ kosmetik:
     pfeilspur: "Pfeilspur"
     flugspur: "Flugspur"
     reitspur: "Reitspur"
-    pferdedecke: "Pferdedecke"
+    pferdedecke: "Pferdedecke (nur auf Leder)"
     pferdename: "Namensfarbe des Pferdes"
+    haustier: "Haustier"
   # Die eine Zeile unter der Tafel von /mark muenzhaus - nur, wenn es Kosmetik gibt.
   hinweis: "<gedaempft>Titel, Farben und mehr: /mark muenzhaus kosmetik</gedaempft>"
   # DIE TAFEL. Die erste Zeile; {stand} dein Goldmarkstand.
@@ -5127,6 +5147,8 @@ kosmetik:
   # [C11, C12] Ein Posten mit nur-mitglied, ohne Mitgliedsstufe angelegt ODER gekauft. Der Besitz bleibt; gekauft wird nichts.
   nur-mitglied: "<hinweis>{name} ist nur fuer Mitglieder - ohne Stufe wird er weder gekauft noch getragen. Gekauftes bleibt dir.</hinweis>"
   nicht-angelegt: "<hinweis>{name} ist gerade nicht angelegt.</hinweis>"
+  # [C16] Nach Anlegen oder Kauf einer Pferdedecke, wenn das eigene Pferd keine Lederruestung traegt. Nur ein Hinweis.
+  decke-ruht: "<hinweis>Die Decke ruht, bis dein Pferd Lederruestung traegt.</hinweis>"
   # {posten} - der getippte Name ist keine Kosmetik: ein Tippfehler oder ein Posten des
   # Katalogs. Darum nicht mark.muenzhaus.unbekannt - "gibt es im Katalog nicht" waere fuer
   # einen Katalogposten falsch.
@@ -6063,6 +6085,18 @@ wappen:
     banner:
       name: "<bestaetigung>Banner holen ({preis})</bestaetigung>"
       erklaerung: "<fliesstext>Ein Banner mit deinem eingetragenen Wappen - es braucht einen freien Platz.</fliesstext>"
+    # Das Schildwappen beim Ruestungsschmied [A18]: Knopf (mit {preis}), gesperrt mit Grund, und
+    #   die Vorschau auf der Ja-Seite ({grund} = Grundfarbe als Wort).
+    schild:
+      name: "<bestaetigung>Wappen auftragen ({preis})</bestaetigung>"
+      erklaerung: "<fliesstext>Der Ruestungsschmied legt dein eingetragenes Wappen auf den Schild in deiner Haupthand.</fliesstext>"
+      nicht: "<gedaempft>Wappen auftragen geht nicht</gedaempft>"
+      aus: "<gedaempft>Die Wappenrolle nimmt gerade nichts an.</gedaempft>"
+      ohne-schild: "<gedaempft>Nimm einen schlichten Schild in die Haupthand.</gedaempft>"
+      leihgabe: "<gedaempft>Eine Leihgabe bekommt kein Wappen.</gedaempft>"
+      verziert: "<gedaempft>Dieser Schild traegt schon ein Bild oder eine Gravur.</gedaempft>"
+      ohne-wappen: "<gedaempft>Trag zuerst ein Wappen beim Wappenmeister ein.</gedaempft>"
+      vorschau: "<kopf>Schild mit deinem Wappen, Grund {grund}</kopf>"
   # Die Woerter der sechzehn Farben (Schluessel = Farbe des Spiels) und der Formen - reiner
   # Text ohne Farbtag, sie werden in die Menuezeilen eingesetzt.
   farbe:
@@ -6109,6 +6143,7 @@ wappen:
     lore: "<gedaempft>Wappen von {name}</gedaempft>"
   eingetragen: "<bestaetigung>Dein Wappen steht in der Wappenrolle - bezahlt {preis}.</bestaetigung>"
   banner-bezahlt: "<bestaetigung>Dein Banner ist bezahlt ({preis}).</bestaetigung>"
+  schild-bezahlt: "<bestaetigung>Der Ruestungsschmied hat dein Wappen auf den Schild gelegt - bezahlt {preis}.</bestaetigung>"
   absage:
     aus: "<warnung>Die Wappenrolle nimmt gerade nichts an.</warnung>"
     kein-entwurf: "<warnung>Du hast noch keinen Entwurf - waehle zuerst eine Grundfarbe.</warnung>"
@@ -6123,10 +6158,15 @@ wappen:
     kein-wappen: "<warnung>Du hast noch kein eingetragenes Wappen.</warnung>"
     zahlung-ungewiss: "<warnung>Ob das angekommen ist, liess sich nicht feststellen - vielleicht gebucht. Das Team prueft; wiederhole es nicht.</warnung>"
     gestoert: "<warnung>Die Wappenrolle ist gerade gestoert - nichts gebucht. Versuch es spaeter noch einmal.</warnung>"
+    schild-getauscht: "<warnung>Das ist nicht mehr der Schild von eben - nichts gebucht. Frag noch einmal an.</warnung>"
     fern: "<warnung>Tritt naeher an den Wappenmeister heran.</warnung>"
+  # {sekunden} - wie lange der Wappenmeister nach einer ungewissen Banner-Zahlung noch
+  #   keinen Banner-Kauf annimmt (aufgerundet, mindestens 1). Der Goldmark-Verlauf steht
+  #   unter /mark muenzhaus verlauf.
+  warte: "<warnung>Der Wappenmeister prueft noch deine letzte Zahlung.</warnung><gedaempft> Versuch es in {sekunden} Sek. wieder - und sieh vorher mit /mark muenzhaus verlauf nach.</gedaempft>"
   # Handbalken an Werkbank und Crafter [A11]: ein Wappenbanner laesst sich nicht kopieren
-  #   und nicht auf einen Schild legen.
-  kopie-gesperrt: "<hinweis>Ein Wappenbanner laesst sich hier nicht kopieren und nicht auf einen Schild legen</hinweis>"
+  #   und nicht auf einen Schild legen - das Wappen auf den Schild legt der Ruestungsschmied.
+  kopie-gesperrt: "<hinweis>Ein Wappenbanner laesst sich hier nicht kopieren und nicht auf einen Schild legen - dein Wappen auf den Schild legt der Ruestungsschmied</hinweis>"
 
 # DAS AUFTRAGSBRETT [09.12.2026, E8, A9]: das Menue am Kontorschreiber, die Eingabefenster
 # beim Einstellen und die Antworten. Alle Betraege in Mark ({preis}, {belohnung}, {betrag}).
@@ -6150,6 +6190,59 @@ auftrag:
     einstellen:
       name: "<bestaetigung>Auftrag einstellen</bestaetigung>"
       erklaerung: "<fliesstext>Ware in der Hand oder per Name - Menge und Belohnung fragt das Fenster.</fliesstext>"
+    # Der Knopf in der Liste fuehrt zur Wahl Ware oder Dienst [A24]; der Ware-Knopf erklaert mit einstellen.erklaerung.
+    neu:
+      erklaerung: "<fliesstext>Ware oder Dienst - du waehlst als Naechstes.</fliesstext>"
+    wahl-ware:
+      name: "<bestaetigung>Ware bestellen</bestaetigung>"
+    wahl-dienst:
+      name: "<bestaetigung>Dienst einstellen</bestaetigung>"
+      erklaerung: "<fliesstext>Jemand soll etwas fuer dich tun - Belohnung und Text fragt das Fenster.</fliesstext>"
+    # Ein Dienst am Brett [A24]: {text} - was der Geber getan haben will; {belohnung} - gibt es nach der Abnahme.
+    dienst:
+      name: "<kopf>Dienst: {text}</kopf>"
+      erklaerung: "<fliesstext>Belohnung {belohnung} nach der Abnahme, noch {tage} Tage annehmbar</fliesstext>"
+      # Die Laufzeit ist um, das Brett schliesst ihn gleich [A26] - statt "noch 0 Tage".
+      erklaerung-um: "<fliesstext>Belohnung {belohnung} - die Laufzeit ist um, annehmen geht nicht mehr.</fliesstext>"
+    eigener-dienst:
+      name: "<bestaetigung>Dein Dienst: {text}</bestaetigung>"
+      # {rest} - was in der Treuhand liegt.
+      erklaerung: "<fliesstext>{rest} hinterlegt, noch {tage} Tage - Klick: zurueckziehen</fliesstext>"
+      # Die Laufzeit ist um, das Brett schliesst ihn gleich [A27] - statt "noch 0 Tage".
+      erklaerung-um: "<fliesstext>{rest} hinterlegt - die Laufzeit ist um, das Brett gibt es dir gleich zurueck. Klick: zurueckziehen</fliesstext>"
+    annehmen:
+      name: "<bestaetigung>Annehmen</bestaetigung>"
+      erklaerung: "<fliesstext>Du uebernimmst den Dienst - {belohnung} bekommst du, wenn der Geber ihn abnimmt.</fliesstext>"
+      # Mit auftraege.fertig-frist-tage [A26]: {tage} - so lange hast du bis zur Fertigmeldung.
+      erklaerung-frist: "<fliesstext>Du uebernimmst den Dienst - melde ihn binnen {tage} Tagen fertig, sonst geht er an den Geber zurueck. {belohnung} bekommst du, wenn der Geber ihn abnimmt.</fliesstext>"
+    # Meine Auftraege [A25]: die laufenden Dienste (angenommen, fertig gemeldet, im Streit) als Geber oder Nehmer.
+    meine:
+      name: "<bestaetigung>Meine Auftraege</bestaetigung>"
+      erklaerung: "<fliesstext>Deine laufenden Dienste - fertig melden und abnehmen.</fliesstext>"
+    meine-leer:
+      name: "<kopf>Keine laufenden Dienste</kopf>"
+      erklaerung: "<gedaempft>Angenommene und eingestellte Dienste stehen hier, bis sie abgenommen sind.</gedaempft>"
+    # Je Rolle und Zustand: {belohnung} - die ganze Belohnung; {tage} - bis zum Ende der Laufzeit bzw. der Abnahmefrist.
+    mein:
+      angenommen: "<fliesstext>Du hast ihn angenommen - Klick: fertig melden. {belohnung} nach der Abnahme, noch {tage} Tage.</fliesstext>"
+      angenommen-geber: "<fliesstext>Angenommen - der Nehmer arbeitet daran, noch {tage} Tage.</fliesstext>"
+      # Die Frist ist um, das Brett schliesst ihn gleich [A26] - statt "noch 0 Tage".
+      angenommen-um: "<warnung>Die Frist ist um - ohne Fertigmeldung geht er gleich an den Geber zurueck ({belohnung}).</warnung>"
+      angenommen-geber-um: "<fliesstext>Die Frist ist um - ohne Fertigmeldung kommt die Belohnung gleich zu dir zurueck.</fliesstext>"
+      fertig: "<bestaetigung>Fertig gemeldet - Klick: abnehmen ({belohnung} an den Nehmer). Noch {tage} Tage, danach gilt er als abgenommen.</bestaetigung>"
+      fertig-heute: "<bestaetigung>Fertig gemeldet - die Abnahmefrist ist um, er gilt gleich als abgenommen ({belohnung} an den Nehmer).</bestaetigung>"
+      fertig-nehmer: "<fliesstext>Fertig gemeldet - der Geber nimmt ab; spaetestens nach der Abnahmefrist bekommst du {belohnung}.</fliesstext>"
+      streit: "<warnung>Im Streit - die Belohnung bleibt hinterlegt, das Team entscheidet.</warnung>"
+    fertig:
+      name: "<bestaetigung>Fertig melden</bestaetigung>"
+      erklaerung: "<fliesstext>Der Geber nimmt ab - dann bekommst du {belohnung}.</fliesstext>"
+    abnehmen:
+      name: "<bestaetigung>Abnehmen</bestaetigung>"
+      erklaerung: "<fliesstext>{belohnung} gehen aus der Treuhand an den Nehmer - endgueltig.</fliesstext>"
+    # Ablehnen [A25]: der Grund kommt per Fenster; die Belohnung bleibt hinterlegt, das Team entscheidet.
+    ablehnen:
+      name: "<warnung>Ablehnen</warnung>"
+      erklaerung: "<fliesstext>Nicht ordentlich erledigt? Mit Grund ablehnen - das Team entscheidet den Streit.</fliesstext>"
     # Statt des Einstellen-Knopfs, wenn auftraege.an false ist; die Erklaerung ist absage.aus.
     geschlossen:
       name: "<warnung>Brett geschlossen</warnung>"
@@ -6166,6 +6259,8 @@ auftrag:
       # {gebuehr} - geht an den Bund und kommt nie zurueck; {tage} - so lange ist er offen.
       erklaerung: "<fliesstext>Belohnung {belohnung} in die Treuhand, Gebuehr {gebuehr} an den Bund, {tage} Tage offen.</fliesstext>"
     ja:
+      # Ohne Preis [A26, Pruefer 24]: annehmen, fertig melden, abnehmen - dort wird nichts bezahlt.
+      name: "<bestaetigung>Ja</bestaetigung>"
       erklaerung: "<gedaempft>Klick: verbindlich</gedaempft>"
     zurueckziehen:
       name: "<kopf>Zurueckziehen: {menge}x {ware}</kopf>"
@@ -6176,18 +6271,75 @@ auftrag:
     menge: "<fliesstext>Wie viele {ware}?</fliesstext>"
     belohnung: "<fliesstext>Belohnung in Mark fuer alles (mindestens {mindestens})</fliesstext>"
     text: "<fliesstext>Ein Text zum Auftrag (hoechstens {laenge} Zeichen)</fliesstext>"
+    # Ein Dienst [A24]: der Text ist Pflicht.
+    dienst-text: "<fliesstext>Was soll getan werden? (hoechstens {laenge} Zeichen)</fliesstext>"
+    # Ablehnen [A25]: der Grund ist Pflicht.
+    ablehnen-titel: "<kopf>Dienst ablehnen</kopf>"
+    grund: "<fliesstext>Warum nimmst du ihn nicht ab? Das Team liest es (hoechstens {laenge} Zeichen)</fliesstext>"
   # {nr} - die Nummer des Auftrags; {preis} - Belohnung und Gebuehr zusammen.
   eingestellt: "<bestaetigung>Auftrag {nr} haengt am Brett - bezahlt {preis}.</bestaetigung>"
   geliefert: "<bestaetigung>{menge} Stueck geliefert - du bekommst {belohnung}.</bestaetigung>"
+  # Einen Dienst angenommen [A24]: {nr}, {belohnung} - bleibt bis zur Abnahme in der Treuhand.
+  angenommen: "<bestaetigung>Du hast Dienst {nr} angenommen - {belohnung} bekommst du, wenn der Geber ihn abnimmt.</bestaetigung>"
+  annehmen-ungewiss: "<warnung>Ob du Dienst {nr} angenommen hast, liess sich nicht feststellen - vielleicht angenommen.</warnung><fliesstext> Steht er noch am Brett, hast du ihn nicht.</fliesstext>"
+  # Der Dienstweg [A25]: {nr}; {betrag} - was aus der Treuhand an den Nehmer ging.
+  fertig-gemeldet: "<bestaetigung>Du hast Dienst {nr} fertig gemeldet - der Geber nimmt ihn ab; spaetestens nach der Abnahmefrist bekommst du die Belohnung.</bestaetigung>"
+  # Die Auftragstafel am Kontorschreiber [A27]: die neuesten offenen Auftraege, neueste zuerst.
+  tafel:
+    kopf: "<kopf>Das Auftragsbrett - die neuesten Auftraege</kopf>"
+    leer: "<gedaempft>Gerade ist nichts ausgeschrieben - einstellen am Kontorschreiber.</gedaempft>"
+    # {menge} Stueck {ware} gesucht; {belohnung} - die ganze Belohnung.
+    ware: "<fliesstext>{menge}x {ware} - {belohnung}</fliesstext>"
+    # {text} - der Dienst, gekuerzt; {belohnung} - nach der Abnahme.
+    dienst: "<fliesstext>Dienst: {text} - {belohnung}</fliesstext>"
+  abgenommen: "<bestaetigung>Du hast Dienst {nr} abgenommen - {betrag} gingen an den Nehmer.</bestaetigung>"
+  abgelehnt: "<bestaetigung>Du hast Dienst {nr} abgelehnt - die Belohnung bleibt hinterlegt, der Streit liegt beim Team.</bestaetigung>"
+  dienst-ungewiss: "<warnung>Ob das bei Dienst {nr} durchging, liess sich nicht feststellen - vielleicht gebucht.</warnung><fliesstext> Sieh unter Meine Auftraege nach; doppelt bucht ein zweiter Klick nicht.</fliesstext>"
   an-geber:
     geliefert: "<bestaetigung>Fuer deinen Auftrag {nr} kamen {menge} Stueck - sie liegen in deinem Abholfach.</bestaetigung>"
     abgelaufen: "<fliesstext>Dein Auftrag {nr} ist abgelaufen - {betrag} sind zurueck auf deinem Konto.</fliesstext>"
+    # Live, wenn der Geber da ist [A25]: {tage} - bis zum Ende der Abnahmefrist.
+    # Live, wenn der Geber da ist [A26]: jemand hat seinen Dienst {nr} angenommen.
+    angenommen: "<bestaetigung>Dein Dienst {nr} wurde angenommen - unter Meine Auftraege am Kontorschreiber siehst du den Stand.</bestaetigung>"
+    fertig: "<bestaetigung>Dein Dienst {nr} ist fertig gemeldet - nimm ihn unter Meine Auftraege am Kontorschreiber ab, noch {tage} Tage; danach gilt er als abgenommen.</bestaetigung>"
     # Beim Beitritt, wenn der Geber nicht da war [A10]: {nr}, {geliefert} von {menge}.
     beitritt-geliefert: "<bestaetigung>Waehrend du weg warst, kam Ware fuer deinen Auftrag {nr} - {geliefert} von {menge} geliefert, sie liegt in deinem Abholfach.</bestaetigung>"
     beitritt-abgelaufen: "<fliesstext>Waehrend du weg warst, lief dein Auftrag {nr} ab ({geliefert} von {menge} geliefert) - der Rest der Belohnung ist zurueck auf deinem Konto.</fliesstext>"
+    # Ein abgelaufener Dienst [A17]: nur {nr} - ein Dienst hat keine Mengen.
+    beitritt-dienst-abgelaufen: "<fliesstext>Waehrend du weg warst, lief dein Dienst {nr} ab - die Belohnung ist zurueck auf deinem Konto.</fliesstext>"
+    # Das Team hat den Auftrag vom Brett genommen [A21]: {grund} - der Grund des Teams.
+    beitritt-entfernt: "<warnung>Waehrend du weg warst, hat das Team deinen Auftrag {nr} vom Brett genommen: {grund}</warnung><fliesstext> - der offene Rest der Belohnung ist zurueck auf deinem Konto, die Gebuehr nicht.</fliesstext>"
+    # Dasselbe, wenn schon Ware kam [A23]: {stueck} - wie viel geliefert war (nie 0); sie ging beim Liefern ins Abholfach.
+    beitritt-entfernt-ware: "<warnung>Waehrend du weg warst, hat das Team deinen Auftrag {nr} vom Brett genommen: {grund}</warnung><fliesstext> - der offene Rest der Belohnung ist zurueck auf deinem Konto, die Gebuehr nicht. Schon geliefert: {stueck} Stueck - die Ware ging in dein Abholfach.</fliesstext>"
     # {anzahl} - ab vier wartenden Auftraegen eine Zeile statt vieler.
     beitritt-sammel: "<bestaetigung>Waehrend du weg warst, tat sich bei {anzahl} deiner Auftraege etwas - schau am Auftragsbrett und mit /laden abholfach nach.</bestaetigung>"
+    # Ein Dienst [A15]: {tage} - Tage bis zum Ende der Abnahmefrist (aufgerundet; ist die Frist schon um, ein eigener Satz).
+    beitritt-fertig: "<bestaetigung>Waehrend du weg warst, wurde dein Dienst {nr} fertig gemeldet - nimm ihn ab oder lehne ihn ab, noch {tage} Tage; danach gilt er als abgenommen.</bestaetigung>"
+    beitritt-fertig-heute: "<fliesstext>Waehrend du weg warst, wurde dein Dienst {nr} fertig gemeldet - die Abnahmefrist ist um, er gilt gleich als abgenommen.</fliesstext>"
+    # {betrag} - die Belohnung, die an den Nehmer ging.
+    beitritt-abgenommen: "<fliesstext>Dein Dienst {nr} ist abgenommen - {betrag} gingen aus der Treuhand an den Nehmer.</fliesstext>"
+    # {betrag} - was nach dem Entscheid des Teams an dich zurueckging.
+    beitritt-entschieden: "<bestaetigung>Der Streit um deinen Dienst {nr} ist entschieden - {betrag} sind zurueck auf deinem Konto.</bestaetigung>"
+    beitritt-entschieden-nichts: "<fliesstext>Der Streit um deinen Dienst {nr} ist entschieden - die ganze Belohnung geht an den Nehmer, zurueck kommt nichts.</fliesstext>"
+    beitritt-dienst: "<fliesstext>Bei deinem Dienst {nr} tat sich etwas - schau am Auftragsbrett nach.</fliesstext>"
+  # Beim Beitritt fuer den Nehmer eines Dienstes [A15]; {betrag} - was er bekommt.
+  an-nehmer:
+    abgenommen: "<bestaetigung>Dein Dienst {nr} ist abgenommen - {betrag} sind auf deinem Konto.</bestaetigung>"
+    streit: "<warnung>Der Geber hat deinen Dienst {nr} abgelehnt - die Belohnung bleibt hinterlegt, das Team entscheidet den Streit.</warnung>"
+    entschieden: "<bestaetigung>Der Streit um deinen Dienst {nr} ist entschieden - dein Anteil, {betrag}, ist auf deinem Konto.</bestaetigung>"
+    entschieden-nichts: "<fliesstext>Der Streit um deinen Dienst {nr} ist entschieden - die Belohnung geht ganz an den Geber zurueck.</fliesstext>"
+    abgelaufen: "<fliesstext>Dein angenommener Dienst {nr} ist abgelaufen, ohne dass du ihn fertig gemeldet hast - die Belohnung ging an den Geber zurueck.</fliesstext>"
+    sonst: "<fliesstext>Bei deinem angenommenen Dienst {nr} tat sich etwas - schau am Auftragsbrett nach.</fliesstext>"
+    # Das Team hat den angenommenen Dienst entfernt [A22]: {grund} des Teams; die Belohnung ging an den Geber zurueck.
+    entfernt: "<warnung>Das Team hat deinen angenommenen Dienst {nr} vom Brett genommen: {grund}</warnung><fliesstext> - die Belohnung ging an den Geber zurueck.</fliesstext>"
+    beitritt-entfernt: "<warnung>Waehrend du weg warst, hat das Team deinen angenommenen Dienst {nr} vom Brett genommen: {grund}</warnung><fliesstext> - die Belohnung ging an den Geber zurueck.</fliesstext>"
+    # {anzahl} - ab vier wartenden Diensten eine Zeile statt vieler.
+    sammel: "<bestaetigung>Waehrend du weg warst, tat sich bei {anzahl} deiner angenommenen Dienste etwas - schau am Auftragsbrett nach.</bestaetigung>"
   zurueckgezogen: "<bestaetigung>Zurueckgezogen - {betrag} sind zurueck auf deinem Konto.</bestaetigung>"
+  # An den anwesenden Geber, wenn das Team seinen Auftrag entfernt [A21]: {grund} des Teams, {betrag} - der offene Rest.
+  entfernt: "<warnung>Das Team hat deinen Auftrag {nr} vom Brett genommen: {grund}</warnung><fliesstext> - {betrag} sind zurueck auf deinem Konto, die Gebuehr nicht.</fliesstext>"
+  # Dasselbe, wenn schon Ware kam [A23]: {stueck} - wie viel geliefert war (nie 0).
+  entfernt-ware: "<warnung>Das Team hat deinen Auftrag {nr} vom Brett genommen: {grund}</warnung><fliesstext> - {betrag} sind zurueck auf deinem Konto, die Gebuehr nicht. Schon geliefert: {stueck} Stueck - die Ware ging in dein Abholfach.</fliesstext>"
   ware-im-fach: "<fliesstext>Nicht alles passte in den Rucksack - der Rest liegt in deinem Abholfach.</fliesstext>"
   ungewiss: "<warnung>Ob das angekommen ist, liess sich nicht feststellen - vielleicht gebucht. Das Team prueft; wiederhole es nicht.</warnung>"
   absage:
@@ -6195,6 +6347,8 @@ auftrag:
     ungueltig: "<warnung>Das passt nicht - Menge und Belohnung als ganze Zahl, ab 1. Nichts gebucht.</warnung>"
     zu-klein: "<warnung>Die Belohnung muss mindestens {mindestens} sein - nichts gebucht.</warnung>"
     hoechstzahl: "<warnung>Du hast schon {zahl} offene Auftraege - mehr nimmt das Brett nicht.</warnung>"
+    # Dieselbe Absage bei der Grenze 1 [Pruefer 28].
+    hoechstzahl-eins: "<warnung>Du hast schon einen offenen Auftrag - mehr nimmt das Brett nicht.</warnung>"
     zu-wenig-geld: "<warnung>Dafuer fehlt dir Geld - es kostet {preis}. Nichts gebucht.</warnung>"
     unbekannt: "<warnung>Diesen Auftrag gibt es nicht.</warnung>"
     nicht-offen: "<warnung>Dieser Auftrag hat sich gerade geaendert oder ist nicht mehr offen - nichts gebucht.</warnung>"
@@ -6207,6 +6361,16 @@ auftrag:
     kein-entwurf: "<warnung>Nichts gebucht - beginne das Einstellen noch einmal.</warnung>"
     neuer-preis: "<warnung>Der Preis hat sich gerade geaendert - jetzt {preis}. Nichts gebucht; bitte noch einmal bestaetigen.</warnung>"
     fern: "<warnung>Tritt naeher an den Kontorschreiber heran.</warnung>"
+    dienst-ohne-text: "<warnung>Ein Dienst braucht einen Text - sonst weiss niemand, was zu tun ist. Nichts gebucht.</warnung>"
+    # Annehmen oder fertig melden nach Ablauf der Laufzeit [A25].
+    dienst-abgelaufen: "<warnung>Dieser Dienst ist abgelaufen - nichts gebucht.</warnung>"
+    # Ablehnen nach dem Ende der Abnahmefrist [A26].
+    abnahmefrist-um: "<warnung>Die Abnahmefrist ist um - der Dienst gilt als abgenommen, ablehnen geht nicht mehr.</warnung>"
+    # Annehmen ueber auftraege.hoechstens-angenommen-je-spieler [A26]: {zahl} - die Grenze.
+    dienst-hoechstzahl: "<warnung>Du hast schon {zahl} angenommene Dienste - melde erst einen fertig.</warnung>"
+    # Dieselbe Absage bei der Grenze 1 [A28].
+    dienst-hoechstzahl-eins: "<warnung>Du hast schon einen angenommenen Dienst - melde ihn erst fertig.</warnung>"
+    ohne-grund: "<warnung>Ohne Grund geht es nicht - das Team muss wissen, was fehlt; ein paar Worte genuegen.</warnung>"
   # Das Team-Werkzeug /auftrag [A13]: Streit um Dienstauftraege (Recht freimarken.auftrag.schlichten).
   schlichten:
     kein-recht: "<warnung>Streit um Auftraege entscheidet das Team - dir fehlt das Recht dazu.</warnung>"
@@ -6217,8 +6381,33 @@ auftrag:
     # {nehmer}, {geber} - die Betraege, die jeder bekommt.
     entschieden: "<bestaetigung>Auftrag {nr} entschieden - der Nehmer bekommt {nehmer}, der Geber {geber}.</bestaetigung>"
     kein-streit: "<warnung>Dieser Auftrag steht nicht (mehr) im Streit - nichts gebucht.</warnung>"
+    selbst: "<warnung>Dieser Streit betrifft dich selbst - ihn entscheidet ein anderes Teammitglied. Nichts gebucht.</warnung>"
     ungueltig: "<warnung>Das passt nicht - Prozent von 0 bis 100, der Vermerk hoechstens 200 sichtbare Zeichen. Nichts gebucht.</warnung>"
     gestoert: "<warnung>Das Auftragsbrett ist gerade nicht erreichbar - nichts gebucht.</warnung>"
+    # /auftrag entfernen [A21, A22]: ein offener Auftrag oder angenommener Dienst; {betrag} - was an den Geber zurueckging.
+    nutzung-entfernen: "<fliesstext>/auftrag entfernen Nummer Grund - nimmt einen offenen Auftrag oder angenommenen Dienst vom Brett; der Geber bekommt den offenen Rest zurueck.</fliesstext>"
+    entfernt: "<bestaetigung>Auftrag {nr} ist vom Brett - {betrag} gingen an den Geber zurueck.</bestaetigung>"
+    entfernen-streit: "<warnung>Auftrag {nr} steht im Streit - entscheide ihn mit /auftrag entscheiden. Nichts gebucht.</warnung>"
+    entfernen-arbeitet: "<warnung>Auftrag {nr} ist fertig gemeldet - jetzt nimmt der Geber ab oder lehnt ab; das Team greift erst im Streit ein. Nichts gebucht.</warnung>"
+    entfernen-zu: "<warnung>Auftrag {nr} haengt nicht mehr am Brett - nichts gebucht.</warnung>"
+    entfernen-veraltet: "<warnung>Auftrag {nr} hat sich gerade geaendert - sieh nach und versuche es noch einmal. Nichts gebucht.</warnung>"
+    entfernen-ungueltig: "<warnung>Der Grund fehlt oder passt nicht - hoechstens 200 sichtbare Zeichen. Nichts gebucht.</warnung>"
+    # Angenommener Dienst in eigener Sache (Geber oder Nehmer im Team) [A22].
+    entfernen-selbst: "<warnung>Auftrag {nr} betrifft dich selbst - ihn entfernt ein anderes Teammitglied. Nichts gebucht.</warnung>"
+    # Der Zug meldete ungewiss [A23] - an das Team; ein zweiter Versuch bucht nicht doppelt.
+    entfernen-ungewiss: "<warnung>Ob Auftrag {nr} vom Brett ist, liess sich nicht feststellen - vielleicht gebucht.</warnung><fliesstext> Sieh im Protokoll nach, bevor du es wiederholst; doppelt bucht ein zweiter Versuch nicht.</fliesstext>"
+    # /auftrag entscheiden, der Zug meldete ungewiss [A25] - an das Team.
+    entscheiden-ungewiss: "<warnung>Ob Auftrag {nr} entschieden ist, liess sich nicht feststellen - vielleicht gebucht.</warnung><fliesstext> Sieh in /auftrag streitfaelle und im Protokoll nach; doppelt bucht ein zweiter Versuch nicht.</fliesstext>"
+
+# DIE STIFTERTAFEL [A23, A8] in der Spendenhalle: wer eine Stufe aus
+# mitgliedschaft.stiftertafel-stufen traegt und mit /mitglied tafel an zugestimmt hat, nach Name.
+stiftertafel:
+  kopf: "<kopf>Die Stifter von Altfurt</kopf>"
+  leer: "<gedaempft>Noch steht hier niemand - Stifter kommen mit /mitglied tafel an auf die Tafel.</gedaempft>"
+  # {name} - der Spielername.
+  name: "<fliesstext>{name}</fliesstext>"
+  # /mitglied tafel an oder /mitglied ohne gelistete Stufe [A25]: {stufen} - mitgliedschaft.stiftertafel-stufen.
+  ohne-stufe: "<fliesstext>Deine Zustimmung ist gespeichert - auf der Tafel stehen aber nur: {stufen}.</fliesstext>"
 
 # BAHN-A: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
 # DIE HAUSMIETE [08.12.2026, B2] - /haus. Der Hauptweg wird das Tuerschild und der
@@ -6229,6 +6418,7 @@ haus:
   ungewiss: "<warnung>Ob das angekommen ist, liess sich nicht feststellen - schau mit /haus nach, bevor du es wiederholst.</warnung>"
   veraltet: "<warnung>Das Haus hat sich gerade geaendert - schau mit /haus nach und versuche es noch einmal.</warnung>"
   aus: "<warnung>Haeuser werden gerade nicht vermietet.</warnung>"
+  weg: "<warnung>Das Haus {haus} gibt es nicht mehr - nichts geaendert.</warnung>"
   tag-muster: "dd.MM.yyyy"
   liste:
     kopf: "<kopf>Haeuser in Altfurt</kopf>"
@@ -6239,10 +6429,10 @@ haus:
     gaeste: "<gedaempft>  Gaeste: {liste}</gedaempft>"
     schuld: "<warnung>Offene Hausmiete: {schuld} - solange mietest du kein weiteres Haus.</warnung><fliesstext> /haus zahlen</fliesstext>"
     frei-kopf: "<fliesstext>Frei (erste Woche und Kaution sofort, dann jede Woche aus dem Guthaben):</fliesstext>"
-    frei: "<fliesstext>  {haus} ({stufe}): </fliesstext><geld>{miete}</geld><fliesstext> je Woche</fliesstext>"
+    frei: "<fliesstext>  {name} ({haus}, {stufe}): </fliesstext><geld>{miete}</geld><fliesstext> je Woche</fliesstext>"
     frei-keins: "<fliesstext>  Gerade ist kein Haus frei.</fliesstext>"
   mieten:
-    angebot: "<fliesstext>Haus {haus} ({stufe}): </fliesstext><geld>{miete}</geld><fliesstext> je Woche plus </fliesstext><geld>{kaution}</geld><fliesstext> Kaution - zusammen </fliesstext><geld>{betrag}</geld><fliesstext> sofort. Bestaetigen: /haus mieten {haus} bestaetigen</fliesstext>"
+    angebot: "<fliesstext>Haus {name} ({stufe}): </fliesstext><geld>{miete}</geld><fliesstext> je Woche plus </fliesstext><geld>{kaution}</geld><fliesstext> Kaution - zusammen </fliesstext><geld>{betrag}</geld><fliesstext> sofort. Bestaetigen: /haus mieten {haus} bestaetigen</fliesstext>"
     gemietet: "<bestaetigung>Haus {haus} gemietet - {betrag} gezahlt, bezahlt bis {tag}. Danach bucht der Wochenlauf die Miete aus deinem Guthaben.</bestaetigung>"
     unbekannt: "<warnung>Ein Haus {haus} gibt es nicht - /haus zeigt die freien.</warnung>"
     belegt: "<warnung>Haus {haus} ist schon vermietet.</warnung>"
@@ -6258,7 +6448,7 @@ haus:
     rest: "<fliesstext>Bezahlt: {betrag}.</fliesstext><warnung> Offen bleiben {rest} - dafuer reicht dein Guthaben nicht.</warnung>"
     leer: "<warnung>Dein Guthaben reicht nicht - offen bleiben {rest}.</warnung>"
   kuendigen:
-    frage: "<fliesstext>Haus {haus} kuendigen? Es bleibt dein bis {tag}, dann kommt die Kaution ({kaution}) zurueck. Bestaetigen: /haus kuendigen {haus} bestaetigen</fliesstext>"
+    frage: "<fliesstext>Haus {name} kuendigen? Es bleibt dein bis {tag}, dann kommt die Kaution ({kaution}) zurueck. Bestaetigen: /haus kuendigen {haus} bestaetigen</fliesstext>"
     erledigt: "<bestaetigung>Haus {haus} gekuendigt - dein bis {tag}, dann kommt die Kaution zurueck.</bestaetigung>"
     kein-vertrag: "<warnung>Du mietest kein Haus {haus}.</warnung>"
     schon: "<warnung>Haus {haus} ist schon gekuendigt.</warnung>"
@@ -6274,6 +6464,17 @@ haus:
     selbst: "<warnung>Du wohnst schon hier.</warnung>"
     deckel: "<warnung>Mehr Gaeste gehen nicht - hoechstens {anzahl} je Haus.</warnung>"
     gesperrt: "<warnung>Erst die offene Miete zahlen ({schuld}) - solange laedt das Haus niemanden ein.</warnung>"
+    # DAS GAST-FENSTER [09.12.2026, B19]: Knopf [Gast einladen] am eigenen Haus. {haus} der
+    # Name des Hauses, {laenge} die Hoechstlaenge eines Spielernamens. Die Antwort meldet
+    # sich mit den Saetzen darueber (dazu, unbekannt, schon, selbst, deckel, gesperrt).
+    titel: "<kopf>Gast einladen - {haus}</kopf>"
+    feld: "<fliesstext>Name des Spielers (bis {laenge} Zeichen: Buchstaben, Ziffern, _)</fliesstext>"
+    # [B20] Die Antwort kam, nachdem er ausgezogen ist oder neu gemietet hat - nichts
+    # eingetragen. Ohne Befehlsverweis: der Weg zurueck ist das Tuerschild.
+    veraltet: "<warnung>Nicht eingetragen: dein Mietvertrag fuer {haus} hat sich geaendert, seit du das Fenster geoeffnet hast.</warnung>"
+    # [B23] Die Antwort aus dem Fenster: ob der Gast eingetragen ist, liess sich nicht
+    # feststellen - vielleicht ja. Ohne Befehlsverweis: nachsehen geht am Tuerschild.
+    ungewiss: "<warnung>Ob das angekommen ist, liess sich nicht feststellen - vielleicht ist der Gast eingetragen. Sieh am Tuerschild nach, bevor du es wiederholst.</warnung>"
   raeumen:
     erledigt: "<bestaetigung>Haus {haus} geraeumt. Offene Miete als Hausschuld: {schuld}, die Kaution ist verfallen.</bestaetigung>"
     frei: "<warnung>Haus {haus} ist nicht vermietet.</warnung>"
@@ -6341,6 +6542,7 @@ haus:
     einladen:
       name: "<bestaetigung>Gast einladen</bestaetigung>"
       erklaerung: "<gedaempft>Schlaegt /haus gast und den Namen vor</gedaempft>"
+      fenster: "<gedaempft>Klick: Namen eingeben</gedaempft>"
     fern: "<warnung>Dafuer musst du beim Hausverwalter, beim Kaemmerer oder am Tuerschild des Hauses stehen. Nichts gebucht.</warnung>"
     namensschild:
       name: "<bestaetigung>Namensschild</bestaetigung>"
@@ -6364,6 +6566,10 @@ haus:
     feld: "<fliesstext>Bis {laenge} Zeichen: Buchstaben, Ziffern, Leerzeichen und . , ' ! ? -</fliesstext>"
     gesetzt: "<bestaetigung>Das Schild an Haus {haus} lautet jetzt: {text}</bestaetigung>"
     unbrauchbar: "<warnung>Das geht nicht aufs Schild: bis {laenge} Zeichen, nur Buchstaben, Ziffern, Leerzeichen und . , ' ! ? - Nichts gespeichert.</warnung>"
+    # [B22] Die Antwort aus dem Fenster kam, nachdem er ausgezogen ist oder neu gemietet hat
+    # (oder der Vertrag sich beim Speichern geaendert hat) - nichts gespeichert. {haus} der
+    # Name des Hauses. Ohne Befehlsverweis: der Weg zurueck ist das Tuerschild.
+    veraltet: "<warnung>Nichts gespeichert: dein Mietvertrag fuer {haus} hat sich geaendert, seit du das Fenster geoeffnet hast.</warnung>"
   # DER HEIMWEG [09.12.2026, B7]: /haus heim [haus] und der Knopf [Heim]; die Reise selbst
   # meldet sich ueber reise.*. {liste} die eigenen Haeuser (Schluessel), {haus} der Anzeigename.
   heim:
@@ -6434,7 +6640,7 @@ stall:
     # {art} - der Gegenstandsname aus stall.ruestung (oder - ohne Ruestung).
     ruestung:
       name: "<bestaetigung>Ruestung (jetzt: {art})</bestaetigung>"
-      erklaerung: "<fliesstext>Eine Pferderuestung - bezahlt in Mark, sie ersetzt die alte.</fliesstext>"
+      erklaerung: "<fliesstext>Eine Pferderuestung - bezahlt in Mark, sie ersetzt die alte. Eine Pferdedecke faerbt nur Leder; auf anderer Ruestung ruht sie.</fliesstext>"
       art-name: "<kopf>{art} fuer {preis}</kopf>"
       art-erklaerung: "<gedaempft>Klick: diese Ruestung waehlen</gedaempft>"
     kosmetik:
@@ -6503,6 +6709,7 @@ stall:
       rennen: "<warnung>Waehrend eines Rennens rufst du kein Pferd.</warnung>"
       # {sekunden} - die verbleibende Abklingzeit (stall.rufen.abklingzeit-sekunden).
       warten: "<warnung>Dein Pferd ist noch erschoepft - rufe es in {sekunden} s wieder.</warnung>"
+      kampf: "<warnung>Du bist im Kampf - warte noch {sekunden} s, dann kommt dein Pferd.</warnung>"
       kein-platz: "<warnung>Hier ist kein Platz fuer dein Pferd - geh ein paar Schritte ins Freie.</warnung>"
       verletzt: "<warnung>Dein Pferd ist verletzt.</warnung><fliesstext> Bring es zum Tierarzt im Gestuet.</fliesstext>"
       gescheitert: "<warnung>Dein Pferd liess dich nicht aufsitzen - es ist zurueck im Stall, nichts gebucht.</warnung>"
@@ -6538,13 +6745,16 @@ gedenken:
     aus: "<warnung>Gedenktafeln werden gerade nicht gestiftet.</warnung>"
     # {preis}
     zu-wenig-geld: "<warnung>Dafuer fehlt dir Geld - die Tafel kostet {preis}.</warnung>"
-    # {grund} - vom Team; {betrag} - zurueck (0, wenn nichts erstattet wird).
-    abgelehnt: "<warnung>Deine Gedenktafel wurde abgelehnt: {grund}</warnung><fliesstext> Zurueck: {betrag}.</fliesstext>"
+    # {text} - der Tafeltext (Zeilen mit " / " getrennt); {grund} - vom Team (gespeichert,
+    # hoechstens 256 Zeichen; "-" ohne Grund); {betrag} - zurueck (0, wenn nichts erstattet
+    # wird). Live, wenn der Stifter da ist.
+    abgelehnt: "<warnung>Deine Gedenktafel '{text}' wurde abgelehnt: {grund}</warnung><fliesstext> Zurueck: {betrag}.</fliesstext>"
+    # Dieselbe Ablehnung beim naechsten Beitritt - ohne Betrag (nicht gespeichert). {text} {grund}
+    abgelehnt-beitritt: "<warnung>Deine Gedenktafel '{text}' wurde abgelehnt: {grund}</warnung><fliesstext> Ob etwas erstattet wurde, zeigt /mark verlauf.</fliesstext>"
     # Die Hinweise an den Stifter - live oder beim naechsten Beitritt. {text} - sein Text
-    # (Zeilen mit " / " getrennt); {platz} - der Platz der Tafel.
+    # (Zeilen mit " / " getrennt); {platz} - der Platz der Tafel; {grund} wie oben.
     freigegeben: "<bestaetigung>Deine Gedenktafel steht jetzt - Platz {platz}:</bestaetigung><fliesstext> {text}</fliesstext>"
-    abgelehnt-ohne-grund: "<warnung>Deine Gedenktafel wurde abgelehnt:</warnung><fliesstext> {text}. Ob etwas erstattet wurde, zeigt /mark verlauf.</fliesstext>"
-    entfernt: "<warnung>Deine Gedenktafel wurde entfernt:</warnung><fliesstext> {text}. Ob etwas erstattet wurde, zeigt /mark verlauf.</fliesstext>"
+    entfernt: "<warnung>Deine Gedenktafel '{text}' wurde entfernt: {grund}</warnung><fliesstext> Ob etwas erstattet wurde, zeigt /mark verlauf.</fliesstext>"
   team:
     name: "<betont>Antraege (Team)</betont>"
     # {offen} {stehen}
@@ -6563,8 +6773,12 @@ gedenken:
     ablehnen-erklaerung: "<fliesstext>Mit Grund; erstattet nach gedenken.erstatten-bei-ablehnung.</fliesstext>"
     entfernen-name: "<warnung>Entfernen</warnung>"
     entfernen-erklaerung: "<fliesstext>Der Platz wird frei; erstattet nach gedenken.erstatten-bei-entfernung.</fliesstext>"
+    # [D19] Ablehnen und Entfernen gesperrt, wenn der Grund-Dialog fehlt.
+    ohne-eingabe: "<warnung>Eingabe nicht verfuegbar</warnung><fliesstext> - ohne Dialog laesst sich kein Grund eingeben.</fliesstext>"
     # {nr}
     grund-titel: "Antrag {nr} ablehnen"
+    # {nr} - Entfernen fragt den Grund im selben Dialog.
+    grund-titel-entfernen: "Nr. {nr} entfernen"
     grund-feld: "Der Grund fuer den Stifter"
     # {nr} {platz}
     freigegeben: "<bestaetigung>Antrag {nr} ist freigegeben - Platz {platz}.</bestaetigung>"
@@ -6580,6 +6794,66 @@ gedenken:
     zeile: "<betont>{zeile}</betont>"
     # {name} {monat} {jahr}
     stifter: "<gedaempft>gestiftet von {name}, {monat} {jahr}</gedaempft>"
+    # [D21] Freigegeben, aber die Tafel liess sich nicht zeichnen (Welt fehlt, keine Orte,
+    # Lesefehler): der Stifter hoert es erst nach dem naechsten Zeichnen. {nr} {platz}
+    freigegeben-nicht-gezeichnet: "<warnung>Antrag {nr} ist freigegeben (Platz {platz}), die Tafel aber noch nicht gezeichnet.</warnung><fliesstext> Sie erscheint beim naechsten Zeichnen; mehr im Server-Protokoll.</fliesstext>"
+    # [D23] Entfernt und erstattet, aber die Tafeln liessen sich nicht neu zeichnen: die alte
+    # haengt noch bis zum naechsten Zeichnen. {nr} {platz} {betrag}
+    entfernt-nicht-gezeichnet: "<warnung>Tafel {nr} ist entfernt - zurueck {betrag}, haengt aber noch auf Platz {platz}.</warnung><fliesstext> Sie verschwindet beim naechsten Zeichnen; mehr im Server-Protokoll.</fliesstext>"
+  # Die Statue auf einem Sockel [D15] - Figuren aus gedenken.vorlagen.
+  statue:
+    knopf-name: "<betont>Statue stiften</betont>"
+    # {preis} - gedenken.statue-preis; {frei} - freie Sockel.
+    knopf-erklaerung: "<fliesstext>Eine Figur im Ratsgarten mit deinem Namen - </fliesstext><geld>{preis}</geld><fliesstext>, noch {frei} Sockel. Das Team gibt sie frei.</fliesstext>"
+    knopf-bald: "<gedaempft>Die Statuen kommen bald.</gedaempft>"
+    # {figur} - gedenken.vorlagen.*.figur
+    vorlage-name: "<betont>{figur}</betont>"
+    # {preis}
+    vorlage-erklaerung: "<fliesstext>Diese Figur stiften - </fliesstext><geld>{preis}</geld><fliesstext>. Dein Name steht auf der Inschrift.</fliesstext>"
+    unbekannt: "<warnung>Diese Figur ist nicht mehr zu haben - nichts gebucht.</warnung>"
+    # Nicht baubar [D16]: gesperrter Freigeben-Knopf UND Antwort an das Team - nichts freigegeben.
+    nicht-baubar-welt: "<warnung>Statue nicht baubar: die Gedenkwelt ist nicht geladen.</warnung><fliesstext> Ablehnen erstattet nach gedenken.erstatten-bei-ablehnung.</fliesstext>"
+    nicht-baubar-vorlage: "<warnung>Statue nicht baubar: die Vorlage fehlt oder ist kaputt.</warnung><fliesstext> Ablehnen erstattet nach gedenken.erstatten-bei-ablehnung.</fliesstext>"
+    nicht-baubar-sockel: "<warnung>Statue nicht baubar: kein Sockel auf der Bauseite.</warnung><fliesstext> Ablehnen erstattet nach gedenken.erstatten-bei-ablehnung.</fliesstext>"
+    # Die Saetze der Statue [D17]: {text} ist die Figur (gedenken.vorlagen.*.figur), nie der
+    # Spieler; {grund} {betrag} {platz} {nr} wie bei der Tafel.
+    ja-name: "<betont>Deine Statue ({text})</betont>"
+    steht-name: "<betont>Statue {nr} ({text}) auf {platz}</betont>"
+    freigegeben: "<bestaetigung>Deine Statue ({text}) steht jetzt - Sockel {platz}.</bestaetigung>"
+    abgelehnt: "<warnung>Deine Statue ({text}) wurde abgelehnt: {grund}</warnung><fliesstext> Zurueck: {betrag}.</fliesstext>"
+    abgelehnt-beitritt: "<warnung>Deine Statue ({text}) wurde abgelehnt: {grund}</warnung><fliesstext> Ob etwas erstattet wurde, zeigt /mark verlauf.</fliesstext>"
+    entfernt: "<warnung>Deine Statue ({text}) wurde entfernt: {grund}</warnung><fliesstext> Ob etwas erstattet wurde, zeigt /mark verlauf.</fliesstext>"
+    team-entfernt: "<bestaetigung>Statue {nr} ({text}) ist entfernt - zurueck {betrag}.</bestaetigung>"
+    # [neu setzen] [D18]: das Team setzt eine stehende Statue auf ihrem Sockel neu - kostenlos,
+    # ueber denselben Bau wie die Freigabe. {nr} {text} {platz} wie oben.
+    neu-name: "<bestaetigung>Neu setzen</bestaetigung>"
+    neu-erklaerung: "<fliesstext>Setzt die Statue auf ihrem Sockel neu - kostenlos. Wer im Kasten steht, wird versetzt.</fliesstext>"
+    neu-ja-name: "<kopf>Ja, Statue {nr} ({text}) neu setzen</kopf>"
+    neu-gesetzt: "<bestaetigung>Statue {nr} ({text}) ist neu gesetzt - Sockel {platz}.</bestaetigung>"
+    neu-gescheitert: "<warnung>Statue {nr}: der Bau ist gescheitert ({grund}).</warnung><fliesstext> Vorlage und Welt pruefen; mehr im Server-Protokoll.</fliesstext>"
+    neu-steht-nicht: "<warnung>Nr. {nr} ist keine stehende Statue - nichts gesetzt.</warnung>"
+    neu-nicht-welt: "<warnung>Statue {nr} nicht gesetzt: die Gedenkwelt ist nicht geladen.</warnung>"
+    neu-nicht-vorlage: "<warnung>Statue {nr} nicht gesetzt: die Vorlage fehlt oder ist kaputt.</warnung>"
+    neu-nicht-sockel: "<warnung>Statue {nr} nicht gesetzt: ihr Sockel fehlt auf der Bauseite.</warnung>"
+    # [D19, D22] Spieler oder Begleiter im Kasten und kein sicherer Stand daneben: nicht gesetzt
+    # (sie steht im Buch, der Sockel bleibt leer) - spaeter mit [neu setzen]. {nr} {platz}
+    freigegeben-kein-stand: "<warnung>Antrag {nr} ist freigegeben (Sockel {platz}), die Statue aber nicht gesetzt: Spieler oder Begleiter im Kasten und kein sicherer Stand daneben.</warnung><fliesstext> Spaeter mit [neu setzen] setzen.</fliesstext>"
+    neu-kein-stand: "<warnung>Statue {nr} nicht gesetzt: Spieler oder Begleiter im Kasten und kein sicherer Stand daneben.</warnung><fliesstext> Erst den Kasten raeumen, dann neu setzen.</fliesstext>"
+    # [D20] Freigegeben, der Bau misslang aus anderem Grund (Fehler, Welt, Vorlage, Sockel):
+    # der Stifter hoert erst nach [neu setzen], dass sie steht. {nr} {platz} {grund}
+    freigegeben-nicht-gesetzt: "<warnung>Antrag {nr} ist freigegeben (Sockel {platz}), die Statue aber nicht gesetzt ({grund}).</warnung><fliesstext> Spaeter mit [neu setzen] setzen; mehr im Server-Protokoll.</fliesstext>"
+    # [D21] An den Besitzer (online), dessen Pferd oder Haustier am Sockel stand: es ging heim -
+    # ohne Abklingzeit, ohne Tierarzt. {platz}
+    begleiter-heim: "<fliesstext>Dein Begleiter ging heim - am Sockel {platz} wird eine Statue gesetzt.</fliesstext>"
+    # [D26] [raeumen] auf der Team-Seite: ein Sockel ohne stehende Statue, in dessen Kasten noch
+    # Bloecke stehen (etwa nach einem gestoerten Entfernen). Kostenlos, nichts gebucht. {platz}
+    raeumen-name: "<warnung>Sockel {platz}: Reste raeumen</warnung>"
+    raeumen-erklaerung: "<fliesstext>Hier steht keine Statue mehr, aber noch Bloecke im Kasten. Ein Klick leert ihn - kostenlos.</fliesstext>"
+    raeumen-geraeumt: "<bestaetigung>Sockel {platz} ist geraeumt.</bestaetigung>"
+    raeumen-nichts: "<fliesstext>Auf Sockel {platz} ist nichts zu raeumen.</fliesstext>"
+    raeumen-welt: "<warnung>Sockel {platz} nicht geraeumt: die Gedenkwelt ist nicht geladen.</warnung>"
+    raeumen-wurf: "<warnung>Sockel {platz} liess sich nicht raeumen.</warnung><fliesstext> Mehr im Server-Protokoll.</fliesstext>"
+    raeumen-unlesbar: "<warnung>Sockel {platz} nicht geraeumt: das Gedenkbuch ist gerade nicht lesbar.</warnung><fliesstext> Spaeter noch einmal versuchen.</fliesstext>"
 
 # BAHN-D: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
 # Das Stadtmenue [09.12.2026, E12]: beim Ratsherrn und ueber /freistadt ohne Argument in einer Stadt.
@@ -6589,6 +6863,8 @@ stadtmenue:
     # {stufe} - die Ausbaustufe; {stand} - der Kassenstand; {besitzer} - der Name des Besitzers.
     erklaerung: "<fliesstext>Stufe {stufe}, Kasse {stand}, Besitzer {besitzer}</fliesstext>"
   nur-besitzer: "<hinweis>nur der Besitzer</hinweis>"
+  # [E27] Der [Ja]-Knopf ohne Betrag (Ratsherr versetzen oder abschalten, Fest absagen).
+  ja-name: "<bestaetigung>Ja</bestaetigung>"
   umbenennen:
     name: "<kopf>Umbenennen</kopf>"
     erklaerung: "<fliesstext>Einen neuen Namen geben - der Preis kommt vor dem Bestaetigen.</fliesstext>"
@@ -6626,7 +6902,82 @@ stadtmenue:
     ja-erklaerung: "<fliesstext>Kostet {preis} von deinem Goldmark-Konto. Es endet mit der Stadt.</fliesstext>"
     # {preis} - was abgebucht wurde (Goldmark).
     eingetragen: "<bestaetigung>Das Stadtwappen von {stadt} steht in der Wappenrolle - bezahlt {preis}.</bestaetigung>"
+  ratsherr:
+    name: "<kopf>Ratsherr</kopf>"
+    erklaerung: "<fliesstext>Den Ratsherrn deiner Stadt versetzen oder abschalten.</fliesstext>"
+    hier-name: "<kopf>Ratsherr hierher</kopf>"
+    # {x} {y} {z} - dein Standort (Fussblock).
+    hier-erklaerung: "<fliesstext>Den Ratsherrn an deinen Standort {x} {y} {z} stellen.</fliesstext>"
+    aus-name: "<kopf>Ratsherr abschalten</kopf>"
+    aus-erklaerung: "<fliesstext>Kein Ratsherr in deiner Stadt - das Stadtmenue oeffnet dann /freistadt.</fliesstext>"
+    zeigen-name: "<kopf>Ratsherr zeigen</kopf>"
+    zeigen-erklaerung: "<fliesstext>Den Ratsherrn wieder aufstellen.</fliesstext>"
+    fremd: "<hinweis>nur im eigenen Stadtfeld</hinweis>"
+    landepunkt: "<hinweis>nicht auf dem Landepunkt des Warps</hinweis>"
+    belegt: "<hinweis>Fuss- und Kopfblock muessen frei sein</hinweis>"
+    erst-zeigen: "<hinweis>erst zeigen - der Ratsherr ist abgeschaltet</hinweis>"
+    gestoert: "<warnung>Das ging gerade nicht - bitte im Stadtmenue nachsehen und noch einmal versuchen.</warnung>"
+    # {x} {y} {z} - der neue Ort.
+    versetzt: "<bestaetigung>Der Ratsherr steht jetzt bei {x} {y} {z}.</bestaetigung>"
+    abgeschaltet: "<bestaetigung>Der Ratsherr ist abgeschaltet - das Stadtmenue oeffnet /freistadt.</bestaetigung>"
+    gezeigt: "<bestaetigung>Der Ratsherr steht wieder.</bestaetigung>"
   keine-stadt: "<warnung>Hier ist keine Freistadt.</warnung>"
   kasse-kein-recht: "<warnung>Abheben darfst du nicht.</warnung>"
+  # Das Stadtfest [E18]: nur der Besitzer bucht und sagt ab; Beginn und Ende hoeren alle.
+  fest:
+    name: "<kopf>Stadtfest</kopf>"
+    erklaerung: "<fliesstext>Ein Fest am Festplatz buchen oder absagen - bezahlt aus der Stadtkasse.</fliesstext>"
+    paket-name: "<kopf>Paket {paket}</kopf>"
+    # {preis} - aus der Stadtkasse; {minuten} - die Dauer.
+    paket-erklaerung: "<fliesstext>{preis}, {minuten} Minuten.</fliesstext>"
+    sofort-name: "<kopf>Sofort beginnen</kopf>"
+    spaeter-name: "<kopf>In {stunden} Std. beginnen</kopf>"
+    beginn-erklaerung: "<fliesstext>Paket {paket} - dein Standort wird der Festplatz.</fliesstext>"
+    ja-name: "<kopf>Ja, Fest {paket} buchen</kopf>"
+    # {beginn} - die Uhrzeit des Beginns.
+    ja-erklaerung: "<fliesstext>{preis} aus der Stadtkasse, {minuten} Minuten ab {beginn}.</fliesstext>"
+    offen-name: "<kopf>Fest {paket} gebucht</kopf>"
+    offen-erklaerung: "<fliesstext>Von {beginn} bis {ende}.</fliesstext>"
+    absagen-name: "<kopf>Absagen</kopf>"
+    # {erstattung} - was in die Stadtkasse zurueckgeht; {frist} - bis wann.
+    absagen-erklaerung: "<fliesstext>{erstattung} zurueck in die Stadtkasse, moeglich bis {frist}.</fliesstext>"
+    fremd: "<hinweis>Stell dich fuer den Festplatz in deine eigene Stadt.</hinweis>"
+    gebucht: "<bestaetigung>Das Stadtfest {paket} in {stadt} ist gebucht - {preis} aus der Stadtkasse, Beginn {beginn}.</bestaetigung>"
+    abgesagt: "<bestaetigung>Das Stadtfest ist abgesagt - {erstattung} zurueck in die Stadtkasse.</bestaetigung>"
+    aus: "<warnung>Stadtfeste sind gerade abgeschaltet.</warnung>"
+    paket-unbekannt: "<warnung>Dieses Paket gibt es nicht mehr.</warnung>"
+    neues-angebot: "<warnung>Der Preis hat sich geaendert - jetzt {preis}. Nichts gebucht.</warnung>"
+    steuerschuld: "<warnung>Die Stadt schuldet Grundsteuer - erst begleichen.</warnung>"
+    abstand: "<warnung>Um diese Zeit ist schon ein Fest (Beginn {beginn}) - such dir eine andere Zeit.</warnung>"
+    zu-wenig: "<warnung>In der Stadtkasse fehlt Geld - das Fest kostet {preis}.</warnung>"
+    kein-fest: "<warnung>Deine Stadt hat kein offenes Fest mehr.</warnung>"
+    zu-spaet: "<hinweis>Absagen geht nicht mehr - das Fest findet statt.</hinweis>"
+    ungewiss: "<warnung>Unklar, ob es angekommen ist - vielleicht gebucht. Bitte im Stadtmenue nachsehen, bevor du es noch einmal versuchst.</warnung>"
+    # Die Absage mit ungewissem Ausgang [E26] - vielleicht abgesagt (und erstattet).
+    absage-ungewiss: "<warnung>Unklar, ob die Absage angekommen ist - vielleicht abgesagt. Bitte im Stadtmenue oder unter /termine nachsehen, bevor du es noch einmal versuchst.</warnung>"
+    # [E27] Nach dem Buchungssatz an den Bucher, wenn die Drossel die Ankuendigung anhielt.
+    ansage-gedrosselt: "<hinweis>Die Ansage an alle faellt aus - deine Stadt hat eben erst ein Fest angesagt. Dein Fest bleibt gebucht und steht im Stadtmenue.</hinweis>"
+    gestoert: "<warnung>Das ging gerade nicht - bitte im Stadtmenue nachsehen und noch einmal versuchen.</warnung>"
+    schon-geplant: "<warnung>Deine Stadt hat schon ein Fest (Beginn {beginn}) - erst danach oder nach einer Absage.</warnung>"
+    zu-weit: "<warnung>So weit voraus geht nicht - hoechstens {stunden} Std.</warnung>"
+    # Ein Paket mit Mindestvorlauf (stadtfest.pakete.<paket>.mindest-vorlauf-stunden) [E23].
+    zu-frueh: "<warnung>Das Fest {paket} braucht mindestens {stunden} Std. Vorlauf - bitte einen spaeteren Beginn waehlen.</warnung>"
+    beginn-vorbei: "<warnung>Der Beginn {beginn} ist schon vorbei - nichts gebucht. Bitte einen neuen Beginn waehlen.</warnung>"
+    beginnt: "<bestaetigung>Das Stadtfest in {stadt} beginnt ({paket})!</bestaetigung>"
+    endet: "<fliesstext>Das Stadtfest in {stadt} ist zu Ende.</fliesstext>"
+    # Einmal an alle, wenn ein Fest mit Mindestvorlauf gebucht ist [E23]; Beginn in zeit.zone.
+    angekuendigt: "<bestaetigung>In {stadt} ist ein Stadtfest ({paket}) angekuendigt - Beginn {beginn}.</bestaetigung>"
+    # Einmal an alle, wenn ein angekuendigtes Fest (Paket mit Mindestvorlauf) abgesagt ist [E24].
+    abgesagt-ansage: "<hinweis>Das Stadtfest ({paket}) in {stadt} am {beginn} faellt aus - es wurde abgesagt.</hinweis>"
+    # Einmal an alle, stadtfest.pakete.<paket>.erinnerung-stunden vor Beginn [E25].
+    erinnerung-ansage: "<bestaetigung>Erinnerung: In {stadt} beginnt am {beginn} ein Stadtfest ({paket}).</bestaetigung>"
+    # Der Klicktext hinter der Ansage: reist per /warp freistadt in die Stadt.
+    hinreisen: "<betont>[Hinreisen nach {stadt}]</betont>"
+    # Jedes gebuchte Fest steht im Kalender (/termine) [E24] - KEIN FARBTAG; kalender-titel
+    #   hoechstens 48 Zeichen, kalender-text hoechstens 256. {beginn} in zeit.zone.
+    kalender-titel: "Stadtfest in {stadt}"
+    kalender-text: "Das Stadtfest ({paket}) in der Freistadt {stadt} beginnt {beginn}. Hinreisen mit /warp freistadt {stadt}."
+    # Die Leiste oben am Bildschirm fuer jeden in der Stadt, solange das Fest laeuft [E21].
+    leiste: "<betont>Stadtfest in {stadt} - noch {minuten} Min.</betont>"
 
 # BAHN-E: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile

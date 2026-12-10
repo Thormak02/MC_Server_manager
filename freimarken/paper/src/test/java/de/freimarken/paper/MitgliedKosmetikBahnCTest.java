@@ -94,7 +94,8 @@ class MitgliedKosmetikBahnCTest {
                 """);
         List<String> zeilen = Mitgliedschaftsliste.neuladezeilen(alt, 7, neu.werte(), 3);
         assertEquals(List.of("Neu geladen: mitgliedschaft.stufen foerderer [namensfarbe-gruen,"
-                + " laufspur-glut], stifter [namensfarbe-gold, laufspur-glut] \"<gold>Stifter"
+                + " laufspur-glut], stifter [namensfarbe-gold, laufspur-glut, haustier-ferkel]"
+                + " \"<gold>Stifter"
                 + "</gold>\" -> foerderer [namensfarbe-aqua].",
                 "Neu geladen: mitgliedschaft.erinnerung-tage 7 -> 3."), zeilen);
         assertEquals(List.of(), Mitgliedschaftsliste.neuladezeilen(alt, 7, alt, 7));
@@ -120,7 +121,8 @@ class MitgliedKosmetikBahnCTest {
         // Alphabetisch waere foerderer vorne - die Reihenfolge der Werte entscheidet.
         assertEquals("stifter", Mitgliedsfrage.stufeAus(Set.of(vor + "foerderer",
                 vor + "stifter"), werte).orElseThrow().name());
-        assertEquals(List.of("namensfarbe-gold", "laufspur-glut"), Mitgliedsfrage.stufeAus(
+        assertEquals(List.of("namensfarbe-gold", "laufspur-glut", "haustier-ferkel"),
+                Mitgliedsfrage.stufeAus(
                 Set.of(vor + "stifter"), werte).orElseThrow().leihe());
     }
 
@@ -149,7 +151,7 @@ class MitgliedKosmetikBahnCTest {
         assertTrue(plugin.contains("mitgliedswerte = liste.werte();"));
         // [C12] Die Stufe wird einmal gefragt - fuer Leihe UND Abzeichen.
         assertTrue(stand.contains("Optional<Mitgliedswerte.Stufe> stufe = leihe.apply(wer);")
-                && stand.contains("Namensbild.aus(ablage.auswahl(wer), gilt, stufe)"),
+                && stand.contains("Namensbild.aus(auswahl, gilt, stufe)"),
                 "der Stand fragt die Leihe");
     }
 

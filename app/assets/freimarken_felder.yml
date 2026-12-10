@@ -34,10 +34,26 @@ seiten:
       Deckel. an: false nimmt keine neuen Auftraege an; Liefern, Zurueckziehen und Ablauf
       laufen weiter. abnahme-tage (1 bis 60, ab Werk 3): so viele Tage nach "fertig" darf
       der Geber einen Dienstauftrag pruefen, danach zahlt das Brett selbst aus.
-      Dienstauftraege sind noch nicht spielbar; der Wert wirkt erst dann. Gebaut ist der
+      Dienstauftraege sind am Kontorschreiber spielbar. hoechstens-angenommen-je-spieler
+      (ab Werk 3, 0 = keine Grenze): so viele angenommene, noch nicht fertig gemeldete
+      Dienste darf ein Spieler halten. fertig-frist-tage (ab Werk 7, 0 = aus): so viele
+      Tage nach der Annahme muss ein Dienst fertig gemeldet sein, nie laenger als die
+      Laufzeit; sonst geht die Belohnung an den Geber zurueck. Gebaut ist der
       Streit: Der Geber kann eine fertige Arbeit ablehnen (die Abnahmefrist steht still),
       das Team entscheidet ganz oder anteilig mit /auftrag streitfaelle und /auftrag
-      entscheiden (Recht freimarken.auftrag.schlichten).
+      entscheiden (Recht freimarken.auftrag.schlichten; ab Werk haben es moderator und
+      verwalter - eine config.yml mit eigenem team.rollen braucht den Eintrag von Hand;
+      fehlt er, nennt das Protokoll beim Start und Neuladen die Zeile zum Kopieren).
+      Geber und Nehmer erfahren beim
+      Beitritt, was mit ihrem Dienst geschah (fertig, abgenommen, Streit, entschieden).
+      Streit in eigener Sache entscheidet ein anderes Teammitglied. Ein abgelaufener
+      Dienst meldet dem Geber beim Beitritt nur die Rueckgabe der Belohnung.
+      Das Team kann anstoessige Auftraege mit /auftrag entfernen vom Brett nehmen; der
+      Geber bekommt den offenen Rest zurueck.
+      Angenommene Dienstauftraege kann das Team ebenfalls entfernen; der Nehmer
+      erfaehrt es. tafel-zeilen (0 bis 10, ab Werk 5, 0 = keine Tafel): so viele der
+      neuesten offenen Auftraege stehen auf der Auftragstafel am Kontorschreiber (Ort
+      auftraege.tafel aus der Bauseite).
     bloecke:
       - wirtschaft
       - parzellen
@@ -71,7 +87,9 @@ seiten:
       als Faktor 2 braucht eine zweite Bestaetigung. Jeder geaenderte Wappenwert steht beim
       Neuladen in der Antwort. Bedienung: Menue am Wappenmeister (Figur mit menue:
       wappenrolle) - Entwurf frei, Eintragen und Banner in Goldmark ueber eine
-      Bestaetigungsseite. Recht freimarken.wappen hat jeder.
+      Bestaetigungsseite. Recht freimarken.wappen hat jeder. Wappen auf den Schild beim
+      Ruestungsschmied: wappen.schildwappen (Goldmark, wie banner-stueck, 0 bis 10000, ab
+      Werk 1).
     bloecke:
       - wechsel
       - muenzhaus
@@ -154,6 +172,11 @@ seiten:
       ins Kaemmerer-Abholfach.
       hausmiete.rueckbau-je-tick (1 bis 1024, ab Werk 64): Orte je Rueckbau-Schlag (einmal
       je Sekunde); zu hoch = Ruckler, zu niedrig = langer Rueckbau. Wirkt beim Neuladen.
+      Mit eingetragenem Wappen haengt das Wappen des Mieters am Haus (den Ort
+      hausmiete.haeuser.<haus>.wappen setzt der Installer). Ein neu eingetragenes Wappen
+      haengt sofort an den Haeusern des Mieters. Gaeste laedt der Mieter am Tuerschild ein
+      (Name eingeben); jeder Kopf laedt aus.
+      Am Tuerschild klingt eine gelungene Tat anders als eine abgelehnte (ortsmenue.klang).
     bloecke:
       - laeden
       - bankfach
@@ -178,6 +201,46 @@ seiten:
       wirkt beim Neuladen, die Figuren werden sofort neu gestellt. Das Stadtwappen entwirft
       der Besitzer an der Wappenrolle und traegt es im Stadtmenue ein (Goldmark, ab der
       Stufe fuer das Stadtbanner); es endet mit der Stadt (Aufgeben, Raeumen, Verfall).
+      Die Stadtkarte zeigt das Stadtwappen vor dem gekauften Stadtbanner.
+      Der Besitzer kann den Ratsherrn im Stadtmenue versetzen oder abschalten; ein
+      abgeschalteter Ratsherr laesst sich erst nach dem Zeigen versetzen;
+      ratsherr.versatz ist nur die Vorgabe. Sind Fuss- oder Kopfblock am Ort belegt, steht
+      kein Ratsherr (eine Klage je Stadt und Start). Das Stadtfest (stadtfest) bezahlt der
+      Besitzer aus der Stadtkasse: an (aus = keine neuen Buchungen, Absage und laufende
+      Feste gehen weiter), abstand-minuten (0 bis 1440, serverweit, Spamschutz),
+      absage-erstattung-prozent (0 bis 100), absage-bis-minuten (0 bis 10080),
+      pakete.*.preis (0 bis 100.000.000 Mark; ueber Faktor 2 nur mit "alt -> neu" unter
+      wirtschaft.sprung-bestaetigt.stadtfest-<paket>; eigene Pakete von Hand)
+      und pakete.*.minuten (1 bis 240). Das Stadtfest bucht der Besitzer im Stadtmenue
+      (Seite Stadtfest, beim Ratsherrn oder /freistadt); Festplatz ist sein Standort in
+      seiner Stadt. Je Stadt hoechstens EIN offenes Fest. Beginn und Ende hoeren alle
+      (Beginn mit Klicktext zum Hinreisen). vorlauf-stunden (0 bis 168, ab Werk 48, 0 =
+      keine Grenze): so viele Stunden darf der Beginn hoechstens voraus liegen.
+      pakete.*.mindest-vorlauf-stunden (0 bis 168; gross ab Werk 24): so viele Stunden muss
+      der Beginn mindestens voraus liegen; dann hoeren alle die Buchung. Endet eine
+      Stadt (Aufgeben, Raeumung, Verfall), sind ihre Feste abgesagt; geplante werden wie
+      bei der Absage erstattet. Das Stadtmenue zeigt hoechstens 16 Pakete; weitere klagen
+      beim Laden. Waehrend des Festes reist man frei per /warp freistadt hin; eine
+      Leiste zeigt die Restzeit. Gebuchte Feste stehen im Kalender (/termine); eine
+      Absage hoeren alle, wenn das Fest angesagt war. ansage-abstand-stunden (0 bis 168,
+      ab Werk 6, 0 = keine Drossel): je Stadt hoechstens eine Ansage an alle in so vielen
+      Stunden; eine gedrosselte Buchung bleibt gebucht, nur still (eine Protokollzeile;
+      der Bucher hoert einen Hinweis).
+      pakete.*.erinnerung-stunden (0 bis 168, 0 = keine; gross ab Werk 24): so viele
+      Stunden vor Beginn hoeren alle einmal eine Erinnerung (auch sie zaehlt fuer die
+      Drossel). beginn-stunden (Liste ganzer Stunden 0 bis 168, keine doppelt, hoechstens
+      9; ab Werk 0, 1, 2, 3, 6, 12, 24, 36, 48; 0 = sofort): die Beginn-Knoepfe im
+      Stadtmenue - ueber vorlauf-stunden und unter dem Mindestvorlauf fallen sie weg.
+      Waehrend eines Stadtfests steigen am Festplatz Feuerwerkswellen auf
+      (platzfeuerwerk: an, welle-sekunden 1 bis 3600, raketen-je-welle 1 bis 20, farben
+      1 bis 8 als #rrggbb, umkreis 1 bis 256, abtasten-sekunden 30 bis 3600 = wie oft die
+      Feste gelesen werden) - nur, wenn ein Spieler im Umkreis ist und der Festplatz
+      geladen ist; die Raketen richten keinen Schaden an. Mit stadtfarben: true leuchten
+      die Wellen in der Farbe der feiernden Stadt (ihre kartenfarbe, sonst der Grund ihres
+      stadtbanners), sonst in farben. Wer im Umkreis steht, hoert musik.klang - gespielt
+      am Festplatz und so laut, dass er bis zum Umkreis traegt ("" = keine Musik, neu alle
+      musik.wiederholen-sekunden); beim Ende oder einer Absage verstummt er. Eine Absage
+      wirkt ab dem naechsten Lesen.
     bloecke:
       - welten
       - weltregeln
@@ -188,8 +251,10 @@ seiten:
       - ratsherr
       # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      - platzfeuerwerk
       # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      - stadtfest
       # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: betrieb
@@ -257,6 +322,13 @@ seiten:
       wieder nach dem Tierarzt beim Stallmeister (Preis stall.tierarzt: grund + je-stufe je
       Stufe; die Steuerschuld sperrt ihn nicht). Theke, Tafel, Boxen und
       Auslauf traegt die Bauseite ein. Der Abschnitt wird beim Start und beim Neuladen gelesen.
+      Haustiere (Kosmetikart haustier im Muenzhaus) sind Kosmetik: sie folgen, kaempfen
+      nicht und vermehren sich nicht. Ab stall.haustier-abstand Bloecken (4 bis 64, ab Werk
+      16) steht das Haustier wieder neben dem Spieler. Das Haustier zeigt sich nur in den
+      Rufwelten und nur, wenn sein Besitzer sichtbar ist. stall.leerlauf-minuten (0 bis
+      60, 0 = nie, ab Werk 5), stall.abstand-bloecke (16 bis 256, ab Werk 64) und
+      stall.kampf-sekunden (0 bis 120, 0 = aus, ab Werk 15): Wer kaempft, kann sein Pferd
+      erst nach kampf-sekunden rufen; unbenutzte Pferde gehen selbst in den Stall.
     bloecke:
       - lotterie
       - wettbewerb
@@ -329,6 +401,8 @@ seiten:
       gekauft noch getragen; Gekauftes bleibt. Leihe nimmt nur Spielerposten (Titel bis
       Reitspur); Stadtschmuck wird abgewiesen. Eine Stufe ohne leihe nennt der Bericht beim
       Laden; ein Abzeichen mit falschem oder offenem Farbtag faellt mit Klage weg.
+      Stifter mit /mitglied tafel an stehen auf der Stiftertafel in der Spendenhalle;
+      welche Stufen dazu zaehlen, sagt mitgliedschaft.stiftertafel-stufen (fehlt sie: stifter).
     bloecke:
       - mitgliedschaft
 
@@ -387,6 +461,16 @@ seiten:
       Liste.
     bloecke: []
 
+  - schluessel: vorgaenge
+    name: Vorgaenge
+    quelle: vorgaenge
+    hinweis: >-
+      Was im Spiel auf das Team wartet und was entschieden wurde: Streitfaelle der
+      Dienstauftraege, Gedenk-Antraege (Tafeln und Statuen) und Stadtfeste - gelesen aus
+      der Datenbank des Plugins, NUR zur Anzeige. Entschieden wird im Spiel:
+      /auftrag entscheiden, Freigabe am Spendenverwalter, Absage eines Festes.
+    bloecke: []
+
   - schluessel: protokoll
     name: Protokoll
     quelle: audit
@@ -407,9 +491,25 @@ seiten:
       Text per Eingabefenster; offen, sobald gedenken.tafeln Plaetze hat). Antraege gibt
       das Team im Spiel am Spendenverwalter frei (Seite Antraege, Recht
       freimarken.gedenken.verwalten). Stifter erfahren Freigabe, Ablehnung und Entfernung
-      sofort oder beim naechsten Beitritt; den Ablehnungsgrund nur, wenn sie gerade online
-      sind. Statuen-Sockel (gedenken.sockel) setzt der Installer; ein Sockel oder
-      Tafelplatz ohne lesbaren Ort faellt weg (Klage im Log). Statuen fehlen noch.
+      sofort oder beim naechsten Beitritt. Der Ablehnungsgrund wird gespeichert und dem
+      Stifter auch beim naechsten Beitritt gezeigt (hoechstens 256 Zeichen). Statuen-Sockel (gedenken.sockel) setzt der Installer; ein Sockel oder
+      Tafelplatz ohne lesbaren Ort faellt weg (Klage im Log). Eine Statue stiftet man am
+      Spendenverwalter (Knopf Statue stiften; Preis gedenken.statue-preis in Mark, ab Werk
+      750.000, Faktor 2 braucht eine zweite Bestaetigung). Statuen-Vorlagen
+      (gedenken.vorlagen) und Sockel setzt der Installer; fehlt eine Datei, ist die Vorlage
+      nicht waehlbar. Eine Statue laesst sich nur freigeben, wenn sie gebaut werden kann
+      (Gedenkwelt geladen, Vorlage beim Start gueltig, Sockel da); sonst ist der
+      Freigeben-Knopf gesperrt und nennt den Grund - dann ablehnen (Erstattung nach
+      erstatten-bei-ablehnung). Ablehnen und Entfernen nennen dem Stifter Tafel bzw.
+      Figur und den Grund. Steht eine Statue nicht, setzt das Team sie auf der
+      Antraege-Seite mit [neu setzen] neu (kostenlos). Findet sich neben dem Sockel kein
+      sicherer Stand und stehen Spieler im Kasten, wird die Statue nicht gesetzt; das Team
+      setzt sie spaeter mit [neu setzen]. Ohne Spieler im Kasten wird sie gesetzt. Als
+      unsicher gelten auch Wither-Rosen, Blasensaeulen sowie Magma, Kaktus und Lagerfeuer
+      als Boden. Der Stifter erfaehrt erst, dass seine Statue steht, wenn sie wirklich
+      gesetzt ist - auch nach [neu setzen].
+      Steht beim Setzen einer Statue ein Pferd oder Haustier am Sockel, geht es heim - ohne
+      Abklingzeit und ohne Tierarzt.
     bloecke:
       - gedenken
 
@@ -554,7 +654,10 @@ sprung:
   stall.tierarzt.je-stufe: stall-tierarzt-je-stufe
   # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
   gedenken.tafel-preis: gedenken-tafel
+  gedenken.statue-preis: gedenken-statue
   # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+  stadtfest.pakete.klein.preis: stadtfest-klein
+  stadtfest.pakete.gross.preis: stadtfest-gross
   # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
 # Klasse 3 nach Plan 12a.6: sichtbar, aber gesperrt - mit dem Satz, warum.
@@ -600,12 +703,14 @@ gesperrt:
     und laesst sich nicht anlegen. Ein zweiter Kauf desselben Namens wird nur abgewiesen,
     solange die Art beim Spieler bzw. bei der Stadt bleibt - wechselt sie zwischen beiden,
     wird derselbe Name ein zweites Mal bezahlt. Arten des Spielers: titel, namensfarbe,
-    chatfarbe, laufspur, pfeilspur, flugspur, reitspur, feuerwerk, pferdedecke, pferdename;
+    chatfarbe, laufspur, pfeilspur, flugspur, reitspur, feuerwerk, pferdedecke, pferdename,
+    haustier;
     der Stadt: stadtbanner, kartenfarbe. Die Pferdedecke wirkt nur auf Lederruestung; das
     Fell waehlt man beim Kauf im Stall.
   wappen.welt: *bauort
   wappen.rolle: *bauort
   wappen.tafel: *bauort
+  mitgliedschaft.stiftertafel: *bauort
   # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
   hausmiete.welt: *bauort
   hausmiete.haeuser: *bauort
@@ -622,10 +727,17 @@ gesperrt:
   auftraege.welt: *bauort
   auftraege.brett: *bauort
   auftraege.tafel: *bauort
-  mitgliedschaft.stiftertafel: *bauort
   gedenken.welt: *bauort
   gedenken.tafeln: *bauort
   gedenken.sockel: *bauort
+  gedenken.vorlagen: *bauort
+  gedenken.vorlagen.*.datei: *bauort
+  gedenken.vorlagen.*.figur: *bauort
+  # Bahn F18: die Blaetter der Tafel- und Sockelplaetze (t1: [x,y,z,blick],
+  # s1: { ort, drehung, inschrift }) - Muster treffen eine Ebene genau.
+  gedenken.tafeln.*: *bauort
+  gedenken.sockel.*: *bauort
+  gedenken.sockel.*.*: *bauort
   # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
   # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
@@ -661,6 +773,7 @@ bauseite:
   - wappen.welt
   - wappen.rolle
   - wappen.tafel
+  - mitgliedschaft.stiftertafel
   # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
   - hausmiete.haeuser
   # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
@@ -675,10 +788,15 @@ bauseite:
   - auftraege.welt
   - auftraege.brett
   - auftraege.tafel
-  - mitgliedschaft.stiftertafel
   - gedenken.welt
   - gedenken.tafeln
   - gedenken.sockel
+  - gedenken.vorlagen
+  - gedenken.vorlagen.*.datei
+  - gedenken.vorlagen.*.figur
+  - gedenken.tafeln.*
+  - gedenken.sockel.*
+  - gedenken.sockel.*.*
   # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
   # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
@@ -782,6 +900,10 @@ bestandsschutz:
   # nur-mitglied [C11] (true: nur mit Mitgliedsstufe anlegen/zeigen, Besitz bleibt) traegt
   # heute kein ausgelieferter Posten - die Zeile kommt, sobald einer sie traegt
   # (test_jedes_muster_trifft_mindestens_ein_feld).
+  muenzhaus.kosmetik.posten.*.tier: >-
+    Wirkt rueckwirkend auf JEDEN, der das Haustier schon gekauft hat - ihm folgt danach
+    das neue Tier (pig, chicken, sheep, fox oder rabbit). Fuer ein anderes Tier einen neuen
+    Posten anlegen.
   # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
   # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
   # BAHN-E: neue Eintraege direkt UEBER dieser Zeile

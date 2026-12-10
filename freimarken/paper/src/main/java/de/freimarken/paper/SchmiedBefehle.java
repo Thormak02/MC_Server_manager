@@ -224,6 +224,9 @@ final class SchmiedBefehle implements Listener {
     /** Das zuletzt genannte Werkzeugangebot je Spieler, Tat und Art. */
     private final Map<String, Werkzeugbuch.Angebot> werkzeugAngebote =
             new ConcurrentHashMap<>();
+    /** Das Schildwappen [A18] - {@code null}: kein Knopf beim Ruestungsschmied. */
+    private volatile Wappenschild wappenschild;
+    private volatile Wappenschild.Naht wappenNaht;
 
     /**
      * @param welt  die Welt der Theke - darf {@code null} sein, dann gibt es keinen Schmied
@@ -259,6 +262,12 @@ final class SchmiedBefehle implements Listener {
     /** Die Spezialwerkzeuge [08.12.2026, E3, J5a]. */
     void setzeWerkzeuge(Werkzeugbuch buch) {
         this.werkzeuge = buch;
+    }
+
+    /** Das Schildwappen beim Ruestungsschmied [09.12.2026, A18] - ohne es kein Knopf. */
+    void gibWappenschild(Wappenschild schild, Wappenschild.Naht schildnaht) {
+        this.wappenschild = schild;
+        this.wappenNaht = schildnaht;
     }
 
     /** Nur die Schmiede unter den Figuren. */
@@ -349,7 +358,7 @@ final class SchmiedBefehle implements Listener {
         Schmiedebuch.Stueck stueck = naht.lies(wer);
         if (stueck.art() == null) {
             return new Schmiedmenue.Lage(gruppe, figur.name(), stueck, null, null, null,
-                    false, false, false, arten.liste(gruppe));
+                    false, false, false, arten.liste(gruppe), wappenknopf(wer, gruppe));
         }
         // Ein Spezialwerkzeug gehoert dem Werkzeugschmied [J5a] - nach dem Gegenstand
         // (Papier) gehoerte es niemandem.
@@ -377,7 +386,48 @@ final class SchmiedBefehle implements Listener {
         Verzierungsbuch.Stueck vs = naht.liesZier(wer);
         boolean verziert = vs.ruestung() && !vs.leihgabe() && vs.muster() != null;
         return new Schmiedmenue.Lage(gruppe, figur.name(), stueck, verweis, reparatur, zaehler,
-                gravierbar, gs.graviert(), verziert, arten.liste(gruppe));
+                gravierbar, gs.graviert(), verziert, arten.liste(gruppe),
+                wappenknopf(wer, gruppe));
+    }
+
+    // --- Das Schildwappen beim Ruestungsschmied [09.12.2026, A18] -------------------------
+
+    /** Der Knopf Schildwappen - nur beim Ruestungsschmied und nur, wenn es gesetzt ist. */
+    private Menuetafel.Eintrag wappenknopf(Player wer, String gruppe) {
+        Wappenschild schild = wappenschild;
+        Wappenschild.Naht n = wappenNaht;
+        if (schild == null || n == null || !Wappenschild.GRUPPE.equals(gruppe)) {
+            return null;
+        }
+        return schild.knopf(wer.getUniqueId(), n.lies(wer));
+    }
+
+    /**
+     * Eine Seite des Schildwappens ({@link Wappenschild#istSeite}) - der Schild wird hier
+     * FRISCH gelesen. {@code null}: die Antwort steht im Chat, das Menue ist zu. Den Riegel
+     * ({@link #sperre}) fragt {@code Ortsmenues.zeige} vor JEDER Schmied-Seite, auch vor der
+     * Ja-Seite und dem Ja-Klick; eine ungewisse Zahlung setzt hier die Wartesperre [A19].
+     */
+    Menuetafel wappenSeite(Player wer, Figurenliste.Figur figur, Schmiedmenue.Lage lage,
+                           String seite) {
+        Wappenschild schild = wappenschild;
+        Wappenschild.Naht n = wappenNaht;
+        if (schild == null || n == null || !Wappenschild.GRUPPE.equals(lage.gruppe())) {
+            return Schmiedmenue.seite(lage, Schmiedmenue.START, sprache::betrag);
+        }
+        Menuetafel tafel = schild.seite(wer.getUniqueId(), figur.name(), seite, n.lies(wer),
+                wappen -> {
+                    n.trage(wer, wappen);
+                    naht.erfolg(wer);
+                },
+                (satz, einsatz) -> sende(wer, sprache.bau(satz, 1L, einsatz)),
+                (fehler, preis) -> ungewiss(wer, "Schildwappen zu " + preis + " Goldmark",
+                        fehler),
+                () -> Schmiedmenue.seite(lage, Schmiedmenue.START, sprache::betrag));
+        if (tafel == null) {
+            wer.closeInventory();
+        }
+        return tafel;
     }
 
     // --- Das Menue fuer Gravur und Verzierungen [07.12.2026, O1b] -------------------------
@@ -1178,7 +1228,7 @@ final class SchmiedBefehle implements Listener {
      * Eine ungewisse Zahlung: der Spieler wartet {@link #UNGEWISS_SPERRE_MS}, und die
      * Protokollzeile nennt Tat, Gegenstand und Preis - das Team erstattet ohne Suche.
      */
-    private List<Component> ungewiss(Player spieler, String was, Zug.Ungewiss fehler) {
+    private List<Component> ungewiss(Player spieler, String was, Throwable fehler) {
         ungewissBis.put(spieler.getUniqueId(), uhr.getAsLong() + UNGEWISS_SPERRE_MS);
         protokoll.log(Level.WARNING, "Schmied: " + was + " fuer " + spieler.getName() + " ("
                 + spieler.getUniqueId() + ") - ungewiss, ob abgebucht ist ("

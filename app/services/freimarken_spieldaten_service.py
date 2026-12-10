@@ -96,6 +96,8 @@ STADTKONTO_GRUENDE = (
     "stadtrecht",
     "stadtkasse_grundsteuer",
     "freistadt_ausbau",
+    "stadtkasse_fest",  # Stadtfest gebucht [E17]
+    "stadtkasse_fest_zurueck",  # Stadtfest abgesagt, Erstattung [E17]
 )
 
 # Hoechstens so viele Stadtkassen je Abfrage, fuer beide Wege in ``_stadtkassen``. Weit

@@ -47,7 +47,8 @@ class AuftragDienstBahnATest {
     void neuladezeile() {
         Auftragswerte v = Auftragswerte.VORGABE;
         Auftragswerte neu = new Auftragswerte(v.an(), v.gebuehrProzent(), v.gebuehrMindestens(),
-                v.belohnungMindestens(), v.laufzeitTage(), v.hoechstensOffenJeSpieler(), 7);
+                v.belohnungMindestens(), v.laufzeitTage(), v.hoechstensOffenJeSpieler(), 7,
+                v.hoechstensAngenommenJeSpieler(), v.fertigFristTage());
         assertEquals(List.of("auftraege.abnahme-tage: 3 -> 7"),
                 Auftragsliste.neuladezeilen(v, neu));
         assertEquals(List.of(), Auftragsliste.neuladezeilen(v, v));
@@ -61,13 +62,14 @@ class AuftragDienstBahnATest {
                 .filter(d -> d.getFileName().toString().equals("Auftragsbuch.java"))
                 .findFirst().orElseThrow());
         String frist = koerper(buch, "public List<Ergebnis> abnahmefrist(Instant jetzt) {");
-        assertTrue(frist.contains("erledigt.add(abnehmen(a.geber(), a.id()));"), frist);
+        assertTrue(frist.contains("erledigt.add(abnehmen(a.geber(), a.id(), true));"), frist);
         for (String eigen : List.of("treuhand.", "kasse.", "ablage.nimmAb", "zug.")) {
             assertFalse(frist.contains(eigen), eigen + " in " + frist);
         }
         assertEquals(1, buch.split("ablage\\.nimmAb\\(", -1).length - 1,
                 "nimmAb steht genau einmal im Buch (abnehmen)");
-        String abnehmen = koerper(buch, "public Ergebnis abnehmen(UUID geber, long nr) {");
+        String abnehmen = koerper(buch,
+                "private Ergebnis abnehmen(UUID geber, long nr, boolean geberMarke) {");
         assertTrue(abnehmen.contains("if (!ablage.nimmAb(a.id(), geber)) {"), abnehmen);
 
         String plugin = Quellen.text(Quellen.alle().stream()

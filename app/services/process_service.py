@@ -1966,6 +1966,11 @@ SUPER_ADMIN_ZWEIGE: dict[str, dict[str, str]] = {
         # zu, aber an die Konsole kommt ueber den Manager jeder mit Konsolenrecht.
         "freischaltung": ("schaltet eine Shop-Bestellung frei - bucht Goldmark auf ein"
                           " Konto oder legt einen einloesbaren Gutschein an"),
+        # MITGLIEDSRECHTE [09.12.2026, Teil 8 P1]: der Weg des Shops, des Handeintrags und
+        # der Ruecknahme. Er setzt Zuschlaege, Premiumwelten und die Mitgliedsstufe -
+        # bezahlte Leistung, also Sache des Super-Admins wie die Freischaltung.
+        "mitglied": ("setzt Mitgliedsrechte eines Spielers - Zuschlaege, Mitgliederwelt"
+                     " und Stufe, also bezahlte Leistung"),
     },
 }
 # Das Kuerzel traegt dieselben Zweige. EINE Quelle und keine zweite Liste: Zwei
@@ -1990,8 +1995,9 @@ SUPER_ADMIN_ZWEIGE["fm"] = SUPER_ADMIN_ZWEIGE["freimarken"]
 # eine Wurzel des Freimarken-Plugins, und test_die_tafel_sitzt_an_den_echten_wurzeln
 # liest das im Quelltext des Plugins nach.
 #
-# Der Manager selbst sendet lp-Zeilen nur mit der Kennung des Super-Admins, der eine
-# Zahlung bestaetigt hat (shop_takt_service._sende) - fuer ihn aendert sich nichts.
+# Der Manager selbst sendet KEINE lp-Zeilen mehr [09.12.2026, Teil 8 P1]: Das Plugin
+# fuehrt die Mitgliedsrechte selbst (Zweig "freimarken mitglied" oben). Die Sperre bleibt,
+# denn ein installiertes LuckPerms vergaebe weiter beliebige Rechte.
 _GRUND_LUCKPERMS = "vergibt ueber LuckPerms beliebige Rechte - auch freimarken.besitz -"
 SUPER_ADMIN_WURZELN: dict[str, str] = {
     name: _GRUND_LUCKPERMS

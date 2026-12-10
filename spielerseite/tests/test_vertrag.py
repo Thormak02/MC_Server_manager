@@ -119,6 +119,48 @@ def test_frist_des_blockbuchs_wie_im_plugin(a):
     assert "nach " + tage + " Tagen gelöscht" in a.client.get("/datenschutz/spielserver").text
 
 
+def test_stiftertafel_wie_im_plugin(a):
+    """Die Stiftertafel steht in der Erklärung des Spielservers - mit dem Takt des Plugins.
+
+    Der Widerruf wirkt spätestens beim nächsten Schlag des Zeitgebers; dessen Periode (Ticks)
+    steht in FreimarkenPlugin.richteStiftertafelEin, und der Befehl in MitgliedBefehle.
+    """
+    paper = (Path(__file__).resolve().parents[2] / "freimarken" / "paper" / "src" / "main"
+             / "java" / "de" / "freimarken" / "paper")
+    plugin = (paper / "FreimarkenPlugin.java").read_text(encoding="utf-8")
+    methode = plugin.split("private void richteStiftertafelEin()")[1].split("/**")[0]
+    ticks = int(re.search(r"neu::schlag, [0-9_]+L, ([0-9_]+)L", methode).group(1)
+                .replace("_", ""))
+    assert ticks % 20 == 0
+    befehle = (paper / "MitgliedBefehle.java").read_text(encoding="utf-8")
+    assert 'Commands.literal("tafel")' in befehle and 'literal("aus")' in befehle
+    seite = " ".join(html.unescape(a.client.get("/datenschutz/spielserver").text).split())
+    assert "spätestens nach " + str(ticks // 20) + " Sekunden" in seite
+    # Scheitert das Lesen, holt erst der Abstand ERNEUERN_MS es nach [Pruefer 29].
+    tafel = (paper / "Stiftertafel.java").read_text(encoding="utf-8")
+    minuten = int(re.search(r"ERNEUERN_MS = ([0-9]+)L \* 60_000L;", tafel).group(1))
+    assert "erst nach etwa " + str(minuten) + " Minuten erneut" in seite
+    assert "/mitglied tafel aus" in seite and "/mitglied tafel an" in seite
+    # Die Zustimmung ueberdauert das Ende der Stufe [Pruefer 29].
+    assert "Ihre Zustimmung bleibt dabei gespeichert" in seite
+    assert "Art. 6 Abs. 1 lit. a DSGVO" in seite
+    assert "Stand: 10.12.2026" in seite
+
+
+def test_abzeichen_im_spiel_wie_im_plugin(a):
+    """Das Abzeichen im Spiel steht in der Erklärung: ab Werk an, abschaltbar [Pruefer 29]."""
+    wurzel = Path(__file__).resolve().parents[2] / "freimarken"
+    einstellung = (wurzel / "core" / "src" / "main" / "java" / "de" / "freimarken" / "kern"
+                   / "Mitgliedseinstellung.java").read_text(encoding="utf-8")
+    assert "new Mitgliedseinstellung(spieler, true, false," in einstellung
+    befehle = (wurzel / "paper" / "src" / "main" / "java" / "de" / "freimarken" / "paper"
+               / "MitgliedBefehle.java").read_text(encoding="utf-8")
+    assert 'Commands.literal("abzeichen")' in befehle
+    seite = " ".join(html.unescape(a.client.get("/datenschutz/spielserver").text).split())
+    assert "es ab Werk vor Ihrem Namen, in der Tabliste, über dem Kopf und im Chat" in seite
+    assert "/mitglied abzeichen aus" in seite
+
+
 def test_die_spielregeln_sind_die_der_sprachdatei(a):
     """Die Seite und /regeln im Spiel nennen ab Werk dieselben Regeln."""
     vorlage = (Path(__file__).resolve().parents[2] / "freimarken" / "paper" / "src" / "main"

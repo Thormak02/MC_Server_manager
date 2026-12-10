@@ -2,7 +2,9 @@ package de.freimarken.paper;
 
 import de.freimarken.kern.Kosmetikwerte;
 import de.freimarken.kern.Stadtmarke;
+import de.freimarken.kern.Wappen;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Wohin der {@link Kartenlauf} die Freistaedte schreibt [Plan 15 Zeile 18a, K7].
@@ -90,11 +92,20 @@ interface Kartenziel {
      * @param marke  was gerechnet ist - Flaeche, Farbe, Banner, Zahlen
      * @param detail die Zeilen beim Anklicken, KLARTEXT aus der Sprachdatei (maskiert wird
      *               beim Schreiben)
+     * @param wappen das eingetragene Stadtwappen [09.12.2026, E16] - es steht VOR dem
+     *               gekauften Stadtbanner auf der Karte; im Stand, damit der Vergleich des
+     *               Kartenlaufs ein neues Wappen sieht
      */
-    record Stadt(Stadtmarke marke, List<String> detail) {
+    record Stadt(Stadtmarke marke, List<String> detail, Optional<Wappen> wappen) {
 
         public Stadt {
             detail = List.copyOf(detail);
+            wappen = wappen == null ? Optional.empty() : wappen;
+        }
+
+        /** Eine Stadt ohne Stadtwappen. */
+        Stadt(Stadtmarke marke, List<String> detail) {
+            this(marke, detail, Optional.empty());
         }
     }
 }

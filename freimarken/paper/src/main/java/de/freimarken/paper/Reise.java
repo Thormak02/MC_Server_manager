@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiPredicate;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -102,6 +104,15 @@ final class Reise {
     /** {@code reisen.ankunftswelt}: Der Warp dorthin ist immer frei. */
     private final String ankunftswelt;
 
+    /** Ab Werk reist niemand frei - die Freifahrt kommt erst mit {@link #gibFreifahrt}. */
+    static final BiPredicate<Reisekostenwerte.Weg, Location> NIE_FREI = (weg, ziel) -> false;
+
+    /**
+     * Die Freifahrt zum Stadtfest [09.12.2026, E21, D3]: ob dieser Weg zu diesem Ziel gerade
+     * nichts kostet. Gefragt an EINER Stelle in {@link #anteile(List, String, Location)}.
+     */
+    private volatile BiPredicate<Reisekostenwerte.Weg, Location> freifahrt = NIE_FREI;
+
     /** Eine Reise ohne Kasse: Jeder Weg ist frei. Fuer Proben, die nur Absagen pruefen. */
     Reise(Logger protokoll, Rueckweg rueckweg, Aufwaermzeit aufwaermzeit,
           Sprache sprache, Zutritt zutritt) {
@@ -120,6 +131,11 @@ final class Reise {
         this.reisekasse = reisekasse;
         this.reisekosten = reisekosten;
         this.ankunftswelt = ankunftswelt == null ? "" : ankunftswelt;
+    }
+
+    /** Die Freifahrt hereingeben - einmal beim Start (Bahn E); {@code null} heisst nie frei. */
+    void gibFreifahrt(BiPredicate<Reisekostenwerte.Weg, Location> frage) {
+        this.freifahrt = frage == null ? NIE_FREI : frage;
     }
 
     /**
@@ -215,6 +231,23 @@ final class Reise {
      */
     void fuehre(Player spieler, Location ziel, String name, Quader bleibeIn,
                 List<Zahler> zahler) {
+        fuehre(spieler, ziel, name, bleibeIn, zahler, NACHHER_NICHTS);
+    }
+
+    /** Fuer die Fassungen ohne Rueckruf [B24]: nach dem Sprung geschieht nichts weiter. */
+    static final Consumer<Boolean> NACHHER_NICHTS = geklappt -> { };
+
+    /**
+     * Wie {@link #fuehre(Player, Location, String, Quader, List)} - und {@code nachher}
+     * erfaehrt den Ausgang des Sprungs [B24, Heim-Klang]: GENAU einmal, in
+     * {@link #nachDemSprung(Boolean, Player, String, String, List, Consumer)}, nach Quittung
+     * bzw. Absage und Erstattung, auf dem Hauptfaden. Endet die Reise VORHER - Wartezeit
+     * laeuft schon, Zutritt, Geld, Hindernis, Abklingzeit, Abbruch in der Wartezeit, die
+     * zweite Pruefung oder das Abbuchen im Sprung -, wird {@code nachher} NIE gerufen: Die
+     * Reise hat ihren Satz dann schon gesagt, ein Klang dazu waere ein zweiter Bescheid.
+     */
+    void fuehre(Player spieler, Location ziel, String name, Quader bleibeIn,
+                List<Zahler> zahler, Consumer<Boolean> nachher) {
         // Laeuft schon eine Wartezeit, ist nichts zu tun und nichts zu melden: Der
         // Spieler hat „stehen bleiben" gelesen. Ohne diese Zeile wuerde jeder Schritt im
         // Tor eine zweite Reise anstossen, die dann an der Abklingzeit scheitert - zwei
@@ -253,7 +286,7 @@ final class Reise {
         // darf, erfaehrt keinen Preis; und hinter pruefe waere die Absage in keiner Probe
         // erreichbar (siehe 3. oben). Hier wird nur GEFRAGT - abgebucht wird erst im
         // Sprung, damit ein abgebrochenes Aufwaermen nichts kostet.
-        List<Anteil> anteile = anteile(zahler, name);
+        List<Anteil> anteile = anteile(zahler, name, ziel);
         if (!gedeckt(anteile, name)) {
             return;
         }
@@ -271,7 +304,7 @@ final class Reise {
         }
         Quader bereich = bleibeIn != null ? bleibeIn : Aufwaermzeit.seinBlock(spieler);
         aufwaermzeit.beginne(spieler, name, bereich,
-                () -> springe(spieler, ziel, name, anteile));
+                () -> springe(spieler, ziel, name, anteile, nachher));
     }
 
     /**
@@ -313,7 +346,8 @@ final class Reise {
     }
 
     /** Der Sprung selbst - nach der Wartezeit, und erst nach einer zweiten Pruefung. */
-    private void springe(Player spieler, Location ziel, String name, List<Anteil> anteile) {
+    private void springe(Player spieler, Location ziel, String name, List<Anteil> anteile,
+                         Consumer<Boolean> nachher) {
         Optional<Hindernis> klage = pruefe(spieler, ziel);
         if (klage.isPresent()) {
             hindernisZeilen(sprache, klage.get()).forEach(spieler::sendMessage);
@@ -329,7 +363,7 @@ final class Reise {
         rueckweg.merken(spieler.getUniqueId(), spieler.getLocation());
         String weltschluessel = ziel.getWorld().key().asString();
         werteAus(spieler.teleportAsync(ziel, PlayerTeleportEvent.TeleportCause.COMMAND),
-                spieler, name, weltschluessel, anteile);
+                spieler, name, weltschluessel, anteile, nachher);
     }
 
     /**
@@ -382,6 +416,12 @@ final class Reise {
      */
     void werteAus(CompletableFuture<Boolean> sprung, Player spieler, String name,
                   String weltschluessel, List<Anteil> anteile) {
+        werteAus(sprung, spieler, name, weltschluessel, anteile, NACHHER_NICHTS);
+    }
+
+    /** Wie {@link #werteAus(CompletableFuture, Player, String, String, List)}, mit Rueckruf. */
+    void werteAus(CompletableFuture<Boolean> sprung, Player spieler, String name,
+                  String weltschluessel, List<Anteil> anteile, Consumer<Boolean> nachher) {
         sprung.whenComplete((geklappt, fehler) -> {
             if (fehler != null) {
                 protokoll.log(Level.WARNING, "Teleport von " + spieler.getName() + " nach "
@@ -390,7 +430,7 @@ final class Reise {
             }
             Boolean ergebnis = fehler == null ? geklappt : Boolean.FALSE;
             Runnable auswertung = () -> nachDemSprung(ergebnis, spieler, name,
-                    weltschluessel, anteile);
+                    weltschluessel, anteile, nachher);
             if (faden.imHauptfaden()) {
                 auswertung.run();
                 return;
@@ -451,6 +491,17 @@ final class Reise {
     }
 
     /**
+     * Wie {@link #nachDemSprung(Boolean, Player, String, String, List)} - danach erfaehrt
+     * {@code nachher} den Ausgang [B24]. ERST nach Quittung bzw. Absage und Erstattung: Ein
+     * Wurf im Rueckruf kann so kein Geld kosten. Die EINE Stelle, an der er gerufen wird.
+     */
+    void nachDemSprung(Boolean geklappt, Player spieler, String name, String weltschluessel,
+                       List<Anteil> anteile, Consumer<Boolean> nachher) {
+        nachDemSprung(geklappt, spieler, name, weltschluessel, anteile);
+        nachher.accept(Boolean.TRUE.equals(geklappt));
+    }
+
+    /**
      * Was jeder Zahler fuer diese Reise zahlt - die EINE Stelle, an der das Recht
      * {@link #RECHT_REISEKOSTEN_FREI} gefragt wird. Posten von 0 Mark fallen heraus, damit
      * keine Nullzeile ins Buch kommt.
@@ -458,6 +509,16 @@ final class Reise {
      * @param zielwelt der Name des Ziels; zaehlt nur bei {@code /warp <welt>}
      */
     List<Anteil> anteile(List<Zahler> zahler, String zielwelt) {
+        return anteile(zahler, zielwelt, null);
+    }
+
+    /**
+     * Wie {@link #anteile(List, String)} - mit dem Zielort fuer die Freifahrt zum Stadtfest
+     * [E21]: Sagt die Freifahrt fuer Weg und Ort ja, zahlt dieser Zahler nichts.
+     *
+     * @param ziel der Zielort; {@code null} heisst keine Freifahrt
+     */
+    List<Anteil> anteile(List<Zahler> zahler, String zielwelt, Location ziel) {
         List<Anteil> anteile = new ArrayList<>();
         if (reisekasse == null || zahler == null) {
             return anteile;
@@ -465,6 +526,9 @@ final class Reise {
         Reisekostenwerte werte = reisekosten.get();
         for (Zahler einer : zahler) {
             if (einer.wer().hasPermission(RECHT_REISEKOSTEN_FREI)) {
+                continue;
+            }
+            if (ziel != null && freifahrt.test(einer.weg(), ziel)) {
                 continue;
             }
             long preis = werte.preis(einer.weg(), zielwelt, ankunftswelt);

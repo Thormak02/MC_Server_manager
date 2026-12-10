@@ -92,6 +92,14 @@ final class Kosmetikstand {
     }
 
     private final Map<UUID, Schnappschuss> stand = new ConcurrentHashMap<>();
+    /**
+     * DER AUSWAHL-SPEICHER der Anwesenden [09.12.2026, C16]: was jeder angelegt hat, EINMAL
+     * gelesen in {@link #erneuere(Player)} (Beitritt, Kauf, Anlegen, Ablegen, Stufenwechsel,
+     * Neuladen, Start) und beim Gehen vergessen. Namensbild, Pferdeschmuck, Haustier und
+     * Rennpferd lesen NUR ihn - nie die Ablage. Wirft die Ablage, bleibt der alte Eintrag.
+     */
+    private final Map<UUID, Map<Kosmetikart, String>> auswahlSpeicher =
+            new ConcurrentHashMap<>();
     private final Kosmetikablage ablage;
     private final Supplier<Kosmetikwerte> werte;
     private final Sprache sprache;
@@ -140,14 +148,30 @@ final class Kosmetikstand {
     }
 
     /**
-     * Was dieser Spieler an seinem Pferd traegt [C14] - frisch aus Auswahl, Werten und Leihe,
-     * dieselbe Regel wie am Namen.
+     * Was dieser Spieler an seinem Pferd traegt [C14] - aus dem Auswahl-Speicher [C16],
+     * den geltenden Werten und der Leihe, dieselbe Regel wie am Namen.
      */
     Pferdekosmetik.Stand pferdeschmuck(UUID wer) {
         if (wer == null) {
             return Pferdekosmetik.Stand.KEINE;
         }
-        return Pferdekosmetik.aus(ablage.auswahl(wer), werte.get(), leihe.apply(wer));
+        return Pferdekosmetik.aus(gespeicherteAuswahl(wer), werte.get(), leihe.apply(wer));
+    }
+
+    /**
+     * Welches Haustier dieser Spieler angelegt hat [C15] - aus dem Auswahl-Speicher [C16],
+     * den geltenden Werten und der Leihe, dieselbe Regel wie am Namen; leer ohne.
+     */
+    Optional<String> haustier(UUID wer) {
+        if (wer == null) {
+            return Optional.empty();
+        }
+        return Haustier.aus(gespeicherteAuswahl(wer), werte.get(), leihe.apply(wer));
+    }
+
+    /** Die gespeicherte Auswahl [C16] - leer, wer nicht da ist oder noch nie gelesen wurde. */
+    private Map<Kosmetikart, String> gespeicherteAuswahl(UUID wer) {
+        return auswahlSpeicher.getOrDefault(wer, Map.of());
     }
 
     /**
@@ -200,6 +224,7 @@ final class Kosmetikstand {
         Player spieler = spielerVon.apply(wer);
         if (spieler == null) {
             stand.remove(wer);
+            auswahlSpeicher.remove(wer);
             return;
         }
         erneuere(spieler);
@@ -216,8 +241,11 @@ final class Kosmetikstand {
         Kosmetikwerte gilt = werte.get();
         Optional<Schnappschuss> neu;
         try {
+            // [C16] Erst die Ablage, dann der Speicher: wirft das Lesen, bleibt der alte.
+            Map<Kosmetikart, String> auswahl = ablage.auswahl(wer);
+            auswahlSpeicher.put(wer, auswahl);
             Optional<Mitgliedswerte.Stufe> stufe = leihe.apply(wer);
-            neu = schnappschuss(spieler, Namensbild.aus(ablage.auswahl(wer), gilt, stufe),
+            neu = schnappschuss(spieler, Namensbild.aus(auswahl, gilt, stufe),
                     Namensbild.abzeichen(stufe, abzeichenAn.test(wer)));
         } catch (RuntimeException fehler) {
             protokoll.warning("Kosmetik von " + spieler.getName() + " (" + wer + ") liess"
@@ -273,6 +301,7 @@ final class Kosmetikstand {
      * eines Abwesenden stuende dort sonst bis zum naechsten Start.
      */
     void verlasse(Player spieler) {
+        auswahlSpeicher.remove(spieler.getUniqueId());
         Schnappschuss alt = stand.remove(spieler.getUniqueId());
         if (alt != null && alt.amNamen()) {
             schild.raeume(spieler);
@@ -289,6 +318,7 @@ final class Kosmetikstand {
      * @return wie viele Teams dabei weggeraeumt wurden
      */
     int beende() {
+        auswahlSpeicher.clear();
         for (Player spieler : new ArrayList<>(anwesende.get())) {
             Schnappschuss alt = stand.remove(spieler.getUniqueId());
             if (alt != null && alt.amNamen()) {

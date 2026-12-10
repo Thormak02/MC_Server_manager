@@ -7,13 +7,17 @@ import de.freimarken.kern.Kosmetikart;
 import de.freimarken.kern.Kosmetikwerte;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.Stadtmarke;
+import de.freimarken.kern.Wappen;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
@@ -67,6 +71,23 @@ final class Kartenlauf {
     private boolean gestoert;
 
     /**
+     * Wer das Stadtwappen einer Kasse liest [09.12.2026, E16] - {@code null}, solange keine
+     * Wappenrolle da ist; dann steht nur das Banner auf der Karte.
+     */
+    private volatile Function<UUID, Optional<Wappen>> wappenleser;
+
+    /**
+     * Das Stadtwappen je Kasse, AUCH das fehlende [E16, alter K7-Fund 3]: Gelesen wird je
+     * Kasse EINMAL, beim ersten Lauf, der sie sieht - nie je Stadt und Minute eine Frage an
+     * die Datenbank im Hauptfaden. Erneuert ueber {@link #wappenNeu}, weg ueber
+     * {@link #wappenWeg}.
+     */
+    private final Map<UUID, Optional<Wappen>> wappen = new ConcurrentHashMap<>();
+
+    /** Ob das Lesen eines Stadtwappens scheiterte - die Klage kommt einmal. */
+    private boolean wappenGestoert;
+
+    /**
      * @param werte          die GELTENDE Kosmetik, beim Gebrauch gefragt - ein Neuladen
      *                       wirkt damit sofort
      * @param weltschluessel der Schluessel der Freistaedtewelt, wie das Buch ihn fuehrt
@@ -80,6 +101,65 @@ final class Kartenlauf {
         this.ziel = ziel;
         this.weltschluessel = weltschluessel;
         this.protokoll = protokoll;
+    }
+
+    /**
+     * Die Stadtwappen fuer die Karte [09.12.2026, E16] - einmal beim Start. Ohne Leser zeigt
+     * die Karte nur Banner.
+     */
+    void gibWappen(Function<UUID, Optional<Wappen>> leser) {
+        wappenleser = leser;
+        wappen.clear();
+    }
+
+    /**
+     * Das Stadtwappen dieser Kasse hat sich geaendert (eingetragen, auch UNGEWISS) - liest es
+     * jetzt neu. Scheitert das, wird es beim naechsten Lauf gelesen.
+     */
+    void wappenNeu(UUID kasse) {
+        if (kasse == null) {
+            return;
+        }
+        wappen.remove(kasse);
+        wappenVon(kasse);
+    }
+
+    /** Die Stadt endet oder verfaellt - ihr Wappen steht nicht mehr auf der Karte. */
+    void wappenWeg(UUID kasse) {
+        if (kasse == null) {
+            return;
+        }
+        wappen.put(kasse, Optional.empty());
+    }
+
+    /**
+     * Das Stadtwappen einer Kasse aus dem Zwischenspeicher - beim ersten Mal gelesen. Wirft
+     * der Leser, steht fuer diesen Lauf das Banner da (EINE Klage), und gemerkt wird nichts.
+     */
+    private Optional<Wappen> wappenVon(UUID kasse) {
+        Function<UUID, Optional<Wappen>> leser = wappenleser;
+        if (leser == null) {
+            return Optional.empty();
+        }
+        Optional<Wappen> bekannt = wappen.get(kasse);
+        if (bekannt != null) {
+            return bekannt;
+        }
+        Optional<Wappen> gelesen;
+        try {
+            gelesen = leser.apply(kasse);
+        } catch (RuntimeException | LinkageError fehler) {
+            if (!wappenGestoert) {
+                wappenGestoert = true;
+                protokoll.warning("Karte: ein Stadtwappen liess sich nicht lesen - "
+                        + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
+                        + ". Bis es geht, steht dort das Banner; diese Zeile kommt einmal.");
+            }
+            return Optional.empty();
+        }
+        Optional<Wappen> sicher = gelesen == null ? Optional.empty() : gelesen;
+        wappen.put(kasse, sicher);
+        return sicher;
     }
 
     /** Der Takt: schreibt nur, wenn sich etwas geaendert hat. */
@@ -155,7 +235,8 @@ final class Kartenlauf {
                 stadt -> buerger.getOrDefault(stadt.id(), 0), kosmetik, buch.plan())) {
             gezeigt.add(new Kartenziel.Stadt(marke, klartext(sprache.bau(
                     KosmetikSatz.KARTE_DETAIL, marke.buerger(),
-                    Einsatz.von("stadt", marke.name()).mit("anzahl", marke.buerger())))));
+                    Einsatz.von("stadt", marke.name()).mit("anzahl", marke.buerger()))),
+                    wappenVon(marke.kasse())));
         }
         return new Kartenziel.Stand(kosmetik.karte(), ebene, gezeigt);
     }

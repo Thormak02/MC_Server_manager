@@ -43,6 +43,17 @@ enum WappenSatz implements Satz {
     // Die Lore am Banner selbst.
     BANNER_LORE("wappen.banner.lore", Art.SATZ, "name"),
 
+    // Das Schildwappen beim Ruestungsschmied [09.12.2026, A18] - Knopf, Gruende, Vorschau.
+    SCHILD_NAME("wappen.menue.schild.name", Art.SATZ, "preis"),
+    SCHILD_ERKLAERUNG("wappen.menue.schild.erklaerung", Art.SATZ),
+    SCHILD_NICHT_NAME("wappen.menue.schild.nicht", Art.SATZ),
+    SCHILD_AUS("wappen.menue.schild.aus", Art.SATZ),
+    SCHILD_OHNE_SCHILD("wappen.menue.schild.ohne-schild", Art.SATZ),
+    SCHILD_LEIHGABE("wappen.menue.schild.leihgabe", Art.SATZ),
+    SCHILD_VERZIERT("wappen.menue.schild.verziert", Art.SATZ),
+    SCHILD_OHNE_WAPPEN("wappen.menue.schild.ohne-wappen", Art.SATZ),
+    SCHILD_VORSCHAU_NAME("wappen.menue.schild.vorschau", Art.SATZ, "grund"),
+
     // Die Woerter fuer Farben und Formen [09.12.2026, A7] - geholt NUR ueber
     // Wappenmenue.wort(Farbe) und Wappenmenue.wort(Bannerform), nie roh gezeigt.
     FARBWORT_WHITE("wappen.farbe.white", Art.WORT),
@@ -86,6 +97,7 @@ enum WappenSatz implements Satz {
     // Die Antworten im Chat - je Bescheid genau einer.
     EINGETRAGEN("wappen.eingetragen", Art.SATZ, "preis"),
     BANNER_BEZAHLT("wappen.banner-bezahlt", Art.SATZ, "preis"),
+    SCHILD_BEZAHLT("wappen.schild-bezahlt", Art.SATZ, "preis"),
     AUS("wappen.absage.aus", Art.SATZ),
     KEIN_ENTWURF("wappen.absage.kein-entwurf", Art.SATZ),
     UNBEKANNT("wappen.absage.unbekannt", Art.SATZ),
@@ -99,7 +111,10 @@ enum WappenSatz implements Satz {
     KEIN_WAPPEN("wappen.absage.kein-wappen", Art.SATZ),
     ZAHLUNG_UNGEWISS("wappen.absage.zahlung-ungewiss", Art.SATZ),
     GESTOERT("wappen.absage.gestoert", Art.SATZ),
+    SCHILD_GETAUSCHT("wappen.absage.schild-getauscht", Art.SATZ),
     FERN("wappen.absage.fern", Art.SATZ),
+    // Die Wartesperre nach einem ungewissen Banner [A20] - {sekunden} bis zum Ende.
+    WARTE("wappen.warte", Art.SATZ, "sekunden"),
 
     // Der Handbalken der Kopiersperre an Werkbank und Crafter [A11].
     KOPIE_GESPERRT("wappen.kopie-gesperrt", Art.SATZ);

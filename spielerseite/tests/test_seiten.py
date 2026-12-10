@@ -19,9 +19,10 @@ from spielerseite.tests.probenbank import Probenbank
 
 PROFILSAETZE = {N.SQL_NAME, P.SQL_DABEI_SEIT, P.SQL_SPIELZEIT, P.SQL_RANG, P.SQL_MARK,
                 P.SQL_GOLDMARK, P.SQL_TAGESBONUS, P.SQL_BERUFE, P.SQL_BERUFSSTUFEN, P.SQL_PARZELLEN,
-                P.SQL_FREISTAEDTE, P.SQL_GRUNDSTUECKE, P.SQL_INSELN, P.SQL_WAPPEN}
+                P.SQL_FREISTAEDTE, P.SQL_GRUNDSTUECKE, P.SQL_INSELN, P.SQL_WAPPEN,
+                P.SQL_HAUS, P.SQL_GEDENKEN, P.SQL_STIFTERTAFEL}
 LISTENSAETZE = {P.SQL_BERUFE, P.SQL_BERUFSSTUFEN, P.SQL_PARZELLEN, P.SQL_FREISTAEDTE, P.SQL_GRUNDSTUECKE,
-                P.SQL_INSELN}
+                P.SQL_INSELN, P.SQL_HAUS, P.SQL_GEDENKEN}
 
 
 def _tafel(html: str, titel: str) -> str:
@@ -182,6 +183,26 @@ def _zwei_spieler() -> Probenbank:
               {"parzelle_id": 32}, {"parzelle_id": 30}, {"parzelle_id": 30})
     bank.lege("wappen", {"traeger": b, "bild": PNG + b"B", "geaendert": _utc(2026, 1, 1, 9)},
               {"traeger": a, "bild": PNG + b"A", "geaendert": _utc(2026, 2, 1, 9)})
+    # Teil 5/6 P2: Haus, Gestiftetes, Zustimmung zur Stiftertafel - je die fremde Zeile zuerst.
+    bank.lege("hausmiete",
+              {"haus": "muehlenhof", "mieter": b, "schildtext": "Fremdes Schild", "miete": 999,
+               "bezahlt_bis": date(2026, 4, 1), "ausfaelle": 0, "gekuendigt": False,
+               "gemietet_am": _utc(2025, 10, 1, 12)},
+              {"haus": "gerberhaus", "mieter": a, "schildtext": "Thormaks Stube", "miete": 120,
+               "bezahlt_bis": date(2026, 3, 16), "ausfaelle": 1, "gekuendigt": False,
+               "gemietet_am": _utc(2026, 2, 3, 12)})
+    bank.lege("gedenken",
+              {"id": 1, "art": "tafel", "stifter": b, "vorlage": None, "text": "Fremde Tafel",
+               "zustand": "steht", "entschieden": _utc(2026, 1, 1, 12)},
+              {"id": 2, "art": "statue", "stifter": a, "vorlage": "wilhelm",
+               "text": "Dem Fischer", "zustand": "steht", "entschieden": _utc(2026, 2, 5, 12)},
+              {"id": 3, "art": "tafel", "stifter": a, "vorlage": None,
+               "text": "Abgelehnter Antrag", "zustand": "abgelehnt",
+               "entschieden": _utc(2026, 2, 6, 12)},
+              {"id": 4, "art": "tafel", "stifter": a, "vorlage": None,
+               "text": "Wartender Antrag", "zustand": "beantragt", "entschieden": None})
+    bank.lege("mitglied_einstellung", {"spieler": b, "tafel": True},
+              {"spieler": a, "tafel": False})
     return bank
 
 
@@ -194,11 +215,13 @@ def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
                if re.search(r"\b" + t + r"\b", satz)}
     assert genannt == {"spielernamen", "spielzeit", "anmeldungen", "raenge", "kassen",
                        "goldkassen", "tagesbonus", "berufe", "berufsstufen", "parzellen", "grundstuecke",
-                       "wolkeninsel", "wolke_herausforderung", "wappen"}
+                       "wolkeninsel", "wolke_herausforderung", "wappen", "hausmiete",
+                       "gedenken", "mitglied_einstellung"}
     for tabelle in sorted(genannt):
         spalten = belegt.tabellen[tabelle]
-        if "spieler" in spalten or "eigentuemer" in spalten or "traeger" in spalten:
-            wer = next(s for s in ("spieler", "eigentuemer", "traeger") if s in spalten)
+        besitzspalten = ("spieler", "eigentuemer", "traeger", "mieter", "stifter")
+        if any(s in spalten for s in besitzspalten):
+            wer = next(s for s in besitzspalten if s in spalten)
             satz = "SELECT " + wer + " AS wer FROM " + tabelle + " ORDER BY rowid"
         else:
             assert "parzelle_id" in spalten, tabelle + ": Wem gehört eine Zeile?"
@@ -233,6 +256,8 @@ def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
         "Freistädte": _eintraege(freistaedte),
         "Grundstücke": _tabellenzeilen(grundstuecke),
         "Inseln": _tabellenzeilen(seite.split("<h2>Inseln</h2>")[1]),
+        "Haus": _tabellenzeilen(seite.split("<h2>Haus</h2>")[1]),
+        "Gestiftet": _eintraege(seite.split("<h2>Gestiftet</h2>")[1].split("</section>")[0]),
     }
     assert ist == {
         "Name": "Thormak",
@@ -250,11 +275,15 @@ def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
         "Freistädte": ["Eichhafen gegründet 04.01.2026"],
         "Grundstücke": [["Eichhafen", "6 Zellen", "07.01.2026"]],
         "Inseln": [["Wolkenwerder", "2", "1.500", "06.01.2026"]],
+        "Haus": [["Gerberhaus – Schild: Thormaks Stube · gesperrt: 1 Woche Miete offen",
+                  "120 Mark", "16.03.2026", "03.02.2026"]],
+        "Gestiftet": ["Statue (Wilhelm): Dem Fischer seit 05.02.2026"],
     }
     text = _text(seite)
     for fremd in ("Fremdling", "Fremdheim", "Grenzhof", "Jaeger", "Siedler", "Hafenwerder",
                   "9.876.543", "777", "7/8", "01.05.2025", "01.06.2025", "9.999", "02.11.2025",
-                  "Bauer", "01.12.2025"):
+                  "Bauer", "01.12.2025", "Muehlenhof", "Fremdes Schild", "999", "Fremde Tafel",
+                  "Abgelehnter Antrag", "Wartender Antrag", "Stiftertafel"):
         assert fremd not in text, fremd
 
 
@@ -544,7 +573,7 @@ def test_datenschutz_nennt_was_die_seite_tut():
              bremse_fenster_sekunden=1200)
     html = a.client.get("/datenschutz").text
     text = " ".join(re.sub(r"<[^>]+>", " ", html).split())
-    for stelle in ("Stand: 04.12.2026", "fm_sitzung", "Art. 15", "Art. 21", "Niedersachsen",
+    for stelle in ("Stand: 10.12.2026", "fm_sitzung", "Art. 15", "Art. 21", "Niedersachsen",
                    "BlueMap", "Positionen der gerade eingeloggten Spieler", "Arbeitsspeicher",
                    "Keine Zugriffsprotokolle", "Cloudflare", "nicht über Cloudflare",
                    "Bannliste mit Spielername, Grund und Zeitraum", "Teamliste",

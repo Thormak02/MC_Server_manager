@@ -55,6 +55,8 @@ class BahnF9Test {
             "Gedenkliste.PFAD_WELT",
             // D14: die Sockel der Statuen - Bauseite, nur beim Start (mitBauseite).
             "Gedenkliste.PFAD_SOCKEL",
+            // D15: die Statuen-Vorlagen - Bauseite, nur beim Start (Gedenkliste.vorlagen).
+            "Gedenkliste.PFAD_VORLAGEN",
             "Rundgangsliste.PFAD_STATIONEN", "Rundgangsliste.PFAD_WEGE",
             "Rundgangsliste.PFAD_FUEHRUNG",
             "Werbeliste.PFAD_AUSHANG_WELT", "Werbeliste.PFAD_AUSHANG_ORT",
@@ -69,6 +71,10 @@ class BahnF9Test {
             "Bundesprojektliste.PFAD_MEILENSTEINE", "Bundesprojektliste.PFAD_TITEL",
             "Bundesprojektliste.PFAD_TAFELBREITE", "Bundesprojektliste.PFAD_TAFELSPENDER",
             "Bundesprojektliste.PFAD_WELT", "Bundesprojektliste.PFAD_AUSHANG",
+            // A23: der Ort der Stiftertafel kommt vom Installer, gelesen nur beim Start.
+            "Stiftertafel.PFAD_ORT",
+            // A27: der Ort der Auftragstafel kommt vom Installer, gelesen nur beim Start.
+            "Auftragstafel.PFAD_ORT",
             "Bundesprojektliste.PFAD_SPENDENSTOCK", "Bundesprojektliste.PFAD_BOSSBAR_RADIUS",
             "Bundesprojektliste.PFAD_KNOEPFE",
             "Fundliste.PFAD_WELT", "Fundliste.PFAD_STUFEN", "Fundliste.PFAD_ALLE",

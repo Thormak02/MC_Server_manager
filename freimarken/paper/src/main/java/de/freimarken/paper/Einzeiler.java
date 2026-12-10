@@ -151,6 +151,11 @@ final class Einzeiler {
             TruheSatz.BEHALTEN, TruheSatz.BESETZT, TruheSatz.DECKEL, TruheSatz.GESTOERT,
             TruheSatz.OFFEN, TruheSatz.OFFEN_FREI, TruheSatz.VERBOTEN, TruheSatz.ZURUECK,
             SchmiedSatz.WZ_STUMPF,
+            // Die Stiftertafel [A23, A8] - Zeilen einer schwebenden Tafel.
+            StiftertafelSatz.KOPF, StiftertafelSatz.LEER, StiftertafelSatz.NAME,
+            // Die Auftragstafel [A27] - Zeilen einer schwebenden Tafel.
+            AuftragSatz.TAFEL_KOPF, AuftragSatz.TAFEL_LEER, AuftragSatz.TAFEL_WARE,
+            AuftragSatz.TAFEL_DIENST,
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             // Hausschutz-Handbalken [B3].
             HausSatz.SCHUTZ_FREI, HausSatz.SCHUTZ_FREMD, HausSatz.SCHUTZ_GESPERRT,
@@ -164,6 +169,10 @@ final class Einzeiler {
             // Die Gedenktafel am Ort [D12]: je Satz genau eine Zeile.
             GedenkSatz.TAFEL_ZEILE, GedenkSatz.TAFEL_STIFTER,
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            // Der Klicktext hinter der Festansage [E18].
+            StadtmenueSatz.FEST_HINREISEN,
+            // Die Festleiste oben [E21] - eine Zeile als Name der Leiste.
+            StadtmenueSatz.FEST_LEISTE,
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             WerderSatz.LEER, WerderSatz.ZEILE, WerderSatz.ZEILE_BENANNT);
 

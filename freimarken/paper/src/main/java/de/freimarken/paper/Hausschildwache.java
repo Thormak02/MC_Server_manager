@@ -1,5 +1,6 @@
 package de.freimarken.paper;
 
+import com.destroystokyo.paper.event.block.BlockDestroyEvent;
 import de.freimarken.kern.Haus;
 import de.freimarken.kern.Hausvertrag;
 import de.freimarken.kern.Hausverzeichnis;
@@ -23,6 +24,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -60,6 +62,8 @@ final class Hausschildwache implements Listener {
     private final Logger protokoll;
     /** Die zuletzt gelesenen Zeilen je Haus - fuer das Nachsetzen beim Chunk-Laden. */
     private final Map<String, List<Component>> gemerkt = new ConcurrentHashMap<>();
+    /** Das Hauswappen [B17] - null heisst keins (ohne Welt oder vor dem Start). */
+    private volatile Hauswappen<?> wappen;
 
     Hausschildwache(World welt, Supplier<Hausverzeichnis> verzeichnis,
                     BiConsumer<Player, String> oeffne, Function<String, Hausvertrag> vertragVon,
@@ -83,7 +87,7 @@ final class Hausschildwache implements Listener {
         if (v == null) {
             zeilen = sprache.bau(HausSatz.SCHILD_FREI, 1L, Einsatz.keine());
         } else {
-            String name = v.schildtext().isBlank() ? h.name() : v.schildtext();
+            String name = v.schildtext().isBlank() ? h.anzeigename() : v.schildtext();
             zeilen = sprache.bau(HausSatz.SCHILD_BEWOHNT, 1L, Einsatz.von("haus", name)
                     .mit("spieler", spieler == null ? "?" : spieler));
         }
@@ -102,7 +106,15 @@ final class Hausschildwache implements Listener {
     void setzeSchildtext(String haus) {
         try {
             Haus h = verzeichnis.get().mitSchluessel(haus);
-            if (h == null || h.schild() == null) {
+            if (h == null) {
+                return;
+            }
+            // Das Hauswappen [B17] an derselben Stelle - es wirft nie.
+            Hauswappen<?> w = wappen;
+            if (w != null) {
+                w.zeige(h);
+            }
+            if (h.schild() == null) {
                 return;
             }
             Hausvertrag v = vertragVon.apply(h.schluessel());
@@ -115,6 +127,11 @@ final class Hausschildwache implements Listener {
                     + fehler.getClass().getSimpleName() + ") - es zieht beim naechsten"
                     + " Chunk-Laden oder Neustart nach.");
         }
+    }
+
+    /** Das Hauswappen hereingeben [B17] - einmal beim Start, VOR {@link #setzeAlle}. */
+    void gibWappen(Hauswappen<?> wappen) {
+        this.wappen = wappen;
     }
 
     /** Alle Weltschilder - einmal beim Start. */
@@ -150,6 +167,11 @@ final class Hausschildwache implements Listener {
         int cx = ereignis.getChunk().getX();
         int cz = ereignis.getChunk().getZ();
         for (Haus h : verzeichnis.get().alle()) {
+            Haus.Wappenort wo = h.wappen();
+            Hauswappen<?> w = wappen;
+            if (w != null && wo != null && (wo.x() >> 4) == cx && (wo.z() >> 4) == cz) {
+                w.nachLaden(h);
+            }
             Haus.Punkt s = h.schild();
             List<Component> zeilen = gemerkt.get(h.schluessel());
             if (s != null && zeilen != null && (s.x() >> 4) == cx && (s.z() >> 4) == cz) {
@@ -161,6 +183,68 @@ final class Hausschildwache implements Listener {
                             + ").");
                 }
             }
+        }
+    }
+
+    /**
+     * Der Rueckruf der Wappenrolle [09.12.2026, B18]: nach einem neuen oder geaenderten Wappen
+     * jedes Haus des Traegers EINMAL ueber {@code setze} (im Spiel {@link #setzeSchildtext},
+     * dieselbe Stelle wie Einzug und Sperre). Kein Vertrag: nichts. Wirft nie.
+     */
+    static java.util.function.Consumer<UUID> wappenNeu(
+            Function<UUID, List<Hausvertrag>> vertraegeVon,
+            java.util.function.Consumer<String> setze, Logger protokoll) {
+        return traeger -> {
+            try {
+                java.util.Set<String> haeuser = new java.util.LinkedHashSet<>();
+                List<Hausvertrag> liste = vertraegeVon.apply(traeger);
+                if (liste != null) {
+                    liste.forEach(v -> haeuser.add(v.haus()));
+                }
+                haeuser.forEach(setze);
+            } catch (RuntimeException fehler) {
+                protokoll.warning("Hausmiete: Hauswappen von " + traeger + " nicht nachgezogen ("
+                        + fehler.getClass().getSimpleName() + ") - es zieht beim naechsten"
+                        + " Anlass nach.");
+            }
+        };
+    }
+
+    /**
+     * Kein Gegenstand am Wappenplatz [09.12.2026, B18]: das Banner dort gehoert dem Haus,
+     * die Welt setzt es beim naechsten Anlass neu. Nur ein Wandbanner - eine Truhe oder
+     * Fassade, die dort statt des Wappens steht, faellt wie immer.
+     */
+    static boolean ohneDrop(Hausverzeichnis v, int x, int y, int z, String art) {
+        if (v == null || art == null || !art.endsWith("_WALL_BANNER")) {
+            return false;
+        }
+        for (Haus h : v.alle()) {
+            if (h.wappen() != null && h.wappen().ist(x, y, z)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean amWappenplatz(Block block) {
+        return welt != null && welt.equals(block.getWorld()) && ohneDrop(verzeichnis.get(),
+                block.getX(), block.getY(), block.getZ(), block.getType().name());
+    }
+
+    /** Abbau durch das Team (der Hausschutz laesst sonst niemanden): nichts faellt. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void wappenAbbau(BlockBreakEvent ereignis) {
+        if (amWappenplatz(ereignis.getBlock())) {
+            ereignis.setDropItems(false);
+        }
+    }
+
+    /** Abfallen (Stuetze weg, Physik): nichts faellt - gemessen: setWillDrop in paper-api. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void wappenFaellt(BlockDestroyEvent ereignis) {
+        if (amWappenplatz(ereignis.getBlock())) {
+            ereignis.setWillDrop(false);
         }
     }
 

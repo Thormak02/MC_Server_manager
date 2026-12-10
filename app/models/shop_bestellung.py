@@ -110,6 +110,36 @@ class ShopBestellung(Base):
     rechte_bis: Mapped[str] = mapped_column(Text, default="")
     mitglied_bis: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, default=None)
+    # [09.12.2026, Teil 8 P2] Die Mails "erinnerung" (vor dem Ablauf) und "abgelaufen" -
+    # je Beleg einmal; der Takt schreibt sie nur an den Beleg mit dem SPAETESTEN Ende
+    # eines Empfaengers. Nachgezogen in init_db._ensure_shop_schema.
+    erinnerung_mail_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    ablauf_mail_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    # [P21] Gescheiterte Versuche dieser beiden Mails - Muster storno_fehlversuche: Abstand
+    # zwischen den Versuchen, nach der Grenze aufgegeben. EIN Paar fuer beide Mails: Ein
+    # Fehlversuch VOR dem Ende zaehlt fuer die Erinnerung, einer DANACH fuer die
+    # Ablaufmail (eine aufgegebene Erinnerung sperrt die Ablaufmail also nicht).
+    mitgliedsmail_fehlversuche: Mapped[int] = mapped_column(Integer, default=0)
+    mitgliedsmail_fehlversuch_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    # Die Ruecknahme der Leistung (Widerruf, Kuendigung, Rueckbuchung): gesetzt VOR dem
+    # Senden, damit eine Wiederholung dasselbe Ende sendet. Ein zurueckgenommener Beleg
+    # zaehlt fuer kein Ende mehr (soll_ende, Spiegel, Mails).
+    zurueckgenommen_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    # [P23] Ein Hinweis, der KEIN Fehler ist - z. B. "Vorgezogen auf ...", wenn die
+    # Ruecknahme eines frueheren Belegs diesen vorzog. Getrennt von letzter_fehler, damit er
+    # weder als Fehler erscheint noch einen Haltegrund ueberschreibt. Nachgezogen in
+    # init_db._ensure_shop_schema.
+    hinweis: Mapped[str] = mapped_column(String(300), default="")
+    # [P24] An einem ZURUECKGENOMMENEN Beleg: die Knoten, deren Ende das Vorziehen der
+    # angehaengten Belege aenderte (JSON-Liste, nur wachsend). Jede Wiederholung der
+    # Ruecknahme sendet sie mit - auch wenn das neue Ende des vorgezogenen Belegs am oder
+    # vor dem Stempel liegt und ihn keine Zeitgrenze mehr findet (Prueferbefund P23).
+    # Nachgezogen in init_db._ensure_shop_schema.
+    vorgezogene_knoten: Mapped[str] = mapped_column(Text, default="")
 
     __table_args__ = (
         Index("ix_shop_bestellungen_offen", "freigeschaltet_am", "storniert_am"),

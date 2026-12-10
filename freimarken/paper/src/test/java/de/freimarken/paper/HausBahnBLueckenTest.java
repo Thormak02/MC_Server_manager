@@ -32,7 +32,9 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.sign.Side;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.SignChangeEvent;
@@ -208,11 +210,12 @@ class HausBahnBLueckenTest {
 
     // --- Block 1 b: Schildtext im Haus -------------------------------------------------
 
+    // Der Konstruktor mit der Seite - der ohne ist zum Entfernen markiert [B26].
     private boolean schreibt(Spielerprobe wer, Location wo) {
         SignChangeEvent e = new SignChangeEvent(block(wo, Material.OAK_SIGN,
                 "minecraft:oak_sign[rotation=0,waterlogged=false]"), wer.spieler(),
                 new ArrayList<>(List.of(Component.text("a"), Component.empty(),
-                        Component.empty(), Component.empty())));
+                        Component.empty(), Component.empty())), Side.FRONT);
         wache.wegSchildText(e);
         return !e.isCancelled();
     }
@@ -224,17 +227,21 @@ class HausBahnBLueckenTest {
         Spielerprobe mira = new Spielerprobe("Mira", MIETER);
         Spielerprobe gero = new Spielerprobe("Gero", GAST);
         Spielerprobe fritz = new Spielerprobe("Fritz", FREMD);
-        Location eigen = ort(1, 61, 1);
-        Location hausschild = ort(3, 61, 3);
+        // [B15] Die Welt STARK halten wie in 31rl: Location merkt sie nur schwach.
+        org.bukkit.World welt = Serverprobe.welt(ALTFURT);
+        Location eigen = new Location(welt, 1, 61, 1);
+        Location hausschild = new Location(welt, 3, 61, 3);
         assertTrue(journal.merke("anker", MIETER, new Haus.Punkt(1, 61, 1), "minecraft:air"));
         assertFalse(schreibt(fritz, eigen), "Fremder");
         assertEquals(1, fritz.handbalkenBild().size(), fritz.handbalkenBild().toString());
         assertFalse(schreibt(gero, eigen), "Gast");
         assertTrue(schreibt(mira, eigen), "Mieter an seinem Schild");
         assertFalse(schreibt(mira, hausschild), "Schild der Ausstattung ist fest");
-        assertFalse(schreibt(mira, ort(2, 62, -2)), "Tuerschild - auch der Mieter");
-        assertFalse(schreibt(fritz, ort(2, 62, -2)), "Tuerschild - auch ein Fremder");
-        assertTrue(schreibt(fritz, ort(40, 61, 40)), "draussen nichts");
+        assertFalse(schreibt(mira, new Location(welt, 2, 62, -2)), "Tuerschild - auch der Mieter");
+        assertFalse(schreibt(fritz, new Location(welt, 2, 62, -2)),
+                "Tuerschild - auch ein Fremder");
+        assertTrue(schreibt(fritz, new Location(welt, 40, 61, 40)), "draussen nichts");
+        java.lang.ref.Reference.reachabilityFence(welt);
         assertTrue(Ausbauwache.schildAbweisen(true, false,
                 Schutzwache.Ortsregel.Urteil.NICHT_ZUSTAENDIG));
         assertFalse(Ausbauwache.schildAbweisen(false, false,
@@ -389,7 +396,8 @@ class HausBahnBLueckenTest {
         PlayerInteractEvent links = new PlayerInteractEvent(mira.spieler(),
                 Action.LEFT_CLICK_BLOCK, null, ei, null, EquipmentSlot.HAND);
         wache.wegKlicken(links);
-        assertTrue(links.isCancelled(), "der Mieter versetzt das Ei nicht");
+        assertEquals(Event.Result.DENY, links.useInteractedBlock(),
+                "der Mieter versetzt das Ei nicht");
         assertTrue(Ausbauwache.springtWeg("DRAGON_EGG"));
         assertFalse(Ausbauwache.springtWeg("NOTE_BLOCK"), "Notenblock: Linksklick ist Abbau");
     }

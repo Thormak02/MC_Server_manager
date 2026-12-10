@@ -74,6 +74,12 @@ class AuftragDienstBahnATest {
         }
 
         @Override
+        public boolean entferne(long id, int bisher, UUID nehmer, UUID team,
+                                String grund) {
+            return echt.entferne(id, bisher, nehmer, team, grund);
+        }
+
+        @Override
         public boolean schliesse(long id, int bisher, Auftrag.Zustand neu) {
             return echt.schliesse(id, bisher, neu);
         }
@@ -89,8 +95,8 @@ class AuftragDienstBahnATest {
         }
 
         @Override
-        public boolean gelesen(long id, UUID geber) {
-            return echt.gelesen(id, geber);
+        public boolean gelesen(long id, UUID geber, Auftrag.Zustand zustand) {
+            return echt.gelesen(id, geber, zustand);
         }
 
         @Override
@@ -136,6 +142,16 @@ class AuftragDienstBahnATest {
         @Override
         public String vermerk(long id) {
             return echt.vermerk(id);
+        }
+
+        @Override
+        public List<Auftrag> ungeleseneFuerNehmer(UUID nehmer) {
+            return echt.ungeleseneFuerNehmer(nehmer);
+        }
+
+        @Override
+        public boolean nehmerGelesen(long id, UUID nehmer, Auftrag.Zustand zustand) {
+            return echt.nehmerGelesen(id, nehmer, zustand);
         }
     };
 
@@ -207,7 +223,7 @@ class AuftragDienstBahnATest {
 
     @Test
     @DisplayName("31kb-07 - Dienst einstellen ueber den bestehenden Weg: Treuhand, Gebuehr,"
-            + " Steuersperre; menge 0, kein muster; das Brett zeigt ihn (noch) nicht")
+            + " Steuersperre; menge 0, kein muster; das Brett zeigt ihn (seit A24)")
     void einstellen() {
         Auftrag a = dienst();
         assertEquals(Auftrag.DIENST, a.art());
@@ -216,7 +232,7 @@ class AuftragDienstBahnATest {
         assertNull(a.nehmer());
         assertEquals(1_000L, treuhand.stand());
         assertEquals(START - 1_000L - 50L, kasse.guthaben(GEBER));
-        assertEquals(List.of(), buch.offene(), "Dienste kommen erst mit A13 ans Brett");
+        assertEquals(List.of(a), buch.offene(), "seit A24 haengt der Dienst am Brett");
         assertEquals(List.of(a), echt.offene());
 
         schuldner.add(GEBER);

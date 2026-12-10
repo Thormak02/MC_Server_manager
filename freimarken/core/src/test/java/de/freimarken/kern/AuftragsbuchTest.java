@@ -65,6 +65,12 @@ class AuftragsbuchTest {
         }
 
         @Override
+        public boolean entferne(long id, int bisher, UUID nehmer, UUID team,
+                                String grund) {
+            return echt.entferne(id, bisher, nehmer, team, grund);
+        }
+
+        @Override
         public boolean schliesse(long id, int bisher, Auftrag.Zustand neu) {
             return echt.schliesse(id, bisher, neu);
         }
@@ -80,8 +86,8 @@ class AuftragsbuchTest {
         }
 
         @Override
-        public boolean gelesen(long id, UUID geber) {
-            return echt.gelesen(id, geber);
+        public boolean gelesen(long id, UUID geber, Auftrag.Zustand zustand) {
+            return echt.gelesen(id, geber, zustand);
         }
 
         @Override
@@ -127,6 +133,16 @@ class AuftragsbuchTest {
         @Override
         public String vermerk(long id) {
             return echt.vermerk(id);
+        }
+
+        @Override
+        public List<Auftrag> ungeleseneFuerNehmer(UUID nehmer) {
+            return echt.ungeleseneFuerNehmer(nehmer);
+        }
+
+        @Override
+        public boolean nehmerGelesen(long id, UUID nehmer, Auftrag.Zustand zustand) {
+            return echt.nehmerGelesen(id, nehmer, zustand);
         }
     };
 
@@ -243,7 +259,7 @@ class AuftragsbuchTest {
         assertEquals(1L, new Auftragswerte(true, 1, 0L, 1L, 1, 0).gebuehr(1L, 0));
         assertEquals(0L, new Auftragswerte(true, 0, 0L, 1L, 1, 0).gebuehr(500L, 0));
         assertEquals(100L, new Auftragswerte(true, 5, 100L, 1L, 1, 0).gebuehr(100L, 0));
-        assertEquals(new Auftragswerte(true, 5, 100L, 100L, 14, 0), Auftragswerte.VORGABE);
+        assertEquals(new Auftragswerte(true, 5, 100L, 100L, 14, 0, 3, 3, 7), Auftragswerte.VORGABE);
     }
 
     @Test

@@ -331,7 +331,9 @@ class TeamlisteTest {
                 // Eventleiter.
                 "freimarken.termine.leiten", "freimarken.termine.preis",
                 // 08.12.2026: anstoessige Aushangzeilen entfernen - Moderator und Verwalter.
-                "freimarken.werbung.verwalten");
+                "freimarken.werbung.verwalten",
+                // 09.12.2026 (A16): Streit um Dienste schlichten - Moderator und Verwalter.
+                "freimarken.auftrag.schlichten");
 
         assertEquals(List.of(),
                 Teamliste.unbekannteRechte(Teamwerte.VORGABE, angemeldet),
