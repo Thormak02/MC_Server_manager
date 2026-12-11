@@ -352,4 +352,21 @@ class PortalBefehlTest {
         assertEquals(List.of("hochwald"), vorschlaege,
                 "nur die Welt mit Tor - alles andere waere ein Angebot ins Leere");
     }
+
+    /**
+     * /portal liste, setzen, entfernen
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-portal - /portal liste, setzen, entfernen")
+    void zweige39fportal() throws Exception {
+        Spielerprobe verwalter = inAltfurt(61, 0, -60, 0);
+        Befehlsdeckung.jederZweig(b -> baum.tippe(b, verwalter),
+                "portal liste", "portal liste",
+                "portal setzen", "portal setzen",
+                "portal entfernen", "portal entfernen");
+    }
 }

@@ -13,6 +13,7 @@ kategorie: Moderation
 - Die **Hoechstdauer je Art** steht im Manager unter Moderation (moderation.strafen). Laenger oder dauerhaft nur mit `freimarken.strafen.dauerhaft` (Verwalter). Eine 0 sperrt die Art ganz.
 - Aufheben: `/strafe aufheben <nummer> <grund>` - am laufenden Server, nicht im Manager (dort haengen Ansage, Rechteriegel und Protokollzeile dran).
 - Vorgeschichte: `/strafe verlauf <spieler>`.
+- Eine Stummschaltung gilt auch im Buendnis-Chat - per Befehl wie per Umschalter. Gutscheincodes gehen dort ebenfalls nie hinaus. Buendnis-Chatzeilen stehen im Serverprotokoll als `[Buendnis NAME] Spieler: Text`, fuer den Befehl wie fuer den Umschalter.
 
 ## Beweise sichern
 - `/freimarken blockbuch` am Ort oder fuer einen Spieler: wer wann welchen Block angefasst hat. Im Manager unter **Blockbuch** auch nach Bereich und Zeitfenster.

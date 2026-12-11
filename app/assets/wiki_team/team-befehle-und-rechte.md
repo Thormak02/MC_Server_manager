@@ -37,7 +37,7 @@ Die Rollen sind eine **Liste in der config.yml**, keine festen Rollen im Program
 | `/funde liste`, Funde zuruecksetzen | `freimarken.funde.verwalten` | Fundstuecke in Altfurt |
 | `/jagd liste`, neu ziehen, Lauf zuruecksetzen | `freimarken.jagd.verwalten` | Schnitzeljagd |
 | Rennzeiten zuruecksetzen | `freimarken.rennen.verwalten` | Rennen |
-| `/portal` | `freimarken.portal` | Tore am Bundesmarkt setzen und entfernen |
+| `/portal` | `freimarken.portal` | Tore in den Torhaeusern Altfurts setzen und entfernen |
 | - | `freimarken.spielzeit.andere` | Spielzeit anderer sehen |
 | - | `freimarken.bauen.ueberall` | Auf jeder Parzelle bauen (nur fuer Bauarbeiten vergeben) |
 | - | `freimarken.reisekosten.frei`, `freimarken.sofort` | Reisen ohne Kosten / ohne Wartezeit |
@@ -60,6 +60,9 @@ Diese Rechte stehen ab Werk auf **true** - jeder darf, bedient wird am Ort per M
 | `freimarken.mitglied` | eigener Mitgliedsstand | `/mitglied`, `/mitglied abzeichen an\|aus`, `/mitglied tafel an\|aus` |
 | `freimarken.freistadt` | Stadtmenue der Freistadt, in der man steht | `/freistadt` ohne Argument (Besitzer-Taten laufen ueber Besitz und Kassenrecht) |
 | `freimarken.vorrat.nutzen` | Vorratshaendler Wendelin (Menue `vorrat`) | `/vorrat`, `/vorrat kaufen <ware> [bestaetigen [preis [ladungen]]]`, `/vorrat feuerwerk`, `/vorrat ausruf [text]`, `/vorrat konfetti [an\|aus]` |
+| `freimarken.buendnis` | Ratsherr der eigenen Stadt, Knopf Buendnis (nur Auskunft) | `/buendnis` (liste, gruenden, umbenennen, einladen, annehmen, ablehnen, austreten, aufloesen, fuehrung, chat); der eigentliche Riegel ist der Besitz der Stadt, Einladen/Umbenennen/Aufloesen/Fuehrung nur die fuehrende Stadt; Gruenden, Umbenennen, Austreten und Aufloesen erst mit `bestaetigen` |
+| `freimarken.heirat` | Menue `trauung` (gebaut; eine Figur mit `menue: trauung` steht noch aus) | `/heirat` (antrag, annehmen, ablehnen, trauung [bestaetigen <anteil>], scheidung [bestaetigen <preis> \| zuruecknehmen], zuhause [setzen]) |
+| `freimarken.beruf` | Zunftmeister Ludwig, Meisterbuch (Fertigkeitsstufe auf der Berufseite) | `/beruf fertigkeiten` - Erfahrung, Stufe und freie Faehigkeiten je Grundberuf |
 | `freimarken.wiki` | Hauptmenue, Knopf Das Wiki | `/wiki [thema]` (`/hilfe` ist das Mini-Wiki, `/hilfe befehle` die Befehlsliste) |
 
 Nimmt man einem Spieler eines davon, verliert er genau diese Funktion; die Sperre bei Steuerschuld gilt unabhaengig davon.

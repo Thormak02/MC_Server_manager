@@ -299,7 +299,7 @@ class AnkunftswacheTest {
                                 false, "", false, "Altfurt am Fluss"),
                         MITGLIEDERWELT, new Weltangabe("vogtei", World.Environment.NORMAL,
                                 Weltangabe.Art.GEWOEHNLICH, null, 0, null, GameMode.SURVIVAL,
-                                true, "", false, "Vogtei - Farmwelt der Foerderer")),
+                                true, "", false, "Vogtei")),
                 new SpeicherKasse(0L), Logger.getLogger("AnkunftswacheTest"),
                 Sprachprobe.spracheAusDemJar(), Runnable::run);
         Spielerprobe gast = new Spielerprobe("Gast", Spielerprobe.kennungAus(48))
@@ -310,8 +310,8 @@ class AnkunftswacheTest {
         wache.beimBeitritt(new org.bukkit.event.player.PlayerJoinEvent(
                 gast.spieler(), net.kyori.adventure.text.Component.empty()));
 
-        assertEquals(List.of("&#d9564dVogtei - Farmwelt der Foerderer steht dir nicht mehr offen"
-                + " - du bist jetzt in Altfurt am Fluss."), gast.chatBild());
+        assertEquals(List.of("&#d9564dDie Welt Vogtei steht dir nicht mehr offen"
+                + " - du bist jetzt in der Welt Altfurt am Fluss."), gast.chatBild());
     }
 
     @Test

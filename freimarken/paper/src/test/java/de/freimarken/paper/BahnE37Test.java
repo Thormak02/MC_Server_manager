@@ -178,9 +178,10 @@ class BahnE37Test {
     private static final List<String> WURZELN = List.of(
             "AnfragenBefehle.tpa", "AnfragenBefehle.tpaccept", "AnfragenBefehle.tpahere",
             "AnfragenBefehle.tpdeny", "AuftragBefehle.auftrag", "BankfachBefehle.bankfach",
+            "BuendnisBefehle.buendnis",
             "BerufeBefehle.beruf", "BundBefehle.freimarken", "EinsichtBefehle.einsehen",
             "FreistadtBefehle.freistadt", "FundBefehle.funde", "GutscheinBefehle.gutschein",
-            "HandelBefehle.handel", "HausBefehle.haus", "HeimatBefehle.zuhause",
+            "HandelBefehle.handel", "HausBefehle.haus", "HeimatBefehle.zuhause", "HeiratBefehle.heirat",
             "HilfeBefehle.hilfe", "HilfeBefehle.wiki", "JagdBefehle.jagd",
             "LadenBefehle.laden", "LotterieBefehle.lotterie", "MarktBefehle.markt",
             "MeldeBefehle.melden", "MeldungBefehle.meldung", "MenueBefehle.menu",

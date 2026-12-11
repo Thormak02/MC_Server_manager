@@ -313,6 +313,33 @@ enum BerufSatz implements Satz {
     FAEHIGKEIT_FELDWERKBANK_ERKLAERUNG("beruf.faehigkeiten.feldwerkbank.erklaerung",
             Art.SATZ),
 
+    // --- Die Fertigkeiten [11.12.2026, C39] -------------------------------------
+
+    /** Aufstieg in der Fertigkeitsstufe eines Berufs - im Chat. */
+    FERTIGKEIT_AUFSTIEG("beruf.fertigkeiten.aufstieg", Art.SATZ, "name", "stufe"),
+    /** Mit dem Aufstieg ist eine Faehigkeit frei geworden. */
+    FERTIGKEIT_FREI("beruf.fertigkeiten.frei", Art.SATZ, "name", "faehigkeit"),
+    /** /beruf fertigkeiten: Ueberschrift. */
+    FERTIGKEIT_KOPF("beruf.fertigkeiten.kopf", Art.SATZ),
+    /** Er haelt keinen Beruf. */
+    FERTIGKEIT_KEINER("beruf.fertigkeiten.keiner", Art.SATZ),
+    /** Die Fertigkeiten sind abgeschaltet. */
+    FERTIGKEIT_AUS("beruf.fertigkeiten.aus", Art.SATZ),
+    /** Der Stand ist gerade nicht lesbar. */
+    FERTIGKEIT_UNBEKANNT("beruf.fertigkeiten.unbekannt", Art.SATZ),
+    /** Je Grundberuf: Stufe, Erfahrung und was die naechste Stufe verlangt. */
+    FERTIGKEIT_ZEILE("beruf.fertigkeiten.zeile", Art.SATZ, "name", "stufe", "erfahrung",
+            "bis"),
+    /** Je Grundberuf auf der hoechsten Stufe. */
+    FERTIGKEIT_ZEILE_HOECHSTE("beruf.fertigkeiten.zeile-hoechste", Art.SATZ, "name", "stufe",
+            "erfahrung"),
+    /** Eine freie Faehigkeit mit ihrer Chance. */
+    FERTIGKEIT_FAEHIGKEIT("beruf.fertigkeiten.faehigkeit", Art.SATZ, "faehigkeit", "chance"),
+    /** Die naechste Freischaltung. */
+    FERTIGKEIT_NAECHSTE("beruf.fertigkeiten.naechste", Art.SATZ, "faehigkeit", "stufe"),
+    /** Das Wort fuer die Faehigkeit Doppelter Ertrag. */
+    FERTIGKEIT_ART_DOPPELTER_ERTRAG("beruf.fertigkeiten.art.doppelter-ertrag", Art.WORT),
+
     // --- Der Verdienst: zwei Handbalken ----------------------------------------
 
     /**

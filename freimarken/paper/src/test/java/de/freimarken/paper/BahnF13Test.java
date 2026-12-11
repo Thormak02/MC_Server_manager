@@ -74,6 +74,8 @@ class BahnF13Test {
             Map.entry("Chatwache.java", "AsyncChatEvent"),
             // Nur der Text der Zeile.
             Map.entry("Gutscheinwache.java", "AsyncChatEvent"),
+            // Liest nur den Umschalter; die Zeile geht per runTask an den Hauptfaden [A39].
+            Map.entry("BuendnisBefehle.java", "AsyncChatEvent"),
             // Gibt die Meldung per runTask an den Hauptfaden.
             Map.entry("Messwache.java", "AsyncChatEvent"),
             // Gibt das Merken per hauptfaden.spaeter an den Hauptfaden.

@@ -177,6 +177,9 @@ final class BerufeBefehle {
                                     Beruftext.listeZeilen(sprache, verzeichnis));
                             return Command.SINGLE_SUCCESS;
                         }))
+                // Die Fertigkeiten [C39]: Stufe, Erfahrung, Faehigkeiten je Grundberuf.
+                .then(Commands.literal(FERTIGKEITEN)
+                        .executes(zusammenhang -> rufe(zusammenhang, this::zeigeFertigkeiten)))
                 .then(Commands.literal("waehlen")
                         .then(berufsargument()
                                 .executes(zusammenhang -> rufe(zusammenhang,
@@ -467,6 +470,39 @@ final class BerufeBefehle {
         sende(an, Beruftext.verlassenZeilen(sprache, urteil.beruf(), urteil.kosten()));
     }
 
+    /** {@code /beruf fertigkeiten} [C39]. */
+    static final String FERTIGKEITEN = "fertigkeiten";
+
+    /** Die Fertigkeiten [C39] - {@code null} in Proben ohne: dann ruhen sie. */
+    private Fertigkeitswache fertigkeitswache;
+
+    /** Setzt die Fertigkeitswache [C39] - einmal beim Start. */
+    void setzeFertigkeitswache(Fertigkeitswache wache) {
+        this.fertigkeitswache = wache;
+    }
+
+    /** Die gehaltenen Grundberufe - eine Spezialisierung zaehlt zu ihrem Grundberuf. */
+    static List<String> grundberufe(Berufsverzeichnis verzeichnis, Berufsstand stand) {
+        java.util.Set<String> je = new java.util.LinkedHashSet<>();
+        for (String beruf : stand.berufe()) {
+            je.add(verzeichnis.grundberufVon(beruf).orElse(beruf));
+        }
+        return List.copyOf(je);
+    }
+
+    private void zeigeFertigkeiten(Auftrag auftrag) {
+        Berufsstand stand = gelesen(auftrag.wer(), auftrag.an());
+        if (stand == null) {
+            return;
+        }
+        Fertigkeitswache f = fertigkeitswache;
+        if (f == null) {
+            sende(auftrag.an(), sprache.bau(BerufSatz.FERTIGKEIT_AUS, 1L, Einsatz.keine()));
+            return;
+        }
+        f.zeige(auftrag.an(), auftrag.wer(), grundberufe(verzeichnis, stand));
+    }
+
     /** {@code /beruf stufe}: je gehaltenem Grundberuf Stufe, Zuschlag und die naechste. */
     private void zeigeStufen(Auftrag auftrag) {
         Berufsstand stand = gelesen(auftrag.wer(), auftrag.an());
@@ -589,7 +625,19 @@ final class BerufeBefehle {
                     stufe, stufenname(sprache, werte, stufe), werte.lohnProzent(stufe),
                     List.copyOf(alle)));
         }
-        return new Figurmenue.Meisterlage(figur, List.copyOf(berufe));
+        // Der Fertigkeitsstand [C39] - dieselbe Rechnung wie /beruf fertigkeiten. Ein Fehler
+        // dort kostet nur den Eintrag, nie die Seite.
+        java.util.Map<String, Figurmenue.Meisterfertigkeit> fertig = java.util.Map.of();
+        Fertigkeitswache f = fertigkeitswache;
+        if (f != null) {
+            try {
+                fertig = f.fuerMenue(wer, berufe.stream()
+                        .map(Figurmenue.Meisterberuf::schluessel).toList());
+            } catch (RuntimeException fehler) {
+                fertig = java.util.Map.of();
+            }
+        }
+        return new Figurmenue.Meisterlage(figur, List.copyOf(berufe), fertig);
     }
 
     /**

@@ -215,7 +215,17 @@ enum MenueSatz implements Satz {
     MB_KAUFEN_NAME("menue.meisterbuch.kaufen.name", Art.SATZ, "naechste", "preis"),
     MB_KAUFEN_ERKLAERUNG("menue.meisterbuch.kaufen.erklaerung", Art.SATZ, "lohn"),
     MB_JA_ERKLAERUNG("menue.meisterbuch.ja.erklaerung", Art.SATZ, "name", "naechste",
-            "lohn");
+            "lohn"),
+    // Der Fertigkeitsstand auf der Berufseite des Meisterbuchs [11.12.2026, C39].
+    MB_FERTIG_NAME("menue.meisterbuch.fertigkeit.name", Art.SATZ, "stufe"),
+    MB_FERTIG_ERKLAERUNG("menue.meisterbuch.fertigkeit.erklaerung", Art.SATZ, "erfahrung",
+            "bis", "faehigkeiten"),
+    MB_FERTIG_HOECHSTE("menue.meisterbuch.fertigkeit.hoechste", Art.SATZ, "erfahrung",
+            "faehigkeiten"),
+    MB_FERTIG_FAEHIGKEIT("menue.meisterbuch.fertigkeit.faehigkeit", Art.WORT, "faehigkeit",
+            "chance"),
+    MB_FERTIG_KEINE("menue.meisterbuch.fertigkeit.keine", Art.WORT),
+    MB_FERTIG_TRENNER("menue.meisterbuch.fertigkeit.trenner", Art.WORT);
 
     private final String pfad;
     private final Art art;

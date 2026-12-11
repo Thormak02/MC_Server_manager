@@ -97,8 +97,28 @@ final class Figurmenue {
         }
     }
 
-    /** Die Lage beim Zunftmeister: je gehaltener Grundberuf eine Zeile. */
-    record Meisterlage(String figur, List<Meisterberuf> berufe) {
+    /**
+     * Der Fertigkeitsstand eines Grundberufs [C39]; {@code faehigkeiten} ist schon der fertige
+     * Text (Sprachdatei).
+     */
+    record Meisterfertigkeit(int stufe, long erfahrung, long bis, boolean hoechste,
+                             String faehigkeiten) {
+    }
+
+    /**
+     * Die Lage beim Zunftmeister: je gehaltener Grundberuf eine Zeile, dazu je Grundberuf
+     * der Fertigkeitsstand [C39] - leer, wenn die Fertigkeiten ruhen oder nicht lesbar sind.
+     */
+    record Meisterlage(String figur, List<Meisterberuf> berufe,
+                       java.util.Map<String, Meisterfertigkeit> fertigkeiten) {
+        Meisterlage {
+            fertigkeiten = fertigkeiten == null ? java.util.Map.of()
+                    : java.util.Map.copyOf(fertigkeiten);
+        }
+
+        Meisterlage(String figur, List<Meisterberuf> berufe) {
+            this(figur, berufe, java.util.Map.of());
+        }
     }
 
     private Figurmenue() {
@@ -501,6 +521,17 @@ final class Figurmenue {
             String ding = s.nr() <= b.stufe() ? "lime_dye"
                     : s.nr() == b.stufe() + 1 ? "enchanted_book" : "gray_dye";
             e.add(stufenknopf(10 + i, s, ding));
+        }
+        Meisterfertigkeit f = lage.fertigkeiten().get(b.schluessel());
+        if (f != null) {
+            Einsatz w = Einsatz.von("stufe", f.stufe()).mit("erfahrung", f.erfahrung())
+                    .mit("faehigkeiten", f.faehigkeiten());
+            e.add(f.hoechste()
+                    ? e(20, MenueSatz.MB_FERTIG_NAME, MenueSatz.MB_FERTIG_HOECHSTE,
+                            "experience_bottle", new Menuetafel.Ziel.Nichts(), w)
+                    : e(20, MenueSatz.MB_FERTIG_NAME, MenueSatz.MB_FERTIG_ERKLAERUNG,
+                            "experience_bottle", new Menuetafel.Ziel.Nichts(),
+                            w.mit("bis", f.bis())));
         }
         Meisterstufe n = b.naechste();
         if (n != null) {

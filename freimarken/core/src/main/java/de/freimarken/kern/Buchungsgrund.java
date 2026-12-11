@@ -880,6 +880,12 @@ public enum Buchungsgrund {
     /** Geld verlaesst das Treuhandkonto - an Lieferer oder Geber [A8]. */
     TREUHAND_AUSGANG("treuhand_ausgang", Richtung.AUSGABE),
 
+    /** Ein Buendnis zwischen Freistaedten gegruendet [11.12.2026, A39] - eine Senke. */
+    BUENDNIS_GRUENDUNG("buendnis_gruendung", Richtung.AUSGABE),
+
+    /** Ein neuer Name fuer ein Buendnis [A39] - eine Senke. */
+    BUENDNIS_UMBENENNUNG("buendnis_umbenennung", Richtung.AUSGABE),
+
     // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
     /**
      * Hausmiete [08.12.2026, D1] - die Wochenmiete eines Miethauses, auch die Nachzahlung
@@ -893,6 +899,14 @@ public enum Buchungsgrund {
     /** Die Kaution kommt zurueck - nach der Kuendigung oder als Ueberschuss der Raeumung. */
     HAUS_KAUTION_ZURUECK("haus_kaution_zurueck", Richtung.EINNAHME),
 
+    /**
+     * Die Gebuehr der Trauung [11.12.2026, B39] - eine Senke, je nach heirat.trauung.zahlt
+     * von einem oder beiden Partnern. Die Steuerschuld sperrt sie.
+     */
+    TRAUUNG("trauung", Richtung.AUSGABE),
+
+    /** Die Gebuehr der Scheidung [B39] - zahlt, wer sie vollzieht; keine Steuersperre. */
+    SCHEIDUNG("scheidung", Richtung.AUSGABE),
     // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
     /** Ein Pferd beim Stallmeister gekauft [08.12.2026, Teil 7 D5, C3]. */
     PFERD_KAUF("pferd_kauf", Richtung.AUSGABE),
@@ -1043,8 +1057,10 @@ public enum Buchungsgrund {
             case WAPPEN -> Buch.GOLDMARK;
             case AUFTRAG_HINTERLEGT, AUFTRAG_BELOHNUNG, AUFTRAG_ERSTATTET, AUFTRAG_GEBUEHR,
                      TREUHAND_EINGANG, TREUHAND_AUSGANG -> Buch.MARK;
+            case BUENDNIS_GRUENDUNG, BUENDNIS_UMBENENNUNG -> Buch.MARK;
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             case HAUS_MIETE, HAUS_KAUTION, HAUS_KAUTION_ZURUECK -> Buch.MARK;
+            case TRAUUNG, SCHEIDUNG -> Buch.MARK;
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             case PFERD_KAUF, PFERD_STUFE, PFERD_RUESTUNG, PFERD_NAME -> Buch.MARK;
             case PFERD_RUFEN -> Buch.MARK;
@@ -1111,9 +1127,11 @@ public enum Buchungsgrund {
                      AUFTRAG_ERSTATTET -> Wirtschaftsgruppe.UMLAUF;
             case AUFTRAG_GEBUEHR -> Wirtschaftsgruppe.HANDEL;
             case TREUHAND_EINGANG, TREUHAND_AUSGANG -> Wirtschaftsgruppe.TREUHAND;
+            case BUENDNIS_GRUENDUNG, BUENDNIS_UMBENENNUNG -> Wirtschaftsgruppe.HANDEL;
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             case HAUS_MIETE -> Wirtschaftsgruppe.LAEDEN;
             case HAUS_KAUTION, HAUS_KAUTION_ZURUECK -> Wirtschaftsgruppe.KAUTION;
+            case TRAUUNG, SCHEIDUNG -> Wirtschaftsgruppe.HANDEL;
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             case PFERD_KAUF, PFERD_STUFE, PFERD_RUESTUNG, PFERD_NAME -> Wirtschaftsgruppe.HANDEL;
             case PFERD_RUFEN -> Wirtschaftsgruppe.HANDEL;

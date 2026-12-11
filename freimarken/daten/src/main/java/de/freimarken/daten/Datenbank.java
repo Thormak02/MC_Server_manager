@@ -2723,8 +2723,63 @@ public final class Datenbank implements AutoCloseable {
               PRIMARY KEY (art, schluessel)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
+            // Schritt 109 - DIE BUENDNISSE [11.12.2026, A39]: je Mitgliedsstadt (Kassenkennung)
+            // EINE Zeile; der Primaerschluessel ist die Regel "hoechstens ein Buendnis je
+            // Stadt". Name und Fuehrung stehen in jeder Zeile des Buendnisses (MariaBuendnisse
+            // aendert sie je Buendnis in einer Anweisung); eingezahlt ist der Schluessel fuer
+            // die Verteilung der Buendniskasse. Kein Fremdschluessel.
+            """
+            CREATE TABLE IF NOT EXISTS buendnis_mitglied (
+              stadt      CHAR(36)    NOT NULL,
+              buendnis   CHAR(36)    NOT NULL,
+              name       VARCHAR(64) NOT NULL,
+              fuehrt     BOOLEAN     NOT NULL,
+              eingezahlt BIGINT      NOT NULL DEFAULT 0,
+              seit       DATETIME(3) NOT NULL,
+              PRIMARY KEY (stadt),
+              KEY buendnis_mitglied_buendnis (buendnis)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
             // BAHN-A-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 110 - DIE EHEN [11.12.2026, B39]: je Partner EINE Zeile (spieler ist der
+            // Schluessel - hoechstens eine Ehe je Spieler, auch im Wettlauf zweier Trauungen).
+            // MariaEhe legt beide Zeilen in EINER Anweisung an (beide oder keine) und loescht
+            // beide. scheidung_von/_ab: der einseitige Antrag samt Ende der Bedenkzeit (UTC),
+            // in beiden Zeilen gleich. heim_*: der gemeinsame Heimatpunkt, in beiden Zeilen
+            // gleich, NULL ohne. Kein Fremdschluessel. vermerk = 1 [B39-Behebung]: KEINE Ehe,
+            // sondern der ungelesene Scheidungsvermerk (partner = wer vollzog, seit = wann);
+            // der Schluessel (spieler, vermerk) laesst daneben eine neue Ehe (vermerk = 0) zu.
+            """
+            CREATE TABLE IF NOT EXISTS ehe (
+              spieler       CHAR(36)    NOT NULL,
+              vermerk       TINYINT(1)  NOT NULL DEFAULT 0,
+              partner       CHAR(36)    NOT NULL,
+              seit          DATETIME(3) NOT NULL,
+              scheidung_von CHAR(36)    NULL,
+              scheidung_ab  DATETIME(3) NULL,
+              heim_setzer   CHAR(36)    NULL,
+              heim_welt     VARCHAR(64) NULL,
+              heim_x        DOUBLE      NULL,
+              heim_y        DOUBLE      NULL,
+              heim_z        DOUBLE      NULL,
+              heim_yaw      FLOAT       NULL,
+              heim_pitch    FLOAT       NULL,
+              heim_gesetzt  DATETIME(3) NULL,
+              PRIMARY KEY (spieler, vermerk)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
             // BAHN-B-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 111 - DIE FERTIGKEITEN [11.12.2026, C39] (in Bahn C Position 109): je
+            // Spieler und Grundberuf die Erfahrung. MariaFertigkeiten zaehlt per Upsert hinzu
+            // (erfahrung + VALUES), nie ersetzen; geschrieben im Takt, nie im Ereignis.
+            """
+            CREATE TABLE IF NOT EXISTS fertigkeiten (
+              spieler   CHAR(36)    NOT NULL,
+              beruf     VARCHAR(32) NOT NULL,
+              erfahrung BIGINT      NOT NULL,
+              PRIMARY KEY (spieler, beruf)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
             // BAHN-C-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // BAHN-D-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // BAHN-E-SCHEMA: neue Schritte direkt UEBER dieser Zeile
@@ -3276,11 +3331,14 @@ public final class Datenbank implements AutoCloseable {
         }
         try (Statement anweisung = verbindung().createStatement()) {
             // Tabellen der Bahnen zuerst [08.12.2026, R0]: Kinder vor allen alten Tabellen.
+            anweisung.execute("DELETE FROM buendnis_mitglied");
             anweisung.execute("DELETE FROM kosmetik_vorrat");
             anweisung.execute("DELETE FROM vorrat_schalter");
             anweisung.execute("DELETE FROM drossel_zeit");
             // BAHN-A-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM ehe");
             // BAHN-B-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM fertigkeiten");
             // BAHN-C-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-D-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-E-LEEREN: neue Eintraege direkt UEBER dieser Zeile

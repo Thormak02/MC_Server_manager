@@ -1464,4 +1464,20 @@ class MarkBefehlTest {
             return echte.summeSeit(spieler, ab, grund);
         }
     }
+
+    /**
+     * /mark tauschen verkaufen
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-mark - /mark tauschen verkaufen")
+    void zweige39fmark() throws Exception {
+        Stand stand = stand();
+        Spielerprobe spieler = spieler(92, stand.kasse());
+        Befehlsdeckung.jederZweig(b -> stand.baum().tippe(b, spieler),
+                "mark tauschen verkaufen", "mark tauschen verkaufen");
+    }
 }

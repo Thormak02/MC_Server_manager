@@ -93,6 +93,16 @@ Die Stadtkasse füllt sich aus Gebühren und Einzahlungen. Aus ihr zahlt die Sta
 
 Eine Freistadt umzubenennen kostet (Vorgabe: 25.000 Mark vom Konto des Besitzers). Der neue Name wird vor dem Bezahlen noch einmal angezeigt.
 
+## Bündnisse
+
+Freistädte können sich zu einem **Bündnis** zusammenschließen. Gegründet wird es vom Besitzer einer Stadt: Er steht in seiner Stadt und tippt `/buendnis gruenden <Name>`. Die Antwort nennt zuerst die Gebühr (Vorgabe: 50.000 Mark vom Konto des Besitzers); gegründet und bezahlt wird erst mit `/buendnis gruenden <Name> bestaetigen`. Seine Stadt führt das Bündnis.
+
+Die führende Stadt lädt andere Städte ein (`/buendnis einladen <Stadt>`). Deren Besitzer nimmt in seiner Stadt mit `/buendnis annehmen` an oder lehnt mit `/buendnis ablehnen` ab – die Tab-Taste schlägt dabei die Bündnisse vor, die deine Stadt eingeladen haben. Eine Einladung gilt eine halbe Stunde. Jede Stadt ist höchstens in einem Bündnis, und ein Bündnis hat höchstens fünf Städte.
+
+Mit `/buendnis austreten bestaetigen` verlässt eine Stadt das Bündnis; geht die führende Stadt, führt die nächstälteste. Die führende Stadt kann das Bündnis umbenennen (`/buendnis umbenennen <Name> bestaetigen`, Vorgabe: 10.000 Mark), die Führung abgeben (`/buendnis fuehrung <Stadt>`) oder das Bündnis auflösen (`/buendnis aufloesen bestaetigen`). Ohne `bestaetigen` sagen diese Befehle nur, was geschehen würde. Endet oder verfällt eine Stadt, tritt sie aus.
+
+Alle Bürger der Mitgliedsstädte schreiben im **Bündnis-Chat**: `/buendnis chat <Text>` – oder `/buendnis chat` allein, dann geht jede Chatzeile ins Bündnis, bis du es wieder tippst. Wer sich abmeldet, schreibt danach wieder an alle. `/buendnis` zeigt das Bündnis der Stadt, in der du stehst, `/buendnis liste` alle Bündnisse. Beim Ratsherrn deiner Stadt zeigt der Knopf **Bündnis** dasselbe wie `/buendnis`.
+
 ## Hinreisen
 
 In jede Freistadt kommst du über das Portal im **Nordtor** (östliche Nische) oder mit `/warp freistadt <name>` (kostet eine kleine Reisegebühr, siehe [Reisen](/wiki/reisen)).

@@ -301,6 +301,19 @@ public final class Freistadtbuch {
     }
 
     /**
+     * Was beim Ende einer Stadt ihre Buendnismitgliedschaft beendet [11.12.2026, A39] - ab
+     * Werk nichts. Ein EIGENER Haken neben {@link #stadtende}: Jener gehoert den Festen, und
+     * ein zweiter Setzer haette ihn ersetzt. Laeuft IM Zug des Endes; wirft er, geht das Ende
+     * zurueck.
+     */
+    private java.util.function.Consumer<Parzelle> buendnisende = stadt -> { };
+
+    /** Den Buendnis-Haken hereingeben - einmal beim Start. */
+    public void gibBuendnisende(java.util.function.Consumer<Parzelle> haken) {
+        this.buendnisende = haken == null ? stadt -> { } : haken;
+    }
+
+    /**
      * Welche geplanten Feste das Stadtende absagen wuerde [E20, Pruefer 19; E22 mit Paket und
      * Beginn] - ab Werk keine.
      */
@@ -1179,6 +1192,7 @@ public final class Freistadtbuch {
             lager.zustandSetzen(stadt.id(), Zustand.VERFALLEN);
             // Die Feste enden im selben Zug [E19]; die Erstattung bleibt in der Stadtkasse.
             stadtende.accept(stadt);
+            buendnisende.accept(stadt);
             steuersperre.uebertrageStadtschuld(stadt);
             return null;
         });
@@ -1551,6 +1565,8 @@ public final class Freistadtbuch {
         // DIE FESTE ENDEN MIT [E19]: geplante abgesagt und erstattet, laufende vorbei - VOR
         // der Schuld, so tilgt die Erstattung erst sie, der Rest geht mit der Kasse hinaus.
         stadtende.accept(stadt);
+        // [A39] Die Stadt verlaesst ihr Buendnis im selben Zug - vor der Auszahlung der Kasse.
+        buendnisende.accept(stadt);
         // DIE STADTSCHULD ZUERST [07.12.2026, Nutzer]: aus der Stadtkasse getilgt, der Rest
         // auf das Steuerkonto des Besitzers - im selben Zug, sonst verwaiste sie mit der
         // Stadtzeile. Erst danach wird ausgezahlt, was in der Kasse uebrig ist.

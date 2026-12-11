@@ -528,4 +528,21 @@ class RennBefehlTest {
         assertEquals(22L, kasse.summeSeit(anna.kennung(), Instant.EPOCH,
                 Buchungsgrund.RENNEN_BELOHNUNG));
     }
+
+    /**
+     * /rennen bestzeiten, training, wertung, zurueck
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-renn - /rennen bestzeiten, training, wertung, zurueck")
+    void zweige39frenn() throws Exception {
+        Befehlsdeckung.jederZweig(b -> probe.tippe(b, anna),
+                "rennen bestzeiten", "rennen bestzeiten",
+                "rennen training", "rennen training",
+                "rennen wertung", "rennen wertung",
+                "rennen zurueck", "rennen zurueck");
+    }
 }

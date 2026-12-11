@@ -29,7 +29,9 @@ class WirtschaftsgruppeTest {
                     + " werkzeug_kauf werkzeug_ersatz"
                     + " pferd_kauf pferd_stufe pferd_ruestung pferd_name pferd_rufen"
                     + " pferd_tierarzt"
-                    + " auftrag_gebuehr"),
+                    + " auftrag_gebuehr buendnis_gruendung buendnis_umbenennung"
+                    // [B39] die Gebuehren der Heirat
+                    + " trauung scheidung"),
             Map.entry("spenden", "spende spende_erstattet gedenken gedenken_erstattet"),
             // Genau die, deren Gegenseite auch ein Konto ist.
             Map.entry("umlauf", "shop_gekauft shop_verkauft shop_erstattet handel_gezahlt"

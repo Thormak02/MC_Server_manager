@@ -197,4 +197,49 @@ class HeimatBefehleTest {
         assertEquals(0, HeimatBefehle.grenze(buerger.spieler(), offen,
                 Heimatwerte.Art.HEIM));
     }
+
+    /**
+     * /zuhause und /warp setzen, liste, entfernen, spieler, kaufen
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-heimat - /zuhause und /warp setzen, liste, entfernen, spieler, kaufen")
+    void zweige39fheimat() throws Exception {
+        Serverprobe.einmalSetzen();
+        SpeicherHeimat ablage = new SpeicherHeimat();
+        SpeicherKasse kasse = new SpeicherKasse(100_000L);
+        Heimatwerte werte = Heimatwerte.VORGABE;
+        HeimatBefehle heimat = new HeimatBefehle(new Heimatbuch(ablage, () -> werte, kasse,
+                new Speicherzug(), Warpverzeichnis.ausWelten(List.of("nether"))),
+                () -> werte, null, Sprachprobe.spracheAusDemJar(), null, null, null, null);
+        WarpBefehle warp = new WarpBefehle(Warpverzeichnis.ausWelten(List.of("nether")),
+                java.util.Map.of(), null, Sprachprobe.spracheAusDemJar(), null, null, heimat);
+        Befehlsprobe baum = new Befehlsprobe(List.of(warp.warp(), heimat.zuhause()));
+        Spielerprobe anna = new Spielerprobe("Anna", BESUCHER, WarpBefehle.RECHT_REISEN,
+                HeimatBefehle.RECHT);
+        org.bukkit.World welt = Serverprobe.welt(FREISTAEDTE);
+        anna.inWelt(welt);
+        anna.anOrt(new org.bukkit.Location(welt, 3, 64, 3));
+        Befehlsdeckung.jederZweig(b -> baum.tippe(b, anna),
+                "zuhause", "zuhause",
+                "zuhause <name>", "zuhause daheim",
+                "zuhause entfernen", "zuhause entfernen",
+                "zuhause entfernen <name>", "zuhause entfernen daheim",
+                "zuhause kaufen", "zuhause kaufen",
+                "zuhause kaufen bestaetigen", "zuhause kaufen bestaetigen",
+                "zuhause setzen", "zuhause setzen",
+                "zuhause setzen <name>", "zuhause setzen daheim",
+                "warp liste", "warp liste",
+                "warp liste <spieler>", "warp liste Anna",
+                "warp setzen", "warp setzen",
+                "warp setzen <name>", "warp setzen Hafen",
+                "warp entfernen", "warp entfernen",
+                "warp entfernen <name>", "warp entfernen Hafen",
+                "warp spieler", "warp spieler",
+                "warp spieler <spieler>", "warp spieler Anna",
+                "warp spieler <spieler> <warp>", "warp spieler Anna Hafen");
+    }
 }

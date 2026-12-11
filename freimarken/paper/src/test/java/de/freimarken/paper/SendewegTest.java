@@ -1367,11 +1367,11 @@ class SendewegTest {
 
         assertEquals("""
                 == schon-da/welt
-                &#a5b4bfDu bist schon in kornmark.
+                &#a5b4bfDu bist schon in der Welt kornmark.
                 == schon-da/wendung
-                &#a5b4bfDu bist schon in deinen letzten Ort.
+                &#a5b4bfDu bist schon in der Welt deinen letzten Ort.
                 == kein-platz-am-erscheinungspunkt
-                &#d9564dIn kornmark ist am Erscheinungspunkt kein Platz zum Stehen. Das ist nichts, was du beheben kannst - melde es.
+                &#d9564dIn der Welt kornmark ist am Erscheinungspunkt kein Platz zum Stehen. Das ist nichts, was du beheben kannst - melde es.
                 == leine-reisst
                 &#e3c57eAngeleinte Tiere bleiben zurueck - eine Leine reisst beim Weltwechsel.
                 == nicht-geklappt/welt
@@ -1448,7 +1448,7 @@ class SendewegTest {
                 == ziele
                 &#c6a15bReiseziele
                 &#edf1f3marktstadt  kornmark  nether
-                &#a5b4bf/warp <ziel> - oder durch ein Tor am Bundesmarkt.
+                &#a5b4bf/warp <ziel> - oder durch ein Tor in den Torhaeusern.
                 == kein-ziel
                 &#d9564dDorthin geht keine Reise: mordor
                 &#a5b4bfMoeglich sind: marktstadt, kornmark, nether
@@ -1554,7 +1554,7 @@ class SendewegTest {
         assertEquals("== ziele/leer\n"
                 + "&#c6a15bReiseziele\n"
                 + "\n"
-                + "&#a5b4bf/warp <ziel> - oder durch ein Tor am Bundesmarkt.\n"
+                + "&#a5b4bf/warp <ziel> - oder durch ein Tor in den Torhaeusern.\n"
                 + "== kein-ziel/leer\n"
                 + "&#d9564dDorthin geht keine Reise: mordor\n"
                 + "&#a5b4bfMoeglich sind: \n", tafel.ganz());
@@ -1676,7 +1676,7 @@ class SendewegTest {
         // zwei Chatzeilen mit zwei Farben, und sie gehen immer zusammen hinaus.
         // Dieselbe Lage wie warp.kein-ziel - rote Absage, grauer Weg darunter.
         //
-        // Der Schwanz " - oder durch ein Tor am Bundesmarkt." steht hier zum zweiten
+        // Der Schwanz " - oder durch ein Tor in den Torhaeusern." steht hier zum zweiten
         // Mal in dieser Datei: 33af traegt ihn in warp.ziele. Bis zu diesem Zug kam
         // er dort aus der Vorlage und hier aus dem Programm; danach aus zwei
         // Blaettern, die der Betreiber auseinanderentwickeln darf.
@@ -1686,7 +1686,7 @@ class SendewegTest {
         assertEquals("""
                 == kein-ausgang
                 &#d9564dHier fuehrt kein Portal hinaus.
-                &#a5b4bfNether und Ende erreichst du mit /warp nether und /warp end - oder durch ein Tor am Bundesmarkt.
+                &#a5b4bfNether und Ende erreichst du mit /warp nether und /warp end - oder durch ein Tor in den Torhaeusern.
                 """, tafel.ganz());
     }
 

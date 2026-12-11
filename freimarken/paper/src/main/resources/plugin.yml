@@ -502,7 +502,7 @@ permissions:
     # heisst, einen Weg in eine Welt zu oeffnen - auch in eine mit
     # Rangschranke. Wer das darf, umgeht damit mittelbar jede
     # Zugangsregel, und das ist eine Betreibersache.
-    description: Darf die Tore am Bundesmarkt setzen und entfernen
+    description: Darf die Tore in den Torhaeusern Altfurts setzen und entfernen
     default: op
   freimarken.bannliste:
     # default: true - Plan 12c.4 macht die Bannliste ausdruecklich oeffentlich: "Sie
@@ -560,6 +560,11 @@ permissions:
   freimarken.vorrat.nutzen:
     description: Den eigenen Vorrat an Verbrauchsware ansehen, kaufen und zuenden (/vorrat)
     default: true
+  # Buendnisse zwischen Freistaedten und der Buendnis-Chat (/buendnis) [11.12.2026, A39].
+  # Fuer JEDEN; der Riegel ist der Besitz der Stadt.
+  freimarken.buendnis:
+    description: Buendnisse zwischen Freistaedten gruenden, verwalten und im Buendnis-Chat schreiben (/buendnis)
+    default: true
   # BAHN-A: neue Rechte direkt UEBER dieser Zeile
   # Haeuser in Altfurt mieten, zahlen, Gaeste, kuendigen [08.12.2026, B2]. Fuer JEDEN.
   freimarken.haus:
@@ -569,6 +574,10 @@ permissions:
   freimarken.haus.raeumen:
     description: Ein vermietetes Haus auf Anordnung des Teams raeumen
     default: op
+  # /heirat [11.12.2026, B39]: Antrag, Trauung beim Pfarrer, Scheidung, gemeinsames Zuhause.
+  freimarken.heirat:
+    description: Heiraten, sich scheiden lassen und den gemeinsamen Heimatpunkt nutzen
+    default: true
   # BAHN-B: neue Rechte direkt UEBER dieser Zeile
   # Der Stallmeister [C5]: das eigene Pferd kaufen und aufwerten.
   freimarken.pferd:

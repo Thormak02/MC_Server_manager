@@ -45,7 +45,7 @@ class PortalwacheTest {
     private static final List<String> ABSAGE = List.of(
             "&#d9564dHier fuehrt kein Portal hinaus.",
             "&#a5b4bfNether und Ende erreichst du mit /warp nether und /warp end -"
-                    + " oder durch ein Tor am Bundesmarkt.");
+                    + " oder durch ein Tor in den Torhaeusern.");
 
     @BeforeAll
     static void serverStellen() {

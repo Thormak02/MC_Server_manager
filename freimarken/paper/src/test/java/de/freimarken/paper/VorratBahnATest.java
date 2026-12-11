@@ -730,4 +730,37 @@ class VorratBahnATest {
         assertEquals(1, Quellen.zaehle(wurf, "Effekthand.lage(wer).erlaubtIn(welten.get())"));
         assertEquals(1, Quellen.zaehle(wurf, "verbrauche(wer, Vorratsart.KONFETTI)"));
     }
+
+    /**
+     * Echter Dispatch (39f): jeder Zweig von /vorrat, den bisher keine Probe durch den
+     * Baum getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-vorrat - /vorrat, kaufen, feuerwerk, konfetti, ausruf")
+    void zweige39fvorrat() throws Exception {
+        Serverprobe.einmalSetzen();
+        Serverprobe.niemandMehrDa();
+        Spielerprobe anna = new Spielerprobe("Vorrata", Spielerprobe.kennungAus(93291),
+                VorratBefehle.RECHT);
+        org.bukkit.World welt = Serverprobe.welt("freimarken:altfurt");
+        anna.inWelt(welt);
+        anna.anOrt(new org.bukkit.Location(welt, 0.5, -60, 0.5));
+        VorratBefehle v = ausrufer(new AtomicReference<>(T0), wer -> List.of());
+        Befehlsprobe baum = new Befehlsprobe(List.of(v.vorrat()));
+        Befehlsdeckung.jederZweig(b -> baum.tippe(b, anna),
+                "vorrat", "vorrat",
+                "vorrat kaufen", "vorrat kaufen",
+                "vorrat kaufen <ware>", "vorrat kaufen ausruf",
+                "vorrat kaufen <ware> bestaetigen", "vorrat kaufen ausruf bestaetigen",
+                "vorrat kaufen <ware> bestaetigen <preis>",
+                "vorrat kaufen ausruf bestaetigen 100",
+                "vorrat kaufen <ware> bestaetigen <preis> <ladungen>",
+                "vorrat kaufen ausruf bestaetigen 100 1",
+                "vorrat feuerwerk", "vorrat feuerwerk",
+                "vorrat konfetti", "vorrat konfetti",
+                "vorrat konfetti an", "vorrat konfetti an",
+                "vorrat konfetti aus", "vorrat konfetti aus",
+                "vorrat ausruf", "vorrat ausruf");
+    }
 }

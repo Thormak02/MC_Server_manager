@@ -586,6 +586,15 @@ final class HeimatBefehle {
         return sprache.bau(ReiseSatz.HEIM_FREMDE_WOLKE, 1L, Einsatz.von("name", name));
     }
 
+    /**
+     * Die Reise zum gemeinsamen Heimatpunkt einer Ehe [11.12.2026, B39] - derselbe Weg wie
+     * {@code /zuhause}: Preis {@code reisekosten.heim}, dieselben Riegel (Freistadt, Wolke;
+     * gefragt wird der Setzer als Besitzer).
+     */
+    void fahreGemeinsam(Player spieler, Heimatablage.Punkt punkt, String aufschrift) {
+        fahre(spieler, punkt, aufschrift, Reisekostenwerte.Weg.HEIM);
+    }
+
     private void fahre(Player spieler, Heimatablage.Punkt punkt, String aufschrift,
                        Reisekostenwerte.Weg weg) {
         // Die Riegel VOR der Reise: Dahinter waeren sie ohne Server unerreichbar. Beide

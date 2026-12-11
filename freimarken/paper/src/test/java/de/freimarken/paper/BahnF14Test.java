@@ -60,6 +60,7 @@ class BahnF14Test {
             v("BankfachBefehle.java", 1, "nein (Werte)"),
             v("BerufeBefehle.java", 2, "nein (Verzeichnis)"),
             v("BlockBefehle.java", 1, "nein (Spieler online)"),
+            v("BuendnisBefehle.java", 4, "nein (Verzeichnis, Einladungen im Speicher)"),
             v("BundBefehle.java", 1, "nein (Altfurtzweig)"),
             v("FreistadtBefehle.java", 2, "nein (Tat)"),
             v("HandelBefehle.java", 1, "nein (Spieler online)"),

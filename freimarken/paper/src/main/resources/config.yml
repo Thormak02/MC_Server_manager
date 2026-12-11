@@ -183,6 +183,9 @@ wirtschaft:
     # Das Auftragsbrett (auftraege.gebuehr-mindestens, auftraege.belohnung-mindestens).
     auftrag-gebuehr: ""
     auftrag-belohnung: ""
+    # Die Buendnisse (buendnisse.gruendung, buendnisse.umbenennen) [A39].
+    buendnis-gruendung: ""
+    buendnis-umbenennen: ""
     # Die Preise der Berufsstufen (berufsstufen.stufen.<n>.preis), je Stufe ein Schluessel.
     berufsstufe-1: ""
     berufsstufe-2: ""
@@ -231,6 +234,9 @@ wirtschaft:
     # Ein eigenes Paket braucht ueber Faktor 2 seinen eigenen Schluessel stadtfest-<paket>.
     stadtfest-klein: ""
     stadtfest-gross: ""
+    # Die Heirat [B39]: heirat.trauung-gebuehr und heirat.scheidung-gebuehr.
+    heirat-trauung: ""
+    heirat-scheidung: ""
 
 parzellen:
   # Wie viele Parzellen ein Spieler ohne besonderes Recht haben darf.
@@ -5318,6 +5324,100 @@ umbenennen:
   # vorne ein Buchstabe - dieselbe Regel wie beim Gruenden einer Freistadt.
   hoechstens-zeichen: 32
 
+# DIE FERTIGKEITEN [11.12.2026, C39] - Erfahrung je Spieler UND Grundberuf, nach Art von
+# mcMMO, schlank. Die Berufe sind die Klassen: Nur der Holzfaeller bekommt
+# Holzfaeller-Faehigkeiten. Eine Spezialisierung zaehlt zu ihrem Grundberuf.
+#
+# EIN WEG: Erfahrung entsteht NUR dort, wo der Lohn gezaehlt wird (verdienst:) - an
+# natuerlichen Bloecken, reifer Ernte, Fang im offenen Wasser, natuerlichen Wesen. Ein
+# gesetzter Block (Blockmarke), ein Spawner-Wesen oder etwas ohne Lohnsatz bringt keine
+# Erfahrung. Ueber der Stundenmenge gibt es weder Lohn noch Erfahrung. Die Erfahrung geht an
+# den Grundberuf mit dem hoechsten Lohnsatz fuer die Tat (Gleichstand: alphabetisch erster).
+# Wer den Beruf ablegt, behaelt seine Erfahrung; sie waechst nur, solange er ihn haelt.
+#
+# Das ist KEIN Ersatz fuer berufsstufen: (gekaufte Stufen mit Lohnzuschlag und aktiven
+# Faehigkeiten mit Abklingzeit). Fertigkeiten wirken von selbst, mit einer Chance.
+#
+# /freimarken neuladen uebernimmt ALLES in diesem Abschnitt.
+fertigkeiten:
+  # Hauptschalter. false = keine Erfahrung, keine Faehigkeit; die Erfahrung bleibt
+  # gespeichert.
+  an: true
+  # Erfahrung je gezaehlter Tat. Ganze Zahl 0 bis 1000; 0 = diese Tat gibt keine.
+  erfahrung:
+    abbauen: 1
+    setzen: 1
+    ernten: 1
+    fischen: 10
+    toeten: 5
+    zuechten: 3
+  # Die Kurve: Stufe 1 kostet basis, jede weitere Stufe zuwachs mehr als die vorige.
+  # Mit 100/50: Stufe 1 bei 100, Stufe 2 bei 250, Stufe 10 bei 3.250, Stufe 50 bei 66.250
+  # Erfahrung. hoechststufe 1 bis 1000.
+  kurve:
+    basis: 100
+    zuwachs: 50
+    hoechststufe: 100
+  # Je Grundberuf eine LISTE von Faehigkeiten (leere Liste [] = keine). Je Eintrag:
+  #   art: doppelter-ertrag - der Abbau, die Ernte oder der Fang faellt doppelt. Nur
+  #        natuerliche Bloecke (Blockmarke), nie mit Behutsamkeit, nie fuer einen
+  #        Zusatzblock aus Aderabbau, Ganzem Stamm oder Erntesichel. Verdoppelt wird die
+  #        Menge der fallenden Stapel (Glueck ist darin schon enthalten), hoechstens bis
+  #        zur Stapelgroesse - es entsteht kein neuer Gegenstand.
+  #   an: der Abschalter je Faehigkeit (true/false).
+  #   ab-stufe: ab dieser Fertigkeitsstufe frei (0 bis 1000).
+  #   chance-start-promille: die Chance bei ab-stufe, in Promille (1000 = immer).
+  #   chance-je-stufe-promille: so viel mehr je Stufe darueber.
+  #   chance-hoechstens-promille: die hoechste Chance.
+  #   materialien: wofuer sie gilt - Namen wie in der Lohnliste (Block, Fang). Es wirkt
+  #        NUR ein Material mit Lohnsatz in DIESEM Beruf: Erfahrung und Wurf entstehen an
+  #        der Zaehlstelle des Lohns. Ohne Satz (z.B. pale_oak_log, nether_wart) nie.
+  # Ein falscher Eintrag faellt weg (Klage im Protokoll), die anderen gelten. Ein
+  # Schluessel, der kein Grundberuf ist, klagt und faellt weg; ein fehlender Grundberuf
+  # behaelt die Vorgabe (abschalten mit [] oder an: false).
+  # Jaeger: keine - die Saubere Beute (berufsstufen) deckt das schon ab.
+  # Baumeister: keine - er verdient am Setzen, dort gibt es keinen Ertrag.
+  berufe:
+    bergmann:
+      - art: doppelter-ertrag
+        an: true
+        ab-stufe: 1
+        chance-start-promille: 10
+        chance-je-stufe-promille: 5
+        chance-hoechstens-promille: 500
+        materialien: [coal_ore, deepslate_coal_ore, iron_ore, deepslate_iron_ore,
+          copper_ore, deepslate_copper_ore, gold_ore, deepslate_gold_ore, redstone_ore,
+          deepslate_redstone_ore, lapis_ore, deepslate_lapis_ore, diamond_ore,
+          deepslate_diamond_ore, emerald_ore, deepslate_emerald_ore, nether_gold_ore,
+          nether_quartz_ore]
+    holzfaeller:
+      - art: doppelter-ertrag
+        an: true
+        ab-stufe: 1
+        chance-start-promille: 10
+        chance-je-stufe-promille: 5
+        chance-hoechstens-promille: 500
+        materialien: [oak_log, spruce_log, birch_log, jungle_log, acacia_log, dark_oak_log,
+          mangrove_log, cherry_log]
+    bauer:
+      - art: doppelter-ertrag
+        an: true
+        ab-stufe: 1
+        chance-start-promille: 10
+        chance-je-stufe-promille: 5
+        chance-hoechstens-promille: 500
+        materialien: [wheat, carrots, potatoes, beetroots, melon, pumpkin]
+    fischer:
+      - art: doppelter-ertrag
+        an: true
+        ab-stufe: 1
+        chance-start-promille: 10
+        chance-je-stufe-promille: 5
+        chance-hoechstens-promille: 500
+        materialien: [cod, salmon, tropical_fish, pufferfish]
+    jaeger: []
+    baumeister: []
+
 # DIE BERUFSSTUFEN [08.12.2026, E2, J1]: Geselle, Meister, Altmeister je GRUNDBERUF, gekauft
 #   am Meisterbuch beim Zunftmeister im Zunfthaus (Rueckfall: /beruf stufe kaufen <beruf>).
 #   Nur der Reihe nach, nur fuer einen gehaltenen Grundberuf, keine Erstattung. Die Stufe
@@ -5982,15 +6082,18 @@ welten:
   #             freimarken mitglied setze <beleg> <uuid> freimarken.welt.vogtei <bis>
   #           von der Konsole. Laeuft es ab, nimmt der naechste Takt (60 s) das
   #           Recht weg und holt den Spieler aus der Welt - Gebautes bleibt.
+  #           SCHREIB true UND NICHT ja: YAML liest jedes andere Wort als false,
+  #           und eine Mitgliederwelt stuende dann fuer alle offen. Das Plugin
+  #           klagt beim Start darueber und sperrt die Welt vorsichtshalber.
   # anzeigename: wie die Welt in Saetzen heisst - in jedem Reisesatz von /warp <welt>
   #           und den Toren (Zutritt, Preis, Wartezeit, schon da ...), in der Absage
   #           einer Premiumwelt (auch bei /tpa) und im Satz an den, der aus einer
   #           gesperrten Welt heimgeholt wird (dort auch fuer die Ankunftswelt). Der
   #           Preis je Welt bleibt am Schluessel. Fehlt er, steht der Schluessel. Hoechstens 48
   #           Zeichen; leer -> Klage, es gilt der Schluessel.
-  #           SCHREIB true UND NICHT ja: YAML liest jedes andere Wort als false,
-  #           und eine Mitgliederwelt stuende dann fuer alle offen. Das Plugin
-  #           klagt beim Start darueber und sperrt die Welt vorsichtshalber.
+  #           Der Name steht MITTEN im Satz ("Die Reise nach {ziel} ..."): kurz, ein
+  #           Ortsname ohne Untertitel und ohne " - " (sonst "nach Kornmark - Farmwelt -
+  #           bis dahin ..."). Was die Welt ist, gehoert in Hilfe und Wiki.
   # ab-rang:  der Schluessel einer Stufe aus raenge.leiter, etwa siedler. Dann
   #           steht die Welt nur offen, wer diese Stufe ERREICHT hat; gefragt wird
   #           das Recht freimarken.stufe.<stufe>, und das vergibt das Plugin beim
@@ -6028,6 +6131,7 @@ welten:
   # einzeln; der Block muss dann von Hand hierher.
   marktstadt:
     art: raster
+    anzeigename: "Marktstadt"
     # Wunschkante der Weltgrenze in Bloecken; Plan Abschnitt 4 nennt 3.000.
     #
     # Gerechnet wird daraus ABGERUNDET auf ganze Rasterzellen (64 Parzelle + 7 Weg = 71)
@@ -6098,6 +6202,7 @@ welten:
     # Freistaedten. Wer Altfurt doch gewachsen will, setzt art:
     # gewoehnlich UND einen Startwert und misst danach jeden Quader neu.
     art: flach
+    anzeigename: "Altfurt"
     kante: 800
     # Abenteuer in ganz Altfurt [entschieden 02.11.2026]. Altfurt wird nie
     # zurueckgesetzt - solange hier Ueberleben gilt, kann jeder Besucher im Rohbau
@@ -6122,6 +6227,7 @@ welten:
     # Das sind 400 Felder, davon 399 zu gruenden: Feld 0/0 ist das ANKUNFTSFELD, dort
     # landet das Tor aus Altfurt. Was wirklich gilt, steht beim Start im Protokoll.
     art: stadtfelder
+    anzeigename: "Freistaedte"
     kante: 6000
 
   # Archipel mit eigenem Angelgut (Plan 4.1), eine Insel je Feld.
@@ -6150,6 +6256,7 @@ welten:
     # ANKUNFTSINSEL, dort landet das Tor aus Altfurt. Was wirklich gilt, steht beim
     # Start im Protokoll.
     art: inseln
+    anzeigename: "Hafenwerder"
     kante: 5000
 
   wolkenwerder:
@@ -6172,11 +6279,13 @@ welten:
     # etwas Gratisem werden mehr Stuecke genommen. Kosten tut es nichts: Eine leere
     # Welt hat keine Chunks, solange niemand eine Insel nimmt.
     art: wolken
+    anzeigename: "Wolkenwerder"
     kante: 20000
 
   # Freibau; eine Sicherung kostet 5.000 Mark.
   hochwald:
     art: gewoehnlich
+    anzeigename: "Hochwald"
     startwert: 110926004
     kante: 5000
 
@@ -6184,6 +6293,7 @@ welten:
   # vorgeneriert - deshalb haengt an ihr kein Besitz (Plan 4.2).
   kornmark:
     art: gewoehnlich
+    anzeigename: "Kornmark"
     startwert: 110926005
     kante: 2000
     reset-je-version: true
@@ -6193,6 +6303,7 @@ welten:
   # ist eine Einstellung, keine Ansicht - leer lassen oeffnet ihn fuer jeden.
   nether:
     art: gewoehnlich
+    anzeigename: "Nether"
     startwert: 110926006
     umgebung: nether
     kante: 2000
@@ -6203,6 +6314,7 @@ welten:
   # Sicherungen und spaeter Datensaetze. Die Umgebung heisst dagegen deutsch.
   end:
     art: gewoehnlich
+    anzeigename: "Ende"
     startwert: 110926007
     umgebung: ende
     kante: 2000
@@ -6219,7 +6331,7 @@ welten:
     startwert: 110926008
     kante: 2000
     premium: true
-    anzeigename: "Vogtei - Farmwelt der Foerderer"
+    anzeigename: "Vogtei"
     # Der Reset ist hier keine Aufraeumarbeit, sondern die Begruendung: Weil die
     # Welt zurueckgesetzt wird, bleibt in ihr kein Besitz - und darum ist das
     # Auslaufen einer Mitgliedschaft harmlos (Plan 8.5).
@@ -6229,6 +6341,7 @@ welten:
   # Stollen nicht in der Welt liegen, in der gebaut wird.
   stollenberg:
     art: gewoehnlich
+    anzeigename: "Stollenberg"
     startwert: 110926009
     kante: 2000
 
@@ -6830,6 +6943,24 @@ vorrat:
     ladungen: 5
     hoechstvorrat: 25
 
+# DIE BUENDNISSE [11.12.2026, A39] - Freistaedte schliessen sich zusammen (/buendnis, auch beim
+# Ratsherrn). Gruenden und Umbenennen zahlt der Stadtbesitzer; das Geld verschwindet (Senke).
+# Jede Stadt ist hoechstens in einem Buendnis; verfaellt oder endet sie, tritt sie aus.
+buendnisse:
+  # false schaltet Gruenden, Beitreten und den Buendnis-Chat ab.
+  an: true
+  # Was das Gruenden kostet, in Mark - vom Konto des Stadtbesitzers.
+  gruendung: 50000
+  # Was ein neuer Name kostet, in Mark - nur die fuehrende Stadt.
+  umbenennen: 10000
+  # Wie lang ein Buendnisname sein darf, in sichtbaren Zeichen.
+  name-min: 3
+  name-max: 24
+  # Wie viele Staedte ein Buendnis hoechstens hat (2 bis 100).
+  hoechstens: 5
+  # Wie lange eine Einladung gilt, in Minuten. Ein Neustart nimmt offene Einladungen mit.
+  einladung-minuten: 30
+
 # BAHN-A: neue Abschnitte direkt UEBER dieser Zeile
 # DIE HAUSMIETE [08.12.2026, D1]: Miethaeuser und Hoefe in Altfurt, Wochenmiete in Mark -
 # ohne Mitgliedsrabatt und ohne Rangvorteil. Buchungsgruende haus_miete, haus_kaution,
@@ -6896,6 +7027,41 @@ hausmiete:
   # name, tueren, bauraum, schild, heim); die Werte oben bleiben.
   welt: ""
   haeuser: {}
+# DIE HEIRAT [11.12.2026, B39]: /heirat antrag <spieler> (beide online), annehmen oder ablehnen;
+# die Verlobten lassen sich beim Pfarrer in der Stadtkirche trauen (Figur mit menue: trauung,
+# Name und Ort in figuren: auf der Bauseite) - /heirat trauung ist der Rueckfall ohne Pfarrer.
+# Hoechstens eine Ehe je Spieler. Die Scheidung ist einseitig: einreichen, Bedenkzeit, dann
+# vollzieht sie einer der beiden und zahlt die Gebuehr; danach ist das gemeinsame Zuhause weg.
+# Das gemeinsame Zuhause (/heirat zuhause, setzen kann jeder der beiden) ist EIN Platz, zaehlt
+# nicht gegen die gekauften Heimatpunkte, und die Reise kostet wie ein Heimatpunkt
+# (reisekosten.heim). Die Steuerschuld sperrt die Trauung (je Zahler), nicht die Scheidung.
+#
+# Was ein falscher Wert anrichtet: Er wird mit einer Klage im Protokoll verworfen, es gilt die
+# Vorgabe. Beide Gebuehren mit Sprungschutz (wirtschaft.sprung-bestaetigt.heirat-trauung bzw.
+# heirat-scheidung). /freimarken neuladen liest alles neu; ein offener Antrag oder eine
+# Verlobung behaelt die Ablaufzeit, die sie beim Entstehen bekam.
+heirat:
+  # false: kein neuer Antrag und keine Trauung; Ehen, Scheidung und Zuhause gehen weiter.
+  an: true
+  # So viele Minuten gilt ein Antrag, 1 bis 60.
+  antrag-minuten: 5
+  # So viele Minuten gilt die Verlobung bis zur Trauung, 1 bis 1440. Ein Neustart beendet sie.
+  verlobung-minuten: 60
+  # Die Gebuehr der Trauung in Mark (eine Senke), 0 bis 100000000; 0 = frei.
+  trauung-gebuehr: 5000
+  # Wer sie zahlt: teilen (je die Haelfte, eine ungerade Mark traegt der Antragsteller),
+  # antragsteller oder annehmender.
+  trauung-zahlt: teilen
+  # So nah muss der Partner bei der Trauung stehen (dieselbe Welt), 0 bis 256 Bloecke;
+  # 0 = egal wo, nur online.
+  anwesend-bloecke: 16
+  # Die Gebuehr der Scheidung in Mark, zahlt wer sie vollzieht; 0 bis 100000000.
+  scheidung-gebuehr: 10000
+  # So viele Stunden nach dem Einreichen darf die Scheidung erst vollzogen werden, 0 bis 720;
+  # 0 = sofort.
+  bedenkzeit-stunden: 24
+  # true: Der Partner hoert, wenn der andere den Server betritt.
+  partner-beitritt: true
 # BAHN-B: neue Abschnitte direkt UEBER dieser Zeile
 # DIE MITGLIEDSCHAFT [08.12.2026, Teil 8 M1]: Das Plugin fuehrt die Mitgliedsrechte
 # selbst (kein LuckPerms); der Manager setzt sie ueber die Konsole. /freimarken

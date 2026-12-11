@@ -763,12 +763,12 @@ class AufrufstelleTest {
         // hier mit dem Satz nachgestellt, den die Probe ohne Server erreichen kann.
         // Aus /tpaccept ist DIESE Zeile nicht erreichbar: Sie haengt an der
         // WELT-Fassung von fuehre, und die rufen nur WarpBefehle und Torwache. Darum
-        // sagt ReiseSatz.SCHON_DA auch, "Du bist schon in Bert." koenne es im Spiel
+        // sagt ReiseSatz.SCHON_DA auch, "Du bist schon in der Welt Bert." koenne es im Spiel
         // nicht geben - was diese Probe hier nachstellt, ist der Empfaengerweg und
         // nicht der Spielfall.
         Reise.sendeSchonDa(sprache, anna, NAME_BERT);
 
-        assertEquals("&#a5b4bfDu bist schon in Bert.\n", mitschrift(annaLiest));
+        assertEquals("&#a5b4bfDu bist schon in der Welt Bert.\n", mitschrift(annaLiest));
         assertEquals("", mitschrift(bertLiest), "aus diesen zwei Dateien liest der"
                 + " Bleibende NICHTS - eine Zeile an ihn waere ein neuer Satz");
 
@@ -777,7 +777,7 @@ class AufrufstelleTest {
         // Grund, warum der Platzhalter nicht {welt} heisst.
         Reise.sendeKeinPlatzAmErscheinungspunkt(sprache, anna, "kornmark");
 
-        assertEquals("&#d9564dIn kornmark ist am Erscheinungspunkt kein Platz zum Stehen. Das"
+        assertEquals("&#d9564dIn der Welt kornmark ist am Erscheinungspunkt kein Platz zum Stehen. Das"
                 + " ist nichts, was du beheben kannst - melde es.\n",
                 mitschrift(annaLiest));
         assertEquals("", mitschrift(bertLiest));
@@ -795,7 +795,7 @@ class AufrufstelleTest {
         // Mitschriften darueber kein Befund.
         Reise.sendeSchonDa(sprache, bert, NAME_ANNA);
 
-        assertEquals("&#a5b4bfDu bist schon in Anna.\n", mitschrift(bertLiest));
+        assertEquals("&#a5b4bfDu bist schon in der Welt Anna.\n", mitschrift(bertLiest));
         assertEquals("", mitschrift(annaLiest));
     }
 
@@ -877,7 +877,7 @@ class AufrufstelleTest {
 
         assertEquals("&#c6a15bReiseziele\n"
                 + "&#edf1f3marktstadt  kornmark  nether\n"
-                + "&#a5b4bf/warp <ziel> - oder durch ein Tor am Bundesmarkt.\n",
+                + "&#a5b4bf/warp <ziel> - oder durch ein Tor in den Torhaeusern.\n",
                 mitschrift());
 
         befehle.reiseAn(anna, "mordor");

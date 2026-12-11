@@ -591,5 +591,5 @@ def test_karte_nicht_erreichbar_im_aussehen_der_seite():
     text = htmllib.unescape(antwort.text)
     assert ("Die Karte ist gerade nicht erreichbar – der Spielserver läuft nicht oder die "
             "Karte wird noch erstellt.") in text
-    assert 'href="/statisch/css/seite.css"' in antwort.text  # absolut: gilt auch unter /karte/
+    assert 'href="/statisch/css/seite.css?v=' in antwort.text  # absolut: gilt auch unter /karte/
     assert 'href="/impressum"' in antwort.text

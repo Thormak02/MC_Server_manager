@@ -40,7 +40,17 @@ def baue_vorlagen(einstellungen: Einstellungen) -> Jinja2Templates:
     # Bilder nur über geprüfte Schlüssel (bilder.py); die Vorlage setzt den festen Präfix.
     umgebung.globals.update(ortsbild=bilder.hole, titelbild=bilder.titel,
                             bild_zum_ort=bilder.zum_ort)
+    # Stand des Stylesheets im Verweis: Nach einer Aenderung holt der Browser die neue Fassung
+    # statt einer alten aus seinem Zwischenspeicher.
+    umgebung.globals["css_stand"] = _css_stand()
     return Jinja2Templates(env=umgebung)
+
+
+def _css_stand() -> str:
+    try:
+        return str(int((VORLAGEN.parent / "statisch" / "css" / "seite.css").stat().st_mtime))
+    except OSError:
+        return "0"
 
 
 def zeige(request: Request, vorlage: str, *, status_code: int = 200,

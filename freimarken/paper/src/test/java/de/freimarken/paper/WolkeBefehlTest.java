@@ -873,4 +873,18 @@ class WolkeBefehlTest {
             }
         };
     }
+
+    /**
+     * /wolke liste lief
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-wolke - /wolke liste lief")
+    void zweige39fwolke() throws Exception {
+        Befehlsdeckung.jederZweig(b -> probe().tippe(b, anna),
+                "wolke liste", "wolke liste");
+    }
 }

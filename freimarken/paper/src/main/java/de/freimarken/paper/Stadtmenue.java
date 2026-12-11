@@ -52,6 +52,8 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
     static final String TU_FEST = "st-tu-fest:";
     static final String FEST_ABSAGE = "st-fest-absage";
     static final String TU_FEST_ABSAGE = "st-tu-fest-absage:";
+    /** [A39, Pruefer] Die Buendnis-Auskunft beim Ratsherrn. */
+    static final String BUENDNIS = "st-buendnis";
     /**
      * Hoechstens so viele Beginn-Knoepfe [E27] - mehr passen nicht in die Zeile (ab acht beginnt
      * sie ganz links, E23). Die Liste selbst steht in {@code stadtfest.beginn-stunden}.
@@ -85,6 +87,8 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
      * lesen) - Vorgabe: nein, ohne Drossel kein Hinweis.
      */
     private java.util.function.LongPredicate festGedrosselt = id -> false;
+    /** Die Buendnisse [A39] - null, bis gibBuendnis lief; dann fehlt der Knopf. */
+    private Supplier<de.freimarken.kern.Buendnisbuch> buendnisbuch;
 
     Stadtmenue(Supplier<FreistadtBefehle> befehle, Sprache sprache) {
         if (befehle == null || sprache == null) {
@@ -162,6 +166,17 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
         this.festbuch = buch;
         this.jetzt = jetzt;
         this.uhrzeit = uhrzeit;
+    }
+
+    /**
+     * Die Buendnisse [A39, Pruefer] - einmal beim Start; ohne sie fehlt der Knopf. Die
+     * Auskunft ist dieselbe wie bei {@code /buendnis} (BuendnisBefehle.infoZeilen).
+     */
+    void gibBuendnis(Supplier<de.freimarken.kern.Buendnisbuch> buch) {
+        if (buch == null) {
+            throw new IllegalArgumentException("Die Buendnisse brauchen ihr Buch");
+        }
+        this.buendnisbuch = buch;
     }
 
     /**
@@ -317,6 +332,7 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
                     : ratsherr(wer, figur, b, s);
             case HIER -> orte == null ? start(wer, figur, b, s) : hier(wer, figur, b, s);
             case AUS -> orte == null ? start(wer, figur, b, s) : aus(wer, figur, s);
+            case BUENDNIS -> buendnisDa() ? buendnis(wer, b, s) : start(wer, figur, b, s);
             default -> start(wer, figur, b, s);
         };
     }
@@ -346,8 +362,32 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
             e.add(tat(35, besitzer, StadtmenueSatz.FEST_NAME, StadtmenueSatz.FEST_ERKLAERUNG,
                     "firework_rocket", FEST));
         }
+        // [A39, Pruefer] Das Buendnis der Stadt LESEN darf jeder, der hier steht (wie
+        // /buendnis); die Taten bleiben beim Befehl mit Rueckfrage.
+        if (buendnisDa()) {
+            e.add(e(29, BuendnisSatz.KNOPF_NAME, BuendnisSatz.KNOPF_ERKLAERUNG,
+                    "white_banner", new Menuetafel.Ziel.Seite(BUENDNIS), Einsatz.keine()));
+        }
         e.add(schliessen(40));
         return tafel(figur, 5, e);
+    }
+
+    private boolean buendnisDa() {
+        return buendnisbuch != null && buendnisbuch.get() != null;
+    }
+
+    /** Die Buendnis-Auskunft: Menue zu, dieselben Zeilen wie /buendnis in den Chat. */
+    Menuetafel buendnis(Player wer, FreistadtBefehle b, Parzelle s) {
+        de.freimarken.kern.Buendnisbuch buch = buendnisbuch.get();
+        if (!buch.werte().an()) {
+            return fertig(wer, sprache.bau(BuendnisSatz.AUS, 1L, Einsatz.keine()));
+        }
+        try {
+            return fertig(wer, BuendnisBefehle.infoZeilen(sprache, buch, s,
+                    b.buch().staedte(b.weltschluessel())));
+        } catch (RuntimeException fehler) {
+            return fertig(wer, sprache.bau(BuendnisSatz.GESTOERT, 1L, Einsatz.keine()));
+        }
     }
 
     /** Ausbau: Stufe, naechste, Preis; Ja traegt die Zielstufe. */

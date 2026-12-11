@@ -237,4 +237,40 @@ class ParzelleBefehlTest {
         };
     }
 
+    /**
+     * /parzelle auftrennen, zusammenlegen, mitbauer hinzu und weg
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-parzelle - /parzelle auftrennen, zusammenlegen, mitbauer hinzu und weg")
+    void zweige39fparzelle() throws Exception {
+        Spielerprobe cara = auf(0, 0, 93);
+        Befehlsdeckung.jederZweig(b -> baum.tippe(b, cara),
+                "parzelle mitbauer hinzu <spieler>", "parzelle mitbauer hinzu Bert",
+                "parzelle mitbauer weg <spieler>", "parzelle mitbauer weg Bert",
+                "parzelle auftrennen", "parzelle auftrennen",
+                "parzelle auftrennen abschaetzen", "parzelle auftrennen abschaetzen",
+                "parzelle auftrennen alles", "parzelle auftrennen alles",
+                "parzelle auftrennen alles abschaetzen",
+                "parzelle auftrennen alles abschaetzen",
+                "parzelle auftrennen bestaetigen <x> <z>",
+                "parzelle auftrennen bestaetigen 0 0",
+                "parzelle auftrennen alles bestaetigen <x> <z>",
+                "parzelle auftrennen alles bestaetigen 0 0",
+                "parzelle zusammenlegen nord", "parzelle zusammenlegen nord",
+                "parzelle zusammenlegen ost", "parzelle zusammenlegen ost",
+                "parzelle zusammenlegen sued", "parzelle zusammenlegen sued",
+                "parzelle zusammenlegen west", "parzelle zusammenlegen west",
+                "parzelle zusammenlegen nord bestaetigen <x> <z>",
+                "parzelle zusammenlegen nord bestaetigen 0 0",
+                "parzelle zusammenlegen ost bestaetigen <x> <z>",
+                "parzelle zusammenlegen ost bestaetigen 0 0",
+                "parzelle zusammenlegen sued bestaetigen <x> <z>",
+                "parzelle zusammenlegen sued bestaetigen 0 0",
+                "parzelle zusammenlegen west bestaetigen <x> <z>",
+                "parzelle zusammenlegen west bestaetigen 0 0");
+    }
 }

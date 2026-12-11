@@ -163,8 +163,11 @@ class SchemaTest {
         1818050561, // Schritt 106 - Tabelle vorrat_schalter [10.12.2026, A33]
         398541460, // Schritt 107 - stadtfeste.besitzer_hinweis [10.12.2026, Abschluss 34]
         1934654231, // Schritt 108 - Tabelle drossel_zeit [11.12.2026, A37]
+        357280601, // Schritt 109 - Tabelle buendnis_mitglied [11.12.2026, A39]
         // BAHN-A-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        790023710, // Schritt 110 - Tabelle ehe samt Scheidungsvermerk [11.12.2026, B39]
         // BAHN-B-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        1348157843, // Schritt 111 - Tabelle fertigkeiten [11.12.2026, C39] (in Bahn C Position 109)
         // BAHN-C-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         // BAHN-D-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         // BAHN-E-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile

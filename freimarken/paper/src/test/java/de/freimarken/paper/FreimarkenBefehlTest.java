@@ -777,4 +777,23 @@ class FreimarkenBefehlTest {
                         + " wenn es ein anderer Befehl des Plugins ist, oben in"
                         + " erlaubt eintragen: " + erfunden);
     }
+
+    /**
+     * /freimarken blockbuch, chronik, figuren, figuren neu, messstelle
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-bund - /freimarken blockbuch, chronik, figuren, figuren neu, messstelle")
+    void zweige39fbund() throws Exception {
+        Spielerprobe chef = spieler(116, BundBefehle.RECHT_VERWALTEN);
+        Befehlsdeckung.jederZweig(b -> baum.tippe(b, chef),
+                "freimarken blockbuch", "freimarken blockbuch",
+                "freimarken chronik", "freimarken chronik",
+                "freimarken figuren", "freimarken figuren",
+                "freimarken figuren neu", "freimarken figuren neu",
+                "freimarken messstelle", "freimarken messstelle");
+    }
 }

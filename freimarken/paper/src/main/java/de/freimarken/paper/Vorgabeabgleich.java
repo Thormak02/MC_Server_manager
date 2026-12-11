@@ -80,11 +80,14 @@ final class Vorgabeabgleich {
             "angeln", Angelwerte.PFAD_FAENGE,
             Auftragsliste.PFAD,
             Bankfachliste.PFAD,
+            Buendnisliste.PFAD,
             Bundesprojektliste.PFAD, Bundesprojektliste.PFAD_KNOEPFE,
             Bundesprojektliste.PFAD_MEILENSTEINE, Bundesprojektliste.PFAD_TITEL,
+            Fertigkeitsliste.PFAD,
             Fundliste.PFAD,
             Gedenkliste.PFAD,
             Hausliste.PFAD,
+            Heiratliste.PFAD,
             Hilfeliste.PFAD, Hilfeliste.PFAD_THEMEN,
             Jagdliste.PFAD,
             "lotterie", Lotteriewerte.PFAD_GEWINNE,
@@ -125,6 +128,12 @@ final class Vorgabeabgleich {
             "auftraege.gebuehr-prozent",
             "auftraege.hoechstens-angenommen-je-spieler", "auftraege.hoechstens-offen-je-spieler",
             "auftraege.laufzeit-tage",
+            // Fertigkeitsliste [C39]
+            "fertigkeiten.an", "fertigkeiten.berufe.*", "fertigkeiten.erfahrung.abbauen",
+            "fertigkeiten.erfahrung.ernten", "fertigkeiten.erfahrung.fischen",
+            "fertigkeiten.erfahrung.setzen", "fertigkeiten.erfahrung.toeten",
+            "fertigkeiten.erfahrung.zuechten", "fertigkeiten.kurve.basis",
+            "fertigkeiten.kurve.hoechststufe", "fertigkeiten.kurve.zuwachs",
             // Bankfachliste
             "bankfach.an", "bankfach.groessen.*.reihen", "bankfach.hoechstens-je-spieler",
             "bankfach.mindestlaufzeit-tage", "bankfach.raeumung-nach-wochen",
@@ -164,6 +173,10 @@ final class Vorgabeabgleich {
             "stadtfest.ansage-abstand-stunden", "stadtfest.pakete.*.erinnerung-stunden",
             "stadtfest.beginn-stunden", "stadtfest.nachhol-versuche",
             "stadtfest.besitzer-hinweis",
+            // Heiratliste [B39]
+            "heirat.an", "heirat.antrag-minuten", "heirat.verlobung-minuten",
+            "heirat.trauung-zahlt", "heirat.anwesend-bloecke", "heirat.bedenkzeit-stunden",
+            "heirat.partner-beitritt",
             // Freistadtliste
             "freistaedte.auflage", "freistaedte.buergerrechte",
             "freistaedte.erstattung-prozent", "freistaedte.gruendungspreis",
@@ -205,6 +218,9 @@ final class Vorgabeabgleich {
             "muenzhaus.an",
             // Platzfeuerwerk [C25]
             "platzfeuerwerk",
+            // Buendnisliste [A39] - die Gebuehren meldet Wirtschaftsliste.betrag selbst.
+            "buendnisse.an", "buendnisse.einladung-minuten", "buendnisse.hoechstens",
+            "buendnisse.name-max", "buendnisse.name-min",
             // Ratsherrliste [E13]
             "ratsherr",
             // Reisekostenliste

@@ -584,10 +584,10 @@ class BildGleichTest {
                 // des anderen). Ein Satz, der nur zu einem Weltnamen passte, faellt so
                 // auf.
                 new Zeile(ReiseSatz.SCHON_DA, 1L, Einsatz.von("ziel", "kornmark"),
-                        "&#a5b4bfDu bist schon in kornmark."),
+                        "&#a5b4bfDu bist schon in der Welt kornmark."),
                 new Zeile(ReiseSatz.KEIN_PLATZ_AM_ERSCHEINUNGSPUNKT, 1L,
                         Einsatz.von("ziel", "kornmark"),
-                        "&#d9564dIn kornmark ist am Erscheinungspunkt kein Platz zum Stehen. Das ist nichts, was du beheben kannst - melde es."),
+                        "&#d9564dIn der Welt kornmark ist am Erscheinungspunkt kein Platz zum Stehen. Das ist nichts, was du beheben kannst - melde es."),
                 // Die fuenf Hindernisse. Zwei von ihnen unterscheiden sich in GENAU
                 // EINEM Wort (Welthoehe gegen Weltgrenze), und eines sagt "nicht MEHR"
                 // statt "nicht" - drei Stellen, an denen ein Abschreiben ohne Zeugen
@@ -675,7 +675,7 @@ class BildGleichTest {
                 new Zeile(ReiseSatz.WARP_ZIELE, 1L,
                         Einsatz.von("liste", "marktstadt  kornmark  nether"),
                         "&#c6a15bReiseziele\n&#edf1f3marktstadt  kornmark  nether\n&#a5b4bf/warp <ziel> - "
-                                + "oder durch ein Tor am Bundesmarkt."),
+                                + "oder durch ein Tor in den Torhaeusern."),
                 // {eingabe} ist der GETIPPTE Name. Hier steht ein Farbtag darin, und
                 // genau das ist die Zusicherung: Er kommt als TEXT an. Wuerde der Wert
                 // vor dem Parsen in die Zeichenkette gespleisst, stuende hier ein roter
@@ -817,9 +817,9 @@ class BildGleichTest {
                 new Zeile(WacheSatz.ANKUNFT_HEIMGEHOLT, 1L,
                         Einsatz.von("welt", "freimarken:vogtei")
                                 .mit("ziel", "freimarken:altfurt"),
-                        "&#d9564dfreimarken:vogtei steht dir nicht mehr offen - du bist jetzt in freimarken:altfurt."),
+                        "&#d9564dDie Welt freimarken:vogtei steht dir nicht mehr offen - du bist jetzt in der Welt freimarken:altfurt."),
                 // Und der Gegenfall: ZWEI Chatzeilen aus EINEM Schluessel, rot und
-                // grau. Der Schwanz " - oder durch ein Tor am Bundesmarkt." steht
+                // grau. Der Schwanz " - oder durch ein Tor in den Torhaeusern." steht
                 // damit zum zweiten Mal in dieser Tabelle - oben in
                 // ReiseSatz.WARP_ZIELE. Die zwei duerfen ab jetzt auseinanderlaufen;
                 // bis zu diesem Zug kam dieser hier aus dem Programm, und darum trug
@@ -827,7 +827,7 @@ class BildGleichTest {
                 new Zeile(WacheSatz.PORTAL_KEIN_AUSGANG, 1L, Einsatz.keine(),
                         "&#d9564dHier fuehrt kein Portal hinaus.\n&#a5b4bfNether und Ende erreichst"
                                 + " du mit /warp nether und /warp end - oder durch ein"
-                                + " Tor am Bundesmarkt."),
+                                + " Tor in den Torhaeusern."),
 
                 // Bauschritt 7, der letzte Textumzug: /freimarken und
                 // /freimarken preis. Die neun erwarteten Bilder kommen aus dem
@@ -5202,18 +5202,18 @@ class BildGleichTest {
                 // die Null nicht erreichen (dann kommt liste.leer), aber die
                 // Tafel prueft den SATZ und nicht den Weg dorthin.
                 new Zeile(PortalSatz.LISTE_KOPF, 1L, Einsatz.von("anzahl", 1L),
-                        "&#a5b4bfAm Bundesmarkt steht 1 Tor:"),
+                        "&#a5b4bfIn den Torhaeusern steht 1 Tor:"),
                 new Zeile(PortalSatz.LISTE_KOPF, 2L, Einsatz.von("anzahl", 2L),
-                        "&#a5b4bfAm Bundesmarkt stehen 2 Tore:"),
+                        "&#a5b4bfIn den Torhaeusern stehen 2 Tore:"),
                 new Zeile(PortalSatz.LISTE_KOPF, 0L, Einsatz.von("anzahl", 0L),
-                        "&#a5b4bfAm Bundesmarkt stehen 0 Tore:"),
+                        "&#a5b4bfIn den Torhaeusern stehen 0 Tore:"),
                 new Zeile(PortalSatz.LISTE_ZEILE, 1L,
                         Einsatz.von("welt", "marktstadt").mit("von", "106/-60/-4")
                                 .mit("bis", "108/-58/-4")
                                 .mit("wo", "Osttorhaus, nordliche Nische"),
                         "&#a5b4bfmarktstadt&#6e7a82 - 106/-60/-4 bis 108/-58/-4 (Osttorhaus, nordliche Nische)"),
                 new Zeile(PortalSatz.LISTE_LEER, 1L, Einsatz.keine(),
-                        "&#a5b4bfAm Bundesmarkt steht kein Tor - gereist wird nur mit /warp."),
+                        "&#a5b4bfIn den Torhaeusern steht kein Tor - gereist wird nur mit /warp."),
                 new Zeile(PortalSatz.ENTFERNT, 1L, Einsatz.von("welt", "vogtei"),
                         "&#e3c57eTor nach vogtei entfernt. Dorthin kommt man jetzt nur mit /warp."),
                 new Zeile(PortalSatz.KEIN_TOR, 1L, Einsatz.von("welt", "vogtei"),
@@ -6321,6 +6321,31 @@ class BildGleichTest {
                 new Zeile(StallSatz.RUF_KAMPF, 1L,
                         Einsatz.von("sekunden", 12L),
                         "&#d9564dDu bist im Kampf - warte noch 12 s, dann kommt dein Pferd."),
+                // Die Fertigkeiten [11.12.2026, C39].
+                new Zeile(BerufSatz.FERTIGKEIT_AUFSTIEG, 1L, Einsatz.von("name", "Holzfaeller")
+                        .mit("stufe", 3), "&#73bf96Fertigkeit gestiegen: Holzfaeller ist jetzt Stufe 3."),
+                new Zeile(BerufSatz.FERTIGKEIT_FREI, 1L, Einsatz.von("name", "Holzfaeller")
+                        .mit("faehigkeit", "Doppelter Ertrag"), "&#e3c57eNeu als Holzfaeller: Doppelter Ertrag."),
+                new Zeile(BerufSatz.FERTIGKEIT_KOPF, 1L, Einsatz.keine(), "&#c6a15bDeine Fertigkeiten"),
+                new Zeile(BerufSatz.FERTIGKEIT_KEINER, 1L, Einsatz.keine(), "&#a5b4bfDu haeltst keinen Beruf - Fertigkeiten wachsen in deinem Beruf."),
+                new Zeile(BerufSatz.FERTIGKEIT_AUS, 1L, Einsatz.keine(), "&#a5b4bfFertigkeiten ruhen gerade."),
+                new Zeile(BerufSatz.FERTIGKEIT_UNBEKANNT, 1L, Einsatz.keine(), "&#d9564dDein Fertigkeitsstand ist gerade nicht lesbar. Versuch es gleich noch einmal."),
+                new Zeile(BerufSatz.FERTIGKEIT_ZEILE, 1L, Einsatz.von("name", "Bergmann")
+                        .mit("stufe", 4).mit("erfahrung", 1200).mit("bis", 1250), "&#a5b4bf  &#edf1f3Bergmann&#a5b4bf: Stufe 4 - 1.200 von 1.250 Erfahrung zur naechsten"),
+                new Zeile(BerufSatz.FERTIGKEIT_ZEILE_HOECHSTE, 1L, Einsatz.von("name", "Bauer")
+                        .mit("stufe", 100).mit("erfahrung", 257500), "&#a5b4bf  &#edf1f3Bauer&#a5b4bf: Stufe 100 - hoechste Stufe (257.500 Erfahrung)"),
+                new Zeile(BerufSatz.FERTIGKEIT_FAEHIGKEIT, 1L, Einsatz.von("faehigkeit",
+                        "Doppelter Ertrag").mit("chance", "2,5"), "&#a5b4bf    Doppelter Ertrag: 2,5 %"),
+                new Zeile(BerufSatz.FERTIGKEIT_NAECHSTE, 1L, Einsatz.von("faehigkeit",
+                        "Doppelter Ertrag").mit("stufe", 5), "&#a5b4bf    Naechste: Doppelter Ertrag ab Stufe 5"),
+                new Zeile(MenueSatz.MB_FERTIG_NAME, 1L, Einsatz.von("stufe", 4),
+                        "&#c6a15bFertigkeit: Stufe 4"),
+                new Zeile(MenueSatz.MB_FERTIG_ERKLAERUNG, 1L, Einsatz.von("erfahrung", 1200)
+                        .mit("bis", 1250).mit("faehigkeiten", "Doppelter Ertrag 2,5 %"),
+                        "&#a5b4bf1.200 von 1.250 Erfahrung zur naechsten - Doppelter Ertrag 2,5 %"),
+                new Zeile(MenueSatz.MB_FERTIG_HOECHSTE, 1L, Einsatz.von("erfahrung", 257500)
+                        .mit("faehigkeiten", "noch keine Faehigkeit"),
+                        "&#a5b4bfHoechste Stufe (257.500 Erfahrung) - noch keine Faehigkeit"),
                 // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
                 // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
                 // E12: das Stadtmenue (Seiten beim Ratsherrn und /freistadt ohne Argument).
@@ -6476,6 +6501,150 @@ class BildGleichTest {
                         "carastadt - 0 Stadtbuerger"));
     }
 
+    /** Die Heirat [11.12.2026, B39] - eigene Methode (tabelle() ist an der 64-KB-Grenze). */
+    private static List<Zeile> tabelleHeirat() {
+        return List.of(
+                new Zeile(HeiratSatz.NUR_SPIELER, 1L, Einsatz.keine(),
+                        "&#a5b4bf/heirat gehoert einem Spieler - die Konsole heiratet nicht."),
+                new Zeile(HeiratSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDas Kirchenbuch ist gerade nicht erreichbar - nichts gebucht. Versuche es gleich noch einmal."),
+                new Zeile(HeiratSatz.AUS, 1L, Einsatz.keine(),
+                        "&#d9564dDer Pfarrer traut gerade niemanden - bestehende Ehen bleiben."),
+                new Zeile(HeiratSatz.STATUS_LEDIG, 1L, Einsatz.keine(),
+                        "&#a5b4bfDu bist ledig. Einen Antrag machst du mit /heirat antrag und dem Namen - wer annimmt, laesst sich mit dir beim Pfarrer in der Stadtkirche oder mit /heirat trauung trauen."),
+                new Zeile(HeiratSatz.STATUS_ANTRAG_AN, 1L, Einsatz.von("name", "Anna"),
+                        "&#a5b4bfAnna hat um deine Hand angehalten: /heirat annehmen oder /heirat ablehnen"),
+                new Zeile(HeiratSatz.STATUS_ANTRAG_VON, 1L, Einsatz.von("name", "Anna"),
+                        "&#a5b4bfDein Antrag an Anna wartet auf Antwort."),
+                new Zeile(HeiratSatz.STATUS_VERLOBT, 1L, Einsatz.von("name", "Anna"),
+                        "&#a5b4bfDu bist mit Anna verlobt - lasst euch beim Pfarrer in der Stadtkirche oder mit /heirat trauung trauen."),
+                new Zeile(HeiratSatz.STATUS_VERHEIRATET, 1L, Einsatz.von("name", "Anna").mit("seit", "11.12.2026 10:15"),
+                        "&#73bf96Du bist mit Anna verheiratet&#a5b4bf - seit 11.12.2026 10:15. Gemeinsames Zuhause: /heirat zuhause"),
+                new Zeile(HeiratSatz.STATUS_SCHEIDUNG, 1L, Einsatz.von("ab", "12.12.2026 10:15").mit("preis", "5.000 Mark"),
+                        "&#d9564dDu hast die Scheidung eingereicht.&#a5b4bf Ab 12.12.2026 10:15 vollziehst du sie mit /heirat scheidung bestaetigen fuer 5.000 Mark - zuruecknehmen mit /heirat scheidung zuruecknehmen."),
+                new Zeile(HeiratSatz.STATUS_SCHEIDUNG_PARTNER, 1L, Einsatz.von("name", "Anna").mit("ab", "12.12.2026 10:15"),
+                        "&#d9564dAnna hat die Scheidung eingereicht&#a5b4bf - sie kann ab 12.12.2026 10:15 vollzogen werden."),
+                // GEZAEHLT [B39-Behebung]: 1, 2 und 0 (die 0 erreicht das Spiel nicht -
+                // antrag-minuten und verlobung-minuten beginnen bei 1).
+                new Zeile(HeiratSatz.ANTRAG_GESTELLT, 1L, Einsatz.von("name", "Anna").mit("minuten", 1),
+                        "&#73bf96Dein Antrag an Anna ist gestellt.&#a5b4bf Er gilt 1 Minute."),
+                new Zeile(HeiratSatz.ANTRAG_GESTELLT, 2L, Einsatz.von("name", "Anna").mit("minuten", 5),
+                        "&#73bf96Dein Antrag an Anna ist gestellt.&#a5b4bf Er gilt 5 Minuten."),
+                new Zeile(HeiratSatz.ANTRAG_GESTELLT, 0L, Einsatz.von("name", "Anna").mit("minuten", 0),
+                        "&#73bf96Dein Antrag an Anna ist gestellt.&#a5b4bf Er gilt 0 Minuten."),
+                new Zeile(HeiratSatz.ANTRAG_ERHALTEN, 1L, Einsatz.von("name", "Anna").mit("minuten", 1).mit("preis", "5.000 Mark").mit("anteil", "2.500 Mark"),
+                        "&#edf1f3Anna haelt um deine Hand an!&#a5b4bf Antworte binnen 1 Minute mit /heirat annehmen oder /heirat ablehnen. Die Trauung kostet 5.000 Mark, dein Anteil 2.500 Mark."),
+                new Zeile(HeiratSatz.ANTRAG_ERHALTEN, 2L, Einsatz.von("name", "Anna").mit("minuten", 5).mit("preis", "5.000 Mark").mit("anteil", "2.500 Mark"),
+                        "&#edf1f3Anna haelt um deine Hand an!&#a5b4bf Antworte binnen 5 Minuten mit /heirat annehmen oder /heirat ablehnen. Die Trauung kostet 5.000 Mark, dein Anteil 2.500 Mark."),
+                new Zeile(HeiratSatz.ANTRAG_ERHALTEN, 0L, Einsatz.von("name", "Anna").mit("minuten", 0).mit("preis", "5.000 Mark").mit("anteil", "2.500 Mark"),
+                        "&#edf1f3Anna haelt um deine Hand an!&#a5b4bf Antworte binnen 0 Minuten mit /heirat annehmen oder /heirat ablehnen. Die Trauung kostet 5.000 Mark, dein Anteil 2.500 Mark."),
+                new Zeile(HeiratSatz.ANTRAG_SELBST, 1L, Einsatz.keine(),
+                        "&#d9564dUm die eigene Hand haelt niemand an."),
+                new Zeile(HeiratSatz.ANTRAG_NICHT_DA, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna ist gerade nicht online - einen Antrag gibt es nur von Angesicht zu Angesicht."),
+                new Zeile(HeiratSatz.ANTRAG_SCHON_VERHEIRATET, 1L, Einsatz.keine(),
+                        "&#d9564dDu bist schon verheiratet."),
+                new Zeile(HeiratSatz.ANTRAG_PARTNER_VERHEIRATET, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna ist schon verheiratet."),
+                new Zeile(HeiratSatz.ANTRAG_SCHON_VERLOBT, 1L, Einsatz.keine(),
+                        "&#d9564dDu bist schon verlobt - erst die Trauung, oder ihr lasst die Verlobung verfallen."),
+                new Zeile(HeiratSatz.ANTRAG_PARTNER_VERLOBT, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna ist schon verlobt."),
+                new Zeile(HeiratSatz.ANTRAG_BELEGT, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna hat schon einen offenen Antrag - versuche es spaeter."),
+                new Zeile(HeiratSatz.ANTRAG_GEGEN, 1L, Einsatz.von("name", "Anna"),
+                        "&#a5b4bfAnna hat schon um deine Hand angehalten - nimm einfach an: /heirat annehmen"),
+                new Zeile(HeiratSatz.VERLOBT, 1L, Einsatz.von("name", "Anna").mit("minuten", 1).mit("preis", "5.000 Mark").mit("anteil", "2.500 Mark"),
+                        "&#73bf96Ihr seid verlobt: du und Anna!&#a5b4bf Geht binnen 1 Minute gemeinsam zum Pfarrer in der Stadtkirche oder traut euch mit /heirat trauung. Die Trauung kostet 5.000 Mark, dein Anteil 2.500 Mark - jeder bestaetigt seinen selbst."),
+                new Zeile(HeiratSatz.VERLOBT, 2L, Einsatz.von("name", "Anna").mit("minuten", 60).mit("preis", "5.000 Mark").mit("anteil", "2.500 Mark"),
+                        "&#73bf96Ihr seid verlobt: du und Anna!&#a5b4bf Geht binnen 60 Minuten gemeinsam zum Pfarrer in der Stadtkirche oder traut euch mit /heirat trauung. Die Trauung kostet 5.000 Mark, dein Anteil 2.500 Mark - jeder bestaetigt seinen selbst."),
+                new Zeile(HeiratSatz.VERLOBT, 0L, Einsatz.von("name", "Anna").mit("minuten", 0).mit("preis", "5.000 Mark").mit("anteil", "0 Mark"),
+                        "&#73bf96Ihr seid verlobt: du und Anna!&#a5b4bf Geht binnen 0 Minuten gemeinsam zum Pfarrer in der Stadtkirche oder traut euch mit /heirat trauung. Die Trauung kostet 5.000 Mark, dein Anteil 0 Mark - jeder bestaetigt seinen selbst."),
+                new Zeile(HeiratSatz.KEIN_ANTRAG, 1L, Einsatz.keine(),
+                        "&#d9564dAn dich ist kein Antrag offen."),
+                new Zeile(HeiratSatz.ABGELEHNT, 1L, Einsatz.von("name", "Anna"),
+                        "&#a5b4bfDu hast den Antrag von Anna abgelehnt."),
+                new Zeile(HeiratSatz.ABGELEHNT_PARTNER, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna hat deinen Antrag abgelehnt."),
+                new Zeile(HeiratSatz.TRAUUNG_ANGEBOT, 1L, Einsatz.von("name", "Anna").mit("preis", "5.000 Mark").mit("anteil", "2.500 Mark"),
+                        "&#a5b4bfDie Trauung mit Anna kostet 5.000 Mark, dein Anteil 2.500 Mark. Beim Pfarrer oder mit /heirat trauung bestaetigen und deinem Anteil - danach bestaetigt Anna den eigenen."),
+                new Zeile(HeiratSatz.GETRAUT, 1L, Einsatz.von("name", "Anna"),
+                        "&#edf1f3Ihr seid verheiratet: du und Anna!&#a5b4bf Euer gemeinsames Zuhause setzt ihr mit /heirat zuhause setzen."),
+                new Zeile(HeiratSatz.NICHT_VERLOBT, 1L, Einsatz.keine(),
+                        "&#d9564dOhne Verlobung keine Trauung - erst ein Antrag mit /heirat antrag und dem Namen."),
+                // GEZAEHLT: 1, 2 und 0 - die 0 nimmt im Spiel den Satz partner-offline.
+                new Zeile(HeiratSatz.PARTNER_FEHLT, 1L, Einsatz.von("name", "Anna").mit("bloecke", 1),
+                        "&#d9564dAnna muss zur Trauung dabei sein - online und hoechstens 1 Block entfernt."),
+                new Zeile(HeiratSatz.PARTNER_FEHLT, 2L, Einsatz.von("name", "Anna").mit("bloecke", 16),
+                        "&#d9564dAnna muss zur Trauung dabei sein - online und hoechstens 16 Bloecke entfernt."),
+                new Zeile(HeiratSatz.PARTNER_FEHLT, 0L, Einsatz.von("name", "Anna").mit("bloecke", 0),
+                        "&#d9564dAnna muss zur Trauung dabei sein - online und hoechstens 0 Bloecke entfernt."),
+                new Zeile(HeiratSatz.PARTNER_OFFLINE, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna muss zur Trauung online sein."),
+                new Zeile(HeiratSatz.TRAUUNG_WARTET, 1L, Einsatz.von("name", "Anna").mit("anteil", "2.500 Mark"),
+                        "&#73bf96Deine Zusage steht.&#a5b4bf Jetzt bestaetigt Anna den eigenen Anteil von 2.500 Mark - beim Pfarrer oder mit /heirat trauung bestaetigen."),
+                new Zeile(HeiratSatz.TRAUUNG_ZUSAGE_PARTNER, 1L, Einsatz.von("name", "Anna").mit("preis", "5.000 Mark").mit("anteil", "2.500 Mark"),
+                        "&#edf1f3Anna hat die Trauung bestaetigt!&#a5b4bf Sie kostet 5.000 Mark, dein Anteil 2.500 Mark. Bestaetige beim Pfarrer oder mit /heirat trauung bestaetigen und deinem Anteil."),
+                new Zeile(HeiratSatz.STEUERSCHULD, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna hat Steuerschuld - erst begleichen, dann trauen. Nichts gebucht."),
+                new Zeile(HeiratSatz.ZU_WENIG_GELD, 1L, Einsatz.von("name", "Anna").mit("betrag", "2.500 Mark"),
+                        "&#d9564dAnna fehlt Geld fuer den Anteil von 2.500 Mark. Nichts gebucht."),
+                new Zeile(HeiratSatz.PREIS_GEAENDERT, 1L, Einsatz.von("anteil", "2.500 Mark"),
+                        "&#d9564dDein Anteil an der Trauung ist jetzt 2.500 Mark - nichts gebucht. Sieh noch einmal beim Pfarrer oder mit /heirat trauung nach."),
+                new Zeile(HeiratSatz.SCHON_VERHEIRATET, 1L, Einsatz.keine(),
+                        "&#d9564dEiner von euch ist inzwischen verheiratet - nichts gebucht."),
+                new Zeile(HeiratSatz.UNGEWISS, 1L, Einsatz.keine(),
+                        "&#d9564dOb die Trauung ankam, liess sich nicht feststellen - vielleicht gebucht.&#a5b4bf Schau mit /heirat nach, bevor du es wiederholst."),
+                new Zeile(HeiratSatz.SCHEIDUNG_EINGEREICHT, 1L, Einsatz.von("ab", "12.12.2026 10:15").mit("preis", "5.000 Mark"),
+                        "&#d9564dDie Scheidung ist eingereicht.&#a5b4bf Ab 12.12.2026 10:15 vollziehst du sie mit /heirat scheidung bestaetigen fuer 5.000 Mark. Bis dahin: /heirat scheidung zuruecknehmen"),
+                new Zeile(HeiratSatz.SCHEIDUNG_EINGEREICHT_PARTNER, 1L, Einsatz.von("name", "Anna").mit("ab", "12.12.2026 10:15"),
+                        "&#d9564dAnna hat die Scheidung eingereicht&#a5b4bf - sie kann ab 12.12.2026 10:15 vollzogen werden."),
+                new Zeile(HeiratSatz.NICHT_VERHEIRATET, 1L, Einsatz.keine(),
+                        "&#d9564dDu bist nicht verheiratet."),
+                new Zeile(HeiratSatz.SCHEIDUNG_KEIN_ANTRAG, 1L, Einsatz.keine(),
+                        "&#d9564dEs ist keine Scheidung eingereicht - einreichen mit /heirat scheidung"),
+                new Zeile(HeiratSatz.SCHEIDUNG_NICHT_DEIN, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dDie Scheidung hat Anna eingereicht - nur Anna kann sie zuruecknehmen."),
+                new Zeile(HeiratSatz.SCHEIDUNG_ZURUECK, 1L, Einsatz.keine(),
+                        "&#73bf96Du hast die Scheidung zurueckgenommen."),
+                new Zeile(HeiratSatz.SCHEIDUNG_ZURUECK_PARTNER, 1L, Einsatz.von("name", "Anna"),
+                        "&#73bf96Anna hat die Scheidung zurueckgenommen."),
+                new Zeile(HeiratSatz.SCHEIDUNG_ZU_FRUEH, 1L, Einsatz.von("ab", "12.12.2026 10:15"),
+                        "&#d9564dDie Bedenkzeit laeuft noch - vollziehen erst ab 12.12.2026 10:15."),
+                new Zeile(HeiratSatz.SCHEIDUNG_ZU_WENIG, 1L, Einsatz.von("preis", "5.000 Mark"),
+                        "&#d9564dDie Scheidung kostet 5.000 Mark - so viel hast du nicht. Nichts gebucht."),
+                new Zeile(HeiratSatz.SCHEIDUNG_PREIS, 1L, Einsatz.von("preis", "5.000 Mark"),
+                        "&#d9564dDie Gebuehr ist jetzt 5.000 Mark - nichts gebucht. Bestaetige mit dem neuen Betrag."),
+                new Zeile(HeiratSatz.GESCHIEDEN, 1L, Einsatz.von("name", "Anna").mit("preis", "5.000 Mark"),
+                        "&#73bf96Du bist von Anna geschieden&#a5b4bf - die Gebuehr von 5.000 Mark ist gebucht, das gemeinsame Zuhause ist weg."),
+                new Zeile(HeiratSatz.GESCHIEDEN_PARTNER, 1L, Einsatz.von("name", "Anna"),
+                        "&#d9564dAnna hat die Scheidung vollzogen - ihr seid nicht mehr verheiratet, euer gemeinsames Zuhause ist weg."),
+                new Zeile(HeiratSatz.SCHEIDUNG_UNGEWISS, 1L, Einsatz.keine(),
+                        "&#d9564dOb die Scheidung ankam, liess sich nicht feststellen - vielleicht gebucht.&#a5b4bf Schau mit /heirat nach, bevor du es wiederholst."),
+                new Zeile(HeiratSatz.HEIM_GESETZT, 1L, Einsatz.von("name", "Anna"),
+                        "&#73bf96Anna hat euer gemeinsames Zuhause gesetzt.&#a5b4bf Hin mit /heirat zuhause"),
+                new Zeile(HeiratSatz.HEIM_ERSETZT, 1L, Einsatz.von("name", "Anna"),
+                        "&#73bf96Anna hat euer gemeinsames Zuhause versetzt."),
+                new Zeile(HeiratSatz.HEIM_KEINS, 1L, Einsatz.keine(),
+                        "&#d9564dIhr habt noch kein gemeinsames Zuhause - setzen mit /heirat zuhause setzen"),
+                new Zeile(HeiratSatz.PARTNER_DA, 1L, Einsatz.von("name", "Anna"),
+                        "&#a5b4bfAnna ist eben angekommen."),
+                new Zeile(HeiratSatz.MENUE_TITEL, 1L, Einsatz.keine(),
+                        "Pfarrer in der Stadtkirche"),
+                new Zeile(HeiratSatz.MENUE_LEDIG_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bTrauung"),
+                new Zeile(HeiratSatz.MENUE_LEDIG_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfErst ein Antrag mit /heirat antrag und dem Namen - wer annimmt, kommt mit dir hierher."),
+                new Zeile(HeiratSatz.MENUE_TRAUUNG_NAME, 1L, Einsatz.von("name", "Anna").mit("preis", "5.000 Mark"),
+                        "&#73bf96Trauung mit Anna fuer 5.000 Mark"),
+                new Zeile(HeiratSatz.MENUE_TRAUUNG_ERKLAERUNG, 1L, Einsatz.von("anteil", "2.500 Mark"),
+                        "&#a5b4bfDein Anteil: 2.500 Mark. Klick: trauen"),
+                new Zeile(HeiratSatz.MENUE_VERHEIRATET_NAME, 1L, Einsatz.von("name", "Anna"),
+                        "&#c6a15bVerheiratet mit Anna"),
+                new Zeile(HeiratSatz.MENUE_VERHEIRATET_ERKLAERUNG, 1L, Einsatz.von("seit", "11.12.2026 10:15"),
+                        "&#a5b4bfSeit 11.12.2026 10:15. Gemeinsames Zuhause: /heirat zuhause"));
+    }
+
     /** Bahn B ab Runde 19 [B19, Gast-Fenster] - aus {@link #tabelle()} ausgelagert (64 KB). */
     private static List<Zeile> tabelleBahnB() {
         return List.of(
@@ -6498,6 +6667,91 @@ class BildGleichTest {
     /** Bahn A ab Runde 18 [A18, Schildwappen] - aus {@link #tabelle()} ausgelagert (64 KB). */
     private static List<Zeile> tabelleBahnA() {
         return List.of(
+                new Zeile(BuendnisSatz.GEGRUENDET, 1L, Einsatz.von("buendnis", "Hanse").mit("kosten", "50.000 Mark"),
+                        "&#73bf96Das Buendnis &#edf1f3Hanse&#73bf96 ist gegruendet - Gebuehr 50.000 Mark. Deine Stadt fuehrt es."),
+                new Zeile(BuendnisSatz.UMBENANNT, 1L, Einsatz.von("buendnis", "Hanse").mit("kosten", "50.000 Mark"),
+                        "&#73bf96Das Buendnis heisst jetzt &#edf1f3Hanse&#73bf96 - Gebuehr 50.000 Mark."),
+                new Zeile(BuendnisSatz.EINGELADEN, 1L, Einsatz.von("stadt", "Nordheim").mit("buendnis", "Hanse").mit("minuten", "30"),
+                        "&#73bf96Nordheim ist in das Buendnis Hanse eingeladen - die Einladung gilt 30 Minuten."),
+                new Zeile(BuendnisSatz.EINLADUNG, 1L, Einsatz.von("stadt", "Nordheim").mit("buendnis", "Hanse"),
+                        "&#edf1f3Nordheim &#a5b4bfist in das Buendnis&#edf1f3 Hanse &#a5b4bfeingeladen. In der Stadt annehmen: /buendnis annehmen Hanse"),
+                new Zeile(BuendnisSatz.BEIGETRETEN, 1L, Einsatz.von("buendnis", "Hanse"),
+                        "&#73bf96Deine Stadt ist dem Buendnis Hanse beigetreten."),
+                new Zeile(BuendnisSatz.ABGELEHNT, 1L, Einsatz.von("buendnis", "Hanse"),
+                        "&#a5b4bfDie Einladung von Hanse ist abgelehnt."),
+                new Zeile(BuendnisSatz.AUSGETRETEN, 1L, Einsatz.von("buendnis", "Hanse"),
+                        "&#a5b4bfDeine Stadt hat das Buendnis Hanse verlassen."),
+                new Zeile(BuendnisSatz.AUFGELOEST, 1L, Einsatz.von("buendnis", "Hanse"),
+                        "&#a5b4bfDas Buendnis Hanse ist aufgeloest."),
+                new Zeile(BuendnisSatz.FUEHRUNG, 1L, Einsatz.von("stadt", "Nordheim").mit("buendnis", "Hanse"),
+                        "&#73bf96Nordheim fuehrt jetzt das Buendnis Hanse."),
+                new Zeile(BuendnisSatz.AUS, 1L, Einsatz.keine(),
+                        "&#d9564dBuendnisse sind auf diesem Server abgeschaltet."),
+                new Zeile(BuendnisSatz.KEINE_STADT, 1L, Einsatz.keine(),
+                        "&#d9564dStell dich in deine Freistadt - Buendnisse schliesst eine Stadt."),
+                new Zeile(BuendnisSatz.NICHT_BESITZER, 1L, Einsatz.keine(),
+                        "&#d9564dDas darf nur der Besitzer dieser Stadt."),
+                new Zeile(BuendnisSatz.SCHON_IM_BUENDNIS, 1L, Einsatz.keine(),
+                        "&#d9564dDiese Stadt ist schon in einem Buendnis."),
+                new Zeile(BuendnisSatz.KEIN_BUENDNIS, 1L, Einsatz.keine(),
+                        "&#d9564dDiese Stadt ist in keinem Buendnis."),
+                new Zeile(BuendnisSatz.NICHT_FUEHRUNG, 1L, Einsatz.keine(),
+                        "&#d9564dDas darf nur die Stadt, die das Buendnis fuehrt."),
+                new Zeile(BuendnisSatz.NAME_UNGUELTIG, 1L, Einsatz.von("min", "3").mit("max", "24"),
+                        "&#d9564dEin Buendnisname hat 3 bis 24 sichtbare Zeichen."),
+                new Zeile(BuendnisSatz.NAME_VERGEBEN, 1L, Einsatz.keine(),
+                        "&#d9564dDiesen Namen traegt schon ein Buendnis."),
+                new Zeile(BuendnisSatz.ZU_WENIG_GELD, 1L, Einsatz.von("kosten", "50.000 Mark"),
+                        "&#d9564dDafuer reicht dein Guthaben nicht - es kostet 50.000 Mark."),
+                new Zeile(BuendnisSatz.STEUERSPERRE, 1L, Einsatz.keine(),
+                        "&#d9564dMit offener Grundsteuer geht das nicht - erst /steuer zahlen."),
+                new Zeile(BuendnisSatz.VOLL, 1L, Einsatz.von("hoechstens", "5"),
+                        "&#d9564dEin Buendnis hat hoechstens 5 Staedte."),
+                new Zeile(BuendnisSatz.KEINE_EINLADUNG, 1L, Einsatz.keine(),
+                        "&#d9564dFuer diese Stadt liegt keine passende Einladung vor."),
+                new Zeile(BuendnisSatz.NICHT_MITGLIED, 1L, Einsatz.keine(),
+                        "&#d9564dDiese Stadt ist nicht in deinem Buendnis."),
+                new Zeile(BuendnisSatz.SELBST, 1L, Einsatz.keine(),
+                        "&#d9564dDas ist schon so."),
+                new Zeile(BuendnisSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDie Buendnisse sind gerade nicht lesbar - versuch es gleich noch einmal."),
+                new Zeile(BuendnisSatz.UNGEWISS, 1L, Einsatz.keine(),
+                        "&#e3c57eOb das angekommen ist, ist ungewiss - sieh mit /buendnis nach, bevor du es noch einmal versuchst."),
+                new Zeile(BuendnisSatz.INFO_KOPF, 1L, Einsatz.von("buendnis", "Hanse").mit("anzahl", "2").mit("hoechstens", "5"),
+                        "&#c6a15bBuendnis Hanse &#6e7a82- 2 von hoechstens 5 Staedten:"),
+                new Zeile(BuendnisSatz.INFO_STADT, 1L, Einsatz.von("stadt", "Nordheim"),
+                        "&#a5b4bf - Nordheim"),
+                new Zeile(BuendnisSatz.INFO_FUEHRT, 1L, Einsatz.von("stadt", "Nordheim"),
+                        "&#a5b4bf - &#edf1f3Nordheim&#a5b4bf &#6e7a82(fuehrt)"),
+                new Zeile(BuendnisSatz.INFO_KEINS, 1L, Einsatz.von("kosten", "50.000 Mark"),
+                        "&#a5b4bfDiese Stadt ist in keinem Buendnis. Gruenden: /buendnis gruenden NAME, Gebuehr 50.000 Mark."),
+                new Zeile(BuendnisSatz.INFO_OFFEN, 1L, Einsatz.von("buendnis", "Hanse"),
+                        "&#a5b4bfEinladung von &#edf1f3Hanse&#a5b4bf - /buendnis annehmen Hanse"),
+                new Zeile(BuendnisSatz.LISTE_LEER, 1L, Einsatz.keine(),
+                        "&#a5b4bfEs gibt noch kein Buendnis."),
+                new Zeile(BuendnisSatz.LISTE_ZEILE, 1L, Einsatz.von("buendnis", "Hanse").mit("anzahl", "2"),
+                        "&#a5b4bf - &#edf1f3Hanse&#a5b4bf: 2 Staedte"),
+                new Zeile(BuendnisSatz.CHAT_ZEILE, 1L, Einsatz.von("buendnis", "Hanse").mit("name", "Anna").mit("nachricht", "Hallo"),
+                        "&#c6a15b[Hanse] &#6e7a82Anna:&#c6a15b &#a5b4bfHallo"),
+                new Zeile(BuendnisSatz.CHAT_AN, 1L, Einsatz.von("buendnis", "Hanse"),
+                        "&#e3c57eDeine Chatzeilen gehen jetzt in das Buendnis Hanse. Zurueck: /buendnis chat"),
+                new Zeile(BuendnisSatz.CHAT_AUS, 1L, Einsatz.keine(),
+                        "&#a5b4bfDeine Chatzeilen gehen wieder an alle."),
+                new Zeile(BuendnisSatz.CHAT_KEIN_BUENDNIS, 1L, Einsatz.keine(),
+                        "&#d9564dDu bist Buerger keiner Stadt in einem Buendnis."),
+                // [A39, Pruefer] Rueckfragen vor dem bestaetigen und der Knopf beim Ratsherrn.
+                new Zeile(BuendnisSatz.FRAGE_GRUENDEN, 1L, Einsatz.von("buendnis", "Hanse").mit("kosten", "50.000 Mark"),
+                        "&#e3c57eDas Buendnis Hanse zu gruenden kostet 50.000 Mark von deinem Konto - die Gebuehr gibt es nicht zurueck. Wirklich: /buendnis gruenden Hanse bestaetigen"),
+                new Zeile(BuendnisSatz.FRAGE_UMBENENNEN, 1L, Einsatz.von("buendnis", "Bund").mit("kosten", "10.000 Mark"),
+                        "&#e3c57eDas Buendnis in Bund umzubenennen kostet 10.000 Mark von deinem Konto. Wirklich: /buendnis umbenennen Bund bestaetigen"),
+                new Zeile(BuendnisSatz.FRAGE_AUFLOESEN, 1L, Einsatz.keine(),
+                        "&#e3c57eDas Buendnis endet fuer alle Staedte, und das laesst sich nicht zuruecknehmen. Wirklich: /buendnis aufloesen bestaetigen"),
+                new Zeile(BuendnisSatz.FRAGE_AUSTRETEN, 1L, Einsatz.keine(),
+                        "&#e3c57eDeine Stadt verlaesst das Buendnis. Fuehrt sie es, fuehrt danach die naechstaelteste Stadt; ist sie die letzte, ist das Buendnis aufgeloest. Wirklich: /buendnis austreten bestaetigen"),
+                new Zeile(BuendnisSatz.KNOPF_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bBuendnis"),
+                new Zeile(BuendnisSatz.KNOPF_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfDas Buendnis dieser Stadt und offene Einladungen - im Chat."),
                 new Zeile(WappenSatz.SCHILD_NAME, 1L, Einsatz.von("preis", "1 Goldmark"),
                         "&#73bf96Wappen auftragen (1 Goldmark)"),
                 new Zeile(WappenSatz.SCHILD_ERKLAERUNG, 1L, Einsatz.keine(),
@@ -7186,7 +7440,8 @@ class BildGleichTest {
     }
 
     @ParameterizedTest(name = "11 - {0}")
-    @MethodSource({"tabelle", "tabelleBahnA", "tabelleGedenken", "tabelleBahnE", "tabelleBahnB"})
+    @MethodSource({"tabelle", "tabelleBahnA", "tabelleGedenken", "tabelleBahnE", "tabelleBahnB",
+            "tabelleHeirat"})
     @DisplayName("11 - jede Zeile der Tabelle ist zeichengleich dem heutigen Bild")
     void bildIstZeichengleich(Zeile zeile) {
         Sprache sprache = Sprachprobe.spracheAusDemJar();
@@ -7222,6 +7477,7 @@ class BildGleichTest {
         tabelleGedenken().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleBahnE().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleBahnB().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleHeirat().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         // assertEquals auf die MENGE und nicht contains: Rot, wenn ein Schluessel keine
         // Zeile hat (Menge zu klein) UND wenn eine Zeile zu einem Schluessel steht, den es
         // nicht mehr gibt (Menge zu gross). Ohne das rutscht im Spiel eine Spalte, und

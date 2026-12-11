@@ -1,0 +1,613 @@
+package de.freimarken.kern;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
+
+/**
+ * Die Regeln der Buendnisse zwischen Freistaedten [11.12.2026, A39; Plan Anhang B].
+ *
+ * <p><b>Die EINE Stelle fuer jede Regel</b>: Befehl, Ratsherr-Menue und das Ende einer Stadt
+ * rufen dieselben Methoden. Gehandelt wird immer FUER EINE STADT, und das Recht dazu hat ihr
+ * jetziger Besitzer - ein Besitzerwechsel braucht darum nichts Eigenes.
+ *
+ * <p><b>Kein Waisenzustand</b>: Verlaesst die fuehrende Stadt das Buendnis (Austritt, Aufgabe,
+ * Raeumung, Verfall), fuehrt die naechstaelteste; geht die letzte, ist das Buendnis aufgeloest.
+ * Das Stadtende ruft {@link #stadtEndetImZug} IM Zug des Endes - ein Wurf nimmt das Ende
+ * zurueck.
+ *
+ * <p>Einladungen liegen nur im Speicher und verfallen nach {@code einladung-minuten}; ein
+ * Neustart nimmt sie mit.
+ */
+public final class Buendnisbuch {
+
+    /** Was aus einem Versuch wurde. */
+    public enum Bescheid {
+        GEGRUENDET, UMBENANNT, EINGELADEN, BEIGETRETEN, ABGELEHNT, AUSGETRETEN, AUFGELOEST,
+        FUEHRUNG_UEBERGEBEN,
+        /** Buendnisse sind in der config.yml abgeschaltet. */
+        AUS,
+        /** Der Spieler steht in keiner Freistadt - oder die Zielstadt gibt es nicht. */
+        KEINE_STADT,
+        NICHT_BESITZER,
+        SCHON_IM_BUENDNIS,
+        KEIN_BUENDNIS,
+        NICHT_FUEHRUNG,
+        NAME_UNGUELTIG,
+        NAME_VERGEBEN,
+        ZU_WENIG_GELD,
+        STEUERSPERRE,
+        VOLL,
+        KEINE_EINLADUNG,
+        /** Die Zielstadt ist nicht im selben Buendnis. */
+        NICHT_MITGLIED,
+        /** Die Stadt ist schon die, um die es geht. */
+        SELBST,
+        GESTOERT,
+        /** Das Festschreiben scheiterte - vielleicht ist es trotzdem gebucht. */
+        UNGEWISS;
+
+        /** Ob es geklappt hat. */
+        public boolean erfolgreich() {
+            return ordinal() <= FUEHRUNG_UEBERGEBEN.ordinal();
+        }
+    }
+
+    /** Ein Buendnis, wie es jetzt steht - Mitglieder aelteste zuerst. */
+    public record Buendnis(UUID kennung, String name, List<Buendnisablage.Mitglied> mitglieder) {
+
+        public Buendnis {
+            mitglieder = List.copyOf(mitglieder);
+        }
+
+        /** Die Kassenkennung der fuehrenden Stadt. */
+        public UUID fuehrung() {
+            return mitglieder.stream().filter(Buendnisablage.Mitglied::fuehrt).findFirst()
+                    .map(Buendnisablage.Mitglied::stadt)
+                    .orElse(mitglieder.isEmpty() ? null : mitglieder.get(0).stadt());
+        }
+
+        /** Ob diese Stadt dazugehoert. */
+        public boolean hat(UUID stadt) {
+            return mitglieder.stream().anyMatch(m -> m.stadt().equals(stadt));
+        }
+    }
+
+    /** Das Ergebnis eines Versuchs. */
+    public record Entscheid(Bescheid bescheid, Optional<Buendnis> buendnis, long kosten,
+                            Optional<Throwable> fehler) {
+
+        static Entscheid nur(Bescheid bescheid) {
+            return new Entscheid(bescheid, Optional.empty(), 0L, Optional.empty());
+        }
+
+        static Entscheid mit(Bescheid bescheid, Buendnis buendnis, long kosten) {
+            return new Entscheid(bescheid, Optional.ofNullable(buendnis), kosten,
+                    Optional.empty());
+        }
+
+        static Entscheid geworfen(Bescheid bescheid, Throwable fehler) {
+            return new Entscheid(bescheid, Optional.empty(), 0L, Optional.of(fehler));
+        }
+
+        public boolean erfolgreich() {
+            return bescheid.erfolgreich();
+        }
+    }
+
+    private final Buendnisablage ablage;
+    private final Kasse kasse;
+    private final Zug zug;
+    private final Supplier<Buendniswerte> werte;
+    private final Supplier<Instant> uhr;
+    private Steuersperre steuersperre = Steuersperre.NIE;
+
+    /**
+     * Was bei einer Aufloesung mit der Buendniskasse geschieht - IM Zug, mit allen
+     * Mitgliedern vor dem Austragen. Ab Werk nichts (ohne Buendniskasse gibt es nichts zu
+     * verteilen).
+     */
+    private BiConsumer<UUID, List<Buendnisablage.Mitglied>> aufloesung = (b, m) -> { };
+
+    /**
+     * Eine offene Einladung - mit Buendnisname und Besitzer der Zielstadt, damit die
+     * Vervollstaendigung (Nebenfaden) die Ablage nicht braucht [A39, Pruefer].
+     */
+    private record Einladung(String name, UUID besitzer, Instant ablauf) {
+    }
+
+    /** Je eingeladener Stadt: Buendnis -> Einladung. */
+    private final Map<UUID, Map<UUID, Einladung>> einladungen = new HashMap<>();
+
+    public Buendnisbuch(Buendnisablage ablage, Kasse kasse, Zug zug,
+                        Supplier<Buendniswerte> werte, Supplier<Instant> uhr) {
+        if (ablage == null || kasse == null || zug == null || werte == null || uhr == null) {
+            throw new IllegalArgumentException("Das Buendnisbuch braucht Ablage, Kasse, Zug,"
+                    + " Werte und Uhr");
+        }
+        this.ablage = ablage;
+        this.kasse = kasse;
+        this.zug = zug;
+        this.werte = werte;
+        this.uhr = uhr;
+    }
+
+    /** Die Neukaufsperre der Grundsteuer - einmal beim Start. */
+    public void gibSteuersperre(Steuersperre sperre) {
+        this.steuersperre = Steuersperre.pruefe(sperre);
+    }
+
+    /** Den Verteiler der Buendniskasse - einmal beim Start (Block 2). */
+    public void gibAufloesung(BiConsumer<UUID, List<Buendnisablage.Mitglied>> haken) {
+        this.aufloesung = haken == null ? (b, m) -> { } : haken;
+    }
+
+    public Buendniswerte werte() {
+        return werte.get();
+    }
+
+    // --- Lesen ------------------------------------------------------------------------
+
+    /** Das Buendnis dieser Stadt (Kassenkennung). Wirft bei einer Stoerung. */
+    public Optional<Buendnis> vonStadt(UUID stadt) {
+        if (stadt == null) {
+            return Optional.empty();
+        }
+        return ablage.vonStadt(stadt).map(m -> buendnis(m.buendnis()));
+    }
+
+    /** Alle Buendnisse, nach Namen. Wirft bei einer Stoerung. */
+    public List<Buendnis> alle() {
+        Map<UUID, List<Buendnisablage.Mitglied>> je = new LinkedHashMap<>();
+        for (Buendnisablage.Mitglied m : ablage.alle()) {
+            je.computeIfAbsent(m.buendnis(), k -> new ArrayList<>()).add(m);
+        }
+        List<Buendnis> alle = new ArrayList<>();
+        je.forEach((kennung, mitglieder) -> alle.add(
+                new Buendnis(kennung, mitglieder.get(0).name(), mitglieder)));
+        alle.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
+        return List.copyOf(alle);
+    }
+
+    /** Das Buendnis mit diesem Namen, ohne Ruecksicht auf Gross und Klein. */
+    public Optional<Buendnis> mitNamen(String name) {
+        if (name == null) {
+            return Optional.empty();
+        }
+        return alle().stream().filter(b -> b.name().equalsIgnoreCase(name.trim())).findFirst();
+    }
+
+    /** Die offenen Einladungen an diese Stadt (Buendnisse, die noch bestehen). */
+    public synchronized List<Buendnis> einladungenAn(UUID stadt) {
+        raeumeAbgelaufene();
+        Map<UUID, Einladung> offen = einladungen.getOrDefault(stadt, Map.of());
+        List<Buendnis> liste = new ArrayList<>();
+        for (UUID kennung : offen.keySet()) {
+            Buendnis b = buendnis(kennung);
+            if (!b.mitglieder().isEmpty()) {
+                liste.add(b);
+            }
+        }
+        liste.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
+        return List.copyOf(liste);
+    }
+
+    private Buendnis buendnis(UUID kennung) {
+        List<Buendnisablage.Mitglied> mitglieder = ablage.mitglieder(kennung);
+        String name = mitglieder.isEmpty() ? "" : mitglieder.get(0).name();
+        return new Buendnis(kennung, name, mitglieder);
+    }
+
+    // --- Taten ------------------------------------------------------------------------
+
+    /** Ob dieser Name fuer ein Buendnis taugt - die Regel aus {@code Klartext}. */
+    public boolean nameBrauchbar(String name) {
+        Buendniswerte w = werte.get();
+        return name != null && Klartext.eingabeBrauchbar(name, w.nameMin(), w.nameMax());
+    }
+
+    /** Ein neues Buendnis, gefuehrt von dieser Stadt. Die Gebuehr zahlt der Besitzer. */
+    public Entscheid gruende(Parzelle stadt, UUID spieler, String name) {
+        Optional<Bescheid> vorab = vorab(stadt, spieler);
+        if (vorab.isPresent()) {
+            return Entscheid.nur(vorab.get());
+        }
+        Buendniswerte w = werte.get();
+        try {
+            if (ablage.vonStadt(stadt.kasse()).isPresent()) {
+                return Entscheid.nur(Bescheid.SCHON_IM_BUENDNIS);
+            }
+            if (!nameBrauchbar(name)) {
+                return Entscheid.nur(Bescheid.NAME_UNGUELTIG);
+            }
+            String rein = name.trim();
+            if (mitNamen(rein).isPresent()) {
+                return Entscheid.nur(Bescheid.NAME_VERGEBEN);
+            }
+            if (w.gruendung() > 0L && steuersperre.bundkaufGesperrt(spieler)) {
+                return Entscheid.nur(Bescheid.STEUERSPERRE);
+            }
+            UUID kennung = UUID.randomUUID();
+            Instant jetzt = uhr.get();
+            Bescheid ergebnis = zug.fuehreAus(() -> {
+                if (w.gruendung() > 0L && !kasse.abbuchen(spieler, w.gruendung(),
+                        Buchungsgrund.BUENDNIS_GRUENDUNG)) {
+                    return Bescheid.ZU_WENIG_GELD;
+                }
+                ablage.trageEin(new Buendnisablage.Mitglied(stadt.kasse(), kennung, rein,
+                        true, 0L, jetzt));
+                return Bescheid.GEGRUENDET;
+            });
+            if (ergebnis != Bescheid.GEGRUENDET) {
+                // ZU_WENIG_GELD nennt den Betrag DIESER Tat [A39, Pruefer].
+                return Entscheid.mit(ergebnis, null, w.gruendung());
+            }
+            synchronized (this) {
+                einladungen.remove(stadt.kasse());
+            }
+            return Entscheid.mit(Bescheid.GEGRUENDET, buendnis(kennung), w.gruendung());
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.geworfen(Bescheid.UNGEWISS, fehler);
+        } catch (RuntimeException fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, fehler);
+        }
+    }
+
+    /** Ein neuer Name - nur die Fuehrung, die Gebuehr zahlt ihr Besitzer. */
+    public Entscheid benenne(Parzelle stadt, UUID spieler, String name) {
+        Optional<Bescheid> vorab = vorab(stadt, spieler);
+        if (vorab.isPresent()) {
+            return Entscheid.nur(vorab.get());
+        }
+        Buendniswerte w = werte.get();
+        try {
+            Optional<Buendnis> eigenes = vonStadt(stadt.kasse());
+            if (eigenes.isEmpty()) {
+                return Entscheid.nur(Bescheid.KEIN_BUENDNIS);
+            }
+            if (!stadt.kasse().equals(eigenes.get().fuehrung())) {
+                return Entscheid.nur(Bescheid.NICHT_FUEHRUNG);
+            }
+            if (!nameBrauchbar(name)) {
+                return Entscheid.nur(Bescheid.NAME_UNGUELTIG);
+            }
+            String rein = name.trim();
+            Optional<Buendnis> gleich = mitNamen(rein);
+            if (gleich.isPresent()) {
+                return Entscheid.nur(gleich.get().kennung().equals(eigenes.get().kennung())
+                        ? Bescheid.SELBST : Bescheid.NAME_VERGEBEN);
+            }
+            if (w.umbenennen() > 0L && steuersperre.bundkaufGesperrt(spieler)) {
+                return Entscheid.nur(Bescheid.STEUERSPERRE);
+            }
+            UUID kennung = eigenes.get().kennung();
+            Bescheid ergebnis = zug.fuehreAus(() -> {
+                if (w.umbenennen() > 0L && !kasse.abbuchen(spieler, w.umbenennen(),
+                        Buchungsgrund.BUENDNIS_UMBENENNUNG)) {
+                    return Bescheid.ZU_WENIG_GELD;
+                }
+                ablage.benenne(kennung, rein);
+                return Bescheid.UMBENANNT;
+            });
+            if (ergebnis != Bescheid.UMBENANNT) {
+                return Entscheid.mit(ergebnis, null, w.umbenennen());
+            }
+            synchronized (this) {
+                for (Map<UUID, Einladung> offen : einladungen.values()) {
+                    offen.computeIfPresent(kennung, (k, e) -> new Einladung(rein,
+                            e.besitzer(), e.ablauf()));
+                }
+            }
+            return Entscheid.mit(Bescheid.UMBENANNT, buendnis(kennung), w.umbenennen());
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.geworfen(Bescheid.UNGEWISS, fehler);
+        } catch (RuntimeException fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, fehler);
+        }
+    }
+
+    /** Die Fuehrung laedt eine andere Freistadt ein. */
+    public Entscheid ladeEin(Parzelle stadt, UUID spieler, Parzelle ziel) {
+        Optional<Bescheid> vorab = vorab(stadt, spieler);
+        if (vorab.isPresent()) {
+            return Entscheid.nur(vorab.get());
+        }
+        if (ziel == null || !ziel.istFreistadt()) {
+            return Entscheid.nur(Bescheid.KEINE_STADT);
+        }
+        try {
+            Optional<Buendnis> eigenes = vonStadt(stadt.kasse());
+            if (eigenes.isEmpty()) {
+                return Entscheid.nur(Bescheid.KEIN_BUENDNIS);
+            }
+            if (!stadt.kasse().equals(eigenes.get().fuehrung())) {
+                return Entscheid.nur(Bescheid.NICHT_FUEHRUNG);
+            }
+            if (ziel.kasse().equals(stadt.kasse()) || eigenes.get().hat(ziel.kasse())) {
+                return Entscheid.nur(Bescheid.SELBST);
+            }
+            if (ablage.vonStadt(ziel.kasse()).isPresent()) {
+                return Entscheid.nur(Bescheid.SCHON_IM_BUENDNIS);
+            }
+            if (eigenes.get().mitglieder().size() >= werte.get().hoechstens()) {
+                return Entscheid.nur(Bescheid.VOLL);
+            }
+            synchronized (this) {
+                einladungen.computeIfAbsent(ziel.kasse(), k -> new HashMap<>())
+                        .put(eigenes.get().kennung(), new Einladung(eigenes.get().name(),
+                                ziel.eigentuemer(), uhr.get().plus(Duration.ofMinutes(
+                                        werte.get().einladungMinuten()))));
+            }
+            return Entscheid.mit(Bescheid.EINGELADEN, eigenes.get(), 0L);
+        } catch (RuntimeException fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, fehler);
+        }
+    }
+
+    /** Die eingeladene Stadt nimmt an. */
+    public Entscheid nimmAn(Parzelle stadt, UUID spieler, String buendnisname) {
+        Optional<Bescheid> vorab = vorab(stadt, spieler);
+        if (vorab.isPresent()) {
+            return Entscheid.nur(vorab.get());
+        }
+        try {
+            Optional<Buendnis> gemeint = einladungFuer(stadt.kasse(), buendnisname);
+            if (gemeint.isEmpty()) {
+                return Entscheid.nur(Bescheid.KEINE_EINLADUNG);
+            }
+            if (ablage.vonStadt(stadt.kasse()).isPresent()) {
+                return Entscheid.nur(Bescheid.SCHON_IM_BUENDNIS);
+            }
+            UUID kennung = gemeint.get().kennung();
+            Buendnis jetzt = buendnis(kennung);
+            if (jetzt.mitglieder().isEmpty()) {
+                return Entscheid.nur(Bescheid.KEINE_EINLADUNG);
+            }
+            if (jetzt.mitglieder().size() >= werte.get().hoechstens()) {
+                return Entscheid.nur(Bescheid.VOLL);
+            }
+            Instant seit = uhr.get();
+            zug.fuehreAus(() -> {
+                ablage.trageEin(new Buendnisablage.Mitglied(stadt.kasse(), kennung,
+                        jetzt.name(), false, 0L, seit));
+                return null;
+            });
+            synchronized (this) {
+                einladungen.remove(stadt.kasse());
+            }
+            return Entscheid.mit(Bescheid.BEIGETRETEN, buendnis(kennung), 0L);
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.geworfen(Bescheid.UNGEWISS, fehler);
+        } catch (RuntimeException fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, fehler);
+        }
+    }
+
+    /** Die eingeladene Stadt lehnt ab. */
+    public Entscheid lehneAb(Parzelle stadt, UUID spieler, String buendnisname) {
+        Optional<Bescheid> vorab = vorab(stadt, spieler);
+        if (vorab.isPresent()) {
+            return Entscheid.nur(vorab.get());
+        }
+        try {
+            Optional<Buendnis> gemeint = einladungFuer(stadt.kasse(), buendnisname);
+            if (gemeint.isEmpty()) {
+                return Entscheid.nur(Bescheid.KEINE_EINLADUNG);
+            }
+            synchronized (this) {
+                Map<UUID, Einladung> offen = einladungen.get(stadt.kasse());
+                if (offen != null) {
+                    offen.remove(gemeint.get().kennung());
+                }
+            }
+            return Entscheid.mit(Bescheid.ABGELEHNT, gemeint.get(), 0L);
+        } catch (RuntimeException fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, fehler);
+        }
+    }
+
+    /** Die Stadt tritt aus; die Fuehrung geht weiter oder das Buendnis endet. */
+    public Entscheid tritAus(Parzelle stadt, UUID spieler) {
+        Optional<Bescheid> vorab = vorab(stadt, spieler);
+        if (vorab.isPresent()) {
+            return Entscheid.nur(vorab.get());
+        }
+        try {
+            Optional<Buendnis> eigenes = vonStadt(stadt.kasse());
+            if (eigenes.isEmpty()) {
+                return Entscheid.nur(Bescheid.KEIN_BUENDNIS);
+            }
+            boolean aufgeloest = zug.fuehreAus(() -> entferneImZug(stadt.kasse()));
+            return Entscheid.mit(aufgeloest ? Bescheid.AUFGELOEST : Bescheid.AUSGETRETEN,
+                    eigenes.get(), 0L);
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.geworfen(Bescheid.UNGEWISS, fehler);
+        } catch (RuntimeException fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, fehler);
+        }
+    }
+
+    /** Die Fuehrung loest das Buendnis auf. */
+    public Entscheid loeseAuf(Parzelle stadt, UUID spieler) {
+        Optional<Bescheid> vorab = vorab(stadt, spieler);
+        if (vorab.isPresent()) {
+            return Entscheid.nur(vorab.get());
+        }
+        try {
+            Optional<Buendnis> eigenes = vonStadt(stadt.kasse());
+            if (eigenes.isEmpty()) {
+                return Entscheid.nur(Bescheid.KEIN_BUENDNIS);
+            }
+            if (!stadt.kasse().equals(eigenes.get().fuehrung())) {
+                return Entscheid.nur(Bescheid.NICHT_FUEHRUNG);
+            }
+            UUID kennung = eigenes.get().kennung();
+            zug.fuehreAus(() -> {
+                loeseAufImZug(kennung, ablage.mitglieder(kennung));
+                return null;
+            });
+            return Entscheid.mit(Bescheid.AUFGELOEST, eigenes.get(), 0L);
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.geworfen(Bescheid.UNGEWISS, fehler);
+        } catch (RuntimeException fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, fehler);
+        }
+    }
+
+    /** Die Fuehrung geht an eine andere Mitgliedsstadt. */
+    public Entscheid uebergib(Parzelle stadt, UUID spieler, Parzelle ziel) {
+        Optional<Bescheid> vorab = vorab(stadt, spieler);
+        if (vorab.isPresent()) {
+            return Entscheid.nur(vorab.get());
+        }
+        if (ziel == null || !ziel.istFreistadt()) {
+            return Entscheid.nur(Bescheid.KEINE_STADT);
+        }
+        try {
+            Optional<Buendnis> eigenes = vonStadt(stadt.kasse());
+            if (eigenes.isEmpty()) {
+                return Entscheid.nur(Bescheid.KEIN_BUENDNIS);
+            }
+            if (!stadt.kasse().equals(eigenes.get().fuehrung())) {
+                return Entscheid.nur(Bescheid.NICHT_FUEHRUNG);
+            }
+            if (ziel.kasse().equals(stadt.kasse())) {
+                return Entscheid.nur(Bescheid.SELBST);
+            }
+            if (!eigenes.get().hat(ziel.kasse())) {
+                return Entscheid.nur(Bescheid.NICHT_MITGLIED);
+            }
+            UUID kennung = eigenes.get().kennung();
+            zug.fuehreAus(() -> {
+                ablage.setzeFuehrung(kennung, ziel.kasse());
+                return null;
+            });
+            return Entscheid.mit(Bescheid.FUEHRUNG_UEBERGEBEN, buendnis(kennung), 0L);
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.geworfen(Bescheid.UNGEWISS, fehler);
+        } catch (RuntimeException fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, fehler);
+        }
+    }
+
+    /**
+     * DIE STELLE FUER DAS STADTENDE [A39]: Aufgabe, Raeumung und Verfall rufen sie IM Zug des
+     * Endes (Freistadtbuch.gibBuendnisende). Eroeffnet keinen eigenen Zug; ein Wurf nimmt das
+     * Ende zurueck.
+     */
+    public void stadtEndetImZug(Parzelle stadt) {
+        if (stadt == null || stadt.kasse() == null) {
+            return;
+        }
+        entferneImZug(stadt.kasse());
+        synchronized (this) {
+            einladungen.remove(stadt.kasse());
+        }
+    }
+
+    /**
+     * Nimmt eine Stadt heraus - im Zug des Aufrufers. Die letzte loest auf (mit Verteilung),
+     * die fuehrende gibt die Fuehrung an die naechstaelteste.
+     *
+     * @return ob das Buendnis damit aufgeloest ist
+     */
+    private boolean entferneImZug(UUID stadt) {
+        Optional<Buendnisablage.Mitglied> zeile = ablage.vonStadt(stadt);
+        if (zeile.isEmpty()) {
+            return false;
+        }
+        UUID kennung = zeile.get().buendnis();
+        List<Buendnisablage.Mitglied> alle = ablage.mitglieder(kennung);
+        if (alle.size() <= 1) {
+            loeseAufImZug(kennung, alle);
+            return true;
+        }
+        ablage.trageAus(stadt);
+        if (zeile.get().fuehrt()) {
+            for (Buendnisablage.Mitglied naechste : alle) {
+                if (!naechste.stadt().equals(stadt)) {
+                    ablage.setzeFuehrung(kennung, naechste.stadt());
+                    break;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void loeseAufImZug(UUID kennung, List<Buendnisablage.Mitglied> mitglieder) {
+        aufloesung.accept(kennung, mitglieder);
+        for (Buendnisablage.Mitglied m : mitglieder) {
+            ablage.trageAus(m.stadt());
+        }
+        synchronized (this) {
+            for (Map<UUID, Einladung> offen : einladungen.values()) {
+                offen.remove(kennung);
+            }
+        }
+    }
+
+    // --- Hilfen -----------------------------------------------------------------------
+
+    /** Die gemeinsamen Riegel: an, eine Freistadt, und der Spieler besitzt sie. */
+    private Optional<Bescheid> vorab(Parzelle stadt, UUID spieler) {
+        if (!werte.get().an()) {
+            return Optional.of(Bescheid.AUS);
+        }
+        if (stadt == null || !stadt.istFreistadt() || stadt.kasse() == null) {
+            return Optional.of(Bescheid.KEINE_STADT);
+        }
+        if (spieler == null || !stadt.gehoert(spieler)) {
+            return Optional.of(Bescheid.NICHT_BESITZER);
+        }
+        return Optional.empty();
+    }
+
+    private synchronized Optional<Buendnis> einladungFuer(UUID stadt, String name) {
+        raeumeAbgelaufene();
+        Map<UUID, Einladung> offen = einladungen.getOrDefault(stadt, Map.of());
+        for (UUID kennung : offen.keySet()) {
+            Buendnis b = buendnis(kennung);
+            if (!b.mitglieder().isEmpty() && (name == null || name.isBlank()
+                    ? offen.size() == 1
+                    : b.name().toLowerCase(Locale.ROOT).equals(
+                            name.trim().toLowerCase(Locale.ROOT)))) {
+                return Optional.of(b);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Die Namen der Buendnisse, die eine Stadt DIESES Besitzers eingeladen haben - fuer die
+     * Vervollstaendigung von annehmen und ablehnen. Nur der Speicher, keine Ablage: Vorschlaege
+     * laufen ausserhalb des Hauptfadens [A39, Pruefer]. Die Tat prueft selbst.
+     */
+    public synchronized List<String> einladungsnamen(UUID besitzer) {
+        raeumeAbgelaufene();
+        java.util.TreeSet<String> namen = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Map<UUID, Einladung> offen : einladungen.values()) {
+            for (Einladung e : offen.values()) {
+                if (e.besitzer() != null && e.besitzer().equals(besitzer)) {
+                    namen.add(e.name());
+                }
+            }
+        }
+        return List.copyOf(namen);
+    }
+
+    private synchronized void raeumeAbgelaufene() {
+        Instant jetzt = uhr.get();
+        einladungen.values().forEach(offen -> offen.values().removeIf(
+                e -> !e.ablauf().isAfter(jetzt)));
+        einladungen.values().removeIf(Map::isEmpty);
+    }
+}

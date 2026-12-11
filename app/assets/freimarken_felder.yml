@@ -54,6 +54,12 @@ seiten:
       erfaehrt es. tafel-zeilen (0 bis 10, ab Werk 5, 0 = keine Tafel): so viele der
       neuesten offenen Auftraege stehen auf der Auftragstafel am Kontorschreiber (Ort
       auftraege.tafel aus der Bauseite).
+      Heirat (heirat, /heirat): an, antrag-minuten und verlobung-minuten (so lange gilt
+      ein Antrag bzw. eine Verlobung), trauung-gebuehr und scheidung-gebuehr (Senken in
+      Mark; ueber Faktor 2 nur mit Bestaetigung), trauung-zahlt (teilen, antragsteller
+      oder annehmender), anwesend-bloecke (so nah muss der Partner bei der Trauung
+      stehen, 0 = egal wo), bedenkzeit-stunden (Wartezeit vor dem Vollzug einer
+      Scheidung) und partner-beitritt (Hinweis, wenn der Partner beitritt).
     bloecke:
       - wirtschaft
       - parzellen
@@ -74,6 +80,7 @@ seiten:
       - umbenennen
       - auftraege
       # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
+      - heirat
       # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
@@ -137,7 +144,9 @@ seiten:
       (0 oder 1) und sanfter-fall (Sekunden, 0 = aus); seine welten eng halten (nie Farmwelten oder Wolkenwerder) - leer gilt
       dort als Vorgabe, nicht als ueberall.
       Netherwarze steht bewusst nicht in der Vorgabe von Giesskanne und Erntesegen. kauf-radius (Kauf nur beim Zunftmeister) gilt erst
-      nach einem Neustart.
+      nach einem Neustart. Unter fertigkeiten [C39]: Erfahrung je Taetigkeit, die Kurve
+      (basis, zuwachs, hoechststufe) und je Grundberuf die Liste der Faehigkeiten (art,
+      an, ab-stufe, Chancen in Promille, materialien).
     bloecke:
       - berufe
       - verdienst
@@ -146,6 +155,7 @@ seiten:
       - berufsstufen
       # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
+      - fertigkeiten
       # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
@@ -246,6 +256,10 @@ seiten:
       am Festplatz und so laut, dass er bis zum Umkreis traegt ("" = keine Musik, neu alle
       musik.wiederholen-sekunden); beim Ende oder einer Absage verstummt er. Eine Absage
       wirkt ab dem naechsten Lesen.
+      Buendnisse (buendnisse): Freistaedte schliessen sich zusammen (/buendnis); an,
+      gruendung und umbenennen (Gebuehren in Mark, Senke; ueber Faktor 2 nur mit
+      Bestaetigung), hoechstens (Staedte je Buendnis), name-min/name-max und
+      einladung-minuten (so lange gilt eine Einladung).
     bloecke:
       - welten
       - weltregeln
@@ -254,6 +268,7 @@ seiten:
       - wolken
       - reisen
       - ratsherr
+      - buendnisse
       # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
       - platzfeuerwerk
@@ -650,10 +665,14 @@ sprung:
   laeden.eckstand.miete-je-tag: laden-eckstand
   auftraege.gebuehr-mindestens: auftrag-gebuehr
   auftraege.belohnung-mindestens: auftrag-belohnung
+  buendnisse.gruendung: buendnis-gruendung
+  buendnisse.umbenennen: buendnis-umbenennen
   # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
   hausmiete.stufen.patrizier.miete-je-woche: hausmiete-patrizier
   hausmiete.stufen.stadthaus.miete-je-woche: hausmiete-stadthaus
   hausmiete.stufen.hof.miete-je-woche: hausmiete-hof
+  heirat.trauung-gebuehr: heirat-trauung
+  heirat.scheidung-gebuehr: heirat-scheidung
   # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
   stall.kaufpreis: stall-kauf
   stall.stufenpreis.tempo: stall-stufe-tempo

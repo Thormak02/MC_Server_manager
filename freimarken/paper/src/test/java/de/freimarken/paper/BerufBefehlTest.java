@@ -533,4 +533,24 @@ class BerufBefehlTest {
         assertEquals(List.of("bergmann", "bauer", "steinmetz"), VERZEICHNIS.berufe());
         assertEquals(List.of("bergmann"), VERZEICHNIS.vorschlaege("berg"));
     }
+
+    /**
+     * /beruf faehigkeit und /beruf stufe kaufen
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-beruf - /beruf faehigkeit und /beruf stufe kaufen")
+    void zweige39fberuf() throws Exception {
+        Spielerprobe cara = spieler(91, BerufeBefehle.RECHT, BerufeBefehle.RECHT_SPEZIALISIERUNG,
+                BerufeBefehle.RECHT_STUFE);
+        Befehlsdeckung.jederZweig(b -> baum.tippe(b, cara),
+                "beruf faehigkeit", "beruf faehigkeit",
+                "beruf faehigkeit <name>", "beruf faehigkeit holzfaeller",
+                "beruf faehigkeit <name> <wahl>", "beruf faehigkeit holzfaeller a",
+                "beruf stufe kaufen", "beruf stufe kaufen",
+                "beruf stufe kaufen <beruf>", "beruf stufe kaufen holzfaeller");
+    }
 }

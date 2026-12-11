@@ -275,8 +275,36 @@ final class Verdienstwache implements Listener {
         if (ernte && !istReif(block)) {
             return;
         }
-        verdiene(ereignis.getPlayer(), ortVon(block),
+        Player wer = ereignis.getPlayer();
+        boolean doppelt = verdiene(wer, ortVon(block),
                 ernte ? Taetigkeit.ERNTEN : Taetigkeit.ABBAUEN, name, 1);
+        // Doppelter Ertrag [C39]: nur ein Hand-Block, nie ein Zusatzblock einer Kette -
+        // sonst stapelten sich Kette und Doppel. Der ZUSTAND entscheidet, nicht der
+        // Kettenanteil: ketten-lohn-prozent steht in der Vorgabe auf 100.
+        Fertigkeitswache f = fertigkeiten;
+        if (doppelt && f != null && !zusatzblock.test(wer.getUniqueId())) {
+            f.merkeBlock(ortVon(block), wer.getUniqueId());
+        }
+    }
+
+    /** Die Fertigkeiten [C39] - {@code null} in Proben ohne: dann kein Wurf. */
+    private volatile Fertigkeitswache fertigkeiten;
+
+    /** Setzt die Fertigkeitswache [C39] - einmal beim Start. */
+    void setzeFertigkeiten(Fertigkeitswache wache) {
+        this.fertigkeiten = wache;
+        buch.setzeErfahrung(wache == null ? null : wache::erfahre);
+    }
+
+    /** Ob gerade ein Zusatzblock einer Kette bricht [C39] - ohne Frage: nie. */
+    private volatile java.util.function.Predicate<UUID> zusatzblock = wer -> false;
+
+    /**
+     * Setzt die Frage nach dem Zusatzblock [C39] - einmal beim Start
+     * ({@link Kettenabbau#imEigenenAbbau}). Ohne Frage: nie ein Zusatzblock.
+     */
+    void setzeZusatzblock(java.util.function.Predicate<UUID> frage) {
+        this.zusatzblock = frage == null ? wer -> false : frage;
     }
 
     /**
@@ -303,8 +331,11 @@ final class Verdienstwache implements Listener {
         if (!(ereignis.getCaught() instanceof Item gegenstand)) {
             return;
         }
-        verdiene(ereignis.getPlayer(), null, Taetigkeit.FISCHEN,
-                namenVon(gegenstand.getItemStack().getType()), 1);
+        if (verdiene(ereignis.getPlayer(), null, Taetigkeit.FISCHEN,
+                namenVon(gegenstand.getItemStack().getType()), 1)) {
+            // Doppelter Fang [C39]: die Menge des gefangenen Stapels, kein neuer Gegenstand.
+            Fertigkeitswache.verdopple(gegenstand);
+        }
     }
 
     /**
@@ -415,22 +446,22 @@ final class Verdienstwache implements Listener {
      *                   gibt - beim Setzen, Fischen, Toeten und Zuechten
      * @param wiederholt wie oft diese Taetigkeit gerechnet wird - bei einer Tuer zwei
      */
-    private void verdiene(Player wer, Blockort ort, Taetigkeit taetigkeit, String name,
-                          int wiederholt) {
+    private boolean verdiene(Player wer, Blockort ort, Taetigkeit taetigkeit, String name,
+                             int wiederholt) {
         String welt = wer.getWorld().key().asString();
         if (!welten.contains(welt)) {
-            return;
+            return false;
         }
         if (ort != null && marken.istMarkiert(ort)) {
             // Gesetzter Boden zahlt nichts - weder beim Abbauen noch beim Ernten. "Ein
             // Block zahlt nur einmal"; dass ein gesaetes Feld trotzdem zahlt, besorgt die
             // Saatgutliste in der Setzwache.
-            return;
+            return false;
         }
         UUID kennung = wer.getUniqueId();
         Set<String> gehalten = gehaltene(kennung);
         if (gehalten.isEmpty()) {
-            return;
+            return false;
         }
         java.util.Map<String, Integer> zuschlag = zuschlaege(kennung, gehalten);
         for (int mal = 0; mal < wiederholt; mal++) {
@@ -442,6 +473,10 @@ final class Verdienstwache implements Listener {
                     inselschluessel.equals(welt), zuschlag, kettenanteil(kennung));
         }
         zeige(wer, kennung);
+        // Der Wurf der Fertigkeiten [C39] fiel an der Zaehlstelle - hier genommen (und so
+        // immer geleert), auch wenn der Aufrufer ihn nicht braucht.
+        Fertigkeitswache f = fertigkeiten;
+        return f != null && f.nimmDoppelt(kennung);
     }
 
     /**

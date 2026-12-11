@@ -78,6 +78,21 @@ final class Verdienstbuch {
     /** Hoechstens so oft wird ein Handbalken gesendet - je Spieler. */
     static final Duration ANZEIGEPAUSE = Duration.ofSeconds(1L);
 
+    /**
+     * Der Erfahrungshaken der Fertigkeiten [11.12.2026, C39] - gerufen an der EINEN
+     * Zaehlstelle, hinter Lohnsatz und Stundenmenge. Ohne ihn (Proben) geschieht nichts.
+     */
+    interface Erfahrung {
+        void erfahre(UUID wer, Set<String> berufe, Taetigkeit taetigkeit, String material);
+    }
+
+    private volatile Erfahrung erfahrung = (wer, berufe, taetigkeit, material) -> { };
+
+    /** Setzt den Erfahrungshaken [C39] - einmal beim Start; {@code null} = keiner. */
+    void setzeErfahrung(Erfahrung haken) {
+        this.erfahrung = haken == null ? (wer, berufe, taetigkeit, material) -> { } : haken;
+    }
+
     private final Kasse kasse;
     private final Wirtschaftsstand wirtschaft;
     private final Clock uhr;
@@ -174,6 +189,9 @@ final class Verdienstbuch {
         stand.anDerGrenze = null;
         stand.rest += pfennige;
         stand.seitAnzeige += pfennige;
+        // Die Fertigkeiten [C39]: dieselbe Zaehlstelle - was hier gezaehlt wird, bringt
+        // Erfahrung, sonst nichts (ein Weg).
+        erfahrung.erfahre(wer, berufe, taetigkeit, material);
         return pfennige;
     }
 

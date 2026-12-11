@@ -72,7 +72,7 @@ enum ReiseSatz implements Satz {
      * <p>Grau und keine Warnfarbe: Es ist nichts kaputt. {@code {ziel}} ist hier
      * garantiert ein Weltname, denn die Wache dazu vergleicht Welten
      * ({@code Reise.fuehre(Player, World, String, Quader)}); die Ort-Fassung hat sie
-     * nicht. "Du bist schon in Bert." kann es im Spiel also nicht geben.
+     * nicht. "Du bist schon in der Welt Bert." kann es im Spiel also nicht geben.
      */
     SCHON_DA("reise.schon-da", Art.SATZ, "ziel"),
 
@@ -283,7 +283,7 @@ enum ReiseSatz implements Satz {
     // Unter warp. und nicht unter reise., und das ist die Grenze, die der Kopf dieser
     // Datei zieht: Die Saetze darueber gehoeren allen fuenf Befehlen, die eine Reise
     // ausloesen, diese hier gehoeren diesem einen. Ein Betreiber, der /warp umformuliert,
-    // soll damit nicht die Absage des Tores am Bundesmarkt treffen.
+    // soll damit nicht die Absage der Tore in den Torhaeusern treffen.
 
     /**
      * Die Auskunft auf das nackte {@code /warp} - DREI Chatzeilen in EINEM Schluessel.

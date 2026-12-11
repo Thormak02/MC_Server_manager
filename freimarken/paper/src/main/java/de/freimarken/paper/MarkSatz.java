@@ -630,12 +630,16 @@ enum MarkSatz implements Satz {
     VERLAUF_GRUND_AUFTRAG_GEBUEHR("mark.verlauf.grund.auftrag-gebuehr", Art.WORT),
     VERLAUF_GRUND_TREUHAND_EINGANG("mark.verlauf.grund.treuhand-eingang", Art.WORT),
     VERLAUF_GRUND_TREUHAND_AUSGANG("mark.verlauf.grund.treuhand-ausgang", Art.WORT),
+    VERLAUF_GRUND_BUENDNIS_GRUENDUNG("mark.verlauf.grund.buendnis-gruendung", Art.WORT),
+    VERLAUF_GRUND_BUENDNIS_UMBENENNUNG("mark.verlauf.grund.buendnis-umbenennung", Art.WORT),
     // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
     VERLAUF_GRUND_HAUS_MIETE("mark.verlauf.grund.haus-miete", Art.WORT),
     VERLAUF_GRUND_HAUS_KAUTION("mark.verlauf.grund.haus-kaution", Art.WORT),
     VERLAUF_GRUND_HAUS_KAUTION_ZURUECK("mark.verlauf.grund.haus-kaution-zurueck", Art.WORT),
     /** Beim Beitritt: beim Kaemmerer wartet Ware (Bereich BANKFACH) [B14]. */
     BANKFACH_KAEMMERER_BEITRITT("mark.bankfach.kaemmerer-beitritt", Art.SATZ),
+    VERLAUF_GRUND_TRAUUNG("mark.verlauf.grund.trauung", Art.WORT),
+    VERLAUF_GRUND_SCHEIDUNG("mark.verlauf.grund.scheidung", Art.WORT),
     // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
     VERLAUF_GRUND_PFERD_KAUF("mark.verlauf.grund.pferd-kauf", Art.WORT),
     VERLAUF_GRUND_PFERD_STUFE("mark.verlauf.grund.pferd-stufe", Art.WORT),

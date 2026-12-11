@@ -126,6 +126,8 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                     // /haus [08.12.2026, B2] - ein Haus in Altfurt, beim Grund.
                     new Eintrag("haus", HausBefehle.RECHT, BundSatz.BEFEHL_HAUS),
+                    // /heirat [11.12.2026, B39] - Antrag, Trauung beim Pfarrer, Scheidung.
+                    new Eintrag("heirat", HeiratBefehle.RECHT, BundSatz.BEFEHL_HEIRAT),
                     // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
@@ -186,6 +188,8 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     new Eintrag("freistadt", FreistadtBefehle.RECHT,
                             BundSatz.BEFEHL_FREISTADT),
                     new Eintrag("werder", WerderBefehle.RECHT, BundSatz.BEFEHL_WERDER),
+                    // /buendnis [11.12.2026, A39] - Buendnisse zwischen Freistaedten.
+                    new Eintrag("buendnis", BuendnisBefehle.RECHT, BundSatz.BEFEHL_BUENDNIS),
                     // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-C: neue Eintraege direkt UEBER dieser Zeile

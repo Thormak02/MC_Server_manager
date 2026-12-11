@@ -39,6 +39,10 @@ class HilfeBefehlTest {
                         // 08.12.2026, B2: /haus fuer jeden, beim Grund.
                         "&#e3c57e/haus&#6e7a82 - &#a5b4bfHaeuser in Altfurt mieten, Miete "
                                 + "zahlen, Gaeste einladen, kuendigen",
+                        // 11.12.2026, B39: /heirat fuer jeden, nach /haus.
+                        "&#e3c57e/heirat&#6e7a82 - &#a5b4bfHeiraten: Antrag machen, annehmen, "
+                                + "beim Pfarrer oder mit /heirat trauung trauen lassen, Scheidung, "
+                                + "gemeinsames Zuhause",
                         "&#e3c57e/laden&#6e7a82 - &#a5b4bfDie Markthalle und ihre "
                                 + "Ladeneinheiten",
                         "&#edf1f3Geld und Handel",
@@ -93,6 +97,9 @@ class HilfeBefehlTest {
                                 + "gruenden, Grundstuecke, Stadtbuerger, Regeln, Kasse, Ausbau, Gebuehr",
                         "&#e3c57e/werder&#6e7a82 - &#a5b4bfMeerinseln auf Hafenwerder ansehen "
                                 + "und eine nehmen",
+                        // 11.12.2026, A39: /buendnis fuer jeden (freimarken.buendnis).
+                        "&#e3c57e/buendnis&#6e7a82 - &#a5b4bfBuendnisse zwischen Freistaedten - "
+                                + "gruenden, einladen, Buendnis-Chat",
                         "&#e3c57e/wolke&#6e7a82 - &#a5b4bfdie eigenen Wolkeninseln, eine "
                                 + "nehmen, heimreisen",
                         "&#edf1f3Kleine Spiele in Altfurt",
@@ -162,7 +169,7 @@ class HilfeBefehlTest {
                         "&#e3c57e/einsehen&#6e7a82 - &#a5b4bfIn fremde Behaelter sehen, ohne etwas zu nehmen",
                         // /auftrag [A14] steht NUR hier - es haengt am Teamrecht.
                         "&#e3c57e/auftrag&#6e7a82 - &#a5b4bfAuftragsbrett fuers Team - Streitfaelle entscheiden, anstoessige Auftraege entfernen",
-                        "&#e3c57e/portal&#6e7a82 - &#a5b4bfTore am Bundesmarkt setzen und entfernen",
+                        "&#e3c57e/portal&#6e7a82 - &#a5b4bfTore in den Torhaeusern Altfurts setzen und entfernen",
                         // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                         // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
                         // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
@@ -317,7 +324,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(60, ALLES.size());
+        assertEquals(62, ALLES.size());
     }
 
     @Test

@@ -1704,4 +1704,33 @@ class FreistadtBefehlTest {
                         + zeilen.get(0));
     }
 
+    /**
+     * /freistadt ausbau, gebuehr, raeumen, stadtrecht, umbenennen
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-stadt - /freistadt ausbau, gebuehr, raeumen, stadtrecht, umbenennen")
+    void zweige39fstadt() throws Exception {
+        Spielerprobe wer = new Spielerprobe("Anna", Spielerprobe.kennungAus(1),
+                FreistadtBefehle.RECHT, FreistadtBefehle.RECHT_GRUENDEN,
+                FreistadtBefehle.RECHT_GRUNDSTUECK, FreistadtBefehle.RECHT_KAUFEN,
+                FreistadtBefehle.RECHT_RECHTE, FreistadtBefehle.RECHT_KASSE,
+                FreistadtBefehle.RECHT_RAEUMEN).inWelt(Serverprobe.welt(WELT));
+        wer.anOrt(new org.bukkit.Location(Serverprobe.welt(WELT), 3, 64, 3));
+        Befehlsdeckung.jederZweig(b -> probe().tippe(b, wer),
+                "freistadt ausbau", "freistadt ausbau",
+                "freistadt ausbau bestaetigen", "freistadt ausbau bestaetigen",
+                "freistadt ausbau bestaetigen <stufe>", "freistadt ausbau bestaetigen 2",
+                "freistadt gebuehr", "freistadt gebuehr",
+                "freistadt gebuehr <prozent>", "freistadt gebuehr 5",
+                "freistadt raeumen", "freistadt raeumen",
+                "freistadt stadtrecht", "freistadt stadtrecht",
+                "freistadt umbenennen", "freistadt umbenennen",
+                "freistadt umbenennen <neuer>", "freistadt umbenennen Neu",
+                "freistadt umbenennen <neuer> bestaetigen",
+                "freistadt umbenennen Neu bestaetigen");
+    }
 }

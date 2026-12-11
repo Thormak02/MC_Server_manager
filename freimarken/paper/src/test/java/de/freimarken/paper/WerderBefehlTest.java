@@ -344,4 +344,20 @@ class WerderBefehlTest {
         assertEquals(List.of(), probe.konsoleBild(),
                 "genommen wird fuer jemanden, dem Geld gehoert und der irgendwo STEHT");
     }
+
+    /**
+     * /werder name in drei Stufen
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-werder - /werder name in drei Stufen")
+    void zweige39fwerder() throws Exception {
+        Befehlsdeckung.jederZweig(b -> probe().tippe(b, anna),
+                "werder name", "werder name",
+                "werder name <neuer>", "werder name Neu",
+                "werder name <neuer> bestaetigen", "werder name Neu bestaetigen");
+    }
 }

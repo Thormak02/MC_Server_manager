@@ -25,6 +25,8 @@ class SteuersperreTafelTest {
             Map.entry("Inselbuch", "inselbuch"),
             Map.entry("Wolkenbuch", "wolkenbuch"),
             Map.entry("Freistadtbuch", "freistadtbuch"),
+            // Die Buendnisse [A39] - Gruenden und Umbenennen sind Kaeufe.
+            Map.entry("Buendnisbuch", "neu"),
             Map.entry("Grundstuecksbuch", "grundstuecksbuch"),
             // Die Kaeufe beim Bund [08.12.2026, E3] - ueber die Steuerweiche, weil diese
             // Buecher vor oder ohne das Steuerbuch entstehen.
@@ -54,7 +56,9 @@ class SteuersperreTafelTest {
             // Die Gedenktafel [09.12.2026, D11] - Nutzerregel: alle Bundkaeufe ausser Rennstart.
             Map.entry("Gedenkbuch", "gedenkbuch"),
             // Das Stadtfest [09.12.2026, E17] - die Steuerschuld der STADT sperrt es.
-            Map.entry("Festbuch", "festbuch"));
+            Map.entry("Festbuch", "festbuch"),
+            // Die Heirat [11.12.2026, B39] - die Trauung je Zahler, nicht die Scheidung.
+            Map.entry("Ehebuch", "ehebuch"));
 
     @Test
     @DisplayName("Jedes Buch mit gibSteuersperre steht in der Tafel - aus dem Quelltext geerntet")

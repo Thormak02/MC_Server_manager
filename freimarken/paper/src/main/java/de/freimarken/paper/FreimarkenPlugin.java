@@ -946,6 +946,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         hand.setzeKette(kettenabbau);
         getServer().getPluginManager().registerEvents(kettenabbau, this);
         verdienstwache.setzeKettenanteil(kettenabbau::anteil);
+        verdienstwache.setzeZusatzblock(kettenabbau::imEigenenAbbau);
         // Reste aus der Zeit vor einem Neuladen (Glueck am Spieler) gleich beim Start
         // raeumen [Gutachten J4a] - nicht erst beim naechsten Beitritt.
         for (Player p : getServer().getOnlinePlayers()) {
@@ -1733,6 +1734,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** vorrat: [A31] - beim Start und beim Neuladen (uebernimmBahnA) gelesen. */
     private volatile de.freimarken.kern.Vorratswerte vorratswerte =
             de.freimarken.kern.Vorratswerte.VORGABE;
+    /** Die Buendnisse [A39] - gebaut in richteBuendnisseEin, null ohne Freistaedte. */
+    private volatile de.freimarken.kern.Buendnisbuch buendnisbuch;
+    private volatile de.freimarken.kern.Buendniswerte buendniswerte =
+            de.freimarken.kern.Buendniswerte.VORGABE;
+    /** {@code /buendnis} und der Buendnis-Chat [A39]. */
+    private BuendnisBefehle buendnisBefehle;
     // BAHN-A-FELDER: neue Eintraege direkt UEBER dieser Zeile
     /** DIE HAUSMIETE [08.12.2026, D1] - gebaut in richteBahnBEin; null bis dahin. */
     private volatile de.freimarken.kern.Hausbuch hausbuch;
@@ -1758,6 +1765,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private volatile java.util.concurrent.ExecutorService ausbauSchreiber;
     /** Die Setzwache - gehalten fuer die Hausfrage [B12]; null ohne Marken. */
     private Setzwache setzwache;
+    /** Die Heirat [11.12.2026, B39] - gebaut in richteHeiratEin; null bis dahin. */
+    private volatile HeiratBefehle heiratBefehle;
+    /** Die Werte der Heirat [B39] - Vorgabe, bis heirat: gelesen ist. */
+    private volatile de.freimarken.kern.Ehewerte ehewerte = de.freimarken.kern.Ehewerte.VORGABE;
     // BAHN-B-FELDER: neue Eintraege direkt UEBER dieser Zeile
     /** Die Mitgliedsrechte [08.12.2026, Teil 8 M1] - gesetzt in richteBahnCEin. */
     private de.freimarken.kern.Mitgliedsablage mitgliedsablage;
@@ -1806,6 +1817,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private Platzfeuerwerk platzfeuerwerk;
     /** Der eigene Lauf des Platzfeuerwerks [C25] - beendet in beendeBahnC. */
     private org.bukkit.scheduler.BukkitTask platzfeuerwerkLauf;
+    /** Die Fertigkeiten [11.12.2026, C39] - gelesen beim Start und beim Neuladen. */
+    private volatile de.freimarken.kern.Fertigkeitswerte fertigkeitswerte =
+            de.freimarken.kern.Fertigkeitswerte.VORGABE;
+    /** Die Fertigkeitswache [C39] - null, bis richteBahnCEin lief. */
+    private Fertigkeitswache fertigkeitswache;
+    /** Der Schreibtakt der Fertigkeiten [C39] - beendet in beendeBahnC. */
+    private BukkitTask fertigkeitenLauf;
     // BAHN-C-FELDER: neue Eintraege direkt UEBER dieser Zeile
     /** Die Werte der Gedenktafeln [09.12.2026, D2, D11] - die Plaetze nur vom Start. */
     private volatile de.freimarken.kern.Gedenkwerte gedenkwerte =
@@ -4132,6 +4150,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     getLogger(), sprache, zug, berufsstufenbuch);
             berufsbefehle.setzeFaehigkeiten(faehigkeiten);
             berufsbefehle.setzeKaufort(kaufort);
+            berufsbefehle.setzeFertigkeitswache(fertigkeitswache);
         }
         return berufsbefehle;
     }
@@ -5411,11 +5430,22 @@ public final class FreimarkenPlugin extends JavaPlugin {
                                     vorratSpaeter).vorrat(),
                     sprache.wort(BundSatz.BEFEHL_VORRAT, Einsatz.keine()),
                     List.of()));
+            // /buendnis [11.12.2026, A39] - Buendnisse und Buendnis-Chat.
+            if (buendnisBefehle != null) {
+                angemeldet.addAll(verzeichnis.register(buendnisBefehle.buendnis(),
+                        sprache.wort(BundSatz.BEFEHL_BUENDNIS, Einsatz.keine())));
+            }
             // BAHN-A-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
             // /haus [08.12.2026, B2] - die Hausmiete; der Rueckfall zu Tuerschild und Verwalter.
             if (hausBefehle != null) {
                 angemeldet.addAll(verzeichnis.register(hausBefehle.haus(),
                         sprache.wort(BundSatz.BEFEHL_HAUS, Einsatz.keine()),
+                        List.of()));
+            }
+            // /heirat [11.12.2026, B39] - Antrag, Trauung, Scheidung, gemeinsames Zuhause.
+            if (heiratBefehle != null) {
+                angemeldet.addAll(verzeichnis.register(heiratBefehle.heirat(),
+                        sprache.wort(BundSatz.BEFEHL_HEIRAT, Einsatz.keine()),
                         List.of()));
             }
             // BAHN-B-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
@@ -8318,6 +8348,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Die Marke des Wappenbanners ueberlebt Setzen und Abbauen [A12, Pruefer 11 Befund 2];
         // ohne Bedingung wie die Werkstattwache - sonst laeuft die Kopiersperre ins Leere.
         getServer().getPluginManager().registerEvents(new Wappenbannerwache(), this);
+        // Die Buendnisse [A39] - nach den Freistaedten.
+        richteBuendnisseEin();
     }
 
     /**
@@ -8370,6 +8402,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
         zeilen.addAll(Vorratsliste.neuladezeilen(vorratswerte, vorrat.werte()));
         zeilen.addAll(leserzeilen(vorrat.klagen(), vorrat.bericht()));
         vorratswerte = vorrat.werte();
+        // Die Buendnisse [A39]: neu gelesen, gilt ab der naechsten Tat.
+        Buendnisliste.Ergebnis buendnisse = Buendnisliste.ausKonfiguration(datei);
+        buendnisse.klagen().forEach(getLogger()::severe);
+        zeilen.addAll(Buendnisliste.neuladezeilen(buendniswerte, buendnisse.werte()));
+        zeilen.addAll(leserzeilen(buendnisse.klagen(), buendnisse.bericht()));
+        buendniswerte = buendnisse.werte();
         return zeilen;
     }
 
@@ -8760,6 +8798,58 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 nurFuerIhn);
     }
 
+    /**
+     * DIE BUENDNISSE [11.12.2026, A39]: buendnisse: lesen, Ablage (MariaBuendnisse mit
+     * Datenbank, sonst Speicher), Buch, Stadtende-Haken und {@code /buendnis} samt Chat. Am
+     * Ende von richteBahnAEin - die Freistaedte stehen dann.
+     */
+    private void richteBuendnisseEin() {
+        Buendnisliste.Ergebnis gelesen = Buendnisliste.ausKonfiguration(getConfig());
+        gelesen.klagen().forEach(getLogger()::severe);
+        gelesen.bericht().forEach(getLogger()::info);
+        buendniswerte = gelesen.werte();
+        if (freistadtbuch == null) {
+            getLogger().info("Buendnisse: ohne Freistaedte nicht eingerichtet.");
+            return;
+        }
+        de.freimarken.kern.Buendnisablage ablage;
+        if (datenbank != null) {
+            ablage = new de.freimarken.daten.MariaBuendnisse(datenbank);
+        } else {
+            ablage = new de.freimarken.kern.SpeicherBuendnisse();
+            getLogger().warning("Buendnisse: ohne Datenbank nur im Speicher - nach einem"
+                    + " Neustart sind alle Buendnisse fort.");
+        }
+        de.freimarken.kern.Buendnisbuch neu = new de.freimarken.kern.Buendnisbuch(ablage,
+                kasse, zug, () -> buendniswerte, uhr::instant);
+        neu.gibSteuersperre(steuerweiche);
+        buendnisbuch = neu;
+        // DAS STADTENDE [A39]: Aufgabe, Raeumung und Verfall nehmen die Stadt im selben Zug
+        // aus ihrem Buendnis - ein EIGENER Haken, gibStadtende gehoert den Festen.
+        freistadtbuch.gibBuendnisende(neu::stadtEndetImZug);
+        buendnisBefehle = new BuendnisBefehle(() -> buendnisbuch, () -> freistadtbuch,
+                () -> freistadtBefehle == null ? "" : freistadtBefehle.weltschluessel(),
+                sprache,
+                wer -> strafwache == null ? List.of()
+                        : strafwache.absageFuerChat(wer, Spielername.von(wer)),
+                // isEnabled wie in der Messwache: runTask auf einem abgeschalteten Plugin
+                // wuerfe im Chatfaden beim Herunterfahren [A39, Pruefer].
+                aufgabe -> {
+                    if (isEnabled()) {
+                        getServer().getScheduler().runTask(this, aufgabe);
+                    }
+                },
+                () -> getServer().getOnlinePlayers(), getLogger(),
+                // Die Messstelle entsteht erst beim Anmelden der Befehle - spaet lesen.
+                wer -> {
+                    Messstelle stelle = messstelle;
+                    if (stelle != null) {
+                        stelle.melde(wer, de.freimarken.kern.Lebenszeichen.SPRECHEN);
+                    }
+                });
+        getServer().getPluginManager().registerEvents(buendnisBefehle, this);
+    }
+
     // BAHN-A-METHODEN: neue Methoden direkt UEBER dieser Zeile
 
     // --- Bahn B [08.12.2026, R0] ----------------------------------------------------------
@@ -8770,6 +8860,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteHausmenueEin();
         richteHaushinweiseEin();
         richteAusbauEin();
+        richteHeiratEin();
     }
 
     /**
@@ -8783,6 +8874,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
         zeilen.addAll(Hausliste.klagezeilen(liste));
         zeilen.addAll(Hausliste.fehltzeilen(liste));
         hauswerte = liste.werte();
+        // heirat: [B39] - je geaendertem Wert eine Zeile, dazu die Klagen.
+        Heiratliste.Ergebnis heirat = Heiratliste.ausKonfiguration(datei);
+        heirat.klagen().forEach(getLogger()::severe);
+        zeilen.addAll(Heiratliste.neuladezeilen(ehewerte, heirat.werte()));
+        zeilen.addAll(heirat.klagen());
+        ehewerte = heirat.werte();
         return zeilen;
     }
 
@@ -9071,13 +9168,108 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 traeger, java.util.List.of()), Hauswappen.imSpiel(welt), getLogger());
     }
 
+    /**
+     * DIE HEIRAT [11.12.2026, B39, Plan Anhang B]: heirat: lesen, Ablage (MariaDB oder
+     * Speicher), Ehebuch auf Kasse und Zug mit der Steuersperre, /heirat, das Menue des
+     * Pfarrers (Figur mit menue: trauung) und der Hinweis beim Beitritt. Der gemeinsame
+     * Heimatpunkt reist ueber die Heimatreise (reisekosten.heim, dieselben Riegel).
+     */
+    private void richteHeiratEin() {
+        Heiratliste.Ergebnis liste = Heiratliste.ausKonfiguration(getConfig());
+        liste.klagen().forEach(getLogger()::severe);
+        liste.bericht().forEach(getLogger()::info);
+        ehewerte = liste.werte();
+        de.freimarken.kern.Eheablage ablage;
+        if (datenbank != null) {
+            ablage = new de.freimarken.daten.MariaEhe(datenbank);
+        } else {
+            ablage = new de.freimarken.kern.SpeicherEhe();
+            getLogger().warning("Speicherbetrieb: Die EHEN liegen nur im Speicher - nach einem"
+                    + " Neustart ist jeder wieder ledig, der gemeinsame Heimatpunkt ist weg.");
+        }
+        de.freimarken.kern.Ehebuch ehebuch = new de.freimarken.kern.Ehebuch(ablage,
+                () -> ehewerte, kasse, zug);
+        ehebuch.gibSteuersperre(steuerweiche);
+        java.util.function.Supplier<java.time.ZoneId> zone =
+                () -> wirtschaft.werte().zeit().zone();
+        heiratBefehle = new HeiratBefehle(ehebuch, sprache, uhr::instant, zone,
+                Spielername::von, getServer()::getPlayerExact, getServer()::getPlayer,
+                getLogger());
+        // Block 2: die Heimatreise liest erst beim Aufruf (sie entsteht womoeglich spaeter).
+        heiratBefehle.gibHeimreise((spieler, punkt, aufschrift) -> {
+            HeimatBefehle heimat = heimatBefehle;
+            if (heimat != null) {
+                heimat.fahreGemeinsam(spieler, punkt, aufschrift);
+            }
+        });
+        getServer().getPluginManager().registerEvents(heiratBefehle, this);
+        if (ortsmenues != null) {
+            ortsmenues.melde("trauung", new Trauungmenue(ehebuch, sprache, uhr::instant, zone,
+                    Spielername::von).alsOrtsseite(), HeiratBefehle.RECHT);
+        } else {
+            getLogger().warning("Heirat: keine Ortsmenues - der Pfarrer traut nicht, es"
+                    + " bleibt /heirat trauung.");
+        }
+    }
+
     // BAHN-B-METHODEN: neue Methoden direkt UEBER dieser Zeile
 
     // --- Bahn C [08.12.2026, R0] ----------------------------------------------------------
 
+    /**
+     * Die Fertigkeiten [11.12.2026, C39]: {@code fertigkeiten:} lesen, das Buch auf seine
+     * Ablage, die Wache an die Zaehlstelle des Lohns (Verdienstwache). Ohne Datenbank im
+     * Speicher. Ohne Verdienstwache gibt es keine Zaehlstelle - dann ruhen sie.
+     */
+    private void richteFertigkeitenEin() {
+        uebernimmFertigkeiten(getConfig(), true);
+        if (verdienstwache == null) {
+            getLogger().warning("Fertigkeiten: ohne Verdienst keine Erfahrung - sie ruhen.");
+            return;
+        }
+        de.freimarken.kern.Fertigkeitsablage ablage = datenbank == null
+                ? new de.freimarken.kern.SpeicherFertigkeiten()
+                : new de.freimarken.daten.MariaFertigkeiten(datenbank);
+        de.freimarken.kern.Fertigkeitsbuch buch = new de.freimarken.kern.Fertigkeitsbuch(
+                ablage, () -> fertigkeitswerte, () -> uhr.millis());
+        java.util.Random wuerfel = new java.util.Random();
+        fertigkeitswache = new Fertigkeitswache(buch, () -> fertigkeitswerte,
+                () -> wirtschaft.werte().verdienst().loehne(),
+                beruf -> berufe.grundberufVon(beruf).orElse(beruf), wuerfel::nextInt,
+                () -> getServer().getCurrentTick(),
+                p -> p.getInventory().getItemInMainHand().containsEnchantment(
+                        org.bukkit.enchantments.Enchantment.SILK_TOUCH),
+                getServer()::getPlayer, sprache, getLogger());
+        getServer().getPluginManager().registerEvents(fertigkeitswache, this);
+        verdienstwache.setzeFertigkeiten(fertigkeitswache);
+        if (berufsbefehle != null) {
+            berufsbefehle.setzeFertigkeitswache(fertigkeitswache);
+        }
+        Fertigkeitswache wache = fertigkeitswache;
+        fertigkeitenLauf = getServer().getScheduler().runTaskTimer(this, wache::schreibe,
+                Fertigkeitswache.TAKT_TICKS, Fertigkeitswache.TAKT_TICKS);
+    }
+
+    /** Liest {@code fertigkeiten:} [C39]; beim Neuladen die Zeilen fuer die Antwort. */
+    private List<String> uebernimmFertigkeiten(
+            org.bukkit.configuration.ConfigurationSection datei, boolean start) {
+        Fertigkeitsliste.Ergebnis liste = Fertigkeitsliste.ausKonfiguration(datei, berufe);
+        liste.klagen().forEach(getLogger()::severe);
+        List<String> antwort = new java.util.ArrayList<>();
+        if (start) {
+            liste.bericht().forEach(getLogger()::info);
+        } else {
+            antwort.addAll(Fertigkeitsliste.neuladezeilen(fertigkeitswerte, liste.werte()));
+            antwort.addAll(liste.klagen());
+        }
+        fertigkeitswerte = liste.werte();
+        return antwort;
+    }
+
     /** Baut Bahn C beim Start - einmal, nach richteSteuerEin. Leer bis zur ersten Runde. */
     private void richteBahnCEin() {
         richtePlatzfeuerwerkEin();
+        richteFertigkeitenEin();
         // DER STALL [08.12.2026, Teil 7 D5, C3]: das eigene Pferd, nur der Stand in der
         // Datenbank. Die Steuerschuld sperrt jede Tat (Bundkauf). Ohne Datenbank liegt der
         // Stand im Speicher und ist nach einem Neustart weg.
@@ -9252,11 +9444,20 @@ public final class FreimarkenPlugin extends JavaPlugin {
         List<String> antwort = new java.util.ArrayList<>(uebernimmMitgliedschaft(datei, false));
         antwort.addAll(uebernimmStall(datei, false));
         antwort.addAll(uebernimmPlatzfeuerwerk(datei, false));
+        antwort.addAll(uebernimmFertigkeiten(datei, false));
         return antwort;
     }
 
     /** Beendet die Laeufe der Bahn C - im Abschalten, vor allem anderen Abbau. */
     private void beendeBahnC() {
+        // Die Fertigkeiten [C39]: Takt aus, offenen Zuwachs schreiben - vor datenbank.close.
+        if (fertigkeitenLauf != null) {
+            fertigkeitenLauf.cancel();
+            fertigkeitenLauf = null;
+        }
+        if (fertigkeitswache != null) {
+            fertigkeitswache.schreibe();
+        }
         // Das Platzfeuerwerk [C25]: der Lauf endet, jeder Klang am Festplatz verstummt.
         if (platzfeuerwerkLauf != null) {
             platzfeuerwerkLauf.cancel();
@@ -9894,6 +10095,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 stadtmenue.gibFestDrossel(drossel::gedrosselt);
             }
         }
+        // [A39, Pruefer] Der Buendnis-Knopf beim Ratsherrn - das Buch spaet gelesen.
+        stadtmenue.gibBuendnis(() -> buendnisbuch);
         if (ortsfiguren != null) {
             ortsfiguren.gibZweiteQuelle(this::stadtfigur);
         }

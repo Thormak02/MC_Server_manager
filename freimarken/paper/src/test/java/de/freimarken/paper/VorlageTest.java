@@ -367,6 +367,8 @@ class VorlageTest {
                 "GedenkSatz",
                 // 08.12.2026, B2: /haus, die Hausmiete.
                 "HausSatz",
+                // 11.12.2026, B39: /heirat und der Pfarrer.
+                "HeiratSatz",
                 // 09.12.2026, C5: der Stall.
                 // 09.12.2026, E12: das Stadtmenue.
                 "StadtmenueSatz",
@@ -378,7 +380,9 @@ class VorlageTest {
                 // 10.12.2026, A23: die Stiftertafel.
                 "StiftertafelSatz",
                 // 10.12.2026, A31: die Verbrauchsware.
-                "VorratSatz"));
+                "VorratSatz",
+                // 11.12.2026, A39: die Buendnisse.
+                "BuendnisSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));
@@ -529,7 +533,7 @@ class VorlageTest {
             + " Vorlage")
     void halbWirkenderTorhinweisWarntInDerVorlage() {
         // Dieselbe Bauart wie 10e und 10f, und sie hat ihre Arbeit getan: Der Hinweis
-        // " - oder durch ein Tor am Bundesmarkt." stand als Schwanz in warp.ziele und
+        // " - oder durch ein Tor in den Torhaeusern." stand als Schwanz in warp.ziele und
         // wortgleich noch in der Absage am Nether- und Endportal, die bis zum zweiten
         // Zug von Schritt 6 im Programm sass. Darum trug warp.ziele die Marke.
         //
@@ -1001,6 +1005,12 @@ class VorlageTest {
             "Bonusliste.java -> \"Mark\"",
             "Bonusliste.java -> \" Bonus eine Nachricht ueber 0 Mark schickt. \"",
             "Bonusliste.java -> \"Mark\"",
+            // Die Buendnisse [11.12.2026, A39]: Einheit der zwei Gebuehren und die Startzeile -
+            // beides geht an den Betreiber und in die Konsole.
+            "Buendnisliste.java -> \" Mark, Name \"",
+            "Buendnisliste.java -> \" Mark, Umbenennen \"",
+            "Buendnisliste.java -> \"Mark\"",
+            "Buendnisliste.java -> \"Mark\"",
             // Die Bundesprojekte [07.12.2026]: Einheit der vier Geldwerte, eine Klage und
             // die Rechenprobe - alles an den Betreiber.
             "Bundesprojektliste.java -> \"Mark\"",
@@ -1284,6 +1294,12 @@ class VorlageTest {
             // Die Hausmiete [08.12.2026, D1]: die Einheit des Sprungschutzes und die Klage
             // ueber eine neue Stufe - beide an den Betreiber.
             "Hausliste.java -> \"Mark\"",
+            // Die Heirat [B39]: die Einheit des Sprungschutzes und der Startbericht - an den
+            // Betreiber.
+            "Heiratliste.java -> \"Mark\"",
+            "Heiratliste.java -> \"Mark\"",
+            "Heiratliste.java -> \" Mark (\"",
+            "Heiratliste.java -> \" Mark nach \"",
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             // Der Stall [C5]: die Einheit des Sprungschutzes - an den Betreiber.
             "Stallliste.java -> \"Mark\"",
@@ -1386,7 +1402,7 @@ class VorlageTest {
      * Probe gruen liess. Fuer die Richtung, die heute gilt, ist das harmlos; wer den
      * Schwanz je wieder in das Programm holt, verlaesst sich besser nicht darauf.
      */
-    private static final String TORHINWEIS = " - oder durch ein Tor am Bundesmarkt.";
+    private static final String TORHINWEIS = " - oder durch ein Tor in den Torhaeusern.";
 
     /**
      * Eine Aufschrift, die als Zeichenkette aus dem Programm in eine Reise geht.

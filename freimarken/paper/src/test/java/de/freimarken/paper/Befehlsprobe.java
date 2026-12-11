@@ -73,7 +73,7 @@ final class Befehlsprobe {
      *         nicht gibt.
      */
     int tippe(String befehl, Spielerprobe spieler) throws CommandSyntaxException {
-        return baum.execute(befehl, alsSpieler(spieler.spieler()));
+        return ausfuehren(befehl, alsSpieler(spieler.spieler()));
     }
 
     /**
@@ -103,7 +103,7 @@ final class Befehlsprobe {
 
     /** Tippt den Befehl auf der Konsole - ohne ausfuehrenden Spieler. */
     int tippeAufDerKonsole(String befehl) throws CommandSyntaxException {
-        return baum.execute(befehl, alsKonsole());
+        return ausfuehren(befehl, alsKonsole());
     }
 
     /**
@@ -122,7 +122,16 @@ final class Befehlsprobe {
      */
     int tippeAls(String befehl, Spielerprobe tipper, Spielerprobe ausfuehrender)
             throws CommandSyntaxException {
-        return baum.execute(befehl, alsZwei(ausfuehrender.spieler(), tipper.spieler()));
+        return ausfuehren(befehl, alsZwei(ausfuehrender.spieler(), tipper.spieler()));
+    }
+
+    /** EINE Stelle fuer alle Wege zum Tippen; sie meldet den genommenen Pfad der Messung. */
+    private int ausfuehren(String befehl, CommandSourceStack quelle)
+            throws CommandSyntaxException {
+        var geparst = baum.parse(befehl, quelle);
+        int ergebnis = baum.execute(geparst);
+        Befehlsdeckung.getippt(geparst);
+        return ergebnis;
     }
 
     /**

@@ -178,6 +178,8 @@ enum BundSatz implements Satz {
     BEFEHL_BANKFACH("befehl.beschreibung.bankfach", Art.WORT),
     /** {@code /haus} - Hausmiete in Altfurt [08.12.2026, B2]. Fuer jeden. */
     BEFEHL_HAUS("befehl.beschreibung.haus", Art.WORT),
+    /** {@code /heirat} - Antrag, Trauung, Scheidung [11.12.2026, B39]. Fuer jeden. */
+    BEFEHL_HEIRAT("befehl.beschreibung.heirat", Art.WORT),
     /** {@code /pferd} - das eigene Pferd rufen und heimschicken [09.12.2026, C8]. */
     BEFEHL_PFERD("befehl.beschreibung.pferd", Art.WORT),
     /** {@code /mitglied} - der eigene Mitgliedsstand [09.12.2026, C12]. Fuer jeden. */
@@ -186,6 +188,8 @@ enum BundSatz implements Satz {
     BEFEHL_AUFTRAG("befehl.beschreibung.auftrag", Art.WORT),
     /** {@code /vorrat} - die eigene Verbrauchsware [10.12.2026, A31]. Fuer jeden. */
     BEFEHL_VORRAT("befehl.beschreibung.vorrat", Art.WORT),
+    // /buendnis [11.12.2026, A39] - Buendnisse zwischen Freistaedten.
+    BEFEHL_BUENDNIS("befehl.beschreibung.buendnis", Art.WORT),
     /** {@code /werbung} - Marktwerbung [07.12.2026, C4]. Fuer jeden. */
     BEFEHL_WERBUNG("befehl.beschreibung.werbung", Art.WORT),
 

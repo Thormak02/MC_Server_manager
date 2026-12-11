@@ -324,10 +324,14 @@ mark:
       auftrag-gebuehr: "Auftragsgebuehr"
       treuhand-eingang: "in die Treuhand"
       treuhand-ausgang: "aus der Treuhand"
+      buendnis-gruendung: "Buendnis gegruendet"
+      buendnis-umbenennung: "Buendnis umbenannt"
       # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
       haus-miete: "Hausmiete"
       haus-kaution: "Hauskaution"
       haus-kaution-zurueck: "Hauskaution zurueck"
+      trauung: "Trauung"
+      scheidung: "Scheidung"
       # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
       pferd-kauf: "Pferdekauf"
       pferd-stufe: "Pferdestufe"
@@ -671,9 +675,9 @@ befehl:
     meldung: "Offene Meldungen ansehen, annehmen und erledigen"
     strafe: "Stummschalten, hinauswerfen, sperren - mit Dauer und Grund"
     bannliste: "Wer gesperrt ist, warum und bis wann"
-    # /portal - das Betreiberwerkzeug fuer die Tore am Bundesmarkt. Dieser Text
+    # /portal - das Betreiberwerkzeug fuer die Tore in den Torhaeusern. Dieser Text
     # steht in der Vervollstaendigung hinter dem Befehlsnamen.
-    portal: "Tore am Bundesmarkt setzen und entfernen"
+    portal: "Tore in den Torhaeusern Altfurts setzen und entfernen"
     einsehen: "In fremde Behaelter sehen, ohne etwas zu nehmen"
     # Schritt 17: die Spielerseite. /verknuepfen ist fuer JEDEN Spieler, darum steht
     #   die Beschreibung in jeder Befehlsliste.
@@ -701,6 +705,7 @@ befehl:
     # 07.12.2026: die Marktwerbung. Fuer JEDEN.
     werbung: "Marktwerbung - eigenen Shop in /markt hervorheben und Zeile am Aushang im Kontor"
     # 09.12.2026, C8: das eigene Pferd rufen. Fuer JEDEN (freimarken.pferd).
+    heirat: "Heiraten: Antrag machen, annehmen, beim Pfarrer oder mit /heirat trauung trauen lassen, Scheidung, gemeinsames Zuhause"
     pferd: "Dein Pferd rufen und heimschicken"
     # 09.12.2026, C12: der eigene Mitgliedsstand, Abzeichen und Tafel. Fuer JEDEN (freimarken.mitglied).
     mitglied: "Deine Mitgliedschaft - Stand, Abzeichen an/aus, Stiftertafel an/aus"
@@ -708,6 +713,7 @@ befehl:
     auftrag: "Auftragsbrett fuers Team - Streitfaelle entscheiden, anstoessige Auftraege entfernen"
     # 10.12.2026, A31: der eigene Vorrat an Verbrauchsware. Fuer JEDEN (freimarken.vorrat.nutzen).
     vorrat: "Dein Vorrat an Feuerwerk und anderer Verbrauchsware - kaufen im Muenzhaus, zuenden, ausrufen"
+    buendnis: "Buendnisse zwischen Freistaedten - gruenden, einladen, Buendnis-Chat"
 
 parzelle:
   # Das Wort fuer den Preis 0 - es wird in info.frei, info.frei-am-limit und
@@ -1325,6 +1331,26 @@ beruf:
       1: "Geselle"
       2: "Meister"
       3: "Altmeister"
+  # Die Fertigkeiten [C39]: Erfahrung je Grundberuf aus der Arbeit, die Lohn bringt.
+  fertigkeiten:
+    # {name} {stufe} - im Chat beim Aufstieg.
+    aufstieg: "<bestaetigung>Fertigkeit gestiegen: {name} ist jetzt Stufe {stufe}.</bestaetigung>"
+    # {name} {faehigkeit} - mit dem Aufstieg frei geworden.
+    frei: "<hinweis>Neu als {name}: {faehigkeit}.</hinweis>"
+    kopf: "<kopf>Deine Fertigkeiten</kopf>"
+    keiner: "<fliesstext>Du haeltst keinen Beruf - Fertigkeiten wachsen in deinem Beruf.</fliesstext>"
+    aus: "<fliesstext>Fertigkeiten ruhen gerade.</fliesstext>"
+    unbekannt: "<warnung>Dein Fertigkeitsstand ist gerade nicht lesbar. Versuch es gleich noch einmal.</warnung>"
+    # {name} {stufe} {erfahrung} {bis}
+    zeile: "<fliesstext>  <betont>{name}</betont>: Stufe {stufe} - {erfahrung} von {bis} Erfahrung zur naechsten</fliesstext>"
+    # {name} {stufe} {erfahrung}
+    zeile-hoechste: "<fliesstext>  <betont>{name}</betont>: Stufe {stufe} - hoechste Stufe ({erfahrung} Erfahrung)</fliesstext>"
+    # {faehigkeit} {chance} - die Chance in Prozent.
+    faehigkeit: "<fliesstext>    {faehigkeit}: {chance} %</fliesstext>"
+    # {faehigkeit} {stufe}
+    naechste: "<fliesstext>    Naechste: {faehigkeit} ab Stufe {stufe}</fliesstext>"
+    art:
+      doppelter-ertrag: "Doppelter Ertrag"
   # Die Faehigkeiten wirken [08.12.2026, E2, J2] - Geste (Schleichen + Klick in die Luft mit
   # dem Berufswerkzeug) oder /beruf faehigkeit <name>. {name} ist der Teil VOR dem
   # Doppelpunkt der Zeile unter beruf.faehigkeit; {schluessel} der Name zum Tippen.
@@ -1542,13 +1568,15 @@ reise:
   # {ziel} - du bist schon in der Zielwelt, es geht nirgends hin. In fliesstext und
   # nicht in warnung:
   # Es ist nichts kaputt.
-  schon-da: "<fliesstext>Du bist schon in {ziel}.</fliesstext>"
+  # "in der Welt {ziel}" und nicht "in {ziel}" [39f]: Nether, Ende, Marktstadt und
+  # Freistaedte braeuchten sonst einen Artikel. Gilt auch fuer die Zeile darunter.
+  schon-da: "<fliesstext>Du bist schon in der Welt {ziel}.</fliesstext>"
   # {ziel} - am Erscheinungspunkt der Zielwelt steht kein tragfaehiger Boden mit Platz
   # darueber. Der EINZIGE Satz dieses Abschnitts, der sagt "du kannst nichts tun" -
   # darum nimm ihm diesen Teil nicht weg. Daneben schreibt das Plugin eine Zeile ins
   # Serverprotokoll, mit dem Weltschluessel und dem Rat zu /setworldspawn; die bleibt
   # im Programm, denn eine Diagnose darf nicht von dieser Datei abhaengen.
-  kein-platz-am-erscheinungspunkt: "<warnung>In {ziel} ist am Erscheinungspunkt kein Platz zum Stehen. Das ist nichts, was du beheben kannst - melde es.</warnung>"
+  kein-platz-am-erscheinungspunkt: "<warnung>In der Welt {ziel} ist am Erscheinungspunkt kein Platz zum Stehen. Das ist nichts, was du beheben kannst - melde es.</warnung>"
 
   # WAS GEGEN DIESEN EINEN TELEPORT SPRICHT. Jede dieser fuenf Zeilen wird ZWEIMAL
   # geprueft - einmal, bevor gewartet wird, und einmal, wenn es losgeht: In drei
@@ -1659,7 +1687,7 @@ reise:
 #
 # Unter warp und nicht unter reise, anders als der Abschnitt darueber: Den liest jeder,
 # der irgendwie reist, diesen Abschnitt nur, wer /warp tippt. Wer ihn umformuliert, trifft
-# damit nicht die Absage des Tores am Bundesmarkt.
+# damit nicht die Absage des Tores in den Torhaeusern.
 #
 # DER TRENNER DER WELTENLISTE STEHT HIER, die REIHENFOLGE nicht. Wie die Namen getrennt
 #   werden, ist Aufbau und gehoert in diese Datei; in welcher Reihenfolge sie kommen, ist
@@ -1739,7 +1767,7 @@ warp:
   # Die spitze Klammer um ziel ist ein ZEICHEN und keine Farbe, darum ZWEI Backslashes
   # davor. Das Wort darin ist der Name des Befehlsarguments: Wird es im Programm
   # umbenannt, gehoert es hier mitgeaendert.
-  # QUERVERWEIS: DER SCHWANZ " - oder durch ein Tor am Bundesmarkt." steht WORTGLEICH
+  # QUERVERWEIS: DER SCHWANZ " - oder durch ein Tor in den Torhaeusern." steht WORTGLEICH
   # noch in einem zweiten Satz, naemlich in wache.portal.kein-ausgang - der Absage am
   # Nether- und Endportal. Bis zu dessen Bauschritt kam dieser zweite aus dem Programm,
   # und hier stand darum eine Warnung; jetzt stehen beide in dieser Datei. Das sind zwei
@@ -1767,7 +1795,7 @@ warp:
   # DIE DREI WORTE FUER {was} STANDEN HIER und stehen seit dem 17.11.2026 unter
   #   freistadt.auflage - seit E3b liest sie ein zweiter Satz, shop.absage.kein-
   #   ladenrecht. Worte, die zwei Saetze teilen, gehoeren keinem der beiden.
-  ziele: "<kopf>Reiseziele</kopf>\n<betont>{liste}</betont>\n<fliesstext>/warp \\<ziel> - oder durch ein Tor am Bundesmarkt.</fliesstext>"
+  ziele: "<kopf>Reiseziele</kopf>\n<betont>{liste}</betont>\n<fliesstext>/warp \\<ziel> - oder durch ein Tor in den Torhaeusern.</fliesstext>"
   # Was zwischen zwei Weltnamen der Zeile darueber steht: ZWEI Leerzeichen. Kein Farbtag -
   # der Trenner geht als WERT in den Satz und ist dort ein Blatt. Darf leer sein.
   ziele-trenner: "  "
@@ -2010,7 +2038,9 @@ wache:
     # Anzeigename aus welten.<w>.anzeigename (fehlt er: der Schluessel). Nenne KEINEN
     # Grund: Es ist ein Satz fuer beide Faelle, und welcher es war, steht im
     # Serverprotokoll.
-    heimgeholt: "<warnung>{welt} steht dir nicht mehr offen - du bist jetzt in {ziel}.</warnung>"
+    # "Die Welt {welt}" und "in der Welt {ziel}" [39f]: Namen wie Nether, Ende oder
+    # Marktstadt brauchen sonst einen Artikel ("in Nether" liest sich falsch).
+    heimgeholt: "<warnung>Die Welt {welt} steht dir nicht mehr offen - du bist jetzt in der Welt {ziel}.</warnung>"
     abenteuer: "<fliesstext>Hier ist Abenteuer: ansehen und benutzen, aber nicht abbauen. Gebaut wird in der Marktstadt.</fliesstext>"
   # DAS PORTAL. Ein selbstgebautes Nether- oder Endportal fuehrt nirgends hin: Es laesst
   # sich nicht anzuenden, und ein bestehendes laesst niemanden durch. Ohne diese Absage
@@ -2023,14 +2053,14 @@ wache:
     # liest. Dieselbe Lage wie warp.kein-ziel, und derselbe Gewinn: So kannst du sie
     # umstellen und nicht bloss umfaerben. Und derselbe Preis - einzeln abschalten kannst
     # du sie nicht; wer nur die Absage will, loescht Umbruchmarke und zweite Zeile mit.
-    # QUERVERWEIS: Der Schwanz " - oder durch ein Tor am Bundesmarkt." steht wortgleich
+    # QUERVERWEIS: Der Schwanz " - oder durch ein Tor in den Torhaeusern." steht wortgleich
     #   auch am Ende von warp.ziele. Zwei Saetze mit zwei verschiedenen Anfaengen bleiben
     #   zwei - aenderst du ihn hier, aendert er sich DORT NICHT mit. Das ist ab jetzt
     #   deine Entscheidung und kein Fehler mehr, denn beide stehen in dieser Datei.
     # /warp nether UND /warp end STEHEN HART IM SATZ, wie der Befehl in
     #   wache.schutz.parzelle-frei. Benennt das Programm sie um, gehoert diese Zeile
     #   geaendert.
-    kein-ausgang: "<warnung>Hier fuehrt kein Portal hinaus.</warnung>\n<fliesstext>Nether und Ende erreichst du mit /warp nether und /warp end - oder durch ein Tor am Bundesmarkt.</fliesstext>"
+    kein-ausgang: "<warnung>Hier fuehrt kein Portal hinaus.</warnung>\n<fliesstext>Nether und Ende erreichst du mit /warp nether und /warp end - oder durch ein Tor in den Torhaeusern.</fliesstext>"
   # DER STADTFRIEDEN [06.12.2026]. In den Welten aus frieden.welten (config.yml) ist
   # nur anklickbar, was in frieden.erlaubt steht - Tueren und Zauntore ab Werk. Diese
   # Zeile liest, wer etwas anderes versucht: einen Knopf, eine Werkbank, einen Wurf,
@@ -3911,6 +3941,18 @@ menue:
     ja:
       # {name} {naechste} {lohn}
       erklaerung: "<fliesstext>{naechste} {name}: +{lohn} % Lohn, sofort gebucht</fliesstext>"
+    # Der Fertigkeitsstand dieses Berufs [C39] - dieselbe Rechnung wie /beruf fertigkeiten.
+    fertigkeit:
+      # {stufe}
+      name: "<kopf>Fertigkeit: Stufe {stufe}</kopf>"
+      # {erfahrung} {bis} {faehigkeiten}
+      erklaerung: "<fliesstext>{erfahrung} von {bis} Erfahrung zur naechsten - {faehigkeiten}</fliesstext>"
+      # {erfahrung} {faehigkeiten}
+      hoechste: "<fliesstext>Hoechste Stufe ({erfahrung} Erfahrung) - {faehigkeiten}</fliesstext>"
+      # {faehigkeit} {chance} - eine freie Faehigkeit mit Chance in Prozent.
+      faehigkeit: "{faehigkeit} {chance} %"
+      keine: "noch keine Faehigkeit"
+      trenner: ", "
   # JE EINTRAG ZWEI ZEILEN: name ist der Anzeigename des Gegenstands, erklaerung die Zeile
   #   darunter. Beide gehen in den GEGENSTAND und nicht in den Chat - Paper uebersetzt
   #   Gegenstandsnamen nicht, darum loest das Plugin sie beim Bauen des Menues auf.
@@ -5973,13 +6015,13 @@ portal:
   liste:
     # {anzahl} ZAEHLT die Tore.
     kopf:
-      eins: "<fliesstext>Am Bundesmarkt steht {anzahl} Tor:</fliesstext>"
-      viele: "<fliesstext>Am Bundesmarkt stehen {anzahl} Tore:</fliesstext>"
+      eins: "<fliesstext>In den Torhaeusern steht {anzahl} Tor:</fliesstext>"
+      viele: "<fliesstext>In den Torhaeusern stehen {anzahl} Tore:</fliesstext>"
     # {welt} {von} {bis} {wo} - eine Zeile je Tor. {wo} ist die Notiz aus
     # tore.yml, bei den ausgelieferten Toren die Nische.
     zeile: "<fliesstext>{welt}</fliesstext><gedaempft> - {von} bis {bis} ({wo})</gedaempft>"
     # Es steht kein Tor.
-    leer: "<fliesstext>Am Bundesmarkt steht kein Tor - gereist wird nur mit /warp.</fliesstext>"
+    leer: "<fliesstext>In den Torhaeusern steht kein Tor - gereist wird nur mit /warp.</fliesstext>"
   entfernen:
     # {welt} - entfernt und geschrieben.
     entfernt: "<hinweis>Tor nach {welt} entfernt. Dorthin kommt man jetzt nur mit /warp.</hinweis>"
@@ -6600,6 +6642,64 @@ vorrat:
       name: "<bestaetigung>Zurueck</bestaetigung>"
       erklaerung: "<gedaempft>Zur Auswahl</gedaempft>"
 
+# DIE BUENDNISSE [11.12.2026, A39] - /buendnis und der Buendnis-Chat. Gehandelt wird fuer
+# die Freistadt, in der der Spieler steht.
+buendnis:
+  # {buendnis} - der Name des Buendnisses; {kosten} - die Gebuehr.
+  gegruendet: "<bestaetigung>Das Buendnis</bestaetigung> <betont>{buendnis}</betont> <bestaetigung>ist gegruendet - Gebuehr {kosten}. Deine Stadt fuehrt es.</bestaetigung>"
+  umbenannt: "<bestaetigung>Das Buendnis heisst jetzt</bestaetigung> <betont>{buendnis}</betont> <bestaetigung>- Gebuehr {kosten}.</bestaetigung>"
+  # {stadt} - die eingeladene Stadt; {minuten} - wie lange die Einladung gilt.
+  eingeladen: "<bestaetigung>{stadt} ist in das Buendnis {buendnis} eingeladen - die Einladung gilt {minuten} Minuten.</bestaetigung>"
+  einladung: "<betont>{stadt}</betont> <fliesstext>ist in das Buendnis</fliesstext> <betont>{buendnis}</betont> <fliesstext>eingeladen. In der Stadt annehmen: /buendnis annehmen {buendnis}</fliesstext>"
+  beigetreten: "<bestaetigung>Deine Stadt ist dem Buendnis {buendnis} beigetreten.</bestaetigung>"
+  abgelehnt: "<fliesstext>Die Einladung von {buendnis} ist abgelehnt.</fliesstext>"
+  ausgetreten: "<fliesstext>Deine Stadt hat das Buendnis {buendnis} verlassen.</fliesstext>"
+  aufgeloest: "<fliesstext>Das Buendnis {buendnis} ist aufgeloest.</fliesstext>"
+  fuehrung: "<bestaetigung>{stadt} fuehrt jetzt das Buendnis {buendnis}.</bestaetigung>"
+  aus: "<warnung>Buendnisse sind auf diesem Server abgeschaltet.</warnung>"
+  keine-stadt: "<warnung>Stell dich in deine Freistadt - Buendnisse schliesst eine Stadt.</warnung>"
+  nicht-besitzer: "<warnung>Das darf nur der Besitzer dieser Stadt.</warnung>"
+  schon-im-buendnis: "<warnung>Diese Stadt ist schon in einem Buendnis.</warnung>"
+  kein-buendnis: "<warnung>Diese Stadt ist in keinem Buendnis.</warnung>"
+  nicht-fuehrung: "<warnung>Das darf nur die Stadt, die das Buendnis fuehrt.</warnung>"
+  # {min} und {max} - die Grenzen aus buendnisse.name-min und name-max.
+  name-ungueltig: "<warnung>Ein Buendnisname hat {min} bis {max} sichtbare Zeichen.</warnung>"
+  name-vergeben: "<warnung>Diesen Namen traegt schon ein Buendnis.</warnung>"
+  zu-wenig-geld: "<warnung>Dafuer reicht dein Guthaben nicht - es kostet {kosten}.</warnung>"
+  steuersperre: "<warnung>Mit offener Grundsteuer geht das nicht - erst /steuer zahlen.</warnung>"
+  voll: "<warnung>Ein Buendnis hat hoechstens {hoechstens} Staedte.</warnung>"
+  keine-einladung: "<warnung>Fuer diese Stadt liegt keine passende Einladung vor.</warnung>"
+  nicht-mitglied: "<warnung>Diese Stadt ist nicht in deinem Buendnis.</warnung>"
+  selbst: "<warnung>Das ist schon so.</warnung>"
+  gestoert: "<warnung>Die Buendnisse sind gerade nicht lesbar - versuch es gleich noch einmal.</warnung>"
+  ungewiss: "<hinweis>Ob das angekommen ist, ist ungewiss - sieh mit /buendnis nach, bevor du es noch einmal versuchst.</hinweis>"
+  # Die Rueckfragen vor Gruenden, Umbenennen, Aufloesen und Austreten - erst mit
+  # "bestaetigen" geschieht es. {buendnis} - der gewuenschte Name; {kosten} - die Gebuehr.
+  frage:
+    gruenden: "<hinweis>Das Buendnis {buendnis} zu gruenden kostet {kosten} von deinem Konto - die Gebuehr gibt es nicht zurueck. Wirklich: /buendnis gruenden {buendnis} bestaetigen</hinweis>"
+    umbenennen: "<hinweis>Das Buendnis in {buendnis} umzubenennen kostet {kosten} von deinem Konto. Wirklich: /buendnis umbenennen {buendnis} bestaetigen</hinweis>"
+    aufloesen: "<hinweis>Das Buendnis endet fuer alle Staedte, und das laesst sich nicht zuruecknehmen. Wirklich: /buendnis aufloesen bestaetigen</hinweis>"
+    austreten: "<hinweis>Deine Stadt verlaesst das Buendnis. Fuehrt sie es, fuehrt danach die naechstaelteste Stadt; ist sie die letzte, ist das Buendnis aufgeloest. Wirklich: /buendnis austreten bestaetigen</hinweis>"
+  # Der Knopf im Stadtmenue beim Ratsherrn - zeigt dieselbe Auskunft wie /buendnis.
+  knopf:
+    name: "<kopf>Buendnis</kopf>"
+    erklaerung: "<fliesstext>Das Buendnis dieser Stadt und offene Einladungen - im Chat.</fliesstext>"
+  info:
+    kopf: "<kopf>Buendnis {buendnis}</kopf> <gedaempft>- {anzahl} von hoechstens {hoechstens} Staedten:</gedaempft>"
+    stadt: "<fliesstext> - {stadt}</fliesstext>"
+    fuehrt: "<fliesstext> - </fliesstext><betont>{stadt}</betont> <gedaempft>(fuehrt)</gedaempft>"
+    keins: "<fliesstext>Diese Stadt ist in keinem Buendnis. Gruenden: /buendnis gruenden NAME, Gebuehr {kosten}.</fliesstext>"
+    offen: "<fliesstext>Einladung von</fliesstext> <betont>{buendnis}</betont> <fliesstext>- /buendnis annehmen {buendnis}</fliesstext>"
+  liste:
+    leer: "<fliesstext>Es gibt noch kein Buendnis.</fliesstext>"
+    zeile: "<fliesstext> - </fliesstext><betont>{buendnis}</betont><fliesstext>: {anzahl} Staedte</fliesstext>"
+  chat:
+    # {name} - wer schreibt; {nachricht} - was er schreibt (als Text, nie als Farbtag).
+    zeile: "<kopf>[{buendnis}]</kopf> <gedaempft>{name}:</gedaempft> <fliesstext>{nachricht}</fliesstext>"
+    an: "<hinweis>Deine Chatzeilen gehen jetzt in das Buendnis {buendnis}. Zurueck: /buendnis chat</hinweis>"
+    aus: "<fliesstext>Deine Chatzeilen gehen wieder an alle.</fliesstext>"
+    kein-buendnis: "<warnung>Du bist Buerger keiner Stadt in einem Buendnis.</warnung>"
+
 # BAHN-A: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
 # DIE HAUSMIETE [08.12.2026, B2] - /haus. Der Hauptweg wird das Tuerschild und der
 # Hausverwalter im Buergeramt; der Befehl ist der Rueckfall. Platzhalter je Zeile im Namen.
@@ -6774,6 +6874,132 @@ haus:
     mehrere: "<warnung>Du mietest mehrere Haeuser ({liste}) - nenne eines: /haus heim und der Name.</warnung>"
     gesperrt: "<warnung>Haus {haus} ist gesperrt, bis die Miete bezahlt ist.</warnung>"
     kein-punkt: "<warnung>Fuer Haus {haus} ist kein Heimpunkt eingetragen.</warnung>"
+
+# DIE HEIRAT [11.12.2026, B39] - /heirat und der Pfarrer in der Stadtkirche. {name} ist der heutige
+# Name zur gespeicherten Kennung; {seit} und {ab} haben die Form von zeit-muster (Ortszeit aus
+# zeit.zone); {preis}, {anteil} und {betrag} sind Betraege mit Waehrung.
+heirat:
+  zeit-muster: "dd.MM.yyyy HH:mm"
+  nur-spieler: "<fliesstext>/heirat gehoert einem Spieler - die Konsole heiratet nicht.</fliesstext>"
+  gestoert: "<warnung>Das Kirchenbuch ist gerade nicht erreichbar - nichts gebucht. Versuche es gleich noch einmal.</warnung>"
+  aus: "<warnung>Der Pfarrer traut gerade niemanden - bestehende Ehen bleiben.</warnung>"
+  status:
+    ledig: "<fliesstext>Du bist ledig. Einen Antrag machst du mit /heirat antrag und dem Namen - wer annimmt, laesst sich mit dir beim Pfarrer in der Stadtkirche oder mit /heirat trauung trauen.</fliesstext>"
+    # {name}
+    antrag-an: "<fliesstext>{name} hat um deine Hand angehalten: /heirat annehmen oder /heirat ablehnen</fliesstext>"
+    # {name}
+    antrag-von: "<fliesstext>Dein Antrag an {name} wartet auf Antwort.</fliesstext>"
+    # {name}
+    verlobt: "<fliesstext>Du bist mit {name} verlobt - lasst euch beim Pfarrer in der Stadtkirche oder mit /heirat trauung trauen.</fliesstext>"
+    # {name} {seit}
+    verheiratet: "<bestaetigung>Du bist mit {name} verheiratet</bestaetigung><fliesstext> - seit {seit}. Gemeinsames Zuhause: /heirat zuhause</fliesstext>"
+    # {ab} {preis} - der eigene Scheidungsantrag.
+    scheidung: "<warnung>Du hast die Scheidung eingereicht.</warnung><fliesstext> Ab {ab} vollziehst du sie mit /heirat scheidung bestaetigen fuer {preis} - zuruecknehmen mit /heirat scheidung zuruecknehmen.</fliesstext>"
+    # {name} {ab} - der Antrag des Partners.
+    scheidung-partner: "<warnung>{name} hat die Scheidung eingereicht</warnung><fliesstext> - sie kann ab {ab} vollzogen werden.</fliesstext>"
+  antrag:
+    # {name} {minuten} - gezaehlt nach den Minuten.
+    gestellt:
+      eins: "<bestaetigung>Dein Antrag an {name} ist gestellt.</bestaetigung><fliesstext> Er gilt {minuten} Minute.</fliesstext>"
+      viele: "<bestaetigung>Dein Antrag an {name} ist gestellt.</bestaetigung><fliesstext> Er gilt {minuten} Minuten.</fliesstext>"
+    # {name} {minuten} {preis} {anteil} - an den Gefragten; gezaehlt nach den Minuten.
+    erhalten:
+      eins: "<betont>{name} haelt um deine Hand an!</betont><fliesstext> Antworte binnen {minuten} Minute mit /heirat annehmen oder /heirat ablehnen. Die Trauung kostet {preis}, dein Anteil {anteil}.</fliesstext>"
+      viele: "<betont>{name} haelt um deine Hand an!</betont><fliesstext> Antworte binnen {minuten} Minuten mit /heirat annehmen oder /heirat ablehnen. Die Trauung kostet {preis}, dein Anteil {anteil}.</fliesstext>"
+    selbst: "<warnung>Um die eigene Hand haelt niemand an.</warnung>"
+    # {name} - wie getippt.
+    nicht-da: "<warnung>{name} ist gerade nicht online - einen Antrag gibt es nur von Angesicht zu Angesicht.</warnung>"
+    schon-verheiratet: "<warnung>Du bist schon verheiratet.</warnung>"
+    # {name}
+    partner-verheiratet: "<warnung>{name} ist schon verheiratet.</warnung>"
+    schon-verlobt: "<warnung>Du bist schon verlobt - erst die Trauung, oder ihr lasst die Verlobung verfallen.</warnung>"
+    # {name}
+    partner-verlobt: "<warnung>{name} ist schon verlobt.</warnung>"
+    # {name}
+    belegt: "<warnung>{name} hat schon einen offenen Antrag - versuche es spaeter.</warnung>"
+    # {name} - der Gefragte hatte schon selbst gefragt.
+    gegen: "<fliesstext>{name} hat schon um deine Hand angehalten - nimm einfach an: /heirat annehmen</fliesstext>"
+  # {name} {minuten} {preis} {anteil} - gezaehlt nach den Minuten; {anteil} ist der eigene.
+  verlobt:
+    eins: "<bestaetigung>Ihr seid verlobt: du und {name}!</bestaetigung><fliesstext> Geht binnen {minuten} Minute gemeinsam zum Pfarrer in der Stadtkirche oder traut euch mit /heirat trauung. Die Trauung kostet {preis}, dein Anteil {anteil} - jeder bestaetigt seinen selbst.</fliesstext>"
+    viele: "<bestaetigung>Ihr seid verlobt: du und {name}!</bestaetigung><fliesstext> Geht binnen {minuten} Minuten gemeinsam zum Pfarrer in der Stadtkirche oder traut euch mit /heirat trauung. Die Trauung kostet {preis}, dein Anteil {anteil} - jeder bestaetigt seinen selbst.</fliesstext>"
+  kein-antrag: "<warnung>An dich ist kein Antrag offen.</warnung>"
+  # {name}
+  abgelehnt: "<fliesstext>Du hast den Antrag von {name} abgelehnt.</fliesstext>"
+  # {name}
+  abgelehnt-partner: "<warnung>{name} hat deinen Antrag abgelehnt.</warnung>"
+  trauung:
+    # {name} {preis} {anteil}
+    angebot: "<fliesstext>Die Trauung mit {name} kostet {preis}, dein Anteil {anteil}. Beim Pfarrer oder mit /heirat trauung bestaetigen und deinem Anteil - danach bestaetigt {name} den eigenen.</fliesstext>"
+    # {name}
+    getraut: "<betont>Ihr seid verheiratet: du und {name}!</betont><fliesstext> Euer gemeinsames Zuhause setzt ihr mit /heirat zuhause setzen.</fliesstext>"
+    nicht-verlobt: "<warnung>Ohne Verlobung keine Trauung - erst ein Antrag mit /heirat antrag und dem Namen.</warnung>"
+    # {name} {bloecke} - gezaehlt nach den Bloecken.
+    partner-fehlt:
+      eins: "<warnung>{name} muss zur Trauung dabei sein - online und hoechstens {bloecke} Block entfernt.</warnung>"
+      viele: "<warnung>{name} muss zur Trauung dabei sein - online und hoechstens {bloecke} Bloecke entfernt.</warnung>"
+    # {name} - bei anwesend-bloecke 0 genuegt online.
+    partner-offline: "<warnung>{name} muss zur Trauung online sein.</warnung>"
+    # {name} {anteil} - die eigene Zusage steht; {anteil} ist der des Partners.
+    wartet: "<bestaetigung>Deine Zusage steht.</bestaetigung><fliesstext> Jetzt bestaetigt {name} den eigenen Anteil von {anteil} - beim Pfarrer oder mit /heirat trauung bestaetigen.</fliesstext>"
+    # {name} {preis} {anteil} - an den Partner; {anteil} ist seiner.
+    zusage-partner: "<betont>{name} hat die Trauung bestaetigt!</betont><fliesstext> Sie kostet {preis}, dein Anteil {anteil}. Bestaetige beim Pfarrer oder mit /heirat trauung bestaetigen und deinem Anteil.</fliesstext>"
+    # {name}
+    steuerschuld: "<warnung>{name} hat Steuerschuld - erst begleichen, dann trauen. Nichts gebucht.</warnung>"
+    # {name} {betrag}
+    zu-wenig: "<warnung>{name} fehlt Geld fuer den Anteil von {betrag}. Nichts gebucht.</warnung>"
+    # {anteil} - der eigene, heute gueltige Anteil.
+    preis-geaendert: "<warnung>Dein Anteil an der Trauung ist jetzt {anteil} - nichts gebucht. Sieh noch einmal beim Pfarrer oder mit /heirat trauung nach.</warnung>"
+    schon-verheiratet: "<warnung>Einer von euch ist inzwischen verheiratet - nichts gebucht.</warnung>"
+    ungewiss: "<warnung>Ob die Trauung ankam, liess sich nicht feststellen - vielleicht gebucht.</warnung><fliesstext> Schau mit /heirat nach, bevor du es wiederholst.</fliesstext>"
+  scheidung:
+    # {ab} {preis}
+    eingereicht: "<warnung>Die Scheidung ist eingereicht.</warnung><fliesstext> Ab {ab} vollziehst du sie mit /heirat scheidung bestaetigen fuer {preis}. Bis dahin: /heirat scheidung zuruecknehmen</fliesstext>"
+    # {name} {ab}
+    eingereicht-partner: "<warnung>{name} hat die Scheidung eingereicht</warnung><fliesstext> - sie kann ab {ab} vollzogen werden.</fliesstext>"
+    nicht-verheiratet: "<warnung>Du bist nicht verheiratet.</warnung>"
+    kein-antrag: "<warnung>Es ist keine Scheidung eingereicht - einreichen mit /heirat scheidung</warnung>"
+    # {name}
+    nicht-dein: "<warnung>Die Scheidung hat {name} eingereicht - nur {name} kann sie zuruecknehmen.</warnung>"
+    zurueck: "<bestaetigung>Du hast die Scheidung zurueckgenommen.</bestaetigung>"
+    # {name}
+    zurueck-partner: "<bestaetigung>{name} hat die Scheidung zurueckgenommen.</bestaetigung>"
+    # {ab}
+    zu-frueh: "<warnung>Die Bedenkzeit laeuft noch - vollziehen erst ab {ab}.</warnung>"
+    # {preis}
+    zu-wenig: "<warnung>Die Scheidung kostet {preis} - so viel hast du nicht. Nichts gebucht.</warnung>"
+    # {preis}
+    preis-geaendert: "<warnung>Die Gebuehr ist jetzt {preis} - nichts gebucht. Bestaetige mit dem neuen Betrag.</warnung>"
+    # {name} {preis}
+    geschieden: "<bestaetigung>Du bist von {name} geschieden</bestaetigung><fliesstext> - die Gebuehr von {preis} ist gebucht, das gemeinsame Zuhause ist weg.</fliesstext>"
+    # {name}
+    geschieden-partner: "<warnung>{name} hat die Scheidung vollzogen - ihr seid nicht mehr verheiratet, euer gemeinsames Zuhause ist weg.</warnung>"
+    ungewiss: "<warnung>Ob die Scheidung ankam, liess sich nicht feststellen - vielleicht gebucht.</warnung><fliesstext> Schau mit /heirat nach, bevor du es wiederholst.</fliesstext>"
+  heim:
+    # {name} - wer gesetzt hat.
+    gesetzt: "<bestaetigung>{name} hat euer gemeinsames Zuhause gesetzt.</bestaetigung><fliesstext> Hin mit /heirat zuhause</fliesstext>"
+    # {name}
+    ersetzt: "<bestaetigung>{name} hat euer gemeinsames Zuhause versetzt.</bestaetigung>"
+    keins: "<warnung>Ihr habt noch kein gemeinsames Zuhause - setzen mit /heirat zuhause setzen</warnung>"
+    # Die Aufschrift der Reise.
+    aufschrift: "Gemeinsames Zuhause"
+  # {name} - an den Partner, wenn der andere den Server betritt.
+  partner-da: "<fliesstext>{name} ist eben angekommen.</fliesstext>"
+  menue:
+    titel: "Pfarrer in der Stadtkirche"
+    ledig:
+      name: "<kopf>Trauung</kopf>"
+      erklaerung: "<fliesstext>Erst ein Antrag mit /heirat antrag und dem Namen - wer annimmt, kommt mit dir hierher.</fliesstext>"
+    trauung:
+      # {name} {preis}
+      name: "<bestaetigung>Trauung mit {name} fuer {preis}</bestaetigung>"
+      # {anteil}
+      erklaerung: "<fliesstext>Dein Anteil: {anteil}. Klick: trauen</fliesstext>"
+    verheiratet:
+      # {name}
+      name: "<kopf>Verheiratet mit {name}</kopf>"
+      # {seit}
+      erklaerung: "<fliesstext>Seit {seit}. Gemeinsames Zuhause: /heirat zuhause</fliesstext>"
 
 # BAHN-B: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
 # Die Mitgliedschaft im Spiel [08.12.2026, Teil 8 M2]. {stufe} ist der Name aus

@@ -12,7 +12,7 @@
    eigene Datei unter /statisch/js/ (bisher nur die Altfurt-Karte). #}
 <link rel="icon" href="/statisch/wappen.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/statisch/css/schriften.css">
-<link rel="stylesheet" href="/statisch/css/seite.css">
+<link rel="stylesheet" href="/statisch/css/seite.css?v={{ css_stand }}">
 </head>
 <body>
 <a class="sprung" href="#inhalt">Zum Inhalt</a>
@@ -50,6 +50,7 @@
   </div>
 </header>
 
+{% block buehne %}{% endblock %}
 <main id="inhalt" class="inhalt">
 {% block inhalt %}{% endblock %}
 </main>

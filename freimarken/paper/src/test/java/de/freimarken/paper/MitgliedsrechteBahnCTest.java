@@ -326,7 +326,7 @@ class MitgliedsrechteBahnCTest {
         YamlConfiguration jar = YamlConfiguration.loadConfiguration(
                 new java.io.InputStreamReader(datei, java.nio.charset.StandardCharsets.UTF_8));
         List<String> klagen = new ArrayList<>();
-        assertEquals("Vogtei - Farmwelt der Foerderer", Weltenliste.anzeigename(
+        assertEquals("Vogtei", Weltenliste.anzeigename(
                 jar.getConfigurationSection("welten.vogtei"), "vogtei", klagen));
         assertEquals(List.of(), klagen);
         assertEquals(7, Mitgliedschaftsliste.ausKonfiguration(jar).erinnerungTage());

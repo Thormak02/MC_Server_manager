@@ -366,6 +366,8 @@ class GrenzeTest {
             "AuftragBefehle.java",
             // A31: /vorrat und der Sager des Vorratsmenues (Stoerung).
             "VorratBefehle.java",
+            // A39: /buendnis - Antworten, Einladung und Buendnis-Chat.
+            "BuendnisBefehle.java",
             "Vorratmenue.java",
             // E12: der Sager des Stadtmenues (Antworten der Nahten, Absagen).
             "Stadtmenue.java",
@@ -483,6 +485,10 @@ class GrenzeTest {
             "Ausbauwache.java",
             // /pferd [09.12.2026, C8]: rufen, heim und die Zeile ohne Zusatz - an den Tipper.
             "PferdBefehle.java",
+            // /heirat [11.12.2026, B39]: die Antworten an den Tipper, an den Partner und beim
+            // Beitritt; das Pfarrer-Menue seine Stoerung.
+            "HeiratBefehle.java",
+            "Trauungmenue.java",
             // /mitglied [C12]: die Antworten an den Tipper, die Absage an die Konsole.
             "MitgliedBefehle.java",
             // /spenden und /bundesprojekt [07.12.2026]: EINE Sendestelle fuer Antworten,
@@ -786,6 +792,8 @@ class GrenzeTest {
             Map.entry("Auftragmenue.java", 1),
             // A14: EINE - /auftrag (Team: streitfaelle, entscheiden).
             Map.entry("AuftragBefehle.java", 1),
+            // A39: EINE - /buendnis (sende; Chat, Antworten und Einladung gehen dort durch).
+            Map.entry("BuendnisBefehle.java", 1),
             // A31: /vorrat - Absage der Konsole und Antwort je Weg (antworte, zuende). Der
             // Ausruf an alle sendet seit dem A32-Befund ueber Festansage (Fang je Empfaenger).
             Map.entry("VorratBefehle.java", 8),
@@ -801,6 +809,10 @@ class GrenzeTest {
             // Weg nach aussen, die Absage ohne Journal (weise) und die heikle Hand; [B13]
             // eine mehr - nein() fuer Teilabbau, Schildtext und Drachenei.
             Map.entry("Ausbauwache.java", 5),
+            // /heirat [B39]: EINE in antworte, EINE in anDen, EINE in antworte fuer die Konsole,
+            // EINE beim Beitritt; das Pfarrer-Menue EINE (Stoerung).
+            Map.entry("HeiratBefehle.java", 7),
+            Map.entry("Trauungmenue.java", 1),
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             // Teil 8 M1: EINE, in sende() - jede Antwort von /freimarken mitglied.
             Map.entry("Mitgliedskonsole.java", 1),
@@ -1171,9 +1183,9 @@ class GrenzeTest {
      * liessen den ganzen Lauf gruen, je 836 Proben, keine rot.
      *
      * <p>Der schlimmere der zwei geht so: Ein Spieler, der schon in der Zielwelt steht,
-     * liest "In kornmark ist am Erscheinungspunkt kein Platz zum Stehen. Das ist
+     * liest "In der Welt kornmark ist am Erscheinungspunkt kein Platz zum Stehen. Das ist
      * nichts, was du beheben kannst - melde es." Und der echte Betreiberfehler meldet
-     * sich als "Du bist schon in kornmark." - niemand meldet mehr etwas, und der
+     * sich als "Du bist schon in der Welt kornmark." - niemand meldet mehr etwas, und der
      * Erscheinungspunkt bleibt kaputt.
      *
      * <p>Gepaart wird ueber den Namen der gefragten WACHE, wie bei
@@ -1464,10 +1476,12 @@ class GrenzeTest {
             "BEFEHL_SCHMIED -> WORT",
             "BEFEHL_BANKFACH -> WORT",
             "BEFEHL_HAUS -> WORT",
+            "BEFEHL_HEIRAT -> WORT",
             "BEFEHL_PFERD -> WORT",
             "BEFEHL_MITGLIED -> WORT",
             "BEFEHL_AUFTRAG -> WORT",
             "BEFEHL_VORRAT -> WORT",
+            "BEFEHL_BUENDNIS -> WORT",
             "BEFEHL_WERBUNG -> WORT",
             "STAND_KOPF -> SATZ",
             "STAND_VERSION -> SATZ",
@@ -2076,7 +2090,7 @@ class GrenzeTest {
         assertEquals(ZWEIGPAARE_IN_REISE, gefunden, "Vertauscht liest ein Spieler, der"
                 + " schon in der Zielwelt steht, den Satz fuer den kaputten"
                 + " Erscheinungspunkt - und der echte Betreiberfehler meldet sich als"
-                + " Du bist schon in kornmark, sodass ihn niemand mehr meldet. Die"
+                + " Du bist schon in der Welt kornmark, sodass ihn niemand mehr meldet. Die"
                 + " Zahlen in AUFRUFE_IN_REISE bleiben dabei alle gleich: gerufen wird"
                 + " jeder Sendeweg weiter genau einmal.");
     }
@@ -6596,6 +6610,7 @@ class GrenzeTest {
                                 + "beruf()>ARGUMENT>FAEHIGKEIT; "
                                 + "beruf()>ARGUMENT>FAEHIGKEIT>FAEHIGKEIT_ARGUMENT; "
                                 + "beruf()>ARGUMENT>FAEHIGKEIT>FAEHIGKEIT_ARGUMENT>WAHL_ARGUMENT; "
+                                + "beruf()>ARGUMENT>FERTIGKEITEN; "
                                 + "beruf()>ARGUMENT>STUFE; "
                                 + "beruf()>ARGUMENT>STUFE>KAUFEN; "
                                 + "beruf()>ARGUMENT>STUFE>KAUFEN>BESTAETIGEN; "
@@ -7125,6 +7140,32 @@ class GrenzeTest {
                                 + "vorrat()>\"vorrat\">\"konfetti\"; "
                                 + "vorrat()>\"vorrat\">\"konfetti\">\"an\"; "
                                 + "vorrat()>\"vorrat\">\"konfetti\">\"aus\""),
+                // /buendnis [A39] - Buendnisse und Buendnis-Chat.
+                Map.entry("BuendnisBefehle",
+                        "buendnis()>\"buendnis\"; "
+                                + "buendnis()>\"buendnis\">\"ablehnen\"; "
+                                + "buendnis()>\"buendnis\">\"ablehnen\">ARGUMENT_NAME; "
+                                + "buendnis()>\"buendnis\">\"annehmen\"; "
+                                + "buendnis()>\"buendnis\">\"annehmen\">ARGUMENT_NAME; "
+                                + "buendnis()>\"buendnis\">\"aufloesen\"; "
+                                + "buendnis()>\"buendnis\">\"aufloesen\">BESTAETIGEN; "
+                                + "buendnis()>\"buendnis\">\"austreten\"; "
+                                + "buendnis()>\"buendnis\">\"austreten\">BESTAETIGEN; "
+                                + "buendnis()>\"buendnis\">\"chat\"; "
+                                + "buendnis()>\"buendnis\">\"chat\">ARGUMENT_TEXT; "
+                                + "buendnis()>\"buendnis\">\"einladen\"; "
+                                + "buendnis()>\"buendnis\">\"einladen\">ARGUMENT_STADT; "
+                                + "buendnis()>\"buendnis\">\"fuehrung\"; "
+                                + "buendnis()>\"buendnis\">\"fuehrung\">ARGUMENT_STADT; "
+                                + "buendnis()>\"buendnis\">\"gruenden\"; "
+                                + "buendnis()>\"buendnis\">\"gruenden\">ARGUMENT_NAME; "
+                                + "buendnis()>\"buendnis\">\"gruenden\">ARGUMENT_NAME"
+                                + ">BESTAETIGEN; "
+                                + "buendnis()>\"buendnis\">\"liste\"; "
+                                + "buendnis()>\"buendnis\">\"umbenennen\"; "
+                                + "buendnis()>\"buendnis\">\"umbenennen\">ARGUMENT_NAME; "
+                                + "buendnis()>\"buendnis\">\"umbenennen\">ARGUMENT_NAME"
+                                + ">BESTAETIGEN"),
                 // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                 // /haus [08.12.2026, B2] - jedes Literal und jedes Zwischenargument mit
                 // eigenem executes; ENTFERNE steht neben dem Spielerargument.
@@ -7147,6 +7188,21 @@ class GrenzeTest {
                                 + "haus()>ARGUMENT>RAEUMEN>\"haus\"; "
                                 + "haus()>ARGUMENT>RAEUMEN>\"haus\">\"grund\"; "
                                 + "haus()>ARGUMENT>ZAHLEN"),
+                Map.entry("HeiratBefehle",
+                        "heirat()>\"heirat\"; "
+                                + "heirat()>\"heirat\">\"ablehnen\"; "
+                                + "heirat()>\"heirat\">\"annehmen\"; "
+                                + "heirat()>\"heirat\">\"antrag\"; "
+                                + "heirat()>\"heirat\">\"antrag\">\"spieler\"; "
+                                + "heirat()>\"heirat\">\"scheidung\"; "
+                                + "heirat()>\"heirat\">\"scheidung\">\"bestaetigen\"; "
+                                + "heirat()>\"heirat\">\"scheidung\">\"bestaetigen\">\"preis\"; "
+                                + "heirat()>\"heirat\">\"scheidung\">\"zuruecknehmen\"; "
+                                + "heirat()>\"heirat\">\"trauung\"; "
+                                + "heirat()>\"heirat\">\"trauung\">\"bestaetigen\"; "
+                                + "heirat()>\"heirat\">\"trauung\">\"bestaetigen\">\"preis\"; "
+                                + "heirat()>\"heirat\">\"zuhause\"; "
+                                + "heirat()>\"heirat\">\"zuhause\">\"setzen\""),
                 // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
                 // C8: /pferd - rufen und heim, je mit eigenem executes; ohne Zusatz eine Zeile.
                 Map.entry("PferdBefehle",
@@ -7567,6 +7623,10 @@ class GrenzeTest {
                 Map.entry("VorratBefehle",
                         "vorrat()>\"vorrat\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
+                // /buendnis [A39]: ein Riegel am Baum, fuer jeden (default true).
+                Map.entry("BuendnisBefehle",
+                        "buendnis()>\"buendnis\"=q -> q.getExecutor() instanceof Player && q"
+                                + ".getSender().hasPermission(RECHT)"),
                 // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                 // /haus [08.12.2026, B2]: der Riegel am Baum und ein zweiter an RAEUMEN -
                 // nur das Team raeumt.
@@ -7575,6 +7635,9 @@ class GrenzeTest {
                                 + "uelle.getSender().hasPermission(RECHT); "
                                 + "haus()>ARGUMENT>RAEUMEN=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT_RAEUMEN)"),
+                Map.entry("HeiratBefehle",
+                        "heirat()>\"heirat\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
                 // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
                 Map.entry("PferdBefehle",
                         "pferd()>\"pferd\"=quelle -> q"
@@ -7734,9 +7797,11 @@ class GrenzeTest {
             "WolkeBefehle.RECHT=freimarken.wolke",
             "AuftragBefehle.RECHT=freimarken.auftrag.schlichten",
             "VorratBefehle.RECHT=freimarken.vorrat.nutzen",
+            "BuendnisBefehle.RECHT=freimarken.buendnis",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             "HausBefehle.RECHT=freimarken.haus",
             "HausBefehle.RECHT_RAEUMEN=freimarken.haus.raeumen",
+            "HeiratBefehle.RECHT=freimarken.heirat",
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             "PferdBefehle.RECHT=freimarken.pferd",
             "MitgliedBefehle.RECHT=freimarken.mitglied",
@@ -7913,9 +7978,11 @@ class GrenzeTest {
             "freimarken.auftrag=true",
             "freimarken.auftrag.schlichten=op",
             "freimarken.vorrat.nutzen=true",
+            "freimarken.buendnis=true",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             "freimarken.haus.raeumen=op",
             "freimarken.haus=true",
+            "freimarken.heirat=true",
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             "freimarken.pferd=true",
             "freimarken.mitglied=true",
@@ -8002,6 +8069,7 @@ class GrenzeTest {
             "bankfach()",
             "bannliste()",
             "beruf()",
+            "buendnis()",
             "bundesprojekt()",
             "einsehen()",
             "freimarken()",
@@ -8048,6 +8116,7 @@ class GrenzeTest {
             "vorrat()",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             "haus()",
+            "heirat()",
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             "pferd()",
             "mitglied()",

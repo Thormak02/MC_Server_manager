@@ -456,4 +456,20 @@ class LadenBefehlTest {
         assertThrows(IllegalArgumentException.class, () -> new LadenBefehle(leer,
                 mietbuch, abholbuch(), sprache, "  ", () -> 30));
     }
+
+    /**
+     * /laden name in drei Stufen
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-laden - /laden name in drei Stufen")
+    void zweige39fladen() throws Exception {
+        Befehlsdeckung.jederZweig(b -> probe().tippe(b, anna),
+                "laden name", "laden name",
+                "laden name <neuer>", "laden name Neu",
+                "laden name <neuer> bestaetigen", "laden name Neu bestaetigen");
+    }
 }

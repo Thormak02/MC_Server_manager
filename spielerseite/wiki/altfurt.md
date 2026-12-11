@@ -69,6 +69,7 @@ In Altfurt stehen benannte Dorfbewohner. Die mit einem Amt öffnen per **Rechtsk
 | Marktvogt Arnold | am Markt | Marktwerbung für deinen Laden |
 | Kontorschreiber Anselm | Kaufmannskontor | das [Auftragsbrett](/wiki/auftragsbrett) |
 | Hausverwalter Meinhard | Bürgeramt | [Häuser mieten](/wiki/haus-mieten) |
+| Pfarrer Ansgar | Stadtkirche | die Trauung, siehe [Heiraten](/wiki/altfurt#heiraten) |
 | Wappenmeister Hartmut | in der Stadt | die [Wappenrolle](/wiki/wappenrolle) |
 | Stallmeister Ulrich | Gestüt an der Koppel | [Pferd und Stall](/wiki/pferd-und-stall) |
 | Spendenverwalter Albrecht | Spendenhalle | Spenden für Bundesprojekte |
@@ -80,7 +81,13 @@ In Altfurt stehen benannte Dorfbewohner. Die mit einem Amt öffnen per **Rechtsk
 | Gauklermeister Rüdiger | Gauklerturm | Jump and Run |
 | Regattameister Volkmar | Hafen | Regatta mit dem Boot |
 
-Dazu kommen viele Bewohner, die einfach zur Stadt gehören: Händler an den Ständen, der Hafenmeister, der Fährmann, Torwächter, der Nachtwächter, der Wirt und seine Schankmagd, der Pfarrer, Müller, Fischer, Schäferin und Ziegler. Sprich sie ruhig an – manche haben etwas zu erzählen.
+Dazu kommen viele Bewohner, die einfach zur Stadt gehören: Händler an den Ständen, der Hafenmeister, der Fährmann, Torwächter, der Nachtwächter, der Wirt und seine Schankmagd, Müller, Fischer, Schäferin und Ziegler. Sprich sie ruhig an – manche haben etwas zu erzählen.
+
+## Heiraten
+
+Mach einem anwesenden Spieler mit `/heirat antrag <Name>` einen Antrag. Er antwortet mit `/heirat annehmen` oder `/heirat ablehnen` – der Antrag gilt 5 Minuten. Mit dem Ja seid ihr eine Stunde lang verlobt und lasst euch in dieser Zeit trauen, beim Pfarrer Ansgar in der Stadtkirche oder per Befehl: Ihr steht beieinander, `/heirat trauung` nennt jedem seinen Anteil an der Gebühr (Vorgabe: 5.000 Mark, geteilt), und jeder bestätigt seinen eigenen Anteil mit `/heirat trauung bestaetigen <Anteil>`. Erst wenn beide bestätigt haben, seid ihr verheiratet. Jeder Spieler kann nur einmal verheiratet sein; `/heirat` zeigt deinen Stand.
+
+Mit `/heirat zuhause setzen` legt einer von euch ein gemeinsames Zuhause an, `/heirat zuhause` bringt euch hin (kostet wie die Reise zu einem Heimatpunkt). Eine Scheidung reicht einer allein mit `/heirat scheidung` ein; nach einem Tag Bedenkzeit vollzieht sie einer von euch mit `/heirat scheidung bestaetigen <Preis>` (Vorgabe: 10.000 Mark). Bis dahin nimmt sie mit `/heirat scheidung zuruecknehmen` zurück, wer sie eingereicht hat. Wer bei einer Scheidung nicht online war, erfährt sie beim nächsten Betreten des Servers.
 
 ## Wegweiser
 

@@ -67,6 +67,14 @@ Wer sich die Gesten nicht merken mag: `/beruf faehigkeit` zeigt deine Fähigkeit
 | ![Eisenschwert](/statisch/bilder/gegenstand/iron_sword.webp) ![Bogen](/statisch/bilder/gegenstand/bow.webp) ![Armbrust](/statisch/bilder/gegenstand/crossbow.webp) ![Eisenspeer](/statisch/bilder/gegenstand/iron_spear.webp) **Jäger** (Schwert, Bogen, Armbrust, Speer) | **Fährte:** eine Spur zum nächsten Tier, das Lohn bringt | **Saubere Beute:** Chance auf mehr Beute und mehr Erfahrung | **Lockruf:** ruft Tiere einer Art zu dir |
 | ![Gerüst](/statisch/bilder/gegenstand/scaffolding.webp) **Baumeister** (leere Hand) | **Gerüst:** Gerüstblöcke, die nach einiger Zeit von selbst verschwinden | **Messband:** misst Strecken, Flächen und Räume | **Feldwerkbank:** Werkbank, Steinsäge und Webstuhl unterwegs |
 
+## Fertigkeiten
+
+Wer in seinem Beruf arbeitet, sammelt Erfahrung – genau bei der Arbeit, die auch Lohn bringt: Erz und Stein beim Bergmann, Stämme beim Holzfäller, reife Ernte beim Bauern, Fang im offenen Wasser beim Fischer. Selbst gesetzte Blöcke bringen nichts. Mit der Erfahrung steigt deine Fertigkeitsstufe; jede Stufe kostet etwas mehr als die vorige.
+
+Bergmann, Holzfäller, Bauer und Fischer haben ab Stufe 1 eine Fähigkeit, die von selbst wirkt: **Doppelter Ertrag** – bei Erzen, Stämmen, reifer Ernte und Fisch. Mit etwas Glück fällt der Block oder der Fang doppelt – am Anfang selten, mit jeder Stufe öfter. Mit Behutsamkeit wirkt sie nicht.
+
+Deinen Stand zeigt `/beruf fertigkeiten` – und der Zunftmeister im Zunfthaus: Im Meisterbuch steht auf der Seite deines Berufs deine Fertigkeitsstufe mit Erfahrung und freien Fähigkeiten. Legst du einen Beruf ab, bleibt deine Erfahrung erhalten; sie wächst erst wieder, wenn du ihn erneut wählst.
+
 ## Gut zu wissen
 
 - Jede Fähigkeit wirkt eine Weile und braucht danach eine **Abklingzeit**, bevor du sie wieder nutzen kannst. Die verbleibende Zeit siehst du über deiner Handleiste. Die Abklingzeiten der Fähigkeiten laufen unabhängig voneinander.

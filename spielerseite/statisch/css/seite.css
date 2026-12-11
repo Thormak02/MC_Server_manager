@@ -651,8 +651,6 @@ button.karte-schalter[aria-pressed="false"] { opacity: 0.55; text-decoration: li
   border: 1px solid var(--rand);
   background: var(--flaeche);
 }
-.titelbild { margin-top: 0.4rem; }
-.titelbild img { width: 100%; }
 .titelbild figcaption, .wiki-bild figcaption, .ortsbild figcaption,
 .wiki-galerie figcaption, .ort-vorschau figcaption {
   font-size: 0.88rem;
@@ -667,8 +665,86 @@ button.karte-schalter[aria-pressed="false"] { opacity: 0.55; text-decoration: li
 }
 .wiki-galerie figure { margin: 0; }
 .wiki-galerie a { display: block; }
-.tafel img.tafelbild { margin: -1rem -1.1rem 0.8rem; width: calc(100% + 2.2rem); max-width: none; border: 0; border-radius: 0; }
+/* Kachel- und Vorschaubilder: alle im selben Querformat, zugeschnitten statt verzerrt -
+ * so stehen die Kacheln einer Reihe gleich hoch, egal wie das Foto gerechnet wurde. */
+.tafel.mit-bild { overflow: hidden; }
+.tafel img.tafelbild {
+  width: calc(100% + 2.2rem);
+  max-width: none;
+  margin: -1rem -1.1rem 0.8rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 0;
+  border-radius: 0;
+}
 .ort-vorschau { margin: 0.4rem 0 0.9rem; max-width: 20rem; }
+.ort-vorschau img, .wiki-galerie img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.titelbild img, .wiki-bild img, .ortsbild img { width: 100%; }
+/* Breitbilder auf /altfurt: flaches Band statt bildschirmhohem Foto. */
+.titelbild img, .ortsbild img { aspect-ratio: 21 / 9; object-fit: cover; object-position: 50% 62%; }
+
+/* Buehne der Startseite: Abendbild ueber die ganze Breite, Schriftzug darauf.
+ * Der Verlauf liegt unten links, wo der Text steht, und laesst Kirchturm und Himmel frei.
+ * Die Farben hier sind fest und nicht aus dem Thema: Der Text steht auf einem Foto, das in
+ * hell und dunkel dasselbe ist. */
+.buehne-innen { width: 100%; max-width: var(--breite); margin: 0 auto; padding: 0 1rem; }
+.buehne.mit-bild {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(26rem, 78vh, 44rem);
+  padding: 0;
+  margin: 0 0 1.6rem;
+  border-bottom: 3px solid var(--markgold);
+  background: #2A2420;
+  overflow: hidden;
+}
+.buehne-bild {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 35%;
+  z-index: -2;
+}
+.buehne.mit-bild::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to top, rgba(22, 17, 14, 0.92) 0%, rgba(22, 17, 14, 0.62) 38%, rgba(22, 17, 14, 0) 72%),
+    linear-gradient(to right, rgba(22, 17, 14, 0.55) 0%, rgba(22, 17, 14, 0) 60%);
+}
+.buehne.mit-bild .buehne-innen { padding: 6rem 1rem 2.4rem; color: #F3ECDF; }
+.buehne.mit-bild h1 {
+  color: #FFFCF6;
+  font-size: clamp(2.3rem, 1.4rem + 4vw, 4.2rem);
+  line-height: 1.05;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+  margin-bottom: 0.35em;
+}
+.buehne.mit-bild .vorzeile { color: #E6C98A; font-size: 1.05rem; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.buehne.mit-bild p { max-width: 40rem; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55); }
+.buehne.mit-bild .einleitung { font-size: 1.1rem; }
+.buehne.mit-bild code { background: rgba(255, 252, 246, 0.14); color: #FFFCF6; }
+.buehne.mit-bild .knopf.leise {
+  color: #FFFCF6;
+  background: rgba(255, 252, 246, 0.1);
+  border-color: rgba(255, 252, 246, 0.55);
+}
+.buehne.mit-bild .knopf.leise:hover { background: rgba(255, 252, 246, 0.2); }
+@media (max-width: 40rem) {
+  .buehne.mit-bild { min-height: 34rem; }
+  .buehne.mit-bild .buehne-innen { padding-top: 9rem; }
+  .buehne.mit-bild::before {
+    background: linear-gradient(to top, rgba(22, 17, 14, 0.94) 0%, rgba(22, 17, 14, 0.7) 50%, rgba(22, 17, 14, 0.1) 85%);
+  }
+}
 img.ikon {
   display: inline-block;
   width: 1.6em;

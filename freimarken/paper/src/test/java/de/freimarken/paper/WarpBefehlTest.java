@@ -154,7 +154,7 @@ class WarpBefehlTest {
         Reise reise = new Reise(Logger.getLogger("WarpBefehlTest"), new Rueckweg(),
                 sofortigeAufwaermzeit(), Sprachprobe.spracheAusDemJar(), ALLES_OFFEN);
         reise.gibWeltnamen(welt -> welt.equals(vogtei)
-                ? "Vogtei - Farmwelt der Foerderer" : null);
+                ? "Vogtei" : null);
         WarpBefehle befehle = new WarpBefehle(Warpverzeichnis.ausWelten(List.of("vogtei")),
                 Map.of("vogtei", vogtei), reise, Sprachprobe.spracheAusDemJar(), null, null);
         Spielerprobe spieler = reisender(86).inWelt(vogtei);
@@ -163,7 +163,7 @@ class WarpBefehlTest {
 
         List<String> chat = spieler.chatBild();
         assertEquals(1, chat.size(), chat.toString());
-        assertTrue(chat.get(0).endsWith("Du bist schon in Vogtei - Farmwelt der Foerderer."),
+        assertTrue(chat.get(0).endsWith("Du bist schon in der Welt Vogtei."),
                 chat.get(0));
     }
 
@@ -491,6 +491,34 @@ class WarpBefehlTest {
                 throw new UnsupportedOperationException("Diese Probe baut nicht");
             }
         };
+    }
+
+    /**
+     * Die AUSGELIEFERTE config.yml (aus dem Klassenpfad, keine Kopie) gibt jeder Welt einen
+     * Anzeigenamen, der mitten in einen Reisesatz passt: nicht leer, hoechstens 48 Zeichen,
+     * ohne Untertitel " - ". Sonst liest ein Spieler "Nach 3 Sekunden geht es nach
+     * Kornmark - Farmwelt - bis dahin stehen bleiben." oder den rohen Schluessel.
+     */
+    @Test
+    @DisplayName("39f-weltnamen - jede ausgelieferte Welt hat einen satztauglichen Namen")
+    void ausgelieferteWeltnamenPassenInDenSatz() throws Exception {
+        try (var strom = getClass().getResourceAsStream("/config.yml")) {
+            assertTrue(strom != null, "config.yml liegt nicht im Klassenpfad");
+            var datei = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(strom, java.nio.charset.StandardCharsets.UTF_8));
+            var welten = datei.getConfigurationSection("welten");
+            assertTrue(welten != null, "welten fehlt");
+            List<String> schlecht = new java.util.ArrayList<>();
+            for (String w : welten.getKeys(false)) {
+                String name = welten.getString(w + ".anzeigename");
+                if (name == null || name.isBlank() || name.length() > 48
+                        || name.contains(" - ")) {
+                    schlecht.add(w + "=" + name);
+                }
+            }
+            assertFalse(welten.getKeys(false).isEmpty(), "keine Welt gelesen");
+            assertEquals(List.of(), schlecht, "anzeigename fehlt oder passt nicht in den Satz");
+        }
     }
 
 }

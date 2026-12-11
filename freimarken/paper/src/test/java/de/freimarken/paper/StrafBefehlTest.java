@@ -655,4 +655,30 @@ class StrafBefehlTest {
         }
         return "?" + wer;
     }
+
+    /**
+     * /strafe aufheben, bann, rauswurf, stumm, verlauf
+     *
+     * <p>Echter Dispatch (39f): jeder Zweig, den bisher keine Probe durch den Baum
+     * getippt hatte, wird getippt - und es wird der Pfad geprueft, den Brigadier
+     * gewaehlt hat. Zugesichert ist nur: Zweig erreichbar und wirft nicht.
+     */
+    @Test
+    @DisplayName("39f-strafe - /strafe aufheben, bann, rauswurf, stumm, verlauf")
+    void zweige39fstrafe() throws Exception {
+        Befehlsdeckung.jederZweig(b -> {
+            tippe(b);
+            return 1;
+        },
+                "strafe aufheben", "strafe aufheben",
+                "strafe aufheben <nummer>", "strafe aufheben 1",
+                "strafe bann", "strafe bann",
+                "strafe bann <spieler>", "strafe bann Bert",
+                "strafe rauswurf", "strafe rauswurf",
+                "strafe rauswurf <spieler>", "strafe rauswurf Bert",
+                "strafe stumm", "strafe stumm",
+                "strafe stumm <spieler>", "strafe stumm Bert",
+                "strafe stumm <spieler> <dauer>", "strafe stumm Bert 10m",
+                "strafe verlauf", "strafe verlauf");
+    }
 }
