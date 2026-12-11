@@ -119,10 +119,8 @@ final class Muenztext {
             case BEDINGUNG_FEHLT -> bedingungZeilen(sprache,
                     name(sprache, posten(entscheid)), entscheid.fehlend());
             case STEUERSCHULD -> Steuerwache.kaufZeilen(sprache);
-            case ZU_WENIG_GOLDMARK -> sprache.bau(MarkSatz.MUENZHAUS_ZU_WENIG, 1L,
-                    Einsatz.von("preis", sprache.goldmark(entscheid.preis()))
-                            .mit("stand", sprache.goldmark(entscheid.stand()))
-                            .mit("fehlt", sprache.goldmark(entscheid.fehlt())));
+            case ZU_WENIG_GOLDMARK -> zuWenigZeilen(sprache, entscheid.preis(),
+                    entscheid.stand());
             case KEIN_PLATZ -> sprache.bau(MarkSatz.MUENZHAUS_KEIN_PLATZ,
                     entscheid.fehlenderPlatz(),
                     Einsatz.von("stueck", String.valueOf(entscheid.fehlenderPlatz())));
@@ -161,6 +159,26 @@ final class Muenztext {
                     Buchungsgrund.Buch.GOLDMARK));
         }
         return List.copyOf(zeilen);
+    }
+
+    /**
+     * Die Absage "zu wenig Goldmark" - fuer Muenzhaus UND Kosmetik, die eine Stelle [37d].
+     *
+     * <p><b>Zwei Fassungen, gewaehlt am Fehlbetrag.</b> Kam die Absage erst von der Kasse
+     * und liess sich der Stand danach nicht lesen - oder kam inzwischen Goldmark dazu -,
+     * reicht der Stand im Entscheid fuer den Preis, und der Fehlbetrag waere 0. "Dir
+     * fehlen 0 Goldmark" ist eine gerechnete Zahl ohne Bedeutung; dafuer steht
+     * {@link MarkSatz#MUENZHAUS_ZU_WENIG_GEAENDERT}, ohne Stand und ohne Fehlbetrag.
+     */
+    static List<Component> zuWenigZeilen(Sprache sprache, long preis, long stand) {
+        if (stand >= preis) {
+            return sprache.bau(MarkSatz.MUENZHAUS_ZU_WENIG_GEAENDERT, 1L,
+                    Einsatz.von("preis", sprache.goldmark(preis)));
+        }
+        return sprache.bau(MarkSatz.MUENZHAUS_ZU_WENIG, 1L,
+                Einsatz.von("preis", sprache.goldmark(preis))
+                        .mit("stand", sprache.goldmark(stand))
+                        .mit("fehlt", sprache.goldmark(preis - stand)));
     }
 
     /**

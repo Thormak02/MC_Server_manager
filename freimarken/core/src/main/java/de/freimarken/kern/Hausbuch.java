@@ -570,10 +570,28 @@ public final class Hausbuch {
      * Schild, das vor B28 nur aus Fuellern gespeichert wurde, gilt beim Zeigen wie keins
      * (Weltschild mit dem Hausnamen, Eingabefenster leer). Laenge und Zeichenliste fragt die
      * Anzeige bewusst NICHT - ein altes Schild verschwindet nicht, weil die Grenze sank.
+     *
+     * <p>Dazu [11.12.2026, B37] die Eingaberegel fuer jeden Text, den ein anderer liest,
+     * {@link Klartext#eingabeBrauchbar} ohne Laengengrenze: Ein gespeicherter Text mit
+     * Umkehr-, Format- oder Steuerzeichen oder einem Abschnittszeichen (Farbcode) neben echten
+     * Buchstaben zeigt ebenfalls nichts Brauchbares - die Eingabe nimmt ihn ohnehin nicht an
+     * (Schildzeichen), also stammt er von vorher oder an ihr vorbei.
      */
     public static boolean schildtextZeigt(String text) {
-        return text != null && text.codePoints().anyMatch(
-                z -> Character.isLetterOrDigit(z) && Klartext.sichtbaresZeichen(z));
+        return text != null && Klartext.eingabeBrauchbar(text, 1, Integer.MAX_VALUE)
+                && text.codePoints().anyMatch(
+                        z -> Character.isLetterOrDigit(z) && Klartext.sichtbaresZeichen(z));
+    }
+
+    /**
+     * Ob der Mieter sein Namensschild neu setzen soll [11.12.2026, B37]: Es ist ein Text
+     * gespeichert, und er zeigt nichts ({@link #schildtextZeigt}). Am Haus steht dann der
+     * Hausname wie ohne Schild - der Mieter liest beim Beitritt und im Hausmenue, warum. Ein
+     * nie gesetztes (leeres) Schild ist KEIN Fall: Das ist die Vorgabe, kein Fehler. Die
+     * Ablage wird nicht umgeschrieben - die Zeile bleibt, bis der Mieter sie neu setzt.
+     */
+    public static boolean schildNeuSetzen(String text) {
+        return text != null && !text.isEmpty() && !schildtextZeigt(text);
     }
 
     /**

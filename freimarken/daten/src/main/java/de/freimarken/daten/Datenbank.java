@@ -2710,6 +2710,19 @@ public final class Datenbank implements AutoCloseable {
             ALTER TABLE stadtfeste
               ADD COLUMN IF NOT EXISTS besitzer_hinweis TINYINT NOT NULL DEFAULT 0
             """,
+            // Schritt 108 - DIE DROSSELZEITEN [11.12.2026, A37]: je Art und Schluessel EIN
+            // Zeitpunkt (UTC, aus Java), damit ein Neustart keinen Abstand zuruecksetzt - der
+            // serverweite Ausruf (art ausruf), die letzte Fest-Ansage je Stadtkasse (art
+            // fest_ansage) und die Buchungszeit je Fest (art fest_gebucht, Schluessel
+            // kasse:id). MariaDrossel ersetzt per Schluessel; kein Fremdschluessel.
+            """
+            CREATE TABLE IF NOT EXISTS drossel_zeit (
+              art        VARCHAR(16) NOT NULL,
+              schluessel VARCHAR(64) NOT NULL,
+              zeit       DATETIME(3) NOT NULL,
+              PRIMARY KEY (art, schluessel)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
             // BAHN-A-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // BAHN-B-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // BAHN-C-SCHEMA: neue Schritte direkt UEBER dieser Zeile
@@ -3265,6 +3278,7 @@ public final class Datenbank implements AutoCloseable {
             // Tabellen der Bahnen zuerst [08.12.2026, R0]: Kinder vor allen alten Tabellen.
             anweisung.execute("DELETE FROM kosmetik_vorrat");
             anweisung.execute("DELETE FROM vorrat_schalter");
+            anweisung.execute("DELETE FROM drossel_zeit");
             // BAHN-A-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-B-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-C-LEEREN: neue Eintraege direkt UEBER dieser Zeile

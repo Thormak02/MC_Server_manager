@@ -78,7 +78,7 @@ class SpeicherMeldungenTest {
         List<Meldung> vorher = ablage.offene(10);
 
         assertTrue(ablage.schreibe(offen.inArbeitVon(moderator, MeldeVertrag.SPAETER),
-                Meldestand.OFFEN), "die Vorbereitung");
+                offen), "die Vorbereitung");
 
         // Die Liste ist eine Antwort und kein Fenster in die Karte. Gaebe offene() die
         // innere Liste heraus, waere jede Liste, die ein Befehl eine Sekunde lang haelt,

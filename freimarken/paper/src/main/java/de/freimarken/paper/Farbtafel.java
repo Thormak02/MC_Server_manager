@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
@@ -208,6 +209,37 @@ final class Farbtafel {
     /** Alle Werte - fuer den Bericht und die Proben. */
     Map<String, Integer> rollen() {
         return rollen;
+    }
+
+    /** Die Kopfzeile von {@code /freimarken farben}. */
+    static final String PALETTE_KOPF = "Farbpalette der Sprachdatei (farben: in "
+            + "sprache.yml) - je Rolle ihr Wert und eine Probe:";
+
+    /** Die Fusszeile von {@code /freimarken farben}. */
+    static final String PALETTE_FUSS = "Aendern in sprache.yml unter farben:,"
+            + " uebernehmen mit /freimarken neuladen.";
+
+    /**
+     * Die Antwort auf {@code /freimarken farben} [11.12.2026, E37] - je Rolle eine Zeile.
+     *
+     * <p>Bis dahin war die Palette nur in der Datei zu sehen, und ein Hexwert sagt dem
+     * Auge nichts. Jede Zeile nennt Rolle und Wert in der Fliesstextfarbe und zeigt
+     * dahinter eine Probe IN der Rollenfarbe - so sieht der Betreiber, was seine Spieler
+     * sehen. Der Text bleibt im Programm wie bei jedem Betreiberzweig; die FARBEN sind
+     * die dieser Tafel, also nach einem Neuladen die neuen.
+     */
+    List<Component> palette() {
+        TextColor grund = TextColor.color(rollen.get(FLIESSTEXT));
+        List<Component> zeilen = new ArrayList<>();
+        zeilen.add(Component.text(PALETTE_KOPF, grund));
+        for (String rolle : ROLLEN) {
+            int wert = rollen.get(rolle);
+            zeilen.add(Component.text(" " + rolle + " " + wieInDerDatei(wert) + " ", grund)
+                    .append(Component.text("So sieht " + rolle + " aus.",
+                            TextColor.color(wert))));
+        }
+        zeilen.add(Component.text(PALETTE_FUSS, grund));
+        return zeilen;
     }
 
     /** Der Wert einer Rolle, wie er in der Datei steht: {@code #rrggbb}, kleingeschrieben. */

@@ -735,6 +735,13 @@ enum MarkSatz implements Satz {
     MUENZHAUS_ZU_WENIG("mark.muenzhaus.zu-wenig", Art.SATZ, "preis", "stand", "fehlt"),
 
     /**
+     * "Zu wenig", aber der Stand im Entscheid reicht [37d] - die Kasse sagte nein, und
+     * danach war kein kleinerer Stand zu lesen. Ohne Stand und ohne Fehlbetrag: Der waere
+     * 0, und "dir fehlen 0" ist keine Auskunft.
+     */
+    MUENZHAUS_ZU_WENIG_GEAENDERT("mark.muenzhaus.zu-wenig-geaendert", Art.SATZ, "preis"),
+
+    /**
      * Im Rucksack ist kein Platz - gefragt wird VOR der Zahlung.
      *
      * <p>Die Zahl der Stuecke, die nicht hineinpassen, ist die ganze Nachricht: Das

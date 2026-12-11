@@ -221,7 +221,8 @@ class FreimarkenBefehlTest {
         // NUR vorgenerieren fehlt mit Absicht; die Begruendung steht in der
         // Sprachvorlage und in NICHT_IN_DER_UEBERSICHT.
         assertEquals("&#6e7a82/freimarken welt · parzelle <x> <z> · neuladen"
-                        + " · messstelle · figuren neu · blockbuch · blockbuch zurueck <radius>"
+                        + " · messstelle · farben · figuren neu · blockbuch · blockbuch"
+                        + " zurueck <radius>"
                         + " <minuten> · geld <spieler> <betrag> · goldgeld <spieler>"
                         + " <betrag> · besitz uebertragen <x> <z> <spieler> · besitz"
                         + " freigeben <x> <z> bestaetigen · altfurt sichern <bau>"
@@ -667,6 +668,9 @@ class FreimarkenBefehlTest {
             "vorgaben", "Erst gebraucht, wenn ein Update eine Vorgabe aendert [10.12.2026,"
                     + " F28]: Dann nennt ihn die letzte Zeile unter \"Vorgabe geaendert\""
                     + " bei jedem Start und neuladen - dort, wo er gebraucht wird.",
+            "boden", "Erst gebraucht, wenn ein Zurueckbau abbricht [11.12.2026, F37]: Dann"
+                    + " nennt ihn die Klage des Bodenlaufs im Protokoll - dort, wo er"
+                    + " gebraucht wird.",
             "werkzeug", "Eigenes Team-Recht, nicht verwalten [08.12.2026, F5]: der Weg nach"
                     + " einem ungewissen Werkzeugkauf. Die Protokollzeile des Schmieds nennt"
                     + " ihn dort, wo er gebraucht wird; die Verwaltungszeile liest, wer ihn"

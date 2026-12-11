@@ -734,7 +734,8 @@ class StadtfestBahnETest {
         assertTrue(zwischen(a, "void kuendige(", "sende.accept(zeilen);",
                 "drossel.gesendet(fest.id());", "void erinnere("), "DANN gesendet");
         assertEquals(1, Quellen.zaehle(p, "if (drossel.absage(fest)) {"));
-        assertEquals(1, Quellen.zaehle(p, "Festdrossel drossel = new Festdrossel(uhr::instant);"));
+        assertEquals(1, Quellen.zaehle(p,
+                "Festdrossel drossel = new Festdrossel(uhr::instant, drosselzeiten(),"));
         assertTrue(p.indexOf("Festdrossel drossel = new") < p.indexOf(haken),
                 "eine Drossel fuer beide Haken, vor ihnen gebaut");
         assertTrue(zwischen(p, "private void richteFestTaktEin()", "Festansage ansage = new", haken,

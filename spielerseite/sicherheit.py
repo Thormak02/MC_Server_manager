@@ -50,6 +50,9 @@ GRUNDKOPF = (
 )
 
 PRIVAT = "private, no-store"
+# Bilder unter /statisch/bilder/ dürfen Browser und Caddy einen Tag lang behalten.
+BILD_PFAD = "/statisch/bilder/"
+BILD_CACHE = "public, max-age=86400"
 
 SICHERE_METHODEN = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -163,6 +166,7 @@ class Kopfzeilen:
             await self.app(scope, receive, send)
             return
         privat = scope["path"] in self.privat
+        bild = scope["path"].startswith(BILD_PFAD)
         gestartet = False
 
         async def senden(nachricht: Message) -> None:
@@ -174,6 +178,8 @@ class Kopfzeilen:
                     kopf[name] = wert
                 if privat:
                     kopf["Cache-Control"] = PRIVAT
+                elif bild and nachricht["status"] in (200, 304):
+                    kopf["Cache-Control"] = BILD_CACHE
             await send(nachricht)
 
         try:

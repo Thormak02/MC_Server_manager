@@ -494,6 +494,45 @@ class AufrufstelleTest {
     }
 
     @Test
+    @DisplayName("37f-15 grosses Grundstueck: die Warnung fragt erst nach, abschaetzen zaehlt"
+            + " (ueber den Takt) und nennt danach die Bestaetigung")
+    void grossesGrundstueckSchaetztErstAufWunsch() {
+        for (int zelle = 0; zelle < GRUPPENFELDER; zelle++) {
+            nimm(ANNA, zelle, 0);
+        }
+        for (int zelle = 0; zelle + 1 < GRUPPENFELDER; zelle++) {
+            assertTrue(buch.zusammenlegen(welt.key().asString(), ANNA,
+                    plan.ursprungX(zelle) + 1, plan.ursprungZ(0) + 1, Richtung.OST,
+                    GRUPPENFELDER).erteilt());
+        }
+        gesendet.clear();
+
+        befehle.warneVorAuftrennen(anna(auf(0, 0)));
+        assertEquals("""
+                &#e3c57eGrundstueck aus 3 Feldern ganz auftrennen?
+                &#a5b4bf  ALLE Wege zwischen den Feldern kommen zurueck. Geld gibt es keines zurueck.
+                &#a5b4bf  Fuer ein einzelnes Feld: stell dich darauf und nimm /parzelle auftrennen ohne "alles".
+                &#a5b4bf  Ein grosses Grundstueck - was dabei verschwindet, wird erst auf Wunsch gezaehlt:
+                &#d9564d  /parzelle auftrennen alles abschaetzen
+                """, mitschrift());
+        for (int takt = 0; takt < 20; takt++) {
+            befehle.bodenTakt();
+        }
+        assertEquals("", mitschrift(), "ohne Wunsch wird nichts gezaehlt");
+
+        befehle.warneVorAuftrennen(anna(auf(0, 0)), true);
+        for (int takt = 0; takt < 20; takt++) {
+            befehle.bodenTakt();
+        }
+        String bild = mitschrift();
+        assertTrue(bild.startsWith("&#e3c57eGrundstueck aus 3 Feldern ganz auftrennen?\n"),
+                bild);
+        assertTrue(bild.endsWith("&#d9564d  /parzelle auftrennen alles bestaetigen 0 0\n"),
+                bild);
+        assertTrue(!bild.contains("abschaetzen"), bild);
+    }
+
+    @Test
     @DisplayName("34k - jeder Bescheid nennt die Zahl SEINER Grenze, auch durch absage()")
     void absageNenntDieZahlDerRichtigenGrenze() {
         for (int zelle = 0; zelle <= GRUPPENFELDER; zelle++) {

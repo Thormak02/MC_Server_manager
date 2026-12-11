@@ -115,6 +115,15 @@ final class BundBefehle {
     }
 
     /**
+     * Der Team-Zweig {@code /freimarken boden <x> <z> [ok]} [11.12.2026, F37]: zieht den Weg
+     * um eine Rasterzelle der Ablage nach; ohne ok nur die Vorschau. Eingehaengt ueber
+     * {@link #bodenEinhaengen}; bis dahin "nicht bereit".
+     */
+    interface Bodenzweig {
+        void tue(Audience empfaenger, String wer, int parzelleX, int parzelleZ, boolean ok);
+    }
+
+    /**
      * Der Team-Zweig {@code /freimarken werkzeug geben|ersetzen <spieler> <art>} [08.12.2026,
      * F5] - ohne Geld; {@code wer} gehoert in das Protokoll. Eingehaengt ueber
      * {@link #werkzeugEinhaengen}; bis dahin zeigt jede Form nur die Benutzung.
@@ -367,6 +376,22 @@ final class BundBefehle {
         return this;
     }
 
+    /** {@code /freimarken boden} [F37] - bis zum Einhaengen "nicht bereit". */
+    private volatile Bodenzweig boden = Bodennachzug.NICHT_BEREIT;
+
+    /**
+     * Haengt den Zweig von {@code /freimarken boden} ein [11.12.2026, F37] - dieselbe Bauart
+     * wie {@link #vorgabenEinhaengen}; {@code null} laesst ihn "nicht bereit".
+     *
+     * @return dieselben Befehle, fuer den Aufruf am Ende des Baus
+     */
+    BundBefehle bodenEinhaengen(Bodenzweig zweig) {
+        if (zweig != null) {
+            this.boden = zweig;
+        }
+        return this;
+    }
+
     /**
      * Haengt den Team-Zweig der Spezialwerkzeuge ein [08.12.2026, F5]; {@code null} laesst
      * ihn bei der Benutzung.
@@ -433,6 +458,17 @@ final class BundBefehle {
                 .then(Commands.literal("messstelle")
                         .requires(darfVerwalten())
                         .executes(z -> rufe(z, messstelle)))
+                // DIE FARBPALETTE [11.12.2026, E37]: die acht Farbrollen der Sprachdatei
+                // mit Wert und einer Probe in ihrer Farbe. Eine Auskunft wie messstelle,
+                // mit demselben Recht; gezeigt wird die GELTENDE Tafel, nach einem
+                // Neuladen also die neue.
+                .then(Commands.literal("farben")
+                        .requires(darfVerwalten())
+                        .executes(z -> {
+                            sprache.farbtafel().palette()
+                                    .forEach(z.getSource().getSender()::sendMessage);
+                            return Command.SINGLE_SUCCESS;
+                        }))
                 // DIE FIGUREN NEU STELLEN [07.12.2026, O1]: liest figuren: frisch aus der
                 // Datei und stellt jeden Dorfbewohner neu. Beim Verwalter - er SETZT Wesen.
                 .then(Commands.literal("figuren")
@@ -657,7 +693,35 @@ final class BundBefehle {
                                                     IntegerArgumentType.getInteger(z, "z"));
                                             return Command.SINGLE_SUCCESS;
                                         }))))
+                // DEN BODEN NACHZIEHEN [11.12.2026, F37]: nach einem abgebrochenen
+                // Zurueckbau kennt die Ablage die Gruppe nicht mehr - hier zieht das Team
+                // den Weg um eine Zelle nach. Ohne ok nur die Vorschau; jede
+                // unvollstaendige Form hat ihr eigenes .executes (Benutzung).
+                .then(Commands.literal("boden")
+                        .requires(darfVerwalten())
+                        .executes(z -> bodenHilfe(z))
+                        .then(Commands.argument("x", IntegerArgumentType.integer(von, bis))
+                                .executes(z -> bodenHilfe(z))
+                                .then(Commands.argument("z",
+                                                IntegerArgumentType.integer(von, bis))
+                                        .executes(z -> rufeBoden(z, false))
+                                        .then(Commands.literal("ok")
+                                                .executes(z -> rufeBoden(z, true))))))
                 .build();
+    }
+
+    private int rufeBoden(com.mojang.brigadier.context.CommandContext<CommandSourceStack> z,
+                          boolean ok) {
+        boden.tue(z.getSource().getSender(), z.getSource().getSender().getName(),
+                IntegerArgumentType.getInteger(z, "x"), IntegerArgumentType.getInteger(z, "z"),
+                ok);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int bodenHilfe(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
+        Bodennachzug.sende(z.getSource().getSender(), Bodennachzug.hilfeZeilen());
+        return Command.SINGLE_SUCCESS;
     }
 
     /**

@@ -79,6 +79,11 @@ enum HausSatz implements Satz {
     HINWEIS_ENDE("haus.hinweis.ende", Art.SATZ, "haus"),
     /** Rueckbau fertig beim Beitritt [B14] - ohne Ort: den nennt die Kaemmerer-Zeile. */
     HINWEIS_RUECKBAU("haus.hinweis.rueckbau", Art.SATZ, "haus"),
+    /**
+     * Das Namensschild zeigt nichts (Fueller, Umkehrzeichen ... von frueher) [B37] - bei
+     * JEDEM Beitritt, solange es so gespeichert ist; aus dem Zustand gerechnet, kein Vermerk.
+     */
+    HINWEIS_SCHILD("haus.hinweis.schild", Art.SATZ, "haus"),
 
     // --- Hausschutz an Tuer und Truhe (Handbalken) [B3] ---------------------------------
     SCHUTZ_FREI("haus.schutz.frei", Art.SATZ, "haus"),
@@ -126,6 +131,8 @@ enum HausSatz implements Satz {
     // --- Das Namensschild (Knopf, Eingabefenster, Antwort) [B7] -------------------------
     MENUE_SCHILD_NAME("haus.menue.namensschild.name", Art.SATZ),
     MENUE_SCHILD_ERKLAERUNG("haus.menue.namensschild.erklaerung", Art.SATZ),
+    /** Statt der Erklaerung, wenn das gespeicherte Schild nichts zeigt [B37]. */
+    MENUE_SCHILD_NEU("haus.menue.namensschild.neu", Art.SATZ),
     SCHILD_EINGABE_TITEL("haus.namensschild.titel", Art.SATZ, "haus"),
     SCHILD_EINGABE_FELD("haus.namensschild.feld", Art.SATZ, "laenge"),
     SCHILD_GESETZT("haus.namensschild.gesetzt", Art.SATZ, "haus", "text"),

@@ -159,7 +159,7 @@ enum ReiseSatz implements Satz {
      * verlangte Stufe NENNT, kann von dort nicht kommen.
      */
     ZUTRITT_NUR_FUER_MITGLIEDER("reise.zutritt.nur-fuer-mitglieder", Art.SATZ,
-            "ziel", "welt"),
+            "welt"),
 
     /**
      * Die Welt verlangt eine hoehere Rangstufe - an den Reisenden.

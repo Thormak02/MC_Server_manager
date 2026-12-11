@@ -8,6 +8,8 @@ Altfurt ist die Hauptstadt des Freimarkenbunds und der Ort, an dem du ankommst. 
 
 > Die [Karte von Altfurt](/altfurt) zeigt alle Orte von oben. Im Spiel führt dich `/weg <ziel>` zu jedem Portal und Ort.
 
+![Luftbild der Hansestadt Altfurt von Südwesten: im Vordergrund Stadtmauer, Wiese und Hafen mit Stegen und Schiffen, dahinter dicht gedrängte Backsteinhäuser mit Treppengiebeln, das Bundesratshaus und der grüne Kirchturm.](/statisch/bilder/titel/titel_stadt.webp)
+
 ## Die wichtigsten Häuser
 
 | Haus | Was du dort findest |
@@ -21,8 +23,17 @@ Altfurt ist die Hauptstadt des Freimarkenbunds und der Ort, an dem du ankommst. 
 | **Schmiedehof** | In der Oststadt: Reparatur, Verzierungen, Gravur und Spezialwerkzeuge. Siehe [Schmied](/wiki/schmied). |
 | **Bundesratshaus** | Sitz des Bundes. Im Gewölbekeller darunter liegt die Spendenhalle der [Bundesprojekte](/wiki/bundesprojekte). |
 | **Hafenhaus** | Portal nach Hafenwerder und Anmeldung zum Angelwettbewerb. |
-| **Bauhof des Bundes** | Am Kai. Der Bund verkauft hier Baustoffe: Beton in allen Farben, Glas, Prismarin, Seelaternen und vieles mehr. |
+| **Bauhof des Bundes** | Am Kai. Der Bund verkauft hier Baustoffe: Beton in allen Farben, ![Glas](/statisch/bilder/gegenstand/glass.webp) Glas, Prismarin, Seelaternen und vieles mehr. |
 | **Stadtkirche** | Die Kirche mit dem höchsten Turm der Stadt. |
+
+![Der Ankunftsplatz in der Marktmitte: bunte Übersichtstafel mit den Torfarben, dahinter das Bundesratshaus mit Freitreppe und die Statue am Markt.](/statisch/bilder/orte/ankunft.webp)
+![Das Bürgeramt: Backsteinhaus mit Fachwerkgiebel und roten Fahnen vor dem Eingang.](/statisch/bilder/orte/buergeramt.webp)
+![Das Münzhaus mit goldverzierter Fassade und großer Sonne aus Gold im Giebel, zwischen schmalen Backsteinhäusern.](/statisch/bilder/orte/muenzhaus.webp)
+![Die lange Markthalle aus Backstein mit Torbögen, Fenstern und gelben Laternen, im Vordergrund Bäume am Marktplatz.](/statisch/bilder/orte/markthalle.webp)
+![Das Kaufmannskontor: ein breites Backsteinhaus mit Treppengiebel, gelben Laternen am Eingang und Fachwerknachbarn.](/statisch/bilder/orte/kontor.webp)
+![Das Zunfthaus mit hohem Fachwerkgiebel und großen Fenstern, davor ein kleiner Garten und Laternen.](/statisch/bilder/orte/zunfthaus.webp)
+![Die Backsteinfassade des Bundesratshauses mit Arkaden, roten Schmuckziegeln und Wappenfenstern, davor die Statue Friedrichs.](/statisch/bilder/orte/bundesratshaus.webp)
+![Die große Stadtkirche mit grünem Dach und hohem Backsteinturm, davor die Stadtmauer, links der weiße Wolkenturm.](/statisch/bilder/orte/stadtkirche.webp)
 
 ## Die Portale
 
@@ -37,6 +48,10 @@ Alle Portale in Altfurt sind **kostenlos**. Jedes Tor hat eine eigene Farbe, und
 | Forsttor | **Hochwald** – freies Bauen in der Wildnis | `/weg hochwald` |
 | Westtor | **Stollenberg** (Bergbau) und die **Vogtei** | `/weg stollenberg`, `/weg vogtei` |
 | Osttor | **Nether** und **das Ende** | `/weg nether`, `/weg ende` |
+
+![Der Hafen von Altfurt: Holzstege mit Laternen, ein Segelschiff mit rot-weiß gestreiftem Segel und die Giebelhäuser am Kai.](/statisch/bilder/orte/hafen.webp)
+![Das Westtor von außen: die Backsteinmauer mit Torbau, rot-weißen Fahnen und dem Anfang der Holzbrücke.](/statisch/bilder/orte/westtor.webp)
+![Das Osttor von außen: Torbau aus Backstein mit Fachwerkerkern in der Stadtmauer, davor ein Pflasterweg und ein Wegweiser mit roter und gelber Fahne.](/statisch/bilder/orte/osttor.webp)
 
 ## Die Dorfbewohner
 

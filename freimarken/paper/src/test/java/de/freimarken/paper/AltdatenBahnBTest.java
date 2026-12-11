@@ -124,9 +124,10 @@ class AltdatenBahnBTest {
                 blank.put(name, b);
             }
         }
-        // Hausbuch: die Frage selbst und ihr Gebrauch in schildtextBrauchbar; Weltschild und
-        // Fenster je einmal. MariaHausmiete macht aus leer NULL - das ist Schreiben.
-        assertEquals(Map.of("Hausbuch.java", 2, "Hausschildwache.java", 1,
+        // Hausbuch: die Frage selbst und ihr Gebrauch in schildtextBrauchbar und
+        // schildNeuSetzen [B37]; Weltschild und Fenster je einmal. MariaHausmiete macht aus
+        // leer NULL - das ist Schreiben.
+        assertEquals(Map.of("Hausbuch.java", 3, "Hausschildwache.java", 1,
                 "Hausseiten.java", 1), zeigt);
         assertEquals(Map.of("MariaHausmiete.java", 1), blank);
         String parzelle = quelle("Parzelle.java");

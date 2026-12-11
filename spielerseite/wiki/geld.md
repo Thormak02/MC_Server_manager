@@ -28,6 +28,8 @@ Damit niemand mit einer einzigen Tätigkeit Mark wie am Fließband macht, wird d
 
 ## Die Wechselstube
 
+![Das Münzhaus mit goldverzierter Fassade und großer Sonne aus Gold im Giebel, zwischen schmalen Backsteinhäusern.](/statisch/bilder/orte/muenzhaus.webp)
+
 Im Münzhaus tauschst du Mark und Goldmark (Vorgabe: 1 Goldmark kostet 1.000 Mark; zurück bekommst du 800 Mark je Goldmark). Wie viel du an einem Tag wechseln kannst, ist begrenzt. Den aktuellen Kurs nennt dir die Wechselstube selbst.
 
 ## Gebühren beim Handel

@@ -1,6 +1,6 @@
 {# Bausteine des Wikis (wikitexte.py): Jedes Textstück kommt maskiert hinein - aus den
    Dateien wird nie HTML. Ein Verweis hat sein Ziel schon in wikitexte.teile geprüft. #}
-{% macro zeile(teile) %}{% for t in teile %}{% if t.art == "fett" %}<strong>{{ t.text }}</strong>{% elif t.art == "code" %}<code>{{ t.text }}</code>{% elif t.art == "verweis" %}<a href="{{ t.ziel }}">{{ t.text }}</a>{% else %}{{ t.text }}{% endif %}{% endfor %}{% endmacro %}
+{% macro zeile(teile) %}{% for t in teile %}{% if t.art == "fett" %}<strong>{{ t.text }}</strong>{% elif t.art == "code" %}<code>{{ t.text }}</code>{% elif t.art == "verweis" %}<a href="{{ t.ziel }}">{{ t.text }}</a>{% elif t.art == "ikon" %}<img class="ikon" src="/statisch/bilder/gegenstand/{{ t.ziel }}-64.webp" width="32" height="32" alt="{{ t.text }}" title="{{ t.text }}" loading="lazy" decoding="async">{% else %}{{ t.text }}{% endif %}{% endfor %}{% endmacro %}
 
 {% macro bloecke(liste) %}
 {% for b in liste %}
@@ -29,6 +29,21 @@
   {% endfor %}
   </tbody>
 </table></div>
+{% elif b.art == "bild" %}
+{% set w = b.bilder[0] %}
+<figure class="wiki-bild">
+  <img src="/statisch/bilder/{{ w.bild.pfad }}" srcset="/statisch/bilder/{{ w.bild.vorschau }} {{ w.bild.v_breite }}w, /statisch/bilder/{{ w.bild.pfad }} {{ w.bild.breite }}w" sizes="(max-width: 48rem) 100vw, 48rem" width="{{ w.bild.breite }}" height="{{ w.bild.hoehe }}" alt="{{ w.alt }}" loading="lazy" decoding="async">
+  {% if w.unterschrift %}<figcaption>{{ w.unterschrift }}</figcaption>{% endif %}
+</figure>
+{% elif b.art == "galerie" %}
+<div class="wiki-galerie">
+{% for w in b.bilder %}
+  <figure>
+    <a href="/statisch/bilder/{{ w.bild.pfad }}"><img src="/statisch/bilder/{{ w.bild.vorschau }}" width="{{ w.bild.v_breite }}" height="{{ w.bild.v_hoehe }}" alt="{{ w.alt }}" loading="lazy" decoding="async"></a>
+    {% if w.unterschrift %}<figcaption>{{ w.unterschrift }}</figcaption>{% endif %}
+  </figure>
+{% endfor %}
+</div>
 {% elif b.art == "hinweis" %}
 <p class="hinweis">{{ zeile(b.teile) }}</p>
 {% else %}

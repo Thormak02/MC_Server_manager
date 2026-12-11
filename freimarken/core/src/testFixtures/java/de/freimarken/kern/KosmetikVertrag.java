@@ -412,6 +412,32 @@ public abstract class KosmetikVertrag {
     }
 
     @Test
+    @DisplayName("37d-h - bezahltVon findet, was ER bezahlt hat - unter jedem Traeger, und nicht, was ein anderer fuer ihn zahlte")
+    void bezahltVonFindetUeberAlleTraeger() {
+        // Die Frage hinter "ein Name wird nie zweimal bezahlt" ueber einen Artwechsel
+        // zwischen Spieler und Stadt [37d]: Das Stadtstueck liegt bei der KASSE, bezahlt
+        // hat Anna. Das Gegenbeispiel ist Berts Stueck unter derselben Kasse.
+        Kosmetikablage ablage = ablage();
+        UUID anna = UUID.randomUUID();
+        UUID bert = UUID.randomUUID();
+        UUID kasse = UUID.randomUUID();
+        Kosmetikstueck titel = stueck(anna, Kosmetikart.TITEL, WANDERER, 2L);
+        Kosmetikstueck banner = new Kosmetikstueck(kasse, Kosmetikart.STADTBANNER, KREUZ,
+                anna, 5L, MITTAGS);
+        Kosmetikstueck berts = new Kosmetikstueck(kasse, Kosmetikart.KARTENFARBE, FORST,
+                bert, 4L, MITTAGS);
+        assertTrue(ablage.erwirb(banner));
+        assertTrue(ablage.erwirb(titel));
+        assertTrue(ablage.erwirb(berts));
+
+        assertEquals(List.of(titel, banner), ablage.bezahltVon(anna),
+                "beide Traeger, geordnet nach Art wie der Besitz");
+        assertEquals(List.of(berts), ablage.bezahltVon(bert));
+        assertEquals(List.of(), ablage.bezahltVon(kasse), "die Kasse hat nichts bezahlt");
+        assertEquals(List.of(), ablage.bezahltVon(UUID.randomUUID()));
+    }
+
+    @Test
     @DisplayName("Ohne Traeger, ohne Art oder mit einem Wort, das kein Posten sein kann: Wurf - in beiden Fassungen")
     void pflichtenWerfen() {
         // Das Wort mit Grossbuchstaben ist der Fall, um den es geht: Die Spalte
@@ -433,6 +459,7 @@ public abstract class KosmetikVertrag {
         assertThrows(IllegalArgumentException.class,
                 () -> ablage.waehle(anna, null, BAUMEISTER));
         assertThrows(IllegalArgumentException.class, () -> ablage.besitz(null));
+        assertThrows(IllegalArgumentException.class, () -> ablage.bezahltVon(null));
         assertThrows(IllegalArgumentException.class, () -> ablage.auswahl(null));
         assertThrows(IllegalArgumentException.class, () -> ablage.beendeStadt(null));
         assertThrows(IllegalArgumentException.class, () -> ablage.erwirb(null));

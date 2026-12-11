@@ -8,6 +8,8 @@ Im Freimarkenbund kommst du schnell überall hin. Manche Wege sind gratis, für 
 
 ## Gratis
 
+![Das Westtor von außen: die Backsteinmauer mit Torbau, rot-weißen Fahnen und dem Anfang der Holzbrücke.](/statisch/bilder/orte/westtor.webp "Durch das Westtor geht es zu den Portalen nach Vogtei und Stollenberg.")
+
 - **Alle Portale in Altfurt.** Jedes Tor bringt dich kostenlos in seine Welt – und zurück. Welche Welt hinter welchem Tor liegt, steht unter [Altfurt](/wiki/altfurt#die-portale).
 - **`/warp altfurt`** bringt dich von überall kostenlos auf den Bundesmarkt.
 - **Zu Fuß, zu Pferd, mit dem Boot** – natürlich.

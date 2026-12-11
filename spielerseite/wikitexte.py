@@ -10,6 +10,10 @@ Zahl) und optional ``kurz`` (ein Satz für die Übersicht). Danach der Text:
 - ``| a | b |`` für Tabellen (erste Zeile Kopf, zweite ``|---|---|``)
 - ``> Satz`` für einen Hinweiskasten
 - im Text ``**fett**``, `` `Befehl` `` und ``[Wort](/wiki/seite)``
+- eine Zeile nur mit ``![Alt](/statisch/bilder/orte/<schluessel>.webp)`` (oder ``titel/``,
+  optional mit ``"Unterschrift"`` nach dem Pfad) für ein Bild; mehrere untereinander
+  werden eine Galerie. Ein Schlüssel, der nicht in ``bilder.json`` steht, fällt weg.
+- im Text ``![Name](/statisch/bilder/gegenstand/<id>.webp)`` für eine Gegenstands-Ikone
 
 SICHER, OHNE HTML
 Der Text wird hier in Blöcke und Textstücke zerlegt; die Vorlage setzt jedes Stück mit
@@ -30,14 +34,27 @@ import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from spielerseite import bilder
+
 ORDNER = Path(__file__).resolve().parent / "wiki"
 
 MUSTER_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 MUSTER_ANKER = re.compile(r"[a-z0-9-]{1,80}")
 # Ein Pfad dieser Seite: beginnt mit EINEM Schrägstrich, nur harmlose Zeichen.
 MUSTER_PFAD = re.compile(r"/(?!/)[A-Za-z0-9/_.\-?=&]*(#[a-z0-9-]+)?")
-MUSTER_INLINE = re.compile(r"\*\*(?P<fett>.+?)\*\*|`(?P<code>[^`]+)`"
+# Vorn die Bilder: eine Gegenstands-Ikone im Text; jede andere ![..](..)-Folge bleibt bloßer
+# Alt-Text (nie ein loses "!" mit Verweis).
+MUSTER_INLINE = re.compile(r"!\[(?P<ikonalt>[^\]|\"]+)\]"
+                           r"\(/statisch/bilder/gegenstand/(?P<ikon>[a-z0-9_]{1,64})\.webp\)"
+                           r"|!\[(?P<bildalt>[^\]]*)\]\([^)]*\)"
+                           r"|\*\*(?P<fett>.+?)\*\*|`(?P<code>[^`]+)`"
                            r"|\[(?P<wort>[^\]]+)\]\((?P<ziel>[^)\s]+)\)")
+# Eine Zeile, die nur aus einem Orts- oder Titelbild besteht; der Titel in "" ist optional
+# und ersetzt die Unterschrift aus dem Manifest.
+MUSTER_BILDZEILE = re.compile(r"!\[(?P<alt>[^\]|\"]+)\]"
+                              r"\(/statisch/bilder/(?P<ordner>orte|titel)/(?P<schluessel>[a-z0-9_]{1,64})\.webp"
+                              r"(?: \"(?P<titel>[^\"|\]]+)\")?\)")
+MUSTER_BILD_ROH = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 MUSTER_LISTE_ZAHL = re.compile(r"\d{1,3}\. ")
 
 SUCHE_HOECHSTENS_ZEICHEN = 80
@@ -53,19 +70,28 @@ class WikiFehler(ValueError):
 
 @dataclass(frozen=True)
 class Teil:
-    art: str            # "text", "fett", "code" oder "verweis"
+    art: str            # "text", "fett", "code", "verweis" oder "ikon" (ziel = Gegenstands-ID)
     text: str
     ziel: str = ""
 
 
+@dataclass(frozen=True)
+class WikiBild:
+    bild: bilder.Bild   # geprüft: Schlüssel im Manifest, Dateien vorhanden
+    alt: str
+    unterschrift: str
+
+
 @dataclass
 class Block:
-    art: str            # "h2", "h3", "absatz", "liste", "zahlliste", "tabelle", "hinweis"
+    art: str            # "h2", "h3", "absatz", "liste", "zahlliste", "tabelle", "hinweis",
+                        # "bild", "galerie"
     teile: list[Teil] = field(default_factory=list)          # h2, h3, absatz, hinweis
     punkte: list[list[Teil]] = field(default_factory=list)   # liste, zahlliste
     kopf: list[list[Teil]] = field(default_factory=list)     # tabelle
     zeilen: list[list[list[Teil]]] = field(default_factory=list)
     anker: str = ""
+    bilder: list[WikiBild] = field(default_factory=list)     # bild, galerie
 
 
 @dataclass
@@ -112,7 +138,14 @@ def teile(text: str) -> list[Teil]:
     for m in MUSTER_INLINE.finditer(text):
         if m.start() > pos:
             raus.append(Teil("text", text[pos:m.start()]))
-        if m.group("fett") is not None:
+        if m.group("ikon") is not None:
+            alt, kennung = m.group("ikonalt").strip(), m.group("ikon")
+            raus.append(Teil("ikon", alt, kennung) if alt and bilder.gegenstand(kennung)
+                        else Teil("text", alt))
+        elif m.group("bildalt") is not None:
+            if m.group("bildalt").strip():
+                raus.append(Teil("text", m.group("bildalt").strip()))
+        elif m.group("fett") is not None:
             raus.append(Teil("fett", m.group("fett")))
         elif m.group("code") is not None:
             raus.append(Teil("code", m.group("code")))
@@ -169,6 +202,23 @@ def bloecke(text: str) -> list[Block]:
             absatz_schliessen()
             offen = None
             continue
+        if MUSTER_BILD_ROH.fullmatch(zeile):
+            # Eine Bildzeile: gültig nur mit festem Pfad und Eintrag im Manifest, sonst
+            # fällt sie ganz weg. Mehrere direkt untereinander ergeben eine Galerie.
+            absatz_schliessen()
+            m = MUSTER_BILDZEILE.fullmatch(zeile)
+            bild = bilder.hole(m.group("schluessel"), m.group("ordner")) if m else None
+            if m is None or bild is None:
+                continue
+            wb = WikiBild(bild, m.group("alt").strip(),
+                          (m.group("titel") or bild.unterschrift).strip())
+            if offen is not None and offen.art in ("bild", "galerie"):
+                offen.art = "galerie"
+                offen.bilder.append(wb)
+            else:
+                offen = Block("bild", bilder=[wb])
+                ergebnis.append(offen)
+            continue
         if zeile.startswith("## ") or zeile.startswith("### "):
             absatz_schliessen()
             art = "h2" if zeile.startswith("## ") else "h3"
@@ -223,6 +273,8 @@ def _klartext(bloecke_: list[Block]) -> str:
         stuecke.extend(klar(z) for z in b.kopf)
         for zeile in b.zeilen:
             stuecke.extend(klar(z) for z in zeile)
+        for w in b.bilder:
+            stuecke.extend((w.alt, w.unterschrift))
     return " ".join(s for s in stuecke if s)
 
 
@@ -295,6 +347,7 @@ def lade(ordner: Path = ORDNER) -> Wiki:
     try:
         dateien = sorted(p for p in ordner.glob("*.md") if p.is_file())
         kennung = tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size) for p in dateien)
+        kennung += (bilder.kennung(),)   # Bilder prüft schon das Zerlegen
     except OSError:
         return baue_wiki([])
     with _sperre:

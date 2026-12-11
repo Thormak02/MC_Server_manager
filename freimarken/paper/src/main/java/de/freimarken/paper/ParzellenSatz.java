@@ -342,6 +342,9 @@ enum ParzellenSatz implements Satz {
     AUFTRENNEN_ALLES_BESTAETIGEN("parzelle.auftrennen.alles.bestaetigen", Art.SATZ, "x",
             "z"),
 
+    /** Bei einem grossen Grundstueck statt der Abschaetzung - erst auf Wunsch [F37]. */
+    AUFTRENNEN_ALLES_ABSCHAETZEN("parzelle.auftrennen.alles.abschaetzen", Art.SATZ),
+
     /**
      * Aufgetrennt - und genau derselbe Satz, wenn ein Herausloesen bei zwei Feldern die
      * ganze Gruppe trennt.
@@ -376,6 +379,7 @@ enum ParzellenSatz implements Satz {
             "anzahl"),
 
     AUFTRENNEN_FELD_BESTAETIGEN("parzelle.auftrennen.feld.bestaetigen", Art.SATZ, "x", "z"),
+    AUFTRENNEN_FELD_ABSCHAETZEN("parzelle.auftrennen.feld.abschaetzen", Art.SATZ),
     AUFTRENNEN_FELD_ERTEILT("parzelle.auftrennen.feld.erteilt", Art.SATZ, "x", "z",
             "anzahl"),
 
@@ -401,6 +405,9 @@ enum ParzellenSatz implements Satz {
     AUFWAND_VERFUELLT("parzelle.aufwand.verfuellt", Art.GEZAEHLT, "anzahl"),
 
     AUFWAND_NICHTS("parzelle.aufwand.nichts", Art.SATZ),
+
+    /** Die Abschaetzung brach ab - an der Welt hat sich nichts geaendert [F37]. */
+    AUFWAND_FEHLER("parzelle.aufwand.fehler", Art.SATZ),
 
     /** Die Abschaetzung muss noch warten - der dritte Ternaer ueber dem Wortlaut. */
     ABKLINGZEIT("parzelle.abklingzeit", Art.GEZAEHLT, "anzahl"),

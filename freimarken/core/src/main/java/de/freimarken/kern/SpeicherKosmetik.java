@@ -60,6 +60,18 @@ public final class SpeicherKosmetik implements Kosmetikablage {
     }
 
     @Override
+    public synchronized List<Kosmetikstueck> bezahltVon(UUID zahler) {
+        Kosmetikablage.pruefePflichten(zahler);
+        List<Kosmetikstueck> seine = new ArrayList<>();
+        for (Kosmetikstueck stueck : besitz.values()) {
+            if (stueck.bezahltVon().equals(zahler)) {
+                seine.add(stueck);
+            }
+        }
+        return Kosmetikablage.geordnet(seine);
+    }
+
+    @Override
     public synchronized Map<Kosmetikart, String> auswahl(UUID traeger) {
         Kosmetikablage.pruefePflichten(traeger);
         Map<Kosmetikart, String> seine = new EnumMap<>(Kosmetikart.class);

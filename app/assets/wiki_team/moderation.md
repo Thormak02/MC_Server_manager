@@ -3,13 +3,13 @@ kategorie: Moderation
 ---
 ## Meldungen
 - Spieler melden mit `/melden <spieler> <grund>`. Ab Werk gilt eine Abklingzeit je Melder und eine Hoechstzahl offener Meldungen je Melder (Werte im Manager unter **Moderation -> moderation.melden**, Vorgabe kann sich aendern).
-- Das Team sieht neue Meldungen als Ansage und bearbeitet sie mit `/meldung` (annehmen, abschliessen, abweisen).
+- Das Team sieht neue Meldungen als Ansage und bearbeitet sie mit `/meldung` (annehmen, zurueckgeben, abschliessen, abweisen). Wer eine angenommene Meldung nicht zu Ende bringt, gibt sie mit `/meldung <nr> zurueckgeben` wieder frei. Zurueckgeben, abschliessen oder abweisen darf eine angenommene Meldung nur ihr Bearbeiter, die Konsole und wer im Team ueber ihm steht (alle seine Teamrechte und mindestens eines mehr, z. B. Verwalter ueber Moderator). Gleichrangige sprechen ihn an. Wer ohne Teamrolle (nur op) bearbeitet, steht unter jedem Teammitglied - der Betreiber nimmt dafuer die Verwalterrolle.
 - `/meldung` ohne Argument listet die offenen Meldungen, **aelteste zuerst**, je Seite so viele Zeilen, wie `zeilen-je-seite` sagt (Vorgabe 10). Die **Tab-Vorschlaege** bei der Nummer zeigen dagegen immer die **20 neuesten** offenen Nummern, fest und unabhaengig von `zeilen-je-seite`; eine aeltere Nummer tippt man selbst.
 - Im Manager: Freimarken -> Server -> **Strafen und Meldungen** zeigt Meldungen in Arbeit, dauerhafte Strafen und wer eine Teamrolle hat (nur Anzeige).
 - Im Manager gibt es die Seite **Vorgaenge** (lesen ab Moderator, nur Anzeige): offene und entschiedene Streitfaelle der Dienstauftraege, Gedenk-Antraege (Tafeln und Statuen) und Stadtfeste. Entschieden wird weiter im Spiel (`/auftrag entscheiden`, Freigabe am Spendenverwalter, Absage eines Festes). Je Liste zeigt die Seite hoechstens 200 Zeilen (offene zuerst, danach die neuesten); gibt es mehr, steht darunter "Mehr als 200 Zeilen - hier stehen die offenen zuerst, danach die neuesten; die aeltesten fehlen.", und der Zaehler der offenen sagt "oder mehr", wenn alle gezeigten offen sind.
 
 ## Strafen
-- `/strafe <art> <spieler> <dauer> <grund>` - Arten: stumm, rauswurf, bann. Immer mit Grund; der Grund steht in der oeffentlichen `/bannliste`.
+- `/strafe <art> <spieler> <dauer> <grund>` - Arten: stumm, rauswurf, bann. Immer mit Grund; der Grund steht in der oeffentlichen `/bannliste`. Die Dauer darf mehrteilig sein: `1d12h`, `2h30m` (ein Wort, Einheiten d/h/m/s absteigend, jede einmal). Hoechstens 3650 Tage. Wer laenger will, nimmt `dauerhaft`.
 - Die **Hoechstdauer je Art** steht im Manager unter Moderation (moderation.strafen). Laenger oder dauerhaft nur mit `freimarken.strafen.dauerhaft` (Verwalter). Eine 0 sperrt die Art ganz.
 - Aufheben: `/strafe aufheben <nummer> <grund>` - am laufenden Server, nicht im Manager (dort haengen Ansage, Rechteriegel und Protokollzeile dran).
 - Vorgeschichte: `/strafe verlauf <spieler>`.

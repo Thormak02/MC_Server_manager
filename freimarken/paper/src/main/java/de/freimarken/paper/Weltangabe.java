@@ -72,7 +72,7 @@ record Weltangabe(String name, World.Environment umgebung, Weltangabe.Art art,
          * Superflach - eine Grasebene ohne Berge, Hoehlen und Wasser.
          *
          * <p><b>Fuer Welten, in denen das Gelaende stoert</b> [09.11.2026]. Jeder von
-         * Hand eingemessene Quader - die sieben Tore, die Ladeneinheiten - braucht
+         * Hand eingemessene Quader - die Tore, die Ladeneinheiten - braucht
          * ebenen Boden, und gewoehnliches Gelaende gibt ihn nur mit Glueck: Ein
          * gewuerfelter Startwert gab am 02.11.2026 eine rote Wueste mit 2 Bloecken
          * Spanne, ein anderer am 09.11. Bergland mit 29. Auf einer flachen Welt ist
@@ -202,7 +202,7 @@ record Weltangabe(String name, World.Environment umgebung, Weltangabe.Art art,
      * Startwert gesetzt", und dann wuerfelt Minecraft einen.
      *
      * <p><b>Warum das ueberhaupt gebraucht wird.</b> Jeder von Hand eingemessene
-     * Quader - die sieben Tore am Bundesmarkt, die Ladeneinheiten der Markthalle -
+     * Quader - die Tore aus tore.yml, die Ladeneinheiten der Markthalle -
      * ist eine Zahl in einer Datei, und das Gelaende ist es nicht. Ohne festen
      * Startwert gehoeren diese Zahlen zu GENAU EINER zufaellig erzeugten Welt: Wird
      * sie geloescht, sind sie wertlos, und niemand kann sie nachmessen. Am

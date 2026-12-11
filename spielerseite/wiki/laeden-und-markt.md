@@ -8,7 +8,7 @@ Handel ist das Herz des Bundes. Es gibt vier Wege, mit anderen Spielern zu hande
 
 ## Kistenshops
 
-Auf deinem eigenen Grund baust du einen Kistenshop: eine Kiste mit der Ware und ein Schild daran. Andere Spieler kaufen oder verkaufen per Klick auf das Schild. `/shop` listet deine Kistenshops und gibt sie für andere frei. Die Schildershops des Bundes am Markt und im Bauhof funktionieren genauso.
+Auf deinem eigenen Grund baust du einen Kistenshop: eine ![Truhe](/statisch/bilder/gegenstand/chest.webp) Kiste mit der Ware und ein Schild daran. Andere Spieler kaufen oder verkaufen per Klick auf das Schild. `/shop` listet deine Kistenshops und gibt sie für andere frei. Die Schildershops des Bundes am Markt und im Bauhof funktionieren genauso.
 
 ## Ein Laden in der Markthalle
 
@@ -32,6 +32,8 @@ Mit `/handel <spieler>` tauschst du direkt: Beide legen Gegenstände und Mark in
 In der Markthalle steht die Freie Truhe: Was du hineinlegst, darf sich jeder nehmen. Ideal für Dinge, die du nicht mehr brauchst.
 
 ## Marktwerbung beim Marktvogt
+
+![Die lange Markthalle aus Backstein mit Torbögen, Fenstern und gelben Laternen, im Vordergrund Bäume am Marktplatz.](/statisch/bilder/orte/markthalle.webp)
 
 Willst du, dass mehr Leute deinen Laden finden? (Stummgeschaltete können keine Werbetexte einreichen.) **Marktvogt Arnold** am Markt nimmt deine Werbung an (Rechtsklick öffnet sein Menü, im Notfall `/werbung`).
 

@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.freimarken.kern.MeldeVertrag;
 import de.freimarken.kern.Meldeablage;
-import de.freimarken.kern.Meldestand;
 import de.freimarken.kern.Meldung;
 import java.sql.SQLException;
 import java.util.UUID;
@@ -96,9 +95,9 @@ class MariaMeldungenTest extends MeldeVertrag {
                 0, -60, 0, MITTAGS);
 
         assertTrue(meldungen.schreibe(offen.inArbeitVon(moderator, SPAETER),
-                Meldestand.OFFEN), "der erste gewinnt");
+                offen), "der erste gewinnt");
         assertFalse(meldungen.schreibe(offen.inArbeitVon(zweiter, NOCH_SPAETER),
-                Meldestand.OFFEN), "der zweite verliert");
+                offen), "der zweite verliert");
 
         // Mit rohem SQL gegengelesen: Die Spalte haelt den ERSTEN Bearbeiter. Eine
         // Fassung, die in Java prueft, haette hier den zweiten - und zwar nur, wenn
@@ -218,7 +217,7 @@ class MariaMeldungenTest extends MeldeVertrag {
         // (false). Gezaehlt wird erst nach dem fehlgeschlagenen UPDATE, damit der
         // haeufige Fall ohne zweite Abfrage auskommt.
         assertThrows(IllegalArgumentException.class,
-                () -> meldungen.schreibe(erfunden, Meldestand.OFFEN));
+                () -> meldungen.schreibe(erfunden, erfunden));
     }
 
     @Test

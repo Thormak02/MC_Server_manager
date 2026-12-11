@@ -1184,8 +1184,9 @@ public final class Freistadtbuch {
         });
         // DER SCHMUCK ENDET MIT DEM VERFALL [Entscheidung 3 vom 01.12.2026] - und zwar
         // NACH dem Zustand: Andersherum verloere bei einem Wurf eine Stadt, die weiterlebt,
-        // ihre Ware. So behaelt schlimmstenfalls eine verfallene Stadt ihren Schmuck, und
-        // der Server verliert. Eine wiederbelebte Stadt bekommt ihn NICHT zurueck (beleb).
+        // ihre Ware. Wirft das Raeumen hier, behaelt die verfallene Stadt ihren Schmuck nur
+        // bis zum Wecken: beleb raeumt ihn noch einmal, BEVOR sie aufwacht [37d]. Eine
+        // wiederbelebte Stadt hat ihn also nie.
         wappenWeg(stadt.kasse());
         try {
             kosmetik.beendeStadt(stadt.kasse());
@@ -1207,7 +1208,8 @@ public final class Freistadtbuch {
      *                    schon verfallen war
      * @param schmuck     was beim Raeumen ihres Schmucks warf; leer, wenn nichts warf.
      *                    Der Verfall steht trotzdem - der Lauf schreibt den Fehlertyp ins
-     *                    Protokoll, und die Stadt behaelt ihren Schmuck
+     *                    Protokoll, und {@link #beleb} holt das Raeumen vor dem Wecken
+     *                    nach [37d]
      */
     public record Verfall(boolean geschrieben, Optional<Throwable> schmuck) {
     }
@@ -1226,18 +1228,46 @@ public final class Freistadtbuch {
      * Tag; aufwachen tut sie erst, wenn ihr Besitzer kommt. Ohne die Trennung waere der
      * Stempel eine Wiederbelebung durch Dritte auf Umwegen.
      *
-     * @return {@code true}, wenn sie wirklich aufgewacht ist
+     * <p><b>Erst der Schmuck, dann das Wecken</b> [37d]: Der Schmuck endet mit dem Verfall
+     * (Entscheidung 3 vom 01.12.2026). Warf das Raeumen damals ({@link #lasseVerfallen}),
+     * stuende er nach dem Wecken wieder auf der Karte. Darum raeumt das Wecken ihn hier
+     * noch einmal - das Raeumen ist wiederholbar, ein zweites findet nichts. Wirft es auch
+     * jetzt, bleibt die Stadt VERFALLEN, und der naechste Takt versucht es erneut: Eine
+     * Stadt wacht nie mit Schmuck auf. Gekauft haben kann sie seit dem Verfall nichts -
+     * Kauf und Anlegen von Stadtschmuck sagen in einer verfallenen Stadt ab.
+     *
+     * @return ob sie wirklich aufgewacht ist, und was beim Raeumen ihres Schmucks warf
      */
-    public boolean beleb(Parzelle stadt, UUID spieler) {
+    public Wecken beleb(Parzelle stadt, UUID spieler) {
         if (stadt == null || !stadt.istFreistadt()) {
             throw new IllegalArgumentException("Beleben kann man nur eine Freistadt");
         }
         if (stadt.zustand() != Zustand.VERFALLEN || spieler == null
                 || !stadt.gehoert(spieler)) {
-            return false;
+            return Wecken.NEIN;
+        }
+        try {
+            kosmetik.beendeStadt(stadt.kasse());
+        } catch (RuntimeException | LinkageError fehler) {
+            // Auch ein LinkageError endet hier - der Aufrufer ist der Minutentakt, und der
+            // faengt nur Laufzeitfehler.
+            return new Wecken(false, Optional.of(fehler));
         }
         lager.zustandSetzen(stadt.id(), Zustand.AKTIV);
-        return true;
+        return new Wecken(true, Optional.empty());
+    }
+
+    /**
+     * Was aus einem Weckversuch wurde [37d].
+     *
+     * @param aufgewacht ob die Stadt jetzt wieder aktiv ist
+     * @param schmuck    was beim Raeumen ihres Schmucks warf - dann ist sie NICHT
+     *                   aufgewacht; leer, wenn nichts warf
+     */
+    public record Wecken(boolean aufgewacht, Optional<Throwable> schmuck) {
+
+        /** Nichts zu wecken: nicht verfallen, oder nicht ihr Besitzer. */
+        public static final Wecken NEIN = new Wecken(false, Optional.empty());
     }
 
     // --- Teil E6: die Ladengebuehr --------------------------------------------

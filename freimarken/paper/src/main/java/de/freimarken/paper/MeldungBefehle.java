@@ -25,9 +25,10 @@ import org.bukkit.entity.Player;
 /**
  * {@code /meldung} - Meldungen ansehen, nehmen, erledigen und hinspringen (Plan 12c.3).
  *
- * <p><b>Sechs Zweige, und jeder hat sein eigenes {@code executes}</b>: {@code /meldung}
+ * <p><b>Sieben Zweige, und jeder hat sein eigenes {@code executes}</b>: {@code /meldung}
  * zeigt die Liste, {@code /meldung &lt;nummer&gt;} die Meldung, dazu {@code annehmen},
- * {@code abschliessen}, {@code abweisen} und {@code hin}. Ohne das eigene
+ * {@code zurueckgeben}, {@code abschliessen}, {@code abweisen} und {@code hin}. Ohne das
+ * eigene
  * {@code executes} endet jeder Zweig ohne sein Argument in Brigadiers englischem "Unknown
  * or incomplete command" - gemessen in diesem Projekt schon zweimal.
  *
@@ -62,6 +63,13 @@ final class MeldungBefehle {
 
     static final String ANNEHMEN = "annehmen";
 
+    /**
+     * Eine Meldung in Arbeit wieder freigeben [11.12.2026] - der Bearbeiter selbst oder
+     * wer im Team ueber ihm steht. Der Riegel steht im Kern
+     * ({@code Meldebuch#gibZurueck}).
+     */
+    static final String ZURUECKGEBEN = "zurueckgeben";
+
     static final String ABSCHLIESSEN = "abschliessen";
 
     static final String ABWEISEN = "abweisen";
@@ -87,25 +95,43 @@ final class MeldungBefehle {
         Instant jetzt();
     }
 
+    /**
+     * Die TEAMrechte eines Spielers, MIT Vorsilbe - die Naht zur Teamablage.
+     *
+     * <p>Fuer {@code zurueckgeben}: Wer im Team ueber dem Bearbeiter steht, darf ihm die
+     * Meldung abnehmen. Gefragt werden die Rechte aus den ROLLEN und nicht die
+     * wirksamen eines Spielers - der Bearbeiter ist vielleicht nicht da, und die
+     * wirksamen enthalten alles, was ein Server sonst vergibt.
+     *
+     * @throws IllegalStateException wenn die Teamablage nicht antwortet; der Kern
+     *         macht daraus einen gestoerten Bescheid und keine Erlaubnis
+     */
+    interface Teamrechte {
+        Set<String> von(UUID spieler);
+    }
+
     private final Meldebuch buch;
     private final Sprache sprache;
     private final Meldetext.Namensgeber namen;
     private final Reisehand reise;
     private final Uhr uhr;
+    private final Teamrechte team;
     private final Logger protokoll;
 
     MeldungBefehle(Meldebuch buch, Sprache sprache, Meldetext.Namensgeber namen,
-                   Reisehand reise, Uhr uhr, Logger protokoll) {
+                   Reisehand reise, Uhr uhr, Teamrechte team, Logger protokoll) {
         if (buch == null || sprache == null || namen == null || reise == null
-                || uhr == null || protokoll == null) {
+                || uhr == null || team == null || protokoll == null) {
             throw new IllegalArgumentException("/meldung braucht das Meldebuch, Sprache,"
-                    + " Namensgeber, Reisehand, eine Uhr und das Protokoll");
+                    + " Namensgeber, Reisehand, eine Uhr, die Teamrechte und das"
+                    + " Protokoll");
         }
         this.buch = buch;
         this.sprache = sprache;
         this.namen = namen;
         this.reise = reise;
         this.uhr = uhr;
+        this.team = team;
         this.protokoll = protokoll;
     }
 
@@ -117,6 +143,7 @@ final class MeldungBefehle {
                 .then(nummernargument()
                         .executes(this::zeigeEinzeln)
                         .then(Commands.literal(ANNEHMEN).executes(this::nimm))
+                        .then(Commands.literal(ZURUECKGEBEN).executes(this::gibZurueck))
                         .then(Commands.literal(ABSCHLIESSEN)
                                 // Ein eigenes executes OHNE Vermerk: Eine klare Sache
                                 // soll sich ohne Worte erledigen lassen. Ein Pflichtfeld
@@ -247,6 +274,28 @@ final class MeldungBefehle {
     }
 
     /**
+     * {@code /meldung <nummer> zurueckgeben} - wieder OFFEN [11.12.2026].
+     *
+     * <p>Anders als beim Nehmen darf die KONSOLE das: Eine offene Meldung hat keinen
+     * Bearbeiter, also braucht es keinen, der angesprochen werden koennte - und wer an
+     * der Konsole steht, raeumt eine liegengebliebene Meldung eines Abwesenden.
+     */
+    private int gibZurueck(CommandContext<CommandSourceStack> z) {
+        Audience wer = z.getSource().getSender();
+        long nummer = LongArgumentType.getLong(z, "nummer");
+        Meldebuch.Entscheid entscheid = buch.gibZurueck(nummer, kennungVon(z),
+                rechteVon(z), team::von);
+        if (entscheid.geaendert()) {
+            protokoll.info(nameVon(z) + " hat die Meldung " + nummer
+                    + " zurueckgegeben - sie war bei " + entscheid.meldung()
+                    .flatMap(Meldung::wirdBearbeitetVon).map(namen::nameVon)
+                    .orElse("?") + ".");
+        }
+        sende(wer, antwort(entscheid, nummer));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /**
      * {@code /meldung <nummer> abschliessen|abweisen [vermerk]} - EINE Methode fuer
      * beide.
      *
@@ -269,7 +318,7 @@ final class MeldungBefehle {
             return Command.SINGLE_SUCCESS;
         }
         Meldebuch.Entscheid entscheid = buch.erledige(nummer, ziel, bearbeiter, vermerk,
-                uhr.jetzt(), rechteVon(z));
+                uhr.jetzt(), rechteVon(z), team::von);
         if (entscheid.geaendert()) {
             protokoll.info(nameVon(z) + " hat die Meldung " + nummer + " "
                     + (ziel == Meldestand.ABGESCHLOSSEN ? "abgeschlossen" : "abgewiesen")
@@ -329,6 +378,16 @@ final class MeldungBefehle {
                     Einsatz.von("nummer", nummer));
             case ERLEDIGT -> erledigtzeile(entscheid, nummer);
             case SCHON_GENOMMEN -> sprache.bau(MeldeSatz.SCHON_GENOMMEN, 1L,
+                    Einsatz.von("nummer", nummer)
+                            .mit("bearbeiter", entscheid.meldung()
+                                    .flatMap(Meldung::wirdBearbeitetVon)
+                                    .map(namen::nameVon)
+                                    .orElse("?")));
+            case ZURUECKGEGEBEN -> sprache.bau(MeldeSatz.ZURUECKGEGEBEN, 1L,
+                    Einsatz.von("nummer", nummer));
+            case NICHT_IN_ARBEIT -> sprache.bau(MeldeSatz.NICHT_IN_ARBEIT, 1L,
+                    Einsatz.von("nummer", nummer));
+            case FREMD -> sprache.bau(MeldeSatz.FREMD, 1L,
                     Einsatz.von("nummer", nummer)
                             .mit("bearbeiter", entscheid.meldung()
                                     .flatMap(Meldung::wirdBearbeitetVon)

@@ -70,9 +70,73 @@ class StrafdauerTest {
     void unbekannteEinheit() {
         assertTrue(Strafdauer.ausWort("2w").isEmpty(), "Wochen gibt es nicht");
         assertTrue(Strafdauer.ausWort("3jahre").isEmpty());
-        assertTrue(Strafdauer.ausWort("1d12h").isEmpty(),
-                "mehrteilige Angaben gibt es nicht - wer anderthalb Tage will,"
-                        + " tippt 36h");
+        // Mehrteilig ist seit dem 11.12.2026 erlaubt - aber nur mit bekannten
+        // Einheiten in jedem Teil.
+        assertTrue(Strafdauer.ausWort("1d2w").isEmpty(), "Wochen auch nicht im Teil");
+    }
+
+    @Test
+    @DisplayName("37c-6 - mehrteilig: 1d12h, 2h30m, 1d2h3m4s werden zur Summe")
+    void mehrteiligWirdSumme() {
+        // DIE LUECKE, DIE HIER GESCHLOSSEN IST: Bis zum 11.12.2026 hiess anderthalb
+        // Tage 36h, und ein Moderator, der 1d12h tippte, las eine Absage.
+        assertEquals(Optional.of(Duration.ofHours(36L)),
+                Strafdauer.ausWort("1d12h").map(Strafdauer::spanne));
+        assertEquals(Optional.of(Duration.ofMinutes(150L)),
+                Strafdauer.ausWort("2h30m").map(Strafdauer::spanne));
+        assertEquals(Optional.of(Duration.ofDays(1L).plusHours(2L).plusMinutes(3L)
+                        .plusSeconds(4L)),
+                Strafdauer.ausWort("1d2h3m4s").map(Strafdauer::spanne));
+        // Eine Luecke in der Folge ist erlaubt, nur die RICHTUNG ist fest.
+        assertEquals(Optional.of(Duration.ofDays(1L).plusMinutes(30L)),
+                Strafdauer.ausWort("1d30m").map(Strafdauer::spanne));
+        // Gross geschrieben und mit Rand - wie das einteilige Wort.
+        assertEquals(Optional.of(Duration.ofHours(36L)),
+                Strafdauer.ausWort("  1D12H ").map(Strafdauer::spanne));
+        // Ein Teil mit 0 ist erlaubt, die Summe zaehlt.
+        assertEquals(Optional.of(Duration.ofHours(1L)),
+                Strafdauer.ausWort("1h0m").map(Strafdauer::spanne));
+    }
+
+    @Test
+    @DisplayName("37c-7 - mehrteilig: falsche Folge, doppelte Einheit, fehlende Einheit werden abgewiesen")
+    void mehrteiligAbgewiesen() {
+        for (String wort : new String[] {
+                // Die Richtung: vom groessten zum kleinsten. 12h1d ist ein Vertipper.
+                "12h1d", "30m2h", "4s3m",
+                // Jede Einheit hoechstens einmal - 1h1h ist keine zwei Stunden.
+                "1h1h", "1d2h3h",
+                // Die Einheit ist Pflicht, auch im letzten Teil.
+                "1d12", "1h30",
+                // Keine Zahl vor einer Einheit.
+                "d12h", "1dh", "1d12hm",
+                // Kein Vorzeichen, kein Leerzeichen, nichts dazwischen.
+                "1d-2h", "1d+2h", "1d 12h", "1d,12h", "1d.12h",
+                // Die Summe muss positiv sein.
+                "0d0h", "0h0m0s"}) {
+            assertTrue(Strafdauer.ausWort(wort).isEmpty(),
+                    wort + " ist kein brauchbares Wort");
+        }
+    }
+
+    @Test
+    @DisplayName("37c-8 - mehrteilig: Grenze und Ueberlauf gelten fuer die SUMME")
+    void mehrteiligGrenzeUndUeberlauf() {
+        assertTrue(Strafdauer.ausWort("3649d24h").isPresent(), "genau zehn Jahre");
+        // DIE ABGESCHNITTENE ZAHL: toDays() von 3650d23h ist 3650, und vorher fragte die
+        // Grenze genau das. Jetzt wird die ganze Spanne verglichen.
+        assertTrue(Strafdauer.ausWort("3650d23h").isEmpty());
+        assertTrue(Strafdauer.ausWort("3650d1s").isEmpty());
+        assertTrue(Strafdauer.ausWort("87601h").isEmpty(), "3650 Tage und eine Stunde");
+        // Ueberlauf in der SUMME (Duration.plus) - darf nicht werfen.
+        assertTrue(Strafdauer.ausWort("106751991167300d9223372036854775807s").isEmpty());
+        assertTrue(Strafdauer.ausWort("1d99999999999999999999h").isEmpty());
+        assertThrows(IllegalArgumentException.class,
+                () -> new Strafdauer(Duration.ofDays(3650L).plusHours(23L)),
+                "der Konstruktor fragt dieselbe Grenze");
+        // zwischen deckelt an derselben Grenze, statt den Konstruktor werfen zu lassen.
+        assertEquals(Duration.ofDays(3650L), Strafdauer.zwischen(MITTAGS,
+                MITTAGS.plus(Duration.ofDays(3650L).plusHours(23L))).spanne());
     }
 
     @Test

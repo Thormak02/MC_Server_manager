@@ -709,9 +709,9 @@ gesperrt:
   muenzhaus.kosmetik.posten.*.art: >-
     Art eines verkauften Postens nicht aendern - neuen Schluessel anlegen. Der Besitz
     liegt unter Art UND Name: Unter einer neuen Art steht das Gekaufte nicht mehr am Namen
-    und laesst sich nicht anlegen. Ein zweiter Kauf desselben Namens wird nur abgewiesen,
-    solange die Art beim Spieler bzw. bei der Stadt bleibt - wechselt sie zwischen beiden,
-    wird derselbe Name ein zweites Mal bezahlt. Arten des Spielers: titel, namensfarbe,
+    und laesst sich nicht anlegen. Ein zweiter Kauf desselben Namens wird abgewiesen, auch
+    wenn die Art zwischen Spieler und Stadt wechselt - dann zaehlt, was der Kaeufer selbst
+    schon bezahlt hat; helfen kann nur das Team. Arten des Spielers: titel, namensfarbe,
     chatfarbe, laufspur, pfeilspur, flugspur, reitspur, feuerwerk, pferdedecke, pferdename,
     haustier;
     der Stadt: stadtbanner, kartenfarbe. Die Pferdedecke wirkt nur auf Lederruestung; das

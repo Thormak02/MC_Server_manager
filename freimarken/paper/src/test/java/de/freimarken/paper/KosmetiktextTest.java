@@ -355,4 +355,21 @@ class KosmetiktextTest {
         assertFalse(ParzellenBefehle.bestaetigungPasst(Optional.empty(), Optional.empty(),
                 Optional.of("carastadt")), "ein Katalogposten mit Stadtwort");
     }
+
+    @Test
+    @DisplayName("37d-e - Zu wenig mit einem Stand, der reicht: der Satz ohne Fehlbetrag, nie 'fehlen 0'")
+    void zuWenigOhneFehlbetrag() {
+        // Der Stand im Entscheid reicht fuer den Preis - die Kasse sagte trotzdem nein,
+        // und frisch war nichts Kleineres zu lesen. "Dir fehlen 0 Goldmark" ist keine
+        // Auskunft [37d]; dafuer steht ein eigener Satz.
+        Kosmetikposten posten = wanderer();
+        String reicht = bild(entscheid(Kosmetikhaus.Bescheid.ZU_WENIG_GOLDMARK, posten,
+                posten.preis(), Optional.empty()));
+        String fehlt = bild(entscheid(Kosmetikhaus.Bescheid.ZU_WENIG_GOLDMARK, posten,
+                posten.preis() - 1L, Optional.empty()));
+
+        assertFalse(reicht.contains("fehlen"), reicht);
+        assertTrue(reicht.contains("hat sich eben geaendert"), reicht);
+        assertTrue(fehlt.contains("dir fehlen 1 Goldmark"), fehlt);
+    }
 }

@@ -520,12 +520,11 @@ wechsel:
 # bleibt gekauft. DIE ART EINES VERKAUFTEN POSTENS NIE AENDERN -
 # NEUEN SCHLUESSEL ANLEGEN: Der Besitz liegt unter Art UND Name. Unter einer neuen Art
 # steht das Gekaufte nicht mehr am Namen und laesst sich nicht anlegen; die Tafel zeigt es
-# als Kauf aus einem frueheren Angebot. Ein zweiter Kauf desselben Namens wird nur
-# abgewiesen, solange die Art beim SPIELER bleibt (titel, namensfarbe, chatfarbe,
-# laufspur, pfeilspur, flugspur, reitspur, feuerwerk) bzw. bei der STADT (stadtbanner,
-# kartenfarbe) - wechselt sie
-# zwischen beiden, liegt der alte Besitz bei einem anderen, und derselbe Name wird ein
-# zweites Mal bezahlt. Ein geaendertes MERKMAL - farbe und die anderen Zeilen je Art -
+# als Kauf aus einem frueheren Angebot. Ein zweiter Kauf desselben Namens wird
+# abgewiesen - auch wenn die Art zwischen SPIELER (titel, namensfarbe, chatfarbe,
+# laufspur, pfeilspur, flugspur, reitspur, feuerwerk) und STADT (stadtbanner,
+# kartenfarbe) wechselt: Dann zaehlt, was der Kaeufer selbst schon bezahlt hat. Helfen
+# kann in beiden Faellen nur das Team. Ein geaendertes MERKMAL - farbe und die anderen Zeilen je Art -
 # trifft rueckwirkend jeden, der den Posten schon gekauft hat; wer eine andere Ware
 # verkaufen will, legt einen neuen Posten an. SCHMUCK FUER EINE FREISTADT (stadtbanner,
 # kartenfarbe) bezahlt ihr Besitzer aus seiner Goldmark, aber er gehoert der STADT und
@@ -615,15 +614,14 @@ anmeldung:
 #   Ebene ist der Fussboden des Hauses.
 #
 # WAS FREI BLEIBEN MUSS, und die eingetragenen Zahlen halten sich daran:
-#   * die Torwand bei z=0 von x=57 bis x=89 samt ihren acht Toren. Ein Bau, der ein Tor
-#     beruehrt, wird beim Lesen VERWORFEN - er mauerte den Durchgang zu.
-#   * die Mittelachse x=65..79 zwischen Torreihe und Spawn (72/-60/12): dort laeuft jeder
-#     Ankommende durch.
-#   * die drei Ladeneinheiten der Markthalle und die Luecke x=60..64, z=11..15 zwischen
+#   * die Tore aus tore.yml - ab Werk acht, je zwei in den Nischen der vier Torhaeuser
+#     (bauten.torhaeuser weiter unten). Ein Bau, der ein Tor beruehrt, wird beim Lesen
+#     VERWORFEN - er mauerte den Durchgang zu.
+#   * die Marktmitte um den Spawn (0/-60/0): dort kommt jeder an.
+#   * die drei Ladeneinheiten der Markthalle und die Luecke x=-12..-8, z=-2..2 zwischen
 #     stand-1 und stand-2 (sie ist die Probe fuer den Ladenschutz).
-#   Darum stehen die vier TORHAEUSER VOR der Wand (z=-5..-1) und nicht dahinter: So
-#   beruehrt keines ein Tor, und die Achse bleibt frei, obwohl drei der vier Tore mitten
-#   in ihr liegen.
+#   Die Koordinaten sind am 24.11.2026 mit der Stadtmitte von 72/13 auf 0/0 gewandert;
+#   wer aeltere Notizen liest, zieht dort 72 von x und 13 von z ab.
 #
 # ZWEI BAUTEN, DIE SICH BLOECKE TEILEN, WERDEN BEIDE VERWORFEN - wie bei den
 #   Ladeneinheiten, den Stationen und den Toren. Hier ist das noch teurer als dort: Der
@@ -640,16 +638,18 @@ bauten:
   # NUR BEIM START GELESEN.
   welt: altfurt
 
-  # Woraus gebaut wird. Ein unbekannter Block wird beklagt, und der Wert ab Werk gilt -
-  # ein Platzhalter ohne Wand waere schlimmer als einer in der falschen Farbe. TUER und
-  # Innenraum sind Luft: Der Weltgriff setzt einen Block und keine Blockdaten, und eine
-  # echte Tuer traegt eine Richtung und eine Haelfte.
+  # Woraus gebaut wird - hier sind NUR tuer und schild einstellbar. Ein unbekannter
+  # Block wird beklagt, und der Wert ab Werk gilt.
+  #
+  # WAND, BODEN UND DACH STEHEN NICHT HIER, sondern je Stil im Programm (stil: und
+  # dach: am einzelnen Bau waehlen daraus): Fuenf Stile mit je elf Bloecken waeren
+  # fuenfundfuenfzig Gelegenheiten, eine Stadt uneinheitlich zu machen. Bis zum
+  # 11.12.2026 standen hier noch boden, wand und dach - gelesen wurden sie nie. Wer
+  # sie in seiner config.yml noch hat, bekommt beim Start je Zeile eine Klage; die
+  # Zeilen koennen weg.
   #
   # NUR BEIM START GELESEN.
   baustoffe:
-    boden: smooth_stone
-    wand: stone_bricks
-    dach: polished_andesite
     # Die Tuer: Eichenholz und kein Eisen - eine Eisentuer braucht einen Hebel,
     # und ein Platzhalter mit einer Tuer, die niemand aufbekommt, ist schlimmer
     # als einer mit einem Loch in der Wand. Ist der Bau nur drei Bloecke
@@ -708,7 +708,7 @@ bauten:
     # DIE SECHS BAUTEN RAHMEN DIE PLAETZE [umgezogen 23.11.2026]. Vorher standen sie
     # mitten auf einem Platz von 25 x 25; der Betreiber nannte ihn "zu klein und zu
     # eng". Der Platz ist jetzt 81 x 81, und die Bauten bilden seine Kanten - sie
-    # liegen alle im Band von Ring 41 bis 51 um die Mitte 72 / 13.
+    # liegen alle im Band von Ring 41 bis 51 um die Mitte 0 / 0 (den Spawn).
     #
     # DIE VIER TORTUERME SIND KEINE HAEUSER MEHR: Sie stehen als TORHAEUSER in der
     # Stadtmauer, mit den Weltportalen darin - siehe Abschnitt torhaeuser: weiter unten.
@@ -876,7 +876,7 @@ bauten:
   # Fehlerquelle - du muesstest jeden gegen jeden anderen auf gemeinsame Bloecke pruefen,
   # und zwei Bauten, die sich Bloecke teilen, werden BEIDE verworfen.
   #
-  # WAS ENTSTEHT, von der Mitte des Marktes (72 / 13) nach aussen:
+  # WAS ENTSTEHT, von der Mitte des Marktes (0 / 0, der Spawn) nach aussen:
   #
   #       0 ..  40   die drei Plaetze, zusammen 81 x 81 Bloecke
   #      41 ..  51   der Kern - die Bauten oben RAHMEN die Plaetze, UNBERUEHRT
@@ -910,11 +910,12 @@ bauten:
   # DIE ECKEN BLEIBEN FREI: Dort stiessen die Zeile der Nordseite und die der Westseite
   # aufeinander. Statt sie zu verzahnen, bleibt die Ecke ein kleiner Platz.
   #
-  # DIE MITTE IST GEMESSEN und nicht gewaehlt: Die Flankenhaeuser oben stehen bei x 48..58
-  # und x 86..96, die Torwand auf z 0, das Bundesratshaus ab z 26. Der freie Platz
-  # dazwischen ist x 59..85 und z 1..25 - seine Mitte ist 72 / 13. Wer die Bauten oben
-  # verschiebt, verschiebt die Stadt NICHT mit: Ihre Mitte steht im Programm, weil an ihr
-  # jeder Ring haengt.
+  # DIE MITTE IST DER SPAWN, 0 / 0: Die Bauten oben rahmen den Platz von x -40..40 und
+  # z -40..40 im Band von Ring 41 bis 51 um ihn. Gemessen wurde sie im alten Rahmen
+  # zwischen den damaligen Flankenhaeusern; am 24.11.2026 ist die ganze Stadt auf 0/0
+  # gewandert - wer aeltere Notizen liest, zieht 72 von x und 13 von z ab. Wer die Bauten
+  # oben verschiebt, verschiebt die Stadt NICHT mit: Ihre Mitte steht im Programm, weil
+  # an ihr jeder Ring haengt.
   #
   # WAS DIE STADT NICHT ANFASST: die Bauten oben, die Ladeneinheiten und die Tore. Ihr
   # Boden gehoert ihnen, das Pflaster laeuft darum herum. Der Startbericht nennt, wie
@@ -2360,8 +2361,10 @@ muenzhaus:
 # waere beides umgehbar: erst aufgeben, einen Tag warten, dann gratis etwas anderes
 # waehlen.
 #
-# Was ein Beruf EINBRINGT, steht noch nirgends - das kommt mit seinem eigenen Bauschritt.
-# Heute wirkt allein die Wahl.
+# Was ein Beruf EINBRINGT, steht nicht hier, sondern in den Abschnitten danach: den Lohn
+# fuer Arbeit unter verdienst: (die Lohnliste je Beruf und Taetigkeit), die Stufen
+# Geselle, Meister und Altmeister samt ihren Faehigkeiten unter berufsstufen:. Hier
+# steht nur, wer welchen Beruf halten darf und was ein Wechsel kostet.
 #
 # DIE WORTE zu den Berufen stehen NICHT hier, sondern in der sprache.yml unter
 # beruf.name.<schluessel>. Worte gehoeren in die Sprachdatei; hier stehen die Schluessel,
@@ -4592,15 +4595,15 @@ laeden:
       von: [-12, -61, -7]
       bis: [-8, -57, -3]
       truhe: [-10, -60, -5]
-    # Dieselbe Reihe, mit einer LUECKE von fuenf Bloecken zu stand-1 (z 11..15).
+    # Dieselbe Reihe, mit einer LUECKE von fuenf Bloecken zu stand-1 (z -2..2).
     # Die Luecke ist die eigentliche Probe fuer den Ladenschutz: Dort darf jeder
     # bauen, in den beiden Quadern nur der Mieter.
     stand-2:
       von: [-12, -61, 3]
       bis: [-8, -57, 7]
       truhe: [-10, -60, 5]
-    # Ostseite, gegenueber von stand-2. Die Mittelachse x 65..79 zwischen Torreihe
-    # und Spawn (72/-60/12) bleibt damit frei - dort laeuft jeder Ankommende durch.
+    # Ostseite, gegenueber von stand-2. Die Mittelachse x -7..7 um den Spawn
+    # (0/-60/0) bleibt damit frei - dort laeuft jeder Ankommende durch.
     stand-3:
       von: [8, -61, 3]
       bis: [12, -57, 7]
@@ -4790,12 +4793,12 @@ freie-truhe:
   # wird, entscheidet der Spieler. Eine Stelle in einer LADENEINHEIT wird abgewiesen -
   # dort kaeme niemand ausser dem Mieter heran, und der nimmt ohne Deckel.
   #
-  # Ab Werk steht hier keine Zeile. Eine DOPPELTRUHE in der Halle von Altfurt saehe
-  # etwa so aus - beide Haelften, je eine Zeile (die Stellen sind ein Beispiel und keine
-  # Empfehlung):
+  # Ab Werk steht hier keine Zeile. Eine DOPPELTRUHE am Markt von Altfurt, suedlich
+  # von stand-3 und ausserhalb seines Quaders, saehe etwa so aus - beide Haelften, je
+  # eine Zeile (die Stellen sind ein Beispiel und keine Empfehlung):
   #   truhen:
-  #     - [72, -60, 20]
-  #     - [73, -60, 20]
+  #     - [9, -60, 9]
+  #     - [10, -60, 9]
   #
   # NUR BEIM START GELESEN - /freimarken neuladen verschiebt keine Truhe. Die beiden
   # Nachbarschluessel dieses Abschnitts sind neuladbar, dieser nicht: Eine Stelle,
@@ -4850,10 +4853,10 @@ freie-truhe:
   # auf dem der Deckel rechnet. Sehen zwei zugleich hinein, bekaeme der Schliessende
   # die Einlage des anderen in die Hand.
   verbotene-gegenstaende: []
-# Reisen zwischen den Welten (Plan 4.3): zwei Wege, kein dritter - die Tore am
-# Bundesmarkt und /warp <name>. Selbstgebaute Nether- und Endportale werden gesperrt:
-# Sie fuehren nicht in freimarken:nether, sondern in die Haupt-Nether des Servers, eine
-# Welt ohne Grenze, ohne Schutz und ohne Vorgenerierung.
+# Reisen zwischen den Welten (Plan 4.3): zwei Wege, kein dritter - die Tore in
+# den Torhaeusern Altfurts (tore.yml) und /warp <name>. Selbstgebaute Nether- und
+# Endportale werden gesperrt: Sie fuehren nicht in freimarken:nether, sondern in die
+# Haupt-Nether des Servers, eine Welt ohne Grenze, ohne Schutz und ohne Vorgenerierung.
 # Wie lange eine Anfrage mit /tpa gilt, steht in spielerhandel.anfrage-gueltig-sekunden.
 reisen:
   # Die Welt, in der die Tore stehen - und in der ein neuer Spieler ankommt. Plan
@@ -5979,8 +5982,11 @@ welten:
   #             freimarken mitglied setze <beleg> <uuid> freimarken.welt.vogtei <bis>
   #           von der Konsole. Laeuft es ab, nimmt der naechste Takt (60 s) das
   #           Recht weg und holt den Spieler aus der Welt - Gebautes bleibt.
-  # anzeigename: wie die Welt in Saetzen heisst, etwa in der Absage einer
-  #           Premiumwelt. Fehlt er, steht dort der Schluessel. Hoechstens 48
+  # anzeigename: wie die Welt in Saetzen heisst - in jedem Reisesatz von /warp <welt>
+  #           und den Toren (Zutritt, Preis, Wartezeit, schon da ...), in der Absage
+  #           einer Premiumwelt (auch bei /tpa) und im Satz an den, der aus einer
+  #           gesperrten Welt heimgeholt wird (dort auch fuer die Ankunftswelt). Der
+  #           Preis je Welt bleibt am Schluessel. Fehlt er, steht der Schluessel. Hoechstens 48
   #           Zeichen; leer -> Klage, es gilt der Schluessel.
   #           SCHREIB true UND NICHT ja: YAML liest jedes andere Wort als false,
   #           und eine Mitgliederwelt stuende dann fuer alle offen. Das Plugin
@@ -6009,7 +6015,7 @@ welten:
   #           WEIL zurueckgesetzt wird. Wer sie bei vogtei herausnimmt, muss 8.5
   #           neu beantworten.
   #
-  # KEIN tor: MEHR. Die Tore am Bundesmarkt stehen seit dem 25.11.2026 in einer
+  # KEIN tor: MEHR. Die Tore Altfurts stehen seit dem 25.11.2026 in einer
   # eigenen Datei tore.yml, im selben Ordner wie diese. Der Grund ist das
   # SCHREIBEN: /portal setzen <welt> setzt ein Tor im Spiel, und dafuer muesste
   # das Plugin diese Datei neu schreiben - Bukkits Schreiber wirft dabei jeden
@@ -6046,8 +6052,8 @@ welten:
   # Spielmodus Abenteuer setzt Schritt 3, Teil C.
   #
   # EINE EBENE UND KEINE LANDSCHAFT [entschieden 18.11.2026]: Altfurt ist
-  #   art: flach. Jeder von Hand eingemessene Quader hier - die acht Tore unten,
-  #   die Ladeneinheiten weiter oben - ist eine Zahl in dieser Datei, und auf
+  #   art: flach. Jeder von Hand eingemessene Quader - die acht Tore in tore.yml,
+  #   die Ladeneinheiten weiter oben - ist eine feste Zahl in einer Datei, und auf
   #   gewachsenem Gelaende ist jede davon ein Glueckstreffer. Zweimal ist das
   #   schiefgegangen: Am 09.11.2026 war die am 02.11. eingemessene Welt weg und
   #   mit ihr die Grundlage der Torquader; am 18.11.2026 lag im Altfurt des
@@ -6349,7 +6355,7 @@ team:
         # ihn bannen sie einander, und wer schneller tippt, hat gewonnen.
         - strafen.dauerhaft
         - strafen.team
-        # Die Tore am Bundesmarkt setzen (/portal). Beim Verwalter und nicht
+        # Die Tore in den Torhaeusern setzen (/portal). Beim Verwalter und nicht
         # beim Moderator: Ein neues Tor ist ein neuer Weg in eine Welt, auch
         # in eine mit Rangschranke - das ist eine Entscheidung ueber den
         # Aufbau des Servers und keine Moderation.
@@ -6785,8 +6791,9 @@ auftraege:
 # oder /vorrat ausruf <text>. Der Text ist Klartext (kein Farbtag wirkt), hoechstens laenge
 # Zeichen (1 bis 256). Stumm Geschaltete werden abgewiesen. Nach einem Ausruf geht SERVERWEIT
 # abstand Sekunden lang keiner (0 bis 86400, 0 = kein Abstand) - ein Spamschutz, kein
-# Einkommensdeckel; die Absage nennt die Restzeit. Der Abstand liegt im Speicher, ein
-# Neustart setzt ihn zurueck. Jede Absage laesst die Ladung stehen.
+# Einkommensdeckel; die Absage nennt die Restzeit. Der Abstand steht in der Datenbank
+# (drossel_zeit) und gilt auch ueber einen Neustart; ohne Datenbank nur im Speicher. Jede
+# Absage laesst die Ladung stehen.
 #
 # Je Ware: an (false: kein Verkauf - vorhandene Ladungen bleiben nutzbar), preis (Goldmark je
 # Packung, 0 bis 1000000), ladungen (je Packung, 1 bis 10000), hoechstvorrat (so viele

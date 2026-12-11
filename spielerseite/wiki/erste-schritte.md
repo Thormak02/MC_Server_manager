@@ -10,6 +10,8 @@ Willkommen im Freimarkenbund! Du kommst mitten auf dem **Bundesmarkt von Altfurt
 
 ## Deine erste Stunde
 
+![Der Ankunftsplatz in der Marktmitte: bunte Übersichtstafel mit den Torfarben, dahinter das Bundesratshaus mit Freitreppe und die Statue am Markt.](/statisch/bilder/orte/ankunft.webp)
+
 1. **Mach den Rundgang.** Die Stadtführerin Gertrud begleitet dich gern – sprich sie an, oder starte ihn mit `/rundgang`. Der Rundgang führt dich mit einer leuchtenden Spur an allen wichtigen Häusern und Portalen vorbei. Unterbrechen und neu starten kannst du ihn mit `/rundgang`.
 2. **Hol dir eine Parzelle.** Deine erste Parzelle in der Marktstadt kostet nichts. Geh durch das Nordtor in die Marktstadt und nimm dir eine mit `/parzelle nehmen`. Mehr dazu unter [Grundstücke](/wiki/grundstuecke).
 3. **Wähle einen Beruf.** Im Zunfthaus erfährst du, welche Berufe es gibt. Mit einem Beruf verdienst du Mark mit dem, was du ohnehin gern tust: graben, Holz schlagen, ernten, angeln, jagen oder bauen. Siehe [Berufe](/wiki/berufe).

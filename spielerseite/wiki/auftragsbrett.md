@@ -6,6 +6,8 @@ kurz: Ware bestellen und Ware liefern – mit hinterlegter Belohnung beim Kontor
 ---
 Du brauchst eine Menge Holz, Eisen oder Weizen und hast keine Lust, selbst zu sammeln? Dann stellst du am **Auftragsbrett** einen **Lieferauftrag** ein. Andere Spieler liefern die Ware und bekommen dafür deine Belohnung. Das Brett bedienst du beim **Kontorschreiber Anselm** im Kaufmannskontor: Rechtsklick öffnet sein Menü. Einen Befehl dafür gibt es nicht. Neben Ware kannst du auch einen **Dienst** bestellen, siehe den Abschnitt **Dienstaufträge** weiter unten.
 
+![Das Kaufmannskontor: ein breites Backsteinhaus mit Treppengiebel, gelben Laternen am Eingang und Fachwerknachbarn.](/statisch/bilder/orte/kontor.webp "Im Kaufmannskontor hängt das Auftragsbrett.")
+
 ## Einen Auftrag einstellen
 
 1. Wähle im Menü **Auftrag einstellen**.

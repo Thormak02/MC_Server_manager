@@ -68,6 +68,18 @@ public interface Kosmetikablage {
      */
     List<Kosmetikstueck> besitz(UUID traeger);
 
+    /**
+     * Was dieser Spieler BEZAHLT hat - unter jedem Traeger, also auch fuer seine Staedte
+     * [37d]. Geordnet wie {@link #besitz}.
+     *
+     * <p>Fuer die Regel "ein Name wird nie zweimal bezahlt" ueber einen Artwechsel
+     * zwischen Spieler und Stadt hinweg: Dann liegt der alte Besitz bei einem ANDEREN
+     * Traeger, und {@link #besitz} des heutigen saehe ihn nicht.
+     *
+     * @return eine leere Liste fuer einen Zahler, von dem die Ablage nichts weiss
+     */
+    List<Kosmetikstueck> bezahltVon(UUID zahler);
+
     /** Je Art der angelegte Posten dieses Traegers - leer, wenn er nichts angelegt hat. */
     Map<Kosmetikart, String> auswahl(UUID traeger);
 

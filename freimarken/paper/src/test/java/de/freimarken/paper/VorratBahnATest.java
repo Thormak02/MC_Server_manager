@@ -286,7 +286,8 @@ class VorratBahnATest {
         // Der Ausruf [A32]: die Strafwache beim Aufruf gelesen, das Fenster gegeben.
         assertEquals(1, Quellen.zaehle(plugin, "wer -> strafwache == null ? List.of()\n"
                 + "                                    : strafwache.absageFuerChat(wer,"
-                + " Spielername.von(wer)))\n"
+                + " Spielername.von(wer)),\n"
+                + "                            this::drosselzeiten)\n"
                 + "                            .gibFenster(new Dialogeingabe(sprache,"
                 + " vorratSpaeter, getLogger()),\n"
                 + "                                    vorratSpaeter).vorrat(),"));
@@ -428,11 +429,18 @@ class VorratBahnATest {
         int a = befehl.indexOf("List<Component> ausruf(UUID wer");
         int text = befehl.indexOf("Klartext.eingabeBrauchbar(text, 1, werte.laenge())", a);
         int stumm = befehl.indexOf("stumm.apply(wer)", a);
-        int abstand = befehl.indexOf("if (letzterAusruf != null) {", a);
+        // [A37] Der Abstand fragt Speicher UND Ablage, die Ablage merkt nach der Ladung.
+        int lies = befehl.indexOf("ablage.lies(Drosselablage.AUSRUF,", a);
+        int abstand = befehl.indexOf("if (letzter != null) {", a);
         int verbrauch = befehl.indexOf("k.buch().verbrauche(wer, Vorratsart.AUSRUF)", a);
         int setzen = befehl.indexOf("letzterAusruf = jetzt;", a);
-        assertTrue(a > 0 && text > a && stumm > text && abstand > stumm
-                && verbrauch > abstand && setzen > verbrauch, "Reihenfolge im Ausruf");
+        int merken = befehl.indexOf("ablage.merke(Drosselablage.AUSRUF, Drosselablage.SERVER,"
+                + " jetzt);", a);
+        assertTrue(a > 0 && text > a && stumm > text && lies > stumm && abstand > lies
+                && verbrauch > abstand && setzen > verbrauch && merken > setzen,
+                "Reihenfolge im Ausruf");
+        assertEquals(1, Quellen.zaehle(befehl, "ablage.merke("));
+        assertEquals(1, Quellen.zaehle(befehl, "ablage.lies("));
         assertEquals(1, Quellen.zaehle(befehl, "letzterAusruf = jetzt;"));
         assertEquals(1, Quellen.zaehle(befehl, "verbrauche(wer, Vorratsart.AUSRUF)"));
     }

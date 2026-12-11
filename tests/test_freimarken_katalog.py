@@ -206,9 +206,9 @@ def test_die_art_eines_kosmetikpostens_ist_gesperrt(felder):
     """Art eines verkauften Postens nicht aendern - neuen Schluessel anlegen.
 
     Das Plugin legt den Besitz unter Art UND Name ab. Unter einer neuen Art liesse sich
-    das Gekaufte nicht mehr anlegen, und wechselt die Art zwischen Spieler und Stadt, waere
-    derselbe Name ein zweites Mal zu bezahlen - das Dashboard sperrt das Feld darum, mit
-    dem Satz, warum. Die Gegenrichtung: Preis und Merkmal desselben Postens bleiben
+    das Gekaufte nicht mehr anlegen (auch beim Wechsel zwischen Spieler und Stadt; einen
+    zweiten Kauf weist das Plugin seit Merge 37 auch dann ab) - das Dashboard sperrt das
+    Feld darum, mit dem Satz, warum. Die Gegenrichtung: Preis und Merkmal desselben Postens bleiben
     schreibbar, das Muster trifft genau die Art.
     """
     arten = [pfad for pfad in _postenzeilen(felder) if pfad.endswith(".art")]
@@ -217,12 +217,15 @@ def test_die_art_eines_kosmetikpostens_ist_gesperrt(felder):
     satz = "Art eines verkauften Postens nicht aendern - neuen Schluessel anlegen."
     ohne = [pfad for pfad in arten if not (fs.sperrgrund(pfad) or "").startswith(satz)]
     assert not ohne, "Diese Arten von Kosmetikposten sind nicht gesperrt: " + ", ".join(ohne)
-    # [R2, R1-G3] Die Abweisung eines zweiten Kaufs gilt nur, solange der Traeger bleibt -
-    # wechselt die Art zwischen Spieler und Stadt, sieht der Kauf den alten Besitz nicht.
-    # Ein Satz, der sie ohne Bedingung verspricht, verspricht zu viel.
+    # [R2, R1-G3; D37] Seit Merge 37 zaehlt der Kauf auch das vom Kaeufer selbst bezahlte
+    # Stueck unter einer Art der ANDEREN Seite (Besitzlage.aus): Die Abweisung gilt also auch
+    # beim Wechsel zwischen Spieler und Stadt. Die alte Warnung "wird ein zweites Mal bezahlt"
+    # waere jetzt falsch - der Satz muss den Wechsel nennen und darf das Doppelzahlen nicht.
     grund = " ".join((fs.sperrgrund(arten[0]) or "").split())
-    assert "nur abgewiesen, solange die Art beim Spieler bzw. bei der Stadt bleibt" in grund, (
-        "Der Sperrgrund sagt nicht, dass die Abweisung nur beim selben Traeger gilt: " + grund)
+    assert "auch wenn die Art zwischen Spieler und Stadt wechselt" in grund, (
+        "Der Sperrgrund sagt nicht, dass die Abweisung auch beim Artwechsel gilt: " + grund)
+    assert "ein zweites Mal bezahlt" not in grund, (
+        "Der Sperrgrund warnt noch vor dem behobenen Doppelkauf: " + grund)
     for frei in ("muenzhaus.kosmetik.posten.namensfarbe-gold.preis",
                  "muenzhaus.kosmetik.posten.namensfarbe-gold.farbe",
                  "muenzhaus.katalog.kuerbishut.preis"):

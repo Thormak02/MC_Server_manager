@@ -77,12 +77,12 @@ class MeldeVorschlagBahnF17Test {
         lege(30, true);
         Meldung dreissig = echt.lies(30L).orElseThrow();
         Meldung genommen = dreissig.inArbeitVon(MODERATOR, MITTAGS);
-        assertTrue(echt.schreibe(genommen, Meldestand.OFFEN));
+        assertTrue(echt.schreibe(genommen, dreissig));
         assertTrue(echt.schreibe(genommen.erledigt(Meldestand.ABGESCHLOSSEN, MODERATOR,
-                "", MITTAGS), Meldestand.IN_ARBEIT));
+                "", MITTAGS), genommen));
         Meldung neunundzwanzig = echt.lies(29L).orElseThrow();
         assertTrue(echt.schreibe(neunundzwanzig.inArbeitVon(MODERATOR, MITTAGS),
-                Meldestand.OFFEN));
+                neunundzwanzig));
 
         List<Long> vorschlaege = buch(Meldewerte.VORGABE).vorschlagsnummern();
 
@@ -162,9 +162,9 @@ class MeldeVorschlagBahnF17Test {
         }
 
         @Override
-        public boolean schreibe(Meldung geaendert, Meldestand erwartet) {
+        public boolean schreibe(Meldung geaendert, Meldung gelesen) {
             aufrufe.add("schreibe");
-            return echt.schreibe(geaendert, erwartet);
+            return echt.schreibe(geaendert, gelesen);
         }
 
         @Override

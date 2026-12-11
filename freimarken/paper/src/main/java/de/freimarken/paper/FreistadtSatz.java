@@ -642,6 +642,15 @@ enum FreistadtSatz implements Satz {
      */
     VERFALL_AUFGEWACHT("freistadt.verfall.aufgewacht", Art.SATZ, "stadt"),
 
+    /**
+     * Sie kann gerade NICHT aufwachen - {@code stadt} [37d].
+     *
+     * <p>Ihr Schmuck liess sich vor dem Wecken nicht raeumen, und sie bleibt verfallen.
+     * Ohne diese Zeile stuende der Besitzer in seiner Stadt, duerfte nicht bauen und
+     * wuesste nicht, warum. Gesendet einmal je Stadt und Tag, nicht jede Minute.
+     */
+    VERFALL_WECKEN_GESTOERT("freistadt.verfall.wecken-gestoert", Art.SATZ, "stadt"),
+
     // --- Die Auflage [Teil E3] ------------------------------------------------
 
     /**

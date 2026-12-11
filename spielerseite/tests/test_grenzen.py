@@ -572,7 +572,7 @@ def test_schriften_liegen_als_kopie_bei():
 
 # Was keine Textdatei ist und darum nicht gelesen wird. Alles andere im Paket wird gelesen -
 # eine Liste der GELESENEN Endungen übersähe jede neue Art von Datei.
-BINAER = (".woff2", ".ico", ".png")
+BINAER = (".woff2", ".ico", ".png", ".webp")
 
 
 def test_nichts_vertrauliches_im_paket():

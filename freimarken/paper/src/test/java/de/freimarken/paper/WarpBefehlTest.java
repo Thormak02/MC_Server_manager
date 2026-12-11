@@ -144,6 +144,29 @@ class WarpBefehlTest {
         assertNotEquals(unbekannt, schonDa);
     }
 
+    @Test
+    @DisplayName("37d-o - /warp vogtei nennt die Welt mit ihrem Anzeigenamen und nicht mit dem Schluessel")
+    void warpNenntAnzeigenamen() throws CommandSyntaxException {
+        // Der einzige Satz der Welt-Fassung, der ohne Server erreichbar ist: "schon da".
+        // Er laeuft durch dieselbe Zeile (Reise.weltname) wie jede weitere Absage dieses
+        // Weges - Zutritt, Geld, Wartezeit, nicht geklappt.
+        World vogtei = Serverprobe.welt("minecraft:vogtei");
+        Reise reise = new Reise(Logger.getLogger("WarpBefehlTest"), new Rueckweg(),
+                sofortigeAufwaermzeit(), Sprachprobe.spracheAusDemJar(), ALLES_OFFEN);
+        reise.gibWeltnamen(welt -> welt.equals(vogtei)
+                ? "Vogtei - Farmwelt der Foerderer" : null);
+        WarpBefehle befehle = new WarpBefehle(Warpverzeichnis.ausWelten(List.of("vogtei")),
+                Map.of("vogtei", vogtei), reise, Sprachprobe.spracheAusDemJar(), null, null);
+        Spielerprobe spieler = reisender(86).inWelt(vogtei);
+
+        new Befehlsprobe(List.of(befehle.warp())).tippe("warp vogtei", spieler);
+
+        List<String> chat = spieler.chatBild();
+        assertEquals(1, chat.size(), chat.toString());
+        assertTrue(chat.get(0).endsWith("Du bist schon in Vogtei - Farmwelt der Foerderer."),
+                chat.get(0));
+    }
+
     private List<String> antwortAuf(String befehl, int zahl, World wo)
             throws CommandSyntaxException {
         Spielerprobe spieler = reisender(zahl);

@@ -637,6 +637,48 @@ button.karte-schalter[aria-pressed="false"] { opacity: 0.55; text-decoration: li
   th, td { padding: 0.4rem 0.4rem; }
 }
 
+/* Bilder (bilder.py): Titelbild, Ortsbilder, Wiki-Bild und -Galerie, Gegenstands-Ikonen.
+ * width/height stehen im HTML, height:auto haelt das Seitenverhaeltnis - nichts springt. */
+.titelbild, .wiki-bild, .ortsbild {
+  margin: 0 0 1.4rem;
+}
+.titelbild img, .wiki-bild img, .ortsbild img, .wiki-galerie img, .ort-vorschau img,
+.tafel img.tafelbild {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--rundung);
+  border: 1px solid var(--rand);
+  background: var(--flaeche);
+}
+.titelbild { margin-top: 0.4rem; }
+.titelbild img { width: 100%; }
+.titelbild figcaption, .wiki-bild figcaption, .ortsbild figcaption,
+.wiki-galerie figcaption, .ort-vorschau figcaption {
+  font-size: 0.88rem;
+  color: var(--leise);
+  margin-top: 0.35rem;
+}
+.wiki-galerie {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.9rem;
+  margin: 0 0 1.4rem;
+}
+.wiki-galerie figure { margin: 0; }
+.wiki-galerie a { display: block; }
+.tafel img.tafelbild { margin: -1rem -1.1rem 0.8rem; width: calc(100% + 2.2rem); max-width: none; border: 0; border-radius: 0; }
+.ort-vorschau { margin: 0.4rem 0 0.9rem; max-width: 20rem; }
+img.ikon {
+  display: inline-block;
+  width: 1.6em;
+  height: 1.6em;
+  vertical-align: -0.45em;
+  margin: 0 0.15em;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
 @media print {
   .kopf, .fuss, .aktionen { display: none; }
   body { background: #fff; color: #000; }

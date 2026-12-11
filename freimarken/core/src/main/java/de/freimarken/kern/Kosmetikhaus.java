@@ -56,9 +56,11 @@ import java.util.function.Supplier;
  * Griff, der Traeger, Art UND Posten fragt, sagte zum selben Namen noch einmal ja. Anlegen
  * und Ablegen fragen dagegen weiter Art UND Posten - angelegt wird nur, was unter der
  * heutigen Art besessen wird. Darum ist es ein eigener Bescheid: Er bietet kein "anlegen"
- * an, das gleich danach "nicht gekauft" saehe. Das gilt nur fuer DENSELBEN Traeger -
- * wechselt die Art zwischen Spieler und Stadt, liegt der alte Besitz bei einem anderen,
- * und der Kauf sieht ihn nicht.
+ * an, das gleich danach "nicht gekauft" saehe. Wechselt die Art zwischen Spieler und
+ * Stadt, liegt der alte Besitz bei einem ANDEREN Traeger - dann zaehlt, was der ZAHLER
+ * selbst unter einer Art der anderen Seite bezahlt hat ({@link Kosmetikablage#bezahltVon}),
+ * und es ist ebenfalls {@link Bescheid#ALTE_ART} [37d]. Nur die andere SEITE: Derselbe
+ * Banner fuer seine zweite Stadt ist ein neuer Kauf.
  *
  * <p><b>Was wirft und was nicht:</b> Vor dem Griff wird wie im Muenzhaus nur eine
  * {@code RuntimeException} gefangen und mit {@link Bescheid#GESTOERT} beantwortet - dann ist
@@ -132,7 +134,9 @@ public final class Kosmetikhaus {
         SCHON_IM_BESITZ,
 
         /**
-         * Der Traeger besitzt diesen NAMEN nur unter einer FRUEHEREN Art [R2, R1-G2].
+         * Der Traeger besitzt diesen NAMEN nur unter einer FRUEHEREN Art [R2, R1-G2] - oder
+         * der Zahler hat ihn unter einer Art der ANDEREN Seite (Spieler/Stadt) bezahlt
+         * [37d].
          *
          * <p>Der Betreiber hat die Art eines verkauften Postens geaendert. Bezahlt wird
          * der Name nicht noch einmal (im Zweifel verliert der Server), anlegen laesst er
@@ -241,8 +245,9 @@ public final class Kosmetikhaus {
      *
      * @param posten    der Posten selbst
      * @param besessen  ob sein Traeger diesen Namen besitzt - unter irgendeiner Art, wie
-     *                  die Rueckfrage vor dem Kauf es sieht. Dann wird er nicht noch
-     *                  einmal verkauft
+     *                  die Rueckfrage vor dem Kauf es sieht -, oder ob der Spieler ihn unter
+     *                  einer Art der anderen Seite bezahlt hat [37d]. Dann wird er nicht
+     *                  noch einmal verkauft
      * @param anlegbar  ob sein Traeger ihn unter der HEUTIGEN Art besitzt - nur dann laesst
      *                  er sich anlegen [R2]. Besessen, aber nicht anlegbar, ist ein Kauf aus
      *                  einem frueheren Angebot ({@link Bescheid#ALTE_ART})
@@ -450,8 +455,9 @@ public final class Kosmetikhaus {
      * <p><b>Den Besitz UNTER DIESER ART entscheidet allein der Griff.</b> Eine Lesung davor,
      * die auch diese Art fragte, waere ein zweiter Riegel fuer denselben Fall, und der
      * Zweig "der Griff sagt nein" liesse sich mit keiner Probe mehr erreichen. Gelesen wird
-     * vorher nur, ob der NAME schon unter einer ANDEREN Art gehoert - das sieht der Griff
-     * nicht, denn der Schluessel des Besitzes traegt die Art. Nur in diesem Fall fragt die
+     * vorher nur, ob der NAME schon unter einer ANDEREN Art gehoert - beim Traeger, oder vom
+     * Zahler unter einer Art der anderen Seite bezahlt [37d] - das sieht der Griff nicht,
+     * denn der Schluessel des Besitzes traegt die Art. Nur in diesem Fall fragt die
      * Lesung auch die heutige Art, und nur fuer den Satz: Liegt der Name unter beiden, ist
      * es {@link Bescheid#SCHON_IM_BESITZ} und nicht {@link Bescheid#ALTE_ART}. Die volle
      * Lesung in {@link #pruefe} ist fuer die Rueckfrage da.
@@ -501,7 +507,10 @@ public final class Kosmetikhaus {
                     return entscheid(Bescheid.OHNE_ZAHLUNG, posten, stand, stadtHier,
                             Optional.of(fehler));
                 }
-                return entscheid(Bescheid.ZU_WENIG_GOLDMARK, posten, stand, stadtHier,
+                // Der FRISCHE Stand [37d]: Der gelesene reichte, mit ihm stuende in der
+                // Absage "dir fehlen 0".
+                return entscheid(Bescheid.ZU_WENIG_GOLDMARK, posten,
+                        Muenzhaus.standNachAbsage(haus.gold(), spieler, stand), stadtHier,
                         Optional.empty());
             }
         }
@@ -547,8 +556,8 @@ public final class Kosmetikhaus {
         UUID traeger = traegerFuer(posten, spieler, stadtHier);
         try {
             if (!ablage.waehle(traeger, posten.art(), posten.schluessel())) {
-                boolean frueher = Besitzlage.aus(ablage.besitz(traeger), posten)
-                        .unterAndererArt();
+                boolean frueher = Besitzlage.aus(ablage.besitz(traeger),
+                        ablage.bezahltVon(spieler), posten).unterAndererArt();
                 return entscheid(frueher ? Bescheid.ALTE_ART : Bescheid.NICHT_IM_BESITZ,
                         posten, 0L, stadtHier, Optional.empty());
             }
@@ -595,7 +604,8 @@ public final class Kosmetikhaus {
      *
      * <p>Ein leeres {@link Optional} und keine halbe Tafel, wie {@link Muenzhaus#tafel}.
      * Gelesen wird je Traeger EINMAL der Besitz und EINMAL die Auswahl: fuer den Spieler und,
-     * wenn er in seiner eigenen Freistadt steht, fuer deren Kasse.
+     * wenn er in seiner eigenen Freistadt steht, fuer deren Kasse. Dazu EINMAL, was der
+     * Spieler bezahlt hat ({@link Kosmetikablage#bezahltVon}) - fuer den Artwechsel [37d].
      *
      * <p>Jede Stadtzeile traegt die ORTSABSAGE derselben Regel, die vor jedem Kauf und
      * Anlegen fragt [K7]: Ausserhalb der eigenen Stadt und in einer verfallenen bietet die
@@ -614,6 +624,8 @@ public final class Kosmetikhaus {
             LocalDate heute = heute();
             List<Kosmetikstueck> spielerBesitz = ablage.besitz(spieler);
             Map<Kosmetikart, String> spielerAuswahl = ablage.auswahl(spieler);
+            // Was ER bezahlt hat, unter jedem Traeger - fuer den Artwechsel [37d].
+            List<Kosmetikstueck> bezahlt = ablage.bezahltVon(spieler);
             List<Kosmetikstueck> stadtBesitz = List.of();
             Map<Kosmetikart, String> stadtAuswahl = Map.of();
             if (eigene.isPresent()) {
@@ -625,7 +637,7 @@ public final class Kosmetikhaus {
                 boolean stadtart = posten.art().traeger() == Kosmetikart.Traeger.STADT;
                 List<Kosmetikstueck> besitz = stadtart ? stadtBesitz : spielerBesitz;
                 Map<Kosmetikart, String> auswahl = stadtart ? stadtAuswahl : spielerAuswahl;
-                Besitzlage lage = Besitzlage.aus(besitz, posten);
+                Besitzlage lage = Besitzlage.aus(besitz, bezahlt, posten);
                 if (posten.nurBelohnung() && !lage.unterDieserArt() && !lage.unterAndererArt()) {
                     // EINE BELOHNUNG ERSCHEINT ERST MIT DEM BESITZ [05.12.2026]: Sonst
                     // stuende sie in der Kaufliste, und die Tafel boete an, was der Kauf
@@ -714,7 +726,7 @@ public final class Kosmetikhaus {
         }
         try {
             Besitzlage lage = Besitzlage.aus(ablage.besitz(traegerFuer(posten, spieler,
-                    stadtHier)), posten);
+                    stadtHier)), ablage.bezahltVon(spieler), posten);
             Optional<Bescheid> besessen = auchDieseArt ? lage.fuerDieRueckfrage()
                     : lage.vorDemGriff();
             if (besessen.isPresent()) {
@@ -798,12 +810,24 @@ public final class Kosmetikhaus {
      * Rueckfrage nach Art und Namen, liesse sie denselben Namen ein zweites Mal bezahlen;
      * fragte sie nur nach dem Namen, boete sie ein Anlegen an, das nicht geht [R2].
      *
+     * <p><b>Ueber die Seite hinweg</b> [37d]: Wechselt die Art zwischen Spieler und Stadt,
+     * liegt der alte Besitz bei einem anderen Traeger. Dann zaehlt ein Stueck, das der
+     * ZAHLER unter einer Art der ANDEREN Seite bezahlt hat, ebenfalls als "unter einer
+     * anderen Art". Nur die andere Seite: Ein Stueck derselben Seite bei einem anderen
+     * Traeger ist der Banner seiner zweiten Stadt und wird neu gekauft.
+     *
      * @param unterDieserArt  ob ein Stueck unter der heutigen Art des Postens liegt
-     * @param unterAndererArt ob ein Stueck unter einer anderen Art liegt
+     * @param unterAndererArt ob ein Stueck unter einer anderen Art liegt - beim Traeger,
+     *                        oder vom Zahler bezahlt unter einer Art der anderen Seite
      */
     private record Besitzlage(boolean unterDieserArt, boolean unterAndererArt) {
 
-        static Besitzlage aus(List<Kosmetikstueck> besitz, Kosmetikposten posten) {
+        /**
+         * @param besitz  was der Traeger besitzt
+         * @param bezahlt was der Zahler bezahlt hat, unter jedem Traeger
+         */
+        static Besitzlage aus(List<Kosmetikstueck> besitz, List<Kosmetikstueck> bezahlt,
+                              Kosmetikposten posten) {
             boolean diese = false;
             boolean andere = false;
             for (Kosmetikstueck stueck : besitz) {
@@ -813,6 +837,12 @@ public final class Kosmetikhaus {
                     } else {
                         andere = true;
                     }
+                }
+            }
+            for (Kosmetikstueck stueck : bezahlt) {
+                if (stueck.posten().equals(posten.schluessel())
+                        && stueck.art().traeger() != posten.art().traeger()) {
+                    andere = true;
                 }
             }
             return new Besitzlage(diese, andere);

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import de.freimarken.kern.Meldeablage;
 import de.freimarken.kern.Meldebuch;
-import de.freimarken.kern.Meldestand;
 import de.freimarken.kern.Meldewerte;
 import de.freimarken.kern.Meldung;
 import de.freimarken.kern.SpeicherMeldungen;
@@ -121,6 +120,11 @@ class MeldungVorschlagBahnF17Test {
                 wer -> ANNA.equals(wer) ? "Anna" : "Bert",
                 (wer, welt, x, y, z, ziel) -> true,
                 () -> MITTAGS,
+                // Die Teamnaht wird von der Vervollstaendigung nie gefragt - ein Wurf
+                // macht das sichtbar, falls sie es je tut.
+                wer -> {
+                    throw new AssertionError("die Vervollstaendigung fragt kein Team");
+                },
                 Logger.getLogger("MeldungVorschlagF17-" + UUID.randomUUID())).meldung()));
     }
 
@@ -142,9 +146,9 @@ class MeldungVorschlagBahnF17Test {
         }
 
         @Override
-        public boolean schreibe(Meldung geaendert, Meldestand erwartet) {
+        public boolean schreibe(Meldung geaendert, Meldung gelesen) {
             aufrufe.add("schreibe");
-            return echt.schreibe(geaendert, erwartet);
+            return echt.schreibe(geaendert, gelesen);
         }
 
         @Override

@@ -644,6 +644,10 @@ final class HausBefehle {
      * Die Beitrittshinweise [09.12.2026, B8]: lesen, senden, DANN als gelesen vermerken.
      * Scheitert etwas, bleibt der Hinweis ungelesen und kommt beim naechsten Beitritt wieder;
      * der Beitritt haengt nie daran (der Fehler steht mit seinem Typ im Protokoll).
+     *
+     * <p>Danach [B37] die Schildhinweise ({@link #schildHinweisZeilen}) - aus dem Zustand
+     * gerechnet und darum ohne Vermerk: Sie kommen bei jedem Beitritt, bis das Schild neu
+     * gesetzt ist.
      */
     void liefereHinweise(Player spieler) {
         if (spieler == null) {
@@ -651,17 +655,20 @@ final class HausBefehle {
         }
         try {
             List<Haushinweis> warten = buch.hinweise(spieler.getUniqueId());
-            if (warten.isEmpty()) {
-                return;
-            }
             List<Component> zeilen = new ArrayList<>();
             List<Long> ids = new ArrayList<>();
             for (Haushinweis h : warten) {
                 zeilen.addAll(hinweisZeilen(sprache, h, anzeigename(h.haus())));
                 ids.add(h.id());
             }
+            zeilen.addAll(schildHinweise(spieler.getUniqueId()));
+            if (zeilen.isEmpty()) {
+                return;
+            }
             sende(spieler, zeilen);
-            buch.vermerkeHinweise(spieler.getUniqueId(), ids);
+            if (!ids.isEmpty()) {
+                buch.vermerkeHinweise(spieler.getUniqueId(), ids);
+            }
         } catch (RuntimeException fehler) {
             protokoll.log(Level.WARNING, "Hausmiete: Beitrittshinweis nicht zugestellt ("
                     + fehler.getClass().getSimpleName() + ") - er kommt beim naechsten"
@@ -693,6 +700,52 @@ final class HausBefehle {
      */
     static List<Component> hausWeg(Sprache sprache, String haus) {
         return sprache.bau(HausSatz.HAUS_WEG, 1L, Einsatz.von("haus", haus));
+    }
+
+    /**
+     * Die Schildhinweise eines Spielers [B37] - ein eigener Faenger: Stoert die Ablage beim
+     * Lesen der Vertraege, kommen die gespeicherten Hinweise trotzdem an (der Schildhinweis
+     * kommt beim naechsten Beitritt, er ist aus dem Zustand gerechnet).
+     */
+    private List<Component> schildHinweise(UUID spieler) {
+        try {
+            return schildHinweisZeilen(sprache, buch.vertraege(spieler),
+                    buch.verzeichnis()::mitSchluessel);
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Hausmiete: Schildhinweis nicht gerechnet ("
+                    + fehler.getClass().getSimpleName() + ") - er kommt beim naechsten"
+                    + " Beitritt wieder.");
+            return List.of();
+        }
+    }
+
+    /**
+     * Die Schildhinweise beim Beitritt [11.12.2026, B37]: je Vertrag, fuer den
+     * {@link #schildNeuSetzen} gilt, EIN Satz {@link HausSatz#HINWEIS_SCHILD} mit dem
+     * Anzeigenamen. Ein leeres Schild sagt nichts.
+     */
+    static List<Component> schildHinweisZeilen(Sprache sprache, List<Hausvertrag> vertraege,
+                                               Function<String, Haus> haeuser) {
+        List<Component> zeilen = new ArrayList<>();
+        for (Hausvertrag v : vertraege) {
+            if (schildNeuSetzen(haeuser.apply(v.haus()), v)) {
+                zeilen.addAll(sprache.bau(HausSatz.HINWEIS_SCHILD, 1L,
+                        Einsatz.von("haus", anzeigename(haeuser, v.haus()))));
+            }
+        }
+        return zeilen;
+    }
+
+    /**
+     * DIE Frage hinter Beitrittshinweis und Knopf Namensschild [B37]: Das gespeicherte Schild
+     * zeigt nichts ({@link Hausbuch#schildNeuSetzen}), UND es gibt ein Weltschild, an dem
+     * darum der Hausname steht - das Haus steht im Verzeichnis und hat einen Schildpunkt.
+     * Ohne Haus gaebe es keinen Knopf zum Neusetzen (die Hausseite ist weg), ohne Schildpunkt
+     * kein Schild; der Satz waere dann eine Dauermeldung ohne Ausweg.
+     */
+    static boolean schildNeuSetzen(Haus h, Hausvertrag v) {
+        return h != null && h.schild() != null && v != null
+                && Hausbuch.schildNeuSetzen(v.schildtext());
     }
 
     /** Der Satz zu einem Hinweis; {@code haus} ist der Anzeigename. */

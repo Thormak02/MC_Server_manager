@@ -372,6 +372,19 @@ class MuenztextTest {
     }
 
     @Test
+    @DisplayName("37d-m - Zu wenig mit einem Stand, der reicht: kein 'dir fehlen 0 Goldmark'")
+    void zuWenigOhneFehlbetrag() {
+        String bild = Sprachprobe.bild(Muenztext.entscheidZeilen(SPRACHE, "x",
+                entscheid(Muenzhaus.Bescheid.ZU_WENIG_GOLDMARK,
+                        Muenzwerte.VORGABE.posten("musikscheibe").orElseThrow(), 5L,
+                        List.of(), 0)));
+
+        assertFalse(bild.contains("fehlen"), bild);
+        assertTrue(bild.contains("5 Goldmark"), "der Preis: " + bild);
+        assertTrue(bild.contains("hat sich eben geaendert"), bild);
+    }
+
+    @Test
     @DisplayName("Kein Platz nennt die Stueckzahl - in beiden Zahlformen")
     void keinPlatzNenntStueck() {
         String eins = Sprachprobe.bild(Muenztext.entscheidZeilen(SPRACHE, "x",

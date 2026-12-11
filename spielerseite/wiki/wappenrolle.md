@@ -33,12 +33,12 @@ Bezahlt wird in **Goldmark** (siehe [Geld](/wiki/geld)). Die Preise sind Vorgabe
 
 ## Das Banner
 
-Der Knopf **Banner holen** gibt dir ein Banner mit deinem eingetragenen Wappen. Dein Inventar braucht dafür einen freien Platz, sonst bucht der Wappenmeister nichts.
+Der Knopf **Banner holen** gibt dir ein ![Weißes Banner](/statisch/bilder/gegenstand/white_banner.webp) Banner mit deinem eingetragenen Wappen. Dein Inventar braucht dafür einen freien Platz, sonst bucht der Wappenmeister nichts.
 
 Heißt es nach dem Kauf **„vielleicht gebucht“**, weiß der Wappenmeister selbst nicht, ob die Zahlung durchging. Dann nimmt er **60 Sekunden** lang kein neues Banner von dir an und sagt: „Der Wappenmeister prüft noch deine letzte Zahlung.“ Dazu nennt er die Restzeit. Sieh in der Zeit mit `/mark muenzhaus verlauf` nach, ob das Banner gebucht ist, und kaufe nicht doppelt. Das Eintragen und Ändern deines Wappens hält diese Wartezeit nicht auf.
 
 ## Das Wappen auf den Schild
 
-Dein Wappen gibt es auch auf einem Schild. Das macht der **Rüstungsschmied** im Schmiedehof, nicht der Wappenmeister – Einzelheiten stehen beim [Schmied](/wiki/schmied). Ein Wappenbanner dagegen lässt sich nicht kopieren.
+Dein Wappen gibt es auch auf einem ![Schild](/statisch/bilder/gegenstand/shield.webp) Schild. Das macht der **Rüstungsschmied** im Schmiedehof, nicht der Wappenmeister – Einzelheiten stehen beim [Schmied](/wiki/schmied). Ein Wappenbanner dagegen lässt sich nicht kopieren.
 
 > Das Wappen bedienst du nur beim Wappenmeister; einen Befehl dafür gibt es nicht.

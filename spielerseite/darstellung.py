@@ -19,6 +19,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 from starlette.responses import HTMLResponse
 
+from spielerseite import bilder
 from spielerseite.anzeige import filter_fuer
 from spielerseite.einstellungen import Einstellungen
 from spielerseite.laufzeit import von
@@ -36,6 +37,9 @@ def baue_vorlagen(einstellungen: Einstellungen) -> Jinja2Templates:
         lstrip_blocks=True,
     )
     umgebung.filters.update(filter_fuer(einstellungen.zone))
+    # Bilder nur über geprüfte Schlüssel (bilder.py); die Vorlage setzt den festen Präfix.
+    umgebung.globals.update(ortsbild=bilder.hole, titelbild=bilder.titel,
+                            bild_zum_ort=bilder.zum_ort)
     return Jinja2Templates(env=umgebung)
 
 

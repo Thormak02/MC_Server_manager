@@ -120,12 +120,12 @@ public abstract class MeldeVertrag {
         // Beide lesen denselben OFFENEN Stand - das ist der Augenblick, in dem der
         // Riegel greifen muss.
         assertTrue(ablage.schreibe(offen.inArbeitVon(moderator, SPAETER),
-                Meldestand.OFFEN), "der erste gewinnt");
+                offen), "der erste gewinnt");
 
         // DAS DRITTE VERSPRECHEN. Ohne ihn sprechen beide denselben Spieler an, und im
         // Protokoll sieht das wie zwei getrennte Vorgaenge aus.
         assertFalse(ablage.schreibe(offen.inArbeitVon(zweiter, NOCH_SPAETER),
-                Meldestand.OFFEN), "der zweite verliert");
+                offen), "der zweite verliert");
 
         Meldung jetzt = ablage.lies(offen.nummer()).orElseThrow();
         assertEquals(moderator, jetzt.wirdBearbeitetVon().orElseThrow(),
@@ -142,18 +142,85 @@ public abstract class MeldeVertrag {
         Meldung offen = ablage.lege(anna, UUID.randomUUID(), "Vorfall", WELT,
                 0, -60, 0, MITTAGS);
         Meldung inArbeit = offen.inArbeitVon(moderator, SPAETER);
-        assertTrue(ablage.schreibe(inArbeit, Meldestand.OFFEN), "die Vorbereitung");
+        assertTrue(ablage.schreibe(inArbeit, offen), "die Vorbereitung");
 
         // Die Gegenprobe zum Riegel: Mit dem RICHTIGEN erwarteten Stand geht es. Ohne
         // diese Probe koennte schreibe() immer false geben, und der Riegel waere gruen.
         assertTrue(ablage.schreibe(
                         inArbeit.erledigt(Meldestand.ABGESCHLOSSEN, moderator,
                                 "angesprochen, hat aufgehoert", NOCH_SPAETER),
-                        Meldestand.IN_ARBEIT));
+                        inArbeit));
         Meldung fertig = ablage.lies(offen.nummer()).orElseThrow();
         assertEquals(Meldestand.ABGESCHLOSSEN, fertig.stand());
         assertEquals("angesprochen, hat aufgehoert", fertig.vermerk());
         assertEquals(NOCH_SPAETER, fertig.erledigt().orElseThrow());
+    }
+
+    @Test
+    @DisplayName("37c-14 - ZURUECKGEGEBEN: wieder OFFEN, Bearbeiter leer, gezaehlt und neu nehmbar")
+    void zurueckgegebenIstWiederOffen() {
+        // DER NEUE SCHREIBWEG [11.12.2026]: Bis dahin schrieb kein Weg einen Bearbeiter
+        // auf NULL zurueck. Dieselbe Gattung wie setTimestamp mit null - darum gegen
+        // JEDE Ablage, auch die echte Datenbank.
+        Meldeablage ablage = ablage();
+        UUID anna = UUID.randomUUID();
+        UUID moderator = UUID.randomUUID();
+        UUID zweiter = UUID.randomUUID();
+        Meldung offen = ablage.lege(anna, UUID.randomUUID(), "Vorfall", WELT,
+                0, -60, 0, MITTAGS);
+        Meldung inArbeit = offen.inArbeitVon(moderator, SPAETER);
+        assertTrue(ablage.schreibe(inArbeit, offen), "die Vorbereitung");
+
+        assertTrue(ablage.schreibe(inArbeit.zurueckgegeben(), inArbeit));
+
+        Meldung jetzt = ablage.lies(offen.nummer()).orElseThrow();
+        assertEquals(Meldestand.OFFEN, jetzt.stand());
+        assertTrue(jetzt.wirdBearbeitetVon().isEmpty(), "der Bearbeiter ist weg");
+        assertTrue(jetzt.erledigt().isEmpty());
+        assertEquals(1, ablage.offeneVon(anna));
+        assertTrue(ablage.offene(10).stream().anyMatch(m -> m.nummer() == offen.nummer()));
+        // Ein zweites Zurueckgeben findet sie nicht mehr IN_ARBEIT.
+        assertFalse(ablage.schreibe(inArbeit.zurueckgegeben(), inArbeit));
+        // Und der Zweck: Ein anderer nimmt sie.
+        assertTrue(ablage.schreibe(jetzt.inArbeitVon(zweiter, NOCH_SPAETER),
+                jetzt));
+        assertEquals(zweiter, ablage.lies(offen.nummer()).orElseThrow()
+                .wirdBearbeitetVon().orElseThrow());
+    }
+
+    @Test
+    @DisplayName("37c-21 - DERSELBE STAND, ANDERER BEARBEITER: die alte Fassung schreibt nicht")
+    void gleicherStandAndererBearbeiter() {
+        // Pruefer 37c [11.12.2026]: Seit es das Zurueckgeben gibt, kehrt IN_ARBEIT mit
+        // einem anderen Bearbeiter zurueck. Wer H's Fassung gelesen hat, darf danach
+        // nicht ueber die Meldung von M2 schreiben - weder zurueckgeben noch erledigen.
+        Meldeablage ablage = ablage();
+        UUID anna = UUID.randomUUID();
+        UUID helfer = UUID.randomUUID();
+        UUID zweiter = UUID.randomUUID();
+        UUID moderator = UUID.randomUUID();
+        Meldung offen = ablage.lege(anna, UUID.randomUUID(), "Vorfall", WELT,
+                0, -60, 0, MITTAGS);
+        Meldung beiH = offen.inArbeitVon(helfer, SPAETER);
+        assertTrue(ablage.schreibe(beiH, offen), "die Vorbereitung");
+        assertTrue(ablage.schreibe(beiH.zurueckgegeben(), beiH), "H gibt zurueck");
+        Meldung wiederOffen = ablage.lies(offen.nummer()).orElseThrow();
+        Meldung beiZweitem = wiederOffen.inArbeitVon(zweiter, NOCH_SPAETER);
+        assertTrue(ablage.schreibe(beiZweitem, wiederOffen), "M2 nimmt");
+
+        // Jetzt die Fassung, die vor dem Zurueckgeben gelesen wurde: Stand IN_ARBEIT
+        // wie heute, aber Bearbeiter H.
+        assertFalse(ablage.schreibe(beiH.zurueckgegeben(), beiH),
+                "zurueckgeben auf H's Fassung trifft nicht M2's Meldung");
+        assertFalse(ablage.schreibe(beiH.erledigt(Meldestand.ABGEWIESEN, moderator,
+                "weg damit", NOCH_SPAETER), beiH),
+                "erledigen auf H's Fassung trifft nicht M2's Meldung");
+        Meldung jetzt = ablage.lies(offen.nummer()).orElseThrow();
+        assertEquals(Meldestand.IN_ARBEIT, jetzt.stand());
+        assertEquals(zweiter, jetzt.wirdBearbeitetVon().orElseThrow(),
+                "M2 hat sie noch");
+        // Die Gegenprobe: Mit SEINER Fassung geht es.
+        assertTrue(ablage.schreibe(beiZweitem.zurueckgegeben(), beiZweitem));
     }
 
     @Test
@@ -167,7 +234,7 @@ public abstract class MeldeVertrag {
         // koennte nie gelingen. Das ist ein Rechenfehler im Aufrufer, und er soll laut
         // sein.
         assertThrows(IllegalArgumentException.class,
-                () -> ablage.schreibe(erfunden, Meldestand.OFFEN));
+                () -> ablage.schreibe(erfunden, erfunden));
     }
 
     @Test
@@ -203,7 +270,7 @@ public abstract class MeldeVertrag {
         Meldung bleibt = ablage.lege(anna, UUID.randomUUID(), "bleibt offen", WELT,
                 0, -60, 0, SPAETER);
         assertTrue(ablage.schreibe(eine.erledigt(Meldestand.ABGEWIESEN, moderator,
-                "kein Verstoss", SPAETER), Meldestand.OFFEN), "die Vorbereitung");
+                "kein Verstoss", SPAETER), eine), "die Vorbereitung");
 
         assertEquals(List.of(bleibt.nummer()),
                 ablage.offene(10).stream().map(Meldung::nummer).toList());
@@ -218,7 +285,7 @@ public abstract class MeldeVertrag {
         Meldung eine = ablage.lege(anna, UUID.randomUUID(), "wird bearbeitet", WELT,
                 0, -60, 0, MITTAGS);
         assertTrue(ablage.schreibe(eine.inArbeitVon(moderator, SPAETER),
-                Meldestand.OFFEN), "die Vorbereitung");
+                eine), "die Vorbereitung");
 
         // Sonst verschwaende eine Meldung, sobald sie jemand nimmt - und ein Moderator,
         // der aufhoert, haette sie unsichtbar mitgenommen. Darum nennt die Liste auch
@@ -259,7 +326,7 @@ public abstract class MeldeVertrag {
         assertEquals(1, ablage.offeneVon(bert));
 
         assertTrue(ablage.schreibe(ihre.erledigt(Meldestand.ABGESCHLOSSEN, moderator,
-                "erledigt", NOCH_SPAETER), Meldestand.OFFEN), "die Vorbereitung");
+                "erledigt", NOCH_SPAETER), ihre), "die Vorbereitung");
 
         // Die Hoechstzahl je Melder zaehlt die UNERLEDIGTEN - sonst waere das Meldewesen
         // fuer einen fleissigen Melder nach drei Meldungen fuer immer zu.
@@ -301,9 +368,9 @@ public abstract class MeldeVertrag {
         Meldung fremde = ablage.lege(bert, UUID.randomUUID(), "berts Sache", WELT,
                 0, -60, 0, SPAETER);
         assertTrue(ablage.schreibe(beantwortet.erledigt(Meldestand.ABGESCHLOSSEN,
-                moderator, "gemacht", NOCH_SPAETER), Meldestand.OFFEN), "Vorbereitung");
+                moderator, "gemacht", NOCH_SPAETER), beantwortet), "Vorbereitung");
         assertTrue(ablage.schreibe(fremde.erledigt(Meldestand.ABGEWIESEN, moderator,
-                "nichts dran", NOCH_SPAETER), Meldestand.OFFEN), "Vorbereitung");
+                "nichts dran", NOCH_SPAETER), fremde), "Vorbereitung");
 
         List<Meldung> warten = ablage.ungeleseneVon(anna);
 
@@ -327,10 +394,10 @@ public abstract class MeldeVertrag {
                 0, -60, 0, MITTAGS);
         Meldung fertig = eine.erledigt(Meldestand.ABGESCHLOSSEN, moderator, "erledigt",
                 SPAETER);
-        assertTrue(ablage.schreibe(fertig, Meldestand.OFFEN), "die Vorbereitung");
+        assertTrue(ablage.schreibe(fertig, eine), "die Vorbereitung");
         assertEquals(1, ablage.ungeleseneVon(anna).size());
 
-        assertTrue(ablage.schreibe(fertig.alsGelesen(), Meldestand.ABGESCHLOSSEN));
+        assertTrue(ablage.schreibe(fertig.alsGelesen(), fertig));
 
         assertEquals(List.of(), ablage.ungeleseneVon(anna),
                 "sonst liest der Melder dieselbe Antwort bei jedem Beitritt erneut");
@@ -396,6 +463,6 @@ public abstract class MeldeVertrag {
         assertThrows(IllegalArgumentException.class, () -> ablage.ungeleseneVon(null));
         assertThrows(IllegalArgumentException.class, () -> ablage.offene(0));
         assertThrows(IllegalArgumentException.class,
-                () -> ablage.schreibe(null, Meldestand.OFFEN));
+                () -> ablage.schreibe(null, null));
     }
 }

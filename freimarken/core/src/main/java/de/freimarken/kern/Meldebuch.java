@@ -72,6 +72,21 @@ public final class Meldebuch {
         SCHON_ERLEDIGT,
         /** Dem Bearbeiter fehlt das Recht. */
         OHNE_RECHT,
+        /**
+         * Zurueckgegeben - die Meldung ist wieder offen und hat keinen Bearbeiter.
+         *
+         * <p>Der Entscheid traegt die Fassung VOR dem Zurueckgeben, damit Protokoll und
+         * Antwort nennen koennen, wer sie hatte.
+         */
+        ZURUECKGEGEBEN,
+        /** Die Meldung ist OFFEN - es gibt nichts zurueckzugeben. */
+        NICHT_IN_ARBEIT,
+        /**
+         * Die Meldung hat ein anderer, und der Fragende steht im Team nicht ueber ihm.
+         *
+         * <p>Die Meldung steht dabei - die Antwort nennt den, der sie hat.
+         */
+        FREMD,
         /** Eine Ablage hat geworfen - nichts ist passiert. */
         GESTOERT
     }
@@ -118,7 +133,7 @@ public final class Meldebuch {
         /** Ob sich dabei etwas geaendert hat - das entscheidet ueber das Protokoll. */
         public boolean geaendert() {
             return bescheid == Bescheid.ANGELEGT || bescheid == Bescheid.GENOMMEN
-                    || bescheid == Bescheid.ERLEDIGT;
+                    || bescheid == Bescheid.ERLEDIGT || bescheid == Bescheid.ZURUECKGEGEBEN;
         }
     }
 
@@ -262,7 +277,7 @@ public final class Meldebuch {
                 return Entscheid.von(Bescheid.SCHON_GENOMMEN, eine);
             }
             Meldung genommen = eine.inArbeitVon(bearbeiter, jetzt);
-            if (!ablage.schreibe(genommen, Meldestand.OFFEN)) {
+            if (!ablage.schreibe(genommen, eine)) {
                 // In diesem Augenblick war ein anderer schneller. Neu gelesen, damit die
                 // Antwort NENNEN kann, wer sie hat - ein blosses "zu spaet" liesse den
                 // Moderator ratlos.
@@ -283,11 +298,26 @@ public final class Meldebuch {
      * beantwortet, und ein Pflichtschritt dazwischen waere einer, den man umgeht - indem
      * man gar nicht bearbeitet.
      *
-     * @param ziel {@link Meldestand#ABGESCHLOSSEN} oder {@link Meldestand#ABGEWIESEN}
+     * <p><b>Eine Meldung IN ARBEIT bei einem anderen</b> erledigt nur, wer auch
+     * zurueckgeben duerfte (11.12.2026, Pruefer 37c): der Bearbeiter selbst, die Konsole
+     * und wer im Team ueber ihm steht - dieselbe Pruefung wie in {@link #gibZurueck},
+     * an EINER Stelle ({@link #darfAnfassen}). Sonst waere der staerkere Eingriff offen
+     * und der schwaechere verriegelt: Ein Helfer koennte die Meldung des Verwalters
+     * endgueltig abweisen, aber nicht zurueckgeben.
+     *
+     * @param ziel       {@link Meldestand#ABGESCHLOSSEN} oder {@link Meldestand#ABGEWIESEN}
+     * @param teamrechte die Teamrechte eines Spielers, MIT Vorsilbe
+     *                   ({@link Teamwerte#rechteFuer}); nie {@code null}
      */
     public Entscheid erledige(long nummer, Meldestand ziel, UUID bearbeiter,
                               String vermerk, Instant jetzt,
-                              java.util.Set<String> rechte) {
+                              java.util.Set<String> rechte,
+                              java.util.function.Function<UUID, java.util.Set<String>>
+                                      teamrechte) {
+        if (teamrechte == null) {
+            throw new IllegalArgumentException("Ohne die Teamrechte ist nicht zu sagen,"
+                    + " wer ueber dem Bearbeiter steht");
+        }
         if (ziel == null || !ziel.beantwortet()) {
             throw new IllegalArgumentException("Erledigt wird nach ABGESCHLOSSEN oder"
                     + " ABGEWIESEN, nicht nach " + ziel);
@@ -312,13 +342,99 @@ public final class Meldebuch {
             if (eine.stand().beantwortet()) {
                 return Entscheid.von(Bescheid.SCHON_ERLEDIGT, eine);
             }
+            if (!darfAnfassen(eine, bearbeiter, rechte, teamrechte)) {
+                return Entscheid.von(Bescheid.FREMD, eine);
+            }
             Meldung fertig = eine.erledigt(ziel, bearbeiter,
                     vermerk == null ? "" : vermerk, jetzt);
-            if (!ablage.schreibe(fertig, eine.stand())) {
+            if (!ablage.schreibe(fertig, eine)) {
                 return Entscheid.von(Bescheid.SCHON_GENOMMEN,
                         ablage.lies(nummer).orElse(eine));
             }
             return Entscheid.von(Bescheid.ERLEDIGT, fertig);
+        } catch (IllegalStateException gestoert) {
+            return Entscheid.ohne(Bescheid.GESTOERT);
+        }
+    }
+
+    /**
+     * Gibt eine Meldung in Arbeit zurueck - sie ist danach wieder OFFEN (11.12.2026).
+     *
+     * <p><b>Wer darf:</b> der Bearbeiter selbst, die Konsole ({@code rechte == null},
+     * dieselbe Festlegung wie ueberall in diesem Buch), und wer im Team UEBER dem
+     * Bearbeiter steht ({@link Teamwerte#stehtUeber}). Ein Gleichrangiger darf es nicht:
+     * Er naehme dem anderen die Meldung aus der Hand, waehrend der vielleicht gerade mit
+     * dem Spieler spricht. Wer nicht ueber ihm steht, spricht ihn an. Dieselbe Pruefung
+     * gilt fuer {@link #erledige} einer fremden Meldung in Arbeit ({@link #darfAnfassen}).
+     *
+     * <p><b>Wer ohne Teamrolle bearbeitet</b> (etwa ein Betreiber, der nur {@code op}
+     * hat), hat die Teamrechte {@code {}} und steht darum UNTER jedem mit Rolle und ueber
+     * niemandem: Jeder Helfer darf ihm eine Meldung abnehmen, und er selbst raeumt im
+     * Spiel nur seine eigenen. Das ist eine Festlegung (Probe 37c-13), kein Versehen:
+     * Wer im Team ueber anderen stehen soll, bekommt die Rolle dafuer - fuer den
+     * Betreiber die Verwalterrolle. Die Konsole steht ueber allen.
+     *
+     * <p><b>Die Teamrechte kommen als Naht herein</b> und nicht aus diesem Buch: Das
+     * Meldebuch kennt die Teamablage nicht, und eine zweite Wahrheit darueber, wer welche
+     * Rolle hat, waere eine, die auseinanderlaeuft. Gefragt wird sie NUR, wenn der
+     * Fragende nicht selbst der Bearbeiter ist - und INNERHALB des Fangs: Wirft die
+     * Teamablage, ist das {@link Bescheid#GESTOERT} und keine Erlaubnis.
+     *
+     * <p>Der Riegel gegen den gleichzeitigen Zugriff ist derselbe wie bei {@link #nimm}:
+     * {@link Meldeablage#schreibe} mit der gelesenen Fassung - Stand UND Bearbeiter. Nur
+     * der Stand reichte nicht: Zwischen Lesen und Schreiben kann der Bearbeiter selbst
+     * zurueckgeben und ein Gleichrangiger neu nehmen; dann waere es wieder IN_ARBEIT, aber
+     * bei einem anderen, ueber dem der Fragende nicht steht.
+     *
+     * @param wer        wer zurueckgibt; {@code null} heisst die Konsole
+     * @param rechte     die wirksamen Rechte des Fragenden; {@code null} heisst die
+     *                   Konsole
+     * @param teamrechte die Teamrechte eines Spielers, MIT Vorsilbe
+     *                   ({@link Teamwerte#rechteFuer}); nie {@code null}
+     */
+    public Entscheid gibZurueck(long nummer, UUID wer, java.util.Set<String> rechte,
+                                java.util.function.Function<UUID, java.util.Set<String>>
+                                        teamrechte) {
+        if (teamrechte == null) {
+            throw new IllegalArgumentException("Ohne die Teamrechte ist nicht zu sagen,"
+                    + " wer ueber dem Bearbeiter steht");
+        }
+        if (rechte != null && wer == null) {
+            throw new IllegalArgumentException("Ein Spieler mit Rechten braucht eine"
+                    + " Kennung - ohne sie waere er die Konsole");
+        }
+        if (!darfBearbeiten(rechte)) {
+            return Entscheid.ohne(Bescheid.OHNE_RECHT);
+        }
+        try {
+            Optional<Meldung> gefunden = ablage.lies(nummer);
+            if (gefunden.isEmpty()) {
+                return Entscheid.ohne(Bescheid.UNBEKANNT);
+            }
+            Meldung eine = gefunden.get();
+            if (eine.stand().beantwortet()) {
+                return Entscheid.von(Bescheid.SCHON_ERLEDIGT, eine);
+            }
+            if (eine.stand() != Meldestand.IN_ARBEIT) {
+                return Entscheid.von(Bescheid.NICHT_IN_ARBEIT, eine);
+            }
+            if (!darfAnfassen(eine, wer, rechte, teamrechte)) {
+                return Entscheid.von(Bescheid.FREMD, eine);
+            }
+            Meldung offen = eine.zurueckgegeben();
+            if (!ablage.schreibe(offen, eine)) {
+                // Inzwischen erledigt, zurueckgegeben oder von einem anderen genommen -
+                // neu gelesen, damit die Antwort den Stand nennt, der jetzt gilt, und
+                // bei einem neuen Bearbeiter DESSEN Namen.
+                Meldung jetzt = ablage.lies(nummer).orElse(eine);
+                Bescheid bescheid = jetzt.stand().beantwortet() ? Bescheid.SCHON_ERLEDIGT
+                        : jetzt.stand() == Meldestand.IN_ARBEIT ? Bescheid.SCHON_GENOMMEN
+                        : Bescheid.NICHT_IN_ARBEIT;
+                return Entscheid.von(bescheid, jetzt);
+            }
+            // Die Fassung VOR dem Zurueckgeben: Sie nennt, wer die Meldung hatte - und
+            // das gehoert ins Protokoll. Die neue Fassung hat keinen Bearbeiter mehr.
+            return Entscheid.von(Bescheid.ZURUECKGEGEBEN, eine);
         } catch (IllegalStateException gestoert) {
             return Entscheid.ohne(Bescheid.GESTOERT);
         }
@@ -347,7 +463,7 @@ public final class Meldebuch {
         List<Meldung> warten = ablage.ungeleseneVon(melder);
         for (Meldung eine : warten) {
             try {
-                ablage.schreibe(eine.alsGelesen(), eine.stand());
+                ablage.schreibe(eine.alsGelesen(), eine);
             } catch (IllegalStateException | IllegalArgumentException gestoert) {
                 // Siehe den Methodenkopf: Der Spieler hat seine Antwort schon. Eine
                 // nicht vermerkte Antwort kommt beim naechsten Beitritt wieder, und das
@@ -422,5 +538,26 @@ public final class Meldebuch {
      */
     private boolean darfBearbeiten(java.util.Set<String> rechte) {
         return rechte == null || rechte.contains(rechtBearbeiten);
+    }
+
+    /**
+     * Ob {@code wer} diese Meldung aus der Hand eines anderen nehmen darf - durch
+     * Zurueckgeben ODER Erledigen. EINE Stelle fuer beide Wege (11.12.2026, Pruefer 37c).
+     *
+     * <p>Wahr fuer jede Meldung, die nicht IN ARBEIT ist (eine offene hat niemand), fuer
+     * die Konsole ({@code rechte == null}), fuer den Bearbeiter selbst und fuer den, der im
+     * Team ueber ihm steht ({@link Teamwerte#stehtUeber}). Die Teamnaht wird NUR im
+     * letzten Fall gefragt; ihr Wurf laeuft zum Aufrufer, der ihn im Fang zu
+     * {@link Bescheid#GESTOERT} macht.
+     */
+    private static boolean darfAnfassen(Meldung eine, UUID wer, java.util.Set<String> rechte,
+                                        java.util.function.Function<UUID,
+                                                java.util.Set<String>> teamrechte) {
+        if (eine.stand() != Meldestand.IN_ARBEIT || rechte == null
+                || eine.bearbeiter().equals(wer)) {
+            return true;
+        }
+        return Teamwerte.stehtUeber(teamrechte.apply(wer),
+                teamrechte.apply(eine.bearbeiter()));
     }
 }

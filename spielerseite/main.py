@@ -43,6 +43,7 @@ nicht enthalten - dessen Stopp- und Neustartwege beenden jeden passenden Prozess
 from __future__ import annotations
 
 import logging
+import mimetypes
 import secrets
 import sys
 from contextlib import asynccontextmanager
@@ -67,6 +68,10 @@ from spielerseite.sicherheit import GleicheHerkunft, Kopfzeilen
 from spielerseite.sitzung import Sitzungen
 from spielerseite.uhr import Uhr, systemuhr
 from spielerseite.zwischenspeicher import Zwischenspeicher
+
+# Python kennt .webp unter Windows nicht; ohne die Zeile ginge jedes Bild als text/plain
+# (mit nosniff) hinaus und bliebe kaputt.
+mimetypes.add_type("image/webp", ".webp")
 
 log = logging.getLogger("spielerseite")
 

@@ -227,8 +227,12 @@ final class Ankunftswache implements Listener {
         }
         wer.teleportAsync(ankunftswelt.getSpawnLocation(),
                 org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
-        heimgeholtZeilen(sprache, welt.key().asString(),
-                ankunftswelt.key().asString()).forEach(wer::sendMessage);
+        // Die ANZEIGENAMEN der beiden Welten [37d] - nicht der Schluessel mit Namensraum
+        // ("minecraft:vogtei"), den der Spieler nie getippt hat. Das Protokoll darunter
+        // behaelt den Schluessel: Dort sucht ihn der Betreiber.
+        heimgeholtZeilen(sprache, weltanzeige(angabe, welt.key().asString()),
+                weltanzeige(nachSchluessel.get(ankunftswelt.key().asString()),
+                        ankunftswelt.key().asString())).forEach(wer::sendMessage);
         protokoll.info(wer.getName() + " stand in " + welt.key().asString()
                 + ", durfte dort aber nicht mehr sein (" + absage.get().grund()
                 + ") - heimgeholt nach " + ankunftswelt.key().asString() + ".");
@@ -298,6 +302,21 @@ final class Ankunftswache implements Listener {
 
     static List<Component> keinSpawnpunktZeilen(Sprache sprache) {
         return sprache.bau(WacheSatz.ANKUNFT_KEIN_SPAWNPUNKT, 1L, Einsatz.keine());
+    }
+
+    /**
+     * Wie eine Welt in einem Satz an den Spieler heisst [37d] - ihr
+     * {@code welten.<welt>.anzeigename}, sonst ihr Schluessel aus der {@code config.yml}.
+     *
+     * <p>Ohne Angabe (eine Welt, die nicht unter {@code welten:} steht) der Weltschluessel
+     * OHNE Namensraum: {@code minecraft:vogtei} wird {@code vogtei}, der Name, unter dem
+     * der Spieler sie mit {@code /warp} erreicht.
+     */
+    static String weltanzeige(Weltangabe angabe, String weltschluessel) {
+        if (angabe != null) {
+            return angabe.anzeige();
+        }
+        return weltschluessel.substring(weltschluessel.indexOf(':') + 1);
     }
 
     /**

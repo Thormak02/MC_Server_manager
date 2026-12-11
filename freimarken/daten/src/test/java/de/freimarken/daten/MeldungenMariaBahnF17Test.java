@@ -83,9 +83,9 @@ class MeldungenMariaBahnF17Test {
 
         Meldung neueste = meldungen.lies(absteigend.get(0)).orElseThrow();
         Meldung genommen = neueste.inArbeitVon(moderator, MITTAGS);
-        assertTrue(meldungen.schreibe(genommen, Meldestand.OFFEN));
+        assertTrue(meldungen.schreibe(genommen, neueste));
         assertTrue(meldungen.schreibe(genommen.erledigt(Meldestand.ABGEWIESEN, moderator, "",
-                MITTAGS), Meldestand.IN_ARBEIT));
+                MITTAGS), genommen));
 
         List<Long> danach = meldungen.offeneNummern(20);
         assertFalse(danach.contains(absteigend.get(0)), danach.toString());

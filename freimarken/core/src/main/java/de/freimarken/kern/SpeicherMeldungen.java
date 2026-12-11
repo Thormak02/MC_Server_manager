@@ -70,13 +70,17 @@ public final class SpeicherMeldungen implements Meldeablage {
     }
 
     @Override
-    public synchronized boolean schreibe(Meldung geaendert, Meldestand erwartet) {
+    public synchronized boolean schreibe(Meldung geaendert, Meldung gelesen) {
         if (geaendert == null) {
             throw new IllegalArgumentException("Nichts zu schreiben");
         }
-        if (erwartet == null) {
-            throw new IllegalArgumentException("Ohne erwarteten Stand gibt es kein"
+        if (gelesen == null) {
+            throw new IllegalArgumentException("Ohne gelesene Fassung gibt es kein"
                     + " Schreiben - sonst gewinnen zwei Moderatoren dieselbe Meldung");
+        }
+        if (gelesen.nummer() != geaendert.nummer()) {
+            throw new IllegalArgumentException("Gelesen wurde die Meldung "
+                    + gelesen.nummer() + ", geschrieben wird die " + geaendert.nummer());
         }
         Meldung jetzige = meldungen.get(geaendert.nummer());
         if (jetzige == null) {
@@ -85,9 +89,12 @@ public final class SpeicherMeldungen implements Meldeablage {
             throw new IllegalArgumentException("Die Meldung " + geaendert.nummer()
                     + " gibt es nicht");
         }
-        if (jetzige.stand() != erwartet) {
+        if (jetzige.stand() != gelesen.stand()
+                || !jetzige.wirdBearbeitetVon().equals(gelesen.wirdBearbeitetVon())) {
             // DAS DRITTE VERSPRECHEN: Ein anderer war schneller. Der Aufrufer sagt das,
-            // und beide Moderatoren wissen danach, wer sie hat.
+            // und beide Moderatoren wissen danach, wer sie hat. Der BEARBEITER gehoert
+            // dazu: IN_ARBEIT bei H und IN_ARBEIT bei M2 sind derselbe Stand, aber nicht
+            // dieselbe Fassung (siehe Meldeablage#schreibe).
             return false;
         }
         meldungen.put(geaendert.nummer(), geaendert);

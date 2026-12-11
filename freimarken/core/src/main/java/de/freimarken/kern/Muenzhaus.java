@@ -333,7 +333,10 @@ public final class Muenzhaus {
             return zug.fuehreAus(() -> {
                 // Der RIEGEL - die Lesung in pruefe ist nur fuer die Absage da.
                 if (!gold.abbuchen(spieler, posten.preis(), Buchungsgrund.MUENZHAUS_KAUF)) {
-                    return Entscheid.nein(Bescheid.ZU_WENIG_GOLDMARK, posten, stand);
+                    // Der Stand von VOR dem Abbuchen reichte - mit ihm stuende in der
+                    // Absage "dir fehlen 0" [37d]. Darum frisch gelesen.
+                    return Entscheid.nein(Bescheid.ZU_WENIG_GOLDMARK, posten,
+                            standNachAbsage(gold, spieler, stand));
                 }
                 // ZULETZT und noch im Zug: Kommt nicht alles an, ist nichts bezahlt. Was
                 // angekommen ist, bleibt - zurueckholen hiesse nach ART nehmen, und das
@@ -354,6 +357,25 @@ public final class Muenzhaus {
                     ? new Entscheid(Bescheid.ERSTATTET, Optional.of(posten), posten.preis(),
                             stand, List.of(), fehlt[0])
                     : Entscheid.nein(Bescheid.GESTOERT, posten, stand);
+        }
+    }
+
+    /**
+     * Der Goldmarkstand fuer eine Absage "zu wenig", die erst die KASSE gab [37d] - frisch
+     * gelesen.
+     *
+     * <p>Die Lesung vor dem Abbuchen sagte "reicht"; zwischen ihr und der Abbuchung hat
+     * sich der Stand geaendert. Mit dem alten Stand rechnete der Satz "dir fehlen 0". Wirft
+     * die Lesung, bleibt der alte - der Satz waehlt dann seine Fassung ohne Fehlbetrag
+     * (siehe {@code Muenztext.zuWenigZeilen}), denn einen Betrag gibt es nicht.
+     *
+     * <p>Fuer Muenzhaus UND Kosmetikhaus - die eine Stelle fuer diese Frage.
+     */
+    static long standNachAbsage(Goldkasse gold, UUID spieler, long gelesen) {
+        try {
+            return gold.guthaben(spieler);
+        } catch (RuntimeException | LinkageError fehler) {
+            return gelesen;
         }
     }
 

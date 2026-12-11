@@ -1574,13 +1574,13 @@ class FreistadtbuchTest {
         buch.lasseVerfallen(stadt);
         Parzelle verfallen = lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow();
 
-        assertFalse(buch.beleb(verfallen, bert), "der MITBAUER nicht");
-        assertFalse(buch.beleb(verfallen, UUID.randomUUID()), "ein Fremder nicht");
-        assertFalse(buch.beleb(verfallen, null), "und niemand schon gar nicht");
+        assertFalse(buch.beleb(verfallen, bert).aufgewacht(), "der MITBAUER nicht");
+        assertFalse(buch.beleb(verfallen, UUID.randomUUID()).aufgewacht(), "ein Fremder nicht");
+        assertFalse(buch.beleb(verfallen, null).aufgewacht(), "und niemand schon gar nicht");
         assertEquals(Zustand.VERFALLEN,
                 lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow().zustand());
 
-        assertTrue(buch.beleb(verfallen, anna), "die BESITZERIN schon");
+        assertTrue(buch.beleb(verfallen, anna).aufgewacht(), "die BESITZERIN schon");
         assertEquals(Zustand.AKTIV,
                 lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow().zustand());
     }
@@ -1590,7 +1590,7 @@ class FreistadtbuchTest {
     void aktiveStadtWirdNichtBelebt() {
         Parzelle stadt = gegruendet();
 
-        assertFalse(buch.beleb(stadt, anna));
+        assertEquals(Freistadtbuch.Wecken.NEIN, buch.beleb(stadt, anna));
     }
 
     @Test
@@ -2432,13 +2432,62 @@ class FreistadtbuchTest {
         buch.lasseVerfallen(stadt);
         Parzelle verfallen = lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow();
 
-        assertTrue(buch.beleb(verfallen, anna));
+        assertTrue(buch.beleb(verfallen, anna).aufgewacht());
 
-        assertEquals(List.of("beendeStadt " + stadt.kasse()), kosmetik.schreibzugriffe(),
-                "das Beleben schreibt nichts in die Kosmetik");
+        // [37d] Das Wecken raeumt ein ZWEITES Mal - es findet nichts mehr, und es kauft
+        // nichts neu. Die Entscheidung, die hier steht, ist "kein Schmuck kommt zurueck".
+        assertEquals(List.of("beendeStadt " + stadt.kasse(), "beendeStadt " + stadt.kasse()),
+                kosmetik.schreibzugriffe(), "geraeumt beim Verfall und noch einmal beim Wecken");
         assertEquals(List.of(Kosmetikart.TITEL), artenVon(stadt.kasse()));
         assertEquals(java.util.Map.of(Kosmetikart.TITEL, "titel-wanderer"),
                 kosmetik.echte().auswahl(stadt.kasse()));
+    }
+
+    @Test
+    @DisplayName("37d-f - Warf das Raeumen beim Verfall, holt das Wecken es nach: die Stadt wacht OHNE Schmuck auf")
+    void weckenHoltDasRaeumenNach() {
+        // Bis 37d behielt eine solche Stadt ihren Schmuck fuer immer - auch nach dem
+        // Wecken, und dann stand er wieder auf der Karte.
+        Parzelle stadt = gegruendet();
+        schmuecke(stadt);
+        kosmetik.wirft(Kosmetikattrappe.Methode.BEENDE_STADT,
+                new IllegalStateException("Die Datenbank antwortet nicht"));
+        assertTrue(buch.lasseVerfallen(stadt).schmuck().isPresent(), "die Vorbereitung");
+        assertEquals(GANZER_SCHMUCK, artenVon(stadt.kasse()), "der Schmuck ist noch da");
+        kosmetik.wirftNichtMehr(Kosmetikattrappe.Methode.BEENDE_STADT);
+        Parzelle verfallen = lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow();
+
+        Freistadtbuch.Wecken wecken = buch.beleb(verfallen, anna);
+
+        assertEquals(new Freistadtbuch.Wecken(true, java.util.Optional.empty()), wecken);
+        assertEquals(List.of(Kosmetikart.TITEL), artenVon(stadt.kasse()),
+                "die Stadtarten sind weg, der Titel (eine Spielerart) bleibt");
+        assertEquals(Zustand.AKTIV,
+                lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow().zustand());
+    }
+
+    @Test
+    @DisplayName("37d-g - Wirft das Raeumen beim Wecken - auch ein LinkageError -, bleibt die Stadt verfallen und der Fehler geht hinaus")
+    void weckenOhneRaeumenBleibtVerfallen() {
+        for (Throwable wurf : List.of(new IllegalStateException("Die Datenbank antwortet"
+                + " nicht"), new NoClassDefFoundError("Probe"))) {
+            aufbauen();
+            Parzelle stadt = gegruendet();
+            schmuecke(stadt);
+            kosmetik.wirft(Kosmetikattrappe.Methode.BEENDE_STADT, wurf);
+            buch.lasseVerfallen(stadt);
+            Parzelle verfallen = lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow();
+
+            Freistadtbuch.Wecken wecken = buch.beleb(verfallen, anna);
+
+            assertEquals(new Freistadtbuch.Wecken(false, java.util.Optional.of(wurf)), wecken);
+            assertEquals(Zustand.VERFALLEN,
+                    lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow().zustand(),
+                    "sie wacht nicht MIT Schmuck auf - " + wurf);
+            assertEquals(List.of("beendeStadt " + stadt.kasse(), "beendeStadt "
+                    + stadt.kasse()), kosmetik.schreibzugriffe(), "versucht wurde es");
+            assertEquals(GANZER_SCHMUCK, artenVon(stadt.kasse()), wurf.toString());
+        }
     }
 
     @Test

@@ -38,7 +38,7 @@ public class Kosmetikattrappe implements Kosmetikablage {
 
     /** Die Methoden des Vertrags, an denen sich ein Wurf oder eine Antwort einstellen laesst. */
     public enum Methode {
-        BESITZ, AUSWAHL, AUSWAHL_ALLER, ERWIRB, NIMM_ZURUECK, WAEHLE, LEGE_AB,
+        BESITZ, BEZAHLT_VON, AUSWAHL, AUSWAHL_ALLER, ERWIRB, NIMM_ZURUECK, WAEHLE, LEGE_AB,
         BEENDE_STADT, ANGELEGT_JE_POSTEN
     }
 
@@ -75,6 +75,11 @@ public class Kosmetikattrappe implements Kosmetikablage {
         wuerfe.put(methode, wurf);
     }
 
+    /** Diese Methode wirft von jetzt an nicht mehr [37d] - die Stoerung ist vorbei. */
+    public void wirftNichtMehr(Methode methode) {
+        wuerfe.remove(methode);
+    }
+
     /**
      * Diese schreibende Methode antwortet von jetzt an mit diesem Wert, OHNE die echte
      * Ablage zu fragen - fuer den Fall, der sich mit einer echten Ablage nicht herstellen
@@ -89,6 +94,13 @@ public class Kosmetikattrappe implements Kosmetikablage {
         mitschrift.add("besitz " + traeger);
         wirfFalls(Methode.BESITZ);
         return echte.besitz(traeger);
+    }
+
+    @Override
+    public List<Kosmetikstueck> bezahltVon(UUID zahler) {
+        mitschrift.add("bezahltVon " + zahler);
+        wirfFalls(Methode.BEZAHLT_VON);
+        return echte.bezahltVon(zahler);
     }
 
     @Override

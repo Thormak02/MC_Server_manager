@@ -2358,6 +2358,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         : freistadtbuch.stadtAn(spieler.getWorld().key().asString(),
                                 spieler.getLocation().getBlockX(),
                                 spieler.getLocation().getBlockZ()));
+        // DER TAKT DER BODENARBEIT [11.12.2026, F37]: Fuellen, Zurueckbauen, Abschaetzen
+        // und Nachziehen laufen durch EINE Schlange; ein Befehl macht die erste Scheibe,
+        // der Rest kommt hier je Tick. Ohne diese Zeile blieben grosse Flaechen halb.
+        getServer().getScheduler().runTaskTimer(this, befehle::bodenTakt, 1L, 1L);
         // Der Ladenschutz als ZWEITE Frage derselben Wache [Teil C] - nicht als zweite
         // Wache. Jene deckt fuenfzehn Ereignisarten ab, dreizehn davon ueber dasselbe
         // unterbinden(); eine zweite Liste liefe auseinander, und genau davor warnt ihre
@@ -2812,6 +2816,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         + " nicht schliessen", fehler);
             }
             handelsfenster = null;
+        }
+        // Die Bodenarbeit zu Ende [F37], solange die Welt noch steht: Ein halber
+        // Zurueckbau liesse Gras auf einer Strasse, deren Gruppe die Ablage nicht mehr kennt.
+        if (befehle != null) {
+            abschalten("Bodenlauf", () -> { befehle.bodenLeerlaufen(); });
         }
         // Geplante Spruenge zuerst: Eine Aufgabe, die nach dem Abschalten feuert, haette
         // keine Reise mehr, durch die sie laufen koennte.
@@ -4805,7 +4814,24 @@ public final class FreimarkenPlugin extends JavaPlugin {
                             z + 0.5), ziel);
                     return true;
                 },
-                uhr::instant, getLogger());
+                uhr::instant, this::teamrechteVon, getLogger());
+    }
+
+    /**
+     * Die TEAMrechte eines Spielers fuer {@code /meldung zurueckgeben} [11.12.2026] -
+     * aus seinen Rollen, MIT Vorsilbe.
+     *
+     * <p><b>Ohne Teamablage WIRFT sie</b> und gibt keine leere Menge: Eine leere Menge
+     * hiesse "nicht im Team", und dann stuende jeder mit einer Rolle ueber dem
+     * Bearbeiter. Der Wurf wird im Kern zu einem gestoerten Bescheid - von zwei Fehlern
+     * der, der nichts aus der Hand nimmt. Dieselbe Richtung wie {@link #imTeam}.
+     */
+    private java.util.Set<String> teamrechteVon(java.util.UUID wer) {
+        if (teamablage == null) {
+            throw new IllegalStateException("Die Teamablage ist nicht da - der Start ist"
+                    + " vorher abgebrochen");
+        }
+        return wirtschaft.werte().team().rechteFuer(teamablage.lies(wer).rollen());
     }
 
     /**
@@ -5379,7 +5405,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     new VorratBefehle(() -> vorratskauf, sprache, getLogger(),
                             this::feuerwerkswelten, () -> spurhand, uhr::instant,
                             wer -> strafwache == null ? List.of()
-                                    : strafwache.absageFuerChat(wer, Spielername.von(wer)))
+                                    : strafwache.absageFuerChat(wer, Spielername.von(wer)),
+                            this::drosselzeiten)
                             .gibFenster(new Dialogeingabe(sprache, vorratSpaeter, getLogger()),
                                     vorratSpaeter).vorrat(),
                     sprache.wort(BundSatz.BEFEHL_VORRAT, Einsatz.keine()),
@@ -5497,6 +5524,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 .mitgliedEinhaengen(mitgliedszweig)
                 .vorgabenEinhaengen(Vorgabeabgleich.zeigezweig(this),
                         Vorgabeabgleich.okzweig(this))
+                // [F37] Das FELD beim Aufruf lesen: ohne Marktstadt keine Parzellenbefehle.
+                .bodenEinhaengen((an, wer, x, z, ok) -> {
+                    ParzellenBefehle parzellen = befehle;
+                    if (parzellen == null) {
+                        Bodennachzug.NICHT_BEREIT.tue(an, wer, x, z, ok);
+                        return;
+                    }
+                    parzellen.bodenNachziehen(an, wer, x, z, ok);
+                })
                 .werkzeugEinhaengen(werkzeugzweig());
     }
 
@@ -6428,6 +6464,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         wer::hasPermission),
                 new de.freimarken.kern.Reisekasse(kasse, zug),
                 () -> wirtschaft.werte().reisekosten(), ankunftsweltName);
+        // [37d] Wie eine Welt als Reiseziel heisst (/warp, Tor): aus DERSELBEN Karte wie
+        // der Zutritt, damit Absage und Saetze dieselbe Welt meinen.
+        reise.gibWeltnamen(welt -> {
+            Weltangabe angabe = nachSchluessel.get(welt.key().asString());
+            return angabe == null ? null : angabe.anzeige();
+        });
         // Die Platzwerte beim Gebrauch gefragt, damit /freimarken neuladen sie aendert.
         de.freimarken.kern.Heimatbuch heimatbuch = new de.freimarken.kern.Heimatbuch(
                 heimatablage, () -> wirtschaft.werte().reisekosten().heimat(), kasse, zug,
@@ -8646,6 +8688,27 @@ public final class FreimarkenPlugin extends JavaPlugin {
         }
     }
 
+    /** [A37] Die Drosselzeiten - erst beim ersten Gebrauch gebaut ({@link #drosselzeiten()}). */
+    private de.freimarken.kern.Drosselablage drosselzeiten;
+
+    /**
+     * [11.12.2026, A37] Die EINE Drosselablage fuer den Ausruf-Abstand und die Festdrossel:
+     * MariaDB, sonst Speicher (mit Warnzeile). Beim ersten Gebrauch gebaut - so gleich, welche
+     * Bahn zuerst fragt.
+     */
+    private synchronized de.freimarken.kern.Drosselablage drosselzeiten() {
+        if (drosselzeiten == null) {
+            if (datenbank != null) {
+                drosselzeiten = new de.freimarken.daten.MariaDrossel(datenbank);
+            } else {
+                drosselzeiten = new de.freimarken.kern.SpeicherDrossel();
+                getLogger().warning("Und die DROSSELZEITEN: Ausruf-Abstand und Fest-Drossel"
+                        + " liegen nur im Speicher - nach einem Neustart beginnen sie neu.");
+            }
+        }
+        return drosselzeiten;
+    }
+
     /**
      * Die Verbrauchsware [10.12.2026, A31, A7 Stufe 2]: Werte aus vorrat:, Ablage (MariaDB
      * oder Speicher), der Kauf auf DERSELBEN Goldkasse und demselben Zug wie Kosmetik und
@@ -10063,8 +10126,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // [E24] Ein Fehler darin kippt die Buchung nicht, hinterlaesst aber eine Zeile mit Typ.
         // [E25, Pruefer 23] DIE DROSSEL: je Stadt hoechstens eine Ansage in
         // stadtfest.ansage-abstand-stunden (heutiger Wert); gedrosselt bleibt das Fest gebucht,
-        // still, mit EINER Protokollzeile. Im Speicher - ein Neuladen laesst sie stehen.
-        Festdrossel drossel = new Festdrossel(uhr::instant);
+        // still, mit EINER Protokollzeile. Ein Neuladen laesst sie stehen. [A37] Letzte Ansage
+        // je Kasse und Buchungszeit stehen in der Drosselablage und kommen beim Bau zurueck -
+        // ein Neustart setzt den Abstand nicht zurueck.
+        Festdrossel drossel = new Festdrossel(uhr::instant, drosselzeiten(),
+                getLogger()::warning);
         festdrossel = drossel;
         // [Abschluss 34, Nutzer] DER HINWEIS AN DEN STADTBESITZER: hielt die Drossel die
         // Erinnerung an sein Fest an, liest er es - sofort oder beim naechsten Beitritt, je Fest

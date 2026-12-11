@@ -162,6 +162,7 @@ class SchemaTest {
         570455821, // Schritt 105 - Tabelle kosmetik_vorrat [10.12.2026, A28]
         1818050561, // Schritt 106 - Tabelle vorrat_schalter [10.12.2026, A33]
         398541460, // Schritt 107 - stadtfeste.besitzer_hinweis [10.12.2026, Abschluss 34]
+        1934654231, // Schritt 108 - Tabelle drossel_zeit [11.12.2026, A37]
         // BAHN-A-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         // BAHN-B-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         // BAHN-C-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile

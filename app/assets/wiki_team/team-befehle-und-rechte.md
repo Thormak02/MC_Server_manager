@@ -19,7 +19,7 @@ Die Rollen sind eine **Liste in der config.yml**, keine festen Rollen im Program
 
 | Befehl | Recht | Wozu |
 |---|---|---|
-| `/meldung` | `freimarken.meldungen` | Offene Meldungen ansehen, annehmen, abschliessen, abweisen |
+| `/meldung` | `freimarken.meldungen` | Offene Meldungen ansehen, annehmen, zurueckgeben, abschliessen, abweisen |
 | `/strafe stumm`, `/strafe rauswurf`, `/strafe bann` | `freimarken.strafen.stumm`, `.rauswurf`, `.bann` | Strafen mit Dauer und Grund |
 | `/strafe aufheben <nummer> <grund>` | `freimarken.strafen.aufheben` | Strafe zuruecknehmen |
 | `/strafe verlauf <spieler>` | (wie oben) | Vorstrafen eines Spielers |
@@ -28,7 +28,7 @@ Die Rollen sind eine **Liste in der config.yml**, keine festen Rollen im Program
 | `/einsehen` | `freimarken.einsehen` | In fremde Behaelter sehen, ohne etwas zu nehmen |
 | `/freimarken blockbuch` | `freimarken.blockbuch` | Wer wann wo was getan hat |
 | `/freimarken blockbuch zurueck <radius> <minuten>` | `freimarken.blockbuch.zurueck` | Zuruecksetzen auf einen frueheren Stand |
-| `/freimarken welt`, `parzelle <x> <z>`, `neuladen`, `messstelle`, `figuren neu`, `chronik` | `freimarken.verwalten` | Welt nachsehen, zu einer Parzelle, Einstellungen neu laden, Figuren neu setzen |
+| `/freimarken welt`, `parzelle <x> <z>`, `neuladen`, `messstelle`, `farben`, `boden <x> <z> [ok]`, `figuren neu`, `chronik` | `freimarken.verwalten` | Welt nachsehen, zu einer Parzelle, Einstellungen neu laden, Farbpalette der Sprachdatei mit Probe zeigen (farben), Boden nach einem abgebrochenen Auftrennen nachziehen (boden, siehe [[ungewiss-faelle]]), Figuren neu setzen |
 | `/freimarken besitz uebertragen <x> <z> <spieler>`, `besitz freigeben <x> <z> bestaetigen` | `freimarken.besitz` | Besitz uebertragen oder freigeben |
 | `/freimarken geld`, `goldgeld <spieler> <betrag>` | Verwaltungszweig von `/freimarken` | Kontokorrektur - nur nach Absprache mit dem Super-Admin; jede Buchung steht im Buchungsbuch |
 | `/bundesprojekt` (neu, beschreibung, schliessen, gebaut) | `freimarken.bundesprojekt.verwalten` | Bundesprojekte; Schliessen zahlt jedem Spender alles zurueck |

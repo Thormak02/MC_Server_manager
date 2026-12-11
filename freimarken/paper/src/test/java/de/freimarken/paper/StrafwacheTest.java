@@ -12,14 +12,18 @@ import de.freimarken.kern.Strafbuch;
 import de.freimarken.kern.Strafdauer;
 import de.freimarken.kern.Strafe;
 import de.freimarken.kern.Strafwerte;
+import io.papermc.paper.chat.ChatRenderer;
+import io.papermc.paper.event.player.AsyncChatEvent;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -32,12 +36,18 @@ import org.junit.jupiter.api.Test;
  * prueft die Rechte, die Ablage haelt die Strafe, {@code /bannliste} zeigt sie - und ein
  * gebannter Spieler kommt herein, ein stummgeschalteter schreibt weiter.
  *
- * <p><b>Geprueft werden die drei ENTSCHEIDUNGEN, nicht die Ereigniszweige</b>, und das
- * ist eine Messung: {@code AsyncPlayerPreLoginEvent} und
- * {@code PlayerCommandPreprocessEvent} lassen sich ohne laufenden Server nicht bauen -
- * sie brauchen {@code Server.createProfile} beziehungsweise {@code Player.getServer}
- * (gemessen am 25.11.2026). Darum stehen die Entscheidungen in eigenen Methoden, und
- * {@code GrenzeTest} haelt, dass die Ereigniszweige sie wirklich rufen.
+ * <p><b>Geprueft werden die drei ENTSCHEIDUNGEN und zwei der drei Ereigniszweige.</b>
+ * Nur {@code AsyncPlayerPreLoginEvent} laesst sich ohne laufenden Server nicht bauen -
+ * es braucht {@code Server.createProfile} (gemessen am 25.11.2026). Fuer die Tuer
+ * haelt darum {@code GrenzeTest} 31eb, dass der Zweig seine Entscheidung ruft.
+ *
+ * <p><b>Richtiggestellt [11.12.2026]:</b> Hier stand, auch
+ * {@code PlayerCommandPreprocessEvent} sei ohne Server nicht baubar. Das gilt nur fuer
+ * die zweistellige Form, die die Empfaenger ueber {@code Player.getServer} holt. Die
+ * DREISTELLIGE mit eigener Empfaengermenge geht - so wie in {@code GutscheinwacheTest}
+ * und {@code MesswacheTest} -, und {@code AsyncChatEvent} ebenso. Die Proben 37c-1 bis
+ * 37c-5 schicken darum echte Ereignisse durch {@code beimBefehl} und
+ * {@code beimSprechen} und sehen nach, ob abgebrochen wurde und was der Spieler liest.
  *
  * <p>Die wichtigste Probe ist {@link #gestoerteAblageLaesstDurch()}: Sie nagelt die
  * Richtung fest, in der diese Wache bei einer Datenbankstoerung irrt.
@@ -304,7 +314,105 @@ class StrafwacheTest {
         assertFalse(bild.contains("null"), bild);
     }
 
+    // ------------------------------------------- die Ereigniszweige [37c]
+
+    @Test
+    @DisplayName("37c-1 - DER BEFEHLSZWEIG: ein echtes Ereignis wird abgebrochen, und er liest die Absage")
+    void befehlszweigBrichtAb() {
+        ablage.lege(BERT, Strafart.STUMM, "Beleidigung", null, MITTAGS,
+                new Strafdauer(Duration.ofMinutes(10L)));
+        Spielerprobe bert = new Spielerprobe("Bert", BERT);
+        PlayerCommandPreprocessEvent ereignis = befehl(bert, "/msg Hans du Depp");
+
+        wache().beimBefehl(ereignis);
+
+        // DAS hat bisher keine Probe gesehen: dass der Zweig die Entscheidung nicht nur
+        // ruft, sondern auch EINGREIFT und die Zeile an den Spieler geht.
+        assertTrue(ereignis.isCancelled(), "der gesperrte Befehl geht trotzdem durch");
+        assertEquals(1, bert.chatBild().size(), bert.chatBild().toString());
+        String bild = bert.chatBild().get(0);
+        assertTrue(bild.contains("msg"), bild);
+        assertFalse(bild.contains("Depp"), bild);
+    }
+
+    @Test
+    @DisplayName("37c-2 - der Befehlszweig laesst einen Nicht-Stummen und einen freien Befehl durch")
+    void befehlszweigLaesstDurch() {
+        Spielerprobe bert = new Spielerprobe("Bert", BERT);
+        PlayerCommandPreprocessEvent frei = befehl(bert, "/msg Hans hallo");
+        wache().beimBefehl(frei);
+        assertFalse(frei.isCancelled(), "ohne Strafe ist /msg frei");
+
+        ablage.lege(BERT, Strafart.STUMM, "Beleidigung", null, MITTAGS,
+                new Strafdauer(Duration.ofMinutes(10L)));
+        PlayerCommandPreprocessEvent melden = befehl(bert, "/melden Chef zu hart");
+        wache().beimBefehl(melden);
+        assertFalse(melden.isCancelled(), "/melden bleibt offen, auch wenn er stumm ist");
+        assertTrue(bert.chatBild().isEmpty(), bert.chatBild().toString());
+    }
+
+    @Test
+    @DisplayName("37c-3 - ein schon abgebrochener Befehl bekommt keine zweite Absage")
+    void abgebrochenerBefehlBleibtStill() {
+        ablage.lege(BERT, Strafart.STUMM, "Beleidigung", null, MITTAGS,
+                new Strafdauer(Duration.ofMinutes(10L)));
+        Spielerprobe bert = new Spielerprobe("Bert", BERT);
+        PlayerCommandPreprocessEvent ereignis = befehl(bert, "/msg Hans hallo");
+        ereignis.setCancelled(true);
+
+        wache().beimBefehl(ereignis);
+
+        // Abgebrochen ist es mit UND ohne den Ruecksprung - beobachtet wird darum die
+        // Mitschrift: Ein anderes Plugin hat schon entschieden, und eine zweite Zeile
+        // naennte einen Grund, der nicht der war.
+        assertTrue(bert.chatBild().isEmpty(), bert.chatBild().toString());
+    }
+
+    @Test
+    @DisplayName("37c-4 - DER CHATZWEIG: ein echtes Ereignis wird abgebrochen, die Absage geht an ihn")
+    void chatzweigBrichtAb() {
+        ablage.lege(BERT, Strafart.STUMM, "Beleidigung", null, MITTAGS,
+                new Strafdauer(Duration.ofMinutes(10L)));
+        Spielerprobe bert = new Spielerprobe("Bert", BERT);
+        AsyncChatEvent ereignis = chat(bert, "du Depp");
+
+        wache().beimSprechen(ereignis);
+
+        assertTrue(ereignis.isCancelled(), "der Stummgeschaltete schreibt trotzdem");
+        assertFalse(bert.chatBild().isEmpty(), "er liest nicht, warum");
+        assertTrue(String.join("\n", bert.chatBild()).contains("Beleidigung"),
+                bert.chatBild().toString());
+    }
+
+    @Test
+    @DisplayName("37c-5 - der Chatzweig laesst einen Nicht-Stummen schreiben")
+    void chatzweigLaesstDurch() {
+        Spielerprobe bert = new Spielerprobe("Bert", BERT);
+        AsyncChatEvent ereignis = chat(bert, "hallo");
+
+        wache().beimSprechen(ereignis);
+
+        assertFalse(ereignis.isCancelled());
+        assertTrue(bert.chatBild().isEmpty(), bert.chatBild().toString());
+    }
+
     // ---------------------------------------------------------- Werkzeug
+
+    /**
+     * Ein getippter Befehl - in der DREISTELLIGEN Form. Die zweistellige holt sich die
+     * Empfaenger ueber den Server des Spielers, und den gibt es in einer Probe nicht.
+     */
+    private static PlayerCommandPreprocessEvent befehl(Spielerprobe wer, String getippt) {
+        return new PlayerCommandPreprocessEvent(wer.spieler(), getippt, new HashSet<>());
+    }
+
+    /** Eine Chatzeile - nebenlaeufig, wie Paper sie ausliefert. */
+    private static AsyncChatEvent chat(Spielerprobe wer, String text) {
+        return new AsyncChatEvent(true, wer.spieler(), new HashSet<>(),
+                ChatRenderer.defaultRenderer(), Component.text(text), Component.text(text),
+                null);
+    }
+
 
     private Strafwache wache() {
         return wache(Strafwerte.VORGABE, ablage);

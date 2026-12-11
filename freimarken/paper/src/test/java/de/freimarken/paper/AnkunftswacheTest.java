@@ -287,6 +287,46 @@ class AnkunftswacheTest {
     }
 
     /**
+     * 37d: Der Satz nennt die ANZEIGENAMEN beider Welten - nicht den Schluessel mit
+     * Namensraum. Bis 37d stand dort "minecraft:vogtei" und "minecraft:altfurt".
+     */
+    @Test
+    @DisplayName("37d-a - heimgeholt nennt die Anzeigenamen beider Welten, nicht den Schluessel")
+    void heimgeholtNenntAnzeigenamen() {
+        Ankunftswache wache = new Ankunftswache(Serverprobe.welt(ANKUNFT), Map.of(
+                        ANKUNFT, new Weltangabe("altfurt", World.Environment.NORMAL,
+                                Weltangabe.Art.GEWOEHNLICH, null, 0, null, GameMode.SURVIVAL,
+                                false, "", false, "Altfurt am Fluss"),
+                        MITGLIEDERWELT, new Weltangabe("vogtei", World.Environment.NORMAL,
+                                Weltangabe.Art.GEWOEHNLICH, null, 0, null, GameMode.SURVIVAL,
+                                true, "", false, "Vogtei - Farmwelt der Foerderer")),
+                new SpeicherKasse(0L), Logger.getLogger("AnkunftswacheTest"),
+                Sprachprobe.spracheAusDemJar(), Runnable::run);
+        Spielerprobe gast = new Spielerprobe("Gast", Spielerprobe.kennungAus(48))
+                .inWelt(MITGLIEDERWELT)
+                .anOrt(new org.bukkit.Location(Serverprobe.welt(MITGLIEDERWELT),
+                        0.5, 64, 0.5));
+
+        wache.beimBeitritt(new org.bukkit.event.player.PlayerJoinEvent(
+                gast.spieler(), net.kyori.adventure.text.Component.empty()));
+
+        assertEquals(List.of("&#d9564dVogtei - Farmwelt der Foerderer steht dir nicht mehr offen"
+                + " - du bist jetzt in Altfurt am Fluss."), gast.chatBild());
+    }
+
+    @Test
+    @DisplayName("37d-b - ohne Anzeigenamen der Schluessel, ohne Angabe der Weltname ohne Namensraum")
+    void weltanzeigeRueckfall() {
+        assertEquals("vogtei", Ankunftswache.weltanzeige(premiumAngabe("vogtei"),
+                MITGLIEDERWELT), "ohne anzeigename: der Schluessel der config.yml");
+        assertEquals("altfurt", Ankunftswache.weltanzeige(null, ANKUNFT),
+                "ohne Angabe: der Weltname ohne minecraft:");
+        assertEquals("Vogtei", Ankunftswache.weltanzeige(new Weltangabe("vogtei",
+                World.Environment.NORMAL, Weltangabe.Art.GEWOEHNLICH, null, 0, null,
+                GameMode.SURVIVAL, true, "", false, "Vogtei"), MITGLIEDERWELT));
+    }
+
+    /**
      * Das Gegenbeispiel - ohne das waere 37f auch gruen, wenn jeder heimgeholt wuerde.
      */
     @Test

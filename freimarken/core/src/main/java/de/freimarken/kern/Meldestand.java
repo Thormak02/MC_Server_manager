@@ -26,10 +26,12 @@ public enum Meldestand {
     /**
      * Ein Moderator hat sie genommen - er steht in {@link Meldung#bearbeiter()}.
      *
-     * <p>Aus diesem Stand gibt es zwei Wege zurueck: abschliessen oder abweisen. Ein
-     * dritter Weg - "zurueckgeben" - ist nicht gebaut, und das ist eine benannte Luecke:
-     * Ein Moderator, der aufhoert, laesst die Meldung in Arbeit stehen. Darum nennt die
-     * Liste das Alter JEDER Meldung und nicht nur der offenen.
+     * <p>Aus diesem Stand gibt es drei Wege: abschliessen, abweisen - und seit dem
+     * 11.12.2026 <b>zurueckgeben</b> ({@code Meldebuch#gibZurueck}), zurueck nach
+     * {@link #OFFEN}. Vorher war das eine benannte Luecke: Ein Moderator, der aufhoerte,
+     * liess die Meldung in Arbeit stehen, und niemand sonst konnte sie nehmen.
+     * Zurueckgeben darf nur der Bearbeiter selbst oder wer im Team UEBER ihm steht -
+     * sonst nimmt ein Gleichrangiger dem anderen die Meldung aus der Hand.
      */
     IN_ARBEIT,
 

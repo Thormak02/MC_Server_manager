@@ -194,6 +194,19 @@ enum MeldeSatz implements Satz {
      */
     SCHON_GENOMMEN("meldung.schon-genommen", Art.SATZ, "nummer", "bearbeiter"),
 
+    /** Zurueckgegeben - wieder offen [11.12.2026]. */
+    ZURUECKGEGEBEN("meldung.zurueckgegeben", Art.SATZ, "nummer"),
+
+    /** Sie ist offen - es gibt nichts zurueckzugeben. */
+    NICHT_IN_ARBEIT("meldung.nicht-in-arbeit", Art.SATZ, "nummer"),
+
+    /**
+     * Ein anderer hat sie, und der Fragende steht im Team nicht ueber ihm - MIT dem
+     * Namen, aus demselben Grund wie bei {@link #SCHON_GENOMMEN}: Er weiss dann, wen er
+     * ansprechen kann.
+     */
+    FREMD("meldung.fremd", Art.SATZ, "nummer", "bearbeiter"),
+
     /** Abgeschlossen. */
     ABGESCHLOSSEN("meldung.abgeschlossen", Art.SATZ, "nummer", "melder"),
 

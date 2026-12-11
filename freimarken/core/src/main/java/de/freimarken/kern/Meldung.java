@@ -168,6 +168,24 @@ public record Meldung(long nummer, UUID melder, UUID betroffener, String grund,
     }
 
     /**
+     * Dieselbe Meldung, zurueckgegeben - wieder {@link Meldestand#OFFEN}, ohne
+     * Bearbeiter.
+     *
+     * <p>Nur aus {@link Meldestand#IN_ARBEIT}: Eine offene Meldung hat niemand, und eine
+     * erledigte hat eine Antwort, die der Melder vielleicht schon gelesen hat - sie
+     * wieder zu oeffnen waere eine Antwort, die zurueckgenommen wird, ohne dass er es
+     * erfaehrt. Der Vermerk bleibt, wie er war: In Arbeit ist er leer.
+     */
+    public Meldung zurueckgegeben() {
+        if (stand != Meldestand.IN_ARBEIT) {
+            throw new IllegalArgumentException("Zurueckgegeben wird nur eine Meldung IN"
+                    + " ARBEIT, nicht eine im Stand " + stand);
+        }
+        return new Meldung(nummer, melder, betroffener, grund, welt, x, y, z, gemeldetAm,
+                Meldestand.OFFEN, null, vermerk, null, false);
+    }
+
+    /**
      * Dieselbe Meldung, erledigt - mit Vermerk und Zeitpunkt.
      *
      * @param stand muss {@link Meldestand#ABGESCHLOSSEN} oder

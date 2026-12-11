@@ -56,16 +56,23 @@ public final class MariaMeldungen implements Meldeablage {
             "SELECT " + SPALTEN + " FROM meldungen WHERE nummer = ?";
 
     /**
-     * Schreibt nur, wenn der Stand noch der erwartete ist - DER RIEGEL.
+     * Schreibt nur, wenn Stand UND Bearbeiter noch die gelesenen sind - DER RIEGEL.
      *
-     * <p>Die Bedingung auf {@code stand} ist die ganze Zusage: Zwei Moderatoren, die
-     * dieselbe Meldung im selben Augenblick annehmen, lesen beide {@code OFFEN}; der
-     * zweite {@code UPDATE} trifft dann keine Zeile und gibt 0 zurueck. Ohne sie
-     * gewinnen beide, beide lesen "genommen", und beide sprechen denselben Spieler an.
+     * <p>Die Bedingung auf {@code stand}: Zwei Moderatoren, die dieselbe Meldung im
+     * selben Augenblick annehmen, lesen beide {@code OFFEN}; der zweite {@code UPDATE}
+     * trifft dann keine Zeile und gibt 0 zurueck. Ohne sie gewinnen beide, beide lesen
+     * "genommen", und beide sprechen denselben Spieler an.
+     *
+     * <p>Die Bedingung auf {@code bearbeiter} (11.12.2026, Pruefer 37c): Seit es das
+     * Zurueckgeben gibt, kehrt IN_ARBEIT mit einem ANDEREN Bearbeiter zurueck. Ohne sie
+     * traefe ein Zurueckgeben, das auf H's Fassung gerechnet war, die Meldung von M2.
+     * {@code <=>} und nicht {@code =}: Eine offene Meldung hat {@code NULL}, und
+     * {@code NULL = NULL} ist nicht wahr.
      */
     private static final String SCHREIBEN =
             "UPDATE meldungen SET stand = ?, bearbeiter = ?, vermerk = ?,"
-                    + " erledigt_am = ?, gelesen = ? WHERE nummer = ? AND stand = ?";
+                    + " erledigt_am = ?, gelesen = ? WHERE nummer = ? AND stand = ?"
+                    + " AND bearbeiter <=> ?";
 
     /** Nur zur Unterscheidung "gibt es nicht" von "Stand passt nicht". */
     private static final String ZAEHLE_NUMMER =
@@ -169,13 +176,17 @@ public final class MariaMeldungen implements Meldeablage {
     }
 
     @Override
-    public boolean schreibe(Meldung geaendert, Meldestand erwartet) {
+    public boolean schreibe(Meldung geaendert, Meldung gelesen) {
         if (geaendert == null) {
             throw new IllegalArgumentException("Nichts zu schreiben");
         }
-        if (erwartet == null) {
-            throw new IllegalArgumentException("Ohne erwarteten Stand gibt es kein"
+        if (gelesen == null) {
+            throw new IllegalArgumentException("Ohne gelesene Fassung gibt es kein"
                     + " Schreiben - sonst gewinnen zwei Moderatoren dieselbe Meldung");
+        }
+        if (gelesen.nummer() != geaendert.nummer()) {
+            throw new IllegalArgumentException("Gelesen wurde die Meldung "
+                    + gelesen.nummer() + ", geschrieben wird die " + geaendert.nummer());
         }
         try (PreparedStatement anfrage =
                      datenbank.verbindung().prepareStatement(SCHREIBEN)) {
@@ -199,7 +210,11 @@ public final class MariaMeldungen implements Meldeablage {
             }
             anfrage.setBoolean(5, geaendert.gelesen());
             anfrage.setLong(6, geaendert.nummer());
-            anfrage.setString(7, erwartet.name());
+            anfrage.setString(7, gelesen.stand().name());
+            // Derselbe Wert, den Spalte 2 schreibt - sonst vergliche die Bedingung eine
+            // andere Gestalt des Bearbeiters als die, die in der Zeile steht.
+            anfrage.setString(8, gelesen.wirdBearbeitetVon().map(UUID::toString)
+                    .orElse(null));
             if (anfrage.executeUpdate() > 0) {
                 return true;
             }
@@ -209,8 +224,9 @@ public final class MariaMeldungen implements Meldeablage {
         }
         // KEINE Zeile getroffen - zwei Gruende, und sie sind verschieden zu beantworten:
         // Die Nummer gibt es nicht (Rechenfehler im Aufrufer, also ein Wurf), oder der
-        // Stand hat sich geaendert (ein anderer war schneller, also false). Gezaehlt
-        // wird erst JETZT, damit der haeufige Fall ohne zweite Abfrage auskommt.
+        // Stand oder Bearbeiter hat sich geaendert (ein anderer war schneller, also
+        // false). Gezaehlt wird erst JETZT, damit der haeufige Fall ohne zweite Abfrage
+        // auskommt.
         if (!gibtEs(geaendert.nummer())) {
             throw new IllegalArgumentException("Die Meldung " + geaendert.nummer()
                     + " gibt es nicht");

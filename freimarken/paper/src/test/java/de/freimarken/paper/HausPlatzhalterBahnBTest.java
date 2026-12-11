@@ -249,8 +249,17 @@ class HausPlatzhalterBahnBTest {
         }
         pruefe("hausWeg", HausBefehle.hausWeg(SPRACHE, "anker"));
         faelle++;
+        // Der Schildhinweis beim Beitritt [B37]: ein Vertrag mit Fuellschild.
+        String schild = pruefe("schildhinweis", HausBefehle.schildHinweisZeilen(SPRACHE,
+                List.of(new Hausvertrag("anker", ANNA, 1_000L, KAUTION,
+                        LocalDate.of(2026, 12, 14), 0, false, String.valueOf((char) 0x3164),
+                        jetzt, 1L)), haus -> new Haus(haus, "patrizier", "Zum Anker", "altfurt",
+                        List.of(), List.of(new Quader(0, 0, 0, 5, 5, 5)), new Haus.Punkt(1, 0, 1),
+                        null, 0)));
+        assertTrue(schild.contains("Zum Anker"), schild);
+        faelle++;
         assertEquals(Hausbuch.Bescheid.values().length * 9
-                + Hausbuch.Ausgang.values().length * 2 + Haushinweis.Art.values().length + 1,
+                + Hausbuch.Ausgang.values().length * 2 + Haushinweis.Art.values().length + 2,
                 faelle);
         // Stichproben: die Naht setzt die Werte ein, die sie bekam.
         Hausbuch.Ergebnis gut = new Hausbuch.Ergebnis(Hausbuch.Bescheid.GUT, BETRAG, KAUTION,

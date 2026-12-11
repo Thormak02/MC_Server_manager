@@ -535,6 +535,9 @@ mark:
     bedingung-fehlt: "<warnung>{name} ist noch nicht frei fuer dich. Dafuer brauchst du:</warnung>"
     # {preis} was es kostet, {stand} was du hast, {fehlt} der Unterschied.
     zu-wenig: "<warnung>Das kostet {preis} - du hast {stand}, dir fehlen {fehlt}.</warnung>"
+    # {preis} - die Kasse sagte "zu wenig", aber der Stand reichte beim Nachsehen: Er hat
+    # sich gerade geaendert. KEIN Fehlbetrag - er waere 0. Nichts gebucht, nichts gekauft.
+    zu-wenig-geaendert: "<warnung>Das kostet {preis} - dein Goldmarkstand hat sich eben geaendert und reichte nicht. Nichts gebucht; versuch es noch einmal.</warnung>"
     # {stueck} wie viele Stueck NICHT hineinpassen. Gefragt wird VOR der Zahlung: Hier
     # ist nichts abgebucht und nichts geliefert.
     kein-platz:
@@ -938,6 +941,9 @@ parzelle:
       warnung: "<hinweis>Grundstueck aus {anzahl} Feldern ganz auftrennen?</hinweis>\n<fliesstext>  ALLE Wege zwischen den Feldern kommen zurueck. Geld gibt es keines zurueck.\n  Fuer ein einzelnes Feld: stell dich darauf und nimm /parzelle auftrennen ohne \"alles\".</fliesstext>"
       # {x} {z}
       bestaetigen: "<warnung>  /parzelle auftrennen alles bestaetigen {x} {z}</warnung>"
+      # Statt der Abschaetzung bei einem grossen Grundstueck: Sie liest jeden Block bis
+      # zur Unterkante und laeuft darum erst auf Wunsch. ZWEI Chatzeilen.
+      abschaetzen: "<fliesstext>  Ein grosses Grundstueck - was dabei verschwindet, wird erst auf Wunsch gezaehlt:</fliesstext>\n<warnung>  /parzelle auftrennen alles abschaetzen</warnung>"
     # /parzelle auftrennen - nur das Feld, auf dem du stehst.
     feld:
       # {anzahl} - ZWEI Felder lassen sich nicht teilen, also wird ganz
@@ -948,6 +954,8 @@ parzelle:
       warnung: "<hinweis>Das Feld {x}/{z} aus dem Grundstueck herausloesen?</hinweis>\n<fliesstext>  Die anderen {anzahl} Felder bleiben ein Grundstueck.</fliesstext>"
       # {x} {z}
       bestaetigen: "<warnung>  /parzelle auftrennen bestaetigen {x} {z}</warnung>"
+      # Wie bei alles: bei grossen Fugen erst auf Wunsch. ZWEI Chatzeilen.
+      abschaetzen: "<fliesstext>  Ein grosses Stueck Weg - was dabei verschwindet, wird erst auf Wunsch gezaehlt:</fliesstext>\n<warnung>  /parzelle auftrennen abschaetzen</warnung>"
       # {x} {z} {anzahl} - herausgeloest, und wie viele noch Gruppe sind.
       erteilt: "<bestaetigung>Feld {x}/{z} herausgeloest - das Grundstueck hat noch {anzahl} Felder.</bestaetigung>"
 
@@ -968,6 +976,9 @@ parzelle:
       viele: "<fliesstext>  {anzahl} Fehlstellen werden wieder gefuellt.</fliesstext>"
     # Statt der beiden Zahlen, wenn es nichts zu raeumen gibt.
     nichts: "<fliesstext>  Auf der Wegflaeche steht nichts - es geht nichts verloren.</fliesstext>"
+    # Die Abschaetzung brach ab. Gelesen, nicht geschrieben: an der Welt hat sich
+    # nichts geaendert.
+    fehler: "<warnung>  Die Abschaetzung liess sich nicht beenden. Es hat sich nichts geaendert - sag einem Operator Bescheid.</warnung>"
 
   # {anzahl} ZAEHLT - die Abschaetzung liest jeden Block ueber dem Weg und darf
   # darum nicht beliebig oft hintereinander laufen.
@@ -1511,9 +1522,10 @@ beruf:
 # /zurueck gehoeren dagegen unter ihren Befehl und stehen weiter unten unter warp und
 # zurueck.
 #
-# {ziel} IST DERSELBE WERT IN ALLEN SECHS SAETZEN, die ihn einsetzen. Er heisst nicht
-# {welt}, weil er fuenferlei sein kann: ein kleingeschriebener Weltname (/warp, Tor),
-# ein SPIELERNAME (/tpaccept - dann liest der Reisende den Namen des anderen), die
+# {ziel} IST DERSELBE WERT IN ALLEN SAETZEN DIESES ABSCHNITTS, die ihn einsetzen. Er
+# heisst nicht {welt}, weil er fuenferlei sein kann: der Name einer Welt (/warp, Tor -
+# welten.<w>.anzeigename aus der config.yml, fehlt er: der kleingeschriebene
+# Weltschluessel), ein SPIELERNAME (/tpaccept - dann liest der Reisende den Namen des anderen), die
 # Wendung aus zurueck.letzter-ort (/zurueck) oder die Aufschrift "Parzelle 3/-4"
 # (/freimarken parzelle). NUR schon-da und kein-platz-am-erscheinungspunkt tragen
 # garantiert einen Weltnamen; die uebrigen vier nicht. Schreibe darum nichts in sie
@@ -1566,15 +1578,18 @@ reise:
 
   # WEM DIE WELT NICHT OFFENSTEHT. Zwei Zeilen, und beide werden - anders als die
   # fuenf darueber - nur EINMAL geprueft: Der Boden am Ziel kann sich in drei
-  # Sekunden aendern, ein Recht nicht von selbst. {ziel} ist der Name, unter dem die
-  # Reise angetreten wurde, bei /tpa also ein SPIELERname - darum die Wendung "die
-  # Reise nach {ziel}" wie bei nicht-geklappt und nicht "diese Welt" vorn.
+  # Sekunden aendern, ein Recht nicht von selbst. {ziel} (nur in rang-zu-niedrig) ist
+  # der Name, unter dem die Reise angetreten wurde, bei /tpa also ein SPIELERname -
+  # darum die Wendung "die Reise nach {ziel}" wie bei nicht-geklappt und nicht "diese
+  # Welt" vorn.
   zutritt:
     # Die Welt steht nur Mitgliedern offen - gefragt wird das Recht
     # freimarken.welt.<welt>. Nenne hier KEINEN Preis und keinen Rang: Was eine
     # Mitgliedschaft kostet, steht an einer Stelle, und das ist nicht diese.
-    # {welt} ist welten.<w>.anzeigename (fehlt er: das Reiseziel).
-    nur-fuer-mitglieder: "<warnung>Die Reise nach {ziel} geht nicht - {welt} steht nur Mitgliedern offen. Eine Mitgliedschaft gibt es im Shop der Spielerseite.</warnung>"
+    # {welt} ist welten.<w>.anzeigename (fehlt er: der Weltschluessel). OHNE {ziel}:
+    # Bei /warp und Tor ist das Reiseziel die Welt selbst, und ihr Name stuende
+    # zweimal im Satz. Bei /tpa nennt {welt} die Welt, in der der andere steht.
+    nur-fuer-mitglieder: "<warnung>Diese Reise geht nicht - {welt} steht nur Mitgliedern offen. Eine Mitgliedschaft gibt es im Shop der Spielerseite.</warnung>"
     # {rang} - die verlangte Stufe, so wie sie unter raenge.leiter heisst. Nenne sie
     # im Satz, nicht im Kommentar: Die Stufen sind frei benannt, und ein Satz ohne
     # {rang} laesst den Spieler raten, was ihm fehlt.
@@ -1991,7 +2006,8 @@ wache:
     #   allein Altfurt. Dieser Satz gilt fuer jede davon - schreib also nichts hinein,
     #   was nur fuer eine stimmt.
     # {welt} UND {ziel} - er stand in einer Welt, die ihm nicht mehr offensteht
-    # (premium: oder ab-rang:), und ist jetzt in der Ankunftswelt. Nenne KEINEN
+    # (premium: oder ab-rang:), und ist jetzt in der Ankunftswelt. Beide sind der
+    # Anzeigename aus welten.<w>.anzeigename (fehlt er: der Schluessel). Nenne KEINEN
     # Grund: Es ist ein Satz fuer beide Faelle, und welcher es war, steht im
     # Serverprotokoll.
     heimgeholt: "<warnung>{welt} steht dir nicht mehr offen - du bist jetzt in {ziel}.</warnung>"
@@ -2096,7 +2112,7 @@ stand:
   #   Einladung. Nimmst du einen anderen hier heraus, bleibt er trotzdem tippbar -
   #   der Befehlsbaum steht im Programm, nicht in dieser Datei -, aber die Tafel
   #   wird rot.
-  befehle-verwaltung: "<gedaempft>/freimarken welt · parzelle \\<x> \\<z> · neuladen · messstelle · figuren neu · blockbuch · blockbuch zurueck \\<radius> \\<minuten> · geld \\<spieler> \\<betrag> · goldgeld \\<spieler> \\<betrag> · besitz uebertragen \\<x> \\<z> \\<spieler> · besitz freigeben \\<x> \\<z> bestaetigen · altfurt sichern \\<bau> · chronik</gedaempft>"
+  befehle-verwaltung: "<gedaempft>/freimarken welt · parzelle \\<x> \\<z> · neuladen · messstelle · farben · figuren neu · blockbuch · blockbuch zurueck \\<radius> \\<minuten> · geld \\<spieler> \\<betrag> · goldgeld \\<spieler> \\<betrag> · besitz uebertragen \\<x> \\<z> \\<spieler> · besitz freigeben \\<x> \\<z> bestaetigen · altfurt sichern \\<bau> · chronik</gedaempft>"
 
 # /FREIMARKEN PREIS - was die naechste Parzelle kostet.
 #
@@ -2638,6 +2654,11 @@ freistadt:
     #   Verfall und kommt nicht zurueck.
     verfallen: "<warnung>Deine Freistadt {stadt} ist verfallen.</warnung>\n<fliesstext>Feld, Name und Guthaben hat sie noch - betritt sie, dann wacht sie wieder auf. Gekaufter Stadtschmuck ist mit dem Verfall weg und kommt nicht zurueck.</fliesstext>"
     aufgewacht: "<bestaetigung>{stadt} ist wieder aktiv.</bestaetigung><fliesstext> Hier baut wieder, wer darf.</fliesstext>"
+    # Der Besitzer steht in seiner verfallenen Stadt, aber sie kann gerade nicht
+    #   aufwachen: Ihr Schmuck liess sich nicht raeumen (eine Stoerung, im Protokoll
+    #   steht der Grund). Einmal am Tag; jede Minute wird es weiter versucht, solange er
+    #   in der Stadt steht.
+    wecken-gestoert: "<warnung>{stadt} kann gerade nicht aufwachen.</warnung><fliesstext> Es wird jede Minute neu versucht, solange du hier stehst - bleibt sie verfallen, melde es dem Team.</fliesstext>"
 
   # DIE DREI WORTE FUER {was} - was einer Stadt zur AUFLAGE fehlt [Plan 16].
   #   Sie gehen als Wert in ZWEI fremde Saetze: warp.stadt-ohne-auflage, wenn ein
@@ -5679,7 +5700,7 @@ meldung:
     #   Das ALTER und nicht der Zeitpunkt: Was zaehlt, ist wie lange sie liegt.
     zeile: "<fliesstext>  <betont>{nummer}</betont> {melder} an {betroffener}: {grund}</fliesstext> <gedaempft>({alter}, {stand})</gedaempft>"
     leer: "<gedaempft>Es liegt keine Meldung an.</gedaempft>"
-    hinweis: "<gedaempft>/meldung NUMMER zeigt sie, dahinter annehmen, abschliessen, abweisen oder hin</gedaempft>"
+    hinweis: "<gedaempft>/meldung NUMMER zeigt sie, dahinter annehmen, zurueckgeben, abschliessen, abweisen oder hin</gedaempft>"
   zeigen:
     kopf: "<kopf>Meldung {nummer}</kopf> <gedaempft>({stand})</gedaempft>"
     wer: "<fliesstext>  {melder} meldet {betroffener}</fliesstext> <gedaempft>- {alter}</gedaempft>"
@@ -5693,6 +5714,12 @@ meldung:
   # Der NAME ist der Zweck des Satzes: Ein blosses "zu spaet" liesse den
   #   zweiten Moderator ratlos.
   schon-genommen: "<hinweis>Meldung {nummer} hat schon {bearbeiter}.</hinweis>"
+  # zurueckgeben: wieder offen - jeder aus dem Team kann sie jetzt nehmen.
+  zurueckgegeben: "<bestaetigung>Meldung {nummer} ist wieder offen.</bestaetigung>"
+  nicht-in-arbeit: "<hinweis>Meldung {nummer} ist offen - es gibt nichts zurueckzugeben.</hinweis>"
+  # {bearbeiter} hat sie. Zurueckgeben und erledigen darf nur er selbst oder wer
+  #   im Team ueber ihm steht - der NAME sagt, wen man ansprechen kann.
+  fremd: "<hinweis>Meldung {nummer} hat {bearbeiter} - zurueckgeben oder erledigen kann nur er oder wer im Team ueber ihm steht.</hinweis>"
   abgeschlossen: "<bestaetigung>Meldung {nummer} ist abgeschlossen - {melder} bekommt Bescheid.</bestaetigung>"
   abgewiesen: "<bestaetigung>Meldung {nummer} ist abgewiesen - {melder} bekommt Bescheid.</bestaetigung>"
   schon-erledigt: "<hinweis>Meldung {nummer} ist schon {stand}.</hinweis>"
@@ -6655,6 +6682,10 @@ haus:
     ende: "<fliesstext>Waehrend du fort warst, endete dein Mietvertrag fuer Haus {haus}.</fliesstext>"
     # Den Hausrat nennt beim Beitritt EINMAL mark.bankfach.kaemmerer-beitritt [B14].
     rueckbau: "<fliesstext>Waehrend du fort warst, wurde Haus {haus} zurueckgebaut.</fliesstext>"
+    # [B37] Das gespeicherte Namensschild zeigt nichts Lesbares (nur Fuellzeichen o. ae. von
+    # frueher) - am Haus steht darum der Hausname. Kommt bei JEDEM Beitritt, bis es neu
+    # gesetzt ist.
+    schild: "<warnung>Das Namensschild an Haus {haus} zeigt nichts Lesbares - am Haus steht darum der Hausname.</warnung><fliesstext> Neu setzen im Hausmenue beim Hausverwalter oder am Hausschild: Knopf Namensschild.</fliesstext>"
   # Der Handbalken an Tuer und Truhe eines Hauses [B3]. frei: unvermietet - anschauen ja,
   # einrichten nein. fremd: {spieler} ist der Mieter. gesperrt: nur der Mieter liest ihn.
   schutz:
@@ -6711,6 +6742,8 @@ haus:
     namensschild:
       name: "<bestaetigung>Namensschild</bestaetigung>"
       erklaerung: "<fliesstext>Der Text am Schild deines Hauses - kostenlos.</fliesstext>"
+      # [B37] statt erklaerung, wenn das gespeicherte Schild nichts Lesbares zeigt.
+      neu: "<warnung>Dein Schild zeigt nichts Lesbares - am Haus steht der Hausname. Setze es hier neu.</warnung>"
     heim:
       name: "<bestaetigung>Heim</bestaetigung>"
       erklaerung: "<fliesstext>Reise zu deinem Haus - kostet wie ein Heimatpunkt.</fliesstext>"

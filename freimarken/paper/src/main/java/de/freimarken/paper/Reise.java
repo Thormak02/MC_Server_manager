@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -143,6 +144,35 @@ final class Reise {
         this.freifahrt = frage == null ? NIE_FREI : frage;
     }
 
+    /** Ab Werk kennt die Reise keinen Anzeigenamen - Saetze nennen dann den Schluessel. */
+    static final Function<World, String> OHNE_WELTNAMEN = welt -> null;
+
+    /**
+     * Wie eine Welt als Reiseziel in Saetzen heisst [37d]: {@code welten.<w>.anzeigename},
+     * sonst {@code null}. Gefragt an EINER Stelle, {@link #weltname(World, String)}, und nur
+     * von der Welt-Fassung von {@code fuehre} - dort ist das Ziel die Welt selbst (Tor,
+     * {@code /warp <welt>}). Ein Spielername ({@code /tpa}) oder eine Aufschrift laufen
+     * durch die Ort-Fassung und bleiben, wie sie sind.
+     */
+    private volatile Function<World, String> weltnamen = OHNE_WELTNAMEN;
+
+    /** Die Anzeigenamen hereingeben - einmal beim Start; {@code null} heisst keine. */
+    void gibWeltnamen(Function<World, String> frage) {
+        this.weltnamen = frage == null ? OHNE_WELTNAMEN : frage;
+    }
+
+    /**
+     * Der Name einer Welt fuer die Saetze der Reise: ihr Anzeigename, sonst {@code name}.
+     *
+     * <p>NUR fuer Saetze. Der Preis rechnet weiter mit dem Schluessel - unter dem
+     * Anzeigenamen faende {@code Reisekostenwerte.preis} keinen eigenen Preis und naehme
+     * still den allgemeinen.
+     */
+    String weltname(World ziel, String name) {
+        String anzeige = ziel == null ? null : weltnamen.apply(ziel);
+        return anzeige == null || anzeige.isBlank() ? name : anzeige;
+    }
+
     /**
      * Wer fuer eine Reise zahlt und ueber welchen Weg [06.12.2026, B3].
      *
@@ -193,13 +223,16 @@ final class Reise {
     /** Wie {@link #fuehre(Player, World, String, Quader)} - und diese Zahler zahlen. */
     void fuehre(Player spieler, World ziel, String name, Quader bleibeIn,
                 List<Zahler> zahler) {
+        // [37d] Das Ziel IST die Welt: Jeder Satz dieser Reise nennt ihren Anzeigenamen,
+        // der Preis rechnet weiter mit dem Schluessel (name).
+        String anzeige = weltname(ziel, name);
         if (ziel.equals(spieler.getWorld())) {
-            sendeSchonDa(sprache, spieler, name);
+            sendeSchonDa(sprache, spieler, anzeige);
             return;
         }
         Optional<Location> ankunft = ankunftIn(ziel);
         if (ankunft.isEmpty()) {
-            sendeKeinPlatzAmErscheinungspunkt(sprache, spieler, name);
+            sendeKeinPlatzAmErscheinungspunkt(sprache, spieler, anzeige);
             protokoll.warning("Keine Ankunft in " + ziel.key().asString()
                     + ": am Erscheinungspunkt " + ziel.getSpawnLocation().getBlockX() + "/"
                     + ziel.getSpawnLocation().getBlockZ() + " steht in " + Ankunftspunkt.RINGE
@@ -207,7 +240,7 @@ final class Reise {
                     + " /setworldspawn in " + ziel.key().asString() + " setzen.");
             return;
         }
-        fuehre(spieler, ankunft.get(), name, bleibeIn, zahler);
+        fuehre(spieler, ankunft.get(), name, anzeige, bleibeIn, zahler, NACHHER_NICHTS);
     }
 
     /** Wie {@link #fuehre(Player, Location, String, Quader)}, mit dem eigenen Block. */
@@ -253,6 +286,20 @@ final class Reise {
      */
     void fuehre(Player spieler, Location ziel, String name, Quader bleibeIn,
                 List<Zahler> zahler, Consumer<Boolean> nachher) {
+        fuehre(spieler, ziel, name, name, bleibeIn, zahler, nachher);
+    }
+
+    /**
+     * Der Kern - mit dem Namen fuer den PREIS und dem fuer die SAETZE getrennt [37d].
+     *
+     * <p>Die Welt-Fassung gibt den Weltschluessel als {@code preisziel} und den
+     * Anzeigenamen als {@code name}; jede Ort-Fassung beide gleich.
+     *
+     * @param preisziel wonach {@link Reisekostenwerte#preis} den Preis sucht
+     * @param name      wie das Ziel in jedem Satz dieser Reise heisst
+     */
+    void fuehre(Player spieler, Location ziel, String preisziel, String name,
+                Quader bleibeIn, List<Zahler> zahler, Consumer<Boolean> nachher) {
         // Laeuft schon eine Wartezeit, ist nichts zu tun und nichts zu melden: Der
         // Spieler hat „stehen bleiben" gelesen. Ohne diese Zeile wuerde jeder Schritt im
         // Tor eine zweite Reise anstossen, die dann an der Abklingzeit scheitert - zwei
@@ -291,7 +338,7 @@ final class Reise {
         // darf, erfaehrt keinen Preis; und hinter pruefe waere die Absage in keiner Probe
         // erreichbar (siehe 3. oben). Hier wird nur GEFRAGT - abgebucht wird erst im
         // Sprung, damit ein abgebrochenes Aufwaermen nichts kostet.
-        List<Anteil> anteile = anteile(zahler, name, ziel);
+        List<Anteil> anteile = anteile(zahler, preisziel, ziel);
         if (!gedeckt(anteile, name)) {
             return;
         }
@@ -732,17 +779,18 @@ final class Reise {
      * <p>{@code ziel} ist der Name, unter dem die Reise angetreten wurde - bei
      * {@code /tpa} also ein Spielername. Das ist Absicht: Wer Anna folgen will und
      * abgewiesen wird, soll "zu Anna" lesen und nicht den Schluessel der Welt, in
-     * der sie gerade steht.
+     * der sie gerade steht. Ist das Ziel die Welt selbst (Tor, {@code /warp}), ist
+     * {@code ziel} schon ihr Anzeigename - das macht {@link #weltname} [37d].
      */
     static List<Component> zutrittZeilen(Sprache sprache,
                                         Zutrittsregel.Absage absage, String ziel) {
         return switch (absage.grund()) {
             // {welt} ist der Anzeigename der Welt [08.12.2026, Teil 8 M2] - fehlt er in
-            // der Absage, das Reiseziel.
+            // der Absage, das Reiseziel. Ohne {ziel} [37d]: Bei /warp und Tor ist das
+            // Ziel die Welt selbst, und ihr Name stuende zweimal im Satz.
             case NUR_FUER_MITGLIEDER -> sprache.bau(
                     ReiseSatz.ZUTRITT_NUR_FUER_MITGLIEDER, 1L,
-                    Einsatz.von("ziel", ziel).mit("welt",
-                            absage.welt().isEmpty() ? ziel : absage.welt()));
+                    Einsatz.von("welt", absage.welt().isEmpty() ? ziel : absage.welt()));
             case RANG_ZU_NIEDRIG -> sprache.bau(
                     ReiseSatz.ZUTRITT_RANG_ZU_NIEDRIG, 1L,
                     Einsatz.von("ziel", ziel).mit("rang", absage.rang()));

@@ -68,19 +68,27 @@ public interface Meldeablage {
     Optional<Meldung> lies(long nummer);
 
     /**
-     * Schreibt eine geaenderte Meldung - aber nur, wenn ihr Stand noch der erwartete ist.
+     * Schreibt eine geaenderte Meldung - aber nur, wenn sie noch die gelesene ist.
+     *
+     * <p><b>Verglichen werden Stand UND Bearbeiter</b> (11.12.2026, Pruefer 37c): Seit
+     * es das Zurueckgeben gibt, kehrt derselbe Stand mit einem anderen Bearbeiter zurueck
+     * - IN_ARBEIT bei H, zurueckgegeben, IN_ARBEIT bei M2. Ein Vergleich nur des Stands
+     * liesse dann ein Schreiben durch, das auf H's Fassung gerechnet war, und naehme M2
+     * die Meldung ab. Verglichen wird der Bearbeiter, wie er in der Ablage steht
+     * ({@link Meldung#wirdBearbeitetVon}, leer bei einer offenen).
      *
      * @param geaendert die neue Fassung; ihre Nummer muss es schon geben
-     * @param erwartet  der Stand, den der Aufrufer gelesen hat
+     * @param gelesen   die Fassung, die der Aufrufer gelesen und auf die er gerechnet hat;
+     *                  dieselbe Nummer wie {@code geaendert}
      * @return {@code true}, wenn geschrieben wurde; {@code false}, wenn die Meldung
-     *         inzwischen in einem anderen Stand ist - dann hat sie ein anderer genommen,
-     *         und der Aufrufer sagt das
-     * @throws IllegalArgumentException wenn es die Nummer nicht gibt. Ein Wurf und kein
-     *         {@code false}: {@code false} hiesse "versuch es noch einmal", und das
-     *         koennte nie gelingen
+     *         inzwischen in einem anderen Stand ist oder einen anderen Bearbeiter hat -
+     *         dann war ein anderer schneller, und der Aufrufer sagt das
+     * @throws IllegalArgumentException wenn es die Nummer nicht gibt oder die beiden
+     *         Fassungen verschiedene Nummern tragen. Ein Wurf und kein {@code false}:
+     *         {@code false} hiesse "versuch es noch einmal", und das koennte nie gelingen
      * @throws IllegalStateException wenn nicht geschrieben werden konnte
      */
-    boolean schreibe(Meldung geaendert, Meldestand erwartet);
+    boolean schreibe(Meldung geaendert, Meldung gelesen);
 
     /**
      * Die unerledigten Meldungen - die aeltesten zuerst.

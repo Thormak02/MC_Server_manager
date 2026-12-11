@@ -18,6 +18,8 @@ Wer dagegen handelt, verliert Rang, Grund oder den Zugang. Im Spiel zeigt `/rege
 
 ## Der Stadtfrieden in Altfurt
 
+![Der Ankunftsplatz in der Marktmitte: bunte Übersichtstafel mit den Torfarben, dahinter das Bundesratshaus mit Freitreppe und die Statue am Markt.](/statisch/bilder/orte/ankunft.webp "Auf dem Markt gilt der Stadtfrieden.")
+
 Altfurt ist die Stadt aller. Damit das so bleibt, gilt dort der Stadtfrieden:
 
 - Niemand baut oder baut ab. Türen und Tore lassen sich trotzdem öffnen.

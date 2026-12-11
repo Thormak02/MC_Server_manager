@@ -131,11 +131,8 @@ final class Kosmetiktext {
             case BEDINGUNG_FEHLT -> Muenztext.bedingungZeilen(sprache,
                     name(sprache, posten(entscheid)), entscheid.fehlend());
             case STEUERSCHULD -> Steuerwache.kaufZeilen(sprache);
-            case ZU_WENIG_GOLDMARK -> sprache.bau(MarkSatz.MUENZHAUS_ZU_WENIG, 1L,
-                    Einsatz.von("preis", sprache.goldmark(entscheid.preis()))
-                            .mit("stand", sprache.goldmark(entscheid.stand()))
-                            .mit("fehlt", sprache.goldmark(
-                                    Math.max(0L, entscheid.preis() - entscheid.stand()))));
+            case ZU_WENIG_GOLDMARK -> Muenztext.zuWenigZeilen(sprache, entscheid.preis(),
+                    entscheid.stand());
             case BEREIT -> frageZeilen(sprache, entscheid);
             case GEKAUFT -> entscheid.stadt().isPresent()
                     ? sprache.bau(KosmetikSatz.GEKAUFT_STADT, 1L,

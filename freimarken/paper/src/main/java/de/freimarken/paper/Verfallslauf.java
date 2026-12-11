@@ -127,16 +127,19 @@ final class Verfallslauf implements Listener {
                             + " Name und Guthaben; ihr Besitzer weckt sie durch"
                             + " Betreten.");
                     // Der Schmuck endet mit dem Verfall - liess er sich nicht raeumen,
-                    // behaelt sie ihn, auch nach dem Wecken. Mit dem Fehlertyp: Ein
+                    // holt das Wecken es nach [37d]. Mit dem Fehlertyp: Ein
                     // Programmfehler darf nicht wie eine Netzstoerung aussehen.
                     verfall.schmuck().ifPresent(fehler -> protokoll.log(Level.WARNING,
                             "Freistadt " + stadt.name() + ": ihr Schmuck (Stadtbanner,"
                                     + " Kartenfarbe) liess sich beim Verfall nicht raeumen - "
                                     + fehler.getClass().getSimpleName() + ": "
-                                    + fehler.getMessage() + ". Sie behaelt ihn, auch wenn"
-                                    + " ihr Besitzer sie weckt. Von Hand zu raeumen in"
-                                    + " kosmetik_besitz mit traeger = " + stadt.kasse()
-                                    + ".", fehler));
+                                    + fehler.getMessage() + ". Sie behaelt ihn, solange"
+                                    + " sie verfallen ist - die Karte zeigt ihn nicht. Bevor"
+                                    + " ihr Besitzer sie weckt, wird er noch einmal"
+                                    + " geraeumt; gelingt das nicht, bleibt sie verfallen."
+                                    + " In kosmetik_besitz: traeger = " + stadt.kasse()
+                                    + ".",
+                            fehler));
                 }
             }
             if (verfallen > 0) { nachVerfall.run(); }

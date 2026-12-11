@@ -330,6 +330,32 @@ public record Teamwerte(List<Teamwerte.Rolle> rollen) {
     }
 
     /**
+     * Ob jemand mit diesen Teamrechten UEBER jemandem mit jenen steht.
+     *
+     * <p><b>Am RECHT und nicht am Rollennamen</b> - dieselbe Linie wie
+     * {@link Teambuch#nimm}: Welche Rolle wie viel darf, steht in der {@code config.yml}
+     * und kann morgen anders sein. Ueber einem anderen steht, wer JEDES seiner
+     * Teamrechte selbst hat UND mindestens eines mehr. Zwei Moderatoren stehen darum
+     * nicht uebereinander, der Verwalter steht ueber dem Moderator, der Moderator ueber
+     * dem Helfer, und ein Eventleiter steht ueber keinem von beiden.
+     *
+     * <p><b>Beide Seiten sind TEAMrechte</b> ({@link #rechteFuer}) und nicht die
+     * wirksamen Rechte eines Spielers: Jene enthalten alles, was ein Server sonst
+     * vergibt, und dann stuende jeder ueber jedem Gleichrangigen.
+     *
+     * @param oben  die Teamrechte des einen, MIT Vorsilbe; nie {@code null}
+     * @param unten die Teamrechte des anderen, MIT Vorsilbe; nie {@code null}
+     */
+    public static boolean stehtUeber(Set<String> oben, Set<String> unten) {
+        if (oben == null || unten == null) {
+            throw new IllegalArgumentException("Ohne beide Rechtemengen gibt es keinen"
+                    + " Vergleich - eine fehlende als leer zu lesen hiesse, dass jeder"
+                    + " ueber dem Unbekannten steht");
+        }
+        return oben.containsAll(unten) && !unten.containsAll(oben);
+    }
+
+    /**
      * Was an diesen Rollen auffaellt, ohne dass es ein Fehler waere.
      *
      * <p>Ein Bericht und keine Klage, genau wie {@link Rangwerte#ungereimtheiten()}: Alles

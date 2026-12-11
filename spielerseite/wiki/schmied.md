@@ -65,7 +65,7 @@ Beim **Werkzeugschmied Konrad** gibt es vier besondere Werkzeuge. Jedes gibt es 
 |---|---|---|
 | **Wünschelrute** | Rechtsklick zeigt einen Partikelstrahl zur nächsten wertvollen Erzader (Diamant, Smaragd, Gold, antiker Schrott), je nach Entfernung als Flamme, Glitzern oder Rauch. Nur auf Grund, auf dem du bauen darfst. | 40.000 Mark |
 | **Vermesserstab** | Rechtsklick auf einen Block zeigt kurz die Grenzen des Grundstücks dort, wem es gehört und ob es frei ist. | 15.000 Mark |
-| **Laterne des Wanderers** | In der Hand leuchtet sie nur für dich. Schleichen und Rechtsklick zeigen dir kurz einen Pfad zu deinem letzten Todesort (oder zu deinem ersten Heimatpunkt in dieser Welt). | 20.000 Mark |
+| ![Laterne](/statisch/bilder/gegenstand/lantern.webp) **Laterne des Wanderers** | In der Hand leuchtet sie nur für dich. Schleichen und Rechtsklick zeigen dir kurz einen Pfad zu deinem letzten Todesort (oder zu deinem ersten Heimatpunkt in dieser Welt). | 20.000 Mark |
 | **Sammelbeutel** | Solange er in deinem Rucksack ist, landet, was du abbaust oder erlegst, direkt im Rucksack (nur eigener Abbau und eigene Jagd). | 50.000 Mark |
 
 - Jede Nutzung nutzt das Werkzeug etwas ab. Ist es **stumpf**, wirkt es nicht mehr – zerbrechen kann es aber nie. Der Werkzeugschmied repariert es.

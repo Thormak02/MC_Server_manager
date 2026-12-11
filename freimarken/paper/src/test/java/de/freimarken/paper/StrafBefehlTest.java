@@ -191,6 +191,30 @@ class StrafBefehlTest {
     }
 
     @Test
+    @DisplayName("37c-19 - eine MEHRTEILIGE Dauer kommt durch den Befehl: 1d12h endet nach 36 Stunden")
+    void mehrteiligeDauer() throws CommandSyntaxException {
+        // Die Naht zwischen Argument und Kern: Das Wort geht als EIN Brigadier-Wort
+        // hinein, und Strafdauer.ausWort ist die eine Zerlegestelle.
+        List<String> zeilen = tippe("strafe bann Bert 1d12h Grief in Altfurt");
+
+        assertEquals(1, zeilen.size(), zeilen.toString());
+        Strafe eine = ablage.geltende(BERT, Strafart.BANN, MITTAGS).orElseThrow();
+        assertEquals(Optional.of(MITTAGS.plusSeconds(36L * 3600L)), eine.endet());
+    }
+
+    @Test
+    @DisplayName("37c-20 - mehrteilig am Riegel: 29d23h59m geht, 30d0h1m braucht das Recht")
+    void mehrteiligAmRiegel() throws CommandSyntaxException {
+        // Die Hoechstdauer der Vorgabe ist 720 Stunden. Die ganze Spanne zaehlt - eine
+        // Minute darueber ist darueber, auch wenn die Stunden gleich aussehen.
+        tippe("strafe bann Bert 30d0h1m Grief");
+        assertTrue(ablage.geltende(BERT, Strafart.BANN, MITTAGS).isEmpty(),
+                "eine Minute ueber der Hoechstdauer braucht das Recht fuer dauerhafte");
+        tippe("strafe bann Bert 29d23h59m Grief");
+        assertTrue(ablage.geltende(BERT, Strafart.BANN, MITTAGS).isPresent());
+    }
+
+    @Test
     @DisplayName("8 - GENAU an der Grenze geht es durch")
     void genauAnDerGrenze() throws CommandSyntaxException {
         // Der dritte Zustand mit eigenem Satz: Ohne diese Probe waeren > und >=

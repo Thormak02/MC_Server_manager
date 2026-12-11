@@ -190,11 +190,13 @@ final class Strafwache implements Listener {
      * Die Zeilen, die ein stummgeschalteter Spieler statt seiner Chatzeile liest -
      * oder eine leere Liste, wenn er sprechen darf.
      *
-     * <p>Heraus aus dem Ereigniszweig, aus demselben Grund wie
-     * {@link #abweisungFuer}: Was hinter einer Bukkit-Naht liegt, ist nur auf einem
-     * laufenden Server pruefbar. Dass eine LEERE Liste "darf sprechen" heisst, steht
-     * hier und an der einen Aufrufstelle - zwei Stellen, und keine davon ist ein
-     * {@code boolean} neben einer Liste, der eines Tages das Gegenteil sagt.
+     * <p>Heraus aus dem Ereigniszweig, damit die Entscheidung auch ohne Ereignis
+     * pruefbar ist. Anders als bei {@link #abweisungFuer} ist der ZWEIG hier aber
+     * ebenfalls baubar: {@code AsyncChatEvent} laesst sich ohne Server bauen, und
+     * {@code StrafwacheTest} 37c-4 schickt ein echtes durch {@link #beimSprechen}
+     * [11.12.2026]. Dass eine LEERE Liste "darf sprechen" heisst, steht hier und an der
+     * einen Aufrufstelle - zwei Stellen, und keine davon ist ein {@code boolean} neben
+     * einer Liste, der eines Tages das Gegenteil sagt.
      */
     List<Component> absageFuerChat(UUID wer, String name) {
         Optional<Strafe> stumm = geltende(wer, Strafart.STUMM, name);
@@ -236,9 +238,13 @@ final class Strafwache implements Listener {
      * Die Zeile, mit der ein gesperrter Befehl abgewiesen wird - oder leer, wenn er
      * durchgeht.
      *
-     * <p>Heraus aus dem Ereigniszweig, aus demselben Grund wie {@link #abweisungFuer}:
-     * {@code PlayerCommandPreprocessEvent} laesst sich ohne laufenden Server nicht
-     * bauen (es braucht {@code Player.getServer}) - gemessen am 25.11.2026.
+     * <p>Heraus aus dem Ereigniszweig, damit die Entscheidung auch ohne Ereignis
+     * pruefbar ist. <b>Richtiggestellt [11.12.2026]:</b> Hier stand, das Ereignis sei
+     * ohne Server nicht baubar. Das gilt nur fuer die ZWEISTELLIGE Form von
+     * {@code PlayerCommandPreprocessEvent} - sie holt die Empfaenger ueber
+     * {@code Player.getServer}. Die DREISTELLIGE mit einer eigenen Empfaengermenge geht
+     * ohne Server, und {@code StrafwacheTest} 37c-1 bis 37c-3 schicken damit echte
+     * Ereignisse durch {@link #beimBefehl}. Ohne Server nicht baubar ist nur die Tuer.
      *
      * <p>Gefragt wird ZUERST die Liste und erst danach die Datenbank: Die
      * ueberwaeltigende Mehrheit aller Befehle steht nicht darin, und fuer die soll kein

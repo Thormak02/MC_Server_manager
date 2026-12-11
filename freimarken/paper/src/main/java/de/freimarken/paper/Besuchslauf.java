@@ -7,10 +7,12 @@ import de.freimarken.kern.Wirtschaftsstand;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
@@ -65,7 +67,8 @@ final class Besuchslauf {
     private final Wirtschaftsstand wirtschaft;
 
     /**
-     * Fuer die EINE Zeile, die ein Besuch senden kann: die Wiederbelebung [Teil E5].
+     * Fuer die Zeilen, die ein Besuch senden kann: die Wiederbelebung [Teil E5] - und,
+     * einmal am Tag, dass sie gerade nicht aufwachen kann [37d].
      *
      * <p>Das Stempeln selbst sendet nie - es faellt 1.440 Mal am Tag und waere eine
      * Durchsage ohne Anlass. Dass eine verfallene Stadt aufwacht, faellt dagegen
@@ -92,6 +95,16 @@ final class Besuchslauf {
      * Wahrheit ueber "heute erledigt" - die erste steht in {@code parzellen.besucht}.
      */
     private final Set<Long> gestempelt = new HashSet<>();
+
+    /**
+     * Die Staedte, deren gestoertes Wecken an {@link #tag} schon beklagt ist [37d].
+     *
+     * <p>Wirft das Raeumen des Schmucks dauerhaft, liefe die Klage sonst jede Minute samt
+     * Stacktrace ins Protokoll, und der Besitzer bekaeme jede Minute dieselbe Zeile. So:
+     * einmal je Stadt und Tag; geleert vom ersten Schlag des neuen Tages, wie
+     * {@link #gestempelt}.
+     */
+    private final Set<Long> geklagt = new HashSet<>();
 
     Besuchslauf(Freistadtbuch buch, Clock uhr, Wirtschaftsstand wirtschaft,
             Sprache sprache, Logger protokoll) {
@@ -126,6 +139,7 @@ final class Besuchslauf {
                 // Der erste Schlag eines neuen Tages: Die Menge gehoert zum alten.
                 tag = heute;
                 gestempelt.clear();
+                geklagt.clear();
             }
             Location ort = spieler.getLocation();
             if (ort == null || ort.getWorld() == null) {
@@ -145,12 +159,33 @@ final class Besuchslauf {
             // Nur der BESITZER weckt - die Regel steht im Kern (Freistadtbuch.beleb),
             // nicht hier: Ein Fremder, der durch eine verfallene Stadt laeuft, belebte
             // sie sonst fuer ihren abwesenden Besitzer mit.
-            if (buch.beleb(stadt.get(), spieler.getUniqueId())) {
-                Freistadttext.aufgewachtZeilen(sprache, stadt.get().name())
-                        .forEach(spieler::sendMessage);
+            Freistadtbuch.Wecken wecken = buch.beleb(stadt.get(), spieler.getUniqueId());
+            // [37d] Liess sich ihr Schmuck nicht raeumen, schlaeft sie weiter - mit dem
+            // Fehlertyp, denn ein Programmfehler darf nicht wie eine Netzstoerung aussehen.
+            // Klage und Zeile an den Besitzer EINMAL je Stadt und Tag (geklagt); danach
+            // nur noch eine feine Zeile ohne Stacktrace.
+            List<Component> zeilen = List.of();
+            if (wecken.schmuck().isPresent()) {
+                Throwable fehler = wecken.schmuck().get();
+                if (geklagt.add(stadt.get().id())) {
+                    protokoll.log(Level.WARNING, "Freistadt " + stadt.get().name()
+                            + " bleibt verfallen: ihr Schmuck (Stadtbanner, Kartenfarbe)"
+                            + " liess sich vor dem Wecken nicht raeumen - "
+                            + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
+                            + ". Der naechste Takt versucht es erneut, solange ihr Besitzer"
+                            + " darin steht; diese Klage kommt einmal am Tag.", fehler);
+                    zeilen = Freistadttext.weckenGestoertZeilen(sprache, stadt.get().name());
+                } else {
+                    protokoll.fine(() -> "Freistadt " + stadt.get().name() + " bleibt"
+                            + " verfallen (" + fehler.getClass().getSimpleName() + ").");
+                }
+            }
+            if (wecken.aufgewacht()) {
+                zeilen = Freistadttext.aufgewachtZeilen(sprache, stadt.get().name());
                 protokoll.info("Freistadt " + stadt.get().name() + " ist wieder aktiv -"
                         + " ihr Besitzer steht darin.");
             }
+            zeilen.forEach(spieler::sendMessage);
             if (gestempelt.contains(stadt.get().id())) {
                 return;
             }

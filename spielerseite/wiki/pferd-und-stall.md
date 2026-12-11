@@ -10,6 +10,8 @@ Beim **Stallmeister Ulrich** im Gestüt an der Koppel kaufst du dein eigenes Pfe
 
 ## Pferd kaufen
 
+![Das Gestüt an der Koppel: Fachwerkstall mit braunem Holzdach, Paddock mit Unterstand und Zaun.](/statisch/bilder/orte/gestuet_stall.webp)
+
 - Ein Pferd kostet **10.000 Mark** (Vorgabe).
 - **Fell** und **Abzeichen** suchst du dir selbst aus. Eine Vorschau zeigt dein neues Pferd, bevor du bezahlst.
 - Alle Werte beginnen bei **Stufe 0**.
@@ -31,7 +33,7 @@ Ein Pferd auf Stufe 5 ist so gut wie ein starkes Wildpferd, aber nie besser.
 
 ## Rüstung und Name
 
-- **Rüstung:** Eine Pferderüstung kostet nur Mark und ersetzt die alte: Leder 2.000, Eisen 6.000, Gold 10.000, Diamant 25.000.
+- **Rüstung:** Eine Pferderüstung kostet nur Mark und ersetzt die alte: ![Lederner Rossharnisch](/statisch/bilder/gegenstand/leather_horse_armor.webp) Leder 2.000, ![Eiserner Rossharnisch](/statisch/bilder/gegenstand/iron_horse_armor.webp) Eisen 6.000, ![Goldener Rossharnisch](/statisch/bilder/gegenstand/golden_horse_armor.webp) Gold 10.000, ![Diamantener Rossharnisch](/statisch/bilder/gegenstand/diamond_horse_armor.webp) Diamant 25.000.
 - **Name:** Den ersten Namen gibt es gratis, jeder neue kostet 2.500 Mark. Erlaubt sind Kleinbuchstaben a bis z, Ziffern und der Bindestrich.
 - **Schmuck** für dein Pferd gibt es im Münzhaus (für Goldmark), siehe [Geld](/wiki/geld). Zum Beispiel die **weinrote Lederdecke** (Vorgabe: 5 Goldmark) und die **goldene Namensfarbe** über dem Kopf deines Pferdes (Vorgabe: 4 Goldmark). Das Fell wählst du dagegen beim Kauf im Stall.
 
@@ -71,5 +73,7 @@ Das kostet nichts; du kannst es danach wieder rufen.
 Stirbt dein gerufenes Pferd, kehrt es **verletzt** in den Stall zurück. Es lässt sich dann nicht mehr rufen, bis der **Tierarzt** im Gestüt es behandelt hat. Die Behandlung kostet 1.000 Mark plus 400 Mark für jede Stufe, die dein Pferd insgesamt hat. Ein Pferd auf Stufe 3 in allen drei Werten kostet also 4.600 Mark.
 
 ## Mit dem eigenen Pferd im Rennen
+
+![Die Pferderennbahn Koppel: ein langes Oval mit Sandbahn, Hürden und Zäunen auf einer Wiese, dahinter Wald.](/statisch/bilder/orte/koppel_start.webp "Mit dem eigenen Pferd auf die Koppel.")
 
 Beim Pferderennen reitest du ein geliehenes Pferd, aber mit **Fell und Abzeichen deines eigenen** und einem kleinen Tempo-Bonus. Mehr dazu unter [Spiele und Wettbewerbe](/wiki/spiele).

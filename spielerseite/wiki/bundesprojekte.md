@@ -8,6 +8,8 @@ Manche Bauten sind zu groß für einen allein. Für sie ruft der Bund **Bundespr
 
 Den Stand aller Projekte und die größten Gönner siehst du jederzeit auf der Seite [Bundesprojekte](/bundesprojekte).
 
+![Die Backsteinfassade des Bundesratshauses mit Arkaden, roten Schmuckziegeln und Wappenfenstern, davor die Statue Friedrichs.](/statisch/bilder/orte/bundesratshaus.webp)
+
 ## So spendest du
 
 Steig in Altfurt in den **Gewölbekeller unter dem Bundesratshaus** hinab – die Kellertreppe liegt hinter der großen Treppe. Dort, in der Spendenhalle, steht der Spendenstock mit **Spendenverwalter Albrecht**. Ein Klick öffnet das Menü mit allen laufenden Projekten und Knöpfen für feste Beträge. Unterwegs geht es auch mit `/spenden`.

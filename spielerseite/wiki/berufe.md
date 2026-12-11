@@ -25,6 +25,8 @@ Mit einem Beruf verdienst du Mark mit dem, was du ohnehin tust. Jeder Block, den
 
 ## Meisterbriefe – die Berufsstufen
 
+![Das Zunfthaus mit hohem Fachwerkgiebel und großen Fenstern, davor ein kleiner Garten und Laternen.](/statisch/bilder/orte/zunfthaus.webp "Im Zunfthaus führt der Zunftmeister das Meisterbuch.")
+
 Jeder Grundberuf hat drei Stufen. Jede Stufe erhöht deinen Lohn und schaltet eine neue Fähigkeit frei. Die Meisterbriefe stellt **Zunftmeister Ludwig** im Zunfthaus aus – sprich ihn mit Rechtsklick an. Deinen Stand siehst du überall mit `/beruf stufe`.
 
 | Stufe | Preis (Vorgabe) | Lohn | Fähigkeit |
@@ -58,12 +60,12 @@ Wer sich die Gesten nicht merken mag: `/beruf faehigkeit` zeigt deine Fähigkeit
 
 | Beruf | Stufe 1 – Geselle | Stufe 2 – Meister | Stufe 3 – Altmeister |
 |---|---|---|---|
-| **Bergmann** (Spitzhacke) | **Erzspürsinn:** Erze in der Nähe leuchten kurz auf – nur für dich | **Aderabbau:** ein Erz abbauen bricht die ganze Ader | **Grubenlicht:** Nachtsicht und Eile II |
-| **Holzfäller** (Axt) | **Ganzer Stamm:** ein Schlag fällt den ganzen Baum | **Setzlinge nachpflanzen:** nach dem Fällen pflanzt du aus deinem Rucksack nach | **Kraftschlag:** Eile III beim Holz |
-| **Bauer** (Hacke) | **Erntesichel:** erntet 3x3 auf einmal | **Gießkanne:** Feldfrüchte um dich herum wachsen schneller | **Erntesegen:** ein kräftiger Wachstumsschub auf 7x7 Feldern |
-| **Fischer** (Angel) | **Glücksköder:** bessere Fische am Haken | **Schnellbiss:** die Fische beißen schneller | **Tiefseefang:** öfter ein Schatz am Haken |
-| **Jäger** (Schwert, Bogen, Armbrust, Speer) | **Fährte:** eine Spur zum nächsten Tier, das Lohn bringt | **Saubere Beute:** Chance auf mehr Beute und mehr Erfahrung | **Lockruf:** ruft Tiere einer Art zu dir |
-| **Baumeister** (leere Hand) | **Gerüst:** Gerüstblöcke, die nach einiger Zeit von selbst verschwinden | **Messband:** misst Strecken, Flächen und Räume | **Feldwerkbank:** Werkbank, Steinsäge und Webstuhl unterwegs |
+| ![Eisenspitzhacke](/statisch/bilder/gegenstand/iron_pickaxe.webp) **Bergmann** (Spitzhacke) | **Erzspürsinn:** Erze in der Nähe leuchten kurz auf – nur für dich | **Aderabbau:** ein Erz abbauen bricht die ganze Ader | **Grubenlicht:** Nachtsicht und Eile II |
+| ![Eisenaxt](/statisch/bilder/gegenstand/iron_axe.webp) **Holzfäller** (Axt) | **Ganzer Stamm:** ein Schlag fällt den ganzen Baum | **Setzlinge nachpflanzen:** nach dem Fällen pflanzt du aus deinem Rucksack nach | **Kraftschlag:** Eile III beim Holz |
+| ![Eisenhacke](/statisch/bilder/gegenstand/iron_hoe.webp) **Bauer** (Hacke) | **Erntesichel:** erntet 3x3 auf einmal | **Gießkanne:** Feldfrüchte um dich herum wachsen schneller | **Erntesegen:** ein kräftiger Wachstumsschub auf 7x7 Feldern |
+| ![Angel](/statisch/bilder/gegenstand/fishing_rod.webp) **Fischer** (Angel) | **Glücksköder:** bessere Fische am Haken | **Schnellbiss:** die Fische beißen schneller | **Tiefseefang:** öfter ein Schatz am Haken |
+| ![Eisenschwert](/statisch/bilder/gegenstand/iron_sword.webp) ![Bogen](/statisch/bilder/gegenstand/bow.webp) ![Armbrust](/statisch/bilder/gegenstand/crossbow.webp) ![Eisenspeer](/statisch/bilder/gegenstand/iron_spear.webp) **Jäger** (Schwert, Bogen, Armbrust, Speer) | **Fährte:** eine Spur zum nächsten Tier, das Lohn bringt | **Saubere Beute:** Chance auf mehr Beute und mehr Erfahrung | **Lockruf:** ruft Tiere einer Art zu dir |
+| ![Gerüst](/statisch/bilder/gegenstand/scaffolding.webp) **Baumeister** (leere Hand) | **Gerüst:** Gerüstblöcke, die nach einiger Zeit von selbst verschwinden | **Messband:** misst Strecken, Flächen und Räume | **Feldwerkbank:** Werkbank, Steinsäge und Webstuhl unterwegs |
 
 ## Gut zu wissen
 

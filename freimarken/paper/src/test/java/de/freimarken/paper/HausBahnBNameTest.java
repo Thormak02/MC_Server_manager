@@ -108,6 +108,7 @@ class HausBahnBNameTest {
                 "HEIM_KEIN_PUNKT=anzeigename(haeuser, v.haus())",
                 "MELDUNG_RAEUMUNG_TEAM=anzeigename(name)",
                 "HAUS_WEG=haus",
+                "HINWEIS_SCHILD=anzeigename(haeuser, v.haus())",
                 "HINWEIS_RUECKBAU=haus",
                 "RUECKBAU_FERTIG=anzeigename(haus)",
                 "EIGEN_GESPERRT=name",

@@ -60,6 +60,10 @@ public final class MariaKosmetik implements Kosmetikablage {
     private static final String BESITZ_LESEN = "SELECT traeger, art, posten,"
             + " bezahlt_von, preis, am FROM kosmetik_besitz WHERE traeger = ?";
 
+    /** Dieselben Spalten wie {@link #BESITZ_LESEN}, nach dem ZAHLER [37d]. */
+    private static final String BEZAHLT_LESEN = "SELECT traeger, art, posten,"
+            + " bezahlt_von, preis, am FROM kosmetik_besitz WHERE bezahlt_von = ?";
+
     private static final String AUSWAHL_LESEN = "SELECT art, posten FROM"
             + " kosmetik_auswahl WHERE traeger = ?";
 
@@ -104,9 +108,23 @@ public final class MariaKosmetik implements Kosmetikablage {
     @Override
     public List<Kosmetikstueck> besitz(UUID traeger) {
         Kosmetikablage.pruefePflichten(traeger);
+        return stuecke(BESITZ_LESEN, traeger);
+    }
+
+    @Override
+    public List<Kosmetikstueck> bezahltVon(UUID zahler) {
+        Kosmetikablage.pruefePflichten(zahler);
+        return stuecke(BEZAHLT_LESEN, zahler);
+    }
+
+    /**
+     * Die Stuecke einer Abfrage mit EINER gebundenen Kennung - fuer {@link #besitz} und
+     * {@link #bezahltVon}, eine Stelle fuer das Bauen der Zeilen.
+     */
+    private List<Kosmetikstueck> stuecke(String abfrage, UUID kennung) {
         try (PreparedStatement anfrage = datenbank.verbindung()
-                .prepareStatement(BESITZ_LESEN)) {
-            anfrage.setString(1, traeger.toString());
+                .prepareStatement(abfrage)) {
+            anfrage.setString(1, kennung.toString());
             List<Kosmetikstueck> seine = new ArrayList<>();
             try (ResultSet ergebnis = anfrage.executeQuery()) {
                 while (ergebnis.next()) {
@@ -133,7 +151,7 @@ public final class MariaKosmetik implements Kosmetikablage {
             return Kosmetikablage.geordnet(seine);
         } catch (SQLException fehler) {
             throw new IllegalStateException("Datenbankfehler beim Lesen der Kosmetik von "
-                    + traeger, fehler);
+                    + kennung, fehler);
         }
     }
 

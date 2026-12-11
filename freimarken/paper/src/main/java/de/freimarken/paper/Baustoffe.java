@@ -66,6 +66,9 @@ record Baustoffe(Map<Baustil, Map<Bauplan.Stueck, Material>> paletten,
     /** Der Abschnitt, in dem der Betreiber einzelne Bloecke austauschen kann. */
     static final String PFAD = "bauten.baustoffe";
 
+    /** Die Schluessel bis E37 [11.12.2026] - ausgeliefert, nie gelesen; jetzt beklagt. */
+    static final List<String> AUSGEDIENT = List.of("boden", "wand", "dach");
+
     /**
      * Die Tuer ab Werk.
      *
@@ -190,6 +193,12 @@ record Baustoffe(Map<Baustil, Map<Bauplan.Stueck, Material>> paletten,
      * also fuenfundfuenfzig Gelegenheiten, eine Stadt uneinheitlich zu machen - und
      * Abschnitt 2.2 verlangt das Gegenteil. Wer eine Palette aendern will, aendert sie
      * hier, und dann aendert sie sich fuer jedes Haus desselben Stils.
+     *
+     * <p><b>Die drei Zeilen von frueher werden beklagt</b> [11.12.2026, E37]: Bis dahin
+     * lieferte die Datei {@code boden}, {@code wand} und {@code dach} mit aus - gelesen
+     * wurden sie nie, und niemand sagte es. Wer dort einen Block eintrug, sah keine
+     * Wirkung und keine Zeile. Eine vorhandene config.yml wird beim Update nicht
+     * ueberschrieben; darum bleibt die Klage, bis die Zeile weg ist.
      */
     static Baustoffe ausKonfiguration(ConfigurationSection wurzel, List<String> klagen) {
         Baustoffe werk = abWerk();
@@ -199,6 +208,13 @@ record Baustoffe(Map<Baustil, Map<Bauplan.Stueck, Material>> paletten,
         ConfigurationSection abschnitt = wurzel.getConfigurationSection(PFAD);
         if (abschnitt == null) {
             return werk;
+        }
+        for (String alt : AUSGEDIENT) {
+            if (abschnitt.contains(alt, true)) {
+                klagen.add(PFAD + "." + alt + " wirkt nicht mehr - die Bloecke der Haeuser"
+                        + " stehen je Stil im Programm, einstellbar sind nur tuer und"
+                        + " schild. Zeile loeschen.");
+            }
         }
         return new Baustoffe(werk.paletten(), werk.daecher(),
                 block(abschnitt, "tuer", TUER_AB_WERK, klagen),

@@ -318,15 +318,16 @@ class GrenzeTest {
             // den Haendler, dessen Laden sie gekostet hat. Dass die Ware noch in der
             // Kiste liegt, erfaehrt er nur hier.
             "Ladengebuehrlauf.java",
-            // Und der Besuchsstempel [Teil E5]: EINE Sendestelle, die EINE Zeile
-            // sendet - dass eine verfallene Stadt wieder aufgewacht ist. Das Stempeln
-            // selbst sendet nie; es faellt 1.440 Mal am Tag.
+            // Und der Besuchsstempel [Teil E5]: EINE Sendestelle - dass eine verfallene
+            // Stadt wieder aufgewacht ist, oder (einmal am Tag) dass sie es gerade nicht
+            // kann [37d]. Das Stempeln selbst sendet nie; es faellt 1.440 Mal am Tag.
             "Besuchslauf.java",
             // Das Blockbuch: EINE Sendestelle fuer beide Zweige und jede Absage. Sie
             // antwortet dem SENDER und nicht dem Executor - bei
             // /execute as <spieler> run freimarken blockbuch schaut der Spieler den
             // Block an, lesen will es der, der getippt hat.
             "BlockBefehle.java",
+            "Bodennachzug.java",
             "Bonuswache.java",
             "BundBefehle.java", "LadenBefehle.java", "FreistadtBefehle.java",
             "FreimarkenPlugin.java", "MarktBefehle.java",
@@ -623,9 +624,11 @@ class GrenzeTest {
             // /execute as <spieler> run freimarken blockbuch schaut der Spieler den
             // Block an, lesen will es der, der getippt hat.
             Map.entry("BlockBefehle.java", 1),
+            Map.entry("Bodennachzug.java", 1),
             // Teil H: EINE Sendestelle - die Nachricht ueber den gezahlten Bonus.
             Map.entry("Bonuswache.java", 1),
-            Map.entry("BundBefehle.java", 2),
+            // E37 [11.12.2026]: die dritte - /freimarken farben sendet die Palette.
+            Map.entry("BundBefehle.java", 3),
             // 44 + 6 fuer besitzzweig() [22.11.2026] + 14 fuer den Altfurtzweig
             // [23.11.2026]: 6 fuer die Benutzung von /freimarken altfurt und 8
             // fuer die Antwort auf sichern - zwei Absagen, Kopf, unbekannter
@@ -677,7 +680,7 @@ class GrenzeTest {
             // 47 -> 51 mit dem Muenzhaus [Teil G]: die Tafel, der Goldverlauf, die
             // Rueckfrage und der Kauf. 51 -> 55 mit der Kosmetik [K4]: der Kauf mit der
             // Stadt, die Kosmetiktafel, das Anlegen und das Ablegen.
-            Map.entry("ParzellenBefehle.java", 55),
+            Map.entry("ParzellenBefehle.java", 56),
             Map.entry("Portalwache.java", 1),
             Map.entry("HilfeBefehle.java", 1),
             Map.entry("MenueBefehle.java", 1),
@@ -845,6 +848,7 @@ class GrenzeTest {
                     Map.entry("aufgetrenntZeilen", 2),
                     Map.entry("auftrennenBestaetigenZeilen", 1),
                     Map.entry("auftrennenWarnungZeilen", 1),
+                    Map.entry("aufwandFehlerZeilen", 1),
                     Map.entry("aufwandZeilen", 1),
                     Map.entry("ausserhalbZeilen", 1),
                     Map.entry("bodenFehlerZeilen", 1),
@@ -6040,12 +6044,17 @@ class GrenzeTest {
     @DisplayName("31eb - die drei Ereigniszweige der Strafwache sind verdrahtet")
     void strafwacheIstVerdrahtet() {
         // DIE GESTALT, GEGEN DIE DIESE TAFEL GEBAUT IST [25.11.2026, Teil B]: Die drei
-        // Entscheidungen der Strafwache stehen in eigenen Methoden, weil zwei der drei
-        // Bukkit-Ereignisse sich ohne laufenden Server nicht bauen lassen (gemessen:
-        // AsyncPlayerPreLoginEvent braucht Server.createProfile,
-        // PlayerCommandPreprocessEvent braucht Player.getServer). StrafwacheTest
-        // prueft die Methoden - und genau darum kann der EREIGNISZWEIG stumm leer
-        // werden, ohne dass eine Probe rot wird.
+        // Entscheidungen der Strafwache stehen in eigenen Methoden. Ohne laufenden
+        // Server NICHT baubar ist nur AsyncPlayerPreLoginEvent (braucht
+        // Server.createProfile) - fuer die Tuer ist diese Tafel die einzige Wache gegen
+        // einen Ereigniszweig, der stumm leer wird.
+        //
+        // RICHTIGGESTELLT [11.12.2026]: Hier stand, auch PlayerCommandPreprocessEvent
+        // sei unbaubar. Das gilt nur fuer die zweistellige Form (Player.getServer); die
+        // dreistellige mit eigener Empfaengermenge geht, und AsyncChatEvent ebenso.
+        // StrafwacheTest 37c-1 bis 37c-5 schicken echte Ereignisse durch Befehl- und
+        // Chatzweig. Die Tafel bleibt trotzdem fuer alle drei: Sie kostet nichts und
+        // haelt zusaetzlich Prioritaet und Eingriff fest.
         //
         // Dasselbe Fehlerbild wie bei 31an, 31au, 31cr, 31de, 31dp und 31ea: eine
         // gebaute, gruen gepruefte Regel ohne Anschluss. Hier waere die Folge, dass
@@ -6402,8 +6411,11 @@ class GrenzeTest {
      * ({@code ) .hasPermission} wird {@code ).hasPermission}). Sonst macht schon
      * ein anderer Umbruch im Quelltext eine Tafel rot, und eine Tafel, die bei
      * jeder Formatierung rot wird, wird ausgenommen.
+     *
+     * <p>Nicht privat: {@code BahnE37Test} 37e-5 liest damit die Anmeldungen in
+     * {@code registriereBefehle} - dieselbe Lesung wie 31ek, keine zweite.
      */
-    private static String argumenttext(String text, int anfang, boolean bisKomma) {
+    static String argumenttext(String text, int anfang, boolean bisKomma) {
         int tiefe = 1;
         int lauf = anfang;
         while (lauf < text.length()) {
@@ -6618,6 +6630,12 @@ class GrenzeTest {
                                 + "gen\">\"x\">\"z\"; "
                                 + "freimarken()>\"freimarken\">\"besitz\">\"uebertra"
                                 + "gen\">\"x\">\"z\">\"spieler\"; "
+                                + "freimarken()>\"freimarken\">\"boden\"; "
+                                + "freimarken()>\"freimarken\">\"boden\">\"x\"; "
+                                + "freimarken()>\"freimarken\">\"boden\">\"x\">\"z\"; "
+                                + "freimarken()>\"freimarken\">\"boden\">\"x\">\"z\">"
+                                + "\"ok\"; "
+                                + "freimarken()>\"freimarken\">\"farben\"; "
                                 + "freimarken()>\"freimarken\">\"figuren\"; "
                                 + "freimarken()>\"freimarken\">\"figuren\">\"neu\"; "
                                 + "freimarken()>\"freimarken\">\"freischaltung\"; "
@@ -6763,7 +6781,8 @@ class GrenzeTest {
                                 + "meldung()>ARGUMENT>ABWEISEN; "
                                 + "meldung()>ARGUMENT>ABWEISEN>\"vermerk\"; "
                                 + "meldung()>ARGUMENT>ANNEHMEN; "
-                                + "meldung()>ARGUMENT>HIN"),
+                                + "meldung()>ARGUMENT>HIN; "
+                                + "meldung()>ARGUMENT>ZURUECKGEBEN"),
                 Map.entry("MenueBefehle", "menu()>ARGUMENT"),
                 Map.entry("ParzellenBefehle",
                         "anwesendeNamen()>\"spieler\"; "
@@ -6792,7 +6811,10 @@ class GrenzeTest {
                                 + "parzelle()>\"parzelle\">\"aufgeben\">\"bestaetige"
                                 + "n\">\"x\">\"z\"; "
                                 + "parzelle()>\"parzelle\">\"auftrennen\"; "
+                                + "parzelle()>\"parzelle\">\"auftrennen\">\"abschaetzen\"; "
                                 + "parzelle()>\"parzelle\">\"auftrennen\">\"alles\"; "
+                                + "parzelle()>\"parzelle\">\"auftrennen\">\"alles\">\""
+                                + "abschaetzen\"; "
                                 + "parzelle()>\"parzelle\">\"auftrennen\">\"alles\">\""
                                 + "bestaetigen\"; "
                                 + "parzelle()>\"parzelle\">\"auftrennen\">\"alles\">\""
@@ -7261,6 +7283,8 @@ class GrenzeTest {
                                 + "> q"
                                 + "uelle.getSender().hasPermission(RECHT_BESITZ"
                                 + "); "
+                                + "freimarken()>\"freimarken\">\"boden\"=darfVerwalten(); "
+                                + "freimarken()>\"freimarken\">\"farben\"=darfVerwalten(); "
                                 + "freimarken()>\"freimarken\">\"figuren\"=darfVerwalten(); "
                                 + "freimarken()>\"freimarken\">\"freischaltung\"=quelle -> "
                                 + "q"

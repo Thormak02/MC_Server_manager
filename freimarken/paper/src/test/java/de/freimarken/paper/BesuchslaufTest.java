@@ -1,6 +1,7 @@
 package de.freimarken.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.freimarken.kern.Feldgrenze;
@@ -260,6 +261,83 @@ class BesuchslaufTest {
         assertEquals(1, anna.chatBild().size(), anna.chatBild().toString());
         assertTrue(anna.chatBild().get(0).contains("annastadt"),
                 anna.chatBild().get(0));
+    }
+
+    @Test
+    @DisplayName("37d-l - Laesst sich der Schmuck vor dem Wecken nicht raeumen, schlaeft sie weiter - mit Fehlertyp im Protokoll, ohne Wurf")
+    void schmuckWirftBeimWecken() {
+        // [37d] Das Wecken raeumt den Schmuck noch einmal - wirft das, wacht die Stadt
+        // NICHT auf, sonst stuende der Schmuck wieder auf der Karte. Ein LinkageError darf
+        // nicht aus dem Takt fallen: imTakt faengt nur Laufzeitfehler.
+        de.freimarken.kern.Kosmetikattrappe kosmetik =
+                new de.freimarken.kern.Kosmetikattrappe();
+        kosmetik.wirft(de.freimarken.kern.Kosmetikattrappe.Methode.BEENDE_STADT,
+                new NoClassDefFoundError("Probe"));
+        buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
+                new SpeicherKasse(10_000_000L), new Stadtkasse(new SpeicherKasse(0L)),
+                Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
+                wirtschaft, kosmetik, new Speicherzug());
+        buch.gibGrundstuecke(new SpeicherGrundstuecke());
+        lauf = new Besuchslauf(buch, uhr, wirtschaft,
+                Sprachprobe.spracheAusDemJar(), protokoll);
+        Parzelle stadt = gegruendet("annastadt");
+        buch.lasseVerfallen(stadt);
+        Spielerprobe anna = new Spielerprobe("Anna", ANNA).anOrt(new Location(
+                Serverprobe.welt(STADTWELT), buch.plan().feldMitte(stadt.x()), 64,
+                buch.plan().feldMitte(stadt.z())));
+
+        lauf.imTakt(anna.spieler());
+
+        assertEquals(de.freimarken.kern.Zustand.VERFALLEN, lager
+                .finde(STADTWELT, stadt.x(), stadt.z()).orElseThrow().zustand());
+        // [37d] Kein "wieder aktiv" - aber auch keine stumme Sperre: EINE Zeile, warum.
+        assertEquals(1, anna.chatBild().size(), anna.chatBild().toString());
+        assertTrue(anna.chatBild().get(0).contains("annastadt kann gerade nicht"
+                + " aufwachen"), anna.chatBild().get(0));
+        assertFalse(anna.chatBild().get(0).contains("wieder aktiv"), anna.chatBild().get(0));
+        assertEquals(1, klagen().size(), klagen().toString());
+        assertTrue(klagen().get(0).contains("bleibt verfallen"), klagen().get(0));
+        assertTrue(klagen().get(0).contains("NoClassDefFoundError: Probe"), klagen().get(0));
+    }
+
+    @Test
+    @DisplayName("37d-r - Gestoertes Wecken: Klage samt Stacktrace und Zeile an den Besitzer einmal je Stadt und Tag, nicht jede Minute")
+    void gestoertesWeckenEinmalAmTag() {
+        de.freimarken.kern.Kosmetikattrappe kosmetik =
+                new de.freimarken.kern.Kosmetikattrappe();
+        kosmetik.wirft(de.freimarken.kern.Kosmetikattrappe.Methode.BEENDE_STADT,
+                new IllegalStateException("Sperrzeit"));
+        buch = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
+                new SpeicherKasse(10_000_000L), new Stadtkasse(new SpeicherKasse(0L)),
+                Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
+                wirtschaft, kosmetik, new Speicherzug());
+        buch.gibGrundstuecke(new SpeicherGrundstuecke());
+        lauf = new Besuchslauf(buch, uhr, wirtschaft,
+                Sprachprobe.spracheAusDemJar(), protokoll);
+        Parzelle stadt = gegruendet("annastadt");
+        buch.lasseVerfallen(stadt);
+        Spielerprobe anna = new Spielerprobe("Anna", ANNA).anOrt(new Location(
+                Serverprobe.welt(STADTWELT), buch.plan().feldMitte(stadt.x()), 64,
+                buch.plan().feldMitte(stadt.z())));
+
+        for (int minute = 0; minute < 3; minute++) {
+            lauf.imTakt(anna.spieler());
+            uhr.weiter(java.time.Duration.ofMinutes(1));
+        }
+
+        assertEquals(1, klagen().size(), "drei Takte, EINE Klage: " + klagen());
+        assertEquals(1, protokollzeilen.stream().filter(z -> z.getThrown() != null).count(),
+                "der Stacktrace nur beim ersten Mal");
+        assertEquals(1, anna.chatBild().size(), anna.chatBild().toString());
+
+        // Der neue Tag beginnt neu: wieder eine Klage, wieder eine Zeile.
+        uhr.weiter(java.time.Duration.ofDays(1));
+        lauf.imTakt(anna.spieler());
+
+        assertEquals(2, klagen().size(), klagen().toString());
+        assertEquals(2, anna.chatBild().size(), anna.chatBild().toString());
+        assertEquals(de.freimarken.kern.Zustand.VERFALLEN, lager
+                .finde(STADTWELT, stadt.x(), stadt.z()).orElseThrow().zustand());
     }
 
     @Test

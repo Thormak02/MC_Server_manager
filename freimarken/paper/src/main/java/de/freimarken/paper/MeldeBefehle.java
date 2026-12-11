@@ -245,7 +245,8 @@ final class MeldeBefehle {
                     Einsatz.keine());
             case GESTOERT -> sprache.bau(MeldeSatz.GESTOERT, 1L, Einsatz.keine());
             case GENOMMEN, ERLEDIGT, UNBEKANNT, SCHON_GENOMMEN, SCHON_ERLEDIGT,
-                 OHNE_RECHT -> throw new IllegalStateException(
+                 OHNE_RECHT, ZURUECKGEGEBEN, NICHT_IN_ARBEIT, FREMD ->
+                    throw new IllegalStateException(
                     "Der Bescheid " + entscheid.bescheid() + " entsteht beim BEARBEITEN"
                             + " und kann von /melden nicht kommen. Wer ihn hier"
                             + " beantwortet, sendet dem Melder eine Zeile ueber einen"

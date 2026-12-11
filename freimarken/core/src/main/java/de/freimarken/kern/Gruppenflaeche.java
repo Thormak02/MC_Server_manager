@@ -252,6 +252,22 @@ public final class Gruppenflaeche {
     }
 
     /**
+     * Was an dieser Stelle nach der Ablage liegen muss: der Rasterplan, ausser eine dieser
+     * Gruppen beansprucht sie [F37].
+     *
+     * <p>Dieselbe Regel, die {@link #ueberDieNaht} als {@code ohneGruppe} nennt, und kein
+     * Nachbau: Der Team-Befehl, der die Welt der Ablage nachzieht, fragt hier. Zwei
+     * Fassungen liefen an einer Kreuzung auseinander, und dann zoege der Befehl eine Mauer
+     * quer ueber die Strasse, die das Auftrennen gerade entfernt hat.
+     *
+     * @param gruppen alle Gruppen, die an dieser Stelle etwas zu sagen haben koennten
+     */
+    public static Rasterplan.Feld anspruch(Rasterplan plan, Collection<Gruppenflaeche> gruppen,
+                                           int weltX, int weltZ) {
+        return beiDenAnderen(plan, gruppen, weltX, weltZ, plan.feldBei(weltX, weltZ));
+    }
+
+    /**
      * Was an dieser Stelle liegt, wenn diese Gruppe nicht besteht.
      *
      * <p>Nicht einfach der Rasterplan: Steht daneben noch eine Gruppe, hat die ihren

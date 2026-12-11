@@ -17,7 +17,14 @@ In und um Altfurt gibt es viel zu tun, wenn du gerade nicht baust. Die meisten S
 | **Schießstand** | Zielscheiben gegen die Uhr, der Bogen wird geliehen | Schützenmeister Bertram |
 | **Irrgarten** | Finde den Weg durch die Hecken | Heckengärtner Ortwin |
 
-Pferd, Elytra und Bogen bekommst du beim Start geliehen und gibst sie am Ende automatisch zurück. Mitnehmen kannst du sie nicht.
+![Der Anleger der Regatta im Hafen: ein Holzsteg mit Pfählen im Wasser, dahinter das Schiff und die Hafenhäuser.](/statisch/bilder/orte/regatta_start.webp)
+![Der Gauklerturm auf der Wiese vor dem Osttor: ein Backsteinturm mit Holzgerüsten, bunten Kisten und Fahnen.](/statisch/bilder/orte/gauklerturm_start.webp)
+![Die Pferderennbahn Koppel: ein langes Oval mit Sandbahn, Hürden und Zäunen auf einer Wiese, dahinter Wald.](/statisch/bilder/orte/koppel_start.webp)
+![Das hölzerne Sprungbrett am weißen Wolkenturm, darunter Felder und Höfe des Umlands.](/statisch/bilder/orte/ringflug_start.webp)
+![Der Schießstand auf der Schützenwiese: überdachter Stand aus Holz, Zaun und Zielscheiben auf der Wiese, dahinter die Garnison.](/statisch/bilder/orte/schiessstand_start.webp)
+![Der Eingang zum Heckenlabyrinth: ein Torbogen aus Stein mit Laternen in einer hohen Hecke, davor Blumen.](/statisch/bilder/orte/irrgarten_eingang.webp)
+
+![Sattel](/statisch/bilder/gegenstand/saddle.webp) Pferd, ![Elytren](/statisch/bilder/gegenstand/elytra.webp) Elytra und ![Bogen](/statisch/bilder/gegenstand/bow.webp) Bogen bekommst du beim Start geliehen und gibst sie am Ende automatisch zurück. Mitnehmen kannst du sie nicht.
 
 ### Das Pferderennen mit dem eigenen Pferd
 
@@ -45,7 +52,7 @@ Einmal in der Woche (Vorgabe: samstags am Abend) startet das große Bootsrennen 
 
 ## Der Angelwettbewerb
 
-Am Hafenhaus meldest du dich zum Angelwettbewerb an (`/wettbewerb`). Wer in der Zeit die meisten Punkte fängt, gewinnt. Die letzten Sieger stehen unter [Termine](/termine). Während des Wettbewerbs ruhen die Fähigkeiten der Fischer für alle Teilnehmer.
+Am Hafenhaus meldest du dich zum ![Angel](/statisch/bilder/gegenstand/fishing_rod.webp) Angelwettbewerb an (`/wettbewerb`). Wer in der Zeit die meisten Punkte fängt, gewinnt. Die letzten Sieger stehen unter [Termine](/termine). Während des Wettbewerbs ruhen die Fähigkeiten der Fischer für alle Teilnehmer.
 
 ## Lotterie
 

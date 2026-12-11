@@ -4,6 +4,13 @@
    nicht. #}
 {% block inhalt %}
 <section class="buehne">
+  {% set t = titelbild("titel_abend") %}
+  {% if t %}
+  <figure class="titelbild">
+    <img src="/statisch/bilder/{{ t.pfad }}" srcset="/statisch/bilder/{{ t.vorschau }} {{ t.v_breite }}w, /statisch/bilder/{{ t.pfad }} {{ t.breite }}w" sizes="(max-width: 62rem) 100vw, 62rem" width="{{ t.breite }}" height="{{ t.hoehe }}" alt="{{ t.alt }}" loading="eager" fetchpriority="high" decoding="async">
+    {% if t.unterschrift %}<figcaption>{{ t.unterschrift }}</figcaption>{% endif %}
+  </figure>
+  {% endif %}
   <p class="vorzeile">Der Freimarkenbund</p>
   <h1>Willkommen in den Freimarken</h1>
   <p class="einleitung">Freimarken ist ein Citybuild-Server für Minecraft. Hauptstadt ist
@@ -44,14 +51,20 @@
 
 <section class="raster" aria-label="Bereiche">
   <article class="tafel">
+    {% set k = ortsbild("ankunft") %}
+    {% if k %}<img class="tafelbild" src="/statisch/bilder/{{ k.vorschau }}" width="{{ k.v_breite }}" height="{{ k.v_hoehe }}" alt="{{ k.alt }}" loading="lazy" decoding="async">{% endif %}
     <h2><a href="/altfurt">Altfurt</a></h2>
     <p>Die Spawnstadt zum Antippen: Gebäude, Portale und der Rundgang für Neulinge.</p>
   </article>
   <article class="tafel">
+    {% set k = ortsbild("regatta_start") %}
+    {% if k %}<img class="tafelbild" src="/statisch/bilder/{{ k.vorschau }}" width="{{ k.v_breite }}" height="{{ k.v_hoehe }}" alt="{{ k.alt }}" loading="lazy" decoding="async">{% endif %}
     <h2><a href="/termine">Termine</a></h2>
     <p>Was als Nächstes ansteht und wer zuletzt gewonnen hat.</p>
   </article>
   <article class="tafel">
+    {% set k = ortsbild("koppel_start") %}
+    {% if k %}<img class="tafelbild" src="/statisch/bilder/{{ k.vorschau }}" width="{{ k.v_breite }}" height="{{ k.v_hoehe }}" alt="{{ k.alt }}" loading="lazy" decoding="async">{% endif %}
     <h2><a href="/ranglisten">Ranglisten</a></h2>
     <p>Aktive Spielzeit, Vermögen in Mark, Wolkenwerder und die Freistädte mit den meisten
       Stadtbürgern.</p>

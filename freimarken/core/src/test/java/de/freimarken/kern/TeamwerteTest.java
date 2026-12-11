@@ -232,4 +232,29 @@ class TeamwerteTest {
                 "die Werte halten eine Abschrift, kein Fenster in die Liste des Lesers");
         assertThrows(UnsupportedOperationException.class, () -> werte.rollen().add(null));
     }
+
+    @Test
+    @DisplayName("37c-13 - stehtUeber: echte Obermenge der TEAMrechte, Gleichrang zaehlt nicht")
+    void stehtUeber() {
+        Set<String> helfer = Teamwerte.VORGABE.rechteFuer(List.of("helfer"));
+        Set<String> moderator = Teamwerte.VORGABE.rechteFuer(List.of("moderator"));
+        Set<String> verwalter = Teamwerte.VORGABE.rechteFuer(List.of("verwalter"));
+        Set<String> eventleiter = Teamwerte.VORGABE.rechteFuer(List.of("eventleiter"));
+
+        assertTrue(Teamwerte.stehtUeber(verwalter, moderator));
+        assertTrue(Teamwerte.stehtUeber(moderator, helfer));
+        assertTrue(Teamwerte.stehtUeber(verwalter, helfer));
+        assertFalse(Teamwerte.stehtUeber(moderator, moderator), "Gleichrang");
+        assertFalse(Teamwerte.stehtUeber(helfer, moderator), "von unten");
+        // Nebeneinander: Keiner hat alle Rechte des anderen.
+        assertFalse(Teamwerte.stehtUeber(eventleiter, helfer));
+        assertFalse(Teamwerte.stehtUeber(helfer, eventleiter));
+        // Wer nicht im Team ist, steht unter jedem mit einer Rolle - und ueber niemandem.
+        assertTrue(Teamwerte.stehtUeber(helfer, Set.of()));
+        assertFalse(Teamwerte.stehtUeber(Set.of(), Set.of()), "zwei ohne Rolle");
+        assertThrows(IllegalArgumentException.class,
+                () -> Teamwerte.stehtUeber(null, helfer));
+        assertThrows(IllegalArgumentException.class,
+                () -> Teamwerte.stehtUeber(helfer, null));
+    }
 }

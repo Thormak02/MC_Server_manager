@@ -261,4 +261,21 @@ class MeldungTest {
         // genau dann meldet er beim zweiten Mal nicht mehr.
         assertTrue(Meldestand.ABGEWIESEN.beantwortet());
     }
+
+    @Test
+    @DisplayName("37c-15 - zurueckgegeben nur aus IN_ARBEIT, und danach ohne Bearbeiter")
+    void zurueckgegebenNurAusInArbeit() {
+        Meldung offen = offene();
+        assertThrows(IllegalArgumentException.class, offen::zurueckgegeben,
+                "eine offene hat niemand");
+        Meldung inArbeit = offen.inArbeitVon(MODERATOR, SPAETER);
+        Meldung zurueck = inArbeit.zurueckgegeben();
+        assertEquals(Meldestand.OFFEN, zurueck.stand());
+        assertTrue(zurueck.wirdBearbeitetVon().isEmpty());
+        assertEquals(offen, zurueck, "alles andere bleibt, wie es beim Melden war");
+        Meldung erledigt = inArbeit.erledigt(Meldestand.ABGESCHLOSSEN, MODERATOR, "ok",
+                SPAETER);
+        assertThrows(IllegalArgumentException.class, erledigt::zurueckgegeben,
+                "eine Antwort wird nicht still zurueckgenommen");
+    }
 }

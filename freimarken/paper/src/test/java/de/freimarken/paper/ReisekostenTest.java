@@ -114,6 +114,26 @@ class ReisekostenTest {
     }
 
     @Test
+    @DisplayName("37d-q - /warp mit Anzeigenamen: der Preis kommt vom Schluessel, der Satz nennt den Anzeigenamen")
+    void preisVomSchluesselSatzMitAnzeigenamen() {
+        // 400 Mark: genug fuer den allgemeinen Warp (250), zu wenig fuer den eigenen
+        // Preis von nether (500). Suchte der Preis unter dem Anzeigenamen, kaeme 250
+        // heraus, und die Reise liefe bis an die Welthoehe.
+        Spielerprobe cara = spieler("Cara", 37);
+        kasse.abbuchen(cara.kennung(), 600L, Buchungsgrund.BETREIBER_ABZUG);
+        Player p = cara.spieler();
+
+        reise.fuehre(p, zuHoch(), "nether", "Die Unterwelt", null,
+                List.of(new Reise.Zahler(p, Reisekostenwerte.Weg.WARP_WELT)),
+                Reise.NACHHER_NICHTS);
+
+        assertEquals(1, cara.chatBild().size(), cara.chatBild().toString());
+        assertTrue(cara.chatBild().get(0).contains("Die Reise nach Die Unterwelt kostet"
+                + " dich 500"), cara.chatBild().get(0));
+        assertEquals(400L, kasse.guthaben(cara.kennung()));
+    }
+
+    @Test
     @DisplayName("Genug Geld: der Riegel laesst durch - gebucht wird erst im Sprung")
     void genugGeld() {
         Spielerprobe cara = spieler("Cara", 2);

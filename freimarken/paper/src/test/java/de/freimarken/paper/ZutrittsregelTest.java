@@ -119,6 +119,76 @@ class ZutrittsregelTest {
     }
 
     @Test
+    @DisplayName("37d-n - Ist die Welt das Reiseziel (/warp, Tor), nennen beide Zutrittsabsagen ihren Anzeigenamen statt des Schluessels; ein Spielername bleibt")
+    void zutrittNenntAnzeigenamen() {
+        // Die Welt-Fassung von fuehre endet ohne Server an ankunftIn (isSolid). Darum
+        // hier ihr Rest: Weltname aus Reise.weltname, Schluessel als Preisziel - genau
+        // die Zeile, mit der sie an den Kern uebergibt.
+        World vogtei = Serverprobe.welt(MITGLIEDERWELT, NUR_HOEHE);
+        World hoelle = Serverprobe.welt(RANGWELT, NUR_HOEHE);
+        Map<String, Weltangabe> karte = Map.of(
+                vogtei.key().asString(), new Weltangabe("vogtei", World.Environment.NORMAL,
+                        Weltangabe.Art.GEWOEHNLICH, null, 0, null, GameMode.SURVIVAL, true, "",
+                        false, "Vogtei - Farmwelt der Foerderer"),
+                hoelle.key().asString(), new Weltangabe("nether", World.Environment.NETHER,
+                        Weltangabe.Art.GEWOEHNLICH, null, 0, null, GameMode.SURVIVAL, false,
+                        "siedler", false, "Die Unterwelt"));
+        Reise reise = new Reise(Logger.getLogger("ZutrittsregelTest"), new Rueckweg(),
+                new Aufwaermzeit(null, Sprachprobe.spracheAusDemJar()),
+                Sprachprobe.spracheAusDemJar(),
+                (wer, ziel) -> Zutrittsregel.pruefe(
+                        ziel == null ? null : karte.get(ziel.key().asString()),
+                        wer::hasPermission));
+        // Wie im Plugin verdrahtet (Tafel 37d-p haelt die Zeile dort).
+        reise.gibWeltnamen(welt -> {
+            Weltangabe angabe = karte.get(welt.key().asString());
+            return angabe == null ? null : angabe.anzeige();
+        });
+        Spielerprobe cara = new Spielerprobe("Cara", Spielerprobe.kennungAus(79),
+                Aufwaermzeit.RECHT_SOFORT);
+
+        reise.fuehre(cara.spieler(), zuHoch(vogtei), "vogtei",
+                reise.weltname(vogtei, "vogtei"), null, Reise.FREI, Reise.NACHHER_NICHTS);
+        reise.fuehre(cara.spieler(), zuHoch(hoelle), "nether",
+                reise.weltname(hoelle, "nether"), null, Reise.FREI, Reise.NACHHER_NICHTS);
+        // /tpa: Ort-Fassung mit dem Spielernamen - der bleibt.
+        reise.fuehre(cara.spieler(), zuHoch(hoelle), "Anna");
+
+        List<String> chat = cara.chatBild();
+        assertEquals(3, chat.size(), chat.toString());
+        assertTrue(chat.get(0).contains("Vogtei - Farmwelt der Foerderer steht nur"
+                + " Mitgliedern offen"), chat.get(0));
+        assertFalse(chat.get(0).contains("vogtei"), "der Schluessel steht nicht mehr im"
+                + " Satz, und der Anzeigename nur einmal: " + chat.get(0));
+        assertTrue(chat.get(1).contains("Die Reise nach Die Unterwelt geht noch nicht"),
+                chat.get(1));
+        assertTrue(chat.get(2).contains("Die Reise nach Anna geht noch nicht"), chat.get(2));
+        // Ohne Anzeigenamen (fremde Welt) bleibt der uebergebene Name.
+        assertEquals("osttor", reise.weltname(null, "osttor"));
+    }
+
+    @Test
+    @DisplayName("37d-p - Verdrahtung: das Plugin gibt der Reise die Anzeigenamen, und nur die Welt-Fassung fragt sie")
+    void weltnamenVerdrahtet() {
+        String plugin = Quellen.text(datei("FreimarkenPlugin.java"));
+        assertTrue(plugin.contains("reise.gibWeltnamen(welt -> {"), "Regel ohne Anschluss");
+        assertTrue(plugin.contains("return angabe == null ? null : angabe.anzeige();"));
+        String reise = Quellen.text(datei("Reise.java"));
+        assertTrue(reise.contains("String anzeige = weltname(ziel, name);"));
+        assertTrue(reise.contains(
+                "fuehre(spieler, ankunft.get(), name, anzeige, bleibeIn, zahler, NACHHER_NICHTS);"),
+                "Schluessel als Preisziel, Anzeigename fuer die Saetze");
+        assertTrue(reise.contains("List<Anteil> anteile = anteile(zahler, preisziel, ziel);"),
+                "der Preis rechnet mit dem Schluessel, nicht mit dem Anzeigenamen");
+    }
+
+    private static java.nio.file.Path datei(String name) {
+        return Quellen.alle().stream()
+                .filter(pfad -> pfad.getFileName().toString().equals(name))
+                .findFirst().orElseThrow(() -> new AssertionError("nicht gefunden: " + name));
+    }
+
+    @Test
     @DisplayName("6 - ab-rang MIT dem Stufenrecht laesst durch")
     void rangMitRechtDurch() {
         assertEquals(Optional.empty(),
@@ -337,8 +407,8 @@ class ZutrittsregelTest {
         assertEquals(1, spieler.chatBild().size(), spieler.chatBild().toString());
         assertTrue(spieler.chatBild().get(0).contains("nur Mitgliedern offen"),
                 spieler.chatBild().get(0));
-        assertTrue(spieler.chatBild().get(0).contains("Vogtei"),
-                "der Name, unter dem die Reise angetreten wurde: "
+        assertTrue(spieler.chatBild().get(0).contains("- vogtei steht nur Mitgliedern"),
+                "die Welt, auch ohne Anzeigenamen (dann ihr Schluessel) [37d]: "
                         + spieler.chatBild().get(0));
     }
 

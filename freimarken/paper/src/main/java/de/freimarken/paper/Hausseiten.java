@@ -266,7 +266,10 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
             e.add(e(32, HausSatz.MENUE_HEIM_NAME, HausSatz.MENUE_HEIM_ERKLAERUNG, "compass",
                     new Menuetafel.Ziel.Seite(HEIM + h.schluessel()), Einsatz.keine()));
             if (fenster != null) {
-                e.add(e(30, HausSatz.MENUE_SCHILD_NAME, HausSatz.MENUE_SCHILD_ERKLAERUNG,
+                // [B37] Zeigt das gespeicherte Schild nichts, sagt der Knopf es - dieselbe
+                // Regel wie der Beitrittshinweis (HausBefehle.schildNeuSetzen).
+                e.add(e(30, HausSatz.MENUE_SCHILD_NAME, HausBefehle.schildNeuSetzen(h, v)
+                        ? HausSatz.MENUE_SCHILD_NEU : HausSatz.MENUE_SCHILD_ERKLAERUNG,
                         "oak_sign", new Menuetafel.Ziel.Seite(SCHILD + h.schluessel()),
                         Einsatz.keine()));
             }

@@ -1,7 +1,9 @@
 package de.freimarken.paper;
 
+import de.freimarken.kern.Drosselablage;
 import de.freimarken.kern.Festablage;
 import de.freimarken.kern.Festwerte;
+import de.freimarken.kern.SpeicherDrossel;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -22,9 +24,13 @@ import java.util.function.Supplier;
  * es bleibt EINE Protokollzeile, und das Fest bleibt gebucht. Die Absage hoeren alle nur, wenn
  * DIESES Fest angesagt wurde - dieselbe Ablage.
  *
- * <p>Im SPEICHER, ohne Bukkit: nach einem Neustart leer. Die erste Buchung je Stadt wird dann
- * angesagt; die Absage eines VOR dem Neustart angesagten Fests bleibt still (Kalender und
- * Stadtmenue tragen den Zustand). Ein Neuladen der config laesst sie stehen.
+ * <p>Ohne Bukkit. [A37] Die Zeit der letzten Ansage je Stadtkasse und die Buchungszeit je Fest
+ * stehen AUCH in der {@link Drosselablage} und werden beim Bau geladen - ein Neustart setzt
+ * den Abstand nicht zurueck (die geladene Buchungszeit wirkt heute nicht, siehe
+ * {@link #gebuchtAm}). Alles andere lebt im Speicher: die Absage eines VOR dem Neustart
+ * angesagten Fests bleibt still (Kalender und Stadtmenue tragen den Zustand). Ein Neuladen
+ * der config laesst sie stehen. Ein Wurf der Ablage ist EINE Zeile an die Klage; die Drossel
+ * gilt dann bis zum Neustart aus dem Speicher.
  *
  * <p>[E25 Block 2] Die Erinnerung {@code erinnerung-stunden} vor Beginn: ihr Einmal-Riegel
  * ist die ZEIT, nicht der Speicher - siehe {@link #erinnerungen}.
@@ -32,6 +38,10 @@ import java.util.function.Supplier;
 final class Festdrossel {
 
     private final Supplier<Instant> uhr;
+    /** [A37] Die Ablage der Zeiten - geladen beim Bau, fortgeschrieben bei jeder Aenderung. */
+    private final Drosselablage zeiten;
+    /** [A37] Wohin ein Wurf der Ablage geht - je Wurf eine Zeile. */
+    private final Consumer<String> klage;
     /** Je Stadtkasse der Zeitpunkt der letzten Ansage. */
     private final Map<UUID, Instant> letzte = new HashMap<>();
     /** Die Fest-ids, deren Ansage hinausging und die noch nicht abgesagt sind. */
@@ -61,9 +71,17 @@ final class Festdrossel {
     /**
      * [E33, Pruefer 31] Je Fest-id die Zeit der Buchung (aus dem Haken, {@link #gebucht}). Ein
      * Fest, das in einer Luecke ohne Lauf gebucht wurde, fehlt in {@link #vorherOffen}; ist es
-     * VOR seinem Erinnerungszeitpunkt gebucht, bleibt seine Erinnerung. Im Speicher.
+     * VOR seinem Erinnerungszeitpunkt gebucht, bleibt seine Erinnerung. [A37] Mit der Kasse:
+     * ein Treffer gilt nur, wenn die Kasse passt (Probe 37a-12). Die Eintraege stehen auch in
+     * der Ablage und kommen beim Bau zurueck - HEUTE OHNE WIRKUNG: der erste Lauf nach dem
+     * Start merkt nur und legt alle offenen Feste in {@link #vorherOffen}, danach entscheidet
+     * das. Wirksam erst, wenn ein Nachholen ueber die Ausfallzeit gebaut ist.
      */
-    private final Map<Long, Instant> gebuchtAm = new HashMap<>();
+    private final Map<Long, Buchung> gebuchtAm = new HashMap<>();
+
+    /** Wann und von welcher Kasse ein Fest gebucht wurde [A37]. */
+    private record Buchung(UUID kasse, Instant am) {
+    }
     /**
      * [Abschluss 34] Wer jede Erinnerung bekommt, die die Drossel anhielt - der Hinweis an den
      * Stadtbesitzer ({@code Festhinweis}); ohne Anschluss nichts. Nur Erinnerungen: eine
@@ -71,11 +89,89 @@ final class Festdrossel {
      */
     private Consumer<Festablage.Fest> erinnerungGedrosselt = fest -> { };
 
+    /**
+     * Fuer Proben [A37]: die Zeiten nur im Speicher DIESES Exemplars - wie vor A37. Das Plugin
+     * nimmt den Aufbau mit der Ablage (Tafel 37a-9).
+     */
     Festdrossel(Supplier<Instant> uhr) {
-        if (uhr == null) {
-            throw new IllegalArgumentException("Die Festdrossel braucht eine Uhr");
+        this(uhr, new SpeicherDrossel(), zeile -> { });
+    }
+
+    /**
+     * [A37] Baut die Drossel und LAEDT aus {@code zeiten}: je Stadtkasse die letzte Ansage
+     * (art {@code fest_ansage}) und je Fest die Buchungszeit (art {@code fest_gebucht},
+     * Schluessel {@code kasse:id}). Ein unlesbarer Eintrag ist EINE Zeile an {@code klage}
+     * und wird uebergangen; wirft die Ablage, ist es EINE Zeile, und die Drossel beginnt leer.
+     */
+    Festdrossel(Supplier<Instant> uhr, Drosselablage zeiten, Consumer<String> klage) {
+        if (uhr == null || zeiten == null || klage == null) {
+            throw new IllegalArgumentException("Die Festdrossel braucht Uhr, Ablage und Klage");
         }
         this.uhr = uhr;
+        this.zeiten = zeiten;
+        this.klage = klage;
+        lade();
+    }
+
+    /** Laden beim Bau [A37] - siehe den Konstruktor. */
+    private void lade() {
+        try {
+            zeiten.alle(Drosselablage.FEST_ANSAGE).forEach((kasse, zeit) -> {
+                try {
+                    letzte.put(UUID.fromString(kasse), zeit);
+                } catch (IllegalArgumentException kaputt) {
+                    klage.accept("Stadtfest-Drossel: Eintrag " + kasse + " ist keine Kasse -"
+                            + " uebergangen.");
+                }
+            });
+            zeiten.alle(Drosselablage.FEST_GEBUCHT).forEach((schluessel, zeit) -> {
+                int trenner = schluessel.lastIndexOf(':');
+                try {
+                    gebuchtAm.put(Long.parseLong(schluessel.substring(trenner + 1)),
+                            new Buchung(UUID.fromString(schluessel.substring(0,
+                                    Math.max(trenner, 0))), zeit));
+                } catch (IllegalArgumentException kaputt) {
+                    klage.accept("Stadtfest-Drossel: Eintrag " + schluessel + " ist keine"
+                            + " Buchung - uebergangen.");
+                }
+            });
+        } catch (RuntimeException fehler) {
+            letzte.clear();
+            gebuchtAm.clear();
+            klage.accept("Stadtfest-Drossel: Zeiten nicht geladen - "
+                    + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
+                    + ". Die Drossel beginnt leer.");
+        }
+    }
+
+    /** Der Schluessel einer Buchung in der Ablage [A37]: Kasse und Nummer. */
+    static String buchungsschluessel(UUID kasse, long id) {
+        return kasse + ":" + id;
+    }
+
+    /** Merkt in der Ablage [A37]; ein Wurf ist EINE Zeile, der Speicher gilt weiter. */
+    private void lege(String art, String schluessel, Instant zeit) {
+        try {
+            zeiten.merke(art, schluessel, zeit);
+        } catch (RuntimeException fehler) {
+            klage.accept(ablageGestoert("nicht abgelegt", art, schluessel, fehler));
+        }
+    }
+
+    /** Vergisst in der Ablage [A37]; ein Wurf ist EINE Zeile. */
+    private void vergiss(String art, String schluessel) {
+        try {
+            zeiten.vergiss(art, schluessel);
+        } catch (RuntimeException fehler) {
+            klage.accept(ablageGestoert("nicht vergessen", art, schluessel, fehler));
+        }
+    }
+
+    private static String ablageGestoert(String was, String art, String schluessel,
+                                         RuntimeException fehler) {
+        return "Stadtfest-Drossel: " + art + " " + schluessel + " " + was + " - "
+                + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
+                + ". Bis zum Neustart gilt der Speicher.";
     }
 
     /** [Abschluss 34] Der Haken fuer jede gedrosselte Erinnerung; null nimmt ihn weg. */
@@ -108,7 +204,15 @@ final class Festdrossel {
         angesagt.retainAll(offen);
         gedrosselt.retainAll(offen);
         ausstehend.keySet().retainAll(offen);
-        gebuchtAm.keySet().retainAll(offen);
+        // [A37] Auch in der Ablage vergessen - nur, was jetzt wegfaellt.
+        for (var it = gebuchtAm.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            if (!offen.contains(e.getKey())) {
+                it.remove();
+                vergiss(Drosselablage.FEST_GEBUCHT,
+                        buchungsschluessel(e.getValue().kasse(), e.getKey()));
+            }
+        }
         List<Festablage.Fest> faellig = new ArrayList<>();
         List<Festablage.Fest> angehalten = new ArrayList<>();
         if (vorher == null) {
@@ -122,7 +226,9 @@ final class Festdrossel {
             Instant zeitpunkt = fest.beginn().minus(Duration.ofHours(p.erinnerungStunden()));
             // [E33] Offen VOR dem Zeitpunkt: im vorherigen Lauf gesehen ODER vorher gebucht
             // (der Haken) - so verschluckt eine Luecke ohne Lauf kein darin gebuchtes Fest.
-            Instant gebucht = gebuchtAm.get(fest.id());
+            // [A37] Nur mit derselben Kasse - eine wiedergekommene Nummer zaehlt nicht.
+            Buchung b = gebuchtAm.get(fest.id());
+            Instant gebucht = b != null && b.kasse().equals(fest.kasse()) ? b.am() : null;
             boolean vorDemZeitpunkt = warOffen.contains(fest.id())
                     || (gebucht != null && gebucht.isBefore(zeitpunkt));
             // [E33] Nur vor Beginn - kein Schwall fuer laufende Feste nach einer Luecke; VOR
@@ -155,7 +261,9 @@ final class Festdrossel {
      * Ankuendigung. Nur fuer {@link #erinnerungen}: vor dem Zeitpunkt gebucht = erinnern.
      */
     synchronized void gebucht(Festablage.Fest fest) {
-        gebuchtAm.put(fest.id(), uhr.get());
+        Instant jetzt = uhr.get();
+        gebuchtAm.put(fest.id(), new Buchung(fest.kasse(), jetzt));
+        lege(Drosselablage.FEST_GEBUCHT, buchungsschluessel(fest.kasse(), fest.id()), jetzt);
     }
 
     /**
@@ -185,6 +293,7 @@ final class Festdrossel {
             return false;
         }
         letzte.put(fest.kasse(), jetzt);
+        lege(Drosselablage.FEST_ANSAGE, fest.kasse().toString(), jetzt);
         gedrosselt.remove(fest.id());
         ausstehend.put(fest.id(), new Ausstand(erinnerung, 0));
         return true;

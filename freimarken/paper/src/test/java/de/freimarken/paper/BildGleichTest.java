@@ -391,6 +391,17 @@ class BildGleichTest {
                                 + " ohne \"alles\"."),
                 new Zeile(ParzellenSatz.AUFTRENNEN_ALLES_BESTAETIGEN, 1L, Einsatz.von("x", "3").mit("z", "-4"),
                         "&#d9564d  /parzelle auftrennen alles bestaetigen 3 -4"),
+                new Zeile(ParzellenSatz.AUFTRENNEN_ALLES_ABSCHAETZEN, 1L, Einsatz.keine(),
+                        "&#a5b4bf  Ein grosses Grundstueck - was dabei verschwindet, wird erst"
+                                + " auf Wunsch gezaehlt:\n&#d9564d  /parzelle auftrennen alles"
+                                + " abschaetzen"),
+                new Zeile(ParzellenSatz.AUFTRENNEN_FELD_ABSCHAETZEN, 1L, Einsatz.keine(),
+                        "&#a5b4bf  Ein grosses Stueck Weg - was dabei verschwindet, wird erst"
+                                + " auf Wunsch gezaehlt:\n&#d9564d  /parzelle auftrennen"
+                                + " abschaetzen"),
+                new Zeile(ParzellenSatz.AUFWAND_FEHLER, 1L, Einsatz.keine(),
+                        "&#d9564d  Die Abschaetzung liess sich nicht beenden. Es hat sich"
+                                + " nichts geaendert - sag einem Operator Bescheid."),
                 new Zeile(ParzellenSatz.AUFTRENNEN_ERTEILT, 1L, Einsatz.von("anzahl", "3"),
                         "&#73bf96Aufgetrennt - 3 eigenstaendige Parzellen."),
                 new Zeile(ParzellenSatz.AUFTRENNEN_WEG_KOMMT_ZURUECK, 1L, Einsatz.keine(),
@@ -595,12 +606,12 @@ class BildGleichTest {
                         "&#d9564dDort ist kein Platz zum Stehen mehr."),
                 // Die zwei Zutrittssaetze. Sie gehoeren NICHT zu den fuenf
                 // Hindernissen darueber: Jene sagen, dass es dort gerade nicht
-                // geht, diese, dass es fuer DICH nicht geht. Beide tragen {ziel},
-                // und {ziel} ist bei /tpa ein SPIELERname - darum steht hier Bert
-                // und nicht kornmark.
+                // geht, diese, dass es fuer DICH nicht geht. rang-zu-niedrig traegt
+                // {ziel}, und {ziel} ist bei /tpa ein SPIELERname - darum steht dort
+                // Bert und nicht kornmark. nur-fuer-mitglieder nennt nur {welt} [37d].
                 new Zeile(ReiseSatz.ZUTRITT_NUR_FUER_MITGLIEDER, 1L,
-                        Einsatz.von("ziel", "Bert").mit("welt", "Vogtei - Farmwelt der Foerderer"),
-                        "&#d9564dDie Reise nach Bert geht nicht - Vogtei - Farmwelt der Foerderer"
+                        Einsatz.von("welt", "Vogtei - Farmwelt der Foerderer"),
+                        "&#d9564dDiese Reise geht nicht - Vogtei - Farmwelt der Foerderer"
                                 + " steht nur Mitgliedern offen. Eine Mitgliedschaft gibt es im"
                                 + " Shop der Spielerseite."),
                 new Zeile(ReiseSatz.ZUTRITT_RANG_ZU_NIEDRIG, 1L,
@@ -844,7 +855,7 @@ class BildGleichTest {
                                 + " · /freimarken spielzeit"),
                 new Zeile(BundSatz.STAND_BEFEHLE_VERWALTUNG, 1L, Einsatz.keine(),
                         "&#6e7a82/freimarken welt · parzelle <x> <z> · neuladen"
-                                + " · messstelle · figuren neu · blockbuch · blockbuch"
+                                + " · messstelle · farben · figuren neu · blockbuch · blockbuch"
                                 + " zurueck <radius> <minuten> · geld <spieler>"
                                 + " <betrag> · goldgeld <spieler> <betrag>"
                                 + " · besitz uebertragen <x> <z> <spieler>"
@@ -2185,6 +2196,11 @@ class BildGleichTest {
                 new Zeile(FreistadtSatz.VERFALL_AUFGEWACHT, 1L,
                         Einsatz.von("stadt", "annastadt"),
                         "&#73bf96annastadt ist wieder aktiv.&#a5b4bf Hier baut wieder, wer darf."),
+                new Zeile(FreistadtSatz.VERFALL_WECKEN_GESTOERT, 1L,
+                        Einsatz.von("stadt", "annastadt"),
+                        "&#d9564dannastadt kann gerade nicht aufwachen.&#a5b4bf Es wird jede Minute"
+                                + " neu versucht, solange du hier stehst - bleibt sie verfallen,"
+                                + " melde es dem Team."),
                 new Zeile(FreistadtSatz.ECKEN_FERTIG, 1L, Einsatz.von("zellen", "1"),
                         "&#a5b4bf  Das waere 1 Zelle. Anlegen mit /freistadt grundstueck"
                                 + " anlegen"),
@@ -4819,6 +4835,8 @@ class BildGleichTest {
                         Einsatz.von("preis", sprache.goldmark(5L))
                                 .mit("stand", sprache.goldmark(2L))
                                 .mit("fehlt", sprache.goldmark(3L)), "&#d9564dDas kostet 5 Goldmark - du hast 2 Goldmark, dir fehlen 3 Goldmark."),
+                new Zeile(MarkSatz.MUENZHAUS_ZU_WENIG_GEAENDERT, 1L,
+                        Einsatz.von("preis", sprache.goldmark(5L)), "&#d9564dDas kostet 5 Goldmark - dein Goldmarkstand hat sich eben geaendert und reichte nicht. Nichts gebucht; versuch es noch einmal."),
                 new Zeile(MarkSatz.MUENZHAUS_GESTOERT, 1L, Einsatz.keine(),
                         "&#d9564dDas Muenzhaus hat nicht geantwortet - es ist nichts passiert."),
                 new Zeile(MarkSatz.MUENZHAUS_ERSTATTET, 1L, Einsatz.keine(),
@@ -4992,7 +5010,7 @@ class BildGleichTest {
                         .mit("grund", "baut auf meiner Parzelle")
                         .mit("alter", "vor 3 Std.").mit("stand", "offen"), "&#a5b4bf  &#edf1f37&#a5b4bf Anna an Bert: baut auf meiner Parzelle &#6e7a82(vor 3 Std., offen)"),
                 new Zeile(MeldeSatz.LISTE_LEER, 1L, Einsatz.keine(), "&#6e7a82Es liegt keine Meldung an."),
-                new Zeile(MeldeSatz.LISTE_HINWEIS, 1L, Einsatz.keine(), "&#6e7a82/meldung NUMMER zeigt sie, dahinter annehmen, abschliessen, abweisen oder hin"),
+                new Zeile(MeldeSatz.LISTE_HINWEIS, 1L, Einsatz.keine(), "&#6e7a82/meldung NUMMER zeigt sie, dahinter annehmen, zurueckgeben, abschliessen, abweisen oder hin"),
                 new Zeile(MeldeSatz.ZEIGEN_KOPF, 1L, Einsatz.von("nummer", 7L)
                         .mit("stand", "in Arbeit"), "&#c6a15bMeldung 7 &#6e7a82(in Arbeit)"),
                 new Zeile(MeldeSatz.ZEIGEN_WER, 1L, Einsatz.von("melder", "Anna")
@@ -5009,6 +5027,10 @@ class BildGleichTest {
                 new Zeile(MeldeSatz.GENOMMEN, 1L, Einsatz.von("nummer", 7L), "&#73bf96Meldung 7 ist jetzt bei dir."),
                 new Zeile(MeldeSatz.SCHON_GENOMMEN, 1L, Einsatz.von("nummer", 7L)
                         .mit("bearbeiter", "Chef"), "&#e3c57eMeldung 7 hat schon Chef."),
+                new Zeile(MeldeSatz.ZURUECKGEGEBEN, 1L, Einsatz.von("nummer", 7L), "&#73bf96Meldung 7 ist wieder offen."),
+                new Zeile(MeldeSatz.NICHT_IN_ARBEIT, 1L, Einsatz.von("nummer", 7L), "&#e3c57eMeldung 7 ist offen - es gibt nichts zurueckzugeben."),
+                new Zeile(MeldeSatz.FREMD, 1L, Einsatz.von("nummer", 7L)
+                        .mit("bearbeiter", "Chef"), "&#e3c57eMeldung 7 hat Chef - zurueckgeben oder erledigen kann nur er oder wer im Team ueber ihm steht."),
                 new Zeile(MeldeSatz.ABGESCHLOSSEN, 1L, Einsatz.von("nummer", 7L)
                         .mit("melder", "Anna"), "&#73bf96Meldung 7 ist abgeschlossen - Anna bekommt Bescheid."),
                 new Zeile(MeldeSatz.ABGEWIESEN, 1L, Einsatz.von("nummer", 7L)
@@ -6008,6 +6030,8 @@ class BildGleichTest {
                         "&#73bf96Namensschild"),
                 new Zeile(HausSatz.MENUE_SCHILD_ERKLAERUNG, 1L, Einsatz.keine(),
                         "&#a5b4bfDer Text am Schild deines Hauses - kostenlos."),
+                new Zeile(HausSatz.MENUE_SCHILD_NEU, 1L, Einsatz.keine(),
+                        "&#d9564dDein Schild zeigt nichts Lesbares - am Haus steht der Hausname. Setze es hier neu."),
                 new Zeile(HausSatz.SCHILD_EINGABE_TITEL, 1L, Einsatz.von("haus", "Zum Anker"),
                         "&#c6a15bNamensschild - Zum Anker"),
                 new Zeile(HausSatz.SCHILD_EINGABE_FELD, 1L, Einsatz.von("laenge", 24),
@@ -6051,6 +6075,8 @@ class BildGleichTest {
                 // B14: Hausrat beim Kaemmerer - der Ort EINMAL beim Beitritt.
                 new Zeile(HausSatz.HINWEIS_RUECKBAU, 1L, Einsatz.von("haus", "Am Anker"),
                         "&#a5b4bfWaehrend du fort warst, wurde Haus Am Anker zurueckgebaut."),
+                new Zeile(HausSatz.HINWEIS_SCHILD, 1L, Einsatz.von("haus", "Am Anker"),
+                        "&#d9564dDas Namensschild an Haus Am Anker zeigt nichts Lesbares - am Haus steht darum der Hausname.&#a5b4bf Neu setzen im Hausmenue beim Hausverwalter oder am Hausschild: Knopf Namensschild."),
                 new Zeile(MarkSatz.BANKFACH_KAEMMERER_BEITRITT, 1L, Einsatz.keine(),
                         "&#a5b4bfBeim Kaemmerer im Muenzhaus liegt Ware fuer dich - abholen kannst du sie nur dort."),
                 // BAHN-B: neue Eintraege direkt UEBER dieser Zeile

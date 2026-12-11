@@ -360,6 +360,62 @@ class MuenzhausTest {
                 "nicht geliefert, obwohl das Guthaben JA sagte");
     }
 
+    /**
+     * 37d: Eine Kasse, deren Stand beim Abbuchen auf 1 faellt - der Wettlauf zwischen
+     * Lesen und Abbuchen. Bis 37d trug die Absage den gelesenen Stand 1.000.000, und der
+     * Satz rechnete "dir fehlen 0".
+     */
+    private static final class SinkendeKasse implements Kasse {
+
+        private long stand = 1_000_000L;
+
+        @Override
+        public long guthaben(UUID spieler) {
+            return spieler.equals(ANNA) ? stand : 0L;
+        }
+
+        @Override
+        public boolean eroeffne(UUID spieler) {
+            return true;
+        }
+
+        @Override
+        public boolean abbuchen(UUID spieler, long betrag, Buchungsgrund grund) {
+            stand = 1L;
+            return false;
+        }
+
+        @Override
+        public void gutschreiben(UUID spieler, long betrag, Buchungsgrund grund) {
+            throw new AssertionError("hier wird nichts gutgeschrieben");
+        }
+
+        @Override
+        public List<Buchung> verlauf(UUID spieler, int hoechstens) {
+            return List.of();
+        }
+
+        @Override
+        public long summeSeit(UUID spieler, Instant ab, Buchungsgrund grund) {
+            return 0L;
+        }
+    }
+
+    @Test
+    @DisplayName("37d-d - Sagt die Kasse NEIN, traegt die Absage den FRISCHEN Stand und nennt den echten Fehlbetrag")
+    void zuWenigNachAbsageFrischerStand() {
+        Haus haus = haus(Muenzwerte.VORGABE, new EnumMap<>(Bedingungsart.class),
+                new Goldkasse(new SinkendeKasse()));
+
+        Muenzhaus.Entscheid entscheid = haus.muenzhaus().kaufe(ANNA, "kuerbishut",
+                haus.vorrat());
+
+        assertEquals(Muenzhaus.Bescheid.ZU_WENIG_GOLDMARK, entscheid.bescheid());
+        assertEquals(1L, entscheid.stand(), "frisch gelesen - nicht der Stand vor dem Abbuchen");
+        assertEquals(1L, entscheid.fehlt(), "und damit nicht 'fehlen 0'");
+        assertTrue(haus.vorrat().inhalt.isEmpty());
+    }
+
     @Test
     @DisplayName("Eine fehlende Bedingung sagt ab und nennt sie")
     void bedingungFehlt() {

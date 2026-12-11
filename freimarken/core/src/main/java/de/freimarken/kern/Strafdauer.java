@@ -69,9 +69,9 @@ public record Strafdauer(Duration spanne) {
                         + " ist keine. Null oder weniger heisst: Es geschieht nichts -"
                         + " und das ist kein Zustand, den ein Protokoll halten darf");
             }
-            if (spanne.toDays() > LAENGSTE_TAGE) {
+            if (ueberDerGrenze(spanne)) {
                 throw new IllegalArgumentException("Hoechstens " + LAENGSTE_TAGE
-                        + " Tage, nicht " + spanne.toDays() + ". Wer laenger sperren"
+                        + " Tage, nicht " + spanne + ". Wer laenger sperren"
                         + " will, nimmt " + WORT_UNBEGRENZT + " - dann steht es auch so"
                         + " in der Bannliste");
             }
@@ -131,18 +131,37 @@ public record Strafdauer(Duration spanne) {
     }
 
     /**
-     * Die Dauer zu diesem Wort.
+     * Die Einheiten in der einzigen erlaubten Reihenfolge - vom groessten zum kleinsten.
+     *
+     * <p>Die Stelle eines Buchstabens ist sein RANG: Ein mehrteiliges Wort muss mit
+     * steigendem Rang weitergehen ({@code 1d12h}, nicht {@code 12h1d}), und jede Einheit
+     * kommt hoechstens einmal vor ({@code 1h1h} ist ein Vertipper und keine zwei
+     * Stunden). Wer {@code 12h1d} tippt, hat sich vermutlich verschrieben - und bei einer
+     * Strafe ist eine Absage besser als eine geratene Summe.
+     */
+    private static final String EINHEITEN = "dhms";
+
+    /**
+     * Die Dauer zu diesem Wort - DIE EINE Zerlegestelle fuer alle Strafwege
+     * ({@code /strafe}, und {@code Terminbuch#dauer} liest ueber dieselbe Methode).
      *
      * <p>Eine Zahl und eine Einheit, oder {@link #WORT_UNBEGRENZT}. Die Einheiten sind
      * {@code s}, {@code m}, {@code h} und {@code d} - Sekunden, Minuten, Stunden, Tage.
+     *
+     * <p><b>Mehrteilig seit dem 11.12.2026:</b> {@code 1d12h} und {@code 2h30m} gehen, in
+     * EINEM Wort ohne Leerzeichen, die Einheiten vom groessten zum kleinsten und jede
+     * hoechstens einmal (siehe {@code EINHEITEN}). Ein Teil mit 0 ist erlaubt
+     * ({@code 1h0m}), die SUMME muss positiv sein. Vorher war das eine benannte Luecke,
+     * und der Umweg hiess {@code 36h}.
      *
      * <p><b>Die Einheit ist Pflicht.</b> Ein blosses {@code 10} waere zehn Minuten oder
      * zehn Tage, je nachdem, von welchem Server der Moderator kommt - und der Unterschied
      * ist der zwischen einer Abkuehlung und einem verlorenen Monat. Eine Zahl ohne
      * Einheit wird darum abgewiesen und nicht geraten.
      *
-     * <p>Mehrteilige Angaben ({@code 1d12h}) gibt es nicht. Das ist eine benannte Luecke:
-     * Wer anderthalb Tage will, tippt {@code 36h}.
+     * <p><b>Die Grenze vergleicht die GANZE Spanne</b> und nicht {@code toDays()}: Jenes
+     * schneidet ab, und {@code 3650d23h} kaeme sonst durch (Lehre "Abgeschnittene Zahl
+     * am Riegel"). Mit dem mehrteiligen Wort waere das bequem tippbar geworden.
      *
      * @return leer, wenn das Wort keine brauchbare Dauer ist
      */
@@ -157,49 +176,60 @@ public record Strafdauer(Duration spanne) {
         if (rein.equals(WORT_UNBEGRENZT)) {
             return Optional.of(UNBEGRENZT);
         }
-        char einheit = rein.charAt(rein.length() - 1);
-        String zahl = rein.substring(0, rein.length() - 1);
-        if (zahl.isEmpty()) {
-            return Optional.empty();
-        }
-        for (int stelle = 0; stelle < zahl.length(); stelle++) {
-            // Von Hand und nicht mit parseLong: Jenes nimmt ein Vorzeichen an, und
-            // "-10m" waere eine negative Dauer, die erst der Konstruktor wirft -
-            // gemessen an derselben Falle bei den Marktnummern.
-            if (zahl.charAt(stelle) < '0' || zahl.charAt(stelle) > '9') {
-                return Optional.empty();
-            }
-        }
-        Duration spanne;
+        Duration summe = Duration.ZERO;
+        int stelle = 0;
+        int letzterRang = -1;
         try {
-            long anzahl = Long.parseLong(zahl);
-            if (anzahl <= 0L) {
-                return Optional.empty();
+            while (stelle < rein.length()) {
+                int anfang = stelle;
+                // Ziffern von Hand und nicht mit parseLong allein: Jenes nimmt ein
+                // Vorzeichen an, und "-10m" waere eine negative Dauer, die erst der
+                // Konstruktor wirft - gemessen an derselben Falle bei den Marktnummern.
+                while (stelle < rein.length() && rein.charAt(stelle) >= '0'
+                        && rein.charAt(stelle) <= '9') {
+                    stelle++;
+                }
+                if (stelle == anfang || stelle >= rein.length()) {
+                    // Keine Zahl vor der Einheit, oder eine Zahl ohne Einheit - siehe
+                    // den Methodenkopf: Die Einheit ist Pflicht, auch im letzten Teil.
+                    return Optional.empty();
+                }
+                int rang = EINHEITEN.indexOf(rein.charAt(stelle));
+                if (rang < 0 || rang <= letzterRang) {
+                    return Optional.empty();
+                }
+                letzterRang = rang;
+                long anzahl = Long.parseLong(rein.substring(anfang, stelle));
+                // DER FANG UMSCHLIESST AUCH DIE UMRECHNUNG [behoben am 25.11.2026]:
+                // Duration.ofDays rechnet mit Math.multiplyExact und wirft eine
+                // ArithmeticException ("long overflow"), BEVOR die Grenze darunter
+                // greift - und seit dem mehrteiligen Wort auch Duration.plus.
+                summe = summe.plus(switch (rang) {
+                    case 0 -> Duration.ofDays(anzahl);
+                    case 1 -> Duration.ofHours(anzahl);
+                    case 2 -> Duration.ofMinutes(anzahl);
+                    default -> Duration.ofSeconds(anzahl);
+                });
+                stelle++;
             }
-            // DER FANG UMSCHLIESST AUCH DIE UMRECHNUNG [behoben am 25.11.2026]:
-            // Duration.ofDays rechnet mit Math.multiplyExact und wirft eine
-            // ArithmeticException ("long overflow"), BEVOR die Grenze darunter
-            // greift. Vorher stand der switch ausserhalb des Fangs, und
-            // "/strafe bann Bert 999999999999999d Grief" lief als Wurf durch den
-            // Befehl hinaus zu Brigadier - der Moderator las eine rote englische
-            // Zeile statt der Absage mit den Beispielen. Nur die Einheit s war
-            // gefahrlos.
-            spanne = switch (einheit) {
-                case 's' -> Duration.ofSeconds(anzahl);
-                case 'm' -> Duration.ofMinutes(anzahl);
-                case 'h' -> Duration.ofHours(anzahl);
-                case 'd' -> Duration.ofDays(anzahl);
-                default -> null;
-            };
         } catch (NumberFormatException | ArithmeticException zuGross) {
             // Mehr, als in einen long oder in eine Duration passt. Beides ist
             // dasselbe fuer den Tippenden: kein brauchbares Wort.
             return Optional.empty();
         }
-        if (spanne == null || spanne.toDays() > LAENGSTE_TAGE) {
+        if (summe.isZero() || ueberDerGrenze(summe)) {
             return Optional.empty();
         }
-        return Optional.of(new Strafdauer(spanne));
+        return Optional.of(new Strafdauer(summe));
+    }
+
+    /**
+     * Ob diese Spanne laenger ist als {@link #LAENGSTE_TAGE} - mit der GANZEN Spanne
+     * verglichen, siehe {@link #ausWort}. Eine Stelle fuer Konstruktor, Wort und
+     * {@link #zwischen}, damit die drei nicht auseinanderlaufen.
+     */
+    private static boolean ueberDerGrenze(Duration spanne) {
+        return spanne.compareTo(Duration.ofDays(LAENGSTE_TAGE)) > 0;
     }
 
     /**
@@ -229,7 +259,7 @@ public record Strafdauer(Duration spanne) {
             // ohnehin nur angezeigt, und "0 Sekunden" liest sich wie ein Fehler.
             return new Strafdauer(Duration.ofSeconds(1L));
         }
-        if (spanne.toDays() > LAENGSTE_TAGE) {
+        if (ueberDerGrenze(spanne)) {
             return new Strafdauer(Duration.ofDays(LAENGSTE_TAGE));
         }
         return new Strafdauer(spanne);

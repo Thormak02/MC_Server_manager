@@ -212,6 +212,12 @@ final class Freistadttext {
                 Einsatz.von("stadt", stadt));
     }
 
+    /** Die Zeile, wenn sie wegen einer Stoerung NICHT aufwachen kann [37d]. */
+    static List<Component> weckenGestoertZeilen(Sprache sprache, String stadt) {
+        return sprache.bau(FreistadtSatz.VERFALL_WECKEN_GESTOERT, 1L,
+                Einsatz.von("stadt", stadt));
+    }
+
     /**
      * Die Liste der Freistaedte - Ueberschrift und je Stadt eine Zeile.
      *

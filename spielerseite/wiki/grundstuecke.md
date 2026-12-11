@@ -22,6 +22,7 @@ Die Marktstadt ist in gleich große Felder aufgeteilt. Das Portal liegt im **Nor
 - **Die erste Parzelle ist gratis.** Stell dich auf ein freies Feld und nimm es mit `/parzelle nehmen`.
 - Weitere Parzellen kosten Mark (Vorgabe: 25.000 Mark). Wie viele du haben darfst, hängt von deinem **Rang** ab (`/rang`).
 - Liegen zwei deiner Parzellen nebeneinander, kannst du sie **zusammenlegen** (Vorgabe: 10.000 Mark je Feld) – dann baust du über die Grenze hinweg.
+- Mit `/parzelle auftrennen` wird aus einem zusammengelegten Grundstück wieder einzelne Parzellen. Der Weg dazwischen kommt zurück – und räumt weg, was darauf steht. Bei einem großen Grundstück zählt die Warnung erst auf Wunsch, was verschwindet: `/parzelle auftrennen alles abschaetzen` (ganzes Grundstück) bzw. `/parzelle auftrennen abschaetzen` (ein Feld). Danach kommt die Bestätigungszeile.
 - `/parzelle` zeigt alles: wo deine Parzellen liegen, wer darauf bauen darf und was sie gekostet haben.
 
 > Ab der zweiten Parzelle fällt jede Woche [Grundsteuer](/wiki/grundsteuer) an. Rechne sie mit ein, bevor du viel Grund kaufst.

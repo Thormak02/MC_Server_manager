@@ -33,7 +33,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.IntSupplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
@@ -88,6 +87,12 @@ final class ParzellenBefehle {
     private final String welt;
 
     private final Wegbau wegbau;
+
+    /**
+     * Die Schlange aller Bodenarbeit [F37] - der Takt kommt aus {@code FreimarkenPlugin}
+     * ({@link #bodenTakt}), das Leerlaufen beim Abschalten ebenso ({@link #bodenLeerlaufen}).
+     */
+    private final Bodenlauf bodenlauf;
     private final Logger protokoll;
 
     /**
@@ -225,6 +230,7 @@ final class ParzellenBefehle {
         // in der Ablage nichts findet, obwohl der Spieler richtig steht.
         this.welt = marktstadt.key().asString();
         this.wegbau = new Wegbau(buch.plan(), new Weltgriff.AufDerWelt(marktstadt));
+        this.bodenlauf = new Bodenlauf(wegbau, protokoll);
         this.wirtschaft = wirtschaft;
         this.protokoll = protokoll;
     }
@@ -279,8 +285,15 @@ final class ParzellenBefehle {
                                                         IntegerArgumentType.integer())
                                                 .executes(z -> mitNummer(z,
                                                         this::herausloesen)))))
+                        // Bei grossen Fugen zaehlt die Abschaetzung erst auf Wunsch [F37].
+                        .then(Commands.literal("abschaetzen")
+                                .executes(fuerSpieler(spieler ->
+                                        warneVorHerausloesen(spieler, true))))
                         .then(Commands.literal("alles")
                                 .executes(fuerSpieler(this::warneVorAuftrennen))
+                                .then(Commands.literal("abschaetzen")
+                                        .executes(fuerSpieler(spieler ->
+                                                warneVorAuftrennen(spieler, true))))
                                 .then(Commands.literal("bestaetigen")
                                         .then(Commands.argument("x",
                                                         IntegerArgumentType.integer())
@@ -1334,8 +1347,8 @@ final class ParzellenBefehle {
         zusammengelegtZeilen(sprache, gruppe.size(), entscheid.kosten(),
                 buch.kasse().guthaben(spieler.getUniqueId()))
                 .forEach(spieler::sendMessage);
-        andereDenBoden(spieler, () -> wegbau.fuelle(gruppe, schonGelegt),
-                ParzellenSatz.BODEN_WEG_IST_BAULAND);
+        andereDenBoden(spieler, wegbau.fuellLauf(gruppe, schonGelegt),
+                ParzellenSatz.BODEN_WEG_IST_BAULAND, "Fuellen " + px + "/" + pz, gruppe);
     }
 
     /**
@@ -1365,6 +1378,15 @@ final class ParzellenBefehle {
      * niemand mehr entfernen darf. Also wird geraeumt - aber nicht, ohne es vorher zu sagen.
      */
     void warneVorAuftrennen(Player spieler) {
+        warneVorAuftrennen(spieler, false);
+    }
+
+    /**
+     * Wie {@link #warneVorAuftrennen(Player)}; mit {@code abschaetzen} laeuft die
+     * Abschaetzung auch bei einem grossen Grundstueck ({@code /parzelle auftrennen alles
+     * abschaetzen}) [F37].
+     */
+    void warneVorAuftrennen(Player spieler, boolean abschaetzen) {
         Optional<Location> hier = ortInMarktstadt(spieler);
         if (hier.isEmpty()) {
             return;
@@ -1376,19 +1398,112 @@ final class ParzellenBefehle {
             absage(spieler, entscheid.bescheid());
             return;
         }
+        Parzelle anker = entscheid.parzelle().orElseThrow();
+        List<Parzelle> gruppe = buch.gruppenFelder(welt, ort.getBlockX(), ort.getBlockZ());
+        Wegbau.Lauf<Wegbau.Aufwand> lauf = wegbau.aufwandLauf(gruppe, List.of());
+        List<Component> warnung = auftrennenWarnungZeilen(sprache, gruppe.size());
+        if (erstAufWunsch(spieler, lauf, abschaetzen, warnung,
+                ParzellenSatz.AUFTRENNEN_ALLES_ABSCHAETZEN)) {
+            return;
+        }
         if (zuSchnellHintereinander(spieler)) {
             return;
         }
-        Parzelle anker = entscheid.parzelle().orElseThrow();
-        List<Parzelle> gruppe = buch.gruppenFelder(welt, ort.getBlockX(), ort.getBlockZ());
 
         // Die drei Zeilen zuerst, dann die Abschaetzung: Sie liest jeden Block ueber dem
         // Weg und braucht dafuer Zeit. Wer sie vorzieht, laesst den Spieler vor leerem
         // Chat warten - es ist derselbe Grund, aus dem es die Abklingzeit darueber gibt.
-        auftrennenWarnungZeilen(sprache, gruppe.size()).forEach(spieler::sendMessage);
-        nenneAufwand(spieler, wegbau.aufwandBeimAuftrennen(gruppe, List.of()));
-        auftrennenBestaetigenZeilen(sprache, anker.x(), anker.z())
-                .forEach(spieler::sendMessage);
+        warnung.forEach(spieler::sendMessage);
+        schaetze(spieler, lauf,
+                auftrennenBestaetigenZeilen(sprache, anker.x(), anker.z()),
+                "Abschaetzung " + anker.x() + "/" + anker.z());
+    }
+
+    /**
+     * Die Rueckfrage bei einem grossen Grundstueck [F37] - fuer BEIDE Warnungen, an einer
+     * Stelle. Ab {@link Bodenlauf#RUECKFRAGE_AB_SPALTEN} Fugenspalten (gezaehlt aus der
+     * Geometrie, ohne einen Blockzugriff) kommen die Warnzeilen und der Hinweis auf die
+     * Form mit {@code abschaetzen}, aber keine Abschaetzung. Vor der Abklingzeit: Die
+     * Rueckfrage liest nichts und soll die Abschaetzung danach nicht warten lassen.
+     *
+     * @return ob die Rueckfrage gesendet wurde - dann ist der Befehl fertig
+     */
+    private boolean erstAufWunsch(Player spieler, Wegbau.Lauf<Wegbau.Aufwand> lauf,
+                                  boolean abschaetzen, List<Component> warnung,
+                                  Satz rueckfrage) {
+        if (abschaetzen || !Bodenlauf.mitRueckfrage(lauf.offen())) {
+            return false;
+        }
+        List<Component> zeilen = new ArrayList<>(warnung);
+        zeilen.addAll(sprache.bau(rueckfrage, 1L, Einsatz.keine()));
+        zeilen.forEach(spieler::sendMessage);
+        return true;
+    }
+
+    /**
+     * Die Abschaetzung in die Schlange [F37] - Aufwand und Bestaetigungszeile kommen, wenn
+     * sie fertig ist; bei zwei Feldern also noch im Befehl. Eine neue Abschaetzung desselben
+     * Spielers ersetzt seine offene. Ist er inzwischen fort, geht die Zeile ins Leere - ein
+     * abgemeldeter Spieler nimmt keine Nachricht mehr an. Bricht sie ab, liest er eine
+     * eigene Zeile statt nichts.
+     */
+    private void schaetze(Player spieler, Wegbau.Lauf<Wegbau.Aufwand> lauf,
+                          List<Component> bestaetigen, String was) {
+        bodenlauf.stelle(new Bodenlauf.Auftrag(lauf, () -> {
+            nenneAufwand(spieler, lauf.ergebnis());
+            bestaetigen.forEach(spieler::sendMessage);
+        }, fehler -> aufwandFehlerZeilen(sprache).forEach(spieler::sendMessage), false,
+                spieler.getUniqueId(), was));
+    }
+
+    /** Die Abschaetzung brach ab - an der Welt hat sich nichts geaendert [F37]. */
+    static List<Component> aufwandFehlerZeilen(Sprache sprache) {
+        return sprache.bau(ParzellenSatz.AUFWAND_FEHLER, 1L, Einsatz.keine());
+    }
+
+    /** Ein Tick der Bodenarbeit [F37] - aus dem Takt in {@code FreimarkenPlugin}. */
+    void bodenTakt() {
+        bodenlauf.takt();
+    }
+
+    /** Beim Abschalten: offene Bodenarbeit, die die Welt aendert, zu Ende [F37]. */
+    void bodenLeerlaufen() {
+        bodenlauf.leerlaufen();
+    }
+
+    /**
+     * {@code /freimarken boden <x> <z> [ok]} [F37]: zieht den Weg um diese Rasterzelle der
+     * Ablage nach - nach einem abgebrochenen Zurueckbau etwa. Ohne ok nur die Vorschau.
+     * Die Regel steht in {@link Wegbau#nachzugLauf}, der Text in {@link Bodennachzug}.
+     *
+     * <p>Die Gruppen kommen aus den neun Zellen um die genannte: Nur eine Gruppe mit einer
+     * dieser Zellen kann eine Stelle des Rings beanspruchen.
+     */
+    void bodenNachziehen(net.kyori.adventure.audience.Audience an, String wer, int zelleX,
+                         int zelleZ, boolean tun) {
+        Rasterplan plan = buch.plan();
+        java.util.Map<Long, List<Parzelle>> gruppen = new java.util.LinkedHashMap<>();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                List<Parzelle> gruppe = buch.gruppenFelder(welt,
+                        plan.ursprungX(zelleX + dx), plan.ursprungZ(zelleZ + dz));
+                if (gruppe.size() >= 2) {
+                    gruppen.putIfAbsent(gruppe.get(0).elternId(), gruppe);
+                }
+            }
+        }
+        Wegbau.Lauf<Wegbau.Nachzug> lauf = wegbau.nachzugLauf(zelleX, zelleZ,
+                List.copyOf(gruppen.values()), tun);
+        bodenlauf.stelle(new Bodenlauf.Auftrag(lauf, () -> {
+            Wegbau.Nachzug ergebnis = lauf.ergebnis();
+            if (tun) {
+                protokoll.info("Boden um " + zelleX + "/" + zelleZ + " nachgezogen von " + wer
+                        + ": " + ergebnis.spalten() + " Spalten, " + ergebnis.geaendert()
+                        + " Bloecke.");
+            }
+            Bodennachzug.sende(an, Bodennachzug.zeilen(zelleX, zelleZ, tun, ergebnis));
+        }, fehler -> Bodennachzug.sende(an, Bodennachzug.fehlerZeilen(zelleX, zelleZ)),
+                tun, null, "Nachzug " + zelleX + "/" + zelleZ));
     }
 
     /**
@@ -1418,6 +1533,14 @@ final class ParzellenBefehle {
      * er ein Feld abgeben wollte.
      */
     void warneVorHerausloesen(Player spieler) {
+        warneVorHerausloesen(spieler, false);
+    }
+
+    /**
+     * Wie {@link #warneVorHerausloesen(Player)}; mit {@code abschaetzen} laeuft die
+     * Abschaetzung auch bei grossen Fugen ({@code /parzelle auftrennen abschaetzen}) [F37].
+     */
+    void warneVorHerausloesen(Player spieler, boolean abschaetzen) {
         Optional<Location> hier = ortInMarktstadt(spieler);
         if (hier.isEmpty()) {
             return;
@@ -1429,20 +1552,26 @@ final class ParzellenBefehle {
             absage(spieler, entscheid.bescheid());
             return;
         }
-        if (zuSchnellHintereinander(spieler)) {
-            return;
-        }
         Parzelle feld = entscheid.parzelle().orElseThrow();
         List<Parzelle> gruppe = buch.gruppenFelder(welt, ort.getBlockX(), ort.getBlockZ());
         List<Parzelle> bleibend = ohneDasFeld(gruppe, feld);
+        Wegbau.Lauf<Wegbau.Aufwand> lauf = wegbau.aufwandLauf(gruppe, bleibt(bleibend));
+        List<Component> warnung = herausloesenWarnungZeilen(sprache, gruppe.size(), feld.x(),
+                feld.z(), bleibend.size());
+        if (erstAufWunsch(spieler, lauf, abschaetzen, warnung,
+                ParzellenSatz.AUFTRENNEN_FELD_ABSCHAETZEN)) {
+            return;
+        }
+        if (zuSchnellHintereinander(spieler)) {
+            return;
+        }
 
         // Dieselbe Reihenfolge wie beim ganzen Auftrennen: erst der Text, dann die
         // Abschaetzung, dann die Bestaetigungszeile.
-        herausloesenWarnungZeilen(sprache, gruppe.size(), feld.x(), feld.z(),
-                bleibend.size()).forEach(spieler::sendMessage);
-        nenneAufwand(spieler, wegbau.aufwandBeimAuftrennen(gruppe, bleibt(bleibend)));
-        herausloesenBestaetigenZeilen(sprache, feld.x(), feld.z())
-                .forEach(spieler::sendMessage);
+        warnung.forEach(spieler::sendMessage);
+        schaetze(spieler, lauf,
+                herausloesenBestaetigenZeilen(sprache, feld.x(), feld.z()),
+                "Abschaetzung " + feld.x() + "/" + feld.z());
     }
 
     /**
@@ -1609,8 +1738,9 @@ final class ParzellenBefehle {
         List<Parzelle> bleibend = ohneDasFeld(gruppe, feld);
         herausgeloestZeilen(sprache, gruppe.size(), feld.x(), feld.z(), bleibend.size())
                 .forEach(spieler::sendMessage);
-        andereDenBoden(spieler, () -> wegbau.baueZurueck(gruppe, bleibt(bleibend)),
-                ParzellenSatz.BODEN_WEG_IST_ZURUECK);
+        andereDenBoden(spieler, wegbau.rueckbauLauf(gruppe, bleibt(bleibend)),
+                ParzellenSatz.BODEN_WEG_IST_ZURUECK, "Zurueckbau " + feld.x() + "/" + feld.z(),
+                gruppe);
     }
 
     /**
@@ -1650,8 +1780,9 @@ final class ParzellenBefehle {
             return;
         }
         aufgetrenntZeilen(sprache, gruppe.size()).forEach(spieler::sendMessage);
-        andereDenBoden(spieler, () -> wegbau.baueZurueck(gruppe, List.of()),
-                ParzellenSatz.BODEN_WEG_IST_ZURUECK);
+        andereDenBoden(spieler, wegbau.rueckbauLauf(gruppe, List.of()),
+                ParzellenSatz.BODEN_WEG_IST_ZURUECK,
+                "Zurueckbau " + gemeintX + "/" + gemeintZ, gruppe);
     }
 
     /** Aufgetrennt - aus der Gruppe sind wieder eigene Parzellen geworden. */
@@ -1668,22 +1799,31 @@ final class ParzellenBefehle {
      * trotzdem die Ablage: Der Spieler darf dort bauen, es sieht nur noch nicht danach aus.
      * Das ist die harmlose Haelfte des Fehlers, und sie gehoert ins Protokoll, nicht in
      * einen Abbruch - andersherum waere das Geld weg und das Grundstueck nicht da.
+     *
+     * <p>Seit F37 laeuft die Arbeit durch den {@link Bodenlauf}: Eine kleine Gruppe ist im
+     * Befehl fertig, eine grosse in den naechsten Ticks - die Zeile kommt dann nach. Die
+     * Klage schreibt der Bodenlauf, mit dem Hinweis auf {@code /freimarken boden}.
+     *
+     * <p>{@code was} traegt alle Felder der Gruppe: Laeuft die Arbeit ueber mehrere Ticks,
+     * steht die Zeile im Protokoll, und nach einem Absturz zeigt sie, um welche Zellen
+     * nachzuziehen ist. Eine offene Abschaetzung des Spielers ist jetzt ueberholt und
+     * faellt weg - ihre Zeilen kaemen sonst nach der Tat.
      */
-    private void andereDenBoden(Player spieler, IntSupplier arbeit, Satz gelungen) {
-        // Das Wortstueck VOR dem try holen: Es kommt aus der Sprachdatei und hat mit dem
+    private void andereDenBoden(Player spieler, Wegbau.Lauf<Integer> lauf, Satz gelungen,
+                                String was, List<Parzelle> felder) {
+        // Das Wortstueck VOR der Arbeit holen: Es kommt aus der Sprachdatei und hat mit dem
         // Gelingen der Weltarbeit nichts zu tun.
         String wort = sprache.wort(gelungen, Einsatz.keine());
-        try {
-            // Die Weltarbeit bleibt IM try: Scheitert sie, darf keine Erfolgszeile
-            // gebaut und keine gesendet werden.
-            bodenZeilen(sprache, wort, arbeit.getAsInt())
-                    .forEach(spieler::sendMessage);
-        } catch (RuntimeException fehler) {
-            protokoll.log(Level.SEVERE,
-                    "Der Boden der Gruppe liess sich nicht aendern - die Ablage stimmt, "
-                            + "die Welt nicht", fehler);
-            bodenFehlerZeilen(sprache).forEach(spieler::sendMessage);
-        }
+        StringBuilder zellen = new StringBuilder(was).append(" (Felder");
+        felder.forEach(feld -> zellen.append(' ').append(feld.x()).append('/').append(feld.z()));
+        zellen.append(')');
+        bodenlauf.verwirf(spieler.getUniqueId());
+        // Die Erfolgszeile entsteht erst nach der letzten Spalte: Scheitert eine, darf
+        // keine gebaut und keine gesendet werden.
+        bodenlauf.stelle(new Bodenlauf.Auftrag(lauf,
+                () -> bodenZeilen(sprache, wort, lauf.ergebnis()).forEach(spieler::sendMessage),
+                fehler -> bodenFehlerZeilen(sprache).forEach(spieler::sendMessage),
+                true, null, zellen.toString()));
     }
 
     /**

@@ -366,7 +366,9 @@ class VerfallslaufTest {
             assertTrue(text.contains("NoClassDefFoundError: Probe"), "der Fehlertyp: " + text);
             assertTrue(text.contains("annastadt"), "die Stadt: " + text);
             assertTrue(text.contains(stadt.kasse().toString()),
-                    "die Kasse, damit es von Hand zu raeumen ist: " + text);
+                    "die Kasse, damit der Betreiber die Zeilen findet: " + text);
+            assertTrue(text.contains("Bevor ihr Besitzer sie weckt, wird er noch einmal"
+                    + " geraeumt"), "das Wecken holt es nach [37d]: " + text);
             assertEquals(wurf, warnungen.get(0).getThrown());
         }
     }

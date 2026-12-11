@@ -351,6 +351,14 @@ final class Sprache {
         return NumberFormat.getIntegerInstance(Locale.GERMANY).format(wert);
     }
 
+    /**
+     * Die GELTENDE Farbtafel - beim Gebrauch am Halter geholt, wie {@link #leser}.
+     * Fuer {@code /freimarken farben} [11.12.2026, E37].
+     */
+    Farbtafel farbtafel() {
+        return stand.buch().farben();
+    }
+
     // --- Der Weg vom Wortlaut zum Component ------------------------------------
 
     /**

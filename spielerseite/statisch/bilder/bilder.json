@@ -1,0 +1,383 @@
+{
+ "gegenstand": {
+  "barrel": {
+   "name": "Fass"
+  },
+  "bolt_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Bolzen-Rüstungsbesatz"
+  },
+  "bow": {
+   "name": "Bogen"
+  },
+  "bundle": {
+   "name": "Bündel"
+  },
+  "chest": {
+   "name": "Truhe"
+  },
+  "chicken_spawn_egg": {
+   "name": "Huhn"
+  },
+  "coast_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Küsten-Rüstungsbesatz"
+  },
+  "crossbow": {
+   "name": "Armbrust"
+  },
+  "diamond_horse_armor": {
+   "name": "Diamantener Rossharnisch"
+  },
+  "dune_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Dünen-Rüstungsbesatz"
+  },
+  "elytra": {
+   "name": "Elytren"
+  },
+  "emerald": {
+   "name": "Smaragd"
+  },
+  "enchanted_book": {
+   "name": "Verzaubertes Buch"
+  },
+  "eye_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Augen-Rüstungsbesatz"
+  },
+  "feather": {
+   "name": "Feder"
+  },
+  "firework_rocket": {
+   "name": "Feuerwerksrakete"
+  },
+  "firework_star": {
+   "name": "Feuerwerksstern"
+  },
+  "fishing_rod": {
+   "name": "Angel"
+  },
+  "flow_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Fluss-Rüstungsbesatz"
+  },
+  "fox_spawn_egg": {
+   "name": "Fuchs"
+  },
+  "glass": {
+   "name": "Glas"
+  },
+  "gold_ingot": {
+   "name": "Goldbarren"
+  },
+  "gold_nugget": {
+   "name": "Goldklumpen"
+  },
+  "golden_horse_armor": {
+   "name": "Goldener Rossharnisch"
+  },
+  "heart_of_the_sea": {
+   "name": "Herz des Meeres"
+  },
+  "host_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Gastwirts-Rüstungsbesatz"
+  },
+  "iron_axe": {
+   "name": "Eisenaxt"
+  },
+  "iron_hoe": {
+   "name": "Eisenhacke"
+  },
+  "iron_horse_armor": {
+   "name": "Eiserner Rossharnisch"
+  },
+  "iron_pickaxe": {
+   "name": "Eisenspitzhacke"
+  },
+  "iron_spear": {
+   "name": "Eisenspeer"
+  },
+  "iron_sword": {
+   "name": "Eisenschwert"
+  },
+  "lantern": {
+   "name": "Laterne"
+  },
+  "lead": {
+   "name": "Leine"
+  },
+  "leather_horse_armor": {
+   "name": "Lederner Rossharnisch"
+  },
+  "name_tag": {
+   "name": "Namensschild"
+  },
+  "nautilus_shell": {
+   "name": "Nautilusschale"
+  },
+  "oak_leaves": {
+   "name": "Eichenlaub"
+  },
+  "pig_spawn_egg": {
+   "name": "Schwein"
+  },
+  "rabbit_spawn_egg": {
+   "name": "Kaninchen"
+  },
+  "raiser_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Aufzieher-Rüstungsbesatz"
+  },
+  "rib_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Rippen-Rüstungsbesatz"
+  },
+  "saddle": {
+   "name": "Sattel"
+  },
+  "scaffolding": {
+   "name": "Gerüst"
+  },
+  "sentry_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Wachen-Rüstungsbesatz"
+  },
+  "shaper_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Gestalter-Rüstungsbesatz"
+  },
+  "sheep_spawn_egg": {
+   "name": "Schaf"
+  },
+  "shield": {
+   "name": "Schild"
+  },
+  "silence_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Stille-Rüstungsbesatz"
+  },
+  "snout_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Schnauzen-Rüstungsbesatz"
+  },
+  "spire_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Turmspitzen-Rüstungsbesatz"
+  },
+  "spyglass": {
+   "name": "Fernrohr"
+  },
+  "stick": {
+   "name": "Stock"
+  },
+  "tide_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Gezeiten-Rüstungsbesatz"
+  },
+  "tropical_fish": {
+   "name": "Tropenfisch"
+  },
+  "vex_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Plagegeister-Rüstungsbesatz"
+  },
+  "ward_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Warthof-Rüstungsbesatz"
+  },
+  "wayfinder_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Wegfinder-Rüstungsbesatz"
+  },
+  "white_banner": {
+   "name": "Weißes Banner"
+  },
+  "wild_armor_trim_smithing_template": {
+   "name": "Schmiedevorlage: Wildnis-Rüstungsbesatz"
+  }
+ },
+ "karte": {
+  "Bundesratshaus": "bundesratshaus",
+  "Bürgeramt": "buergeramt",
+  "Gasthaus Zur Goldenen Glocke": "gasthaus",
+  "Gauklerturm": "gauklerturm_start",
+  "Gestüt": "gestuet_stall",
+  "Irrgarten": "irrgarten_eingang",
+  "Kaufmannskontor": "kontor",
+  "Markthalle": "markthalle",
+  "Münzhaus": "muenzhaus",
+  "Osttor": "osttor",
+  "Pferderennen auf der Koppel": "koppel_start",
+  "Regatta im Hafen": "regatta_start",
+  "Ringflug am Wolkenturm": "ringflug_start",
+  "Schießstand": "schiessstand_start",
+  "Stadtkirche": "stadtkirche",
+  "Westtor": "westtor",
+  "Zunfthaus": "zunfthaus"
+ },
+ "orte": {
+  "ankunft": {
+   "alt": "Der Ankunftsplatz in der Marktmitte: bunte Übersichtstafel mit den Torfarben, dahinter das Bundesratshaus mit Freitreppe und die Statue am Markt.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Hier kommst du an. Die bunte Tafel zeigt den Weg zu allen Toren.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "buergeramt": {
+   "alt": "Das Bürgeramt: Backsteinhaus mit Fachwerkgiebel und roten Fahnen vor dem Eingang.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Neu in der Stadt? Das Bürgeramt ist die erste Adresse.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "bundesratshaus": {
+   "alt": "Die Backsteinfassade des Bundesratshauses mit Arkaden, roten Schmuckziegeln und Wappenfenstern, davor die Statue Friedrichs.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Das Bundesratshaus an der Nordseite des Markts.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "gasthaus": {
+   "alt": "Zwei Gasthäuser vor dem Nordtor an der Landstraße: Backstein mit Fachwerkgiebel, Blumen und Bänke davor.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Vor dem Nordtor kehrt man ein.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "gauklerturm_start": {
+   "alt": "Der Gauklerturm auf der Wiese vor dem Osttor: ein Backsteinturm mit Holzgerüsten, bunten Kisten und Fahnen.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Am Fuß des Gauklerturms beginnt das Jump and Run.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "gestuet_stall": {
+   "alt": "Das Gestüt an der Koppel: Fachwerkstall mit braunem Holzdach, Paddock mit Unterstand und Zaun.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Das Gestüt neben der Koppel.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "hafen": {
+   "alt": "Der Hafen von Altfurt: Holzstege mit Laternen, ein Segelschiff mit rot-weiß gestreiftem Segel und die Giebelhäuser am Kai.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Am Hafen legen die Schiffe an.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "irrgarten_eingang": {
+   "alt": "Der Eingang zum Heckenlabyrinth: ein Torbogen aus Stein mit Laternen in einer hohen Hecke, davor Blumen.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Wer hineingeht, muss den Weg selbst finden.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "kontor": {
+   "alt": "Das Kaufmannskontor: ein breites Backsteinhaus mit Treppengiebel, gelben Laternen am Eingang und Fachwerknachbarn.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Das Kontor der Kaufleute südlich vom Markt.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "koppel_start": {
+   "alt": "Die Pferderennbahn Koppel: ein langes Oval mit Sandbahn, Hürden und Zäunen auf einer Wiese, dahinter Wald.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Auf der Koppel geht es im Galopp um die Bestzeit.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "markt": {
+   "alt": "Der weite Marktplatz von Altfurt mit Mosaik in der Mitte, Laternen, Bäumen und Marktständen; im Hintergrund das Bundesratshaus und rechts die Kirche.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Der Marktplatz, das Herz der Stadt.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "markthalle": {
+   "alt": "Die lange Markthalle aus Backstein mit Torbögen, Fenstern und gelben Laternen, im Vordergrund Bäume am Marktplatz.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Die Markthalle mit den Spielerläden am Westrand des Markts.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "muenzhaus": {
+   "alt": "Das Münzhaus mit goldverzierter Fassade und großer Sonne aus Gold im Giebel, zwischen schmalen Backsteinhäusern.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Im Münzhaus liegt das Geld der Stadt sicher.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "osttor": {
+   "alt": "Das Osttor von außen: Torbau aus Backstein mit Fachwerkerkern in der Stadtmauer, davor ein Pflasterweg und ein Wegweiser mit roter und gelber Fahne.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Das Osttor im Osten der Stadtmauer.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "regatta_start": {
+   "alt": "Der Anleger der Regatta im Hafen: ein Holzsteg mit Pfählen im Wasser, dahinter das Schiff und die Hafenhäuser.",
+   "breite": 1200,
+   "hoehe": 500,
+   "unterschrift": "Hier starten die Boote zur Regatta.",
+   "v_breite": 600,
+   "v_hoehe": 250
+  },
+  "ringflug_start": {
+   "alt": "Das hölzerne Sprungbrett am weißen Wolkenturm, darunter Felder und Höfe des Umlands.",
+   "breite": 800,
+   "hoehe": 644,
+   "unterschrift": "Vom Wolkenturm startet der Ringflug.",
+   "v_breite": 600,
+   "v_hoehe": 483
+  },
+  "schiessstand_start": {
+   "alt": "Der Schießstand auf der Schützenwiese: überdachter Stand aus Holz, Zaun und Zielscheiben auf der Wiese, dahinter die Garnison.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Am Schießstand zählt jeder Treffer.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "stadtkirche": {
+   "alt": "Die große Stadtkirche mit grünem Dach und hohem Backsteinturm, davor die Stadtmauer, links der weiße Wolkenturm.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Die Kirche im Nordosten der Altstadt.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "westtor": {
+   "alt": "Das Westtor von außen: die Backsteinmauer mit Torbau, rot-weißen Fahnen und dem Anfang der Holzbrücke.",
+   "breite": 1200,
+   "hoehe": 470,
+   "unterschrift": "Das Westtor über dem Fluss.",
+   "v_breite": 600,
+   "v_hoehe": 235
+  },
+  "zunfthaus": {
+   "alt": "Das Zunfthaus mit hohem Fachwerkgiebel und großen Fenstern, davor ein kleiner Garten und Laternen.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Im Zunfthaus treffen sich die Berufe.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  }
+ },
+ "titel": {
+  "titel_abend": {
+   "alt": "Luftbild der Hansestadt Altfurt von Südwesten in warmem Abendlicht: Stadtmauer, Hafen mit Stegen und Schiffen, Backsteingiebel und der grüne Kirchturm; die Laternen am Kai leuchten, der Himmel glüht orange.",
+   "breite": 1600,
+   "hoehe": 992,
+   "unterschrift": "Wenn die Laternen angehen: Altfurt am Abend.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "titel_stadt": {
+   "alt": "Luftbild der Hansestadt Altfurt von Südwesten: im Vordergrund Stadtmauer, Wiese und Hafen mit Stegen und Schiffen, dahinter dicht gedrängte Backsteinhäuser mit Treppengiebeln, das Bundesratshaus und der grüne Kirchturm.",
+   "breite": 1600,
+   "hoehe": 992,
+   "unterschrift": "Altfurt, die Hansestadt der Freimarken, vom Hafen aus gesehen.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  }
+ }
+}

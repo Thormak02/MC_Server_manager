@@ -9,6 +9,13 @@
   <h1>Altfurt</h1>
   <p class="einleitung">Hier kommst du an. Tippe auf einen Ort der Karte, um zu sehen, was
     es dort gibt – und wohin die Portale führen.</p>
+  {% set t = titelbild("titel_stadt") %}
+  {% if t and gewaehlt == "stadt" %}
+  <figure class="titelbild">
+    <img src="/statisch/bilder/{{ t.pfad }}" srcset="/statisch/bilder/{{ t.vorschau }} {{ t.v_breite }}w, /statisch/bilder/{{ t.pfad }} {{ t.breite }}w" sizes="(max-width: 62rem) 100vw, 62rem" width="{{ t.breite }}" height="{{ t.hoehe }}" alt="{{ t.alt }}" loading="eager" decoding="async">
+    {% if t.unterschrift %}<figcaption>{{ t.unterschrift }}</figcaption>{% endif %}
+  </figure>
+  {% endif %}
 
   <nav class="reiter" aria-label="Ansicht wählen">
     <ul>
@@ -82,6 +89,13 @@
   {% if portale %}
   <section class="karte-portale" aria-labelledby="karte-portale-titel">
     <h2 id="karte-portale-titel">Portale</h2>
+    {% set h = ortsbild("hafen") %}
+    {% if h %}
+    <figure class="ortsbild">
+      <img src="/statisch/bilder/{{ h.pfad }}" srcset="/statisch/bilder/{{ h.vorschau }} {{ h.v_breite }}w, /statisch/bilder/{{ h.pfad }} {{ h.breite }}w" sizes="(max-width: 62rem) 100vw, 62rem" width="{{ h.breite }}" height="{{ h.hoehe }}" alt="{{ h.alt }}" loading="lazy" decoding="async">
+      {% if h.unterschrift %}<figcaption>{{ h.unterschrift }}</figcaption>{% endif %}
+    </figure>
+    {% endif %}
     <div class="tabelle">
       <table>
         <thead><tr><th>Zielwelt</th><th>Wo</th><th>Lage</th></tr></thead>
@@ -102,7 +116,9 @@
     <h3>{{ g.name }}</h3>
     <ul>
       {% for e in g.eintraege %}
-      <li><strong>{{ e.name }}</strong>{% if e.text %} – {{ e.text }}{% endif %} <span class="karte-lagen">{% for o in e.orte %}<span class="karte-lage" id="{{ o.dom }}">{{ o.lage }}</span>{% endfor %}</span></li>
+      <li><strong>{{ e.name }}</strong>{% if e.text %} – {{ e.text }}{% endif %} <span class="karte-lagen">{% for o in e.orte %}<span class="karte-lage" id="{{ o.dom }}">{{ o.lage }}</span>{% endfor %}</span>{% set ob = bild_zum_ort(e.name) %}{% if ob %}
+        <figure class="ort-vorschau"><a href="/statisch/bilder/{{ ob.pfad }}"><img src="/statisch/bilder/{{ ob.vorschau }}" width="{{ ob.v_breite }}" height="{{ ob.v_hoehe }}" alt="{{ ob.alt }}" loading="lazy" decoding="async"></a>{% if ob.unterschrift %}<figcaption>{{ ob.unterschrift }}</figcaption>{% endif %}</figure>
+      {% endif %}</li>
       {% endfor %}
     </ul>
     {% endfor %}

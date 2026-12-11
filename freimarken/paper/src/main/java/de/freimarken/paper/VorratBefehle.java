@@ -6,8 +6,10 @@ import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import de.freimarken.kern.Drosselablage;
 import de.freimarken.kern.Klartext;
 import de.freimarken.kern.Kosmetikposten;
+import de.freimarken.kern.SpeicherDrossel;
 import de.freimarken.kern.Vorratsart;
 import de.freimarken.kern.Vorratskauf;
 import de.freimarken.kern.Vorratswerte;
@@ -58,8 +60,14 @@ final class VorratBefehle {
     private final Supplier<Effekthand> hand;
     private final Supplier<Instant> uhr;
     private final Function<UUID, List<Component>> stumm;
-    /** Der letzte gelungene Ausruf - serverweit, nur im Speicher; null = noch keiner. */
+    /**
+     * Der letzte gelungene Ausruf - serverweit; null = in diesem Lauf noch keiner. [A37] Er
+     * steht AUCH in der {@link Drosselablage} ({@link #zeiten}), und der Ausruf fragt beide -
+     * so setzt ein Neustart den Abstand nicht zurueck.
+     */
     private Instant letzterAusruf;
+    /** [A37] Die Drosselzeiten - beim Gebrauch gefragt (null: noch nicht gebaut). */
+    private final Supplier<Drosselablage> zeiten;
     private volatile Dialogeingabe fenster;
     private volatile Spaeter spaeter;
 
@@ -71,15 +79,19 @@ final class VorratBefehle {
      * @param uhr    die Uhr des Ausrufabstands
      * @param stumm  die Absage der Strafwache fuer diesen Spieler - leer, wenn er sprechen
      *               darf (beim Aufruf gelesen)
+     * @param zeiten [A37] die Drosselzeiten (Ausruf-Abstand ueber den Neustart) - beim
+     *               Gebrauch gefragt
      */
     VorratBefehle(Supplier<Vorratskauf> kauf, Sprache sprache, Logger protokoll,
                   Supplier<Set<String>> welten, Supplier<Effekthand> hand,
-                  Supplier<Instant> uhr, Function<UUID, List<Component>> stumm) {
+                  Supplier<Instant> uhr, Function<UUID, List<Component>> stumm,
+                  Supplier<Drosselablage> zeiten) {
         if (kauf == null || sprache == null || protokoll == null || welten == null
-                || hand == null || uhr == null || stumm == null) {
+                || hand == null || uhr == null || stumm == null || zeiten == null) {
             throw new IllegalArgumentException("/vorrat braucht Kauf, Sprache, Protokoll,"
-                    + " Welten, Hand, Uhr und Stummfrage");
+                    + " Welten, Hand, Uhr, Stummfrage und Drosselzeiten");
         }
+        this.zeiten = zeiten;
         this.uhr = uhr;
         this.stumm = stumm;
         this.kauf = kauf;
@@ -87,6 +99,21 @@ final class VorratBefehle {
         this.protokoll = protokoll;
         this.welten = welten;
         this.hand = hand;
+    }
+
+    /**
+     * Fuer Proben [A37]: die Drosselzeiten nur im Speicher DIESES Exemplars - wie vor A37.
+     * Das Plugin nimmt den Aufbau mit der Ablage (Tafel 37a-9).
+     */
+    VorratBefehle(Supplier<Vorratskauf> kauf, Sprache sprache, Logger protokoll,
+                  Supplier<Set<String>> welten, Supplier<Effekthand> hand,
+                  Supplier<Instant> uhr, Function<UUID, List<Component>> stumm) {
+        this(kauf, sprache, protokoll, welten, hand, uhr, stumm, speicherFuerProben());
+    }
+
+    private static Supplier<Drosselablage> speicherFuerProben() {
+        Drosselablage eigene = new SpeicherDrossel();
+        return () -> eigene;
     }
 
     LiteralCommandNode<CommandSourceStack> vorrat() {
@@ -211,6 +238,13 @@ final class VorratBefehle {
      * Ladung". Erst nach der Ladung zaehlt der Abstand neu; jede Absage davor laesst die
      * Ladung UND den Abstand stehen.
      *
+     * <p>[A37] Der Abstand gilt ueber den Neustart: der letzte Ausruf ist der spaetere aus
+     * diesem Lauf und aus der {@link Drosselablage} (art {@code ausruf}). Ist sie nicht
+     * lesbar, ist der Ausruf GESTOERT - VOR der Ladung, es wird nichts verbraucht. Nach der
+     * Ladung wird die Zeit gemerkt; scheitert das, bleibt EINE Warnzeile, und der Ausruf geht
+     * trotzdem hinaus (die Ladung ist verbraucht) - der Abstand gilt dann nur bis zum
+     * Neustart.
+     *
      * <p>Wirft das Senden an alle [A32-Befund] (die Naht wirft nur, wenn es KEINEN
      * erreichte), bleiben Ladung und Abstand verbraucht - wie bei Kiste und Konfetti, deren
      * Naht nach dem Verbrauch scheitert: Ein Wurf beim Senden beweist nicht, dass nichts
@@ -246,8 +280,20 @@ final class VorratBefehle {
         }
         synchronized (this) {
             Instant jetzt = uhr.get();
-            if (letzterAusruf != null) {
-                Duration rest = Duration.between(jetzt, letzterAusruf.plus(werte.abstand()));
+            Drosselablage ablage = zeiten.get();
+            Instant letzter;
+            try {
+                if (ablage == null) {
+                    throw new IllegalStateException("Drosselzeiten noch nicht gebaut");
+                }
+                letzter = spaeter(letzterAusruf, ablage.lies(Drosselablage.AUSRUF,
+                        Drosselablage.SERVER).orElse(null));
+            } catch (RuntimeException fehler) {
+                protokolliere("ausrufen", wer, Vorratsart.AUSRUF.posten(), fehler);
+                return sprache.bau(VorratSatz.GESTOERT, 1L, Einsatz.keine());
+            }
+            if (letzter != null) {
+                Duration rest = Duration.between(jetzt, letzter.plus(werte.abstand()));
                 if (rest.compareTo(Duration.ZERO) > 0) {
                     return sprache.bau(VorratSatz.AUSRUF_ZU_FRUEH, 1L,
                             Einsatz.von("sekunden", sekundenAufgerundet(rest)));
@@ -264,6 +310,13 @@ final class VorratBefehle {
                 return sprache.bau(VorratSatz.AUSRUF_KEINE_LADUNG, 1L, Einsatz.keine());
             }
             letzterAusruf = jetzt;
+            try {
+                ablage.merke(Drosselablage.AUSRUF, Drosselablage.SERVER, jetzt);
+            } catch (RuntimeException fehler) {
+                protokoll.warning("Vorrat: Ausruf-Abstand nicht abgelegt - "
+                        + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
+                        + ". Er gilt bis zum Neustart nur im Speicher.");
+            }
         }
         protokoll.info("Ausruf von " + name + " (" + wer + "): " + text);
         try {
@@ -301,6 +354,14 @@ final class VorratBefehle {
         }
         return sprache.bau(jetzt ? VorratSatz.KONFETTI_AN : VorratSatz.KONFETTI_AUS, 1L,
                 Einsatz.keine());
+    }
+
+    /** Der spaetere zweier Zeitpunkte; null zaehlt nicht. */
+    private static Instant spaeter(Instant a, Instant b) {
+        if (a == null) {
+            return b;
+        }
+        return b == null || a.isAfter(b) ? a : b;
     }
 
     /** Die Restzeit fuer die Anzeige - aufgerundet, nie 0. */

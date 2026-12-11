@@ -468,6 +468,73 @@ class KosmetikhausTest {
     }
 
     @Test
+    @DisplayName("37d-i - Artwechsel Stadt -> Spieler: was er fuer seine Stadt bezahlt hat, zahlt er nicht noch einmal")
+    void artwechselStadtZuSpieler() {
+        // Bis 37d sah der Kauf nur den Besitz des HEUTIGEN Traegers (Anna) - der alte
+        // liegt bei der Kasse, und Anna zahlte denselben Namen ein zweites Mal.
+        Aufbau a = new Aufbau(true);
+        a.gib(ANNA, 10L);
+        assertTrue(a.ablage.echte().erwirb(new Kosmetikstueck(KASSE, Kosmetikart.STADTBANNER,
+                "titel-wanderer", ANNA, 5L, JETZT)), "die Vorbereitung");
+
+        assertEquals(Kosmetikhaus.Bescheid.ALTE_ART,
+                a.haus.pruefe(ANNA, "titel-wanderer", KEINE).bescheid());
+        assertEquals(Kosmetikhaus.Bescheid.ALTE_ART,
+                a.haus.kaufe(ANNA, "titel-wanderer", KEINE).bescheid());
+        a.nichtsGeschehen();
+        assertEquals(10L, a.gold.guthaben(ANNA));
+        assertEquals("titel-wanderer alte-art - erfuellt bezahlbar",
+                zeilen(a.haus.tafel(ANNA, KEINE).orElseThrow()).get(0),
+                "die Tafel sieht es wie die Rueckfrage");
+        assertEquals(Kosmetikhaus.Bescheid.ALTE_ART,
+                a.haus.trage(ANNA, "titel-wanderer", KEINE).bescheid(),
+                "und Anlegen sagt nicht 'nicht gekauft'");
+
+        // Das Gegenbeispiel: BERT hat den Banner bezahlt - Anna kauft und zahlt.
+        Aufbau bert = new Aufbau(true);
+        bert.gib(ANNA, 10L);
+        assertTrue(bert.ablage.echte().erwirb(new Kosmetikstueck(KASSE,
+                Kosmetikart.STADTBANNER, "titel-wanderer", BERT, 5L, JETZT)));
+        assertEquals(Kosmetikhaus.Bescheid.GEKAUFT,
+                bert.haus.kaufe(ANNA, "titel-wanderer", KEINE).bescheid());
+        assertEquals(8L, bert.gold.guthaben(ANNA));
+    }
+
+    @Test
+    @DisplayName("37d-j - Artwechsel Spieler -> Stadt: was er fuer sich bezahlt hat, zahlt er fuer seine Stadt nicht noch einmal")
+    void artwechselSpielerZuStadt() {
+        Aufbau a = new Aufbau(true);
+        a.gib(ANNA, 10L);
+        a.besitzt(ANNA, Kosmetikart.TITEL, "kartenfarbe-see");
+        Optional<Parzelle> stadt = Optional.of(annastadt(Zustand.AKTIV));
+
+        assertEquals(Kosmetikhaus.Bescheid.ALTE_ART,
+                a.haus.pruefe(ANNA, "kartenfarbe-see", stadt).bescheid());
+        assertEquals(Kosmetikhaus.Bescheid.ALTE_ART,
+                a.haus.kaufe(ANNA, "kartenfarbe-see", stadt).bescheid());
+        a.nichtsGeschehen();
+        assertEquals(10L, a.gold.guthaben(ANNA));
+        assertEquals(List.of(), a.ablage.echte().besitz(KASSE), "die Kasse hat nichts");
+    }
+
+    @Test
+    @DisplayName("37d-k - Dieselbe Seite bei einem anderen Traeger ist KEIN Artwechsel: der Banner seiner zweiten Stadt wird gekauft")
+    void zweiteStadtKauftNeu() {
+        // Das Gegenbeispiel zu 37d-i/j: Zaehlte jedes bezahlte Stueck desselben Namens,
+        // kaeme Anna fuer ihre zweite Stadt nie mehr an dieselbe Kartenfarbe.
+        Aufbau a = new Aufbau(true);
+        a.gib(ANNA, 10L);
+        UUID andereKasse = UUID.nameUUIDFromBytes("andere-kasse".getBytes(
+                StandardCharsets.UTF_8));
+        assertTrue(a.ablage.echte().erwirb(new Kosmetikstueck(andereKasse,
+                Kosmetikart.KARTENFARBE, "kartenfarbe-see", ANNA, 4L, JETZT)));
+
+        assertEquals(Kosmetikhaus.Bescheid.GEKAUFT, a.haus.kaufe(ANNA, "kartenfarbe-see",
+                Optional.of(annastadt(Zustand.AKTIV))).bescheid());
+        assertEquals(6L, a.gold.guthaben(ANNA));
+    }
+
+    @Test
     @DisplayName("Derselbe Name unter einer ANDEREN Art: ALTE_ART - nie zweimal zahlen, und kein Anlegen angeboten")
     void besitzUnterAndererArtWirdNichtNochEinmalBezahlt() {
         // Grundsatz 4: im Zweifel verliert der Server und nie der Spieler. Der Griff
@@ -696,6 +763,25 @@ class KosmetikhausTest {
         assertEquals(List.of("abbuchen " + ANNA + " 2 MUENZHAUS_KAUF"), a.kasse.mitschrift);
         assertEquals(10L, a.gold.guthaben(ANNA));
         assertEquals(List.of(), a.gemeldet, "der Stand ist wie vorher - nichts zu melden");
+    }
+
+    @Test
+    @DisplayName("37d-c - Sagt die Kasse nein, traegt die Absage den FRISCHEN Stand - nicht 'fehlen 0'")
+    void abbuchenSagtNeinFrischerStand() {
+        // Zwischen Lesen und Abbuchen gibt Anna 9 Goldmark aus: Es bleibt 1, der Preis ist
+        // 2. Mit dem gelesenen Stand 10 rechnete der Satz "dir fehlen 0".
+        Aufbau a = new Aufbau(true);
+        a.gib(ANNA, 10L);
+        a.kasse.abbuchenSagtNein = true;
+        a.kasse.beimAbbuchen = () -> a.kasse.echte.abbuchen(ANNA, 9L,
+                Buchungsgrund.MUENZHAUS_KAUF);
+
+        Kosmetikhaus.Entscheid entscheid = a.haus.kaufe(ANNA, "titel-wanderer", KEINE);
+
+        assertEquals(Kosmetikhaus.Bescheid.ZU_WENIG_GOLDMARK, entscheid.bescheid());
+        assertEquals(1L, entscheid.stand(), "frisch gelesen nach der Ruecknahme");
+        assertEquals(2L, entscheid.preis());
+        assertEquals(List.of(), a.ablage.echte().besitz(ANNA), "der Griff ist zurueck");
     }
 
     @Test
@@ -1019,7 +1105,8 @@ class KosmetikhausTest {
                 "namensfarbe-gold - - erfuellt -",
                 "kartenfarbe-forst - - - -",
                 "kartenfarbe-see besessen angelegt erfuellt -"), zeilen(tafel));
-        assertEquals(List.of("besitz " + ANNA, "auswahl " + ANNA, "besitz " + KASSE,
+        assertEquals(List.of("besitz " + ANNA, "auswahl " + ANNA, "bezahltVon " + ANNA,
+                "besitz " + KASSE,
                 "auswahl " + KASSE), a.ablage.mitschrift());
     }
 
@@ -1036,7 +1123,8 @@ class KosmetikhausTest {
         assertEquals(Optional.empty(), tafel.stadt());
         assertEquals("kartenfarbe-see - - erfuellt bezahlbar", zeilen(tafel).get(5),
                 "nicht besessen - die Kasse gehoert nicht ihm");
-        assertEquals(List.of("besitz " + BERT, "auswahl " + BERT), a.ablage.mitschrift());
+        assertEquals(List.of("besitz " + BERT, "auswahl " + BERT, "bezahltVon " + BERT),
+                a.ablage.mitschrift());
     }
 
     @Test

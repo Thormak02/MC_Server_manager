@@ -427,7 +427,7 @@ permissions:
     # default: op, weil die Liste nennt, wer wen gemeldet hat. Das ist unter Spielern
     # Zuendstoff; der eigene Meldungsstand kommt nach Plan 12c.4 auf die Spielerseite,
     # und dort sieht jeder nur seine eigenen.
-    description: Darf Meldungen sehen, annehmen, abschliessen und abweisen
+    description: Darf Meldungen sehen, annehmen, zurueckgeben, abschliessen und abweisen
     default: op
   # DIE STRAFEN [Schritt 16a Teil B]: /strafe und /bannliste.
   #
