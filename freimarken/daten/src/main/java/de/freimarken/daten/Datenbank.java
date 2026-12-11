@@ -2689,6 +2689,27 @@ public final class Datenbank implements AutoCloseable {
               PRIMARY KEY (traeger, posten)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
+            // Schritt 106 - DER SCHALTER JE VORRATSART [10.12.2026, A33]: je Traeger und Posten
+            // (Vorratsart.posten), ob die Ware von selbst wirkt (Konfetti im Ziel). Eine fehlende
+            // Zeile heisst an; MariaVorrat schreibt nur beim Schalten. Getrennt von kosmetik_vorrat,
+            // damit ein Schalter keine Ladungszeile anlegt.
+            """
+            CREATE TABLE IF NOT EXISTS vorrat_schalter (
+              traeger CHAR(36)    NOT NULL,
+              posten  VARCHAR(32) NOT NULL,
+              an      BOOLEAN     NOT NULL,
+              PRIMARY KEY (traeger, posten)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 107 - DER HINWEIS AN DEN STADTBESITZER [10.12.2026, Abschluss 34]: 0 =
+            // keiner, 1 = wartet (die Erinnerung an alle hielt die Drossel an), 2 = gelesen.
+            // MariaFeste schreibt nur 0 -> 1 und 1 -> 2, je ein bedingtes UPDATE - so je Fest
+            // hoechstens EIN Hinweis, auch ueber einen Neustart. Altbestand = keiner. Geleert
+            // mit stadtfeste.
+            """
+            ALTER TABLE stadtfeste
+              ADD COLUMN IF NOT EXISTS besitzer_hinweis TINYINT NOT NULL DEFAULT 0
+            """,
             // BAHN-A-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // BAHN-B-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // BAHN-C-SCHEMA: neue Schritte direkt UEBER dieser Zeile
@@ -3089,9 +3110,94 @@ public final class Datenbank implements AutoCloseable {
         return SCHRITTE.size();
     }
 
-    /** Legt fehlende Tabellen an. Mehrfach aufrufbar. */
+    /**
+     * Name der Sperre um jede Migration [35j-1] - hinter dem Schemanamen, denn GET_LOCK gilt
+     * fuer den ganzen Datenbankrechner, und ein Probenlauf gegen das Testschema soll den
+     * Start des Spielservers nicht aufhalten. Plugin-Start und {@link SchemaLauf} gehen
+     * beide durch {@link #migriere()} und nehmen damit dieselbe.
+     */
+    static final String SCHEMA_SPERRE = "freimarken_schema";
+
+    /** Je Versuch so lange auf die Sperre warten - unter der Antwortfrist von 5 s. */
+    private static final int SPERRE_WARTEN_S = 3;
+
+    /** So viele Versuche, zusammen rund zwei Minuten [35j-1]. Fuer Proben verstellbar. */
+    private int sperrversuche = 40;
+
+    /** Nur fuer Proben [35j-1]: eine besetzte Sperre soll nicht zwei Minuten warten. */
+    void setzeSperrversuche(int versuche) {
+        this.sperrversuche = versuche;
+    }
+
+    /**
+     * Legt fehlende Tabellen an. Mehrfach aufrufbar.
+     *
+     * <p><b>Unter einer Sperre</b> [35j-1]: Der Manager richtet das Schema mit
+     * {@link SchemaLauf} ein, waehrend vielleicht gerade der Spielserver startet. Zwei
+     * Migrationen nebeneinander laesen beide denselben Stand und fuehrten denselben Schritt
+     * zweimal aus - das zweite {@code INSERT INTO schema_stand} scheitert am Schluessel,
+     * ein Schritt ohne {@code IF NOT EXISTS} schon vorher. Wer die Sperre nicht bekommt,
+     * wirft, statt ohne sie zu migrieren.
+     */
     public synchronized void migriere() throws SQLException {
         Connection c = verbindung();
+        nimmSchemasperre(c);
+        try {
+            migriereUnterSperre(c);
+        } finally {
+            gibSchemasperreFrei(c);
+        }
+    }
+
+    private void nimmSchemasperre(Connection c) throws SQLException {
+        for (int versuch = 1; versuch <= sperrversuche; versuch++) {
+            try (var anweisung = c.prepareStatement(
+                    "SELECT GET_LOCK(CONCAT(COALESCE(DATABASE(), ''), '.', ?), ?)")) {
+                anweisung.setString(1, SCHEMA_SPERRE);
+                anweisung.setInt(2, SPERRE_WARTEN_S);
+                try (var ergebnis = anweisung.executeQuery()) {
+                    if (ergebnis.next() && ergebnis.getInt(1) == 1) {
+                        return;
+                    }
+                }
+            }
+        }
+        throw new SQLException("Die Schema-Sperre ist besetzt - eine andere Migration"
+                + " (Spielserver-Start oder SchemaLauf) laeuft noch. Spaeter erneut versuchen.");
+    }
+
+    private static void gibSchemasperreFrei(Connection c) {
+        try (var anweisung = c.prepareStatement(
+                "SELECT RELEASE_LOCK(CONCAT(COALESCE(DATABASE(), ''), '.', ?))")) {
+            anweisung.setString(1, SCHEMA_SPERRE);
+            anweisung.executeQuery().close();
+        } catch (SQLException ignoriert) {
+            // Eine tote Verbindung gibt ihre Sperren von selbst frei.
+        }
+    }
+
+    /**
+     * Der erreichte Schemastand - 0, solange {@code schema_stand} fehlt [35j-1]. Legt
+     * nichts an: {@link SchemaLauf} fragt damit VOR der Migration.
+     */
+    public synchronized int schemaStand() throws SQLException {
+        Connection c = verbindung();
+        try (Statement anweisung = c.createStatement();
+             var ergebnis = anweisung.executeQuery("SELECT COUNT(*) FROM"
+                     + " information_schema.tables WHERE table_schema = DATABASE()"
+                     + " AND table_name = 'schema_stand'")) {
+            if (!ergebnis.next() || ergebnis.getInt(1) == 0) {
+                return 0;
+            }
+        }
+        try (Statement anweisung = c.createStatement();
+             var ergebnis = anweisung.executeQuery(
+                     "SELECT COALESCE(MAX(schritt), 0) FROM schema_stand")) {
+            return ergebnis.next() ? ergebnis.getInt(1) : 0;
+        }
+    }
+
+    private void migriereUnterSperre(Connection c) throws SQLException {
         try (Statement anweisung = c.createStatement()) {
             anweisung.execute("""
                     CREATE TABLE IF NOT EXISTS schema_stand (
@@ -3158,6 +3264,7 @@ public final class Datenbank implements AutoCloseable {
         try (Statement anweisung = verbindung().createStatement()) {
             // Tabellen der Bahnen zuerst [08.12.2026, R0]: Kinder vor allen alten Tabellen.
             anweisung.execute("DELETE FROM kosmetik_vorrat");
+            anweisung.execute("DELETE FROM vorrat_schalter");
             // BAHN-A-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-B-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-C-LEEREN: neue Eintraege direkt UEBER dieser Zeile

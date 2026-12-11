@@ -47,6 +47,8 @@ enum StadtmenueSatz implements Satz {
     WAPPEN_JA_NAME("stadtmenue.wappen.ja-name", Art.SATZ, "stadt"),
     WAPPEN_JA_ERKLAERUNG("stadtmenue.wappen.ja-erklaerung", Art.SATZ, "preis"),
     WAPPEN_EINGETRAGEN("stadtmenue.wappen.eingetragen", Art.SATZ, "stadt", "preis"),
+    // [E32] Die Wartezeile nach ungewisser Zahlung - beim Ratsherrn, nicht beim Wappenmeister.
+    WAPPEN_WARTE("stadtmenue.wappen.warte", Art.SATZ, "sekunden"),
     // Der Ratsherr je Stadt [E15].
     RATSHERR_NAME("stadtmenue.ratsherr.name", Art.SATZ),
     RATSHERR_ERKLAERUNG("stadtmenue.ratsherr.erklaerung", Art.SATZ),
@@ -114,6 +116,12 @@ enum StadtmenueSatz implements Satz {
     /** [E25] Die Erinnerung an alle, erinnerung-stunden vor Beginn - einmal je Fest. */
     FEST_ERINNERUNG_ANSAGE("stadtmenue.fest.erinnerung-ansage", Art.SATZ, "stadt", "paket",
             "beginn"),
+    /**
+     * [Abschluss 34] An den Stadtbesitzer: die Erinnerung an alle hielt die Drossel an - sofort
+     * oder beim naechsten Beitritt, je Fest einmal (Festhinweis).
+     */
+    FEST_ERINNERUNG_GEDROSSELT("stadtmenue.fest.erinnerung-gedrosselt", Art.SATZ, "stadt",
+            "paket", "beginn"),
     /** [E24] Titel der Zeile im Kalender (/termine) je offenes Fest - KEIN Farbtag, 48 Zeichen. */
     FEST_KALENDER_TITEL("stadtmenue.fest.kalender-titel", Art.WORT, "stadt"),
     /** [E24] Text der Zeile im Kalender - KEIN Farbtag, hoechstens 256 Zeichen. */

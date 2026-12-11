@@ -37,11 +37,15 @@ class MenuetafelTest {
     }
 
     @Test
-    @DisplayName("1 - das Hauptmenue nennt zwoelf Befehle, jeder in seinem Fach")
+    @DisplayName("1 - das Hauptmenue nennt dreizehn Befehle, jeder in seinem Fach")
     void dasHauptmenueNenntZwoelfBefehle() {
+        // 10.12.2026, F32: /wiki auf Fach 24, neben den Auskuenften.
         assertEquals(List.of("parzelle", "mark", "rang", "beruf", "markt", "laden",
-                        "freistadt", "werder", "wolke", "hilfe", "regeln", "termine"),
+                        "freistadt", "werder", "wolke", "hilfe", "regeln", "termine",
+                        "wiki"),
                 Menuetafel.HAUPT.befehle());
+        assertEquals(Optional.of("wiki"),
+                Menuetafel.HAUPT.imFach(24).map(Menuetafel.Eintrag::befehl));
         assertEquals(27, Menuetafel.HAUPT.faecher());
     }
 

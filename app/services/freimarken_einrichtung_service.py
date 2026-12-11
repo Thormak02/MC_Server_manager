@@ -71,6 +71,12 @@ PLUGIN_DATEI = "Freimarken.jar"
 CONFIG_ZIEL = "plugins/Freimarken/config.yml"
 # Der Repo-Stand, aus dem das Plugin dieses Servers zuletzt gebaut wurde.
 STAND_DATEI = "plugins/Freimarken/plugin-stand.txt"
+# Die Aenderungszeit des Jars, mit dem der letzte SchemaLauf das Schema gehoben hat. Liegt
+# neben der Zugangsdatei (data/ ist nicht im Repo). Ein Plugin unter plugins/, das aelter
+# ist, verweigert den Start ("aelter als das Schema"). shutil.copy2 behaelt die Zeit.
+SCHEMA_JAR_DATEI = "schema-jar.txt"
+# Dateisysteme runden Aenderungszeiten (FAT: 2 s) - so viel gilt noch als gleich alt.
+ZEIT_SPIEL = 2.0
 
 
 class EinrichtungFehler(Exception):
@@ -190,6 +196,153 @@ def _baue_mit_gradle(java: str, umgebung: dict[str, str]) -> tuple[bool, str]:
         return False, ("Der Bau meldete Erfolg, aber unter "
                        + str(PFAD_GEBAUT) + " liegt kein Jar.")
     return True, "Plugin gebaut: " + jar.name
+
+
+# Das Spielschema OHNE Spielserver: Das Plugin-Jar ist ein fettes Jar (core, daten und der
+# MariaDB-Treiber) und bringt mit ``SchemaLauf`` einen eigenen Einstieg mit, der genau die
+# Schemaschritte des Plugin-Starts ausfuehrt (Datenbank.migriere, unter derselben
+# DB-Sperre wie das Plugin). Zugangsdaten liest er selbst aus der Zugangsdatei; hier geht
+# nur ihr PFAD weiter, und seine Ausgabe nennt nie ein Kennwort.
+SCHEMA_KLASSE = "de.freimarken.daten.SchemaLauf"
+# Die Sperre wartet bis etwa 120 s auf ein gleichzeitig startendes Plugin; dazu kommen
+# die Schemaschritte selbst.
+FRIST_SCHEMA = 600
+
+
+def lege_schema_an(db, *, bauen: bool = True) -> tuple[int, str]:
+    """Die Tabellen des Spielschemas anlegen, ohne den Spielserver zu starten. Wirft nicht.
+
+    ``bauen``: vorher ``:paper:jar`` bauen (nach einem Update ist das Jar unter ``plugins/``
+    noch das alte). Ohne Bau nimmt der Lauf das zuletzt gebaute Jar. Nach Code 0 bekommt
+    jeder GESTOPPTE Freimarken-Server dieses Jar (``lege_jar_in_gestoppte_server``;
+    ``plugin-stand.txt`` nur bei ``bauen``), ein laufender erst bei ``vor_dem_start``.
+
+    :return: (Code, Ausgabe). Code wie ``SchemaLauf``: 0 = Schema aktuell, 1 = Fehler,
+        2 = Zugangsdatei fehlt oder ist unvollstaendig; 124 = Frist, 127 = nicht gestartet.
+    """
+    # Zuerst: Ohne eingerichtete Datenbank des Plugins gibt es nichts anzulegen - und
+    # dann auch keinen Grund fuer einen Bau.
+    if not PFAD_ZUGANG.is_file():
+        return 2, ("Die Zugangsdatei data/freimarken/datenbank.properties fehlt - die "
+                   "Datenbank des Plugins ist noch nicht eingerichtet.")
+    zeilen: list[str] = []
+    if bauen:
+        ok, text = baue_plugin(db)
+        if not ok:
+            return 127, text
+        zeilen.append(text)
+    jar = jar_pfad()
+    if jar is None:
+        return 127, "Kein gebautes Plugin-Jar unter " + str(PFAD_GEBAUT) + "."
+    heim = _java_heim(db)
+    if not heim:
+        return 127, "Kein JDK mit Java " + str(JAVA_MINDESTENS) + "+ gefunden."
+    befehl = [str(Path(heim) / "bin" / "java.exe"), "-cp", str(jar), SCHEMA_KLASSE,
+              "--properties", str(PFAD_ZUGANG)]
+    try:
+        lauf = subprocess.run(befehl, cwd=str(WURZEL), capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL,
+                              timeout=FRIST_SCHEMA, check=False)
+    except subprocess.TimeoutExpired:
+        return 124, ("SchemaLauf hat nach " + str(FRIST_SCHEMA // 60)
+                     + " Minuten nicht geantwortet und wurde abgebrochen.")
+    except OSError as fehler:
+        return 127, "SchemaLauf liess sich nicht starten (" + type(fehler).__name__ + ")."
+    ausgabe = (lauf.stdout or "") + "\n" + (lauf.stderr or "")
+    zeilen += [z.rstrip() for z in ausgabe.splitlines() if z.strip()]
+    if lauf.returncode == 0:
+        # Das Schema steht jetzt auf dem Stand DIESES Jars - ein aelteres Plugin unter
+        # plugins/ verweigerte damit den Start. Also gleich mitziehen [Gegenleser 35].
+        _merke_schema_jar(jar)
+        zeilen += lege_jar_in_gestoppte_server(db, gebaut=bauen)
+    return lauf.returncode, "\n".join(zeilen)[-2000:]
+
+
+def _zeit(pfad: Path | None) -> float | None:
+    try:
+        return pfad.stat().st_mtime if pfad is not None else None
+    except OSError:
+        return None
+
+
+def _schema_jar_merker() -> Path:
+    return PFAD_ZUGANG.parent / SCHEMA_JAR_DATEI
+
+
+def _merke_schema_jar(jar: Path) -> None:
+    zeit = _zeit(jar)
+    if zeit is None:
+        return
+    try:
+        _schema_jar_merker().write_text(repr(zeit), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _schema_jar_zeit() -> float | None:
+    """Wie alt das Jar war, das das Schema zuletzt gehoben hat - None, wenn unbekannt."""
+    try:
+        return float(_schema_jar_merker().read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return None
+
+
+def _laeuft(server) -> bool:
+    """Im Zweifel laeuft er: Ein laufender Server haelt sein Jar gesperrt, und seine
+    config.yml bekaeme die neuen Rechte, ohne dass das Plugin sie schon liest."""
+    try:
+        from app.services import process_service
+
+        if process_service.is_running(int(server.id)):
+            return True
+        if (getattr(server, "status", None) or "stopped") != "stopped":
+            return True
+        return bool(process_service.find_process_ids_for_server_path(server.base_path))
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def lege_jar_in_gestoppte_server(db, *, gebaut: bool) -> list[str]:
+    """Nach einem SchemaLauf mit Code 0: dessen Jar in jeden GESTOPPTEN Freimarken-Server.
+
+    Sonst trifft beim naechsten Start ein altes Jar das neue Schema und verweigert den
+    Start - und scheitert dann in ``vor_dem_start`` der Bau, gibt es kein neueres. Ein
+    laufender Server bleibt unberuehrt (Windows sperrt sein Jar); er bekommt das neue
+    Plugin bei seinem naechsten Start. Nie wird ein neueres Plugin durch ein aelteres
+    ersetzt. ``plugin-stand.txt`` setzt das nur, wenn das Jar in diesem Lauf gebaut wurde -
+    sonst stammt es womoeglich aus einem frueheren Stand, und ``vor_dem_start`` soll dann
+    beim naechsten Start noch selbst bauen. Wirft nicht.
+    """
+    if db is None:
+        return []
+    zeilen: list[str] = []
+    try:
+        from app.models.server import Server
+        from app.services.spielerseite_bereitstellung_service import repo_stand
+
+        jar = jar_pfad()
+        neu = _zeit(jar)
+        if neu is None:
+            return []
+        stand = repo_stand() if gebaut else None
+        for server in db.query(Server).filter(Server.freimarken_enabled.is_(True)).all():
+            basis = Path(str(server.base_path))
+            alt = _zeit(basis / PLUGIN_ORDNER / PLUGIN_DATEI)
+            if alt is None or alt >= neu - ZEIT_SPIEL:
+                continue
+            if _laeuft(server):
+                zeilen.append(str(server.name) + ": laeuft - das neue Plugin kommt beim"
+                              " naechsten Start.")
+                continue
+            ok, text = lege_jar_ab(server)
+            if ok and stand:
+                merker = basis / STAND_DATEI
+                merker.parent.mkdir(parents=True, exist_ok=True)
+                merker.write_text(stand, encoding="utf-8")
+            zeilen.append(str(server.name) + ": " + text)
+    except Exception as fehler:  # noqa: BLE001 - der SchemaLauf selbst ist gelungen
+        zeilen.append("Plugin nicht in die Server gelegt (" + type(fehler).__name__ + ").")
+    return zeilen
 
 
 def jar_pfad() -> Path | None:
@@ -590,7 +743,8 @@ def vor_dem_start(db, server) -> list[str]:
 
     Nach einem Update des Managers bekommt ein eingerichteter Server hier das neue Plugin und
     in seiner config.yml die neuen Rollenrechte. Scheitert etwas, startet er mit der
-    bisherigen Fassung, und der naechste Start versucht es wieder.
+    bisherigen Fassung, und der naechste Start versucht es wieder - es sei denn, das Schema
+    ist schon neuer als diese Fassung (``_ohne_neues_jar``).
 
     :return: die Zeilen fuer die Konsole
     """
@@ -607,12 +761,37 @@ def vor_dem_start(db, server) -> list[str]:
 
     ok, text = baue_plugin(db)
     if not ok:
-        return [text, "Der Server startet mit der bisherigen Fassung des Plugins."]
+        return [text] + _ohne_neues_jar(server, altes_jar, ersatz=True)
     ok, text = lege_jar_ab(server)
     if ok:
         merker.parent.mkdir(parents=True, exist_ok=True)
         merker.write_text(stand, encoding="utf-8")
-    return [text]
+        return [text]
+    return [text] + _ohne_neues_jar(server, altes_jar, ersatz=False)
+
+
+def _ohne_neues_jar(server, altes_jar: Path, *, ersatz: bool) -> list[str]:
+    """Bau oder Ablage gescheitert: Was bedeutet das fuer den Start?
+
+    Meist nichts - der Server startet mit der bisherigen Fassung. Hat aber ein SchemaLauf
+    das Schema inzwischen mit einem NEUEREN Jar gehoben, verweigert das alte den Start. Dann
+    kommt das gebaute Jar, mit dem das geschah (``ersatz``, ohne ``plugin-stand.txt``: der
+    naechste Start baut wieder), und sonst eine klare Meldung statt eines stillen Starts.
+    """
+    schema = _schema_jar_zeit()
+    alt = _zeit(altes_jar)
+    if schema is None or alt is None or alt >= schema - ZEIT_SPIEL:
+        return ["Der Server startet mit der bisherigen Fassung des Plugins."]
+    if ersatz:
+        neu = _zeit(jar_pfad())
+        if neu is not None and neu >= schema - ZEIT_SPIEL:
+            ok, text = lege_jar_ab(server)
+            if ok:
+                return ["Statt dessen das zuletzt gebaute Plugin, mit dem das Schema gehoben"
+                        " wurde: " + text]
+    return ["ACHTUNG: Das Schema der Datenbank ist neuer als das Plugin unter plugins/ -"
+            " Freimarken verweigert damit den Start. Erst ein gelungener Bau beim naechsten"
+            " Start (oder die Einrichtung auf der Freimarken-Seite) behebt das."]
 
 
 def _rollenrechte(text: str) -> dict[str, list[str]]:

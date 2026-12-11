@@ -89,14 +89,12 @@
         </div>
         <div class="align-end">
             <label class="stack">
-                <span>Standard-Template</span>
+                <span>Standard fuer diesen Servertyp</span>
                 <input id="is_default" name="is_default" type="checkbox" value="1" {% if template.is_default %}checked{% endif %}>
             </label>
+            <p class="muted">Greift beim Erstellen &uuml;ber &bdquo;Server erstellen&ldquo;, wenn dort kein anderes Template gew&auml;hlt ist; Loader, Java-Profil und Startparameter nur bei gleicher Minecraft-Version. Ausgenommen: Modpack- und Lobby-Server &ndash; sie bringen ihre eigenen Einstellungen mit.</p>
         </div>
-        <div class="stack" style="grid-column: span 4;">
-            <label for="default_properties_json">Default Properties JSON (optional)</label>
-            <textarea id="default_properties_json" name="default_properties_json" rows="4">{{ template.default_properties_json or '' }}</textarea>
-        </div>
+        {% include "_datei_vorlagen_felder.html" %}
         <div class="align-end">
             <button type="submit">Template aktualisieren</button>
             <a class="button-like" href="/templates">Zurueck</a>

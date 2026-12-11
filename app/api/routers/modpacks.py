@@ -84,6 +84,12 @@ def _rollback_failed_modpack_server(
     db.execute(delete(PendingModpackInstall).where(PendingModpackInstall.server_id == server_id))
     db.delete(server)
     db.commit()
+    try:
+        from app.services import monitoring_service
+
+        monitoring_service.vergiss_server(server_id)
+    except Exception:
+        pass
 
     audit_service.log_action(
         db,

@@ -644,7 +644,9 @@ befehl:
     menu: "Das Hauptmenue - jeder Befehl mit einem Klick"
     # 21.11.2026: die Regeln und die Befehlsliste.
     regeln: "Was auf diesem Server gilt - mit /regeln chat im Chat"
-    hilfe: "Alle Befehle, nach Bereichen geordnet"
+    hilfe: "Das Mini-Wiki mit den Themen - /hilfe befehle zeigt alle Befehle"
+    # 10.12.2026: der Link aufs Spieler-Wiki.
+    wiki: "Der Link auf das Spieler-Wiki - mit einem Thema auf genau dessen Seite"
     shop: "Deine Kistenshops auflisten und fuer andere freigeben"
     handel: "Mit einem anderen Spieler direkt tauschen - Gegenstaende und Mark"
     termine: "Was der Server plant - ansehen und anmelden"
@@ -701,6 +703,8 @@ befehl:
     mitglied: "Deine Mitgliedschaft - Stand, Abzeichen an/aus, Stiftertafel an/aus"
     # 09.12.2026, A13/A21: Streit um Dienstauftraege entscheiden, offene Auftraege entfernen. Nur das Team (freimarken.auftrag.schlichten).
     auftrag: "Auftragsbrett fuers Team - Streitfaelle entscheiden, anstoessige Auftraege entfernen"
+    # 10.12.2026, A31: der eigene Vorrat an Verbrauchsware. Fuer JEDEN (freimarken.vorrat.nutzen).
+    vorrat: "Dein Vorrat an Feuerwerk und anderer Verbrauchsware - kaufen im Muenzhaus, zuenden, ausrufen"
 
 parzelle:
   # Das Wort fuer den Preis 0 - es wird in info.frei, info.frei-am-limit und
@@ -3918,11 +3922,14 @@ menue:
       name: "<kopf>Wolkenwerder</kopf>"
       erklaerung: "<fliesstext>Deine Wolkeninsel, ihr Biom und die Herausforderungen</fliesstext>"
     hilfe:
-      name: "<kopf>Alle Befehle</kopf>"
-      erklaerung: "<fliesstext>Die ganze Liste, nach Bereichen geordnet</fliesstext>"
+      name: "<kopf>Hilfe</kopf>"
+      erklaerung: "<fliesstext>Themen zum Anklicken, dazu alle Befehle</fliesstext>"
     regeln:
       name: "<kopf>Die Regeln</kopf>"
       erklaerung: "<fliesstext>Was auf diesem Server gilt</fliesstext>"
+    wiki:
+      name: "<kopf>Das Wiki</kopf>"
+      erklaerung: "<fliesstext>Der Link auf das Spieler-Wiki im Chat</fliesstext>"
     termine:
       name: "<kopf>Termine</kopf>"
       erklaerung: "<fliesstext>Was geplant ist, und wann</fliesstext>"
@@ -4876,6 +4883,69 @@ hilfe:
   zeile: "<hinweis>/{befehl}</hinweis><gedaempft> - </gedaempft><fliesstext>{beschreibung}</fliesstext>"
   # Die Zeile unter der Liste. Darf leer bleiben: fuss: ""
   fuss: "<gedaempft>Jeder Befehl ohne Zusatz zeigt, was er kann.</gedaempft>"
+  # DAS MINI-WIKI [10.12.2026]: /hilfe zeigt die Uebersicht, /hilfe mit einem Thema das
+  #   Thema, /hilfe befehle die Liste oben. Das ANKLICKEN setzt das Plugin, nicht diese
+  #   Datei: Eine Themenzeile zeigt ihr Thema, eine Befehlszeile setzt den Befehl in die
+  #   Eingabe, und JEDE Zeile mit {adresse} oeffnet die Adresse im Browser - auch wenn du
+  #   die Adresse aus dem Satz nimmst.
+  uebersicht:
+    kopf: "<kopf>Hilfe - klick ein Thema an</kopf>"
+    # {name} der Name des Themas (hilfe.thema).
+    thema: "<gedaempft> - </gedaempft><hinweis>{name}</hinweis>"
+    # {adresse} - hilfe.wiki-adresse aus der config.yml.
+    wiki: "<fliesstext>Alles ausfuehrlich: </fliesstext><betont>{adresse}</betont>"
+    befehle: "<gedaempft>Alle Befehle auf einen Blick: </gedaempft><hinweis>/hilfe befehle</hinweis>"
+  # {name} der Name des Themas.
+  themenkopf: "<kopf>{name}</kopf>"
+  # {adresse} - die Wiki-Seite genau dieses Themas.
+  mehr-im-wiki: "<fliesstext>Mehr im Wiki: </fliesstext><betont>{adresse}</betont>"
+  # /wiki und /wiki mit einem Thema. {adresse} die Seite, {name} der Name des Themas.
+  wiki:
+    link: "<kopf>Das Wiki des Freimarkenbundes: </kopf><betont>{adresse}</betont>"
+    seite: "<kopf>{name} im Wiki: </kopf><betont>{adresse}</betont>"
+  # Ein Thema, das es nicht gibt. {themen} - die Themen, die es gibt. Das Getippte steht
+  #   mit Absicht nicht im Satz.
+  unbekannt: "<warnung>Dieses Thema gibt es nicht.</warnung><fliesstext> Themen: {themen}</fliesstext>"
+  # Was ueber einer Zeile zum Anklicken steht, wenn die Maus darauf zeigt.
+  klick:
+    oeffnen: "<gedaempft>Anklicken oeffnet die Seite im Browser</gedaempft>"
+    thema: "<gedaempft>Anklicken zeigt es hier im Chat</gedaempft>"
+    befehl: "<gedaempft>Anklicken setzt den Befehl in die Eingabe</gedaempft>"
+  # DIE THEMEN: je Thema aus hilfe.themen der config.yml ein name und ein text. Ein neues
+  #   Thema braucht hier zwei Zeilen - fehlen sie, nennt der Startbericht sie, und /hilfe
+  #   zeigt den Schluessel statt des Namens. name ist ein Wort OHNE Farbe (es wird
+  #   eingesetzt), text ein Satz mit Farbe; BACKSLASH-n trennt seine Zeilen.
+  thema:
+    erste-schritte:
+      name: "Erste Schritte"
+      text: "<fliesstext>Mach den Rundgang mit der Stadtfuehrerin, nimm dir deine erste Parzelle - sie ist gratis - und waehle einen Beruf.\nVieles bedienst du direkt bei den Dorfbewohnern in Altfurt: Rechtsklick oeffnet ihr Menue.</fliesstext>"
+    altfurt:
+      name: "Altfurt und seine Leute"
+      text: "<fliesstext>Altfurt steht unter Stadtfrieden: Hier baut und kaempft niemand. Hier findest du die Aemter, den Markt, die Handwerker und alle Portale.\n/weg legt dir eine Spur zu jedem Ort, /warp altfurt bringt dich kostenlos zurueck.</fliesstext>"
+    geld:
+      name: "Geld - Mark und Goldmark"
+      text: "<fliesstext>Mark verdienst du mit deinem Beruf, beim Handel und in Spielen. Goldmark ist die seltene Muenze fuer Kosmetik - aus dem Shop oder der Wechselstube im Muenzhaus.\nBei jedem Handel nimmt der Bund eine kleine Marktgebuehr.</fliesstext>"
+    grundstuecke:
+      name: "Grundstuecke und Parzellen"
+      text: "<fliesstext>Die erste Parzelle in der Marktstadt ist gratis - das Portal liegt im Nordtor. Stell dich auf ein freies Feld und nimm es.\nWeitere kosten Mark, wie viele du haben darfst, sagt dein Rang. Ab der zweiten faellt Grundsteuer an.</fliesstext>"
+    berufe:
+      name: "Berufe und Meisterbriefe"
+      text: "<fliesstext>Mit einem Beruf verdienst du Mark mit dem, was du ohnehin tust: graben, Holz schlagen, ernten, angeln, jagen, bauen.\nMeisterbriefe stellt der Zunftmeister im Zunfthaus aus - jede Stufe hebt den Lohn und bringt eine Faehigkeit.</fliesstext>"
+    reisen:
+      name: "Reisen"
+      text: "<fliesstext>Alle Portale in Altfurt sind gratis, und /warp altfurt bringt dich von ueberall kostenlos zurueck.\nTeleports zu Welten, Spielern und Heimatpunkten kosten eine kleine Gebuehr - der Preis steht da, bevor du zahlst.</fliesstext>"
+    laeden-und-markt:
+      name: "Laeden und Markt"
+      text: "<fliesstext>Kistenshops baust du auf eigenem Grund. In der Markthalle vermietet der Bund Laeden, ab dem Rang Siedler.\nDirekt tauschen geht mit einem anderen Spieler in einem gemeinsamen Fenster - beide bestaetigen.</fliesstext>"
+    freistaedte:
+      name: "Freistaedte"
+      text: "<fliesstext>Ab dem Rang Buerger gruendest du eine eigene Stadt, im Bundesratshaus oder per Befehl.\nIn jeder Freistadt steht ein Ratsherr: Rechtsklick oeffnet das Stadtmenue mit Ausbau, Gebuehr und Kasse.</fliesstext>"
+    bankfach:
+      name: "Bankfach"
+      text: "<fliesstext>Im Tresor des Muenzhauses vermietet der Kaemmerer sichere Schliessfaecher - Rechtsklick auf ihn oeffnet sein Menue.\nDie Miete wird jede Woche abgebucht. Bleibt sie aus, ist das Fach gesperrt, bis du nachzahlst.</fliesstext>"
+    auftragsbrett:
+      name: "Das Auftragsbrett"
+      text: "<fliesstext>Ware bestellen oder liefern: Das Brett bedienst du beim Kontorschreiber im Kaufmannskontor - Rechtsklick oeffnet sein Menue.\nDie Belohnung liegt in der Treuhand, bis geliefert wird.</fliesstext>"
 
 raenge:
   # {rang} - die neue Stufe. Diese Zeile MUSS stehen: Wer neue Rechte bekommt und nicht
@@ -6409,6 +6479,100 @@ stiftertafel:
   # /mitglied tafel an oder /mitglied ohne gelistete Stufe [A25]: {stufen} - mitgliedschaft.stiftertafel-stufen.
   ohne-stufe: "<fliesstext>Deine Zustimmung ist gespeichert - auf der Tafel stehen aber nur: {stufen}.</fliesstext>"
 
+# DIE VERBRAUCHSWARE [10.12.2026, A31] - gekauft im Muenzhaus (Menue am Vorratshaendler,
+# Rueckfall /vorrat kaufen), in Goldmark. Platzhalter je Zeile im Kommentar.
+vorrat:
+  # Die Namen der Waren - eingesetzt, darum ohne Farbtag.
+  ware:
+    feuerwerkskiste: "Feuerwerkskiste"
+    ausruf: "Ausruf"
+    konfetti: "Konfetti"
+  stand:
+    kopf: "<kopf>Dein Vorrat</kopf>"
+    # {ware} {ladungen}
+    zeile: "<fliesstext> - {ware}: noch {ladungen} Ladungen</fliesstext>"
+  nutzung: "<fliesstext>Kaufen im Muenzhaus oder mit /vorrat kaufen und dem Namen der Ware, zuenden mit /vorrat feuerwerk, ausrufen mit /vorrat ausruf und dem Text, Konfetti schalten mit /vorrat konfetti an oder aus.</fliesstext>"
+  nur-spieler: "<fliesstext>/vorrat gehoert einem Spieler - die Konsole hat keinen Vorrat.</fliesstext>"
+  # {ware} - wie getippt.
+  unbekannt: "<warnung>Eine Ware namens {ware} fuehrt das Muenzhaus nicht.</warnung>"
+  gestoert: "<warnung>Der Vorrat ist gerade nicht erreichbar - nichts gebucht. Versuche es gleich noch einmal.</warnung>"
+  kauf:
+    # {ware} {posten} {ladungen} {preis} {bestand} - das Angebot vor dem Kauf.
+    angebot: "<fliesstext>{ware}: {ladungen} Ladungen fuer {preis}, du hast {bestand}. Kaufen mit /vorrat kaufen {posten} bestaetigen</fliesstext>"
+    # {ware} {ladungen} {preis} {bestand}
+    gekauft: "<bestaetigung>Gekauft: {ware}, {ladungen} Ladungen fuer {preis}. Dein Vorrat: {bestand}.</bestaetigung>"
+    aus: "<warnung>Das Muenzhaus verkauft gerade nichts.</warnung>"
+    # {ware}
+    ware-aus: "<warnung>{ware} wird gerade nicht verkauft - vorhandene Ladungen bleiben dir.</warnung>"
+    # {ware} {ladungen} {preis} - das geltende Angebot nach einem Neuladen [A33].
+    neues-angebot: "<warnung>Das Angebot fuer {ware} hat sich geaendert, jetzt {ladungen} Ladungen fuer {preis} - nichts gebucht. Sieh dir das Angebot noch einmal an.</warnung>"
+    # {ware} {bestand} {hoechstens}
+    ueber-hoechstvorrat: "<warnung>Mehr {ware} passt nicht in deinen Vorrat: du hast {bestand}, hoechstens {hoechstens}. Nichts gebucht.</warnung>"
+    # {ware} {preis}
+    zu-wenig: "<warnung>{ware} kostet {preis} - so viel Goldmark hast du nicht. Nichts gebucht.</warnung>"
+    # {ware}
+    ungewiss: "<warnung>Ob der Kauf von {ware} ankam, liess sich nicht feststellen - vielleicht gebucht.</warnung><fliesstext> Schau mit /vorrat nach, bevor du es wiederholst.</fliesstext>"
+  feuerwerk:
+    hier-nicht: "<warnung>Hier zuendet kein Feuerwerk - deine Ladung bleibt.</warnung>"
+    keine-ladung: "<warnung>Deine Feuerwerkskiste ist leer - Nachschub gibt es im Muenzhaus.</warnung>"
+    gezuendet: "<bestaetigung>Die Rakete steigt!</bestaetigung>"
+    versagt: "<warnung>Die Rakete wollte nicht steigen - die Ladung ist verbraucht, das Team sieht im Protokoll nach.</warnung>"
+  # Der Ausruf [A32] - eine Zeile an alle. Der Text des Spielers wird als Klartext eingesetzt.
+  ausruf:
+    # {name} {text} - an alle.
+    zeile: "<betont>Marktschreier {name}:</betont><fliesstext> {text}</fliesstext>"
+    gesendet: "<bestaetigung>Dein Ausruf ist verkuendet.</bestaetigung>"
+    # Das Senden an alle erreichte niemanden - die Ladung ist trotzdem verbraucht.
+    versagt: "<warnung>Dein Ausruf hat niemanden erreicht - die Ladung ist verbraucht, das Team sieht im Protokoll nach.</warnung>"
+    # {laenge}
+    unbrauchbar: "<warnung>Ein Ausruf braucht sichtbaren Text, hoechstens {laenge} Zeichen - deine Ladung bleibt.</warnung>"
+    # {sekunden} - die Restzeit des serverweiten Abstands, aufgerundet, mindestens 1.
+    zu-frueh: "<warnung>Eben erst wurde ausgerufen - der naechste Ausruf geht in {sekunden} Sek. Deine Ladung bleibt.</warnung>"
+    keine-ladung: "<warnung>Du hast keinen Ausruf im Vorrat - Nachschub gibt es im Muenzhaus.</warnung>"
+    eingabe:
+      titel: "<kopf>Ausruf an alle</kopf>"
+      # {laenge}
+      text: "<fliesstext>Dein Text (hoechstens {laenge} Zeichen)</fliesstext>"
+  # Das Konfetti [A33] - der Schalter je Spieler; beide Saetze fuer den Stand und nach dem Schalten.
+  konfetti:
+    an: "<bestaetigung>Dein Konfetti ist an:</bestaetigung><fliesstext> im Ziel eines Rennens und am Ende der Schnitzeljagd faellt je eine Ladung. Ausschalten mit /vorrat konfetti aus</fliesstext>"
+    aus: "<bestaetigung>Dein Konfetti ist aus</bestaetigung><fliesstext> - deine Ladungen bleiben liegen. Einschalten mit /vorrat konfetti an</fliesstext>"
+  menue:
+    titel: "Vorrat im Muenzhaus"
+    ware:
+      # {ware}
+      name: "<kopf>{ware}</kopf>"
+      # {ladungen} {preis} {bestand}
+      erklaerung: "<fliesstext>{ladungen} Ladungen fuer {preis} - du hast {bestand}. Klick: kaufen</fliesstext>"
+      # {bestand} - die Ware wird gerade nicht verkauft.
+      erklaerung-aus: "<gedaempft>Gerade nicht im Verkauf - du hast {bestand}.</gedaempft>"
+    feuerwerk:
+      name: "<bestaetigung>Feuerwerk zuenden</bestaetigung>"
+      # {bestand}
+      erklaerung: "<fliesstext>Eine Ladung aus deiner Kiste - du hast {bestand}.</fliesstext>"
+    ausruf:
+      name: "<bestaetigung>Ausrufen</bestaetigung>"
+      # {bestand}
+      erklaerung: "<fliesstext>Eine Zeile an alle - du hast {bestand}. Klick: Text eingeben</fliesstext>"
+    # Der Konfetti-Schalter [A33] - je Stand ein Knopf; der Klick tippt /vorrat konfetti aus bzw. an.
+    konfetti:
+      an:
+        name: "<bestaetigung>Konfetti: an</bestaetigung>"
+        # {bestand}
+        erklaerung: "<fliesstext>Faellt im Rennziel und am Ende der Schnitzeljagd - du hast {bestand}. Klick: ausschalten</fliesstext>"
+      aus:
+        name: "<gedaempft>Konfetti: aus</gedaempft>"
+        # {bestand}
+        erklaerung: "<fliesstext>Deine {bestand} Ladungen bleiben liegen. Klick: einschalten</fliesstext>"
+    ja:
+      # {ware} {preis}
+      name: "<bestaetigung>{ware} fuer {preis} kaufen</bestaetigung>"
+      # {ladungen}
+      erklaerung: "<fliesstext>{ladungen} Ladungen kommen in deinen Vorrat.</fliesstext>"
+    zurueck:
+      name: "<bestaetigung>Zurueck</bestaetigung>"
+      erklaerung: "<gedaempft>Zur Auswahl</gedaempft>"
+
 # BAHN-A: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
 # DIE HAUSMIETE [08.12.2026, B2] - /haus. Der Hauptweg wird das Tuerschild und der
 # Hausverwalter im Buergeramt; der Befehl ist der Rueckfall. Platzhalter je Zeile im Namen.
@@ -6902,6 +7066,8 @@ stadtmenue:
     ja-erklaerung: "<fliesstext>Kostet {preis} von deinem Goldmark-Konto. Es endet mit der Stadt.</fliesstext>"
     # {preis} - was abgebucht wurde (Goldmark).
     eingetragen: "<bestaetigung>Das Stadtwappen von {stadt} steht in der Wappenrolle - bezahlt {preis}.</bestaetigung>"
+    # {sekunden} - so lange wartet die Sperre nach einer ungewissen Zahlung noch.
+    warte: "<warnung>Der Ratsherr prueft noch deine letzte Zahlung.</warnung><gedaempft> Versuch es in {sekunden} Sek. wieder - und sieh vorher mit /mark muenzhaus verlauf nach.</gedaempft>"
   ratsherr:
     name: "<kopf>Ratsherr</kopf>"
     erklaerung: "<fliesstext>Den Ratsherrn deiner Stadt versetzen oder abschalten.</fliesstext>"
@@ -6971,6 +7137,9 @@ stadtmenue:
     abgesagt-ansage: "<hinweis>Das Stadtfest ({paket}) in {stadt} am {beginn} faellt aus - es wurde abgesagt.</hinweis>"
     # Einmal an alle, stadtfest.pakete.<paket>.erinnerung-stunden vor Beginn [E25].
     erinnerung-ansage: "<bestaetigung>Erinnerung: In {stadt} beginnt am {beginn} ein Stadtfest ({paket}).</bestaetigung>"
+    # An den Stadtbesitzer (sofort oder beim naechsten Beitritt, je Fest einmal), wenn die
+    # Erinnerung an alle wegen ansage-abstand-stunden ausfiel.
+    erinnerung-gedrosselt: "<hinweis>Die Erinnerung an dein Stadtfest ({paket}) in {stadt} am {beginn} ging nicht an alle - deine Stadt hatte kurz davor schon eine Ansage. Das Fest bleibt gebucht.</hinweis>"
     # Der Klicktext hinter der Ansage: reist per /warp freistadt in die Stadt.
     hinreisen: "<betont>[Hinreisen nach {stadt}]</betont>"
     # Jedes gebuchte Fest steht im Kalender (/termine) [E24] - KEIN FARBTAG; kalender-titel

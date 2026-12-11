@@ -68,6 +68,7 @@ from zoneinfo import ZoneInfo
 from spielerseite.abzeichen import mitgliedschaft
 from spielerseite.datenbank import DatenFehler, Quelle
 from spielerseite.einstellungen import Einstellungen
+from spielerseite.klartext import anzeigetext
 from spielerseite.namen import SQL_NAME, anzeigename
 from spielerseite.uhr import ortsdatum
 
@@ -366,7 +367,7 @@ def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
         "wappen_stand": _stand(wappen.get("geaendert")) if wappen else None,
         "haeuser": [{
             "name": einstellungen.hausname(str(z.get("haus") or "")),
-            "schild": str(z.get("schildtext") or ""),
+            "schild": anzeigetext(z.get("schildtext")),
             "miete": _zahl(z.get("miete")),
             "bezahlt_bis": z.get("bezahlt_bis"),
             # Wie Hausvertrag.gesperrt(): offene Wochen über 0 sperren das Haus.

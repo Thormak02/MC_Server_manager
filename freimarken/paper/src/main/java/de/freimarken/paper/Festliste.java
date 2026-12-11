@@ -27,6 +27,15 @@ final class Festliste {
     static final String PFAD_VORLAUF = PFAD + ".vorlauf-stunden";
     /** [E25, Pruefer 23] Je Stadt hoechstens eine Fest-Ansage in so vielen Stunden. */
     static final String PFAD_ANSAGE_ABSTAND = PFAD + ".ansage-abstand-stunden";
+    /** [E32] So oft holt der Takt eine Ansage nach, deren Senden warf; 0 = kein Deckel. */
+    static final String PFAD_NACHHOL_VERSUCHE = PFAD + ".nachhol-versuche";
+    /**
+     * [Abschluss 34] Ob der Stadtbesitzer einen Hinweis bekommt, wenn die Drossel die Erinnerung
+     * an sein Fest anhielt (sofort oder beim naechsten Beitritt, je Fest einmal).
+     */
+    static final String PFAD_BESITZER_HINWEIS = PFAD + ".besitzer-hinweis";
+    /** Der hoechste Deckel der Nachholversuche (bei 5 s Takt eine Stunde). */
+    static final int HOECHSTE_NACHHOLVERSUCHE = 720;
     /** [E27] Die Beginn-Knoepfe im Stadtmenue, in Stunden ab jetzt (0 = sofort). */
     static final String PFAD_BEGINN = PFAD + ".beginn-stunden";
     /** [E23] Je Paket: so viele Stunden muss der Beginn mindestens voraus liegen. */
@@ -73,10 +82,14 @@ final class Festliste {
                     HOECHSTER_VORLAUF, klagen, bericht);
             int ansageAbstand = Jagdliste.ganz(wurzel, PFAD_ANSAGE_ABSTAND,
                     v.ansageAbstandStunden(), 0, HOECHSTER_VORLAUF, klagen, bericht);
+            int nachholVersuche = Jagdliste.ganz(wurzel, PFAD_NACHHOL_VERSUCHE,
+                    v.nachholVersuche(), 0, HOECHSTE_NACHHOLVERSUCHE, klagen, bericht);
+            boolean besitzerHinweis = Jagdliste.janein(wurzel, PFAD_BESITZER_HINWEIS,
+                    v.besitzerHinweis(), klagen, bericht);
             Map<String, Festwerte.Paket> pakete = pakete(wurzel, v, vorlauf, klagen, bericht);
             werte = new Festwerte(an, abstand, erstattung, absageBis, pakete, vorlauf,
                     ansageAbstand, beginnStunden(wurzel, v.beginnStunden(), vorlauf, pakete,
-                            klagen, bericht));
+                            klagen, bericht), nachholVersuche, besitzerHinweis);
         }
         StringBuilder pakete = new StringBuilder();
         for (Map.Entry<String, Festwerte.Paket> p : werte.pakete().entrySet()) {
@@ -98,7 +111,11 @@ final class Festliste {
                 + " %, Vorlauf " + (werte.vorlaufStunden() == 0 ? "ohne Grenze"
                 : "bis " + werte.vorlaufStunden() + " Std.") + ", Ansagen je Stadt "
                 + (werte.ansageAbstandStunden() == 0 ? "ohne Drossel"
-                : "hoechstens alle " + werte.ansageAbstandStunden() + " Std.") + ", Pakete: "
+                : "hoechstens alle " + werte.ansageAbstandStunden() + " Std.")
+                + ", Nachholen " + (werte.nachholVersuche() == 0 ? "ohne Deckel"
+                : "hoechstens " + werte.nachholVersuche() + " Versuche")
+                + ", Hinweis an den Besitzer " + (werte.besitzerHinweis() ? "an" : "aus")
+                + ", Pakete: "
                 + (pakete.length() == 0 ? "keine" : pakete) + ", Beginn-Knoepfe "
                 + beginnText(werte.beginnStunden()) + " Std.");
         return new Ergebnis(werte, List.copyOf(klagen), List.copyOf(bericht));
@@ -166,6 +183,9 @@ final class Festliste {
         return List.copyOf(gelesen);
     }
 
+    /** [E31] Der Text, wenn kein Paket gilt - hinter "es gilt". */
+    static final String KEIN_PAKET = "kein Paket - so ist kein Stadtfest buchbar";
+
     private static Map<String, Festwerte.Paket> pakete(ConfigurationSection wurzel,
                                                        Festwerte v, int vorlauf,
                                                        List<String> klagen,
@@ -182,7 +202,7 @@ final class Festliste {
             Map<String, Festwerte.Paket> vorgabe = vorgabePakete(v, vorlauf, weg);
             klagen.add(PFAD_PAKETE + " ist " + Wirtschaftsliste.wieGetippt(
                     wurzel.get(PFAD_PAKETE)) + " - erwartet werden Pakete (name: {preis,"
-                    + " minuten}). Es " + (vorgabe.size() == 1 ? "gilt " : "gelten ")
+                    + " minuten}). Es " + (vorgabe.size() > 1 ? "gelten " : "gilt ")
                     + namen(vorgabe) + ".");
             klagen.addAll(weg);
             return vorgabe;
@@ -264,11 +284,14 @@ final class Festliste {
         return false;
     }
 
-    /** Die Namen der geltenden Pakete fuer einen Text, gerechnet [E29]: "a", "a und b". */
-    private static String namen(Map<String, Festwerte.Paket> pakete) {
+    /**
+     * Die Namen der geltenden Pakete fuer einen Text, gerechnet [E29]: "a", "a und b"; [E31]
+     * ohne Paket ein Satzrest, der nach "es gilt" passt und die Folge nennt.
+     */
+    static String namen(Map<String, Festwerte.Paket> pakete) {
         List<String> n = new ArrayList<>(pakete.keySet());
         if (n.isEmpty()) {
-            return "keine Pakete";
+            return KEIN_PAKET;
         }
         return n.size() == 1 ? n.get(0) : String.join(", ", n.subList(0, n.size() - 1))
                 + " und " + n.get(n.size() - 1);
@@ -287,6 +310,8 @@ final class Festliste {
         nenne(zeilen, PFAD_VORLAUF, alt.vorlaufStunden(), neu.vorlaufStunden());
         nenne(zeilen, PFAD_ANSAGE_ABSTAND, alt.ansageAbstandStunden(),
                 neu.ansageAbstandStunden());
+        nenne(zeilen, PFAD_NACHHOL_VERSUCHE, alt.nachholVersuche(), neu.nachholVersuche());
+        nenne(zeilen, PFAD_BESITZER_HINWEIS, alt.besitzerHinweis(), neu.besitzerHinweis());
         nenne(zeilen, PFAD_BEGINN, beginnText(alt.beginnStunden()),
                 beginnText(neu.beginnStunden()));
         if (!alt.pakete().equals(neu.pakete())) {

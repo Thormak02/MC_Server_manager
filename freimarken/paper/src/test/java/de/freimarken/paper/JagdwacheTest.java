@@ -213,4 +213,30 @@ class JagdwacheTest {
 
         assertEquals(ZWEITLAUF, zeilen.get(1), zeilen.toString());
     }
+
+    @Test
+    @DisplayName("31kd-29 [A33] der Haken am Ende: nur bei GESCHAFFT, einmal, mit dem Spieler;"
+            + " wirft er, laeuft die Jagd normal weiter")
+    void geschafftHakenWirft() {
+        List<org.bukkit.entity.Player> gerufen = new ArrayList<>();
+        wache.gibGeschafftHaken(wer -> {
+            gerufen.add(wer);
+            throw new IllegalStateException("Konfetti kaputt");
+        });
+        wache.beimKlicken(klick(27, -53, 33, EquipmentSlot.HAND));
+        Jagdstation erste = buch.dieseWoche().get(0);
+        Jagdstation zweite = buch.dieseWoche().get(1);
+        wache.beimKlicken(klick(erste.x(), erste.y(), erste.z(), EquipmentSlot.HAND));
+        assertEquals(List.of(), gerufen, "ein Stempel ist noch kein Ende");
+        mitschrift.clear();
+        var letzter = klick(zweite.x(), zweite.y(), zweite.z(), EquipmentSlot.HAND);
+        wache.beimKlicken(letzter);
+
+        assertEquals(List.of(anna.spieler()), gerufen);
+        assertTrue(abgebrochen(letzter));
+        assertTrue(chat().stream().anyMatch(zeile -> zeile.startsWith("Geschafft! Alle 2")),
+                chat().toString());
+        assertEquals(2, buch.stand(anna.spieler().getUniqueId()).stempel(),
+                "beide Stempel stehen");
+    }
 }

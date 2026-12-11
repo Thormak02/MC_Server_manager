@@ -4,6 +4,38 @@
 
 {% include "server_nav.html" %}
 
+{# Laufende (oder eben beendete) Sicherung im Hintergrund [11.12.2026]. Die Seite
+   fragt jede Sekunde den Stand ab; ist er fertig, laedt sie neu. #}
+<style>
+    #backup-fortschritt[hidden], #backup-abbrechen-form[hidden],
+    #aufbewahrung-anwenden-form[hidden], #aufbewahrung-anwenden-gesperrt[hidden] { display: none; }
+</style>
+<section class="card" id="backup-fortschritt" {% if not auftrag %}hidden{% endif %}>
+    <div class="start-progress-panel" style="margin-top: 0;">
+        <div class="start-progress-head">
+            <strong id="backup-fortschritt-titel">{{ auftrag.stand_text if auftrag else "Sicherung" }}</strong>
+            <span id="backup-fortschritt-prozent" class="muted">
+                {% if auftrag and auftrag.prozent is not none %}{{ auftrag.prozent }} %{% else %}-{% endif %}
+            </span>
+        </div>
+        <div class="start-progress-track">
+            <div id="backup-fortschritt-balken"
+                 class="start-progress-bar{% if auftrag and auftrag.aktiv and auftrag.prozent is none %} indeterminate{% endif %}"
+                 style="width:{% if auftrag and auftrag.prozent is not none %}{{ auftrag.prozent }}{% elif auftrag and auftrag.aktiv %}35{% else %}0{% endif %}%;"></div>
+        </div>
+        <p id="backup-fortschritt-text" class="muted">
+            {% if auftrag %}{{ auftrag.backup_name }}{% if auftrag.meldung %} &ndash; {{ auftrag.meldung }}{% endif %}{% endif %}
+        </p>
+        {% if can_manage %}
+        <form method="post" action="/servers/{{ server.id }}/backups/abbrechen" class="inline-form"
+              id="backup-abbrechen-form" {% if not (auftrag and auftrag.aktiv) %}hidden{% endif %}>
+            <input type="hidden" name="kennung" value="{{ auftrag.kennung if auftrag else '' }}">
+            <button type="submit" class="danger">Sicherung abbrechen</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+
 {% if can_manage %}
 <section class="card">
     <h2>Backup erstellen</h2>
@@ -29,7 +61,7 @@
             <input id="backup_name" name="backup_name" type="text" placeholder="z.B. pre-update">
         </div>
         <div class="align-end">
-            <button type="submit">Backup starten</button>
+            <button type="submit" {% if auftrag and auftrag.aktiv %}disabled title="Es laeuft bereits eine Sicherung."{% endif %}>Backup starten</button>
         </div>
     </form>
 </section>
@@ -68,7 +100,15 @@
                 <td>{{ item.id }}</td>
                 <td>{{ item.backup_name }}</td>
                 <td>{{ item.backup_type }}</td>
-                <td>{{ item.status }}</td>
+                <td>
+                    {% if item.id in unterbrochen_ids %}
+                    <span title="Kein laufender Auftrag gehoert dazu - der Manager wurde waehrend der Sicherung beendet. Die Datei ist vermutlich unvollstaendig.">unterbrochen</span>
+                    {% elif item.id in laufende_ids %}
+                    <span title="Diese Sicherung wird gerade geschrieben (auch Zeitplan, Uebernahme oder KI).">wird gerade geschrieben</span>
+                    {% else %}
+                    {{ item.status }}
+                    {% endif %}
+                </td>
                 <td>
                     {% if item.size_bytes %}
                     {{ (item.size_bytes / 1048576)|round(2) }} MB
@@ -99,7 +139,9 @@
                     {% if darf_herunterladen %}
                     <a class="button-like" href="/servers/{{ server.id }}/backups/{{ item.id }}/download">Download</a>
                     {% endif %}
-                    {% if can_manage %}
+                    {% if can_manage and ((auftrag and auftrag.aktiv) or item.id in laufende_ids) %}
+                    <span class="hint">Restore/Loeschen erst nach der laufenden Sicherung.</span>
+                    {% elif can_manage %}
                     <form method="post" action="/servers/{{ server.id }}/backups/{{ item.id }}/restore" class="stack" style="margin-top: 0.5rem;">
                         <input type="hidden" name="stop_if_running" value="true">
                         <label><input name="confirm_restore" type="checkbox" value="true" required> Restore bestaetigen</label>
@@ -120,6 +162,83 @@
             {% endfor %}
         </tbody>
     </table>
+</section>
+
+<section class="card" id="aufbewahrung">
+    <h2>Aufbewahrung</h2>
+    <p class="hint">
+        Loescht alte Sicherungen dieses Servers nach jeder gelungenen Sicherung
+        automatisch. <strong>Vorgabe: aus</strong> &ndash; bis du sie einschaltest,
+        wird nichts geloescht. Behalten werden die <em>N neuesten</em>, dazu je Tag die
+        neueste fuer die letzten <em>D Tage</em> und je Kalenderwoche die neueste fuer die
+        letzten <em>W Wochen</em>. Nie geloescht werden die neueste gelungene Sicherung,
+        laufende oder fehlgeschlagene Sicherungen, Arten, die unten nicht angehakt sind,
+        und Sicherungen, aus denen schon wiederhergestellt wurde (sonst verschwaende ihr
+        Eintrag in der Restore-Historie &ndash; von Hand loeschen geht weiter).
+        Ist das Sicherungsziel (z.&nbsp;B. die NAS) nicht erreichbar, wird nichts geloescht.
+        Jede Loeschung steht im Audit-Log.
+    </p>
+    <p>Status: {% if regel.aktiv %}<strong>eingeschaltet</strong> ({{ regel.text() }}){% else %}<strong>ausgeschaltet</strong>{% endif %}</p>
+    {% if can_manage %}
+    <form method="post" action="/servers/{{ server.id }}/backups/aufbewahrung" class="grid grid-4" id="aufbewahrung-form">
+        <div>
+            <label for="aufbewahrung_neueste">Neueste behalten</label>
+            <input id="aufbewahrung_neueste" name="neueste" type="number" min="0" max="1000" value="{{ regel.neueste }}">
+        </div>
+        <div>
+            <label for="aufbewahrung_taeglich">Taeglich behalten (Tage)</label>
+            <input id="aufbewahrung_taeglich" name="taeglich" type="number" min="0" max="1000" value="{{ regel.taeglich }}">
+        </div>
+        <div>
+            <label for="aufbewahrung_woechentlich">Woechentlich behalten (Wochen)</label>
+            <input id="aufbewahrung_woechentlich" name="woechentlich" type="number" min="0" max="1000" value="{{ regel.woechentlich }}">
+        </div>
+        <div class="stack">
+            <span>Gilt fuer</span>
+            {% for typ, text in typen_text.items() %}
+            <label><input type="checkbox" name="typen" value="{{ typ }}" {% if typ in regel.typen %}checked{% endif %}> {{ text }}</label>
+            {% endfor %}
+        </div>
+        <div class="stack">
+            <label><input type="checkbox" name="aktiv" value="true" {% if regel.aktiv %}checked{% endif %}> Automatisch loeschen einschalten</label>
+        </div>
+        <div class="align-end">
+            <button type="submit">Speichern</button>
+        </div>
+    </form>
+    {% endif %}
+
+    <h3>Diese Backups wuerden geloescht{% if not regel.aktiv %} (wenn eingeschaltet){% endif %}</h3>
+    <p class="hint" id="aufbewahrung-vorschau-hinweis">Nach den gespeicherten Werten. Aendern sich die Felder oben, rechnet die Vorschau mit den neuen Werten (noch ungespeichert).</p>
+    <table>
+        <thead>
+            <tr><th>ID</th><th>Name</th><th>Typ</th><th>Groesse</th><th>Zeitpunkt</th></tr>
+        </thead>
+        <tbody id="aufbewahrung-vorschau">
+            {% for item in vorschau %}
+            <tr>
+                <td>{{ item.id }}</td>
+                <td>{{ item.backup_name }}</td>
+                <td>{{ item.backup_type }}</td>
+                <td>{% if item.size_bytes %}{{ (item.size_bytes / 1048576)|round(2) }} MB{% else %}-{% endif %}</td>
+                <td>{{ item.created_at or "-" }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">Keine &ndash; nach dieser Regel bleibt alles.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if can_manage and regel.aktiv %}
+    {# Die IDs sind die der GESPEICHERTEN Regel, beim Laden der Seite berechnet; das
+       Skript fasst sie nie an. Der Server loescht nur die Schnittmenge mit dieser
+       Liste. Weichen die Felder oben ab, ist Anwenden ausgeblendet. #}
+    <form method="post" action="/servers/{{ server.id }}/backups/aufbewahrung/anwenden" class="inline-form" style="margin-top: 0.6rem;" id="aufbewahrung-anwenden-form">
+        {% for item in vorschau %}<input type="hidden" name="ids" value="{{ item.id }}">{% endfor %}
+        <label><input type="checkbox" required> Die oben genannten Backups jetzt loeschen</label>
+        <button type="submit" class="danger">Jetzt anwenden</button>
+    </form>
+    <p class="hint" id="aufbewahrung-anwenden-gesperrt" hidden>Die Felder oben weichen von der gespeicherten Regel ab &ndash; erst speichern, dann anwenden. &bdquo;Jetzt anwenden&ldquo; gilt immer der gespeicherten Regel.</p>
+    {% endif %}
 </section>
 
 <section class="card">
@@ -153,5 +272,145 @@
         </tbody>
     </table>
 </section>
+
+<script>
+(function () {
+    // Fortschritt der Hintergrund-Sicherung: jede Sekunde abfragen, nach dem Ende neu laden.
+    const karte = document.getElementById("backup-fortschritt");
+    const titel = document.getElementById("backup-fortschritt-titel");
+    const prozent = document.getElementById("backup-fortschritt-prozent");
+    const balken = document.getElementById("backup-fortschritt-balken");
+    const text = document.getElementById("backup-fortschritt-text");
+    const abbrechen = document.getElementById("backup-abbrechen-form");
+    const endpunkt = "/api/servers/{{ server.id }}/backups/fortschritt";
+    let warAktiv = {{ "true" if auftrag and auftrag.aktiv else "false" }};
+
+    function mb(bytes) { return (Number(bytes || 0) / 1048576).toFixed(1) + " MB"; }
+
+    function zeige(a) {
+        if (!a) { return; }
+        karte.hidden = false;
+        titel.textContent = a.stand_text || "Sicherung";
+        if (a.prozent === null || a.prozent === undefined) {
+            prozent.textContent = "-";
+            balken.style.width = a.aktiv ? "35%" : "0%";
+            balken.classList.toggle("indeterminate", Boolean(a.aktiv));
+        } else {
+            prozent.textContent = a.prozent + " %";
+            balken.style.width = a.prozent + "%";
+            balken.classList.remove("indeterminate");
+        }
+        let zeile = a.backup_name || "";
+        if (a.stand === "packen" && a.dateien_gesamt) {
+            zeile += " - " + a.dateien_fertig + " / " + a.dateien_gesamt + " Dateien, "
+                + mb(a.bytes_fertig) + " / " + mb(a.bytes_gesamt);
+        }
+        if (a.meldung) { zeile += " - " + a.meldung; }
+        text.textContent = zeile;
+        if (abbrechen) {
+            abbrechen.hidden = !a.aktiv || Boolean(a.abbruch_angefragt);
+            const feld = abbrechen.querySelector("input[name=kennung]");
+            if (feld) { feld.value = a.kennung || ""; }
+        }
+    }
+
+    async function frage() {
+        try {
+            const antwort = await fetch(endpunkt, { credentials: "same-origin" });
+            if (!antwort.ok) { return; }
+            const daten = await antwort.json();
+            const a = daten.auftrag;
+            zeige(a);
+            if (a && a.aktiv) { warAktiv = true; setTimeout(frage, 1000); return; }
+            if (warAktiv) { window.location.reload(); }
+        } catch (fehler) {
+            setTimeout(frage, 3000);
+        }
+    }
+
+    if (warAktiv) { setTimeout(frage, 500); }
+
+    // Vorschau der Aufbewahrung fuer die (noch ungespeicherten) Werte im Formular.
+    const form = document.getElementById("aufbewahrung-form");
+    const tabelle = document.getElementById("aufbewahrung-vorschau");
+    const hinweis = document.getElementById("aufbewahrung-vorschau-hinweis");
+    if (!form || !tabelle) { return; }
+    let zeitgeber = null;
+
+    // "Jetzt anwenden" gehoert zur GESPEICHERTEN Regel: Weichen die Felder ab,
+    // zeigt die Tabelle eine ungespeicherte Vorschau - dann Anwenden ausblenden.
+    const anwenden = document.getElementById("aufbewahrung-anwenden-form");
+    const gesperrt = document.getElementById("aufbewahrung-anwenden-gesperrt");
+    function stand() {
+        const typen = Array.from(form.querySelectorAll("input[name=typen]:checked")).map(function (e) { return e.value; });
+        return [Number(form.elements.neueste.value || 0), Number(form.elements.taeglich.value || 0),
+                Number(form.elements.woechentlich.value || 0), typen.join(",")].join("|");
+    }
+    const gespeichert = stand();
+    function sperreAnwenden() {
+        if (!anwenden) { return; }
+        const gleich = stand() === gespeichert;
+        anwenden.hidden = !gleich;
+        if (gesperrt) { gesperrt.hidden = gleich; }
+        if (!gleich) { anwenden.querySelector("input[type=checkbox]").checked = false; }
+    }
+
+    function zelle(zeile, wert) {
+        const td = document.createElement("td");
+        td.textContent = wert;
+        zeile.appendChild(td);
+    }
+
+    async function vorschau() {
+        const p = new URLSearchParams();
+        p.set("neueste", form.elements.neueste.value || "0");
+        p.set("taeglich", form.elements.taeglich.value || "0");
+        p.set("woechentlich", form.elements.woechentlich.value || "0");
+        const typen = Array.from(form.querySelectorAll("input[name=typen]:checked")).map(function (e) { return e.value; });
+        p.set("typen", typen.join(","));
+        try {
+            const antwort = await fetch("/api/servers/{{ server.id }}/backups/aufbewahrung/vorschau?" + p.toString(),
+                                        { credentials: "same-origin" });
+            const daten = await antwort.json();
+            tabelle.textContent = "";
+            if (!antwort.ok) {
+                const zeile = document.createElement("tr");
+                zelle(zeile, daten.detail || "Vorschau nicht moeglich.");
+                zeile.firstChild.colSpan = 5;
+                tabelle.appendChild(zeile);
+                return;
+            }
+            if (hinweis) { hinweis.textContent = "Vorschau mit den Werten im Formular (noch nicht gespeichert)."; }
+            if (!daten.items.length) {
+                const zeile = document.createElement("tr");
+                zelle(zeile, "Keine - nach dieser Regel bleibt alles.");
+                zeile.firstChild.colSpan = 5;
+                tabelle.appendChild(zeile);
+                return;
+            }
+            daten.items.forEach(function (b) {
+                const zeile = document.createElement("tr");
+                zelle(zeile, String(b.id));
+                zelle(zeile, b.backup_name || "");
+                zelle(zeile, b.backup_type || "");
+                zelle(zeile, b.size_bytes ? mb(b.size_bytes) : "-");
+                zelle(zeile, b.created_at || "-");
+                tabelle.appendChild(zeile);
+            });
+        } catch (fehler) { /* Vorschau ist Komfort - die Seite bleibt nutzbar */ }
+    }
+
+    form.addEventListener("input", function () {
+        sperreAnwenden();
+        clearTimeout(zeitgeber);
+        zeitgeber = setTimeout(vorschau, 300);
+    });
+    form.addEventListener("change", function () {
+        sperreAnwenden();
+        clearTimeout(zeitgeber);
+        zeitgeber = setTimeout(vorschau, 300);
+    });
+})();
+</script>
 {% endblock %}
 

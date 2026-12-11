@@ -224,8 +224,15 @@ final class Platzfeuerwerk {
     private final Map<Long, Instant> naechsterKlang = new HashMap<>();
     private final Set<Long> gemeldet = new HashSet<>();
     private final Map<Long, Hoerer> hoerer = new HashMap<>();
-    /** Ob ein Auftrag unterwegs ist [C27] - hoechstens einer. */
-    private boolean unterwegs;
+    /**
+     * Welcher Auftrag unterwegs ist [C27] - hoechstens einer: seine Runde, sonst {@link #FREI}.
+     * [E31] Ein Zeichen, das auch der Nebenfaden zurueckgibt (wirft der Rueckweg, kaeme
+     * {@link #uebernimm} nie) - nur ueber {@link #gibFrei}, also nie das eines neueren Auftrags.
+     */
+    private final java.util.concurrent.atomic.AtomicLong unterwegs =
+            new java.util.concurrent.atomic.AtomicLong(Long.MIN_VALUE);
+    /** Kein Auftrag unterwegs [E31]. */
+    private static final long FREI = Long.MIN_VALUE;
     /** Je {@link #beende} eins weiter [C27]: ein Ergebnis aus einer frueheren Runde verfaellt. */
     private long runde;
 
@@ -297,7 +304,7 @@ final class Platzfeuerwerk {
         speicher = List.of();
         farbspeicher = Map.of();
         abgetastet = null;
-        unterwegs = false;
+        unterwegs.set(FREI);
         runde++;
     }
 
@@ -307,17 +314,17 @@ final class Platzfeuerwerk {
      * Abtasten aus.
      */
     private void taste(Werte w) {
-        if (unterwegs) {
+        if (unterwegs.get() != FREI) {
             return;
         }
-        unterwegs = true;
         long meine = runde;
+        unterwegs.set(meine);
         boolean mitFarben = w.stadtfarben();
         List<Festablage.Fest> bisher = speicher;
         try {
             ausfuehrer.nebenher(() -> lies(meine, mitFarben, bisher));
         } catch (RuntimeException fehler) {
-            unterwegs = false;
+            gibFrei(meine);
             protokoll.warning("Platzfeuerwerk: das Abtasten liess sich nicht starten ("
                     + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
                     + ") - es gilt der letzte Stand bis zum naechsten Abtasten.");
@@ -328,6 +335,8 @@ final class Platzfeuerwerk {
      * DER AUFTRAG IM NEBENFADEN [C27]: die Feste, dann - nur wenn danach ein Fest offen ist
      * und {@code stadtfarben: true} - die Auswahl des Stadtschmucks. Kein veraenderliches
      * Feld, kein Bukkit; der Rueckweg geht IMMER ab, sonst bliebe {@link #unterwegs} stehen.
+     * [E31] Wirft der Rueckweg selbst, gibt der Fang hier das Zeichen frei - das naechste
+     * Abtasten geht wieder ab.
      *
      * @param bisher der Fest-Speicher beim Abtasten - er gilt, wenn das Lesen wirft
      */
@@ -354,6 +363,7 @@ final class Platzfeuerwerk {
             try {
                 ausfuehrer.zurueck(() -> uebernimm(meine, lesung));
             } catch (RuntimeException fehler) {
+                gibFrei(meine);
                 protokoll.warning("Platzfeuerwerk: das Ergebnis des Abtastens kam nicht zurueck"
                         + " (" + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
                         + ").");
@@ -371,7 +381,7 @@ final class Platzfeuerwerk {
         if (meine != runde) {
             return;
         }
-        unterwegs = false;
+        gibFrei(meine);
         if (!werte.get().an()) {
             return;
         }
@@ -404,6 +414,14 @@ final class Platzfeuerwerk {
                     + ") - bis zum naechsten Abtasten gelten die Farben aus "
                     + PFAD_FARBEN + ".");
         }
+    }
+
+    /**
+     * [E31] DIE EINE Stelle, die einen Auftrag freigibt - nur, wenn noch DIESER unterwegs ist
+     * (ein spaeter Fang eines alten Auftrags gibt nie einen neueren frei).
+     */
+    private void gibFrei(long meine) {
+        unterwegs.compareAndSet(meine, FREI);
     }
 
     /** Die Farben der Welle dieses Fests: die der Stadt, sonst die aus der Datei [C26]. */

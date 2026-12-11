@@ -143,6 +143,7 @@ def settings_page(
         "viaproxy_running": viaproxy_service.is_running(),
         "hub_name": get_hub_name(db),
         "hub_motd": get_hub_motd(db),
+        "hub_motd_zeilen": _netz_motd_zeilen(get_hub_motd(db)),
         "hub_max_players": get_hub_max_players(db),
         "hub_whitelist_enabled": get_hub_whitelist_enabled(db),
         "hub_whitelist": get_hub_whitelist(db),
@@ -548,6 +549,26 @@ def install_multiversion_action(request: Request, db: Session = Depends(get_db))
     return RedirectResponse(url="/settings", status_code=303)
 
 
+def _netz_motd_zeilen(motd: str | None) -> list[str]:
+    """Die Netzwerk-MOTD als zwei Zeilen fuer den Editor."""
+    from app.services.server_service import motd_zerlegen
+
+    return motd_zerlegen(motd or "")
+
+
+def _netz_motd_aus_formular(vorhanden: str | None, zeile1: str | None,
+                            zeile2: str | None) -> str:
+    """Zwei Editor-Zeilen zu EINER MOTD - mit denselben Regeln wie beim Server
+    (keine fremden Zeilentrenner). Fehlt ein Feld, bleibt dessen alte Zeile."""
+    from app.services.server_service import motd_bauen, motd_zerlegen
+
+    alt = motd_zerlegen(vorhanden or "")
+    return motd_bauen(
+        zeile1 if zeile1 is not None else alt[0],
+        zeile2 if zeile2 is not None else alt[1],
+    )
+
+
 @router.post("/settings/universal-lobby")
 def update_universal_lobby_action(
     request: Request,
@@ -562,6 +583,8 @@ def update_universal_lobby_action(
     presence_bridge_enabled: Annotated[bool, Form()] = False,
     hub_name: Annotated[str | None, Form()] = None,
     hub_motd: Annotated[str | None, Form()] = None,
+    hub_motd_zeile1: Annotated[str | None, Form()] = None,
+    hub_motd_zeile2: Annotated[str | None, Form()] = None,
     hub_max_players: Annotated[str | None, Form()] = None,
     hub_whitelist_enabled: Annotated[bool, Form()] = False,
     hub_whitelist: Annotated[str | None, Form()] = None,
@@ -572,6 +595,10 @@ def update_universal_lobby_action(
         return RedirectResponse(url="/login", status_code=303)
 
     from app.services import app_setting_service as A
+
+    # Der MOTD-Editor schickt zwei Zeilen; das alte Einzelfeld ``hub_motd`` gilt weiter.
+    if hub_motd_zeile1 is not None or hub_motd_zeile2 is not None:
+        hub_motd = _netz_motd_aus_formular(A.get_hub_motd(db), hub_motd_zeile1, hub_motd_zeile2)
 
     try:
         if (hub_lobby_port or "").strip():
@@ -1264,6 +1291,9 @@ def settings_ki_speichern(
     warnschwelle_prozent: Annotated[str | None, Form()] = None,
     limit_stunde: Annotated[str | None, Form()] = None,
     limit_tag: Annotated[str | None, Form()] = None,
+    agent_max_schritte: Annotated[str | None, Form()] = None,
+    agent_max_tokens: Annotated[str | None, Form()] = None,
+    agent_auto_runden: Annotated[str | None, Form()] = None,
     funktion_crash_analyse: Annotated[str | None, Form()] = None,
     funktion_config_assistent: Annotated[str | None, Form()] = None,
     funktion_changelog: Annotated[str | None, Form()] = None,
@@ -1291,8 +1321,12 @@ def settings_ki_speichern(
         "namen_ersetzen": _to_bool(namen_ersetzen),
         "monatsbudget_cent": _zahl(monatsbudget_dollar, 200) * 100,
         "warnschwelle": _zahl(warnschwelle_prozent, 80) / 100.0,
-        "limit_stunde": _zahl(limit_stunde, 20),
-        "limit_tag": _zahl(limit_tag, 60),
+        "limit_stunde": _zahl(limit_stunde, 40),
+        "limit_tag": _zahl(limit_tag, 200),
+        # Leer oder unlesbar -> None: dann bleibt der gespeicherte Wert stehen.
+        "agent_max_schritte": agent_max_schritte,
+        "agent_max_tokens": agent_max_tokens,
+        "agent_auto_runden": agent_auto_runden,
         "funktion_crash_analyse": _to_bool(funktion_crash_analyse),
         "funktion_config_assistent": _to_bool(funktion_config_assistent),
         "funktion_changelog": _to_bool(funktion_changelog),

@@ -273,9 +273,13 @@ class HausBahnBFuellTest {
         assertEquals(Map.of("Hausbuch.java", 2, "Hausseiten.java", 1), regel);
         String buchtext = quelle("Hausbuch.java");
         int bau = buchtext.indexOf("public static boolean schildtextBrauchbar(String text,");
+        int zeigt = buchtext.indexOf("&& schildtextZeigt(text);", bau);
+        assertTrue(bau > 0 && zeigt > bau && zeigt < buchtext.indexOf("}", bau),
+                "im Rumpf der Regel fragt sie schildtextZeigt [B31]");
+        int frage = buchtext.indexOf("public static boolean schildtextZeigt(String text) {");
         int gebrauch = buchtext.indexOf("Klartext.sichtbaresZeichen(z)");
-        assertTrue(bau > 0 && gebrauch > bau && gebrauch < buchtext.indexOf("}", bau),
-                "im Rumpf der Regel");
+        assertTrue(frage > 0 && gebrauch > frage && gebrauch < buchtext.indexOf("}", frage),
+                "im Rumpf von schildtextZeigt");
         int tat = buchtext.indexOf("public Ergebnis beschrifte(");
         int ruf = buchtext.indexOf("if (!schildtextBrauchbar(text, werte.get()"
                 + ".namensschildLaenge())) {");

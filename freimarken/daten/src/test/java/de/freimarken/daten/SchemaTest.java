@@ -160,6 +160,8 @@ class SchemaTest {
         -393348486, // Schritt 103 - gedenken.stifter_gemeldet [09.12.2026, D22]
         -1933426049, // Schritt 104 - gedenken.nie_gebaut [10.12.2026, D27]
         570455821, // Schritt 105 - Tabelle kosmetik_vorrat [10.12.2026, A28]
+        1818050561, // Schritt 106 - Tabelle vorrat_schalter [10.12.2026, A33]
+        398541460, // Schritt 107 - stadtfeste.besitzer_hinweis [10.12.2026, Abschluss 34]
         // BAHN-A-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         // BAHN-B-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         // BAHN-C-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile

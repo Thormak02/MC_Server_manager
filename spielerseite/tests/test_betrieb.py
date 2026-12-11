@@ -28,6 +28,7 @@ import pytest
 
 from spielerseite import eigene_tabellen, lesrechte
 from spielerseite.einstellungen import Einstellungen
+from spielerseite.seiten.allgemein import KARTE_NICHT_ERREICHBAR
 from spielerseite.tests.hilfen import _ARGUMENTE_NAME, STARTER_ERLAUBT, starter_argumente
 from spielerseite.zugang import lies_properties, zugang_aus
 
@@ -1171,6 +1172,17 @@ def test_caddy_zeigt_auf_seite_und_karte():
         "@upgrade header Upgrade *",
         "respond @upgrade 400",
         "reverse_proxy 127.0.0.1:" + port,
+        "}",
+        # Fund 10.12.2026: ohne BlueMap zeigte /karte/ eine leere 502 von Caddy. Nur Fehler
+        # unter /karte/ (urspruenglicher Pfad, handle_path kuerzt ihn) und nur 502-504 gehen
+        # an die Seite der Spielerseite; deren eigene Fehler nie (sie waere dann das tote Ziel).
+        "handle_errors {",
+        "@karte expression `{http.request.orig_uri.path}.startsWith(\"/karte/\")"
+        " && {err.status_code} >= 502 && {err.status_code} <= 504`",
+        "handle @karte {",
+        "rewrite * " + KARTE_NICHT_ERREICHBAR,
+        "reverse_proxy 127.0.0.1:" + port,
+        "}",
         "}",
     ]
     code = [z.strip() for z in zeilen if z.strip() and not z.strip().startswith("#")]

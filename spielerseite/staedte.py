@@ -37,6 +37,7 @@ from typing import Any
 
 from spielerseite.abzeichen import abzeichen_fuer
 from spielerseite.einstellungen import Einstellungen
+from spielerseite.klartext import anzeigetext
 from spielerseite.namen import oeffentliche_namen
 
 # Welche Stadt überhaupt erscheint - in jedem Satz, der Städte zeigt oder zählt.
@@ -131,7 +132,7 @@ def lies_stadt(leser: Any, nummer: int, *, hoechstens: int, stichzeit: datetime,
     namen = oeffentliche_namen(leser, kennungen, einstellungen)
     abzeichen = abzeichen_fuer(leser, kennungen, jetzt=stichzeit, einstellungen=einstellungen)
     besitzer = str(stadt.get("eigentuemer") or "")
-    regeln = str(stadt.get("regeln") or "").strip()
+    regeln = anzeigetext(stadt.get("regeln"))
     return {
         "id": stadt.get("id"),
         "name": stadtname(stadt),

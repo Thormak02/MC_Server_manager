@@ -97,7 +97,7 @@ class WarpBefehlTest {
         // Name in der Datei steht und die Welt nicht entstanden ist.
         Map<String, World> welten = Map.of("nether", nether);
         Reise reise = new Reise(Logger.getLogger("WarpBefehlTest"), new Rueckweg(),
-                null, Sprachprobe.spracheAusDemJar(), ALLES_OFFEN);
+                sofortigeAufwaermzeit(), Sprachprobe.spracheAusDemJar(), ALLES_OFFEN);
         // Ohne Freistadtbuch und ohne Freistaedtewelt: Diese Probe tippt den WELT-Zweig
         // durch. Der Stadtzweig muss dann seine eigene Absage senden, und genau das
         // prueft 41e.

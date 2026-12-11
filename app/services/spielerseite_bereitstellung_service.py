@@ -5,9 +5,15 @@ geplante Aufgabe, Start und das Caddyfile. Ein Lauf ist wiederholbar; kein Hands
 
 WANN: beim Start des Managers, in einem eigenen Faden, wenn der Repo-Stand ein anderer ist
 als beim letzten GELUNGENEN Lauf - also nach jedem Update (das Update startet den Manager
-neu) und beim ersten Start überhaupt. Ein gescheiterter Lauf wird dem Betreiber gemeldet
-(``meldung_service``); danach fragt der Manager alle 15 Minuten nur lesend, ob die Tabellen
-des Spielservers stehen, und stellt dann erneut bereit (``ziehe_nach``) - sonst beim nächsten
+neu) und beim ersten Start überhaupt. Stehen die Tabellen des Spielservers noch nicht, legt der
+Faden sie selbst an, ohne den Spielserver zu starten (``SchemaLauf`` aus dem Plugin-Jar,
+``freimarken_einrichtung_service.lege_schema_an``), und stellt danach sofort bereit, sobald
+``-NurPruefen`` durchgeht (es verlangt auch das Spielprobenschema). Scheitert
+das, startet er die Seite zuerst nur neu (``-NurAuffrischen``) und wartet dann bis zu 15 Minuten
+auf die Tabellen - sonst liefe so lange der alte Prozess mit den neuen Vorlagen. Ein
+gescheiterter Lauf wird dem Betreiber gemeldet (``meldung_service``); danach fragt der Manager
+alle 15 Minuten nur lesend, ob die Tabellen des Spielservers stehen (und versucht sonst den
+``SchemaLauf`` erneut), und stellt dann erneut bereit (``ziehe_nach``) - sonst beim nächsten
 Start.
 
 WER: nur der Manager im Betrieb, der als SYSTEM läuft (geplante Aufgabe
@@ -69,6 +75,10 @@ def nachzug_protokoll() -> Path:
     return get_settings().data_dir / "logs" / "spielerseite-datenbank-nachzug.log"
 
 
+def auffrischen_protokoll() -> Path:
+    return get_settings().data_dir / "logs" / "spielerseite-auffrischen.log"
+
+
 def repo_stand(repo: Path | None = None) -> str | None:
     """Der Commit, auf dem der Arbeitsbaum steht - aus ``.git`` gelesen, ohne git zu starten."""
     git = (repo or _repo()) / ".git"
@@ -122,13 +132,19 @@ def faellig(stand: str | None, letzter: dict) -> bool:
     return letzter.get("stand") != stand or letzter.get("ergebnis") != 0
 
 
-def _fuehre_skript_aus(pfad: Path, protokoll: Path, *argumente: str) -> int:
-    """Ein PowerShell-Skript ohne Rückfrage ausführen; seine Ausgabe ersetzt ``protokoll``."""
+def _fuehre_skript_aus(pfad: Path, protokoll: Path, *argumente: str, vorspann: str = "") -> int:
+    """Ein PowerShell-Skript ohne Rückfrage ausführen; seine Ausgabe ersetzt ``protokoll``.
+
+    ``vorspann`` steht davor (das Ergebnis des ``SchemaLauf``, damit es im selben Protokoll
+    steht wie die Bereitstellung, die ihm folgt)."""
     protokoll.parent.mkdir(parents=True, exist_ok=True)
     befehl = [_powershell(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
               "-File", str(pfad), *argumente]
     try:
         with protokoll.open("w", encoding="utf-8", errors="replace") as aus:
+            if vorspann:
+                aus.write(vorspann)
+                aus.flush()
             ergebnis = subprocess.run(befehl, cwd=str(_repo()), stdout=aus,
                                       stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                       timeout=FRIST_SEKUNDEN, check=False)
@@ -141,17 +157,32 @@ def _fuehre_skript_aus(pfad: Path, protokoll: Path, *argumente: str) -> int:
         return 127
 
 
-def fuehre_aus(stand: str | None = None, *, aus_dem_nachzug: bool = False) -> int:
+def fuehre_aus(stand: str | None = None, *, aus_dem_nachzug: bool = False,
+               vorspann: str = "") -> int:
     """Das Skript einmal ausführen; Ergebnis festhalten, ein Scheitern melden."""
     if not _schloss.acquire(blocking=False):
         return -1
     try:
         stand = stand or repo_stand()
-        code = _fuehre_skript_aus(skript(), protokoll_datei())
+        code = _fuehre_skript_aus(skript(), protokoll_datei(), vorspann=vorspann)
         _halte_fest(stand, code)
         if code != 0:
             _melde_scheitern(code, aus_dem_nachzug=aus_dem_nachzug)
         return code
+    finally:
+        _schloss.release()
+
+
+def frische_auf() -> int:
+    """Nur die Seite neu starten (venv auffrischen, ohne Datenbank, Konto und Caddy).
+
+    Ein Scheitern meldet erst die ganze Bereitstellung danach; -1 heisst, ein anderer Lauf
+    haelt das Schloss.
+    """
+    if not _schloss.acquire(blocking=False):
+        return -1
+    try:
+        return _fuehre_skript_aus(skript(), auffrischen_protokoll(), "-NurAuffrischen")
     finally:
         _schloss.release()
 
@@ -165,24 +196,97 @@ def ziehe_nach(stand: str | None, *, warte=time.sleep) -> int:
     schreibt nichts und ändert kein Recht, denn die Seite läuft dabei (ein Einrichten entzöge
     ihr kurz alle Rechte). Die setzt danach die ganze Bereitstellung bei gestoppter Seite,
     einmal. Scheitert auch die, bleibt es beim nächsten Start des Managers.
+
+    Fehlen die Tabellen noch, versucht der Nachzug den ``SchemaLauf`` erneut (ohne neuen Bau,
+    mit dem zuletzt gebauten Jar) - etwa wenn MariaDB beim ersten Versuch noch nicht lief.
+    Bereitgestellt wird danach nur, wenn ``-NurPruefen`` nun durchgeht; sonst fragt der
+    Nachzug weiter alle 15 Minuten (``_schema_anlegen_und_pruefen``).
     """
     while True:
         warte(NACHZUG_SEKUNDEN)
-        if _fuehre_skript_aus(datenbank_skript(), nachzug_protokoll(), "-NurPruefen") == 0:
+        if _pruefe_tabellen() == 0:
             return fuehre_aus(stand, aus_dem_nachzug=True)
+        steht, vorspann = _schema_anlegen_und_pruefen(bauen=False)
+        if steht:
+            return fuehre_aus(stand, aus_dem_nachzug=True, vorspann=vorspann)
+
+
+def lege_spielschema_an(*, bauen: bool = True) -> tuple[int, str]:
+    """Die fehlenden Tabellen des Spielschemas anlegen, ohne den Spielserver. Wirft nicht.
+
+    Java, Jar und Zugangsdatei kennt ``freimarken_einrichtung_service.lege_schema_an`` -
+    dieselben, mit denen der Manager das Plugin baut und einrichtet.
+    """
+    try:
+        from app.db.session import SessionLocal
+        from app.services import freimarken_einrichtung_service
+
+        with SessionLocal() as db:
+            return freimarken_einrichtung_service.lege_schema_an(db, bauen=bauen)
+    except Exception as fehler:  # noqa: BLE001 - nur die ART, und der Faden laeuft weiter
+        return 1, "SchemaLauf nicht moeglich (" + type(fehler).__name__ + ")."
+
+
+def _schema_vorspann(code: int, text: str) -> str:
+    """Der Kopf des Bereitstellungsprotokolls, in der Form der Schritte des Skripts."""
+    zeilen = ["==> Spielschema ohne Spielserver anlegen (SchemaLauf)"]
+    zeilen += _eingerueckt(text)
+    zeilen.append("    Ergebnis: Code " + str(code)
+                  + (" (Schema aktuell)" if code == 0 else " (gescheitert)"))
+    return "\n".join(zeilen) + "\n\n"
+
+
+def _eingerueckt(text: str) -> list[str]:
+    """Die nicht leeren Zeilen einer Ausgabe, eingerueckt wie die Schritte des Skripts.
+
+    Eine eigene Funktion, weil test_kein_neuer_eigener_properties_zerleger jede Funktion
+    anschlaegt, die Zeilen trennt UND ein Gleichheitszeichen im Rumpf traegt - der Kopf
+    "==> ..." ist keine Properties-Zeile, und zerlege_zeile wuerde die Ausgabe zerlegen.
+    """
+    return ["    " + z for z in (text or "").splitlines() if z.strip()]
+
+
+def _pruefe_tabellen() -> int:
+    """``-NurPruefen``: 0, wenn die Leseliste in Spiel- UND Spielprobenschema steht."""
+    return _fuehre_skript_aus(datenbank_skript(), nachzug_protokoll(), "-NurPruefen")
+
+
+def _schema_anlegen_und_pruefen(**schalter) -> tuple[bool, str]:
+    """SchemaLauf, danach erneut ``-NurPruefen``. -> (steht alles, Vorspann).
+
+    Code 0 des SchemaLaufs allein reicht nicht: Er hebt nur das Spielschema (``url``),
+    ``-NurPruefen`` und die Bereitstellung verlangen die Leseliste aber auch im
+    Spielprobenschema (``freimarken_test``). Stuende dort etwas aus, scheiterte die
+    Bereitstellung, und der Nachzug gaebe nach einer Runde auf.
+    """
+    code, text = lege_spielschema_an(**schalter)
+    vorspann = _schema_vorspann(code, text)
+    return code == 0 and _pruefe_tabellen() == 0, vorspann
 
 
 def stelle_im_hintergrund_bereit(stand: str | None, *, warte=time.sleep) -> None:
     """Der Faden beim Start: bereitstellen und, wenn das scheitert, nachziehen.
 
-    Vorher bekommt der Spielserver Zeit: Er startet nach einem Update selbst erst mit dem neuen
-    Plugin und legt dabei die Tabellen an, die die Seite lesen will.
+    Fehlen die Tabellen des Spielservers, legt der Faden sie zuerst selbst an
+    (``lege_spielschema_an``) und stellt danach sofort bereit, wenn ``-NurPruefen`` nun
+    durchgeht (``_schema_anlegen_und_pruefen``) - der Spielserver muss dafuer
+    nicht laufen. Scheitert das, bekommt der Spielserver Zeit: Er startet nach einem Update
+    selbst erst mit dem neuen Plugin und legt dabei die Tabellen an. Dann startet die Seite
+    sofort neu (``frische_auf``): Bis zur ganzen Bereitstellung liefe sonst der alte Prozess,
+    der die neuen Vorlagen schon liest, aber die neuen Routen nicht kennt (404 auf /wiki am
+    10.12.2026 von 15:47 bis 16:03).
     """
-    for _ in range(VORLAUF_VERSUCHE):
-        if _fuehre_skript_aus(datenbank_skript(), nachzug_protokoll(), "-NurPruefen") == 0:
+    vorspann = ""
+    for versuch in range(VORLAUF_VERSUCHE):
+        if _pruefe_tabellen() == 0:
             break
+        if versuch == 0:
+            steht, vorspann = _schema_anlegen_und_pruefen()
+            if steht:
+                break
+            frische_auf()
         warte(VORLAUF_SEKUNDEN)
-    if fuehre_aus(stand) not in (0, -1):
+    if fuehre_aus(stand, vorspann=vorspann) not in (0, -1):
         ziehe_nach(stand)
 
 

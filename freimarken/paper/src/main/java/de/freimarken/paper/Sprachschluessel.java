@@ -91,6 +91,7 @@ final class Sprachschluessel {
             WappenSatz.class,
             AuftragSatz.class,
             StiftertafelSatz.class,
+            VorratSatz.class,
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             HausSatz.class,
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
@@ -210,6 +211,11 @@ final class Sprachschluessel {
         if (Stufenname.passt(pfad)) {
             return Stufenname.ausPfad(pfad);
         }
+        // Die Themen des Mini-Wikis von /hilfe [10.12.2026, F32]: Themen stehen in der
+        // config.yml unter hilfe.themen.
+        if (Hilfethema.passt(pfad)) {
+            return Hilfethema.ausPfad(pfad);
+        }
         return Faehigkeitssatz.passt(pfad) ? Faehigkeitssatz.ausPfad(pfad) : null;
     }
 
@@ -242,7 +248,9 @@ final class Sprachschluessel {
                 // hat - aber die Liste, die er dann braucht, waere genau die, die wirft.
                 || satz instanceof Teamrolle
                 // Die sechste und siebte [08.12.2026, J1-Rest]: Stufennamen und Faehigkeiten.
-                || satz instanceof Stufenname || satz instanceof Faehigkeitssatz;
+                || satz instanceof Stufenname || satz instanceof Faehigkeitssatz
+                // Die achte [10.12.2026, F32]: die Themen des Mini-Wikis.
+                || satz instanceof Hilfethema;
     }
 
     /** Alle Pfade, die in der Datei stehen duerfen - mit {@code .eins}/{@code .viele}. */

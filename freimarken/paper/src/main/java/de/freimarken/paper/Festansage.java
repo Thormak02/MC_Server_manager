@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -56,9 +57,81 @@ final class Festansage {
         if (!kuendigtAn(fest, werte)) {
             return List.of();
         }
+        return ankuendigung(fest, uhrzeit);
+    }
+
+    /** Die Zeilen der Ankuendigung, ohne die Frage nach dem Paket [E31: auch fuers Nachholen]. */
+    private List<Component> ankuendigung(Festablage.Fest fest, Function<Instant, String> uhrzeit) {
         return sprache.bau(StadtmenueSatz.FEST_ANGEKUENDIGT, 1L, Einsatz.von("stadt",
                 fest.stadt()).mit("paket", fest.paket()).mit("beginn",
                 uhrzeit.apply(fest.beginn())));
+    }
+
+    /**
+     * [E31] DER HAKEN NACH DER BUCHUNG: erst die Zeilen, dann die Drossel, dann senden - und
+     * ERST DANACH angesagt ({@link Festdrossel#gesendet}). Wirft {@code sende}, ist das Fest
+     * nicht angesagt (die Absage bleibt still), und der Takt holt die Ankuendigung nach
+     * ({@link #erinnere}). Gelingt es, steht nichts mehr aus - keine zweite Ansage.
+     */
+    void kuendige(Festablage.Fest fest, Festwerte werte, Festdrossel drossel,
+                  Function<Instant, String> uhrzeit, Consumer<String> protokoll,
+                  Consumer<List<Component>> sende) {
+        // [E33] Zuerst die Buchungszeit - auch ohne Ankuendigung (Paket ohne Mindestvorlauf).
+        drossel.gebucht(fest);
+        List<Component> zeilen = buchung(fest, werte, uhrzeit);
+        if (!zeilen.isEmpty() && drossel.buchung(fest, werte.ansageAbstandStunden(),
+                protokoll)) {
+            sende.accept(zeilen);
+            drossel.gesendet(fest.id());
+        }
+    }
+
+    /**
+     * [E31] DER TAKT: erst nachholen, was ein Wurf liegen liess (mit seiner Art), dann die
+     * Erinnerungen dieses Laufs - je Fest senden, DANACH gesendet. [E32] Jeder werfende
+     * Nachholversuch zaehlt ({@link Festdrossel#fehlversuch}); am Deckel
+     * {@code stadtfest.nachhol-versuche} ist die Ansage aufgegeben - EINE Zeile an
+     * {@code klage}. [E33, Pruefer 31] JEDES Fest hat seinen eigenen Fang, in beiden Schleifen:
+     * ein werfendes Fest nimmt den anderen den Takt nicht weg, und die Erinnerungen laufen
+     * IMMER, auch wenn das Nachholen warf. Der erste Wurf unter dem Deckel geht erst am Ende
+     * weiter (die uebrigen angehaengt) - fuer die Zeile des Plugins; was warf, steht aus und
+     * kommt im naechsten Takt.
+     */
+    void erinnere(List<Festablage.Fest> offene, Festwerte werte, Festdrossel drossel,
+                  Function<Instant, String> uhrzeit, Consumer<String> protokoll,
+                  Consumer<String> klage, Consumer<List<Component>> sende) {
+        List<RuntimeException> wuerfe = new ArrayList<>();
+        for (Festdrossel.Nachholen n : drossel.nachzuholen(offene)) {
+            try {
+                sende.accept(n.erinnerung() ? erinnerung(n.fest(), uhrzeit)
+                        : ankuendigung(n.fest(), uhrzeit));
+                drossel.gesendet(n.fest().id());
+            } catch (RuntimeException wurf) {
+                // [E32] Gezaehlt wird nur ein echter Versuch; am Deckel EINE Zeile, kein Wurf.
+                if (!drossel.fehlversuch(n.fest(), werte.nachholVersuche(), wurf, klage)) {
+                    wuerfe.add(wurf);
+                }
+            }
+        }
+        for (Festablage.Fest f : drossel.erinnerungen(offene, werte, protokoll)) {
+            try {
+                sende.accept(erinnerung(f, uhrzeit));
+                drossel.gesendet(f.id());
+            } catch (RuntimeException wurf) {
+                // Die Freigabe galt: steht aus, der naechste Takt holt es nach.
+                wuerfe.add(wurf);
+            }
+        }
+        if (wuerfe.isEmpty()) {
+            return;
+        }
+        RuntimeException erster = wuerfe.get(0);
+        for (RuntimeException w : wuerfe) {
+            if (w != erster) {
+                erster.addSuppressed(w);
+            }
+        }
+        throw erster;
     }
 
     /**
@@ -89,10 +162,58 @@ final class Festansage {
                 uhrzeit.apply(fest.beginn())));
     }
 
-    /** Die EINE Sendestelle: jede Zeile an jeden. */
-    static void sende(Collection<? extends Player> an, List<Component> zeilen) {
+    /**
+     * Die EINE Sendestelle: jede Zeile an jeden - [E32] mit einem Fang JE EMPFAENGER. Wirft
+     * es bei einem Spieler, hoeren die uebrigen die Ansage trotzdem, und zwar einmal: Erreicht
+     * sie mindestens einen, gilt sie als gesendet (EINE Zeile an {@code klage}, wer fehlt und
+     * warum) und wird nicht nachgeholt - eine Empfaengerliste je Fest waere neuer Zustand, und
+     * "wer fehlt" waere beim Nachholen auch, wer erst danach kam. Werfen ALLE, geht der erste
+     * Wurf weiter (die uebrigen angehaengt): dann hat sie niemand, und das Nachholen greift
+     * wie bisher. Ist niemand online, ist nichts zu tun.
+     */
+    static void sende(Collection<? extends Player> an, List<Component> zeilen,
+                      Consumer<String> klage) {
+        sende(an, zeilen, "Stadtfest-Ansage",
+                "Sie gilt als gesendet und wird nicht nachgeholt.", klage);
+    }
+
+    /**
+     * Dieselbe Sendestelle fuer jede Zeile an viele [A32-Befund, alle-wege]: Fang JE
+     * EMPFAENGER; erreicht sie mindestens einen, EINE Zeile an {@code klage} (was, an wie
+     * viele, wer fehlt, Fehlertyp, dann {@code folge}); werfen ALLE, geht der erste Wurf
+     * weiter (die uebrigen angehaengt). Was ein Wurf fuer den Aufrufer bedeutet, entscheidet
+     * er selbst.
+     *
+     * @param was   wie die Klage die Sendung nennt (zum Beispiel "Stadtfest-Ansage")
+     * @param folge der Schlusssatz der Klage
+     */
+    static void sende(Collection<? extends Player> an, List<Component> zeilen, String was,
+                      String folge, Consumer<String> klage) {
+        int erreicht = 0;
+        RuntimeException erster = null;
+        List<String> fehlt = new ArrayList<>();
         for (Player spieler : an) {
-            zeilen.forEach(spieler::sendMessage);
+            try {
+                zeilen.forEach(spieler::sendMessage);
+                erreicht++;
+            } catch (RuntimeException wurf) {
+                if (erster == null) {
+                    erster = wurf;
+                } else if (wurf != erster) {
+                    erster.addSuppressed(wurf);
+                }
+                fehlt.add(spieler.getName());
+            }
         }
+        if (erster == null) {
+            return;
+        }
+        if (erreicht == 0) {
+            throw erster;
+        }
+        klage.accept(was + " an " + erreicht + " von " + (erreicht + fehlt.size())
+                + " Spielern - nicht an " + String.join(", ", fehlt) + " ("
+                + erster.getClass().getSimpleName() + ": " + erster.getMessage()
+                + "). " + folge);
     }
 }

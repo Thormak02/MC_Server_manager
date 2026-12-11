@@ -72,6 +72,8 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
     private java.util.function.LongFunction<String> goldmark;
     private java.util.function.Consumer<java.util.UUID> nachWappen = kasse -> { };
     private java.util.function.Consumer<String> klage = zeile -> { };
+    /** [E31] Die Wartesperre nach einem ungewissen Stadtwappen - dieselbe Regel wie Banner. */
+    private Wappensperre wappensperre;
     private volatile de.freimarken.kern.Ratsherrorte orte;
     private Runnable neuStellen = () -> { };
     /** Das Stadtfest [E18] - null, bis gibFest lief; dann fehlt der Knopf. */
@@ -108,16 +110,22 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
      * ohne sie fehlt der Knopf.
      *
      * @param nachWappen wer nach einem Eintrag (auch einem ungewissen) die Kasse erfaehrt
-     * @param klage      eine Zeile ins Protokoll (Stoerung, ungewisse Zahlung)
+     * @param klage      eine Zeile ins Protokoll (Stoerung)
+     * @param sperre     [E31] die Wartesperre nach einer ungewissen Zahlung (Wappensperre,
+     *                   wie beim Banner [A20]); sie schreibt die EINE Protokollzeile dazu
      */
     void gibWappen(de.freimarken.kern.Wappenbuch buch,
                    java.util.function.LongFunction<String> gold,
                    java.util.function.Consumer<java.util.UUID> nachWappen,
-                   java.util.function.Consumer<String> klage) {
+                   java.util.function.Consumer<String> klage, Wappensperre sperre) {
         if (buch == null || gold == null) {
             throw new IllegalArgumentException("Das Stadtwappen braucht Wappenbuch und"
                     + " Goldmark");
         }
+        if (sperre == null) {
+            throw new IllegalArgumentException("Das Stadtwappen braucht die Wartesperre");
+        }
+        this.wappensperre = sperre;
         this.wappenbuch = buch;
         this.goldmark = gold;
         this.nachWappen = nachWappen == null ? kasse -> { } : nachWappen;
@@ -467,9 +475,27 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
                 "white_banner", new Menuetafel.Ziel.Seite(WAPPEN), Einsatz.keine());
     }
 
+    /**
+     * [E31] Wartet dieser Spieler nach einer ungewissen Zahlung? Dann [E32] die Wartezeile des
+     * Ratsherrn und kein Angebot, keine Tat - vor der Ja-Seite UND vor der Tat (alte Ja-Seite).
+     * {@code true}: der Satz ist gesendet, das Menue zu.
+     */
+    private boolean wappenWartet(Player wer) {
+        long sekunden = wappensperre.rest(wer.getUniqueId());
+        if (sekunden <= 0L) {
+            return false;
+        }
+        fertig(wer, sprache.bau(StadtmenueSatz.WAPPEN_WARTE, 1L, Einsatz.von("sekunden",
+                sekunden)));
+        return true;
+    }
+
     /** Die Ja-Seite: Vorschau des Entwurfs, Preis (gemerkt im Seitennamen). */
     private Menuetafel wappen(Player wer, Figurenliste.Figur figur, FreistadtBefehle b,
                               Parzelle s) {
+        if (wappenWartet(wer)) {
+            return null;
+        }
         Optional<Satz> grau = wappenGrau(s.gehoert(wer.getUniqueId()), verfallen(s),
                 stufeReicht(b, s), wappenbuch.entwurf(wer.getUniqueId()).isPresent());
         if (grau.isPresent()) {
@@ -508,6 +534,9 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
         if (!zahl.matches("[0-9]{1,18}")) {
             return start(wer, figur, b, s);
         }
+        if (wappenWartet(wer)) {
+            return null;
+        }
         Optional<de.freimarken.kern.Wappenbuch.Entscheid> a = wappenTat(wappenbuch,
                 wer.getUniqueId(), s.gehoert(wer.getUniqueId()), verfallen(s),
                 stufeReicht(b, s), s.kasse(), Long.parseLong(zahl));
@@ -541,7 +570,8 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
 
     /**
      * Eine Absage des Wappenbuchs in den Chat (Saetze der Wappenrolle). Bei UNGEWISS den
-     * Eintrag der Kasse frisch lesen, ins Protokoll schreiben und "vielleicht gebucht".
+     * Eintrag der Kasse frisch lesen, die Wartesperre setzen [E31] - sie schreibt die EINE
+     * Protokollzeile - und "vielleicht gebucht".
      */
     private Menuetafel wappenAbsage(Player wer, Parzelle s,
                                     de.freimarken.kern.Wappenbuch.Entscheid a) {
@@ -554,9 +584,10 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
                 steht = "nicht lesbar (" + fehler.getClass().getSimpleName() + ")";
             }
             nachWappen.accept(s.kasse());
-            klage.accept("Stadtwappen " + s.name() + " (Kasse " + s.kasse() + "): Zahlung von "
-                    + wer.getUniqueId() + " ungewiss (" + a.preis() + " Goldmark, WAPPEN) - das"
-                    + " Bild " + steht + ".");
+            wappensperre.ungewiss(wer.getUniqueId(), "Stadtwappen " + s.name() + " (Kasse "
+                    + s.kasse() + ", " + a.preis() + " Goldmark, WAPPEN) - das"
+                    + " Bild " + steht + ",", a.stoerung().orElseGet(
+                            () -> new IllegalStateException("ohne Stoerung")));
         } else {
             a.stoerung().ifPresent(fehler -> klage.accept("Stadtwappen " + s.name() + ": "
                     + a.bescheid() + " - " + fehler.getClass().getSimpleName() + ": "

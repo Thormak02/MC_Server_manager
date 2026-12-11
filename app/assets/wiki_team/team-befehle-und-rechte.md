@@ -1,0 +1,67 @@
+titel: Team-Befehle und Rechte
+kategorie: Moderation
+---
+Quelle: `plugin.yml` und `config.yml` (Abschnitt `team`) des Freimarken-Plugins. Alle Team-Rechte stehen ab Werk auf **op**; vergeben werden sie im Spiel ueber Teamrollen (`/team`), nicht ueber einen Rechte-Plugin.
+
+## Rollen (Abschnitt team.rollen)
+Die Rollen sind eine **Liste in der config.yml**, keine festen Rollen im Programm. Ab Werk: **helfer, moderator, verwalter, eventleiter** (und weitere aus der Vorlage). Ein Spieler kann mehrere Rollen haben; seine Rechte sind die Vereinigung.
+
+- `/team` - Team und Rollen ansehen (Recht `freimarken.team`)
+- `/team rollen` - welche Rollen es gibt
+- `/team gib <spieler> <rolle>` / `/team nimm <spieler> <rolle>` - Recht `freimarken.team.vergeben`. **Riegel:** Eine Rolle vergibt nur, wer jedes ihrer Rechte selbst hat. Ein Moderator kann also keinen Verwalter machen.
+- Den ersten Verwalter setzt ein Operator oder die Konsole ein; die Rolle verwalter hat `team.vergeben` und kann die uebrigen ernennen.
+- Der Abschnitt `team` wird **nur beim Start gelesen** - Rollen aendern braucht einen Neustart.
+- **Neue Rechte kommen nicht von selbst.** Eine bestehende Server-`config.yml` mit eigenem `team.rollen` bekommt Rechte, die das Programm einer Rolle neu mitgibt (zuletzt `auftrag.schlichten` fuer moderator und verwalter, Merge 16), **nicht**: Bukkit ersetzt Listen, es mischt sie nicht. Nachtragen in der config unter `rechte:` der Rolle (`/team` aendert keine Rollenrechte, nur wer welche Rolle hat). Dasselbe gilt fuer `werbung.verwalten` bei moderator und verwalter: die Vorgabe hat es, eine aeltere eigene `team.rollen` nicht. Nur wenn das `team:` ganz fehlt, gilt die Programmvorgabe.
+- **Rollen-Hinweis im Protokoll (seit Merge 17):** Beim Start und beim Neuladen meldet das Protokoll je Rolle die Rechte, die eine eigene `team.rollen` gegenueber der Vorgabe nicht hat, als Listenzeilen zum Kopieren unter `rechte:`. Das Programm schreibt nichts in die Datei; verglichen werden nur Rollen, die in der Vorgabe und in der eigenen `team.rollen` stehen.
+- **Tab-Vorschlaege von `/meldung`:** immer die 20 neuesten offenen Nummern, unabhaengig von `zeilen-je-seite`; die Liste `/meldung` zeigt `zeilen-je-seite` Zeilen, aelteste zuerst.
+
+## Befehle und Rechte
+
+| Befehl | Recht | Wozu |
+|---|---|---|
+| `/meldung` | `freimarken.meldungen` | Offene Meldungen ansehen, annehmen, abschliessen, abweisen |
+| `/strafe stumm`, `/strafe rauswurf`, `/strafe bann` | `freimarken.strafen.stumm`, `.rauswurf`, `.bann` | Strafen mit Dauer und Grund |
+| `/strafe aufheben <nummer> <grund>` | `freimarken.strafen.aufheben` | Strafe zuruecknehmen |
+| `/strafe verlauf <spieler>` | (wie oben) | Vorstrafen eines Spielers |
+| - | `freimarken.strafen.dauerhaft` | Dauerhaft oder laenger als die Hoechstdauer strafen |
+| - | `freimarken.strafen.team` | Teammitglieder strafen |
+| `/einsehen` | `freimarken.einsehen` | In fremde Behaelter sehen, ohne etwas zu nehmen |
+| `/freimarken blockbuch` | `freimarken.blockbuch` | Wer wann wo was getan hat |
+| `/freimarken blockbuch zurueck <radius> <minuten>` | `freimarken.blockbuch.zurueck` | Zuruecksetzen auf einen frueheren Stand |
+| `/freimarken welt`, `parzelle <x> <z>`, `neuladen`, `messstelle`, `figuren neu`, `chronik` | `freimarken.verwalten` | Welt nachsehen, zu einer Parzelle, Einstellungen neu laden, Figuren neu setzen |
+| `/freimarken besitz uebertragen <x> <z> <spieler>`, `besitz freigeben <x> <z> bestaetigen` | `freimarken.besitz` | Besitz uebertragen oder freigeben |
+| `/freimarken geld`, `goldgeld <spieler> <betrag>` | Verwaltungszweig von `/freimarken` | Kontokorrektur - nur nach Absprache mit dem Super-Admin; jede Buchung steht im Buchungsbuch |
+| `/bundesprojekt` (neu, beschreibung, schliessen, gebaut) | `freimarken.bundesprojekt.verwalten` | Bundesprojekte; Schliessen zahlt jedem Spender alles zurueck |
+| `/werbung entfernen <nr>` | `freimarken.werbung.verwalten` | Anstoessige Aushangzeile entfernen (ohne Erstattung) |
+| `/termine` (anlegen, verschieben, absagen) | `freimarken.termine.leiten` | Termine des Teams; Preise mit `freimarken.termine.preis` |
+| `/funde liste`, Funde zuruecksetzen | `freimarken.funde.verwalten` | Fundstuecke in Altfurt |
+| `/jagd liste`, neu ziehen, Lauf zuruecksetzen | `freimarken.jagd.verwalten` | Schnitzeljagd |
+| Rennzeiten zuruecksetzen | `freimarken.rennen.verwalten` | Rennen |
+| `/portal` | `freimarken.portal` | Tore am Bundesmarkt setzen und entfernen |
+| - | `freimarken.spielzeit.andere` | Spielzeit anderer sehen |
+| - | `freimarken.bauen.ueberall` | Auf jeder Parzelle bauen (nur fuer Bauarbeiten vergeben) |
+| - | `freimarken.reisekosten.frei`, `freimarken.sofort` | Reisen ohne Kosten / ohne Wartezeit |
+| Spendenverwalter, Seite **Antraege** | `freimarken.gedenken.verwalten` (op) | Gedenktafel-Antraege freigeben, ablehnen, stehende Tafeln entfernen, siehe "Gedenk-Antraege bearbeiten" |
+| `/auftrag streitfaelle`, `/auftrag entfernen <nr> <grund...>`, `/auftrag entscheiden <nr> nehmer\|geber\|teilen <prozent> [vermerk]` | `freimarken.auftrag.schlichten` (op; Rollen **moderator** und **verwalter**, nicht helfer) | Streit um Dienstauftraege entscheiden (Dienste sind noch nicht spielbar); `entfernen` nimmt seit Merge 21 einen OFFENEN Auftrag vom Brett (Rest zurueck an den Geber, Gebuehr nicht), seit Merge 22 auch einen angenommenen Dienst (Belohnung zurueck an den Geber; ein Teammitglied, das selbst Geber oder Nehmer ist, bekommt "betrifft dich selbst", die Konsole darf), siehe "Moderation - Ablauf und Faelle" |
+| Spendenverwalter, Seite **Antraege**, Statuen | `freimarken.gedenken.verwalten` (op) | Auch Statuen-Antraege freigeben und ablehnen, stehende Statuen entfernen, siehe "Gedenk-Antraege bearbeiten" |
+| Stadtmenue, Seite **Ratsherr** | nur der Besitzer der Stadt | Ratsherr hierher, abschalten, zeigen; das Team stellt nur die Vorgabe (`ratsherr`), siehe "Moderation - Ablauf und Faelle" |
+| `/haus raeumen <haus> <grund>` | `freimarken.haus.raeumen` (op) | Ein vermietetes Haus sofort raeumen: die Kaution verfaellt, die offene Miete wird Hausschuld, der Mieter liest den Grund |
+| (nur Konsole) | `freimarken.freischaltung` | Bezahlte Shop-Bestellungen freischalten - macht der Manager-Takt |
+
+## Rechte fuer alle Spieler (kein Team-Recht)
+Diese Rechte stehen ab Werk auf **true** - jeder darf, bedient wird am Ort per Menue:
+
+| Recht | Wo | Befehl |
+|---|---|---|
+| `freimarken.wappen` | Wappenmeister Hartmut (Menue `wappenrolle`) | keiner |
+| `freimarken.auftrag` | Kontorschreiber Anselm (Menue `auftragsbrett`) | keiner |
+| `freimarken.haus` | Hausverwalter Meinhard (Menue `haus`) und Tuerschild | `/haus` als Rueckfall (liste, mieten, zahlen, kuendigen, gast, heim) |
+| `freimarken.pferd` | Stallmeister Ulrich (Menue `gestuet`, Knopf Pferd rufen) | `/pferd`, `/pferd rufen`, `/pferd heim` |
+| `freimarken.mitglied` | eigener Mitgliedsstand | `/mitglied`, `/mitglied abzeichen an\|aus`, `/mitglied tafel an\|aus` |
+| `freimarken.freistadt` | Stadtmenue der Freistadt, in der man steht | `/freistadt` ohne Argument (Besitzer-Taten laufen ueber Besitz und Kassenrecht) |
+| `freimarken.vorrat.nutzen` | Vorratshaendler Wendelin (Menue `vorrat`) | `/vorrat`, `/vorrat kaufen <ware> [bestaetigen [preis [ladungen]]]`, `/vorrat feuerwerk`, `/vorrat ausruf [text]`, `/vorrat konfetti [an\|aus]` |
+| `freimarken.wiki` | Hauptmenue, Knopf Das Wiki | `/wiki [thema]` (`/hilfe` ist das Mini-Wiki, `/hilfe befehle` die Befehlsliste) |
+
+Nimmt man einem Spieler eines davon, verliert er genau diese Funktion; die Sperre bei Steuerschuld gilt unabhaengig davon.
+
+Die genaue Zuordnung Rolle -> Rechte steht im Manager unter Freimarken -> Server -> **Moderation** (Abschnitt team). Wer dort etwas aendert: Neustart noetig.

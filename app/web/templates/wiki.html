@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
+{% include "_freimarken_bereich_global.html" %}
 {% include "_wiki_stil.html" %}
 <div class="wiki-kopf">
     <h1>Team-Wiki</h1>
@@ -46,9 +47,12 @@
 {% if darf_bearbeiten %}
 <section class="card">
     <h2>Startseiten importieren</h2>
-    <p class="muted">Liest die Markdown-Dateien aus dem Ordner <code>{{ import_ordner }}/</code> im
-        Datenordner des Managers und legt nur FEHLENDE Seiten an. Vorhandene Seiten - auch
-        geaenderte oder geloeschte - bleiben unberuehrt.</p>
+    <p class="muted">Liest die Startseiten, die mit dem Manager ausgeliefert werden
+        (<code>app/assets/{{ import_ordner }}/</code>), und zusaetzlich - falls vorhanden - den
+        Ordner <code>{{ import_ordner }}/</code> im Datenordner des Managers; bei gleichem
+        Dateinamen gilt die Datei aus dem Datenordner. Angelegt werden nur FEHLENDE Seiten.
+        Vorhandene Seiten - auch geaenderte oder geloeschte - bleiben unberuehrt; eine neuere
+        Startfassung ersetzt sie also nicht.</p>
     <form method="post" action="/wiki/import"><button type="submit">Fehlende Seiten importieren</button></form>
 </section>
 {% if geloescht %}

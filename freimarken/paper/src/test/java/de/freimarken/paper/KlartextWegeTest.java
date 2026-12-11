@@ -174,9 +174,9 @@ class KlartextWegeTest {
                 "Terminbuch.java", List.of("return Klartext.eingabeBrauchbar(text, 1,"
                         + " hoechstens);"),
                 "Gedenkbuch.java", List.of("etwas |= Klartext.hatSichtbares(zeile);",
-                        "!Klartext.sichtbarBrauchbar(grund) ? null"),
-                "Gedenkseiten.java", List.of("Einsatz.von(\"nr\", nr), 100,"
-                        + " Klartext::sichtbarBrauchbar, \"\");"));
+                        "Klartext.eingabeBrauchbar(gedeckelt, 1,"),
+                "Gedenkseiten.java", List.of("Einsatz.von(\"nr\", nr), GRUND_HOECHSTENS,",
+                        "text -> Klartext.eingabeBrauchbar(text, 1, GRUND_HOECHSTENS), \"\");"));
         Map<String, String> texte = new TreeMap<>();
         for (Path datei : Quellen.alleDateien()) {
             texte.put(datei.getFileName().toString(), Quellen.text(datei));

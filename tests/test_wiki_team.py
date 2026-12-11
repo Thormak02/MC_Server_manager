@@ -2,8 +2,8 @@
 
 Rollen: ohne Anmeldung -> /login, View-Only 403, Moderator liest, Admin bearbeitet.
 Der Import legt nur fehlende Seiten an - nie eine vorhandene, nie eine geloeschte.
-Alle Inhalte hier sind ERFUNDEN: das Repo ist oeffentlich, die echten Seiten liegen in
-der Manager-Datenbank.
+Alle Inhalte hier sind ERFUNDEN: das Repo ist oeffentlich. Die Startseiten liegen in
+app/assets/wiki_team (ebenfalls oeffentlich), die gepflegten Seiten in der Manager-Datenbank.
 """
 from __future__ import annotations
 
@@ -81,8 +81,12 @@ def test_wiki_moderator_liest_aber_schreibt_nicht(client):
 
 
 def test_wiki_menue_zeigt_den_link_ab_moderator(client):
+    """Seit dem 10.12. ein Reiter im Freimarken-Bereich, kein eigener Menuepunkt."""
     _anmelden(client, "moderator", "mod")
-    assert 'href="/wiki"' in client.get("/wiki").text
+    assert 'href="/wiki"' in client.get("/freimarken").text
+    seite = client.get("/wiki").text
+    assert 'href="/wiki"' in seite
+    assert '<a href="/freimarken" class="active">Freimarken</a>' in seite
 
 
 def test_wiki_admin_legt_an_bearbeitet_und_loescht(client):
@@ -376,10 +380,133 @@ def test_wiki_import_knopf_nimmt_den_datenordner(client, tmp_path, monkeypatch):
         assert len(ws.liste(db)) == 2
 
 
-def test_wiki_import_ohne_ordner_meldet_es(client, tmp_path):
+def test_wiki_import_ohne_jeden_ordner_meldet_es(client, tmp_path):
     from app.db.session import SessionLocal
     from app.services import wiki_service as ws
 
     with SessionLocal() as db:
-        ergebnis = ws.importieren(db, tmp_path / "fehlt", "admin")
+        ergebnis = ws.importieren(db, [tmp_path / "fehlt", tmp_path / "auch"], "admin")
     assert ergebnis["angelegt"] == [] and ergebnis["fehler"]
+
+
+def test_wiki_startseiten_liegen_im_paket(client, tmp_path):
+    """Ohne wiki_team im Datenordner kommen alle Startseiten aus app/assets/wiki_team -
+    ohne Fehler, jede mit gelesenem Kopf (Titel, gueltige Kategorie, Text ohne Kopfzeilen)."""
+    from app.db.session import SessionLocal
+    from app.services import wiki_service as ws
+
+    paket = ws.PAKET_ORDNER
+    assert paket.is_absolute() and paket.is_dir()
+    quellen = ws.startseiten_ordner(tmp_path)  # tmp_path hat keinen Ordner wiki_team
+    assert quellen[0] == paket and not quellen[1].exists()
+    namen = sorted(p.stem for p in paket.glob("*.md"))
+    assert "start" in namen
+    with SessionLocal() as db:
+        ergebnis = ws.importieren(db, quellen, "admin")
+        assert ergebnis["fehler"] == []
+        assert sorted(ergebnis["angelegt"]) == namen
+        for slug in namen:
+            seite = ws.hole(db, slug)
+            assert seite.kategorie in ws.KATEGORIEN
+            kopf = (paket / f"{slug}.md").read_text(encoding="utf-8").split("\n---\n")[0]
+            assert f"titel: {seite.titel}" in kopf.splitlines(), slug
+            assert not seite.inhalt.startswith(("---", "titel:", "kategorie:")), slug
+
+
+def test_wiki_datenordner_ueberstimmt_das_paket(client, tmp_path):
+    from app.db.session import SessionLocal
+    from app.services import wiki_service as ws
+
+    paket = tmp_path / "paket"
+    paket.mkdir()
+    (paket / "start.md").write_text("titel: Aus dem Paket\nkategorie: Betrieb\n---\nPaket",
+                                    encoding="utf-8")
+    (paket / "nur-paket.md").write_text("titel: Nur Paket\nkategorie: Betrieb\n---\nP",
+                                        encoding="utf-8")
+    daten = tmp_path / "daten" / "wiki_team"
+    daten.mkdir(parents=True)
+    (daten / "start.md").write_text("titel: Aus den Daten\nkategorie: Notfaelle\n---\nDaten",
+                                    encoding="utf-8")
+    with SessionLocal() as db:
+        ergebnis = ws.importieren(db, [paket, daten], "admin")
+        assert ergebnis["fehler"] == []
+        assert sorted(ergebnis["angelegt"]) == ["nur-paket", "start"]
+        start = ws.hole(db, "start")
+        assert (start.titel, start.kategorie, start.inhalt) == ("Aus den Daten", "Notfaelle",
+                                                                "Daten")
+
+
+def test_wiki_fehlender_datenordner_ist_kein_fehler(client, tmp_path):
+    from app.db.session import SessionLocal
+    from app.services import wiki_service as ws
+
+    paket = tmp_path / "paket"
+    paket.mkdir()
+    (paket / "eins.md").write_text("titel: Eins\nkategorie: Betrieb\n---\nText", encoding="utf-8")
+    with SessionLocal() as db:
+        ergebnis = ws.importieren(db, [paket, tmp_path / "daten" / "wiki_team"], "admin")
+    assert ergebnis == {"angelegt": ["eins"], "vorhanden": [], "fehler": []}
+
+
+def test_wiki_kopf_mit_trenner_oben_wird_gelesen(tmp_path):
+    from app.services import wiki_service as ws
+
+    datei = tmp_path / "oben.md"
+    datei.write_bytes(b"---\ntitel: Mit Trenner\nkategorie: Moderation\n---\n# Text\n")
+    assert ws.lies_datei(datei) == ("Mit Trenner", "Moderation", "# Text\n")
+    ohne = tmp_path / "linie.md"
+    ohne.write_bytes(b"---\nNur eine Linie oben\n")
+    assert ws.lies_datei(ohne)[2] == "---\nNur eine Linie oben\n"
+
+
+# ------------------------------------------------------- Import beim Start des Managers
+
+
+def test_start_legt_fehlende_startseiten_an_und_ueberschreibt_nie(client, tmp_path,
+                                                                    monkeypatch, capsys):
+    from app.core.config import get_settings
+    from app.db.session import SessionLocal
+    from app.models.audit_log import AuditLog
+    from app.services import wiki_service as ws
+
+    ordner = _ordner(tmp_path)
+    monkeypatch.setattr(get_settings(), "wiki_startseiten_importieren", True)
+    monkeypatch.setattr(ws, "import_ordner", lambda: [ordner])
+    erst = ws.importiere_beim_start()
+    assert sorted(erst["angelegt"]) == ["erste", "zweite"]
+    assert "2 angelegt" in capsys.readouterr().out
+    with SessionLocal() as db:
+        seite = ws.hole(db, "erste")
+        ws.aendern(db, seite, titel="Erste", kategorie="Moderation", inhalt="von Hand",
+                   autor="admin", basis_version=1)
+        assert ws.versionen(db, seite)[-1].autor == ws.AUTOR_START
+        assert db.query(AuditLog).filter(AuditLog.action == ws.AKTION_IMPORT).count() == 1
+    zweit = ws.importiere_beim_start()
+    assert zweit["angelegt"] == [] and sorted(zweit["vorhanden"]) == ["erste", "zweite"]
+    with SessionLocal() as db:
+        assert ws.hole(db, "erste").inhalt == "von Hand"
+
+
+def test_start_import_abgeschaltet_oder_kaputt_stoert_nie(client, monkeypatch, capsys):
+    from app.core.config import get_settings
+    from app.services import wiki_service as ws
+
+    monkeypatch.setattr(ws, "importieren", lambda *a: 1 / 0)
+    monkeypatch.setattr(get_settings(), "wiki_startseiten_importieren", False)
+    assert ws.importiere_beim_start() is None
+    monkeypatch.setattr(get_settings(), "wiki_startseiten_importieren", True)
+    assert ws.importiere_beim_start() is None
+    assert "ZeroDivisionError" in capsys.readouterr().out
+
+
+def test_der_start_ruft_den_import_und_die_echten_startseiten_gehen_durch(client):
+    from pathlib import Path
+
+    from app.db.session import SessionLocal
+    from app.services import wiki_service as ws
+
+    start = (Path(__file__).resolve().parents[1] / "app" / "main.py").read_text(encoding="utf-8")
+    assert "wiki_service.importiere_beim_start()" in start
+    with SessionLocal() as db:
+        ergebnis = ws.importieren(db, [ws.PAKET_ORDNER], ws.AUTOR_START)
+    assert ergebnis["angelegt"] and ergebnis["fehler"] == []

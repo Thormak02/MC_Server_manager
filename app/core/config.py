@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     # Die Karte (BlueMap) auf Freimarken-Servern richtet der Manager selbst ein: vor jedem
     # Start und alle fuenf Minuten (app/services/bluemap_service.py). Aus: nur noch von Hand.
     bluemap_einrichten: bool = True
+    # Fehlende Startseiten des Team-Wikis legt der Manager bei jedem Start selbst an
+    # (app/services/wiki_service.py, importiere_beim_start). Aus: nur der Knopf im Wiki.
+    wiki_startseiten_importieren: bool = True
     default_server_root: str | None = None
     default_backup_root: str | None = None
     # Oeffentliche Basis-URL des Managers, unter der Clients selbst-gehostete

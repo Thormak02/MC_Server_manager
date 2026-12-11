@@ -1,0 +1,36 @@
+titel: Installer-Ablauf (Plugin und Altfurt einspielen)
+kategorie: Betrieb
+---
+Reihenfolge, wenn eine neue Fassung des Freimarken-Plugins oder von Altfurt kommt.
+
+## 1. Vorher
+1. Probeserver-Pruefliste abarbeiten: [[probeserver-pruefliste]].
+2. Citybuild-Server im Manager **stoppen** und ein **Backup** anlegen (Manager -> Server -> Backups).
+
+## 2. Plugin
+1. Die neue `Freimarken-*.jar` in den Ordner `plugins/` des Citybuild-Servers legen (Dateien-Seite im Manager), die alte entfernen - nie zwei Fassungen nebeneinander.
+2. Noch **nicht** starten, wenn Altfurt mit eingespielt wird.
+
+## 3. Altfurt einspielen
+1. `altfurt_einspielen.py` aus der Altfurt-Lieferung ausfuehren. Es schreibt die Welt nach `dimensions/freimarken/altfurt`, traegt die Altfurt-Teile in die `config.yml` ein (Figuren mit Orten, Fundstuecke, Rennstrecken, Schnitzeljagd, Wegweiser, Tore, Rundgangstexte) und kopiert Zusatzdateien.
+2. Spielwerte (Preise, Belohnungen) laesst der Installer stehen - er traegt nur Orte und Bauteile ein.
+3. Neue Einstellungen aus neuen Plugin-Teilen kommen mit Vorgabewert dazu; im Manager pruefen.
+
+## 4. Starten und lesen
+1. Server starten.
+2. **Den Startlauf Satz fuer Satz lesen**, nicht nur nach SEVERE suchen: Jeder Teil meldet eine Zeile mit seinen Zahlen (z. B. Lohnliste, Bundesmarkt-Sortiment, Figuren). Eine Zeile ohne Zahl oder mit 0 ist ein Befund.
+   - Seit Merge 26 stehen im Startlauf nach einem Update auch Zeilen "Vorgabe geaendert: ..."; seit Merge 27 kommen sie **bei jedem Start wieder**, bis du sie von Hand in `config.yml` oder `sprache.yml` nachgezogen oder mit `/freimarken vorgaben ok` bestaetigt hast (`/freimarken vorgaben` zeigt sie nur). Schluessel der Bauseite melden nie. Neben `sprache-vorlage.yml` liegt `config-vorlage.yml` zum Vergleichen, dazu `vorgabe-stand.yml` (nicht von Hand aendern). Seit Merge 28 ersetzt eine unlesbare Ablage oder Vorlage die Zeilen durch EINE Startzeile mit dem Dateinamen und dem Hinweis auf `/freimarken vorgaben ok`; die alte `config-vorlage.yml` bleibt, bis die Ablage steht, und die ok-Antwort nennt erledigte Zeilen und stille Unterschiede. Seit Merge 29 zeigt auch `/freimarken vorgaben` bei kaputter Ablage einen Kopf samt Startzeilen (nicht "keine offene Zeile"), und die ok-Antwort sagt, dass die Ablage vorher nicht stand. Einzelheiten: [[wirtschaft-stellschrauben]].
+3. Im Spiel am Markt: `/shop bund einlesen 64` (Bundshop-Schilder).
+4. `/freimarken figuren neu`, falls Figuren fehlen oder doppelt stehen.
+
+## Nach Merge 31 bis 33 zu beachten
+- **Schema 106:** Tabelle `vorrat_schalter` (Konfetti-Schalter je Spieler), `CREATE TABLE IF NOT EXISTS`, kein Eingriff in vorhandene Daten.
+- **Schema 107:** Spalte `stadtfeste.besitzer_hinweis` (TINYINT, Vorgabe 0), `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`; bestehende Feste bekommen 0 (kein Hinweis). Ein aelteres Jar laesst die Spalte stehen und ignoriert sie.
+- **Datenbank ohne Spielserver (SchemaLauf):** Das Plugin-Jar bringt das Schema der Freimarken-Datenbank auch ohne Start des Spielservers auf den Stand - fuer die Einrichtung durch den Manager gedacht. Von Hand: `java -cp <Freimarken-Jar> de.freimarken.daten.SchemaLauf --properties data/freimarken/datenbank.properties` (Java 25, dieselbe `java.exe` wie der Spielserver). Gelesen werden nur `url`, `benutzer` und `passwort`; die Ausgabe ist allein `Schema vorher N, nachher M`. Exit 0: Schema aktuell (auch wenn nichts zu tun war); 1: Fehler, eine Zeile ohne Zugangsdaten; 2: Datei fehlt oder `url`/`benutzer` leer. Ausgefuehrt werden dieselben Schritte wie beim Plugin-Start, und beide nehmen dieselbe Sperre (je Schema): Startet der Spielserver waehrenddessen, wartet einer auf den anderen, hoechstens rund 2 Minuten, danach meldet er einen Fehler statt ohne Sperre zu migrieren.
+- **Vorlage-Datei:** `sprache-vorlage.yml` wird nur noch ersetzt, wenn die Ablage `vorgabe-stand.yml` steht. Steht sie nicht, bleibt die alte Vorlage als Saat liegen und das Protokoll sagt es; `/freimarken vorgaben ok` schreibt die Ablage, danach wird beim naechsten Start ersetzt.
+- **Spielerseite nach dem Update:** Der Manager frischt die Spielerseite beim ersten Start nach einem Update selbst auf (Schalter `-NurAuffrischen` im Bereitstellungsskript: Seite stoppen, Umgebung auffrischen, starten; Protokoll `spielerseite-auffrischen.log` im Logordner des Managers). Fruehere Fassungen liessen den alten Prozess bis zu 15 Minuten weiterlaufen, dann lieferten neue Wiki-Seiten 404. Von Hand: `scripts/spielerseite_bereitstellen.ps1 -NurAuffrischen`.
+- **Karte:** Laeuft kein Spielserver mit BlueMap, zeigt `/karte/` jetzt eine Hinweisseite (503, "Die Karte ist gerade nicht erreichbar") statt einer leeren 502. Eine echte Karte braucht den laufenden Freimarken-Kartenserver im Manager. Das `Caddyfile` wird beim Update nur uebernommen, wenn `caddy validate` gruen ist.
+
+## 5. Danach
+- Kurzer Rundgang: Spawn, Tore, ein Ortsmenue (z. B. Kaemmerer im Muenzhaus), `/warp altfurt`.
+- Bei Fehlern: Server stoppen, Backup zurueckspielen, alte Jar zurueck.

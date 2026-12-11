@@ -105,13 +105,9 @@ class StadtfestBucherBahnETest {
         // Wie richteFestTaktEin: Ankuendigung nur durch die Drossel, Absage vergisst.
         Festansage ansage = new Festansage(Sprachprobe.spracheAusDemJar());
         drossel = new Festdrossel(() -> uhr[0]);
-        feste.gibNachBuchung(fest -> {
-            List<Component> zeilen = ansage.buchung(fest, feste.werte(), Instant::toString);
-            if (!zeilen.isEmpty() && drossel.buchung(fest,
-                    feste.werte().ansageAbstandStunden(), protokoll::add)) {
-                zeilen.forEach(z -> an.add(text(z)));
-            }
-        });
+        // [E31] Der Haken des Plugins: Festansage.kuendige (angesagt erst nach dem Senden).
+        feste.gibNachBuchung(fest -> ansage.kuendige(fest, feste.werte(), drossel,
+                Instant::toString, protokoll::add, zeilen -> zeilen.forEach(z -> an.add(text(z)))));
         feste.gibNachAbsage(fest -> drossel.absage(fest));
     }
 

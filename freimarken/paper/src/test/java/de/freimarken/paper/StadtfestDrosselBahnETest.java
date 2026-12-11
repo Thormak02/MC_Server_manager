@@ -86,10 +86,10 @@ class StadtfestDrosselBahnETest {
     /** Ein Lauf des Fest-Takts um {@code t}: die Erinnerungen wie im Plugin in {@code an}. */
     private void lauf(Instant t) {
         uhr[0] = t;
-        for (Festablage.Fest f : drossel.erinnerungen(buch.offene(), buch.werte(),
-                protokoll::add)) {
-            ansage.erinnerung(f, zeit -> UHRZEIT).forEach(z -> an.add(text(z)));
-        }
+        // [E31] Wie das Plugin: Festansage.erinnere (erst nachholen, dann erinnern).
+        ansage.erinnere(buch.offene(), buch.werte(), drossel, zeit -> UHRZEIT, protokoll::add,
+                protokoll::add,
+                zeilen -> zeilen.forEach(z -> an.add(text(z))));
     }
 
     private static String erinnert(String stadt) {
@@ -102,14 +102,9 @@ class StadtfestDrosselBahnETest {
         Festdrossel drossel = new Festdrossel(() -> uhr[0]);
         this.ansage = ansage;
         this.drossel = drossel;
-        buch.gibNachBuchung(fest -> {
-            List<net.kyori.adventure.text.Component> zeilen = ansage.buchung(fest,
-                    buch.werte(), zeit -> UHRZEIT);
-            if (!zeilen.isEmpty() && drossel.buchung(fest,
-                    buch.werte().ansageAbstandStunden(), protokoll::add)) {
-                zeilen.forEach(z -> an.add(text(z)));
-            }
-        });
+        // [E31] Der Haken des Plugins: Festansage.kuendige (angesagt erst nach dem Senden).
+        buch.gibNachBuchung(fest -> ansage.kuendige(fest, buch.werte(), drossel,
+                zeit -> UHRZEIT, protokoll::add, zeilen -> zeilen.forEach(z -> an.add(text(z)))));
         buch.gibNachAbsage(fest -> {
             if (drossel.absage(fest)) {
                 ansage.absage(fest, zeit -> UHRZEIT).forEach(z -> an.add(text(z)));
@@ -381,14 +376,15 @@ class StadtfestDrosselBahnETest {
         String p = Quellen.text(Quellen.alleDateien().stream()
                 .filter(d -> d.getFileName().toString().equals("FreimarkenPlugin.java"))
                 .findFirst().orElseThrow());
-        String aufruf = "drossel.erinnerungen(buch.offene(),";
+        // [E31] Der Lauf steht in Festansage.erinnere; das Plugin ruft ihn im Takt.
+        String aufruf = "ansage.erinnere(buch.offene(), buch.werte(), drossel,";
         assertEquals(1, Quellen.zaehle(p, aufruf));
-        assertEquals(1, Quellen.zaehle(p, "ansage.erinnerung(f,"));
+        assertEquals(0, Quellen.zaehle(p, "drossel.erinnerungen("));
         int takt = p.indexOf("festTaktLauf = getServer()");
         int a = p.indexOf(aufruf);
         int fang = p.indexOf("Stadtfest-Erinnerung gestoert", a);
         assertTrue(takt > 0 && a > takt, "im Lauf des Fest-Takts");
-        assertTrue(p.indexOf("Festansage.sende(getServer().getOnlinePlayers(), ansage.erinnerung(f,",
+        assertTrue(p.indexOf("zeilen -> Festansage.sende(getServer().getOnlinePlayers(), zeilen,",
                 a) > a, "ueber die eine Sendestelle");
         assertTrue(fang > a && p.indexOf("getSimpleName()", fang) > fang
                 && fang < p.indexOf("kalender.abgleich(", a), "eigener Fang vor dem Kalender");

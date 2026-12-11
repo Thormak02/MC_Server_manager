@@ -1,28 +1,59 @@
 {% extends "base.html" %}
+{#
+  DIE KONSOLE ALS KOMMANDOFENSTER [11.12.2026].
+
+  Getippt wird in der letzten Zeile der Ausgabe selbst, Enter sendet - kein eigenes
+  Feld "Befehl senden" mehr darunter. Die Eingabezeile ist trotzdem ein echtes Formular
+  auf denselben POST wie vorher: Ohne JavaScript sendet Enter es klassisch (Umleitung
+  und Hinweis), mit JavaScript schickt console.js es per fetch und bleibt auf der Seite.
+
+  Wer nur ansehen darf (can_send_commands falsch), bekommt keine Eingabezeile - das ist
+  dieselbe Pruefung wie vorher, die eigentliche sitzt im POST.
+
+  Dieselbe Seite bedient jeden Server, auch Lobby-Server und Freimarken-Server; der
+  Freimarken-Bereich verlinkt sie ueber _bereich_nav.html.
+#}
 {% block content %}
+<link rel="stylesheet" href="{{ request.url_for('static', path='css/console.css') }}?v=1">
 <h1>Konsole: {{ server.name }}</h1>
 
 {% include "server_nav.html" %}
 
 <section class="card">
-    <div id="console-output" class="console-output scroll-pane scroll-pane-console">
-        {% for line in recent_lines %}
-        <div>{{ line }}</div>
-        {% endfor %}
+    <div id="konsole-fenster" class="konsole-fenster{% if can_send_commands %} konsole-mit-eingabe{% endif %}">
+        <div id="console-output" class="console-output konsole-ausgabe" role="log"
+             aria-live="off" aria-label="Konsolenausgabe">
+            {% for line in recent_lines %}
+            <div>{{ line }}</div>
+            {% endfor %}
+        </div>
+        <button type="button" id="konsole-pausiert" class="konsole-pausiert" hidden
+                title="Wieder ans Ende springen und mitlaufen">Mitlaufen pausiert &ndash; neue Zeilen &darr;</button>
+        {% if can_send_commands %}
+        <form id="konsole-zeile" method="post" action="/servers/{{ server.id }}/console/command"
+              class="konsole-zeile" autocomplete="off">
+            <span class="konsole-prompt" aria-hidden="true">&gt;</span>
+            <input id="console-command" name="command" type="text" required
+                   autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+                   aria-label="Befehl eingeben, Enter sendet"
+                   placeholder="Befehl eingeben, Enter sendet">
+            <noscript><button type="submit">Senden</button></noscript>
+        </form>
+        {% endif %}
     </div>
+    {% if can_send_commands %}
+    <p class="muted konsole-hilfe">
+        In die Konsole klicken und tippen, <kbd>Enter</kbd> sendet.
+        <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> blaettern im Verlauf,
+        <kbd>Tab</kbd> ergaenzt Spielernamen (wer gerade online ist) und am Zeilenanfang
+        Befehle aus dem eigenen Verlauf. Wer nach oben scrollt, haelt das Mitlaufen an.
+    </p>
+    {% endif %}
 </section>
-
-{% if can_send_commands %}
-<section class="card">
-    <form method="post" action="/servers/{{ server.id }}/console/command" class="inline-form">
-        <input id="console-command" name="command" type="text" placeholder="Befehl, z.B. say Hallo" required>
-        <button type="submit">Senden</button>
-    </form>
-</section>
-{% endif %}
 
 <script>
     window.MCSM_CONSOLE_SERVER_ID = {{ server.id }};
+    window.MCSM_CONSOLE_USER_ID = {{ current_user.id }};
 </script>
-<script src="/static/js/console.js"></script>
+<script src="{{ request.url_for('static', path='js/console.js') }}?v=3"></script>
 {% endblock %}

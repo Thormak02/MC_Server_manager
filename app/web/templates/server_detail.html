@@ -82,6 +82,12 @@
             <strong>Minecraft Version</strong>
             <p>{{ server.mc_version }}</p>
         </div>
+        {% if modpack_anzeige %}
+        <div>
+            <strong>Modpack-Version</strong>
+            <p {% if modpack_anzeige.name %}title="{{ modpack_anzeige.name }}"{% endif %}>{{ modpack_anzeige.version }}</p>
+        </div>
+        {% endif %}
         <div>
             <strong>Loader/Build</strong>
             <p>{{ server.loader_version or "-" }}</p>
@@ -117,6 +123,10 @@
         </div>
     </div>
 </section>
+
+{% if not can_control %}
+{% include "_server_monitoring.html" %}
+{% endif %}
 
 {% if can_control %}
 <section class="card">
@@ -161,6 +171,10 @@
         <p id="start-progress-message" class="muted">Warte auf Startinformationen ...</p>
     </div>
 </section>
+
+{# Verlauf, Lag und Absturzanalyse: wer steuern darf, sieht sie unter den Aktionen,
+   alle anderen direkt unter dem Status (siehe unten vor "if can_control"). #}
+{% include "_server_monitoring.html" %}
 
 <section class="card">
     <h2>Servereinstellungen</h2>
@@ -275,13 +289,20 @@
         </div>
 
         <div class="settings-section" id="motd-editor"
-             data-hex="{{ 'ja' if server.server_type|lower in ['paper', 'purpur', 'folia'] else 'nein' }}">
+             data-hex="{{ 'ja' if motd_hex else 'nein' }}">
             <h3>MOTD &ndash; der Text in der Serverliste</h3>
             <p class="muted">
                 Zwei Zeilen, genau wie im Spiel. Farben und Formatierung setzt du mit den
                 Knoepfen &ndash; sie werden an der Stelle eingefuegt, an der die Schreibmarke
                 steht, und gelten ab dort bis zum naechsten Code oder bis &bdquo;Zuruecksetzen&ldquo;.
+                Gespeichert wird in server.properties; sichtbar nach dem naechsten Neustart.
             </p>
+            {% if network_mode in ["gateway", "velocity"] and server.gateway_enabled %}
+            <p class="muted">
+                Im Netzwerk erscheint diese MOTD unter der Adresse dieses Servers. An der
+                blanken Netzwerk-Adresse steht die Netzwerk-MOTD (Einstellungen &rarr; Universal-Lobby).
+            </p>
+            {% endif %}
 
             <div class="motd-palette" role="group" aria-label="Farben und Formatierung">
                 <div class="motd-gruppe" data-gruppe="farben"></div>

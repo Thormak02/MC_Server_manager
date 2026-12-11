@@ -60,7 +60,48 @@ enum HilfeSatz implements Satz {
      *
      * <p>{@link Satz#LEER_ERLAUBT}: Wer sie nicht will, laesst sie weg.
      */
-    FUSS("hilfe.fuss", Art.SATZ, Set.of(), Satz.LEER_ERLAUBT);
+    FUSS("hilfe.fuss", Art.SATZ, Set.of(), Satz.LEER_ERLAUBT),
+
+    // --- Das Mini-Wiki und /wiki [10.12.2026, F32] ------------------------------------
+    // Klick und Hover setzt das PROGRAMM, nie diese Saetze: Die Sprachdatei erlaubt
+    // keine Klickrolle, und eine Adresse entsteht nur aus hilfe.wiki-adresse und einem
+    // bekannten Thema.
+
+    /** {@code /wiki}: der Link auf das Wiki. Die ganze Zeile oeffnet die Adresse. */
+    WIKI_LINK("hilfe.wiki.link", Art.SATZ, Set.of("adresse")),
+
+    /** {@code /wiki <thema>}: der Link auf genau diese Seite. */
+    WIKI_SEITE("hilfe.wiki.seite", Art.SATZ, Set.of("name", "adresse")),
+
+    /** Ein Thema, das es nicht gibt - die Eingabe wird NICHT wiederholt. */
+    UNBEKANNT("hilfe.unbekannt", Art.SATZ, Set.of("themen")),
+
+    /** Der Hover ueber jedem Link ins Wiki. */
+    KLICK_OEFFNEN("hilfe.klick.oeffnen", Art.SATZ),
+
+    /** Der Hover ueber einem Thema der Uebersicht. */
+    KLICK_THEMA("hilfe.klick.thema", Art.SATZ),
+
+    /** Der Hover ueber einem Befehl - der Klick setzt ihn in die Eingabe. */
+    KLICK_BEFEHL("hilfe.klick.befehl", Art.SATZ),
+
+    /** {@code /hilfe}: die Ueberschrift der Uebersicht. */
+    UEBERSICHT_KOPF("hilfe.uebersicht.kopf", Art.SATZ),
+
+    /** Ein Thema der Uebersicht, je eine Zeile; der Klick zeigt es. */
+    UEBERSICHT_THEMA("hilfe.uebersicht.thema", Art.SATZ, Set.of("name")),
+
+    /** Die Zeile mit dem Link ins Wiki. */
+    UEBERSICHT_WIKI("hilfe.uebersicht.wiki", Art.SATZ, Set.of("adresse")),
+
+    /** Der Weg zur ganzen Befehlsliste - der Klick zeigt {@code /hilfe befehle}. */
+    UEBERSICHT_BEFEHLE("hilfe.uebersicht.befehle", Art.SATZ),
+
+    /** {@code /hilfe <thema>}: die Ueberschrift des Themas. */
+    THEMA_KOPF("hilfe.themenkopf", Art.SATZ, Set.of("name")),
+
+    /** Die letzte Zeile eines Themas: der Link auf seine Wiki-Seite. */
+    THEMA_WIKI("hilfe.mehr-im-wiki", Art.SATZ, Set.of("adresse"));
 
     private final String pfad;
     private final Art art;

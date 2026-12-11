@@ -15,7 +15,7 @@ Jede Woche zieht der Bund eine neue Schnitzeljagd: mehrere Stationen in fester R
 3. Mit jedem Stempel bekommst du das nächste Rätsel.
 4. Kommst du nicht weiter? Nach ein paar Minuten (Vorgabe: 5) gibt dir der Jagdmeister einen **Tipp**, der deutlicher wird.
 
-Deinen Stempelpass siehst du jederzeit mit `/jagd`. Eine Runde gilt die ganze Woche lang; am Montag beginnt eine neue mit neuen Stationen.
+Deinen Stempelpass siehst du jederzeit mit `/jagd`. Eine Runde gilt die ganze Woche lang; am Montag beginnt eine neue mit neuen Stationen. Mit dem letzten Stempel fällt **Konfetti**, wenn du welches im Vorrat hast und eingeschaltet hast – nur für dich sichtbar, damit Umstehende die letzte Station nicht erfahren; siehe [Geld](/wiki/geld#vorrat-feuerwerk-ausruf-und-konfetti).
 
 | Belohnung (Vorgabe) | |
 |---|---|

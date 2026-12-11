@@ -18,6 +18,9 @@ def client(tmp_path, monkeypatch):
     )
     monkeypatch.setenv("MCSM_PROVISIONING_OFFLINE_MODE", "true")
     monkeypatch.setenv("MCSM_CSRF_PROTECTION_ENABLED", "false")
+    # Die Proben des Wikis zaehlen Seiten; die Startseiten legt der Start hier nicht an
+    # (geprueft wird importiere_beim_start in test_wiki_team direkt).
+    monkeypatch.setenv("MCSM_WIKI_STARTSEITEN_IMPORTIEREN", "false")
 
     import app.core.config as config
 

@@ -507,4 +507,25 @@ class RennBefehlTest {
                         + " Kosmetik und Wochenpreise bleiben."), text(teamlerLas));
         assertEquals(22L, buch.ziel(BERT, turm(), 50_000L).mark(), "zahlt erneut");
     }
+
+    @Test
+    @DisplayName("31kd-28 [A33] der Haken im Ziel: genau einmal je Zieleinlauf mit dem Fahrer;"
+            + " wirft er, laeuft das Ziel normal weiter")
+    void zielhakenWirft() throws CommandSyntaxException {
+        List<Player> gerufen = new ArrayList<>();
+        leitung.gibZielhaken(wer -> {
+            gerufen.add(wer);
+            throw new IllegalStateException("Konfetti kaputt");
+        });
+        probe.tippe("rennen start turm", anna);
+        laufe(1_000L, 61_230L);
+
+        assertEquals(List.of(anna.spieler()), gerufen);
+        assertFalse(leitung.faehrt(anna.kennung()));
+        assertTrue(buch.bestzeit(anna.kennung(), turm()).isPresent(), "eingetragen");
+        assertTrue(text(annaLas).contains("Im Ziel! Gauklerturm in 1:00,23"),
+                text(annaLas).toString());
+        assertEquals(22L, kasse.summeSeit(anna.kennung(), Instant.EPOCH,
+                Buchungsgrund.RENNEN_BELOHNUNG));
+    }
 }

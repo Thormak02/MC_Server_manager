@@ -1725,6 +1725,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private volatile Auftragstafel auftragstafel;
     /** auftraege.tafel-zeilen [A27] - beim Start und beim Neuladen gelesen. */
     private volatile int auftragstafelZeilen = Auftragstafel.ZEILEN_VORGABE;
+    /**
+     * DIE VERBRAUCHSWARE [10.12.2026, A31, A7 Stufe 2] - gebaut in richteVorratEin
+     * (richteBahnAEin); null bis dahin. Menue und /vorrat fragen sie beim Gebrauch.
+     */
+    private volatile de.freimarken.kern.Vorratskauf vorratskauf;
+    /** vorrat: [A31] - beim Start und beim Neuladen (uebernimmBahnA) gelesen. */
+    private volatile de.freimarken.kern.Vorratswerte vorratswerte =
+            de.freimarken.kern.Vorratswerte.VORGABE;
     // BAHN-A-FELDER: neue Eintraege direkt UEBER dieser Zeile
     /** DIE HAUSMIETE [08.12.2026, D1] - gebaut in richteBahnBEin; null bis dahin. */
     private volatile de.freimarken.kern.Hausbuch hausbuch;
@@ -1832,6 +1840,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private Festleiste festleiste;
     /** Die Drossel der Fest-Ansagen [E25] - fuer den Hinweis an den Bucher [E27]; null ohne Takt. */
     private Festdrossel festdrossel;
+    /** Die Ablage der Stadtfeste - fuer den Hinweis an den Stadtbesitzer [Abschluss 34]. */
+    private de.freimarken.kern.Festablage festablage;
     // BAHN-E-FELDER: neue Eintraege direkt UEBER dieser Zeile
 
     @Override
@@ -3060,6 +3070,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 aushangKlagen);
         aushangKlagen.forEach(getLogger()::severe);
         rennleitung.stelleSchiessregel(aushang.schiessen());
+        // Konfetti im Ziel [A33] - dieselbe Stelle wie am Ende der Jagd; [A34] fuer alle
+        // sichtbar, der Ort des Ziels ist ohnehin bekannt.
+        rennleitung.gibZielhaken(wer -> wirfKonfetti(wer, false));
         rennaushang = new Rennaushang(eigeneWelt(rennliste.welt()), rennbuch, sprache,
                 Spielername::von, aushang, getLogger());
         if (rennaushang.hatTafeln()) {
@@ -3271,6 +3284,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteBahnCEin();
         richteBahnDEin();
         richteBahnEEin();
+        // Hilfe und Wiki [10.12.2026, F32]: hilfe: lesen, /help umlenken.
+        richteHilfeEin();
         // Die Rangwache [Schritt 12 Teil C/D]. OHNE DIESE ZWEI ZEILEN ist die ganze
         // Leiter unsichtbar wirkungslos: Teil A rechnet, Teil B liest, Teil C legt
         // ab - und kein Spieler merkt davon etwas. Tafel 31cr haelt sie fest.
@@ -4373,6 +4388,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 jagdliste.startknopf().orElse(null), sprache, Jagdwache::spieleEffekt, uhr,
                 getServer()::getOnlinePlayers, wer -> getServer().getPlayer(wer),
                 Spielername::von, getLogger());
+        // Konfetti am Ende der Jagd [A33] - dieselbe Stelle wie im Rennziel; [A34, Pruefer 33]
+        // NUR fuer den Spieler, sonst verriete es Umstehenden die letzte Station.
+        jagdwache.gibGeschafftHaken(wer -> wirfKonfetti(wer, true));
         if (jagdwache.hatStationen()) {
             getServer().getPluginManager().registerEvents(jagdwache, this);
         } else if (!jagdliste.plan().leer() && jagdliste.werte().an()) {
@@ -5036,8 +5054,16 @@ public final class FreimarkenPlugin extends JavaPlugin {
             angemeldet.addAll(verzeichnis.register(regelnBefehle().regeln(),
                     sprache.wort(BundSatz.BEFEHL_REGELN, Einsatz.keine()),
                     List.of("rules")));
-            angemeldet.addAll(verzeichnis.register(new HilfeBefehle(sprache).hilfe(),
+            // /hilfe ist seit F32 [10.12.2026] ein Mini-Wiki (/hilfe befehle zeigt die
+            // Liste), und /wiki daneben gibt den Link aufs Spieler-Wiki. Beide aus EINEM
+            // Exemplar: dieselben Themen, dieselbe Adresse. /help lenkt die
+            // Hilfeumlenkung um (richteHilfeEin) - kein zweiter Name, siehe oben.
+            HilfeBefehle hilfeBefehle = new HilfeBefehle(sprache, () -> hilfewerte);
+            angemeldet.addAll(verzeichnis.register(hilfeBefehle.hilfe(),
                     sprache.wort(BundSatz.BEFEHL_HILFE, Einsatz.keine()),
+                    List.of()));
+            angemeldet.addAll(verzeichnis.register(hilfeBefehle.wiki(),
+                    sprache.wort(BundSatz.BEFEHL_WIKI, Einsatz.keine()),
                     List.of()));
             // /lotterie [22.11.2026, Schritt 14] mit /lottery als zweitem Namen -
             // dieselbe Linie wie plot, balance, job und rank: Wer von einem
@@ -5342,6 +5368,21 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     new AuftragBefehle(() -> auftragsbuch, Spielername::von, sprache,
                             getLogger(), auftragBote).auftrag(),
                     sprache.wort(BundSatz.BEFEHL_AUFTRAG, Einsatz.keine()),
+                    List.of()));
+            // /vorrat [10.12.2026, A31] - die eigene Verbrauchsware; der Rueckfall zum
+            // Vorratshaendler. Der Kauf wird beim Gebrauch gefragt (richteBahnAEin baut ihn).
+            // Der Ausruf [A32]: Stumm ruft nicht aus - die Strafwache wird beim Aufruf gelesen;
+            // ohne Text oeffnet /vorrat ausruf das Eingabefenster.
+            Spaeter vorratSpaeter = (ticks, was) ->
+                    getServer().getScheduler().runTaskLater(this, was, ticks)::cancel;
+            angemeldet.addAll(verzeichnis.register(
+                    new VorratBefehle(() -> vorratskauf, sprache, getLogger(),
+                            this::feuerwerkswelten, () -> spurhand, uhr::instant,
+                            wer -> strafwache == null ? List.of()
+                                    : strafwache.absageFuerChat(wer, Spielername.von(wer)))
+                            .gibFenster(new Dialogeingabe(sprache, vorratSpaeter, getLogger()),
+                                    vorratSpaeter).vorrat(),
+                    sprache.wort(BundSatz.BEFEHL_VORRAT, Einsatz.keine()),
                     List.of()));
             // BAHN-A-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
             // /haus [08.12.2026, B2] - die Hausmiete; der Rueckfall zu Tuerschild und Verwalter.
@@ -6080,6 +6121,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         geaendert.addAll(uebernimmBahnC(getConfig()));
         geaendert.addAll(uebernimmBahnD(getConfig()));
         geaendert.addAll(uebernimmBahnE(getConfig()));
+        geaendert.addAll(uebernimmHilfe(getConfig()));
         if (geaendert.isEmpty()) {
             empfaenger.sendMessage(Component.text(
                     "Gelesen - an den Wirtschaftswerten hat sich nichts geaendert.",
@@ -8209,6 +8251,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteAuftraegeEin();
         richteStiftertafelEin();
         richteAuftragstafelEin();
+        richteVorratEin();
         // DAS MENUE DES WAPPENMEISTERS [09.12.2026, A6]: NUR hier gemeldet. Ortsmenues
         // entsteht einmal in richteFigurenEin (vorher); das Neuladen baut es nicht neu, ein
         // zweites melde wuerfe "schon gemeldet". Die Seite liest Werte und Entwurf je Klick.
@@ -8279,6 +8322,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
         if (brettafel != null) {
             brettafel.erneuereJetzt();
         }
+        // Die Verbrauchsware [A31]: neu gelesen, gilt ab dem naechsten Kauf.
+        Vorratsliste.Ergebnis vorrat = Vorratsliste.ausKonfiguration(datei);
+        vorrat.klagen().forEach(getLogger()::severe);
+        zeilen.addAll(Vorratsliste.neuladezeilen(vorratswerte, vorrat.werte()));
+        zeilen.addAll(leserzeilen(vorrat.klagen(), vorrat.bericht()));
+        vorratswerte = vorrat.werte();
         return zeilen;
     }
 
@@ -8595,6 +8644,57 @@ public final class FreimarkenPlugin extends JavaPlugin {
         if (brettafel != null) {
             brettafel.anstoss();
         }
+    }
+
+    /**
+     * Die Verbrauchsware [10.12.2026, A31, A7 Stufe 2]: Werte aus vorrat:, Ablage (MariaDB
+     * oder Speicher), der Kauf auf DERSELBEN Goldkasse und demselben Zug wie Kosmetik und
+     * Verzierung, die Steuerschuld, und das Menue des Vorratshaendlers (menue: vorrat).
+     */
+    private void richteVorratEin() {
+        Vorratsliste.Ergebnis liste = Vorratsliste.ausKonfiguration(getConfig());
+        liste.klagen().forEach(getLogger()::severe);
+        liste.bericht().forEach(getLogger()::info);
+        vorratswerte = liste.werte();
+        de.freimarken.kern.Vorratsablage ablage;
+        if (datenbank != null) {
+            ablage = new de.freimarken.daten.MariaVorrat(datenbank);
+        } else {
+            ablage = new de.freimarken.kern.SpeicherVorrat();
+            getLogger().warning("Und der VORRAT: Ladungen liegen nur im Speicher - nach einem"
+                    + " Neustart sind sie weg.");
+        }
+        de.freimarken.kern.Vorratskauf vorratskaufNeu = new de.freimarken.kern.Vorratskauf(
+                new de.freimarken.kern.Vorratsbuch(ablage, uhr::instant), goldkasse, zug,
+                () -> vorratswerte, () -> wirtschaft.werte().muenzhaus().an());
+        vorratskaufNeu.gibSteuersperre(steuerweiche);
+        vorratskauf = vorratskaufNeu;
+        if (ortsmenues == null) {
+            getLogger().severe("Vorrat: kein Ortsmenue - der Vorratshaendler bleibt stumm;"
+                    + " /vorrat geht weiter.");
+            return;
+        }
+        ortsmenues.melde("vorrat", new Vorratmenue(() -> vorratskauf, sprache).alsOrtsseite(),
+                VorratBefehle.RECHT);
+    }
+
+    /**
+     * Die Welten, in denen Kosmetik-Feuerwerk zuendet - als SCHLUESSEL, dieselbe Liste wie
+     * beim Beitrittsfeuerwerk (kosmetik.feuerwerk.welten), beim Gebrauch gefragt.
+     */
+    private java.util.Set<String> feuerwerkswelten() {
+        return new Weltabbild(this::weltschluessel).schluessel(
+                wirtschaft.werte().muenzhaus().kosmetik().feuerwerk().welten());
+    }
+
+    /**
+     * Konfetti aus dem Vorrat [A33] - die EINE Stelle fuer Rennziel und Jagdabschluss: Ort wie
+     * das Feuerwerk, Schalter, eine Ladung. Der Kauf wird beim Wurf gefragt. [A34]
+     * {@code nurFuerIhn}: nur der Spieler sieht es (Jagd), sonst alle in der Naehe (Rennziel).
+     */
+    private void wirfKonfetti(Player wer, boolean nurFuerIhn) {
+        new Konfettiwurf(() -> vorratskauf, this::feuerwerkswelten, getLogger()).amZiel(wer,
+                nurFuerIhn);
     }
 
     // BAHN-A-METHODEN: neue Methoden direkt UEBER dieser Zeile
@@ -9621,6 +9721,64 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
     // BAHN-D-METHODEN: neue Methoden direkt UEBER dieser Zeile
 
+    // --- Hilfe und Wiki [10.12.2026, F32] -------------------------------------------------
+
+    /** {@code hilfe:} [F32] - beim Start und bei jedem Neuladen gelesen. */
+    private volatile Hilfewerte hilfewerte = Hilfewerte.VORGABE;
+
+    /**
+     * Liest {@code hilfe:}, meldet fehlende Themenzeilen der Sprachdatei und meldet die
+     * Umlenkung von {@code /help} an - einmal beim Start.
+     */
+    private void richteHilfeEin() {
+        Hilfeliste.Ergebnis hilfe = Hilfeliste.ausKonfiguration(getConfig());
+        hilfe.klagen().forEach(getLogger()::severe);
+        hilfe.bericht().forEach(getLogger()::info);
+        hilfewerte = hilfe.werte();
+        nenneThemenOhneWort();
+        // OHNE DIESE ZEILE lenkt hilfe.help-umlenken nichts um - der Schalter wird
+        // gelesen und wirkt nicht.
+        getServer().getPluginManager().registerEvents(
+                new Hilfeumlenkung(() -> hilfewerte), this);
+    }
+
+    /** Uebernimmt {@code hilfe:} beim Neuladen - je geaendertem Wert eine Zeile. */
+    private List<String> uebernimmHilfe(org.bukkit.configuration.ConfigurationSection datei) {
+        Hilfeliste.Ergebnis hilfe = Hilfeliste.ausKonfiguration(datei);
+        hilfe.klagen().forEach(getLogger()::severe);
+        List<String> zeilen = new ArrayList<>(Hilfeliste.neuladezeilen(hilfewerte,
+                hilfe.werte()));
+        zeilen.addAll(hilfe.klagen());
+        hilfewerte = hilfe.werte();
+        nenneThemenOhneWort();
+        return zeilen;
+    }
+
+    /**
+     * Die Startpruefung der Hilfethemen [F32]: NENNT jede fehlende Zeile, schaltet aber
+     * nichts ab - ohne Namen zeigt die Hilfe den Schluessel, ohne Text nur die Befehle.
+     */
+    private void nenneThemenOhneWort() {
+        if (sprachstand == null) {
+            return;
+        }
+        var saetze = sprachstand.buch().saetze();
+        List<String> fehlen = new ArrayList<>();
+        for (String thema : hilfewerte.themenliste()) {
+            for (Hilfethema.Teil teil : Hilfethema.Teil.values()) {
+                String pfad = new Hilfethema(thema, teil).pfad();
+                if (!saetze.containsKey(pfad)) {
+                    fehlen.add(pfad);
+                }
+            }
+        }
+        if (!fehlen.isEmpty()) {
+            getLogger().warning("Hilfe: in der Sprachdatei fehlen " + fehlen.size()
+                    + " Zeilen (ohne Namen zeigt /hilfe den Schluessel, ohne Text nur die"
+                    + " Befehle): " + String.join(", ", fehlen));
+        }
+    }
+
     // --- Bahn E [09.12.2026, R12] ---------------------------------------------------------
 
     /** Baut Bahn E beim Start - einmal, nach richteBahnDEin. */
@@ -9710,8 +9868,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
         stadtfigurenNeu();
         // DAS STADTWAPPEN [09.12.2026, E14]: Seite im Stadtmenue, Ende mit der Stadt.
         if (wappenbuch != null) {
+            // [E31] Nach einer ungewissen Zahlung wartet der Besitzer - die Regel des Banners
+            // (Wappensperre, A20), eine eigene Frist je Ort.
             stadtmenue.gibWappen(wappenbuch, sprache::goldmark, this::stadtwappenNeu,
-                    getLogger()::warning);
+                    getLogger()::warning, new Wappensperre(uhr::millis, getLogger()::warning));
         }
         if (freistadtbuch != null) {
             freistadtbuch.gibWappenEnde(this::stadtwappenWeg);
@@ -9883,6 +10043,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     + " sind gebuchte Feste vergessen (das Geld bleibt abgebucht).");
         }
         festbuch = new de.freimarken.kern.Festbuch(ablage, () -> festwerte, stadtkasse, zug);
+        festablage = ablage;
         festbuch.gibSteuersperre(steuerweiche);
     }
 
@@ -9905,14 +10066,34 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // still, mit EINER Protokollzeile. Im Speicher - ein Neuladen laesst sie stehen.
         Festdrossel drossel = new Festdrossel(uhr::instant);
         festdrossel = drossel;
+        // [Abschluss 34, Nutzer] DER HINWEIS AN DEN STADTBESITZER: hielt die Drossel die
+        // Erinnerung an sein Fest an, liest er es - sofort oder beim naechsten Beitritt, je Fest
+        // einmal (Spalte besitzer_hinweis). EIN Sendeweg (Festhinweis.liefere) fuer beide.
+        Festhinweis besitzerhinweis = new Festhinweis(festablage, sprache, buch::werte,
+                this::festStadtbesitzer, wer -> getServer().getPlayer(wer), this::festUhrzeit);
+        drossel.gibErinnerungGedrosselt(besitzerhinweis::gedrosselt);
+        getServer().getPluginManager().registerEvent(
+                org.bukkit.event.player.PlayerJoinEvent.class, new org.bukkit.event.Listener() {
+                }, org.bukkit.event.EventPriority.MONITOR, (zuhoerer, ereignis) -> {
+                    if (ereignis instanceof org.bukkit.event.player.PlayerJoinEvent da) {
+                        try {
+                            besitzerhinweis.liefere(da.getPlayer());
+                        } catch (RuntimeException fehler) {
+                            getLogger().warning("Stadtfest: Hinweis an den Besitzer nicht"
+                                    + " zugestellt (" + fehler.getClass().getSimpleName()
+                                    + ": " + fehler.getMessage() + ") - er kommt beim"
+                                    + " naechsten Beitritt wieder.");
+                        }
+                    }
+                }, this);
         buch.gibNachBuchung(fest -> {
             try {
-                List<net.kyori.adventure.text.Component> zeilen = ansage.buchung(fest,
-                        buch.werte(), this::festUhrzeit);
-                if (!zeilen.isEmpty() && drossel.buchung(fest,
-                        buch.werte().ansageAbstandStunden(), getLogger()::info)) {
-                    Festansage.sende(getServer().getOnlinePlayers(), zeilen);
-                }
+                // [E31] Zeilen, Drossel, Senden und ERST DANN angesagt - in Festansage.kuendige.
+                // [E32] Die Sendestelle faengt je Empfaenger; sie wirft nur, wenn ALLE warfen.
+                ansage.kuendige(fest, buch.werte(), drossel, this::festUhrzeit,
+                        getLogger()::info,
+                        zeilen -> Festansage.sende(getServer().getOnlinePlayers(), zeilen,
+                                getLogger()::warning));
             } catch (RuntimeException fehler) {
                 getLogger().warning("Die Ankuendigung des Stadtfests " + fest.id()
                         + " fiel aus (" + fehler.getClass().getSimpleName() + ": "
@@ -9925,7 +10106,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
             try {
                 if (drossel.absage(fest)) {
                     Festansage.sende(getServer().getOnlinePlayers(), ansage.absage(fest,
-                            this::festUhrzeit));
+                            this::festUhrzeit), getLogger()::warning);
                 }
             } catch (RuntimeException fehler) {
                 getLogger().warning("Die Absage-Ansage des Stadtfests " + fest.id()
@@ -9939,7 +10120,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         Festende festende = new Festende(drossel,
                 aufgabe -> getServer().getScheduler().runTask(this, aufgabe), buch::lies,
                 fest -> Festansage.sende(getServer().getOnlinePlayers(), ansage.absage(fest,
-                        this::festUhrzeit)), getLogger()::warning);
+                        this::festUhrzeit), getLogger()::warning), getLogger()::warning);
         buch.gibBeimStadtende(festende::merke);
         // DAS STADTFEST IM KALENDER [10.12.2026, E24]: EIN Abgleich je Takt - offen und neu
         // schreiben, nicht mehr offen aus dem Kalender nehmen; deckt Buchung, ungewisse
@@ -9951,7 +10132,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         festTaktLauf = getServer().getScheduler().runTaskTimer(this, () -> {
             try {
                 for (de.freimarken.kern.Festbuch.Wechsel w : buch.takt(uhr.instant())) {
-                    Festansage.sende(getServer().getOnlinePlayers(), ansage.zeilen(w));
+                    Festansage.sende(getServer().getOnlinePlayers(), ansage.zeilen(w),
+                            getLogger()::warning);
                 }
                 // [E21] Die Leiste NACH dem Wechsel: Ein eben beendetes Fest ist schon weg.
                 java.time.Instant jetzt = uhr.instant();
@@ -9966,12 +10148,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
             }
             // [E25] DIE ERINNERUNG erinnerung-stunden vor Beginn, mit EIGENEM Fang; der
             // Einmal-Riegel ist die Zeit (Festdrossel.erinnerungen), dieselbe Sendestelle.
+            // [E31] Davor holt Festansage.erinnere nach, was ein Wurf beim Senden liegen liess -
+            // [E32] hoechstens stadtfest.nachhol-versuche Mal, dann EINE Warnzeile. [E33] Je Fest
+            // ein eigener Fang, die Erinnerungen laufen immer; der Wurf kommt erst am Ende hier an.
             try {
-                for (de.freimarken.kern.Festablage.Fest f : drossel.erinnerungen(buch.offene(),
-                        buch.werte(), getLogger()::info)) {
-                    Festansage.sende(getServer().getOnlinePlayers(), ansage.erinnerung(f,
-                            this::festUhrzeit));
-                }
+                ansage.erinnere(buch.offene(), buch.werte(), drossel, this::festUhrzeit,
+                        getLogger()::info, getLogger()::warning,
+                        zeilen -> Festansage.sende(getServer().getOnlinePlayers(), zeilen,
+                                getLogger()::warning));
             } catch (RuntimeException fehler) {
                 getLogger().warning("Stadtfest-Erinnerung gestoert (" + fehler.getClass()
                         .getSimpleName() + ": " + fehler.getMessage() + ") - naechster Takt"
@@ -9993,6 +10177,20 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** Ein Zeitpunkt als Uhrzeit in der Zone der Wirtschaft - fuer das Stadtmenue [E18]. */
     private String festUhrzeit(java.time.Instant zeitpunkt) {
         return Stadtmenue.festZeit(zeitpunkt, wirtschaft.werte().zeit().zone());
+    }
+
+    /**
+     * Zur Stadtkasse der Besitzer der Stadt [Abschluss 34] - fuer den Hinweis an ihn; leer ohne
+     * Freistadtbuch oder ohne Stadt mit dieser Kasse.
+     */
+    private Optional<java.util.UUID> festStadtbesitzer(java.util.UUID kasse) {
+        Freistadtbuch fb = freistadtbuch;
+        if (fb == null) {
+            return Optional.empty();
+        }
+        return fb.staedte(weltschluessel(freistadtwelt)).stream()
+                .filter(stadt -> kasse.equals(stadt.kasse())).findFirst()
+                .map(Parzelle::eigentuemer);
     }
 
     /**

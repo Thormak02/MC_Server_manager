@@ -315,9 +315,8 @@
             <label for="hub_max_players">Max. Spieler (Anzeige)</label>
             <input id="hub_max_players" name="hub_max_players" type="number" min="1" max="100000" value="{{ universal_lobby.hub_max_players }}">
         </div>
-        <div class="field-span-2">
-            <label for="hub_motd">MOTD (Serverliste)</label>
-            <input id="hub_motd" name="hub_motd" type="text" value="{{ universal_lobby.hub_motd }}">
+        <div class="field-span-4">
+            {% include "_motd_netz_editor.html" %}
         </div>
         <div class="field-span-2">
             <label>
@@ -976,7 +975,35 @@
                     <label for="ki-limit-tag">Anfragen je Tag und Nutzer</label>
                     <input id="ki-limit-tag" name="limit_tag" type="number" min="1"
                            value="{{ ki.limit_tag }}">
-                    <p class="muted">Moderatoren erhalten jeweils die Haelfte.</p>
+                    <p class="muted">Moderatoren erhalten jeweils die Haelfte. Beim
+                    KI-Assistenten zaehlt nur die erste Runde eines Auftrags.</p>
+                </div>
+            </div>
+
+            <h4>KI-Assistent</h4>
+            <div class="grid settings-grid">
+                <div>
+                    <label for="ki-agent-schritte">Runden je Auftrag</label>
+                    <input id="ki-agent-schritte" name="agent_max_schritte" type="number"
+                           min="1" max="30" value="{{ ki.agent_max_schritte }}">
+                    <p class="muted">Wie oft der Assistent fuer einen Auftrag nachsehen
+                    darf (1&ndash;30). Jede Runde ist eine bezahlte Anfrage.</p>
+                </div>
+                <div>
+                    <label for="ki-agent-tokens">Antwortlaenge in Token</label>
+                    <input id="ki-agent-tokens" name="agent_max_tokens" type="number"
+                           min="1024" max="32000" step="1024"
+                           value="{{ ki.agent_max_tokens }}">
+                    <p class="muted">Obergrenze je Antwort, das Nachdenken zaehlt mit.
+                    Bezahlt wird nur, was wirklich erzeugt wird.</p>
+                </div>
+                <div>
+                    <label for="ki-agent-auto">Automatische Weiterrunden</label>
+                    <input id="ki-agent-auto" name="agent_auto_runden" type="number"
+                           min="0" max="20" value="{{ ki.agent_auto_runden }}">
+                    <p class="muted">Nach einer bestaetigten Aktion meldet die Seite das
+                    Ergebnis selbst zurueck &ndash; hoechstens so oft hintereinander
+                    (0 = aus).</p>
                 </div>
             </div>
 

@@ -212,7 +212,7 @@ class BahnF30Test {
         assertTrue(ok.indexOf("schreibeStand(") < ok.indexOf("ABLAGE_KLAGEN.remove("), ok);
         // Gelesen nur in zeige.
         assertEquals(1, Quellen.zaehle(zeige, "ABLAGE_KLAGEN.get("));
-        assertEquals(5, Quellen.zaehle(abgleich, "ABLAGE_KLAGEN"));
+        assertEquals(6, Quellen.zaehle(abgleich, "ABLAGE_KLAGEN"));
 
         // Der Zeigezweig fragt nur zeige; der Satz "keine offene Zeile" steht einmal, in zeige.
         assertEquals(1, Quellen.zaehle(zweig, "zeige("), zweig);

@@ -216,6 +216,7 @@ final class Einzeiler {
             MenueSatz.WOLKE_NAME, MenueSatz.WOLKE_ERKLAERUNG,
             MenueSatz.HILFE_NAME, MenueSatz.HILFE_ERKLAERUNG,
             MenueSatz.REGELN_NAME, MenueSatz.REGELN_ERKLAERUNG,
+            MenueSatz.WIKI_NAME, MenueSatz.WIKI_ERKLAERUNG,
             MenueSatz.TERMINE_NAME, MenueSatz.TERMINE_ERKLAERUNG,
             // Die Ortsmenues [07.12.2026, O1]: Knoepfe der Bestaetigungsseite und die Seiten
             // des Schmiedmenues - VorlageTest 10j rechnet sie aus allen Lagen.

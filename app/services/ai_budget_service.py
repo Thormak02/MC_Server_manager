@@ -34,8 +34,19 @@ from app.models.user import User
 # Standardwerte. Alle in den Einstellungen aenderbar (ai_settings_service).
 STANDARD_MONATSBUDGET_CENT = 20_000      # 200 US-Dollar
 STANDARD_WARNSCHWELLE = 0.8              # bei 80 Prozent warnen
-STANDARD_LIMIT_STUNDE = 20
-STANDARD_LIMIT_TAG = 60
+# Angehoben am 11.12.2026 (vorher 20/60): Ein Auftrag an den Agenten kostete bis dahin
+# je Nachsehen-Runde eine Anfrage, und ein Moderator kam mit 10 je Stunde nicht durch eine
+# einzige Lag-Analyse. Folgerunden zaehlen jetzt nicht mehr (FOLGERUNDE), und die Werte
+# selbst passen zu 200 $ im Monat. Wer sie schon gespeichert hat, behaelt seine Zahl.
+STANDARD_LIMIT_STUNDE = 40
+STANDARD_LIMIT_TAG = 200
+
+# Die Funktion, unter der die Folgerunden eines Agenten-Auftrags gebucht werden. Sie
+# zaehlen gegen den Monatsdeckel, nicht gegen Stunden- und Tageskontingent: Das Kontingent
+# soll Auftraege zaehlen, nicht wie oft der Agent dafuer nachsehen musste. Die erste Runde
+# jedes Auftrags zaehlt weiter, eine Dauerschleife aus Auftraegen bleibt also gedeckelt;
+# die Zahl der Runden je Auftrag deckelt agent_max_schritte.
+FOLGERUNDE = "Agent-Folgerunde"
 # Moderatoren bekommen die Haelfte: sie duerfen mitarbeiten, aber das Guthaben ist ein
 # gemeinsamer Topf, und der Nutzer wollte sie ausdruecklich "mit eingeschraenkten Rechten".
 MODERATOR_ANTEIL = 0.5
@@ -143,7 +154,8 @@ def aufrufe_seit(db: Session, user_id: int | None, seit: datetime) -> int:
         return 0
     anzahl = db.scalar(
         select(func.count(AiUsage.id))
-        .where(AiUsage.user_id == user_id, AiUsage.created_at >= seit)
+        .where(AiUsage.user_id == user_id, AiUsage.created_at >= seit,
+               AiUsage.funktion != FOLGERUNDE)
     )
     return int(anzahl or 0)
 
@@ -166,8 +178,22 @@ def budget_stand(db: Session, einstellungen: dict | None = None) -> dict:
     }
 
 
+def kontingent(db: Session, *, user: User, einstellungen: dict | None = None) -> dict:
+    """Wie viel vom Stunden- und Tageskontingent dieser Nutzer schon verbraucht hat."""
+    werte = einstellungen or {}
+    rolle = getattr(user, "role", "") or ""
+    jetzt = datetime.now(timezone.utc)
+    return {
+        "stunde": aufrufe_seit(db, getattr(user, "id", None), jetzt - timedelta(hours=1)),
+        "stunde_grenze": _anteil(rolle, int(werte.get("limit_stunde")
+                                            or STANDARD_LIMIT_STUNDE)),
+        "tag": aufrufe_seit(db, getattr(user, "id", None), jetzt - timedelta(days=1)),
+        "tag_grenze": _anteil(rolle, int(werte.get("limit_tag") or STANDARD_LIMIT_TAG)),
+    }
+
+
 def pruefe_erlaubt(db: Session, *, user: User, funktion: str,
-                   einstellungen: dict | None = None) -> None:
+                   einstellungen: dict | None = None, nur_deckel: bool = False) -> None:
     """Darf dieser Nutzer diese Funktion jetzt aufrufen? Wirft BudgetGesperrt, wenn nicht.
 
     Wird VOR dem Aufruf beim Anbieter ausgefuehrt - das ist der ganze Sinn: ein Aufruf, der
@@ -187,21 +213,25 @@ def pruefe_erlaubt(db: Session, *, user: User, funktion: str,
     if rolle not in erlaubte_rollen:
         raise BudgetGesperrt("Fuer KI-Funktionen braucht es mindestens Moderator-Rechte.")
 
-    jetzt = datetime.now(timezone.utc)
-    grenze_stunde = _anteil(rolle, int(werte.get("limit_stunde")
-                                       or STANDARD_LIMIT_STUNDE))
-    grenze_tag = _anteil(rolle, int(werte.get("limit_tag") or STANDARD_LIMIT_TAG))
+    # ``nur_deckel``: die Folgerunde eines Auftrags, der das Kontingent schon passiert
+    # hat. Abschaltung, Rolle und Monatsdeckel gelten trotzdem.
+    if not nur_deckel:
+        jetzt = datetime.now(timezone.utc)
+        grenze_stunde = _anteil(rolle, int(werte.get("limit_stunde")
+                                           or STANDARD_LIMIT_STUNDE))
+        grenze_tag = _anteil(rolle, int(werte.get("limit_tag") or STANDARD_LIMIT_TAG))
 
-    in_stunde = aufrufe_seit(db, user.id, jetzt - timedelta(hours=1))
-    if in_stunde >= grenze_stunde:
-        raise BudgetGesperrt(
-            f"Dein Stundenkontingent ist aufgebraucht ({in_stunde} von {grenze_stunde} "
-            f"Anfragen). Das schuetzt das Guthaben vor Dauerschleifen - in einer Stunde "
-            f"geht es weiter.")
-    in_tag = aufrufe_seit(db, user.id, jetzt - timedelta(days=1))
-    if in_tag >= grenze_tag:
-        raise BudgetGesperrt(
-            f"Dein Tageskontingent ist aufgebraucht ({in_tag} von {grenze_tag} Anfragen).")
+        in_stunde = aufrufe_seit(db, user.id, jetzt - timedelta(hours=1))
+        if in_stunde >= grenze_stunde:
+            raise BudgetGesperrt(
+                f"Dein Stundenkontingent ist aufgebraucht ({in_stunde} von "
+                f"{grenze_stunde} Anfragen). Das schuetzt das Guthaben vor "
+                f"Dauerschleifen - in einer Stunde geht es weiter.")
+        in_tag = aufrufe_seit(db, user.id, jetzt - timedelta(days=1))
+        if in_tag >= grenze_tag:
+            raise BudgetGesperrt(
+                f"Dein Tageskontingent ist aufgebraucht ({in_tag} von {grenze_tag} "
+                f"Anfragen).")
 
     stand = budget_stand(db, werte)
     if stand["gesperrt"]:
@@ -294,15 +324,17 @@ def reserviere(db: Session, *, user_id: int | None, server_id: int | None, funkt
 
 
 def pruefe_und_reserviere(db: Session, *, user: User, funktion: str, einstellungen: dict,
-                          modell: str, geschaetzt_cent: float) -> int:
+                          modell: str, geschaetzt_cent: float,
+                          folgerunde: bool = False) -> int:
     """Pruefen und buchen in einem Schritt. Wirft BudgetGesperrt.
 
     Zwei Aufrufe gleichzeitig koennen sich hier nicht aneinander vorbeidruecken.
     """
     with _BUCHUNG_SPERRE:
-        pruefe_erlaubt(db, user=user, funktion=funktion, einstellungen=einstellungen)
+        pruefe_erlaubt(db, user=user, funktion=funktion, einstellungen=einstellungen,
+                       nur_deckel=folgerunde)
         return reserviere(db, user_id=getattr(user, "id", None), server_id=None,
-                          funktion=funktion, modell=modell,
+                          funktion=FOLGERUNDE if folgerunde else funktion, modell=modell,
                           geschaetzt_cent=geschaetzt_cent)
 
 

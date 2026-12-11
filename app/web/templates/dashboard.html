@@ -95,7 +95,12 @@
                     {% endif %}
                 </td>
                 <td>{{ server.server_type }}</td>
-                <td>{{ server.mc_version }}</td>
+                <td>{{ server.mc_version }}
+                    {% set modpack = (modpack_versionen or {}).get(server.id) %}
+                    {% if modpack %}
+                    <div class="muted modpack-version" {% if modpack.name %}title="Modpack: {{ modpack.name }}"{% endif %}>Modpack {{ modpack.version }}</div>
+                    {% endif %}
+                </td>
                 <td id="dashboard-status-{{ server.id }}" class="dashboard-status-cell" data-online="{{ 'true' if status_online else 'false' }}">
                     <span class="status-dot status-dot-{{ status_view.color }}" aria-hidden="true"></span>
                     <span class="dashboard-status-label">{{ status_view.status }}</span>

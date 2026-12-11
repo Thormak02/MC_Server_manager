@@ -577,8 +577,11 @@ def test_auftrag_lehnt_leere_frage_ab(client):
 
 def test_auftrag_lehnt_uebergrosse_frage_ab(client):
     """Eine Million Zeichen waeren eine Million Zeichen Guthaben."""
+    from app.services import ai_service
+
     _login(client)
-    antwort = client.post("/api/ki/auftrag", json={"nachricht": "x" * 9000})
+    antwort = client.post("/api/ki/auftrag", json={
+        "nachricht": "x" * (ai_service.MAX_FRAGE_ZEICHEN + 1000)})
     assert antwort.status_code == 400
     assert "zu lang" in antwort.json()["detail"]
 

@@ -19,6 +19,12 @@
 </section>
 {% endif %}
 
+<section class="card ki-verbrauch" id="ki-verbrauch" hidden>
+    {# Was der Assistent kostet und wie viel noch geht - vor dem Fragen sichtbar, nicht
+       erst in der Antwort. Gefuellt von /api/ki/verbrauch. #}
+    <ul class="ki-fakten" id="ki-verbrauch-liste"></ul>
+</section>
+
 <div class="ki-raum">
     {# Links die Gespraeche, rechts das aktuelle - wie im Web-Chat. Die Gespraeche liegen
        in der Datenbank und ueberleben ein Neuladen. #}
@@ -44,12 +50,26 @@
         <div id="ki-chat" class="ki-chat" aria-live="polite"></div>
 
         <label for="ki-eingabe">Dein Auftrag</label>
-        <textarea id="ki-eingabe" rows="3"
+        <textarea id="ki-eingabe" rows="3" maxlength="{{ ki_max_zeichen }}"
                   placeholder="z.B. Installiere das Voxy-Support-Plugin auf dem 26.3-Paper-Server und starte ihn danach neu."></textarea>
+        <ul class="ki-hinweise" id="ki-bilder" hidden></ul>
         <div class="ki-analyse-aktionen">
             <button type="button" id="ki-senden">Senden</button>
+            <button type="button" id="ki-stopp" class="secondary" hidden>Stopp</button>
+            <label class="ghost" for="ki-bild-datei" title="Bilder anhaengen - oder mit Strg+V ins Feld einfuegen">Bild anhaengen</label>
+            <input type="file" id="ki-bild-datei" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+            <label title="Nach einer bestaetigten Aktion meldet die Seite das Ergebnis selbst an den Assistenten zurueck">
+                <input type="checkbox" id="ki-auto" {% if ki_auto_runden > 0 %}checked{% else %}disabled{% endif %}>
+                automatisch weitermachen{% if ki_auto_runden > 0 %} (hoechstens {{ ki_auto_runden }}x){% else %} (in den Einstellungen aus){% endif %}
+            </label>
             <span class="muted" id="ki-status"></span>
         </div>
+        <p class="muted">
+            Bilder (bis {{ ki_max_bilder }}, je {{ ki_max_bild_kb }} KB; Strg+V fuegt Screenshots ein)
+            und Links in deiner Nachricht liest der Assistent mit. Links holt der Manager
+            selbst &ndash; nur oeffentliche http/https-Adressen. <strong>Bilder gehen
+            ungesaeubert hinaus</strong>: Namen und IP-Adressen darauf werden nicht entfernt.
+        </p>
     </section>
 </div>
 
@@ -83,14 +103,36 @@
     const statusFeld = document.getElementById("ki-status");
     const liste = document.getElementById("ki-chatliste");
     const listeLeer = document.getElementById("ki-chatliste-leer");
+    const stopp = document.getElementById("ki-stopp");
+    const autoFeld = document.getElementById("ki-auto");
+    const bildDatei = document.getElementById("ki-bild-datei");
+    const bildListe = document.getElementById("ki-bilder");
+    const verbrauchKarte = document.getElementById("ki-verbrauch");
+    const verbrauchListe = document.getElementById("ki-verbrauch-liste");
+
+    const AUTO_RUNDEN = {{ ki_auto_runden|int }};
+    const MAX_BILDER = {{ ki_max_bilder|int }};
+    const MAX_BILD_BYTES = {{ ki_max_bild_kb|int }} * 1024;
+    const MAX_ZEICHEN = {{ ki_max_zeichen|int }};
+    // Rahmen um Ausgaben im Folgezug: Links darin holt der Manager nicht (Spieler-Chat).
+    const ERGEBNIS_ANFANG = {{ ki_ergebnis_anfang|tojson }};
+    const ERGEBNIS_ENDE = {{ ki_ergebnis_ende|tojson }};
+    // Groessere Bilder werden vor dem Senden verkleinert: mehr Pixel kosten mehr Token,
+    // ohne dass das Modell mehr erkennt.
+    const BILD_KANTE = 2000;
 
     // Nur die ID lebt in der Seite. Der Verlauf liegt in der Datenbank - ein Neuladen
     // verliert ihn nicht mehr, und das Modell bekommt ihn vom Server, nicht vom Browser.
     let chatId = null;
+    let bilder = [];            // [{name, daten (data:-URL)}]
+    let autoGezaehlt = 0;       // automatische Runden seit der letzten getippten Nachricht
+    let laufend = null;         // {laufId, steuerung: AbortController}
+    let gestoppt = false;
 
     function sperren(an, text) {
         senden.disabled = an;
         eingabe.disabled = an;
+        stopp.hidden = !an;
         statusFeld.textContent = text || "";
     }
 
@@ -175,14 +217,21 @@
         }), "ki-hinweise");
     }
 
+    function zahl(n) {
+        return Number(n || 0).toLocaleString("de-DE");
+    }
+
     function kostenAnzeigen(ziel, d) {
         if (d.kosten_cent === undefined || d.kosten_cent === null) { return; }
         const fakten = document.createElement("ul");
         fakten.className = "ki-fakten";
         const li = document.createElement("li");
         const budget = d.budget || {};
+        const v = d.verbrauch || {};
         li.textContent = (d.modell || "") + " – "
             + (d.kosten_cent / 100).toFixed(4) + " $"
+            + (v.runden ? " – " + v.runden + " von " + v.max_runden + " Runden, "
+                + zahl(v.tokens_ein) + " Token ein / " + zahl(v.tokens_aus) + " aus" : "")
             + (budget.verbraucht_cent !== undefined
                 ? " – Monat: " + (budget.verbraucht_cent / 100).toFixed(2)
                   + " von " + (budget.deckel_cent / 100).toFixed(2) + " $"
@@ -190,6 +239,141 @@
         fakten.appendChild(li);
         ziel.appendChild(fakten);
     }
+
+    // Verbrauch ueber dem Gespraech: Monatsbudget, eigenes Kontingent, Grenzen.
+    async function verbrauchLaden() {
+        try {
+            const d = await hole("/api/ki/verbrauch");
+            const b = d.budget || {};
+            const k = d.kontingent || {};
+            const zeilen = [
+                "Monat: " + (b.verbraucht_cent / 100).toFixed(2) + " von "
+                    + (b.deckel_cent > 0 ? (b.deckel_cent / 100).toFixed(2) + " $"
+                                         : "unbegrenzt")
+                    + (b.deckel_cent > 0 ? " (" + Math.round((b.anteil || 0) * 100)
+                                           + " %, noch " + (b.rest_cent / 100).toFixed(2)
+                                           + " $)" : ""),
+                "Deine Auftraege: " + k.stunde + " von " + k.stunde_grenze
+                    + " je Stunde, " + k.tag + " von " + k.tag_grenze + " je Tag",
+                "Modell " + (d.modell || "?") + ", bis " + d.max_runden
+                    + " Runden und " + zahl(d.max_tokens) + " Token je Antwort",
+            ];
+            verbrauchListe.innerHTML = "";
+            zeilen.forEach(function (t, i) {
+                const li = document.createElement("li");
+                li.textContent = t;
+                if (i === 0 && (b.gesperrt || b.warnt)) {
+                    li.className = b.gesperrt ? "ki-vorschlag-achtung" : "ki-empfehlung-pruefen";
+                }
+                verbrauchListe.appendChild(li);
+            });
+            verbrauchKarte.hidden = false;
+        } catch (_) {
+            verbrauchKarte.hidden = true;
+        }
+    }
+
+    // --- Bilder ------------------------------------------------------------
+
+    function bilderZeigen() {
+        bildListe.innerHTML = "";
+        bildListe.hidden = bilder.length === 0;
+        bilder.forEach(function (b, i) {
+            const li = document.createElement("li");
+            const vorschau = document.createElement("img");
+            vorschau.src = b.daten;
+            vorschau.alt = b.name;
+            vorschau.style.maxHeight = "48px";
+            vorschau.style.verticalAlign = "middle";
+            vorschau.style.marginRight = "0.5em";
+            li.appendChild(vorschau);
+            li.appendChild(document.createTextNode(b.name + " (" + Math.round(b.groesse / 1024) + " KB) "));
+            const weg = document.createElement("button");
+            weg.type = "button";
+            weg.className = "ghost";
+            weg.textContent = "entfernen";
+            weg.addEventListener("click", function () {
+                bilder.splice(i, 1);
+                bilderZeigen();
+            });
+            li.appendChild(weg);
+            bildListe.appendChild(li);
+        });
+    }
+
+    function alsDataUrl(blob) {
+        return new Promise(function (fertig, fehler) {
+            const leser = new FileReader();
+            leser.onload = function () { fertig(leser.result); };
+            leser.onerror = function () { fehler(new Error("Bild nicht lesbar.")); };
+            leser.readAsDataURL(blob);
+        });
+    }
+
+    // Zu grosse Bilder verkleinern (laengste Kante BILD_KANTE, JPEG). GIF bleibt, wie es
+    // ist - verkleinert waere die Animation weg, und GIFs sind selten gross.
+    async function bildVorbereiten(datei) {
+        const roh = await alsDataUrl(datei);
+        if (datei.type === "image/gif") { return { daten: roh, groesse: datei.size }; }
+        const bild = await new Promise(function (fertig, fehler) {
+            const b = new Image();
+            b.onload = function () { fertig(b); };
+            b.onerror = function () { fehler(new Error("Bild nicht lesbar.")); };
+            b.src = roh;
+        });
+        const kante = Math.max(bild.naturalWidth, bild.naturalHeight);
+        if (kante <= BILD_KANTE && datei.size <= MAX_BILD_BYTES) {
+            return { daten: roh, groesse: datei.size };
+        }
+        const faktor = Math.min(1, BILD_KANTE / kante);
+        const leinwand = document.createElement("canvas");
+        leinwand.width = Math.max(1, Math.round(bild.naturalWidth * faktor));
+        leinwand.height = Math.max(1, Math.round(bild.naturalHeight * faktor));
+        const stift = leinwand.getContext("2d");
+        stift.fillStyle = "#fff";
+        stift.fillRect(0, 0, leinwand.width, leinwand.height);
+        stift.drawImage(bild, 0, 0, leinwand.width, leinwand.height);
+        const daten = leinwand.toDataURL("image/jpeg", 0.88);
+        return { daten: daten, groesse: Math.round((daten.length - daten.indexOf(",") - 1) * 3 / 4) };
+    }
+
+    async function bilderHinzu(dateien) {
+        for (const datei of dateien) {
+            if (!/^image\/(png|jpeg|gif|webp)$/.test(datei.type)) {
+                statusFeld.textContent = "Nur PNG, JPEG, GIF und WebP.";
+                continue;
+            }
+            if (bilder.length >= MAX_BILDER) {
+                statusFeld.textContent = "Hoechstens " + MAX_BILDER + " Bilder je Nachricht.";
+                break;
+            }
+            try {
+                const fertig = await bildVorbereiten(datei);
+                if (fertig.groesse > MAX_BILD_BYTES) {
+                    statusFeld.textContent = "Bild zu gross: " + (datei.name || "eingefuegt");
+                    continue;
+                }
+                bilder.push({ name: datei.name || "Screenshot", daten: fertig.daten,
+                              groesse: fertig.groesse });
+            } catch (fehler) {
+                statusFeld.textContent = fehler.message;
+            }
+        }
+        bilderZeigen();
+    }
+
+    bildDatei.addEventListener("change", function () {
+        bilderHinzu(Array.from(bildDatei.files || []));
+        bildDatei.value = "";
+    });
+    eingabe.addEventListener("paste", function (e) {
+        const dateien = Array.from((e.clipboardData && e.clipboardData.files) || [])
+            .filter(function (f) { return f.type.indexOf("image/") === 0; });
+        if (dateien.length) {
+            e.preventDefault();
+            bilderHinzu(dateien);
+        }
+    });
 
     const GEFAHR_TEXT = {
         niedrig: ["Geringes Risiko", "ki-empfehlung-gut"],
@@ -235,18 +419,51 @@
         ja.addEventListener("click", async function () {
             ja.disabled = true;
             nein.disabled = true;
+            // Ein Klick auf Ausfuehren ist eine neue Entscheidung des Nutzers - ein
+            // frueheres Stopp gilt dafuer nicht mehr.
+            gestoppt = false;
             meldung.textContent = "Wird ausgefuehrt ...";
             try {
                 const d = await jsonPost("/api/ki/ausfuehren",
                                          { werkzeug: v.werkzeug, parameter: v.parameter });
                 meldung.textContent = "";
                 absatz(kasten, d.meldung || "Ausgefuehrt.", "ki-ausgefuehrt");
-                // Das Ergebnis in das Eingabefeld, damit der naechste Zug es dem
-                // Assistenten mitteilt. So steht es anschliessend auch im Gespraech und
-                // ueberlebt ein Neuladen.
-                eingabe.value = "Ich habe '" + v.werkzeug + "' ausgefuehrt. Ergebnis: "
-                    + (d.meldung || "ohne Meldung") + ". Mach weiter mit dem Auftrag.";
-                eingabe.focus();
+                // Das Ergebnis geht als naechster Zug an den Assistenten - so steht es
+                // auch im Gespraech und ueberlebt ein Neuladen. Bei Start, Stopp und
+                // Neustart erst, wenn der Server dort angekommen ist.
+                let ergebnis = d.meldung || "ohne Meldung";
+                const serverId = v.parameter && v.parameter.server_id;
+                if (serverId && WARTEN_AUF[v.werkzeug]) {
+                    const stand = await serverAbwarten(serverId, v.werkzeug, meldung);
+                    if (stand) { ergebnis += " Der Server meldet jetzt: " + stand + "."; }
+                }
+                const schluss = ". Mach weiter mit dem Auftrag.";
+                let kopf = "Ich habe '" + v.werkzeug + "' ausgefuehrt. Ergebnis: "
+                    + ERGEBNIS_ANFANG + " ";
+                let fuss = " " + ERGEBNIS_ENDE;
+                if (d.konsolen_marke !== undefined) {
+                    fuss += " (Konsolenmarke " + d.konsolen_marke + " - weitere Ausgabe "
+                        + "mit konsole_lesen und seit_letztem_befehl=true)";
+                }
+                // Gekuerzt wird nur das Ergebnis - der Rahmen bleibt immer heil.
+                const platz = MAX_ZEICHEN - kopf.length - fuss.length - schluss.length - 20;
+                if (ergebnis.length > platz) {
+                    ergebnis = ergebnis.slice(0, Math.max(0, platz)) + " ... (gekuerzt)";
+                }
+                const weiter = kopf + ergebnis + fuss + schluss;
+                if (autoFeld.checked && !autoFeld.disabled && !gestoppt
+                        && autoGezaehlt < AUTO_RUNDEN) {
+                    autoGezaehlt += 1;
+                    meldung.textContent = "";
+                    await frage(weiter, true);
+                } else {
+                    if (autoFeld.checked && autoGezaehlt >= AUTO_RUNDEN && AUTO_RUNDEN > 0) {
+                        absatz(kasten, "Grenze von " + AUTO_RUNDEN + " automatischen Runden "
+                            + "erreicht - bitte selbst absenden.", "muted");
+                    }
+                    eingabe.value = weiter;
+                    eingabe.focus();
+                }
             } catch (fehler) {
                 ja.disabled = false;
                 nein.disabled = false;
@@ -267,6 +484,46 @@
         kasten.appendChild(aktionen);
         ziel.appendChild(kasten);
         chat.scrollTop = chat.scrollHeight;
+    }
+
+    // Auf welchen Zustand nach einer Aktion gewartet wird, bevor das Ergebnis an den
+    // Assistenten geht. Sonst meldete die Seite "gestartet", waehrend der Server noch
+    // eine Minute bootet, und der Assistent laese einen leeren Log.
+    const WARTEN_AUF = {
+        server_starten: ["running", "stopped", "crashed", "error"],
+        server_neustarten: ["running", "stopped", "crashed", "error"],
+        server_stoppen: ["stopped", "crashed", "error"],
+    };
+    const WARTEN_MAX_MS = 180000;
+
+    async function serverAbwarten(serverId, werkzeug, anzeige) {
+        const ziele = WARTEN_AUF[werkzeug];
+        const ende = Date.now() + WARTEN_MAX_MS;
+        let zuletzt = "";
+        // Ein Neustart geht erst durch "restarting"/"stopping" - und kann wegen der
+        // Vorwarnung an die Spieler eine Weile spaeter beginnen. "running" zaehlt dort
+        // erst, nachdem der Server einmal NICHT lief; sonst gaelte der alte Zustand.
+        const frueheste = Date.now() + 2000;
+        let wechselGesehen = werkzeug !== "server_neustarten";
+        stopp.hidden = false;
+        try {
+            while (Date.now() < ende && !gestoppt) {
+                await new Promise(function (r) { setTimeout(r, 3000); });
+                try {
+                    const d = await hole("/api/ki/serverstatus/" + serverId);
+                    zuletzt = d.status || "";
+                } catch (_) { return zuletzt; }
+                anzeige.textContent = "Warte auf den Server ... (" + zuletzt + ")";
+                if (zuletzt !== "running") { wechselGesehen = true; }
+                if (Date.now() >= frueheste && wechselGesehen
+                        && ziele.indexOf(zuletzt) >= 0) { break; }
+            }
+        } finally {
+            anzeige.textContent = "";
+            stopp.hidden = true;
+        }
+        if (gestoppt) { return ""; }
+        return zuletzt + (Date.now() >= ende ? " (nach 3 Minuten nicht fertig)" : "");
     }
 
     // --- Gespraechsliste ---------------------------------------------------
@@ -360,6 +617,7 @@
 
     function neuesGespraech() {
         chatId = null;
+        autoGezaehlt = 0;
         chat.innerHTML = "";
         window.location.hash = "";
         statusFeld.textContent = "Neues Gespraech.";
@@ -369,17 +627,48 @@
 
     // --- Senden ------------------------------------------------------------
 
-    async function frage() {
-        const text = (eingabe.value || "").trim();
-        if (!text) { return; }
+    function neueLaufId() {
+        const zufall = new Uint8Array(12);
+        (window.crypto || window.msCrypto).getRandomValues(zufall);
+        return Array.from(zufall).map(function (b) {
+            return b.toString(16).padStart(2, "0");
+        }).join("");
+    }
 
-        absatz(blase("nutzer"), text);
-        eingabe.value = "";
+    async function frage(autoText, automatisch) {
+        let text = typeof autoText === "string" ? autoText : (eingabe.value || "").trim();
+        const mitBilder = automatisch ? [] : bilder.slice();
+        if (!text && mitBilder.length) { text = "Was zeigt dieser Screenshot vom Server?"; }
+        if (!text) { return; }
+        if (!automatisch) {
+            // Eine getippte Nachricht beginnt die Zaehlung der Automatik neu.
+            autoGezaehlt = 0;
+            gestoppt = false;
+        }
+
+        const eigene = blase("nutzer");
+        absatz(eigene, text);
+        if (automatisch) { absatz(eigene, "automatisch gesendet", "muted"); }
+        if (mitBilder.length) { absatz(eigene, mitBilder.length + " Bild(er) angehaengt", "muted"); }
+        if (!automatisch) {
+            eingabe.value = "";
+            bilder = [];
+            bilderZeigen();
+        }
         sperren(true, "Der Assistent sieht nach ...");
+        laufend = { laufId: neueLaufId(), steuerung: new AbortController() };
 
         try {
-            const d = await jsonPost("/api/ki/auftrag",
-                                     { nachricht: text, chat_id: chatId });
+            const d = await hole("/api/ki/auftrag", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: laufend.steuerung.signal,
+                body: JSON.stringify({
+                    nachricht: text, chat_id: chatId, lauf_id: laufend.laufId,
+                    automatisch: !!automatisch,
+                    bilder: mitBilder.map(function (b) { return { name: b.name, daten: b.daten }; }),
+                }),
+            });
             if (d.chat_id) {
                 chatId = d.chat_id;
                 window.location.hash = "chat=" + chatId;
@@ -393,17 +682,34 @@
             kostenAnzeigen(ziel, d);
             await listeLaden();
         } catch (fehler) {
-            absatz(blase("fehler"), fehler.message, "ki-vorschlag-achtung");
+            const abgebrochen = fehler && fehler.name === "AbortError";
+            absatz(blase("fehler"), abgebrochen
+                ? "Gestoppt. Eine Runde, die beim Anbieter schon lief, wird noch zu Ende "
+                  + "gerechnet und bezahlt; weitere Runden finden nicht statt."
+                : fehler.message, abgebrochen ? "muted" : "ki-vorschlag-achtung");
             // Die Frage steht trotzdem im Gespraech - sie wird vor dem Aufruf
             // festgehalten, damit sie bei einem Fehler nicht verloren ist.
             await listeLaden();
         } finally {
+            laufend = null;
             sperren(false, "");
             eingabe.focus();
+            verbrauchLaden();
         }
     }
 
-    senden.addEventListener("click", frage);
+    stopp.addEventListener("click", function () {
+        gestoppt = true;
+        stopp.hidden = true;
+        if (laufend) {
+            // Erst dem Server sagen, dass keine weitere Runde kommen soll, dann die
+            // Verbindung kappen - sonst rechnete er im Hintergrund weiter.
+            jsonPost("/api/ki/abbrechen", { lauf_id: laufend.laufId }).catch(function () {});
+            laufend.steuerung.abort();
+        }
+    });
+
+    senden.addEventListener("click", function () { frage(); });
     eingabe.addEventListener("keydown", function (e) {
         // Enter sendet, Shift+Enter macht eine neue Zeile.
         if (e.key === "Enter" && !e.shiftKey) {
@@ -414,6 +720,7 @@
     neu.addEventListener("click", neuesGespraech);
 
     // Beim Laden: das Gespraech aus der Adresse wiederherstellen, sonst nur die Liste.
+    verbrauchLaden();
     const treffer = /chat=(\d+)/.exec(window.location.hash || "");
     if (treffer) {
         chatLaden(Number(treffer[1]));

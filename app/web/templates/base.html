@@ -22,24 +22,19 @@
         <a href="/dashboard" class="{% if path == '/dashboard' or (path.startswith('/servers/') and not path.startswith('/servers/create') and not path.startswith('/servers/import')) %}active{% endif %}">Dashboard</a>
         {# Freimarken steht VOR dem super_admin-Block, weil Plan 12a.4 das Lesen ab
            Moderator vorsieht. Innerhalb jenes Blocks waere der Link fuer die Rolle
-           unsichtbar, fuer die er gedacht ist. Der SHOP steht nicht im Menue, sondern auf
-           der Startseite von Freimarken (er gilt fuer alle Freimarken-Server) - darum
-           leuchtet dieser Eintrag auch dort. #}
+           unsichtbar, fuer die er gedacht ist.
+           SHOP, BESTELLUNGEN und TEAM-WIKI stehen nicht im Menue, sondern als Reiter im
+           Freimarken-Bereich (_freimarken_bereich_global.html; Wunsch vom 01.12. fuer den
+           Shop, vom 10.12. fuer die anderen beiden) - darum leuchtet dieser Eintrag auch
+           dort. Kein Weg geht verloren: Bestellungen (ab Admin) und Wiki (ab Moderator)
+           verlangen mindestens die Stufe dieses Eintrags.
+           Die ZAHL offener Bestellungen bleibt im Menue, jetzt an diesem Eintrag und nur
+           ab Admin. Sie kommt aus dem Zwischenwert des Shop-Takts und NIE aus einer
+           Abfrage: Diese Datei rendert jede Seite. None heisst unbekannt (Takt aus oder
+           steht) - dann keine Zahl, denn eine 0 waere eine Luege. #}
         {% if current_user.role != "view_only" %}
-        <a href="/freimarken" class="{% if path.startswith('/freimarken') or path == '/shop' or path.startswith('/shop/') %}active{% endif %}">Freimarken</a>
-        {% endif %}
-        {# BESTELLUNGEN ab Admin (lesen). Die Zahl kommt aus dem
-           Zwischenwert des Shop-Takts und NIE aus einer Abfrage: Diese Datei rendert
-           jede Seite. None heisst unbekannt (Takt aus oder steht) - dann keine Zahl,
-           denn eine 0 waere eine Luege. #}
-        {% if current_user.role in ("admin", "super_admin") %}
-        {% set offen = offene_bestellungen() %}
-        <a href="/bestellungen" class="{% if path.startswith('/bestellungen') %}active{% endif %}">Bestellungen{% if offen %} ({{ offen }}){% endif %}</a>
-        {% endif %}
-        {# TEAM-WIKI lesen ab Moderator, bearbeiten ab Admin. Die Inhalte liegen in der
-           Manager-Datenbank und nicht im (oeffentlichen) Repo. #}
-        {% if current_user.role in ("moderator", "admin", "super_admin") %}
-        <a href="/wiki" class="{% if path.startswith('/wiki') %}active{% endif %}">Team-Wiki</a>
+        {% set offen = offene_bestellungen() if current_user.role in ("admin", "super_admin") else None %}
+        <a href="/freimarken" class="{% if path.startswith('/freimarken') or path == '/shop' or path.startswith('/shop/') or path == '/bestellungen' or path.startswith('/bestellungen/') or path == '/wiki' or path.startswith('/wiki/') %}active{% endif %}"{% if offen %} title="{{ offen }} offene Bestellungen"{% endif %}>Freimarken{% if offen %} ({{ offen }}){% endif %}</a>
         {% endif %}
         {% if current_user.role == "super_admin" %}
         <a href="/servers/create" class="{% if path.startswith('/servers/create') %}active{% endif %}">Server erstellen</a>

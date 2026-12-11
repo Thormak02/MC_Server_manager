@@ -303,6 +303,9 @@ class GrenzeTest {
             "Faehigkeiten.java",
             // Die Festansage [E18]: Beginn und Ende des Stadtfests an alle, EIN sende().
             "Festansage.java",
+            // Der Hinweis an den Stadtbesitzer [Abschluss 34]: EIN Sendeweg (liefere) fuer
+            // sofort und beim Beitritt.
+            "Festhinweis.java",
             // Der Verfallslauf [Teil E5]: Er warnt den Stadtbesitzer beim Beitritt und
             // meldet ihm die Wiederbelebung. Eine Durchsage, die am Beitritt haengt,
             // weil ein abwesender Besitzer sonst nie erfaehrt, dass seine Stadt
@@ -360,6 +363,9 @@ class GrenzeTest {
             "Auftragmenue.java",
             // A14: /auftrag - das Team-Werkzeug (streitfaelle, entscheiden).
             "AuftragBefehle.java",
+            // A31: /vorrat und der Sager des Vorratsmenues (Stoerung).
+            "VorratBefehle.java",
+            "Vorratmenue.java",
             // E12: der Sager des Stadtmenues (Antworten der Nahten, Absagen).
             "Stadtmenue.java",
             "Rangwache.java",
@@ -598,6 +604,8 @@ class GrenzeTest {
             Map.entry("Faehigkeiten.java", 1),
             // Die Festansage [E18]: EIN sende() fuer Beginn und Ende.
             Map.entry("Festansage.java", 1),
+            // Der Hinweis an den Stadtbesitzer [Abschluss 34]: EIN sendMessage in liefere.
+            Map.entry("Festhinweis.java", 1),
             // EINE Sendestelle fuer alle vier Zweige von /shop und jede ihrer Absagen:
             // alles geht durch dasselbe private sende(). Eine Zwei hiesse, dass ein
             // Zweig sich einen eigenen Weg gebaut hat - und der waere der erste, dessen
@@ -775,6 +783,11 @@ class GrenzeTest {
             Map.entry("Auftragmenue.java", 1),
             // A14: EINE - /auftrag (Team: streitfaelle, entscheiden).
             Map.entry("AuftragBefehle.java", 1),
+            // A31: /vorrat - Absage der Konsole und Antwort je Weg (antworte, zuende). Der
+            // Ausruf an alle sendet seit dem A32-Befund ueber Festansage (Fang je Empfaenger).
+            Map.entry("VorratBefehle.java", 8),
+            // A31: EINE - der Sager des Vorratsmenues (Stoerung).
+            Map.entry("Vorratmenue.java", 1),
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             // /haus [08.12.2026, B2]: eine Sendestelle fuer die Befehle, eine fuer die
             // Meldungen an den Anwesenden (Wochenlauf, Raeumung).
@@ -1425,6 +1438,7 @@ class GrenzeTest {
             "BEFEHL_MENU -> WORT",
             "BEFEHL_REGELN -> WORT",
             "BEFEHL_HILFE -> WORT",
+            "BEFEHL_WIKI -> WORT",
             "BEFEHL_LOTTERIE -> WORT",
             "BEFEHL_WETTBEWERB -> WORT",
             "BEFEHL_TEAM -> WORT",
@@ -1449,6 +1463,7 @@ class GrenzeTest {
             "BEFEHL_PFERD -> WORT",
             "BEFEHL_MITGLIED -> WORT",
             "BEFEHL_AUFTRAG -> WORT",
+            "BEFEHL_VORRAT -> WORT",
             "BEFEHL_WERBUNG -> WORT",
             "STAND_KOPF -> SATZ",
             "STAND_VERSION -> SATZ",
@@ -6708,7 +6723,11 @@ class GrenzeTest {
                                 + "freistadt()>ARGUMENT>\"umbenennen\"; "
                                 + "freistadt()>ARGUMENT>\"umbenennen\">\"neuer\"; "
                                 + "freistadt()>ARGUMENT>\"umbenennen\">\"neuer\">\"bestaetigen\""),
-                Map.entry("HilfeBefehle", "hilfe()>ARGUMENT"),
+                // 10.12.2026, F32: /hilfe befehle (Literal mit eigenem executes), /hilfe
+                // mit Thema, /wiki und /wiki mit Thema.
+                Map.entry("HilfeBefehle", "hilfe()>ARGUMENT; "
+                        + "hilfe()>ARGUMENT>Hilfewerte.BEFEHLE; hilfe()>ARGUMENT>THEMA; "
+                        + "wiki()>WIKI; wiki()>WIKI>THEMA"),
                 // 06.12.2026: der eigene Stand und der Tipp fuer jeden, Liste, neue Woche und
                 // Zuruecksetzen fuer das Team - jedes Literal vor einem Namen mit eigenem
                 // executes.
@@ -7070,6 +7089,20 @@ class GrenzeTest {
                                 + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"teilen\">\"prozent\"; "
                                 + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"teilen\">\"prozent\">\"vermerk\"; "
                                 + "auftrag()>\"auftrag\">\"streitfaelle\""),
+                // /vorrat [A31] - Stand, kaufen (Angebot, bestaetigen, mit Preis), feuerwerk.
+                Map.entry("VorratBefehle",
+                        "vorrat()>\"vorrat\"; "
+                                + "vorrat()>\"vorrat\">\"ausruf\"; "
+                                + "vorrat()>\"vorrat\">\"ausruf\">\"text\"; "
+                                + "vorrat()>\"vorrat\">\"feuerwerk\"; "
+                                + "vorrat()>\"vorrat\">\"kaufen\"; "
+                                + "vorrat()>\"vorrat\">\"kaufen\">\"ware\"; "
+                                + "vorrat()>\"vorrat\">\"kaufen\">\"ware\">\"bestaetigen\"; "
+                                + "vorrat()>\"vorrat\">\"kaufen\">\"ware\">\"bestaetigen\">\"preis\"; "
+                                + "vorrat()>\"vorrat\">\"kaufen\">\"ware\">\"bestaetigen\">\"preis\">\"ladungen\"; "
+                                + "vorrat()>\"vorrat\">\"konfetti\"; "
+                                + "vorrat()>\"vorrat\">\"konfetti\">\"an\"; "
+                                + "vorrat()>\"vorrat\">\"konfetti\">\"aus\""),
                 // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                 // /haus [08.12.2026, B2] - jedes Literal und jedes Zwischenargument mit
                 // eigenem executes; ENTFERNE steht neben dem Spielerargument.
@@ -7297,7 +7330,9 @@ class GrenzeTest {
                                 + ")"),
                 Map.entry("HilfeBefehle",
                         "hilfe()>ARGUMENT=quelle -> q"
-                                + "uelle.getSender().hasPermission(RECHT)"),
+                                + "uelle.getSender().hasPermission(RECHT); "
+                                + "wiki()>WIKI=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_WIKI)"),
                 // Der Tipp und der eigene Stand am Recht fuer jeden; die Liste nennt jede
                 // Station mit Ort, neu und Zuruecksetzen greifen in fremde Woche - alle drei
                 // am eigenen Recht.
@@ -7504,6 +7539,10 @@ class GrenzeTest {
                 Map.entry("AuftragBefehle",
                         "auftrag()>\"auftrag\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
+                // /vorrat [A31]: ein Riegel am Baum, fuer jeden (default true).
+                Map.entry("VorratBefehle",
+                        "vorrat()>\"vorrat\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
                 // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                 // /haus [08.12.2026, B2]: der Riegel am Baum und ein zweiter an RAEUMEN -
                 // nur das Team raeumt.
@@ -7629,6 +7668,7 @@ class GrenzeTest {
             "GutscheinBefehle.RECHT=freimarken.gutschein",
             "HeimatBefehle.RECHT=freimarken.zuhause",
             "HilfeBefehle.RECHT=freimarken.hilfe",
+            "HilfeBefehle.RECHT_WIKI=freimarken.wiki",
             "JagdBefehle.RECHT=freimarken.jagd",
             "JagdBefehle.RECHT_VERWALTEN=freimarken.jagd.verwalten",
             "LadenBefehle.RECHT=freimarken.laden",
@@ -7669,6 +7709,7 @@ class GrenzeTest {
             "WettbewerbBefehle.RECHT=freimarken.wettbewerb",
             "WolkeBefehle.RECHT=freimarken.wolke",
             "AuftragBefehle.RECHT=freimarken.auftrag.schlichten",
+            "VorratBefehle.RECHT=freimarken.vorrat.nutzen",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             "HausBefehle.RECHT=freimarken.haus",
             "HausBefehle.RECHT_RAEUMEN=freimarken.haus.raeumen",
@@ -7782,6 +7823,8 @@ class GrenzeTest {
             // Konto.
             "freimarken.gutschein=true",
             "freimarken.hilfe=true",
+            // 10.12.2026, F32: /wiki fuer jeden.
+            "freimarken.wiki=true",
             // 06.12.2026: Stand und Tipp darf jeder; Liste, neue Woche und Zuruecksetzen
             // nur das Team.
             "freimarken.jagd.verwalten=op",
@@ -7845,6 +7888,7 @@ class GrenzeTest {
             "freimarken.wappen=true",
             "freimarken.auftrag=true",
             "freimarken.auftrag.schlichten=op",
+            "freimarken.vorrat.nutzen=true",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             "freimarken.haus.raeumen=op",
             "freimarken.haus=true",
@@ -7971,11 +8015,13 @@ class GrenzeTest {
             "warp()",
             "weg()",
             "werbung()",
+            "wiki()",
             "werder()",
             "wettbewerb()",
             "wolke()",
             "zuhause()",
             "auftrag()",
+            "vorrat()",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             "haus()",
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile

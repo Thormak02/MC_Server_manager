@@ -20,8 +20,12 @@ from typing import Any
 import yaml
 
 # Mehr Felder als das zeigt keine Oberflaeche sinnvoll an - paper-world-defaults.yml kommt
-# auf einige hundert. Der Rest bleibt ueber "Freitext" erreichbar.
-MAX_FELDER = 400
+# auf einige hundert, die config.yml des Freimarken-Plugins auf ueber 540 (bei 400 fehlten
+# dort 148 Werte). Die Seite gliedert sie nach Abschnitten in einem Rollbereich. Die Decke
+# setzt das Formular: Starlette nimmt hoechstens 1000 Felder je Formular an
+# (request.form, max_fields), und zu jedem Wert kommen ein paar versteckte Felder. Der Rest
+# bleibt ueber "Freitext" erreichbar.
+MAX_FELDER = 900
 
 # Groesser als das wird nicht mehr zerlegt. Die groesste echte Konfiguration im Manager
 # (paper-world-defaults.yml) liegt bei rund 9 KB; alles jenseits davon ist entweder eine
@@ -144,16 +148,26 @@ def _felder(text: str) -> tuple[list[dict], set[str]]:
     raus: list[dict] = []
     doppelt: set[str] = set()
     if wurzel is not None:
-        _sammle(wurzel, [], text, raus, set(), doppelt)
+        # Ohne Anzeigegrenze: Ueber die Abschnitte (siehe baue) ist JEDES Feld erreichbar.
+        # Die Arbeit begrenzen MAX_ZEICHEN und die Sperre gegen Aliase in _sammle.
+        _sammle(wurzel, [], text, raus, set(), doppelt, grenze=None)
     return raus, doppelt
 
 
-def baue(text: str) -> tuple[dict | None, str]:
+def baue(text: str, abschnitt: str | None = None) -> tuple[dict | None, str]:
     """``(payload, grund)``. Ist payload None, erklaert grund dem Nutzer warum.
 
     Diese Funktion wirft nichts. Sie laeuft beim blossen OEFFNEN einer Datei, auch im
     Freitext-Modus - eine Ausnahme von hier waere ein HTTP 500 und die Datei liesse sich
     nicht einmal mehr reparieren.
+
+    Hat die Datei mehr als ``MAX_FELDER`` Werte (die config.yml des Freimarken-Plugins hat
+    fast 2000), zeigt der Assistent je Aufruf EINE Seite: aufeinanderfolgende Abschnitte der
+    obersten Ebene, zusammen hoechstens ``MAX_FELDER`` Werte (ein groesserer Abschnitt steht
+    allein). ``abschnitt`` waehlt die Seite, die diesen Abschnitt enthaelt, ohne oder
+    unbekannt die erste. Alle Seiten stehen dann in ``abschnitte`` (je ``schluessel`` und
+    ``titel``), die Dateiseite verlinkt sie. Gespeichert werden nur die Felder der gezeigten
+    Seite - die Meta-Daten nennen nur sie.
     """
     if len(text) > MAX_ZEICHEN:
         return None, (f"Die Datei ist groesser als {MAX_ZEICHEN // 1024} KB - dafuer gibt "
@@ -179,6 +193,35 @@ def baue(text: str) -> tuple[dict | None, str]:
     if not gefunden:
         return None, ("In dieser Datei steht kein einzelner Wert, den der Assistent sicher "
                       "aendern koennte - nur Listen, mehrzeilige Texte oder Kommentare.")
+
+    abschnitte: list[dict] = []
+    titel = ""
+    if len(gefunden) > MAX_FELDER:
+        zahl: dict[str, int] = {}
+        for eintrag in gefunden:
+            name = str(eintrag["pfad"][0])
+            zahl[name] = zahl.get(name, 0) + 1
+        seiten: list[list[str]] = []
+        summe = 0
+        for name, anzahl in zahl.items():
+            if seiten and summe + anzahl <= MAX_FELDER:
+                seiten[-1].append(name)
+                summe += anzahl
+            else:
+                seiten.append([name])
+                summe = anzahl
+        if len(seiten) > 1:
+            gewaehlt = next((s for s in seiten if abschnitt in s), seiten[0])
+            for seite in seiten:
+                abschnitte.append({"schluessel": seite[0],
+                                   "titel": seite[0] if len(seite) == 1
+                                   else seite[0] + " bis " + seite[-1]})
+            abschnitt = gewaehlt[0]
+            titel = abschnitte[seiten.index(gewaehlt)]["titel"]
+            drin = set(gewaehlt)
+            gefunden = [e for e in gefunden if str(e["pfad"][0]) in drin]
+    if not abschnitte:
+        abschnitt = None
 
     gekuerzt = len(gefunden) > MAX_FELDER
     gefunden = gefunden[:MAX_FELDER]
@@ -206,6 +249,9 @@ def baue(text: str) -> tuple[dict | None, str]:
                      "roh": eintrag["roh"]})
 
     hinweise: list[str] = []
+    if abschnitte:
+        hinweise.append(f"Die Datei hat mehr als {MAX_FELDER} Werte - gezeigt werden die "
+                        f"Abschnitte {titel}; die anderen Seiten stehen darueber.")
     if gekuerzt:
         hinweise.append(f"Nur die ersten {MAX_FELDER} Werte werden angezeigt; der Rest ist "
                         f"ueber den Freitext erreichbar.")
@@ -223,6 +269,8 @@ def baue(text: str) -> tuple[dict | None, str]:
         "extras_text": "",
         "assistant_yaml_meta": json.dumps(meta, ensure_ascii=False),
         "hinweis": " ".join(hinweise),
+        "abschnitte": abschnitte,
+        "abschnitt": abschnitt,
     }, ""
 
 

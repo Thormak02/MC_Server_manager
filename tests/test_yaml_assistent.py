@@ -539,3 +539,51 @@ def test_klick_auf_die_naechste_datei_behaelt_den_modus(client, tmp_path):
     antwort = client.get(f"/servers/{server_id}/files?file=spigot.yml&mode=raw")
 
     assert "file=bukkit.yml&amp;mode=raw" in antwort.text
+
+
+def test_alle_werte_der_freimarken_config_stehen_im_assistenten():
+    """Fund: bei 400 zeigte der Dateieditor nur 400 der Werte der config.yml des
+    Freimarken-Plugins (heute fast 2000) - der Rest war nur im Freitext erreichbar. Jetzt
+    steht jeder Wert auf genau einer Seite aus ganzen Abschnitten."""
+    import json
+    from pathlib import Path
+
+    vorlage = (Path(__file__).resolve().parents[1] / "freimarken" / "paper" / "src" / "main"
+               / "resources" / "config.yml").read_text(encoding="utf-8")
+    alle = ya.felder_nach_pfad(vorlage)
+    assert len(alle) > ya.MAX_FELDER
+    erste, _ = ya.baue(vorlage)
+    seiten = erste["abschnitte"]
+    assert len(seiten) > 1 and erste["abschnitt"] == seiten[0]["schluessel"]
+    gesehen: list[str] = []
+    for seite in seiten:
+        payload, _ = ya.baue(vorlage, seite["schluessel"])
+        assert payload["abschnitt"] == seite["schluessel"]
+        assert len(payload["fields"]) <= ya.MAX_FELDER
+        assert "Nur die ersten" not in payload["hinweis"]
+        gesehen += [ya._pfad_label(m["pfad"]) for m in json.loads(payload["assistant_yaml_meta"])]
+    assert sorted(gesehen) == sorted(alle)
+    # Ein unbekannter Abschnitt faellt auf die erste Seite zurueck.
+    assert ya.baue(vorlage, "gibt-es-nicht")[0]["abschnitt"] == seiten[0]["schluessel"]
+
+
+def test_eine_seite_speichert_nur_ihre_felder():
+    zeile = chr(10)
+    text = ("".join(f"a{i}:{zeile}  w: {i}{zeile}" for i in range(ya.MAX_FELDER))
+            + f"z:{zeile}  w: alt{zeile}")
+    payload, _ = ya.baue(text, "z")
+    assert [f["label"] for f in payload["fields"]] == ["w"]
+    formular = {payload["fields"][0]["key"]: "neu"}
+    neu = ya.schreibe(text, formular, payload["assistant_yaml_meta"])
+    assert neu == text.replace("w: alt", "w: neu")
+
+
+def test_die_obergrenze_passt_ins_formular():
+    """Starlette nimmt je Formular nur max_fields Felder an; dazu kommen die versteckten
+    Felder des Assistenten. Darueber scheiterte jedes Speichern."""
+    import inspect
+
+    from starlette.requests import Request
+
+    grenze = inspect.signature(Request.form).parameters["max_fields"].default
+    assert ya.MAX_FELDER + 50 <= grenze

@@ -69,4 +69,16 @@ die-freimarken.mc.friedrich-dietrich.de {
 		respond @upgrade 400
 		reverse_proxy 127.0.0.1:8001
 	}
+	# Antwortet BlueMap nicht (Spielserver aus, Karte noch nicht erstellt), wird Caddys leere
+	# 502 zur Seite /karte-nicht-erreichbar der Spielerseite (503, im Aussehen der Seite); die
+	# Adresse im Browser bleibt /karte/. Nur fuer /karte: handle_path hat den Pfad schon
+	# gekuerzt, darum fragt die Regel nach dem urspruenglichen (orig_uri). Fehler der Seite
+	# selbst laufen hier nicht hinein - die bekaemen sonst wieder die tote Seite als Ziel.
+	handle_errors {
+		@karte expression `{http.request.orig_uri.path}.startsWith("/karte/") && {err.status_code} >= 502 && {err.status_code} <= 504`
+		handle @karte {
+			rewrite * /karte-nicht-erreichbar
+			reverse_proxy 127.0.0.1:8001
+		}
+	}
 }

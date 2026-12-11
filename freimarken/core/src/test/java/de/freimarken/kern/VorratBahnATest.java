@@ -45,9 +45,27 @@ class VorratBahnATest {
             }
 
             @Override
+            public java.util.OptionalInt fuegeHinzuHoechstens(UUID traeger, Vorratsart art,
+                                                              int ladungen, int hoechst,
+                                                              Instant jetzt) {
+                zeiten.add(jetzt);
+                return speicher.fuegeHinzuHoechstens(traeger, art, ladungen, hoechst, jetzt);
+            }
+
+            @Override
             public boolean verbrauche(UUID traeger, Vorratsart art, Instant jetzt) {
                 zeiten.add(jetzt);
                 return speicher.verbrauche(traeger, art, jetzt);
+            }
+
+            @Override
+            public boolean schalterAn(UUID traeger, Vorratsart art) {
+                return speicher.schalterAn(traeger, art);
+            }
+
+            @Override
+            public void schalte(UUID traeger, Vorratsart art, boolean an) {
+                speicher.schalte(traeger, art, an);
             }
         };
         Vorratsbuch buch = new Vorratsbuch(mitschrift, () -> VorratVertrag.JETZT);
@@ -60,6 +78,10 @@ class VorratBahnATest {
         assertThrows(IllegalArgumentException.class,
                 () -> buch.fuegeHinzu(anna, Vorratsart.AUSRUF, 0));
         assertEquals(1, buch.ladungen(anna, Vorratsart.AUSRUF));
+        buch.schalte(anna, Vorratsart.KONFETTI, false);
+        assertFalse(buch.schalterAn(anna, Vorratsart.KONFETTI), "das Buch reicht weiter");
+        assertFalse(speicher.schalterAn(anna, Vorratsart.KONFETTI));
+        assertTrue(buch.schalterAn(anna, Vorratsart.AUSRUF));
 
         Vorratsbuch wirft = new Vorratsbuch(new Vorratsablage() {
             @Override
@@ -73,7 +95,24 @@ class VorratBahnATest {
             }
 
             @Override
+            public java.util.OptionalInt fuegeHinzuHoechstens(UUID traeger, Vorratsart art,
+                                                              int ladungen, int hoechst,
+                                                              Instant jetzt) {
+                throw new IllegalStateException("weg");
+            }
+
+            @Override
             public boolean verbrauche(UUID traeger, Vorratsart art, Instant jetzt) {
+                throw new IllegalStateException("weg");
+            }
+
+            @Override
+            public boolean schalterAn(UUID traeger, Vorratsart art) {
+                throw new IllegalStateException("weg");
+            }
+
+            @Override
+            public void schalte(UUID traeger, Vorratsart art, boolean an) {
                 throw new IllegalStateException("weg");
             }
         }, () -> VorratVertrag.JETZT);
@@ -83,6 +122,10 @@ class VorratBahnATest {
                 Vorratsart.KONFETTI));
         assertThrows(IllegalStateException.class, () -> wirft.fuegeHinzu(anna,
                 Vorratsart.KONFETTI, 1));
+        assertThrows(IllegalStateException.class, () -> wirft.schalterAn(anna,
+                Vorratsart.KONFETTI));
+        assertThrows(IllegalStateException.class, () -> wirft.schalte(anna,
+                Vorratsart.KONFETTI, false));
     }
 
     @Test

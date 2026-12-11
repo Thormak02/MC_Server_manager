@@ -75,8 +75,19 @@ def dashboard_page(
             network_mode=get_network_mode(db),
             network_domain=get_network_domain(db),
             hub=hub_view,
+            modpack_versionen=_modpack_versionen(db, summary["servers"]),
         ),
     )
+
+
+def _modpack_versionen(db: Session, servers) -> dict:
+    """Installierte Modpack-Version je Server; eine Abfrage, nie ein Netzabruf."""
+    from app.services.modpack_anzeige_service import modpack_versionen
+
+    try:
+        return modpack_versionen(db, [s.id for s in servers])
+    except Exception:  # noqa: BLE001 - eine Zusatzanzeige darf das Dashboard nie kippen
+        return {}
 
 
 @router.get("/resources", response_class=HTMLResponse)

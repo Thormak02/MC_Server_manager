@@ -85,6 +85,7 @@ final class Vorgabeabgleich {
             Fundliste.PFAD,
             Gedenkliste.PFAD,
             Hausliste.PFAD,
+            Hilfeliste.PFAD, Hilfeliste.PFAD_THEMEN,
             Jagdliste.PFAD,
             "lotterie", Lotteriewerte.PFAD_GEWINNE,
             Mitgliedschaftsliste.PFAD, Mitgliedschaftsliste.PFAD_STUFEN,
@@ -94,6 +95,7 @@ final class Vorgabeabgleich {
             Schmiedeliste.PFAD, Schmiedeliste.PFAD_GRAVUR, Schmiedeliste.PFAD_VERZIERUNG,
             Schmiedeliste.PFAD_AUFSCHLAEGE,
             Verdienstwerte.PFAD_INSELBONUS,
+            Vorratsliste.PFAD,
             Wappenliste.PFAD,
             Werkzeugwerte.PFAD,
             "wettbewerb", Wettbewerbswerte.PFAD_VERTEILUNG, Wettbewerbswerte.PFAD_PUNKTE,
@@ -152,13 +154,16 @@ final class Vorgabeabgleich {
             // Bundesprojektliste
             "bundesprojekte.an", "bundesprojekte.hoechstens-offen", "bundesprojekte.tafel",
             "bundesprojekte.welt",
+            // Hilfeliste [F32]
+            "hilfe.help-umlenken", "hilfe.wiki-adresse",
             // Festliste [E17]
             "stadtfest.abstand-minuten", "stadtfest.absage-bis-minuten",
             "stadtfest.absage-erstattung-prozent", "stadtfest.an",
             "stadtfest.pakete.*.mindest-vorlauf-stunden", "stadtfest.pakete.*.minuten",
             "stadtfest.vorlauf-stunden",
             "stadtfest.ansage-abstand-stunden", "stadtfest.pakete.*.erinnerung-stunden",
-            "stadtfest.beginn-stunden",
+            "stadtfest.beginn-stunden", "stadtfest.nachhol-versuche",
+            "stadtfest.besitzer-hinweis",
             // Freistadtliste
             "freistaedte.auflage", "freistaedte.buergerrechte",
             "freistaedte.erstattung-prozent", "freistaedte.gruendungspreis",
@@ -221,6 +226,10 @@ final class Vorgabeabgleich {
             "verdienst.minderung.boden-prozent", "verdienst.minderung.faktor-prozent",
             "verdienst.minderung.stufe", "verdienst.minderung.voll-bis", "verdienst.saatgut",
             "verdienst.spawngruende", "verdienst.tagesdeckel",
+            // Vorratsliste [A31] - form und farben liest sie still, die zaehlt der Abgleich
+            "vorrat.*.an", "vorrat.*.hoechstvorrat", "vorrat.*.ladungen", "vorrat.*.preis",
+            // Vorratsliste [A32] - Laenge und Abstand des Ausrufs
+            "vorrat.ausruf.abstand", "vorrat.ausruf.laenge",
             // Wappenliste
             "wappen",
             // Wechselliste
@@ -277,7 +286,9 @@ final class Vorgabeabgleich {
             "berufsstufen.stufen",
             "team.rollen", "hausmiete.stufen", "figuren",
             // Das Stadtfest [E17]: die Pakete.
-            "stadtfest.pakete");
+            "stadtfest.pakete",
+            // Die Themen des Mini-Wikis [F32]: ein fehlendes Thema ist kein Fehler.
+            "hilfe.themen");
 
     private Vorgabeabgleich() {
     }
@@ -997,6 +1008,18 @@ final class Vorgabeabgleich {
      * von einem gelungenen {@link #bestaetige}.
      */
     private static final Map<Path, List<String>> ABLAGE_KLAGEN = new ConcurrentHashMap<>();
+
+    /**
+     * Ob die Ablage beim Start stand [F31, Pruefer 29] - dieselbe Antwort, die {@link #zeige}
+     * als Merkmal hat. Nur wer sie fragt, darf sprache-vorlage.yml ueberschreiben: Die alte
+     * Vorlage ist die Saat der Ablage ({@link #stand}), und gesaet wird beim naechsten Start
+     * erneut, solange die Ablage nicht steht. Wurde {@link #merkeAlteVorgaben(Path, byte[],
+     * byte[])} in diesem Lauf nie gefragt, gibt es kein Merkmal - dann ja. Das Merkmal wird
+     * bei JEDEM Start neu aus dem Zustand der Ablage gebildet und ueberlebt so den Neustart.
+     */
+    static boolean ablageSteht(Path ordner) {
+        return !ABLAGE_KLAGEN.containsKey(schluessel(ordner));
+    }
 
     /** Die erste Zeile von {@link #zeige}, wenn die Ablage beim Start nicht stand. */
     static final String ABLAGE_STEHT_NICHT = "Vorgaben: Die Ablage " + DATEI_STAND

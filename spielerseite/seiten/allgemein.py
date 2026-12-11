@@ -91,6 +91,18 @@ def regeln(request: Request) -> HTMLResponse:
     return zeige(request, "regeln.html", titel="Nutzungsregeln")
 
 
+# Antwortet BlueMap unter /karte/ nicht (502-504), holt Caddy diese Seite (handle_errors in
+# deploy/Caddyfile) - statt einer leeren 502 von Caddy. Die Adresse im Browser bleibt /karte/.
+KARTE_NICHT_ERREICHBAR = "/karte-nicht-erreichbar"
+
+
+@router.get(KARTE_NICHT_ERREICHBAR, response_class=HTMLResponse)
+def karte_nicht_erreichbar(request: Request) -> HTMLResponse:
+    return zeige(request, "fehler.html", titel="Karte", status_code=503,
+                 satz="Die Karte ist gerade nicht erreichbar – der Spielserver läuft nicht "
+                      "oder die Karte wird noch erstellt.")
+
+
 def _menge(wert: int, einzahl: str, mehrzahl: str) -> str:
     return zahl(wert) + " " + (einzahl if wert == 1 else mehrzahl)
 

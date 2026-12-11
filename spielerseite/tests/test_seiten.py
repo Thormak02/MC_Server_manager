@@ -581,3 +581,15 @@ def test_datenschutz_nennt_was_die_seite_tut():
                    "nach 9 Tagen ohne Nutzung", "nach 33 Tagen", "4 Tage", "20 Minuten"):
         assert stelle in text, stelle
     assert 'href="/impressum"' in html
+
+
+def test_karte_nicht_erreichbar_im_aussehen_der_seite():
+    """Ziel von handle_errors in deploy/Caddyfile, wenn BlueMap unter /karte/ nicht antwortet
+    (Fund 10.12.2026: sonst leere 502). 503, nicht 200 - die Karte fehlt ja wirklich."""
+    antwort = baue().client.get("/karte-nicht-erreichbar")
+    assert antwort.status_code == 503
+    text = htmllib.unescape(antwort.text)
+    assert ("Die Karte ist gerade nicht erreichbar – der Spielserver läuft nicht oder die "
+            "Karte wird noch erstellt.") in text
+    assert 'href="/statisch/css/seite.css"' in antwort.text  # absolut: gilt auch unter /karte/
+    assert 'href="/impressum"' in antwort.text

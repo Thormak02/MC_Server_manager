@@ -90,14 +90,14 @@
         </div>
         <div class="align-end">
             <label class="stack">
-                <span>Standard-Template</span>
+                <span>Standard fuer diesen Servertyp</span>
                 <input id="is_default" name="is_default" type="checkbox" value="1">
             </label>
+            <p class="muted">Greift beim Erstellen &uuml;ber &bdquo;Server erstellen&ldquo;, wenn dort kein anderes Template gew&auml;hlt ist; Loader, Java-Profil und Startparameter nur bei gleicher Minecraft-Version. Ausgenommen: Modpack- und Lobby-Server &ndash; sie bringen ihre eigenen Einstellungen mit.</p>
         </div>
-        <div class="stack" style="grid-column: span 4;">
-            <label for="default_properties_json">Default Properties JSON (optional)</label>
-            <textarea id="default_properties_json" name="default_properties_json" rows="4" placeholder='{"max-players": 20}'></textarea>
-        </div>
+        {% set datei_properties = "" %}
+        {% set weitere_dateien = [] %}
+        {% include "_datei_vorlagen_felder.html" %}
         <div class="align-end">
             <button type="submit">Template speichern</button>
         </div>
@@ -117,6 +117,7 @@
                 <th>RAM</th>
                 <th>Port</th>
                 <th>Standard</th>
+                <th>Dateien</th>
                 <th>Aktionen</th>
             </tr>
         </thead>
@@ -142,6 +143,12 @@
                     {% endif %}
                 </td>
                 <td>{{ "ja" if tpl.is_default else "nein" }}</td>
+                <td>
+                    {% set namen = (datei_namen or {}).get(tpl.id, []) %}
+                    {% if namen %}{{ namen | join(", ") }}{% endif %}
+                    {% if tpl.default_properties_json and "server.properties" not in namen %}{% if namen %}, {% endif %}server.properties{% endif %}
+                    {% if not namen and not tpl.default_properties_json %}-{% endif %}
+                </td>
                 <td>
                     <a class="button-like" href="/templates/{{ tpl.id }}">Bearbeiten</a>
                     <form method="post" action="/templates/{{ tpl.id }}/delete" class="inline-form" onsubmit="return confirm('Template wirklich loeschen?')">

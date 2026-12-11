@@ -845,4 +845,29 @@ class PlatzfeuerwerkBahnCTest {
                 l.buehne.mitschrift);
         assertEquals(1, l.protokoll.size());
     }
+
+    @Test
+    @DisplayName("31ua-149 - [E31] der Rueckweg wirft OHNE beende: das Abtasten bleibt nicht"
+            + " stehen - das naechste geht nach abtasten-sekunden ab und wirkt")
+    void rueckwegWirftOhneBeende() {
+        Lauf l = new Lauf(BEGINN, List.of(fest(1, BEGINN, ENDE)), true);
+        l.laufe(1);
+        assertEquals(1, l.auftraege.size(), "das erste Abtasten");
+        l.rueckwurf = new IllegalStateException("Rueckweg kaputt");
+        l.auftraege.remove(0).run();
+        assertEquals(List.of("Platzfeuerwerk: das Ergebnis des Abtastens kam nicht zurueck"
+                + " (IllegalStateException: Rueckweg kaputt)."), l.protokoll);
+        assertEquals(0, l.rueckwege.size());
+        l.rueckwurf = null;
+        l.laufe(29);
+        assertEquals(0, l.auftraege.size(), "vor abtasten-sekunden kein zweites");
+        l.laufe(1);
+        assertEquals(1, l.auftraege.size(), "das Abtasten haengt nicht");
+        l.auftraege.remove(0).run();
+        l.rueckwege.remove(0).run();
+        l.laufe(1);
+        assertEquals(List.of("welle " + WELT + " 100 -60 200 5 [#ff0000, #00ff00]"),
+                l.buehne.mitschrift);
+        assertEquals(1, l.protokoll.size(), "keine weitere Zeile: " + l.protokoll);
+    }
 }

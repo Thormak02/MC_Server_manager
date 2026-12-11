@@ -16,12 +16,14 @@ from app.api.routers.files import router as files_router
 from app.api.routers.freimarken import router as freimarken_router
 from app.api.routers.java_profiles import router as java_profiles_router
 from app.api.routers.modpacks import router as modpacks_router
+from app.api.routers.monitoring import router as monitoring_router
 from app.api.routers.provisioning import router as provisioning_router
 from app.api.routers.schedules import router as schedules_router
 from app.api.routers.security_events import router as security_events_router
 from app.api.routers.servers import router as servers_router
 from app.api.routers.shop import router as shop_router
 from app.api.routers.server_templates import router as server_templates_router
+from app.api.routers.datei_vorlagen import router as datei_vorlagen_router
 from app.api.routers.system_status import router as system_status_router
 from app.api.routers.users import router as users_router
 from app.api.routers.wiki import router as wiki_router
@@ -44,6 +46,11 @@ from app.websocket.console_ws import router as console_ws_router
 async def lifespan(app: FastAPI):
     # Startup
     init_db()
+    # Das Team-Wiki: fehlende Startseiten aus app/assets/wiki_team anlegen (nie
+    # ueberschreiben). Ein Fehler wird nur protokolliert, der Start geht weiter.
+    from app.services import wiki_service
+
+    wiki_service.importiere_beim_start()
     reconcile_runtime_states_on_manager_startup()
     # Lobby-Plugin automatisch neu bauen, wenn der Quelltext neuer ist als das gebaute Jar
     # (typisch nach einem Update/Deploy) -> kein vergessener Handklick "Lobby-Plugin bauen".
@@ -66,6 +73,11 @@ async def lifespan(app: FastAPI):
     from app.services import bluemap_service
 
     bluemap_service.melde_beim_planer_an()
+    # Monitoring (jede Minute): Verlauf CPU/RAM/Spieler, TPS bei Paper/Purpur/Spigot,
+    # Lag-Berichte. Weckt nichts, misst nur laufende Server.
+    from app.services import monitoring_service
+
+    monitoring_service.melde_beim_planer_an()
     # Gateway passend zum Netzwerk-Modus aufsetzen (vor dem Autostart, damit
     # Gateway-Server ihren internen Port bekommen, bevor der MC-Prozess bindet).
     gateway_service.reconcile_gateway()
@@ -177,12 +189,14 @@ def create_app() -> FastAPI:
     app.include_router(freimarken_router)
     app.include_router(java_profiles_router)
     app.include_router(modpacks_router)
+    app.include_router(monitoring_router)
     app.include_router(provisioning_router)
     app.include_router(schedules_router)
     app.include_router(security_events_router)
     app.include_router(servers_router)
     app.include_router(shop_router)
     app.include_router(server_templates_router)
+    app.include_router(datei_vorlagen_router)
     app.include_router(system_status_router)
     app.include_router(users_router)
     app.include_router(wiki_router)

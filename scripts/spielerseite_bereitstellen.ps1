@@ -19,12 +19,20 @@
 #      Caddyfile.vorher) und den Dienst neu starten. Ein fehlerhaftes Caddyfile wird nicht
 #      uebernommen; Caddy laeuft dann unveraendert weiter.
 #
+# -NurAuffrischen: nur Seite stoppen, venv auffrischen, Seite starten - ohne Konto, Datenbank
+# und Caddy. Das ruft der Manager gleich nach einem Update, wenn die volle Bereitstellung noch
+# auf die Tabellen des Spielservers wartet: Sonst liefe bis dahin der ALTE Prozess mit den
+# NEUEN Vorlagen (Jinja liest sie neu) - die Navigation nennt dann Seiten, die der alte Code
+# nicht kennt (404 auf /wiki am 10.12.2026, 15:47 bis 16:03). Fehlt die Aufgabe, tut es nichts.
+#
 # Exit 0: alles steht. Exit 1: ein Schritt ist gescheitert; die Ausgabe nennt ihn. Der
 # Manager meldet das und versucht es bei seinem naechsten Start erneut.
 
 param(
     # Die Aufgabe neu anlegen, auch wenn es sie gibt (neues Kennwort, Dateirechte neu).
     [switch]$Neu,
+    # Nur neu starten mit frischem venv (siehe oben); schliesst -Neu aus.
+    [switch]$NurAuffrischen,
     [string]$CaddyOrdner = "C:\caddy"
 )
 
@@ -55,6 +63,47 @@ $windowsPowerShell = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powe
 # Ohne Schraegstrich am Ende, wie in install_spielerseite_task.ps1.
 $CaddyOrdner = $CaddyOrdner.TrimEnd('\')
 $fehler = 0
+
+function Pruefe-Antwort {
+    # Bis 30 Sekunden auf die gestartete Seite warten; gibt $true zurueck, wenn sie antwortet.
+    foreach ($versuch in 1..40) {
+        Start-Sleep -Milliseconds 750
+        try {
+            $antwort = Invoke-WebRequest -Uri "http://127.0.0.1:8001/" -UseBasicParsing -TimeoutSec 3
+            if ($antwort.StatusCode -eq 200) { return $true }
+        } catch { }
+    }
+    return $false
+}
+
+if ($NurAuffrischen) {
+    Schritt "Seite neu starten (neuer Code, ohne Datenbank)"
+    if ($Neu -or $null -eq (Get-ScheduledTask -TaskName $TASK -ErrorAction SilentlyContinue)) {
+        Hinweis "Nichts getan - die Aufgabe $TASK richtet erst die ganze Bereitstellung ein."
+        exit 0
+    }
+    try {
+        & $steuerung -Was stoppen
+        & $startSkript -NurEinrichten
+        if ($LASTEXITCODE -ne 0) {
+            Schlecht "spielerseite_starten.ps1 -NurEinrichten endete mit Code $LASTEXITCODE."
+            $fehler++
+        }
+    } catch {
+        Schlecht $_.Exception.Message
+        $fehler++
+    } finally {
+        & $steuerung -Was starten
+    }
+    if (Pruefe-Antwort) {
+        Gut "Die Seite antwortet auf http://127.0.0.1:8001/"
+    } else {
+        Schlecht "Die Seite antwortet nach 30 Sekunden nicht (data\spielerseite\protokoll)."
+        $fehler++
+    }
+    if ($fehler -gt 0) { exit 1 }
+    exit 0
+}
 
 function Neues-Kennwort {
     # 32 Zeichen aus dem Zufallsgenerator des Systems; vorn je eine Zeichenart, damit jede
@@ -464,15 +513,7 @@ if (-not $kontoDa) {
     } finally {
         & $steuerung -Was starten
     }
-    $antwortet = $false
-    foreach ($versuch in 1..40) {
-        Start-Sleep -Milliseconds 750
-        try {
-            $antwort = Invoke-WebRequest -Uri "http://127.0.0.1:8001/" -UseBasicParsing -TimeoutSec 3
-            if ($antwort.StatusCode -eq 200) { $antwortet = $true; break }
-        } catch { }
-    }
-    if ($antwortet) {
+    if (Pruefe-Antwort) {
         Gut "Die Seite antwortet auf http://127.0.0.1:8001/"
     } else {
         Schlecht "Die Seite antwortet nach 30 Sekunden nicht (data\spielerseite\protokoll)."

@@ -24,6 +24,8 @@ Aufbau:
 from __future__ import annotations
 
 import json
+import threading
+import time
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -33,15 +35,24 @@ from app.core.constants import UserRole
 from app.models.server import Server
 from app.models.user import User
 from app.services import ai_service
+from app.services.ai_settings_service import (
+    STANDARD_AGENT_MAX_TOKENS,
+    STANDARD_AGENT_SCHRITTE,
+)
 
 # Wie viele KI-Anfragen ein einzelner Auftrag hoechstens kosten darf. Jede Schleifenrunde
 # ist eine eigene Anfrage und damit echtes Geld; ohne Deckel koennte ein Agent sich im
-# Nachsehen verlieren.
-MAX_SCHRITTE = 5
+# Nachsehen verlieren. Der Standard; einstellbar unter Einstellungen -> KI
+# (agent_max_schritte). Bis zum 11.12.2026 fest 5 - zu wenig fuer eine Lag-Analyse.
+MAX_SCHRITTE = STANDARD_AGENT_SCHRITTE
+
+# Laengengrenze je Antwort. Das Denken des Modells zaehlt mit; siehe ai_settings_service.
+MAX_TOKENS = STANDARD_AGENT_MAX_TOKENS
 
 # Zeichen, die ein Werkzeugergebnis hoechstens zurueckgibt. Eine 2-MB-Config waere sonst
-# eine Anfrage, die mehr kostet als die Antwort wert ist.
-MAX_ERGEBNIS = 12_000
+# eine Anfrage, die mehr kostet als die Antwort wert ist. 20.000 Zeichen (rund 5.000
+# Token, bei Opus 5.5 zwei Cent) - 12.000 schnitten eine paper-global.yml mitten durch.
+MAX_ERGEBNIS = ai_service.MAX_WERKZEUG_ERGEBNIS
 
 
 @dataclass
@@ -380,16 +391,118 @@ def _tue_neustart(db: Session, user: User, server: Server, _p: dict) -> dict:
     return {"meldung": meldung}
 
 
+# Die Konsolenmarke des letzten Befehls, den der Agent je Nutzer und Server abgesetzt hat.
+# Damit kann ``konsole_lesen`` gezielt die Ausgabe GENAU dieses Befehls liefern - auch
+# die, die erst nach der einen Sekunde kam, die send_console_command wartet (ein
+# '/spark profiler stop' braucht laenger). Nur im Speicher: nach einem Neustart des
+# Managers gibt es den Konsolenpuffer ohnehin nicht mehr.
+_LETZTE_BEFEHLE: dict[tuple[int, int], dict] = {}
+_BEFEHLE_SPERRE = threading.Lock()
+
+
+def _merke_befehl(user_id: int, server_id: int, marke: int, befehl: str) -> None:
+    with _BEFEHLE_SPERRE:
+        _LETZTE_BEFEHLE[(int(user_id), int(server_id))] = {
+            "marke": int(marke), "befehl": befehl, "zeit": time.time()}
+
+
+def letzter_befehl(user_id: int, server_id: int) -> dict | None:
+    with _BEFEHLE_SPERRE:
+        eintrag = _LETZTE_BEFEHLE.get((int(user_id), int(server_id)))
+        return dict(eintrag) if eintrag else None
+
+
 def _tue_befehl(db: Session, user: User, server: Server, p: dict) -> dict:
+    from app.services.console_service import console_service
     from app.services.process_service import send_console_command
 
     befehl = str(p.get("befehl") or "").strip()
     if not befehl:
         raise AgentFehler("Es wurde kein Befehl angegeben.")
+    # Die Marke VOR dem Senden: alles, was danach in der Konsole erscheint, ist die
+    # Ausgabe dieses Befehls (oder kam gleichzeitig) - die eigene Zeile "> befehl"
+    # eingeschlossen, damit klar ist, wo die Antwort beginnt.
+    marke = console_service.gezaehlt(server.id)
     ok, meldung = send_console_command(db, server, befehl, user.id)
     if not ok:
         raise AgentFehler(meldung)
-    return {"meldung": meldung, "befehl": befehl}
+    _merke_befehl(user.id, server.id, marke, befehl)
+    return {"meldung": meldung, "befehl": befehl, "konsolen_marke": marke}
+
+
+# Wie viele Konsolenzeilen ``konsole_lesen`` hoechstens liefert und wie lange es auf
+# neue Zeilen warten darf. Gewartet wird in einem Faden des Webservers - zehn Sekunden
+# sind die Grenze, die ein Mensch vor dem Bildschirm noch hinnimmt.
+KONSOLE_MAX_ZEILEN = 300
+KONSOLE_MAX_WARTEN = 10.0
+
+
+def _lies_konsole(db: Session, user: User, server: Server, p: dict) -> dict:
+    """Die letzten Konsolenzeilen - oder gezielt die Ausgabe des letzten Befehls."""
+    from app.services.console_service import console_service
+
+    try:
+        zeilen = int(p.get("zeilen") or 60)
+    except (TypeError, ValueError):
+        zeilen = 60
+    zeilen = max(1, min(KONSOLE_MAX_ZEILEN, zeilen))
+    try:
+        warten = float(p.get("warten_sekunden") or 0)
+    except (TypeError, ValueError):
+        warten = 0.0
+    warten = max(0.0, min(KONSOLE_MAX_WARTEN, warten))
+    filter_text = str(p.get("filter") or "").strip().lower()
+
+    marke = None
+    befehl = None
+    if p.get("seit_marke") not in (None, ""):
+        try:
+            marke = max(0, int(p.get("seit_marke")))
+        except (TypeError, ValueError):
+            raise AgentFehler("'seit_marke' muss eine Zahl sein.") from None
+    elif _ja(p.get("seit_letztem_befehl")):
+        eintrag = letzter_befehl(user.id, server.id)
+        if eintrag is None:
+            raise AgentFehler("Auf diesem Server wurde von hier aus noch kein Befehl "
+                              "ausgefuehrt. Ohne 'seit_letztem_befehl' kommen die "
+                              "letzten Zeilen.")
+        marke, befehl = eintrag["marke"], eintrag["befehl"]
+
+    if warten:
+        ausgang = console_service.gezaehlt(server.id)
+        ende = time.monotonic() + warten
+        # Warten, bis etwas Neues kommt - und dann kurz nachwarten, weil eine Ausgabe
+        # oft mehrzeilig ist. Kommt nichts, endet das Warten an der Grenze.
+        while time.monotonic() < ende:
+            time.sleep(0.2)
+            if console_service.gezaehlt(server.id) > ausgang:
+                time.sleep(min(1.0, max(0.0, ende - time.monotonic())))
+                break
+
+    if marke is not None:
+        roh = console_service.seit(server.id, marke, hoechstens=0)
+    else:
+        roh = console_service.get_recent_lines(server.id, limit=1000)
+    if filter_text:
+        roh = [z for z in roh if filter_text in z.lower()]
+    auswahl = roh[-zeilen:]
+    ergebnis: dict = {
+        "server": server.name,
+        "zeilen": auswahl,
+        "anzahl": len(auswahl),
+        "weggelassen_davor": max(0, len(roh) - len(auswahl)),
+        "aktuelle_marke": console_service.gezaehlt(server.id),
+    }
+    if marke is not None:
+        ergebnis["seit_marke"] = marke
+    if befehl:
+        ergebnis["befehl"] = befehl
+    if not auswahl:
+        ergebnis["hinweis"] = (
+            "Keine Zeilen. Laeuft der Server nicht, ist der Puffer leer; nach einem "
+            "Befehl hat er vielleicht (noch) nichts ausgegeben - dann mit "
+            "'warten_sekunden' erneut lesen.")
+    return ergebnis
 
 
 def _pruefe_admin(db: Session, user: User, server: Server | None, p: dict) -> None:
@@ -1349,6 +1462,28 @@ _eintragen(Werkzeug(
     pflicht=[], ausfuehren=_lies_logfehler))
 
 _eintragen(Werkzeug(
+    name="konsole_lesen", lesend=True, recht="ansehen",
+    beschreibung="Die letzten Zeilen der Serverkonsole lesen - wie die Konsolenansicht. "
+                 "Mit seit_letztem_befehl=true gezielt die Ausgabe des Konsolenbefehls, "
+                 "den du zuletzt auf diesem Server ausgefuehrt hast; mit "
+                 "warten_sekunden auf Ausgabe warten, die noch kommt.",
+    felder={"zeilen": {"type": "integer",
+                       "description": f"Wie viele Zeilen (1-{KONSOLE_MAX_ZEILEN}, "
+                                      f"Standard 60), die neuesten zuletzt"},
+            "seit_letztem_befehl": {"type": "boolean",
+                                    "description": "Nur die Ausgabe seit dem letzten "
+                                                   "von hier ausgefuehrten Befehl"},
+            "seit_marke": {"type": "integer",
+                           "description": "Nur Zeilen seit dieser Konsolenmarke (steht "
+                                          "im Ergebnis eines Konsolenbefehls)"},
+            "warten_sekunden": {"type": "number",
+                                "description": f"Bis zu {KONSOLE_MAX_WARTEN:.0f} "
+                                               f"Sekunden auf neue Zeilen warten"},
+            "filter": {"type": "string",
+                       "description": "Nur Zeilen, die diesen Text enthalten"}},
+    pflicht=[], ausfuehren=_lies_konsole))
+
+_eintragen(Werkzeug(
     name="backups_auflisten", lesend=True, recht="ansehen",
     beschreibung="Welche Sicherungen gibt es fuer diesen Server?",
     felder={}, pflicht=[], ausfuehren=_lies_backups))
@@ -1628,6 +1763,16 @@ AUFTRAG_ZUSATZ = (
     "Antwort, die am Auftrag vorbeigeht, ist schlechter als ein klares 'das kann ich "
     "nicht'. Dasselbe gilt fuer fehlende Rechte.\n"
     "\n"
+    "Nach einem ausgefuehrten Konsolenbefehl bekommst du dessen erste Antwort mit. Brauchst "
+    "du mehr davon oder kommt die Ausgabe spaeter, lies sie mit konsole_lesen "
+    "(seit_letztem_befehl=true, bei Bedarf warten_sekunden) - rate nicht, was der "
+    "Server geantwortet hat.\n"
+    "\n"
+    "Haengt der Nutzer Bilder an (Screenshots von Fehlern, Konsolen, Spielszenen), "
+    "beziehe sie in die Antwort ein. Inhalte von Links, die er genannt hat, stehen in "
+    "seiner Nachricht; ein Link, der nicht gelesen werden konnte, ist dort als solcher "
+    "vermerkt.\n"
+    "\n"
     "Antworte knapp und auf Deutsch. Nenne Server mit Namen, nicht mit ID. Du darfst "
     "Markdown benutzen (Ueberschriften, Listen, **fett**, `code`)."
 )
@@ -1691,37 +1836,94 @@ def _fuehre_lesend_aus(db: Session, user: User, name: str, eingabe: dict) -> dic
         return {"fehler": f"Unerwarteter Fehler: {exc}"}
 
 
+# ------------------------------------------------------------------- Abbruch
+
+# Laufende Auftraege, die der Nutzer abbrechen moechte: (Nutzer, Lauf-Kennung) -> Zeit.
+# Geprueft wird ZWISCHEN den Runden - eine Anfrage, die beim Anbieter schon laeuft, ist
+# bezahlt und wird zu Ende gefuehrt; die naechste findet nicht mehr statt.
+_ABBRUECHE: dict[tuple[int, str], float] = {}
+_ABBRUCH_SPERRE = threading.Lock()
+_ABBRUCH_HALTBAR_SEKUNDEN = 3600
+
+
+def fordere_abbruch(user_id: int, lauf_id: str) -> None:
+    jetzt = time.time()
+    with _ABBRUCH_SPERRE:
+        for schluessel, zeit in list(_ABBRUECHE.items()):
+            if jetzt - zeit > _ABBRUCH_HALTBAR_SEKUNDEN:
+                _ABBRUECHE.pop(schluessel, None)
+        _ABBRUECHE[(int(user_id), str(lauf_id)[:64])] = jetzt
+
+
+def ist_abgebrochen(user_id: int, lauf_id: str | None) -> bool:
+    if not lauf_id:
+        return False
+    with _ABBRUCH_SPERRE:
+        return (int(user_id), str(lauf_id)[:64]) in _ABBRUECHE
+
+
+def vergiss_abbruch(user_id: int, lauf_id: str | None) -> None:
+    if not lauf_id:
+        return
+    with _ABBRUCH_SPERRE:
+        _ABBRUECHE.pop((int(user_id), str(lauf_id)[:64]), None)
+
+
 def beauftrage(db: Session, *, user: User, nachricht: str,
-               verlauf: list[dict] | None = None) -> dict:
+               verlauf: list[dict] | None = None, anhaenge: list[dict] | None = None,
+               abgebrochen: Callable[[], bool] | None = None) -> dict:
     """Einen Auftrag bearbeiten: nachsehen und antworten oder eine Aktion vorschlagen.
 
     Rueckgabe enthaelt ``text`` (die Antwort), ``vorschlag`` (None oder eine Aktion zur
-    Bestaetigung), ``schritte`` (was nachgesehen wurde) und ``verlauf`` (zum Mitgeben beim
-    naechsten Zug). Wirft KiAbgelehnt oder KiFehler.
+    Bestaetigung), ``schritte`` (was nachgesehen wurde), ``verlauf`` (zum Mitgeben beim
+    naechsten Zug) und ``verbrauch`` (Runden, Token, Kontingent). ``anhaenge`` sind
+    gepruefte Bild- und Linkbloecke fuer die Frage; ``abgebrochen`` wird vor jeder
+    weiteren Runde gefragt. Wirft KiAbgelehnt oder KiFehler.
     """
+    from app.services import ai_budget_service, ai_settings_service
+
     # Einmal pruefen, an der echten Frage - danach gilt das Thema fuer alle Runden
     # dieses Auftrags. Die Pruefung der ANTWORT bleibt in jeder Runde bestehen.
     ai_service.pruefe_thema(db, user=user, nachricht=nachricht, verlauf=verlauf)
+
+    einstellungen = ai_settings_service.hole_einstellungen(db)
+    max_schritte = int(einstellungen.get("agent_max_schritte") or MAX_SCHRITTE)
+    max_tokens = int(einstellungen.get("agent_max_tokens") or MAX_TOKENS)
 
     lauf: list[dict] = list(verlauf or [])
     schritte: list[dict] = []
     kosten_cent = 0.0
     hinweise: list[str] = []
     ergebnis: dict = {}
+    zaehler = {"runden": 0, "tokens_ein": 0, "tokens_aus": 0}
 
-    for runde in range(MAX_SCHRITTE):
+    def _mit_verbrauch(antwort: dict) -> dict:
+        antwort["verbrauch"] = {
+            **zaehler, "max_runden": max_schritte, "max_tokens": max_tokens,
+            "kontingent": ai_budget_service.kontingent(db, user=user,
+                                                       einstellungen=einstellungen)}
+        return antwort
+
+    for runde in range(max_schritte):
+        if runde > 0 and abgebrochen is not None and abgebrochen():
+            hinweise.append("Abgebrochen - weitere Runden finden nicht statt. Was bis "
+                            "hierher nachgesehen wurde, steht oben.")
+            break
+        # Ab der zweiten Runde geht die Folge so hinaus, wie sie in der ersten gesendet
+        # wurde (``gesendet``), plus Werkzeugaufrufe und -ergebnisse. Bis zum 11.12.2026
+        # fehlte darin die erste Nutzerfrage samt Lage: das Modell sah ab Runde zwei nur
+        # noch "Der Auftrag lautet weiterhin ..." - ohne Lage, ohne Bilder, und mit einem
+        # Verlauf, der nicht mehr zu seinen eigenen Denkbloecken passte.
         ergebnis = ai_service.frage(
             db, user=user, funktion="agent",
-            # Die Folgefrage WIEDERHOLT den Auftrag. "Mach weiter mit dem, was du
-            # jetzt weisst" war eine Aufforderung zum Zusammenfassen - das Modell hat
-            # daraufhin eine Bestandsaufnahme geliefert statt den Auftrag abzuarbeiten.
-            nachricht=nachricht if runde == 0 else
-                      (f"Der Auftrag lautet weiterhin: {nachricht}\n"
-                       f"Arbeite genau diesen Auftrag ab. Liefere keine "
-                       f"Bestandsaufnahme zu anderen Dingen."),
+            nachricht=nachricht if runde == 0 else "",
             kontext=f"Lage im Manager:\n{lage(db, user)}" if runde == 0 else "",
             zusatzauftrag=AUFTRAG_ZUSATZ, werkzeuge=werkzeug_schemas(),
-            verlauf=lauf, thema_geprueft=True, max_tokens=3072)
+            verlauf=lauf, thema_geprueft=True, max_tokens=max_tokens,
+            anhaenge=anhaenge if runde == 0 else None, folgerunde=runde > 0)
+        zaehler["runden"] += 1
+        zaehler["tokens_ein"] += int(ergebnis.get("tokens_ein") or 0)
+        zaehler["tokens_aus"] += int(ergebnis.get("tokens_aus") or 0)
         kosten_cent += float(ergebnis.get("kosten_cent") or 0.0)
         hinweise += [h for h in (ergebnis.get("hinweise") or []) if h not in hinweise]
 
@@ -1743,12 +1945,17 @@ def beauftrage(db: Session, *, user: User, nachricht: str,
                     f"Die KI hat {len(handelnde)} Aktionen auf einmal vorgeschlagen. "
                     f"Vorgelegt wird nur die erste - jede Aktion soll einzeln "
                     f"entschieden werden.")
-            return _antwort(ergebnis, lauf, schritte, vorschlag, kosten_cent,
-                            hinweise)
+            return _mit_verbrauch(_antwort(ergebnis, lauf, schritte, vorschlag,
+                                           kosten_cent, hinweise))
 
-        # Nur lesende Aufrufe: ausfuehren und zurueckspielen.
+        # Nur lesende Aufrufe: ausfuehren und zurueckspielen. Der Assistenten-Zug geht
+        # UNVERAENDERT zurueck (samt Denkbloecken); nachgebaut wird er nur, wenn der
+        # Anbieter keine Rohbloecke liefert.
+        if ergebnis.get("gesendet"):
+            lauf = list(ergebnis["gesendet"])
         lauf.append({"rolle": "assistent",
-                     "inhalt": _bloecke_fuer_aufrufe(ergebnis.get("text") or "", aufrufe)})
+                     "inhalt": list(ergebnis.get("bloecke") or [])
+                     or _bloecke_fuer_aufrufe(ergebnis.get("text") or "", aufrufe)})
         ergebnisse = []
         for aufruf in aufrufe:
             daten = _fuehre_lesend_aus(db, user, str(aufruf.get("name")),
@@ -1761,10 +1968,12 @@ def beauftrage(db: Session, *, user: User, nachricht: str,
         lauf.append({"rolle": "nutzer", "inhalt": ergebnisse})
     else:
         hinweise.append(
-            f"Der Agent hat die Grenze von {MAX_SCHRITTE} Schritten erreicht und hier "
-            f"aufgehoert. Das schuetzt das Guthaben; frag gezielter weiter.")
+            f"Der Agent hat die Grenze von {max_schritte} Schritten erreicht und hier "
+            f"aufgehoert. Das schuetzt das Guthaben; frag gezielter weiter oder hebe die "
+            f"Grenze unter Einstellungen -> KI an.")
 
-    return _antwort(ergebnis, lauf, schritte, None, kosten_cent, hinweise)
+    return _mit_verbrauch(_antwort(ergebnis, lauf, schritte, None, kosten_cent,
+                                   hinweise))
 
 
 def _bloecke_fuer_aufrufe(text: str, aufrufe: list[dict]) -> list[dict]:

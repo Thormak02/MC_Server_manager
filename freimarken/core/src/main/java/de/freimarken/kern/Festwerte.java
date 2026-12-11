@@ -20,13 +20,21 @@ import java.util.Map;
  *                          [E25, Pruefer 23]; 0 = keine Drossel. Ab Werk 6.
  * @param beginnStunden     die Beginn-Knoepfe im Stadtmenue in Stunden ab jetzt, aufsteigend
  *                          (0 = sofort) [E27]; Mindestvorlauf und Vorlauf filtern sie
+ * @param nachholVersuche   so oft holt der Takt eine Ansage nach, deren Senden warf [E32];
+ *                          danach ist sie aufgegeben (eine Zeile). 0 = kein Deckel. Ab Werk 12.
+ * @param besitzerHinweis   ob der Stadtbesitzer einen Hinweis bekommt, wenn die Drossel die
+ *                          Erinnerung an sein Fest anhielt [Abschluss 34]. Ab Werk an.
  */
 public record Festwerte(boolean an, int abstandMinuten, int erstattungProzent,
                         int absageBisMinuten, Map<String, Paket> pakete, int vorlaufStunden,
-                        int ansageAbstandStunden, List<Integer> beginnStunden) {
+                        int ansageAbstandStunden, List<Integer> beginnStunden,
+                        int nachholVersuche, boolean besitzerHinweis) {
 
     /** Der Abstand der Fest-Ansagen je Stadt ab Werk, in Stunden [E25]. */
     public static final int ANSAGE_ABSTAND_VORGABE = 6;
+
+    /** Der Deckel der Nachholversuche ab Werk [E32] - bei 5 s Takt eine Minute. */
+    public static final int NACHHOL_VERSUCHE_VORGABE = 12;
 
     /** Die Beginn-Knoepfe ab Werk, in Stunden [E27; bis dahin fest im Stadtmenue, E23]. */
     public static final List<Integer> BEGINN_STUNDEN_VORGABE =
@@ -71,11 +79,12 @@ public record Festwerte(boolean an, int abstandMinuten, int erstattungProzent,
 
     public Festwerte {
         if (abstandMinuten < 0 || erstattungProzent < 0 || erstattungProzent > 100
-                || absageBisMinuten < 0 || vorlaufStunden < 0 || ansageAbstandStunden < 0) {
+                || absageBisMinuten < 0 || vorlaufStunden < 0 || ansageAbstandStunden < 0
+                || nachholVersuche < 0) {
             throw new IllegalArgumentException("Festwerte ausserhalb der Grenzen: abstand "
                     + abstandMinuten + ", erstattung " + erstattungProzent + ", absage-bis "
                     + absageBisMinuten + ", vorlauf " + vorlaufStunden + ", ansage-abstand "
-                    + ansageAbstandStunden);
+                    + ansageAbstandStunden + ", nachhol-versuche " + nachholVersuche);
         }
         // Geordnet kopiert: Map.copyOf verliert die Reihenfolge der Datei.
         pakete = pakete == null ? Map.of()
@@ -85,6 +94,23 @@ public record Festwerte(boolean an, int abstandMinuten, int erstattungProzent,
         if (beginnStunden.stream().anyMatch(h -> h < 0)) {
             throw new IllegalArgumentException("Beginn-Knoepfe unter 0: " + beginnStunden);
         }
+    }
+
+    /** Ohne eigenen Schalter fuer den Besitzerhinweis: an [Abschluss 34]. */
+    public Festwerte(boolean an, int abstandMinuten, int erstattungProzent,
+                     int absageBisMinuten, Map<String, Paket> pakete, int vorlaufStunden,
+                     int ansageAbstandStunden, List<Integer> beginnStunden,
+                     int nachholVersuche) {
+        this(an, abstandMinuten, erstattungProzent, absageBisMinuten, pakete, vorlaufStunden,
+                ansageAbstandStunden, beginnStunden, nachholVersuche, true);
+    }
+
+    /** Ohne eigenen Nachhol-Deckel: es gilt die Vorgabe (12) [E32]. */
+    public Festwerte(boolean an, int abstandMinuten, int erstattungProzent,
+                     int absageBisMinuten, Map<String, Paket> pakete, int vorlaufStunden,
+                     int ansageAbstandStunden, List<Integer> beginnStunden) {
+        this(an, abstandMinuten, erstattungProzent, absageBisMinuten, pakete, vorlaufStunden,
+                ansageAbstandStunden, beginnStunden, NACHHOL_VERSUCHE_VORGABE);
     }
 
     /** Ohne eigene Beginn-Knoepfe: es gilt die Vorgabe [E27]. */

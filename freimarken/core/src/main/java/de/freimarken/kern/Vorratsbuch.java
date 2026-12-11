@@ -2,6 +2,7 @@ package de.freimarken.kern;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -32,6 +33,25 @@ public final class Vorratsbuch {
      */
     public int fuegeHinzu(UUID traeger, Vorratsart art, int mehr) {
         return ablage.fuegeHinzu(traeger, art, mehr, uhr.get());
+    }
+
+    /**
+     * Legt Ladungen nur bis zum Deckel dazu [35j-2] - siehe
+     * {@link Vorratsablage#fuegeHinzuHoechstens}. Leer: nichts gelegt.
+     */
+    public OptionalInt fuegeHinzuHoechstens(UUID traeger, Vorratsart art, int mehr,
+                                            int hoechst) {
+        return ablage.fuegeHinzuHoechstens(traeger, art, mehr, hoechst, uhr.get());
+    }
+
+    /** Ob der Schalter dieses Traegers fuer diese Art an ist [A33]; die Vorgabe ist an. */
+    public boolean schalterAn(UUID traeger, Vorratsart art) {
+        return ablage.schalterAn(traeger, art);
+    }
+
+    /** Setzt den Schalter [A33]; die Ladungen bleiben. */
+    public void schalte(UUID traeger, Vorratsart art, boolean an) {
+        ablage.schalte(traeger, art, an);
     }
 
     /** Nimmt eine Ladung; {@code true} genau dann, wenn eine genommen wurde. */

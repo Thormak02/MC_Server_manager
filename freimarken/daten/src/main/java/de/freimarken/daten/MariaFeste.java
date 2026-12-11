@@ -32,6 +32,14 @@ public final class MariaFeste implements Festablage {
             + " WHERE zustand IN (?, ?) ORDER BY beginn, id";
     private static final String ZUSTAND = "UPDATE stadtfeste SET zustand = ?"
             + " WHERE id = ? AND zustand = ?";
+    /** [Abschluss 34] Nur beim ersten Mal: 0 -> 1. */
+    private static final String HINWEIS_MERKEN = "UPDATE stadtfeste SET besitzer_hinweis = 1"
+            + " WHERE id = ? AND besitzer_hinweis = 0";
+    private static final String HINWEISE = "SELECT " + SPALTEN + " FROM stadtfeste"
+            + " WHERE besitzer_hinweis = 1 AND zustand <> ? ORDER BY beginn, id";
+    /** Nur mit Nummer UND Kasse, nur von wartend: 1 -> 2. */
+    private static final String HINWEIS_GELESEN = "UPDATE stadtfeste SET besitzer_hinweis = 2"
+            + " WHERE id = ? AND kasse = ? AND besitzer_hinweis = 1";
 
     private final Datenbank datenbank;
 
@@ -138,6 +146,37 @@ public final class MariaFeste implements Festablage {
             return a.executeUpdate() == 1;
         } catch (SQLException fehler) {
             throw new IllegalStateException("Stadtfest nicht aenderbar: " + id, fehler);
+        }
+    }
+
+    @Override
+    public boolean merkeBesitzerhinweis(long id) {
+        try (PreparedStatement a = datenbank.verbindung().prepareStatement(HINWEIS_MERKEN)) {
+            a.setLong(1, id);
+            return a.executeUpdate() == 1;
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Besitzerhinweis nicht merkbar: " + id, fehler);
+        }
+    }
+
+    @Override
+    public List<Fest> besitzerhinweise() {
+        try (PreparedStatement a = datenbank.verbindung().prepareStatement(HINWEISE)) {
+            a.setString(1, ABGESAGT);
+            return liste(a);
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Besitzerhinweise nicht lesbar", fehler);
+        }
+    }
+
+    @Override
+    public boolean besitzerhinweisGelesen(long id, UUID kasse) {
+        try (PreparedStatement a = datenbank.verbindung().prepareStatement(HINWEIS_GELESEN)) {
+            a.setLong(1, id);
+            a.setString(2, kasse.toString());
+            return a.executeUpdate() == 1;
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Besitzerhinweis nicht vermerkbar: " + id, fehler);
         }
     }
 }

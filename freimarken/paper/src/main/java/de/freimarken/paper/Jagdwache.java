@@ -63,6 +63,8 @@ final class Jagdwache implements Listener {
     /** Der zuletzt gestempelte Block je Spieler - fuer die Nebenhand desselben Klicks. */
     private final Map<UUID, Long> letzterStempel = new HashMap<>();
     private LocalDate abgeschlossen;
+    /** Der Haken am Ende einer Jagd [A33] - Konfetti aus dem Vorrat; ohne Anschluss nichts. */
+    private java.util.function.Consumer<Player> geschafftHaken = wer -> { };
 
     /**
      * @param welt  die Welt der Jagd - darf {@code null} sein, dann wird die Wache nicht
@@ -88,6 +90,11 @@ final class Jagdwache implements Listener {
         this.spieler = spieler;
         this.namen = namen;
         this.protokoll = protokoll;
+    }
+
+    /** Wer jeden bekommt, der eine Jagd geschafft hat [A33] - das Konfetti; null: keiner. */
+    void gibGeschafftHaken(java.util.function.Consumer<Player> haken) {
+        this.geschafftHaken = haken == null ? wer -> { } : haken;
     }
 
     /** Ob es ueberhaupt etwas anzuklicken gibt. */
@@ -138,6 +145,15 @@ final class Jagdwache implements Listener {
                 effekt.accept(wer, antwort);
             } catch (RuntimeException fehler) {
                 protokoll.warning("Schnitzeljagd: Klang und Funken gingen nicht ("
+                        + fehler.getClass().getSimpleName() + ")");
+            }
+        }
+        if (antwort.bescheid() == Jagdbuch.Bescheid.GESCHAFFT) {
+            try {
+                // Der Haken [A33]: Konfetti. Ein Wurf haelt die Jagd nicht auf.
+                geschafftHaken.accept(wer);
+            } catch (RuntimeException fehler) {
+                protokoll.warning("Schnitzeljagd: Haken am Ende gestoert ("
                         + fehler.getClass().getSimpleName() + ")");
             }
         }

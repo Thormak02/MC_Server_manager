@@ -123,6 +123,11 @@ final class Reise {
     Reise(Logger protokoll, Rueckweg rueckweg, Aufwaermzeit aufwaermzeit,
           Sprache sprache, Zutritt zutritt, Reisekasse reisekasse,
           Supplier<Reisekostenwerte> reisekosten, String ankunftswelt) {
+        // [35j-5] Hier und nicht in fuehre: Ohne Aufwaermzeit warf JEDER reisende Zweig
+        // erst beim Reisen - beim Start faellt es auf, im Spiel nie.
+        if (aufwaermzeit == null) {
+            throw new IllegalArgumentException("Die Reise braucht eine Aufwaermzeit");
+        }
         this.sprache = sprache;
         this.protokoll = protokoll;
         this.rueckweg = rueckweg;

@@ -1082,11 +1082,15 @@ final class Gedenkseiten {
                 text -> Gedenkbuch.pruefeText(text).isPresent(), "");
     }
 
+    /** Wie viele Zeichen der Grund im Dialog haben darf [F31]. */
+    private static final int GRUND_HOECHSTENS = 100;
+
     /** Der Grund-Dialog fuer Ablehnen UND Entfernen [D17] - nur der Titel unterscheidet. */
     private Texteingabe grundeingabe(String tat, long nr) {
         return new Texteingabe(ENTFERNEN.equals(tat) ? GedenkSatz.GRUND_TITEL_ENTFERNEN
                 : GedenkSatz.GRUND_TITEL, GedenkSatz.GRUND_FELD,
-                Einsatz.von("nr", nr), 100, Klartext::sichtbarBrauchbar, "");
+                Einsatz.von("nr", nr), GRUND_HOECHSTENS,
+                text -> Klartext.eingabeBrauchbar(text, 1, GRUND_HOECHSTENS), "");
     }
 
     private static long nummer(String seite) {

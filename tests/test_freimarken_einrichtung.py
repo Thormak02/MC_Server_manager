@@ -14,6 +14,8 @@ DREI ZUSAGEN SIND DIE WICHTIGSTEN:
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 
@@ -1042,6 +1044,115 @@ def test_ein_gescheiterter_bau_laesst_das_alte_plugin_stehen(monkeypatch, tmp_pa
     assert ((plugins / "Freimarken.jar").read_bytes(), config.read_bytes()) == vorher
     fe.vor_dem_start(None, server)
     assert len(gebaut) == 2, "der naechste Start versucht es wieder"
+
+
+def _schema_gehoben(monkeypatch, tmp_path, fe, neues, plugins):
+    """Ein SchemaLauf hat das Schema mit dem neuen Jar gehoben; plugins/ ist aelter."""
+    import os
+
+    monkeypatch.setattr(fe, "PFAD_ZUGANG", tmp_path / "datenbank.properties")
+    os.utime(plugins / "Freimarken.jar", (1_000_000, 1_000_000))
+    os.utime(neues, (2_000_000, 2_000_000))
+    # Was lege_schema_an nach Code 0 festhaelt: die Aenderungszeit des Jars des Laufs.
+    (tmp_path / "schema-jar.txt").write_text(repr(neues.stat().st_mtime), encoding="utf-8")
+
+
+def test_gescheiterter_bau_unter_gehobenem_schema_nimmt_das_jar_des_schemalaufs(
+        monkeypatch, tmp_path):
+    """Gegenleser 35: Mit der bisherigen Fassung verweigerte Freimarken hier den Start
+    ("aelter als das Schema"). Jetzt kommt das Jar, das das Schema gehoben hat."""
+    fe, server, plugins, neues, config, gebaut = _aktualisierung(monkeypatch, tmp_path,
+                                                                 bau=False)
+    _schema_gehoben(monkeypatch, tmp_path, fe, neues, plugins)
+
+    zeilen = fe.vor_dem_start(None, server)
+
+    assert "Schema gehoben" in zeilen[-1], zeilen
+    assert (plugins / "Freimarken.jar").read_bytes() == neues.read_bytes()
+    # Ohne plugin-stand.txt: Der naechste Start versucht den Bau wieder.
+    assert not (tmp_path / "einricht" / fe.STAND_DATEI).exists()
+
+
+def test_ohne_passendes_jar_eine_klare_meldung_statt_stillem_start(monkeypatch, tmp_path):
+    fe, server, plugins, neues, config, gebaut = _aktualisierung(monkeypatch, tmp_path,
+                                                                 bau=False)
+    _schema_gehoben(monkeypatch, tmp_path, fe, neues, plugins)
+    monkeypatch.setattr(fe, "jar_pfad", lambda: None)
+    vorher = (plugins / "Freimarken.jar").read_bytes()
+
+    zeilen = fe.vor_dem_start(None, server)
+
+    assert zeilen[-1].startswith("ACHTUNG") and "verweigert" in zeilen[-1], zeilen
+    assert (plugins / "Freimarken.jar").read_bytes() == vorher
+
+
+def test_nach_dem_schemalauf_bekommt_jeder_gestoppte_server_das_jar(client, monkeypatch,
+                                                                     tmp_path):
+    """Gegenleser 35: Der SchemaLauf hob das Schema, plugins/ blieb alt - und das alte Jar
+    verweigerte danach den Start. Jetzt zieht jeder GESTOPPTE Server sofort mit; ein
+    laufender bleibt unberuehrt (Jar und config.yml) und bekommt es beim naechsten Start."""
+    import os
+    import subprocess
+
+    from app.db.session import SessionLocal
+    from app.services import freimarken_einrichtung_service as fe
+    from app.services import process_service
+    from app.services import spielerseite_bereitstellung_service as sb
+
+    neues = tmp_path / "libs" / "paper-0.1.0.jar"
+    neues.parent.mkdir()
+    neues.write_bytes(b"NEU")
+    zugang = tmp_path / "datenbank.properties"
+    zugang.write_text("url=x\n", encoding="utf-8")
+    antwort = {"code": 0}
+    monkeypatch.setattr(fe, "PFAD_ZUGANG", zugang)
+    monkeypatch.setattr(fe, "jar_pfad", lambda: neues)
+    monkeypatch.setattr(fe, "baue_plugin", lambda db: (True, "Plugin gebaut"))
+    monkeypatch.setattr(fe, "_java_heim", lambda db: str(tmp_path / "jdk"))
+    monkeypatch.setattr(fe, "_neue_rechte", lambda server, alt, neu: "")
+    monkeypatch.setattr(fe.subprocess, "run", lambda befehl, **kw: subprocess.CompletedProcess(
+        befehl, antwort["code"], "Schema vorher 80, nachher 107\n", ""))
+    monkeypatch.setattr(sb, "repo_stand", lambda: "abc")
+    monkeypatch.setattr(process_service, "find_process_ids_for_server_path", lambda p: [])
+
+    with SessionLocal() as db:
+        aus = _server(tmp_path, slug="schemalauf-aus", port=25811)
+        an = _server(tmp_path, slug="schemalauf-an", port=25812)
+        db.add_all([aus, an])
+        db.commit()
+        laufend = {an.id}
+        monkeypatch.setattr(process_service, "is_running", lambda nummer: nummer in laufend)
+
+        def jar(s):
+            return Path(str(s.base_path)) / "plugins" / "Freimarken.jar"
+
+        for s in (aus, an):
+            jar(s).write_bytes(b"ALT")
+            os.utime(jar(s), (1_000_000, 1_000_000))
+        os.utime(neues, (2_000_000, 2_000_000))
+        config_an = Path(str(an.base_path)) / "plugins" / "Freimarken" / "config.yml"
+        config_an.write_bytes(b"team: {}\n")
+
+        antwort["code"] = 1
+        assert fe.lege_schema_an(db)[0] == 1
+        assert jar(aus).read_bytes() == b"ALT", "ohne Code 0 wird nichts verteilt"
+
+        antwort["code"] = 0
+        code, text = fe.lege_schema_an(db)
+        assert code == 0
+        assert jar(aus).read_bytes() == b"NEU"
+        stand = Path(str(aus.base_path)) / fe.STAND_DATEI
+        assert stand.read_text(encoding="utf-8") == "abc"
+        assert jar(an).read_bytes() == b"ALT"
+        assert config_an.read_bytes() == b"team: {}\n"
+        assert not (Path(str(an.base_path)) / fe.STAND_DATEI).exists()
+        assert "schemalauf-an: laeuft" in text
+        assert float((tmp_path / "schema-jar.txt").read_text(encoding="utf-8")) \
+            == neues.stat().st_mtime
+
+        # Ein zweiter Lauf (Nachzug) kopiert nichts erneut.
+        code, text = fe.lege_schema_an(db, bauen=False)
+        assert code == 0 and "schemalauf-aus" not in text
 
 
 def test_neue_rechte_auch_in_einer_liste_in_einer_zeile():

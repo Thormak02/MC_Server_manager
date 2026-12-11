@@ -1,0 +1,119 @@
+/* Konsole als Kommandofenster (console.html, console.js).
+   Eigene Datei statt app.css: app.css ist eine Sammeldatei mit Versionsnummer in
+   base.html, und die Konsole braucht nur diese paar Regeln. */
+
+.konsole-fenster {
+    position: relative;
+    background: #0e1622;
+    border: 1px solid #24344a;
+    border-radius: 0.85rem;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.35;
+    color: #dce6f7;
+}
+
+.konsole-fenster.konsole-mit-eingabe {
+    cursor: text;
+}
+
+.konsole-fenster:focus-within {
+    border-color: #3d5a80;
+}
+
+.konsole-fenster .konsole-ausgabe {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    margin: 0;
+    max-height: 64vh;
+    padding: 0.8rem 0.8rem 0.3rem;
+}
+
+.konsole-fenster .konsole-ausgabe > div {
+    min-height: 1.35em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.konsole-fenster .konsole-ausgabe .konsole-system {
+    color: #f5b971;
+}
+
+.konsole-fenster .konsole-ausgabe .konsole-fehler {
+    color: #ff8a8a;
+}
+
+.konsole-zeile {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.2rem 0.8rem 0.7rem;
+}
+
+.konsole-prompt {
+    color: #7fd18b;
+    font-weight: 600;
+    user-select: none;
+}
+
+.konsole-zeile input[type="text"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0.15rem 0;
+    border: none;
+    border-radius: 0;
+    outline: none;
+    box-shadow: none;
+    background: transparent;
+    color: #f3f7ff;
+    font: inherit;
+    caret-color: #7fd18b;
+}
+
+.konsole-zeile input[type="text"]::placeholder {
+    color: #5d6f8a;
+}
+
+.konsole-zeile.konsole-sendet .konsole-prompt {
+    color: #f5b971;
+}
+
+.konsole-pausiert {
+    position: absolute;
+    right: 1rem;
+    bottom: 3rem;
+    z-index: 2;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid #3d5a80;
+    background: #1b2a40;
+    color: #dce6f7;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.konsole-pausiert[hidden] {
+    display: none;
+}
+
+.konsole-fenster:not(.konsole-mit-eingabe) .konsole-pausiert {
+    bottom: 1rem;
+}
+
+.konsole-hilfe {
+    margin: 0.6rem 0 0;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+    .konsole-zeile input[type="text"] {
+        /* Unter 16px zoomt iOS beim Antippen in die Seite hinein. */
+        font-size: 16px;
+    }
+}

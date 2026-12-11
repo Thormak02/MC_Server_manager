@@ -74,7 +74,21 @@ def entflucht(roh: str) -> str:
             continue
         raus.append(_STEUERZEICHEN.get(folgt, folgt))
         i += 2
-    return "".join(raus)
+    return _surrogatpaare_zusammen("".join(raus))
+
+
+# Java-Strings sind UTF-16: Ein Zeichen ausserhalb der BMP (Emoji) steht in der Datei
+# als ZWEI \\uXXXX, so schreibt es ``Properties.store``. Python braucht daraus wieder
+# EIN Zeichen; ein einzelnes Halbstueck bleibt, wie es ist.
+_SURROGATPAAR = re.compile("[\ud800-\udbff][\udc00-\udfff]")
+
+
+def _surrogatpaare_zusammen(text: str) -> str:
+    return _SURROGATPAAR.sub(
+        lambda m: chr(0x10000 + ((ord(m.group()[0]) - 0xD800) << 10)
+                      + (ord(m.group()[1]) - 0xDC00)),
+        text,
+    )
 
 
 def fluchte(wert: str, *, nur_ascii: bool = False) -> str:
@@ -102,6 +116,11 @@ def fluchte(wert: str, *, nur_ascii: bool = False) -> str:
             # Java wuerde sie durchlassen, aber unsere eigene Schreibroutine (und jeder
             # Editor, der splitlines benutzt) macht daraus eine neue Zeile.
             raus.append(f"\\u{ord(zeichen):04x}")
+        elif nur_ascii and ord(zeichen) > 0xFFFF:
+            # Ausserhalb der BMP als UTF-16-Surrogatpaar wie Javas Properties.store -
+            # fuenf Hex-Ziffern laese Java als BMP-Zeichen plus lose Ziffer.
+            code = ord(zeichen) - 0x10000
+            raus.append(f"\\u{0xD800 + (code >> 10):04x}\\u{0xDC00 + (code & 0x3FF):04x}")
         elif nur_ascii and ord(zeichen) > 126:
             raus.append(f"\\u{ord(zeichen):04x}")
         else:
@@ -273,7 +292,8 @@ def lies_wert(pfad: str | Path, schluessel: str) -> str | None:
     return lies_alle(pfad).get(schluessel)
 
 
-def schreibe_wert(pfad: str | Path, schluessel: str, wert: str) -> str | None:
+def schreibe_wert(pfad: str | Path, schluessel: str, wert: str, *,
+                  nur_ascii: bool = False) -> str | None:
     """Einen Wert setzen und alles andere unangetastet lassen.
 
     Rueckgabe: eine Warnung als Text, oder None bei Erfolg. Ein Schreibfehler darf das
@@ -287,7 +307,12 @@ def schreibe_wert(pfad: str | Path, schluessel: str, wert: str) -> str | None:
 
     # In einer Nicht-UTF-8-Datei alles ausserhalb von ASCII als \\uXXXX schreiben: so
     # bleibt der Wert verlustfrei, ohne die Kodierung der Datei zu wechseln.
-    neuer_wert = fluchte(wert, nur_ascii=(kodierung != "utf-8"))
+    # ``nur_ascii`` erzwingt das auch in UTF-8-Dateien - fuer die MOTD immer: aeltere
+    # Minecraft-Server (und modded 1.12-1.20) lesen server.properties als ISO-8859-1 und
+    # machten aus einem roh geschriebenen UTF-8-Paragraf ein "Â§". ``\\u00a7`` liest
+    # jede Java-Version gleich - so schreibt es Minecraft beim Speichern auch selbst.
+    nur_ascii = nur_ascii or schluessel == "motd"
+    neuer_wert = fluchte(wert, nur_ascii=(nur_ascii or kodierung != "utf-8"))
     neue_zeile = f"{schluessel}={neuer_wert}"
 
     # UEBER LOGISCHE ZEILEN und nicht ueber physische [23.11.2026]: Eine

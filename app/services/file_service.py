@@ -865,7 +865,10 @@ def _set_json_pointer_value(root: Any, pointer: str, value: Any) -> None:
 
 
 
-def get_assistant_payload(relative_path: str, content: str) -> dict[str, Any] | None:
+def get_assistant_payload(relative_path: str, content: str,
+                          abschnitt: str | None = None) -> dict[str, Any] | None:
+    """``abschnitt``: nur fuer YAML mit mehr Werten, als eine Seite zeigt
+    (``yaml_assistant_service.baue``)."""
     normalized = relative_path.replace("\\", "/").lower()
 
     if normalized.endswith(".properties"):
@@ -966,7 +969,7 @@ def get_assistant_payload(relative_path: str, content: str) -> dict[str, Any] | 
         }
 
     if normalized.endswith((".yml", ".yaml")):
-        payload, _grund = yaml_assistant_service.baue(content)
+        payload, _grund = yaml_assistant_service.baue(content, abschnitt)
         return payload
 
     return None

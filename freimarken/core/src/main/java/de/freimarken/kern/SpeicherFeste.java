@@ -3,6 +3,7 @@ package de.freimarken.kern;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,8 @@ import java.util.UUID;
 public final class SpeicherFeste implements Festablage {
 
     private final Map<Long, Fest> feste = new LinkedHashMap<>();
+    /** [Abschluss 34] Je Fest der Besitzerhinweis: fehlt = keiner, 1 = wartet, 2 = gelesen. */
+    private final Map<Long, Integer> hinweis = new HashMap<>();
     private long naechste = 1L;
 
     @Override
@@ -63,6 +66,39 @@ public final class SpeicherFeste implements Festablage {
         }
         feste.put(id, new Fest(f.id(), f.kasse(), f.stadt(), f.paket(), f.preis(), f.welt(),
                 f.x(), f.y(), f.z(), f.beginn(), f.ende(), nachher));
+        return true;
+    }
+
+    @Override
+    public synchronized boolean merkeBesitzerhinweis(long id) {
+        if (!feste.containsKey(id) || hinweis.containsKey(id)) {
+            return false;
+        }
+        hinweis.put(id, 1);
+        return true;
+    }
+
+    @Override
+    public synchronized List<Fest> besitzerhinweise() {
+        List<Fest> treffer = new ArrayList<>();
+        for (Fest f : feste.values()) {
+            if (Integer.valueOf(1).equals(hinweis.get(f.id()))
+                    && !ABGESAGT.equals(f.zustand())) {
+                treffer.add(f);
+            }
+        }
+        treffer.sort(Comparator.comparing(Fest::beginn));
+        return List.copyOf(treffer);
+    }
+
+    @Override
+    public synchronized boolean besitzerhinweisGelesen(long id, UUID kasse) {
+        Fest f = feste.get(id);
+        if (f == null || !f.kasse().equals(kasse)
+                || !Integer.valueOf(1).equals(hinweis.get(id))) {
+            return false;
+        }
+        hinweis.put(id, 2);
         return true;
     }
 }

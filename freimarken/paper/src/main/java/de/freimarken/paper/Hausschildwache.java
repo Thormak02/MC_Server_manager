@@ -2,6 +2,7 @@ package de.freimarken.paper;
 
 import com.destroystokyo.paper.event.block.BlockDestroyEvent;
 import de.freimarken.kern.Haus;
+import de.freimarken.kern.Hausbuch;
 import de.freimarken.kern.Hausvertrag;
 import de.freimarken.kern.Hausverzeichnis;
 import java.util.ArrayList;
@@ -87,7 +88,10 @@ final class Hausschildwache implements Listener {
         if (v == null) {
             zeilen = sprache.bau(HausSatz.SCHILD_FREI, 1L, Einsatz.keine());
         } else {
-            String name = v.schildtext().isBlank() ? h.anzeigename() : v.schildtext();
+            // Ein gespeichertes Schild, das nichts zeigt (Fueller von vor B28), gilt wie
+            // keins [B31] - dieselbe Frage wie die Eingabe, Hausbuch.schildtextZeigt.
+            boolean zeigt = Hausbuch.schildtextZeigt(v.schildtext());
+            String name = zeigt ? v.schildtext() : h.anzeigename();
             zeilen = sprache.bau(HausSatz.SCHILD_BEWOHNT, 1L, Einsatz.von("haus", name)
                     .mit("spieler", spieler == null ? "?" : spieler));
         }

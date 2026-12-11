@@ -6,7 +6,12 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.services import backup_service
+from app.services import (
+    audit_service,
+    backup_auftrag_service,
+    backup_aufbewahrung_service,
+    backup_service,
+)
 from app.services.auth_service import get_current_user_from_session
 from app.services.server_service import (
     can_control_server,
@@ -61,6 +66,19 @@ def backups_page(
 
     backups = backup_service.list_backups_for_server(db, server.id)
     restore_history = backup_service.list_restore_history_for_server(db, server.id)
+    auftrag = backup_auftrag_service.auftrag_fuer(server.id)
+    regel = backup_aufbewahrung_service.lade_regel(db, server.id)
+    # Vorschau auch bei ausgeschalteter Regel - dann mit "wenn eingeschaltet".
+    vorschau = backup_aufbewahrung_service.vorschau(db, server.id, regel)
+    # Eine Zeile "running" OHNE laufenden Auftrag ist von einem Absturz oder
+    # Neustart des Managers stehen geblieben - nicht "laeuft noch".
+    # laufende_ids traegt auch synchrone Laeufe (Zeitplan, Uebernahme, KI, JSON-API);
+    # server.status ist der Rueckhalt, falls ein anderer Prozess schreibt.
+    laufende_ids = backup_auftrag_service.laufende_backup_ids()
+    unterbrochen_ids = {b.id for b in backups
+                        if b.status == "running" and b.id not in laufende_ids
+                        and not (auftrag is not None and auftrag.aktiv)
+                        and server.status != "backup_running"}
 
     return templates.TemplateResponse(
         request,
@@ -74,6 +92,12 @@ def backups_page(
             restore_history=restore_history,
             can_manage=can_control_server(db, current_user, server),
             darf_herunterladen=can_edit_server_files(db, current_user, server),
+            auftrag=auftrag.als_dict() if auftrag is not None else None,
+            regel=regel,
+            vorschau=vorschau,
+            typen_text=backup_aufbewahrung_service.TYPEN_TEXT,
+            unterbrochen_ids=unterbrochen_ids,
+            laufende_ids=laufende_ids,
         ),
     )
 
@@ -97,22 +121,189 @@ def create_backup_action(
     if not can_control_server(db, current_user, server):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
+    # IM HINTERGRUND [11.12.2026]: Die Seite kommt sofort zurueck und zeigt den
+    # Fortschrittsbalken, statt dass der Tab minutenlang laedt.
     try:
-        backup = backup_service.create_backup(
-            db,
-            server=server,
-            initiated_by_user_id=current_user.id,
+        backup_auftrag_service.starte(
+            server,
+            user_id=current_user.id,
             backup_scope=backup_scope,
             pre_action=pre_action,
-            backup_type="manual",
             custom_name=(backup_name or "").strip() or None,
         )
     except ValueError as exc:
         push_flash(request, str(exc), "error")
         return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
 
-    push_flash(request, f"Backup erstellt: {backup.backup_name}", "success")
+    push_flash(request, "Backup laeuft im Hintergrund - der Fortschritt steht oben.",
+               "success")
     return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
+
+
+@router.post("/servers/{server_id}/backups/abbrechen")
+def cancel_backup_action(
+    request: Request,
+    server_id: int,
+    kennung: Annotated[str | None, Form()] = None,
+    db: Session = Depends(get_db),
+):
+    current_user = _require_user(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    server = get_server_by_id(db, server_id)
+    if server is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Server not found")
+    if not can_control_server(db, current_user, server):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+    if backup_auftrag_service.abbrechen(server.id, (kennung or "").strip() or None):
+        push_flash(request, "Abbruch angefordert - greift nach der aktuellen Datei.",
+                   "success")
+    else:
+        push_flash(request, "Es laeuft keine Sicherung, die sich abbrechen liesse.",
+                   "error")
+    return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
+
+
+@router.get("/api/servers/{server_id}/backups/fortschritt", response_class=JSONResponse)
+def api_backup_progress(
+    request: Request,
+    server_id: int,
+    db: Session = Depends(get_db),
+):
+    current_user = _require_user(request, db)
+    if current_user is None:
+        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+    server = get_server_by_id(db, server_id)
+    if server is None:
+        return JSONResponse(status_code=404, content={"detail": "Server not found"})
+    if not can_view_server(db, current_user, server):
+        return JSONResponse(status_code=403, content={"detail": "Forbidden"})
+
+    auftrag = backup_auftrag_service.auftrag_fuer(server.id)
+    return JSONResponse({"auftrag": auftrag.als_dict() if auftrag is not None else None})
+
+
+@router.post("/servers/{server_id}/backups/aufbewahrung")
+def save_retention_action(
+    request: Request,
+    server_id: int,
+    aktiv: Annotated[str | None, Form()] = None,
+    neueste: Annotated[str | None, Form()] = "0",
+    taeglich: Annotated[str | None, Form()] = "0",
+    woechentlich: Annotated[str | None, Form()] = "0",
+    typen: Annotated[list[str] | None, Form()] = None,
+    db: Session = Depends(get_db),
+):
+    current_user = _require_user(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    server = get_server_by_id(db, server_id)
+    if server is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Server not found")
+    if not can_control_server(db, current_user, server):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+    try:
+        regel = backup_aufbewahrung_service.regel_aus_eingabe(
+            aktiv=_to_bool(aktiv), neueste=neueste or "0", taeglich=taeglich or "0",
+            woechentlich=woechentlich or "0", typen=typen or [])
+        backup_aufbewahrung_service.speichere_regel(db, server.id, regel)
+    except ValueError as exc:
+        push_flash(request, str(exc), "error")
+        return RedirectResponse(url=f"/servers/{server_id}/backups#aufbewahrung",
+                                status_code=303)
+
+    audit_service.log_action(
+        db,
+        action="backup.aufbewahrung_update",
+        user_id=current_user.id,
+        server_id=server.id,
+        details=(f"aktiv={regel.aktiv} neueste={regel.neueste} taeglich={regel.taeglich} "
+                 f"woechentlich={regel.woechentlich} typen={','.join(regel.typen)}"),
+    )
+    if regel.aktiv:
+        push_flash(request, "Aufbewahrung gespeichert und eingeschaltet. Sie greift nach "
+                            "der naechsten gelungenen Sicherung oder mit \"Jetzt anwenden\".",
+                   "success")
+    else:
+        push_flash(request, "Aufbewahrung gespeichert - ausgeschaltet, es wird nichts "
+                            "geloescht.", "success")
+    return RedirectResponse(url=f"/servers/{server_id}/backups#aufbewahrung",
+                            status_code=303)
+
+
+@router.post("/servers/{server_id}/backups/aufbewahrung/anwenden")
+def apply_retention_action(
+    request: Request,
+    server_id: int,
+    ids: Annotated[list[str] | None, Form()] = None,
+    db: Session = Depends(get_db),
+):
+    current_user = _require_user(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    server = get_server_by_id(db, server_id)
+    if server is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Server not found")
+    if not can_control_server(db, current_user, server):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+    # Nur was die Seite zur Bestaetigung GEZEIGT hat (Vorschau der gespeicherten
+    # Regel) - ohne IDs faellt nichts.
+    gezeigt = {int(x) for x in (ids or []) if str(x).strip().isdigit()}
+    ergebnis = backup_aufbewahrung_service.anwenden(
+        db, server, user_id=current_user.id, ausloeser="von_hand", nur_ids=gezeigt)
+    text = ergebnis.meldung
+    if ergebnis.uebersprungen:
+        text += " Uebersprungen: " + "; ".join(
+            f"{name} ({grund})" for name, grund in ergebnis.uebersprungen[:5])
+    push_flash(request, text, "error" if ergebnis.uebersprungen else "success")
+    return RedirectResponse(url=f"/servers/{server_id}/backups#aufbewahrung",
+                            status_code=303)
+
+
+@router.get("/api/servers/{server_id}/backups/aufbewahrung/vorschau",
+            response_class=JSONResponse)
+def api_retention_preview(
+    request: Request,
+    server_id: int,
+    neueste: str = "0",
+    taeglich: str = "0",
+    woechentlich: str = "0",
+    typen: str = "",
+    db: Session = Depends(get_db),
+):
+    """Vorschau fuer die Werte IM FORMULAR, noch ungespeichert. Nur lesend."""
+    current_user = _require_user(request, db)
+    if current_user is None:
+        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+    server = get_server_by_id(db, server_id)
+    if server is None:
+        return JSONResponse(status_code=404, content={"detail": "Server not found"})
+    if not can_view_server(db, current_user, server):
+        return JSONResponse(status_code=403, content={"detail": "Forbidden"})
+
+    try:
+        regel = backup_aufbewahrung_service.regel_aus_eingabe(
+            aktiv=False, neueste=neueste, taeglich=taeglich, woechentlich=woechentlich,
+            typen=[t for t in typen.split(",") if t])
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+    weg = backup_aufbewahrung_service.vorschau(db, server.id, regel)
+    return JSONResponse({"items": [
+        {
+            "id": b.id,
+            "backup_name": b.backup_name,
+            "backup_type": b.backup_type,
+            "created_at": b.created_at.isoformat() if b.created_at else None,
+            "size_bytes": b.size_bytes,
+        }
+        for b in weg
+    ]})
 
 
 @router.get("/servers/{server_id}/backups/{backup_id}/download")
@@ -220,7 +411,11 @@ def delete_backup_action(
     if backup is None or backup.server_id != server.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Backup not found")
 
-    backup_service.delete_backup(db, backup=backup, initiated_by_user_id=current_user.id)
+    try:
+        backup_service.delete_backup(db, backup=backup, initiated_by_user_id=current_user.id)
+    except ValueError as exc:
+        push_flash(request, str(exc), "error")
+        return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
     push_flash(request, "Backup geloescht.", "success")
     return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
 
@@ -322,7 +517,10 @@ def api_delete_backup(
     if not can_control_server(db, current_user, server):
         return JSONResponse(status_code=403, content={"detail": "Forbidden"})
 
-    backup_service.delete_backup(db, backup=backup, initiated_by_user_id=current_user.id)
+    try:
+        backup_service.delete_backup(db, backup=backup, initiated_by_user_id=current_user.id)
+    except ValueError as exc:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
     return JSONResponse({"status": "ok"})
 
 

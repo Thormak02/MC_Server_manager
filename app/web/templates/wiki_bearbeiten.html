@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
+{% include "_freimarken_bereich_global.html" %}
 {% include "_wiki_stil.html" %}
 <p class="muted"><a href="/wiki">Team-Wiki</a>{% if seite %} / <a href="/wiki/seite/{{ seite.slug }}">{{ seite.titel }}</a>{% endif %}</p>
 <h1>{{ "Seite bearbeiten" if seite else "Neue Seite" }}</h1>

@@ -11,9 +11,11 @@
         <div>
             <label for="template_id">Template (optional)</label>
             <select id="template_id" name="template_id">
-                <option value="">-</option>
+                <option value="">Automatisch: Standard des Servertyps</option>
+                <option value="none">Kein Template</option>
                 {% for tpl in templates %}
                 <option value="{{ tpl.id }}"
+                        data-is-default="{{ '1' if tpl.is_default else '' }}"
                         data-server-type="{{ tpl.server_type }}"
                         data-mc-version="{{ tpl.mc_version }}"
                         data-loader-version="{{ tpl.loader_version or '' }}"
@@ -328,6 +330,24 @@
     }
 
     typeSelect.addEventListener("change", async function () {
+        // War ein Standard-Template eines ANDEREN Typs gewaehlt, gilt jetzt das des neuen
+        // Typs (oder "Automatisch") - sonst bekaeme ein Paper-Server still die Vorlage
+        // fuer Vanilla.
+        if (templateSelect) {
+            const gewaehlt = templateSelect.options[templateSelect.selectedIndex];
+            if (gewaehlt && gewaehlt.dataset.isDefault === "1"
+                    && gewaehlt.dataset.serverType !== typeSelect.value) {
+                const passend = Array.from(templateSelect.options).find(function (o) {
+                    return o.dataset.isDefault === "1" && o.dataset.serverType === typeSelect.value;
+                });
+                templateSelect.value = passend ? passend.value : "";
+                zeigePortBereich(templateSelect.options[templateSelect.selectedIndex]);
+                if (passend) {
+                    await applyTemplate();
+                    return;
+                }
+            }
+        }
         await reloadVersions();
         await reloadLoaderVersions();
     });
@@ -349,7 +369,10 @@
     async function applyTemplate() {
         if (!templateSelect) return;
         const option = templateSelect.options[templateSelect.selectedIndex];
-        if (!option || !option.value) return;
+        zeigePortBereich(option);
+        // "Automatisch" und "Kein Template" haben keine Werte - die Eingaben des Nutzers
+        // bleiben stehen (vorher setzte "Kein Template" RAM, Java und Startparameter zurueck).
+        if (!option || !option.value || option.value === "none") return;
 
         const serverType = option.dataset.serverType || "";
         const mcVersion = option.dataset.mcVersion || "";
@@ -357,7 +380,6 @@
         const javaProfileId = option.dataset.javaProfileId || "";
         const memoryMinValue = option.dataset.memoryMin || "";
         const memoryMaxValue = option.dataset.memoryMax || "";
-        const portValue = option.dataset.portMin || "";
         const startParams = option.dataset.startParameters || "";
 
         if (serverType) {
@@ -374,12 +396,21 @@
             javaProfileSelect.value = javaProfileId;
         }
         setMemoryInputs(memoryMinValue, memoryMaxValue);
-        if (portInput && portValue) {
-            portInput.value = portValue;
-        }
         if (startParamsInput) {
             startParamsInput.value = startParams;
         }
+    }
+
+    // Den Portbereich des Templates nur ZEIGEN, nicht eintragen: Ein leeres Feld laesst den
+    // Server den ersten FREIEN Port im Bereich waehlen; ein eingetragenes port_min bekaeme
+    // jeder zweite Server desselben Templates erneut.
+    function zeigePortBereich(option) {
+        if (!portInput) return;
+        const von = option && option.value !== "none" ? (option.dataset.portMin || "") : "";
+        const bis = option && option.value !== "none" ? (option.dataset.portMax || "") : "";
+        portInput.placeholder = von
+            ? "Leer = erster freier Port aus " + von + (bis && bis !== von ? "-" + bis : "")
+            : "";
     }
 
     if (templateSelect) {

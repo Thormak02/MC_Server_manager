@@ -62,6 +62,12 @@ _THEMENWOERTER = re.compile(
     r"start|stop|neustart|restart|update|version|performance|tps)\b")
 
 
+# Wie lang ein Werkzeugergebnis des Agenten hoechstens hinausgeht (Zeichen). Bis zum
+# 11.12.2026 12.000 - eine paper-global.yml oder ein Konsolenauszug wurde mitten
+# durchgeschnitten. ai_agent_service.MAX_ERGEBNIS kommt von hier.
+MAX_WERKZEUG_ERGEBNIS = 20_000
+
+
 class KiAbgelehnt(Exception):
     """Die Anfrage wurde abgelehnt - Thema, Rechte, Budget oder Rate Limit."""
 
@@ -89,11 +95,12 @@ def _saeubere_block(block: dict, namen_ersetzen: bool) -> dict:
         daten = json.loads(text)
     except (ValueError, RecursionError):
         sauber, _ = ai_privacy_service.saeubere(text, namen_ersetzen=namen_ersetzen)
-        sauber, _ = ai_privacy_service.kuerze_fuer_anfrage(sauber, max_zeichen=12_000)
+        sauber, _ = ai_privacy_service.kuerze_fuer_anfrage(
+            sauber, max_zeichen=MAX_WERKZEUG_ERGEBNIS)
     else:
         sauber = ai_privacy_service.kuerze_werte(
             ai_privacy_service.saeubere_werte(daten, namen_ersetzen=namen_ersetzen),
-            max_zeichen=12_000)
+            max_zeichen=MAX_WERKZEUG_ERGEBNIS)
     neu = dict(block)
     neu["content"] = sauber
     return neu
@@ -131,7 +138,61 @@ def _baue_auftrag(funktion: str, zusatz: str = "") -> str:
 # weil die Eingabe bezahlt wird: 400 KB Frage sind rund 100.000 Token und damit ein
 # Vielfaches dessen, was eine Analyse kosten soll. Die mitgelieferten Daten haben ihre
 # eigene, groessere Grenze (kuerze_fuer_anfrage) - dort ist viel Text der Zweck.
-MAX_FRAGE_ZEICHEN = 8_000
+#
+# 20.000 statt 8.000 seit dem 11.12.2026 ("assistent limit ist zu gering"): Ein
+# eingefuegter Stacktrace samt Frage passte nicht hinein. 20.000 Zeichen sind rund 5.000
+# Token und bei Opus 5.5 zwei Cent - und genau so viel nimmt das Gespraech je Zug auf
+# (ai_chat_service.MAX_INHALT).
+MAX_FRAGE_ZEICHEN = 20_000
+
+# Wie lang ein frueherer Zug des Gespraechs hoechstens wieder mitgeht.
+MAX_VERLAUF_ZEICHEN = 16_000
+
+# Was ein angehaengtes Bild fuer die VORBUCHUNG zaehlt, in Zeichen (vier je Token). Ein
+# Bild kostet je nach Groesse bis zu rund 4.800 Token; gezaehlt wird das obere Ende. Ohne
+# diese Zahl ginge die Base64-Zeichenkette in die Schaetzung ein - ein 3-MB-Bild waere
+# eine Vorbuchung ueber eine Million Token und wuerde den Deckel grundlos sperren.
+BILD_ZEICHEN = 20_000
+
+
+def _zeichen(inhalt) -> int:
+    """Zeichenzahl eines Zuges fuer die Vorbuchung - Bilder pauschal, nicht als Base64."""
+    if isinstance(inhalt, str):
+        return len(inhalt)
+    if isinstance(inhalt, list):
+        return sum(_zeichen(b) for b in inhalt)
+    if isinstance(inhalt, dict):
+        art = inhalt.get("type")
+        if art == "image":
+            return BILD_ZEICHEN
+        if art == "text":
+            return len(str(inhalt.get("text") or ""))
+        if art == "tool_result":
+            return _zeichen(inhalt.get("content") or "")
+        if art == "thinking":
+            return len(str(inhalt.get("thinking") or ""))
+        return len(json.dumps(inhalt, ensure_ascii=False, default=str))
+    return len(str(inhalt or ""))
+
+
+def _als_bloecke(nachrichten: list[dict]) -> list[dict]:
+    """Die gesendete Folge so, dass sie beim naechsten Mal UNVERAENDERT wieder hinausgeht.
+
+    Ein Zug als Text liefe in ``frage`` erneut durch Saeuberung und Kuerzung - mit einer
+    anderen Grenze als beim ersten Mal (Verlauf 16.000, Kontext 60.000 Zeichen). Die
+    Lage-Uebersicht der ersten Runde kaeme dann gekuerzt zurueck, und das Modell saehe
+    eine andere Vorgeschichte als die, zu der es gerade gedacht hat. Als Inhaltsbloecke
+    gehen die Zuege durch ``_saeubere_block`` unveraendert durch.
+    """
+    folge: list[dict] = []
+    for zug in nachrichten:
+        inhalt = zug.get("inhalt")
+        if isinstance(inhalt, str):
+            if not inhalt.strip():
+                continue
+            inhalt = [{"type": "text", "text": inhalt}]
+        folge.append({"rolle": zug.get("rolle"), "inhalt": list(inhalt or [])})
+    return folge
 
 THEMA_FREMD = ("Die Anfrage hat keinen erkennbaren Bezug zur Serververwaltung. Die "
                "KI-Funktionen sind auf dieses Thema beschraenkt.")
@@ -196,7 +257,8 @@ def frage(db: Session, *, user: User, funktion: str, nachricht: str,
           kontext: str = "", server_id: int | None = None,
           zusatzauftrag: str = "", werkzeuge: list[dict] | None = None,
           werkzeugzwang: str | None = None, verlauf: list[dict] | None = None,
-          thema_geprueft: bool = False, max_tokens: int = 2048) -> dict:
+          thema_geprueft: bool = False, max_tokens: int = 2048,
+          anhaenge: list[dict] | None = None, folgerunde: bool = False) -> dict:
     """Eine KI-Anfrage stellen. Wirft KiAbgelehnt oder KiFehler.
 
     ``kontext`` sind die mitgeschickten Daten (Logauszug, Config) - sie werden gesaeubert.
@@ -206,13 +268,18 @@ def frage(db: Session, *, user: User, funktion: str, nachricht: str,
     und ein Agent koennte sich nicht auf "mach das fuer den Server von vorhin" beziehen.
     Der Verlauf wird genauso gesaeubert wie der Kontext - er kommt aus dem Browser und
     kann denselben Inhalt tragen.
+    ``anhaenge`` sind Inhaltsbloecke (Bilder, gelesene Links) fuer die neue Nachricht -
+    gepruefte Bloecke aus ai_anhang_service, keine Rohdaten aus dem Browser.
+    ``folgerunde`` markiert die weiteren Runden eines Agenten-Auftrags: sie zaehlen gegen
+    den Monatsdeckel, nicht gegen Stunden- und Tageskontingent.
     """
     einstellungen = ai_settings_service.hole_einstellungen(db)
 
     # 1. Schranken, die nichts kosten.
     try:
         ai_budget_service.pruefe_erlaubt(db, user=user, funktion=funktion,
-                                         einstellungen=einstellungen)
+                                         einstellungen=einstellungen,
+                                         nur_deckel=folgerunde)
     except ai_budget_service.BudgetGesperrt as exc:
         ai_budget_service.protokolliere(
             db, user_id=getattr(user, "id", None), server_id=server_id,
@@ -290,7 +357,8 @@ def frage(db: Session, *, user: User, funktion: str, nachricht: str,
         if not roh:
             continue
         sauber, _ = ai_privacy_service.saeubere(roh, namen_ersetzen=namen_ersetzen)
-        sauber, _ = ai_privacy_service.kuerze_fuer_anfrage(sauber, max_zeichen=8_000)
+        sauber, _ = ai_privacy_service.kuerze_fuer_anfrage(
+            sauber, max_zeichen=MAX_VERLAUF_ZEICHEN)
         rolle = "assistent" if zug.get("rolle") == "assistent" else "nutzer"
         # Der Anbieter verlangt abwechselnde Rollen, beginnend beim Nutzer. Der Verlauf
         # kommt aus dem Browser und kann beides verletzen - dann wuerde die Anfrage mit
@@ -326,15 +394,25 @@ def frage(db: Session, *, user: User, funktion: str, nachricht: str,
     #    wurde um ein Mehrfaches ueberfahren.
     modell = ai_settings_service.modell_fuer(einstellungen, funktion)
     nachrichten = _baue_nachrichten(verlauf_rein, inhalt)
+    zusatz = [b for b in (anhaenge or [])
+              if isinstance(b, dict) and b.get("type") in {"image", "text"}]
+    if zusatz:
+        # Bilder und gelesene Links gehoeren in DENSELBEN Zug wie die Frage, vor den
+        # Text - so steht die Frage am Ende, wo das Modell sie zuletzt liest.
+        letzter = nachrichten[-1]
+        bisher = letzter["inhalt"]
+        nachrichten[-1] = {"rolle": "nutzer", "inhalt": (
+            [*zusatz, {"type": "text", "text": bisher}] if isinstance(bisher, str)
+            else [*bisher, *zusatz])}
     zeichen_ein = len(_baue_auftrag(funktion, zusatzauftrag)) + sum(
-        len(n["inhalt"]) if isinstance(n.get("inhalt"), str)
-        else len(str(n.get("inhalt"))) for n in nachrichten)
+        _zeichen(n.get("inhalt")) for n in nachrichten)
 
     try:
         buchung = ai_budget_service.pruefe_und_reserviere(
             db, user=user, funktion=funktion, einstellungen=einstellungen, modell=modell,
             geschaetzt_cent=ai_budget_service.schaetze_cent(
-                modell, zeichen_ein, max_tokens, einstellungen.get("preise")))
+                modell, zeichen_ein, max_tokens, einstellungen.get("preise")),
+            folgerunde=folgerunde)
     except ai_budget_service.BudgetGesperrt as exc:
         ai_budget_service.protokolliere(
             db, user_id=getattr(user, "id", None), server_id=server_id,
@@ -393,6 +471,10 @@ def frage(db: Session, *, user: User, funktion: str, nachricht: str,
         "tokens_aus": antwort.tokens_aus,
         "kosten_cent": cent,
         "werkzeug_aufrufe": antwort.werkzeug_aufrufe,
+        "abbruchgrund": antwort.abbruchgrund,
+        # Fuer die Agenten-Schleife: was hinausging und was unveraendert zurueckkam.
+        "gesendet": _als_bloecke(nachrichten),
+        "bloecke": list(getattr(antwort, "bloecke", None) or []),
         "hinweise": hinweise,
         "budget": ai_budget_service.budget_stand(db, einstellungen),
     }

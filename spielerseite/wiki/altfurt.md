@@ -14,7 +14,7 @@ Altfurt ist die Hauptstadt des Freimarkenbunds und der Ort, an dem du ankommst. 
 |---|---|
 | **Bundesmarkt** | Die Ankunft. Rundherum die Stände des Bundes – hier verkaufst du Waren an den Bund und kaufst bei ihm ein. |
 | **Bürgeramt** | Anmeldung und Regeln – die erste Station des Rundgangs. |
-| **Münzhaus** | Kontostand, Wechselstube für Mark und Goldmark, Kosmetik und im Tresor die [Bankfächer](/wiki/bankfach). |
+| **Münzhaus** | Kontostand, Wechselstube für Mark und Goldmark, Kosmetik, der Vorrat für Feuerwerk, Ausruf und Konfetti und im Tresor die [Bankfächer](/wiki/bankfach). |
 | **Markthalle** | Läden von Spielern für Spieler, dazu die Freie Truhe und das Abholfach. Siehe [Läden und Markt](/wiki/laeden-und-markt). |
 | **Kaufmannskontor** | Ankaufpreise des Bundes (`/markt`), Lotterie, Termine und der Aushang für Marktwerbung. |
 | **Zunfthaus** | Berufe und Meisterbriefe beim Zunftmeister. Siehe [Berufe](/wiki/berufe). |
@@ -50,6 +50,7 @@ In Altfurt stehen benannte Dorfbewohner. Die mit einem Amt öffnen per **Rechtsk
 | Rüstungsschmied Heinrich | Schmiedehof | Rüstung reparieren, Verzierungen freischalten und anbringen |
 | Zunftmeister Ludwig | Zunfthaus | Meisterbriefe – die Stufen deines Berufs |
 | Kämmerer Eberhard | Münzhaus | Bankfächer mieten, öffnen, Miete zahlen |
+| Vorratshändler Wendelin | Münzhaus | Feuerwerk, Ausruf und Konfetti kaufen, siehe [Geld](/wiki/geld#vorrat-feuerwerk-ausruf-und-konfetti) |
 | Marktvogt Arnold | am Markt | Marktwerbung für deinen Laden |
 | Kontorschreiber Anselm | Kaufmannskontor | das [Auftragsbrett](/wiki/auftragsbrett) |
 | Hausverwalter Meinhard | Bürgeramt | [Häuser mieten](/wiki/haus-mieten) |

@@ -1,0 +1,56 @@
+{#
+  Datei-Vorlagen eines Templates - eingebunden in templates.html und template_edit.html.
+  Erwartet: datei_properties (Text), weitere_dateien (Liste aus (Pfad, Inhalt)),
+  bekannte_dateien, geschuetzte_schluessel.
+#}
+<div class="stack" style="grid-column: 1 / -1;">
+    <h3>Datei-Vorlagen</h3>
+    <p class="muted">
+        Was dieses Template in die Konfigurationsdateien schreibt. Beim Erstellen eines Servers
+        wird es sofort angewendet, an bestehenden Servern nur nach Vorschau
+        und Bestaetigung (Reiter "Vorlage" auf der Serverseite).
+        <strong>server.properties</strong> wird schluesselweise zusammengefuehrt; nicht uebernommen
+        werden {{ geschuetzte_schluessel | join(", ") }}.
+        Andere Dateien werden <strong>ganz ersetzt</strong>. Leerer Inhalt = Datei gehoert nicht zur Vorlage.
+    </p>
+    <label for="datei_properties">server.properties (eine Zeile je Wert, z.B. <code>max-players=20</code>)</label>
+    <textarea id="datei_properties" name="datei_properties" rows="6" spellcheck="false"
+              placeholder="max-players=20&#10;difficulty=normal&#10;view-distance=10">{{ datei_properties or '' }}</textarea>
+
+    <datalist id="bekannte-dateien">
+        {% for name in bekannte_dateien %}
+        <option value="{{ name }}"></option>
+        {% endfor %}
+    </datalist>
+    <div id="datei-vorlagen-liste" class="stack">
+        {% for pfad, inhalt in (weitere_dateien or []) %}
+        <div class="datei-vorlage stack">
+            <label>Datei (Pfad im Serverordner)</label>
+            <input name="datei_pfad" type="text" list="bekannte-dateien" value="{{ pfad }}">
+            <textarea name="datei_inhalt" rows="8" spellcheck="false">{{ inhalt }}</textarea>
+        </div>
+        {% endfor %}
+        <div class="datei-vorlage stack" data-leer="1">
+            <label>Weitere Datei (Pfad im Serverordner, z.B. spigot.yml)</label>
+            <input name="datei_pfad" type="text" list="bekannte-dateien" placeholder="spigot.yml">
+            <textarea name="datei_inhalt" rows="8" spellcheck="false" placeholder="Vollstaendiger Inhalt der Datei"></textarea>
+        </div>
+    </div>
+    <div>
+        <button type="button" class="ghost" id="datei-vorlage-plus">Weitere Datei hinzufuegen</button>
+    </div>
+</div>
+<script>
+(function () {
+    const knopf = document.getElementById("datei-vorlage-plus");
+    const liste = document.getElementById("datei-vorlagen-liste");
+    if (!knopf || !liste) return;
+    knopf.addEventListener("click", function () {
+        const muster = liste.querySelector(".datei-vorlage[data-leer='1']");
+        if (!muster) return;
+        const neu = muster.cloneNode(true);
+        neu.querySelectorAll("input, textarea").forEach(function (feld) { feld.value = ""; });
+        liste.appendChild(neu);
+    });
+})();
+</script>

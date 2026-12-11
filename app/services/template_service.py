@@ -99,6 +99,10 @@ def update_template(db: Session, template: ServerTemplate, payload: dict[str, An
 
 
 def delete_template(db: Session, template: ServerTemplate) -> None:
+    # SQLite setzt ON DELETE CASCADE nur mit PRAGMA foreign_keys durch - darum von Hand.
+    from app.services.datei_vorlage_service import loesche_dateien
+
+    loesche_dateien(db, template.id)
     db.execute(delete(ServerTemplate).where(ServerTemplate.id == template.id))
     db.commit()
 

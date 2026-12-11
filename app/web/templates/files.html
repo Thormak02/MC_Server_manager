@@ -148,9 +148,20 @@
             {% if assistant_payload.assistant_json_base %}
             <input type="hidden" name="__assistant_json_base" value="{{ assistant_payload.assistant_json_base }}">
             {% endif %}
+            {% if assistant_payload.abschnitt %}
+            <input type="hidden" name="__abschnitt" value="{{ assistant_payload.abschnitt }}">
+            {% endif %}
             <p><strong>{{ assistant_payload.title }}</strong></p>
             {% if assistant_payload.hinweis %}
             <p class="muted">{{ assistant_payload.hinweis }}</p>
+            {% endif %}
+            {% if assistant_payload.abschnitte %}
+            <nav class="inline-form" aria-label="Abschnitt der Datei">
+                {% for seite in assistant_payload.abschnitte %}
+                <a class="button-like{% if seite.schluessel == assistant_payload.abschnitt %} aktiv{% endif %}"
+                   href="/servers/{{ server.id }}/files?file={{ file_content.relative_path|urlencode }}&amp;mode=assistant&amp;abschnitt={{ seite.schluessel|urlencode }}{{ listenstand }}">{{ seite.titel }}</a>
+                {% endfor %}
+            </nav>
             {% endif %}
             <div class="scroll-pane editor-scroll-pane">
                 {% if assistant_payload.mode == "json_text" %}

@@ -185,7 +185,7 @@ def _build_access_runtime_command(*, list_key: str, identity: str, action: str) 
 
 def _dateien_url(server_id: int, *, datei: str | None = None, modus: str | None = None,
                  sort: str | None = None, richtung: str | None = None,
-                 suche: str | None = None) -> str:
+                 suche: str | None = None, abschnitt: str | None = None) -> str:
     """Der Weg zurueck zur Dateiseite - MIT dem Zustand der Liste.
 
     Jede Ruecksprungstelle hatte ihre eigene URL zusammengebaut und dabei Sortierung,
@@ -196,7 +196,8 @@ def _dateien_url(server_id: int, *, datei: str | None = None, modus: str | None 
     """
     paare = [(name, wert) for name, wert in (("file", datei), ("mode", modus),
                                              ("sort", sort), ("dir", richtung),
-                                             ("q", suche)) if wert]
+                                             ("q", suche), ("abschnitt", abschnitt))
+             if wert]
     basis = f"/servers/{server_id}/files"
     return f"{basis}?{urlencode(paare)}" if paare else basis
 
@@ -233,6 +234,7 @@ def files_page(
     sort: str | None = None,
     dir: str | None = None,
     q: str | None = None,
+    abschnitt: str | None = None,
     db: Session = Depends(get_db),
 ):
     current_user = _require_user(request, db)
@@ -261,7 +263,8 @@ def files_page(
             file_content = read_text_file(server, selected_file)
             # Erst nach dem erfolgreichen Lesen zaehlen - ein Fehlversuch ist keine Nutzung.
             zaehle_oeffnung(db, server, selected_file)
-            assistant_payload = get_assistant_payload(selected_file, file_content.content)
+            assistant_payload = get_assistant_payload(selected_file, file_content.content,
+                                                      abschnitt=(abschnitt or "")[:200] or None)
             if assistant_payload is None:
                 # Frueher wurde hier stillschweigend auf Freitext umgeschaltet - der Knopf
                 # "Assistent" sah damit schlicht kaputt aus.
@@ -594,8 +597,11 @@ async def save_file_assistant_action(
     liste_sort = str(form.get("__liste_sort") or "") or None
     liste_dir = str(form.get("__liste_dir") or "") or None
     liste_q = str(form.get("__liste_q") or "") or None
+    # Der gezeigte Abschnitt einer grossen YAML-Datei - nur fuer den Ruecksprung.
+    abschnitt = str(form.get("__abschnitt") or "")[:200] or None
     data = {key: str(value) for key, value in form.items()
-            if key not in {"relative_path", "__liste_sort", "__liste_dir", "__liste_q"}}
+            if key not in {"relative_path", "__liste_sort", "__liste_dir", "__liste_q",
+                           "__abschnitt"}}
 
     # YAML wird nicht neu erzeugt, sondern im vorhandenen Text ersetzt - dafuer braucht
     # der Assistent den Stand, der gerade auf der Platte liegt.
@@ -615,7 +621,8 @@ async def save_file_assistant_action(
         push_flash(request, f"Assistent-Speichern fehlgeschlagen: {exc}", "error")
         return RedirectResponse(
             url=_dateien_url(server_id, datei=relative_path, modus="assistant",
-                             sort=liste_sort, richtung=liste_dir, suche=liste_q),
+                             sort=liste_sort, richtung=liste_dir, suche=liste_q,
+                             abschnitt=abschnitt),
             status_code=303,
         )
 
@@ -629,7 +636,8 @@ async def save_file_assistant_action(
     push_flash(request, f"Datei '{relative_path}' via Assistent gespeichert.", "success")
     return RedirectResponse(
         url=_dateien_url(server_id, datei=relative_path, modus="assistant",
-                         sort=liste_sort, richtung=liste_dir, suche=liste_q),
+                         sort=liste_sort, richtung=liste_dir, suche=liste_q,
+                         abschnitt=abschnitt),
         status_code=303,
     )
 

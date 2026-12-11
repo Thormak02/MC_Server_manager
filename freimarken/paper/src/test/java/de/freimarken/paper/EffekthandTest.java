@@ -202,6 +202,37 @@ class EffekthandTest {
     }
 
     @Test
+    @DisplayName("7 - das Konfetti [A34]: am Ende der Jagd nur fuer ihn, im Ziel fuer alle in"
+            + " der Naehe - dieselben Funken")
+    void konfettiNurFuerIhn() {
+        List<Object[]> beimSpieler = new ArrayList<>();
+        Spielerprobe bert = new Spielerprobe("Bert", Spielerprobe.kennungAus(1802))
+                .mitAntworten(java.util.Map.of("spawnParticle", werte -> {
+                    beimSpieler.add(werte);
+                    return null;
+                }));
+        bert.anOrt(new Location(welt(), 4.5, -60.0, 8.5));
+
+        Effekthand.konfetti(bert.spieler(), true);
+        assertEquals(List.of(), beiDerWelt, "nur fuer ihn - die Welt bekommt nichts, sonst"
+                + " saehen Umstehende die letzte Station");
+        assertEquals(1, beimSpieler.size(), "genau ein Bild fuer den Spieler");
+        Object[] ruf = beimSpieler.get(0);
+        assertEquals(Particle.TOTEM_OF_UNDYING, ruf[0]);
+        Location ort = (Location) ruf[1];
+        assertEquals(List.of(4.5, -60.0 + 1.8, 8.5), List.of(ort.getX(), ort.getY(),
+                ort.getZ()), "ueber dem Kopf");
+        assertEquals(List.of(60, 0.6, 0.4, 0.6, 0.35), List.of(ruf[2], ruf[3], ruf[4], ruf[5],
+                ruf[6]), "Anzahl, Streuung, Tempo");
+
+        Effekthand.konfetti(bert.spieler(), false);
+        assertEquals(1, beimSpieler.size(), "im Ziel nichts nur fuer ihn");
+        assertEquals(List.of("partikel TOTEM_OF_UNDYING"), beiDerWelt, "im Ziel fuer alle");
+        assertEquals(List.of(60, 0.6, 0.4, 0.6, 0.35), List.of(partikelruf[2], partikelruf[3],
+                partikelruf[4], partikelruf[5], partikelruf[6]), "dieselben Funken");
+    }
+
+    @Test
     @DisplayName("6 - die Anzeige von /weg: die naechste Balkenfarbe zu jeder Torfarbe")
     void balkenfarbe() {
         // Die sieben Torfarben aus wegweiser.yml (Vorgabe Orientierung, 06.12.2026).

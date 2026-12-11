@@ -133,7 +133,7 @@ class HausBahnBRegelTest {
                         "Hausseiten.java=9"),
                 List.of("HausBefehle.java=" + zaehle("HausBefehle.java", "h.anzeigename()"),
                         "Hausschildwache.java=" + zaehle("Hausschildwache.java",
-                                "? h.anzeigename() : v.schildtext()"),
+                                "? v.schildtext() : h.anzeigename()"),
                         "Hausschutz.java=" + zaehle("Hausschutz.java",
                                 "Einsatz.von(\"haus\", haus.anzeigename())"),
                         "Hausseiten.java=" + zaehle("Hausseiten.java",

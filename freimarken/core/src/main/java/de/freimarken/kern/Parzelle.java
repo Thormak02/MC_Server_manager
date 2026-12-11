@@ -418,9 +418,15 @@ public record Parzelle(
      * [10.12.2026, Schlusspruefer]: isBlank kennt weder das geschuetzte Leerzeichen noch
      * einen Fueller, und ein frueher gespeicherter Text nur aus ihnen erfuellte sonst
      * weiter die Auflage, ohne dass ein Besucher etwas liest.
+     *
+     * <p>Gefragt wird dieselbe Regel wie beim Setzen, {@link Klartext#eingabeBrauchbar}
+     * [10.12.2026, B31]: Ein frueher gespeicherter Text mit einem Umkehr- oder
+     * Formatzeichen NEBEN sichtbarem Text ist beim Zeigen und fuer die Auflage wie keiner -
+     * Freistadtmenue und Auflage fragen beide hier. Loeschen laesst er sich weiter, weil
+     * {@code setzeRegeln} dort die gespeicherte Zeile fragt.
      */
     public boolean hatRegeln() {
-        return Klartext.hatSichtbares(regeln);
+        return Klartext.eingabeBrauchbar(regeln, 1, REGELN_GROESSTENS);
     }
 
     /**

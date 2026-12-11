@@ -289,12 +289,10 @@ class StadtfestKalenderBahnETest {
         Festansage ansage = new Festansage(Sprachprobe.spracheAusDemJar());
         List<net.kyori.adventure.text.Component> an = new ArrayList<>();
         // Wie im Plugin: Buchung ueber Zeilen und Drossel, Absage nur, wenn angesagt.
+        // [E31] Derselbe Haken wie im Plugin (Festansage.kuendige); gesendet wird nichts.
         Festdrossel drossel = new Festdrossel(() -> JETZT);
-        mit.gibNachBuchung(f -> {
-            if (!ansage.buchung(f, mit.werte(), zeit -> UHRZEIT).isEmpty()) {
-                drossel.buchung(f, mit.werte().ansageAbstandStunden(), warnungen::add);
-            }
-        });
+        mit.gibNachBuchung(f -> ansage.kuendige(f, mit.werte(), drossel, zeit -> UHRZEIT,
+                warnungen::add, zeilen -> { }));
         mit.gibNachAbsage(f -> {
             if (drossel.absage(f)) {
                 an.addAll(ansage.absage(f, zeit -> UHRZEIT));

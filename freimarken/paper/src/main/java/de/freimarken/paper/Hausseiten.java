@@ -371,9 +371,12 @@ final class Hausseiten implements Ortsmenues.Ortsseite {
      * des Hausbuchs (keine zweite Logik), vorbelegt mit dem heutigen Text.
      */
     static Texteingabe schildEingabe(Haus h, String jetzt, int laenge) {
+        // Vorbelegt wird nur ein gespeichertes Schild, das etwas zeigt [B31] - eines nur aus
+        // Fuellern (vor B28 gespeichert) wie keins, dieselbe Frage wie das Weltschild.
         return new Texteingabe(HausSatz.SCHILD_EINGABE_TITEL, HausSatz.SCHILD_EINGABE_FELD,
                 Einsatz.von("haus", h.anzeigename()).mit("laenge", laenge), laenge,
-                text -> Hausbuch.schildtextBrauchbar(text, laenge), jetzt);
+                text -> Hausbuch.schildtextBrauchbar(text, laenge),
+                Hausbuch.schildtextZeigt(jetzt) ? jetzt : "");
     }
 
     // --- Gast einladen per Eingabefenster [09.12.2026, B19] -----------------------------

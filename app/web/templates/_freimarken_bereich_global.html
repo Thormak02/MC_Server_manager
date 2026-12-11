@@ -1,0 +1,42 @@
+{#
+  DIE REITER DES FREIMARKEN-BEREICHS OHNE SERVER [10.12.2026].
+
+  Wunsch des Nutzers: Bestellungen und Team-Wiki gehoeren zu Freimarken und stehen darum
+  nicht mehr in der Seitenleiste, sondern hier - wie seit dem 01.12. schon der Shop. Die
+  Leiste steht auf der Startseite von Freimarken, im Shop, bei den Bestellungen und auf
+  jeder Wiki-Seite; der Menueeintrag Freimarken leuchtet dort (base.html).
+
+  _bereich_nav.html passt nicht: Sie braucht einen Server (seine id steckt in jedem Ziel),
+  diese Seiten gelten fuer alle Freimarken-Server.
+
+  JEDER REITER NUR FUER DIE STUFE, DIE SEINE ROUTE HEREINLAESST: Uebersicht und Wiki ab
+  Moderator (freimarken.py, wiki.py), Bestellungen ab Admin, Shop nur Super-Admin
+  (shop.py). Sonst ein Reiter, der mit 403 antwortet. Die Zahl offener Bestellungen kommt
+  wie im Menue aus dem Zwischenwert des Takts, nie aus einer Abfrage.
+#}
+{% set bereich_pfad = request.url.path %}
+{% set bereich_rolle = current_user.role if current_user else "" %}
+{% set bereich_reiter = [("/freimarken", "Uebersicht", bereich_pfad == "/freimarken")] %}
+{% if bereich_rolle == "super_admin" %}
+{% set bereich_reiter = bereich_reiter + [("/shop", "Shop",
+    bereich_pfad == "/shop" or bereich_pfad.startswith("/shop/"))] %}
+{% endif %}
+{% if bereich_rolle in ("admin", "super_admin") %}
+{% set bereich_offen = offene_bestellungen() %}
+{% set bereich_reiter = bereich_reiter + [("/bestellungen",
+    "Bestellungen" ~ (" (" ~ bereich_offen ~ ")" if bereich_offen else ""),
+    bereich_pfad == "/bestellungen" or bereich_pfad.startswith("/bestellungen/"))] %}
+{% endif %}
+{% if bereich_rolle in ("moderator", "admin", "super_admin") %}
+{% set bereich_reiter = bereich_reiter + [("/wiki", "Team-Wiki",
+    bereich_pfad == "/wiki" or bereich_pfad.startswith("/wiki/"))] %}
+{% endif %}
+<section class="card">
+    <div class="inline-form server-nav">
+        {% for ziel, name, aktiv in bereich_reiter %}
+        <a class="button-like {% if aktiv %}active{% endif %}"
+           href="{{ ziel }}"
+           {% if aktiv %}aria-current="page"{% endif %}>{{ name }}</a>
+        {% endfor %}
+    </div>
+</section>

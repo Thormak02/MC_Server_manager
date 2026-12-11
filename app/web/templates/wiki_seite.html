@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
+{% include "_freimarken_bereich_global.html" %}
 {% include "_wiki_stil.html" %}
 <p class="muted"><a href="/wiki">Team-Wiki</a> / <a href="/wiki?kategorie={{ seite.kategorie|urlencode }}">{{ seite.kategorie }}</a></p>
 <div class="wiki-kopf">

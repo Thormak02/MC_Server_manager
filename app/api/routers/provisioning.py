@@ -52,6 +52,25 @@ def _ist_ja(wert: str | None) -> bool:
     return str(wert or "").strip().lower() in {"1", "true", "on", "ja"}
 
 
+def _freier_template_port(db: Session, template) -> int | None:
+    """Der erste freie Port im Bereich des Templates - oder None (= automatisch vergeben).
+
+    Vorher kam stur ``port_min``: Seit das Standard-Template von selbst greift, bekaeme
+    sonst jeder zweite Server desselben Typs einen schon vergebenen Port.
+    """
+    if template is None or not template.port_min:
+        return None
+    from app.services import port_service
+
+    ende = template.port_max if template.port_max and template.port_max >= template.port_min \
+        else template.port_min
+    vergeben = port_service.used_server_ports(db)
+    for kandidat in range(int(template.port_min), int(ende) + 1):
+        if kandidat not in vergeben and port_service.is_port_free(kandidat):
+            return kandidat
+    return None
+
+
 @router.get("/servers/create")
 def create_server_page(
     request: Request,
@@ -147,12 +166,23 @@ def create_server_action(
     if current_user is None:
         return RedirectResponse(url="/login", status_code=303)
 
+    # Template-Auswahl: eine Id, "none" (ausdruecklich keins) oder leer - leer heisst
+    # "Standard-Template des Servertyps", wenn es eins gibt.
     template = None
-    if template_id:
-        template = template_service.get_template(db, _to_optional_int(template_id) or 0)
+    template_wahl = (template_id or "").strip().lower()
+    if template_wahl and template_wahl != "none":
+        try:
+            template = template_service.get_template(db, _to_optional_int(template_wahl) or 0)
+        except ValueError:
+            template = None
         if template is None:
             push_flash(request, "Template nicht gefunden.", "error")
             return RedirectResponse(url="/servers/create", status_code=303)
+    elif not template_wahl and server_type.strip():
+        template = template_service.get_default_template(db, server_type.strip().lower())
+    # Implizit = das Standard-Template, ohne dass das Formular es zeigt (JS greift bei
+    # "Automatisch" nicht). Dann nur, was nicht an der Minecraft-Version haengt.
+    template_implizit = template is not None and not template_wahl
 
     parsed_memory_min = _to_optional_int(memory_min_mb)
     parsed_memory_max = _to_optional_int(memory_max_mb)
@@ -180,21 +210,34 @@ def create_server_action(
         push_flash(request, str(exc), "error")
         return RedirectResponse(url="/servers/create", status_code=303)
 
+    # Loader, Java-Profil und Startparameter (-XX-Flags) gehoeren zur Minecraft-Version des
+    # Templates. Passt sie nicht zur gewaehlten, waehlt der Manager selbst
+    # (choose_best_java_profile, neuester Loader) - sonst startete ein 1.21-Server mit dem
+    # Java 17 einer 1.20-Vorlage. Ein ausdruecklich gewaehltes Template bleibt wie bisher.
+    versions_vorlage = template
+    if template_implizit and (template.mc_version or "").strip() != resolved_version:
+        versions_vorlage = None
+
+    # Ein Port gleich port_min kommt aus dem Formular (das JS hat ihn frueher dort
+    # eingetragen): ist er vergeben, gilt der naechste freie im Bereich.
+    if template is not None and parsed_port is not None and parsed_port == template.port_min:
+        parsed_port = _freier_template_port(db, template) or parsed_port
+
     payload = ProvisionServerRequest(
         name=name.strip(),
         server_type=resolved_server_type,
         mc_version=resolved_version,
         loader_version=(loader_version or "").strip()
-        or (template.loader_version if template else None),
+        or (versions_vorlage.loader_version if versions_vorlage else None),
         target_path=target_path.strip(),
         java_profile_id=parsed_java_profile
         if parsed_java_profile is not None
-        else (template.java_profile_id if template else None),
+        else (versions_vorlage.java_profile_id if versions_vorlage else None),
         memory_min_mb=resolved_memory_min if resolved_memory_min is not None else 2048,
         memory_max_mb=resolved_memory_max if resolved_memory_max is not None else 4096,
-        port=parsed_port if parsed_port is not None else (template.port_min if template else None),
+        port=parsed_port if parsed_port is not None else _freier_template_port(db, template),
         start_parameters=(start_parameters or "").strip()
-        or (template.start_parameters if template else None),
+        or (versions_vorlage.start_parameters if versions_vorlage else None),
         # Ein Haekchen schickt der Browser nur, WENN es gesetzt ist - fehlt das Feld,
         # steht hier None, und das heisst "normaler Server". Der Wert wird nicht aus einer
         # Vorlage ergaenzt: ServerTemplate hat kein solches Feld (server_template.py), und
@@ -208,12 +251,23 @@ def create_server_action(
         push_flash(request, f"Server-Erstellung fehlgeschlagen: {exc}", "error")
         return RedirectResponse(url="/servers/create", status_code=303)
 
+    # Datei-Vorlagen (server.properties, spigot.yml, ...) des Templates. Der Ordner ist
+    # frisch - darum ohne Vorschau. Port, Weltname und Seed bleiben dabei unberuehrt.
+    from app.services import datei_vorlage_service
+
+    notes = list(notes) + datei_vorlage_service.wende_bei_erstellung_an(db, server, template)
+    if template is not None and versions_vorlage is None:
+        notes.append(
+            f"Standard-Template '{template.name}' ist fuer Minecraft {template.mc_version}: "
+            "Loader, Java-Profil und Startparameter wurden darum nicht uebernommen.")
+
     audit_service.log_action(
         db,
         action="server.create",
         user_id=current_user.id,
         server_id=server.id,
-        details=f"type={server.server_type} version={server.mc_version}",
+        details=f"type={server.server_type} version={server.mc_version}"
+        + (f" template={template.name}" if template else ""),
     )
     # EIN SATZ, zusammengesetzt. push_flash setzt request.session["_flash"], und es gibt
     # genau EINEN Platz: Jeder weitere Aufruf ueberschreibt den vorherigen. Vorher stand

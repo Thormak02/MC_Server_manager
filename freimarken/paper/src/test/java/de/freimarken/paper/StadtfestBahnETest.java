@@ -718,17 +718,21 @@ class StadtfestBahnETest {
         String p = quelle("FreimarkenPlugin.java");
         // [E24] Der Haken ist ein Block mit Fang - die Sendestelle steht darin.
         String haken = "buch.gibNachBuchung(fest -> {";
-        // [E25] Erst die Zeilen, dann die Drossel, dann die Sendestelle - alles im Haken.
-        assertTrue(zwischen(p, "private void richteFestTaktEin()", haken,
-                "ansage.buchung(fest,", "drossel.buchung(fest,"),
-                "die Drossel fragt nach den Zeilen");
-        assertTrue(zwischen(p, haken, "drossel.buchung(fest,",
-                "buch.werte().ansageAbstandStunden(), getLogger()::info)) {",
-                "Festansage.sende(getServer().getOnlinePlayers(), zeilen);"),
-                "die Sendestelle steht hinter der Drossel");
+        // [E25] Erst die Zeilen, dann die Drossel, dann die Sendestelle - [E31] in
+        // Festansage.kuendige, das Plugin ruft sie im Haken mit der einen Sendestelle.
+        assertTrue(zwischen(p, haken, "ansage.kuendige(fest, buch.werte(), drossel,",
+                "getLogger()::info,",
+                "zeilen -> Festansage.sende(getServer().getOnlinePlayers(), zeilen,"),
+                "der Haken ruft kuendige mit der Sendestelle");
         assertEquals(1, Quellen.zaehle(p, haken));
-        assertEquals(1, Quellen.zaehle(p, "ansage.buchung(fest,"));
-        assertEquals(1, Quellen.zaehle(p, "drossel.buchung(fest,"));
+        assertEquals(1, Quellen.zaehle(p, "ansage.kuendige("));
+        assertEquals(0, Quellen.zaehle(p, "drossel.buchung("));
+        String a = quelle("Festansage.java");
+        assertTrue(zwischen(a, "void kuendige(", "buchung(fest, werte, uhrzeit);",
+                "drossel.buchung(fest, werte.ansageAbstandStunden(),", "sende.accept(zeilen);"),
+                "Zeilen, Drossel, Senden");
+        assertTrue(zwischen(a, "void kuendige(", "sende.accept(zeilen);",
+                "drossel.gesendet(fest.id());", "void erinnere("), "DANN gesendet");
         assertEquals(1, Quellen.zaehle(p, "if (drossel.absage(fest)) {"));
         assertEquals(1, Quellen.zaehle(p, "Festdrossel drossel = new Festdrossel(uhr::instant);"));
         assertTrue(p.indexOf("Festdrossel drossel = new") < p.indexOf(haken),

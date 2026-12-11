@@ -422,7 +422,10 @@ def render_velocity_toml(cfg: dict, backends: list[dict], lobby_name: str | None
     noetig sobald ein Spigot/Bukkit-Backend im Netz ist - Velocitys Modus ist global)."""
     bind_port = int(cfg["bind_port"])
     domain = (cfg.get("domain") or "").strip()
-    motd = _toml_escape(cfg.get("motd") or "Willkommen im Netzwerk")
+    # Velocity liest die MOTD nur als MiniMessage; der Editor schreibt Paragraf-Codes.
+    from app.services.motd_service import legacy_zu_minimessage
+
+    motd = _toml_escape(legacy_zu_minimessage(cfg.get("motd") or "Willkommen im Netzwerk"))
 
     lines: list[str] = []
     lines.append(f'config-version = "{cfg.get("config_version") or velocity_config_version()}"')

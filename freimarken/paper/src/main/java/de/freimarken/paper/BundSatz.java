@@ -70,6 +70,9 @@ enum BundSatz implements Satz {
     /** Die Beschreibung von {@code /hilfe} in der Befehlsliste [21.11.2026]. */
     BEFEHL_HILFE("befehl.beschreibung.hilfe", Art.WORT),
 
+    /** Die Beschreibung von {@code /wiki} in der Befehlsliste [10.12.2026, F32]. */
+    BEFEHL_WIKI("befehl.beschreibung.wiki", Art.WORT),
+
     /** Die Beschreibung von {@code /lotterie} in der Befehlsliste [22.11.2026]. */
     BEFEHL_LOTTERIE("befehl.beschreibung.lotterie", Art.WORT),
 
@@ -181,6 +184,8 @@ enum BundSatz implements Satz {
     BEFEHL_MITGLIED("befehl.beschreibung.mitglied", Art.WORT),
     /** {@code /auftrag} - Streit um Dienstauftraege [09.12.2026, A13]. Nur das Team. */
     BEFEHL_AUFTRAG("befehl.beschreibung.auftrag", Art.WORT),
+    /** {@code /vorrat} - die eigene Verbrauchsware [10.12.2026, A31]. Fuer jeden. */
+    BEFEHL_VORRAT("befehl.beschreibung.vorrat", Art.WORT),
     /** {@code /werbung} - Marktwerbung [07.12.2026, C4]. Fuer jeden. */
     BEFEHL_WERBUNG("befehl.beschreibung.werbung", Art.WORT),
 

@@ -798,6 +798,16 @@ final class Sprachliste {
      * laufenden Server nie.
      */
     static void schreibeVorlage(JavaPlugin plugin) {
+        // [F31, Pruefer 29] Die alte Vorlage ist die Saat der Ablage vorgabe-stand.yml.
+        // Steht die Ablage nicht (Saeen oder Schreiben gescheitert, Datei kaputt), bliebe
+        // sonst nach dem Ueberschreiben die neue Jar-Vorlage als Saat, und der naechste
+        // Start saete die Ablage mit den NEUEN Saetzen - das Update bliebe unbemerkt.
+        // Wie config-vorlage.yml bleibt sie dann liegen, bis die Ablage steht.
+        if (!Vorgabeabgleich.ablageSteht(plugin.getDataFolder().toPath())) {
+            plugin.getLogger().warning(VORLAGE + " bleibt, bis die Ablage "
+                    + Vorgabeabgleich.DATEI_STAND + " steht - sie ist die Saat der Ablage.");
+            return;
+        }
         plugin.saveResource(VORLAGE, true);
     }
 

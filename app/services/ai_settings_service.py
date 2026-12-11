@@ -26,6 +26,38 @@ from app.services.ai_provider_service import MODELLE, STANDARD_MODELLE
 PRAEFIX = "ai."
 SCHLUESSEL_KEY = f"{PRAEFIX}api_key"
 
+# Grenzen des freien Agenten. Standardwerte hier, damit Einstellungen, Agent und Oberflaeche
+# dieselben Zahlen kennen (der Agent importiert sie; umgekehrt waere es ein Kreisimport).
+#
+# Warum diese Werte (TODO "assistent limit ist zu gering"): Das Modell denkt bei Opus 5.5
+# immer mit, und das Denken zaehlt zu max_tokens. 3072 Token schnitten laengere Antworten
+# mitten im Satz ab. 16000 ist der empfohlene Wert fuer Anfragen ohne Streaming. Bezahlt
+# wird nur, was tatsaechlich erzeugt wird - die Grenze selbst kostet nichts.
+# Fuenf Nachsehen-Runden reichten fuer eine Lag-Analyse (Log, Config, Inhalte, Details,
+# zweite Config) nicht aus; zwoelf schon. Jede Runde ist eine Anfrage und zaehlt gegen den
+# Monatsdeckel - nicht aber gegen das Stundenkontingent, siehe ai_budget_service.
+STANDARD_AGENT_SCHRITTE = 12
+STANDARD_AGENT_MAX_TOKENS = 16_000
+STANDARD_AGENT_AUTO_RUNDEN = 5
+AGENT_GRENZEN: dict[str, tuple[int, int, int]] = {
+    # Schluessel: (Standard, kleinster, groesster Wert)
+    "agent_max_schritte": (STANDARD_AGENT_SCHRITTE, 1, 30),
+    # Hoechstens 32.000: ohne Streaming wartet die Verbindung bis zum Ende der Antwort,
+    # und eine laengere liefe in das Zeitlimit von zehn Minuten - bezahlt, aber verloren.
+    "agent_max_tokens": (STANDARD_AGENT_MAX_TOKENS, 1024, 32_000),
+    "agent_auto_runden": (STANDARD_AGENT_AUTO_RUNDEN, 0, 20),
+}
+
+
+def _grenzwert(roh: str, schluessel: str) -> int:
+    standard, kleinster, groesster = AGENT_GRENZEN[schluessel]
+    try:
+        wert = int(str(roh).strip())
+    except (TypeError, ValueError):
+        return standard
+    return min(groesster, max(kleinster, wert))
+
+
 # Die Funktionen, die es gibt - Reihenfolge wie in der Oberflaeche.
 FUNKTIONEN: dict[str, str] = {
     "crash_analyse": "Log- und Crash-Analyse",
@@ -102,6 +134,8 @@ def hole_einstellungen(db: Session) -> dict:
         "limit_tag": int(_lies(db, f"{PRAEFIX}limit_tag", str(STANDARD_LIMIT_TAG)) or 0),
         "namen_ersetzen": _bool(_lies(db, f"{PRAEFIX}namen_ersetzen"), False),
         "themensperre": _bool(_lies(db, f"{PRAEFIX}themensperre"), True),
+        **{name: _grenzwert(_lies(db, f"{PRAEFIX}{name}", str(werte[0])), name)
+           for name, werte in AGENT_GRENZEN.items()},
         "funktionen": funktionen,
         "modelle": {**STANDARD_MODELLE, **modelle},
         "preise": {**MODELLE, **preise},
@@ -166,6 +200,10 @@ def speichere(db: Session, werte: dict) -> list[str]:
     for feld, key in (("limit_stunde", "limit_stunde"), ("limit_tag", "limit_tag")):
         if werte.get(feld) is not None:
             _schreib(db, f"{PRAEFIX}{key}", str(max(1, int(werte[feld]))))
+
+    for name in AGENT_GRENZEN:
+        if str(werte.get(name) if werte.get(name) is not None else "").strip():
+            _schreib(db, f"{PRAEFIX}{name}", str(_grenzwert(werte[name], name)))
 
     modelle = {}
     for name in FUNKTIONEN:

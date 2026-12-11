@@ -61,6 +61,10 @@ class HilfeBefehlTest {
                         // true) und nicht an JEDER - wie /rang.
                         "&#e3c57e/rundgang&#6e7a82 - &#a5b4bfDein Rundgang durch Altfurt - "
                                 + "Stand, Spur aus und an, von vorn",
+                        // 10.12.2026, A31: /vorrat fuer jeden (freimarken.vorrat.nutzen).
+                        "&#e3c57e/vorrat&#6e7a82 - &#a5b4bfDein Vorrat an Feuerwerk und "
+                                + "anderer Verbrauchsware - kaufen im Muenzhaus, zuenden,"
+                                + " ausrufen",
                         // 09.12.2026, C12: /mitglied fuer jeden (freimarken.mitglied).
                         "&#e3c57e/mitglied&#6e7a82 - &#a5b4bfDeine Mitgliedschaft - Stand, "
                                 + "Abzeichen an/aus, Stiftertafel an/aus",
@@ -105,7 +109,11 @@ class HilfeBefehlTest {
                         "&#edf1f3Der Bund",
                         "&#e3c57e/menu&#6e7a82 - &#a5b4bfDas Hauptmenue - jeder Befehl mit "
                                 + "einem Klick",
-                        "&#e3c57e/hilfe&#6e7a82 - &#a5b4bfAlle Befehle, nach Bereichen geordnet",
+                        // 10.12.2026, F32: /hilfe ist das Mini-Wiki, /wiki daneben.
+                        "&#e3c57e/hilfe&#6e7a82 - &#a5b4bfDas Mini-Wiki mit den Themen - "
+                                + "/hilfe befehle zeigt alle Befehle",
+                        "&#e3c57e/wiki&#6e7a82 - &#a5b4bfDer Link auf das Spieler-Wiki - mit "
+                                + "einem Thema auf genau dessen Seite",
                         "&#e3c57e/regeln&#6e7a82 - &#a5b4bfWas auf diesem Server gilt - mit /regeln chat im Chat",
                         "&#e3c57e/freimarken&#6e7a82 - &#a5b4bfStand, Preise und Welt des "
                                 + "Freimarkenbunds",
@@ -269,7 +277,9 @@ class HilfeBefehlTest {
                 RangBefehle.RECHT);
         var baum = new Befehlsprobe(List.of(befehle().hilfe()));
 
-        assertEquals(1, baum.tippe("hilfe", dora));
+        // Seit F32 [10.12.2026] ist die Liste der Zweig /hilfe befehle - /hilfe allein
+        // zeigt das Mini-Wiki (HilfeWikiTest).
+        assertEquals(1, baum.tippe("hilfe befehle", dora));
 
         assertEquals(zeilen(HilfeBefehle.RECHT, RangBefehle.RECHT), dora.chatBild());
     }
@@ -291,7 +301,7 @@ class HilfeBefehlTest {
         // Liste von Befehlen liest sich auch im Serverprotokoll.
         var baum = new Befehlsprobe(List.of(befehle().hilfe()));
 
-        assertEquals(1, baum.tippeAufDerKonsole("hilfe"));
+        assertEquals(1, baum.tippeAufDerKonsole("hilfe befehle"));
 
         assertEquals(ALLES, baum.konsoleBild());
     }
@@ -307,7 +317,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(58, ALLES.size());
+        assertEquals(60, ALLES.size());
     }
 
     @Test

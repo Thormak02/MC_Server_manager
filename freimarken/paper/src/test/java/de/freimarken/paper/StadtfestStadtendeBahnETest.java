@@ -116,14 +116,9 @@ class StadtfestStadtendeBahnETest {
         Festdrossel drossel = new Festdrossel(() -> uhr[0]);
         this.ansage = ansage;
         this.drossel = drossel;
-        buch.gibNachBuchung(fest -> {
-            List<net.kyori.adventure.text.Component> zeilen = ansage.buchung(fest,
-                    buch.werte(), zeit -> UHRZEIT);
-            if (!zeilen.isEmpty() && drossel.buchung(fest,
-                    buch.werte().ansageAbstandStunden(), protokoll::add)) {
-                zeilen.forEach(z -> an.add(text(z)));
-            }
-        });
+        // [E31] Der Haken des Plugins: Festansage.kuendige (angesagt erst nach dem Senden).
+        buch.gibNachBuchung(fest -> ansage.kuendige(fest, buch.werte(), drossel,
+                zeit -> UHRZEIT, protokoll::add, zeilen -> zeilen.forEach(z -> an.add(text(z)))));
         buch.gibNachAbsage(fest -> {
             if (drossel.absage(fest)) {
                 ansage.absage(fest, zeit -> UHRZEIT).forEach(z -> an.add(text(z)));
@@ -311,6 +306,7 @@ class StadtfestStadtendeBahnETest {
         long id = feste.lege(erst.kasse(), erst.stadt(), "klein", 25_000L, WELT, 1, 64, 1,
                 erst.ende().plus(Duration.ofHours(2)), erst.ende().plus(Duration.ofHours(3)));
         assertTrue(drossel.buchung(feste.lies(id).orElseThrow(), 0, protokoll::add));
+        drossel.gesendet(id); // [E31] angesagt erst nach dem Senden
         an.clear();
         assertEquals(Freistadtbuch.Endebescheid.BEENDET, gibAuf(eins));
         assertEquals(1, geplant.size());

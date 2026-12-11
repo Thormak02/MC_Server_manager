@@ -1,0 +1,56 @@
+{# MOTD-Editor fuer die Netzwerk-MOTD (Universal-Lobby/Hub und Velocity).
+   Dasselbe Markup wie im Server-Editor, damit motd.js es ohne Aenderung bedient.
+   Eigene Farben (Paragraf-x) gibt es hier nicht: der Hub reicht den Text roh an den
+   Client weiter, und der kennt Paragraf-x nicht. #}
+{% set netz_zeilen = universal_lobby.hub_motd_zeilen or ["", ""] %}
+<div class="settings-section" id="motd-editor" data-hex="nein">
+    <strong>MOTD (Serverliste)</strong>
+    <p class="muted">
+        Zwei Zeilen mit Farben und Formatierung. Gilt fuer die Universal-Lobby (sofort) und
+        im Velocity-Modus fuer die Hauptadresse des Netzwerks (ab dem naechsten Proxy-Start;
+        der Manager uebersetzt die Codes dabei in Velocitys MiniMessage).
+    </p>
+
+    <div class="motd-palette" role="group" aria-label="Farben und Formatierung">
+        <div class="motd-gruppe" data-gruppe="farben"></div>
+        <div class="motd-gruppe" data-gruppe="formate"></div>
+        <div class="motd-gruppe motd-gruppe-extra">
+            <label class="motd-hex" hidden>
+                <input type="color" id="motd-hex" value="#55ffff">
+                <span>Eigene Farbe</span>
+            </label>
+            <button type="button" class="ghost" id="motd-clear">Codes entfernen</button>
+        </div>
+    </div>
+
+    <div class="grid settings-grid">
+        <div class="field-full">
+            <label for="motd_zeile1">Zeile 1</label>
+            <input id="motd_zeile1" name="hub_motd_zeile1" type="text" class="motd-eingabe"
+                   maxlength="200" autocomplete="off" spellcheck="false"
+                   value="{{ netz_zeilen[0] }}">
+            <span class="motd-zaehler muted" data-fuer="motd_zeile1"></span>
+        </div>
+        <div class="field-full">
+            <label for="motd_zeile2">Zeile 2</label>
+            <input id="motd_zeile2" name="hub_motd_zeile2" type="text" class="motd-eingabe"
+                   maxlength="200" autocomplete="off" spellcheck="false"
+                   value="{{ netz_zeilen[1] if netz_zeilen|length > 1 else '' }}">
+            <span class="motd-zaehler muted" data-fuer="motd_zeile2"></span>
+        </div>
+    </div>
+
+    <label>Vorschau</label>
+    <div class="motd-vorschau" aria-live="polite">
+        <div class="motd-vorschau-kopf">
+            <span class="motd-icon" aria-hidden="true"></span>
+            <div class="motd-vorschau-text">
+                <div class="motd-zeile" data-zeile="1"></div>
+                <div class="motd-zeile" data-zeile="2"></div>
+            </div>
+            <span class="motd-ping" aria-hidden="true">0/{{ universal_lobby.hub_max_players or 100 }}</span>
+        </div>
+    </div>
+    <p class="muted motd-hinweis"></p>
+</div>
+<script src="{{ request.url_for('static', path='js/motd.js') }}?v=1"></script>

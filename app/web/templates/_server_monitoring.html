@@ -1,0 +1,99 @@
+{#
+  MONITORING DER SERVER-DETAILANSICHT: Verlauf (CPU, RAM, Spieler, TPS), Lag-Warnung,
+  Lag-Berichte und Absturzanalyse. Die Daten holt static/js/monitoring.js von
+  /api/servers/<id>/monitoring und .../monitoring/absturz; gezeichnet wird als SVG ohne
+  fremde Bibliothek. Die Farben kommen aus den Theme-Variablen, das dunkle Theme zieht mit.
+#}
+<style>
+.mon-kopf { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+.mon-zeitraum { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.mon-zeitraum button { padding: 0.3rem 0.7rem; }
+.mon-zeitraum button.active { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.mon-graphen { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.9rem; margin-top: 0.8rem; }
+.mon-graph { border: 1px solid var(--border); border-radius: 0.8rem; padding: 0.6rem 0.7rem 0.4rem; background: var(--panel-soft); position: relative; }
+.mon-graph h3 { margin: 0 0 0.3rem; font-size: 0.95rem; display: flex; justify-content: space-between; gap: 0.5rem; }
+.mon-graph h3 span { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+.mon-graph svg { width: 100%; height: 140px; display: block; overflow: visible; }
+.mon-linie { fill: none; stroke: var(--accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.mon-flaeche { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: none; }
+.mon-linie-min { fill: none; stroke: var(--danger); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; opacity: 0.7; }
+.mon-schwelle { stroke: var(--danger); stroke-width: 1; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.mon-gitter { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mon-achse { fill: var(--muted); font-size: 10px; font-family: var(--font-ui); }
+.mon-zeiger { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mon-punkt { fill: var(--accent); }
+.mon-leer { color: var(--muted); font-size: 0.9rem; padding: 2.5rem 0; text-align: center; }
+.mon-tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.2rem 0.45rem; font-size: 0.8rem; box-shadow: var(--shadow); white-space: nowrap; }
+.mon-warnung { margin-top: 0.8rem; }
+.mon-berichte { margin-top: 0.8rem; }
+.mon-berichte details { border-top: 1px solid var(--border); padding: 0.45rem 0; }
+.mon-berichte summary { cursor: pointer; }
+.mon-einst { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.7rem; align-items: end; margin-top: 0.6rem; }
+.mon-crash { border-top: 1px solid var(--border); padding: 0.6rem 0; }
+.mon-crash dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 0.8rem; margin: 0.4rem 0 0; }
+.mon-crash dt { color: var(--muted); }
+.mon-crash dd { margin: 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 0.85rem; }
+</style>
+
+<section class="card" id="monitoring" data-server-id="{{ server.id }}">
+    <div class="mon-kopf">
+        <h2>Verlauf &amp; Leistung</h2>
+        <div class="mon-zeitraum" role="group" aria-label="Zeitraum">
+            {% for wert, text in [("1h", "1 Std."), ("6h", "6 Std."), ("24h", "24 Std."), ("7d", "7 Tage"), ("30d", "30 Tage")] %}
+            <button type="button" class="ghost{% if wert == '24h' %} active{% endif %}" data-zeitraum="{{ wert }}">{{ text }}</button>
+            {% endfor %}
+        </div>
+    </div>
+    <p class="muted" id="mon-hinweis">Gemessen wird jede Minute, solange der Server l&auml;uft. Nach 48 Stunden werden die Werte zu Stundenmitteln verdichtet und nach 30 Tagen gel&ouml;scht.</p>
+
+    <div id="mon-warnung" class="flash flash-error mon-warnung" hidden></div>
+
+    <div class="mon-graphen">
+        <div class="mon-graph" data-reihe="cpu"><h3>CPU (Prozess) <span data-aktuell></span></h3><div data-flaeche></div></div>
+        <div class="mon-graph" data-reihe="ram"><h3>RAM <span data-aktuell></span></h3><div data-flaeche></div></div>
+        <div class="mon-graph" data-reihe="spieler"><h3>Spieler <span data-aktuell></span></h3><div data-flaeche></div></div>
+        <div class="mon-graph" data-reihe="tps"><h3>TPS <span data-aktuell></span></h3><div data-flaeche></div></div>
+    </div>
+
+    <div class="mon-berichte">
+        <h3>Lag-Berichte</h3>
+        <div id="mon-berichte-liste"><p class="muted">Wird geladen &hellip;</p></div>
+    </div>
+
+    {% if can_control %}
+    <details class="mon-berichte">
+        <summary>Lag-Warnung einstellen</summary>
+        <form method="post" action="/servers/{{ server.id }}/monitoring/einstellungen" class="mon-einst" id="mon-einst-form">
+            <div>
+                <label><input type="checkbox" name="tps_an" value="1" id="mon-tps-an"> TPS abfragen</label>
+                <p class="muted" style="margin:0.2rem 0 0;font-size:0.85rem;">Nur Paper, Purpur (tps, mspt) und Spigot (tps). Die Antwort steht auch in der Konsole.</p>
+            </div>
+            <div>
+                <label for="mon-tps-minuten">TPS-Abfrage alle (Min.)</label>
+                <input id="mon-tps-minuten" name="tps_minuten" type="number" min="1" max="60" step="1">
+            </div>
+            <div>
+                <label for="mon-schwelle">Lag-Schwelle (TPS unter)</label>
+                <input id="mon-schwelle" name="schwelle" type="number" min="1" max="20" step="0.5">
+            </div>
+            <div>
+                <label for="mon-lag-minuten">Lag gilt ab (Min. am St&uuml;ck)</label>
+                <input id="mon-lag-minuten" name="lag_minuten" type="number" min="1" max="240" step="1">
+            </div>
+            <div class="align-end">
+                <button type="submit">Speichern</button>
+            </div>
+        </form>
+    </details>
+    {% endif %}
+</section>
+
+<section class="card" id="absturzanalyse" data-server-id="{{ server.id }}">
+    <div class="mon-kopf">
+        <h2>Absturzanalyse</h2>
+        <button type="button" class="ghost" id="mon-crash-neu">Neu einlesen</button>
+    </div>
+    <p class="muted">Die neuesten Crash-Reports (<code>crash-reports/</code>) und JVM-Absturzdateien (<code>hs_err_pid*.log</code>) dieses Servers, ausgewertet ohne KI. Den vollst&auml;ndigen Bericht und die KI-Analyse gibt es unter <a href="/servers/{{ server.id }}/logs">Logs</a>.</p>
+    <div id="mon-crash-inhalt"><p class="muted">Wird geladen &hellip;</p></div>
+</section>
+<script src="{{ request.url_for('static', path='js/monitoring.js') }}?v=1" defer></script>

@@ -253,7 +253,7 @@ record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege,
 
 
     /**
-     * Das Hauptmenue - zwoelf Eintraege in drei Zeilen.
+     * Das Hauptmenue - dreizehn Eintraege in drei Zeilen.
      *
      * <p><b>Die Reihenfolge ist der Weg eines Neulings</b> und nicht die Reihenfolge der
      * Bauschritte: erst der eigene Grund (Parzelle), dann das eigene Geld, dann der
@@ -294,7 +294,10 @@ record Menuetafel(Satz titel, int zeilen, List<Menuetafel.Eintrag> eintraege,
             new Eintrag(22, MenueSatz.REGELN_NAME, MenueSatz.REGELN_ERKLAERUNG,
                     "written_book", "regeln"),
             new Eintrag(23, MenueSatz.TERMINE_NAME, MenueSatz.TERMINE_ERKLAERUNG,
-                    "clock", "termine")));
+                    "clock", "termine"),
+            // /wiki [10.12.2026, F32]: der Link aufs Spieler-Wiki, neben den Auskuenften.
+            new Eintrag(24, MenueSatz.WIKI_NAME, MenueSatz.WIKI_ERKLAERUNG,
+                    "knowledge_book", "wiki")));
 
     /**
      * Der Gegenstandsname, wie er in einer Tafel steht - klein und ohne Rand.

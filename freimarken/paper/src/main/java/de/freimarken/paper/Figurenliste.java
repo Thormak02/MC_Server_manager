@@ -40,6 +40,7 @@ final class Figurenliste {
             "werbung",
             "ratsherr",
             "haus",
+            "vorrat",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile

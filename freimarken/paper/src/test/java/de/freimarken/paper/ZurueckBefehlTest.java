@@ -44,6 +44,8 @@ class ZurueckBefehlTest {
 
     private World welt;
     private Rueckweg rueckweg;
+    /** Die Zutrittsfrage dieser Probe - je Probe neu ALLES_OFFEN [35j-5]. */
+    private Reise.Zutritt zutritt;
     private Befehlsprobe baum;
 
     @BeforeAll
@@ -55,8 +57,11 @@ class ZurueckBefehlTest {
     void vorher() {
         welt = Serverprobe.welt(WELT);
         rueckweg = new Rueckweg();
-        Reise reise = new Reise(Logger.getLogger("ZurueckBefehlTest"), rueckweg, null,
-                Sprachprobe.spracheAusDemJar(), ALLES_OFFEN);
+        zutritt = ALLES_OFFEN;
+        // [35j-5] Eine echte Aufwaermzeit: null nimmt die Reise nicht mehr an.
+        Reise reise = new Reise(Logger.getLogger("ZurueckBefehlTest"), rueckweg,
+                new Aufwaermzeit(null, Sprachprobe.spracheAusDemJar()),
+                Sprachprobe.spracheAusDemJar(), (wer, w) -> zutritt.absage(wer, w));
         RueckwegBefehle befehle = new RueckwegBefehle(rueckweg, reise,
                 Sprachprobe.spracheAusDemJar());
         baum = new Befehlsprobe(List.of(befehle.zurueck()));
@@ -90,11 +95,16 @@ class ZurueckBefehlTest {
         // gemerkten Ort NICHT, kaeme hier wieder die Absage - und keine Zahltafel saehe
         // es, weil die eine Sendestelle unveraendert dasteht.
         //
-        // Beobachtet wird der Weg an seiner Schwelle: Reise.fuehre fragt als erstes die
-        // Aufwaermzeit, und die ist hier mit Absicht nicht da. Der Wurf von dort IST der
-        // Beleg, dass der Zweig in die Reise gegangen ist statt abzusagen. Eine echte
-        // Aufwaermzeit braeuchte eine JavaPlugin-Instanz; das steht im TODO.
-        assertThrows(NullPointerException.class, () -> baum.tippe("zurueck", spieler));
+        // Beobachtet wird der Weg an seiner Schwelle: Reise.fuehre fragt nach der
+        // Aufwaermzeit die Zutrittsfrage, und die wirft hier mit Absicht [35j-5, vorher
+        // eine fehlende Aufwaermzeit]. Der Wurf IST der Beleg, dass der Zweig in die
+        // Reise gegangen ist statt abzusagen.
+        zutritt = (wer, w) -> {
+            throw new IllegalStateException("in der Reise");
+        };
+        IllegalStateException wurf = assertThrows(IllegalStateException.class,
+                () -> baum.tippe("zurueck", spieler));
+        assertEquals("in der Reise", wurf.getMessage());
         assertEquals(List.of(), spieler.chatBild(),
                 "und zwar OHNE dem Spieler vorher abzusagen");
     }
@@ -114,5 +124,14 @@ class ZurueckBefehlTest {
     void dieKonsoleKehrtNichtZurueck() {
         assertThrows(CommandSyntaxException.class,
                 () -> baum.tippeAufDerKonsole("zurueck"));
+    }
+
+    @Test
+    @DisplayName("35j-5 - ohne Aufwaermzeit nimmt die Reise schon den Bau nicht an")
+    void ohneAufwaermzeitKeineReise() {
+        // Vorher: angenommen, und jeder reisende Zweig warf erst in fuehre.
+        assertThrows(IllegalArgumentException.class, () -> new Reise(
+                Logger.getLogger("ZurueckBefehlTest"), new Rueckweg(), null,
+                Sprachprobe.spracheAusDemJar(), ALLES_OFFEN));
     }
 }

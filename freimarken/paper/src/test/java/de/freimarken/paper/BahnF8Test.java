@@ -127,6 +127,7 @@ class BahnF8Test {
             "wirtschaft", "moderation", "team", "ortsmenue",   // feste Oberabschnitte
             "freistaedte.ausbau",                              // nur ausbau.stufen darunter
             "muenzhaus.kosmetik",                              // nur posten (JE_BLATT) darunter
+            "vorrat",                                          // feste Waren (Vorratsart) [A31]
             "jagd.belohnung",                                  // geschafft, wochenbester
             "rennen.belohnung", "rennen.belohnung.boot", "rennen.belohnung.flug",
             "rennen.belohnung.lauf", "rennen.belohnung.pferd",

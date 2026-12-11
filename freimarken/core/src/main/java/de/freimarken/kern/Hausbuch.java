@@ -560,8 +560,20 @@ public final class Hausbuch {
     public static boolean schildtextBrauchbar(String text, int hoechstens) {
         return text != null && !text.isEmpty() && text.equals(text.strip())
                 && text.length() <= hoechstens && SCHILDZEICHEN.matcher(text).matches()
-                && text.codePoints().anyMatch(
-                        z -> Character.isLetterOrDigit(z) && Klartext.sichtbaresZeichen(z));
+                && schildtextZeigt(text);
+    }
+
+    /**
+     * Ob ein Namensschild etwas zeigt [10.12.2026, B31]: mindestens ein Buchstabe oder eine
+     * Ziffer, der {@link Klartext#sichtbaresZeichen} ist. Die EINE Frage fuer die Eingabe
+     * ({@link #schildtextBrauchbar}) UND fuer jede Anzeige eines gespeicherten Texts: Ein
+     * Schild, das vor B28 nur aus Fuellern gespeichert wurde, gilt beim Zeigen wie keins
+     * (Weltschild mit dem Hausnamen, Eingabefenster leer). Laenge und Zeichenliste fragt die
+     * Anzeige bewusst NICHT - ein altes Schild verschwindet nicht, weil die Grenze sank.
+     */
+    public static boolean schildtextZeigt(String text) {
+        return text != null && text.codePoints().anyMatch(
+                z -> Character.isLetterOrDigit(z) && Klartext.sichtbaresZeichen(z));
     }
 
     /**

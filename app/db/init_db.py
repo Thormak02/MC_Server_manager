@@ -27,6 +27,7 @@ from app.models.server import Server  # noqa: F401
 from app.models.server_modpack_state import ServerModpackState  # noqa: F401
 from app.models.server_permission import ServerPermission  # noqa: F401
 from app.models.server_template import ServerTemplate  # noqa: F401
+from app.models.server_template_file import ServerTemplateFile  # noqa: F401
 from app.models.shop_bestellung import ShopBestellung  # noqa: F401
 from app.models.shop_erklaerung import ShopErklaerung  # noqa: F401
 from app.models.wiki_seite import WikiSeite, WikiVersion  # noqa: F401

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+import threading
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -19,6 +20,53 @@ from app.services.process_service import is_running, send_console_command, start
 
 _BACKUP_SCOPES = {"full", "world", "config"}
 _PRE_ACTIONS = {"none", "save_all", "stop_start"}
+
+# ZEILEN, DIE GERADE GESCHRIEBEN WERDEN - aus JEDEM Weg (Hintergrund, Zeitplan,
+# Uebernahme, KI, JSON-API) [11.12.2026, Pruefer B36]. Ohne dieses Register galt
+# eine synchrone Sicherung auf der Seite als "unterbrochen", und delete_backup
+# liess die Zeile loeschen, waehrend ihr ZIP noch wuchs.
+_SCHREIBT_SCHLOSS = threading.Lock()
+_SCHREIBT: set[int] = set()
+
+
+def schreibende_backup_ids() -> set[int]:
+    with _SCHREIBT_SCHLOSS:
+        return set(_SCHREIBT)
+
+
+def _freier_zip_pfad(db: Session, ordner: Path, name: str) -> Path:
+    """Ein ZIP-Pfad, den weder eine Datei noch eine Zeile belegt [11.12.2026].
+
+    zipfile "w" kuerzt eine vorhandene Datei sofort: Zweimal "pre-update" (oder ein
+    Zeitplan mit festem Namen) ueberschrieb die aeltere Sicherung, und deren
+    success-Zeile zeigte danach auf das neue (oder bei Abbruch ein halbes) Archiv.
+    Die Zeilenpruefung zaehlt mit, weil Klone dieselben Pfade teilen.
+    """
+    for nummer in range(1, 10000):
+        stamm = name if nummer == 1 else f"{name}-{nummer}"
+        pfad = (ordner / f"{stamm}.zip").resolve()
+        belegt = db.scalar(select(Backup.id).where(Backup.storage_path == str(pfad)))
+        if not pfad.exists() and belegt is None:
+            return pfad
+    raise ValueError("Kein freier Dateiname fuer dieses Backup - bitte anderen Namen waehlen.")
+
+
+def _kein_hintergrundlauf(server_id: int) -> None:
+    """Wirft ValueError, solange fuer den Server eine Hintergrund-Sicherung laeuft."""
+    from app.services import backup_auftrag_service
+
+    if backup_auftrag_service.laeuft(server_id):
+        raise ValueError("Es laeuft gerade eine Sicherung dieses Servers - bitte "
+                         "warten, bis sie fertig ist.")
+
+
+class BackupAbgebrochen(Exception):
+    """Der Betreiber hat die laufende Sicherung abgebrochen.
+
+    KEIN ValueError: _write_zip faengt ValueError je Datei als "uebersprungen" -
+    ein Abbruch muss durch die Schleife hindurch bis create_backup.
+    """
+
 
 # Welche Umfaenge einen Abzug der PLUGIN-DATENBANK mitnehmen [26.11.2026].
 #
@@ -130,7 +178,8 @@ def _iter_backup_files(server_base: Path, scope: str) -> list[Path]:
 
 
 def _write_zip(server_base: Path, files: list[Path], destination_zip: Path,
-               zusatz: dict[str, Path] | None = None) -> tuple[int, int, int]:
+               zusatz: dict[str, Path] | None = None,
+               fortschritt=None, abbruch=None) -> tuple[int, int, int]:
     """Schreibt das Archiv. ``zusatz`` sind Dateien AUSSERHALB des Serverordners.
 
     Der Abzug der Plugin-Datenbank liegt in einem Wegwerfordner, nicht im
@@ -143,7 +192,14 @@ def _write_zip(server_base: Path, files: list[Path], destination_zip: Path,
     skipped_files = 0
     destination_zip_resolved = destination_zip.resolve()
     with zipfile.ZipFile(destination_zip, mode="w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for file in files:
+        for nummer, file in enumerate(files):
+            # Fortschritt VOR der Datei: "nummer" Dateien sind erledigt. Ein Abbruch
+            # greift zwischen zwei Dateien - eine grosse Datei mitten im Schreiben
+            # laesst sich nicht sauber unterbrechen.
+            if fortschritt is not None:
+                fortschritt.datei(nummer)
+            if abbruch is not None and abbruch.is_set():
+                raise BackupAbgebrochen("Sicherung abgebrochen.")
             if not file.exists() or not file.is_file():
                 continue
             try:
@@ -208,6 +264,8 @@ def _write_zip(server_base: Path, files: list[Path], destination_zip: Path,
                 # vollstaendig AUSSIEHT und keine ist.
                 skipped_files += 1
                 continue
+    if fortschritt is not None:
+        fortschritt.datei(len(files))
     return size_bytes, written_files, skipped_files
 
 
@@ -244,7 +302,12 @@ def create_backup(
     pre_action: str = "none",
     backup_type: str = "manual",
     custom_name: str | None = None,
+    fortschritt=None,
+    abbruch=None,
 ) -> Backup:
+    """``fortschritt``/``abbruch`` kommen nur vom Hintergrundlauf
+    (backup_auftrag_service); alle anderen Wege rufen ohne sie und laufen wie
+    bisher."""
     scope = backup_scope.strip().lower() if backup_scope else "full"
     if scope not in _BACKUP_SCOPES:
         raise ValueError("Ungueltiger Backup-Scope. Erlaubt: full/world/config.")
@@ -253,10 +316,16 @@ def create_backup(
         raise ValueError("Ungueltige Backup-Pre-Action. Erlaubt: none/save_all/stop_start.")
 
     base = _server_base(server)
+    if fortschritt is None:
+        # Zeitplan, Uebernahme, KI und die JSON-API laufen synchron - waehrend
+        # eines Hintergrundlaufs schriebe sonst ein zweiter Lauf daneben, und
+        # beide setzten sich server.status gegenseitig zurueck.
+        _kein_hintergrundlauf(server.id)
     now = datetime.now()
     backup_label = _safe_name(custom_name or f"{server.slug}-{scope}-{now:%Y%m%d-%H%M%S}")
     target_dir = _backup_folder_for_server(db, server)
-    zip_path = (target_dir / f"{backup_label}.zip").resolve()
+    zip_path = _freier_zip_pfad(db, target_dir, backup_label)
+    backup_label = zip_path.stem
 
     backup = Backup(
         server_id=server.id,
@@ -269,19 +338,30 @@ def create_backup(
     db.add(backup)
     db.commit()
     db.refresh(backup)
+    if fortschritt is not None:
+        fortschritt.angelegt(backup)
 
     was_running = is_running(server.id)
     previous_status = server.status
+    # Als Wert gemerkt: Nach einem Abbruch ist die Zeile geloescht, und backup.id
+    # liesse sich im finally nicht mehr lesen.
+    register_id = backup.id
     try:
+        with _SCHREIBT_SCHLOSS:
+            _SCHREIBT.add(register_id)
         server.status = "backup_running"
         db.add(server)
         db.commit()
 
+        if fortschritt is not None:
+            fortschritt.phase("vorbereiten")
         if was_running and action == "save_all":
             send_console_command(db, server, "save-all flush", initiated_by_user_id)
         if was_running and action == "stop_start":
             stop_server(db, server, initiated_by_user_id, force=False)
 
+        if fortschritt is not None:
+            fortschritt.phase("sammeln")
         files = _iter_backup_files(base, scope)
         # Falls Backup-Zielordner innerhalb des Serverordners liegt, Ziel-Dateien ausschliessen.
         target_dir = zip_path.parent.resolve()
@@ -301,9 +381,13 @@ def create_backup(
         zusatz: dict[str, Path] = {}
         hinweis: str | None = None
         wegwerf: Path | None = None
+        if abbruch is not None and abbruch.is_set():
+            raise BackupAbgebrochen("Sicherung abgebrochen.")
         if scope in UMFAENGE_MIT_DATENBANK:
             import tempfile
 
+            if fortschritt is not None:
+                fortschritt.phase("datenbank")
             wegwerf = Path(tempfile.mkdtemp(prefix="mcm-dbabzug-"))
             abzug = wegwerf / "freimarken-datenbank.sql"
             gelungen, hinweis = datenbanksicherung_service.schreibe_abzug(
@@ -312,8 +396,12 @@ def create_backup(
                 zusatz[datenbanksicherung_service.NAME_IM_ARCHIV] = abzug
 
         try:
+            if fortschritt is not None:
+                fortschritt.dateien(files)
+                fortschritt.phase("packen")
             size_bytes, written_files, skipped_files = _write_zip(
-                base, files, zip_path, zusatz)
+                base, files, zip_path, zusatz, fortschritt=fortschritt,
+                abbruch=abbruch)
         finally:
             # DER ABZUG LIEGT DANACH NUR NOCH IM ARCHIV: Ein vergessener
             # Wegwerfordner traegt alle Spielerdaten im Klartext, und zwar
@@ -345,7 +433,42 @@ def create_backup(
                 + (f" datenbank={hinweis}" if hinweis else "")
             ),
         )
+        # AUFBEWAHRUNG an EINER Stelle: Hier laufen alle Wege vorbei - manuell,
+        # Zeitplan, Uebernahme, KI. Ein Fehler darin laesst die Sicherung
+        # gelingen; sie ist geschrieben und gebucht.
+        try:
+            from app.services import backup_aufbewahrung_service
+
+            backup_aufbewahrung_service.nach_sicherung(db, server, fertig_id=backup.id)
+        except Exception:  # noqa: BLE001
+            import logging
+
+            logging.getLogger(__name__).exception(
+                "Aufbewahrung nach Sicherung %s fehlgeschlagen", backup.id)
         return backup
+    except BackupAbgebrochen:
+        # Abgebrochen ist kein Fehler: Die halbe ZIP kommt weg (sie ist nach dem
+        # with in _write_zip geschlossen), die Zeile auch - eine Sicherung, die
+        # es nicht gibt, soll nicht in der Liste stehen. Das Protokoll behaelt sie.
+        try:
+            teil = Path(backup.storage_path)
+            andere = db.scalars(select(Backup).where(
+                Backup.storage_path == backup.storage_path,
+                Backup.id != backup.id)).first()
+            if andere is None and teil.is_file():
+                teil.unlink()
+        except OSError:
+            pass
+        audit_service.log_action(
+            db,
+            action="backup.cancel",
+            user_id=initiated_by_user_id,
+            server_id=server.id,
+            details=f"backup_id={backup.id} name={backup.backup_name} scope={scope}",
+        )
+        db.delete(backup)
+        db.commit()
+        raise
     except Exception as exc:
         backup.status = "error"
         backup.size_bytes = None
@@ -353,6 +476,8 @@ def create_backup(
         db.commit()
         raise ValueError(f"Backup fehlgeschlagen: {exc}") from exc
     finally:
+        with _SCHREIBT_SCHLOSS:
+            _SCHREIBT.discard(register_id)
         if action == "stop_start" and was_running and not is_running(server.id):
             start_server(db, server, initiated_by_user_id)
         if server.status == "backup_running":
@@ -361,7 +486,13 @@ def create_backup(
             db.commit()
 
 
-def delete_backup(db: Session, *, backup: Backup, initiated_by_user_id: int | None) -> None:
+def delete_backup(db: Session, *, backup: Backup, initiated_by_user_id: int | None,
+                  grund: str | None = None) -> None:
+    from app.services import backup_auftrag_service
+
+    if backup.id in backup_auftrag_service.laufende_backup_ids():
+        raise ValueError("Diese Sicherung wird gerade geschrieben - erst abbrechen "
+                         "oder warten.")
     path = Path(backup.storage_path).expanduser().resolve()
     # Die ZIP-Datei nur entfernen, wenn KEINE andere Backup-Zeile mehr darauf zeigt.
     # Beim Server-Duplizieren werden Backups nur als Pointer (gleicher storage_path) uebernommen -
@@ -380,7 +511,8 @@ def delete_backup(db: Session, *, backup: Backup, initiated_by_user_id: int | No
         action="backup.delete",
         user_id=initiated_by_user_id,
         server_id=backup.server_id,
-        details=f"backup_id={backup.id} name={backup.backup_name}",
+        details=f"backup_id={backup.id} name={backup.backup_name}"
+                + (f" grund={grund}" if grund else ""),
     )
     db.delete(backup)
     db.commit()
@@ -407,6 +539,9 @@ def restore_backup(
     path = Path(backup.storage_path).expanduser().resolve()
     if not path.exists() or not path.is_file():
         raise ValueError("Backup-Datei nicht gefunden.")
+    # Ein Restore leert den Serverordner - waehrend eine Sicherung ihn liest,
+    # wuerde sie still unvollstaendig und trotzdem "success".
+    _kein_hintergrundlauf(server.id)
 
     was_running = is_running(server.id)
     if was_running and not stop_if_running:

@@ -61,6 +61,11 @@ permissions:
   freimarken.hilfe:
     description: Alle Befehle nach Bereichen lesen
     default: true
+  # Den Link aufs Spieler-Wiki holen: /wiki und /wiki <thema> [10.12.2026, F32]. Fuer
+  # jeden - das Wiki ist oeffentlich.
+  freimarken.wiki:
+    description: Den Link auf das Spieler-Wiki im Chat bekommen
+    default: true
   # Ein Los ziehen: /lotterie und /lotterie ziehen [22.11.2026, Schritt 14]. EIN Recht
   # fuer Ansehen und Mitmachen, nicht zwei: Der Stand sagt nur, was ein Los kostet, und
   # wer das nicht lesen darf, soll auch nicht ziehen - zwei Rechte waeren hier eine
@@ -550,6 +555,11 @@ permissions:
   freimarken.auftrag.schlichten:
     description: Streit um Dienstauftraege entscheiden, offene Auftraege und angenommene Dienste entfernen (/auftrag)
     default: op
+  # Den eigenen Vorrat an Verbrauchsware ansehen, im Muenzhaus kaufen und zuenden
+  # (/vorrat, Vorratshaendler) [10.12.2026, A31]. Fuer JEDEN - bezahlt wird in Goldmark.
+  freimarken.vorrat.nutzen:
+    description: Den eigenen Vorrat an Verbrauchsware ansehen, kaufen und zuenden (/vorrat)
+    default: true
   # BAHN-A: neue Rechte direkt UEBER dieser Zeile
   # Haeuser in Altfurt mieten, zahlen, Gaeste, kuendigen [08.12.2026, B2]. Fuer JEDEN.
   freimarken.haus:

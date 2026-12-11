@@ -68,6 +68,13 @@ class KiAntwort:
     """Warum die Antwort endete: "ende", "laenge", "werkzeug" - "laenge" heisst
     abgeschnitten, das muss der Nutzer erfahren."""
 
+    bloecke: list[dict] = field(default_factory=list)
+    """Die Inhaltsbloecke der Antwort UNVERAENDERT, samt Denkbloecken.
+
+    Gebraucht von der Agenten-Schleife: Spielt sie einen Werkzeugaufruf zurueck, muss der
+    Assistenten-Zug so zurueckgehen, wie er kam. Opus 5.5 denkt immer mit, und ein
+    Denkblock, der fehlt oder veraendert wurde, bricht die Runde."""
+
 
 # Name -> Angaben. cent_ein/cent_aus sind US-Cent je 1 Million Token.
 MODELLE: dict[str, dict] = {
@@ -108,6 +115,20 @@ def kosten_cent(modell: str, tokens_ein: int, tokens_aus: int,
     return ein + aus
 
 
+def _als_inhalt(inhalt) -> list | str:
+    """Inhalt eines Zuges immer als Blockliste, sobald er Text hat.
+
+    Die Agenten-Schleife sendet die erste Frage in Runde 1 als Text und ab Runde 2 als
+    Textblock (ai_service._als_bloecke). Mit zurueckgespielten Denkbloecken prueft der
+    Anbieter, dass die Vorgeschichte unveraendert ist - beide Formen gehen deshalb in
+    DERSELBEN Form hinaus, statt sich auf eine Gleichsetzung beim Anbieter zu verlassen.
+    """
+    if isinstance(inhalt, list):
+        return inhalt
+    text = str(inhalt or "")
+    return [{"type": "text", "text": text}] if text else text
+
+
 class AnthropicAnbieter:
     """Claude ueber die Messages-API."""
 
@@ -134,8 +155,11 @@ class AnthropicAnbieter:
             return False, str(exc)
         return True, f"Verbindung steht (Antwort: {antwort.text.strip()[:40]})."
 
+    # Zehn Minuten wie im offiziellen SDK. Mit 120 Sekunden brach eine lange Antwort mit
+    # 16000 Token Grenze ab, nachdem sie schon bezahlt war: urllib wartet ohne Streaming
+    # auf das erste Byte, und das kommt erst, wenn die ganze Antwort fertig ist.
     def frage(self, anfrage: KiAnfrage, schluessel: str, *,
-              zeitlimit: float = 120.0) -> KiAntwort:
+              zeitlimit: float = 600.0) -> KiAntwort:
         if not (schluessel or "").strip():
             raise KiFehler("Es ist kein API-Schluessel hinterlegt.")
 
@@ -149,8 +173,7 @@ class AnthropicAnbieter:
                  # unveraendert durchgelassen. Ohne sie koennte ein Agent sein Werkzeug
                  # nicht zurueckmelden: das Modell saehe den eigenen Aufruf nicht und
                  # wuerde ihn beim naechsten Zug wiederholen.
-                 "content": (n["inhalt"] if isinstance(n.get("inhalt"), list)
-                             else str(n.get("inhalt") or ""))}
+                 "content": _als_inhalt(n.get("inhalt"))}
                 for n in anfrage.nachrichten
             ],
         }
@@ -226,6 +249,8 @@ class AnthropicAnbieter:
             tokens_aus=int(verbrauch.get("output_tokens") or 0),
             werkzeug_aufrufe=werkzeuge,
             abbruchgrund=grund,
+            bloecke=[dict(teil) for teil in (roh.get("content") or [])
+                     if isinstance(teil, dict)],
         )
 
 

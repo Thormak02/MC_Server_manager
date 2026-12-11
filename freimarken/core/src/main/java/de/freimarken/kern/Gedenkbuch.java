@@ -401,8 +401,13 @@ public final class Gedenkbuch {
                                boolean erstatten, String grund) {
         // [Pruefer 28] Ein Grund, der nichts zeigt (nur Leerraum oder Fueller) oder etwas
         // Unsichtbares traegt, ist kein Grund - dasselbe wie leer; das Fenster weist ihn ab.
-        String gespeichert = !Klartext.sichtbarBrauchbar(grund) ? null
-                : Gedenkablage.gedeckelt(grund.strip());
+        // [F31, Pruefer 29] Dieselbe Regel wie jede Eingabe, die ein anderer liest
+        // (Klartext.eingabeBrauchbar): auch ein Abschnittszeichen faerbt dem Stifter die
+        // Zeile um. Erst gedeckelt (GRUND_ZEICHEN Codepunkte), dann geprueft - die Grenze
+        // in UTF-16-Einheiten ist dafuer doppelt so weit.
+        String gedeckelt = grund == null ? null : Gedenkablage.gedeckelt(grund.strip());
+        String gespeichert = gedeckelt != null && Klartext.eingabeBrauchbar(gedeckelt, 1,
+                2 * Gedenkablage.GRUND_ZEICHEN) ? gedeckelt : null;
         return imZug(() -> {
             Optional<Gedenkablage.Eintrag> e = ablage.lies(nr);
             if (e.isEmpty()) {

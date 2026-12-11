@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,10 +42,34 @@ final class Festdrossel {
      * niemand die Drossel, und das Fest steht hier nicht.
      */
     private final Set<Long> gedrosselt = new HashSet<>();
+    /**
+     * [E31] Die Fest-ids, deren Ansage die Drossel FREIGAB, die aber noch nicht hinausging
+     * (mit ihrer Art und [E32] den werfenden Nachholversuchen). Erst {@link #gesendet} macht
+     * daraus "angesagt"; wirft das Senden, bleibt das Fest hier, und {@link #nachzuholen}
+     * gibt es dem naechsten Takt. Die Zeit je Kasse ist schon gesetzt - ein zweites Fest der
+     * Stadt wird so nicht zusaetzlich angesagt.
+     */
+    private final Map<Long, Ausstand> ausstehend = new LinkedHashMap<>();
+
+    /** Eine ausstehende Ansage: Erinnerung oder Ankuendigung, dazu die Fehlversuche [E32]. */
+    private record Ausstand(boolean erinnerung, int versuche) {
+    }
     /** Der vorherige Lauf der Erinnerung - null bis zum ersten Lauf (der nur merkt). */
     private Instant vorherLauf;
     /** Die Fest-ids, die im vorherigen Lauf offen waren. */
     private Set<Long> vorherOffen = Set.of();
+    /**
+     * [E33, Pruefer 31] Je Fest-id die Zeit der Buchung (aus dem Haken, {@link #gebucht}). Ein
+     * Fest, das in einer Luecke ohne Lauf gebucht wurde, fehlt in {@link #vorherOffen}; ist es
+     * VOR seinem Erinnerungszeitpunkt gebucht, bleibt seine Erinnerung. Im Speicher.
+     */
+    private final Map<Long, Instant> gebuchtAm = new HashMap<>();
+    /**
+     * [Abschluss 34] Wer jede Erinnerung bekommt, die die Drossel anhielt - der Hinweis an den
+     * Stadtbesitzer ({@code Festhinweis}); ohne Anschluss nichts. Nur Erinnerungen: eine
+     * gedrosselte Ankuendigung hoert der Bucher schon im Stadtmenue.
+     */
+    private Consumer<Festablage.Fest> erinnerungGedrosselt = fest -> { };
 
     Festdrossel(Supplier<Instant> uhr) {
         if (uhr == null) {
@@ -53,15 +78,21 @@ final class Festdrossel {
         this.uhr = uhr;
     }
 
+    /** [Abschluss 34] Der Haken fuer jede gedrosselte Erinnerung; null nimmt ihn weg. */
+    synchronized void gibErinnerungGedrosselt(Consumer<Festablage.Fest> haken) {
+        this.erinnerungGedrosselt = haken == null ? fest -> { } : haken;
+    }
+
     /**
      * Die Erinnerungen dieses Laufs [E25]: ein offenes Fest, dessen Zeitpunkt
      * {@code beginn - erinnerung-stunden} in (vorheriger Lauf, jetzt] liegt UND das schon im
-     * vorherigen Lauf offen war. Der erste Lauf nach dem Start merkt nur - so kein Doppel nach
+     * vorherigen Lauf offen war - [E33] oder vor diesem Zeitpunkt gebucht wurde - und [E33]
+     * noch nicht begonnen hat. Der erste Lauf nach dem Start merkt nur - so kein Doppel nach
      * einem Neustart und nie zugleich mit der Buchungsansage. Auch die Erinnerung geht durch
      * die Drossel (sonst bucht man gedrosselt-still knapp ueber der Grenze, hoert Sekunden spaeter
      * die Erinnerung und sagt laut ab); gedrosselt bleibt EINE Protokollzeile. Eine Erinnerung
-     * zaehlt als angesagt. Faellt der Lauf vorher aus (Wurf), bleibt der Stand stehen, und der
-     * naechste Lauf holt das Fenster nach.
+     * zaehlt als angesagt - [E31] erst nach {@link #gesendet}. Faellt der Lauf vorher aus
+     * (Wurf), bleibt der Stand stehen, und der naechste Lauf holt das Fenster nach.
      */
     synchronized List<Festablage.Fest> erinnerungen(List<Festablage.Fest> offene,
                                                     Festwerte werte,
@@ -76,33 +107,72 @@ final class Festdrossel {
         // Was nicht mehr offen ist, kann nicht mehr abgesagt werden - vergessen.
         angesagt.retainAll(offen);
         gedrosselt.retainAll(offen);
+        ausstehend.keySet().retainAll(offen);
+        gebuchtAm.keySet().retainAll(offen);
         List<Festablage.Fest> faellig = new ArrayList<>();
+        List<Festablage.Fest> angehalten = new ArrayList<>();
         if (vorher == null) {
             return faellig;
         }
         for (Festablage.Fest fest : offene) {
             Festwerte.Paket p = werte.pakete().get(fest.paket());
-            if (p == null || p.erinnerungStunden() <= 0 || !warOffen.contains(fest.id())) {
+            if (p == null || p.erinnerungStunden() <= 0) {
                 continue;
             }
             Instant zeitpunkt = fest.beginn().minus(Duration.ofHours(p.erinnerungStunden()));
-            if (zeitpunkt.isAfter(vorher) && !zeitpunkt.isAfter(jetzt)
-                    && buchung(fest, werte.ansageAbstandStunden(), protokoll)) {
-                faellig.add(fest);
+            // [E33] Offen VOR dem Zeitpunkt: im vorherigen Lauf gesehen ODER vorher gebucht
+            // (der Haken) - so verschluckt eine Luecke ohne Lauf kein darin gebuchtes Fest.
+            Instant gebucht = gebuchtAm.get(fest.id());
+            boolean vorDemZeitpunkt = warOffen.contains(fest.id())
+                    || (gebucht != null && gebucht.isBefore(zeitpunkt));
+            // [E33] Nur vor Beginn - kein Schwall fuer laufende Feste nach einer Luecke; VOR
+            // frei, sonst setzte ein laufendes Fest die Zeit der Kasse.
+            if (vorDemZeitpunkt && zeitpunkt.isAfter(vorher) && !zeitpunkt.isAfter(jetzt)
+                    && fest.beginn().isAfter(jetzt)) {
+                if (frei(fest, werte.ansageAbstandStunden(), protokoll, true)) {
+                    faellig.add(fest);
+                } else {
+                    angehalten.add(fest);
+                }
+            }
+        }
+        // [Abschluss 34] Je angehaltener Erinnerung der Haken, mit EIGENEM Fang: ein Wurf
+        // nimmt weder den anderen noch den Erinnerungen dieses Laufs etwas weg.
+        for (Festablage.Fest fest : angehalten) {
+            try {
+                erinnerungGedrosselt.accept(fest);
+            } catch (RuntimeException fehler) {
+                protokoll.accept("Stadtfest-Hinweis an den Besitzer gestoert: " + fest.stadt()
+                        + ", Fest " + fest.id() + " (" + fehler.getClass().getSimpleName()
+                        + ": " + fehler.getMessage() + ").");
             }
         }
         return faellig;
     }
 
     /**
-     * Darf die Ankuendigung dieser Buchung hinaus? Ja: die Zeit je Kasse und das Fest sind
-     * gemerkt. Nein (gedrosselt): genau EINE Zeile an {@code protokoll} - Stadt, Fest und letzte
-     * Ansage; das Fest bleibt gebucht.
+     * [E33] Dieses Fest ist JETZT gebucht - der Haken nach der Buchung meldet es, auch ohne
+     * Ankuendigung. Nur fuer {@link #erinnerungen}: vor dem Zeitpunkt gebucht = erinnern.
+     */
+    synchronized void gebucht(Festablage.Fest fest) {
+        gebuchtAm.put(fest.id(), uhr.get());
+    }
+
+    /**
+     * Darf die Ankuendigung dieser Buchung hinaus? Ja: die Zeit je Kasse ist gemerkt, das Fest
+     * steht AUS - [E31] angesagt ist es erst nach {@link #gesendet}. Nein (gedrosselt): genau
+     * EINE Zeile an {@code protokoll} - Stadt, Fest und letzte Ansage; das Fest bleibt gebucht.
      *
      * @param abstandStunden der HEUTIGE Wert (ein Neuladen wirkt sofort); 0 = keine Drossel
      */
     synchronized boolean buchung(Festablage.Fest fest, int abstandStunden,
                                  Consumer<String> protokoll) {
+        return frei(fest, abstandStunden, protokoll, false);
+    }
+
+    /** Die Drossel fuer Ankuendigung und Erinnerung - {@code erinnerung} merkt nur die Art. */
+    private boolean frei(Festablage.Fest fest, int abstandStunden, Consumer<String> protokoll,
+                         boolean erinnerung) {
         Instant jetzt = uhr.get();
         Instant vorher = letzte.get(fest.kasse());
         if (abstandStunden > 0 && vorher != null
@@ -116,7 +186,68 @@ final class Festdrossel {
         }
         letzte.put(fest.kasse(), jetzt);
         gedrosselt.remove(fest.id());
-        angesagt.add(fest.id());
+        ausstehend.put(fest.id(), new Ausstand(erinnerung, 0));
+        return true;
+    }
+
+    /**
+     * [E31] Die freigegebene Ansage dieses Fests ging hinaus: jetzt erst ist es angesagt (die
+     * Absage hoeren dann alle). Ohne Freigabe geschieht nichts - so kein "angesagt" aus Versehen.
+     */
+    synchronized void gesendet(long id) {
+        if (ausstehend.remove(id) != null) {
+            angesagt.add(id);
+        }
+    }
+
+    /** Eine Ansage, die ein Wurf beim Senden liegen liess [E31] - mit ihrer Art. */
+    record Nachholen(Festablage.Fest fest, boolean erinnerung) {
+    }
+
+    /**
+     * [E31] Was nachzuholen ist: freigegeben, nicht gesendet, das Fest noch offen und noch
+     * nicht begonnen. Alles andere ist vergessen - ein begonnenes Fest sagt der Takt selbst an.
+     * Die Drossel fragt hier NICHT erneut: die Freigabe gilt, die Zeit der Kasse steht schon.
+     */
+    synchronized List<Nachholen> nachzuholen(List<Festablage.Fest> offene) {
+        Instant jetzt = uhr.get();
+        List<Nachholen> nach = new ArrayList<>();
+        Set<Long> bleibt = new HashSet<>();
+        for (Festablage.Fest fest : offene) {
+            Ausstand a = ausstehend.get(fest.id());
+            if (a != null && fest.beginn().isAfter(jetzt)) {
+                nach.add(new Nachholen(fest, a.erinnerung()));
+                bleibt.add(fest.id());
+            }
+        }
+        ausstehend.keySet().retainAll(bleibt);
+        return nach;
+    }
+
+    /**
+     * [E32] Ein Nachholversuch dieses Fests warf: mitzaehlen. Erreicht die Zahl den Deckel
+     * {@code stadtfest.nachhol-versuche} (0 = kein Deckel), ist die Ansage aufgegeben - aus
+     * {@link #ausstehend}, EINE Zeile an {@code klage} (mit dem Typ des Wurfs), und
+     * {@code true}: der Takt wirft dann nicht weiter. Sonst {@code false} - der naechste Takt
+     * versucht es wieder. Gezaehlt wird nur, was wirklich versucht wurde.
+     */
+    synchronized boolean fehlversuch(Festablage.Fest fest, int deckel, RuntimeException wurf,
+                                     Consumer<String> klage) {
+        Ausstand a = ausstehend.get(fest.id());
+        if (a == null) {
+            return false;
+        }
+        int versuche = a.versuche() + 1;
+        if (deckel <= 0 || versuche < deckel) {
+            ausstehend.put(fest.id(), new Ausstand(a.erinnerung(), versuche));
+            return false;
+        }
+        ausstehend.remove(fest.id());
+        klage.accept("Stadtfest-Ansage aufgegeben: " + fest.stadt() + ", Fest " + fest.id()
+                + " (" + fest.paket() + ") - " + versuche + " Nachholversuche warfen, zuletzt "
+                + wurf.getClass().getSimpleName() + ": " + wurf.getMessage() + " ("
+                + Festliste.PFAD_NACHHOL_VERSUCHE + " " + deckel
+                + "). Das Fest bleibt gebucht, nur still.");
         return true;
     }
 
@@ -126,6 +257,7 @@ final class Festdrossel {
      */
     synchronized boolean absage(Festablage.Fest fest) {
         gedrosselt.remove(fest.id());
+        ausstehend.remove(fest.id());
         return angesagt.remove(fest.id());
     }
 

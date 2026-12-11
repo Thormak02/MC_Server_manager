@@ -376,7 +376,9 @@ class VorlageTest {
                 // 09.12.2026, A9: das Auftragsbrett.
                 "AuftragSatz",
                 // 10.12.2026, A23: die Stiftertafel.
-                "StiftertafelSatz"));
+                "StiftertafelSatz",
+                // 10.12.2026, A31: die Verbrauchsware.
+                "VorratSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));
@@ -499,6 +501,27 @@ class VorlageTest {
         assertFalse(Sprachprobe.vorlagentext().contains(WARNUNG),
                 "waehrung.betrag wirkt seit Bauschritt 7 ueberall - die Marke " + WARNUNG
                         + " gehoert aus der Vorlage heraus, sonst warnt sie vor nichts.");
+    }
+
+    @Test
+    @DisplayName("35j-7 - 10e fuer die Goldmark: jedes Goldmark-Wort im Programm steht auf"
+            + " der Tafel")
+    void hartesGoldwortNurAufDerTafel() {
+        // Die SCHWESTER von 10e [35j-7]: GELDWORT verlangt die Wortgrenze vor "Mark" und
+        // sieht darum "Goldmark" nie - ein neues + " Goldmark" an einen Spieler fiele
+        // keiner Tafel auf. Gleiche Bauart: der getroffene TEXT, nicht eine Zahl.
+        List<String> gefunden = new ArrayList<>();
+        for (Path datei : Quellen.alle()) {
+            var suche = GOLDWORT.matcher(Quellen.text(datei));
+            while (suche.find()) {
+                gefunden.add(datei.getFileName() + " -> " + suche.group());
+            }
+        }
+        assertEquals(GOLDWORT_IM_PROGRAMM.stream().sorted().toList(),
+                gefunden.stream().sorted().toList(),
+                "Ein neues Goldmark-Wort im Programm: geht es an einen Spieler, gehoert"
+                        + " das Wort in die Sprachdatei; geht es an den Betreiber oder in"
+                        + " die Konsole, kommt die Zeile hier auf die Tafel.");
     }
 
     @Test
@@ -1289,6 +1312,47 @@ class VorlageTest {
      */
     private static final Pattern GELDWORT = Pattern.compile(
             "\"[^\"]*\\bMark\\b[^\"]*\"");
+
+    /** Dasselbe fuer die Goldmark [35j-7] - GELDWORT sieht sie nicht (keine Wortgrenze). */
+    private static final Pattern GOLDWORT = Pattern.compile(
+            "\"[^\"]*\\bGoldmark\\b[^\"]*\"");
+
+    /**
+     * Die erlaubten Goldmark-Woerter im Programm [35j-7] - aus dem roten Lauf, nicht
+     * abgeschrieben. Sortiert wie 10e.
+     */
+    private static final List<String> GOLDWORT_IM_PROGRAMM = List.of(
+            // Alle an den Betreiber, ins Protokoll oder in eine Klage beim Bau - was ein
+            // Spieler liest, kommt aus der Sprachdatei (Stand 35j-7, aus dem roten Lauf).
+            "FreimarkenPlugin.java -> \" Goldmark\"",
+            "FreimarkenPlugin.java -> \" Speicher - nach einem Neustart sind sie weg, die"
+                    + " bezahlten Goldmark\"",
+            "FreimarkenPlugin.java -> \"Goldmark: eigene Kasse, Startguthaben 0 - \"",
+            "Lotterieliste.java -> \" Mark je Los (Gegenstaende und Goldmark nicht gerechnet). \"",
+            "Muenzliste.java -> \" Achtung, nicht in Mark: Die Goldmark ist die grobe Einheit,"
+                    + " der\"",
+            "Muenzliste.java -> \" Goldmark (\"",
+            "Muenzliste.java -> \" Goldmark bleiben zu sehen.\"",
+            "Muenzliste.java -> \" Mark je Goldmark.\"",
+            "Muenzliste.java -> \" Mark je Goldmark.\"",
+            "Muenzliste.java -> \" Posten ohne Gegenstaende waere Goldmark fuer nichts. Dieser\"",
+            "Muenzliste.java -> \" ist leer - ein Posten ohne Gegenstaende waere Goldmark\"",
+            "Muenzliste.java -> \". Kontostand und Verlauf der Goldmark bleiben zu sehen.\"",
+            "ParzellenBefehle.java -> \" Goldmark\"",
+            "SchmiedBefehle.java -> \" Goldmark\"",
+            "Schmiedeliste.java -> \", in Goldmark \"",
+            "Stadtmenue.java -> \" Goldmark\"",
+            "Stadtmenue.java -> \" Goldmark, WAPPEN) - das\"",
+            "Wappenliste.java -> \" Goldmark, Aendern \"",
+            "Wappenliste.java -> \" Goldmark.\"",
+            "Wechselliste.java -> \" Goldmark am Tag (\"",
+            "Wechselliste.java -> \" Mark je Goldmark, beliebig oft wiederholbar. Der Rueckweg"
+                    + " darf\"",
+            "Wechselliste.java -> \" Mark je Goldmark; eine 0 waere ein\"",
+            "Wechselliste.java -> \"). Goldmark laesst sich kaufen und nicht zurueckwechseln.\"",
+            "Wechselliste.java -> \": der RUECKWEG IST ZU. Goldmark laesst sich kaufen und"
+                    + " nicht mehr\"",
+            "Wechselliste.java -> \"Wechselstube: 1 Goldmark kostet \"");
 
     /**
      * Die Marke fuer die Aufschrift eines Reiseziels.

@@ -704,13 +704,18 @@ def test_angeboten_wird_nur_eine_fassung_die_auf_der_seite_gilt(client, seite, m
 def test_das_menue_zeigt_die_zahl_aus_dem_zwischenwert(client, monkeypatch):
     from app.services import shop_takt_service
 
+    """Seit dem 10.12. steht die Zahl am Menueeintrag Freimarken (Bestellungen ist ein
+    Reiter im Freimarken-Bereich) und dort im Reiter."""
     _anmelden(client, "admin", "verwalter")
     monkeypatch.setattr(shop_takt_service, "offene_bestellungen", lambda: 4)
-    assert "Bestellungen (4)" in client.get("/dashboard").text
+    assert ">Freimarken (4)</a>" in client.get("/dashboard").text
+    assert ">Bestellungen (4)</a>" in client.get("/bestellungen").text
 
     monkeypatch.setattr(shop_takt_service, "offene_bestellungen", lambda: None)
     seite = client.get("/dashboard").text
-    assert "Bestellungen" in seite and "Bestellungen (" not in seite
+    assert ">Freimarken</a>" in seite and "Freimarken (" not in seite
+    seite = client.get("/bestellungen").text
+    assert "Bestellungen (" not in seite
 
 
 def test_das_menue_fragt_beim_rendern_keine_datenbank(client, monkeypatch):
@@ -758,6 +763,44 @@ def test_ein_moderator_sieht_den_menuepunkt_nicht(client, monkeypatch):
     _anmelden(client, "moderator", "mod")
     seite = client.get("/dashboard").text
     assert 'href="/bestellungen"' not in seite and 'href="/shop"' not in seite
+    assert "Freimarken (4)" not in seite, "die Zahl gilt Admins, nicht Moderatoren"
+    start = client.get("/freimarken").text
+    assert 'href="/bestellungen"' not in start and "(4)" not in start
+
+
+def test_bestellungen_und_wiki_sind_reiter_unter_freimarken(client):
+    """Wunsch vom 10.12.2026: Bestellungen und Team-Wiki gehoeren zu Freimarken - keine
+    eigenen Menuepunkte mehr, sondern Reiter im Freimarken-Bereich; auf ihren Seiten
+    leuchten der Reiter und der Menueeintrag Freimarken."""
+    _anmelden(client, "super_admin", "chef")
+    menue = client.get("/dashboard").text
+    assert 'href="/bestellungen"' not in menue and 'href="/wiki"' not in menue
+    assert '<a href="/freimarken" class="">Freimarken</a>' in menue
+    for pfad, reiter in (("/freimarken", "/freimarken"), ("/shop", "/shop"),
+                         ("/bestellungen", "/bestellungen"), ("/wiki", "/wiki")):
+        seite = client.get(pfad).text
+        assert '<a href="/freimarken" class="active">Freimarken</a>' in seite, pfad
+        for ziel in ("/freimarken", "/shop", "/bestellungen", "/wiki"):
+            assert f'href="{ziel}"' in seite, (pfad, ziel)
+        aktiv = seite.split('aria-current="page"')[0].rsplit("href=", 1)[1]
+        assert aktiv.startswith(f'"{reiter}"'), (pfad, aktiv)
+
+    client.post("/logout")
+    _anmelden(client, "admin", "verwalter")
+    seite = client.get("/bestellungen").text
+    assert 'href="/wiki"' in seite and 'href="/shop"' not in seite
+
+    client.post("/logout")
+    _anmelden(client, "moderator", "mod")
+    seite = client.get("/wiki").text
+    assert '<a href="/freimarken" class="active">Freimarken</a>' in seite
+    assert 'href="/freimarken"' in seite and 'href="/bestellungen"' not in seite
+
+    client.post("/logout")
+    _anmelden(client, "view_only", "gast")
+    menue = client.get("/dashboard").text
+    # Nur der Menueeintrag (mit class) - das Dashboard nennt den Bereich auch im Text.
+    assert '<a href="/freimarken" class=' not in menue and 'href="/wiki"' not in menue
 
 
 def test_die_bestellseite_zeigt_widerrufe_und_kuendigungen(client):

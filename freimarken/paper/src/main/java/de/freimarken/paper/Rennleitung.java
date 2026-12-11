@@ -513,6 +513,8 @@ final class Rennleitung implements Listener {
     private Schiessregel schiessregel = Schiessregel.OHNE_KLAPP;
     /** Wer nach einem Zieleinlauf Bescheid will - die Bestenlisten-Tafeln. */
     private java.util.function.Consumer<Rennstrecke> nachZiel = strecke -> { };
+    /** Der Haken im Ziel [A33] - Konfetti aus dem Vorrat; ohne Anschluss tut er nichts. */
+    private java.util.function.Consumer<Player> imZielHaken = wer -> { };
 
     /**
      * @param welt       die Welt der Strecken - darf {@code null} sein, dann startet nichts
@@ -577,6 +579,11 @@ final class Rennleitung implements Listener {
     /** Wer nach jedem eingetragenen Zieleinlauf Bescheid bekommt - die Tafeln. */
     void nachZiel(java.util.function.Consumer<Rennstrecke> horcher) {
         this.nachZiel = horcher == null ? strecke -> { } : horcher;
+    }
+
+    /** Wer jeden Spieler im Ziel bekommt [A33] - das Konfetti; null nimmt den Haken weg. */
+    void gibZielhaken(java.util.function.Consumer<Player> haken) {
+        this.imZielHaken = haken == null ? wer -> { } : haken;
     }
 
     /** Ob es ueberhaupt eine Strecke gibt - sonst braucht sich niemand anzumelden. */
@@ -1457,6 +1464,13 @@ final class Rennleitung implements Listener {
         long zeit = fahrt.lauf.zeit(millis.getAsLong()) + fahrt.strafeMs;
         trageAus(fahrt);
         bringeAnLand(fahrt);
+        try {
+            // Der Haken [A33]: Konfetti. Ein Wurf haelt das Ziel nicht auf.
+            imZielHaken.accept(wer);
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Rennen: Haken im Ziel gestoert ("
+                    + fehler.getClass().getSimpleName() + ")");
+        }
         if (fahrt.regatta && regatta != null && regatta.starter.contains(fahrt.spieler)) {
             regatta.ziel.add(fahrt.spieler);
             regatta.zeiten.put(fahrt.spieler, zeit);

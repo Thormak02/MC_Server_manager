@@ -6577,6 +6577,44 @@ verknuepfung:
   # damit du ihn dort siehst.
   adresse: "https://die-freimarken.mc.friedrich-dietrich.de/verknuepfen"
 
+# Hilfe und Wiki - /hilfe, /wiki und die Umlenkung von /help [10.12.2026].
+#
+# /hilfe zeigt ein kleines Mini-Wiki: je Thema eine Zeile zum Anklicken, den Link ins
+# Spieler-Wiki und den Weg zur ganzen Befehlsliste (/hilfe befehle). /hilfe mit einem
+# Thema zeigt ein paar Zeilen und die wichtigsten Befehle dazu, /wiki den Link.
+#
+# /freimarken neuladen uebernimmt alle drei Werte sofort.
+hilfe:
+  # Die Adresse der Wiki-Uebersicht auf der Spielerseite. Ein Thema verlinkt
+  # <adresse>/<thema>. Erlaubt ist eine Adresse, die mit https:// beginnt (http:// geht
+  # auch, steht dann aber im Startbericht), ohne Leerzeichen, hoechstens 200 Zeichen.
+  # Eine andere wird beklagt, und es gilt die ausgelieferte.
+  wiki-adresse: "https://die-freimarken.mc.friedrich-dietrich.de/wiki"
+
+  # Ob /help auf /hilfe umgelenkt wird. Der Name help gehoert dem Server; mit true
+  # liest ein Spieler, der /help tippt, die Hilfe dieses Servers statt der
+  # alphabetischen Liste aller Plugins. /bukkit:help und /minecraft:help bleiben
+  # unberuehrt. false laesst /help beim Server.
+  help-umlenken: true
+
+  # Die Themen, in der Reihenfolge der Uebersicht - hoechstens 15. Der Schluessel ist
+  # der Name der Wiki-Seite (spielerseite/wiki/<name>.md): kleine Buchstaben, Ziffern
+  # und Striche, nicht befehle. Dahinter die Befehle, die das Thema anbietet, ohne
+  # Schraegstrich - hoechstens 4, jeder aus /hilfe befehle. Ein Thema ohne Befehle
+  # schreibt [] (eine Zeile ohne Wert kommt beim Leser nicht an).
+  # Name und Text eines Themas stehen in der Sprachdatei unter hilfe.thema.<name>.
+  themen:
+    erste-schritte: [rundgang, parzelle, beruf, menu]
+    altfurt: [weg, warp]
+    geld: [mark, markt, gutschein]
+    grundstuecke: [parzelle, rang, steuer]
+    berufe: [beruf]
+    reisen: [warp, zuhause, tpa, zurueck]
+    laeden-und-markt: [shop, laden, handel, werbung]
+    freistaedte: [freistadt]
+    bankfach: [bankfach]
+    auftragsbrett: []
+
 # Die Gutscheinwache - kein Gutscheincode im Chat (Plan 12b.7).
 #
 # Ein Code aus dem Shop ist Geld fuer den, der ihn zuerst mit /gutschein einloest. Tippt
@@ -6735,6 +6773,55 @@ auftraege:
   # menue auftragsbrett). welt und brett liest das Plugin nur als Ort einer Streitmeldung
   # (A13); fehlen sie, steht die Meldung am Spawn der ersten Welt. welt und tafel sind der
   # Ort der Auftragstafel (A27) - fuer die Tafel liest das Plugin beide NUR BEIM START.
+
+# DIE VERBRAUCHSWARE [10.12.2026, A31, A7 Stufe 2]: Ladungen, die ein Spieler im Muenzhaus
+# kauft und einzeln verbraucht - Feuerwerkskiste, Ausruf, Konfetti. Alles in GOLDMARK
+# (Buchungsgrund muenzhaus_kauf, wie die Kosmetik). Gekauft wird am Vorratshaendler im
+# Muenzhaus (Figur mit menue: vorrat), Rueckfall /vorrat kaufen <ware>; gezuendet mit dem
+# Menueknopf oder /vorrat feuerwerk - nur in den Welten von
+# muenzhaus.kosmetik.feuerwerk.welten, wie das Beitrittsfeuerwerk.
+#
+# DER AUSRUF [A32]: eine Zeile an alle mit dem Namen des Spielers - Menueknopf (Eingabefenster)
+# oder /vorrat ausruf <text>. Der Text ist Klartext (kein Farbtag wirkt), hoechstens laenge
+# Zeichen (1 bis 256). Stumm Geschaltete werden abgewiesen. Nach einem Ausruf geht SERVERWEIT
+# abstand Sekunden lang keiner (0 bis 86400, 0 = kein Abstand) - ein Spamschutz, kein
+# Einkommensdeckel; die Absage nennt die Restzeit. Der Abstand liegt im Speicher, ein
+# Neustart setzt ihn zurueck. Jede Absage laesst die Ladung stehen.
+#
+# Je Ware: an (false: kein Verkauf - vorhandene Ladungen bleiben nutzbar), preis (Goldmark je
+# Packung, 0 bis 1000000), ladungen (je Packung, 1 bis 10000), hoechstvorrat (so viele
+# Ladungen hoechstens je Spieler, 0 = kein Deckel; kleiner als eine Packung: Klage, es gilt
+# eine Packung). Ein falscher Wert ergibt eine Klage, und es gilt die Vorgabe. Jede Aenderung
+# steht beim Neuladen in der Antwort und gilt ab dem naechsten Kauf.
+#
+# DAS KONFETTI [A33]: im Ziel eines Rennens und am Ende der Schnitzeljagd faellt Konfetti -
+# je Mal genau eine Ladung, nur in den Welten von muenzhaus.kosmetik.feuerwerk.welten (wie das
+# Feuerwerk; anderswo bleibt die Ladung). Jeder Spieler schaltet es selbst: Menueknopf am
+# Vorratshaendler oder /vorrat konfetti an|aus. Ab Werk an; ausgeschaltet bleiben die Ladungen
+# liegen. Der Schalter steht in der Datenbank (vorrat_schalter).
+vorrat:
+  feuerwerkskiste:
+    an: true
+    preis: 5
+    ladungen: 10
+    hoechstvorrat: 50
+    # Wie eine Ladung aussieht: small_ball, large_ball, star, burst, creeper; 1 bis 8 Farben.
+    form: burst
+    farben: ["#c6a15b", "#8c3431"]
+  ausruf:
+    an: true
+    preis: 3
+    ladungen: 1
+    hoechstvorrat: 5
+    # Zeichen hoechstens je Ausruf (1 bis 256).
+    laenge: 80
+    # Sekunden serverweit zwischen zwei Ausrufen (0 bis 86400, 0 = kein Abstand).
+    abstand: 120
+  konfetti:
+    an: true
+    preis: 3
+    ladungen: 5
+    hoechstvorrat: 25
 
 # BAHN-A: neue Abschnitte direkt UEBER dieser Zeile
 # DIE HAUSMIETE [08.12.2026, D1]: Miethaeuser und Hoefe in Altfurt, Wochenmiete in Mark -
@@ -6984,6 +7071,14 @@ stadtfest:
   # Drossel). Eine gedrosselte Buchung bleibt gebucht, nur still - mit einer Protokollzeile.
   # Die Absage eines Fests hoeren alle nur, wenn sie seine Ansage gehoert haben.
   ansage-abstand-stunden: 6
+  # Warf das Senden einer Fest-Ansage bei ALLEN Spielern, holt der Takt (alle 5 Sek.) sie
+  # hoechstens so oft nach (0 bis 720; 0 = bis zum Beginn des Fests). Danach ist sie
+  # aufgegeben - eine Protokollzeile, das Fest bleibt gebucht.
+  nachhol-versuche: 12
+  # Hielt die Drossel (ansage-abstand-stunden) die Erinnerung an ein Fest an, bekommt der
+  # Besitzer der Stadt einen Hinweis - sofort, wenn er online ist, sonst beim naechsten
+  # Beitritt; je Fest hoechstens einmal, auch ueber einen Neustart. false = kein Hinweis.
+  besitzer-hinweis: true
   # Die Knoepfe fuer den Beginn im Stadtmenue, in Stunden ab jetzt (0 = sofort): ganze Zahlen
   # 0 bis 168, keine doppelt, hoechstens 9. Knoepfe ueber vorlauf-stunden und unter dem
   # Mindestvorlauf eines Pakets fallen weg; liegt der Mindestvorlauf zwischen zwei Knoepfen,

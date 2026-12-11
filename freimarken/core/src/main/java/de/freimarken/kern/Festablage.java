@@ -45,4 +45,24 @@ public interface Festablage {
 
     /** Setzt den Zustand nur, wenn er noch {@code vorher} ist; {@code true} = gewirkt. */
     boolean setzeZustand(long id, String vorher, String nachher);
+
+    /**
+     * [10.12.2026, Abschluss 34] Merkt fuer den Stadtbesitzer: die Erinnerung an dieses Fest
+     * hielt die Drossel an. Nur beim ERSTEN Mal (Spalte {@code besitzer_hinweis} 0 -> 1, ein
+     * bedingtes UPDATE) - so je Fest hoechstens EIN Hinweis, auch ueber einen Neustart.
+     *
+     * @return {@code true} genau dann, wenn der Hinweis jetzt gemerkt wurde
+     */
+    boolean merkeBesitzerhinweis(long id);
+
+    /** Die Feste mit wartendem Besitzerhinweis, die nicht abgesagt sind, nach Beginn. */
+    List<Fest> besitzerhinweise();
+
+    /**
+     * Vermerkt den Besitzerhinweis als gelesen (1 -> 2) - nur mit Nummer UND Kasse in der
+     * Bedingung (eine Nummer kann nach einem Neustart wiederkommen).
+     *
+     * @return {@code true} genau dann, wenn er wartete und jetzt gelesen ist
+     */
+    boolean besitzerhinweisGelesen(long id, UUID kasse);
 }

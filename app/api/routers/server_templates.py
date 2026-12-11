@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.constants import UserRole
 from app.db.session import get_db
-from app.services import template_service
+from app.services import datei_vorlage_service, template_service
 from app.services.auth_service import get_current_user_from_session
 from app.services.java_profile_service import list_java_profiles
 from app.services.memory_settings_service import validate_memory_bounds
@@ -70,6 +70,27 @@ def _form_payload(
     }
 
 
+def _datei_eintraege(
+    datei_properties: str | None,
+    datei_pfad: list[str],
+    datei_inhalt: list[str],
+) -> dict[str, str] | None:
+    """Die Datei-Vorlagen aus dem Formular - None, wenn das Formular keine mitschickt.
+
+    None heisst "nicht anfassen": Ein Aufruf ohne diese Felder (alte Formulare, Skripte)
+    loescht keine gespeicherten Datei-Vorlagen.
+    """
+    if datei_properties is None and not datei_pfad:
+        return None
+    eintraege: list[tuple[str, str]] = []
+    if datei_properties is not None:
+        eintraege.append((datei_vorlage_service.SERVER_PROPERTIES, datei_properties))
+    for index, pfad in enumerate(datei_pfad):
+        inhalt = datei_inhalt[index] if index < len(datei_inhalt) else ""
+        eintraege.append((pfad, inhalt))
+    return datei_vorlage_service.pruefe_eintraege(eintraege)
+
+
 @router.get("/templates")
 def list_templates_page(
     request: Request,
@@ -95,6 +116,9 @@ def list_templates_page(
             versions=versions,
             selected_type=selected_type,
             java_profiles=list_java_profiles(db),
+            datei_namen=datei_vorlage_service.datei_namen_je_template(db),
+            bekannte_dateien=datei_vorlage_service.BEKANNTE_DATEIEN,
+            geschuetzte_schluessel=sorted(datei_vorlage_service.GESCHUETZTE_SCHLUESSEL),
         ),
     )
 
@@ -114,6 +138,9 @@ def create_template_action(
     start_parameters: Annotated[str | None, Form()] = None,
     default_properties_json: Annotated[str | None, Form()] = None,
     is_default: Annotated[str | None, Form()] = None,
+    datei_properties: Annotated[str | None, Form()] = None,
+    datei_pfad: Annotated[list[str], Form()] = [],  # noqa: B006 - FastAPI kopiert den Standard
+    datei_inhalt: Annotated[list[str], Form()] = [],  # noqa: B006
     db: Session = Depends(get_db),
 ):
     current_user = _require_super_admin(request, db)
@@ -121,7 +148,10 @@ def create_template_action(
         return RedirectResponse(url="/login", status_code=303)
 
     try:
-        template_service.create_template(
+        # ERST pruefen, dann speichern: ein falscher Dateipfad darf kein halbes Template
+        # hinterlassen.
+        dateien = _datei_eintraege(datei_properties, datei_pfad, datei_inhalt)
+        neu = template_service.create_template(
             db,
             _form_payload(
                 name,
@@ -138,6 +168,8 @@ def create_template_action(
                 is_default,
             ),
         )
+        if dateien is not None:
+            datei_vorlage_service.speichere_dateien(db, neu, dateien)
     except Exception as exc:
         push_flash(request, f"Template konnte nicht erstellt werden: {exc}", "error")
         return RedirectResponse(url="/templates", status_code=303)
@@ -164,6 +196,7 @@ def edit_template_page(
     server_types = provisioning_service.list_available_server_types()
     selected_type = template.server_type
     versions = provisioning_service.list_versions(selected_type)
+    dateien = datei_vorlage_service.vorlage_dateien(db, template)
 
     return templates.TemplateResponse(
         request,
@@ -177,6 +210,12 @@ def edit_template_page(
             versions=versions,
             selected_type=selected_type,
             java_profiles=list_java_profiles(db),
+            # Das alte JSON-Feld erscheint hier als Text der server.properties-Vorlage -
+            # beim Speichern wird es dorthin uebernommen.
+            datei_properties=dateien.pop(datei_vorlage_service.SERVER_PROPERTIES, ""),
+            weitere_dateien=sorted(dateien.items()),
+            bekannte_dateien=datei_vorlage_service.BEKANNTE_DATEIEN,
+            geschuetzte_schluessel=sorted(datei_vorlage_service.GESCHUETZTE_SCHLUESSEL),
         ),
     )
 
@@ -197,6 +236,9 @@ def update_template_action(
     start_parameters: Annotated[str | None, Form()] = None,
     default_properties_json: Annotated[str | None, Form()] = None,
     is_default: Annotated[str | None, Form()] = None,
+    datei_properties: Annotated[str | None, Form()] = None,
+    datei_pfad: Annotated[list[str], Form()] = [],  # noqa: B006 - FastAPI kopiert den Standard
+    datei_inhalt: Annotated[list[str], Form()] = [],  # noqa: B006
     db: Session = Depends(get_db),
 ):
     current_user = _require_super_admin(request, db)
@@ -209,24 +251,28 @@ def update_template_action(
         return RedirectResponse(url="/templates", status_code=303)
 
     try:
-        template_service.update_template(
-            db,
-            template,
-            _form_payload(
-                name,
-                server_type,
-                mc_version,
-                loader_version,
-                java_profile_id,
-                memory_min_mb,
-                memory_max_mb,
-                port_min,
-                port_max,
-                start_parameters,
-                default_properties_json,
-                is_default,
-            ),
+        dateien = _datei_eintraege(datei_properties, datei_pfad, datei_inhalt)
+        payload = _form_payload(
+            name,
+            server_type,
+            mc_version,
+            loader_version,
+            java_profile_id,
+            memory_min_mb,
+            memory_max_mb,
+            port_min,
+            port_max,
+            start_parameters,
+            default_properties_json,
+            is_default,
         )
+        if not payload["default_properties_json"] and dateien is None:
+            # Ohne Datei-Felder bleibt das alte JSON-Feld, wie es war. MIT ihnen steht sein
+            # Inhalt schon im server.properties-Text (Bearbeiten-Seite) - dann faellt es weg.
+            payload["default_properties_json"] = template.default_properties_json
+        template_service.update_template(db, template, payload)
+        if dateien is not None:
+            datei_vorlage_service.speichere_dateien(db, template, dateien)
     except Exception as exc:
         push_flash(request, f"Template konnte nicht gespeichert werden: {exc}", "error")
         return RedirectResponse(url=f"/templates/{template_id}", status_code=303)

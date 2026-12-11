@@ -106,13 +106,9 @@ class StadtfestGedrosseltBahnETest {
         // Wie richteFestTaktEin: Ankuendigung nur durch die Drossel, Absage vergisst.
         Festansage ansage = new Festansage(Sprachprobe.spracheAusDemJar());
         drossel = new Festdrossel(() -> uhr[0]);
-        feste.gibNachBuchung(fest -> {
-            List<Component> zeilen = ansage.buchung(fest, feste.werte(), Instant::toString);
-            if (!zeilen.isEmpty() && drossel.buchung(fest,
-                    feste.werte().ansageAbstandStunden(), protokoll::add)) {
-                zeilen.forEach(z -> an.add(text(z)));
-            }
-        });
+        // [E31] Der Haken des Plugins: Festansage.kuendige (angesagt erst nach dem Senden).
+        feste.gibNachBuchung(fest -> ansage.kuendige(fest, feste.werte(), drossel,
+                Instant::toString, protokoll::add, zeilen -> zeilen.forEach(z -> an.add(text(z)))));
         feste.gibNachAbsage(fest -> drossel.absage(fest));
     }
 
@@ -270,9 +266,10 @@ class StadtfestGedrosseltBahnETest {
         String p = quelle("FreimarkenPlugin.java");
         assertEquals(1, Quellen.zaehle(p, "gibFestDrossel(drossel::gedrosselt);"));
         assertEquals(1, Quellen.zaehle(p, "gibFestDrossel("));
-        // Die Reihenfolge im Haken: erst die Ansage, dann die Drossel (unveraendert).
-        int ansage = p.indexOf("ansage.buchung(fest,");
-        int drossel = p.indexOf("drossel.buchung(fest,");
+        // Die Reihenfolge im Haken: erst die Ansage, dann die Drossel - [E31] in kuendige.
+        String k = quelle("Festansage.java");
+        int ansage = k.indexOf("List<Component> zeilen = buchung(fest, werte, uhrzeit);");
+        int drossel = k.indexOf("drossel.buchung(fest,");
         assertTrue(ansage > 0 && drossel > ansage, "Ansage vor Drossel im Haken");
         String d = quelle("Festdrossel.java");
         assertEquals(1, Quellen.zaehle(d, "gedrosselt.add("));

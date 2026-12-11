@@ -78,6 +78,8 @@ class SprachstandTest {
                 // 21.11.2026: /regeln und /hilfe.
                 "befehl.beschreibung.regeln",
                 "befehl.beschreibung.hilfe",
+                // 10.12.2026, F32: /wiki.
+                "befehl.beschreibung.wiki",
                 "befehl.beschreibung.lotterie",
                 "befehl.beschreibung.wettbewerb",
                 // Schritt 16a Teil A: /team. Derselbe Grund wie bei allen
@@ -108,6 +110,7 @@ class SprachstandTest {
                 "befehl.beschreibung.schmied",
                 "befehl.beschreibung.bankfach",
                 "befehl.beschreibung.auftrag",
+                "befehl.beschreibung.vorrat",
                 // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                 "befehl.beschreibung.haus",
                 // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
@@ -165,7 +168,7 @@ class SprachstandTest {
         // die Zeile - der Betreiber sieht daran, ob seine Aenderung dabei ist. Hier ist
         // die Zahl eine Zusicherung ueber die Zeile und keine Ueberschrift: Sie steht im
         // Text, den er liest.
-        assertTrue(ohne.get(0).contains("49 Saetze"), ohne.get(0));
+        assertTrue(ohne.get(0).contains("51 Saetze"), ohne.get(0));
         // BEIDE LESER [21.11.2026]: Seit es /hilfe gibt, liest ein zweiter Befehl
         // dieselben Saetze aus demselben Buch. Nannte die Zeile nur /help, verbesserte
         // der Betreiber eine Beschreibung, las die Einschraenkung - und tippte dann

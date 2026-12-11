@@ -15,10 +15,13 @@ bei einem Klick in der Oberflaeche.
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.db.session import get_db
 from app.services import (
     ai_agent_service,
+    ai_anhang_service,
+    ai_budget_service,
     ai_chat_service,
     ai_provider_service,
     ai_service,
@@ -73,6 +76,12 @@ def ki_seite(request: Request, db: Session = Depends(get_db)):
             ki_aktiv=bool(einstellungen.get("aktiv")),
             ki_schluessel=bool(einstellungen.get("schluessel_hinterlegt")),
             ki_agent_an=bool((einstellungen.get("funktionen") or {}).get("agent", True)),
+            ki_auto_runden=int(einstellungen.get("agent_auto_runden") or 0),
+            ki_max_bilder=ai_anhang_service.MAX_BILDER,
+            ki_max_bild_kb=ai_anhang_service.MAX_BILD_BYTES // 1024,
+            ki_max_zeichen=ai_service.MAX_FRAGE_ZEICHEN,
+            ki_ergebnis_anfang=ai_anhang_service.ERGEBNIS_ANFANG,
+            ki_ergebnis_ende=ai_anhang_service.ERGEBNIS_ENDE,
             werkzeuge=list(ai_agent_service.WERKZEUGE.values()),
         ),
     )
@@ -98,9 +107,18 @@ async def ki_auftrag(request: Request, db: Session = Depends(get_db)):
     nachricht = str((nutzlast or {}).get("nachricht") or "").strip()
     if not nachricht:
         return JSONResponse(status_code=400, content={"detail": "Es fehlt die Frage."})
-    if len(nachricht) > 8000:
-        return JSONResponse(status_code=400,
-                            content={"detail": "Die Frage ist zu lang (max. 8000 Zeichen)."})
+    if len(nachricht) > ai_service.MAX_FRAGE_ZEICHEN:
+        return JSONResponse(status_code=400, content={
+            "detail": f"Die Frage ist zu lang (max. {ai_service.MAX_FRAGE_ZEICHEN} "
+                      f"Zeichen)."})
+    try:
+        bilder = ai_anhang_service.pruefe_bilder((nutzlast or {}).get("bilder"))
+    except ai_anhang_service.AnhangFehler as exc:
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+    lauf_id = str((nutzlast or {}).get("lauf_id") or "").strip()[:64] or None
+    # Ein automatischer Folgezug besteht aus Konsolenausgabe, nicht aus Getipptem: Links
+    # darin (z. B. aus dem Spieler-Chat) holt der Manager nicht.
+    automatisch = (nutzlast or {}).get("automatisch") is True
 
     roh_id = (nutzlast or {}).get("chat_id")
     chat = None
@@ -118,18 +136,26 @@ async def ki_auftrag(request: Request, db: Session = Depends(get_db)):
                                         erste_nachricht=nachricht)
 
     # Die Frage wird VOR dem Aufruf festgehalten. Sonst waere sie bei einem Fehler oder
-    # einem Abbruch verloren, und der Nutzer muesste sie neu tippen.
-    ai_chat_service.haenge_an(db, chat=chat, rolle="nutzer", inhalt=nachricht)
+    # einem Abbruch verloren, und der Nutzer muesste sie neu tippen. Bilder gehen NICHT
+    # ins Gespraech (Megabytes je Zug, und jeder spaetere Zug wuerde sie neu bezahlen) -
+    # dort steht nur, dass welche dabei waren.
+    ai_chat_service.haenge_an(
+        db, chat=chat, rolle="nutzer",
+        inhalt=nachricht + (f"\n\n[{len(bilder)} Bild(er) angehaengt]" if bilder else ""))
 
     try:
-        ergebnis = ai_agent_service.beauftrage(
-            db, user=current_user, nachricht=nachricht, verlauf=verlauf)
+        ergebnis = await run_in_threadpool(
+            _auftrag_ausfuehren, db, current_user, nachricht, verlauf, bilder, lauf_id,
+            automatisch)
     except ai_service.KiAbgelehnt as exc:
         return JSONResponse(status_code=409, content={
             "detail": str(exc), "abgelehnt": True, "chat_id": chat.id})
     except ai_provider_service.KiFehler as exc:
         return JSONResponse(status_code=502, content={"detail": str(exc),
                                                       "chat_id": chat.id})
+
+    finally:
+        ai_agent_service.vergiss_abbruch(current_user.id, lauf_id)
 
     ai_chat_service.haenge_an(
         db, chat=chat, rolle="assistent", inhalt=ergebnis.get("text") or "",
@@ -143,6 +169,104 @@ async def ki_auftrag(request: Request, db: Session = Depends(get_db)):
     ergebnis["chat_id"] = chat.id
     ergebnis["chat_titel"] = chat.titel
     return JSONResponse(ergebnis)
+
+
+def _auftrag_ausfuehren(db: Session, user, nachricht: str, verlauf: list[dict],
+                        bilder: list[dict], lauf_id: str | None,
+                        automatisch: bool = False) -> dict:
+    """Links lesen und den Agenten arbeiten lassen - in einem Faden des Webservers.
+
+    Bis zum 11.12.2026 lief der Agent direkt in der async-Route und hielt damit den
+    ganzen Manager an, solange der Anbieter rechnete (bei zwoelf Runden Minuten).
+    """
+    from app.services import ai_settings_service, audit_service
+
+    # Erst das Thema, dann die Links: Eine Frage, die ohnehin abgewiesen wird, soll
+    # keine fremde Seite abrufen. Die Pruefung im Agenten laeuft danach erneut und
+    # besteht dann ohne Protokolleintrag.
+    ai_service.pruefe_thema(db, user=user, nachricht=nachricht, verlauf=verlauf)
+    anhaenge = list(bilder)
+    link_hinweise: list[str] = []
+    # Nur Links, die der Nutzer selbst geschrieben hat: nicht aus automatischen Folgezuegen
+    # und nicht aus dem Ergebnisteil eines vorbefuellten (finde_links laesst ihn aus).
+    if not automatisch and ai_anhang_service.finde_links(nachricht):
+        einstellungen = ai_settings_service.hole_einstellungen(db)
+        try:
+            ai_budget_service.pruefe_erlaubt(db, user=user, funktion="agent",
+                                             einstellungen=einstellungen)
+        except ai_budget_service.BudgetGesperrt:
+            pass  # frage() lehnt gleich mit der richtigen Meldung ab; nichts abrufen
+        else:
+            bloecke, link_hinweise, rechner = ai_anhang_service.lies_links(nachricht)
+            anhaenge += bloecke
+            for host in rechner:
+                aktion = ("ai.agent.link_nicht_gelesen" if host.endswith("(nicht gelesen)")
+                          else "ai.agent.link_gelesen")
+                audit_service.log_action(db, action=aktion, user_id=user.id,
+                                         details=f"host={host}"[:400])
+    ergebnis = ai_agent_service.beauftrage(
+        db, user=user, nachricht=nachricht, verlauf=verlauf, anhaenge=anhaenge or None,
+        abgebrochen=lambda: ai_agent_service.ist_abgebrochen(user.id, lauf_id))
+    if link_hinweise:
+        ergebnis["hinweise"] = [*link_hinweise, *(ergebnis.get("hinweise") or [])]
+    return ergebnis
+
+
+@router.post("/api/ki/abbrechen", response_class=JSONResponse)
+async def ki_abbrechen(request: Request, db: Session = Depends(get_db)):
+    """Einen laufenden Auftrag anhalten - vor seiner naechsten Runde.
+
+    Nur der eigene: der Schluessel enthaelt die Nutzer-ID, eine fremde Lauf-Kennung
+    trifft also nichts.
+    """
+    current_user, absage = _ki_nutzer(request, db)
+    if current_user is None:
+        return absage
+    try:
+        nutzlast = await request.json()
+    except Exception:  # noqa: BLE001
+        nutzlast = {}
+    lauf_id = str((nutzlast or {}).get("lauf_id") or "").strip()[:64]
+    if not lauf_id:
+        return JSONResponse(status_code=400, content={"detail": "Es fehlt die Lauf-Kennung."})
+    ai_agent_service.fordere_abbruch(current_user.id, lauf_id)
+    return JSONResponse({"abgebrochen": lauf_id})
+
+
+@router.get("/api/ki/verbrauch", response_class=JSONResponse)
+def ki_verbrauch(request: Request, db: Session = Depends(get_db)):
+    """Monatsbudget und eigenes Kontingent - fuer die Anzeige ueber dem Gespraech."""
+    from app.services import ai_settings_service
+
+    current_user, absage = _ki_nutzer(request, db)
+    if current_user is None:
+        return absage
+    einstellungen = ai_settings_service.hole_einstellungen(db)
+    stand = ai_budget_service.budget_stand(db, einstellungen)
+    stand.pop("je_funktion", None)
+    return JSONResponse({
+        "budget": stand,
+        "kontingent": ai_budget_service.kontingent(db, user=current_user,
+                                                   einstellungen=einstellungen),
+        "max_runden": int(einstellungen.get("agent_max_schritte") or 0),
+        "max_tokens": int(einstellungen.get("agent_max_tokens") or 0),
+        "modell": ai_settings_service.modell_fuer(einstellungen, "agent"),
+    })
+
+
+@router.get("/api/ki/serverstatus/{server_id}", response_class=JSONResponse)
+def ki_serverstatus(request: Request, server_id: int, db: Session = Depends(get_db)):
+    """Status eines Servers - damit die Seite nach Start/Stopp abwarten kann, bis die
+    Aktion WIRKLICH fertig ist, bevor sie dem Assistenten das Ergebnis meldet."""
+    current_user, absage = _ki_nutzer(request, db)
+    if current_user is None:
+        return absage
+    try:
+        server = ai_agent_service._server_holen(db, current_user, server_id)
+    except ai_agent_service.AgentFehler as exc:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+    db.refresh(server)
+    return JSONResponse({"server_id": server.id, "status": server.status or ""})
 
 
 @router.post("/api/ki/ausfuehren", response_class=JSONResponse)

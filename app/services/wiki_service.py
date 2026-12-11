@@ -1,9 +1,10 @@
 """Das Team-Wiki: Seiten anlegen, aendern, loeschen, suchen, importieren.
 
-Die Inhalte liegen in der Manager-Datenbank (wiki_seiten, wiki_versionen) und NICHT im
-Repo - das Repo ist oeffentlich. Der Erstinhalt kommt aus Markdown-Dateien in
-data/wiki_team/ (data/ ist nicht versioniert); der Import legt nur FEHLENDE Seiten an
-und ueberschreibt nie eine vorhandene, auch keine geloeschte.
+Die Inhalte liegen in der Manager-Datenbank (wiki_seiten, wiki_versionen). Die Startseiten
+kommen versioniert aus app/assets/wiki_team/ (das Repo ist oeffentlich - dort nichts
+Vertrauliches); ein optionaler Ordner wiki_team/ im Datenordner wird zusaetzlich gelesen,
+bei gleichem Dateinamen gewinnt er. Der Import legt nur FEHLENDE Seiten an und
+ueberschreibt nie eine vorhandene, auch keine geloeschte.
 
 Dateiformat fuer den Import: Dateiname = Slug (a-z, 0-9, Bindestrich), oben ein Kopf
     titel: Der Titel
@@ -14,6 +15,7 @@ und danach der Markdown-Text.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,6 +37,7 @@ SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
 TITEL_HOECHSTENS = 160
 INHALT_HOECHSTENS = 200_000
 ORDNER_NAME = "wiki_team"
+PAKET_ORDNER = Path(__file__).resolve().parents[1] / "assets" / ORDNER_NAME
 
 AKTION_ANGELEGT = "wiki.angelegt"
 AKTION_GEAENDERT = "wiki.geaendert"
@@ -227,6 +230,10 @@ def lies_datei(pfad: Path) -> tuple[str, str, str]:
     """(titel, kategorie, inhalt) aus einer Importdatei. Ohne Kopf: Titel aus dem Namen."""
     text = pfad.read_text(encoding="utf-8").replace("\r\n", "\n")
     titel, kategorie = pfad.stem.replace("-", " ").capitalize(), KATEGORIEN[1]
+    if text.startswith("---\n"):  # Kopf im Front-Matter-Stil, also auch oben ein Trenner
+        oben, trenner, _ = text[4:].partition("\n---\n")
+        if trenner and oben.strip() and all(":" in z for z in oben.splitlines() if z.strip()):
+            text = text[4:]
     kopf, trenner, rumpf = text.partition("\n---\n")
     if trenner and all(":" in z for z in kopf.strip().splitlines() if z.strip()):
         for zeile in kopf.splitlines():
@@ -240,14 +247,22 @@ def lies_datei(pfad: Path) -> tuple[str, str, str]:
     return titel, kategorie, text.lstrip("\n")
 
 
-def importieren(db: Session, ordner: Path, autor: str) -> dict[str, list[str]]:
-    """Legt jede FEHLENDE Seite aus ordner/*.md an. Vorhandene (auch geloeschte) bleiben
-    unberuehrt. Rueckgabe: angelegt, vorhanden, fehler (je Liste von Slugs/Saetzen)."""
+def importieren(db: Session, ordner: Path | Iterable[Path], autor: str) -> dict[str, list[str]]:
+    """Legt jede FEHLENDE Seite aus den *.md der Ordner an. Bei gleichem Dateinamen gewinnt
+    der spaetere Ordner. Ein fehlender Ordner wird uebergangen; nur wenn keiner da ist, ist
+    das ein Fehler. Vorhandene Seiten (auch geloeschte) bleiben unberuehrt.
+    Rueckgabe: angelegt, vorhanden, fehler (je Liste von Slugs/Saetzen)."""
     ergebnis: dict[str, list[str]] = {"angelegt": [], "vorhanden": [], "fehler": []}
-    if not ordner.is_dir():
-        ergebnis["fehler"].append(f"Ordner {ORDNER_NAME}/ fehlt im Datenordner.")
+    da = [o for o in ([ordner] if isinstance(ordner, Path) else list(ordner)) if o.is_dir()]
+    if not da:
+        ergebnis["fehler"].append(f"Keine Startseiten gefunden: Ordner {ORDNER_NAME}/ fehlt.")
         return ergebnis
-    for pfad in sorted(ordner.glob("*.md")):
+    dateien: dict[str, Path] = {}
+    for verzeichnis in da:
+        for pfad in verzeichnis.glob("*.md"):
+            dateien[pfad.name] = pfad
+    for name in sorted(dateien):
+        pfad = dateien[name]
         slug = pfad.stem
         if not SLUG.match(slug):
             ergebnis["fehler"].append(f"{pfad.name}: Dateiname ist keine gueltige Kurzadresse.")
@@ -267,7 +282,49 @@ def importieren(db: Session, ordner: Path, autor: str) -> dict[str, list[str]]:
     return ergebnis
 
 
-def import_ordner() -> Path:
+def startseiten_ordner(datenordner: Path) -> list[Path]:
+    """Die Importquellen in Rangfolge: erst die versionierten Startseiten im Paket, dann der
+    optionale Ordner im Datenordner (gewinnt bei gleichem Dateinamen)."""
+    return [PAKET_ORDNER, Path(datenordner) / ORDNER_NAME]
+
+
+def import_ordner() -> list[Path]:
     from app.core.config import get_settings
 
-    return Path(get_settings().data_dir) / ORDNER_NAME
+    return startseiten_ordner(Path(get_settings().data_dir))
+
+
+# Der Autor der Seiten, die der Manager beim Start selbst anlegt.
+AUTOR_START = "manager"
+
+
+def importiere_beim_start() -> dict[str, list[str]] | None:
+    """Beim Start des Managers: fehlende Startseiten anlegen - in jedem Konto, auch in der
+    Entwicklung. Dieselbe Funktion wie der Knopf "Fehlende Seiten importieren", also nie
+    ueberschreiben, auch keine geloeschte Seite zurueckholen.
+
+    Wirft nie: Ein Fehler steht nur in der Ausgabe des Managers, der Start geht weiter.
+    ``None`` heisst: abgeschaltet (``wiki_startseiten_importieren``) oder gescheitert.
+    """
+    try:
+        from app.core.config import get_settings
+
+        if not get_settings().wiki_startseiten_importieren:
+            return None
+        from app.db.session import SessionLocal
+        from app.services import audit_service
+
+        with SessionLocal() as db:
+            ergebnis = importieren(db, import_ordner(), AUTOR_START)
+            if ergebnis["angelegt"]:
+                audit_service.log_action(
+                    db, action=AKTION_IMPORT,
+                    details=("beim Start importiert: " + ", ".join(ergebnis["angelegt"]))[:500])
+    except Exception as fehler:  # noqa: BLE001 - der Start des Managers geht vor
+        print("[wiki] Startseiten nicht importiert: " + type(fehler).__name__ + ": "
+              + str(fehler)[:200])
+        return None
+    print(f"[wiki] Startseiten: {len(ergebnis['angelegt'])} angelegt, "
+          f"{len(ergebnis['vorhanden'])} schon vorhanden"
+          + (", Fehler: " + "; ".join(ergebnis["fehler"][:5]) if ergebnis["fehler"] else ""))
+    return ergebnis

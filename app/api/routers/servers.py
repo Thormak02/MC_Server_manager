@@ -311,6 +311,8 @@ def server_detail_page(
             # Aenderung bis zum Neustart hinterher.
             configured_max_players=read_max_players(server),
             motd_zeilen=motd_zerlegen(read_motd(server)),
+            motd_hex=_motd_hex(server),
+            modpack_anzeige=_modpack_anzeige(db, server),
             online_players=online_players,
             can_change_mc_version=version_change_block_reason is None,
             version_change_block_reason=version_change_block_reason,
@@ -723,6 +725,23 @@ def rename_server_action(
     return RedirectResponse(url=f"/servers/{server_id}", status_code=303)
 
 
+def _motd_hex(server) -> bool:
+    """Eigene Farben im MOTD-Editor nur, wo der Server sie umsetzt (motd_service)."""
+    from app.services.motd_service import motd_hex_moeglich
+
+    return motd_hex_moeglich(server.server_type, server.mc_version)
+
+
+def _modpack_anzeige(db, server) -> dict | None:
+    """Installierte Modpack-Version fuer die Kopfzeile - oder None (nichts anzeigen)."""
+    from app.services.modpack_anzeige_service import modpack_version
+
+    try:
+        return modpack_version(db, server.id)
+    except Exception:  # noqa: BLE001 - Zusatzanzeige darf die Seite nie kippen
+        return None
+
+
 def _motd_aus_formular(server, zeile1: str | None, zeile2: str | None) -> str | None:
     """Die MOTD aus den beiden Formularfeldern - oder None, wenn keines dabei war.
 
@@ -954,6 +973,16 @@ def delete_server_action(
     base_path_str = server.base_path
     delete_folder = not _to_bool(keep_folder)
 
+    # Laufende Hintergrund-Sicherung abbrechen und auf ihren Faden warten - er raeumt
+    # die halbe ZIP und seine Zeile selbst weg (sonst bliebe ein verwaistes Archiv
+    # mit allen Weltdaten im Sicherungsordner). Darf nie werfen.
+    try:
+        from app.services import backup_auftrag_service
+
+        backup_auftrag_service.abbrechen_und_warten(server.id, timeout=30.0)
+    except Exception:  # noqa: BLE001
+        pass
+
     # Laufenden Prozess best-effort stoppen (darf nie werfen).
     try:
         if can_control_server(db, current_user, server):
@@ -1007,6 +1036,13 @@ def delete_server_action(
     db.execute(delete(ScheduledJob).where(ScheduledJob.server_id == server.id))
     db.delete(server)
     db.commit()
+    try:
+        # Verlauf/Lag-Berichte liegen in eigener Datei; die id kann wiederkommen.
+        from app.services import monitoring_service
+
+        monitoring_service.vergiss_server(server_id)
+    except Exception:
+        pass
 
     audit_service.log_action(
         db,

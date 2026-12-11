@@ -151,6 +151,8 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // Beruf: Er gehoert zum Einstieg. Mit dem Recht davor: default true.
                     new Eintrag("rundgang", RundgangBefehle.RECHT,
                             BundSatz.BEFEHL_RUNDGANG),
+                    // /vorrat [10.12.2026, A31] - die eigene Verbrauchsware, fuer jeden.
+                    new Eintrag("vorrat", VorratBefehle.RECHT, BundSatz.BEFEHL_VORRAT),
                     // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
                     // /mitglied [09.12.2026, C12] - der eigene Mitgliedsstand.
@@ -214,6 +216,9 @@ record Hilfeplan(List<Gruppe> gruppen) {
             new Gruppe(HilfeSatz.GRUPPE_BUND, List.of(
                     new Eintrag("menu", MenueBefehle.RECHT, BundSatz.BEFEHL_MENU),
                     new Eintrag("hilfe", HilfeBefehle.RECHT, BundSatz.BEFEHL_HILFE),
+                    // /wiki [10.12.2026, F32] neben /hilfe: der Link aufs Spieler-Wiki,
+                    // fuer jeden.
+                    new Eintrag("wiki", HilfeBefehle.RECHT_WIKI, BundSatz.BEFEHL_WIKI),
                     new Eintrag("regeln", RegelnBefehle.RECHT, BundSatz.BEFEHL_REGELN),
                     new Eintrag("freimarken", JEDER, BundSatz.BEFEHL_FREIMARKEN),
                     // /verknuepfen [Schritt 17] mit seinem Recht davor, wie /rang und

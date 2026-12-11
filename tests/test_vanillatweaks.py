@@ -43,6 +43,20 @@ def _make_container() -> bytes:
     return container.getvalue()
 
 
+def _ohne_netz(monkeypatch, vt):
+    """VanillaTweaks nachgebaut: Es gibt die Gruppe 1.21, sonst nichts - und jeder Zugriff
+    aufs Netz scheitert. Sonst fragt resolve_vt_version bei vanillatweaks.net nach, und die
+    Probe faellt rot, sobald die Seite nicht antwortet (Volllauf 11.12.2026, 02:47)."""
+    from app.services import content_service
+
+    def kein_netz(url, headers=None):
+        raise AssertionError("Probe ohne Netz: " + url)
+
+    monkeypatch.setattr(content_service, "_request_json", kein_netz)
+    monkeypatch.setattr(vt, "version_exists", lambda version: version == "1.21")
+    monkeypatch.setattr(vt, "_VERSION_CACHE", {})
+
+
 def test_install_datapacks_places_files(client, monkeypatch, tmp_path):
     from app.db.session import SessionLocal
     from app.models.server import Server
@@ -51,6 +65,7 @@ def test_install_datapacks_places_files(client, monkeypatch, tmp_path):
     monkeypatch.setattr(
         vt, "generate_zip", lambda pack_type, version, selection: _make_container()
     )
+    _ohne_netz(monkeypatch, vt)
 
     base = tmp_path / "vtsrv"
     base.mkdir()
@@ -99,6 +114,7 @@ def test_vt_resourcepack_hosts_and_sets_properties(client, monkeypatch, tmp_path
     monkeypatch.setattr(
         vt, "generate_zip", lambda pack_type, version, selection: b"PACKDATA"
     )
+    _ohne_netz(monkeypatch, vt)
 
     base = tmp_path / "srv"
     base.mkdir()

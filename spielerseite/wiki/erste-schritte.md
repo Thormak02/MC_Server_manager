@@ -28,13 +28,18 @@ Willkommen im Freimarkenbund! Du kommst mitten auf dem **Bundesmarkt von Altfurt
 | Befehl | Wofür |
 |---|---|
 | `/menu` | Das Hauptmenü – fast alles mit einem Klick |
-| `/hilfe` | Alle Befehle, nach Bereichen geordnet |
+| `/hilfe` | Das Mini-Wiki: Themen zum Anklicken |
+| `/hilfe befehle` | Alle Befehle, nach Bereichen geordnet |
+| `/wiki` | Der Link auf dieses Wiki – mit einem Thema direkt auf dessen Seite |
 | `/mark` | Dein Guthaben |
+| `/vorrat` | Dein Vorrat an Feuerwerk, Ausruf und Konfetti, siehe [Geld](/wiki/geld#vorrat-feuerwerk-ausruf-und-konfetti) |
 | `/parzelle` | Parzellen nehmen, ansehen und verwalten |
 | `/beruf` | Beruf wählen und ansehen |
 | `/rang` | Dein Rang und was dir zum nächsten fehlt |
 | `/warp` | Reisen zwischen den Welten |
 | `/verknuepfen` | Dein Konto mit dieser Spielerseite verbinden |
+
+Tippst du `/help`, zeigt dir der Server die Hilfe des Freimarkenbundes (`/hilfe`) statt einer Liste aller Plugins; das Team kann das abschalten.
 
 Vieles, was an einen Ort gehört, bedienst du nicht per Befehl, sondern direkt bei den Dorfbewohnern in Altfurt: Rechtsklick auf den Schmied, den Kämmerer oder den Zunftmeister öffnet sein Menü. Wer wo steht, erklärt die Seite [Altfurt](/wiki/altfurt).
 

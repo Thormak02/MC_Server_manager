@@ -113,8 +113,17 @@ def send_console_command_action(
     command: Annotated[str, Form()],
     db: Session = Depends(get_db),
 ):
+    # DIE KONSOLE ALS KOMMANDOFENSTER schickt denselben POST per fetch und will JSON
+    # zurueck statt Umleitung und Flash - sonst stuende die Meldung beim naechsten
+    # Seitenaufruf noch einmal da. Rechte, Pruefung und Audit bleiben dieselben, weil
+    # beide Wege durch send_console_command gehen. Ohne den Kopf bleibt alles wie
+    # bisher (Formular ohne JavaScript).
+    will_json = "application/json" in (request.headers.get("accept") or "")
+
     current_user = _require_user(request, db)
     if current_user is None:
+        if will_json:
+            return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
         return RedirectResponse(url="/login", status_code=303)
 
     server = get_server_by_id(db, server_id)
@@ -124,6 +133,8 @@ def send_console_command_action(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
     ok, message = send_console_command(db, server, command, current_user.id)
+    if will_json:
+        return JSONResponse({"ok": ok, "meldung": message})
     push_flash(request, message, "success" if ok else "error")
     return RedirectResponse(url=f"/servers/{server_id}/console", status_code=303)
 

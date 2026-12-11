@@ -44,6 +44,13 @@
            href="{{ ziel }}"
            {% if current_path == ziel %}aria-current="page"{% endif %}>{{ reiter[1] }}</a>
         {% endfor %}
+        {# Datei-Vorlagen anwenden - wie die Templates selbst nur fuer Super-Admins. #}
+        {% if current_user and current_user.role == "super_admin" %}
+        {% set ziel = "/servers/" ~ server.id ~ "/vorlage" %}
+        <a class="button-like {% if current_path == ziel %}active{% endif %}"
+           href="{{ ziel }}"
+           {% if current_path == ziel %}aria-current="page"{% endif %}>Vorlage</a>
+        {% endif %}
     </div>
 
     {% if zeigt_freimarken %}

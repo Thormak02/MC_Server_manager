@@ -35,6 +35,7 @@ Steht an deiner Zeit **(Stufe N)**, hast du sie mit einem Pferd auf Tempostufe N
 - **Training** ist gratis. Du lernst die Strecke kennen, die Zeit zählt aber nicht.
 - Ein **Wertungslauf** kostet ein kleines Startgeld (Vorgabe: 100 Mark). Nur seine Zeit kommt in die Bestzeiten – und nur im Wertungslauf gibt es die Belohnung für das erste Ankommen.
 - Nach dem Ziel kannst du sofort **nochmal** laufen oder **zurück** an den Start. Abbrechen geht jederzeit.
+- Hast du **Konfetti** im Vorrat und eingeschaltet, fällt es im Ziel über deinem Kopf, auch im Training. Siehe [Geld](/wiki/geld#vorrat-feuerwerk-ausruf-und-konfetti).
 
 Unterwegs geht alles auch mit `/rennen` – zum Beispiel `/rennen start <strecke>`, `/rennen nochmal`, `/rennen zurueck` und `/rennen stop`. Die besten Zeiten aller Strecken stehen auf der Seite [Ranglisten](/ranglisten?liste=bestzeiten) und im Spiel unter `/rennen bestzeiten`.
 

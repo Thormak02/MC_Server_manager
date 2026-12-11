@@ -120,6 +120,24 @@ interface Effekthand {
     }
 
     /**
+     * Konfetti ueber dem Kopf des Spielers [A33] - bunte Funken. Ob es hier fallen darf,
+     * fragt der Aufrufer vorher ({@code Konfettiwurf}).
+     *
+     * @param nurFuerIhn {@code true}: nur der Spieler sieht es (Ende der Schnitzeljagd [A34,
+     *                   Pruefer 33] - sonst verriete es Umstehenden die letzte Station);
+     *                   {@code false}: alle in der Naehe (Rennziel)
+     */
+    static void konfetti(Player spieler, boolean nurFuerIhn) {
+        Location ort = spieler.getLocation().add(0, HOEHE, 0);
+        if (nurFuerIhn) {
+            spieler.spawnParticle(Particle.TOTEM_OF_UNDYING, ort, 60, 0.6, 0.4, 0.6, 0.35);
+        } else {
+            ort.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, ort, 60, 0.6, 0.4, 0.6,
+                    0.35);
+        }
+    }
+
+    /**
      * Wo ein Spieler steht und ob ihn jemand sieht - aus Bukkit gelesen.
      *
      * <p>Die Welt als SCHLUESSEL ({@code key().asString()}), denn damit vergleicht die

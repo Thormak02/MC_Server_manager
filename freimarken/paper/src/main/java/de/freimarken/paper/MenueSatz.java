@@ -60,6 +60,9 @@ enum MenueSatz implements Satz {
     HILFE_ERKLAERUNG("menue.eintrag.hilfe.erklaerung", Art.SATZ),
     REGELN_NAME("menue.eintrag.regeln.name", Art.SATZ),
     REGELN_ERKLAERUNG("menue.eintrag.regeln.erklaerung", Art.SATZ),
+    // /wiki im Hauptmenue [10.12.2026, F32].
+    WIKI_NAME("menue.eintrag.wiki.name", Art.SATZ),
+    WIKI_ERKLAERUNG("menue.eintrag.wiki.erklaerung", Art.SATZ),
     TERMINE_NAME("menue.eintrag.termine.name", Art.SATZ),
     TERMINE_ERKLAERUNG("menue.eintrag.termine.erklaerung", Art.SATZ),
 

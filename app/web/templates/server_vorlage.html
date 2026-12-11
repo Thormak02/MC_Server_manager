@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Vorlage anwenden: {{ server.name }}</h1>
+
+{% include "server_nav.html" %}
+
+<section class="card">
+    <form method="get" action="/servers/{{ server.id }}/vorlage" class="inline-form">
+        <label for="template_id">Template</label>
+        <select id="template_id" name="template_id">
+            <option value="">-</option>
+            {% for tpl in alle_templates %}
+            <option value="{{ tpl.id }}" {% if template and template.id == tpl.id %}selected{% endif %}>
+                {{ tpl.name }} ({{ tpl.server_type }}){% if tpl.is_default %} - Standard{% endif %}
+            </option>
+            {% endfor %}
+        </select>
+        <button type="submit">Vorschau zeigen</button>
+        <a class="button-like" href="/templates">Templates verwalten</a>
+    </form>
+    <p class="hint">
+        Nichts wird ohne Bestaetigung geschrieben. server.properties wird schluesselweise
+        zusammengefuehrt - Port, Weltname, Seed und RCON bleiben serverspezifisch. Andere
+        Dateien werden ganz durch die Vorlage ersetzt.
+    </p>
+    {% if template and template.server_type != server.server_type %}
+    <p class="hint"><strong>Achtung:</strong> Das Template ist fuer "{{ template.server_type }}",
+        dieser Server ist "{{ server.server_type }}".</p>
+    {% endif %}
+    {% if laeuft %}
+    <p class="hint"><strong>Der Server laeuft.</strong> Aenderungen wirken erst nach einem Neustart.</p>
+    {% endif %}
+</section>
+
+{% if fehler %}
+<section class="card"><p class="error">{{ fehler }}</p></section>
+{% elif template and not hat_dateien %}
+<section class="card"><p class="muted">Das Template "{{ template.name }}" enthaelt keine Datei-Vorlagen.
+    <a href="/templates/{{ template.id }}">Datei-Vorlagen hinzufuegen</a></p></section>
+{% elif template %}
+<form method="post" action="/servers/{{ server.id }}/vorlage">
+    <input type="hidden" name="template_id" value="{{ template.id }}">
+    <input type="hidden" name="stand" value="{{ stand }}">
+    {% for eintrag in plan %}
+    <section class="card">
+        <h2>
+            {% if eintrag.status != "gleich" %}
+            <label><input type="checkbox" name="dateien" value="{{ eintrag.pfad }}" checked> {{ eintrag.pfad }}</label>
+            {% else %}
+            {{ eintrag.pfad }}
+            {% endif %}
+            <span class="muted">
+                {% if eintrag.status == "neu" %}(wird neu angelegt)
+                {% elif eintrag.status == "aenderung" %}({{ "Werte werden gesetzt" if eintrag.art == "properties" else "wird ganz ersetzt" }})
+                {% else %}(bereits wie die Vorlage){% endif %}
+            </span>
+        </h2>
+        {% if eintrag.art == "properties" %}
+            {% if eintrag.aenderungen %}
+            <table>
+                <thead><tr><th>Schluessel</th><th>Jetzt</th><th>Vorlage</th></tr></thead>
+                <tbody>
+                    {% for a in eintrag.aenderungen %}
+                    <tr>
+                        <td><code>{{ a.schluessel }}</code></td>
+                        <td>{% if a.alt is none %}<span class="muted">(fehlt)</span>{% else %}<code>{{ a.alt }}</code>{% endif %}</td>
+                        <td><code>{{ a.neu }}</code></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+            {% if eintrag.uebersprungen %}
+            <p class="hint">Nicht uebernommen (serverspezifisch): {{ eintrag.uebersprungen | join(", ") }}</p>
+            {% endif %}
+        {% elif eintrag.diff %}
+            <pre style="white-space:pre-wrap;background:#0000000d;padding:.5rem;border-radius:6px;max-height:420px;overflow:auto;font-size:.8em">{% for zeile in eintrag.diff %}{% if zeile.startswith("+") and not zeile.startswith("+++") %}<span style="color:#1a7f37">{{ zeile }}</span>{% elif zeile.startswith("-") and not zeile.startswith("---") %}<span style="color:#cf222e">{{ zeile }}</span>{% else %}{{ zeile }}{% endif %}
+{% endfor %}</pre>
+        {% endif %}
+    </section>
+    {% endfor %}
+    {% if hat_aenderungen %}
+    <section class="card">
+        <label><input type="checkbox" name="bestaetigt" value="1" required>
+            Ich habe die Vorschau geprueft - die markierten Dateien sollen geschrieben werden.</label>
+        <div><button type="submit">Vorlage anwenden</button></div>
+    </section>
+    {% else %}
+    <section class="card"><p class="muted">Der Server entspricht bereits dieser Vorlage - nichts zu tun.</p></section>
+    {% endif %}
+</form>
+{% endif %}
+{% endblock %}

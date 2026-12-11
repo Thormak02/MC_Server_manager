@@ -94,6 +94,7 @@ seiten:
       - wechsel
       - muenzhaus
       - wappen
+      - vorrat
       # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
@@ -225,7 +226,11 @@ seiten:
       Absage hoeren alle, wenn das Fest angesagt war. ansage-abstand-stunden (0 bis 168,
       ab Werk 6, 0 = keine Drossel): je Stadt hoechstens eine Ansage an alle in so vielen
       Stunden; eine gedrosselte Buchung bleibt gebucht, nur still (eine Protokollzeile;
-      der Bucher hoert einen Hinweis).
+      der Bucher hoert einen Hinweis). nachhol-versuche (0 bis 720, ab Werk 12, 0 = bis
+      zum Beginn): so oft holt der Takt eine Ansage nach, die niemanden erreichte; danach
+      ist sie aufgegeben (eine Protokollzeile). besitzer-hinweis (ab Werk true): haelt
+      die Drossel die Erinnerung an ein Fest an, bekommt der Stadtbesitzer einen Hinweis -
+      sofort oder beim naechsten Beitritt, je Fest einmal.
       pakete.*.erinnerung-stunden (0 bis 168, 0 = keine; gross ab Werk 24): so viele
       Stunden vor Beginn hoeren alle einmal eine Erinnerung (auch sie zaehlt fuer die
       Drossel). beginn-stunden (Liste ganzer Stunden 0 bis 168, keine doppelt, hoechstens
@@ -263,6 +268,9 @@ seiten:
       Spielzeit, Messstelle und die Hinweise im Chat. Hier steht nichts, was Geld bewegt.
       Dazu /verknuepfen: wie lange ein Code fuer die Spielerseite gilt und unter welcher
       Adresse er eingegeben wird - beides uebernimmt /freimarken neuladen sofort.
+      Dazu /hilfe und /wiki (hilfe): die Adresse des Spieler-Wikis, ob /help auf /hilfe
+      umgelenkt wird, und die Themen des Mini-Wikis - je Thema der Name einer Wiki-Seite
+      und bis zu vier Befehle; Name und Text eines Themas stehen in der Sprachdatei.
     bloecke:
       - zeit
       - messstelle
@@ -270,6 +278,7 @@ seiten:
       - verknuepfung
       - ortsmenue
       - figuren
+      - hilfe
       # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
@@ -893,6 +902,9 @@ bestandsschutz:
     stehen danach die neuen Zeichen. Fuer ein anderes Banner einen neuen Posten anlegen.
   muenzhaus.kosmetik.posten.*.monate: >-
     Gilt nur fuer neue Kaeufe. Wer den Posten schon besitzt, legt ihn das ganze Jahr an.
+  vorrat.*.preis: >-
+    Gilt fuer kuenftige Kaeufe. Was gekauft ist, bleibt gekauft - gekaufte Ladungen bleiben
+    im Vorrat.
   # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
   hausmiete.stufen.*.miete-je-woche: >-
     Gilt fuer neue Vertraege; ein laufender Vertrag behaelt seine Miete.

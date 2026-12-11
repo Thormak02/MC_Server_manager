@@ -42,6 +42,8 @@ class SteuersperreTafelTest {
             Map.entry("Gravurbuch", "gravurbuch"),
             Map.entry("Kosmetikhaus", "kosmetikhaus"),
             Map.entry("Wappenbuch", "wappenbuch"),
+            // Die Verbrauchsware [A31] - ein Kauf beim Bund in Goldmark.
+            Map.entry("Vorratskauf", "vorratskaufNeu"),
             // Der Rest der Bundkaeufe [08.12.2026, F3, Nutzer].
             Map.entry("Lotteriebuch", "lotteriebuch"),
             Map.entry("Muenzhaus", "muenzhaus"),

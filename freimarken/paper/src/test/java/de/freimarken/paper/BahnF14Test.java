@@ -65,6 +65,7 @@ class BahnF14Test {
             v("HandelBefehle.java", 1, "nein (Spieler online)"),
             v("HausBefehle.java", 4, "nein (Verzeichnis)"),
             v("HeimatBefehle.java", 4, "nein (Namenspeicher, Spieler online)"),
+            v("HilfeBefehle.java", 2, "nein (Werte)"),
             v("LadenBefehle.java", 1, "nein (Verzeichnis)"),
             v("MeldungBefehle.java", 1, "ja (Meldebuch.vorschlagsnummern, LIMIT 20)"),
             v("ParzellenBefehle.java", 4, "ja (Zwischenspeicher vor MariaLager)"),

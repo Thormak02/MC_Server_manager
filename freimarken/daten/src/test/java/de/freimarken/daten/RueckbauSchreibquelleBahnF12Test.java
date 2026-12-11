@@ -2,6 +2,7 @@ package de.freimarken.daten;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -244,6 +245,7 @@ class RueckbauSchreibquelleBahnF12Test {
         Werkstatt w = new Werkstatt();
         Datenbank db = new Datenbank(w::baue);
         try (Datenbank.Zugverbindung zug = db.beginneZug()) {
+            assertNotNull(zug, "der Zug laeuft");
             IllegalStateException wurf = assertThrows(IllegalStateException.class,
                     db::schreibverbindung);
             assertTrue(wurf.getMessage().contains("Zug"), wurf.getMessage());
