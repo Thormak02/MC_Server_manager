@@ -1501,8 +1501,9 @@ final class ParzellenBefehle {
                         + ": " + ergebnis.spalten() + " Spalten, " + ergebnis.geaendert()
                         + " Bloecke.");
             }
-            Bodennachzug.sende(an, Bodennachzug.zeilen(zelleX, zelleZ, tun, ergebnis));
-        }, fehler -> Bodennachzug.sende(an, Bodennachzug.fehlerZeilen(zelleX, zelleZ)),
+            Bodennachzug.sende(an, Bodennachzug.zeilen(sprache, zelleX, zelleZ, tun, ergebnis));
+        }, fehler -> Bodennachzug.sende(an,
+                Bodennachzug.fehlerZeilen(sprache, zelleX, zelleZ)),
                 tun, null, "Nachzug " + zelleX + "/" + zelleZ));
     }
 

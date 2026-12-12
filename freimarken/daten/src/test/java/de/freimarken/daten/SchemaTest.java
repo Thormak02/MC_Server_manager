@@ -169,7 +169,9 @@ class SchemaTest {
         // BAHN-B-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         1348157843, // Schritt 111 - Tabelle fertigkeiten [11.12.2026, C39] (in Bahn C Position 109)
         // BAHN-C-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        -118003857, // Schritt 112 - Tabelle adresskonten [11.12.2026, D40, Merge 40]
         // BAHN-D-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        -256569823, // Schritt 113 - Tabelle drachenflug_frei [11.12.2026, E40, Merge 40]
         // BAHN-E-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
     };
 

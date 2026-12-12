@@ -1319,6 +1319,11 @@ class ShophandelTest {
         public boolean taugtAlsShopkiste(String welt, int x, int y, int z) {
             throw new AssertionError("der Handel fragt den Warenleser nicht");
         }
+
+        @Override
+        public String gegenstandsname(Warenprobe ware) {
+            throw new AssertionError("der Handel fragt den Warenleser nicht");
+        }
     }
 
     /**

@@ -510,3 +510,21 @@ def test_der_start_ruft_den_import_und_die_echten_startseiten_gehen_durch(client
     with SessionLocal() as db:
         ergebnis = ws.importieren(db, [ws.PAKET_ORDNER], ws.AUTOR_START)
     assert ergebnis["angelegt"] and ergebnis["fehler"] == []
+
+
+def test_strafkatalog_nennt_gebaute_werkzeuge_nicht_als_offen():
+    """Werbebremse und Zweitkonten-Hinweis sind gebaut (D40) - der Strafkatalog darf sie
+    nicht als fehlend fuehren, weder im Paket noch in der Kopie im Datenordner."""
+    from pathlib import Path
+
+    from app.services import wiki_service as ws
+
+    wurzel = Path(__file__).resolve().parents[1]
+    for pfad in (ws.PAKET_ORDNER / "strafkatalog.md",
+                 wurzel / "data" / "wiki_team" / "strafkatalog.md"):
+        if not pfad.exists():
+            continue
+        for zeile in pfad.read_text(encoding="utf-8").splitlines():
+            if "noch nicht" in zeile:
+                assert "Werbebremse/" not in zeile and "Werbebremse (" not in zeile, zeile
+                assert "Erkennungsmittel fuer Zweitkonten" not in zeile, zeile

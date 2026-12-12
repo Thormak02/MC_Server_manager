@@ -84,6 +84,7 @@ seiten:
       # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+      - drachenfluege
       # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: waehrung
@@ -260,6 +261,12 @@ seiten:
       gruendung und umbenennen (Gebuehren in Mark, Senke; ueber Faktor 2 nur mit
       Bestaetigung), hoechstens (Staedte je Buendnis), name-min/name-max und
       einladung-minuten (so lange gilt eine Einladung).
+      Grenzen je Chunk (chunkgrenzen) gegen Redstone- und Trichterlawinen: an, welten
+      (Weltnamen aus welten:), gruppen (je Gruppe anzeige, hoechstens 1 bis 4096 und die
+      Blockarten; der hoechstens-te Block geht noch, der naechste wird mit einer Zeile an
+      den Spieler abgewiesen), wesen-hoechstens (lebende Wesen je Chunk, 0 = keine Grenze)
+      und wesen-gruende (Zucht, Spawn-Ei, Spawner ...; was das Plugin setzt, nie).
+      Neuladbar; eine stehende Anlage bleibt stehen. Vorher ankuendigen.
     bloecke:
       - welten
       - weltregeln
@@ -276,6 +283,7 @@ seiten:
       # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
       - stadtfest
       # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+      - chunkgrenzen
 
   - schluessel: betrieb
     name: Betrieb
@@ -448,6 +456,18 @@ seiten:
       Wache liest, sieht die Zeile, bevor sie sie abfaengt - Plugins auf dem Proxy
       (Velocity), ein frueher geladenes Plugin, das wie die Wache als erstes hoert, und
       im Chat jedes Plugin am alten Chat-Ereignis (etwa eine Chatbruecke nach aussen).
+
+      Werbebremse (moderation.werbebremse): keine fremde Serveradresse in Chat,
+      Buendnis-Chat, JEDEM Befehl ausser freie-befehle, Schildern, Buechern, Amboss-Namen
+      und Textfenstern. Erkannt werden Name mit Endung aus endungen, IPv4 und das
+      Verschleierte (punkt, dot, (.)). Die EIGENE Adresse gehoert unter ausnahmen. Keine
+      Strafe von selbst: Das Team (freimarken.meldungen) liest einen Hinweis;
+      amboss-ruhe-sekunden (0 bis 300) begrenzt den Satz am Amboss.
+      Zweitkonten (moderation.zweitkonten): Adressen nur als gesalzener Hash, lokale nie;
+      aufbewahrung-tage ist die Loeschfrist (1 bis 365), stuendlich; fuer die Erkennung
+      einer Bannumgehung mindestens so lang wie der laengste Zeitbann. Das Team
+      (freimarken.zweitkonten) liest beim Beitritt einen Hinweis und fragt /zweitkonten.
+      Keine automatische Strafe. Das Salz liegt in zweitkonten-salz.txt im Pluginordner.
     bloecke:
       - moderation
       - team
@@ -686,6 +706,8 @@ sprung:
   # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
   stadtfest.pakete.klein.preis: stadtfest-klein
   stadtfest.pakete.gross.preis: stadtfest-gross
+  drachenfluege.freischaltung-goldmark: drachenflug-freischaltung
+  drachenfluege.preis-vorgabe: drachenflug-preis
   # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
 # Klasse 3 nach Plan 12a.6: sichtbar, aber gesperrt - mit dem Satz, warum.
@@ -767,6 +789,8 @@ gesperrt:
   gedenken.sockel.*: *bauort
   gedenken.sockel.*.*: *bauort
   # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+  # [E40] Die Routen der Drachenfluege (Punktlisten, Landeplatz, Flugstelle).
+  drachenfluege.routen: *bauort
   # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
 # Die Zuschlaege, die eine Mitgliedschaft geben kann - Plan 12a.5, Bauschritt 16.
@@ -826,6 +850,7 @@ bauseite:
   - gedenken.sockel.*
   - gedenken.sockel.*.*
   # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+  - drachenfluege.routen
   # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
 zuschlaege:

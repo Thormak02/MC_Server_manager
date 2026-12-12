@@ -1,6 +1,7 @@
 package de.freimarken.paper;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -21,6 +22,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -31,6 +33,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 /**
@@ -53,6 +56,7 @@ final class BuendnisBefehle implements Listener {
     static final String ARGUMENT_NAME = "name";
     static final String ARGUMENT_STADT = "stadt";
     static final String ARGUMENT_TEXT = "text";
+    static final String ARGUMENT_BETRAG = "betrag";
 
     private final Supplier<Buendnisbuch> buch;
     private final Supplier<Freistadtbuch> freistaedte;
@@ -64,6 +68,14 @@ final class BuendnisBefehle implements Listener {
     private final Logger protokoll;
     private final Consumer<UUID> gesprochen;
     private final Set<UUID> umgeschaltet = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Der Buendnis-Teleporter [C40]: DERSELBE Weg wie {@code /warp freistadt NAME}
+     * (WarpBefehle.reiseInStadt) - dieselbe Auflage der Zielstadt (Nutzerentscheid 11.12.2026:
+     * sie gilt auch fuer Buendnisbuerger), dieselben Reisekosten. Ohne ihn sagt die Reise
+     * GESTOERT.
+     */
+    private BiConsumer<Player, String> reise;
 
     /** Das Literal der Rueckfrage - wie bei /freistadt umbenennen. */
     static final String BESTAETIGEN = "bestaetigen";
@@ -90,6 +102,11 @@ final class BuendnisBefehle implements Listener {
         this.online = online;
         this.protokoll = protokoll;
         this.gesprochen = gesprochen == null ? wer -> { } : gesprochen;
+    }
+
+    /** Den Weg des Teleporters - einmal beim Start (siehe das Feld). */
+    void gibReise(BiConsumer<Player, String> weg) {
+        this.reise = weg;
     }
 
     LiteralCommandNode<CommandSourceStack> buendnis() {
@@ -161,6 +178,37 @@ final class BuendnisBefehle implements Listener {
                                 .suggests(staedteVorschlag())
                                 .executes(z -> mitSpieler(z, s -> uebergib(s,
                                         text(z, ARGUMENT_STADT))))))
+                // DIE BUENDNISKASSE [C40]: einzahlen aus der Stadtkasse (Besitzer), spenden
+                // privat, auszahlen nur die Fuehrung in eine Mitgliedsstadtkasse.
+                .then(Commands.literal("kasse").executes(z -> mitSpieler(z, this::zeige)))
+                .then(Commands.literal("einzahlen")
+                        .executes(z -> mitSpieler(z, this::zeige))
+                        .then(Commands.argument(ARGUMENT_BETRAG, LongArgumentType.longArg(1L))
+                                .executes(z -> mitSpieler(z, s -> antworte(s, tat(s,
+                                        (b, stadt) -> b.zahleEin(stadt, s.getUniqueId(),
+                                                betrag(z), true)))))))
+                .then(Commands.literal("spenden")
+                        .executes(z -> mitSpieler(z, this::zeige))
+                        .then(Commands.argument(ARGUMENT_BETRAG, LongArgumentType.longArg(1L))
+                                .executes(z -> mitSpieler(z, s -> antworte(s, tat(s,
+                                        (b, stadt) -> b.zahleEin(stadt, s.getUniqueId(),
+                                                betrag(z), false)))))))
+                .then(Commands.literal("auszahlen")
+                        .executes(z -> mitSpieler(z, this::zeige))
+                        .then(Commands.argument(ARGUMENT_STADT, StringArgumentType.word())
+                                .suggests(staedteVorschlag())
+                                .executes(z -> mitSpieler(z, this::zeige))
+                                .then(Commands.argument(ARGUMENT_BETRAG,
+                                                LongArgumentType.longArg(1L))
+                                        .executes(z -> mitSpieler(z, s -> zahleAus(s,
+                                                text(z, ARGUMENT_STADT), betrag(z)))))))
+                // DER BUENDNIS-TELEPORTER [C40].
+                .then(Commands.literal("reise")
+                        .executes(z -> mitSpieler(z, this::zeige))
+                        .then(Commands.argument(ARGUMENT_STADT, StringArgumentType.word())
+                                .suggests(staedteVorschlag())
+                                .executes(z -> mitSpieler(z, s -> reise(s,
+                                        text(z, ARGUMENT_STADT))))))
                 .then(Commands.literal("chat")
                         .executes(z -> mitSpieler(z, this::schalte))
                         .then(Commands.argument(ARGUMENT_TEXT, StringArgumentType.greedyString())
@@ -195,6 +243,30 @@ final class BuendnisBefehle implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimVerlassen(PlayerQuitEvent ereignis) {
         vergiss(ereignis.getPlayer().getUniqueId());
+    }
+
+    /**
+     * Beim Beitritt [C40]: offene Einladungen an eine Stadt dieses Besitzers - eine Einladung
+     * an einen Abwesenden liegt im Buch (Speicher), die Zeile beim Einladen erreicht ihn nicht.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void beimBeitritt(PlayerJoinEvent ereignis) {
+        Player spieler = ereignis.getPlayer();
+        sende(spieler, einladungenBeimBeitritt(spieler.getUniqueId()));
+    }
+
+    /** Die Zeilen beim Beitritt - eine je offener Einladung; nur aus dem Speicher des Buchs. */
+    List<Component> einladungenBeimBeitritt(UUID wer) {
+        Buendnisbuch b = buch.get();
+        List<Component> zeilen = new ArrayList<>();
+        if (b == null || !b.werte().an()) {
+            return zeilen;
+        }
+        for (String name : b.einladungsnamen(wer)) {
+            zeilen.addAll(sprache.bau(BuendnisSatz.EINLADUNG_WARTET, 1L,
+                    Einsatz.von("buendnis", name)));
+        }
+        return zeilen;
     }
 
     /** Schaltet den Buendnis-Chat fuer diesen Spieler an oder aus. */
@@ -414,6 +486,60 @@ final class BuendnisBefehle implements Listener {
         antworte(spieler, e);
     }
 
+    /** Auszahlen: die Zielstadt beim Namen, dann das Buch [C40]. */
+    private void zahleAus(Player spieler, String zielname, long betrag) {
+        Optional<Parzelle> ziel;
+        try {
+            ziel = stadtNamens(zielname);
+        } catch (RuntimeException fehler) {
+            antworte(spieler, keine(Buendnisbuch.Bescheid.GESTOERT));
+            return;
+        }
+        Buendnisbuch.Entscheid e = tat(spieler, (b, stadt) -> b.zahleAus(stadt,
+                spieler.getUniqueId(), ziel.orElse(null), betrag));
+        if (e.bescheid() == Buendnisbuch.Bescheid.AUSGEZAHLT) {
+            sende(spieler, sprache.bau(BuendnisSatz.AUSGEZAHLT, 1L,
+                    Einsatz.von("stadt", ziel.get().name())
+                            .mit("buendnis", e.buendnis().map(Buendnisbuch.Buendnis::name)
+                                    .orElse(""))
+                            .mit("betrag", sprache.betrag(e.kosten()))));
+            return;
+        }
+        antworte(spieler, e);
+    }
+
+    /**
+     * Der Buendnis-Teleporter [C40]: nur Buerger einer Mitgliedsstadt, nur in eine Stadt
+     * DESSELBEN Buendnisses; die Reise selbst ist {@code /warp freistadt} - mit der Auflage
+     * der Zielstadt (sie gilt auch fuer Buendnisbuerger, Nutzerentscheid 11.12.2026).
+     */
+    void reise(Player spieler, String zielname) {
+        Optional<Buendnisbuch.Buendnis> eigenes;
+        Optional<Parzelle> ziel;
+        try {
+            eigenes = buendnisVon(spieler.getUniqueId());
+            ziel = stadtNamens(zielname);
+        } catch (RuntimeException fehler) {
+            gestoert(spieler, fehler);
+            return;
+        }
+        if (eigenes.isEmpty()) {
+            sende(spieler, sprache.bau(BuendnisSatz.CHAT_KEIN_BUENDNIS, 1L, Einsatz.keine()));
+            return;
+        }
+        if (ziel.isEmpty() || !eigenes.get().hat(ziel.get().kasse())) {
+            sende(spieler, sprache.bau(BuendnisSatz.REISE_FREMD, 1L,
+                    Einsatz.von("stadt", zielname).mit("buendnis", eigenes.get().name())));
+            return;
+        }
+        BiConsumer<Player, String> weg = reise;
+        if (weg == null) {
+            antworte(spieler, keine(Buendnisbuch.Bescheid.GESTOERT));
+            return;
+        }
+        weg.accept(spieler, ziel.get().name());
+    }
+
     /** Was {@code /buendnis} ohne Weiteres zeigt: das Buendnis der Stadt hier. */
     void zeige(Player spieler) {
         Buendnisbuch b = buch.get();
@@ -456,6 +582,9 @@ final class BuendnisBefehle implements Listener {
         zeilen.addAll(sprache.bau(BuendnisSatz.INFO_KOPF, 1L,
                 Einsatz.von("buendnis", bund.name()).mit("anzahl", bund.mitglieder().size())
                         .mit("hoechstens", b.werte().hoechstens())));
+        // Die Buendniskasse [C40] - lesen darf, wer hier steht (wie die Stadtkasse).
+        zeilen.addAll(sprache.bau(BuendnisSatz.KASSE_STAND, 1L,
+                Einsatz.von("stand", sprache.betrag(b.kassenstand(bund.kennung())))));
         for (Buendnisablage.Mitglied m : bund.mitglieder()) {
             String name = staedte.stream().filter(s -> m.stadt().equals(s.kasse()))
                     .map(Parzelle::name).findFirst().orElse("?");
@@ -516,6 +645,15 @@ final class BuendnisBefehle implements Listener {
             case AUSGETRETEN -> sprache.bau(BuendnisSatz.AUSGETRETEN, 1L,
                     mitName);
             case AUFGELOEST -> sprache.bau(BuendnisSatz.AUFGELOEST, 1L, mitName);
+            case EINGEZAHLT -> sprache.bau(BuendnisSatz.EINGEZAHLT, 1L,
+                    mitName.mit("betrag", sprache.betrag(e.kosten())));
+            // Der Befehl nennt die Zielstadt selbst (zahleAus); hier ohne sie.
+            case AUSGEZAHLT -> sprache.bau(BuendnisSatz.AUSGEZAHLT, 1L,
+                    mitName.mit("stadt", "").mit("betrag", sprache.betrag(e.kosten())));
+            case KASSE_REICHT_NICHT -> sprache.bau(BuendnisSatz.KASSE_REICHT_NICHT, 1L,
+                    Einsatz.von("betrag", sprache.betrag(e.kosten())));
+            case BETRAG_UNGUELTIG -> sprache.bau(BuendnisSatz.BETRAG_UNGUELTIG, 1L,
+                    Einsatz.keine());
             case AUS -> sprache.bau(BuendnisSatz.AUS, 1L, Einsatz.keine());
             case KEINE_STADT -> sprache.bau(BuendnisSatz.KEINE_STADT, 1L, Einsatz.keine());
             case NICHT_BESITZER -> sprache.bau(BuendnisSatz.NICHT_BESITZER, 1L,
@@ -596,14 +734,46 @@ final class BuendnisBefehle implements Listener {
 
     /** Was das Gruenden kostet - vor dem bestaetigen. */
     List<Component> frageGruenden(String name) {
-        return sprache.bau(BuendnisSatz.FRAGE_GRUENDEN, 1L, Einsatz.von("buendnis", name)
-                .mit("kosten", sprache.betrag(werte().gruendung())));
+        return frage(sprache, BuendnisSatz.FRAGE_GRUENDEN, name, werte().gruendung());
     }
 
     /** Was das Umbenennen kostet - vor dem bestaetigen. */
     List<Component> frageUmbenennen(String name) {
-        return sprache.bau(BuendnisSatz.FRAGE_UMBENENNEN, 1L, Einsatz.von("buendnis", name)
-                .mit("kosten", sprache.betrag(werte().umbenennen())));
+        return frage(sprache, BuendnisSatz.FRAGE_UMBENENNEN, name, werte().umbenennen());
+    }
+
+    private static List<Component> frage(Sprache sprache, BuendnisSatz satz, String name,
+                                         long kosten) {
+        return sprache.bau(satz, 1L, Einsatz.von("buendnis", name)
+                .mit("kosten", sprache.betrag(kosten)));
+    }
+
+    /**
+     * Ob ein Name sich als EIN Wort tippen laesst [C40] - das Eingabefenster beim Ratsherrn
+     * fuehrt zu {@code /buendnis gruenden NAME bestaetigen}, und das Argument ist ein
+     * Brigadier-Wort. Ob der Name taugt, prueft danach das Buch (Klartext, Laenge).
+     */
+    static boolean nameTippbar(String text) {
+        return text != null && text.trim().matches("[0-9A-Za-z_.+-]+");
+    }
+
+    /**
+     * Die Rueckfrage nach dem Eingabefenster beim Ratsherrn [C40]: gruenden, wenn die Stadt in
+     * keinem Buendnis ist, sonst umbenennen - mit DERSELBEN Rueckfrage wie der Befehl. Wirft
+     * die Ablage, GESTOERT.
+     */
+    static List<Component> rueckfrageName(Sprache sprache, Buendnisbuch buch, Parzelle stadt,
+                                          String name) {
+        try {
+            if (buch.vonStadt(stadt.kasse()).isEmpty()) {
+                return frage(sprache, BuendnisSatz.FRAGE_GRUENDEN, name,
+                        buch.werte().gruendung());
+            }
+            return frage(sprache, BuendnisSatz.FRAGE_UMBENENNEN, name,
+                    buch.werte().umbenennen());
+        } catch (RuntimeException fehler) {
+            return sprache.bau(BuendnisSatz.GESTOERT, 1L, Einsatz.keine());
+        }
     }
 
     private de.freimarken.kern.Buendniswerte werte() {
@@ -615,6 +785,10 @@ final class BuendnisBefehle implements Listener {
 
     private static String text(CommandContext<CommandSourceStack> z, String name) {
         return StringArgumentType.getString(z, name);
+    }
+
+    private static long betrag(CommandContext<CommandSourceStack> z) {
+        return LongArgumentType.getLong(z, ARGUMENT_BETRAG);
     }
 
     private static int mitSpieler(CommandContext<CommandSourceStack> z,

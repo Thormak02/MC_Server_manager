@@ -193,7 +193,9 @@ class BahnE37Test {
             "StrafBefehle.bannliste", "StrafBefehle.strafe", "TeamBefehle.team",
             "TerminBefehle.termine", "VerknuepfBefehle.verknuepfen", "VorratBefehle.vorrat",
             "WarpBefehle.warp", "WegBefehle.weg", "WerbungBefehle.werbung",
-            "WerderBefehle.werder", "WettbewerbBefehle.wettbewerb", "WolkeBefehle.wolke");
+            "WerderBefehle.werder", "WettbewerbBefehle.wettbewerb", "WolkeBefehle.wolke",
+            // [D40] /zweitkonten - nur das Team.
+            "ZweitkontenBefehle.zweitkonten");
 
     /**
      * NUR DIE ANMELDUNG IM QUELLTEXT, kein Dispatch: Ob jeder Zweig einer Klasse richtig

@@ -259,6 +259,21 @@ enum ShopSatz implements Satz {
             "gebuehr"),
 
     /**
+     * Ein Bundschild kauft je Stueck teurer an, als die Arbeit einbringt [11.12.2026].
+     *
+     * <p>{@code gebuehr} traegt den hoechsten erlaubten Ankaufpreis fuer die Menge des
+     * Schildes - derselbe Platzhalter wie bei der Ladengebuehr, weil beide aus
+     * {@code Shopbuch.Anlage.gebuehr} kommen.
+     */
+    SHOP_MEHR_ALS_DIE_ARBEIT("shop.absage.mehr-als-die-arbeit", Art.SATZ, "gebuehr"),
+
+    /**
+     * Ein Bundschild kauft an, wofuer kein Lohn zum Vergleichen steht, und die Ware ist
+     * nicht in {@code bundesmarkt.ankauf-ohne-lohn} freigegeben [B40, 12.12.2026].
+     */
+    SHOP_OHNE_LOHN("shop.absage.ohne-lohn", Art.SATZ),
+
+    /**
      * Sein Laden ist weg, weil die TAGESGEBUEHR nicht zu zahlen war [Teil E6].
      *
      * <p>Kein {@code shop.absage}, obwohl es eine ist: Eine Absage liest er, waehrend

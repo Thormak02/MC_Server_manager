@@ -294,6 +294,9 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                    // /zweitkonten [D40] - Konten mit gemeinsamer Adresse, nur fuers Team.
+                    new Eintrag("zweitkonten", Zweitkontenwache.RECHT,
+                            BundSatz.BEFEHL_ZWEITKONTEN),
                     // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                     // /portal [25.11.2026] mit seinem Recht davor - dasselbe

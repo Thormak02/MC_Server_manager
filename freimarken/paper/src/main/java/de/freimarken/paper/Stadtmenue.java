@@ -54,6 +54,9 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
     static final String TU_FEST_ABSAGE = "st-tu-fest-absage:";
     /** [A39, Pruefer] Die Buendnis-Auskunft beim Ratsherrn. */
     static final String BUENDNIS = "st-buendnis";
+    /** [C40] Die Seite des Buendnisses: Auskunft in den Chat, Name per Eingabefenster. */
+    static final String BUENDNIS_AUSKUNFT = "st-buendnis-auskunft";
+    static final String BUENDNIS_NAME = "st-buendnis-name";
     /**
      * Hoechstens so viele Beginn-Knoepfe [E27] - mehr passen nicht in die Zeile (ab acht beginnt
      * sie ganz links, E23). Die Liste selbst steht in {@code stadtfest.beginn-stunden}.
@@ -332,7 +335,12 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
                     : ratsherr(wer, figur, b, s);
             case HIER -> orte == null ? start(wer, figur, b, s) : hier(wer, figur, b, s);
             case AUS -> orte == null ? start(wer, figur, b, s) : aus(wer, figur, s);
-            case BUENDNIS -> buendnisDa() ? buendnis(wer, b, s) : start(wer, figur, b, s);
+            case BUENDNIS -> buendnisDa() ? buendnisSeite(wer, figur, s)
+                    : start(wer, figur, b, s);
+            case BUENDNIS_AUSKUNFT -> buendnisDa() ? buendnis(wer, b, s)
+                    : start(wer, figur, b, s);
+            case BUENDNIS_NAME -> buendnisDa() ? buendnisName(wer, figur, b, s)
+                    : start(wer, figur, b, s);
             default -> start(wer, figur, b, s);
         };
     }
@@ -374,6 +382,67 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
 
     private boolean buendnisDa() {
         return buendnisbuch != null && buendnisbuch.get() != null;
+    }
+
+    /**
+     * Die Buendnis-Seite [C40]: die Auskunft fuer jeden, der hier steht; fuer den Besitzer
+     * "Gruenden" (ohne Buendnis) bzw. "Umbenennen" (seine Stadt fuehrt) per Eingabefenster.
+     * Die Tat selbst bleibt beim Befehl mit Rueckfrage - das Fenster fuehrt nur bis zu ihr.
+     */
+    Menuetafel buendnisSeite(Player wer, Figurenliste.Figur figur, Parzelle s) {
+        de.freimarken.kern.Buendnisbuch buch = buendnisbuch.get();
+        if (!buch.werte().an()) {
+            return fertig(wer, sprache.bau(BuendnisSatz.AUS, 1L, Einsatz.keine()));
+        }
+        java.util.Optional<de.freimarken.kern.Buendnisbuch.Buendnis> eigenes;
+        try {
+            eigenes = buch.vonStadt(s.kasse());
+        } catch (RuntimeException fehler) {
+            return fertig(wer, sprache.bau(BuendnisSatz.GESTOERT, 1L, Einsatz.keine()));
+        }
+        boolean darf = s.gehoert(wer.getUniqueId()) && fenster != null;
+        List<Menuetafel.Eintrag> e = new ArrayList<>();
+        e.add(e(11, BuendnisSatz.SEITE_AUSKUNFT_NAME, BuendnisSatz.SEITE_AUSKUNFT_ERKLAERUNG,
+                "white_banner", new Menuetafel.Ziel.Seite(BUENDNIS_AUSKUNFT), Einsatz.keine()));
+        if (eigenes.isEmpty()) {
+            e.add(nameKnopf(15, darf, BuendnisSatz.SEITE_GRUENDEN_NAME,
+                    BuendnisSatz.SEITE_GRUENDEN_ERKLAERUNG, buch.werte().gruendung()));
+        } else if (s.kasse().equals(eigenes.get().fuehrung())) {
+            e.add(nameKnopf(15, darf, BuendnisSatz.SEITE_UMBENENNEN_NAME,
+                    BuendnisSatz.SEITE_UMBENENNEN_ERKLAERUNG, buch.werte().umbenennen()));
+        }
+        e.add(zurueck(22));
+        return tafel(figur, 3, e);
+    }
+
+    private Menuetafel.Eintrag nameKnopf(int fach, boolean darf, Satz name, Satz erklaerung,
+                                         long kosten) {
+        if (!darf) {
+            return tat(fach, false, name, erklaerung, "name_tag", BUENDNIS_NAME);
+        }
+        return e(fach, name, erklaerung, "name_tag", new Menuetafel.Ziel.Seite(BUENDNIS_NAME),
+                Einsatz.von("kosten", sprache.betrag(kosten)));
+    }
+
+    /**
+     * Der Name per Eingabefenster [C40] - wie beim Stadtnamen. Danach die Rueckfrage mit der
+     * Gebuehr (dieselbe wie bei {@code /buendnis gruenden NAME}); erst
+     * {@code ... bestaetigen} gruendet bzw. benennt. Ob gruenden oder umbenennen, entscheidet
+     * das Buendnis der Stadt BEIM ABSCHICKEN, nicht beim Oeffnen.
+     */
+    Menuetafel buendnisName(Player wer, Figurenliste.Figur figur, FreistadtBefehle b,
+                            Parzelle s) {
+        if (fenster == null || !s.gehoert(wer.getUniqueId())) {
+            return start(wer, figur, b, s);
+        }
+        de.freimarken.kern.Buendnisbuch buch = buendnisbuch.get();
+        de.freimarken.kern.Buendniswerte w = buch.werte();
+        Texteingabe eingabe = new Texteingabe(BuendnisSatz.EINGABE_TITEL,
+                BuendnisSatz.EINGABE_FELD, Einsatz.von("min", w.nameMin()).mit("max",
+                w.nameMax()), NAME_LAENGE, BuendnisBefehle::nameTippbar, "");
+        frage(wer, figur, eingabe, text -> senden(wer, BuendnisBefehle.rueckfrageName(
+                sprache, buch, s, text.trim())));
+        return null;
     }
 
     /** Die Buendnis-Auskunft: Menue zu, dieselben Zeilen wie /buendnis in den Chat. */

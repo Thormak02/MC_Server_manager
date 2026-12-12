@@ -54,6 +54,7 @@ nicht (mehr) senden, ist das kein Warten: Dann haelt der Takt an.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import threading
 from datetime import datetime, timedelta, timezone
@@ -147,10 +148,16 @@ def _planer_lauf() -> None:
 
 def planer_takt() -> None:
     """Was der Planer ruft. Das Netz in tests/conftest.py ersetzt GENAU diesen Namen."""
-    from app.services import impressum_service
+    from app.services import entbannung_service, impressum_service
 
     takt()
     impressum_service.uebernimm()
+    try:
+        entbannung_service.raeume_verwaiste_auf()
+    except sdb.SpielerseiteDbFehler:
+        pass  # Spielerseite nicht eingerichtet oder nicht erreichbar - naechster Takt
+    except Exception:  # noqa: BLE001 - der Planer darf nie sterben
+        logging.getLogger(__name__).exception("Entbannung: verwaiste Antworten nicht geraeumt")
 
 
 # ------------------------------------------------------------------- Takt

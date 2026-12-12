@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "_freimarken_bereich_global.html" %}
+<h1>Betrieb</h1>
+
+{#
+  STARTBEREITSCHAFT [40a]. Die Schalter gelten fuer alle Freimarken-Server (Logs fuer
+  alle Server) und liegen in app_settings (betrieb_service.EINSTELLUNGEN). Der Startcheck
+  liest nur - er loescht und aendert nichts. Ablauf zum ersten Live-Start: Team-Wiki
+  erster-live-start; Rueckweg nach einem fehlgeschlagenen Plugin-Update: plugin-rueckweg.
+#}
+
+<section class="card">
+    <h2>Startcheck</h2>
+    <p class="muted">Liest Spielschema, Spielerseite, config.yml, ops.json und
+        server.properties jedes Freimarken-Servers und nennt, was vor dem ersten
+        Live-Start fehlt. Es wird nichts geaendert. Ablauf: Team-Wiki
+        <a href="/wiki/seite/erster-live-start">Erster Live-Start</a>.</p>
+    <form method="get" action="/freimarken/betrieb" class="inline-form">
+        <input type="hidden" name="pruefen" value="1">
+        <button type="submit">Startcheck ausfuehren</button>
+    </form>
+    {% if pruefen %}
+    {% if not pruefung %}<p class="muted">Kein Freimarken-Server sichtbar.</p>{% endif %}
+    {% for server, punkte in pruefung %}
+    <h3>{{ server.name }}</h3>
+    <table>
+        <thead><tr><th>Stand</th><th>Punkt</th><th>Befund</th></tr></thead>
+        <tbody>
+        {% for punkt in punkte %}
+        <tr class="betrieb-{{ punkt.stufe }}">
+            <td>{{ {"ok": "in Ordnung", "warnung": "pruefen", "fehler": "fehlt", "info": "Hinweis"}[punkt.stufe] }}</td>
+            <td>{{ punkt.titel }}</td>
+            <td>{{ punkt.text }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endfor %}
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Einstellungen</h2>
+    <p class="muted">Anti-Xray und log-ips setzt der Manager vor jedem Start eines
+        Freimarken-Servers (Anti-Xray erst, wenn Paper seine paper-world-defaults.yml
+        angelegt hat, also ab dem zweiten Start; aus = Datei bleibt unangetastet). Die
+        Loeschfrist gilt fuer die Session-Logs des Managers und die gedrehten Logs jedes
+        Servers, nicht fuer Sicherungen. Meldungen gehen ueber den Meldeweg im Shop.</p>
+    <form method="post" action="/freimarken/betrieb/einstellungen" class="grid grid-4">
+        {% for name, feld in felder.items() %}
+        <div>
+            {% if feld[0] == "schalter" %}
+            <label><input type="checkbox" name="{{ name }}" value="1"
+                {% if werte[name] %}checked{% endif %} {% if not darf_aendern %}disabled{% endif %}>
+                {{ feld[4] }}</label>
+            {% elif feld[0] == "zahl" %}
+            <label for="{{ name }}">{{ feld[4] }}</label>
+            <input id="{{ name }}" name="{{ name }}" type="number" min="{{ feld[2] }}" max="{{ feld[3] }}"
+                value="{{ werte[name] }}" {% if not darf_aendern %}disabled{% endif %}>
+            {% else %}
+            <label for="{{ name }}">{{ feld[4] }}</label>
+            <input id="{{ name }}" name="{{ name }}" value="{{ werte[name] }}"
+                {% if not darf_aendern %}disabled{% endif %}>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% if darf_aendern %}
+        <div class="align-end"><button type="submit">Speichern</button></div>
+        {% else %}
+        <p class="muted">Aendern nur Super-Admin.</p>
+        {% endif %}
+    </form>
+</section>
+{% endblock %}

@@ -79,7 +79,8 @@ class WirtschaftsstandTest {
                 Terminwerte.VORGABE, Berichtswerte.VORGABE,
                 Steuerwerte.VORGABE,
                 Reisekostenwerte.VORGABE, Werbewerte.VORGABE, Umbenennwerte.VORGABE,
-                Berufsstufenwerte.VORGABE);
+                Berufsstufenwerte.VORGABE, Werbebremswerte.VORGABE,
+                Zweitkontenwerte.VORGABE);
     }
 
     /**

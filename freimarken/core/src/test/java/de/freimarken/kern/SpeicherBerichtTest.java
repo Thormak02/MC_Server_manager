@@ -37,6 +37,11 @@ class SpeicherBerichtTest extends BerichtVertrag {
     }
 
     @Override
+    protected void gruendeBuendnis(UUID buendnis, UUID stadtkasse) {
+        bericht.gruendeBuendnis(buendnis);
+    }
+
+    @Override
     protected void spielt(UUID spieler, LocalDate tag, boolean taetig) {
         if (taetig) {
             bericht.warTaetig(spieler, tag);

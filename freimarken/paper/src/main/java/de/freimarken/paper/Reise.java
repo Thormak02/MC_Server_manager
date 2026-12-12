@@ -300,6 +300,48 @@ final class Reise {
      */
     void fuehre(Player spieler, Location ziel, String preisziel, String name,
                 Quader bleibeIn, List<Zahler> zahler, Consumer<Boolean> nachher) {
+        reise(spieler, ziel, name, bleibeIn, () -> anteile(zahler, preisziel, ziel), TELEPORT,
+                nachher);
+    }
+
+    /**
+     * Wie der Sprung geschieht [11.12.2026, E40]: ab Werk {@link #TELEPORT}; der Drachenflug
+     * setzt seinen Flug ein, dessen Zukunft erst bei der LANDUNG erfuellt wird. Alle Riegel
+     * davor (Zutritt, Geld, Hindernis, Abklingzeit, Aufwaermzeit, zweite Pruefung, Abbuchen,
+     * Rueckweg) und die Erstattung danach bleiben an dieser einen Stelle.
+     */
+    @FunctionalInterface
+    interface Sprung {
+        CompletableFuture<Boolean> springe(Player spieler, Location ziel);
+    }
+
+    /** Der gewoehnliche Sprung: ein Teleport. */
+    static final Sprung TELEPORT = (spieler, ziel) -> spieler.teleportAsync(ziel,
+            PlayerTeleportEvent.TeleportCause.COMMAND);
+
+    /**
+     * Der Drachenflug [E40]: eine Reise an diesen Landeplatz zu einem FESTEN Preis (die Route
+     * nennt ihn) mit eigenem Sprung. Wer {@link #RECHT_REISEKOSTEN_FREI} hat oder ohne
+     * Reisekasse reist, zahlt nichts - dieselbe Regel wie bei jeder Reise.
+     */
+    void fliege(Player spieler, Location landung, String name, long preis, Sprung sprung,
+                Consumer<Boolean> nachher) {
+        reise(spieler, landung, name, null, () -> festerAnteil(spieler, preis), sprung,
+                nachher);
+    }
+
+    /** Der Anteil eines festen Preises - leer ohne Kasse, mit Freirecht oder bei 0 Mark. */
+    List<Anteil> festerAnteil(Player spieler, long preis) {
+        if (reisekasse == null || preis <= 0L
+                || spieler.hasPermission(RECHT_REISEKOSTEN_FREI)) {
+            return List.of();
+        }
+        return List.of(new Anteil(spieler, preis));
+    }
+
+    private void reise(Player spieler, Location ziel, String name, Quader bleibeIn,
+                       Supplier<List<Anteil>> preise, Sprung sprung,
+                       Consumer<Boolean> nachher) {
         // Laeuft schon eine Wartezeit, ist nichts zu tun und nichts zu melden: Der
         // Spieler hat „stehen bleiben" gelesen. Ohne diese Zeile wuerde jeder Schritt im
         // Tor eine zweite Reise anstossen, die dann an der Abklingzeit scheitert - zwei
@@ -338,7 +380,7 @@ final class Reise {
         // darf, erfaehrt keinen Preis; und hinter pruefe waere die Absage in keiner Probe
         // erreichbar (siehe 3. oben). Hier wird nur GEFRAGT - abgebucht wird erst im
         // Sprung, damit ein abgebrochenes Aufwaermen nichts kostet.
-        List<Anteil> anteile = anteile(zahler, preisziel, ziel);
+        List<Anteil> anteile = preise.get();
         if (!gedeckt(anteile, name)) {
             return;
         }
@@ -356,7 +398,7 @@ final class Reise {
         }
         Quader bereich = bleibeIn != null ? bleibeIn : Aufwaermzeit.seinBlock(spieler);
         aufwaermzeit.beginne(spieler, name, bereich,
-                () -> springe(spieler, ziel, name, anteile, nachher));
+                () -> springe(spieler, ziel, name, anteile, sprung, nachher));
     }
 
     /**
@@ -399,7 +441,7 @@ final class Reise {
 
     /** Der Sprung selbst - nach der Wartezeit, und erst nach einer zweiten Pruefung. */
     private void springe(Player spieler, Location ziel, String name, List<Anteil> anteile,
-                         Consumer<Boolean> nachher) {
+                         Sprung sprung, Consumer<Boolean> nachher) {
         Optional<Hindernis> klage = pruefe(spieler, ziel);
         if (klage.isPresent()) {
             hindernisZeilen(sprache, klage.get()).forEach(spieler::sendMessage);
@@ -414,7 +456,7 @@ final class Reise {
         // hier: Ein abgebrochenes Aufwaermen soll keinen Rueckweg hinterlassen.
         rueckweg.merken(spieler.getUniqueId(), spieler.getLocation());
         String weltschluessel = ziel.getWorld().key().asString();
-        werteAus(spieler.teleportAsync(ziel, PlayerTeleportEvent.TeleportCause.COMMAND),
+        werteAus(sprung.springe(spieler, ziel),
                 spieler, name, weltschluessel, anteile, nachher);
     }
 

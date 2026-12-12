@@ -56,7 +56,7 @@ Am Hafenhaus meldest du dich zum ![Angel](/statisch/bilder/gegenstand/fishing_ro
 
 ## Lotterie
 
-Im Kaufmannskontor ziehst du Lose (`/lotterie`). Das **erste Los am Tag ist gratis**, jedes weitere kostet etwas mehr.
+Im Kaufmannskontor ziehst du Lose (`/lotterie`). Das **erste Los am Tag ist gratis**, jedes weitere kostet etwas mehr. Gewinnen kannst du Mark oder Gegenstände – Goldmark gibt es in der Lotterie nicht.
 
 ## Termine
 

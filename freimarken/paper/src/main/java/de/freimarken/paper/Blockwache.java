@@ -7,6 +7,7 @@ import de.freimarken.kern.Blockzeile;
 import java.time.Clock;
 import java.util.Locale;
 import java.util.logging.Logger;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -24,6 +25,8 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
@@ -183,6 +186,68 @@ final class Blockwache implements Listener {
     }
 
     /**
+     * Ein ausgegossener Eimer [D40] - Wasser, Lava oder Pulverschnee eines SPIELERS.
+     *
+     * <p><b>Ein Eimer loest KEIN {@link BlockPlaceEvent} aus</b>, sondern
+     * {@code PlayerBucketEmptyEvent}; vorher stand darum keine Zeile im Buch, und ein
+     * Lavastrom eines Griefers liess sich nicht zuruecknehmen. Jetzt ist es eine SETZEN-Zeile
+     * auf den Quellblock; der Rueckweg setzt den Vorzustand, und ohne Quelle versiegt der
+     * Fluss von selbst. Der Name kommt aus dem Eimer und nicht aus dem Block: Auf MONITOR
+     * steht dort noch der alte Block.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void beimAusgiessen(PlayerBucketEmptyEvent ereignis) {
+        Block ziel = ereignis.getBlock();
+        halteFest(ereignis.getPlayer().getUniqueId(), ziel, Blocktat.SETZEN,
+                !ereignis.isCancelled(), fluessigkeitAus(ereignis.getBucket()),
+                zustandVon(ziel));
+    }
+
+    /**
+     * Ein GESCHOEPFTER Eimer [D40] - das Gegenstueck zu {@link #beimAusgiessen}: Wer einen
+     * fremden Teich, eine Lavaquelle oder ein wassergefuelltes Bauteil leerschoepft, steht
+     * als ABBAU mit dem Vorzustand im Buch (Quelle bzw. {@code waterlogged=true}), und der
+     * Rueckweg setzt ihn zurueck.
+     *
+     * <p>Nur echte Fluessigkeit: Das Melken einer Kuh kommt ueber dasselbe Ereignis (mit
+     * Milch im Ergebnis) und aendert keinen Block.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void beimSchoepfen(PlayerBucketFillEvent ereignis) {
+        Block quelle = ereignis.getBlockClicked();
+        if (ereignis.getItemStack() != null
+                && ereignis.getItemStack().getType() == Material.MILK_BUCKET) {
+            return;
+        }
+        if (!traegtFluessigkeit(quelle)) {
+            return;
+        }
+        halteFest(ereignis.getPlayer(), quelle, Blocktat.ABBAUEN, !ereignis.isCancelled(),
+                zustandVon(quelle));
+    }
+
+    /** Ob hier etwas zum Schoepfen steht: Wasser, Lava, Pulverschnee oder Waterlogged. */
+    private static boolean traegtFluessigkeit(Block block) {
+        Material art = block.getType();
+        if (art == Material.WATER || art == Material.LAVA || art == Material.POWDER_SNOW) {
+            return true;
+        }
+        return block.getBlockData() instanceof org.bukkit.block.data.Waterlogged nass
+                && nass.isWaterlogged();
+    }
+
+    /** Was ein Eimer ausgiesst, als Blockname - Fischeimer giessen Wasser aus. */
+    static String fluessigkeitAus(Material eimer) {
+        if (eimer == Material.LAVA_BUCKET) {
+            return "lava";
+        }
+        if (eimer == Material.POWDER_SNOW_BUCKET) {
+            return "powder_snow";
+        }
+        return "water";
+    }
+
+    /**
      * Ein abgebauter Block - sein Name, wie er VOR dem Abbau dastand.
      *
      * <p>Im Ereignis gelesen und nicht danach: Hinterher steht dort Luft, und die
@@ -337,8 +402,13 @@ final class Blockwache implements Listener {
      */
     private void halteFest(java.util.UUID wer, Block block, Blocktat tat,
                            boolean gelungen, String vorzustand) {
+        halteFest(wer, block, tat, gelungen, namenVon(block), vorzustand);
+    }
+
+    /** Derselbe Hals mit GEGEBENEM Namen - fuer den Eimer, dessen Block noch nicht dasteht. */
+    private void halteFest(java.util.UUID wer, Block block, Blocktat tat,
+                           boolean gelungen, String name, String vorzustand) {
         String welt = block.getWorld().key().asString();
-        String name = namenVon(block);
         if (!werte.schreibt(welt, tat, gelungen, name)) {
             return;
         }

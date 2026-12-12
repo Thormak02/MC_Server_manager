@@ -110,6 +110,8 @@ package de.freimarken.kern;
  * @param reisekosten  was /tpa, /tpahere, /zurueck und /warp kosten [06.12.2026, B3]
  * @param umbenennen   was ein neuer Name fuer Insel, Laden und Freistadt kostet [J7]
  * @param berufsstufen die Berufsstufen: Preise und Lohnzuschlag [08.12.2026, E2, J1]
+ * @param werbebremse  die Werbebremse: keine fremde Serveradresse im Spiel [D40]
+ * @param zweitkonten  die Zweitkonten-Erkennung (gehashte Adressen) [D40]
  */
 public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoechstzahl,
                                int gruppenFelder, String rangWerbung, Zeitwerte zeit,
@@ -135,7 +137,9 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                                Reisekostenwerte reisekosten,
                                Werbewerte marktwerbung,
                                Umbenennwerte umbenennen,
-                               Berufsstufenwerte berufsstufen) {
+                               Berufsstufenwerte berufsstufen,
+                               Werbebremswerte werbebremse,
+                               Zweitkontenwerte zweitkonten) {
 
     /**
      * Die Schluessel in der Einstellungsdatei - hier und nicht an jeder Stelle, die klagt.
@@ -212,7 +216,8 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
             Weltregelwerte.VORGABE, Verknuepfwerte.VORGABE, Gutscheinwerte.VORGABE,
             Handelswerte.VORGABE, Terminwerte.VORGABE, Berichtswerte.VORGABE, Steuerwerte.VORGABE,
                 Reisekostenwerte.VORGABE, Werbewerte.VORGABE, Umbenennwerte.VORGABE,
-                Berufsstufenwerte.VORGABE);
+                Berufsstufenwerte.VORGABE, Werbebremswerte.VORGABE,
+                Zweitkontenwerte.VORGABE);
 
     public Wirtschaftswerte {
         if (preise == null) {
@@ -335,6 +340,14 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
             throw new IllegalArgumentException("Ohne Berufsstufenwerte - keine Stufen heisst"
                     + " berufsstufen.an: false");
         }
+        if (werbebremse == null) {
+            throw new IllegalArgumentException("Ohne Werbebremswerte - keine Bremse heisst"
+                    + " moderation.werbebremse.an: false");
+        }
+        if (zweitkonten == null) {
+            throw new IllegalArgumentException("Ohne Zweitkontenwerte - keine Erkennung heisst"
+                    + " moderation.zweitkonten.an: false");
+        }
         if (marktwerbung == null) {
             throw new IllegalArgumentException("Ohne Werbewerte - keine Werbung heisst"
                     + " werbung.an: false");
@@ -405,7 +418,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /**
@@ -420,7 +433,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, andere, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, andere, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderem Startguthaben. */
@@ -429,7 +442,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderer Parzellenhoechstzahl. */
@@ -438,7 +451,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderer Gruppengroesse. */
@@ -447,7 +460,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderer Rangwerbung. */
@@ -456,7 +469,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 andere, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Zeitwerten. */
@@ -465,7 +478,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, andere, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Berufswerten. */
@@ -474,7 +487,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, andere, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Verdienstwerten. */
@@ -483,7 +496,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, andere, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Marktwerten. */
@@ -492,7 +505,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, andere, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Messwerten. */
@@ -501,7 +514,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, andere, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Bonuswerten. */
@@ -510,7 +523,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, andere, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Mietwerten. */
@@ -519,7 +532,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, andere,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Handelsgebuehren. */
@@ -528,7 +541,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 andere, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Zahlen der Freien Truhe. */
@@ -537,7 +550,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, andere, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Zahlen der Freistaedte. */
@@ -546,7 +559,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, andere, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Zahlen der Meerinseln. */
@@ -555,7 +568,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, andere, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit einer anderen Angeltabelle. */
@@ -564,7 +577,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, andere, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Wolkenwerten. */
@@ -573,7 +586,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, andere, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit einer anderen Anmeldung. */
@@ -582,7 +595,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, andere, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderem Muenzhauskatalog. */
@@ -591,7 +604,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, andere, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Kursen und anderem Wechseldeckel. */
@@ -600,7 +613,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 andere, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit einer anderen Rangleiter. */
@@ -609,7 +622,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, andere,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit einer anderen Lotterie. */
@@ -618,7 +631,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, andere, wettbewerb, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit einem anderen Angelwettbewerb. */
@@ -627,7 +640,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, andere, team, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Teamrollen. */
@@ -636,7 +649,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, andere, melden, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderem Meldewesen. */
@@ -645,7 +658,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, andere, strafen,
-                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderer Einsichtsfrist. */
@@ -655,7 +668,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
                 strafen, andere, weltregeln, verknuepfung, gutschein, spielerhandel, kalender,
-                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Strafen. */
@@ -665,7 +678,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
                 andere, einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender,
-                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderer Frist und Adresse fuer /verknuepfen. */
@@ -674,7 +687,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
-                strafen, einsehen, weltregeln, andere, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                strafen, einsehen, weltregeln, andere, gutschein, spielerhandel, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderer Gutscheinwache. */
@@ -684,7 +697,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
                 strafen, einsehen, weltregeln, verknuepfung, andere, spielerhandel, kalender,
-                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderem direkten Handel. */
@@ -693,7 +706,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
-                strafen, einsehen, weltregeln, verknuepfung, gutschein, andere, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                strafen, einsehen, weltregeln, verknuepfung, gutschein, andere, kalender, bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderem Kalender. */
@@ -703,7 +716,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
                 strafen, einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, andere,
-                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderem Wirtschaftsbericht. */
@@ -713,7 +726,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
                 strafen, einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender,
-                andere, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                andere, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderer Grundsteuer. */
@@ -723,7 +736,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
                 strafen, einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender,
-                bericht, andere, reisekosten, marktwerbung, umbenennen, berufsstufen);
+                bericht, andere, reisekosten, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Reisekosten. */
@@ -733,7 +746,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
                 strafen, einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender,
-                bericht, grundsteuer, andere, marktwerbung, umbenennen, berufsstufen);
+                bericht, grundsteuer, andere, marktwerbung, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderer Marktwerbung. */
@@ -743,7 +756,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
                 strafen, einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender,
-                bericht, grundsteuer, reisekosten, andere, umbenennen, berufsstufen);
+                bericht, grundsteuer, reisekosten, andere, umbenennen, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Umbenennpreisen [J7]. */
@@ -753,7 +766,7 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
                 strafen, einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender,
-                bericht, grundsteuer, reisekosten, marktwerbung, andere, berufsstufen);
+                bericht, grundsteuer, reisekosten, marktwerbung, andere, berufsstufen, werbebremse, zweitkonten);
     }
 
     /** Dieselben Werte mit anderen Berufsstufen [J1]. */
@@ -763,7 +776,29 @@ public record Wirtschaftswerte(Preisstaffel preise, long startguthaben, int hoec
                 handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
                 wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
                 strafen, einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender,
-                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, andere);
+                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, andere, werbebremse, zweitkonten);
+    }
+
+    /** Dieselben Werte mit anderer Werbebremse [D40]. */
+    public Wirtschaftswerte mitWerbebremse(Werbebremswerte andere) {
+        return new Wirtschaftswerte(preise, startguthaben, hoechstzahl, gruppenFelder,
+                rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
+                handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
+                wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
+                strafen, einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender,
+                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen,
+                andere, zweitkonten);
+    }
+
+    /** Dieselben Werte mit anderer Zweitkonten-Erkennung [D40]. */
+    public Wirtschaftswerte mitZweitkonten(Zweitkontenwerte andere) {
+        return new Wirtschaftswerte(preise, startguthaben, hoechstzahl, gruppenFelder,
+                rangWerbung, zeit, berufe, verdienst, markt, messung, bonus, laeden,
+                handel, truhe, freistaedte, inseln, angeln, wolken, raenge,
+                wechsel, muenzhaus, anmeldung, lotterie, wettbewerb, team, melden,
+                strafen, einsehen, weltregeln, verknuepfung, gutschein, spielerhandel, kalender,
+                bericht, grundsteuer, reisekosten, marktwerbung, umbenennen, berufsstufen,
+                werbebremse, andere);
     }
 
     /** Ob aus dieser Zahl ein Startguthaben werden kann; 0 heisst: mit nichts anfangen. */

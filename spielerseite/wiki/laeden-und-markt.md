@@ -10,6 +10,10 @@ Handel ist das Herz des Bundes. Es gibt vier Wege, mit anderen Spielern zu hande
 
 Auf deinem eigenen Grund baust du einen Kistenshop: eine ![Truhe](/statisch/bilder/gegenstand/chest.webp) Kiste mit der Ware und ein Schild daran. Andere Spieler kaufen oder verkaufen per Klick auf das Schild. `/shop` listet deine Kistenshops und gibt sie für andere frei. Die Schildershops des Bundes am Markt und im Bauhof funktionieren genauso.
 
+## Ware suchen
+
+`/markt suchen <Gegenstand>` zeigt jeden Kistenshop, der diesen Gegenstand handelt – mit Ort und Preis, die billigsten zuerst, danach die Stände, die ihn ankaufen. Die Vervollständigung schlägt dir vor, was gerade irgendwo im Handel ist, zum Beispiel `/markt suchen diamond`.
+
 ## Ein Laden in der Markthalle
 
 In der Markthalle von Altfurt vermietet der Bund Ladeneinheiten – mitten in der Stadt, wo alle vorbeikommen.

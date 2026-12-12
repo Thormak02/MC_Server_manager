@@ -2,7 +2,9 @@ package de.freimarken.paper;
 
 import de.freimarken.kern.Marktwerte;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.bukkit.configuration.ConfigurationSection;
 
 /**
@@ -27,7 +29,8 @@ final class Marktliste {
 
     /** Alle Schluessel, die diese Klasse liest - fuer die Meldung ueber fehlende Zeilen. */
     private static final List<String> SCHLUESSEL = List.of(
-            Marktwerte.PFAD_TAGESDECKEL);
+            Marktwerte.PFAD_TAGESDECKEL, Marktwerte.PFAD_LOHN_PROZENT,
+            Marktwerte.PFAD_HERKUNFT, Marktwerte.PFAD_OHNE_LOHN);
 
     /**
      * Der Abschnitt, den es nicht mehr gibt - und ueber den geklagt wird.
@@ -64,8 +67,102 @@ final class Marktliste {
         }
         nenneFehlende(wurzel, bericht);
         nenneAlteTafel(wurzel, klagen);
-        return new Ergebnis(new Marktwerte(deckel(wurzel, klagen, bericht)), klagen,
-                bericht);
+        return new Ergebnis(new Marktwerte(deckel(wurzel, klagen, bericht),
+                lohnProzent(wurzel, klagen), herkunft(wurzel, klagen),
+                ohneLohn(wurzel, klagen)), klagen, bericht);
+    }
+
+    /**
+     * Der Lohnriegel [11.12.2026]: 0 bis 1000 Prozent, 0 heisst kein Riegel. Fehlt die
+     * Zeile, gilt die Vorgabe - ein fehlender Riegel ist kein abgeschalteter.
+     */
+    private static int lohnProzent(ConfigurationSection wurzel, List<String> klagen) {
+        if (!wurzel.contains(Marktwerte.PFAD_LOHN_PROZENT, true)) {
+            return Marktwerte.VORGABE_LOHN_PROZENT;
+        }
+        Object roh = wurzel.get(Marktwerte.PFAD_LOHN_PROZENT);
+        if (!(roh instanceof Integer zahl)
+                || !Marktwerte.brauchbarerLohnProzent(zahl)) {
+            klagen.add(Marktwerte.PFAD_LOHN_PROZENT + " ist "
+                    + Wirtschaftsliste.wieGetippt(roh) + " - verworfen. Erlaubt ist "
+                    + Marktwerte.KEIN_RIEGEL + " bis " + Marktwerte.HOECHSTE_LOHN_PROZENT
+                    + " Prozent des Lohns, und eine " + Marktwerte.KEIN_RIEGEL
+                    + " heisst: kein Riegel. "
+                    + Wirtschaftsliste.esBleibt(Marktwerte.VORGABE_LOHN_PROZENT));
+            return Marktwerte.VORGABE_LOHN_PROZENT;
+        }
+        return zahl;
+    }
+
+    /**
+     * Die Freigabeliste [B40, 12.12.2026]: Gegenstaende, die ein Bundschild ohne Lohn zum
+     * Vergleichen ankaufen darf. Fehlt sie, gilt die leere Vorgabe - ohne Lohn kein
+     * Ankauf. Ein kaputter Eintrag kostet nur sich selbst.
+     */
+    private static java.util.Set<String> ohneLohn(ConfigurationSection wurzel,
+            List<String> klagen) {
+        if (!wurzel.contains(Marktwerte.PFAD_OHNE_LOHN, true)) {
+            return Marktwerte.VORGABE_OHNE_LOHN;
+        }
+        List<?> roh = wurzel.getList(Marktwerte.PFAD_OHNE_LOHN);
+        java.util.Set<String> frei = new java.util.TreeSet<>();
+        if (roh == null) {
+            klagen.add(Marktwerte.PFAD_OHNE_LOHN + " ist keine Liste - es gilt eine leere:"
+                    + " ohne Lohn zum Vergleichen kauft kein Bundschild an.");
+            return frei;
+        }
+        for (Object eintrag : roh) {
+            if (!(eintrag instanceof String wort) || wort.isBlank()) {
+                klagen.add(Marktwerte.PFAD_OHNE_LOHN + " nennt "
+                        + Wirtschaftsliste.wieGetippt(eintrag) + " - dieser Eintrag faellt"
+                        + " weg, die uebrigen gelten.");
+                continue;
+            }
+            frei.add(wort);
+        }
+        return frei;
+    }
+
+    /**
+     * Die Herkunftstafel: je Gegenstand eine Liste von Bloecken, aus denen er gewonnen
+     * wird. Eine kaputte Zeile kostet NUR SICH SELBST.
+     */
+    private static Map<String, List<String>> herkunft(ConfigurationSection wurzel,
+            List<String> klagen) {
+        if (!wurzel.contains(Marktwerte.PFAD_HERKUNFT, true)) {
+            return Marktwerte.VORGABE_HERKUNFT;
+        }
+        ConfigurationSection tafel = wurzel.getConfigurationSection(
+                Marktwerte.PFAD_HERKUNFT);
+        Map<String, List<String>> gelesen = new LinkedHashMap<>();
+        if (tafel == null) {
+            klagen.add(Marktwerte.PFAD_HERKUNFT + " ist keine Tafel - erwartet wird je"
+                    + " Gegenstand eine Liste von Bloecken. Es gilt eine leere Tafel:"
+                    + " nur namensgleiche Gegenstaende werden mit dem Lohn verglichen.");
+            return gelesen;
+        }
+        for (String gegenstand : tafel.getKeys(false)) {
+            List<?> roh = tafel.getList(gegenstand);
+            List<String> quellen = new ArrayList<>();
+            boolean heil = roh != null && !roh.isEmpty();
+            if (heil) {
+                for (Object quelle : roh) {
+                    if (!(quelle instanceof String wort) || wort.isBlank()) {
+                        heil = false;
+                        break;
+                    }
+                    quellen.add(wort);
+                }
+            }
+            if (!heil) {
+                klagen.add(Marktwerte.PFAD_HERKUNFT + "." + gegenstand + " ist keine"
+                        + " Liste von Bloecken - diese Zeile faellt weg, die uebrigen"
+                        + " gelten.");
+                continue;
+            }
+            gelesen.put(gegenstand, quellen);
+        }
+        return gelesen;
     }
 
     /**

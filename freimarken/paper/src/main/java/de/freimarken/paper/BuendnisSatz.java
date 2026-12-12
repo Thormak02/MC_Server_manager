@@ -46,7 +46,23 @@ enum BuendnisSatz implements Satz {
     CHAT_ZEILE("buendnis.chat.zeile", Art.SATZ, "buendnis", "name", "nachricht"),
     CHAT_AN("buendnis.chat.an", Art.SATZ, "buendnis"),
     CHAT_AUS("buendnis.chat.aus", Art.SATZ),
-    CHAT_KEIN_BUENDNIS("buendnis.chat.kein-buendnis", Art.SATZ);
+    CHAT_KEIN_BUENDNIS("buendnis.chat.kein-buendnis", Art.SATZ),
+    // [11.12.2026, C40] Buendniskasse, Teleporter, Einladung beim Beitritt, Ratsherr-Eingabe.
+    KASSE_STAND("buendnis.kasse.stand", Art.SATZ, "stand"),
+    EINGEZAHLT("buendnis.kasse.eingezahlt", Art.SATZ, "buendnis", "betrag"),
+    AUSGEZAHLT("buendnis.kasse.ausgezahlt", Art.SATZ, "buendnis", "betrag", "stadt"),
+    KASSE_REICHT_NICHT("buendnis.kasse.reicht-nicht", Art.SATZ, "betrag"),
+    BETRAG_UNGUELTIG("buendnis.kasse.betrag-ungueltig", Art.SATZ),
+    REISE_FREMD("buendnis.reise.fremd", Art.SATZ, "stadt", "buendnis"),
+    EINLADUNG_WARTET("buendnis.einladung-wartet", Art.SATZ, "buendnis"),
+    SEITE_AUSKUNFT_NAME("buendnis.seite.auskunft-name", Art.SATZ),
+    SEITE_AUSKUNFT_ERKLAERUNG("buendnis.seite.auskunft-erklaerung", Art.SATZ),
+    SEITE_GRUENDEN_NAME("buendnis.seite.gruenden-name", Art.SATZ),
+    SEITE_GRUENDEN_ERKLAERUNG("buendnis.seite.gruenden-erklaerung", Art.SATZ, "kosten"),
+    SEITE_UMBENENNEN_NAME("buendnis.seite.umbenennen-name", Art.SATZ),
+    SEITE_UMBENENNEN_ERKLAERUNG("buendnis.seite.umbenennen-erklaerung", Art.SATZ, "kosten"),
+    EINGABE_TITEL("buendnis.seite.eingabe-titel", Art.SATZ),
+    EINGABE_FELD("buendnis.seite.eingabe-feld", Art.SATZ, "min", "max");
 
     private final String pfad;
     private final Art art;

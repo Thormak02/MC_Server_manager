@@ -98,6 +98,8 @@ STADTKONTO_GRUENDE = (
     "freistadt_ausbau",
     "stadtkasse_fest",  # Stadtfest gebucht [E17]
     "stadtkasse_fest_zurueck",  # Stadtfest abgesagt, Erstattung [E17]
+    "stadtkasse_an_buendnis",  # in die Buendniskasse eingezahlt [C40]
+    "stadtkasse_von_buendnis",  # aus der Buendniskasse, auch bei der Aufloesung [C40]
 )
 
 # Hoechstens so viele Stadtkassen je Abfrage, fuer beide Wege in ``_stadtkassen``. Weit

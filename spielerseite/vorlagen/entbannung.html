@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{# Der Entbannungsantrag ohne Anmeldung (entbannung.py). Name und Text sind Spielertext und
+   werden maskiert. #}
+{% block inhalt %}
+<section class="blatt schmal">
+  <h1>Entbannung beantragen</h1>
+  {% if not offen %}
+  <p class="hinweis" role="status">{{ zu }}</p>
+  {% else %}
+  <p>Bist du gebannt und meinst, der Bann sollte aufgehoben werden? Schreib dem Team, was
+    passiert ist und warum es wieder spielen lassen soll. Das Team liest jeden Antrag. Welche
+    Banne gerade gelten, steht in der <a href="/bannliste">Bannliste</a>.</p>
+  <p class="leise">Gespeichert werden dein Spielername, dein Text, der Zeitpunkt und die
+    Nummer des Banns – keine Adresse. Der Antrag wird gelöscht, sobald der Bann endet.</p>
+  {% if absage %}
+  <p class="hinweis warnung" role="alert">{{ absage }}</p>
+  {% endif %}
+  <form method="post" action="/entbannung" class="bestellformular">
+    <label for="name">Dein Spielername</label>
+    <input id="name" name="name" type="text" maxlength="16" autocomplete="off"
+           spellcheck="false" value="{{ werte.name }}" required>
+    <label for="text">Dein Antrag (höchstens {{ hoechstens }} Zeichen)</label>
+    <textarea id="text" name="text" rows="8" maxlength="{{ hoechstens }}"
+              required>{{ werte.text }}</textarea>
+    <button type="submit">Antrag abgeben</button>
+  </form>
+
+  <h2>Antwort nachsehen</h2>
+  {% if stand %}
+  <div class="hinweis" role="status">
+    <p>Antrag <strong>{{ stand.nummer }}</strong>, eingegangen am {{ stand.eingegangen_am|zeit }}:
+      {% if stand.zustand == "offen" %}noch nicht beantwortet.{% else %}<strong>{{ stand.zustand }}</strong>
+      am {{ stand.beantwortet_am|zeit }}.{% endif %}</p>
+    {% if stand.antwort %}
+    <p class="grund">{{ stand.antwort }}</p>
+    {% endif %}
+    {% if stand.zustand == "verworfen" %}
+    <p>Das Team hat diesen Antrag verworfen: Er kam nicht vom gebannten Spieler.</p>
+    {% endif %}
+    {% if stand.zustand == "angenommen" %}
+    <p>Dein Bann wird aufgehoben – versuch es gleich noch einmal auf dem Server.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if stand_absage %}
+  <p class="hinweis warnung" role="alert">{{ stand_absage }}</p>
+  {% endif %}
+  <form method="post" action="/entbannung/stand" class="bestellformular">
+    <label for="nummer">Antragsnummer (steht auf der Eingangsseite)</label>
+    <input id="nummer" name="nummer" type="text" maxlength="11" autocomplete="off"
+           autocapitalize="characters" spellcheck="false" placeholder="EB-XXXXXXXX" required>
+    <button type="submit">Antwort nachsehen</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

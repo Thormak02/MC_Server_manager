@@ -5,6 +5,7 @@
     "auftraege": ["art", "belohnung", "eingestellt", "frist", "geliefert", "id", "menge", "muster", "text", "zustand"],
     "berufe": ["beruf", "geaendert_am", "spieler", "zustand"],
     "berufsstufen": ["beruf", "spieler", "stufe"],
+    "buendnis_mitglied": ["buendnis"],
     "bundesprojekt_spenden": ["projekt_id", "spieler", "summe", "zuletzt_am"],
     "bundesprojekte": ["beendet_am", "beschreibung", "eroeffnet_am", "erreicht_am", "erstattet", "id", "name", "schluessel", "stand", "ziel", "zustand"],
     "chronik": ["am", "art", "name", "nummer", "spieler", "verborgen", "wert"],

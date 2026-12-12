@@ -166,6 +166,26 @@ public final class Wirtschaftsstand {
                 neu.marktwerbung().textlaenge());
         nenneZahl(geaendert, Werbewerte.PFAD_AUSHANG_JE_SPIELER,
                 alt.marktwerbung().aushangJeSpieler(), neu.marktwerbung().aushangJeSpieler());
+        // Die Werbebremse und die Zweitkonten [D40]: sofort wirksam.
+        nenneJaNein(geaendert, Werbebremswerte.PFAD_AN, alt.werbebremse().an(),
+                neu.werbebremse().an());
+        nenneMenge(geaendert, Werbebremswerte.PFAD_ENDUNGEN,
+                new TreeSet<>(alt.werbebremse().endungen()),
+                new TreeSet<>(neu.werbebremse().endungen()));
+        nenneMenge(geaendert, Werbebremswerte.PFAD_AUSNAHMEN,
+                new TreeSet<>(alt.werbebremse().ausnahmen()),
+                new TreeSet<>(neu.werbebremse().ausnahmen()));
+        nenneMenge(geaendert, Werbebremswerte.PFAD_FREIE_BEFEHLE,
+                new TreeSet<>(alt.werbebremse().freieBefehle()),
+                new TreeSet<>(neu.werbebremse().freieBefehle()));
+        nenneZahl(geaendert, Werbebremswerte.PFAD_AMBOSS_RUHE,
+                alt.werbebremse().ambossRuheSekunden(), neu.werbebremse().ambossRuheSekunden());
+        nenneJaNein(geaendert, Zweitkontenwerte.PFAD_AN, alt.zweitkonten().an(),
+                neu.zweitkonten().an());
+        nenneZahl(geaendert, Zweitkontenwerte.PFAD_FRIST, alt.zweitkonten().aufbewahrungTage(),
+                neu.zweitkonten().aufbewahrungTage());
+        nenneJaNein(geaendert, Zweitkontenwerte.PFAD_HINWEIS,
+                alt.zweitkonten().hinweisBeimBeitritt(), neu.zweitkonten().hinweisBeimBeitritt());
         // Die Berufsstufen [08.12.2026, E2, J1]: Preis fuer den NAECHSTEN Kauf, Zuschlag sofort.
         nenneJaNein(geaendert, Berufsstufenwerte.PFAD_AN, alt.berufsstufen().an(),
                 neu.berufsstufen().an());
@@ -299,6 +319,13 @@ public final class Wirtschaftsstand {
         // entscheidet, welche Schilder stehen.
         nenneZahl(geaendert, Marktwerte.PFAD_TAGESDECKEL,
                 alt.markt().tagesdeckel(), neu.markt().tagesdeckel());
+        // Der Lohnriegel und seine Herkunftstafel [11.12.2026].
+        nenneZahl(geaendert, Marktwerte.PFAD_LOHN_PROZENT,
+                alt.markt().lohnProzent(), neu.markt().lohnProzent());
+        nenneTabelle(geaendert, Marktwerte.PFAD_HERKUNFT, alt.markt().herkunft(),
+                neu.markt().herkunft());
+        nenneMenge(geaendert, Marktwerte.PFAD_OHNE_LOHN, alt.markt().ohneLohn(),
+                neu.markt().ohneLohn());
         // Die Messstelle: beide Zahlen und die Artenliste. Die Liste wird VERGLICHEN und
         // nicht gezaehlt, aus demselben Grund wie beim Sortiment - wer "benutzen" gegen
         // "kaempfen" tauscht, hat weiter sechs Arten und eine andere Messung.

@@ -124,7 +124,7 @@ class GeldwegezugTest {
                                 50L))))));
         Wechselbuch wechsel = new Wechselbuch(mark, gold, stand, Clock.systemUTC(), zug);
         Muenzhaus muenzhaus = new Muenzhaus(gold, stand, (wer, gebraucht) -> Map.of(), zug);
-        Lotteriebuch lotterie = new Lotteriebuch(mark, gold,
+        Lotteriebuch lotterie = new Lotteriebuch(mark,
                 zug.um(Losablage.class, "lose", new MariaLose(datenbank)), stand, zug);
         Wettbewerbsbuch angeln = new Wettbewerbsbuch(mark, zug.um(Wettbewerbsablage.class,
                 "angeln", new MariaWettbewerb(datenbank)), stand, zug);

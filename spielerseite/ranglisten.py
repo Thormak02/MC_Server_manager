@@ -84,6 +84,8 @@ SQL_RANG_VERMOEGEN = (
     "WHERE k.mark > 0 "
     "AND k.spieler <> '00000000-0000-0000-7472-657568616e64' "  # Treuhand (Auftragsbrett)
     "AND k.spieler NOT IN (SELECT p.kasse FROM parzellen p WHERE p.kasse IS NOT NULL) "
+    # Buendniskassen [C40]: dieselbe Bedingung wie die Geldmenge des Plugins (MariaBericht).
+    "AND k.spieler NOT IN (SELECT m.buendnis FROM buendnis_mitglied m) "
     "ORDER BY k.mark DESC, k.spieler LIMIT :grenze")
 
 SQL_RANG_WOLKEN = (

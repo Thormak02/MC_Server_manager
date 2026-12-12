@@ -178,8 +178,10 @@ class ZutrittsregelTest {
         assertTrue(reise.contains(
                 "fuehre(spieler, ankunft.get(), name, anzeige, bleibeIn, zahler, NACHHER_NICHTS);"),
                 "Schluessel als Preisziel, Anzeigename fuer die Saetze");
-        assertTrue(reise.contains("List<Anteil> anteile = anteile(zahler, preisziel, ziel);"),
+        // Seit E40 holt reise(...) die Anteile ueber einen Lieferanten [Merge 40].
+        assertTrue(reise.contains("reise(spieler, ziel, name, bleibeIn, () -> anteile(zahler, preisziel, ziel),"),
                 "der Preis rechnet mit dem Schluessel, nicht mit dem Anzeigenamen");
+        assertTrue(reise.contains("List<Anteil> anteile = preise.get();"));
     }
 
     private static java.nio.file.Path datei(String name) {

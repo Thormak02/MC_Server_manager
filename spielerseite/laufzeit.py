@@ -39,6 +39,8 @@ class Laufzeit:
     # Für Widerruf und Kündigung eine eigene, nur je Adresse: Ein Schwall falscher Codes darf
     # sie nicht für alle sperren (Paragraf 356a und 312k BGB: ständig verfügbar).
     vertragsbremse: Bremse
+    # Fuer den Entbannungsantrag eine eigene, nur je Adresse: Jede Abgabe zaehlt.
+    antragsbremse: Bremse
     sitzungen: Sitzungen
     vorlagen: Jinja2Templates
     oeffentlich: Zwischenspeicher

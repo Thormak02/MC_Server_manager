@@ -67,10 +67,6 @@ enum LotterieSatz implements Satz {
     /** Mark gewonnen. */
     GEZOGEN_MARK("lotterie.gezogen.mark", Art.SATZ, "gewinn", "menge", "preis"),
 
-    /** Goldmark gewonnen - {@link Art#GEZAEHLT}, denn eine Goldmark ist nicht drei. */
-    GEZOGEN_GOLDMARK("lotterie.gezogen.goldmark", Art.GEZAEHLT, "gewinn", "menge",
-            "preis"),
-
     /**
      * Einen Gegenstand gewonnen - {@link Art#GEZAEHLT}, denn ein Diamant ist nicht zwei.
      *

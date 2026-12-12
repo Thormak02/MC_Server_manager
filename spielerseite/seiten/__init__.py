@@ -36,9 +36,10 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from spielerseite.seiten import (allgemein, altfurt, auftragsbrett, aushang, bundesprojekte,
-                                 chronik, konto, ranglisten, shop, staedte, termine, vertrag,
-                                 wiki)
+                                 chronik, entbannung, konto, ranglisten, shop, staedte, termine,
+                                 vertrag, wiki)
 
 ALLE: list[APIRouter] = [allgemein.router, ranglisten.router, staedte.router, aushang.router,
                          termine.router, chronik.router, konto.router, shop.router, vertrag.router,
-                         altfurt.router, bundesprojekte.router, wiki.router, auftragsbrett.router]
+                         altfurt.router, bundesprojekte.router, wiki.router, auftragsbrett.router,
+                         entbannung.router]

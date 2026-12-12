@@ -173,6 +173,13 @@ final class WarpBefehle {
         if (!(empfaenger instanceof Player spieler)) {
             return;
         }
+        // DAS REISERECHT [C40] HIER und nicht nur im requires des /warp-Baums: Auch
+        // /buendnis reise faehrt ueber diesen Weg, und dessen Baum fragt nur das
+        // Buendnisrecht. Das requires bleibt - es versteckt /warp ganz.
+        if (!spieler.hasPermission(RECHT_REISEN)) {
+            keinRechtZeilen(sprache).forEach(spieler::sendMessage);
+            return;
+        }
         if (freistadtbuch == null || freistadtwelt == null) {
             keineStadtweltZeilen(sprache).forEach(spieler::sendMessage);
             return;
@@ -316,6 +323,11 @@ final class WarpBefehle {
      */
     static List<Component> keineStadtweltZeilen(Sprache sprache) {
         return sprache.bau(ReiseSatz.WARP_STADT_KEINE_WELT, 1L, Einsatz.keine());
+    }
+
+    /** Ohne {@code freimarken.reisen} - die Absage vor jeder Reise in eine Stadt [C40]. */
+    static List<Component> keinRechtZeilen(Sprache sprache) {
+        return sprache.bau(ReiseSatz.WARP_STADT_KEIN_RECHT, 1L, Einsatz.keine());
     }
 
     /** {@code /warp freistadt} ohne Namen - der Hinweis, wo die Namen stehen. */

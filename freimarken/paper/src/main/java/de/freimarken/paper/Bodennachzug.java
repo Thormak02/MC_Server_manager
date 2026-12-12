@@ -1,12 +1,13 @@
 package de.freimarken.paper;
 
 import java.util.List;
+import java.util.function.Supplier;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 
 /**
- * Die Antworten von {@code /freimarken boden} [F37] - Team-Text, wie bei
- * {@link Vorgabeabgleich} ohne Sprachdatei: Den Satz liest nur, wer den Boden nachzieht.
+ * Die Antworten von {@code /freimarken boden} [F37] - Team-Text, seit F40 aus der
+ * Sprachdatei ({@code boden-nachzug.*}).
  *
  * <p>Die Regel steht in {@link Wegbau#nachzugLauf}, der Ablauf in
  * {@link ParzellenBefehle#bodenNachziehen}. Hier nur Worte, ohne Server pruefbar.
@@ -17,43 +18,43 @@ final class Bodennachzug {
     }
 
     /** Solange kein Zweig eingehaengt ist: ohne Marktstadt gibt es keinen Weg [F37]. */
-    static final BundBefehle.Bodenzweig NICHT_BEREIT = (an, wer, x, z, ok) -> sende(an,
-            List.of("/freimarken boden ist nicht bereit - ohne Marktstadt gibt es keinen Weg"
-                    + " nachzuziehen."));
+    static BundBefehle.Bodenzweig nichtBereit(Supplier<Sprache> sprache) {
+        return (an, wer, x, z, ok) -> sende(an, sprache.get().bau(
+                BodennachzugSatz.NICHT_BEREIT, 1L, Einsatz.keine()));
+    }
 
     /** Die Benutzung - fuer jede unvollstaendige Form. */
-    static List<String> hilfeZeilen() {
-        return List.of("Benutzung: /freimarken boden x z zeigt, was am Weg um Parzelle x/z"
-                + " nicht zur Ablage passt; mit ok dahinter wird nachgezogen.");
+    static List<Component> hilfeZeilen(Sprache sprache) {
+        return sprache.bau(BodennachzugSatz.HILFE, 1L, Einsatz.keine());
     }
 
     /** Was die Vorschau oder das Nachziehen um diese Zelle sagt. */
-    static List<String> zeilen(int zelleX, int zelleZ, boolean tun, Wegbau.Nachzug n) {
-        String um = "Boden um Parzelle " + zelleX + "/" + zelleZ;
+    static List<Component> zeilen(Sprache sprache, int zelleX, int zelleZ, boolean tun,
+            Wegbau.Nachzug n) {
+        Einsatz um = Einsatz.von("x", String.valueOf(zelleX)).mit("z", String.valueOf(zelleZ));
         if (tun) {
-            return List.of(um + " nachgezogen: " + n.spalten() + " Spalten, "
-                    + n.geaendert() + " Bloecke gesetzt.");
+            return sprache.bau(BodennachzugSatz.NACHGEZOGEN, 1L,
+                    um.mit("spalten", n.spalten()).mit("bloecke", n.geaendert()));
         }
         if (n.spalten() == 0) {
-            return List.of(um + ": Weg und Mauer passen zur Ablage - nichts zu tun.");
+            return sprache.bau(BodennachzugSatz.PASST, 1L, um);
         }
         Wegbau.Bereich b = n.bereich();
-        return List.of(um + ": " + n.spalten() + " Spalten passen nicht zur Ablage.",
-                "Betroffen: x " + b.vonX() + " bis " + b.bisX() + ", z " + b.vonZ() + " bis "
-                        + b.bisZ() + " - Weg-Schmuck der Stadt dort wuerde mit geraeumt.",
-                "Dabei verschwinden " + n.aufwand().verschwindet() + " Bloecke, "
-                        + n.aufwand().verfuellt() + " Fehlstellen werden gefuellt.",
-                "Nachziehen mit /freimarken boden " + zelleX + " " + zelleZ + " ok");
+        return sprache.bau(BodennachzugSatz.VORSCHAU, 1L, um.mit("spalten", n.spalten())
+                .mit("von-x", String.valueOf(b.vonX())).mit("bis-x", String.valueOf(b.bisX()))
+                .mit("von-z", String.valueOf(b.vonZ())).mit("bis-z", String.valueOf(b.bisZ()))
+                .mit("verschwindet", n.aufwand().verschwindet())
+                .mit("verfuellt", n.aufwand().verfuellt()));
     }
 
     /** Der Lauf ist abgebrochen - die Klage steht im Protokoll. */
-    static List<String> fehlerZeilen(int zelleX, int zelleZ) {
-        return List.of("Boden um Parzelle " + zelleX + "/" + zelleZ
-                + ": abgebrochen, siehe Serverprotokoll.");
+    static List<Component> fehlerZeilen(Sprache sprache, int zelleX, int zelleZ) {
+        return sprache.bau(BodennachzugSatz.ABGEBROCHEN, 1L,
+                Einsatz.von("x", String.valueOf(zelleX)).mit("z", String.valueOf(zelleZ)));
     }
 
     /** Die eine Sendestelle dieser Datei. */
-    static void sende(Audience an, List<String> zeilen) {
-        zeilen.forEach(zeile -> an.sendMessage(Component.text(zeile)));
+    static void sende(Audience an, List<Component> zeilen) {
+        zeilen.forEach(an::sendMessage);
     }
 }

@@ -289,7 +289,7 @@ class VorratBahnATest {
                 + " Spielername.von(wer)),\n"
                 + "                            this::drosselzeiten)\n"
                 + "                            .gibFenster(new Dialogeingabe(sprache,"
-                + " vorratSpaeter, getLogger()),\n"
+                + " vorratSpaeter, getLogger()).mitSperre(this::adresssperre),\n"
                 + "                                    vorratSpaeter).vorrat(),"));
         assertEquals(1, Quellen.zaehle(plugin,
                 "zeilen.addAll(Vorratsliste.neuladezeilen(vorratswerte, vorrat.werte()));"));

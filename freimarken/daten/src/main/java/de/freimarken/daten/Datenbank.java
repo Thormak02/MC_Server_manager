@@ -2781,7 +2781,31 @@ public final class Datenbank implements AutoCloseable {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
             // BAHN-C-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 112 - ZWEITKONTEN [11.12.2026, D40, Merge 40]: je
+            // gesalzenem Adresshash (HMAC-SHA256, 64 Hex) und Konto der letzte Besuch. KEINE
+            // Adresse im Klartext. ix_adresskonten_zuletzt traegt die Loeschfrist.
+            """
+            CREATE TABLE IF NOT EXISTS adresskonten (
+              adresse CHAR(64)    NOT NULL,
+              spieler CHAR(36)    NOT NULL,
+              zuletzt DATETIME(3) NOT NULL,
+              PRIMARY KEY (adresse, spieler),
+              KEY ix_adresskonten_spieler (spieler),
+              KEY ix_adresskonten_zuletzt (zuletzt)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
             // BAHN-D-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 113 - DIE DRACHENFLUEGE [11.12.2026, E40, Merge 40]: wer
+            // die Fluege in Goldmark freigeschaltet hat, eine Zeile je Spieler. Genau einmal
+            // haelt der Hauptschluessel (MariaDrachen: INSERT IGNORE).
+            """
+            CREATE TABLE IF NOT EXISTS drachenflug_frei (
+              spieler  CHAR(36)    NOT NULL,
+              goldmark BIGINT      NOT NULL,
+              am       DATETIME(3) NOT NULL,
+              PRIMARY KEY (spieler)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
             // BAHN-E-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // ENDWAECHTER [08.12.2026, R0]: der leere Text haelt das Listenende fest, damit
             // keine Bahn die Schlusszeile aendert; der Filter nimmt ihn wieder heraus, die
@@ -3340,7 +3364,9 @@ public final class Datenbank implements AutoCloseable {
             // BAHN-B-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM fertigkeiten");
             // BAHN-C-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM adresskonten");
             // BAHN-D-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM drachenflug_frei");
             // BAHN-E-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM stadtfeste");
             anweisung.execute("DELETE FROM mitglied_einstellung");

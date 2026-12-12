@@ -225,6 +225,12 @@ def lege_schema_an(db, *, bauen: bool = True) -> tuple[int, str]:
     if not PFAD_ZUGANG.is_file():
         return 2, ("Die Zugangsdatei data/freimarken/datenbank.properties fehlt - die "
                    "Datenbank des Plugins ist noch nicht eingerichtet.")
+    # DIE SPERRE GILT AUCH HIER [Pruefer 40, hoch], und VOR dem Bau: Das Schema gehoert
+    # ALLEN Freimarken-Servern. Hoebe der SchemaLauf es nach einem Rueckweg wieder auf
+    # den Stand des neuen Jars, verweigerte das zurueckgelegte alte Jar den Start.
+    gesperrt_bei = gesperrte_server(db)
+    if gesperrt_bei:
+        return 1, "Gesperrt bei: " + ", ".join(gesperrt_bei) + ". " + SPERR_SATZ
     zeilen: list[str] = []
     if bauen:
         ok, text = baue_plugin(db)
@@ -237,6 +243,13 @@ def lege_schema_an(db, *, bauen: bool = True) -> tuple[int, str]:
     heim = _java_heim(db)
     if not heim:
         return 127, "Kein JDK mit Java " + str(JAVA_MINDESTENS) + "+ gefunden."
+    # Der SchemaLauf hebt das Schema - der Abzug fuer den Rueckweg muss DAVOR liegen
+    # [40a-6]. Derselbe Ordner wie beim Ablegen des Jars (ein Abzug je neuem Jar).
+    from app.services import betrieb_service
+
+    rueckweg = betrieb_service.sichere_vor_jarwechsel(jar)
+    if rueckweg:
+        zeilen.append(rueckweg.strip())
     befehl = [str(Path(heim) / "bin" / "java.exe"), "-cp", str(jar), SCHEMA_KLASSE,
               "--properties", str(PFAD_ZUGANG)]
     try:
@@ -371,16 +384,75 @@ def lege_jar_ab(server) -> tuple[bool, str]:
     if jar is None:
         return False, "Kein gebautes Jar vorhanden - der Bau ist nicht durchgelaufen."
 
+    gesperrt_bei = gesperrte_server(_sitzung(server), server=server)
+    if gesperrt_bei:
+        return False, "Gesperrt bei: " + ", ".join(gesperrt_bei) + ". " + SPERR_SATZ
     ordner = Path(str(server.base_path)) / PLUGIN_ORDNER
     # VOR dem Kopieren: Die alte Vorlage steht im alten Jar.
     rechte = _neue_rechte(server, ordner / PLUGIN_DATEI, jar)
+    # VOR dem Kopieren auch der Rueckweg [40a-6]: altes Jar und Datenbankabzug, solange
+    # beide noch den alten Stand tragen. Die Regel steht in betrieb_service.
+    from app.services import betrieb_service
+
+    rueckweg = betrieb_service.sichere_vor_jarwechsel(
+        jar, server=server, altes_jar=ordner / PLUGIN_DATEI)
     try:
         ordner.mkdir(parents=True, exist_ok=True)
         shutil.copy2(jar, ordner / PLUGIN_DATEI)
     except (OSError, PermissionError) as fehler:
         return False, ("Das Jar liess sich nicht nach plugins/ kopieren (" + str(fehler)
                        + "). Laeuft der Server gerade? Windows sperrt die Datei dann.")
-    return True, "Plugin abgelegt: " + PLUGIN_ORDNER + "/" + PLUGIN_DATEI + rechte
+    return True, "Plugin abgelegt: " + PLUGIN_ORDNER + "/" + PLUGIN_DATEI + rechte + rueckweg
+
+
+# DIE SPERRE NACH EINEM RUECKWEG [40a-6]: Wer nach einem fehlgeschlagenen Update das alte
+# Jar zurueckgelegt hat, legt diese Datei an - sonst baute der naechste Start (oder der
+# naechste Manager-Stand) das neue Jar sofort wieder hinein. Loeschen hebt die Sperre auf.
+SPERR_DATEI = "plugins/Freimarken/plugin-sperre.txt"
+SPERR_SATZ = ("Plugin-Wechsel gesperrt (" + SPERR_DATEI + ") - der Server behaelt sein Jar. "
+              "Datei loeschen, sobald das neue Plugin wieder eingespielt werden soll.")
+
+
+def gesperrt(server) -> bool:
+    return (Path(str(server.base_path)) / SPERR_DATEI).is_file()
+
+
+def gesperrte_server(db, *, server=None) -> list[str]:
+    """Die Namen aller Freimarken-Server mit Sperrdatei - EINE Stelle [Pruefer 40].
+
+    Die Sperre eines Servers haelt JEDEN Plugin-Wechsel auf (SchemaLauf, Jar ablegen,
+    Start mit Bau): Das Schema teilen sich alle Freimarken-Server, und ein neues Jar auf
+    einem zweiten Server hebe es beim Start genauso wie der SchemaLauf. ``server`` wird
+    immer mitgeprueft, auch ohne Sitzung.
+    """
+    namen: list[str] = []
+    if server is not None and gesperrt(server):
+        namen.append(str(getattr(server, "name", "") or getattr(server, "id", "?")))
+    if db is None:
+        return namen
+    try:
+        from app.models.server import Server
+
+        for anderer in db.query(Server).filter(Server.freimarken_enabled.is_(True)).all():
+            if server is not None and getattr(anderer, "id", None) == getattr(server, "id", None):
+                continue
+            if gesperrt(anderer):
+                namen.append(str(anderer.name))
+    except Exception:  # noqa: BLE001 - dann gilt wenigstens die eigene Sperre
+        import logging
+
+        logging.getLogger(__name__).warning(
+            "Sperren der anderen Freimarken-Server nicht lesbar", exc_info=True)
+    return namen
+
+
+def _sitzung(server):
+    try:
+        from sqlalchemy.orm import object_session
+
+        return object_session(server)
+    except Exception:  # noqa: BLE001 - ein Server ohne Sitzung (Probe, Attrappe)
+        return None
 
 
 def lege_config_ab(server) -> tuple[bool, str]:
@@ -754,6 +826,9 @@ def vor_dem_start(db, server) -> list[str]:
     altes_jar = basis / PLUGIN_ORDNER / PLUGIN_DATEI
     if not getattr(server, "freimarken_enabled", False) or not altes_jar.is_file():
         return []
+    gesperrt_bei = gesperrte_server(db, server=server)
+    if gesperrt_bei:
+        return ["Gesperrt bei: " + ", ".join(gesperrt_bei) + ". " + SPERR_SATZ]
     stand = repo_stand()
     merker = basis / STAND_DATEI
     if not stand or (merker.is_file() and merker.read_text(encoding="utf-8").strip() == stand):

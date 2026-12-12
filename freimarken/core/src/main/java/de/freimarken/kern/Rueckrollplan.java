@@ -31,6 +31,9 @@ import java.util.Map;
  * Behaeltern, Schildzeilen, Wesen (Rahmen, Gemaelde), Fluessigkeitsausbreitung und
  * Kolben. Das Blockbuch haelt sie nicht, und ein Rueckweg, der sie erfindet, ist
  * schlimmer als einer, der sie weglaesst. Eine Truhe kommt leer an ihre Stelle zurueck.
+ * [D40] Ein ausgegossener EIMER eines Spielers steht dagegen als Setzung im Buch: Der
+ * Rueckweg nimmt die Quelle, und der Fluss versiegt von selbst. Wesen protokolliert das
+ * Wesenbuch nur (Serverprotokoll).
  */
 public final class Rueckrollplan {
 

@@ -160,6 +160,11 @@ final class Shopware implements Shopbuch.Warenleser, Shophandel.Warenhand {
     }
 
     @Override
+    public String gegenstandsname(Warenprobe ware) {
+        return gegenstand(ware).orElse(null);
+    }
+
+    @Override
     public boolean taugtAlsShopkiste(String welt, int x, int y, int z) {
         Block block = blockAn(welt, x, y, z);
         return block != null && istErlaubteKiste(block);
@@ -424,6 +429,20 @@ final class Shopware implements Shopbuch.Warenleser, Shophandel.Warenhand {
      */
     private static ItemStack vorbildVon(Warenprobe ware) {
         return Ladenware.ausText(ware.inhalt());
+    }
+
+    /**
+     * Das MATERIAL einer Ware wie in {@code /give} - auch bei einer Besonderheit, oder
+     * {@code null}, wenn die Ware nicht lesbar ist. Fuer die Suche {@code /markt suchen}:
+     * Wer "diamond_pickaxe" sucht, soll auch die verzauberte finden.
+     */
+    static String materialVon(Warenprobe ware) {
+        try {
+            ItemStack stapel = vorbildVon(ware);
+            return stapel == null ? null : stapel.getType().key().value();
+        } catch (RuntimeException unlesbar) {
+            return null;
+        }
     }
 
     /** Der Gegenstand wie in {@code /give}; leer, wenn er eine Besonderheit hat. */

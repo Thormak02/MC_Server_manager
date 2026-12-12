@@ -216,6 +216,7 @@
       gehen, wenn sich <code>seite.log</code> oder <code>bibliotheken.log</code> nicht öffnen
       lässt (Abschnitt 3).</li>
     <li>Shop und Bestellungen: wie in Abschnitt 14 beschrieben.</li>
+    <li>Entbannungsantrag: wie in Abschnitt 15 beschrieben.</li>
     <li>Kopfbilder der Karte: ohne Frist. BlueMap ersetzt ein Kopfbild bei einem späteren
       Beitritt des Spielers und entfernt es von sich aus nur, wenn es dabei von Mojang keinen
       Skin bekommt. Auf Wunsch löscht der Betreiber es (Abschnitt 11).</li>
@@ -335,6 +336,25 @@
       versucht hat, Ihnen die Nachricht über die Stornierung zu schicken; gelingt das auch
       nach mehreren Versuchen nicht, zählt die Frist ab dem letzten Versuch.</li>
   </ul>
-  <p class="leise">Stand: 10.12.2026</p>
+
+  <h2>15. Entbannungsantrag</h2>
+  <p>Wer im Spiel gebannt ist, kann auf dieser Seite ohne Anmeldung einen Antrag auf
+    Aufhebung des Banns stellen{% if not entbannung_offen %} – sobald der Betreiber diese
+    Möglichkeit freischaltet; derzeit ist sie abgeschaltet{% endif %}.</p>
+  <ul>
+    <li><strong>Was gespeichert wird:</strong> der Spielername, die zugehörige
+      Minecraft-Kennung (UUID), der Antragstext, der Zeitpunkt, die Nummer des Banns und die
+      Antragsnummer; dazu die Antwort des Teams und wer geantwortet hat. Eine IP-Adresse
+      speichert die Seite dafür nicht; zum Schutz vor Missbrauch zählt sie Anträge je Adresse
+      nur im Arbeitsspeicher.</li>
+    <li><strong>Zweck und Rechtsgrundlage:</strong> die Prüfung des Antrags. Rechtsgrundlage
+      ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse ist eine faire Moderation.</li>
+    <li><strong>Speicherdauer:</strong> Ein unbeantworteter Antrag wird gelöscht, sobald der
+      Bann endet. Ein beantworteter Antrag bleibt {{ entbannung_tage }} nach der Antwort
+      lesbar und wird dann gelöscht, auch bei einem dauerhaften Bann. Einen Antrag, den das
+      Team als fremd verwirft, löscht die Seite sofort – jeweils spätestens
+      {{ eigen_takt }} danach.</li>
+  </ul>
+  <p class="leise">Stand: 12.12.2026</p>
 </article>
 {% endblock %}

@@ -329,6 +329,9 @@ class GrenzeTest {
             "BlockBefehle.java",
             "Bodennachzug.java",
             "Bonuswache.java",
+            // Drachenfluege [E40, Merge 40]: Flug (Start, Landung, Notlandung, Stoerung,
+            // Absage) und das Ortsmenue.
+            "Drachenflug.java", "Drachenmenue.java",
             "BundBefehle.java", "LadenBefehle.java", "FreistadtBefehle.java",
             "FreimarkenPlugin.java", "MarktBefehle.java",
             // Teil C: die zwei Beitrittszeilen und die Zeilen des taeglichen
@@ -429,6 +432,10 @@ class GrenzeTest {
             "WerderBefehle.java",
             // Schritt 11: /wolke - eine Sendestelle, dieselbe Bauart wie /werder.
             "WolkeBefehle.java",
+            // [D40] Werbebremse, Zweitkonten-Hinweis und /zweitkonten.
+            "Adresswache.java",
+            "Zweitkontenwache.java",
+            "ZweitkontenBefehle.java",
             // Schritt 14: /lotterie - EINE Sendestelle, wie /werder und /wolke. Jeder
             // Zweig geht durch sende(), auch die Absage an die Konsole.
             "LotterieBefehle.java",
@@ -633,6 +640,9 @@ class GrenzeTest {
             Map.entry("Bodennachzug.java", 1),
             // Teil H: EINE Sendestelle - die Nachricht ueber den gezahlten Bonus.
             Map.entry("Bonuswache.java", 1),
+            // Drachenfluege [E40, Merge 40].
+            Map.entry("Drachenflug.java", 5),
+            Map.entry("Drachenmenue.java", 1),
             // E37 [11.12.2026]: die dritte - /freimarken farben sendet die Palette.
             Map.entry("BundBefehle.java", 3),
             // 44 + 6 fuer besitzzweig() [22.11.2026] + 14 fuer den Altfurtzweig
@@ -663,7 +673,7 @@ class GrenzeTest {
             // Welt) und der eine Sendeweg fuer alle Spielerzeilen. Eine Zahl weniger
             // hiesse, dass ein Zweig von /markt stumm bleibt; eine mehr, dass neben
             // Markttext eine zweite Sendestelle gebaut wurde.
-            Map.entry("MarktBefehle.java", 2),
+            Map.entry("MarktBefehle.java", 5),
             // Teil C: EINE Stelle fuer drei Zweige - Beitritt (zweimal) und Takt gehen
             // alle durch dasselbe private sende(). Haette jeder Zweig sein eigenes,
             // stuende hier eine 3, und eine verlorene Sendung waere nicht zu sehen.
@@ -740,7 +750,8 @@ class GrenzeTest {
             // 7 seit Teil E3: der Satz, der eine Stadt ohne erfuellte Auflage
             // abweist. Ohne ihn erschien sie als warp.stadt-unbekannt, also als
             // Tippfehler.
-            Map.entry("WarpBefehle.java", 7),
+            // +1 [C40]: keinRechtZeilen - das Reiserecht im Weg in die Stadt.
+            Map.entry("WarpBefehle.java", 8),
             // 07.12.2026: sende() und die Freistadt-Absage vor der Reise.
             Map.entry("HeimatBefehle.java", 4),
             Map.entry("WegBefehle.java", 1),
@@ -828,6 +839,10 @@ class GrenzeTest {
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
             // D12: EINE - die Antworten der Gedenk-Seiten und der Grund an den Stifter.
             Map.entry("Gedenkseiten.java", 1),
+            // [D40] je EINE Sendestelle: Werbebremse, Zweitkonten-Hinweis, /zweitkonten.
+            Map.entry("Adresswache.java", 1),
+            Map.entry("Zweitkontenwache.java", 1),
+            Map.entry("ZweitkontenBefehle.java", 1),
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             // E12: EINE - der Sager des Stadtmenues (Absagen, Antworten der Nahten).
             Map.entry("Stadtmenue.java", 1),
@@ -1106,7 +1121,9 @@ class GrenzeTest {
             // Teil E3: die Absage an eine Stadt, deren Auflage offen ist. EIN Aufruf -
             // der Riegel sitzt an genau einer Stelle, zwischen dem gefundenen Namen
             // und der Reise.
-            Map.entry("ohneAuflageZeilen", 1));
+            Map.entry("ohneAuflageZeilen", 1),
+            // C40: das Reiserecht vor jeder Reise in eine Stadt - auch /buendnis reise.
+            Map.entry("keinRechtZeilen", 1));
 
     /**
      * Dasselbe fuer {@code RueckwegBefehle} - EIN Satz und EIN Wortstueck.
@@ -1481,6 +1498,7 @@ class GrenzeTest {
             "BEFEHL_MITGLIED -> WORT",
             "BEFEHL_AUFTRAG -> WORT",
             "BEFEHL_VORRAT -> WORT",
+            "BEFEHL_ZWEITKONTEN -> WORT",
             "BEFEHL_BUENDNIS -> WORT",
             "BEFEHL_WERBUNG -> WORT",
             "STAND_KOPF -> SATZ",
@@ -6784,7 +6802,9 @@ class GrenzeTest {
                                 + "lotterie()>ARGUMENT>ZIEHEN"),
                 Map.entry("MarktBefehle",
                         "markt()>ARGUMENT; markt()>ARGUMENT>\"liste\"; "
-                                + "markt()>ARGUMENT>\"liste\">\"seite\""),
+                                + "markt()>ARGUMENT>\"liste\">\"seite\"; "
+                                + "markt()>ARGUMENT>\"suchen\"; "
+                                + "markt()>ARGUMENT>\"suchen\">\"gegenstand\""),
                 Map.entry("MeldeBefehle",
                         "melden()>ARGUMENT; "
                                 + "melden()>ARGUMENT>\"spieler\"; "
@@ -7151,17 +7171,28 @@ class GrenzeTest {
                                 + "buendnis()>\"buendnis\">\"aufloesen\">BESTAETIGEN; "
                                 + "buendnis()>\"buendnis\">\"austreten\"; "
                                 + "buendnis()>\"buendnis\">\"austreten\">BESTAETIGEN; "
+                                + "buendnis()>\"buendnis\">\"auszahlen\"; "
+                                + "buendnis()>\"buendnis\">\"auszahlen\">ARGUMENT_STADT; "
+                                + "buendnis()>\"buendnis\">\"auszahlen\">ARGUMENT_STADT"
+                                + ">ARGUMENT_BETRAG; "
                                 + "buendnis()>\"buendnis\">\"chat\"; "
                                 + "buendnis()>\"buendnis\">\"chat\">ARGUMENT_TEXT; "
                                 + "buendnis()>\"buendnis\">\"einladen\"; "
                                 + "buendnis()>\"buendnis\">\"einladen\">ARGUMENT_STADT; "
+                                + "buendnis()>\"buendnis\">\"einzahlen\"; "
+                                + "buendnis()>\"buendnis\">\"einzahlen\">ARGUMENT_BETRAG; "
                                 + "buendnis()>\"buendnis\">\"fuehrung\"; "
                                 + "buendnis()>\"buendnis\">\"fuehrung\">ARGUMENT_STADT; "
                                 + "buendnis()>\"buendnis\">\"gruenden\"; "
                                 + "buendnis()>\"buendnis\">\"gruenden\">ARGUMENT_NAME; "
                                 + "buendnis()>\"buendnis\">\"gruenden\">ARGUMENT_NAME"
                                 + ">BESTAETIGEN; "
+                                + "buendnis()>\"buendnis\">\"kasse\"; "
                                 + "buendnis()>\"buendnis\">\"liste\"; "
+                                + "buendnis()>\"buendnis\">\"reise\"; "
+                                + "buendnis()>\"buendnis\">\"reise\">ARGUMENT_STADT; "
+                                + "buendnis()>\"buendnis\">\"spenden\"; "
+                                + "buendnis()>\"buendnis\">\"spenden\">ARGUMENT_BETRAG; "
                                 + "buendnis()>\"buendnis\">\"umbenennen\"; "
                                 + "buendnis()>\"buendnis\">\"umbenennen\">ARGUMENT_NAME; "
                                 + "buendnis()>\"buendnis\">\"umbenennen\">ARGUMENT_NAME"
@@ -7218,6 +7249,9 @@ class GrenzeTest {
                                 + "mitglied()>\"mitglied\">\"tafel\">\"an\"; "
                                 + "mitglied()>\"mitglied\">\"tafel\">\"aus\""),
                 // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                // [D40] /zweitkonten SPIELER - Blatt am Argument.
+                Map.entry("ZweitkontenBefehle",
+                        "zweitkonten()>\"zweitkonten\"; zweitkonten()>\"zweitkonten\">SPIELER"),
                 // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
                 // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                 Map.entry("WolkeBefehle",
@@ -7646,6 +7680,10 @@ class GrenzeTest {
                         "mitglied()>\"mitglied\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
                 // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+                // [D40] /zweitkonten SPIELER - nur das Team.
+                Map.entry("ZweitkontenBefehle",
+                        "zweitkonten()>\"zweitkonten\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(Zweitkontenwache.RECHT)"),
                 // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
                 // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
                 Map.entry("WolkeBefehle",
@@ -7979,6 +8017,9 @@ class GrenzeTest {
             "freimarken.auftrag.schlichten=op",
             "freimarken.vorrat.nutzen=true",
             "freimarken.buendnis=true",
+            // Drachenfluege [E40, Merge 40]: jeder darf fliegen (Freischaltung und Preis
+            // regeln den Zugang).
+            "freimarken.drachenflug=true",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             "freimarken.haus.raeumen=op",
             "freimarken.haus=true",
@@ -7988,6 +8029,8 @@ class GrenzeTest {
             "freimarken.mitglied=true",
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
             "freimarken.gedenken.verwalten=op",
+            // [D40] Zweitkonten: nur das Team.
+            "freimarken.zweitkonten=op",
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             "freimarken.zurueck=true");
@@ -8121,6 +8164,8 @@ class GrenzeTest {
             "pferd()",
             "mitglied()",
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
+            // [D40] /zweitkonten.
+            "zweitkonten()",
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             "zurueck()");
@@ -8744,6 +8789,7 @@ class GrenzeTest {
         // oben, dann nimm ihn hier dazu.
         assertEquals(List.of("Aufwaermzeit.beiSchaden", "Ausbauwache.wegWesenSchaden",
                         "Begleiterwache.beimSchaden",
+                        "Drachenflug.beimAngriff", "Drachenflug.beimSchaden",
                         "Feuerwerkwache.beimSchaden",
                         "Kampfmerker.beimSchaden",
                         "Leihgaben.beimPferdeschaden",

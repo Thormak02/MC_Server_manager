@@ -80,6 +80,10 @@ class BahnF13Test {
             Map.entry("Messwache.java", "AsyncChatEvent"),
             // Gibt das Merken per hauptfaden.spaeter an den Hauptfaden.
             Map.entry("Namenswache.java", "AsyncPlayerPreLoginEvent"),
+            // [D40] Nur der Text der Zeile; der Hinweis ans Team geht per runTask.
+            Map.entry("Adresswache.java", "AsyncChatEvent"),
+            // [D40] Hasht nur (keine Ablage); Merken und Lesen per runTask im Hauptfaden.
+            Map.entry("Zweitkontenwache.java", "AsyncPlayerPreLoginEvent"),
             // Setzt nur den Erscheinungspunkt.
             Map.entry("Ankunftswache.java", "AsyncPlayerSpawnLocationEvent"),
             // BlueMap-Marker aus einem fertigen Stand; keine Ablage.

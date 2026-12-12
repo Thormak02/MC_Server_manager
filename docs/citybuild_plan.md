@@ -443,9 +443,9 @@ Ankunftspunkten wäre eine zweite Wahrheit.
 zu bauen. Von Hand ist in einer Welt, die nie zurückgesetzt wird, die billigere Richtung —
 jedes Haus ist sofort änderbar. Bis dahin sind die Tore unsichtbare Türen in einer Wand.~~
 **Altfurt ist gebaut 04./05.12.2026** (Gebäude, Tore, Rundgang mit 13 Stationen).
-Ebenfalls offen: spielereigene Warps (`/warp setzen`) samt der Absage auf einen reservierten
+~~Ebenfalls offen: spielereigene Warps (`/warp setzen`) samt der Absage auf einen reservierten
 Namen — sie gehören zur Rangleiter ([11.1](#111-sprechende-befehle-mit-vervollständigung));
-ein Preis für die Reise, denn der Plan nennt an keiner Stelle einen Betrag; und Reittiere
+ein Preis für die Reise, denn der Plan nennt an keiner Stelle einen Betrag;~~ **Warps gebaut 07.12.2026** (`/warp setzen|entfernen|liste|kaufen`), **Reisepreis gebaut** (`reisekosten` in der `config.yml`). *Offen bleibt:* Reittiere
 mitzunehmen, was eine Zustandsmaschine wäre und kein Reiseweg.
 
 ### 4.3a Sterben, zurückkehren, besuchen [entschieden 02.11.2026]
@@ -1112,12 +1112,12 @@ bleibt ein Grundstück. `/parzelle auftrennen alles` trennt wie bisher die ganze
     Markthalle in der Marktstadt — `laeden.welt` erlaubt das —, liegt eine Ladeneinheit
     auf einer Parzelle, und zwei Regeln sagen etwas über dieselbe Stelle. Dann gilt die
     Einheit: Der Betreiber hat sie dort hingesetzt.
-- **Noch offen: die Truhe beim VERMIETEN leeren.** Das schließt das letzte
+- ~~**Noch offen: die Truhe beim VERMIETEN leeren.**~~ **Gebaut** (`Mietbuch`, leert nach dem Löschen des Vertrags). Das schließt das letzte
   Duplikationsfenster (ein Absturz zwischen dem Löschen des Vertrags und dem Leeren der
   Truhe) und ist ohnehin richtig, denn ein neuer Mieter soll die Ware des Vorgängers nicht
   erben.
 - Ein Laden je Spieler, damit nicht drei Leute die Halle besitzen.
-- **Ladenverzeichnis**: `/markt suchen <Gegenstand>` zeigt Anbieter, Preis und Weg. Ohne das
+- **Ladenverzeichnis**: `/markt suchen <Gegenstand>` zeigt Anbieter, Preis und Weg **[gebaut 11.12.2026, `Warensuche`]**. Ohne das
   läuft man durch 80 Läden — der häufigste Grund, warum Einkaufszentren sterben.
 - **Verkauft wird am SCHILD und nicht per Befehl** [entschieden 08.11.2026,
   **gebaut 10.11.2026**]. Ein Schild je Gegenstand, an einer Kiste, wie ein gewöhnlicher
@@ -1185,9 +1185,10 @@ bleibt ein Grundstück. `/parzelle auftrennen alles` trennt wie bisher die ganze
   - **Was verloren ist, steht im TODO:** Niemand prüft mehr, ob ein Bundschild mehr
     zahlt als die Arbeit einbringt. Die Tafel wurde dafür gegen die Lohnliste gestellt
     („der Markt darf nie mehr zahlen als die Arbeit"); am Schild müsste dieser Riegel
-    beim Anlegen sitzen.
+    beim Anlegen sitzen. **Gebaut 11.12.2026: `Arbeitsriegel`** — die eine Stelle der Regel;
+    ein Ankaufpreis über dem höchsten Lohn der Gewinnung wird beim Anlegen abgewiesen.
 - Die **Jobwand** im Zunfthaus: Spieler hängen private Aufträge aus. Billige Idee mit viel
-  Wirkung [belegt].
+  Wirkung [belegt]. **Gebaut 09.12.2026 als Auftragsbrett/Auftragstafel** (`Auftragstafel`, Kontorschreiber).
 
 | Posten | Betrag |
 |---|---|
@@ -3065,8 +3066,10 @@ Geldmenge je Spieler über Monate steigt, greifen die Senken aus
 - *Berufe mit Stufen, Beruf-Bestenlisten*: Es gibt keine Berufsstufen.
 - *Mitgliedschaft im Profil*: Sie liegt in der Datenbank des Managers. Schritt 18.
 - *Bündnisse*: ~~noch nicht gebaut~~ gebaut 11.12.2026 (Merge 39, Schema 109).
-- *Entbannungsantrag*: Er braucht zuerst einen Weg für jemanden, der nicht auf den
-  Server kommt und sich darum keinen Code holen kann.
+- *Entbannungsantrag*: ~~Er braucht zuerst einen Weg für jemanden, der nicht auf den
+  Server kommt und sich darum keinen Code holen kann.~~ **Gebaut 11.12.2026**: Antrag ohne
+  Anmeldung nur zu einem gerade gebannten Namen (`spielerseite/entbannung.py`), Antwort
+  über die Antragsnummer, Bearbeitung im Manager.
 - *Lage einer Stadt auf der Karte*: Raster in Blöcke umrechnen kann nur das Plugin.
 
 **Karte**
@@ -3134,7 +3137,7 @@ Gegenstände mit Spielwert, Lootboxen ([8.3](#83-was-echtgeld-kaufen-darf-entsch
 Bestellung an. Mails, Meldungen und Freischaltung kommen aus dem Manager, das Plugin
 spricht nie mit PayPal, und gebucht wird nur im Buchungsbuch — wie in
 [12a.5](#12a5-zahlungen-und-mitgliedschaften). Der **Meldeweg** (Mail an den Betreiber,
-Push über ntfy) sitzt im Manager und dient später auch für Absturz, Start und Stopp.
+Push über ntfy) sitzt im Manager und dient ~~später auch~~ **seit 11.12.2026 auch** für Absturz, Start und Stopp (`betrieb_service.melde_server`).
 
 **Gutscheine.** Den Code zieht der Manager beim Freischalten und mailt ihn selbst. Das
 Plugin bekommt per Konsolenbefehl nur seinen Hash und legt ihn in einer eigenen Tabelle
@@ -3267,6 +3270,10 @@ unterschiedliche Leute an, und niemand braucht beides.
   kann.
 - **Zurückrollen** eines Griefs über das Logbuch (Prism läuft als Nachbar,
   siehe [13](#13-betrieb)) — begrenzt auf Zeitraum und Spieler, nie flächig.
+  *Stand 11.12.2026: `/freimarken blockbuch zurueck` ist nur teilweise gebaut — ein
+  ausgegossener Eimer wird zurückgenommen (die Quelle, der Fluss versiegt); Wesen, Rahmen
+  und Gemälde protokolliert das `Wesenbuch`, rollt sie aber nicht zurück; Truhen kommen leer
+  zurück, Schildtexte und Kolben fehlen.*
 - **Alles protokolliert** [gebaut 25.11.2026], mit Grund und Bearbeiter. Bei
   Besitzübertragungen und dauerhaften Bannen zusätzlich im Manager sichtbar — die
   Seite *Strafen und Meldungen* zeigt sie, ändern lässt sich dort nichts.
@@ -3283,7 +3290,7 @@ Zwei Regeln dazu [empfohlen]:
 ### 12c.4 Was auf der Spielerseite sichtbar wird
 
 - **Bannliste** mit Grund und Dauer — öffentlich, wie im Vorbild.
-- **Entbannungsantrag** als Formular.
+- ~~**Entbannungsantrag** als Formular.~~ **Gebaut 11.12.2026.**
 - **Eigener Meldungsstand**: Was ist aus meiner Meldung geworden?
 - **Teamliste** mit Rollen, damit klar ist, wen man ansprechen kann.
 
@@ -3309,12 +3316,13 @@ Begründungen, die standhalten. Genau deshalb gehören sie dazu.
   nicht als Abhängigkeit.
 - **Sperrsystem** mit Begründung und Dauer.
 - **Grenzen pro Chunk** gegen Redstone- und Trichterlawinen — angekündigt, **bevor** die
-  erste Freistadt verkauft ist.
+  erste Freistadt verkauft ist. **Gebaut 11.12.2026** (`chunkgrenzen:` in der `config.yml`,
+  `Chunkgrenzwache`); die Ankündigung vor dem ersten Verkauf bleibt Handarbeit.
 - **spark** ist in Paper enthalten: messen statt raten.
 - **Live-Karte**: BlueMap (3D, im Browser) statt des alten Dynmap-Ansatzes [entschieden].
 - **Versionswechsel**: Kornmark zurücksetzen, neuer Startwert, neu vorgenerieren — gebaute
   Welten bleiben unangetastet [entschieden].
-- Sicherungen macht dein Manager. Was fehlt: eine **Wiederherstellungsprobe** — eine
+- Sicherungen macht dein Manager (**seit 11.12.2026 auch das Schema `spielerseite`**, mit Bestellungen und Vertragserklärungen). Was fehlt: eine **Wiederherstellungsprobe** — eine
   Sicherung, die nie zurückgespielt wurde, ist eine Vermutung. Die MariaDB gehört mit hinein.
 
 ---
@@ -3357,7 +3365,7 @@ Jeder Schritt endet mit etwas, in dem man herumlaufen kann. Keine Fristen.
 | 12 | ~~Ränge, Goldmark, Wechsel mit Wechseldeckel, Kosmetik~~ **gebaut 19./20.11.2026** | ~~Reisender → Siedler steigt von selbst~~ — eigene Rangtabelle plus `PermissionAttachment` (nicht LuckPerms: der UUID-Umbau des Managers fasst `.db`/`.sqlite` bewusst nicht an, der Rang wäre still weg), fünf Bedingungsarten mit einer Messquelle je Art, Goldmark mit eigener Kasse und eigenem Buch, Wechselstube mit Tagesdeckel, Münzhaus mit Katalog. *Offen: der Spieltest über die Zeit* |
 | 12a | ~~**Dashboard im Manager**: Wirtschaft, Währung, Ränge, Berufe, Texte~~ **vollständig gebaut 22.11.2026** in sechs Teilen: A Einstellungsseiten, B Zugangsdatenriegel und Besitzbefehl, C Treiber und Spieldaten-Dienste, D die drei Seiten, E eigener Bereich mit Servererstellung, F Einrichtung per Knopf | ~~ein Preis lässt sich ändern, ohne das Plugin neu zu bauen~~ — erfüllt und darüber hinaus: **zwölf** Seiten (Wirtschaft, Währung, Ränge, Berufe, Läden, Welten, Betrieb, Texte, Besitz, Konten, Mitgliedschaften, Protokoll), alle 549 Werte mit ihrer Erklärung aus der Datei, Rechte in **drei** Stufen (lesen ab Moderator, Stammdaten ab Admin mit Dateirecht, Geld- und Besitzkorrekturen nur Super-Admin), Faktor-2-Rückfrage, gesperrte Felder mit Begründung, Protokoll mit Grund. Der Weg ist die Datei und nicht die Tabelle ([12a.7](#12a7-warum-die-datei-und-nicht-die-tabelle)); wie die drei Spieldaten-Seiten wirklich gebaut sind, steht in [12a.8](#12a8-wie-die-drei-spieldaten-seiten-wirklich-gebaut-sind-entschieden-22112026). Dazu: ein Freimarken-Server erscheint **nicht** im Dashboard, wird vollständig im Freimarken-Bereich bedient (eine Reiterleiste für beide Gruppen) und entsteht dort per Knopf — der Plugin baut, ablegt, `config.yml` hinlegt, MariaDB einrichtet und die Zugangsdaten einträgt. 2.171 Proben, 0 Fehler. Zwei Gegenlese-Runden mit 32 bestätigten Funden, alle behoben — darunter ein Zeilenumbruch, der einen zweiten Konsolenbefehl an der Rechteprüfung vorbeitrug, und 145 von 549 Feldern, die wegen eines Listenindex gar nicht schreibbar waren |
 | 13 | ~~Bürgeramt-Anmeldung, Rundgang, Menüs, Sprachdatei, Farbwelt~~ **gebaut 21.11.2026** in vier Teilen: A Farbwelt, B Menü/Regeln/Hilfe, C Bürgeramt-Anmeldung, D Rundgang | ~~ein Neuling kommt ohne Hilfe zur ersten Parzelle~~ — acht Farbrollen statt fester Farben (ein Satz nennt die Rolle, nie einen Wert), `/menu` mit elf Einträgen und Rechtefilter, `/regeln` als Fenster oder Chat, `/hilfe` mit zwanzig Befehlen in sechs Gruppen, die Annahme der Regeln als `confirmation` mit zwei Knöpfen und einer FASSUNG (wer sie ändert, lässt alle neu zustimmen), der Rundgang als Weg mit Stationen und als sechste Rangbedingung. 4.787 Proben. ~~*Offen ist Handarbeit: die zehn Platzhalterbauten in Altfurt — erst danach bekommt der Rundgang seine Stationen (`rundgang.stationen`) und die Siedlerstufe ihre Zeile*~~ **Altfurt gebaut 04./05.12.2026; der Rundgang hat 13 Stationen (`rundgang.stationen`)** |
-| 14 | ~~Kleine Spiele in Altfurt~~ **Lotterie und Angelwettbewerb gebaut 22.11.2026; Parkour als Jump and Run „Gauklerturm“ (`rennen.strecken` `turm`) und Regatta im Hafen gebaut 05./06.12.2026** | ~~Parkour, Lotterie, Angelwettbewerb laufen~~ — zwei von drei: **Lotterie** (erstes Los am Tag gratis, dann exponentiell; Gewinne mit Gewichten in Mark, Goldmark und Gegenständen, Kosmetik als benannter Gegenstand) und **Angelwettbewerb** (tägliches Zeitfenster aus der Datei, Startgeld in den Topf plus einstellbarem Zuschuss, Punkte je Fang, Siegerliste und Preise). Beide sind **Senken**: Die Lotterie bringt im Mittel 361 Mark je Los und kostet ab dem dritten 1.000; der Wettbewerb verteilt ab Werk genau das, was eingezahlt wurde. ~~*Offen: der **Parkour** — er braucht einen gebauten Ort und wartet auf Altfurt (Schritt 13).*~~ **Gebaut** (Gauklerturm, Regatta; dazu Pferderennen, Ringflug, Schiessstand, Heckenlabyrinth 06.12.2026). *Offen: der Ort für Losschalter und Anmeldung.* |
+| 14 | ~~Kleine Spiele in Altfurt~~ **Lotterie und Angelwettbewerb gebaut 22.11.2026; Parkour als Jump and Run „Gauklerturm“ (`rennen.strecken` `turm`) und Regatta im Hafen gebaut 05./06.12.2026** | ~~Parkour, Lotterie, Angelwettbewerb laufen~~ — zwei von drei: **Lotterie** (erstes Los am Tag gratis, dann exponentiell; Gewinne mit Gewichten in Mark und Gegenständen, Kosmetik als benannter Gegenstand; **Goldmark-Gewinne gestrichen 11.12.2026**, damit keine Kette Echtgeld – Los – Gewinn entsteht) und **Angelwettbewerb** (tägliches Zeitfenster aus der Datei, Startgeld in den Topf plus einstellbarem Zuschuss, Punkte je Fang, Siegerliste und Preise). Beide sind **Senken**: Die Lotterie bringt im Mittel 361 Mark je Los und kostet ab dem dritten 1.000; der Wettbewerb verteilt ab Werk genau das, was eingezahlt wurde. ~~*Offen: der **Parkour** — er braucht einen gebauten Ort und wartet auf Altfurt (Schritt 13).*~~ **Gebaut** (Gauklerturm, Regatta; dazu Pferderennen, Ringflug, Schiessstand, Heckenlabyrinth 06.12.2026). *Offen: der Ort für Losschalter und Anmeldung.* |
 | 15 | ~~Spielerhandel~~ **gebaut 03.12.2026**, ~~Haustiere~~ **gebaut 09.12.2026 (Runde C15)**, ~~Live-Karte~~ **gebaut (BlueMap unter `/karte/`, Webkarte `/altfurt` auf der Spielerseite)**, ~~Event-Kalender~~ **gebaut 03.12.2026** | siehe [Anhang B](#anhang-b-übernommen-aus-dem-vorbild-entschieden) |
 | 16 | ~~Mitgliedschaften: Zahlungsanbieter, Webhook, Ablaufprüfung~~ **Ablaufprüfung gebaut 26.11.2026** — Webhook und Zahlungsanbieter vorerst nicht, die Mitgliedschaft wird im Manager von Hand eingetragen | ~~eine Mitgliedschaft läuft ab und entzieht sauber, ohne Besitz anzufassen~~ **erfüllt** |
 | 16a | **Moderation**: Rollen, Melden, Stummschalten, Bannen mit Grund, Protokoll — **Teil A Teamrollen, Teil B Strafen und Teil C Melden gebaut 25.11.2026** | ~~eine Meldung wird angelegt, bearbeitet und beantwortet~~ **erfüllt mit Teil C** — *Teil A: Rollen als Liste in der `config.yml` (ab Werk die fünf aus [12c.2](#12c2-teamrollen-im-spiel)), `/team` mit fünf Zweigen, Vergabe mit Zeit und Vergeber. **Der tragende Riegel: eine Rolle vergibt nur, wer jedes ihrer Rechte selbst hat** — sonst macht ein Moderator einen Komplizen zum Verwalter und hat über ihn `freimarken.besitz`. Rang- und Rollenrechte in **einem** Zug (`Rechtebuendel`), weil Bukkits Anhängsel ersetzt und nicht ergänzt. Teil C: `/melden <spieler> <grund>` für jeden, `/meldung` mit sechs Zweigen für Moderatoren. **Die Rückmeldung ist als ZUSTAND gebaut und nicht als Chatzeile** — ein Moderator erledigt eine Meldung um drei Uhr nachts, und eine Zeile ginge an niemanden; die `Meldewache` liefert sie beim Beitritt nach, in der Folge lesen–senden–vermerken. Zwei Antwortsätze, nicht einer: wer „wurde bearbeitet" liest, weiß nicht, ob man ihm geglaubt hat. Der Riegel gegen zwei Moderatoren an derselben Meldung steht in der WHERE-Bedingung, nicht in Java. 5.640 Proben grün, Startlauf durch. Teil B: `/strafe` mit den Arten als Zweigen, `/bannliste` für jeden. **Der tragende Riegel ist die DAUER, und er braucht zwei Fänger** — die Strafe ohne Ende UND die zu lange: Wer nur auf „unbegrenzt“ prüft, hat einen Moderator, der `3650d` tippt, und das ist formal befristet und praktisch endgültig. Die Grenze steht je Art in der `config.yml` und ist die Linie aus [12c.2](#12c2-teamrollen-im-spiel) zwischen Moderator und Verwalter; die Absage nennt sie. **Wer im Team ist, wird nur vom Team gestraft** — und ob er es ist, sagt die Teamtabelle und nicht Bukkit: Der Betroffene kann offline sein, und offline hat niemand Rechte. Ohne die `Strafwache` wäre alles davon unsichtbar wirkungslos; die mitgesperrten Befehle sind die Lücke, die eine Stummschaltung sonst wertlos macht. Bei einer Datenbankstörung kommt der Spieler HEREIN, mit Warnung — die Gegenrichtung wäre ein Server, der bei einer Störung für alle zu ist. 5.937 Proben grün, drei Startläufe durch. **Nach dem Bau gegengelesen, und das war nötig: neun echte Lücken** — darunter, dass der Bestrafte seine EIGENE Strafe aufhob, und dass Verhängen und Aufheben mit zwei verschiedenen Begriffen von „dauerhaft“ rechneten. Alle behoben, jede mit einer eigenen Probe, und jede Probe durch eine Einspritzung geprüft. **Teil D Einsehen und Teil E Protokoll im Manager gebaut 25.11.2026. Offen bleibt der Spieltest zu zweit, der ein Konto OHNE Rechte braucht*** |
@@ -3392,7 +3400,7 @@ widersprich, wenn du es anders willst:
 
 Echte offene Punkte bleiben damit nur noch inhaltliche beim Bauen:
 
-- **Startguthaben** für einen neuen Reisenden — Vorschlag beim Bau von Schritt 13.
+- ~~**Startguthaben** für einen neuen Reisenden — Vorschlag beim Bau von Schritt 13.~~ **Steht:** `kasse.startguthaben` 50.000 Mark in der `config.yml`.
 - **Verdienstsätze je Beruf** im Einzelnen — Vorschlag beim Bau von Schritt 7, kalibriert
   auf 2.000–5.000 Mark je Spielstunde.
 
@@ -3429,10 +3437,13 @@ Alles eigener Code, alles nach dem Kern:
 - ~~**Fertigkeiten**~~ **gebaut 11.12.2026** nach Art von mcMMO — eigenes, schlankes System statt Fremdplugin, damit
   es an Berufe und Ränge andockt.
 - ~~**Heirat**~~ **gebaut 11.12.2026** — kleines, hübsches Feature mit gemeinsamem Heimatpunkt.
-- ~~**Bündnisse zwischen Freistädten**~~ **gebaut 11.12.2026** — gemeinsame Kasse, gemeinsamer Teleporter,
-  Bündnis-Chat. Im Vorbild entstanden daraus acht benannte Reiche [belegt].
-- **Drachenflüge als Transport** — Schnellreise zwischen Altfurt und den Welten, als
-  Erlebnis statt als Befehl.
+- ~~**Bündnisse zwischen Freistädten**~~ **gebaut 11.12.2026** — gemeinsame Kasse (`Buendniskasse`), gemeinsamer Teleporter
+  (`/buendnis reise`, mit den Auflagen der Zielstadt), Bündnis-Chat. Kasse und Teleporter: Merge 40 (ohne eigenen Schemaschritt). Im Vorbild entstanden daraus acht benannte Reiche [belegt].
+- ~~**Drachenflüge als Transport**~~ **gebaut 11.12.2026** — Schnellreise zwischen Altfurt und den Welten, als
+  Erlebnis statt als Befehl. Am Drachenwart (Figur mit `menue: drachenflug`) schaltet ein Spieler die Flüge
+  einmal für Goldmark frei, danach kostet jeder Flug Mark und ist teurer als der Warp zum selben Ziel; der
+  Spieler sitzt auf einem Anzeigemodell, das die Route abfliegt. Rein optional (`drachenfluege.an`), Tore und
+  `/warp` bleiben; Schema 113.
 - ~~**Live-Karte**~~ **gebaut** — BlueMap, im Browser, mit Freistädten und Bündnissen.
 - ~~**Event-Kalender mit eigenem Rang**~~ **gebaut 03.12.2026** — Eventleiter als Teamrolle, Termine im Spiel und im
   Browser.

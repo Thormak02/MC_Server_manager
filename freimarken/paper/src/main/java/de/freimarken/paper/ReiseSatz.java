@@ -341,6 +341,12 @@ enum ReiseSatz implements Satz {
     WARP_STADT_KEINE_WELT("warp.stadt-keine-welt", Art.SATZ),
 
     /**
+     * Ohne {@code freimarken.reisen} geht keine Reise in eine Freistadt [C40] - auch nicht
+     * ueber {@code /buendnis reise}, das denselben Weg nimmt wie {@code /warp freistadt}.
+     */
+    WARP_STADT_KEIN_RECHT("warp.stadt-kein-recht", Art.SATZ),
+
+    /**
      * Diese Stadt hat noch keinen Teleporter - {@code name}, {@code was} [Teil E3].
      *
      * <p><b>Der fehlende Satz, den die Erkundung zu Teil E gefunden hat:</b> Ohne ihn

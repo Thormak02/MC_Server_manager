@@ -390,6 +390,104 @@ class EheBahnBTest {
         assertTrue(weg.verlobung(A, T).isPresent());
     }
 
+    /** Ablage, deren Lesen von {@code ehe} gestoert ist, solange {@code gestoert} gilt. */
+    private static final class StoerLeser implements Eheablage {
+        private final SpeicherEhe innen = new SpeicherEhe();
+        private boolean gestoert;
+
+        @Override
+        public Optional<Ehe> ehe(UUID spieler) {
+            if (gestoert) {
+                throw new IllegalStateException("Leitung beim Nachlesen weg");
+            }
+            return innen.ehe(spieler);
+        }
+
+        @Override
+        public boolean schliesse(UUID a, UUID b, Instant seit) {
+            return innen.schliesse(a, b, seit);
+        }
+
+        @Override
+        public boolean setzeScheidung(UUID spieler, UUID von, Instant ab) {
+            return innen.setzeScheidung(spieler, von, ab);
+        }
+
+        @Override
+        public boolean loese(UUID spieler, Instant am) {
+            return innen.loese(spieler, am);
+        }
+
+        @Override
+        public Optional<Vermerk> vermerk(UUID spieler) {
+            return innen.vermerk(spieler);
+        }
+
+        @Override
+        public boolean quittiere(UUID spieler) {
+            return innen.quittiere(spieler);
+        }
+
+        @Override
+        public Optional<Heim> heim(UUID spieler) {
+            return innen.heim(spieler);
+        }
+
+        @Override
+        public boolean setzeHeim(UUID spieler, Heim heim) {
+            return innen.setzeHeim(spieler, heim);
+        }
+    }
+
+    @Test
+    @DisplayName("40f-1 Trauung Ungewiss, auch das Nachlesen gestoert: die Wiederholung erkennt"
+            + " die gebuchte Ehe und meldet GETRAUT - nicht SCHON_VERHEIRATET, kein zweites Geld")
+    void trauungWiederholungNachUngewiss() {
+        StoerLeser ab = new StoerLeser();
+        Kassenattrappe k = new Kassenattrappe(10_000L);
+        Ehebuch an = new Ehebuch(ab, () -> w, k, ANGEKOMMEN);
+        verlobe(an);
+        assertEquals(Ehebuch.Trauungsbescheid.WARTET, an.traue(A, true, -1L, T).bescheid());
+        ab.gestoert = true;
+        assertEquals(Ehebuch.Trauungsbescheid.UNGEWISS, an.traue(B, true, -1L, T).bescheid());
+        ab.gestoert = false;
+        assertEquals(B, ab.ehe(A).orElseThrow().partner());
+        assertEquals(10_000L - 501L, k.guthaben(A));
+        assertEquals(10_000L - 500L, k.guthaben(B));
+        assertTrue(an.verlobung(A, T).isPresent());
+
+        Ehebuch.Trauung nochmal = an.traue(A, true, -1L, T);
+        assertEquals(Ehebuch.Trauungsbescheid.GETRAUT, nochmal.bescheid());
+        assertEquals(B, nochmal.partner());
+        assertEquals(1_001L, nochmal.betrag());
+        assertEquals(10_000L - 501L, k.guthaben(A));
+        assertEquals(10_000L - 500L, k.guthaben(B));
+        assertEquals(Optional.empty(), an.verlobung(A, T));
+        assertEquals(Optional.empty(), an.verlobung(B, T));
+        assertEquals(Ehebuch.Trauungsbescheid.NICHT_VERLOBT,
+                an.traue(B, true, -1L, T).bescheid());
+    }
+
+    @Test
+    @DisplayName("40f-2 Trauung Ungewiss, ein Zahler: sein zweiter Klick meldet GETRAUT statt"
+            + " SCHON_VERHEIRATET, und die Gebuehr ist genau einmal gebucht")
+    void trauungWiederholungEinZahler() {
+        StoerLeser ab = new StoerLeser();
+        Kassenattrappe k = new Kassenattrappe(10_000L);
+        Ehebuch an = new Ehebuch(ab, () -> werte(Ehewerte.Zahler.ANTRAGSTELLER), k,
+                ANGEKOMMEN);
+        verlobe(an);
+        ab.gestoert = true;
+        assertEquals(Ehebuch.Trauungsbescheid.UNGEWISS, an.traue(A, true, -1L, T).bescheid());
+        ab.gestoert = false;
+        assertEquals(10_000L - 1_001L, k.guthaben(A));
+        assertEquals(Ehebuch.Trauungsbescheid.GETRAUT, an.traue(A, true, -1L, T).bescheid());
+        assertEquals(10_000L - 1_001L, k.guthaben(A));
+        assertEquals(10_000L, k.guthaben(B));
+        assertEquals(B, ab.ehe(A).orElseThrow().partner());
+        assertEquals(Optional.empty(), an.verlobung(A, T));
+    }
+
     @Test
     @DisplayName("39b-28 Scheidung Ungewiss: frisch nachlesen - ist die Ehe weg, ist es"
             + " GESCHIEDEN samt Vermerk; steht sie noch, bleibt es UNGEWISS")

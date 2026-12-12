@@ -35,6 +35,7 @@ from app.models.server import Server
 from app.models.user import User
 from app.services import (
     audit_service,
+    betrieb_service,
     freimarken_blockbuch_service,
     freimarken_db_service,
     freimarken_einrichtung_service,
@@ -173,6 +174,50 @@ def freimarken_uebersicht(request: Request, db: Session = Depends(get_db)):
                       darf_bestellungen=(current_user.role in (
                           UserRole.ADMIN.value, UserRole.SUPER_ADMIN.value))),
     )
+
+
+# ------------------------------------------------------------------- Betrieb [40a]
+#
+# VOR den Routen mit {server_id}: "/freimarken/betrieb/einstellungen" passte sonst auf
+# "/freimarken/{server_id}/{seite}" und endete dort mit 422.
+
+@router.get("/freimarken/betrieb", response_class=HTMLResponse)
+def freimarken_betrieb(request: Request, db: Session = Depends(get_db)):
+    """Startbereitschaft: Einstellungen und - auf Knopfdruck - der Startcheck. Ab Admin."""
+    current_user = _require_stufe(request, db, UserRole.ADMIN.value)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    server_liste = _sichtbare_server(db, current_user)
+    # Der Startcheck fragt die Datenbank - nur auf Knopfdruck, nicht bei jedem Aufruf.
+    pruefen = request.query_params.get("pruefen") == "1"
+    pruefung = ([(server, betrieb_service.startcheck(db, server)) for server in server_liste]
+                if pruefen else [])
+    return templates.TemplateResponse(
+        "freimarken_betrieb.html",
+        build_context(request, current_user=current_user, server_liste=server_liste,
+                      pruefen=pruefen, pruefung=pruefung, werte=betrieb_service.alle(db),
+                      felder=betrieb_service.EINSTELLUNGEN,
+                      darf_aendern=(current_user.role == UserRole.SUPER_ADMIN.value)),
+    )
+
+
+@router.post("/freimarken/betrieb/einstellungen")
+async def freimarken_betrieb_speichern(request: Request, db: Session = Depends(get_db)):
+    """Die Schalter und Fristen des Betriebs. Nur Super-Admin."""
+    current_user = _require_stufe(request, db, UserRole.SUPER_ADMIN.value)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    form = await request.form()
+    try:
+        satz = betrieb_service.speichere(db, {k: str(v) for k, v in form.items()})
+    except betrieb_service.BetriebFehler as fehler:
+        push_flash(request, str(fehler), "error")
+        return RedirectResponse(url="/freimarken/betrieb", status_code=303)
+    audit_service.log_action(
+        db, action="freimarken.betrieb", user_id=current_user.id,
+        details=", ".join(f"{name}={wert}" for name, wert in betrieb_service.alle(db).items()))
+    push_flash(request, satz, "success")
+    return RedirectResponse(url="/freimarken/betrieb", status_code=303)
 
 
 @router.get("/freimarken/{server_id}/{seite}", response_class=HTMLResponse)

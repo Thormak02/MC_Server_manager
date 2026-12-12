@@ -257,6 +257,12 @@ public final class Ehebuch {
             return new Trauung(Trauungsbescheid.NICHT_VERLOBT, null, null, 0L);
         }
         UUID partner = v.anderer(wer);
+        // Nach einem UNGEWISS steht die Ehe womoeglich schon - samt Gebuehr, ein Zug. Frisch
+        // nachlesen, sonst meldete die Wiederholung SCHON_VERHEIRATET statt GETRAUT.
+        if (verheiratet(wer, partner)) {
+            raeumeNachTrauung(v, true);
+            return new Trauung(Trauungsbescheid.GETRAUT, partner, null, w.trauungGebuehr());
+        }
         if (!w.an()) {
             return new Trauung(Trauungsbescheid.AUS, partner, null, 0L);
         }
@@ -317,18 +323,25 @@ public final class Ehebuch {
             }
             ausgang = Trauungsbescheid.GETRAUT;
         }
-        synchronized (this) {
-            if (verlobungen.get(zahler[0]) == v) {
-                verlobungen.remove(zahler[0]);
-            }
-            if (verlobungen.get(zahler[1]) == v) {
-                verlobungen.remove(zahler[1]);
-            }
-            if (ausgang == Trauungsbescheid.GETRAUT) {
-                vergiss(zahler[0], zahler[1]);
-            }
-        }
+        raeumeNachTrauung(v, ausgang == Trauungsbescheid.GETRAUT);
         return new Trauung(ausgang, partner, null, w.trauungGebuehr());
+    }
+
+    /** Die Verlobung endet; nach einer Trauung auch alle Antraege und Zusagen beider. */
+    private synchronized void raeumeNachTrauung(Verlobung v, boolean getraut) {
+        UUID a = v.antragsteller();
+        UUID b = v.annehmender();
+        if (verlobungen.get(a) == v) {
+            verlobungen.remove(a);
+        }
+        if (verlobungen.get(b) == v) {
+            verlobungen.remove(b);
+        }
+        if (getraut) {
+            vergiss(a, b);
+            zusagen.remove(a);
+            zusagen.remove(b);
+        }
     }
 
     /** Frisch gelesen: sind diese zwei miteinander verheiratet? Eine Stoerung heisst nein. */

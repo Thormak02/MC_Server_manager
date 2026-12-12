@@ -4,14 +4,23 @@ import de.freimarken.kern.Bauplan;
 import de.freimarken.kern.Quader;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.Set;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.structure.Mirror;
 import org.bukkit.block.structure.StructureRotation;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.structure.Structure;
 import org.bukkit.structure.StructureManager;
+import org.bukkit.util.BoundingBox;
 
 /**
  * Gespeicherte Bauwerke laden, setzen und sichern - die dritte Bukkit-Naht Altfurts.
@@ -65,6 +74,93 @@ interface Strukturgriff {
      * @return eine Klage als Text, oder {@code null} bei Erfolg
      */
     String sichere(String name, Quader bereich);
+
+    /**
+     * Weicht dieses Wesen im Quader, bevor die Struktur neu gesetzt wird?
+     *
+     * <p>Die Struktur bringt ihre Wesen mit (Rahmen, Ruestungsstaender, Bilder). Steht das
+     * Haus noch halb und wird neu gesetzt, standen die alten Wesen daneben - doppelt. Es
+     * weicht darum, was dieselbe ART hat wie ein mitgebrachtes Wesen; nie ein Spieler und
+     * nie ein Wesen, das das Plugin selbst fuehrt (Figur, Tafel, Statue).
+     *
+     * @param typ         der Name der Wesensart ({@code EntityType.name()})
+     * @param vomPlugin   ob das Wesen ein Merkzeichen des Plugins traegt ({@link #vomPlugin})
+     * @param mitgebracht die Arten, die die Struktur mitbringt
+     */
+    static boolean weicht(String typ, boolean spieler, boolean vomPlugin,
+            Set<String> mitgebracht) {
+        return typ != null && !spieler && !vomPlugin && mitgebracht.contains(typ);
+    }
+
+    /**
+     * Traegt ein Wesen ein Merkzeichen des Plugins? Jede Tafel und Figur hat ein
+     * {@code freimarken-...}-Etikett oder einen Datenschluessel im Raum {@code freimarken}.
+     *
+     * <p>Solche Wesen fuehrt das Plugin selbst. Eine Struktur, die eines beim Sichern
+     * mitgenommen hat, bringt beim Setzen eine ZWEITE Fassung - die wird gleich danach
+     * entfernt; das Original bleibt.
+     */
+    static boolean vomPlugin(Set<String> etiketten, Set<String> schluesselraeume) {
+        for (String etikett : etiketten) {
+            if (etikett.startsWith(MERKVORSILBE)) {
+                return true;
+            }
+        }
+        return schluesselraeume.contains(SCHLUESSELRAUM);
+    }
+
+    /**
+     * Ein Wesen im Kasten, wie die Bauhand es vergleicht: Kennung, Art, Blockstelle und die
+     * Merkzeichen des Plugins (Etiketten {@code freimarken...} und Datenschluessel im Raum
+     * {@code freimarken}, als Text). Leere Merkzeichen = kein Plugin-Wesen.
+     */
+    record Wesenbild(java.util.UUID id, String typ, int x, int y, int z, Set<String> merk) {
+        public Wesenbild {
+            merk = Set.copyOf(merk);
+        }
+    }
+
+    /**
+     * Die zweiten Fassungen nach dem Setzen [F40-Behebung, 12.12.2026]: ein Plugin-Wesen,
+     * das VORHER nicht da war UND einen Zwilling von vorher hat - gleiche Art, gleiche
+     * Blockstelle, gleiche Merkzeichen. Nur das ist sicher eine Kopie aus der Datei.
+     *
+     * <p>Frueher hiess es "neu und vom Plugin". Waren die Wesen eines Chunks beim Zaehlen
+     * noch nicht geladen, kam das ORIGINAL erst nach dem Setzen dazu und galt als neu - es
+     * wurde mit entfernt. Ohne Zwilling bleibt ein Wesen jetzt stehen: Lieber eine Figur
+     * doppelt als eine weg.
+     */
+    static Set<java.util.UUID> zweitfassungen(Collection<Wesenbild> vorher,
+            Collection<Wesenbild> nachher) {
+        Set<java.util.UUID> alt = new HashSet<>();
+        Set<List<Object>> zwillinge = new HashSet<>();
+        for (Wesenbild w : vorher) {
+            alt.add(w.id());
+            if (!w.merk().isEmpty()) {
+                zwillinge.add(List.of(w.typ(), w.x(), w.y(), w.z(), w.merk()));
+            }
+        }
+        Set<java.util.UUID> weg = new HashSet<>();
+        for (Wesenbild w : nachher) {
+            if (!alt.contains(w.id()) && !w.merk().isEmpty()
+                    && zwillinge.contains(List.of(w.typ(), w.x(), w.y(), w.z(), w.merk()))) {
+                weg.add(w.id());
+            }
+        }
+        return weg;
+    }
+
+    /** Die Chunknummern (von, bis einschliesslich) zu Blockstellen von, bis einschliesslich. */
+    static int[] chunkspanne(int vonBlock, int bisBlock) {
+        return new int[]{Math.floorDiv(Math.min(vonBlock, bisBlock), 16),
+                Math.floorDiv(Math.max(vonBlock, bisBlock), 16)};
+    }
+
+    /** Die Vorsilbe aller Etiketten des Plugins ({@code freimarken-figur} u.a.). */
+    String MERKVORSILBE = "freimarken";
+
+    /** Der Raum der Datenschluessel des Plugins. */
+    String SCHLUESSELRAUM = "freimarken";
 
     /** Der Griff auf die echte Welt. */
     record AufDerWelt(World welt, StructureManager verwaltung, File ordner)
@@ -131,9 +227,122 @@ interface Strukturgriff {
             int x = Bauplan.setzstelleX(bereich, grad, breite, tiefe);
             int z = Bauplan.setzstelleZ(bereich, grad, breite, tiefe);
             Location stelle = new Location(welt, x, bereich.vonY(), z);
+            BoundingBox kasten = new BoundingBox(bereich.vonX(), bereich.vonY(),
+                    bereich.vonZ(), bereich.bisX() + 1, bereich.bisY() + 1,
+                    bereich.bisZ() + 1);
+            // ERST LADEN, DANN RAEUMEN [F40-Behebung, 12.12.2026]: Gesetzt wird beim Start,
+            // wenn die Chunks Altfurts samt ihrer Wesen meist noch nicht geladen sind.
+            // Die Umkreisabfrage laedt nichts - sie sah dann keine alten Rahmen, und nach dem
+            // Setzen standen sie doppelt. getChunkAt laedt den Chunk, getEntities seine
+            // Wesen. Sind sie danach trotzdem nicht da (nicht am Server gemessen), wird
+            // gar nicht geraeumt: lieber ein Rahmen doppelt als eine Figur weg.
+            List<Entity> vorher = wesenImKasten(bereich, kasten);
+            if (vorher != null) {
+                vorher = raeumeWesen(struktur, vorher);
+            }
             struktur.place(stelle, true, drehung(grad), Mirror.NONE, 0, 1.0f,
                     new Random());
+            if (vorher != null) {
+                entferneZweitfassungen(bereich, kasten, vorher);
+            }
             return masse.getBlockX() * masse.getBlockY() * masse.getBlockZ();
+        }
+
+        /**
+         * Alle Wesen im Kasten - jeder Chunk des Bereichs wird dafuer geladen, samt Wesen.
+         *
+         * @return {@code null}, wenn die Wesen eines Chunks trotzdem nicht geladen sind
+         */
+        private List<Entity> wesenImKasten(Quader bereich, BoundingBox kasten) {
+            int[] xs = chunkspanne(bereich.vonX(), bereich.bisX());
+            int[] zs = chunkspanne(bereich.vonZ(), bereich.bisZ());
+            List<Entity> raus = new ArrayList<>();
+            for (int cx = xs[0]; cx <= xs[1]; cx++) {
+                for (int cz = zs[0]; cz <= zs[1]; cz++) {
+                    Chunk chunk = welt.getChunkAt(cx, cz);
+                    Entity[] da = chunk.getEntities();
+                    if (!chunk.isEntitiesLoaded()) {
+                        return null;
+                    }
+                    for (Entity wesen : da) {
+                        if (kasten.contains(wesen.getLocation().toVector())) {
+                            raus.add(wesen);
+                        }
+                    }
+                }
+            }
+            return raus;
+        }
+
+        /**
+         * Entfernt aus den Wesen im Kasten die, die die Struktur gleich noch einmal bringt.
+         *
+         * @return die Wesen, die danach noch im Kasten stehen
+         */
+        private List<Entity> raeumeWesen(Structure struktur, List<Entity> imKasten) {
+            Set<String> mitgebracht = new HashSet<>();
+            for (Entity wesen : struktur.getEntities()) {
+                mitgebracht.add(wesen.getType().name());
+            }
+            List<Entity> bleiben = new ArrayList<>();
+            for (Entity alt : imKasten) {
+                if (weicht(alt.getType().name(), alt instanceof Player, vomPlugin(alt),
+                        mitgebracht)) {
+                    alt.remove();
+                } else {
+                    bleiben.add(alt);
+                }
+            }
+            return bleiben;
+        }
+
+        /** Entfernt die zweiten Fassungen ({@link Strukturgriff#zweitfassungen}). */
+        private void entferneZweitfassungen(Quader bereich, BoundingBox kasten,
+                List<Entity> vorher) {
+            List<Entity> nachher = wesenImKasten(bereich, kasten);
+            if (nachher == null) {
+                return;
+            }
+            List<Wesenbild> alt = new ArrayList<>();
+            for (Entity w : vorher) {
+                alt.add(bild(w));
+            }
+            List<Wesenbild> neu = new ArrayList<>();
+            for (Entity w : nachher) {
+                neu.add(bild(w));
+            }
+            Set<java.util.UUID> weg = zweitfassungen(alt, neu);
+            for (Entity w : nachher) {
+                if (weg.contains(w.getUniqueId())) {
+                    w.remove();
+                }
+            }
+        }
+
+        private static Wesenbild bild(Entity wesen) {
+            Set<String> merk = new HashSet<>();
+            for (String etikett : wesen.getScoreboardTags()) {
+                if (etikett.startsWith(MERKVORSILBE)) {
+                    merk.add(etikett);
+                }
+            }
+            for (org.bukkit.NamespacedKey k : wesen.getPersistentDataContainer().getKeys()) {
+                if (SCHLUESSELRAUM.equals(k.getNamespace())) {
+                    merk.add(k.asString());
+                }
+            }
+            Location ort = wesen.getLocation();
+            return new Wesenbild(wesen.getUniqueId(), wesen.getType().name(),
+                    ort.getBlockX(), ort.getBlockY(), ort.getBlockZ(), merk);
+        }
+
+        private static boolean vomPlugin(Entity wesen) {
+            Set<String> raeume = new HashSet<>();
+            for (org.bukkit.NamespacedKey schluessel
+                    : wesen.getPersistentDataContainer().getKeys()) {
+                raeume.add(schluessel.getNamespace());
+            }
+            return Strukturgriff.vomPlugin(wesen.getScoreboardTags(), raeume);
         }
 
         @Override

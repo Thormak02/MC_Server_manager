@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "_freimarken_bereich_global.html" %}
+<h1>Datenschutz-Auskunft</h1>
+
+{#
+  Art. 15 (Auskunft) und Art. 17 (Loeschung) je Spieler - nur Super-Admin. Die Auskunft
+  liest das Plugin, die Spielerseite und den Manager; geloescht wird hier nichts. Ablauf
+  und Fristen: Team-Wiki, Seite datenschutz-auskunft.
+#}
+
+<section class="card">
+    <form method="post" action="/dsgvo/auskunft">
+        <label>Spielerkennung (UUID) oder Spielername
+            <input type="text" name="eingabe" maxlength="64" value="{{ eingabe }}" required>
+        </label>
+        <label>Freimarken-Server (dessen Plugin-Datenbank)
+            <select name="server_id" required>
+                {% for s in server_liste %}
+                <option value="{{ s.id }}" {% if s.id == server_id %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label><input type="checkbox" name="bestaetigt" value="ja" required>
+            Die Identitaet des Antragstellers ist geprueft (z. B. Nachricht aus dem Spiel oder
+            Einmalcode). Die Auskunft wird im Audit-Log vermerkt.</label>
+        <div class="inline-form">
+            <button type="submit" name="format" value="seite">Anzeigen</button>
+            <button type="submit" name="format" value="json">Als Datei (JSON)</button>
+        </div>
+    </form>
+</section>
+
+{% if ergebnis %}
+<section class="card">
+    <h2>Fundstellen und Loeschplan (Trockenlauf)</h2>
+    <p class="muted">Kennungen: {% for k in ergebnis.kennungen %}<code>{{ k }}</code> {% else %}keine gefunden{% endfor %}</p>
+    {% for s in ergebnis.stoerungen %}<p class="error">{{ s }}</p>{% endfor %}
+    {% if ergebnis.plan %}
+    <table>
+        <thead><tr><th>Schema</th><th>Tabelle</th><th>Zeilen</th><th>Regel</th><th>Grund</th></tr></thead>
+        <tbody>
+        {% for e in ergebnis.plan %}
+            <tr><td>{{ e.schema }}</td><td><code>{{ e.tabelle }}</code></td><td>{{ e.zeilen }}</td>
+                <td><strong>{{ e.regel }}</strong></td><td>{{ e.grund }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Keine Zeilen zu dieser Eingabe.</p>
+    {% endif %}
+    <h3>Nicht erfasst</h3>
+    <ul>{% for h in ergebnis.hinweise %}<li>{{ h }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

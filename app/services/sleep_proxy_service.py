@@ -814,6 +814,13 @@ def _idle_tick() -> None:
         central_storage_service.maybe_prune_logs()    # alte Session-Logs entfernen (gedrosselt)
     except Exception:  # noqa: BLE001
         pass
+    try:
+        # Loeschfrist fuer Logs mit IP-Adressen und Chat [40a-3], einmal je Stunde.
+        from app.services import betrieb_service
+
+        betrieb_service.maybe_loesche_alte_logs()
+    except Exception:  # noqa: BLE001
+        pass
 
     with SessionLocal() as db:
         servers = list(

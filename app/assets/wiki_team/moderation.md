@@ -13,12 +13,23 @@ kategorie: Moderation
 - Die **Hoechstdauer je Art** steht im Manager unter Moderation (moderation.strafen). Laenger oder dauerhaft nur mit `freimarken.strafen.dauerhaft` (Verwalter). Eine 0 sperrt die Art ganz.
 - Aufheben: `/strafe aufheben <nummer> <grund>` - am laufenden Server, nicht im Manager (dort haengen Ansage, Rechteriegel und Protokollzeile dran).
 - Vorgeschichte: `/strafe verlauf <spieler>`.
+- Welche Stufe fuer welches Vergehen: [[strafkatalog]] (Vorschlag). Entbannungsantraege von der Spielerseite stehen im Manager unter Freimarken -> **Entbannungsantraege**.
 - Eine Stummschaltung gilt auch im Buendnis-Chat - per Befehl wie per Umschalter. Gutscheincodes gehen dort ebenfalls nie hinaus. Buendnis-Chatzeilen stehen im Serverprotokoll als `[Buendnis NAME] Spieler: Text`, fuer den Befehl wie fuer den Umschalter.
 
 ## Beweise sichern
 - `/freimarken blockbuch` am Ort oder fuer einen Spieler: wer wann welchen Block angefasst hat. Im Manager unter **Blockbuch** auch nach Bereich und Zeitfenster.
 - Griefing zuruecksetzen: `/freimarken blockbuch zurueck <radius> <minuten>` - erst ansehen, dann zuruecksetzen; die Rueckfrage lesen.
 - `/einsehen` zeigt fremde Behaelter, ohne etwas zu nehmen.
+
+## Werbebremse und Zweitkonten [D40]
+- **Werbebremse** (`moderation.werbebremse`): Eine Zeile mit einer fremden Serveradresse geht nicht hinaus - Chat, Buendnis-Chat, jeder Befehl ausser `freie-befehle` (ab Werk melden, meldung, strafe, freimarken), Schilder, Buecher (Seiten und Titel), Amboss-Namen und alle Textfenster. Erkannt: Name mit Endung aus `endungen`, IPv4, verschleiert ("punkt", "dot", "(.)", " .de", " . de", unsichtbare Zeichen, fremde Punkte wie der ideographische, Vollbreite-Schrift, auf Schildern und in Buechern auch "beispiel." / "de" ueber den Zeilenumbruch). Wer mit `freimarken.meldungen` online ist, liest "Werbebremse: NAME schrieb ADRESSE (WEG)"; das Serverprotokoll hat dieselbe Zeile ("Werbebremse: ..."). **Keine Strafe von selbst** - bei Wiederholung `/strafe stumm`. Am Amboss kommt der Satz hoechstens alle `amboss-ruhe-sekunden` (ab Werk 5).
+- **Die eigene Adresse** muss unter `ausnahmen` stehen (mit Unternamen), sonst kann niemand sie nennen. Ab Werk ist die Liste leer.
+- **Fehltreffer:** Ein harmloses Wort, das wie eine Adresse aussieht, faellt meist an einer zu breiten Endung - die Endung aus `endungen` nehmen oder den Namen unter `ausnahmen` setzen. Neuladen genuegt.
+- **Grenze:** Was vor dem Plugin liest (Proxy, frueher geladenes Plugin, altes Chat-Ereignis), sieht die Zeile trotzdem - wie bei der Gutscheinwache.
+- **Zweitkonten** (`moderation.zweitkonten`): Beim Beitritt wird die Adresse mit einem geheimen Salz gehasht und zum Konto gemerkt (nie die Adresse selbst, lokale Adressen gar nicht, IPv6 nur das /64-Netz). Teilt sich ein Konto eine Adresse mit anderen, liest das Team (`freimarken.zweitkonten`) "Zweitkonto? NAME teilt sich eine Adresse mit: ...". `/zweitkonten <spieler>` listet die anderen Konten mit letztem Besuch.
+- **Ein Hinweis, kein Beweis:** Familie, WG, Schule und Mobilfunk teilen Adressen. Erst zusammen mit Verhalten (Bonus-Sammeln, Bannumgehung) handeln; eine automatische Strafe gibt es bewusst nicht.
+- **Loeschfrist:** `aufbewahrung-tage` (ab Werk 30). Was so lange nicht mehr gesehen wurde, loescht das Plugin stuendlich. **Bann laenger als die Frist:** Ein gebannter Spieler wird beim abgewiesenen Anmelden nicht aufgefrischt - nach der Frist ist sein Eintrag weg, und ein neues Konto von derselben Adresse loest keinen Hinweis mehr aus. Wer Bannumgehung erkennen will, setzt die Frist mindestens so lang wie den laengsten Zeitbann. **Salz:** `zweitkonten-salz.txt` im Pluginordner - nie weitergeben, nie ins Repo. Geht es verloren, passen alte Eintraege nicht mehr (nach der Frist von selbst vorbei).
+- **Hinter einem Proxy** muss die echte Spieleradresse ankommen (Velocity-Weiterleitung), sonst teilen sich alle dieselbe Adresse - lokale Adressen werden darum ignoriert, aber eine oeffentliche Proxy-Adresse nicht.
 
 ## Marktwerbung entfernen
 - Der Aushang im Kontor zeigt bezahlte Zeilen (Text + Spielername). Anstoessige Zeile: `/werbung entfernen <nr>` (Recht `freimarken.werbung.verwalten`).

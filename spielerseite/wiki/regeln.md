@@ -13,6 +13,8 @@ Der Freimarkenbund lebt davon, dass jeder in Ruhe bauen und handeln kann. Die Re
 - **Kein Angriff auf andere Spieler** in den geschützten Welten.
 - **Keine unerlaubten Hilfsmittel** – kein Durchblick durch Stein, kein Fliegen, keine Makros.
 - **Sei anständig im Chat.** Beleidigungen und fremde Werbung haben hier keinen Platz. Wer stummgeschaltet ist, kann auch keine Werbe- oder Gravurtexte mehr einreichen.
+- **Keine Adressen fremder Server.** Eine Zeile mit einer Serveradresse (auch verschleiert, etwa „punkt de“) geht nicht hinaus – im Chat, im Bündnis-Chat, in `/msg`, auf Schildern, in Büchern, am Amboss und in jedem Eingabefenster. Du liest dann, warum, und das Team bekommt einen Hinweis. Wer Werbung melden will, nennt die Adresse in `/melden` – dort ist sie erlaubt.
+- **Mehrere Konten von einer Adresse** sieht das Team als Hinweis – mehr nicht, Familie und WG teilen sich Adressen. Gespeichert wird die Adresse nie, nur ein Schlüssel, der sich ohne einen geheimen Serverschlüssel nicht zurückrechnen lässt; nach der Frist wird er gelöscht.
 
 Wer dagegen handelt, verliert Rang, Grund oder den Zugang. Im Spiel zeigt `/regeln` die gültige Fassung – sie geht diesem Wiki vor. Für die Spielerseite und den Shop gelten zusätzlich die [Nutzungsregeln](/regeln).
 
@@ -31,6 +33,10 @@ Altfurt ist die Stadt aller. Damit das so bleibt, gilt dort der Stadtfrieden:
 ## Geschützte Welten
 
 In der Marktstadt, den Freistädten, auf Hafenwerder und Wolkenwerder schützt der Bund deine Bauten: keine Explosionen, kein Feuer, das sich ausbreitet, keine Monster, die Blöcke zerstören, keine Kolben oder Flüssigkeiten, die über Grenzen hinweg Schaden anrichten. In den Farmwelten (Kornmark, Hochwald, Stollenberg) sowie im Nether und im Ende gelten die gewöhnlichen Minecraft-Regeln – dort wird abgebaut.
+
+## Grenzen je Chunk
+
+Damit der Server für alle flüssig bleibt, hat jeder Chunk (16 mal 16 Blöcke, die ganze Höhe) eine Obergrenze für Trichter, Beobachter, Kolben und Redstone-Bauteile. Setzt du einen Block über die Grenze, bricht das Spiel ab und sagt dir, welche Grenze es ist – bau den Rest im Nachbarchunk. Auch Tiere und Monster aus Zucht, Spawn-Eiern und Spawnern haben je Chunk eine Grenze; ist sie erreicht, entsteht dort kein neues Wesen mehr. Eine Anlage, die schon steht, bleibt stehen. Ändern sich die Grenzen, sagt das Team es vorher an.
 
 ## Einen Vorfall melden
 

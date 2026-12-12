@@ -211,8 +211,9 @@ class HausBahnBHeimKlangTest {
         String reise = quelle("Reise.java");
         assertEquals(1, Quellen.zaehle(reise, "nachher.accept("));
         assertEquals(1, Quellen.zaehle(reise, "nachher.accept(Boolean.TRUE.equals(geklappt));"));
+        // Seit E40 (Drachenflug) reicht die Reise ihren Sprung mit durch [Merge 40].
         assertEquals(1, Quellen.zaehle(reise, "() -> springe(spieler, ziel, name, anteile,"
-                + " nachher));"));
+                + " sprung, nachher));"));
         assertEquals(1, Quellen.zaehle(reise, "spieler, name, weltschluessel, anteile,"
                 + " nachher);"), "springe -> werteAus");
         assertEquals(1, Quellen.zaehle(reise, "weltschluessel, anteile, nachher);"

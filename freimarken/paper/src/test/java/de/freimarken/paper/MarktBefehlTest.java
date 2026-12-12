@@ -177,6 +177,75 @@ class MarktBefehlTest {
         return probe(5_000L, 10);
     }
 
+    /**
+     * Der Baum mit der SUCHE - die Naht liest den Gegenstand aus dem Inhalt
+     * ("inhalt-von-DIAMOND" ist diamond), damit die Probe ohne Bukkit-Gegenstand auskommt.
+     */
+    private Befehlsprobe suchprobe(int jeSeite) {
+        Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE
+                .mitHandel(Shopwerte.VORGABE.mitZeilen(jeSeite)));
+        var befehle = new MarktBefehle(shops, stand, kasse, UHR,
+                Sprachprobe.spracheAusDemJar(), Logger.getAnonymousLogger(), () -> null,
+                ware -> ware.inhalt().substring("inhalt-von-".length()));
+        return new Befehlsprobe(List.of(befehle.markt()));
+    }
+
+    @Test
+    @DisplayName("40b-14 /markt suchen nennt die Anbieter, billigster zuerst, auch Spielerlaeden")
+    void sucheNenntAnbieter() throws CommandSyntaxException {
+        shops.schreibe(stand(100, 1, 30L, 0L, "DIAMOND"));
+        shops.schreibe(stand(104, 2, 40L, 0L, "DIAMOND"));
+        shops.schreibe(annasLaden(108));
+
+        suchprobe(10).tippe("markt suchen diamond", anna);
+
+        assertEquals(3, gelesen().size(), gelesen().toString());
+        assertTrue(gelesen().get(0).contains("diamond im Handel (2)"), gelesen().get(0));
+        assertTrue(gelesen().get(1).contains("104/-60/19"), "20 je Stueck zuerst: "
+                + gelesen().get(1));
+        assertTrue(gelesen().get(2).contains("100/-60/19"), gelesen().get(2));
+    }
+
+    @Test
+    @DisplayName("40b-15 /markt suchen ohne Treffer, ohne Wort und mit mehr Treffern als Platz")
+    void sucheRaender() throws CommandSyntaxException {
+        shops.schreibe(stand(100, 1, 30L, 0L, "DIAMOND"));
+        shops.schreibe(stand(104, 1, 40L, 0L, "DIAMOND"));
+        shops.schreibe(stand(108, 1, 50L, 0L, "DIAMOND"));
+
+        suchprobe(2).tippe("markt suchen elytra", anna);
+        assertEquals(List.of("&#e3c57eKein Shop handelt gerade elytra."), gelesen());
+
+        suchprobe(2).tippe("markt suchen", anna);
+        assertTrue(gelesen().get(1).contains("/markt suchen diamond"), gelesen().get(1));
+
+        suchprobe(2).tippe("markt suchen diamond", anna);
+        assertEquals(6, gelesen().size(), gelesen().toString());
+        assertTrue(gelesen().get(5).contains("und 1 weitere"), gelesen().get(5));
+    }
+
+    @Test
+    @DisplayName("40b-20 Die Vervollstaendigung fragt die Naht je Ware nur einmal")
+    void vorschlaegeMerkenDieNaht() {
+        shops.schreibe(stand(100, 1, 30L, 0L, "DIAMOND"));
+        shops.schreibe(stand(104, 1, 40L, 0L, "EMERALD"));
+        java.util.concurrent.atomic.AtomicInteger gefragt =
+                new java.util.concurrent.atomic.AtomicInteger();
+        var befehle = new MarktBefehle(shops, new Wirtschaftsstand(Wirtschaftswerte.VORGABE),
+                kasse, UHR, Sprachprobe.spracheAusDemJar(), Logger.getAnonymousLogger(),
+                () -> null, ware -> {
+                    gefragt.incrementAndGet();
+                    return ware.inhalt().substring("inhalt-von-".length());
+                });
+
+        assertEquals(List.of("diamond", "emerald"), befehle.vorschlaege());
+        assertEquals(List.of("diamond", "emerald"), befehle.vorschlaege());
+        assertEquals(List.of("diamond", "emerald"), befehle.vorschlaege());
+
+        // Ohne Merker waeren es 6 - je Tastendruck je Shop eine Deserialisierung.
+        assertEquals(2, gefragt.get());
+    }
+
     /** Was Anna gelesen hat, als Bild. */
     private List<String> gelesen() {
         return anna.chatBild();

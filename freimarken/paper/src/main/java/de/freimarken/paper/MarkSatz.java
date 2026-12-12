@@ -647,6 +647,13 @@ enum MarkSatz implements Satz {
     VERLAUF_GRUND_PFERD_NAME("mark.verlauf.grund.pferd-name", Art.WORT),
     VERLAUF_GRUND_PFERD_RUFEN("mark.verlauf.grund.pferd-rufen", Art.WORT),
     VERLAUF_GRUND_PFERD_TIERARZT("mark.verlauf.grund.pferd-tierarzt", Art.WORT),
+    VERLAUF_GRUND_BUENDNIS_SPENDE("mark.verlauf.grund.buendnis-spende", Art.WORT),
+    VERLAUF_GRUND_STADTKASSE_AN_BUENDNIS("mark.verlauf.grund.stadtkasse-an-buendnis",
+            Art.WORT),
+    VERLAUF_GRUND_BUENDNISKASSE_EINGANG("mark.verlauf.grund.buendniskasse-eingang", Art.WORT),
+    VERLAUF_GRUND_BUENDNISKASSE_AUSGANG("mark.verlauf.grund.buendniskasse-ausgang", Art.WORT),
+    VERLAUF_GRUND_STADTKASSE_VON_BUENDNIS("mark.verlauf.grund.stadtkasse-von-buendnis",
+            Art.WORT),
     // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
     VERLAUF_GRUND_GEDENKEN("mark.verlauf.grund.gedenken", Art.WORT),
     VERLAUF_GRUND_GEDENKEN_ERSTATTET("mark.verlauf.grund.gedenken-erstattet", Art.WORT),

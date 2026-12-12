@@ -179,6 +179,22 @@ class Einstellungen(BaseSettings):
     # beim Start an.
     stiftertafel_stufen: Annotated[tuple[str, ...], NoDecode] = ("stifter",)
 
+    # --- Entbannungsantrag (entbannung.py) ------------------------------------------------
+    # Ob die Seite Antraege annimmt. Ab Werk AUS: Erst muss die Datenschutzerklaerung den
+    # Zweck nennen (Antrag mit Spielername und Text; Loeschfristen siehe unten).
+    entbannung_offen: bool = False
+    # Hoechstens so viele Zeichen Text je Antrag (die Spalte fasst 2000).
+    entbannung_text_hoechstens: int = Field(default=1000, gt=0, le=2000)
+    # Hoechstens so viele unbeantwortete Antraege je Spieler.
+    entbannung_offene_hoechstens: int = Field(default=2, gt=0)
+    # Hoechstens so viele Antraege je Bann insgesamt (beantwortete eingeschlossen, verworfene
+    # - fremde - nicht).
+    entbannung_je_bann_hoechstens: int = Field(default=5, gt=0)
+    # So viele Tage nach der Antwort loescht der Takt einen beantworteten Antrag - auch bei
+    # dauerhaftem Bann. Unbeantwortete gehen, sobald der Bann endet. Diese Frist gehoert in
+    # die Datenschutzerklaerung.
+    entbannung_antwort_tage: int = Field(default=14, gt=0, le=365)
+
     @field_validator("stiftertafel_stufen", mode="before")
     @classmethod
     def _tafelstufen_lesen(cls, wert: Any) -> tuple[str, ...]:

@@ -20,6 +20,8 @@
 {% if bereich_rolle == "super_admin" %}
 {% set bereich_reiter = bereich_reiter + [("/shop", "Shop",
     bereich_pfad == "/shop" or bereich_pfad.startswith("/shop/"))] %}
+{% set bereich_reiter = bereich_reiter + [("/dsgvo", "Datenschutz",
+    bereich_pfad == "/dsgvo" or bereich_pfad.startswith("/dsgvo/"))] %}
 {% endif %}
 {% if bereich_rolle in ("admin", "super_admin") %}
 {% set bereich_offen = offene_bestellungen() %}
@@ -27,7 +29,13 @@
     "Bestellungen" ~ (" (" ~ bereich_offen ~ ")" if bereich_offen else ""),
     bereich_pfad == "/bestellungen" or bereich_pfad.startswith("/bestellungen/"))] %}
 {% endif %}
+{% if bereich_rolle in ("admin", "super_admin") %}
+{% set bereich_reiter = bereich_reiter + [("/freimarken/betrieb", "Betrieb",
+    bereich_pfad == "/freimarken/betrieb")] %}
+{% endif %}
 {% if bereich_rolle in ("moderator", "admin", "super_admin") %}
+{% set bereich_reiter = bereich_reiter + [("/entbannungen", "Entbannungsantraege",
+    bereich_pfad == "/entbannungen")] %}
 {% set bereich_reiter = bereich_reiter + [("/wiki", "Team-Wiki",
     bereich_pfad == "/wiki" or bereich_pfad.startswith("/wiki/"))] %}
 {% endif %}

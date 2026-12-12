@@ -2,12 +2,15 @@ package de.freimarken.paper;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Kistenshop;
 import de.freimarken.kern.Marktwerte;
 import de.freimarken.kern.Shopablage;
+import de.freimarken.kern.Warenprobe;
+import de.freimarken.kern.Warensuche;
 import de.freimarken.kern.Werbebuch;
 import de.freimarken.kern.Werbung;
 import de.freimarken.kern.Wirtschaftsstand;
@@ -16,7 +19,9 @@ import io.papermc.paper.command.brigadier.Commands;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.OptionalLong;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -75,6 +80,8 @@ final class MarktBefehle {
     private final Logger protokoll;
     /** Das Werbebuch fuer die Haendler-Tipps - beim Gebrauch gefragt; null = kein Block. */
     private final Supplier<Werbebuch> werbung;
+    /** Die Naht fuer die Suche: welcher Gegenstand eine Ware ist [11.12.2026]. */
+    private final Function<Warenprobe, String> gegenstand;
 
     /**
      * @param shops die Shopablage - der Bundesmarkt steht darin, nicht in der Datei.
@@ -92,6 +99,21 @@ final class MarktBefehle {
      */
     MarktBefehle(Shopablage shops, Wirtschaftsstand wirtschaft, Kasse kasse, Clock uhr,
                  Sprache sprache, Logger protokoll, Supplier<Werbebuch> werbung) {
+        this(shops, wirtschaft, kasse, uhr, sprache, protokoll, werbung,
+                Shopware::materialVon);
+    }
+
+    /**
+     * @param gegenstand die Naht der Suche - welcher Gegenstand eine Ware ist; im Spiel
+     *                   {@code Shopware::materialVon}, in den Proben eine Tafel
+     */
+    MarktBefehle(Shopablage shops, Wirtschaftsstand wirtschaft, Kasse kasse, Clock uhr,
+                 Sprache sprache, Logger protokoll, Supplier<Werbebuch> werbung,
+                 Function<Warenprobe, String> gegenstand) {
+        if (gegenstand == null) {
+            throw new IllegalArgumentException("Die Naht der Warensuche ist Pflicht");
+        }
+        this.gegenstand = gemerkt(gegenstand);
         if (werbung == null) {
             throw new IllegalArgumentException("Die Werbequelle ist Pflicht");
         }
@@ -133,7 +155,91 @@ final class MarktBefehle {
                                 .executes(zusammenhang -> zeigeListe(zusammenhang,
                                         IntegerArgumentType.getInteger(zusammenhang,
                                                 "seite")))))
+                // DIE SUCHE [11.12.2026]. Das Wort traegt ein eigenes executes: Ohne
+                // Gegenstand kaeme sonst die englische Meldung von Brigadier.
+                .then(Commands.literal("suchen")
+                        .executes(zusammenhang -> sucheHinweis(zusammenhang))
+                        .then(Commands.argument("gegenstand", StringArgumentType.word())
+                                .suggests((zusammenhang, vorschlag) -> {
+                                    String angefangen = vorschlag.getRemainingLowerCase();
+                                    for (String name : vorschlaege()) {
+                                        if (name.startsWith(angefangen)) {
+                                            vorschlag.suggest(name);
+                                        }
+                                    }
+                                    return vorschlag.buildFuture();
+                                })
+                                .executes(zusammenhang -> suche(zusammenhang,
+                                        StringArgumentType.getString(zusammenhang,
+                                                "gegenstand")))))
                 .build();
+    }
+
+    /**
+     * Wie viele Waren sich die Naht merkt [B40]. Eine Ware ist unveraenderlich, ihr
+     * Gegenstand also auch; ohne Merker lief bei JEDEM Tastendruck der Vervollstaendigung
+     * je Shop eine Deserialisierung durch den DataFixer, auf dem Hauptfaden.
+     */
+    static final int GEMERKTE_WAREN = 4096;
+
+    /** Die Naht mit Gedaechtnis - je Ware einmal gefragt, solange sie im Merker steht. */
+    static Function<Warenprobe, String> gemerkt(Function<Warenprobe, String> naht) {
+        java.util.Map<Warenprobe, java.util.Optional<String>> merker =
+                java.util.Collections.synchronizedMap(
+                        new java.util.LinkedHashMap<>(64, 0.75f, true) {
+                            @Override
+                            protected boolean removeEldestEntry(
+                                    java.util.Map.Entry<Warenprobe,
+                                            java.util.Optional<String>> aelteste) {
+                                return size() > GEMERKTE_WAREN;
+                            }
+                        });
+        return ware -> {
+            java.util.Optional<String> gemerkt = merker.get(ware);
+            if (gemerkt == null) {
+                gemerkt = java.util.Optional.ofNullable(naht.apply(ware));
+                merker.put(ware, gemerkt);
+            }
+            return gemerkt.orElse(null);
+        };
+    }
+
+    /** Die Gegenstaende fuer die Vervollstaendigung - leer bei einer Stoerung. */
+    List<String> vorschlaege() {
+        try {
+            return Warensuche.gegenstaende(shops.alle(), gegenstand);
+        } catch (RuntimeException stoerung) {
+            return List.of();
+        }
+    }
+
+    private int sucheHinweis(CommandContext<CommandSourceStack> zusammenhang) {
+        zusammenhang.getSource().getSender().sendMessage(
+                sprache.eineZeile(MarktSatz.SUCHE_HINWEIS, Einsatz.keine()));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * {@code /markt suchen <gegenstand>} - jeder darf, auch von der Konsole: Die Antwort
+     * nennt Orte und Preise und kennt den Fragenden nicht.
+     */
+    int suche(CommandContext<CommandSourceStack> zusammenhang, String gesucht) {
+        var wer = zusammenhang.getSource().getSender();
+        List<Kistenshop> treffer;
+        try {
+            treffer = Warensuche.finde(shops.alle(), gesucht, gegenstand);
+        } catch (RuntimeException stoerung) {
+            protokoll.log(Level.WARNING, "Die Warensuche nach " + gesucht
+                    + " ist gestoert.", stoerung);
+            wer.sendMessage(sprache.eineZeile(MarktSatz.GESTOERT, Einsatz.keine()));
+            return 0;
+        }
+        String wort = gesucht.toLowerCase(Locale.ROOT);
+        for (Component zeile : Markttext.suchZeilen(sprache, wort, treffer,
+                wirtschaft.werte().handel().zeilenJeSeite())) {
+            wer.sendMessage(zeile);
+        }
+        return Command.SINGLE_SUCCESS;
     }
 
     /**

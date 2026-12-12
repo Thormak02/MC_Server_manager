@@ -445,31 +445,46 @@ class BahnF37Test {
         assertEquals(List.of("Tilo:1/-2", "Tilo:1/-2:ok"), gerufen);
         baum.tippeAufDerKonsole("freimarken boden");
         baum.tippeAufDerKonsole("freimarken boden 1");
-        assertEquals(List.of(Bodennachzug.hilfeZeilen().get(0),
-                Bodennachzug.hilfeZeilen().get(0)), baum.konsoleBild());
+        var hilfeSatz = Bodennachzug.hilfeZeilen(Sprachprobe.spracheAusDemJar());
+        assertEquals(List.of("Benutzung: /freimarken boden x z zeigt, was am Weg um Parzelle"
+                + " x/z nicht zur Ablage passt; mit ok dahinter wird nachgezogen."),
+                klar(hilfeSatz));
+        String hilfe = Sprachprobe.bild(hilfeSatz.get(0));
+        assertEquals(List.of(hilfe, hilfe), baum.konsoleBild());
         assertEquals(2, gerufen.size());
 
         Befehlsprobe roh = baum(false);
         roh.tippeAufDerKonsole("freimarken boden 0 0 ok");
-        assertEquals(List.of("/freimarken boden ist nicht bereit - ohne Marktstadt gibt es"
-                + " keinen Weg nachzuziehen."), roh.konsoleBild());
+        assertEquals(List.of("&#a5b4bf/freimarken boden ist nicht bereit - ohne Marktstadt"
+                + " gibt es keinen Weg nachzuziehen."), roh.konsoleBild());
     }
 
     @Test
     @DisplayName("37f-8 die Worte der Vorschau und des Nachziehens")
     void worte() {
         assertEquals(List.of("Boden um Parzelle 2/-1: Weg und Mauer passen zur Ablage -"
-                + " nichts zu tun."), Bodennachzug.zeilen(2, -1, false,
-                new Wegbau.Nachzug(0, new Wegbau.Aufwand(0, 0), 0, null)));
+                + " nichts zu tun."), klar(Bodennachzug.zeilen(S, 2, -1, false,
+                new Wegbau.Nachzug(0, new Wegbau.Aufwand(0, 0), 0, null))));
         assertEquals(List.of("Boden um Parzelle 2/-1: 5 Spalten passen nicht zur Ablage.",
                 "Betroffen: x 64 bis 70, z -7 bis 3 - Weg-Schmuck der Stadt dort wuerde mit"
                         + " geraeumt.",
                 "Dabei verschwinden 3 Bloecke, 4 Fehlstellen werden gefuellt.",
-                "Nachziehen mit /freimarken boden 2 -1 ok"), Bodennachzug.zeilen(2, -1, false,
-                new Wegbau.Nachzug(5, new Wegbau.Aufwand(3, 4), 0,
-                        new Wegbau.Bereich(64, -7, 70, 3))));
+                "Nachziehen mit /freimarken boden 2 -1 ok"), klar(Bodennachzug.zeilen(S, 2, -1,
+                false, new Wegbau.Nachzug(5, new Wegbau.Aufwand(3, 4), 0,
+                        new Wegbau.Bereich(64, -7, 70, 3)))));
         assertEquals(List.of("Boden um Parzelle 2/-1 nachgezogen: 5 Spalten, 9 Bloecke"
-                + " gesetzt."), Bodennachzug.zeilen(2, -1, true,
-                new Wegbau.Nachzug(5, new Wegbau.Aufwand(0, 0), 9, null)));
+                + " gesetzt."), klar(Bodennachzug.zeilen(S, 2, -1, true,
+                new Wegbau.Nachzug(5, new Wegbau.Aufwand(0, 0), 9, null))));
+        assertEquals(List.of("Boden um Parzelle 2/-1: abgebrochen, siehe Serverprotokoll."),
+                klar(Bodennachzug.fehlerZeilen(S, 2, -1)));
+    }
+
+    private static final Sprache S = Sprachprobe.spracheAusDemJar();
+
+    private static List<String> klar(List<net.kyori.adventure.text.Component> zeilen) {
+        List<String> raus = new ArrayList<>();
+        zeilen.forEach(z -> raus.add(net.kyori.adventure.text.serializer.plain
+                .PlainTextComponentSerializer.plainText().serialize(z)));
+        return raus;
     }
 }

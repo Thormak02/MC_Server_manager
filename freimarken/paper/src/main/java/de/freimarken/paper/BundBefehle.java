@@ -324,6 +324,7 @@ final class BundBefehle {
         this.blockbuch = blockbuch;
         this.chronik = chronik;
         this.sprache = sprache;
+        this.boden = Bodennachzug.nichtBereit(() -> sprache);
         this.stand = stand;
         this.wirtschaft = wirtschaft;
         this.spielzeit = spielzeit;
@@ -377,7 +378,7 @@ final class BundBefehle {
     }
 
     /** {@code /freimarken boden} [F37] - bis zum Einhaengen "nicht bereit". */
-    private volatile Bodenzweig boden = Bodennachzug.NICHT_BEREIT;
+    private volatile Bodenzweig boden;
 
     /**
      * Haengt den Zweig von {@code /freimarken boden} ein [11.12.2026, F37] - dieselbe Bauart
@@ -718,9 +719,9 @@ final class BundBefehle {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int bodenHilfe(
+    private int bodenHilfe(
             com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
-        Bodennachzug.sende(z.getSource().getSender(), Bodennachzug.hilfeZeilen());
+        Bodennachzug.sende(z.getSource().getSender(), Bodennachzug.hilfeZeilen(sprache));
         return Command.SINGLE_SUCCESS;
     }
 

@@ -1832,6 +1832,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private de.freimarken.kern.Gedenkbuch gedenkbuch;
     /** Die Gedenktafel am Ort [D12] - null, bis richteBahnDEin lief. */
     private Gedenktafel gedenktafel;
+    /** Die Werbebremse im Spiel [D40] - null, bis richteSpielzeitEin lief. */
+    private volatile Adresswache adresswache;
+    /** Die Zweitkonten-Erkennung [D40] - null, bis richteSpielzeitEin lief. */
+    private Zweitkontenwache zweitkontenwache;
+    /** Die Adressablage [D40] - beim ersten Gebrauch gebaut (siehe adressablage()). */
+    private de.freimarken.kern.Adressablage adressablage;
+    /** Das Salz fuer die Adresshashes [D40] - einmal gelesen oder erzeugt. */
+    private byte[] zweitkontenSalz;
     // BAHN-D-FELDER: neue Eintraege direkt UEBER dieser Zeile
     /**
      * Die Befehle der Freistaedte [E12] - das zuletzt angemeldete Exemplar, fuer die Nahten
@@ -1860,7 +1868,18 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private Festdrossel festdrossel;
     /** Die Ablage der Stadtfeste - fuer den Hinweis an den Stadtbesitzer [Abschluss 34]. */
     private de.freimarken.kern.Festablage festablage;
+    /** Der Kampfmerker [C17] - Feld seit E40, damit der Drachenflug ihn fragt. */
+    private Kampfmerker kampfmerker;
+    /** Die Werte der Drachenfluege [E40] - beim Neuladen ersetzt. */
+    private volatile de.freimarken.kern.Drachenwerte drachenwerte =
+            de.freimarken.kern.Drachenwerte.VORGABE;
+    /** Der Flug selbst [E40] - null ohne Ortsmenues. */
+    private Drachenflug drachenflug;
+    /** Der Takt der Drachenfluege [E40]. */
+    private org.bukkit.scheduler.BukkitTask drachenTakt;
     // BAHN-E-FELDER: neue Eintraege direkt UEBER dieser Zeile
+    /** {@code chunkgrenzen:} [11.12.2026, F40] - beim Start und bei jedem Neuladen. */
+    private volatile Chunkgrenze.Werte chunkgrenzwerte = Chunkgrenze.Werte.VORGABE;
 
     @Override
     public void onEnable() {
@@ -2321,7 +2340,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Die UHR als Lambda auf das Feld, nicht die Uhr selbst: Welcher TAG ein
         // Zeitpunkt ist, entscheidet Lotteriebuch.tagVon aus der eingestellten Zone -
         // der Befehl liefert nur den Augenblick.
-        lotteriebuch = new Lotteriebuch(kasse, goldkasse, losablage, wirtschaft, zug);
+        lotteriebuch = new Lotteriebuch(kasse, losablage, wirtschaft, zug);
         lotteriebuch.gibSteuersperre(steuerweiche);
         lotterieBefehle = new LotterieBefehle(lotteriebuch, sprache, uhr::instant,
                 new java.util.Random(), Vorratshand::fuer);
@@ -3311,6 +3330,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteBahnCEin();
         richteBahnDEin();
         richteBahnEEin();
+        // Die Grenzen je Chunk [F40]: Trichter, Kolben, Redstone, Wesen.
+        richteChunkgrenzeEin();
         // Hilfe und Wiki [10.12.2026, F32]: hilfe: lesen, /help umlenken.
         richteHilfeEin();
         // Die Rangwache [Schritt 12 Teil C/D]. OHNE DIESE ZWEI ZEILEN ist die ganze
@@ -3385,6 +3406,38 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 () -> wirtschaft.werte().zeit().zone(), Spielername::von,
                 uhr::instant, getLogger());
         getServer().getPluginManager().registerEvents(strafwache, this);
+        // DIE WERBEBREMSE [D40]: NACH der Strafwache angemeldet (beide LOWEST) - eine
+        // stummgeschaltete Zeile ist dann schon abgesagt, und diese Wache schweigt. OHNE
+        // DIESE ZEILEN steht moderation.werbebremse in der Datei und wirkt nirgends. Die
+        // Textfenster fragen sie ueber adresssperre (mitSperre an jeder Dialogeingabe).
+        adresswache = new Adresswache(() -> wirtschaft.werte().werbebremse(), sprache,
+                getLogger(), aufgabe -> {
+                    if (isEnabled()) {
+                        getServer().getScheduler().runTask(this, aufgabe);
+                    }
+                }, () -> getServer().getOnlinePlayers(), uhr::millis);
+        getServer().getPluginManager().registerEvents(adresswache, this);
+        // ZWEITKONTEN [D40]: Adresse gesalzen gehasht merken, Hinweis ans Team. OHNE
+        // DIESE ZEILEN steht moderation.zweitkonten in der Datei und wirkt nirgends.
+        zweitkontenwache = new Zweitkontenwache(this::adressablage,
+                () -> wirtschaft.werte().zweitkonten(), this::zweitkontenSalz, sprache,
+                getLogger(), aufgabe -> {
+                    if (isEnabled()) {
+                        getServer().getScheduler().runTask(this, aufgabe);
+                    }
+                }, () -> getServer().getOnlinePlayers(), Spielername::von, uhr::instant);
+        getServer().getPluginManager().registerEvents(zweitkontenwache, this);
+        // DAS WESENBUCH [D40]: zahme Tiere, Ruestungsstaender, Rahmen - nur protokolliert.
+        getServer().getPluginManager().registerEvents(new Wesenbuch(getLogger(),
+                Spielername::von), this);
+        // Die Loeschfrist: eine Minute nach dem Start, dann stuendlich.
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            int weg = zweitkontenwache.raeumeAuf();
+            if (weg > 0) {
+                getLogger().info("Zweitkonten: " + weg + " Eintraege nach Ablauf der Frist"
+                        + " geloescht.");
+            }
+        }, 1_200L, 72_000L);
 
         // DIE ANZEIGE AM NAMEN [Plan 15 Zeile 18a, K5] - Titel und Farben in Chat,
         // Tabliste und ueber dem Kopf. OHNE DIESE ZEILEN ist jeder Kosmetikkauf eine
@@ -3625,6 +3678,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
             }
         }
         getLogger().info(Shopliste.bundzeile(staende, wirtschaft.werte().markt()));
+        // Der Lohnriegel ueber die stehenden Bundschilder [11.12.2026] - auch beim
+        // Neuladen, darum im Feld gemerkt.
+        shopbuchFuerBericht = shopbuch;
+        for (String zeile : arbeitsbericht()) {
+            getLogger().info(zeile);
+        }
         pruefeFreieTruhen(shopbuch);
         // DIE EINRICHTUNG DER STADT, und sie steht HIER am Ende des Starts: Die Wache
         // braucht die Truhenstellen (richteTruheEin, zwei Schritte vorher) UND die
@@ -3644,6 +3703,27 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 + " den Kistenshops und den gemieteten Staenden. Der Abenteuermodus"
                 + " verhindert dort das Bauen, nicht das Oeffnen; " + Schutzwache.UEBERALL
                 + " oeffnet alles.");
+    }
+
+    /** Das Shopbuch fuer den Lohnriegel-Bericht beim Neuladen - null ohne Shops. */
+    private Shopbuch shopbuchFuerBericht;
+
+    /**
+     * Der Bericht des Lohnriegels ueber die stehenden Bundschilder - leer ohne Shops,
+     * eine Zeile bei einer Stoerung.
+     */
+    private List<String> arbeitsbericht() {
+        if (shopbuchFuerBericht == null) {
+            return List.of();
+        }
+        try {
+            return shopbuchFuerBericht.arbeitsbericht();
+        } catch (RuntimeException stoerung) {
+            getLogger().log(Level.WARNING, "Lohnriegel: die Bundschilder sind nicht"
+                    + " lesbar", stoerung);
+            return List.of("Lohnriegel: die Bundschilder sind nicht lesbar ("
+                    + stoerung.getClass().getSimpleName() + ").");
+        }
     }
 
     /**
@@ -4607,7 +4687,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         ortsmenues = new Ortsmenues(new Menuehand(sprache, getLogger()), schmiedBefehle,
                 id -> ortsfiguren == null ? null : ortsfiguren.figur(id),
                 () -> figurenklaenge, sprache, spaeter,
-                new Dialogeingabe(sprache, spaeter, getLogger()),
+                new Dialogeingabe(sprache, spaeter, getLogger()).mitSperre(this::adresssperre),
                 // Die anderen Orte [O2]: Spendenverwalter, Jagdmeister, Rennleiter,
                 // Stadtfuehrerin. Fehlt einer, sagt seine Figur "kommt bald".
                 new Ortsmenues.Orte(spendenBefehle, () -> bundesprojektliste.knoepfe(),
@@ -5426,7 +5506,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                             wer -> strafwache == null ? List.of()
                                     : strafwache.absageFuerChat(wer, Spielername.von(wer)),
                             this::drosselzeiten)
-                            .gibFenster(new Dialogeingabe(sprache, vorratSpaeter, getLogger()),
+                            .gibFenster(new Dialogeingabe(sprache, vorratSpaeter, getLogger()).mitSperre(this::adresssperre),
                                     vorratSpaeter).vorrat(),
                     sprache.wort(BundSatz.BEFEHL_VORRAT, Einsatz.keine()),
                     List.of()));
@@ -5462,6 +5542,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         List.of()));
             }
             // BAHN-C-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
+            // /zweitkonten [D40] - Konten mit gemeinsamer Adresse. Nur das Team.
+            angemeldet.addAll(verzeichnis.register(new ZweitkontenBefehle(this::adressablage,
+                            () -> wirtschaft.werte().zweitkonten(), sprache,
+                            Spielername::kennungAuchAbwesend, Spielername::von,
+                            () -> wirtschaft.werte().zeit().zone(), getLogger()).zweitkonten(),
+                    sprache.wort(BundSatz.BEFEHL_ZWEITKONTEN, Einsatz.keine()),
+                    List.of()));
             // BAHN-D-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-E-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
 
@@ -5558,7 +5645,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 .bodenEinhaengen((an, wer, x, z, ok) -> {
                     ParzellenBefehle parzellen = befehle;
                     if (parzellen == null) {
-                        Bodennachzug.NICHT_BEREIT.tue(an, wer, x, z, ok);
+                        Bodennachzug.nichtBereit(() -> sprache).tue(an, wer, x, z, ok);
                         return;
                     }
                     parzellen.bodenNachziehen(an, wer, x, z, ok);
@@ -6187,6 +6274,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         geaendert.addAll(uebernimmBahnC(getConfig()));
         geaendert.addAll(uebernimmBahnD(getConfig()));
         geaendert.addAll(uebernimmBahnE(getConfig()));
+        geaendert.addAll(uebernimmChunkgrenze(getConfig(), false));
         geaendert.addAll(uebernimmHilfe(getConfig()));
         if (geaendert.isEmpty()) {
             empfaenger.sendMessage(Component.text(
@@ -6202,6 +6290,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Der Vorgabe-Abgleich [09.12.2026, F7]: ein Hinweis wie die anderen im Bericht.
         List<String> bericht = new java.util.ArrayList<>(gelesen.bericht());
         vorgabeluecken().ifPresent(bericht::add);
+        bericht.addAll(arbeitsbericht());
         for (String zeile : bericht) {
             empfaenger.sendMessage(Component.text("  " + zeile, NamedTextColor.DARK_GRAY));
             getLogger().info("neuladen von " + wer + ": " + zeile);
@@ -8553,7 +8642,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // angemeldet - also nach der Steuerwache und vor den Hinweisen der Bahn B.
         getServer().getPluginManager().registerEvents(new Auftragwache(menue), this);
         ortsmenues.melde("auftragsbrett", menue.alsOrtsseite(this::eigeneWelt, sprache,
-                new Dialogeingabe(sprache, auftragSpaeter, getLogger()), auftragSpaeter,
+                new Dialogeingabe(sprache, auftragSpaeter, getLogger()).mitSperre(this::adresssperre), auftragSpaeter,
                 auftragmenues::oeffneSeite), AUFTRAG_RECHT);
     }
 
@@ -8823,6 +8912,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
         de.freimarken.kern.Buendnisbuch neu = new de.freimarken.kern.Buendnisbuch(ablage,
                 kasse, zug, () -> buendniswerte, uhr::instant);
         neu.gibSteuersperre(steuerweiche);
+        // DIE BUENDNISKASSE [C40]: dieselbe Kasse wie die Stadtkassen (Startguthaben 0);
+        // gibKasse setzt auch den Verteiler der Aufloesung.
+        neu.gibKasse(new de.freimarken.kern.Buendniskasse(stadtkasse,
+                konto -> freistadtbuch.staedte(freistadtBefehle == null ? ""
+                        : freistadtBefehle.weltschluessel()).stream()
+                        .filter(s -> konto.equals(s.kasse())).findFirst()));
         buendnisbuch = neu;
         // DAS STADTENDE [A39]: Aufgabe, Raeumung und Verfall nehmen die Stadt im selben Zug
         // aus ihrem Buendnis - ein EIGENER Haken, gibStadtende gehoert den Festen.
@@ -8847,6 +8942,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         stelle.melde(wer, de.freimarken.kern.Lebenszeichen.SPRECHEN);
                     }
                 });
+        // DER BUENDNIS-TELEPORTER [C40]: derselbe Weg wie /warp freistadt - spaet gelesen.
+        buendnisBefehle.gibReise((spieler, stadt) -> {
+            WarpBefehle warp = warpBefehle;
+            if (warp != null) {
+                warp.reiseInStadt(spieler, stadt);
+            }
+        });
         getServer().getPluginManager().registerEvents(buendnisBefehle, this);
     }
 
@@ -9027,7 +9129,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         Spaeter hausSpaeter = (ticks, was) ->
                 getServer().getScheduler().runTaskLater(this, was, ticks)::cancel;
         Ortsmenues hausmenues = ortsmenues;
-        hausseiten.gibEingabe(new Dialogeingabe(sprache, hausSpaeter, getLogger()),
+        hausseiten.gibEingabe(new Dialogeingabe(sprache, hausSpaeter, getLogger()).mitSperre(this::adresssperre),
                 hausSpaeter, hausmenues::oeffneSeite);
         ortsmenues.melde("haus", hausseiten, HausBefehle.RECHT);
         // Die Hausschuld auch beim Kaemmerer [B6] - dieselbe Naht, eigene Instanz (zustandslos).
@@ -9293,7 +9395,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     return leitung != null && leitung.faehrt(wer);
                 }, kasse, zug, Begleiterwache::erscheineNeben));
         // DER KAMPFMERKER [C17]: Schaden von/an Spieler oder Monster sperrt das Rufen.
-        Kampfmerker kampfmerker = new Kampfmerker(uhr::instant,
+        // [E40] Als Feld: der Drachenflug fragt denselben Merker mit eigener Frist.
+        kampfmerker = new Kampfmerker(uhr::instant,
                 () -> rufwerte.kampfSekunden());
         getServer().getPluginManager().registerEvents(kampfmerker, this);
         begleiterwache.gibKampf(kampfmerker);
@@ -9363,7 +9466,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         }
                     }, this);
             ortsmenues.melde("gestuet", stallmenue.alsOrtsseite(this::eigeneWelt, sprache,
-                            new Dialogeingabe(sprache, stallSpaeter, getLogger()), stallSpaeter,
+                            new Dialogeingabe(sprache, stallSpaeter, getLogger()).mitSperre(this::adresssperre), stallSpaeter,
                             menues::oeffneSeite, pferdSaetze::rufe),
                     STALL_RECHT);
         }
@@ -9742,7 +9845,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
             Ortsmenues gedenkmenues = ortsmenues;
             Gedenktafel tafel = gedenktafel;
             Gedenkseiten gedenkseiten = new Gedenkseiten(gedenkbuch, sprache,
-                    new Dialogeingabe(sprache, gedenkSpaeter, getLogger()), gedenkSpaeter,
+                    new Dialogeingabe(sprache, gedenkSpaeter, getLogger()).mitSperre(this::adresssperre), gedenkSpaeter,
                     gedenkmenues::oeffneSeite, tafel::hatTafel, tafel::zeichne,
                     Spielername::von, uhr::instant, getServer()::getPlayer);
             gedenkseiten.gibStatuen(statuenbau);
@@ -9983,6 +10086,61 @@ public final class FreimarkenPlugin extends JavaPlugin {
             gedenktafel.beende();
         }
     }
+    /**
+     * Die Werbebremse fuer die Textfenster [D40] - leer, solange die Wache noch nicht steht.
+     */
+    private List<net.kyori.adventure.text.Component> adresssperre(Player wer, String text) {
+        Adresswache wache = adresswache;
+        return wache == null ? List.of() : wache.sperrt(wer, text);
+    }
+
+    /** Die Adressablage [D40]: MariaDB, sonst Speicher (mit Warnzeile). */
+    private synchronized de.freimarken.kern.Adressablage adressablage() {
+        if (adressablage == null) {
+            if (datenbank != null) {
+                adressablage = new de.freimarken.daten.MariaAdressen(datenbank);
+            } else {
+                adressablage = new de.freimarken.kern.SpeicherAdressen();
+                getLogger().warning("Und die ZWEITKONTEN: Adresshashes liegen nur im Speicher"
+                        + " - nach einem Neustart beginnt die Erkennung neu.");
+            }
+        }
+        return adressablage;
+    }
+
+    /**
+     * Das Salz der Adresshashes [D40]: zweitkonten-salz.txt im Pluginordner, beim ersten
+     * Gebrauch mit 32 Zufallsbytes angelegt. Geht die Datei verloren, passen alte Hashes
+     * nicht mehr - nach der Loeschfrist ist das von selbst vorbei.
+     */
+    private synchronized byte[] zweitkontenSalz() {
+        if (zweitkontenSalz != null) {
+            return zweitkontenSalz;
+        }
+        java.nio.file.Path datei = getDataFolder().toPath().resolve("zweitkonten-salz.txt");
+        try {
+            if (java.nio.file.Files.isRegularFile(datei)) {
+                byte[] gelesen = java.util.HexFormat.of().parseHex(
+                        java.nio.file.Files.readString(datei).strip());
+                if (gelesen.length >= de.freimarken.kern.Adresshash.KUERZESTES_SALZ) {
+                    zweitkontenSalz = gelesen;
+                    return zweitkontenSalz;
+                }
+                getLogger().warning("Zweitkonten: " + datei.getFileName() + " ist zu kurz -"
+                        + " ein neues Salz wird angelegt.");
+            }
+            byte[] neu = new byte[32];
+            new java.security.SecureRandom().nextBytes(neu);
+            java.nio.file.Files.createDirectories(datei.getParent());
+            java.nio.file.Files.writeString(datei, java.util.HexFormat.of().formatHex(neu));
+            zweitkontenSalz = neu;
+            return zweitkontenSalz;
+        } catch (java.io.IOException | IllegalArgumentException fehler) {
+            throw new IllegalStateException("Zweitkonten-Salz nicht lesbar/schreibbar: "
+                    + fehler.getMessage(), fehler);
+        }
+    }
+
     // BAHN-D-METHODEN: neue Methoden direkt UEBER dieser Zeile
 
     // --- Hilfe und Wiki [10.12.2026, F32] -------------------------------------------------
@@ -10047,6 +10205,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
 
     /** Baut Bahn E beim Start - einmal, nach richteBahnDEin. */
     private void richteBahnEEin() {
+        richteDrachenEin();
         richteFestEin();
         richteFestTaktEin();
         // DAS STADTENDE RAEUMT DIE FESTE AB [09.12.2026, E19, Gutachten 10]: Aufgeben,
@@ -10082,7 +10241,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         Spaeter stadtSpaeter = (ticks, was) ->
                 getServer().getScheduler().runTaskLater(this, was, ticks)::cancel;
         Ortsmenues stadtmenues = ortsmenues;
-        stadtmenue.gibEingabe(new Dialogeingabe(sprache, stadtSpaeter, getLogger()),
+        stadtmenue.gibEingabe(new Dialogeingabe(sprache, stadtSpaeter, getLogger()).mitSperre(this::adresssperre),
                 stadtSpaeter, stadtmenues::oeffneSeite);
         ortsmenues.melde(Stadtmenue.MENUE, stadtmenue, FreistadtBefehle.RECHT);
         if (festbuch != null) {
@@ -10272,12 +10431,28 @@ public final class FreimarkenPlugin extends JavaPlugin {
         zeilen.addAll(Festliste.neuladezeilen(festwerte, fest.werte()));
         zeilen.addAll(fest.klagen());
         festwerte = fest.werte();
+        // drachenfluege: [E40] - je geaendertem Wert eine Zeile, dazu die Klagen (auch die
+        // Preisregel gegen die NEUEN Reisekosten). Laufende Fluege behalten ihre Route.
+        Drachenliste.Ergebnis drachen = Drachenliste.ausKonfiguration(datei,
+                drachenReisekosten(), ankunftsweltName);
+        drachen.klagen().forEach(getLogger()::severe);
+        zeilen.addAll(Drachenliste.neuladezeilen(drachenwerte, drachen.werte()));
+        zeilen.addAll(drachen.klagen());
+        drachenwerte = drachen.werte();
         stadtfigurenNeu();
         return zeilen;
     }
 
     /** Beendet die Laeufe der Bahn E - im Abschalten, vor allem anderen Abbau. */
     private void beendeBahnE() {
+        // [E40] Wer fliegt, landet sicher am Ziel - vor allem anderen Abbau.
+        if (drachenTakt != null) {
+            drachenTakt.cancel();
+            drachenTakt = null;
+        }
+        if (drachenflug != null) {
+            drachenflug.landeAlle();
+        }
         if (festTaktLauf != null) {
             festTaktLauf.cancel();
             festTaktLauf = null;
@@ -10479,5 +10654,94 @@ public final class FreimarkenPlugin extends JavaPlugin {
         return buch.stadtAn(welt, ort.getBlockX(), ort.getBlockZ());
     }
 
+    /**
+     * DIE DRACHENFLUEGE [11.12.2026, E40, Plan Anhang B]: drachenfluege: lesen (mit der
+     * Preisregel gegen die Reisekosten), Ablage (MariaDB oder Speicher), Drachenbuch auf der
+     * Goldkasse mit der Steuersperre, der Flug als Sprung der Reise, das Menue des
+     * Drachenwarts (Figur mit menue: drachenflug) und der Takt. Ohne Ortsmenues, Reise oder
+     * Goldkasse gibt es keine Drachenfluege.
+     */
+    private void richteDrachenEin() {
+        Drachenliste.Ergebnis liste = Drachenliste.ausKonfiguration(getConfig(),
+                drachenReisekosten(), ankunftsweltName);
+        liste.klagen().forEach(getLogger()::severe);
+        liste.bericht().forEach(getLogger()::info);
+        drachenwerte = liste.werte();
+        if (ortsmenues == null || goldkasse == null || zug == null) {
+            getLogger().warning("Drachenfluege: ohne Ortsmenues, Goldkasse oder Zug - der"
+                    + " Drachenwart fliegt nicht.");
+            return;
+        }
+        de.freimarken.kern.Drachenablage ablage;
+        if (datenbank != null) {
+            ablage = new de.freimarken.daten.MariaDrachen(datenbank);
+        } else {
+            ablage = new de.freimarken.kern.SpeicherDrachen();
+            getLogger().warning("Speicherbetrieb: Die DRACHENFLUG-Freischaltungen liegen nur im"
+                    + " Speicher - nach einem Neustart sind sie weg.");
+        }
+        de.freimarken.kern.Drachenbuch drachenbuch = new de.freimarken.kern.Drachenbuch(ablage,
+                goldkasse, zug, () -> drachenwerte, uhr::instant);
+        drachenbuch.gibSteuersperre(steuerweiche);
+        drachenflug = new Drachenflug(this, () -> drachenwerte, sprache,
+                (wer, sekunden) -> {
+                    Kampfmerker merker = kampfmerker;
+                    return merker == null ? java.util.Optional.empty()
+                            : merker.rest(wer, uhr.instant(), sekunden);
+                },
+                wer -> {
+                    Rennleitung leitung = rennleitung;
+                    return leitung != null && leitung.faehrt(wer);
+                }, this::eigeneWelt, () -> reise, uhr::millis, getLogger());
+        getServer().getPluginManager().registerEvents(drachenflug, this);
+        Drachenflug flug = drachenflug;
+        drachenTakt = getServer().getScheduler().runTaskTimer(this, flug::takt, 1L, 1L);
+        ortsmenues.melde("drachenflug", new Drachenmenue(drachenbuch, sprache::betrag,
+                sprache::goldmark).alsOrtsseite(this::eigeneWelt, sprache, flug),
+                RECHT_DRACHENFLUG);
+    }
+
+    /** Das Recht des Drachenwarts [E40] - fuer jeden (plugin.yml). */
+    static final String RECHT_DRACHENFLUG = "freimarken.drachenflug";
+
+    /** Die Reisekosten fuer die Preisregel der Drachenfluege - null vor der Wirtschaft. */
+    private de.freimarken.kern.Reisekostenwerte drachenReisekosten() {
+        return wirtschaft == null ? null : wirtschaft.werte().reisekosten();
+    }
+
     // BAHN-E-METHODEN: neue Methoden direkt UEBER dieser Zeile
+
+    /**
+     * DIE GRENZEN JE CHUNK [11.12.2026, F40]: liest {@code chunkgrenzen:} und meldet die
+     * Wache an - IMMER, auch bei {@code an: false}: Ein Neuladen kann sie einschalten.
+     */
+    private void richteChunkgrenzeEin() {
+        uebernimmChunkgrenze(getConfig(), true);
+        getServer().getPluginManager().registerEvents(
+                new Chunkgrenzwache(() -> chunkgrenzwerte, () -> sprache), this);
+    }
+
+    /**
+     * Liest {@code chunkgrenzen:} [F40] - beim Start und bei jedem Neuladen. Klagen und
+     * Berichtzeile ins Protokoll; beim Neuladen je geaenderter Wert eine Zeile und die
+     * Klagen in die Antwort.
+     */
+    private List<String> uebernimmChunkgrenze(
+            org.bukkit.configuration.ConfigurationSection datei, boolean start) {
+        var abschnitt = datei.getConfigurationSection("welten");
+        Set<String> namen = abschnitt == null ? Set.of() : abschnitt.getKeys(false);
+        Chunkgrenze.Ergebnis liste = Chunkgrenze.ausKonfiguration(datei, namen,
+                this::weltschluessel);
+        liste.klagen().forEach(getLogger()::severe);
+        liste.bericht().forEach(getLogger()::info);
+        List<String> antwort = new java.util.ArrayList<>();
+        if (!start) {
+            List<String> neu = Chunkgrenze.neuladezeilen(chunkgrenzwerte, liste.werte());
+            neu.forEach(getLogger()::info);
+            antwort.addAll(neu);
+            antwort.addAll(liste.klagen());
+        }
+        chunkgrenzwerte = liste.werte();
+        return antwort;
+    }
 }

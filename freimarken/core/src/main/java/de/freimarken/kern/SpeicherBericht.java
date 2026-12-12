@@ -23,6 +23,7 @@ public final class SpeicherBericht implements Berichtsablage {
     private final List<Zeile> buch = new ArrayList<>();
     private final Map<UUID, Long> staende = new HashMap<>();
     private final Set<UUID> stadtkassen = new HashSet<>();
+    private final Set<UUID> buendniskassen = new HashSet<>();
     private final Map<LocalDate, Set<UUID>> taetige = new TreeMap<>();
     private final TreeMap<LocalDate, Wirtschaftswoche> wochen = new TreeMap<>();
     private final Map<LocalDate, Map<Wirtschaftsgruppe, Long>> gruppen = new HashMap<>();
@@ -44,6 +45,11 @@ public final class SpeicherBericht implements Berichtsablage {
 
     void loeseStadtAuf(UUID kasse) {
         stadtkassen.remove(kasse);
+    }
+
+    /** Die Kasse eines Buendnisses [C40] - sie zaehlt wie eine Stadtkasse nie mit. */
+    void gruendeBuendnis(UUID buendnis) {
+        buendniskassen.add(buendnis);
     }
 
     void warTaetig(UUID spieler, LocalDate tag) {
@@ -78,6 +84,7 @@ public final class SpeicherBericht implements Berichtsablage {
     public long geldmengeNach(long id) {
         long jetzt = staende.entrySet().stream()
                 .filter(konto -> !stadtkassen.contains(konto.getKey()))
+                .filter(konto -> !buendniskassen.contains(konto.getKey()))
                 .filter(konto -> !Treuhand.KONTO.equals(konto.getKey()))
                 .mapToLong(Map.Entry::getValue).sum();
         long seither = buch.stream().filter(zeile -> zeile.id() > id)

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "_freimarken_bereich_global.html" %}
+<h1>Entbannungsantraege</h1>
+
+{#
+  Die Antraege kommen von der Spielerseite (Seite /entbannung, ohne Anmeldung, nur zu einem
+  geltenden Bann). Annehmen vermerkt die Antwort und schickt "strafe aufheben" an die
+  Konsole des Shop-Servers (die Bannnummer stammt aus dessen Datenbank) - der Bann wird NUR
+  im Plugin aufgehoben. Ohne Shop-Server oder ohne Konsolenrecht steht der Befehl danach
+  zum Kopieren in der Meldung. Verwerfen ist fuer fremde Antraege: zaehlt nicht gegen die
+  Grenze je Bann, der Antragsteller liest keine Antwort, die Seite loescht ihn.
+  Spielertext ist nicht vertrauenswuerdig: alles maskiert, nichts mit |safe.
+#}
+
+<section class="card">
+    <p class="muted">
+        Offene Antraege stehen oben. Die Antwort liest der Spieler auf der Spielerseite mit
+        seiner Antragsnummer. Ein Antrag wird geloescht, sobald sein Bann endet. Richtschnur:
+        Team-Wiki, Seite <a href="/wiki/seite/strafkatalog">Strafkatalog</a>.
+    </p>
+    {% if fehler %}<p class="error">{{ fehler }}</p>{% endif %}
+</section>
+
+<section class="card">
+    {% if not antraege %}
+    <p class="muted">Keine Antraege.</p>
+    {% else %}
+    <table>
+        <thead>
+            <tr><th>Nummer</th><th>Eingang (UTC)</th><th>Spieler</th><th>Bann</th><th>Antrag</th><th>Antwort</th></tr>
+        </thead>
+        <tbody>
+        {% for a in antraege %}
+            <tr>
+                <td><code>{{ a.nummer }}</code></td>
+                <td>{{ a.eingegangen_am.strftime("%d.%m.%Y %H:%M") if a.eingegangen_am and a.eingegangen_am.strftime else a.eingegangen_am }}</td>
+                <td>{{ a.name }}<br><code class="muted">{{ a.spieler }}</code></td>
+                <td>Nr. {{ a.strafe }}</td>
+                <td style="white-space: pre-wrap;">{{ a.text }}</td>
+                <td>
+                    {% if a.zustand %}
+                    <strong>{{ a.zustand }}</strong> von {{ a.bearbeiter }}
+                    {% if a.antwort %}<br>{{ a.antwort }}{% endif %}
+                    {% else %}
+                    <form method="post" action="/entbannungen/antworten">
+                        <input type="hidden" name="nummer" value="{{ a.nummer }}">
+                        <label>Antwort an den Spieler
+                            <textarea name="antwort" rows="2" maxlength="1000"></textarea>
+                        </label>
+                        {% if befehl_server %}
+                        <label><input type="checkbox" name="senden" value="ja" checked>
+                            "strafe aufheben" an die Konsole von {{ befehl_server.name }} senden</label>
+                        {% else %}
+                        <p class="muted">Kein Shop-Server gesetzt (oder keine Sicht darauf): Annehmen zeigt nur den Befehl.</p>
+                        {% endif %}
+                        <div class="inline-form">
+                            <button type="submit" name="zustand" value="angenommen">Annehmen (Bann aufheben)</button>
+                            <button type="submit" name="zustand" value="abgelehnt" class="danger">Ablehnen</button>
+                            <button type="submit" name="zustand" value="verworfen" class="danger">Verwerfen (fremder Antrag)</button>
+                        </div>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</section>
+{% endblock %}

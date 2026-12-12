@@ -480,8 +480,9 @@ class BlockwacheTest {
                             + " sucht. Nichts bricht, nichts wird rot; es fehlt nur eine"
                             + " Sorte Zeile.");
         }
-        assertEquals(11, gefunden,
-                "erwartet werden ELF Haken. Weniger heisst, dass diese Probe einen"
+        assertEquals(13, gefunden,
+                "erwartet werden DREIZEHN Haken (D40: PlayerBucketEmptyEvent und"
+                        + " PlayerBucketFillEvent). Weniger heisst, dass diese Probe einen"
                         + " Zweig nicht sieht; mehr heisst, dass ein neuer"
                         + " dazugekommen ist und hier mitgezaehlt werden muss."
                         + " Gefunden: " + ereignisse);
@@ -505,6 +506,10 @@ class BlockwacheTest {
                         "BlockSpreadEvent",
                         "EntityChangeBlockEvent",
                         "EntityExplodeEvent",
+                        // [D40] der ausgegossene Eimer.
+                        "PlayerBucketEmptyEvent",
+                        // [D40] der geschoepfte Eimer.
+                        "PlayerBucketFillEvent",
                         "PlayerInteractEvent"),
                 ereignisse,
                 "Diese Ereignisse schreibt das Blockbuch mit - jedes genau einmal."
@@ -534,14 +539,18 @@ class BlockwacheTest {
                 Map.entry("beimWesenblock", "Blocktat.WESEN"),
                 Map.entry("beimKolbenSchieben", "halteBewegungFest("),
                 Map.entry("beimKolbenZiehen", "halteBewegungFest("),
-                Map.entry("beimFliessen", "Blocktat.FLUESSIGKEIT"));
+                Map.entry("beimFliessen", "Blocktat.FLUESSIGKEIT"),
+                // [D40] Der Eimer: kein BlockPlaceEvent, eine eigene Setzung.
+                Map.entry("beimAusgiessen", "Blocktat.SETZEN"),
+                // [D40] Das Schoepfen: ein Abbau der Quelle mit Vorzustand.
+                Map.entry("beimSchoepfen", "Blocktat.ABBAUEN"));
 
         String quelle = Quellen.text(Quellen.alle().stream()
                 .filter(d -> d.getFileName().toString().equals("Blockwache.java"))
                 .findFirst().orElseThrow());
         String[] stuecke = quelle.split("@EventHandler");
-        assertEquals(12, stuecke.length,
-                "elf Anmerkungen ergeben zwoelf Stuecke - gefunden: "
+        assertEquals(14, stuecke.length,
+                "dreizehn Anmerkungen ergeben vierzehn Stuecke - gefunden: "
                         + (stuecke.length - 1));
 
         var gesehen = new java.util.TreeSet<String>();
@@ -583,5 +592,29 @@ class BlockwacheTest {
                         + " zweite Liste hier liefe von der des Schutzes weg:\n"
                         + stuecke[wesen].substring(0,
                                 Math.min(400, stuecke[wesen].length())));
+    }
+
+    @Test
+    @DisplayName("40d-33 Eimer: Ausgiessen ist eine Setzung mit dem Namen aus dem Eimer,"
+            + " Schoepfen ein Abbau mit dem Vorzustand - Stein und Milch schreiben nichts")
+    void eimerAusgiessenUndSchoepfen() {
+        wache.starte();
+        wache.beimAusgiessen(new org.bukkit.event.player.PlayerBucketEmptyEvent(
+                cara().spieler(), altfurt.getBlockAt(3, -60, 3), altfurt.getBlockAt(3, -61, 3),
+                org.bukkit.block.BlockFace.UP, Material.LAVA_BUCKET, null, EquipmentSlot.HAND));
+        assertEquals(List.of("setzen lava ja"), zeilen(ort(ALTFURT, 3, -60, 3)));
+
+        boden.put("5/-60/5", Material.WATER);
+        wache.beimSchoepfen(new org.bukkit.event.player.PlayerBucketFillEvent(
+                cara().spieler(), altfurt.getBlockAt(5, -60, 5), altfurt.getBlockAt(5, -60, 5),
+                org.bukkit.block.BlockFace.UP, Material.BUCKET, null, EquipmentSlot.HAND));
+        assertEquals(List.of("abbauen water ja"), zeilen(ort(ALTFURT, 5, -60, 5)));
+        assertEquals("minecraft:water",
+                buch.amOrt(ort(ALTFURT, 5, -60, 5), 5).get(0).vorzustand());
+
+        wache.beimSchoepfen(new org.bukkit.event.player.PlayerBucketFillEvent(
+                cara().spieler(), altfurt.getBlockAt(6, -60, 6), altfurt.getBlockAt(6, -60, 6),
+                org.bukkit.block.BlockFace.UP, Material.BUCKET, null, EquipmentSlot.HAND));
+        assertEquals(List.of(), zeilen(ort(ALTFURT, 6, -60, 6)), "Stein ist keine Quelle");
     }
 }

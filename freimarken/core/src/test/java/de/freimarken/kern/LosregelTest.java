@@ -163,21 +163,18 @@ class LosregelTest {
     }
 
     @Test
-    @DisplayName("Gegenstaende und Goldmark zaehlen beim Mittelwert NICHT mit")
+    @DisplayName("Gegenstaende zaehlen beim Mittelwert NICHT mit")
     void nurMarkZaehlt() {
         // Eine benannte Luecke: Was ein Diamant in Mark wert ist, weiss nur der Markt.
         // Geprueft wird, dass sie wirklich besteht - sonst stuende im Bericht eine Zahl,
         // die Stueckzahlen mit Mark addiert.
         Lotteriewerte werte = werteMit(List.of(
                 new Lotteriewerte.Gewinn("mark", Lotteriewerte.Art.MARK, 1, 100L, "", ""),
-                new Lotteriewerte.Gewinn("gold", Lotteriewerte.Art.GOLDMARK, 1, 9_999L,
-                        "", ""),
                 new Lotteriewerte.Gewinn("ding", Lotteriewerte.Art.GEGENSTAND, 1, 64L,
                         "diamond", "")));
 
-        assertEquals(33L, Losregel.mittlererMarkgewinn(werte),
-                "100 von 3 Gewichten - die 9999 Goldmark und die 64 Diamanten sind keine"
-                        + " Mark");
+        assertEquals(50L, Losregel.mittlererMarkgewinn(werte),
+                "100 von 2 Gewichten - die 64 Diamanten sind keine Mark");
     }
 
     @Test

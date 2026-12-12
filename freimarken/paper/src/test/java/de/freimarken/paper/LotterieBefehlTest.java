@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import de.freimarken.kern.Buchungsgrund;
-import de.freimarken.kern.Goldkasse;
 import de.freimarken.kern.Lotteriebuch;
 import de.freimarken.kern.Lotteriewerte;
 import de.freimarken.kern.SpeicherKasse;
@@ -53,7 +52,6 @@ class LotterieBefehlTest {
     private Spielerprobe anna;
     private Rucksack rucksack;
     private SpeicherKasse mark;
-    private Goldkasse gold;
     private SpeicherLose lose;
     private Wirtschaftsstand stand;
 
@@ -64,16 +62,16 @@ class LotterieBefehlTest {
                         ""),
                 new Lotteriewerte.Gewinn("b-ding", Lotteriewerte.Art.GEGENSTAND, 1, 4L,
                         "diamond", "Schoener Stein"),
-                new Lotteriewerte.Gewinn("c-gold", Lotteriewerte.Art.GOLDMARK, 1, 3L, "",
-                        "")));
+                new Lotteriewerte.Gewinn("c-smaragd", Lotteriewerte.Art.GEGENSTAND, 1, 3L,
+                        "emerald", "")));
     }
 
-    /** Sortiert nach Schluessel: Wurf 0 trifft a-mark, 1 b-ding, 2 c-gold. */
+    /** Sortiert nach Schluessel: Wurf 0 trifft a-mark, 1 b-ding, 2 c-smaragd. */
     private static final long WURF_MARK = 0L;
 
     private static final long WURF_DING = 1L;
 
-    private static final long WURF_GOLD = 2L;
+    private static final long WURF_SMARAGD = 2L;
 
     @BeforeAll
     static void serverStellen() {
@@ -85,10 +83,8 @@ class LotterieBefehlTest {
         anna = new Spielerprobe("Anna", ANNA, LotterieBefehle.RECHT);
         rucksack = new Rucksack();
         mark = new SpeicherKasse(0L);
-        gold = new Goldkasse(new SpeicherKasse(0L));
         lose = new SpeicherLose();
         mark.eroeffne(ANNA);
-        gold.eroeffne(ANNA);
         stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE
                 .mitLotterie(werte())
                 .mitZeit(new Zeitwerte(BERLIN, Zeitwerte.VORGABE.takt(),
@@ -102,7 +98,7 @@ class LotterieBefehlTest {
      * Wurf ist damit die Entscheidung der Probe und nicht die des Zufalls.
      */
     private Befehlsprobe baum(long wurf) {
-        Lotteriebuch buch = new Lotteriebuch(mark, gold, lose, stand, new Speicherzug());
+        Lotteriebuch buch = new Lotteriebuch(mark, lose, stand, new Speicherzug());
         Random fest = new Random() {
             @Override
             public long nextLong(long grenze) {
@@ -208,14 +204,11 @@ class LotterieBefehlTest {
     }
 
     @Test
-    @DisplayName("4 - ein Goldgewinn geht auf das GOLDkonto")
-    void ziehenGold() throws CommandSyntaxException {
-        assertEquals(1, baum(WURF_GOLD).tippe("lotterie ziehen", anna));
+    @DisplayName("4 - ein zweiter Gegenstandsgewinn kommt als Stueck an, nicht als Geld")
+    void ziehenSmaragd() throws CommandSyntaxException {
+        assertEquals(1, baum(WURF_SMARAGD).tippe("lotterie ziehen", anna));
 
-        assertEquals(List.of(
-                "&#73bf96c-gold: &#c6a15b3 Goldmark&#73bf96 &#6e7a82(Los: gratis)"),
-                anna.chatBild());
-        assertEquals(3L, gold.guthaben(ANNA));
+        assertEquals(3, rucksack.zaehle("emerald"));
         assertEquals(0L, mark.guthaben(ANNA), "nicht auf das Markkonto");
     }
 

@@ -24,6 +24,7 @@ public abstract class BerichtVertrag {
     private static final UUID ANNA = new UUID(0L, 1L);
     private static final UUID BERT = new UUID(0L, 2L);
     private static final UUID STADT = new UUID(0L, 3L);
+    private static final UUID BUND = new UUID(0L, 4L);
 
     /** Die Ablage dieser Probe - bei jedem Aufruf dieselbe, am Anfang leer. */
     protected abstract Berichtsablage ablage();
@@ -44,6 +45,9 @@ public abstract class BerichtVertrag {
 
     /** Die Stadt ist weg, ihr Konto bleibt stehen. */
     protected abstract void loeseStadtAuf(UUID kasse);
+
+    /** Die Stadt mit dieser Kasse ist Mitglied des Buendnisses mit diesem Konto [C40]. */
+    protected abstract void gruendeBuendnis(UUID buendnis, UUID stadtkasse);
 
     /** Eine Zeile Spielzeit; ohne {@code taetig} war der Spieler nur anwesend. */
     protected abstract void spielt(UUID spieler, LocalDate tag, boolean taetig);
@@ -148,6 +152,38 @@ public abstract class BerichtVertrag {
         loeseStadtAuf(STADT);
 
         assertEquals(1_000L, ablage().geldmengeNach(id));
+    }
+
+    @Test
+    @DisplayName("40c-17 Buendniskasse: Einzahlen, Spenden, Auszahlen sind nie Mark ohne Buchung")
+    void buendniskasseIstKeinSpielergeld() {
+        gruendeStadt(STADT);
+        gruendeBuendnis(BUND, STADT);
+        buche(STADT, MITTAGS, "stadtkasse_gebuehr", 700L);
+        long id = buche(ANNA, MITTAGS, "eroeffnung", 1_000L);
+        long vorher = ablage().geldmengeNach(id);
+        // /buendnis einzahlen 100 (aus der Stadtkasse)
+        buche(STADT, MITTAGS, "stadtkasse_an_buendnis", -100L);
+        buche(BUND, MITTAGS, "buendniskasse_eingang", 100L);
+        // /buendnis spenden 40 (privat)
+        buche(ANNA, MITTAGS, "buendnis_spende", -40L);
+        buche(BUND, MITTAGS, "buendniskasse_eingang", 40L);
+        // /buendnis auszahlen STADT 30
+        buche(BUND, MITTAGS, "buendniskasse_ausgang", -30L);
+        buche(STADT, MITTAGS, "stadtkasse_von_buendnis", 30L);
+
+        // Das Netto so, wie das Berichtsbuch es zaehlt: ohne STADTKASSEN und TREUHAND.
+        Map<Wirtschaftsgruppe, Long> netto = new java.util.EnumMap<>(Wirtschaftsgruppe.class);
+        for (Berichtsablage.Zeile zeile : ablage().buchungenNach(id, 100)) {
+            Wirtschaftsgruppe gruppe = Berichtsregel.gruppe(zeile.grund()).orElseThrow();
+            if (gruppe != Wirtschaftsgruppe.STADTKASSEN && gruppe != Wirtschaftsgruppe.TREUHAND) {
+                netto.merge(gruppe, zeile.betrag(), Long::sum);
+            }
+        }
+        assertEquals(Map.of(Wirtschaftsgruppe.UMLAUF, -40L), netto);
+        assertEquals(960L, ablage().geldmengeNach(Long.MAX_VALUE));
+        assertEquals(0L, Berichtsregel.ungebucht(vorher, netto,
+                ablage().geldmengeNach(Long.MAX_VALUE)));
     }
 
     @Test

@@ -337,7 +337,12 @@ class ReisekostenTest {
         assertTrue(quelle("FreimarkenPlugin.java").contains(
                 "wolkenbuch, wolkenbuch == null ? null : weltschluessel(wolkenwelt))"));
         assertTrue(quelle("HeimatBefehle.java").contains("absage = wolkenAbsage("));
-        assertTrue(quelle("Reise.java").contains("werteAus(spieler.teleportAsync("));
+        // Seit E40 springt die Reise ueber Reise.Sprung; ab Werk ist das der Teleport
+        // [Merge 40]. Die Auswertung haengt weiter am Sprung, und fuehre reicht TELEPORT.
+        String reise = quelle("Reise.java");
+        assertTrue(reise.contains("werteAus(sprung.springe(spieler, ziel),"));
+        assertTrue(reise.contains("static final Sprung TELEPORT = (spieler, ziel) -> spieler.teleportAsync(ziel,"));
+        assertTrue(reise.contains("() -> anteile(zahler, preisziel, ziel), TELEPORT,"));
         assertFalse(quelle("Reise.java").contains(".thenAccept("));
         // Eine Regel ohne Anschluss waere gruen geprueft und im Spiel wirkungslos: Der
         // alte Konstruktor ist frei, und nimmAn ist ohne Server nicht aufrufbar.

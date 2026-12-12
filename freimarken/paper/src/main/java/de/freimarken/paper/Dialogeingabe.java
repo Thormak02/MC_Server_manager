@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 import net.kyori.adventure.audience.Audience;
@@ -48,6 +49,11 @@ final class Dialogeingabe {
     private final Spaeter spaeter;
     private final Logger protokoll;
     private volatile boolean fadenGenannt;
+    /**
+     * Die Werbebremse fuer JEDES Textfenster [D40]: Zeilen an den Spieler, wenn sein Text
+     * nicht durch darf, sonst leer. Ohne {@link #mitSperre} laesst sie alles durch.
+     */
+    private volatile BiFunction<Player, String, List<Component>> sperre = (wer, text) -> List.of();
 
     Dialogeingabe(Sprache sprache, Spaeter spaeter, Logger protokoll) {
         if (sprache == null || spaeter == null || protokoll == null) {
@@ -57,6 +63,15 @@ final class Dialogeingabe {
         this.sprache = sprache;
         this.spaeter = spaeter;
         this.protokoll = protokoll;
+    }
+
+    /** Haengt die Werbebremse an - das Plugin ruft es an JEDER Stelle, die ein Fenster baut. */
+    Dialogeingabe mitSperre(BiFunction<Player, String, List<Component>> neu) {
+        if (neu == null) {
+            throw new IllegalArgumentException("Eine Sperre, die nichts ist, gibt es nicht");
+        }
+        this.sperre = neu;
+        return this;
     }
 
     /**
@@ -112,7 +127,15 @@ final class Dialogeingabe {
                             boolean escErlaubt) {
         Texteingabe.Antwort antwort = eingabe.pruefe(roh);
         switch (antwort.bescheid()) {
-            case GUT -> weiter.accept(antwort.text());
+            case GUT -> {
+                List<Component> gesperrt = sperre.apply(wer, antwort.text());
+                if (gesperrt == null || gesperrt.isEmpty()) {
+                    weiter.accept(antwort.text());
+                } else {
+                    frage(wer, eingabe.mitVorbelegung(antwort.text()), gesperrt, weiter,
+                            zurueck, escErlaubt);
+                }
+            }
             case LEER -> zurueck.accept(wer);
             case ZU_LANG -> frage(wer, eingabe.mitVorbelegung(antwort.text()), List.of(
                     sprache.eineZeile(MenueSatz.EINGABE_ZU_LANG,

@@ -40,13 +40,16 @@ def test_die_eigenen_tabellen_kommen_aus_den_schemaschritten(monkeypatch):
         "sitzungen": ["token_hash", "spieler", "angelegt_am", "zuletzt_am"],
         "vertragserklaerungen": ["nummer", "art", "weise", "grund", "zum", "name", "mail",
                                  "eingegangen_am"],
+        "entbannungsantraege": ["nummer", "spieler", "name", "strafe", "text", "eingegangen_am"],
+        "entbannungsstand": ["nummer", "zustand", "antwort", "bearbeiter", "geaendert_am"],
     }
     assert eigen.schluessel == {"bestellstand": "nummer", "bestellungen": "nummer",
                                 "eingeloeste_codes": "code_hash", "mitglieder_spiegel": "spieler",
                                 "schema_stand": "schritt", "shop_einstellungen": "schluessel",
                                 "shop_sortiment": "artikel", "sitzungen": "token_hash",
                                 "vertragserklaerungen": "nummer, art",
-                                "impressum": "schluessel"}
+                                "impressum": "schluessel", "entbannungsantraege": "nummer",
+                                "entbannungsstand": "nummer"}
     # Ein neuer Schritt der Seite kommt von selbst mit - es gibt keine zweite Liste.
     neu = ("CREATE TABLE IF NOT EXISTS merkzettel (\n  nummer INT NOT NULL,\n"
            "  text CHAR(10) NOT NULL,\n  PRIMARY KEY (nummer),\n  KEY ix_text (text)\n"

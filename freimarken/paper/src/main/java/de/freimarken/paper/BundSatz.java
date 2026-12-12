@@ -188,6 +188,8 @@ enum BundSatz implements Satz {
     BEFEHL_AUFTRAG("befehl.beschreibung.auftrag", Art.WORT),
     /** {@code /vorrat} - die eigene Verbrauchsware [10.12.2026, A31]. Fuer jeden. */
     BEFEHL_VORRAT("befehl.beschreibung.vorrat", Art.WORT),
+    /** {@code /zweitkonten} - Konten mit gemeinsamer Adresse [D40]. Nur das Team. */
+    BEFEHL_ZWEITKONTEN("befehl.beschreibung.zweitkonten", Art.WORT),
     // /buendnis [11.12.2026, A39] - Buendnisse zwischen Freistaedten.
     BEFEHL_BUENDNIS("befehl.beschreibung.buendnis", Art.WORT),
     /** {@code /werbung} - Marktwerbung [07.12.2026, C4]. Fuer jeden. */

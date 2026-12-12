@@ -1171,6 +1171,16 @@ class BildGleichTest {
                                 + " ein Schild steht."),
                 new Zeile(MarktSatz.TIPPS_KOPF, 1L, Einsatz.keine(),
                         "&#c6a15bHaendler-Tipps"),
+                new Zeile(MarktSatz.SUCHE_KOPF, 1L,
+                        Einsatz.von("gegenstand", "diamond").mit("anzahl", 3),
+                        "&#c6a15bdiamond im Handel (3)"),
+                new Zeile(MarktSatz.SUCHE_LEER, 1L, Einsatz.von("gegenstand", "diamond"),
+                        "&#e3c57eKein Shop handelt gerade diamond."),
+                new Zeile(MarktSatz.SUCHE_MEHR, 1L, Einsatz.von("weitere", 4),
+                        "&#6e7a82... und 4 weitere"),
+                new Zeile(MarktSatz.SUCHE_HINWEIS, 1L, Einsatz.keine(),
+                        "&#a5b4bfSuchen mit /markt suchen und dem Gegenstand, zum Beispiel"
+                                + " /markt suchen diamond"),
                 new Zeile(MarktSatz.GESTOERT, 1L, Einsatz.keine(),
                         "&#d9564dDie Staende des Bundes liessen sich nicht lesen&#a5b4bf - sie sind"
                                 + " deswegen NICHT weg. Der Grund steht im"
@@ -1538,6 +1548,15 @@ class BildGleichTest {
                         "&#d9564dEin Laden in dieser Stadt kostet 250 Mark - das hast du"
                                 + " nicht.\n&#a5b4bfDie Gebuehr geht in die Stadtkasse; sie"
                                 + " stellt der Betreiber ein."),
+                new Zeile(ShopSatz.SHOP_MEHR_ALS_DIE_ARBEIT, 1L,
+                        Einsatz.von("gebuehr", "25 Mark"),
+                        "&#d9564dDer Bund zahlt fuer diese Menge hoechstens 25 Mark.\n"
+                                + "&#a5b4bfMehr, als die Arbeit fuer die Gewinnung"
+                                + " einbringt, kauft er nicht an."),
+                new Zeile(ShopSatz.SHOP_OHNE_LOHN, 1L, Einsatz.keine(),
+                        "&#d9564dFuer diese Ware steht kein Lohn zum Vergleichen.\n"
+                                + "&#a5b4bfDer Bund kauft sie nur an, wenn der Betreiber"
+                                + " sie freigibt."),
                 new Zeile(ShopSatz.SHOP_KEIN_LADENRECHT, 1L,
                         Einsatz.von("stadt", "Annastadt")
                                 .mit("was", "ein Regeltext"),
@@ -2985,18 +3004,6 @@ class BildGleichTest {
                                 .mit("menge", "200 Mark")
                                 .mit("preis", "500 Mark"),
                         "&#73bf96Handvoll Mark: &#c6a15b200 Mark&#73bf96 &#6e7a82(Los: 500 Mark)"),
-                new Zeile(LotterieSatz.GEZOGEN_GOLDMARK, 0L,
-                        Einsatz.von("gewinn", "Goldmark").mit("menge", "0 Goldmark")
-                                .mit("preis", "500 Mark"),
-                        "&#73bf96Goldmark: &#c6a15b0 Goldmark&#73bf96 &#6e7a82(Los: 500 Mark)"),
-                new Zeile(LotterieSatz.GEZOGEN_GOLDMARK, 1L,
-                        Einsatz.von("gewinn", "Goldmark").mit("menge", "1 Goldmark")
-                                .mit("preis", "500 Mark"),
-                        "&#73bf96Goldmark: &#c6a15b1 Goldmark&#73bf96 &#6e7a82(Los: 500 Mark)"),
-                new Zeile(LotterieSatz.GEZOGEN_GOLDMARK, 2L,
-                        Einsatz.von("gewinn", "Goldmark").mit("menge", "2 Goldmark")
-                                .mit("preis", "500 Mark"),
-                        "&#73bf96Goldmark: &#c6a15b2 Goldmark&#73bf96 &#6e7a82(Los: 500 Mark)"),
                 new Zeile(LotterieSatz.GEZOGEN_GEGENSTAND, 0L,
                         Einsatz.von("gewinn", "Diamant").mit("menge", 0L)
                                 .mit("preis", "500 Mark"),
@@ -6501,6 +6508,32 @@ class BildGleichTest {
                         "carastadt - 0 Stadtbuerger"));
     }
 
+    /** Werbebremse und Zweitkonten [D40] - eigene Methode (tabelle() ist an der 64-KB-Grenze). */
+    private static List<Zeile> tabelleSchutz() {
+        return List.of(
+                new Zeile(SchutzSatz.WERBUNG_ABGEWIESEN, 1L, Einsatz.von("adresse", "example.de"),
+                        "&#d9564dNicht gesendet: example.de sieht aus wie eine Serveradresse, und Werbung fuer andere Server ist hier nicht erlaubt."),
+                new Zeile(SchutzSatz.WERBUNG_HINWEIS, 1L, Einsatz.von("spieler", "Anna")
+                        .mit("adresse", "example.de").mit("weg", "Schild"),
+                        "&#d9564dWerbebremse:&#a5b4bf Anna schrieb example.de (Schild) - nicht gesendet."),
+                new Zeile(SchutzSatz.ZWEITKONTO_HINWEIS, 1L, Einsatz.von("spieler", "Bert")
+                        .mit("andere", "Anna, Carl"),
+                        "&#d9564dZweitkonto?&#a5b4bf Bert teilt sich eine Adresse mit: Anna, Carl. Mehr mit /zweitkonten Bert"),
+                new Zeile(SchutzSatz.ZWEITKONTO_KOPF, 1L, Einsatz.von("spieler", "Bert"),
+                        "&#edf1f3Konten mit derselben Adresse wie Bert:"),
+                new Zeile(SchutzSatz.ZWEITKONTO_ZEILE, 1L, Einsatz.von("name", "Anna")
+                        .mit("zuletzt", "11.12.2026 11:00"),
+                        "&#a5b4bf- Anna, zuletzt 11.12.2026 11:00"),
+                new Zeile(SchutzSatz.ZWEITKONTO_KEINE, 1L, Einsatz.von("spieler", "Bert"),
+                        "&#a5b4bfBert teilt sich in der Aufbewahrungsfrist mit niemandem eine Adresse."),
+                new Zeile(SchutzSatz.ZWEITKONTO_UNBEKANNT, 1L, Einsatz.von("spieler", "Xaver"),
+                        "&#d9564dEinen Spieler Xaver kennt der Server nicht."),
+                new Zeile(SchutzSatz.ZWEITKONTO_GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDie Adressliste ist gerade nicht lesbar.&#a5b4bf Mehr im Server-Protokoll."),
+                new Zeile(SchutzSatz.ZWEITKONTO_AUS, 1L, Einsatz.keine(),
+                        "&#a5b4bfDie Zweitkonten-Erkennung ist aus (moderation.zweitkonten.an)."));
+    }
+
     /** Die Heirat [11.12.2026, B39] - eigene Methode (tabelle() ist an der 64-KB-Grenze). */
     private static List<Zeile> tabelleHeirat() {
         return List.of(
@@ -6645,6 +6678,37 @@ class BildGleichTest {
                         "&#a5b4bfSeit 11.12.2026 10:15. Gemeinsames Zuhause: /heirat zuhause"));
     }
 
+    /** [C40] Buendnis Teil 2 - Kasse, Teleporter, Beitritt, Seite beim Ratsherrn (64 KB). */
+    private static List<Zeile> tabelleBuendnisKasse() {
+        return List.of(
+                new Zeile(BuendnisSatz.KASSE_STAND, 1L, Einsatz.von("stand", "800 Mark"),
+                        "&#a5b4bfBuendniskasse: &#c6a15b800 Mark&#a5b4bf &#6e7a82- einzahlen: /buendnis einzahlen BETRAG (aus der Stadtkasse) oder /buendnis spenden BETRAG"),
+                new Zeile(BuendnisSatz.EINGEZAHLT, 1L, Einsatz.von("buendnis", "Hanse")
+                        .mit("betrag", "500 Mark"), "&#73bf96500 Mark liegen jetzt zusaetzlich in der Kasse des Buendnisses Hanse."),
+                new Zeile(BuendnisSatz.AUSGEZAHLT, 1L, Einsatz.von("buendnis", "Hanse")
+                        .mit("betrag", "200 Mark").mit("stadt", "Nordheim"), "&#73bf96200 Mark aus der Kasse des Buendnisses Hanse sind in der Stadtkasse Nordheim."),
+                new Zeile(BuendnisSatz.KASSE_REICHT_NICHT, 1L, Einsatz.von("betrag", "1.000 Mark"),
+                        "&#d9564dDafuer reicht die Kasse nicht - gebraucht werden 1.000 Mark."),
+                new Zeile(BuendnisSatz.BETRAG_UNGUELTIG, 1L, Einsatz.keine(), "&#d9564dDer Betrag muss eine ganze Zahl ueber 0 sein."),
+                new Zeile(BuendnisSatz.REISE_FREMD, 1L, Einsatz.von("stadt", "Nordheim")
+                        .mit("buendnis", "Hanse"), "&#d9564dNordheim gehoert nicht zum Buendnis Hanse."),
+                new Zeile(ReiseSatz.WARP_STADT_KEIN_RECHT, 1L, Einsatz.keine(),
+                        "&#d9564dReisen ist dir gerade nicht erlaubt."),
+                new Zeile(BuendnisSatz.EINLADUNG_WARTET, 1L, Einsatz.von("buendnis", "Hanse"),
+                        "&#e3c57eEine Stadt von dir ist in das Buendnis Hanse eingeladen. In der Stadt annehmen: /buendnis annehmen Hanse"),
+                new Zeile(BuendnisSatz.SEITE_AUSKUNFT_NAME, 1L, Einsatz.keine(), "&#c6a15bAuskunft"),
+                new Zeile(BuendnisSatz.SEITE_AUSKUNFT_ERKLAERUNG, 1L, Einsatz.keine(), "&#a5b4bfDas Buendnis dieser Stadt, seine Kasse und offene Einladungen - im Chat."),
+                new Zeile(BuendnisSatz.SEITE_GRUENDEN_NAME, 1L, Einsatz.keine(), "&#c6a15bBuendnis gruenden"),
+                new Zeile(BuendnisSatz.SEITE_GRUENDEN_ERKLAERUNG, 1L,
+                        Einsatz.von("kosten", "50.000 Mark"), "&#a5b4bfNamen eingeben - danach nennt der Chat die Gebuehr (50.000 Mark) und fragt nach."),
+                new Zeile(BuendnisSatz.SEITE_UMBENENNEN_NAME, 1L, Einsatz.keine(), "&#c6a15bBuendnis umbenennen"),
+                new Zeile(BuendnisSatz.SEITE_UMBENENNEN_ERKLAERUNG, 1L,
+                        Einsatz.von("kosten", "10.000 Mark"), "&#a5b4bfNeuen Namen eingeben - danach nennt der Chat die Gebuehr (10.000 Mark) und fragt nach."),
+                new Zeile(BuendnisSatz.EINGABE_TITEL, 1L, Einsatz.keine(), "&#c6a15bName des Buendnisses"),
+                new Zeile(BuendnisSatz.EINGABE_FELD, 1L, Einsatz.von("min", "3").mit("max", "24"),
+                        "&#a5b4bf3 bis 24 Zeichen, ein Wort (Buchstaben, Ziffern, - und _)"));
+    }
+
     /** Bahn B ab Runde 19 [B19, Gast-Fenster] - aus {@link #tabelle()} ausgelagert (64 KB). */
     private static List<Zeile> tabelleBahnB() {
         return List.of(
@@ -6751,7 +6815,7 @@ class BildGleichTest {
                 new Zeile(BuendnisSatz.KNOPF_NAME, 1L, Einsatz.keine(),
                         "&#c6a15bBuendnis"),
                 new Zeile(BuendnisSatz.KNOPF_ERKLAERUNG, 1L, Einsatz.keine(),
-                        "&#a5b4bfDas Buendnis dieser Stadt und offene Einladungen - im Chat."),
+                        "&#a5b4bfDas Buendnis dieser Stadt: Auskunft, Kasse, gruenden oder umbenennen."),
                 new Zeile(WappenSatz.SCHILD_NAME, 1L, Einsatz.von("preis", "1 Goldmark"),
                         "&#73bf96Wappen auftragen (1 Goldmark)"),
                 new Zeile(WappenSatz.SCHILD_ERKLAERUNG, 1L, Einsatz.keine(),
@@ -7439,9 +7503,93 @@ class BildGleichTest {
                         "&#edf1f3Stadtfest in eins - noch 5 Min."));
     }
 
+    /** Bahn F40: die Grenze je Chunk und die Team-Saetze von /freimarken boden. */
+    /** Die Drachenfluege [E40, Merge 40] - eigene Methode, tabelle() steht an der 64-KB-Grenze. */
+    private static List<Zeile> tabelleDrachen() {
+        return List.of(
+                new Zeile(DrachenSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDer Drachenhorst ist gerade nicht erreichbar - nichts gebucht. Versuche es gleich noch einmal."),
+                new Zeile(DrachenSatz.AUS, 1L, Einsatz.keine(),
+                        "&#d9564dDie Drachen ruhen gerade - heute fliegt niemand."),
+                new Zeile(DrachenSatz.MENUE_TITEL, 1L, Einsatz.keine(),
+                        "Drachenwart"),
+                new Zeile(DrachenSatz.MENUE_FREI_NAME, 1L, Einsatz.von("preis", "25 Goldmark"),
+                        "&#c6a15bDrachenfluege freischalten - 25 Goldmark"),
+                new Zeile(DrachenSatz.MENUE_FREI_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfEinmalig. Danach fliegst du von hier zu jedem Ziel - jeder Flug kostet Mark. Klick: weiter"),
+                new Zeile(DrachenSatz.MENUE_FREI_JA_NAME, 1L, Einsatz.von("preis", "25 Goldmark"),
+                        "&#73bf96Ja, fuer 25 Goldmark freischalten"),
+                new Zeile(DrachenSatz.MENUE_FREI_JA_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfKlick: kaufen"),
+                new Zeile(DrachenSatz.MENUE_ROUTE_NAME, 1L, Einsatz.von("ziel", "Hafen").mit("preis", "400 Mark"),
+                        "&#c6a15bHafen - 400 Mark"),
+                new Zeile(DrachenSatz.MENUE_ROUTE_ERKLAERUNG, 1L, Einsatz.von("sekunden", 20L),
+                        "&#a5b4bfEtwa 20 Sekunden auf dem Ruecken des Drachen. Klick: weiter"),
+                new Zeile(DrachenSatz.MENUE_FLUG_JA_NAME, 1L, Einsatz.von("ziel", "Hafen").mit("preis", "400 Mark"),
+                        "&#73bf96Ja, nach Hafen fliegen fuer 400 Mark"),
+                new Zeile(DrachenSatz.MENUE_FLUG_JA_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfKlick: aufsitzen"),
+                new Zeile(DrachenSatz.MENUE_KEINE_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bKein Flug von hier"),
+                new Zeile(DrachenSatz.MENUE_KEINE_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfVon diesem Horst fliegt gerade kein Drache."),
+                new Zeile(DrachenSatz.FREIGESCHALTET, 1L, Einsatz.von("preis", "25 Goldmark"),
+                        "&#73bf96Die Drachenfluege sind freigeschaltet&#a5b4bf - bezahlt 25 Goldmark. Waehle jetzt dein Ziel."),
+                new Zeile(DrachenSatz.NEUES_ANGEBOT, 1L, Einsatz.von("preis", "30 Goldmark"),
+                        "&#d9564dDer Preis hat sich gerade geaendert - jetzt 30 Goldmark. Bitte noch einmal bestaetigen."),
+                new Zeile(DrachenSatz.STEUERSCHULD, 1L, Einsatz.keine(),
+                        "&#d9564dErst die Steuerschuld begleichen - bis dahin schaltet der Drachenwart nichts frei."),
+                new Zeile(DrachenSatz.ZU_WENIG_GOLDMARK, 1L, Einsatz.von("preis", "25 Goldmark"),
+                        "&#d9564dDafuer fehlen dir Goldmark - die Freischaltung kostet 25 Goldmark."),
+                new Zeile(DrachenSatz.FERN, 1L, Einsatz.von("reichweite", 6L),
+                        "&#d9564dKomm naeher an den Drachenwart - hoechstens 6 Bloecke."),
+                new Zeile(DrachenSatz.GESPERRT, 1L, Einsatz.keine(),
+                        "&#d9564dErst die Drachenfluege freischalten."),
+                new Zeile(DrachenSatz.KAMPF, 1L, Einsatz.von("sekunden", 12L),
+                        "&#d9564dMitten im Kampf steigt niemand auf einen Drachen - noch 12 Sekunden."),
+                new Zeile(DrachenSatz.SCHON_IM_FLUG, 1L, Einsatz.keine(),
+                        "&#d9564dDu fliegst doch schon."),
+                new Zeile(DrachenSatz.VOLL, 1L, Einsatz.keine(),
+                        "&#d9564dAlle Drachen sind gerade unterwegs - versuche es gleich noch einmal."),
+                new Zeile(DrachenSatz.RENNEN, 1L, Einsatz.keine(),
+                        "&#d9564dWaehrend eines Rennens fliegt niemand."),
+                new Zeile(DrachenSatz.FALSCHE_WELT, 1L, Einsatz.keine(),
+                        "&#d9564dDieser Drache fliegt von einem anderen Horst ab."),
+                new Zeile(DrachenSatz.START, 1L, Einsatz.von("ziel", "Hafen").mit("sekunden", 20L),
+                        "&#73bf96Festhalten - der Drache fliegt nach Hafen.&#a5b4bf Etwa 20 Sekunden."),
+                new Zeile(DrachenSatz.GELANDET, 1L, Einsatz.von("ziel", "Hafen"),
+                        "&#73bf96Gelandet: Hafen."),
+                new Zeile(DrachenSatz.NOTLANDUNG, 1L, Einsatz.von("ziel", "Hafen"),
+                        "&#e3c57eDein Drachenflug endete unterwegs - du bist sicher in Hafen gelandet."));
+    }
+
+    private static List<Zeile> tabelleBahnF40() {
+        Einsatz um = Einsatz.von("x", "2").mit("z", "-1");
+        return List.of(
+                new Zeile(ChunkgrenzeSatz.ZU_VIELE, 1L,
+                        Einsatz.von("gruppe", "Trichter").mit("hoechstens", 32L),
+                        "&#d9564dIn diesem Chunk stehen schon 32 Trichter - mehr laesst die Stadt nicht zu. Bau den Rest im Nachbarchunk."),
+                new Zeile(BodennachzugSatz.NICHT_BEREIT, 1L, Einsatz.keine(),
+                        "&#a5b4bf/freimarken boden ist nicht bereit - ohne Marktstadt gibt es keinen Weg nachzuziehen."),
+                new Zeile(BodennachzugSatz.HILFE, 1L, Einsatz.keine(),
+                        "&#a5b4bfBenutzung: /freimarken boden x z zeigt, was am Weg um Parzelle x/z nicht zur Ablage passt; mit ok dahinter wird nachgezogen."),
+                new Zeile(BodennachzugSatz.NACHGEZOGEN, 1L,
+                        um.mit("spalten", 5L).mit("bloecke", 9L),
+                        "&#a5b4bfBoden um Parzelle 2/-1 nachgezogen: 5 Spalten, 9 Bloecke gesetzt."),
+                new Zeile(BodennachzugSatz.PASST, 1L, um,
+                        "&#a5b4bfBoden um Parzelle 2/-1: Weg und Mauer passen zur Ablage - nichts zu tun."),
+                new Zeile(BodennachzugSatz.VORSCHAU, 1L, um.mit("spalten", 5L)
+                        .mit("von-x", "64").mit("bis-x", "70").mit("von-z", "-7").mit("bis-z", "3")
+                        .mit("verschwindet", 3L).mit("verfuellt", 4L),
+                        "&#a5b4bfBoden um Parzelle 2/-1: 5 Spalten passen nicht zur Ablage.\n&#a5b4bfBetroffen: x 64 bis 70, z -7 bis 3 - Weg-Schmuck der Stadt dort wuerde mit geraeumt.\n&#a5b4bfDabei verschwinden 3 Bloecke, 4 Fehlstellen werden gefuellt.\n&#a5b4bfNachziehen mit /freimarken boden 2 -1 ok"),
+                new Zeile(BodennachzugSatz.ABGEBROCHEN, 1L, um,
+                        "&#a5b4bfBoden um Parzelle 2/-1: abgebrochen, siehe Serverprotokoll."));
+    }
+
     @ParameterizedTest(name = "11 - {0}")
     @MethodSource({"tabelle", "tabelleBahnA", "tabelleGedenken", "tabelleBahnE", "tabelleBahnB",
-            "tabelleHeirat"})
+            "tabelleHeirat", "tabelleBuendnisKasse", "tabelleSchutz", "tabelleBahnF40",
+            "tabelleDrachen"})
     @DisplayName("11 - jede Zeile der Tabelle ist zeichengleich dem heutigen Bild")
     void bildIstZeichengleich(Zeile zeile) {
         Sprache sprache = Sprachprobe.spracheAusDemJar();
@@ -7478,6 +7626,10 @@ class BildGleichTest {
         tabelleBahnE().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleBahnB().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleHeirat().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleBuendnisKasse().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleSchutz().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleBahnF40().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleDrachen().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         // assertEquals auf die MENGE und nicht contains: Rot, wenn ein Schluessel keine
         // Zeile hat (Menge zu klein) UND wenn eine Zeile zu einem Schluessel steht, den es
         // nicht mehr gibt (Menge zu gross). Ohne das rutscht im Spiel eine Spalte, und

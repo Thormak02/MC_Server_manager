@@ -141,6 +141,28 @@ public final class Lohntafel {
         return beste;
     }
 
+    /**
+     * Der hoechste Lohn, den IRGENDEIN Beruf fuer diese Taetigkeit an diesem Material
+     * bekommt - fuer den Riegel am Bundesmarkt ({@link Arbeitsriegel}), der nicht nach
+     * dem Spieler fragt, sondern nach der Arbeit.
+     *
+     * @return Pfennige; 0, wenn kein Beruf dafuer etwas bekommt
+     */
+    public long hoechsterLohnJedesBerufs(Taetigkeit taetigkeit, String material) {
+        if (taetigkeit == null || material == null) {
+            return 0L;
+        }
+        String ende = "/" + taetigkeit.schluessel() + "/"
+                + material.trim().toLowerCase(Locale.ROOT);
+        long beste = 0L;
+        for (Map.Entry<String, Long> satz : saetze.entrySet()) {
+            if (satz.getKey().endsWith(ende)) {
+                beste = Math.max(beste, satz.getValue());
+            }
+        }
+        return beste;
+    }
+
     /** Alle Materialien, die diese Taetigkeit bezahlt - fuer den Bericht und die Proben. */
     public List<String> materialien(Taetigkeit taetigkeit) {
         List<String> gefunden = new ArrayList<>();

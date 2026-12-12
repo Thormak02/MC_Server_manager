@@ -101,9 +101,13 @@ final class Sprachschluessel {
             StallSatz.class,
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
             GedenkSatz.class,
+            SchutzSatz.class,
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             StadtmenueSatz.class,
+            DrachenSatz.class,
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            ChunkgrenzeSatz.class,
+            BodennachzugSatz.class,
             SchmiedSatz.class);
 
     /** Alle Saetze, aus ALLEN Bereichen - einmal gebaut, unveraenderlich. */
@@ -441,6 +445,8 @@ final class Sprachschluessel {
             case KEIN_LADENRECHT -> ShopSatz.SHOP_KEIN_LADENRECHT;
             case KEIN_HANDELSPLATZ -> ShopSatz.SHOP_KEIN_HANDELSPLATZ;
             case LADENGEBUEHR_ZU_TEUER -> ShopSatz.SHOP_LADENGEBUEHR_ZU_TEUER;
+            case MEHR_ALS_DIE_ARBEIT -> ShopSatz.SHOP_MEHR_ALS_DIE_ARBEIT;
+            case OHNE_LOHN_ZUM_VERGLEICH -> ShopSatz.SHOP_OHNE_LOHN;
             case GESTOERT -> ShopSatz.SHOP_GESTOERT;
             case ABGEBAUT, KEIN_SHOP -> throw new IllegalArgumentException(bescheid
                     + " kommt vom Abbauen und nicht vom Anlegen - dort waehlt niemand"

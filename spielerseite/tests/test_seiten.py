@@ -573,7 +573,7 @@ def test_datenschutz_nennt_was_die_seite_tut():
              bremse_fenster_sekunden=1200)
     html = a.client.get("/datenschutz").text
     text = " ".join(re.sub(r"<[^>]+>", " ", html).split())
-    for stelle in ("Stand: 10.12.2026", "fm_sitzung", "Art. 15", "Art. 21", "Niedersachsen",
+    for stelle in ("Stand: 12.12.2026", "fm_sitzung", "Art. 15", "Art. 21", "Niedersachsen",
                    "BlueMap", "Positionen der gerade eingeloggten Spieler", "Arbeitsspeicher",
                    "Keine Zugriffsprotokolle", "Cloudflare", "nicht über Cloudflare",
                    "Bannliste mit Spielername, Grund und Zeitraum", "Teamliste",

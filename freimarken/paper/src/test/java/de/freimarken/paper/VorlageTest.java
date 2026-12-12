@@ -365,6 +365,8 @@ class VorlageTest {
                 "SpendenSatz",
                 // 09.12.2026, D12: die Gedenktafeln.
                 "GedenkSatz",
+                // 11.12.2026, D40: Werbebremse und Zweitkonten.
+                "SchutzSatz",
                 // 08.12.2026, B2: /haus, die Hausmiete.
                 "HausSatz",
                 // 11.12.2026, B39: /heirat und der Pfarrer.
@@ -382,7 +384,11 @@ class VorlageTest {
                 // 10.12.2026, A31: die Verbrauchsware.
                 "VorratSatz",
                 // 11.12.2026, A39: die Buendnisse.
-                "BuendnisSatz"));
+                "BuendnisSatz",
+                // 11.12.2026, F40: Grenze je Chunk und /freimarken boden.
+                "ChunkgrenzeSatz", "BodennachzugSatz",
+                // 11.12.2026, E40: die Drachenfluege.
+                "DrachenSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));
@@ -1024,6 +1030,11 @@ class VorlageTest {
             "FreimarkenPlugin.java -> \" Mark - friert bei der"
                     + " Eroeffnung eines Kontos ein.\"",
             // Die Startzeile, die den Tagesdeckel nennt - sie geht in die Konsole.
+            // Drachenfluege [E40, Merge 40]: Einheit der Klagen und Startbericht - an den Betreiber.
+            "Drachenliste.java -> \" Mark und damit nicht mehr als die Reise per Warp (\"",
+            "Drachenliste.java -> \" Mark) - ein Drachenflug soll teurer sein als ein Teleport.\"",
+            "Drachenliste.java -> \" Mark. Es gilt \"",
+            "Drachenliste.java -> \"Mark\"",
             "FreimarkenPlugin.java -> \" Mark je Spieler.\"",
             // Die Klage ueber einen verlorenen Verdienst: Serverprotokoll, nie ein
             // Spieler.
@@ -1101,9 +1112,10 @@ class VorlageTest {
             // Konsole, kein Spieler liest sie.
             "Ladengebuehrlauf.java -> \" Mark nicht zahlen, liess sich\"",
             "Ladengebuehrlauf.java -> \" Mark war nicht zu zahlen. Die Ware bleibt in\"",
+            "Lotterieliste.java -> \" Echtgeld, die Lotterie zahlt nur Mark und Gegenstaende]\"",
+            "Lotterieliste.java -> \" Mark je Los (Gegenstaende nicht gerechnet). \"",
             "Lotterieliste.java -> \"Mark\"",
             "Lotterieliste.java -> \"Mark\"",
-            "Lotterieliste.java -> \" Mark je Los (Gegenstaende und Goldmark nicht gerechnet). \"",
             "Marktliste.java -> \"Mark\"",
             // Teil B: Zwei Protokollzeilen des Mietbuchs - die Kaution, die nach dem
             // Loeschen des Vertrags nicht zurueckgezahlt werden konnte, und eine
@@ -1340,11 +1352,15 @@ class VorlageTest {
     private static final List<String> GOLDWORT_IM_PROGRAMM = List.of(
             // Alle an den Betreiber, ins Protokoll oder in eine Klage beim Bau - was ein
             // Spieler liest, kommt aus der Sprachdatei (Stand 35j-7, aus dem roten Lauf).
+            // Drachenfluege [E40, Merge 40]: Einheit der Klage und Startbericht - an den Betreiber.
+            "Drachenliste.java -> \" Goldmark, \"",
+            "Drachenliste.java -> \"Goldmark\"",
             "FreimarkenPlugin.java -> \" Goldmark\"",
             "FreimarkenPlugin.java -> \" Speicher - nach einem Neustart sind sie weg, die"
                     + " bezahlten Goldmark\"",
             "FreimarkenPlugin.java -> \"Goldmark: eigene Kasse, Startguthaben 0 - \"",
-            "Lotterieliste.java -> \" Mark je Los (Gegenstaende und Goldmark nicht gerechnet). \"",
+            "Lotterieliste.java -> \" gibt es nicht mehr [entschieden 11.12.2026: Goldmark kommt aus\"",
+            "Lotterieliste.java -> \" ist goldmark - Goldmark-Gewinne\"",
             "Muenzliste.java -> \" Achtung, nicht in Mark: Die Goldmark ist die grobe Einheit,"
                     + " der\"",
             "Muenzliste.java -> \" Goldmark (\"",

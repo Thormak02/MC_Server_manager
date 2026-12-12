@@ -46,6 +46,7 @@ final class Figurenliste {
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
+            "drachenflug",
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             "keins");
     /**

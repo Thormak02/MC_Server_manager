@@ -29,12 +29,17 @@ public final class MariaBericht implements Berichtsablage {
             .map(Buchungsgrund::schluessel).toList();
 
     /**
-     * EIN Satz, damit beide Summen denselben Stand lesen. Welche Konten Stadtkassen sind,
-     * entscheidet dieselbe Bedingung wie in der Vermoegensrangliste der Spielerseite.
+     * EIN Satz, damit beide Summen denselben Stand lesen. Welche Konten Stadtkassen und
+     * Buendniskassen sind, entscheidet dieselbe Bedingung wie in der Vermoegensrangliste der
+     * Spielerseite. Ein Buendniskonto [C40] ist weder Stadtkasse noch Treuhand, bucht aber nur
+     * Gruende der Gruppen STADTKASSEN/TREUHAND - zaehlte sein Stand mit, meldete jede
+     * Einzahlung Mark ohne Buchung. Ein Buendnis mit Geld hat immer Mitglieder (die
+     * Aufloesung leert die Kasse), darum reicht buendnis_mitglied.
      */
     private static final String GELDMENGE = "SELECT (SELECT COALESCE(SUM(k.mark), 0) FROM kassen k"
             + " WHERE k.spieler <> ? AND k.spieler NOT IN"
-            + " (SELECT p.kasse FROM parzellen p WHERE p.kasse IS NOT NULL))"
+            + " (SELECT p.kasse FROM parzellen p WHERE p.kasse IS NOT NULL)"
+            + " AND k.spieler NOT IN (SELECT m.buendnis FROM buendnis_mitglied m))"
             + " - (SELECT COALESCE(SUM(b.betrag), 0) FROM buchungen b"
             + " WHERE b.id > ? AND b.grund NOT IN ("
             + String.join(", ", Collections.nCopies(NUR_STADT.size(), "?")) + "))";

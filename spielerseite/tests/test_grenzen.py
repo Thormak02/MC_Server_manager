@@ -54,6 +54,8 @@ ERWARTETE_SQL = {
     # Teil 5/6 P2: Haus, Gestiftetes und Stiftertafel im Profil, das öffentliche Auftragsbrett.
     "profil.SQL_HAUS", "profil.SQL_GEDENKEN", "profil.SQL_STIFTERTAFEL",
     "auftragsbrett.SQL_AUFTRAEGE",
+    # Der Entbannungsantrag (40g): geltender Bann beim Eingang, und ob er noch gilt.
+    "entbannung.SQL_GELTENDER_BANN", "entbannung.SQL_BANN_GILT",
 }
 # Die Sätze ins eigene Schema - beim Namen, nicht als Zahl: Ein neuer Satz kostet hier
 # eine Zeile, und die steht im Diff.
@@ -78,10 +80,15 @@ ERWARTETE_EIGEN = {
     # wurde unter ihr bestellt - nur dann "gilt nicht mehr" (g3-F1).
     "shop.EIGEN_GELTENDE_FASSUNG", "shop.EIGEN_UNTER_FASSUNG_BESTELLT",
     "abzeichen.EIGEN_ABZEICHEN", "abzeichen.EIGEN_MITGLIEDSCHAFT",
+    # Der Entbannungsantrag (40g).
+    "entbannung.EIGEN_OFFENE_ANTRAEGE", "entbannung.EIGEN_ANTRAEGE_ZUM_BANN",
+    "entbannung.EIGEN_ANTRAG_ANLEGEN", "entbannung.EIGEN_ANTRAG_STAND",
+    "entbannung.EIGEN_BANNE_DER_ANTRAEGE", "entbannung.EIGEN_ANTRAEGE_ZUM_BANN_LOESCHEN",
+    "entbannung.EIGEN_BEANTWORTETE_LOESCHEN",
 }
 EIGENE_TABELLEN = {"sitzungen", "eingeloeste_codes", "shop_einstellungen", "shop_sortiment",
                    "bestellungen", "bestellstand", "mitglieder_spiegel", "vertragserklaerungen",
-                   "impressum"}
+                   "impressum", "entbannungsantraege", "entbannungsstand"}
 
 
 def _dateien(*endungen: str, mit_proben: bool = True):
@@ -440,7 +447,10 @@ def test_jeder_aufruf_nennt_eine_konstante():
     # frage 37: wappen.lies_wappen_bild (das Bild; weitergereicht 14: _eine(SQL_WAPPEN) kam dazu).
     # frage 38: auftragsbrett.lies_auftraege; weitergereicht 17: SQL_HAUS, SQL_GEDENKEN und
     # SQL_STIFTERTAFEL im Profil (Teil 5/6 P2).
-    assert befund.gezaehlt == {"frage": 38, "frage_eigen": 18, "schreibe_eigen": 13}
+    # 40g Entbannungsantrag: frage 40 (geltender Bann, Bann gilt noch), frage_eigen 22
+    # (offene, je Bann, Stand, Banne der Antraege), schreibe_eigen 16 (anlegen, loeschen
+    # unbeantwortete zum Bann, loeschen beantwortete nach Frist und verworfene).
+    assert befund.gezaehlt == {"frage": 40, "frage_eigen": 22, "schreibe_eigen": 16}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
     assert befund.weitergereicht == 17
     assert befund.durchreicher == ["zwischenspeicher.py:frage",

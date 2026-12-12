@@ -54,8 +54,8 @@ class LotterielisteTest {
                       art: mark
                       gewicht: 80
                       menge: 25
-                    goldstueck:
-                      art: goldmark
+                    huebsch:
+                      art: mark
                       gewicht: 5
                       menge: 2
                     hut:
@@ -402,7 +402,7 @@ class LotterielisteTest {
                       gewicht: 10
                       menge: 50
                     schief:
-                      art: goldmark
+                      art: mark
                       gewicht: 5
                       menge: 2
                       name: Goldschatz
@@ -411,6 +411,33 @@ class LotterielisteTest {
         assertEquals(1, ergebnis.klagen().size(), ergebnis.klagen().toString());
         assertTrue(ergebnis.klagen().get(0).contains("keinen Namen"),
                 ergebnis.klagen().get(0));
+    }
+
+    @Test
+    @DisplayName("40b-2 Ein Goldmark-Gewinn kostet nur seine Zeile und nennt den Entscheid")
+    void goldmarkGestrichen() {
+        // Entscheid 11.12.2026: keine Goldmark aus der Lotterie. Eine alte Datei mit der
+        // ab Werk mitgelieferten Zeile soll die uebrigen Gewinne behalten und erfahren,
+        // WARUM ihre Zeile wegfaellt - nicht nur "unbekannt".
+        var ergebnis = lies("""
+                lotterie:
+                  an: true
+                  gewinne:
+                    gut:
+                      art: mark
+                      gewicht: 10
+                      menge: 50
+                    goldmark:
+                      art: goldmark
+                      gewicht: 3
+                      menge: 3
+                """);
+
+        assertEquals(1, ergebnis.klagen().size(), ergebnis.klagen().toString());
+        assertTrue(ergebnis.klagen().get(0).contains("Goldmark-Gewinne gibt es nicht mehr"),
+                ergebnis.klagen().get(0));
+        assertEquals(1, ergebnis.werte().gewinne().size());
+        assertEquals("gut", ergebnis.werte().gewinne().get(0).schluessel());
     }
 
     @Test

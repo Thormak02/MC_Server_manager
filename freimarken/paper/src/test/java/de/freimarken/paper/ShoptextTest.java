@@ -196,6 +196,10 @@ class ShoptextTest {
                 "&#d9564dHier darf kein Shop stehen");
         erwartet.put(Shopbuch.Bescheid.LADENGEBUEHR_ZU_TEUER,
                 "&#d9564dEin Laden in dieser Stadt kostet 0 Mark - das hast du nicht.");
+        erwartet.put(Shopbuch.Bescheid.MEHR_ALS_DIE_ARBEIT,
+                "&#d9564dDer Bund zahlt fuer diese Menge hoechstens 0 Mark.");
+        erwartet.put(Shopbuch.Bescheid.OHNE_LOHN_ZUM_VERGLEICH,
+                "&#d9564dFuer diese Ware steht kein Lohn zum Vergleichen.");
         erwartet.put(Shopbuch.Bescheid.GESTOERT,
                 "&#d9564dDer Shop liess sich nicht anlegen.");
 

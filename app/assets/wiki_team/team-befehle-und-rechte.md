@@ -23,6 +23,8 @@ Die Rollen sind eine **Liste in der config.yml**, keine festen Rollen im Program
 | `/strafe stumm`, `/strafe rauswurf`, `/strafe bann` | `freimarken.strafen.stumm`, `.rauswurf`, `.bann` | Strafen mit Dauer und Grund |
 | `/strafe aufheben <nummer> <grund>` | `freimarken.strafen.aufheben` | Strafe zuruecknehmen |
 | `/strafe verlauf <spieler>` | (wie oben) | Vorstrafen eines Spielers |
+| `/zweitkonten <spieler>` | `freimarken.zweitkonten` | Konten mit gemeinsamer Adresse (Hinweis, kein Beweis); dasselbe Recht bekommt den Hinweis beim Beitritt |
+| - | `freimarken.meldungen` | liest auch den Hinweis der Werbebremse |
 | - | `freimarken.strafen.dauerhaft` | Dauerhaft oder laenger als die Hoechstdauer strafen |
 | - | `freimarken.strafen.team` | Teammitglieder strafen |
 | `/einsehen` | `freimarken.einsehen` | In fremde Behaelter sehen, ohne etwas zu nehmen |
@@ -60,7 +62,7 @@ Diese Rechte stehen ab Werk auf **true** - jeder darf, bedient wird am Ort per M
 | `freimarken.mitglied` | eigener Mitgliedsstand | `/mitglied`, `/mitglied abzeichen an\|aus`, `/mitglied tafel an\|aus` |
 | `freimarken.freistadt` | Stadtmenue der Freistadt, in der man steht | `/freistadt` ohne Argument (Besitzer-Taten laufen ueber Besitz und Kassenrecht) |
 | `freimarken.vorrat.nutzen` | Vorratshaendler Wendelin (Menue `vorrat`) | `/vorrat`, `/vorrat kaufen <ware> [bestaetigen [preis [ladungen]]]`, `/vorrat feuerwerk`, `/vorrat ausruf [text]`, `/vorrat konfetti [an\|aus]` |
-| `freimarken.buendnis` | Ratsherr der eigenen Stadt, Knopf Buendnis (nur Auskunft) | `/buendnis` (liste, gruenden, umbenennen, einladen, annehmen, ablehnen, austreten, aufloesen, fuehrung, chat); der eigentliche Riegel ist der Besitz der Stadt, Einladen/Umbenennen/Aufloesen/Fuehrung nur die fuehrende Stadt; Gruenden, Umbenennen, Austreten und Aufloesen erst mit `bestaetigen` |
+| `freimarken.buendnis` | Ratsherr der eigenen Stadt, Knopf Buendnis (Auskunft; Besitzer: Name zum Gruenden/Umbenennen per Eingabefenster, danach die Rueckfrage im Chat) | `/buendnis` (liste, gruenden, umbenennen, einladen, annehmen, ablehnen, austreten, aufloesen, fuehrung, chat, kasse, einzahlen, spenden, auszahlen, reise); einzahlen = aus der Stadtkasse (nur Besitzer, Stadtsteuerschuld sperrt), spenden = privat (eigene Steuerschuld sperrt), auszahlen nur die fuehrende Stadt in eine Mitgliedsstadtkasse; reise = derselbe Weg wie `/warp freistadt` mit der Auflage der Zielstadt und braucht zusaetzlich `freimarken.reisen`; der eigentliche Riegel ist der Besitz der Stadt, Einladen/Umbenennen/Aufloesen/Fuehrung nur die fuehrende Stadt; Gruenden, Umbenennen, Austreten und Aufloesen erst mit `bestaetigen` |
 | `freimarken.heirat` | Menue `trauung` (gebaut; eine Figur mit `menue: trauung` steht noch aus) | `/heirat` (antrag, annehmen, ablehnen, trauung [bestaetigen <anteil>], scheidung [bestaetigen <preis> \| zuruecknehmen], zuhause [setzen]) |
 | `freimarken.beruf` | Zunftmeister Ludwig, Meisterbuch (Fertigkeitsstufe auf der Berufseite) | `/beruf fertigkeiten` - Erfahrung, Stufe und freie Faehigkeiten je Grundberuf |
 | `freimarken.wiki` | Hauptmenue, Knopf Das Wiki | `/wiki [thema]` (`/hilfe` ist das Mini-Wiki, `/hilfe befehle` die Befehlsliste) |

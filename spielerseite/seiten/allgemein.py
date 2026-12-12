@@ -158,6 +158,8 @@ def fristen(einstellungen: Einstellungen) -> dict[str, Any]:
         "hoechstdauer_tagen": tagen(e.sitzung_hoechstdauer_tage),
         "codes_tage": tage(e.codes_aufbewahren_tage),
         "stornierte_tage": tage(e.stornierte_loeschen_tage),
+        "entbannung_tage": tage(e.entbannung_antwort_tage),
+        "entbannung_offen": e.entbannung_offen,
         "bremse_fenster": dauer(e.bremse_fenster_sekunden),
         "bremse_takt": dauer(aufraeumen.BREMSE_TAKT_SEKUNDEN),
         "eigen_takt": dauer(aufraeumen.EIGEN_TAKT_SEKUNDEN),

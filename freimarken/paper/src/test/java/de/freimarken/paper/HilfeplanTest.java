@@ -244,6 +244,8 @@ class HilfeplanTest {
                         Map.entry("einsehen", EinsichtBefehle.RECHT),
                         // /auftrag [A14] - Streit um Dienste, nur das Team.
                         Map.entry("auftrag", AuftragBefehle.RECHT),
+                        // [D40] /zweitkonten - nur das Team.
+                        Map.entry("zweitkonten", Zweitkontenwache.RECHT),
                         Map.entry("portal", PortalBefehle.RECHT))),
                 gebaut, "Ein Eintrag traegt ein anderes Recht als sein Befehl.");
     }

@@ -191,6 +191,10 @@ def start_viaproxy(cfg: dict) -> bool:
         wd = _work_dir()
         java = cfg.get("java") or "java"
         try:
+            # Vorher drehen [Pruefer 40], damit die Loeschfrist greift (IPs).
+            from app.services import betrieb_service
+
+            betrieb_service.drehe_log(wd / "viaproxy.log")
             _LOG = open(wd / "viaproxy.log", "ab")  # noqa: SIM115 - Handle lebt bis stop
             _PROC = subprocess.Popen(
                 [java, "-jar", str(Path(jar).resolve()), "config", str(yml)],

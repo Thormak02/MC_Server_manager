@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{# Die Quittung eines Entbannungsantrags. Die Nummer steht nur hier - mit ihr liest der
+   Spieler später die Antwort. #}
+{% block inhalt %}
+<section class="blatt schmal">
+  <h1>Dein Antrag ist eingegangen</h1>
+  <p class="hinweis" role="status">Eingegangen am <strong>{{ am|zeit }}</strong>.</p>
+  <ul>
+    <li>Antragsnummer: <strong>{{ nummer }}</strong></li>
+    <li>Spielername: {{ antrag.name }}</li>
+  </ul>
+  <p><strong>Schreib dir die Antragsnummer auf.</strong> Mit ihr siehst du auf der Seite
+    <a href="/entbannung">Entbannung</a> nach, wie das Team entschieden hat. Ohne sie lässt
+    sich die Antwort hier nicht lesen.</p>
+</section>
+{% endblock %}

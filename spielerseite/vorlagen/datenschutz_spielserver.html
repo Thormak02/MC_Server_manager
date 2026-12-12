@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {# Was der Minecraft-Server selbst speichert - die Webseite hat ihre eigene Erklärung
    (datenschutz.html). Zwei Zahlen kommen aus dem Plugin: die Frist des Blockbuchs aus der
-   config.yml (blockbuch.aufbewahrung-tage) und der Takt der Stiftertafel aus
+   config.yml (blockbuch.aufbewahrung-tage), die Frist des Zweitkonten-Hinweises
+   (moderation.zweitkonten.aufbewahrung-tage) und der Takt der Stiftertafel aus
    FreimarkenPlugin.richteStiftertafelEin, dazu deren Abstand nach einem Lesefehler
    (Stiftertafel.ERNEUERN_MS); test_vertrag.py hält sie gegen diesen Text. #}
 {% block inhalt %}
@@ -43,6 +44,20 @@
     <li><strong>Strafen:</strong> wer wann von wem stummgeschaltet, hinausgeworfen oder gesperrt
       wurde, mit Grund und Dauer. Laufende Sperren stehen öffentlich in der
       <a href="/bannliste">Bannliste</a>.</li>
+    <li><strong>Zweitkonten-Hinweis:</strong> Bei jedem Beitritt merkt sich der Server zu Ihrer
+      Kennung einen Prüfwert Ihrer IP-Adresse und die Zeit des Besuchs. Den Prüfwert bildet er
+      mit einem geheimen Schlüssel (HMAC); die Adresse selbst speichert er dafür nicht, lokale
+      Adressen gar nicht, bei IPv6 nur das Netz. Teilen sich mehrere Konten eine Adresse, sieht
+      das Team beim Beitritt einen Hinweis mit den Namen dieser Konten, und das Protokoll
+      (Abschnitt 3) vermerkt ihn. Das ist nur ein Hinweis, keine Strafe: Familie,
+      Wohngemeinschaft oder Schule teilen sich oft eine Adresse. Der Zweck ist, Bannumgehung
+      und Missbrauch mit Zweitkonten zu erkennen; Rechtsgrundlage ist Art. 6 Abs. 1 lit. f
+      DSGVO (Abschnitt 9). Ein Eintrag wird nach 30 Tagen ohne Besuch von dieser Adresse
+      gelöscht.</li>
+    <li><strong>Werbebremse:</strong> Nennt eine Chatnachricht, ein Befehl, ein Schild, ein Buch
+      oder ein anderes Textfeld die Adresse eines fremden Servers, wird der Text nicht gesendet.
+      Das Team sieht dann Ihren Spielernamen, die genannte Adresse und wo sie stand; dieselbe
+      Zeile steht im Protokoll (Abschnitt 3). Eine Strafe folgt daraus nicht von selbst.</li>
   </ul>
   <p>Meldungen und Strafen bleiben ohne feste Frist gespeichert, damit das Team wiederholte Verstöße erkennt. Das
     Team kann außerdem in Kisten und Inventare sehen; darüber speichert der Server nichts.</p>
@@ -109,6 +124,6 @@
     lit. f DSGVO beruht (Abschnitt 9), können Sie aus Gründen, die sich aus Ihrer besonderen Situation
     ergeben, jederzeit widersprechen (Art. 21 DSGVO).</p>
 
-  <p class="leise">Stand: 10.12.2026</p>
+  <p class="leise">Stand: 12.12.2026</p>
 </article>
 {% endblock %}

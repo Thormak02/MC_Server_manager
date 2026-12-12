@@ -339,6 +339,12 @@ mark:
       pferd-name: "Pferdename"
       pferd-rufen: "Pferd gerufen"
       pferd-tierarzt: "Tierarzt fuers Pferd"
+      # [C40] Die Buendniskasse: buendniskasse-* stehen nur im Verlauf des Buendniskontos.
+      buendnis-spende: "in die Buendniskasse"
+      stadtkasse-an-buendnis: "an die Buendniskasse"
+      buendniskasse-eingang: "Einzahlung"
+      buendniskasse-ausgang: "an eine Stadtkasse"
+      stadtkasse-von-buendnis: "aus der Buendniskasse"
       # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
       gedenken: "Gedenktafel gestiftet"
       gedenken-erstattet: "Gedenktafel zurueck"
@@ -713,6 +719,7 @@ befehl:
     auftrag: "Auftragsbrett fuers Team - Streitfaelle entscheiden, anstoessige Auftraege entfernen"
     # 10.12.2026, A31: der eigene Vorrat an Verbrauchsware. Fuer JEDEN (freimarken.vorrat.nutzen).
     vorrat: "Dein Vorrat an Feuerwerk und anderer Verbrauchsware - kaufen im Muenzhaus, zuenden, ausrufen"
+    zweitkonten: "Konten mit gemeinsamer Adresse - ein Hinweis, kein Beweis"
     buendnis: "Buendnisse zwischen Freistaedten - gruenden, einladen, Buendnis-Chat"
 
 parzelle:
@@ -1785,6 +1792,8 @@ warp:
   stadt-aufschrift: "Freistadt {name}"
   # Die Welt der Freistaedte fehlt (freistaedte.welt).
   stadt-keine-welt: "<warnung>Die Welt der Freistaedte fehlt - sag es dem Betreiber.</warnung>"
+  # Dir fehlt das Recht freimarken.reisen - auch /buendnis reise faehrt dann nicht.
+  stadt-kein-recht: "<warnung>Reisen ist dir gerade nicht erlaubt.</warnung>"
   # {name} {was} - diese Stadt hat noch keinen Teleporter [Plan 16]. OHNE diesen Satz
   #   erschiene sie als stadt-unbekannt, also als Tippfehler - eine Luege ueber einen
   #   Namen, den es gibt. {was} nennt, WAS fehlt; ohne die Angabe weiss der
@@ -2234,6 +2243,14 @@ markt:
   # Kopf des Blocks Haendler-Tipps (bezahlte Hervorhebung, /werbung markt) - die
   # Zeilen darunter sind markt.zeile. Ohne laufende Werbung fehlt der ganze Block.
   tipps-kopf: "<kopf>Haendler-Tipps</kopf>"
+  # /markt suchen <gegenstand> [11.12.2026]: alle Kistenshops, die ihn handeln - erst
+  #   die Verkaeufer nach Preis je Stueck, dann die Ankaeufer. Die Treffer sind
+  #   markt.zeile. {gegenstand} wie getippt, {anzahl} wie viele Shops es sind.
+  suche-kopf: "<kopf>{gegenstand} im Handel ({anzahl})</kopf>"
+  suche-leer: "<hinweis>Kein Shop handelt gerade {gegenstand}.</hinweis>"
+  # {weitere} wie viele Treffer nicht gezeigt sind - die billigsten stehen oben.
+  suche-mehr: "<gedaempft>... und {weitere} weitere</gedaempft>"
+  suche-hinweis: "<fliesstext>Suchen mit /markt suchen und dem Gegenstand, zum Beispiel /markt suchen diamond</fliesstext>"
 
 # Die Markthalle (Plan 7.1, Schritt 8 Teil A): /laden zeigt die Ladeneinheiten.
 #
@@ -3032,6 +3049,13 @@ shop:
     # NENNT DEN BETRAG: Eine Absage, die nicht sagt, wie viel fehlt, laesst ihn raten -
     #   und raten heisst hier, Mark zu sammeln, ohne zu wissen, wie viele.
     ladengebuehr-zu-teuer: "<warnung>Ein Laden in dieser Stadt kostet {gebuehr} - das hast du nicht.</warnung><fliesstext>\nDie Gebuehr geht in die Stadtkasse; sie stellt der Betreiber ein.</fliesstext>"
+    # {gebuehr} - der hoechste Ankaufpreis, den dieses Bundschild fuer seine Menge tragen
+    #   darf: Der Bund zahlt nie mehr als die Arbeit (bundesmarkt.ankauf-hoechstens-lohn-prozent).
+    mehr-als-die-arbeit: "<warnung>Der Bund zahlt fuer diese Menge hoechstens {gebuehr}.</warnung><fliesstext>\nMehr, als die Arbeit fuer die Gewinnung einbringt, kauft er nicht an.</fliesstext>"
+    # Ein Bundschild fuer eine Ware, fuer deren Gewinnung kein Lohn steht (oder mit
+    #   Besonderheit) - der Riegel kann sie nicht vergleichen und weist sie darum ab. Frei
+    #   gibt sie der Betreiber in bundesmarkt.ankauf-ohne-lohn.
+    ohne-lohn: "<warnung>Fuer diese Ware steht kein Lohn zum Vergleichen.</warnung><fliesstext>\nDer Bund kauft sie nur an, wenn der Betreiber sie freigibt.</fliesstext>"
     # Die Datenbank hat geschwiegen. SAGT AUSDRUECKLICH "NOCH EINMAL VERSUCHEN": Eine
     #   Absage ohne Ausweg liest ein Spieler als Verbot, baut sein Schild ab und kommt
     #   nicht wieder.
@@ -5381,13 +5405,10 @@ lotterie:
     # {gewinn} der Name aus der config.yml, {menge} der Betrag beziehungsweise die
     #   Stueckzahl, {preis} was das Los gekostet hat - auch 0, denn das gratis Los ist
     #   der Kern der ganzen Einrichtung.
-    # {menge} traegt seine EINHEIT schon: Sie kommt aus waehrung.betrag
-    #   beziehungsweise waehrung.goldmark - dort steht das Wort fuer einen Betrag, und
+    # {menge} traegt seine EINHEIT schon: Sie kommt aus waehrung.betrag - dort steht
+    #   das Wort fuer einen Betrag, und
     #   von dort kommt jeder Betrag, den ein Spieler liest. Darum steht hier kein "Mark".
     mark: "<bestaetigung>{gewinn}:</bestaetigung> <geld>{menge}</geld> <gedaempft>(Los: {preis})</gedaempft>"
-    goldmark:
-      eins: "<bestaetigung>{gewinn}:</bestaetigung> <geld>{menge}</geld> <gedaempft>(Los: {preis})</gedaempft>"
-      viele: "<bestaetigung>{gewinn}:</bestaetigung> <geld>{menge}</geld> <gedaempft>(Los: {preis})</gedaempft>"
     gegenstand:
       eins: "<bestaetigung>Gewonnen: {gewinn}</bestaetigung> <gedaempft>(Los: {preis})</gedaempft>"
       viele: "<bestaetigung>Gewonnen: {menge} x {gewinn}</bestaetigung> <gedaempft>(Los: {preis})</gedaempft>"
@@ -6683,7 +6704,7 @@ buendnis:
   # Der Knopf im Stadtmenue beim Ratsherrn - zeigt dieselbe Auskunft wie /buendnis.
   knopf:
     name: "<kopf>Buendnis</kopf>"
-    erklaerung: "<fliesstext>Das Buendnis dieser Stadt und offene Einladungen - im Chat.</fliesstext>"
+    erklaerung: "<fliesstext>Das Buendnis dieser Stadt: Auskunft, Kasse, gruenden oder umbenennen.</fliesstext>"
   info:
     kopf: "<kopf>Buendnis {buendnis}</kopf> <gedaempft>- {anzahl} von hoechstens {hoechstens} Staedten:</gedaempft>"
     stadt: "<fliesstext> - {stadt}</fliesstext>"
@@ -6699,6 +6720,30 @@ buendnis:
     an: "<hinweis>Deine Chatzeilen gehen jetzt in das Buendnis {buendnis}. Zurueck: /buendnis chat</hinweis>"
     aus: "<fliesstext>Deine Chatzeilen gehen wieder an alle.</fliesstext>"
     kein-buendnis: "<warnung>Du bist Buerger keiner Stadt in einem Buendnis.</warnung>"
+  # [11.12.2026, C40] Die Buendniskasse. {stand} - was darin liegt; {betrag} - die bewegte
+  # Summe; {stadt} - die Stadt, in deren Kasse ausgezahlt wurde.
+  kasse:
+    stand: "<fliesstext>Buendniskasse:</fliesstext> <geld>{stand}</geld> <gedaempft>- einzahlen: /buendnis einzahlen BETRAG (aus der Stadtkasse) oder /buendnis spenden BETRAG</gedaempft>"
+    eingezahlt: "<bestaetigung>{betrag} liegen jetzt zusaetzlich in der Kasse des Buendnisses {buendnis}.</bestaetigung>"
+    ausgezahlt: "<bestaetigung>{betrag} aus der Kasse des Buendnisses {buendnis} sind in der Stadtkasse {stadt}.</bestaetigung>"
+    reicht-nicht: "<warnung>Dafuer reicht die Kasse nicht - gebraucht werden {betrag}.</warnung>"
+    betrag-ungueltig: "<warnung>Der Betrag muss eine ganze Zahl ueber 0 sein.</warnung>"
+  # Der Buendnis-Teleporter: /buendnis reise STADT. Die Auflage der Zielstadt gilt wie bei
+  # /warp freistadt. {stadt} - die gewuenschte Stadt; {buendnis} - das eigene Buendnis.
+  reise:
+    fremd: "<warnung>{stadt} gehoert nicht zum Buendnis {buendnis}.</warnung>"
+  # Beim Beitritt: eine Einladung, die kam, waehrend der Besitzer nicht da war.
+  einladung-wartet: "<hinweis>Eine Stadt von dir ist in das Buendnis {buendnis} eingeladen. In der Stadt annehmen: /buendnis annehmen {buendnis}</hinweis>"
+  # Die Buendnis-Seite beim Ratsherrn. {kosten} - die Gebuehr; {min}/{max} - die Namensgrenzen.
+  seite:
+    auskunft-name: "<kopf>Auskunft</kopf>"
+    auskunft-erklaerung: "<fliesstext>Das Buendnis dieser Stadt, seine Kasse und offene Einladungen - im Chat.</fliesstext>"
+    gruenden-name: "<kopf>Buendnis gruenden</kopf>"
+    gruenden-erklaerung: "<fliesstext>Namen eingeben - danach nennt der Chat die Gebuehr ({kosten}) und fragt nach.</fliesstext>"
+    umbenennen-name: "<kopf>Buendnis umbenennen</kopf>"
+    umbenennen-erklaerung: "<fliesstext>Neuen Namen eingeben - danach nennt der Chat die Gebuehr ({kosten}) und fragt nach.</fliesstext>"
+    eingabe-titel: "<kopf>Name des Buendnisses</kopf>"
+    eingabe-feld: "<fliesstext>{min} bis {max} Zeichen, ein Wort (Buchstaben, Ziffern, - und _)</fliesstext>"
 
 # BAHN-A: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
 # DIE HAUSMIETE [08.12.2026, B2] - /haus. Der Hauptweg wird das Tuerschild und der
@@ -7278,6 +7323,38 @@ gedenken:
     raeumen-wurf: "<warnung>Sockel {platz} liess sich nicht raeumen.</warnung><fliesstext> Mehr im Server-Protokoll.</fliesstext>"
     raeumen-unlesbar: "<warnung>Sockel {platz} nicht geraeumt: das Gedenkbuch ist gerade nicht lesbar.</warnung><fliesstext> Spaeter noch einmal versuchen.</fliesstext>"
 
+# Der Schutz im Spiel [D40]: die Werbebremse (moderation.werbebremse in der config.yml)
+# und die Zweitkonten-Erkennung (moderation.zweitkonten).
+schutz:
+  werbung:
+    # An den Sprecher: Seine Zeile (Chat, Befehl, Schild, Buch, Amboss oder Textfenster)
+    # ist NICHT hinausgegangen. {adresse} ist die erkannte Adresse, entschleiert.
+    abgewiesen: "<warnung>Nicht gesendet: {adresse} sieht aus wie eine Serveradresse, und Werbung fuer andere Server ist hier nicht erlaubt.</warnung>"
+    # An das Team, das gerade im Spiel ist (Recht freimarken.meldungen). Keine Strafe -
+    # die verhaengt ein Mensch. {spieler} {adresse} {weg}
+    hinweis: "<warnung>Werbebremse:</warnung><fliesstext> {spieler} schrieb {adresse} ({weg}) - nicht gesendet.</fliesstext>"
+    # Die Woerter fuer {weg} - ohne Farbe, sie stehen IN einem Satz.
+    weg:
+      chat: "Chat"
+      befehl: "Befehl"
+      schild: "Schild"
+      buch: "Buch"
+      amboss: "Amboss"
+      fenster: "Textfenster"
+  zweitkonto:
+    # Beim Beitritt an das Team (Recht freimarken.zweitkonten): Dieses Konto kam von einer
+    # Adresse, von der in der Aufbewahrungsfrist auch andere Konten kamen. KEIN Beweis -
+    # Familie, WG und Schule teilen sich eine Adresse. {spieler} {andere} (Namen, mit Komma)
+    hinweis: "<warnung>Zweitkonto?</warnung><fliesstext> {spieler} teilt sich eine Adresse mit: {andere}. Mehr mit /zweitkonten {spieler}</fliesstext>"
+    kopf: "<betont>Konten mit derselben Adresse wie {spieler}:</betont>"
+    # Eine Zeile je anderem Konto. {zuletzt} nach dem Muster unten.
+    zeile: "<fliesstext>- {name}, zuletzt {zuletzt}</fliesstext>"
+    keine: "<fliesstext>{spieler} teilt sich in der Aufbewahrungsfrist mit niemandem eine Adresse.</fliesstext>"
+    unbekannt: "<warnung>Einen Spieler {spieler} kennt der Server nicht.</warnung>"
+    gestoert: "<warnung>Die Adressliste ist gerade nicht lesbar.</warnung><fliesstext> Mehr im Server-Protokoll.</fliesstext>"
+    aus: "<fliesstext>Die Zweitkonten-Erkennung ist aus (moderation.zweitkonten.an).</fliesstext>"
+    datum: "dd.MM.yyyy HH:mm"
+
 # BAHN-D: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
 # Das Stadtmenue [09.12.2026, E12]: beim Ratsherrn und ueber /freistadt ohne Argument in einer Stadt.
 stadtmenue:
@@ -7408,4 +7485,75 @@ stadtmenue:
     # Die Leiste oben am Bildschirm fuer jeden in der Stadt, solange das Fest laeuft [E21].
     leiste: "<betont>Stadtfest in {stadt} - noch {minuten} Min.</betont>"
 
+# DIE DRACHENFLUEGE [11.12.2026, E40]: das Menue des Drachenwarts, Freischaltung (einmal in
+# Goldmark), Flug (jedes Mal in Mark). {preis} ist fertig gesetzt, {ziel} der Routenname.
+drachenflug:
+  gestoert: "<warnung>Der Drachenhorst ist gerade nicht erreichbar - nichts gebucht. Versuche es gleich noch einmal.</warnung>"
+  aus: "<warnung>Die Drachen ruhen gerade - heute fliegt niemand.</warnung>"
+  menue:
+    titel: "Drachenwart"
+    freischalten:
+      # {preis} - in Goldmark.
+      name: "<kopf>Drachenfluege freischalten - {preis}</kopf>"
+      erklaerung: "<fliesstext>Einmalig. Danach fliegst du von hier zu jedem Ziel - jeder Flug kostet Mark. Klick: weiter</fliesstext>"
+    freischalten-ja:
+      # {preis} - in Goldmark.
+      name: "<bestaetigung>Ja, fuer {preis} freischalten</bestaetigung>"
+      erklaerung: "<fliesstext>Klick: kaufen</fliesstext>"
+    route:
+      # {ziel} {preis}
+      name: "<kopf>{ziel} - {preis}</kopf>"
+      # {sekunden}
+      erklaerung: "<fliesstext>Etwa {sekunden} Sekunden auf dem Ruecken des Drachen. Klick: weiter</fliesstext>"
+    flug-ja:
+      # {ziel} {preis}
+      name: "<bestaetigung>Ja, nach {ziel} fliegen fuer {preis}</bestaetigung>"
+      erklaerung: "<fliesstext>Klick: aufsitzen</fliesstext>"
+    keine:
+      name: "<kopf>Kein Flug von hier</kopf>"
+      erklaerung: "<fliesstext>Von diesem Horst fliegt gerade kein Drache.</fliesstext>"
+  # {preis} - in Goldmark.
+  freigeschaltet: "<bestaetigung>Die Drachenfluege sind freigeschaltet</bestaetigung><fliesstext> - bezahlt {preis}. Waehle jetzt dein Ziel.</fliesstext>"
+  absage:
+    # {preis} - der neue Preis.
+    neues-angebot: "<warnung>Der Preis hat sich gerade geaendert - jetzt {preis}. Bitte noch einmal bestaetigen.</warnung>"
+    steuerschuld: "<warnung>Erst die Steuerschuld begleichen - bis dahin schaltet der Drachenwart nichts frei.</warnung>"
+    # {preis} - in Goldmark.
+    zu-wenig-goldmark: "<warnung>Dafuer fehlen dir Goldmark - die Freischaltung kostet {preis}.</warnung>"
+    # {reichweite} - in Bloecken.
+    fern: "<warnung>Komm naeher an den Drachenwart - hoechstens {reichweite} Bloecke.</warnung>"
+    gesperrt: "<warnung>Erst die Drachenfluege freischalten.</warnung>"
+    # {sekunden} - so lange noch.
+    kampf: "<warnung>Mitten im Kampf steigt niemand auf einen Drachen - noch {sekunden} Sekunden.</warnung>"
+    schon-im-flug: "<warnung>Du fliegst doch schon.</warnung>"
+    voll: "<warnung>Alle Drachen sind gerade unterwegs - versuche es gleich noch einmal.</warnung>"
+    rennen: "<warnung>Waehrend eines Rennens fliegt niemand.</warnung>"
+    falsche-welt: "<warnung>Dieser Drache fliegt von einem anderen Horst ab.</warnung>"
+  # {ziel} {sekunden}
+  start: "<bestaetigung>Festhalten - der Drache fliegt nach {ziel}.</bestaetigung><fliesstext> Etwa {sekunden} Sekunden.</fliesstext>"
+  # {ziel}
+  gelandet: "<bestaetigung>Gelandet: {ziel}.</bestaetigung>"
+  # {ziel} - nach Abmelden, Neustart oder Neuladen mitten im Flug.
+  notlandung: "<hinweis>Dein Drachenflug endete unterwegs - du bist sicher in {ziel} gelandet.</hinweis>"
+
 # BAHN-E: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+
+# DIE GRENZEN JE CHUNK [11.12.2026, F40] - config.yml chunkgrenzen.
+chunkgrenze:
+  # Das Setzen wurde abgebrochen: {gruppe} - der Anzeigename der Gruppe (chunkgrenzen.gruppen.<name>.anzeige),
+  #   {hoechstens} - wie viele davon je Chunk erlaubt sind.
+  zu-viele: "<warnung>In diesem Chunk stehen schon {hoechstens} {gruppe} - mehr laesst die Stadt nicht zu. Bau den Rest im Nachbarchunk.</warnung>"
+
+# /freimarken boden [F37] - TEAM-TEXT, aus dem Quelltext in die Sprachdatei [F40].
+boden-nachzug:
+  nicht-bereit: "<fliesstext>/freimarken boden ist nicht bereit - ohne Marktstadt gibt es keinen Weg nachzuziehen.</fliesstext>"
+  hilfe: "<fliesstext>Benutzung: /freimarken boden x z zeigt, was am Weg um Parzelle x/z nicht zur Ablage passt; mit ok dahinter wird nachgezogen.</fliesstext>"
+  # {x}/{z} die Parzelle, {spalten} und {bloecke} gezaehlt.
+  nachgezogen: "<fliesstext>Boden um Parzelle {x}/{z} nachgezogen: {spalten} Spalten, {bloecke} Bloecke gesetzt.</fliesstext>"
+  # {x}/{z} die Parzelle.
+  passt: "<fliesstext>Boden um Parzelle {x}/{z}: Weg und Mauer passen zur Ablage - nichts zu tun.</fliesstext>"
+  # Vier Zeilen. {x}/{z} die Parzelle, {spalten} gezaehlt, {von-x} {bis-x} {von-z} {bis-z} der Bereich,
+  #   {verschwindet} Bloecke verschwinden, {verfuellt} Fehlstellen werden gefuellt.
+  vorschau: "<fliesstext>Boden um Parzelle {x}/{z}: {spalten} Spalten passen nicht zur Ablage.\nBetroffen: x {von-x} bis {bis-x}, z {von-z} bis {bis-z} - Weg-Schmuck der Stadt dort wuerde mit geraeumt.\nDabei verschwinden {verschwindet} Bloecke, {verfuellt} Fehlstellen werden gefuellt.\nNachziehen mit /freimarken boden {x} {z} ok</fliesstext>"
+  # {x}/{z} die Parzelle.
+  abgebrochen: "<fliesstext>Boden um Parzelle {x}/{z}: abgebrochen, siehe Serverprotokoll.</fliesstext>"

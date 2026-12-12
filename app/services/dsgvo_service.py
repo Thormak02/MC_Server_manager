@@ -1,0 +1,243 @@
+"""DSGVO-Werkzeug (40g): Auskunft je Spieler und Loeschplan als Trockenlauf.
+
+AUSKUNFT (Art. 15): Alle Zeilen, die eine Spielerkennung (UUID) tragen - im Plugin, in der
+Spielerseite und im Manager. Im Plugin findet das Werkzeug die Spalten SELBST: jede
+``char(36)``-Spalte aus ``information_schema`` des Plugin-Schemas. Eine neue Tabelle des
+Plugins kommt also ohne Nachtrag hier mit. Gelesen wird nur ueber
+``freimarken_db_service.frage`` (nur SELECT) und ``spielerseite_db_service.lies`` (weisse
+Liste) - der Manager schreibt die Spieldaten nie direkt (Plan 12a.2 Regel 2).
+
+DRITTDATEN (Art. 15 Abs. 4): Jede fremde Kennung und die Felder, die einer anderen Person
+gehoeren (Abschnitt ``drittdaten`` im Loeschplan), sind in der Auskunft geschwaerzt - in der
+Seite UND in der Datei. Ein Name, der auf mehrere Kennungen passt, gibt keine Auskunft: Dann
+braucht es die UUID. Eine Tabelle mit ``GRENZE`` Zeilen steht als gekuerzt in ``stoerungen``.
+
+LOESCHPLAN (Art. 17): Je gefundener Tabelle die Regel aus ``app/assets/dsgvo_loeschplan.yml``
+(loeschen, pseudonymisieren, behalten). Eine Tabelle ohne Regel ist "pruefen", nie
+"loeschen". Ausgefuehrt wird hier NICHTS: Fuer das Plugin braucht es einen Befehl im Plugin,
+fuer die Tabellen der Seite einen Loeschauftrag, den die Seite selbst ausfuehrt (eine
+Tabelle, ein Schreiber). Beides ist noch nicht gebaut.
+
+Nicht erfasst und darum als Hinweis in jeder Auskunft: Serverprotokolle und Chat (Name und
+Adresse in den Logdateien des Servers, auch in deren Sicherungen), die Sitzungen und
+eingeloesten Codes der Seite (nur Hashes, der Manager liest sie nicht) und das Audit-Log des
+Managers (nennt Spieler nur in Freitext).
+"""
+from __future__ import annotations
+
+import re
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from app.services import freimarken_db_service as fdb
+from app.services import spielerseite_db_service as sdb
+
+PLAN_DATEI = Path(__file__).resolve().parents[1] / "assets" / "dsgvo_loeschplan.yml"
+REGELN = ("loeschen", "pseudonymisieren", "behalten")
+GRENZE = 1000
+SPALTEN_GRENZE = 3000
+AKTION = "dsgvo.auskunft"
+
+MUSTER_KENNUNG = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+MUSTER_NAME = re.compile(r"[A-Za-z0-9_]{1,16}")
+_BEZEICHNER = re.compile(r"[a-z][a-z0-9_]{0,63}")
+
+SQL_UUID_SPALTEN = (
+    "SELECT table_name AS tabelle, column_name AS spalte FROM information_schema.columns "
+    "WHERE table_schema = DATABASE() AND data_type = 'char' "
+    "AND character_maximum_length = 36 ORDER BY table_name, ordinal_position")
+SQL_KENNUNG_ZUM_NAMEN = ("SELECT spieler, name, zuletzt FROM spielernamen "
+                         "WHERE LOWER(name) = :name ORDER BY zuletzt DESC LIMIT 5")
+
+# Die Tabellen der Spielerseite, die der Manager lesen darf, mit ihren Kennungsspalten.
+SEITE: dict[str, tuple[str, ...]] = {
+    "bestellungen": ("spieler", "empfaenger"),
+    "mitglieder_spiegel": ("spieler",),
+    "entbannungsantraege": ("spieler",),
+}
+SQL_SEITE_ERKLAERUNGEN = (
+    "SELECT v.*, b.spieler AS besteller FROM vertragserklaerungen v "
+    "JOIN bestellungen b ON b.nummer = v.nummer "
+    "WHERE b.spieler = :k OR b.empfaenger = :k LIMIT :grenze")
+SQL_SEITE_ENTBANNUNGSSTAND = (
+    "SELECT s.* FROM entbannungsstand s JOIN entbannungsantraege a ON a.nummer = s.nummer "
+    "WHERE a.spieler = :k LIMIT :grenze")
+
+HINWEISE = (
+    "Serverprotokolle (logs/ des Servers und ihre Sicherungen) enthalten Name, Chat und "
+    "Adresse - von Hand nach dem Namen durchsuchen.",
+    "Sitzungen und eingeloeste Codes der Spielerseite liegen nur als Hash vor; der Manager "
+    "liest sie nicht. Sie verfallen nach den Fristen der Datenschutzerklaerung.",
+    "Das Audit-Log des Managers nennt Spieler nur in Freitext.",
+)
+
+
+def lade_plan(datei: Path = PLAN_DATEI) -> dict[str, dict[str, str]]:
+    roh = yaml.safe_load(datei.read_text(encoding="utf-8")) or {}
+    regeln = roh.get("regeln") or {}
+    plan: dict[str, dict[str, str]] = {}
+    for schluessel, eintrag in regeln.items():
+        regel = str((eintrag or {}).get("regel") or "")
+        if regel not in REGELN:
+            raise ValueError("Unbekannte Regel bei " + str(schluessel) + ": " + regel)
+        plan[str(schluessel)] = {"regel": regel, "grund": str(eintrag.get("grund") or "")}
+    return plan
+
+
+def lade_drittdaten(datei: Path = PLAN_DATEI) -> dict[str, Any]:
+    """``{"ersatz": str, "felder": {feld: (eigentuemerspalte, ...)}}`` aus dem Loeschplan."""
+    roh = (yaml.safe_load(datei.read_text(encoding="utf-8")) or {}).get("drittdaten") or {}
+    felder = {str(f): tuple(str(s) for s in (spalten or ()))
+              for f, spalten in (roh.get("felder") or {}).items()}
+    return {"ersatz": str(roh.get("ersatz") or "(geschwaerzt)"), "felder": felder}
+
+
+def schwaerze(zeile: dict[str, Any], kennung: str, dritte: dict[str, Any],
+              tabelle: str = "") -> dict[str, Any]:
+    """Eine Zeile ohne Daten anderer Personen: fremde Kennungen und fremde Felder."""
+    ersatz = dritte["ersatz"]
+    ergebnis: dict[str, Any] = {}
+    for spalte, wert in zeile.items():
+        if isinstance(wert, str) and MUSTER_KENNUNG.fullmatch(wert.strip().lower()) \
+                and wert.strip().lower() != kennung:
+            ergebnis[spalte] = ersatz
+            continue
+        eigner = dritte["felder"].get(tabelle + "." + spalte, dritte["felder"].get(spalte))
+        if eigner is not None and wert not in (None, "") and not any(
+                str(zeile.get(s) or "").strip().lower() == kennung for s in eigner):
+            ergebnis[spalte] = ersatz
+            continue
+        ergebnis[spalte] = wert
+    return ergebnis
+
+
+def regel_fuer(plan: dict[str, dict[str, str]], schema: str, tabelle: str) -> dict[str, str]:
+    return plan.get(schema + "." + tabelle, {"regel": "pruefen",
+                                             "grund": "keine Regel im Loeschplan"})
+
+
+def uuid_spalten(server) -> dict[str, list[str]]:
+    """``{tabelle: [spalte, ...]}`` - jede char(36)-Spalte des Plugin-Schemas."""
+    ergebnis: dict[str, list[str]] = {}
+    for z in fdb.frage(server, SQL_UUID_SPALTEN, grenze=SPALTEN_GRENZE):
+        tabelle = str(z.get("tabelle") or z.get("TABLE_NAME") or "")
+        spalte = str(z.get("spalte") or z.get("COLUMN_NAME") or "")
+        if _BEZEICHNER.fullmatch(tabelle) and _BEZEICHNER.fullmatch(spalte):
+            ergebnis.setdefault(tabelle, []).append(spalte)
+    return ergebnis
+
+
+def kennungen_zu(server, eingabe: str) -> list[str]:
+    """Eine Kennung bleibt eine; ein Name wird ueber spielernamen aufgeloest."""
+    roh = (eingabe or "").strip()
+    if MUSTER_KENNUNG.fullmatch(roh.lower()):
+        return [roh.lower()]
+    if not MUSTER_NAME.fullmatch(roh):
+        raise ValueError("Bitte eine Spielerkennung (UUID) oder einen Spielernamen angeben.")
+    treffer = fdb.frage(server, SQL_KENNUNG_ZUM_NAMEN, {"name": roh.lower()}, grenze=5)
+    if len(treffer) > 1:
+        # spielernamen haelt je Spieler den zuletzt gesehenen Namen - nach einer Umbenennung
+        # tragen zwei Personen denselben. Eine Auskunft gilt EINER Person: UUID verlangen.
+        raise ValueError("Der Name passt auf mehrere Spieler - bitte die UUID angeben: " + "; ".join(
+            str(z["spieler"]) + " (zuletzt " + str(_wert(z.get("zuletzt"))) + ")"
+            for z in treffer))
+    return [str(z["spieler"]) for z in treffer]
+
+
+def _wert(v: Any) -> Any:
+    if isinstance(v, (datetime, date)):
+        return v.isoformat()
+    if isinstance(v, (bytes, bytearray)):
+        return "<" + str(len(v)) + " Bytes>"
+    return v
+
+
+def _zeilen(zeilen: list[dict[str, Any]], kennung: str, dritte: dict[str, Any], *,
+            wo: str, stoerungen: list[str]) -> list[dict[str, Any]]:
+    if len(zeilen) >= GRENZE:
+        stoerungen.append("Gekuerzt auf " + str(GRENZE) + " Zeilen: " + wo
+                          + " - Rest von Hand nachlesen.")
+    tabelle = wo.rsplit(".", 1)[-1]
+    return [schwaerze({k: _wert(v) for k, v in z.items()}, kennung, dritte, tabelle)
+            for z in zeilen]
+
+
+def _plugin(server, kennung: str, spalten: dict[str, list[str]], dritte: dict[str, Any],
+            stoerungen: list[str]) -> dict[str, list]:
+    gefunden: dict[str, list] = {}
+    for tabelle, namen in sorted(spalten.items()):
+        bedingung = " OR ".join("`" + s + "` = :k" for s in namen)
+        satz = "SELECT * FROM `" + tabelle + "` WHERE " + bedingung + " LIMIT :grenze"
+        zeilen = fdb.frage(server, satz, {"k": kennung, "grenze": GRENZE}, grenze=GRENZE)
+        if zeilen:
+            gefunden[tabelle] = _zeilen(zeilen, kennung, dritte, wo="freimarken." + tabelle,
+                                        stoerungen=stoerungen)
+    return gefunden
+
+
+def _seite(kennung: str, dritte: dict[str, Any],
+           stoerungen: list[str]) -> tuple[dict[str, list], str]:
+    gefunden: dict[str, list] = {}
+    try:
+        for tabelle, namen in SEITE.items():
+            bedingung = " OR ".join(s + " = :k" for s in namen)
+            zeilen = sdb.lies("SELECT * FROM " + tabelle + " WHERE " + bedingung
+                              + " LIMIT :grenze", {"k": kennung, "grenze": GRENZE},
+                              grenze=GRENZE)
+            if zeilen:
+                gefunden[tabelle] = _zeilen(zeilen, kennung, dritte,
+                                            wo="spielerseite." + tabelle, stoerungen=stoerungen)
+        for tabelle, satz in (("vertragserklaerungen", SQL_SEITE_ERKLAERUNGEN),
+                              ("entbannungsstand", SQL_SEITE_ENTBANNUNGSSTAND)):
+            zeilen = sdb.lies(satz, {"k": kennung, "grenze": GRENZE}, grenze=GRENZE)
+            if zeilen:
+                gefunden[tabelle] = _zeilen(zeilen, kennung, dritte,
+                                            wo="spielerseite." + tabelle, stoerungen=stoerungen)
+    except sdb.SpielerseiteDbFehler as fehler:
+        return gefunden, str(fehler)
+    return gefunden, ""
+
+
+def _manager(db, kennung: str, dritte: dict[str, Any]) -> dict[str, list]:
+    from sqlalchemy import or_
+
+    from app.models.shop_bestellung import ShopBestellung
+
+    belege = db.query(ShopBestellung).filter(or_(ShopBestellung.spieler == kennung,
+                                                 ShopBestellung.empfaenger == kennung)).all()
+    if not belege:
+        return {}
+    spalten = [c.name for c in ShopBestellung.__table__.columns]
+    return {"shop_bestellungen": [schwaerze({s: _wert(getattr(b, s)) for s in spalten},
+                                            kennung, dritte, "shop_bestellungen")
+                                  for b in belege]}
+
+
+def auskunft(db, server, eingabe: str, *, plan: dict | None = None) -> dict[str, Any]:
+    """Alles, was zu dieser Eingabe gespeichert ist, mit dem Loeschplan je Tabelle."""
+    plan = lade_plan() if plan is None else plan
+    dritte = lade_drittdaten()
+    kennungen = kennungen_zu(server, eingabe)
+    spalten = uuid_spalten(server)
+    ergebnis: dict[str, Any] = {"eingabe": eingabe.strip(), "kennungen": kennungen,
+                                "erstellt_am": sdb.fuer_datenbank().isoformat() + "Z",
+                                "daten": {}, "plan": [], "stoerungen": [],
+                                "hinweise": list(HINWEISE)}
+    for kennung in kennungen:
+        teile = {"freimarken": _plugin(server, kennung, spalten, dritte,
+                                       ergebnis["stoerungen"])}
+        teile["spielerseite"], stoerung = _seite(kennung, dritte, ergebnis["stoerungen"])
+        if stoerung:
+            ergebnis["stoerungen"].append("Spielerseite: " + stoerung)
+        teile["manager"] = _manager(db, kennung, dritte)
+        ergebnis["daten"][kennung] = teile
+        for schema, tabellen in teile.items():
+            for tabelle, zeilen in tabellen.items():
+                eintrag = regel_fuer(plan, schema, tabelle)
+                ergebnis["plan"].append({"kennung": kennung, "schema": schema,
+                                         "tabelle": tabelle, "zeilen": len(zeilen),
+                                         **eintrag})
+    return ergebnis

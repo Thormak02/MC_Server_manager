@@ -11,8 +11,13 @@ Dieses Wiki ist nur fuer das Team: **lesen ab Moderator, bearbeiten ab Admin** (
 ## Die Seiten
 - [[team-befehle-und-rechte]] - wer welchen Befehl darf, Rollenliste
 - [[moderation]] - Melden, Strafen, Werbung entfernen, Namen, Streitfaelle
+- [[strafkatalog]] - Vergehen -> Stufe und Dauer, Entbannungsantraege (VORSCHLAG)
+- [[zweitkonten-vorschlag]] - Regel fuer Zweitkonten (VORSCHLAG, Betreiber entscheidet)
+- [[datenschutz-auskunft]] - DSGVO: Auskunft und Loeschung je Spieler im Manager
 - [[wirtschaft-stellschrauben]] - welche Felder im Manager, Sprungschutz, was einen Neustart braucht
 - [[installer-ablauf]] - Plugin einspielen, Altfurt einspielen
+- [[erster-live-start]] - Eroeffnungstag: Startcheck, Reihenfolge, Testdaten, Op-Rechte, Whitelist
+- [[plugin-rueckweg]] - Rueckweg nach fehlgeschlagenem Plugin-Update (altes Jar + Abzug)
 - [[bankfach-abgleich]] - was tun bei SEVERE-Zeilen zum Bankfach
 - [[mitgliedschaft-verwalten]] - Mitgliedschaft freischalten, Erinnerungsmail, Leistung zuruecknehmen
 - [[ungewiss-faelle]] - "Ob das geklappt hat, liess sich nicht feststellen" - wo nachsehen

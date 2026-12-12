@@ -798,12 +798,19 @@ def _mark_server_stopped(server_id: int, exit_code: int | None) -> None:
         server = db.get(Server, server_id)
         if not server:
             return
+        # Meldung bei Stopp und Absturz [40a-4]: am Zustandswechsel, nicht an der Ursache.
+        ereignis = None
+        vorher = server.status
         if server.status == "stopping":
             server.status = "stopped"
+            ereignis = "stopp"
         elif server.status == "restarting":
             server.status = "restarting"
         elif server.status in {"starting", "running"}:
             server.status = "crashed"
+            # Exit-Code 0 aus "running" ist ein /stop im Spiel, kein Absturz [Pruefer 40]
+            # - sonst ginge ein Fehlalarm ueber ntfy und Mail.
+            ereignis = "stopp" if exit_code == 0 and vorher == "running" else "absturz"
         elif server.status == "backup_running":
             server.status = "stopped"
         elif server.status == "provisioning":
@@ -818,6 +825,10 @@ def _mark_server_stopped(server_id: int, exit_code: int | None) -> None:
             server_id=server_id,
             details=f"exit_code={exit_code}",
         )
+        if ereignis:
+            from app.services import betrieb_service
+
+            betrieb_service.melde_server(db, server, ereignis, code=exit_code)
 
 
 def _looks_like_ingame_restart(line: str, *, server_id: int,
@@ -899,6 +910,10 @@ def _mark_server_running(server_id: int) -> None:
             server.status = "running"
             db.add(server)
             db.commit()
+        # Meldung "gestartet" [40a-4] - im eigenen Faden, hier laeuft die Konsole.
+        from app.services import betrieb_service
+
+        betrieb_service.melde_server(db, server, "start")
 
     _set_start_progress(
         server_id,
@@ -1050,10 +1065,19 @@ def refresh_runtime_states(db: Session, servers: list[Server]) -> None:
                 server.status = "crashed"
                 db.add(server)
                 changed = True
+                # Ein Absturz, den erst der Abgleich bemerkt (fremder Prozess) [40a-4].
+                from app.services import betrieb_service
+
+                betrieb_service.melde_server(db, server, "absturz")
             elif server.status == "stopping":
                 server.status = "stopped"
                 db.add(server)
                 changed = True
+                # Kam der Abgleich dem Ausgabe-Faden zuvor, meldet jener keinen Stopp
+                # mehr (der Status ist schon "stopped") [Pruefer 40].
+                from app.services import betrieb_service
+
+                betrieb_service.melde_server(db, server, "stopp")
 
         if not currently_running:
             _cleanup_process_registry(server.id)
@@ -1610,6 +1634,16 @@ def start_server(
 
             bluemap_service.vor_dem_start(db, server)
         except Exception:  # noqa: BLE001
+            pass
+
+        # Betrieb eines Freimarken-Servers [40a-2/3]: log-ips=false und Paper-Anti-Xray,
+        # je nach Schalter im Manager (Freimarken -> Betrieb). Der Server ist aus.
+        try:
+            from app.services import betrieb_service
+
+            for zeile in betrieb_service.vor_dem_start(db, server):
+                console_service.append_output(server.id, zeile)
+        except Exception:  # noqa: BLE001 - darf den Start nie verhindern
             pass
 
         # Gateway-Netzwerk: Server transfer-bereit machen (accept-transfers=true), damit

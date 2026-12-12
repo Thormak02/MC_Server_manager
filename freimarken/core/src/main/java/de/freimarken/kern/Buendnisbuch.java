@@ -33,6 +33,10 @@ public final class Buendnisbuch {
     /** Was aus einem Versuch wurde. */
     public enum Bescheid {
         GEGRUENDET, UMBENANNT, EINGELADEN, BEIGETRETEN, ABGELEHNT, AUSGETRETEN, AUFGELOEST,
+        /** In die Buendniskasse eingezahlt - aus der Stadtkasse oder privat [C40]. */
+        EINGEZAHLT,
+        /** Aus der Buendniskasse in eine Stadtkasse gezahlt [C40]. */
+        AUSGEZAHLT,
         FUEHRUNG_UEBERGEBEN,
         /** Buendnisse sind in der config.yml abgeschaltet. */
         AUS,
@@ -52,6 +56,10 @@ public final class Buendnisbuch {
         NICHT_MITGLIED,
         /** Die Stadt ist schon die, um die es geht. */
         SELBST,
+        /** Die Stadtkasse oder die Buendniskasse reicht fuer diesen Betrag nicht [C40]. */
+        KASSE_REICHT_NICHT,
+        /** Kein Betrag ueber 0 [C40]. */
+        BETRAG_UNGUELTIG,
         GESTOERT,
         /** Das Festschreiben scheiterte - vielleicht ist es trotzdem gebucht. */
         UNGEWISS;
@@ -118,6 +126,9 @@ public final class Buendnisbuch {
      */
     private BiConsumer<UUID, List<Buendnisablage.Mitglied>> aufloesung = (b, m) -> { };
 
+    /** Die gemeinsame Kasse [C40] - null, bis {@link #gibKasse} lief; dann ist sie GESTOERT. */
+    private Buendniskasse buendniskasse;
+
     /**
      * Eine offene Einladung - mit Buendnisname und Besitzer der Zielstadt, damit die
      * Vervollstaendigung (Nebenfaden) die Ablage nicht braucht [A39, Pruefer].
@@ -149,6 +160,24 @@ public final class Buendnisbuch {
     /** Den Verteiler der Buendniskasse - einmal beim Start (Block 2). */
     public void gibAufloesung(BiConsumer<UUID, List<Buendnisablage.Mitglied>> haken) {
         this.aufloesung = haken == null ? (b, m) -> { } : haken;
+    }
+
+    /**
+     * Die Buendniskasse [C40] - einmal beim Start. Setzt zugleich den Verteiler der
+     * Aufloesung ({@link Buendniskasse#verteileImZug}): Wer eine Kasse hat, verteilt sie.
+     */
+    public void gibKasse(Buendniskasse kasse) {
+        if (kasse == null) {
+            throw new IllegalArgumentException("Ohne Kasse geht es nicht");
+        }
+        this.buendniskasse = kasse;
+        this.aufloesung = kasse::verteileImZug;
+    }
+
+    /** Was in der Kasse dieses Buendnisses liegt; 0 ohne Kasse. Wirft bei einer Stoerung. */
+    public long kassenstand(UUID buendnis) {
+        Buendniskasse k = buendniskasse;
+        return k == null || buendnis == null ? 0L : k.stand(buendnis);
     }
 
     public Buendniswerte werte() {
@@ -492,6 +521,125 @@ public final class Buendnisbuch {
                 return null;
             });
             return Entscheid.mit(Bescheid.FUEHRUNG_UEBERGEBEN, buendnis(kennung), 0L);
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.geworfen(Bescheid.UNGEWISS, fehler);
+        } catch (RuntimeException fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, fehler);
+        }
+    }
+
+    // --- Die Buendniskasse [11.12.2026, C40] --------------------------------------------
+
+    /**
+     * In die Buendniskasse einzahlen - fuer die Stadt, in der der Spieler STEHT; sie muss in
+     * einem Buendnis sein. Beides zaehlt als Einzahlung DIESER Stadt, dem Schluessel der
+     * Verteilung bei der Aufloesung.
+     *
+     * <p><b>Aus der Stadtkasse</b> nur ihr Besitzer, und die Steuerschuld der STADT sperrt -
+     * wie beim Abheben, denn das Geld verlaesst die Stadt. <b>Privat</b> darf jeder, der
+     * dort steht; seine EIGENE Steuerschuld sperrt ({@link Steuersperre#gesperrt}), sonst
+     * schoebe ein Schuldner sein Guthaben am Steuerkonto vorbei in eine Kasse, aus der es
+     * spaeter in eine Stadtkasse zurueckkommt.
+     */
+    public Entscheid zahleEin(Parzelle stadt, UUID spieler, long betrag,
+                              boolean ausStadtkasse) {
+        if (!werte.get().an()) {
+            return Entscheid.nur(Bescheid.AUS);
+        }
+        if (stadt == null || !stadt.istFreistadt() || stadt.kasse() == null) {
+            return Entscheid.nur(Bescheid.KEINE_STADT);
+        }
+        if (spieler == null || (ausStadtkasse && !stadt.gehoert(spieler))) {
+            return Entscheid.nur(Bescheid.NICHT_BESITZER);
+        }
+        if (betrag <= 0L) {
+            return Entscheid.nur(Bescheid.BETRAG_UNGUELTIG);
+        }
+        Buendniskasse k = buendniskasse;
+        if (k == null) {
+            return Entscheid.nur(Bescheid.GESTOERT);
+        }
+        try {
+            Optional<Buendnis> eigenes = vonStadt(stadt.kasse());
+            if (eigenes.isEmpty()) {
+                return Entscheid.nur(Bescheid.KEIN_BUENDNIS);
+            }
+            if (ausStadtkasse ? steuersperre.stadtGesperrt(stadt)
+                    : steuersperre.gesperrt(spieler)) {
+                return Entscheid.nur(Bescheid.STEUERSPERRE);
+            }
+            UUID kennung = eigenes.get().kennung();
+            Bescheid ergebnis = zug.fuehreAus(() -> {
+                // IM Zug noch einmal: Zwischen Lesen und Zug kann die Stadt ausgetreten sein.
+                Optional<Buendnisablage.Mitglied> zeile = ablage.vonStadt(stadt.kasse());
+                if (zeile.isEmpty() || !zeile.get().buendnis().equals(kennung)) {
+                    return Bescheid.KEIN_BUENDNIS;
+                }
+                // ERST abbuchen: false heisst "reicht nicht", und dann ist nichts geschrieben.
+                boolean gebucht = ausStadtkasse ? k.vonStadt(stadt, kennung, betrag)
+                        : k.vonSpieler(kasse, spieler, kennung, betrag);
+                if (!gebucht) {
+                    return ausStadtkasse ? Bescheid.KASSE_REICHT_NICHT : Bescheid.ZU_WENIG_GELD;
+                }
+                ablage.zahleEin(stadt.kasse(), betrag);
+                return Bescheid.EINGEZAHLT;
+            });
+            return Entscheid.mit(ergebnis, ergebnis == Bescheid.KEIN_BUENDNIS ? null
+                    : buendnis(kennung), betrag);
+        } catch (Zug.Ungewiss fehler) {
+            return Entscheid.geworfen(Bescheid.UNGEWISS, fehler);
+        } catch (RuntimeException fehler) {
+            return Entscheid.geworfen(Bescheid.GESTOERT, fehler);
+        }
+    }
+
+    /**
+     * Aus der Buendniskasse in die Stadtkasse einer Mitgliedsstadt - nur die Fuehrung (der
+     * Besitzer der fuehrenden Stadt, in ihr stehend). Nie auf ein Spielerkonto.
+     */
+    public Entscheid zahleAus(Parzelle stadt, UUID spieler, Parzelle ziel, long betrag) {
+        Optional<Bescheid> vorab = vorab(stadt, spieler);
+        if (vorab.isPresent()) {
+            return Entscheid.nur(vorab.get());
+        }
+        if (ziel == null || !ziel.istFreistadt() || ziel.kasse() == null) {
+            return Entscheid.nur(Bescheid.KEINE_STADT);
+        }
+        if (betrag <= 0L) {
+            return Entscheid.nur(Bescheid.BETRAG_UNGUELTIG);
+        }
+        Buendniskasse k = buendniskasse;
+        if (k == null) {
+            return Entscheid.nur(Bescheid.GESTOERT);
+        }
+        try {
+            Optional<Buendnis> eigenes = vonStadt(stadt.kasse());
+            if (eigenes.isEmpty()) {
+                return Entscheid.nur(Bescheid.KEIN_BUENDNIS);
+            }
+            if (!stadt.kasse().equals(eigenes.get().fuehrung())) {
+                return Entscheid.nur(Bescheid.NICHT_FUEHRUNG);
+            }
+            if (!eigenes.get().hat(ziel.kasse())) {
+                return Entscheid.nur(Bescheid.NICHT_MITGLIED);
+            }
+            UUID kennung = eigenes.get().kennung();
+            Bescheid ergebnis = zug.fuehreAus(() -> {
+                // IM Zug noch einmal: Fuehrung und Mitgliedschaft des Ziels koennen sich
+                // zwischen Lesen und Zug geaendert haben.
+                Optional<Buendnisablage.Mitglied> von = ablage.vonStadt(stadt.kasse());
+                if (von.isEmpty() || !von.get().buendnis().equals(kennung)
+                        || !von.get().fuehrt()) {
+                    return Bescheid.NICHT_FUEHRUNG;
+                }
+                Optional<Buendnisablage.Mitglied> an = ablage.vonStadt(ziel.kasse());
+                if (an.isEmpty() || !an.get().buendnis().equals(kennung)) {
+                    return Bescheid.NICHT_MITGLIED;
+                }
+                return k.anStadt(kennung, ziel, betrag) ? Bescheid.AUSGEZAHLT
+                        : Bescheid.KASSE_REICHT_NICHT;
+            });
+            return Entscheid.mit(ergebnis, buendnis(kennung), betrag);
         } catch (Zug.Ungewiss fehler) {
             return Entscheid.geworfen(Bescheid.UNGEWISS, fehler);
         } catch (RuntimeException fehler) {

@@ -359,6 +359,119 @@ def einspielbefehl(pfad_im_serverordner: str) -> str:
             + ' < "' + pfad_im_serverordner + '"')
 
 
+# ------------------------------------------------ das Schema der Spielerseite [40a-1]
+#
+# WARUM ES DAS GIBT [11.12.2026]: Im Schema der Spielerseite liegen die Bestellungen und
+# die Vertragserklaerungen (Widerruf, Kuendigung) - beides mit Aufbewahrungspflicht. Bis
+# heute lag es in KEINER Sicherung; gesichert wurde nur das Schema des Plugins.
+#
+# GEZOGEN MIT DEM KONTO DES MANAGERS (``spielerseite_manager``), und das ist eine
+# Entscheidung: Es liest genau die Tabellen, die zaehlen (TABELLEN_LESEN in
+# spielerseite_db_service - Bestellungen, Erklaerungen, Bestellstand, Sortiment,
+# Einstellungen, Mitgliederspiegel, Impressum). Die drei anderen fehlen MIT ABSICHT:
+# ``sitzungen`` und ``eingeloeste_codes`` tragen Hashes von Anmeldungen (derselbe Grund
+# wie bei den verknuepfcodes oben), und ``schema_stand`` fuehrt die Seite selbst - sie
+# legt ihre Tabellen bei jedem Start an. Eine Wiederherstellung laeuft darum so: erst
+# die Seite (oder datenbank_einrichten.ps1) die Tabellen anlegen lassen, dann diesen
+# Abzug einspielen.
+#
+# DIE TABELLEN STEHEN AUSDRUECKLICH HINTER DEM SCHEMA: Ohne Liste versuchte das
+# Werkzeug alle zehn, und an der ersten ohne Leserecht bricht es ab.
+#
+# EINGESPIELT WIRD MIT ROOT: Der Abzug traegt ``DROP TABLE``, und keines der beiden
+# Konten der Seite darf DROP.
+#
+# NICHT IM ARCHIV DER SICHERUNG [Pruefer 40]: Die Zip laedt, wer Dateirecht auf den
+# Server hat; Kundendaten sieht im Manager erst ein Admin. Der Abzug liegt darum NEBEN
+# der Zip (``backup_service.seitenabzug_pfad``), ohne Web-Download.
+
+
+def tabellen_spielerseite() -> tuple[str, ...]:
+    """Die Tabellen des Abzugs - dieselbe Liste, die der Manager lesen darf."""
+    from app.services.spielerseite_db_service import TABELLEN_LESEN
+
+    return tuple(sorted(TABELLEN_LESEN))
+
+
+def _zugang_spielerseite() -> dict[str, str] | None:
+    """Der Zugang des Managers zum Schema der Seite - oder ``None`` ohne Zugangsdatei.
+
+    Wirft ``SpielerseiteDbFehler``, wenn die Datei da, aber unbrauchbar ist: Das ist
+    ein Befund, kein "nicht eingerichtet".
+    """
+    from app.services import spielerseite_db_service as sdb
+
+    if not sdb.pfad_zugang().is_file():
+        return None
+    zugang = sdb.lies_zugang()
+    return {"rechner": zugang.host, "port": str(zugang.port), "schema": zugang.schema,
+            "benutzer": zugang.benutzer, "passwort": zugang.passwort}
+
+
+def schreibe_abzug_spielerseite(ziel: Path) -> tuple[bool | None, str | None]:
+    """Zieht einen Abzug des Schemas der Spielerseite nach ``ziel`` [40a-1].
+
+    ``(None, None)``: keine Spielerseite eingerichtet - die Frage stellt sich nicht, und
+    die Sicherung bekommt keinen Satz dazu. Sonst ``(gelungen, Satz)`` wie
+    ``schreibe_abzug``: Ein Fehlschlag laesst die Sicherung gelingen und steht im
+    Hinweis.
+
+    Dieselben Optionen wie beim Plugin-Schema (``--single-transaction``,
+    ``--add-drop-table``, kein Schalter fuer ganze Datenbanken) - nur stehen hier die
+    Tabellen hinter dem Schema, siehe oben.
+    """
+    from app.services.spielerseite_db_service import SpielerseiteDbFehler
+
+    try:
+        zugang = _zugang_spielerseite()
+    except SpielerseiteDbFehler as fehler:
+        return False, "Abzug der Spielerseite nicht moeglich: " + str(fehler)
+    if zugang is None:
+        return None, None
+    pfad = werkzeug()
+    if pfad is None:
+        return False, ("Spielerseite nicht gesichert: kein mariadb-dump oder mysqldump"
+                       " gefunden (Umgebungsvariable " + UMGEBUNGSVARIABLE + ").")
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    gelungen, meldung = _lauf(pfad, zugang, [
+        "--single-transaction",
+        "--quick",
+        "--add-drop-table",
+        "--default-character-set=utf8mb4",
+        zugang["schema"],
+        *tabellen_spielerseite(),
+    ], heraus=ziel)
+    if not gelungen:
+        try:
+            ziel.unlink()
+        except OSError:
+            pass
+        return False, "Abzug der Spielerseite fehlgeschlagen: " + meldung
+    groesse = ziel.stat().st_size if ziel.is_file() else 0
+    if groesse <= 0:
+        try:
+            ziel.unlink()
+        except OSError:
+            pass
+        return False, "Der Abzug der Spielerseite blieb leer."
+    return True, ("Spielerseite gesichert: Schema " + zugang["schema"] + ", "
+                  + str(len(tabellen_spielerseite())) + " Tabellen, " + str(groesse)
+                  + " Bytes.")
+
+
+def einspielbefehl_spielerseite(pfad_im_serverordner: str) -> str:
+    """Die Zeile, die den Abzug der Seite einspielt - als ROOT, ohne Kennwort [40a-1]."""
+    try:
+        zugang = _zugang_spielerseite()
+    except Exception:  # noqa: BLE001 - eine Zeile zum Kopieren darf nichts kippen
+        zugang = None
+    if zugang is None:
+        return ""
+    werkzeugname = (werkzeug_einspielen() or Path("mariadb")).name
+    return (werkzeugname + " --host=" + zugang["rechner"] + " --port=" + zugang["port"]
+            + " -u root -p " + zugang["schema"] + ' < "' + pfad_im_serverordner + '"')
+
+
 def spiele_ein_ins_testschema(quelle: Path) -> tuple[bool, str]:
     """Spielt einen Abzug in das TESTSCHEMA ein - und kann nichts anderes.
 

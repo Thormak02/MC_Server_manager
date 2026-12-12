@@ -169,6 +169,8 @@ class HilfeBefehlTest {
                         "&#e3c57e/einsehen&#6e7a82 - &#a5b4bfIn fremde Behaelter sehen, ohne etwas zu nehmen",
                         // /auftrag [A14] steht NUR hier - es haengt am Teamrecht.
                         "&#e3c57e/auftrag&#6e7a82 - &#a5b4bfAuftragsbrett fuers Team - Streitfaelle entscheiden, anstoessige Auftraege entfernen",
+                        // [D40] /zweitkonten - nur mit freimarken.zweitkonten.
+                        "&#e3c57e/zweitkonten&#6e7a82 - &#a5b4bfKonten mit gemeinsamer Adresse - ein Hinweis, kein Beweis",
                         "&#e3c57e/portal&#6e7a82 - &#a5b4bfTore in den Torhaeusern Altfurts setzen und entfernen",
                         // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                         // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
@@ -324,7 +326,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(62, ALLES.size());
+        assertEquals(63, ALLES.size());
     }
 
     @Test

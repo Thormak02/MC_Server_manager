@@ -119,6 +119,22 @@ def test_frist_des_blockbuchs_wie_im_plugin(a):
     assert "nach " + tage + " Tagen gelöscht" in a.client.get("/datenschutz/spielserver").text
 
 
+def test_zweitkonten_und_werbebremse_wie_im_plugin(a):
+    """Die Erklärung des Spielservers nennt den Zweitkonten-Hinweis mit der Frist des Plugins
+    (moderation.zweitkonten.aufbewahrung-tage) und die Protokollzeile der Werbebremse."""
+    config = (Path(__file__).resolve().parents[2] / "freimarken" / "paper" / "src" / "main"
+              / "resources" / "config.yml").read_text(encoding="utf-8")
+    abschnitt = config.split(chr(10) + "  zweitkonten:" + chr(10))[1]
+    tage = re.search("aufbewahrung-tage: ([0-9]+)", abschnitt).group(1)
+    text = a.client.get("/datenschutz/spielserver").text
+    hinweis = text.split("Zweitkonten-Hinweis:")[1].split("</li>")[0]
+    assert "nach " + tage + " Tagen ohne Besuch" in hinweis
+    for wort in ("HMAC", "keine Strafe", "Art. 6 Abs. 1 lit. f", "Team"):
+        assert wort in hinweis, wort
+    bremse = text.split("Werbebremse:")[1].split("</li>")[0]
+    assert "Protokoll" in bremse and "Adresse" in bremse
+
+
 def test_stiftertafel_wie_im_plugin(a):
     """Die Stiftertafel steht in der Erklärung des Spielservers - mit dem Takt des Plugins.
 
@@ -144,7 +160,7 @@ def test_stiftertafel_wie_im_plugin(a):
     # Die Zustimmung ueberdauert das Ende der Stufe [Pruefer 29].
     assert "Ihre Zustimmung bleibt dabei gespeichert" in seite
     assert "Art. 6 Abs. 1 lit. a DSGVO" in seite
-    assert "Stand: 10.12.2026" in seite
+    assert "Stand: 12.12.2026" in seite
 
 
 def test_abzeichen_im_spiel_wie_im_plugin(a):

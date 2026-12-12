@@ -38,7 +38,8 @@ class WirtschaftsgruppeTest {
                     + " handel_erhalten handel_erstattet handel_zurueck grundstueck_gekauft"
                     + " grundstueck_verkauft grundstueck_erstattet grundstueck_gebuehr"
                     + " freistadt_ladengebuehr stadtkasse_ausgezahlt"
-                    + " auftrag_hinterlegt auftrag_belohnung auftrag_erstattet"),
+                    + " auftrag_hinterlegt auftrag_belohnung auftrag_erstattet"
+                    + " buendnis_spende"),
             Map.entry("boden", "parzelle_gekauft parzelle_erstattet zusammenlegung"
                     + " zusammenlegung_erstattet freistadt_gegruendet freistadt_erstattet"
                     + " freistadt_aufgegeben werder_gekauft werder_erstattet wolke_genommen"
@@ -57,8 +58,10 @@ class WirtschaftsgruppeTest {
             // Dieselben sechs wie STADTKONTO_GRUENDE im Manager.
             Map.entry("stadtkassen", "stadtkasse_gebuehr stadtkasse_ladengebuehr"
                     + " stadtkasse_zurueck stadtkasse_abgehoben stadtrecht stadtkasse_grundsteuer"
-                    + " freistadt_ausbau stadtkasse_fest stadtkasse_fest_zurueck"),
-            Map.entry("treuhand", "treuhand_eingang treuhand_ausgang"),
+                    + " freistadt_ausbau stadtkasse_fest stadtkasse_fest_zurueck"
+                    + " stadtkasse_an_buendnis stadtkasse_von_buendnis"),
+            Map.entry("treuhand", "treuhand_eingang treuhand_ausgang"
+                    + " buendniskasse_eingang buendniskasse_ausgang"),
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile

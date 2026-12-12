@@ -932,6 +932,26 @@ public enum Buchungsgrund {
      */
     PFERD_TIERARZT("pferd_tierarzt", Richtung.AUSGABE),
 
+    /**
+     * Ein Spieler zahlt privat in die Buendniskasse [11.12.2026, C40]. Die Gegenzeile auf dem
+     * Buendniskonto ist {@link #BUENDNISKASSE_EINGANG}.
+     */
+    BUENDNIS_SPENDE("buendnis_spende", Richtung.AUSGABE),
+
+    /** Eine Stadtkasse zahlt in die Buendniskasse [C40] - nur der Stadtbesitzer. */
+    STADTKASSE_AN_BUENDNIS("stadtkasse_an_buendnis", Richtung.AUSGABE),
+
+    /**
+     * Geld kommt auf dem Buendniskonto an - nie auf einem Spielerkonto [C40]. Gruppe TREUHAND:
+     * ein Konto, das keinem Spieler gehoert, steht nie im Bericht.
+     */
+    BUENDNISKASSE_EINGANG("buendniskasse_eingang", Richtung.EINNAHME),
+
+    /** Geld verlaesst das Buendniskonto - immer in eine Stadtkasse [C40]. */
+    BUENDNISKASSE_AUSGANG("buendniskasse_ausgang", Richtung.AUSGABE),
+
+    /** Geld aus der Buendniskasse in einer Stadtkasse - Auszahlung oder Aufloesung [C40]. */
+    STADTKASSE_VON_BUENDNIS("stadtkasse_von_buendnis", Richtung.EINNAHME),
     // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
     /**
      * Eine Gedenktafel gestiftet [09.12.2026, D2, D11] - Vorkasse beim Antrag. Eine reine
@@ -1065,6 +1085,8 @@ public enum Buchungsgrund {
             case PFERD_KAUF, PFERD_STUFE, PFERD_RUESTUNG, PFERD_NAME -> Buch.MARK;
             case PFERD_RUFEN -> Buch.MARK;
             case PFERD_TIERARZT -> Buch.MARK;
+            case BUENDNIS_SPENDE, STADTKASSE_AN_BUENDNIS, BUENDNISKASSE_EINGANG,
+                     BUENDNISKASSE_AUSGANG, STADTKASSE_VON_BUENDNIS -> Buch.MARK;
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
             case GEDENKEN, GEDENKEN_ERSTATTET -> Buch.MARK;
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
@@ -1116,7 +1138,9 @@ public enum Buchungsgrund {
             case STADTKASSE_GEBUEHR, STADTKASSE_LADENGEBUEHR, STADTKASSE_ZURUECK,
                      STADTKASSE_ABGEHOBEN, STADTRECHT,
                      STADTKASSE_GRUNDSTEUER, FREISTADT_AUSBAU,
-                     STADTKASSE_FEST, STADTKASSE_FEST_ZURUECK -> Wirtschaftsgruppe.STADTKASSEN;
+                     STADTKASSE_FEST, STADTKASSE_FEST_ZURUECK,
+                     STADTKASSE_AN_BUENDNIS, STADTKASSE_VON_BUENDNIS
+                    -> Wirtschaftsgruppe.STADTKASSEN;
             case WECHSEL_GOLDMARK_HER, WECHSEL_GOLDMARK_WEG, WECHSEL_GOLDMARK_ZURUECK,
                      MUENZHAUS_KAUF, MUENZHAUS_ERSTATTET, LOTTERIE_GOLDGEWINN,
                      BETREIBER_GOLDGUTSCHRIFT, BETREIBER_GOLDABZUG, GOLDKAUF,
@@ -1136,6 +1160,9 @@ public enum Buchungsgrund {
             case PFERD_KAUF, PFERD_STUFE, PFERD_RUESTUNG, PFERD_NAME -> Wirtschaftsgruppe.HANDEL;
             case PFERD_RUFEN -> Wirtschaftsgruppe.HANDEL;
             case PFERD_TIERARZT -> Wirtschaftsgruppe.HANDEL;
+            case BUENDNIS_SPENDE -> Wirtschaftsgruppe.UMLAUF;
+            // Das Buendniskonto gehoert keinem Spieler - wie das Treuhandkonto nie im Bericht.
+            case BUENDNISKASSE_EINGANG, BUENDNISKASSE_AUSGANG -> Wirtschaftsgruppe.TREUHAND;
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
             case GEDENKEN, GEDENKEN_ERSTATTET -> Wirtschaftsgruppe.SPENDEN;
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile

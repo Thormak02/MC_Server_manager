@@ -27,6 +27,8 @@ class SteuersperreTafelTest {
             Map.entry("Freistadtbuch", "freistadtbuch"),
             // Die Buendnisse [A39] - Gruenden und Umbenennen sind Kaeufe.
             Map.entry("Buendnisbuch", "neu"),
+            // Die Drachenfluege [E40, Merge 40] - die Freischaltung ist ein Goldmark-Kauf.
+            Map.entry("Drachenbuch", "drachenbuch"),
             Map.entry("Grundstuecksbuch", "grundstuecksbuch"),
             // Die Kaeufe beim Bund [08.12.2026, E3] - ueber die Steuerweiche, weil diese
             // Buecher vor oder ohne das Steuerbuch entstehen.

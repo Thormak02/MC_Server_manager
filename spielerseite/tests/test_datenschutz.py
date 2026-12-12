@@ -94,7 +94,8 @@ def test_jede_zahl_im_text_kommt_aus_dem_kontext(monkeypatch):
                BIBLIOTHEKEN_GROESSE=7_000_000, BIBLIOTHEKEN_VORGAENGER=6)
     text = _text(_seite(sitzung_leerlauf_tage=9, sitzung_hoechstdauer_tage=33,
                         codes_aufbewahren_tage=4, bremse_fenster_sekunden=1260,
-                        zwischenspeicher_sekunden=45, stornierte_loeschen_tage=11))
+                        zwischenspeicher_sekunden=45, stornierte_loeschen_tage=11,
+                        entbannung_antwort_tage=13))
     for satz in (
             # Sitzung und Cookie
             "spätestens nach 9 Tagen ohne Nutzung und in jedem Fall nach 33 Tagen.",
@@ -119,7 +120,9 @@ def test_jede_zahl_im_text_kommt_aus_dem_kontext(monkeypatch):
             "zeigt jeden Abzug höchstens 45 Sekunden lang",
             # Shop: stornierte, nie bezahlte Bestellungen
             "die Seite löscht sie 11 Tage nach der Stornierung aus ihrer Datenbank, spätestens "
-            "30 Minuten danach"):
+            "30 Minuten danach",
+            # Entbannungsantrag (40g)
+            "Ein beantworteter Antrag bleibt 13 Tage nach der Antwort lesbar"):
         assert satz in text, satz
     # Die Sätze für den Fall ohne Wert stehen hier NICHT (die andere Richtung halten
     # test_ohne_wert_steht_ein_eigener_satz und test_jede_protokolldatei_mit_und_ohne_grenze).
@@ -127,7 +130,7 @@ def test_jede_zahl_im_text_kommt_aus_dem_kontext(monkeypatch):
         assert satz not in text, satz
     # Keine Zahl, die nicht aus dem Kontext kommt - und keine fehlt.
     assert _zahlen(text) == {9, 33, 4, 1260 // 60, 180 // 60, 1800 // 60, 56, 250, 2, 7, 6, 45,
-                             11}
+                             11, 13}
 
 
 def test_einzahl(monkeypatch):
@@ -161,14 +164,15 @@ def test_eine_frist_wird_nie_gerundet(monkeypatch):
                BIBLIOTHEKEN_GROESSE=2_500_000, BIBLIOTHEKEN_VORGAENGER=7)
     text = _text(_seite(sitzung_leerlauf_tage=8, sitzung_hoechstdauer_tage=31,
                         codes_aufbewahren_tage=5, bremse_fenster_sekunden=125,
-                        zwischenspeicher_sekunden=45, stornierte_loeschen_tage=12))
+                        zwischenspeicher_sekunden=45, stornierte_loeschen_tage=12,
+                        entbannung_antwort_tage=16))
     for satz in ("125 Sekunden zurückliegt; spätestens 90 Sekunden nach Ablauf",
                  "spätestens 90 Minuten später",
                  "höchstens 1.500 kB groß",
                  "hält sie bei höchstens 2.500 kB und"):
         assert satz in text, satz
     # Gerundet stünde hier 2 (Minuten) oder 1 bzw. 2 oder 3 (Stunden, MB).
-    assert _zahlen(text) == {8, 31, 5, 125, 90, 48, 1500, 3, 2500, 7, 45, 12}
+    assert _zahlen(text) == {8, 31, 5, 125, 90, 48, 1500, 3, 2500, 7, 45, 12, 16}
 
 
 def test_ohne_wert_steht_ein_eigener_satz():
@@ -2033,9 +2037,10 @@ def test_widerspruch_gegen_den_namen_hat_seinen_schalter():
 # --- Shop und Bestellungen (Plan 12b.7) -------------------------------------------------------
 
 def test_shop_abschnitt_steht_hinten_und_nennt_was_der_vertrag_verlangt():
-    """Abschnitt 14 HINTEN, damit die gepinnten Nummern 1 bis 13 bleiben."""
+    """Abschnitt 14 HINTEN, damit die gepinnten Nummern 1 bis 13 bleiben (15, der
+    Entbannungsantrag, kam danach - ebenfalls hinten)."""
     abschnitte = _abschnitte(_seite())
-    assert sorted(abschnitte) == list(range(1, 15))
+    assert sorted(abschnitte) == list(range(1, 16))
     shop = abschnitte[14]
     assert shop.startswith("Shop und Bestellungen")
     for satz in (
@@ -2068,7 +2073,9 @@ def test_shop_abschnitt_steht_hinten_und_nennt_was_der_vertrag_verlangt():
     # Das Abzeichen steht auch bei den öffentlichen Listen und im Profil.
     assert "das Abzeichen einer laufenden Mitgliedschaft (Abschnitt 14)" in abschnitte[6]
     assert "Shop und Bestellungen: wie in Abschnitt 14 beschrieben." in abschnitte[8]
-    assert "Stand: 10.12.2026" in _text(_seite())
+    assert "Entbannungsantrag: wie in Abschnitt 15 beschrieben." in abschnitte[8]
+    assert abschnitte[15].startswith("Entbannungsantrag")
+    assert "Stand: 12.12.2026" in _text(_seite())
 
 
 def test_beim_geschenk_traegt_lit_f_mit_widerspruch():

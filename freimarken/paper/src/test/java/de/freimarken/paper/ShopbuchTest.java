@@ -11,6 +11,8 @@ import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Freistadtwerte;
 import de.freimarken.kern.Kistenshop;
 import de.freimarken.kern.Lagerattrappe;
+import de.freimarken.kern.Lohntafel;
+import de.freimarken.kern.Taetigkeit;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.SpeicherGrundstuecke;
 import de.freimarken.kern.SpeicherKasse;
@@ -178,6 +180,8 @@ class ShopbuchTest {
     @Test
     @DisplayName("Ein Bundshop hat keinen Besitzer - und wird NICHT nach Zugriff gefragt")
     void bundshopGehoertNiemandem() {
+        // Ein Ankauf des Bundes braucht seit B40 einen Lohn zum Vergleichen.
+        steinBringtVierzigPfennige();
         // Die Kiste eines Bundshops gehoert dem Staat, nicht dem Spieler, der das Schild
         // schreibt. Wer das Recht hat, legt ihn auch dort an, wo er selbst nicht bauen
         // darf - und genau das ist der Sinn des eigenen Rechts. Der Wachmann sagt hier
@@ -193,11 +197,103 @@ class ShopbuchTest {
         assertTrue(wachmann.gefragt.isEmpty(), "ein Bundshop fragt den Zugriff gar nicht");
     }
 
+    // --- Der LOHNRIEGEL [11.12.2026] -------------------------------------------
+
+    /** Stein bringt 40 Pfennige - eigene Zahl, nicht die Vorgabe. */
+    private void steinBringtVierzigPfennige() {
+        wirtschaft.uebernimm(wirtschaft.werte().mitVerdienst(wirtschaft.werte().verdienst()
+                .mitLoehnen(Lohntafel.ausLoehnen(List.of(new Lohntafel.Lohn("bergmann",
+                        Taetigkeit.ABBAUEN, "stone", 40L))))));
+        leser.gegenstand = "stone";
+    }
+
+    @Test
+    @DisplayName("40b-9 Ein Bundschild ueber dem Lohn wird abgewiesen, genau am Lohn angelegt")
+    void bundschildNieMehrAlsDieArbeit() {
+        steinBringtVierzigPfennige();
+
+        // 64 Stein zu 40 Pfennigen: hoechstens 25 Mark.
+        Shopbuch.Anlage zuTeuer = anlegeMitBund(ANNA, BUNDWORT, "64", "S 26", "STONE",
+                true);
+        assertEquals(Shopbuch.Bescheid.MEHR_ALS_DIE_ARBEIT, zuTeuer.bescheid());
+        assertEquals(25L, zuTeuer.gebuehr());
+        assertTrue(ablage.alle().isEmpty(), "abgewiesen heisst: nichts geschrieben");
+
+        Shopbuch.Anlage genau = anlegeMitBund(ANNA, BUNDWORT, "64", "S 25", "STONE", true);
+        assertEquals(Shopbuch.Bescheid.ANGELEGT, genau.bescheid());
+    }
+
+    @Test
+    @DisplayName("40b-18 Ein Bundschild ohne Lohn zum Vergleichen wird abgewiesen, freigegeben angelegt")
+    void bundschildOhneLohnAbgewiesen() {
+        steinBringtVierzigPfennige();
+        leser.gegenstand = "leather";
+
+        Shopbuch.Anlage blind = anlegeMitBund(ANNA, BUNDWORT, "64", "S 5000", "STONE",
+                true);
+        assertEquals(Shopbuch.Bescheid.OHNE_LOHN_ZUM_VERGLEICH, blind.bescheid());
+        assertTrue(ablage.alle().isEmpty(), "abgewiesen heisst: nichts geschrieben");
+
+        // Eine Ware mit Besonderheit (umbenannt): ebenso abgewiesen.
+        leser.gegenstand = null;
+        assertEquals(Shopbuch.Bescheid.OHNE_LOHN_ZUM_VERGLEICH, anlegeMitBund(ANNA,
+                BUNDWORT, "64", "S 5000", "STONE", true).bescheid());
+
+        leser.gegenstand = "leather";
+        wirtschaft.uebernimm(wirtschaft.werte().mitMarkt(wirtschaft.werte().markt()
+                .mitOhneLohn(Set.of("leather"))));
+        assertEquals(Shopbuch.Bescheid.ANGELEGT, anlegeMitBund(ANNA, BUNDWORT, "64",
+                "S 5000", "STONE", true).bescheid());
+    }
+
+    @Test
+    @DisplayName("40b-19 Der Startbericht nennt ein stehendes Bundschild ohne Lohn mit Namen")
+    void startberichtNenntBlindes() {
+        ablage.schreibe(new Kistenshop(WELT, 10, 64, 10, 11, 64, 10, null, 64, 0L, 100L,
+                STEIN, Set.of()));
+        steinBringtVierzigPfennige();
+        leser.gegenstand = null;
+
+        List<String> bericht = buch.arbeitsbericht();
+
+        assertEquals(2, bericht.size(), bericht.toString());
+        assertTrue(bericht.get(1).contains("hat keinen Lohn zum Vergleichen"),
+                bericht.get(1));
+        assertTrue(bericht.get(1).startsWith("Bundschild "), bericht.get(1));
+    }
+
+    @Test
+    @DisplayName("40b-10 Ein Spielerschild mit demselben Preis bleibt unberuehrt")
+    void spielerschildOhneRiegel() {
+        steinBringtVierzigPfennige();
+
+        assertEquals(Shopbuch.Bescheid.ANGELEGT,
+                anlege(ANNA, "", "64", "B 500 : S 400", "STONE").bescheid());
+    }
+
+    @Test
+    @DisplayName("40b-11 Der Startbericht meldet ein stehendes Bundschild ueber dem Lohn")
+    void startberichtMeldetVerstoss() {
+        ablage.schreibe(new Kistenshop(WELT, 10, 64, 10, 11, 64, 10, null, 64, 0L, 100L,
+                STEIN, Set.of()));
+        steinBringtVierzigPfennige();
+
+        List<String> bericht = buch.arbeitsbericht();
+
+        assertEquals(2, bericht.size(), bericht.toString());
+        assertTrue(bericht.get(0).contains("1 Ankaufschilder verglichen, 1 darueber"),
+                bericht.get(0));
+        assertTrue(bericht.get(1).contains("zahlt mehr als die Arbeit: hoechstens 25"),
+                bericht.get(1));
+    }
+
     // --- Der ANKAUFSTAND des Bundes [10.11.2026] ------------------------------
 
     @Test
     @DisplayName("Das Bundwort kommt aus dem HALTER - eine Aenderung wirkt sofort")
     void bundwortKommtAusDemHalter() {
+        // Ein Ankauf des Bundes braucht seit B40 einen Lohn zum Vergleichen.
+        steinBringtVierzigPfennige();
         // DER FUND VOM 10.11.2026. Das Wort kam vorher als Text in jeden Aufruf von
         // anlege, also aus dem Stand beim SERVERSTART - und weil ein /freimarken
         // neuladen absichtlich kein Objekt neu baut, wirkte eine Aenderung von
@@ -959,6 +1055,13 @@ class ShopbuchTest {
         @Override
         public boolean taugtAlsShopkiste(String welt, int x, int y, int z) {
             return istKiste;
+        }
+
+        private String gegenstand;
+
+        @Override
+        public String gegenstandsname(Warenprobe ware) {
+            return gegenstand;
         }
     }
 

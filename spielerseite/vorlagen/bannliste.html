@@ -4,6 +4,9 @@
   <h1>Bannliste</h1>
   <p class="leise">Wer gerade vom Server gebannt ist – unbefristet oder bis zu einem Zeitpunkt.
     Aufgehobene und abgelaufene Banne stehen hier nicht. Neueste zuerst.</p>
+  {% if entbannung %}
+  <p>Gebannt und anderer Meinung? <a href="/entbannung">Entbannung beantragen</a>.</p>
+  {% endif %}
   {% if fehler %}
   <p class="hinweis warnung" role="alert">{{ fehler }}</p>
   {% elif not banne %}

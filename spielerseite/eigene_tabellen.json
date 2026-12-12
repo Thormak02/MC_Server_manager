@@ -42,6 +42,15 @@
     "impressum": {
       "schreiber": "manager",
       "spalten": ["schluessel", "inhalt", "geaendert_am"]
+    },
+    "entbannungsantraege": {
+      "schreiber": "seite",
+      "manager_liest": true,
+      "spalten": ["nummer", "spieler", "name", "strafe", "text", "eingegangen_am"]
+    },
+    "entbannungsstand": {
+      "schreiber": "manager",
+      "spalten": ["nummer", "zustand", "antwort", "bearbeiter", "geaendert_am"]
     }
   }
 }

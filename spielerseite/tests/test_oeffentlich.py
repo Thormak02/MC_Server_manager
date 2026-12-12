@@ -213,6 +213,19 @@ def test_vermoegen_ohne_stadtkasse_auch_wenn_sie_die_reichste_ist():
     assert "10.000.000" not in seite                       # Goldmark nie öffentlich
 
 
+def test_vermoegen_ohne_buendniskasse():
+    # 40c-18: Die Kasse eines Buendnisses liegt in kassen wie ein Spieler und ist nie in
+    # parzellen.kasse - nur buendnis_mitglied haelt sie aus der Liste.
+    buendnis = "00000000-0000-0000-0000-0000000000b1"
+    bank = _bank(K1="Clara", K2="Berta")
+    bank.lege("buendnis_mitglied", {"buendnis": buendnis})
+    bank.lege("kassen", {"spieler": buendnis, "mark": 800_000},
+              {"spieler": K[1], "mark": 500}, {"spieler": K[2], "mark": 300})
+    seite = baue(quelle=bank).client.get("/ranglisten?liste=vermoegen").text
+    assert _zeilen(seite) == [["1", "Clara", "500"], ["2", "Berta", "300"]]
+    assert "800.000" not in seite and "000000b1" not in seite
+
+
 def test_vermoegen_ohne_das_treuhandkonto_des_auftragsbretts():
     # Die Treuhand liegt in kassen wie ein Spieler und ist nie in parzellen.kasse:
     # nur die feste Kennung (Treuhand.java) haelt sie aus der Liste.

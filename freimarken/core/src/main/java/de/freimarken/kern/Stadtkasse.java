@@ -166,4 +166,14 @@ public final class Stadtkasse {
     public boolean eroeffne(Parzelle stadt) {
         return kasse.eroeffne(konto(stadt));
     }
+
+    /**
+     * Die Kasse hinter den Stadtkassen - nur fuer die {@link Buendniskasse} in diesem Paket
+     * [11.12.2026, C40]. Das Buendniskonto liegt in DERSELBEN Kasse (Startguthaben 0, der
+     * Riegel oben), und eine Auszahlung trifft das Stadtkonto mit seiner Kennung aus der
+     * Mitgliedszeile, ohne die Stadtzeile noch einmal zu lesen.
+     */
+    Kasse kasseFuerBuendnis() {
+        return kasse;
+    }
 }

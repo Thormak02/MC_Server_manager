@@ -155,9 +155,11 @@ public record Lotteriewerte(boolean an, int freieLoseJeTag, int hoechsteLoseJeTa
      * ungefaehr 180 Mark, und ab dem zweiten kostet es mehr als das.
      *
      * <p>Das MEERESHERZ steht mit Gewicht 2 darin, und es ist der Grund, ueberhaupt
-     * zu ziehen - dasselbe Muster wie in {@link Angelwerte#VORGABE_FAENGE}. Die
-     * GOLDMARK steht mit Gewicht 3 und drei Stueck: gering, wie der Betreiber es
-     * gesagt hat, und damit kein Weg um den Wechselkurs herum.
+     * zu ziehen - dasselbe Muster wie in {@link Angelwerte#VORGABE_FAENGE}.
+     *
+     * <p><b>Keine Goldmark mehr</b> [entschieden 11.12.2026]: Goldmark wird mit Echtgeld
+     * gekauft, und ein Goldgewinn machte die Lotterie zu einem Glied der Kette Echtgeld -
+     * Los - Gewinn. Die Kette ist gebrochen, indem es die Art gar nicht mehr gibt.
      */
     public static final List<Gewinn> VORGABE_GEWINNE = List.of(
             new Gewinn("nieten-trost", Art.MARK, 420, 50L, "", ""),
@@ -172,7 +174,6 @@ public record Lotteriewerte(boolean an, int freieLoseJeTag, int hoechsteLoseJeTa
             new Gewinn("marktschuerze", Art.GEGENSTAND, 15, 1L, "leather_chestplate",
                     "Marktschuerze von Altfurt"),
             new Gewinn("goldener-apfel", Art.GEGENSTAND, 5, 1L, "enchanted_golden_apple", ""),
-            new Gewinn("goldmark", Art.GOLDMARK, 3, 3L, "", ""),
             new Gewinn("meeresherz", Art.GEGENSTAND, 2, 1L, "heart_of_the_sea", ""));
 
     /** Die Werte, die das Programm mitbringt. */
@@ -355,27 +356,31 @@ public record Lotteriewerte(boolean an, int freieLoseJeTag, int hoechsteLoseJeTa
     }
 
 
-    /** Welche Art ein Gewinn ist - was ausgezahlt beziehungsweise geliefert wird. */
+    /**
+     * Welche Art ein Gewinn ist - was ausgezahlt beziehungsweise geliefert wird.
+     *
+     * <p><b>Goldmark gibt es hier nicht</b> [entschieden 11.12.2026]. Bis dahin stand
+     * eine dritte Art GOLDMARK daneben; sie ist gestrichen, damit kein Weg von Echtgeld
+     * ueber das Los zu Goldmark fuehrt. Den Wortlaut der Absage fuer eine alte
+     * Einstellungsdatei haelt {@link #GOLDMARK_GESTRICHEN}.
+     */
     public enum Art {
 
         /** Mark auf das Konto. */
         MARK,
 
         /**
-         * Goldmark auf das Goldkonto.
-         *
-         * <p>Die dritte Quelle fuer Goldmark neben Kauf und Wechsel, und darum mit
-         * Absicht knapp gehalten: Wer sie gross macht, baut einen Weg um den
-         * Wechselkurs herum (Plan 9.2).
-         */
-        GOLDMARK,
-
-        /**
          * Ein Gegenstand in den Rucksack.
          *
          * <p>Auch der Weg fuer kosmetische Gewinne - siehe den Klassenkopf.
          */
-        GEGENSTAND
+        GEGENSTAND;
+
+        /**
+         * Das Wort, mit dem eine alte Einstellungsdatei die gestrichene Goldmark-Art
+         * nennt. Der Leser klagt dafuer mit einem eigenen Satz statt mit "unbekannt".
+         */
+        public static final String GOLDMARK_GESTRICHEN = "goldmark";
     }
 
     /**
@@ -385,7 +390,7 @@ public record Lotteriewerte(boolean an, int freieLoseJeTag, int hoechsteLoseJeTa
      *                     Protokoll und im Bericht, nie im Spiel
      * @param art          was ausgezahlt wird
      * @param gewicht      je hoeher, je oefter; mindestens 1
-     * @param menge        bei {@link Art#MARK} und {@link Art#GOLDMARK} der Betrag, bei
+     * @param menge        bei {@link Art#MARK} der Betrag, bei
      *                     {@link Art#GEGENSTAND} die Stueckzahl
      * @param gegenstand   der Gegenstandsname - nur bei {@link Art#GEGENSTAND}, sonst leer
      * @param anzeigename  wie der Gewinn im Spiel heisst; leer heisst "der Gegenstand

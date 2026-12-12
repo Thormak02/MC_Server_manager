@@ -24,6 +24,8 @@ from app.api.routers.servers import router as servers_router
 from app.api.routers.shop import router as shop_router
 from app.api.routers.server_templates import router as server_templates_router
 from app.api.routers.datei_vorlagen import router as datei_vorlagen_router
+from app.api.routers.entbannung import router as entbannung_router
+from app.api.routers.dsgvo import router as dsgvo_router
 from app.api.routers.system_status import router as system_status_router
 from app.api.routers.users import router as users_router
 from app.api.routers.wiki import router as wiki_router
@@ -197,6 +199,8 @@ def create_app() -> FastAPI:
     app.include_router(shop_router)
     app.include_router(server_templates_router)
     app.include_router(datei_vorlagen_router)
+    app.include_router(entbannung_router)
+    app.include_router(dsgvo_router)
     app.include_router(system_status_router)
     app.include_router(users_router)
     app.include_router(wiki_router)

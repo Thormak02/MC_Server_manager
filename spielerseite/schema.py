@@ -180,6 +180,34 @@ SCHRITTE: tuple[str, ...] = (
       PRIMARY KEY (schluessel)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """.strip(),
+    # Schritt 10: Entbannungsantraege (entbannung.py). Schreiber: die Seite; der Manager
+    # liest sie. strafe ist die Nummer des Banns in strafen (Spielschema) beim Eingang -
+    # mit ihr hebt der Manager den Bann ueber /strafe aufheben auf. Keine Adresse.
+    """
+    CREATE TABLE IF NOT EXISTS entbannungsantraege (
+      nummer         VARCHAR(16)   NOT NULL,
+      spieler        CHAR(36)      NOT NULL,
+      name           VARCHAR(16)   NOT NULL,
+      strafe         BIGINT        NOT NULL,
+      text           VARCHAR(2000) NOT NULL,
+      eingegangen_am DATETIME(3)   NOT NULL,
+      PRIMARY KEY (nummer),
+      KEY ix_entbannung_spieler (spieler),
+      KEY ix_entbannung_strafe (strafe)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 11: die Antwort auf einen Entbannungsantrag. Schreiber: der Manager. Fehlt
+    # die Zeile, ist der Antrag offen.
+    """
+    CREATE TABLE IF NOT EXISTS entbannungsstand (
+      nummer       VARCHAR(16)   NOT NULL,
+      zustand      VARCHAR(16)   NOT NULL,
+      antwort      VARCHAR(1000) NOT NULL,
+      bearbeiter   VARCHAR(80)   NOT NULL,
+      geaendert_am DATETIME(3)   NOT NULL,
+      PRIMARY KEY (nummer)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
 )
 
 

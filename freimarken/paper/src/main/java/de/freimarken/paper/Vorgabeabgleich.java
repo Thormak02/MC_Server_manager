@@ -81,6 +81,7 @@ final class Vorgabeabgleich {
             Auftragsliste.PFAD,
             Bankfachliste.PFAD,
             Buendnisliste.PFAD,
+            Drachenliste.PFAD,
             Bundesprojektliste.PFAD, Bundesprojektliste.PFAD_KNOEPFE,
             Bundesprojektliste.PFAD_MEILENSTEINE, Bundesprojektliste.PFAD_TITEL,
             Fertigkeitsliste.PFAD,
@@ -91,6 +92,8 @@ final class Vorgabeabgleich {
             Hilfeliste.PFAD, Hilfeliste.PFAD_THEMEN,
             Jagdliste.PFAD,
             "lotterie", Lotteriewerte.PFAD_GEWINNE,
+            // B40: die Herkunftstafel nennt Marktliste als Ganzes, wenn sie fehlt.
+            "bundesmarkt.herkunft",
             Mitgliedschaftsliste.PFAD, Mitgliedschaftsliste.PFAD_STUFEN,
             Muenzwerte.PFAD_KATALOG,
             Rangwerte.PFAD_LEITER,
@@ -207,8 +210,9 @@ final class Vorgabeabgleich {
             "laeden.welt",
             // Lotterieliste
             "lotterie.an",
-            // Marktliste
-            "bundesmarkt",
+            // Marktliste (die Herkunftstafel meldet sie nur als Ganzes - SAMMLUNGEN)
+            "bundesmarkt.tagesdeckel", "bundesmarkt.ankauf-hoechstens-lohn-prozent",
+            "bundesmarkt.ankauf-ohne-lohn",
             // Messliste
             "messstelle",
             // Mietliste
@@ -218,9 +222,18 @@ final class Vorgabeabgleich {
             "muenzhaus.an",
             // Platzfeuerwerk [C25]
             "platzfeuerwerk",
+            // Chunkgrenze [F40] - welten und die Listen meldet der Leser nicht
+            "chunkgrenzen.an", "chunkgrenzen.wesen-hoechstens",
             // Buendnisliste [A39] - die Gebuehren meldet Wirtschaftsliste.betrag selbst.
             "buendnisse.an", "buendnisse.einladung-minuten", "buendnisse.hoechstens",
             "buendnisse.name-max", "buendnisse.name-min",
+            // Drachenliste [E40, Merge 40] - Freischaltung und Preisvorgabe meldet
+            // Wirtschaftsliste.betrag selbst, die Routen sind Bauseite.
+            "drachenfluege.an", "drachenfluege.bloecke-je-sekunde",
+            "drachenfluege.hoechstens-gleichzeitig", "drachenfluege.kampf-sekunden",
+            "drachenfluege.landeschutz-sekunden", "drachenfluege.modell",
+            "drachenfluege.modell-groesse", "drachenfluege.reichweite",
+            "drachenfluege.sekunden-hoechstens", "drachenfluege.sekunden-mindestens",
             // Ratsherrliste [E13]
             "ratsherr",
             // Reisekostenliste
@@ -290,19 +303,23 @@ final class Vorgabeabgleich {
             // Merge 15 (D15): die Statuen-Vorlagen (Datei und Figur) setzt der Installer.
             "gedenken.vorlagen", "gedenken.vorlagen.*.datei", "gedenken.vorlagen.*.figur",
             // F18: die Blaetter der Tafel- und Sockelplaetze (Katalog-Muster, Merge mit Diff).
-            "gedenken.tafeln.*", "gedenken.sockel.*", "gedenken.sockel.*.*");
+            "gedenken.tafeln.*", "gedenken.sockel.*", "gedenken.sockel.*.*",
+            // E40 [Merge 40]: die Flugrouten setzt der Installer (Bauseite Altfurt).
+            "drachenfluege.routen");
 
     /** Abschnitte aus benannten Eintraegen - fehlt ein ganzer Eintrag, zaehlt er nicht. */
     static final List<String> SAMMLUNGEN = List.of(
             "raenge.leiter", "bauten.haeuser", "bauten.torhaeuser", "fundstuecke.stufen",
             "muenzhaus.katalog", "berufe.liste", "verdienst.loehne", "freistaedte.ausbau.stufen",
             "lotterie.gewinne", "wolken.erze.tabelle", "wolken.aufgaben.liste",
+            // B40: die Herkunftstafel des Lohnriegels - je Gegenstand eine Zeile.
+            "bundesmarkt.herkunft",
             "laeden.einheiten", "schmied.verzierung.muster", "spezialwerkzeuge.arten",
             "bankfach.groessen", "berufsstufen.faehigkeiten", "berufsstufen.werte", "welten",
             "berufsstufen.stufen",
             "team.rollen", "hausmiete.stufen", "figuren",
             // Das Stadtfest [E17]: die Pakete.
-            "stadtfest.pakete",
+            "stadtfest.pakete", "chunkgrenzen.gruppen",
             // Die Themen des Mini-Wikis [F32]: ein fehlendes Thema ist kein Fehler.
             "hilfe.themen");
 

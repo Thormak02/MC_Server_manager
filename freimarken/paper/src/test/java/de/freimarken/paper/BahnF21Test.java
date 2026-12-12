@@ -51,12 +51,16 @@ class BahnF21Test {
             // FreimarkenPlugin: der Helfer der Betreiber-Buchung von Hand (Antwort an den
             // Betreiber und Protokoll), die Startzeile der Goldkasse, die Warnung "Wappenrolle
             // ohne Datenbank".
+            // Drachenliste [E40, Merge 40]: Einheit der Klage und Startbericht - an den Betreiber.
+            "Drachenliste.java -> \" Goldmark, \"",
+            "Drachenliste.java -> \"Goldmark\"",
             "FreimarkenPlugin.java -> \" Goldmark\"",
             "FreimarkenPlugin.java -> \" Speicher - nach einem Neustart sind sie weg, die"
                     + " bezahlten Goldmark\"",
             "FreimarkenPlugin.java -> \"Goldmark: eigene Kasse, Startguthaben 0 - \"",
-            // Rechenprobe der Lotterie (Konsole).
-            "Lotterieliste.java -> \" Mark je Los (Gegenstaende und Goldmark nicht gerechnet). \"",
+            // Klage des Lotterielesers ueber eine gestrichene Goldmark-Zeile (Konsole).
+            "Lotterieliste.java -> \" gibt es nicht mehr [entschieden 11.12.2026: Goldmark kommt aus\"",
+            "Lotterieliste.java -> \" ist goldmark - Goldmark-Gewinne\"",
             // Muenzhaus: Rechenprobe, Preis in beiden Waehrungen (nur Rechenproben von Muenzhaus
             // und Kosmetik), Klagen des Lesers - alles Konsole.
             "Muenzliste.java -> \" Achtung, nicht in Mark: Die Goldmark ist die grobe Einheit,"

@@ -24,7 +24,6 @@ import java.util.UUID;
 public final class Lotteriebuch {
 
     private final Kasse mark;
-    private final Goldkasse gold;
     private final Losablage lose;
     private final Zug zug;
     private final Wirtschaftsstand wirtschaft;
@@ -39,21 +38,18 @@ public final class Lotteriebuch {
 
     /**
      * @param mark       das Markkonto - daraus wird das Los bezahlt
-     * @param gold       das Goldkonto - ein GOLDMARK-Gewinn landet dort. Eine eigene
-     *                   Kasse und nicht dieselbe: {@code pruefeWaehrung} wirft sonst
      * @param lose       wie viele Lose heute schon gezogen sind; die einzige Stelle, die
      *                   das weiss
      * @param wirtschaft der GETEILTE Stand, damit {@code /freimarken neuladen} die
      *                   Lotterie erreicht - ein eigener machte das Neuladen stumm
      */
-    public Lotteriebuch(Kasse mark, Goldkasse gold, Losablage lose,
+    public Lotteriebuch(Kasse mark, Losablage lose,
                         Wirtschaftsstand wirtschaft, Zug zug) {
-        if (mark == null || gold == null || lose == null || wirtschaft == null) {
+        if (mark == null || lose == null || wirtschaft == null) {
             throw new IllegalArgumentException("Die Lotterie braucht Markkasse,"
-                    + " Goldkasse, Losablage und Wirtschaftsstand");
+                    + " Losablage und Wirtschaftsstand");
         }
         this.mark = mark;
-        this.gold = gold;
         this.lose = lose;
         this.wirtschaft = wirtschaft;
         this.zug = zug;
@@ -214,11 +210,6 @@ public final class Lotteriebuch {
             case MARK -> {
                 mark.gutschreiben(spieler, gewinn.menge(),
                         Buchungsgrund.LOTTERIE_GEWINN);
-                yield 0;
-            }
-            case GOLDMARK -> {
-                gold.gutschreiben(spieler, gewinn.menge(),
-                        Buchungsgrund.LOTTERIE_GOLDGEWINN);
                 yield 0;
             }
             case GEGENSTAND -> {

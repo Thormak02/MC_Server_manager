@@ -1,5 +1,6 @@
 package de.freimarken.paper;
 
+import de.freimarken.kern.Arbeitsriegel;
 import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Kistenshop;
 import de.freimarken.kern.Parzelle;
@@ -104,6 +105,19 @@ final class Shopbuch {
          * <p>{@link Anlage#gebuehr} traegt den Betrag, damit der Satz ihn nennen kann.
          */
         LADENGEBUEHR_ZU_TEUER,
+        /**
+         * Ein Bundschild, das je Stueck mehr ankauft, als die Gewinnung an Lohn bringt
+         * [gebaut 11.12.2026, {@link Arbeitsriegel}]. {@link Anlage#gebuehr} traegt dabei
+         * den hoechsten erlaubten Ankaufpreis fuer die Menge des Schildes.
+         */
+        MEHR_ALS_DIE_ARBEIT,
+        /**
+         * Ein Bundschild, das ankauft, wofuer kein Lohn zum Vergleichen steht - eine Ware
+         * mit Besonderheit oder ein Gegenstand ohne Eintrag in der Herkunftstafel - und der
+         * nicht in {@code bundesmarkt.ankauf-ohne-lohn} freigegeben ist [B40, 12.12.2026].
+         * Vorher liess der blinde Riegel so jeden Preis durch.
+         */
+        OHNE_LOHN_ZUM_VERGLEICH,
         // DREI BESCHEIDE STANDEN HIER EINEN HALBEN TAG LANG und sind am 10.11.2026
         // wieder gegangen: BUND_ZWEI_RICHTUNGEN, BUND_KAUFT_NICHT und
         // BUND_MENGE_UNEBEN. Sie gehoerten zur Tafel bundesmarkt.ankauf, und die ist
@@ -184,6 +198,13 @@ final class Shopbuch {
          * Shulker in Shulker, gegen das Vanilla-Verhalten.
          */
         boolean taugtAlsShopkiste(String welt, int x, int y, int z);
+
+        /**
+         * Der Gegenstand dieser Ware wie in {@code /give} - oder {@code null}, wenn sie
+         * eine Besonderheit hat (Name, Verzauberung). Fuer den Lohnriegel am Bundschild
+         * ({@link Arbeitsriegel}); der Kern kennt nur den Text der Ware.
+         */
+        String gegenstandsname(Warenprobe ware);
     }
 
     /**
@@ -422,6 +443,14 @@ final class Shopbuch {
             Kistenshop shop = new Kistenshop(welt, schildX, schildY, schildZ, kisteX,
                     kisteY, kisteZ, schild.bundshop() ? null : wer, schild.menge(),
                     schild.kaufpreis(), schild.verkaufpreis(), ware, Set.of());
+            // DER LOHNRIEGEL [11.12.2026]: Ein Bundschild zahlt nie mehr als die Arbeit.
+            // Die Regel steht in Arbeitsriegel; hier wird nur gefragt.
+            Arbeitsriegel.Urteil arbeit = urteilUeber(shop);
+            if (!arbeit.erlaubt()) {
+                return new Anlage(arbeit.ausgang() == Arbeitsriegel.Ausgang.ZU_TEUER
+                        ? Bescheid.MEHR_ALS_DIE_ARBEIT : Bescheid.OHNE_LOHN_ZUM_VERGLEICH,
+                        null, null, 0, null, null, arbeit.hoechsterPreis());
+            }
             // DIE LADENGEBUEHR [Teil E6], und sie steht GANZ HINTEN: Der Shop ist
             // beschlossen, alles andere ist geprueft. Weiter vorn zahlte ein Spieler
             // und laese danach "die Kiste sagt nicht, was du handeln willst".
@@ -453,6 +482,32 @@ final class Shopbuch {
                     + schildY + "/" + schildZ + " liess sich nicht anlegen", fehler);
             return absage(Bescheid.GESTOERT);
         }
+    }
+
+    /**
+     * Das Urteil des Lohnriegels ueber einen Shop - beim Anlegen und fuer den
+     * Startbericht ueber die stehenden Schilder dieselbe Frage.
+     */
+    Arbeitsriegel.Urteil urteilUeber(Kistenshop shop) {
+        // Den Namen (eine Deserialisierung) nur fuer einen Ankauf des Bundes holen: Bei
+        // allen anderen antwortet der Riegel NICHT_BETROFFEN, ohne ihn anzusehen - und
+        // eine unlesbare Spielerware machte sonst den ganzen Bericht "nicht lesbar".
+        boolean betroffen = shop.demBund() && shop.kauftWare();
+        return Arbeitsriegel.pruefe(shop.demBund(),
+                betroffen ? waren.gegenstandsname(shop.ware()) : null,
+                shop.menge(), shop.verkaufpreis(), wirtschaft.werte().markt(),
+                wirtschaft.werte().verdienst().loehne());
+    }
+
+    /** Der Startbericht des Lohnriegels ueber alle stehenden Schilder. */
+    List<String> arbeitsbericht() {
+        List<Arbeitsriegel.Benannt> zeilen = new java.util.ArrayList<>();
+        for (Kistenshop shop : ablage.alle()) {
+            zeilen.add(new Arbeitsriegel.Benannt("Bundschild " + shop.schluessel() + " ("
+                    + shop.menge() + "x " + shop.ware().name() + " fuer "
+                    + shop.verkaufpreis() + ")", urteilUeber(shop)));
+        }
+        return Arbeitsriegel.bericht(zeilen, wirtschaft.werte().markt());
     }
 
     /**

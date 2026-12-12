@@ -111,6 +111,8 @@ final class Einzeiler {
             MarktSatz.DECKEL_UNLESBAR, MarktSatz.FREI, MarktSatz.GESTOERT,
             MarktSatz.KEINE_SEITE, MarktSatz.KOPF, MarktSatz.LEER, MarktSatz.OHNE_DECKEL,
             MarktSatz.WEITER, MarktSatz.ZEILE, MarktSatz.TIPPS_KOPF,
+            MarktSatz.SUCHE_KOPF, MarktSatz.SUCHE_LEER, MarktSatz.SUCHE_MEHR,
+            MarktSatz.SUCHE_HINWEIS,
             MenueSatz.GESTOERT, MenueSatz.KEINE_KONSOLE, MenueSatz.KLICK,
             MenueSatz.ORT_VORSCHLAG, MenueSatz.EINGABE_WEITER, MenueSatz.EINGABE_ABBRECHEN,
             MenueSatz.EINGABE_ZU_LANG, MenueSatz.EINGABE_ZEICHEN,

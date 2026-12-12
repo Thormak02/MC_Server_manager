@@ -27,8 +27,9 @@ def bannliste(request: Request) -> HTMLResponse:
     except DatenFehler as fehler:
         log.warning("Bannliste nicht lesbar: %s", fehler.genauer)
         return zeige(request, "bannliste.html", titel="Bannliste", banne=[], gekuerzt=False,
-                     fehler=fehler.satz)
-    return zeige(request, "bannliste.html", titel="Bannliste", banne=banne, gekuerzt=gekuerzt)
+                     fehler=fehler.satz, entbannung=laufzeit.einstellungen.entbannung_offen)
+    return zeige(request, "bannliste.html", titel="Bannliste", banne=banne, gekuerzt=gekuerzt,
+                 entbannung=laufzeit.einstellungen.entbannung_offen)
 
 
 @router.get("/team", response_class=HTMLResponse)

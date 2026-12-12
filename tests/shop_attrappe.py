@@ -52,6 +52,11 @@ SCHEMA_SEITE = (
     " mail TEXT NOT NULL, eingegangen_am TEXT NOT NULL, PRIMARY KEY (nummer, art))",
     "CREATE TABLE impressum (schluessel TEXT NOT NULL PRIMARY KEY, inhalt TEXT NOT NULL,"
     " geaendert_am TEXT NOT NULL)",
+    "CREATE TABLE entbannungsantraege (nummer TEXT NOT NULL PRIMARY KEY,"
+    " spieler TEXT NOT NULL, name TEXT NOT NULL, strafe INTEGER NOT NULL,"
+    " text TEXT NOT NULL, eingegangen_am TEXT NOT NULL)",
+    "CREATE TABLE entbannungsstand (nummer TEXT NOT NULL PRIMARY KEY, zustand TEXT NOT NULL,"
+    " antwort TEXT NOT NULL, bearbeiter TEXT NOT NULL, geaendert_am TEXT NOT NULL)",
 )
 
 SCHEMA_PLUGIN = (

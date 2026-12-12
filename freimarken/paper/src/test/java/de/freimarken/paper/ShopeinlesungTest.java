@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.freimarken.kern.Kistenshop;
+import de.freimarken.kern.Marktwerte;
 import de.freimarken.kern.SpeicherShops;
 import de.freimarken.kern.Warenprobe;
 import de.freimarken.kern.Wirtschaftsstand;
@@ -108,7 +109,10 @@ class ShopeinlesungTest {
                     default -> throw new UnsupportedOperationException(methode.getName());
                 });
         wache = new Shopwache(new Shopbuch(ablage, new Leser(), (wer, w, x, y, z) -> true,
-                new Wirtschaftsstand(Wirtschaftswerte.VORGABE), null,
+                // Der Lohnriegel ist hier aus: Diese Proben pruefen das Einlesen, nicht
+                // den Preis (der Riegel hat ShopbuchTest 40b-9/40b-18).
+                new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitMarkt(
+                        Marktwerte.VORGABE.mitLohnProzent(0))), null,
                 (w, x, y, z) -> true, (w, x, z) -> false, Logger.getAnonymousLogger()),
                 null, Sprachprobe.spracheAusDemJar(), naechsterTakt::add,
                 Logger.getAnonymousLogger());
@@ -307,6 +311,11 @@ class ShopeinlesungTest {
         @Override
         public boolean taugtAlsShopkiste(String welt, int x, int y, int z) {
             return bloecke.get(x + "/" + y + "/" + z) == Material.BARREL;
+        }
+
+        @Override
+        public String gegenstandsname(Warenprobe ware) {
+            return null;
         }
     }
 }

@@ -604,6 +604,11 @@ def start_velocity(cfg: dict) -> bool:
         _stop_locked()
         wd = _work_dir()
         try:
+            # Vorher drehen [Pruefer 40]: Die Datei traegt Spieler-IPs, und angehaengt
+            # bliebe ihr Alter immer frisch - die Loeschfrist griffe nie.
+            from app.services import betrieb_service
+
+            betrieb_service.drehe_log(_proxy_log_path())
             _LOG = open(_proxy_log_path(), "ab")  # noqa: SIM115 - Handle lebt bis stop (zentral -> NAS)
             _PROC = subprocess.Popen(
                 [java, "-jar", str(Path(jar).resolve())],

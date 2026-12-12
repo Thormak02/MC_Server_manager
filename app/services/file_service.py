@@ -147,6 +147,21 @@ def _normalize_relative_path(relative_path: str) -> str:
     return cleaned
 
 
+def _nicht_im_managerordner(base: Path, resolved: Path) -> None:
+    """Der Ordner ``_manager`` ist fuer den Dateimanager gesperrt [Pruefer 40].
+
+    Eine Wiederherstellung entpackt dorthin den Abzug der Plugin-Datenbank (alle
+    Spielerdaten). Die Dateiansicht laedt fuer jeden, der den Server nur SEHEN darf -
+    gesperrt wird darum hier, an der Stelle, durch die jeder Dateiweg geht.
+    """
+    from app.services.datenbanksicherung_service import ORDNER_IM_ARCHIV
+
+    teile = resolved.relative_to(base).parts
+    if teile and teile[0].lower() == ORDNER_IM_ARCHIV.lower():
+        raise ValueError("Der Ordner " + ORDNER_IM_ARCHIV + " ist im Dateimanager gesperrt "
+                         "(Datenbankabzuege mit Spielerdaten).")
+
+
 def resolve_server_path(
     server: Server,
     relative_path: str,
@@ -162,6 +177,7 @@ def resolve_server_path(
     resolved = (base / cleaned).resolve()
     if not _is_inside_base(base, resolved):
         raise ValueError("Dateizugriff ausserhalb des Serverordners ist nicht erlaubt.")
+    _nicht_im_managerordner(base, resolved)
 
     if must_exist and not resolved.exists():
         raise ValueError("Datei oder Ordner nicht gefunden.")

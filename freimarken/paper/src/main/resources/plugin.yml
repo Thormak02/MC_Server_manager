@@ -592,7 +592,17 @@ permissions:
   freimarken.gedenken.verwalten:
     description: Gedenktafel-Antraege am Spendenverwalter freigeben, ablehnen und entfernen
     default: op
+  # Zweitkonten [D40]: Hinweis beim Beitritt und /zweitkonten. default: op - die Liste
+  # nennt, wer sich mit wem eine Adresse teilt; das geht nur das Team an.
+  freimarken.zweitkonten:
+    description: Hinweis auf Konten mit gemeinsamer Adresse lesen und /zweitkonten nutzen
+    default: op
   # BAHN-D: neue Rechte direkt UEBER dieser Zeile
+  # Die Drachenfluege beim Drachenwart [11.12.2026, E40]: freischalten (Goldmark) und fliegen
+  # (Mark). Fuer JEDEN; der Riegel ist die Freischaltung.
+  freimarken.drachenflug:
+    description: Beim Drachenwart die Drachenfluege freischalten und fliegen
+    default: true
   # BAHN-E: neue Rechte direkt UEBER dieser Zeile
   # SIEBEN Obergrenzen kommen ueber ein Recht mit Zahl: freimarken.parzellen.8 erlaubt
   # acht Parzellen, freimarken.gruppe.4 vier Felder je zusammengelegter Gruppe,

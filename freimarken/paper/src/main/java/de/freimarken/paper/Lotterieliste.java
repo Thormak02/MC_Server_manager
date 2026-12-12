@@ -126,7 +126,7 @@ final class Lotterieliste {
                         ? "unbegrenzt" : String.valueOf(werte.hoechsteLoseJeTag()))
                 .append(". Staffel: ").append(werte.staffelAlsText(5))
                 .append(". Im Mittel ").append(Losregel.mittlererMarkgewinn(werte))
-                .append(" Mark je Los (Gegenstaende und Goldmark nicht gerechnet). ");
+                .append(" Mark je Los (Gegenstaende nicht gerechnet). ");
         List<Lotteriewerte.Gewinn> gewinne = werte.gewinne();
         for (int i = 0; i < gewinne.size() && i < ZEILEN_IM_BERICHT; i++) {
             Lotteriewerte.Gewinn gewinn = gewinne.get(i);
@@ -252,14 +252,20 @@ final class Lotterieliste {
         Object rohArt = zeile.get(Lotteriewerte.SCHLUESSEL_ART);
         if (!(rohArt instanceof String wort)) {
             eigene.add(Lotteriewerte.SCHLUESSEL_ART + " ist "
-                    + Wirtschaftsliste.wieGetippt(rohArt) + " - erwartet wird mark,"
-                    + " goldmark oder gegenstand");
+                    + Wirtschaftsliste.wieGetippt(rohArt) + " - erwartet wird mark"
+                    + " oder gegenstand");
+        } else if (wort.trim().equalsIgnoreCase(Lotteriewerte.Art.GOLDMARK_GESTRICHEN)) {
+            // Ein eigener Satz und nicht "unbekannt": Die Zeile stand ab Werk in der
+            // Datei, und wer sie liest, soll erfahren, WARUM sie nicht mehr gilt.
+            eigene.add(Lotteriewerte.SCHLUESSEL_ART + " ist goldmark - Goldmark-Gewinne"
+                    + " gibt es nicht mehr [entschieden 11.12.2026: Goldmark kommt aus"
+                    + " Echtgeld, die Lotterie zahlt nur Mark und Gegenstaende]");
         } else {
             try {
                 art = Lotteriewerte.Art.valueOf(wort.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException unbekannt) {
                 eigene.add(Lotteriewerte.SCHLUESSEL_ART + " ist \"" + wort + "\" -"
-                        + " erwartet wird mark, goldmark oder gegenstand");
+                        + " erwartet wird mark oder gegenstand");
             }
         }
 

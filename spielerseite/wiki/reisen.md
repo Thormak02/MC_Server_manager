@@ -44,6 +44,15 @@ Ein Heimatpunkt ist ein Ort, an den du dich zurückteleportieren kannst.
 
 Mit einem eigenen Warp machst du einen Ort für dich anreisbar – zum Beispiel deinen Laden oder deine Farm. Ein Platz für einen Warp kostet mehr als ein Heimatpunkt (Vorgabe: ab 25.000 Mark). Auch hier bestimmt der Rang, wie viele du höchstens haben kannst.
 
+## Drachenflüge
+
+Beim **Drachenwart** in Altfurt kannst du auf dem Rücken eines Drachen zu festen Zielen fliegen – zum Hafen, zu den Torhäusern der Welten, zum Wolkenturm und mehr. Ein Flug dauert etwa 20 bis 40 Sekunden, und du siehst die Stadt von oben.
+
+- **Freischalten:** einmalig beim Drachenwart, in Goldmark (Vorgabe: 25 Goldmark). Rein optional – Tore und `/warp` bleiben wie gehabt.
+- **Fliegen:** Danach wählst du im Menü des Drachenwarts dein Ziel. Jeder Flug kostet Mark und ist etwas teurer als ein Teleport (Vorgabe: 400 Mark). Bleib vor dem Abflug kurz stehen, wie bei jeder Reise.
+- Im Flug nimmt dir niemand etwas: Du kannst nicht absteigen und bekommst keinen Schaden. Meldest du dich unterwegs ab, landest du sicher am Ziel.
+- Nicht während eines Kampfes und nicht während eines Rennens.
+
 ## Den Weg finden
 
 - `/weg <ziel>` zeigt dir in Altfurt eine Spur zum Portal oder Ort.

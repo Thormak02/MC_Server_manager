@@ -272,7 +272,7 @@ class LotteriewerteTest {
         // Ein Betrag hat keinen Namen, auf dem er stehen koennte. Ohne diesen Riegel
         // stuende der Name in der Datei und waere im Spiel nie zu sehen.
         assertThrows(IllegalArgumentException.class,
-                () -> new Lotteriewerte.Gewinn("x", Lotteriewerte.Art.GOLDMARK, 1, 3L,
+                () -> new Lotteriewerte.Gewinn("x", Lotteriewerte.Art.MARK, 1, 3L,
                         "", "Goldschatz"));
     }
 

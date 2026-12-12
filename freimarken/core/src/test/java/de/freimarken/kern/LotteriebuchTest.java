@@ -43,22 +43,21 @@ class LotteriebuchTest {
                         ""),
                 new Lotteriewerte.Gewinn("b-ding", Lotteriewerte.Art.GEGENSTAND, 1, 4L,
                         "diamond", ""),
-                new Lotteriewerte.Gewinn("c-gold", Lotteriewerte.Art.GOLDMARK, 1, 3L, "",
-                        "")));
+                new Lotteriewerte.Gewinn("c-smaragd", Lotteriewerte.Art.GEGENSTAND, 1, 3L,
+                        "emerald", "")));
     }
 
-    /** Wurf 0 trifft a-mark, 1 trifft b-ding, 2 trifft c-gold (sortiert, Gewicht je 1). */
+    /** Wurf 0 trifft a-mark, 1 trifft b-ding, 2 trifft c-smaragd (sortiert, Gewicht je 1). */
     private static final long WURF_MARK = 0L;
 
     private static final long WURF_DING = 1L;
 
-    private static final long WURF_GOLD = 2L;
+    private static final long WURF_SMARAGD = 2L;
 
     /** Alles, was ein Zug braucht - damit jede Probe ihre eigene Welt hat. */
     private static final class Welt {
         final UUID anna = UUID.randomUUID();
         final SpeicherKasse mark = new SpeicherKasse(0L);
-        final Goldkasse gold = new Goldkasse(new SpeicherKasse(0L));
         final SpeicherLose lose = new SpeicherLose();
         final Wirtschaftsstand stand;
         final Rucksack rucksack = new Rucksack();
@@ -70,11 +69,10 @@ class LotteriebuchTest {
                     .mitZeit(new Zeitwerte(BERLIN, Zeitwerte.VORGABE.takt(),
                             Zeitwerte.VORGABE.untaetigNach())));
             mark.eroeffne(anna);
-            gold.eroeffne(anna);
             if (guthaben > 0L) {
                 mark.gutschreiben(anna, guthaben, Buchungsgrund.BESTAND);
             }
-            buch = new Lotteriebuch(mark, gold, lose, stand, new Speicherzug());
+            buch = new Lotteriebuch(mark, lose, stand, new Speicherzug());
         }
     }
 
@@ -130,8 +128,7 @@ class LotteriebuchTest {
         for (Buchung buchung : kasse.verlauf(spieler, 50)) {
             if (buchung.grund() == Buchungsgrund.LOS_GEZOGEN
                     || buchung.grund() == Buchungsgrund.LOS_ERSTATTET
-                    || buchung.grund() == Buchungsgrund.LOTTERIE_GEWINN
-                    || buchung.grund() == Buchungsgrund.LOTTERIE_GOLDGEWINN) {
+                    || buchung.grund() == Buchungsgrund.LOTTERIE_GEWINN) {
                 gruende.add(buchung.grund());
             }
         }
@@ -204,17 +201,18 @@ class LotteriebuchTest {
     }
 
     @Test
-    @DisplayName("Ein Goldgewinn landet auf dem GOLDkonto, nicht auf dem Markkonto")
-    void goldgewinn() {
-        Welt welt = new Welt(werte(), 0L);
-
-        Lotteriebuch.Entscheid entscheid =
-                welt.buch.ziehe(welt.anna, MITTAGS, WURF_GOLD, welt.rucksack);
-
-        assertEquals(Lotteriebuch.Bescheid.GEZOGEN, entscheid.bescheid());
-        assertEquals(3L, welt.gold.guthaben(welt.anna));
-        assertEquals(0L, welt.mark.guthaben(welt.anna),
-                "drei Goldmark gehoeren nicht auf das Markkonto");
+    @DisplayName("40b-1 Die Lotterie kennt keine Goldmark mehr - weder als Art noch ab Werk")
+    void keineGoldmark() {
+        // Entscheid 11.12.2026: Goldmark kommt aus Echtgeld, und die Kette Echtgeld -
+        // Los - Gewinn ist gebrochen. Gehalten am NAMEN der Arten, nicht an ihrer Zahl:
+        // eine neue vierte Art waere erlaubt, eine wiederkehrende Goldmark nicht.
+        for (Lotteriewerte.Art art : Lotteriewerte.Art.values()) {
+            assertFalse(art.name().contains("GOLD"), art.name());
+        }
+        for (Lotteriewerte.Gewinn gewinn : Lotteriewerte.VORGABE_GEWINNE) {
+            assertTrue(gewinn.art() == Lotteriewerte.Art.MARK
+                    || gewinn.art() == Lotteriewerte.Art.GEGENSTAND, gewinn.toString());
+        }
     }
 
     @Test
@@ -335,7 +333,7 @@ class LotteriebuchTest {
         // Los ist die Zaehlung der einzige Riegel, denn abbuchen(0) gelingt immer. Ohne
         // diesen Zweig zieht ein Spieler bei kaputter Datenbank endlos gratis.
         Welt welt = new Welt(werte(), 0L);
-        Lotteriebuch buch = new Lotteriebuch(welt.mark, welt.gold, new Losablage() {
+        Lotteriebuch buch = new Lotteriebuch(welt.mark, new Losablage() {
             @Override
             public Losstand lies(UUID spieler, LocalDate tag) {
                 return Losstand.leer(spieler, tag);
@@ -367,7 +365,7 @@ class LotteriebuchTest {
         // Ohne die Zahl ist der Preis nicht zu bestimmen, und ein Los zum falschen Preis
         // ist schlimmer als keines.
         Welt welt = new Welt(werte(), 1_000_000L);
-        Lotteriebuch buch = new Lotteriebuch(welt.mark, welt.gold, new Losablage() {
+        Lotteriebuch buch = new Lotteriebuch(welt.mark, new Losablage() {
             @Override
             public Losstand lies(UUID spieler, LocalDate tag) {
                 throw new IllegalStateException("Datenbank weg");
@@ -394,11 +392,11 @@ class LotteriebuchTest {
         // Programm- oder Weltfehler. Der Rucksack hier luegt beim Platz und nimmt dann
         // nichts: genau der Fall, gegen den die Erstattung steht.
         Welt welt = new Welt(werte(), 1_000_000L);
-        // Das erste Los auf GOLD und nicht auf MARK: Es dient nur dazu, dass das zweite
+        // Das erste Los auf den SMARAGD und nicht auf MARK: Es dient nur dazu, dass das zweite
         // Geld kostet. Mit einem Markgewinn stuende danach eine LOTTERIE_GEWINN-Zeile im
         // Buch, und der Satz unten koennte nicht mehr sagen, ob sie vom ersten Los kommt
         // oder von einer falschen Erstattung.
-        welt.buch.ziehe(welt.anna, MITTAGS, WURF_GOLD, welt.rucksack);
+        welt.buch.ziehe(welt.anna, MITTAGS, WURF_SMARAGD, welt.rucksack);
 
         // Der Rucksack unten sagt "alles passt" und nimmt dann nichts - das ist die
         // Luege, die nach einer genauen Platzrechnung nicht vorkommen darf.
@@ -509,18 +507,16 @@ class LotteriebuchTest {
     }
 
     @Test
-    @DisplayName("Ohne seine vier Teile laesst sich kein Lotteriebuch bauen")
+    @DisplayName("Ohne seine drei Teile laesst sich kein Lotteriebuch bauen")
     void konstruktorPflichten() {
         Welt welt = new Welt(werte(), 0L);
 
         assertThrows(IllegalArgumentException.class,
-                () -> new Lotteriebuch(null, welt.gold, welt.lose, welt.stand, new Speicherzug()));
+                () -> new Lotteriebuch(null, welt.lose, welt.stand, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Lotteriebuch(welt.mark, null, welt.lose, welt.stand, new Speicherzug()));
+                () -> new Lotteriebuch(welt.mark, null, welt.stand, new Speicherzug()));
         assertThrows(IllegalArgumentException.class,
-                () -> new Lotteriebuch(welt.mark, welt.gold, null, welt.stand, new Speicherzug()));
-        assertThrows(IllegalArgumentException.class,
-                () -> new Lotteriebuch(welt.mark, welt.gold, welt.lose, null, new Speicherzug()));
+                () -> new Lotteriebuch(welt.mark, welt.lose, null, new Speicherzug()));
     }
 
     @Test

@@ -98,7 +98,7 @@ class BuendnisBahnATest {
                 "Buendnis-Knopf beim Ratsherrn verdrahtet");
         String menue = quelle("Stadtmenue.java");
         assertTrue(menue.contains(
-                "            case BUENDNIS -> buendnisDa() ? buendnis(wer, b, s)"),
+                "            case BUENDNIS_AUSKUNFT -> buendnisDa() ? buendnis(wer, b, s)"),
                 "Seite des Buendnis-Knopfs");
         assertTrue(menue.contains("new Menuetafel.Ziel.Seite(BUENDNIS)"), "Buendnis-Knopf");
         assertTrue(plugin.contains("freistadtbuch.gibBuendnisende(neu::stadtEndetImZug);"),

@@ -128,7 +128,22 @@ enum MarktSatz implements Satz {
     GESTOERT("markt.gestoert", Art.SATZ),
 
     /** Kopf des Blocks Haendler-Tipps - die Zeilen darunter sind {@link #ZEILE}. */
-    TIPPS_KOPF("markt.tipps-kopf", Art.SATZ);
+    TIPPS_KOPF("markt.tipps-kopf", Art.SATZ),
+
+    /**
+     * Kopf der Suche {@code /markt suchen} [11.12.2026] - die Treffer darunter sind
+     * {@link #ZEILE}, dieselbe Zeile wie bei den Staenden.
+     */
+    SUCHE_KOPF("markt.suche-kopf", Art.SATZ, "gegenstand", "anzahl"),
+
+    /** Kein Shop handelt diesen Gegenstand. */
+    SUCHE_LEER("markt.suche-leer", Art.SATZ, "gegenstand"),
+
+    /** Mehr Treffer als gezeigt - die billigsten stehen oben. */
+    SUCHE_MEHR("markt.suche-mehr", Art.SATZ, "weitere"),
+
+    /** {@code /markt suchen} ohne Gegenstand - wie es geht. */
+    SUCHE_HINWEIS("markt.suche-hinweis", Art.SATZ);
 
     private final String pfad;
     private final Art art;

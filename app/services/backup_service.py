@@ -394,6 +394,23 @@ def create_backup(
                 abzug)
             if gelungen:
                 zusatz[datenbanksicherung_service.NAME_IM_ARCHIV] = abzug
+            # DAS SCHEMA DER SPIELERSEITE [40a-1]: Bestellungen und
+            # Vertragserklaerungen, beides aufbewahrungspflichtig. NUR bei einem
+            # Freimarken-Server - die Bestelldaten (Mail, Name) gehoeren nicht in
+            # die Sicherung eines fremden Servers. Ohne Spielerseite (None) kein
+            # Satz; sonst haengt der Satz am Hinweis des Plugin-Abzugs.
+            #
+            # NICHT IN DIE ZIP [Pruefer 40, hoch]: Die Zip laedt jeder mit
+            # Dateirecht auf DIESEN Server herunter, und nach einer
+            # Wiederherstellung laege der Abzug im Serverordner. Kundendaten
+            # sieht im Manager erst ein Admin (/bestellungen). Darum liegt der
+            # Abzug NEBEN der Zip im Sicherungsspeicher, ohne Web-Download.
+            if getattr(server, "freimarken_enabled", False):
+                seite_ok, seite_satz = (
+                    datenbanksicherung_service.schreibe_abzug_spielerseite(
+                        seitenabzug_pfad(zip_path)))
+                if seite_satz:
+                    hinweis = ((hinweis + " ") if hinweis else "") + seite_satz
 
         try:
             if fortschritt is not None:
@@ -457,6 +474,8 @@ def create_backup(
                 Backup.id != backup.id)).first()
             if andere is None and teil.is_file():
                 teil.unlink()
+            if andere is None:
+                _loesche_seitenabzug(teil)
         except OSError:
             pass
         audit_service.log_action(
@@ -470,6 +489,9 @@ def create_backup(
         db.commit()
         raise
     except Exception as exc:
+        # Eine gescheiterte Sicherung behaelt keinen Seitenabzug [Pruefer 40]: Er
+        # stuende ohne Zeile, die ihn nennt, im Speicher.
+        _loesche_seitenabzug(zip_path)
         backup.status = "error"
         backup.size_bytes = None
         db.add(backup)
@@ -484,6 +506,26 @@ def create_backup(
             server.status = previous_status if previous_status != "backup_running" else "stopped"
             db.add(server)
             db.commit()
+
+
+SEITENABZUG_ENDUNG = ".spielerseite.sql"
+
+
+def seitenabzug_pfad(zip_pfad) -> Path:
+    """Wo der Abzug der Spielerseite zu einer Sicherung liegt: NEBEN der Zip [40a-1].
+
+    Nicht im Archiv: Die Zip darf laden, wer Dateirecht auf den Server hat - die
+    Bestelldaten sieht im Manager erst ein Admin. Kein Web-Weg fuehrt zu dieser Datei.
+    """
+    pfad = Path(str(zip_pfad))
+    return pfad.with_name(pfad.stem + SEITENABZUG_ENDUNG)
+
+
+def _loesche_seitenabzug(zip_pfad) -> None:
+    try:
+        seitenabzug_pfad(zip_pfad).unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def delete_backup(db: Session, *, backup: Backup, initiated_by_user_id: int | None,
@@ -505,6 +547,8 @@ def delete_backup(db: Session, *, backup: Backup, initiated_by_user_id: int | No
     ).first()
     if other is None and path.exists() and path.is_file():
         path.unlink()
+    if other is None:
+        _loesche_seitenabzug(path)
 
     audit_service.log_action(
         db,
@@ -604,6 +648,20 @@ def restore_backup(
                                    " Abzug liegt in "
                                  + datenbanksicherung_service.NAME_IM_ARCHIV
                                  + (". Einspielen mit: " + befehl
+                                    if befehl else "."))
+        # Dasselbe fuer das Schema der Spielerseite [40a-1] - eingespielt wird
+        # als root, denn der Abzug traegt DROP TABLE. Er liegt NEBEN der Zip im
+        # Sicherungsspeicher, nie im Serverordner [Pruefer 40].
+        seite = seitenabzug_pfad(path)
+        if seite.is_file():
+            befehl = datenbanksicherung_service.einspielbefehl_spielerseite(str(seite))
+            restore_row.notes = ((restore_row.notes or notes or "")
+                                 + " | Die Datenbank der Spielerseite wurde NICHT"
+                                   " eingespielt. Der Abzug liegt im"
+                                   " Sicherungsspeicher neben der Zip ("
+                                 + seite.name + ")"
+                                 + (". Erst die Seite starten (legt die Tabellen an),"
+                                    " dann einspielen mit: " + befehl
                                     if befehl else "."))
 
         restore_row.status = "success"

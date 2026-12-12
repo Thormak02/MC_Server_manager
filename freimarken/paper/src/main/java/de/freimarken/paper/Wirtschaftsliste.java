@@ -332,6 +332,16 @@ final class Wirtschaftsliste {
         klagen.addAll(gutschein.klagen());
         bericht.addAll(gutschein.bericht());
 
+        // Die Werbebremse [D40]: keine fremde Serveradresse im Spiel. Die Rechenprobe
+        // nennt Endungen, Ausnahmen und freie Befehle.
+        Werbebremsliste.Ergebnis werbebremse = Werbebremsliste.ausKonfiguration(wurzel);
+        klagen.addAll(werbebremse.klagen());
+        bericht.addAll(werbebremse.bericht());
+
+        Zweitkontenliste.Ergebnis zweitkonten = Zweitkontenliste.ausKonfiguration(wurzel);
+        klagen.addAll(zweitkonten.klagen());
+        bericht.addAll(zweitkonten.bericht());
+
         Handelsliste.Ergebnis spielerhandel = Handelsliste.ausKonfiguration(wurzel);
         klagen.addAll(spielerhandel.klagen());
         bericht.addAll(spielerhandel.bericht());
@@ -404,7 +414,7 @@ final class Wirtschaftsliste {
                 verknuepfung.werte(), gutschein.werte(), spielerhandel.werte(),
                 kalender.werte(), wochenbericht.werte(), grundsteuer,
                 reisekosten.werte(), marktwerbung.werte(), umbenennen.werte(),
-                berufsstufen.werte()), klagen,
+                berufsstufen.werte(), werbebremse.werte(), zweitkonten.werte()), klagen,
                 bericht);
     }
 

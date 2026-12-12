@@ -237,14 +237,11 @@ final class LotterieBefehle {
                 .mit("preis", entscheid.preis() == 0L
                         ? sprache.wort(LotterieSatz.GRATIS_WORT, Einsatz.keine())
                         : sprache.betrag(entscheid.preis()));
-        // DIE EINHEIT JE ART, und zwar ueber die Methode, die nach der Waehrung heisst:
-        // Beide Zahlen sind long, und eine verwechselte Zeile zeigte dem Spieler
-        // "3 Mark", wo er 3 Goldmark hat - das Tausendfache daneben.
+        // DIE EINHEIT JE ART: Ein Betrag geht durch sprache.betrag, eine Stueckzahl
+        // bleibt nackt. Goldmark gibt es als Gewinn nicht mehr [11.12.2026].
         return switch (gewinn.art()) {
             case MARK -> sprache.bau(LotterieSatz.GEZOGEN_MARK, 1L,
                     werte.mit("menge", sprache.betrag(gewinn.menge())));
-            case GOLDMARK -> sprache.bau(LotterieSatz.GEZOGEN_GOLDMARK, gewinn.menge(),
-                    werte.mit("menge", sprache.goldmark(gewinn.menge())));
             // Ein Gegenstand ist kein Betrag: Hier bleibt die nackte Stueckzahl, und die
             // Einzahlform des Satzes laesst sie weg.
             case GEGENSTAND -> sprache.bau(LotterieSatz.GEZOGEN_GEGENSTAND,

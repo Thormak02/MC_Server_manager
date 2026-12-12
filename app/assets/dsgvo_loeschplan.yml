@@ -1,0 +1,75 @@
+# DSGVO-Loeschplan (40g) - VORSCHLAG, vom Betreiber zu bestaetigen.
+#
+# Je Tabelle die Regel fuer einen Loeschantrag nach Art. 17 DSGVO:
+#   loeschen           - Zeilen des Spielers entfernen
+#   pseudonymisieren   - Zeile bleibt (Aufbewahrungspflicht oder Buchhaltung des Spiels),
+#                        die Kennung wird durch einen Ersatzwert ersetzt, Name/Mail geleert
+#   behalten           - bleibt mit Grund (z. B. laufende Strafe, Missbrauchsabwehr)
+# Eine Tabelle, die hier FEHLT, gilt als "pruefen" - nie als "loeschen".
+# Das Werkzeug im Manager zeigt den Plan nur an (Trockenlauf). Ausgefuehrt wird er
+# bisher von Hand; siehe Team-Wiki datenschutz-auskunft.
+#
+# Schluessel: "<schema>.<tabelle>". schema: freimarken (Plugin), spielerseite, manager.
+regeln:
+  # --- Echtgeld (Aufbewahrung 10 Jahre nach Paragraf 147 AO / 257 HGB) ---
+  spielerseite.bestellungen: {regel: pseudonymisieren, grund: "Bestellung mit Echtgeld - Aufbewahrungspflicht"}
+  spielerseite.vertragserklaerungen: {regel: pseudonymisieren, grund: "Widerruf/Kuendigung - Nachweis, Aufbewahrungspflicht"}
+  manager.shop_bestellungen: {regel: pseudonymisieren, grund: "Beleg der Bestellung - Aufbewahrungspflicht"}
+  freimarken.freischaltungen: {regel: pseudonymisieren, grund: "Beleg zur bezahlten Bestellung"}
+  freimarken.goldbuchungen: {regel: pseudonymisieren, grund: "Goldmark aus Echtgeld - Beleg"}
+  freimarken.mitgliedsbelege: {regel: pseudonymisieren, grund: "Beleg zur bezahlten Mitgliedschaft"}
+  freimarken.gutscheine: {regel: pseudonymisieren, grund: "Beleg zur bezahlten Bestellung"}
+  freimarken.drachenflug_frei: {regel: pseudonymisieren, grund: "Beleg eines Goldmark-Kaufs"}
+  # --- Spielbuchhaltung (Summe aller Buchungen = Kontostand anderer Spieler) ---
+  freimarken.buchungen: {regel: pseudonymisieren, grund: "Gegenbuchungen anderer Spieler haengen daran"}
+  freimarken.goldkassen: {regel: pseudonymisieren, grund: "Kasse - Buchhaltung des Spiels"}
+  freimarken.blockbuch: {regel: pseudonymisieren, grund: "Rueckrollen fremder Bauten braucht die Zeilen"}
+  # --- Moderation ---
+  freimarken.strafen: {regel: behalten, grund: "Laufende Strafe / Missbrauchsabwehr - nach Ablauf pseudonymisieren"}
+  freimarken.meldungen: {regel: pseudonymisieren, grund: "Meldungen anderer Spieler haengen daran"}
+  freimarken.adresskonten: {regel: loeschen, grund: "Missbrauchsabwehr - bei laufendem Bann erst nach dessen Ende"}
+  spielerseite.entbannungsantraege: {regel: loeschen, grund: "Zweck entfaellt"}
+  spielerseite.entbannungsstand: {regel: loeschen, grund: "geht mit dem Antrag"}
+  freimarken.team: {regel: loeschen, grund: "Rolle endet"}
+  # --- Reine Spielerdaten ---
+  freimarken.spielernamen: {regel: loeschen, grund: "Name"}
+  freimarken.namensmerker: {regel: loeschen, grund: "Name"}
+  freimarken.spielzeit: {regel: loeschen, grund: "Spielzeit"}
+  freimarken.tagesbonus: {regel: loeschen, grund: "Spielstand"}
+  freimarken.raenge: {regel: loeschen, grund: "Spielstand"}
+  freimarken.berufe: {regel: loeschen, grund: "Spielstand"}
+  freimarken.berufsstufen: {regel: loeschen, grund: "Spielstand"}
+  freimarken.fertigkeiten: {regel: loeschen, grund: "Spielstand"}
+  freimarken.heimat_punkte: {regel: loeschen, grund: "Spielstand"}
+  freimarken.rundgang: {regel: loeschen, grund: "Spielstand"}
+  freimarken.wappen: {regel: loeschen, grund: "Spielstand"}
+  freimarken.kosmetik_auswahl: {regel: loeschen, grund: "Spielstand"}
+  freimarken.verknuepfcodes: {regel: loeschen, grund: "Einmalcode"}
+  freimarken.mitglied_einstellung: {regel: loeschen, grund: "Einstellung"}
+  freimarken.lotterie_lose: {regel: loeschen, grund: "Spielstand"}
+  freimarken.rennen_bestzeit: {regel: loeschen, grund: "Rangliste"}
+  freimarken.rennen_wochenzeit: {regel: loeschen, grund: "Rangliste"}
+  freimarken.termin_anmeldungen: {regel: loeschen, grund: "Anmeldung"}
+  freimarken.ehe: {regel: loeschen, grund: "Spielstand (Partner bekommt Hinweis)"}
+  freimarken.buendnis_mitglied: {regel: loeschen, grund: "Mitgliedschaft"}
+  # --- Besitz mit Folgen fuer andere: erst uebergeben oder verfallen lassen ---
+  freimarken.grundstuecke: {regel: pseudonymisieren, grund: "Besitz - Mitbauer und Stadt haengen daran"}
+  freimarken.wolkeninsel: {regel: pseudonymisieren, grund: "Besitz - Gaeste haengen daran"}
+  freimarken.chronik: {regel: pseudonymisieren, grund: "Oeffentliche Chronik - Name entfernen"}
+  freimarken.gedenken: {regel: pseudonymisieren, grund: "Gestiftete Tafel - Name entfernen"}
+  spielerseite.mitglieder_spiegel: {regel: loeschen, grund: "Abzeichen"}
+
+# Drittdaten (Art. 15 Abs. 4 DSGVO) - die Auskunft gibt keine Daten anderer Personen heraus:
+# - Jede Spielerkennung (UUID) ausser der angefragten wird geschwaerzt (Melder, Bearbeiter,
+#   Gegenpartei einer Buchung, Partner, Kaeufer eines Geschenks ...) - in JEDER Tabelle.
+# - Die "felder" gehoeren der Person in einer ihrer Spalten. Steht die angefragte Kennung in
+#   keiner davon (z. B. nur als Empfaenger eines Geschenks), wird das Feld geschwaerzt.
+#   Fehlt jede dieser Spalten in der Zeile, wird ebenfalls geschwaerzt. Schluessel:
+#   "<spalte>" gilt in jeder Tabelle, "<tabelle>.<spalte>" nur dort (und geht vor).
+#   ("name" in bestellungen ist der Artikel, in vertragserklaerungen der Erklaerende.)
+drittdaten:
+  ersatz: "(geschwaerzt: andere Person)"
+  felder:
+    mail: [spieler, besteller]
+    empfaenger_name: [empfaenger]
+    vertragserklaerungen.name: [besteller]

@@ -95,6 +95,13 @@ class MariaBerichtTest extends BerichtVertrag {
     }
 
     @Override
+    protected void gruendeBuendnis(UUID buendnis, UUID stadtkasse) {
+        assertEquals(1, direkt.schreibe("INSERT INTO buendnis_mitglied (stadt, buendnis, name,"
+                + " fuehrt, eingezahlt, seit) VALUES (?, ?, 'hanse', TRUE, 0, ?)", stadtkasse,
+                buendnis, MITTAGS));
+    }
+
+    @Override
     protected void spielt(UUID spieler, LocalDate tag, boolean taetig) {
         direkt.schreibe("INSERT INTO spielzeit (spieler, tag, sekunden, taetig_sekunden)"
                 + " VALUES (?, ?, 60, ?)", spieler, tag, taetig ? 60 : 0);

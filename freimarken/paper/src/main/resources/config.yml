@@ -237,6 +237,10 @@ wirtschaft:
     # Die Heirat [B39]: heirat.trauung-gebuehr und heirat.scheidung-gebuehr.
     heirat-trauung: ""
     heirat-scheidung: ""
+    # Die Drachenfluege [E40]: drachenfluege.freischaltung-goldmark und
+    # drachenfluege.preis-vorgabe.
+    drachenflug-freischaltung: ""
+    drachenflug-preis: ""
 
 parzellen:
   # Wie viele Parzellen ein Spieler ohne besonderes Recht haben darf.
@@ -2998,6 +3002,49 @@ bundesmarkt:
   #
   # /markt zeigt die Staende samt Ort und Preis. Wie viele es sind, sagt der
   # Startbericht in der Zeile der Kistenshops.
+  #
+  # DER MARKT ZAHLT NIE MEHR ALS DIE ARBEIT [gebaut 11.12.2026]. Ein Bundschild darf je
+  # Stueck hoechstens so viel ankaufen, wie die Gewinnung des Gegenstands an Lohn bringt
+  # (hoechster Satz unter verdienst.loehne fuer abbauen, ernten oder fischen), mal
+  # diesen Prozentsatz. Sonst waere jeder abgebaute Block zweimal Geld. Ein Schild
+  # darueber wird beim Anlegen abgewiesen; Start und Neuladen melden stehende Schilder,
+  # die nach einer Lohnaenderung darueber liegen, und zaehlen die, fuer die kein Lohn
+  # zum Vergleichen da ist. 0 HEISST KEIN RIEGEL. Erlaubt 0 bis 1000.
+  ankauf-hoechstens-lohn-prozent: 100
+  # WORAUS EIN GEGENSTAND GEWONNEN WIRD, wenn er nicht selbst in der Lohntafel steht:
+  # Der Lohn zahlt auf den Block (iron_ore), der Bund kauft den Gegenstand (raw_iron).
+  # Je Gegenstand eine Liste von Bloecken; der hoechste Lohn unter ihnen gilt. Ein
+  # Gegenstand, der weder hier noch in der Lohntafel steht, wird nicht verglichen - und
+  # ein Bundschild dafuer wird ABGEWIESEN, ausser er steht in ankauf-ohne-lohn.
+  # Feldfruechte: der Lohn zahlt auf die Pflanze (carrots), der Bund kauft die Frucht
+  # (carrot). Der Riegel rechnet Lohn je Block gegen Preis je Stueck; bei mehreren
+  # Fruechten je Pflanze (Melone 3-7) laesst er also eher zu viel durch als zu wenig.
+  herkunft:
+    ancient_debris: [ancient_debris]
+    beetroot: [beetroots]
+    carrot: [carrots]
+    coal: [coal_ore, deepslate_coal_ore]
+    cobbled_deepslate: [deepslate]
+    cobblestone: [cobblestone, stone]
+    cocoa_beans: [cocoa]
+    diamond: [diamond_ore, deepslate_diamond_ore]
+    emerald: [emerald_ore, deepslate_emerald_ore]
+    gold_nugget: [nether_gold_ore]
+    lapis_lazuli: [lapis_ore, deepslate_lapis_ore]
+    melon_slice: [melon]
+    potato: [potatoes]
+    quartz: [nether_quartz_ore]
+    raw_copper: [copper_ore, deepslate_copper_ore]
+    raw_gold: [gold_ore, deepslate_gold_ore]
+    raw_iron: [iron_ore, deepslate_iron_ore]
+    redstone: [redstone_ore, deepslate_redstone_ore]
+    sweet_berries: [sweet_berry_bush]
+  # DIE FREIGABELISTE [12.12.2026]: Gegenstaende, die ein Bundschild ankaufen darf,
+  # OBWOHL fuer ihre Gewinnung kein Lohn steht (etwa leather oder iron_ingot). Alles
+  # andere ohne Lohn zum Vergleichen - auch jede Ware mit Besonderheit, etwa umbenannt
+  # oder verzaubert - weist der Riegel ab. Start und Neuladen nennen jedes stehende
+  # Bundschild ohne Lohn einzeln. Leer heisst: ohne Lohn kein Ankauf des Bundes.
+  ankauf-ohne-lohn: []
 
 # Wie Spielzeit gemessen wird und wann ein Tag endet.
 #
@@ -3962,9 +4009,8 @@ lotterie:
   # Startbericht nennt jede Zeile in Promille - daran siehst du, was du eingestellt
   # hast.
   #
-  # DREI ARTEN:
+  # ZWEI ARTEN:
   #   mark       - Mark auf das Konto. menge ist der Betrag.
-  #   goldmark   - Goldmark auf das Goldkonto. menge ist die Anzahl.
   #   gegenstand - ein Gegenstand in den Rucksack. menge ist die Stueckzahl (hoechstens
   #                2304, ein voller Rucksack), gegenstand ist der nackte Name wie
   #                diamond oder heart_of_the_sea, ohne minecraft: davor.
@@ -3975,9 +4021,9 @@ lotterie:
   # Gewinn braucht keine Zeile Programm. "name" gibt es nur bei gegenstand; ein Betrag
   # hat keinen Namen, auf dem er stehen koennte.
   #
-  # GOLDMARK ist mit Gewicht 3 von 1000 und drei Stueck knapp gehalten. Sie ist damit
-  # die dritte Quelle fuer Goldmark neben Kauf und Wechsel - wer sie gross macht, baut
-  # einen Weg um den Wechselkurs herum (Plan 9.2).
+  # KEINE GOLDMARK [entschieden 11.12.2026]: Goldmark kommt aus Echtgeld, und ein
+  # Goldgewinn waere die Kette Echtgeld - Los - Gewinn. Eine Zeile mit art: goldmark
+  # faellt mit eigener Klage im Startbericht weg; die uebrigen Gewinne gelten.
   #
   # DIE NIETE IST EINE ZEILE und kein leeres Ergebnis: Ein gezogenes Los hat immer einen
   # Gewinn. Wer nichts gewinnen soll, gewinnt nieten-trost - und das steht sichtbar hier
@@ -4035,10 +4081,6 @@ lotterie:
       gewicht: 5
       menge: 1
       gegenstand: enchanted_golden_apple
-    goldmark:
-      art: goldmark
-      gewicht: 3
-      menge: 3
     meeresherz:
       art: gegenstand
       gewicht: 2
@@ -6665,6 +6707,89 @@ moderation:
     # ab, ohne Ausnahme. Plan 12c.3 - "hinsehen duerfen, anfassen nicht."
     dauer-sekunden: 300
 
+  # Die WERBEBREMSE [D40]: keine fremde Serveradresse im Spiel. Gilt fuer Chat,
+  # Buendnis-Chat, JEDEN Befehl (/msg, /tell, /me, /buendnis chat, /vorrat ausruf ...),
+  # Schilder, Buecher, Amboss-Namen und alle Textfenster. Die Zeile geht nicht hinaus,
+  # der Sprecher liest warum, das Team (Recht freimarken.meldungen) einen Hinweis, das
+  # Serverprotokoll eine Zeile. KEINE Strafe von selbst - die verhaengt ein Mensch.
+  #
+  # Erkannt werden: Name mit Punkt und einer Endung aus der Liste unten, IPv4-Adressen,
+  # und verschleiert "punkt"/"dot" zwischen Leerzeichen, (.) [.] (punkt), " .de".
+  #
+  # NEULADBAR: ja, alle vier Zeilen.
+  werbebremse:
+    # true oder false (NICHT ja/nein).
+    an: true
+    # Die Endungen, die eine Adresse ausmachen - ohne Punkt. Woerter, die im
+    # Deutschen vorkommen (es, so, in, am, um, an), fehlen ab Werk mit Absicht: "Komm
+    # mit.Es" waere sonst eine Adresse. Wer sie braucht, traegt sie ein.
+    endungen:
+      - de
+      - com
+      - net
+      - org
+      - eu
+      - at
+      - ch
+      - io
+      - gg
+      - me
+      - tv
+      - cc
+      - xyz
+      - info
+      - online
+      - fun
+      - club
+      - pro
+      - nl
+      - uk
+      - co
+      - ru
+      - pl
+      - fr
+      - us
+      - biz
+      - host
+      - games
+      - network
+    # Immer erlaubt, mit allen Unternamen (beispiel.de laesst auch karte.beispiel.de
+    # durch). HIER GEHOERT DIE EIGENE ADRESSE HIN - sonst kann niemand sie nennen.
+    # Leere Liste: [].
+    ausnahmen: []
+    # Befehle, deren Text NICHT geprueft wird, ohne Schraegstrich. /melden muss eine
+    # Adresse nennen koennen, sonst ist Werbung nicht meldbar. ban-ip/pardon-ip tragen
+    # eine Adresse, lp/luckperms Rechteknoten wie plugin.info.
+    freie-befehle:
+      - melden
+      - meldung
+      - strafe
+      - freimarken
+      - ban-ip
+      - pardon-ip
+      - lp
+      - luckperms
+    # Am Amboss kommt der Satz hoechstens alle so viele Sekunden (das Ereignis kommt bei
+    # jedem Tastendruck). 0 bis 300; 0 heisst bei jedem Versuch.
+    amboss-ruhe-sekunden: 5
+
+  # ZWEITKONTEN [D40]: Hinweis ans Team, wenn sich Konten eine Adresse teilen. Gespeichert
+  # wird NUR ein Hash der Adresse mit einem geheimen Salz (zweitkonten-salz.txt im
+  # Pluginordner, beim ersten Start erzeugt, nie ins Repo) - die Adresse selbst nie.
+  # KEINE automatische Strafe: Familie, WG und Schule teilen sich eine Adresse.
+  # Lokale Adressen (127.x, 10.x, 192.168.x ...) werden nie gemerkt - hinter einem Proxy
+  # ohne Weitergabe der echten Adresse haetten sonst alle dieselbe.
+  zweitkonten:
+    # true oder false. Aus: nichts wird gemerkt, /zweitkonten sagt es.
+    an: true
+    # Loeschfrist: Eintraege, die so viele Tage nicht mehr gesehen wurden, werden
+    # geloescht (stuendlich, in Happen). 1 bis 365. Ein Gebannter wird beim abgewiesenen
+    # Anmelden NICHT aufgefrischt: Soll eine Bannumgehung erkannt werden, mindestens so
+    # lang wie der laengste Zeitbann.
+    aufbewahrung-tage: 30
+    # Ob das Team beim Beitritt eines solchen Kontos einen Hinweis liest.
+    hinweis-beim-beitritt: true
+
 # /verknuepfen - der Einmalcode fuer die Spielerseite (Plan 12b.2).
 #
 # Ein Spieler tippt /verknuepfen und bekommt einen Code wie 4F2K-9XQP. Den gibt er auf
@@ -7275,4 +7400,91 @@ stadtfest:
       minuten: 15
       mindest-vorlauf-stunden: 24
       erinnerung-stunden: 24
+# DIE DRACHENFLUEGE [11.12.2026, E40, Plan Anhang B]: Schnellreise als Erlebnis. Am
+# Drachenwart (Figur mit menue: drachenflug) schaltet ein Spieler die Fluege EINMAL in
+# Goldmark frei (Buchungsgrund muenzhaus_kauf; die Steuerschuld sperrt das wie jeden Kauf
+# beim Bund); danach kostet jeder Flug Mark (Buchungsgrund reisekosten) und laeuft als Reise:
+# Zutritt, Aufwaermzeit, Abklingzeit und Erstattung wie bei /warp. Der Spieler sitzt auf
+# einem Anzeigemodell, das die Route abfliegt; Abmelden, Neuladen und Neustart setzen ihn
+# am Landeplatz ab. Rein optional - Tore und /warp bleiben.
+drachenfluege:
+  # false: kein Flug und keine Freischaltung; Freischaltungen bleiben.
+  an: true
+  # Der einmalige Preis der Freischaltung in Goldmark, 0 bis 10000; 0 = frei fuer jeden
+  # (Sprungschluessel drachenflug-freischaltung).
+  freischaltung-goldmark: 25
+  # Mark je Flug, wenn die Route keinen eigenen preis nennt, 0 bis 100000000
+  # (Sprungschluessel drachenflug-preis). Jede Route soll MEHR kosten als der Warp zu ihrem
+  # Ziel (reisekosten.warp bzw. warp-je-ziel der vergleich-welt) - sonst klagt der Start.
+  preis-vorgabe: 400
+  # Die Flugzeit in Sekunden, 5 bis 120: Eine Route ohne sekunden fliegt mit
+  # bloecke-je-sekunde, jede Route wird auf diesen Bereich geklemmt.
+  sekunden-mindestens: 20
+  sekunden-hoechstens: 40
+  # So schnell fliegt eine Route ohne eigene sekunden, 1 bis 100 Bloecke je Sekunde.
+  bloecke-je-sekunde: 12.0
+  # So viele Sekunden nach einem Treffer (von oder an Spieler oder Monster) startet kein
+  # Flug, 0 bis 600; 0 = nie gesperrt.
+  kampf-sekunden: 15
+  # So viele Fluege zugleich auf dem Server, 0 bis 1000; 0 = ohne Grenze.
+  hoechstens-gleichzeitig: 10
+  # So viele Sekunden nach der Landung kein Fallschaden, 0 bis 60.
+  landeschutz-sekunden: 5
+  # So nah muss der Spieler beim Bestaetigen am Drachenwart stehen, 1 bis 64 Bloecke.
+  reichweite: 6
+  # Das Anzeigemodell: ein Gegenstand (Name wie dragon_head) und sein Massstab, 0.1 bis 16.
+  modell: dragon_head
+  modell-groesse: 3.0
+  # BAUSEITE: Der Installer setzt die Routen aus config-altfurt.yml - je Route name, figur
+  # (Kennung des Drachenwarts), welt, punkte ([[x, y, z], ...], mindestens zwei; der erste
+  # am Horst), landung ([x, y, z, blick] - der Block, auf dem der Spieler steht) und
+  # optional preis, sekunden, vergleich-welt (die Welt hinter dem Ziel, fuer die
+  # Preisregel) und gegenstand (das Bild im Menue). Ohne Routen zeigt der Drachenwart
+  # "Kein Flug von hier".
+  routen: {}
 # BAHN-E: neue Abschnitte direkt UEBER dieser Zeile
+# DIE GRENZEN JE CHUNK [11.12.2026, F40] - gegen Redstone- und Trichterlawinen (Plan 13).
+#
+# Setzt ein Spieler in einer der welten einen Block, der zu einer gruppe gehoert, und
+# stehen danach im Chunk (16 x 16 Bloecke, ganze Hoehe) MEHR als hoechstens davon, wird
+# das Setzen abgebrochen; der Spieler liest Gruppe und Grenze (sprache: chunkgrenze.*).
+# Der hoechstens-te Block geht also noch. Eine Blockart steht in hoechstens EINER Gruppe.
+#
+# WESEN: Bei den wesen-gruende entsteht kein Wesen mehr, wenn im Chunk schon
+# wesen-hoechstens lebende Wesen stehen (Spieler und Wesen des Plugins zaehlen nicht).
+# Was das Plugin selbst setzt (Figuren, Statuen, Pferde), wird nie gesperrt.
+#
+# Gilt ab Werk in allen Welten mit Bauland, in Altfurt (Mieter bauen in Haus und Laden)
+# und in den Farmwelten.
+# Wer eine Grenze aendert, sagt es den Spielern VORHER - eine stehende Anlage bleibt
+# stehen, nur Neues wird abgewiesen. NEULADBAR (/freimarken neuladen).
+chunkgrenzen:
+  # false = keine Grenze, weder fuer Bloecke noch fuer Wesen.
+  an: true
+  # Die Weltnamen aus welten:; eine Welt, die hier fehlt, kennt keine Grenze.
+  welten: [altfurt, marktstadt, freistaedte, hafenwerder, wolkenwerder, hochwald, kornmark, vogtei, stollenberg, nether, end]
+  # Je Gruppe: anzeige (das Wort im Satz an den Spieler), hoechstens (1 bis 4096) und die
+  # Blockarten (Minecraft-Namen, klein; Redstone-Staub heisst als Block redstone_wire).
+  gruppen:
+    trichter:
+      anzeige: "Trichter"
+      hoechstens: 32
+      arten: [hopper]
+    beobachter:
+      anzeige: "Beobachter"
+      hoechstens: 32
+      arten: [observer]
+    kolben:
+      anzeige: "Kolben"
+      hoechstens: 48
+      arten: [piston, sticky_piston]
+    redstone:
+      anzeige: "Redstone-Bauteile"
+      hoechstens: 128
+      arten: [redstone_wire, repeater, comparator, redstone_torch, redstone_wall_torch, redstone_block, dispenser, dropper, crafter]
+  # Lebende Wesen je Chunk, 0 = keine Grenze, bis 1000.
+  wesen-hoechstens: 60
+  # Die Gruende, bei denen die Wesengrenze greift (Minecraft-Spawngruende, klein; ein
+  # unbekannter Grund gibt eine Klage). village_defense = Eisengolem aus Dorf-Farmen,
+  # nether_portal = Goldfarm, slime_split, duplication (Allay), beehive, ocelot_baby.
+  wesen-gruende: [breeding, spawner_egg, dispense_egg, egg, spawner, build_irongolem, build_snowman, build_wither, bucket, village_defense, nether_portal, slime_split, duplication, beehive, ocelot_baby]

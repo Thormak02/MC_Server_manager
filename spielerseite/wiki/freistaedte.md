@@ -101,7 +101,23 @@ Die führende Stadt lädt andere Städte ein (`/buendnis einladen <Stadt>`). Der
 
 Mit `/buendnis austreten bestaetigen` verlässt eine Stadt das Bündnis; geht die führende Stadt, führt die nächstälteste. Die führende Stadt kann das Bündnis umbenennen (`/buendnis umbenennen <Name> bestaetigen`, Vorgabe: 10.000 Mark), die Führung abgeben (`/buendnis fuehrung <Stadt>`) oder das Bündnis auflösen (`/buendnis aufloesen bestaetigen`). Ohne `bestaetigen` sagen diese Befehle nur, was geschehen würde. Endet oder verfällt eine Stadt, tritt sie aus.
 
-Alle Bürger der Mitgliedsstädte schreiben im **Bündnis-Chat**: `/buendnis chat <Text>` – oder `/buendnis chat` allein, dann geht jede Chatzeile ins Bündnis, bis du es wieder tippst. Wer sich abmeldet, schreibt danach wieder an alle. `/buendnis` zeigt das Bündnis der Stadt, in der du stehst, `/buendnis liste` alle Bündnisse. Beim Ratsherrn deiner Stadt zeigt der Knopf **Bündnis** dasselbe wie `/buendnis`.
+Alle Bürger der Mitgliedsstädte schreiben im **Bündnis-Chat**: `/buendnis chat <Text>` – oder `/buendnis chat` allein, dann geht jede Chatzeile ins Bündnis, bis du es wieder tippst. Wer sich abmeldet, schreibt danach wieder an alle. `/buendnis` zeigt das Bündnis der Stadt, in der du stehst, `/buendnis liste` alle Bündnisse. Beim Ratsherrn deiner Stadt öffnet der Knopf **Bündnis** eine Seite: **Auskunft** zeigt dasselbe wie `/buendnis` im Chat; der Besitzer gibt dort auch den Namen zum **Gründen** bzw. – wenn seine Stadt führt – zum **Umbenennen** in ein Eingabefenster ein (ein Wort aus Buchstaben, Ziffern, `-` und `_`). Danach nennt der Chat die Gebühr und fragt nach, genau wie beim Befehl.
+
+Lädt die führende Stadt dich ein, während du nicht da bist, liegt die Einladung trotzdem bereit: Beim nächsten Betreten des Servers erinnert dich eine Zeile daran – solange die Einladung gilt (eine halbe Stunde; ein Neustart des Servers nimmt offene Einladungen mit).
+
+### Die Bündniskasse
+
+Jedes Bündnis hat eine gemeinsame **Bündniskasse**. `/buendnis` zeigt ihren Stand.
+
+- **Aus der Stadtkasse einzahlen:** Der Besitzer einer Mitgliedsstadt steht in seiner Stadt und tippt `/buendnis einzahlen <Betrag>`. Hat die Stadt offene Grundsteuer, geht das nicht – wie beim Abheben.
+- **Privat spenden:** Jeder, der in einer Mitgliedsstadt steht, kann mit `/buendnis spenden <Betrag>` von seinem eigenen Konto einzahlen. Mit eigener Steuerschuld geht das nicht. Die Spende zählt für die Stadt, in der du stehst.
+- **Auszahlen:** Nur die führende Stadt zahlt aus, und nur in die Stadtkasse einer Mitgliedsstadt: `/buendnis auszahlen <Stadt> <Betrag>` (in der führenden Stadt stehend). Auf ein Spielerkonto geht Geld aus der Bündniskasse nie.
+- **Austritt:** Wer austritt (auch durch Aufgabe, Räumung oder Verfall der Stadt), nimmt nichts mit – das Geld bleibt im Bündnis.
+- **Auflösung:** Wird das Bündnis aufgelöst (auch wenn die letzte Stadt geht), wird die Kasse auf die Stadtkassen der verbliebenen Mitglieder verteilt – anteilig nach dem, was jede Stadt eingezahlt hat (Spenden zählen für die Stadt, in der gespendet wurde). Der Rest aus dem Abrunden geht an die führende Stadt; hat niemand etwas eingezahlt, wird zu gleichen Teilen verteilt.
+
+### Der Bündnis-Teleporter
+
+Bürger einer Mitgliedsstadt (Besitzer, Mitbauer oder mit eigenem Grundstück) reisen mit `/buendnis reise <Stadt>` in jede Stadt ihres Bündnisses. Es ist derselbe Weg wie `/warp freistadt <Stadt>`: dieselben Reisekosten, und **die Auflagen der Zielstadt gelten auch für Bündnisbürger** – erfüllt die Zielstadt ihre Auflage nicht, kommen nur ihre eigenen Bürger hinein.
 
 ## Hinreisen
 

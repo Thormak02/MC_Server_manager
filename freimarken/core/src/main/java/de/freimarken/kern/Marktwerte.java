@@ -1,5 +1,13 @@
 package de.freimarken.kern;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
 /**
  * Die Zahlen des Bundesmarktes - der Tagesdeckel.
  *
@@ -29,8 +37,75 @@ package de.freimarken.kern;
  * @param tagesdeckel wie viele Mark ein Spieler an einem Tag hoechstens aus VERKAEUFEN an
  *                    den Bund bekommt - je Spieler, wie beim Verdienen. <b>0 heisst: kein
  *                    Deckel</b> [entschieden 10.11.2026]
+ * @param lohnProzent wie viel Prozent des Lohns fuer seine Gewinnung ein Ankaufstand des
+ *                    Bundes je Stueck hoechstens zahlen darf - der Riegel "der Markt zahlt
+ *                    nie mehr als die Arbeit" (Plan 7, gebaut 11.12.2026). <b>0 heisst:
+ *                    kein Riegel.</b> Gerechnet wird in {@link Arbeitsriegel}
+ * @param herkunft    woraus ein Gegenstand gewonnen wird, wenn er nicht selbst in der
+ *                    Lohntafel steht: {@code raw_iron} kommt aus {@code iron_ore}. Ohne
+ *                    diese Zuordnung saehe der Riegel fast nichts, denn der Lohn zahlt
+ *                    auf den BLOCK und der Bund kauft den GEGENSTAND
+ * @param ohneLohn    die Freigabeliste [B40, 12.12.2026]: Gegenstaende, die ein Bundschild
+ *                    ankaufen darf, OBWOHL fuer ihre Gewinnung kein Lohn steht. Alles
+ *                    andere ohne Lohn zum Vergleichen weist der Riegel ab - ein blinder
+ *                    Riegel darf nicht wie ein offenes Tor wirken. Ab Werk leer
  */
-public record Marktwerte(long tagesdeckel) {
+public record Marktwerte(long tagesdeckel, int lohnProzent,
+                         Map<String, List<String>> herkunft, Set<String> ohneLohn) {
+
+    /** Wo die Freigabeliste in der Datei steht. */
+    public static final String PFAD_OHNE_LOHN = "bundesmarkt.ankauf-ohne-lohn";
+
+    /** Ab Werk: keine Freigabe - was keinen Lohn hat, kauft der Bund nicht an. */
+    public static final Set<String> VORGABE_OHNE_LOHN = Set.of();
+
+    /** Ohne Freigabeliste - fuer Leser und Proben, die sie nicht brauchen. */
+    public Marktwerte(long tagesdeckel, int lohnProzent,
+                      Map<String, List<String>> herkunft) {
+        this(tagesdeckel, lohnProzent, herkunft, VORGABE_OHNE_LOHN);
+    }
+
+    /** Wo der Riegel in der Datei steht. */
+    public static final String PFAD_LOHN_PROZENT = "bundesmarkt.ankauf-hoechstens-lohn-prozent";
+
+    /** Wo die Herkunftstafel in der Datei steht. */
+    public static final String PFAD_HERKUNFT = "bundesmarkt.herkunft";
+
+    /** Eine 0 heisst: kein Riegel. */
+    public static final int KEIN_RIEGEL = 0;
+
+    /** Ab Werk: hoechstens der volle Lohn - nie mehr als die Arbeit. */
+    public static final int VORGABE_LOHN_PROZENT = 100;
+
+    /** Mehr als das Zehnfache des Lohns ist kein Riegel mehr, sondern ein Vertipper. */
+    public static final int HOECHSTE_LOHN_PROZENT = 1000;
+
+    /** Die ausgelieferte Herkunftstafel - dieselbe wie in der config.yml. */
+    public static final Map<String, List<String>> VORGABE_HERKUNFT = ordne(Map.ofEntries(
+            Map.entry("ancient_debris", List.of("ancient_debris")),
+            Map.entry("beetroot", List.of("beetroots")),
+            Map.entry("carrot", List.of("carrots")),
+            Map.entry("coal", List.of("coal_ore", "deepslate_coal_ore")),
+            Map.entry("cobbled_deepslate", List.of("deepslate")),
+            Map.entry("cobblestone", List.of("cobblestone", "stone")),
+            Map.entry("cocoa_beans", List.of("cocoa")),
+            Map.entry("diamond", List.of("diamond_ore", "deepslate_diamond_ore")),
+            Map.entry("emerald", List.of("emerald_ore", "deepslate_emerald_ore")),
+            Map.entry("gold_nugget", List.of("nether_gold_ore")),
+            Map.entry("lapis_lazuli", List.of("lapis_ore", "deepslate_lapis_ore")),
+            Map.entry("melon_slice", List.of("melon")),
+            Map.entry("potato", List.of("potatoes")),
+            Map.entry("quartz", List.of("nether_quartz_ore")),
+            Map.entry("raw_copper", List.of("copper_ore", "deepslate_copper_ore")),
+            Map.entry("raw_gold", List.of("gold_ore", "deepslate_gold_ore")),
+            Map.entry("raw_iron", List.of("iron_ore", "deepslate_iron_ore")),
+            Map.entry("redstone", List.of("redstone_ore", "deepslate_redstone_ore")),
+            Map.entry("sweet_berries", List.of("sweet_berry_bush"))));
+
+    /** Nur den Deckel setzen - Riegel und Herkunft ab Werk. */
+    public Marktwerte(long tagesdeckel) {
+        this(tagesdeckel, VORGABE_LOHN_PROZENT, VORGABE_HERKUNFT);
+    }
 
     public static final String PFAD_TAGESDECKEL = "bundesmarkt.tagesdeckel";
 
@@ -74,6 +149,30 @@ public record Marktwerte(long tagesdeckel) {
     public static final Marktwerte VORGABE = new Marktwerte(VORGABE_TAGESDECKEL);
 
     public Marktwerte {
+        if (!brauchbarerLohnProzent(lohnProzent)) {
+            throw new IllegalArgumentException("Der Lohnriegel des Bundesmarkts ist "
+                    + lohnProzent + " Prozent und liegt nicht zwischen " + KEIN_RIEGEL
+                    + " und " + HOECHSTE_LOHN_PROZENT + ". Eine " + KEIN_RIEGEL
+                    + " heisst: kein Riegel.");
+        }
+        if (herkunft == null) {
+            throw new IllegalArgumentException("Ohne Herkunftstafel - eine leere ist"
+                    + " erlaubt und heisst: nur namensgleiche Gegenstaende vergleichen");
+        }
+        herkunft = ordne(herkunft);
+        if (ohneLohn == null) {
+            throw new IllegalArgumentException("Ohne Freigabeliste - eine leere ist erlaubt"
+                    + " und heisst: ohne Lohn kein Ankauf des Bundes");
+        }
+        TreeSet<String> frei = new TreeSet<>();
+        for (String g : ohneLohn) {
+            if (g == null || g.isBlank()) {
+                throw new IllegalArgumentException("Die Freigabeliste nennt einen leeren"
+                        + " Gegenstand");
+            }
+            frei.add(g.trim().toLowerCase(Locale.ROOT));
+        }
+        ohneLohn = Collections.unmodifiableSet(frei);
         if (!brauchbarerDeckel(tagesdeckel)) {
             throw new IllegalArgumentException("Der Markt-Tagesdeckel ist " + tagesdeckel
                     + " und liegt nicht zwischen " + KEIN_DECKEL + " und "
@@ -96,10 +195,70 @@ public record Marktwerte(long tagesdeckel) {
 
     /** Dieselben Werte mit anderem Deckel - fuer die Proben und den Leser. */
     public Marktwerte mitDeckel(long anderer) {
-        return new Marktwerte(anderer);
+        return new Marktwerte(anderer, lohnProzent, herkunft, ohneLohn);
+    }
+
+    /** Dieselben Werte mit anderem Lohnriegel. */
+    public Marktwerte mitLohnProzent(int anderer) {
+        return new Marktwerte(tagesdeckel, anderer, herkunft, ohneLohn);
+    }
+
+    /** Dieselben Werte mit anderer Herkunftstafel. */
+    public Marktwerte mitHerkunft(Map<String, List<String>> andere) {
+        return new Marktwerte(tagesdeckel, lohnProzent, andere, ohneLohn);
+    }
+
+    /** Dieselben Werte mit anderer Freigabeliste. */
+    public Marktwerte mitOhneLohn(Set<String> andere) {
+        return new Marktwerte(tagesdeckel, lohnProzent, herkunft, andere);
+    }
+
+    /**
+     * Ob ein Bundschild diesen Gegenstand ohne Lohn zum Vergleichen ankaufen darf -
+     * nur, wenn er ausdruecklich in {@link #PFAD_OHNE_LOHN} steht. Eine Ware mit
+     * Besonderheit ({@code null}) ist nie freigegeben.
+     */
+    public boolean ohneLohnFreigegeben(String gegenstand) {
+        return gegenstand != null && !gegenstand.isBlank()
+                && ohneLohn.contains(gegenstand.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /** Ob der Riegel "nie mehr als die Arbeit" greift - die Bedeutung der 0 an EINER Stelle. */
+    public boolean lohnGeriegelt() {
+        return lohnProzent > KEIN_RIEGEL;
     }
 
     public static boolean brauchbarerDeckel(long mark) {
         return mark >= KEIN_DECKEL && mark <= HOECHSTER_TAGESDECKEL;
+    }
+
+    public static boolean brauchbarerLohnProzent(long prozent) {
+        return prozent >= KEIN_RIEGEL && prozent <= HOECHSTE_LOHN_PROZENT;
+    }
+
+    /**
+     * Kleingeschrieben, sortiert, unveraenderlich. Sortiert, damit derselbe Inhalt
+     * dieselbe Ausgabe ergibt ({@code Map.copyOf} ist ungeordnet).
+     */
+    private static Map<String, List<String>> ordne(Map<String, List<String>> roh) {
+        TreeMap<String, List<String>> geordnet = new TreeMap<>();
+        for (Map.Entry<String, List<String>> zeile : roh.entrySet()) {
+            if (zeile.getKey() == null || zeile.getKey().isBlank()
+                    || zeile.getValue() == null) {
+                throw new IllegalArgumentException("Eine Herkunftszeile ohne Gegenstand"
+                        + " oder ohne Quellen: " + zeile);
+            }
+            List<String> quellen = new java.util.ArrayList<>();
+            for (String quelle : zeile.getValue()) {
+                if (quelle == null || quelle.isBlank()) {
+                    throw new IllegalArgumentException("Die Herkunft von "
+                            + zeile.getKey() + " nennt eine leere Quelle");
+                }
+                quellen.add(quelle.trim().toLowerCase(Locale.ROOT));
+            }
+            geordnet.put(zeile.getKey().trim().toLowerCase(Locale.ROOT),
+                    List.copyOf(quellen));
+        }
+        return Collections.unmodifiableMap(geordnet);
     }
 }

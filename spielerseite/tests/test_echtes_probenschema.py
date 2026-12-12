@@ -55,6 +55,9 @@ BEISPIEL = {
     "woche": date(2025, 12, 29),
     "projekt": 1,
     "hoechst": 65536,
+    # Entbannung [G40, Merge 40]: Nummer eines Banns und die Spielerkennung.
+    "strafe": 1,
+    "spieler": "00000000-0000-0000-0000-000000000000",
 }
 
 # Ein Zugang, der nirgends hinführt: Fragt jemand hier das eigene Schema, scheitert es laut.
@@ -103,7 +106,7 @@ def test_es_gibt_lesesaetze_zu_pruefen():
     # Ohne Sätze liefe die Probe unten null Mal und meldete trotzdem grün. Gegen die NAMEN
     # und nicht nur gegen eine Zahl: Ein umbenannter Satz fiele sonst unbemerkt heraus.
     assert set(SAETZE) == ERWARTETE_SQL
-    assert len(SAETZE) == 50
+    assert len(SAETZE) == 52
 
 
 def test_leseliste_steht_im_probenschema(probenschema):

@@ -91,6 +91,31 @@ final class Markttext {
     }
 
     /**
+     * Die Antwort auf {@code /markt suchen} - Kopf, die billigsten Treffer als
+     * {@link MarktSatz#ZEILE} und wie viele nicht gezeigt sind [11.12.2026].
+     */
+    static List<Component> suchZeilen(Sprache sprache, String gesucht,
+            List<Kistenshop> treffer, int hoechstens) {
+        List<Component> zeilen = new ArrayList<>();
+        if (treffer.isEmpty()) {
+            zeilen.add(sprache.eineZeile(MarktSatz.SUCHE_LEER,
+                    Einsatz.von("gegenstand", gesucht)));
+            return zeilen;
+        }
+        zeilen.add(sprache.eineZeile(MarktSatz.SUCHE_KOPF,
+                Einsatz.von("gegenstand", gesucht).mit("anzahl", treffer.size())));
+        int zeigen = Math.min(treffer.size(), Math.max(1, hoechstens));
+        for (Kistenshop shop : treffer.subList(0, zeigen)) {
+            zeilen.add(sprache.eineZeile(MarktSatz.ZEILE, zeilenwerte(sprache, shop)));
+        }
+        if (treffer.size() > zeigen) {
+            zeilen.add(sprache.eineZeile(MarktSatz.SUCHE_MEHR,
+                    Einsatz.von("weitere", treffer.size() - zeigen)));
+        }
+        return zeilen;
+    }
+
+    /**
      * Der Block "Haendler-Tipps" ueber der Liste [07.12.2026, C4]: bezahlte Hervorhebungen
      * stehender Spielershops, Zeilen wie die Bundzeilen. Ohne Tipp gibt es keinen Block -
      * auch keinen Kopf. Welche Shops noch stehen, entscheidet der Aufrufer.

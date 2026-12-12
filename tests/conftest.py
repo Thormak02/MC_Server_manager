@@ -235,6 +235,46 @@ def _nie_die_betriebsdatenbank_der_seite(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _nie_wirklich_betrieb(monkeypatch):
+    """Sicherheitsnetz [40a]: keine Probe zieht einen echten Abzug oder schickt eine
+    Servermeldung, nur weil sie eine Sicherung anlegt, ein Jar ablegt oder einen Server
+    starten/stoppen laesst.
+
+    * ``datenbanksicherung_service._zugang_spielerseite`` -> None: Auf dem Serverrechner
+      liegt in data/spielerseite der ECHTE Zugang; jede Vollsicherung eines
+      Freimarken-Servers zoege sonst einen Abzug des Betriebsschemas.
+    * ``betrieb_service.sichere_vor_jarwechsel`` -> nur merken: sonst ein echter Abzug
+      der Plugin-Datenbank vor jedem ``lege_jar_ab`` einer Probe.
+    * ``betrieb_service._starte_meldefaden`` -> nur merken: ein echter Faden ueberlebte
+      die Probe.
+    * ``betrieb_service.maybe_loesche_alte_logs`` -> nichts: Der Leerlauftakt liefe
+      sonst gegen data/logs des Rechners, auf dem die Proben laufen.
+    * ``betrieb_service.drehe_log`` -> nichts: Ein Proxystart in einer Probe drehte
+      sonst die echte velocity.log in data/logs [Pruefer 40].
+
+    Wer den echten Weg pruefen will, setzt in seiner Probe das Original wieder ein
+    (``betrieb_service.ORIGINAL``).
+    """
+    from app.services import betrieb_service, datenbanksicherung_service
+
+    mitschrift: dict = {"jar": [], "meldung": []}
+    monkeypatch.setattr(datenbanksicherung_service, "_zugang_spielerseite", lambda: None)
+
+    def jar_merken(neues_jar, *, server=None, altes_jar=None):
+        mitschrift["jar"].append((neues_jar, getattr(server, "id", None), altes_jar))
+        return ""
+
+    def meldung_merken(titel, text):
+        mitschrift["meldung"].append((titel, text))
+
+    monkeypatch.setattr(betrieb_service, "sichere_vor_jarwechsel", jar_merken)
+    monkeypatch.setattr(betrieb_service, "_starte_meldefaden", meldung_merken)
+    monkeypatch.setattr(betrieb_service, "maybe_loesche_alte_logs", lambda: None)
+    monkeypatch.setattr(betrieb_service, "drehe_log", lambda pfad: None)
+    return mitschrift
+
+
+@pytest.fixture(autouse=True)
 def _keine_op_wache_im_hintergrund(monkeypatch):
     """Sicherheitsnetz: der Lifespan startet die Op-Wache des Managers nicht als Faden.
 
