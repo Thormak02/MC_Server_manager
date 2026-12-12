@@ -135,6 +135,23 @@ def test_zweitkonten_und_werbebremse_wie_im_plugin(a):
     assert "Protokoll" in bremse and "Adresse" in bremse
 
 
+def test_sicherungen_nennen_die_protokolle_und_der_bann_wie_im_plugin(a):
+    """Volle Sicherungen enthalten logs/ mit IP-Adressen und bleiben so lange wie die Sicherung
+    (Entscheid 12.12.); ein gesperrtes Konto frischt nur einen vorhandenen Eintrag auf [D41]."""
+    seite = " ".join(html.unescape(a.client.get("/datenschutz/spielserver").text).split())
+    sicherung = seite.split("8. Sicherungen")[1].split("9. Rechtsgrundlagen")[0]
+    for wort in ("volle Sicherung", "Protokollen (Abschnitt 3)", "IP-Adressen",
+                 "so lange erhalten wie die Sicherung selbst"):
+        assert wort in sicherung, wort
+    hinweis = seite.split("Zweitkonten-Hinweis:")[1].split("Werbebremse:")[0]
+    assert "gesperrtes Konto" in hinweis and "neu gemerkt wird dabei nichts" in hinweis
+    wache = (Path(__file__).resolve().parents[2] / "freimarken" / "paper" / "src" / "main"
+             / "java" / "de" / "freimarken" / "paper" / "Zweitkontenwache.java")
+    quelle = wache.read_text(encoding="utf-8")
+    assert "Result.KICK_BANNED" in quelle and ".frische(hash, wer, uhr.get())" in quelle
+    assert "Stand: 12.12.2026" in seite
+
+
 def test_stiftertafel_wie_im_plugin(a):
     """Die Stiftertafel steht in der Erklärung des Spielservers - mit dem Takt des Plugins.
 

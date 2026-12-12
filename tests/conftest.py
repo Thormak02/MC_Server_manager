@@ -297,3 +297,20 @@ def _keine_op_wache_im_hintergrund(monkeypatch):
     monkeypatch.setattr(global_access_service, "starte_waechter",
                         lambda: gestartet.append("starte_waechter"))
     return gestartet
+
+
+@pytest.fixture(autouse=True)
+def _keine_echte_bauseite(monkeypatch, tmp_path):
+    """[E41] Kein Probenstart spielt die echte Altfurt-Lieferung (data/altfurt/) ein:
+    Sonst liefe altfurt_einspielen.py gegen jeden Probeserver mit Freimarken-Jar. Die
+    Proben der Bauseite geben ihren Ordner selbst an."""
+    from app.services import live_start_service
+
+    monkeypatch.setattr(live_start_service, "bauseite_ordner",
+                        lambda: tmp_path / "41e-keine-bauseite")
+    monkeypatch.setattr(live_start_service, "protokoll_datei",
+                        lambda: tmp_path / "41e-live-start.log")
+    # [Merge 41] Die Ausgabe des Skripts ging sonst ins ECHTE data/logs.
+    monkeypatch.setattr(live_start_service, "_bauseite_protokoll",
+                        lambda ausgabe: (tmp_path / "41e-bauseite.log").write_text(
+                            ausgabe, encoding="utf-8"))

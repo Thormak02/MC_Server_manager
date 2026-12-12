@@ -415,6 +415,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * der Ablage, nicht darin.
      */
     private Blockbuchablage blockbuchablage;
+    /** Das Truhenbuch - Behaelterinhalte, Teil des Blockbuchs [12.12.2026, G42]. */
+    private de.freimarken.kern.Truhenbuchablage behaelterbuch;
     /**
      * Wer heute wie viel aus der Freien Truhe behalten hat.
      *
@@ -439,6 +441,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * noch nicht" sind verschiedene Dinge.
      */
     private ZwischenspeicherShops shopablage;
+
+    /** Die Folge eines Besitzwechsels im Spiel [I42] - siehe {@link Shopfolge}. */
+    private Shopfolge shopfolge;
 
     /**
      * Die Bauschutzwache - als FELD, seit es Kistenshops gibt.
@@ -1198,9 +1203,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private Feuerwerkwache feuerwerkwache;
 
     /**
-     * Die Karte der Freistaedte auf BlueMap [Plan 15 Zeile 18a, K7] - ein Feld, weil
-     * onDisable sie bei BlueMap abmeldet. {@code null} ohne Freistaedtewelt, ohne BlueMap
-     * oder wenn dessen Schnittstelle nicht passt; dann wird keine BlueMap-Klasse geladen.
+     * Die Karte der Freistaedte als Datei [Plan 15 Zeile 18a, K7; H42] - ein Feld, weil
+     * onDisable sie beendet. {@code null} ohne Freistaedtewelt.
      */
     private Kartenziel kartenziel;
 
@@ -1824,6 +1828,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private Fertigkeitswache fertigkeitswache;
     /** Der Schreibtakt der Fertigkeiten [C39] - beendet in beendeBahnC. */
     private BukkitTask fertigkeitenLauf;
+    /** Die Ablage der Erfahrung und der Kurve [C39, J42] - null, bis richteFertigkeitenEin lief. */
+    private de.freimarken.kern.Fertigkeitsablage fertigkeitsablage;
     // BAHN-C-FELDER: neue Eintraege direkt UEBER dieser Zeile
     /** Die Werte der Gedenktafeln [09.12.2026, D2, D11] - die Plaetze nur vom Start. */
     private volatile de.freimarken.kern.Gedenkwerte gedenkwerte =
@@ -2302,12 +2308,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // ab), ist gekauft und angelegt trotzdem; es zeigt dann nur niemand etwas.
         // Stadtschmuck meldet sich an die Karte der Freistaedte [K7] - auch hier das FELD
         // beim Aufruf gelesen: Der Kartenlauf entsteht erst in richteKarteEin, und ohne
-        // Karte (keine Freistaedtewelt, kein BlueMap) ist er null.
+        // Karte (keine Freistaedtewelt) ist er null.
         //
         // OHNE KARTE KEIN STADTSCHMUCK ZU KAUFEN [R3, K7-Fund 4]: Das Haus fragt bei jedem
         // Kauf LIVE, ob die Karte angemeldet ist - das Feld beim Aufruf gelesen, denn
-        // BlueMap kommt mit seinem eigenen Start, und ohne BlueMap (oder nach einem
-        // LinkageError) bleibt kartenziel null. [R4] Und ob sie EINGESCHALTET ist: Mit
+        // das Kartenprogramm kann nach uns starten oder fehlen; ohne Freistaedtewelt bleibt
+        // kartenziel null. [R4] Und ob sie EINGESCHALTET ist: Mit
         // karte.an: false nimmt der Lauf die Ebene von der Karte - die GELTENDEN Werte,
         // also nach /freimarken neuladen die neuen.
         Kosmetikhaus kosmetikhaus = new Kosmetikhaus(muenzhaus, kosmetikablage,
@@ -2704,7 +2710,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // nicht an der Wache darunter, genau aus diesem Grund.
         blockbuchwerte = gelesen.werte();
         rueckweggrenzen = gelesen.grenzen();
-        blockraeumung = new Blockraeumung(blockbuchablage, gelesen.werte(), wirtschaft,
+        blockraeumung = new Blockraeumung(blockbuchablage, behaelterbuch, gelesen.werte(),
+                wirtschaft,
                 uhr, getLogger());
         if (!gelesen.werte().schreibtIrgendwo()) {
             return;
@@ -2712,13 +2719,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Das Buch ist eine lokale Variable und kein Feld - gehalten wird es von der
         // Wache und sonst von niemandem. Als Feld blieb es beim Abschalten mit allen
         // gesammelten Zeilen stehen (dieselbe Begruendung wie beim Verdienstbuch).
-        Blockbuch buch = new Blockbuch(blockbuchablage, getLogger());
+        Blockbuch buch = new Blockbuch(blockbuchablage, behaelterbuch, getLogger());
         blockwache = new Blockwache((schlag, abstand) -> {
             BukkitTask aufgabe = getServer().getScheduler()
                     .runTaskTimer(this, schlag, abstand, abstand);
             return aufgabe::cancel;
         }, buch, gelesen.werte(), uhr, getLogger());
         getServer().getPluginManager().registerEvents(blockwache, this);
+        // Das Truhenbuch [G42]: dieselbe Sammlung und derselbe Takt wie die Bloecke.
+        getServer().getPluginManager().registerEvents(new Behaelterwache(buch, uhr), this);
         blockwache.starte();
         getLogger().info("Blockbuch aktiv - geschrieben wird gesammelt, nicht je Block."
                 + " Abgewiesene Versuche kommen mit, wo sie eingetragen sind: Ein Dutzend"
@@ -2982,20 +2991,16 @@ public final class FreimarkenPlugin extends JavaPlugin {
             }
             kosmetikstand = null;
         }
-        // Die Karte der Freistaedte [K7]: bei BlueMap abmelden und die Ebene wegnehmen.
-        // PFLICHT, denn BlueMap ruft angemeldete Rueckrufe bei jedem eigenen Neustart -
-        // nach dem Abschalten riefe es in ein Plugin, das keine Aufgabe mehr planen darf.
-        // Im Fang, aus demselben Grund wie darueber: Das Schliessen der Datenbank darunter
-        // muss trotzdem laufen.
+        // Die Karte der Freistaedte [K7]: nach dem Abschalten schreibt keiner mehr in
+        // die Kartendatei. Im Fang: Das Schliessen der Datenbank darunter muss laufen.
         kartenlauf = null;
         if (kartenziel != null) {
             try {
                 kartenziel.beende();
             } catch (RuntimeException | LinkageError fehler) {
                 getLogger().severe("Die Karte der Freistaedte liess sich beim Abschalten"
-                        + " nicht bei BlueMap abmelden - " + fehler.getClass().getSimpleName()
-                        + ": " + fehler.getMessage() + ". Ein Neustart des Servers raeumt"
-                        + " die Ebene; bis dahin kann sie stehen bleiben.");
+                        + " nicht beenden - " + fehler.getClass().getSimpleName()
+                        + ": " + fehler.getMessage() + ".");
             }
             kartenziel = null;
         }
@@ -3204,6 +3209,35 @@ public final class FreimarkenPlugin extends JavaPlugin {
         Mietlauf mietlauf = new Mietlauf(wirtschaft, mietablage, abholablage, kasse,
                 ladenware, uhr, getLogger(), zug);
         mietlauf.gibSteuersperre(steuerweiche);
+        // Mietende baut die Kistenshops der Einheit ab [Nutzerentscheid 12.12.2026] -
+        // EIN Exemplar fuer Lauf und Kuendigung, aus demselben Grund wie die Ladenware.
+        // Die Shopablage als Halter: Sie wird erst in richteShopsEin gefuellt.
+        Ladenshops ladenshops = new Ladenshops(ladenverzeichnis, weltschluessel(ladenwelt),
+                () -> shopablage != null && shopablage.istGefuellt() ? shopablage : null,
+                abholablage, zug, new Shopabbauwelt(getServer(), getLogger()), uhr,
+                getLogger());
+        mietlauf.gibLadenshops(ladenshops);
+        mietbuch.gibLadenshops(ladenshops);
+        mietbuch.gibAbholfach(abholablage);
+        // Faellt ein Grund weg, gehen seine Kistenshops ebenso [I42 Nacharbeit] - dasselbe
+        // Exemplar, der Raum kommt vom Buch: Stadt (aufgeben, raeumen), Grundstueck
+        // (aufloesen), Parzelle (aufgeben, freigeben; nur Altbestaende).
+        if (freistadtbuch != null) {
+            freistadtbuch.gibShopabbau(ladenshops::raeume);
+        }
+        if (grundstuecksbuch != null) {
+            grundstuecksbuch.gibShopabbau(ladenshops::raeume);
+        }
+        if (this.buch != null) {
+            this.buch.gibShopabbau(ladenshops::raeume);
+        }
+        // Die Folge eines Besitzwechsels im Spiel [I42]: Schilder neu beschriften (auch
+        // beim Chunkladen), Shops Dritter abbauen - fuer Grundstueckskauf und Parzelle.
+        shopfolge = new Shopfolge(getServer(),
+                () -> shopablage != null && shopablage.istGefuellt() ? shopablage : null,
+                abholablage, zug, new Shopabbauwelt(getServer(), getLogger()), uhr,
+                getLogger());
+        getServer().getPluginManager().registerEvents(shopfolge, this);
         mietwache = new Mietwache(getServer(), mietlauf, mietbuch, abholbuch, wirtschaft,
                 sprache);
         getServer().getPluginManager().registerEvents(mietwache, this);
@@ -3237,6 +3271,19 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // fuenfte Messquelle. Das Verzeichnis steht seit ladeWelten, die Ablage seit
         // richteAblageEin.
         rundgang = new Rundgang(rundgangsablage, rundgangsstationen, uhr);
+        // Rundgang als Rangbedingung ohne Stationen [Nutzer 12.12.2026: Pflicht fuer den
+        // Siedler]: unerfuellbar - das muss der Betreiber beim Start lesen.
+        if (rundgangsstationen.leer()) {
+            for (de.freimarken.kern.Rangwerte.Stufe stufe
+                    : wirtschaft.werte().raenge().leiter()) {
+                if (stufe.bedingungen().containsKey(
+                        de.freimarken.kern.Bedingungsart.RUNDGANG)) {
+                    getLogger().severe("Rundgang: Die Rangstufe " + stufe.schluessel()
+                            + " verlangt den Rundgang, aber rundgang.stationen ist leer -"
+                            + " niemand erreicht sie, bis die Stationen eingetragen sind.");
+                }
+            }
+        }
         aufstiegslauf = new Aufstiegslauf(wirtschaft, rangablage, spielzeit, lager,
                 berufsablage, kasse, rundgang, marktstadt.key().asString(), uhr,
                 getLogger());
@@ -3818,6 +3865,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // ist es trotzdem die richtige Fassung - der Befehl und das Aufraeumen laufen
             // durch GENAU denselben Code wie mit Datenbank.
             blockbuchablage = new SpeicherBlockbuch();
+            behaelterbuch = new de.freimarken.kern.SpeicherTruhenbuch();
             // Dass diese Fassung beim Neustart alles vergisst, heisst bei der Freien
             // Truhe: Nach einem Neustart darf jeder noch einmal seine Tagesmenge nehmen.
             // Fuer einen Probelauf ist das tragbar - verloren ist nichts, nur verschenkt.
@@ -4031,6 +4079,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // und ein Zwischenspeicher darueber waere eine zweite Wahrheit ueber ein
             // Protokoll. Gesammelt wird VOR der Ablage, in Blockbuch.
             blockbuchablage = new MariaBlockbuch(datenbank);
+            behaelterbuch = new de.freimarken.daten.MariaTruhenbuch(datenbank);
             // KEIN Zwischenspeicher: Gefragt wird zweimal je Truhengriff (beim Oeffnen
             // und beim Schliessen), und geschrieben wird AUFSCHLAGEND - ein
             // zwischengespeicherter aufschlagender Schreibzug ist entweder verloren oder
@@ -5415,10 +5464,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
                             grundstuecksbuch, absteckbuch,
                             () -> wirtschaft.werte().zeit().zone(), getLogger())
                             .mitUmbenennung(umbenennbefehl)
+                            // Der Shop folgt dem Grund beim Grundstueckskauf [B41]
+                            .mitShopablage(() -> shopablage)
+                            .mitShopfolge(shopfolge)
                             .mitStadtmenue(b -> freistadtBefehle = b, this::oeffneStadtmenue)
                             .mitStadtfiguren(this::stadtfigurenNeu)
                             // Nach dem Umbenennen die Karte [J7-Rest] - das FELD beim
-                            // Aufruf gelesen, ohne BlueMap ist es null.
+                            // Aufruf gelesen, ohne Freistaedtewelt ist es null.
                             .mitKarte(() -> {
                                 if (kartenlauf != null) {
                                     kartenlauf.jetzt(false);
@@ -5584,11 +5636,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private com.mojang.brigadier.builder.LiteralArgumentBuilder<
             io.papermc.paper.command.brigadier.CommandSourceStack> blockbuchzweig() {
         return BlockBefehle.ueberBukkit(blockbuchablage, blockbuchwerte,
-                        wirtschaft, sprache, getLogger()).blockbuch()
+                        wirtschaft, sprache, getLogger(), behaelterbuch).blockbuch()
                 .then(new RueckrollBefehle(
                         Rueckrollung.ueberBukkit(blockbuchablage,
                                 rueckweggrenzen, getServer(), getLogger()),
-                        blockbuchwerte, sprache, uhr::instant, getLogger())
+                        blockbuchwerte, sprache, uhr::instant, getLogger(),
+                        new Truhenrueckweg(behaelterbuch,
+                                Truhenrueckweg.ueberBukkit(getServer()), getLogger()),
+                        Spielername::kennungAuchAbwesend)
                         .zurueck());
     }
 
@@ -5808,7 +5863,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 }
                 Betreiberbesitz.Ergebnis ergebnis;
                 try {
-                    ergebnis = Betreiberbesitz.uebertrage(buch,
+                    ergebnis = Betreiberbesitz.uebertrage(buch, shopablage, shopfolge,
                             Spielername::kennungAuchAbwesend,
                             marktstadt.key().asString(), parzelleX, parzelleZ, anName);
                 } catch (RuntimeException stoerung) {
@@ -5819,7 +5874,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 getLogger().info("Besitz von Hand: " + wer + " uebertragen "
                         + parzelleX + "/" + parzelleZ + " von "
                         + (ergebnis.vorher() == null ? "niemand" : ergebnis.vorher())
-                        + " an " + anName + ", Ausgang " + ergebnis.ausgang() + ".");
+                        + " an " + anName + ", Ausgang " + ergebnis.ausgang()
+                        + (ergebnis.shops() == Betreiberbesitz.ZAHL_UNBEKANNT
+                                ? ", Kistenshops NICHT umgeschrieben (Stoerung) - sie"
+                                        + " gehoeren noch dem Vorbesitzer"
+                                : ", Kistenshops gefolgt: " + ergebnis.shops()) + ".");
                 empfaenger.sendMessage(antwort(ergebnis));
             }
 
@@ -6808,60 +6867,45 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     /**
-     * Die Freistaedte auf der Karte (BlueMap) [Plan 15 Zeile 18a, K7].
+     * Die Freistaedte auf der Karte [Plan 15 Zeile 18a, K7; Bahn H42].
      *
-     * <p><b>Nur mit Freistadtbuch und nur, wenn BlueMap laeuft</b> - sonst wird keine
-     * BlueMap-Klasse geladen, und der Start sagt in einer Zeile, dass Stadtschmuck dann
-     * nicht zu kaufen ist: Das Kosmetikhaus fragt {@code kartenziel} bei jedem Kauf
-     * [R3, K7-Fund 4]. Die {@code softdepend} in der plugin.yml sorgt dafuer, dass BlueMap
-     * vor uns startet.
-     *
-     * <p><b>Gefangen wird auch {@link LinkageError}</b>: Eine BlueMap-Fassung mit anderer
-     * Schnittstelle wirft beim ersten Griff nicht eine Ausnahme, sondern einen Fehler der
-     * JVM. Ohne diesen Fang risse er den ganzen Start mit - Freistaedte, Reisen, Spielzeit
-     * und alle Befehle - fuer eine Karte.
-     *
-     * <p>Der Lauf entsteht nur MIT Ziel: Ohne Karte gibt es nichts zu vergleichen, und der
-     * Takt bekommt ein null, das dort erlaubt ist.
+     * <p><b>Ohne Abhaengigkeit zu einem Kartenprogramm</b> (Nutzerentscheid 12.12.): Der
+     * Lauf schreibt die Ebene als neutrale Datei nach plugins/Freimarken/karte/, und der
+     * Manager traegt sie in die Karte ein. Stadtschmuck ist zu kaufen, solange das
+     * Kartenprogramm auf diesem Server laeuft - gefragt wird bei jedem Kauf, nur nach dem
+     * Pluginnamen [R3, K7-Fund 4].
      */
     private void richteKarteEin() {
         if (freistadtbuch == null) {
             // richteFreistaedteEin hat schon gesagt, warum es keine Freistaedte gibt.
             return;
         }
-        if (!getServer().getPluginManager().isPluginEnabled("BlueMap")) {
-            getLogger().info("Karte: BlueMap fehlt - Stadtfarben und Banner sind hier nicht"
-                    + " zu kaufen; schon gekaufte lassen sich weiter anlegen.");
-            return;
-        }
-        try {
-            kartenziel = Stadtkarte.melde(this, welten.get(freistadtwelt),
-                    () -> getServer().getScheduler().runTask(this, () -> {
-                        if (kartenlauf != null) {
-                            kartenlauf.jetzt(true);
-                        }
-                    }));
-        } catch (LinkageError | RuntimeException fehler) {
-            getLogger().severe("Karte: BlueMap laeuft, aber seine Schnittstelle passt nicht"
-                    + " zu diesem Plugin - " + fehler.getClass().getSimpleName() + ": "
-                    + fehler.getMessage() + ". Die Freistaedte erscheinen in diesem Lauf"
-                    + " nicht auf der Karte, und Stadtschmuck ist nicht zu kaufen;"
-                    + " gekaufter bleibt gekauft. Die passende BlueMap-Fassung steht in"
-                    + " deploy/bluemap/karte.yml.");
-            return;
-        }
+        kartenziel = Stadtkarte.melde(this, welten.get(freistadtwelt));
         kartenlauf = new Kartenlauf(freistadtbuch, kosmetikablage,
                 () -> wirtschaft.werte().muenzhaus().kosmetik(), sprache, kartenziel,
                 weltschluessel(freistadtwelt), getLogger());
-        getLogger().info("Karte: Freistaedte auf BlueMap angemeldet (Ebene \""
+        // DER BUENDNISNAME [41c] in den Zeilen jeder Mitgliedsstadt - spaet gelesen: Die
+        // Buendnisse entstehen erst nach der Karte (richteBuendnisseEin).
+        kartenlauf.gibBuendnisse(() -> {
+            de.freimarken.kern.Buendnisbuch buch = buendnisbuch;
+            return buch == null ? List.of() : buch.alle();
+        });
+        // Der erste Stand gleich nach dem Start, ERZWUNGEN: Die Datei soll den Stand dieses
+        // Laufs tragen, auch wenn sie von einem frueheren schon gleich aussieht.
+        getServer().getScheduler().runTask(this, () -> {
+            if (kartenlauf != null) {
+                kartenlauf.jetzt(true);
+            }
+        });
+        getLogger().info("Karte: Freistaedte gehen als Datei nach plugins/Freimarken/"
+                + Stadtkarte.ORDNER + "/" + Stadtkarte.DATEI + " (Ebene \""
                 + sprache.wort(KosmetikSatz.KARTE_EBENE, Einsatz.keine()) + "\", "
                 + (wirtschaft.werte().muenzhaus().kosmetik().karte().an() ? "an"
                         : "AUS - muenzhaus.kosmetik.karte.an ist false, Stadtschmuck ist"
                                 + " darum nicht zu kaufen")
-                + "). Geschrieben wird nach jedem Start von BlueMap, nach Kauf und Anlegen"
-                + " von Stadtschmuck, nach /freimarken neuladen und im Takt, wenn sich"
-                + " etwas geaendert hat. Laeuft BlueMap auf einem anderen Server, bleibt die"
-                + " Ebene leer.");
+                + "); der Manager traegt sie in die Karte ein. Stadtschmuck ist zu kaufen,"
+                + " solange " + Stadtkarte.ANZEIGER + " auf diesem Server laeuft ("
+                + (kartenziel.angemeldet() ? "jetzt ja" : "jetzt NICHT") + ").");
     }
 
     /**
@@ -8912,6 +8956,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
         de.freimarken.kern.Buendnisbuch neu = new de.freimarken.kern.Buendnisbuch(ablage,
                 kasse, zug, () -> buendniswerte, uhr::instant);
         neu.gibSteuersperre(steuerweiche);
+        // Die dauerhaften Einladungen [J42]: ein Lesefehler kostet nur die alten Einladungen.
+        try {
+            neu.ladeEinladungen();
+        } catch (RuntimeException fehler) {
+            getLogger().severe("Buendnisse: offene Einladungen nicht lesbar ("
+                    + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
+                    + ") - es geht ohne sie weiter.");
+        }
         // DIE BUENDNISKASSE [C40]: dieselbe Kasse wie die Stadtkassen (Startguthaben 0);
         // gibKasse setzt auch den Verteiler der Aufloesung.
         neu.gibKasse(new de.freimarken.kern.Buendniskasse(stadtkasse,
@@ -9305,6 +9357,30 @@ public final class FreimarkenPlugin extends JavaPlugin {
             }
         });
         getServer().getPluginManager().registerEvents(heiratBefehle, this);
+        // Trauung nur beim Pfarrer [41f, Nutzer 12.12.2026]: Orte LIVE aus den Figuren mit
+        // menue: trauung, die Reichweite LIVE aus heirat.pfarrer-bloecke (0 = ueberall). Ohne
+        // Pfarrer-Figur ueberall - sonst koennte niemand mehr heiraten.
+        heiratBefehle.gibTrauort(wer -> {
+            int radius = ehewerte.pfarrerBloecke();
+            Player p = getServer().getPlayer(wer);
+            if (radius == 0 || p == null) {
+                return radius == 0;
+            }
+            List<Meisterbuchpult.Kaufort> k = new ArrayList<>();
+            if (ortsfiguren != null) {
+                ortsfiguren.figuren().stream()
+                        .filter(f -> "trauung".equals(f.menue()))
+                        .forEach(f -> k.add(new Meisterbuchpult.Kaufort(f.welt(), f.x(),
+                                f.y(), f.z())));
+            }
+            org.bukkit.Location wo = p.getLocation();
+            return Meisterbuchpult.inReichweite(k, weltnameZu(p.getWorld()), wo.getX(),
+                    wo.getY(), wo.getZ(), radius);
+        });
+        heiratBefehle.gibAlle(getServer()::getOnlinePlayers);
+        getLogger().info("Heirat: Trauung bestaetigen nur im Umkreis von "
+                + ehewerte.pfarrerBloecke() + " Bloecken um den Pfarrer (Figur menue: trauung);"
+                + " ohne Pfarrer-Figur oder bei 0 ueberall.");
         if (ortsmenues != null) {
             ortsmenues.melde("trauung", new Trauungmenue(ehebuch, sprache, uhr::instant, zone,
                     Spielername::von).alsOrtsseite(), HeiratBefehle.RECHT);
@@ -9324,14 +9400,16 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * Speicher. Ohne Verdienstwache gibt es keine Zaehlstelle - dann ruhen sie.
      */
     private void richteFertigkeitenEin() {
+        // [J42] Die Ablage VOR dem Lesen: uebernimmFertigkeiten schreibt die Kurve hinein.
+        de.freimarken.kern.Fertigkeitsablage ablage = datenbank == null
+                ? new de.freimarken.kern.SpeicherFertigkeiten()
+                : new de.freimarken.daten.MariaFertigkeiten(datenbank);
+        fertigkeitsablage = ablage;
         uebernimmFertigkeiten(getConfig(), true);
         if (verdienstwache == null) {
             getLogger().warning("Fertigkeiten: ohne Verdienst keine Erfahrung - sie ruhen.");
             return;
         }
-        de.freimarken.kern.Fertigkeitsablage ablage = datenbank == null
-                ? new de.freimarken.kern.SpeicherFertigkeiten()
-                : new de.freimarken.daten.MariaFertigkeiten(datenbank);
         de.freimarken.kern.Fertigkeitsbuch buch = new de.freimarken.kern.Fertigkeitsbuch(
                 ablage, () -> fertigkeitswerte, () -> uhr.millis());
         java.util.Random wuerfel = new java.util.Random();
@@ -9365,7 +9443,27 @@ public final class FreimarkenPlugin extends JavaPlugin {
             antwort.addAll(liste.klagen());
         }
         fertigkeitswerte = liste.werte();
+        schreibeFertigkeitskurve(liste.werte());
         return antwort;
+    }
+
+    /**
+     * Die Kurve fuer die Spielerseite [12.12.2026, J42] - EINE Stelle, beim Start und beim
+     * Neuladen. Ein Fehler kostet nur die Stufe auf der Seite (sie zeigt dann die Erfahrung),
+     * nie den Start oder das Neuladen.
+     */
+    private void schreibeFertigkeitskurve(de.freimarken.kern.Fertigkeitswerte werte) {
+        de.freimarken.kern.Fertigkeitsablage ablage = fertigkeitsablage;
+        if (ablage == null) {
+            return;
+        }
+        try {
+            ablage.schreibeKurve(werte.kurve());
+        } catch (RuntimeException fehler) {
+            getLogger().severe("Fertigkeiten: Kurve nicht geschrieben ("
+                    + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
+                    + ") - die Spielerseite zeigt nur die Erfahrung.");
+        }
     }
 
     /** Baut Bahn C beim Start - einmal, nach richteSteuerEin. Leer bis zur ersten Runde. */
@@ -10305,7 +10403,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
 
     /**
      * Nach einem Eintrag des Stadtwappens - auch einem UNGEWISSEN [09.12.2026, E16]: die
-     * Kasse neu lesen und die Karte neu rechnen. Ohne BlueMap geschieht nichts.
+     * Kasse neu lesen und die Karte neu rechnen. Ohne Kartenlauf geschieht nichts.
      */
     private void stadtwappenNeu(java.util.UUID kasse) {
         Kartenlauf lauf = kartenlauf;

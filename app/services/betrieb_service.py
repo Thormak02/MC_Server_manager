@@ -57,7 +57,7 @@ EINSTELLUNGEN: dict[str, tuple[str, Any, int, int, str]] = {
     "anti_xray": ("schalter", True, 0, 1,
                   "Paper-Anti-Xray fuer Freimarken-Server setzen (vor jedem Start)"),
     "anti_xray_modus": ("zahl", 2, 1, 3, "Anti-Xray engine-mode (1, 2 oder 3)"),
-    "anti_xray_hoehe": ("zahl", 64, -64, 320, "Anti-Xray max-block-height"),
+    "anti_xray_hoehe": ("zahl", 256, -64, 320, "Anti-Xray max-block-height"),
     "anti_xray_ab_lohn": ("zahl", 0, 0, 1_000_000,
                           "Erz verstecken ab diesem Lohn in der Lohntafel (0 = jedes Erz)"),
     # Netherrack, Basalt, Schwarzstein, Endstein [Pruefer 40]: In Modus 2 verschleiert
@@ -686,8 +686,64 @@ def startcheck(db: Session, server) -> list[dict[str, str]]:
                              PAPER_WELT + " fehlt noch: einmal starten, dann setzt der "
                              "Manager Anti-Xray vor dem naechsten Start."))))
     punkte.append(_punkt("info", "Testdaten",
-                         "Testkonten, Testguthaben und Probebuchungen von Hand bereinigen "
-                         "(Team-Wiki: erster-live-start) - der Manager loescht nichts selbst."))
+                         "Live gibt es keine Testdaten (Spieltests liefen auf dem "
+                         "Probeserver) - der Manager loescht nichts selbst."))
+    punkte += _automatik(basis)
+    return punkte
+
+
+def _automatik(basis: Path) -> list[dict[str, str]]:
+    """Der Stand jeder Live-Start-Automatik [E41] - nur lesen."""
+    punkte: list[dict[str, str]] = []
+    try:
+        from app.services import freimarken_einrichtung_service as fe
+        from app.services import spielerseite_bereitstellung_service as sb
+
+        stand = sb.repo_stand()
+        try:
+            plugin = (basis / fe.STAND_DATEI).read_text(encoding="utf-8").strip()
+        except OSError:
+            plugin = ""
+        punkte.append(_punkt("ok" if stand and plugin == stand else "info",
+                             "Automatik: Plugin",
+                             "Jar auf dem Stand des Managers." if stand and plugin == stand
+                             else "neues Jar wird nach dem Update gebaut und vor dem naechsten "
+                                  "Start eingelegt (kein Neustart eines laufenden Servers)."))
+        letzter = sb.letzter_lauf()
+        ok = letzter.get("stand") == stand and letzter.get("ergebnis") == 0
+        punkte.append(_punkt("ok" if ok else "warnung", "Automatik: Datenbankrechte",
+                             ("Bereitstellung (datenbank_einrichten.ps1 samt rechte_bausteine, "
+                              "Caddyfile mit caddy validate) fuer diesen Stand gelungen.") if ok
+                             else ("Bereitstellung fuer diesen Stand noch offen oder "
+                                   "gescheitert (Code " + str(letzter.get("ergebnis", "?"))
+                                   + ", data/logs/spielerseite-bereitstellung.log); laeuft "
+                                   "nur, wenn der Manager als SYSTEM laeuft.")))
+    except Exception as fehler:  # noqa: BLE001
+        punkte.append(_punkt("warnung", "Automatik", "nicht lesbar: " + type(fehler).__name__))
+    try:
+        from app.core.config import get_settings
+
+        werte = get_settings()
+        punkte.append(_punkt("ok" if werte.wiki_startseiten_importieren else "warnung",
+                             "Automatik: Team-Wiki",
+                             "an - beim Start des Managers fehlende Seiten anlegen, "
+                             "unbearbeitete nachziehen." if werte.wiki_startseiten_importieren
+                             else "aus (wiki_startseiten_importieren) - nur der Knopf im Wiki."))
+        punkte.append(_punkt("ok" if werte.bluemap_einrichten else "warnung",
+                             "Automatik: BlueMap",
+                             "an - vor jedem Start und alle fuenf Minuten." if
+                             werte.bluemap_einrichten else "aus (bluemap_einrichten)."))
+    except Exception as fehler:  # noqa: BLE001
+        punkte.append(_punkt("warnung", "Automatik", "nicht lesbar: " + type(fehler).__name__))
+    try:
+        from app.services import live_start_service
+
+        server = type("S", (), {"base_path": str(basis), "name": basis.name})()
+        for titel, text in live_start_service.stand(server):
+            punkte.append(_punkt("info", "Automatik: " + titel, text))
+    except Exception as fehler:  # noqa: BLE001
+        punkte.append(_punkt("warnung", "Automatik: Bauseite",
+                             "nicht lesbar: " + type(fehler).__name__))
     return punkte
 
 

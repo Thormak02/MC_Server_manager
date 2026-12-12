@@ -69,6 +69,21 @@ public abstract class AdressVertrag {
     }
 
     @Test
+    @DisplayName("41d-v6 Adressen: frische erneuert nur einen vorhandenen Eintrag, legt"
+            + " keinen neuen an")
+    void frische() {
+        Adressablage a = ablage();
+        a.merke(H1, B, JETZT.minusSeconds(100));
+        assertEquals(true, a.frische(H1, B, JETZT));
+        assertEquals(false, a.frische(H2, B, JETZT));
+        assertEquals(false, a.frische(H1, C, JETZT));
+        a.merke(H1, A, JETZT);
+        assertEquals(List.of(new Adressablage.Eintrag(B, JETZT)), a.teilen(A));
+        assertEquals(List.of(), a.teilen(C));
+        assertThrows(IllegalArgumentException.class, () -> a.frische("", B, JETZT));
+    }
+
+    @Test
     @DisplayName("40d-v5 Adressen: leerer oder zu langer Hash und fehlender Spieler werfen")
     void pruefe() {
         Adressablage a = ablage();

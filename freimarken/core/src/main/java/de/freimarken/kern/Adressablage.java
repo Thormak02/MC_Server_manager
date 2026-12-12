@@ -27,6 +27,16 @@ public interface Adressablage {
     void merke(String hash, UUID spieler, Instant jetzt);
 
     /**
+     * Erneuert nur {@code zuletzt} eines SCHON VORHANDENEN Eintrags dieses Kontos mit
+     * dieser Adresse und legt keinen neuen an [D41] - fuer das abgewiesene Anmelden eines
+     * Gebannten: Sein Hash bleibt, solange er es versucht, eine neue Adresse wird nicht
+     * gemerkt.
+     *
+     * @return ob es den Eintrag gab
+     */
+    boolean frische(String hash, UUID spieler, Instant jetzt);
+
+    /**
      * Die ANDEREN Konten, die mindestens eine Adresse mit diesem teilen - jedes einmal,
      * mit dem juengsten {@code zuletzt}, die juengsten zuerst. Ohne das Konto selbst.
      */

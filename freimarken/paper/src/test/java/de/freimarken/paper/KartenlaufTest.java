@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.freimarken.kern.Buendnisablage;
+import de.freimarken.kern.Buendnisbuch;
 import de.freimarken.kern.Feldgrenze;
 import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Kosmetikart;
@@ -21,6 +23,7 @@ import de.freimarken.kern.Warpverzeichnis;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
 import de.freimarken.kern.Zellquader;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -384,6 +387,66 @@ class KartenlaufTest {
         assertFalse(lauf.imTakt());
         assertEquals(List.of("alle " + STADTWELT, "alle " + STADTWELT), gefragt,
                 "der naechste Takt: wieder genau eine");
+    }
+
+    private static Buendnisbuch.Buendnis buendnis(String name, UUID... staedte) {
+        UUID kennung = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
+        List<Buendnisablage.Mitglied> mitglieder = new ArrayList<>();
+        for (int i = 0; i < staedte.length; i++) {
+            mitglieder.add(new Buendnisablage.Mitglied(staedte[i], kennung, name, i == 0, 0L,
+                    Instant.EPOCH));
+        }
+        return new Buendnisbuch.Buendnis(kennung, name, mitglieder);
+    }
+
+    private static List<String> detailVon(Kartenziel.Stand stand, String name) {
+        return stand.staedte().stream().filter(s -> s.marke().name().equals(name))
+                .findFirst().orElseThrow().detail();
+    }
+
+    @Test
+    @DisplayName("41c-1 - der Buendnisname steht als eigene Zeile unter jeder Mitgliedsstadt,"
+            + " ein neuer Name im naechsten Takt, ein Lesefehler laesst den letzten Stand")
+    void buendnisAufDerKarte() {
+        Parzelle anna = gegruendet("annastadt", ANNA);
+        gegruendet("bertstadt", BERT);
+        UUID fremd = Spielerprobe.kennungAus(77);
+        AtomicReference<java.util.function.Supplier<List<Buendnisbuch.Buendnis>>> quelle =
+                new AtomicReference<>(() -> List.of(buendnis("Hanse", fremd, anna.kasse())));
+        List<String> gefragt = new ArrayList<>();
+        lauf.gibBuendnisse(() -> {
+            gefragt.add("alle");
+            return quelle.get().get();
+        });
+
+        assertTrue(lauf.jetzt(false));
+        Kartenziel.Stand stand = ziel.gezeigt.get(0);
+        assertEquals(List.of("annastadt - 0 Stadtbuerger", "Buendnis Hanse"),
+                detailVon(stand, "annastadt"), "die Zeile aus kosmetik.karte.buendnis darunter");
+        assertEquals(List.of("bertstadt - 0 Stadtbuerger"), detailVon(stand, "bertstadt"),
+                "ohne Buendnis keine zweite Zeile");
+        assertEquals(List.of("alle"), gefragt, "EINE Frage je Stand, nicht je Stadt");
+
+        quelle.set(() -> List.of(buendnis("Liga", anna.kasse())));
+        assertTrue(lauf.imTakt(), "ein neuer Name aendert den Stand");
+        assertEquals(List.of("annastadt - 0 Stadtbuerger", "Buendnis Liga"),
+                detailVon(ziel.gezeigt.get(1), "annastadt"));
+
+        quelle.set(() -> {
+            throw new IllegalStateException("Verbindung weg");
+        });
+        assertFalse(lauf.imTakt(), "der letzte Stand bleibt - nichts zu schreiben");
+        assertFalse(lauf.imTakt());
+        assertEquals(2, ziel.gezeigt.size());
+        List<String> warnungen = stufe(Level.WARNING);
+        assertEquals(1, warnungen.size(), "die Klage kommt einmal");
+        assertTrue(warnungen.get(0).contains("IllegalStateException"), warnungen.get(0));
+
+        quelle.set(List::of);
+        assertTrue(lauf.imTakt(), "aufgeloest: die Zeile geht weg");
+        assertEquals(List.of("annastadt - 0 Stadtbuerger"),
+                detailVon(ziel.gezeigt.get(2), "annastadt"));
+        assertTrue(stufe(Level.INFO).contains("Karte: die Buendnisse lassen sich wieder lesen."));
     }
 
     private List<String> stufe(Level stufe) {

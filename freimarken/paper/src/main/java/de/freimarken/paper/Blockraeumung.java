@@ -86,6 +86,8 @@ final class Blockraeumung {
 
     private final Clock uhr;
     private final Logger protokoll;
+    /** Das Truhenbuch [G42] - {@code null} ohne. */
+    private final de.freimarken.kern.Truhenbuchablage truhen;
 
     /**
      * Der Tag, an dem zuletzt VOLLSTAENDIG geraeumt wurde - nur im Arbeitsspeicher.
@@ -102,6 +104,18 @@ final class Blockraeumung {
 
     Blockraeumung(Blockbuchablage ablage, Blockbuchwerte werte,
                   Wirtschaftsstand wirtschaft, Clock uhr, Logger protokoll) {
+        this(ablage, null, werte, wirtschaft, uhr, protokoll);
+    }
+
+    /**
+     * Mit Truhenbuch [12.12.2026, G42]: dieselbe Frist ({@code blockbuch.frist-tage})
+     * und derselbe Happen gelten fuer die Behaelterzeilen - EINE Loeschregel fuer das
+     * ganze Buch.
+     */
+    Blockraeumung(Blockbuchablage ablage, de.freimarken.kern.Truhenbuchablage truhen,
+                  Blockbuchwerte werte, Wirtschaftsstand wirtschaft, Clock uhr,
+                  Logger protokoll) {
+        this.truhen = truhen;
         if (ablage == null || werte == null || wirtschaft == null || uhr == null
                 || protokoll == null) {
             throw new IllegalArgumentException("Ablage, Werte, Wirtschaftsstand, Uhr und"
@@ -147,6 +161,17 @@ final class Blockraeumung {
         int happen = werte.jeAufraeumen();
         try {
             int weg = ablage.raeumeAuf(grenze, happen);
+            if (truhen != null) {
+                // Der Happen gilt fuer beide Tabellen; "mehr da" sagt, wenn EINE voll war.
+                int truhenWeg = truhen.raeumeAuf(grenze, happen);
+                if (truhenWeg > 0) {
+                    protokoll.info("Truhenbuch aufgeraeumt: " + truhenWeg + " Zeilen vor "
+                            + grenze + " geloescht (Frist " + werte.fristTage() + " Tage).");
+                }
+                if (truhenWeg >= happen) {
+                    return new Ergebnis(weg + truhenWeg, true, false);
+                }
+            }
             // "Der Happen war voll" heisst "es ist vermutlich noch mehr da". Vermutlich
             // und nicht sicher: Traf der Happen die Zahl genau, ist der naechste Schlag
             // einer, der nichts findet - und der kostet eine Abfrage, nicht eine Zeile.

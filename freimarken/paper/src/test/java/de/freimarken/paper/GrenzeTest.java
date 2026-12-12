@@ -6905,7 +6905,10 @@ class GrenzeTest {
                                 + "zurueck()>ZURUECK>\"radius\">\"minuten\">BEI>\"we"
                                 + "lt\">\"x\">\"y\"; "
                                 + "zurueck()>ZURUECK>\"radius\">\"minuten\">BEI>\"we"
-                                + "lt\">\"x\">\"y\">\"z\""),
+                                + "lt\">\"x\">\"y\">\"z\"; "
+                                // Spielerfilter des Truhen-Rueckwegs [G42 Nacharbeit]
+                                + "zurueck()>ZURUECK>\"radius\">\"minuten\">BEI>\"we"
+                                + "lt\">\"x\">\"y\">\"z\">SPIELER"),
                 Map.entry("RueckwegBefehle", "zurueck()>\"zurueck\""),
                 Map.entry("ShopBefehle",
                         "shop()>\"shop\"; shop()>\"shop\">\"bund\"; "
@@ -8910,27 +8913,19 @@ class GrenzeTest {
     }
 
     @Test
-    @DisplayName("31ew - die Karte der Freistaedte ist verdrahtet: nur Stadtkarte kennt BlueMap, Anmeldung im Fang, Kauf, Neuladen, Abschalten")
+    @DisplayName("31ew - die Karte der Freistaedte ist verdrahtet: keine Quelle kennt BlueMap [H42], Datei-Karte, Kauf, Neuladen, Abschalten")
     void karteIstVerdrahtet() {
-        // [Plan 15 Zeile 18a, K7] DIESELBE GESTALT WIE 31et UND 31ev: Kartenbild, Kartenlauf
-        // und Stadtkarte haben ihre Proben - und genau darum koennen die Anschluesse stumm
-        // leer werden. Keine Probe betritt onEnable, neulade oder onDisable. Dass der Lauf
-        // im Takt mitfaehrt, halten 31ai (im Aufruf, vorher gebaut) und 31aj (gerufen).
-        //
-        // 1. BLUEMAP STEHT IN GENAU EINER DATEI. Nennte eine zweite Klasse eine
-        // BlueMap-Klasse, koennte schon ihr Laden ohne BlueMap scheitern - und der Server
-        // ohne Karte bekaeme ein Plugin, das nicht startet.
+        // [H42, Nutzerentscheid 12.12.] KEINE Abhaengigkeit zu BlueMap: keine Quelle
+        // greift in dessen Pakete, und die plugin.yml nennt es nicht. Die Karte geht als
+        // Datei hinaus; der Manager traegt sie ein.
         List<String> mitBlueMap = new ArrayList<>();
+        String paket = "de." + "bluecolored";
         for (Path quelle : Quellen.alle()) {
-            if (Quellen.text(quelle).contains("de.bluecolored")) {
+            if (Quellen.text(quelle).contains(paket)) {
                 mitBlueMap.add(quelle.getFileName().toString());
             }
         }
-        assertEquals(List.of("Stadtkarte.java"), mitBlueMap,
-                "BlueMap gehoert in die eine Naht und sonst nirgends hin");
-        // Und BlueMap startet VOR uns, wenn es da ist: Sonst fragte isPluginEnabled zu
-        // frueh, und der Start sagte "BlueMap fehlt", waehrend es eine Sekunde spaeter
-        // laeuft.
+        assertEquals(List.of(), mitBlueMap, "das Plugin haengt wieder an BlueMap");
         String pluginYml;
         try (var strom = getClass().getResourceAsStream("/plugin.yml")) {
             assertNotNull(strom, "plugin.yml liegt nicht im Klassenpfad");
@@ -8939,54 +8934,33 @@ class GrenzeTest {
         } catch (java.io.IOException fehler) {
             throw new java.io.UncheckedIOException(fehler);
         }
-        assertTrue(pluginYml.contains("\nsoftdepend: [BlueMap]\n"),
-                "die plugin.yml nennt BlueMap nicht als softdepend");
+        assertFalse(pluginYml.contains("depend"),
+                "die plugin.yml nennt wieder ein Plugin als (soft)depend");
 
-        // 2. DIE ANMELDUNG: genau einmal, nur wenn BlueMap laeuft, und in einem Fang, der
-        // auch LinkageError nimmt - eine BlueMap mit anderer Schnittstelle risse sonst
-        // den ganzen Start mit. Der Lauf entsteht erst DANACH: ohne Ziel kein Lauf.
         String plugin = plugintext();
-        assertEquals(1, Quellen.zaehle(plugin, "Stadtkarte.melde("), "eine Anmeldung");
+        assertEquals(1, Quellen.zaehle(plugin, "Stadtkarte.melde("), "eine Karte");
         assertEquals(1, Quellen.zaehle(plugin, "new Kartenlauf("), "ein Lauf");
         String karte = String.join(" ",
                 koerper(plugin, "private void richteKarteEin(").split("\\s+"));
-        int gefragt = karte.indexOf("if (!getServer().getPluginManager()"
-                + ".isPluginEnabled(\"BlueMap\")) {");
-        int gemeldet = karte.indexOf("Stadtkarte.melde(");
-        assertTrue(gefragt >= 0 && gemeldet > gefragt
-                        && karte.substring(gefragt, gemeldet).contains("return;"),
-                "Stadtkarte.melde steht nicht hinter der Frage, ob BlueMap laeuft - ohne"
-                        + " BlueMap laedt das Plugin dann eine Klasse, die es nicht gibt");
-        int versuch = karte.lastIndexOf("try {", gemeldet);
-        int fang = karte.indexOf("} catch (LinkageError | RuntimeException ", gemeldet);
-        assertTrue(versuch > gefragt && fang > gemeldet,
-                "Stadtkarte.melde steht nicht in einem Versuch, der LinkageError UND"
-                        + " RuntimeException faengt");
-        // [R4] Die Startzeile mit BlueMap sagt, was der Schalter heisst: AUS sperrt auch
-        // den Kauf von Stadtschmuck (siehe unten, 3.).
+        int gemeldet = karte.indexOf("kartenziel = Stadtkarte.melde(this,"
+                + " welten.get(freistadtwelt));");
+        assertTrue(gemeldet >= 0, "die Karte entsteht nicht als Datei-Karte der"
+                + " Freistaedtewelt: " + karte);
         assertTrue(karte.contains("\"AUS - muenzhaus.kosmetik.karte.an ist false,"
                         + " Stadtschmuck ist\" + \" darum nicht zu kaufen\""),
                 "die Startzeile sagt bei karte.an: false nicht, dass Stadtschmuck dann nicht"
                         + " zu kaufen ist");
-        String fangKoerper = karte.substring(fang, karte.indexOf("}", fang + 1));
-        assertTrue(fangKoerper.contains("getLogger().severe(")
-                        && fangKoerper.contains("getSimpleName()")
-                        && fangKoerper.contains("return;"),
-                "der Fang um die Anmeldung schreibt keine SEVERE-Zeile mit dem Typ oder"
-                        + " baut danach trotzdem den Lauf: " + fangKoerper);
         int lauf = karte.indexOf("kartenlauf = new Kartenlauf(freistadtbuch, kosmetikablage,"
                 + " () -> wirtschaft.werte().muenzhaus().kosmetik(), sprache, kartenziel,"
                 + " weltschluessel(freistadtwelt), getLogger());");
-        assertTrue(lauf > fang, "der Lauf bekommt nicht Buch, Ablage, die GELTENDE"
+        assertTrue(lauf > gemeldet, "der Lauf bekommt nicht Buch, Ablage, die GELTENDE"
                 + " Kosmetik, Sprache, DAS Ziel und den Weltschluessel - oder entsteht vor"
-                + " der Anmeldung");
-        String erzwinge = argumenttext(karte, gemeldet + "Stadtkarte.melde(".length(), false);
-        assertTrue(erzwinge.contains("() -> getServer().getScheduler().runTask(this, () -> {"
-                        + " if (kartenlauf != null) { kartenlauf.jetzt(true); } })"),
-                "der Start von BlueMap ruft den Lauf nicht ERZWUNGEN im Hauptfaden: "
-                        + erzwinge);
+                + " der Karte");
+        int erst = karte.indexOf("getServer().getScheduler().runTask(this, () -> {"
+                + " if (kartenlauf != null) { kartenlauf.jetzt(true); } });");
+        assertTrue(erst > lauf, "der erste Stand nach dem Start geht nicht ERZWUNGEN im"
+                + " Hauptfaden hinaus");
 
-        // 3. DER KAUF: Stadtschmuck meldet sich an den Lauf.
         int haus = plugin.indexOf("new Kosmetikhaus(");
         String meldung = argumenttext(plugin, haus + "new Kosmetikhaus(".length(), false);
         assertTrue(meldung.contains("art.traeger() == Kosmetikart.Traeger.STADT"
@@ -9045,7 +9019,7 @@ class GrenzeTest {
         // abgeschaltetes Plugin.
         String ende = koerper(plugin, "public void onDisable(");
         int beendet = ende.indexOf("kartenziel.beende()");
-        assertTrue(beendet >= 0, "onDisable meldet die Karte nicht bei BlueMap ab");
+        assertTrue(beendet >= 0, "onDisable beendet die Karte nicht");
         int abVersuch = ende.lastIndexOf("try {", beendet);
         int abFang = ende.indexOf("} catch (", beendet);
         assertTrue(abVersuch >= 0 && ende.lastIndexOf("} catch (", beendet) < abVersuch
@@ -9053,7 +9027,7 @@ class GrenzeTest {
                 "kartenziel.beende() steht nicht in einem Versuch, der RuntimeException UND"
                         + " LinkageError faengt");
         assertTrue(ende.indexOf("datenbank.close()") > abFang,
-                "die Karte wird erst NACH dem Schliessen der Datenbank abgemeldet");
+                "die Karte wird erst NACH dem Schliessen der Datenbank beendet");
     }
 
     @Test

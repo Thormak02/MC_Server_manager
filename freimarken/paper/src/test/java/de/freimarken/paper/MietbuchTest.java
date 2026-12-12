@@ -871,4 +871,21 @@ class MietbuchTest {
             return echte.summeSeit(spieler, ab, grund);
         }
     }
+
+    @Test
+    @DisplayName("42i-n7: Die Kuendigung legt die Ladentruhe ins Abholfach - genau einmal")
+    void kuendigenLegtTruheInsFach() {
+        Probentruhe truhe = new Probentruhe();
+        Mietbuch buch = buch(truhe);
+        buch.mieten(ANNA, "halle-1");
+        truhe.lege("halle-1", "64 x Stein", "12 x Eisenbarren");
+        de.freimarken.kern.SpeicherAbholfach fach = new de.freimarken.kern.SpeicherAbholfach();
+        buch.gibAbholfach(fach);
+
+        assertEquals(Mietbuch.Bescheid.GEKUENDIGT, buch.kuendigen(ANNA).bescheid());
+
+        assertEquals(2, fach.anzahlFuer(ANNA), "beide Stapel im Fach des Mieters");
+        assertEquals("Laden halle-1", fach.fuerSpieler(ANNA).get(0).herkunft());
+        assertEquals(List.of(), truhe.inhalt("halle-1"), "die Truhe ist leer");
+    }
 }

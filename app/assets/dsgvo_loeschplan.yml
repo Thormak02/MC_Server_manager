@@ -24,9 +24,12 @@ regeln:
   freimarken.buchungen: {regel: pseudonymisieren, grund: "Gegenbuchungen anderer Spieler haengen daran"}
   freimarken.goldkassen: {regel: pseudonymisieren, grund: "Kasse - Buchhaltung des Spiels"}
   freimarken.blockbuch: {regel: pseudonymisieren, grund: "Rueckrollen fremder Bauten braucht die Zeilen"}
+  freimarken.truhenbuch: {regel: loeschen, grund: "Spalte gestalt kann beschriebene Buecher und Spielerkoepfe (Text, Name, Haut) enthalten - Pseudonymisieren der Kennung reicht nicht; die Zeilen des Spielers fallen ganz weg. Sonst Frist wie Blockbuch"}
   # --- Moderation ---
   freimarken.strafen: {regel: behalten, grund: "Laufende Strafe / Missbrauchsabwehr - nach Ablauf pseudonymisieren"}
   freimarken.meldungen: {regel: pseudonymisieren, grund: "Meldungen anderer Spieler haengen daran"}
+  freimarken.buendnis_einladung: {regel: loeschen, grund: "Offene Einladung - kurzlebig, verfaellt ohnehin"}
+  freimarken.fertigkeit_kurve: {regel: behalten, grund: "Keine Personendaten - die Fertigkeitskurve aus der config.yml"}
   freimarken.adresskonten: {regel: loeschen, grund: "Missbrauchsabwehr - bei laufendem Bann erst nach dessen Ende"}
   spielerseite.entbannungsantraege: {regel: loeschen, grund: "Zweck entfaellt"}
   spielerseite.entbannungsstand: {regel: loeschen, grund: "geht mit dem Antrag"}

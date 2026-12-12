@@ -411,7 +411,15 @@ enum KosmetikSatz implements Satz {
      * <p>Geht als KLARTEXT auf die Karte, Zeile fuer Zeile maskiert
      * ({@code Kartentext.html}).
      */
-    KARTE_DETAIL("kosmetik.karte.detail", Art.GEZAEHLT, "stadt", "anzahl");
+    KARTE_DETAIL("kosmetik.karte.detail", Art.GEZAEHLT, "stadt", "anzahl"),
+
+    /**
+     * [41c] Die Zeile unter {@link #KARTE_DETAIL}, wenn die Stadt in einem Buendnis ist -
+     * {@code {buendnis}} sein Name. Ohne Buendnis steht sie nicht da.
+     *
+     * <p>Geht als KLARTEXT auf die Karte wie die Zeile darueber.
+     */
+    KARTE_BUENDNIS("kosmetik.karte.buendnis", Art.SATZ, "buendnis");
 
     private final String pfad;
     private final Art art;

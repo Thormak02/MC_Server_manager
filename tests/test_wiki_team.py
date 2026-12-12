@@ -445,7 +445,8 @@ def test_wiki_fehlender_datenordner_ist_kein_fehler(client, tmp_path):
     (paket / "eins.md").write_text("titel: Eins\nkategorie: Betrieb\n---\nText", encoding="utf-8")
     with SessionLocal() as db:
         ergebnis = ws.importieren(db, [paket, tmp_path / "daten" / "wiki_team"], "admin")
-    assert ergebnis == {"angelegt": ["eins"], "vorhanden": [], "fehler": []}
+    assert ergebnis == {"angelegt": ["eins"], "vorhanden": [], "fehler": [],
+                        "nachgezogen": [], "neue_fassung": []}
 
 
 def test_wiki_kopf_mit_trenner_oben_wird_gelesen(tmp_path):

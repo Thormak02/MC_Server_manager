@@ -213,7 +213,7 @@ class RanglisteTest {
     @DisplayName("Die Rechenprobe nennt die Leiter von unten nach oben")
     void rechenprobe() {
         assertEquals("Raenge: 3 Stufen - reisender (ohne Bedingung) -> siedler"
-                        + " (5 Stunden taetiger Zeit, 1 eigene Parzellen) -> buerger"
+                        + " (5 Stunden taetiger Zeit, 1 eigene Parzellen, 1 Rundgang abgeschlossen) -> buerger"
                         + " (40 Stunden taetiger Zeit, 1 eigene Parzellen,"
                         + " 1 gewaehlter Beruf).",
                 Rangliste.rechenprobe(Rangwerte.VORGABE));
@@ -454,5 +454,39 @@ class RanglisteTest {
                     "die ausgelieferte Datei klagt: " + ergebnis.klagen());
             assertEquals(Rangwerte.VORGABE, ergebnis.werte());
         }
+    }
+
+    /**
+     * 41f-1 [12.12.2026, F41 Pruefer]: Eine BESTEHENDE config.yml, deren Siedler die Zeile
+     * rundgang nicht hat. Der Leser nimmt nur, was im Eintrag steht - die Pflicht greift
+     * dort nicht (bis der automatische Schluessel-Nachtrag sie eintraegt). Der Abgleich darf
+     * das Blatt darum NICHT unter "es gilt die Vorgabe" nennen, sondern zum Nachtragen.
+     */
+    @Test
+    @DisplayName("41f-1 Siedler ohne rundgang: kein Rundgang, Abgleich sagt nachtragen")
+    void ohneRundgangZeileNachtragen() throws Exception {
+        String jar;
+        try (var strom = getClass().getResourceAsStream("/config.yml")) {
+            jar = new String(strom.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        String zeile = "\n        rundgang: 1\n";
+        assertEquals(1, jar.split(java.util.regex.Pattern.quote(zeile), -1).length - 1);
+        YamlConfiguration vorgabe = new YamlConfiguration();
+        vorgabe.loadFromString(jar);
+        YamlConfiguration datei = new YamlConfiguration();
+        datei.loadFromString(jar.replace(zeile, "\n"));
+        datei.setDefaults(vorgabe);
+
+        Rangwerte.Stufe siedler = Rangliste.ausKonfiguration(datei).werte().leiter().stream()
+                .filter(s -> s.schluessel().equals("siedler")).findFirst().orElseThrow();
+        assertFalse(siedler.bedingungen().containsKey(Bedingungsart.RUNDGANG),
+                "der Leser fuellt keine Bedingung aus der Vorgabe auf");
+
+        String hinweis = Vorgabeabgleich.zeile(datei).orElseThrow();
+        String blatt = "raenge.leiter.siedler.bedingungen.rundgang";
+        assertEquals("Die Vorgabe kennt 1 Schluessel, der in deiner config.yml fehlt (in einem"
+                + " vorhandenen Eintrag gilt die Vorgabe NICHT sicher - bitte nachtragen): "
+                + blatt, hinweis);
+        assertFalse(hinweis.contains("(es gilt die Vorgabe)"), hinweis);
     }
 }

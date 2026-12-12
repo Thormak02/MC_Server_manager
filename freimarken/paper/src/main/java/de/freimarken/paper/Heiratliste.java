@@ -23,6 +23,10 @@ final class Heiratliste {
     static final String PFAD_SCHEIDUNG = PFAD + ".scheidung-gebuehr";
     static final String PFAD_BEDENKZEIT = PFAD + ".bedenkzeit-stunden";
     static final String PFAD_BEITRITT = PFAD + ".partner-beitritt";
+    /** Die Ansage an alle nach einer Trauung [41f]. */
+    static final String PFAD_ANSAGE = PFAD + ".ansage";
+    /** So nah am Pfarrer bestaetigt man die Trauung [41f]. */
+    static final String PFAD_PFARRER = PFAD + ".pfarrer-bloecke";
 
     record Ergebnis(Ehewerte werte, List<String> klagen, List<String> bericht) {
     }
@@ -55,8 +59,11 @@ final class Heiratliste {
                     Ehewerte.HOECHSTE_BEDENKZEIT, klagen, bericht);
             boolean beitritt = Jagdliste.janein(wurzel, PFAD_BEITRITT, v.partnerBeitritt(),
                     klagen, bericht);
+            boolean ansage = Jagdliste.janein(wurzel, PFAD_ANSAGE, v.ansage(), klagen, bericht);
+            int pfarrer = Jagdliste.ganz(wurzel, PFAD_PFARRER, v.pfarrerBloecke(), 0,
+                    Ehewerte.HOECHSTE_PFARRER_BLOECKE, klagen, bericht);
             werte = new Ehewerte(an, antrag, verlobung, trauung, zahler, anwesend, scheidung,
-                    bedenkzeit, beitritt);
+                    bedenkzeit, beitritt, ansage, pfarrer);
         }
         bericht.add("Heirat: " + (werte.an() ? "an" : "AUS (" + PFAD_AN + ")")
                 + ", Antrag " + werte.antragMinuten() + " Min, Verlobung "
@@ -66,7 +73,10 @@ final class Heiratliste {
                 : "hoechstens " + werte.anwesendBloecke() + " Bloecke entfernt")
                 + ", Scheidung " + werte.scheidungGebuehr() + " Mark nach "
                 + werte.bedenkzeitStunden() + " Std. Bedenkzeit, Hinweis beim Beitritt "
-                + (werte.partnerBeitritt() ? "an" : "aus") + ".");
+                + (werte.partnerBeitritt() ? "an" : "aus") + ", Trauung bestaetigen "
+                + (werte.pfarrerBloecke() == 0 ? "ueberall"
+                : "hoechstens " + werte.pfarrerBloecke() + " Bloecke vom Pfarrer")
+                + ", Ansage an alle " + (werte.ansage() ? "an" : "aus") + ".");
         return new Ergebnis(werte, List.copyOf(klagen), List.copyOf(bericht));
     }
 
@@ -103,6 +113,8 @@ final class Heiratliste {
         nenne(zeilen, PFAD_SCHEIDUNG, alt.scheidungGebuehr(), neu.scheidungGebuehr());
         nenne(zeilen, PFAD_BEDENKZEIT, alt.bedenkzeitStunden(), neu.bedenkzeitStunden());
         nenne(zeilen, PFAD_BEITRITT, alt.partnerBeitritt(), neu.partnerBeitritt());
+        nenne(zeilen, PFAD_ANSAGE, alt.ansage(), neu.ansage());
+        nenne(zeilen, PFAD_PFARRER, alt.pfarrerBloecke(), neu.pfarrerBloecke());
         return List.copyOf(zeilen);
     }
 

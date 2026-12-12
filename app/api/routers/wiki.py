@@ -99,7 +99,8 @@ def wiki_seite(slug: str, request: Request, db: Session = Depends(get_db)):
         "wiki_seite.html",
         build_context(request, current_user=current_user, page_title=seite.titel,
                       seite=seite, html_inhalt=rendern(seite.inhalt), darf_bearbeiten=darf,
-                      fassung=None),
+                      fassung=None,
+                      neue_fassung=darf and ws.neue_fassung_verfuegbar(db, seite)),
     )
 
 
@@ -280,6 +281,12 @@ def wiki_import(request: Request, db: Session = Depends(get_db)):
     if angelegt:
         _audit(db, ws.AKTION_IMPORT, current_user, "importiert: " + ", ".join(angelegt))
     satz = f"Import: {len(angelegt)} angelegt, {len(vorhanden)} schon vorhanden (unveraendert)."
+    # [E41] Unbearbeitete Seiten zieht der Import nach; bearbeitete melden eine neue Fassung.
+    if ergebnis["nachgezogen"]:
+        satz += " Nachgezogen: " + ", ".join(ergebnis["nachgezogen"]) + "."
+    if ergebnis["neue_fassung"]:
+        satz += (" Neue Fassung verfuegbar (vom Team bearbeitet, nicht ueberschrieben): "
+                 + ", ".join(ergebnis["neue_fassung"]) + ".")
     if fehler:
         satz += " Fehler: " + "; ".join(fehler[:5])
     return _zurueck(request, satz, "error" if fehler else "success", "/wiki")

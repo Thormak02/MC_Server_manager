@@ -20,9 +20,10 @@ from spielerseite.tests.probenbank import Probenbank
 PROFILSAETZE = {N.SQL_NAME, P.SQL_DABEI_SEIT, P.SQL_SPIELZEIT, P.SQL_RANG, P.SQL_MARK,
                 P.SQL_GOLDMARK, P.SQL_TAGESBONUS, P.SQL_BERUFE, P.SQL_BERUFSSTUFEN, P.SQL_PARZELLEN,
                 P.SQL_FREISTAEDTE, P.SQL_GRUNDSTUECKE, P.SQL_INSELN, P.SQL_WAPPEN,
-                P.SQL_HAUS, P.SQL_GEDENKEN, P.SQL_STIFTERTAFEL}
+                P.SQL_HAUS, P.SQL_GEDENKEN, P.SQL_STIFTERTAFEL, P.SQL_EHE, P.SQL_FERTIGKEITEN,
+                P.SQL_FERTIGKEIT_KURVE}
 LISTENSAETZE = {P.SQL_BERUFE, P.SQL_BERUFSSTUFEN, P.SQL_PARZELLEN, P.SQL_FREISTAEDTE, P.SQL_GRUNDSTUECKE,
-                P.SQL_INSELN, P.SQL_HAUS, P.SQL_GEDENKEN}
+                P.SQL_INSELN, P.SQL_HAUS, P.SQL_GEDENKEN, P.SQL_FERTIGKEITEN}
 
 
 def _tafel(html: str, titel: str) -> str:
@@ -69,6 +70,10 @@ def test_profil_fragt_nur_nach_der_kennung_der_sitzung():
         assert {z[1] for z in fragen} == PROFILSAETZE
         assert len(fragen) == len(PROFILSAETZE)
         for _, sql, werte, _ in fragen:
+            if sql == P.SQL_FERTIGKEIT_KURVE:
+                # 42j-n: EINE Zeile fuer alle, ohne Kennung - also auch keine fremde.
+                assert werte == {}, sql
+                continue
             assert werte["ich"] == ich, sql
             assert andere not in werte.values()
 
@@ -203,7 +208,54 @@ def _zwei_spieler() -> Probenbank:
                "text": "Wartender Antrag", "zustand": "beantragt", "entschieden": None})
     bank.lege("mitglied_einstellung", {"spieler": b, "tafel": True},
               {"spieler": a, "tafel": False})
+    # 41c: Ehe und Fertigkeiten. A trägt VOR seiner Ehe den Scheidungsvermerk (vermerk = 1,
+    # Partner B): Verlöre der Satz "vermerk = 0", stünde mit grenze=1 "Fremdling" im Kopf.
+    bank.lege("spielernamen", {"spieler": SPIELER_C, "name": "Gerda"})
+    bank.lege("ehe",
+              {"spieler": b, "vermerk": 0, "partner": SPIELER_C, "seit": _utc(2025, 7, 7, 12)},
+              {"spieler": a, "vermerk": 1, "partner": b, "seit": _utc(2026, 1, 9, 12)},
+              {"spieler": a, "vermerk": 0, "partner": SPIELER_C, "seit": _utc(2026, 2, 14, 12)})
+    # Angler 250 = genau Stufe 2 der Kurve 100/50, Koch 99 = knapp unter Stufe 1;
+    # Schmied 0 hat keine Erfahrung und erscheint nicht. 42j-n: die Kurve schreibt das Plugin.
+    bank.lege("fertigkeit_kurve", {"id": 1, "basis": 100, "zuwachs": 50, "hoechststufe": 100})
+    bank.lege("fertigkeiten", {"spieler": b, "beruf": "jaeger", "erfahrung": 66250},
+              {"spieler": a, "beruf": "koch", "erfahrung": 99},
+              {"spieler": a, "beruf": "angler", "erfahrung": 250},
+              {"spieler": a, "beruf": "schmied", "erfahrung": 0})
     return bank
+
+
+@pytest.mark.parametrize("stoerung", ["ohne Zeile", "nicht lesbar", "ungueltig"])
+def test_42j_n_ohne_kurve_nur_die_erfahrung(stoerung):
+    # 42j-n: Die Stufe kommt aus fertigkeit_kurve. Fehlt die Zeile, ist sie nicht lesbar
+    # (GRANT noch nicht gelaufen) oder ausserhalb der Plugin-Grenzen, steht nur die Erfahrung -
+    # und der Abschnitt gilt NICHT als "nicht lesbar".
+    bank = _zwei_spieler()
+    if stoerung == "ohne Zeile":
+        bank._db.execute("DELETE FROM fertigkeit_kurve")
+    elif stoerung == "nicht lesbar":
+        bank.fehler[P.SQL_FERTIGKEIT_KURVE] = DatenFehler(SATZ_NICHT_ERREICHBAR, "Probe")
+    else:
+        bank._db.execute("UPDATE fertigkeit_kurve SET hoechststufe = 1001")
+    a = baue(quelle=bank, rangnamen={"buerger": "Bürger"})
+    verknuepfe(a, SPIELER_A)
+    antwort = a.client.get("/profil")
+    assert antwort.status_code == 200
+    berufe = _eintraege(antwort.text.split("<h2>Berufe</h2>")[1].split("</section>")[0])
+    assert berufe[-2:] == ["Angler: 250 Erfahrung", "Koch: 99 Erfahrung"]
+    assert "Fertigkeiten sind gerade nicht lesbar" not in antwort.text
+
+
+def test_42j_n_fertigkeitsstufe_rechnet_wie_das_plugin():
+    # Wie Fertigkeitswerte.stufe: Stufe 1 ab 100, Stufe 2 ab 250 (100 + 150), Stufe 3 ab 450.
+    kurve = (100, 50, 100)
+    assert [P.fertigkeitsstufe(kurve, x) for x in (0, 99, 100, 249, 250, 449, 450)] == \
+        [0, 0, 1, 1, 2, 2, 3]
+    assert P.fertigkeitsstufe(kurve, 10 ** 12) == 100
+    # Eine andere Kurve gilt sofort - kein zweiter Ort, der nachgezogen werden muesste.
+    assert P.fertigkeitsstufe((7, 0, 3), 20) == 2
+    assert P.fertigkeitsstufe((7, 0, 3), 10 ** 6) == 3
+    assert P.fertigkeitsstufe(None, 10 ** 6) is None
 
 
 def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
@@ -216,8 +268,10 @@ def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
     assert genannt == {"spielernamen", "spielzeit", "anmeldungen", "raenge", "kassen",
                        "goldkassen", "tagesbonus", "berufe", "berufsstufen", "parzellen", "grundstuecke",
                        "wolkeninsel", "wolke_herausforderung", "wappen", "hausmiete",
-                       "gedenken", "mitglied_einstellung"}
-    for tabelle in sorted(genannt):
+                       "gedenken", "mitglied_einstellung", "ehe", "fertigkeiten",
+                       "fertigkeit_kurve"}
+    # fertigkeit_kurve ist EINE Zeile fuer alle (die Einstellung des Plugins), ohne Besitzer.
+    for tabelle in sorted(genannt - {"fertigkeit_kurve"}):
         spalten = belegt.tabellen[tabelle]
         besitzspalten = ("spieler", "eigentuemer", "traeger", "mieter", "stifter")
         if any(s in spalten for s in besitzspalten):
@@ -270,7 +324,8 @@ def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
         "Tagesbonus": "3 Tage Serie bis zum 09.03.2026, die längste 4 Tage. Ob sie heute "
                       "weiterläuft, zeigt /mark im Spiel.",
         "Berufe": ["Angler seit 02.01.2026", "Angler: Meister",
-                   "Koch: Geselle (ruht, der Beruf ist abgelegt)"],
+                   "Koch: Geselle (ruht, der Beruf ist abgelegt)",
+                   "Angler: Stufe 2 (250 Erfahrung)", "Koch: Stufe 0 (99 Erfahrung)"],
         "Parzellen": [["marktstadt", "Parzelle", "1/2", "03.01.2026"]],
         "Freistädte": ["Eichhafen gegründet 04.01.2026"],
         "Grundstücke": [["Eichhafen", "6 Zellen", "07.01.2026"]],
@@ -279,8 +334,9 @@ def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
                   "120 Mark", "16.03.2026", "03.02.2026"]],
         "Gestiftet": ["Statue (Wilhelm): Dem Fischer seit 05.02.2026"],
     }
+    assert "Verheiratet mit Gerda seit 14.02.2026" in _text(seite)
     text = _text(seite)
-    for fremd in ("Fremdling", "Fremdheim", "Grenzhof", "Jaeger", "Siedler", "Hafenwerder",
+    for fremd in ("Schmied", "66.250", "07.07.2025", "09.01.2026", "Fremdling", "Fremdheim", "Grenzhof", "Jaeger", "Siedler", "Hafenwerder",
                   "9.876.543", "777", "7/8", "01.05.2025", "01.06.2025", "9.999", "02.11.2025",
                   "Bauer", "01.12.2025", "Muehlenhof", "Fremdes Schild", "999", "Fremde Tafel",
                   "Abgelehnter Antrag", "Wartender Antrag", "Stiftertafel"):

@@ -2835,7 +2835,7 @@ Rechtezeile zum Kopieren — je Spieler und Zuschlag nur die **größte** laufen
 | Die Konsole antwortet nicht | `send_console_command` schreibt auf stdin und meldet „Befehl gesendet" — auch bei `UNBEKANNTER_SPIELER` oder `NICHT_GEDECKT`. Der Ausgang steht nur als Textzeile im Serverlog, hinter dem Wort `Ausgang`. Die Seite sagt „gesendet", nie „gebucht". |
 | Das Wer steht nur im Manager | Als Absender steht `CONSOLE` im Plugin-Protokoll. Regel 3 aus [12a.2](#12a2-die-drei-regeln-der-anbindung) fällt damit auf zwei Bücher: das Was ins Serverlog, das Wer und Warum ins Manager-Audit. |
 | ~~Goldmark ist nicht korrigierbar~~ 23.11. GEBAUT | `/freimarken goldgeld` mit zwei eigenen Gründen im Goldbuch; Schranke eine Million statt einer Milliarde, weil eine Goldmark 800 Mark ist. Der Riegel ist der Parametertyp (`bucheGold(Goldkasse ...)`), nicht ein zweiter Wurf. Auf der Kontenseite ein Währungsfeld; `goldgeld` steht in `SUPER_ADMIN_ZWEIGE` unter `freimarken` UND `fm`. |
-| Kistenshops wechseln nicht mit | Die Tabelle `kistenshop` hängt an Welt und Schildkoordinate, nicht an der Parzelle. Nach einer Übertragung liegt der Shop des Vorbesitzers auf fremdem Grund und ist für **beide** verschlossen — `Schutzwache` weist den Alten ab, `Shopwache` den Neuen. Nur `freimarken.ueberall` kommt heran. |
+| Kistenshops wechseln nicht mit | Die Tabelle `kistenshop` hängt an Welt und Schildkoordinate, nicht an der Parzelle. Nach einer Übertragung liegt der Shop des Vorbesitzers auf fremdem Grund und ist für **beide** verschlossen — `Schutzwache` weist den Alten ab, `Shopwache` den Neuen. Nur `freimarken.ueberall` kommt heran. *(Besitzwechsel behoben 12.12.2026, B41: `Shopumschreibung` schreibt bei `/freimarken besitz uebertragen` und beim Grundstückskauf die Shops des Alten mit Schild UND Kiste auf dem Grund auf den Neuen um, Freigaben geleert; der Ankauf geht nicht mit (Verkaufspreis 0, reine Ankaufstände werden abgebaut), und der Käufer liest, wie viele Shops ihm zufielen; Tafel `ShopfolgeTafelTest`. 12.12.2026, I42: Nach dem Umschreiben wird das Schild neu beschriftet (neuer Name, Ankauf aus; ungeladener Chunk beim Laden, nur bis zum Neustart gemerkt), Shops Dritter auf dem Grund werden abgebaut. Mietende eines Ladens (Ablauf, Räumung, Kündigung) baut die Kistenshops der Einheit ab: Eintrag weg, Schild weg, Kisteninhalt ins Abholfach des Shopbesitzers (`Shopabbau`, `Ladenshops`, Tafel `ShopabbauTafelTest`). I42 Nacharbeit: Auch der Wegfall des Grundes baut ab, VOR dem Löschen und nur bei vollem Erfolg geht der Grund (Stadt aufgeben/räumen über `Freistadtbuch.beende`, `Grundstuecksbuch.loeseAuf`, `Besitzbuch.aufgeben`/`betreiberFreigeben` für Altbestände; Anschluss `Shopabbau.Anschluss`); die Kündigung legt die Ladentruhe ins Abholfach. Verfall räumt nichts ab, die Stadt bleibt bestehen.)* |
 | Namen nur aus den Serverdateien | Die Plugin-Tabellen führen Spieler als `CHAR(36)`. Namen kommen aus `usercache.json` und den drei Zugangslisten; wer sich hier nie angemeldet hat, steht mit den ersten acht Zeichen seiner Kennung. Kein Netzaufruf im Anfragepfad — ein Namensaufruf blockiert fünf Sekunden ohne Sammelabfrage. |
 
 ### 12a.6 Was anpassbar ist — und was nicht
@@ -2944,7 +2944,7 @@ Die Sitzung läuft über ein normales Sitzungstoken. Für den Shop ist eine Mail
 | **Statistik** | Eigene Zahlen über die Zeit: verdiente Mark, abgebaute Blöcke, Fänge, besuchte Welten |
 | **Ranglisten** | Spielzeit, Vermögen, Insel-Stufe, größte Freistadt, Beruf-Bestenlisten — jeweils mit Zeitraum |
 | **Städteverzeichnis** | **Jede Freistadt bekommt eine eigene Seite**: Name, Beschreibung und Bild vom Besitzer gestaltet, Bürgerliste, Bündnis, freie Grundstücke mit Preis, Position auf der Karte |
-| **Markt** | Das Ladenverzeichnis der Markthalle von außen durchsuchbar: wer verkauft was zu welchem Preis — Vorratsstand inklusive |
+| **Markt** | Das Ladenverzeichnis der Markthalle von außen durchsuchbar: wer verkauft was zu welchem Preis *(gebaut 12.12.2026: `/markt` auf der Spielerseite, dieselbe Suche wie `/markt suchen`; ohne Vorratsstand, den kennt die Datenbank nicht)* |
 | **Live-Karte** | BlueMap eingebettet, mit Freistädten und Bündnissen als Ebenen |
 | **Chronik** | Ein Zeitstrahl des Servers, automatisch gefüllt: Stadt gegründet, Bündnis geschlossen, Rekord gebrochen, Event gelaufen. Billig zu bauen, erstaunlich beliebt |
 | **Wirtschaftsbericht** | Geldmenge im Umlauf, was durch Senken verschwand, Durchschnittspreise. Macht die Wirtschaft nachvollziehbar — und zeigt dir früh, wenn sie kippt |
@@ -3005,8 +3005,10 @@ Geldmenge je Spieler über Monate steigt, greifen die Senken aus
 **Datenbank**
 
 - Eigener Benutzer `spielerseite`: `SELECT` **je Tabelle einzeln** auf die Spieldaten,
-  ausdrücklich nicht auf `abholfach`, `blockbuch`, `kistenshop`, `kistenshop_freigabe` und
-  `ladenmiete`. Alle Rechte auf das eigene Schema `spielerseite`, für Proben
+  ausdrücklich nicht auf `abholfach`, `blockbuch`, `kistenshop_freigabe` und `ladenmiete`.
+  `kistenshop` nur **spaltenweise** (Nutzer 12.12.2026, Markt von außen): welt,
+  Schildstelle, besitzer, menge, Preise, ware - nie die Kistenstelle und nie `warenname`.
+  Alle Rechte auf das eigene Schema `spielerseite`, für Proben
   `spielerseite_test`. Zugangsdaten in `data/spielerseite/zugang.properties`, nie im Repo.
 - Die eigenen Tabellen legt die Seite selbst an, mit eigener Schrittliste. Sie stehen
   **nicht** in `Datenbank.SCHRITTE` — sonst legt das Plugin sie an und versioniert sie.
@@ -3079,6 +3081,16 @@ Geldmenge je Spieler über Monate steigt, greifen die Senken aus
   `marktstadt`, `freistaedte`, `hafenwerder`, `wolkenwerder` und `hochwald`. Die
   **Live-Spielermarker sind an**, und das steht in der Datenschutzerklärung. Der
   Webserver von BlueMap lauscht nur auf `127.0.0.1:8100`.
+- **Freistädte auf der Karte ohne Abhängigkeit** [entschieden 12.12.2026, Bahn H42]:
+  BlueMap bleibt Paper-Plugin im Citybuild (Live-Spielerpositionen), aber das
+  Freimarken-Plugin kennt es nicht mehr — keine `bluemap-api` in `build.gradle.kts`, kein
+  `softdepend`. Das Plugin schreibt die Ebene als neutrale Datei nach
+  `plugins/Freimarken/karte/freistaedte.json` (Name, Detailzeilen schon maskiert, Fläche,
+  Farbe, Symbol) und Banner-/Wappenbilder nach `karte/bilder/`. Der Manager-Takt
+  (`bluemap_service.uebertrage_stadtkarte`) trägt sie als `marker-sets`-Block in die
+  Karten-`.conf` der Welt ein, legt die Bilder nach `bluemap/web/freimarken-karte/` und
+  schickt `bluemap reload` nur bei einer Änderung. Stadtschmuck ist zu kaufen, solange ein
+  Plugin namens BlueMap auf dem Server läuft (nur der Name wird gefragt).
 
 **Pflichtseiten**
 
@@ -3273,7 +3285,10 @@ unterschiedliche Leute an, und niemand braucht beides.
   *Stand 11.12.2026: `/freimarken blockbuch zurueck` ist nur teilweise gebaut — ein
   ausgegossener Eimer wird zurückgenommen (die Quelle, der Fluss versiegt); Wesen, Rahmen
   und Gemälde protokolliert das `Wesenbuch`, rollt sie aber nicht zurück; Truhen kommen leer
-  zurück, Schildtexte und Kolben fehlen.*
+  zurück, Schildtexte und Kolben fehlen.* *Stand 12.12.2026 [D41]: Behälter leer und Schilder
+  ohne Text bleiben bewusst so — der Inhalt fiel beim Abbau heraus, ihn zurückzulegen wäre
+  ein Dupe; der Lauf nennt sie als „Leer zurueck: N“. Kolben: nur angehaltene Bewegungen
+  stehen im Buch, es gibt nichts zurückzurollen. Wesen bleiben beim Protokoll.*
 - **Alles protokolliert** [gebaut 25.11.2026], mit Grund und Bearbeiter. Bei
   Besitzübertragungen und dauerhaften Bannen zusätzlich im Manager sichtbar — die
   Seite *Strafen und Meldungen* zeigt sie, ändern lässt sich dort nichts.

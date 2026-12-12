@@ -231,8 +231,10 @@ def _schema_vorspann(code: int, text: str) -> str:
     """Der Kopf des Bereitstellungsprotokolls, in der Form der Schritte des Skripts."""
     zeilen = ["==> Spielschema ohne Spielserver anlegen (SchemaLauf)"]
     zeilen += _eingerueckt(text)
-    zeilen.append("    Ergebnis: Code " + str(code)
-                  + (" (Schema aktuell)" if code == 0 else " (gescheitert)"))
+    from app.services.freimarken_einrichtung_service import SCHEMA_AUFGESCHOBEN
+
+    art = {0: " (Schema aktuell)", SCHEMA_AUFGESCHOBEN: " (aufgeschoben)"}
+    zeilen.append("    Ergebnis: Code " + str(code) + art.get(code, " (gescheitert)"))
     return "\n".join(zeilen) + "\n\n"
 
 
@@ -279,6 +281,14 @@ def stelle_im_hintergrund_bereit(stand: str | None, *, warte=time.sleep) -> None
     vorspann = ""
     for versuch in range(VORLAUF_VERSUCHE):
         if _pruefe_tabellen() == 0:
+            if versuch == 0:
+                # [E41, Nutzerentscheid 12.12.] Auch wenn die Tabellen schon stehen: nach
+                # JEDEM Update einmal bauen und das Jar in jeden GESTOPPTEN Server legen
+                # (lege_schema_an -> lege_jar_in_gestoppte_server; Sperre des Rueckwegs
+                # gilt dort). Ein laufender Server bekommt es erst vor seinem naechsten
+                # Start - kein Neustart von hier. Laeuft einer, kein SchemaLauf [K42].
+                code, text = lege_spielschema_an()
+                vorspann = _schema_vorspann(code, text)
             break
         if versuch == 0:
             steht, vorspann = _schema_anlegen_und_pruefen()

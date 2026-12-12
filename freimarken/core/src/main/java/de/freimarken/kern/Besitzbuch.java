@@ -604,6 +604,14 @@ public final class Besitzbuch {
                 lager.finde(welt, parzelle.x(), parzelle.z()));
     }
 
+    /** Der Shopabbau beim Aufgeben und Freigeben [I42 Nacharbeit] - ab Werk keiner. */
+    private Shopabbau.Anschluss shopabbau = Shopabbau.Anschluss.KEINER;
+
+    /** Den Shopabbau hereingeben - einmal beim Start. */
+    public void gibShopabbau(Shopabbau.Anschluss anschluss) {
+        this.shopabbau = anschluss == null ? Shopabbau.Anschluss.KEINER : anschluss;
+    }
+
     /**
      * Eine Parzelle aufgeben.
      *
@@ -621,6 +629,18 @@ public final class Besitzbuch {
             return stehtEntgegen.get();
         }
         Parzelle parzelle = gefunden.get();
+        // DIE SHOPS GEHEN VOR DER PARZELLE [I42 Nacharbeit]: Neue laesst Shopbuch hier
+        // nicht zu, es geht um Altbestaende. Bleibt einer stehen, bleibt die Parzelle.
+        if (!shopabbau.raeume((w, x, y, z) -> welt.equals(w)
+                        && plan.feldBei(x, z) == Rasterplan.Feld.PARZELLE
+                        && plan.parzelleX(x) == parzelle.x()
+                        && plan.parzelleZ(z) == parzelle.z(),
+                "Parzelle " + parzelle.x() + "/" + parzelle.z())) {
+            // Kein eigener Bescheid: derselbe Weg wie ein werfendes Lager beim Loeschen -
+            // nichts ist geaendert, der Befehl meldet den Fehler.
+            throw new IllegalStateException("Parzelle " + parzelle.x() + "/"
+                    + parzelle.z() + ": Kistenshops nicht abgebaut - sie bleibt vergeben");
+        }
         lager.entfernen(parzelle.id());
         return new Entscheid(Bescheid.ERTEILT, 0L, gefunden);
     }

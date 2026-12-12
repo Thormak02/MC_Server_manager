@@ -225,6 +225,36 @@ class MarktBefehlTest {
     }
 
     @Test
+    @DisplayName("42i-13 /markt suchen nennt je Treffer den Anbieter und die Besonderheit")
+    void sucheNenntAnbieterUndBesonderheit() throws CommandSyntaxException {
+        shops.schreibe(stand(100, 1, 30L, 0L, "DIAMOND"));          // Bund, schlicht
+        shops.schreibe(new Kistenshop(ALTFURT, 104, -60, 19, 104, -60, 20,
+                UUID.fromString("22222222-2222-2222-2222-222222222222"), 1, 40L, 0L,
+                new Warenprobe("DIAMOND", "inhalt-von-DIAMOND"), Set.of()));
+        UUID annasKennung = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        var befehle = new MarktBefehle(shops, new Wirtschaftsstand(Wirtschaftswerte.VORGABE),
+                kasse, UHR, Sprachprobe.spracheAusDemJar(), Logger.getAnonymousLogger(),
+                () -> null, ware -> ware.inhalt().substring("inhalt-von-".length()),
+                wer -> annasKennung.equals(wer) ? "Anna" : "?",
+                ware -> false);
+        new Befehlsprobe(List.of(befehle.markt())).tippe("markt suchen diamond", anna);
+        assertEquals(3, gelesen().size(), gelesen().toString());
+        assertTrue(gelesen().get(1).contains("Bund") && gelesen().get(1).contains("100/-60/19"),
+                "der Bundshop nennt das Bundwort: " + gelesen().get(1));
+        assertTrue(gelesen().get(2).contains("Anna") && gelesen().get(2).contains("104/-60/19"),
+                "der Spielershop nennt den Spieler: " + gelesen().get(2));
+        assertTrue(!gelesen().get(2).contains("Besonderheit"), gelesen().get(2));
+        // Dieselbe Suche, die Ware hat jetzt eine Besonderheit.
+        var besonders = new MarktBefehle(shops, new Wirtschaftsstand(Wirtschaftswerte.VORGABE),
+                kasse, UHR, Sprachprobe.spracheAusDemJar(), Logger.getAnonymousLogger(),
+                () -> null, ware -> ware.inhalt().substring("inhalt-von-".length()),
+                wer -> "Anna", ware -> true);
+        new Befehlsprobe(List.of(besonders.markt())).tippe("markt suchen diamond", anna);
+        // Die Zeilen sammeln sich: 3 aus der ersten Suche, dann Kopf, Bund, Anna.
+        assertTrue(gelesen().get(4).contains("(mit Besonderheit)"), gelesen().get(4));
+    }
+
+    @Test
     @DisplayName("40b-20 Die Vervollstaendigung fragt die Naht je Ware nur einmal")
     void vorschlaegeMerkenDieNaht() {
         shops.schreibe(stand(100, 1, 30L, 0L, "DIAMOND"));

@@ -18,7 +18,7 @@ final class Buendnisliste {
     static final String PFAD_NAME_MIN = PFAD + ".name-min";
     static final String PFAD_NAME_MAX = PFAD + ".name-max";
     static final String PFAD_HOECHSTENS = PFAD + ".hoechstens";
-    static final String PFAD_EINLADUNG = PFAD + ".einladung-minuten";
+    static final String PFAD_EINLADUNG = PFAD + ".einladung-tage";
 
     /** Die Obergrenze fuer beide Gebuehren - ein Tippfehler soll kein Vermoegen kosten. */
     static final long HOECHSTE_GEBUEHR = 100_000_000L;
@@ -57,8 +57,8 @@ final class Buendnisliste {
             }
             int hoechstens = Jagdliste.ganz(wurzel, PFAD_HOECHSTENS, v.hoechstens(), 2, 100,
                     klagen, bericht);
-            int einladung = Jagdliste.ganz(wurzel, PFAD_EINLADUNG, v.einladungMinuten(), 1,
-                    10_080, klagen, bericht);
+            int einladung = Jagdliste.ganz(wurzel, PFAD_EINLADUNG, v.einladungTage(), 1,
+                    365, klagen, bericht);
             werte = new Buendniswerte(an, gruendung, umbenennen, min, max, hoechstens,
                     einladung);
         }
@@ -66,7 +66,7 @@ final class Buendnisliste {
                 + ", Gruendung " + werte.gruendung() + " Mark, Umbenennen "
                 + werte.umbenennen() + " Mark, Name " + werte.nameMin() + "-"
                 + werte.nameMax() + " Zeichen, hoechstens " + werte.hoechstens()
-                + " Staedte, Einladung " + werte.einladungMinuten() + " Minuten.");
+                + " Staedte, Einladung " + werte.einladungTage() + " Tage.");
         return new Ergebnis(werte, List.copyOf(klagen), List.copyOf(bericht));
     }
 
@@ -82,7 +82,7 @@ final class Buendnisliste {
         nenne(zeilen, PFAD_NAME_MIN, alt.nameMin(), neu.nameMin());
         nenne(zeilen, PFAD_NAME_MAX, alt.nameMax(), neu.nameMax());
         nenne(zeilen, PFAD_HOECHSTENS, alt.hoechstens(), neu.hoechstens());
-        nenne(zeilen, PFAD_EINLADUNG, alt.einladungMinuten(), neu.einladungMinuten());
+        nenne(zeilen, PFAD_EINLADUNG, alt.einladungTage(), neu.einladungTage());
         return List.copyOf(zeilen);
     }
 

@@ -12,7 +12,10 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.Server;
 import org.bukkit.World;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Sign;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.inventory.BlockInventoryHolder;
 
 /**
  * Nimmt zurueck, was in einem Kasten in einem Zeitfenster geschah.
@@ -80,6 +83,23 @@ final class Rueckrollung {
 
         /** Die Welten, die es gibt - fuer die Vorschlaege des Befehls. */
         List<String> weltnamen();
+
+        /**
+         * Ob der eben gesetzte Block an dieser Stelle ein Behaelter oder ein Schild ist
+         * und darum LEER zurueckkam [D41].
+         *
+         * <p><b>Der Inhalt kommt bewusst nicht zurueck</b>: Beim Abbau und bei einer
+         * Sprengung faellt er heraus und ist laengst weitergewandert, in ein Inventar
+         * oder in eine andere Truhe. Ihn wieder hineinzulegen hiesse ihn zu
+         * verdoppeln. Ein Schildtext haengt nicht am Zustandstext im Blockbuch. Der Lauf
+         * nennt darum die Zahl, und das Team ersetzt von Hand, was noetig ist.
+         *
+         * <p>Eine Frage an den Server und keine Namensliste: Ob ein Block Inhalt traegt,
+         * ist eine Eigenschaft des Spiels und kein Wert des Betreibers.
+         */
+        default boolean ohneInhalt(Blockort ort) {
+            return false;
+        }
     }
 
     /**
@@ -132,8 +152,10 @@ final class Rueckrollung {
      * @param gesetzt    wie viele Bloecke wirklich gesetzt wurden
      * @param misslungen wie viele Zustandstexte dieser Server nicht kennt
      * @param gemerkt    wie viele Zeilen als zurueckgenommen vermerkt sind
+     * @param ohneInhalt wie viele hergestellte Behaelter und Schilder leer zurueckkamen
+     *                   [D41], siehe {@link Hand#ohneInhalt}
      */
-    record Lauf(int gesetzt, int misslungen, int gemerkt) {
+    record Lauf(int gesetzt, int misslungen, int gemerkt, int ohneInhalt) {
     }
 
     private final Blockbuchablage ablage;
@@ -215,9 +237,13 @@ final class Rueckrollung {
         }
         int gesetzt = 0;
         int misslungen = 0;
+        int ohneInhalt = 0;
         for (Rueckrollplan.Setzung setzung : schau.plan().setzungen()) {
             if (hand.setze(setzung.ort(), setzung.zustand())) {
                 gesetzt++;
+                if (!setzung.wegnehmen() && hand.ohneInhalt(setzung.ort())) {
+                    ohneInhalt++;
+                }
             } else {
                 misslungen++;
             }
@@ -230,8 +256,9 @@ final class Rueckrollung {
         protokoll.info("Rueckrollung von " + wer + " in " + weltschluessel + " "
                 + schau.kasten().alsText() + ": " + gesetzt + " Bloecke gesetzt, "
                 + misslungen + " misslungen, " + gemerkt + " von "
-                + schau.plan().nummern().size() + " Zeilen gemerkt.");
-        return new Lauf(gesetzt, misslungen, gemerkt);
+                + schau.plan().nummern().size() + " Zeilen gemerkt, " + ohneInhalt
+                + " Behaelter oder Schilder leer.");
+        return new Lauf(gesetzt, misslungen, gemerkt, ohneInhalt);
     }
 
     /**
@@ -315,6 +342,16 @@ final class Rueckrollung {
                     // und sie ist die Angabe, auf die es ankommt.
                     return false;
                 }
+            }
+
+            @Override
+            public boolean ohneInhalt(Blockort ort) {
+                World welt = gesucht(ort.welt());
+                if (welt == null) {
+                    return false;
+                }
+                BlockState zustand = welt.getBlockAt(ort.x(), ort.y(), ort.z()).getState();
+                return zustand instanceof BlockInventoryHolder || zustand instanceof Sign;
             }
 
             @Override

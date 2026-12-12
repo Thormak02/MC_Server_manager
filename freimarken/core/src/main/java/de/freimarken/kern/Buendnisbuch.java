@@ -25,8 +25,9 @@ import java.util.function.Supplier;
  * Das Stadtende ruft {@link #stadtEndetImZug} IM Zug des Endes - ein Wurf nimmt das Ende
  * zurueck.
  *
- * <p>Einladungen liegen nur im Speicher und verfallen nach {@code einladung-minuten}; ein
- * Neustart nimmt sie mit.
+ * <p>Einladungen stehen in der Ablage [12.12.2026, J42] und verfallen nach
+ * {@code einladung-tage}; ein Neustart behaelt sie. Gelesen wird aus einem Abbild im Speicher
+ * (Vorschlaege laufen im Nebenfaden), geschrieben IMMER erst in die Ablage, dann ins Abbild.
  */
 public final class Buendnisbuch {
 
@@ -152,6 +153,22 @@ public final class Buendnisbuch {
         this.uhr = uhr;
     }
 
+    /**
+     * Laedt die dauerhaften Einladungen ins Abbild [J42] - einmal nach dem Bau, im
+     * Hauptfaden; abgelaufene raeumt die Ablage dabei ab. Ein Wurf geht an den Aufrufer
+     * (das Plugin meldet ihn und laeuft ohne die alten Einladungen weiter).
+     */
+    public synchronized void ladeEinladungen() {
+        ablage.loescheAbgelaufene(uhr.get());
+        for (Buendnisablage.Einladung e : ablage.einladungen()) {
+            List<Buendnisablage.Mitglied> bund = ablage.mitglieder(e.buendnis());
+            if (!bund.isEmpty()) {
+                einladungen.computeIfAbsent(e.ziel(), k -> new HashMap<>()).put(e.buendnis(),
+                        new Einladung(bund.get(0).name(), e.besitzer(), e.bis()));
+            }
+        }
+    }
+
     /** Die Neukaufsperre der Grundsteuer - einmal beim Start. */
     public void gibSteuersperre(Steuersperre sperre) {
         this.steuersperre = Steuersperre.pruefe(sperre);
@@ -274,6 +291,7 @@ public final class Buendnisbuch {
                 }
                 ablage.trageEin(new Buendnisablage.Mitglied(stadt.kasse(), kennung, rein,
                         true, 0L, jetzt));
+                ablage.loescheEinladungenAn(stadt.kasse());
                 return Bescheid.GEGRUENDET;
             });
             if (ergebnis != Bescheid.GEGRUENDET) {
@@ -370,11 +388,15 @@ public final class Buendnisbuch {
             if (eigenes.get().mitglieder().size() >= werte.get().hoechstens()) {
                 return Entscheid.nur(Bescheid.VOLL);
             }
+            Instant jetzt = uhr.get();
+            Instant bis = jetzt.plus(Duration.ofDays(werte.get().einladungTage()));
+            ablage.loescheAbgelaufene(jetzt);
+            ablage.ladeEin(new Buendnisablage.Einladung(ziel.kasse(), eigenes.get().kennung(),
+                    spieler, ziel.eigentuemer(), bis));
             synchronized (this) {
                 einladungen.computeIfAbsent(ziel.kasse(), k -> new HashMap<>())
                         .put(eigenes.get().kennung(), new Einladung(eigenes.get().name(),
-                                ziel.eigentuemer(), uhr.get().plus(Duration.ofMinutes(
-                                        werte.get().einladungMinuten()))));
+                                ziel.eigentuemer(), bis));
             }
             return Entscheid.mit(Bescheid.EINGELADEN, eigenes.get(), 0L);
         } catch (RuntimeException fehler) {
@@ -408,6 +430,7 @@ public final class Buendnisbuch {
             zug.fuehreAus(() -> {
                 ablage.trageEin(new Buendnisablage.Mitglied(stadt.kasse(), kennung,
                         jetzt.name(), false, 0L, seit));
+                ablage.loescheEinladungenAn(stadt.kasse());
                 return null;
             });
             synchronized (this) {
@@ -432,6 +455,7 @@ public final class Buendnisbuch {
             if (gemeint.isEmpty()) {
                 return Entscheid.nur(Bescheid.KEINE_EINLADUNG);
             }
+            ablage.loescheEinladung(stadt.kasse(), gemeint.get().kennung());
             synchronized (this) {
                 Map<UUID, Einladung> offen = einladungen.get(stadt.kasse());
                 if (offen != null) {
@@ -657,6 +681,7 @@ public final class Buendnisbuch {
             return;
         }
         entferneImZug(stadt.kasse());
+        ablage.loescheEinladungenAn(stadt.kasse());
         synchronized (this) {
             einladungen.remove(stadt.kasse());
         }
@@ -696,6 +721,7 @@ public final class Buendnisbuch {
         for (Buendnisablage.Mitglied m : mitglieder) {
             ablage.trageAus(m.stadt());
         }
+        ablage.loescheEinladungenVon(kennung);
         synchronized (this) {
             for (Map<UUID, Einladung> offen : einladungen.values()) {
                 offen.remove(kennung);
@@ -750,6 +776,32 @@ public final class Buendnisbuch {
             }
         }
         return List.copyOf(namen);
+    }
+
+    /**
+     * Die Namen der Buendnisse, die eine dieser Staedte (Kassen) eingeladen haben [J42
+     * Nacharbeit] - fuer den Hinweis beim Beitritt an den JETZIGEN Besitzer, auch wenn die
+     * Stadt seit dem Einladen den Besitzer gewechselt hat. Nur der Speicher, keine Ablage.
+     */
+    public synchronized List<String> einladungsnamenAn(java.util.Collection<UUID> staedte) {
+        raeumeAbgelaufene();
+        java.util.TreeSet<String> namen = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (UUID ziel : staedte) {
+            Map<UUID, Einladung> offen = einladungen.get(ziel);
+            if (offen != null) {
+                offen.values().forEach(e -> namen.add(e.name()));
+            }
+        }
+        return List.copyOf(namen);
+    }
+
+    /**
+     * Steht im Abbild ueberhaupt eine offene Einladung? [J42 Nacharbeit] - billig, ohne
+     * Ablage; der Beitritt fragt die Staedte nur dann ab.
+     */
+    public synchronized boolean hatEinladungen() {
+        raeumeAbgelaufene();
+        return !einladungen.isEmpty();
     }
 
     private synchronized void raeumeAbgelaufene() {

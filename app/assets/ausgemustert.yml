@@ -1,0 +1,70 @@
+# Ausgemusterte Schluessel, Weltartwechsel und Einmal-Nachtraege der Freimarken-config.yml [E41, Merge 41].
+#
+# Der Manager entfernt jeden hier genannten Schluessel vor dem Start eines
+# Freimarken-Servers aus dessen LAUFENDER config.yml - mit Sicherung daneben und einer
+# Zeile in data/logs/live-start.log. Entfernt wird nur, was die config.yml des Jars nicht
+# mehr kennt. "nur-wenn": nur entfernen, wenn diese Werte darunter noch stehen - sonst hat
+# der Betreiber den Namen fuer etwas Eigenes benutzt, und es bleibt.
+#
+# Neue Zeile: wenn ein Schluessel aus freimarken/paper/src/main/resources/config.yml
+# verschwindet und eine alte Zeile im Betrieb stoeren wuerde (Klage im Startbericht).
+schluessel:
+  # Keine Goldmark-Gewinne in der Lotterie [entschieden 11.12.2026].
+  - pfad: lotterie.gewinne.goldmark
+    nur-wenn: {art: goldmark}
+  # bauten.baustoffe.boden/wand/dach wirkten nie; der Start klagt je Zeile (Merge 37).
+  - pfad: bauten.baustoffe.boden
+  - pfad: bauten.baustoffe.wand
+  - pfad: bauten.baustoffe.dach
+
+# Welten, deren Art (welten.<welt>.art) sich geaendert hat [E41]. Ein Weltordner, der
+# VOR "seit" entstand, hat noch die alte Landschaft; nach dem Wechsel entstuende eine Welt
+# aus zwei Haelften. Der Manager legt ihn vor dem Start beiseite (nie loeschen), wenn dort
+# kein Grundstueck und keine Parzelle vergeben ist - sonst meldet er nur. Danach merkt er
+# sich die Art je Welt (plugins/Freimarken/manager-weltarten.yml) und erkennt jeden
+# weiteren Wechsel selbst.
+weltartwechsel:
+  - welt: hafenwerder
+    von: gewoehnlich
+    nach: inseln
+    seit: "2026-11-18"
+
+# Einmal nachtragen [Merge 41, Nutzerentscheid 12.12.2026]. Die config.yml des Plugins
+# wird nie umgeschrieben, und der Schluesselabgleich traegt beim ersten Lauf nichts ein und
+# fuellt vorhandene Sammlungseintraege (raenge.leiter.siedler ...) nie auf. Was trotzdem
+# auf jedem Server gelten soll, steht hier. Der Manager traegt jeden Pfad vor dem Start
+# GENAU EINMAL je Server ein - mit Sicherung daneben und einer Zeile in
+# data/logs/live-start.log - und vermerkt ihn (plugins/Freimarken/manager-nachgetragen.txt).
+# Steht der Pfad schon da (auch mit anderem Wert), bleibt er und wird nur vermerkt. Streicht
+# der Betreiber die Zeile spaeter, kommt sie nicht wieder.
+#   pfad:       der Schluessel (Punkte trennen die Ebenen)
+#   wert:       der Wert, der eingetragen wird
+#   im-eintrag: dieser Eintrag muss schon dastehen (sonst eine Meldung, vermerkt)
+#   braucht:    diese Pfade muessen GEFUELLT sein ({} zaehlt nicht) - sonst eine Meldung
+#               bei jedem Start, ohne Vermerk, bis es stimmt
+#   aus-vorgabe: true statt wert [K42]: der Wert kommt aus der config.yml des Jars (nur dort
+#               steht er). Ein * im pfad/im-eintrag steht fuer genau einen Namen; fehlt der
+#               Eintrag, den ein * meint (gestrichene Welt), wird still vermerkt.
+einmalig-nachtragen:
+  # Rundgang ist Pflicht fuer Siedler und soll live automatisch gelten [Nutzer 12.12.].
+  # Nur mit Stationen (kommen mit der Altfurt-Einspielung) - sonst waere der Siedler
+  # unerreichbar.
+  - pfad: raenge.leiter.siedler.bedingungen.rundgang
+    wert: 1
+    im-eintrag: raenge.leiter.siedler
+    braucht: [rundgang.stationen]
+  # Schluessel, die der erste Abgleich (E41) still als gesehen fuehrt, obwohl ihr Fehlen
+  # wirkt oder die der Betreiber sehen soll [K42, Nutzerentscheid 12.12.: neue Schluessel
+  # kommen live automatisch]. Ein gesetzter Wert des Betreibers bleibt.
+  # Merge 39: ohne anzeigename heisst die Welt in jedem Satz wie ihr Schluessel.
+  - pfad: welten.*.anzeigename
+    aus-vorgabe: true
+    im-eintrag: welten.*
+  # Merge 40: Lohnriegel und Herkunftstafel des Bundesmarkts (fehlend gilt dieselbe
+  # Java-Vorgabe - eingetragen, damit der Betreiber sie sieht und aendern kann).
+  - pfad: bundesmarkt.ankauf-hoechstens-lohn-prozent
+    aus-vorgabe: true
+    im-eintrag: bundesmarkt
+  - pfad: bundesmarkt.herkunft
+    aus-vorgabe: true
+    im-eintrag: bundesmarkt

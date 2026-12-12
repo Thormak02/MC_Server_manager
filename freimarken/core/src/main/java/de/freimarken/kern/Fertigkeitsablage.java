@@ -1,6 +1,7 @@
 package de.freimarken.kern;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -20,6 +21,34 @@ public interface Fertigkeitsablage {
 
     /** Zaehlt {@code erfahrung} (ab 1) zur Erfahrung in diesem Beruf hinzu. */
     void addiere(UUID wer, String beruf, long erfahrung);
+
+    /**
+     * Die Kurve der Stufen [12.12.2026, J42] - Tabelle {@code fertigkeit_kurve}, EINE Zeile.
+     * Das Plugin schreibt sie beim Start und beim Neuladen; die Spielerseite liest sie und
+     * rechnet die Stufe wie {@link Fertigkeitswerte#stufe}. Leer, solange nie geschrieben.
+     */
+    Optional<Kurve> liesKurve();
+
+    /** Ersetzt die Kurve (nie eine zweite Zeile). */
+    void schreibeKurve(Kurve kurve);
+
+    /**
+     * Die Kurve, wie {@code fertigkeiten.kurve} in der config.yml - dieselben Grenzen wie
+     * {@link Fertigkeitswerte}.
+     *
+     * @param basis        Erfahrung fuer Stufe 1
+     * @param zuwachs      so viel mehr kostet jede weitere Stufe
+     * @param hoechststufe die hoechste Stufe
+     */
+    record Kurve(int basis, int zuwachs, int hoechststufe) {
+        public Kurve {
+            if (basis < 1 || zuwachs < 0 || hoechststufe < 1
+                    || hoechststufe > Fertigkeitswerte.HOECHSTE_STUFE) {
+                throw new IllegalArgumentException("Kurve: basis >= 1, zuwachs >= 0,"
+                        + " hoechststufe 1.." + Fertigkeitswerte.HOECHSTE_STUFE);
+            }
+        }
+    }
 
     /** Spieler, Beruf und Menge pruefen; sonst IllegalArgumentException. */
     static void pruefe(UUID wer, String beruf, long erfahrung) {

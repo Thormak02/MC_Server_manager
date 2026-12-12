@@ -247,7 +247,8 @@ final class BuendnisBefehle implements Listener {
 
     /**
      * Beim Beitritt [C40]: offene Einladungen an eine Stadt dieses Besitzers - eine Einladung
-     * an einen Abwesenden liegt im Buch (Speicher), die Zeile beim Einladen erreicht ihn nicht.
+     * an einen Abwesenden steht dauerhaft in der Ablage [J42] und im Abbild des Buchs;
+     * die Zeile beim Einladen erreicht ihn nicht.
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimBeitritt(PlayerJoinEvent ereignis) {
@@ -255,18 +256,42 @@ final class BuendnisBefehle implements Listener {
         sende(spieler, einladungenBeimBeitritt(spieler.getUniqueId()));
     }
 
-    /** Die Zeilen beim Beitritt - eine je offener Einladung; nur aus dem Speicher des Buchs. */
+    /**
+     * Die Zeilen beim Beitritt - eine je offener Einladung an eine Stadt, die ihm JETZT
+     * gehoert [J42 Nacharbeit]: der Besitzer kommt aus der Stadt, nicht aus der Einladung.
+     * Nur ohne lesbare Staedte gilt der Besitzer beim Einladen.
+     */
     List<Component> einladungenBeimBeitritt(UUID wer) {
         Buendnisbuch b = buch.get();
         List<Component> zeilen = new ArrayList<>();
-        if (b == null || !b.werte().an()) {
+        if (b == null || !b.werte().an() || !b.hatEinladungen()) {
             return zeilen;
         }
-        for (String name : b.einladungsnamen(wer)) {
+        Optional<List<UUID>> eigene = eigeneStaedte(wer);
+        List<String> namen = eigene.isPresent() ? b.einladungsnamenAn(eigene.get())
+                : b.einladungsnamen(wer);
+        for (String name : namen) {
             zeilen.addAll(sprache.bau(BuendnisSatz.EINLADUNG_WARTET, 1L,
                     Einsatz.von("buendnis", name)));
         }
         return zeilen;
+    }
+
+    /** Die Kassen der Staedte, die diesem Spieler jetzt gehoeren - leer, wenn nicht lesbar. */
+    private Optional<List<UUID>> eigeneStaedte(UUID wer) {
+        Freistadtbuch f = freistaedte.get();
+        String w = welt.get();
+        if (f == null || w == null || w.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(f.staedte(w).stream().filter(s -> s.gehoert(wer))
+                    .map(Parzelle::kasse).toList());
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Buendnis: Staedte beim Beitritt nicht lesbar - "
+                    + fehler.getClass().getSimpleName() + ": " + fehler.getMessage());
+            return Optional.empty();
+        }
     }
 
     /** Schaltet den Buendnis-Chat fuer diesen Spieler an oder aus. */
@@ -454,7 +479,7 @@ final class BuendnisBefehle implements Listener {
             sende(spieler, sprache.bau(BuendnisSatz.EINGELADEN, 1L,
                     Einsatz.von("stadt", ziel.get().name())
                             .mit("buendnis", e.buendnis().get().name())
-                            .mit("minuten", buch.get().werte().einladungMinuten())));
+                            .mit("tage", buch.get().werte().einladungTage())));
             for (Player p : online.get()) {
                 if (ziel.get().gehoert(p.getUniqueId())) {
                     sende(p, sprache.bau(BuendnisSatz.EINLADUNG, 1L,

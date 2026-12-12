@@ -13,6 +13,45 @@ public final class SpeicherBuendnisse implements Buendnisablage {
 
     private final Map<UUID, Mitglied> zeilen = new LinkedHashMap<>();
 
+    /** Die Einladungen [J42], Schluessel "ziel|buendnis". */
+    private final Map<String, Einladung> einladungen = new java.util.TreeMap<>();
+
+    private static String schluessel(UUID ziel, UUID buendnis) {
+        return ziel + "|" + buendnis;
+    }
+
+    @Override
+    public synchronized List<Einladung> einladungen() {
+        return List.copyOf(einladungen.values());
+    }
+
+    @Override
+    public synchronized void ladeEin(Einladung einladung) {
+        einladungen.put(schluessel(einladung.ziel(), einladung.buendnis()), einladung);
+    }
+
+    @Override
+    public synchronized boolean loescheEinladung(UUID ziel, UUID buendnis) {
+        return einladungen.remove(schluessel(ziel, buendnis)) != null;
+    }
+
+    @Override
+    public synchronized void loescheEinladungenAn(UUID ziel) {
+        einladungen.values().removeIf(e -> e.ziel().equals(ziel));
+    }
+
+    @Override
+    public synchronized void loescheEinladungenVon(UUID buendnis) {
+        einladungen.values().removeIf(e -> e.buendnis().equals(buendnis));
+    }
+
+    @Override
+    public synchronized int loescheAbgelaufene(java.time.Instant jetzt) {
+        int vorher = einladungen.size();
+        einladungen.values().removeIf(e -> !e.bis().isAfter(jetzt));
+        return vorher - einladungen.size();
+    }
+
     /** Aelteste zuerst, bei gleicher Zeit nach Kennung - dieselbe Ordnung wie MariaDB. */
     public static final Comparator<Mitglied> ORDNUNG = Comparator.comparing(Mitglied::seit)
             .thenComparing(m -> m.stadt().toString());

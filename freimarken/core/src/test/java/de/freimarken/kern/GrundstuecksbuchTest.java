@@ -734,4 +734,106 @@ class GrundstuecksbuchTest {
                 "zuruecknehmen geht weiter");
         assertTrue(buch.angebote(WELT).isEmpty());
     }
+
+    // =========================================================== Der Shop folgt [B41]
+
+    @Test
+    @DisplayName("41b-10: Beim Grundstueckskauf folgen die Shops des Verkaeufers darauf")
+    void b41_10_shopFolgtDemGrundstueck() {
+        annasAngebot(7_500L);
+        ZwischenspeicherShops shops = new ZwischenspeicherShops(new SpeicherShops());
+        shops.fuellen();
+        Warenprobe ware = new Warenprobe("Stein", "inhalt");
+        // Schild und Kiste auf dem Grundstueck (Zellen 0..1), Kiste direkt daneben
+        shops.schreibe(new Kistenshop(WELT, ecke(0, 0).x(), 70, ecke(0, 0).z(),
+                ecke(0, 0).x() + 1, 70, ecke(0, 0).z(), anna, 16, 100L, 80L, ware,
+                java.util.Set.of(bert)));
+        // Ausserhalb des Grundstuecks, aber in Annas Stadt: bleibt Annas
+        shops.schreibe(new Kistenshop(WELT, ecke(3, 3).x(), 70, ecke(3, 3).z(),
+                ecke(3, 3).x() + 1, 70, ecke(3, 3).z(), anna, 16, 100L, 80L, ware,
+                java.util.Set.of()));
+        // Dieselbe Stelle in einer ANDEREN Welt: bleibt Annas
+        shops.schreibe(new Kistenshop("freimarken:andere", ecke(0, 0).x(), 70,
+                ecke(0, 0).z(), ecke(0, 0).x() + 1, 70, ecke(0, 0).z(), anna, 16, 100L,
+                80L, ware, java.util.Set.of()));
+
+        Grundstuecksbuch.Entscheid kauf = buch.kaufe(WELT, bert, ecke(0, 0).x(),
+                ecke(0, 0).z());
+        assertEquals(GEKAUFT, kauf.bescheid());
+
+        assertEquals(1, Shopumschreibung.nachGrundstueckskauf(shops, buch, kauf, anna, bert));
+        Kistenshop gefolgt = shops.anDemSchild(WELT, ecke(0, 0).x(), 70, ecke(0, 0).z());
+        assertEquals(bert, gefolgt.besitzer());
+        assertTrue(gefolgt.freigegeben().isEmpty());
+        assertEquals(anna, shops.anDemSchild(WELT, ecke(3, 3).x(), 70, ecke(3, 3).z())
+                .besitzer());
+        assertEquals(anna, shops.anDemSchild("freimarken:andere", ecke(0, 0).x(), 70,
+                ecke(0, 0).z()).besitzer());
+        // Ein zweiter Aufruf aendert nichts mehr: Der Shop gehoert schon dem Kaeufer.
+        assertEquals(0, Shopumschreibung.nachGrundstueckskauf(shops, buch, kauf, anna, bert));
+    }
+
+    @Test
+    @DisplayName("41b-11: Ohne Kauf (KEIN_ANGEBOT) folgt kein Shop")
+    void b41_11_ohneKaufKeinShop() {
+        buch.schneideZu(WELT, anna, ecke(0, 0), ecke(1, 1));
+        ZwischenspeicherShops shops = new ZwischenspeicherShops(new SpeicherShops());
+        shops.fuellen();
+        shops.schreibe(new Kistenshop(WELT, ecke(0, 0).x(), 70, ecke(0, 0).z(),
+                ecke(0, 0).x() + 1, 70, ecke(0, 0).z(), anna, 16, 100L, 80L,
+                new Warenprobe("Stein", "inhalt"), java.util.Set.of()));
+
+        Grundstuecksbuch.Entscheid kauf = buch.kaufe(WELT, bert, ecke(0, 0).x(),
+                ecke(0, 0).z());
+        assertEquals(KEIN_ANGEBOT, kauf.bescheid());
+
+        assertEquals(0, Shopumschreibung.nachGrundstueckskauf(shops, buch, kauf, anna, bert));
+        assertEquals(anna, shops.anDemSchild(WELT, ecke(0, 0).x(), 70, ecke(0, 0).z())
+                .besitzer());
+    }
+
+    // ------------------------- Shopabbau beim Aufloesen [I42 Nacharbeit]
+
+    @Test
+    @DisplayName("42i-n4: Aufloesen baut die Shops auf den Feldern ab, VOR dem Loeschen")
+    void aufloesenBautShopsAb() {
+        buch.schneideZu(WELT, anna, ecke(0, 0), ecke(2, 2));
+        List<Shopabbau.Raum> raeume = new ArrayList<>();
+        List<Integer> dabei = new ArrayList<>();
+        buch.gibShopabbau((raum, woher) -> {
+            dabei.add(buch.inStadt(annastadt.id()).size());
+            raeume.add(raum);
+            return true;
+        });
+
+        assertEquals(ERTEILT, buch.loeseAuf(WELT, anna, ecke(1, 1).x(), ecke(1, 1).z())
+                .bescheid());
+
+        assertEquals(List.of(1), dabei, "genau einmal, und das Grundstueck stand noch");
+        Shopabbau.Raum raum = raeume.get(0);
+        assertTrue(raum.enthaelt(WELT, ecke(1, 1).x(), 70, ecke(1, 1).z()));
+        assertTrue(raum.enthaelt(WELT, ecke(2, 2).x(), -10, ecke(2, 2).z()));
+        assertFalse(raum.enthaelt(WELT, ecke(4, 4).x(), 70, ecke(4, 4).z()),
+                "ausserhalb des Grundstuecks");
+        assertFalse(raum.enthaelt("andere", ecke(1, 1).x(), 70, ecke(1, 1).z()));
+    }
+
+    @Test
+    @DisplayName("42i-n5: Bleibt ein Shop stehen, bleibt das Grundstueck; fremd ruft nichts")
+    void aufloesenOhneAbbauBleibt() {
+        buch.schneideZu(WELT, anna, ecke(0, 0), ecke(2, 2));
+        int[] gerufen = {0};
+        buch.gibShopabbau((raum, woher) -> {
+            gerufen[0]++;
+            return false;
+        });
+
+        assertEquals(NICHT_DEIN_GRUNDSTUECK,
+                buch.loeseAuf(WELT, bert, ecke(1, 1).x(), ecke(1, 1).z()).bescheid());
+        assertEquals(0, gerufen[0], "wer nicht aufloesen darf, baut nichts ab");
+        assertEquals(GESTOERT, buch.loeseAuf(WELT, anna, ecke(1, 1).x(), ecke(1, 1).z())
+                .bescheid());
+        assertEquals(1, gerufen[0]);
+        assertEquals(1, buch.inStadt(annastadt.id()).size(), "das Grundstueck steht");
+    }
 }

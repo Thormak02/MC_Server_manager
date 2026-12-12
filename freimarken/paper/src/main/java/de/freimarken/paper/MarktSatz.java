@@ -136,6 +136,17 @@ enum MarktSatz implements Satz {
      */
     SUCHE_KOPF("markt.suche-kopf", Art.SATZ, "gegenstand", "anzahl"),
 
+    /**
+     * Ein Treffer der Suche [12.12.2026, Befund B40 Nr. 4]: wie {@link #ZEILE}, dazu der
+     * ANBIETER (Spielername, beim Bundshop das Bundwort) und {@code besonders} - das
+     * Wortstueck {@link #BESONDERS} oder NICHTS.
+     */
+    SUCHE_ZEILE("markt.suche-zeile", Art.SATZ, "anbieter", "welt", "x", "y", "z", "menge",
+            "ware", "kauf", "verkauf", "besonders"),
+
+    /** Das Wortstueck fuer eine Ware mit Besonderheit (Name, Verzauberung). */
+    BESONDERS("markt.besonders", Art.WORT),
+
     /** Kein Shop handelt diesen Gegenstand. */
     SUCHE_LEER("markt.suche-leer", Art.SATZ, "gegenstand"),
 

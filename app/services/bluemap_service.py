@@ -493,6 +493,188 @@ def _satz(fehler: Exception) -> str:
     return type(fehler).__name__
 
 
+# ------------------------------------------------------------- Stadtkarte [H42]
+#
+# Die Freistaedte auf der Karte OHNE Abhaengigkeit des Plugins zu BlueMap (Nutzerentscheid
+# 12.12.2026): Das Freimarken-Plugin schreibt den Stand als neutrale Datei (Stadtkarte.java,
+# Vertrag in StadtkarteTest 42h-1), der Takt traegt ihn als ``marker-sets``-Block in die
+# Kartendatei der Welt ein (BlueMap 5.29: statische Marker in der Karten-.conf, gelesen bei
+# Start und ``bluemap reload``). HOCON verschmilzt zwei Objekte unter demselben Schluessel -
+# der angehaengte Block ergaenzt darum ein vorhandenes ``marker-sets: {}``. Neu geladen wird
+# nur, wenn sich der Block aendert; die Bilder liegen im webroot und brauchen kein Neuladen.
+
+STADTKARTE_DATEI = "plugins/Freimarken/karte/freistaedte.json"
+STADTKARTE_BILDER = "plugins/Freimarken/karte/bilder"
+STADTKARTE_WEB = "freimarken-karte"
+STADTKARTE_FASSUNG = 1
+_BLOCK_ANFANG = "# freimarken-stadtkarte: anfang - schreibt der Manager, nicht von Hand aendern"
+_BLOCK_ENDE = "# freimarken-stadtkarte: ende"
+_BILDNAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\.png")
+_EBENE_ID = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def lies_stadtkarte(basis: Path) -> dict | None:
+    """Der Stand aus der Datei des Plugins - ``None`` ohne Datei, mit fremder Fassung
+    oder kaputtem Inhalt (dann bleibt die Karte ohne Freistaedte, nie halb)."""
+    datei = basis / STADTKARTE_DATEI
+    if not datei.is_file():
+        return None
+    try:
+        return lies_stadtkarte_text(datei.read_text(encoding="utf-8"))
+    except OSError:
+        return None
+
+
+def lies_stadtkarte_text(text: str) -> dict | None:
+    try:
+        stand = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(stand, dict) or stand.get("fassung") != STADTKARTE_FASSUNG:
+        return None
+    if not isinstance(stand.get("ebene"), str) or not _EBENE_ID.fullmatch(stand["ebene"]):
+        return None
+    return stand
+
+
+def _q(wert) -> str:
+    return json.dumps(str(wert), ensure_ascii=False)
+
+
+def _zahl(wert) -> str:
+    zahl = float(wert)
+    return str(int(zahl)) if zahl.is_integer() else repr(zahl)
+
+
+def _farbe(hexwert: str, deckkraft) -> str:
+    wert = str(hexwert).lstrip("#")
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", wert):
+        wert = "9aa5ab"
+    r, g, b = (int(wert[i:i + 2], 16) for i in (0, 2, 4))
+    return f"{{ r: {r}, g: {g}, b: {b}, a: {_zahl(deckkraft)} }}"
+
+
+def markersatz(stand: dict) -> str:
+    """Der ``marker-sets``-Block fuer die Karte - leer, wenn die Ebene aus ist.
+    Die Beschriftung kommt roh aus dem Plugin und wird HIER maskiert (Spielernamen von
+    Staedten); das Detail kommt schon zeilenweise maskiert."""
+    from html import escape
+
+    if not stand.get("an"):
+        return ""
+    hoehe = _zahl(stand.get("hoehe", 63))
+    zeilen = [_BLOCK_ANFANG, "marker-sets: {", f"  {stand['ebene']}: {{",
+              f"    label: {_q(stand.get('name', 'Freistaedte'))}",
+              "    toggleable: true", "    default-hidden: false", "    markers: {"]
+    for stadt in stand.get("staedte") or []:
+        try:
+            kennung = str(stadt["id"])
+            if not _EBENE_ID.fullmatch(kennung):
+                continue
+            x1, z1, x2, z2 = (int(stadt[k]) for k in ("x1", "z1", "x2", "z2"))
+            name = _q(escape(str(stadt.get("name", "")), quote=False))
+            detail = _q(stadt.get("detail", ""))
+            zeilen += [f"      {kennung}: {{", '        type: "shape"',
+                       f"        label: {name}", f"        detail: {detail}",
+                       f"        position: {{ x: {_zahl((x1 + x2) / 2)}, y: {hoehe}, "
+                       f"z: {_zahl((z1 + z2) / 2)} }}",
+                       f"        shape: [ {{ x: {x1}, z: {z1} }}, {{ x: {x2}, z: {z1} }}, "
+                       f"{{ x: {x2}, z: {z2} }}, {{ x: {x1}, z: {z2} }} ]",
+                       f"        shape-y: {hoehe}",
+                       f"        fill-color: {_farbe(stadt.get('farbe'), stand.get('deckkraft', 0.3))}",
+                       f"        line-color: {_farbe(stadt.get('farbe'), stand.get('linie', 1))}",
+                       "        depth-test: false", "      }"]
+            symbol = stadt.get("symbol")
+            if isinstance(symbol, dict) and _EBENE_ID.fullmatch(str(symbol.get("id", ""))) \
+                    and _BILDNAME.fullmatch(str(symbol.get("bild", ""))):
+                zeilen += [f"      {symbol['id']}: {{", '        type: "poi"',
+                           f"        label: {name}", f"        detail: {detail}",
+                           f"        position: {{ x: {_zahl(symbol['x'])}, y: {hoehe}, "
+                           f"z: {_zahl(symbol['z'])} }}",
+                           f"        icon: {_q(STADTKARTE_WEB + '/' + symbol['bild'])}",
+                           f"        anchor: {{ x: {int(symbol['anker_x'])}, "
+                           f"y: {int(symbol['anker_y'])} }}", "      }"]
+        except (KeyError, TypeError, ValueError):
+            continue
+    zeilen += ["    }", "  }", "}", _BLOCK_ENDE]
+    return "\n".join(zeilen) + "\n"
+
+
+def mit_markersatz(text: str, block: str) -> str:
+    """Setzt den Block ans Ende der Kartendatei, ersetzt einen alten oder nimmt ihn weg."""
+    anfang = text.find(_BLOCK_ANFANG)
+    if anfang >= 0:
+        ende = text.find(_BLOCK_ENDE, anfang)
+        if ende < 0:
+            ende = len(text)
+        else:
+            ende += len(_BLOCK_ENDE)
+            while ende < len(text) and text[ende] in "\r\n":
+                ende += 1
+        text = text[:anfang] + text[ende:]
+    if not block:
+        return text
+    eol = _zeilenende(text)
+    if text and not text.endswith(("\n", "\r")):
+        text += eol
+    return text + block.replace("\n", eol)
+
+
+def uebertrage_stadtkarte(server, ordner: Path, ergebnis: "Ergebnis") -> None:
+    """Der Stand des Plugins in die Kartendatei seiner Welt; jede andere Karte ohne Block."""
+    basis = Path(server.base_path).expanduser().resolve()
+    stand = lies_stadtkarte(basis)
+    block = markersatz(stand) if stand else ""
+    dimension = stand.get("dimension") if stand else None
+    karten = ordner / "maps"
+    if not karten.is_dir():
+        return
+    for datei in sorted(karten.glob("*.conf")):
+        text = _lies(datei)
+        soll = block if dimension and dimension_aus(text) == dimension else ""
+        neu = mit_markersatz(text, soll)
+        if neu != text:
+            _schreibe(datei, neu)
+            ergebnis.neu_laden = True
+            ergebnis.zeilen.append(f"plugins/BlueMap/maps/{datei.name}: Freistaedte "
+                                   + ("eingetragen" if soll else "ausgetragen"))
+    if not block:
+        return
+    # Quelle und Ziel ueber resolve_server_path [Pruefer H42]: Der Manager laeuft als SYSTEM;
+    # ein Verweis (Junction) im Serverordner darf ihn weder fremde Bilder lesen und
+    # veroeffentlichen noch ausserhalb des Serverordners schreiben lassen.
+    from app.services.file_service import resolve_server_path
+
+    try:
+        ziel = resolve_server_path(server, f"{WEBROOT}/{STADTKARTE_WEB}", must_exist=False,
+                                   expect_file=False)
+    except ValueError as fehler:
+        ergebnis.fehler.append(f"{WEBROOT}/{STADTKARTE_WEB}: {fehler}")
+        return
+    for stadt in stand.get("staedte") or []:
+        symbol = stadt.get("symbol") if isinstance(stadt, dict) else None
+        bild = str(symbol.get("bild", "")) if isinstance(symbol, dict) else ""
+        if not _BILDNAME.fullmatch(bild):
+            continue
+        try:
+            quelle = resolve_server_path(server, f"{STADTKARTE_BILDER}/{bild}", must_exist=False,
+                                         expect_file=True)
+        except ValueError as fehler:
+            ergebnis.fehler.append(f"{STADTKARTE_BILDER}/{bild}: {fehler}")
+            continue
+        if not quelle.is_file():
+            continue
+        inhalt = quelle.read_bytes()
+        if (ziel / bild).is_file() and (ziel / bild).read_bytes() == inhalt:
+            continue
+        ziel.mkdir(parents=True, exist_ok=True)
+        zwischen = ziel / (bild + ".manager-neu")
+        zwischen.unlink(missing_ok=True)
+        with open(zwischen, "xb") as offen:  # nie durch einen vorher gelegten Verweis schreiben
+            offen.write(inhalt)
+        os.replace(zwischen, ziel / bild)
+
+
 # ------------------------------------------------------------------ Einrichten
 
 
@@ -590,6 +772,12 @@ def _richte_ein(server, ergebnis: Ergebnis, *, laeuft: bool, karte: bool,
         ergebnis.neu_laden = ergebnis.neu_laden or geaendert
     except Exception as fehler:  # noqa: BLE001
         ergebnis.fehler.append("Karten: " + _satz(fehler))
+
+    # Die Freistaedte [H42]: aus der Datei des Plugins in die Kartendatei ihrer Welt.
+    try:
+        uebertrage_stadtkarte(server, ordner, ergebnis)
+    except Exception as fehler:  # noqa: BLE001
+        ergebnis.fehler.append("Stadtkarte: " + _satz(fehler))
 
     # Die Hinweisleiste (Impressum, Datenschutz, Mojang-Hinweis) in den webroot - geprueft,
     # dass er (auch ueber einen Verweis) im Serverordner liegt; der Manager schreibt als

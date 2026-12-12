@@ -744,3 +744,164 @@ def test_haken_sitzt_in_start_server_vor_dem_prozess():
     assert rumpf.rindex("try:", 0, haken) > rumpf.rindex(NL + "        except", 0, haken)
     main = (WURZEL / "app" / "main.py").read_text(encoding="utf-8")
     assert "bluemap_service.melde_beim_planer_an()" in main
+
+
+# ------------------------------------------------------------- Stadtkarte [H42]
+
+# Der Vertrag mit dem Plugin - ZEICHENGLEICH die Datei aus StadtkarteTest 42h-1
+# (Bannerform 20 x 40, Bannergroesse 3: Anker 30/120).
+STADTKARTE_JSON = (
+    '{\n'
+    '  "fassung": 1,\n'
+    '  "dimension": "freimarken:freistaedte",\n'
+    '  "ebene": "freimarken-freistaedte",\n'
+    '  "name": "Freistaedte",\n'
+    '  "an": true,\n'
+    '  "hoehe": 63.0,\n'
+    '  "deckkraft": 0.4,\n'
+    '  "linie": 0.7,\n'
+    '  "staedte": [\n'
+    '    {"id": "stadt-00000000-0000-0000-0000-00000000000a", "name": "carastadt", "detail":'
+    ' "carastadt - 2 Stadtbuerger", "x1": 864, "z1": 1152, "x2": 1120, "z2": 1408, "farbe":'
+    ' "#395948", "symbol": {"id": "banner-00000000-0000-0000-0000-00000000000a", "bild":'
+    ' "banner.png", "x": 991.5, "z": 1279.5, "anker_x": 30, "anker_y": 120}},\n'
+    '    {"id": "stadt-00000000-0000-0000-0000-00000000000b", "name": "dorfheim", "detail":'
+    ' "dorfheim - 0 Stadtbuerger", "x1": -288, "z1": -576, "x2": -32, "z2": -320, "farbe":'
+    ' "#9aa5ab"}\n'
+    '  ]\n'
+    '}\n')
+
+
+def _stadtkarte_server(tmp_path: Path, inhalt: str = STADTKARTE_JSON) -> tuple[Path, Path]:
+    basis = tmp_path / "server"
+    karte = basis / "plugins" / "Freimarken" / "karte"
+    (karte / "bilder").mkdir(parents=True)
+    (karte / "freistaedte.json").write_text(inhalt, encoding="utf-8", newline="")
+    (karte / "bilder" / "banner.png").write_bytes(b"\x89PNG-probe")
+    ordner = basis / "plugins" / "BlueMap"
+    _maps(ordner, {
+        "world_freimarken_freistaedte.conf": _karte("freimarken:freistaedte", "Freistädte", 2)
+        + "marker-sets: {\n}\n",
+        "world_freimarken_altfurt.conf": _karte("freimarken:altfurt", "Altfurt", 0),
+    })
+    return basis, ordner
+
+
+def _srv(basis: Path) -> SimpleNamespace:
+    return SimpleNamespace(id=1, name="x", base_path=str(basis))
+
+
+def _junction(verknuepfung: Path, ziel: Path) -> bool:
+    """Eine Windows-Abzweigung anlegen. False, wenn das System das nicht hergibt."""
+    import subprocess
+
+    verknuepfung.parent.mkdir(parents=True, exist_ok=True)
+    fertig = subprocess.run(["cmd", "/c", "mklink", "/J", str(verknuepfung), str(ziel)],
+                            capture_output=True, text=True)
+    return fertig.returncode == 0 and verknuepfung.exists()
+
+
+def test_42h_bilder_verweis_nach_draussen_wird_nicht_gelesen(tmp_path):
+    """Pruefer H42: bilder/ als Junction auf einen fremden Ordner - SYSTEM darf dort nichts
+    lesen und in den oeffentlichen webroot legen."""
+    basis, ordner = _stadtkarte_server(tmp_path)
+    draussen = tmp_path / "geschuetzt"
+    draussen.mkdir()
+    (draussen / "banner.png").write_bytes(b"GEHEIM")
+    bilder = basis / B.STADTKARTE_BILDER
+    (bilder / "banner.png").unlink()
+    bilder.rmdir()
+    if not _junction(bilder, draussen):
+        pytest.skip("Abzweigung laesst sich hier nicht anlegen")
+    ergebnis = B.Ergebnis()
+    B.uebertrage_stadtkarte(_srv(basis), ordner, ergebnis)
+    assert not (basis / B.WEBROOT / B.STADTKARTE_WEB / "banner.png").exists()
+    assert any("banner.png" in f for f in ergebnis.fehler)
+
+
+def test_42h_webordner_verweis_nach_draussen_wird_nicht_beschrieben(tmp_path):
+    """Pruefer H42: web/freimarken-karte als Junction - SYSTEM schreibt nicht ausserhalb."""
+    basis, ordner = _stadtkarte_server(tmp_path)
+    draussen = tmp_path / "fremd"
+    draussen.mkdir()
+    if not _junction(basis / B.WEBROOT / B.STADTKARTE_WEB, draussen):
+        pytest.skip("Abzweigung laesst sich hier nicht anlegen")
+    ergebnis = B.Ergebnis()
+    B.uebertrage_stadtkarte(_srv(basis), ordner, ergebnis)
+    assert list(draussen.iterdir()) == []
+    assert any(B.STADTKARTE_WEB in f for f in ergebnis.fehler)
+    # Die Kartendatei bekommt ihren Block trotzdem.
+    assert ergebnis.neu_laden
+
+
+def test_42h_markersatz_aus_dem_vertrag():
+    stand = B.lies_stadtkarte_text(STADTKARTE_JSON)
+    block = B.markersatz(stand)
+    assert block.startswith(B._BLOCK_ANFANG + "\nmarker-sets: {\n  freimarken-freistaedte: {\n")
+    assert block.endswith("}\n" + B._BLOCK_ENDE + "\n")
+    assert 'label: "Freistaedte"' in block
+    assert ("      stadt-00000000-0000-0000-0000-00000000000a: {\n        type: \"shape\"\n"
+            "        label: \"carastadt\"\n        detail: \"carastadt - 2 Stadtbuerger\"\n"
+            "        position: { x: 992, y: 63, z: 1280 }\n"
+            "        shape: [ { x: 864, z: 1152 }, { x: 1120, z: 1152 }, { x: 1120, z: 1408 },"
+            " { x: 864, z: 1408 } ]\n        shape-y: 63\n"
+            "        fill-color: { r: 57, g: 89, b: 72, a: 0.4 }\n"
+            "        line-color: { r: 57, g: 89, b: 72, a: 0.7 }\n"
+            "        depth-test: false\n      }\n") in block
+    assert ("      banner-00000000-0000-0000-0000-00000000000a: {\n        type: \"poi\"\n"
+            "        label: \"carastadt\"\n        detail: \"carastadt - 2 Stadtbuerger\"\n"
+            "        position: { x: 991.5, y: 63, z: 1279.5 }\n"
+            "        icon: \"freimarken-karte/banner.png\"\n"
+            "        anchor: { x: 30, y: 120 }\n      }\n") in block
+    assert block.count('type: "shape"') == 2 and block.count('type: "poi"') == 1
+
+
+def test_42h_beschriftung_maskiert_bild_und_kennung_geprueft():
+    stand = B.lies_stadtkarte_text(STADTKARTE_JSON)
+    stand["staedte"][0]["name"] = '<b>x</b> & "y"'
+    stand["staedte"][0]["symbol"]["bild"] = "../../core.conf"
+    stand["staedte"][1]["id"] = "boese: { }"
+    block = B.markersatz(stand)
+    assert 'label: "&lt;b&gt;x&lt;/b&gt; &amp; \\"y\\""' in block
+    assert "core.conf" not in block and 'type: "poi"' not in block
+    assert "boese" not in block and block.count('type: "shape"') == 1
+
+
+def test_42h_aus_oder_ohne_datei_kein_block():
+    stand = B.lies_stadtkarte_text(STADTKARTE_JSON)
+    stand["an"] = False
+    assert B.markersatz(stand) == ""
+    assert B.lies_stadtkarte_text(STADTKARTE_JSON.replace('"fassung": 1', '"fassung": 2')) is None
+    assert B.lies_stadtkarte_text("{ kaputt") is None
+
+
+def test_42h_takt_traegt_ein_einmal_und_nur_in_die_karte_der_welt(tmp_path):
+    basis, ordner = _stadtkarte_server(tmp_path)
+    ergebnis = B.Ergebnis()
+    B.uebertrage_stadtkarte(_srv(basis), ordner, ergebnis)
+    frei = (ordner / "maps" / "world_freimarken_freistaedte.conf").read_text(encoding="utf-8")
+    alt = (ordner / "maps" / "world_freimarken_altfurt.conf").read_text(encoding="utf-8")
+    assert ergebnis.neu_laden and frei.count(B._BLOCK_ANFANG) == 1
+    assert frei.startswith(_karte("freimarken:freistaedte", "Freistädte", 2) + "marker-sets: {\n}\n")
+    assert B._BLOCK_ANFANG not in alt
+    assert (basis / "bluemap" / "web" / "freimarken-karte" / "banner.png").read_bytes() == b"\x89PNG-probe"
+    # Ein zweiter Lauf ohne Aenderung: kein Neuladen.
+    zweiter = B.Ergebnis()
+    B.uebertrage_stadtkarte(_srv(basis), ordner, zweiter)
+    assert not zweiter.neu_laden and zweiter.zeilen == []
+    # Ebene aus: der Block geht wieder, der Rest der Datei bleibt.
+    (basis / B.STADTKARTE_DATEI).write_text(STADTKARTE_JSON.replace('"an": true', '"an": false'),
+                                            encoding="utf-8", newline="")
+    dritter = B.Ergebnis()
+    B.uebertrage_stadtkarte(_srv(basis), ordner, dritter)
+    assert dritter.neu_laden
+    assert (ordner / "maps" / "world_freimarken_freistaedte.conf").read_text(encoding="utf-8") \
+        == _karte("freimarken:freistaedte", "Freistädte", 2) + "marker-sets: {\n}\n"
+
+
+def test_42h_crlf_bleibt():
+    text = "dimension: \"freimarken:freistaedte\"\r\nname: \"x\"\r\n"
+    block = B._BLOCK_ANFANG + "\nx: 1\n" + B._BLOCK_ENDE + "\n"
+    neu = B.mit_markersatz(text, block)
+    assert neu == text + block.replace("\n", "\r\n")
+    assert B.mit_markersatz(neu, "") == text

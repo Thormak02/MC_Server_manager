@@ -20,6 +20,11 @@
     {% if p.dabei_seit %}Dabei seit {{ p.dabei_seit|datum }}{% else %}Noch kein Spieltag erfasst{% endif %}
     · Kennung <code class="kennung">{{ p.kennung }}</code>
   </p>
+  {% if p.ehe %}
+  <p class="leise">Verheiratet mit {{ p.ehe.partner }}{% if p.ehe.seit %} seit {{ p.ehe.seit|datum }}{% endif %}</p>
+  {% elif "ehe" in p.nicht_lesbar %}
+  <p class="leise">Deine Ehe ist gerade nicht lesbar – versuch es später noch einmal.</p>
+  {% endif %}
 </section>
 
 {% if p.gekuerzt %}
@@ -89,6 +94,21 @@
   <ul class="marken">
     {% for s in p.berufsstufen %}
     <li>{{ s.beruf|grossanfang }}: {{ s.stufe }}{% if s.ruht %} <span class="leise">(ruht, der Beruf ist abgelegt)</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if "fertigkeiten" in p.nicht_lesbar %}
+  <h3>Fertigkeiten</h3>
+  <p class="leise">Deine Fertigkeiten sind gerade nicht lesbar – versuch es später noch einmal.</p>
+  {% elif p.fertigkeiten %}
+  <h3>Fertigkeiten</h3>
+  <ul class="marken">
+    {% for f in p.fertigkeiten %}
+    {% if f.stufe is not none %}
+    <li>{{ f.beruf|grossanfang }}: Stufe {{ f.stufe }} <span class="leise">({{ f.erfahrung|zahl }} Erfahrung)</span></li>
+    {% else %}
+    <li>{{ f.beruf|grossanfang }}: {{ f.erfahrung|zahl }} Erfahrung</li>
+    {% endif %}
     {% endfor %}
   </ul>
   {% endif %}

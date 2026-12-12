@@ -73,10 +73,10 @@ public enum Bedingungsart {
      * darum 1 - eine 2 waere "zweimal abgeschlossen" und hiesse nichts.
      *
      * <p><b>Ohne Stationen ist sie NICHT erfuellbar</b>, und das ist Absicht:
-     * {@code Rundgang.abgeschlossen} gibt dann {@code false}. Darum steht sie in der
-     * ausgelieferten Leiter auch nicht - wer Altfurt gebaut hat, traegt die Stationen
-     * UND diese Zeile ein. Stuende sie ab Werk da, waere der Siedlerrang auf einem
-     * frischen Server unerreichbar.
+     * {@code Rundgang.abgeschlossen} gibt dann {@code false}. Seit dem 12.12.2026 [Nutzer]
+     * steht sie ab Werk beim Siedler (Pflicht) - auf einem Server ohne Stationen ist der
+     * Siedler damit unerreichbar, bis die Altfurt-Einspielung sie eintraegt; der Start
+     * klagt dann.
      */
     RUNDGANG("rundgang", "Rundgang abgeschlossen", 1L);
 

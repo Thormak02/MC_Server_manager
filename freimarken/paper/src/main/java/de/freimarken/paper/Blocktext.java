@@ -2,6 +2,7 @@ package de.freimarken.paper;
 
 import de.freimarken.kern.Blockort;
 import de.freimarken.kern.Blockzeile;
+import de.freimarken.kern.Truhenzeile;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,8 +63,15 @@ final class Blocktext {
     static List<Component> amOrtZeilen(Sprache sprache, Blockort ort,
                                        List<Blockzeile> zeilen, ZoneId zone,
                                        Namensgeber namen) {
+        return amOrtZeilen(sprache, ort, zeilen, List.of(), zone, namen);
+    }
+
+    /** Mit Truhenzeilen [G42]: sie zaehlen in der Ueberschrift mit und stehen darunter. */
+    static List<Component> amOrtZeilen(Sprache sprache, Blockort ort,
+                                       List<Blockzeile> zeilen, List<Truhenzeile> truhen,
+                                       ZoneId zone, Namensgeber namen) {
         List<Component> gebaut = new ArrayList<>();
-        if (zeilen.isEmpty()) {
+        if (zeilen.isEmpty() && truhen.isEmpty()) {
             // EINE Zeile und nicht eine leere Liste: Wer nur die Ueberschrift sieht,
             // haelt es fuer einen Fehler.
             gebaut.add(sprache.eineZeile(BlockSatz.LEER_ORT,
@@ -71,7 +79,8 @@ final class Blocktext {
             return List.copyOf(gebaut);
         }
         gebaut.add(sprache.eineZeile(BlockSatz.KOPF_ORT,
-                Einsatz.von("ort", ortText(ort)).mit("anzahl", zeilen.size())));
+                Einsatz.von("ort", ortText(ort)).mit("anzahl",
+                        zeilen.size() + truhen.size())));
         for (Blockzeile zeile : zeilen) {
             gebaut.add(sprache.eineZeile(
                     zeile.gelungen() ? BlockSatz.ZEILE : BlockSatz.ZEILE_ABGEWIESEN,
@@ -81,6 +90,7 @@ final class Blocktext {
                                     BlockSatz.tatwort(zeile.tat()), Einsatz.keine()))
                             .mit("block", zeile.block())));
         }
+        gebaut.addAll(truhenbuchZeilen(sprache, truhen, zone, namen, true));
         return List.copyOf(gebaut);
     }
 
@@ -92,14 +102,22 @@ final class Blocktext {
      */
     static List<Component> vonSpielerZeilen(Sprache sprache, String spielername,
                                             List<Blockzeile> zeilen, ZoneId zone) {
+        return vonSpielerZeilen(sprache, spielername, zeilen, List.of(), zone);
+    }
+
+    /** Mit Truhenzeilen [G42], wie {@link #amOrtZeilen}. */
+    static List<Component> vonSpielerZeilen(Sprache sprache, String spielername,
+                                            List<Blockzeile> zeilen,
+                                            List<Truhenzeile> truhen, ZoneId zone) {
         List<Component> gebaut = new ArrayList<>();
-        if (zeilen.isEmpty()) {
+        if (zeilen.isEmpty() && truhen.isEmpty()) {
             gebaut.add(sprache.eineZeile(BlockSatz.LEER_SPIELER,
                     Einsatz.von("spieler", spielername)));
             return List.copyOf(gebaut);
         }
         gebaut.add(sprache.eineZeile(BlockSatz.KOPF_SPIELER,
-                Einsatz.von("spieler", spielername).mit("anzahl", zeilen.size())));
+                Einsatz.von("spieler", spielername).mit("anzahl",
+                        zeilen.size() + truhen.size())));
         for (Blockzeile zeile : zeilen) {
             gebaut.add(sprache.eineZeile(
                     zeile.gelungen() ? BlockSatz.ZEILE_MIT_ORT
@@ -110,6 +128,7 @@ final class Blocktext {
                                     BlockSatz.tatwort(zeile.tat()), Einsatz.keine()))
                             .mit("block", zeile.block())));
         }
+        gebaut.addAll(truhenbuchZeilen(sprache, truhen, zone, kennung -> "", false));
         return List.copyOf(gebaut);
     }
 
@@ -193,6 +212,53 @@ final class Blocktext {
     }
 
     /**
+     * Das Ergebnis des Truhen-Rueckwegs [G42] - leer, wenn das Truhenbuch im Kasten
+     * nichts hatte (dann gilt allein, was der Blocklauf sagt).
+     */
+    static List<Component> truhenZeilen(Sprache sprache, Truhenrueckweg.Ergebnis ergebnis,
+                                        int grenze) {
+        if (ergebnis.zuViele() > 0) {
+            return sprache.bau(BlockSatz.RUECKWEG_TRUHEN_ZU_VIELE, 1L,
+                    Einsatz.von("zeilen", ergebnis.zuViele()).mit("grenze", grenze));
+        }
+        if (ergebnis.zurueck() + ergebnis.teilweise() + ergebnis.offenGelassen()
+                + ergebnis.nurGemeldet() == 0) {
+            return List.of();
+        }
+        return sprache.bau(BlockSatz.RUECKWEG_TRUHEN, 1L,
+                Einsatz.von("zurueck", ergebnis.zurueck())
+                        .mit("teilweise", ergebnis.teilweise())
+                        .mit("offen", ergebnis.offenGelassen())
+                        .mit("gemeldet", ergebnis.nurGemeldet()));
+    }
+
+    /**
+     * Die Truhenzeilen unter den Blockzeilen [G42]. {@code amOrt}: {@code wer} ist der
+     * Spieler, sonst der Ort. Unsichere Zeilen stehen mit eigenem Satz da, die Marke
+     * selbst ({@link Truhenzeile#UNSICHER}) nicht.
+     */
+    static List<Component> truhenbuchZeilen(Sprache sprache, List<Truhenzeile> zeilen,
+                                            ZoneId zone, Namensgeber namen,
+                                            boolean amOrt) {
+        List<Component> gebaut = new ArrayList<>();
+        for (Truhenzeile zeile : zeilen) {
+            String ware = zeile.unsicher()
+                    ? zeile.ware().substring(Truhenzeile.UNSICHER.length())
+                    : zeile.ware();
+            gebaut.add(sprache.eineZeile(zeile.unsicher() ? BlockSatz.TRUHE_ZEILE_UNSICHER
+                            : BlockSatz.TRUHE_ZEILE,
+                    Einsatz.von("zeit", sprache.muster(BlockSatz.ZEIT_MUSTER)
+                                    .format(zeile.zeitpunkt().atZone(zone)))
+                            .mit("wer", amOrt ? namen.von(zeile.spieler())
+                                    : ortText(zeile.ort()))
+                            .mit("menge", (zeile.menge() > 0 ? "+" : "")
+                                    + zeile.menge())
+                            .mit("ware", ware)));
+        }
+        return List.copyOf(gebaut);
+    }
+
+    /**
      * Was der Lauf getan hat - und was er nicht konnte.
      *
      * <p>Die misslungenen Bloecke bekommen eine EIGENE Zeile, und nur wenn es welche
@@ -208,6 +274,12 @@ final class Blocktext {
         if (lauf.misslungen() > 0) {
             gebaut.addAll(sprache.bau(BlockSatz.RUECKWEG_MISSLUNGEN, 1L,
                     Einsatz.von("anzahl", lauf.misslungen())));
+        }
+        // Behaelter und Schilder kommen leer zurueck [D41] - nur gesagt, wenn es welche
+        // gab; siehe Rueckrollung.Hand#ohneInhalt.
+        if (lauf.ohneInhalt() > 0) {
+            gebaut.addAll(sprache.bau(BlockSatz.RUECKWEG_OHNE_INHALT, 1L,
+                    Einsatz.von("anzahl", lauf.ohneInhalt())));
         }
         return List.copyOf(gebaut);
     }

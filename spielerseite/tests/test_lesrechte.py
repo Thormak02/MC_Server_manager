@@ -19,10 +19,13 @@ from spielerseite.tests.test_grenzen import ERWARTETE_SQL
 
 # Plan 12b.6 und Auftrag: diese Tabellen NIE, und bei strafen und team diese Spalten nie.
 # Eine eigene Liste hier, nicht aus lesrechte.json gelesen - sonst prüfte die Liste sich selbst.
-NIE_TABELLEN = {"abholfach", "blockbuch", "kistenshop", "kistenshop_freigabe", "ladenmiete",
+# kistenshop seit 11.12.2026 (B40, Markt von außen; Nutzer 12.12.) nur noch spaltenweise: nie die
+# Kistenstelle, nie der Warenname - und die Freigaben (kistenshop_freigabe) gar nicht.
+NIE_TABELLEN = {"abholfach", "blockbuch", "kistenshop_freigabe", "ladenmiete",
                 "buchungen", "goldbuchungen"}
 NIE_SPALTEN = {"strafen": {"von_wem", "aufgehoben_von", "aufhebungsgrund"},
                "team": {"vergeben_am", "vergeber"},
+               "kistenshop": {"kiste_x", "kiste_y", "kiste_z", "warenname"},
                "termine": {"angelegt_von"},
                "termin_preise": {"vergeben_von"},
                # Das Brett nennt im Spiel keinen Geber - die Seite auch nicht (auftragsbrett.py).
@@ -126,7 +129,7 @@ def test_jeder_lesesatz_wird_zerlegt():
     saetze = _saetze()
     # Gegen die NAMEN und gegen die ZAHL - eine Tafel, die nichts sieht, wäre sonst grün.
     assert set(saetze) == ERWARTETE_SQL
-    assert len(saetze) == 52
+    assert len(saetze) == 58
     gestalten = {"JOIN": 0, "Unterabfrage": 0, "mehrere Tabellen": 0}
     for satz in saetze.values():
         z = zerlege(satz)
@@ -136,7 +139,10 @@ def test_jeder_lesesatz_wird_zerlegt():
         gestalten["mehrere Tabellen"] += len(z.tabellen) > 1
     # Die Gestalten, die der Zerleger oben einzeln zeigt, kommen in den echten Sätzen vor.
     # termine.SQL_TERMINE (Unterabfrage) und SQL_TERMIN_PREISE (JOIN) sind die neuesten.
-    assert gestalten == {"JOIN": 6, "Unterabfrage": 7, "mehrere Tabellen": 11}
+    # 41c: profil.SQL_EHE (JOIN) und staedte.SQL_STADT_BUENDNIS (JOIN und Unterabfrage).
+    # 42j: staedte.SQL_STAEDTE_BUENDNIS (JOIN, zwei Tabellen) - der Bündnisname je Stadt,
+    # aus SQL_STAEDTE herausgezogen; dessen Unterabfrage auf buendnis_mitglied fiel weg.
+    assert gestalten == {"JOIN": 9, "Unterabfrage": 8, "mehrere Tabellen": 14}
 
 
 def test_nichts_wird_gelesen_was_nicht_in_der_liste_steht():
@@ -186,7 +192,7 @@ def test_kein_satz_nennt_eine_gesperrte_spalte_oder_tabelle():
         gelesen += 1
         treffer += [name + ": " + w for w in sorted(woerter & verboten)]
     assert treffer == []
-    assert gelesen == 52
+    assert gelesen == 58
 
 
 # --- die Datei selbst ---------------------------------------------------------------------

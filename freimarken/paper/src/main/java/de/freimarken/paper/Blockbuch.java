@@ -2,6 +2,8 @@ package de.freimarken.paper;
 
 import de.freimarken.kern.Blockbuchablage;
 import de.freimarken.kern.Blockzeile;
+import de.freimarken.kern.Truhenbuchablage;
+import de.freimarken.kern.Truhenzeile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -52,6 +54,9 @@ final class Blockbuch {
     private final Logger protokoll;
 
     private final List<Blockzeile> stapel = new ArrayList<>();
+    /** Das Truhenbuch [G42] - {@code null}, wenn nur Bloecke gesammelt werden. */
+    private final Truhenbuchablage truhen;
+    private final List<Truhenzeile> truhenstapel = new ArrayList<>();
 
     /**
      * Wie viele Zeilen seit dem letzten gelungenen Schreibzug verworfen wurden.
@@ -63,6 +68,15 @@ final class Blockbuch {
     private long verworfen;
 
     Blockbuch(Blockbuchablage ablage, Logger protokoll) {
+        this(ablage, null, protokoll);
+    }
+
+    /**
+     * Mit Truhenbuch [12.12.2026, G42]: Behaelterzeilen kommen in denselben Takt wie die
+     * Blockzeilen - ein Schreiben je Sekunde, nicht eines je Klick.
+     */
+    Blockbuch(Blockbuchablage ablage, Truhenbuchablage truhen, Logger protokoll) {
+        this.truhen = truhen;
         if (ablage == null || protokoll == null) {
             throw new IllegalArgumentException("Ablage und Protokoll sind Pflicht");
         }
@@ -96,6 +110,44 @@ final class Blockbuch {
     }
 
     /**
+     * Merkt eine Behaelterzeile [G42]; ohne Truhenbuch tut es nichts. Dieselbe Obergrenze
+     * wie beim Blockstapel: Kann lange nicht geschrieben werden, wird verworfen und gesagt.
+     */
+    void merke(Truhenzeile zeile) {
+        if (zeile == null) {
+            throw new IllegalArgumentException("Eine Zeile, die nichts ist, gehoert nicht"
+                    + " ins Truhenbuch");
+        }
+        if (truhen == null) {
+            return;
+        }
+        if (truhenstapel.size() >= HOECHSTER_STAPEL) {
+            verworfen += truhenstapel.size();
+            truhenstapel.clear();
+            protokoll.warning("Das Truhenbuch konnte seit einer Weile nicht schreiben und"
+                    + " hat Zeilen verworfen - das Buch hat jetzt eine Luecke.");
+        }
+        truhenstapel.add(zeile);
+    }
+
+    /** Schreibt die gesammelten Behaelterzeilen [G42]; gleiche Fehlerregel wie gibAb. */
+    int gibTruhenAb() {
+        if (truhen == null || truhenstapel.isEmpty()) {
+            return 0;
+        }
+        List<Truhenzeile> abzugeben = List.copyOf(truhenstapel);
+        truhenstapel.clear();
+        try {
+            return truhen.schreibe(abzugeben);
+        } catch (RuntimeException fehler) {
+            verworfen += abzugeben.size();
+            protokoll.log(Level.FINE, "Truhenbuch nicht schreibbar - " + abzugeben.size()
+                    + " Zeilen verworfen", fehler);
+            return 0;
+        }
+    }
+
+    /**
      * Schreibt den Stapel und leert ihn - gerufen vom Takt.
      *
      * <p>Faengt seinen eigenen Fehler: Der Takt laeuft im Hauptfaden, und ein Wurf von
@@ -107,6 +159,7 @@ final class Blockbuch {
      *         Server
      */
     int gibAb() {
+        gibTruhenAb();
         if (stapel.isEmpty()) {
             return 0;
         }

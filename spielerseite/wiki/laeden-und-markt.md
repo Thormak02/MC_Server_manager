@@ -12,7 +12,7 @@ Auf deinem eigenen Grund baust du einen Kistenshop: eine ![Truhe](/statisch/bild
 
 ## Ware suchen
 
-`/markt suchen <Gegenstand>` zeigt jeden Kistenshop, der diesen Gegenstand handelt – mit Ort und Preis, die billigsten zuerst, danach die Stände, die ihn ankaufen. Die Vervollständigung schlägt dir vor, was gerade irgendwo im Handel ist, zum Beispiel `/markt suchen diamond`.
+`/markt suchen <Gegenstand>` zeigt jeden Kistenshop, der diesen Gegenstand handelt – mit Ort und Preis, die billigsten zuerst, danach die Stände, die ihn ankaufen. Die Vervollständigung schlägt dir vor, was gerade irgendwo im Handel ist, zum Beispiel `/markt suchen diamond`. Auf der Spielerseite findest du dieselbe Suche unter **Markt**.
 
 ## Ein Laden in der Markthalle
 
@@ -23,6 +23,9 @@ In der Markthalle von Altfurt vermietet der Bund Ladeneinheiten – mitten in de
 - Dazu eine **Kaution** (Vorgabe: 5.000 Mark) und die **Miete** (Vorgabe: 500 Mark am Tag, ein Eckstand 1.000 Mark am Tag), jeweils für eine Woche im Voraus.
 - Solange du Grundsteuerschuld hast, bucht der Wochenlauf die Ladenmiete nicht ab: Der Laden gerät in Verzug wie bei leerem Konto. Aufgelaufene Mietschuld darfst du weiter nachzahlen, siehe [Grundsteuer](/wiki/grundsteuer).
 - Bleibt die Miete mehrmals aus, wird der Laden geräumt. Deine Ware landet dann im **Abholfach** – verloren geht nichts.
+- Endet die Miete (Ablauf, Räumung oder Kündigung), werden die Kistenshops im Laden abgebaut: Das Schild verschwindet, der Inhalt der Shopkiste landet im Abholfach dessen, dem der Shop gehörte.
+- Dasselbe gilt, wenn der Grund wegfällt: beim Aufgeben oder Räumen einer Freistadt, beim Auflösen eines Grundstücks und beim Aufgeben einer Parzelle. Lässt sich ein Shop nicht abbauen, bleibt der Grund vorerst bestehen; versuch es später noch einmal.
+- Kündigst du deinen Laden, liegt auch der Inhalt der Ladentruhe danach in deinem Abholfach (`/laden abholfach`).
 - Der erste Name deines Ladens ist frei; jede spätere Umbenennung kostet (Vorgabe: 5.000 Mark).
 
 `/laden` zeigt alles über die Markthalle und deine Läden.

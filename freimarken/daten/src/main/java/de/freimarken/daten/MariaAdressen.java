@@ -19,6 +19,10 @@ public final class MariaAdressen implements Adressablage {
             "INSERT INTO adresskonten (adresse, spieler, zuletzt) VALUES (?, ?, ?)"
                     + " ON DUPLICATE KEY UPDATE zuletzt = VALUES(zuletzt)";
 
+    // Nur ein vorhandener Eintrag [D41]: kein INSERT.
+    private static final String FRISCHEN =
+            "UPDATE adresskonten SET zuletzt = ? WHERE adresse = ? AND spieler = ?";
+
     // Je anderem Konto der juengste Zeitpunkt; die juengsten zuerst, gleiche nach Kennung.
     private static final String TEILEN =
             "SELECT b.spieler, MAX(b.zuletzt) AS zuletzt FROM adresskonten a"
@@ -49,6 +53,21 @@ public final class MariaAdressen implements Adressablage {
             a.executeUpdate();
         } catch (SQLException fehler) {
             throw new IllegalStateException("Adresse nicht gemerkt fuer " + spieler, fehler);
+        }
+    }
+
+    @Override
+    public boolean frische(String hash, UUID spieler, Instant jetzt) {
+        Adressablage.pruefe(hash, spieler);
+        Objects.requireNonNull(jetzt, "jetzt");
+        try (PreparedStatement a = datenbank.verbindung().prepareStatement(FRISCHEN)) {
+            a.setObject(1, LocalDateTime.ofInstant(jetzt, ZoneOffset.UTC));
+            a.setString(2, hash);
+            a.setString(3, spieler.toString());
+            return a.executeUpdate() > 0;
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Adresse nicht aufgefrischt fuer " + spieler,
+                    fehler);
         }
     }
 

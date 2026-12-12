@@ -302,6 +302,58 @@ final class FreistadtBefehle {
         return this;
     }
 
+    /**
+     * Die Kistenshops [B41] - als Abfrage, das Feld des Plugins wird beim Aufruf gelesen.
+     * Ohne sie (null) folgt beim Grundstueckskauf kein Shop.
+     */
+    private Supplier<de.freimarken.kern.Shopablage> shopablage = () -> null;
+
+    /** Die Shopablage hereingeben - einmal beim Start [B41]. */
+    FreistadtBefehle mitShopablage(Supplier<de.freimarken.kern.Shopablage> ablage) {
+        this.shopablage = ablage == null ? () -> null : ablage;
+        return this;
+    }
+
+    /**
+     * Die Folge im Spiel [I42]: Schilder neu beschriften, Shops Dritter abbauen. Ohne sie
+     * (NICHTS) folgt nur die Zeile in der Ablage.
+     */
+    private de.freimarken.kern.Shopumschreibung.Folge shopfolge =
+            de.freimarken.kern.Shopumschreibung.Folge.NICHTS;
+
+    /** Die Folge hereingeben - einmal beim Start [I42]. */
+    FreistadtBefehle mitShopfolge(de.freimarken.kern.Shopumschreibung.Folge folge) {
+        this.shopfolge = folge == null ? de.freimarken.kern.Shopumschreibung.Folge.NICHTS
+                : folge;
+        return this;
+    }
+
+    /**
+     * Der Shop folgt dem gekauften Grundstueck [B41]: die Shops des Verkaeufers, deren
+     * Schild UND Kiste auf diesem Grundstueck stehen, gehen an den Kaeufer
+     * ({@link de.freimarken.kern.Shopumschreibung}).
+     *
+     * @return wie viele folgten; -1 bei einer Stoerung (der Kauf gilt trotzdem)
+     */
+    static int shopsFolgen(de.freimarken.kern.Shopablage shops, Grundstuecksbuch buch,
+                           Grundstuecksbuch.Entscheid entscheid, UUID verkaeufer,
+                           UUID kaeufer) {
+        return shopsFolgen(shops, buch, entscheid, verkaeufer, kaeufer,
+                de.freimarken.kern.Shopumschreibung.Folge.NICHTS);
+    }
+
+    /** Wie oben, mit der Folge im Spiel [I42]. */
+    static int shopsFolgen(de.freimarken.kern.Shopablage shops, Grundstuecksbuch buch,
+                           Grundstuecksbuch.Entscheid entscheid, UUID verkaeufer,
+                           UUID kaeufer, de.freimarken.kern.Shopumschreibung.Folge folge) {
+        try {
+            return de.freimarken.kern.Shopumschreibung.nachGrundstueckskauf(shops, buch,
+                    entscheid, verkaeufer, kaeufer, folge);
+        } catch (RuntimeException beimUmschreiben) {
+            return -1;
+        }
+    }
+
     /** Was nach einem Umbenennen die Karte neu zeichnet [J7-Rest] - sonst nichts. */
     private Runnable karteNeu = () -> { };
 
@@ -1039,8 +1091,24 @@ final class FreistadtBefehle {
 
         java.util.UUID verkaeufer = vorher.map(
                 de.freimarken.kern.Grundstueck::eigentuemer).orElse(null);
+        // DER SHOP FOLGT DEM GRUND [B41, Nutzerentscheid 12.12.2026]: nach dem Kauf, mit
+        // eigenem Fang - der Kauf ist geschehen und bezahlt. Scheitert das Umschreiben,
+        // bleibt der Shop beim Verkaeufer (kein Dupe), und das Protokoll sagt es.
+        int gefolgt = 0;
+        if (entscheid.bescheid() == Grundstuecksbuch.Bescheid.GEKAUFT) {
+            gefolgt = shopsFolgen(shopablage.get(), grundstuecksbuch, entscheid,
+                    verkaeufer, kaeufer.getUniqueId(), shopfolge);
+            if (gefolgt != 0) {
+                protokoll.info("Grundstueckskauf von " + kaeufer.getUniqueId()
+                        + (gefolgt < 0 ? ": Kistenshops NICHT umgeschrieben (Stoerung) -"
+                                + " sie gehoeren noch dem Verkaeufer " + verkaeufer
+                                : ": Kistenshops gefolgt: " + gefolgt) + ".");
+            }
+        }
         sende(kaeufer, Freistadttext.kaufZeilen(sprache, entscheid,
                 verkaeufer == null ? "?" : Spielername.von(verkaeufer), guthaben));
+        // Was mit dem Grund an ihn fiel und dass dessen Ankauf ruht [Prueferbefund B41].
+        sende(kaeufer, Freistadttext.shopsGefolgtZeilen(sprache, gefolgt));
 
         // NACH DEM BESCHEID gefragt und nicht nach erfolgreich(): Jenes Wort meint
         // ERTEILT, also den Zuschnitt - ein Kauf traegt GEKAUFT. Mit erfolgreich()

@@ -345,6 +345,14 @@ public final class Grundstuecksbuch {
         }
     }
 
+    /** Der Shopabbau beim Aufloesen [I42 Nacharbeit] - ab Werk keiner. */
+    private Shopabbau.Anschluss shopabbau = Shopabbau.Anschluss.KEINER;
+
+    /** Den Shopabbau hereingeben - einmal beim Start. */
+    public void gibShopabbau(Shopabbau.Anschluss anschluss) {
+        this.shopabbau = anschluss == null ? Shopabbau.Anschluss.KEINER : anschluss;
+    }
+
     /**
      * Ein Grundstueck aufloesen - die Flaeche faellt an die Stadt zurueck.
      *
@@ -372,6 +380,18 @@ public final class Grundstuecksbuch {
         if (!eines.gehoert(spieler)) {
             return Entscheid.nein(Bescheid.NICHT_DEIN_GRUNDSTUECK,
                     eines.flaeche().zellen());
+        }
+        // DIE SHOPS GEHEN VOR DEM GRUNDSTUECK [I42 Nacharbeit, Nutzerentscheid
+        // 12.12.2026], mit seinen Feldern VOR der Tat. Bleibt einer stehen, bleibt das
+        // Grundstueck - der naechste Versuch baut erneut ab.
+        try {
+            if (!shopabbau.raeume((w, x, y, z) -> eines.welt().equals(w)
+                            && eines.enthaelt(plan.zelleVon(x), plan.zelleVon(z)),
+                    "Grundstueck " + eines.id())) {
+                return Entscheid.nein(Bescheid.GESTOERT, eines.flaeche().zellen());
+            }
+        } catch (RuntimeException fehler) {
+            return Entscheid.nein(Bescheid.GESTOERT, eines.flaeche().zellen());
         }
         try {
             ablage.entfernen(eines.id());

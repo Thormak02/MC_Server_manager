@@ -207,6 +207,8 @@ SCHEMA_KLASSE = "de.freimarken.daten.SchemaLauf"
 # Die Sperre wartet bis etwa 120 s auf ein gleichzeitig startendes Plugin; dazu kommen
 # die Schemaschritte selbst.
 FRIST_SCHEMA = 600
+# Ein Freimarken-Server laeuft: kein SchemaLauf, nur Bau und Jar [K42].
+SCHEMA_AUFGESCHOBEN = 3
 
 
 def lege_schema_an(db, *, bauen: bool = True) -> tuple[int, str]:
@@ -217,8 +219,12 @@ def lege_schema_an(db, *, bauen: bool = True) -> tuple[int, str]:
     jeder GESTOPPTE Freimarken-Server dieses Jar (``lege_jar_in_gestoppte_server``;
     ``plugin-stand.txt`` nur bei ``bauen``), ein laufender erst bei ``vor_dem_start``.
 
+    Laeuft ein Freimarken-Server (``laufende_server``), kein SchemaLauf: nur bauen und das
+    Jar in die gestoppten Server legen; Code ``SCHEMA_AUFGESCHOBEN``.
+
     :return: (Code, Ausgabe). Code wie ``SchemaLauf``: 0 = Schema aktuell, 1 = Fehler,
-        2 = Zugangsdatei fehlt oder ist unvollstaendig; 124 = Frist, 127 = nicht gestartet.
+        2 = Zugangsdatei fehlt oder ist unvollstaendig; 3 = aufgeschoben (ein Server
+        laeuft); 124 = Frist, 127 = nicht gestartet.
     """
     # Zuerst: Ohne eingerichtete Datenbank des Plugins gibt es nichts anzulegen - und
     # dann auch keinen Grund fuer einen Bau.
@@ -237,6 +243,15 @@ def lege_schema_an(db, *, bauen: bool = True) -> tuple[int, str]:
         if not ok:
             return 127, text
         zeilen.append(text)
+    # [K42, Befund E41 niedrig] Kein SchemaLauf unter einem laufenden Plugin: Es kennt
+    # die Schritte des neuen Jars nicht. Dann nur bauen und das Jar in die GESTOPPTEN
+    # Server legen - das Plugin hebt das Schema bei seinem naechsten Start selbst.
+    laufend = laufende_server(db)
+    if laufend:
+        zeilen.append("SchemaLauf aufgeschoben: " + ", ".join(laufend) + " laeuft - das "
+                      "Plugin hebt das Schema beim naechsten Start.")
+        zeilen += lege_jar_in_gestoppte_server(db, gebaut=bauen)
+        return SCHEMA_AUFGESCHOBEN, "\n".join(zeilen)[-2000:]
     jar = jar_pfad()
     if jar is None:
         return 127, "Kein gebautes Plugin-Jar unter " + str(PFAD_GEBAUT) + "."
@@ -313,6 +328,21 @@ def _laeuft(server) -> bool:
         return bool(process_service.find_process_ids_for_server_path(server.base_path))
     except Exception:  # noqa: BLE001
         return True
+
+
+def laufende_server(db) -> list[str]:
+    """Die Namen aller Freimarken-Server, die laufen (``_laeuft``: im Zweifel ja). Ist die
+    Liste nicht lesbar, gilt das als laufend."""
+    if db is None:
+        return []
+    try:
+        from app.models.server import Server
+
+        return [str(s.name) for s in
+                db.query(Server).filter(Server.freimarken_enabled.is_(True)).all()
+                if _laeuft(s)]
+    except Exception:  # noqa: BLE001
+        return ["(Serverliste nicht lesbar)"]
 
 
 def lege_jar_in_gestoppte_server(db, *, gebaut: bool) -> list[str]:

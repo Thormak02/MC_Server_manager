@@ -285,4 +285,115 @@ class HeiratBahnBTest {
         String hilfe = vorlage.getString("befehl.beschreibung.heirat");
         assertTrue(hilfe.contains("/heirat trauung"), hilfe);
     }
+
+    // --- 41f [Nutzer 12.12.2026]: nur beim Pfarrer, Ansage an alle -------------------------
+
+    private static final UUID C = Spielerprobe.kennungAus(4103);
+
+    /** Verlobt Anna und Bert ueber die Befehle. */
+    private void verlobeUeberBefehle(Player pa, Player pb) {
+        anwesend.put(A, pa);
+        anwesend.put(B, pb);
+        befehle.antrag(pa, "Bert");
+        befehle.annehmen(pb);
+    }
+
+    @Test
+    @DisplayName("41f-4 Leser: heirat.ansage und heirat.pfarrer-bloecke gelten; 65 klagt und"
+            + " nimmt die Vorgabe; das Neuladen nennt beide")
+    void leserAnsageUndPfarrer() {
+        YamlConfiguration datei = new YamlConfiguration();
+        datei.set("heirat.ansage", false);
+        datei.set("heirat.pfarrer-bloecke", 0);
+        Heiratliste.Ergebnis e = Heiratliste.ausKonfiguration(datei);
+        assertFalse(e.werte().ansage());
+        assertEquals(0, e.werte().pfarrerBloecke());
+        assertEquals(List.of(), e.klagen());
+        List<String> zeilen = Heiratliste.neuladezeilen(Ehewerte.VORGABE, e.werte());
+        assertTrue(zeilen.contains("heirat.ansage: true -> false"), zeilen.toString());
+        assertTrue(zeilen.contains("heirat.pfarrer-bloecke: 8 -> 0"), zeilen.toString());
+        datei.set("heirat.pfarrer-bloecke", 65);
+        e = Heiratliste.ausKonfiguration(datei);
+        assertEquals(Ehewerte.VORGABE_PFARRER_BLOECKE, e.werte().pfarrerBloecke());
+        assertEquals(1, e.klagen().size(), e.klagen().toString());
+        assertTrue(e.klagen().get(0).startsWith(Heiratliste.PFAD_PFARRER), e.klagen().get(0));
+    }
+
+    @Test
+    @DisplayName("41f-5 Trauung fern vom Pfarrer: abgewiesen, nichts gebucht, keine Zusage -"
+            + " ohne Verlobung bleibt es 'nicht verlobt'; beim Pfarrer geht es weiter")
+    void nurBeimPfarrer() {
+        Player pa = anna.spieler();
+        Player pb = bert.spieler();
+        List<UUID> nah = new ArrayList<>();
+        befehle.gibTrauort(nah::contains);
+        // Ohne Verlobung verdeckt der Riegel die Antwort nicht.
+        String ohne = text(befehle.traue(pa, 501L));
+        assertTrue(ohne.contains("Ohne Verlobung keine Trauung"), ohne);
+        verlobeUeberBefehle(pa, pb);
+        anna.vergessen();
+        bert.vergessen();
+        String fern = text(befehle.traue(pa, 501L));
+        assertTrue(fern.contains("beim Pfarrer in der Stadtkirche - geh zu ihm"), fern);
+        assertTrue(chat(bert).isEmpty(), chat(bert));
+        assertEquals(10_000L, kasse.guthaben(A));
+        // Die abgewiesene Bestaetigung hat KEINE Zusage hinterlassen: B beim Pfarrer wartet.
+        nah.add(B);
+        String wartet = text(befehle.traue(pb, 500L));
+        assertTrue(wartet.contains("Deine Zusage steht"), wartet);
+        assertEquals(Optional.empty(), buch.ehe(A));
+        nah.add(A);
+        String getraut = text(befehle.traue(pa, 501L));
+        assertTrue(getraut.contains("Ihr seid verheiratet"), getraut);
+        assertEquals(10_000L - 501L, kasse.guthaben(A));
+        assertEquals(10_000L - 500L, kasse.guthaben(B));
+    }
+
+    @Test
+    @DisplayName("41f-6 Ansage: nach der Trauung hoert jeder andere Anwesende sie GENAU einmal,"
+            + " das Paar nicht; mit heirat.ansage false niemand")
+    void ansageAnAlle() {
+        Spielerprobe carl = new Spielerprobe("Carl", C).anOrt(new Location(welt, 90, -60, 0));
+        Player pa = anna.spieler();
+        Player pb = bert.spieler();
+        Player pc = carl.spieler();
+        befehle.gibAlle(() -> List.of(pa, pb, pc));
+        verlobeUeberBefehle(pa, pb);
+        befehle.traue(pa, 501L);
+        assertTrue(chat(carl).isEmpty(), chat(carl));
+        befehle.traue(pb, 500L);
+        String c = chat(carl);
+        assertEquals(1, c.split("haben sich in der Stadtkirche trauen lassen", -1).length - 1, c);
+        assertTrue(c.contains("Anna und Bert haben sich") || c.contains("Bert und Anna haben sich"),
+                c);
+        assertFalse(chat(anna).contains("trauen lassen"), chat(anna));
+        assertFalse(chat(bert).contains("trauen lassen"), chat(bert));
+        // Aus: niemand hoert etwas.
+        carl.vergessen();
+        w = new Ehewerte(true, 5, 60, 1_001L, Ehewerte.Zahler.TEILEN, 16, 300L, 0, true, false,
+                8);
+        befehle.sageAn(A, B);
+        assertTrue(chat(carl).isEmpty(), chat(carl));
+        w = new Ehewerte(true, 5, 60, 1_001L, Ehewerte.Zahler.TEILEN, 16, 300L, 0, true, true,
+                8);
+        befehle.sageAn(A, B);
+        assertTrue(chat(carl).contains("Anna und Bert haben sich"), chat(carl));
+    }
+
+    @Test
+    @DisplayName("41f-7 Verdrahtung: Trauort aus den Figuren mit menue trauung und der Reichweite"
+            + " aus heirat.pfarrer-bloecke, Ansage an die Anwesenden")
+    void verdrahtung41f() {
+        String plugin = quelle("FreimarkenPlugin.java");
+        assertTrue(plugin.contains("heiratBefehle.gibTrauort(wer -> {"), "gibTrauort fehlt");
+        assertTrue(plugin.contains("int radius = ehewerte.pfarrerBloecke();"));
+        assertTrue(plugin.contains(".filter(f -> \"trauung\".equals(f.menue()))"));
+        assertTrue(plugin.contains("heiratBefehle.gibAlle(getServer()::getOnlinePlayers);"));
+        // Rundgang Pflicht fuer den Siedler [Nutzer 12.12.2026]: ohne Stationen klagt der Start.
+        assertTrue(plugin.contains("if (rundgangsstationen.leer()) {\n            for (de.freimarken"
+                + ".kern.Rangwerte.Stufe stufe\n                    : wirtschaft.werte().raenge()"
+                + ".leiter()) {"), "Rundgang-Klage beim Start fehlt");
+        assertTrue(plugin.contains("de.freimarken.kern.Bedingungsart.RUNDGANG)) {\n"
+                + "                    getLogger().severe(\"Rundgang: Die Rangstufe \""));
+    }
 }

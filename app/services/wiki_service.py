@@ -250,9 +250,11 @@ def lies_datei(pfad: Path) -> tuple[str, str, str]:
 def importieren(db: Session, ordner: Path | Iterable[Path], autor: str) -> dict[str, list[str]]:
     """Legt jede FEHLENDE Seite aus den *.md der Ordner an. Bei gleichem Dateinamen gewinnt
     der spaetere Ordner. Ein fehlender Ordner wird uebergangen; nur wenn keiner da ist, ist
-    das ein Fehler. Vorhandene Seiten (auch geloeschte) bleiben unberuehrt.
-    Rueckgabe: angelegt, vorhanden, fehler (je Liste von Slugs/Saetzen)."""
-    ergebnis: dict[str, list[str]] = {"angelegt": [], "vorhanden": [], "fehler": []}
+    das ein Fehler. Eine vorhandene Seite, die das Team seit dem letzten Import nicht
+    bearbeitet hat, wird nachgezogen [E41]; bearbeitete und geloeschte bleiben unberuehrt.
+    Rueckgabe: angelegt, vorhanden, fehler, nachgezogen, neue_fassung (Slugs/Saetze)."""
+    ergebnis: dict[str, list[str]] = {"angelegt": [], "vorhanden": [], "fehler": [],
+                                      "nachgezogen": [], "neue_fassung": []}
     da = [o for o in ([ordner] if isinstance(ordner, Path) else list(ordner)) if o.is_dir()]
     if not da:
         ergebnis["fehler"].append(f"Keine Startseiten gefunden: Ordner {ORDNER_NAME}/ fehlt.")
@@ -267,8 +269,13 @@ def importieren(db: Session, ordner: Path | Iterable[Path], autor: str) -> dict[
         if not SLUG.match(slug):
             ergebnis["fehler"].append(f"{pfad.name}: Dateiname ist keine gueltige Kurzadresse.")
             continue
-        if hole(db, slug) is not None:
-            ergebnis["vorhanden"].append(slug)
+        seite = hole(db, slug)
+        if seite is not None:
+            try:
+                ergebnis[_ziehe_nach(db, seite, pfad, autor)].append(slug)
+            except (WikiFehler, OSError, UnicodeDecodeError) as fehler:
+                db.rollback()
+                ergebnis["fehler"].append(f"{pfad.name}: {fehler}")
             continue
         try:
             titel, kategorie, inhalt = lies_datei(pfad)
@@ -280,6 +287,62 @@ def importieren(db: Session, ordner: Path | Iterable[Path], autor: str) -> dict[
             continue
         ergebnis["angelegt"].append(slug)
     return ergebnis
+
+
+# Fassungen, die aus einer Datei kamen - nicht vom Team [E41].
+AUS_DATEI = ("importiert", "nachgezogen")
+
+
+def letzter_import(db: Session, seite: WikiSeite) -> WikiVersion | None:
+    return (db.query(WikiVersion)
+            .filter(WikiVersion.seite_id == seite.id, WikiVersion.aktion.in_(AUS_DATEI))
+            .order_by(WikiVersion.version.desc()).first())
+
+
+def _ziehe_nach(db: Session, seite: WikiSeite, pfad: Path, autor: str) -> str:
+    """Eine vorhandene Seite gegen ihre Datei [E41, Nutzerentscheid 12.12.2026].
+
+    Hat das Team die Seite seit dem letzten Import NICHT bearbeitet (die laufende Fassung
+    ist die importierte), kommt die neue Fassung der Datei als neue Version
+    ("nachgezogen"). Hat es sie bearbeitet, bleibt seine Fassung; weicht die Datei vom
+    letzten Import ab, heisst das "neue_fassung" (Hinweis im Wiki). Eine geloeschte Seite
+    bleibt geloescht. Rueckgabe: der Schluessel im Ergebnis des Imports.
+    """
+    if seite.geloescht_am is not None:
+        return "vorhanden"
+    titel, kategorie, inhalt = _pruefe(*lies_datei(pfad))
+    datei = (titel, kategorie, inhalt)
+    if datei == (seite.titel, seite.kategorie, seite.inhalt):
+        return "vorhanden"
+    zuletzt = letzter_import(db, seite)
+    if zuletzt is None:
+        return "vorhanden"
+    if zuletzt.version != seite.version:
+        if datei != (zuletzt.titel, zuletzt.kategorie, zuletzt.inhalt):
+            return "neue_fassung"
+        return "vorhanden"
+    seite.titel, seite.kategorie, seite.inhalt = datei
+    seite.version += 1
+    seite.geaendert_von, seite.geaendert_am = autor, jetzt()
+    _version(db, seite, "nachgezogen", autor)
+    _speichern(db, seite)
+    return "nachgezogen"
+
+
+def neue_fassung_verfuegbar(db: Session, seite: WikiSeite) -> bool:
+    """Fuer die Seitenansicht: Die Datei ist neuer als der letzte Import, das Team hat die
+    Seite seither selbst bearbeitet - der Manager hat darum nicht nachgezogen."""
+    try:
+        dateien = {p.stem: p for o in import_ordner() if o.is_dir() for p in o.glob("*.md")}
+        pfad = dateien.get(seite.slug)
+        zuletzt = letzter_import(db, seite)
+        if pfad is None or zuletzt is None or zuletzt.version == seite.version:
+            return False
+        datei = _pruefe(*lies_datei(pfad))
+        return datei != (zuletzt.titel, zuletzt.kategorie, zuletzt.inhalt) and \
+            datei != (seite.titel, seite.kategorie, seite.inhalt)
+    except Exception:  # noqa: BLE001 - ein Hinweis darf die Seite nie stoeren
+        return False
 
 
 def startseiten_ordner(datenordner: Path) -> list[Path]:
@@ -316,15 +379,18 @@ def importiere_beim_start() -> dict[str, list[str]] | None:
 
         with SessionLocal() as db:
             ergebnis = importieren(db, import_ordner(), AUTOR_START)
-            if ergebnis["angelegt"]:
+            if ergebnis["angelegt"] or ergebnis["nachgezogen"]:
                 audit_service.log_action(
                     db, action=AKTION_IMPORT,
-                    details=("beim Start importiert: " + ", ".join(ergebnis["angelegt"]))[:500])
+                    details=("beim Start importiert: " + ", ".join(ergebnis["angelegt"])
+                             + "; nachgezogen: " + ", ".join(ergebnis["nachgezogen"]))[:500])
     except Exception as fehler:  # noqa: BLE001 - der Start des Managers geht vor
         print("[wiki] Startseiten nicht importiert: " + type(fehler).__name__ + ": "
               + str(fehler)[:200])
         return None
     print(f"[wiki] Startseiten: {len(ergebnis['angelegt'])} angelegt, "
-          f"{len(ergebnis['vorhanden'])} schon vorhanden"
+          f"{len(ergebnis['vorhanden'])} schon vorhanden, "
+          f"{len(ergebnis['nachgezogen'])} nachgezogen, "
+          f"{len(ergebnis['neue_fassung'])} mit neuer Fassung (vom Team bearbeitet)"
           + (", Fehler: " + "; ".join(ergebnis["fehler"][:5]) if ergebnis["fehler"] else ""))
     return ergebnis

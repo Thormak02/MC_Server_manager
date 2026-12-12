@@ -8,6 +8,9 @@ import de.freimarken.kern.Blockbuchablage;
 import de.freimarken.kern.Blockbuchwerte;
 import de.freimarken.kern.Blockort;
 import de.freimarken.kern.Blockzeile;
+import de.freimarken.kern.SpeicherTruhenbuch;
+import de.freimarken.kern.Truhenbuchablage;
+import de.freimarken.kern.Truhenzeile;
 import de.freimarken.kern.Wirtschaftsstand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -111,10 +114,26 @@ final class BlockBefehle {
     private final Blocktext.Namensgeber namen;
     private final Logger protokoll;
 
+    /** Das Truhenbuch [G42] - seine Zeilen stehen unter den Blockzeilen. */
+    private final Truhenbuchablage truhen;
+
     BlockBefehle(Blockbuchablage ablage, Blockbuchwerte werte,
                  Wirtschaftsstand wirtschaft, Sprache sprache, Blickfang blickfang,
                  Namenssuche namenssuche, Blocktext.Namensgeber namen,
                  Logger protokoll) {
+        this(ablage, werte, wirtschaft, sprache, blickfang, namenssuche, namen,
+                protokoll, new SpeicherTruhenbuch());
+    }
+
+    /** Mit Truhenbuch [G42]. */
+    BlockBefehle(Blockbuchablage ablage, Blockbuchwerte werte,
+                 Wirtschaftsstand wirtschaft, Sprache sprache, Blickfang blickfang,
+                 Namenssuche namenssuche, Blocktext.Namensgeber namen,
+                 Logger protokoll, Truhenbuchablage truhen) {
+        if (truhen == null) {
+            throw new IllegalArgumentException("Das Truhenbuch ist Pflicht");
+        }
+        this.truhen = truhen;
         if (ablage == null || werte == null || wirtschaft == null || sprache == null
                 || blickfang == null || namenssuche == null || namen == null
                 || protokoll == null) {
@@ -191,8 +210,13 @@ final class BlockBefehle {
             if (zeilen == null) {
                 return 0;
             }
-            sende(zusammenhang, Blocktext.amOrtZeilen(sprache, ort, zeilen, zone(),
-                    namen));
+            List<Truhenzeile> truhenzeilen = gelesen(() -> truhen.amOrt(ort,
+                    werte.zeilenJeAbfrage()), zusammenhang);
+            if (truhenzeilen == null) {
+                return 0;
+            }
+            sende(zusammenhang, Blocktext.amOrtZeilen(sprache, ort, zeilen,
+                    truhenzeilen, zone(), namen));
             return Command.SINGLE_SUCCESS;
         }
         // Die Welt schreibt nichts - und das ist NICHT dasselbe wie "hier steht nichts".
@@ -220,14 +244,19 @@ final class BlockBefehle {
         // soll "Anna" lesen - und bei einem Spieler, den der Server nur als Kennung
         // kennt, die Kennung. Der getippte Name stuende sonst falsch geschrieben in der
         // Ueberschrift einer Auskunft, die jemanden belastet.
+        List<Truhenzeile> truhenzeilen = gelesen(() -> truhen.vonSpieler(kennung,
+                werte.zeilenJeAbfrage()), zusammenhang);
+        if (truhenzeilen == null) {
+            return 0;
+        }
         sende(zusammenhang, Blocktext.vonSpielerZeilen(sprache, namen.von(kennung),
-                zeilen, zone()));
+                zeilen, truhenzeilen, zone()));
         return Command.SINGLE_SUCCESS;
     }
 
     /** Was eine Abfrage liefert - oder {@code null}, wenn sie gestoert war. */
-    private interface Abfrage {
-        List<Blockzeile> hole();
+    private interface Abfrage<T> {
+        List<T> hole();
     }
 
     /**
@@ -237,7 +266,7 @@ final class BlockBefehle {
      * dann zu einem Freispruch. Darum ein eigener Satz und ein {@code null} statt einer
      * leeren Liste - der Aufrufer kann die beiden Faelle nicht verwechseln.
      */
-    private List<Blockzeile> gelesen(Abfrage abfrage,
+    private <T> List<T> gelesen(Abfrage<T> abfrage,
                                      CommandContext<CommandSourceStack> zusammenhang) {
         try {
             return abfrage.hole();
@@ -278,9 +307,9 @@ final class BlockBefehle {
      */
     static BlockBefehle ueberBukkit(Blockbuchablage ablage, Blockbuchwerte werte,
                                     Wirtschaftsstand wirtschaft, Sprache sprache,
-                                    Logger protokoll) {
+                                    Logger protokoll, Truhenbuchablage truhen) {
         return new BlockBefehle(ablage, werte, wirtschaft, sprache,
                 (wer, reichweite) -> wer.getTargetBlockExact(reichweite),
-                Spielername::kennungAuchAbwesend, Spielername::von, protokoll);
+                Spielername::kennungAuchAbwesend, Spielername::von, protokoll, truhen);
     }
 }

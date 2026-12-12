@@ -28,5 +28,6 @@
 {# Der EINZIGE |safe im Wiki: rendern() escapt jeden Text, bevor es Auszeichnung setzt. #}
 {{ html_inhalt|safe }}
 </section>
+{% if neue_fassung %}<div class="flash flash-info">Neue Fassung verfuegbar: Die mitgelieferte Seite hat sich seit dem letzten Import geaendert. Weil das Team diese Seite selbst bearbeitet hat, hat der Manager sie nicht nachgezogen - die Datei liegt unter app/assets/wiki_team/{{ seite.slug }}.md.</div>{% endif %}
 <p class="muted">Fassung {{ seite.version }} - zuletzt {{ seite.geaendert_am.strftime('%d.%m.%Y %H:%M') }} UTC von {{ seite.geaendert_von }}; angelegt von {{ seite.erstellt_von }}.</p>
 {% endblock %}

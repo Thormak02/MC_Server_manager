@@ -3,6 +3,8 @@ package de.freimarken.paper;
 import de.freimarken.kern.Besitzbuch;
 import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.Rasterplan;
+import de.freimarken.kern.Shopablage;
+import de.freimarken.kern.Shopumschreibung;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -108,9 +110,18 @@ final class Betreiberbesitz {
      *                   haelt; 0 bei einem Ausgang ohne Wechsel. Die Zahl steht in der
      *                   Antwort, weil die Rangobergrenze hier NICHT geprueft wird - der
      *                   Grund steht bei {@code Besitzbuch.betreiberUebertragen}
+     * @param shops      wie viele Kistenshops dem Grund an den Empfaenger folgten
+     *                   ({@link Shopumschreibung}); {@link #ZAHL_UNBEKANNT}, wenn das
+     *                   Umschreiben scheiterte - der Wechsel selbst ist dann trotzdem
+     *                   geschehen, und das Protokoll nennt es
      */
     record Ergebnis(Ausgang ausgang, String spieler, String vorher, int parzelleX,
-                    int parzelleZ, int haeltJetzt) {
+                    int parzelleZ, int haeltJetzt, int shops) {
+
+        Ergebnis(Ausgang ausgang, String spieler, String vorher, int parzelleX,
+                 int parzelleZ, int haeltJetzt) {
+            this(ausgang, spieler, vorher, parzelleX, parzelleZ, haeltJetzt, 0);
+        }
     }
 
     /** Die Zahl ist nicht lesbar - die Tat ist trotzdem geschehen. */
@@ -139,11 +150,19 @@ final class Betreiberbesitz {
      * sich im Namen vertippt UND die falsche Parzelle nennt, soll den Namen lesen - jener
      * ist der Fehler, der sonst zu Besitzverlust fuehrt.
      */
-    static Ergebnis uebertrage(Besitzbuch buch, Namenssuche suche, String welt,
-                               int parzelleX, int parzelleZ, String anName) {
-        if (buch == null || suche == null) {
-            throw new IllegalArgumentException("Ohne Besitzbuch und Namenssuche gibt es"
-                    + " keine Uebertragung");
+    static Ergebnis uebertrage(Besitzbuch buch, Shopablage shops, Namenssuche suche,
+                               String welt, int parzelleX, int parzelleZ, String anName) {
+        return uebertrage(buch, shops, Shopumschreibung.Folge.NICHTS, suche, welt,
+                parzelleX, parzelleZ, anName);
+    }
+
+    /** Wie oben, mit der Folge im Spiel [I42]: Schilder neu, Shops Dritter ab. */
+    static Ergebnis uebertrage(Besitzbuch buch, Shopablage shops,
+                               Shopumschreibung.Folge folge, Namenssuche suche,
+                               String welt, int parzelleX, int parzelleZ, String anName) {
+        if (buch == null || shops == null || suche == null) {
+            throw new IllegalArgumentException("Ohne Besitzbuch, Shopablage und"
+                    + " Namenssuche gibt es keine Uebertragung");
         }
         UUID anWen = suche.kennungVon(anName);
         Rasterplan plan = buch.plan();
@@ -155,8 +174,9 @@ final class Betreiberbesitz {
         // vertippt hat, am Satz nicht einmal, dass er jemandem etwas weggenommen hat -
         // niemand kann den Griff dann zurueckdrehen. Auch beim unbekannten Namen wird er
         // genannt: Dann steht im Protokoll, WELCHE Stelle gemeint war.
-        String bisher = buch.zustaendigerBesitz(welt, weltX, weltZ)
-                .map(p -> p.eigentuemer().toString()).orElse(null);
+        UUID alterBesitzer = buch.zustaendigerBesitz(welt, weltX, weltZ)
+                .map(Parzelle::eigentuemer).orElse(null);
+        String bisher = alterBesitzer == null ? null : alterBesitzer.toString();
 
         if (anWen == null) {
             return new Ergebnis(Ausgang.UNBEKANNTER_SPIELER, anName, bisher, parzelleX,
@@ -180,8 +200,33 @@ final class Betreiberbesitz {
         } catch (RuntimeException beimZaehlen) {
             haelt = ZAHL_UNBEKANNT;
         }
+        // DER SHOP FOLGT DEM GRUND [B41, Nutzerentscheid 12.12.2026] - nach der Tat und
+        // mit eigenem Fang, aus demselben Grund wie beim Zaehlen: Der Wechsel ist
+        // vollzogen. Scheitert das Umschreiben, bleibt der Shop beim Alten (kein Dupe,
+        // nur ein veralteter Besitzer), und der Aufrufer protokolliert ZAHL_UNBEKANNT.
+        int shopsGefolgt;
+        try {
+            shopsGefolgt = entscheid.parzelle().isEmpty() ? 0
+                    : Shopumschreibung.uebertrage(shops,
+                            aufDemGrund(buch, entscheid.parzelle().get()), alterBesitzer,
+                            anWen, folge);
+        } catch (RuntimeException beimUmschreiben) {
+            shopsGefolgt = ZAHL_UNBEKANNT;
+        }
         return new Ergebnis(Ausgang.UEBERTRAGEN, anName, bisher, parzelleX, parzelleZ,
-                haelt);
+                haelt, shopsGefolgt);
+    }
+
+    /**
+     * Der uebertragene Grund: die Parzelle selbst und, bei einer Gruppe, jedes Feld der
+     * Gruppe - {@code eigentuemerSetzen} schreibt die ganze Gruppe um.
+     */
+    static Shopumschreibung.Grund aufDemGrund(Besitzbuch buch, Parzelle gewechselt) {
+        return (w, x, z) -> buch.zustaendigerBesitz(w, x, z)
+                .map(p -> p.id() == gewechselt.id()
+                        || (gewechselt.hatElternteil() && p.hatElternteil()
+                                && p.elternId() == gewechselt.elternId()))
+                .orElse(false);
     }
 
     /**

@@ -45,6 +45,26 @@ public final class MariaBuendnisse implements Buendnisablage {
     private static final String EINZAHLEN =
             "UPDATE buendnis_mitglied SET eingezahlt = eingezahlt + ? WHERE stadt = ?";
 
+    // Die Einladungen [J42], Tabelle buendnis_einladung. Ordnung wie SpeicherBuendnisse
+    // (Ziel, dann Buendnis, als Text).
+    private static final String E_SPALTEN = "ziel, buendnis, einladender, besitzer, bis";
+
+    private static final String E_ALLE = "SELECT " + E_SPALTEN
+            + " FROM buendnis_einladung ORDER BY ziel, buendnis";
+
+    private static final String E_EINLADEN = "REPLACE INTO buendnis_einladung (" + E_SPALTEN
+            + ") VALUES (?, ?, ?, ?, ?)";
+
+    private static final String E_LOESCHEN =
+            "DELETE FROM buendnis_einladung WHERE ziel = ? AND buendnis = ?";
+
+    private static final String E_LOESCHEN_AN = "DELETE FROM buendnis_einladung WHERE ziel = ?";
+
+    private static final String E_LOESCHEN_VON =
+            "DELETE FROM buendnis_einladung WHERE buendnis = ?";
+
+    private static final String E_ABGELAUFEN = "DELETE FROM buendnis_einladung WHERE bis <= ?";
+
     private final Datenbank datenbank;
 
     public MariaBuendnisse(Datenbank datenbank) {
@@ -145,6 +165,62 @@ public final class MariaBuendnisse implements Buendnisablage {
         if (zeilen == 0) {
             throw new IllegalStateException("Die Stadt ist in keinem Buendnis: " + stadt);
         }
+    }
+
+    @Override
+    public List<Einladung> einladungen() {
+        try (PreparedStatement a = datenbank.verbindung().prepareStatement(E_ALLE)) {
+            List<Einladung> liste = new ArrayList<>();
+            try (ResultSet e = a.executeQuery()) {
+                while (e.next()) {
+                    liste.add(new Einladung(UUID.fromString(e.getString("ziel")),
+                            UUID.fromString(e.getString("buendnis")),
+                            UUID.fromString(e.getString("einladender")),
+                            UUID.fromString(e.getString("besitzer")),
+                            e.getObject("bis", LocalDateTime.class).toInstant(ZoneOffset.UTC)));
+                }
+            }
+            return List.copyOf(liste);
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Buendniseinladungen nicht lesbar", fehler);
+        }
+    }
+
+    @Override
+    public void ladeEin(Einladung e) {
+        schreibe(E_EINLADEN, "Buendniseinladung nicht geschrieben", a -> {
+            a.setString(1, e.ziel().toString());
+            a.setString(2, e.buendnis().toString());
+            a.setString(3, e.einladender().toString());
+            a.setString(4, e.besitzer().toString());
+            a.setObject(5, LocalDateTime.ofInstant(e.bis(), ZoneOffset.UTC));
+        });
+    }
+
+    @Override
+    public boolean loescheEinladung(UUID ziel, UUID buendnis) {
+        return schreibe(E_LOESCHEN, "Buendniseinladung nicht geloescht", a -> {
+            a.setString(1, ziel.toString());
+            a.setString(2, buendnis.toString());
+        }) > 0;
+    }
+
+    @Override
+    public void loescheEinladungenAn(UUID ziel) {
+        schreibe(E_LOESCHEN_AN, "Buendniseinladungen nicht geloescht",
+                a -> a.setString(1, ziel.toString()));
+    }
+
+    @Override
+    public void loescheEinladungenVon(UUID buendnis) {
+        schreibe(E_LOESCHEN_VON, "Buendniseinladungen nicht geloescht",
+                a -> a.setString(1, buendnis.toString()));
+    }
+
+    @Override
+    public int loescheAbgelaufene(java.time.Instant jetzt) {
+        return schreibe(E_ABGELAUFEN, "Abgelaufene Buendniseinladungen nicht geloescht",
+                a -> a.setObject(1, LocalDateTime.ofInstant(jetzt, ZoneOffset.UTC)));
     }
 
     private interface Belegung {

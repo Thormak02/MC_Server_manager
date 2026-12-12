@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block inhalt %}
+<section class="blatt">
+  <h1>Markt</h1>
+  <p class="leise">Wer im Bund was handelt und zu welchem Preis – dieselbe Suche wie
+    <code>/markt suchen</code> im Spiel. Gekauft und verkauft wird nur am Schild im Spiel.
+    Wie viel gerade in einer Kiste liegt, weiß nur der Server.</p>
+  <form class="suche" method="get" action="/markt">
+    <label for="ware">Gegenstand</label>
+    <input id="ware" name="ware" value="{{ eingabe }}" list="gegenstaende"
+           placeholder="zum Beispiel diamond" maxlength="64" autocomplete="off">
+    {% if markt %}
+    <datalist id="gegenstaende">
+      {% for g in markt.gegenstaende %}<option value="{{ g.kennung }}">{{ g.name }}</option>{% endfor %}
+    </datalist>
+    {% endif %}
+    <button type="submit">Suchen</button>
+  </form>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% elif markt.gesucht %}
+  <h2>{{ markt.gesucht_name }}</h2>
+  {% if not markt.treffer %}
+  <p class="leise">Gerade handelt kein Shop {{ markt.gesucht_name }}.</p>
+  {% else %}
+  {% if markt.gekuerzt %}
+  <p class="hinweis">Gezeigt sind die ersten {{ markt.treffer|length }} Shops – die günstigsten zuerst.</p>
+  {% endif %}
+  <div class="tabelle"><table>
+    <thead><tr><th>Ort</th><th>Shop</th><th class="zahlspalte">Menge</th>
+      <th class="zahlspalte">Kauf</th><th class="zahlspalte">Ankauf</th></tr></thead>
+    <tbody>
+    {% for t in markt.treffer %}
+      <tr>
+        <td>{{ t.welt }} {{ t.x }}/{{ t.y }}/{{ t.z }}</td>
+        <td>{% if t.bund %}Bund{% else %}{{ t.besitzer }}{% endif %}{% if t.besonders %} <span class="leise">(besondere Ausführung)</span>{% endif %}</td>
+        <td class="zahlspalte">{{ t.menge|zahl }}</td>
+        <td class="zahlspalte">{% if t.kauf %}{{ t.kauf|zahl }} Mark{% else %}–{% endif %}</td>
+        <td class="zahlspalte">{% if t.ankauf %}{{ t.ankauf|zahl }} Mark{% else %}–{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+  {% elif markt and markt.gegenstaende %}
+  <h2>Im Handel</h2>
+  <ul class="liste-spalten">
+    {% for g in markt.gegenstaende %}<li><a href="/markt?ware={{ g.kennung }}">{{ g.name }}</a> <span class="leise">({{ g.shops }})</span></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="leise">Noch steht kein Kistenshop im Bund.</p>
+  {% endif %}
+  {% if markt and markt.unvollstaendig %}
+  <p class="hinweis">Es stehen mehr Shops im Bund, als diese Seite liest – die Suche sieht nicht alle.</p>
+  {% endif %}
+</section>
+{% endblock %}

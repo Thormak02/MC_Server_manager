@@ -241,6 +241,15 @@ enum BlockSatz implements Satz {
     RUECKWEG_MISSLUNGEN("blockbuch.rueckweg.misslungen", Art.SATZ, "anzahl"),
 
     /**
+     * Behaelter und Schilder, die leer zurueckkamen [D41].
+     *
+     * <p>Nur gesendet, wenn es welche gab. Der Inhalt fiel beim Abbau heraus und ist
+     * weitergewandert - ihn zurueckzulegen verdoppelte ihn. Ein Schildtext steht nicht
+     * im Blockbuch.
+     */
+    RUECKWEG_OHNE_INHALT("blockbuch.rueckweg.ohne-inhalt", Art.SATZ, "anzahl"),
+
+    /**
      * Die Vorschau am eigenen Standort geht nur mit einem Koerper.
      *
      * <p>Eine gelesene Absage und kein {@code requires} - dieselbe Begruendung wie
@@ -259,7 +268,29 @@ enum BlockSatz implements Satz {
      * Konsolenmeldung statt einer Auskunft.
      */
     RUECKWEG_KEINE_HOEHE("blockbuch.rueckweg.keine-hoehe", Art.SATZ, "hoehe",
-            "unten", "oben");
+            "unten", "oben"),
+
+    /**
+     * Eine Truhenzeile [G42]: {@code wer} ist am Ort der Spieler, bei der Abfrage nach
+     * einem Spieler der Ort. {@code menge} traegt das Vorzeichen (+ eingelegt,
+     * - entnommen).
+     */
+    TRUHE_ZEILE("blockbuch.truhe-zeile", Art.SATZ, "zeit", "wer", "menge", "ware"),
+
+    /**
+     * Dieselbe Zeile, aber unsicher zugeordnet (zweiter Betrachter, Trichter, Spiegel
+     * stimmt nicht) - der Rueckweg legt sie nie zurueck, er meldet sie nur.
+     */
+    TRUHE_ZEILE_UNSICHER("blockbuch.truhe-zeile-unsicher", Art.SATZ, "zeit", "wer",
+            "menge", "ware"),
+
+    /** Das Ergebnis des Truhen-Rueckwegs nach dem Blocklauf [G42]. */
+    RUECKWEG_TRUHEN("blockbuch.rueckweg.truhen", Art.SATZ, "zurueck", "teilweise",
+            "offen", "gemeldet"),
+
+    /** Zu viele Truhenzeilen im Kasten - der Truhen-Rueckweg tat nichts [G42]. */
+    RUECKWEG_TRUHEN_ZU_VIELE("blockbuch.rueckweg.truhen-zu-viele", Art.SATZ, "zeilen",
+            "grenze");
 
     private final String pfad;
     private final Art art;

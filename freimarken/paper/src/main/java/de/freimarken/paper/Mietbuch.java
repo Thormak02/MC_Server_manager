@@ -1,5 +1,7 @@
 package de.freimarken.paper;
 
+import de.freimarken.kern.Abholablage;
+import de.freimarken.kern.Abholgut;
 import de.freimarken.kern.Buchungsgrund;
 import de.freimarken.kern.Kasse;
 import de.freimarken.kern.Ladenverzeichnis;
@@ -14,6 +16,7 @@ import de.freimarken.kern.Zug;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -347,6 +350,29 @@ final class Mietbuch {
     }
 
     /**
+     * Der Shopabbau der Einheit [Nutzerentscheid 12.12.2026] - einmal beim Start. Ohne
+     * ihn bleiben Shops nach dem Mietende stehen; die Tafel ShopabbauTafelTest haelt den
+     * Aufruf im Plugin.
+     */
+    private volatile Ladenshops ladenshops;
+
+    /** Den Shopabbau hereingeben - einmal beim Start. */
+    void gibLadenshops(Ladenshops shops) {
+        this.ladenshops = shops;
+    }
+
+    /**
+     * Das Abholfach fuer die Ladentruhe bei der Kuendigung [I42 Nacharbeit, Altstand
+     * Teil C] - einmal beim Start. Ohne es bleibt die Truhe, wo sie ist (Stand davor).
+     */
+    private volatile Abholablage fach;
+
+    /** Das Abholfach hereingeben - einmal beim Start. */
+    void gibAbholfach(Abholablage fach) {
+        this.fach = fach;
+    }
+
+    /**
      * Kuendigt den Laden dieses Spielers - die ORDENTLICHE Rueckgabe.
      *
      * <p>Moegliche Bescheide: {@link Bescheid#GEKUENDIGT}, {@link Bescheid#KEIN_LADEN},
@@ -357,8 +383,10 @@ final class Mietbuch {
      * Datei inzwischen 9.000 steht. Und beim Raeumen wegen Zahlungsausfall (Teil C) faellt
      * diese Gutschrift ausdruecklich NICHT - das ist der ganze Zweck der Kaution.
      *
-     * <p>Was mit dem INHALT der Ladentruhe geschieht, entscheidet dieser Teil nicht. Das
-     * Abholfach kommt mit Teil C, und bis dahin bleibt die Truhe, wo sie ist.
+     * <p>Der INHALT der Ladentruhe geht ins Abholfach des Mieters [I42 Nacharbeit], wie
+     * beim Mietende im Lauf - sofern das Fach hereingegeben ist ({@link #gibAbholfach}).
+     * Die Kistenshops in der Einheit werden vorher abgebaut, ihr Inhalt geht an den
+     * jeweiligen Shopbesitzer ({@link Ladenshops}).
      */
     Kuendigung kuendigen(UUID wer) {
         if (wer == null) {
@@ -371,7 +399,23 @@ final class Mietbuch {
                 return new Kuendigung(Bescheid.KEIN_LADEN, null, 0L);
             }
             Mietvertrag alter = vertrag;
+            // Die Kistenshops der Einheit gehen VOR dem Vertrag [12.12.2026] - siehe
+            // Ladenshops.
+            // Bleibt ein Shop stehen, bleibt der Vertrag [Prueferbefund I42].
+            Ladenshops shops = ladenshops;
+            if (shops != null && !shops.raeume(alter.einheit())) {
+                return new Kuendigung(Bescheid.GESTOERT, null, 0L);
+            }
+            // Die LADENTRUHE geht ins Fach [I42 Nacharbeit], wie beim Mietende im Lauf:
+            // nach den Shops (eine Shopkiste als Truhe ist dann schon leer), Fach und
+            // Vertrag in EINEM Zug, geleert erst danach - so geht der Inhalt genau einmal.
+            Abholablage insFach = fach;
+            List<Abholgut> inhalt = insFach != null ? truhe.lese(alter.einheit()) : List.of();
+            String herkunft = "Laden " + alter.einheit();
             zug.fuehreAus(() -> {
+                if (!inhalt.isEmpty()) {
+                    insFach.lege(wer, herkunft, uhr.instant(), inhalt);
+                }
                 ablage.loesche(alter.einheit());
                 if (alter.mitKaution()) {
                     kasse.gutschreiben(wer, alter.kaution(),
@@ -383,6 +427,9 @@ final class Mietbuch {
             protokoll.log(Level.WARNING, "Kuendigen fuer " + wer + " ist gescheitert",
                     fehler);
             return new Kuendigung(Bescheid.GESTOERT, null, 0L);
+        }
+        if (fach != null) {
+            truhe.leere(vertrag.einheit());
         }
         return new Kuendigung(Bescheid.GEKUENDIGT, vertrag.einheit(),
                 vertrag.mitKaution() ? vertrag.kaution() : 0L);

@@ -87,7 +87,8 @@ class BahnF7Test {
     void fehlendesBlatt() throws InvalidConfigurationException {
         String ohneWarps = VORGABE.replace("        warps: 1\n", "");
         assertEquals(Optional.of("Die Vorgabe kennt 1 Schluessel, der in deiner config.yml"
-                        + " fehlt (es gilt die Vorgabe): raenge.leiter.siedler.zahlen.warps"),
+                        + " fehlt (in einem vorhandenen Eintrag gilt die Vorgabe NICHT sicher - bitte"
+                        + " nachtragen): raenge.leiter.siedler.zahlen.warps"),
                 Vorgabeabgleich.zeile(datei(ohneWarps, VORGABE)));
     }
 

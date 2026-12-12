@@ -59,6 +59,9 @@ enum HeiratSatz implements Satz {
     PREIS_GEAENDERT("heirat.trauung.preis-geaendert", Art.SATZ, "anteil"),
     SCHON_VERHEIRATET("heirat.trauung.schon-verheiratet", Art.SATZ),
     UNGEWISS("heirat.trauung.ungewiss", Art.SATZ),
+    // Nur beim Pfarrer [41f, Nutzer 12.12.2026] und die Ansage an alle (heirat.ansage).
+    TRAUUNG_NUR_BEIM_PFARRER("heirat.trauung.nur-beim-pfarrer", Art.SATZ),
+    TRAUUNG_ANSAGE("heirat.trauung.ansage", Art.SATZ, "name", "partner"),
 
     // Die Scheidung.
     SCHEIDUNG_EINGEREICHT("heirat.scheidung.eingereicht", Art.SATZ, "ab", "preis"),
@@ -71,6 +74,8 @@ enum HeiratSatz implements Satz {
     SCHEIDUNG_ZURUECK_PARTNER("heirat.scheidung.zurueck-partner", Art.SATZ, "name"),
     SCHEIDUNG_ZU_FRUEH("heirat.scheidung.zu-frueh", Art.SATZ, "ab"),
     SCHEIDUNG_ZU_WENIG("heirat.scheidung.zu-wenig", Art.SATZ, "preis"),
+    // Steuerschuld sperrt den Vollzug [41f, Nutzer 12.12.2026].
+    SCHEIDUNG_STEUERSCHULD("heirat.scheidung.steuerschuld", Art.SATZ),
     SCHEIDUNG_PREIS("heirat.scheidung.preis-geaendert", Art.SATZ, "preis"),
     GESCHIEDEN("heirat.scheidung.geschieden", Art.SATZ, "name", "preis"),
     GESCHIEDEN_PARTNER("heirat.scheidung.geschieden-partner", Art.SATZ, "name"),

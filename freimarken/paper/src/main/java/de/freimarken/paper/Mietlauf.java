@@ -162,6 +162,18 @@ final class Mietlauf {
     private final Logger protokoll;
     private final Zug zug;
 
+    /**
+     * Der Shopabbau der Einheit [Nutzerentscheid 12.12.2026] - einmal beim Start. Ohne
+     * ihn bleiben Shops nach dem Mietende stehen; die Tafel ShopabbauTafelTest haelt den
+     * Aufruf im Plugin.
+     */
+    private volatile Ladenshops ladenshops;
+
+    /** Den Shopabbau hereingeben - einmal beim Start. */
+    void gibLadenshops(Ladenshops shops) {
+        this.ladenshops = shops;
+    }
+
     /** Die Steuersperre - ab Werk nie gesperrt [08.12.2026, F4]. */
     private volatile Steuersperre steuersperre = Steuersperre.NIE;
 
@@ -341,6 +353,19 @@ final class Mietlauf {
      */
     private Posten beenden(Mietvertrag vertrag, Ausgang ausgang) {
         String herkunft = "Laden " + vertrag.einheit();
+        // Erst die Kistenshops der Einheit [12.12.2026], dann die Ladentruhe - siehe
+        // Ladenshops: So geht jeder Inhalt genau einmal ins Fach.
+        // Bleibt ein Shop stehen, bleibt auch der Vertrag [Prueferbefund I42]: Sonst
+        // waere die Einheit frei, und kein Lauf baute die Shops je wieder ab.
+        Ladenshops shops = ladenshops;
+        if (shops != null && !shops.raeume(vertrag.einheit())) {
+            protokoll.warning("Der Laden \"" + vertrag.einheit() + "\" von "
+                    + vertrag.mieter() + " bleibt vermietet, bis seine Kistenshops"
+                    + " abgebaut sind - der naechste Lauf versucht es wieder.");
+            Mietwerte werte = wirtschaft.werte().laeden();
+            return new Posten(Ausgang.GESTOERT, vertrag, vertrag.miete(),
+                    vertrag.ausfaelle(), uebrig(vertrag.ausfaelle(), werte), 0L, 0);
+        }
         List<Abholgut> inhalt = truhe.lese(vertrag.einheit());
         long zurueck = ausgang == Ausgang.ABGELAUFEN && vertrag.mitKaution()
                 ? vertrag.kaution() : 0L;

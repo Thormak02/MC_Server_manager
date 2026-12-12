@@ -7,6 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.freimarken.kern.Besitzbuch;
 import de.freimarken.kern.Kasse;
+import de.freimarken.kern.Kistenshop;
+import de.freimarken.kern.SpeicherShops;
+import de.freimarken.kern.Warenprobe;
+import de.freimarken.kern.ZwischenspeicherShops;
 import de.freimarken.kern.Lagerattrappe;
 import de.freimarken.kern.Richtung;
 import de.freimarken.kern.SpeicherKasse;
@@ -55,6 +59,62 @@ class BetreiberbesitzTest {
 
     private SpeicherLager lager;
     private Besitzbuch buch;
+    private ZwischenspeicherShops shopablage;
+
+    /** Die Kistenshops der Proben [B41] - leer, bis eine Probe einen anlegt. */
+    private ZwischenspeicherShops shops() {
+        if (shopablage == null) {
+            shopablage = new ZwischenspeicherShops(new SpeicherShops());
+            shopablage.fuellen();
+        }
+        return shopablage;
+    }
+
+    /** Ein Shop mit Schild bei schildX und Kiste bei kisteX, beide auf Hoehe 70, z. */
+    private void shop(int schildX, int kisteX, int z, UUID wem) {
+        shops().schreibe(new Kistenshop(WELT, schildX, 70, z, kisteX, 70, z, wem, 16,
+                100L, 80L, new Warenprobe("Stein", "inhalt"),
+                wem == null ? Set.of() : Set.of(clara)));
+    }
+
+    // --- Der Shop folgt dem Grund [B41] ------------------------------------------
+
+    @Test
+    @DisplayName("41b-5: Uebertragen nimmt die Shops des Alten auf der Parzelle mit")
+    void b41_5_shopFolgtDerParzelle() {
+        lager.anlegen(WELT, 3, 4, anna, 0L);
+        lager.anlegen(WELT, 5, 4, anna, 0L);
+        shop(mitte(3), mitte(3) + 1, mitte(4), anna);        // auf der Parzelle
+        shop(mitte(5), mitte(5) + 1, mitte(4), anna);        // auf ihrer ANDEREN Parzelle
+        shop(3 * 71 + 63, 3 * 71 + 64, mitte(4), anna);      // Kiste auf dem Weg daneben
+        shop(mitte(3) + 3, mitte(3) + 4, mitte(4), clara);   // Shop einer Dritten
+        shop(mitte(3) + 6, mitte(3) + 7, mitte(4), null);    // Bundshop
+
+        var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, 3, 4, "Bert");
+
+        assertEquals(Betreiberbesitz.Ausgang.UEBERTRAGEN, ergebnis.ausgang());
+        assertEquals(1, ergebnis.shops());
+        Kistenshop gefolgt = shops().anDemSchild(WELT, mitte(3), 70, mitte(4));
+        assertEquals(bert, gefolgt.besitzer());
+        assertEquals(Set.of(), gefolgt.freigegeben(), "die Freigaben waren die des Alten");
+        assertEquals(anna, shops().anDemSchild(WELT, mitte(5), 70, mitte(4)).besitzer());
+        assertEquals(anna, shops().anDemSchild(WELT, 3 * 71 + 63, 70, mitte(4)).besitzer());
+        assertEquals(clara, shops().anDemSchild(WELT, mitte(3) + 3, 70, mitte(4)).besitzer());
+        assertEquals(null, shops().anDemSchild(WELT, mitte(3) + 6, 70, mitte(4)).besitzer());
+    }
+
+    @Test
+    @DisplayName("41b-6: Ohne Wechsel (SCHON_VERGEBEN) bleibt jeder Shop, wie er ist")
+    void b41_6_ohneWechselKeinUmschreiben() {
+        lager.anlegen(WELT, 3, 4, bert, 0L);
+        shop(mitte(3), mitte(3) + 1, mitte(4), bert);
+
+        var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, 3, 4, "Bert");
+
+        assertEquals(0, ergebnis.shops());
+        assertEquals(Set.of(clara),
+                shops().anDemSchild(WELT, mitte(3), 70, mitte(4)).freigegeben());
+    }
 
     @BeforeEach
     void aufbauen() {
@@ -85,7 +145,7 @@ class BetreiberbesitzTest {
     void uebertragen() {
         lager.anlegen(WELT, 3, 4, anna, 25_000L);
 
-        var ergebnis = Betreiberbesitz.uebertrage(buch, namen(), WELT, 3, 4, "Bert");
+        var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, 3, 4, "Bert");
 
         assertEquals(Betreiberbesitz.Ausgang.UEBERTRAGEN, ergebnis.ausgang());
         assertEquals("Bert", ergebnis.spieler());
@@ -105,7 +165,7 @@ class BetreiberbesitzTest {
         assertTrue(lager.finde(WELT, 5, 5).orElseThrow().darfBauen(clara),
                 "die Probe braucht einen eingetragenen Mitbauer");
 
-        Betreiberbesitz.uebertrage(buch, namen(), WELT, 5, 5, "Bert");
+        Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, 5, 5, "Bert");
 
         var danach = lager.finde(WELT, 5, 5).orElseThrow();
         // Blieben sie stehen, erbte bert eine Fremde mit Baurecht auf seinem Grund, ohne
@@ -121,7 +181,7 @@ class BetreiberbesitzTest {
     void unbekannterName() {
         lager.anlegen(WELT, 3, 4, anna, 0L);
 
-        var ergebnis = Betreiberbesitz.uebertrage(buch, namen(), WELT, 3, 4, "anna");
+        var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, 3, 4, "anna");
 
         // Gross- und Kleinschreibung zaehlt - genau wie bei /freimarken geld. Der Riegel
         // ist hier aber teurer: getOfflinePlayer erfindet fuer einen unbekannten Namen
@@ -137,7 +197,7 @@ class BetreiberbesitzTest {
     void schonEigentuemer() {
         lager.anlegen(WELT, 3, 4, anna, 0L);
 
-        var ergebnis = Betreiberbesitz.uebertrage(buch, namen(), WELT, 3, 4, "Anna");
+        var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, 3, 4, "Anna");
 
         // Ein "Erledigt." liest der Betreiber als Beweis, dass der Name stimmte - und
         // genau den hatte er womoeglich verwechselt.
@@ -147,7 +207,7 @@ class BetreiberbesitzTest {
     @Test
     @DisplayName("Freies Bauland ist NOCH_FREI und nicht KEIN_BESITZ")
     void nochFrei() {
-        var ergebnis = Betreiberbesitz.uebertrage(buch, namen(), WELT, 3, 4, "Bert");
+        var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, 3, 4, "Bert");
 
         // Der Unterschied ist fuer den Betreiber der zwischen "die Stelle gibt es nicht"
         // und "die Stelle gibt es, sie gehoert nur niemandem".
@@ -160,7 +220,7 @@ class BetreiberbesitzTest {
     void jenseitsDerGrenze() {
         int weit = Stadtgrenze.marktstadt().bis() + 1;
 
-        var ergebnis = Betreiberbesitz.uebertrage(buch, namen(), WELT, weit, weit,
+        var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, weit, weit,
                 "Bert");
 
         // GEMESSEN und nicht erwartet [22.11.2026]: Hier stand AUSSERHALB, und die
@@ -182,7 +242,7 @@ class BetreiberbesitzTest {
         // auch an der Ankerzelle. Mit AufGruppe.VERWEIGERN waere ein zusammengelegtes
         // Grundstueck ueber KEINEN Weg uebertragbar gewesen, und auftrennen kann nur
         // sein Eigentuemer - der womoeglich gar nicht mehr da ist.
-        var ergebnis = Betreiberbesitz.uebertrage(buch, namen(), WELT, 1, 0, "Bert");
+        var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, 1, 0, "Bert");
 
         assertEquals(Betreiberbesitz.Ausgang.UEBERTRAGEN, ergebnis.ausgang());
         // Durchgeschrieben auf BEIDE Felder: Traegt nur die Gruppenzeile den Neuen,
@@ -190,6 +250,22 @@ class BetreiberbesitzTest {
         assertEquals(bert, lager.finde(WELT, 0, 0).orElseThrow().eigentuemer());
         assertEquals(bert, lager.finde(WELT, 1, 0).orElseThrow().eigentuemer());
         assertFalse(lager.finde(WELT, 0, 0).orElseThrow().darfBauen(anna));
+    }
+
+    @Test
+    @DisplayName("41b-7: Bei einer Gruppe folgen die Shops auf JEDEM Feld der Gruppe")
+    void b41_7_shopsFolgenDerGanzenGruppe() {
+        gruppeAusZweiFeldern();
+        UUID alt = lager.finde(WELT, 0, 0).orElseThrow().eigentuemer();
+        shop(mitte(0), mitte(0) + 1, mitte(0), alt);     // Ankerfeld
+        shop(mitte(1), mitte(1) + 1, mitte(0), alt);     // das zweite Feld
+
+        var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, 1, 0, "Bert");
+
+        assertEquals(Betreiberbesitz.Ausgang.UEBERTRAGEN, ergebnis.ausgang());
+        assertEquals(2, ergebnis.shops());
+        assertEquals(bert, shops().anDemSchild(WELT, mitte(0), 70, mitte(0)).besitzer());
+        assertEquals(bert, shops().anDemSchild(WELT, mitte(1), 70, mitte(0)).besitzer());
     }
 
     @Test
@@ -221,7 +297,7 @@ class BetreiberbesitzTest {
     void vorbesitzerStehtImErgebnis() {
         lager.anlegen(WELT, 2, 2, anna, 0L);
 
-        var ergebnis = Betreiberbesitz.uebertrage(buch, namen(), WELT, 2, 2, "Bert");
+        var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, 2, 2, "Bert");
 
         // Ohne ihn merkt ein Betreiber, der sich in der Nummer vertippt hat, am Satz
         // nicht, dass er jemandem etwas weggenommen hat - und niemand kann den Griff
@@ -236,7 +312,7 @@ class BetreiberbesitzTest {
     void vorbesitzerAuchBeiUnbekanntemNamen() {
         lager.anlegen(WELT, 2, 3, anna, 0L);
 
-        var ergebnis = Betreiberbesitz.uebertrage(buch, namen(), WELT, 2, 3, "anna");
+        var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, 2, 3, "anna");
 
         // Dann steht im Protokoll, WELCHE Stelle gemeint war - sonst ist aus der Zeile
         // nicht zu lesen, wessen Besitz beinahe gewechselt haette.
@@ -262,7 +338,7 @@ class BetreiberbesitzTest {
         Besitzbuch sperrig = new Besitzbuch(Stadtgrenze.marktstadt(), attrappe,
                 new SpeicherKasse(REICH), VORGABE, new Speicherzug());
 
-        var ergebnis = Betreiberbesitz.uebertrage(sperrig, namen(), WELT, 7, 7, "Bert");
+        var ergebnis = Betreiberbesitz.uebertrage(sperrig, shops(), namen(), WELT, 7, 7, "Bert");
 
         assertEquals(Betreiberbesitz.Ausgang.UEBERTRAGEN, ergebnis.ausgang(),
                 "der Wechsel ist geschehen und wird so gemeldet");
@@ -275,9 +351,11 @@ class BetreiberbesitzTest {
     @DisplayName("Ohne Buch oder Namenssuche gibt es keine Uebertragung")
     void ohneWerkzeug() {
         assertThrows(IllegalArgumentException.class,
-                () -> Betreiberbesitz.uebertrage(null, namen(), WELT, 1, 1, "Bert"));
+                () -> Betreiberbesitz.uebertrage(null, shops(), namen(), WELT, 1, 1, "Bert"));
         assertThrows(IllegalArgumentException.class,
-                () -> Betreiberbesitz.uebertrage(buch, null, WELT, 1, 1, "Bert"));
+                () -> Betreiberbesitz.uebertrage(buch, shops(), null, WELT, 1, 1, "Bert"));
+        assertThrows(IllegalArgumentException.class,
+                () -> Betreiberbesitz.uebertrage(buch, null, namen(), WELT, 1, 1, "Bert"));
     }
 
     // --- Freigeben --------------------------------------------------------------

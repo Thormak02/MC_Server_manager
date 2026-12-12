@@ -12,7 +12,7 @@ Willkommen im Freimarkenbund! Du kommst mitten auf dem **Bundesmarkt von Altfurt
 
 ![Der Ankunftsplatz in der Marktmitte: bunte Übersichtstafel mit den Torfarben, dahinter das Bundesratshaus mit Freitreppe und die Statue am Markt.](/statisch/bilder/orte/ankunft.webp)
 
-1. **Mach den Rundgang.** Die Stadtführerin Gertrud begleitet dich gern – sprich sie an, oder starte ihn mit `/rundgang`. Der Rundgang führt dich mit einer leuchtenden Spur an allen wichtigen Häusern und Portalen vorbei. Unterbrechen und neu starten kannst du ihn mit `/rundgang`.
+1. **Mach den Rundgang.** Die Stadtführerin Gertrud begleitet dich gern – sprich sie an, oder starte ihn mit `/rundgang`. Der Rundgang führt dich mit einer leuchtenden Spur an allen wichtigen Häusern und Portalen vorbei. Unterbrechen und neu starten kannst du ihn mit `/rundgang`. Ohne Rundgang wirst du nicht Siedler.
 2. **Hol dir eine Parzelle.** Deine erste Parzelle in der Marktstadt kostet nichts. Geh durch das Nordtor in die Marktstadt und nimm dir eine mit `/parzelle nehmen`. Mehr dazu unter [Grundstücke](/wiki/grundstuecke).
 3. **Wähle einen Beruf.** Im Zunfthaus erfährst du, welche Berufe es gibt. Mit einem Beruf verdienst du Mark mit dem, was du ohnehin gern tust: graben, Holz schlagen, ernten, angeln, jagen oder bauen. Siehe [Berufe](/wiki/berufe).
 4. **Schau auf dein Geld.** `/mark` zeigt dein Guthaben. Zum Start bekommst du ein Startguthaben (Vorgabe: 50.000 Mark). Was Mark und Goldmark sind, steht unter [Geld](/wiki/geld).
@@ -61,7 +61,7 @@ Je länger du dabei bist, desto mehr darfst du. Der Rang steigt von selbst, soba
 | Rang | Bedingungen (Vorgabe) | Was dazukommt |
 |---|---|---|
 | Reisender | – | eine Parzelle, ein Heimatpunkt |
-| Siedler | 5 aktive Stunden, eine Parzelle | mehr Parzellen und Heimatpunkte, einen Laden in der Markthalle mieten |
+| Siedler | 5 aktive Stunden, eine Parzelle, der Rundgang | mehr Parzellen und Heimatpunkte, einen Laden in der Markthalle mieten |
 | Bürger | 40 aktive Stunden, eine Parzelle, ein Beruf | noch mehr Parzellen, eine Freistadt gründen, Spezialisierungen |
 
 Verknüpfst du dein Konto mit der Spielerseite (`/verknuepfen` im Spiel, dann den Code unter [Verknüpfen](/verknuepfen) eingeben), siehst du hier dein Profil, deine Konten und deine Grundstücke.

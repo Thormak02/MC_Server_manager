@@ -29,16 +29,30 @@ DER REGELTEXT (``parzellen.regeln``, Schritt 26) ist EINE Zeile Klartext mit hö
 Zeichen, im Spiel mit ``/freistadt regeln <text>`` gesetzt und dort als Text eingesetzt,
 nicht als Formatierung. NULL heißt "noch keine Regeln". Er kommt vom Stadtbesitzer und ist
 nicht vertrauenswürdig: Die Vorlage maskiert ihn wie jeden Namen.
+
+DAS BÜNDNIS (``buendnis_mitglied``, Schritt 109) - je Mitgliedsstadt EINE Zeile, der
+Schlüssel ``stadt`` ist die KASSENKENNUNG der Stadt, also ``parzellen.kasse`` (nicht ihre
+Nummer). Name und Führung stehen in jeder Zeile des Bündnisses gleich; ``fuehrt`` markiert die
+führende Stadt. Die Bündniskasse (``eingezahlt``, ``kassen``) liest die Seite nicht. Gezeigt
+werden nur die AKTIVEN Mitgliedsstädte (``AKTIVE_STADT``) - eine verfallene hat keine Seite.
+Der Name kommt vom Gründer im Spiel und wird wie ein Stadtname maskiert. Die Bündnisteile
+stehen in EIGENEN Sätzen und fangen einen Lesefehler einzeln ab (wie die Profilabschnitte):
+Fehlt etwa ein Leserecht, bleiben Verzeichnis und Stadtseite stehen, nur das Bündnis heißt
+"gerade nicht lesbar".
 """
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from typing import Any
 
 from spielerseite.abzeichen import abzeichen_fuer
+from spielerseite.datenbank import DatenFehler
 from spielerseite.einstellungen import Einstellungen
 from spielerseite.klartext import anzeigetext
 from spielerseite.namen import oeffentliche_namen
+
+log = logging.getLogger("spielerseite.staedte")
 
 # Welche Stadt überhaupt erscheint - in jedem Satz, der Städte zeigt oder zählt.
 AKTIVE_STADT = "s.art = 'freistadt' AND s.zustand = 'aktiv'"
@@ -57,8 +71,25 @@ SQL_STAEDTE = (
     "(SELECT MIN(a.angebotspreis) FROM grundstuecke a WHERE a.stadt_id = s.id) AS ab_preis "
     "FROM parzellen s WHERE " + AKTIVE_STADT + " ORDER BY s.name, s.id LIMIT :grenze")
 
+# Der Bündnisname je aktiver Stadt - getrennt von SQL_STAEDTE, damit ein Lesefehler nur die
+# Spalte trifft. Nur Mitgliedsstädte; dieselbe Ordnung und Grenze wie dort, also nie mehr
+# Zeilen als Städte (eine Stadt ohne Bündnis fehlt hier und bekommt "–").
+SQL_STAEDTE_BUENDNIS = (
+    "SELECT s.id, b.name AS buendnis "
+    "FROM buendnis_mitglied b JOIN parzellen s ON s.kasse = b.stadt "
+    "WHERE " + AKTIVE_STADT + " ORDER BY s.name, s.id LIMIT :grenze")
+
 SQL_STADT = ("SELECT s.id, s.name, s.eigentuemer, s.erworben_am, s.regeln FROM parzellen s "
              "WHERE s.id = :stadt AND " + AKTIVE_STADT)
+
+# Alle aktiven Städte im Bündnis der Stadt :stadt (sie selbst eingeschlossen), die führende
+# zuerst. Keine Zeile: Die Stadt ist in keinem Bündnis.
+SQL_STADT_BUENDNIS = (
+    "SELECT s.id, s.name, b.name AS buendnis, b.fuehrt "
+    "FROM buendnis_mitglied b JOIN parzellen s ON s.kasse = b.stadt "
+    "WHERE b.buendnis = (SELECT e.buendnis FROM buendnis_mitglied e "
+    "JOIN parzellen t ON t.kasse = e.stadt WHERE t.id = :stadt) AND " + AKTIVE_STADT + " "
+    "ORDER BY b.fuehrt DESC, s.name, s.id LIMIT :grenze")
 
 SQL_STADT_BUERGER = (
     "SELECT g.eigentuemer AS spieler, COUNT(g.id) AS grundstuecke, "
@@ -87,6 +118,15 @@ def stadtname(zeile: dict[str, Any]) -> str:
     return str(zeile.get("name") or ("Freistadt " + str(zeile.get("id"))))
 
 
+def _buendnisteil(was: str, lesen: Any) -> tuple[Any, bool]:
+    """Einen Bündnisteil lesen - scheitert er, (None, True), und die Seite bleibt stehen."""
+    try:
+        return lesen(), False
+    except DatenFehler as fehler:
+        log.warning("Städte, %s nicht lesbar: %s", was, fehler.genauer)
+        return None, True
+
+
 def lies_verzeichnis(leser: Any, *, hoechstens: int, stichzeit: datetime,
                      einstellungen: Einstellungen) -> tuple[list[dict[str, Any]], bool]:
     """Alle aktiven Freistädte nach Namen, und ob die Liste gekürzt ist."""
@@ -94,6 +134,11 @@ def lies_verzeichnis(leser: Any, *, hoechstens: int, stichzeit: datetime,
     zeilen = leser.frage(SQL_STAEDTE, {"grenze": grenze}, grenze=grenze)
     gekuerzt = len(zeilen) > hoechstens
     zeilen = zeilen[:hoechstens]
+    bund, _ = _buendnisteil("Bündnisspalte", lambda: leser.frage(
+        SQL_STAEDTE_BUENDNIS, {"grenze": grenze}, grenze=grenze))
+    # None: Die Spalte ist nicht lesbar (die Vorlage zeigt "?"), sonst Nummer -> Name.
+    buendnisse = None if bund is None else {
+        z.get("id"): str(z.get("buendnis") or "") for z in bund}
     namen = oeffentliche_namen(leser, [z.get("eigentuemer") for z in zeilen], einstellungen)
     abzeichen = abzeichen_fuer(leser, [z.get("eigentuemer") for z in zeilen], jetzt=stichzeit,
                                einstellungen=einstellungen)
@@ -106,6 +151,7 @@ def lies_verzeichnis(leser: Any, *, hoechstens: int, stichzeit: datetime,
         "buerger": _zahl(z.get("buerger")),
         "frei": _zahl(z.get("frei")),
         "ab_preis": None if z.get("ab_preis") is None else _zahl(z.get("ab_preis")),
+        "buendnis": None if buendnisse is None else buendnisse.get(z.get("id"), ""),
     } for z in zeilen], gekuerzt
 
 
@@ -121,7 +167,12 @@ def lies_stadt(leser: Any, nummer: int, *, hoechstens: int, stichzeit: datetime,
                           grenze=grenze)
     angebote = leser.frage(SQL_STADT_ANGEBOTE, {"stadt": nummer, "grenze": grenze},
                            grenze=grenze)
+    bund, bund_unlesbar = _buendnisteil("Bündnis der Stadt", lambda: leser.frage(
+        SQL_STADT_BUENDNIS, {"stadt": nummer, "grenze": grenze}, grenze=grenze))
+    bund = bund or []
     gekuerzt = []
+    if len(bund) > hoechstens:
+        gekuerzt.append("Bündnisstädte")
     if len(buerger) > hoechstens:
         gekuerzt.append("Stadtbürger")
     if len(angebote) > hoechstens:
@@ -155,5 +206,20 @@ def lies_stadt(leser: Any, nummer: int, *, hoechstens: int, stichzeit: datetime,
             "anbieter_abzeichen": abzeichen.get(str(z.get("eigentuemer") or ""), ""),
             "von_der_stadt": str(z.get("eigentuemer") or "") == besitzer,
         } for z in angebote],
+        "buendnis": _buendnis(bund[:hoechstens], nummer),
+        "buendnis_unlesbar": bund_unlesbar,
         "gekuerzt": gekuerzt,
+    }
+
+
+def _buendnis(zeilen: list[dict[str, Any]], nummer: int) -> dict[str, Any] | None:
+    """Name, Führung und Mitgliedsstädte - oder None ohne Bündnis."""
+    if not zeilen:
+        return None
+    fuehrend = next((z for z in zeilen if z.get("fuehrt")), None)
+    return {
+        "name": str(zeilen[0].get("buendnis") or ""),
+        "fuehrung": stadtname(fuehrend) if fuehrend else "",
+        "staedte": [{"id": z.get("id"), "name": stadtname(z), "fuehrt": bool(z.get("fuehrt")),
+                     "diese": z.get("id") == nummer} for z in zeilen],
     }

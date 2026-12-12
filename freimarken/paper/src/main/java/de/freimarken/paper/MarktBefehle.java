@@ -82,6 +82,10 @@ final class MarktBefehle {
     private final Supplier<Werbebuch> werbung;
     /** Die Naht fuer die Suche: welcher Gegenstand eine Ware ist [11.12.2026]. */
     private final Function<Warenprobe, String> gegenstand;
+    /** Der Anbieter einer Suchzeile: Spielername zu einer Kennung [12.12.2026]. */
+    private final Function<java.util.UUID, String> anbieter;
+    /** Ob eine Ware eine Besonderheit hat (Name, Verzauberung) [12.12.2026]. */
+    private final java.util.function.Predicate<Warenprobe> besonders;
 
     /**
      * @param shops die Shopablage - der Bundesmarkt steht darin, nicht in der Datei.
@@ -100,7 +104,19 @@ final class MarktBefehle {
     MarktBefehle(Shopablage shops, Wirtschaftsstand wirtschaft, Kasse kasse, Clock uhr,
                  Sprache sprache, Logger protokoll, Supplier<Werbebuch> werbung) {
         this(shops, wirtschaft, kasse, uhr, sprache, protokoll, werbung,
-                Shopware::materialVon);
+                Shopware::materialVon, Spielername::von, MarktBefehle::hatBesonderheit);
+    }
+
+    /**
+     * Ob eine Ware eine Besonderheit hat: lesbar, aber kein schlichter Gegenstand wie in
+     * {@code /give} - dieselbe Unterscheidung wie {@code Shopware.gegenstand}.
+     */
+    static boolean hatBesonderheit(Warenprobe ware) {
+        try {
+            return Shopware.materialVon(ware) != null && Shopware.gegenstand(ware).isEmpty();
+        } catch (RuntimeException unlesbar) {
+            return false;
+        }
     }
 
     /**
@@ -110,6 +126,25 @@ final class MarktBefehle {
     MarktBefehle(Shopablage shops, Wirtschaftsstand wirtschaft, Kasse kasse, Clock uhr,
                  Sprache sprache, Logger protokoll, Supplier<Werbebuch> werbung,
                  Function<Warenprobe, String> gegenstand) {
+        this(shops, wirtschaft, kasse, uhr, sprache, protokoll, werbung, gegenstand,
+                wer -> wer.toString().substring(0, 8), ware -> false);
+    }
+
+    /**
+     * @param anbieter  Spielername zu einer Kennung - fuer die Suchzeile [12.12.2026]
+     * @param besonders ob eine Ware eine Besonderheit hat - fuer die Suchzeile
+     */
+    MarktBefehle(Shopablage shops, Wirtschaftsstand wirtschaft, Kasse kasse, Clock uhr,
+                 Sprache sprache, Logger protokoll, Supplier<Werbebuch> werbung,
+                 Function<Warenprobe, String> gegenstand,
+                 Function<java.util.UUID, String> anbieter,
+                 java.util.function.Predicate<Warenprobe> besonders) {
+        if (anbieter == null || besonders == null) {
+            throw new IllegalArgumentException("Anbieter- und Besonderheitsnaht sind"
+                    + " Pflicht");
+        }
+        this.anbieter = anbieter;
+        this.besonders = besonders;
         if (gegenstand == null) {
             throw new IllegalArgumentException("Die Naht der Warensuche ist Pflicht");
         }
@@ -236,7 +271,8 @@ final class MarktBefehle {
         }
         String wort = gesucht.toLowerCase(Locale.ROOT);
         for (Component zeile : Markttext.suchZeilen(sprache, wort, treffer,
-                wirtschaft.werte().handel().zeilenJeSeite())) {
+                wirtschaft.werte().handel().zeilenJeSeite(), anbieter,
+                wirtschaft.werte().handel().bundWort(), besonders)) {
             wer.sendMessage(zeile);
         }
         return Command.SINGLE_SUCCESS;

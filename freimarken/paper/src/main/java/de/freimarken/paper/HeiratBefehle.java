@@ -14,10 +14,12 @@ import io.papermc.paper.command.brigadier.Commands;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
@@ -33,7 +35,11 @@ import org.bukkit.event.player.PlayerJoinEvent;
  * der gemeinsame Heimatpunkt. Die Regeln stehen alle im {@link Ehebuch}; hier wird nur
  * gefragt, wer online ist, und der Satz gewaehlt. Die Trauung ist ein Ortsmenue beim Pfarrer
  * ({@link Trauungmenue}, {@code menue: trauung}); dessen Knopf tippt
- * {@code /heirat trauung bestaetigen <preis>} - der Befehl ohne Pfarrer ist der Rueckfall.
+ * {@code /heirat trauung bestaetigen <preis>}. Seit dem 12.12.2026 [41f, Nutzer] bestaetigt
+ * nur, wer in Reichweite des Pfarrers steht ({@code heirat.pfarrer-bloecke}); die Frage
+ * stellt das Plugin ({@link #gibTrauort}). Ohne Pfarrer-Figur oder bei Reichweite 0 gilt
+ * ueberall. Nach einer Trauung hoeren alle anderen Anwesenden eine Ansage
+ * ({@code heirat.ansage}, ab Werk an).
  *
  * <p>Beim Beitritt [optional, {@code heirat.partner-beitritt}]: Der Partner hoert, dass der
  * andere da ist; wer beitritt, hoert einen offenen Scheidungsantrag des Partners - der Antrag
@@ -59,6 +65,10 @@ final class HeiratBefehle implements Listener {
     private final Function<UUID, Player> online;
     private final Logger protokoll;
     private volatile Heimreise heimreise;
+    /** Ob er beim Pfarrer steht [41f]; {@code null} = ueberall (Proben ohne Welt). */
+    private volatile Predicate<UUID> trauort;
+    /** Wer die Ansage einer Trauung hoert [41f]; {@code null} = niemand. */
+    private volatile Supplier<Collection<? extends Player>> alle;
 
     /**
      * @param namen   der heutige Name zu einer Kennung (auch abwesend)
@@ -85,6 +95,25 @@ final class HeiratBefehle implements Listener {
     /** Die Heimreise anschliessen [Block 2] - einmal beim Start. */
     void gibHeimreise(Heimreise reise) {
         this.heimreise = reise;
+    }
+
+    /**
+     * Die Ortsfrage der Trauung anschliessen [41f] - einmal beim Start. Die Frage selbst ist
+     * {@link Meisterbuchpult#inReichweite} ueber die Figuren mit {@code menue: trauung}.
+     */
+    void gibTrauort(Predicate<UUID> frage) {
+        this.trauort = frage;
+    }
+
+    /** Die Anwesenden fuer die Ansage einer Trauung anschliessen [41f] - einmal beim Start. */
+    void gibAlle(Supplier<Collection<? extends Player>> anwesende) {
+        this.alle = anwesende;
+    }
+
+    /** Ob er in Reichweite des Pfarrers steht - ohne Ortsfrage ueberall. */
+    boolean beimPfarrer(UUID wer) {
+        Predicate<UUID> t = trauort;
+        return t == null || t.test(wer);
     }
 
     Ehebuch buch() {
@@ -338,6 +367,11 @@ final class HeiratBefehle implements Listener {
         UUID wer = spieler.getUniqueId();
         Instant jetzt = uhr.get();
         Optional<Ehebuch.Verlobung> v = buch.verlobung(wer, jetzt);
+        // Nur beim Pfarrer [41f] - erst mit Verlobung gefragt, sonst verdeckte der Riegel
+        // die Antwort "nicht verlobt".
+        if (v.isPresent() && !beimPfarrer(wer)) {
+            return sprache.bau(HeiratSatz.TRAUUNG_NUR_BEIM_PFARRER, 1L, Einsatz.keine());
+        }
         Player partner = v.map(x -> online.apply(x.anderer(wer))).orElse(null);
         int bloecke = buch.werte().anwesendBloecke();
         boolean da = partner != null && partnerDa(spieler.getLocation(), partner.getLocation(),
@@ -348,6 +382,7 @@ final class HeiratBefehle implements Listener {
                 anDen(t.partner(), HeiratSatz.GETRAUT, Einsatz.von("name", name(wer)));
                 protokoll.info("Heirat: " + wer + " und " + t.partner() + " getraut, Gebuehr "
                         + t.betrag() + ".");
+                sageAn(wer, t.partner());
                 yield sprache.bau(HeiratSatz.GETRAUT, 1L, Einsatz.von("name",
                         name(t.partner())));
             }
@@ -377,6 +412,32 @@ final class HeiratBefehle implements Listener {
                     Einsatz.keine());
             case UNGEWISS -> sprache.bau(HeiratSatz.UNGEWISS, 1L, Einsatz.keine());
         };
+    }
+
+    /**
+     * Die Ansage an alle anderen Anwesenden nach einer Trauung [41f, {@code heirat.ansage}].
+     * Die Ehe ist schon geschlossen und gebucht: Ein Wurf beim Senden wird nur eine Zeile im
+     * Protokoll und nie die Antwort an den Spieler.
+     */
+    void sageAn(UUID a, UUID b) {
+        Supplier<Collection<? extends Player>> wer = alle;
+        if (wer == null || !buch.werte().ansage()) {
+            return;
+        }
+        try {
+            List<Player> an = new ArrayList<>();
+            for (Player p : wer.get()) {
+                if (!p.getUniqueId().equals(a) && !p.getUniqueId().equals(b)) {
+                    an.add(p);
+                }
+            }
+            Festansage.sende(an, sprache.bau(HeiratSatz.TRAUUNG_ANSAGE, 1L,
+                    Einsatz.von("name", name(a)).mit("partner", name(b))), "Trauungsansage",
+                    "Sie wird nicht nachgeholt.", protokoll::warning);
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Heirat: Trauungsansage nicht gesendet ("
+                    + fehler.getClass().getSimpleName() + ": " + fehler.getMessage() + ").");
+        }
     }
 
     /** {@code /heirat scheidung} - einreichen, oder den offenen Antrag zeigen. */
@@ -436,6 +497,8 @@ final class HeiratBefehle implements Listener {
                     Einsatz.von("ab", zeit(s.ab())));
             case ZU_WENIG_GELD -> sprache.bau(HeiratSatz.SCHEIDUNG_ZU_WENIG, 1L,
                     Einsatz.von("preis", sprache.betrag(s.preis())));
+            case STEUERSCHULD -> sprache.bau(HeiratSatz.SCHEIDUNG_STEUERSCHULD, 1L,
+                    Einsatz.keine());
             case PREIS_GEAENDERT -> sprache.bau(HeiratSatz.SCHEIDUNG_PREIS, 1L,
                     Einsatz.von("preis", sprache.betrag(s.preis())));
             case UNGEWISS -> sprache.bau(HeiratSatz.SCHEIDUNG_UNGEWISS, 1L, Einsatz.keine());

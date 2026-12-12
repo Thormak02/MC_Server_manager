@@ -123,12 +123,45 @@ class BuendnisBahnATest {
         assertEquals(Buendnisbuch.Bescheid.ABGELEHNT, buch.lehneAb(ost, CARL, "Hanse").bescheid());
         assertEquals(Buendnisbuch.Bescheid.KEINE_EINLADUNG,
                 buch.nimmAn(ost, CARL, "Hanse").bescheid());
-        // Ablauf: nach 30 Minuten ist sie weg.
+        // Ablauf: nach 30 Tagen ist sie weg [J42: einladung-tage].
         buch.ladeEin(nord, ANNA, ost);
-        jetzt.set(jetzt.get().plusSeconds(31 * 60));
+        jetzt.set(jetzt.get().plus(java.time.Duration.ofDays(30)).plusSeconds(60));
         assertEquals(List.of(), buch.einladungenAn(ost.kasse()));
         mitglied(ost);
         assertEquals(Buendnisbuch.Bescheid.VOLL, buch.ladeEin(nord, ANNA, west).bescheid());
+    }
+
+    @Test
+    @DisplayName("42j-1 Einladung ueberlebt den Neustart: neues Buch auf derselben Ablage nennt"
+            + " sie, annehmen loescht die Zeile, eine abgelaufene erscheint nicht")
+    void einladungUeberlebtNeustart() {
+        gruende(nord, "Hanse");
+        assertEquals(Buendnisbuch.Bescheid.EINGELADEN, buch.ladeEin(nord, ANNA, ost).bescheid());
+        assertEquals(Buendnisbuch.Bescheid.EINGELADEN, buch.ladeEin(nord, ANNA, sued).bescheid());
+        assertEquals(2, ablage.einladungen().size());
+        assertEquals(ANNA, ablage.einladungen().get(0).einladender());
+        // Neustart: ein ZWEITES Buch auf derselben Ablage.
+        Buendnisbuch neu = new Buendnisbuch(ablage, kasse, new Speicherzug(), werte::get,
+                () -> jetzt.get());
+        assertEquals(List.of(), neu.einladungsnamen(CARL));
+        neu.ladeEinladungen();
+        assertEquals(List.of("Hanse"), neu.einladungsnamen(CARL));
+        assertEquals(List.of("Hanse"), neu.einladungsnamen(BERT));
+        assertEquals(List.of(), neu.einladungsnamen(ANNA));
+        assertEquals(Buendnisbuch.Bescheid.BEIGETRETEN,
+                neu.nimmAn(ost, CARL, "Hanse").bescheid());
+        assertEquals(1, ablage.einladungen().size());
+        assertEquals(sued.kasse(), ablage.einladungen().get(0).ziel());
+        assertEquals(Buendnisbuch.Bescheid.ABGELEHNT, neu.lehneAb(sued, BERT, "Hanse").bescheid());
+        assertEquals(List.of(), ablage.einladungen());
+        // Abgelaufen: das naechste Buch nennt sie nicht und raeumt die Zeile ab.
+        assertEquals(Buendnisbuch.Bescheid.EINGELADEN, neu.ladeEin(nord, ANNA, sued).bescheid());
+        jetzt.set(jetzt.get().plus(java.time.Duration.ofDays(30)));
+        Buendnisbuch spaeter = new Buendnisbuch(ablage, kasse, new Speicherzug(), werte::get,
+                () -> jetzt.get());
+        spaeter.ladeEinladungen();
+        assertEquals(List.of(), spaeter.einladungsnamen(BERT));
+        assertEquals(List.of(), ablage.einladungen());
     }
 
     @Test

@@ -20,7 +20,9 @@ public interface Steuersperre {
      * jeden Kauf beim Bund - Bankfach mieten, Berufsstufe, Heimat- und Warpplatz,
      * Spezialwerkzeug, Werbung, Umbenennen, Ausbau, Schmied, Kosmetik, und seit dem
      * 08.12.2026 (F3, Nutzer) auch Bundshop-Schilder (nur der Kauf, nicht der Verkauf an den
-     * Bund), Lose, Muenzhaus-Posten, Wolken-Biom, Ladenmiete und Lizenz beim Mieten.
+     * Bund), Lose, Muenzhaus-Posten, Wolken-Biom, Ladenmiete und Lizenz beim Mieten. Die
+     * Heirat fragt hier je Zahler der Trauung und seit dem 12.12.2026 (41f, Nutzer) auch beim
+     * Vollzug der Scheidung.
      * Seit dem 08.12.2026 (F4, Nutzer) sperrt sie auch das WEITERZAHLEN laufender Mieten:
      * Bankfach-Wochenlauf, Ladenmiete im taeglichen Lauf und Laden verlaengern, seit Merge 3 auch
      * der Hausmiete-Wochenlauf. Der Lauf zaehlt die faellige Miete dann wie einen

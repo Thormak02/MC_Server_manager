@@ -1,57 +1,59 @@
 titel: Erster Live-Start (Eroeffnungstag)
 kategorie: Betrieb
 ---
-Wiederholbarer Ablauf fuer den ersten Start des Citybuild-Servers mit echten Spielern. Jeder Schritt laesst sich ein zweites Mal ausfuehren, ohne etwas kaputt zu machen. **Der Manager loescht dabei nichts selbst** - er nennt nur, was fehlt.
+Seit Merge 41 laeuft der Live-Start **bei jedem Update automatisch** (Entscheid 12.12.2026). Von Hand bleibt nur die optionale Whitelist-Phase. Jeder Schritt scheitert fuer sich: Der Server startet dann mit dem bisherigen Stand, und der naechste Start versucht es wieder. **Der Manager loescht dabei nichts** - was er ersetzt oder beiseitelegt, sichert er vorher.
 
 ## 0. Startcheck
-Manager -> Freimarken -> **Betrieb** -> "Startcheck ausfuehren". Er liest je Freimarken-Server:
-- **Spielschema:** Schemastand und ob alle Tabellen da sind, die die Spielerseite liest. Fehlen welche, ist das Plugin noch nicht gelaufen (Schritt 1).
-- **Spielerseite:** ob der Manager ihre Datenbank erreicht (Schritt 2).
-- **Welten:** jede Welt ohne `anzeigename` (Schritt 4).
-- **Operatoren:** wer in `ops.json` steht und ob er aus der Op-Liste des Managers kommt (Schritt 6).
-- **Whitelist, log-ips, Anti-Xray:** der aktuelle Stand.
+Manager -> Freimarken -> **Betrieb** -> "Startcheck ausfuehren". Er liest je Freimarken-Server Spielschema, Spielerseite, Welten, Operatoren, Whitelist, log-ips und Anti-Xray - und je Automatik eine Zeile "Automatik: ..." mit ihrem Stand. Die Protokolle stehen im Logordner des Managers: `live-start.log`, `bauseite-einspielen.log`, `spielerseite-bereitstellung.log`.
 
-Den Startcheck nach jedem Schritt wiederholen, bis nur noch "in Ordnung" und Hinweise stehen.
+## 1. Plugin (automatisch)
+- Nach jedem Update baut der Manager das Jar, bringt das Schema ohne Spielserver auf den Stand (SchemaLauf) und legt das Jar in jeden **gestoppten** Freimarken-Server. **Laeuft ein Freimarken-Server, entfaellt der SchemaLauf (seit K42):** Der Manager baut nur und legt das Jar in die gestoppten Server; das Schema hebt das Plugin beim naechsten Start selbst (Protokoll: "SchemaLauf aufgeschoben").
+- Ein laufender Server bekommt es erst vor seinem naechsten Start - der Manager startet nie von sich aus neu.
+- Vor jedem Jar-Wechsel legt er den Rueckweg an (altes Jar + Datenbankabzug); die Sperre aus [[plugin-rueckweg]] gilt weiter.
 
-## 1. Plugin
-1. Citybuild-Server **stoppen**, Sicherung anlegen (Manager -> Server -> Backups, Umfang "voll" - sie enthaelt die Plugin-Datenbank und die Datenbank der Spielerseite).
-2. Neues Plugin einspielen, wie in [[installer-ablauf]] beschrieben. Vor dem Wechsel legt der Manager selbst einen Rueckweg an (altes Jar + Datenbankabzug), siehe [[plugin-rueckweg]].
-3. Server einmal starten und den Startlauf lesen. Danach steht das Schema auf dem Stand des Jars.
+## 2. Datenbankrechte der Spielerseite (automatisch)
+- Nach jedem Update laeuft die Bereitstellung `scripts/spielerseite_bereitstellen.ps1`. Sie ruft `spielerseite/skripte/datenbank_einrichten.ps1` (samt `rechte_bausteine.ps1`) und frischt die Spielerseite auf.
+- Fehlen Tabellen noch, fragt der Manager alle 15 Minuten und stellt danach erneut bereit.
+- Das geht nur, wenn der Manager als SYSTEM laeuft (geplante Aufgabe `mc-server-manager-startup`). Der Startcheck zeigt das Ergebnis.
 
-## 2. Datenbankrechte der Spielerseite
-1. In einer Admin-PowerShell im Repo-Ordner: `powershell -NoProfile -ExecutionPolicy Bypass -File spielerseite\skripte\datenbank_einrichten.ps1`
-2. Das Skript endet mit Code 0, wenn alle Rechte stimmen. Code 1 nennt jede Abweichung - meist fehlen Tabellen, weil Schritt 1 noch nicht gelaufen ist.
-3. **Erst danach** die Spielerseite (neu) starten: `scripts/spielerseite_bereitstellen.ps1 -NurAuffrischen`.
+## 3. Bauseite (automatisch)
+- Vor jedem Start eines Freimarken-Servers vergleicht der Manager die Altfurt-Lieferung unter `data/altfurt/` mit dem letzten gelungenen Lauf. Hat sie sich geaendert, laeuft `altfurt_einspielen.py` gegen den Server.
+- Vorher legt er eine Sicherung der `config.yml` an.
+- Ein neues Jar allein loest keinen Lauf aus, denn das Skript ersetzt die Welt altfurt. Neue Schluessel eines Jars kommen ueber Schritt 4.
+- Fehlt die Lieferung, steht nur ein Hinweis im Startlauf.
+- Das Skript ersetzt die Welt altfurt und setzt Werte der `config.yml` hart. Darum laeuft es nur, solange in Altfurt nichts Spielern gehoert: keine Laden- oder Hausmiete (gezaehlt nur, wenn `laeden.welt` bzw. `hausmiete.welt` auf Altfurt steht; nicht lesbar = zaehlt), keine Kistenshops, Grundstuecke, Parzellen oder Heimatpunkte dort. Antwortet die Datenbank nicht, laeuft es auch nicht. Dann steht im Startlauf eine Meldung, und du entscheidest von Hand.
 
-## 3. Bauseite einspielen
-Altfurt-Lieferung mit `altfurt_einspielen.py` einspielen ([[installer-ablauf]], Abschnitt 3). Server danach starten und die Figurenzeilen im Startlauf lesen.
+## 4. Neue und ausgemusterte config-Schluessel (automatisch)
+Vor jedem Start ergaenzt der Manager in der laufenden `plugins/Freimarken/config.yml` jeden Schluessel, den die config.yml des Jars kennt und die Datei nicht, samt Kommentar. Das gilt auch fuer Blaetter in vorhandenen Eintraegen wie `welten.<welt>.anzeigename` - aber nur fuer Schluessel, die ein spaeteres Jar NEU bringt (siehe naechster Punkt).
+- Eingetragen werden nur Schluessel, die seit dem zuletzt gesehenen Jar neu sind. Der allererste Lauf traegt nichts ein und merkt sich nur die Pfade. Fuer fehlende Schluessel gilt weiter still die Vorgabe des Jars, und spaetere Updates erreichen sie. Was trotzdem kommen soll, steht unter den Einmal-Nachtraegen (unten).
+- Ein eingetragener Schluessel ist danach dein Wert: Aendert ein spaeteres Update seine Vorgabe, bleibt dein Wert. Willst du wieder der Vorgabe folgen, loesche den Schluessel.
+- Werte des Betreibers bleiben unberuehrt.
+- Ein einmal angebotener Schluessel kommt nicht wieder, wenn du ihn loeschst (Merker `manager-schluessel.txt`).
+- Ausgenommen sind die Bauseite (was der Installer setzt) und ganze neue Eintraege einer Sammlung (z. B. eine neue Welt oder ein neuer Lotteriegewinn) - wie beim Abgleich "Vorgabe geaendert" des Plugins.
+- Ausgemusterte Schluessel (Liste `app/assets/ausgemustert.yml`, z. B. der Goldmark-Gewinn der Lotterie) entfernt er.
+- Vorher legt er eine Sicherung `config.yml.vor-schluessel-<Zeit>` an.
+- **Einmal-Nachtraege (seit Merge 41):** Was unter `einmalig-nachtragen` in `app/assets/ausgemustert.yml` steht, traegt der Manager vor dem Start **genau einmal je Server** ein - auch beim ersten Lauf und in vorhandenen Eintraegen. Mit `aus-vorgabe: true` kommt der Wert aus der config.yml des Jars, ein `*` steht fuer genau einen Namen (seit K42): `welten.*.anzeigename` (je Welt, sonst heisst sie in Saetzen wie ihr Schluessel; eine gestrichene Welt bleibt still weg), `bundesmarkt.ankauf-hoechstens-lohn-prozent` und `bundesmarkt.herkunft` (die ganze Tafel). Ein Wert, den du schon gesetzt hast, bleibt. Dazu die Rundgang-Pflicht des Siedlers `raenge.leiter.siedler.bedingungen.rundgang: 1` (Entscheid 12.12.2026), und zwar erst, wenn `rundgang.stationen` gefuellt ist (kommt mit der Bauseite, Schritt 3). Bis dahin steht bei jedem Start die Meldung "noch NICHT nachgetragen". Steht die Zeile schon da (auch mit 0), bleibt sie. Fehlt der Siedler oder ist `bedingungen` kein Block (etwa `{}`), kommt einmal eine Meldung, und du traegst von Hand ein. Sicherung `config.yml.vor-nachtrag-<Zeit>`, Zeile "einmal nachgetragen ..." im `live-start.log`, Vermerk `manager-nachgetragen.txt`: Streichst du die Zeile danach, kommt sie nicht wieder.
 
-## 4. Anzeigenamen der Welten
-Neue Welten-Schluessel kommen bei einer laufenden `config.yml` nicht von selbst dazu. Fuer jede Welt, die der Startcheck nennt, in `plugins/Freimarken/config.yml` des Servers `welten.<welt>.anzeigename` eintragen (Vorschlag steht in `config-vorlage.yml` daneben), dann `/freimarken neuladen` oder Neustart.
+## 5. Team-Wiki (automatisch)
+- Beim Start des Managers zieht er jede geaenderte mitgelieferte Seite in der Datenbank nach, wenn das Team sie seit dem letzten Import nicht selbst bearbeitet hat (neue Fassung "nachgezogen").
+- Hat das Team sie bearbeitet, bleibt seine Fassung, und die Seite zeigt "Neue Fassung verfuegbar".
+- Geloeschte Seiten bleiben geloescht.
 
-## 5. Testdaten und Testguthaben bereinigen
-Die Spieltests liefen mit echten Buchungen. Von Hand und mit Blockbuch-Nachweis:
-- Testkonten: Guthaben auf den Startwert zuruecksetzen oder Konto entfernen (Manager -> Freimarken -> Server -> Konten, Korrektur nur Super-Admin).
-- Probeparzellen, Probelaeden, Probe-Freistaedte zurueckgeben.
-- Probebestellungen im Shop stornieren (Bestellungen), nicht loeschen - sie sind aufbewahrungspflichtig.
-Nichts davon tut der Manager automatisch.
+## 6. Welten, Karte, Caddy (automatisch)
+- **Weltart gewechselt** (Hafenwerder: gewoehnlich -> inseln): Fuer einen Wechsel aus der Liste `weltartwechsel` in `app/assets/ausgemustert.yml` legt der Manager den alten Weltordner vor dem Start beiseite (`weltart-alt-<welt>-<Zeit>` im Serverordner), und die Welt entsteht neu. Das tut er nur, wenn dort nichts vergeben ist (Parzellen, Grundstuecke, Kistenshops, Heimatpunkte). Sonst, oder wenn die Datenbank nicht antwortet, meldet er nur. Ein anderer Wechsel der Art wird nur gemeldet.
+- **BlueMap** richtet der Manager vor jedem Start und alle fuenf Minuten ein (Schalter `bluemap_einrichten`, ab Werk an).
+- **Freistaedte auf der Karte:** Das Freimarken-Plugin haengt nicht an BlueMap. Es schreibt `plugins/Freimarken/karte/freistaedte.json`; derselbe Takt traegt die Staedte in die Karte der Freistaedtewelt ein (Block `freimarken-stadtkarte` am Ende der `.conf` unter `plugins/BlueMap/maps/`, nicht von Hand aendern) und laedt BlueMap nur bei einer Aenderung neu. Ohne BlueMap laeuft das Spiel unveraendert; nur Stadtschmuck ist dann nicht zu kaufen.
+- **Caddyfile** samt `handle_errors` fuer `/karte` uebernimmt die Bereitstellung nur nach gruenem `caddy validate`.
 
-## 6. Op-Rechte abbauen
-1. **Zuerst** in der Op-Liste des Managers (Einstellungen -> globale Zugriffslisten, Liste "ops") jeden entfernen, der kein Op mehr sein soll. Wer dort steht, bekommt sein Op nach einem `deop` innerhalb einer Minute zurueck.
-2. Dann im Spiel oder in der Konsole `deop <name>`.
-3. Team-Rechte laufen ueber die Rollen des Plugins ([[team-befehle-und-rechte]]), nicht ueber Op.
-4. Der fest verdrahtete Betreiber-Op bleibt (er laesst sich nicht entfernen).
-
-## 7. Datenschutz und Schutz
-Unter Freimarken -> Betrieb (Vorgaben, einstellbar):
+## 7. Datenschutz und Schutz (automatisch, einstellbar)
+Unter Freimarken -> Betrieb:
 - **log-ips=false** wird vor jedem Start gesetzt.
-- **Loeschfrist fuer Logs** (Vorgabe 30 Tage): Session-Logs des Managers und gedrehte Serverlogs werden danach geloescht; die NAS-Kopie folgt ueber den Spiegel-Task.
-- **Anti-Xray** wird ab dem zweiten Start gesetzt (Paper legt `config/paper-world-defaults.yml` beim ersten an). Die versteckten Erze kommen aus der Lohntafel.
-  - Die Ersatzbloecke enthalten Netherrack, Basalt, Schwarzstein und Endstein. Ohne sie bliebe im Nether jedes Erz (auch Antiker Schutt) per X-Ray an seiner Stelle sichtbar.
-  - Versteckt wird nur bis `max-block-height` (Vorgabe 64). Smaragderz im Gebirge liegt meist darueber und bleibt sichtbar; hoeher stellen kostet TPS.
-- **Meldungen** bei Absturz (Vorgabe an), Start und Stopp (Vorgabe aus) gehen ueber den Meldeweg im Shop.
+- **Loeschfrist fuer Logs** (Vorgabe 30 Tage).
+- **Anti-Xray** wird ab dem zweiten Start gesetzt. Versteckt wird bis `max-block-height` (Vorgabe 256, Entscheid 12.12.2026), also auch Smaragderz im Gebirge. Ein Wert, den du unter Betrieb schon gespeichert hast, bleibt.
+- **Meldungen** bei Absturz, Start und Stopp.
+- Op-Rechte: Op ist nur der Betreiber, und das bleibt so. Testdaten gibt es live nicht.
 
-## 8. Optional: Whitelist-Phase
+## 8. Optional: Whitelist-Phase (von Hand)
 1. `whitelist on` in der Konsole, dann `whitelist add <name>` fuer die ersten Spieler.
 2. Nach der Probezeit `whitelist off`. Der Startcheck zeigt den Stand von `white-list`.
 

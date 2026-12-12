@@ -217,6 +217,14 @@ enum FreistadtSatz implements Satz {
     VERKAUFT("freistadt.grundstueck.verkauft", Art.SATZ, "zuschnitt", "preis",
             "kaeufer"),
 
+    /**
+     * Die Kistenshops, die dem gekauften Grundstueck folgten [Prueferbefund B41] - was
+     * der KAEUFER zusaetzlich liest. Ohne diesen Satz erfuhr er nichts davon, und ein
+     * Ankauf des Alten haette unbemerkt von seinem Konto gezahlt. Der Ankauf ruht
+     * ({@code Shopumschreibung}); der Satz sagt es und wie er ihn wieder einschaltet.
+     */
+    SHOPS_GEFOLGT("freistadt.grundstueck.shops-gefolgt", Art.GEZAEHLT, "anzahl"),
+
     /** Dieselbe Meldung ohne Geld - siehe {@link #GEKAUFT_GRATIS}. */
     VERKAUFT_GRATIS("freistadt.grundstueck.verkauft-gratis", Art.SATZ, "zuschnitt",
             "kaeufer"),

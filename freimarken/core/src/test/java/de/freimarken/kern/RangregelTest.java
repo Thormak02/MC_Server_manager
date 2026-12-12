@@ -108,13 +108,20 @@ class RangregelTest {
 
         assertEquals("reisender", Rangregel.zustehend(werte, Map.of())
                 .orElseThrow().schluessel());
+        // 41f [Nutzer 12.12.2026]: Der Rundgang ist Pflicht fuer den Siedler - ohne ihn
+        // bleibt es beim Reisenden, auch mit allem anderen.
+        assertEquals("reisender", Rangregel.zustehend(werte,
+                        gemessen(Bedingungsart.TAETIGE_STUNDEN, 40 * STUNDE,
+                                Bedingungsart.PARZELLEN, 1, Bedingungsart.BERUF, 1))
+                .orElseThrow().schluessel());
         assertEquals("siedler", Rangregel.zustehend(werte,
                         gemessen(Bedingungsart.TAETIGE_STUNDEN, 5 * STUNDE,
-                                Bedingungsart.PARZELLEN, 1))
+                                Bedingungsart.PARZELLEN, 1, Bedingungsart.RUNDGANG, 1))
                 .orElseThrow().schluessel());
         assertEquals("buerger", Rangregel.zustehend(werte,
                         gemessen(Bedingungsart.TAETIGE_STUNDEN, 40 * STUNDE,
-                                Bedingungsart.PARZELLEN, 1, Bedingungsart.BERUF, 1))
+                                Bedingungsart.PARZELLEN, 1, Bedingungsart.BERUF, 1,
+                                Bedingungsart.RUNDGANG, 1))
                 .orElseThrow().schluessel());
     }
 
@@ -149,7 +156,7 @@ class RangregelTest {
     void keinAufstiegAufSichSelbst() {
         var werte = Rangwerte.VORGABE;
         var siedlerzeug = gemessen(Bedingungsart.TAETIGE_STUNDEN, 5 * STUNDE,
-                Bedingungsart.PARZELLEN, 1);
+                Bedingungsart.PARZELLEN, 1, Bedingungsart.RUNDGANG, 1);
 
         assertTrue(Rangregel.aufstieg(werte, "siedler", siedlerzeug).isEmpty());
         assertEquals("siedler", Rangregel.aufstieg(werte, "reisender", siedlerzeug)
@@ -168,7 +175,8 @@ class RangregelTest {
         assertEquals("siedler",
                 Rangregel.aufstieg(werte, "knappe",
                                 gemessen(Bedingungsart.TAETIGE_STUNDEN, 5 * STUNDE,
-                                        Bedingungsart.PARZELLEN, 1))
+                                        Bedingungsart.PARZELLEN, 1, Bedingungsart.RUNDGANG,
+                                        1))
                         .orElseThrow().schluessel());
     }
 
@@ -286,7 +294,7 @@ class RangregelTest {
         // Wer misst, soll nicht alles messen muessen: Steht nirgends eine Bedingung auf
         // das Guthaben, braucht der Takt die Kasse nicht zu fragen.
         assertEquals(List.of(Bedingungsart.TAETIGE_STUNDEN, Bedingungsart.PARZELLEN,
-                        Bedingungsart.BERUF),
+                        Bedingungsart.BERUF, Bedingungsart.RUNDGANG),
                 Rangregel.gebraucht(Rangwerte.VORGABE));
         assertEquals(List.of(), Rangregel.gebraucht(Rangwerte.VORGABE.mitAn(false)));
         assertEquals(List.of(), Rangregel.gebraucht(null));

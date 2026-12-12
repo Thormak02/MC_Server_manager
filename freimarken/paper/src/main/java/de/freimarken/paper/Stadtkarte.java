@@ -1,14 +1,5 @@
 package de.freimarken.paper;
 
-import de.bluecolored.bluemap.api.AssetStorage;
-import de.bluecolored.bluemap.api.BlueMapAPI;
-import de.bluecolored.bluemap.api.BlueMapMap;
-import de.bluecolored.bluemap.api.BlueMapWorld;
-import de.bluecolored.bluemap.api.markers.MarkerSet;
-import de.bluecolored.bluemap.api.markers.POIMarker;
-import de.bluecolored.bluemap.api.markers.ShapeMarker;
-import de.bluecolored.bluemap.api.math.Color;
-import de.bluecolored.bluemap.api.math.Shape;
 import de.freimarken.kern.Bannerbild;
 import de.freimarken.kern.Bannerform;
 import de.freimarken.kern.Kartentext;
@@ -16,106 +7,106 @@ import de.freimarken.kern.Kosmetikposten;
 import de.freimarken.kern.Stadtmarke;
 import de.freimarken.kern.Wappen;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Logger;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * Die Freistaedte auf BlueMap - DIE EINE Klasse, die BlueMap kennt [Plan 15 Zeile 18a, K7].
+ * Die Freistaedte auf der Karte - als NEUTRALE DATEI [Plan 15 Zeile 18a, K7; Bahn H42].
  *
- * <p><b>Nur hier steht BlueMap</b>, und das ist die Bedingung dafuer, dass Freimarken ohne
- * BlueMap startet: Das Plugin baut diese Klasse nur, wenn BlueMap laeuft, und faengt beim
- * Anmelden auch einen {@link LinkageError} (eine BlueMap-Fassung mit anderer
- * Schnittstelle). Alles, was zu entscheiden ist - welche Stadt, welche Farbe, welches
- * Banner -, steht im Kern ({@code Kartenbild}); hier wird nur hingeschrieben.
+ * <p><b>Keine Abhaengigkeit zu einem Kartenprogramm</b> (Nutzerentscheid 12.12.): Das
+ * Plugin schreibt den Stand der Ebene als JSON nach {@code plugins/Freimarken/karte/}
+ * ({@value #DATEI}) und die Banner- und Wappenbilder daneben nach {@code bilder/}. Was
+ * daraus eine Karte macht, ist Sache des Managers (app/services/bluemap_service.py): Er
+ * liest die Datei im Takt, schreibt die Ebene als Markersatz in die Kartenkonfiguration
+ * und laedt die Karte nur bei einer Aenderung neu. Ohne Manager und ohne Kartenprogramm
+ * liegt die Datei einfach da - das Spiel laeuft unveraendert.
  *
- * <p><b>Marker aus der Schnittstelle speichert BlueMap nicht.</b> Nach jedem Start und
- * jedem {@code bluemap reload} ruft BlueMap die Anmeldung erneut, und dann wird alles neu
- * gesetzt - erzwungen, ueber den Hauptfaden, weil der Rueckruf aus einem Faden von BlueMap
- * kommt und der Lauf die Ablage liest.
+ * <p><b>Was in der Datei steht</b>: je Stadt die Flaeche bis zur Feldkante (x1/z1/x2/z2),
+ * die Farbe, die Beschriftung (roh - das Kartenprogramm maskiert sie selbst), das Detail
+ * (jede Zeile fuer sich HTML-maskiert, mit {@code <br>} verbunden) und, mit Banner oder
+ * Wappen, das Symbol in der Feldmitte samt Bildname und Anker. Das Wappen geht vor dem
+ * Banner, unter derselben Kennung [E16].
  *
- * <p><b>Geschrieben wird ausserhalb des Hauptfadens</b>: Bilder schreiben ist Dateiarbeit,
- * und der Stand ist unveraenderlich. Je Karte der Welt wird eine NEUE Ebene ganz gebaut und
- * als Ganzes eingesetzt - eine Stadt, die fehlt, ist damit weg, ohne dass jemand sie
- * einzeln loeschen muesste.
+ * <p><b>Geschrieben wird nebenher</b> und nur, wenn sich der Inhalt geaendert hat; ueber
+ * eine Zwischendatei, damit der Manager nie eine halbe Datei liest. Ein aelterer Stand
+ * nach einem neueren gilt nicht. Scheitert das Schreiben, erfaehrt es der Lauf (er
+ * versucht es im naechsten Takt erzwungen erneut), und die Klage kommt einmal je Ort
+ * und Fehlertyp.
+ *
+ * <p><b>Angemeldet</b> (Stadtschmuck zu kaufen [R3]) ist die Karte, solange das
+ * Kartenprogramm ({@value #ANZEIGER}) auf diesem Server laeuft - gefragt wird nur der
+ * Pluginname, keine Klasse daraus.
  */
 final class Stadtkarte implements Kartenziel {
 
-    /** Der Schluessel unserer Ebene auf jeder Karte. */
+    /** Die Kennung der Ebene (Markersatz) - der Manager schreibt sie so in die Karte. */
     static final String EBENE = "freimarken-freistaedte";
 
-    /**
-     * Die Hoehe der Flaechen: einen Block ueber dem Boden der Freistaedte. Ohne Tiefenprobe
-     * gezeichnet, darum verdeckt kein Haus sie.
-     */
+    /** Der Ordner unter dem Pluginordner. */
+    static final String ORDNER = "karte";
+
+    /** Die Datei mit dem Stand der Ebene. */
+    static final String DATEI = "freistaedte.json";
+
+    /** Der Unterordner der Bilder (Banner, Wappen). */
+    static final String BILDER = "bilder";
+
+    /** Die Form der Datei; der Manager liest nur diese. */
+    static final int FASSUNG = 1;
+
+    /** Das Kartenprogramm, nach dessen Pluginnamen {@link #angemeldet()} fragt. */
+    static final String ANZEIGER = "BlueMap";
+
+    /** Die Hoehe der Flaechen und Symbole: eins ueber dem Feldboden. */
     static final float HOEHE = Feldboden.BODEN + 1;
 
-    private final Object welt;
+    /** Bildname eines Wappens: Vorsilbe, Fingerabdruck, Groesse. */
+    static final String WAPPEN_VORSILBE = "freimarken-wappen-";
+
+    private final Path ordner;
+    private final String dimension;
     private final Consumer<Runnable> nebenher;
+    private final BooleanSupplier anzeigerLaeuft;
     private final Logger protokoll;
-    private final Consumer<BlueMapAPI> beimStart;
-    private final Consumer<BlueMapAPI> beimEnde;
     private final AtomicLong gezaehlt = new AtomicLong();
-
-    /** Die Schnittstelle, solange BlueMap laeuft - sonst {@code null}. */
-    private volatile BlueMapAPI api;
-
-    /** Die Nummer des zuletzt geschriebenen Standes - ein aelterer wird verworfen. */
     private long geschrieben;
-
-    /** Ob BlueMap die Welt schon einmal nicht kannte - die Klage kommt einmal. */
-    private boolean weltFehlte;
-
-    /**
-     * Was schon beklagt ist - je Ort (die Ebene oder das Banner einer Stadt) und Fehlertyp
-     * EINE Zeile, bis es dort einmal ging [R3, K7-Fund 2].
-     *
-     * <p>Ein gescheiterter Stand wird im naechsten Minutentakt neu geschrieben; ohne dieses
-     * Gedaechtnis stuende dieselbe Klage jede Minute im Protokoll.
-     */
+    private boolean beendet;
     private Set<String> beklagt = Set.of();
 
-    /**
-     * @param welt      die Welt der Freistaedte, wie BlueMap sie sucht ({@code getWorld})
-     * @param nebenher  wie ausserhalb des Hauptfadens geschrieben wird
-     * @param erzwinge  was nach jedem Start von BlueMap geschieht - der erzwungene Lauf
-     */
-    Stadtkarte(Object welt, Consumer<Runnable> nebenher, Runnable erzwinge,
-               Logger protokoll) {
-        this.welt = welt;
+    Stadtkarte(Path ordner, String dimension, Consumer<Runnable> nebenher,
+               BooleanSupplier anzeigerLaeuft, Logger protokoll) {
+        this.ordner = ordner;
+        this.dimension = dimension;
         this.nebenher = nebenher;
+        this.anzeigerLaeuft = anzeigerLaeuft;
         this.protokoll = protokoll;
-        this.beimStart = neu -> {
-            api = neu;
-            erzwinge.run();
-        };
-        this.beimEnde = alt -> api = null;
     }
 
-    /**
-     * Meldet die Karte bei BlueMap an - nur zu rufen, wenn BlueMap laeuft.
-     *
-     * <p>Laeuft BlueMap schon, ruft es die Anmeldung sofort; sonst beim Start. Danach bei
-     * jedem {@code bluemap reload} wieder.
-     */
-    static Stadtkarte melde(JavaPlugin plugin, org.bukkit.World welt, Runnable erzwinge) {
-        Stadtkarte karte = new Stadtkarte(welt, tat -> plugin.getServer().getScheduler()
-                .runTaskAsynchronously(plugin, tat), erzwinge, plugin.getLogger());
-        BlueMapAPI.onEnable(karte.beimStart);
-        BlueMapAPI.onDisable(karte.beimEnde);
-        return karte;
+    /** Die Karte des Plugins: Ordner im Pluginordner, Schreiben in einer Hintergrundaufgabe. */
+    static Stadtkarte melde(JavaPlugin plugin, org.bukkit.World welt) {
+        return new Stadtkarte(plugin.getDataFolder().toPath().resolve(ORDNER),
+                welt.getKey().toString(), tat -> plugin.getServer().getScheduler()
+                        .runTaskAsynchronously(plugin, tat),
+                () -> plugin.getServer().getPluginManager().isPluginEnabled(ANZEIGER),
+                plugin.getLogger());
     }
 
     @Override
@@ -124,57 +115,25 @@ final class Stadtkarte implements Kartenziel {
         nebenher.accept(() -> schreibe(stand, nummer, gescheitert));
     }
 
-    /**
-     * Schreibt einen Stand auf jede Karte der Welt.
-     *
-     * <p>{@code synchronized}, und ein aelterer Stand nach einem neueren wird verworfen:
-     * Zwei Laeufe kurz hintereinander duerfen nicht in der falschen Folge ankommen. Laeuft
-     * BlueMap gerade nicht, geschieht nichts - der naechste Start ruft ohnehin erzwungen.
-     *
-     * <p><b>Ein Bannerfehler kostet nur das Banner DIESER Stadt</b> [R3, K7-Fund 2]: Die
-     * Flaeche und alle anderen Staedte werden geschrieben (siehe {@link #ebene}). Bis R3
-     * warf ein unschreibbares Bild die ganze Ebene hinaus, und eine aufgegebene Stadt blieb
-     * auf der Karte. Scheitert etwas - ein Banner oder die Ebene -, steht es EINMAL je Ort
-     * und Fehlertyp im Protokoll, und {@code gescheitert} sagt es dem Lauf: Der naechste
-     * Takt schreibt neu.
-     */
     synchronized void schreibe(Kartenziel.Stand stand, long nummer, Runnable gescheitert) {
-        if (nummer < geschrieben) {
+        if (beendet || nummer < geschrieben) {
             return;
         }
         geschrieben = nummer;
-        BlueMapAPI jetzt = api;
-        if (jetzt == null) {
-            return;
-        }
         Map<String, Throwable> fehler = new LinkedHashMap<>();
         try {
-            Optional<BlueMapWorld> blauwelt = jetzt.getWorld(welt);
-            if (blauwelt.isEmpty()) {
-                if (!weltFehlte) {
-                    weltFehlte = true;
-                    protokoll.warning("Karte: BlueMap kennt die Welt der Freistaedte nicht -"
-                            + " die Ebene bleibt leer, und Stadtschmuck ist bis dahin nicht"
-                            + " zu kaufen. Laeuft BlueMap auf einem anderen Server, oder hat"
-                            + " die Welt dort keine Karte?");
-                }
-                return;
-            }
-            weltFehlte = false;
-            for (BlueMapMap karte : blauwelt.get().getMaps()) {
-                if (!stand.werte().an()) {
-                    karte.getMarkerSets().remove(EBENE);
-                    continue;
-                }
-                karte.getMarkerSets().put(EBENE, ebene(stand,
-                        banner -> bildadresse(karte.getAssetStorage(), banner,
-                                stand.werte().bannerGroesse()),
-                        wappen -> bildadresse(karte.getAssetStorage(), wappen,
-                                stand.werte().bannerGroesse()),
-                        (stadt, wurf) -> fehler.putIfAbsent(
-                                "das Banner von " + stadt.marke().name(), wurf)));
-            }
-        } catch (RuntimeException | LinkageError wurf) {
+            Path bilder = ordner.resolve(BILDER);
+            Files.createDirectories(bilder);
+            int groesse = stand.werte().bannerGroesse();
+            String text = inhalt(stand, dimension,
+                    banner -> bild(bilder, Bannerbild.dateiname(banner, groesse),
+                            () -> Bannerbild.png(banner, groesse)),
+                    wappen -> bild(bilder, wappenname(wappen, groesse),
+                            () -> wappen.png(groesse)),
+                    (stadt, wurf) -> fehler.putIfAbsent(
+                            "das Banner von " + stadt.marke().name(), wurf));
+            schreibeWennAnders(ordner.resolve(DATEI), text);
+        } catch (IOException | RuntimeException | LinkageError wurf) {
             fehler.put("die Ebene", wurf);
         }
         beklage(fehler);
@@ -183,12 +142,6 @@ final class Stadtkarte implements Kartenziel {
         }
     }
 
-    /**
-     * Schreibt je Ort und Fehlertyp EINE Klage - und vergisst, was wieder geht.
-     *
-     * <p>Mit dem Typ (Notiz fehlertyp-in-die-klage): Ein Programmfehler darf nicht wie ein
-     * voller Datentraeger aussehen.
-     */
     private void beklage(Map<String, Throwable> fehler) {
         Set<String> jetzt = new HashSet<>();
         for (Map.Entry<String, Throwable> eintrag : fehler.entrySet()) {
@@ -198,10 +151,10 @@ final class Stadtkarte implements Kartenziel {
             if (beklagt.contains(schluessel)) {
                 continue;
             }
-            protokoll.warning("Karte: " + eintrag.getKey() + " liess sich nicht auf die"
-                    + " Karte schreiben - " + wurf.getClass().getSimpleName() + ": "
+            protokoll.warning("Karte: " + eintrag.getKey() + " liess sich nicht in die"
+                    + " Kartendatei schreiben - " + wurf.getClass().getSimpleName() + ": "
                     + wurf.getMessage() + ". " + (eintrag.getKey().equals("die Ebene")
-                            ? "Die Karte bleibt, wie sie war"
+                            ? "Die Datei bleibt, wie sie war"
                             : "Die Flaeche der Stadt steht ohne das Symbol")
                     + "; der naechste Takt versucht es erneut, und diese Zeile kommt erst"
                     + " wieder, wenn es dort einmal ging.");
@@ -210,89 +163,65 @@ final class Stadtkarte implements Kartenziel {
     }
 
     /**
-     * Die Ebene eines Standes - je Stadt eine Flaeche und, mit Banner, ein Symbol.
-     *
-     * <p><b>Das Detail geht durch {@link Kartentext#html}, die Beschriftung NICHT</b>
-     * [gemessen an bluemap-api 2.8.2, javap]: {@code Marker.setLabel} maskiert
-     * {@code & < >} selbst, das Detail nimmt BlueMap als HTML, wie es kommt. Eine
-     * Beschriftung, die schon maskiert hereinkaeme, stuende doppelt maskiert auf der Karte
-     * ({@code &amp;amp;}). Darum steht jedes Detail - auch das des Banners, das sonst die
-     * Beschriftung zeigte - ausdruecklich da. Die Zeilen des Details werden einzeln
-     * maskiert und mit einem Umbruch verbunden, den nur dieses Programm setzt. Der Name der
-     * Ebene kommt aus der Sprachdatei des Betreibers und geht unveraendert ins Menue der
-     * Karte.
-     *
-     * <p><b>Je Stadt gefangen</b> [R3, K7-Fund 2]: Wirft das Bild eines Banners (die Ablage
-     * der Karte, ImageIO), fehlt nur das Symbol DIESER Stadt - ihre Flaeche steht, und
-     * jede andere Stadt kommt dazu. Was warf, geht an {@code bannerFehler}.
-     *
-     * @param bildadresse  woher das Bild eines Banners kommt - schreibt es, wenn noetig
-     * @param bannerFehler wer erfaehrt, dass das Banner einer Stadt nicht ging
+     * Der Inhalt der Datei - ohne Ablage pruefbar. Ein Bildfehler kostet nur das Symbol
+     * DIESER Stadt; ihre Flaeche und jede andere Stadt stehen.
      */
-    static MarkerSet ebene(Kartenziel.Stand stand,
-                           Function<Kosmetikposten.Stadtbanner, String> bildadresse,
-                           BiConsumer<Kartenziel.Stadt, Throwable> bannerFehler) {
-        return ebene(stand, bildadresse, wappen -> {
-            throw new IllegalStateException("Stadtwappen ohne Bildadresse");
-        }, bannerFehler);
-    }
-
-    /**
-     * Die Ebene mit Stadtwappen [09.12.2026, E16]: Traegt eine Stadt ein Stadtwappen, steht
-     * es VOR dem gekauften Stadtbanner - an derselben Stelle und unter derselben Kennung, also
-     * nie zwei Symbole. Ohne Wappen das Banner, ohne beides nur die Flaeche.
-     *
-     * @param wappenadresse woher das Bild eines Stadtwappens kommt - schreibt es, wenn noetig
-     */
-    static MarkerSet ebene(Kartenziel.Stand stand,
-                           Function<Kosmetikposten.Stadtbanner, String> bildadresse,
-                           Function<Wappen, String> wappenadresse,
-                           BiConsumer<Kartenziel.Stadt, Throwable> bannerFehler) {
-        MarkerSet ebene = new MarkerSet(stand.ebene(), true, false);
-        float flaeche = stand.werte().deckkraftProzent() / 100f;
-        float linie = stand.werte().linieProzent() / 100f;
+    static String inhalt(Kartenziel.Stand stand, String dimension,
+                         Function<Kosmetikposten.Stadtbanner, String> bannerbild,
+                         Function<Wappen, String> wappenbild,
+                         BiConsumer<Kartenziel.Stadt, Throwable> bannerFehler) {
         int groesse = stand.werte().bannerGroesse();
-        for (Kartenziel.Stadt stadt : stand.staedte()) {
+        StringBuilder text = new StringBuilder();
+        text.append("{\n  \"fassung\": ").append(FASSUNG)
+                .append(",\n  \"dimension\": ").append(json(dimension))
+                .append(",\n  \"ebene\": ").append(json(EBENE))
+                .append(",\n  \"name\": ").append(json(stand.ebene()))
+                .append(",\n  \"an\": ").append(stand.werte().an())
+                .append(",\n  \"hoehe\": ").append(zahl(HOEHE))
+                .append(",\n  \"deckkraft\": ").append(zahl(stand.werte().deckkraftProzent() / 100f))
+                .append(",\n  \"linie\": ").append(zahl(stand.werte().linieProzent() / 100f))
+                .append(",\n  \"staedte\": [");
+        boolean erste = true;
+        for (Kartenziel.Stadt stadt : stand.werte().an() ? stand.staedte()
+                : List.<Kartenziel.Stadt>of()) {
             Stadtmarke marke = stadt.marke();
-            // ROH: BlueMap maskiert die Beschriftung selbst (siehe oben).
-            String name = marke.name();
-            String detail = detail(stadt.detail());
-            ebene.put(marke.id(), ShapeMarker.builder()
-                    .label(name)
-                    .detail(detail)
-                    .shape(Shape.createRect(marke.x1(), marke.z1(), marke.x2(), marke.z2()),
-                            HOEHE)
-                    .centerPosition()
-                    .depthTestEnabled(false)
-                    .fillColor(new Color(marke.farbwert(), flaeche))
-                    .lineColor(new Color(marke.farbwert(), linie))
-                    .build());
+            text.append(erste ? "\n    {" : ",\n    {");
+            erste = false;
+            text.append("\"id\": ").append(json(marke.id()))
+                    .append(", \"name\": ").append(json(marke.name()))
+                    .append(", \"detail\": ").append(json(detail(stadt.detail())))
+                    .append(", \"x1\": ").append(marke.x1())
+                    .append(", \"z1\": ").append(marke.z1())
+                    .append(", \"x2\": ").append(marke.x2())
+                    .append(", \"z2\": ").append(marke.z2())
+                    .append(", \"farbe\": ").append(json(String.format(Locale.ROOT, "#%06x",
+                            marke.farbwert() & 0xFFFFFF)));
             if (stadt.wappen().isPresent() || marke.banner().isPresent()) {
-                String adresse;
+                String bild = null;
                 try {
-                    // DER VORRANG [E16], DIE EINE STELLE: Stadtwappen vor Stadtbanner.
-                    adresse = stadt.wappen().isPresent()
-                            ? wappenadresse.apply(stadt.wappen().get())
-                            : bildadresse.apply(marke.banner().get());
+                    bild = stadt.wappen().isPresent()
+                            ? wappenbild.apply(stadt.wappen().get())
+                            : bannerbild.apply(marke.banner().get());
                 } catch (RuntimeException | LinkageError fehler) {
                     bannerFehler.accept(stadt, fehler);
-                    continue;
                 }
-                // Das Symbol mit dem Fusspunkt unten in der Mitte: So steht das Banner auf
-                // der Feldmitte, statt mit seiner Mitte darueber zu schweben.
-                ebene.put(marke.bannerId(), POIMarker.builder()
-                        .label(name)
-                        .detail(detail)
-                        .position(marke.mitteX() + 0.5, HOEHE, marke.mitteZ() + 0.5)
-                        .icon(adresse,
-                                Bannerform.BREITE * groesse / 2, Bannerform.HOEHE * groesse)
-                        .build());
+                if (bild != null) {
+                    text.append(", \"symbol\": {\"id\": ").append(json(marke.bannerId()))
+                            .append(", \"bild\": ").append(json(bild))
+                            .append(", \"x\": ").append(zahl(marke.mitteX() + 0.5))
+                            .append(", \"z\": ").append(zahl(marke.mitteZ() + 0.5))
+                            .append(", \"anker_x\": ").append(Bannerform.BREITE * groesse / 2)
+                            .append(", \"anker_y\": ").append(Bannerform.HOEHE * groesse)
+                            .append("}");
+                }
             }
+            text.append("}");
         }
-        return ebene;
+        text.append(erste ? "]\n}\n" : "\n  ]\n}\n");
+        return text.toString();
     }
 
-    /** Die Zeilen des Details, je Zeile maskiert. */
+    /** Das Detail: jede Zeile fuer sich maskiert, verbunden mit einem Zeilenumbruch. */
     static String detail(List<String> zeilen) {
         List<String> maskiert = new ArrayList<>();
         for (String zeile : zeilen) {
@@ -301,99 +230,81 @@ final class Stadtkarte implements Kartenziel {
         return String.join("<br>", maskiert);
     }
 
-    /**
-     * Die Adresse des Bannerbildes auf dieser Karte - geschrieben, wenn es noch fehlt.
-     *
-     * <p>Der Name traegt Kennung UND Groesse ({@link Bannerbild#dateiname}): Eine Datei,
-     * die schon da ist, wird nicht neu geschrieben.
-     */
-    static String bildadresse(AssetStorage ablage, Kosmetikposten.Stadtbanner banner,
-                              int groesse) {
-        String name = Bannerbild.dateiname(banner, groesse);
-        try {
-            if (!ablage.assetExists(name)) {
-                try (OutputStream datei = ablage.writeAsset(name)) {
-                    datei.write(Bannerbild.png(banner, groesse));
-                }
-            }
-        } catch (IOException fehler) {
-            throw new UncheckedIOException(fehler);
-        }
-        return ablage.getAssetUrl(name);
+    /** Der Bildname eines Wappens - nach Fingerabdruck und Groesse. */
+    static String wappenname(Wappen wappen, int groesse) {
+        return WAPPEN_VORSILBE + wappen.fingerabdruck() + "-" + groesse + ".png";
     }
 
-    /** Die Vorsilbe der Wappenbilder auf der Karte - neben {@link Bannerbild#VORSILBE}. */
-    static final String WAPPEN_VORSILBE = "freimarken-wappen-";
-
-    /**
-     * Die Adresse des Bildes eines Stadtwappens [E16] - geschrieben, wenn es noch fehlt. Der
-     * Name traegt den Fingerabdruck UND die Groesse: dasselbe Wappen, dieselbe Datei.
-     */
-    static String bildadresse(AssetStorage ablage, Wappen wappen, int groesse) {
-        String name = WAPPEN_VORSILBE + wappen.fingerabdruck() + "-" + groesse + ".png";
-        try {
-            if (!ablage.assetExists(name)) {
-                try (OutputStream datei = ablage.writeAsset(name)) {
-                    datei.write(wappen.png(groesse));
-                }
+    /** Legt das Bild an, wenn es fehlt; sonst wird es nur gefunden. Gibt den Namen. */
+    static String bild(Path bilder, String name, java.util.function.Supplier<byte[]> png) {
+        Path datei = bilder.resolve(name);
+        if (!Files.isRegularFile(datei)) {
+            try {
+                Path zwischen = bilder.resolve(name + ".neu");
+                Files.write(zwischen, png.get());
+                ersetze(zwischen, datei);
+            } catch (IOException fehler) {
+                throw new UncheckedIOException(fehler);
             }
-        } catch (IOException fehler) {
-            throw new UncheckedIOException(fehler);
         }
-        return ablage.getAssetUrl(name);
+        return name;
     }
 
-    /**
-     * Ob gerade eine Karte der Freistaedte da ist - BlueMap laeuft, kennt die Welt und hat
-     * fuer sie wenigstens eine Karte [R3, K7-Fund 4].
-     *
-     * <p>Nicht {@code synchronized}: Gefragt wird im Hauptfaden bei jedem Kauf, und ein
-     * laufendes Schreiben nebenher soll ihn nicht aufhalten. Ein Fehler der Schnittstelle
-     * heisst: keine Karte.
-     */
+    /** Schreibt die Datei ueber eine Zwischendatei - und nur, wenn sich etwas aendert. */
+    static boolean schreibeWennAnders(Path datei, String text) throws IOException {
+        byte[] neu = text.getBytes(StandardCharsets.UTF_8);
+        if (Files.isRegularFile(datei) && java.util.Arrays.equals(Files.readAllBytes(datei), neu)) {
+            return false;
+        }
+        Path zwischen = datei.resolveSibling(datei.getFileName() + ".neu");
+        Files.write(zwischen, neu);
+        ersetze(zwischen, datei);
+        return true;
+    }
+
+    private static void ersetze(Path zwischen, Path ziel) throws IOException {
+        try {
+            Files.move(zwischen, ziel, StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException fehler) {
+            Files.move(zwischen, ziel, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    /** Eine JSON-Zeichenkette: Anfuehrung, Rueckstrich und Steuerzeichen maskiert. */
+    static String json(String wert) {
+        StringBuilder aus = new StringBuilder("\"");
+        for (int i = 0; i < wert.length(); i++) {
+            char zeichen = wert.charAt(i);
+            if (zeichen == '"' || zeichen == (char) 92) {
+                aus.append((char) 92).append(zeichen);
+            } else if (zeichen < 0x20 || zeichen == 0x2028 || zeichen == 0x2029) {
+                aus.append(String.format(Locale.ROOT, "%cu%04x", (char) 92, (int) zeichen));
+            } else {
+                aus.append(zeichen);
+            }
+        }
+        return aus.append('"').toString();
+    }
+
+    private static String zahl(double wert) {
+        return String.format(Locale.ROOT, "%.4f", wert).replaceAll("0+$", "")
+                .replaceAll("[.]$", ".0");
+    }
+
+    /** Angemeldet, solange das Kartenprogramm auf diesem Server laeuft [R3]. */
     @Override
     public boolean angemeldet() {
-        BlueMapAPI jetzt = api;
-        if (jetzt == null) {
-            return false;
-        }
         try {
-            return jetzt.getWorld(welt).map(blauwelt -> !blauwelt.getMaps().isEmpty())
-                    .orElse(false);
-        } catch (RuntimeException | LinkageError fehler) {
+            return anzeigerLaeuft.getAsBoolean();
+        } catch (RuntimeException fehler) {
             return false;
         }
     }
 
-    /**
-     * Meldet beide Rueckrufe ab und nimmt die Ebene von jeder Karte - beim Abschalten.
-     *
-     * <p>{@code synchronized} auf DEMSELBEN Monitor wie {@link #schreibe} [R3, K7-Fund 5]:
-     * Laeuft gerade ein Schreiben nebenher, wartet das Abschalten es ab; danach ist
-     * {@code api} null, und kein spaeteres Schreiben setzt die Ebene wieder ein. Bis R3
-     * konnte ein Stadtkauf kurz vor dem Stoppen die Ebene nach dem Wegnehmen wieder
-     * einsetzen - Bukkit unterbricht laufende Aufgaben nebenher nicht.
-     */
+    /** Nach dem Abschalten schreibt keiner mehr; ein laufendes Schreiben wird abgewartet. */
     @Override
     public synchronized void beende() {
-        BlueMapAPI.unregisterListener(beimStart);
-        BlueMapAPI.unregisterListener(beimEnde);
-        BlueMapAPI jetzt = api;
-        api = null;
-        if (jetzt != null) {
-            for (BlueMapMap karte : jetzt.getMaps()) {
-                karte.getMarkerSets().remove(EBENE);
-            }
-        }
-    }
-
-    /** Fuer die Proben: die Rueckrufe, die bei BlueMap angemeldet werden. */
-    Consumer<BlueMapAPI> beimStart() {
-        return beimStart;
-    }
-
-    /** Siehe {@link #beimStart()}. */
-    Consumer<BlueMapAPI> beimEnde() {
-        return beimEnde;
+        beendet = true;
     }
 }

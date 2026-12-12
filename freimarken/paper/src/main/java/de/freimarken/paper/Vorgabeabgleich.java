@@ -179,7 +179,7 @@ final class Vorgabeabgleich {
             // Heiratliste [B39]
             "heirat.an", "heirat.antrag-minuten", "heirat.verlobung-minuten",
             "heirat.trauung-zahlt", "heirat.anwesend-bloecke", "heirat.bedenkzeit-stunden",
-            "heirat.partner-beitritt",
+            "heirat.partner-beitritt", "heirat.ansage", "heirat.pfarrer-bloecke",
             // Freistadtliste
             "freistaedte.auflage", "freistaedte.buergerrechte",
             "freistaedte.erstattung-prozent", "freistaedte.gruendungspreis",
@@ -225,7 +225,7 @@ final class Vorgabeabgleich {
             // Chunkgrenze [F40] - welten und die Listen meldet der Leser nicht
             "chunkgrenzen.an", "chunkgrenzen.wesen-hoechstens",
             // Buendnisliste [A39] - die Gebuehren meldet Wirtschaftsliste.betrag selbst.
-            "buendnisse.an", "buendnisse.einladung-minuten", "buendnisse.hoechstens",
+            "buendnisse.an", "buendnisse.einladung-tage", "buendnisse.hoechstens",
             "buendnisse.name-max", "buendnisse.name-min",
             // Drachenliste [E40, Merge 40] - Freischaltung und Preisvorgabe meldet
             // Wirtschaftsliste.betrag selbst, die Routen sind Bauseite.
@@ -332,22 +332,57 @@ final class Vorgabeabgleich {
      * NIE die laufende Konfiguration: Ihre Leser legen beim Lesen Abschnitte an, und der
      * Abgleich zaehlte danach anders (gemessen F11: 100 statt 19 Zeilen) - die Datei frisch
      * laden; BahnF11Test C haelt die Aufrufer.
+     *
+     * <p>Ein Blatt in einem VORHANDENEN Eintrag einer Sammlung (etwa
+     * {@code raenge.leiter.siedler.bedingungen.rundgang}) steht in einem eigenen Satz
+     * [12.12.2026, F41 Pruefer]: Viele Sammlungsleser nehmen nur, was im Eintrag steht -
+     * dort gilt die Vorgabe NICHT sicher, "es gilt die Vorgabe" fuehrte den Betreiber in
+     * die Irre (eine fehlende Rundgang-Bedingung wirkt gar nicht).
      */
     static Optional<String> zeile(Configuration datei) {
         List<String> fehlen = fehlende(datei);
         if (fehlen.isEmpty()) {
             return Optional.empty();
         }
+        List<String> still = new ArrayList<>();
+        List<String> nachtragen = new ArrayList<>();
+        for (String pfad : fehlen) {
+            (inSammlungseintrag(pfad) ? nachtragen : still).add(pfad);
+        }
+        List<String> saetze = new ArrayList<>();
+        if (!still.isEmpty()) {
+            saetze.add(satz(still, "es gilt die Vorgabe"));
+        }
+        if (!nachtragen.isEmpty()) {
+            saetze.add(satz(nachtragen, "in einem vorhandenen Eintrag gilt die Vorgabe NICHT"
+                    + " sicher - bitte nachtragen"));
+        }
+        return Optional.of(String.join(" ", saetze));
+    }
+
+    /** Ein Satz der Hinweiszeile: Zahl, Zusatz in Klammern, hoechstens HOECHSTENS Namen. */
+    private static String satz(List<String> fehlen, String zusatz) {
         int gezeigt = Math.min(HOECHSTENS, fehlen.size());
         StringBuilder s = new StringBuilder("Die Vorgabe kennt ").append(fehlen.size())
                 .append(fehlen.size() == 1 ? " Schluessel, der" : " Schluessel, die")
                 .append(" in deiner config.yml ").append(fehlen.size() == 1 ? "fehlt" : "fehlen")
-                .append(" (es gilt die Vorgabe): ")
+                .append(" (").append(zusatz).append("): ")
                 .append(String.join(", ", fehlen.subList(0, gezeigt)));
         if (fehlen.size() > gezeigt) {
             s.append(" (+").append(fehlen.size() - gezeigt).append(" weitere)");
         }
-        return Optional.of(s.toString());
+        return s.toString();
+    }
+
+    /** Ob der Pfad UNTER einem benannten Eintrag einer Sammlung liegt (nicht der Eintrag). */
+    static boolean inSammlungseintrag(String pfad) {
+        for (String sammlung : SAMMLUNGEN) {
+            if (pfad.startsWith(sammlung + ".")
+                    && pfad.indexOf('.', sammlung.length() + 1) >= 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -259,6 +259,47 @@ class BuendnisKasseBahnCTest {
     }
 
     @Test
+    @DisplayName("42j-n3 Einladung nach Besitzerwechsel: der Hinweis geht an den JETZIGEN"
+            + " Besitzer der Stadt, nicht an den beim Einladen")
+    void einladungAnDenJetzigenBesitzer() {
+        assertEquals(Buendnisbuch.Bescheid.GEGRUENDET,
+                buch.gruende(annastadt, ANNA, "Hanse").bescheid());
+        UUID hanse = buch.vonStadt(annastadt.kasse()).orElseThrow().kennung();
+        // Beim Einladen gehoerte bertstadt Carl (Spalte besitzer); heute gehoert sie Bert.
+        ablage.ladeEin(new Buendnisablage.Einladung(bertstadt.kasse(), hanse, ANNA, CARL,
+                JETZT.plus(java.time.Duration.ofDays(3))));
+        buch.ladeEinladungen();
+        assertEquals(List.of(bild(BuendnisSatz.EINLADUNG_WARTET,
+                Einsatz.von("buendnis", "Hanse"))), befehle.einladungenBeimBeitritt(BERT)
+                .stream().map(Sprachprobe::bild).toList());
+        assertEquals(List.of(), befehle.einladungenBeimBeitritt(CARL));
+    }
+
+    @Test
+    @DisplayName("42j-n5 Beitritt ohne offene Einladung fragt das Freistadtbuch nicht (keine"
+            + " DB-Runde im Hauptfaden); mit Einladung schon")
+    void beitrittOhneEinladungOhneStaedte() {
+        java.util.concurrent.atomic.AtomicInteger gefragt =
+                new java.util.concurrent.atomic.AtomicInteger();
+        BuendnisBefehle zaehlend = new BuendnisBefehle(() -> buch, () -> {
+            gefragt.incrementAndGet();
+            return freistaedte;
+        }, () -> WELT, SPRACHE, wer -> List.of(), Runnable::run,
+                () -> List.of(anna.spieler(), carl.spieler()), Logger.getAnonymousLogger(),
+                wer -> { });
+        assertEquals(Buendnisbuch.Bescheid.GEGRUENDET,
+                buch.gruende(annastadt, ANNA, "Hanse").bescheid());
+        assertEquals(List.of(), zaehlend.einladungenBeimBeitritt(BERT));
+        assertEquals(0, gefragt.get(), "leeres Abbild: kein Freistadtbuch");
+        assertEquals(Buendnisbuch.Bescheid.EINGELADEN,
+                buch.ladeEin(annastadt, ANNA, bertstadt).bescheid());
+        assertEquals(List.of(bild(BuendnisSatz.EINLADUNG_WARTET,
+                Einsatz.von("buendnis", "Hanse"))), zaehlend.einladungenBeimBeitritt(BERT)
+                .stream().map(Sprachprobe::bild).toList());
+        assertEquals(1, gefragt.get(), "offene Einladung: die Staedte werden gelesen");
+    }
+
+    @Test
     @DisplayName("40c-14 Ratsherr: die Buendnis-Seite zeigt dem Besitzer Gruenden bzw. (als"
             + " Fuehrung) Umbenennen, Fremden grau; die Eingabe fuehrt zur Rueckfrage des Befehls")
     void ratsherr() {

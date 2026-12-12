@@ -324,7 +324,7 @@ raenge:
   #
   # Je Stufe drei Tabellen, alle drei duerfen fehlen:
   #   bedingungen: - was erfuellt sein muss. Es gibt taetige-stunden,
-  #     anwesenheit-stunden, parzellen, beruf und guthaben. Eine 0 ist keine Bedingung,
+  #     anwesenheit-stunden, parzellen, beruf, guthaben und rundgang. Eine 0 ist keine Bedingung,
   #     sondern eine Zeile, die nie wirkt - wer keine will, laesst die Zeile weg.
   #   zahlen:      - welche Obergrenze der Rang hebt. Es gibt parzellen, gruppe, inseln,
   #     wolken und freistaedte; jede wird zu freimarken.<name>.<zahl>. Heimatpunkte und
@@ -353,6 +353,9 @@ raenge:
       bedingungen:
         taetige-stunden: 5
         parzellen: 1
+        # Der Rundgang durch Altfurt ist Pflicht [Nutzer 12.12.2026]. Ohne Stationen
+        # (rundgang.stationen) ist er NICHT erfuellbar - der Start klagt dann.
+        rundgang: 1
       zahlen:
         parzellen: 2
         gruppe: 2
@@ -1241,11 +1244,12 @@ bauten:
 #   Fehlt eine, bleibt die Station begehbar und zeigt ihren Pfad - haesslich, aber nicht
 #   kaputt. Das Startprotokoll nennt jede Station, die ihre Zeilen nicht hat.
 #
-# WENN DU DEN RUNDGANG AN EINEN RANG HAENGEN WILLST (Plan 9 sieht ihn fuer den Siedler
-#   vor), traegst du bei der Stufe eine Zeile ein:
+# DER RUNDGANG IST PFLICHT FUER DEN SIEDLER [Nutzer 12.12.2026]: Ab Werk steht in der
+#   Leiter
 #     raenge.leiter.siedler.bedingungen.rundgang: 1
-#   Erst dann wirkt er auf den Aufstieg. Ohne Stationen ist diese Bedingung NICHT
-#   erfuellbar - darum steht sie ab Werk nicht in der Leiter.
+#   Ohne Stationen ist diese Bedingung NICHT erfuellbar - dann klagt der Start, und der
+#   Siedler ist unerreichbar, bis die Altfurt-Einspielung die Stationen eintraegt (oder du
+#   die Zeile streichst).
 #
 # NUR BEIM START GELESEN: Stationen sind ORTE. Verschoebe ein Neuladen einen Bereich,
 #   haette ein Spieler eine Station gesehen, an der er nie war - dieselbe Entscheidung wie
@@ -2346,14 +2350,17 @@ muenzhaus:
     # erscheint nicht; eine aufgegebene oder geraeumte verschwindet im naechsten
     # Minutentakt. Neu geschrieben wird nach jedem Kauf oder Anlegen von Stadtschmuck, in
     # jedem Takt, in dem sich etwas geaendert hat, nach /freimarken neuladen und nach jedem
-    # Start oder bluemap reload von BlueMap. an: false nimmt die ganze Ebene von der Karte.
+    # Start. an: false nimmt die ganze Ebene von der Karte.
     #
-    # BLUEMAP MUSS AUF DIESEM SERVER LAUFEN, mit einer Karte fuer die Welt der Freistaedte.
-    # Fehlt BlueMap oder diese Karte, ist Stadtschmuck NICHT ZU KAUFEN - die Tafel sagt es
+    # DAS PLUGIN KENNT BLUEMAP NICHT: Es schreibt die Ebene als Datei nach
+    # plugins/Freimarken/karte/ (freistaedte.json, Bilder unter bilder/), und der Manager
+    # traegt sie im Takt als Markersatz in die BlueMap-Karte der Welt ein und laedt BlueMap
+    # nur bei einer Aenderung neu. BLUEMAP MUSS AUF DIESEM SERVER LAUFEN, mit einer Karte
+    # fuer die Welt der Freistaedte. Fehlt BlueMap, ist Stadtschmuck NICHT ZU KAUFEN - die Tafel sagt es
     # an jedem Stadtposten, und das Serverprotokoll sagt es in einer Zeile; schon gekaufter
     # laesst sich weiter anlegen und ablegen. MIT an: false IST STADTSCHMUCK EBENFALLS
     # NICHT ZU KAUFEN - die Karte zeigt ihn dann nicht; mit an: true und dem naechsten
-    # /freimarken neuladen ist er wieder zu kaufen, wenn BlueMap die Karte hat. Beides
+    # /freimarken neuladen ist er wieder zu kaufen, wenn BlueMap laeuft. Beides
     # fragt jeder Kauf neu. Alte Bannerbilder bleiben in den Dateien der Karte liegen; sie
     # sind klein, und ihr Name traegt eine Kennung des Entwurfs.
     karte:
@@ -6783,9 +6790,9 @@ moderation:
     # true oder false. Aus: nichts wird gemerkt, /zweitkonten sagt es.
     an: true
     # Loeschfrist: Eintraege, die so viele Tage nicht mehr gesehen wurden, werden
-    # geloescht (stuendlich, in Happen). 1 bis 365. Ein Gebannter wird beim abgewiesenen
-    # Anmelden NICHT aufgefrischt: Soll eine Bannumgehung erkannt werden, mindestens so
-    # lang wie der laengste Zeitbann.
+    # geloescht (stuendlich, in Happen). 1 bis 365. Versucht ein Gebannter sich anzumelden,
+    # wird NUR sein schon vorhandener Eintrag aufgefrischt (kein neuer angelegt) - so
+    # bleibt sein Hash ueber einen langen Bann, solange er es versucht.
     aufbewahrung-tage: 30
     # Ob das Team beim Beitritt eines solchen Kontos einen Hinweis liest.
     hinweis-beim-beitritt: true
@@ -7083,8 +7090,9 @@ buendnisse:
   name-max: 24
   # Wie viele Staedte ein Buendnis hoechstens hat (2 bis 100).
   hoechstens: 5
-  # Wie lange eine Einladung gilt, in Minuten. Ein Neustart nimmt offene Einladungen mit.
-  einladung-minuten: 30
+  # Wie lange eine Einladung gilt, in Tagen (1 bis 365). Sie steht in der Datenbank und
+  # ueberlebt einen Neustart; ein abwesender Stadtbesitzer erfaehrt beim Beitritt davon.
+  einladung-tage: 7
 
 # BAHN-A: neue Abschnitte direkt UEBER dieser Zeile
 # DIE HAUSMIETE [08.12.2026, D1]: Miethaeuser und Hoefe in Altfurt, Wochenmiete in Mark -
@@ -7181,12 +7189,22 @@ heirat:
   # 0 = egal wo, nur online.
   anwesend-bloecke: 16
   # Die Gebuehr der Scheidung in Mark, zahlt wer sie vollzieht; 0 bis 100000000.
+  # Faellig erst beim VOLLZUG nach der Bedenkzeit, nicht beim Einreichen. Reicht das Geld
+  # dann nicht, wird nichts gebucht und der Antrag bleibt stehen. Steuerschuld sperrt den
+  # Vollzug wie einen Kauf (bei einer Gebuehr ueber 0) [41f, Nutzer 12.12.2026].
   scheidung-gebuehr: 10000
   # So viele Stunden nach dem Einreichen darf die Scheidung erst vollzogen werden, 0 bis 720;
   # 0 = sofort.
   bedenkzeit-stunden: 24
   # true: Der Partner hoert, wenn der andere den Server betritt.
   partner-beitritt: true
+  # true: Nach einer Trauung hoeren alle anderen Anwesenden davon (Satz heirat.trauung.ansage
+  # in der sprache.yml) [41f, Nutzer 12.12.2026].
+  ansage: true
+  # So nah am Pfarrer (Figur mit menue: trauung) muss stehen, wer die Trauung bestaetigt -
+  # auch mit dem getippten /heirat trauung bestaetigen. 0 bis 64 Bloecke, dieselbe Welt;
+  # 0 = ueberall. Ohne Pfarrer-Figur gilt ueberall [41f, Nutzer 12.12.2026].
+  pfarrer-bloecke: 8
 # BAHN-B: neue Abschnitte direkt UEBER dieser Zeile
 # DIE MITGLIEDSCHAFT [08.12.2026, Teil 8 M1]: Das Plugin fuehrt die Mitgliedsrechte
 # selbst (kein LuckPerms); der Manager setzt sie ueber die Konsole. /freimarken

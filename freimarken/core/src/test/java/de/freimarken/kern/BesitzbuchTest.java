@@ -946,4 +946,29 @@ class BesitzbuchTest {
                 buch.nehmen(WELT, anna, mitte(1), mitte(1), VIELE).bescheid());
         assertThrows(IllegalArgumentException.class, () -> buch.gibSteuersperre(null));
     }
+
+    // ------------------------- Shopabbau beim Aufgeben [I42 Nacharbeit]
+
+    @Test
+    @DisplayName("42i-n6: Aufgeben und Freigeben bauen Altbestands-Shops ab, VOR dem Loeschen")
+    void aufgebenBautShopsAb() {
+        buch.nehmen(WELT, anna, 10, 10, VIELE);
+        List<Shopabbau.Raum> raeume = new java.util.ArrayList<>();
+        buch.gibShopabbau((raum, woher) -> {
+            raeume.add(raum);
+            return false;
+        });
+
+        assertThrows(IllegalStateException.class, () -> buch.aufgeben(WELT, anna, 10, 10),
+                "ein stehender Shop haelt die Parzelle");
+        assertEquals(1, lager.anzahlVon(WELT, anna), "die Parzelle bleibt vergeben");
+        assertTrue(raeume.get(0).enthaelt(WELT, 10, 64, 10));
+        assertFalse(raeume.get(0).enthaelt(WELT, 1_000, 64, 10), "andere Parzelle");
+        assertFalse(raeume.get(0).enthaelt("andere", 10, 64, 10), "andere Welt");
+
+        buch.gibShopabbau((raum, woher) -> true);
+        assertEquals(ERTEILT, buch.betreiberFreigeben(WELT, 10, 10).bescheid(),
+                "Freigeben laeuft ueber denselben Weg");
+        assertEquals(0, lager.anzahlVon(WELT, anna));
+    }
 }

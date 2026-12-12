@@ -4,9 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.bluecolored.bluemap.api.AssetStorage;
-import de.bluecolored.bluemap.api.markers.MarkerSet;
-import de.bluecolored.bluemap.api.markers.POIMarker;
 import de.freimarken.kern.Bannerform;
 import de.freimarken.kern.Feldgrenze;
 import de.freimarken.kern.Freistadtbuch;
@@ -25,14 +22,13 @@ import de.freimarken.kern.Wappen;
 import de.freimarken.kern.Warpverzeichnis;
 import de.freimarken.kern.Wirtschaftsstand;
 import de.freimarken.kern.Wirtschaftswerte;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.logging.Handler;
@@ -42,6 +38,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Das Stadtwappen auf der Karte [09.12.2026, E16]: Vorrang vor dem Stadtbanner an der EINEN
@@ -166,44 +163,60 @@ class StadtwappenKarteBahnETest {
                 991, 1279, "#395948", banner, 2), List.of("carastadt"), wappen);
     }
 
-    private static MarkerSet ebene(Kartenziel.Stadt stadt) {
-        return Stadtkarte.ebene(new Kartenziel.Stand(KARTE, "Freistaedte", List.of(stadt)),
-                banner -> "banner.png", wappen -> "wappen-" + wappen.normalform() + ".png",
-                NIE);
+    private static String ebene(Kartenziel.Stadt stadt) {
+        return Stadtkarte.inhalt(new Kartenziel.Stand(KARTE, "Freistaedte", List.of(stadt)),
+                "freimarken:freistaedte", banner -> "banner.png",
+                wappen -> "wappen-" + wappen.normalform() + ".png", NIE);
+    }
+
+    private static int zaehle(String text, String stueck) {
+        int zahl = 0;
+        for (int stelle = text.indexOf(stueck); stelle >= 0;
+                stelle = text.indexOf(stueck, stelle + 1)) {
+            zahl++;
+        }
+        return zahl;
     }
 
     @Test
     @DisplayName("31ua-30 - Karte: Stadtwappen VOR Stadtbanner unter derselben Kennung; ohne"
             + " Wappen das Banner, ohne beides nur die Flaeche")
     void vorrang() {
-        String symbol = "banner-" + KASSE;
+        String symbol = "\"symbol\": {\"id\": \"banner-" + KASSE + "\", \"bild\": ";
 
-        MarkerSet beides = ebene(stadt(Optional.of(KREUZ), Optional.of(ROT)));
-        assertEquals(2, beides.getMarkers().size(), "Flaeche und EIN Symbol");
-        assertEquals("wappen-red|.png", ((POIMarker) beides.get(symbol)).getIconAddress());
+        String beides = ebene(stadt(Optional.of(KREUZ), Optional.of(ROT)));
+        assertEquals(1, zaehle(beides, "\"symbol\""), "Flaeche und EIN Symbol");
+        assertTrue(beides.contains(symbol + "\"wappen-red|.png\""), beides);
 
-        MarkerSet nurWappen = ebene(stadt(Optional.empty(), Optional.of(ROT)));
-        assertEquals("wappen-red|.png", ((POIMarker) nurWappen.get(symbol)).getIconAddress());
+        String nurWappen = ebene(stadt(Optional.empty(), Optional.of(ROT)));
+        assertTrue(nurWappen.contains(symbol + "\"wappen-red|.png\""), nurWappen);
 
-        MarkerSet nurBanner = ebene(stadt(Optional.of(KREUZ), Optional.empty()));
-        assertEquals("banner.png", ((POIMarker) nurBanner.get(symbol)).getIconAddress());
+        String nurBanner = ebene(stadt(Optional.of(KREUZ), Optional.empty()));
+        assertTrue(nurBanner.contains(symbol + "\"banner.png\""), nurBanner);
 
-        MarkerSet leer = ebene(stadt(Optional.empty(), Optional.empty()));
-        assertEquals(1, leer.getMarkers().size(), "nur die Flaeche");
-        assertFalse(leer.getMarkers().containsKey(symbol));
+        String leer = ebene(stadt(Optional.empty(), Optional.empty()));
+        assertEquals(1, zaehle(leer, "\"x1\": 864"), "die Flaeche steht");
+        assertFalse(leer.contains("\"symbol\""), "nur die Flaeche");
     }
 
     @Test
     @DisplayName("31ua-31 - das Wappenbild heisst nach Fingerabdruck und Groesse, wird einmal"
             + " geschrieben und ist ein PNG")
-    void wappenbild() {
-        Bildablage ablage = new Bildablage();
+    void wappenbild(@TempDir Path bilder) throws Exception {
         String name = "freimarken-wappen-" + ROT_KREUZ.fingerabdruck() + "-2.png";
+        assertEquals(name, Stadtkarte.wappenname(ROT_KREUZ, 2));
+        List<String> geschrieben = new ArrayList<>();
 
-        assertEquals("assets/" + name, Stadtkarte.bildadresse(ablage, ROT_KREUZ, 2));
-        assertEquals("assets/" + name, Stadtkarte.bildadresse(ablage, ROT_KREUZ, 2));
-        assertEquals(List.of(name), ablage.geschrieben, "ein zweites Mal nicht geschrieben");
-        byte[] png = ablage.dateien.get(name);
+        assertEquals(name, Stadtkarte.bild(bilder, name, () -> {
+            geschrieben.add(name);
+            return ROT_KREUZ.png(2);
+        }));
+        assertEquals(name, Stadtkarte.bild(bilder, name, () -> {
+            geschrieben.add(name);
+            return ROT_KREUZ.png(2);
+        }));
+        assertEquals(List.of(name), geschrieben, "ein zweites Mal nicht geschrieben");
+        byte[] png = Files.readAllBytes(bilder.resolve(name));
         assertEquals(List.of(0x89, 0x50, 0x4e, 0x47), List.of(png[0] & 0xff, png[1] & 0xff,
                 png[2] & 0xff, png[3] & 0xff), "eine PNG-Datei");
     }
@@ -302,43 +315,5 @@ class StadtwappenKarteBahnETest {
         assertEquals(1, Quellen.zaehle(plugin, "lauf.wappenWeg(kasse);"));
         assertEquals(0, Quellen.zaehle(plugin, "stadtmenue.gibWappen(wappenbuch,"
                 + " sprache::goldmark, kasse -> { },"));
-    }
-
-    /** Eine Bildablage im Speicher. */
-    private static final class Bildablage implements AssetStorage {
-
-        private final Map<String, byte[]> dateien = new HashMap<>();
-        private final List<String> geschrieben = new ArrayList<>();
-
-        @Override
-        public OutputStream writeAsset(String name) {
-            geschrieben.add(name);
-            return new ByteArrayOutputStream() {
-                @Override
-                public void close() {
-                    dateien.put(name, toByteArray());
-                }
-            };
-        }
-
-        @Override
-        public Optional<InputStream> readAsset(String name) {
-            return Optional.empty();
-        }
-
-        @Override
-        public boolean assetExists(String name) {
-            return dateien.containsKey(name);
-        }
-
-        @Override
-        public String getAssetUrl(String name) {
-            return "assets/" + name;
-        }
-
-        @Override
-        public void deleteAsset(String name) {
-            dateien.remove(name);
-        }
     }
 }

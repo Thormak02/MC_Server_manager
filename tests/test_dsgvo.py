@@ -108,6 +108,10 @@ def test_40g_der_plan_ist_gueltig_und_loescht_nie_echtgeld():
     # Merge 40: Adresshashes der Zweitkonten-Wache und der Goldmark-Kauf der Drachenfluege
     assert ds.regel_fuer(plan, "freimarken", "adresskonten")["regel"] == "loeschen"
     assert ds.regel_fuer(plan, "freimarken", "drachenflug_frei")["regel"] == "pseudonymisieren"
+    # 42j: offene Buendniseinladungen (einladender, besitzer)
+    assert ds.regel_fuer(plan, "freimarken", "buendnis_einladung")["regel"] == "loeschen"
+    # 42j-n: die Fertigkeitskurve - eine Zeile ohne Spieler
+    assert ds.regel_fuer(plan, "freimarken", "fertigkeit_kurve")["regel"] == "behalten"
     roh = ds.PLAN_DATEI.read_bytes()
     assert roh == roh.decode("ascii").encode("ascii") and b"\r" not in roh
 

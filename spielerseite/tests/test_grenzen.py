@@ -32,6 +32,12 @@ ERWARTETE_SQL = {
     "profil.SQL_GOLDMARK", "profil.SQL_BERUFE", "profil.SQL_BERUFSSTUFEN", "profil.SQL_PARZELLEN",
     "profil.SQL_FREISTAEDTE", "profil.SQL_GRUNDSTUECKE", "profil.SQL_INSELN",
     "profil.SQL_TAGESBONUS",
+    # 41c: Ehe und Fertigkeiten im Profil, das Bündnis auf der Stadtseite.
+    "profil.SQL_EHE", "profil.SQL_FERTIGKEITEN", "staedte.SQL_STADT_BUENDNIS",
+    # 42j: der Bündnisname je Stadt, getrennt von SQL_STAEDTE (einzeln abgefangen).
+    "staedte.SQL_STAEDTE_BUENDNIS",
+    # 42j-n: die Fertigkeitskurve, vom Plugin geschrieben (Schritt 116).
+    "profil.SQL_FERTIGKEIT_KURVE",
     "meldungen.SQL_MELDUNGEN",
     # Die öffentlichen Seiten (Schritt 17, zweiter Bauabschnitt).
     "ueberblick.SQL_SPIELER_ZAHL", "ueberblick.SQL_FREISTAEDTE_ZAHL",
@@ -56,6 +62,8 @@ ERWARTETE_SQL = {
     "auftragsbrett.SQL_AUFTRAEGE",
     # Der Entbannungsantrag (40g): geltender Bann beim Eingang, und ob er noch gilt.
     "entbannung.SQL_GELTENDER_BANN", "entbannung.SQL_BANN_GILT",
+    # Der Markt von außen (11.12.2026, B40; Nutzer 12.12.): die Kistenshops, gesucht wird in Python.
+    "markt.SQL_SHOPS",
 }
 # Die Sätze ins eigene Schema - beim Namen, nicht als Zahl: Ein neuer Satz kostet hier
 # eine Zeile, und die steht im Diff.
@@ -450,9 +458,13 @@ def test_jeder_aufruf_nennt_eine_konstante():
     # 40g Entbannungsantrag: frage 40 (geltender Bann, Bann gilt noch), frage_eigen 22
     # (offene, je Bann, Stand, Banne der Antraege), schreibe_eigen 16 (anlegen, loeschen
     # unbeantwortete zum Bann, loeschen beantwortete nach Frist und verworfene).
-    assert befund.gezaehlt == {"frage": 40, "frage_eigen": 22, "schreibe_eigen": 16}
+    # B41 Markt von außen: frage +1 (markt.lies_markt); 41c: frage +1
+    # (staedte.SQL_STADT_BUENDNIS), weitergereicht 19 (_eine(SQL_EHE), _liste(SQL_FERTIGKEITEN) im Profil).
+    # 42j: frage +1 (staedte.SQL_STAEDTE_BUENDNIS, getrennt von SQL_STAEDTE).
+    # 42j-n: weitergereicht +1 (_eine(SQL_FERTIGKEIT_KURVE) im Profil).
+    assert befund.gezaehlt == {"frage": 43, "frage_eigen": 22, "schreibe_eigen": 16}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
-    assert befund.weitergereicht == 17
+    assert befund.weitergereicht == 20
     assert befund.durchreicher == ["zwischenspeicher.py:frage",
                                    "zwischenspeicher.py:frage_eigen"]
     assert befund.formatiert == [":".join(FORMAT_ERLAUBT)]

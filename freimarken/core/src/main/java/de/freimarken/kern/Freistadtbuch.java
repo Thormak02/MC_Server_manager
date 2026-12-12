@@ -295,6 +295,28 @@ public final class Freistadtbuch {
      */
     private java.util.function.Consumer<Parzelle> stadtende = stadt -> { };
 
+    /**
+     * Der Shopabbau beim Ende einer Stadt [I42 Nacharbeit] - ab Werk keiner. Laeuft VOR
+     * dem Zug des Endes (eigene Zuege je Kiste), nach dessen Pruefungen; nur wenn das
+     * Stadtgebiet frei von Spielershops ist, endet die Stadt.
+     */
+    private Shopabbau.Anschluss shopabbau = Shopabbau.Anschluss.KEINER;
+
+    /** Den Shopabbau hereingeben - einmal beim Start. */
+    public void gibShopabbau(Shopabbau.Anschluss anschluss) {
+        this.shopabbau = anschluss == null ? Shopabbau.Anschluss.KEINER : anschluss;
+    }
+
+    /**
+     * Das Stadtgebiet als Raum - dieselbe Rechnung wie {@link #stadtAn}, nur ohne Lager:
+     * Die Stadt ist schon in der Hand.
+     */
+    private Shopabbau.Raum stadtgebiet(Parzelle stadt) {
+        return (w, x, y, z) -> stadt.welt().equals(w)
+                && plan.feldBei(x, z) == Stadtfeldplan.Feld.STADTFELD
+                && plan.feldNummer(x) == stadt.x() && plan.feldNummer(z) == stadt.z();
+    }
+
     /** Den Stadtende-Haken hereingeben - einmal beim Start (richteBahnEEin). */
     public void gibStadtende(java.util.function.Consumer<Parzelle> haken) {
         this.stadtende = haken == null ? stadt -> { } : haken;
@@ -1510,6 +1532,21 @@ public final class Freistadtbuch {
      * Zustand, den ein Betreiber von Hand ausgleichen muesste, gibt es darum nicht.
      */
     private Endeentscheid beende(Parzelle stadt) {
+        // DIE SHOPS GEHEN VOR DER STADT [I42 Nacharbeit, Nutzerentscheid 12.12.2026] -
+        // nach der Buergerfrage (sonst gingen sie bei einer Stadt, die gar nicht endet)
+        // und VOR dem Zug: Bleibt ein Shop stehen, bleibt die Stadt, und der naechste
+        // Versuch baut erneut ab. Im Zug selbst wird die Buergerfrage noch einmal gestellt.
+        try {
+            if (fremdesGrundstueckIn(stadt)) {
+                return new Endeentscheid(Endebescheid.NOCH_BUERGER, Optional.of(stadt),
+                        0L, 0L);
+            }
+            if (!shopabbau.raeume(stadtgebiet(stadt), "Stadt " + stadt.name())) {
+                return new Endeentscheid(Endebescheid.GESTOERT, Optional.of(stadt), 0L, 0L);
+            }
+        } catch (RuntimeException | LinkageError fehler) {
+            return Endeentscheid.geworfen(Endebescheid.GESTOERT, Optional.of(stadt), fehler);
+        }
         Endeentscheid ende;
         try {
             ende = zug.fuehreAus(() -> beendeImZug(stadt));

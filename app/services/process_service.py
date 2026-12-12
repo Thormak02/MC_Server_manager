@@ -1627,6 +1627,18 @@ def start_server(
             console_service.append_output(
                 server.id, f"Freimarken-Plugin nicht aktualisiert: {type(exc).__name__}")
 
+        # Live-Start automatisch [E41]: Bauseite (bei geaenderter Lieferung) und neue bzw.
+        # ausgemusterte config-Schluessel - NACH dem Jar, denn beide lesen dessen Vorgabe.
+        # Ein eigener Haken: vor_dem_start oben endet frueh, wenn das Jar schon stimmt.
+        try:
+            from app.services import live_start_service
+
+            for zeile in live_start_service.vor_dem_start(db, server):
+                console_service.append_output(server.id, zeile)
+        except Exception as exc:  # noqa: BLE001 - darf den Start nie verhindern
+            console_service.append_output(
+                server.id, f"Live-Start-Automatik uebersprungen: {type(exc).__name__}")
+
         # Die Karte (BlueMap) eines Freimarken-Servers: fehlt sie, kommt sie jetzt von
         # Modrinth (geheftete Fassung), und ihre Dateien werden gesetzt - der Server ist aus.
         try:

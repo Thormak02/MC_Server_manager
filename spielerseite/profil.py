@@ -50,7 +50,15 @@ Wert aus der Anfrage. Die Spalten sind in ``Datenbank.java`` des Plugins nachges
   wer ohne gelistete Stufe zugestimmt hat, liest denselben Satz wie im Spiel
   (``stiftertafel.ohne-stufe``), und ihm rät die Seite nicht zu ``/mitglied tafel an``.
 
-Die drei Abschnitte Haus, Gestiftet und Stiftertafel fängt die Seite EINZELN ab: Fehlt ein
+- ``ehe`` (110) - NUR die eigene, geschlossene Ehe (``vermerk = 0``): Partner und seit wann.
+  Der Scheidungsantrag, der gemeinsame Heimatpunkt und der Scheidungsvermerk (``vermerk = 1``)
+  bleiben ungelesen. Der Partner sieht dieselbe Ehe in SEINEM Profil.
+- ``fertigkeiten`` (111) - die Erfahrung je Grundberuf; die Stufe rechnet
+  ``fertigkeitsstufe`` mit der Kurve aus ``fertigkeit_kurve`` (116), die das Plugin beim Start
+  und beim Neuladen schreibt. Fehlt die Zeile oder ist sie nicht lesbar, zeigt die Seite nur
+  die Erfahrung (und KEIN "nicht lesbar" - die Erfahrung steht ja).
+
+Die drei Abschnitte Haus, Gestiftet und Stiftertafel (dazu Ehe und Fertigkeiten) fängt die Seite EINZELN ab: Fehlt ein
 Leserecht oder eine Tabelle (Plugin oder ``datenbank_einrichten.ps1`` noch nicht nachgezogen),
 steht dort "gerade nicht lesbar" statt eines Leer-Satzes, und das übrige Profil bleibt.
 
@@ -105,6 +113,23 @@ SQL_BERUFE = ("SELECT beruf, geaendert_am FROM berufe "
 # ihre Zeile (die Stufe ruht), darum steht hier jede, nicht nur die der aktiven Berufe.
 SQL_BERUFSSTUFEN = ("SELECT beruf, stufe FROM berufsstufen "
                     "WHERE spieler = :ich AND stufe > 0 ORDER BY beruf LIMIT :grenze")
+
+# Die eigene Ehe (110). vermerk = 1 ist keine Ehe, sondern der ungelesene Scheidungsvermerk.
+# Der Name des Partners im selben Satz: :ich bleibt die Kennung der Sitzung.
+SQL_EHE = ("SELECT e.partner, e.seit, n.name FROM ehe e "
+           "LEFT JOIN spielernamen n ON n.spieler = e.partner "
+           "WHERE e.spieler = :ich AND e.vermerk = 0")
+
+# Die Fertigkeiten (111): Erfahrung je Grundberuf, eine Zeile erst ab der ersten Erfahrung.
+SQL_FERTIGKEITEN = ("SELECT beruf, erfahrung FROM fertigkeiten "
+                    "WHERE spieler = :ich AND erfahrung > 0 ORDER BY beruf LIMIT :grenze")
+
+# Die Kurve der Fertigkeitsstufen (116): EINE Zeile, geschrieben vom Plugin.
+SQL_FERTIGKEIT_KURVE = ("SELECT basis, zuwachs, hoechststufe FROM fertigkeit_kurve "
+                        "WHERE id = 1")
+
+# Die Grenzen wie Fertigkeitsablage.Kurve im Plugin (hoechststufe bis HOECHSTE_STUFE).
+KURVE_HOECHSTE_STUFE = 1000
 
 SQL_PARZELLEN = ("SELECT id, welt, x, z, art, eltern_id, name, erworben_am FROM parzellen "
                  "WHERE eigentuemer = :ich AND art IN ('parzelle', 'gruppe') "
@@ -171,6 +196,40 @@ def _liste(quelle: Quelle, sql: str, ich: str) -> tuple[list[dict[str, Any]], bo
 def _eine(quelle: Quelle, sql: str, werte: dict[str, Any]) -> dict[str, Any] | None:
     zeilen = quelle.frage(sql, werte, grenze=1)
     return zeilen[0] if zeilen else None
+
+
+def fertigkeitsstufe(kurve: tuple[int, int, int] | None, erfahrung: int) -> int | None:
+    """Die Stufe zu einer Erfahrung - wie Fertigkeitswerte.stufe im Plugin; ohne Kurve None."""
+    if kurve is None:
+        return None
+    basis, zuwachs, hoechststufe = kurve
+    stufe = 0
+    while stufe < hoechststufe:
+        s = stufe + 1
+        if s * basis + zuwachs * s * (s - 1) // 2 > erfahrung:
+            break
+        stufe = s
+    return stufe
+
+
+def _kurve(quelle: Quelle) -> tuple[int, int, int] | None:
+    """Die Kurve aus fertigkeit_kurve - None ohne Zeile, bei Lesefehler oder ungültigen
+    Werten. Ein Fehler hier kostet nur die Stufe, nie den Fertigkeitsabschnitt."""
+    try:
+        zeile = _eine(quelle, SQL_FERTIGKEIT_KURVE, {})
+    except DatenFehler as fehler:
+        log.warning("Profil, Fertigkeitskurve nicht lesbar: %s", fehler.genauer)
+        return None
+    if not zeile:
+        return None
+    try:
+        kurve = (int(zeile["basis"]), int(zeile["zuwachs"]), int(zeile["hoechststufe"]))
+    except (KeyError, TypeError, ValueError):
+        return None
+    basis, zuwachs, hoechststufe = kurve
+    if basis < 1 or zuwachs < 0 or not 1 <= hoechststufe <= KURVE_HOECHSTE_STUFE:
+        return None
+    return kurve
 
 
 def _abschnitt(name: str, lesen: Any, nicht_lesbar: list[str]) -> Any:
@@ -316,6 +375,14 @@ def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
     tafel = _abschnitt("stiftertafel", lambda: _eine(quelle, SQL_STIFTERTAFEL, {"ich": ich}),
                        nicht_lesbar)
     tafel_unlesbar = len(nicht_lesbar) > vorher
+    ehe = _abschnitt("ehe", lambda: _eine(quelle, SQL_EHE, {"ich": ich}), nicht_lesbar)
+    partner = str(ehe.get("partner") or "") if ehe else ""
+    fertig = _abschnitt("fertigkeiten", lambda: _liste(quelle, SQL_FERTIGKEITEN, ich),
+                        nicht_lesbar)
+    fertig_roh, mehr = fertig if fertig is not None else ([], False)
+    if mehr:
+        gekuerzt.append("Fertigkeiten")
+    kurve = _kurve(quelle)
 
     inseln = [{
         "art": INSELART.get(str(z.get("art")), str(z.get("art") or "")),
@@ -344,6 +411,12 @@ def lies_profil(quelle: Quelle, ich: str, *, jetzt: datetime,
         "berufe": [{"beruf": str(z.get("beruf") or ""), "seit": z.get("geaendert_am")}
                    for z in berufe],
         "berufsstufen": berufsstufen,
+        "fertigkeiten": [{"beruf": str(z.get("beruf") or ""),
+                          "erfahrung": _zahl(z.get("erfahrung")),
+                          "stufe": fertigkeitsstufe(kurve, _zahl(z.get("erfahrung")))}
+                         for z in fertig_roh],
+        "ehe": None if not partner else {"partner": anzeigename(partner, ehe.get("name")),
+                                         "seit": ehe.get("seit")},
         "parzellen": parzellen,
         "staedte": [{"name": z.get("name") or ("Freistadt " + str(z.get("id"))),
                      "welt": z.get("welt") or "", "seit": z.get("erworben_am"),

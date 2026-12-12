@@ -59,7 +59,11 @@ seiten:
       Mark; ueber Faktor 2 nur mit Bestaetigung), trauung-zahlt (teilen, antragsteller
       oder annehmender), anwesend-bloecke (so nah muss der Partner bei der Trauung
       stehen, 0 = egal wo), bedenkzeit-stunden (Wartezeit vor dem Vollzug einer
-      Scheidung) und partner-beitritt (Hinweis, wenn der Partner beitritt).
+      Scheidung), partner-beitritt (Hinweis, wenn der Partner beitritt), ansage
+      (Ansage an alle nach einer Trauung, ab Werk an) und pfarrer-bloecke (so nah am
+      Pfarrer, Figur mit menue trauung, bestaetigt man die Trauung; 0 bis 64, ab Werk
+      8, 0 = ueberall). Die Scheidungsgebuehr ist erst beim Vollzug faellig;
+      Steuerschuld sperrt Trauung und Vollzug der Scheidung.
     bloecke:
       - wirtschaft
       - parzellen
@@ -260,7 +264,8 @@ seiten:
       Buendnisse (buendnisse): Freistaedte schliessen sich zusammen (/buendnis); an,
       gruendung und umbenennen (Gebuehren in Mark, Senke; ueber Faktor 2 nur mit
       Bestaetigung), hoechstens (Staedte je Buendnis), name-min/name-max und
-      einladung-minuten (so lange gilt eine Einladung).
+      einladung-tage (so lange gilt eine Einladung, 1 bis 365 Tage; sie steht in der
+      Datenbank und erreicht einen abwesenden Stadtbesitzer beim Beitritt).
       Grenzen je Chunk (chunkgrenzen) gegen Redstone- und Trichterlawinen: an, welten
       (Weltnamen aus welten:), gruppen (je Gruppe anzeige, hoechstens 1 bis 4096 und die
       Blockarten; der hoechstens-te Block geht noch, der naechste wird mit einer Zeile an
@@ -464,8 +469,10 @@ seiten:
       Strafe von selbst: Das Team (freimarken.meldungen) liest einen Hinweis;
       amboss-ruhe-sekunden (0 bis 300) begrenzt den Satz am Amboss.
       Zweitkonten (moderation.zweitkonten): Adressen nur als gesalzener Hash, lokale nie;
-      aufbewahrung-tage ist die Loeschfrist (1 bis 365), stuendlich; fuer die Erkennung
-      einer Bannumgehung mindestens so lang wie der laengste Zeitbann. Das Team
+      aufbewahrung-tage ist die Loeschfrist (1 bis 365), stuendlich. Ein Gebannter, der
+      sich anzumelden versucht, frischt nur seinen schon vorhandenen Eintrag auf (neue
+      Adressen werden von ihm nicht gemerkt); wer nach einem Bann laenger als die Frist
+      nie mehr anklopft, faellt heraus. Das Team
       (freimarken.zweitkonten) liest beim Beitritt einen Hinweis und fragt /zweitkonten.
       Keine automatische Strafe. Das Salz liegt in zweitkonten-salz.txt im Pluginordner.
     bloecke:

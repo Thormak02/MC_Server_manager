@@ -73,19 +73,52 @@ final class Zweitkontenwache implements Listener {
         this.uhr = uhr;
     }
 
-    /** MONITOR: Nur wer wirklich hereinkommt, wird gemerkt. */
+    /**
+     * MONITOR: Nur wer wirklich hereinkommt, wird gemerkt. Ein Gebannter (KICK_BANNED)
+     * frischt nur einen SCHON VORHANDENEN Eintrag auf [D41] - so ueberdauert sein Hash
+     * einen Bann, der laenger ist als die Loeschfrist, solange er es versucht; eine neue
+     * Adresse wird von ihm nicht gemerkt (Datensparsamkeit).
+     */
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimAnmelden(AsyncPlayerPreLoginEvent ereignis) {
-        if (ereignis.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) {
+        AsyncPlayerPreLoginEvent.Result ergebnis = ereignis.getLoginResult();
+        if (ergebnis == AsyncPlayerPreLoginEvent.Result.ALLOWED) {
+            angemeldet(ereignis.getUniqueId(), ereignis.getName(), ereignis.getAddress());
+        } else if (ergebnis == AsyncPlayerPreLoginEvent.Result.KICK_BANNED) {
+            abgewiesen(ereignis.getUniqueId(), ereignis.getName(), ereignis.getAddress());
+        }
+    }
+
+    /** Ein Gebannter klopft an [D41]: nur auffrischen, nichts anlegen, kein Hinweis. */
+    void abgewiesen(UUID wer, String name, InetAddress adresse) {
+        String hash = hashOderNichts(name, adresse);
+        if (hash == null) {
             return;
         }
-        angemeldet(ereignis.getUniqueId(), ereignis.getName(), ereignis.getAddress());
+        hauptfaden.accept(() -> {
+            try {
+                ablage.get().frische(hash, wer, uhr.get());
+            } catch (RuntimeException fehler) {
+                protokoll.warning("Zweitkonten: Eintrag von " + name + " nicht aufgefrischt ("
+                        + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
+                        + ").");
+            }
+        });
     }
 
     /** Die Entscheidung ohne Ereignis - im Netzfaden, ohne Datenbank. */
     void angemeldet(UUID wer, String name, InetAddress adresse) {
-        if (!werte.get().an()) {
+        String hash = hashOderNichts(name, adresse);
+        if (hash == null) {
             return;
+        }
+        hauptfaden.accept(() -> merkeUndMelde(wer, name, hash));
+    }
+
+    /** Aus, lokal oder kein Hash: {@code null}. Im Netzfaden, ohne Datenbank. */
+    private String hashOderNichts(String name, InetAddress adresse) {
+        if (!werte.get().an()) {
+            return null;
         }
         if (Adresshash.lokal(adresse)) {
             // EINMAL je Start: Kommen ALLE lokal an, leitet der Proxy die echte Adresse
@@ -96,17 +129,15 @@ final class Zweitkontenwache implements Listener {
                         + " die echte Adresse nicht weiter, und die Erkennung wirkt nicht."
                         + " Diese Zeile kommt je Start nur einmal.");
             }
-            return;
+            return null;
         }
-        String hash;
         try {
-            hash = Adresshash.von(salz.get(), adresse);
+            return Adresshash.von(salz.get(), adresse);
         } catch (RuntimeException fehler) {
             protokoll.warning("Zweitkonten: kein Hash fuer " + name + " ("
                     + fehler.getClass().getSimpleName() + ": " + fehler.getMessage() + ")");
-            return;
+            return null;
         }
-        hauptfaden.accept(() -> merkeUndMelde(wer, name, hash));
     }
 
     /** Im Hauptfaden: merken, und bei geteilter Adresse dem Team sagen. */

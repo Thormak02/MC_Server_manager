@@ -40,6 +40,46 @@ public interface Buendnisablage {
         }
     }
 
+    /**
+     * Eine offene Einladung [12.12.2026, J42] - dauerhaft, damit sie einen Neustart
+     * ueberlebt und einen abwesenden Stadtbesitzer beim naechsten Beitritt erreicht.
+     *
+     * @param ziel die Kasse der eingeladenen Stadt
+     * @param buendnis die Kennung des einladenden Buendnisses
+     * @param einladender wer eingeladen hat
+     * @param besitzer der Besitzer der Zielstadt beim Einladen - nur fuer Hinweis und
+     *                 Vorschlag; annehmen und ablehnen prueft den JETZIGEN Besitzer
+     * @param bis bis wann sie gilt (ausschliesslich)
+     */
+    record Einladung(UUID ziel, UUID buendnis, UUID einladender, UUID besitzer, Instant bis) {
+
+        public Einladung {
+            if (ziel == null || buendnis == null || einladender == null || besitzer == null
+                    || bis == null) {
+                throw new IllegalArgumentException("Eine Einladung braucht Ziel, Buendnis,"
+                        + " Einladenden, Besitzer und Frist");
+            }
+        }
+    }
+
+    /** Alle Einladungen, auch abgelaufene, nach Ziel und Buendnis geordnet. */
+    List<Einladung> einladungen();
+
+    /** Legt eine Einladung an oder ersetzt die desselben Buendnisses an dasselbe Ziel. */
+    void ladeEin(Einladung einladung);
+
+    /** Loescht die Einladung dieses Buendnisses an dieses Ziel; true, wenn es sie gab. */
+    boolean loescheEinladung(UUID ziel, UUID buendnis);
+
+    /** Loescht alle Einladungen an diese Stadt. */
+    void loescheEinladungenAn(UUID ziel);
+
+    /** Loescht alle Einladungen dieses Buendnisses. */
+    void loescheEinladungenVon(UUID buendnis);
+
+    /** Loescht jede Einladung mit {@code bis <= jetzt}; gibt die Zahl zurueck. */
+    int loescheAbgelaufene(Instant jetzt);
+
     /** Alle Mitglieder aller Buendnisse. */
     List<Mitglied> alle();
 

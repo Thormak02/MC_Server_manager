@@ -173,6 +173,11 @@ class SchemaTest {
         // BAHN-D-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         -256569823, // Schritt 113 - Tabelle drachenflug_frei [11.12.2026, E40, Merge 40]
         // BAHN-E-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        -838448206, // Schritt 114 - Tabelle truhenbuch [12.12.2026, G42, Merge 42]
+        // BAHN-G-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        -1829412406, // Schritt 115 - Tabelle buendnis_einladung [12.12.2026, J42, Merge 42]
+        1323909662, // Schritt 116 - Tabelle fertigkeit_kurve [12.12.2026, J42 Nacharbeit, Merge 42]
+        // BAHN-J-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
     };
 
     private static String datenbanktext() {

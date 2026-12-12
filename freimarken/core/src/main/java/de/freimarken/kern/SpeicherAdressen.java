@@ -25,6 +25,13 @@ public final class SpeicherAdressen implements Adressablage {
     }
 
     @Override
+    public synchronized boolean frische(String hash, UUID spieler, Instant jetzt) {
+        Adressablage.pruefe(hash, spieler);
+        Objects.requireNonNull(jetzt, "jetzt");
+        return zeilen.computeIfPresent(new Schluessel(hash, spieler), (k, alt) -> jetzt) != null;
+    }
+
+    @Override
     public synchronized List<Eintrag> teilen(UUID spieler) {
         Objects.requireNonNull(spieler, "spieler");
         Map<UUID, Instant> andere = new HashMap<>();

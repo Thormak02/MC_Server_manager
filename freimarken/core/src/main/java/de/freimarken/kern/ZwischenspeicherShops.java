@@ -177,6 +177,29 @@ public final class ZwischenspeicherShops implements Shopablage {
         return war;
     }
 
+    /**
+     * Die Ablage dahinter [Prueferbefund I42]: fuer einen {@link Zug}, der NUR die
+     * Datenbank schreibt und die Karte erst nach dem Erfolg nachzieht
+     * ({@link #vergissGeloescht}). Ginge das Loeschen im Zug durch {@link #loesche},
+     * vergaesse die Karte den Shop schon vor dem Festschreiben - und nach einem
+     * Zurueckrollen stuende er in der Datenbank, aber nicht mehr hier.
+     */
+    public Shopablage wahrheit() {
+        return wahrheit;
+    }
+
+    /**
+     * Vergisst diesen Shop NUR in der Karte - nach einem Zug, der ihn in der
+     * {@link #wahrheit} geloescht hat und festgeschrieben ist.
+     */
+    public synchronized void vergissGeloescht(String welt, int x, int y, int z) {
+        pruefeGefuellt();
+        Kistenshop vorhanden = nachSchild.get(Kistenshop.schluesselVon(welt, x, y, z));
+        if (vorhanden != null) {
+            vergiss(vorhanden);
+        }
+    }
+
     /** Wie viele Shops die Karte haelt - fuer die Startzeile und die Proben. */
     public synchronized int anzahl() {
         return nachSchild.size();

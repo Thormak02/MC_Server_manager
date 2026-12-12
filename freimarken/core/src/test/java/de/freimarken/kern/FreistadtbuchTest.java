@@ -2679,4 +2679,74 @@ class FreistadtbuchTest {
         assertEquals(0L, stadtkasse.stand(zweite));
         assertEquals(700L, zweiteAblage.schuld(anna));
     }
+
+    // ------------------------- Shopabbau beim Ende einer Stadt [I42 Nacharbeit]
+
+    @Test
+    @DisplayName("42i-n1: Das Ende baut die Shops im Stadtgebiet ab, VOR dem Loeschen")
+    void endeBautShopsAb() {
+        Parzelle stadt = gegruendet();
+        java.util.List<Shopabbau.Raum> raeume = new java.util.ArrayList<>();
+        java.util.List<String> herkunft = new java.util.ArrayList<>();
+        java.util.List<Integer> staedteDabei = new java.util.ArrayList<>();
+        buch.gibShopabbau((raum, woher) -> {
+            staedteDabei.add(buch.staedte(WELT).size());
+            raeume.add(raum);
+            herkunft.add(woher);
+            return true;
+        });
+
+        assertEquals(Freistadtbuch.Endebescheid.BEENDET,
+                buch.gibAuf(WELT, anna, mitteX(stadt), mitteZ(stadt)).bescheid());
+
+        assertEquals(List.of(1), staedteDabei, "genau einmal, und die Stadt stand noch");
+        Shopabbau.Raum raum = raeume.get(0);
+        assertTrue(raum.enthaelt(WELT, mitteX(stadt), 64, mitteZ(stadt)), "Stadtmitte");
+        assertFalse(raum.enthaelt("andere", mitteX(stadt), 64, mitteZ(stadt)),
+                "andere Welt");
+        assertFalse(raum.enthaelt(WELT, buch.plan().feldMitte(stadt.x() + 1), 64,
+                mitteZ(stadt)), "Nachbarfeld");
+        assertEquals("Stadt " + stadt.name(), herkunft.get(0));
+    }
+
+    @Test
+    @DisplayName("42i-n2: Bleibt ein Shop stehen, bleibt die Stadt - aufgeben und raeumen")
+    void endeOhneAbbauBleibt() {
+        Parzelle stadt = gegruendet();
+        long vorher = kasse.guthaben(anna);
+        buch.gibShopabbau((raum, woher) -> false);
+
+        assertEquals(Freistadtbuch.Endebescheid.GESTOERT,
+                buch.gibAuf(WELT, anna, mitteX(stadt), mitteZ(stadt)).bescheid());
+        assertEquals(Freistadtbuch.Endebescheid.GESTOERT,
+                buch.raeume(WELT, "annastadt").bescheid());
+        assertEquals(1, buch.staedte(WELT).size(), "die Stadt steht");
+        assertEquals(vorher, kasse.guthaben(anna), "nichts erstattet");
+
+        // Der naechste Versuch baut erneut ab - und endet dann.
+        buch.gibShopabbau((raum, woher) -> true);
+        assertEquals(Freistadtbuch.Endebescheid.BEENDET,
+                buch.raeume(WELT, "annastadt").bescheid());
+        assertTrue(buch.staedte(WELT).isEmpty());
+    }
+
+    @Test
+    @DisplayName("42i-n3: Haelt ein Buerger die Stadt, wird nichts abgebaut")
+    void nochBuergerBautNichtsAb() {
+        Parzelle stadt = gegruendet();
+        SpeicherGrundstuecke grundstuecke = new SpeicherGrundstuecke();
+        buch.gibGrundstuecke(grundstuecke);
+        Stadtfeldplan plan = buch.plan();
+        grundstuecke.anlegen(WELT, stadt.id(), Zellquader.eineZelle(
+                plan.ersteZelle(stadt.x()), plan.ersteZelle(stadt.z())), bert, 5_000L);
+        int[] gerufen = {0};
+        buch.gibShopabbau((raum, woher) -> {
+            gerufen[0]++;
+            return true;
+        });
+
+        assertEquals(Freistadtbuch.Endebescheid.NOCH_BUERGER,
+                buch.gibAuf(WELT, anna, mitteX(stadt), mitteZ(stadt)).bescheid());
+        assertEquals(0, gerufen[0], "eine Stadt, die nicht endet, behaelt ihre Shops");
+    }
 }

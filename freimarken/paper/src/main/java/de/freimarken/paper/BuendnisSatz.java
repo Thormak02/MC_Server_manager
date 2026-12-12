@@ -7,7 +7,7 @@ enum BuendnisSatz implements Satz {
 
     GEGRUENDET("buendnis.gegruendet", Art.SATZ, "buendnis", "kosten"),
     UMBENANNT("buendnis.umbenannt", Art.SATZ, "buendnis", "kosten"),
-    EINGELADEN("buendnis.eingeladen", Art.SATZ, "stadt", "buendnis", "minuten"),
+    EINGELADEN("buendnis.eingeladen", Art.SATZ, "stadt", "buendnis", "tage"),
     EINLADUNG("buendnis.einladung", Art.SATZ, "stadt", "buendnis"),
     BEIGETRETEN("buendnis.beigetreten", Art.SATZ, "buendnis"),
     ABGELEHNT("buendnis.abgelehnt", Art.SATZ, "buendnis"),

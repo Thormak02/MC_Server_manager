@@ -89,4 +89,37 @@ public abstract class BuendnisVertrag {
                 .map(Buendnisablage.Mitglied::stadt).toList());
         assertThrows(IllegalStateException.class, () -> a.zahleEin(A, 1L));
     }
+
+    @Test
+    @DisplayName("42j-2 Einladungen: anlegen, ersetzen, Millisekunden, loeschen je Ziel, je"
+            + " Buendnis, einzeln und abgelaufen (bis <= jetzt)")
+    void einladungen() {
+        Buendnisablage a = ablage();
+        assertEquals(List.of(), a.einladungen());
+        Buendnisablage.Einladung ab = new Buendnisablage.Einladung(A, BUND, B, C, JETZT);
+        Buendnisablage.Einladung aa = new Buendnisablage.Einladung(A, ANDERER, B, C,
+                JETZT.plusMillis(1));
+        Buendnisablage.Einladung bb = new Buendnisablage.Einladung(B, BUND, A, C,
+                JETZT.plusMillis(2));
+        a.ladeEin(bb);
+        a.ladeEin(ab);
+        a.ladeEin(aa);
+        assertEquals(List.of(ab, aa, bb), a.einladungen());
+        // Ersetzen: dasselbe Ziel und Buendnis, neue Frist.
+        Buendnisablage.Einladung neu = new Buendnisablage.Einladung(A, BUND, C, B,
+                JETZT.plusSeconds(60));
+        a.ladeEin(neu);
+        assertEquals(List.of(neu, aa, bb), a.einladungen());
+        // Abgelaufen: bis <= jetzt - die Grenze genau getroffen.
+        assertEquals(1, a.loescheAbgelaufene(JETZT.plusMillis(1)));
+        assertEquals(List.of(neu, bb), a.einladungen());
+        assertTrue(a.loescheEinladung(B, BUND));
+        assertFalse(a.loescheEinladung(B, BUND));
+        a.ladeEin(bb);
+        a.loescheEinladungenAn(A);
+        assertEquals(List.of(bb), a.einladungen());
+        a.ladeEin(aa);
+        a.loescheEinladungenVon(BUND);
+        assertEquals(List.of(aa), a.einladungen());
+    }
 }

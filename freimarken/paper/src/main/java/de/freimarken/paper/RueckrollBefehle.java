@@ -15,6 +15,7 @@ import io.papermc.paper.command.brigadier.Commands;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
@@ -81,6 +82,12 @@ final class RueckrollBefehle {
     static final String BESTAETIGEN = "bestaetigen";
 
     /**
+     * Das Argument hinter {@link #BESTAETIGEN}: der Spieler, dessen Truhenzeilen
+     * zurueckgehen [G42]. Ohne ihn gehen nur Einlagen heraus; Entnahmen werden gemeldet.
+     */
+    static final String SPIELER = "spieler";
+
+    /**
      * Woher "jetzt" kommt.
      *
      * <p>Dieselbe Naht und derselbe Grund wie bei {@link LotterieBefehle.Uhr}: Ein
@@ -98,8 +105,31 @@ final class RueckrollBefehle {
     private final Uhr uhr;
     private final Logger protokoll;
 
+    /** Der Truhen-Rueckweg [G42] - {@code null} heisst: nur Bloecke. */
+    private final Truhenrueckweg truhen;
+
+    /** Name -> Kennung fuer den Spielerfilter des Truhen-Rueckwegs. */
+    private final BlockBefehle.Namenssuche namenssuche;
+
     RueckrollBefehle(Rueckrollung rollung, Blockbuchwerte werte, Sprache sprache,
                      Uhr uhr, Logger protokoll) {
+        this(rollung, werte, sprache, uhr, protokoll, null, name -> null);
+    }
+
+    /**
+     * Mit Truhen-Rueckweg [G42]: Nach dem Blocklauf laeuft derselbe Kasten und dasselbe
+     * Fenster durch das Truhenbuch. Entnahmen legt er nur zurueck, wenn ein Spieler
+     * genannt ist und die Zeile sicher ist - die Regel steht EINMAL, in
+     * {@link Truhenrueckweg#fuehre}.
+     */
+    RueckrollBefehle(Rueckrollung rollung, Blockbuchwerte werte, Sprache sprache,
+                     Uhr uhr, Logger protokoll, Truhenrueckweg truhen,
+                     BlockBefehle.Namenssuche namenssuche) {
+        if (namenssuche == null) {
+            throw new IllegalArgumentException("Die Namenssuche ist Pflicht");
+        }
+        this.truhen = truhen;
+        this.namenssuche = namenssuche;
         if (rollung == null || werte == null || sprache == null || uhr == null
                 || protokoll == null) {
             throw new IllegalArgumentException("Rueckrollung, Werte, Sprache, Uhr und"
@@ -162,7 +192,12 @@ final class RueckrollBefehle {
                                                                         .executes(this::schauDort)
                                                                         .then(Commands
                                                                                 .literal(BESTAETIGEN)
-                                                                                .executes(this::rolle)))))))));
+                                                                                .executes(this::rolle)
+                                                                                .then(Commands.argument(
+                                                                                                SPIELER,
+                                                                                                StringArgumentType
+                                                                                                        .word())
+                                                                                        .executes(this::rolleFuer))))))))));
     }
 
     /**
@@ -219,6 +254,25 @@ final class RueckrollBefehle {
      * Neustart - sie stehen in {@code OHNE_NEULADEZEILE}, Tafel 31cw haelt das.
      */
     private int rolle(CommandContext<CommandSourceStack> zusammenhang) {
+        return rolle(zusammenhang, null);
+    }
+
+    /**
+     * Mit Spielerfilter fuer das Truhenbuch [G42]. Der Name wird VOR dem Blocklauf
+     * aufgeloest: Ein Vertipper nach gesetzten Bloecken liesse einen halben Lauf zurueck.
+     */
+    private int rolleFuer(CommandContext<CommandSourceStack> zusammenhang) {
+        String gesucht = StringArgumentType.getString(zusammenhang, SPIELER);
+        UUID kennung = namenssuche.kennungVon(gesucht);
+        if (kennung == null) {
+            sende(zusammenhang, sprache.bau(BlockSatz.UNBEKANNT, 1L,
+                    Einsatz.von("name", gesucht)));
+            return 0;
+        }
+        return rolle(zusammenhang, kennung);
+    }
+
+    private int rolle(CommandContext<CommandSourceStack> zusammenhang, UUID spieler) {
         Rueckrollung.Weltlage welt = welt(zusammenhang);
         if (welt == null) {
             return 0;
@@ -227,6 +281,18 @@ final class RueckrollBefehle {
         Rueckrollung.Schau schau = geprueft(zusammenhang, welt, mitte);
         if (schau == null) {
             return 0;
+        }
+        if (schau.leer() && !schau.zuViele() && truhen != null) {
+            // Kein Block, aber vielleicht Truhenzeilen [G42]: Ein Diebstahl aendert
+            // keinen Block. Nur wenn auch das Truhenbuch nichts hat, gilt die Vorschau.
+            List<Component> truhenzeilen = truhenLauf(zusammenhang, welt, mitte, spieler);
+            if (truhenzeilen == null) {
+                return 0;
+            }
+            if (!truhenzeilen.isEmpty()) {
+                sende(zusammenhang, truhenzeilen);
+                return Command.SINGLE_SUCCESS;
+            }
         }
         if (schau.zuViele() || schau.leer()) {
             // Dieselben Zeilen wie in der Vorschau. Ein eigener Satz "zwischen Vorschau
@@ -250,7 +316,39 @@ final class RueckrollBefehle {
             return 0;
         }
         sende(zusammenhang, Blocktext.laufZeilen(sprache, lauf));
+        if (truhen != null) {
+            List<Component> truhenzeilen = truhenLauf(zusammenhang, welt, mitte, spieler);
+            if (truhenzeilen != null) {
+                sende(zusammenhang, truhenzeilen);
+            }
+        }
         return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * Der Truhen-Rueckweg [G42] - im selben Kasten und Fenster wie der Blocklauf, mit
+     * derselben Zeilengrenze. Leer, wenn das Truhenbuch dort nichts hat; {@code null},
+     * wenn es gestoert war (die Absage ist dann schon gesendet).
+     */
+    private List<Component> truhenLauf(CommandContext<CommandSourceStack> zusammenhang,
+                                       Rueckrollung.Weltlage welt, Blockort mitte,
+                                       UUID spieler) {
+        Instant bis = uhr.jetzt();
+        Instant von = bis.minus(Duration.ofMinutes(minuten(zusammenhang)));
+        Quader kasten = Rueckrollplan.kastenUm(mitte, radius(zusammenhang),
+                welt.unten(), welt.oben());
+        int grenze = rollung.grenzen().hoechsteBloecke();
+        Truhenrueckweg.Ergebnis ergebnis;
+        try {
+            ergebnis = truhen.fuehre(welt.schluessel(), kasten, von, bis, spieler,
+                    grenze, zusammenhang.getSource().getSender().getName());
+        } catch (RuntimeException fehler) {
+            protokoll.log(Level.WARNING, "Der Truhen-Rueckweg ist gescheitert - es kann"
+                    + " ein Teil zurueckgelegt sein.", fehler);
+            sende(zusammenhang, sprache.bau(BlockSatz.GESTOERT, 1L, Einsatz.keine()));
+            return null;
+        }
+        return Blocktext.truhenZeilen(sprache, ergebnis, grenze);
     }
 
     /** Zeigt die Vorschau - oder die Absage, die an ihrer Stelle steht. */

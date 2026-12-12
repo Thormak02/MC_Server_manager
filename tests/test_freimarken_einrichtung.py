@@ -1134,12 +1134,19 @@ def test_nach_dem_schemalauf_bekommt_jeder_gestoppte_server_das_jar(client, monk
         config_an.write_bytes(b"team: {}\n")
 
         antwort["code"] = 1
+        laufend.clear()
         assert fe.lege_schema_an(db)[0] == 1
         assert jar(aus).read_bytes() == b"ALT", "ohne Code 0 wird nichts verteilt"
 
+        # [K42] Laeuft ein Freimarken-Server, kein SchemaLauf: nur bauen und das Jar in
+        # die gestoppten Server - das Plugin hebt das Schema beim naechsten Start.
+        laufend.add(an.id)
         antwort["code"] = 0
+        laeufe = []
+        monkeypatch.setattr(fe.subprocess, "run", lambda befehl, **kw: laeufe.append(1))
         code, text = fe.lege_schema_an(db)
-        assert code == 0
+        assert code == fe.SCHEMA_AUFGESCHOBEN and laeufe == []
+        assert "aufgeschoben" in text and "schemalauf-an" in text
         assert jar(aus).read_bytes() == b"NEU"
         stand = Path(str(aus.base_path)) / fe.STAND_DATEI
         assert stand.read_text(encoding="utf-8") == "abc"
@@ -1147,12 +1154,17 @@ def test_nach_dem_schemalauf_bekommt_jeder_gestoppte_server_das_jar(client, monk
         assert config_an.read_bytes() == b"team: {}\n"
         assert not (Path(str(an.base_path)) / fe.STAND_DATEI).exists()
         assert "schemalauf-an: laeuft" in text
-        assert float((tmp_path / "schema-jar.txt").read_text(encoding="utf-8")) \
-            == neues.stat().st_mtime
+        assert not (tmp_path / "schema-jar.txt").exists()
 
-        # Ein zweiter Lauf (Nachzug) kopiert nichts erneut.
+        # Steht alles, laeuft der SchemaLauf; nur der noch alte Server bekommt das Jar.
+        laufend.clear()
+        monkeypatch.setattr(fe.subprocess, "run", lambda befehl, **kw: subprocess.CompletedProcess(
+            befehl, 0, "Schema vorher 80, nachher 107\n", ""))
         code, text = fe.lege_schema_an(db, bauen=False)
         assert code == 0 and "schemalauf-aus" not in text
+        assert jar(an).read_bytes() == b"NEU"
+        assert float((tmp_path / "schema-jar.txt").read_text(encoding="utf-8")) \
+            == neues.stat().st_mtime
 
 
 def test_neue_rechte_auch_in_einer_liste_in_einer_zeile():

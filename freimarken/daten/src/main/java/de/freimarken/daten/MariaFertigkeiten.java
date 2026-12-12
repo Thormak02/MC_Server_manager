@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -20,6 +21,15 @@ public final class MariaFertigkeiten implements Fertigkeitsablage {
     private static final String ADDIEREN =
             "INSERT INTO fertigkeiten (spieler, beruf, erfahrung) VALUES (?, ?, ?)"
                     + " ON DUPLICATE KEY UPDATE erfahrung = erfahrung + VALUES(erfahrung)";
+
+    /** [J42] Die Kurve: EINE Zeile unter dem festen Schluessel 1. */
+    private static final String KURVE_LESEN =
+            "SELECT basis, zuwachs, hoechststufe FROM fertigkeit_kurve WHERE id = 1";
+
+    private static final String KURVE_SCHREIBEN =
+            "INSERT INTO fertigkeit_kurve (id, basis, zuwachs, hoechststufe) VALUES (1, ?, ?, ?)"
+                    + " ON DUPLICATE KEY UPDATE basis = VALUES(basis), zuwachs = VALUES(zuwachs),"
+                    + " hoechststufe = VALUES(hoechststufe)";
 
     private final Datenbank datenbank;
 
@@ -60,6 +70,35 @@ public final class MariaFertigkeiten implements Fertigkeitsablage {
         } catch (SQLException fehler) {
             throw new IllegalStateException("Erfahrung nicht geschrieben: " + wer + " "
                     + beruf, fehler);
+        }
+    }
+
+    @Override
+    public Optional<Kurve> liesKurve() {
+        try (PreparedStatement a = datenbank.verbindung().prepareStatement(KURVE_LESEN);
+             ResultSet e = a.executeQuery()) {
+            if (!e.next()) {
+                return Optional.empty();
+            }
+            return Optional.of(new Kurve(e.getInt("basis"), e.getInt("zuwachs"),
+                    e.getInt("hoechststufe")));
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Fertigkeitskurve nicht lesbar", fehler);
+        }
+    }
+
+    @Override
+    public void schreibeKurve(Kurve kurve) {
+        if (kurve == null) {
+            throw new IllegalArgumentException("Ohne Kurve nichts zu schreiben");
+        }
+        try (PreparedStatement a = datenbank.verbindung().prepareStatement(KURVE_SCHREIBEN)) {
+            a.setInt(1, kurve.basis());
+            a.setInt(2, kurve.zuwachs());
+            a.setInt(3, kurve.hoechststufe());
+            a.executeUpdate();
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Fertigkeitskurve nicht geschrieben", fehler);
         }
     }
 }

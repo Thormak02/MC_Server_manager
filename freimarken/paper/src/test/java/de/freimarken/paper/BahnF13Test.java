@@ -230,9 +230,14 @@ class BahnF13Test {
                         Bankfachbuch.herkunft(fach)},
                 new String[] {"Bankfachbuch.java | herkunft(f)", "BANKFACH",
                         Bankfachbuch.herkunft(fach)},
+                // I42 Nacharbeit: die Kuendigung legt die Ladentruhe ("Laden <einheit>").
+                new String[] {"Mietbuch.java | herkunft", "ALLGEMEIN", "Laden halle-1"},
                 new String[] {"Mietlauf.java | herkunft", "ALLGEMEIN", ladenherkunft()},
                 new String[] {"Rueckbau.java | Bankfachbuch.herkunftHausrat(haus)", "BANKFACH",
-                        Bankfachbuch.herkunftHausrat("haus-1")});
+                        Bankfachbuch.herkunftHausrat("haus-1")},
+                // I42: Shopabbau legt beim Mietende ("Laden <einheit>", wie Mietlauf) und
+                // beim Besitzwechsel (Shops Dritter) - beides holt man mit /laden abholfach.
+                new String[] {"Shopabbau.java | herkunft", "ALLGEMEIN", "Laden halle-1"});
     }
 
     @Test

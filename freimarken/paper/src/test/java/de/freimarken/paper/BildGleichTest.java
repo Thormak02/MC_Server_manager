@@ -1823,6 +1823,12 @@ class BildGleichTest {
                                 + " kennt der Server nicht (mehr). Die Zeilen sind"
                                 + " trotzdem gemerkt, sonst versuchte jeder weitere Lauf"
                                 + " dasselbe wieder."),
+                new Zeile(BlockSatz.RUECKWEG_OHNE_INHALT, 1L,
+                        Einsatz.von("anzahl", 2L),
+                        "&#e3c57e  Leer zurueck: 2&#6e7a82 - Behaelter ohne Inhalt,"
+                                + " Schilder ohne Text. Der Inhalt fiel beim Abbau heraus;"
+                                + " ihn zurueckzulegen hiesse ihn zu verdoppeln. Von Hand"
+                                + " nachsehen."),
                 new Zeile(BlockSatz.RUECKWEG_KEIN_ORT, 1L,
                         Einsatz.keine(),
                         "&#a5b4bfDu hast keinen Ort&#6e7a82 - von der Konsole"
@@ -2355,6 +2361,22 @@ class BildGleichTest {
                                 .mit("verkaeufer", "Bert"),
                         "&#73bf96Bekommen!&#a5b4bf Die Zellen 37/19 bis 38/19 gehoeren jetzt"
                                 + " dir - geschenkt von &#edf1f3Bert&#a5b4bf."),
+                // 41b-13 [Prueferbefund B41]: der Kaeufer erfaehrt die gefolgten Shops.
+                new Zeile(FreistadtSatz.SHOPS_GEFOLGT, 1L, Einsatz.von("anzahl", "1"),
+                        "&#e3c57eAuf dem Grundstueck stand ein Kistenshop - Kiste und Ware"
+                                + " gehoeren jetzt dir.\n&#a5b4bfAngekauft wird dort nicht"
+                                + " mehr. Willst du ankaufen, bau das Schild ab und stell es"
+                                + " neu auf."),
+                new Zeile(FreistadtSatz.SHOPS_GEFOLGT, 2L, Einsatz.von("anzahl", "2"),
+                        "&#e3c57eAuf dem Grundstueck standen 2 Kistenshops - Kisten und Ware"
+                                + " gehoeren jetzt dir.\n&#a5b4bfAngekauft wird dort nicht"
+                                + " mehr. Willst du ankaufen, bau die Schilder ab und stell sie"
+                                + " neu auf."),
+                new Zeile(FreistadtSatz.SHOPS_GEFOLGT, 0L, Einsatz.von("anzahl", "0"),
+                        "&#e3c57eAuf dem Grundstueck standen 0 Kistenshops - Kisten und Ware"
+                                + " gehoeren jetzt dir.\n&#a5b4bfAngekauft wird dort nicht"
+                                + " mehr. Willst du ankaufen, bau die Schilder ab und stell sie"
+                                + " neu auf."),
                 new Zeile(FreistadtSatz.VERKAUFT, 1L,
                         Einsatz.von("zuschnitt", "37/19 bis 38/19")
                                 .mit("preis", "1.500 Mark")
@@ -6353,6 +6375,9 @@ class BildGleichTest {
                 new Zeile(MenueSatz.MB_FERTIG_HOECHSTE, 1L, Einsatz.von("erfahrung", 257500)
                         .mit("faehigkeiten", "noch keine Faehigkeit"),
                         "&#a5b4bfHoechste Stufe (257.500 Erfahrung) - noch keine Faehigkeit"),
+                // [41c] Das Buendnis einer Stadt auf der Karte - Klartext, kein Farbtag.
+                new Zeile(KosmetikSatz.KARTE_BUENDNIS, 1L, Einsatz.von("buendnis", "Hanse"),
+                        "Buendnis Hanse"),
                 // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
                 // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
                 // E12: das Stadtmenue (Seiten beim Ratsherrn und /freistadt ohne Argument).
@@ -6600,7 +6625,7 @@ class BildGleichTest {
                 new Zeile(HeiratSatz.ABGELEHNT_PARTNER, 1L, Einsatz.von("name", "Anna"),
                         "&#d9564dAnna hat deinen Antrag abgelehnt."),
                 new Zeile(HeiratSatz.TRAUUNG_ANGEBOT, 1L, Einsatz.von("name", "Anna").mit("preis", "5.000 Mark").mit("anteil", "2.500 Mark"),
-                        "&#a5b4bfDie Trauung mit Anna kostet 5.000 Mark, dein Anteil 2.500 Mark. Beim Pfarrer oder mit /heirat trauung bestaetigen und deinem Anteil - danach bestaetigt Anna den eigenen."),
+                        "&#a5b4bfDie Trauung mit Anna kostet 5.000 Mark, dein Anteil 2.500 Mark. Bestaetige beim Pfarrer (dort auch mit /heirat trauung bestaetigen und deinem Anteil) - danach bestaetigt Anna den eigenen."),
                 new Zeile(HeiratSatz.GETRAUT, 1L, Einsatz.von("name", "Anna"),
                         "&#edf1f3Ihr seid verheiratet: du und Anna!&#a5b4bf Euer gemeinsames Zuhause setzt ihr mit /heirat zuhause setzen."),
                 new Zeile(HeiratSatz.NICHT_VERLOBT, 1L, Einsatz.keine(),
@@ -6615,9 +6640,9 @@ class BildGleichTest {
                 new Zeile(HeiratSatz.PARTNER_OFFLINE, 1L, Einsatz.von("name", "Anna"),
                         "&#d9564dAnna muss zur Trauung online sein."),
                 new Zeile(HeiratSatz.TRAUUNG_WARTET, 1L, Einsatz.von("name", "Anna").mit("anteil", "2.500 Mark"),
-                        "&#73bf96Deine Zusage steht.&#a5b4bf Jetzt bestaetigt Anna den eigenen Anteil von 2.500 Mark - beim Pfarrer oder mit /heirat trauung bestaetigen."),
+                        "&#73bf96Deine Zusage steht.&#a5b4bf Jetzt bestaetigt Anna den eigenen Anteil von 2.500 Mark - beim Pfarrer (dort auch mit /heirat trauung bestaetigen)."),
                 new Zeile(HeiratSatz.TRAUUNG_ZUSAGE_PARTNER, 1L, Einsatz.von("name", "Anna").mit("preis", "5.000 Mark").mit("anteil", "2.500 Mark"),
-                        "&#edf1f3Anna hat die Trauung bestaetigt!&#a5b4bf Sie kostet 5.000 Mark, dein Anteil 2.500 Mark. Bestaetige beim Pfarrer oder mit /heirat trauung bestaetigen und deinem Anteil."),
+                        "&#edf1f3Anna hat die Trauung bestaetigt!&#a5b4bf Sie kostet 5.000 Mark, dein Anteil 2.500 Mark. Bestaetige beim Pfarrer (dort auch mit /heirat trauung bestaetigen und deinem Anteil)."),
                 new Zeile(HeiratSatz.STEUERSCHULD, 1L, Einsatz.von("name", "Anna"),
                         "&#d9564dAnna hat Steuerschuld - erst begleichen, dann trauen. Nichts gebucht."),
                 new Zeile(HeiratSatz.ZU_WENIG_GELD, 1L, Einsatz.von("name", "Anna").mit("betrag", "2.500 Mark"),
@@ -6628,6 +6653,10 @@ class BildGleichTest {
                         "&#d9564dEiner von euch ist inzwischen verheiratet - nichts gebucht."),
                 new Zeile(HeiratSatz.UNGEWISS, 1L, Einsatz.keine(),
                         "&#d9564dOb die Trauung ankam, liess sich nicht feststellen - vielleicht gebucht.&#a5b4bf Schau mit /heirat nach, bevor du es wiederholst."),
+                new Zeile(HeiratSatz.TRAUUNG_NUR_BEIM_PFARRER, 1L, Einsatz.keine(),
+                        "&#d9564dDie Trauung bestaetigst du beim Pfarrer in der Stadtkirche - geh zu ihm, dort geht auch /heirat trauung bestaetigen. Nichts gebucht."),
+                new Zeile(HeiratSatz.TRAUUNG_ANSAGE, 1L, Einsatz.von("name", "Anna").mit("partner", "Bert"),
+                        "&#edf1f3Anna und Bert haben sich in der Stadtkirche trauen lassen&#a5b4bf - herzlichen Glueckwunsch!"),
                 new Zeile(HeiratSatz.SCHEIDUNG_EINGEREICHT, 1L, Einsatz.von("ab", "12.12.2026 10:15").mit("preis", "5.000 Mark"),
                         "&#d9564dDie Scheidung ist eingereicht.&#a5b4bf Ab 12.12.2026 10:15 vollziehst du sie mit /heirat scheidung bestaetigen fuer 5.000 Mark. Bis dahin: /heirat scheidung zuruecknehmen"),
                 new Zeile(HeiratSatz.SCHEIDUNG_EINGEREICHT_PARTNER, 1L, Einsatz.von("name", "Anna").mit("ab", "12.12.2026 10:15"),
@@ -6645,7 +6674,9 @@ class BildGleichTest {
                 new Zeile(HeiratSatz.SCHEIDUNG_ZU_FRUEH, 1L, Einsatz.von("ab", "12.12.2026 10:15"),
                         "&#d9564dDie Bedenkzeit laeuft noch - vollziehen erst ab 12.12.2026 10:15."),
                 new Zeile(HeiratSatz.SCHEIDUNG_ZU_WENIG, 1L, Einsatz.von("preis", "5.000 Mark"),
-                        "&#d9564dDie Scheidung kostet 5.000 Mark - so viel hast du nicht. Nichts gebucht."),
+                        "&#d9564dDie Scheidung kostet 5.000 Mark - so viel hast du nicht. Nichts gebucht.&#a5b4bf Der Antrag bleibt stehen."),
+                new Zeile(HeiratSatz.SCHEIDUNG_STEUERSCHULD, 1L, Einsatz.keine(),
+                        "&#d9564dDu hast Steuerschuld - erst begleichen, dann die Scheidung vollziehen. Nichts gebucht, der Antrag bleibt stehen."),
                 new Zeile(HeiratSatz.SCHEIDUNG_PREIS, 1L, Einsatz.von("preis", "5.000 Mark"),
                         "&#d9564dDie Gebuehr ist jetzt 5.000 Mark - nichts gebucht. Bestaetige mit dem neuen Betrag."),
                 new Zeile(HeiratSatz.GESCHIEDEN, 1L, Einsatz.von("name", "Anna").mit("preis", "5.000 Mark"),
@@ -6735,8 +6766,8 @@ class BildGleichTest {
                         "&#73bf96Das Buendnis &#edf1f3Hanse&#73bf96 ist gegruendet - Gebuehr 50.000 Mark. Deine Stadt fuehrt es."),
                 new Zeile(BuendnisSatz.UMBENANNT, 1L, Einsatz.von("buendnis", "Hanse").mit("kosten", "50.000 Mark"),
                         "&#73bf96Das Buendnis heisst jetzt &#edf1f3Hanse&#73bf96 - Gebuehr 50.000 Mark."),
-                new Zeile(BuendnisSatz.EINGELADEN, 1L, Einsatz.von("stadt", "Nordheim").mit("buendnis", "Hanse").mit("minuten", "30"),
-                        "&#73bf96Nordheim ist in das Buendnis Hanse eingeladen - die Einladung gilt 30 Minuten."),
+                new Zeile(BuendnisSatz.EINGELADEN, 1L, Einsatz.von("stadt", "Nordheim").mit("buendnis", "Hanse").mit("tage", "7"),
+                        "&#73bf96Nordheim ist in das Buendnis Hanse eingeladen - Annahmefrist in Tagen: 7."),
                 new Zeile(BuendnisSatz.EINLADUNG, 1L, Einsatz.von("stadt", "Nordheim").mit("buendnis", "Hanse"),
                         "&#edf1f3Nordheim &#a5b4bfist in das Buendnis&#edf1f3 Hanse &#a5b4bfeingeladen. In der Stadt annehmen: /buendnis annehmen Hanse"),
                 new Zeile(BuendnisSatz.BEIGETRETEN, 1L, Einsatz.von("buendnis", "Hanse"),
@@ -7503,7 +7534,20 @@ class BildGleichTest {
                         "&#edf1f3Stadtfest in eins - noch 5 Min."));
     }
 
-    /** Bahn F40: die Grenze je Chunk und die Team-Saetze von /freimarken boden. */
+    /** Die Suchzeile von /markt suchen [I42] - eigene Methode, tabelle() steht an der 64-KB-Grenze. */
+    private static List<Zeile> tabelleMarktI42() {
+        return List.of(
+                new Zeile(MarktSatz.SUCHE_ZEILE, 1L,
+                        Einsatz.von("anbieter", "Anna").mit("welt", "freimarken:altfurt")
+                                .mit("x", 100).mit("y", -60).mit("z", 19).mit("menge", 5)
+                                .mit("ware", "STONE")
+                                .mit("besonders", " (mit Besonderheit)")
+                                .mit("kauf", " · Kauf 2 Mark")
+                                .mit("verkauf", ""),
+                        "&#a5b4bf  &#edf1f3Anna&#a5b4bf freimarken:altfurt 100/-60/19 · 5x"
+                                + " STONE (mit Besonderheit) · Kauf 2 Mark"));
+    }
+
     /** Die Drachenfluege [E40, Merge 40] - eigene Methode, tabelle() steht an der 64-KB-Grenze. */
     private static List<Zeile> tabelleDrachen() {
         return List.of(
@@ -7586,10 +7630,32 @@ class BildGleichTest {
                         "&#a5b4bfBoden um Parzelle 2/-1: abgebrochen, siehe Serverprotokoll."));
     }
 
+    /** Truhenbuch [G42 Nacharbeit] - eigene Tafel, tabelle() ist an der Grenze der Methodengroesse. */
+    private static List<Zeile> tabelleBahnG42() {
+        return List.of(
+                new Zeile(BlockSatz.TRUHE_ZEILE, 1L,
+                        Einsatz.von("zeit", "12.12.2026 18:00").mit("wer", "Anna")
+                                .mit("menge", "-3").mit("ware", "minecraft:diamond"),
+                        "&#a5b4bf  12.12.2026 18:00  Anna Behaelter -3 minecraft:diamond"),
+                new Zeile(BlockSatz.TRUHE_ZEILE_UNSICHER, 1L,
+                        Einsatz.von("zeit", "12.12.2026 18:00").mit("wer", "Anna")
+                                .mit("menge", "+2").mit("ware", "minecraft:dirt"),
+                        "&#6e7a82  12.12.2026 18:00  Anna Behaelter +2 minecraft:dirt (unsicher)"),
+                new Zeile(BlockSatz.RUECKWEG_TRUHEN, 1L,
+                        Einsatz.von("zurueck", 2L).mit("teilweise", 1L).mit("offen", 0L)
+                                .mit("gemeldet", 1L),
+                        "&#a5b4bf  Behaelter: 2 zurueck, 1 teilweise, 0 offen gelassen&#6e7a82 - 1"
+                                + " Zeilen nur gemeldet (kein Spieler genannt oder unsicher)."),
+                new Zeile(BlockSatz.RUECKWEG_TRUHEN_ZU_VIELE, 1L,
+                        Einsatz.von("zeilen", 501L).mit("grenze", 500L),
+                        "&#d9564d  Behaelter: mindestens 501 Zeilen&#6e7a82 - die Grenze liegt bei 500,"
+                                + " an den Behaeltern wurde NICHTS getan."));
+    }
+
     @ParameterizedTest(name = "11 - {0}")
     @MethodSource({"tabelle", "tabelleBahnA", "tabelleGedenken", "tabelleBahnE", "tabelleBahnB",
             "tabelleHeirat", "tabelleBuendnisKasse", "tabelleSchutz", "tabelleBahnF40",
-            "tabelleDrachen"})
+            "tabelleDrachen", "tabelleBahnG42", "tabelleMarktI42"})
     @DisplayName("11 - jede Zeile der Tabelle ist zeichengleich dem heutigen Bild")
     void bildIstZeichengleich(Zeile zeile) {
         Sprache sprache = Sprachprobe.spracheAusDemJar();
@@ -7630,6 +7696,8 @@ class BildGleichTest {
         tabelleSchutz().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleBahnF40().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleDrachen().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleBahnG42().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleMarktI42().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         // assertEquals auf die MENGE und nicht contains: Rot, wenn ein Schluessel keine
         // Zeile hat (Menge zu klein) UND wenn eine Zeile zu einem Schluessel steht, den es
         // nicht mehr gibt (Menge zu gross). Ohne das rutscht im Spiel eine Spalte, und

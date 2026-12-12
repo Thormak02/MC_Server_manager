@@ -130,6 +130,11 @@ public record Fertigkeitswerte(boolean an, Map<Taetigkeit, Integer> erfahrung, i
         return s * basis + (long) zuwachs * s * (s - 1) / 2L;
     }
 
+    /** Die Kurve allein [J42] - so steht sie in der Tabelle fertigkeit_kurve. */
+    public Fertigkeitsablage.Kurve kurve() {
+        return new Fertigkeitsablage.Kurve(basis, zuwachs, hoechststufe);
+    }
+
     /** Die Stufe zu einer Erfahrung - 0 bis {@link #hoechststufe}. */
     public int stufe(long erfahrung) {
         int stufe = 0;

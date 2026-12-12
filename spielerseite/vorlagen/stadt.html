@@ -28,6 +28,25 @@
   {% endif %}
 </section>
 
+{% if s.buendnis %}
+<section class="blatt">
+  <h2>Bündnis {{ s.buendnis.name }}</h2>
+  {% if s.buendnis.fuehrung %}
+  <p class="leise">Geführt von {{ s.buendnis.fuehrung }}.</p>
+  {% endif %}
+  <ul class="marken">
+    {% for b in s.buendnis.staedte %}
+    <li>{% if b.diese %}{{ b.name }}{% else %}<a href="/staedte/{{ b.id }}">{{ b.name }}</a>{% endif %}{% if b.fuehrt %} <span class="leise">(Führung)</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% elif s.buendnis_unlesbar %}
+<section class="blatt">
+  <h2>Bündnis</h2>
+  <p class="leise">Das Bündnis dieser Stadt ist gerade nicht lesbar – versuch es später noch einmal.</p>
+</section>
+{% endif %}
+
 <section class="blatt">
   <h2>Stadtbürger</h2>
   {% if s.buerger %}

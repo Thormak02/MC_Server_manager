@@ -30,3 +30,12 @@ def test_spielerseite_nimmt_vorgabe_und_unbekannte_nummer_als_stufe_n():
     e = Einstellungen.model_construct(stufennamen={1: "Geselle", 2: "Meister"})
     assert e.stufenname(2) == "Meister"
     assert e.stufenname(9) == "Stufe 9"
+
+
+def test_spielerseite_kennt_keine_eigene_fertigkeitskurve():
+    # 42j-n: Die Kurve steht nur noch im Plugin (fertigkeiten.kurve); die Spielerseite liest
+    # sie aus fertigkeit_kurve. Eine zweite Vorgabe in den Einstellungen waere wieder ein
+    # zweiter Ort, der bei jeder Kurvenaenderung nachgezogen werden muesste.
+    felder = set(Einstellungen.model_fields)
+    assert not {f for f in felder if f.startswith("fertigkeit")}, felder
+    assert not hasattr(Einstellungen, "fertigkeitsstufe")

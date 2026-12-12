@@ -164,6 +164,16 @@ class FertigkeitenBahnCTest {
             }
             innen.addiere(wer, beruf, erfahrung);
         }
+
+        @Override
+        public java.util.Optional<Kurve> liesKurve() {
+            return innen.liesKurve();
+        }
+
+        @Override
+        public void schreibeKurve(Kurve kurve) {
+            innen.schreibeKurve(kurve);
+        }
     }
 
     @Test

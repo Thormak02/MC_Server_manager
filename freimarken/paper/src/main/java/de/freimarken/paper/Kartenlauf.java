@@ -1,5 +1,7 @@
 package de.freimarken.paper;
 
+import de.freimarken.kern.Buendnisablage;
+import de.freimarken.kern.Buendnisbuch;
 import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Kartenbild;
 import de.freimarken.kern.Kosmetikablage;
@@ -10,6 +12,7 @@ import de.freimarken.kern.Stadtmarke;
 import de.freimarken.kern.Wappen;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -88,6 +91,23 @@ final class Kartenlauf {
     private boolean wappenGestoert;
 
     /**
+     * Wer die Buendnisse liest [41c] - {@code null}, solange es keine gibt (ohne Freistaedte
+     * oder vor dem Einrichten); dann steht kein Buendnis auf der Karte. Gefragt wird EINMAL
+     * je Stand, nie je Stadt.
+     */
+    private volatile Supplier<List<Buendnisbuch.Buendnis>> buendnisleser;
+
+    /**
+     * Der Buendnisname je Kassenkennung aus dem letzten gelungenen Lesen [41c]: Scheitert
+     * ein Lesen, bleibt dieser Stand auf der Karte, statt die Buendnisse eine Minute lang
+     * verschwinden zu lassen.
+     */
+    private Map<UUID, String> buendnisnamen = Map.of();
+
+    /** Ob das Lesen der Buendnisse scheiterte - die Klage kommt einmal. */
+    private boolean buendnisseGestoert;
+
+    /**
      * @param werte          die GELTENDE Kosmetik, beim Gebrauch gefragt - ein Neuladen
      *                       wirkt damit sofort
      * @param weltschluessel der Schluessel der Freistaedtewelt, wie das Buch ihn fuehrt
@@ -122,6 +142,15 @@ final class Kartenlauf {
         }
         wappen.remove(kasse);
         wappenVon(kasse);
+    }
+
+    /**
+     * Die Buendnisse fuer die Karte [41c] - einmal beim Start. Der Leser wird je Stand
+     * gefragt; eine Aenderung (Beitritt, Austritt, neuer Name) erscheint damit im naechsten
+     * Takt, ohne dass eine Tat die Karte rufen muesste.
+     */
+    void gibBuendnisse(Supplier<List<Buendnisbuch.Buendnis>> leser) {
+        buendnisleser = leser;
     }
 
     /** Die Stadt endet oder verfaellt - ihr Wappen steht nicht mehr auf der Karte. */
@@ -230,15 +259,58 @@ final class Kartenlauf {
         // Die Buergerzahl ALLER Staedte mit EINER Abfrage [R3, K7-Fund 3] - bis R3 ging je
         // Stadt eine an die Datenbank, jede Minute, im Hauptfaden.
         Map<Long, Integer> buerger = buch.buergerJeStadt(weltschluessel, staedte);
+        Map<UUID, String> buendnisse = buendnisnamen();
         List<Kartenziel.Stadt> gezeigt = new ArrayList<>();
         for (Stadtmarke marke : Kartenbild.marken(staedte, auswahl,
                 stadt -> buerger.getOrDefault(stadt.id(), 0), kosmetik, buch.plan())) {
-            gezeigt.add(new Kartenziel.Stadt(marke, klartext(sprache.bau(
+            List<String> detail = new ArrayList<>(klartext(sprache.bau(
                     KosmetikSatz.KARTE_DETAIL, marke.buerger(),
-                    Einsatz.von("stadt", marke.name()).mit("anzahl", marke.buerger()))),
-                    wappenVon(marke.kasse())));
+                    Einsatz.von("stadt", marke.name()).mit("anzahl", marke.buerger()))));
+            // [41c] Das Buendnis der Stadt als eigene Zeile darunter - ohne Buendnis keine.
+            String buendnis = buendnisse.get(marke.kasse());
+            if (buendnis != null) {
+                detail.addAll(klartext(sprache.bau(KosmetikSatz.KARTE_BUENDNIS, 1L,
+                        Einsatz.von("buendnis", buendnis))));
+            }
+            gezeigt.add(new Kartenziel.Stadt(marke, detail, wappenVon(marke.kasse())));
         }
         return new Kartenziel.Stand(kosmetik.karte(), ebene, gezeigt);
+    }
+
+    /**
+     * Der Buendnisname je Kassenkennung einer Mitgliedsstadt [41c] - leer ohne Leser. Wirft
+     * der Leser, gilt der letzte gelungene Stand (EINE Klage mit dem Typ des Fehlers, und
+     * eine Zeile, wenn es wieder geht).
+     */
+    private Map<UUID, String> buendnisnamen() {
+        Supplier<List<Buendnisbuch.Buendnis>> leser = buendnisleser;
+        if (leser == null) {
+            return Map.of();
+        }
+        try {
+            Map<UUID, String> namen = new HashMap<>();
+            List<Buendnisbuch.Buendnis> alle = leser.get();
+            for (Buendnisbuch.Buendnis buendnis : alle == null
+                    ? List.<Buendnisbuch.Buendnis>of() : alle) {
+                for (Buendnisablage.Mitglied mitglied : buendnis.mitglieder()) {
+                    namen.put(mitglied.stadt(), buendnis.name());
+                }
+            }
+            buendnisnamen = Map.copyOf(namen);
+            if (buendnisseGestoert) {
+                buendnisseGestoert = false;
+                protokoll.info("Karte: die Buendnisse lassen sich wieder lesen.");
+            }
+        } catch (RuntimeException | LinkageError fehler) {
+            if (!buendnisseGestoert) {
+                buendnisseGestoert = true;
+                protokoll.warning("Karte: die Buendnisse liessen sich nicht lesen - "
+                        + fehler.getClass().getSimpleName() + ": " + fehler.getMessage()
+                        + ". Bis es geht, steht der letzte Stand auf der Karte; diese Zeile"
+                        + " kommt einmal.");
+            }
+        }
+        return buendnisnamen;
     }
 
     /** Je Zeile ihr Text ohne Farben - die Karte zeigt Klartext. */

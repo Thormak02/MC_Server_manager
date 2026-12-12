@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -64,5 +65,31 @@ public abstract class FertigkeitsVertrag {
                 () -> a.addiere(ANNA, "x".repeat(33), 1L));
         assertThrows(IllegalArgumentException.class, () -> a.addiere(null, "bauer", 1L));
         assertEquals(Map.of(), a.lies(ANNA));
+    }
+
+    @Test
+    @DisplayName("42j-n1 Fertigkeitskurve: ohne Zeile leer, die zweite ersetzt die erste ganz")
+    void kurve() {
+        Fertigkeitsablage a = ablage();
+        assertEquals(Optional.empty(), a.liesKurve());
+        a.schreibeKurve(new Fertigkeitsablage.Kurve(100, 50, 100));
+        assertEquals(Optional.of(new Fertigkeitsablage.Kurve(100, 50, 100)), a.liesKurve());
+        // Alle drei Werte anders: ein vertauschter oder stehengebliebener faellt auf.
+        a.schreibeKurve(new Fertigkeitsablage.Kurve(7, 0, 1000));
+        assertEquals(Optional.of(new Fertigkeitsablage.Kurve(7, 0, 1000)), a.liesKurve());
+        assertEquals(Map.of(), a.lies(ANNA));
+    }
+
+    @Test
+    @DisplayName("42j-n2 Fertigkeitskurve: Werte ausserhalb der Grenzen und null werden abgewiesen")
+    void kurveAbgewiesen() {
+        assertThrows(IllegalArgumentException.class, () -> new Fertigkeitsablage.Kurve(0, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> new Fertigkeitsablage.Kurve(1, -1, 1));
+        assertThrows(IllegalArgumentException.class, () -> new Fertigkeitsablage.Kurve(1, 1, 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Fertigkeitsablage.Kurve(1, 1, Fertigkeitswerte.HOECHSTE_STUFE + 1));
+        Fertigkeitsablage a = ablage();
+        assertThrows(IllegalArgumentException.class, () -> a.schreibeKurve(null));
+        assertEquals(Optional.empty(), a.liesKurve());
     }
 }

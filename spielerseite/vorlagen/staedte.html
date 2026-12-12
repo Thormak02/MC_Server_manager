@@ -14,7 +14,7 @@
   <p class="hinweis">Gezeigt sind die ersten {{ staedte|length }} Freistädte.</p>
   {% endif %}
   <div class="tabelle"><table>
-    <thead><tr><th>Freistadt</th><th>Besitzer</th><th>Gegründet</th>
+    <thead><tr><th>Freistadt</th><th>Besitzer</th><th>Gegründet</th><th>Bündnis</th>
       <th class="zahlspalte">Stadtbürger</th><th class="zahlspalte">Freie Grundstücke</th>
       <th class="zahlspalte">ab</th></tr></thead>
     <tbody>
@@ -23,6 +23,7 @@
         <td><a href="/staedte/{{ s.id }}">{{ s.name }}</a></td>
         <td>{{ s.besitzer }}{% if s.besitzer_abzeichen %} <span class="abzeichen">{{ s.besitzer_abzeichen }}</span>{% endif %}</td>
         <td>{{ s.gegruendet|datum }}</td>
+        <td>{% if s.buendnis is none %}?{% elif s.buendnis %}{{ s.buendnis }}{% else %}–{% endif %}</td>
         <td class="zahlspalte">{{ s.buerger }}</td>
         <td class="zahlspalte">{{ s.frei }}</td>
         <td class="zahlspalte">{% if s.ab_preis is none %}–{% elif s.ab_preis == 0 %}verschenkt{% else %}{{ s.ab_preis|zahl }} Mark{% endif %}</td>

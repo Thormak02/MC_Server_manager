@@ -96,6 +96,21 @@ final class Markttext {
      */
     static List<Component> suchZeilen(Sprache sprache, String gesucht,
             List<Kistenshop> treffer, int hoechstens) {
+        return suchZeilen(sprache, gesucht, treffer, hoechstens, wer -> "?", "",
+                ware -> false);
+    }
+
+    /**
+     * Wie oben, mit Anbieter und Besonderheit je Treffer [12.12.2026, Befund B40 Nr. 4].
+     *
+     * @param namen      Spielername zu einer Kennung - im Spiel {@code Spielername::von}
+     * @param bundWort   was beim Bundshop als Anbieter steht - das Wort vom Bundschild
+     * @param besonders  ob die Ware eine Besonderheit hat (Name, Verzauberung)
+     */
+    static List<Component> suchZeilen(Sprache sprache, String gesucht,
+            List<Kistenshop> treffer, int hoechstens,
+            java.util.function.Function<java.util.UUID, String> namen, String bundWort,
+            java.util.function.Predicate<de.freimarken.kern.Warenprobe> besonders) {
         List<Component> zeilen = new ArrayList<>();
         if (treffer.isEmpty()) {
             zeilen.add(sprache.eineZeile(MarktSatz.SUCHE_LEER,
@@ -106,7 +121,10 @@ final class Markttext {
                 Einsatz.von("gegenstand", gesucht).mit("anzahl", treffer.size())));
         int zeigen = Math.min(treffer.size(), Math.max(1, hoechstens));
         for (Kistenshop shop : treffer.subList(0, zeigen)) {
-            zeilen.add(sprache.eineZeile(MarktSatz.ZEILE, zeilenwerte(sprache, shop)));
+            zeilen.add(sprache.eineZeile(MarktSatz.SUCHE_ZEILE, zeilenwerte(sprache, shop)
+                    .mit("anbieter", shop.demBund() ? bundWort : namen.apply(shop.besitzer()))
+                    .mit("besonders", besonders.test(shop.ware())
+                            ? sprache.wort(MarktSatz.BESONDERS, Einsatz.keine()) : "")));
         }
         if (treffer.size() > zeigen) {
             zeilen.add(sprache.eineZeile(MarktSatz.SUCHE_MEHR,

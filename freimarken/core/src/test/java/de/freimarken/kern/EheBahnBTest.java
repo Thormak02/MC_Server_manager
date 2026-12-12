@@ -528,4 +528,109 @@ class EheBahnBTest {
         assertTrue(buch.quittiere(B));
         assertEquals(Optional.empty(), buch.vermerk(B));
     }
+
+    /** Wie viele Buchungen mit diesem Grund er hat. */
+    private long buchungen(UUID wer, Buchungsgrund grund) {
+        return kasse.verlauf(wer, 50).stream().filter(b -> b.grund() == grund).count();
+    }
+
+    @Test
+    @DisplayName("41f-1 Scheidung: Einreichen bucht NICHTS; zu wenig Geld beim Vollzug bucht"
+            + " nichts und der Antrag bleibt; danach genau EINE Buchung")
+    void scheidungsgebuehrBeimVollzug() {
+        verlobe();
+        traueBeide(buch);
+        long vorher = kasse.guthaben(A);
+        assertEquals(Ehebuch.Scheidungsbescheid.EINGEREICHT, buch.reicheEin(A, T).bescheid());
+        assertEquals(vorher, kasse.guthaben(A));
+        assertEquals(0L, buchungen(A, Buchungsgrund.SCHEIDUNG));
+        Instant spaeter = T.plusSeconds(24 * 3600);
+        kasse.abbuchen(A, vorher - 299L, Buchungsgrund.BETREIBER_ABZUG);
+        assertEquals(Ehebuch.Scheidungsbescheid.ZU_WENIG_GELD,
+                buch.vollziehe(A, 300L, spaeter).bescheid());
+        assertEquals(299L, kasse.guthaben(A));
+        assertEquals(A, ablage.ehe(A).orElseThrow().scheidungVon());
+        assertEquals(spaeter, ablage.ehe(B).orElseThrow().scheidungAb());
+        kasse.gutschreiben(A, 1L, Buchungsgrund.BETREIBER_GUTSCHRIFT);
+        assertEquals(Ehebuch.Scheidungsbescheid.GESCHIEDEN,
+                buch.vollziehe(A, 300L, spaeter).bescheid());
+        assertEquals(0L, kasse.guthaben(A));
+        assertEquals(1L, buchungen(A, Buchungsgrund.SCHEIDUNG));
+        assertEquals(0L, buchungen(B, Buchungsgrund.SCHEIDUNG));
+    }
+
+    @Test
+    @DisplayName("41f-2 Scheidung: Steuerschuld des Vollziehenden sperrt den Vollzug - nichts"
+            + " gebucht, Antrag bleibt; der Partner ohne Schuld darf; bei Gebuehr 0 sperrt nichts")
+    void scheidungSteuersperre() {
+        verlobe();
+        traueBeide(buch);
+        List<UUID> gesperrt = new ArrayList<>(List.of(A));
+        buch.gibSteuersperre(new Steuersperre() {
+            @Override
+            public boolean gesperrt(UUID spieler) {
+                return gesperrt.contains(spieler);
+            }
+
+            @Override
+            public boolean stadtGesperrt(Parzelle stadt) {
+                return false;
+            }
+        });
+        // Einreichen sperrt sie nicht.
+        assertEquals(Ehebuch.Scheidungsbescheid.EINGEREICHT, buch.reicheEin(A, T).bescheid());
+        Instant spaeter = T.plusSeconds(24 * 3600);
+        long vorher = kasse.guthaben(A);
+        assertEquals(Ehebuch.Scheidungsbescheid.STEUERSCHULD,
+                buch.vollziehe(A, 300L, spaeter).bescheid());
+        assertEquals(vorher, kasse.guthaben(A));
+        assertEquals(0L, buchungen(A, Buchungsgrund.SCHEIDUNG));
+        assertTrue(ablage.ehe(A).isPresent());
+        assertEquals(spaeter, ablage.ehe(A).orElseThrow().scheidungAb());
+        // Gebuehr 0: keine Zahlung, also keine Sperre.
+        w = new Ehewerte(true, 5, 60, 1_001L, Ehewerte.Zahler.TEILEN, 16, 0L, 24, true);
+        assertEquals(Ehebuch.Scheidungsbescheid.GESCHIEDEN,
+                buch.vollziehe(A, 0L, spaeter).bescheid());
+        assertEquals(vorher, kasse.guthaben(A));
+    }
+
+    @Test
+    @DisplayName("41f-2b Scheidung mit Steuerschuld des Einreichenden: der Partner ohne Schuld"
+            + " vollzieht und zahlt genau einmal")
+    void scheidungPartnerOhneSchuld() {
+        verlobe();
+        traueBeide(buch);
+        buch.gibSteuersperre(new Steuersperre() {
+            @Override
+            public boolean gesperrt(UUID spieler) {
+                return spieler.equals(A);
+            }
+
+            @Override
+            public boolean stadtGesperrt(Parzelle stadt) {
+                return false;
+            }
+        });
+        buch.reicheEin(A, T);
+        Instant spaeter = T.plusSeconds(24 * 3600);
+        long vorherB = kasse.guthaben(B);
+        assertEquals(Ehebuch.Scheidungsbescheid.GESCHIEDEN,
+                buch.vollziehe(B, 300L, spaeter).bescheid());
+        assertEquals(vorherB - 300L, kasse.guthaben(B));
+        assertEquals(1L, buchungen(B, Buchungsgrund.SCHEIDUNG));
+        assertEquals(0L, buchungen(A, Buchungsgrund.SCHEIDUNG));
+    }
+
+    @Test
+    @DisplayName("41f-3 Ehewerte: Ansage ab Werk an, Pfarrer-Reichweite 8; 0 bis 64, sonst"
+            + " wirft der Wert")
+    void neueWerte() {
+        assertTrue(Ehewerte.VORGABE.ansage());
+        assertEquals(8, Ehewerte.VORGABE.pfarrerBloecke());
+        assertEquals(0, new Ehewerte(true, 5, 60, 0L, Ehewerte.Zahler.TEILEN, 16, 0L, 24, true,
+                false, 0).pfarrerBloecke());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new Ehewerte(true, 5, 60, 0L, Ehewerte.Zahler.TEILEN, 16, 0L, 24, true,
+                        true, 65));
+    }
 }

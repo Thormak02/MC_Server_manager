@@ -378,12 +378,100 @@ def test_verzeichnis_nur_aktive_mit_buergern_freien_und_kleinstem_preis():
     a = baue(quelle=_staedte())
     seite = a.client.get("/staedte").text
     assert _zeilen(seite) == [
-        ["Achental", "Otto", "02.01.2026", "2", "0", "–"],
-        ["Leerau", "Ole", "05.01.2026", "0", "0", "–"],
-        ["Mittelfurt", "Olaf", "04.01.2026", "3", "1", "70 Mark"],
-        ["Ostheim", "Olaf", "01.01.2026", "2", "2", "verschenkt"],
+        ["Achental", "Otto", "02.01.2026", "–", "2", "0", "–"],
+        ["Leerau", "Ole", "05.01.2026", "–", "0", "0", "–"],
+        ["Mittelfurt", "Olaf", "04.01.2026", "–", "3", "1", "70 Mark"],
+        ["Ostheim", "Olaf", "01.01.2026", "–", "2", "2", "verschenkt"],
     ]
     assert "Zollburg" not in seite
+
+
+# --- 41c: das Bündnis im Verzeichnis und auf der Stadtseite ----------------------------------
+
+def _kasse(nummer: int) -> str:
+    return f"{nummer:08d}-0000-4000-8000-0000000000cc"
+
+
+def _buendnisse() -> Probenbank:
+    """Hanse: Nordmark, Zollhafen (führt), Amsel und die verfallene Zwinge; Liga: Ostrand
+    allein; Einzel in keinem Bündnis. Die Kasse ist die Kennung, nicht die Stadtnummer."""
+    bank = Probenbank()
+    bank.lege("spielernamen", {"spieler": O1, "name": "Olaf"})
+    stadt = {"art": "freistadt", "welt": "freistaedte", "eigentuemer": O1,
+             "erworben_am": naiv(2026, 1, 1)}
+    bank.lege("parzellen",
+              {"id": 40, "name": "Nordmark", "zustand": "aktiv", "kasse": _kasse(40), **stadt},
+              {"id": 45, "name": "Zollhafen", "zustand": "aktiv", "kasse": _kasse(45), **stadt},
+              {"id": 41, "name": "Amsel", "zustand": "aktiv", "kasse": _kasse(41), **stadt},
+              {"id": 42, "name": "Zwinge", "zustand": "verfallen", "kasse": _kasse(42), **stadt},
+              {"id": 43, "name": "Ostrand", "zustand": "aktiv", "kasse": _kasse(43), **stadt},
+              {"id": 44, "name": "Einzel", "zustand": "aktiv", "kasse": _kasse(44), **stadt})
+    hanse, liga = _kasse(9001), _kasse(9002)
+    bank.lege("buendnis_mitglied",
+              {"stadt": _kasse(43), "buendnis": liga, "name": "Liga", "fuehrt": True},
+              {"stadt": _kasse(40), "buendnis": hanse, "name": "Hanse", "fuehrt": False},
+              {"stadt": _kasse(45), "buendnis": hanse, "name": "Hanse", "fuehrt": True},
+              {"stadt": _kasse(41), "buendnis": hanse, "name": "Hanse", "fuehrt": False},
+              {"stadt": _kasse(42), "buendnis": hanse, "name": "Hanse", "fuehrt": False})
+    return bank
+
+
+def test_verzeichnis_nennt_das_buendnis_jeder_stadt():
+    a = baue(quelle=_buendnisse())
+    seite = a.client.get("/staedte").text
+    assert [[z[0], z[3]] for z in _zeilen(seite)] == [
+        ["Amsel", "Hanse"], ["Einzel", "–"], ["Nordmark", "Hanse"], ["Ostrand", "Liga"],
+        ["Zollhafen", "Hanse"]]
+    assert "Zwinge" not in seite
+
+
+def test_stadtseite_zeigt_buendnis_fuehrung_und_aktive_mitglieder():
+    bank = _buendnisse()
+    a = baue(quelle=bank)
+    seite = a.client.get("/staedte/40").text
+    teil = seite.split("<h2>Bündnis Hanse</h2>")[1].split("</section>")[0]
+    assert "Geführt von Zollhafen." in teil
+    eintraege = [" ".join(htmllib.unescape(re.sub(r"<[^>]+>", "", z)).split())
+                 for z in re.findall(r"<li>(.*?)</li>", teil, re.S)]
+    # Die führende zuerst, dann nach Namen - nach Namen allein, nach Nummer und nach der
+    # Einfügefolge stünde eine andere vorn. Die verfallene Zwinge fehlt, die Liga auch.
+    assert eintraege == ["Zollhafen (Führung)", "Amsel", "Nordmark"]
+    assert 'href="/staedte/45"' in teil and 'href="/staedte/41"' in teil
+    assert 'href="/staedte/40"' not in teil
+    assert "Zwinge" not in seite and "Liga" not in seite
+    [aufruf] = bank.gefragt(S.SQL_STADT_BUENDNIS)
+    assert aufruf[2]["stadt"] == 40
+
+
+def test_stadtseite_ohne_buendnis_hat_keinen_abschnitt():
+    a = baue(quelle=_buendnisse())
+    seite = a.client.get("/staedte/44").text
+    assert "<h1>Einzel</h1>" in seite and "Bündnis" not in seite
+    # Ostrand führt allein: Abschnitt mit sich selbst, ohne Link auf sich.
+    seite = a.client.get("/staedte/43").text
+    assert "<h2>Bündnis Liga</h2>" in seite and 'href="/staedte/43"' not in seite
+
+
+def test_42j_buendnis_unlesbar_laesst_verzeichnis_und_stadtseite_stehen():
+    # Fehlt ein Leserecht auf buendnis_mitglied (Einrichtung noch nicht nachgezogen), faellt
+    # nur der Buendnisteil aus - nicht das ganze Verzeichnis und nicht die Stadtseite.
+    from spielerseite.datenbank import SATZ_NICHT_ERREICHBAR, DatenFehler
+    bank = _buendnisse()
+    bank.fehler[S.SQL_STAEDTE_BUENDNIS] = DatenFehler(SATZ_NICHT_ERREICHBAR, "Probe")
+    bank.fehler[S.SQL_STADT_BUENDNIS] = DatenFehler(SATZ_NICHT_ERREICHBAR, "Probe")
+    a = baue(quelle=bank)
+    antwort = a.client.get("/staedte")
+    assert antwort.status_code == 200
+    assert [[z[0], z[3]] for z in _zeilen(antwort.text)] == [
+        ["Amsel", "?"], ["Einzel", "?"], ["Nordmark", "?"], ["Ostrand", "?"],
+        ["Zollhafen", "?"]]
+    antwort = a.client.get("/staedte/40")
+    assert antwort.status_code == 200 and "<h1>Nordmark</h1>" in antwort.text
+    assert "Das Bündnis dieser Stadt ist gerade nicht lesbar" in antwort.text
+    assert "Hanse" not in antwort.text
+    # Ohne Fehler kein Hinweis - auch nicht bei einer Stadt ohne Bündnis.
+    del bank.fehler[S.SQL_STADT_BUENDNIS]
+    assert "nicht lesbar" not in a.client.get("/staedte/44").text
 
 
 def test_stadtseite_buerger_angebote_und_regeln():

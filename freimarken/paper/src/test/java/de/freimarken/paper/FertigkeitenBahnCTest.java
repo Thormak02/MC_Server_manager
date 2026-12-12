@@ -195,6 +195,29 @@ class FertigkeitenBahnCTest {
     }
 
     @Test
+    @DisplayName("42j-n4 Fertigkeitskurve: das Plugin schreibt sie an EINER Stelle, beim Start"
+            + " UND beim Neuladen, in der Reihenfolge basis/zuwachs/hoechststufe")
+    void kurveAngeschlossen() throws Exception {
+        // Alle drei Werte verschieden: ein Vertauschen in kurve() faellt auf.
+        assertEquals(new de.freimarken.kern.Fertigkeitsablage.Kurve(7, 3, 9),
+                new Fertigkeitswerte(true, Map.of(), 7, 3, 9, Map.of()).kurve());
+        String plugin = java.nio.file.Files.readString(java.nio.file.Path.of(
+                "src/main/java/de/freimarken/paper/FreimarkenPlugin.java"));
+        int lesen = plugin.indexOf("Fertigkeitsliste.ausKonfiguration(datei, berufe);");
+        int schreiben = plugin.indexOf("schreibeFertigkeitskurve(liste.werte());");
+        assertTrue(lesen > 0 && schreiben > lesen, "uebernimmFertigkeiten schreibt die Kurve nicht");
+        // Genau zwei Treffer: die Methode selbst und EIN Aufruf.
+        assertEquals(3, plugin.split("schreibeFertigkeitskurve\\(", -1).length,
+                "nur EINE Schreibstelle");
+        // Die Ablage steht, BEVOR der Start die Kurve liest - sonst schriebe er nie.
+        int ablage = plugin.indexOf("fertigkeitsablage = ablage;");
+        int start = plugin.indexOf("uebernimmFertigkeiten(getConfig(), true);");
+        assertTrue(ablage > 0 && start > ablage, "Ablage erst nach dem Start-Lesen");
+        assertTrue(plugin.contains("antwort.addAll(uebernimmFertigkeiten(datei, false));"),
+                "Neuladen liest die Fertigkeiten nicht");
+    }
+
+    @Test
     @DisplayName("39c-p6 Dupe-Riegel: je eine Bedingung gekippt, die anderen halten")
     void dupeRiegel() {
         UUID bert = UUID.fromString("00000000-0000-0000-0000-000000003922");

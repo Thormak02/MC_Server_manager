@@ -2247,6 +2247,12 @@ markt:
   #   die Verkaeufer nach Preis je Stueck, dann die Ankaeufer. Die Treffer sind
   #   markt.zeile. {gegenstand} wie getippt, {anzahl} wie viele Shops es sind.
   suche-kopf: "<kopf>{gegenstand} im Handel ({anzahl})</kopf>"
+  # {anbieter} {welt} {x} {y} {z} {menge} {ware} {kauf} {verkauf} {besonders} - ein
+  #   Treffer der Suche [12.12.2026]: wie markt.zeile, vorn wer anbietet (Spielername,
+  #   beim Bundshop das Bundwort), und {besonders} ist markt.besonders ODER NICHTS.
+  suche-zeile: "<fliesstext>  <betont>{anbieter}</betont> {welt} {x}/{y}/{z} · {menge}x {ware}{besonders}{kauf}{verkauf}</fliesstext>"
+  # Wortstueck: die Ware hat eine Besonderheit (eigener Name, Verzauberung). Kein Farbtag.
+  besonders: " (mit Besonderheit)"
   suche-leer: "<hinweis>Kein Shop handelt gerade {gegenstand}.</hinweis>"
   # {weitere} wie viele Treffer nicht gezeigt sind - die billigsten stehen oben.
   suche-mehr: "<gedaempft>... und {weitere} weitere</gedaempft>"
@@ -2405,6 +2411,12 @@ freistadt:
     gekauft: "<bestaetigung>Gekauft!</bestaetigung><fliesstext> Die Zellen {zuschnitt} gehoeren jetzt dir - fuer {preis} von <betont>{verkaeufer}</betont>.</fliesstext>"
     # {zuschnitt} {verkaeufer} - geschenkt bekommen.
     gekauft-gratis: "<bestaetigung>Bekommen!</bestaetigung><fliesstext> Die Zellen {zuschnitt} gehoeren jetzt dir - geschenkt von <betont>{verkaeufer}</betont>.</fliesstext>"
+    # {anzahl} - die Kistenshops des Verkaeufers, die mit dem Grundstueck an den Kaeufer
+    # gingen. Ihr ANKAUF ruht: Er zahlte sonst vom Konto des Kaeufers zu Preisen, die der
+    # nie gesetzt hat. Bei 0 Shops faellt dieser Satz weg.
+    shops-gefolgt:
+      eins: "<hinweis>Auf dem Grundstueck stand ein Kistenshop - Kiste und Ware gehoeren jetzt dir.</hinweis>\n<fliesstext>Angekauft wird dort nicht mehr. Willst du ankaufen, bau das Schild ab und stell es neu auf.</fliesstext>"
+      viele: "<hinweis>Auf dem Grundstueck standen {anzahl} Kistenshops - Kisten und Ware gehoeren jetzt dir.</hinweis>\n<fliesstext>Angekauft wird dort nicht mehr. Willst du ankaufen, bau die Schilder ab und stell sie neu auf.</fliesstext>"
     # {zuschnitt} {preis} {kaeufer} - was der VERKAEUFER liest, wenn er online ist.
     # Wer offline verkauft, sieht es in /mark verlauf: Darum tragen die drei
     # Buchungsgruende eigene Worte.
@@ -3313,6 +3325,12 @@ blockbuch:
   #   Ueberschrift.
   zeile-mit-ort: "<fliesstext>  {zeit}  {ort} {tat} {block}</fliesstext>"
   zeile-mit-ort-abgewiesen: "<gedaempft>  {zeit}</gedaempft><warnung>  x {ort} {tat} {block}</warnung>"
+  # Truhenbuch [G42]: {wer} ist am Ort der Spieler, bei "spieler <name>" der Ort.
+  # {menge} traegt das Vorzeichen: + eingelegt, - entnommen.
+  truhe-zeile: "<fliesstext>  {zeit}  {wer} Behaelter {menge} {ware}</fliesstext>"
+  # Unsicher zugeordnet (zweiter Betrachter, Trichter, Inventar passt nicht) - der
+  # Rueckweg legt eine solche Entnahme nie zurueck.
+  truhe-zeile-unsicher: "<gedaempft>  {zeit}  {wer} Behaelter {menge} {ware} (unsicher)</gedaempft>"
   # An diesem Block steht nichts. SAGT, WARUM das sein kann - ohne diesen Hinweis sucht
   #   der Moderator den Fehler im Plugin, obwohl die Welt abgewaehlt oder die Frist um
   #   sein kann.
@@ -3386,6 +3404,14 @@ blockbuch:
     # Nur gesendet, wenn es welche gab - und dann die wichtigste Zeile des
     #   Ergebnisses: DORT STEHT NOCH, WAS STEHEN GEBLIEBEN IST.
     misslungen: "<warnung>  Nicht gesetzt: {anzahl}</warnung><gedaempft> - diesen Block kennt der Server nicht (mehr). Die Zeilen sind trotzdem gemerkt, sonst versuchte jeder weitere Lauf dasselbe wieder.</gedaempft>"
+    # [D41] Nur gesendet, wenn es welche gab: Truhen und andere Behaelter kommen OHNE
+    #   Inhalt zurueck, Schilder OHNE Text. Der Inhalt fiel beim Abbau heraus und ist
+    #   weitergewandert - ihn zurueckzulegen hiesse ihn zu verdoppeln.
+    ohne-inhalt: "<hinweis>  Leer zurueck: {anzahl}</hinweis><gedaempft> - Behaelter ohne Inhalt, Schilder ohne Text. Der Inhalt fiel beim Abbau heraus; ihn zurueckzulegen hiesse ihn zu verdoppeln. Von Hand nachsehen.</gedaempft>"
+    # Truhenbuch [G42]: Entnahmen gehen nur mit genanntem Spieler zurueck
+    # ("... bestaetigen <spieler>") und nur, wenn sie sicher zugeordnet sind.
+    truhen: "<fliesstext>  Behaelter: {zurueck} zurueck, {teilweise} teilweise, {offen} offen gelassen</fliesstext><gedaempft> - {gemeldet} Zeilen nur gemeldet (kein Spieler genannt oder unsicher).</gedaempft>"
+    truhen-zu-viele: "<warnung>  Behaelter: mindestens {zeilen} Zeilen</warnung><gedaempft> - die Grenze liegt bei {grenze}, an den Behaeltern wurde NICHTS getan.</gedaempft>"
     # Die Vorschau am eigenen Standort braucht einen Koerper. EINE GELESENE ABSAGE und
     #   kein stummes "unbekannter Befehl": Der Betreiber auf der Konsole soll den Weg
     #   lesen, der ihm offensteht.
@@ -5366,6 +5392,9 @@ kosmetik:
     detail:
       eins: "{stadt} - 1 Stadtbuerger"
       viele: "{stadt} - {anzahl} Stadtbuerger"
+    # [41c] Die Zeile darunter, wenn die Stadt in einem Buendnis ist. {buendnis} sein Name.
+    # Ohne Buendnis steht sie nicht da. KEIN FARBTAG - auch sie geht als Klartext hinaus.
+    buendnis: "Buendnis {buendnis}"
 
 # DIE LOTTERIE IN ALTFURT - /lotterie [22.11.2026, Schritt 14].
 #
@@ -6669,8 +6698,8 @@ buendnis:
   # {buendnis} - der Name des Buendnisses; {kosten} - die Gebuehr.
   gegruendet: "<bestaetigung>Das Buendnis</bestaetigung> <betont>{buendnis}</betont> <bestaetigung>ist gegruendet - Gebuehr {kosten}. Deine Stadt fuehrt es.</bestaetigung>"
   umbenannt: "<bestaetigung>Das Buendnis heisst jetzt</bestaetigung> <betont>{buendnis}</betont> <bestaetigung>- Gebuehr {kosten}.</bestaetigung>"
-  # {stadt} - die eingeladene Stadt; {minuten} - wie lange die Einladung gilt.
-  eingeladen: "<bestaetigung>{stadt} ist in das Buendnis {buendnis} eingeladen - die Einladung gilt {minuten} Minuten.</bestaetigung>"
+  # {stadt} - die eingeladene Stadt; {tage} - wie lange die Einladung gilt (buendnisse.einladung-tage).
+  eingeladen: "<bestaetigung>{stadt} ist in das Buendnis {buendnis} eingeladen - Annahmefrist in Tagen: {tage}.</bestaetigung>"
   einladung: "<betont>{stadt}</betont> <fliesstext>ist in das Buendnis</fliesstext> <betont>{buendnis}</betont> <fliesstext>eingeladen. In der Stadt annehmen: /buendnis annehmen {buendnis}</fliesstext>"
   beigetreten: "<bestaetigung>Deine Stadt ist dem Buendnis {buendnis} beigetreten.</bestaetigung>"
   abgelehnt: "<fliesstext>Die Einladung von {buendnis} ist abgelehnt.</fliesstext>"
@@ -6975,7 +7004,7 @@ heirat:
   abgelehnt-partner: "<warnung>{name} hat deinen Antrag abgelehnt.</warnung>"
   trauung:
     # {name} {preis} {anteil}
-    angebot: "<fliesstext>Die Trauung mit {name} kostet {preis}, dein Anteil {anteil}. Beim Pfarrer oder mit /heirat trauung bestaetigen und deinem Anteil - danach bestaetigt {name} den eigenen.</fliesstext>"
+    angebot: "<fliesstext>Die Trauung mit {name} kostet {preis}, dein Anteil {anteil}. Bestaetige beim Pfarrer (dort auch mit /heirat trauung bestaetigen und deinem Anteil) - danach bestaetigt {name} den eigenen.</fliesstext>"
     # {name}
     getraut: "<betont>Ihr seid verheiratet: du und {name}!</betont><fliesstext> Euer gemeinsames Zuhause setzt ihr mit /heirat zuhause setzen.</fliesstext>"
     nicht-verlobt: "<warnung>Ohne Verlobung keine Trauung - erst ein Antrag mit /heirat antrag und dem Namen.</warnung>"
@@ -6986,9 +7015,9 @@ heirat:
     # {name} - bei anwesend-bloecke 0 genuegt online.
     partner-offline: "<warnung>{name} muss zur Trauung online sein.</warnung>"
     # {name} {anteil} - die eigene Zusage steht; {anteil} ist der des Partners.
-    wartet: "<bestaetigung>Deine Zusage steht.</bestaetigung><fliesstext> Jetzt bestaetigt {name} den eigenen Anteil von {anteil} - beim Pfarrer oder mit /heirat trauung bestaetigen.</fliesstext>"
+    wartet: "<bestaetigung>Deine Zusage steht.</bestaetigung><fliesstext> Jetzt bestaetigt {name} den eigenen Anteil von {anteil} - beim Pfarrer (dort auch mit /heirat trauung bestaetigen).</fliesstext>"
     # {name} {preis} {anteil} - an den Partner; {anteil} ist seiner.
-    zusage-partner: "<betont>{name} hat die Trauung bestaetigt!</betont><fliesstext> Sie kostet {preis}, dein Anteil {anteil}. Bestaetige beim Pfarrer oder mit /heirat trauung bestaetigen und deinem Anteil.</fliesstext>"
+    zusage-partner: "<betont>{name} hat die Trauung bestaetigt!</betont><fliesstext> Sie kostet {preis}, dein Anteil {anteil}. Bestaetige beim Pfarrer (dort auch mit /heirat trauung bestaetigen und deinem Anteil).</fliesstext>"
     # {name}
     steuerschuld: "<warnung>{name} hat Steuerschuld - erst begleichen, dann trauen. Nichts gebucht.</warnung>"
     # {name} {betrag}
@@ -6997,6 +7026,10 @@ heirat:
     preis-geaendert: "<warnung>Dein Anteil an der Trauung ist jetzt {anteil} - nichts gebucht. Sieh noch einmal beim Pfarrer oder mit /heirat trauung nach.</warnung>"
     schon-verheiratet: "<warnung>Einer von euch ist inzwischen verheiratet - nichts gebucht.</warnung>"
     ungewiss: "<warnung>Ob die Trauung ankam, liess sich nicht feststellen - vielleicht gebucht.</warnung><fliesstext> Schau mit /heirat nach, bevor du es wiederholst.</fliesstext>"
+    # Nur in Reichweite des Pfarrers (heirat.pfarrer-bloecke) [41f].
+    nur-beim-pfarrer: "<warnung>Die Trauung bestaetigst du beim Pfarrer in der Stadtkirche - geh zu ihm, dort geht auch /heirat trauung bestaetigen. Nichts gebucht.</warnung>"
+    # {name} {partner} - an alle anderen Anwesenden nach einer Trauung (heirat.ansage) [41f].
+    ansage: "<betont>{name} und {partner} haben sich in der Stadtkirche trauen lassen</betont><fliesstext> - herzlichen Glueckwunsch!</fliesstext>"
   scheidung:
     # {ab} {preis}
     eingereicht: "<warnung>Die Scheidung ist eingereicht.</warnung><fliesstext> Ab {ab} vollziehst du sie mit /heirat scheidung bestaetigen fuer {preis}. Bis dahin: /heirat scheidung zuruecknehmen</fliesstext>"
@@ -7012,7 +7045,9 @@ heirat:
     # {ab}
     zu-frueh: "<warnung>Die Bedenkzeit laeuft noch - vollziehen erst ab {ab}.</warnung>"
     # {preis}
-    zu-wenig: "<warnung>Die Scheidung kostet {preis} - so viel hast du nicht. Nichts gebucht.</warnung>"
+    zu-wenig: "<warnung>Die Scheidung kostet {preis} - so viel hast du nicht. Nichts gebucht.</warnung><fliesstext> Der Antrag bleibt stehen.</fliesstext>"
+    # Steuerschuld sperrt den Vollzug [41f].
+    steuerschuld: "<warnung>Du hast Steuerschuld - erst begleichen, dann die Scheidung vollziehen. Nichts gebucht, der Antrag bleibt stehen.</warnung>"
     # {preis}
     preis-geaendert: "<warnung>Die Gebuehr ist jetzt {preis} - nichts gebucht. Bestaetige mit dem neuen Betrag.</warnung>"
     # {name} {preis}

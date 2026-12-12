@@ -2807,6 +2807,61 @@ public final class Datenbank implements AutoCloseable {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
             // BAHN-E-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 114 - DAS TRUHENBUCH [12.12.2026, G42]: Einlagen und Entnahmen in
+            // Behaeltern, eine Zeile je Oeffnen und Gestalt (menge mit Vorzeichen). gestalt ist
+            // das Exemplar (Base64) fuer den Rueckweg; zurueckgenommen haelt die Dupe-Sperre.
+            // ix_truhenbuch_zeit traegt die Loeschfrist (blockbuch.frist-tage).
+            """
+            CREATE TABLE IF NOT EXISTS truhenbuch (
+              id              BIGINT      NOT NULL AUTO_INCREMENT,
+              zeitpunkt       DATETIME(3) NOT NULL,
+              spieler         CHAR(36)    NOT NULL,
+              welt            VARCHAR(64) NOT NULL,
+              x               INT         NOT NULL,
+              y               INT         NOT NULL,
+              z               INT         NOT NULL,
+              ware            VARCHAR(96) NOT NULL,
+              gestalt         MEDIUMTEXT  NOT NULL,
+              menge           INT         NOT NULL,
+              zurueckgenommen TINYINT(1)  NOT NULL DEFAULT 0,
+              PRIMARY KEY (id),
+              KEY ix_truhenbuch_ort (welt, x, y, z, zeitpunkt),
+              KEY ix_truhenbuch_spieler (spieler, zeitpunkt),
+              KEY ix_truhenbuch_zeit (zeitpunkt)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // BAHN-G-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 115 - BUENDNISEINLADUNGEN [12.12.2026, J42, Merge 42]:
+            // je Zielstadt (Kasse) und Buendnis EINE offene Einladung, gueltig bis bis
+            // (ausschliesslich). besitzer ist der Besitzer der Zielstadt beim Einladen (nur
+            // Hinweis und Vorschlag), einladender wer einlud. MariaBuendnisse ersetzt per
+            // REPLACE; ix_buendnis_einladung_bis traegt das Aufraeumen.
+            """
+            CREATE TABLE IF NOT EXISTS buendnis_einladung (
+              ziel        CHAR(36)    NOT NULL,
+              buendnis    CHAR(36)    NOT NULL,
+              einladender CHAR(36)    NOT NULL,
+              besitzer    CHAR(36)    NOT NULL,
+              bis         DATETIME(3) NOT NULL,
+              PRIMARY KEY (ziel, buendnis),
+              KEY ix_buendnis_einladung_buendnis (buendnis),
+              KEY ix_buendnis_einladung_bis (bis)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 116 - DIE FERTIGKEITSKURVE [12.12.2026, J42 Nacharbeit, Merge 42]: basis,
+            // zuwachs, hoechststufe aus fertigkeiten.kurve, EINE Zeile
+            // unter id = 1. Das Plugin schreibt sie beim Start und beim Neuladen
+            // (MariaFertigkeiten, Upsert); die Spielerseite liest sie und rechnet die Stufe.
+            """
+            CREATE TABLE IF NOT EXISTS fertigkeit_kurve (
+              id           TINYINT NOT NULL,
+              basis        INT     NOT NULL,
+              zuwachs      INT     NOT NULL,
+              hoechststufe INT     NOT NULL,
+              PRIMARY KEY (id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // BAHN-J-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // ENDWAECHTER [08.12.2026, R0]: der leere Text haelt das Listenende fest, damit
             // keine Bahn die Schlusszeile aendert; der Filter nimmt ihn wieder heraus, die
             // Nummern der Schritte bleiben ihre Positionen.
@@ -3355,6 +3410,11 @@ public final class Datenbank implements AutoCloseable {
         }
         try (Statement anweisung = verbindung().createStatement()) {
             // Tabellen der Bahnen zuerst [08.12.2026, R0]: Kinder vor allen alten Tabellen.
+            anweisung.execute("DELETE FROM truhenbuch");
+            // BAHN-G-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM buendnis_einladung");
+            anweisung.execute("DELETE FROM fertigkeit_kurve");
+            // BAHN-J-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM buendnis_mitglied");
             anweisung.execute("DELETE FROM kosmetik_vorrat");
             anweisung.execute("DELETE FROM vorrat_schalter");

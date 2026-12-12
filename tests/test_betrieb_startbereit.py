@@ -323,7 +323,7 @@ def test_40a_2_anti_xray_aus_der_lohntafel(tmp_path, client):
     assert "Anti-Xray gesetzt" in satz, satz
     assert zweiter == "", "ein zweiter Lauf ohne Aenderung schreibt nichts"
     assert xray["enabled"] is True and xray["engine-mode"] == 2
-    assert xray["max-block-height"] == 64
+    assert xray["max-block-height"] == 256  # Nutzerentscheid 12.12. (vorher 64)
     assert set(xray["hidden-blocks"]) == {"coal_ore", "diamond_ore",
                                           "deepslate_diamond_ore", "ancient_debris"}
     assert "stone" in xray["replacement-blocks"]
@@ -776,9 +776,11 @@ def test_40a_5_wiki_seiten_sind_verlinkt():
         assert "[[" + slug + "]]" in start, slug
     ablauf = (ordner / "erster-live-start.md").read_text(encoding="utf-8")
     stelle = 0
-    for schritt in ("## 1. Plugin", "datenbank_einrichten.ps1",
-                    "spielerseite_bereitstellen.ps1", "## 3. Bauseite", "anzeigename",
-                    "## 5. Testdaten", "## 6. Op-Rechte", "Whitelist-Phase"):
+    # Seit E41 automatisch; von Hand bleibt nur die Whitelist-Phase.
+    for schritt in ("## 1. Plugin (automatisch)", "spielerseite_bereitstellen.ps1",
+                    "datenbank_einrichten.ps1", "## 3. Bauseite (automatisch)",
+                    "anzeigename", "## 5. Team-Wiki (automatisch)", "Hafenwerder",
+                    "Vorgabe 256", "Whitelist-Phase (von Hand)"):
         stelle = ablauf.index(schritt, stelle)  # wirft, wenn die Reihenfolge nicht stimmt
 
 

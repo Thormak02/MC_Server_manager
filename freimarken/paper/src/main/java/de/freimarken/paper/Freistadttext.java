@@ -441,6 +441,18 @@ final class Freistadttext {
     }
 
     /**
+     * Wie viele Kistenshops dem gekauften Grundstueck folgten [Prueferbefund B41] - bei
+     * 0 oder einer Stoerung (-1) keine Zeile: Dann ist dem Kaeufer nichts zugefallen.
+     */
+    static List<Component> shopsGefolgtZeilen(Sprache sprache, int anzahl) {
+        if (anzahl <= 0) {
+            return List.of();
+        }
+        return sprache.bau(FreistadtSatz.SHOPS_GEFOLGT, anzahl,
+                Einsatz.von("anzahl", Integer.toString(anzahl)));
+    }
+
+    /**
      * Was der KAEUFER liest - mit dem Namen des Verkaeufers.
      *
      * <p>Ein eigener Weg neben {@link #zuschnittZeilen}, weil der NAME von aussen kommt:

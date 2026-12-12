@@ -12,14 +12,21 @@ package de.freimarken.kern;
  * @param zahler             wer sie zahlt
  * @param anwesendBloecke    so nah muss der Partner bei der Trauung stehen (gleiche Welt), 0
  *                           heisst egal, wo er ist (nur online)
- * @param scheidungGebuehr   die Gebuehr der Scheidung in Mark, zahlt wer sie einreicht
+ * @param scheidungGebuehr   die Gebuehr der Scheidung in Mark, faellig erst beim VOLLZUG nach
+ *                           der Bedenkzeit; zahlt, wer sie vollzieht
  * @param bedenkzeitStunden  so viele Stunden nach dem Einreichen darf die Scheidung erst
  *                           vollzogen werden, 0 heisst sofort
  * @param partnerBeitritt    ob der Partner hoert, wenn der andere den Server betritt
+ * @param ansage             ob nach einer Trauung alle Anwesenden davon hoeren [41f, Nutzer
+ *                           12.12.2026; ab Werk an]
+ * @param pfarrerBloecke     so nah am Pfarrer (Figur mit menue: trauung) muss stehen, wer die
+ *                           Trauung bestaetigt [41f, Nutzer 12.12.2026], 0 bis 64; 0 heisst
+ *                           ueberall
  */
 public record Ehewerte(boolean an, int antragMinuten, int verlobungMinuten, long trauungGebuehr,
                        Zahler zahler, int anwesendBloecke, long scheidungGebuehr,
-                       int bedenkzeitStunden, boolean partnerBeitritt) {
+                       int bedenkzeitStunden, boolean partnerBeitritt, boolean ansage,
+                       int pfarrerBloecke) {
 
     /** Wer die Trauungsgebuehr zahlt. */
     public enum Zahler {
@@ -57,15 +64,20 @@ public record Ehewerte(boolean an, int antragMinuten, int verlobungMinuten, long
     public static final int HOECHSTE_BEDENKZEIT = 720;
     public static final int HOECHSTER_ABSTAND = 256;
     public static final long HOECHSTE_GEBUEHR = 100_000_000L;
+    /** Die hoechste Reichweite des Pfarrers in Bloecken. */
+    public static final int HOECHSTE_PFARRER_BLOECKE = 64;
+    /** Die Vorgabe der Reichweite des Pfarrers in Bloecken. */
+    public static final int VORGABE_PFARRER_BLOECKE = 8;
 
     public static final Ehewerte VORGABE = new Ehewerte(true, 5, 60, 5_000L, Zahler.TEILEN, 16,
-            10_000L, 24, true);
+            10_000L, 24, true, true, VORGABE_PFARRER_BLOECKE);
 
     public Ehewerte {
         if (antragMinuten < 1 || antragMinuten > HOECHSTE_ANTRAGSMINUTEN
                 || verlobungMinuten < 1 || verlobungMinuten > HOECHSTE_VERLOBUNGSMINUTEN
                 || bedenkzeitStunden < 0 || bedenkzeitStunden > HOECHSTE_BEDENKZEIT
-                || anwesendBloecke < 0 || anwesendBloecke > HOECHSTER_ABSTAND) {
+                || anwesendBloecke < 0 || anwesendBloecke > HOECHSTER_ABSTAND
+                || pfarrerBloecke < 0 || pfarrerBloecke > HOECHSTE_PFARRER_BLOECKE) {
             throw new IllegalArgumentException("Zeiten oder Abstand ausserhalb des Bereichs");
         }
         if (trauungGebuehr < 0L || trauungGebuehr > HOECHSTE_GEBUEHR || scheidungGebuehr < 0L
@@ -75,6 +87,18 @@ public record Ehewerte(boolean an, int antragMinuten, int verlobungMinuten, long
         if (zahler == null) {
             throw new IllegalArgumentException("Wer zahlt, ist Pflicht");
         }
+    }
+
+    /**
+     * Die Werte vor 41f - Ansage an, Pfarrer-Reichweite nach der Vorgabe. Fuer Proben, die
+     * nur die alten neun Werte setzen.
+     */
+    public Ehewerte(boolean an, int antragMinuten, int verlobungMinuten, long trauungGebuehr,
+                    Zahler zahler, int anwesendBloecke, long scheidungGebuehr,
+                    int bedenkzeitStunden, boolean partnerBeitritt) {
+        this(an, antragMinuten, verlobungMinuten, trauungGebuehr, zahler, anwesendBloecke,
+                scheidungGebuehr, bedenkzeitStunden, partnerBeitritt, true,
+                VORGABE_PFARRER_BLOECKE);
     }
 
     /**

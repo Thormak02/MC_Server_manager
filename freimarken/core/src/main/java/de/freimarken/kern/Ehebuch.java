@@ -25,13 +25,17 @@ import java.util.function.Supplier;
  * wenn jeder mit einem Anteil ueber 0 zugesagt hat, wird gebucht. Eine Zusage zu einem
  * anderen Anteil (Neuladen dazwischen) zaehlt nicht. Die Vorpruefung der Guthaben ist die tragende
  * Zeile: Der Speicherzug rollt nichts zurueck. Die Steuerschuld sperrt die Trauung je Zahler
- * (wie jeden Kauf); die Scheidung sperrt sie NICHT - sonst hielte eine Schuld jemanden in der
- * Ehe fest.
+ * (wie jeden Kauf) - und seit dem 12.12.2026 [41f, Nutzer] auch den VOLLZUG der Scheidung
+ * fuer den, der ihn vollzieht und eine Gebuehr ueber 0 zahlt (dieselbe Regel
+ * {@link Steuersperre#bundkaufGesperrt}). Einreichen und Zuruecknehmen sperrt sie nicht; der
+ * Partner ohne Schuld darf nach der Bedenkzeit vollziehen und zahlen.
  *
- * <p><b>Die Scheidung</b> ist einseitig: Wer sie einreicht, setzt die Bedenkzeit in Gang;
- * danach vollzieht sie einer der beiden und zahlt die Gebuehr. Zuruecknehmen kann nur, wer
- * eingereicht hat. Ein Partner, der nie wiederkommt (gebannt, verschwunden), haelt also
- * nichts auf. Mit der Ehe geht der gemeinsame Heimatpunkt.
+ * <p><b>Die Scheidung</b> ist einseitig: Wer sie einreicht, setzt die Bedenkzeit in Gang und
+ * zahlt dabei NICHTS; die Gebuehr ist erst beim Vollzug nach der Bedenkzeit faellig [41f,
+ * Nutzer 12.12.2026], und zwar von dem, der vollzieht. Reicht sein Guthaben dann nicht, wird
+ * abgelehnt und nichts gebucht - Ehe und Antrag bleiben stehen, er kann spaeter vollziehen.
+ * Zuruecknehmen kann nur, wer eingereicht hat. Ein Partner, der nie wiederkommt (gebannt,
+ * verschwunden), haelt also nichts auf. Mit der Ehe geht der gemeinsame Heimatpunkt.
  */
 public final class Ehebuch {
 
@@ -80,7 +84,9 @@ public final class Ehebuch {
 
     public enum Scheidungsbescheid { EINGEREICHT, SCHON_EINGEREICHT, NICHT_VERHEIRATET,
         KEIN_ANTRAG, NICHT_DEIN_ANTRAG, ZURUECKGENOMMEN, ZU_FRUEH, ZU_WENIG_GELD,
-        PREIS_GEAENDERT, GESCHIEDEN, UNGEWISS }
+        PREIS_GEAENDERT, GESCHIEDEN, UNGEWISS,
+        /** Wer vollziehen will, hat Steuerschuld [41f] - nichts gebucht, Antrag bleibt. */
+        STEUERSCHULD }
 
     /**
      * Der Ausgang eines Scheidungsschritts.
@@ -399,7 +405,7 @@ public final class Ehebuch {
 
     /**
      * {@code /heirat scheidung bestaetigen} - nach der Bedenkzeit; jeder der beiden darf, wer
-     * es tut, zahlt die Gebuehr.
+     * es tut, zahlt die Gebuehr. Steuerschuld des Vollziehenden sperrt (bei Gebuehr ueber 0).
      *
      * @param erwartet die Gebuehr, die der Spieler gesehen hat; -1 ohne Bestaetigung
      */
@@ -420,6 +426,10 @@ public final class Ehebuch {
         }
         if (erwartet >= 0L && erwartet != preis) {
             return new Scheidung(Scheidungsbescheid.PREIS_GEAENDERT, e.partner(),
+                    e.scheidungAb(), preis);
+        }
+        if (preis > 0L && steuersperre.bundkaufGesperrt(wer)) {
+            return new Scheidung(Scheidungsbescheid.STEUERSCHULD, e.partner(),
                     e.scheidungAb(), preis);
         }
         if (kasse.guthaben(wer) < preis) {
