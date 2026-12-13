@@ -760,7 +760,7 @@ class ShopbuchTest {
     void rasterparzelleIstKeineStadt() {
         // FUND VOM 17.11.2026. Dieser Riegel ist der einzige Aufrufer von stadtAn, der
         // eine beliebige Welt hereingibt; alle anderen halten einen Weltschluessel.
-        // BesitzLager.finde filtert ausdruecklich nicht nach art, und Marktstadt und
+        // BesitzLager.finde filtert ausdruecklich nicht nach art, und Markstadt und
         // Freistaedte teilen dasselbe Lager. Block 10/10 in Altfurt liegt in Feld 0/0 -
         // also traf die Frage die Rasterparzelle 0/0, auflage() warf "nur Freistaedte
         // haben eine Auflage", und ins Protokoll kam bei JEDEM Shopschild dort ein
@@ -1277,7 +1277,7 @@ class ShopbuchTest {
     @DisplayName("Die Einheit sticht das Bauland - eine Einheit AUF Bauland geht")
     void dieEinheitStichtDasBauland() {
         // Eine Ladeneinheit kann auf einer Parzelle liegen: Die Markthalle steht in
-        // der Marktstadt. Waere das Bauland der staerkere Riegel, gaebe es in der
+        // der Markstadt. Waere das Bauland der staerkere Riegel, gaebe es in der
         // Halle keinen einzigen Shop - und die Regel schnitte genau den Ort weg, fuer
         // den sie gemacht ist.
         Shopbuch.Anlage beides = anlegeDraussen(buchMitOrt(true, true), ANNA, "", false);

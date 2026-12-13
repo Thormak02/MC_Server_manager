@@ -313,6 +313,32 @@ class AuftragDienstBahnATest {
     }
 
     @Test
+    @DisplayName("44j-19 - Verdienst-Haken auftragsbau: genau einmal je guter Abnahme, mit"
+            + " dem Nehmer; Fehlversuche und ein werfender Haken aendern nichts")
+    void abnahmehaken() {
+        List<UUID> gerufen = new ArrayList<>();
+        buch.gibAbnahmehaken(auftrag -> gerufen.add(auftrag.nehmer()));
+        Auftrag a = fertigerDienst();
+        buch.abnehmen(NEHMER, a.id());
+        assertEquals(List.of(), gerufen, "NICHT_DEINER ruft nicht");
+
+        assertEquals(Bescheid.GUT, buch.abnehmen(GEBER, a.id()).bescheid());
+        assertEquals(Bescheid.NICHT_OFFEN, buch.abnehmen(GEBER, a.id()).bescheid());
+        assertEquals(List.of(NEHMER), gerufen, "einmal, mit dem Nehmer");
+
+        buch.gibAbnahmehaken(auftrag -> {
+            throw new IllegalStateException("44j");
+        });
+        Auftrag b = fertigerDienst();
+        Instant grenze = b.fertigAm().plus(Duration.ofDays(3));
+        List<Ergebnis> e = buch.abnahmefrist(grenze);
+        assertEquals(1, e.size());
+        assertEquals(Bescheid.GUT, e.get(0).bescheid(), "der Wurf des Hakens aendert nichts");
+        assertEquals(START + 2_000L, kasse.guthaben(NEHMER));
+        treuhandStimmt();
+    }
+
+    @Test
     @DisplayName("31kb-11 - Abnahmefrist genau an der Grenze: davor nichts, an ihr einmal,"
             + " ein zweiter Lauf zahlt nichts")
     void abnahmefrist() {

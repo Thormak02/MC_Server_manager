@@ -12,6 +12,8 @@ Den Stand aller Projekte und die größten Gönner siehst du jederzeit auf der S
 
 ## So spendest du
 
+![Die Spendenhalle im Gewölbekeller: Steinwände mit Laternen, ein Läufer in Rot und Gold und davor der hölzerne Spendenstock.](/statisch/bilder/orte/spendenhalle.webp)
+
 Steig in Altfurt in den **Gewölbekeller unter dem Bundesratshaus** hinab – die Kellertreppe liegt hinter der großen Treppe. Dort, in der Spendenhalle, steht der Spendenstock mit **Spendenverwalter Albrecht**. Ein Klick öffnet das Menü mit allen laufenden Projekten und Knöpfen für feste Beträge. Unterwegs geht es auch mit `/spenden`.
 
 - Es gibt eine Mindestspende (Vorgabe: 100 Mark). Große Spenden (Vorgabe: ab 10.000 Mark) bestätigst du noch einmal.

@@ -2450,6 +2450,17 @@ final class Rennleitung implements Listener {
         erledige(lauf);
     }
 
+    /**
+     * Wer ein abgerechnetes Bootsrennen im Ziel beendet hat [J44] - der Verdienst-Haken
+     * (Ereignis bootsrennen). Ohne Haken (Proben): niemand verdient.
+     */
+    private volatile java.util.function.BiConsumer<UUID, Player> rennlohn = (wer, da) -> { };
+
+    /** Setzt den Verdienst-Haken fuer Bootsrennen [J44] - einmal beim Start. */
+    void gibRennlohn(java.util.function.BiConsumer<UUID, Player> haken) {
+        rennlohn = haken == null ? (wer, da) -> { } : haken;
+    }
+
     /** Ende des Rennens: wer noch faehrt, scheidet aus; dann wird abgerechnet. */
     private void beendeRegatta(Regattalauf lauf) {
         for (Fahrt fahrt : starterFahrten(lauf)) {
@@ -2488,6 +2499,13 @@ final class Rennleitung implements Listener {
                                 gewinner.platz()).mit("preis",
                                         sprache.betrag(gewinner.preis()))));
                     }
+                }
+                // Verdienst-Ereignis bootsrennen [J44]: JEDER im Ziel, nicht nur die
+                // Plaetze mit Preis - nur bei ABGERECHNET (ein ausgefallenes Rennen
+                // erstattet und zahlt keinen Lohn). Einmal je Rennen: Die Abrechnung
+                // laeuft genau einmal (Regattabuch-Riegel).
+                for (UUID imZielGewesen : nachZeit) {
+                    rennlohn.accept(imZielGewesen, spieler.apply(imZielGewesen));
                 }
             }
             case ERSTATTET -> {

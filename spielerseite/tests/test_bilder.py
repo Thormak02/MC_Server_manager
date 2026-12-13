@@ -217,3 +217,24 @@ def test_bild_kommt_als_webp_mit_cache():
     assert fehlt.status_code == 404
     assert fehlt.headers.get("cache-control") != "public, max-age=86400"
     assert client.get("/statisch/css/seite.css").headers.get("cache-control") is None
+
+
+@pytest.mark.parametrize("pfad, ort", [
+    ("/ranglisten", "regatta_start"), ("/termine", "gauklerturm_start"),
+    ("/bundesprojekte", "spendenhalle"), ("/auftragsbrett", "zunfthaus"),
+    ("/chronik/wirtschaft", "muenzhaus")])
+def test_43g_die_bisher_bildlosen_seiten_zeigen_ein_vorhandenes_ortsbild(pfad, ort):
+    assert ort in MANIFEST["orte"], "nur Bilder aus dem Bestand"
+    seite = baue().client.get(pfad).text
+    assert f'src="/statisch/bilder/orte/{ort}.webp"' in seite, pfad
+
+
+def test_43g_der_bestand_merkt_eine_neue_datei_ohne_neues_manifest(tmp_path):
+    (tmp_path / "orte").mkdir()
+    manifest = tmp_path / "bilder.json"
+    manifest.write_text("{}", encoding="utf-8")
+    vorher = B.kennung(manifest)
+    (tmp_path / "orte" / "neu.webp").write_bytes(b"x")
+    import os
+    os.utime(tmp_path / "orte", ns=(1, 2_000_000_000_000_000_000))
+    assert B.kennung(manifest) != vorher

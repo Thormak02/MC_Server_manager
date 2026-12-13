@@ -16,10 +16,13 @@ import java.util.List;
  * @param heim       der Ankunftspunkt, {@code null} wenn keiner
  * @param heimBlick  die Blickrichtung am Ankunftspunkt in Grad
  * @param wappen     der Platz des Hauswappens [B17], {@code null} wenn keiner
+ * @param stall      der Hof-Stall [13.12.2026, O44n], {@code null} wenn keiner: Wer hier
+ *                   Mieter ist und nahe steht, ruft sein Pferd ohne Abklingzeit
+ *                   ({@link Hofstall#amStall})
  */
 public record Haus(String schluessel, String stufe, String name, String welt,
                    List<Punkt> tueren, List<Quader> bauraum, Punkt schild, Punkt heim,
-                   int heimBlick, Wappenort wappen) {
+                   int heimBlick, Wappenort wappen, Punkt stall) {
 
     /** Ein Block. */
     public record Punkt(int x, int y, int z) {
@@ -69,6 +72,14 @@ public record Haus(String schluessel, String stufe, String name, String welt,
     public Haus(String schluessel, String stufe, String name, String welt, List<Punkt> tueren,
                 List<Quader> bauraum, Punkt schild, Punkt heim, int heimBlick) {
         this(schluessel, stufe, name, welt, tueren, bauraum, schild, heim, heimBlick, null);
+    }
+
+    /** Ein Haus ohne Hof-Stall - die Form vor O44n. */
+    public Haus(String schluessel, String stufe, String name, String welt, List<Punkt> tueren,
+                List<Quader> bauraum, Punkt schild, Punkt heim, int heimBlick,
+                Wappenort wappen) {
+        this(schluessel, stufe, name, welt, tueren, bauraum, schild, heim, heimBlick, wappen,
+                null);
     }
 
     public Haus {

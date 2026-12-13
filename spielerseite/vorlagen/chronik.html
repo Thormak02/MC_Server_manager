@@ -25,6 +25,9 @@
   {% if gekuerzt %}
   <p class="leise">Höchstens {{ hoechstens|zahl }} Einträge, ältere stehen hier nicht mehr.</p>
   {% endif %}
+  {% if siege_gekuerzt %}
+  <p class="leise">Von den besiegten Gegnern stehen hier die letzten {{ siege|zahl }}.</p>
+  {% endif %}
   {% endif %}
 </section>
 {% endblock %}

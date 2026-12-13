@@ -25,7 +25,7 @@ import java.util.Set;
  * ueberall greift, nimmt dem Spieler das Spiel - in einer Farmwelt ist TNT das Werkzeug,
  * mit dem gearbeitet wird, und in einer Abenteuerwelt gehoert das Feuer dazu. Wer eine
  * neue Welt anlegt, weiss, was sie sein soll; wer sie geschuetzt haben will, traegt es
- * ein, und die ausgelieferte {@code config.yml} tut das fuer die Marktstadt.
+ * ein, und die ausgelieferte {@code config.yml} tut das fuer die Markstadt.
  *
  * <p><b>Eine LEERE Auswahl ist erlaubt und heisst etwas</b>: In dieser Welt gilt keine
  * Regel. Das ist kein Rueckfall auf die Vorgabe - wer eine leere Liste eintraegt, meint
@@ -43,7 +43,7 @@ public final class Weltregelwerte {
     /**
      * KEINE Regel ab Werk - siehe den Kopf der Klasse.
      *
-     * <p>Die ausgelieferte {@code config.yml} traegt sie fuer die Marktstadt ein; eine
+     * <p>Die ausgelieferte {@code config.yml} traegt sie fuer die Markstadt ein; eine
      * Welt, die niemand nennt, bleibt ungeschuetzt. Das ist der Unterschied zwischen
      * einer Einstellung, die der Betreiber trifft, und einer, die ihm das Programm
      * aufdraengt.
@@ -56,7 +56,7 @@ public final class Weltregelwerte {
     /**
      * @param vorgabe was eine Welt ohne eigene Liste hat
      * @param jeWelt  die Welten mit eigener Auswahl, nach WELTSCHLUESSEL
-     *                ({@code freimarken:marktstadt}) - nicht nach Namen, denn der
+     *                ({@code freimarken:markstadt}) - nicht nach Namen, denn der
      *                Vergleich im Ereignis fragt {@code World.key().asString()}
      */
     public Weltregelwerte(Set<Weltregel> vorgabe, Map<String, Set<Weltregel>> jeWelt) {
@@ -81,8 +81,8 @@ public final class Weltregelwerte {
             String schluessel = eintrag.getKey().trim().toLowerCase(Locale.ROOT);
             // EIN SCHLUESSEL OHNE NAMENSRAUM IST KEIN SCHLUESSEL, und dieser Wurf ist
             // derselbe Wall wie bei Blockbuchwerte - dort steht die lange Begruendung.
-            // Kurz: Die config.yml schreibt "marktstadt", die Welt traegt
-            // "freimarken:marktstadt", und wer den rohen Namen hierher gibt, baut eine
+            // Kurz: Die config.yml schreibt "markstadt", die Welt traegt
+            // "freimarken:markstadt", und wer den rohen Namen hierher gibt, baut eine
             // Karte, die im Ereignis NIE trifft. Nichts bricht, nichts wird rot; der
             // Schutz bliebe fuer diese Welt einfach aus, und niemand koennte sagen,
             // warum. Bei einem SCHUTZ ist das der teuerste aller stillen Fehler.

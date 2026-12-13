@@ -8,11 +8,15 @@ import java.util.List;
 import java.util.Set;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockFormEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.entity.Player;
 
@@ -49,12 +53,20 @@ import org.bukkit.entity.Player;
  *       Block, sie setzen keinen. Ackerboden ist derselbe gewachsene Boden wie vorher.</li>
  * </ul>
  *
- * <p><b>Was offen bleibt, benannt statt stillschweigend</b>: Ein Kolben, der einen
- * markierten Block eine Position weiterschiebt, laesst die Marke zurueck - der Block steht
- * danach unmarkiert da. Und ein Pflastersteingenerator erzeugt Stein, den kein Spieler
- * gesetzt hat. Beides sind Weltregeln, keine Spielerhandlungen, und sie gehoeren zu
- * demselben eigenen Schritt, den schon {@link Schutzwache} dafuer benennt. Der
- * abnehmende Ertrag aus Teil E daempft sie; aufgehoben sind sie damit nicht.
+ * <p><b>Die zwei Weltregeln der Berufe [J44, Entscheid 12.12.2026]</b> haengen an DERSELBEN
+ * Marke und darum hier:
+ * <ul>
+ *   <li><b>Der Kolben nimmt die Marke mit.</b> Schiebt oder zieht er einen markierten
+ *       Block, bekommt der ZIELORT eine Marke - sonst stuende der gesetzte Block danach
+ *       unmarkiert da und zahlte beim Abbauen wie gewachsener Boden (ein gesetzter Kuerbis,
+ *       einmal geschoben, waere eine Ernte). Die alte Marke bleibt, wie jede Marke: Sie
+ *       kostet hoechstens eine Auszahlung, sie druckt kein Geld. Ein UNmarkierter Block
+ *       bleibt unmarkiert - gewachsener Boden zahlt einmal, wo immer er liegt.</li>
+ *   <li><b>Der Generator formt markiert.</b> Was Lava und Wasser formen und in
+ *       {@code verdienst.generator} steht (Pflasterstein, Stein, Basalt, Obsidian), bekommt
+ *       an seiner Stelle eine Marke und zahlt beim Abbauen nichts. Eine LEERE Liste
+ *       schaltet die Regel ab.</li>
+ * </ul>
  */
 final class Setzwache implements Listener {
 
@@ -102,9 +114,9 @@ final class Setzwache implements Listener {
      * In welchen Welten markiert wird - die Weltschluessel, nicht die Namen.
      *
      * <p>Mehrere Welten und nicht eine, anders als bei der {@link Schutzwache}: Die
-     * verdienenden Berufe arbeiten gar nicht in der Marktstadt - Bergmann, Holzfaeller,
+     * verdienenden Berufe arbeiten gar nicht in der Markstadt - Bergmann, Holzfaeller,
      * Bauer und Jaeger sind in Hochwald und Kornmark unterwegs. Eine Wache, die nur die
-     * Marktstadt sieht, markierte genau dort nicht, wo gearbeitet wird.
+     * Markstadt sieht, markierte genau dort nicht, wo gearbeitet wird.
      *
      * <p>Die Menge kommt aus den Welten, die Freimarken selbst baut, und wird nicht
      * zusaetzlich eingestellt: Sie steht damit an EINER Stelle, naemlich im Abschnitt
@@ -158,6 +170,91 @@ final class Setzwache implements Listener {
                 // Im Haus markiert, zahlt aber nie [B12] - wie die Leihgabe.
                 imHaus.test(ereignis.getBlock().getLocation())
                         || Leihgaben.istLeihgabe(ereignis.getItemInHand()));
+    }
+
+    /** Was beim Formen eine Marke bekommt [J44] - ohne Frage (Proben): nichts. */
+    private volatile java.util.function.Predicate<Material> generator = art -> false;
+
+    /**
+     * Die Generatorfrage hereingeben [J44] - bei JEDEM Formen neu gefragt, damit eine
+     * Aenderung an {@code verdienst.generator} sofort nach dem Neuladen wirkt.
+     */
+    void gibGeneratorfrage(java.util.function.Predicate<Material> frage) {
+        generator = frage == null ? art -> false : frage;
+    }
+
+    /**
+     * Ein Kolben schiebt [J44] - die Marke wandert mit. MONITOR mit {@code ignoreCancelled}:
+     * Ein abgebrochener Schub (Ladenschutz, Weltregel) bewegt nichts und markiert nichts.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void beimKolbenSchieben(BlockPistonExtendEvent ereignis) {
+        verschoben(orteVon(ereignis.getBlocks()), ereignis.getDirection());
+    }
+
+    /**
+     * Ein Kolben zieht [J44] - {@code getOppositeFace()}: Die Richtung zeigt AUCH beim
+     * Einfahren vom Kolben weg (an der paper-api gemessen, siehe {@link Weltwache}); der
+     * gezogene Block wandert einen Schritt ZURUECK zum Kolben.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void beimKolbenZiehen(BlockPistonRetractEvent ereignis) {
+        verschoben(orteVon(ereignis.getBlocks()), ereignis.getDirection().getOppositeFace());
+    }
+
+    /**
+     * Lava und Wasser formen einen Block [J44] - steht er in der Generatorliste, bekommt
+     * seine Stelle eine Marke. Kein Lohn, keine Frage nach einem Spieler: Es gibt keinen.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void beimFormen(BlockFormEvent ereignis) {
+        geformt(ortVon(ereignis.getBlock()), ereignis.getNewState().getType());
+    }
+
+    /**
+     * Bewegte Bloecke - pruefbar [J44]. ERST alle Herkunftsmarken lesen, DANN die Ziele
+     * markieren: In einer geschobenen Reihe ist das Ziel des einen die Herkunft des
+     * naechsten, und eine vorher gesetzte Zielmarke machte den gewachsenen Nachbarn
+     * faelschlich zum gesetzten.
+     *
+     * @return wie viele Zielmarken NEU sind
+     */
+    int verschoben(List<Blockort> herkunft, BlockFace richtung) {
+        return verschoben(herkunft, richtung.getModX(), richtung.getModY(),
+                richtung.getModZ());
+    }
+
+    /** Dasselbe mit dem Schritt als Zahlen - ohne Bukkit-Aufzaehlung pruefbar. */
+    int verschoben(List<Blockort> herkunft, int dx, int dy, int dz) {
+        List<Blockort> ziele = new ArrayList<>();
+        for (Blockort ort : herkunft) {
+            if (welten.contains(ort.welt()) && marken.istMarkiert(ort)) {
+                ziele.add(new Blockort(ort.welt(), ort.x() + dx, ort.y() + dy,
+                        ort.z() + dz));
+            }
+        }
+        return ziele.isEmpty() ? 0 : marken.markiereAlle(ziele);
+    }
+
+    /**
+     * Ein geformter Block - pruefbar [J44]. Markiert, wenn die Welt dabei ist und die Art
+     * in der Generatorliste steht; sonst nichts (Schnee, Eis, Beton bleiben, wie sie sind).
+     *
+     * @return ob die Marke NEU ist
+     */
+    boolean geformt(Blockort ort, Material art) {
+        if (!welten.contains(ort.welt()) || !generator.test(art)) {
+            return false;
+        }
+        return marken.markiere(ort);
+    }
+
+    private static List<Blockort> orteVon(List<Block> bloecke) {
+        List<Blockort> orte = new ArrayList<>(bloecke.size());
+        for (Block block : bloecke) {
+            orte.add(ortVon(block));
+        }
+        return orte;
     }
 
     /** Die Hausfrage hereingeben [B12]: im Haus zahlt Setzen nichts. */

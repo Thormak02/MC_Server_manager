@@ -5,6 +5,8 @@ import de.freimarken.kern.BesitzLager;
 import de.freimarken.kern.Chronikablage;
 import de.freimarken.kern.Chronikbuch;
 import de.freimarken.kern.Chronikzeile;
+import de.freimarken.kern.Gegnerablage;
+import de.freimarken.kern.Gegnerwerte;
 import de.freimarken.kern.Punktebuch;
 import de.freimarken.kern.Tagesgrenze;
 import de.freimarken.kern.Terminablage;
@@ -16,6 +18,7 @@ import java.time.InstantSource;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 
@@ -30,6 +33,13 @@ final class Chroniklauf {
 
     private static final Duration ABSTAND = Duration.ofHours(1L);
 
+    /**
+     * So viele Tage zurueck liest die Chronik die Siege ueber Gegner [Y47] - heute
+     * eingeschlossen. Ein Server, der laenger aus war, verliert aeltere Siege fuer die
+     * Chronik (das Geld ist laengst gebucht).
+     */
+    static final int GEGNER_TAGE = 7;
+
     private final Chronikablage chronik;
     private final BesitzLager lager;
     private final String freistadtwelt;
@@ -42,6 +52,11 @@ final class Chroniklauf {
 
     private Instant zuletzt;
     private LocalDate spitzentag;
+
+    /** Die Gegner [Y47] - gesetzt von {@link #gibGegner}, sonst keine Quelle. */
+    private Supplier<Gegnerablage> gegner = () -> null;
+    private Supplier<Gegnerwerte> gegnerwerte = () -> Gegnerwerte.AUS;
+    private Function<String, String> weltanzeige = welt -> welt;
 
     /**
      * @param freistadtwelt der Weltschluessel mit Namensraum. Der Name aus der config.yml faende
@@ -61,6 +76,20 @@ final class Chroniklauf {
         this.wirtschaft = wirtschaft;
         this.uhr = uhr;
         this.protokoll = protokoll;
+    }
+
+    /**
+     * Die Siege ueber Gegner als Quelle [Y47]. Spaet gefragt: Die Gegner entstehen beim
+     * Start erst nach der Chronik.
+     *
+     * @param ablage      null, solange es keine Gegner gibt
+     * @param weltanzeige Weltname (wie in gegner.yml) -> Anzeigename der config.yml
+     */
+    void gibGegner(Supplier<Gegnerablage> ablage, Supplier<Gegnerwerte> werte,
+                   Function<String, String> weltanzeige) {
+        this.gegner = ablage;
+        this.gegnerwerte = werte;
+        this.weltanzeige = weltanzeige;
     }
 
     void imTakt() {
@@ -86,6 +115,12 @@ final class Chroniklauf {
                 spitzentag = heute;
                 return neue;
             });
+        }
+        Gegnerablage ablage = gegner.get();
+        if (ablage != null) {
+            Instant seit = Tagesgrenze.tagesbeginn(heute.minusDays(GEGNER_TAGE - 1L), zone);
+            quelle("Gegner", () -> buch.gegnerSiege(ablage.siegeSeit(seit), ablage::anteile,
+                    gegnerwerte.get(), weltanzeige, zone));
         }
     }
 

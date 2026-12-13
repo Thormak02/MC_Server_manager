@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 public abstract class BlockmarkenVertrag {
 
     /** Eine Welt, die es in den Proben gibt. */
-    protected static final String WELT = "freimarken:marktstadt";
+    protected static final String WELT = "freimarken:markstadt";
 
     /** Eine frische, leere Ablage. */
     protected abstract Blockmarken marken();
@@ -104,7 +104,7 @@ public abstract class BlockmarkenVertrag {
         marken.markiere(ort(7, 71, 13));
 
         assertFalse(marken.istMarkiert(new Blockort("freimarken:hochwald", 7, 71, 13)),
-                "Hochwald und Marktstadt teilen die Koordinaten, nicht die Marken");
+                "Hochwald und Markstadt teilen die Koordinaten, nicht die Marken");
     }
 
     @Test

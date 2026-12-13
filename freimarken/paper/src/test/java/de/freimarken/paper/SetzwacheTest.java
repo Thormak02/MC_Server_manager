@@ -41,7 +41,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Setzwache")
 class SetzwacheTest {
 
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
     private static final String HOCHWALD = "freimarken:hochwald";
     private static final String FREMD = "freimarken:anderswo";
 
@@ -77,7 +77,7 @@ class SetzwacheTest {
 
     private SpeicherBlockmarken marken;
     private Setzwache wache;
-    private World marktstadt;
+    private World markstadt;
 
     /**
      * Was der Zahlmeister zu sehen bekam - "<art> x<neueMarken>".
@@ -108,11 +108,11 @@ class SetzwacheTest {
         // MIT Bloecken, seit die Wache die Blockart an den Zahlmeister weitergibt: Ohne
         // Griff klagt der Blockstellvertreter - und das ist richtig so, denn ein Zweig,
         // der den Boden liest, soll es gesagt bekommen.
-        marktstadt = Serverprobe.welt(MARKTSTADT, EIN_STEIN);
+        markstadt = Serverprobe.welt(MARKSTADT, EIN_STEIN);
         marken = new SpeicherBlockmarken();
         gezahlt.clear();
         saatgut.clear();
-        wache = new Setzwache(marken, Set.of(MARKTSTADT, HOCHWALD), this::merkeLohn,
+        wache = new Setzwache(marken, Set.of(MARKSTADT, HOCHWALD), this::merkeLohn,
                 saatgut::contains);
     }
 
@@ -131,8 +131,8 @@ class SetzwacheTest {
         // MIT der Hand am Ende: Der Konstruktor ohne sie ist zum Entfernen markiert,
         // und eine Probe, die veraltete API ruft, meldet den ganzen Lauf mit Warnung.
         // Welche Hand es war, liest diese Wache nicht - HAND ist die gewoehnliche.
-        return new BlockPlaceEvent(marktstadt.getBlockAt(x, y, z), null,
-                marktstadt.getBlockAt(x, y - 1, z), null, cara.spieler(), true,
+        return new BlockPlaceEvent(markstadt.getBlockAt(x, y, z), null,
+                markstadt.getBlockAt(x, y - 1, z), null, cara.spieler(), true,
                 EquipmentSlot.HAND);
     }
 
@@ -141,7 +141,7 @@ class SetzwacheTest {
     void gesetzterBlockIstMarkiert() {
         wache.beimSetzen(setzen(7, 71, 13));
 
-        assertTrue(marken.istMarkiert(ort(MARKTSTADT, 7, 71, 13)));
+        assertTrue(marken.istMarkiert(ort(MARKSTADT, 7, 71, 13)));
         assertEquals(1, marken.anzahl(), "und nur der eine");
         // Und der Zahlmeister hat es erfahren: EINE neue Marke, Art STONE. Ohne diese
         // Zeile waere die Marke gesetzt und das erste Setzen unbezahlt.
@@ -156,17 +156,17 @@ class SetzwacheTest {
         // jeder Tuer, aus jedem Bett, aus jeder grossen Blume.
         // MIT Griff: Der Konstruktor von BlockMultiPlaceEvent holt sich den gesetzten
         // Block aus dem ersten Zustand, und die Wache fragt danach seine ART.
-        BlockState unten = Serverprobe.zustand(marktstadt, EIN_STEIN, 7, 71, 13);
-        BlockState oben = Serverprobe.zustand(marktstadt, EIN_STEIN, 7, 72, 13);
+        BlockState unten = Serverprobe.zustand(markstadt, EIN_STEIN, 7, 71, 13);
+        BlockState oben = Serverprobe.zustand(markstadt, EIN_STEIN, 7, 72, 13);
         Spielerprobe cara = new Spielerprobe("Cara", Spielerprobe.kennungAus(1));
         var ereignis = new BlockMultiPlaceEvent(List.of(unten, oben),
-                marktstadt.getBlockAt(7, 70, 13), null, cara.spieler(), true,
+                markstadt.getBlockAt(7, 70, 13), null, cara.spieler(), true,
                 EquipmentSlot.HAND);
 
         wache.beimSetzen(ereignis);
 
-        assertTrue(marken.istMarkiert(ort(MARKTSTADT, 7, 71, 13)), "untere Haelfte");
-        assertTrue(marken.istMarkiert(ort(MARKTSTADT, 7, 72, 13)), "obere Haelfte");
+        assertTrue(marken.istMarkiert(ort(MARKSTADT, 7, 71, 13)), "untere Haelfte");
+        assertTrue(marken.istMarkiert(ort(MARKSTADT, 7, 72, 13)), "obere Haelfte");
         assertEquals(2, marken.anzahl());
         // ZWEI neue Marken in EINEM Aufruf: Eine Tuer sind zwei Bloecke, und sie zahlt
         // zweimal. Zwei Aufrufe mit je einer waeren dasselbe Geld, aber der Zahlmeister
@@ -189,10 +189,10 @@ class SetzwacheTest {
     // --- Der Hals, mit einfachen Werten ---------------------------------------
 
     @Test
-    @DisplayName("Markiert wird in JEDER eigenen Welt, nicht nur in der Marktstadt")
+    @DisplayName("Markiert wird in JEDER eigenen Welt, nicht nur in der Markstadt")
     void mehrereWelten() {
         // Der Unterschied zur Schutzwache, und er ist der Grund fuer die eigene Klasse:
-        // Bergmann, Holzfaeller, Bauer und Jaeger arbeiten gar nicht in der Marktstadt.
+        // Bergmann, Holzfaeller, Bauer und Jaeger arbeiten gar nicht in der Markstadt.
         // Eine Wache, die nur sie sieht, markierte genau dort nicht, wo gearbeitet wird.
         assertEquals(1, wache.merke(List.of(ort(HOCHWALD, 7, 71, 13))));
 
@@ -210,7 +210,7 @@ class SetzwacheTest {
     @Test
     @DisplayName("Aus einer gemischten Liste wird nur die eigene Welt markiert")
     void gemischteListe() {
-        int neue = wache.merke(List.of(ort(MARKTSTADT, 7, 71, 13),
+        int neue = wache.merke(List.of(ort(MARKSTADT, 7, 71, 13),
                 ort(FREMD, 7, 71, 13), ort(HOCHWALD, 7, 71, 13)));
 
         assertEquals(2, neue);
@@ -223,11 +223,11 @@ class SetzwacheTest {
     void nurDieNeuen() {
         // Daran haengt mit Teil E die Auszahlung: Eine Tuer, von der eine Haelfte schon
         // steht, zahlt einmal und nicht zweimal.
-        wache.merke(List.of(ort(MARKTSTADT, 7, 71, 13)));
+        wache.merke(List.of(ort(MARKSTADT, 7, 71, 13)));
 
-        assertEquals(1, wache.merke(List.of(ort(MARKTSTADT, 7, 71, 13),
-                ort(MARKTSTADT, 7, 72, 13))));
-        assertEquals(0, wache.merke(List.of(ort(MARKTSTADT, 7, 71, 13))));
+        assertEquals(1, wache.merke(List.of(ort(MARKSTADT, 7, 71, 13),
+                ort(MARKSTADT, 7, 72, 13))));
+        assertEquals(0, wache.merke(List.of(ort(MARKSTADT, 7, 71, 13))));
     }
 
     @Test
@@ -255,7 +255,7 @@ class SetzwacheTest {
 
         wache.beimSetzen(setzen(7, 71, 13));
 
-        assertFalse(marken.istMarkiert(ort(MARKTSTADT, 7, 71, 13)),
+        assertFalse(marken.istMarkiert(ort(MARKSTADT, 7, 71, 13)),
                 "Saatgut bekommt keine Marke");
         assertEquals(0, marken.anzahl());
         assertEquals(List.of(), gezahlt, "und der Zahlmeister hoert nichts davon");
@@ -275,7 +275,7 @@ class SetzwacheTest {
         saatgut.clear();
         wache.beimSetzen(setzen(8, 71, 13));
 
-        assertTrue(marken.istMarkiert(ort(MARKTSTADT, 8, 71, 13)));
+        assertTrue(marken.istMarkiert(ort(MARKSTADT, 8, 71, 13)));
         assertEquals(1, gezahlt.size(), gezahlt.toString());
     }
 
@@ -283,7 +283,7 @@ class SetzwacheTest {
     @DisplayName("Ohne Marken und ohne Welten gibt es keine Wache")
     void pflichtenGelten() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Setzwache(null, Set.of(MARKTSTADT), this::merkeLohn,
+                () -> new Setzwache(null, Set.of(MARKSTADT), this::merkeLohn,
                         saatgut::contains));
         assertThrows(IllegalArgumentException.class,
                 () -> new Setzwache(marken, null, this::merkeLohn,
@@ -296,12 +296,12 @@ class SetzwacheTest {
         // Und ohne Zahlmeister waere die Marke nur halb: Sie entwertete die Position,
         // ohne das erste Setzen zu bezahlen.
         assertThrows(IllegalArgumentException.class,
-                () -> new Setzwache(marken, Set.of(MARKTSTADT), null,
+                () -> new Setzwache(marken, Set.of(MARKSTADT), null,
                         saatgut::contains));
         // Und ohne die Saatgutfrage bekaeme jeder gesaete Halm eine Marke - ein Acker
         // brachte dann nie etwas ein, und zwar stumm.
         assertThrows(IllegalArgumentException.class,
-                () -> new Setzwache(marken, Set.of(MARKTSTADT), this::merkeLohn, null));
+                () -> new Setzwache(marken, Set.of(MARKSTADT), this::merkeLohn, null));
     }
 
     // --- Die Verdrahtung, aus der Annotation gelesen -------------------------
@@ -327,16 +327,17 @@ class SetzwacheTest {
     }
 
     @Test
-    @DisplayName("Die Setzwache hoert GENAU EIN Ereignis")
+    @DisplayName("Die Setzwache hoert GENAU VIER Ereignisse - Setzen, zwei Kolben, Formen")
     void nurEinEreignis() {
         // Drei weitere Wege wurden geprueft und bewusst ausgelassen: das Abbauen, der
-        // Eimer und der Klickweg. Jeder Grund steht im Kopf der Klasse. Kommt ein zweiter
-        // Haken dazu, soll diese Probe rot werden - nicht, weil es verboten waere,
-        // sondern weil dann eine Begruendung dazugehoert.
+        // Eimer und der Klickweg. Jeder Grund steht im Kopf der Klasse. Dazu kamen mit
+        // J44 die Weltregeln der Berufe: Kolben schieben, Kolben ziehen, Formen
+        // (Generator). Kommt ein weiterer Haken dazu, soll diese Probe rot werden - nicht,
+        // weil es verboten waere, sondern weil dann eine Begruendung dazugehoert.
         long haken = java.util.Arrays.stream(Setzwache.class.getMethods())
                 .filter(methode -> methode.getAnnotation(EventHandler.class) != null)
                 .count();
 
-        assertEquals(1L, haken, "ein Haken - siehe die Begruendung im Klassenkopf");
+        assertEquals(4L, haken, "vier Haken - siehe die Begruendung im Klassenkopf");
     }
 }

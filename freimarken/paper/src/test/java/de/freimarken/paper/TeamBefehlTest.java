@@ -114,7 +114,8 @@ class TeamBefehlTest {
         // termine.leiten.
         // ZWANZIG seit 08.12.2026: werbung.verwalten.
         // EINUNDZWANZIG seit 09.12.2026 (A16): auftrag.schlichten.
-        assertTrue(zeilen.get(3).contains("21 Rechte"), zeilen.get(3));
+        // ZWEIUNDZWANZIG seit 12.12.2026 (K44): blockbuch.zurueck - nur der Verwalter.
+        assertTrue(zeilen.get(3).contains("22 Rechte"), zeilen.get(3));
     }
 
     @Test

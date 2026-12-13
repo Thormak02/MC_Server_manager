@@ -2,17 +2,14 @@ package de.freimarken.paper;
 
 import de.freimarken.kern.Abholablage;
 import de.freimarken.kern.Kistenshop;
+import de.freimarken.kern.Schildnachzug;
 import de.freimarken.kern.Shopablage;
 import de.freimarken.kern.Shopabbau;
 import de.freimarken.kern.Shopschild;
 import de.freimarken.kern.Shopumschreibung;
 import de.freimarken.kern.Zug;
 import java.time.Clock;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -37,9 +34,9 @@ import org.bukkit.event.world.ChunkLoadEvent;
  * <ul>
  *   <li>Ein umgeschriebener Shop bekommt sein Schild NEU beschriftet: Name des Neuen,
  *       Ankauf aus ({@link Shopschild#schreibe}, aus der Zeile der Ablage). Ist der Chunk
- *       nicht geladen, wird das Schild gemerkt und beim Laden nachgezogen
- *       ({@link #beimLaden}) - nur im Arbeitsspeicher; nach einem Neustart vorher bleibt
- *       der alte Text stehen (Handel und Rechte gehen ohnehin nach der Ablage).</li>
+ *       nicht geladen, wird das Schild in {@link Schildnachzug} gemerkt (Datei, ueber
+ *       einen Neustart hinweg) und beim Laden des Chunks oder beim Start nachgezogen
+ *       ({@link #beimLaden}, {@link #beimStart}) [B43].</li>
  *   <li>Ein abgebauter reiner Ankaufstand verliert sein Schild.</li>
  *   <li>Shops DRITTER auf dem Grund gehen ab wie beim Mietende ({@link Shopabbau}),
  *       Inhalt ins Abholfach des Dritten.</li>
@@ -57,11 +54,11 @@ final class Shopfolge implements Shopumschreibung.Folge, Listener {
     private final Clock uhr;
     private final Logger protokoll;
 
-    /** Schilder, deren Chunk beim Umschreiben nicht geladen war - je Welt und Chunk. */
-    private final Map<String, List<Kistenshop>> offen = new HashMap<>();
+    /** Schildstellen, die noch nachzuziehen sind - in einer Datei, neustartfest [B43]. */
+    private final Schildnachzug nachzug;
 
     Shopfolge(Server server, Supplier<Shopablage> shops, Abholablage fach, Zug zug,
-              Shopabbau.Welt welt, Clock uhr, Logger protokoll) {
+              Shopabbau.Welt welt, Clock uhr, Logger protokoll, Schildnachzug nachzug) {
         this.server = server;
         this.shops = shops;
         this.fach = fach;
@@ -69,24 +66,43 @@ final class Shopfolge implements Shopumschreibung.Folge, Listener {
         this.welt = welt;
         this.uhr = uhr;
         this.protokoll = protokoll;
+        this.nachzug = nachzug;
     }
 
     @Override
     public void umgeschrieben(Kistenshop neu) {
+        nachziehen(neu);
+    }
+
+    /**
+     * Das Schild dieses Shops soll zur Ablage passen [B43]: Stelle merken (Datei) und,
+     * wenn der Chunk schon geladen ist, sofort abarbeiten - ein ChunkLoadEvent kaeme dafuer
+     * nicht. Gerufen beim Umschreiben und vom Tagesgebuehr-Lauf nach einem Abbau nur in
+     * der Ablage. Wirft nie.
+     */
+    void nachziehen(Kistenshop shop) {
         try {
-            World w = weltVon(neu.schildWelt());
-            if (w == null) {
-                return;
+            Schildnachzug.Stelle stelle = new Schildnachzug.Stelle(shop.schildWelt(),
+                    shop.schildX(), shop.schildY(), shop.schildZ());
+            nachzug.merke(stelle);
+            World w = weltVon(stelle.welt());
+            if (w != null && w.isChunkLoaded(stelle.chunkX(), stelle.chunkZ())) {
+                arbeite(w, stelle);
             }
-            if (!w.isChunkLoaded(neu.schildX() >> 4, neu.schildZ() >> 4)) {
-                offen.computeIfAbsent(chunk(neu.schildWelt(), neu.schildX() >> 4,
-                        neu.schildZ() >> 4), k -> new ArrayList<>()).add(neu);
-                return;
-            }
-            beschrifte(w, neu);
         } catch (RuntimeException fehler) {
-            protokoll.log(Level.WARNING, "Shopfolge: das Schild bei " + neu.schluessel()
-                    + " liess sich nicht neu beschriften.", fehler);
+            protokoll.log(Level.WARNING, "Shopfolge: das Schild bei " + shop.schluessel()
+                    + " liess sich nicht nachziehen (" + fehler.getClass().getSimpleName()
+                    + ").", fehler);
+        }
+    }
+
+    /** Beim Start: offene Stellen in schon geladenen Chunks abarbeiten [B43]. */
+    void beimStart() {
+        for (Schildnachzug.Stelle stelle : nachzug.alle()) {
+            World w = weltVon(stelle.welt());
+            if (w != null && w.isChunkLoaded(stelle.chunkX(), stelle.chunkZ())) {
+                arbeite(w, stelle);
+            }
         }
     }
 
@@ -127,35 +143,50 @@ final class Shopfolge implements Shopumschreibung.Folge, Listener {
     /** Ein Chunk laedt: gemerkte Schilder nachziehen - aus der Ablage, nicht aus dem Merker. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimLaden(ChunkLoadEvent ereignis) {
-        if (offen.isEmpty()) {
+        if (nachzug.leer()) {
             return;
         }
         World w = ereignis.getWorld();
-        List<Kistenshop> dort = offen.remove(chunk(w.key().asString(),
-                ereignis.getChunk().getX(), ereignis.getChunk().getZ()));
-        if (dort == null) {
-            return;
-        }
-        Shopablage ablage = shops.get();
-        for (Kistenshop gemerkt : dort) {
-            try {
-                // Frisch gelesen: Seit dem Merken kann der Shop abgebaut oder erneut
-                // umgeschrieben sein.
-                Kistenshop jetzt = ablage == null ? null : ablage.anDemSchild(
-                        gemerkt.schildWelt(), gemerkt.schildX(), gemerkt.schildY(),
-                        gemerkt.schildZ());
-                if (jetzt != null && !jetzt.demBund()) {
-                    beschrifte(w, jetzt);
-                }
-            } catch (RuntimeException fehler) {
-                protokoll.log(Level.WARNING, "Shopfolge: das Schild bei "
-                        + gemerkt.schluessel() + " liess sich nicht nachziehen.", fehler);
-            }
+        for (Schildnachzug.Stelle stelle : nachzug.imChunk(w.key().asString(),
+                ereignis.getChunk().getX(), ereignis.getChunk().getZ())) {
+            arbeite(w, stelle);
         }
     }
 
-    private void beschrifte(World w, Kistenshop shop) {
-        Block block = w.getBlockAt(shop.schildX(), shop.schildY(), shop.schildZ());
+    /**
+     * Arbeitet eine Stelle ab nach der EINEN Regel {@link Schildnachzug#tat}: Eintrag
+     * frisch aus der Ablage (seit dem Merken kann der Shop abgebaut, umgeschrieben oder
+     * neu gebaut sein). Ist die Ablage nicht lesbar, bleibt die Zeile stehen.
+     */
+    private void arbeite(World w, Schildnachzug.Stelle stelle) {
+        try {
+            Shopablage ablage = shops.get();
+            if (ablage == null) {
+                return;
+            }
+            Kistenshop jetzt = ablage.anDemSchild(stelle.welt(), stelle.x(), stelle.y(),
+                    stelle.z());
+            Block block = w.getBlockAt(stelle.x(), stelle.y(), stelle.z());
+            boolean schildDa = block.getState(false) instanceof Sign;
+            switch (Schildnachzug.tat(jetzt != null, schildDa)) {
+                case SCHREIBEN -> {
+                    if (!jetzt.demBund()) {
+                        beschrifte(block, jetzt);
+                    }
+                }
+                case WEG -> welt.schildWeg(stelle.welt(), stelle.x(), stelle.y(),
+                        stelle.z());
+                case STREICHEN -> { }
+            }
+            nachzug.streiche(stelle);
+        } catch (RuntimeException fehler) {
+            protokoll.log(Level.WARNING, "Shopfolge: das Schild bei " + stelle.welt() + " "
+                    + stelle.x() + "/" + stelle.y() + "/" + stelle.z() + " liess sich nicht"
+                    + " nachziehen (" + fehler.getClass().getSimpleName() + ").", fehler);
+        }
+    }
+
+    private void beschrifte(Block block, Kistenshop shop) {
         if (!(block.getState(false) instanceof Sign schild)) {
             return;
         }
@@ -174,9 +205,5 @@ final class Shopfolge implements Shopumschreibung.Folge, Listener {
             }
         }
         return null;
-    }
-
-    private static String chunk(String welt, int cx, int cz) {
-        return welt + "|" + cx + "|" + cz;
     }
 }

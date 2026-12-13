@@ -607,7 +607,7 @@ final class Shopwache implements Listener {
      * {@code Schutzwache.darfHandeln} gibt {@code true}, sobald die Welt nicht die
      * Parzellenwelt ist - in hochwald, kornmark, nether und end war also jede
      * Shopkiste von jedem zu oeffnen. Wer die Kiste oeffnen kann, braucht nicht zu
-     * kaufen. In der Marktstadt und in der Markthalle greift schon der Klickzweig der
+     * kaufen. In der Markstadt und in der Markthalle greift schon der Klickzweig der
      * Schutzwache (eine Kiste ist dort heikel, weil ihr Blockzustand ein
      * {@code InventoryHolder} ist), und dann kommt dieses Ereignis gar nicht an -
      * darum gibt es auch keine zwei Handbalken aus zwei Drosseln.

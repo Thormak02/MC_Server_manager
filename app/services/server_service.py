@@ -1125,10 +1125,9 @@ def cleanup_velocity_leftovers(server: Server) -> list[str]:
     props = base_path / "server.properties"
     was_backend = False
     if props.exists():
-        server_ip = None
-        for line in props.read_text(encoding="utf-8", errors="ignore").splitlines():
-            if line.strip().startswith("server-ip="):
-                server_ip = line.split("=", 1)[1].strip()
+        from app.services import properties_service
+
+        server_ip = (properties_service.lies_wert(props, "server-ip") or "").strip() or None
         if server_ip == "127.0.0.1":
             was_backend = True
             _upsert_server_property(server, "online-mode", "true")

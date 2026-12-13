@@ -16,7 +16,7 @@ import java.util.Optional;
  * gehoert, und eine davon waere eines Tages falsch:
  *
  * <ul>
- *   <li>Marktstadt - {@link Besitzbuch#zustaendigerBesitz}, Art {@code parzelle}</li>
+ *   <li>Markstadt - {@link Besitzbuch#zustaendigerBesitz}, Art {@code parzelle}</li>
  *   <li>Freistaedte - {@link Freistadtbuch#zustaendigeEinheit}, Art {@code grundstueck}
  *       oder {@code stadtfeld}; das Grundstueck STICHT die Stadt</li>
  *   <li>Hafenwerder - {@code Inselbuch.inselAn}, Art {@code insel}</li>

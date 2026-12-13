@@ -37,7 +37,6 @@ class VerdienstregelTest {
     private static final boolean INSELWELT = true;
 
 
-    /** Die Vorgabe: 200 voll, dann je 200 auf die Haelfte, Boden ein Zehntel. */
     /**
      * Die Vorgabe mit einem Deckel von 20.000 - die Probe setzt ihn SELBST, denn ab Werk
      * gibt es seit dem 06.12.2026 keinen.

@@ -440,7 +440,7 @@ final class Torbuch {
      */
     private static final String KOPF =
             "# ============================================================================" + NL
-            + "# DIE TORE AM BUNDESMARKT" + NL
+            + "# DIE TORE IN ALTFURT" + NL
             + "# ============================================================================" + NL
             + "# Jedes Tor ist ein Quader in der Ankunftswelt (reisen.ankunftswelt, also" + NL
             + "# Altfurt). Wer hineintritt, reist in die Welt, deren Namen der Eintrag traegt." + NL
@@ -463,10 +463,16 @@ final class Torbuch {
             + "# verloren. Eine eigene Datei kann das Plugin verantworten." + NL
             + "#" + NL
             + "# WO DIE ACHT AUSGELIEFERTEN TORE STEHEN: Es sind die Nischen der vier" + NL
-            + "# Torhaeuser, je zwei - sie stehen in der config.yml unter bauten.torhaeuser," + NL
-            + "# und Torhausplan rechnet daraus die Quader. Altfurt ist art: flach, der Boden" + NL
+            + "# Torhaeuser, je zwei - ihre Quader stehen unten als Eintraege. Ein Torhausplan" + NL
+            + "# rechnet seit dem 12.12.2026 nichts mehr. Altfurt ist art: flach, der Boden" + NL
             + "# also ueberall auf y -61 und der erste freie Block auf y -60. Darum ist jeder" + NL
             + "# Torquader drei Bloecke hoch von y -60 bis -58." + NL
+            + "#" + NL
+            + "# MIT DER GEBAUTEN STADT [12.12.2026]: Das Einspielen der Altfurt-Lieferung" + NL
+            + "# ersetzt die Eintraege durch die zehn Tore der Torbauten - die Tore nach" + NL
+            + "# Vogtei und Stollenberg stehen dort im Westtor - und leert bauten.torhaeuser." + NL
+            + "# Die acht Nischen oben gelten nur fuer die flache Ankunftswelt ohne" + NL
+            + "# Lieferung; dort fuehrt /warp nach Vogtei und Stollenberg." + NL
             + "#" + NL
             + "# DAS MAUERWERK IST VON HAND ZU BAUEN (Plan 2.1 nennt die Gebaeude). Bis dahin" + NL
             + "# ist ein Tor eine unsichtbare Tuer; das Protokoll sagt beim Start, durch welche" + NL
@@ -475,7 +481,7 @@ final class Torbuch {
             + "# ZU JEDEM EINTRAG:" + NL
             + "#   wo:   eine Notiz, die das Plugin nicht auswertet - bei den ausgelieferten" + NL
             + "#         Toren ist es die Nische, aus der der Quader gerechnet ist. Die" + NL
-            + "#         Nischen selbst stehen in der config.yml unter bauten.torhaeuser." + NL
+            + "#         Nischen selbst standen bis zum 12.12.2026 unter bauten.torhaeuser." + NL
             + "#   von:  die eine Ecke, drei ganze Zahlen [x, y, z], eingeschlossen" + NL
             + "#   bis:  die andere Ecke, ebenso eingeschlossen" + NL
             + "#" + NL

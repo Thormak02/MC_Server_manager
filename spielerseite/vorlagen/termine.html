@@ -2,6 +2,7 @@
 {% block inhalt %}
 <section class="blatt">
   <h1>Termine</h1>
+  {% from "_bild.html" import ort_figur %}{{ ort_figur("gauklerturm_start") }}
   {% if fehler %}
   <p class="hinweis warnung" role="alert">{{ fehler }}</p>
   {% else %}

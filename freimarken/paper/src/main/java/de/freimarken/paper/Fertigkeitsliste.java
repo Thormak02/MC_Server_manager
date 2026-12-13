@@ -26,6 +26,8 @@ final class Fertigkeitsliste {
     static final String PFAD_ZUWACHS = PFAD + ".kurve.zuwachs";
     static final String PFAD_HOECHSTSTUFE = PFAD + ".kurve.hoechststufe";
     static final String PFAD_BERUFE = PFAD + ".berufe";
+    static final String PFAD_ABKLING_JE_STUFE = PFAD + ".abklingzeit.je-stufe-promille";
+    static final String PFAD_ABKLING_HOECHSTENS = PFAD + ".abklingzeit.hoechstens-promille";
 
     record Ergebnis(Fertigkeitswerte werte, List<String> klagen, List<String> bericht) {
     }
@@ -67,8 +69,12 @@ final class Fertigkeitsliste {
                     klagen, bericht);
             int hoechst = Jagdliste.ganz(wurzel, PFAD_HOECHSTSTUFE, v.hoechststufe(), 1,
                     Fertigkeitswerte.HOECHSTE_STUFE, klagen, bericht);
+            int jeStufe = Jagdliste.ganz(wurzel, PFAD_ABKLING_JE_STUFE,
+                    v.abklingJeStufePromille(), 0, Fertigkeitswerte.VOLL, klagen, bericht);
+            int deckel = Jagdliste.ganz(wurzel, PFAD_ABKLING_HOECHSTENS,
+                    v.abklingHoechstensPromille(), 0, Fertigkeitswerte.VOLL, klagen, bericht);
             werte = new Fertigkeitswerte(an, erfahrung, basis, zuwachs, hoechst,
-                    berufe(wurzel, v, bekannt, klagen, bericht));
+                    berufe(wurzel, v, bekannt, klagen, bericht), jeStufe, deckel);
         }
         StringBuilder je = new StringBuilder();
         werte.berufe().forEach((beruf, liste) -> {
@@ -78,7 +84,9 @@ final class Fertigkeitsliste {
         });
         bericht.add("Fertigkeiten: " + (werte.an() ? "an" : "AUS (" + PFAD_AN + ")")
                 + ", Stufe 1 ab " + werte.basis() + " Erfahrung, je Stufe +" + werte.zuwachs()
-                + ", hoechstens Stufe " + werte.hoechststufe() + ", Faehigkeiten (an/alle): "
+                + ", hoechstens Stufe " + werte.hoechststufe() + ", Abklingzeit je Stufe -"
+                + werte.abklingJeStufePromille() + " Promille (hoechstens -"
+                + werte.abklingHoechstensPromille() + "), Faehigkeiten (an/alle): "
                 + (je.length() == 0 ? "keine" : je));
         return new Ergebnis(werte, List.copyOf(klagen), List.copyOf(bericht));
     }
@@ -154,12 +162,29 @@ final class Fertigkeitsliste {
                     + " Pflicht - er faellt weg.");
             return null;
         }
-        List<String> materialien = new ArrayList<>();
-        for (Object o : l) {
-            materialien.add(String.valueOf(o).trim().toLowerCase(Locale.ROOT));
+        List<String> materialien = namen(l);
+        // Reiche Beute [P44]: die Beuteliste ist Pflicht und nicht leer - ohne sie wirkte
+        // der Eintrag nie, und das soll klagen, nicht schweigen.
+        List<String> beute = List.of();
+        if (art == Fertigkeitsart.REICHE_BEUTE) {
+            if (!(m.get("beute") instanceof List<?> b) || b.isEmpty()) {
+                klagen.add(pfad + ".beute fehlt oder ist leer (Liste der Drops, die ein Stueck"
+                        + " mehr bekommen duerfen) - er faellt weg.");
+                return null;
+            }
+            beute = namen(b);
         }
         return new Fertigkeitswerte.Faehigkeit(art, schalter, ab, start, jeStufe, hoechst,
-                materialien);
+                materialien, beute);
+    }
+
+    /** Die Namen einer Liste, klein und ohne Rand. */
+    private static List<String> namen(List<?> l) {
+        List<String> namen = new ArrayList<>();
+        for (Object o : l) {
+            namen.add(String.valueOf(o).trim().toLowerCase(Locale.ROOT));
+        }
+        return namen;
     }
 
     /** Eine ganze Zahl im Bereich - sonst -1. */
@@ -178,6 +203,10 @@ final class Fertigkeitsliste {
         nenne(zeilen, PFAD_BASIS, alt.basis(), neu.basis());
         nenne(zeilen, PFAD_ZUWACHS, alt.zuwachs(), neu.zuwachs());
         nenne(zeilen, PFAD_HOECHSTSTUFE, alt.hoechststufe(), neu.hoechststufe());
+        nenne(zeilen, PFAD_ABKLING_JE_STUFE, alt.abklingJeStufePromille(),
+                neu.abklingJeStufePromille());
+        nenne(zeilen, PFAD_ABKLING_HOECHSTENS, alt.abklingHoechstensPromille(),
+                neu.abklingHoechstensPromille());
         if (!alt.berufe().equals(neu.berufe())) {
             zeilen.add(PFAD_BERUFE + ": " + alt.berufe().size() + " -> " + neu.berufe().size()
                     + " Berufe (geaendert)");

@@ -292,6 +292,21 @@ enum ShopSatz implements Satz {
      */
     SHOP_GESTOERT("shop.absage.gestoert", Art.SATZ),
 
+    // --- /shop loesen: der Team-Weg fuer eine unerreichbare Shopkiste [B43 Nacharbeit]
+
+    /** An dieser Stelle steht kein Spielershop (Schild oder Kiste). */
+    SHOP_LOESEN_KEINER("shop.loesen.keiner", Art.SATZ, "x", "y", "z"),
+
+    /** Die Rueckfrage: welche Shops (Schildstellen) und was geschieht. */
+    SHOP_LOESEN_FRAGE("shop.loesen.frage", Art.SATZ, "x", "y", "z", "orte"),
+
+    /** Was geschah - die Zahlen als Text, die Einzelheiten im Serverprotokoll. */
+    SHOP_LOESEN_ERGEBNIS("shop.loesen.ergebnis", Art.SATZ, "abgebaut", "geloest",
+            "stehen"),
+
+    /** Die Shops waren nicht lesbar oder der Weg warf - nichts ist geschehen. */
+    SHOP_LOESEN_GESTOERT("shop.loesen.gestoert", Art.SATZ),
+
     // --- Der Schutz: fuenf Handbalken -----------------------------------------
 
     /**
@@ -656,6 +671,34 @@ enum ShopSatz implements Satz {
 
     /** Ein Bundschild, aus dem kein Stand wurde - Stelle und Grund. */
     SHOP_BUND_ABSAGE("shop.bund.absage", Art.SATZ, "x", "y", "z", "grund"),
+
+    // --- Die Shopbesitzer-Meldung [13.12.2026, K44 Nacharbeit] -----------------
+    /** SOFORT: ein Kunde hat an deinem Shop gekauft - {betrag} ist, was dir bleibt. */
+    SHOP_MELDUNG_SOFORT_VERKAUFT("shop.meldung.sofort-verkauft", Art.SATZ,
+            "kunde", "stueck", "ware", "betrag"),
+    /** SOFORT: dein Shop hat angekauft - {betrag} hast du gezahlt. */
+    SHOP_MELDUNG_SOFORT_ANGEKAUFT("shop.meldung.sofort-angekauft", Art.SATZ,
+            "kunde", "stueck", "ware", "betrag"),
+    /** Sammelmeldung: was deine Shops seit der letzten Meldung verkauft haben, gesamt. */
+    SHOP_MELDUNG_SAMMEL_VERKAUFT("shop.meldung.sammel-verkauft", Art.SATZ, "stueck", "betrag"),
+    /** Sammelmeldung: was deine Shops seit der letzten Meldung angekauft haben, gesamt. */
+    SHOP_MELDUNG_SAMMEL_ANGEKAUFT("shop.meldung.sammel-angekauft", Art.SATZ, "stueck", "betrag"),
+    /** {@code /shop meldung sammel} ist gesetzt. */
+    SHOP_MELDUNG_GESETZT_SAMMEL("shop.meldung.gesetzt-sammel", Art.SATZ),
+    /** {@code /shop meldung sofort} ist gesetzt. */
+    SHOP_MELDUNG_GESETZT_SOFORT("shop.meldung.gesetzt-sofort", Art.SATZ),
+    /** {@code /shop meldung aus} ist gesetzt. */
+    SHOP_MELDUNG_GESETZT_AUS("shop.meldung.gesetzt-aus", Art.SATZ),
+    /** Die Einstellung liess sich nicht speichern - es bleibt die alte. */
+    SHOP_MELDUNG_GESTOERT("shop.meldung.gestoert", Art.SATZ),
+    /** Das Menue von {@code /shop meldung}: Titel und drei Knoepfe. */
+    SHOP_MELDUNG_MENUE_TITEL("shop.meldung.menue.titel", Art.SATZ),
+    SHOP_MELDUNG_MENUE_SAMMEL("shop.meldung.menue.sammel", Art.SATZ),
+    SHOP_MELDUNG_MENUE_SAMMEL_ERKLAERUNG("shop.meldung.menue.sammel-erklaerung", Art.SATZ),
+    SHOP_MELDUNG_MENUE_SOFORT("shop.meldung.menue.sofort", Art.SATZ),
+    SHOP_MELDUNG_MENUE_SOFORT_ERKLAERUNG("shop.meldung.menue.sofort-erklaerung", Art.SATZ),
+    SHOP_MELDUNG_MENUE_AUS("shop.meldung.menue.aus", Art.SATZ),
+    SHOP_MELDUNG_MENUE_AUS_ERKLAERUNG("shop.meldung.menue.aus-erklaerung", Art.SATZ),
 
     /**
      * Er hat die Regeln noch nicht angenommen - Plan 10.1 [21.11.2026].

@@ -140,6 +140,9 @@ class Einstellungen(BaseSettings):
     termine_vergangene: int = Field(default=30, gt=0)
     angelsieger_zeilen: int = Field(default=7, gt=0)
     chronik_eintraege: int = Field(default=200, gt=0)
+    # [Y47-B] Die Siege über Gegner zählen nicht in chronik_eintraege: Von ihnen zeigt die
+    # Chronik die neuesten so viele - sonst verdrängten sie Städte, Termine und Rekorde.
+    chronik_siege: int = Field(default=30, gt=0)
     wirtschaft_berichte: int = Field(default=12, gt=0)
     # Die Welt der Wolkeninseln - muss zu wolken.welt in der config.yml des Plugins
     # passen. Die Rangliste im Spiel fragt nach Welt UND Art, und die Seite tut dasselbe.
@@ -157,6 +160,12 @@ class Einstellungen(BaseSettings):
     # So lange nach der Stornierung bleibt eine NIE bezahlte Bestellung in der Datenbank der
     # Seite; danach löscht sie der Takt (aufraeumen.py). Bezahlte bleiben (Aufbewahrung).
     stornierte_loeschen_tage: int = Field(default=30, gt=0)
+    # 44m-n: So viele volle Jahre nach dem Ende des Jahres der Zahlung bleibt eine BEZAHLTE
+    # Bestellung mit ihren Angaben zur Person stehen (Aufbewahrung, Paragraf 147 AO / 257
+    # HGB); danach leert der Takt Kennungen, Name und Mail (shop.leere_alte_belege). 0 = aus,
+    # etwa solange das Finanzamt prueft. Der Manager hat dieselbe Zahl in
+    # shop_vorgabe.yml (fristen.belege_aufbewahren_jahre): beide gemeinsam aendern.
+    belege_aufbewahren_jahre: int = Field(default=10, ge=0, le=30)
     # Das Wort für ein Abzeichen je Stufe der Mitgliedschaft; fehlt eine, gilt die Stufe
     # mit großem Anfang.
     abzeichen_namen: dict[str, str] = Field(

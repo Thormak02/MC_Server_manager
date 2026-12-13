@@ -8,6 +8,8 @@ Altfurt hat Geheimnisse. Zwei Spiele schicken dich auf die Suche – Lösungen f
 
 ## Die Schnitzeljagd
 
+![Der Markt von Altfurt mit blau-weiß gestreiftem Stand, Holzbuden und der bunten Übersichtstafel im Hintergrund.](/statisch/bilder/orte/jagd_aushang.webp)
+
 Jede Woche zieht der Bund eine neue Schnitzeljagd: mehrere Stationen in fester Reihenfolge, die meisten davon draußen im Umland. Zu jeder Station gibt es ein Rätsel.
 
 1. Geh zu **Jagdmeister Gottfried** am Aushang der Schnitzeljagd. Dort startest du – und bekommst das erste Rätsel.

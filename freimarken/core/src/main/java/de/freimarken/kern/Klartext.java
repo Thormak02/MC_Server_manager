@@ -85,12 +85,35 @@ public final class Klartext {
      *
      * <p>Nur beim EINTIPPEN zu fragen und darum nicht in {@link #geprueft}: Das laeuft auch
      * beim Lesen gespeicherter Eintraege, und ein alter mit so einem Zeichen waere unlesbar.
+     * Alte Stadtregeln bereinigt seit L44 {@link Freistadtbuch#bereinigeAlteRegeln} beim
+     * Start mit {@link #ohneUnsichtbare} - nach derselben Zeichenregel.
      */
     public static boolean nurSichtbares(String text) {
-        return text.codePoints().map(Character::getType).noneMatch(art ->
-                art == Character.CONTROL || art == Character.FORMAT
-                        || art == Character.LINE_SEPARATOR
-                        || art == Character.PARAGRAPH_SEPARATOR);
+        return text.codePoints().noneMatch(Klartext::stoerzeichen);
+    }
+
+    /**
+     * Ob dieses Zeichen ein unsichtbares Steuer-, Format- oder Trennzeichen ist - DIE
+     * Zeichenregel hinter {@link #nurSichtbares} und {@link #ohneUnsichtbare} [L44].
+     */
+    private static boolean stoerzeichen(int zeichen) {
+        int art = Character.getType(zeichen);
+        return art == Character.CONTROL || art == Character.FORMAT
+                || art == Character.LINE_SEPARATOR || art == Character.PARAGRAPH_SEPARATOR;
+    }
+
+    /**
+     * Der Text ohne die Zeichen, die {@link #nurSichtbares} abweist [L44] - fuer alte,
+     * gespeicherte Eintraege aus der Zeit vor der Regel. {@code null} bleibt {@code null}.
+     */
+    public static String ohneUnsichtbare(String text) {
+        if (text == null) {
+            return null;
+        }
+        StringBuilder rein = new StringBuilder(text.length());
+        text.codePoints().filter(zeichen -> !stoerzeichen(zeichen))
+                .forEach(rein::appendCodePoint);
+        return rein.toString();
     }
 
     /**

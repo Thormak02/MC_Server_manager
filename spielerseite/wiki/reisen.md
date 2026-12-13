@@ -20,7 +20,7 @@ Darum lohnt es sich, die Portale zu nutzen: Altfurt ist der Knotenpunkt, und auf
 
 | Befehl | Was er tut | Preis (Vorgabe) |
 |---|---|---|
-| `/warp <welt>` | in eine andere Welt reisen | 250 Mark |
+| ![Enderperle](/statisch/bilder/gegenstand/ender_pearl.webp) `/warp <welt>` | in eine andere Welt reisen | 250 Mark |
 | `/warp freistadt <name>` | in eine Freistadt reisen | 150 Mark |
 | `/tpa <spieler>` | fragen, ob du zu jemandem kommen darfst | 200 Mark |
 | `/tpahere <spieler>` | jemanden zu dir einladen | beide zahlen je 200 Mark |
@@ -33,12 +33,13 @@ Eine Anfrage nimmst du mit `/tpaccept` an oder lehnst sie mit `/tpdeny` ab. Auch
 
 ## Heimatpunkte
 
-Ein Heimatpunkt ist ein Ort, an den du dich zurückteleportieren kannst.
+Ein ![Rotes Bett](/statisch/bilder/gegenstand/red_bed.webp) Heimatpunkt ist ein Ort, an den du dich zurückteleportieren kannst.
 
 - Den **ersten Heimatpunkt** setzt du kostenlos mit `/zuhause setzen <name>`.
 - Weitere Plätze kaufst du mit `/zuhause` (Vorgabe: ab 5.000 Mark, jeder weitere etwas teurer).
 - Wie viele du höchstens haben kannst, hängt von deinem **Rang** ab. Der Rang schenkt keine Plätze, er erlaubt nur, mehr zu kaufen.
 - Verlierst du einen Rang, ruhen die Plätze darüber, bis du ihn wieder hast. Gelöscht wird nichts.
+- Im Münzhaus gibt es **weitere Heimatpunkte** für Goldmark (`/mark muenzhaus kosmetik`, Gruppe *Weiterer Heimatpunkt*). Jeder gekaufte ist ein zusätzlicher Platz über der Grenze deines Rangs. Er wirkt sofort nach dem Kauf und bleibt dir – anlegen musst du nichts.
 
 ## Eigene Warps
 
@@ -55,6 +56,6 @@ Beim **Drachenwart** in Altfurt kannst du auf dem Rücken eines Drachen zu feste
 
 ## Den Weg finden
 
-- `/weg <ziel>` zeigt dir in Altfurt eine Spur zum Portal oder Ort.
+- ![Kompass](/statisch/bilder/gegenstand/compass.webp) `/weg <ziel>` zeigt dir in Altfurt eine Spur zum Portal oder Ort.
 - `/rundgang` führt dich einmal durch die ganze Stadt.
 - Die **Laterne des Wanderers** vom Schmied zeigt dir den Weg zu deinem letzten Todesort. Siehe [Schmied](/wiki/schmied#spezialwerkzeuge).

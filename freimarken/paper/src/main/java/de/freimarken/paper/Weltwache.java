@@ -48,9 +48,9 @@ import org.bukkit.event.hanging.HangingBreakEvent;
  * waere genau die Luecke, vor der der erste Absatz jener Doku warnt - sie liefen eines
  * Tages auseinander, und dann waere eine der beiden falsch.
  *
- * <p><b>JEDE BAUWELT, nicht nur die Marktstadt</b> [27.11.2026, Betreiber: "soll
+ * <p><b>JEDE BAUWELT, nicht nur die Markstadt</b> [27.11.2026, Betreiber: "soll
  * ueberall wo gebaut wird wirken"]: Die Wache bekommt eine Karte Weltschluessel ->
- * {@link Zustaendigkeit}. Marktstadt (Parzellen), Freistaedte (Stadtfelder und
+ * {@link Zustaendigkeit}. Markstadt (Parzellen), Freistaedte (Stadtfelder und
  * Grundstuecke), Hafenwerder (Inseln) und Wolkenwerder (Wolken) haben Besitzeinheiten;
  * Altfurt ist GANZ GEBAUT und hat keine - dort gibt es keine Grenze, und darum
  * verbietet die Grenzregel dort schlicht. Eine Welt, die in der Karte fehlt, ist keine
@@ -96,7 +96,7 @@ public final class Weltwache implements Listener {
      *                  beantwortet. Eine Welt, die hier FEHLT, ist keine Bauwelt:
      *                  dort greifen die weltweiten Regeln, die Grenzregeln nicht.
      *                  Die Karte darf leer sein - ein Server ohne Freistaedte und
-     *                  Werder hat nur die Marktstadt.
+     *                  Werder hat nur die Markstadt.
      */
     public Weltwache(Supplier<Weltregelwerte> werte,
                      Map<String, Zustaendigkeit> bauwelten, Logger protokoll) {
@@ -203,7 +203,7 @@ public final class Weltwache implements Listener {
      * <p>Das ist kein Wesen, das etwas zerstoert, sondern ein Block in der Luft, den
      * ein SPIELER gesetzt hat. Ein Abbruch laesst ihn nie unten ankommen - und zwar
      * auf der eigenen Parzelle, weil diese Regel weltweit gilt. Damit waere in der
-     * Marktstadt und in Altfurt kein Sandbau mehr moeglich, und das ist genau das
+     * Markstadt und in Altfurt kein Sandbau mehr moeglich, und das ist genau das
      * "harmloses Spiel unnoetig verboten", das der Klassenkopf ausschliesst.
      */
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGH,
@@ -291,7 +291,7 @@ public final class Weltwache implements Listener {
      * Sprengzweige leeren {@code blockList()}, und das schuetzt BLOECKE. Ein
      * Bilderrahmen ist aber ein Wesen; er stand in keiner Liste und war nach dem
      * Knall weg, obwohl {@code explosion} fuer die Welt eingetragen war. Fuer einen
-     * Laden an der Marktstadtwand heisst das: die Mauer blieb, die Ware darin war
+     * Laden an der Markstadtwand heisst das: die Mauer blieb, die Ware darin war
      * fort.
      *
      * <p>Der einzige andere Haken dieser Art im Plugin steht in
@@ -515,7 +515,7 @@ public final class Weltwache implements Listener {
      * den Rahmen, dessen Wand ein Spieler abgebaut hat, und der soll fallen
      * duerfen. {@code ENTITY} ohne Explosion ist der Skelettpfeil oder der
      * Spieler - dafuer gibt es den Bauschutz. Wuerde dieser Zweig alles abbrechen,
-     * waere ein Bilderrahmen in der Marktstadt nicht mehr abnehmbar.
+     * waere ein Bilderrahmen in der Markstadt nicht mehr abnehmbar.
      */
     static boolean istSprengursache(HangingBreakEvent.RemoveCause ursache) {
         return ursache == HangingBreakEvent.RemoveCause.EXPLOSION;

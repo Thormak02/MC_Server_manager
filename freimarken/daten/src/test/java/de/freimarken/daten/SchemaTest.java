@@ -177,7 +177,20 @@ class SchemaTest {
         // BAHN-G-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         -1829412406, // Schritt 115 - Tabelle buendnis_einladung [12.12.2026, J42, Merge 42]
         1323909662, // Schritt 116 - Tabelle fertigkeit_kurve [12.12.2026, J42 Nacharbeit, Merge 42]
+        -1816150965, // Schritt 117 - Spalte blockbuch.schild [12.12.2026, A43 Nacharbeit]
         // BAHN-J-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        1507780453, // Schritt 118 - Tabelle auktionen [12.12.2026, H44, Merge 45] (Bahnnummer 119)
+        // BAHN-H44-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        -1172184662, // Schritt 119 - Tabelle shop_meldung [13.12.2026, K44 Nacharbeit, Merge 45] (Bahnnummer 122)
+        // BAHN-K44-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        -163279756, // Schritt 120 - Tabelle gegner_abklingzeit [12.12.2026, Q45, Merge 45] (Bahnnummer 127)
+        1391628508, // Schritt 121 - Tabelle gegner_kampf [Q45, Merge 45] (Bahnnummer 127a)
+        811080316, // Schritt 122 - Tabelle gegner_anteil [Q45, Merge 45] (Bahnnummer 127b)
+        // BAHN-Q45-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        1009524615, // Schritt 123 - Tabelle hochwald_sicherung [13.12.2026, V45, Merge 45] (Bahnnummer 132)
+        // BAHN-V45-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        -1826487871, // Schritt 124 - Weltname der Grundstuecksstadt [12.12.2026, U44, Merge 45 + Q45/V45-Spalten] (Bahnnummer 126)
+        // BAHN-U-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
     };
 
     private static String datenbanktext() {

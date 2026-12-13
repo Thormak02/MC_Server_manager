@@ -46,7 +46,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Besitz von Hand")
 class BetreiberbesitzTest {
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
     private static final long REICH = 10_000_000L;
     private static final int VIELE = 99;
 
@@ -120,7 +120,7 @@ class BetreiberbesitzTest {
     void aufbauen() {
         lager = new SpeicherLager();
         Kasse kasse = new SpeicherKasse(REICH);
-        buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE, new Speicherzug());
+        buch = new Besitzbuch(Stadtgrenze.alt(), lager, kasse, VORGABE, new Speicherzug());
     }
 
     /** Die Mitte der Parzelle n auf einer Achse - bei Raster 64 + 7 ist das n*71 + 32. */
@@ -218,7 +218,7 @@ class BetreiberbesitzTest {
     @Test
     @DisplayName("Jenseits der Stadtgrenze ist die Antwort KEIN_BESITZ")
     void jenseitsDerGrenze() {
-        int weit = Stadtgrenze.marktstadt().bis() + 1;
+        int weit = Stadtgrenze.alt().bisX() + 1;
 
         var ergebnis = Betreiberbesitz.uebertrage(buch, shops(), namen(), WELT, weit, weit,
                 "Bert");
@@ -335,7 +335,7 @@ class BetreiberbesitzTest {
             }
         };
         attrappe.anlegen(WELT, 7, 7, anna, 0L);
-        Besitzbuch sperrig = new Besitzbuch(Stadtgrenze.marktstadt(), attrappe,
+        Besitzbuch sperrig = new Besitzbuch(Stadtgrenze.alt(), attrappe,
                 new SpeicherKasse(REICH), VORGABE, new Speicherzug());
 
         var ergebnis = Betreiberbesitz.uebertrage(sperrig, shops(), namen(), WELT, 7, 7, "Bert");

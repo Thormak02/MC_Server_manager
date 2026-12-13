@@ -15,21 +15,27 @@ regeln:
   spielerseite.bestellungen: {regel: pseudonymisieren, grund: "Bestellung mit Echtgeld - Aufbewahrungspflicht"}
   spielerseite.vertragserklaerungen: {regel: pseudonymisieren, grund: "Widerruf/Kuendigung - Nachweis, Aufbewahrungspflicht"}
   manager.shop_bestellungen: {regel: pseudonymisieren, grund: "Beleg der Bestellung - Aufbewahrungspflicht"}
+  manager.freimarken_mitgliedschaften: {regel: pseudonymisieren, grund: "Mitgliedschaft aus dem Shop haengt am Beleg - nach der Frist leert der Shop-Takt Kennung und Name (44m-n)"}
   freimarken.freischaltungen: {regel: pseudonymisieren, grund: "Beleg zur bezahlten Bestellung"}
   freimarken.goldbuchungen: {regel: pseudonymisieren, grund: "Goldmark aus Echtgeld - Beleg"}
   freimarken.mitgliedsbelege: {regel: pseudonymisieren, grund: "Beleg zur bezahlten Mitgliedschaft"}
   freimarken.gutscheine: {regel: pseudonymisieren, grund: "Beleg zur bezahlten Bestellung"}
   freimarken.drachenflug_frei: {regel: pseudonymisieren, grund: "Beleg eines Goldmark-Kaufs"}
+  freimarken.auktionen: {regel: behalten, grund: "Laufende Auktion haelt Ware des Spielers und das Gebot eines anderen in der Treuhand - die Zeile faellt mit dem Ende der Auktion (hoechstens 168 Stunden) von selbst weg"}
   # --- Spielbuchhaltung (Summe aller Buchungen = Kontostand anderer Spieler) ---
   freimarken.buchungen: {regel: pseudonymisieren, grund: "Gegenbuchungen anderer Spieler haengen daran"}
   freimarken.goldkassen: {regel: pseudonymisieren, grund: "Kasse - Buchhaltung des Spiels"}
-  freimarken.blockbuch: {regel: pseudonymisieren, grund: "Rueckrollen fremder Bauten braucht die Zeilen"}
+  freimarken.blockbuch: {regel: pseudonymisieren, grund: "Rueckrollen fremder Bauten braucht die Zeilen; Spalte schild (Schildtext, Freitext) in den Zeilen des Spielers leeren (NULL)"}
   freimarken.truhenbuch: {regel: loeschen, grund: "Spalte gestalt kann beschriebene Buecher und Spielerkoepfe (Text, Name, Haut) enthalten - Pseudonymisieren der Kennung reicht nicht; die Zeilen des Spielers fallen ganz weg. Sonst Frist wie Blockbuch"}
   # --- Moderation ---
   freimarken.strafen: {regel: behalten, grund: "Laufende Strafe / Missbrauchsabwehr - nach Ablauf pseudonymisieren"}
   freimarken.meldungen: {regel: pseudonymisieren, grund: "Meldungen anderer Spieler haengen daran"}
   freimarken.buendnis_einladung: {regel: loeschen, grund: "Offene Einladung - kurzlebig, verfaellt ohnehin"}
   freimarken.fertigkeit_kurve: {regel: behalten, grund: "Keine Personendaten - die Fertigkeitskurve aus der config.yml"}
+  # [Q45] Die Gegner.
+  freimarken.gegner_abklingzeit: {regel: behalten, grund: "Keine Personendaten - Abklingzeit je Welt und Gegnerart"}
+  freimarken.gegner_kampf: {regel: pseudonymisieren, grund: "Beleg zu Lockmittel-Kauf und -Erstattung (Buchhaltung des Spiels) - Kennung des Beschwoerers ersetzen"}
+  freimarken.gegner_anteil: {regel: loeschen, grund: "Spielstand (Siege und Anteile; das Geld steht im Buchungsbuch)"}
   freimarken.adresskonten: {regel: loeschen, grund: "Missbrauchsabwehr - bei laufendem Bann erst nach dessen Ende"}
   spielerseite.entbannungsantraege: {regel: loeschen, grund: "Zweck entfaellt"}
   spielerseite.entbannungsstand: {regel: loeschen, grund: "geht mit dem Antrag"}
@@ -49,6 +55,7 @@ regeln:
   freimarken.kosmetik_auswahl: {regel: loeschen, grund: "Spielstand"}
   freimarken.verknuepfcodes: {regel: loeschen, grund: "Einmalcode"}
   freimarken.mitglied_einstellung: {regel: loeschen, grund: "Einstellung"}
+  freimarken.shop_meldung: {regel: loeschen, grund: "Einstellung der Shopmeldung und noch nicht gemeldeter Umsatz - die Buchungen selbst stehen in buchungen"}
   freimarken.lotterie_lose: {regel: loeschen, grund: "Spielstand"}
   freimarken.rennen_bestzeit: {regel: loeschen, grund: "Rangliste"}
   freimarken.rennen_wochenzeit: {regel: loeschen, grund: "Rangliste"}
@@ -58,6 +65,7 @@ regeln:
   # --- Besitz mit Folgen fuer andere: erst uebergeben oder verfallen lassen ---
   freimarken.grundstuecke: {regel: pseudonymisieren, grund: "Besitz - Mitbauer und Stadt haengen daran"}
   freimarken.wolkeninsel: {regel: pseudonymisieren, grund: "Besitz - Gaeste haengen daran"}
+  freimarken.hochwald_sicherung: {regel: loeschen, grund: "Besitz ohne Folgen fuer andere - das Feld wird wieder Freibau"}
   freimarken.chronik: {regel: pseudonymisieren, grund: "Oeffentliche Chronik - Name entfernen"}
   freimarken.gedenken: {regel: pseudonymisieren, grund: "Gestiftete Tafel - Name entfernen"}
   spielerseite.mitglieder_spiegel: {regel: loeschen, grund: "Abzeichen"}
@@ -76,3 +84,6 @@ drittdaten:
     mail: [spieler, besteller]
     empfaenger_name: [empfaenger]
     vertragserklaerungen.name: [besteller]
+    # Schildtext im Blockbuch: geschrieben hat ihn, wer das Schild beschriftete - nicht
+    # zwingend der, der es abbaute (spieler). Ohne Eigentuemerspalte immer geschwaerzt.
+    blockbuch.schild: []

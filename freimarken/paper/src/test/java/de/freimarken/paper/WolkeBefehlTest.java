@@ -168,11 +168,11 @@ class WolkeBefehlTest {
     }
 
     @Test
-    @DisplayName("Die Liste geht UEBERALL - auch aus der Marktstadt heraus")
+    @DisplayName("Die Liste geht UEBERALL - auch aus der Markstadt heraus")
     void listeGehtUeberall() throws CommandSyntaxException {
         // Wer wissen will, wo seine Insel liegt, steht gerade nicht darauf - er kann es
         // gar nicht, wenn er noch keine hat.
-        anna.inWelt(Serverprobe.welt("freimarken:marktstadt"));
+        anna.inWelt(Serverprobe.welt("freimarken:markstadt"));
 
         probe().tippe("wolke", anna);
 
@@ -327,8 +327,8 @@ class WolkeBefehlTest {
         Befehlsprobe probe = probe();
         probe.tippe("wolke nehmen", anna);
         Parzelle insel = buch.inselnVon(WELT, anna.kennung()).get(0);
-        anna.inWelt(Serverprobe.welt("freimarken:marktstadt"));
-        anna.anOrt(new Location(Serverprobe.welt("freimarken:marktstadt"), 0, 64, 0));
+        anna.inWelt(Serverprobe.welt("freimarken:markstadt"));
+        anna.anOrt(new Location(Serverprobe.welt("freimarken:markstadt"), 0, 64, 0));
 
         gereist = null;
 

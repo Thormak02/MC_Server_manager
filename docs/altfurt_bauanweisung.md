@@ -318,7 +318,7 @@ Bedeutung; die übrigen sechs liegen in **Torhäusern** in der Stadtmauer.
 | `kornmark` | **Kornpforte** | Farmwelt, wird zurückgesetzt |
 | `hochwald` | **Forsttor** | Freibau mit kaufbarer Sicherung |
 | `wolkenwerder` | **Wolkenturm** | Skyblock-Inseln |
-| `marktstadt` | Torhaus | Rasterparzellen — die Hauptbauwelt |
+| `markstadt` | Torhaus | Rasterparzellen — die Hauptbauwelt |
 | `freistaedte` | Torhaus | Stadtfelder, eigene Städte |
 | `vogtei` | Torhaus | Farmwelt nur für Förderer |
 | `stollenberg` | Torhaus | Ressourcenwelt, Bergbau |

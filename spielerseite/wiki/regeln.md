@@ -32,7 +32,7 @@ Altfurt ist die Stadt aller. Damit das so bleibt, gilt dort der Stadtfrieden:
 
 ## Geschützte Welten
 
-In der Marktstadt, den Freistädten, auf Hafenwerder und Wolkenwerder schützt der Bund deine Bauten: keine Explosionen, kein Feuer, das sich ausbreitet, keine Monster, die Blöcke zerstören, keine Kolben oder Flüssigkeiten, die über Grenzen hinweg Schaden anrichten. In den Farmwelten (Kornmark, Hochwald, Stollenberg) sowie im Nether und im Ende gelten die gewöhnlichen Minecraft-Regeln – dort wird abgebaut.
+In der Markstadt, den Freistädten, auf Hafenwerder und Wolkenwerder schützt der Bund deine Bauten: keine Explosionen, kein Feuer, das sich ausbreitet, keine Monster, die Blöcke zerstören, keine Kolben oder Flüssigkeiten, die über Grenzen hinweg Schaden anrichten. In den Farmwelten (Kornmark, Hochwald, Stollenberg) sowie im Nether und im Ende gelten die gewöhnlichen Minecraft-Regeln – dort wird abgebaut. Im Hochwald schützt eine gekaufte [Sicherung](/wiki/grundstuecke#hochwald-sicherung) ein Feld vor anderen Spielern, aber nicht vor Explosionen oder Feuer.
 
 ## Grenzen je Chunk
 

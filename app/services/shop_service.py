@@ -31,7 +31,7 @@ import re
 import secrets
 import threading
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -162,6 +162,24 @@ def frist_storniert_tage() -> int:
         return max(1, int(fristen.get("storniert_loeschen_tage", 30)))
     except (TypeError, ValueError):
         return 30
+
+
+def frist_belege_jahre() -> int:
+    """[44m-n] Volle Jahre Aufbewahrung nach dem Ende des Zahlungsjahres - 0 heisst aus."""
+    fristen = vorgabe().get("fristen") or {}
+    try:
+        return min(30, max(0, int(fristen.get("belege_aufbewahren_jahre", 10))))
+    except (TypeError, ValueError):
+        return 10
+
+
+def belege_grenze(jetzt: datetime, jahre: int) -> datetime:
+    """[44m-n] Wer VOR diesem Zeitpunkt bezahlt hat, dessen Aufbewahrung ist um: bezahlt
+    2026, aufzubewahren bis Ende 2036, frei ab dem 1.1.2037. Ein Tag Abzug faengt den
+    Jahreswechsel der Ortszeit ab (UTC-Zeiten); eine Zahlung geht nie zu frueh. Dieselbe
+    Regel steht in der Spielerseite (shop.belege_grenze), tests/test_shop_belegfrist_m44.py
+    haelt beide gleich."""
+    return datetime(jetzt.year - jahre, 1, 1, tzinfo=jetzt.tzinfo) - timedelta(days=1)
 
 
 def erinnerung_tage() -> int:

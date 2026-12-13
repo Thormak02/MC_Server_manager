@@ -344,3 +344,49 @@ def test_die_sperre_nennt_die_aufgerundete_wartezeit():
     rumpf = inspect.getsource(V.loese_ein)
     assert "minuten = wartezeit_minuten(bremse.fenster)" in rumpf
     assert "round(" not in rumpf
+
+
+def test_44m_mit_geheimnis_steht_hmac_und_alte_sha_zeilen_werden_umgeschrieben():
+    """[M44] Mit Geheimnis legt die Seite HMAC-SHA256 ab, nicht SHA-256. Eine Einloesung
+    aus der Zeit davor (SHA-256) wird beim naechsten Versuch umgeschrieben - und der Code
+    bleibt verbraucht."""
+    import hmac as H
+
+    geheimnis = bytes(range(32))
+    erwartet = H.new(geheimnis, CODE.replace("-", "").encode("ascii"),
+                     hashlib.sha256).hexdigest()
+    assert V.ablage_hash(CODE.replace("-", ""), geheimnis) == erwartet
+    assert V.ablage_hash(CODE.replace("-", ""), None) == CODE_HASH
+
+    a = baue()
+    a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
+    neu = V.loese_ein(CODE, "203.0.113.7", quelle=a.quelle, bremse=a.laufzeit.bremse,
+                      uhr=a.uhr, geheimnis=geheimnis)
+    assert neu.ausgang is V.Ausgang.VERKNUEPFT and neu.code_hash == erwartet
+    assert set(a.quelle.eingeloest) == {erwartet}
+    # Die Frage an das Spielschema bleibt SHA-256 - die Form des Plugins.
+    assert all(w["h"] == CODE_HASH for _, _, w, _ in a.quelle.gefragt(V.SQL_CODE_PRUEFEN))
+
+    b = baue()
+    b.quelle.eingeloest[CODE_HASH] = {"spieler": SPIELER_A, "eingeloest_am": naiv(START)}
+    b.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
+    alt = V.loese_ein(CODE, "203.0.113.7", quelle=b.quelle, bremse=b.laufzeit.bremse,
+                      uhr=b.uhr, geheimnis=geheimnis)
+    assert alt.ausgang is V.Ausgang.UNGUELTIG
+    assert set(b.quelle.eingeloest) == {erwartet}
+
+
+def test_44m_das_geheimnis_kommt_nur_in_brauchbarer_form():
+    from spielerseite.zugang import SCHLUESSEL_CODE_GEHEIMNIS, code_geheimnis
+
+    assert code_geheimnis({SCHLUESSEL_CODE_GEHEIMNIS: "ab" * 32}) == bytes([0xAB]) * 32
+    for roh in ("", "ab" * 31, "zz" * 32, "abc" * 31):
+        assert code_geheimnis({SCHLUESSEL_CODE_GEHEIMNIS: roh}) is None
+    assert code_geheimnis({}) is None
+    # Ohne eigenes Geheimnis: aus dem Kennwort abgeleitet - nie das Kennwort selbst.
+    aus_a = code_geheimnis({"passwort": "44m-probe-a"})
+    assert len(aus_a) == 32 and b"44m-probe-a" not in aus_a
+    assert aus_a == code_geheimnis({"passwort": "44m-probe-a", SCHLUESSEL_CODE_GEHEIMNIS: "zz"})
+    assert aus_a != code_geheimnis({"passwort": "44m-probe-b"})
+    assert code_geheimnis({"passwort": "x", SCHLUESSEL_CODE_GEHEIMNIS: "cd" * 32}) == \
+        bytes([0xCD]) * 32

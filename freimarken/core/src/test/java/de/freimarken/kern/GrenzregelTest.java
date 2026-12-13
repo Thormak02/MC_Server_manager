@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
  * Die Regel, die jede Weltgrenze bindet - ohne Welt, ohne Raster.
  *
  * <p>{@link StadtgrenzeTest} prueft dieselbe Regel noch einmal durch die Brille der
- * Marktstadt, also mit Rundung auf Rasterzellen. Hier steht sie nackt: Die uebrigen
+ * Markstadt, also mit Rundung auf Rasterzellen. Hier steht sie nackt: Die uebrigen
  * Welten aus Plan 4 haben kein Raster, und ihre Grenze muss trotzdem halten.
  */
 class GrenzregelTest {

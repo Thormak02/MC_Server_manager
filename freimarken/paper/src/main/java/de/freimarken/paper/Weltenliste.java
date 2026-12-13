@@ -15,7 +15,7 @@ import org.bukkit.configuration.ConfigurationSection;
  * <p>Getrennt vom Anlegen der Welten, weil nur das Lesen ohne Server prueffbar ist - und
  * weil hier die Fehler passieren, die am teuersten sind. Ein Tippfehler in der Art einer
  * Welt darf nicht dazu fuehren, dass sie still mit gewoehnlichem Gelaende entsteht: Ueber
- * einer bebauten Marktstadt waere das nicht zurueckzunehmen.
+ * einer bebauten Markstadt waere das nicht zurueckzunehmen.
  *
  * <p>Deshalb gibt diese Klasse neben den Angaben eine Liste von KLAGEN zurueck, statt
  * Fehler zu verschlucken oder zu werfen. Wer klagt, wird uebersprungen und laut benannt;
@@ -63,7 +63,7 @@ final class Weltenliste {
             Weltangabe.Art art = art(eintrag.getString("art"));
             if (art == null) {
                 // Keine Vorgabe: Eine fehlende Art als "gewoehnlich" zu lesen wuerde aus
-                // der Marktstadt beim naechsten Start eine Welt mit Huegeln und Baeumen
+                // der Markstadt beim naechsten Start eine Welt mit Huegeln und Baeumen
                 // machen, mitten in den Parzellen. Lieber laut aussteigen.
                 klagen.add("welten." + name + ".art fehlt oder ist unbekannt ("
                         + eintrag.getString("art") + "). Erlaubt sind raster, gewoehnlich,"
@@ -73,7 +73,7 @@ final class Weltenliste {
             }
             if (art == Weltangabe.Art.RASTER != name.equals(rasterwelt)) {
                 // Die Art haengt am Namen, und zwar in beide Richtungen. Steht beim
-                // Raster etwas anderes, entstuende die Marktstadt als gewoehnliche Welt
+                // Raster etwas anderes, entstuende die Markstadt als gewoehnliche Welt
                 // mit Huegeln und Baeumen mitten in den bezahlten Parzellen - und zwar
                 // bevor eine Pruefung sie wieder loswerden koennte. Traegt eine zweite
                 // Welt raster, bekaeme sie Mauern und Wege, aber kein Besitzbuch und
@@ -81,7 +81,7 @@ final class Weltenliste {
                 klagen.add(name.equals(rasterwelt)
                         ? "welten." + name + ".art muss raster sein (steht: "
                                 + eintrag.getString("art") + ") - uebersprungen. Die"
-                                + " Marktstadt IST das Parzellenraster; ohne sie startet"
+                                + " Markstadt IST das Parzellenraster; ohne sie startet"
                                 + " Freimarken gar nicht, und das ist hier das Richtige:"
                                 + " So wird sie nicht als falsche Welt angelegt."
                         : "welten." + name + ".art ist raster, aber das Raster traegt"
@@ -93,7 +93,7 @@ final class Weltenliste {
             if (art == Weltangabe.Art.STADTFELDER != name.equals(freistadtwelt)) {
                 // Dieselbe Bindung wie beim Raster, und aus demselben Grund - nur mit
                 // einer milderen Folge. Beim Raster kostet der Fehler den Start, weil
-                // aus der Marktstadt die Parzellennummern kommen. Hier wird die Welt
+                // aus der Markstadt die Parzellennummern kommen. Hier wird die Welt
                 // uebersprungen und der Server laeuft weiter: Eine zweite
                 // Stadtfelderwelt bekaeme Stadtfelder und eine Weltgrenze, aber KEIN
                 // Freistadtbuch - Felder, die niemand gruenden und niemand schuetzen
@@ -353,7 +353,7 @@ final class Weltenliste {
      * mit Sicherheit nicht gewollt.
      *
      * <p>Die Rasterwelt ist ausgenommen: Ihr Gelaende kommt aus dem
-     * {@code MarktstadtGenerator} und nicht aus einem Startwert.
+     * {@code MarkstadtGenerator} und nicht aus einem Startwert.
      */
     private static void pruefeStartwerte(List<Weltangabe> welten,
                                          List<String> klagen) {
@@ -436,7 +436,7 @@ final class Weltenliste {
      * <p>{@code saveDefaultConfig()} schreibt eine vorhandene Datei nie um. Auf einem
      * Server, der schon lief, fehlen neue Eintraege also - und {@code getKeys} mischt die
      * Vorgaben aus der Jar nicht ein, {@code getString} fuer einen einzelnen Schluessel
-     * aber doch. Ohne diese Klage heisst das: Die Marktstadt entsteht, weil ihre Art
+     * aber doch. Ohne diese Klage heisst das: Die Markstadt entsteht, weil ihre Art
      * stumm aus der Jar kommt, die sieben anderen Welten entstehen nicht, und im
      * Protokoll steht kein Wort darueber - ein unauffaelliger Start, in dem sieben
      * Welten fehlen.

@@ -19,7 +19,7 @@ import org.bukkit.entity.Player;
  *
  * <p>Die Antwort auf eine Luecke, die seit Teil A offen stand: Die Ladeneinheiten waren
  * reine Geometrie. Jeder konnte in jedem Stand bauen und jede Ladentruhe leerraeumen -
- * die {@link Schutzwache} gilt nur fuer die Marktstadt, und Altfurt ist eine andere Welt.
+ * die {@link Schutzwache} gilt nur fuer die Markstadt, und Altfurt ist eine andere Welt.
  * Damit war das Mieten eine Buchung ohne Wirkung.
  *
  * <p><b>Eine {@link Schutzwache.Ortsregel} und keine eigene Wache.</b> Das ist die

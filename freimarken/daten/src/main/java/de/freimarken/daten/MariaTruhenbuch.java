@@ -1,9 +1,11 @@
 package de.freimarken.daten;
 
 import de.freimarken.kern.Blockort;
+import de.freimarken.kern.Blockzeile;
 import de.freimarken.kern.Quader;
 import de.freimarken.kern.Truhenbuchablage;
 import de.freimarken.kern.Truhenzeile;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -17,9 +19,12 @@ import java.util.UUID;
  * Das Truhenbuch in MariaDB, Tabelle {@code truhenbuch} (Schritt 114) [12.12.2026, G42].
  *
  * <p>Zeitspalten ueber {@link Datenbank#utcKalender()} wie im Blockbuch. Das Merken
- * laeuft je Nummer mit {@code WHERE zurueckgenommen = 0}: Nur eine Anweisung, die
- * wirklich eine Zeile umgestellt hat, gibt ihre Nummer zurueck - darauf ruht die
- * Dupe-Sicherheit des Rueckwegs.
+ * laeuft in EINER Transaktion je Happen von {@link #HAPPEN} Nummern [A43]: erst
+ * {@code SELECT ... AND zurueckgenommen = 0 ... FOR UPDATE} (sperrt genau die offenen
+ * Zeilen; ein zweiter Lauf wartet und liest danach den neuen Stand), dann EIN
+ * {@code UPDATE ... IN (...)} ueber genau diese Nummern. Zurueck kommen nur die
+ * gesperrten und umgestellten Nummern - darauf ruht die Dupe-Sicherheit des Rueckwegs.
+ * Frueher lief je Nummer ein eigenes UPDATE; bei tausenden Zeilen stand der Hauptfaden.
  */
 public final class MariaTruhenbuch implements Truhenbuchablage {
 
@@ -30,6 +35,13 @@ public final class MariaTruhenbuch implements Truhenbuchablage {
     private static final String LESEN_ORT = "SELECT " + SPALTEN + " FROM truhenbuch"
             + " WHERE welt = ? AND x = ? AND y = ? AND z = ?"
             + " ORDER BY zeitpunkt DESC, id DESC LIMIT ?";
+    // Getrennt nach Taeter [A43n-Behebung]: NIEMAND sind die Trichterzeilen.
+    private static final String LESEN_ORT_SPIELER = "SELECT " + SPALTEN + " FROM truhenbuch"
+            + " WHERE welt = ? AND x = ? AND y = ? AND z = ? AND spieler <> ?"
+            + " ORDER BY zeitpunkt DESC, id DESC LIMIT ?";
+    private static final String LESEN_ORT_NIEMAND = "SELECT " + SPALTEN + " FROM truhenbuch"
+            + " WHERE welt = ? AND x = ? AND y = ? AND z = ? AND spieler = ?"
+            + " ORDER BY zeitpunkt DESC, id DESC LIMIT ?";
     private static final String LESEN_SPIELER = "SELECT " + SPALTEN + " FROM truhenbuch"
             + " WHERE spieler = ? ORDER BY zeitpunkt DESC, id DESC LIMIT ?";
     private static final String AUFRAEUMEN = "DELETE FROM truhenbuch WHERE zeitpunkt < ?"
@@ -39,8 +51,13 @@ public final class MariaTruhenbuch implements Truhenbuchablage {
             + " AND z BETWEEN ? AND ? AND zeitpunkt BETWEEN ? AND ?"
             + " AND zurueckgenommen = 0 AND (? IS NULL OR spieler = ?)"
             + " ORDER BY zeitpunkt ASC, id ASC LIMIT ?";
-    private static final String MERKEN = "UPDATE truhenbuch SET zurueckgenommen = 1"
-            + " WHERE id = ? AND zurueckgenommen = 0";
+    /** Je Happen: erst die offenen Nummern sperren, dann genau sie umstellen [A43]. */
+    private static final String SPERREN_OFFEN = "SELECT id FROM truhenbuch WHERE"
+            + " zurueckgenommen = 0 AND id IN (%s) FOR UPDATE";
+    private static final String MERKEN_HAPPEN = "UPDATE truhenbuch SET zurueckgenommen = 1"
+            + " WHERE zurueckgenommen = 0 AND id IN (%s)";
+    /** So viele Nummern stehen hoechstens in EINER IN-Liste. */
+    static final int HAPPEN = 500;
     private static final String FREIGEBEN = "UPDATE truhenbuch SET zurueckgenommen = 0"
             + " WHERE id = ?";
 
@@ -104,6 +121,26 @@ public final class MariaTruhenbuch implements Truhenbuchablage {
             anfrage.setInt(3, ort.y());
             anfrage.setInt(4, ort.z());
             anfrage.setInt(5, hoechstens);
+            return gelesen(anfrage);
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Truhenbuch nicht lesbar am Ort " + ort, fehler);
+        }
+    }
+
+    @Override
+    public List<Truhenzeile> amOrt(Blockort ort, int hoechstens, boolean ohneTaeter) {
+        if (ort == null) {
+            throw new IllegalArgumentException("Ohne Ort keine Frage an das Truhenbuch");
+        }
+        pruefeGrenze(hoechstens);
+        try (PreparedStatement anfrage = datenbank.verbindung().prepareStatement(
+                ohneTaeter ? LESEN_ORT_NIEMAND : LESEN_ORT_SPIELER)) {
+            anfrage.setString(1, ort.welt());
+            anfrage.setInt(2, ort.x());
+            anfrage.setInt(3, ort.y());
+            anfrage.setInt(4, ort.z());
+            anfrage.setString(5, Blockzeile.NIEMAND.toString());
+            anfrage.setInt(6, hoechstens);
             return gelesen(anfrage);
         } catch (SQLException fehler) {
             throw new IllegalStateException("Truhenbuch nicht lesbar am Ort " + ort, fehler);
@@ -184,22 +221,105 @@ public final class MariaTruhenbuch implements Truhenbuchablage {
         if (nummern.isEmpty()) {
             return umgestellt;
         }
-        try (PreparedStatement anfrage =
-                     datenbank.verbindung().prepareStatement(MERKEN)) {
-            for (Long nummer : nummern) {
-                if (nummer == null) {
-                    continue;
+        List<Long> gesucht = new ArrayList<>();
+        java.util.Set<Long> gesehen = new java.util.HashSet<>();
+        for (Long nummer : nummern) {
+            if (nummer != null && gesehen.add(nummer)) {
+                gesucht.add(nummer);
+            }
+        }
+        try {
+            Connection c = datenbank.verbindung();
+            boolean vorherAutomatisch = c.getAutoCommit();
+            if (!vorherAutomatisch) {
+                // Schon in einer Transaktion (Datenbankzug): deren Rahmen gilt, hier
+                // weder commit noch rollback - sonst schriebe der Zug halb fest.
+                return List.copyOf(merkeIn(c, gesucht));
+            }
+            c.setAutoCommit(false);
+            try {
+                umgestellt.addAll(merkeIn(c, gesucht));
+                c.commit();
+            } catch (SQLException | RuntimeException fehler) {
+                // Tragend: Ohne rollback stuenden halb gemerkte Happen als
+                // zurueckgenommen, ohne dass der Rueckweg sie je bearbeitet.
+                try {
+                    c.rollback();
+                } catch (SQLException beimZuruecknehmen) {
+                    fehler.addSuppressed(beimZuruecknehmen);
                 }
-                anfrage.setLong(1, nummer);
-                if (anfrage.executeUpdate() == 1) {
-                    umgestellt.add(nummer);
+                throw fehler;
+            } finally {
+                try {
+                    c.setAutoCommit(vorherAutomatisch);
+                } catch (SQLException beimZuruecksetzen) {
+                    datenbank.verwerfen();
                 }
             }
             return List.copyOf(umgestellt);
         } catch (SQLException fehler) {
-            throw new IllegalStateException("Truhenbuch: Zurueckgenommen nicht merkbar - "
-                    + umgestellt.size() + " schon umgestellt", fehler);
+            throw new IllegalStateException("Truhenbuch: Zurueckgenommen nicht merkbar ("
+                    + fehler.getClass().getSimpleName() + ")", fehler);
         }
+    }
+
+    /**
+     * Je Happen sperren und umstellen; Antwort in der Reihenfolge der Anfrage, nur die
+     * gesperrten (= von DIESEM Lauf umgestellten) Nummern.
+     */
+    private static List<Long> merkeIn(Connection c, List<Long> gesucht)
+            throws SQLException {
+        List<Long> umgestellt = new ArrayList<>();
+        for (int ab = 0; ab < gesucht.size(); ab += HAPPEN) {
+            List<Long> happen = gesucht.subList(ab, Math.min(gesucht.size(), ab + HAPPEN));
+            java.util.Set<Long> gesperrt = new java.util.HashSet<>(sperreOffene(c, happen));
+            if (gesperrt.isEmpty()) {
+                continue;
+            }
+            List<Long> treffer = new ArrayList<>();
+            for (Long nummer : happen) {
+                if (gesperrt.contains(nummer)) {
+                    treffer.add(nummer);
+                }
+            }
+            try (PreparedStatement anfrage = c.prepareStatement(
+                    String.format(MERKEN_HAPPEN, platzhalter(treffer.size())))) {
+                for (int i = 0; i < treffer.size(); i++) {
+                    anfrage.setLong(i + 1, treffer.get(i));
+                }
+                int gestellt = anfrage.executeUpdate();
+                if (gestellt != treffer.size()) {
+                    // Die Sperre haelt die Zeilen - stimmt die Zahl nicht, ist etwas
+                    // faul; lieber nichts zusagen als zu viel (der Aufrufer rollt zurueck).
+                    throw new SQLException("Truhenbuch: " + treffer.size()
+                            + " gesperrt, aber " + gestellt + " umgestellt");
+                }
+            }
+            umgestellt.addAll(treffer);
+        }
+        return umgestellt;
+    }
+
+    /** Sperrt die noch offenen Nummern dieses Happens und gibt sie zurueck. */
+    private static List<Long> sperreOffene(Connection c, List<Long> happen)
+            throws SQLException {
+        List<Long> gesperrt = new ArrayList<>();
+        try (PreparedStatement anfrage = c.prepareStatement(
+                String.format(SPERREN_OFFEN, platzhalter(happen.size())))) {
+            for (int i = 0; i < happen.size(); i++) {
+                anfrage.setLong(i + 1, happen.get(i));
+            }
+            try (ResultSet treffer = anfrage.executeQuery()) {
+                while (treffer.next()) {
+                    gesperrt.add(treffer.getLong(1));
+                }
+            }
+        }
+        return gesperrt;
+    }
+
+    private static String platzhalter(int anzahl) {
+        return String.join(", ", java.util.Collections.nCopies(anzahl, "?"));
     }
 
     @Override

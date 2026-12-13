@@ -14,6 +14,7 @@ import de.freimarken.kern.Truhenzeile;
 import de.freimarken.kern.Wirtschaftsstand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -204,26 +205,52 @@ final class BlockBefehle {
         }
         Blockort ort = new Blockort(block.getWorld().key().asString(), block.getX(),
                 block.getY(), block.getZ());
-        if (!werte.fuerWelt(ort.welt()).leer()) {
-            List<Blockzeile> zeilen = gelesen(() -> ablage.amOrt(ort,
-                    werte.zeilenJeAbfrage()), zusammenhang);
+        // Die AUS-Sperre gilt nur den BLOCKZEILEN [A43n]: Das Truhenbuch schreibt in allen
+        // Welten (Nutzer 12.12.), also wird es auch in einer Welt ohne Blockbuch gelesen.
+        boolean bloecke = !werte.fuerWelt(ort.welt()).leer();
+        List<Blockzeile> zeilen = List.of();
+        if (bloecke) {
+            zeilen = gelesen(() -> ablage.amOrt(ort, werte.zeilenJeAbfrage()),
+                    zusammenhang);
             if (zeilen == null) {
                 return 0;
             }
-            List<Truhenzeile> truhenzeilen = gelesen(() -> truhen.amOrt(ort,
-                    werte.zeilenJeAbfrage()), zusammenhang);
-            if (truhenzeilen == null) {
-                return 0;
+        }
+        // Doppeltruhe: das Truhenbuch fuehrt sie unter der linken Haelfte [A43]; eine
+        // Truhe, die erst spaeter zur rechten Haelfte wurde, behaelt ihre alten Zeilen
+        // am eigenen Ort - darum alle Haelften lesen [A43-Behebung]. Spieler- und
+        // Trichterzeilen getrennt, je mit eigener Grenze: Die laufenden Trichterzeilen
+        // verdraengen sonst die Zeile des Diebs [A43n-Behebung].
+        List<List<Truhenzeile>> spielerTeile = new ArrayList<>();
+        List<List<Truhenzeile>> trichterTeile = new ArrayList<>();
+        for (Blockort truhenort : Behaelterwache.haelften(block)) {
+            for (boolean ohneTaeter : new boolean[] {false, true}) {
+                List<Truhenzeile> teil = gelesen(() -> truhen.amOrt(truhenort,
+                        werte.zeilenJeAbfrage(), ohneTaeter), zusammenhang);
+                if (teil == null) {
+                    return 0;
+                }
+                (ohneTaeter ? trichterTeile : spielerTeile).add(teil);
             }
+        }
+        List<Truhenzeile> truhenzeilen = Behaelterwache.getrennt(spielerTeile,
+                trichterTeile, werte.zeilenJeAbfrage());
+        if (bloecke) {
             sende(zusammenhang, Blocktext.amOrtZeilen(sprache, ort, zeilen,
                     truhenzeilen, zone(), namen));
             return Command.SINGLE_SUCCESS;
         }
-        // Die Welt schreibt nichts - und das ist NICHT dasselbe wie "hier steht nichts".
-        // Ein Moderator, der das verwechselt, spricht jemanden frei, ueber den nie etwas
-        // aufgeschrieben wurde.
+        // Die Welt schreibt keine Bloecke - und das ist NICHT dasselbe wie "hier steht
+        // nichts". Ein Moderator, der das verwechselt, spricht jemanden frei, ueber den nie
+        // etwas aufgeschrieben wurde. Darum steht der AUS-Satz IMMER da, die Truhenzeilen
+        // nur, wenn es welche gibt - nie "hier steht nichts".
         sende(zusammenhang, sprache.bau(BlockSatz.AUS, 1L, Einsatz.keine()));
-        return 0;
+        if (truhenzeilen.isEmpty()) {
+            return 0;
+        }
+        sende(zusammenhang, Blocktext.amOrtZeilen(sprache, ort, List.of(), truhenzeilen,
+                zone(), namen));
+        return Command.SINGLE_SUCCESS;
     }
 
     /** Was dieser Spieler getan hat - auch von der Konsole aus zu fragen. */

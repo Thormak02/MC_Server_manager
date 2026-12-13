@@ -1,28 +1,32 @@
 package de.freimarken.kern;
 
 /**
- * Wie weit die Marktstadt reicht.
+ * Wie weit die Markstadt reicht.
  *
  * <p>Reine Rechnerei wie der {@link Rasterplan}, bewusst ohne Minecraft. Die Klasse haelt
  * den Rasterplan mit - sonst gaebe es zwei Plaene, aus denen zwei verschiedene Kanten
  * folgen, und damit eine Grenze, die mitten durch eine Parzelle laeuft.
  *
  * <p>Die Kante wird nie uebernommen, wie sie dasteht, sondern <b>aus dem Raster
- * abgeleitet</b>: Aus dem Wunsch 3.000 werden 42 Rasterzellen je Achse (Nummern -21 bis
- * 20, zusammen 1.764 Parzellen) und daraus die tatsaechliche Kante 2.989. So kann kein
- * Zahlenwert in einer Einstellungsdatei eine Parzelle halbieren.
+ * abgeleitet</b>, und zwar JE ACHSE: Die Parzelle ist ein Rechteck (Breite X, Tiefe Z),
+ * die Weltgrenze aber ein Quadrat. Bei 24 x 32 und Weg 7 sind die Zellen 31 (X) und 39 (Z)
+ * weit; aus dem Wunsch 3.000 werden 96 Zellen auf X (Nummern -48 bis 47) und 76 auf Z
+ * (-38 bis 37), zusammen 7.296 Parzellen. Die Kante ist die laengere der beiden
+ * Ausdehnungen plus Weg: 96 x 31 + 7 = 2.983. So kann kein Zahlenwert in einer
+ * Einstellungsdatei eine Parzelle halbieren.
  *
  * <pre>
- *   Zelle n belegt    71n .. 71n+70
- *   davon Bauland     71n .. 71n+63
- *   davon Mauer+Weg   71n+64 .. 71n+70
+ *   Zelle n belegt (X)   31n .. 31n+30
+ *   davon Bauland        31n .. 31n+23
+ *   davon Mauer+Weg      31n+24 .. 31n+30
  * </pre>
  *
- * <p>Die Grenze faellt auf die Aussenflaeche des umlaufenden Mauer-Weg-Rings: im Westen
- * auf -1.498 (der Ring der verbotenen Zelle -22, zugleich die Randmauer der Stadt), im
- * Osten auf 1.490 (der Ring der erlaubten Zelle 20). Jede erlaubte Parzelle liegt damit
- * vollstaendig innen, samt Weg auf allen vier Seiten, und kein einziger Baulandblock
- * einer verbotenen Parzelle liegt drin.
+ * <p>Auf der laengeren Achse faellt die Grenze auf die Aussenflaeche des umlaufenden
+ * Mauer-Weg-Rings. Auf der anderen Achse bleibt ein Streifen bis zur Grenze, der zu
+ * keiner vergebbaren Parzelle gehoert (bei 2.983 sind es 6 Bloecke je Seite) - eine
+ * Parzelle wird nur vergeben, wenn sie GANZ innen liegt. Genau auf beiden Ringen landen
+ * Kanten der Form 2.418 x n + 7 (2.425, 4.843), weil 2.418 das kleinste gemeinsame
+ * Vielfache von 2 x 31 und 2 x 39 ist.
  *
  * <p>Die Mitte ist immer {@code -wegBreite/2}, also -3,5 - unabhaengig davon, wie viele
  * Zellen die Grenze umfasst. Deshalb bleibt sie bei jeder spaeteren Erweiterung gleich,
@@ -34,14 +38,16 @@ public final class Stadtgrenze {
     public static final double WELTGRENZE_HOECHSTMASS = Grenzregel.HOECHSTMASS;
 
     /** Die Kante aus Plan Abschnitt 4. Rueckfall, wenn die Einstellung unbrauchbar ist. */
-    public static final int MARKTSTADT_KANTE = 3000;
+    public static final int MARKSTADT_KANTE = 3000;
 
     private final Rasterplan plan;
-    private final int zellenJeAchse;
+    private final int zellenX;
+    private final int zellenZ;
 
-    private Stadtgrenze(Rasterplan plan, int zellenJeAchse) {
+    private Stadtgrenze(Rasterplan plan, int zellenX, int zellenZ) {
         this.plan = plan;
-        this.zellenJeAchse = zellenJeAchse;
+        this.zellenX = zellenX;
+        this.zellenZ = zellenZ;
     }
 
     /**
@@ -65,18 +71,19 @@ public final class Stadtgrenze {
             throw new IllegalArgumentException("Eine Weltgrenze nimmt hoechstens "
                     + (long) WELTGRENZE_HOECHSTMASS + " an, nicht " + gewuenschteKante);
         }
-        int zellen = 2 * ((gewuenschteKante - plan.wegBreite()) / (2 * plan.rasterWeite()));
-        return new Stadtgrenze(plan, zellen);
+        int frei = gewuenschteKante - plan.wegBreite();
+        return new Stadtgrenze(plan, 2 * (frei / (2 * plan.rasterWeiteX())),
+                2 * (frei / (2 * plan.rasterWeiteZ())));
     }
 
-    /** Die Grenze der Marktstadt nach Plan Abschnitt 4. */
-    public static Stadtgrenze marktstadt() {
-        return ausKante(Rasterplan.marktstadt(), MARKTSTADT_KANTE);
+    /** Die Grenze einer Markstadt ohne Rasterstempel ({@link Rasterplan#alt()}), Plan 4. */
+    public static Stadtgrenze alt() {
+        return ausKante(Rasterplan.alt(), MARKSTADT_KANTE);
     }
 
-    /** Die kleinste Kante, die noch eine Stadt ergibt: zwei Rasterzellen und ein Weg. */
+    /** Die kleinste Kante, die noch eine Stadt ergibt: zwei Rasterzellen je Achse und ein Weg. */
     public static int mindestKante(Rasterplan plan) {
-        return 2 * plan.rasterWeite() + plan.wegBreite();
+        return 2 * Math.max(plan.rasterWeiteX(), plan.rasterWeiteZ()) + plan.wegBreite();
     }
 
     /**
@@ -101,13 +108,13 @@ public final class Stadtgrenze {
     public static int wirksameKante(Rasterplan plan, int ausEinstellung, double inDerWelt,
                                     boolean sprungBestaetigt) {
         // Die Regel selbst steht in Grenzregel - sie gilt fuer jede Welt und nicht nur fuer
-        // die mit einem Raster. Hier bleibt nur, was die Marktstadt ausmacht: ihr
+        // die mit einem Raster. Hier bleibt nur, was die Markstadt ausmacht: ihr
         // Mindestmass sind zwei Rasterzellen, und ihr Rueckfall ist die Kante aus Plan 4.
         //
         // Der Riegel nach unten ist wichtiger, als er aussieht: Ohne ihn wuerde ausKante()
         // weiter unten werfen - mitten im Start, zwischen Welt und Schutzwache.
         return (int) Grenzregel.wirksam(ausEinstellung, inDerWelt, mindestKante(plan),
-                MARKTSTADT_KANTE, sprungBestaetigt);
+                MARKSTADT_KANTE, sprungBestaetigt);
     }
 
     /** Der Text, mit dem ein Sprung ueber das Doppelte bestaetigt wird, etwa "2989 -> 8000". */
@@ -119,30 +126,60 @@ public final class Stadtgrenze {
         return plan;
     }
 
-    /** Wie viele Rasterzellen auf einer Achse liegen - immer gerade. */
-    public int zellenJeAchse() {
-        return zellenJeAchse;
+    /** Wie viele Rasterzellen auf der X-Achse liegen - immer gerade. */
+    public int zellenX() {
+        return zellenX;
     }
 
-    /** Kleinste Parzellennummer auf beiden Achsen. */
-    public int von() {
-        return -zellenJeAchse / 2;
+    /** Wie viele Rasterzellen auf der Z-Achse liegen - immer gerade. */
+    public int zellenZ() {
+        return zellenZ;
     }
 
-    /** Groesste Parzellennummer auf beiden Achsen. */
-    public int bis() {
-        return zellenJeAchse / 2 - 1;
+    /** Kleinste Parzellennummer auf der X-Achse. */
+    public int vonX() {
+        return -zellenX / 2;
+    }
+
+    /** Groesste Parzellennummer auf der X-Achse. */
+    public int bisX() {
+        return zellenX / 2 - 1;
+    }
+
+    /** Kleinste Parzellennummer auf der Z-Achse. */
+    public int vonZ() {
+        return -zellenZ / 2;
+    }
+
+    /** Groesste Parzellennummer auf der Z-Achse. */
+    public int bisZ() {
+        return zellenZ / 2 - 1;
+    }
+
+    /** Kleinste Nummer auf irgendeiner Achse - der Zahlenbereich im Befehlsbaum. */
+    public int vonNummer() {
+        return Math.min(vonX(), vonZ());
+    }
+
+    /** Groesste Nummer auf irgendeiner Achse; die genaue Pruefung macht enthaeltParzelle. */
+    public int bisNummer() {
+        return Math.max(bisX(), bisZ());
+    }
+
+    /** Die Nummernbereiche fuer Meldungen, etwa "X -48..47, Z -38..37". */
+    public String bereichText() {
+        return "X " + vonX() + ".." + bisX() + ", Z " + vonZ() + ".." + bisZ();
     }
 
     /** Wie viele Parzellen die Stadt insgesamt hat. */
     public long parzellenZahl() {
-        return (long) zellenJeAchse * zellenJeAchse;
+        return (long) zellenX * zellenZ;
     }
 
     /** Liegt diese Parzelle in der Stadt? */
     public boolean enthaeltParzelle(int parzelleX, int parzelleZ) {
-        return parzelleX >= von() && parzelleX <= bis()
-                && parzelleZ >= von() && parzelleZ <= bis();
+        return parzelleX >= vonX() && parzelleX <= bisX()
+                && parzelleZ >= vonZ() && parzelleZ <= bisZ();
     }
 
     /**
@@ -160,7 +197,8 @@ public final class Stadtgrenze {
 
     /** Die Kantenlaenge der Weltgrenze - ein Durchmesser, kein Radius. */
     public double kante() {
-        return (double) plan.rasterWeite() * zellenJeAchse + plan.wegBreite();
+        return (double) Math.max((long) plan.rasterWeiteX() * zellenX,
+                (long) plan.rasterWeiteZ() * zellenZ) + plan.wegBreite();
     }
 
     /** Die Mitte der Weltgrenze auf beiden Achsen. Immer -wegBreite/2. */
@@ -168,13 +206,17 @@ public final class Stadtgrenze {
         return -plan.wegBreite() / 2.0;
     }
 
-    /** Kleinste Weltkoordinate innerhalb der Grenze - die aeussere Randmauer. */
+    /**
+     * Kleinste Weltkoordinate innerhalb der Grenze, auf beiden Achsen gleich (die Grenze
+     * ist ein Quadrat um {@link #mitte()}). Auf der laengeren Achse ist das die aeussere
+     * Randmauer, auf der anderen liegt davor noch der Streifen ohne Parzelle.
+     */
     public int kleinsterBlock() {
-        return plan.ursprungX(von()) - plan.wegBreite();
+        return (int) Math.ceil(mitte() - kante() / 2.0);
     }
 
-    /** Groesste Weltkoordinate innerhalb der Grenze - die aeussere Randmauer. */
+    /** Groesste Weltkoordinate innerhalb der Grenze, auf beiden Achsen gleich. */
     public int groessterBlock() {
-        return plan.ursprungX(bis()) + plan.rasterWeite() - 1;
+        return (int) Math.ceil(mitte() + kante() / 2.0) - 1;
     }
 }

@@ -293,7 +293,7 @@ public final class Besitzbuch {
      * und Aufgeben vorher jeweils fuer sich erledigt haben. Sobald es Kindzeilen gibt,
      * braucht jeder dieser Wege dieselbe Pruefung - und einer von dreien wuerde sie
      * vergessen. Genau das ist hier schon einmal passiert: Zwei von sieben Befehlen hatten
-     * die Weltpruefung nicht, bis sie in {@code ortInMarktstadt} zusammengezogen wurde.
+     * die Weltpruefung nicht, bis sie in {@code ortInMarkstadt} zusammengezogen wurde.
      *
      * <p>Gibt nur das HINDERNIS zurueck, nie eine Erlaubnis. Ein durchgereichter Entscheid
      * mit {@code ERTEILT} meldete dem Spieler "Erledigt.", ohne dass etwas geschehen waere.
@@ -612,6 +612,29 @@ public final class Besitzbuch {
         this.shopabbau = anschluss == null ? Shopabbau.Anschluss.KEINER : anschluss;
     }
 
+    /** Der Raum einer Parzelle fuer Abbau UND Auskunft - derselbe [B43 Nacharbeit]. */
+    private Shopabbau.Raum shopraum(String welt, Parzelle parzelle) {
+        return (w, x, y, z) -> welt.equals(w)
+                && plan.feldBei(x, z) == Rasterplan.Feld.PARZELLE
+                && plan.parzelleX(x) == parzelle.x()
+                && plan.parzelleZ(z) == parzelle.z();
+    }
+
+    /**
+     * Die Spielershops, die auf diesem Grund noch stehen [B43 Nacharbeit] - nach einem
+     * GESTOERT fuer die Meldung, WELCHE und WO. Derselbe Raum wie beim Abbau. Nur lesen;
+     * leer bei einer Stoerung (dann bleibt die allgemeine Meldung).
+     */
+    public List<Kistenshop> stehendeShops(String welt, int weltX, int weltZ) {
+        try {
+            Optional<Parzelle> gefunden = zustaendigerBesitz(welt, weltX, weltZ);
+            return gefunden.isEmpty() ? List.of()
+                    : shopabbau.stehend(shopraum(welt, gefunden.get()));
+        } catch (RuntimeException fehler) {
+            return List.of();
+        }
+    }
+
     /**
      * Eine Parzelle aufgeben.
      *
@@ -631,10 +654,7 @@ public final class Besitzbuch {
         Parzelle parzelle = gefunden.get();
         // DIE SHOPS GEHEN VOR DER PARZELLE [I42 Nacharbeit]: Neue laesst Shopbuch hier
         // nicht zu, es geht um Altbestaende. Bleibt einer stehen, bleibt die Parzelle.
-        if (!shopabbau.raeume((w, x, y, z) -> welt.equals(w)
-                        && plan.feldBei(x, z) == Rasterplan.Feld.PARZELLE
-                        && plan.parzelleX(x) == parzelle.x()
-                        && plan.parzelleZ(z) == parzelle.z(),
+        if (!shopabbau.raeume(shopraum(welt, parzelle),
                 "Parzelle " + parzelle.x() + "/" + parzelle.z())) {
             // Kein eigener Bescheid: derselbe Weg wie ein werfendes Lager beim Loeschen -
             // nichts ist geaendert, der Befehl meldet den Fehler.

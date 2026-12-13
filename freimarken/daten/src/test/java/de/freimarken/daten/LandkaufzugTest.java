@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Landkauf im Zug gegen MariaDB")
 class LandkaufzugTest {
 
-    private static final String STADT = "marktstadt";
+    private static final String STADT = "markstadt";
     private static final String MEER = "hafenwerder";
     private static final String WOLKEN = "wolkenwerder";
 
@@ -70,7 +70,7 @@ class LandkaufzugTest {
         Kasse kasse = zug.um(Kasse.class, "kasse", echteKasse);
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitWolken(
                 Wolkenwerte.VORGABE.mitPreis(5_000L).mitBiompreis(700L)));
-        Besitzbuch besitz = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, stand, zug);
+        Besitzbuch besitz = new Besitzbuch(Stadtgrenze.alt(), lager, kasse, stand, zug);
         Inselbuch meer = new Inselbuch(Inselgrenze.hafenwerder(), lager, kasse, stand, zug);
         Wolkenbuch wolken = new Wolkenbuch(Wolkengrenze.wolkenwerder(), lager, kasse, stand, zug);
         Biombuch biome = new Biombuch(wolken, zug.um(Wolkenablage.class, "wolken",

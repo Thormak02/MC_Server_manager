@@ -903,12 +903,9 @@ def get_assistant_payload(relative_path: str, content: str,
         }
 
     if normalized.endswith("eula.txt"):
-        accepted = "false"
-        for raw in content.splitlines():
-            line = raw.strip()
-            if line.startswith("eula="):
-                accepted = line.split("=", 1)[1].strip().lower()
-                break
+        # eula.txt liest Minecraft mit java.util.Properties - also auch hier Javas Regeln.
+        accepted = (properties_service.werte_aus_text(content).get("eula") or "false"
+                    ).strip().lower()
         return {
             "mode": "eula",
             "title": "EULA Assistent",

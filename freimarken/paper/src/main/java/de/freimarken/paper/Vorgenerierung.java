@@ -19,7 +19,7 @@ import org.bukkit.WorldBorder;
  * davon angekommen ist. Sie generiert selbst keinen einzigen Chunk.
  *
  * <p>Warum es sie trotzdem gibt, obwohl ein Fremdplugin die Arbeit macht: Chunky nimmt
- * Mitte und Radius als Zahlen, und die falschen Zahlen sieht man nicht. Die Marktstadt
+ * Mitte und Radius als Zahlen, und die falschen Zahlen sieht man nicht. Die Markstadt
  * liegt um -3,5/-3,5 - wer Mitte und Radius vom Spawn nimmt, laesst nach Plan Abschnitt 4
  * den ganzen Westring aus, und das faellt erst auf, wenn ein Spieler hinlaeuft und das
  * Gelaende waehrend des Spiels entsteht. Genau diese Zahlen rechnet {@link Chunkfeld} aus
@@ -42,7 +42,7 @@ final class Vorgenerierung {
     /**
      * Der Stand einer Welt.
      *
-     * @param welt  der Schluesseltext der Welt, etwa {@code freimarken:marktstadt}
+     * @param welt  der Schluesseltext der Welt, etwa {@code freimarken:markstadt}
      * @param feld  das Chunkfeld aus ihrer gemessenen Grenze
      * @param probe neun Punkte und was dort liegt
      */
@@ -98,14 +98,14 @@ final class Vorgenerierung {
      * <ul>
      *   <li><b>Der Weltname</b> ist der von Bukkit, nicht der Schluessel. Chunky gibt die
      *       Eingabe roh an {@code Server#getWorld(String)}; im Quelltext gibt es keine
-     *       Behandlung von Doppelpunkten oder Namensraeumen. {@code freimarken:marktstadt}
+     *       Behandlung von Doppelpunkten oder Namensraeumen. {@code freimarken:markstadt}
      *       findet es also nur, wenn das zufaellig auch der Bukkit-Name ist - deshalb
      *       prueft {@link #chunkyName} das nach, statt es anzunehmen.
      *   <li><b>{@code square}</b> ist keine Zierde. Eine Weltgrenze ist ein Quadrat; ein
      *       Kreis gleichen Radius liesse die vier Ecken aus. Das sieht man weder am
      *       Fortschritt noch an der Platte, sondern erst, wenn ein Spieler in die Ecke
      *       laeuft.
-     *   <li><b>Der Mittelpunkt</b> ist NICHT der Spawn. Die Marktstadt liegt um -3,5/-3,5,
+     *   <li><b>Der Mittelpunkt</b> ist NICHT der Spawn. Die Markstadt liegt um -3,5/-3,5,
      *       ihr Spawn in der Mitte von Parzelle 0/0 bei 32/32. Chunky liest den
      *       Mittelpunkt als Gleitkommazahl, also geht die halbe Zahl unveraendert durch -
      *       und damit ergibt sich genau der Radius 1.495, den Plan Abschnitt 4 nennt. Wer
@@ -139,7 +139,7 @@ final class Vorgenerierung {
      *
      * <p>Gemessen und nicht angenommen. Chunky loest Weltnamen roh ueber
      * {@code Server#getWorld(String)} auf, ohne jede Namensraumbehandlung. Die
-     * Freimarken-Welten sind aber namensraeumig ({@code freimarken:marktstadt}), und was
+     * Freimarken-Welten sind aber namensraeumig ({@code freimarken:markstadt}), und was
      * {@code World#getName()} dafuer zurueckgibt, ist eine Eigenschaft des Servers, nicht
      * eine Zusage. Deshalb wird hier beides zusammengefuehrt: Der Name taugt nur, wenn
      * genau DIESE Welt wieder herauskommt. Sonst zeigt der Befehl keine Zeile zum

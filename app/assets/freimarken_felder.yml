@@ -50,6 +50,12 @@ seiten:
       Dienst meldet dem Geber beim Beitritt nur die Rueckgabe der Belohnung.
       Das Team kann anstoessige Auftraege mit /auftrag entfernen vom Brett nehmen; der
       Geber bekommt den offenen Rest zurueck.
+      Auktion (auktionen, Menue am Auktionator, /auktion): einstellgebuehr ist eine Senke
+      (bleibt auch beim Zurueckziehen bezahlt), mindest-startgebot, laufzeiten-stunden
+      (1 bis 9 Werte, je 1 bis 168), mindestschritt-prozent und -mark (es gilt der
+      groessere), hoechstens-je-spieler, sofortkauf und verbotene-gegenstaende
+      (Materialnamen). Die Gebuehr auf den Erloes ist spielerhandel.marktgebuehr-prozent.
+      an: false nimmt nichts Neues an; laufende Auktionen werden weiter abgerechnet.
       Angenommene Dienstauftraege kann das Team ebenfalls entfernen; der Nehmer
       erfaehrt es. tafel-zeilen (0 bis 10, ab Werk 5, 0 = keine Tafel): so viele der
       neuesten offenen Auftraege stehen auf der Auftragstafel am Kontorschreiber (Ort
@@ -71,6 +77,7 @@ seiten:
       - bundesmarkt
       - handel
       - spielerhandel
+      - shopmeldung
       - blockbuch
       - freie-truhe
       - bericht
@@ -82,6 +89,7 @@ seiten:
       - schmied
       - spezialwerkzeuge
       - umbenennen
+      - auktionen
       - auftraege
       # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
       - heirat
@@ -90,6 +98,8 @@ seiten:
       # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
       - drachenfluege
       # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+      - hochwald
+      # BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: waehrung
     name: Waehrung
@@ -107,6 +117,7 @@ seiten:
       - muenzhaus
       - wappen
       - vorrat
+      - titelsperre
       # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
@@ -151,7 +162,18 @@ seiten:
       Netherwarze steht bewusst nicht in der Vorgabe von Giesskanne und Erntesegen. kauf-radius (Kauf nur beim Zunftmeister) gilt erst
       nach einem Neustart. Unter fertigkeiten [C39]: Erfahrung je Taetigkeit, die Kurve
       (basis, zuwachs, hoechststufe) und je Grundberuf die Liste der Faehigkeiten (art,
-      an, ab-stufe, Chancen in Promille, materialien).
+      an, ab-stufe, Chancen in Promille, materialien; bei reiche-beute des Jaegers
+      zusaetzlich die Pflichtliste beute - Drops, die +1 bekommen duerfen). abklingzeit
+      (je-stufe-promille, hoechstens-promille, 0 bis 1000): die Abklingzeit jeder aktiven
+      Faehigkeit sinkt mit der Fertigkeitsstufe ihres Berufs, gedeckelt.
+      Verdienst-Ereignisse [J44]: unter verdienst.loehne je Beruf die Taetigkeit ereignis
+      mit seehandel, bootsrennen, auftragsbau oder vorratshaltung (Pfennige), ihre
+      Stundenmenge unter verdienst.minderung.stundenmenge.ereignis. verdienst.generator
+      nennt, was ein Lava-Wasser-Generator formt und darum nichts zahlt (leer = Regel aus).
+      verdienst.vorrat nennt die Waren, deren erfuellter Lieferauftrag als Vorratshaltung
+      zaehlt (leer = Ereignis aus). Unter
+      seehandel: an, mindest-ladung, mindest-abstand, abklingzeit-minuten und die Haefen
+      (je Name welt, x, z, radius) - unter zwei Haefen gibt es keinen Seehandel.
     bloecke:
       - berufe
       - verdienst
@@ -164,6 +186,7 @@ seiten:
       # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+      - seehandel
 
   - schluessel: laeden
     name: Laeden
@@ -208,7 +231,12 @@ seiten:
     name: Welten
     hinweis: >-
       Weltgrenzen, Freistaedte, Inseln und Wolkeninseln. Der ganze Abschnitt welten wird
-      NUR BEIM START gelesen, und eine Weltgrenze wird nie nach innen geschoben. Die
+      NUR BEIM START gelesen, und eine Weltgrenze wird nie nach innen geschoben.
+      Markstadt-Raster [43d] (welten.markstadt.raster: parzelle-breite und parzelle-tiefe
+      1 bis 256, weg 2 bis 32; Vorgabe 24 x 32 x 7): Eine erzeugte Welt behaelt ihr Raster
+      (Rasterstempel, ohne Stempel 64x64x7). Ein anderer Wert hier gilt erst fuer eine
+      NEU erzeugte Welt - der Manager legt die alte vor dem Start nur beiseite, wenn dort
+      nichts vergeben ist. Die
       Weltregeln dagegen uebernimmt /freimarken neuladen sofort - sie stehen hier, weil
       sie je Welt gelten und nicht je Spieler. Der Ratsherr (ratsherr) steht neben dem
       Landepunkt jeder Freistadt; sein Rechtsklick oeffnet das Stadtmenue dieser Stadt.
@@ -366,6 +394,10 @@ seiten:
       60, 0 = nie, ab Werk 5), stall.abstand-bloecke (16 bis 256, ab Werk 64) und
       stall.kampf-sekunden (0 bis 120, 0 = aus, ab Werk 15): Wer kaempft, kann sein Pferd
       erst nach kampf-sekunden rufen; unbenutzte Pferde gehen selbst in den Stall.
+      Hof-Stall: Wer einen Hof mit Stallplatz mietet (hausmiete.haeuser.<hof>.stall, setzt
+      die Bauseite) und hoechstens stall.hof-abstand Bloecke (0 bis 64, 0 = aus, ab Werk 16)
+      davon steht, ruft sein Pferd ohne Abklingzeit; Preis und Buchung bleiben, Gaeste und
+      gesperrte Mieten zaehlen nicht.
     bloecke:
       - lotterie
       - wettbewerb
@@ -566,6 +598,43 @@ seiten:
 
   # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
   # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+  - schluessel: gegner
+    name: Gegner
+    # EIGENE DATEI [Q45]: Die Felder kommen aus plugins/Freimarken/gegner.yml, nicht aus
+    # der config.yml. Die Katalogproben pruefen die bloecke gegen die gegner.yml des Jars.
+    datei: plugins/Freimarken/gegner.yml
+    hinweis: >-
+      Minibosse, besondere Mobs und Glueckstiere in den freien Welten (eigene Datei
+      gegner.yml). arten: was ein Gegner ist (Stufe, Grundwesen, Werte, Bausteine, Topf,
+      Lockmittelpreis, Beute); welten: wo und wie er erscheint (wild, lockmittel,
+      truhenwache, Ortsregel, Abklingzeit in Minuten); beute: die Tabellen. Ein Topf ist
+      fest je Sieg und wird nach Beitrag geteilt; ein Lockmittel kostet nie weniger als
+      der Topf. Goldmark, Mending und Schmiedevorlagen sind als Beute gesperrt, Welten
+      der Art raster, flach und stadtfelder haben nie Gegner - das Plugin verwirft solche
+      Zeilen beim Lesen und nennt sie im Protokoll. Der Startbericht nennt die Obergrenze
+      neuen Geldes je Tag. titel: die Titelstufen je Welt nach Siegen (Posten unter
+      muenzhaus.kosmetik.posten, Vogtei zaehlt zur Kornmark); anteil.jaeger-beruf: wer als
+      Jaeger zaehlt. chronik: wie viele Siege je Gegnerart, Welt und Tag (je-tag) und je
+      Tag insgesamt (je-tag-gesamt) in die Chronik kommen und mit welchem Text. Wirksam
+      mit /freimarken neuladen (takt-ticks erst nach einem Neustart).
+    bloecke:
+      - an
+      - takt-ticks
+      - hoechstens-gleichzeitig
+      - ankuendigung-radius
+      - leine
+      - rueckzug-sekunden
+      - gruppenzuschlag-prozent
+      - gruppenzuschlag-bis
+      - vorlauf-sekunden
+      - rettungsnetz
+      - anteil
+      - titel
+      - chronik
+      - arten
+      - welten
+      - beute
+  # BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
 
 # Abschnitte, die in der AUSGELIEFERTEN config.yml leer stehen ("name: {}") und erst auf dem
 # Server Eintraege bekommen [07.12.2026, O1b]. Ohne diese Liste saehen die Proben den
@@ -582,8 +651,10 @@ leere-abschnitte:
 # eine gesperrte Einstellung mit Begruendung ist freundlicher als eine fehlende.
 nicht-im-dashboard:
   bauten: >-
-    Die Bauwerke in Altfurt: Baustoffe, Haeuser, Torhaeuser, Dioramen, Pflaster und
-    Platzgruen. Das sind keine Einstellungen, sondern ein BAUPLAN - verschachtelte
+    Die Bauwerke in Altfurt: Baustoffe und Haeuser (die Bauhand setzt sie aus ihren
+    gesicherten Dateien). Die gerechnete Stadt ist gestrichen [12.12.2026]; stadt.bauen
+    und torhaeuser stehen nur noch als Anker fuer die Altfurt-Einspielung. Das sind
+    keine Einstellungen, sondern ein BAUPLAN - verschachtelte
     Listen von Quadern, Ecken und Blocknamen, die zusammen gelesen werden muessen. Ein
     Formular mit einem Feld je Zahl waere hier kein Werkzeug: Wer eine Ecke um einen
     Block verschiebt, muss die anderen drei kennen. Geaendert wird die Datei im
@@ -593,7 +664,10 @@ nicht-im-dashboard:
     nur beim Start gelesen; das Einrichtungsskript legt sie unter
     data/freimarken/datenbank.properties ab. In eine Weboberflaeche gehoeren sie nicht:
     Ein Kennwort, das eine Seite anzeigen kann, ist ein Kennwort, das in einem
-    Browserverlauf, einem Bildschirmfoto und einem Protokoll landet.
+    Browserverlauf, einem Bildschirmfoto und einem Protokoll landet. Im selben Abschnitt
+    stehen schema-frist-sekunden (Antwortfrist der Schemaschritte beim Start) sowie
+    lese-versuche und lese-abstand-ms (Wiederholung einer Lesung nach abgerissener
+    Verbindung) - Betriebswerte, im Dateieditor zu aendern, nur beim Start gelesen.
   frieden: >-
     Der Stadtfrieden in Altfurt: Welten, erlaubte Klicks, Ursachenlisten und
     Spielregeln. Das sind Listen und eine Tabelle von Spielregelnamen, keine Einzelwerte,
@@ -716,6 +790,8 @@ sprung:
   drachenfluege.freischaltung-goldmark: drachenflug-freischaltung
   drachenfluege.preis-vorgabe: drachenflug-preis
   # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+  hochwald.sicherung.preis: hochwald-sicherung
+  # BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
 
 # Klasse 3 nach Plan 12a.6: sichtbar, aber gesperrt - mit dem Satz, warum.
 # Diese Werte SEHEN aus wie Einstellungen, sind aber Struktur. Der Schluessel ist ein
@@ -761,7 +837,7 @@ gesperrt:
     wenn die Art zwischen Spieler und Stadt wechselt - dann zaehlt, was der Kaeufer selbst
     schon bezahlt hat; helfen kann nur das Team. Arten des Spielers: titel, namensfarbe,
     chatfarbe, laufspur, pfeilspur, flugspur, reitspur, feuerwerk, pferdedecke, pferdename,
-    haustier;
+    haustier, heimatplatz (weiterer Heimatpunkt, wirkt ab Kauf);
     der Stadt: stadtbanner, kartenfarbe. Die Pferdedecke wirkt nur auf Lederruestung; das
     Fell waehlt man beim Kauf im Stall.
   wappen.welt: *bauort
@@ -799,6 +875,15 @@ gesperrt:
   # [E40] Die Routen der Drachenfluege (Punktlisten, Landeplatz, Flugstelle).
   drachenfluege.routen: *bauort
   # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+  # [V45] Die Hochwald-Sicherung: Raster und Welt gelten nur beim Start.
+  hochwald.sicherung.feldgroesse: >-
+    Die Kante des Rasters, in dem jede Sicherung liegt. Nach dem ersten Verkauf
+    geaendert, verschiebt sie jedes verkaufte Feld - Eigentuemer stuenden ploetzlich
+    ausserhalb ihres Baus. Wirkt ohnehin erst nach einem Neustart.
+  hochwald.sicherung.welt: >-
+    Der Weltschluessel unter welten:, in dem gesichert wird. Eine andere Welt laesst
+    alle verkauften Sicherungen ohne Wirkung. Wirkt erst nach einem Neustart.
+  # BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
 
 # Die Zuschlaege, die eine Mitgliedschaft geben kann - Plan 12a.5, Bauschritt 16.
 #
@@ -970,3 +1055,173 @@ bestandsschutz:
   # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
   # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
   # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+
+# TABELLEN DES PLUGINS [43g]: Jede Tabelle aus Datenbank.java steht entweder hier bei der
+# Seite, die sie liest, oder unter tabellen-ohne-seite mit Begruendung
+# (test_jede_plugin_tabelle_ist_verortet_oder_begruendet). Eine neue Tabelle im Plugin macht die
+# Probe rot - sie kann nicht stumm durchfallen. Die Begruendungen gelten je Gruppe.
+tabellen-seiten:
+  kassen: konten
+  buchungen: konten
+  goldbuchungen: konten
+  goldkassen: konten
+  wirtschaft_woche: konten
+  spielernamen: konten
+  parzellen: besitz
+  grundstuecke: besitz
+  bundesprojekte: projekte
+  bundesprojekt_spenden: projekte
+  bankfaecher: dienste
+  bankfach_schuld: dienste
+  berufsstufen: dienste
+  werbung: dienste
+  werkzeuge: dienste
+  verzierung_frei: dienste
+  hausmiete: dienste
+  haus_schuld: dienste
+  freistadt_ausbau: dienste
+  auftraege: vorgaenge
+  stadtfeste: vorgaenge
+  gedenken: gedenken
+  meldungen: moderation
+  team: moderation
+  strafen: strafen
+  mitgliedsbelege: mitglieder
+  mitgliedsrechte: mitglieder
+  blockbuch: blockbuch
+  schema_stand: betrieb
+  heimat_punkte: betrieb
+  kistenshop: betrieb
+  ladenmiete: betrieb
+  rundgang: betrieb
+tabellen-ohne-seite:
+  freischaltungen: >-
+    Shop und Sicherung: Der Manager liest oder sichert sie (Webshop, Datenbanksicherung), eine Freimarken-Seite dafuer gibt es nicht - der Shop hat eine eigene Seite.
+  gutscheine: >-
+    Shop und Sicherung: Der Manager liest oder sichert sie (Webshop, Datenbanksicherung), eine Freimarken-Seite dafuer gibt es nicht - der Shop hat eine eigene Seite.
+  verknuepfcodes: >-
+    Shop und Sicherung: Der Manager liest oder sichert sie (Webshop, Datenbanksicherung), eine Freimarken-Seite dafuer gibt es nicht - der Shop hat eine eigene Seite.
+  abholfach: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  kosmetik_auswahl: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  kosmetik_besitz: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  kosmetik_vorrat: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  wappen: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  namensmerker: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  pferde: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  drachenflug_frei: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  fertigkeit_kurve: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  fertigkeiten: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  heimat_plaetze: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  tagesbonus: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  mitglied_einstellung: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  vorrat_schalter: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  freie_truhe: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  kistenshop_freigabe: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  haus_hinweise: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  haus_rueckbau: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  hausmiete_gaeste: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  grundstuecke_mitbauer: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  parzellen_mitbauer: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  freistadt_rechte: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  wolkeninsel: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  wolke_herausforderung: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  ehe: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  buendnis_einladung: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  buendnis_mitglied: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  adresskonten: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  fundstuecke: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  anmeldungen: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  rennen_anmeldung: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  rennen_bestzeit: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  rennen_erstes_ziel: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  rennen_lauf: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  rennen_wochenpreis: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  rennen_wochenzeit: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  jagd_lauf: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  jagd_woche: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  jagd_zahlung: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  wettbewerb_lauf: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  wettbewerb_punkte: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  lotterie_lose: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  termine: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  termin_anmeldungen: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  termin_preise: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  wirtschaft_gruppe: >-
+    Wirtschaftsrechnung und Berufe: Preise, Steuer, Gruppen, Raenge, Spielzeit und Drosselzeiten sind Rechengroessen des Plugins. Der Manager zeigt davon nur die Wochensummen (Seite konten, wirtschaft_woche).
+  wirtschaft_preis: >-
+    Wirtschaftsrechnung und Berufe: Preise, Steuer, Gruppen, Raenge, Spielzeit und Drosselzeiten sind Rechengroessen des Plugins. Der Manager zeigt davon nur die Wochensummen (Seite konten, wirtschaft_woche).
+  steuer_schuld: >-
+    Wirtschaftsrechnung und Berufe: Preise, Steuer, Gruppen, Raenge, Spielzeit und Drosselzeiten sind Rechengroessen des Plugins. Der Manager zeigt davon nur die Wochensummen (Seite konten, wirtschaft_woche).
+  steuer_woche: >-
+    Wirtschaftsrechnung und Berufe: Preise, Steuer, Gruppen, Raenge, Spielzeit und Drosselzeiten sind Rechengroessen des Plugins. Der Manager zeigt davon nur die Wochensummen (Seite konten, wirtschaft_woche).
+  spielzeit: >-
+    Wirtschaftsrechnung und Berufe: Preise, Steuer, Gruppen, Raenge, Spielzeit und Drosselzeiten sind Rechengroessen des Plugins. Der Manager zeigt davon nur die Wochensummen (Seite konten, wirtschaft_woche).
+  drossel_zeit: >-
+    Wirtschaftsrechnung und Berufe: Preise, Steuer, Gruppen, Raenge, Spielzeit und Drosselzeiten sind Rechengroessen des Plugins. Der Manager zeigt davon nur die Wochensummen (Seite konten, wirtschaft_woche).
+  berufe: >-
+    Wirtschaftsrechnung und Berufe: Preise, Steuer, Gruppen, Raenge, Spielzeit und Drosselzeiten sind Rechengroessen des Plugins. Der Manager zeigt davon nur die Wochensummen (Seite konten, wirtschaft_woche).
+  raenge: >-
+    Wirtschaftsrechnung und Berufe: Preise, Steuer, Gruppen, Raenge, Spielzeit und Drosselzeiten sind Rechengroessen des Plugins. Der Manager zeigt davon nur die Wochensummen (Seite konten, wirtschaft_woche).
+  auftrag_lieferungen: >-
+    Wirtschaftsrechnung und Berufe: Preise, Steuer, Gruppen, Raenge, Spielzeit und Drosselzeiten sind Rechengroessen des Plugins. Der Manager zeigt davon nur die Wochensummen (Seite konten, wirtschaft_woche).
+  truhenbuch: >-
+    Protokolle: Truhenbuch und Chronik werden im Spiel (Blockbuch, Chronik) gelesen; die Seite blockbuch liest nur die Tabelle blockbuch.
+  chronik: >-
+    Protokolle: Truhenbuch und Chronik werden im Spiel (Blockbuch, Chronik) gelesen; die Seite blockbuch liest nur die Tabelle blockbuch.
+  shop_meldung: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  hochwald_sicherung: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  auktionen: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  gegner_abklingzeit: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  gegner_kampf: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  gegner_anteil: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.

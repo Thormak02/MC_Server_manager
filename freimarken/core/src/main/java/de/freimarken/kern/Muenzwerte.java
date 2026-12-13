@@ -27,10 +27,8 @@ import java.util.Optional;
  * Was beide TEILEN, ist der Namensraum: {@code /mark muenzhaus kaufen <posten>} kauft
  * beides, also darf kein Schluessel in beiden Teilen stehen. Das haelt der Konstruktor.
  *
- * <p>Was es weiterhin NICHT gibt, sind Haustiere, Rangfarben und weitere Heimatpunkte aus
- * Plan 8.3: Ein Posten darauf waere echte Goldmark fuer ein Recht, das niemand liest;
- * {@code Rangwerte.BEKANNTE_ZAHLEN} sagt dasselbe ueber die Heimatpunkte ("sie kommen mit
- * ihrer Mechanik").
+ * <p>Haustiere und weitere Heimatpunkte aus Plan 8.3 sind Kosmetikarten (haustier,
+ * heimatplatz [I44]); die Rangfarbe ist die Namensfarbe, die Namensanzeige der Titel.
  *
  * <p><b>Was das kostet, steht in der Datei und nicht hier:</b> Preise, Mengen und
  * Bedingungen sind Einstellungen, der ausgelieferte Katalog ist nur eine Vorgabe. Die
@@ -240,8 +238,13 @@ public record Muenzwerte(boolean an, List<Muenzwerte.Posten> katalog,
      * <p>Die Tafel ist eine CHATLISTE, und sie zeigt je Posten eine Zeile. Mehr als
      * vierundsechzig findet dort niemand mehr; das Menue, das mehr tragen koennte, kommt
      * mit Schritt 13.
+     *
+     * <p>[Merge 45, 13.12.2026] Achtzig statt vierundsechzig: Die Vorgabe der Kosmetik hat
+     * selbst 64 Posten (55 + 2 Heimatplaetze I44 + 7 Bezwinger-Titel Q45). Bei einer Grenze
+     * von 64 verwuerfe schon der erste eigene Posten des Betreibers die GANZE Liste. Achtzig
+     * laesst Platz fuer eigene Posten und die Titelstufen 10/50 (14 Posten).
      */
-    public static final int HOECHSTE_POSTENZAHL = 64;
+    public static final int HOECHSTE_POSTENZAHL = 80;
 
     /**
      * Der ausgelieferte Katalog - vier Posten, nur Kosmetik ohne Spielvorteil.

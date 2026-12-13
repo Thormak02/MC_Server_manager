@@ -191,7 +191,7 @@ Die Punkte "Hauswappen", "Haustier", "Kampfmerker" und "Pferd-Heim" aus Merge 17
 - [ ] **Ungueltiges Pferd (C18):** Ein gerufenes Pferd, das ungueltig wird (Welt/Chunk entladen): geht ohne Fehler heim; Leerlauf-Pferd nach `stall.leerlauf-minuten` heim.
 - [ ] **Haustier-Grenzfaelle (F19):** `/vanish`, Unsichtbarkeitstrank, Zuschauer, Nether: still heim und wieder da (siehe Merge 17), plus Kampfmerker mit Geschossen und Monstern.
 - [ ] **Rollen von Hand:** F18-Warnzeile mehrzeilig im Paper-Log lesbar; in der Server-config `team.rollen` bei moderator und verwalter `werbung.verwalten` und `auftrag.schlichten` von Hand nachtragen und mit `/werbung entfernen` und `/auftrag` pruefen.
-- [ ] **Installer:** setzt `hausmiete.haeuser.*.wappen` aus `config-altfurt.yml`? (Installerskript noch nicht geprueft; ohne Eintraege gibt es kein Hauswappen.)
+- [ ] **Installer:** setzt `hausmiete.haeuser.*.wappen` aus `config-altfurt.yml` (gelesen: er uebernimmt die ganze Gruppe `hausmiete.haeuser` samt `wappen`; die zwoelf Plaetze stehen seit Bahn O44 in der Lieferung, siehe "Hauswappen-Plaetze" unten). Im Spiel pruefen, ob nach dem Einspielen `wappen` in der config.yml steht.
 
 ## Neu seit Merge 19 (Probeserver messen)
 Die Punkte aus Merge 17 und 18 bleiben offen; hier nur, was dazukam.
@@ -327,9 +327,16 @@ Die Punkte aus Merge 17 bis 28 bleiben offen; hier nur, was dazukam. **Kein neue
 - [ ] **Alte Stadtregeln:** Ein frueher gespeicherter Regeltext nur aus Fuellern: `/freistadt regeln` zeigt "noch keine Regeln", die Auflage ist nicht erfuellt, Loeschen geht. Seit Merge 31 gilt das auch fuer einen Altwert mit Umkehr-/Formatzeichen neben Text oder ueber 256 Zeichen.
 - [ ] **Darstellung (offen):** Zeigt die Spielschrift Akzent- und Variantenzeichen (Mn, FE0F) wirklich leer? Nur messen, die Regel zaehlt sie nicht als Zeichen.
 
+## Parzellen 24 x 32 (Bahn D43, Probeserver messen)
+- [ ] **Neue Markstadt:** Ohne Weltordner starten: Die Markstadt entsteht mit 24 x 32, Weg 7; im Ordner liegt `freimarken-raster.txt` mit `24x32x7`, das Protokoll nennt den Rasterstempel. `/parzelle nehmen` an einer Ecke: Mauer und Weg liegen auf den Zellkanten (31 auf X, 39 auf Z).
+- [ ] **Raster in der Welt (offen, nur hier messbar):** Neustart, dann `freimarken-raster.txt` wegnehmen und wieder starten: Das Protokoll klagt "Die Welt haelt das Raster 24x32x7 fest ...", es wird KEIN 64x64x7 nachgetragen, `/parzelle` antwortet mit `parzelle.raster-gesperrt`. Datei zuruecklegen, Neustart: alles wieder frei. Klagt hier nichts und wird 64x64x7 nachgetragen, ueberlebt der Weltschluessel `freimarken:raster` den Neustart nicht - dann melden.
+- [ ] **Alte Welt beiseite:** Eine Markstadt ohne Stempel und ohne Vergebenes, `raster`-Block 24 x 32 in der config: Der Manager legt sie vor dem Start nach `raster-alt-markstadt-<Zeit>` (nichts geloescht), das Plugin erzeugt sie neu. Mit einer vergebenen Parzelle bleibt sie stehen, jeder Start klagt.
+- [ ] **Grenze:** Die Weltgrenze steht bei 2.983 um -3,5/-3,5; `/parzelle nehmen` ausserhalb nennt "von -48/-38 bis 47/37".
+
 ## Neu seit Merge 31 bis 33 (Probeserver messen)
 **Neuer Schema-Schritt 106** (Tabelle `vorrat_schalter`). Neuer Abschnitt `vorrat`, neuer Abschnitt `hilfe`, neuer Schluessel `stadtfest.nachhol-versuche`, neue Rechte `freimarken.vorrat.nutzen` und `freimarken.wiki`.
 - [ ] **Vorratshaendler (A31):** Wendelin im Muenzhaus: Rechtsklick oeffnet das Menue mit drei Faechern und dem Knopf Feuerwerk zuenden. Kiste kaufen (5 Goldmark): +10 Ladungen, Goldmark -5, im Verlauf Muenzhaus-Kauf. Ueber dem Deckel (50): abgewiesen, nichts gebucht. Preis in der config aendern und neuladen, dann Ja klicken: "hat sich geaendert", nichts gebucht (auch bei geaenderter Ladungszahl).
+- [ ] **Auktion (H44b):** Stapel in die Hand, `/auktion einstellen 24 10 50`: Stapel weg, Gebuehr 10 ab, "Eingestellt als <nr>". Zweites Konto: `/auktion liste`, `/auktion bieten <nr> 10`, Konto -10; drittes Konto bietet das Mindestgebot: das zweite bekommt "ueberboten" und sein Geld zurueck. Sofortkauf (50): Ware im Abholfach des Kaeufers, Einsteller bekommt 50 minus 5 % Marktgebuehr. Ohne Gebot nach Ablauf (kurze Laufzeit in `auktionen.laufzeiten-stunden`, neuladen): Ware binnen einer Minute im Abholfach des Einstellers. Leihgabe/Spezialwerkzeug in der Hand: abgewiesen, Stapel bleibt. Mit Steuerschuld: Einstellen und Bieten abgewiesen. Figur mit `menue: auktion` (Bauseite): Menue mit Liste, Einstellknoepfen je Laufzeit, Meine Auktionen/Gebote, Abholen; Seite einer Auktion bietet bzw. zieht zurueck.
 - [ ] **Feuerwerk zuenden:** in Altfurt: eine Ladung weg, eine Rakete ohne Schaden; in einer Welt ausserhalb von `muenzhaus.kosmetik.feuerwerk.welten`: "Hier zuendet kein Feuerwerk", Ladung bleibt.
 - [ ] **Ausruf (A32):** `/vorrat ausruf Hallo` mit Ladung: alle lesen "Marktschreier ...", ein zweiter Rufer binnen 120 s liest die Restzeit und behaelt die Ladung; ein Stummer wird abgewiesen; Menueknopf oeffnet das Eingabefenster.
 - [ ] **Konfetti (A33):** Rennziel (auch Training) und Ende der Schnitzeljagd: Konfetti ueber dem Kopf, eine Ladung weg. `/vorrat konfetti aus`: nichts faellt, Ladung bleibt; nach Neustart bleibt der Schalter. Ausserhalb der Feuerwerkswelten bleibt die Ladung.
@@ -339,6 +346,27 @@ Die Punkte aus Merge 17 bis 28 bleiben offen; hier nur, was dazukam. **Kein neue
 - [ ] **/hilfe, /wiki, /help (F32):** `/hilfe` zeigt anklickbare Themen, ein Thema zeigt Text, Befehle und den Wiki-Link, `/hilfe befehle` die alte Liste, `/wiki geld` den Link auf die Seite; `/help` zeigt dasselbe wie `/hilfe`, `/bukkit:help` bleibt. Jeder Link der Themen oeffnet eine echte Seite (kein "Nicht gefunden").
 - [ ] **Sprachvorlage (F31):** `vorgabe-stand.yml` kaputt machen und starten: `sprache-vorlage.yml` bleibt (alte Fassung), das Protokoll sagt es.
 - [ ] **Spielerseite nach Update:** nach dem Einspielen antwortet `/wiki` sofort (kein 404); ohne Spielserver zeigt `/karte/` die Hinweisseite (503).
+
+## Hauswappen-Plaetze (Bahn O44, live pruefen)
+Die zwoelf Plaetze `hausmiete.haeuser.*.wappen` in `config-altfurt.yml` sind aus der Altfurt-Welt GERECHNET, nicht im Spiel gesehen: Luft vor fester Wand, Luft darunter, meist gespiegelt zum Tuerschild auf der anderen Seite der Tuer.
+- [ ] Je Haus mit einem Spieler, der ein Wappen eingetragen hat, mieten: Das Banner haengt an der Wand neben der Tuer, blickt nach draussen und verdeckt kein Fenster, keine Laterne und kein Schild. Sonst den Platz in `config-altfurt.yml` umsetzen und den Installer neu laufen lassen.
+- [ ] Besonders ansehen: **nienhof** (Banner ueber der Tuer), **krummwisch-hof** und **fischerkate** (Banner neben dem Tuerschild statt gegenueber).
+- [ ] Sperre, Vertragsende nach einer Kuendigung und Raeumung: Der Platz wird leer. Ein neu eingetragenes Wappen haengt sofort.
+- [ ] Wird ein `wappen`-Platz von Hand in der Live-`config.yml` versetzt oder geloescht, waehrend ein Banner haengt: das alte Banner VORHER von Hand abnehmen (es ist danach kein Hausblock mehr und zeigt sonst dauerhaft das Wappen des frueheren Mieters).
+
+## Hof-Stall (Bahn O44n, live pruefen)
+Die vier Plaetze `hausmiete.haeuser.<hof>.stall` (krummwisch-hof, nienhof, osterfeld-hof, fischerkate) sind aus der Altfurt-Welt GERECHNET: Standplatz 2 Bloecke vor der Tuer, zwei Bloecke Luft, fester Boden, ausserhalb jedes Bauraums. Abstand `stall.hof-abstand` (Vorgabe 16, 0 = aus).
+- [ ] Hof mieten, Pferd rufen, absteigen, am Stall sofort wieder `/pferd rufen`: kommt ohne Wartezeit, bucht den Rufpreis genau einmal (Kontoauszug: je Ruf eine Zeile `pferd_rufen`).
+- [ ] 20 Bloecke vom Stall weg rufen: Wartezeit wie immer. Als Gast desselben Hofs: Wartezeit wie immer.
+- [ ] Sperre (Miete offen), Vertragsende nach Kuendigung, Raeumung: am Stall wieder Wartezeit; neuer Mieter hat den Stall sofort.
+- [ ] Verletztes Pferd am Stall: "zum Tierarzt", kein Ruf.
+- [ ] Der Platz passt zum Hof (Wiese/Weg vor der Tuer). Sonst in `config-altfurt.yml` umsetzen und den Installer neu laufen lassen.
+
+## Innenausbau einschalten (`hausmiete.innenausbau`, Nachtlauf O44n: bleibt false)
+Reihenfolge, wenn der Live-Test mit dem Freund ansteht:
+- [ ] Zuerst Sand-Landen im Haus messen: einen Sandblock im Bauraum fallen lassen, genau EIN Gegenstand darf beim Rueckbau herauskommen.
+- [ ] Dann `hausmiete.innenausbau: true` (Manager oder config), `/freimarken neuladen`, und die Wege der Abschnitte zum Innenausbau oben (Kolben, Fluss, Feuer, Explosion, Haengendes, Ruestungsstaender, Werkzeug-Klick, lange Ketten) durchgehen.
+- [ ] Kuendigen und Raeumung: Rueckbau laeuft, Hausrat liegt beim Kaemmerer, kein Block doppelt.
 
 ## Mit Teamrolle
 - [ ] Team-Befehle der neuen Teile (z. B. `/werbung entfernen`, `/bundesprojekt`) gehen mit Rolle und werden ohne Rolle abgewiesen.
@@ -377,6 +405,22 @@ Die Punkte aus Merge 17 bis 28 bleiben offen; hier nur, was dazukam. **Kein neue
 - Merge 28: **Datenbank-Schema steigt auf 105** (Tabelle `kosmetik_vorrat`, `CREATE TABLE IF NOT EXISTS`, leer und ohne Nutzer); der Schritt laeuft beim ersten Start, **vorher Sicherung**; der naechste Schritt ist 106. Neue Vorgaben: `wirtschaft.sprung-bestaetigt.stadtfest-klein` und `stadtfest-gross` (leer), Satz `auftrag.absage.dienst-hoechstzahl-eins`; eine installierte config.yml behaelt ihren Stand. Neu in `felder.yml` des Managers: Sprungschutz der Paketpreise. Spielbar neu: Dienst-Texte und Namensschilder nur aus Fuellzeichen werden abgewiesen, die Tafel laesst unlesbare Dienste weg, eigener Satz bei Grenze 1, Klage bei `beginn-stunden` ueber dem Vorlauf, "haengt noch" nur auf einem Platz mit Ort, kaputte Vorgaben-Ablage mit Dateinamen und ok-Antwort mit stillen Unterschieden.
 - Merge 29: **Kein neuer Schema-Schritt** (letzter bleibt 105, der naechste 106). Neue Satzzeilen `auftrag.absage.hoechstzahl-eins` und `freistadt.regeln.unbrauchbar`; keine config-Vorgabe. Spielbar neu: eine zentrale Sichtbar-Regel an allen Eingabewegen (Auftragstexte und -gruende, Meldung, Strafe, Termin, Gedenken, Stadtregeln), Hinweis an den Bucher nur bei echter Drossel, Vorgabe-Pakete mit Klage bei zu kurzem Vorlauf, `/freimarken vorgaben` nennt eine kaputte Ablage.
 - Merge 31 bis 33: **Datenbank-Schema steigt auf 106** (Tabelle `vorrat_schalter`, `CREATE TABLE IF NOT EXISTS`, leer). Neue Abschnitte `vorrat` und `hilfe` in `config.yml` (bei einer vorhandenen Datei von Hand nachtragen, sonst sind die Werte nicht einstellbar; der Startbericht nennt fehlende Zeilen).
+
+## Minibosse G3/G4 (Q45, Runde 46)
+- [ ] **Lockmittel kaufen:** `/lockmittel` zeigt neun Lockmittel mit Preis. `/lockmittel kaufen hirschkoenig 900`: -900 Mark (Verlauf Lockmittel), ein "Waldhorn" im Inventar. Mit vollem Inventar: abgewiesen, nichts gebucht. Mit falschem Preis: "Preis geaendert", nichts gebucht.
+- [ ] **Faelschung:** Ein Ziegenhorn im Amboss "Waldhorn" nennen - Rechtsklick ruft nichts. Ein gekauftes und ein umbenanntes stapeln nicht.
+- [ ] **Vorlauf und Dauerklick:** Mit drei Lockmitteln in der Hand die rechte Taste zwei Sekunden halten - genau EIN Lockmittel weg, ab dem zweiten Gebrauch "Dein Lockmittel wirkt schon", nach dem Vorlauf genau EIN Boss. Mit `hoechstens-gleichzeitig: 1` und zwei Spielern: der Zweite bekommt im Vorlauf des Ersten "Zu viele Gegner gleichzeitig" und behaelt sein Lockmittel.
+- [ ] **Vorlauf und Abmelden:** Lockmittel ausloesen, im Vorlauf ausloggen - kein Boss, das Lockmittel liegt danach im Abholfach, Kampfzeile RUECKZUG, der naechste Start erstattet nichts.
+- [ ] **Vorlauf und Stopp:** Lockmittel ausloesen, im Vorlauf den Server stoppen - beim naechsten Start "Lockmittel erstattet", Geld zurueck, kein Lockmittel doppelt.
+- [ ] **Beute im Abholfach:** Mit vollem Inventar einen Boss besiegen - Rest im Abholfach, Satz "liegt in deinem Abholfach".
+- [ ] **Zweitkonten:** Zwei Konten von derselben Adresse kaempfen - EIN Anteil (an das Konto mit mehr Punkten), EIN Beutewurf.
+- [ ] **Jaeger:** Mit Beruf Jaeger und ohne gleich viel Schaden - der Jaeger bekommt den groesseren Anteil (125 %).
+- [ ] **Weltreset:** Kornmark-Ordner neu anlegen lassen, Start - Zeile "kornmark ist neu angelegt - n Abklingzeiten geleert".
+- [ ] **Lava-Sieg:** Boss ueberwiegend mit Lava toeten - Beute ja, kein Geld, Kampfzeile VERFALLEN.
+
+## Dialogeingabe (W45 und H44, Bahn Z47)
+- [ ] **Eingabefenster und Tod/Weltwechsel (W45):** Ein Eingabefenster (zum Beispiel Namensschild oder Gast einladen) offen lassen, sterben und respawnen, in einem zweiten Durchgang die Welt wechseln (Portal), dann [Weiter] klicken: der Text MUSS ankommen. Gemessen werden soll, dass Paper dem Rueckruf dasselbe Spielerobjekt gibt wie `Bukkit.getPlayer`; sonst verwirft der Riegel jede Texteingabe still und das Protokoll hat eine Warnzeile. Danach ein Fenster offen lassen, ab- und wieder anmelden und [Weiter] klicken: der Text darf NICHT ankommen.
+- [ ] **Auktions-Eingabefenster und An-/Abmelden (H44):** Das Eingabefenster der Auktion (Startpreis beim Einstellen) offen lassen, ab- und anmelden, [Weiter] klicken: nichts wird gebucht, keine Ware verschwindet, das Protokoll bleibt ohne Fehler. Dasselbe waehrend einer laufenden Auktion mit einem Gebot, dann den Gebotsstand und das Guthaben beider Seiten gegenlesen.
 
 ## Danach
 - Probeserver beenden, keine Prozesse stehen lassen.

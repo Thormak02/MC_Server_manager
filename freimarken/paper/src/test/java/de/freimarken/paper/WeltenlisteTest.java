@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.freimarken.kern.Stadtplan;
 import java.util.List;
 
 import de.freimarken.kern.Quader;
@@ -28,7 +27,7 @@ class WeltenlisteTest {
     private static Weltenliste.Ergebnis lies(String yaml) {
         return Weltenliste.ausKonfiguration(
                 YamlConfiguration.loadConfiguration(new java.io.StringReader(yaml))
-                        .getConfigurationSection("welten"), "marktstadt",
+                        .getConfigurationSection("welten"), "markstadt",
                 "freistaedte", "hafenwerder", "wolkenwerder");
     }
 
@@ -37,7 +36,7 @@ class WeltenlisteTest {
     void vollstaendigeListe() {
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                     umgebung: normal
                     kante: 3000
@@ -55,7 +54,7 @@ class WeltenlisteTest {
         assertEquals(3, ergebnis.welten().size());
 
         Weltangabe markt = ergebnis.welten().get(0);
-        assertEquals("marktstadt", markt.name());
+        assertEquals("markstadt", markt.name());
         assertEquals(Weltangabe.Art.RASTER, markt.art());
         assertEquals(World.Environment.NORMAL, markt.umgebung());
         assertEquals(3000, markt.kante());
@@ -69,7 +68,7 @@ class WeltenlisteTest {
     @Test
     @DisplayName("Die Reihenfolge aus der Datei bleibt erhalten")
     void reihenfolgeBleibt() {
-        // Wichtig, weil die Marktstadt zuerst entstehen soll: An ihr haengt alles
+        // Wichtig, weil die Markstadt zuerst entstehen soll: An ihr haengt alles
         // Weitere, und ein Fehlschlag dort soll auffallen, bevor Stunden an
         // Weltenerzeugung vergangen sind.
         var ergebnis = lies("""
@@ -90,17 +89,17 @@ class WeltenlisteTest {
     @DisplayName("Eine fehlende Art wird uebersprungen, nicht geraten")
     void fehlendeArtWirdUebersprungen() {
         // Der teuerste denkbare Fehler: "gewoehnlich" als Vorgabe wuerde aus der
-        // Marktstadt beim naechsten Start eine Welt mit Huegeln und Baeumen machen -
+        // Markstadt beim naechsten Start eine Welt mit Huegeln und Baeumen machen -
         // mitten in den bezahlten Parzellen, und nicht zurueckzunehmen.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     kante: 3000
                 """);
 
         assertTrue(ergebnis.welten().isEmpty(), "keine Welt ohne Art");
         assertEquals(1, ergebnis.klagen().size());
-        assertTrue(ergebnis.klagen().get(0).contains("welten.marktstadt.art"),
+        assertTrue(ergebnis.klagen().get(0).contains("welten.markstadt.art"),
                 "die Klage muss die Stelle nennen: " + ergebnis.klagen().get(0));
     }
 
@@ -133,7 +132,7 @@ class WeltenlisteTest {
         // Start, wenn andere Welten schon stehen.
         var ergebnis = lies("""
                 welten:
-                  Marktstadt:
+                  Markstadt:
                     art: raster
                 """);
 
@@ -198,7 +197,7 @@ class WeltenlisteTest {
         // Fehler, sie waeren auch mit verschiedenen Zahlen gleich.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                   probewelt:
                     art: flach
@@ -235,7 +234,7 @@ class WeltenlisteTest {
         // die niemand findet.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                   sumpf:
                     art: huegelig
@@ -258,7 +257,7 @@ class WeltenlisteTest {
         // Zahlenbereich.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                   altfurt:
                     art: gewoehnlich
@@ -288,7 +287,7 @@ class WeltenlisteTest {
         // 09.11.2026 war das der Fall - darum gibt es diese Zeile ueberhaupt.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                   altfurt:
                     art: gewoehnlich
@@ -307,7 +306,7 @@ class WeltenlisteTest {
         // eingemessene Quader liegt daneben. Darum: Klage, keine Umrechnung.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                   altfurt:
                     art: gewoehnlich
@@ -330,7 +329,7 @@ class WeltenlisteTest {
         // Gelaende - und das merkt niemand, denn eine Welt sieht immer nach etwas aus.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                   altfurt:
                     art: gewoehnlich
@@ -353,7 +352,7 @@ class WeltenlisteTest {
         // derselben Gegend, und ohne diese Klage sagte keine Zeile warum.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                   hochwald:
                     art: gewoehnlich
@@ -381,7 +380,7 @@ class WeltenlisteTest {
         // pruefte, klagte ueber den haeufigsten richtigen Fall.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                   altfurt:
                     art: gewoehnlich
@@ -398,12 +397,12 @@ class WeltenlisteTest {
     @Test
     @DisplayName("Die Rasterwelt wird vom Startwertvergleich ausgenommen")
     void rasterweltOhneStartwertvergleich() {
-        // Ihr Gelaende kommt aus dem MarktstadtGenerator und nicht aus einem Startwert.
+        // Ihr Gelaende kommt aus dem MarkstadtGenerator und nicht aus einem Startwert.
         // Eine Klage ueber "dasselbe Gelaende" waere dort falsch - das Raster ist
         // dasselbe, ganz gleich welche Zahl darueber steht.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                     startwert: 42
                   altfurt:
@@ -425,7 +424,7 @@ class WeltenlisteTest {
             var datei = YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(
                     strom, java.nio.charset.StandardCharsets.UTF_8));
             var ergebnis = Weltenliste.ausKonfiguration(
-                    datei.getConfigurationSection("welten"), "marktstadt",
+                    datei.getConfigurationSection("welten"), "markstadt",
                 "freistaedte", "hafenwerder", "wolkenwerder");
 
             assertTrue(ergebnis.klagen().isEmpty(),
@@ -456,8 +455,8 @@ class WeltenlisteTest {
                             + " Block: " + gewoehnliche.stream()
                                     .map(w -> w.name() + "=" + w.startwert())
                                     .toList());
-            assertEquals("marktstadt", ergebnis.welten().get(0).name(),
-                    "die Marktstadt steht zuerst - an ihr haengt alles Weitere");
+            assertEquals("markstadt", ergebnis.welten().get(0).name(),
+                    "die Markstadt steht zuerst - an ihr haengt alles Weitere");
             assertEquals(Weltangabe.Art.RASTER, ergebnis.welten().get(0).art());
             // Jede weitere Welt ist gewoehnlich; eine zweite Rasterwelt gibt es nicht,
             // und sie waere ein Raster ohne Besitzbuch.
@@ -467,7 +466,7 @@ class WeltenlisteTest {
             // lesbar - an ihm haengen Sicherungen und spaeter Datensaetze. Ein Tippfehler
             // hier ist beim ersten Start dauerhaft, und dieser Vergleich ist die einzige
             // Stelle, an der er vorher auffaellt.
-            assertEquals(java.util.List.of("marktstadt", "altfurt", "freistaedte",
+            assertEquals(java.util.List.of("markstadt", "altfurt", "freistaedte",
                             "hafenwerder", "wolkenwerder", "hochwald", "kornmark",
                             "nether", "end", "vogtei", "stollenberg"),
                     ergebnis.welten().stream().map(Weltangabe::name).toList(),
@@ -512,8 +511,8 @@ class WeltenlisteTest {
                     "Kornmark ist die Farmwelt aus Plan 4.2");
             assertTrue(nachName.get("vogtei").resetJeVersion(),
                     "ohne Reset braeuchte Plan 8.5 eine Zeile ueber verlorenes Gebautes");
-            assertTrue(!nachName.get("marktstadt").resetJeVersion(),
-                    "die Marktstadt wird NIE zurueckgesetzt - dort liegt der Besitz");
+            assertTrue(!nachName.get("markstadt").resetJeVersion(),
+                    "die Markstadt wird NIE zurueckgesetzt - dort liegt der Besitz");
             assertTrue(!nachName.get("stollenberg").resetJeVersion(),
                     "der Stollenberg ist nicht als Farmwelt eingetragen");
             assertEquals(2, ergebnis.welten().stream()
@@ -527,16 +526,16 @@ class WeltenlisteTest {
     }
 
     @Test
-    @DisplayName("Die Marktstadt ohne art: raster kostet die Marktstadt, nicht das Raster")
-    void marktstadtMussRasterSein() {
+    @DisplayName("Die Markstadt ohne art: raster kostet die Markstadt, nicht das Raster")
+    void markstadtMussRasterSein() {
         // Der unumkehrbare Fall: Wer den Block kopiert oder eine config.yml von einem
-        // anderen Server uebernimmt, hat schnell art: gewoehnlich bei der Marktstadt
+        // anderen Server uebernimmt, hat schnell art: gewoehnlich bei der Markstadt
         // stehen. Entstuende sie so, waeren Huegel und Baeume mitten in den bezahlten
         // Parzellen - und zwar bevor eine Pruefung sie wieder loswerden koennte. Also
         // entsteht sie gar nicht, und das Plugin bleibt aus.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: gewoehnlich
                     kante: 3000
                 """);
@@ -636,22 +635,22 @@ class WeltenlisteTest {
     @DisplayName("Eine zweite Rasterwelt gibt es nicht")
     void nurEineRasterwelt() {
         // Sie bekaeme Mauern und Wege vom selben Generator, aber kein Besitzbuch und
-        // keine Schutzwache - beide sind auf die Marktstadt angemeldet. Das Ergebnis
+        // keine Schutzwache - beide sind auf die Markstadt angemeldet. Das Ergebnis
         // waere eine Parzellenstadt, in der jeder ueberall baut.
         var ergebnis = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                     kante: 3000
-                  marktstadt2:
+                  markstadt2:
                     art: raster
                     kante: 3000
                 """);
 
-        assertEquals(java.util.List.of("marktstadt"),
+        assertEquals(java.util.List.of("markstadt"),
                 ergebnis.welten().stream().map(Weltangabe::name).toList());
         assertEquals(1, ergebnis.klagen().size());
-        assertTrue(ergebnis.klagen().get(0).contains("allein welten.marktstadt"),
+        assertTrue(ergebnis.klagen().get(0).contains("allein welten.markstadt"),
                 ergebnis.klagen().get(0));
     }
 
@@ -702,7 +701,7 @@ class WeltenlisteTest {
         // Beides fruehere Fehlerbilder in einem Test: 3000000000 passt in kein int und
         // wurde von getInt auf -1294967296 gekuerzt - die Klage nannte dann eine Zahl,
         // die nirgends in der Datei stand. Und ein Wert ueber dem Hoechstmass ging
-        // ungeprueft an setSize, das wirft: mitten im Start, mit der Marktstadt geladen.
+        // ungeprueft an setSize, das wirft: mitten im Start, mit der Markstadt geladen.
         var ergebnis = lies("""
                 welten:
                   hochwald:
@@ -742,17 +741,17 @@ class WeltenlisteTest {
     void fehlendeWeltNachDemUpdate() {
         // Der stille Fall nach einem Update: saveDefaultConfig() schreibt eine vorhandene
         // Datei nie um, und getKeys mischt die Vorgaben aus der Jar nicht ein. Die
-        // Marktstadt entsteht - ihre art holt sich getString stumm aus der Jar -, die
+        // Markstadt entsteht - ihre art holt sich getString stumm aus der Jar -, die
         // uebrigen sieben Welten nicht, und im Protokoll stand darueber kein Wort.
         var eigene = YamlConfiguration.loadConfiguration(new java.io.StringReader("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                     kante: 3000
                 """));
         var vorgabe = YamlConfiguration.loadConfiguration(new java.io.StringReader("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: raster
                     kante: 3000
                   kornmark:
@@ -762,10 +761,10 @@ class WeltenlisteTest {
         eigene.setDefaults(vorgabe);
 
         var ergebnis = Weltenliste.ausKonfiguration(
-                eigene.getConfigurationSection("welten"), "marktstadt",
+                eigene.getConfigurationSection("welten"), "markstadt",
                 "freistaedte", "hafenwerder", "wolkenwerder");
 
-        assertEquals(java.util.List.of("marktstadt"),
+        assertEquals(java.util.List.of("markstadt"),
                 ergebnis.welten().stream().map(Weltangabe::name).toList());
         assertEquals(1, ergebnis.klagen().size());
         assertTrue(ergebnis.klagen().get(0).contains("welten.kornmark"),
@@ -949,7 +948,7 @@ class WeltenlisteTest {
     private static Weltenliste.Ergebnis ausgelieferteListe() throws Exception {
         return Weltenliste.ausKonfiguration(
                 ausgelieferteKonfiguration().getConfigurationSection("welten"),
-                "marktstadt", "freistaedte", "hafenwerder", "wolkenwerder");
+                "markstadt", "freistaedte", "hafenwerder", "wolkenwerder");
     }
 
 }

@@ -3,7 +3,7 @@ package de.freimarken.kern;
 /**
  * Eine Blockposition - Welt und drei ganze Zahlen, ohne Bukkit.
  *
- * <p>Die Welt als SCHLUESSEL ({@code freimarken:marktstadt}) und nicht als Objekt, aus
+ * <p>Die Welt als SCHLUESSEL ({@code freimarken:markstadt}) und nicht als Objekt, aus
  * demselben Grund wie bei {@link Besitzbuch}: So ist der Ort ein Wert, der sich
  * vergleichen, in eine Menge legen und ohne Server pruefen laesst.
  *

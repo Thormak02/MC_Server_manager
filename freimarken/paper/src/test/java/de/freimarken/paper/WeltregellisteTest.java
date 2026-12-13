@@ -33,7 +33,7 @@ class WeltregellisteTest {
 
     /** Die Welten, die es laut config.yml gibt. */
     private static final Set<String> WELTEN =
-            Set.of("marktstadt", "altfurt", "kornmark");
+            Set.of("markstadt", "altfurt", "kornmark");
 
     /** Dieselbe Umwandlung, die das Plugin mit NamespacedKey macht. */
     private static final Blockbuchliste.Schluesselmacher MACHER =
@@ -43,13 +43,13 @@ class WeltregellisteTest {
      * Die SCHLUESSEL der Welten, in denen gebaut wird.
      *
      * <p>Nur dort kann eine Grenzregel wirken - und das sind seit dem 27.11.2026
-     * alle Bauwelten und nicht mehr nur die Marktstadt. Altfurt steht mit darin,
+     * alle Bauwelten und nicht mehr nur die Markstadt. Altfurt steht mit darin,
      * obwohl es keine Besitzeinheiten hat: Eine ganz gebaute Welt verbietet schlicht.
      *
      * <p>SCHLUESSEL und nicht Namen, weil der Leser erst umwandelt und dann prueft.
      */
     private static final Set<String> BAUWELTEN =
-            Set.of("freimarken:marktstadt", "freimarken:altfurt");
+            Set.of("freimarken:markstadt", "freimarken:altfurt");
 
     private static Weltregelliste.Ergebnis lies(String yaml) {
         return Weltregelliste.ausKonfiguration(
@@ -76,7 +76,7 @@ class WeltregellisteTest {
     @DisplayName("Je Welt eine eigene Liste - und sie wird zum SCHLUESSEL")
     void jeWeltZumSchluessel() {
         // DIESELBE FALLE WIE IM BLOCKBUCHLESER, und hier ist sie teurer: Die config.yml
-        // schreibt "marktstadt", die Welt traegt "freimarken:marktstadt". Bliebe die
+        // schreibt "markstadt", die Welt traegt "freimarken:markstadt". Bliebe die
         // Karte nach dem NAMEN geschluesselt, fragte die Wache fuer immer ins Leere -
         // und zwar stumm. Beim Blockbuch bliebe ein Buch leer; hier bleibt eine Welt
         // UNGESCHUETZT, obwohl sie eingetragen ist.
@@ -84,18 +84,18 @@ class WeltregellisteTest {
                 weltregeln:
                   regeln: []
                   welten:
-                    marktstadt: [explosion, feuer, wesen, kolben, fluessigkeit]
+                    markstadt: [explosion, feuer, wesen, kolben, fluessigkeit]
                     kornmark: []
                 """);
 
         assertEquals(List.of(), gelesen.klagen());
-        assertTrue(gelesen.werte().jeWelt().containsKey("freimarken:marktstadt"),
+        assertTrue(gelesen.werte().jeWelt().containsKey("freimarken:markstadt"),
                 "nach dem SCHLUESSEL geschluesselt, nicht nach dem Namen: "
                         + gelesen.werte().jeWelt().keySet());
-        assertFalse(gelesen.werte().jeWelt().containsKey("marktstadt"));
+        assertFalse(gelesen.werte().jeWelt().containsKey("markstadt"));
         for (Weltregel regel : Weltregel.values()) {
-            assertTrue(gelesen.werte().greift("freimarken:marktstadt", regel),
-                    "die Marktstadt bekommt alles - " + regel.schluessel());
+            assertTrue(gelesen.werte().greift("freimarken:markstadt", regel),
+                    "die Markstadt bekommt alles - " + regel.schluessel());
         }
     }
 
@@ -135,7 +135,7 @@ class WeltregellisteTest {
             assertTrue(klage.contains(erlaubt),
                     "und JEDEN erlaubten Namen zeigen - " + erlaubt + " fehlt: " + klage);
         }
-        assertTrue(gelesen.werte().greift("freimarken:marktstadt", Weltregel.EXPLOSION),
+        assertTrue(gelesen.werte().greift("freimarken:markstadt", Weltregel.EXPLOSION),
                 "die uebrigen Namen bleiben stehen - eine kaputte Zeile darf nicht die"
                         + " ganze Liste verwerfen");
     }
@@ -172,7 +172,7 @@ class WeltregellisteTest {
         assertEquals(1, gelesen.klagen().size(), "" + gelesen.klagen());
         assertTrue(gelesen.klagen().get(0).contains("kein Name"),
                 gelesen.klagen().get(0));
-        assertTrue(gelesen.werte().greift("freimarken:marktstadt", Weltregel.EXPLOSION));
+        assertTrue(gelesen.werte().greift("freimarken:markstadt", Weltregel.EXPLOSION));
     }
 
     @Test
@@ -185,7 +185,7 @@ class WeltregellisteTest {
         // Update NIE ueberschrieben. Aber verschweigen darf man es auch nicht.
         var gelesen = lies("""
                 welten:
-                  marktstadt:
+                  markstadt:
                     art: stadt
                 """);
 
@@ -221,14 +221,14 @@ class WeltregellisteTest {
                 weltregeln:
                   regeln: []
                   welten:
-                    marktstadt: [explosion]
+                    markstadt: [explosion]
                     seeland: [explosion]
                 """);
 
         assertEquals(1, gelesen.klagen().size(), "" + gelesen.klagen());
         assertTrue(gelesen.klagen().get(0).contains("seeland"),
                 gelesen.klagen().get(0));
-        assertTrue(gelesen.werte().jeWelt().containsKey("freimarken:marktstadt"),
+        assertTrue(gelesen.werte().jeWelt().containsKey("freimarken:markstadt"),
                 "die uebrigen Welten bleiben - ein Server, der wegen eines Tippfehlers"
                         + " in einer von vier Welten nicht startet, ist schlimmer");
         assertFalse(gelesen.werte().jeWelt().containsKey("freimarken:seeland"));
@@ -247,7 +247,7 @@ class WeltregellisteTest {
                         weltregeln:
                           regeln: []
                           welten:
-                            marktstadt: [explosion]
+                            markstadt: [explosion]
                         """)),
                 WELTEN, name -> name, BAUWELTEN);
 
@@ -331,8 +331,8 @@ class WeltregellisteTest {
                             + " ohne dass die Datei das zeigt. Eingetragen: "
                             + gelesen.werte().jeWelt().keySet());
             for (Weltregel regel : Weltregel.values()) {
-                assertTrue(gelesen.werte().greift("freimarken:marktstadt", regel),
-                        "die Marktstadt ist die Stadt mit den Parzellen und den Laeden -"
+                assertTrue(gelesen.werte().greift("freimarken:markstadt", regel),
+                        "die Markstadt ist die Stadt mit den Parzellen und den Laeden -"
                                 + " dort muss JEDE Regel greifen, auch "
                                 + regel.schluessel());
             }
@@ -379,7 +379,7 @@ class WeltregellisteTest {
                 weltregeln:
                   regeln: []
                   welten:
-                    marktstadt: [explosion, kolben]
+                    markstadt: [explosion, kolben]
                     kornmark: [explosion, kolben, fluessigkeit]
                 """);
 
@@ -388,7 +388,7 @@ class WeltregellisteTest {
         assertTrue(klage.contains("kornmark"), klage);
         assertTrue(klage.contains("kolben") && klage.contains("fluessigkeit"),
                 "die Klage muss BEIDE wirkungslosen Regeln nennen: " + klage);
-        assertTrue(klage.contains("marktstadt"),
+        assertTrue(klage.contains("markstadt"),
                 "und sagen, wo gebaut wird: " + klage);
         assertTrue(klage.contains("[explosion]"),
                 "und was bleibt: " + klage);
@@ -403,8 +403,8 @@ class WeltregellisteTest {
         // DIE GEGENRICHTUNG: In einer Bauwelt bleibt kolben unangetastet.
         // Ohne diesen Satz waere die Probe auch gruen, wenn der Riegel JEDE
         // Grenzregel ueberall herausnaehme - und dann wirkte kolben nirgends.
-        assertTrue(gelesen.werte().greift("freimarken:marktstadt", Weltregel.KOLBEN),
-                "in der Marktstadt wird gebaut, dort gehoert kolben hin");
+        assertTrue(gelesen.werte().greift("freimarken:markstadt", Weltregel.KOLBEN),
+                "in der Markstadt wird gebaut, dort gehoert kolben hin");
     }
 
     @Test

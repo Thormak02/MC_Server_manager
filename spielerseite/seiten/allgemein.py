@@ -158,6 +158,9 @@ def fristen(einstellungen: Einstellungen) -> dict[str, Any]:
         "hoechstdauer_tagen": tagen(e.sitzung_hoechstdauer_tage),
         "codes_tage": tage(e.codes_aufbewahren_tage),
         "stornierte_tage": tage(e.stornierte_loeschen_tage),
+        # 44m-n: None = aus; dann sagt der Text, dass der Betreiber leert.
+        "belege_jahre": (None if e.belege_aufbewahren_jahre <= 0 else
+                         _menge(e.belege_aufbewahren_jahre, "Jahr", "Jahre")),
         "entbannung_tage": tage(e.entbannung_antwort_tage),
         "entbannung_offen": e.entbannung_offen,
         "bremse_fenster": dauer(e.bremse_fenster_sekunden),

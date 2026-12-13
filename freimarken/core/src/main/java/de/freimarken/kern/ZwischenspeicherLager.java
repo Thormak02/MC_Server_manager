@@ -249,7 +249,7 @@ public final class ZwischenspeicherLager implements BesitzLager {
      * <p>Sonst wird nur in {@link #leeren()} entfernt, also erst bei einem Schreibvorgang.
      * Ein Weglaufen ist das nicht: Der Schluessel ist die Parzellennummer und nicht der
      * Block, also wird der Speicher hoechstens so gross wie die Zahl der je angesehenen
-     * Parzellen - in der Marktstadt gut tausend. Die Grenze ist Vorsorge fuer den Tag, an
+     * Parzellen - in der Markstadt gut tausend. Die Grenze ist Vorsorge fuer den Tag, an
      * dem mehrere Welten dazukommen, und wird im normalen Betrieb nie erreicht.
      *
      * <p>Aufgeraeumt wird nur beim Einfuegen und nur oberhalb der Grenze, nicht bei jedem

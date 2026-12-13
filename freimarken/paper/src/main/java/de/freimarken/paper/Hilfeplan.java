@@ -143,18 +143,27 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+                    // /lockmittel [13.12.2026, Q45 G3] - Lockmittel fuer Minibosse.
+                    new Eintrag("lockmittel", LockmittelBefehle.RECHT,
+                            BundSatz.BEFEHL_LOCKMITTEL),
+                    // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
                     // /steuer [07.12.2026] - die Grundsteuer, beim Geld. Mit dem Recht
                     // davor: default true.
                     new Eintrag("steuer", SteuerBefehle.RECHT, BundSatz.BEFEHL_STEUER))),
             new Gruppe(HilfeSatz.GRUPPE_SELBST, List.of(
                     new Eintrag("rang", RangBefehle.RECHT, BundSatz.BEFEHL_RANG),
                     new Eintrag("beruf", BerufeBefehle.RECHT, BundSatz.BEFEHL_BERUF),
+                    // /fertigkeiten [P44] - dieselbe Uebersicht wie /beruf fertigkeiten.
+                    new Eintrag("fertigkeiten", BerufeBefehle.RECHT,
+                            BundSatz.BEFEHL_FERTIGKEITEN),
                     // /rundgang [05.12.2026] - der eigene Weg durch Altfurt, neben Rang und
                     // Beruf: Er gehoert zum Einstieg. Mit dem Recht davor: default true.
                     new Eintrag("rundgang", RundgangBefehle.RECHT,
                             BundSatz.BEFEHL_RUNDGANG),
                     // /vorrat [10.12.2026, A31] - die eigene Verbrauchsware, fuer jeden.
                     new Eintrag("vorrat", VorratBefehle.RECHT, BundSatz.BEFEHL_VORRAT),
+                    // /auktion [12.12.2026, H44b] - die einfache Auktion, fuer jeden.
+                    new Eintrag("auktion", AuktionBefehle.RECHT, BundSatz.BEFEHL_AUKTION),
                     // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
                     // /mitglied [09.12.2026, C12] - der eigene Mitgliedsstand.
@@ -195,6 +204,8 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
                     // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+                    new Eintrag("hochwald", HochwaldBefehle.RECHT, BundSatz.BEFEHL_HOCHWALD),
+                    // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
                     new Eintrag("wolke", WolkeBefehle.RECHT, BundSatz.BEFEHL_WOLKE))),
             new Gruppe(HilfeSatz.GRUPPE_SPIELE, List.of(
                     new Eintrag("lotterie", LotterieBefehle.RECHT,

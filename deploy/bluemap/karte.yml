@@ -23,7 +23,7 @@ sha512: "e936198eaf7ea83429e1d08b8e2a5447dd359c0252e3410cb3cc101860c933abcc05546
 # eine Karte, entsteht sie aus der Karte der Oberwelt (Himmel, Hoehlen, Licht wie dort).
 welten:
   "freimarken:altfurt": "Altfurt"
-  "freimarken:marktstadt": "Marktstadt"
+  "freimarken:markstadt": "Markstadt"
   "freimarken:freistaedte": "Freistädte"
   "freimarken:hafenwerder": "Hafenwerder"
   "freimarken:wolkenwerder": "Wolkenwerder"

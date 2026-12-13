@@ -273,6 +273,10 @@ class BuendnisKasseBahnCTest {
                 Einsatz.von("buendnis", "Hanse"))), befehle.einladungenBeimBeitritt(BERT)
                 .stream().map(Sprachprobe::bild).toList());
         assertEquals(List.of(), befehle.einladungenBeimBeitritt(CARL));
+        // [B43] Der Beitritt zieht den Besitzer im Abbild nach: Die Vervollstaendigung von
+        // annehmen/ablehnen nennt die Einladung jetzt Bert, nicht mehr Carl.
+        assertEquals(List.of("Hanse"), buch.einladungsnamen(BERT));
+        assertEquals(List.of(), buch.einladungsnamen(CARL));
     }
 
     @Test

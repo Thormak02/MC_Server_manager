@@ -95,7 +95,8 @@ def test_jede_zahl_im_text_kommt_aus_dem_kontext(monkeypatch):
     text = _text(_seite(sitzung_leerlauf_tage=9, sitzung_hoechstdauer_tage=33,
                         codes_aufbewahren_tage=4, bremse_fenster_sekunden=1260,
                         zwischenspeicher_sekunden=45, stornierte_loeschen_tage=11,
-                        entbannung_antwort_tage=13))
+                        entbannung_antwort_tage=13,
+                        belege_aufbewahren_jahre=17))  # 44m-n
     for satz in (
             # Sitzung und Cookie
             "spätestens nach 9 Tagen ohne Nutzung und in jedem Fall nach 33 Tagen.",
@@ -130,7 +131,7 @@ def test_jede_zahl_im_text_kommt_aus_dem_kontext(monkeypatch):
         assert satz not in text, satz
     # Keine Zahl, die nicht aus dem Kontext kommt - und keine fehlt.
     assert _zahlen(text) == {9, 33, 4, 1260 // 60, 180 // 60, 1800 // 60, 56, 250, 2, 7, 6, 45,
-                             11, 13}
+                             11, 13, 17}
 
 
 def test_einzahl(monkeypatch):
@@ -165,14 +166,15 @@ def test_eine_frist_wird_nie_gerundet(monkeypatch):
     text = _text(_seite(sitzung_leerlauf_tage=8, sitzung_hoechstdauer_tage=31,
                         codes_aufbewahren_tage=5, bremse_fenster_sekunden=125,
                         zwischenspeicher_sekunden=45, stornierte_loeschen_tage=12,
-                        entbannung_antwort_tage=16))
+                        entbannung_antwort_tage=16,
+                        belege_aufbewahren_jahre=19))  # 44m-n
     for satz in ("125 Sekunden zurückliegt; spätestens 90 Sekunden nach Ablauf",
                  "spätestens 90 Minuten später",
                  "höchstens 1.500 kB groß",
                  "hält sie bei höchstens 2.500 kB und"):
         assert satz in text, satz
     # Gerundet stünde hier 2 (Minuten) oder 1 bzw. 2 oder 3 (Stunden, MB).
-    assert _zahlen(text) == {8, 31, 5, 125, 90, 48, 1500, 3, 2500, 7, 45, 12, 16}
+    assert _zahlen(text) == {8, 31, 5, 125, 90, 48, 1500, 3, 2500, 7, 45, 12, 16, 19}
 
 
 def test_ohne_wert_steht_ein_eigener_satz():

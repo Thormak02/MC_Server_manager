@@ -27,7 +27,7 @@ package de.freimarken.kern;
  * {@code feldAnfang(n) + feldKante - 1}.
  *
  * <p><b>Die Barriere steht in der LEERE und nicht auf dem Bauland</b> - dieselbe
- * Entscheidung wie bei der Mauer der Marktstadt, die auf dem Weg steht: Wer 256
+ * Entscheidung wie bei der Mauer der Markstadt, die auf dem Weg steht: Wer 256
  * verspricht, sollte 256 liefern. Ein Stadtfeld ist damit volle 256x256 bebaubar.
  *
  * <p><b>Warum ueberhaupt eine Barriere</b> [entschieden 11.11.2026]: Die Leere trennt die

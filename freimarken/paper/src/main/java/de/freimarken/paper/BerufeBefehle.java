@@ -245,6 +245,19 @@ final class BerufeBefehle {
     }
 
     /**
+     * {@code /fertigkeiten} [P44] - eine eigene Wurzel fuer DIESELBE Uebersicht wie
+     * {@code /beruf fertigkeiten}: je Grundberuf Stufe, Erfahrung, freie Faehigkeiten und
+     * die naechste Freischaltung. Dasselbe Recht wie {@code /beruf}, dieselbe Methode -
+     * kein zweiter Weg, nur ein kuerzerer Name.
+     */
+    LiteralCommandNode<CommandSourceStack> fertigkeiten() {
+        return Commands.literal(FERTIGKEITEN)
+                .requires(quelle -> quelle.getSender().hasPermission(RECHT))
+                .executes(zusammenhang -> rufe(zusammenhang, this::zeigeFertigkeiten))
+                .build();
+    }
+
+    /**
      * Das Argument mit seiner Vervollstaendigung.
      *
      * <p>Vorgeschlagen werden ALLE Berufe der Einstellungsdatei, auch beim Aufgeben - und

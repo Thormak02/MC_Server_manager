@@ -17,7 +17,7 @@ final class Bodennachzug {
     private Bodennachzug() {
     }
 
-    /** Solange kein Zweig eingehaengt ist: ohne Marktstadt gibt es keinen Weg [F37]. */
+    /** Solange kein Zweig eingehaengt ist: ohne Markstadt gibt es keinen Weg [F37]. */
     static BundBefehle.Bodenzweig nichtBereit(Supplier<Sprache> sprache) {
         return (an, wer, x, z, ok) -> sende(an, sprache.get().bau(
                 BodennachzugSatz.NICHT_BEREIT, 1L, Einsatz.keine()));

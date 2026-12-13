@@ -51,7 +51,7 @@ class TruhenverzeichnisTest {
                 HALLE.y() + 1, HALLE.z())), "eine Ebene hoeher ist eine andere Kiste");
         assertFalse(eine.istFreieTruhe(new Blockort(HALLE.welt(), HALLE.x() + 1,
                 HALLE.y(), HALLE.z())), "und der Block daneben auch");
-        assertFalse(eine.istFreieTruhe(new Blockort("freimarken:marktstadt", HALLE.x(),
+        assertFalse(eine.istFreieTruhe(new Blockort("freimarken:markstadt", HALLE.x(),
                 HALLE.y(), HALLE.z())), "und dieselbe Stelle in einer anderen Welt");
         assertFalse(eine.istFreieTruhe(null), "und nichts ist keine Truhe");
     }

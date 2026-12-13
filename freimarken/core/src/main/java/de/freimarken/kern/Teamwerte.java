@@ -227,7 +227,11 @@ public record Teamwerte(List<Teamwerte.Rolle> rollen) {
                     "team", "team.vergeben", "strafen.stumm", "strafen.rauswurf",
                     "strafen.bann", "strafen.aufheben", "werbung.verwalten",
                     "strafen.dauerhaft", "strafen.team", "portal", "einsehen",
-                    "termine.leiten", "auftrag.schlichten")),
+                    "termine.leiten", "auftrag.schlichten",
+                    // Zurueckrollen nur ab Verwalter [K44, Nutzer 12.12.2026: Moderator
+                    // sucht im Blockbuch, nur Admin rollt zurueck - im Spiel gleich
+                    // gestuft]. Der Moderator hat nur das Lesen.
+                    "blockbuch.zurueck")),
             // Das Geldrecht hat nur er, der Verwalter nicht - siehe freimarken.geld oben.
             new Rolle("eventleiter", List.of("tpa", "sofort", "termine.leiten",
                     "termine.preis")),

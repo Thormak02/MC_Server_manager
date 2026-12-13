@@ -8,6 +8,8 @@ Neben Parzellen und Freistädten kannst du in Altfurt selbst wohnen: Der Bund ve
 
 ## So mietest du
 
+![Das Haus zum Goldenen Anker: ein Fachwerkhaus mit gelben Balken und weißem Sockel, davor eine Laterne und ein blau-weißer Marktstand.](/statisch/bilder/orte/mietshaus.webp)
+
 Geh zum **Hausverwalter Meinhard** im Bürgeramt oder klicke mit Rechtsklick das **Türschild** eines Hauses an. Beide öffnen das Hausmenü: Oben stehen deine Häuser, darunter alle anderen. Ein Klick auf ein freies Haus zeigt Miete und Kaution, und erst die Bestätigung bucht. Im Notfall gehen die Schritte auch mit `/haus`: `/haus` zeigt die Häuser, `/haus mieten <haus>` startet die Miete.
 
 **Ein Haus hat einen Namen.** Das Angebot, die Frage beim Kündigen und die Liste der freien Häuser nennen dir den **Hausnamen**; so heißt das Haus auch auf dem Türschild. In der Liste steht hinter dem Namen in Klammern, was du im Befehl tippst. Ein Angebot sieht zum Beispiel so aus: „Haus *Name* (*Stufe*): *Miete* je Woche plus *Kaution* Kaution – zusammen *Betrag* sofort. Bestätigen: /haus mieten *haus* bestaetigen“. Mit den Knöpfen im Menü brauchst du das nicht, nur beim Befehl.
@@ -42,8 +44,12 @@ Gäste lädt der **Mieter** im Hausmenü ein und aus, am bequemsten am Türschil
 
 ## Namensschild und Heimweg
 
+![Das Haus zum Goldenen Anker: ein Fachwerkhaus mit gelben Balken und weißem Sockel, davor eine Laterne und ein blau-weißer Marktstand.](/statisch/bilder/orte/mietshaus.webp)
+
 - **Namensschild:** Im Menü deines Hauses setzt du den Text am Schild vor dem Haus, kostenlos. Er darf bis zu 15 Zeichen lang sein: Buchstaben, Ziffern, Leerzeichen und die Zeichen `. , ' ! ? -`. Ein Schild braucht mindestens einen echten Buchstaben oder eine Ziffer: Ein Text nur aus unsichtbaren Füllzeichen wird abgewiesen („Das geht nicht aufs Schild …“, nichts gespeichert), das Schild vor dem Haus bleibt, wie es war. Füllzeichen neben echten Buchstaben sind erlaubt. Ein älteres Schild, dessen Text nur aus solchen Füllzeichen besteht, zeigt am Schild vor dem Haus den **Hausnamen**, und das Eingabefenster beginnt leer. Hat sich dein Mietvertrag geändert, während das Fenster offen war (zum Beispiel weil du ausgezogen bist und neu gemietet hast), wird nichts gespeichert: „Nichts gespeichert: dein Mietvertrag für *Haus* hat sich geändert, seit du das Fenster geöffnet hast.“ Öffne das Fenster dann am Türschild neu.
 - **Heim:** Der Knopf reist zu deinem Haus und kostet wie ein Heimatpunkt (Vorgabe: 150 Mark, siehe [Reisen](/wiki/reisen)). Auch `/haus heim` geht.
+- **Hauswappen:** Hast du in der [Wappenrolle](/wiki/wappenrolle) ein Wappen eingetragen, hängt es als Banner außen neben der Tür deines Hauses, solange du dort wohnst. Das kostet nichts, und das Banner gehört zum Haus, nicht dir. Änderst du dein Wappen, hängt sofort das neue. Ist das Haus gesperrt, frei oder geräumt, bleibt der Platz leer.
+- **Hof-Stall:** Mietest du einen Hof, steht dein eigenes [Pferd](/wiki/pferd-und-stall) im Stall vor dem Hof. Stehst du dort (Vorgabe: bis 16 Blöcke vom Stallplatz vor der Tür), rufst du es **ohne Wartezeit**. Der Ruf kostet wie überall (Vorgabe: 50 Mark), der Stall selbst kostet nichts. Gäste haben keinen Stall. Ist der Hof gesperrt oder deine Miete zu Ende, kommt dein Pferd wieder aus dem Gestüt, mit der üblichen Wartezeit.
 
 ## Wenn die Miete ausbleibt
 

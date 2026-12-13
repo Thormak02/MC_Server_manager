@@ -66,7 +66,7 @@ class StadtwacheTest {
 
     private static final String FREISTAEDTE = "freimarken:freistaedte";
 
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
 
     private static final UUID ANNA = Spielerprobe.kennungAus(1);
 
@@ -110,13 +110,13 @@ class StadtwacheTest {
         // Blockereignis des Servers, und in jeder anderen Welt soll sie nach einem
         // Zeichenkettenvergleich fertig sein - ohne Plan und ohne Datenbank.
         //
-        // DIESELBEN Koordinaten wie ein Stadtfeld, nur in der Marktstadt: Faellt die
+        // DIESELBEN Koordinaten wie ein Stadtfeld, nur in der Markstadt: Faellt die
         // Weltpruefung weg, saehe die Regel hier ein Stadtfeld.
         Stadtwache wache = wache();
 
         assertEquals(Schutzwache.Ortsregel.Urteil.NICHT_ZUSTAENDIG,
-                wache.pruefe(bert.spieler(), BAUEN, ort(MARKTSTADT, 100, 64, 100)));
-        assertTrue(!wache.zustaendig(ort(MARKTSTADT, 100, 64, 100)),
+                wache.pruefe(bert.spieler(), BAUEN, ort(MARKSTADT, 100, 64, 100)));
+        assertTrue(!wache.zustaendig(ort(MARKSTADT, 100, 64, 100)),
                 "und sie haelt sich dort auch nicht fuer zustaendig");
     }
 
@@ -125,7 +125,7 @@ class StadtwacheTest {
     void inDerStadtweltImmerZustaendig() {
         // Der Unterschied zum Ladenschutz, und er ist die Sache selbst: Dort entscheidet
         // die EINHEIT, hier die WELT. Waere die Leere nicht zustaendig, fiele sie an das
-        // Besitzbuch der Marktstadt durch - und das rechnete mit floorDiv(x, 71) eine
+        // Besitzbuch der Markstadt durch - und das rechnete mit floorDiv(x, 71) eine
         // Parzellennummer aus einer Koordinate der Freistaedte.
         Stadtwache wache = wache();
         Stadtfeldplan plan = buch.plan();
@@ -287,8 +287,8 @@ class StadtwacheTest {
         // In einer dritten Welt sagt KEINE der beiden etwas - dann entscheidet das
         // Besitzbuch, wie vorher.
         assertEquals(Schutzwache.Ortsregel.Urteil.NICHT_ZUSTAENDIG,
-                kette.pruefe(anna.spieler(), BAUEN, ort(MARKTSTADT, 100, 64, 100)));
-        assertTrue(!kette.zustaendig(ort(MARKTSTADT, 100, 64, 100)));
+                kette.pruefe(anna.spieler(), BAUEN, ort(MARKSTADT, 100, 64, 100)));
+        assertTrue(!kette.zustaendig(ort(MARKSTADT, 100, 64, 100)));
     }
 
     @Test

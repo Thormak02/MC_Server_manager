@@ -14,7 +14,7 @@ import org.bukkit.generator.WorldInfo;
 /**
  * Der Weltgenerator der Freistaedte: Stadtfelder in der Leere, mit unsichtbarem Rand.
  *
- * <p>Das Geschwister des {@link MarktstadtGenerator}, und wie dort steht die Geometrie
+ * <p>Das Geschwister des {@link MarkstadtGenerator}, und wie dort steht die Geometrie
  * NICHT hier, sondern im {@link Stadtfeldplan} im Kern - derselbe Plan, den spaeter die
  * Besitzpruefung und der Warp benutzen. Hier werden nur Bloecke gesetzt, und welcher
  * wohin gehoert, steht in {@link Feldboden}.

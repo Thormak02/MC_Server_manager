@@ -170,4 +170,37 @@ class ChroniklaufTest {
 
         assertEquals(List.of("Die Chronik ging nicht: IllegalStateException"), protokoll);
     }
+
+    @Test
+    @DisplayName("47y Ein Sieg ueber einen Gegner wird eine Zeile mit Bezwinger; vor gibGegner keine Quelle")
+    void gegnerSieg() {
+        de.freimarken.kern.SpeicherGegner gegner = new de.freimarken.kern.SpeicherGegner();
+        UUID kampf = UUID.randomUUID();
+        UUID alt = UUID.randomUUID();
+        gegner.beginne(new de.freimarken.kern.Gegnerablage.Kampf(kampf, "hochwald",
+                "hirschkoenig", de.freimarken.kern.Gegnerablage.Weg.WILD, null, 0L,
+                MITTAG.minusSeconds(600L), de.freimarken.kern.Gegnerablage.Stand.OFFEN));
+        // Vor dem Fenster (sieben Tage, heute eingeschlossen): kommt nicht mehr.
+        gegner.beginne(new de.freimarken.kern.Gegnerablage.Kampf(alt, "hochwald",
+                "hirschkoenig", de.freimarken.kern.Gegnerablage.Weg.WILD, null, 0L,
+                MITTAG.minusSeconds(8L * 86_400L), de.freimarken.kern.Gegnerablage.Stand.OFFEN));
+        for (UUID k : List.of(kampf, alt)) {
+            gegner.legeAnteil(k, new de.freimarken.kern.Gegnertopf.Anteil(ANNA, 5L, 1000, 900L));
+            gegner.schliesse(k, de.freimarken.kern.Gegnerablage.Stand.SIEG);
+        }
+        nach(0);
+        assertEquals(List.of(), arten(), "ohne gibGegner keine Quelle");
+
+        lauf.gibGegner(() -> gegner, () -> de.freimarken.kern.Gegnerwerte.AUS,
+                welt -> "Hochwald");
+        nach(60);
+        assertEquals(List.of("gegner_sieg"), arten());
+        Chronikzeile zeile = chronik.alle().getFirst();
+        assertEquals(List.of(kampf.toString(), "hirschkoenig (Hochwald)", "hochwald"),
+                List.of(zeile.bezug(), zeile.name(), zeile.welt()));
+        assertEquals(ANNA, zeile.spieler());
+        assertEquals("Chronik: 1 neu (Gegner).", protokoll.getLast());
+        nach(120);
+        assertEquals(1, chronik.alle().size(), "zweimal nie");
+    }
 }

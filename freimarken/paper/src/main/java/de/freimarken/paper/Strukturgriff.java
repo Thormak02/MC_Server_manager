@@ -54,8 +54,8 @@ interface Strukturgriff {
     /**
      * Die Groesse der gespeicherten Struktur - oder {@code null}, wenn es sie nicht gibt.
      *
-     * <p>{@code null} und kein Wurf: Keine Datei zu haben ist der Normalfall. Dann baut
-     * der gerechnete Bauplan.
+     * <p>{@code null} und kein Wurf: Keine Datei zu haben ist der Normalfall. Dann wird
+     * nichts gesetzt, und der Start klagt.
      *
      * @return drei Zahlen - Breite (X), Hoehe (Y), Tiefe (Z), ungedreht
      */
@@ -203,7 +203,7 @@ interface Strukturgriff {
                 return verwaltung.loadStructure(datei);
             } catch (IOException | IllegalArgumentException nichtLesbar) {
                 // Kein Wurf: Eine kaputte Datei ist eine Fehleingabe des Betreibers, und
-                // der gerechnete Bauplan springt dafuer ein. Gemeldet wird es vom
+                // es wird nichts gesetzt. Gemeldet wird es vom
                 // Aufrufer, der den Betreiber kennt.
                 return null;
             }

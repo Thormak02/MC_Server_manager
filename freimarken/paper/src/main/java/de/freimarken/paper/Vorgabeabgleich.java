@@ -79,6 +79,7 @@ final class Vorgabeabgleich {
     static final List<String> EIGENER_HINWEIS = List.of(
             "angeln", Angelwerte.PFAD_FAENGE,
             Auftragsliste.PFAD,
+            Auktionsliste.PFAD,
             Bankfachliste.PFAD,
             Buendnisliste.PFAD,
             Drachenliste.PFAD,
@@ -100,6 +101,7 @@ final class Vorgabeabgleich {
             Rennliste.PFAD, Rennliste.PFAD_FLUG, Rennliste.PFAD_PFERD, Rennliste.PFAD_PLAN,
             Schmiedeliste.PFAD, Schmiedeliste.PFAD_GRAVUR, Schmiedeliste.PFAD_VERZIERUNG,
             Schmiedeliste.PFAD_AUFSCHLAEGE,
+            Seehandel.PFAD,
             Verdienstwerte.PFAD_INSELBONUS,
             Vorratsliste.PFAD,
             Wappenliste.PFAD,
@@ -112,7 +114,9 @@ final class Vorgabeabgleich {
             "muenzhaus.kosmetik", "verdienst.minderung.stundenmenge",
             "freistaedte.ausbau.stufen", "freistaedte.ausbau.schmuck-ab-stufe",
             "bericht.warenkorb", "weltregeln.welten", "blockbuch.welten",
-            "spezialwerkzeuge.wuenschelrute");
+            "spezialwerkzeuge.wuenschelrute",
+            // [V45] Hochwaldliste meldet den fehlenden Abschnitt selbst.
+            "hochwald", Hochwaldliste.PFAD);
 
     /**
      * Blaetter, die ihr Leser EINZELN selbst meldet ("steht nicht in deiner config.yml" oder
@@ -128,12 +132,16 @@ final class Vorgabeabgleich {
             "angeln.an",
             // Auftragsliste [A10] - die zwei Geldwerte liest Wirtschaftsliste.betrag still
             "auftraege.abnahme-tage", "auftraege.an", "auftraege.fertig-frist-tage",
+            // Auktionsliste [H44b] - meldet jedes Blatt selbst
+            "auktionen",
             "auftraege.gebuehr-prozent",
             "auftraege.hoechstens-angenommen-je-spieler", "auftraege.hoechstens-offen-je-spieler",
             "auftraege.laufzeit-tage",
             // Fertigkeitsliste [C39]
+            "fertigkeiten.abklingzeit.hoechstens-promille",
+            "fertigkeiten.abklingzeit.je-stufe-promille",
             "fertigkeiten.an", "fertigkeiten.berufe.*", "fertigkeiten.erfahrung.abbauen",
-            "fertigkeiten.erfahrung.ernten", "fertigkeiten.erfahrung.fischen",
+            "fertigkeiten.erfahrung.ereignis", "fertigkeiten.erfahrung.ernten", "fertigkeiten.erfahrung.fischen",
             "fertigkeiten.erfahrung.setzen", "fertigkeiten.erfahrung.toeten",
             "fertigkeiten.erfahrung.zuechten", "fertigkeiten.kurve.basis",
             "fertigkeiten.kurve.hoechststufe", "fertigkeiten.kurve.zuwachs",
@@ -234,6 +242,9 @@ final class Vorgabeabgleich {
             "drachenfluege.landeschutz-sekunden", "drachenfluege.modell",
             "drachenfluege.modell-groesse", "drachenfluege.reichweite",
             "drachenfluege.sekunden-hoechstens", "drachenfluege.sekunden-mindestens",
+            // Hochwaldliste [V45] - den Preis meldet Wirtschaftsliste.betrag selbst.
+            "hochwald.sicherung.an", "hochwald.sicherung.ankunftsabstand",
+            "hochwald.sicherung.feldgroesse", "hochwald.sicherung.hoechstzahl",
             // Ratsherrliste [E13]
             "ratsherr",
             // Reisekostenliste
@@ -251,10 +262,13 @@ final class Vorgabeabgleich {
             "freie-truhe.truhen",
             // Umbenennliste
             "umbenennen",
+            // Seehandel [J44]
+            "seehandel.abklingzeit-minuten", "seehandel.an", "seehandel.mindest-abstand",
+            "seehandel.mindest-ladung",
             // Verdienstliste
-            "verdienst.minderung.boden-prozent", "verdienst.minderung.faktor-prozent",
+            "verdienst.generator", "verdienst.minderung.boden-prozent", "verdienst.minderung.faktor-prozent",
             "verdienst.minderung.stufe", "verdienst.minderung.voll-bis", "verdienst.saatgut",
-            "verdienst.spawngruende", "verdienst.tagesdeckel",
+            "verdienst.spawngruende", "verdienst.tagesdeckel", "verdienst.vorrat",
             // Vorratsliste [A31] - form und farben liest sie still, die zaehlt der Abgleich
             "vorrat.*.an", "vorrat.*.hoechstvorrat", "vorrat.*.ladungen", "vorrat.*.preis",
             // Vorratsliste [A32] - Laenge und Abstand des Ausrufs

@@ -42,6 +42,17 @@ public final class SpeicherTruhenbuch implements Truhenbuchablage {
     }
 
     @Override
+    public synchronized List<Truhenzeile> amOrt(Blockort ort, int hoechstens,
+                                                boolean ohneTaeter) {
+        if (ort == null) {
+            throw new IllegalArgumentException("Ohne Ort keine Frage an das Truhenbuch");
+        }
+        pruefeGrenze(hoechstens);
+        return neuesteZuerst(zeile -> zeile.ort().equals(ort)
+                && zeile.spieler().equals(Blockzeile.NIEMAND) == ohneTaeter, hoechstens);
+    }
+
+    @Override
     public synchronized List<Truhenzeile> vonSpieler(UUID spieler, int hoechstens) {
         if (spieler == null) {
             throw new IllegalArgumentException("Ohne Spieler keine Frage an das"

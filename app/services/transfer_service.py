@@ -955,13 +955,13 @@ def _kopiere_properties(quelle: Server, ziel: Server) -> str:
     quell_datei = basis(quelle) / "server.properties"
     if not quell_datei.is_file():
         return "server.properties der Quelle nicht gefunden - uebersprungen."
+    from app.services import properties_service
+
+    # Javas Regeln (properties_service): Werte kommen ENTFLUCHTET, und
+    # _upsert_server_property fluchtet beim Schreiben - vorher wanderten Backslashes
+    # roh hinueber und wurden dort ein zweites Mal gefluchtet.
     uebernommen = 0
-    for roh in quell_datei.read_text(encoding="utf-8", errors="ignore").splitlines():
-        zeile = roh.strip()
-        if not zeile or zeile.startswith("#") or "=" not in zeile:
-            continue
-        schluessel, wert = zeile.split("=", 1)
-        schluessel = schluessel.strip()
+    for schluessel, wert in properties_service.lies_alle(quell_datei).items():
         if not schluessel or schluessel in EIGENE_PROPERTIES:
             continue
         if _upsert_server_property(ziel, schluessel, wert.strip()) is None:

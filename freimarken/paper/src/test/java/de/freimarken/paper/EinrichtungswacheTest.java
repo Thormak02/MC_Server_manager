@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 class EinrichtungswacheTest {
 
     private static final String WELT = "freimarken:altfurt";
-    private static final String ANDERE_WELT = "freimarken:marktstadt";
+    private static final String ANDERE_WELT = "freimarken:markstadt";
 
     /** Die Freie Truhe steht in der Halle - dieselbe Stelle wie im Probeserver. */
     private static final int TRUHE_X = 72;
@@ -85,7 +85,7 @@ class EinrichtungswacheTest {
     @Test
     @DisplayName("Eine Kiste in einer ANDEREN Welt geht diese Wache nichts an")
     void andereWeltGehtSieNichtsAn() {
-        // Die Marktstadt deckt der Besitzschutz, die Wildnis deckt niemand - dort ist
+        // Die Markstadt deckt der Besitzschutz, die Wildnis deckt niemand - dort ist
         // eine Kiste die Kiste dessen, der sie hingestellt hat. Eine Wache, die
         // ueberall sperrt, naehme jedem Spieler seine eigene Truhe.
         assertFalse(wache.gehoertZurStadt(ANDERE_WELT, STADT_X, TRUHE_Y, TRUHE_Z));

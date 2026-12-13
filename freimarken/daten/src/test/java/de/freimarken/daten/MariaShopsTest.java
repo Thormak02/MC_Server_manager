@@ -143,24 +143,24 @@ class MariaShopsTest extends ShopVertrag {
     @DisplayName("Zwei Welten mit denselben Koordinaten sind zwei Zeilen")
     void weltGehoertZumSchluessel() throws SQLException {
         // Die Welt steht im Hauptschluessel. Ohne sie waere ein Shop in Altfurt auch
-        // einer in der Marktstadt - und ein Trichter dort zoege aus einer Kiste, die es
+        // einer in der Markstadt - und ein Trichter dort zoege aus einer Kiste, die es
         // nicht gibt.
         UUID anna = UUID.randomUUID();
         shops.schreibe(shop(60, anna, "altfurt"));
-        shops.schreibe(new Kistenshop("freimarken:marktstadt", 60, 71, 6, 61, 71, 6,
-                anna, 16, 100L, 80L, ware("marktstadt"), Set.of()));
+        shops.schreibe(new Kistenshop("freimarken:markstadt", 60, 71, 6, 61, 71, 6,
+                anna, 16, 100L, 80L, ware("markstadt"), Set.of()));
 
         assertEquals(2, zeilen());
         assertEquals("altfurt", shops.anDemSchild(WELT, 60, 71, 6).ware().name());
-        assertEquals("marktstadt",
-                shops.anDemSchild("freimarken:marktstadt", 60, 71, 6).ware().name());
+        assertEquals("markstadt",
+                shops.anDemSchild("freimarken:markstadt", 60, 71, 6).ware().name());
     }
 
     @Test
     @DisplayName("Negative Koordinaten gehen durch - die halbe Welt liegt dort")
     void negativeKoordinaten() {
         // Eine Selbstverstaendlichkeit, die eine Probe braucht: Ein Shop in der
-        // Marktstadt liegt mit hoher Wahrscheinlichkeit bei negativen Koordinaten, und
+        // Markstadt liegt mit hoher Wahrscheinlichkeit bei negativen Koordinaten, und
         // eine Spalte oder ein Schluessel, der nur mit positiven umgeht, faellt erst
         // dort auf.
         UUID anna = UUID.randomUUID();

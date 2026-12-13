@@ -223,7 +223,8 @@ class FreimarkenBefehlTest {
         assertEquals("&#6e7a82/freimarken welt · parzelle <x> <z> · neuladen"
                         + " · messstelle · farben · figuren neu · blockbuch · blockbuch"
                         + " zurueck <radius>"
-                        + " <minuten> · geld <spieler> <betrag> · goldgeld <spieler>"
+                        + " <minuten> (bestaetigen <spieler>) · geld <spieler> <betrag>"
+                        + " · goldgeld <spieler>"
                         + " <betrag> · besitz uebertragen <x> <z> <spieler> · besitz"
                         + " freigeben <x> <z> bestaetigen · altfurt sichern <bau>"
                         + " · chronik",

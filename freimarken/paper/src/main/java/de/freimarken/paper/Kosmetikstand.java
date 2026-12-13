@@ -103,6 +103,17 @@ final class Kosmetikstand {
     private final Kosmetikablage ablage;
     private final Supplier<Kosmetikwerte> werte;
     private final Sprache sprache;
+
+    /** Gesperrte Titel nach Postenname [K44] - ohne Quelle keiner. */
+    private volatile java.util.function.Predicate<String> titelGesperrt = schluessel -> false;
+
+    /** Siehe {@link #titelGesperrt}. */
+    void gibTitelsperre(java.util.function.Predicate<String> frage) {
+        if (frage == null) {
+            throw new IllegalArgumentException("Ohne Frage heisst: kein Titel gesperrt");
+        }
+        this.titelGesperrt = frage;
+    }
     private final Namensschild schild;
     private final Function<UUID, Player> spielerVon;
     private final Supplier<? extends Collection<? extends Player>> anwesende;
@@ -345,7 +356,11 @@ final class Kosmetikstand {
                 .style(namensstil.orElse(Style.empty()))
                 .hoverEvent(spieler)
                 .insertion(spielername);
-        Component titel = gezeigt.titel()
+        // Ein gesperrter Titel [K44] steht nie am Namen - auch nicht, wenn er vor der
+        // Sperre angelegt wurde.
+        Optional<Kosmetikposten> titelposten = gezeigt.titel()
+                .filter(posten -> !titelGesperrt.test(posten.schluessel()));
+        Component titel = titelposten
                 .map(posten -> sprache.eineZeile(KosmetikSatz.ANZEIGE_TITEL,
                         Einsatz.von("titel", titelwort(posten))))
                 .orElse(Component.empty());
@@ -355,7 +370,7 @@ final class Kosmetikstand {
             titel = sprache.zeileMitTeilen(KosmetikSatz.ANZEIGE_ABZEICHEN,
                     Map.of("abzeichen", sprache.ausDerDatei(abzeichen.get()))).append(titel);
         }
-        boolean amNamen = gezeigt.titel().isPresent() || namensstil.isPresent()
+        boolean amNamen = titelposten.isPresent() || namensstil.isPresent()
                 || abzeichen.isPresent();
         Optional<Component> tabliste = amNamen
                 ? Optional.of(sprache.zeileMitTeilen(KosmetikSatz.ANZEIGE_TABLISTE,

@@ -59,6 +59,9 @@ final class Einzeiler {
             BundSatz.STAND_BEFEHLE, BundSatz.STAND_BEFEHLE_VERWALTUNG, BundSatz.STAND_KOPF,
             BundSatz.STAND_VERSION,
             FreistadtSatz.KOPF, FreistadtSatz.LEER, FreistadtSatz.ZEILE,
+            // Der Verteiler [E43n]: Tafel und Chatliste holen jede Zeile einzeln.
+            FreistadtSatz.VERTEILER_HINWEIS, FreistadtSatz.VERTEILER_KOPF,
+            FreistadtSatz.VERTEILER_LEER, FreistadtSatz.VERTEILER_ZEILE,
             HandelSatz.TITEL,
             // Der Aushang der Schnitzeljagd [06.12.2026]: jede Zeile der Tafel ist EIN
             // Component, und die Tafel holt sie einzeln.
@@ -147,7 +150,9 @@ final class Einzeiler {
             ShopSatz.SHOP_ABGEBAUT, ShopSatz.SHOP_ANGELEGT, ShopSatz.SHOP_ANGELEGT_BUND,
             ShopSatz.SHOP_FREIGABEN_KOPF, ShopSatz.SHOP_FREIGABEN_LEER,
             ShopSatz.SHOP_FREIGABEN_ZEILE, ShopSatz.SHOP_LISTE_KOPF,
-            ShopSatz.SHOP_LISTE_WEITER, ShopSatz.SHOP_LISTE_ZEILE, ShopSatz.SHOP_PREIS_KAUF,
+            ShopSatz.SHOP_LISTE_WEITER, ShopSatz.SHOP_LISTE_ZEILE,
+            ShopSatz.SHOP_MELDUNG_SAMMEL_ANGEKAUFT, ShopSatz.SHOP_MELDUNG_SAMMEL_VERKAUFT,
+            ShopSatz.SHOP_PREIS_KAUF,
             ShopSatz.SHOP_PREIS_VERKAUF,
             SpielzeitSatz.GESAMT, SpielzeitSatz.HEUTE, SpielzeitSatz.HINWEIS,
             SpielzeitSatz.KOPF_FREMD, SpielzeitSatz.KOPF_SELBST, SpielzeitSatz.TAETIG,

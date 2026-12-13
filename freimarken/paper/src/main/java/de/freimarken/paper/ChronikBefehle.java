@@ -86,10 +86,17 @@ final class ChronikBefehle {
     }
 
     private Einsatz werte(Chronikzeile zeile) {
-        return nummerwert(zeile.nummer())
+        Einsatz zeit = nummerwert(zeile.nummer())
                 .mit("zeit", sprache.muster(ChronikSatz.ZEIT_MUSTER).format(
-                        zeile.am().atZone(wirtschaft.werte().zeit().zone())))
-                .mit("art", sprache.wort(wort(zeile.art()), Einsatz.keine()))
+                        zeile.am().atZone(wirtschaft.werte().zeit().zone())));
+        if (zeile.art() == Chronikart.GEGNER_SIEG) {
+            // [Y47] Der Gegner steht im Wort, der Bezwinger als Name - nie der Gegner als
+            // Name, auch ohne Kennung nicht.
+            return zeit.mit("art", sprache.wort(ChronikSatz.GEGNER_SIEG,
+                            Einsatz.von("gegner", zeile.name())))
+                    .mit("name", zeile.spieler() == null ? "" : namen.von(zeile.spieler()));
+        }
+        return zeit.mit("art", sprache.wort(wort(zeile.art()), Einsatz.keine()))
                 .mit("name", zeile.spieler() == null ? zeile.name()
                         : namen.von(zeile.spieler()));
     }
@@ -102,6 +109,7 @@ final class ChronikBefehle {
             case ANGELSIEGER -> ChronikSatz.ANGELSIEGER;
             case ANGELREKORD -> ChronikSatz.ANGELREKORD;
             case INSELSPITZE -> ChronikSatz.INSELSPITZE;
+            case GEGNER_SIEG -> ChronikSatz.GEGNER_SIEG;
         };
     }
 

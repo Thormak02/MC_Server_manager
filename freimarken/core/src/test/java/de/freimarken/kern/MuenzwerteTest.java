@@ -185,7 +185,7 @@ class MuenzwerteTest {
     }
 
     @Test
-    @DisplayName("Mehr als 64 Posten kommen nicht zustande")
+    @DisplayName("Mehr als HOECHSTE_POSTENZAHL (80) Posten kommen nicht zustande")
     void zuVielePosten() {
         List<Muenzwerte.Posten> zuViele = new ArrayList<>();
         for (int nummer = 0; nummer <= Muenzwerte.HOECHSTE_POSTENZAHL; nummer++) {
@@ -219,7 +219,7 @@ class MuenzwerteTest {
         // nichts verkauft", waehrend die Kosmetik zu kaufen ist.
         Muenzwerte nurKosmetik = new Muenzwerte(true, List.of());
 
-        assertEquals(55, nurKosmetik.kosmetik().posten().size(), "die Vorbereitung: die"
+        assertEquals(64, nurKosmetik.kosmetik().posten().size(), "die Vorbereitung: die"
                 + " Kosmetik der Vorgabe");
         assertTrue(nurKosmetik.greift(), "die Kosmetik wird verkauft");
         assertFalse(nurKosmetik.mitAn(false).greift(), "aus ist aus - auch mit Kosmetik");

@@ -428,7 +428,7 @@ class RangwacheTest {
                 new de.freimarken.kern.Rundgang(new de.freimarken.kern.SpeicherRundgang(),
                         de.freimarken.kern.Rundgangsverzeichnis.ohneStationen(),
                         java.time.Clock.systemUTC()),
-                "freimarken:marktstadt", java.time.Clock.systemUTC(),
+                "freimarken:markstadt", java.time.Clock.systemUTC(),
                 Logger.getLogger("AufstiegLeer"));
     }
 

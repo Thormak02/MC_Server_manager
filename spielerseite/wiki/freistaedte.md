@@ -81,7 +81,7 @@ Verkaufen Spieler in deiner Stadt etwas, geht eine Gebühr in die **Stadtkasse**
 Ausgebaute Städte dürfen sich schmücken (Vorgabe):
 
 - ab Stufe 2 ein eigenes **Stadtbanner**,
-- ab Stufe 3 eine eigene **Farbe auf der Karte**.
+- ab Stufe 3 eine eigene ![Karte](/statisch/bilder/gegenstand/filled_map.webp) **Farbe auf der Karte**.
 
 Im Stadtmenü kannst du als Besitzer deinen Entwurf aus der [Wappenrolle](/wiki/wappenrolle) als **Stadtwappen** eintragen (Goldmark; erst ab der Stufe für das Stadtbanner; es endet mit der Stadt). Auf der Karte steht dann das **Stadtwappen anstelle des Stadtbanners**, nie beides zugleich. Endet die Stadt oder verfällt sie, ist das Wappen von der Karte weg. Sagt das Spiel „vielleicht gebucht“, liegt das Bild schon bei der Stadt, und der Ratsherr nimmt danach **60 Sekunden lang** keinen weiteren Stadtwappen-Kauf von dir an: „Der Ratsherr prüft noch deine letzte Zahlung. Versuch es in *N* Sek. wieder – und sieh vorher mit /mark muenzhaus verlauf nach.“ Das gilt für jeden Entwurf, nicht nur für denselben. Danach bucht ein zweiter Klick mit demselben Wappen nichts doppelt und antwortet, dass es schon eingetragen ist („nichts gebucht“). Sieh trotzdem mit `/mark muenzhaus verlauf` nach, ob der Betrag abgegangen ist.
 
@@ -97,13 +97,13 @@ Eine Freistadt umzubenennen kostet (Vorgabe: 25.000 Mark vom Konto des Besitzers
 
 Freistädte können sich zu einem **Bündnis** zusammenschließen. Gegründet wird es vom Besitzer einer Stadt: Er steht in seiner Stadt und tippt `/buendnis gruenden <Name>`. Die Antwort nennt zuerst die Gebühr (Vorgabe: 50.000 Mark vom Konto des Besitzers); gegründet und bezahlt wird erst mit `/buendnis gruenden <Name> bestaetigen`. Seine Stadt führt das Bündnis.
 
-Die führende Stadt lädt andere Städte ein (`/buendnis einladen <Stadt>`). Deren Besitzer nimmt in seiner Stadt mit `/buendnis annehmen` an oder lehnt mit `/buendnis ablehnen` ab – die Tab-Taste schlägt dabei die Bündnisse vor, die deine Stadt eingeladen haben. Eine Einladung gilt eine halbe Stunde. Jede Stadt ist höchstens in einem Bündnis, und ein Bündnis hat höchstens fünf Städte.
+Die führende Stadt lädt andere Städte ein (`/buendnis einladen <Stadt>`). Deren Besitzer nimmt in seiner Stadt mit `/buendnis annehmen` an oder lehnt mit `/buendnis ablehnen` ab – die Tab-Taste schlägt dabei die Bündnisse vor, die deine Stadt eingeladen haben. Eine Einladung gilt sieben Tage (stellt das Team ein) und übersteht einen Neustart; wechselt deine Stadt in der Zeit den Besitzer, gilt sie für den neuen. Jede Stadt ist höchstens in einem Bündnis, und ein Bündnis hat höchstens fünf Städte.
 
 Mit `/buendnis austreten bestaetigen` verlässt eine Stadt das Bündnis; geht die führende Stadt, führt die nächstälteste. Die führende Stadt kann das Bündnis umbenennen (`/buendnis umbenennen <Name> bestaetigen`, Vorgabe: 10.000 Mark), die Führung abgeben (`/buendnis fuehrung <Stadt>`) oder das Bündnis auflösen (`/buendnis aufloesen bestaetigen`). Ohne `bestaetigen` sagen diese Befehle nur, was geschehen würde. Endet oder verfällt eine Stadt, tritt sie aus.
 
 Alle Bürger der Mitgliedsstädte schreiben im **Bündnis-Chat**: `/buendnis chat <Text>` – oder `/buendnis chat` allein, dann geht jede Chatzeile ins Bündnis, bis du es wieder tippst. Wer sich abmeldet, schreibt danach wieder an alle. `/buendnis` zeigt das Bündnis der Stadt, in der du stehst, `/buendnis liste` alle Bündnisse. Beim Ratsherrn deiner Stadt öffnet der Knopf **Bündnis** eine Seite: **Auskunft** zeigt dasselbe wie `/buendnis` im Chat; der Besitzer gibt dort auch den Namen zum **Gründen** bzw. – wenn seine Stadt führt – zum **Umbenennen** in ein Eingabefenster ein (ein Wort aus Buchstaben, Ziffern, `-` und `_`). Danach nennt der Chat die Gebühr und fragt nach, genau wie beim Befehl.
 
-Lädt die führende Stadt dich ein, während du nicht da bist, liegt die Einladung trotzdem bereit: Beim nächsten Betreten des Servers erinnert dich eine Zeile daran – solange die Einladung gilt (eine halbe Stunde; ein Neustart des Servers nimmt offene Einladungen mit).
+Lädt die führende Stadt dich ein, während du nicht da bist, liegt die Einladung trotzdem bereit: Beim nächsten Betreten des Servers erinnert dich eine Zeile daran – solange die Einladung gilt.
 
 ### Die Bündniskasse
 
@@ -117,11 +117,15 @@ Jedes Bündnis hat eine gemeinsame **Bündniskasse**. `/buendnis` zeigt ihren St
 
 ### Der Bündnis-Teleporter
 
-Bürger einer Mitgliedsstadt (Besitzer, Mitbauer oder mit eigenem Grundstück) reisen mit `/buendnis reise <Stadt>` in jede Stadt ihres Bündnisses. Es ist derselbe Weg wie `/warp freistadt <Stadt>`: dieselben Reisekosten, und **die Auflagen der Zielstadt gelten auch für Bündnisbürger** – erfüllt die Zielstadt ihre Auflage nicht, kommen nur ihre eigenen Bürger hinein.
+Bürger einer Mitgliedsstadt (Besitzer, Mitbauer oder mit eigenem Grundstück) reisen mit `/buendnis reise <Stadt>` in jede Stadt ihres Bündnisses. Es ist derselbe Weg wie `/warp freistadt <Stadt>`: dieselben Reisekosten, und **die Auflagen der Zielstadt gelten auch für Bündnisbürger** – erfüllt die Zielstadt ihre Auflage nicht, kommen nur ihre eigenen Bürger hinein. Verliert eine Stadt ihr letztes vergebenes Grundstück (Rückkauf oder Auflösen), erfährt es ihr Besitzer sofort, wenn er gerade online ist.
 
 ## Hinreisen
 
+![Das Nordtor von der Stadtseite: ein hoher Backsteinbau mit rot-schwarzem Rautenmuster und zwei Portalnischen, in der Mitte der Weg hinaus aufs Land.](/statisch/bilder/orte/nordtor.webp)
+
 In jede Freistadt kommst du über das Portal im **Nordtor** (östliche Nische) oder mit `/warp freistadt <name>` (kostet eine kleine Reisegebühr, siehe [Reisen](/wiki/reisen)).
+
+Das Portal bringt dich auf das **Ankunftsfeld**. Dort schwebt der **Verteiler**: eine Tafel mit allen Freistädten, die einen Teleporter haben (Regeltext und mindestens ein Stadtbürger). Ein Rechtsklick auf die Tafel schickt dir dieselbe Liste in den Chat. Klickst du dort auf einen Namen, reist du mit `/warp freistadt <name>` hin, zu denselben Kosten wie von Hand. Die Tafel wird alle paar Minuten neu gelesen; eine neue Stadt erscheint also nicht sofort.
 
 ## Wenn niemand mehr kommt
 

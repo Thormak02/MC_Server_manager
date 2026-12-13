@@ -182,7 +182,7 @@ class KistenshopTest {
         // Eine andere Welt ist eine andere Stelle: Zwei Server-Welten koennen dieselben
         // Koordinaten haben.
         assertFalse(einer.schluessel()
-                .equals(Kistenshop.schluesselVon("freimarken:marktstadt", 60, 71, 6)));
+                .equals(Kistenshop.schluesselVon("freimarken:markstadt", 60, 71, 6)));
         assertThrows(IllegalArgumentException.class,
                 () -> Kistenshop.schluesselVon(null, 0, 0, 0));
     }

@@ -39,7 +39,7 @@ class AnkunftswacheTest {
 
     private static final String ANKUNFT = "minecraft:altfurt";
     private static final String ABENTEUERWELT = "minecraft:wildnis";
-    private static final String BAUWELT = "minecraft:marktstadt";
+    private static final String BAUWELT = "minecraft:markstadt";
 
     /**
      * Der Satz zum gesperrten Spawnpunkt - aus dem ROTEN Lauf, nicht abgeschrieben.
@@ -61,7 +61,7 @@ class AnkunftswacheTest {
         World ankunftswelt = Serverprobe.welt(ANKUNFT);
         Map<String, Weltangabe> welten = Map.of(
                 ABENTEUERWELT, angabe("wildnis", GameMode.ADVENTURE),
-                BAUWELT, angabe("marktstadt", GameMode.SURVIVAL));
+                BAUWELT, angabe("markstadt", GameMode.SURVIVAL));
         // Nachher laeuft SOFORT: In einer Probe gibt es keinen Taktgeber, und die
         // Verzoegerung im Spiel hat einen anderen Grund als die Wirkung - sie wartet
         // auf die Rangwache. Hier gibt es keine.
@@ -176,7 +176,7 @@ class AnkunftswacheTest {
         assertEquals(List.of(GameMode.ADVENTURE), reisender.moduswechsel(),
                 "in der Wildnis wird auf Abenteuer gestellt");
         assertEquals(List.of("&#a5b4bfHier ist Abenteuer: ansehen und benutzen, aber"
-                + " nicht abbauen. Gebaut wird in der Marktstadt."),
+                + " nicht abbauen. Gebaut wird in der Markstadt."),
                 reisender.chatBild(), "wer ins Abenteuer kommt, erfaehrt warum");
 
         // In die Bauwelt: Modus wird gesetzt, aber NICHTS gesagt.
@@ -186,7 +186,7 @@ class AnkunftswacheTest {
                 Serverprobe.welt(ABENTEUERWELT)));
 
         assertEquals(List.of(GameMode.SURVIVAL), heimkehrer.moduswechsel(),
-                "in der Marktstadt wird auf Ueberleben gestellt");
+                "in der Markstadt wird auf Ueberleben gestellt");
         assertEquals(List.of(), heimkehrer.chatBild(),
                 "nur das Abenteuer braucht eine Erklaerung - der Normalfall nicht");
 
@@ -237,7 +237,7 @@ class AnkunftswacheTest {
     private static Ankunftswache wacheMitVogtei() {
         return new Ankunftswache(Serverprobe.welt(ANKUNFT), Map.of(
                         ABENTEUERWELT, angabe("wildnis", GameMode.ADVENTURE),
-                        BAUWELT, angabe("marktstadt", GameMode.SURVIVAL),
+                        BAUWELT, angabe("markstadt", GameMode.SURVIVAL),
                         MITGLIEDERWELT, premiumAngabe("vogtei")),
                 new SpeicherKasse(0L), Logger.getLogger("AnkunftswacheTest"),
                 Sprachprobe.spracheAusDemJar(), Runnable::run);

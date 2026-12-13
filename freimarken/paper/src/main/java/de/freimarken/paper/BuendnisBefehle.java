@@ -268,6 +268,9 @@ final class BuendnisBefehle implements Listener {
             return zeilen;
         }
         Optional<List<UUID>> eigene = eigeneStaedte(wer);
+        // Besitzerwechsel seit dem Einladen [B43]: die Einladung gilt fuer den JETZIGEN
+        // Besitzer - auch in der Vervollstaendigung von annehmen und ablehnen.
+        eigene.ifPresent(staedte -> b.besitzerNachziehen(staedte, wer));
         List<String> namen = eigene.isPresent() ? b.einladungsnamenAn(eigene.get())
                 : b.einladungsnamen(wer);
         for (String name : namen) {

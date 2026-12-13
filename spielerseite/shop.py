@@ -192,6 +192,22 @@ EIGEN_STORNIERTE_LOESCHEN = (
     "DELETE FROM bestellungen WHERE nummer IN (SELECT t.nummer FROM bestellstand t "
     "WHERE t.zustand = 'storniert' AND t.bezahlt_am IS NULL AND t.geaendert_am < :grenze)")
 
+# 44m-n (Loeschweg 3a): Nach der Aufbewahrungspflicht (Paragraf 147 AO / 257 HGB) verliert
+# eine BEZAHLTE Bestellung ihre Angaben zur Person: Kennungen, Name und Mail werden leer,
+# in ihrer Erklaerung (Widerruf, Kuendigung) Name, Mail und Grund. Nummer, Artikel, Preis
+# und Zeiten bleiben. Wann bezahlt wurde, steht in bestellstand (Schreiber: der Manager);
+# die Grenze rechnet belege_grenze. Eine schon geleerte Zeile trifft kein Lauf erneut.
+EIGEN_BELEGE_LEEREN = (
+    "UPDATE bestellungen SET spieler = '', empfaenger = '', empfaenger_name = '', mail = '' "
+    "WHERE (spieler <> '' OR empfaenger <> '' OR empfaenger_name <> '' OR mail <> '') "
+    "AND nummer IN (SELECT t.nummer FROM bestellstand t "
+    "WHERE t.bezahlt_am IS NOT NULL AND t.bezahlt_am < :grenze)")
+EIGEN_ERKLAERUNGEN_LEEREN = (
+    "UPDATE vertragserklaerungen SET name = '', mail = '', grund = '' "
+    "WHERE (name <> '' OR mail <> '' OR grund <> '') "
+    "AND nummer IN (SELECT t.nummer FROM bestellstand t "
+    "WHERE t.bezahlt_am IS NOT NULL AND t.bezahlt_am < :grenze)")
+
 # --- Sätze für den Besucher -----------------------------------------------------------------
 
 SAETZE_ZU = {
@@ -615,3 +631,26 @@ def raeume_stornierte_auf(quelle: Quelle, uhr: Uhr, tage: int) -> int:
     der Takt (``aufraeumen.py``) - der einzige Weg dieser Frist."""
     grenze = fuer_datenbank(uhr()) - timedelta(days=tage)
     return quelle.schreibe_eigen(EIGEN_STORNIERTE_LOESCHEN, {"grenze": grenze})
+
+
+def belege_grenze(jetzt: datetime, jahre: int) -> datetime:
+    """Wer VOR diesem Zeitpunkt bezahlt hat, dessen Aufbewahrung ist um (44m-n).
+
+    Die Frist beginnt mit dem Ende des Jahres der Zahlung und dauert ``jahre`` volle Jahre:
+    bezahlt 2026, aufzubewahren bis Ende 2036, frei ab dem 1.1.2037. Gerechnet in UTC; der
+    eine Tag Abzug faengt den Jahreswechsel der Ortszeit ab - eine Zahlung vom 31.12. (UTC)
+    wartet ein Jahr laenger, keine geht zu frueh. Dieselbe Regel steht im Manager
+    (``shop_service.belege_grenze``); tests/test_shop_belegfrist_m44.py haelt beide gleich."""
+    return datetime(jetzt.year - jahre, 1, 1, tzinfo=jetzt.tzinfo) - timedelta(days=1)
+
+
+def leere_alte_belege(quelle: Quelle, uhr: Uhr, jahre: int) -> int:
+    """Leert die Angaben zur Person in bezahlten Bestellungen nach der Aufbewahrung und
+    in ihren Erklaerungen. Ruft der Takt (``aufraeumen.py``) - der einzige Weg dieser
+    Frist. ``jahre`` 0 heisst aus (etwa waehrend einer Pruefung des Finanzamts)."""
+    if jahre <= 0:
+        return 0
+    grenze = fuer_datenbank(belege_grenze(uhr(), jahre))
+    anzahl = quelle.schreibe_eigen(EIGEN_BELEGE_LEEREN, {"grenze": grenze})
+    quelle.schreibe_eigen(EIGEN_ERKLAERUNGEN_LEEREN, {"grenze": grenze})
+    return anzahl

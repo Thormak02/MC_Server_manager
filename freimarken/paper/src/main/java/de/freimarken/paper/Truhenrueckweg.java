@@ -50,6 +50,15 @@ final class Truhenrueckweg {
 
         /** Nimmt bis zu menge Stueck dieser Gestalt heraus; -1, wenn kein Behaelter. */
         int nimm(Blockort ort, String gestalt, int menge);
+
+        /**
+         * {@code true}, wenn der Behaelter an diesem Ort (ausserhalb des Kastens) eine
+         * Haelfte einer Doppeltruhe ist, deren andere Haelfte im Kasten liegt [A43,
+         * A43-Behebung: beide Richtungen]. Ohne Welt: nie.
+         */
+        default boolean randhaelfte(Blockort ort, Quader kasten) {
+            return false;
+        }
     }
 
     /**
@@ -83,10 +92,24 @@ final class Truhenrueckweg {
      */
     Ergebnis fuehre(String welt, Quader kasten, Instant von, Instant bis, UUID spieler,
                     int hoechstens, String wer) {
-        List<Truhenzeile> zeilen = ablage.offene(welt, kasten, von, bis, spieler,
+        // Doppeltruhe [A43]: Das Buch fuehrt sie unter der linken Haelfte. Liegt nur die
+        // rechte im Kasten, steht die Zeile einen Block daneben - darum einen Block
+        // breiter lesen und den Rand nur fuer solche Haelften behalten.
+        Quader weit = new Quader(kasten.vonX() - 1, kasten.vonY(), kasten.vonZ() - 1,
+                kasten.bisX() + 1, kasten.bisY(), kasten.bisZ() + 1);
+        List<Truhenzeile> gelesen = ablage.offene(welt, weit, von, bis, spieler,
                 hoechstens + 1);
-        if (zeilen.size() > hoechstens) {
-            return new Ergebnis(0, 0, 0, zeilen.size());
+        if (gelesen.size() > hoechstens) {
+            return new Ergebnis(0, 0, 0, gelesen.size());
+        }
+        java.util.Map<Blockort, Boolean> rand = new java.util.HashMap<>();
+        List<Truhenzeile> zeilen = new ArrayList<>();
+        for (Truhenzeile zeile : gelesen) {
+            Blockort ort = zeile.ort();
+            if (kasten.enthaelt(ort.x(), ort.y(), ort.z()) || rand.computeIfAbsent(ort,
+                    o -> hand.randhaelfte(o, kasten))) {
+                zeilen.add(zeile);
+            }
         }
         List<Truhenzeile> neuesteZuerst = new ArrayList<>(zeilen);
         java.util.Collections.reverse(neuesteZuerst);
@@ -185,6 +208,33 @@ final class Truhenrueckweg {
                     genommen += weg;
                 }
                 return genommen;
+            }
+
+            @Override
+            public boolean randhaelfte(Blockort ort, Quader kasten) {
+                World welt = welt(ort);
+                if (welt == null) {
+                    return false;
+                }
+                // Beide Richtungen [A43-Behebung]: linke Haelfte draussen und rechte im
+                // Kasten, ODER rechte draussen (alte Zeilen aus der Zeit als Einzeltruhe)
+                // und linke im Kasten - dieselbe Hilfsmethode wie die Anzeige am Ort.
+                for (Blockort haelfte : Behaelterwache.haelften(
+                        welt.getBlockAt(ort.x(), ort.y(), ort.z()))) {
+                    if (kasten.enthaelt(haelfte.x(), haelfte.y(), haelfte.z())) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            private World welt(Blockort ort) {
+                for (World welt : server.getWorlds()) {
+                    if (welt.key().asString().equals(ort.welt())) {
+                        return welt;
+                    }
+                }
+                return null;
             }
 
             private Inventory inventar(Blockort ort) {

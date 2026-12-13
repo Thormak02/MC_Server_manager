@@ -10,11 +10,11 @@ In und um Altfurt gibt es viel zu tun, wenn du gerade nicht baust. Die meisten S
 
 | Spiel | Worum es geht | Spielleiter |
 |---|---|---|
-| **Regatta** | Mit dem Boot durch die Bojentore im Hafen | Regattameister Volkmar |
+| ![Eichenholzboot](/statisch/bilder/gegenstand/oak_boat.webp) **Regatta** | Mit dem Boot durch die Bojentore im Hafen | Regattameister Volkmar |
 | **Gauklerturm** | Jump and Run in drei Abschnitten, vor dem Osttor | Gauklermeister Rüdiger |
 | **Pferderennen** | Eine Runde auf der Koppel mit Hürden und Gräben, auf einem geliehenen Pferd | Rennleiter Dietrich |
 | **Ringflug** | Mit geliehener Elytra vom Sprungbrett am Wolkenturm durch die Ringe – in drei Etappen über die ganze Stadt | Flugmeister Lambert |
-| **Schießstand** | Zielscheiben gegen die Uhr, der Bogen wird geliehen | Schützenmeister Bertram |
+| ![Zielblock](/statisch/bilder/gegenstand/target.webp) **Schießstand** | Zielscheiben gegen die Uhr, der Bogen wird geliehen | Schützenmeister Bertram |
 | **Irrgarten** | Finde den Weg durch die Hecken | Heckengärtner Ortwin |
 
 ![Der Anleger der Regatta im Hafen: ein Holzsteg mit Pfählen im Wasser, dahinter das Schiff und die Hafenhäuser.](/statisch/bilder/orte/regatta_start.webp)
@@ -56,7 +56,7 @@ Am Hafenhaus meldest du dich zum ![Angel](/statisch/bilder/gegenstand/fishing_ro
 
 ## Lotterie
 
-Im Kaufmannskontor ziehst du Lose (`/lotterie`). Das **erste Los am Tag ist gratis**, jedes weitere kostet etwas mehr. Gewinnen kannst du Mark oder Gegenstände – Goldmark gibt es in der Lotterie nicht.
+Im Kaufmannskontor ziehst du ![Papier](/statisch/bilder/gegenstand/paper.webp) Lose (`/lotterie`). Das **erste Los am Tag ist gratis**, jedes weitere kostet etwas mehr. Gewinnen kannst du Mark oder Gegenstände – Goldmark gibt es in der Lotterie nicht.
 
 ## Termine
 

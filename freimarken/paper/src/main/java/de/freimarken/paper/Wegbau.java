@@ -309,8 +309,8 @@ final class Wegbau {
         int weg = plan.wegBreite();
         int vonX = plan.ursprungX(zelleX) - weg;
         int vonZ = plan.ursprungZ(zelleZ) - weg;
-        int bisX = plan.ursprungX(zelleX) + plan.parzellenKante() + weg - 1;
-        int bisZ = plan.ursprungZ(zelleZ) + plan.parzellenKante() + weg - 1;
+        int bisX = plan.ursprungX(zelleX) + plan.parzellenBreite() + weg - 1;
+        int bisZ = plan.ursprungZ(zelleZ) + plan.parzellenTiefe() + weg - 1;
         List<Stelle> ring = new ArrayList<>();
         for (int x = vonX; x <= bisX; x++) {
             for (int z = vonZ; z <= bisZ; z++) {
@@ -418,7 +418,7 @@ final class Wegbau {
      * unter einer stehengelassenen Decke (auf 61 wieder Erde) als Hohlraum unter der wieder
      * oeffentlichen Strasse. Das kostet je Spalte rund 126 Lesezugriffe statt einem; seit der
      * {@link Bodenlauf} die Arbeit ueber Ticks verteilt, ist das kein Stillstand mehr. Die
-     * Marktstadt ist flach erzeugt: Luft dort unten hat ein Spieler gegraben.
+     * Markstadt ist flach erzeugt: Luft dort unten hat ein Spieler gegraben.
      */
     private void ueberDieSpalte(int x, int z, Rasterplan.Feld mitGruppe,
                                 Rasterplan.Feld ohneGruppe, AufDerHoehe arbeit) {

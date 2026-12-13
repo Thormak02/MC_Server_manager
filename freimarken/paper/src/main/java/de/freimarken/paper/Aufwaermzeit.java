@@ -210,7 +210,7 @@ final class Aufwaermzeit implements Listener {
     }
 
     /**
-     * „Nach {sekunden} Sekunden geht es nach {ziel} - bis dahin stehen bleiben."
+     * "Reiseziel {ziel}: Nach {sekunden} Sekunden geht es los - bis dahin stehen bleiben."
      *
      * <p>{@code sekunden} ist ein WERT und keine Zahl im Wort: Dieselbe {@link #DAUER}
      * rechnet in {@link #beginne} die Takte aus. Wer die 3 als Wort in die Sprachdatei

@@ -167,7 +167,7 @@ enum WacheSatz implements Satz {
     /**
      * Jenseits der Weltgrenze der Stadtfelder.
      *
-     * <p>Ein eigener Satz neben {@link #SCHUTZ_AUSSERHALB}: Jener nennt die Marktstadt,
+     * <p>Ein eigener Satz neben {@link #SCHUTZ_AUSSERHALB}: Jener nennt die Markstadt,
      * und ein Spieler, der am Rand der Freistaedte steht, suchte den Fehler sonst in
      * einer Welt, in der er gar nicht ist.
      */
@@ -325,6 +325,11 @@ enum WacheSatz implements Satz {
      * ein anderes sein.
      */
     SCHUTZ_WOLKE_FREI("wache.schutz.wolke-frei", Art.HANDBALKEN),
+
+    // [13.12.2026, V45] Die Hochwald-Sicherung: ein gesichertes Feld eines anderen, und
+    // das Buch, das beim Start nicht laden konnte (dann ist der ganze Hochwald zu).
+    SCHUTZ_HOCHWALD_FREMD("wache.schutz.hochwald-fremd", Art.HANDBALKEN, "eigentuemer"),
+    SCHUTZ_HOCHWALD_GESTOERT("wache.schutz.hochwald-gestoert", Art.HANDBALKEN),
 
     // --- Die Ankunftswache: zwei Anlaesse, zwei Chatzeilen ---------------------
 

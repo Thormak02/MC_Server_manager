@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * Wer ein Grundstueck zuschneiden darf, und wo.
  *
- * <p>Das dritte Buch neben {@link Besitzbuch} (Parzellen in der Marktstadt) und
+ * <p>Das dritte Buch neben {@link Besitzbuch} (Parzellen in der Markstadt) und
  * {@link Freistadtbuch} (Staedte auf Feldern). Es ist ein eigenes aus demselben Grund,
  * aus dem jenes eines wurde: Die GEOMETRIE ist eine andere. Hier wird in Zellen
  * gerechnet, nicht in Feldern und nicht in Rasterparzellen.
@@ -353,6 +353,28 @@ public final class Grundstuecksbuch {
         this.shopabbau = anschluss == null ? Shopabbau.Anschluss.KEINER : anschluss;
     }
 
+    /** Der Raum eines Grundstuecks fuer Abbau UND Auskunft - derselbe [B43 Nacharbeit]. */
+    private Shopabbau.Raum shopraum(Grundstueck eines) {
+        return (w, x, y, z) -> eines.welt().equals(w)
+                && eines.enthaelt(plan.zelleVon(x), plan.zelleVon(z));
+    }
+
+    /**
+     * Die Spielershops, die auf diesem Grund noch stehen [B43 Nacharbeit] - nach einem
+     * GESTOERT fuer die Meldung, WELCHE und WO. Derselbe Raum wie beim Abbau. Nur lesen;
+     * leer bei einer Stoerung (dann bleibt die allgemeine Meldung).
+     */
+    public List<Kistenshop> stehendeShops(String welt, int blockX, int blockZ) {
+        try {
+            Optional<Grundstueck> gefunden = ablage.anZelle(welt, plan.zelleVon(blockX),
+                    plan.zelleVon(blockZ));
+            return gefunden.isEmpty() ? List.of()
+                    : shopabbau.stehend(shopraum(gefunden.get()));
+        } catch (RuntimeException fehler) {
+            return List.of();
+        }
+    }
+
     /**
      * Ein Grundstueck aufloesen - die Flaeche faellt an die Stadt zurueck.
      *
@@ -385,9 +407,7 @@ public final class Grundstuecksbuch {
         // 12.12.2026], mit seinen Feldern VOR der Tat. Bleibt einer stehen, bleibt das
         // Grundstueck - der naechste Versuch baut erneut ab.
         try {
-            if (!shopabbau.raeume((w, x, y, z) -> eines.welt().equals(w)
-                            && eines.enthaelt(plan.zelleVon(x), plan.zelleVon(z)),
-                    "Grundstueck " + eines.id())) {
+            if (!shopabbau.raeume(shopraum(eines), "Grundstueck " + eines.id())) {
                 return Entscheid.nein(Bescheid.GESTOERT, eines.flaeche().zellen());
             }
         } catch (RuntimeException fehler) {
@@ -406,7 +426,7 @@ public final class Grundstuecksbuch {
      *
      * <p><b>Kein Preisdeckel</b>, und das ist die Entscheidung aus Plan 16 im Klartext:
      * "Der Stadtbesitzer setzt seine Preise frei; Wucher regelt sich von selbst, weil
-     * daneben die Marktstadt mit gratis erster Parzelle liegt." Die einzige Grenze ist
+     * daneben die Markstadt mit gratis erster Parzelle liegt." Die einzige Grenze ist
      * die des Geldes selbst.
      *
      * <p>Eine 0 ist erlaubt und heisst ZU VERSCHENKEN - ein Stadtbesitzer, der Buerger

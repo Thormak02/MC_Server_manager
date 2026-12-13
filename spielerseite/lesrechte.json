@@ -13,6 +13,8 @@
     "fertigkeit_kurve": ["basis", "hoechststufe", "id", "zuwachs"],
     "fertigkeiten": ["beruf", "erfahrung", "spieler"],
     "gedenken": ["art", "entschieden", "id", "stifter", "text", "vorlage", "zustand"],
+    "gegner_anteil": ["kampf", "spieler"],
+    "gegner_kampf": ["id", "stand"],
     "goldkassen": ["goldmark", "spieler"],
     "grundstuecke": ["angebotspreis", "bis_x", "bis_z", "eigentuemer", "erworben_am", "id", "stadt_id", "von_x", "von_z", "welt"],
     "hausmiete": ["ausfaelle", "bezahlt_bis", "gekuendigt", "gemietet_am", "haus", "miete", "mieter", "schildtext"],

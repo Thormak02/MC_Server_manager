@@ -43,7 +43,7 @@ class ChronikzeileTest {
     @DisplayName("Die Schluessel stehen so in der Datenbank und auf der Spielerseite")
     void schluessel() {
         assertEquals(List.of("stadt_gegruendet", "stadt_aufgeloest", "termin", "angelsieger",
-                        "angelrekord", "inselspitze"),
+                        "angelrekord", "inselspitze", "gegner_sieg"),
                 Stream.of(Chronikart.values()).map(Chronikart::schluessel).toList());
         for (Chronikart art : Chronikart.values()) {
             assertEquals(Optional.of(art), Chronikart.ausSchluessel(art.schluessel()));

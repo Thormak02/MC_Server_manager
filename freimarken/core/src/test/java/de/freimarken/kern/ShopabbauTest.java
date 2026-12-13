@@ -158,6 +158,24 @@ class ShopabbauTest {
     }
 
     @Test
+    void b43b_4_betroffen_nennt_die_stehenden_nach_dem_abbau() {
+        shop(3, 4, mieter, "Stein");        // Kiste unerreichbar - bleibt stehen
+        shop(9, 10, dritter, "Holz");       // nur das Schild drin, erreichbar - geht ab
+        shop(20, 21, mieter, "Sand");       // draussen - nie betroffen
+        ablage.schreibe(new Kistenshop(WELT, 7, 70, 5, 8, 70, 5, null, 16, 100L, 80L,
+                new Warenprobe("Stein", "inhalt"), Set.of()));   // Bundshop - nie
+        assertEquals(List.of(3, 9), Shopabbau.betroffen(ablage, RAUM, Set.of()).stream()
+                .map(Kistenshop::schildX).sorted().toList());
+        assertEquals(List.of(3), Shopabbau.betroffen(ablage, RAUM, Set.of(dritter)).stream()
+                .map(Kistenshop::schildX).sorted().toList());
+        welt.kisten.remove(Kistenshop.schluesselVon(WELT, 4, 70, 5));
+        assertEquals(new Shopabbau.Ergebnis(1, 1, 1), abbau(new Speicherzug()));
+        // Danach nennt dieselbe Auswahl genau den stehenden Shop - WELCHER und WO.
+        assertEquals(List.of(3), Shopabbau.betroffen(ablage, RAUM, Set.of()).stream()
+                .map(Kistenshop::schildX).sorted().toList());
+    }
+
+    @Test
     void b42i_6_draussen_und_bund_bleiben() {
         shop(20, 21, mieter, "Stein");      // ganz draussen - bleibt
         shop(9, 10, mieter, "Holz");        // nur das Schild drin - geht ab
@@ -259,5 +277,80 @@ class ShopabbauTest {
         assertEquals(1, abbau(new Speicherzug()).abgebaut());
         assertNull(ablage.anDemSchild(WELT, 3, 70, 5));
         assertTrue(ablage.anDerKiste(WELT, 4, 70, 5).isEmpty());
+    }
+
+    private Shopabbau.Loesung loese(Zug zug, int x) {
+        return Shopabbau.loese(ablage, fach, zug, welt, WELT, x, 70, 5, "Shop geloest",
+                JETZT);
+    }
+
+    @Test
+    void b43bn_1_loesen_erreichbare_kiste_geht_regulaer_ab() {
+        shop(3, 4, mieter, "Stein", "Erz");
+        shop(6, 7, dritter, "Holz");
+        Shopabbau.Loesung l = loese(new Speicherzug(), 3);
+        assertEquals(1, l.abgebaut());
+        assertEquals(0, l.geloest());
+        assertEquals(0, l.stehen());
+        assertEquals(2, fach.anzahlFuer(mieter));
+        assertTrue(kiste(4).isEmpty());
+        assertFalse(schild(3));
+        // Der andere Shop bleibt.
+        assertNotNull(ablage.anDemSchild(WELT, 6, 70, 5));
+        assertTrue(schild(6));
+    }
+
+    @Test
+    void b43bn_2_loesen_ohne_kiste_loescht_eintraege_dieser_kiste_ohne_fach() {
+        shop(3, 4, mieter, "Stein");
+        // Zweiter Shop an DERSELBEN Kiste, genannt wird die Kistenstelle.
+        ablage.schreibe(new Kistenshop(WELT, 5, 70, 5, 4, 70, 5, mieter, 8, 10L, 5L,
+                new Warenprobe("Erz", "inhalt"), Set.of()));
+        welt.schilder.add(Kistenshop.schluesselVon(WELT, 5, 70, 5));
+        shop(6, 7, dritter, "Holz");
+        welt.kisten.remove(Kistenshop.schluesselVon(WELT, 4, 70, 5));
+        Shopabbau.Loesung l = loese(new Speicherzug(), 4);
+        assertEquals(0, l.abgebaut());
+        assertEquals(2, l.geloest());
+        assertEquals(0, l.stehen());
+        assertEquals(2, l.shops().size());
+        assertNull(ablage.anDemSchild(WELT, 3, 70, 5));
+        assertNull(ablage.anDemSchild(WELT, 5, 70, 5));
+        assertNull(wahr.anDemSchild(WELT, 3, 70, 5));
+        assertFalse(schild(3));
+        assertFalse(schild(5));
+        assertEquals(0, fach.anzahlFuer(mieter));
+        assertNotNull(ablage.anDemSchild(WELT, 6, 70, 5));
+        assertEquals(1, kiste(7).size());
+    }
+
+    @Test
+    void b43bn_3_loesen_ohne_kiste_zug_scheitert_alles_bleibt_und_leer_ohne_treffer() {
+        shop(3, 4, mieter, "Stein");
+        welt.kisten.remove(Kistenshop.schluesselVon(WELT, 4, 70, 5));
+        Zug kaputt = new Zug() {
+            @Override
+            public <T> T fuehreAus(Supplier<T> tat) {
+                throw new IllegalStateException("Datenbank weg");
+            }
+        };
+        Shopabbau.Loesung l = loese(kaputt, 3);
+        assertEquals(0, l.geloest());
+        assertEquals(1, l.stehen());
+        assertNotNull(ablage.anDemSchild(WELT, 3, 70, 5));
+        assertTrue(schild(3));
+        assertEquals(new Shopabbau.Loesung(0, 0, 0, List.of()), loese(new Speicherzug(), 9));
+        // Erreichbare Kiste, Zug kaputt: NICHT ohne Inhalt loeschen.
+        shop(6, 7, dritter, "Holz");
+        Shopabbau.Loesung l2 = loese(kaputt, 6);
+        assertEquals(0, l2.geloest());
+        assertEquals(1, l2.stehen());
+        assertNotNull(ablage.anDemSchild(WELT, 6, 70, 5));
+        assertEquals(1, kiste(7).size());
+    }
+
+    @Test
+    void b43bn_4_anschluss_ab_werk_nennt_keine_stehenden() {
+        assertTrue(Shopabbau.Anschluss.KEINER.stehend(RAUM).isEmpty());
     }
 }

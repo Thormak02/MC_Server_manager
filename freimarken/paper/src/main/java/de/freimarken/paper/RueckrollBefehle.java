@@ -278,6 +278,21 @@ final class RueckrollBefehle {
             return 0;
         }
         Blockort mitte = mitte(zusammenhang, welt);
+        if (truhen != null && blockbuchAus(welt)) {
+            // Welt ohne Blockbuch [A43n]: Die AUS-Sperre gilt nur den Blockzeilen; das
+            // Truhenbuch schreibt in allen Welten, sein Rueckweg laeuft hinter denselben
+            // Riegeln (Radius, Minuten, Hoehe - kastenUm wirft sonst).
+            if (!riegel(zusammenhang, welt, mitte)) {
+                return 0;
+            }
+            sende(zusammenhang, sprache.bau(BlockSatz.AUS, 1L, Einsatz.keine()));
+            List<Component> truhenzeilen = truhenLauf(zusammenhang, welt, mitte, spieler);
+            if (truhenzeilen == null || truhenzeilen.isEmpty()) {
+                return 0;
+            }
+            sende(zusammenhang, truhenzeilen);
+            return Command.SINGLE_SUCCESS;
+        }
         Rueckrollung.Schau schau = geprueft(zusammenhang, welt, mitte);
         if (schau == null) {
             return 0;
@@ -354,12 +369,23 @@ final class RueckrollBefehle {
     /** Zeigt die Vorschau - oder die Absage, die an ihrer Stelle steht. */
     private int zeige(CommandContext<CommandSourceStack> zusammenhang,
                       Rueckrollung.Weltlage welt, Blockort mitte) {
+        int radius = radius(zusammenhang);
+        int minuten = minuten(zusammenhang);
+        if (truhen != null && blockbuchAus(welt)) {
+            // Welt ohne Blockbuch [A43n]: AUS fuer die Bloecke, und die
+            // Bestaetigungszeile, weil der Truhen-Rueckweg dort trotzdem laeuft.
+            if (!riegel(zusammenhang, welt, mitte)) {
+                return 0;
+            }
+            sende(zusammenhang, sprache.bau(BlockSatz.AUS, 1L, Einsatz.keine()));
+            sende(zusammenhang, sprache.bau(BlockSatz.RUECKWEG_BEFEHL, 1L,
+                    Einsatz.von("befehl", Blocktext.bestaetigung(mitte, radius, minuten))));
+            return 0;
+        }
         Rueckrollung.Schau schau = geprueft(zusammenhang, welt, mitte);
         if (schau == null) {
             return 0;
         }
-        int radius = radius(zusammenhang);
-        int minuten = minuten(zusammenhang);
         sende(zusammenhang, Blocktext.schauZeilen(sprache, mitte, radius, minuten,
                 schau, Blocktext.bestaetigung(mitte, radius, minuten)));
         return schau.leer() || schau.zuViele() ? 0 : Command.SINGLE_SUCCESS;
@@ -368,7 +394,8 @@ final class RueckrollBefehle {
     /**
      * Alle Riegel und dann die Schau - oder {@code null}, wenn abgesagt wurde.
      *
-     * <p><b>Die EINE Stelle, an der die Riegel stehen</b>, und darum liegt sie zwischen
+     * <p><b>Die EINE Stelle, an der die Riegel stehen</b> (seit A43n in {@link #riegel},
+     * den auch der Truhenweg einer Welt ohne Blockbuch fragt), und darum liegt sie zwischen
      * Vorschau und Ausfuehrung: Zwei Ketten derselben Pruefungen liefen auseinander, und
      * zwar an der Bestaetigung - also genau dort, wo das Ueberspringen etwas kostet.
      *
@@ -380,38 +407,18 @@ final class RueckrollBefehle {
      */
     private Rueckrollung.Schau geprueft(CommandContext<CommandSourceStack> zusammenhang,
                                         Rueckrollung.Weltlage welt, Blockort mitte) {
-        int radius = radius(zusammenhang);
-        int minuten = minuten(zusammenhang);
-        Rueckweggrenzen grenzen = rollung.grenzen();
-        if (!grenzen.erlaubterRadius(radius)) {
-            sende(zusammenhang, sprache.bau(BlockSatz.RUECKWEG_ZU_WEIT, 1L,
-                    Einsatz.von("radius", radius)
-                            .mit("hoechstens", grenzen.hoechsterRadius())));
+        if (!riegel(zusammenhang, welt, mitte)) {
             return null;
         }
-        if (!grenzen.erlaubteMinuten(minuten)) {
-            sende(zusammenhang, sprache.bau(BlockSatz.RUECKWEG_ZU_LANG, 1L,
-                    Einsatz.von("minuten", minuten)
-                            .mit("hoechstens", grenzen.hoechsteMinuten())));
-            return null;
-        }
-        if (mitte.y() < welt.unten() || mitte.y() >= welt.oben()) {
-            // Erreichbar, sobald jemand die Hoehe TIPPT - und in Altfurt liegt der Boden
-            // bei y -61, die Unterkante bei -64. Ein Vertipper ist dort schnell
-            // ausserhalb, und kastenUm wirft dann; eine geworfene Ausnahme im Befehl
-            // waere eine rote Konsolenmeldung statt einer Auskunft.
-            sende(zusammenhang, sprache.bau(BlockSatz.RUECKWEG_KEINE_HOEHE, 1L,
-                    Einsatz.von("hoehe", mitte.y()).mit("unten", welt.unten())
-                            .mit("oben", welt.oben() - 1)));
-            return null;
-        }
-        if (werte.fuerWelt(welt.schluessel()).leer()) {
+        if (blockbuchAus(welt)) {
             // "Diese Welt schreibt nichts" ist NICHT "hier ist nichts geschehen", und
             // der Unterschied ist bei einer Rueckrollung noch wichtiger als beim Lesen:
             // Ein Moderator, der ihn verwechselt, haelt einen Grief fuer unmoeglich.
             sende(zusammenhang, sprache.bau(BlockSatz.AUS, 1L, Einsatz.keine()));
             return null;
         }
+        int minuten = minuten(zusammenhang);
+        int radius = radius(zusammenhang);
         Instant bis = uhr.jetzt();
         Instant von = bis.minus(Duration.ofMinutes(minuten));
         Quader kasten = Rueckrollplan.kastenUm(mitte, radius, welt.unten(),
@@ -426,6 +433,49 @@ final class RueckrollBefehle {
             sende(zusammenhang, sprache.bau(BlockSatz.GESTOERT, 1L, Einsatz.keine()));
             return null;
         }
+    }
+
+    /** Ob diese Welt KEINE Blockzeilen schreibt - die AUS-Sperre der Bloecke [A43n]. */
+    private boolean blockbuchAus(Rueckrollung.Weltlage welt) {
+        return werte.fuerWelt(welt.schluessel()).leer();
+    }
+
+    /**
+     * Die getippten Zahlen und die Hoehe - fuer Bloecke UND Truhen [A43n].
+     *
+     * <p>EINE Stelle fuer beide Wege: Der Truhen-Rueckweg in einer Welt ohne Blockbuch
+     * geht durch genau diese Riegel, und {@code kastenUm} wirft bei falscher Hoehe.
+     *
+     * @return {@code false}, wenn abgesagt wurde (die Absage ist dann gesendet)
+     */
+    private boolean riegel(CommandContext<CommandSourceStack> zusammenhang,
+                           Rueckrollung.Weltlage welt, Blockort mitte) {
+        int radius = radius(zusammenhang);
+        int minuten = minuten(zusammenhang);
+        Rueckweggrenzen grenzen = rollung.grenzen();
+        if (!grenzen.erlaubterRadius(radius)) {
+            sende(zusammenhang, sprache.bau(BlockSatz.RUECKWEG_ZU_WEIT, 1L,
+                    Einsatz.von("radius", radius)
+                            .mit("hoechstens", grenzen.hoechsterRadius())));
+            return false;
+        }
+        if (!grenzen.erlaubteMinuten(minuten)) {
+            sende(zusammenhang, sprache.bau(BlockSatz.RUECKWEG_ZU_LANG, 1L,
+                    Einsatz.von("minuten", minuten)
+                            .mit("hoechstens", grenzen.hoechsteMinuten())));
+            return false;
+        }
+        if (mitte.y() < welt.unten() || mitte.y() >= welt.oben()) {
+            // Erreichbar, sobald jemand die Hoehe TIPPT - und in Altfurt liegt der Boden
+            // bei y -61, die Unterkante bei -64. Ein Vertipper ist dort schnell
+            // ausserhalb, und kastenUm wirft dann; eine geworfene Ausnahme im Befehl
+            // waere eine rote Konsolenmeldung statt einer Auskunft.
+            sende(zusammenhang, sprache.bau(BlockSatz.RUECKWEG_KEINE_HOEHE, 1L,
+                    Einsatz.von("hoehe", mitte.y()).mit("unten", welt.unten())
+                            .mit("oben", welt.oben() - 1)));
+            return false;
+        }
+        return true;
     }
 
     /** Die Welt aus dem Befehl - oder {@code null} samt Absage. */

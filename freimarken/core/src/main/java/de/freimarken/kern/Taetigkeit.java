@@ -83,7 +83,16 @@ public enum Taetigkeit {
      * <p>Der Name ist das JUNGE und nicht ein Elternteil - bei Pferd und Esel also das
      * Maultier, das selbst nie wieder zuchtfaehig ist.
      */
-    ZUECHTEN("zuechten", Namensart.WESEN);
+    ZUECHTEN("zuechten", Namensart.WESEN),
+
+    /**
+     * Ein Verdienst-Ereignis [J44, Entscheid 12.12.2026] - keine Blockart und kein Wesen,
+     * sondern ein abgeschlossener Vorgang eines eigenen Systems: ein beendetes Bootsrennen,
+     * ein abgenommener Auftragsbau. Der NAME ist das Ereignis
+     * ({@link Verdienstwerte#EREIGNISSE}); gezahlt wird ueber denselben Lohnweg wie jede
+     * andere Taetigkeit - Lohnliste, Minderung, Stundenmenge, Buchung im Takt.
+     */
+    EREIGNIS("ereignis", Namensart.EREIGNIS);
 
     /**
      * Was die dritte Ebene der Lohnliste benennt.
@@ -102,7 +111,10 @@ public enum Taetigkeit {
         MATERIAL,
 
         /** Eine Wesensart - geprueft gegen {@code org.bukkit.entity.EntityType}. */
-        WESEN
+        WESEN,
+
+        /** Ein Vorgang aus {@link Verdienstwerte#EREIGNISSE} [J44]. */
+        EREIGNIS
     }
 
     private final String schluessel;

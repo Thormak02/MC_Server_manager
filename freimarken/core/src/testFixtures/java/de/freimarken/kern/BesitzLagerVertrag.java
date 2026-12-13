@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  */
 public abstract class BesitzLagerVertrag {
 
-    protected static final String WELT = "freimarken:marktstadt";
+    protected static final String WELT = "freimarken:markstadt";
 
     /**
      * Die Welt der Freistaedte - eine ANDERE als {@link #WELT}, und das ist tragend.
@@ -260,14 +260,14 @@ public abstract class BesitzLagerVertrag {
                 "eine Insel ist keine Freistadt - besitzIn fragt die ART und nicht die"
                         + " Lage");
         assertEquals(0, lager.anzahlVon(WELT, anna),
-                "und in der Marktstadt zaehlt sie gar nicht mit - sonst koestete die"
+                "und in der Markstadt zaehlt sie gar nicht mit - sonst koestete die"
                         + " naechste Parzelle das Doppelte");
     }
 
     @Test
     @DisplayName("Die vier Stadtsetzer weisen eine Insel AB")
     void stadtsetzerWeisenEineInselAb() {
-        // Dieselbe Zusage wie fuer eine Marktstadtparzelle, und sie ist hier NEU zu
+        // Dieselbe Zusage wie fuer eine Markstadtparzelle, und sie ist hier NEU zu
         // pruefen: Die Riegel fragen "ist Freistadt", und eine Insel ist die erste Art,
         // die weder das eine noch das andere ist. Ein stilles Hinnehmen waere eine
         // Einstellung, die der Betreiber setzt und die lautlos nichts tut.
@@ -422,7 +422,7 @@ public abstract class BesitzLagerVertrag {
         assertEquals(2, lager.vonSpieler(WOLKENWELT, anna).size());
         assertEquals(0, lager.anzahlVon(WOLKENWELT, bert));
         assertEquals(0, lager.anzahlVon(WELT, anna),
-                "und in der Marktstadt zaehlt sie gar nicht mit - sonst koestete die"
+                "und in der Markstadt zaehlt sie gar nicht mit - sonst koestete die"
                         + " naechste Parzelle das Doppelte");
         assertEquals(0, lager.anzahlVon(INSELWELT, anna),
                 "und auch nicht in Hafenwerder - wer eine Meerinsel darf, verbraucht"
@@ -553,7 +553,7 @@ public abstract class BesitzLagerVertrag {
     @DisplayName("Ein Besuchstag an einer gewoehnlichen Parzelle wird ABGEWIESEN")
     void besuchNurFuerStaedte() {
         // Dieselbe Zusage wie bei den Regeln, und sie haelt die Spalte sauber: Ein Tag
-        // an einer Marktstadtzeile waere ein Wert, den niemand je liest - gelesen wird
+        // an einer Markstadtzeile waere ein Wert, den niemand je liest - gelesen wird
         // er allein von der Verfallsregel, und die gilt nur fuer Staedte.
         BesitzLager lager = lager();
         Parzelle parzelle = lager.anlegen(WELT, 2, 3, anna, 1_000L);
@@ -714,7 +714,7 @@ public abstract class BesitzLagerVertrag {
 
         assertThrows(IllegalStateException.class,
                 () -> lager.buergerrechteSetzen(parzelle.id(), Set.of(Tat.BAUEN)),
-                "eine Marktstadtparzelle hat keine Buerger - ein stilles Hinnehmen"
+                "eine Markstadtparzelle hat keine Buerger - ein stilles Hinnehmen"
                         + " waere eine Einstellung, die lautlos nichts tut");
         assertThrows(IllegalStateException.class,
                 () -> lager.buergerrechteSetzen(999_999L, Set.of(Tat.BAUEN)),
@@ -840,7 +840,7 @@ public abstract class BesitzLagerVertrag {
         assertEquals(List.of("hier"),
                 lager.besitzIn(STADTWELT, Art.FREISTADT).stream().map(Parzelle::name).toList());
         assertTrue(lager.besitzIn(WELT, Art.FREISTADT).isEmpty(),
-                "in der Marktstadt steht eine Parzelle, aber keine Stadt");
+                "in der Markstadt steht eine Parzelle, aber keine Stadt");
     }
 
     @Test

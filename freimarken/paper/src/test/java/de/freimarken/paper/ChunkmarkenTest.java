@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Blockmarken im Chunk")
 class ChunkmarkenTest {
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
 
     @BeforeAll
     static void serverStellen() {

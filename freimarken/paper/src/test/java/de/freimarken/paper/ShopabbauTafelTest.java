@@ -99,6 +99,45 @@ class ShopabbauTafelTest {
     }
 
     @Test
+    @DisplayName("43b-5: Unerreichbare Shopkiste - raeume false, stehend nennt WELCHE und WO;"
+            + " ein Shop draussen und ein Bundshop nie")
+    void stehendNenntDieShops() {
+        de.freimarken.kern.Ladeneinheit a1 = new de.freimarken.kern.Ladeneinheit("A1",
+                new de.freimarken.kern.Quader(0, 70, 0, 9, 75, 9), 1, 70, 1);
+        de.freimarken.kern.Ladenverzeichnis verzeichnis =
+                de.freimarken.kern.Ladenverzeichnis.ausEinheiten(List.of(a1));
+        de.freimarken.kern.SpeicherShops ablage = new de.freimarken.kern.SpeicherShops();
+        java.util.UUID mieter = java.util.UUID.randomUUID();
+        ablage.schreibe(new de.freimarken.kern.Kistenshop("w", 3, 71, 5, 4, 71, 5, mieter,
+                16, 100L, 80L, new de.freimarken.kern.Warenprobe("Stein", "x"),
+                java.util.Set.of()));
+        ablage.schreibe(new de.freimarken.kern.Kistenshop("w", 20, 71, 5, 21, 71, 5, mieter,
+                16, 100L, 80L, new de.freimarken.kern.Warenprobe("Stein", "x"),
+                java.util.Set.of()));
+        ablage.schreibe(new de.freimarken.kern.Kistenshop("w", 6, 71, 5, 7, 71, 5, null,
+                16, 100L, 80L, new de.freimarken.kern.Warenprobe("Stein", "x"),
+                java.util.Set.of()));
+        de.freimarken.kern.Shopabbau.Welt keineKiste = new de.freimarken.kern.Shopabbau.Welt() {
+            @Override
+            public de.freimarken.kern.Shopabbau.Kiste kiste(String w, int x, int y, int z) {
+                return null;
+            }
+
+            @Override
+            public void schildWeg(String w, int x, int y, int z) {
+            }
+        };
+        Ladenshops laden = new Ladenshops(verzeichnis, "w", () -> ablage,
+                new de.freimarken.kern.SpeicherAbholfach(),
+                new de.freimarken.kern.Speicherzug(), keineKiste,
+                java.time.Clock.systemUTC(), java.util.logging.Logger.getLogger("43b-5"));
+        org.junit.jupiter.api.Assertions.assertFalse(laden.raeume("A1"));
+        assertEquals("3/71/5", Ladenshops.orte(laden.stehend("A1")));
+        assertEquals("", Ladenshops.orte(laden.stehend("gibt-es-nicht")),
+                "unbekannte Einheit: leer - dann die allgemeine Stoerungsmeldung");
+    }
+
+    @Test
     @DisplayName("42i-9: Nur Mietlauf und Mietbuch loeschen Ladenvertraege")
     void keinWegOhneAbbau() throws Exception {
         TreeSet<String> gefunden = new TreeSet<>();
@@ -173,9 +212,11 @@ class ShopabbauTafelTest {
                 "betreiberFreigeben laeuft ueber aufgeben");
         String plugin = ohneKommentare(
                 "paper/src/main/java/de/freimarken/paper/FreimarkenPlugin.java");
-        for (String zeile : List.of("freistadtbuch.gibShopabbau(ladenshops::raeume);",
-                "grundstuecksbuch.gibShopabbau(ladenshops::raeume);",
-                "this.buch.gibShopabbau(ladenshops::raeume);",
+        // Seit B43 Nacharbeit das Exemplar selbst (Anschluss mit stehend), keine
+        // Methodenreferenz mehr.
+        for (String zeile : List.of("freistadtbuch.gibShopabbau(ladenshops);",
+                "grundstuecksbuch.gibShopabbau(ladenshops);",
+                "this.buch.gibShopabbau(ladenshops);",
                 "mietbuch.gibAbholfach(abholablage);")) {
             assertTrue(plugin.contains(zeile), "das Plugin verdrahtet: " + zeile);
         }

@@ -23,14 +23,15 @@ router = APIRouter()
 def chronik(request: Request) -> HTMLResponse:
     laufzeit = von(request)
     try:
-        monate, gekuerzt = C.lies_chronik(laufzeit.oeffentlich,
-                                          einstellungen=laufzeit.einstellungen)
+        monate, gekuerzt, siege_gekuerzt = C.lies_chronik(
+            laufzeit.oeffentlich, einstellungen=laufzeit.einstellungen)
     except DatenFehler as fehler:
         log.warning("Chronik nicht lesbar: %s", fehler.genauer)
         return zeige(request, "chronik.html", titel="Chronik", monate=[], gekuerzt=False,
-                     fehler=fehler.satz)
+                     siege_gekuerzt=False, fehler=fehler.satz)
     return zeige(request, "chronik.html", titel="Chronik", monate=monate, gekuerzt=gekuerzt,
-                 hoechstens=laufzeit.einstellungen.chronik_eintraege)
+                 hoechstens=laufzeit.einstellungen.chronik_eintraege,
+                 siege_gekuerzt=siege_gekuerzt, siege=laufzeit.einstellungen.chronik_siege)
 
 
 @router.get("/chronik/wirtschaft", response_class=HTMLResponse)

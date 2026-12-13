@@ -82,6 +82,36 @@ public abstract class BlockbuchVertrag {
     }
 
     @Test
+    @DisplayName("43a-v2: Schildtext kommt zurueck - am Ort und im Bereich; ohne Schild leer")
+    void schildtextKommtZurueck() {
+        Blockbuchablage ablage = ablage();
+        UUID anna = UUID.randomUUID();
+        Blockort nachbar = new Blockort(ORT.welt(), ORT.x() + 1, ORT.y(), ORT.z());
+        // Umlaute, Anfuehrung und Zeilenumbruch: der Text geht als Ganzes hin und zurueck.
+        String text = "{\"v\":[\"Gr\u00fc\u00dfe \\\"Anna\\\"\",\"\",\"\",\"\"],\"x\":\"a\nb\"}";
+
+        assertEquals(2, ablage.schreibe(List.of(
+                Blockzeile.neu(WANN, anna, ORT, Blocktat.ABBAUEN, true, "oak_sign",
+                        "minecraft:oak_sign[rotation=4]").mitSchild(text),
+                Blockzeile.neu(WANN.plusSeconds(1), anna, nachbar, Blocktat.ABBAUEN,
+                        true, "stone", "minecraft:stone"))));
+
+        Blockzeile amOrt = ablage.amOrt(ORT, 20).get(0);
+        assertEquals(text, amOrt.schild());
+        assertTrue(amOrt.hatSchild());
+        assertEquals("", ablage.amOrt(nachbar, 20).get(0).schild(),
+                "ohne Schild leer und nicht null");
+        Quader kasten = new Quader(ORT.x() - 2, ORT.y() - 2, ORT.z() - 2, ORT.x() + 2,
+                ORT.y() + 2, ORT.z() + 2);
+        List<Blockzeile> bereich = ablage.imBereich(ORT.welt(), kasten,
+                WANN.minusSeconds(60), WANN.plusSeconds(60), 20);
+        assertEquals(2, bereich.size());
+        for (Blockzeile zeile : bereich) {
+            assertEquals(zeile.ort().equals(ORT) ? text : "", zeile.schild());
+        }
+    }
+
+    @Test
     @DisplayName("Ein ABGEWIESENER Versuch kommt als abgewiesen zurueck")
     void abgewiesenBleibtAbgewiesen() {
         // Der Fund der Moderation ist der Versuch, bei dem NICHTS passiert ist. Geht das
@@ -175,7 +205,7 @@ public abstract class BlockbuchVertrag {
         Blockbuchablage ablage = ablage();
         UUID anna = UUID.randomUUID();
         Blockort darueber = new Blockort(ORT.welt(), ORT.x(), ORT.y() + 1, ORT.z());
-        Blockort danebenWelt = new Blockort("freimarken:marktstadt", ORT.x(), ORT.y(),
+        Blockort danebenWelt = new Blockort("freimarken:markstadt", ORT.x(), ORT.y(),
                 ORT.z());
 
         ablage.schreibe(List.of(
@@ -415,7 +445,7 @@ public abstract class BlockbuchVertrag {
     @DisplayName("Der Bereich nimmt nur die EIGENE Welt")
     void bereichGrenztDieWeltAb() {
         // Die Koordinaten sind in jeder Welt dieselben. Ohne diese Bedingung rollte ein
-        // Rueckweg in der Marktstadt den Nether mit zurueck.
+        // Rueckweg in der Markstadt den Nether mit zurueck.
         Blockbuchablage ablage = ablage();
         UUID anna = UUID.randomUUID();
         ablage.schreibe(List.of(
@@ -571,5 +601,51 @@ public abstract class BlockbuchVertrag {
             namen.add(zeile.block());
         }
         return namen;
+    }
+
+    @Test
+    @DisplayName("44k-1 - gesetztIn zaehlt nur eigene, gelungene, nicht zurueckgenommene SETZEN-Zeilen im Kasten")
+    void gesetztInZaehltNurEigenesGesetztes() {
+        Blockbuchablage ablage = ablage();
+        UUID anna = UUID.randomUUID();
+        UUID bert = UUID.randomUUID();
+        Blockort daneben = new Blockort(ORT.welt(), ORT.x() + 100, ORT.y(), ORT.z());
+        Blockort andereWelt = new Blockort("freimarken:hochwald", ORT.x(), ORT.y(), ORT.z());
+        ablage.schreibe(List.of(
+                tat(WANN, anna, ORT, Blocktat.SETZEN, true, "eins"),
+                tat(WANN.plusSeconds(1), anna, ORT, Blocktat.SETZEN, true, "zwei"),
+                tat(WANN.plusSeconds(2), anna, ORT, Blocktat.SETZEN, true, "drei"),
+                // Gegenbeispiele - jedes unterscheidet sich in GENAU einer Sache.
+                tat(WANN, anna, ORT, Blocktat.SETZEN, false, "abgewiesen"),
+                tat(WANN, anna, ORT, Blocktat.ABBAUEN, true, "abgebaut"),
+                tat(WANN, bert, ORT, Blocktat.SETZEN, true, "fremd"),
+                tat(WANN, anna, daneben, Blocktat.SETZEN, true, "weit"),
+                tat(WANN, anna, andereWelt, Blocktat.SETZEN, true, "anderswo")));
+
+        assertEquals(3, ablage.gesetztIn(anna, ORT.welt(), KASTEN, 100));
+        assertEquals(1, ablage.gesetztIn(bert, ORT.welt(), KASTEN, 100));
+        // Die Grenze schneidet ab - mehr als verlangt wird nicht gezaehlt.
+        assertEquals(2, ablage.gesetztIn(anna, ORT.welt(), KASTEN, 2));
+
+        // Zurueckgenommenes zaehlt nicht mehr.
+        List<Blockzeile> drin = ablage.imBereich(ORT.welt(), KASTEN, VORHER, NACHHER, 20);
+        long ersteNummer = drin.stream().filter(z -> "eins".equals(z.block()))
+                .findFirst().orElseThrow().id();
+        ablage.merkeZurueckgenommen(List.of(ersteNummer));
+        assertEquals(2, ablage.gesetztIn(anna, ORT.welt(), KASTEN, 100));
+    }
+
+    @Test
+    @DisplayName("44k-2 - gesetztIn weist eine Grenze unter 1 und fehlende Angaben ab")
+    void gesetztInWeistAb() {
+        Blockbuchablage ablage = ablage();
+        UUID anna = UUID.randomUUID();
+        assertThrows(IllegalArgumentException.class,
+                () -> ablage.gesetztIn(anna, ORT.welt(), KASTEN, 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> ablage.gesetztIn(null, ORT.welt(), KASTEN, 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> ablage.gesetztIn(anna, ORT.welt(), null, 1));
+        assertEquals(0, ablage.gesetztIn(anna, ORT.welt(), KASTEN, 1));
     }
 }

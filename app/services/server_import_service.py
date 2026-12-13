@@ -162,21 +162,17 @@ def detect_server_port(root_path: Path) -> int | None:
     properties_path = root_path / "server.properties"
     if not properties_path.exists() or not properties_path.is_file():
         return None
-    raw_text = _read_text(properties_path)
-    for raw_line in raw_text.splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        if key.strip().lower() != "server-port":
-            continue
-        try:
-            parsed = int(value.strip())
-        except ValueError:
-            return None
-        if 1 <= parsed <= 65535:
-            return parsed
+    from app.services import properties_service
+
+    value = properties_service.werte_aus_text(_read_text(properties_path)).get("server-port")
+    if value is None:
         return None
+    try:
+        parsed = int(value.strip())
+    except ValueError:
+        return None
+    if 1 <= parsed <= 65535:
+        return parsed
     return None
 
 

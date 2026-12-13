@@ -37,10 +37,25 @@ import java.util.UUID;
  *                  Gras), bei einem Abbau und einer Sprengung der Block selbst.
  *                  Was NACH der Tat dasteht, braucht niemand - bei einer Setzung
  *                  steht es in {@code block}
+ * @param schild    der Schildtext VOR der Tat [A43n, Schritt 117] - beide Seiten als ein
+ *                  Text aus {@code Schildtext}, oder {@code ""}. Nur bei Abbau und
+ *                  Sprengung eines Schildes gefuellt; der Rueckweg schreibt ihn nach dem
+ *                  Zustand zurueck
  */
 public record Blockzeile(long id, Instant zeitpunkt, UUID spieler, Blockort ort,
                          Blocktat tat, boolean gelungen, String block,
-                         String vorzustand) {
+                         String vorzustand, String schild) {
+
+    /**
+     * Die Fassung ohne Schildtext - fuer jede Zeile, die kein Schild betrifft.
+     *
+     * <p>Acht Werte wie vor Schritt 117, damit kein Aufrufer, der den Schildtext nicht
+     * kennt, ihn erfinden muss.
+     */
+    public Blockzeile(long id, Instant zeitpunkt, UUID spieler, Blockort ort,
+                      Blocktat tat, boolean gelungen, String block, String vorzustand) {
+        this(id, zeitpunkt, spieler, ort, tat, gelungen, block, vorzustand, "");
+    }
 
     /**
      * Die Nummer einer Zeile, die noch nicht geschrieben ist.
@@ -103,6 +118,18 @@ public record Blockzeile(long id, Instant zeitpunkt, UUID spieler, Blockort ort,
         // dem 26.11.2026 hat keinen Zustand, und der Rueckweg muss sie trotzdem
         // lesen koennen.
         vorzustand = vorzustand == null ? "" : vorzustand;
+        schild = schild == null ? "" : schild;
+    }
+
+    /** Ob diese Zeile einen Schildtext traegt [A43n]. */
+    public boolean hatSchild() {
+        return !schild.isBlank();
+    }
+
+    /** Dieselbe Zeile mit diesem Schildtext [A43n]. */
+    public Blockzeile mitSchild(String text) {
+        return new Blockzeile(id, zeitpunkt, spieler, ort, tat, gelungen, block,
+                vorzustand, text);
     }
 
     /** Ob diese Zeile den Vorzustand traegt, den ein Rueckweg braucht. */
@@ -145,6 +172,6 @@ public record Blockzeile(long id, Instant zeitpunkt, UUID spieler, Blockort ort,
                     + vergeben);
         }
         return new Blockzeile(vergeben, zeitpunkt, spieler, ort, tat, gelungen,
-                block, vorzustand);
+                block, vorzustand, schild);
     }
 }

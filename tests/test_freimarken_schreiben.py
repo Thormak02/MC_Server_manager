@@ -486,7 +486,7 @@ def test_sperrgrund_fragt_beide_quellen():
 # gruen.
 CONFIG_MIT_LISTEN = CONFIG + """
 welten:
-  marktstadt:
+  markstadt:
     # Die Torkoordinate als Flussliste - so steht sie in der ausgelieferten Datei.
     tor:
       von: [58, -60, 0]
@@ -514,7 +514,7 @@ def test_eine_listenstelle_laesst_sich_aendern(client, tmp_path):
     vorher = datei.read_text(encoding="utf-8").splitlines()
 
     antwort = _speichern(client, server_id, seite="welten",
-                         **{"feld:welten.marktstadt.tor.von[0]": "62"})
+                         **{"feld:welten.markstadt.tor.von[0]": "62"})
 
     assert antwort.status_code == 303
     nachher = datei.read_text(encoding="utf-8").splitlines()
@@ -549,8 +549,8 @@ def test_eine_gueltige_aenderung_neben_einer_liste_kommt_an(client, tmp_path):
                                inhalt=CONFIG_MIT_LISTEN)
 
     _speichern(client, server_id, seite="welten",
-               **{"feld:welten.marktstadt.tor.von[0]": "62",
-                  "feld:welten.marktstadt.kante": "4000"})
+               **{"feld:welten.markstadt.tor.von[0]": "62",
+                  "feld:welten.markstadt.kante": "4000"})
 
     inhalt = datei.read_text(encoding="utf-8")
     assert "kante: 4000" in inhalt

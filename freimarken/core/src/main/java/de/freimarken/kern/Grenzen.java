@@ -74,7 +74,7 @@ public final class Grenzen {
     }
 
     /**
-     * Ein Feld eines Rasters (Marktstadt-Parzelle, Freistadt, Insel, Wolke): Nummer =
+     * Ein Feld eines Rasters (Markstadt-Parzelle, Freistadt, Insel, Wolke): Nummer =
      * {@code floorDiv(wert, rasterWeite)}, Anfang = Nummer mal Rasterweite, {@code kante}
      * Bloecke breit.
      */
@@ -86,6 +86,22 @@ public final class Grenzen {
         int x = nummerX * rasterWeite;
         int z = nummerZ * rasterWeite;
         return new Grenze(art, x, z, x + kante - 1, z + kante - 1, besitzer, name);
+    }
+
+    /**
+     * Wie {@link #imRaster(Art, int, int, int, int, UUID, String)}, aber mit rechteckiger
+     * Zelle: eigene Weite und Kante je Achse (die Markstadt seit dem 12.12.2026).
+     */
+    public static Grenze imRaster(Art art, int weiteX, int weiteZ, int kanteX, int kanteZ,
+                                  int nummerX, int nummerZ, UUID besitzer, String name) {
+        if (weiteX < 1 || weiteZ < 1 || kanteX < 1 || kanteZ < 1 || kanteX > weiteX
+                || kanteZ > weiteZ) {
+            throw new IllegalArgumentException("Raster " + weiteX + "x" + weiteZ + "/"
+                    + kanteX + "x" + kanteZ);
+        }
+        int x = nummerX * weiteX;
+        int z = nummerZ * weiteZ;
+        return new Grenze(art, x, z, x + kanteX - 1, z + kanteZ - 1, besitzer, name);
     }
 
     /** Ein Grundstueck aus Zellen von {@code zellKante} Bloecken. */

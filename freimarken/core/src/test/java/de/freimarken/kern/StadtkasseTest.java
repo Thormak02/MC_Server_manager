@@ -38,7 +38,7 @@ class StadtkasseTest {
 
     /** Eine gewoehnliche Parzelle - sie hat keine Kasse. */
     private static Parzelle parzelle() {
-        return new Parzelle(9L, "freimarken:marktstadt", 0, 0, ANNA, Set.of(), 0L,
+        return new Parzelle(9L, "freimarken:markstadt", 0, 0, ANNA, Set.of(), 0L,
                 Instant.EPOCH, Art.PARZELLE, Parzelle.KEIN_ELTERNTEIL, Zustand.AKTIV);
     }
 

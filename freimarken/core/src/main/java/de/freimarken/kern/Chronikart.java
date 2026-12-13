@@ -15,7 +15,9 @@ public enum Chronikart {
     TERMIN("termin"),
     ANGELSIEGER("angelsieger"),
     ANGELREKORD("angelrekord"),
-    INSELSPITZE("inselspitze");
+    INSELSPITZE("inselspitze"),
+    /** Ein Miniboss besiegt (Stand SIEG), gedrosselt je Art, Welt und Tag [Y47]. */
+    GEGNER_SIEG("gegner_sieg");
 
     private final String schluessel;
 
@@ -34,7 +36,7 @@ public enum Chronikart {
             case STADT_AUFGELOEST -> STADT_GEGRUENDET;
             case ANGELSIEGER -> ANGELREKORD;
             case ANGELREKORD -> ANGELSIEGER;
-            case TERMIN, INSELSPITZE -> this;
+            case TERMIN, INSELSPITZE, GEGNER_SIEG -> this;
         };
     }
 

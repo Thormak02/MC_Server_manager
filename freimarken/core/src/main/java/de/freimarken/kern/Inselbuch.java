@@ -12,7 +12,7 @@ import java.util.UUID;
  * demselben Grund, aus dem jene getrennt sind: Jedes haelt seine Geometrie als FELD. Das
  * Besitzbuch sieht aus, als koenne es mehrere Welten - es kann es nicht, denn {@code welt}
  * ist nur ein Parameter, waehrend Grenze und Plan fest verdrahtet sind. Wer das Nehmen
- * einer Insel durch das Besitzbuch fuehrte, bekaeme Marktstadt-Geometrie auf das Meer.
+ * einer Insel durch das Besitzbuch fuehrte, bekaeme Markstadt-Geometrie auf das Meer.
  *
  * <p><b>Viel kleiner als das Freistadtbuch</b>, und das ist keine Sparsamkeit, sondern die
  * Natur der Sache: Eine Insel hat keinen Namen, keine Kasse, keine Buerger, keine Regeln,

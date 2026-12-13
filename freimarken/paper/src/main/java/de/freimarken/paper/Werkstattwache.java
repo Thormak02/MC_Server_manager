@@ -4,12 +4,13 @@ import de.freimarken.kern.Werkstattregel;
 import de.freimarken.kern.Werkstattregel.Stueck;
 import de.freimarken.kern.Werkstattregel.Weg;
 import io.papermc.paper.event.player.PlayerPurchaseEvent;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.block.BrushableBlock;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.enchantments.Enchantment;
@@ -468,7 +469,8 @@ final class Werkstattwache implements Listener {
         Enchantment ersatz = null;
         if (ersatzName != null && !ersatzName.isEmpty()) {
             NamespacedKey schluessel = NamespacedKey.fromString(ersatzName);
-            ersatz = schluessel == null ? null : Registry.ENCHANTMENT.get(schluessel);
+            ersatz = schluessel == null ? null : RegistryAccess.registryAccess()
+                    .getRegistry(RegistryKey.ENCHANTMENT).get(schluessel);
             if (ersatz == null) {
                 klagen.add("werkstatt.mending-ersatz: '" + ersatzName + "' ist keine"
                         + " Verzauberung - ein Mending-Buch ohne weitere Verzauberung faellt"

@@ -92,6 +92,7 @@ final class Sprachschluessel {
             AuftragSatz.class,
             StiftertafelSatz.class,
             VorratSatz.class,
+            AuktionSatz.class,
             BuendnisSatz.class,
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             HausSatz.class,
@@ -106,6 +107,10 @@ final class Sprachschluessel {
             StadtmenueSatz.class,
             DrachenSatz.class,
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            GegnerSatz.class,
+            // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
+            HochwaldSatz.class,
+            // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
             ChunkgrenzeSatz.class,
             BodennachzugSatz.class,
             SchmiedSatz.class);
@@ -409,6 +414,18 @@ final class Sprachschluessel {
     }
 
     /**
+     * Was ruht, wenn eine Freistadt die Auflage verliert [B43] - die EINE Wahl, ein
+     * {@code switch} ohne {@code default} wie bei {@link #auflagenwort}.
+     */
+    static Satz auflagenfolge(Freistadtbuch.Gattert gattert) {
+        return switch (gattert) {
+            case TELEPORTER -> FreistadtSatz.AUFLAGE_FOLGE_TELEPORTER;
+            case LADENRECHT -> FreistadtSatz.AUFLAGE_FOLGE_LADENRECHT;
+            case BEIDES -> FreistadtSatz.AUFLAGE_FOLGE_BEIDES;
+        };
+    }
+
+    /**
      * Statt eines {@code switch} in {@link Shoptext} - der Satz zu einem Anlagebescheid.
      *
      * <p>Dieselbe Bauart wie {@link #bescheid} und aus demselben Grund: Die Zuordnung
@@ -673,6 +690,12 @@ final class Sprachschluessel {
             if (auflage != Freistadtbuch.Auflage.ERFUELLT) {
                 pfade.add(auflagenwort(auflage).pfad());
             }
+        }
+        // Die drei Worte, WAS ruht, wenn die Auflage wegfaellt [B43], ueber
+        // auflagenfolge gewaehlt. Gedeckt in KantenB43Test: jede Art durch die echte
+        // Zeile der ausgelieferten Vorlage.
+        for (Freistadtbuch.Gattert gattert : Freistadtbuch.Gattert.values()) {
+            pfade.add(auflagenfolge(gattert).pfad());
         }
         // Die Saetze der Kistenshops, ueber shopAnlage und schildfehler gewaehlt.
         // ABGEBAUT und KEIN_SHOP fehlen mit Absicht: Sie werfen dort, siehe die

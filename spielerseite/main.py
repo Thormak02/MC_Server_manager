@@ -100,10 +100,29 @@ BIBLIOTHEKEN_GROESSE = 1_000_000
 BIBLIOTHEKEN_VORGAENGER = 1
 
 
+def _code_geheimnis(einstellungen: Einstellungen) -> bytes | None:
+    """Das Geheimnis der Codeablage aus der Zugangsdatei - None, wenn es fehlt (dann
+    legt die Seite wie bisher SHA-256 ab; EINE Zeile im Protokoll sagt es)."""
+    from spielerseite.zugang import SCHLUESSEL_CODE_GEHEIMNIS, ZugangFehlt, code_geheimnis, \
+        lies_properties
+
+    try:
+        geheimnis = code_geheimnis(lies_properties(einstellungen.zugang_datei))
+    except ZugangFehlt:
+        geheimnis = None
+    if geheimnis is None:
+        log.warning("Weder %s noch ein Kennwort in der Zugangsdatei - eingeloeste "
+                    "Codes werden ohne Geheimnis (SHA-256) abgelegt.",
+                    SCHLUESSEL_CODE_GEHEIMNIS)
+    return geheimnis
+
+
 def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | None = None,
-               uhr: Uhr | None = None, schluessel: bytes | None = None) -> FastAPI:
-    """``schluessel`` setzen nur die Proben; sonst zieht jeder Lauf seinen eigenen
-    (``Laufzeit.schluessel``)."""
+               uhr: Uhr | None = None, schluessel: bytes | None = None,
+               code_geheimnis: bytes | None = None) -> FastAPI:
+    """``schluessel`` und ``code_geheimnis`` setzen nur die Proben; sonst zieht jeder Lauf
+    seinen eigenen Schluessel (``Laufzeit.schluessel``), und das Geheimnis der Codeablage
+    kommt aus der Zugangsdatei (``zugang.SCHLUESSEL_CODE_GEHEIMNIS``)."""
     einstellungen = einstellungen or Einstellungen()
     uhr = uhr or systemuhr
     eigene_quelle = quelle is None
@@ -138,6 +157,8 @@ def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | N
         quelle=quelle,
         uhr=uhr,
         schluessel=schluessel if schluessel is not None else secrets.token_bytes(32),
+        code_geheimnis=(code_geheimnis if code_geheimnis is not None
+                        else (_code_geheimnis(einstellungen) if eigene_quelle else None)),
         bremse=Bremse(fenster_sekunden=einstellungen.bremse_fenster_sekunden,
                       je_adresse=einstellungen.bremse_je_adresse,
                       gesamt=einstellungen.bremse_gesamt,

@@ -11,7 +11,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Die Schlange aller Arbeiten am Boden der Marktstadt [F37] - Fuellen, Zurueckbauen,
+ * Die Schlange aller Arbeiten am Boden der Markstadt [F37] - Fuellen, Zurueckbauen,
  * Abschaetzen und Nachziehen, in EINER Reihe.
  *
  * <p>Warum eine Schlange: Die Spaltenschleife des {@link Wegbau} konnte bei einer grossen,

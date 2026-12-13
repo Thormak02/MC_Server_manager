@@ -42,7 +42,7 @@ class WerderBefehlTest {
 
     private static final String WELT = "freimarken:hafenwerder";
 
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
 
     private static final long PREIS = Inselwerte.VORGABE_PREIS;
 
@@ -151,7 +151,7 @@ class WerderBefehlTest {
     @DisplayName("Die Liste geht UEBERALL - wer sie braucht, steht nicht darauf")
     void listeAuchAusserhalb() throws CommandSyntaxException {
         buch.nehmen(WELT, anna.kennung(), mitte(1), mitte(1), 9);
-        anna.anOrt(new Location(Serverprobe.welt(MARKTSTADT), 0, 64, 0));
+        anna.anOrt(new Location(Serverprobe.welt(MARKSTADT), 0, 64, 0));
 
         probe().tippe("werder", anna);
 
@@ -230,7 +230,7 @@ class WerderBefehlTest {
     @Test
     @DisplayName("Ausserhalb von Hafenwerder wird nichts genommen")
     void nehmenNurInHafenwerder() throws CommandSyntaxException {
-        anna.anOrt(new Location(Serverprobe.welt(MARKTSTADT), mitte(1), 64, mitte(1)));
+        anna.anOrt(new Location(Serverprobe.welt(MARKSTADT), mitte(1), 64, mitte(1)));
 
         probe().tippe("werder hafen nehmen", anna);
 

@@ -51,7 +51,7 @@ class HilfeWikiTest {
         return new HilfeBefehle(Sprachprobe.spracheAusDemJar(), () -> w);
     }
 
-    private static ClickEvent klick(Component zeile) {
+    private static ClickEvent<?> klick(Component zeile) {
         return zeile.clickEvent();
     }
 
@@ -266,7 +266,8 @@ class HilfeWikiTest {
         }
         var e = Hilfeliste.ausKonfiguration(datei(text));
         assertEquals(List.of(), e.klagen());
-        assertEquals(10, e.werte().themen().size());
+        // [Q45 G3] +1: gegner (Minibosse und besondere Wesen).
+        assertEquals(11, e.werte().themen().size());
         assertTrue(e.werte().helpUmlenken());
         Sprache sprache = Sprachprobe.spracheAusDemJar();
         List<String> fehlen = new ArrayList<>();

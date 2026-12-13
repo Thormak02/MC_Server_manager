@@ -333,7 +333,9 @@ class TeamlisteTest {
                 // 08.12.2026: anstoessige Aushangzeilen entfernen - Moderator und Verwalter.
                 "freimarken.werbung.verwalten",
                 // 09.12.2026 (A16): Streit um Dienste schlichten - Moderator und Verwalter.
-                "freimarken.auftrag.schlichten");
+                "freimarken.auftrag.schlichten",
+                // 12.12.2026 (K44): zurueckrollen nur der Verwalter, der Moderator liest.
+                "freimarken.blockbuch.zurueck");
 
         assertEquals(List.of(),
                 Teamliste.unbekannteRechte(Teamwerte.VORGABE, angemeldet),

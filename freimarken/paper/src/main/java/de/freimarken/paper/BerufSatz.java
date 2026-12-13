@@ -339,6 +339,8 @@ enum BerufSatz implements Satz {
     FERTIGKEIT_NAECHSTE("beruf.fertigkeiten.naechste", Art.SATZ, "faehigkeit", "stufe"),
     /** Das Wort fuer die Faehigkeit Doppelter Ertrag. */
     FERTIGKEIT_ART_DOPPELTER_ERTRAG("beruf.fertigkeiten.art.doppelter-ertrag", Art.WORT),
+    /** Das Wort fuer die Faehigkeit Reiche Beute [P44]. */
+    FERTIGKEIT_ART_REICHE_BEUTE("beruf.fertigkeiten.art.reiche-beute", Art.WORT),
 
     // --- Der Verdienst: zwei Handbalken ----------------------------------------
 
@@ -395,6 +397,8 @@ enum BerufSatz implements Satz {
     TAETIGKEIT_FISCHEN("beruf.taetigkeit.fischen", Art.WORT),
     TAETIGKEIT_TOETEN("beruf.taetigkeit.toeten", Art.WORT),
     TAETIGKEIT_ZUECHTEN("beruf.taetigkeit.zuechten", Art.WORT),
+    /** Das Wort fuer die Verdienst-Ereignisse [J44]. */
+    TAETIGKEIT_EREIGNIS("beruf.taetigkeit.ereignis", Art.WORT),
 
     /**
      * Die Ablage antwortet nicht.
@@ -470,6 +474,7 @@ enum BerufSatz implements Satz {
             case FISCHEN -> TAETIGKEIT_FISCHEN;
             case TOETEN -> TAETIGKEIT_TOETEN;
             case ZUECHTEN -> TAETIGKEIT_ZUECHTEN;
+            case EREIGNIS -> TAETIGKEIT_EREIGNIS;
         };
     }
 }

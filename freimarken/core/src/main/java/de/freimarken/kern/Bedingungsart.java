@@ -78,7 +78,15 @@ public enum Bedingungsart {
      * Siedler damit unerreichbar, bis die Altfurt-Einspielung sie eintraegt; der Start
      * klagt dann.
      */
-    RUNDGANG("rundgang", "Rundgang abgeschlossen", 1L);
+    RUNDGANG("rundgang", "Rundgang abgeschlossen", 1L),
+
+    /**
+     * Wie viele Bloecke der Spieler auf seinen EIGENEN Parzellen selbst gesetzt hat, laut
+     * Blockbuch - "eigene Parzelle bebaut" fuer den Buerger [K44, Nutzer 12.12.2026].
+     * Gemessen von {@link Bauzaehlung}; die Obergrenze ist zugleich die Zaehlgrenze.
+     */
+    PARZELLE_BEBAUT("parzelle-bebaut", "selbst gesetzte Bloecke auf eigenen Parzellen",
+            10_000L);
 
     private final String schluessel;
 
@@ -141,8 +149,8 @@ public enum Bedingungsart {
      */
     public boolean istGeld() {
         return switch (this) {
-            case TAETIGE_STUNDEN, ANWESENHEIT_STUNDEN, PARZELLEN, BERUF, RUNDGANG
-                    -> false;
+            case TAETIGE_STUNDEN, ANWESENHEIT_STUNDEN, PARZELLEN, BERUF, RUNDGANG,
+                    PARZELLE_BEBAUT -> false;
             case GUTHABEN -> true;
         };
     }

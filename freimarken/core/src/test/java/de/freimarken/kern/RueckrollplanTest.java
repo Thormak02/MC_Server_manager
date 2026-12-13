@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class RueckrollplanTest {
 
     private static final UUID ANNA = UUID.fromString("0000a11a-0000-0000-0000-000000000001");
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
     private static final Instant ZEHN_UHR = Instant.parse("2026-11-26T10:00:00Z");
 
     private static Blockort ort(int x, int y, int z) {

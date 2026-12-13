@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.logging.Logger;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -54,6 +55,11 @@ final class Dialogeingabe {
      * nicht durch darf, sonst leer. Ohne {@link #mitSperre} laesst sie alles durch.
      */
     private volatile BiFunction<Player, String, List<Component>> sperre = (wer, text) -> List.of();
+    /**
+     * Wen der Server zu einer Kennung gerade fuehrt [W45] - vorgegeben der Server selbst,
+     * eine Naht nur fuer die Proben ({@link #gibAnwesend}).
+     */
+    private volatile Function<UUID, Player> anwesend = Bukkit::getPlayer;
 
     Dialogeingabe(Sprache sprache, Spaeter spaeter, Logger protokoll) {
         if (sprache == null || spaeter == null || protokoll == null) {
@@ -71,6 +77,15 @@ final class Dialogeingabe {
             throw new IllegalArgumentException("Eine Sperre, die nichts ist, gibt es nicht");
         }
         this.sperre = neu;
+        return this;
+    }
+
+    /** Nur fuer die Proben [W45]: wer zu einer Kennung angemeldet ist. */
+    Dialogeingabe gibAnwesend(Function<UUID, Player> neu) {
+        if (neu == null) {
+            throw new IllegalArgumentException("Ohne Antwort auf \"wer ist da\" kein Fenster");
+        }
+        this.anwesend = neu;
         return this;
     }
 
@@ -94,18 +109,17 @@ final class Dialogeingabe {
      */
     void frage(Player wer, Texteingabe eingabe, List<Component> hinweis,
                Consumer<String> weiter, Consumer<Player> zurueck, boolean escErlaubt) {
-        UUID kennung = wer.getUniqueId();
         ClickCallback.Options einmal = ClickCallback.Options.builder().uses(1)
                 .lifetime(GILT).build();
         ActionButton ja = ActionButton.create(
                 sprache.eineZeile(MenueSatz.EINGABE_WEITER, Einsatz.keine()), null,
                 KNOPFBREITE, DialogAction.customClick((antwort, klicker) ->
-                        aufHauptfaden(klicker, kennung, p -> beantworte(p, eingabe,
+                        aufHauptfaden(klicker, wer, p -> beantworte(p, eingabe,
                                 antwort.getText(FELD), weiter, zurueck, escErlaubt)), einmal));
         ActionButton nein = ActionButton.create(
                 sprache.eineZeile(MenueSatz.EINGABE_ABBRECHEN, Einsatz.keine()), null,
                 KNOPFBREITE, DialogAction.customClick((antwort, klicker) ->
-                        aufHauptfaden(klicker, kennung, zurueck), einmal));
+                        aufHauptfaden(klicker, wer, zurueck), einmal));
         List<DialogBody> koerper = new ArrayList<>();
         for (Component zeile : hinweis) {
             koerper.add(DialogBody.plainMessage(zeile));
@@ -147,21 +161,43 @@ final class Dialogeingabe {
         }
     }
 
-    /** Nur der gefragte Spieler, und immer auf dem Hauptfaden. */
-    private void aufHauptfaden(Audience klicker, UUID kennung, Consumer<Player> tat) {
-        if (!(klicker instanceof Player p) || !kennung.equals(p.getUniqueId())) {
-            return;
-        }
+    /** Immer auf dem Hauptfaden; ob die Antwort gilt, entscheidet {@link #nimmAntwort}. */
+    private void aufHauptfaden(Audience klicker, Player gefragt, Consumer<Player> tat) {
         if (!fadenGenannt) {
             fadenGenannt = true;
             protokoll.info("Texteingabe: die erste Antwort kam auf dem "
                     + (Bukkit.isPrimaryThread() ? "Hauptfaden" : "Nebenfaden")
                     + " - sie wird in jedem Fall im naechsten Tick bearbeitet.");
         }
-        spaeter.in(1L, () -> {
-            if (p.isOnline()) {
-                tat.accept(p);
-            }
-        });
+        spaeter.in(1L, () -> nimmAntwort(klicker, gefragt, tat));
+    }
+
+    /**
+     * Die Antwort, im naechsten Tick auf dem Hauptfaden [W45]: Sie gilt nur, wenn GENAU das
+     * gefragte Spielerobjekt geklickt hat UND der Server zu dessen Kennung noch genau dieses
+     * Objekt fuehrt. Sonst wird sie verworfen, mit einer Zeile im Protokoll.
+     *
+     * <p>Die Rueckrufe aller Aufrufer halten das Objekt fest, mit dem gefragt wurde. Nach Ab-
+     * und Anmelden ist es ein altes; ein veraenderter Client kann den gemerkten Knopf aus der
+     * neuen Sitzung schicken. Dann laese der Rueckruf Hand und Inventar des ALTEN Objekts,
+     * nahme dort, und der neue Spieler behielte die Ware. Darum reicht die Kennung nicht, und
+     * die Online-Frage des Objekts auch nicht - sie geht ueber die Kennung. Abgemeldet heisst:
+     * der Server liefert zur Kennung nichts, also ungleich.
+     */
+    void nimmAntwort(Audience klicker, Player gefragt, Consumer<Player> tat) {
+        if (klicker != gefragt) {
+            protokoll.warning("Texteingabe verworfen: Die Antwort kam nicht vom gefragten"
+                    + " Spielerobjekt (" + gefragt.getName() + ", " + gefragt.getUniqueId()
+                    + ", geklickt hat " + (klicker instanceof Player p
+                    ? "ein anderes Objekt zu " + p.getUniqueId() : "kein Spieler") + ").");
+            return;
+        }
+        if (anwesend.apply(gefragt.getUniqueId()) != gefragt) {
+            protokoll.warning("Texteingabe verworfen: " + gefragt.getName() + " ("
+                    + gefragt.getUniqueId() + ") ist nicht mehr dieselbe Sitzung -"
+                    + " abgemeldet oder neu angemeldet.");
+            return;
+        }
+        tat.accept(gefragt);
     }
 }

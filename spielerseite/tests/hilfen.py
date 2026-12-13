@@ -166,6 +166,7 @@ def einstellungen(**anders: Any) -> Einstellungen:
         termine_vergangene=30,
         angelsieger_zeilen=7,
         chronik_eintraege=200,
+        chronik_siege=30,
         wirtschaft_berichte=12,
         wolkenwelt="wolkenwerder",
         # Ein Ordner, den es nicht gibt: Wer Rechtstexte braucht, legt sie in tmp_path an

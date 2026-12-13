@@ -8,7 +8,7 @@ import java.util.List;
  * <p>Reine Rechnerei wie {@link Rasterplan} und {@link Stadtgrenze}, bewusst ohne
  * Minecraft. Der Anlass ist eine Zeile aus Plan Abschnitt 4, die ohne diese Klasse jeder
  * von Hand nachrechnen muesste: „Ein spawnzentriertes Werkzeug braeuchte um 32/32 den
- * Radius 1.530, sonst fehlt der ganze Westring." Die Marktstadt liegt um -3,5/-3,5, und
+ * Radius 1.530, sonst fehlt der ganze Westring." Die Markstadt liegt um -3,5/-3,5, und
  * ein Vorgenerator, der Mitte und Radius vom Spawn nimmt, laesst genau deshalb einen
  * Streifen aus - der faellt erst auf, wenn ein Spieler hinlaeuft und das Gelaende
  * waehrend des Spiels entsteht.
@@ -49,7 +49,7 @@ public record Chunkfeld(int blockVonX, int blockBisX, int blockVonZ, int blockBi
      * Das Feld zu einer Weltgrenze.
      *
      * <p>Beide Achsen getrennt, weil {@code WorldBorder.setCenter} zwei Werte nimmt. Die
-     * Marktstadt setzt auf beiden -3,5, die uebrigen Welten 0 - aber eine Klasse, die das
+     * Markstadt setzt auf beiden -3,5, die uebrigen Welten 0 - aber eine Klasse, die das
      * voraussetzt, gibt irgendwann eine falsche Antwort, ohne dass es auffaellt.
      *
      * @param kante die Kantenlaenge der Grenze - ein Durchmesser, kein Radius
@@ -64,7 +64,7 @@ public record Chunkfeld(int blockVonX, int blockBisX, int blockVonZ, int blockBi
                 (int) Math.floor(mitteZ - halb), (int) Math.ceil(mitteZ + halb) - 1);
     }
 
-    /** Das Feld der Marktstadt - aus ihrer gerechneten Grenze, nicht aus einer Zahl. */
+    /** Das Feld der Markstadt - aus ihrer gerechneten Grenze, nicht aus einer Zahl. */
     public static Chunkfeld ausStadtgrenze(Stadtgrenze grenze) {
         return ausGrenze(grenze.mitte(), grenze.mitte(), grenze.kante());
     }
@@ -97,7 +97,7 @@ public record Chunkfeld(int blockVonX, int blockBisX, int blockVonZ, int blockBi
      * Zielchunks -25..25 deckt 4 Regionen ab, auf der Platte lagen danach <b>16</b>
      * Dateien (Regionen -2..1 je Achse). Der Grund ist die Erzeugung selbst - ein Chunk am
      * Rand braucht seine Nachbarn, und eine Regionsdatei entsteht, sobald ein einziger
-     * Chunk in ihr angefasst wird. Fuer die Marktstadt heisst das: 36 Regionen im Feld,
+     * Chunk in ihr angefasst wird. Fuer die Markstadt heisst das: 36 Regionen im Feld,
      * auf der Platte sind rund 64 Dateien zu erwarten.
      *
      * <p>Deshalb taugt die Zahl zum Abschaetzen des Platzbedarfs, aber <b>nicht</b> als
@@ -116,7 +116,7 @@ public record Chunkfeld(int blockVonX, int blockBisX, int blockVonZ, int blockBi
     /**
      * Welchen Radius ein Werkzeug braucht, das um DIESEN Punkt arbeitet.
      *
-     * <p>Das ist die Zeile aus Plan Abschnitt 4 als Rechnung: Fuer die Marktstadt ergibt
+     * <p>Das ist die Zeile aus Plan Abschnitt 4 als Rechnung: Fuer die Markstadt ergibt
      * {@code radiusUm(32, 32)} die 1.530, {@code radiusUm(-4, -4)} dagegen 1.494. Ein
      * Werkzeug mit dem falschen Mittelpunkt erzeugt also entweder 5 % mehr Flaeche als
      * noetig oder - schlimmer - laesst eine Seite aus.
@@ -131,7 +131,7 @@ public record Chunkfeld(int blockVonX, int blockBisX, int blockVonZ, int blockBi
     /**
      * Der ganzzahlige Mittelpunkt, der den kleinsten Radius ergibt.
      *
-     * <p>Noetig, weil die Grenze der Marktstadt um -3,5 liegt und ein Werkzeug wie Chunky
+     * <p>Noetig, weil die Grenze der Markstadt um -3,5 liegt und ein Werkzeug wie Chunky
      * ganze Zahlen nimmt. Die Mitte des Blockbereichs ist die richtige Antwort, nicht die
      * gerundete Grenzmitte: Aus -3,5 wuerde kaufmaennisch -3, und das kostet auf der
      * Westseite zwei Bloecke Radius mehr als -4.

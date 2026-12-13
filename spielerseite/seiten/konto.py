@@ -57,7 +57,7 @@ def verknuepfen_absenden(request: Request, code: str = Form("")) -> Response:
     adresse = request.client.host if request.client else "unbekannt"
     try:
         ergebnis = loese_ein(code, adresse, quelle=laufzeit.quelle, bremse=laufzeit.bremse,
-                             uhr=laufzeit.uhr)
+                             uhr=laufzeit.uhr, geheimnis=laufzeit.code_geheimnis)
     except DatenFehler as fehler:
         log.warning("Verknuepfen gescheitert: %s", fehler.genauer)
         return zeige(request, "verknuepfen.html", titel="Konto verknüpfen", absage="",

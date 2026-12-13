@@ -69,7 +69,14 @@ public enum Kosmetikart {
      * Ein Jungtier, das dem Spieler folgt [09.12.2026, C15] - Kosmetik: es kaempft nicht,
      * vermehrt sich nicht und laesst nichts fallen. Gezeigt ueber die Begleiterwache.
      */
-    HAUSTIER("haustier", Traeger.SPIELER);
+    HAUSTIER("haustier", Traeger.SPIELER),
+
+    /**
+     * Ein weiterer Heimatpunkt [12.12.2026, I44] - wirkt durch BESITZ und nicht durch
+     * Anlegen: Je gekauftem Posten dieser Art hat der Spieler einen Heimatplatz mehr, ueber
+     * der Rangleiter und ohne Mark. Gezaehlt in {@code Kosmetikhaus.heimatplaetze}.
+     */
+    HEIMATPLATZ("heimatplatz", Traeger.SPIELER);
 
     /**
      * Wem die Kosmetik gehoert.
@@ -113,6 +120,13 @@ public enum Kosmetikart {
      */
     public boolean istSpur() {
         return this == LAUFSPUR || this == PFEILSPUR || this == FLUGSPUR || this == REITSPUR;
+    }
+
+    /**
+     * Ob diese Art durch BESITZ wirkt [I44] - Anlegen und Ablegen aendern daran nichts.
+     */
+    public boolean wirktDurchBesitz() {
+        return this == HEIMATPLATZ;
     }
 
     /**

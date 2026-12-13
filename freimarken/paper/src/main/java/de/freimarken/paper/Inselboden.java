@@ -77,7 +77,7 @@ final class Inselboden {
      * Was unter dem obersten Block liegt.
      *
      * <p>Drei Schichten Erde, darunter Stein, auf der Weltunterkante Grundgestein -
-     * dieselbe Spalte wie in der Marktstadt und auf einem Stadtfeld. Dass die Erde unter
+     * dieselbe Spalte wie in der Markstadt und auf einem Stadtfeld. Dass die Erde unter
      * Wasser weitergeht, ist richtig und nicht nachlaessig: Ein Meeresgrund aus Erde ist
      * das, worauf Seegras waechst.
      *

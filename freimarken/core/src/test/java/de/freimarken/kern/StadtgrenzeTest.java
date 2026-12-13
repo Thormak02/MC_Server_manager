@@ -15,15 +15,15 @@ import org.junit.jupiter.api.Test;
  */
 class StadtgrenzeTest {
 
-    private final Rasterplan plan = Rasterplan.marktstadt();
-    private final Stadtgrenze grenze = Stadtgrenze.marktstadt();
+    private final Rasterplan plan = Rasterplan.alt();
+    private final Stadtgrenze grenze = Stadtgrenze.alt();
 
     @Test
     @DisplayName("Aus dem Wunsch 3.000 werden 42 Parzellen je Achse, Nummern -21 bis 20")
     void ausDemWunschWirdDasRaster() {
-        assertEquals(42, grenze.zellenJeAchse());
-        assertEquals(-21, grenze.von());
-        assertEquals(20, grenze.bis());
+        assertEquals(42, grenze.zellenX());
+        assertEquals(-21, grenze.vonX());
+        assertEquals(20, grenze.bisX());
         // Plan Abschnitt 4 nennt "~1.760 Parzellen".
         assertEquals(1764L, grenze.parzellenZahl());
     }
@@ -59,9 +59,9 @@ class StadtgrenzeTest {
     @Test
     @DisplayName("Jede erlaubte Parzelle liegt mit allen 71 Bloecken innerhalb der Grenze")
     void erlaubteParzellenLiegenGanzInnen() {
-        for (int zelle = grenze.von(); zelle <= grenze.bis(); zelle++) {
+        for (int zelle = grenze.vonX(); zelle <= grenze.bisX(); zelle++) {
             int anfang = plan.ursprungX(zelle);
-            for (int versatz = 0; versatz < plan.rasterWeite(); versatz++) {
+            for (int versatz = 0; versatz < plan.rasterWeiteX(); versatz++) {
                 int block = anfang + versatz;
                 assertTrue(block >= grenze.kleinsterBlock() && block <= grenze.groessterBlock(),
                         "Block " + block + " der Zelle " + zelle + " liegt ausserhalb");
@@ -88,7 +88,7 @@ class StadtgrenzeTest {
         assertFalse(grenze.enthaeltParzelle(21, 0));
         assertTrue(grenze.enthaeltParzelle(20, 0));
         // Westen: Das Bauland der Zelle -22 endet bei -1499, die Grenze beginnt bei -1498.
-        assertEquals(-1499, plan.ursprungX(-22) + plan.parzellenKante() - 1);
+        assertEquals(-1499, plan.ursprungX(-22) + plan.parzellenBreite() - 1);
         assertFalse(grenze.enthaeltParzelle(-22, 0));
         assertTrue(grenze.enthaeltParzelle(-21, 0));
     }
@@ -110,9 +110,9 @@ class StadtgrenzeTest {
     @Test
     @DisplayName("Die Zellenzahl wird abgerundet und ist immer gerade")
     void immerAbgerundetUndGerade() {
-        assertEquals(42, Stadtgrenze.ausKante(plan, 3000).zellenJeAchse());
-        assertEquals(42, Stadtgrenze.ausKante(plan, 3130).zellenJeAchse());
-        assertEquals(44, Stadtgrenze.ausKante(plan, 3131).zellenJeAchse());
+        assertEquals(42, Stadtgrenze.ausKante(plan, 3000).zellenX());
+        assertEquals(42, Stadtgrenze.ausKante(plan, 3130).zellenX());
+        assertEquals(44, Stadtgrenze.ausKante(plan, 3131).zellenX());
     }
 
     @Test
@@ -137,8 +137,8 @@ class StadtgrenzeTest {
     @DisplayName("Erweitern ist rein additiv - was drin war, bleibt drin")
     void erweiternIstAdditiv() {
         Stadtgrenze groesser = Stadtgrenze.ausKante(plan, 4267);
-        for (int x = grenze.von(); x <= grenze.bis(); x++) {
-            for (int z = grenze.von(); z <= grenze.bis(); z++) {
+        for (int x = grenze.vonX(); x <= grenze.bisX(); x++) {
+            for (int z = grenze.vonZ(); z <= grenze.bisZ(); z++) {
                 assertTrue(groesser.enthaeltParzelle(x, z),
                         "Parzelle " + x + "/" + z + " faellt beim Erweitern heraus");
             }
@@ -195,7 +195,7 @@ class StadtgrenzeTest {
         assertEquals(3000, Stadtgrenze.wirksameKante(plan, 3000, 0.0, false));
         Stadtgrenze trotzdem = Stadtgrenze.ausKante(
                 plan, Stadtgrenze.wirksameKante(plan, 3000, 10.0, false));
-        assertEquals(42, trotzdem.zellenJeAchse());
+        assertEquals(42, trotzdem.zellenX());
     }
 
     @Test

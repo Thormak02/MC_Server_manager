@@ -39,7 +39,9 @@
     {% endif %}
     {% if a.inhalt %}<p class="zeilen">{{ a.inhalt }}</p>{% endif %}
     {% if a.art == "mitgliedschaft" %}
-    <p class="leise">Endet von selbst nach {{ a.tage }} {{ "Tag" if a.tage == 1 else "Tagen" }} – kein Abo.</p>
+    <p class="leise">Endet von selbst nach {{ a.tage }} {{ "Tag" if a.tage == 1 else "Tagen" }} – kein Abo.
+      Dieselbe Stufe verlängert eine laufende Mitgliedschaft; eine andere Stufe gibt es erst nach
+      ihrem Ablauf, ohne Anrechnung der restlichen Tage.</p>
     {% endif %}
     {% if a.verschenkbar %}<p class="leise">Auch als Geschenk für einen anderen Spieler.</p>{% endif %}
     {% if oeffnung.offen %}

@@ -272,7 +272,8 @@ class FaehigkeitenJ4cTest {
         // Befunde J4a: Beute an der Stundenmenge, Aufraeumen beim Start und beim Abschalten.
         String hand = Quellen.ohneKommentare(Quellen.text(Quellen.ordner()
                 .resolve("Faehigkeitshand.java")));
-        assertTrue(hand.contains("|| stundeVoll.test(wer.getUniqueId())"));
+        // [P44] Die Riegel stehen jetzt in der Zweigwahl fuer Saubere und Reiche Beute.
+        assertTrue(hand.contains("beutezweig(stundeVoll.test(wer.getUniqueId()),"));
         String plugin = Quellen.ohneKommentare(Quellen.text(Quellen.ordner()
                 .resolve("FreimarkenPlugin.java")));
         assertTrue(plugin.contains("hand.setzeStundeVoll(wer -> verdienstbuch.stundeVoll(wer,"));

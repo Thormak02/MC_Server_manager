@@ -107,7 +107,7 @@ class FertigkeitenBahnCTest {
 
     // --- Behebung C39: Kettenriegel, Dupe-Riegel, Meisterbuch, Lohnsatz, Schluessel ------
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
 
     /** Eine Welt aus Stein - die Probe bricht nur. */
     private static final class Steinwelt implements Weltgriff {

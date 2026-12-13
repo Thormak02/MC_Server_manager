@@ -2,6 +2,7 @@
 {% block inhalt %}
 <section class="blatt">
   <h1>Ranglisten</h1>
+  {% from "_bild.html" import ort_figur %}{{ ort_figur("regatta_start") }}
   <nav class="reiter" aria-label="Rangliste wählen">
     <ul>
     {% for l in listen %}
@@ -47,6 +48,8 @@
   <p class="leise">Der Kontostand in Mark. Stadtkassen zählen nicht mit, und wer nichts auf dem Konto hat, steht nicht in der Liste.</p>
   {% elif liste.schluessel == "wolkenwerder" %}
   <p class="leise">Die Inseln in Wolkenwerder nach Punkten, in derselben Reihenfolge wie <code>/wolke rangliste</code> im Spiel. Die Stufe ist die Zahl der erfüllten Herausforderungen.</p>
+  {% elif liste.schluessel == "bezwinger" %}
+  <p class="leise">Siege über Minibosse in den freien Welten, alle Zeiten. Es zählt, wer einen nennenswerten Anteil am Kampf hatte; ein Boss, der vor allem durch Lava, Leere oder Golems fiel, zählt nicht.</p>
   {% elif liste.schluessel == "goenner" %}
   <p class="leise">Die Spenden an <a href="/bundesprojekte">Bundesprojekte</a>, über alle Projekte zusammengezählt. Was nach einem Abbruch zurückgezahlt wurde, zählt nicht mit.</p>
   {% else %}

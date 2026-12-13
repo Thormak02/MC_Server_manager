@@ -8,6 +8,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.freimarken.kern.Kistenshop;
 import de.freimarken.kern.Seitenregel;
+import de.freimarken.kern.Shopabbau;
+import de.freimarken.kern.Shopmeldeart;
 import de.freimarken.kern.Shopablage;
 import de.freimarken.kern.Wirtschaftsstand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -17,6 +19,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
@@ -128,6 +131,23 @@ final class ShopBefehle {
 
     private final Logger protokoll;
 
+    /**
+     * Der Team-Weg {@code /shop loesen} [B43 Nacharbeit] - einmal beim Start
+     * hereingegeben ({@code Ladenshops::loese}); ohne ihn meldet der Zweig eine Stoerung.
+     */
+    @FunctionalInterface
+    interface Loeser {
+        Shopabbau.Loesung loese(String welt, int x, int y, int z, String wer);
+    }
+
+    private volatile Loeser loeser;
+
+    /** Den Team-Weg hereingeben - einmal beim Start. */
+    ShopBefehle mitLoeser(Loeser loeser) {
+        this.loeser = loeser;
+        return this;
+    }
+
     ShopBefehle(Shopablage ablage, Sprache sprache, Blickfang blickfang,
                 Namenssuche namenssuche, Namensgeber namen,
                 Wirtschaftsstand wirtschaft, Bundleser bundleser, Logger protokoll) {
@@ -206,6 +226,17 @@ final class ShopBefehle {
                                 .executes(zusammenhang -> zeigeListe(zusammenhang,
                                         IntegerArgumentType.getInteger(zusammenhang,
                                                 "seite")))))
+                // Die Shopbesitzer-Meldung [K44 Nacharbeit]: ohne Zusatz das Menue, sonst
+                // drei Literale mit je eigenem executes (kein Wortargument). Als Text, damit
+                // die Tafel 31eg sie liest; Probe 44k-n14 haelt sie gleich Shopmeldeart.wort().
+                .then(Commands.literal("meldung")
+                        .executes(this::zeigeMeldung)
+                        .then(Commands.literal("sammel")
+                                .executes(z -> setzeMeldung(z, Shopmeldeart.SAMMEL)))
+                        .then(Commands.literal("sofort")
+                                .executes(z -> setzeMeldung(z, Shopmeldeart.SOFORT)))
+                        .then(Commands.literal("aus")
+                                .executes(z -> setzeMeldung(z, Shopmeldeart.AUS))))
                 // Fuer eine fertig gelieferte Welt: Ihre Bundschilder hat nie jemand von
                 // Hand beschrieben. Dasselbe Recht wie fuer das Schreiben selbst.
                 .then(Commands.literal("bund")
@@ -215,7 +246,126 @@ final class ShopBefehle {
                                 .then(Commands.argument("radius",
                                                 IntegerArgumentType.integer(1, 64))
                                         .executes(this::liesBundschilderEin))))
+                // Der Team-Weg fuer eine Shopkiste, die nicht mehr erreichbar ist [B43
+                // Nacharbeit]: erst die Rueckfrage, dann mit "bestaetigen" die Tat.
+                .then(Commands.literal("loesen")
+                        .requires(quelle -> quelle.getSender()
+                                .hasPermission(BundBefehle.RECHT_VERWALTEN))
+                        .then(Commands.argument("x", IntegerArgumentType.integer())
+                                .then(Commands.argument("y", IntegerArgumentType.integer())
+                                        .then(Commands.argument("z",
+                                                        IntegerArgumentType.integer())
+                                                .executes(zusammenhang -> loesen(
+                                                        zusammenhang, false))
+                                                .then(Commands.literal("bestaetigen")
+                                                        .executes(zusammenhang -> loesen(
+                                                                zusammenhang, true)))))))
                 .build();
+    }
+
+    /**
+     * {@code /shop loesen <x> <y> <z> [bestaetigen]} [B43 Nacharbeit] - in der Welt des
+     * Spielers. Ohne Bestaetigung nur lesen und fragen.
+     */
+    private int loesen(CommandContext<CommandSourceStack> zusammenhang, boolean bestaetigt) {
+        Player spieler = (Player) zusammenhang.getSource().getExecutor();
+        int x = IntegerArgumentType.getInteger(zusammenhang, "x");
+        int y = IntegerArgumentType.getInteger(zusammenhang, "y");
+        int z = IntegerArgumentType.getInteger(zusammenhang, "z");
+        String welt = spieler.getWorld().key().asString();
+        Einsatz stelle = Einsatz.von("x", String.valueOf(x)).mit("y", String.valueOf(y))
+                .mit("z", String.valueOf(z));
+        Loeser weg = loeser;
+        if (weg == null) {
+            sende(zusammenhang, ShopSatz.SHOP_LOESEN_GESTOERT, Einsatz.keine());
+            return 0;
+        }
+        if (!bestaetigt) {
+            List<Kistenshop> dort;
+            try {
+                dort = Shopabbau.anDerStelle(ablage, welt, x, y, z);
+            } catch (RuntimeException fehler) {
+                protokoll.log(Level.WARNING, "Shop loesen: die Shops sind nicht lesbar ("
+                        + fehler.getClass().getSimpleName() + ").", fehler);
+                sende(zusammenhang, ShopSatz.SHOP_LOESEN_GESTOERT, Einsatz.keine());
+                return 0;
+            }
+            if (dort.isEmpty()) {
+                sende(zusammenhang, ShopSatz.SHOP_LOESEN_KEINER, stelle);
+                return 0;
+            }
+            sende(zusammenhang, ShopSatz.SHOP_LOESEN_FRAGE,
+                    stelle.mit("orte", Ladenshops.orte(dort)));
+            return Command.SINGLE_SUCCESS;
+        }
+        Shopabbau.Loesung l = weg.loese(welt, x, y, z,
+                zusammenhang.getSource().getSender().getName());
+        if (l == null) {
+            sende(zusammenhang, ShopSatz.SHOP_LOESEN_GESTOERT, Einsatz.keine());
+            return 0;
+        }
+        if (l.shops().isEmpty()) {
+            sende(zusammenhang, ShopSatz.SHOP_LOESEN_KEINER, stelle);
+            return 0;
+        }
+        sende(zusammenhang, ShopSatz.SHOP_LOESEN_ERGEBNIS,
+                Einsatz.von("abgebaut", String.valueOf(l.abgebaut()))
+                        .mit("geloest", String.valueOf(l.geloest()))
+                        .mit("stehen", String.valueOf(l.stehen())));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * Die Shopbesitzer-Meldung [13.12.2026, K44 Nacharbeit] - als HALTER, denn der Befehl
+     * wird im Ereignis angemeldet, die Meldung entsteht erst mit den Shops. Ab Werk keine:
+     * dann sagt {@code /shop meldung}, dass es gestoert ist.
+     */
+    private Supplier<Shopmeldung> meldung = () -> null;
+    private MenueBefehle.Menueoeffner oeffner = (wer, tafel) -> false;
+
+    /** Die Meldung und den Menueoeffner hereingeben - einmal beim Anmelden des Befehls. */
+    ShopBefehle mitMeldung(Supplier<Shopmeldung> meldung, MenueBefehle.Menueoeffner oeffner) {
+        if (meldung == null || oeffner == null) {
+            throw new IllegalArgumentException("Meldung und Menueoeffner sind Pflicht");
+        }
+        this.meldung = meldung;
+        this.oeffner = oeffner;
+        return this;
+    }
+
+    /** {@code /shop meldung} - das Menue mit den drei Knoepfen. */
+    private int zeigeMeldung(CommandContext<CommandSourceStack> zusammenhang) {
+        Player spieler = (Player) zusammenhang.getSource().getExecutor();
+        if (meldung.get() == null || !oeffner.oeffne(spieler, Shopmeldung.tafel())) {
+            sende(zusammenhang, ShopSatz.SHOP_MELDUNG_GESTOERT, Einsatz.keine());
+            return 0;
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** {@code /shop meldung sammel|sofort|aus}. */
+    private int setzeMeldung(CommandContext<CommandSourceStack> zusammenhang,
+            Shopmeldeart art) {
+        Player spieler = (Player) zusammenhang.getSource().getExecutor();
+        Shopmeldung m = meldung.get();
+        if (m == null) {
+            sende(zusammenhang, ShopSatz.SHOP_MELDUNG_GESTOERT, Einsatz.keine());
+            return 0;
+        }
+        try {
+            m.setze(spieler.getUniqueId(), art);
+        } catch (RuntimeException fehler) {
+            protokoll.log(Level.WARNING, "Shopmeldung fuer " + spieler.getName()
+                    + " nicht gespeichert (" + fehler.getClass().getSimpleName() + ")", fehler);
+            sende(zusammenhang, ShopSatz.SHOP_MELDUNG_GESTOERT, Einsatz.keine());
+            return 0;
+        }
+        sende(zusammenhang, switch (art) {
+            case SAMMEL -> ShopSatz.SHOP_MELDUNG_GESETZT_SAMMEL;
+            case SOFORT -> ShopSatz.SHOP_MELDUNG_GESETZT_SOFORT;
+            case AUS -> ShopSatz.SHOP_MELDUNG_GESETZT_AUS;
+        }, Einsatz.keine());
+        return Command.SINGLE_SUCCESS;
     }
 
     /** {@code /shop bund einlesen <radius>}. */

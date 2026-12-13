@@ -44,7 +44,7 @@ class SpurregelTest {
     @Test
     @DisplayName("2 - nur in einer der Welten, und verglichen wird der SCHLUESSEL")
     void welt() {
-        assertFalse(zeichne(new Effektlage("freimarken:marktstadt", false, false, false)),
+        assertFalse(zeichne(new Effektlage("freimarken:markstadt", false, false, false)),
                 "eine Welt, die nicht in der Liste steht");
         assertFalse(zeichne(new Effektlage("altfurt", false, false, false)),
                 "der NAME ist nicht der Schluessel - die Welt traegt freimarken:altfurt");

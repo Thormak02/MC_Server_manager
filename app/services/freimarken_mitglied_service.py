@@ -203,6 +203,12 @@ def beende(db: Session, *, server_id: int, eintrag_id: int,
         FreimarkenMitgliedschaft.server_id == int(server_id))).first()
     if eintrag is None:
         raise MitgliedFehler("Diese Mitgliedschaft gibt es an diesem Server nicht.")
+    if not eintrag.spieler_kennung:
+        # [44m-n Nacharbeit] Nach der Aufbewahrung geleert (shop_takt_service.
+        # _leere_alte_mitgliedszeilen): laengst zu Ende, und ohne Kennung setzt das Plugin
+        # nichts. Das Ende bleibt, wie es war.
+        raise MitgliedFehler("Diese Zeile ist nach der Aufbewahrungsfrist geleert und "
+                             "laengst zu Ende - nichts geaendert.")
     eintrag.bis = bis or _jetzt()
     db.commit()
     db.refresh(eintrag)

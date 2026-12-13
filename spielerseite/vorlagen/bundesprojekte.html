@@ -15,6 +15,7 @@
 {% block inhalt %}
 <section class="blatt">
   <h1>Bundesprojekte</h1>
+  {% from "_bild.html" import ort_figur %}{{ ort_figur("spendenhalle") }}
   <p class="leise">Gemeinsame Vorhaben des Bundes, bezahlt mit Spenden aller Spieler. Spenden geht im Spiel mit <code>/spenden</code> – oder an der Spendenhalle in Altfurt.</p>
   {% if fehler %}
   <p class="hinweis warnung" role="alert">{{ fehler }}</p>

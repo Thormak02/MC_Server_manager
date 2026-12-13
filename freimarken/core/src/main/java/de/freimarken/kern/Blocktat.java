@@ -59,7 +59,7 @@ public enum Blocktat {
      * <p><b>Die mit Abstand haeufigste Tat</b>, und darum steht sie in der Vorgabe NICHT
      * drin: Ein Spieler, der eine Minute durch sein Haus laeuft, oeffnet ein Dutzend
      * Tueren, und niemand sucht je danach. Wer einer Welt {@code benutzen} gibt, bekommt
-     * eine ungleich groessere Tabelle - in der Marktstadt ist das richtig, denn dort ist
+     * eine ungleich groessere Tabelle - in der Markstadt ist das richtig, denn dort ist
      * die Frage "wer war in meiner Truhe" der ganze Zweck.
      */
     BENUTZEN("benutzen"),

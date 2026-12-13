@@ -39,6 +39,18 @@ enum FreistadtSatz implements Satz {
      */
     LEER("freistadt.leer", Art.SATZ),
 
+    /** Die Ueberschrift des {@link Verteiler}s auf dem Ankunftsfeld [E43n]. */
+    VERTEILER_KOPF("freistadt.verteiler.kopf", Art.SATZ),
+
+    /** Eine oeffentliche Stadt auf dem Verteiler - im Chat klickbar [E43n]. */
+    VERTEILER_ZEILE("freistadt.verteiler.zeile", Art.SATZ, "name"),
+
+    /** Noch keine Stadt mit Teleporter - die Tafel bleibt nicht leer stehen [E43n]. */
+    VERTEILER_LEER("freistadt.verteiler.leer", Art.SATZ),
+
+    /** Die letzte Tafelzeile: wie man hinkommt [E43n]. */
+    VERTEILER_HINWEIS("freistadt.verteiler.hinweis", Art.SATZ),
+
     /**
      * Die Rueckfrage vor dem Gruenden - mit Name, Preis und Guthaben danach.
      *
@@ -686,7 +698,26 @@ enum FreistadtSatz implements Satz {
      * mit einem anderen naechsten Schritt. Wer liest "es fehlt ein Buerger", schreibt
      * keine Regeln; wer liest "das Stadtrecht fehlt", kauft es.
      */
-    AUFLAGE_OHNE_STADTRECHT("freistadt.auflage.ohne-stadtrecht", Art.WORT);
+    AUFLAGE_OHNE_STADTRECHT("freistadt.auflage.ohne-stadtrecht", Art.WORT),
+
+    /**
+     * Die Stadt hat ihren letzten Stadtbuerger verloren (Rueckkauf, Aufloesen) und
+     * erfuellt die Auflage nicht mehr [B43] - an den Stadtbesitzer, wenn er online ist.
+     * {@code was} ist eines der Auflagenworte, {@code folge} eines der drei Worte darunter.
+     */
+    AUFLAGE_VERLOREN("freistadt.auflage-verloren", Art.SATZ, "stadt", "was", "folge"),
+
+    /**
+     * Ein Ende oder Aufloesen, das an stehenden Kistenshops scheiterte [B43 Nacharbeit] -
+     * {@code orte} sind die Schildstellen "x/y/z, x/y/z". Ohne Orte (Ablage stumm) bleibt
+     * der allgemeine Stoerungssatz.
+     */
+    SHOPS_STEHEN("freistadt.shops-stehen", Art.SATZ, "orte"),
+
+    /** Was dann ruht - gewaehlt an EINER Stelle, {@code Sprachschluessel.auflagenfolge}. */
+    AUFLAGE_FOLGE_TELEPORTER("freistadt.auflage-folge.teleporter", Art.WORT),
+    AUFLAGE_FOLGE_LADENRECHT("freistadt.auflage-folge.ladenrecht", Art.WORT),
+    AUFLAGE_FOLGE_BEIDES("freistadt.auflage-folge.beides", Art.WORT);
 
     /**
      * Das Wort zu einem Buergerrecht.

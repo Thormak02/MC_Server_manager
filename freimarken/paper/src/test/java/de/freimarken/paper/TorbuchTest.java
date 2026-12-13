@@ -80,15 +80,15 @@ class TorbuchTest {
     void achtToreInReihenfolge(@TempDir Path ordner) throws IOException {
         Torbuch buch = ausDerRessource(ordner);
 
-        assertEquals(List.of("marktstadt", "freistaedte", "hafenwerder", "wolkenwerder",
+        assertEquals(List.of("markstadt", "freistaedte", "hafenwerder", "wolkenwerder",
                         "hochwald", "kornmark", "nether", "end"), buch.namen(),
                 "acht Tore in vier Torhaeusern, je zwei Nischen - und in der"
                         + " Reihenfolge, in der sie in der Datei stehen");
-        assertEquals(new Quader(106, -60, -4, 108, -58, -4), buch.tor("marktstadt"));
+        assertEquals(new Quader(106, -60, -4, 108, -58, -4), buch.tor("markstadt"));
         assertEquals(new Quader(-108, -60, 4, -106, -58, 4), buch.tor("end"));
-        assertTrue(buch.alle().get("marktstadt").wo().contains("Osttorhaus"),
+        assertTrue(buch.alle().get("markstadt").wo().contains("Osttorhaus"),
                 "die Notiz zur Nische wandert mit: "
-                        + buch.alle().get("marktstadt").wo());
+                        + buch.alle().get("markstadt").wo());
     }
 
     @Test
@@ -122,7 +122,7 @@ class TorbuchTest {
      * und die eine, die sie meint, ginge darin unter.
      */
     private static final Set<String> ALLE_ZIELE = Set.of("altfurt",
-            "marktstadt", "freistaedte", "hafenwerder", "wolkenwerder",
+            "markstadt", "freistaedte", "hafenwerder", "wolkenwerder",
             "hochwald", "kornmark", "nether", "end", "vogtei");
 
     @Test
@@ -250,7 +250,7 @@ class TorbuchTest {
         String geschrieben = Files.readString(ordner.resolve(Torbuch.DATEI),
                 StandardCharsets.UTF_8);
         assertTrue(geschrieben.startsWith("# ====="), "der Kopf steht wieder oben");
-        assertTrue(geschrieben.contains("DIE TORE AM BUNDESMARKT"), geschrieben);
+        assertTrue(geschrieben.contains("DIE TORE IN ALTFURT"), geschrieben);
         assertTrue(geschrieben.contains("    wo: \"von Hand gesetzt\""), geschrieben);
         assertEquals(9, buch.anzahl());
         assertEquals("vogtei", buch.namen().get(8), "das neue Tor kommt HINTEN dazu");
@@ -263,7 +263,7 @@ class TorbuchTest {
         String vorher = Files.readString(ordner.resolve(Torbuch.DATEI),
                 StandardCharsets.UTF_8);
 
-        // Derselbe Quader wie das Tor nach marktstadt - sie teilen sich jeden Block.
+        // Derselbe Quader wie das Tor nach markstadt - sie teilen sich jeden Block.
         List<String> klagen = buch.setze("vogtei",
                 new Torbuch.Tor("", new Quader(106, -60, -4, 108, -58, -4)),
                 "altfurt", ALLE_ZIELE, 2000);
@@ -363,58 +363,6 @@ class TorbuchTest {
     }
 
     @Test
-    @DisplayName("13 - jedes Tor der ausgelieferten Datei liegt in der Nische seines Torhauses")
-    void dieToreLiegenInDenNischen(@TempDir Path ordner) throws IOException {
-        // WARUM ES DIESE TAFEL GIBT [18.11.2026, neu gefasst 23.11. und 25.11.2026].
-        // Mit Wolkenwerder kam ein achtes Tor in die ausgelieferte Datei, und es fiel
-        // aus der Reihe: Die Wand am Bundesmarkt war 32 Bloecke breit, acht
-        // Durchgaenge brauchen aber 33. Keine Probe hat das gesehen - die Proben
-        // darueber pruefen, dass die Datei klaglos liest und acht Tore traegt. Das ist
-        // alles wahr und sagt ueber den ORT der Tore nichts.
-        //
-        // JEDES TOR MUSS IN DER NISCHE LIEGEN, DIE SEIN TORHAUS BAUT. Der Quader steht
-        // in tore.yml, die Nische rechnet Torhausplan aus bauten.torhaeuser. Weichen
-        // sie ab, steht das Portal in einer Wand - ein Torhaus mit einer Nische, in
-        // der nichts passiert. Das faellt im Spiel erst auf, wenn jemand hineinlaeuft
-        // und nicht reist; hier faellt es beim Bauen auf.
-        //
-        // Diese Tafel stand bis zum 25.11.2026 in WeltenlisteTest. Sie ist mit den
-        // Quadern hierher gezogen, nicht weggefallen.
-        Torbuch buch = ausDerRessource(ordner);
-        var datei = ausgelieferteKonfiguration();
-        var klagen = new java.util.ArrayList<String>();
-        var torhaeuser = Torhausliste.ausKonfiguration(datei, klagen);
-        assertEquals(List.of(), klagen,
-                "die Torhaeuser der ausgelieferten Datei muessen sauber lesen: " + klagen);
-        var stadt = Stadtliste.ausKonfiguration(datei, 800, klagen).plan();
-        assertNotNull(stadt, "die ausgelieferte Datei baut eine Stadt");
-        assertEquals(List.of(), klagen, "und auch sie liest sauber: " + klagen);
-
-        int geprueft = 0;
-        for (var seite : de.freimarken.kern.Richtung.values()) {
-            var haus = torhaeuser.tor(seite);
-            assertNotNull(haus, "die ausgelieferte Datei hat je Seite ein Torhaus - "
-                    + seite.wort() + " fehlt");
-            var plan = de.freimarken.kern.Torhausplan.inDerMauer(stadt, seite);
-            for (boolean links : new boolean[] {true, false}) {
-                String name = links ? haus.links() : haus.rechts();
-                assertNotNull(name, seite.wort() + ": die Nische "
-                        + (links ? "links" : "rechts") + " hat keine Welt");
-                assertEquals(plan.nische(links), buch.tor(name),
-                        "das Tor nach " + name + " muss in der Nische des "
-                                + seite.wort() + "-Torhauses liegen");
-                geprueft++;
-            }
-        }
-        // GEGEN DIE ZAHL UND NICHT GEGEN "NICHT LEER": Vier Torhaeuser mit je zwei
-        // Nischen sind acht Tore, und acht traegt die Datei. Ein Filter, der aus
-        // Versehen alles wegwirft, liesse die Schleife ins Leere laufen.
-        assertEquals(8, geprueft, "acht Tore in vier Torhaeusern");
-        assertEquals(geprueft, buch.anzahl(),
-                "und kein Tor steht ausserhalb eines Torhauses");
-    }
-
-    @Test
     @DisplayName("13b - jedes Tor ist eine TUER: drei hoch, drei breit, einen Block dick")
     void jedesTorIstEineTuer(@TempDir Path ordner) throws IOException {
         // Welche Achse die dicke ist, haengt an der Seite: An Nord und Sued steht die
@@ -432,7 +380,8 @@ class TorbuchTest {
                     "ein Tor ist eine Tuer und kein Gang: das Tor nach "
                             + eintrag.getKey() + " ist " + kx + " x " + kz
                             + " in der Ebene");
-            assertEquals(de.freimarken.kern.Stadtplan.BODEN_Y + 1, q.vonY(),
+            // Altfurt ist art: flach - Boden y -61, die Lauf-Ebene y -60.
+            assertEquals(-60, q.vonY(),
                     "es beginnt auf der Lauf-Ebene - wer hineingeht, springt nicht: "
                             + eintrag.getKey());
             gemessen++;
@@ -469,16 +418,18 @@ class TorbuchTest {
     @DisplayName("13d - welche Welt ein Tor hat und welche nicht")
     void welcheWeltEinTorHat(@TempDir Path ordner) throws IOException {
         // DREI Welten ohne Tor, ausdruecklich und nicht gerechnet: In Altfurt STEHEN
-        // die Tore. Vogtei und Stollenberg haben keines, weil alle acht Nischen der
-        // vier Torhaeuser belegt sind (config.yml bauten.torhaeuser, vier Seiten mal
-        // links/rechts). Bis ein fuenftes Torhaus steht, fuehrt /warp hin.
+        // die Tore. In DIESER Vorgabe (flache Ankunftswelt ohne Lieferung) haben
+        // Vogtei und Stollenberg keines, weil alle acht Nischen der vier Torhaeuser
+        // belegt sind (config.yml bauten.torhaeuser, vier Seiten mal links/rechts);
+        // dort fuehrt /warp hin. Die gebaute Stadt bringt ihre eigene tore.yml mit
+        // zehn Toren - Vogtei und Stollenberg im Westtor [E43, 12.12.2026].
         //
         // Kommt eine Nische dazu, wird DIESE Zeile rot, und das ist der Zweck: Eine
         // gerechnete Ausnahme waere fuer jede weitere Welt still.
         Torbuch buch = ausDerRessource(ordner);
         var welten = Weltenliste.ausKonfiguration(
                 ausgelieferteKonfiguration().getConfigurationSection("welten"),
-                "marktstadt", "freistaedte", "hafenwerder", "wolkenwerder");
+                "markstadt", "freistaedte", "hafenwerder", "wolkenwerder");
         assertEquals(List.of(), welten.klagen(),
                 "die ausgelieferten Welten muessen sauber lesen: " + welten.klagen());
 

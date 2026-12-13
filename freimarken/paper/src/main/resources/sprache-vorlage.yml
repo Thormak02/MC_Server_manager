@@ -352,6 +352,18 @@ mark:
       stadtkasse-fest: "Stadtfest gebucht"
       stadtkasse-fest-zurueck: "Stadtfest abgesagt"
       # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+      auktion-einstellgebuehr: "Auktion eingestellt"
+      auktion-gebot: "Auktionsgebot"
+      auktion-ueberboten: "Auktionsgebot zurueck"
+      auktion-erloes: "Auktionserloes"
+      auktion-gebuehr: "Auktionsgebuehr"
+      # BAHN-H44: neue Eintraege direkt UEBER dieser Zeile
+      gegner-beute: "Anteil am Siegestopf"
+      gegner-lockmittel: "Lockmittel gekauft"
+      gegner-erstattet: "Lockmittel erstattet (Kampf durch Neustart beendet)"
+      # BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
+      hochwald-sicherung: "Hochwald-Sicherung"
+      # BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
       # DER HANDEL AN KISTENSHOPS: drei Zeilen fuer EINEN Handel, weil drei verschiedene
       #   Fluesse laufen - aber zwischen ZWEI Konten und einer Senke. Was gezahlt wurde,
       #   steht in der Zeile des Zahlers; was ankam, in der des Empfaengers; was der
@@ -592,6 +604,11 @@ mark:
       rundgang:
         eins: "<fliesstext>- 1 abgeschlossener Rundgang durch Altfurt</fliesstext>"
         viele: "<fliesstext>- {zahl} abgeschlossene Rundgaenge</fliesstext>"
+      # Eigene Parzelle bebaut [K44]: selbst gesetzte Bloecke auf eigenen Parzellen,
+      # gezaehlt aus dem Blockbuch.
+      parzelle-bebaut:
+        eins: "<fliesstext>- 1 selbst gesetzter Block auf deiner Parzelle</fliesstext>"
+        viele: "<fliesstext>- {zahl} selbst gesetzte Bloecke auf deiner Parzelle</fliesstext>"
 
 waehrung:
   # {zahl} setzt das Programm mit deutschen Tausenderpunkten ein. Nur das Wort ist
@@ -660,7 +677,7 @@ befehl:
     hilfe: "Das Mini-Wiki mit den Themen - /hilfe befehle zeigt alle Befehle"
     # 10.12.2026: der Link aufs Spieler-Wiki.
     wiki: "Der Link auf das Spieler-Wiki - mit einem Thema auf genau dessen Seite"
-    shop: "Deine Kistenshops auflisten und fuer andere freigeben"
+    shop: "Deine Kistenshops auflisten, freigeben und die Shopmeldung waehlen - gesammelt, sofort oder aus"
     handel: "Mit einem anderen Spieler direkt tauschen - Gegenstaende und Mark"
     termine: "Was der Server plant - ansehen und anmelden"
     beruf: "Deinen Beruf waehlen, ansehen und aufgeben"
@@ -719,8 +736,15 @@ befehl:
     auftrag: "Auftragsbrett fuers Team - Streitfaelle entscheiden, anstoessige Auftraege entfernen"
     # 10.12.2026, A31: der eigene Vorrat an Verbrauchsware. Fuer JEDEN (freimarken.vorrat.nutzen).
     vorrat: "Dein Vorrat an Feuerwerk und anderer Verbrauchsware - kaufen im Muenzhaus, zuenden, ausrufen"
+    auktion: "Auktionen ansehen, einstellen, bieten und zurueckziehen - beim Auktionator oder hier"
     zweitkonten: "Konten mit gemeinsamer Adresse - ein Hinweis, kein Beweis"
+    # 13.12.2026, V45: die Hochwald-Sicherung. Fuer JEDEN (freimarken.hochwald).
+    hochwald: "Im Hochwald ein Feld sichern - nur du baust und oeffnest darin"
     buendnis: "Buendnisse zwischen Freistaedten - gruenden, einladen, Buendnis-Chat"
+    # 12.12.2026, P44: dieselbe Uebersicht wie /beruf fertigkeiten. Recht freimarken.beruf.
+    fertigkeiten: "Deine Fertigkeiten - Stufe, Erfahrung und Faehigkeiten je Beruf"
+    # 13.12.2026, Q45 G3: Lockmittel fuer Minibosse kaufen. Fuer JEDEN (freimarken.lockmittel).
+    lockmittel: "Lockmittel fuer Minibosse - Preisliste und Kauf, wie beim Lockmittel-Haendler"
 
 parzelle:
   # Das Wort fuer den Preis 0 - es wird in info.frei, info.frei-am-limit und
@@ -729,6 +753,9 @@ parzelle:
   gratis: "gratis"
   # Dasselbe fuer die erste Parzelle, die ihren Preis gleich erklaert.
   gratis-die-erste: "gratis (die erste)"
+  # Antwort auf jeden /parzelle-Befehl, solange das Raster der Markstadt ungeklaert
+  # ist (Protokoll: severe-Zeile zum Rasterstempel). Ohne Platzhalter.
+  raster-gesperrt: "<warnung>  Parzellen sind gerade gesperrt: Das Raster der Markstadt wird geprueft. Bitte melde dich beim Team.</warnung>"
   # {betrag} {rest} - die Rechnung nach einem Kauf. Sie steht unter nehmen.erteilt
   # UND unter zusammenlegen.erteilt: ein Schluessel fuer beide, damit derselbe Satz
   # nicht zweimal in dieser Datei steht.
@@ -747,7 +774,7 @@ parzelle:
   # anders setzen.
   rang-werbung: "<hinweis>{werbung}</hinweis>"
   # Die eine Weltpruefung: Jeder Zweig von /parzelle beginnt damit.
-  nicht-in-der-marktstadt: "<warnung>Parzellen gibt es nur in der Marktstadt.</warnung>"
+  nicht-in-der-markstadt: "<warnung>Parzellen gibt es nur in der Markstadt.</warnung>"
   # {x} {z} {tat} - du stehst nicht da, wo der Befehl hinzeigt. {tat} ist eines der
   # vier Wortstuecke darunter: Vier Zweige geben vier verschiedene mit, und darum
   # steht dieser Satz nur EINMAL hier. Wer ihn umstellt, stellt alle vier um.
@@ -770,7 +797,7 @@ parzelle:
     # {x} {z} - der Kopf. Er geht VOR dem Blick in die Ablage hinaus, damit das
     # Erste, was du liest, nicht von der Dauer einer Abfrage abhaengt.
     kopf: "<kopf>Parzelle {x}/{z}</kopf>"
-    ausserhalb: "<fliesstext>  ausserhalb der Marktstadt - wird nicht vergeben</fliesstext>"
+    ausserhalb: "<fliesstext>  ausserhalb der Markstadt - wird nicht vergeben</fliesstext>"
     # {preis} - frei und zu haben. {preis} ist das Wort gratis oben oder ein Betrag.
     frei: "<fliesstext>  frei · <bestaetigung>{preis}</bestaetigung><gedaempft> · /parzelle nehmen</gedaempft></fliesstext>"
     # {preis} - dieselbe Parzelle, wenn der Rang nichts mehr hergibt: der Preis bleibt
@@ -815,11 +842,11 @@ parzelle:
     # {betrag} {guthaben} - umstellbar: wer lieber erst das Guthaben nennt, schreibt
     # es um, und nichts bricht.
     zu-wenig: "<warnung>Die kostet <geld>{betrag}</geld>, du hast {guthaben}.</warnung>"
-    # {von} {bis} - beide kommen ZWEIMAL vor, das ist erlaubt und Absicht.
+    # {von} {bis} - die Nummern auf X, {vonz} {bisz} auf Z [43d: die Parzelle ist ein Rechteck].
     # DIE ERSTEN 25 ZEICHEN stehen auch in wache.schutz.ausserhalb - dort hinweis und
     # ohne die Grenzen, weil der Spieler dort nichts getippt hat. Zwei Zeilen, zwei
     # Lagen; aenderst du den Anfang, sieh dir die andere an.
-    ausserhalb: "<warnung>Hier endet die Marktstadt. Parzellen gibt es von {von}/{von} bis {bis}/{bis}.</warnung>"
+    ausserhalb: "<warnung>Hier endet die Markstadt. Parzellen gibt es von {von}/{vonz} bis {bis}/{bisz}.</warnung>"
     # {bescheid} - der Programmname des Falls, den dieser Zweig nicht eigens benennt.
     # Er steht als WERT im Satz, damit du ihn einem Operator weitergeben kannst.
     sonst: "<warnung>Das ging nicht: {bescheid}</warnung>"
@@ -856,7 +883,7 @@ parzelle:
       eins: "<warnung>Diese Parzelle gehoert noch niemandem - aber dein Rang erlaubt {anzahl} Parzelle, und so viele hast du schon.</warnung>"
       viele: "<warnung>Diese Parzelle gehoert noch niemandem - aber dein Rang erlaubt {anzahl} Parzellen, und so viele hast du schon.</warnung>"
     schon-vergeben: "<warnung>Die gehoert schon jemandem.</warnung>"
-    ausserhalb: "<warnung>Das liegt ausserhalb der Marktstadt.</warnung>"
+    ausserhalb: "<warnung>Das liegt ausserhalb der Markstadt.</warnung>"
     # {anzahl} ZAEHLT - mit der Zahl, weil "nicht mehr" offen laesst, wie viele es
     # denn sind. Derselbe Wortlaut steht eingerueckt unter info.am-limit.
     grenze-erreicht:
@@ -919,6 +946,8 @@ parzelle:
     warnung: "<hinweis>Parzelle {x}/{z} aufgeben?</hinweis>\n<fliesstext>  Es gibt kein Geld zurueck, und gebaut bleibt stehen.</fliesstext>\n<warnung>  /parzelle aufgeben bestaetigen {x} {z}</warnung>"
     # {x} {z}
     erteilt: "<bestaetigung>Parzelle {x}/{z} ist wieder frei.</bestaetigung>"
+    # {x} {z} {orte} - Kistenshops (Schildstellen x/y/z) liessen sich nicht abbauen.
+    shops-stehen: "<warnung>Parzelle {x}/{z} ist nicht aufgegeben - dort stehen noch Kistenshops, die sich nicht abbauen liessen: {orte}.</warnung>\n<fliesstext>Nichts ist verloren. Versuch es spaeter noch einmal oder sag es dem Team.</fliesstext>"
 
   # /parzelle zusammenlegen - zwei Parzellen werden ein Grundstueck.
   zusammenlegen:
@@ -1358,6 +1387,7 @@ beruf:
     naechste: "<fliesstext>    Naechste: {faehigkeit} ab Stufe {stufe}</fliesstext>"
     art:
       doppelter-ertrag: "Doppelter Ertrag"
+      reiche-beute: "Reiche Beute"
   # Die Faehigkeiten wirken [08.12.2026, E2, J2] - Geste (Schleichen + Klick in die Luft mit
   # dem Berufswerkzeug) oder /beruf faehigkeit <name>. {name} ist der Teil VOR dem
   # Doppelpunkt der Zeile unter beruf.faehigkeit; {schluessel} der Name zum Tippen.
@@ -1518,6 +1548,7 @@ beruf:
     fischen: "Angeln"
     toeten: "Jagen"
     zuechten: "Zuechten"
+    ereignis: "Unternehmungen"
   # DAS WORT ZU JEDEM BERUF. Ein Eintrag je Schluessel aus berufe.liste in der
   # config.yml - und zwar in BEIDE Richtungen: Ein Beruf ohne Wort laesst Freimarken
   # nicht starten, ein Wort ohne Beruf ist eine Zeile, die nicht wirkt (sie steht dann
@@ -1570,12 +1601,12 @@ beruf:
 #   eine Aufschrift aber nicht aendern. Sie zieht mit ihrem eigenen Bauschritt um, und
 #   VorlageTest 10f laesst diese Warnung dann nicht stehen. Die Wendung von /zurueck
 #   stand bis zum zweiten Zug von Schritt 5 ebenfalls hier - sie steht jetzt unter
-#   zurueck.letzter-ort, samt der Erklaerung ihrer schiefen Grammatik.
+#   zurueck.letzter-ort, samt der Erklaerung ihrer Form (Nominativ).
 reise:
   # {ziel} - du bist schon in der Zielwelt, es geht nirgends hin. In fliesstext und
   # nicht in warnung:
   # Es ist nichts kaputt.
-  # "in der Welt {ziel}" und nicht "in {ziel}" [39f]: Nether, Ende, Marktstadt und
+  # "in der Welt {ziel}" und nicht "in {ziel}" [39f]: Nether, Ende, Markstadt und
   # Freistaedte braeuchten sonst einen Artikel. Gilt auch fuer die Zeile darunter.
   schon-da: "<fliesstext>Du bist schon in der Welt {ziel}.</fliesstext>"
   # {ziel} - am Erscheinungspunkt der Zielwelt steht kein tragfaehiger Boden mit Platz
@@ -1615,7 +1646,7 @@ reise:
   # fuenf darueber - nur EINMAL geprueft: Der Boden am Ziel kann sich in drei
   # Sekunden aendern, ein Recht nicht von selbst. {ziel} (nur in rang-zu-niedrig) ist
   # der Name, unter dem die Reise angetreten wurde, bei /tpa also ein SPIELERname -
-  # darum die Wendung "die Reise nach {ziel}" wie bei nicht-geklappt und nicht "diese
+  # darum die Form "Reiseziel {ziel}: ..." wie bei nicht-geklappt und nicht "diese
   # Welt" vorn.
   zutritt:
     # Die Welt steht nur Mitgliedern offen - gefragt wird das Recht
@@ -1628,17 +1659,17 @@ reise:
     # {rang} - die verlangte Stufe, so wie sie unter raenge.leiter heisst. Nenne sie
     # im Satz, nicht im Kommentar: Die Stufen sind frei benannt, und ein Satz ohne
     # {rang} laesst den Spieler raten, was ihm fehlt.
-    rang-zu-niedrig: "<warnung>Die Reise nach {ziel} geht noch nicht - diese Welt verlangt den Rang {rang}.</warnung>"
+    rang-zu-niedrig: "<warnung>Reiseziel {ziel}: Das geht noch nicht - diese Welt verlangt den Rang {rang}.</warnung>"
 
   # Die einzige Zeile des Reisens in hinweis, und die einzige, nach der es WEITERGEHT: Die
   # Reise laeuft danach durch. Nur bei einem Weltwechsel mit einem angeleinten Tier -
   # ohne Weltwechsel und ohne Tier sagt niemand etwas.
   leine-reisst: "<hinweis>Angeleinte Tiere bleiben zurueck - eine Leine reisst beim Weltwechsel.</hinweis>"
   # {ziel} - der Server hat den Teleport abgelehnt, nachdem der Spieler brav
-  # stillgestanden hat. Daneben geht eine Zeile ins Serverprotokoll. Teilt die Wendung
-  # "Reise nach {ziel}" mit den zwei Zeilen unter abbruch, ist aber ein anderer Fall:
+  # stillgestanden hat. Daneben geht eine Zeile ins Serverprotokoll. Teilt die Form
+  # "Reiseziel {ziel}: ..." mit den zwei Zeilen unter abbruch, ist aber ein anderer Fall:
   # hier hat der SERVER abgelehnt, dort hat der SPIELER die Wartezeit verloren.
-  nicht-geklappt: "<warnung>Die Reise nach {ziel} hat nicht geklappt.</warnung>"
+  nicht-geklappt: "<warnung>Reiseziel {ziel}: Die Reise hat nicht geklappt.</warnung>"
   # {anzahl} ZAEHLT - zwei Reisen zu schnell hintereinander. Nicht gegen Missbrauch,
   # sondern gegen die Platte: Jede Reise liest den Zielchunk. Die Zahl liegt zwischen
   # 1 und 3 und ist aufgerundet; eine Nullform gibt es nicht und braucht es nicht,
@@ -1655,7 +1686,7 @@ reise:
   # Tore, Portale und der Warp nach Altfurt kosten nichts und senden keine dieser Zeilen.
   kosten:
     # {preis} {ziel} - er hat nicht genug. Gefragt, bevor gewartet wird; gebucht ist nichts.
-    zu-wenig-geld: "<warnung>Die Reise nach {ziel} kostet dich {preis} - so viel hast du nicht.</warnung>"
+    zu-wenig-geld: "<warnung>Reiseziel {ziel}: Die Reise kostet dich {preis} - so viel hast du nicht.</warnung>"
     # {wer} - bei /tpahere zahlen beide. Diese Zeile liest der, der zahlen KANN, wenn der
     # andere nicht kann. Auch fuer ihn ist nichts gebucht.
     anderer-zahlt-nicht: "<warnung>Die Reise geht nicht los - {wer} kann den eigenen Anteil nicht bezahlen.</warnung>"
@@ -1673,7 +1704,7 @@ reise:
   # KEINE Zaehlform, und das ist das heutige Bild: "Nach 1 Sekunden" waere falsch,
   #   kommt aber nicht vor, weil es immer drei Sekunden sind. Eine Einzahlform waere
   #   hier erfunden.
-  wartezeit: "<fliesstext>Nach {sekunden} Sekunden geht es nach {ziel} - bis dahin stehen bleiben.</fliesstext>"
+  wartezeit: "<fliesstext>Reiseziel {ziel}: Nach {sekunden} Sekunden geht es los - bis dahin stehen bleiben.</fliesstext>"
 
   # {ziel} - die Wartezeit ist abgebrochen. ZWEI Gruende, zwei Zeilen, und beide
   # tragen den ganzen Satz: nur so kannst du sie umstellen. Beim ABMELDEN wird
@@ -1683,12 +1714,12 @@ reise:
     # Er hat den Bereich verlassen, in dem er angefangen hat. Bei einem Befehl ist das
     # sein eigener Block, bei einem Tor der ganze Torquader - wer sich darin dreht,
     # bricht nicht ab.
-    bewegt: "<warnung>Bewegt - die Reise nach {ziel} ist abgebrochen.</warnung>"
+    bewegt: "<warnung>Reiseziel {ziel}: Bewegt - die Reise ist abgebrochen.</warnung>"
     # Er hat Schaden genommen. Ein eigener Grund, weil Bewegung allein eine Luecke
     # liesse: Wer eingekeilt in einer Ecke steht, bewegt sich durch Rueckstoss nicht
     # immer einen ganzen Block weit - und genau dann waere der Teleport doch ein
     # Fluchtweg.
-    schaden: "<warnung>Schaden genommen - die Reise nach {ziel} ist abgebrochen.</warnung>"
+    schaden: "<warnung>Reiseziel {ziel}: Schaden genommen - die Reise ist abgebrochen.</warnung>"
 
 # /WARP - was NUR dieser Befehl sagt.
 #
@@ -1698,7 +1729,7 @@ reise:
 #
 # DER TRENNER DER WELTENLISTE STEHT HIER, die REIHENFOLGE nicht. Wie die Namen getrennt
 #   werden, ist Aufbau und gehoert in diese Datei; in welcher Reihenfolge sie kommen, ist
-#   die Reihenfolge der config.yml - oben steht die Marktstadt, und wer /warp m tippt,
+#   die Reihenfolge der config.yml - oben steht die Markstadt, und wer /warp m tippt,
 #   meint fast immer sie.
 # DIE ZWEI TRENNER SIND VERSCHIEDEN, und das ist eine Entscheidung und kein Versehen:
 #   ziele steht fuer sich und darf breit sein, kein-ziel haengt an einer Absage in warnung und
@@ -1843,12 +1874,10 @@ zurueck:
   # Wartezeit, die zwei Abbrueche und "hat nicht geklappt". Kein Farbtag, ein eingesetzter
   # Wert ist dort ein Blatt. Darf NICHT leer sein, sonst liest der Spieler "geht es nach
   # - bis dahin stehen bleiben".
-  # HIER STEHT DIE SCHIEFHEIT, und ab jetzt kannst DU sie beheben: Mit dieser Wendung
-  # liest ein Spieler "Nach 3 Sekunden geht es nach deinen letzten Ort" - grammatisch
-  # schief, und genau so ausgeliefert. Der Umzug hat daran nichts geaendert, weil ein
-  # Umzug nichts aendern darf. Wer es gerade haben will, aendert entweder dieses
-  # Wortstueck oder die vier Zeilen unter reise - und dann beides zusammen.
-  letzter-ort: "deinen letzten Ort"
+  # Im NOMINATIV [12.12.2026]: Die Saetze unter reise beginnen mit "Reiseziel {ziel}:",
+  # also liest ein Spieler "Reiseziel dein letzter Ort: Nach 3 Sekunden geht es los".
+  # Wer die Form der Saetze dort aendert, aendert dieses Wortstueck mit - beides zusammen.
+  letzter-ort: "dein letzter Ort"
 
 # DIE WACHEN - was ein Spieler liest, ohne etwas getippt zu haben.
 #
@@ -1885,7 +1914,7 @@ wache:
     # andere Farbe und einen anderen Fall: Dort hat jemand /parzelle nehmen getippt und
     # bekommt die Grenzen genannt, hier hat er bloss eine Hand gehoben. Aenderst du den
     # Anfang, sieh dir die andere Zeile an.
-    ausserhalb: "<hinweis>Hier endet die Marktstadt</hinweis>"
+    ausserhalb: "<hinweis>Hier endet die Markstadt</hinweis>"
     # {eigentuemer} - die Parzelle gehoert einem anderen Menschen, und er wird genannt.
     # ZWEI ROLLEN IN EINER ZEILE, und der Wechsel steht MITTEN im Satz: warnung der
     #   Kopf, betont der Name. Das Leerzeichen vor dem Namen steht VOR dem <betont> und
@@ -1938,7 +1967,7 @@ wache:
     # weg-und-mauer: Es ist kein Vergehen, nur der falsche Ort.
     stadt-leere: "<hinweis>Zwischen den Staedten gehoert nichts niemandem - und gebaut wird hier nicht</hinweis>"
     # Jenseits der Weltgrenze der Freistaedte. Ein EIGENER Satz neben ausserhalb:
-    # Jener nennt die Marktstadt, und wer am Rand der Freistaedte steht, suchte den
+    # Jener nennt die Markstadt, und wer am Rand der Freistaedte steht, suchte den
     # Fehler sonst in einer Welt, in der er gar nicht ist.
     stadt-ausserhalb: "<hinweis>Hier enden die Freistaedte</hinweis>"
     # Feld 0/0 - das Ziel des Tores aus Altfurt. Es wird NIE vergeben, darum sagt der
@@ -2019,6 +2048,11 @@ wache:
     # Ein freies Feld. Der Ausweg nennt KEINE Stelle, denn genommen wird nicht
     # dieses Feld, sondern das naechste freie - und das kann ein anderes sein.
     wolke-frei: "<hinweis>Dieses Feld ist frei - mit /wolke nehmen bekommst du eine Insel</hinweis>"
+    # [13.12.2026, V45] Ein gesichertes Hochwald-Feld eines anderen - {eigentuemer}.
+    hochwald-fremd: "<warnung>Dieses Feld ist gesichert - es gehoert <betont>{eigentuemer}</betont></warnung>"
+    # Die Sicherungen liessen sich beim Start nicht lesen: Dann ist der ganze Hochwald
+    # zu - die sichere Richtung.
+    hochwald-gestoert: "<warnung>Die Hochwald-Sicherungen sind gerade nicht nachsehbar - hier wird nichts veraendert.</warnung>"
   # DIE ANKUNFT. Zwei Saetze an zwei verschiedenen Anlaessen: Der eine kommt, weil jemand
   # einen Spawnpunkt setzen wollte, der andere, weil jemand eine Abenteuerwelt betritt.
   # Sie gehen nie zusammen hinaus, darum sind es zwei Zeilen und nicht eine mit beidem
@@ -2032,7 +2066,7 @@ wache:
     #   die Zeile leer, ist das eine Klage beim Laden - und das ist Absicht: Ohne Hinweis
     #   tut ein Bett scheinbar nichts, und der Spieler merkt es erst beim naechsten Tod.
     # "Altfurt" STEHT HART IM SATZ und kommt nicht aus der config.yml - genauso wie
-    #   "Marktstadt" in sechs Zeilen dieser Datei. Diese Zeile hier ist die einzige der
+    #   "Markstadt" in sechs Zeilen dieser Datei. Diese Zeile hier ist die einzige der
     #   ganzen Datei, die Altfurt nennt; benennst du die Welt in der config.yml um,
     #   gehoert dieser Satz mitgeaendert, und sonst keiner.
     kein-spawnpunkt: "<fliesstext>Hier wird kein Spawnpunkt gesetzt - gestorben wird immer nach Altfurt. Schlafen geht weiter.</fliesstext>"
@@ -2048,9 +2082,9 @@ wache:
     # Grund: Es ist ein Satz fuer beide Faelle, und welcher es war, steht im
     # Serverprotokoll.
     # "Die Welt {welt}" und "in der Welt {ziel}" [39f]: Namen wie Nether, Ende oder
-    # Marktstadt brauchen sonst einen Artikel ("in Nether" liest sich falsch).
+    # Markstadt brauchen sonst einen Artikel ("in Nether" liest sich falsch).
     heimgeholt: "<warnung>Die Welt {welt} steht dir nicht mehr offen - du bist jetzt in der Welt {ziel}.</warnung>"
-    abenteuer: "<fliesstext>Hier ist Abenteuer: ansehen und benutzen, aber nicht abbauen. Gebaut wird in der Marktstadt.</fliesstext>"
+    abenteuer: "<fliesstext>Hier ist Abenteuer: ansehen und benutzen, aber nicht abbauen. Gebaut wird in der Markstadt.</fliesstext>"
   # DAS PORTAL. Ein selbstgebautes Nether- oder Endportal fuehrt nirgends hin: Es laesst
   # sich nicht anzuenden, und ein bestehendes laesst niemanden durch. Ohne diese Absage
   # waere das Fehlerbild ein Rahmen, der nicht brennt - und das sieht wie ein
@@ -2151,7 +2185,7 @@ stand:
   #   Einladung. Nimmst du einen anderen hier heraus, bleibt er trotzdem tippbar -
   #   der Befehlsbaum steht im Programm, nicht in dieser Datei -, aber die Tafel
   #   wird rot.
-  befehle-verwaltung: "<gedaempft>/freimarken welt · parzelle \\<x> \\<z> · neuladen · messstelle · farben · figuren neu · blockbuch · blockbuch zurueck \\<radius> \\<minuten> · geld \\<spieler> \\<betrag> · goldgeld \\<spieler> \\<betrag> · besitz uebertragen \\<x> \\<z> \\<spieler> · besitz freigeben \\<x> \\<z> bestaetigen · altfurt sichern \\<bau> · chronik</gedaempft>"
+  befehle-verwaltung: "<gedaempft>/freimarken welt · parzelle \\<x> \\<z> · neuladen · messstelle · farben · figuren neu · blockbuch · blockbuch zurueck \\<radius> \\<minuten> (bestaetigen \\<spieler>) · geld \\<spieler> \\<betrag> · goldgeld \\<spieler> \\<betrag> · besitz uebertragen \\<x> \\<z> \\<spieler> · besitz freigeben \\<x> \\<z> bestaetigen · altfurt sichern \\<bau> · chronik</gedaempft>"
 
 # /FREIMARKEN PREIS - was die naechste Parzelle kostet.
 #
@@ -2273,6 +2307,15 @@ freistadt:
   # Es gibt noch keine Freistadt. Diese Zeile MUSS es geben: Wer nur die Ueberschrift
   #   sieht, haelt es fuer einen Fehler. Am ersten Tag ist das der Normalfall.
   leer: "<fliesstext>  Es gibt noch keine Freistadt - macht die erste: /freistadt gruenden deinname</fliesstext>"
+  # DER VERTEILER auf dem Ankunftsfeld der Freistaedte: eine schwebende Tafel mit den
+  #   Staedten, die einen Teleporter haben (Regeln und ein Stadtbuerger). Ein Rechtsklick
+  #   darauf schickt dieselbe Liste in den Chat, jeder Name klickbar (/warp freistadt).
+  verteiler:
+    kopf: "<kopf>Offene Freistaedte</kopf>"
+    # {name} - eine Stadt mit Teleporter.
+    zeile: "<fliesstext>  {name}</fliesstext>"
+    leer: "<gedaempft>  Noch hat keine Stadt einen Teleporter.</gedaempft>"
+    hinweis: "<gedaempft>Rechtsklick: Liste zum Anklicken</gedaempft>"
   # {name} {preis} {danach} - die Rueckfrage VOR dem Gruenden. {danach} ist das
   #   Guthaben, das uebrig bliebe: 400.000 liest man, ohne es zu fuehlen - was danach
   #   bleibt, fuehlt man.
@@ -2735,6 +2778,20 @@ freistadt:
     #   Schritt ein anderer ist: nicht schreiben, sondern kaufen.
     ohne-stadtrecht: "das Stadtrecht ist nicht gekauft"
 
+  # {stadt} {was} {folge} - die Stadt hat ihren letzten Stadtbuerger verloren (Rueckkauf
+  #   oder Aufloesen eines Grundstuecks) und erfuellt die Auflage nicht mehr [B43]. Geht
+  #   an den Stadtbesitzer, wenn er online ist. {was} ist eines der Worte unter auflage,
+  #   {folge} eines der drei unter auflage-folge - je nachdem, welche der Schalter
+  #   freistaedte.auflage.teleporter/ladenrecht an sind.
+  # {orte} - Kistenshops (Schildstellen x/y/z), die ein Ende oder Aufloesen aufhielten.
+  shops-stehen: "<warnung>Es ist nichts geschehen - auf dem Grund stehen noch Kistenshops, die sich nicht abbauen liessen: {orte}.</warnung>\n<fliesstext>Nichts ist verloren. Versuch es spaeter noch einmal oder sag es dem Team.</fliesstext>"
+  auflage-verloren: "<warnung>{stadt} erfuellt die Auflage nicht mehr.</warnung>\n<fliesstext>Es fehlt: {was}. Solange ruht {folge}; bestehende Kistenshops handeln weiter.</fliesstext>"
+  # KEIN FARBTAG - Werte fuer {folge} in auflage-verloren.
+  auflage-folge:
+    teleporter: "der Teleporter fuer Fremde"
+    ladenrecht: "das Recht, neue Kistenshops aufzustellen"
+    beides: "der Teleporter fuer Fremde, ebenso das Recht, neue Kistenshops aufzustellen"
+
 laden:
   # Die Ueberschrift ueber der Liste - die EINZIGE Zeile dieses Befehls in kopf.
   kopf: "<kopf>Die Markthalle</kopf>"
@@ -2882,6 +2939,10 @@ laden:
     falsche-welt: "<warnung>Die Markthalle steht in Altfurt - dort wird gemietet.</warnung>"
     # Die Datenbank hat geschwiegen. Was geschah, steht im Serverprotokoll.
     gestoert: "<warnung>Das hat gerade nicht geklappt - versuch es noch einmal.</warnung>"
+    # {laden} {orte} - die Kuendigung bleibt aus, weil dort noch Kistenshops stehen, die
+    #   sich nicht abbauen liessen (Kiste nicht erreichbar oder Ablage gestoert) [B43].
+    #   {orte} sind die Schildstellen "x/y/z, x/y/z". Der Vertrag bleibt, nichts ist weg.
+    shops-stehen: "<warnung>{laden} ist noch nicht gekuendigt - dort stehen noch Kistenshops, die sich nicht abbauen liessen: {orte}.</warnung>\n<fliesstext>Nichts ist verloren. Versuch es spaeter noch einmal oder sag es dem Team.</fliesstext>"
 
   # Muster fuer DateTimeFormatter, kein Satz - der Tag in den Mietzeilen. Wird beim
   # LADEN uebersetzt, ein unbrauchbares Muster ist also eine Klage und kein Absturz
@@ -2979,6 +3040,13 @@ shop:
   ladengebuehr-weg: "<warnung>Dein Laden in {stadt} ist abgebaut.</warnung>\n<fliesstext>Die Tagesgebuehr von {gebuehr} war nicht zu zahlen. Deine Ware liegt noch in der Kiste - setz ein neues Schild, wenn du wieder zahlen kannst.</fliesstext>"
   # DIE ABSAGEN. Jede zweite Haelfte ist die Hilfe - lass sie stehen, auch wenn du die
   #   erste umschreibst.
+  # /shop loesen <x> <y> <z> - der Team-Weg fuer eine Shopkiste, die nicht mehr
+  #   erreichbar ist. {x} {y} {z} ist die genannte Stelle, {orte} die Schildstellen.
+  loesen:
+    keiner: "<warnung>Bei {x} {y} {z} steht kein Spielershop (weder Schild noch Kiste).</warnung>"
+    frage: "<hinweis>Kistenshops bei {x} {y} {z} loesen? Betroffen (Schilder): {orte}.</hinweis>\n<fliesstext>  Ist die Kiste erreichbar, geht ihr Inhalt wie beim Mietende ins Abholfach des Besitzers. Sonst werden die Eintraege ohne Inhalt geloescht - der ist nicht nachweisbar.</fliesstext>\n<warnung>  /shop loesen {x} {y} {z} bestaetigen</warnung>"
+    ergebnis: "<bestaetigung>Erledigt: {abgebaut} regulaer abgebaut, {geloest} ohne Kiste geloescht, {stehen} stehen noch.</bestaetigung>\n<fliesstext>Besitzer, Ware und Preise stehen im Serverprotokoll.</fliesstext>"
+    gestoert: "<warnung>Die Kistenshops liessen sich gerade nicht lesen - es ist nichts geschehen.</warnung><fliesstext> Der Grund steht im Serverprotokoll.</fliesstext>"
   absage:
     # {zeile} - in der Mengenzeile steht keine Zahl.
     menge-keine-zahl: "<warnung>Zeile {zeile} ist keine Zahl.</warnung><fliesstext>\nDort gehoert die Menge hin, die ein Kunde je Klick bekommt - zum Beispiel 16.</fliesstext>"
@@ -3255,6 +3323,27 @@ shop:
     # {x} {y} {z} {grund} - eine Zeile je Absage. {grund} ist die erste Zeile des Satzes
     #   unter shop.absage, den ein Schild von Hand bekaeme.
     absage: "<fliesstext>  {x} {y} {z}: {grund}</fliesstext>"
+  # DIE SHOPBESITZER-MELDUNG [13.12.2026, K44 Nacharbeit]: je Spieler sammel (ab Werk),
+  #   sofort oder aus - /shop meldung. {betrag} ist, was beim BESITZER ankam (Preis ohne
+  #   Gebuehr) oder was er gezahlt hat. Die Sammelzeilen kommen beim Einloggen und alle
+  #   shopmeldung.takt-minuten, je Richtung nur, wenn dort etwas umgesetzt wurde.
+  meldung:
+    sofort-verkauft: "<fliesstext>{kunde} hat an deinem Shop {stueck}x {ware} gekauft - </fliesstext><geld>+{betrag}</geld>"
+    sofort-angekauft: "<fliesstext>{kunde} hat deinem Shop {stueck}x {ware} verkauft - </fliesstext><geld>-{betrag}</geld>"
+    sammel-verkauft: "<fliesstext>Deine Shops haben seit der letzten Meldung {stueck} Stueck verkauft - </fliesstext><geld>+{betrag}</geld>"
+    sammel-angekauft: "<fliesstext>Deine Shops haben seit der letzten Meldung {stueck} Stueck angekauft - </fliesstext><geld>-{betrag}</geld>"
+    gesetzt-sammel: "<bestaetigung>Shopmeldung: gesammelt</bestaetigung><fliesstext> - beim Einloggen und regelmaessig eine Zeile je Richtung.</fliesstext>"
+    gesetzt-sofort: "<bestaetigung>Shopmeldung: sofort</bestaetigung><fliesstext> - jeder Handel eine Zeile, solange du online bist; sonst gesammelt.</fliesstext>"
+    gesetzt-aus: "<bestaetigung>Shopmeldung: aus</bestaetigung><fliesstext> - du bekommst keine Meldung mehr ueber deine Shops.</fliesstext>"
+    gestoert: "<warnung>Die Shopmeldung liess sich nicht speichern</warnung><fliesstext> - es bleibt die alte. Der Grund steht im Serverprotokoll.</fliesstext>"
+    menue:
+      titel: "<kopf>Shopmeldung</kopf>"
+      sammel: "<betont>Gesammelt</betont>"
+      sammel-erklaerung: "<fliesstext>Beim Einloggen und regelmaessig eine Zeile</fliesstext>"
+      sofort: "<betont>Sofort</betont>"
+      sofort-erklaerung: "<fliesstext>Jeder Handel eine Zeile, solange du online bist</fliesstext>"
+      aus: "<betont>Aus</betont>"
+      aus-erklaerung: "<fliesstext>Keine Meldung ueber deine Shops</fliesstext>"
 
 # Die Freie Truhe (Plan 7.2, Schritt 8 Teil D): eine offene Kiste in der Markthalle, aus
 #   der jeder nehmen und in die jeder legen darf.
@@ -3306,7 +3395,9 @@ blockbuch:
   zeit-muster: "dd.MM.yyyy HH:mm"
   # Die Ueberschrift der Abfrage an einem Block. {ort} ist kurz - Weltname ohne
   #   freimarken: davor, dann x/y/z. {anzahl} ist die Zahl der gezeigten Zeilen, nicht
-  #   die Zahl aller: Mehr als blockbuch.zeilen-je-abfrage kommen nie.
+  #   die Zahl aller. Am Behaelter (Truhe, Faesser ...) kann sie bis zu 3 x
+  #   blockbuch.zeilen-je-abfrage erreichen: je bis zu zeilen-je-abfrage Zeilen des
+  #   Blocks, Spielerzeilen seines Inhalts und Trichterzeilen seines Inhalts.
   kopf-ort: "<kopf>Blockbuch</kopf><fliesstext> an {ort} - {anzahl} Eintraege:</fliesstext>"
   # Die Ueberschrift der Abfrage nach einem Spieler.
   kopf-spieler: "<kopf>Blockbuch</kopf><fliesstext> von {spieler} - {anzahl} Eintraege:</fliesstext>"
@@ -3342,7 +3433,7 @@ blockbuch:
   # Das Buch schreibt in dieser Welt nichts. EIN EIGENER SATZ und nicht leer-ort: Hier
   #   steht nichts, weil nichts aufgeschrieben WIRD - nicht weil nichts geschehen ist.
   #   Genau den Unterschied muss ein Moderator kennen, bevor er jemanden freispricht.
-  aus: "<hinweis>In dieser Welt schreibt das Blockbuch nichts</hinweis><fliesstext> - was hier geschah, steht nirgends. Einstellbar unter blockbuch.welten in der config.yml.</fliesstext>"
+  aus: "<hinweis>In dieser Welt schreibt das Blockbuch nichts</hinweis><fliesstext> - welche Bloecke hier gesetzt oder abgebaut wurden, steht nirgends (Behaelter stehen trotzdem im Truhenbuch). Einstellbar unter blockbuch.welten in der config.yml.</fliesstext>"
   # Die Ablage hat geschwiegen. AUCH DAS ist nicht "hier steht nichts": Ein Netzfehler
   #   darf nicht aussehen wie ein Freispruch.
   gestoert: "<warnung>Das Blockbuch antwortet nicht</warnung><fliesstext> - der Grund steht im Serverprotokoll. Das ist KEIN Freispruch.</fliesstext>"
@@ -5040,7 +5131,7 @@ hilfe:
       text: "<fliesstext>Mark verdienst du mit deinem Beruf, beim Handel und in Spielen. Goldmark ist die seltene Muenze fuer Kosmetik - aus dem Shop oder der Wechselstube im Muenzhaus.\nBei jedem Handel nimmt der Bund eine kleine Marktgebuehr.</fliesstext>"
     grundstuecke:
       name: "Grundstuecke und Parzellen"
-      text: "<fliesstext>Die erste Parzelle in der Marktstadt ist gratis - das Portal liegt im Nordtor. Stell dich auf ein freies Feld und nimm es.\nWeitere kosten Mark, wie viele du haben darfst, sagt dein Rang. Ab der zweiten faellt Grundsteuer an.</fliesstext>"
+      text: "<fliesstext>Die erste Parzelle in der Markstadt ist gratis - das Portal liegt im Nordtor. Stell dich auf ein freies Feld und nimm es.\nWeitere kosten Mark, wie viele du haben darfst, sagt dein Rang. Ab der zweiten faellt Grundsteuer an.</fliesstext>"
     berufe:
       name: "Berufe und Meisterbriefe"
       text: "<fliesstext>Mit einem Beruf verdienst du Mark mit dem, was du ohnehin tust: graben, Holz schlagen, ernten, angeln, jagen, bauen.\nMeisterbriefe stellt der Zunftmeister im Zunfthaus aus - jede Stufe hebt den Lohn und bringt eine Faehigkeit.</fliesstext>"
@@ -5059,6 +5150,10 @@ hilfe:
     auftragsbrett:
       name: "Das Auftragsbrett"
       text: "<fliesstext>Ware bestellen oder liefern: Das Brett bedienst du beim Kontorschreiber im Kaufmannskontor - Rechtsklick oeffnet sein Menue.\nDie Belohnung liegt in der Treuhand, bis geliefert wird.</fliesstext>"
+    # Minibosse und besondere Wesen [Q45 G3].
+    gegner:
+      name: "Minibosse und besondere Wesen"
+      text: "<fliesstext>In den freien Welten lauern Minibosse - wild, als Truhenwache oder gerufen mit einem Lockmittel vom Lockmittel-Haendler.\nDer Topf wird nach Beitrag geteilt, jeder bekommt eigene Beute; was nicht passt, liegt im Abholfach.</fliesstext>"
 
 raenge:
   # {rang} - die neue Stufe. Diese Zeile MUSS stehen: Wer neue Rechte bekommt und nicht
@@ -5147,6 +5242,14 @@ muenzhaus:
     titel-goenner: "Goenner"
     titel-maezen: "Maezen"
     titel-stadtvater: "Stadtvater"
+    # Die Titel der Minibosse [Q45 G3]: je Welt der erste Sieg.
+    titel-bezwinger-hochwald: "Bezwinger des Hochwalds"
+    titel-bezwinger-kornmark: "Bezwinger der Kornmark"
+    titel-bezwinger-stollenberg: "Bezwinger des Stollenbergs"
+    titel-bezwinger-nether: "Bezwinger des Nethers"
+    titel-bezwinger-end: "Bezwinger des Endes"
+    titel-bezwinger-wolkenwerder: "Bezwinger von Wolkenwerder"
+    titel-bezwinger-hafenwerder: "Bezwinger von Hafenwerder"
     namensfarbe-gold: "Gold"
     namensfarbe-aqua: "Aqua"
     chatfarbe-himmel: "Himmelblau"
@@ -5190,6 +5293,9 @@ muenzhaus:
     haustier-lamm: "Lamm"
     haustier-fuchswelpe: "Fuchswelpe"
     haustier-hase: "Hase"
+    # Weitere Heimatpunkte [12.12.2026, I44].
+    heimatplatz-eins: "Heimatplatz I"
+    heimatplatz-zwei: "Heimatplatz II"
     # Die Spuren fuer Pfeil, Flug und Ritt [08.12.2026].
     pfeilspur-funken: "Funkenpfeil"
     flugspur-wolke: "Wolkenflug"
@@ -5231,6 +5337,7 @@ kosmetik:
     pferdedecke: "Pferdedecke (nur auf Leder)"
     pferdename: "Namensfarbe des Pferdes"
     haustier: "Haustier"
+    heimatplatz: "Weiterer Heimatpunkt (wirkt ab Kauf)"
   # Die eine Zeile unter der Tafel von /mark muenzhaus - nur, wenn es Kosmetik gibt.
   hinweis: "<gedaempft>Titel, Farben und mehr: /mark muenzhaus kosmetik</gedaempft>"
   # DIE TAFEL. Die erste Zeile; {stand} dein Goldmarkstand.
@@ -5622,6 +5729,10 @@ chronik:
     angelsieger: "Sieger im Angeln"
     angelrekord: "Rekord im Angeln"
     inselspitze: "Erste Insel"
+    # [Y47] Ein besiegter Miniboss; {name} der Zeile ist der Bezwinger (die meisten
+    #   Punkte). {gegner} ist der Text aus chronik.name der gegner.yml, ab Werk
+    #   Gegner und Welt, etwa "Hirschkoenig (Hochwald)".
+    gegner-sieg: "{gegner} bezwungen"
   # Tag.Monat.Jahr
   zeit-muster: "dd.MM.yyyy"
 
@@ -6030,7 +6141,7 @@ einsehen:
   zeit-muster: "HH:mm:ss"
 
 # ============================================================================
-# /PORTAL - DIE TORE AM BUNDESMARKT SETZEN
+# /PORTAL - DIE TORE IN ALTFURT SETZEN
 # ============================================================================
 # Ein Betreiberwerkzeug. Wer es tippt, steht in der Ankunftswelt und merkt
 # zwei Ecken; daraus wird der Quader des Tores. Die Zahlen in diesen Saetzen
@@ -6691,6 +6802,142 @@ vorrat:
     zurueck:
       name: "<bestaetigung>Zurueck</bestaetigung>"
       erklaerung: "<gedaempft>Zur Auswahl</gedaempft>"
+
+# DIE AUKTION [12.12.2026, H44b] - /auktion und das Menue beim Auktionator. {nr} ist die kurze
+# Auktionsnummer, Betraege kommen fertig in Mark. Ware geht IMMER ins Abholfach.
+auktion:
+  nutzung: "<fliesstext>Beim Auktionator oder mit /auktion liste ansehen, /auktion einstellen Stunden Startgebot und wahlweise Sofortkaufpreis (Stapel in der Hand), /auktion bieten Nummer Betrag, /auktion zurueckziehen Nummer. Gewonnene Ware holst du mit /laden abholfach.</fliesstext>"
+  nur-spieler: "<fliesstext>/auktion gehoert einem Spieler - die Konsole bietet nicht.</fliesstext>"
+  gestoert: "<warnung>Das Auktionshaus ist gerade nicht erreichbar - nichts gebucht. Versuche es gleich noch einmal.</warnung>"
+  # Die Steuerschuld sperrt Einstellen und Bieten, nicht Zurueckziehen und Abholen.
+  steuerschuld: "<warnung>Du hast Grundsteuerschuld - bis sie bezahlt ist, stellst du nichts ein und bietest nicht.</warnung>\n<fliesstext>Zurueckziehen und Abholen gehen weiter. Begleichen: /steuer zahlen</fliesstext>"
+  stand:
+    eigene: "<kopf>Deine Auktionen</kopf>"
+    gebote: "<kopf>Hier bietest du am hoechsten</kopf>"
+    leer: "<fliesstext>Du hast keine laufende Auktion und kein Hoechstgebot.</fliesstext>"
+  liste:
+    # {seite}
+    kopf: "<kopf>Laufende Auktionen, Seite {seite}</kopf>"
+    leer: "<fliesstext>Gerade laeuft keine Auktion.</fliesstext>"
+  # {nr} {ware} {gebot} {naechstes} {stunden} - gebot ist ein Strich ohne Gebot.
+  zeile: "<fliesstext> - {nr}: {ware}, Gebot {gebot}, naechstes ab {naechstes}, noch {stunden} Std.</fliesstext>"
+  # {nr} {ware} {gebot} {naechstes} {stunden} {sofort}
+  zeile-sofort: "<fliesstext> - {nr}: {ware}, Gebot {gebot}, naechstes ab {naechstes}, Sofortkauf {sofort}, noch {stunden} Std.</fliesstext>"
+  # {nr} - wie getippt.
+  unbekannt: "<warnung>Eine laufende Auktion {nr} gibt es nicht - die Nummer steht in /auktion liste.</warnung>"
+  aus: "<warnung>Das Auktionshaus hat geschlossen - laufende Auktionen werden trotzdem abgerechnet.</warnung>"
+  einstellen:
+    leere-hand: "<warnung>Nimm den Stapel, den du versteigern willst, in die Hand.</warnung>"
+    nicht-nehmbar: "<warnung>Leihgaben und gebundene Werkzeuge lassen sich nicht versteigern.</warnung>"
+    # {nr} {ware} {start} {stunden} {gebuehr}
+    eingestellt: "<bestaetigung>Eingestellt als {nr}: {ware}, Startgebot {start}, {stunden} Std.</bestaetigung><fliesstext> Die Einstellgebuehr von {gebuehr} ist bezahlt.</fliesstext>"
+    # {ware}
+    verboten: "<warnung>{ware} darf nicht versteigert werden - der Stapel bleibt bei dir.</warnung>"
+    # {laufzeiten}
+    laufzeit: "<warnung>Waehle eine dieser Laufzeiten in Stunden: {laufzeiten}. Der Stapel bleibt bei dir.</warnung>"
+    # {mindestens}
+    startgebot: "<warnung>Das Startgebot muss mindestens {mindestens} sein. Der Stapel bleibt bei dir.</warnung>"
+    sofortkauf: "<warnung>Der Sofortkaufpreis muss ueber dem Startgebot liegen. Der Stapel bleibt bei dir.</warnung>"
+    sofortkauf-aus: "<warnung>Einen Sofortkaufpreis gibt es gerade nicht - stelle ohne ihn ein. Der Stapel bleibt bei dir.</warnung>"
+    # {hoechstens}
+    zu-viele: "<warnung>Du hast schon {hoechstens} laufende Auktionen - mehr gehen nicht. Der Stapel bleibt bei dir.</warnung>"
+    # {gebuehr}
+    nicht-gedeckt: "<warnung>Das Einstellen kostet {gebuehr} - so viel hast du nicht. Der Stapel bleibt bei dir.</warnung>"
+    # {ware} - unklar, ob eingestellt; nachgesehen: die Auktion steht nicht.
+    abgelegt: "<warnung>Ob die Auktion ankam, war unklar - sie steht nicht.</warnung><fliesstext> {ware} liegt in deinem Abholfach (/laden abholfach), die Gebuehr ist nicht bezahlt.</fliesstext>"
+    gestoert: "<warnung>Das Auktionshaus antwortete nicht - nichts gebucht, der Stapel ist zurueck bei dir.</warnung>"
+    # {ware}
+    ungewiss: "<warnung>Ob die Auktion fuer {ware} ankam, liess sich nicht feststellen.</warnung><fliesstext> Die Ware ist beim Auktionshaus. Schau mit /auktion und im Abholfach nach, bevor du etwas wiederholst - sonst melde dich beim Team.</fliesstext>"
+  bieten:
+    # {nr} {ware} {gebot}
+    geboten: "<bestaetigung>Dein Gebot von {gebot} auf {ware} ({nr}) steht.</bestaetigung><fliesstext> Das Geld liegt in der Treuhand; wirst du ueberboten, kommt es zurueck.</fliesstext>"
+    # {nr} {ware} {preis}
+    sofort-gekauft: "<bestaetigung>Sofort gekauft: {ware} ({nr}) fuer {preis}.</bestaetigung><fliesstext> Die Ware liegt in deinem Abholfach (/laden abholfach).</fliesstext>"
+    # {nr}
+    vorbei: "<warnung>Die Auktion {nr} ist schon zu Ende - abgerechnet wird gleich.</warnung>"
+    eigene: "<warnung>Auf die eigene Auktion bietest du nicht.</warnung>"
+    zweitkonto: "<warnung>Du teilst eine Adresse mit dem Einsteller - darum bietest du hier nicht.</warnung>"
+    schon-hoechster: "<warnung>Du bietest hier schon am hoechsten.</warnung>"
+    # {mindestens}
+    zu-niedrig: "<warnung>Das naechste Gebot muss mindestens {mindestens} sein.</warnung>"
+    # {gebot}
+    nicht-gedeckt: "<warnung>So viel hast du nicht ({gebot}) - nichts gebucht.</warnung>"
+    veraltet: "<warnung>Jemand war schneller - nichts gebucht. Sieh dir das neue Gebot an.</warnung>"
+    gestoert: "<warnung>Das Auktionshaus antwortete nicht - nichts gebucht. Versuche es gleich noch einmal.</warnung>"
+    # {nr}
+    ungewiss: "<warnung>Ob dein Gebot auf {nr} ankam, liess sich nicht feststellen - vielleicht gebucht.</warnung><fliesstext> Schau mit /auktion nach, bevor du nochmal bietest.</fliesstext>"
+    # {ware} {gebot} - an den Ueberbotenen, wenn er da ist.
+    ueberboten: "<warnung>Du bist ueberboten: {ware} steht jetzt bei {gebot}.</warnung><fliesstext> Dein Gebot ist zurueck auf deinem Konto.</fliesstext>"
+  rueckzug:
+    # {nr} {ware}
+    zurueckgezogen: "<bestaetigung>Zurueckgezogen: {ware} ({nr}).</bestaetigung><fliesstext> Die Ware liegt in deinem Abholfach (/laden abholfach); die Einstellgebuehr bleibt bezahlt.</fliesstext>"
+    fremd: "<warnung>Das ist nicht deine Auktion.</warnung>"
+    hat-gebot: "<warnung>Auf diese Auktion wurde schon geboten - zurueckziehen geht nicht mehr.</warnung>"
+    gestoert: "<warnung>Das Auktionshaus antwortete nicht - nichts geaendert. Versuche es gleich noch einmal.</warnung>"
+    # {nr}
+    ungewiss: "<warnung>Ob {nr} zurueckgezogen ist, liess sich nicht feststellen.</warnung><fliesstext> Schau mit /auktion und im Abholfach nach.</fliesstext>"
+  ende:
+    # {ware} {gebot} {gebuehr} - an den Einsteller.
+    verkauft: "<bestaetigung>Versteigert: {ware} fuer {gebot}.</bestaetigung><fliesstext> Der Erloes ist auf deinem Konto, abzueglich {gebuehr} Marktgebuehr.</fliesstext>"
+    # {ware} {gebot} - an den Gewinner.
+    gewonnen: "<bestaetigung>Ersteigert: {ware} fuer {gebot}.</bestaetigung><fliesstext> Die Ware liegt in deinem Abholfach (/laden abholfach).</fliesstext>"
+    # {ware} - ohne Gebot.
+    zurueck: "<fliesstext>Auf {ware} hat niemand geboten - die Ware liegt wieder in deinem Abholfach (/laden abholfach).</fliesstext>"
+  menue:
+    titel: "Auktionshaus"
+    auktion:
+      # {ware}
+      name: "<kopf>{ware}</kopf>"
+      # {nr} {gebot} {naechstes} {stunden}
+      erklaerung: "<fliesstext>{nr} - Gebot {gebot}, naechstes ab {naechstes}, noch {stunden} Std.</fliesstext>"
+      # {nr} {gebot} {naechstes} {stunden} {sofort}
+      erklaerung-sofort: "<fliesstext>{nr} - Gebot {gebot}, naechstes ab {naechstes}, Sofortkauf {sofort}, noch {stunden} Std.</fliesstext>"
+    leer:
+      name: "<gedaempft>Nichts im Angebot</gedaempft>"
+      erklaerung: "<gedaempft>Hier laeuft gerade keine Auktion.</gedaempft>"
+    laufend:
+      name: "<bestaetigung>Laufende Auktionen</bestaetigung>"
+      erklaerung: "<fliesstext>Alles, was gerade versteigert wird</fliesstext>"
+    eigene:
+      name: "<bestaetigung>Meine Auktionen</bestaetigung>"
+      erklaerung: "<fliesstext>Was du eingestellt hast</fliesstext>"
+    gebote:
+      name: "<bestaetigung>Meine Gebote</bestaetigung>"
+      erklaerung: "<fliesstext>Wo du am hoechsten bietest</fliesstext>"
+    einstellen:
+      # {stunden}
+      name: "<bestaetigung>Einstellen fuer {stunden} Std.</bestaetigung>"
+      # {gebuehr}
+      erklaerung: "<fliesstext>Den Stapel in deiner Hand - Gebuehr {gebuehr}. Klick: Preis eingeben</fliesstext>"
+    abholen:
+      name: "<bestaetigung>Abholen</bestaetigung>"
+      erklaerung: "<fliesstext>Gewonnene und zurueckgegebene Ware</fliesstext>"
+    bieten:
+      # {gebot}
+      name: "<bestaetigung>{gebot} bieten</bestaetigung>"
+      # {ware}
+      erklaerung: "<fliesstext>Das naechste Mindestgebot auf {ware}. Klick: bieten</fliesstext>"
+    sofort:
+      # {sofort}
+      name: "<bestaetigung>Sofort kaufen fuer {sofort}</bestaetigung>"
+      # {ware}
+      erklaerung: "<fliesstext>{ware} gehoert dir sofort. Klick: kaufen</fliesstext>"
+    rueckzug:
+      name: "<warnung>Zurueckziehen</warnung>"
+      # {ware}
+      erklaerung: "<fliesstext>{ware} geht in dein Abholfach; die Gebuehr bleibt bezahlt.</fliesstext>"
+    weiter:
+      name: "<bestaetigung>Weiter</bestaetigung>"
+    vorher:
+      name: "<bestaetigung>Zurueck</bestaetigung>"
+    zurueck:
+      name: "<bestaetigung>Zur Liste</bestaetigung>"
+    blaettern:
+      erklaerung: "<gedaempft>Blaettern</gedaempft>"
+  eingabe:
+    titel: "<kopf>Auktion einstellen</kopf>"
+    # {mindestens} {stunden}
+    preis: "<fliesstext>Startgebot (mindestens {mindestens}), wahlweise ein Leerzeichen und der Sofortkaufpreis - {stunden} Std.</fliesstext>"
 
 # DIE BUENDNISSE [11.12.2026, A39] - /buendnis und der Buendnis-Chat. Gehandelt wird fuer
 # die Freistadt, in der der Spieler steht.
@@ -7571,7 +7818,109 @@ drachenflug:
   # {ziel} - nach Abmelden, Neustart oder Neuladen mitten im Flug.
   notlandung: "<hinweis>Dein Drachenflug endete unterwegs - du bist sicher in {ziel} gelandet.</hinweis>"
 
+
 # BAHN-E: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+
+# DIE GEGNER [12.12.2026, Q45] - gegner.yml. {name} ist der Anzeigename der Art
+#   (gegner.yml arten.<art>.anzeige).
+gegner:
+  # Ein Boss erscheint - an alle im ankuendigung-radius.
+  ankuendigung: "<warnung>{name} ist erschienen!</warnung><fliesstext> Wer mitkaempft, teilt den Topf nach Beitrag.</fliesstext>"
+  # {mark} der eigene Anteil am Topf.
+  sieg: "<bestaetigung>{name} ist besiegt.</bestaetigung><fliesstext> Dein Anteil: {mark}. Deine Beute liegt in deinem Inventar.</fliesstext>"
+  # Sieg ohne Geld (kein Topf, zu wenig Beitrag oder zu wenig Spielerschaden).
+  sieg-ohne-geld: "<bestaetigung>{name} ist besiegt.</bestaetigung><fliesstext> Deine Beute liegt in deinem Inventar.</fliesstext>"
+  rueckzug: "<hinweis>{name} zieht sich zurueck - niemand war mehr in der Naehe.</hinweis>"
+  leine: "<hinweis>{name} kehrt an seinen Ort zurueck und heilt sich.</hinweis>"
+  # Das Rettungsnetz fing einen Sturz in die Leere auf. {rest} wie oft noch.
+  netz: "<warnung>Das Rettungsnetz hat dich aufgefangen.</warnung><fliesstext> Noch {rest}-mal in diesem Kampf.</fliesstext>"
+  netz-aus: "<warnung>Das Rettungsnetz traegt dich in diesem Kampf nicht mehr.</warnung>"
+  # Was nicht ins Inventar passte, liegt im Abholfach.
+  beute-voll: "<hinweis>Dein Inventar ist voll - der Rest der Beute liegt in deinem Abholfach.</hinweis>"
+  # Eine neue Titelstufe [Q45 G3]. {siege} die Siege in dieser Welt (Vogtei zaehlt zur Kornmark).
+  titel-neu: "<bestaetigung>Ein neuer Titel ist dein!</bestaetigung><fliesstext> Siege in dieser Welt: {siege}. Anlegen kannst du ihn bei deiner Kosmetik.</fliesstext>"
+  # Nur wenn das Abholfach gestoert ist: der Rest liegt am Boden.
+  beute-boden: "<hinweis>Dein Inventar ist voll - ein Teil der Beute liegt zu deinen Fuessen.</hinweis>"
+  lockmittel:
+    # {sekunden} bis zum Erscheinen.
+    vorlauf: "<warnung>{name} naht - noch {sekunden} Sekunden.</warnung>"
+    ort: "<warnung>Hier kann das Lockmittel nicht wirken - nicht auf fremdem Grund, nicht in der Stadt.</warnung>"
+    welt: "<warnung>Dieses Lockmittel wirkt in dieser Welt nicht.</warnung>"
+    voll: "<warnung>Zu viele Gegner gleichzeitig - versuche es gleich noch einmal.</warnung>"
+    # {stufe} die verlangte Insel-Stufe.
+    inselstufe: "<warnung>Erst ab Insel-Stufe {stufe} ist deine Insel gross genug fuer diesen Kampf.</warnung>"
+    # Der Kampf liess sich nicht anlegen (Datenbank) - das Lockmittel bleibt.
+    stoerung: "<warnung>Das Lockmittel wirkt gerade nicht - versuche es gleich noch einmal. Es ist nichts verbraucht.</warnung>"
+    # Ein Lockmittel dieses Spielers ist schon im Vorlauf - der naechste Klick nimmt nichts.
+    laeuft: "<warnung>Dein Lockmittel wirkt schon - warte, bis der Gegner da ist. Es ist nichts verbraucht.</warnung>"
+  # Der Lockmittel-Haendler (Figur menue: lockmittel) und /lockmittel [Q45 G3].
+  haendler:
+    # Eine Zeile der Preisliste. {name} das Lockmittel, {gegner} wen es ruft, {art} der Schluessel, {preis}.
+    zeile: "<kopf>{name}</kopf><fliesstext> ruft {gegner} - {preis} (/lockmittel kaufen {art} und der Preis als Zahl)</fliesstext>"
+    hinweis: "<gedaempft>Ein Lockmittel wirkt mit Rechtsklick an einem erlaubten Ort. Lockmittel erzeugen kein Geld - sie kosten so viel wie der Topf.</gedaempft>"
+    leer: "<hinweis>Gerade gibt es keine Lockmittel.</hinweis>"
+    # {art} wie getippt.
+    unbekannt: "<warnung>Ein Lockmittel {art} gibt es nicht. /lockmittel zeigt die Liste.</warnung>"
+    # Der Preis hat sich geaendert. {preis} der neue.
+    preis: "<warnung>Der Preis hat sich gerade geaendert - jetzt {preis}. Es ist nichts gebucht.</warnung>"
+    platz: "<warnung>Dein Inventar ist voll - mach ein Fach frei. Es ist nichts gebucht.</warnung>"
+    # {preis} was fehlt zu bezahlen.
+    geld: "<warnung>Dafuer reicht dein Geld nicht ({preis}).</warnung>"
+    ungewiss: "<warnung>Unklar, ob der Kauf gebucht ist - bitte nicht noch einmal kaufen und dem Team Bescheid geben.</warnung>"
+    stoerung: "<warnung>Der Haendler ist gerade gestoert. Es ist nichts gebucht.</warnung>"
+    # {name} das Lockmittel, {preis}.
+    gekauft: "<bestaetigung>{name} gekauft fuer {preis}.</bestaetigung><fliesstext> Rechtsklick an einem erlaubten Ort ruft den Gegner.</fliesstext>"
+  menue:
+    titel: "Lockmittel-Haendler"
+    art:
+      # {name} das Lockmittel
+      name: "<kopf>{name}</kopf>"
+      # {gegner} {preis}
+      erklaerung: "<fliesstext>Ruft {gegner} - {preis}. Klick: kaufen</fliesstext>"
+    ja:
+      # {name} das Lockmittel
+      name: "<bestaetigung>{name} kaufen</bestaetigung>"
+      # {gegner} {preis}
+      erklaerung: "<fliesstext>Fuer {preis} - ruft {gegner}.</fliesstext>"
+    zurueck:
+      name: "<gedaempft>Zurueck</gedaempft>"
+      erklaerung: "<fliesstext>Zur Liste</fliesstext>"
+
+# BAHN-Q45: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+
+# DIE HOCHWALD-SICHERUNG [13.12.2026, V45, Plan 8.2] - config.yml hochwald.sicherung.
+# {feld} ist immer "x-von..x-bis / z-von..z-bis" in Bloecken, {preis} ein fertiger Betrag.
+hochwald:
+  hier:
+    frei: "<fliesstext>Feld <betont>{feld}</betont> ist frei. Fuer <geld>{preis}</geld> sicherst du es mit /hochwald sichern - dann baust und oeffnest nur du darin.</fliesstext>"
+    eigene: "<bestaetigung>Feld {feld} ist deine Sicherung.</bestaetigung>"
+    fremd: "<warnung>Feld {feld} ist gesichert - es gehoert <betont>{besitzer}</betont>.</warnung>"
+    # {abstand} - Bloecke um den Ankunftspunkt (hochwald.sicherung.ankunftsabstand).
+    ankunft: "<hinweis>So nah an der Ankunft wird nichts gesichert - geh mindestens {abstand} Bloecke weiter.</hinweis>"
+  gesichert: "<bestaetigung>Feld {feld} ist jetzt deine Sicherung - bezahlt: <geld>{preis}</geld>. Die Grenze leuchtet kurz auf.</bestaetigung>"
+  absage:
+    aus: "<warnung>Hochwald-Sicherungen sind gerade nicht zu kaufen.</warnung>"
+    # {hoechstzahl} - hochwald.sicherung.hoechstzahl.
+    genug: "<warnung>Du hast schon {hoechstzahl} Sicherungen - gib erst eine auf (/hochwald aufgeben).</warnung>"
+    steuerschuld: "<warnung>Mit offener Steuerschuld kaufst du nichts Neues - erst /steuer bezahlen.</warnung>"
+    # Im Feld steht noch, was ein anderer gebaut hat (laut Blockbuch) - sonst sperrte die
+    # Sicherung ihn aus seinem eigenen Bau aus.
+    fremder-bau: "<warnung>In diesem Feld steht noch, was ein anderer Spieler gebaut hat - das sicherst du nicht. Ist es dein Bau an der Feldkante, sichere das Feld, in dem er steht.</warnung>"
+    zu-wenig: "<warnung>Eine Sicherung kostet <geld>{preis}</geld> - so viel hast du nicht.</warnung>"
+    ungewiss: "<warnung>Unklar, ob der Kauf angekommen ist - vielleicht ist er gebucht. Sieh mit /hochwald nach, bevor du es noch einmal versuchst.</warnung>"
+    gestoert: "<warnung>Die Sicherungen sind gerade nicht erreichbar - nichts gebucht. Versuche es gleich noch einmal.</warnung>"
+    falsche-welt: "<warnung>Sichern geht nur im Hochwald - durchs Forsttor in Altfurt.</warnung>"
+    keine-welt: "<warnung>Auf diesem Server gibt es keinen Hochwald.</warnung>"
+  liste:
+    # {anzahl} - wie viele, {preis} - was eine weitere kostet.
+    kopf: "<kopf>Deine Hochwald-Sicherungen: {anzahl}</kopf> <fliesstext>(eine weitere: <geld>{preis}</geld>)</fliesstext>"
+    zeile: "<fliesstext>  Feld {feld}</fliesstext>"
+    leer: "<fliesstext>Du hast im Hochwald nichts gesichert. Stell dich auf ein Feld und sichere es mit /hochwald sichern (<geld>{preis}</geld>).</fliesstext>"
+  aufgeben:
+    frage: "<warnung>Feld {feld} aufgeben? Es gibt KEIN Geld zurueck, und danach darf hier jeder bauen. Bestaetigen: /hochwald aufgeben bestaetigen</warnung>"
+    keine: "<hinweis>Hier liegt keine Sicherung.</hinweis>"
+  aufgegeben: "<bestaetigung>Feld {feld} ist aufgegeben - hier ist wieder Freibau.</bestaetigung>"
+# BAHN-V45: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
 
 # DIE GRENZEN JE CHUNK [11.12.2026, F40] - config.yml chunkgrenzen.
 chunkgrenze:
@@ -7581,7 +7930,7 @@ chunkgrenze:
 
 # /freimarken boden [F37] - TEAM-TEXT, aus dem Quelltext in die Sprachdatei [F40].
 boden-nachzug:
-  nicht-bereit: "<fliesstext>/freimarken boden ist nicht bereit - ohne Marktstadt gibt es keinen Weg nachzuziehen.</fliesstext>"
+  nicht-bereit: "<fliesstext>/freimarken boden ist nicht bereit - ohne Markstadt gibt es keinen Weg nachzuziehen.</fliesstext>"
   hilfe: "<fliesstext>Benutzung: /freimarken boden x z zeigt, was am Weg um Parzelle x/z nicht zur Ablage passt; mit ok dahinter wird nachgezogen.</fliesstext>"
   # {x}/{z} die Parzelle, {spalten} und {bloecke} gezaehlt.
   nachgezogen: "<fliesstext>Boden um Parzelle {x}/{z} nachgezogen: {spalten} Spalten, {bloecke} Bloecke gesetzt.</fliesstext>"

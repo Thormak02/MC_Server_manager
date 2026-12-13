@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
  */
 class BesitzbuchTest {
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
     private static final int VIELE = 99;
     private static final long REICH = 10_000_000L;
 
@@ -63,7 +63,7 @@ class BesitzbuchTest {
     void aufbauen() {
         lager = new SpeicherLager();
         kasse = new SpeicherKasse(REICH);
-        buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE, new Speicherzug());
+        buch = new Besitzbuch(Stadtgrenze.alt(), lager, kasse, VORGABE, new Speicherzug());
     }
 
     /**
@@ -91,7 +91,7 @@ class BesitzbuchTest {
     /** Ein Buch, dessen Spieler genau so viel Geld haben wie angegeben. */
     private Besitzbuch buchMitGuthaben(long guthaben) {
         kasse = new SpeicherKasse(guthaben);
-        return new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE, new Speicherzug());
+        return new Besitzbuch(Stadtgrenze.alt(), lager, kasse, VORGABE, new Speicherzug());
     }
 
     // --- Herausloesen -----------------------------------------------------------
@@ -338,7 +338,7 @@ class BesitzbuchTest {
         // zurueckbucht, verschenkt ein Grundstueck, und es merkt niemand: In der Ablage
         // sieht alles richtig aus, nur bezahlt hat es keiner.
         NachDemSchreibenLager lager = new NachDemSchreibenLager();
-        Besitzbuch buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE, new Speicherzug());
+        Besitzbuch buch = new Besitzbuch(Stadtgrenze.alt(), lager, kasse, VORGABE, new Speicherzug());
         buch.nehmen(WELT, anna, mitte(0), 32, VIELE);
         buch.nehmen(WELT, anna, mitte(1), 32, VIELE);
         long vorher = kasse.guthaben(anna);
@@ -362,7 +362,7 @@ class BesitzbuchTest {
         // dauerhaft gewechselt hatte. Antwort und Protokoll sagten das Gegenteil des
         // Geschehenen [Fund 22.11.2026].
         NachDemSchreibenLager lager = new NachDemSchreibenLager();
-        Besitzbuch buch = new Besitzbuch(Stadtgrenze.marktstadt(), lager, kasse, VORGABE, new Speicherzug());
+        Besitzbuch buch = new Besitzbuch(Stadtgrenze.alt(), lager, kasse, VORGABE, new Speicherzug());
         buch.nehmen(WELT, anna, mitte(0), 32, VIELE);
 
         var entscheid = buch.betreiberUebertragen(WELT, mitte(0), 32, bert);
@@ -554,7 +554,7 @@ class BesitzbuchTest {
 
     /** Ein Buch, dessen Lager jede Parzelle als Kind der Gruppe 42 ausgibt. */
     private Besitzbuch buchMitGruppenkind() {
-        return new Besitzbuch(Stadtgrenze.marktstadt(), new KindLager(lager), kasse, VORGABE, new Speicherzug());
+        return new Besitzbuch(Stadtgrenze.alt(), new KindLager(lager), kasse, VORGABE, new Speicherzug());
     }
 
     @Test
@@ -894,7 +894,7 @@ class BesitzbuchTest {
         // Konstruktor auspacken, bliebe nach jedem /freimarken neuladen der alte Preis
         // gueltig - ein Neuladen, das Erfolg meldet und nichts aendert.
         var stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
-        var eigenesBuch = new Besitzbuch(Stadtgrenze.marktstadt(), lager,
+        var eigenesBuch = new Besitzbuch(Stadtgrenze.alt(), lager,
                 new SpeicherKasse(REICH), stand, new Speicherzug());
         eigenesBuch.nehmen(WELT, anna, 10, 10, VIELE);
 

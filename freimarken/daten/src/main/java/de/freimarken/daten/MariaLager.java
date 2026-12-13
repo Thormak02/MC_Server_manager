@@ -949,7 +949,7 @@ public final class MariaLager implements BesitzLager {
         Integer z = ergebnis.getObject("z", Integer.class);
         if (x == null || z == null) {
             // getInt() gaebe hier lautlos 0 zurueck - also die Parzelle 0/0 mitten in der
-            // Marktstadt, mit dem Eigentuemer dieser Zeile. 0/0 ist in der Spieldatenbank
+            // Markstadt, mit dem Eigentuemer dieser Zeile. 0/0 ist in der Spieldatenbank
             // vergeben. Wer Besitz ohne Rasterzelle lesen will, braucht einen eigenen
             // Leseweg, keine stille Notluege.
             throw new IllegalStateException("Besitz " + id + " der Art "
@@ -1019,7 +1019,7 @@ public final class MariaLager implements BesitzLager {
     /**
      * Die Buergerrechte einer Stadt - aus {@code freistadt_rechte}.
      *
-     * <p>Gelesen wird fuer JEDE Zeile, auch fuer Marktstadtparzellen: Eine Abfrage mehr
+     * <p>Gelesen wird fuer JEDE Zeile, auch fuer Markstadtparzellen: Eine Abfrage mehr
      * auf einen Hauptschluessel ist billiger als eine Bedingung, die eines Tages auf die
      * falsche Art trifft. Die Antwort ist dort leer, und der Kompaktkonstruktor von
      * {@link Parzelle} nimmt nur das hin.

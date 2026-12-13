@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.freimarken.kern.Abholgut;
 import de.freimarken.kern.Abholstueck;
+import de.freimarken.kern.Auktionshaus;
 import de.freimarken.kern.Bankfach;
 import de.freimarken.kern.Bankfachbuch;
 import java.nio.file.Path;
@@ -47,6 +48,8 @@ class BahnF13Test {
         // Ohne Kommentare gelesen: eine Nennung im Kommentar zaehlt nicht.
         assertTrue(Pattern.compile("datenbank\\s*=\\s*new\\s+Datenbank\\s*\\([^;]*\\);\\s*"
                         + "datenbank\\.setzeHauptfaden\\(Thread\\.currentThread\\(\\)\\);\\s*"
+                        // [L44] Schemafrist und Lesewiederholung duerfen vor migriere stehen.
+                        + "(?:datenbank\\.setze(?:Schemafrist|Lesewiederholung)\\([^;]*\\);\\s*)*"
                         + "datenbank\\.migriere\\(\\);").matcher(text).find(),
                 "setzeHauptfaden fehlt direkt nach new Datenbank - dann lesen die"
                         + " Strafwachen wieder ueber die gemeinsame Verbindung");
@@ -90,8 +93,13 @@ class BahnF13Test {
             Map.entry("Stadtkarte.java", "runTaskAsynchronously"),
             // Liest Feste und Stadtschmuck ueber die lesende; Ergebnis per runTask [C27].
             Map.entry("Platzfeuerwerk.java", "runTaskAsynchronously"),
-            // Der Rueckbau-Journal-Schreibfaden: nur ueber die Schreibverbindung.
-            Map.entry("FreimarkenPlugin.java", "Executors Thread"));
+            // Fragt die Zweitkonten je Kampfteilnehmer einmal [Q45 G4]; Ergebnis per runTask.
+            Map.entry("Gegnerwache.java", "runTaskAsynchronously"),
+            // Der Rueckbau-Journal-Schreibfaden: nur ueber die Schreibverbindung. Dazu
+            // [K44 Nacharbeit] die Shopmeldung (runTaskAsynchronously): liest ueber die
+            // lesende, schreibt ueber die Schreibverbindung (MariaShopmeldungen), sendet per
+            // runTask im Hauptfaden.
+            Map.entry("FreimarkenPlugin.java", "Executors Thread runTaskAsynchronously"));
 
     @Test
     @DisplayName("F13-7 - Tafel der Nebenfaeden: jede Datei mit Async-Ereignis, Async-Takt oder"
@@ -226,6 +234,19 @@ class BahnF13Test {
                         Auftragmenue.HERKUNFT + 7},
                 new String[] {"Auftragmenue.java | HERKUNFT + nr", "ALLGEMEIN",
                         Auftragmenue.HERKUNFT + 7},
+                // H44: die Auktion legt Gewinn, Rueckgabe ohne Gebot und Rueckzug - alles
+                // im allgemeinen Bereich (/laden abholfach, Hinweis beim Beitritt).
+                new String[] {"Auktionshaus.java | HERKUNFT_GEWONNEN", "ALLGEMEIN",
+                        Auktionshaus.HERKUNFT_GEWONNEN},
+                new String[] {"Auktionshaus.java | HERKUNFT_GEWONNEN", "ALLGEMEIN",
+                        Auktionshaus.HERKUNFT_GEWONNEN},
+                // H44 Behebung: nach Ungewiss beim Einstellen, Zeile gesperrt nicht da.
+                new String[] {"Auktionshaus.java | HERKUNFT_NICHT_EINGESTELLT", "ALLGEMEIN",
+                        Auktionshaus.HERKUNFT_NICHT_EINGESTELLT},
+                new String[] {"Auktionshaus.java | HERKUNFT_ZURUECK", "ALLGEMEIN",
+                        Auktionshaus.HERKUNFT_ZURUECK},
+                new String[] {"Auktionshaus.java | HERKUNFT_ZURUECKGEZOGEN", "ALLGEMEIN",
+                        Auktionshaus.HERKUNFT_ZURUECKGEZOGEN},
                 new String[] {"Bankfachbuch.java | herkunft(f)", "BANKFACH",
                         Bankfachbuch.herkunft(fach)},
                 new String[] {"Bankfachbuch.java | herkunft(f)", "BANKFACH",
@@ -237,7 +258,9 @@ class BahnF13Test {
                         Bankfachbuch.herkunftHausrat("haus-1")},
                 // I42: Shopabbau legt beim Mietende ("Laden <einheit>", wie Mietlauf) und
                 // beim Besitzwechsel (Shops Dritter) - beides holt man mit /laden abholfach.
-                new String[] {"Shopabbau.java | herkunft", "ALLGEMEIN", "Laden halle-1"});
+                new String[] {"Shopabbau.java | herkunft", "ALLGEMEIN", "Laden halle-1"},
+                // Q45 G4: Bossbeute, die nicht passte, und ein Lockmittel aus dem Vorlauf.
+                new String[] {"FreimarkenPlugin.java | \"gegner\"", "ALLGEMEIN", "gegner"});
     }
 
     @Test

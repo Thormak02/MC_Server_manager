@@ -87,7 +87,7 @@ final class Chunkmarken implements Blockmarken {
      *
      * <p>Ueber den SCHLUESSEL und nicht ueber den Namen: {@code Bukkit.getWorld(String)}
      * nimmt den Namen, und ein Weltschluessel ist nicht ihr Name - {@code getWorld("")}
-     * fuer {@code minecraft:marktstadt} liefert null. Dieser Unterschied faellt nicht auf,
+     * fuer {@code minecraft:markstadt} liefert null. Dieser Unterschied faellt nicht auf,
      * er antwortet nur immer null, und dann waere jede Marke ein Wurf.
      */
     static Chunkmarken ueberBukkit() {

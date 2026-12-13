@@ -172,4 +172,13 @@ class WerbungBefehleTest {
         assertFalse(Werbemenue.start(lage(false, false, 7)).imFach(20).isPresent());
         assertTrue(Werbemenue.start(lage(true, false, 7)).imFach(20).isPresent());
     }
+
+    @Test
+    @DisplayName("43f-1 - /werbung: die Wurzel haengt im echten Befehlsbaum, und Wurzel und liste laufen ihre Zweige")
+    void wurzelDispatcht() throws Exception {
+        Befehlsprobe baum = new Befehlsprobe(List.of(befehle().werbung()));
+        Spielerprobe wer = new Spielerprobe("Anna", ANNA, WerbungBefehle.RECHT);
+        Befehlsdeckung.jederZweig(b -> baum.tippe(b, wer),
+                "werbung", "werbung", "werbung liste", "werbung liste");
+    }
 }

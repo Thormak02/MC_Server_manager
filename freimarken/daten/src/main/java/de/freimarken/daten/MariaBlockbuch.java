@@ -71,11 +71,13 @@ import java.util.UUID;
 public final class MariaBlockbuch implements Blockbuchablage {
 
     private static final String SPALTEN =
-            "id, zeitpunkt, spieler, welt, x, y, z, tat, gelungen, block, vorzustand";
+            "id, zeitpunkt, spieler, welt, x, y, z, tat, gelungen, block, vorzustand,"
+                    + " schild";
 
+    /** Mit {@code schild} [A43n, Schritt 117]: NULL, wo kein Schild war. */
     private static final String EINFUEGEN = "INSERT INTO blockbuch (zeitpunkt, spieler,"
-            + " welt, x, y, z, tat, gelungen, block, vorzustand)"
-            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            + " welt, x, y, z, tat, gelungen, block, vorzustand, schild)"
+            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     private static final String LESEN_ORT = "SELECT " + SPALTEN + " FROM blockbuch"
             + " WHERE welt = ? AND x = ? AND y = ? AND z = ?"
@@ -103,6 +105,16 @@ public final class MariaBlockbuch implements Blockbuchablage {
             + " AND z BETWEEN ? AND ? AND zeitpunkt BETWEEN ? AND ?"
             + " AND zurueckgenommen = 0"
             + " ORDER BY zeitpunkt ASC, id ASC LIMIT ?";
+
+    /**
+     * Gesetzte Bloecke eines Spielers in einem Kasten [K44] - mit LIMIT in der
+     * Unterabfrage, damit die Zaehlung bei der verlangten Zahl aufhoert.
+     */
+    private static final String ZAEHLEN_GESETZT = "SELECT COUNT(*) FROM (SELECT 1"
+            + " FROM blockbuch WHERE spieler = ? AND welt = ? AND tat = ?"
+            + " AND gelungen = 1 AND zurueckgenommen = 0"
+            + " AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND z BETWEEN ? AND ?"
+            + " LIMIT ?) AS gesetzt";
 
     private static final String MERKEN = "UPDATE blockbuch SET zurueckgenommen = 1"
             + " WHERE id = ? AND zurueckgenommen = 0";
@@ -148,6 +160,13 @@ public final class MariaBlockbuch implements Blockbuchablage {
                 anfrage.setBoolean(8, zeile.gelungen());
                 anfrage.setString(9, zeile.block());
                 anfrage.setString(10, zeile.vorzustand());
+                // NULL statt "": die groesste Tabelle des Projekts traegt den Text
+                // nur dort, wo ein Schild abgebaut wurde [A43n].
+                if (zeile.hatSchild()) {
+                    anfrage.setString(11, zeile.schild());
+                } else {
+                    anfrage.setNull(11, java.sql.Types.LONGVARCHAR);
+                }
                 anfrage.addBatch();
             }
             int[] je = anfrage.executeBatch();
@@ -326,7 +345,9 @@ public final class MariaBlockbuch implements Blockbuchablage {
                 // Eine Zeile aus der Zeit vor dem 26.11.2026 hat hier den
                 // Werkswert der Spalte, also einen leeren Text - und keinen
                 // null. Der Record nimmt beides und macht daraus "".
-                zeile.getString("vorzustand"));
+                zeile.getString("vorzustand"),
+                // NULL bei jeder Zeile ohne Schild und vor Schritt 117 [A43n].
+                zeile.getString("schild"));
     }
 
     /**
@@ -384,6 +405,35 @@ public final class MariaBlockbuch implements Blockbuchablage {
             throw new IllegalArgumentException("Eine Grenze von " + hoechstens
                     + " Zeilen ist keine - erwartet wird mindestens 1. Die Grenze ist"
                     + " Pflicht, weil dies die groesste Tabelle des Projekts ist.");
+        }
+    }
+
+    @Override
+    public int gesetztIn(UUID spieler, String welt, de.freimarken.kern.Quader kasten,
+                         int hoechstens) {
+        if (spieler == null || welt == null || welt.isBlank() || kasten == null) {
+            throw new IllegalArgumentException("Gezaehlt wird fuer einen Spieler in einem"
+                    + " Kasten einer Welt");
+        }
+        pruefeGrenze(hoechstens);
+        try (PreparedStatement anfrage =
+                     datenbank.verbindung().prepareStatement(ZAEHLEN_GESETZT)) {
+            anfrage.setString(1, spieler.toString());
+            anfrage.setString(2, welt);
+            anfrage.setString(3, Blocktat.SETZEN.schluessel());
+            anfrage.setInt(4, kasten.vonX());
+            anfrage.setInt(5, kasten.bisX());
+            anfrage.setInt(6, kasten.vonY());
+            anfrage.setInt(7, kasten.bisY());
+            anfrage.setInt(8, kasten.vonZ());
+            anfrage.setInt(9, kasten.bisZ());
+            anfrage.setInt(10, hoechstens);
+            try (ResultSet zeilen = anfrage.executeQuery()) {
+                return zeilen.next() ? zeilen.getInt(1) : 0;
+            }
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Blockbuch nicht zaehlbar ("
+                    + welt + " " + kasten.alsText() + ")", fehler);
         }
     }
 }

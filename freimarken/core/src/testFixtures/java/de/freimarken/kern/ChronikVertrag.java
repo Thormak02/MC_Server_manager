@@ -61,6 +61,21 @@ public abstract class ChronikVertrag {
     }
 
     @Test
+    @DisplayName("47y Ein besiegter Gegner: Name, Welt und Spieler zugleich, ohne Wert - kommt so heraus")
+    void gegnerSiegHinUndZurueck() {
+        Chronikablage ablage = ablage();
+        String kampf = "4700000a-0000-0000-0000-000000000001";
+        Chronikzeile neue = new Chronikzeile(Chronikzeile.KEINE_NUMMER, Chronikart.GEGNER_SIEG,
+                kampf, MITTAGS, "Grauschatten, der Rudelfuehrer (Hochwald)", "hochwald", ANNA,
+                null, false);
+        assertTrue(ablage.merke(neue));
+        assertFalse(ablage.merke(neue), "derselbe Kampf nie zweimal");
+        Chronikzeile da = zu(ablage, kampf);
+        assertEquals(new Chronikzeile(da.nummer(), Chronikart.GEGNER_SIEG, kampf, MITTAGS,
+                neue.name(), "hochwald", ANNA, null, false), da);
+    }
+
+    @Test
     @DisplayName("DER RIEGEL: Dieselbe Art mit demselben Bezug steht nur einmal da")
     void nurEinmal() {
         Chronikablage ablage = ablage();
@@ -132,7 +147,8 @@ public abstract class ChronikVertrag {
         for (Set<Chronikart> gemeinsam : List.of(
                 Set.of(Chronikart.STADT_GEGRUENDET, Chronikart.STADT_AUFGELOEST),
                 Set.of(Chronikart.ANGELSIEGER, Chronikart.ANGELREKORD),
-                Set.of(Chronikart.TERMIN), Set.of(Chronikart.INSELSPITZE))) {
+                Set.of(Chronikart.TERMIN), Set.of(Chronikart.INSELSPITZE),
+                Set.of(Chronikart.GEGNER_SIEG))) {
             for (Chronikart genannt : gemeinsam) {
                 String bezug = "zu-" + genannt;
                 assertTrue(ablage.verbirg(ablage.alle().stream()

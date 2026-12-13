@@ -1265,4 +1265,12 @@ class SchmiedBefehlTest {
         assertTrue(s.teamGib(anna, "Anna", de.freimarken.kern.Werkzeugbuch.Tat.KAUF, "schwert",
                 "Team").contains("Unbekannte Art"));
     }
+
+    @Test
+    @DisplayName("43f-1 - /schmied: die Wurzel haengt im echten Befehlsbaum und laeuft ihren Zweig")
+    void wurzelDispatcht() throws Exception {
+        Befehlsprobe baum = new Befehlsprobe(List.of(schmied(new SpeicherKasse(0L)).schmied()));
+        Spielerprobe wer = new Spielerprobe("Anna", UUID.randomUUID(), SchmiedBefehle.RECHT);
+        Befehlsdeckung.jederZweig(b -> baum.tippe(b, wer), "schmied", "schmied");
+    }
 }

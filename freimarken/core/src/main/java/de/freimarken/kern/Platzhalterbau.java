@@ -16,9 +16,10 @@ import java.util.Locale;
  * und innen nichts - er saehe aus wie ein Klotz, und die Tuer fuehrte in die Wand
  * dahinter.
  *
- * <p><b>Die Tuer ist eine Himmelsrichtung und keine Koordinate</b>: Welche Spalte der Wand
- * die Oeffnung wird, rechnet {@link Bauplan} aus der Mitte. Eine Koordinate in der Datei
- * waere eine zweite Wahrheit - sie stuende neben dem Quader und muesste mit ihm wandern.
+ * <p><b>Die Tuer ist eine Himmelsrichtung und keine Koordinate</b>: Wo die Oeffnung in
+ * der Wand sitzt, steht in der gesicherten Datei des Baus; die Tuerseite dreht nur noch
+ * eine gemeinsame Vorlage. Eine Koordinate hier waere eine zweite Wahrheit - sie stuende
+ * neben dem Quader und muesste mit ihm wandern.
  *
  * <p><b>Die {@code vorlage} unterscheidet zwei Lagen</b> [23.11.2026]: Fehlt sie, setzt
  * der Bau seine EIGENE Datei - die entstand aus genau diesem Quader und steht damit schon

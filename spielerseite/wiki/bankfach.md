@@ -8,6 +8,8 @@ Im Tresor des Münzhauses vermietet der Bund **Bankfächer**: sichere Schließf�
 
 ## So mietest du ein Fach
 
+![Das Münzhaus mit goldverzierter Fassade und großer Sonne aus Gold im Giebel, zwischen schmalen Backsteinhäusern.](/statisch/bilder/orte/muenzhaus.webp)
+
 Geh zu **Kämmerer Eberhard** im Münzhaus und öffne mit Rechtsklick sein Menü. Dort mietest du ein Fach, öffnest deine Fächer und zahlst offene Miete. Im Notfall geht alles auch mit `/bankfach`.
 
 | Größe | Platz | Miete (Vorgabe) |

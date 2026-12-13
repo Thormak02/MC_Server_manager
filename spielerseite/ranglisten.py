@@ -108,6 +108,16 @@ SQL_RANG_GOENNER = (
     "JOIN bundesprojekte p ON p.id = s.projekt_id WHERE p.erstattet = FALSE "
     "GROUP BY s.spieler HAVING wert > 0 ORDER BY wert DESC, s.spieler LIMIT :grenze")
 
+# BEZWINGER [Q45 G3]: Siege über Minibosse je Spieler (Plugin: ``gegner_kampf``,
+# ``gegner_anteil``). Gezählt wird ein Kampf nur im Stand SIEG - ein Sieg mit verfallenem
+# Topf (Lava, Leere, Golem) steht als VERFALLEN und zählt nicht. Eine Zeile in
+# ``gegner_anteil`` hat nur, wer über dem Mindestanteil lag; Zweitkonten einer Adresse
+# haben dort zusammen EINE Zeile.
+SQL_RANG_BEZWINGER = (
+    "SELECT a.spieler, COUNT(a.kampf) AS wert FROM gegner_anteil a "
+    "JOIN gegner_kampf k ON k.id = a.kampf WHERE k.stand = 'SIEG' "
+    "GROUP BY a.spieler HAVING wert > 0 ORDER BY wert DESC, a.spieler LIMIT :grenze")
+
 
 # BESTZEITEN der Rennen in Altfurt (Plugin: ``rennen_bestzeit``, ``rennen_wochenzeit``).
 # Die Strecken kommen aus den DATEN, keine Liste im Code. Die Ordnung ist die des Plugins
@@ -215,6 +225,7 @@ LISTEN = (
     Liste("freistaedte", "Freistädte", "Stadtbürger", "Freistadt"),
     Liste("bestzeiten", "Bestzeiten", "Zeit", "Spieler"),
     Liste("goenner", "Gönner", "Mark", "Spieler"),
+    Liste("bezwinger", "Bezwinger", "Siege", "Spieler"),
 )
 NACH_SCHLUESSEL = {liste.schluessel: liste for liste in LISTEN}
 
@@ -271,6 +282,8 @@ def lies_rangliste(leser: Any, liste: Liste, zeitraum: Zeitraum, *, jetzt: datet
         zeilen = leser.frage(SQL_RANG_STAEDTE, {"grenze": grenze}, grenze=grenze)
     elif liste.schluessel == "goenner":
         zeilen = leser.frage(SQL_RANG_GOENNER, {"grenze": grenze}, grenze=grenze)
+    elif liste.schluessel == "bezwinger":
+        zeilen = leser.frage(SQL_RANG_BEZWINGER, {"grenze": grenze}, grenze=grenze)
     else:
         raise ValueError("Unbekannte Rangliste: " + liste.schluessel)  # bestzeiten: lies_bestzeiten
 

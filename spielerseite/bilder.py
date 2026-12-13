@@ -120,7 +120,15 @@ def kennung(manifest: Path = MANIFEST) -> tuple:
         st = manifest.stat()
     except OSError:
         return ()
-    return (st.st_mtime_ns, st.st_size)
+    # Auch die Ordner: Wer eine Datei dazulegt oder entfernt, aendert die Zeit des Ordners -
+    # das Manifest allein bliebe gleich, und der Bestand zeigte weiter das Alte.
+    ordner = []
+    for unter in (*ARTEN, "gegenstand"):
+        try:
+            ordner.append((manifest.parent / unter).stat().st_mtime_ns)
+        except OSError:
+            ordner.append(0)
+    return (st.st_mtime_ns, st.st_size, *ordner)
 
 
 def lade(manifest: Path = MANIFEST) -> Bestand:

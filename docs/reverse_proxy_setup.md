@@ -459,7 +459,7 @@ Was er tut, steht in `data\logs\bluemap-einrichtung.log` (nur Änderungen und Fe
 neue Fehlerlage geht außerdem einmal über den Meldeweg. Abschalten:
 `MCSM_BLUEMAP_EINRICHTEN=false` in der `.env` des Managers — dann gilt wieder Handarbeit.
 
-**Welche Karten:** Gerendert werden nur `altfurt`, `marktstadt`, `freistaedte`,
+**Welche Karten:** Gerendert werden nur `altfurt`, `markstadt`, `freistaedte`,
 `hafenwerder`, `wolkenwerder` und `hochwald` — die Liste, ihre Namen im Kartenmenü und die
 Reihenfolge stehen in `karte.yml`. Die Kartendateien heißen auf Paper nach dem
 Hauptweltordner, nicht nach der Welt: Die Karte von `altfurt` ist

@@ -25,7 +25,7 @@ class BlockbuchlisteTest {
 
     /** Die Welten, die es laut config.yml gibt. */
     private static final Set<String> WELTEN =
-            Set.of("marktstadt", "altfurt", "hochwald");
+            Set.of("markstadt", "altfurt", "hochwald");
 
     /** Dieselbe Umwandlung, die das Plugin mit NamespacedKey macht. */
     private static final Blockbuchliste.Schluesselmacher MACHER =
@@ -64,16 +64,16 @@ class BlockbuchlisteTest {
                 blockbuch:
                   taten: [setzen, abbauen]
                   welten:
-                    marktstadt: [setzen, abbauen, benutzen, abgewiesen]
+                    markstadt: [setzen, abbauen, benutzen, abgewiesen]
                     hochwald: []
                 """);
 
         assertEquals(List.of(), gelesen.klagen());
         Blockbuchwerte werte = gelesen.werte();
-        assertTrue(werte.jeWelt().containsKey("freimarken:marktstadt"),
+        assertTrue(werte.jeWelt().containsKey("freimarken:markstadt"),
                 "die Karte ist nach dem SCHLUESSEL geschluesselt, nicht nach dem Namen:"
                         + " " + werte.jeWelt().keySet());
-        assertTrue(werte.schreibt("freimarken:marktstadt", Blocktat.BENUTZEN, true,
+        assertTrue(werte.schreibt("freimarken:markstadt", Blocktat.BENUTZEN, true,
                 "chest"));
         assertFalse(werte.schreibt("freimarken:hochwald", Blocktat.SETZEN, true,
                         "stone"),
@@ -159,7 +159,7 @@ class BlockbuchlisteTest {
         // nachtraegt, soll nicht auch noch kolben neu eintragen muessen.
         assertTrue(gelesen.werte().vorgabe().taten().contains(Blocktat.KOLBEN));
         // Aber geschrieben wird dafuer nichts - das ist der Grund der Klage.
-        assertFalse(gelesen.werte().schreibt("freimarken:marktstadt",
+        assertFalse(gelesen.werte().schreibt("freimarken:markstadt",
                 Blocktat.KOLBEN, false, "stone"),
                 "ohne abgewiesen kommt auch der ANGEHALTENE Kolben nicht ins Buch");
 
@@ -169,7 +169,7 @@ class BlockbuchlisteTest {
                   taten: [setzen, kolben, fluessigkeit, abgewiesen]
                 """);
         assertEquals(List.of(), mit.klagen(), mit.klagen().toString());
-        assertTrue(mit.werte().schreibt("freimarken:marktstadt", Blocktat.KOLBEN,
+        assertTrue(mit.werte().schreibt("freimarken:markstadt", Blocktat.KOLBEN,
                 false, "stone"));
     }
 
@@ -355,12 +355,12 @@ class BlockbuchlisteTest {
                 blockbuch:
                   taten: [setzen, abgewiesen]
                   welten:
-                    marktstadt: [benutzen]
+                    markstadt: [benutzen]
                 """);
 
         String alles = String.join(" | ", gelesen.bericht());
         assertTrue(alles.contains("[setzen, abgewiesen]"), alles);
-        assertTrue(alles.contains("freimarken:marktstadt [benutzen]"), alles);
+        assertTrue(alles.contains("freimarken:markstadt [benutzen]"), alles);
         assertTrue(alles.contains("NEUSTART"), alles);
     }
 }

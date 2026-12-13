@@ -17,7 +17,7 @@ import java.util.UUID;
  * im Besitzbuch selbst steht: Jenes haelt eine {@link Stadtgrenze} und einen
  * {@link Rasterplan} als Felder. Es sieht aus, als koenne es mehrere Welten - es kann es
  * nicht, denn {@code welt} ist nur ein Parameter, waehrend die Geometrie fest verdrahtet
- * ist. Wer das Gruenden durch das Besitzbuch fuehrte, bekaeme die Marktstadt-Geometrie
+ * ist. Wer das Gruenden durch das Besitzbuch fuehrte, bekaeme die Markstadt-Geometrie
  * auf die Freistaedtewelt angewendet.
  *
  * <p><b>Bezahlt wird hier und nicht im Befehl</b>, wie ueberall in diesem Projekt: Bei
@@ -317,6 +317,19 @@ public final class Freistadtbuch {
                 && plan.feldNummer(x) == stadt.x() && plan.feldNummer(z) == stadt.z();
     }
 
+    /**
+     * Die Spielershops, die auf diesem Grund noch stehen [B43 Nacharbeit] - nach einem
+     * GESTOERT fuer die Meldung, WELCHE und WO. Derselbe Raum wie beim Abbau. Nur lesen;
+     * leer bei einer Stoerung (dann bleibt die allgemeine Meldung).
+     */
+    public List<Kistenshop> stehendeShops(Parzelle stadt) {
+        try {
+            return stadt == null ? List.of() : shopabbau.stehend(stadtgebiet(stadt));
+        } catch (RuntimeException fehler) {
+            return List.of();
+        }
+    }
+
     /** Den Stadtende-Haken hereingeben - einmal beim Start (richteBahnEEin). */
     public void gibStadtende(java.util.function.Consumer<Parzelle> haken) {
         this.stadtende = haken == null ? stadt -> { } : haken;
@@ -535,6 +548,36 @@ public final class Freistadtbuch {
         return verzeichnis.anzahl();
     }
 
+    /** Eine bereinigte Stadtregel [L44]: welche Stadt, vorher, nachher ({@code null} = weg). */
+    public record Regelbereinigung(long id, String name, String vorher, String nachher) {
+    }
+
+    /**
+     * Bereinigt Stadtregeln aus der Zeit vor der Sichtbar-Regel [L44]: Ein gespeicherter
+     * Text mit unsichtbarem Steuer-, Format- oder Umkehrzeichen verliert diese Zeichen -
+     * nach derselben Zeichenregel, die neue Eingaben abweist ({@link Klartext#nurSichtbares}).
+     * Bleibt nichts Sichtbares uebrig, ist die Regel weg.
+     *
+     * <p>Laeuft bei jedem Start und ist trotzdem einmalig: Ein bereinigter Text faellt nicht
+     * mehr darunter, und neue Eingaben kommen gar nicht erst hinein. Darum kein Merker.
+     *
+     * @return was geaendert wurde - der Aufrufer schreibt es ins Protokoll
+     */
+    public List<Regelbereinigung> bereinigeAlteRegeln(String welt) {
+        List<Regelbereinigung> geaendert = new ArrayList<>();
+        for (Parzelle stadt : lager.besitzIn(welt, Art.FREISTADT)) {
+            String vorher = stadt.regeln();
+            if (vorher == null || Klartext.nurSichtbares(vorher)) {
+                continue;
+            }
+            String rein = Klartext.ohneUnsichtbare(vorher);
+            String nachher = Klartext.hatSichtbares(rein) ? rein : null;
+            lager.regelnSetzen(stadt.id(), nachher);
+            geaendert.add(new Regelbereinigung(stadt.id(), stadt.name(), vorher, nachher));
+        }
+        return List.copyOf(geaendert);
+    }
+
     /**
      * Wer an dieser Stelle bauen darf - und wenn nicht, warum nicht.
      *
@@ -704,9 +747,9 @@ public final class Freistadtbuch {
      * <p><b>Und WIRKLICH eine Stadt</b> [Fund vom 17.11.2026]: Das Lager filtert
      * absichtlich nicht nach Art - {@code finde} muss jeden Belegten einer Rasterzelle
      * melden, sonst hielte eine Suche die Flaeche fuer frei, das Besitzbuch buchte den
-     * Preis ab und liefe in den eindeutigen Schluessel. Marktstadt und Freistaedte
+     * Preis ab und liefe in den eindeutigen Schluessel. Markstadt und Freistaedte
      * teilen aber dasselbe Lager, und die Feldnummern der zwei Geometrien
-     * ueberschneiden sich: Block 150/150 der Marktstadt liegt in Stadtfeld 0/0. Ohne
+     * ueberschneiden sich: Block 150/150 der Markstadt liegt in Stadtfeld 0/0. Ohne
      * diesen Filter gab die Methode dort eine gewoehnliche Parzelle zurueck, und jeder
      * Aufrufer lief anschliessend in {@link #auflage}, die fuer eine Nicht-Freistadt
      * wirft.
@@ -950,6 +993,42 @@ public final class Freistadtbuch {
 
     // --- Teil E3: die Auflage -------------------------------------------------
 
+    /** Was die Auflage HEUTE gattert [B43] - die Schalter auflage.teleporter/ladenrecht. */
+    public enum Gattert {
+        TELEPORTER, LADENRECHT, BEIDES
+    }
+
+    /**
+     * Was die Auflage heute gattert [B43]; leer, wenn beide Schalter aus sind ODER die
+     * Grundstuecksablage fehlt - dann laesst jeder Riegel alles durch (siehe
+     * {@link #auflage}), und es kann nichts wegfallen.
+     */
+    public Optional<Gattert> gattert() {
+        if (grundstuecke == null) {
+            return Optional.empty();
+        }
+        boolean teleporter = wirtschaft.werte().freistaedte().auflageTeleporter();
+        boolean laden = wirtschaft.werte().freistaedte().auflageLadenrecht();
+        if (teleporter && laden) {
+            return Optional.of(Gattert.BEIDES);
+        }
+        if (teleporter || laden) {
+            return Optional.of(teleporter ? Gattert.TELEPORTER : Gattert.LADENRECHT);
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Wirkt die Auflage dieser Freistadt heute UND ist sie erfuellt? [B43] - der Stand
+     * VOR einer Tat, die ihr den letzten Stadtbuerger kosten kann (Rueckkauf, Aufloesen).
+     * Danach fragt der Aufrufer {@link #auflage}: Ist sie nicht mehr erfuellt, erfaehrt es
+     * der Stadtbesitzer - sonst fielen Teleporter und Ladenrecht wortlos weg.
+     */
+    public boolean auflageWirktUndErfuellt(Parzelle stadt) {
+        return stadt != null && stadt.istFreistadt() && gattert().isPresent()
+                && auflage(stadt).erfuellt();
+    }
+
     /** Warum eine Stadt die Auflage nicht erfuellt - oder dass sie es tut. */
     public enum Auflage {
 
@@ -1011,8 +1090,14 @@ public final class Freistadtbuch {
         if (stadt == null || !stadt.istFreistadt()) {
             throw new IllegalArgumentException("Eine Auflage haben nur Freistaedte");
         }
-        boolean regeln = stadt.hatRegeln();
-        boolean buerger = hatStadtbuerger(stadt);
+        return auflageAus(stadt.hatRegeln(), hatStadtbuerger(stadt));
+    }
+
+    /**
+     * Die Regel der Auflage aus ihren zwei Bedingungen [E43n] - die EINE Stelle fuer
+     * {@link #auflage} und {@link #auflageJeStadt}, damit beide nie auseinanderlaufen.
+     */
+    private static Auflage auflageAus(boolean regeln, boolean buerger) {
         if (regeln && buerger) {
             return Auflage.ERFUELLT;
         }
@@ -1078,6 +1163,31 @@ public final class Freistadtbuch {
                     jeStadt.getOrDefault(stadt.id(), List.of())).size());
         }
         return zahlen;
+    }
+
+    /**
+     * Die Auflage JEDER dieser Freistaedte, nach Nummer - fuer den Verteiler [E43n,
+     * Prueferbefund]. Dieselbe Antwort wie {@link #auflage} je Stadt, aber mit EINER
+     * Abfrage fuer alle ({@link #buergerJeStadt}) statt einer je Stadt. Eine Nicht-Freistadt
+     * fehlt in der Karte, wie {@link #auflage} sie abweist.
+     *
+     * @param welt    die Welt der Staedte, wie die Ablage sie fuehrt
+     * @param staedte die Staedte, deren Auflage gebraucht wird
+     */
+    public Map<Long, Auflage> auflageJeStadt(String welt, List<Parzelle> staedte) {
+        List<Parzelle> freistaedte = new ArrayList<>();
+        for (Parzelle stadt : staedte) {
+            if (stadt != null && stadt.istFreistadt()) {
+                freistaedte.add(stadt);
+            }
+        }
+        Map<Long, Integer> buerger = buergerJeStadt(welt, freistaedte);
+        Map<Long, Auflage> stand = new HashMap<>();
+        for (Parzelle stadt : freistaedte) {
+            stand.put(stadt.id(), auflageAus(stadt.hatRegeln(),
+                    buerger.getOrDefault(stadt.id(), 0) > 0));
+        }
+        return stand;
     }
 
     /**
@@ -1248,6 +1358,35 @@ public final class Freistadtbuch {
      *                    nach [37d]
      */
     public record Verfall(boolean geschrieben, Optional<Throwable> schmuck) {
+    }
+
+    /**
+     * Holt das Raeumen des Schmucks nach, das beim Verfall warf [43c] - gerufen vom
+     * Verfallslauf mit wachsendem Abstand (Wachsabstand), bis es gelingt.
+     *
+     * <p><b>Nur, solange die Stadt FRISCH gelesen noch VERFALLEN ist.</b> Ist sie
+     * inzwischen wach, hat {@link #beleb} den Schmuck VOR dem Wecken geraeumt, und was sie
+     * seither traegt, hat ihr Besitzer neu gekauft - das darf kein Nachholen nehmen. Ist sie
+     * weg, steht nichts mehr aus: Das Ende raeumt selbst, und eine Waise ist harmlos.
+     *
+     * @return leer, wenn nichts mehr aussteht; sonst, was beim Lesen oder Raeumen warf -
+     *         dann versucht der naechste Takt es erneut
+     */
+    public Optional<Throwable> raeumeVerfallsschmuck(Parzelle stadt) {
+        if (stadt == null || !stadt.istFreistadt()) {
+            throw new IllegalArgumentException("Schmuck raeumen kann man nur einer Freistadt");
+        }
+        try {
+            Optional<Parzelle> jetzt = lager.finde(stadt.welt(), stadt.x(), stadt.z());
+            if (jetzt.isEmpty() || jetzt.get().id() != stadt.id()
+                    || jetzt.get().zustand() != Zustand.VERFALLEN) {
+                return Optional.empty();
+            }
+            kosmetik.beendeStadt(stadt.kasse());
+        } catch (RuntimeException | LinkageError fehler) {
+            return Optional.of(fehler);
+        }
+        return Optional.empty();
     }
 
     /**
@@ -2005,7 +2144,7 @@ public final class Freistadtbuch {
             return Optional.of(new Einheit(ART_AUSBAU_RAND, stadt.get().id()));
         }
         // Die Art kommt aus der ZEILE und nicht aus einer Konstante hier: Eine
-        // Parzelle kennt ihre Art selbst, und Marktstadt, Freistaedte, Werder und
+        // Parzelle kennt ihre Art selbst, und Markstadt, Freistaedte, Werder und
         // Wolken teilen dasselbe Lager - die Nummern sind damit ohnehin
         // unterscheidbar, und die Art sagt zusaetzlich, WAS da liegt.
         return Optional.of(new Einheit(stadt.get().art().schluessel(),

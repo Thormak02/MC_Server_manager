@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  */
 class ParzelleTest {
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
 
     private final UUID anna = UUID.randomUUID();
     private final UUID bert = UUID.randomUUID();
@@ -154,7 +154,7 @@ class ParzelleTest {
     void buergerrechteNurFuerFreistaedte() {
         // FUND DER EINSPRITZUNGSRUNDE ZU TEIL D [12.11.2026]: Der Riegel im
         // Kompaktkonstruktor war gebaut und von keiner Probe gedeckt. Was er verhindert:
-        // Zeilen in freistadt_rechte, die zu einer Marktstadtparzelle gehoeren - ein
+        // Zeilen in freistadt_rechte, die zu einer Markstadtparzelle gehoeren - ein
         // Betreiber findet sie dort und sucht nach einer Wirkung, die es nicht gibt.
         var mit = assertThrows(IllegalArgumentException.class,
                 () -> new Parzelle(1L, WELT, 0, 0, anna, Set.of(), 0L, Instant.EPOCH,
@@ -165,7 +165,7 @@ class ParzelleTest {
 
         // Die LEERE Menge geht durch - sie ist die Vorgabe und bedeutet nichts anderes
         // als "keine Rechte". Ein Riegel, der auch sie abweist, machte jede
-        // Marktstadtparzelle unbaubar.
+        // Markstadtparzelle unbaubar.
         assertEquals(Parzelle.KEINE_RECHTE,
                 new Parzelle(1L, WELT, 0, 0, anna, Set.of(), 0L, Instant.EPOCH,
                         Art.PARZELLE, Parzelle.KEIN_ELTERNTEIL, Zustand.AKTIV,
@@ -232,7 +232,7 @@ class ParzelleTest {
                         Parzelle.KEINE_KASSE, Parzelle.KEINE_REGELN, Parzelle.NIE_BESUCHT));
         assertTrue(ohne.getMessage().contains("Kontonummer"), ohne.getMessage());
 
-        // Und die andere: eine Marktstadtparzelle mit einem Konto. Es waere ein Konto,
+        // Und die andere: eine Markstadtparzelle mit einem Konto. Es waere ein Konto,
         // auf das nie etwas fliesst und das niemand abfragt - und ein Betreiber, der es
         // in der Spalte findet, sucht nach einer Kasse, die es nicht gibt.
         var mit = assertThrows(IllegalArgumentException.class,

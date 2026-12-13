@@ -25,7 +25,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Bahn F37: der Boden der Marktstadt in Scheiben, der Hohlraum unter der Decke und das
+ * Bahn F37: der Boden der Markstadt in Scheiben, der Hohlraum unter der Decke und das
  * Nachziehen nach einem abgebrochenen Zurueckbau.
  *
  * <p>Raster wie in {@code WegbauTest}: Parzellen 0..63, Weg 64..70 (Mauern auf 64 und 70).
@@ -33,11 +33,11 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Bahn F37: Bodenlauf in Scheiben, Hohlraum, /freimarken boden")
 class BahnF37Test {
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
     private static final int UNTEN = -64;
     private static final int B = Stadtboden.BODEN;
 
-    private final Rasterplan plan = Rasterplan.marktstadt();
+    private final Rasterplan plan = Rasterplan.alt();
     private final UUID anna = UUID.randomUUID();
 
     private Parzelle feld(long eltern, int x, int z) {
@@ -455,7 +455,7 @@ class BahnF37Test {
 
         Befehlsprobe roh = baum(false);
         roh.tippeAufDerKonsole("freimarken boden 0 0 ok");
-        assertEquals(List.of("&#a5b4bf/freimarken boden ist nicht bereit - ohne Marktstadt"
+        assertEquals(List.of("&#a5b4bf/freimarken boden ist nicht bereit - ohne Markstadt"
                 + " gibt es keinen Weg nachzuziehen."), roh.konsoleBild());
     }
 

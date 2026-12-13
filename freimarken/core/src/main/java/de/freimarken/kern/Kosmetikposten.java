@@ -54,7 +54,8 @@ import java.util.Set;
  * @param monate      in welchen Monaten (1 bis 12) er verkauft wird, in der Reihenfolge der
  *                    Datei - leer heisst: das ganze Jahr
  * @param nurMitglied ob ihn nur traegt, wer gerade eine Mitgliedsstufe hat [09.12.2026, C11]
- *                    - anlegen nur mit Stufe, gezeigt nur mit Stufe; der Besitz bleibt
+ *                    - anlegen nur mit Stufe, gezeigt nur mit Stufe; der Besitz bleibt,
+ *                    ein Heimatplatz zaehlt ohne Stufe aber nicht [I44-Behebung]
  */
 public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
                              Map<Bedingungsart, Long> bedingungen, Merkmal merkmal,
@@ -235,7 +236,7 @@ public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
      * fehlende Art erinnert wird.
      */
     public sealed interface Merkmal permits Titel, Namensfarbe, Chatfarbe, Laufspur,
-            Feuerwerk, Stadtbanner, Kartenfarbe, Pferdefarbe, Haustierart {
+            Feuerwerk, Stadtbanner, Kartenfarbe, Pferdefarbe, Haustierart, Heimatplatz {
 
         /** Zu welcher Art dieses Merkmal gehoert. */
         Kosmetikart art();
@@ -256,6 +257,22 @@ public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
         @Override
         public Kosmetikart art() {
             return Kosmetikart.TITEL;
+        }
+
+        @Override
+        public String text() {
+            return "";
+        }
+    }
+
+    /**
+     * Ein weiterer Heimatpunkt [I44] - ohne weitere Zeilen; wirkt durch Besitz.
+     */
+    public record Heimatplatz() implements Merkmal {
+
+        @Override
+        public Kosmetikart art() {
+            return Kosmetikart.HEIMATPLATZ;
         }
 
         @Override

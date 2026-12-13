@@ -11,8 +11,17 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Bringt einen ungewissen Handel zu Ende: Jeden Takt fragt sie die {@link Handelskasse}, ob
+ * Bringt einen ungewissen Handel zu Ende: Im Takt fragt sie die {@link Handelskasse}, ob
  * die Datenbank wieder antwortet. Ein Mitfahrer des Spielzeittakts.
+ *
+ * <p><b>Mit wachsendem Abstand</b> [43c]: Jeder vergebliche Versuch kann den Hauptfaden so
+ * lange anhalten, wie die Datenbank zum Antworten braucht. Darum laesst der Takt nach jedem
+ * vergeblichen Versuch doppelt so viele Takte aus wie zuvor, hoechstens
+ * {@link Wachsabstand#HOECHSTENS} - die Regel steht in {@link Wachsabstand}. Am Geldweg
+ * aendert das nichts: Jeder neue Mark-Handel klaert den offenen Fall zuerst selbst
+ * ({@link Handelskasse#handle}), und das Abschalten fragt immer. [43c-n] Ein NEUER Fall
+ * beginnt ohne Abstand - klaert ein Handel den alten und entsteht gleich ein neuer, erbt der
+ * neue den gewachsenen Abstand nicht.
  */
 final class Handelsklaerung {
 
@@ -24,6 +33,12 @@ final class Handelsklaerung {
     /** Der offene Fall, wie er zuletzt gesehen wurde - auch einer aus dem vorigen Lauf. */
     private Optional<Fall> offen;
 
+    /** [43c] Der Abstand zwischen vergeblichen Versuchen. */
+    private final Wachsabstand abstand = new Wachsabstand();
+
+    /** [43c-n] Der Fall, dessen letzter Versuch vergeblich war - nur fuer ihn gilt der Abstand. */
+    private Optional<Fall> vergeblichBei = Optional.empty();
+
     Handelsklaerung(Handelskasse kasse, Function<UUID, String> name,
                     LongFunction<String> betrag, Logger protokoll) {
         this.kasse = kasse;
@@ -34,7 +49,22 @@ final class Handelsklaerung {
     }
 
     void imTakt() {
-        kasse.klaere();
+        Optional<Fall> jetzt = kasse.offen();
+        boolean derselbe = jetzt.isPresent() && jetzt.equals(vergeblichBei);
+        if (derselbe && !abstand.versuchen()) {
+            sieheNach();
+            return;
+        }
+        if (!derselbe) {
+            abstand.gelungen();
+        }
+        if (kasse.klaere()) {
+            abstand.gelungen();
+            vergeblichBei = Optional.empty();
+        } else {
+            abstand.vergeblich();
+            vergeblichBei = kasse.offen();
+        }
         sieheNach();
     }
 
@@ -77,6 +107,8 @@ final class Handelsklaerung {
 
     /** Beim Abschalten, solange die Datenbank noch offen ist. */
     void beende() {
+        // Ohne Abstand: Beim Abschalten fragt sie IMMER [43c].
+        abstand.sofort();
         imTakt();
         offen.ifPresent(fall -> {
             if (kasse.gemerkt()) {

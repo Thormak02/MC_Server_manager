@@ -190,20 +190,88 @@ final class Faehigkeitshand implements Faehigkeiten.Hand, Listener {
     }
 
     /**
+     * Der Wurf der Reichen Beute [P44] - (Spieler, Wesen) gibt bei Treffer die Beuteliste,
+     * sonst eine leere; ohne Fertigkeiten (Proben, kein Verdienst) nie.
+     */
+    private volatile java.util.function.BiFunction<Player, LivingEntity, List<String>>
+            reicheBeute = (wer, wesen) -> List.of();
+
+    /** Setzt den Wurf der Reichen Beute [P44] - einmal beim Start; null = nie. */
+    void setzeReicheBeute(
+            java.util.function.BiFunction<Player, LivingEntity, List<String>> wurf) {
+        this.reicheBeute = wurf == null ? (wer, wesen) -> List.of() : wurf;
+    }
+
+    /** Welcher Zweig am Toeten wirkt [P44]. */
+    enum Beutezweig { KEINER, SAUBERE_BEUTE, REICHE_BEUTE }
+
+    /**
+     * Die Zweigwahl am Toeten [P44] - EINE Stelle fuer die Riegel und den Ausschluss: volle
+     * Stunde, kein Lohn fuer dieses Wesen (Spawner, Zucht, Ei, Haustier) oder fremder Grund
+     * geben keinen Zweig; sonst geht eine AKTIVE Saubere Beute vor (auch wenn ihr eigener
+     * Wurf dann verfehlt), und nur ohne sie wuerfelt die Reiche Beute. Nie beide - und das
+     * haengt nicht an der Reihenfolge zweier Hoerer.
+     */
+    static Beutezweig beutezweig(boolean stundeVoll, java.util.function.BooleanSupplier zahlt,
+                                 java.util.function.BooleanSupplier darfHier,
+                                 boolean saubereAktiv) {
+        if (stundeVoll || !zahlt.getAsBoolean() || !darfHier.getAsBoolean()) {
+            return Beutezweig.KEINER;
+        }
+        return saubereAktiv ? Beutezweig.SAUBERE_BEUTE : Beutezweig.REICHE_BEUTE;
+    }
+
+    /**
+     * Welcher Drop bei getroffener Reicher Beute ein Stueck mehr bekommt [P44] - der Wurf
+     * ist schon gefallen, darum hier sicher; -1, wenn keiner der Liste mit Platz faellt.
+     * Dieselbe Rechnung wie die Saubere Beute: +1, nie das Doppelte.
+     */
+    static int reicheBeuteZiel(List<String> drops, List<Boolean> voll, List<String> liste) {
+        if (liste.isEmpty()) {
+            return -1;
+        }
+        return de.freimarken.kern.Beuteregel.zusatz(drops, voll, new HashSet<>(liste), 0, 100);
+    }
+
+    /**
      * Saubere Beute [J4a]: Ein erlegtes Wesen, das IHM Lohn zahlt (dieselbe Frage wie die
      * Faehrte, also kein Haustier), an einem Ort, an dem er bauen darf, gibt mit Chance
      * ein Stueck mehr eines VORHANDENEN Drops der Liste und mehr Erfahrung. HIGH, damit
      * MONITOR-Hoerer die fertigen Drops sehen. Der Lohn bleibt unberuehrt.
+     *
+     * <p>Reiche Beute [P44]: im SELBEN Hoerer, hinter denselben Riegeln - siehe
+     * {@link #beutezweig}.
      */
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGH, ignoreCancelled = true)
     public void beimToeten(org.bukkit.event.entity.EntityDeathEvent ereignis) {
         Faehigkeiten f = faehigkeiten;
         LivingEntity wesen = ereignis.getEntity();
         Player wer = wesen.getKiller();
-        if (f == null || wer == null
-                || !f.wirkt(wer.getUniqueId(), Faehigkeitsart.SAUBERE_BEUTE)
-                || stundeVoll.test(wer.getUniqueId())
-                || !beute.apply(wer).test(wesen) || !darf.test(wer, wesen.getLocation())) {
+        if (wer == null) {
+            return;
+        }
+        Beutezweig zweig = beutezweig(stundeVoll.test(wer.getUniqueId()),
+                () -> beute.apply(wer).test(wesen), () -> darf.test(wer, wesen.getLocation()),
+                f != null && f.wirkt(wer.getUniqueId(), Faehigkeitsart.SAUBERE_BEUTE));
+        if (zweig == Beutezweig.REICHE_BEUTE) {
+            List<String> liste = reicheBeute.apply(wer, wesen);
+            if (liste.isEmpty()) {
+                return;
+            }
+            List<org.bukkit.inventory.ItemStack> drops = ereignis.getDrops();
+            List<String> namen = new ArrayList<>();
+            List<Boolean> voll = new ArrayList<>();
+            for (org.bukkit.inventory.ItemStack d : drops) {
+                namen.add(d.getType().name().toLowerCase(java.util.Locale.ROOT));
+                voll.add(d.getAmount() >= d.getMaxStackSize());
+            }
+            int i = reicheBeuteZiel(namen, voll, liste);
+            if (i >= 0) {
+                drops.get(i).setAmount(drops.get(i).getAmount() + 1);
+            }
+            return;
+        }
+        if (zweig != Beutezweig.SAUBERE_BEUTE) {
             return;
         }
         Faehigkeitswerte.Einstellung e = f.faehigkeiten()

@@ -27,20 +27,49 @@ import org.bukkit.entity.Player;
  */
 final class Festhinweis {
 
+    /**
+     * Was zu einer Stadtkasse ueber den Besitzer feststeht [43c-n]: ein Besitzer, die Stadt
+     * SICHER weg, oder unklar. Nur "sicher weg" erledigt einen Hinweis ohne Senden - "unklar"
+     * (kein Freistadtbuch, keine Stadt unter dem heutigen Weltschluessel) laesst ihn wartend.
+     *
+     * @param wer der Besitzer, leer ohne
+     * @param weg ob die Stadt sicher nicht mehr steht
+     */
+    record Besitz(Optional<UUID> wer, boolean weg) {
+
+        /** Die Stadt steht sicher nicht mehr. */
+        static final Besitz WEG = new Besitz(Optional.empty(), true);
+
+        /** Ob die Stadt noch steht, ist nicht zu sagen - der Hinweis wartet. */
+        static final Besitz UNKLAR = new Besitz(Optional.empty(), false);
+
+        Besitz {
+            if (wer == null || (weg && wer.isPresent())) {
+                throw new IllegalArgumentException("Ein Besitz ist ein Besitzer, weg oder"
+                        + " unklar");
+            }
+        }
+
+        /** Die Stadt steht und gehoert {@code wer}; ohne Besitzer unklar. */
+        static Besitz von(UUID wer) {
+            return wer == null ? UNKLAR : new Besitz(Optional.of(wer), false);
+        }
+    }
+
     private final Festablage ablage;
     private final Sprache sprache;
     private final Supplier<Festwerte> werte;
-    private final Function<UUID, Optional<UUID>> besitzer;
+    private final Function<UUID, Besitz> besitzer;
     private final Function<UUID, Player> online;
     private final Function<Instant, String> uhrzeit;
 
     /**
-     * @param besitzer zur Stadtkasse der Besitzer der Stadt (leer: keine Stadt mehr)
+     * @param besitzer zur Stadtkasse, was ueber den Besitzer der Stadt feststeht [43c-n]
      * @param online   der Spieler, wenn er online ist, sonst {@code null}
      * @param uhrzeit  ein Zeitpunkt als Uhrzeit (Stadtmenue.festZeit in zeit.zone)
      */
     Festhinweis(Festablage ablage, Sprache sprache, Supplier<Festwerte> werte,
-                Function<UUID, Optional<UUID>> besitzer, Function<UUID, Player> online,
+                Function<UUID, Besitz> besitzer, Function<UUID, Player> online,
                 Function<Instant, String> uhrzeit) {
         if (ablage == null || sprache == null || werte == null || besitzer == null
                 || online == null || uhrzeit == null) {
@@ -63,7 +92,7 @@ final class Festhinweis {
         if (!werte.get().besitzerHinweis() || !ablage.merkeBesitzerhinweis(fest.id())) {
             return;
         }
-        Optional<UUID> wer = besitzer.apply(fest.kasse());
+        Optional<UUID> wer = besitzer.apply(fest.kasse()).wer();
         Player da = wer.map(online).orElse(null);
         if (da != null) {
             liefere(da);
@@ -75,17 +104,28 @@ final class Festhinweis {
      * lesen, senden, DANACH vermerken (mit Nummer und Kasse). Wirft das Senden, bleibt er
      * wartend.
      *
-     * @return wie viele Hinweise vermerkt wurden
+     * <p>[43c] Ein Hinweis zu einer Stadt, die SICHER weg ist ({@link Besitz#WEG}), wird beim
+     * naechsten Beitritt irgendeines Spielers ohne Senden erledigt vermerkt - lesen kann
+     * ihn niemand mehr, und sonst wartete er ewig und jeder Beitritt laese ihn wieder.
+     * [43c-n] Ist es UNKLAR ({@link Besitz#UNKLAR}: kein Freistadtbuch, ein geaenderter
+     * Weltschluessel), bleibt er wartend - "kein Besitzer gefunden" ist nicht "Stadt weg".
+     * Wirft die Frage nach dem Besitzer, bleibt er ebenfalls wartend.
+     *
+     * @return wie viele Hinweise an {@code wer} gingen und vermerkt wurden
      */
     int liefere(Player wer) {
         UUID kennung = wer.getUniqueId();
         int vermerkt = 0;
         for (Festablage.Fest fest : ablage.besitzerhinweise()) {
-            if (!besitzer.apply(fest.kasse()).map(kennung::equals).orElse(false)) {
+            Besitz besitz = besitzer.apply(fest.kasse());
+            Optional<UUID> wem = besitz.wer();
+            if (wem.isPresent() ? !wem.get().equals(kennung) : !besitz.weg()) {
                 continue;
             }
-            zeilen(fest).forEach(wer::sendMessage);
-            if (ablage.besitzerhinweisGelesen(fest.id(), fest.kasse())) {
+            if (wem.isPresent()) {
+                zeilen(fest).forEach(wer::sendMessage);
+            }
+            if (ablage.besitzerhinweisGelesen(fest.id(), fest.kasse()) && wem.isPresent()) {
                 vermerkt++;
             }
         }

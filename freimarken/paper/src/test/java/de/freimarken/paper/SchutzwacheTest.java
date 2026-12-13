@@ -71,7 +71,7 @@ class SchutzwacheTest {
     private static final Tat BAUEN = Tat.BAUEN;
 
     /** Die Welt, in der die Wache zustaendig ist - ein Name, kein Weltobjekt. */
-    private static final String WELT = "marktstadt";
+    private static final String WELT = "markstadt";
 
     private static final UUID EIGENTUEMER = Spielerprobe.kennungAus(1);
     private static final UUID BESUCHER = Spielerprobe.kennungAus(2);
@@ -110,7 +110,7 @@ class SchutzwacheTest {
      */
     private static Stand stand() {
         SpeicherLager lager = new SpeicherLager();
-        return new Stand(new Besitzbuch(Stadtgrenze.marktstadt(), lager,
+        return new Stand(new Besitzbuch(Stadtgrenze.alt(), lager,
                 new SpeicherKasse(Wirtschaftswerte.VORGABE_STARTGUTHABEN),
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug()), lager);
     }
@@ -129,11 +129,11 @@ class SchutzwacheTest {
      *
      * <p>Die Konstante {@link #WELT} daneben ist der Text, mit dem Lager und Besitzbuch
      * rechnen; sie taugt nicht fuer den Vergleich in {@code darfHandeln}, weil
-     * {@code NamespacedKey.fromString("marktstadt")} daraus {@code minecraft:marktstadt}
+     * {@code NamespacedKey.fromString("markstadt")} daraus {@code minecraft:markstadt}
      * macht. Die Proben, die {@code darfHandeln} rufen, fahren darum DURCHGEHEND mit
      * diesem Text - Lager, Wache und Stelle.
      */
-    private static final String WELT_SCHLUESSEL = "freimarken:marktstadt";
+    private static final String WELT_SCHLUESSEL = "freimarken:markstadt";
 
     /**
      * Eine Stelle in einer ECHTEN Welt - fuer die Proben, die {@code darfHandeln} rufen.
@@ -169,7 +169,7 @@ class SchutzwacheTest {
      */
     private static int ersterWegX(Rasterplan plan) {
         int mitte = plan.mitteX(0);
-        for (int x = mitte; x < mitte + plan.rasterWeite() * 2; x++) {
+        for (int x = mitte; x < mitte + plan.rasterWeiteX() * 2; x++) {
             if (plan.feldBei(x, plan.mitteZ(0)) != Rasterplan.Feld.PARZELLE) {
                 return x;
             }
@@ -195,7 +195,7 @@ class SchutzwacheTest {
         gefunden.add(balken(wache, 11, ort(plan.mitteX(1), plan.mitteZ(1))));
         gefunden.add(balken(wache, 12, ort(ersterWegX(plan), plan.mitteZ(0))));
         gefunden.add(balken(wache, 13,
-                ort(plan.mitteX(grenze.bis() + 1), plan.mitteZ(0))));
+                ort(plan.mitteX(grenze.bisX() + 1), plan.mitteZ(0))));
         gefunden.add(balken(wache, 14, ort(plan.mitteX(0), plan.mitteZ(0))));
 
         // Die vier Bilder kommen aus dem ROTEN Lauf dieser Probe und sind gegen
@@ -206,7 +206,7 @@ class SchutzwacheTest {
         assertEquals(List.of(
                 "&#e3c57eDiese Parzelle ist frei - /parzelle nehmen",
                 "&#e3c57eWeg und Mauer gehoeren allen",
-                "&#e3c57eHier endet die Marktstadt",
+                "&#e3c57eHier endet die Markstadt",
                 "&#d9564dDiese Parzelle gehoert &#edf1f3Bert"), gefunden,
                 "Die Reihenfolge ist die der vier Lagen: freie Parzelle, Weg,"
                         + " jenseits der Grenze, fremder Besitz. Ein Tausch"
@@ -325,7 +325,7 @@ class SchutzwacheTest {
     @DisplayName("36f - ein VERBOTEN der Ortsregel gilt auch auf EIGENEM Grund")
     void ortsregelVerbietetAuchDemEigentuemer() {
         // Die andere Richtung, und sie ist der Fall, der im Spiel vorkommt: Steht die
-        // Markthalle in der Marktstadt - laeden.welt erlaubt das -, liegt eine
+        // Markthalle in der Markstadt - laeden.welt erlaubt das -, liegt eine
         // Ladeneinheit auf einer Parzelle. Dann gilt die Einheit, auch gegen den
         // Eigentuemer der Parzelle darunter.
         Serverprobe.keineWeltenMehr();

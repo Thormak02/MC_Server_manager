@@ -63,7 +63,7 @@ class FaehigkeitenJ4gTest {
     /** Eine Hand, die mitschreibt; Lage einstellbar. */
     private static final class Hand implements Faehigkeiten.Hand {
         final List<String> taten = new ArrayList<>();
-        Faehigkeitsregel.Lage lage = new Faehigkeitsregel.Lage(true, false, true, "marktstadt");
+        Faehigkeitsregel.Lage lage = new Faehigkeitsregel.Lage(true, false, true, "markstadt");
         BerufSatz nein;
 
         @Override
@@ -303,14 +303,14 @@ class FaehigkeitenJ4gTest {
     void keinSetzlohn() {
         List<String> gezahlt = new ArrayList<>();
         SpeicherBlockmarken marken = new SpeicherBlockmarken();
-        Setzwache w = new Setzwache(marken, Set.of("freimarken:marktstadt"),
+        Setzwache w = new Setzwache(marken, Set.of("freimarken:markstadt"),
                 (wer, art, neue) -> gezahlt.add(art + " x" + neue), art -> false);
-        Blockort ort = new Blockort("freimarken:marktstadt", 1, 70, 1);
+        Blockort ort = new Blockort("freimarken:markstadt", 1, 70, 1);
         w.gesetzt(null, () -> Material.SCAFFOLDING, List.of(ort), true);
         assertTrue(marken.istMarkiert(ort), "markiert - Abbauen zahlt darum nichts");
         assertEquals(List.of(), gezahlt, "geliehen: kein Setzlohn");
         // Gegenbeispiel: derselbe Weg OHNE Leihgabe zahlt.
-        Blockort zwei = new Blockort("freimarken:marktstadt", 2, 70, 1);
+        Blockort zwei = new Blockort("freimarken:markstadt", 2, 70, 1);
         w.gesetzt(null, () -> Material.SCAFFOLDING, List.of(zwei), false);
         assertEquals(List.of("SCAFFOLDING x1"), gezahlt);
         assertTrue(quelle("Setzwache.java").contains(
@@ -323,7 +323,7 @@ class FaehigkeitenJ4gTest {
         assertTrue(Faehigkeitsart.GERUEST.gebaut());
         Faehigkeitswerte.Einstellung v = Faehigkeitswerte.Einstellung.vorgabe(
                 Faehigkeitsart.GERUEST);
-        assertTrue(v.wirktIn("marktstadt"));
+        assertTrue(v.wirktIn("markstadt"));
         for (String nie : List.of("kornmark", "hochwald", "stollenberg", "nether", "end",
                 "vogtei", "wolkenwerder", "altfurt")) {
             assertFalse(v.wirktIn(nie), nie);
@@ -335,7 +335,7 @@ class FaehigkeitenJ4gTest {
                 f.aktiviere(cara.spieler(), Faehigkeitsart.GERUEST).grund());
         assertFalse(hand.taten.contains("starte geruest"));
         // Kein Platz in der Leiste: Absage ohne Abklingzeit.
-        hand.lage = new Faehigkeitsregel.Lage(true, false, true, "marktstadt");
+        hand.lage = new Faehigkeitsregel.Lage(true, false, true, "markstadt");
         hand.nein = BerufSatz.FAEHIGKEIT_GERUEST_PLATZ;
         assertNull(f.aktiviere(cara.spieler(), Faehigkeitsart.GERUEST));
         assertEquals(List.of("vorab geruest"), hand.taten);

@@ -215,7 +215,7 @@ class RanglisteTest {
         assertEquals("Raenge: 3 Stufen - reisender (ohne Bedingung) -> siedler"
                         + " (5 Stunden taetiger Zeit, 1 eigene Parzellen, 1 Rundgang abgeschlossen) -> buerger"
                         + " (40 Stunden taetiger Zeit, 1 eigene Parzellen,"
-                        + " 1 gewaehlter Beruf).",
+                        + " 1 gewaehlter Beruf, 500 selbst gesetzte Bloecke auf eigenen Parzellen).",
                 Rangliste.rechenprobe(Rangwerte.VORGABE));
         assertEquals("Raenge: keine - raenge.an ist aus. Es gelten die Zahlen aus der"
                         + " config.yml, fuer jeden dieselben.",

@@ -313,8 +313,9 @@ public final class Auftragsbuch {
         long betrag = letzte ? a.rest()
                 : Math.multiplyExact(a.belohnung(), (long) genommen) / a.menge();
         Instant jetzt = uhr.get().truncatedTo(ChronoUnit.MILLIS);
+        Ergebnis ergebnis;
         try {
-            return zug.fuehreAus(() -> {
+            ergebnis = zug.fuehreAus(() -> {
                 if (!ablage.liefere(a.id(), a.geliefert(), lieferer, genommen, betrag, letzte,
                         jetzt)) {
                     return new Ergebnis(Bescheid.VERALTET, a, 0, 0L, 0L);
@@ -333,6 +334,28 @@ public final class Auftragsbuch {
         } catch (Zug.Ungewiss ungewiss) {
             return new Ergebnis(Bescheid.UNGEWISS, a, genommen, betrag, 0L);
         }
+        if (letzte && ergebnis.bescheid() == Bescheid.GUT) {
+            try {
+                erfuellt.accept(lieferer, ergebnis.auftrag());
+            } catch (RuntimeException fehler) {
+                // Die Auszahlung steht schon fest - der Lohn faellt dann aus, mehr nicht.
+            }
+        }
+        return ergebnis;
+    }
+
+    /**
+     * Der Haken nach der Lieferung, die einen Lieferauftrag ERFUELLT [J44-Behebung,
+     * Verdienst-Ereignis vorratshaltung] - mit dem Lieferer dieser letzten Lieferung (der
+     * Auftrag selbst nennt bei Ware keinen Nehmer). Gerufen NACH dem Zug, also nur fuer
+     * eine festgeschriebene Auszahlung; ein Wurf des Hakens aendert an ihr nichts. Ob die
+     * Ware als Vorrat zaehlt, entscheidet der Haken (der Kern kennt nur den Stuecktext).
+     */
+    private volatile java.util.function.BiConsumer<UUID, Auftrag> erfuellt = (w, a) -> { };
+
+    /** Setzt den Erfuellungs-Haken [J44-Behebung] - einmal beim Start; {@code null} = keiner. */
+    public void gibErfuellungshaken(java.util.function.BiConsumer<UUID, Auftrag> haken) {
+        erfuellt = haken == null ? (w, a) -> { } : haken;
     }
 
     /** Der Geber zieht zurueck: der offene Rest kommt zurueck, die Gebuehr nicht. */
@@ -490,6 +513,18 @@ public final class Auftragsbuch {
     }
 
     /**
+     * Der Haken nach einer GUTEN Abnahme [J44, Verdienst-Ereignis auftragsbau] - der
+     * Nehmer verdient an seinem Beruf. Gerufen NACH dem Zug, also nur fuer eine
+     * festgeschriebene Auszahlung; ein Wurf des Hakens aendert an ihr nichts.
+     */
+    private volatile java.util.function.Consumer<Auftrag> abgenommen = a -> { };
+
+    /** Setzt den Abnahme-Haken [J44] - einmal beim Start; {@code null} heisst keiner. */
+    public void gibAbnahmehaken(java.util.function.Consumer<Auftrag> haken) {
+        abgenommen = haken == null ? a -> { } : haken;
+    }
+
+    /**
      * Die Auszahlung selbst; nimmt der Takt ab ({@code geberMarke}), bekommt auch der Geber
      * seine Marke im Zug - er hat nichts getan und hoert es live oder beim Beitritt [A27].
      */
@@ -505,8 +540,9 @@ public final class Auftragsbuch {
             return new Ergebnis(Bescheid.NICHT_OFFEN, a, 0, 0L, 0L);
         }
         long betrag = a.rest();
+        Ergebnis ergebnis;
         try {
-            return zug.fuehreAus(() -> {
+            ergebnis = zug.fuehreAus(() -> {
                 if (!ablage.nimmAb(a.id(), geber)) {
                     return new Ergebnis(Bescheid.VERALTET, a, 0, 0L, 0L);
                 }
@@ -529,6 +565,14 @@ public final class Auftragsbuch {
         } catch (Zug.Ungewiss ungewiss) {
             return new Ergebnis(Bescheid.UNGEWISS, frisch(a), 0, betrag, 0L);
         }
+        if (ergebnis.bescheid() == Bescheid.GUT && Auftrag.DIENST.equals(a.art())) {
+            try {
+                abgenommen.accept(ergebnis.auftrag());
+            } catch (RuntimeException fehler) {
+                // Die Auszahlung steht schon fest - der Lohn faellt dann aus, mehr nicht.
+            }
+        }
+        return ergebnis;
     }
 
     /**

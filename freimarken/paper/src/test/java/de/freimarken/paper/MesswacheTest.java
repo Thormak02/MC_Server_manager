@@ -58,7 +58,7 @@ class MesswacheTest {
 
     @BeforeEach
     void vorher() {
-        welt = Serverprobe.welt("freimarken:marktstadt");
+        welt = Serverprobe.welt("freimarken:markstadt");
         anna = new Spielerprobe("Anna", ANNA);
         // Die Messstelle ohne Ortsquelle: Dieser Lauf prueft, WAS gemeldet wird, und das
         // Bewegen wird nicht gemeldet, sondern gemessen. Eine Quelle, die Orte lieferte,

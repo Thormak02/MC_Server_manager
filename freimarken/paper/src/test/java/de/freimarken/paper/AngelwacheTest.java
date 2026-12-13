@@ -42,7 +42,7 @@ class AngelwacheTest {
 
     private static final String HAFENWERDER = "freimarken:hafenwerder";
 
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
 
     /** Eine Tabelle mit EINER Zeile - dann ist der zweite Wurf gleichgueltig. */
     private static final Angelwerte EINE_ZEILE =
@@ -116,7 +116,7 @@ class AngelwacheTest {
         // nicht an einer Welt. Ausserhalb von Hafenwerder soll sie nach einem
         // Zeichenkettenvergleich fertig sein - und sie darf dort NICHTS tun, sonst
         // angelte der ganze Server Hafenwerders Gut.
-        anna.inWelt(Serverprobe.welt(MARKTSTADT));
+        anna.inWelt(Serverprobe.welt(MARKSTADT));
         Item gefangen = Wesenprobe.gegenstand(Material.COD);
 
         wache(EINE_ZEILE).beimFischen(angeln(PlayerFishEvent.State.CAUGHT_FISH, true,

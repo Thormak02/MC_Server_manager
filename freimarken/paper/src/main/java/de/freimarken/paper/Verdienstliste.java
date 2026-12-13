@@ -64,6 +64,8 @@ final class Verdienstliste {
             Verdienstwerte.PFAD_STUNDENMENGE,
             Verdienstwerte.PFAD_SPAWNGRUENDE,
             Verdienstwerte.PFAD_SAATGUT,
+            Verdienstwerte.PFAD_GENERATOR,
+            Verdienstwerte.PFAD_VORRAT,
             Verdienstwerte.PFAD_INSELBONUS,
             Verdienstwerte.PFAD_LOEHNE);
 
@@ -107,12 +109,18 @@ final class Verdienstliste {
         Set<String> saat = namensliste(wurzel, Verdienstwerte.PFAD_SAATGUT,
                 Verdienstwerte.VORGABE_SAATGUT, Verdienstliste::warumKeinMaterial,
                 klagen, bericht);
+        Set<String> generator = namensliste(wurzel, Verdienstwerte.PFAD_GENERATOR,
+                Verdienstwerte.VORGABE_GENERATOR, Verdienstliste::warumKeinMaterial,
+                klagen, bericht);
+        Set<String> vorrat = namensliste(wurzel, Verdienstwerte.PFAD_VORRAT,
+                Verdienstwerte.VORGABE_VORRAT, Verdienstliste::warumKeinMaterial,
+                klagen, bericht);
         Lohntafel tafel = tafel(wurzel.getConfigurationSection(
                 Verdienstwerte.PFAD_LOEHNE), gilt, saat, klagen, bericht);
         Map<String, Integer> inselbonus = inselbonus(wurzel, gilt, klagen, bericht);
 
         return new Ergebnis(new Verdienstwerte(deckel, vollBis, stufe, faktor, boden,
-                mengen, gruende, saat, tafel, inselbonus), klagen, bericht);
+                mengen, gruende, saat, tafel, inselbonus, generator, vorrat), klagen, bericht);
     }
 
     /**
@@ -427,9 +435,11 @@ final class Verdienstliste {
                     + " Ein geliehener Block zahlt nie (weder Setzen noch Abbauen) - dieser"
                     + " Satz zahlt nur fuer eigenes Geruest. Ist das gewollt?");
         }
-        String warum = taetigkeit.namensart() == Taetigkeit.Namensart.WESEN
-                ? warumKeinWesen(material)
-                : warumKeinMaterial(material);
+        String warum = switch (taetigkeit.namensart()) {
+            case WESEN -> warumKeinWesen(material);
+            case EREIGNIS -> warumKeinEreignis(material);
+            case MATERIAL -> warumKeinMaterial(material);
+        };
         if (warum != null) {
             klagen.add(pfad + ": \"" + material + "\" " + warum + " - uebersprungen."
                     + " Ohne diese Pruefung stuende der Tippfehler stumm in der Liste,"
@@ -482,6 +492,17 @@ final class Verdienstliste {
      * aber kein Wesen: Ein Lohn fuer {@code arrow} oder {@code acacia_boat} ist eine
      * Zeile, die nie wirkt, denn ein Boot stirbt nicht und wird nicht gezuechtet.
      */
+    private static String warumKeinEreignis(String name) {
+        // [J44] Ein Ereignis braucht seinen Haken im Programm - ein anderer Name waere
+        // eine Lohnzeile, die nie wirkt.
+        if (!Verdienstwerte.EREIGNISSE.contains(name.trim().toLowerCase(Locale.ROOT))) {
+            return "ist kein Verdienst-Ereignis, das dieses Plugin kennt. Erwartet wird"
+                    + " einer von: " + String.join(", ",
+                    new java.util.TreeSet<>(Verdienstwerte.EREIGNISSE));
+        }
+        return null;
+    }
+
     private static String warumKeinWesen(String name) {
         EntityType art = EntityType.fromName(name.trim());
         if (art == null) {

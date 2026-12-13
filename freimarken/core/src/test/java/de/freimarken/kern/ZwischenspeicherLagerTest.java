@@ -164,7 +164,7 @@ class ZwischenspeicherLagerTest {
 
     }
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
 
     @Nested
     @DisplayName("Haelt den Lagervertrag ein")

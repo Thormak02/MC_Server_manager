@@ -143,7 +143,7 @@ class SpurwacheTest {
     @DisplayName("3 - nur in den Welten der Datei - umgerechnet zum Schluessel, neu nach dem Neuladen")
     void welten() {
         Spielerprobe anna = annaMitGlut();
-        Spielerprobe mia = spieler("Mia", 1903, "freimarken:marktstadt");
+        Spielerprobe mia = spieler("Mia", 1903, "freimarken:markstadt");
         traegt(mia, Kosmetikart.LAUFSPUR, "laufspur-glut");
         Spielerprobe nora = spieler("Nora", 1904, "minecraft:altfurt");
         traegt(nora, Kosmetikart.LAUFSPUR, "laufspur-glut");
@@ -156,7 +156,7 @@ class SpurwacheTest {
         assertTrue(gezeichnet.get(0).startsWith("Anna "), gezeichnet.toString());
 
         // NACH DEM NEULADEN: neue Werte, neue Welten - und die Umrechnung folgt.
-        werte[0] = new Kosmetikwerte.Spurwerte(150, 24, 3, Set.of("marktstadt"));
+        werte[0] = new Kosmetikwerte.Spurwerte(150, 24, 3, Set.of("markstadt"));
         uhr[0] = 5_000L;
         schritt(anna, 2.5);
         schritt(mia, 2.5);

@@ -86,14 +86,24 @@ final class Chunkgrenzwache implements Listener {
         }
         int anzahl = 0;
         for (Entity da : neu.getLocation().getChunk().getEntities()) {
-            if (da != neu && da instanceof LivingEntity && !(da instanceof Player)
-                    && !vomPlugin(da)) {
+            if (zaehltAlsWesen(da, neu)) {
                 anzahl++;
             }
         }
         if (w.wesenGesperrt(grund, anzahl)) {
             ereignis.setCancelled(true);
         }
+    }
+
+    /**
+     * Zaehlt {@code da} gegen die Wesengrenze? [43f-2] Lebende Wesen ohne Spieler, ohne das
+     * neue selbst, ohne Wesen des Plugins - und OHNE Ruestungsstaender: Sie sind
+     * {@code LivingEntity}, aber Deko (Altfurt stellt sie hin) und kein Tier, das sich
+     * vermehrt; ein Chunk voller Staender sperrte sonst Zucht und Spawn-Ei.
+     */
+    static boolean zaehltAlsWesen(Entity da, Entity neu) {
+        return da != neu && da instanceof LivingEntity && !(da instanceof Player)
+                && !(da instanceof org.bukkit.entity.ArmorStand) && !vomPlugin(da);
     }
 
     private static boolean vomPlugin(Entity wesen) {

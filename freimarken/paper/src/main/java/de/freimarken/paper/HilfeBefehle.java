@@ -259,7 +259,7 @@ final class HilfeBefehle {
         return mitKlick(zeilen, ClickEvent.openUrl(adresse), HilfeSatz.KLICK_OEFFNEN);
     }
 
-    private List<Component> mitKlick(List<Component> zeilen, ClickEvent klick,
+    private List<Component> mitKlick(List<Component> zeilen, ClickEvent<?> klick,
                                      Satz hover) {
         Component hinweis = Component.join(JoinConfiguration.newlines(),
                 sprache.bau(hover, 1L, Einsatz.keine()));

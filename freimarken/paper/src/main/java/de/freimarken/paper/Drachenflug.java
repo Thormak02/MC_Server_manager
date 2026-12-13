@@ -268,6 +268,9 @@ final class Drachenflug implements Listener {
             f.tick++;
             double anteil = Math.min(1.0, (double) f.tick / f.ticks);
             Drachenwerte.Punkt q = f.bahn.bei(anteil);
+            // [removal] EntityState.RETAIN_PASSENGERS (Paper seit 1.21.10) bleibt bewusst: Die
+            // API nennt keinen Ersatz, und ohne die Flagge liesse sich nicht messen, ob der
+            // Reiter auf dem Sitz bleibt - das geht nur am Probeserver.
             f.sitz.teleport(new Location(f.sitz.getWorld(), q.x(), q.y(), q.z(),
                     f.bahn.richtung(anteil), 0.0f), TeleportFlag.EntityState.RETAIN_PASSENGERS);
             if (anteil >= 1.0) {

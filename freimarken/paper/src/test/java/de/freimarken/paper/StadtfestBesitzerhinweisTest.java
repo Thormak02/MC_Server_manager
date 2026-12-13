@@ -1,6 +1,7 @@
 package de.freimarken.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.freimarken.kern.Festablage;
@@ -46,6 +47,10 @@ class StadtfestBesitzerhinweisTest {
     private final List<String> protokoll = new ArrayList<>();
     private final SpeicherFeste feste = new SpeicherFeste();
     private Festwerte werte = werte(true);
+    /** [43c] Ob es die Stadt der Kasse noch gibt - sonst hat sie keinen Besitzer. */
+    private boolean stadtDa = true;
+    /** [43c-n] Ob unklar ist, ob die Stadt noch steht (kein Buch, anderer Weltschluessel). */
+    private boolean unklar = false;
 
     private static Festwerte werte(boolean hinweis) {
         Map<String, Festwerte.Paket> pakete = new LinkedHashMap<>();
@@ -56,8 +61,10 @@ class StadtfestBesitzerhinweisTest {
 
     private Festhinweis hinweis() {
         return new Festhinweis(feste, sprache, () -> werte,
-                k -> k.equals(kasse) ? Optional.of(anna.spieler().getUniqueId())
-                        : Optional.empty(),
+                k -> unklar ? Festhinweis.Besitz.UNKLAR
+                        : k.equals(kasse) && stadtDa
+                        ? Festhinweis.Besitz.von(anna.spieler().getUniqueId())
+                        : Festhinweis.Besitz.WEG,
                 online::get, zeit -> UHRZEIT);
     }
 
@@ -131,6 +138,56 @@ class StadtfestBesitzerhinweisTest {
         assertTrue(chat(anna).get(0).endsWith(TEXT), chat(anna).get(0));
         assertEquals(0, h.liefere(anna.spieler()), "zweiter Beitritt");
         assertEquals(1, chat(anna).size());
+    }
+
+    @Test
+    @DisplayName("43c-n1 Ist UNKLAR, ob die Stadt noch steht, bleibt der Hinweis wartend -"
+            + " auch fuer ihren Besitzer; erst SICHER weg erledigt ihn ohne Senden")
+    void unklarBleibtWartend() {
+        Festhinweis h = hinweis();
+        Festablage.Fest fest = fest();
+        drossele(drossel(h), fest);
+        assertEquals(1, feste.besitzerhinweise().size(), "wartet");
+        unklar = true;
+        stadtDa = false;
+        assertEquals(0, h.liefere(bert.spieler()));
+        assertEquals(0, h.liefere(anna.spieler()));
+        assertEquals(List.of(), chat(bert));
+        assertEquals(List.of(), chat(anna));
+        assertEquals(1, feste.besitzerhinweise().size(), "unklar ist nicht weg - wartet weiter");
+        unklar = false;
+        assertEquals(0, h.liefere(bert.spieler()), "jetzt sicher weg: an niemanden gesendet");
+        assertEquals(List.of(), chat(bert));
+        assertEquals(List.of(), feste.besitzerhinweise(), "erledigt");
+    }
+
+    @Test
+    @DisplayName("43c-n4 Ein Besitz ist ein Besitzer, weg oder unklar - nie weg MIT Besitzer")
+    void besitzDreiZustaende() {
+        UUID wer = anna.spieler().getUniqueId();
+        assertEquals(Optional.of(wer), Festhinweis.Besitz.von(wer).wer());
+        assertEquals(Festhinweis.Besitz.UNKLAR, Festhinweis.Besitz.von(null),
+                "eine Stadt ohne Eigentuemer ist unklar, nicht weg");
+        assertThrows(IllegalArgumentException.class,
+                () -> new Festhinweis.Besitz(Optional.of(wer), true));
+    }
+
+    @Test
+    @DisplayName("43c-2 Stadt ohne Besitzer: der wartende Hinweis wird beim naechsten Beitritt"
+            + " erledigt vermerkt, ohne Senden; gibt es die Stadt noch, bleibt er stehen")
+    void ohneBesitzerErledigt() {
+        Festhinweis h = hinweis();
+        Festablage.Fest fest = fest();
+        drossele(drossel(h), fest);
+        assertEquals(1, feste.besitzerhinweise().size(), "wartet");
+        assertEquals(0, h.liefere(bert.spieler()), "die Stadt ist noch da - nicht seine");
+        assertEquals(1, feste.besitzerhinweise().size(), "bleibt fuer Anna stehen");
+        stadtDa = false;
+        assertEquals(0, h.liefere(bert.spieler()), "an niemanden gesendet");
+        assertEquals(List.of(), chat(bert));
+        assertEquals(List.of(), feste.besitzerhinweise(), "erledigt - wartet nicht ewig");
+        assertEquals(0, h.liefere(anna.spieler()));
+        assertEquals(List.of(), chat(anna));
     }
 
     @Test

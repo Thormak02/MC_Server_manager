@@ -44,6 +44,10 @@ class Laufzeit:
     sitzungen: Sitzungen
     vorlagen: Jinja2Templates
     oeffentlich: Zwischenspeicher
+    # Das Geheimnis fuer die Ablage eingeloester Codes (zugang.SCHLUESSEL_CODE_GEHEIMNIS).
+    # Anders als ``schluessel`` NICHT je Lauf neu: Abgelegte Werte muessen den Neustart
+    # ueberleben. None heisst: wie bisher SHA-256 (verknuepfung.ablage_hash).
+    code_geheimnis: bytes | None = None
 
 
 def von(request: Request) -> Laufzeit:

@@ -51,14 +51,10 @@ import de.freimarken.kern.Rennbuch;
 import de.freimarken.kern.SpeicherRennen;
 import de.freimarken.kern.Richtung;
 import de.freimarken.kern.Rundgangsverzeichnis;
-import de.freimarken.kern.Stadtplan;
-import de.freimarken.kern.Torhausplan;
-import de.freimarken.kern.Vorlage;
 import de.freimarken.kern.Absteckbuch;
 import de.freimarken.kern.Berufsablage;
 import de.freimarken.kern.Berufsverzeichnis;
 import de.freimarken.kern.Berufswerte;
-import de.freimarken.kern.Bauplan;
 import de.freimarken.kern.Bautenverzeichnis;
 import de.freimarken.kern.Berichtsablage;
 import de.freimarken.kern.BesitzLager;
@@ -103,6 +99,7 @@ import de.freimarken.kern.Preisstaffel;
 import de.freimarken.kern.Platzhalterbau;
 import de.freimarken.kern.Quader;
 import de.freimarken.kern.Rasterplan;
+import de.freimarken.kern.Rasterwahl;
 import de.freimarken.kern.SpeicherAbholfach;
 import de.freimarken.kern.Rangablage;
 import de.freimarken.kern.Rangschau;
@@ -205,7 +202,7 @@ import org.bukkit.scheduler.BukkitTask;
 /**
  * Einstiegspunkt des Freimarken-Plugins.
  *
- * <p>Stand: die Marktstadt wird beim Start erzeugt oder geladen, und zwar IMMER mit dem
+ * <p>Stand: die Markstadt wird beim Start erzeugt oder geladen, und zwar IMMER mit dem
  * eigenen Generator. Das ist kein Schoenheitsfehler, sondern Pflicht: Ein Plugin-Generator
  * wird nicht in der Weltdatei gespeichert. Wuerde die Welt einmal ohne ihn geladen, schriebe
  * der Server beim naechsten neuen Chunk Vanille-Gelaende an den Parzellenrand - und das ist
@@ -218,8 +215,8 @@ import org.bukkit.scheduler.BukkitTask;
  */
 public final class FreimarkenPlugin extends JavaPlugin {
 
-    /** Der Name, unter dem die Marktstadt in der Weltenliste steht. */
-    private static final String MARKTSTADT = "marktstadt";
+    /** Der Name, unter dem die Markstadt in der Weltenliste steht. */
+    private static final String MARKSTADT = "markstadt";
 
     /**
      * Die Welt, in der die Tore stehen und ein neuer Spieler ankommt.
@@ -229,8 +226,18 @@ public final class FreimarkenPlugin extends JavaPlugin {
      */
     private static final String ANKUNFTSWELT_VORGABE = "altfurt";
 
-    private final Rasterplan plan = Rasterplan.marktstadt();
-    private final MarktstadtGenerator generator = new MarktstadtGenerator(plan);
+    // [43d] Das Raster kommt aus welten.markstadt.raster bzw. dem Rasterstempel der Welt
+    // (Rasterwahl) und wird EINMAL je Start in richteRasterEin gesetzt, vor dem Weltenbau.
+    // Ein Neuladen fasst es nicht an - sonst wuerde der Generator mitten im Lauf umgebaut.
+    private Rasterplan plan = Rasterplan.vorgabe();
+    private MarkstadtGenerator generator = new MarkstadtGenerator(plan);
+    private Rasterwahl.Wahl rasterwahl;
+    private java.io.File rasterOrdnerVorher;
+    private boolean rasterWeltWarDa;
+    private boolean rasterStempelKaputt;
+    private boolean rasterParzellenVergeben;
+    /** [43d] Grund der Parzellensperre (Rasterwahl.nachDemLaden), sonst {@code null}. */
+    private String parzellenSperre;
 
     /**
      * Der Generator der Freistaedte - Stadtfelder in der Leere [11.11.2026].
@@ -280,7 +287,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
      */
     private final Clock uhr = Clock.systemUTC();
 
-    private World marktstadt;
+    private World markstadt;
     private Datenbank datenbank;
     private BesitzLager lager;
     private Kasse kasse;
@@ -404,6 +411,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
      */
     private Abholablage abholablage;
 
+    // BAHN-H44-FELDER (Auktion, H44b): Haus, Werte, Takt.
+    /** Die einfache Auktion [12.12.2026, H44b] - null bis richteAuktionEin. */
+    private volatile de.freimarken.kern.Auktionshaus auktionshaus;
+    /** {@code auktionen:} - beim Start und bei jedem Neuladen. */
+    private volatile de.freimarken.kern.Auktionswerte auktionswerte =
+            de.freimarken.kern.Auktionswerte.VORGABE;
+    /** Der Abrechnungstakt der Auktionen - jede Minute. */
+    private org.bukkit.scheduler.BukkitTask auktionTakt;
+
     /**
      * Das Blockbuch - wer wann wo was getan hat.
      *
@@ -445,6 +461,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** Die Folge eines Besitzwechsels im Spiel [I42] - siehe {@link Shopfolge}. */
     private Shopfolge shopfolge;
 
+    /** Der Shopabbau der Miete - auch fuer den Team-Weg /shop loesen [B43 Nacharbeit]. */
+    private volatile Ladenshops ladenshopsTeam;
+
     /**
      * Die Bauschutzwache - als FELD, seit es Kistenshops gibt.
      *
@@ -475,6 +494,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * Schild wieder ein gewoehnlicher heikler Block.
      */
     private Shopklick shopklick;
+    /** Die Shopbesitzer-Meldung [13.12.2026, K44 Nacharbeit] - entsteht mit den Shops. */
+    private Shopmeldung shopmeldung;
 
     /** Fuer {@code /shop bund einlesen} - {@code null}, solange es keine Shops gibt. */
     private Shopwache shopwache;
@@ -543,7 +564,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * Die Regel ueber die Meerinseln - {@code null}, solange die Welt fehlt.
      *
      * <p>Dieselbe Form wie beim Freistadtbuch: Ein fehlendes Buch kostet den Start
-     * NICHT, {@code /werder} sagt es dann. Aus der Marktstadt kommen die
+     * NICHT, {@code /werder} sagt es dann. Aus der Markstadt kommen die
      * Parzellennummern, aus Hafenwerder kommt nichts, was der Rest des Spiels braucht.
      */
     private Inselbuch inselbuch;
@@ -618,7 +639,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /**
      * Die Regel ueber das Gruenden - {@code null}, solange die Welt fehlt.
      *
-     * <p>Ein fehlendes Buch kostet den Start NICHT, anders als bei der Marktstadt: Aus
+     * <p>Ein fehlendes Buch kostet den Start NICHT, anders als bei der Markstadt: Aus
      * jener kommen die Parzellennummern, ohne sie gibt es kein Parzellensystem. Eine
      * fehlende Freistaedtewelt macht nur {@code /freistadt} nutzlos, und das sagt der
      * Befehl dann selbst. Dasselbe Vorgehen wie bei der Ladenwelt.
@@ -738,6 +759,24 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     /**
+     * Der Ordner, in dem Paper ab 26.1 die Welten dieses Plugins ablegt:
+     * {@code <level-name>/dimensions/<namensraum>} unter dem Weltbehaelter - dieselbe Stelle,
+     * die der Manager (live_start_service._weltordner) nennt. Der Name der Hauptwelt ist
+     * level-name; ohne geladene Welt gilt die Vorgabe {@code world}. Nicht auf echtem Paper
+     * gemessen [U44]: Liegt der Ordner anders, findet der Umzug nichts und tut nichts.
+     */
+    private java.nio.file.Path weltenOrdner() {
+        java.io.File behaelter = getServer().getWorldContainer();
+        if (behaelter == null) {
+            return null;
+        }
+        String hauptwelt = getServer().getWorlds().isEmpty() ? "world"
+                : getServer().getWorlds().get(0).getName();
+        return behaelter.toPath().resolve(hauptwelt)
+                .resolve("dimensions").resolve(new NamespacedKey(this, "x").getNamespace());
+    }
+
+    /**
      * Die Grenze des Grundes an dieser Stelle - fuer den Vermesserstab [J6]. EINE Frage
      * ({@link de.freimarken.kern.Grenzen#am}) ueber die Buecher, die in ihrer Welt ohnehin
      * entscheiden: zuerst die Ladeneinheit (wie die Schutzwache), dann das Buch der Weltart.
@@ -776,8 +815,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     return Optional.empty();
                 }
                 return Optional.of(de.freimarken.kern.Grenzen.imRaster(
-                        de.freimarken.kern.Grenzen.Art.PARZELLE, plan.rasterWeite(),
-                        plan.parzellenKante(), plan.parzelleX(x), plan.parzelleZ(z),
+                        de.freimarken.kern.Grenzen.Art.PARZELLE, plan.rasterWeiteX(),
+                        plan.rasterWeiteZ(), plan.parzellenBreite(), plan.parzellenTiefe(),
+                        plan.parzelleX(x), plan.parzelleZ(z),
                         p.map(Parzelle::eigentuemer).orElse(null), null));
             };
             case STADTFELDER -> (x, y, z) -> {
@@ -912,10 +952,34 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 (wer, jetzt) -> wettbewerbsbuch != null && wettbewerbsbuch.dabei(wer, jetzt),
                 uhr, sprache, hand);
         hand.setzeFaehigkeiten(faehigkeiten);
+        // Abklingnachlass [P44, C3]: aus der Fertigkeitsstufe (die Wache entsteht spaeter,
+        // darum ueber das Feld gefragt; ohne sie keiner).
+        faehigkeiten.setzeAbklingNachlass((wer, beruf) -> {
+            Fertigkeitswache fw = fertigkeitswache;
+            return fw == null ? 0 : fw.abklingNachlass(wer, beruf);
+        });
         // Saubere Beute nur, solange seine Stundenmenge toeten nicht voll ist [Gutachten
         // J4a] - dieselbe Grenze, an der die Verdienstwache das Zahlen einstellt.
         hand.setzeStundeVoll(wer -> verdienstbuch.stundeVoll(wer,
                 de.freimarken.kern.Taetigkeit.TOETEN));
+        // Reiche Beute [P44]: der Wurf bei der Fertigkeitswache (sie entsteht spaeter, darum
+        // ueber das Feld gefragt; ohne sie nie). Dieselben gehaltenen Berufe wie der Lohn und
+        // dieselbe Weltfrage wie Verdienstwache.verdiene (Welt des Toeters unter den
+        // Arbeitswelten) - in einer Welt ohne Verdienst zaehlt kein Kill, also auch kein +1.
+        hand.setzeReicheBeute((wer, wesen) -> {
+            Fertigkeitswache fw = fertigkeitswache;
+            if (fw == null || !welten.contains(wer.getWorld().key().asString())) {
+                return List.of();
+            }
+            Set<String> b;
+            try {
+                b = gehalten.apply(wer.getUniqueId());
+            } catch (RuntimeException fehler) {
+                return List.of();
+            }
+            return fw.wurfBeute(wer.getUniqueId(), b,
+                    Verdienstwache.namenVon(wesen.getType()));
+        });
         // Das Geruest [J4g]: Leihstapel ueber die Leihgaben (sie entstehen spaeter, darum
         // ueber einen Griff), Register im Chunk, Ablauf nach der Wanduhr.
         Geruestwache geruestwache = new Geruestwache(this, () -> leihgaben,
@@ -1281,41 +1345,6 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private Altfurtaufbau altfurtaufbau = new Altfurtaufbau(Baustoffe.abWerk());
 
     /**
-     * Der Plan der gerechneten Stadt - NUR BEIM START gelesen, {@code null} wenn
-     * {@code bauten.stadt.bauen: false}.
-     *
-     * <p>Der Plan RECHNET, er liest nicht: Zweihundert Haeuser von Hand in die
-     * {@code config.yml} zu tragen waere nicht nur Arbeit, sondern eine
-     * Fehlerquelle - der Betreiber muesste jeden Quader gegen jeden anderen auf
-     * gemeinsame Bloecke pruefen. Was er einstellt, ist die GROESSE.
-     */
-    private Stadtplan stadtplan;
-
-    /** Womit der Boden Altfurts belegt wird - NUR BEIM START gelesen. */
-    private Pflasterstoffe pflasterstoffe = Pflasterstoffe.abWerk();
-
-    /**
-     * Welche Welt hinter welcher Torhausnische liegt - NUR BEIM START gelesen.
-     *
-     * <p>Ab Werk leer, und dann wird kein Torhaus gesetzt: Ein Torhaus ohne Portale
-     * ist ein Durchgang, der an einer Wand endet.
-     */
-    private Torhausliste torhausliste = Torhausliste.ohneTore();
-
-    /** Woraus die Baeume und Brunnen der Platzkante sind. */
-    private Platzgruen platzgruen = Platzgruen.ohneGruen();
-
-    /**
-     * Die Quader, um die das Pflaster herumlaeuft: eingetragene Bauten,
-     * Ladeneinheiten und Tore.
-     *
-     * <p><b>Beim Start gesammelt und nicht beim Pflastern geholt</b>: Dieselbe
-     * Liste entscheidet schon, dass kein Bau ein Tor zumauert - sie zweimal
-     * zusammenzustellen waeren zwei Wahrheiten darueber, was Handarbeit ist.
-     */
-    private List<Quader> unberuehrteQuader = List.of();
-
-    /**
      * Das Verzeichnis der Stationen - NUR BEIM START gelesen.
      *
      * <p>Ab Werk leer: Die Gebaeude in Altfurt sind Handarbeit. Ein eigenes Feld, weil
@@ -1530,6 +1559,78 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * muss: Was im Arbeitsspeicher gesammelt ist, waere sonst verloren.
      */
     private Verdienstwache verdienstwache;
+
+    /** Die Seehandelswerte [J44] - neuladbar; ohne Datei die Vorgabe (keine Haefen). */
+    private volatile Seehandel.Werte seehandelwerte = Seehandel.Werte.VORGABE;
+
+    /**
+     * Richtet den Seehandel ein [J44]: Werte lesen, und alle zwei Sekunden jeden Spieler
+     * im Kistenboot ansehen. Eine gelieferte Fahrt ist ein Verdienst-Ereignis.
+     */
+    private void richteSeehandelEin() {
+        Seehandel.Ergebnis liste = Seehandel.ausKonfiguration(getConfig());
+        liste.klagen().forEach(getLogger()::severe);
+        liste.bericht().forEach(getLogger()::info);
+        seehandelwerte = liste.werte();
+        Seehandel handel = new Seehandel(() -> seehandelwerte, this::weltschluessel);
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            java.time.Instant jetzt = uhr.instant();
+            for (org.bukkit.entity.Player p : getServer().getOnlinePlayers()) {
+                java.util.UUID wer = p.getUniqueId();
+                if (p.getVehicle() instanceof org.bukkit.entity.ChestBoat boot) {
+                    int ladung = 0;
+                    for (org.bukkit.inventory.ItemStack s : boot.getInventory().getContents()) {
+                        if (s != null) {
+                            ladung += s.getAmount();
+                        }
+                    }
+                    org.bukkit.Location ort = boot.getLocation();
+                    if (handel.beobachte(wer, p.getWorld().key().asString(), ort.getBlockX(),
+                            ort.getBlockZ(), ladung, jetzt) != null) {
+                        verdieneEreignis(wer, p, "seehandel");
+                    }
+                } else if (handel.faehrt(wer)) {
+                    handel.vergiss(wer);
+                }
+            }
+        }, 40L, 40L);
+    }
+
+    /** Uebernimmt seehandel: beim Neuladen [J44] - je geaendertem Wert eine Zeile. */
+    private List<String> uebernimmSeehandel(
+            org.bukkit.configuration.ConfigurationSection datei) {
+        Seehandel.Ergebnis neu = Seehandel.ausKonfiguration(datei);
+        neu.klagen().forEach(getLogger()::severe);
+        List<String> zeilen = new ArrayList<>(Seehandel.neuladezeilen(seehandelwerte,
+                neu.werte()));
+        zeilen.addAll(neu.klagen());
+        seehandelwerte = neu.werte();
+        return zeilen;
+    }
+
+    /**
+     * Ob die Ware eines Lieferauftrags als Vorrat zaehlt [J44-Behebung] - der Stuecktext
+     * wird zum Material, die Liste {@code verdienst.vorrat} entscheidet (bei jedem Liefern
+     * neu gefragt, also neuladbar).
+     */
+    private boolean istVorratsauftrag(String muster) {
+        org.bukkit.inventory.ItemStack stueck = muster == null ? null : Ladenware.ausText(muster);
+        return stueck != null && wirtschaft.werte().verdienst().istVorratsware(
+                stueck.getType().getKey().getKey());
+    }
+
+    /**
+     * Ein Verdienst-Ereignis [J44] an die Verdienstwache - ohne sie (Start ohne Berufe)
+     * verdient niemand. Die EINE Stelle, durch die jeder Haken geht.
+     */
+    private void verdieneEreignis(java.util.UUID wer, org.bukkit.entity.Player da,
+                                  String ereignis) {
+        Verdienstwache wache = verdienstwache;
+        if (wache != null && wer != null) {
+            wache.verdieneEreignis(wer, da, ereignis);
+        }
+    }
+
     /**
      * Zuhoerer UND Zeitgeber des Blockbuchs - der dritte wiederkehrende des Plugins.
      *
@@ -1662,7 +1763,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /**
      * Alle gebauten Welten unter ihrem Namen.
      *
-     * <p>Nicht nur die Marktstadt: Vorgenerierung und Reisen betreffen jede Welt, und ein
+     * <p>Nicht nur die Markstadt: Vorgenerierung und Reisen betreffen jede Welt, und ein
      * zweites Mal {@code getWorld} zu fragen hiesse, den Schluessel noch einmal
      * zusammenzusetzen - zwei Angaben, die auseinanderlaufen koennen.
      */
@@ -1726,6 +1827,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private volatile java.util.List<String> stiftertafelStufen = Stiftertafel.STUFEN_VORGABE;
     /** Die Stiftertafel in der Spendenhalle [A23, A8] - null ohne Ort oder Welt. */
     private Stiftertafel stiftertafel;
+    /** Der Verteiler auf dem Ankunftsfeld der Freistaedte [E43n] - null ohne Ort oder Welt. */
+    private Verteiler verteiler;
     /** Die Auftragstafel am Kontorschreiber [A27] - null ohne Ort, Welt oder Brett. */
     private volatile Auftragstafel auftragstafel;
     /** auftraege.tafel-zeilen [A27] - beim Start und beim Neuladen gelesen. */
@@ -1884,6 +1987,22 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** Der Takt der Drachenfluege [E40]. */
     private org.bukkit.scheduler.BukkitTask drachenTakt;
     // BAHN-E-FELDER: neue Eintraege direkt UEBER dieser Zeile
+    /** Die Gegner [12.12.2026, Q45] - gegner.yml, Gegnerbuch und Gegnerwache. */
+    private Gegnerwerk gegnerwerk;
+    /** Die Gegnerwache [Q45] - Takt, Erscheinen, Kampf; in onDisable beendet. */
+    private Gegnerwache gegnerwache;
+    // BAHN-Q45-FELDER: neue Eintraege direkt UEBER dieser Zeile
+    // BAHN-V45-FELDER [13.12.2026]: die Hochwald-Sicherung (Plan 8.2).
+    /** {@code hochwald.sicherung} - beim Neuladen ersetzt, die Feldgroesse bleibt. */
+    private volatile de.freimarken.kern.Hochwaldwerte hochwaldwerte =
+            de.freimarken.kern.Hochwaldwerte.VORGABE;
+    /** Die Welt der Sicherungen, wie sie beim Start gelesen wurde. */
+    private String hochwaldweltName = Hochwaldliste.VORGABE_WELT;
+    /** Die Ortsregel der Sicherungen - null ohne Hochwald. */
+    private Hochwaldwache hochwaldwache;
+    /** {@code /hochwald} - immer gebaut, ohne Welt sagt er es. */
+    private HochwaldBefehle hochwaldBefehle;
+    // BAHN-V45-FELDER-ENDE
     /** {@code chunkgrenzen:} [11.12.2026, F40] - beim Start und bei jedem Neuladen. */
     private volatile Chunkgrenze.Werte chunkgrenzwerte = Chunkgrenze.Werte.VORGABE;
 
@@ -1996,7 +2115,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         berufsliste.klagen().forEach(getLogger()::severe);
         berufe = berufsliste.verzeichnis();
         if (berufe.berufe().isEmpty()) {
-            // Wie bei einer fehlenden Marktstadt: Ohne Berufe hat /beruf nichts zu tun,
+            // Wie bei einer fehlenden Markstadt: Ohne Berufe hat /beruf nichts zu tun,
             // und Teil E haette keine Grundlage. Lieber kein Berufssystem als eines, das
             // einen leeren Zunftsaal zeigt.
             getLogger().severe("Freimarken bleibt aus: Es gibt keinen einzigen brauchbaren"
@@ -2042,7 +2161,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         getLogger().info(Tagesgrenze.tageswechselText(uhr.instant(),
                 wirtschaft.werte().zeit().zone()));
 
-        // Die Ablage ZUERST. Andersherum stand die Marktstadt schon geladen da, wenn
+        // Die Ablage ZUERST. Andersherum stand die Markstadt schon geladen da, wenn
         // sich das Plugin wegen einer unerreichbaren Datenbank abschaltet - mit ihr eine
         // Welt voller Parzellen und ohne jede Schutzwache, denn die wird erst weiter unten
         // angemeldet. Wer zuletzt dort ausgeloggt war, erschiene beim Einloggen genau dort
@@ -2061,7 +2180,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // und kann diese oertliche Veraenderliche dann nicht mehr sehen.
         ankunftsweltName = ankunftswelt;
         // Der Name der Freistaedtewelt VOR dem Lesen der Welten: Weltenliste bindet
-        // die Art an ihn, genau wie beim Raster an den Marktstadtnamen.
+        // die Art an ihn, genau wie beim Raster an den Markstadtnamen.
         freistadtwelt = Freistadtliste.ausKonfiguration(getConfig()).welt();
         // Derselbe Griff fuer die Inselwelt, und aus demselben Grund: Weltenliste bindet
         // art: inseln an diesen Namen.
@@ -2072,7 +2191,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Und derselbe Griff fuer Wolkenwerder [Schritt 11].
         wolkenwelt = Wolkenliste.ausKonfiguration(getConfig()).welt();
         var liste = Weltenliste.ausKonfiguration(
-                getConfig().getConfigurationSection("welten"), MARKTSTADT,
+                getConfig().getConfigurationSection("welten"), MARKSTADT,
                 freistadtwelt, inselwelt, wolkenwelt);
         liste.klagen().forEach(getLogger()::severe);
         // Die Tore gegen die Welten - erst hier liegen beide vor. Die Kante kommt
@@ -2094,6 +2213,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Und WAS gilt - nicht nur, was falsch ist: Eine gesperrte Welt sieht im
         // Spiel aus wie eine kaputte, und diese Zeile ist die Antwort darauf.
         Zutrittsregel.bericht(liste.welten()).forEach(getLogger()::info);
+        // Weltumzug [U44]: ein Ordner unter dem frueheren Namen der Stadt wird VOR dem Bau
+        // umbenannt, nicht neu erzeugt - die Welt behaelt so ihre uid.dat.
+        String umzug = Weltumzug.ziehe(weltenOrdner(), MARKSTADT,
+                eigeneWelt(Weltumzug.ALT) != null || eigeneWelt(MARKSTADT) != null);
+        if (umzug != null) {
+            getLogger().warning(umzug);
+        }
+        richteRasterEin();
         var gebaut = new Weltenbau(this, generator, stadtfelder, inseln, wolken,
                 getLogger()).baueAlle(liste.welten());
         welten.putAll(gebaut.welten());
@@ -2171,97 +2298,50 @@ public final class FreimarkenPlugin extends JavaPlugin {
         List<String> stoffklagen = new ArrayList<>();
         altfurtaufbau = new Altfurtaufbau(
                 Baustoffe.ausKonfiguration(getConfig(), stoffklagen));
-        pflasterstoffe = Pflasterstoffe.ausKonfiguration(getConfig(), stoffklagen);
-        // DIE KANTE DER BAUTENWELT kommt herein - dieselbe Zahl, gegen die auch ein
-        // eingetragener Bau geprueft wird. Eine Stadt jenseits der Weltgrenze koennte
-        // niemand betreten.
-        Stadtliste stadt = Stadtliste.ausKonfiguration(getConfig(),
-                kanten.get(bautenwelt), stoffklagen);
-        // DIE MASSE DER VORLAGEN kommen aus der Strukturverwaltung und nicht aus
-        // der Datei: Dort stehen nur Namen. Ein Plan, der die Masse raet, legt
-        // Parzellen, in die die Datei nicht passt - und dann rechnet der Bauplan,
-        // und der Betreiber sieht gerechnete Haeuser, obwohl er Vorlagen eingetragen
-        // hat.
-        stadtplan = stadt.plan(masseDerVorlagen(stadt.vorlagen(), stoffklagen));
-        getLogger().info(stadt.bericht());
-        torhausliste = Torhausliste.ausKonfiguration(getConfig(), stoffklagen);
-        getLogger().info(torhausliste.bericht());
-        platzgruen = Platzgruen.ausKonfiguration(getConfig(), stoffklagen);
-        // DIE UNBERUEHRTEN QUADER: dieselben Tore, die schon den Bauten im Weg
-        // stehen duerfen, dazu die eingetragenen Bauten und die Ladeneinheiten.
-        // Ihr Boden gehoert ihnen - das Pflaster laeuft darum herum.
-        List<Quader> unberuehrt = new ArrayList<>(torquader);
-        platzhalterbauten.alle().forEach(bau -> unberuehrt.add(bau.bereich()));
-        if (ladenwelt.equals(bautenwelt)) {
-            ladenverzeichnis.alle().forEach(einheit -> unberuehrt.add(einheit.bereich()));
-        }
-        // DIE TORHAEUSER GEHOEREN DAZU: Sie stehen im aeusseren Mauerring, und die
-        // aeussere Haeuserzeile reicht bis an denselben Ring. Ohne diesen Eintrag
-        // stellte der Rechenweg ein Zeilenhaus in ein Torhaus - und beide waeren
-        // verloren.
-        if (stadtplan != null) {
-            for (Richtung seite : Richtung.values()) {
-                if (torhausliste.tor(seite) != null) {
-                    unberuehrt.add(
-                            Torhausplan.inDerMauer(stadtplan, seite).bereich());
-                }
-            }
-        }
-        unberuehrteQuader = List.copyOf(unberuehrt);
+        // DIE GERECHNETE STADT IST GESTRICHEN [Nutzerentscheid 12.12.2026]: Altfurt ist
+        // gebaut und kommt als Welt. Stadtplan, Pflaster, Platzgruen und Torhaeuser
+        // rechnet niemand mehr; was davon noch wirken will, beklagt Bautenliste oben.
         stoffklagen.forEach(getLogger()::severe);
-        marktstadt = gebaut.welten().get(MARKTSTADT);
+        markstadt = gebaut.welten().get(MARKSTADT);
+        if (markstadt != null) {
+            schreibeRasterstempel(markstadt, gebaut.neu().contains(MARKSTADT));
+        }
         // Dieselbe Angabe, aus der die Welt entstand, entscheidet auch ueber ihre Grenze.
         // Vorher las richteWeltgrenzeEin die Einstellung ein zweites Mal und ungefiltert
         // aus der config.yml - mit einem anderen Rueckfall als Weltenliste. Bei einer
         // vertippten Kante standen dann zwei severe-Zeilen desselben Starts untereinander,
         // die sich widersprachen: "entsteht ohne Grenze" und "Weltgrenze 2989".
         Weltangabe stadtangabe = liste.welten().stream()
-                .filter(angabe -> angabe.name().equals(MARKTSTADT))
+                .filter(angabe -> angabe.name().equals(MARKSTADT))
                 .findFirst()
                 .orElse(null);
-        if (marktstadt == null || stadtangabe == null) {
-            getLogger().severe("Ohne Marktstadt gibt es nichts zu verwalten - Freimarken"
-                    + " bleibt aus. Erwartet wird ein Eintrag welten." + MARKTSTADT
+        if (markstadt == null || stadtangabe == null) {
+            getLogger().severe("Ohne Markstadt gibt es nichts zu verwalten - Freimarken"
+                    + " bleibt aus. Erwartet wird ein Eintrag welten." + MARKSTADT
                     + " mit art: raster.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        if (gebaut.neu().contains(MARKTSTADT)) {
+        if (gebaut.neu().contains(MARKSTADT)) {
             // Nur bei einer frisch angelegten Welt: Sonst ueberschriebe jeder Start, was
             // der Betreiber mit /setworldspawn eingestellt hat.
-            marktstadt.setSpawnLocation(plan.mitteX(0), Stadtboden.BODEN + 1, plan.mitteZ(0));
-            getLogger().info("Erscheinungspunkt der Marktstadt gesetzt: " + plan.mitteX(0)
+            markstadt.setSpawnLocation(plan.mitteX(0), Stadtboden.BODEN + 1, plan.mitteZ(0));
+            getLogger().info("Erscheinungspunkt der Markstadt gesetzt: " + plan.mitteX(0)
                     + "/" + (Stadtboden.BODEN + 1) + "/" + plan.mitteZ(0)
                     + " - die Mitte von Parzelle 0/0.");
         }
-        // UND DER ERSCHEINUNGSPUNKT ALTFURTS, aus demselben Grund nur bei einer
-        // frisch angelegten Welt [24.11.2026]: Ab Werk liegt er bei 0/0, und das
-        // ist seit der gerechneten Ringstadt mitten in einer Haeuserzeile - am
-        // Probeserver gemessen: 0/0 liegt auf Ring 72 und damit im INNEREN von
-        // haus-w0a-06. Wer die Welt betritt, stuende im Zimmer eines fremden
-        // Hauses, mit einer Tuer, die woanders ist. Die Mitte des Marktes ist der
-        // Ort, den die config.yml den Ankunftsort nennt.
-        World altfurtFrisch = welten.get(bautenwelt);
-        if (altfurtFrisch != null && gebaut.neu().contains(bautenwelt)) {
-            altfurtFrisch.setSpawnLocation(Stadtplan.MITTE_X,
-                    Stadtplan.BODEN_Y + 1, Stadtplan.MITTE_Z);
-            getLogger().info("Erscheinungspunkt von " + bautenwelt + " gesetzt: "
-                    + Stadtplan.MITTE_X + "/" + (Stadtplan.BODEN_Y + 1) + "/"
-                    + Stadtplan.MITTE_Z + " - die Mitte des Marktes.");
-        }
-
         // Erst die Grenze, dann das Besitzbuch: Die Grenze entscheidet, welche
         // Parzellennummern es ueberhaupt gibt, und sie muss stehen, bevor der erste Befehl
         // angemeldet wird - die Brigadier-Grenzen von /freimarken parzelle kommen aus ihr.
-        // Der Aufruf steht hier und nicht in ladeMarktstadt(), weil jene Methode vorzeitig
+        // Der Aufruf steht hier und nicht in ladeMarkstadt(), weil jene Methode vorzeitig
         // zurueckkehrt, wenn die Welt schon geladen ist; dann stuende die Grenze auf dem
         // Vorgabewert einer frischen Welt und waere faktisch keine.
-        grenze = richteWeltgrenzeEin(marktstadt, stadtangabe);
+        grenze = richteWeltgrenzeEin(markstadt, stadtangabe);
         buch = new Besitzbuch(grenze, lager, kasse, wirtschaft, zug);
 
         // Der Schluesseltext, nicht der NamespacedKey: World.key() gibt ein Key zurueck,
             // und ein Vergleich zwischen beiden ist immer falsch, ohne dass es auffaellt.
-        String welt = marktstadt.key().asString();
+        String welt = markstadt.key().asString();
         // Die WELT und nicht nur ihr Schluessel: Seit das Zusammenlegen den Weg fuellt,
         // setzen die Befehle Bloecke. Den Schluesseltext holt sich ParzellenBefehle aus
         // derselben Welt - zwei Angaben koennten auseinanderlaufen.
@@ -2331,6 +2411,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         wirtschaft.werte().muenzhaus().kosmetik().karte(), kartenziel));
         kosmetikhausFuerAusbau = kosmetikhaus;
         kosmetikhaus.gibSteuersperre(steuerweiche);
+        // TITEL MIT TEAMWORT [K44]: nicht waehlbar, nicht kaufbar.
+        kosmetikhaus.gibTitelsperre(this::titelGesperrt);
         if (ausbauFuerKosmetik != null) {
             kosmetikhaus.gibStufenregel(ausbauFuerKosmetik::schmuckErlaubt);
         }
@@ -2384,7 +2466,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         berichtslauf = new Berichtslauf(berichtsablage,
                 () -> shopablage.istGefuellt() ? shopablage.alle() : List.of(),
                 Shopware::gegenstand, wirtschaft, uhr, getLogger());
-        befehle = new ParzellenBefehle(buch, marktstadt, wirtschaft, getLogger(),
+        befehle = new ParzellenBefehle(buch, markstadt, wirtschaft, getLogger(),
                 sprache,
                 // Das FELD wird beim Aufruf gelesen und nicht beim Bauen: Die Befehle
                 // entstehen vor dem Spielzeittakt, mit dem der Bonus entsteht. Die
@@ -2401,6 +2483,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         : freistadtbuch.stadtAn(spieler.getWorld().key().asString(),
                                 spieler.getLocation().getBlockX(),
                                 spieler.getLocation().getBlockZ()));
+        if (parzellenSperre != null) {
+            befehle.sperren(parzellenSperre);
+        }
         // DER TAKT DER BODENARBEIT [11.12.2026, F37]: Fuellen, Zurueckbauen, Abschaetzen
         // und Nachziehen laufen durch EINE Schlange; ein Befehl macht die erste Scheibe,
         // der Rest kommt hier je Tick. Ohne diese Zeile blieben grosse Flaechen halb.
@@ -2455,6 +2540,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         // BAHN-C: neue Ortsregeln (mit Komma) direkt UEBER dieser Zeile
                         // BAHN-D: neue Ortsregeln (mit Komma) direkt UEBER dieser Zeile
                         // BAHN-E: neue Ortsregeln (mit Komma) direkt UEBER dieser Zeile
+                        // [V45] Die Hochwald-Sicherung: nur zustaendig im Hochwald und nur,
+                        // wo ein Feld gesichert ist - sonst Freibau.
+                        Schutzwache.Ortsregel.spaet(() -> hochwaldwache),
                         Schutzwache.Ortsregel.spaet(() -> stadtwache),
                         Schutzwache.Ortsregel.spaet(() -> inselwache),
                         Schutzwache.Ortsregel.spaet(() -> wolkenwache)),
@@ -2491,7 +2579,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Heute zahlt noch nichts - genau darum steht sie hier und nicht erst mit Teil E.
         //
         // EIGENE Weltmenge und nicht die eine Welt der Schutzwache: Bergmann, Holzfaeller,
-        // Bauer und Jaeger arbeiten gar nicht in der Marktstadt. Die Menge kommt aus den
+        // Bauer und Jaeger arbeiten gar nicht in der Markstadt. Die Menge kommt aus den
         // Welten, die Freimarken selbst gebaut hat - eine zweite Liste in der config.yml
         // liefe auseinander, sobald jemand eine Welt hinzufuegt.
         marken = Chunkmarken.ueberBukkit();
@@ -2524,6 +2612,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 .zuschlaege(wirtschaft.werte().berufsstufen(), berufsstufenbuch.stufen(wer),
                         berufe, gehalten));
         verdienstwache.starte();
+        richteSeehandelEin();
         richteFaehigkeitenEin(markierteWelten, verdienstbuch);
         // DIESELBE Weltmenge fuer Markieren und Zahlen: Zwei Listen liefen auseinander,
         // und dann waere eine Welt dabei, in der verdient und nicht markiert wird - das
@@ -2536,6 +2625,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         art -> wirtschaft.werte().verdienst().istSaatgut(
                                 art.name().toLowerCase(Locale.ROOT))),
                 this);
+        // Weltregeln Berufe [J44]: der Generator formt markiert - bei jedem Formen neu
+        // gefragt, damit verdienst.generator nach dem Neuladen sofort wirkt.
+        setzwache.gibGeneratorfrage(art -> wirtschaft.werte().verdienst().istGeneratorblock(
+                art.name().toLowerCase(Locale.ROOT)));
         getLogger().info("Blockmarken und Verdienst aktiv in " + markierteWelten.size()
                 + " Welten - ein gesetzter Block zahlt beim Abbauen nichts. Die Marken"
                 + " liegen im Chunk, nicht in der Datenbank.");
@@ -2720,6 +2813,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Wache und sonst von niemandem. Als Feld blieb es beim Abschalten mit allen
         // gesammelten Zeilen stehen (dieselbe Begruendung wie beim Verdienstbuch).
         Blockbuch buch = new Blockbuch(blockbuchablage, behaelterbuch, getLogger());
+        // Saugende Trichter [A43n]: Sammelfenster aus blockbuch.trichter-sammeln-sekunden.
+        buch.trichterSekunden(gelesen.trichterSekunden());
         blockwache = new Blockwache((schlag, abstand) -> {
             BukkitTask aufgabe = getServer().getScheduler()
                     .runTaskTimer(this, schlag, abstand, abstand);
@@ -2815,12 +2910,23 @@ public final class FreimarkenPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // DIE GEGNER ZUERST [Q45]: Bosse und Gefolge weg; die Kampfzeilen bleiben OFFEN, der
+        // naechste Start erstattet die Lockmittel. Eigener Block - ein Wurf haelt nichts auf.
+        if (gegnerwache != null) {
+            try {
+                gegnerwache.beende();
+            } catch (RuntimeException | LinkageError fehler) {
+                getLogger().log(Level.SEVERE, "Die Gegner liessen sich beim Abschalten nicht"
+                        + " beenden: " + fehler.getClass().getSimpleName(), fehler);
+            }
+        }
         // DIE BAHNEN ZUERST [08.12.2026, R0]: Ihre Laeufe enden, solange die Datenbank
         // steht. Jede fuer sich - ein Wurf in einer haelt die anderen nicht auf.
         for (Runnable beende : List.<Runnable>of(this::beendeBahnA, this::beendeBahnB,
                 this::beendeBahnC,
                 this::beendeBahnD,
-                this::beendeBahnE)) {
+                this::beendeBahnE,
+                this::beendeAuktion)) { // BAHN-H44 [H44b]
             try {
                 beende.run();
             } catch (RuntimeException | LinkageError fehler) {
@@ -2840,6 +2946,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
                             + " liessen sich beim Abschalten nicht beenden", fehler);
                 }
             }
+        }
+        // Die Shopbesitzer-Meldung [K44 Nacharbeit]: was noch im Speicher liegt, in die
+        // Ablage, solange die Datenbank steht.
+        if (shopmeldung != null) {
+            shopmeldung.beimHerunterfahren();
         }
         // DANN die Bankfachfenster [J5], vor allem anderen Abbau: zurueckschreiben, solange
         // die Datenbank steht, und schliessen, bevor niemand mehr auf Klicks hoert.
@@ -3124,6 +3235,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Konfetti im Ziel [A33] - dieselbe Stelle wie am Ende der Jagd; [A34] fuer alle
         // sichtbar, der Ort des Ziels ist ohnehin bekannt.
         rennleitung.gibZielhaken(wer -> wirfKonfetti(wer, false));
+        // Verdienst-Ereignis bootsrennen [J44]: jeder im Ziel eines abgerechneten Rennens.
+        rennleitung.gibRennlohn((wer, da) -> verdieneEreignis(wer, da, "bootsrennen"));
         rennaushang = new Rennaushang(eigeneWelt(rennliste.welt()), rennbuch, sprache,
                 Spielername::von, aushang, getLogger());
         if (rennaushang.hatTafeln()) {
@@ -3180,8 +3293,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
         });
         getServer().getPluginManager().registerEvents(
                 new Messwache(this, messstelle), this);
+        // Mit Absturzsicherung des Stapels hinter der Sperre [L44].
         Spielzeitbuch buch = new Spielzeitbuch(wirtschaft, spielzeit, messstelle, uhr,
-                getLogger());
+                getLogger(), new Spielzeitstapeldatei(getDataFolder().toPath(), getLogger()));
         // Der Tagesbonus VOR der Spielzeitwache: Sie nimmt ihn in ihrem Takt mit.
         tagesbonus = new Tagesbonus(wirtschaft, bonusablage, kasse, spielzeit,
                 uhr, getLogger(), zug);
@@ -3218,25 +3332,26 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 getLogger());
         mietlauf.gibLadenshops(ladenshops);
         mietbuch.gibLadenshops(ladenshops);
+        ladenshopsTeam = ladenshops;
         mietbuch.gibAbholfach(abholablage);
         // Faellt ein Grund weg, gehen seine Kistenshops ebenso [I42 Nacharbeit] - dasselbe
         // Exemplar, der Raum kommt vom Buch: Stadt (aufgeben, raeumen), Grundstueck
         // (aufloesen), Parzelle (aufgeben, freigeben; nur Altbestaende).
         if (freistadtbuch != null) {
-            freistadtbuch.gibShopabbau(ladenshops::raeume);
+            freistadtbuch.gibShopabbau(ladenshops);
         }
         if (grundstuecksbuch != null) {
-            grundstuecksbuch.gibShopabbau(ladenshops::raeume);
+            grundstuecksbuch.gibShopabbau(ladenshops);
         }
         if (this.buch != null) {
-            this.buch.gibShopabbau(ladenshops::raeume);
+            this.buch.gibShopabbau(ladenshops);
         }
         // Die Folge eines Besitzwechsels im Spiel [I42]: Schilder neu beschriften (auch
         // beim Chunkladen), Shops Dritter abbauen - fuer Grundstueckskauf und Parzelle.
         shopfolge = new Shopfolge(getServer(),
                 () -> shopablage != null && shopablage.istGefuellt() ? shopablage : null,
                 abholablage, zug, new Shopabbauwelt(getServer(), getLogger()), uhr,
-                getLogger());
+                getLogger(), schildnachzug());
         getServer().getPluginManager().registerEvents(shopfolge, this);
         mietwache = new Mietwache(getServer(), mietlauf, mietbuch, abholbuch, wirtschaft,
                 sprache);
@@ -3259,13 +3374,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Der Aufstiegslauf [Schritt 12 Teil D] - der erste Verbraucher von Rangregel.
         //
         // DER WELTSCHLUESSEL KOMMT AUS DEMSELBEN FELD wie der von ParzellenBefehle
-        // (marktstadt.key().asString(), siehe dort): Die Zahl, an der ein Aufstieg
+        // (markstadt.key().asString(), siehe dort): Die Zahl, an der ein Aufstieg
         // haengt, MUSS dieselbe sein, die die Obergrenze begrenzt. Zwei Zaehlungen fuer
         // "eigene Parzellen" waeren ein Rang, der an einer Zahl haengt, die der Spieler
         // nirgends sieht - und ein neu gerechneter Schluessel ist genau die Naht, an der
         // das auseinanderlaeuft.
         //
-        // marktstadt ist hier nie null: Ohne sie bleibt Freimarken aus und onEnable ist
+        // markstadt ist hier nie null: Ohne sie bleibt Freimarken aus und onEnable ist
         // vorher zurueckgekehrt (siehe die severe-Zeile in ladeWelten).
         // DER RUNDGANG [Teil D] - gebaut VOR dem Aufstiegslauf, denn jener nimmt ihn als
         // fuenfte Messquelle. Das Verzeichnis steht seit ladeWelten, die Ablage seit
@@ -3284,9 +3399,28 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 }
             }
         }
+        // "Eigene Parzelle bebaut" [K44]: gezaehlt aus dem Blockbuch. Ohne Blockbuch misst
+        // sie 0. [K44 Behebung] Gedeckelt an der hoechsten VERLANGTEN Zahl (Leiter,
+        // Katalog, Kosmetik - bei jedem Aufruf aus den Werten, Neuladen wirkt), nicht an
+        // der Obergrenze der Bedingungsart; verlangt sie niemand, wird nicht gezaehlt. Und
+        // je Spieler gemerkt (blockbuch.bauzaehlung-minuten): Die Rangwache fragt jede
+        // Minute, jede Zaehlung ist eine Abfrage je Parzelle im Hauptfaden.
+        final String bauwelt = markstadt.key().asString();
+        final de.freimarken.kern.Bauzaehlung.Merker baumerker =
+                new de.freimarken.kern.Bauzaehlung.Merker(uhr);
         aufstiegslauf = new Aufstiegslauf(wirtschaft, rangablage, spielzeit, lager,
-                berufsablage, kasse, rundgang, marktstadt.key().asString(), uhr,
-                getLogger());
+                berufsablage, kasse, rundgang, bauwelt, uhr, getLogger(),
+                wer -> {
+                    Blockbuchablage bauBuch = blockbuchablage;
+                    if (bauBuch == null) {
+                        return 0L;
+                    }
+                    int deckel = de.freimarken.kern.Bauzaehlung.deckel(wirtschaft.werte());
+                    return baumerker.lies(wer, deckel,
+                            java.time.Duration.ofMinutes(bauzaehlungMinuten()),
+                            () -> de.freimarken.kern.Bauzaehlung.gesetztAufEigenen(
+                                    bauBuch, lager, plan, bauwelt, wer, deckel));
+                });
         // DIE RUNDGANGSWACHE nur bei vorhandenen Stationen - dieselbe Entscheidung wie
         // bei der Torwache (if hatTore()) und der Anmeldewache. Ab Werk gibt es keine
         // Station; dann hoert hier niemand zu, und kein Schritt kostet etwas.
@@ -3377,6 +3511,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteBahnCEin();
         richteBahnDEin();
         richteBahnEEin();
+        richteAuktionEin(); // BAHN-H44: die einfache Auktion [H44b]
+        // Die Gegner [Q45]: gegner.yml, Erstattung offener Kaempfe, Gegnerwache.
+        richteGegnerEin();
+        richteHochwaldEin();
         // Die Grenzen je Chunk [F40]: Trichter, Kolben, Redstone, Wesen.
         richteChunkgrenzeEin();
         // Hilfe und Wiki [10.12.2026, F32]: hilfe: lesen, /help umlenken.
@@ -3505,6 +3643,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         kosmetikstand.gibLeihe(this::mitgliedsstufeVon);
         // [C12] Das Abzeichen: an/aus je Spieler (Mitgliedseinstellung).
         kosmetikstand.gibAbzeichenschalter(this::abzeichenAn);
+        kosmetikstand.gibTitelsperre(this::titelGesperrt);
         // [C14] Anlegen/Ablegen zeichnet das gerufene Pferd neu (Begleiterwache.schmuecke).
         kosmetikstand.gibPferdNeu(wer -> {
             Begleiterwache wache = begleiterwache;
@@ -3614,6 +3753,22 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     /**
+     * Die Datei der nachzuziehenden Shopschilder [B43]. Unlesbar: leer und nur im
+     * Arbeitsspeicher - ein Schildtext ist kein Grund, das Plugin abzuschalten.
+     */
+    private de.freimarken.kern.Schildnachzug schildnachzug() {
+        try {
+            return new de.freimarken.kern.Schildnachzug(
+                    getDataFolder().toPath().resolve("schild-nachzug.txt"));
+        } catch (RuntimeException fehler) {
+            getLogger().log(java.util.logging.Level.WARNING, "schild-nachzug.txt ist nicht"
+                    + " zu lesen (" + fehler.getClass().getSimpleName() + ") - offene"
+                    + " Shopschilder werden in diesem Lauf nur im Speicher gemerkt.", fehler);
+            return new de.freimarken.kern.Schildnachzug(null);
+        }
+    }
+
+    /**
      * Die Kistenshops: Zwischenspeicher fuellen, Wache anmelden.
      *
      * <p><b>Das Fuellen ist die erste Zeile und muss es sein.</b> Der Zwischenspeicher
@@ -3646,6 +3801,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     + " offen, bis dieser Server mit lesbarer Datenbank neu startet.",
                     fehler);
             return;
+        }
+        // Offene Schildstellen in schon geladenen Chunks (Spawn) - fuer sie feuert kein
+        // ChunkLoadEvent mehr. ERST HIER: vorher ist die Ablage leer, und arbeite()
+        // liesse jede Zeile stehen [B43].
+        if (shopfolge != null) {
+            shopfolge.beimStart();
         }
         Shopware shopware = new Shopware(getServer(), getLogger());
         Shopbuch shopbuch = new Shopbuch(shopablage, shopware,
@@ -3702,6 +3863,43 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 // Augenblick des Klicks, denn ein Neuladen kann die Fassung aendern.
                 anmeldung, uhr, getLogger());
         shophandel.gibSteuersperre(steuerweiche);
+        // DIE SHOPBESITZER-MELDUNG [13.12.2026, K44 Nacharbeit, Schema 119]: der Melder
+        // haengt an der EINEN Stelle eines vollzogenen Spielershop-Handels (Shophandel).
+        // Ohne diese Zeilen bliebe er STUMM - Tafel 44k-n9 haelt sie. Jede Minute schreibt
+        // der Takt den Sammelstand gebuendelt im Hintergrund; gemeldet wird alle
+        // shopmeldung.takt-minuten (bei jedem Takt neu gelesen) und beim Beitritt.
+        shopmeldung = new Shopmeldung(new de.freimarken.kern.Shopmeldesammler(
+                datenbank == null ? new de.freimarken.kern.SpeicherShopmeldungen()
+                        : new de.freimarken.daten.MariaShopmeldungen(datenbank)),
+                sprache, new Shopmeldung.Anwesende() {
+                    @Override
+                    public net.kyori.adventure.audience.Audience da(java.util.UUID wer) {
+                        return getServer().getPlayer(wer);
+                    }
+
+                    @Override
+                    public java.util.Collection<java.util.UUID> alle() {
+                        List<java.util.UUID> da = new ArrayList<>();
+                        for (Player p : getServer().getOnlinePlayers()) {
+                            da.add(p.getUniqueId());
+                        }
+                        return da;
+                    }
+                }, new Shopmeldung.Faeden() {
+                    @Override
+                    public void hintergrund(Runnable arbeit) {
+                        getServer().getScheduler().runTaskAsynchronously(
+                                FreimarkenPlugin.this, arbeit);
+                    }
+
+                    @Override
+                    public void haupt(Runnable arbeit) {
+                        getServer().getScheduler().runTask(FreimarkenPlugin.this, arbeit);
+                    }
+                }, Spielername::von, this::shopmeldungTaktMinuten, getLogger());
+        shophandel.gibMelder(shopmeldung);
+        getServer().getPluginManager().registerEvents(shopmeldung, this);
+        getServer().getScheduler().runTaskTimer(this, shopmeldung::takt, 1200L, 1200L);
         // DIE TAEGLICHE LADENGEBUEHR [Teil E6]. Hier und nicht in
         // richteFreistaedteEin: Sie braucht das Shopbuch, und das entsteht erst in
         // dieser Methode. Ohne Freistadtbuch entsteht sie gar nicht - dann gibt es
@@ -3710,6 +3908,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
             ladengebuehrlauf = new Ladengebuehrlauf(shopbuch, shopablage, freistadtbuch,
                     weltschluessel(freistadtwelt), uhr, wirtschaft, getServer(),
                     sprache, getLogger());
+            if (shopfolge != null) {
+                ladengebuehrlauf.mitSchildnachzug(shopfolge::nachziehen);
+            }
         }
         shopklick = new Shopklick(shophandel, sprache);
         getServer().getPluginManager().registerEvents(shopklick, this);
@@ -3814,6 +4015,24 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         + " nehmen.");
             }
         }
+    }
+
+    /**
+     * Eine ganze Zahl unter datenbank.* [L44], roh gelesen - ausserhalb des Bereichs oder als
+     * Text gilt die Vorgabe, und das Protokoll sagt es. Fehlt die Zeile, gilt sie stumm.
+     */
+    private int startzahlL44(String pfad, int vorgabe, int kleinste, int groesste) {
+        Object roh = getConfig().get(pfad);
+        if (roh == null) {
+            return vorgabe;
+        }
+        Integer zahl = Datenbank.startzahl(roh, kleinste, groesste);
+        if (zahl == null) {
+            getLogger().warning(pfad + ": \"" + roh + "\" ist keine ganze Zahl von "
+                    + kleinste + " bis " + groesste + " - es gilt " + vorgabe + ".");
+            return vorgabe;
+        }
+        return zahl;
     }
 
     /**
@@ -4035,6 +4254,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // Strafwache (Anmeldung, Chat) liest von Nebenfaeden und bekommt dort die
             // lesende Verbindung, statt die gemeinsame unter einer Transaktion zu schliessen.
             datenbank.setzeHauptfaden(Thread.currentThread());
+            // BAHN-L44: Schemafrist und Lesewiederholung aus der config.yml, nur beim Start.
+            datenbank.setzeSchemafrist(startzahlL44("datenbank.schema-frist-sekunden",
+                    600, 5, 86_400));
+            datenbank.setzeLesewiederholung(startzahlL44("datenbank.lese-versuche", 2, 1, 5),
+                    startzahlL44("datenbank.lese-abstand-ms", 100, 0, 2_000));
             datenbank.migriere();
             // ZwischenspeicherLager um das MariaLager: darfBauen laeuft bei jedem gesetzten
             // und abgebauten Block, und das darf keine Abfrage ueber das Netz werden.
@@ -4232,35 +4456,35 @@ public final class FreimarkenPlugin extends JavaPlugin {
      */
     @Override
     public ChunkGenerator getDefaultWorldGenerator(String weltName, String kennung) {
-        // Nur fuer die Marktstadt. Frueher gab diese Methode das Raster fuer JEDEN Namen
+        // Nur fuer die Markstadt. Frueher gab diese Methode das Raster fuer JEDEN Namen
         // zurueck - solange es eine einzige Welt gab, fiel das nicht auf. Seit es mehrere
         // gibt, haette eine Welt, die dieses Plugin in der bukkit.yml als Generator nennt,
         // Parzellenmauern statt Gelaende bekommen.
-        return gehoertZurMarktstadt(weltName) ? generator : null;
+        return gehoertZurMarkstadt(weltName) ? generator : null;
     }
 
     @Override
     public BiomeProvider getDefaultBiomeProvider(String weltName, String kennung) {
-        return gehoertZurMarktstadt(weltName) ? generator.getDefaultBiomeProvider(null) : null;
+        return gehoertZurMarkstadt(weltName) ? generator.getDefaultBiomeProvider(null) : null;
     }
 
     /**
-     * Ob dieser Weltname die Marktstadt meint.
+     * Ob dieser Weltname die Markstadt meint.
      *
      * <p>Mit {@code endsWith} und nicht mit {@code equals}: Bukkit reicht hier je nach Weg
      * den blossen Namen oder den Ordnerpfad herein, und seit Paper 26.1 liegt eine zur
-     * Laufzeit erzeugte Welt unter {@code dimensions/freimarken/marktstadt}.
+     * Laufzeit erzeugte Welt unter {@code dimensions/freimarken/markstadt}.
      */
-    private static boolean gehoertZurMarktstadt(String weltName) {
+    private static boolean gehoertZurMarkstadt(String weltName) {
         if (weltName == null) {
             return false;
         }
         String klein = weltName.toLowerCase(java.util.Locale.ROOT);
-        // Kein blosses endsWith: Eine Welt namens "nebenmarktstadt" bekaeme sonst das
+        // Kein blosses endsWith: Eine Welt namens "nebenmarkstadt" bekaeme sonst das
         // Parzellenraster - und zwar ueber die bukkit.yml, an Weltenliste vorbei. Also
         // entweder genau der Name oder der letzte Teil eines Pfades.
-        return klein.equals(MARKTSTADT) || klein.endsWith("/" + MARKTSTADT)
-                || klein.endsWith("\\" + MARKTSTADT);
+        return klein.equals(MARKSTADT) || klein.endsWith("/" + MARKSTADT)
+                || klein.endsWith("\\" + MARKSTADT);
     }
 
     /**
@@ -4504,8 +4728,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** Was die Grundsteuer zaehlt: Parzellen, Meerinseln, Wolken und Freistaedte. */
     private List<de.freimarken.kern.Parzelle> steuerbestand() {
         List<de.freimarken.kern.Parzelle> alles = new ArrayList<>();
-        if (marktstadt != null) {
-            alles.addAll(lager.besitzIn(marktstadt.key().asString(),
+        if (markstadt != null) {
+            alles.addAll(lager.besitzIn(markstadt.key().asString(),
                     de.freimarken.kern.Art.PARZELLE));
         }
         alles.addAll(lager.besitzIn(weltschluessel(inselwelt), de.freimarken.kern.Art.WERDER));
@@ -5208,6 +5432,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
             angemeldet.addAll(verzeichnis.register(berufeBefehle().beruf(),
                     sprache.wort(BundSatz.BEFEHL_BERUF, Einsatz.keine()),
                     List.of("job")));
+            // /fertigkeiten [P44] - dieselbe Uebersicht wie /beruf fertigkeiten, am selben
+            // Exemplar und mit demselben Recht.
+            angemeldet.addAll(verzeichnis.register(berufeBefehle().fertigkeiten(),
+                    sprache.wort(BundSatz.BEFEHL_FERTIGKEITEN, Einsatz.keine()),
+                    List.of()));
             // /menue als zweiter Name: Der Plan schreibt /menu, und wer deutsch tippt,
             // schreibt das e dahinter. Beide Namen kosten nichts und ersparen ein
             // "unbekannter Befehl" im ersten Augenblick eines Neulings.
@@ -5490,7 +5719,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     ShopBefehle.ueberBukkit(shopablage, sprache, wirtschaft,
                             (wer, radius) -> shopwache == null ? null
                                     : shopwache.liesBundschilderEin(wer, radius),
-                            getLogger()).shop(),
+                            getLogger())
+                            // /shop loesen [B43 Nacharbeit]: derselbe Abbau wie beim Mietende.
+                            .mitLoeser((w, x, y, z, wer) -> ladenshopsTeam == null ? null
+                                    : ladenshopsTeam.loese(w, x, y, z, wer))
+                            // Die Shopbesitzer-Meldung [K44 Nacharbeit]: als Halter, sie
+                            // entsteht erst mit den Shops.
+                            .mitMeldung(() -> shopmeldung,
+                                    new Menuehand(sprache, getLogger())::oeffne)
+                            .shop(),
                     sprache.wort(BundSatz.BEFEHL_SHOP, Einsatz.keine()),
                     List.of()));
             // /werder - die eigenen Meerinseln und das Nehmen einer neuen [Schritt 10].
@@ -5527,12 +5764,16 @@ public final class FreimarkenPlugin extends JavaPlugin {
             angemeldet.addAll(verzeichnis.register(
                     new WolkeBefehle(wolkenbuch, aufgabenbuch, Vorratshand::fuer,
                             wolkenpflege, kasse, sprache, this::setzeInsel,
+                            // In "Reiseziel {ziel}:" der Anzeigename der Wolkenwelt
+                            // [P44]; das Preisziel bleibt das Befehlswort wie bisher.
                             (wer, ziel, bezahlt) -> reise.fuehre(wer, ziel,
-                                    WolkeBefehle.ARGUMENT, null, bezahlt
+                                    WolkeBefehle.ARGUMENT,
+                                    reise.weltname(ziel.getWorld(), WolkeBefehle.ARGUMENT),
+                                    null, bezahlt
                                             ? List.of(new Reise.Zahler(wer,
                                                     de.freimarken.kern.Reisekostenwerte.Weg
                                                             .WOLKE_HEIM))
-                                            : Reise.FREI),
+                                            : Reise.FREI, Reise.NACHHER_NICHTS),
                             wolkenbuch == null ? "" : weltschluessel(wolkenwelt),
                             () -> wirtschaft.werte().wolken().hoechstzahl(),
                             () -> wirtschaft.werte().rangWerbung()).wolke(),
@@ -5545,6 +5786,19 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     new AuftragBefehle(() -> auftragsbuch, Spielername::von, sprache,
                             getLogger(), auftragBote).auftrag(),
                     sprache.wort(BundSatz.BEFEHL_AUFTRAG, Einsatz.keine()),
+                    List.of()));
+            // BAHN-H44-BEFEHLE: /auktion [12.12.2026, H44b] - die einfache Auktion; der
+            // Rueckfall zum Auktionator (menue: auktion), dessen Knoepfe genau diese Befehle
+            // tippen. Das Haus wird beim Gebrauch gefragt (richteAuktionEin baut es).
+            Spaeter auktionSpaeter = (ticks, was) ->
+                    getServer().getScheduler().runTaskLater(this, was, ticks)::cancel;
+            angemeldet.addAll(verzeichnis.register(
+                    new AuktionBefehle(() -> auktionshaus, sprache, getLogger(), uhr::instant,
+                            steuerweiche)
+                            .gibFenster(new Dialogeingabe(sprache, auktionSpaeter, getLogger()).mitSperre(this::adresssperre),
+                                    auktionSpaeter)
+                            .gibAnsage(this::sendeAuktion).auktion(),
+                    sprache.wort(BundSatz.BEFEHL_AUKTION, Einsatz.keine()),
                     List.of()));
             // /vorrat [10.12.2026, A31] - die eigene Verbrauchsware; der Rueckfall zum
             // Vorratshaendler. Der Kauf wird beim Gebrauch gefragt (richteBahnAEin baut ihn).
@@ -5603,6 +5857,23 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     List.of()));
             // BAHN-D-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-E-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
+            // /lockmittel [13.12.2026, Q45 G3] - der Rueckfall zum Lockmittel-Haendler. Werte
+            // und Buch werden beim Gebrauch gefragt (richteGegnerEin baut sie spaeter).
+            angemeldet.addAll(verzeichnis.register(
+                    new LockmittelBefehle(() -> gegnerwerk == null ? de.freimarken.kern
+                            .Gegnerwerte.AUS : gegnerwerk.werte(),
+                            () -> gegnerwerk == null ? null : gegnerwerk.buch(), sprache,
+                            getLogger()).lockmittel(),
+                    sprache.wort(BundSatz.BEFEHL_LOCKMITTEL, Einsatz.keine()),
+                    List.of()));
+            // BAHN-Q45-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
+            // /hochwald [13.12.2026, V45] - die Hochwald-Sicherung.
+            if (hochwaldBefehle != null) {
+                angemeldet.addAll(verzeichnis.register(hochwaldBefehle.hochwald(),
+                        sprache.wort(BundSatz.BEFEHL_HOCHWALD, Einsatz.keine()),
+                        List.of()));
+            }
+            // BAHN-V45-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
 
             // Diese Zeile ist nicht Zierde. /parzelle und /mark sind spielerpflichtig, und
             // auf der Konsole antwortet ein spielerpflichtiger Befehl wortgleich wie ein
@@ -5692,11 +5963,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 besitzzweig(),
                 altfurtzweig(),
                 freischaltzweig(),
-                grenze.von(), grenze.bis(), this::stelleFigurenNeu)
+                grenze.vonNummer(), grenze.bisNummer(), this::stelleFigurenNeu)
                 .mitgliedEinhaengen(mitgliedszweig)
                 .vorgabenEinhaengen(Vorgabeabgleich.zeigezweig(this),
                         Vorgabeabgleich.okzweig(this))
-                // [F37] Das FELD beim Aufruf lesen: ohne Marktstadt keine Parzellenbefehle.
+                // [F37] Das FELD beim Aufruf lesen: ohne Markstadt keine Parzellenbefehle.
                 .bodenEinhaengen((an, wer, x, z, ok) -> {
                     ParzellenBefehle parzellen = befehle;
                     if (parzellen == null) {
@@ -5749,7 +6020,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         NamedTextColor.YELLOW)
                 .append(Component.text(" - schreibt jeden Quader, der noch KEINE Datei"
                         + " hat, nach plugins/Freimarken/" + Strukturgriff.ORDNER + "/."
-                        + " Beim naechsten Start wird er gesetzt statt gerechnet.",
+                        + " Beim naechsten Start wird er aus dieser Datei gesetzt.",
                         NamedTextColor.GRAY)));
         empfaenger.sendMessage(Component.text("/freimarken altfurt sichern <bau>",
                         NamedTextColor.YELLOW)
@@ -5758,9 +6029,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         "/freimarken altfurt sichern <bau> bestaetigen",
                         NamedTextColor.YELLOW)
                 .append(Component.text(" - ueberschreibt eine VORHANDENE Datei. Das ist"
-                        + " der einzige Schritt hier, den nichts heilt: Ein gerechnetes"
-                        + " Haus kann neu gerechnet werden, eine ersetzte Handarbeit"
-                        + " nicht.", NamedTextColor.GRAY)));
+                        + " der einzige Schritt hier, den nichts heilt: Eine ersetzte"
+                        + " Handarbeit kommt nicht zurueck.", NamedTextColor.GRAY)));
         if (platzhalterbauten.leer()) {
             empfaenger.sendMessage(Component.text("In der config.yml steht kein"
                     + " Abschnitt bauten: - es gibt nichts zu sichern.",
@@ -5818,8 +6088,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     .append(Component.text(String.join(", ", raus.gesichert()),
                             NamedTextColor.AQUA))
                     .append(Component.text(" - nach plugins/Freimarken/"
-                            + Strukturgriff.ORDNER + "/. Beim naechsten Start werden sie"
-                            + " GESETZT statt gerechnet.", NamedTextColor.GRAY)));
+                            + Strukturgriff.ORDNER + "/. Beim naechsten Start wird jeder"
+                            + " aus seiner Datei gesetzt, falls er fehlt.", NamedTextColor.GRAY)));
         }
         for (String name2 : raus.schonDa()) {
             empfaenger.sendMessage(Component.text(name2, NamedTextColor.YELLOW)
@@ -5865,7 +6135,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 try {
                     ergebnis = Betreiberbesitz.uebertrage(buch, shopablage, shopfolge,
                             Spielername::kennungAuchAbwesend,
-                            marktstadt.key().asString(), parzelleX, parzelleZ, anName);
+                            markstadt.key().asString(), parzelleX, parzelleZ, anName);
                 } catch (RuntimeException stoerung) {
                     gescheitert(empfaenger, wer, "uebertragen", parzelleX, parzelleZ,
                             stoerung);
@@ -5892,7 +6162,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 try {
                     ergebnis = Betreiberbesitz.gibFrei(buch,
                             Spielername::kennungAuchAbwesend,
-                            marktstadt.key().asString(), parzelleX, parzelleZ);
+                            markstadt.key().asString(), parzelleX, parzelleZ);
                 } catch (RuntimeException stoerung) {
                     gescheitert(empfaenger, wer, "freigeben", parzelleX, parzelleZ,
                             stoerung);
@@ -5920,19 +6190,19 @@ public final class FreimarkenPlugin extends JavaPlugin {
             }
 
             /**
-             * Ohne Marktstadt gibt es keine Parzelle - und keine Zeile ins Leere.
+             * Ohne Markstadt gibt es keine Parzelle - und keine Zeile ins Leere.
              *
              * <p>Der Zweig ist von der KONSOLE erreichbar, und dort ist er womoeglich
-             * das erste, was nach einem Start passiert. {@code marktstadt} ist bis zum
+             * das erste, was nach einem Start passiert. {@code markstadt} ist bis zum
              * Laden der Welt {@code null}, und ohne diese Frage waere die Antwort eine
              * NullPointerException im Serverprotokoll statt eines deutschen Satzes.
              */
             private boolean nichtBereit(Audience empfaenger) {
-                if (marktstadt != null && buch != null) {
+                if (markstadt != null && buch != null) {
                     return false;
                 }
                 empfaenger.sendMessage(Component.text(
-                        "Die Marktstadt ist noch nicht geladen - es ist nichts"
+                        "Die Markstadt ist noch nicht geladen - es ist nichts"
                                 + " geaendert.", NamedTextColor.RED));
                 return true;
             }
@@ -6333,6 +6603,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
         geaendert.addAll(uebernimmBahnC(getConfig()));
         geaendert.addAll(uebernimmBahnD(getConfig()));
         geaendert.addAll(uebernimmBahnE(getConfig()));
+        geaendert.addAll(uebernimmAuktion(getConfig())); // BAHN-H44 [H44b]
+        geaendert.addAll(uebernimmSeehandel(getConfig()));
+        // [Q45] gegner.yml - eigene Datei, frisch gelesen.
+        geaendert.addAll(gegnerwerk == null ? List.of() : gegnerwerk.neuladen());
+        geaendert.addAll(uebernimmHochwald(getConfig()));
         geaendert.addAll(uebernimmChunkgrenze(getConfig(), false));
         geaendert.addAll(uebernimmHilfe(getConfig()));
         if (geaendert.isEmpty()) {
@@ -6350,6 +6625,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
         List<String> bericht = new java.util.ArrayList<>(gelesen.bericht());
         vorgabeluecken().ifPresent(bericht::add);
         bericht.addAll(arbeitsbericht());
+        // [Q45] Die Gegner: Umfang und Obergrenze neuen Geldes - auch beim Neuladen.
+        if (gegnerwerk != null) {
+            bericht.addAll(de.freimarken.kern.Gegnerleser.bericht(gegnerwerk.werte()));
+            // [Y47] Welten ohne geladene Welt, Beute im Bundesmarkt-Ankauf.
+            bericht.addAll(gegnerwerk.umfeld());
+        }
         for (String zeile : bericht) {
             empfaenger.sendMessage(Component.text("  " + zeile, NamedTextColor.DARK_GRAY));
             getLogger().info("neuladen von " + wer + ": " + zeile);
@@ -6456,8 +6737,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         : "MariaDB - an der Verbindung haengen Lager, Kasse und Besitzbuch"),
                 NamedTextColor.DARK_GRAY));
         empfaenger.sendMessage(Component.text("  welten: " + welten.size()
-                + " geladen, Marktstadt " + (long) grenze.kante() + " Bloecke, Parzellen "
-                + grenze.von() + " bis " + grenze.bis() + " - Welten entstehen einmal,"
+                + " geladen, Markstadt " + (long) grenze.kante() + " Bloecke, Parzellen "
+                + grenze.bereichText() + " - Welten entstehen einmal,"
                 + " und die Zahlenbereiche von /freimarken parzelle stecken im"
                 + " Befehlsbaum", NamedTextColor.DARK_GRAY));
         empfaenger.sendMessage(Component.text("  laeden: "
@@ -6475,11 +6756,179 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 + " ein Neuladen stellt ihn nicht neu, sonst schriebe dieselbe Spielzeit"
                 + " mehrfach", NamedTextColor.DARK_GRAY));
         empfaenger.sendMessage(Component.text("  Im Programm, mit Begruendung:"
-                + " Parzellengroesse " + plan.parzellenKante() + ", Wegbreite " + plan.wegBreite()
+                + " Parzellengroesse " + plan.parzellenBreite() + " x " + plan.parzellenTiefe()
+                + ", Wegbreite " + plan.wegBreite() + " (Rasterstempel der Welt - aendert sich"
+                + " nie unter verkauften Parzellen)"
                 + ", Bodenhoehe " + Stadtboden.BODEN + " (daran haengen der Generator und"
                 + " die bestehenden Daten), Deckel der Verdopplung "
                 + Preisstaffel.MAX_VERDOPPLUNGEN + " (Arithmetik gegen den Ueberlauf)",
                 NamedTextColor.DARK_GRAY));
+    }
+
+    /**
+     * [43d] Welches Raster die Markstadt hat - VOR dem Weltenbau, weil der Generator es
+     * kennen muss, bevor der erste Chunk entsteht. Die Regel steht in {@link Rasterwahl}.
+     *
+     * <p>Der Ordner wird hier VORHERGESAGT (Hauptwelt/dimensions/freimarken/&lt;welt&gt;, wie
+     * Paper ab 26.1 und der Manager ihn fuehren); {@link #schreibeRasterstempel} vergleicht
+     * nach dem Laden mit dem echten Ordner und klagt, wenn die Vorhersage nicht stimmt.
+     */
+    private void richteRasterEin() {
+        Rasterplan ausEinstellung = rasterAusEinstellung();
+        // Der Ordner nach DER Regel (Rasterwahl.weltordner), die auch der Manager nimmt:
+        // Weltcontainer + level-name aus server.properties - nicht die Hauptwelt, deren
+        // Ordnerangabe sich mit Paper aendern kann.
+        java.io.File ordner = Rasterwahl.weltordner(getServer().getWorldContainer().toPath(),
+                levelName(), MARKSTADT).toFile();
+        try {
+            rasterParzellenVergeben = !lager.besitzIn(weltschluessel(MARKSTADT),
+                    de.freimarken.kern.Art.PARZELLE).isEmpty();
+        } catch (RuntimeException e) {
+            getLogger().warning("Rasterwahl: Parzellen der Markstadt nicht lesbar ("
+                    + e.getMessage() + ") - ohne die Datenbank als Zeugin.");
+        }
+        rasterOrdnerVorher = ordner;
+        java.io.File datei = new java.io.File(ordner, Rasterwahl.STEMPEL_DATEI);
+        Rasterplan stempel = null;
+        if (datei.isFile()) {
+            try {
+                stempel = Rasterplan.ausText(java.nio.file.Files.readString(datei.toPath()));
+            } catch (java.io.IOException | IllegalArgumentException e) {
+                // Nicht ueberschreiben: Ein kaputter Stempel kann zu einer Welt mit neuem
+                // Raster gehoeren. Wer ihn mit dem alten ueberschriebe, machte den Irrtum
+                // dauerhaft. Der Betreiber stellt ihn von Hand richtig.
+                rasterStempelKaputt = true;
+                getLogger().severe("Rasterstempel " + datei.getName() + " der Markstadt"
+                        + " unlesbar (" + e.getMessage() + ") - es gilt das alte Raster "
+                        + Rasterplan.alt().alsText() + ", der Stempel bleibt unangetastet."
+                        + " Bitte von Hand pruefen und richtigstellen (etwa 24x32x7).");
+            }
+        }
+        rasterWeltWarDa = ordner.isDirectory();
+        rasterwahl = Rasterwahl.waehle(MARKSTADT, ausEinstellung, rasterWeltWarDa, stempel,
+                rasterParzellenVergeben);
+        if (rasterwahl.klage() != null) {
+            getLogger().severe(rasterwahl.klage());
+        }
+        plan = rasterwahl.plan();
+        generator = new MarkstadtGenerator(plan);
+        getLogger().info("Raster der Markstadt: " + plan.alsText() + " (Breite x Tiefe x Weg)");
+    }
+
+    /** level-name aus server.properties im Serverordner, wie im Manager; sonst "world". */
+    private String levelName() {
+        java.io.File datei = new java.io.File("server.properties");
+        if (datei.isFile()) {
+            java.util.Properties werte = new java.util.Properties();
+            try (var leser = java.nio.file.Files.newBufferedReader(datei.toPath(),
+                    java.nio.charset.StandardCharsets.ISO_8859_1)) {
+                werte.load(leser);
+                return werte.getProperty("level-name", "world");
+            } catch (java.io.IOException e) {
+                getLogger().warning("server.properties unlesbar (" + e.getMessage()
+                        + ") - level-name gilt als world.");
+            }
+        }
+        return "world";
+    }
+
+    /** Das Raster aus welten.markstadt.raster - fehlt es oder ist es kaputt, die Vorgabe. */
+    private Rasterplan rasterAusEinstellung() {
+        String pfad = "welten." + MARKSTADT + ".raster";
+        // Der Pfad als Zeichenkette (Leserfang BahnF11). BEIM UMBENENNEN DER WELT mitziehen.
+        org.bukkit.configuration.ConfigurationSection teil =
+                getConfig().getConfigurationSection("welten.markstadt.raster");
+        if (teil == null) {
+            getLogger().warning(pfad + " fehlt - es gilt die Vorgabe "
+                    + Rasterplan.vorgabe().alsText() + ".");
+            return Rasterplan.vorgabe();
+        }
+        int breite = teil.getInt("parzelle-breite", Rasterplan.VORGABE_BREITE);
+        int tiefe = teil.getInt("parzelle-tiefe", Rasterplan.VORGABE_TIEFE);
+        int weg = teil.getInt("weg", Rasterplan.VORGABE_WEG);
+        if (breite > 256 || tiefe > 256 || weg > 32) {
+            getLogger().severe(pfad + ": " + breite + "x" + tiefe + "x" + weg + " ist zu gross"
+                    + " (hoechstens 256 x 256, Weg 32) - es gilt die Vorgabe "
+                    + Rasterplan.vorgabe().alsText() + ".");
+            return Rasterplan.vorgabe();
+        }
+        try {
+            return new Rasterplan(breite, tiefe, weg);
+        } catch (IllegalArgumentException e) {
+            getLogger().severe(pfad + ": " + e.getMessage() + " - es gilt die Vorgabe "
+                    + Rasterplan.vorgabe().alsText() + ".");
+            return Rasterplan.vorgabe();
+        }
+    }
+
+    /**
+     * Schreibt den Rasterstempel - an DIE Stelle, an der {@link #richteRasterEin} ihn
+     * gesucht hat und an der auch der Manager ihn liest (eine Stelle, ein Pfad).
+     *
+     * <p>Entschieden wird nach dem eigenen Vorher/Nachher, nicht nach Bukkits Ordnerangabe:
+     * <ul>
+     *   <li>Vorher kein Ordner, jetzt einer: Dieser Lauf hat die Welt mit {@code plan}
+     *       erzeugt - Stempel schreiben.</li>
+     *   <li>Vorher und nachher kein Ordner, Bukkit meldet die Welt aber als neu: Sie ist
+     *       eben mit {@code plan} entstanden und nur noch nicht gespeichert - Ordner
+     *       anlegen, Stempel schreiben. Ohne Stempel hielten Plugin und Manager sie beim
+     *       naechsten Start fuer eine alte 64er-Welt.</li>
+     *   <li>Vorher und nachher kein Ordner und NICHT neu: Die Welt liegt woanders, die
+     *       Pfadannahme stimmt nicht - laut klagen, nichts schreiben.</li>
+     *   <li>Vorher da: nur nachtragen, wenn Rasterwahl es verlangt (alte Welt ohne
+     *       Stempel); ein unlesbarer Stempel wird nie ueberschrieben.</li>
+     * </ul>
+     */
+    private void schreibeRasterstempel(World welt, boolean neu) {
+        java.io.File ordner = rasterOrdnerVorher;
+        try {
+            if (!welt.getWorldFolder().getCanonicalFile().equals(ordner.getCanonicalFile())) {
+                getLogger().info("Rasterstempel: Bukkit nennt fuer die Markstadt den Ordner "
+                        + welt.getWorldFolder().getPath() + ", der Stempel liegt in "
+                        + ordner.getPath() + ".");
+            }
+        } catch (java.io.IOException e) {
+            // nur eine Protokollzeile
+        }
+        // Die zweite Quelle wandert mit der Welt (PersistentDataContainer): Fehlt die
+        // Stempeldatei nach einer Wiederherstellung, verraet die Welt ihr Raster selbst.
+        NamespacedKey schluessel = new NamespacedKey(this, "raster");
+        var behaelter = welt.getPersistentDataContainer();
+        String ausWelt = behaelter.get(schluessel,
+                org.bukkit.persistence.PersistentDataType.STRING);
+        Rasterwahl.Nachlauf nach = Rasterwahl.nachDemLaden(rasterwahl, rasterWeltWarDa,
+                ordner.isDirectory(), neu, rasterStempelKaputt, ausWelt,
+                rasterParzellenVergeben);
+        if (nach.sperre() != null) {
+            sperreParzellen("Rasterstempel: " + nach.sperre());
+            return;
+        }
+        if (nach.weltSchreiben()) {
+            behaelter.set(schluessel, org.bukkit.persistence.PersistentDataType.STRING,
+                    plan.alsText());
+        }
+        if (!nach.stempelSchreiben()) {
+            return;
+        }
+        try {
+            java.nio.file.Files.createDirectories(ordner.toPath());
+            java.nio.file.Files.writeString(new java.io.File(ordner, Rasterwahl.STEMPEL_DATEI)
+                    .toPath(), plan.alsText() + "\n");
+            getLogger().info("Rasterstempel " + plan.alsText() + " in die Markstadt geschrieben.");
+        } catch (java.io.IOException e) {
+            // Nicht nur klagen: Ohne Stempel hielte der naechste Start die Welt fuer eine
+            // alte 64er-Welt. Die Welt selbst traegt das Raster schon (oben), der naechste
+            // Start sperrt also weiter, bis die Datei da ist.
+            sperreParzellen("Rasterstempel nicht geschrieben (" + e.getMessage() + ") - bitte"
+                    + " " + Rasterwahl.STEMPEL_DATEI + " mit " + plan.alsText() + " in "
+                    + ordner.getPath() + " anlegen und neu starten.");
+        }
+    }
+
+    /** [43d] Sperrt /parzelle fuer diesen Lauf - laut, weil es im Spiel kaputt aussieht. */
+    private void sperreParzellen(String grund) {
+        parzellenSperre = grund;
+        getLogger().severe(grund + " /parzelle ist bis zum naechsten Start gesperrt.");
     }
 
     /**
@@ -6490,17 +6939,17 @@ public final class FreimarkenPlugin extends JavaPlugin {
      *
      * <p>Die Grenze wird bei jedem Start neu gesetzt. Das heilt auch den Fall, dass die
      * Datei verloren geht, in der sie steht: Sie liegt nicht in der level.dat, sondern
-     * unter dimensions/freimarken/marktstadt/data/minecraft/world_border.dat - ein
+     * unter dimensions/freimarken/markstadt/data/minecraft/world_border.dat - ein
      * Sicherungsmuster, das sie dort nicht sucht, findet sie nicht.
      */
     private Stadtgrenze richteWeltgrenzeEin(World welt, Weltangabe angabe) {
         int ausEinstellung = angabe.kante();
         if (!angabe.hatGrenze()) {
-            // Die Marktstadt ist die eine Welt, die ohne Grenze nicht auskommt: Aus ihr
+            // Die Markstadt ist die eine Welt, die ohne Grenze nicht auskommt: Aus ihr
             // kommen die Parzellennummern. Ohne Eintrag gilt deshalb der Plan, nicht die
             // Grenzenlosigkeit - und das steht hier, damit es im Protokoll steht.
-            ausEinstellung = Stadtgrenze.MARKTSTADT_KANTE;
-            getLogger().info("welten." + MARKTSTADT + ".kante gilt nicht - die Marktstadt"
+            ausEinstellung = Stadtgrenze.MARKSTADT_KANTE;
+            getLogger().info("welten." + MARKSTADT + ".kante gilt nicht - die Markstadt"
                     + " braucht eine Grenze, es gilt der Planwert " + ausEinstellung + ".");
         }
         WorldBorder rand = welt.getWorldBorder();
@@ -6510,7 +6959,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
 
         int wirksam = Stadtgrenze.wirksameKante(plan, ausEinstellung, inDerWelt, bestaetigt);
         Stadtgrenze neu = Stadtgrenze.ausKante(plan, wirksam);
-        String klage = Grenzregel.klage("welten." + MARKTSTADT, ausEinstellung, inDerWelt,
+        String klage = Grenzregel.klage("welten." + MARKSTADT, ausEinstellung, inDerWelt,
                 wirksam, Stadtgrenze.mindestKante(plan));
         if (klage != null) {
             getLogger().severe(klage);
@@ -6523,8 +6972,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Einloggen nicht am Grenzschaden sterben.
         rand.setDamageAmount(0.0);
         getLogger().info("Weltgrenze " + (long) neu.kante() + " um " + neu.mitte() + "/"
-                + neu.mitte() + " - Parzellen " + neu.von() + ".." + neu.bis()
-                + " je Achse, " + neu.parzellenZahl() + " Stueck");
+                + neu.mitte() + " - Parzellen " + neu.bereichText()
+                + ", " + neu.parzellenZahl() + " Stueck");
         return neu;
     }
 
@@ -6536,33 +6985,34 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * steht.
      */
     private void zeigeWelt(Audience empfaenger) {
-        if (marktstadt == null) {
-            empfaenger.sendMessage(Component.text("Die Marktstadt fehlt.", NamedTextColor.RED));
+        if (markstadt == null) {
+            empfaenger.sendMessage(Component.text("Die Markstadt fehlt.", NamedTextColor.RED));
             return;
         }
-        empfaenger.sendMessage(Component.text("Marktstadt", NamedTextColor.GOLD));
+        empfaenger.sendMessage(Component.text("Markstadt", NamedTextColor.GOLD));
         empfaenger.sendMessage(Component.text(
-                "Schluessel " + marktstadt.key().asString()
-                        + " · Raster " + plan.parzellenKante() + "+" + plan.wegBreite()
+                "Schluessel " + markstadt.key().asString()
+                        + " \u00b7 Raster " + plan.parzellenBreite() + "x" + plan.parzellenTiefe()
+                        + "+" + plan.wegBreite()
                         + " · Boden y=" + Stadtboden.BODEN,
                 NamedTextColor.GRAY));
 
-        WorldBorder rand = marktstadt.getWorldBorder();
+        WorldBorder rand = markstadt.getWorldBorder();
         empfaenger.sendMessage(Component.text(
                 "Grenze gemessen: Kante " + (long) rand.getSize() + " um "
                         + rand.getCenter().getX() + "/" + rand.getCenter().getZ(),
                 NamedTextColor.GRAY));
         empfaenger.sendMessage(Component.text(
-                "Grenze gerechnet: Parzellen " + grenze.von() + ".." + grenze.bis()
-                        + " je Achse \u00b7 " + grenze.parzellenZahl() + " Stueck",
+                "Grenze gerechnet: Parzellen " + grenze.bereichText()
+                        + " \u00b7 " + grenze.parzellenZahl() + " Stueck",
                 NamedTextColor.GRAY));
 
         int y = Stadtboden.BODEN;
         probe(empfaenger, "Parzellenmitte", plan.mitteX(0), y, plan.mitteZ(0));
-        probe(empfaenger, "Parzellenrand ", plan.parzellenKante() - 1, y, 10);
-        probe(empfaenger, "Mauer         ", plan.parzellenKante(), y, 10);
-        probe(empfaenger, "Weg           ", plan.parzellenKante() + 3, y, 10);
-        probe(empfaenger, "Mauerkrone    ", plan.parzellenKante(), y + 1, 10);
+        probe(empfaenger, "Parzellenrand ", plan.parzellenBreite() - 1, y, 10);
+        probe(empfaenger, "Mauer         ", plan.parzellenBreite(), y, 10);
+        probe(empfaenger, "Weg           ", plan.parzellenBreite() + 3, y, 10);
+        probe(empfaenger, "Mauerkrone    ", plan.parzellenBreite(), y + 1, 10);
     }
 
     /**
@@ -6653,6 +7103,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 heimatablage, () -> wirtschaft.werte().reisekosten().heimat(), kasse, zug,
                 warpverzeichnis);
         heimatbuch.gibSteuersperre(steuerweiche);
+        // [I44] Weitere Heimatpunkte aus dem Muenzhaus - das Feld beim Aufruf gelesen,
+        // gleich welches zuerst entsteht.
+        heimatbuch.gibZusatzplaetze(wer -> {
+            Kosmetikhaus haus = kosmetikhausFuerAusbau;
+            return haus == null ? 0 : haus.heimatplaetze(wer);
+        });
         heimatBefehle = new HeimatBefehle(heimatbuch,
                 () -> wirtschaft.werte().reisekosten().heimat(), reise,
                 sprache, freistadtbuch,
@@ -6725,7 +7181,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
      *
      * <p>Fehlt die Welt, bleibt das Buch {@code null} und {@code /freistadt} sagt es -
      * der Server laeuft weiter. Das ist die Form der Ladenwelt und nicht die der
-     * Marktstadt: Jene kostet den Start, weil aus ihr die Parzellennummern kommen.
+     * Markstadt: Jene kostet den Start, weil aus ihr die Parzellennummern kommen.
      */
     private void richteFreistaedteEin() {
         World welt = welten.get(freistadtwelt);
@@ -6775,7 +7231,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // die Ablage NACH dem Weltenbau, und der dauert bei einer neuen Welt Minuten.
         // Faellt die Datenbank in dieser Zeit aus, riss die Ausnahme bisher den ganzen
         // onEnable ab - also auch die Reisen, die Spielzeit und ALLE Befehle, und die
-        // Marktstadt staende geladen und ohne Schutzwache da. Das Verzeichnis ist
+        // Markstadt staende geladen und ohne Schutzwache da. Das Verzeichnis ist
         // nach seinem eigenen Javadoc das Harmloseste dieses Bereichs: Es traegt
         // Vorschlaege und keine Taten. Der Preis eines Fangs ist darum ein leeres
         // Vorschlagsfenster, waehrend /warp freistadt <name> weiter die Ablage fragt
@@ -6790,6 +7246,19 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     + " fragt die Ablage unmittelbar. Wer den Namen seiner Stadt tippt,"
                     + " kommt an.", fehler);
             gegruendet = -1;
+        }
+        // BAHN-L44: alte Stadtregeln mit unsichtbaren Zeichen einmalig bereinigen.
+        try {
+            for (Freistadtbuch.Regelbereinigung bereinigt
+                    : freistadtbuch.bereinigeAlteRegeln(welt.key().asString())) {
+                getLogger().info("Stadtregel von " + bereinigt.name() + " (#" + bereinigt.id()
+                        + ") bereinigt - unsichtbare Zeichen entfernt"
+                        + (bereinigt.nachher() == null ? ", nichts Sichtbares blieb: Regel"
+                        + " geloescht." : ". Neu: " + bereinigt.nachher()));
+            }
+        } catch (RuntimeException fehler) {
+            getLogger().log(java.util.logging.Level.WARNING, "Alte Stadtregeln liessen sich"
+                    + " nicht bereinigen - der naechste Start versucht es wieder.", fehler);
         }
         // DIE GRUNDSTUECKE [Teil C2] - vor der Wache, denn die fragt sie mit.
         //
@@ -6913,7 +7382,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
      *
      * <p>Dieselbe Form wie {@link #richteFreistaedteEin()}: Fehlt die Welt, bleibt das
      * Buch {@code null} und {@code /werder} sagt es - der Server laeuft weiter. Die
-     * Marktstadt kostet den Start, weil aus ihr die Parzellennummern kommen; aus
+     * Markstadt kostet den Start, weil aus ihr die Parzellennummern kommen; aus
      * Hafenwerder kommt nichts, was der Rest des Spiels braucht.
      *
      * <p>Zwei Klagen und nicht eine: Eine fehlende Welt ist ein anderer Fehler als eine
@@ -6974,7 +7443,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * nicht geladen ist, soll starten - er hat dann nur kein Altfurt.
      */
     private void richteAltfurtEin() {
-        if (platzhalterbauten.leer() && stadtplan == null) {
+        if (platzhalterbauten.leer()) {
             return;
         }
         World welt = welten.get(bautenwelt);
@@ -6985,502 +7454,40 @@ public final class FreimarkenPlugin extends JavaPlugin {
             return;
         }
         Weltgriff griff = new Weltgriff.AufDerWelt(welt);
-        Altfurtaufbau.Feingriff fein = new Altfurtaufbau.Feingriff.AufDerWelt(welt);
         Strukturgriff strukturen = new Strukturgriff.AufDerWelt(welt,
                 getServer().getStructureManager(),
                 new java.io.File(getDataFolder(), Strukturgriff.ORDNER));
-        // DIE STADT ZUERST: Ihr Pflaster schreibt die Bodenebene, und ein Haus
-        // steht darauf. Wer erst die Haeuser setzte, schnitte ihnen mit dem
-        // Pflaster die unterste Ebene weg.
-        baueStadt(griff, fein, strukturen);
-        List<String> gesetzteNamen = new ArrayList<>();
+        // NUR AUS DER DATEI [Nutzerentscheid 12.12.2026]: Der gerechnete Rueckfall ist
+        // gestrichen. Ein Bau ohne passende Datei bleibt ungesetzt und wird beklagt.
         List<String> ausDatei = new ArrayList<>();
+        int ungesetzt = 0;
         long bloecke = 0L;
         for (Platzhalterbau bau : platzhalterbauten.alle()) {
             if (altfurtaufbau.stehtSchon(bau, griff)) {
                 continue;
             }
-            Altfurtaufbau.Ergebnis ergebnis = altfurtaufbau.baue(bau, griff, fein,
-                    schildzeilen(bau), strukturen);
+            Altfurtaufbau.Ergebnis ergebnis = altfurtaufbau.baue(bau, strukturen);
             if (ergebnis.klage() != null) {
                 getLogger().severe(ergebnis.klage());
             }
-            bloecke += ergebnis.bloecke();
-            gesetzteNamen.add(bau.schluessel());
             if (ergebnis.weg() == Altfurtaufbau.Weg.STRUKTUR) {
+                bloecke += ergebnis.bloecke();
                 ausDatei.add(bau.schluessel());
+            } else {
+                ungesetzt++;
             }
         }
-        if (gesetzteNamen.isEmpty()) {
+        if (ausDatei.isEmpty() && ungesetzt == 0) {
             getLogger().info("Altfurt steht: " + platzhalterbauten.anzahl()
                     + " Platzhalterbauten, nichts zu setzen.");
             return;
         }
-        getLogger().warning("Altfurt gebaut: " + gesetzteNamen.size() + " von "
-                + platzhalterbauten.anzahl() + " Platzhalterbauten gesetzt ("
-                + String.join(", ", gesetzteNamen) + "), " + bloecke + " Bloecke - "
-                + altfurtaufbau.stoffe().bericht() + ". Wer eines neu setzen will, nimmt"
-                + " seine Wandecke eine Ebene ueber dem Boden weg."
-                + (ausDatei.isEmpty()
-                        ? " KEINES kam aus einer Datei - alle sind gerechnet. Wer eines"
-                                + " von Hand baut, sichert es mit /freimarken altfurt"
-                                + " sichern; danach wird es gesetzt statt gerechnet."
-                        : " Aus einer Datei gesetzt: " + String.join(", ", ausDatei)
-                                + "."));
-    }
-
-    /**
-     * Pflastert Altfurt und setzt die gerechneten Zeilenhaeuser [23.11.2026].
-     *
-     * <p><b>Das ist die Stadt</b>, um die es dem Betreiber ging: "es soll eine ganze
-     * stadt werden, mit strassen usw. also die haeuser auch verbinden, statt einfach
-     * nur hinzustellen." Strassen sind Boden, verbundene Haeuser sind Zeilen ohne
-     * Luecke - beides rechnet {@link Stadtplan}, beides setzt {@link Altfurtaufbau}.
-     *
-     * <p><b>Nur was FEHLT</b>, wie bei den eingetragenen Bauten: Das Pflaster wird an
-     * EINEM Block erkannt (der Mitte des Marktes), jedes Haus an seiner Wandecke.
-     * Ein Start, der jedes Mal zweihunderttausend Bloecke neu setzt, raeumte jede
-     * Einrichtung ab - und brauchte jedes Mal die Zeit dafuer.
-     *
-     * <p>Berichtet wird in EINER Zeile, und sie nennt Zahlen statt Namen:
-     * Zweihundert Hausnamen liest niemand.
-     */
-    private void baueStadt(Weltgriff griff, Altfurtaufbau.Feingriff fein,
-            Strukturgriff strukturen) {
-        if (stadtplan == null) {
-            return;
-        }
-        // EIN GERECHNETES HAUS, DAS HANDARBEIT TRIFFT, WIRD NICHT GESETZT.
-        // Stadtplan.KERN_RING haelt die Stadt von den neun Bauten fern, aber das ist
-        // eine Zusage ueber die config.yml, die niemand prueft: Wer einen zehnten
-        // Bau weiter draussen eintraegt oder eine Ladeneinheit dorthin legt, bekaeme
-        // ein Haus darueber. Lieber ein Loch in der Zeile als ein uebermauerter
-        // Laden - und die Meldung sagt es.
-        List<Platzhalterbau> zuBauen = new ArrayList<>();
-        List<String> imWeg = new ArrayList<>();
-        for (Platzhalterbau bau : stadtplan.haeuser()) {
-            boolean trifft = false;
-            for (Quader fest : unberuehrteQuader) {
-                if (bau.bereich().schneidet(fest)) {
-                    trifft = true;
-                    break;
-                }
-            }
-            if (trifft) {
-                imWeg.add(bau.schluessel());
-            } else {
-                zuBauen.add(bau);
-            }
-        }
-        if (!imWeg.isEmpty()) {
-            getLogger().severe(imWeg.size() + " gerechnete Zeilenhaeuser wurden NICHT"
-                    + " gesetzt, weil dort Handarbeit steht (eingetragener Bau,"
-                    + " Ladeneinheit oder Tor): " + String.join(", ", imWeg)
-                    + ". Alles innerhalb von Ring " + Stadtplan.KERN_RING + " um "
-                    + Stadtplan.MITTE_X + "/" + Stadtplan.MITTE_Z + " ist fuer"
-                    + " Handarbeit frei - was weiter draussen liegt, kostet ein"
-                    + " Haus.");
-        }
-        // DIE HAEUSER SCHUETZEN SICH SELBST GEGEN DAS PFLASTER: Das Pflaster schreibt
-        // die Bodenebene, und die unterste Hausebene IST der Fussboden. Beim ersten
-        // Bau faellt das nicht auf, weil die Haeuser danach kommen - wer aber neu
-        // pflastern laesst, bekaeme Erde in jedem Zimmer, und stehtSchon baut die
-        // Haeuser danach nicht neu.
-        List<Quader> schutz = new ArrayList<>(unberuehrteQuader);
-        zuBauen.forEach(bau -> schutz.add(bau.bereich()));
-        long bloecke = 0L;
-        String pflasterzeile = "schon gepflastert";
-        if (!altfurtaufbau.istGepflastert(stadtplan, pflasterstoffe, griff)) {
-            Altfurtaufbau.Pflasterung raus = altfurtaufbau.pflastere(stadtplan,
-                    pflasterstoffe, griff, schutz);
-            bloecke += raus.bloecke();
-            pflasterzeile = raus.bloecke() + " Bloecke Pflaster und Mauer, "
-                    + raus.uebersprungen() + " Bloecke um Haeuser und Handarbeit herum";
-        }
-        // DIE TORHAEUSER NACH DEM PFLASTER: Sie stehen IN der Mauer und ersetzen
-        // das Stueck, auf dem sie stehen. Vor dem Pflaster gesetzt, waere ihr
-        // Durchgang danach wieder zugemauert.
-        bloecke += baueTorhaeuser(griff, fein);
-        int gesetzt = 0;
-        int ausDatei = 0;
-        for (Platzhalterbau bau : zuBauen) {
-            if (altfurtaufbau.stehtSchon(bau, griff)) {
-                continue;
-            }
-            Altfurtaufbau.Ergebnis ergebnis = altfurtaufbau.baue(bau, griff, fein,
-                    List.of(), strukturen);
-            if (ergebnis.klage() != null) {
-                getLogger().severe(ergebnis.klage());
-            }
-            bloecke += ergebnis.bloecke();
-            gesetzt++;
-            if (ergebnis.weg() == Altfurtaufbau.Weg.STRUKTUR) {
-                ausDatei++;
-            }
-        }
-        // DAS GRUEN NACH DEN HAEUSERN: Es steht auf dem Pflaster, also muss das
-        // Pflaster liegen; und es steht auf der Platzkante, wo kein Haus steht - die
-        // Reihenfolge zu den Haeusern ist gleichgueltig. Nach ihnen steht es, weil die
-        // Handarbeitsquader dann vollstaendig sind.
-        String gruenzeile = "";
-        if (!altfurtaufbau.stehtPlatzgruen(stadtplan, platzgruen, griff)) {
-            Altfurtaufbau.Platzkante kante = altfurtaufbau.setzePlatzgruen(stadtplan,
-                    platzgruen, griff, schutz);
-            bloecke += kante.bloecke();
-            gruenzeile = ", auf der Platzkante " + kante.baeume() + " Baeume und "
-                    + kante.brunnen() + " Brunnen aus " + kante.bloecke() + " Bloecken";
-        }
-        meldeAltereStadt(griff);
-        meldeSpawnImHaus();
-        meldeSperrerImKreuzarm();
-        if (gesetzt == 0 && bloecke == 0L) {
-            getLogger().info("Die Stadt steht: " + zuBauen.size()
-                    + " Zeilenhaeuser, nichts zu setzen.");
-            return;
-        }
-        getLogger().warning("Altfurt gebaut: " + pflasterzeile + ", " + gesetzt
-                + " von " + zuBauen.size() + " Zeilenhaeusern gesetzt"
-                + (ausDatei == 0 ? " (alle gerechnet)"
-                        : " (" + ausDatei + " aus einer Datei)")
-                + gruenzeile
-                + ", zusammen " + bloecke + " Bloecke. "
-                + pflasterstoffe.bericht() + ". Wer ein Haus neu setzen will, nimmt"
-                + " seine Wandecke eine Ebene ueber dem Boden weg; wer neu pflastern"
-                + " will, den Block in der Mitte des Marktes.");
-    }
-
-    /**
-     * Meldet einen eingetragenen Bau, der einen Kreuzarm SPERRT.
-     *
-     * <p><b>Warum das eine eigene Meldung braucht</b> [24.11.2026]: Ein Bau, der einen
-     * Arm GANZ ueberspannt, bekommt eine Laube - der Weg geht durch ihn hindurch. Einer,
-     * der nur hineinreicht, bekommt keine: Ein Durchgang wuerde ihn abschneiden. Dann
-     * steht er aber mitten auf der Strasse zum Tor, und zwar unsichtbar fuer jede Probe -
-     * {@code Bauplan} und {@code Stadtplan} rechnen beide richtig, nur die Stadt ist
-     * zu. Gemessen in der Welt: Zunfthaus und Kaufmannskontor reichten bis z 3, der Arm
-     * braucht bis z 4 - EIN Block, und der Ost- und der Westarm waren versperrt.
-     *
-     * <p>Gesagt wird, was zu tun ist: verschieben, bis der Bau den Arm nicht mehr
-     * beruehrt, oder weiten, bis er ihn ganz ueberspannt. Beides ist richtig; die Stadt
-     * kann es nicht entscheiden.
-     */
-    private void meldeSperrerImKreuzarm() {
-        if (stadtplan == null) {
-            return;
-        }
-        for (Platzhalterbau bau : platzhalterbauten.alle()) {
-            Quader q = bau.bereich();
-            boolean beruehrt = false;
-            for (int x = q.vonX(); x <= q.bisX() && !beruehrt; x++) {
-                for (int z = q.vonZ(); z <= q.bisZ(); z++) {
-                    if (Stadtplan.imKreuzarm(x, z)) {
-                        beruehrt = true;
-                        break;
-                    }
-                }
-            }
-            if (!beruehrt || Bauplan.ueberspanntKreuzarm(bau)) {
-                continue;
-            }
-            getLogger().severe("Der Bau \"" + bau.schluessel() + "\" ("
-                    + q.alsText() + ") steht IM Kreuzarm, ueberspannt ihn aber nicht"
-                    + " ganz - damit ist der Weg von der Marktmitte zum Tor dort"
-                    + " versperrt. Ein Bau, der den Arm GANZ ueberspannt, bekommt eine"
-                    + " Laube und der Weg geht durch ihn hindurch; einer, der nur"
-                    + " hineinreicht, kann keine bekommen, weil ein Durchgang ihn"
-                    + " abschneiden wuerde. Verschieb ihn in bauten.haeuser."
-                    + bau.schluessel() + " so weit, dass er mehr als "
-                    + Stadtplan.KREUZ_HALB + " Bloecke von den Achsen " + Stadtplan.MITTE_X
-                    + " und " + Stadtplan.MITTE_Z + " entfernt bleibt - oder weite ihn,"
-                    + " bis er ueber den ganzen Arm reicht.");
-        }
-    }
-
-    /**
-     * Meldet einen Erscheinungspunkt, der in einem Haus liegt [24.11.2026].
-     *
-     * <p><b>Warum {@code nenneSchlechteAnkunft} das nicht sieht</b>: Jene sucht einen
-     * Platz zum STEHEN - Boden darunter, Luft darueber, nichts Schaedliches. Das Innere
-     * eines gerechneten Hauses erfuellt alles davon: Es ist ein Zimmer. Nur hinaus kommt
-     * man nicht, denn die Tuer liegt woanders.
-     *
-     * <p>Darum diese Meldung. Sie wird gebraucht, weil der Erscheinungspunkt ab Werk bei
-     * 0/0 liegt und die Stadt um die Mitte 72/13 waechst: Mit zwei Quartieren liegt 0/0
-     * auf Ring 72 und damit im aeusseren Haeuserband. Auf einer frisch angelegten Welt
-     * setzt der Start den Punkt selbst auf den Markt; auf einer bestehenden darf er es
-     * NICHT, denn dort kann ein Betreiber ihn mit {@code /setworldspawn} gewaehlt haben.
-     * Also wird es gesagt, mit der Zeile zum Kopieren.
-     */
-    private void meldeSpawnImHaus() {
-        if (stadtplan == null) {
-            return;
-        }
-        World welt = welten.get(bautenwelt);
-        if (welt == null) {
-            return;
-        }
-        var spawn = welt.getSpawnLocation();
-        int x = spawn.getBlockX();
-        int y = spawn.getBlockY();
-        int z = spawn.getBlockZ();
-        for (Platzhalterbau bau : stadtplan.haeuser()) {
-            if (!bau.bereich().enthaelt(x, y, z)) {
-                continue;
-            }
-            getLogger().severe("Der Erscheinungspunkt von " + bautenwelt + " liegt bei "
-                    + x + "/" + y + "/" + z + " und damit IM HAUS " + bau.schluessel()
-                    + " (" + bau.bereich().alsText() + "). Innen ist Luft, man kann dort"
-                    + " stehen - aber nicht hinaus. Setz ihn auf den Markt:"
-                    + " /execute in " + welt.key().asString() + " run setworldspawn "
-                    + Stadtplan.MITTE_X + " " + (Stadtplan.BODEN_Y + 1) + " "
-                    + Stadtplan.MITTE_Z);
-            return;
-        }
-        for (Quader fest : unberuehrteQuader) {
-            if (!fest.enthaelt(x, y, z)) {
-                continue;
-            }
-            getLogger().severe("Der Erscheinungspunkt von " + bautenwelt + " liegt bei "
-                    + x + "/" + y + "/" + z + " und damit in einem eingetragenen Bau,"
-                    + " einer Ladeneinheit oder einem Tor (" + fest.alsText() + "). Setz"
-                    + " ihn auf den Markt: /execute in " + welt.key().asString()
-                    + " run setworldspawn " + Stadtplan.MITTE_X + " "
-                    + (Stadtplan.BODEN_Y + 1) + " " + Stadtplan.MITTE_Z);
-            return;
-        }
-    }
-
-    /**
-     * Meldet eine AELTERE, GROESSERE Stadt, deren Mauer noch mitten in der heutigen
-     * steht [23.11.2026].
-     *
-     * <p><b>Eine Einstellung, die nur halb wirkt, muss es sagen</b>: Wer
-     * {@code bauten.stadt.quartiere} verkleinert, bekommt die neuen Baender nicht
-     * gepflastert (der Block in der Mitte des Marktes liegt schon) und die alte
-     * Mauer bleibt stehen - mitten in der Stadt, quer durch die Gassen. Das Pflaster
-     * koennte sie nicht abtragen: Es schreibt nur die Bodenebene, die Mauer steht
-     * fuenf Ebenen darueber. Also wird es GEMELDET, mit dem Ring, auf dem sie steht.
-     *
-     * <p>Gefragt wird nicht die ganze Flaeche, sondern je moegliche Groesse EIN
-     * Block: Die Mauer einer Stadt mit {@code q} Quartieren steht auf einem
-     * gerechneten Ring, und davon gibt es hoechstens
-     * {@link Stadtliste#HOECHSTENS_QUARTIERE} viele. Neun Blockabfragen statt
-     * dreihunderttausend.
-     */
-    private void meldeAltereStadt(Weltgriff griff) {
-        // DIE GANZE MISCHUNG, nicht ihr Block an einer Stelle: Eine Mauer steht
-        // dort, wenn IRGENDEIN Stoff der Mauermischung liegt.
-        List<Material> mauerstoffe = pflasterstoffe.mischung(Stadtplan.Lage.MAUER);
-        if (mauerstoffe.isEmpty()) {
-            return;
-        }
-        List<String> gefunden = new ArrayList<>();
-        for (int q = stadtplan.quartiere() + 1; q <= Stadtliste.HOECHSTENS_QUARTIERE;
-                q++) {
-            Stadtplan groesser = new Stadtplan(q);
-            int ring = groesser.mauerVon();
-            // NEBEN der Achse: auf ihr liegt das Stadttor, und dort steht nie Mauer.
-            if (mauerstoffe.contains(griff.bei(Stadtplan.MITTE_X + ring,
-                    Stadtplan.BODEN_Y + 2, Stadtplan.MITTE_Z + 8))) {
-                gefunden.add(q + " Quartiere (Mauer auf Ring " + ring + ")");
-            }
-        }
-        if (gefunden.isEmpty()) {
-            return;
-        }
-        getLogger().severe("In Altfurt steht noch die Mauer einer GROESSEREN Stadt: "
-                + String.join(", ", gefunden) + ". Heute sind "
-                + stadtplan.quartiere() + " Quartiere eingestellt, die Mauer steht"
-                + " damit mitten in der Stadt. Das Pflaster kann sie nicht abtragen -"
-                + " es schreibt nur die Bodenebene. Trag die alte Zahl wieder ein"
-                + " oder raeume die Mauer ab.");
-    }
-
-    /**
-     * Holt die Masse der eingetragenen Vorlagen aus der Strukturverwaltung.
-     *
-     * <p><b>Warum das hier steht und nicht im Leser</b>: Die {@code config.yml} kennt
-     * nur Namen. Wie gross eine gespeicherte Struktur ist, weiss nur der Server - und
-     * zwar erst, wenn die Welt geladen ist. Ein Leser, der das raet, legt Parzellen, in
-     * die die Datei nicht passt; dann rechnet der Bauplan, und der Betreiber sieht
-     * gerechnete Haeuser, obwohl er Vorlagen eingetragen hat.
-     *
-     * <p><b>Jede Vorlage, die NICHT taugt, wird einzeln geklagt</b> - mit dem Grund.
-     * Drei Faelle: Die Datei fehlt, sie ist tiefer als ein Band (dann passt sie in keine
-     * Zeile), oder sie ist traufstaendig (breiter als tief) - das ist erlaubt, sieht in
-     * einer Hansezeile aber anders aus, und darum wird es gesagt.
-     */
-    private List<Vorlage> masseDerVorlagen(List<String> namen, List<String> klagen) {
-        if (namen.isEmpty()) {
-            return List.of();
-        }
-        World welt = welten.get(bautenwelt);
-        if (welt == null) {
-            klagen.add(namen.size() + " Vorlagen sind eingetragen, aber die Welt \""
-                    + bautenwelt + "\" ist nicht geladen - ihre Masse sind nicht zu"
-                    + " erfahren. Es wird gerechnet.");
-            return List.of();
-        }
-        Strukturgriff strukturen = new Strukturgriff.AufDerWelt(welt,
-                getServer().getStructureManager(),
-                new java.io.File(getDataFolder(), Strukturgriff.ORDNER));
-        List<Vorlage> raus = new ArrayList<>();
-        for (String name : namen) {
-            int[] masse = strukturen.groesse(name);
-            if (masse == null) {
-                klagen.add("Die Vorlage \"" + name + "\" steht in "
-                        + Stadtliste.PFAD + "." + Stadtliste.SCHLUESSEL_VORLAGEN
-                        + ", aber es gibt keine Datei " + Strukturgriff.ORDNER + "/"
-                        + name + ".nbt. Bau das Haus und sichere es mit /freimarken"
-                        + " altfurt sichern, oder nimm den Namen heraus.");
-                continue;
-            }
-            Vorlage vorlage;
-            try {
-                vorlage = new Vorlage(name, masse[0], masse[1], masse[2]);
-            } catch (IllegalArgumentException zuKlein) {
-                klagen.add("Die Vorlage \"" + name + "\" ist unbrauchbar: "
-                        + zuKlein.getMessage());
-                continue;
-            }
-            if (!Stadtplan.passtInEineZeile(vorlage)) {
-                klagen.add("Die Vorlage " + vorlage.alsText() + " passt in keine"
-                        + " Haeuserzeile - ein Band ist " + Stadtplan.ZEILE_TIEFE
-                        + " Bloecke tief. Uebersprungen.");
-                continue;
-            }
-            if (!vorlage.giebelstaendig()) {
-                klagen.add("Die Vorlage " + vorlage.alsText() + " ist breiter als tief,"
-                        + " steht also TRAUFstaendig. Sie wird gesetzt, sieht in einer"
-                        + " Hansezeile aber anders aus als die giebelstaendigen"
-                        + " Nachbarn.");
-            }
-            raus.add(vorlage);
-        }
-        return List.copyOf(raus);
-    }
-
-    /**
-     * Setzt die vier Torhaeuser in die Stadtmauer [23.11.2026].
-     *
-     * <p><b>Das ist die Antwort auf zwei Saetze des Betreibers</b>: Die alten Tortuerme
-     * waren "zu hoch und zu duenn, das passt ueberhaupt nicht ins stadtbild", und die
-     * Stadtmauer soll geschlossen sein mit den Weltportalen darin. Ein Torhaus ist
-     * 15 breit und 11 hoch, sein Durchgang endet an der Mauer, und links und rechts darin
-     * steht je ein Portal mit dem Diorama seiner Zielwelt dahinter.
-     *
-     * <p><b>Nur was FEHLT</b>, wie bei allem in Altfurt: Erkannt wird ein Torhaus an der
-     * Ecke seines linken Turms. Wer es neu setzen will, nimmt diesen Block weg.
-     *
-     * <p>Die Nischen werden NACHGERECHNET und mit {@code welten.&lt;welt&gt;.tor}
-     * verglichen - die Datei bleibt die Wahrheit, aber eine Abweichung bedeutet ein
-     * Portal in einer Wand, und das muss gesagt werden.
-     *
-     * @return wie viele Bloecke gesetzt wurden
-     */
-    private long baueTorhaeuser(Weltgriff griff, Altfurtaufbau.Feingriff fein) {
-        if (stadtplan == null || torhausliste.leer()) {
-            return 0L;
-        }
-        Torhausaufbau hand = new Torhausaufbau(pflasterstoffe, altfurtaufbau.stoffe());
-        List<String> klagen = new ArrayList<>();
-        List<String> gesetzt = new ArrayList<>();
-        long bloecke = 0L;
-        int nischen = 0;
-        int dioramen = 0;
-        for (Richtung seite : Richtung.values()) {
-            Torhausliste.Tor tor = torhausliste.tor(seite);
-            if (tor == null) {
-                continue;
-            }
-            Torhausplan plan = Torhausplan.inDerMauer(stadtplan, seite);
-            pruefeNische(plan, seite, true, tor.links(), klagen);
-            pruefeNische(plan, seite, false, tor.rechts(), klagen);
-            if (hand.stehtSchon(plan, griff)) {
-                continue;
-            }
-            Torhausaufbau.Ergebnis raus = hand.setze(plan, griff, fein,
-                    torhausliste.diorama(tor.links()),
-                    torhausliste.diorama(tor.rechts()));
-            bloecke += raus.bloecke();
-            nischen += raus.nischen();
-            dioramen += raus.dioramen();
-            gesetzt.add(seite.wort());
-        }
-        klagen.forEach(getLogger()::severe);
-        if (gesetzt.isEmpty()) {
-            getLogger().info("Die Torhaeuser stehen - nichts zu setzen.");
-            return bloecke;
-        }
-        getLogger().warning("Torhaeuser gesetzt: " + String.join(", ", gesetzt) + " ("
-                + bloecke + " Bloecke, " + nischen + " Bloecke Portalnische, " + dioramen
-                + " Dioramen). Wer eines neu setzen will, nimmt die Ecke seines linken"
-                + " Turms eine Ebene ueber dem Boden weg.");
-        return bloecke;
-    }
-
-    /**
-     * Prueft, ob das Tor einer Welt wirklich in der Nische liegt, die fuer sie gebaut
-     * wird.
-     *
-     * <p><b>Eine Naht zwischen Datei und Rechnung</b>: Der Quader steht in
-     * {@code tore.yml}, die Nische rechnet {@code Torhausplan}. Stimmen sie nicht
-     * ueberein, steht das Portal in einer Wand - und der Spieler sieht ein Torhaus mit
-     * einer Nische, in der nichts passiert. Die Klage nennt die Zahlen, die in der Datei
-     * stehen muessten.
-     */
-    private void pruefeNische(Torhausplan plan, Richtung seite, boolean links,
-            String welt, List<String> klagen) {
-        if (welt == null) {
-            return;
-        }
-        Quader soll = plan.nische(links);
-        String wo = Torhausliste.PFAD + "." + seite.wort() + "."
-                + (links ? "links" : "rechts");
-        Weltangabe angabe = angaben.get(welt);
-        if (angabe == null) {
-            klagen.add(wo + " nennt die Welt \"" + welt + "\", und die steht nicht im"
-                    + " Abschnitt welten: - in dieser Nische passiert nichts.");
-            return;
-        }
-        Quader ist = torbuch.tor(welt);
-        if (ist == null) {
-            klagen.add(wo + ": die Welt \"" + welt + "\" hat kein Tor. Setz es im"
-                    + " Spiel mit /portal setzen " + welt + " (dort stehen, wo die"
-                    + " Nische ist) oder trag in " + Torbuch.DATEI + " unter "
-                    + Torbuch.ABSCHNITT + "." + welt + " ein: von [" + soll.vonX()
-                    + ", " + soll.vonY() + ", " + soll.vonZ() + "] bis ["
-                    + soll.bisX() + ", " + soll.bisY() + ", " + soll.bisZ() + "] -"
-                    + " das ist die Nische, die dort gebaut wird.");
-            return;
-        }
-        if (!ist.equals(soll)) {
-            klagen.add(wo + ": das Tor nach \"" + welt + "\" liegt bei "
-                    + ist.alsText() + ", die Nische des Torhauses aber bei "
-                    + soll.alsText() + ". Trag in " + Torbuch.DATEI + " unter "
-                    + Torbuch.ABSCHNITT + "." + welt + " ein: von [" + soll.vonX()
-                    + ", " + soll.vonY() + ", " + soll.vonZ() + "] bis ["
-                    + soll.bisX() + ", " + soll.bisY() + ", " + soll.bisZ() + "] -"
-                    + " sonst steht das Portal in einer Wand.");
-        }
-    }
-
-    /**
-     * Was auf dem Namensschild eines Baus steht.
-     *
-     * <p><b>Derselbe Satz wie der Name der Rundgangsstation</b>
-     * ({@code rundgang.station.<name>.name}) und keine fuenfte offene Satzfamilie: Die
-     * Bauten tragen dieselben Namen wie die Stationen - der Betreiber traegt beides unter
-     * demselben Schluessel ein. Zwei Satzfamilien fuer denselben Namen waeren zwei
-     * Stellen, die auseinanderlaufen.
-     *
-     * <p>Fehlt die Zeile, steht auf dem Schild ihr PFAD - genau wie die Station es heute
-     * tut, und aus demselben Grund: Ein haesslicher Name ist der kleinere Schaden.
-     */
-    private List<String> schildzeilen(Platzhalterbau bau) {
-        return List.of(sprache.wort(
-                new Stationssatz(bau.schluessel(), Stationssatz.Teil.NAME),
-                Einsatz.keine()));
+        getLogger().warning("Altfurt: " + ausDatei.size() + " von "
+                + platzhalterbauten.anzahl() + " Platzhalterbauten aus einer Datei gesetzt"
+                + (ausDatei.isEmpty() ? "" : " (" + String.join(", ", ausDatei) + ")")
+                + ", " + bloecke + " Bloecke; " + ungesetzt + " ohne Datei nicht gesetzt."
+                + " Wer eines neu setzen will, nimmt seine Wandecke eine Ebene ueber dem"
+                + " Boden weg.");
     }
 
     /**
@@ -8180,7 +8187,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * <p>Vorgeneriert wird mit Chunky, einem fremden Plugin. Dieser Befehl erzeugt keinen
      * Chunk; er rechnet die Zahlen aus, die Chunky braucht, und liest nach, was angekommen
      * ist. Der Grund steht in {@link Vorgenerierung}: Mitte und Radius sieht man nicht an,
-     * und die Marktstadt liegt um -3,5/-3,5 statt um den Spawn.
+     * und die Markstadt liegt um -3,5/-3,5 statt um den Spawn.
      */
     private void zeigeVorgenerierung(Audience empfaenger) {
         empfaenger.sendMessage(Component.text("Vorgenerierung", NamedTextColor.GOLD));
@@ -8335,25 +8342,25 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     private void probe(Audience empfaenger, String was, int x, int y, int z) {
-        String block = marktstadt.getBlockAt(x, y, z).getType().name();
+        String block = markstadt.getBlockAt(x, y, z).getType().name();
         empfaenger.sendMessage(Component.text("  " + was + " (" + x + "/" + y + "/" + z + "): ",
                         NamedTextColor.DARK_GRAY)
                 .append(Component.text(block, NamedTextColor.AQUA)));
     }
 
     private void bringeZurParzelle(Audience empfaenger, int parzelleX, int parzelleZ) {
-        if (marktstadt == null) {
-            empfaenger.sendMessage(Component.text("Die Marktstadt fehlt.", NamedTextColor.RED));
+        if (markstadt == null) {
+            empfaenger.sendMessage(Component.text("Die Markstadt fehlt.", NamedTextColor.RED));
             return;
         }
         if (!grenze.enthaeltParzelle(parzelleX, parzelleZ)) {
             empfaenger.sendMessage(Component.text(
-                    "Parzellen gibt es nur von " + grenze.von() + "/" + grenze.von()
-                            + " bis " + grenze.bis() + "/" + grenze.bis() + ".",
+                    "Parzellen gibt es nur von " + grenze.vonX() + "/" + grenze.vonZ()
+                            + " bis " + grenze.bisX() + "/" + grenze.bisZ() + ".",
                     NamedTextColor.RED));
             return;
         }
-        Location ziel = new Location(marktstadt,
+        Location ziel = new Location(markstadt,
                 plan.mitteX(parzelleX) + 0.5, Stadtboden.BODEN + 1,
                 plan.mitteZ(parzelleZ) + 0.5);
         if (empfaenger instanceof Player spieler) {
@@ -8394,7 +8401,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * der ohne Ablage raet, ist schlimmer als keiner.
      *
      * <p>Die ART der Einheit kommt aus der Zeile ({@code Parzelle.art()}) und nicht
-     * aus einer Konstante: Marktstadt, Freistaedte, Werder und Wolken teilen dasselbe
+     * aus einer Konstante: Markstadt, Freistaedte, Werder und Wolken teilen dasselbe
      * Lager. Nur das Grundstueck zaehlt in einer eigenen Tabelle - siehe
      * {@link de.freimarken.kern.Einheit}.
      */
@@ -8456,6 +8463,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteAuftraegeEin();
         richteStiftertafelEin();
         richteAuftragstafelEin();
+        richteVerteilerEin();
         richteVorratEin();
         // DAS MENUE DES WAPPENMEISTERS [09.12.2026, A6]: NUR hier gemeldet. Ortsmenues
         // entsteht einmal in richteFigurenEin (vorher); das Neuladen baut es nicht neu, ein
@@ -8557,9 +8565,145 @@ public final class FreimarkenPlugin extends JavaPlugin {
         return zeilen;
     }
 
+    // BAHN-H44-METHODEN (Auktion, H44b) ------------------------------------------------
+
+    /**
+     * Die einfache Auktion [12.12.2026, H44b]: {@code auktionen:} lesen, das Haus bauen
+     * (MariaAuktionen bzw. Speicher, die Treuhand auf DEMSELBEN Konto wie das Auftragsbrett,
+     * das Abholfach, der Datenbankzug), Marktgebuehr aus {@code spielerhandel}, die
+     * Zweitkonten-Erkennung, der Abrechnungstakt (gleich nach dem Start, dann jede Minute)
+     * und das Menue des Auktionators ({@code menue: auktion}).
+     */
+    private void richteAuktionEin() {
+        Auktionsliste.Ergebnis liste = Auktionsliste.ausKonfiguration(getConfig());
+        liste.klagen().forEach(getLogger()::severe);
+        liste.bericht().forEach(getLogger()::info);
+        auktionswerte = liste.werte();
+        if (abholablage == null) {
+            getLogger().severe("Auktionen: kein Abholfach - ohne Zustellweg bleibt die Auktion"
+                    + " zu; /auktion sagt \"gestoert\".");
+            return;
+        }
+        de.freimarken.kern.Treuhand treuhand;
+        de.freimarken.kern.Auktionsablage ablage;
+        if (datenbank != null) {
+            // Dasselbe Treuhandkonto (Treuhand.KONTO) wie das Auftragsbrett - nur ein
+            // zweiter Zugriff darauf, kein zweites Konto.
+            treuhand = new de.freimarken.kern.Treuhand(new MariaKasse(datenbank, 0L));
+            ablage = new de.freimarken.daten.MariaAuktionen(datenbank);
+        } else {
+            treuhand = new de.freimarken.kern.Treuhand(new SpeicherKasse(0L));
+            ablage = new de.freimarken.kern.SpeicherAuktionen();
+            getLogger().warning("Und die AUKTIONEN: Auktionen und Gebote liegen nur im"
+                    + " Speicher - nach einem Neustart sind sie weg.");
+        }
+        de.freimarken.kern.Auktionshaus neu = new de.freimarken.kern.Auktionshaus(ablage,
+                kasse, treuhand, abholablage, zug);
+        neu.gibWerte(auktionswerte, wirtschaft.werte().spielerhandel().gebuehrProzent());
+        neu.gibZweitkonten((einsteller, bieter) -> wirtschaft.werte().zweitkonten().an()
+                && adressablage().teilen(einsteller).stream()
+                        .anyMatch(e -> e.spieler().equals(bieter)));
+        auktionshaus = neu;
+        auktionTakt = getServer().getScheduler().runTaskTimer(this, this::auktionTakt,
+                20L, 1_200L);
+        if (ortsmenues == null) {
+            getLogger().severe("Auktionen: kein Ortsmenue - der Auktionator bleibt stumm;"
+                    + " /auktion geht weiter.");
+            return;
+        }
+        ortsmenues.melde("auktion", new Auktionmenue(() -> auktionshaus, sprache,
+                uhr::instant).alsOrtsseite(), AuktionBefehle.RECHT);
+    }
+
+    /**
+     * {@code auktionen:} neu lesen [H44b] - und die Marktgebuehr IMMER neu geben: Sie kann
+     * sich in {@code spielerhandel:} geaendert haben, ohne dass {@code auktionen:} es tat.
+     */
+    private List<String> uebernimmAuktion(org.bukkit.configuration.ConfigurationSection datei) {
+        Auktionsliste.Ergebnis neu = Auktionsliste.ausKonfiguration(datei);
+        neu.klagen().forEach(getLogger()::severe);
+        List<String> zeilen = new java.util.ArrayList<>(
+                Auktionsliste.neuladezeilen(auktionswerte, neu.werte()));
+        zeilen.addAll(leserzeilen(neu.klagen(), neu.bericht()));
+        auktionswerte = neu.werte();
+        de.freimarken.kern.Auktionshaus h = auktionshaus;
+        if (h != null) {
+            h.gibWerte(auktionswerte, wirtschaft.werte().spielerhandel().gebuehrProzent());
+        }
+        return zeilen;
+    }
+
+    /**
+     * Ein Schlag der Abrechnung [H44b]: faellige Auktionen schliessen; Ansage an Einsteller
+     * und Gewinner, wenn sie da sind (sonst liegt die Ware im Abholfach, und der
+     * Beitrittshinweis des Abholfachs sagt es). GESTOERT ist eine Protokollzeile mit dem
+     * Fehlertyp; der naechste Schlag versucht es wieder.
+     */
+    private void auktionTakt() {
+        de.freimarken.kern.Auktionshaus h = auktionshaus;
+        if (h == null) {
+            return;
+        }
+        try {
+            for (de.freimarken.kern.Auktionshaus.Abschluss a : h.rechneAb(uhr.instant())) {
+                de.freimarken.kern.Auktion x = a.auktion();
+                String ware = x.ware().beschriftung();
+                switch (a.ende()) {
+                    case VERKAUFT -> {
+                        getLogger().info("Auktion " + x.kennung() + ": verkauft an "
+                                + x.bieter() + " fuer " + x.gebot() + ", Gebuehr "
+                                + a.gebuehr() + ".");
+                        sendeAuktion(x.einsteller(), sprache.bau(AuktionSatz.ENDE_VERKAUFT,
+                                1L, Einsatz.von("ware", ware).mit("gebot",
+                                        sprache.betrag(x.gebot())).mit("gebuehr",
+                                        sprache.betrag(a.gebuehr()))));
+                        sendeAuktion(x.bieter(), sprache.bau(AuktionSatz.ENDE_GEWONNEN, 1L,
+                                Einsatz.von("ware", ware).mit("gebot",
+                                        sprache.betrag(x.gebot()))));
+                    }
+                    case ZURUECK -> sendeAuktion(x.einsteller(), sprache.bau(
+                            AuktionSatz.ENDE_ZURUECK, 1L, Einsatz.von("ware", ware)));
+                    case VERALTET -> { }
+                    case GESTOERT -> getLogger().warning("Auktion " + x.kennung()
+                            + ": Abrechnung gestoert ("
+                            + a.fehler().map(f -> f.getClass().getSimpleName() + " - "
+                                    + f.getMessage()).orElse("?")
+                            + ") - der naechste Schlag versucht es wieder.");
+                }
+            }
+        } catch (RuntimeException fehler) {
+            getLogger().warning("Auktionen: Abrechnung gestoert ("
+                    + fehler.getClass().getSimpleName() + ") - der naechste Schlag versucht"
+                    + " es wieder.");
+        }
+    }
+
+    /** Zeilen an einen Spieler, wenn er da ist - sonst an niemanden. */
+    private void sendeAuktion(java.util.UUID wer, List<Component> zeilen) {
+        if (wer == null) {
+            return;
+        }
+        org.bukkit.entity.Player da = getServer().getPlayer(wer);
+        if (da != null && da.isOnline()) {
+            zeilen.forEach(da::sendMessage);
+        }
+    }
+
+    /** Beendet den Abrechnungstakt [H44b] - im Abschalten. */
+    private void beendeAuktion() {
+        if (auktionTakt != null) {
+            auktionTakt.cancel();
+            auktionTakt = null;
+        }
+    }
+
     /** Beendet die Laeufe der Bahn A - im Abschalten, vor allem anderen Abbau. */
     private void beendeBahnA() {
         beendeSpuren();
+        if (verteiler != null) {
+            verteiler.beende();
+            verteiler = null;
+        }
         if (stiftertafel != null) {
             stiftertafel.beende();
             stiftertafel = null;
@@ -8670,6 +8814,16 @@ public final class FreimarkenPlugin extends JavaPlugin {
         auftragsbuch.gibSteuersperre(steuerweiche);
         // Ein neuer Streit geht ueber den BESTEHENDEN Meldungsweg ans Team [A13].
         auftragsbuch.gibStreitmelder(this::meldeStreit, getLogger()::warning);
+        // Verdienst-Ereignis auftragsbau [J44]: der Nehmer eines abgenommenen Dienstes.
+        auftragsbuch.gibAbnahmehaken(a -> verdieneEreignis(a.nehmer(),
+                getServer().getPlayer(a.nehmer()), "auftragsbau"));
+        // Verdienst-Ereignis vorratshaltung [J44-Behebung]: wer einen Lieferauftrag mit
+        // Ware aus verdienst.vorrat erfuellt (die letzte Lieferung).
+        auftragsbuch.gibErfuellungshaken((lieferer, a) -> {
+            if (istVorratsauftrag(a.muster())) {
+                verdieneEreignis(lieferer, getServer().getPlayer(lieferer), "vorratshaltung");
+            }
+        });
         auftragTaktLauf = getServer().getScheduler().runTaskTimer(this, this::auftragTakt,
                 1_200L, 1_200L);
         if (ortsmenues == null || abholablage == null) {
@@ -8818,6 +8972,26 @@ public final class FreimarkenPlugin extends JavaPlugin {
         stiftertafel = neu;
         getServer().getPluginManager().registerEvents(stiftertafel, this);
         neu.gibLauf(getServer().getScheduler().runTaskTimer(this, neu::schlag, 20L, 1_200L));
+    }
+
+    /**
+     * DER VERTEILER [E43n, Nutzerentscheid 11.11./12.12.2026]: Tafel mit den oeffentlichen
+     * Freistaedten auf dem Ankunftsfeld; Ort {@code freistaedte.verteiler} als Abstand zum
+     * Erscheinungspunkt. Ohne Eintrag, Welt oder Buch keine Tafel.
+     */
+    private void richteVerteilerEin() {
+        java.util.List<String> klagen = new java.util.ArrayList<>();
+        int[] abstand = Verteiler.abstand(getConfig(), klagen);
+        klagen.forEach(getLogger()::severe);
+        org.bukkit.World welt = welten.get(freistadtwelt);
+        if (abstand == null || welt == null || freistadtbuch == null) {
+            return;
+        }
+        Verteiler neu = new Verteiler(welt, weltschluessel(freistadtwelt), abstand,
+                () -> freistadtbuch, sprache, getLogger(), uhr, Platzfeuerwerk.nebenfaden(this));
+        verteiler = neu;
+        getServer().getPluginManager().registerEvents(verteiler, this);
+        neu.gibLauf(getServer().getScheduler().runTaskTimer(this, neu::schlag, 40L, 1_200L));
     }
 
     /**
@@ -8971,6 +9145,17 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         : freistadtBefehle.weltschluessel()).stream()
                         .filter(s -> konto.equals(s.kasse())).findFirst()));
         buendnisbuch = neu;
+        // ABGELAUFENE EINLADUNGEN IM TAKT [B43] - nicht nur beim Start und beim Einladen.
+        // Jede Minute, aber zur Ablage nur, wenn eine abgelaufen ist.
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            try {
+                neu.raeumeAbgelaufeneAb();
+            } catch (RuntimeException fehler) {
+                getLogger().warning("Buendnisse: abgelaufene Einladungen nicht abgeraeumt ("
+                        + fehler.getClass().getSimpleName() + ") - der naechste Takt"
+                        + " versucht es wieder.");
+            }
+        }, 1_200L, 1_200L);
         // DAS STADTENDE [A39]: Aufgabe, Raeumung und Verfall nehmen die Stadt im selben Zug
         // aus ihrem Buendnis - ein EIGENER Haken, gibStadtende gehoert den Festen.
         freistadtbuch.gibBuendnisende(neu::stadtEndetImZug);
@@ -9466,6 +9651,23 @@ public final class FreimarkenPlugin extends JavaPlugin {
         }
     }
 
+    /**
+     * Die Hof-Stall-Frage [O44n] fuer den Ruf: Welt aus {@code hausmiete.welt}, dann DIE
+     * Regel {@link de.freimarken.kern.Hofstall#amStall} mit {@code stall.hof-abstand}.
+     */
+    private boolean amEigenenStall(org.bukkit.entity.Player spieler) {
+        de.freimarken.kern.Hausbuch buch = hausbuch;
+        String hauswelt = getConfig().getString(Hausliste.PFAD_WELT, "");
+        if (buch == null || hauswelt.isBlank() || spieler.getWorld() == null
+                || !spieler.getWorld().getKey().asString().equals(weltschluessel(hauswelt))) {
+            return false;
+        }
+        org.bukkit.Location ort = spieler.getLocation();
+        return de.freimarken.kern.Hofstall.amStall(spieler.getUniqueId(),
+                hausverzeichnis.alle(), buch::vertragImSpeicher, ort.getBlockX(),
+                ort.getBlockY(), ort.getBlockZ(), rufwerte.hofAbstand()).isPresent();
+    }
+
     /** Baut Bahn C beim Start - einmal, nach richteSteuerEin. Leer bis zur ersten Runde. */
     private void richteBahnCEin() {
         richtePlatzfeuerwerkEin();
@@ -9498,6 +9700,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 () -> rufwerte.kampfSekunden());
         getServer().getPluginManager().registerEvents(kampfmerker, this);
         begleiterwache.gibKampf(kampfmerker);
+        // DER HOF-STALL [13.12.2026, O44n]: am Stallplatz des eigenen Hofs ohne Abklingzeit.
+        // Je Ruf gelesen (Hausbuch und Verzeichnis entstehen womoeglich spaeter); nur die
+        // Haeuser mit stall, nur der Vertrag aus dem Speicher, nur in hausmiete.welt.
+        begleiterwache.gibHofstall(this::amEigenenStall);
         pferdBefehle = new PferdBefehle(begleiterwache, () -> rufwerte, sprache);
         // DAS RENNEN MIT EIGENEM PFERD [C10]: der Stand je Start (Bonus, Fell, Abzeichen,
         // Stufe an der Zeit), und der Begleiter geht beim Rennstart heim.
@@ -9753,6 +9959,52 @@ public final class FreimarkenPlugin extends JavaPlugin {
         rufAbklingzeitSekunden = liste.ruf().abklingzeitSekunden();
         return antwort;
     }
+    /**
+     * Wie oft die Sammelmeldung der Shopbesitzer kommt [13.12.2026, K44 Nacharbeit] - in
+     * Minuten, 0 = nur beim Einloggen. Bei jedem Takt gelesen, darum wirkt ein Neuladen ohne
+     * PFAD-Zeile.
+     */
+    int shopmeldungTaktMinuten() {
+        int minuten = getConfig().getInt("shopmeldung.takt-minuten", 10);
+        return Math.max(0, Math.min(1440, minuten));
+    }
+
+    /**
+     * Wie lange die Bauzaehlung je Spieler gemerkt wird [K44 Behebung] - aus
+     * {@code blockbuch.bauzaehlung-minuten}, 0 bis 1440, ab Werk 10. Gelesen bei jedem
+     * Aufruf, ein Neuladen wirkt sofort; ein Wert ausserhalb wird an die Grenze gelegt.
+     */
+    long bauzaehlungMinuten() {
+        int minuten = getConfig().getInt("blockbuch.bauzaehlung-minuten", 10);
+        return Math.max(0, Math.min(1440, minuten));
+    }
+
+    /**
+     * Ob ein Titel-Posten ein Teamrollen-Wort traegt [K44, Nutzer 12.12.2026] - der
+     * Postenname ODER das Titelwort aus der Sprachdatei, gegen {@code titelsperre.woerter}
+     * (fehlt die Liste ganz, gilt {@link de.freimarken.kern.Titelsperre#VORGABE}; eine
+     * LEERE Liste sperrt nichts). Gelesen bei jedem Aufruf - ein Neuladen wirkt sofort.
+     */
+    boolean titelGesperrt(String schluessel) {
+        if (schluessel == null || schluessel.isBlank()) {
+            return false;
+        }
+        List<String> woerter = getConfig().isList("titelsperre.woerter")
+                ? getConfig().getStringList("titelsperre.woerter")
+                : de.freimarken.kern.Titelsperre.VORGABE;
+        String wort = null;
+        Sprache jetzt = sprache;
+        if (jetzt != null) {
+            try {
+                wort = jetzt.wort(new Muenzname(schluessel), Einsatz.keine());
+            } catch (RuntimeException fehler) {
+                // Ohne Wort bleibt der Postenname - geprueft wird trotzdem.
+                wort = null;
+            }
+        }
+        return de.freimarken.kern.Titelsperre.trifft(woerter, schluessel, wort).isPresent();
+    }
+
     /**
      * Ob dieser Spieler sein Abzeichen zeigt [09.12.2026, C12] - aus der Einstellung, ab Werk
      * ja. Stoert die Ablage, gilt ab Werk (ein Abzeichen zu viel ist harmloser als eines,
@@ -10722,17 +10974,24 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     /**
-     * Zur Stadtkasse der Besitzer der Stadt [Abschluss 34] - fuer den Hinweis an ihn; leer ohne
-     * Freistadtbuch oder ohne Stadt mit dieser Kasse.
+     * Zur Stadtkasse der Besitzer der Stadt [Abschluss 34] - fuer den Hinweis an ihn.
+     * [43c-n] SICHER weg ist die Stadt nur, wenn das Freistadtbuch offen ist und unter dem
+     * heutigen Weltschluessel Staedte stehen, aber keine mit dieser Kasse. Ohne Buch oder
+     * ohne jede Stadt in der Welt (falsche freistaedte.welt, geaenderter Schluessel) ist es
+     * UNKLAR, und der Hinweis wartet - ein Start mit fehlerhafter Welt loescht nichts.
      */
-    private Optional<java.util.UUID> festStadtbesitzer(java.util.UUID kasse) {
+    private Festhinweis.Besitz festStadtbesitzer(java.util.UUID kasse) {
         Freistadtbuch fb = freistadtbuch;
         if (fb == null) {
-            return Optional.empty();
+            return Festhinweis.Besitz.UNKLAR;
         }
-        return fb.staedte(weltschluessel(freistadtwelt)).stream()
-                .filter(stadt -> kasse.equals(stadt.kasse())).findFirst()
-                .map(Parzelle::eigentuemer);
+        java.util.List<Parzelle> staedte = fb.staedte(weltschluessel(freistadtwelt));
+        if (staedte.isEmpty()) {
+            return Festhinweis.Besitz.UNKLAR;
+        }
+        return staedte.stream().filter(stadt -> kasse.equals(stadt.kasse())).findFirst()
+                .map(stadt -> Festhinweis.Besitz.von(stadt.eigentuemer()))
+                .orElse(Festhinweis.Besitz.WEG);
     }
 
     /**
@@ -10807,7 +11066,290 @@ public final class FreimarkenPlugin extends JavaPlugin {
         return wirtschaft == null ? null : wirtschaft.werte().reisekosten();
     }
 
+
     // BAHN-E-METHODEN: neue Methoden direkt UEBER dieser Zeile
+
+    // --- Bahn V45 [13.12.2026]: die Hochwald-Sicherung -----------------------------------
+
+    /**
+     * DIE HOCHWALD-SICHERUNG [13.12.2026, V45, Plan 8.2]: hochwald.sicherung lesen, Ablage
+     * (MariaDB oder Speicher), Buch mit der Steuersperre, alle Sicherungen in den Speicher,
+     * die Ortsregel fuer die Schutzwache und {@code /hochwald}. Fehlt die Welt, gibt es
+     * keine Wache (Freibau ueberall) und der Befehl sagt es. Kann das Buch nicht laden,
+     * ist der ganze Hochwald zu - die sichere Richtung.
+     */
+    private void richteHochwaldEin() {
+        Hochwaldliste.Ergebnis liste = Hochwaldliste.ausKonfiguration(getConfig());
+        liste.klagen().forEach(getLogger()::severe);
+        liste.bericht().forEach(getLogger()::info);
+        hochwaldwerte = liste.werte();
+        hochwaldweltName = liste.welt();
+        World welt = welten.get(hochwaldweltName);
+        if (welt == null || kasse == null || zug == null) {
+            getLogger().severe(Hochwaldliste.PFAD_WELT + " ist " + hochwaldweltName
+                    + ", und diese Welt steht nicht im Abschnitt welten: (oder Kasse/Zug"
+                    + " fehlen) - /hochwald bleibt ohne Wirkung, im Hochwald gilt Freibau"
+                    + " ohne Sicherungen.");
+            hochwaldBefehle = new HochwaldBefehle(null, sprache,
+                    weltschluessel(hochwaldweltName), null, this);
+            return;
+        }
+        de.freimarken.kern.Sicherungsablage ablage;
+        if (datenbank != null) {
+            ablage = new de.freimarken.daten.MariaSicherungen(datenbank);
+        } else {
+            ablage = new de.freimarken.kern.SpeicherSicherungen();
+            getLogger().warning("Speicherbetrieb: Die HOCHWALD-SICHERUNGEN liegen nur im"
+                    + " Speicher - nach einem Neustart sind sie weg.");
+        }
+        String schluessel = weltschluessel(hochwaldweltName);
+        de.freimarken.kern.Hochwaldbuch hochwaldbuch =
+                new de.freimarken.kern.Hochwaldbuch(ablage, kasse, zug, () -> hochwaldwerte,
+                        liste.werte().feldgroesse());
+        hochwaldbuch.gibSteuersperre(steuerweiche);
+        // V45-Nacharbeit: kein Kauf ueber fremdem Bau - alles, was das Blockbuch noch weiss.
+        if (blockbuchablage != null) {
+            hochwaldbuch.gibFremdbau(de.freimarken.kern.Fremdbau.ausBlockbuch(
+                    blockbuchablage, uhr::instant, () -> blockbuchwerte.fristTage(),
+                    () -> rueckweggrenzen.hoechsteBloecke()));
+        } else {
+            // Ohne Blockbuch nicht nachsehbar: die sichere Richtung, kein Verkauf.
+            hochwaldbuch.gibFremdbau((w, feld, k) -> {
+                throw new IllegalStateException("kein Blockbuch");
+            });
+        }
+        if (!blockbuchwerte.schreibt(schluessel, de.freimarken.kern.Blocktat.SETZEN, true,
+                "stone")) {
+            getLogger().warning("Das Blockbuch schreibt im Hochwald kein 'setzen' - die"
+                    + " Kaufsperre ueber fremdem Bau sieht dort nichts. Bitte blockbuch.welten"
+                    + " (oder blockbuch.taten) fuer " + hochwaldweltName + " pruefen.");
+        }
+        try {
+            hochwaldbuch.lade();
+        } catch (RuntimeException fehler) {
+            getLogger().log(java.util.logging.Level.SEVERE, "Die Hochwald-Sicherungen sind"
+                    + " nicht lesbar - im Hochwald wird bis zum naechsten Start JEDES Bauen"
+                    + " abgelehnt. Ein stilles Ja liesse jeden in jeder Sicherung abbauen.",
+                    fehler);
+            hochwaldwache = new Hochwaldwache(null, weltschluessel(hochwaldweltName),
+                    sprache);
+            hochwaldBefehle = new HochwaldBefehle(null, sprache,
+                    weltschluessel(hochwaldweltName), null, this);
+            return;
+        }
+        hochwaldwache = new Hochwaldwache(hochwaldbuch, weltschluessel(hochwaldweltName),
+                sprache);
+        hochwaldBefehle = new HochwaldBefehle(hochwaldbuch, sprache,
+                weltschluessel(hochwaldweltName),
+                welt::getSpawnLocation, this);
+        getLogger().info("Hochwald-Sicherung aktiv in " + schluessel + ": "
+                + hochwaldbuch.anzahl() + " Sicherungen, Felder zu "
+                + hochwaldbuch.feldgroesse() + " Bloecken; darin baut nur der Eigentuemer, sonst"
+                + " Freibau.");
+    }
+
+    /** hochwald.sicherung beim Neuladen - Feldgroesse und Welt erst nach einem Neustart. */
+    private List<String> uebernimmHochwald(
+            org.bukkit.configuration.ConfigurationSection datei) {
+        Hochwaldliste.Ergebnis neu = Hochwaldliste.ausKonfiguration(datei);
+        neu.klagen().forEach(getLogger()::severe);
+        List<String> zeilen = new java.util.ArrayList<>(Hochwaldliste.neuladezeilen(
+                hochwaldwerte, hochwaldweltName, neu));
+        zeilen.addAll(neu.klagen());
+        hochwaldwerte = Hochwaldliste.mitStartfeld(neu.werte(),
+                hochwaldwerte.feldgroesse());
+        return zeilen;
+    }
+    // BAHN-V45-METHODEN: neue Methoden direkt UEBER dieser Zeile
+
+    /**
+     * DIE GEGNER [12.12.2026, Q45, Minibosse G1+G2]: gegner.yml lesen, Ablage (MariaDB oder
+     * Speicher), Erstattung offener Lockmittel-Kaempfe, Gegnerwache. Die Ortsregel fragt
+     * dieselben Zustaendigkeiten wie die Weltregeln (bauwelten), das offene Meer nach dem
+     * Inselplan und die Insel-Stufe der Wolkeninsel.
+     */
+    private void richteGegnerEin() {
+        de.freimarken.kern.Gegnerleser.Weltlage lage = Gegnerwerk.weltlage(getConfig());
+        gegnerwerk = new Gegnerwerk(this, lage);
+        // [Y47] Beute gegen die Ankaufschilder des Bundes - bei Start und Neuladen.
+        gegnerwerk.gibAnkauf(this::bundankaufpreise);
+        if (kasse == null || zug == null) {
+            getLogger().warning("Gegner: ohne Kasse oder Zug erscheinen keine Gegner.");
+            return;
+        }
+        de.freimarken.kern.Gegnerablage ablage;
+        if (datenbank != null) {
+            ablage = new de.freimarken.daten.MariaGegner(datenbank);
+        } else {
+            ablage = new de.freimarken.kern.SpeicherGegner();
+            getLogger().warning("Speicherbetrieb: Abklingzeiten und Kaempfe der GEGNER liegen"
+                    + " nur im Speicher - nach einem Neustart sind sie weg.");
+        }
+        Map<String, String> namen = new java.util.HashMap<>();
+        for (String name : angaben.keySet()) {
+            namen.put(weltschluessel(name), name);
+        }
+        de.freimarken.kern.Inselplan plan = de.freimarken.kern.Inselplan.hafenwerder();
+        Gegnerwache.Ortsfrage frage = new Gegnerwache.Ortsfrage() {
+            @Override
+            public de.freimarken.kern.Gegnerort.Lage lage(String welt) {
+                String schluessel = weltschluessel(welt);
+                Zustaendigkeit wer = bauwelten.get(schluessel);
+                Weltangabe angabe = angaben.get(welt);
+                boolean inseln = angabe != null && angabe.art() == Weltangabe.Art.INSELN;
+                return new de.freimarken.kern.Gegnerort.Lage() {
+                    @Override
+                    public java.util.Optional<Einheit> einheit(int x, int z) {
+                        return wer == null ? java.util.Optional.empty()
+                                : wer.fuer(schluessel, x, z);
+                    }
+
+                    @Override
+                    public boolean ganzGebaut() {
+                        return wer != null && wer.ganzGebaut();
+                    }
+
+                    @Override
+                    public boolean imFrieden() {
+                        return lage.frieden().contains(welt);
+                    }
+
+                    @Override
+                    public boolean istEigen(Einheit e, java.util.UUID spieler, int x,
+                                            int z) {
+                        Wolkenbuch wb = wolkenbuch;
+                        return wb != null && wb.darfBauen(schluessel, spieler, x, z);
+                    }
+
+                    @Override
+                    public boolean offenesMeer(int x, int z) {
+                        return inseln && plan.feldBei(x, z)
+                                == de.freimarken.kern.Inselplan.Feld.OFFENES_MEER;
+                    }
+                };
+            }
+
+            @Override
+            public int inselstufe(String welt, int x, int z, java.util.UUID spieler) {
+                Wolkenbuch wb = wolkenbuch;
+                ZwischenspeicherWolken staende = wolkenstaende;
+                if (wb == null || staende == null || spieler == null) {
+                    return -1;
+                }
+                try {
+                    return wb.inselAn(weltschluessel(welt), x, z)
+                            .filter(p -> p.darfBauen(spieler))
+                            .map(p -> staende.stand(p.id()).stufe()).orElse(-1);
+                } catch (RuntimeException stoerung) {
+                    return -1;
+                }
+            }
+        };
+        gegnerwache = gegnerwerk.baue(ablage, kasse, zug, () -> sprache,
+                w -> namen.get(w.key().asString()), frage, uhr::millis, uhr::instant);
+        // Zweitkonten, Jaeger und Abholfach [Q45 G4] - dieselben Ablagen wie ueberall.
+        gegnerwache.gibAnbindung(new Gegnerwache.Anbindung() {
+            @Override
+            public java.util.Set<java.util.UUID> teilen(java.util.UUID spieler) {
+                java.util.Set<java.util.UUID> aus = new java.util.LinkedHashSet<>();
+                adressablage().teilen(spieler).forEach(e -> aus.add(e.spieler()));
+                return aus;
+            }
+
+            @Override
+            public boolean haeltBeruf(java.util.UUID spieler, String beruf) {
+                Berufsablage b = berufsablage;
+                return b != null && b.lies(spieler).berufe().contains(beruf);
+            }
+
+            @Override
+            public List<String> verleihe(java.util.UUID spieler, List<String> kosmetik) {
+                // Dieselbe Regel wie Jagd und Bundesprojekte: nur Spielerkosmetik, nur frei.
+                List<String> neu = new java.util.ArrayList<>();
+                for (String schluessel : kosmetik) {
+                    java.util.Optional<de.freimarken.kern.Kosmetikposten> posten =
+                            wirtschaft.werte().muenzhaus().kosmetik().posten(schluessel);
+                    if (posten.isEmpty() || posten.get().art().traeger()
+                            != de.freimarken.kern.Kosmetikart.Traeger.SPIELER) {
+                        getLogger().severe("Gegner: Titel " + schluessel + " steht nicht als"
+                                + " Spielerkosmetik unter muenzhaus.kosmetik.posten - nicht"
+                                + " vergeben.");
+                        continue;
+                    }
+                    de.freimarken.kern.Kosmetikposten ware = posten.get();
+                    if (kosmetikablage.erwirb(new de.freimarken.kern.Kosmetikstueck(spieler,
+                            ware.art(), ware.schluessel(), spieler, 0L, uhr.instant()))) {
+                        neu.add(ware.schluessel());
+                    }
+                }
+                return neu;
+            }
+
+            @Override
+            public void insFach(java.util.UUID spieler,
+                                List<org.bukkit.inventory.ItemStack> stuecke) {
+                Abholablage fach = abholablage;
+                if (fach == null) {
+                    throw new IllegalStateException("kein Abholfach");
+                }
+                List<de.freimarken.kern.Abholgut> gut = new java.util.ArrayList<>();
+                for (org.bukkit.inventory.ItemStack s : stuecke) {
+                    gut.add(new de.freimarken.kern.Abholgut(Ladenware.beschriftung(s),
+                            Ladenware.alsText(s)));
+                }
+                fach.lege(spieler, "gegner", uhr.instant(), gut);
+            }
+        });
+        getServer().getPluginManager().registerEvents(gegnerwache, this);
+        gegnerwache.starte();
+        // [Y47] Die Chronik liest die Siege - dieselbe Ablage, die Werte von jetzt.
+        if (chroniklauf != null) {
+            Gegnerwerk werk = gegnerwerk;
+            chroniklauf.gibGegner(() -> werk.buch() == null ? null : werk.buch().ablage(),
+                    werk::werte, welt -> {
+                        Weltangabe angabe = angaben.get(welt);
+                        return angabe == null ? null : angabe.anzeigename();
+                    });
+        }
+        // Der Lockmittel-Haendler [Q45 G3]: Figur mit menue: lockmittel, Ort von der Bauseite.
+        if (ortsmenues != null) {
+            Gegnerwerk werk = gegnerwerk;
+            ortsmenues.melde("lockmittel", new Lockmittelmenue(werk::werte, sprache::betrag)
+                    .alsOrtsseite(), LockmittelBefehle.RECHT);
+        } else {
+            getLogger().severe("Gegner: kein Ortsmenue - der Lockmittel-Haendler bleibt stumm;"
+                    + " /lockmittel geht weiter.");
+        }
+    }
+    /**
+     * Die Ankaufschilder des Bundes [Y47]: Material (wie in /give) -> der beste Preis je
+     * Stueck. Ware mit Besonderheit (Name, Verzauberung) hat kein Material und faellt weg;
+     * eine unlesbare Ware ebenso. Leer, solange die Shops nicht gelesen sind.
+     */
+    private Map<String, de.freimarken.kern.Gegnerankauf.Preis> bundankaufpreise() {
+        Map<String, de.freimarken.kern.Gegnerankauf.Preis> aus = new java.util.TreeMap<>();
+        if (shopablage == null || !shopablage.istGefuellt()) {
+            return aus;
+        }
+        for (Kistenshop shop : shopablage.alle()) {
+            if (!Bundankauf.istAnkaufstand(shop, Handelsart.KUNDE_VERKAUFT)
+                    || !shop.kauftWare()) {
+                continue;
+            }
+            try {
+                Shopware.gegenstand(shop.ware()).ifPresent(g -> aus.merge(
+                        de.freimarken.kern.Gegnerankauf.material(g),
+                        new de.freimarken.kern.Gegnerankauf.Preis(shop.verkaufpreis(),
+                                shop.menge()),
+                        de.freimarken.kern.Gegnerankauf.Preis::hoeher));
+            } catch (RuntimeException unlesbar) {
+                getLogger().fine("Gegner: Bundschild " + shop.schluessel()
+                        + " nicht lesbar - nicht verglichen.");
+            }
+        }
+        return aus;
+    }
+    // BAHN-Q45-METHODEN: neue Methoden direkt UEBER dieser Zeile
 
     /**
      * DIE GRENZEN JE CHUNK [11.12.2026, F40]: liest {@code chunkgrenzen:} und meldet die

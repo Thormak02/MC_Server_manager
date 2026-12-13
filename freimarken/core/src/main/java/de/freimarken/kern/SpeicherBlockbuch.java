@@ -229,4 +229,30 @@ public final class SpeicherBlockbuch implements Blockbuchablage {
                     + " Pflicht, weil dies die groesste Tabelle des Projekts ist.");
         }
     }
+
+    @Override
+    public int gesetztIn(UUID spieler, String welt, Quader kasten,
+                         int hoechstens) {
+        if (spieler == null || welt == null || welt.isBlank() || kasten == null) {
+            throw new IllegalArgumentException("Gezaehlt wird fuer einen Spieler in einem"
+                    + " Kasten einer Welt");
+        }
+        pruefeGrenze(hoechstens);
+        int gezaehlt = 0;
+        for (Blockzeile zeile : zeilen) {
+            if (gezaehlt >= hoechstens) {
+                break;
+            }
+            if (zeile.tat() != Blocktat.SETZEN || !zeile.gelungen()
+                    || zurueckgenommen.contains(zeile.id())
+                    || !zeile.spieler().equals(spieler)
+                    || !zeile.ort().welt().equals(welt)
+                    || !kasten.enthaelt(zeile.ort().x(), zeile.ort().y(),
+                            zeile.ort().z())) {
+                continue;
+            }
+            gezaehlt++;
+        }
+        return gezaehlt;
+    }
 }

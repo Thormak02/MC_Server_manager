@@ -18,18 +18,19 @@ class GrenzenTest {
     private static final UUID A = UUID.fromString("00000000-0000-0000-0000-00000000000a");
 
     @Test
-    @DisplayName("Marktstadt-Parzelle: Rasterplan, auch bei negativen Nummern")
+    @DisplayName("Markstadt-Parzelle: Rasterplan, auch bei negativen Nummern")
     void parzelle() {
-        Rasterplan plan = Rasterplan.marktstadt();
+        Rasterplan plan = Rasterplan.alt();
         for (int[] stelle : new int[][] {{5, 7}, {-1, -1}, {-300, 450}}) {
             int x = stelle[0];
             int z = stelle[1];
-            Grenzen.Grenze g = Grenzen.imRaster(Grenzen.Art.PARZELLE, plan.rasterWeite(),
-                    plan.parzellenKante(), plan.parzelleX(x), plan.parzelleZ(z), A, null);
+            Grenzen.Grenze g = Grenzen.imRaster(Grenzen.Art.PARZELLE, plan.rasterWeiteX(),
+                    plan.rasterWeiteZ(), plan.parzellenBreite(), plan.parzellenTiefe(),
+                    plan.parzelleX(x), plan.parzelleZ(z), A, null);
             assertEquals(plan.ursprungX(plan.parzelleX(x)), g.vonX());
             assertEquals(plan.ursprungZ(plan.parzelleZ(z)), g.vonZ());
-            assertEquals(plan.parzellenKante(), g.bisX() - g.vonX() + 1);
-            assertEquals(plan.parzellenKante(), g.bisZ() - g.vonZ() + 1);
+            assertEquals(plan.parzellenBreite(), g.bisX() - g.vonX() + 1);
+            assertEquals(plan.parzellenTiefe(), g.bisZ() - g.vonZ() + 1);
             // Jede Stelle INNERHALB des Rechtecks liegt laut Plan auf Bauland.
             assertEquals(Rasterplan.Feld.PARZELLE, plan.feldBei(g.vonX(), g.vonZ()));
             assertEquals(Rasterplan.Feld.PARZELLE, plan.feldBei(g.bisX(), g.bisZ()));

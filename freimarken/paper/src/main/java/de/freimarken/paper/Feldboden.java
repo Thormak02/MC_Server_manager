@@ -17,14 +17,14 @@ import org.bukkit.Material;
  * Geometrien; eine gemeinsame Tabelle muesste beide Aufzaehlungen kennen und haette fuer
  * jede Haelfte Faelle, die nie vorkommen.
  *
- * <p>Die Hoehe ist DIESELBE Zahl wie in der Marktstadt, und das ist Absicht: Zwei gebaute
+ * <p>Die Hoehe ist DIESELBE Zahl wie in der Markstadt, und das ist Absicht: Zwei gebaute
  * Welten, in denen der Boden verschieden hoch liegt, fuehlen sich verschieden an, ohne
  * dass es dafuer einen Grund gaebe. Geteilt wird die Zahl trotzdem nicht - sie gehoert
  * jeder Welt selbst, und eine davon darf sich eines Tages aendern.
  */
 final class Feldboden {
 
-    /** Hoehe der begehbaren Oberflaeche - wie in der Marktstadt. */
+    /** Hoehe der begehbaren Oberflaeche - wie in der Markstadt. */
     static final int BODEN = 62;
 
     /** Unterste Erdschicht; darunter ist Stein. */
@@ -68,7 +68,7 @@ final class Feldboden {
      * Was unter der Oberflaeche liegt - und ueber der Leere liegt nichts.
      *
      * <p>Unter einem Stadtfeld: drei Schichten Erde, darunter Stein, auf der
-     * Weltunterkante Grundgestein - dieselbe Spalte wie in der Marktstadt.
+     * Weltunterkante Grundgestein - dieselbe Spalte wie in der Markstadt.
      *
      * <p><b>Unter der Barriere steht die Barriere weiter</b> [berichtigt 11.11.2026].
      * Vorher war dort Luft, mit der Begruendung, eine Saeule aus Stein waere ein Steg um

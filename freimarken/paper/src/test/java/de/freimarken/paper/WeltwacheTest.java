@@ -66,7 +66,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Die Weltregeln")
 class WeltwacheTest {
 
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
     private static final String KORNMARK = "freimarken:kornmark";
     private static final String ALTFURT = "freimarken:altfurt";
     private static final String FREISTAEDTE = "freimarken:freistaedte";
@@ -76,7 +76,7 @@ class WeltwacheTest {
     private SpeicherLager lager;
     private Besitzbuch buch;
     private Rasterplan plan;
-    private World marktstadt;
+    private World markstadt;
     private World kornmark;
     private final List<String> gemeldet = new ArrayList<>();
 
@@ -85,7 +85,7 @@ class WeltwacheTest {
         Serverprobe.einmalSetzen();
         Serverprobe.keineWeltenMehr();
         gemeldet.clear();
-        marktstadt = Serverprobe.welt(MARKTSTADT);
+        markstadt = Serverprobe.welt(MARKSTADT);
         kornmark = Serverprobe.welt(KORNMARK);
         lager = new SpeicherLager();
         buch = buchMit(lager);
@@ -93,33 +93,33 @@ class WeltwacheTest {
     }
 
     private Besitzbuch buchMit(BesitzLager welches) {
-        return new Besitzbuch(Stadtgrenze.marktstadt(), welches,
+        return new Besitzbuch(Stadtgrenze.alt(), welches,
                 new SpeicherKasse(Wirtschaftswerte.VORGABE_STARTGUTHABEN),
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
     }
 
     /**
-     * Eine Wache mit diesen Regeln fuer die Marktstadt und KEINER fuer die Kornmark.
+     * Eine Wache mit diesen Regeln fuer die Markstadt und KEINER fuer die Kornmark.
      *
      * <p>Die Kornmark steht ausdruecklich mit einer leeren Liste darin und fehlt nicht:
      * Eine fehlende Welt folgte der Vorgabe, und hier soll der Unterschied zwischen
      * "hier nicht" und "nicht eingetragen" geprueft werden.
      */
-    private Weltwache wache(Weltregel... fuerDieMarktstadt) {
-        return wacheMitBuch(buch, fuerDieMarktstadt);
+    private Weltwache wache(Weltregel... fuerDieMarkstadt) {
+        return wacheMitBuch(buch, fuerDieMarkstadt);
     }
 
-    private Weltwache wacheMitBuch(Besitzbuch welches, Weltregel... fuerDieMarktstadt) {
+    private Weltwache wacheMitBuch(Besitzbuch welches, Weltregel... fuerDieMarkstadt) {
         Weltregelwerte werte = new Weltregelwerte(Set.of(),
-                Map.of(MARKTSTADT, Set.of(fuerDieMarktstadt), KORNMARK, Set.of()));
-        return new Weltwache(() -> werte, Map.of(MARKTSTADT, ausBuch(welches)),
+                Map.of(MARKSTADT, Set.of(fuerDieMarkstadt), KORNMARK, Set.of()));
+        return new Weltwache(() -> werte, Map.of(MARKSTADT, ausBuch(welches)),
                 mitschreiber());
     }
 
     /**
-     * Die Zustaendigkeit der Marktstadt - dieselbe Form, die das Plugin baut.
+     * Die Zustaendigkeit der Markstadt - dieselbe Form, die das Plugin baut.
      *
-     * <p>Die ART kommt aus der ZEILE und nicht aus einer Konstante: Marktstadt,
+     * <p>Die ART kommt aus der ZEILE und nicht aus einer Konstante: Markstadt,
      * Freistaedte, Werder und Wolken teilen dasselbe Lager, und eine Parzelle
      * kennt ihre Art selbst.
      */
@@ -159,7 +159,7 @@ class WeltwacheTest {
 
     /** Die Mitte der Parzelle (px/pz) als Weltstelle. */
     private Location mitteVon(int px, int pz) {
-        return in(marktstadt, plan.mitteX(px), plan.mitteZ(pz));
+        return in(markstadt, plan.mitteX(px), plan.mitteZ(pz));
     }
 
     // === Die weltweiten Regeln ==============================================
@@ -199,7 +199,7 @@ class WeltwacheTest {
         Weltwache wache = wache(Weltregel.EXPLOSION);
         Location frei = mitteVon(0, 0);
 
-        assertTrue(buch.zustaendigerBesitz(MARKTSTADT, frei.getBlockX(),
+        assertTrue(buch.zustaendigerBesitz(MARKSTADT, frei.getBlockX(),
                 frei.getBlockZ()).isEmpty(), "zur Sicherheit: wirklich niemandes Grund");
         assertTrue(wache.greift(frei, Weltregel.EXPLOSION),
                 "kein Besitz, und die Regel greift trotzdem");
@@ -223,7 +223,7 @@ class WeltwacheTest {
     @Test
     @DisplayName("Von draussen in fremden Besitz ist ein Uebergriff")
     void vonDraussenHineinIstUebergriff() {
-        lager.anlegen(MARKTSTADT, 0, 0, ANNA, 0L);
+        lager.anlegen(MARKSTADT, 0, 0, ANNA, 0L);
         Weltwache wache = wache(Weltregel.FLUESSIGKEIT);
 
         assertTrue(wache.uebergriff(aufDemWeg(), mitteVon(0, 0)),
@@ -236,7 +236,7 @@ class WeltwacheTest {
         // DIE FRAGE IST BEWUSST EINSEITIG: Eine Farm am Parzellenrand laesst Wasser auf
         // den Weg laufen, und das ist niemandes Schaden. Die andere Richtung
         // mitzuverbieten waere naheliegend und falsch.
-        lager.anlegen(MARKTSTADT, 0, 0, ANNA, 0L);
+        lager.anlegen(MARKSTADT, 0, 0, ANNA, 0L);
         Weltwache wache = wache(Weltregel.FLUESSIGKEIT);
 
         Location drin = mitteVon(0, 0);
@@ -248,13 +248,13 @@ class WeltwacheTest {
     @Test
     @DisplayName("Innerhalb derselben Parzelle ist KEINER")
     void innerhalbDerselbenParzelleIstKeiner() {
-        lager.anlegen(MARKTSTADT, 0, 0, ANNA, 0L);
+        lager.anlegen(MARKSTADT, 0, 0, ANNA, 0L);
         Weltwache wache = wache(Weltregel.FLUESSIGKEIT);
 
         Location eine = mitteVon(0, 0);
-        Location andere = in(marktstadt, eine.getBlockX() + 1, eine.getBlockZ() + 1);
+        Location andere = in(markstadt, eine.getBlockX() + 1, eine.getBlockZ() + 1);
 
-        assertTrue(buch.zustaendigerBesitz(MARKTSTADT, andere.getBlockX(),
+        assertTrue(buch.zustaendigerBesitz(MARKSTADT, andere.getBlockX(),
                 andere.getBlockZ()).isPresent(), "beide Stellen in derselben Parzelle");
         assertFalse(wache.uebergriff(eine, andere),
                 "sonst funktionierte keine Farm auf der eigenen Parzelle");
@@ -267,8 +267,8 @@ class WeltwacheTest {
         // der den Unterschied zeigt: Zwischen zwei Parzellen liegt ein Weg, der allen
         // gehoert. Wer dort Lava laufen laesst, schadet der Stadt - auch wenn beide
         // Enden ihm gehoeren.
-        Parzelle eine = lager.anlegen(MARKTSTADT, 0, 0, ANNA, 0L);
-        Parzelle andere = lager.anlegen(MARKTSTADT, 1, 0, ANNA, 0L);
+        Parzelle eine = lager.anlegen(MARKSTADT, 0, 0, ANNA, 0L);
+        Parzelle andere = lager.anlegen(MARKSTADT, 1, 0, ANNA, 0L);
         Weltwache wache = wache(Weltregel.FLUESSIGKEIT);
 
         assertEquals(eine.eigentuemer(), andere.eigentuemer(),
@@ -284,18 +284,18 @@ class WeltwacheTest {
         // nur die weltweiten Regeln eintraegt: Kolben und Fluessigkeit braeuchten eine
         // Besitzgrenze, die es dort nicht gibt, und wuerden nichts tun.
         // DER RIEGEL BRAUCHT SEINEN ZUSTAND. Vorher standen hier die Koordinaten
-        // 0/0 und 1/0 - und die sind AUCH in der Marktstadt Mauer. Damit war die
+        // 0/0 und 1/0 - und die sind AUCH in der Markstadt Mauer. Damit war die
         // Probe gruen, ob der Weltriegel da war oder nicht.
         //
-        // Jetzt dieselben Koordinaten, die in der Marktstadt ein Uebergriff sind:
+        // Jetzt dieselben Koordinaten, die in der Markstadt ein Uebergriff sind:
         // Faellt der Riegel weg, fragt die Wache das Besitzbuch mit der
         // Parzellenwelt, findet Annas Parzelle und bricht ab.
-        lager.anlegen(MARKTSTADT, 0, 0, ANNA, 0L);
+        lager.anlegen(MARKSTADT, 0, 0, ANNA, 0L);
         Weltwache wache = wache(Weltregel.FLUESSIGKEIT);
         Location drin = mitteVon(0, 0);
 
         assertTrue(wache.uebergriff(aufDemWeg(), drin),
-                "in der Marktstadt IST das ein Uebergriff - sonst prueft der Satz darunter"
+                "in der Markstadt IST das ein Uebergriff - sonst prueft der Satz darunter"
                         + " nichts");
         assertFalse(wache.uebergriff(
                         in(kornmark, aufDemWeg().getBlockX(),
@@ -310,13 +310,13 @@ class WeltwacheTest {
         // Wasser, das zwischen zwei Parzellen ueber den Weg laeuft, beruehrt
         // niemandes Besitz. Haengte die Frage an der QUELLE, waere jeder Fluss auf
         // oeffentlichem Grund abgebrochen - und das ist die Haelfte der
-        // Marktstadt.
-        lager.anlegen(MARKTSTADT, 0, 0, ANNA, 0L);
+        // Markstadt.
+        lager.anlegen(MARKSTADT, 0, 0, ANNA, 0L);
         Weltwache wache = wache(Weltregel.FLUESSIGKEIT);
         Location weg = aufDemWeg();
-        Location daneben = in(marktstadt, weg.getBlockX(), weg.getBlockZ() + 1);
+        Location daneben = in(markstadt, weg.getBlockX(), weg.getBlockZ() + 1);
 
-        assertTrue(buch.zustaendigerBesitz(MARKTSTADT, daneben.getBlockX(),
+        assertTrue(buch.zustaendigerBesitz(MARKSTADT, daneben.getBlockX(),
                 daneben.getBlockZ()).isEmpty(), "beide Enden gehoeren niemandem");
         assertFalse(wache.uebergriff(weg, daneben));
     }
@@ -365,14 +365,14 @@ class WeltwacheTest {
     @Test
     @DisplayName("Der bewegte Block selbst gehoert jemandem")
     void kolbenSchiebtFremdenBlock() {
-        lager.anlegen(MARKTSTADT, 0, 0, BERT, 0L);
+        lager.anlegen(MARKSTADT, 0, 0, BERT, 0L);
         Weltwache wache = wache(Weltregel.KOLBEN);
         int randX = ersteParzellenspalte();
 
         // Der Kolben steht auf dem Weg, der bewegte Block in Berts Parzelle. Die
         // Richtung fuehrt WIEDER HINAUS - damit haengt dieser Fall allein am Block.
-        Block kolben = marktstadt.getBlockAt(randX - 1, 64, plan.mitteZ(0));
-        Block bewegt = marktstadt.getBlockAt(randX, 64, plan.mitteZ(0));
+        Block kolben = markstadt.getBlockAt(randX - 1, 64, plan.mitteZ(0));
+        Block bewegt = markstadt.getBlockAt(randX, 64, plan.mitteZ(0));
 
         assertTrue(wache.kolbenUeberschreitet(kolben, List.of(bewegt), BlockFace.WEST),
                 "der bewegte Block gehoert Bert, der Kolben niemandem");
@@ -384,14 +384,14 @@ class WeltwacheTest {
         // DER FALL, DEN DER ERSTE NICHT DECKT: Ein Block, der auf dem Weg steht und auf
         // die fremde Parzelle geschoben wird, ueberschreitet die Grenze erst durch die
         // Bewegung. Ohne diese Probe koennte die Haelfte hinter dem ODER fehlen.
-        lager.anlegen(MARKTSTADT, 0, 0, BERT, 0L);
+        lager.anlegen(MARKSTADT, 0, 0, BERT, 0L);
         Weltwache wache = wache(Weltregel.KOLBEN);
         int randX = ersteParzellenspalte();
 
-        Block kolben = marktstadt.getBlockAt(randX - 2, 64, plan.mitteZ(0));
-        Block bewegt = marktstadt.getBlockAt(randX - 1, 64, plan.mitteZ(0));
+        Block kolben = markstadt.getBlockAt(randX - 2, 64, plan.mitteZ(0));
+        Block bewegt = markstadt.getBlockAt(randX - 1, 64, plan.mitteZ(0));
 
-        assertTrue(buch.zustaendigerBesitz(MARKTSTADT, randX - 1, plan.mitteZ(0))
+        assertTrue(buch.zustaendigerBesitz(MARKSTADT, randX - 1, plan.mitteZ(0))
                 .isEmpty(), "der bewegte Block selbst gehoert niemandem");
         assertTrue(wache.kolbenUeberschreitet(kolben, List.of(bewegt), BlockFace.EAST),
                 "aber einen Schritt nach Osten liegt Berts Parzelle");
@@ -402,12 +402,12 @@ class WeltwacheTest {
     void ohneRegelSchiebtDerKolben() {
         // DER RIEGEL BRAUCHT SEINEN ZUSTAND: Ohne diesen Satz waeren die zwei Proben
         // darueber auch gruen, wenn kolbenUeberschreitet IMMER true gaebe.
-        lager.anlegen(MARKTSTADT, 0, 0, BERT, 0L);
+        lager.anlegen(MARKSTADT, 0, 0, BERT, 0L);
         Weltwache wache = wache(Weltregel.EXPLOSION);
         int randX = ersteParzellenspalte();
 
-        Block kolben = marktstadt.getBlockAt(randX - 1, 64, plan.mitteZ(0));
-        Block bewegt = marktstadt.getBlockAt(randX, 64, plan.mitteZ(0));
+        Block kolben = markstadt.getBlockAt(randX - 1, 64, plan.mitteZ(0));
+        Block bewegt = markstadt.getBlockAt(randX, 64, plan.mitteZ(0));
 
         assertFalse(wache.kolbenUeberschreitet(kolben, List.of(bewegt), BlockFace.WEST));
     }
@@ -417,12 +417,12 @@ class WeltwacheTest {
     void kolbenAufEigenemGrundSchiebt() {
         // Redstone ist Spielinhalt. Eine Regel, die auch den eigenen Kolben anhaelt,
         // naehme mehr, als sie dem Nachbarn gibt.
-        lager.anlegen(MARKTSTADT, 0, 0, BERT, 0L);
+        lager.anlegen(MARKSTADT, 0, 0, BERT, 0L);
         Weltwache wache = wache(Weltregel.KOLBEN);
         Location mitte = mitteVon(0, 0);
 
-        Block kolben = marktstadt.getBlockAt(mitte.getBlockX(), 64, mitte.getBlockZ());
-        Block bewegt = marktstadt.getBlockAt(mitte.getBlockX() + 1, 64,
+        Block kolben = markstadt.getBlockAt(mitte.getBlockX(), 64, mitte.getBlockZ());
+        Block bewegt = markstadt.getBlockAt(mitte.getBlockX() + 1, 64,
                 mitte.getBlockZ());
 
         assertFalse(wache.kolbenUeberschreitet(kolben, List.of(bewegt), BlockFace.EAST));
@@ -438,13 +438,13 @@ class WeltwacheTest {
         // herein; dieselbe Bauart wie beim Wirtschaftsstand.
         Weltregelwerte[] halter = {new Weltregelwerte(Set.of(), Map.of())};
         Weltwache wache = new Weltwache(() -> halter[0],
-                Map.of(MARKTSTADT, ausBuch(buch)), mitschreiber());
+                Map.of(MARKSTADT, ausBuch(buch)), mitschreiber());
 
         assertFalse(wache.greift(mitteVon(0, 0), Weltregel.EXPLOSION),
                 "noch nichts eingetragen");
 
         halter[0] = new Weltregelwerte(Set.of(),
-                Map.of(MARKTSTADT, EnumSet.of(Weltregel.EXPLOSION)));
+                Map.of(MARKSTADT, EnumSet.of(Weltregel.EXPLOSION)));
 
         assertTrue(wache.greift(mitteVon(0, 0), Weltregel.EXPLOSION),
                 "ohne Neustart - sonst waere /freimarken neuladen eine Zusage ohne"
@@ -607,7 +607,7 @@ class WeltwacheTest {
     void wacheBrauchtAlleAngaben() {
         Logger protokoll = mitschreiber();
         Weltregelwerte werte = Weltregelwerte.VORGABE;
-        Map<String, Zustaendigkeit> karte = Map.of(MARKTSTADT, ausBuch(buch));
+        Map<String, Zustaendigkeit> karte = Map.of(MARKSTADT, ausBuch(buch));
 
         for (Runnable versuch : List.<Runnable>of(
                 () -> new Weltwache(null, karte, protokoll),
@@ -620,10 +620,10 @@ class WeltwacheTest {
         // Namen traefe im Ereignis NIE, und die Welt waere stumm ungeschuetzt.
         // Derselbe Riegel steht in Weltregelwerte - und muss hier noch einmal
         // stehen, weil diese Karte NICHT durch jenen Konstruktor geht.
-        var ohneNamensraum = Map.of("marktstadt", ausBuch(buch));
+        var ohneNamensraum = Map.of("markstadt", ausBuch(buch));
         var fehler = assertThrows(IllegalArgumentException.class,
                 () -> new Weltwache(() -> werte, ohneNamensraum, protokoll));
-        assertTrue(fehler.getMessage().contains("marktstadt")
+        assertTrue(fehler.getMessage().contains("markstadt")
                         && fehler.getMessage().contains("namensraum:name"),
                 fehler.getMessage());
 
@@ -631,7 +631,7 @@ class WeltwacheTest {
         // die Grenzregeln stumm nichts tun. Fuer eine Welt ohne Einheiten gibt
         // es Zustaendigkeit.ganzGebauteWelt().
         var karteMitLuecke = new java.util.HashMap<String, Zustaendigkeit>();
-        karteMitLuecke.put(MARKTSTADT, null);
+        karteMitLuecke.put(MARKSTADT, null);
         var luecke = assertThrows(IllegalArgumentException.class,
                 () -> new Weltwache(() -> werte, karteMitLuecke, protokoll));
         assertTrue(luecke.getMessage().contains("ganzGebauteWelt"),
@@ -665,7 +665,7 @@ class WeltwacheTest {
 
     /** Eine Stelle, an der NIE jemandem etwas gehoeren kann - Weg oder Mauer. */
     private Location aufDemWeg() {
-        return in(marktstadt, ersteParzellenspalte() - 1, plan.mitteZ(0));
+        return in(markstadt, ersteParzellenspalte() - 1, plan.mitteZ(0));
     }
 
     /**
@@ -678,12 +678,12 @@ class WeltwacheTest {
      */
     private String lage(Location von, Location nach) {
         return "von " + von.getBlockX() + "/" + von.getBlockZ() + " (Besitz: "
-                + buch.zustaendigerBesitz(MARKTSTADT, von.getBlockX(),
+                + buch.zustaendigerBesitz(MARKSTADT, von.getBlockX(),
                         von.getBlockZ()).map(p -> "#" + p.id()).orElse("keiner")
                 + ", Feld " + plan.feldBei(von.getBlockX(), von.getBlockZ())
                 + ") nach " + nach.getBlockX() + "/" + nach.getBlockZ()
                 + " (Besitz: "
-                + buch.zustaendigerBesitz(MARKTSTADT, nach.getBlockX(),
+                + buch.zustaendigerBesitz(MARKSTADT, nach.getBlockX(),
                         nach.getBlockZ()).map(p -> "#" + p.id()).orElse("keiner")
                 + ", Feld " + plan.feldBei(nach.getBlockX(), nach.getBlockZ())
                 + "). Geklagt: " + gemeldet;
@@ -754,7 +754,7 @@ class WeltwacheTest {
     void sandfallZaehltNichtAlsWesen() {
         // DER TEUERSTE FEHLER DIESES SCHRITTES, gefunden beim Gegenlesen:
         // EntityChangeBlockEvent traegt auch das LANDEN eines FallingBlock. In der
-        // Marktstadt und in Altfurt steht wesen, also waere jeder Sandblock beim
+        // Markstadt und in Altfurt steht wesen, also waere jeder Sandblock beim
         // Bauen abgebrochen worden - und ein abgebrochenes Landen laesst den Block
         // verschwinden. Auf der EIGENEN Parzelle, weil die Regel weltweit gilt.
         assertFalse(Weltwache.wesenZaehlt(EntityType.FALLING_BLOCK),
@@ -780,7 +780,7 @@ class WeltwacheTest {
         //
         // Aber NUR bei Explosion: PHYSICS traegt den Rahmen, dessen Wand ein
         // Spieler abgebaut hat, und der soll fallen duerfen. Braeche dieser Zweig
-        // alles ab, waere ein Bilderrahmen in der Marktstadt nicht mehr abnehmbar.
+        // alles ab, waere ein Bilderrahmen in der Markstadt nicht mehr abnehmbar.
         assertTrue(Weltwache.istSprengursache(
                 org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION));
 
@@ -920,7 +920,7 @@ class WeltwacheTest {
         Weltregelwerte werte = new Weltregelwerte(
                 Set.of(Weltregel.KOLBEN, Weltregel.EXPLOSION), Map.of());
         Weltwache wache = new Weltwache(() -> werte,
-                Map.of(MARKTSTADT, ausBuch(buch)), mitschreiber());
+                Map.of(MARKSTADT, ausBuch(buch)), mitschreiber());
 
         assertFalse(wache.uebergriff(in(kornmark, 0, 0), in(kornmark, 1, 0)),
                 "keine Bauwelt, keine Grenze");

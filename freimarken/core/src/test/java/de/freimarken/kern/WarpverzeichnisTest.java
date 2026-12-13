@@ -11,18 +11,18 @@ import org.junit.jupiter.api.Test;
 /** Das Warpverzeichnis - die Ableitung aus der Weltenliste. */
 class WarpverzeichnisTest {
 
-    private static final List<String> NEUN = List.of("marktstadt", "altfurt",
+    private static final List<String> NEUN = List.of("markstadt", "altfurt",
             "freistaedte", "hafenwerder", "wolkenwerder", "hochwald", "kornmark",
             "nether", "end");
 
     @Test
     @DisplayName("Die Reihenfolge der Datei bleibt die Reihenfolge der Vorschlaege")
     void reihenfolgeBleibt() {
-        // Die Marktstadt steht oben. Wer /warp m tippt, meint fast immer sie.
+        // Die Markstadt steht oben. Wer /warp m tippt, meint fast immer sie.
         var verzeichnis = Warpverzeichnis.ausWelten(NEUN);
 
         assertEquals(NEUN, verzeichnis.welten());
-        assertEquals(List.of("marktstadt"), verzeichnis.vorschlaege("m"));
+        assertEquals(List.of("markstadt"), verzeichnis.vorschlaege("m"));
         assertEquals(List.of("hafenwerder", "hochwald"), verzeichnis.vorschlaege("h"));
         assertEquals(NEUN, verzeichnis.vorschlaege(""), "ein leerer Anfang schlaegt alles vor");
     }

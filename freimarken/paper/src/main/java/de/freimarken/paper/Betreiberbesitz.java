@@ -38,8 +38,9 @@ import java.util.UUID;
  *
  * <p>Hier stand einmal, {@code mitteX} sei dabei richtig und {@code ursprungX} falsch.
  * Das ist nachgerechnet NICHT so [22.11.2026]: Der Ursprung einer Parzelle liegt immer im
- * ersten Block der Parzelle selbst, {@code floorMod(n*71, 71)} ist 0 und damit kleiner
- * als die Kante 64, also {@code Feld.PARZELLE} und {@code floorDiv(n*71, 71) == n}. Fuer
+ * ersten Block der Parzelle selbst, {@code floorMod(n*W, W)} ist 0 (W die Rasterweite der
+ * Achse) und damit kleiner als Breite bzw. Tiefe, also {@code Feld.PARZELLE} und
+ * {@code floorDiv(n*W, W) == n}. Fuer
  * {@code zustaendigerBesitz} sind beide Koordinaten dieselbe Rasterzelle, und keine Probe
  * kann sie ueber das Ergebnis unterscheiden. Eine Zusage, die nie zu treffen ist, ist
  * keine - darum steht sie nicht mehr da. {@code mitteX} bleibt trotzdem die bessere
@@ -82,8 +83,9 @@ final class Betreiberbesitz {
          * unterscheidet an dieser Stelle nur zwischen "auf Bauland innerhalb der
          * Grenze" und allem anderen, und jenseits der Stadt ist die Antwort darum
          * KEIN_BESITZ. Ein AUSSERHALB waere ein Ausgang, den nie etwas erreicht - eine
-         * Zusage ohne Bau. Die Stadtgrenze haelt ausserdem schon das Argument des
-         * Befehls ab, das nur Nummern von {@code grenze.von()} bis {@code bis()} nimmt.
+         * Zusage ohne Bau. Das Argument des Befehls nimmt nur Nummern zwischen dem kleinsten
+         * {@code vonX()}/{@code vonZ()} und dem groessten {@code bisX()}/{@code bisZ()}
+         * der Grenze [43d].
          */
         NOCH_FREI,
 

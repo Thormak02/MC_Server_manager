@@ -170,7 +170,7 @@
     65,
     -10
    ],
-   "text": "Anmeldung und Regeln. Deine erste Parzelle in der Marktstadt ist gratis: /parzelle nehmen."
+   "text": "Anmeldung und Regeln. Deine erste Parzelle in der Markstadt ist gratis: /parzelle nehmen."
   },
   {
    "id": "muenzhaus",
@@ -326,7 +326,7 @@
     18,
     -131
    ],
-   "text": "Portale in die Marktstadt (Parzellen) und in die Freistädte."
+   "text": "Portale in die Markstadt (Parzellen) und in die Freistädte."
   },
   {
    "id": "tor_west",
@@ -521,15 +521,15 @@
    "farbe": "#7fd0ff"
   },
   {
-   "id": "portal_marktstadt",
+   "id": "portal_markstadt",
    "art": "portal",
-   "name": "Portal: Marktstadt",
+   "name": "Portal: Markstadt",
    "punkt": [
     -1,
     -134
    ],
-   "text": "Führt nach Marktstadt – Parzellen. Im Nordtor, westliche Nische. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg marktstadt.",
-   "ziel": "marktstadt",
+   "text": "Führt nach Markstadt – Parzellen je 24 × 32 Blöcke. Im Nordtor, westliche Nische. Die Wegweiser in der Stadt zeigen es in dieser Farbe, Spur: /weg markstadt.",
+   "ziel": "markstadt",
    "farbe": "#ff5a4a"
   },
   {

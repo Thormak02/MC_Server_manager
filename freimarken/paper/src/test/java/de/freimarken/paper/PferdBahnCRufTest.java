@@ -475,4 +475,50 @@ class PferdBahnCRufTest {
         zeilen.forEach(z -> s.append(Sprachprobe.nurText(z)).append('|'));
         return s.toString();
     }
+
+    // --- Hof-Stall [13.12.2026, O44n] ----------------------------------------------------
+
+    @Test
+    @DisplayName("44o-n5 - Hof-Stall: am eigenen Stall kein WARTEN, jeder Ruf bucht genau einmal")
+    void hofstallOhneAbklingzeit() {
+        boolean[] amStall = {false};
+        wache.gibHofstall(wer -> amStall[0]);
+        assertEquals(Begleiterwache.Rufbescheid.GERUFEN, rufe(anna()).bescheid());
+        jetzt = jetzt.plusSeconds(30);
+        // Abseits des Stalls: die Abklingzeit gilt wie immer, nichts erscheint, nichts gebucht.
+        mitschrift.clear();
+        assertEquals(Begleiterwache.Rufbescheid.WARTEN, rufe(anna()).bescheid());
+        assertEquals(List.of(), mitschrift);
+        // Am eigenen Stall: gerufen, das alte Pferd geht heim (nie zwei), EINE Buchung.
+        amStall[0] = true;
+        mitschrift.clear();
+        assertEquals(Begleiterwache.Rufbescheid.GERUFEN, rufe(anna()).bescheid());
+        assertEquals(List.of("erscheine", "remove", "addPassenger aktiv=true",
+                "abbuchen 50 " + Buchungsgrund.PFERD_RUFEN), mitschrift);
+        assertEquals(900L, speicher.guthaben(ANNA));
+        assertEquals(1, wache.anzahlAktiv());
+        assertTrue(wache.wartezeit(ANNA).isPresent(), "die Abklingzeit laeuft weiter");
+        // Zurueck abseits des Stalls: WARTEN wie zuvor.
+        amStall[0] = false;
+        assertEquals(Begleiterwache.Rufbescheid.WARTEN, rufe(anna()).bescheid());
+        assertEquals(900L, speicher.guthaben(ANNA));
+    }
+
+    @Test
+    @DisplayName("44o-n6 - Hof-Stall: eine werfende Frage heisst kein Stall, verletzt bleibt verletzt")
+    void hofstallFehlerUndVerletzt() {
+        wache.gibHofstall(wer -> {
+            throw new IllegalStateException("kalter Speicher");
+        });
+        rufe(anna());
+        jetzt = jetzt.plusSeconds(30);
+        mitschrift.clear();
+        assertEquals(Begleiterwache.Rufbescheid.WARTEN, rufe(anna()).bescheid());
+        assertEquals(List.of(), mitschrift);
+        // Der Stall hebt nur die Abklingzeit auf - nie den Tierarzt.
+        wache.gibHofstall(wer -> true);
+        stand = Optional.of(Pferdestand.neu(ANNA, "white", "none", jetzt).mitVerletzung(jetzt));
+        assertEquals(Begleiterwache.Rufbescheid.VERLETZT, rufe(anna()).bescheid());
+        assertEquals(950L, speicher.guthaben(ANNA));
+    }
 }

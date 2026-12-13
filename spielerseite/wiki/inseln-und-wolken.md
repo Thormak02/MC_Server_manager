@@ -8,6 +8,8 @@ Nicht jeder will in der Stadt wohnen. Wer Ruhe sucht, nimmt sich eine Insel – 
 
 ## Meerinseln auf Hafenwerder
 
+![Das Hafenhaus am Kai: ein langes Fachwerkhaus mit dunklem Dach und kleinem Dachreiter, davor Pflaster, Laternen und Fahnenmasten.](/statisch/bilder/orte/hafenhaus.webp)
+
 Hafenwerder ist eine Welt aus Inseln im offenen Meer. Das Portal liegt im **Hafenhaus** von Altfurt.
 
 - `/werder` zeigt freie Inseln und deine eigene. Dort nimmst du dir auch eine.
@@ -18,6 +20,8 @@ Hafenwerder ist eine Welt aus Inseln im offenen Meer. Das Portal liegt im **Hafe
 - Eine Meerinsel kostet [Grundsteuer](/wiki/grundsteuer) (Vorgabe: 1.500 Mark je Woche).
 
 ## Wolkeninseln auf Wolkenwerder
+
+![Der Fuß des Wolkenturms von der Gasse aus gesehen: ein Backsteinturm mit weißen Bändern, grünem Zwischendach und dem Eingang, an dem ein blaues Banner hängt.](/statisch/bilder/orte/wolkenturm.webp)
 
 Wolkenwerder ist eine Welt aus schwebenden Inseln über dem Nichts. Das Portal liegt im **Wolkenturm**. Hier fängst du klein an und baust dir deine Insel Stück für Stück auf.
 

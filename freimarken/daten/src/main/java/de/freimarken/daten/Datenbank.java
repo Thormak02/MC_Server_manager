@@ -2861,7 +2861,192 @@ public final class Datenbank implements AutoCloseable {
               PRIMARY KEY (id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
+            // Schritt 117 - SCHILDTEXTE IM BLOCKBUCH [12.12.2026, A43 Nacharbeit]: beim
+            // Abbau und bei der Sprengung eines Schildes beide Seiten als ein Text
+            // (Schildtext); der Rueckweg schreibt ihn nach dem Zustand zurueck. NULL bei
+            // jeder anderen Zeile. Freitext von Spielern: DSGVO-Loeschplan leert die
+            // Spalte beim Antrag (blockbuch bleibt pseudonymisieren).
+            """
+            ALTER TABLE blockbuch
+              ADD COLUMN IF NOT EXISTS schild TEXT NULL
+            """,
             // BAHN-J-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 118 - DIE AUKTIONEN [12.12.2026, H44, Bahn 119]: eine Zeile je laufender
+            // Auktion, Kennung (UUID) vor dem Zug gewuerfelt. ware ist der Stapel als Text wie im
+            // Abholfach; bieter/gebot das Hoechstgebot (NULL/0 ohne Gebot), dessen Mark in der
+            // Treuhand liegt. Gebot und Loeschen sind bedingt (MariaAuktionen). Beendete
+            // Auktionen werden geloescht; ix_auktionen_ende traegt die Abrechnung.
+            """
+            CREATE TABLE IF NOT EXISTS auktionen (
+              kennung      CHAR(36)    NOT NULL,
+              einsteller   CHAR(36)    NOT NULL,
+              beschriftung VARCHAR(96) NOT NULL,
+              ware         MEDIUMTEXT  NOT NULL,
+              art          VARCHAR(64) NOT NULL,
+              startgebot   BIGINT      NOT NULL,
+              sofortkauf   BIGINT      NOT NULL,
+              eingestellt  DATETIME(3) NOT NULL,
+              ende         DATETIME(3) NOT NULL,
+              bieter       CHAR(36)    NULL,
+              gebot        BIGINT      NOT NULL DEFAULT 0,
+              PRIMARY KEY (kennung),
+              KEY ix_auktionen_einsteller (einsteller),
+              KEY ix_auktionen_bieter (bieter),
+              KEY ix_auktionen_ende (ende)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // BAHN-H44-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 119 - SHOP_MELDUNG [13.12.2026, K44 Nacharbeit, Bahn 122]:
+            // je Spieler die Art der Shopbesitzer-Meldung (sammel|sofort|aus; keine Zeile =
+            // sammel) und der noch nicht gemeldete Umsatz seiner Kistenshops, gesamt je
+            // Richtung. Das Plugin sammelt im Speicher und zaehlt GEBUENDELT dazu
+            // (x = x + ?); genommen wird durch Abziehen genau des Gelesenen (MariaShopmeldungen).
+            """
+            CREATE TABLE IF NOT EXISTS shop_meldung (
+              spieler     CHAR(36)   NOT NULL,
+              art         VARCHAR(8) NOT NULL DEFAULT 'sammel',
+              stueck_raus BIGINT     NOT NULL DEFAULT 0,
+              einnahmen   BIGINT     NOT NULL DEFAULT 0,
+              stueck_rein BIGINT     NOT NULL DEFAULT 0,
+              ausgaben    BIGINT     NOT NULL DEFAULT 0,
+              PRIMARY KEY (spieler)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // BAHN-K44-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 120 - GEGNER: ABKLINGZEITEN [12.12.2026, Q45, Minibosse G1] (Bahn 127,
+            // Position 117): bis wann eine Art in einer Welt nicht wild erscheint, je Welt und
+            // Art EINE Zeile (UTC). Ein Neustart verkuerzt nichts; ein Weltreset leert die Welt.
+            """
+            CREATE TABLE IF NOT EXISTS gegner_abklingzeit (
+              welt VARCHAR(64) NOT NULL,
+              art  VARCHAR(64) NOT NULL,
+              bis  DATETIME(3) NOT NULL,
+              PRIMARY KEY (welt, art)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 121 - GEGNER: KAEMPFE [Q45, Bahn 127a]: je Kampf eine Zeile, die
+            // Kennung vor dem Zug gewuerfelt. stand OFFEN -> SIEG/RUECKZUG/ERSTATTET nur
+            // bedingt (WHERE stand = 'OFFEN') - die getroffene Zeile ist die Erlaubnis, Geld
+            // zu bewegen. beschwoerer/preis nur beim Lockmittel: Grundlage der Erstattung.
+            """
+            CREATE TABLE IF NOT EXISTS gegner_kampf (
+              id          CHAR(36)    NOT NULL,
+              welt        VARCHAR(64) NOT NULL,
+              art         VARCHAR(64) NOT NULL,
+              weg         VARCHAR(16) NOT NULL,
+              beschwoerer CHAR(36)    NULL,
+              preis       BIGINT      NOT NULL DEFAULT 0,
+              begonnen    DATETIME(3) NOT NULL,
+              stand       VARCHAR(16) NOT NULL,
+              PRIMARY KEY (id),
+              KEY ix_gegner_kampf_stand (stand),
+              KEY ix_gegner_kampf_beschwoerer (beschwoerer)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // Schritt 122 - GEGNER: ANTEILE [Q45, Bahn 127b]: je Sieg und Empfaenger
+            // (einer je Adressgruppe) Punkte, Promille und Mark. Grundlage fuer Rangliste und
+            // Titelstufen (Runde 46).
+            """
+            CREATE TABLE IF NOT EXISTS gegner_anteil (
+              kampf    CHAR(36) NOT NULL,
+              spieler  CHAR(36) NOT NULL,
+              punkte   BIGINT   NOT NULL,
+              promille INT      NOT NULL,
+              mark     BIGINT   NOT NULL,
+              PRIMARY KEY (kampf, spieler),
+              KEY ix_gegner_anteil_spieler (spieler)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // BAHN-Q45-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 123 - HOCHWALD-SICHERUNGEN [13.12.2026, V45, Plan 8.2, Bahn 132]: ein Feld
+            // im festen Raster der Freibauwelt je Zeile. Der eindeutige Schluessel ort
+            // verhindert den Doppelkauf; geloescht wird mit dem Eigentuemer in der
+            // Bedingung. Die Spielerseite liest diese Tabelle nicht.
+            """
+            CREATE TABLE IF NOT EXISTS hochwald_sicherung (
+              id          BIGINT       NOT NULL AUTO_INCREMENT,
+              welt        VARCHAR(128) NOT NULL,
+              zelle_x     INT          NOT NULL,
+              zelle_z     INT          NOT NULL,
+              eigentuemer CHAR(36)     NOT NULL,
+              preis       BIGINT       NOT NULL,
+              erworben_am DATETIME(3)  NOT NULL,
+              PRIMARY KEY (id),
+              UNIQUE KEY ort (welt, zelle_x, zelle_z),
+              KEY nach_eigentuemer (eigentuemer)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // BAHN-V45-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // UMZUG-ALT-ANFANG [U44]: Quelle des Umzugs - die mechanische Umbenennung
+            // laesst diesen Block aus (Pruefsumme, und der alte Name ist hier gewollt).
+            // Schritt 124 - WELTNAME MARKSTADT [12.12.2026, U44, Bahn 126; Merge 45: + Q45/V45]:
+            // Die Grundstuecksstadt heisst nach dem Nutzerentscheid vom 12.12.2026 Markstadt
+            // (Waehrung Mark), auch als Weltschluessel. Jede Spalte mit einem Weltnamen zieht
+            // um, in beiden gespeicherten Formen (mit Namensraum und kurz), nur bei GENAUEM
+            // Wert, nie per LIKE. kistenshop_freigabe haengt per Fremdschluessel OHNE
+            // ON UPDATE an kistenshop: Pruefung dafuer kurz aus, der Fehlerfang schaltet sie
+            // in jedem Fall wieder an (die Verbindung ist geteilt). Wiederholbar: ein zweiter
+            // Lauf findet keinen alten Namen mehr. Stehen beide Namen schon an derselben
+            // Stelle (Eindeutigkeit), bricht der Schritt LAUT ab - das ist von Hand zu
+            // entscheiden, ein stilles UPDATE IGNORE liesse die alte Zeile unsichtbar liegen.
+            """
+            BEGIN NOT ATOMIC
+              DECLARE EXIT HANDLER FOR SQLEXCEPTION
+                BEGIN
+                  SET FOREIGN_KEY_CHECKS = 1;
+                  RESIGNAL;
+                END;
+              SET FOREIGN_KEY_CHECKS = 0;
+              UPDATE kistenshop SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE kistenshop SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE kistenshop_freigabe SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE kistenshop_freigabe SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              SET FOREIGN_KEY_CHECKS = 1;
+              UPDATE parzellen SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE parzellen SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE grundstuecke SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE grundstuecke SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE blockbuch SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE blockbuch SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE truhenbuch SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE truhenbuch SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE meldungen SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE meldungen SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE chronik SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE chronik SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE heimat_punkte SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE heimat_punkte SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE werbung SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE werbung SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE stadtfeste SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE stadtfeste SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE ehe SET heim_welt = 'freimarken:markstadt'
+                WHERE heim_welt = 'freimarken:marktstadt';
+              UPDATE ehe SET heim_welt = 'markstadt' WHERE heim_welt = 'marktstadt';
+              UPDATE gegner_abklingzeit SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE gegner_abklingzeit SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE gegner_kampf SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE gegner_kampf SET welt = 'markstadt' WHERE welt = 'marktstadt';
+              UPDATE hochwald_sicherung SET welt = 'freimarken:markstadt'
+                WHERE welt = 'freimarken:marktstadt';
+              UPDATE hochwald_sicherung SET welt = 'markstadt' WHERE welt = 'marktstadt';
+            END
+            """,
+            // UMZUG-ALT-ENDE
+            // BAHN-U-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // ENDWAECHTER [08.12.2026, R0]: der leere Text haelt das Listenende fest, damit
             // keine Bahn die Schlusszeile aendert; der Filter nimmt ihn wieder heraus, die
             // Nummern der Schritte bleiben ihre Positionen.
@@ -3246,6 +3431,158 @@ public final class Datenbank implements AutoCloseable {
         return gut;
     }
 
+    // BAHN-L44-BLOCK: Lesewiederholung und Schemafrist [L44] - Anfang
+
+    /** Eine Lesung, die sich folgenlos wiederholen laesst: nur SELECT, nichts schreibt. */
+    @FunctionalInterface
+    public interface Lesung<T> {
+        T lies(Connection verbindung) throws SQLException;
+    }
+
+    /** Eine Arbeit an einer Verbindung, ohne Ergebnis. */
+    @FunctionalInterface
+    interface Verbindungsarbeit {
+        void tu() throws SQLException;
+    }
+
+    /** Versuche je Lesung [L44]; 1 heisst ohne Wiederholung. Nur beim Start gesetzt. */
+    private volatile int leseversuche = 2;
+
+    /** Abstand vor einer Wiederholung in Millisekunden [L44]. */
+    private volatile long leseabstandMs = 100L;
+
+    /** Antwortfrist waehrend der Schemaschritte in Millisekunden [L44] - ab Werk 10 Minuten. */
+    private volatile int schemafristMs = 600_000;
+
+    /** [L44] Aus der config.yml (datenbank.lese-versuche, datenbank.lese-abstand-ms). */
+    public void setzeLesewiederholung(int versuche, long abstandMs) {
+        if (versuche < 1 || versuche > 5 || abstandMs < 0 || abstandMs > 2_000L) {
+            throw new IllegalArgumentException("Lesewiederholung ausserhalb 1..5 Versuche"
+                    + " bzw. 0..2000 ms: " + versuche + " / " + abstandMs);
+        }
+        leseversuche = versuche;
+        leseabstandMs = abstandMs;
+    }
+
+    /** [L44] Aus der config.yml (datenbank.schema-frist-sekunden). */
+    public void setzeSchemafrist(int sekunden) {
+        if (sekunden < 5 || sekunden > 86_400) {
+            throw new IllegalArgumentException("Schemafrist ausserhalb 5..86400 s: "
+                    + sekunden);
+        }
+        schemafristMs = sekunden * 1_000;
+    }
+
+    /**
+     * Eine ganze Zahl aus der config.yml, ROH gelesen [L44]: nur eine echte Zahl im Bereich,
+     * sonst {@code null} - Text aus Anfuehrungszeichen waere bei Bukkit stumm eine 0.
+     */
+    public static Integer startzahl(Object roh, int kleinste, int groesste) {
+        if (roh instanceof Integer zahl && zahl >= kleinste && zahl <= groesste) {
+            return zahl;
+        }
+        return null;
+    }
+
+    /**
+     * DIE Stelle fuer die Wiederholung von Lesungen [L44]: Scheitert eine Lesung an einer
+     * abgerissenen Verbindung (der Rechner schlief, eine Firewall warf den Fluss weg), wird
+     * die Verbindung verworfen und die Lesung nach {@link #leseabstandMs} auf einer neuen
+     * wiederholt - hoechstens {@link #leseversuche} Versuche zusammen.
+     *
+     * <p>Nie wiederholt wird: in einem {@link Datenbankzug} (die neue Verbindung stuende
+     * ausserhalb seiner Transaktion), auf einer Verbindung mit offener Transaktion
+     * (autoCommit aus), nach einer abgelaufenen Antwortfrist (die hat den Hauptfaden schon
+     * 5 s gekostet) und bei jedem anderen Fehler - ein falscher Satz wird beim zweiten Mal
+     * nicht richtiger. Scheitert schon der Aufbau, gibt es keine Wiederholung: Er hat seine
+     * Frist bereits abgewartet.
+     *
+     * <p>Nur fuer Lesungen. Ein Schreibzug darf hier nicht hinein: Ob ein abgerissener
+     * Schreibzug angekommen ist, weiss niemand, und ein zweiter zaehlte doppelt.
+     */
+    public <T> T mitLesewiederholung(Lesung<T> lesung) throws SQLException {
+        for (int versuch = 1; ; versuch++) {
+            Connection c = verbindung();
+            // VOR der Lesung gefragt: Nach dem Abriss wirft getAutoCommit womoeglich selbst.
+            boolean ohneTransaktion = ohneTransaktion(c);
+            try {
+                return lesung.lies(c);
+            } catch (SQLException fehler) {
+                if (versuch >= leseversuche || !ohneTransaktion
+                        || !verbindungsfehler(fehler)) {
+                    throw fehler;
+                }
+                verwerfen();
+                if (leseabstandMs > 0) {
+                    try {
+                        Thread.sleep(leseabstandMs);
+                    } catch (InterruptedException unterbrochen) {
+                        Thread.currentThread().interrupt();
+                        throw fehler;
+                    }
+                }
+            }
+        }
+    }
+
+    /** Ob dieser Fehler eine abgerissene Verbindung meldet - und keine abgelaufene Frist. */
+    static boolean verbindungsfehler(SQLException fehler) {
+        for (Throwable ursache = fehler; ursache != null; ursache = ursache.getCause()) {
+            if (ursache instanceof java.net.SocketTimeoutException
+                    || ursache instanceof java.sql.SQLTimeoutException) {
+                return false;
+            }
+        }
+        String zustand = fehler.getSQLState();
+        return fehler instanceof java.sql.SQLRecoverableException
+                || fehler instanceof java.sql.SQLTransientConnectionException
+                || fehler instanceof java.sql.SQLNonTransientConnectionException
+                || (zustand != null && zustand.startsWith("08"));
+    }
+
+    /** Kein Zug auf diesem Faden und autoCommit an - nur dann darf wiederholt werden. */
+    private boolean ohneTransaktion(Connection c) {
+        if (zugsicht.get() != null) {
+            return false;
+        }
+        try {
+            return c.getAutoCommit();
+        } catch (SQLException unklar) {
+            // Ob eine Transaktion offen ist, ist nicht zu sagen - dann nicht.
+            return false;
+        }
+    }
+
+    /**
+     * Laesst eine Arbeit mit eigener Antwortfrist laufen und setzt danach wieder die
+     * gewohnte {@link #ANTWORTFRIST_MS} - auch wenn die Arbeit wirft [L44]. Gesetzt wird die
+     * feste Zahl und nicht die vorher gelesene: Meldete ein Treiber 0, liefe die Verbindung
+     * danach ohne jede Frist.
+     *
+     * <p>Scheitert das Zuruecksetzen, wird die Verbindung geschlossen - der naechste Griff
+     * baut eine neue mit der gewohnten Frist. Der Wurf der Arbeit kommt dabei immer beim
+     * Aufrufer an: Ein halb migriertes Schema darf nie als Erfolg durchgehen.
+     */
+    static void mitFrist(Connection c, int fristMs, Verbindungsarbeit arbeit)
+            throws SQLException {
+        c.setNetworkTimeout(Runnable::run, fristMs);
+        try {
+            arbeit.tu();
+        } finally {
+            try {
+                c.setNetworkTimeout(Runnable::run, Integer.parseInt(ANTWORTFRIST_MS));
+            } catch (SQLException tot) {
+                try {
+                    c.close();
+                } catch (SQLException ohnehinHin) {
+                    // Wie bei schliesseLeise: ohnehin hin.
+                }
+            }
+        }
+    }
+
+    // BAHN-L44-BLOCK - Ende
+
     /**
      * Der hoechste Schemaschritt, den dieses Jar kennt.
      *
@@ -3288,12 +3625,17 @@ public final class Datenbank implements AutoCloseable {
      */
     public synchronized void migriere() throws SQLException {
         Connection c = verbindung();
-        nimmSchemasperre(c);
-        try {
-            migriereUnterSperre(c);
-        } finally {
-            gibSchemasperreFrei(c);
-        }
+        // Eigene Antwortfrist fuer die Schemaschritte [L44]: Ein ALTER ueber eine grosse
+        // Tabelle braeche sonst nach 5 s mittendrin ab, und der naechste Start liefe in
+        // denselben, halb getanen Schritt.
+        mitFrist(c, schemafristMs, () -> {
+            nimmSchemasperre(c);
+            try {
+                migriereUnterSperre(c);
+            } finally {
+                gibSchemasperreFrei(c);
+            }
+        });
     }
 
     private void nimmSchemasperre(Connection c) throws SQLException {
@@ -3410,11 +3752,19 @@ public final class Datenbank implements AutoCloseable {
         }
         try (Statement anweisung = verbindung().createStatement()) {
             // Tabellen der Bahnen zuerst [08.12.2026, R0]: Kinder vor allen alten Tabellen.
+            anweisung.execute("DELETE FROM auktionen");
+            // BAHN-H44-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM gegner_anteil");
+            anweisung.execute("DELETE FROM gegner_kampf");
+            anweisung.execute("DELETE FROM gegner_abklingzeit");
+            // BAHN-Q45-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM truhenbuch");
             // BAHN-G-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM buendnis_einladung");
             anweisung.execute("DELETE FROM fertigkeit_kurve");
             // BAHN-J-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM shop_meldung");
+            // BAHN-K44-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM buendnis_mitglied");
             anweisung.execute("DELETE FROM kosmetik_vorrat");
             anweisung.execute("DELETE FROM vorrat_schalter");
@@ -3428,6 +3778,8 @@ public final class Datenbank implements AutoCloseable {
             // BAHN-D-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM drachenflug_frei");
             // BAHN-E-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM hochwald_sicherung");
+            // BAHN-V45-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM stadtfeste");
             anweisung.execute("DELETE FROM mitglied_einstellung");
             anweisung.execute("DELETE FROM gedenken");

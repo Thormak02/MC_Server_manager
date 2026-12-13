@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Die Kosmetikwerte")
 class KosmetikwerteTest {
 
-    private static final Set<String> EINE_WELT = Set.of("marktstadt");
+    private static final Set<String> EINE_WELT = Set.of("markstadt");
 
     private static Kosmetikposten titel(String schluessel) {
         return new Kosmetikposten(schluessel, Kosmetikart.TITEL, 2L, Map.of(),
@@ -54,6 +54,10 @@ class KosmetikwerteTest {
                 "titel-entdecker", "titel-hafenkapitaen", "titel-turmlaeufer",
                 "titel-reiter", "titel-himmelsstuermer", "titel-meisterschuetze",
                 "titel-faehrtenleser", "titel-goenner", "titel-maezen", "titel-stadtvater",
+                // Die Titel der Minibosse [Q45 G3].
+                "titel-bezwinger-hochwald", "titel-bezwinger-kornmark",
+                "titel-bezwinger-stollenberg", "titel-bezwinger-nether", "titel-bezwinger-end",
+                "titel-bezwinger-wolkenwerder", "titel-bezwinger-hafenwerder",
                 "namensfarbe-gold", "namensfarbe-aqua", "chatfarbe-himmel", "chatfarbe-gold", "laufspur-herzen",
                 "laufspur-glut", "feuerwerk-goldstern", "stadtbanner-kreuz",
                 "kartenfarbe-forst",
@@ -70,6 +74,8 @@ class KosmetikwerteTest {
                 // Die Haustiere [09.12.2026, C15].
                 "haustier-ferkel", "haustier-kueken", "haustier-lamm",
                 "haustier-fuchswelpe", "haustier-hase",
+                // Weitere Heimatpunkte [12.12.2026, I44].
+                "heimatplatz-eins", "heimatplatz-zwei",
                 // Die Spuren fuer Pfeil, Flug und Ritt [08.12.2026, A2/E7].
                 "pfeilspur-funken", "flugspur-wolke", "reitspur-staub",
                 "pfeilspur-sternschnuppe"),
@@ -80,7 +86,10 @@ class KosmetikwerteTest {
             preise.add(posten.preis());
             merkmale.add(posten.art().schluessel() + "|" + posten.merkmal().text());
         }
-        assertEquals(List.of(3L, 2L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 4L, 4L, 3L, 3L, 5L, 5L, 5L, 5L,
+        assertEquals(List.of(3L, 2L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L,
+                // [Q45 G3] die Titel der Minibosse - nur als Belohnung
+                0L, 0L, 0L, 0L, 0L, 0L, 0L,
+                4L, 4L, 3L, 3L, 5L, 5L, 5L, 5L,
                 4L,
                 // [08.12.2026] die neuen Posten, dann die Saisonposten
                 2L, 3L, 2L, 3L, 4L, 4L, 4L, 3L, 3L, 5L, 5L, 5L, 5L, 5L, 4L,
@@ -89,13 +98,16 @@ class KosmetikwerteTest {
                 5L, 4L,
                 // [09.12.2026, C15] die Haustiere
                 3L, 3L, 3L, 3L, 3L,
+                // [12.12.2026, I44] weitere Heimatpunkte
+                5L, 8L,
                 // [08.12.2026, A2] die Spuren
                 5L, 6L, 5L, 6L),
                 preise);
         for (String fundtitel : List.of("titel-spurensucher", "titel-entdecker",
                 "titel-hafenkapitaen", "titel-turmlaeufer", "titel-reiter",
                 "titel-himmelsstuermer", "titel-meisterschuetze", "titel-faehrtenleser",
-                "titel-goenner", "titel-maezen", "titel-stadtvater")) {
+                "titel-goenner", "titel-maezen", "titel-stadtvater",
+                "titel-bezwinger-hochwald", "titel-bezwinger-hafenwerder")) {
             Kosmetikposten posten = Kosmetikwerte.VORGABE.posten(fundtitel).orElseThrow();
             assertTrue(posten.nurBelohnung(), fundtitel + " gibt es nur als Belohnung");
             assertEquals(Map.of(), posten.bedingungen(), fundtitel);
@@ -115,10 +127,13 @@ class KosmetikwerteTest {
                 // Die Haustiere [09.12.2026, C15].
                 "haustier-ferkel", "haustier-kueken", "haustier-lamm",
                 "haustier-fuchswelpe", "haustier-hase",
+                "heimatplatz-eins", "heimatplatz-zwei",
                 "pfeilspur-funken", "flugspur-wolke", "reitspur-staub",
                 "pfeilspur-sternschnuppe"), Kosmetikwerte.VORGABE.kaeuflicheSchluessel(),
                 "verkauft wird alles ausser den Belohnungen");
         assertEquals(List.of("titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
+                "titel|", "titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
+                // [Q45 G3] die Titel der Minibosse
                 "titel|", "titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
                 "namensfarbe|farbe: gold",
                 "namensfarbe|farbe: aqua", "chatfarbe|farbe: #9fd3ff",
@@ -147,6 +162,7 @@ class KosmetikwerteTest {
                 "pferdedecke|farbe: #7b2335", "pferdename|farbe: gold",
                 "haustier|tier: pig", "haustier|tier: chicken", "haustier|tier: sheep",
                 "haustier|tier: fox", "haustier|tier: rabbit",
+                "heimatplatz|", "heimatplatz|",
                 "pfeilspur|partikel: crit", "flugspur|partikel: cloud",
                 "reitspur|partikel: dust, farbe: #8b6b4a", "pfeilspur|partikel: end_rod"),
                 merkmale);
@@ -164,13 +180,13 @@ class KosmetikwerteTest {
         assertEquals(150, vorgabe.spur().abstandMs());
         assertEquals(32, vorgabe.spur().sichtweite());
         assertEquals(2, vorgabe.spur().anzahl());
-        assertEquals(List.of("marktstadt", "altfurt", "freistaedte", "hafenwerder",
+        assertEquals(List.of("markstadt", "altfurt", "freistaedte", "hafenwerder",
                 "wolkenwerder"), List.copyOf(vorgabe.spur().welten()),
                 "die Welten in der Reihenfolge der Datei");
         assertEquals(40, vorgabe.feuerwerk().verzoegerungTicks());
         assertEquals(30, vorgabe.feuerwerk().pauseMinuten());
         assertEquals(5, vorgabe.feuerwerk().abstandSekunden());
-        assertEquals(List.of("marktstadt", "altfurt", "freistaedte", "hafenwerder",
+        assertEquals(List.of("markstadt", "altfurt", "freistaedte", "hafenwerder",
                 "wolkenwerder"), List.copyOf(vorgabe.feuerwerk().welten()));
         assertEquals(new Kosmetikwerte.Kartenwerte(true, "#9aa5ab", 35, 80, 2),
                 vorgabe.karte());
@@ -234,16 +250,17 @@ class KosmetikwerteTest {
     }
 
     @Test
-    @DisplayName("6 - hoechstens 64 Posten, kein Schluessel zweimal, keine leere Zeile")
+    @DisplayName("6 - hoechstens 80 Posten (Merge 45), kein Schluessel zweimal, keine leere Zeile")
     void grenzenPosten() {
+        assertEquals(80, Muenzwerte.HOECHSTE_POSTENZAHL, "die Grenze steht bewusst bei 80");
         List<Kosmetikposten> viele = new ArrayList<>();
-        for (int nummer = 0; nummer < 64; nummer++) {
+        for (int nummer = 0; nummer < 80; nummer++) {
             viele.add(titel("titel-" + nummer));
         }
-        assertDoesNotThrow(() -> mitPosten(viele), "64 Posten sind erlaubt");
-        viele.add(titel("titel-64"));
+        assertDoesNotThrow(() -> mitPosten(viele), "80 Posten sind erlaubt");
+        viele.add(titel("titel-80"));
         assertThrows(IllegalArgumentException.class, () -> mitPosten(viele),
-                "65 Posten sind zu viele");
+                "81 Posten sind zu viele");
 
         var doppelt = assertThrows(IllegalArgumentException.class,
                 () -> mitPosten(List.of(titel("titel-a"), titel("Titel-A"))));
@@ -306,6 +323,7 @@ class KosmetikwerteTest {
                     Optional.empty());
             case PFERDEDECKE, PFERDENAMENSFARBE -> new Kosmetikposten.Pferdefarbe(art, "#7b2335");
             case HAUSTIER -> new Kosmetikposten.Haustierart("pig");
+            case HEIMATPLATZ -> new Kosmetikposten.Heimatplatz();
         };
     }
 
@@ -442,9 +460,9 @@ class KosmetikwerteTest {
     @Test
     @DisplayName("15 - Welten: klein, in der Reihenfolge der Datei, ohne leere Namen")
     void welten() {
-        Set<String> roh = new LinkedHashSet<>(List.of("Wolkenwerder", " marktstadt "));
+        Set<String> roh = new LinkedHashSet<>(List.of("Wolkenwerder", " markstadt "));
         var spur = new Kosmetikwerte.Spurwerte(150, 32, 2, roh);
-        assertEquals(List.of("wolkenwerder", "marktstadt"), List.copyOf(spur.welten()));
+        assertEquals(List.of("wolkenwerder", "markstadt"), List.copyOf(spur.welten()));
         assertEquals(Set.of(), new Kosmetikwerte.Spurwerte(150, 32, 2, Set.of()).welten(),
                 "leer heisst in keiner Welt - und ist erlaubt");
         assertThrows(IllegalArgumentException.class,

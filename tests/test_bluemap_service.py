@@ -120,7 +120,7 @@ def _karte(dimension: str, name: str, sorting: int, typ: str | None = None) -> s
 
 WELTEN = {
     "freimarken:altfurt": "Altfurt",
-    "freimarken:marktstadt": "Marktstadt",
+    "freimarken:markstadt": "Markstadt",
     "freimarken:freistaedte": "Freistädte",
 }
 
@@ -138,7 +138,7 @@ def test_karte_yml_ist_gueltig_und_geheftet():
     assert (vorgabe.projekt, vorgabe.fassung_id) == ("swbUV1cr", "uHQIrUdf")
     assert re.fullmatch(r"[0-9a-f]{128}", vorgabe.sha512)
     assert list(vorgabe.welten) == [
-        "freimarken:altfurt", "freimarken:marktstadt", "freimarken:freistaedte",
+        "freimarken:altfurt", "freimarken:markstadt", "freimarken:freistaedte",
         "freimarken:hafenwerder", "freimarken:wolkenwerder", "freimarken:hochwald"]
     # Jede Welt gibt es im Plugin: Name wie unter "welten:" in seiner config.yml.
     config = (WURZEL / "freimarken" / "paper" / "src" / "main" / "resources"
@@ -283,7 +283,7 @@ def test_karten_nach_dimension_nicht_nach_dateiname(tmp_path):
     assert fehler == [] and geaendert
     assert sorted(p.name for p in karten.iterdir()) == [
         "world_freimarken_altfurt.conf", "world_freimarken_freistaedte.conf",
-        "world_freimarken_marktstadt.conf"]
+        "world_freimarken_markstadt.conf"]
     assert sorted(p.name for p in (tmp_path / "maps-aus").iterdir()) == [
         "world.conf", "world_the_nether.conf", "zweite_altfurt.conf"]
     for reihe, (dimension, name) in enumerate(WELTEN.items()):
@@ -294,7 +294,7 @@ def test_karten_nach_dimension_nicht_nach_dateiname(tmp_path):
         assert _zeilen(text, r"^sorting\s*[:=]") == [f"sorting: {reihe}"]
         assert _zeilen(text, r"^world\s*[:=]") == ['world: "world"']
     # Die Vorlage ist die Karte der Oberwelt - aus maps-aus, denn sie selbst hat keine Karte.
-    assert "Karte world_freimarken_marktstadt.conf fuer freimarken:marktstadt aus world.conf angelegt" in zeilen
+    assert "Karte world_freimarken_markstadt.conf fuer freimarken:markstadt aus world.conf angelegt" in zeilen
     # Ein zweiter Lauf findet nichts mehr.
     assert B.ordne_karten(tmp_path, WELTEN) == ([], [], False)
 
@@ -304,7 +304,7 @@ def test_ohne_karte_der_oberwelt_ein_fehler(tmp_path):
     zeilen, fehler, geaendert = B.ordne_karten(tmp_path, WELTEN)
     assert geaendert
     assert fehler == [
-        "Keine Karte fuer freimarken:marktstadt und keine Karte der Oberwelt als Vorlage "
+        "Keine Karte fuer freimarken:markstadt und keine Karte der Oberwelt als Vorlage "
         "(maps/ oder maps-aus/).",
         "Keine Karte fuer freimarken:freistaedte und keine Karte der Oberwelt als Vorlage "
         "(maps/ oder maps-aus/)."]
@@ -905,3 +905,36 @@ def test_42h_crlf_bleibt():
     neu = B.mit_markersatz(text, block)
     assert neu == text + block.replace("\n", "\r\n")
     assert B.mit_markersatz(neu, "") == text
+
+
+def test_43g_fehlende_endmarke_schneidet_nichts_ab(tmp_path):
+    basis, ordner = _stadtkarte_server(tmp_path)
+    datei = ordner / "maps" / "world_freimarken_freistaedte.conf"
+    kaputt = datei.read_text(encoding="utf-8") + B._BLOCK_ANFANG + "\nx: 1\n# Zeile des Betreibers\n"
+    datei.write_text(kaputt, encoding="utf-8", newline="")
+    with pytest.raises(B.MarkerFehler):
+        B.mit_markersatz(kaputt, "")
+    ergebnis = B.Ergebnis()
+    B.uebertrage_stadtkarte(_srv(basis), ordner, ergebnis)
+    assert datei.read_text(encoding="utf-8") == kaputt, "die Datei bleibt unveraendert"
+    assert any("Endmarke" in f and datei.name in f for f in ergebnis.fehler)
+
+
+def test_43g_die_hinweisleiste_geht_nicht_durch_einen_gelegten_verweis(tmp_path):
+    text = Path(B.__file__).read_text(encoding="utf-8")
+    assert "zwischen.write_bytes" not in text, "Zwischendatei nur exklusiv anlegen"
+
+
+def test_44m_detail_ist_reiner_text_mit_zeilenumbruch():
+    """Stadt- und Buendnisnamen in den Detailzeilen: nur <br> ueberlebt als Markup -
+    auch wenn die Datei nicht vom Plugin kommt. Die Ausgabe des Plugins bleibt gleich."""
+    stand = B.lies_stadtkarte_text(STADTKARTE_JSON)
+    stand["staedte"][0]["detail"] = ('Stadt &lt;b&gt;x&lt;/b&gt;<br><img src=x onerror=alert(1)>'
+                                     '<br>Bund "A" &amp; B<br><script>y</script>')
+    block = B.markersatz(stand)
+    assert "<img" not in block and "<script" not in block
+    assert ('detail: "Stadt &lt;b&gt;x&lt;/b&gt;<br>&lt;img src=x onerror=alert(1)&gt;'
+            '<br>Bund &quot;A&quot; &amp; B<br>&lt;script&gt;y&lt;/script&gt;"') in block
+    assert B.nur_text_detail("carastadt - 2 Stadtbuerger") == "carastadt - 2 Stadtbuerger"
+    assert B.nur_text_detail("a &#39;b&#39;<br>c") == "a &#x27;b&#x27;<br>c"
+    assert B.nur_text_detail(None) == ""

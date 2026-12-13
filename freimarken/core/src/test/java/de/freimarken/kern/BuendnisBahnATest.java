@@ -165,6 +165,46 @@ class BuendnisBahnATest {
     }
 
     @Test
+    @DisplayName("43b-1 Abgelaufene im Takt: die Ablage wird erst nach dem Ablauf gefragt, die"
+            + " Zeile verschwindet ohne Neustart und ohne neues Einladen")
+    void abgelaufeneImTakt() {
+        gruende(nord, "Hanse");
+        assertEquals(Buendnisbuch.Bescheid.EINGELADEN, buch.ladeEin(nord, ANNA, ost).bescheid());
+        assertFalse(buch.raeumeAbgelaufeneAb(), "nichts abgelaufen: kein Gang zur Ablage");
+        assertEquals(1, ablage.einladungen().size());
+        jetzt.set(jetzt.get().plus(java.time.Duration.ofDays(31)));
+        // Ein Leser nimmt sie zuerst aus dem Abbild - der Takt raeumt die Ablage trotzdem.
+        assertEquals(List.of(), buch.einladungsnamen(CARL));
+        assertEquals(1, ablage.einladungen().size());
+        assertTrue(buch.raeumeAbgelaufeneAb());
+        assertEquals(List.of(), ablage.einladungen());
+        assertFalse(buch.raeumeAbgelaufeneAb(), "einmal abgeraeumt: kein zweiter Gang");
+    }
+
+    @Test
+    @DisplayName("43b-2 Besitzerwechsel waehrend der Einladung: der JETZIGE Besitzer bekommt"
+            + " sie in der Vervollstaendigung, der alte nicht mehr; Ablage unveraendert")
+    void besitzerwechselWaehrendEinladung() {
+        gruende(nord, "Hanse");
+        assertEquals(Buendnisbuch.Bescheid.EINGELADEN, buch.ladeEin(nord, ANNA, ost).bescheid());
+        assertEquals(List.of("Hanse"), buch.einladungsnamen(CARL));
+        // Osthafen gehoert jetzt Dora; der Beitritt nennt ihre Staedte.
+        assertEquals(1, buch.besitzerNachziehen(List.of(ost.kasse()), DORA));
+        assertEquals(List.of("Hanse"), buch.einladungsnamen(DORA));
+        assertEquals(List.of(), buch.einladungsnamen(CARL));
+        assertEquals(0, buch.besitzerNachziehen(List.of(ost.kasse()), DORA), "schon nachgezogen");
+        assertEquals(0, buch.besitzerNachziehen(List.of(sued.kasse()), BERT), "keine Einladung");
+        assertEquals(CARL, ablage.einladungen().get(0).besitzer(), "nur das Abbild");
+        // Die neue Besitzerin nimmt an - geprueft wird die Stadt, wie sie JETZT ist.
+        Parzelle ostBeiDora = new Parzelle(ost.id(), ost.welt(), ost.x(), ost.z(), DORA,
+                Set.of(), 0L, START, Art.FREISTADT, Parzelle.KEIN_ELTERNTEIL, Zustand.AKTIV,
+                ost.name(), Parzelle.KEINE_RECHTE, ost.kasse(), Parzelle.KEINE_REGELN,
+                Parzelle.NIE_BESUCHT);
+        assertEquals(Buendnisbuch.Bescheid.BEIGETRETEN,
+                buch.nimmAn(ostBeiDora, DORA, "Hanse").bescheid());
+    }
+
+    @Test
     @DisplayName("39a-8 Austritt der Fuehrung: die naechstaelteste fuehrt; die letzte loest auf")
     void austrittFuehrung() {
         gruende(nord, "Hanse");

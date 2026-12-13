@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  */
 class StadtbodenTest {
 
-    /** Die Weltunterkante der Marktstadt. */
+    /** Die Weltunterkante der Markstadt. */
     private static final int UNTEN = -64;
 
     @Test
@@ -136,7 +136,7 @@ class StadtbodenTest {
     @Test
     @DisplayName("Luft heisst Luft, auch in ihren zwei Sonderformen")
     void luftInAllenFormen() {
-        // Hoehlenluft und Leerenluft kommen in der Marktstadt nicht vor - aber die Frage
+        // Hoehlenluft und Leerenluft kommen in der Markstadt nicht vor - aber die Frage
         // "ist hier nichts" entscheidet darueber, ob eine Stelle als Verlust oder als
         // Fuellung gilt, und sie darf nicht an einer Spielart von Luft scheitern.
         assertTrue(Stadtboden.istLuft(Material.AIR));

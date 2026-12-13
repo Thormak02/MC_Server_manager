@@ -6,7 +6,7 @@ import java.util.Locale;
  * EINE Station des Rundgangs durch Altfurt - ein Name und ein Bereich (Plan 10.2).
  *
  * <p>Plan 10.2 nennt sechs: Buergeramt, Zunfthaus, Markthalle mit der Freien Truhe,
- * Muenzhaus, Bundesratshaus und das Stadttor in die Marktstadt. Welche es WIRKLICH gibt,
+ * Muenzhaus, Bundesratshaus und das Stadttor in die Markstadt. Welche es WIRKLICH gibt,
  * steht in der {@code config.yml} - und ab Werk steht dort keine: Die Gebaeude in Altfurt
  * sind Handarbeit, und ein Bereich auf einem Platz, auf dem nichts steht, waere eine
  * Station, die niemand findet.

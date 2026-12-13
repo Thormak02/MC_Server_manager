@@ -47,6 +47,7 @@ from app.services import (
 )
 from app.services.auth_service import get_current_user_from_session
 from app.services.server_service import (
+    can_control_server,
     can_edit_server_files,
     can_view_server,
     get_server_by_id,
@@ -392,11 +393,58 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
                       darf_aendern=(has_minimum_role(current_user.role,
                                                      UserRole.ADMIN.value)
                                     and can_edit_server_files(db, current_user, server)),
+                      # Blockbuch [12.12.2026]: Moderator sucht, nur ein Admin mit
+                      # Konsolenrecht rollt zurueck. Dieselbe Frage wie in der POST-Route
+                      # (_darf_zurueckrollen) - die Oberflaeche zeigt, was die Route annimmt.
+                      darf_zurueckrollen=_darf_zurueckrollen(db, current_user, server),
                       # Die dritte Stufe, und sie wird GETRENNT gefragt: Ein Admin mit
                       # Dateirecht darf Preise stellen, aber kein Konto berichtigen.
                       darf_korrigieren=has_minimum_role(
                           current_user.role, UserRole.SUPER_ADMIN.value)),
     )
+
+
+def _darf_zurueckrollen(db: Session, user: User, server: Server) -> bool:
+    """Admin UND Konsolenrecht an diesem Server [12.12.2026]. Die Stufe allein traegt
+    ``process_service`` (ADMIN_UNTERZWEIGE) an der Sendestelle; das Konsolenrecht fragt
+    hier, weil die Route sonst einem Admin ohne Recht an DIESEM Server eine Konsole gaebe."""
+    return (has_minimum_role(user.role, UserRole.ADMIN.value)
+            and can_control_server(db, user, server))
+
+
+@router.post("/freimarken/{server_id}/blockbuch/zurueck")
+async def freimarken_blockbuch_zurueck(request: Request, server_id: int,
+                                       db: Session = Depends(get_db)):
+    """Die Rueckrollung aus dem Manager - Vorschau oder Ausfuehrung, nur fuer Admins.
+
+    Der Manager rollt nicht selbst zurueck: Er sendet ``/freimarken blockbuch zurueck
+    <radius> <minuten> bei <welt> <x> <y> <z> [bestaetigen [spieler]]`` an die Konsole,
+    und das Plugin fuehrt Vorschau, Grenzen und Protokoll wie im Spiel. Ein Moderator
+    bekommt 403 - und kaeme er ueber die Konsolenseite, wiese ihn ``send_console_command``
+    ab (ADMIN_UNTERZWEIGE), mit einer Zeile im Protokoll.
+    """
+    current_user = _require_stufe(request, db, UserRole.ADMIN.value)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    server = _server_oder_404(db, server_id)
+    if not _darf_zurueckrollen(db, current_user, server):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+    form = await request.form()
+    ziel = "/freimarken/" + str(server_id) + "/blockbuch"
+    try:
+        befehl = freimarken_blockbuch_service.rueckroll_befehl(
+            welt=form.get("welt"), x=form.get("x"), y=form.get("y"), z=form.get("z"),
+            radius=form.get("radius"), minuten=form.get("minuten"),
+            bestaetigen=freimarken_blockbuch_service.haken_an(form.get("bestaetigen")),
+            spieler=form.get("spieler"))
+    except freimarken_blockbuch_service.RueckwegFehler as fehler:
+        push_flash(request, str(fehler), "error")
+        return RedirectResponse(url=ziel, status_code=303)
+    ok, meldung = _sende(db, server, befehl, current_user.id, str(form.get("grund") or ""),
+                         freimarken_blockbuch_service.AKTION_ZURUECK)
+    push_flash(request, meldung, "success" if ok else "error")
+    return RedirectResponse(url=ziel, status_code=303)
 
 
 @router.post("/freimarken/{server_id}/einrichten")
@@ -902,8 +950,10 @@ async def freimarken_speichern(request: Request, server_id: int, seite: str,
         return RedirectResponse(url=ziel, status_code=303)
 
     try:
-        ergebnis = freimarken_service.speichere(server, werte,
-                                                sprung_bestaetigt=bestaetigt)
+        # [Q45] Die Datei der Seite (gegner.yml) - sonst die config.yml.
+        ergebnis = freimarken_service.speichere(
+            server, werte, sprung_bestaetigt=bestaetigt,
+            datei=freimarken_service.datei_der_seite(freimarken_service.seite(seite)))
     except freimarken_service.FreimarkenFehler as problem:
         push_flash(request, str(problem), "error")
         return RedirectResponse(url=ziel, status_code=303)

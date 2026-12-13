@@ -8,6 +8,10 @@ import de.freimarken.kern.Wirtschaftsstand;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.entity.Player;
@@ -69,6 +73,20 @@ final class Verfallslauf implements Listener {
     /** Was nach einem Verfall die Ratsherren neu stellt [09.12.2026, E13] - sonst nichts. */
     private Runnable nachVerfall = () -> { };
 
+    /**
+     * Die verfallenen Staedte, deren Schmuck beim Verfall nicht zu raeumen war [43c] - mit
+     * wachsendem Abstand ({@link Wachsabstand}) nachgeholt ({@link Freistadtbuch#raeumeVerfallsschmuck}), bis es gelingt. Nur im
+     * Arbeitsspeicher: Nach einem Neustart bleibt das Raeumen vor dem Wecken [37d] das Netz.
+     */
+    private final Map<Long, Parzelle> schmuckOffen = new LinkedHashMap<>();
+
+    /**
+     * [43c-n] Der Abstand des Nachholens: Jeder Versuch liest und schreibt im Hauptfaden, und
+     * ist die Datenbank stumm, wartet er bis zum Zeitlimit. Dieselbe Regel wie in der
+     * Handelsklaerung ({@link Wachsabstand}).
+     */
+    private final Wachsabstand schmuckAbstand = new Wachsabstand();
+
     /** Den Ratsherren-Lauf hereingeben - einmal beim Start [E13]. */
     void nachVerfall(Runnable neu) {
         this.nachVerfall = neu == null ? () -> { } : neu;
@@ -102,6 +120,7 @@ final class Verfallslauf implements Listener {
      *         fuer das Protokoll
      */
     int imTakt() {
+        holeSchmuckNach();
         LocalDate heute = heute();
         if (heute.equals(zuletzt)) {
             return 0;
@@ -129,17 +148,21 @@ final class Verfallslauf implements Listener {
                     // Der Schmuck endet mit dem Verfall - liess er sich nicht raeumen,
                     // holt das Wecken es nach [37d]. Mit dem Fehlertyp: Ein
                     // Programmfehler darf nicht wie eine Netzstoerung aussehen.
-                    verfall.schmuck().ifPresent(fehler -> protokoll.log(Level.WARNING,
+                    verfall.schmuck().ifPresent(fehler -> {
+                        schmuckOffen.put(stadt.id(), stadt);
+                        protokoll.log(Level.WARNING,
                             "Freistadt " + stadt.name() + ": ihr Schmuck (Stadtbanner,"
                                     + " Kartenfarbe) liess sich beim Verfall nicht raeumen - "
                                     + fehler.getClass().getSimpleName() + ": "
-                                    + fehler.getMessage() + ". Sie behaelt ihn, solange"
-                                    + " sie verfallen ist - die Karte zeigt ihn nicht. Bevor"
-                                    + " ihr Besitzer sie weckt, wird er noch einmal"
+                                    + fehler.getMessage() + ". Der Lauf versucht es mit"
+                                    + " wachsendem Abstand erneut (Wachsabstand), bis dahin"
+                                    + " zeigt die Karte ihn nicht."
+                                    + " Bevor ihr Besitzer sie weckt, wird er noch einmal"
                                     + " geraeumt; gelingt das nicht, bleibt sie verfallen."
                                     + " In kosmetik_besitz: traeger = " + stadt.kasse()
                                     + ".",
-                            fehler));
+                            fehler);
+                    });
                 }
             }
             if (verfallen > 0) { nachVerfall.run(); }
@@ -153,6 +176,52 @@ final class Verfallslauf implements Listener {
                     + " bleiben Geisterstaedte stehen - verloren geht dabei nichts.",
                     fehler);
             return 0;
+        }
+    }
+
+    /**
+     * Holt das Raeumen des Schmucks nach, das beim Verfall warf [43c] - im Takt, auch nach
+     * dem Tageslauf; nur fuer Staedte, bei denen es warf, also im Regelfall gar nichts.
+     * [43c-n] Mit wachsendem Abstand ({@link Wachsabstand}): Bleibt ein Versuch vergeblich,
+     * laesst der Takt 1, 2, 4, 8, dann hoechstens {@link Wachsabstand#HOECHSTENS} Takte aus.
+     * Klagt nicht je Versuch: Die Warnung stand beim Verfall, das Gelingen steht als eine
+     * Zeile im Protokoll, und erreicht der Abstand den Deckel, steht EINE Warnung mit dem
+     * Fehlertyp da - ein dauerhafter Programmfehler laeuft nicht still weiter.
+     */
+    private void holeSchmuckNach() {
+        if (schmuckOffen.isEmpty()) {
+            schmuckAbstand.gelungen();
+            return;
+        }
+        if (!schmuckAbstand.versuchen()) {
+            return;
+        }
+        Throwable letzter = null;
+        Iterator<Parzelle> offen = schmuckOffen.values().iterator();
+        while (offen.hasNext()) {
+            Parzelle stadt = offen.next();
+            Optional<Throwable> wurf;
+            try {
+                wurf = buch.raeumeVerfallsschmuck(stadt);
+            } catch (RuntimeException fehler) {
+                wurf = Optional.of(fehler);
+            }
+            if (wurf.isPresent()) {
+                letzter = wurf.get();
+            } else {
+                offen.remove();
+                protokoll.info("Freistadt " + stadt.name() + ": ihr Schmuck ist nachtraeglich"
+                        + " geraeumt (oder sie ist wach oder weg) - es steht nichts mehr aus.");
+            }
+        }
+        if (letzter == null) {
+            schmuckAbstand.gelungen();
+        } else if (schmuckAbstand.vergeblich()) {
+            protokoll.log(Level.WARNING, "Freistadt-Schmuck: das Nachholen bleibt vergeblich"
+                    + " (offen: " + schmuckOffen.size() + ") - "
+                    + letzter.getClass().getSimpleName() + ": " + letzter.getMessage()
+                    + ". Der Lauf versucht es weiter, ab jetzt alle "
+                    + (Wachsabstand.HOECHSTENS + 1) + " Takte.", letzter);
         }
     }
 

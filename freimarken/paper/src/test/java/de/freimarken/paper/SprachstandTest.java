@@ -111,7 +111,9 @@ class SprachstandTest {
                 "befehl.beschreibung.bankfach",
                 "befehl.beschreibung.auftrag",
                 "befehl.beschreibung.vorrat",
+                "befehl.beschreibung.auktion",
                 "befehl.beschreibung.buendnis",
+                "befehl.beschreibung.lockmittel",
                 // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                 "befehl.beschreibung.haus",
                 "befehl.beschreibung.heirat",
@@ -120,9 +122,12 @@ class SprachstandTest {
                 "befehl.beschreibung.mitglied",
                 // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
                 "befehl.beschreibung.zweitkonten",
+                "befehl.beschreibung.hochwald",
                 // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
                 // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
-                "befehl.beschreibung.werbung"));
+                "befehl.beschreibung.werbung",
+                // P44: /fertigkeiten
+                "befehl.beschreibung.fertigkeiten"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachstand.NUR_BEIM_START.forEach(satz -> gefuehrt.add(satz.pfad()));
         // assertEquals auf Groesse UND Inhalt: contains haette auch eine Liste mit einem
@@ -171,7 +176,7 @@ class SprachstandTest {
         // die Zeile - der Betreiber sieht daran, ob seine Aenderung dabei ist. Hier ist
         // die Zahl eine Zusicherung ueber die Zeile und keine Ueberschrift: Sie steht im
         // Text, den er liest.
-        assertTrue(ohne.get(0).contains("54 Saetze"), ohne.get(0));
+        assertTrue(ohne.get(0).contains("58 Saetze"), ohne.get(0)); // Merge 44/45: H44 + P44 + Q45 + V45
         // BEIDE LESER [21.11.2026]: Seit es /hilfe gibt, liest ein zweiter Befehl
         // dieselben Saetze aus demselben Buch. Nannte die Zeile nur /help, verbesserte
         // der Betreiber eine Beschreibung, las die Einschraenkung - und tippte dann

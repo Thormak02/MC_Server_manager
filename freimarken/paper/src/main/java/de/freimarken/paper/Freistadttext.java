@@ -138,6 +138,20 @@ final class Freistadttext {
      */
     static List<Component> endeZeilen(Sprache sprache,
             Freistadtbuch.Endeentscheid entscheid, String getippt) {
+        return endeZeilen(sprache, entscheid, getippt, "");
+    }
+
+    /**
+     * Wie oben, mit den Kistenshops, die das Ende aufhielten [B43 Nacharbeit]: Bei
+     * GESTOERT mit Orten nennt der Satz sie; ohne Orte bleibt der allgemeine.
+     */
+    static List<Component> endeZeilen(Sprache sprache,
+            Freistadtbuch.Endeentscheid entscheid, String getippt, String stehendeShops) {
+        if (entscheid.bescheid() == Freistadtbuch.Endebescheid.GESTOERT
+                && stehendeShops != null && !stehendeShops.isEmpty()) {
+            return sprache.bau(FreistadtSatz.SHOPS_STEHEN, 1L,
+                    Einsatz.von("orte", stehendeShops));
+        }
         return switch (entscheid.bescheid()) {
             case BEENDET -> sprache.bau(FreistadtSatz.AUFGABE_BEENDET, 1L,
                     Einsatz.von("stadt", entscheid.stadt().orElseThrow().name())
@@ -210,6 +224,17 @@ final class Freistadttext {
     static List<Component> aufgewachtZeilen(Sprache sprache, String stadt) {
         return sprache.bau(FreistadtSatz.VERFALL_AUFGEWACHT, 1L,
                 Einsatz.von("stadt", stadt));
+    }
+
+    /** Die Stadt erfuellt die Auflage nicht mehr - an den Stadtbesitzer [B43]. */
+    static List<Component> auflageVerlorenZeilen(Sprache sprache, String stadt,
+                                                 Freistadtbuch.Auflage jetzt,
+                                                 Freistadtbuch.Gattert gattert) {
+        return sprache.bau(FreistadtSatz.AUFLAGE_VERLOREN, 1L, Einsatz.von("stadt", stadt)
+                .mit("was", sprache.wort(Sprachschluessel.auflagenwort(jetzt),
+                        Einsatz.keine()))
+                .mit("folge", sprache.wort(Sprachschluessel.auflagenfolge(gattert),
+                        Einsatz.keine())));
     }
 
     /** Die Zeile, wenn sie wegen einer Stoerung NICHT aufwachen kann [37d]. */
@@ -557,6 +582,19 @@ final class Freistadttext {
     static List<Component> aufgeloestZeilen(Sprache sprache,
                                             Grundstuecksbuch.Entscheid entscheid,
                                             int hoechstzellen, long guthaben) {
+        return aufgeloestZeilen(sprache, entscheid, hoechstzellen, guthaben, "");
+    }
+
+    /** Wie oben, mit den Kistenshops, die das Aufloesen aufhielten [B43 Nacharbeit]. */
+    static List<Component> aufgeloestZeilen(Sprache sprache,
+                                            Grundstuecksbuch.Entscheid entscheid,
+                                            int hoechstzellen, long guthaben,
+                                            String stehendeShops) {
+        if (entscheid.bescheid() == Grundstuecksbuch.Bescheid.GESTOERT
+                && stehendeShops != null && !stehendeShops.isEmpty()) {
+            return sprache.bau(FreistadtSatz.SHOPS_STEHEN, 1L,
+                    Einsatz.von("orte", stehendeShops));
+        }
         if (!entscheid.erfolgreich()) {
             return zuschnittZeilen(sprache, entscheid, hoechstzellen, guthaben);
         }

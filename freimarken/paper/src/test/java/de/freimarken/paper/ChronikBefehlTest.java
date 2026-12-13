@@ -89,6 +89,20 @@ class ChronikBefehlTest {
     }
 
     @Test
+    @DisplayName("47y Ein besiegter Gegner: der Gegner im Wort, der Bezwinger als Name, ohne Kennung kein Gegner als Name")
+    void gegnerSieg() throws CommandSyntaxException {
+        ablage.merke(new Chronikzeile(Chronikzeile.KEINE_NUMMER, Chronikart.GEGNER_SIEG, "k1",
+                NACHTS, "Hirschkoenig (Hochwald)", "hochwald", anna.kennung(), null, false));
+        ablage.merke(new Chronikzeile(Chronikzeile.KEINE_NUMMER, Chronikart.GEGNER_SIEG, "k2",
+                NACHTS, "Vogt (Vogtei)", "vogtei", null, null, false));
+        List<String> bild = tippe("chronik");
+        assertTrue(bild.contains("  04.12.2026  Hirschkoenig (Hochwald) bezwungen: Anna  (Nr. 1)"),
+                bild.toString());
+        assertTrue(bild.contains("  04.12.2026  Vogt (Vogtei) bezwungen:   (Nr. 2)"),
+                bild.toString());
+    }
+
+    @Test
     @DisplayName("Entfernen nimmt den Namen ueberall weg, auch aus der Schwesterzeile")
     void entfernen() throws CommandSyntaxException {
         dreiZeilen();

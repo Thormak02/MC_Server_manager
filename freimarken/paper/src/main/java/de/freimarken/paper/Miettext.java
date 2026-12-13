@@ -130,7 +130,12 @@ final class Miettext {
             }
             case KEIN_LADEN -> absage(sprache, MietSatz.ABSAGE_KEIN_LADEN,
                     Einsatz.keine());
-            case GESTOERT -> absage(sprache, MietSatz.ABSAGE_GESTOERT, Einsatz.keine());
+            // Stehen Shops im Weg, nennt die Absage sie [B43]; sonst die allgemeine.
+            case GESTOERT -> ergebnis.stehendeShops().isEmpty()
+                    ? absage(sprache, MietSatz.ABSAGE_GESTOERT, Einsatz.keine())
+                    : absage(sprache, MietSatz.ABSAGE_SHOPS_STEHEN,
+                            Einsatz.von("laden", ergebnis.einheit())
+                                    .mit("orte", ergebnis.stehendeShops()));
             case GEMIETET, VERLAENGERT, KEINE_EINHEIT, SCHON_VERMIETET, SCHON_EIN_LADEN,
                  NOCH_ZU_FRUEH, STEUERSCHULD, ZU_WENIG_GELD ->
                     throw new IllegalArgumentException(ergebnis.bescheid()

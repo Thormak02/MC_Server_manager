@@ -192,7 +192,7 @@ enum ReiseSatz implements Satz {
      * {@code protokoll.warning} im Programm.
      *
      * <p>Teilt mit {@link #ABBRUCH_BEWEGT} und {@link #ABBRUCH_SCHADEN} die Wendung
-     * "Reise nach {ziel}", ist aber ein anderer Sachverhalt: Hier hat der SERVER
+     * "Reiseziel {ziel}: ...", ist aber ein anderer Sachverhalt: Hier hat der SERVER
      * abgelehnt, dort hat der SPIELER die Wartezeit verloren.
      */
     NICHT_GEKLAPPT("reise.nicht-geklappt", Art.SATZ, "ziel"),
@@ -457,15 +457,13 @@ enum ReiseSatz implements Satz {
      * fuenf Fuellungen, die der Kopf dieser Datei aufzaehlt, und bis zu diesem Schritt
      * stand es als Zeichenkette im Programm.
      *
-     * <p><b>Die Schiefheit zieht mit um und wird nicht begradigt.</b> Mit dieser Wendung
-     * liest ein Spieler „Nach 3 Sekunden geht es nach deinen letzten Ort" - so ist es
-     * ausgeliefert, und der Massstab dieses Schrittes ist zeichengleich. Neu ist allein,
-     * dass der Betreiber sie jetzt beheben KANN: Vorher haette er dazu das Programm
-     * gebraucht. {@code SendewegTest} 33ag haelt fest, dass es genau die Wendung ist, mit
-     * der 33ad und 33ae die vier Saetze unter {@code reise.} pruefen.
+     * <p><b>Im Nominativ [12.12.2026]:</b> Die Saetze unter {@code reise.} beginnen mit
+     * "Reiseziel {ziel}:", ein Spieler liest also "Reiseziel dein letzter Ort: Nach 3
+     * Sekunden geht es los". {@code SendewegTest} 33ag haelt fest, dass es genau die
+     * Wendung ist, mit der 33ad und 33ae die Saetze unter {@code reise.} pruefen.
      *
      * <p>Darf NICHT leer sein, anders als die zwei Trenner: Eine leere Aufschrift liesse
-     * den Spieler „geht es nach  - bis dahin stehen bleiben" lesen, und das ist ein
+     * den Spieler "Reiseziel : Nach 3 Sekunden ..." lesen, und das ist ein
      * kaputter Satz und kein enger Spalt.
      */
     ZURUECK_LETZTER_ORT("zurueck.letzter-ort", Art.WORT),

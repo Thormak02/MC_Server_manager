@@ -67,7 +67,7 @@ class VerdienstwacheTest {
      */
     private static final String KEINE_INSELWELT = "";
 
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
     private static final String HOCHWALD = "freimarken:hochwald";
     private static final String FREMD = "freimarken:anderswo";
 
@@ -128,7 +128,7 @@ class VerdienstwacheTest {
     private SpeicherBerufe berufe;
     private Probetakt takt;
     private EinBlock griff;
-    private World marktstadt;
+    private World markstadt;
     private Logger protokoll;
     private Spielerprobe anna;
 
@@ -141,7 +141,7 @@ class VerdienstwacheTest {
     void vorher() {
         Serverprobe.keineWeltenMehr();
         griff = new EinBlock();
-        marktstadt = Serverprobe.welt(MARKTSTADT, griff);
+        markstadt = Serverprobe.welt(MARKSTADT, griff);
         uhr = new SpielzeitbuchTest.StellUhr(Instant.parse("2026-11-06T12:00:00Z"));
         kasse = new SpeicherKasse(0L, uhr);
         marken = new SpeicherBlockmarken();
@@ -149,7 +149,7 @@ class VerdienstwacheTest {
         takt = new Probetakt();
         protokollzeilen.clear();
         protokoll = eigenesProtokoll();
-        anna = new Spielerprobe("Anna", Spielerprobe.kennungAus(1)).inWelt(marktstadt);
+        anna = new Spielerprobe("Anna", Spielerprobe.kennungAus(1)).inWelt(markstadt);
         // Bergmann, damit Stein und Erz etwas einbringen.
         berufe.waehle(new Berufsablage.Antrag(anna.kennung(), "bergmann", uhr.instant()),
                 Berufsstand.leer(anna.kennung()));
@@ -199,7 +199,7 @@ class VerdienstwacheTest {
 
     private Verdienstwache wache(Verdienstbuch buch, Berufsablage ablage) {
         return new Verdienstwache(takt, buch, marken, ablage, stand(),
-                Set.of(MARKTSTADT, HOCHWALD), KEINE_INSELWELT,
+                Set.of(MARKSTADT, HOCHWALD), KEINE_INSELWELT,
                 Sprachprobe.spracheAusDemJar(), protokoll);
     }
 
@@ -260,7 +260,7 @@ class VerdienstwacheTest {
 
     /** Ein Abbauereignis an dieser Stelle - die Art kommt aus dem Weltgriff. */
     private BlockBreakEvent abbauen(int x, int y, int z) {
-        return new BlockBreakEvent(marktstadt.getBlockAt(x, y, z), anna.spieler());
+        return new BlockBreakEvent(markstadt.getBlockAt(x, y, z), anna.spieler());
     }
 
     @Test
@@ -282,7 +282,7 @@ class VerdienstwacheTest {
         // einmal." Ohne sie waere setzen-abbauen-setzen eine Schleife, die beide Saetze
         // addiert - und das ist die Gelddruckmaschine, die dieser ganze Zweig verhindern
         // soll.
-        marken.markiere(new Blockort(MARKTSTADT, 7, 71, 13));
+        marken.markiere(new Blockort(MARKSTADT, 7, 71, 13));
         var buch = buch(Verdienstwerte.VORGABE_TAGESDECKEL);
         var wache = wache(buch);
 
@@ -323,11 +323,11 @@ class VerdienstwacheTest {
     @DisplayName("Ohne Beruf zahlt kein Block")
     void ohneBerufZahltNichts() {
         Spielerprobe ohne = new Spielerprobe("Cara", Spielerprobe.kennungAus(3))
-                .inWelt(marktstadt);
+                .inWelt(markstadt);
         var buch = buch(Verdienstwerte.VORGABE_TAGESDECKEL);
         var wache = wache(buch);
 
-        wache.beimAbbauen(new BlockBreakEvent(marktstadt.getBlockAt(7, 71, 13),
+        wache.beimAbbauen(new BlockBreakEvent(markstadt.getBlockAt(7, 71, 13),
                 ohne.spieler()));
 
         assertEquals(0L, buch.rest(ohne.kennung()));
@@ -436,7 +436,7 @@ class VerdienstwacheTest {
         // Entscheidung an der Datei, die der Betreiber pflegt, und nicht an einer
         // Abschrift daneben.
         griff.art = Material.WHEAT;
-        Serverprobe.alter(MARKTSTADT, 7, 71, 13, 7, 7);
+        Serverprobe.alter(MARKSTADT, 7, 71, 13, 7, 7);
         var buch = buch(Verdienstwerte.VORGABE_TAGESDECKEL);
         var wache = wache(buch, berufe("bauer"));
 
@@ -456,7 +456,7 @@ class VerdienstwacheTest {
         // abgebaut: Ein Rueckfall auf den Abbausatz waere die Maschine, gegen die die
         // Reifepruefung gebaut ist - saeen, umschlagen, saeen.
         griff.art = Material.WHEAT;
-        Serverprobe.alter(MARKTSTADT, 7, 71, 13, 3, 7);
+        Serverprobe.alter(MARKSTADT, 7, 71, 13, 3, 7);
         var buch = buch(Verdienstwerte.VORGABE_TAGESDECKEL);
         var wache = wache(buch, berufe("bauer"));
 
@@ -480,8 +480,8 @@ class VerdienstwacheTest {
         // Dass ein von Hand gesaetes Feld trotzdem zahlt, besorgt die andere Seite:
         // Die Setzwache markiert Saatgut nicht. Geprueft wird das dort.
         griff.art = Material.WHEAT;
-        Serverprobe.alter(MARKTSTADT, 7, 71, 13, 7, 7);
-        marken.markiere(new Blockort(MARKTSTADT, 7, 71, 13));
+        Serverprobe.alter(MARKSTADT, 7, 71, 13, 7, 7);
+        marken.markiere(new Blockort(MARKSTADT, 7, 71, 13));
         var buch = buch(Verdienstwerte.VORGABE_TAGESDECKEL);
         var wache = wache(buch, berufe("bauer"));
 
@@ -502,12 +502,12 @@ class VerdienstwacheTest {
         var wache = wache(buch, berufe("bauer"));
 
         // Volles Alter, aber KEINE Beeren: Eine Alterspruefung allein wuerde hier zahlen.
-        Serverprobe.beeren(MARKTSTADT, 7, 71, 13, false, 25, 25);
+        Serverprobe.beeren(MARKSTADT, 7, 71, 13, false, 25, 25);
         wache.beimAbbauen(abbauen(7, 71, 13));
         assertEquals(0L, buch.rest(anna.kennung()), "ohne Beeren ist nichts zu ernten");
 
         // Beeren bei KLEINEM Alter: Eine Alterspruefung allein wuerde hier nicht zahlen.
-        Serverprobe.beeren(MARKTSTADT, 8, 71, 13, true, 3, 25);
+        Serverprobe.beeren(MARKSTADT, 8, 71, 13, true, 3, 25);
         wache.beimAbbauen(abbauen(8, 71, 13));
         assertEquals(180L, buch.rest(anna.kennung()), "mit Beeren zahlt sie");
     }
@@ -789,12 +789,12 @@ class VerdienstwacheTest {
         List<Spielerprobe> vier = new ArrayList<>();
         for (int wer = 10; wer < 14; wer++) {
             Spielerprobe einer = new Spielerprobe("Nr" + wer,
-                    Spielerprobe.kennungAus(wer)).inWelt(marktstadt);
+                    Spielerprobe.kennungAus(wer)).inWelt(markstadt);
             vier.add(einer);
             berufe.waehle(new Berufsablage.Antrag(einer.kennung(), "bergmann",
                     uhr.instant()), Berufsstand.leer(einer.kennung()));
             wache.beimAbbauen(new BlockBreakEvent(
-                    marktstadt.getBlockAt(wer, 71, 13), einer.spieler()));
+                    markstadt.getBlockAt(wer, 71, 13), einer.spieler()));
         }
 
         takt.schlag.run();
@@ -857,7 +857,7 @@ class VerdienstwacheTest {
         // und bucht nie. Der Spieler sieht seinen Handbalken und ein leeres Konto.
         var wache = new Verdienstwache((schlag, abstand) -> null,
                 buch(Verdienstwerte.VORGABE_TAGESDECKEL), marken, berufe, stand(),
-                Set.of(MARKTSTADT), KEINE_INSELWELT, Sprachprobe.spracheAusDemJar(), protokoll);
+                Set.of(MARKSTADT), KEINE_INSELWELT, Sprachprobe.spracheAusDemJar(), protokoll);
 
         assertThrows(IllegalStateException.class, wache::starte);
     }
@@ -960,7 +960,7 @@ class VerdienstwacheTest {
     void pflichtenGelten() {
         var buch = buch(Verdienstwerte.VORGABE_TAGESDECKEL);
         var sprache = Sprachprobe.spracheAusDemJar();
-        Set<String> welten = Set.of(MARKTSTADT);
+        Set<String> welten = Set.of(MARKSTADT);
 
         assertThrows(IllegalArgumentException.class, () -> new Verdienstwache(null, buch,
                 marken, berufe, stand(), welten, KEINE_INSELWELT, sprache,
@@ -996,7 +996,7 @@ class VerdienstwacheTest {
         // Sonst koennte ein Aufrufer nach dem Bauen eine Welt hinzufuegen, in der nicht
         // markiert wird - und genau das ist die Gelddruckmaschine, gegen die die geteilte
         // Weltmenge gebaut ist.
-        Set<String> veraenderlich = new java.util.HashSet<>(Set.of(MARKTSTADT));
+        Set<String> veraenderlich = new java.util.HashSet<>(Set.of(MARKSTADT));
         var buch = buch(Verdienstwerte.VORGABE_TAGESDECKEL);
         var wache = new Verdienstwache(takt, buch, marken, berufe, stand(),
                 veraenderlich, KEINE_INSELWELT, Sprachprobe.spracheAusDemJar(), protokoll);
@@ -1051,5 +1051,71 @@ class VerdienstwacheTest {
         wache.beimAbbauen(abbauen(8, 71, 13));
         assertEquals(40L, buch.rest(anna.kennung()), "draussen Lohn wie sonst");
         assertEquals(List.of(7, 8), gefragt, "die Hausfrage mit dem Ort des Blocks");
+    }
+
+    // ---- [J44] Verdienst-Ereignisse ueber denselben Lohnweg ----
+
+    /** Ein Buch, dessen Lohnliste genau diese Ereigniszeilen fuer den Bergmann traegt. */
+    private Verdienstbuch ereignisbuch(int stundenmenge, String... namen) {
+        List<de.freimarken.kern.Lohntafel.Lohn> zeilen = new ArrayList<>();
+        for (String name : namen) {
+            zeilen.add(new de.freimarken.kern.Lohntafel.Lohn("bergmann", Taetigkeit.EREIGNIS,
+                    name, 8_000L));
+        }
+        Verdienstwerte werte = VerdienstbuchTest.werte(Verdienstwerte.VORGABE_TAGESDECKEL)
+                .mitLoehnen(de.freimarken.kern.Lohntafel.ausLoehnen(zeilen))
+                .mitStundenmenge(Taetigkeit.EREIGNIS, stundenmenge);
+        return new Verdienstbuch(kasse, VerdienstbuchTest.stand(werte), uhr, protokoll);
+    }
+
+    @Test
+    @DisplayName("44j-1 Ein Verdienst-Ereignis zahlt ueber die Lohnliste - und zeigt es")
+    void ereignisZahltUeberDieLohnliste() {
+        Verdienstbuch buch = ereignisbuch(30, "bootsrennen");
+        Verdienstwache wache = wache(buch);
+
+        assertTrue(wache.verdieneEreignis(anna.kennung(), anna.spieler(), "bootsrennen"));
+
+        assertEquals(8_000L, buch.rest(anna.kennung()), "achtzig Mark fuer das Rennen");
+        assertEquals(List.of("&#73bf96+80,00 Mark"), anna.handbalkenBild());
+    }
+
+    @Test
+    @DisplayName("44j-2 Ein Ereignis ohne Lohnzeile oder ohne Beruf zahlt nichts")
+    void ereignisOhneZeileZahltNicht() {
+        Verdienstbuch buch = ereignisbuch(30, "bootsrennen");
+        Verdienstwache wache = wache(buch);
+
+        assertFalse(wache.verdieneEreignis(anna.kennung(), anna.spieler(), "seehandel"));
+        assertEquals(0L, buch.rest(anna.kennung()));
+        Verdienstwache ohneBeruf = wache(buch, berufe());
+        assertFalse(ohneBeruf.verdieneEreignis(anna.kennung(), anna.spieler(),
+                "bootsrennen"));
+        assertEquals(0L, buch.rest(anna.kennung()));
+    }
+
+    @Test
+    @DisplayName("44j-3 Abwesend: gezaehlt, aber kein Handbalken")
+    void ereignisAbwesend() {
+        Verdienstbuch buch = ereignisbuch(30, "auftragsbau");
+        Verdienstwache wache = wache(buch);
+
+        assertTrue(wache.verdieneEreignis(anna.kennung(), null, "auftragsbau"));
+
+        assertEquals(8_000L, buch.rest(anna.kennung()));
+        assertEquals(List.of(), anna.handbalkenBild());
+    }
+
+    @Test
+    @DisplayName("44j-4 Die Stundenmenge ereignis haelt die Pendelmaschine an")
+    void ereignisStundenmenge() {
+        Verdienstbuch buch = ereignisbuch(2, "seehandel");
+        Verdienstwache wache = wache(buch);
+
+        assertTrue(wache.verdieneEreignis(anna.kennung(), null, "seehandel"));
+        assertTrue(wache.verdieneEreignis(anna.kennung(), null, "seehandel"));
+        assertFalse(wache.verdieneEreignis(anna.kennung(), null, "seehandel"),
+                "das dritte in derselben Stunde zahlt nicht");
+        assertEquals(16_000L, buch.rest(anna.kennung()));
     }
 }

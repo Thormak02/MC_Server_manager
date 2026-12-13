@@ -5,10 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.freimarken.kern.Bauplan;
 import de.freimarken.kern.Platzhalterbau;
 import de.freimarken.kern.Quader;
-import de.freimarken.kern.Stadtplan;
 import de.freimarken.kern.Richtung;
 import java.util.ArrayList;
 import java.util.List;
@@ -282,7 +280,7 @@ class BautenlisteTest {
     }
 
     @Test
-    @DisplayName("11 - die AUSGELIEFERTE Datei: sechs Bauten, keine Klage, nichts kollidiert")
+    @DisplayName("11 - die AUSGELIEFERTE Datei: keine Bauten ab Werk, keine Klage")
     void dieAusgelieferteDatei() {
         // DIE WICHTIGSTE PROBE DIESER DATEI. Die neun Quader sind am 23.11.2026 gegen
         // jeden belegten Ort Altfurts geprueft worden - acht Tore, die Torwand, die drei
@@ -301,7 +299,7 @@ class BautenlisteTest {
         // Abschrift - sonst prueft diese Probe gegen Tore, die es nicht mehr gibt. Die
         // fuenf Weltnamen stehen so, wie das Plugin sie im onEnable einsetzt.
         var welten = Weltenliste.ausKonfiguration(
-                ausgeliefert.getConfigurationSection("welten"), "marktstadt",
+                ausgeliefert.getConfigurationSection("welten"), "markstadt",
                 "freistaedte", "hafenwerder", "wolkenwerder");
         assertEquals(List.of(), welten.klagen(),
                 "die ausgelieferten Welten selbst muessen sauber sein: "
@@ -314,7 +312,7 @@ class BautenlisteTest {
         // und genau das soll die Zahl darunter verhindern.
         var buch = torbuchAusDerRessource();
         var tore = buch.quader();
-        assertEquals(8, tore.size(), "acht Tore am Bundesmarkt");
+        assertEquals(8, tore.size(), "acht Tore in den Nischen der flachen Vorgabe");
 
         var ergebnis = Bautenliste.ausKonfiguration(ausgeliefert, kanten, tore);
 
@@ -322,132 +320,15 @@ class BautenlisteTest {
                 "die ausgelieferte Datei darf keine einzige Klage erzeugen: "
                         + ergebnis.klagen());
         assertEquals("altfurt", ergebnis.welt());
-        assertEquals(6, ergebnis.verzeichnis().anzahl(),
-                "sechs Bauten - die vier Tortuerme sind am 23.11.2026 zu TORHAEUSERN"
-                        + " in der Stadtmauer geworden und stehen nicht mehr in dieser"
-                        + " Liste: " + ergebnis.verzeichnis().namen());
-        assertEquals(List.of("buergeramt", "zunfthaus", "muenzhaus", "kaufmannskontor",
-                        "bundesratshaus", "stadtkirche"),
-                ergebnis.verzeichnis().namen(),
-                "in der Reihenfolge der Datei - West und Ost, dann Rathaus und Kirche");
-        // UND JEDER RAHMT DEN PLATZ: Er liegt im Kernband, also zwischen dem Rand
-        // der Plaetze und der ersten Ringgasse. Ein Bau weiter innen stuende MITTEN
-        // auf dem Markt, einer weiter draussen kostete ein gerechnetes Zeilenhaus.
-        for (var bau : ergebnis.verzeichnis().alle()) {
-            int innen = Integer.MAX_VALUE;
-            int aussen = 0;
-            for (int x = bau.bereich().vonX(); x <= bau.bereich().bisX(); x++) {
-                for (int z = bau.bereich().vonZ(); z <= bau.bereich().bisZ(); z++) {
-                    innen = Math.min(innen, de.freimarken.kern.Stadtplan.ring(x, z));
-                    aussen = Math.max(aussen,
-                            de.freimarken.kern.Stadtplan.ring(x, z));
-                }
-            }
-            assertTrue(innen > de.freimarken.kern.Stadtplan.MARKT_RING,
-                    bau.schluessel() + " reicht bis Ring " + innen + " und steht damit"
-                            + " auf dem Platz");
-            assertTrue(aussen <= de.freimarken.kern.Stadtplan.KERN_RING,
-                    bau.schluessel() + " reicht bis Ring " + aussen + " und damit aus"
-                            + " dem Rahmen heraus");
-        }
-
-        // UND GEGEN DIE LADENEINHEITEN: Sie stehen in einem anderen Abschnitt, also
-        // prueft der Leser sie nicht - diese Probe tut es. Eine Markthalle, in die ein
-        // Platzhalter hineinragt, waere ein Laden mit einer Wand mitten darin.
-        var laeden = Ladenliste.ausKonfiguration(ausgeliefert, kanten);
-        assertEquals(3, laeden.verzeichnis().anzahl(), "drei Ladeneinheiten");
-        for (var bau : ergebnis.verzeichnis().alle()) {
-            for (var einheit : laeden.verzeichnis().alle()) {
-                assertFalse(bau.bereich().schneidet(einheit.bereich()),
-                        bau.schluessel() + " " + bau.bereich().alsText() + " schneidet "
-                                + einheit.name() + " " + einheit.bereich().alsText());
-            }
-        }
-
-        // UND DIE MITTELACHSE bleibt frei: x 65..79 zwischen Torreihe und Spawn - dort
-        // laeuft jeder Ankommende durch (config.yml nennt den Grund).
-        var achse = new Quader(65, -61, 1, 79, -40, 22);
-        // (Der Ankunftsweg liegt heute mitten auf dem Marktplatz - die Bauten
-        // rahmen ihn, also bleibt er frei.)
-        for (var bau : ergebnis.verzeichnis().alle()) {
-            assertFalse(bau.bereich().schneidet(achse),
-                    bau.schluessel() + " steht im Ankunftsweg: "
-                            + bau.bereich().alsText());
-        }
-
-        // Und jeder steht auf dem BODEN der Ebene - ein Haus, das schwebt, ist keines.
-        for (var bau : ergebnis.verzeichnis().alle()) {
-            assertEquals(-61, bau.bereich().vonY(),
-                    bau.schluessel() + " steht nicht auf y=-61");
-        }
-    }
-
-    @Test
-    @DisplayName("12 - kein Bau der ausgelieferten Datei sperrt einen Kreuzarm")
-    void keinSperrerImKreuzarm() {
-        // DIE ANDERE RICHTUNG ZU TAFEL 31ea [24.11.2026]: Jene haelt, dass die Klage
-        // ueber einen Sperrer gerufen wird. Diese haelt, dass sie bei der
-        // AUSGELIEFERTEN Datei schweigt - sonst feuerte sie bei jedem Start, und der
-        // Betreiber lernte, sie zu ueberlesen.
-        //
-        // Gemessen am 24.11.2026 in der Welt: Zunfthaus und Kaufmannskontor reichten bis
-        // z 3, der Arm braucht bis z 4. Ein Block, und zwei der vier Wege zum Tor waren
-        // versperrt. Beide sind darum in die Suedquadranten des Kerns gewandert.
-        var ausgeliefert = new YamlConfiguration();
-        try {
-            ausgeliefert.loadFromString(ausgelieferteDatei());
-        } catch (org.bukkit.configuration.InvalidConfigurationException kaputt) {
-            throw new IllegalStateException("Die ausgelieferte config.yml ist kein YAML",
-                    kaputt);
-        }
-        Bautenliste.Ergebnis raus = Bautenliste.ausKonfiguration(ausgeliefert,
-                Map.of("altfurt", 800), List.of());
-
-        List<String> sperrer = new ArrayList<>();
-        int mitLaube = 0;
-        int imArm = 0;
-        for (Platzhalterbau bau : raus.verzeichnis().alle()) {
-            Quader q = bau.bereich();
-            boolean beruehrt = false;
-            for (int x = q.vonX(); x <= q.bisX() && !beruehrt; x++) {
-                for (int z = q.vonZ(); z <= q.bisZ(); z++) {
-                    if (Stadtplan.imKreuzarm(x, z)) {
-                        beruehrt = true;
-                        break;
-                    }
-                }
-            }
-            if (!beruehrt) {
-                continue;
-            }
-            imArm++;
-            if (Bauplan.ueberspanntKreuzarm(bau)) {
-                mitLaube++;
-            } else {
-                sperrer.add(bau.schluessel() + " " + q.alsText());
-            }
-        }
-        assertEquals(List.of(), sperrer,
-                "kein Bau der ausgelieferten config.yml sperrt einen Kreuzarm");
-        // KEIN BAU BERUEHRT IHN UEBERHAUPT [24.11.2026]: Der Betreiber sah die Lauben
-        // im Spiel und sagte "nur geht die strasse einfach durch das rathaus und das
-        // andere haus hindurch" - also sind Stadtkirche und Bundesratshaus seitlich aus
-        // dem Arm getreten. Jetzt laeuft keine Strasse mehr durch ein Gebaeude.
-        assertEquals(0, imArm, "kein Bau der ausgelieferten Datei liegt im Kreuzarm");
-        assertEquals(0, mitLaube, "also braucht auch keiner eine Laube");
-
-        // DASS DIE LAUBENREGEL TROTZDEM GREIFT, wird an einem eigens gebauten Quader
-        // geprueft und nicht an der Datei: Eine Zusage, die an der ausgelieferten Lage
-        // haengt, ist beim naechsten Verschieben rot, ohne dass etwas kaputt ist -
-        // genau das ist dieser Probe eine Stunde nach ihrer Entstehung passiert.
-        Platzhalterbau ueberDemArm = new Platzhalterbau("probelaube",
-                new Quader(-16, -61, 41, 16, -46, 51), Richtung.NORD,
-                de.freimarken.kern.Baustil.BACKSTEIN,
-                de.freimarken.kern.Dachart.KUPFER);
-        assertTrue(Bauplan.ueberspanntKreuzarm(ueberDemArm),
-                "ein Bau ueber dem Arm bekommt eine Laube - die Regel lebt");
-        assertTrue(Bauplan.inDerLaube(ueberDemArm, 0, -60, 46),
-                "und mitten im Arm ist sie offen");
+        // [47z, Nutzer 13.12.2026] bauten.haeuser ist ab Werk LEER: Altfurt ist gebaut,
+        // und ohne Lieferung klagte jeder Start ueber sechs fehlende Dateien. Die
+        // Einspielung setzt haeuser: {} ohnehin. Die Probe haelt fest, dass die
+        // ausgelieferte Datei still bleibt und der Bericht den leeren Zustand nennt.
+        assertEquals(0, ergebnis.verzeichnis().anzahl(),
+                "ab Werk keine Bauten: " + ergebnis.verzeichnis().namen());
+        assertTrue(ergebnis.verzeichnis().leer());
+        assertTrue(ergebnis.bericht().get(0).contains("Keine Platzhalterbauten"),
+                ergebnis.bericht().toString());
     }
 
     /**

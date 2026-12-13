@@ -1063,6 +1063,39 @@ class FreistadtbuchTest {
     }
 
     @Test
+    @DisplayName("43b-3 Der Stand VOR der Tat: Auflage wirkt und ist erfuellt; der letzte"
+            + " Buerger geht - nicht mehr erfuellt; mit zwei Buergern bleibt sie")
+    void auflageVorUndNachDemLetztenBuerger() {
+        Parzelle stadt = gegruendet();
+        // Ohne Grundstuecksablage wirkt die Auflage nicht (jeder Riegel laesst durch).
+        assertEquals(java.util.Optional.empty(), buch.gattert());
+        assertFalse(buch.auflageWirktUndErfuellt(stadt));
+        SpeicherGrundstuecke grundstuecke = new SpeicherGrundstuecke();
+        buch.gibGrundstuecke(grundstuecke);
+        assertEquals(java.util.Optional.of(Freistadtbuch.Gattert.BEIDES), buch.gattert(),
+                "ab Werk gattert die Auflage Teleporter UND Ladenrecht");
+        lager.regelnSetzen(stadt.id(), "Kein PvP.");
+        Parzelle mitRegeln = lager.finde(WELT, stadt.x(), stadt.z()).orElseThrow();
+        assertFalse(buch.auflageWirktUndErfuellt(mitRegeln), "noch kein Buerger");
+        Stadtfeldplan plan = buch.plan();
+        Grundstueck vonBert = grundstuecke.anlegen(WELT, stadt.id(), Zellquader.eineZelle(
+                plan.ersteZelle(stadt.x()), plan.ersteZelle(stadt.z())), bert, 5_000L);
+        assertTrue(buch.auflageWirktUndErfuellt(mitRegeln));
+        // Der letzte Buerger geht (Rueckkauf oder Aufloesen): danach nicht mehr erfuellt.
+        grundstuecke.entfernen(vonBert.id());
+        assertEquals(Freistadtbuch.Auflage.OHNE_BUERGER, buch.auflage(mitRegeln));
+        // Zwei Buerger, einer geht: bleibt erfuellt - keine Nachricht.
+        UUID clara = UUID.randomUUID();
+        Grundstueck eins = grundstuecke.anlegen(WELT, stadt.id(), Zellquader.eineZelle(
+                plan.ersteZelle(stadt.x()), plan.ersteZelle(stadt.z())), bert, 5_000L);
+        grundstuecke.anlegen(WELT, stadt.id(), Zellquader.eineZelle(
+                plan.ersteZelle(stadt.x()) + 1, plan.ersteZelle(stadt.z())), clara, 5_000L);
+        assertTrue(buch.auflageWirktUndErfuellt(mitRegeln));
+        grundstuecke.entfernen(eins.id());
+        assertTrue(buch.auflage(mitRegeln).erfuellt());
+    }
+
+    @Test
     @DisplayName("Besitzer, Mitbauer und Stadtbuerger duerfen IMMER hinein")
     void dreiRollenDuerfenImmer() {
         // DIE HENNE-EI-FALLE, und ohne diese Ausnahme ist die Gruendung eine Falle
@@ -1754,17 +1787,17 @@ class FreistadtbuchTest {
     @DisplayName("stadtAn gibt KEINE gewoehnliche Parzelle zurueck - auch nicht im Raster")
     void stadtAnGibtNurStaedte() {
         // FUND VOM 17.11.2026, und er traegt zwei Riegel auf einmal: Das Lager filtert
-        // absichtlich nicht nach Art, und Marktstadt und Freistaedte teilen es. Die
+        // absichtlich nicht nach Art, und Markstadt und Freistaedte teilen es. Die
         // Feldnummern der zwei Geometrien ueberschneiden sich - Block 150/150 der
-        // Marktstadt liegt in Stadtfeld 0/0. Ohne diesen Filter bekam jeder Aufrufer
+        // Markstadt liegt in Stadtfeld 0/0. Ohne diesen Filter bekam jeder Aufrufer
         // dort eine gewoehnliche Parzelle und lief anschliessend in auflage(), die
         // dafuer wirft.
         //
         // DIE PARZELLE LIEGT AUF FELD 0/0 der Stadtfeldrechnung, und zwar in der
-        // Marktstadtwelt - genau die Lage, die der Fund beschreibt.
-        lager.anlegen("freimarken:marktstadt", 0, 0, anna, 5_000L);
+        // Markstadtwelt - genau die Lage, die der Fund beschreibt.
+        lager.anlegen("freimarken:markstadt", 0, 0, anna, 5_000L);
 
-        assertTrue(buch.stadtAn("freimarken:marktstadt", 150, 150).isEmpty(),
+        assertTrue(buch.stadtAn("freimarken:markstadt", 150, 150).isEmpty(),
                 "eine Rasterparzelle ist keine Stadt - und diese Methode heisst"
                         + " stadtAn");
     }
@@ -1774,7 +1807,7 @@ class FreistadtbuchTest {
     void auflageNurFuerStaedte() {
         assertThrows(IllegalArgumentException.class, () -> buch.auflage(null));
 
-        Parzelle parzelle = lager.anlegen("freimarken:marktstadt", 0, 0, anna, 0L);
+        Parzelle parzelle = lager.anlegen("freimarken:markstadt", 0, 0, anna, 0L);
         assertThrows(IllegalArgumentException.class, () -> buch.auflage(parzelle));
     }
 
@@ -2548,6 +2581,61 @@ class FreistadtbuchTest {
                         + " Besitzerin gar nicht; bertstadt: anna; carastadt: niemand");
         assertEquals(List.of("alle " + WELT), gefragt,
                 "EINE Abfrage fuer drei Staedte - keine je Stadt");
+    }
+
+    @Test
+    @DisplayName("43e-n7 - auflageJeStadt: dieselbe Antwort wie auflage je Stadt, mit EINER Abfrage fuer alle")
+    void auflageJeStadtEineAbfrage() {
+        // [E43n, Prueferbefund] Der Verteiler fragte je Stadt auflage und damit inStadt -
+        // bei sechzig Freistaedten sechzig Gaenge zur Datenbank im Hauptfaden.
+        Parzelle annas = gegruendet();
+        Parzelle berts = buch.gruende(WELT, bert, "bertstadt", VIELE).stadt().orElseThrow();
+        UUID cara = UUID.randomUUID();
+        Parzelle caras = buch.gruende(WELT, cara, "carastadt", VIELE).stadt().orElseThrow();
+        UUID dora = UUID.randomUUID();
+        Parzelle doras = buch.gruende(WELT, dora, "dorastadt", VIELE).stadt().orElseThrow();
+        List<String> gefragt = new java.util.ArrayList<>();
+        Grundstuecksattrappe grundstuecke = new Grundstuecksattrappe() {
+            @Override
+            public List<Grundstueck> alle(String welt) {
+                gefragt.add("alle " + welt);
+                return super.alle(welt);
+            }
+
+            @Override
+            public List<Grundstueck> inStadt(long stadtId) {
+                gefragt.add("inStadt " + stadtId);
+                return super.inStadt(stadtId);
+            }
+        };
+        buch.gibGrundstuecke(grundstuecke);
+        Stadtfeldplan plan = buch.plan();
+        // annastadt: Regeln und ein Buerger (Bert).
+        lager.regelnSetzen(annas.id(), "Kein PvP.");
+        grundstuecke.anlegen(WELT, annas.id(), Zellquader.eineZelle(
+                plan.ersteZelle(annas.x()), plan.ersteZelle(annas.z())), bert, 1L);
+        // bertstadt: Regeln, aber nur Bert selbst hat Grund - der Besitzer ist kein Buerger.
+        lager.regelnSetzen(berts.id(), "Kein PvP.");
+        grundstuecke.anlegen(WELT, berts.id(), Zellquader.eineZelle(
+                plan.ersteZelle(berts.x()), plan.ersteZelle(berts.z())), bert, 0L);
+        // carastadt: ein Buerger (Anna), keine Regeln. dorastadt: nichts.
+        grundstuecke.anlegen(WELT, caras.id(), Zellquader.eineZelle(
+                plan.ersteZelle(caras.x()), plan.ersteZelle(caras.z())), anna, 1L);
+        List<Parzelle> alle = buch.staedte(WELT);
+        assertEquals(4, alle.size());
+
+        java.util.Map<Long, Freistadtbuch.Auflage> stand = buch.auflageJeStadt(WELT, alle);
+
+        assertEquals(List.of("alle " + WELT), gefragt,
+                "EINE Abfrage fuer vier Staedte - kein inStadt je Stadt");
+        assertEquals(java.util.Map.of(annas.id(), Freistadtbuch.Auflage.ERFUELLT,
+                berts.id(), Freistadtbuch.Auflage.OHNE_BUERGER,
+                caras.id(), Freistadtbuch.Auflage.OHNE_REGELN,
+                doras.id(), Freistadtbuch.Auflage.OHNE_BEIDES), stand);
+        for (Parzelle stadt : alle) {
+            assertEquals(buch.auflage(stadt), stand.get(stadt.id()),
+                    "dieselbe Regel wie auflage: " + stadt.name());
+        }
     }
 
     @Test

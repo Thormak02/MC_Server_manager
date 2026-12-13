@@ -268,7 +268,8 @@ public record Rangwerte(boolean an, List<Rangwerte.Stufe> leiter) {
             new Stufe("buerger",
                     Map.of(Bedingungsart.TAETIGE_STUNDEN, 40L,
                             Bedingungsart.PARZELLEN, 1L,
-                            Bedingungsart.BERUF, 1L),
+                            Bedingungsart.BERUF, 1L,
+                            Bedingungsart.PARZELLE_BEBAUT, 500L),
                     Map.of("parzellen", 4, "gruppe", 4, "inseln", 1, "wolken", 1,
                             "freistaedte", 1, "heimatpunkte", 5, "warps", 3),
                     List.of("freistadt.gruenden", "beruf.spezialisierung")));

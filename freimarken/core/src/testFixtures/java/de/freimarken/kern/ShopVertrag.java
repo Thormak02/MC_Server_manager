@@ -141,13 +141,13 @@ public abstract class ShopVertrag {
     @DisplayName("Eine andere WELT ist eine andere Stelle")
     void dieWeltGehoertZurStelle() {
         // Zwei Server-Welten koennen dieselben Koordinaten haben. Ohne die Welt im
-        // Schluessel waere ein Shop in Altfurt auch einer in der Marktstadt - und ein
+        // Schluessel waere ein Shop in Altfurt auch einer in der Markstadt - und ein
         // Trichter dort zoege aus einer Kiste, die es nicht gibt.
         Shopablage ablage = ablage();
         ablage.schreibe(shop(60, UUID.randomUUID(), "altfurt"));
 
-        assertNull(ablage.anDemSchild("freimarken:marktstadt", 60, 71, 6));
-        assertTrue(ablage.anDerKiste("freimarken:marktstadt", 61, 71, 6).isEmpty());
+        assertNull(ablage.anDemSchild("freimarken:markstadt", 60, 71, 6));
+        assertTrue(ablage.anDerKiste("freimarken:markstadt", 61, 71, 6).isEmpty());
     }
 
     @Test

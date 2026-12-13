@@ -18,7 +18,9 @@ class ShopBestellung(Base):
 
     DIE KOPIE DES SCHNAPPSCHUSSES ist der Beleg: Preis, Inhalt, Fassung der Rechtstexte
     und die Zustimmungen, so wie der Kaeufer sie gesehen hat. Bezahlte Bestellungen
-    bleiben stehen (Aufbewahrung), stornierte loescht der Takt nach einer Frist.
+    bleiben stehen (Aufbewahrung), stornierte loescht der Takt nach einer Frist. Nach der
+    Aufbewahrung leert der Takt die Angaben zur Person eines bezahlten Belegs, der Rest
+    bleibt (44m-n, ``shop_takt_service._leere_alte_belege``).
 
     JEDER SCHRITT HAT SEINEN ZEITSTEMPEL, und daran haengt die Wiederholbarkeit: Der Takt
     tut nur, wofuer der Stempel noch fehlt. Ein Neustart mitten in einer Freischaltung

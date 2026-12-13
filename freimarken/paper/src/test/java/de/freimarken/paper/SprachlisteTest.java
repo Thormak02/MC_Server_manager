@@ -194,7 +194,7 @@ class SprachlisteTest {
 
         // Die andere Richtung, und sie macht die Erlaubnis erst zu einer GRENZE: Die
         // Aufschrift von /zurueck ist ebenfalls ein Art.WORT und darf trotzdem nicht leer
-        // sein - leer liest ein Spieler "geht es nach  - bis dahin stehen bleiben". Die
+        // sein - leer liest ein Spieler "Reiseziel : Nach 3 Sekunden ...". Die
         // Erlaubnis haengt also am SCHLUESSEL und nicht an der Art; waere sie an der Art
         // festgemacht, duerfte auch parzelle.gratis leer sein.
         var aufschriftLeer = Sprachliste.ausQuelle(quelle(

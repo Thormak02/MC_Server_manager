@@ -484,6 +484,12 @@ class BlockBefehlTest {
             }
 
             @Override
+            public int gesetztIn(java.util.UUID spieler, String welt,
+                    de.freimarken.kern.Quader kasten, int hoechstens) {
+                throw new UnsupportedOperationException("Diese Attrappe zaehlt nicht");
+            }
+
+            @Override
             public int merkeZurueckgenommen(java.util.List<Long> nummern) {
                 throw new UnsupportedOperationException("Diese Attrappe beantwortet"
                         + " merkeZurueckgenommen nicht.");

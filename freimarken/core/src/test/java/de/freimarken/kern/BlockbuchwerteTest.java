@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class BlockbuchwerteTest {
 
     private static final String ALTFURT = "freimarken:altfurt";
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
 
     /** Ein Block, der in der Vorgabeliste steht - damit benutzen ueberhaupt wirkt. */
     private static final String TRUHE = "chest";
@@ -96,14 +96,14 @@ class BlockbuchwerteTest {
     @DisplayName("Eine Welt ohne eigene Liste erbt die Vorgabe")
     void weltOhneListeErbtDieVorgabe() {
         Blockbuchwerte werte = werte(auswahl(true, Blocktat.SETZEN),
-                Map.of(MARKTSTADT, auswahl(true, Blocktat.BENUTZEN)));
+                Map.of(MARKSTADT, auswahl(true, Blocktat.BENUTZEN)));
 
         assertTrue(werte.schreibt(ALTFURT, Blocktat.SETZEN, true, "stone"),
                 "altfurt hat keine eigene Liste und folgt der Vorgabe");
         assertFalse(werte.schreibt(ALTFURT, Blocktat.BENUTZEN, true, TRUHE));
-        assertTrue(werte.schreibt(MARKTSTADT, Blocktat.BENUTZEN, true, TRUHE),
-                "die Marktstadt hat eine eigene Liste, und die gilt STATT der Vorgabe");
-        assertFalse(werte.schreibt(MARKTSTADT, Blocktat.SETZEN, true, "stone"),
+        assertTrue(werte.schreibt(MARKSTADT, Blocktat.BENUTZEN, true, TRUHE),
+                "die Markstadt hat eine eigene Liste, und die gilt STATT der Vorgabe");
+        assertFalse(werte.schreibt(MARKSTADT, Blocktat.SETZEN, true, "stone"),
                 "eine eigene Liste ersetzt die Vorgabe und ergaenzt sie nicht");
     }
 
@@ -240,7 +240,7 @@ class BlockbuchwerteTest {
         assertFalse(werte(auswahl(true), Map.of()).schreibtIrgendwo(),
                 "nur abgewiesen und keine Tat schreibt nichts");
         assertTrue(werte(auswahl(true),
-                Map.of(MARKTSTADT, auswahl(true, Blocktat.BENUTZEN)))
+                Map.of(MARKSTADT, auswahl(true, Blocktat.BENUTZEN)))
                 .schreibtIrgendwo(), "eine einzige Welt mit einer Tat genuegt");
     }
 
@@ -346,17 +346,17 @@ class BlockbuchwerteTest {
         Blockbuchwerte werte = werte(auswahl(true, Blocktat.KOLBEN,
                 Blocktat.SPRENGEN), Map.of());
 
-        assertFalse(werte.schreibt(MARKTSTADT, Blocktat.KOLBEN, true, "stone"),
+        assertFalse(werte.schreibt(MARKSTADT, Blocktat.KOLBEN, true, "stone"),
                 "ein Kolben, der geschoben HAT, ist kein Fund - und es waeren"
                         + " Millionen Zeilen je Woche");
-        assertTrue(werte.schreibt(MARKTSTADT, Blocktat.KOLBEN, false, "stone"),
+        assertTrue(werte.schreibt(MARKSTADT, Blocktat.KOLBEN, false, "stone"),
                 "ein ANGEHALTENER Kolben ist der Grief-Versuch, und der gehoert ins"
                         + " Buch");
 
         // DIE GEGENRICHTUNG: Bei einer gewoehnlichen Tat gilt der Riegel NICHT.
         // Ohne diesen Satz waere die Probe auch gruen, wenn gar nichts Gelungenes
         // mehr geschrieben wuerde - und das Buch waere leer.
-        assertTrue(werte.schreibt(MARKTSTADT, Blocktat.SPRENGEN, true, "stone"),
+        assertTrue(werte.schreibt(MARKSTADT, Blocktat.SPRENGEN, true, "stone"),
                 "eine gelungene Sprengung gehoert ins Buch");
     }
 
@@ -367,7 +367,7 @@ class BlockbuchwerteTest {
         // nicht nennt, schreibt auch den angehaltenen nicht auf.
         Blockbuchwerte werte = werte(auswahl(true, Blocktat.SPRENGEN), Map.of());
 
-        assertFalse(werte.schreibt(MARKTSTADT, Blocktat.KOLBEN, false, "stone"));
+        assertFalse(werte.schreibt(MARKSTADT, Blocktat.KOLBEN, false, "stone"));
     }
 
     @Test

@@ -16,6 +16,18 @@ schluessel:
   - pfad: bauten.baustoffe.boden
   - pfad: bauten.baustoffe.wand
   - pfad: bauten.baustoffe.dach
+  # Die Annahmefrist einer Buendnis-Einladung zaehlt seit J42 in Tagen
+  #   (buendnisse.einladung-tage, traegt der Abgleich als neuen Schluessel ein); die alte
+  #   Minutenzeile wirkt nicht mehr [B43].
+  - pfad: buendnisse.einladung-minuten
+  # Gerechnete Altfurt gestrichen [Nutzerentscheid 12.12.2026, F43]. Die Anker
+  # bauten.stadt.bauen und bauten.torhaeuser BLEIBEN - die Altfurt-Einspielung setzt sie
+  # und bricht ohne sie ab.
+  - pfad: bauten.stadt.quartiere
+  - pfad: bauten.stadt.vorlagen
+  - pfad: bauten.pflaster
+  - pfad: bauten.platzgruen
+  - pfad: bauten.dioramen
 
 # Welten, deren Art (welten.<welt>.art) sich geaendert hat [E41]. Ein Weltordner, der
 # VOR "seit" entstand, hat noch die alte Landschaft; nach dem Wechsel entstuende eine Welt
@@ -45,6 +57,13 @@ weltartwechsel:
 #   aus-vorgabe: true statt wert [K42]: der Wert kommt aus der config.yml des Jars (nur dort
 #               steht er). Ein * im pfad/im-eintrag steht fuer genau einen Namen; fehlt der
 #               Eintrag, den ein * meint (gestrichene Welt), wird still vermerkt.
+#   auch-wenn-leer: true [P44]: steht der Pfad schon da, aber als leere Liste [], wird
+#               dieses [] EINMAL ersetzt (mit Vermerkzeile); jeder andere Wert bleibt.
+#   dazu:       statt wert [Merge 45]: ein Wert, der einer BLOCKLISTE am pfad angehaengt wird
+#               (team.rollen.<rolle>.rechte). Ein Wert je Eintrag, vermerkt als pfad[wert].
+#               Steht er schon in der Liste, wird nur vermerkt. Fehlt die Rolle oder ist die
+#               Liste keine Blockliste (Flow [..], leer, kein Eintrag): EINE Meldung, vermerkt,
+#               nichts geschrieben. Textweise, Einrueckung und Kommentare bleiben.
 einmalig-nachtragen:
   # Rundgang ist Pflicht fuer Siedler und soll live automatisch gelten [Nutzer 12.12.].
   # Nur mit Stationen (kommen mit der Altfurt-Einspielung) - sonst waere der Siedler
@@ -68,3 +87,99 @@ einmalig-nachtragen:
   - pfad: bundesmarkt.herkunft
     aus-vorgabe: true
     im-eintrag: bundesmarkt
+  # 43d [Nutzerentscheid 12.12.: Parzellen 24 x 32 statt 64 x 64]: das Raster der
+  # Markstadt. welten ist eine Sammlung, der allgemeine Abgleich fuellt den Eintrag nie
+  # auf. Erst mit dieser Zeile prueft raster_vor_dem_start die Welt. BEIM UMBENENNEN DER
+  # WELT (markstadt) beide Pfade mitziehen.
+  - pfad: welten.markstadt.raster
+    aus-vorgabe: true
+    im-eintrag: welten.markstadt
+  # I44-Nacharbeit: die zwei Werksposten der weiteren Heimatpunkte (Muenzhaus). Posten sind
+  # eine Sammlung - der allgemeine Abgleich laesst sie aus. Gestrichen bleibt gestrichen.
+  - pfad: muenzhaus.kosmetik.posten.heimatplatz-eins
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.heimatplatz-zwei
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  # P44 Nacharbeit: Reiche Beute des Jaegers. Die Lieferung bis dahin trug jaeger: [] -
+  # ein leeres [] wird einmal durch den Eintrag der Vorgabe ersetzt; wer danach wieder []
+  # setzt oder einen eigenen Eintrag hat, behaelt ihn.
+  - pfad: fertigkeiten.berufe.jaeger
+    aus-vorgabe: true
+    im-eintrag: fertigkeiten.berufe
+    auch-wenn-leer: true
+  # Merge 45: Was nur wirkt, wenn die Zeile in der Datei steht - fehlend gilt NICHT die
+  # Java-Vorgabe. Die Verteilertafel (Verteiler.java: contains(verteiler, true); ohne die
+  # Zeile gibt es keine Tafel, "Zeile loeschen = keine Tafel").
+  - pfad: freistaedte.verteiler
+    aus-vorgabe: true
+    im-eintrag: freistaedte
+  # Merge 45: Buerger braucht 500 selbst gesetzte Bloecke auf eigenen Parzellen (laut
+  # Blockbuch; das Blockbuch ist im Plugin immer da, darum kein braucht). Steht der Buerger
+  # schon in der Datei, fuellt der Abgleich seine Bedingungen nie auf.
+  - pfad: raenge.leiter.buerger.bedingungen.parzelle-bebaut
+    aus-vorgabe: true
+    im-eintrag: raenge.leiter.buerger
+  # Merge 45: die Verdienst-Ereignisse (Vorratshaltung, Seehandel, Bootsrennen, Auftragsbau).
+  # Die Lohnliste hat keinen Rueckfall im Programm: ohne die Zeile zahlt ein Ereignis nichts.
+  # Das * trifft die Berufe der Vorgabe mit einem ereignis-Block (mueller, reeder, architekt);
+  # fehlt der Beruf live, wird still vermerkt.
+  - pfad: verdienst.loehne.*.ereignis
+    aus-vorgabe: true
+    im-eintrag: verdienst.loehne.*
+  # Merge 45: die Titel der Minibosse (gegner.yml titel:). Posten sind eine Sammlung, der
+  # Abgleich laesst sie aus; ohne den Posten gibt der erste Sieg keinen Titel (das Protokoll
+  # nennt ihn nur). Gestrichen bleibt gestrichen.
+  - pfad: muenzhaus.kosmetik.posten.titel-bezwinger-hochwald
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-bezwinger-kornmark
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-bezwinger-stollenberg
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-bezwinger-nether
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-bezwinger-end
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-bezwinger-wolkenwerder
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-bezwinger-hafenwerder
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  # Merge 45: Rechte der Teamrollen, die das Jar neu vergibt (Plugin-Warnung "fehlt ...,
+  # Vorgabe hat sie"). Listeneintraege: dazu statt wert, ein Wert je Eintrag.
+  - pfad: team.rollen.moderator.rechte
+    dazu: werbung.verwalten
+  - pfad: team.rollen.moderator.rechte
+    dazu: auftrag.schlichten
+  - pfad: team.rollen.verwalter.rechte
+    dazu: werbung.verwalten
+  - pfad: team.rollen.verwalter.rechte
+    dazu: auftrag.schlichten
+  - pfad: team.rollen.verwalter.rechte
+    dazu: blockbuch.zurueck
+
+# Weltumzug [U44, Nutzerentscheid 12.12.2026]: Eine Welt bekommt einen neuen Schluessel.
+# Vor jedem Start eines Freimarken-Servers - und NUR, wenn die config.yml des Jars die Welt
+# schon unter "nach" fuehrt und nicht mehr unter "von" (ein neuer Manager mit altem Jar
+# schreibt nichts um) - zieht der Manager um, als ERSTER Schritt:
+#   - config.yml: jeder Schluessel und jeder Wert, der GENAU der alte Name ist (auch mit
+#     Namensraum freimarken:, auch in [..]-Listen), textweise - Kommentare und alle anderen
+#     Werte bleiben; welten.<nach>.anzeigename nur, wenn dort noch "anzeigename-von"
+#     steht (der neue kommt aus dem Jar). Stehen beide Welten in der Datei: nur Meldung.
+#   - tore.yml (tore.<von>), wegweiser.yml (ziele.<von>) und sprache.yml (Schluessel,
+#     die den Namen enthalten).
+#   Je mit Sicherung daneben; einmal, vermerkt in manager-nachgetragen.txt.
+#   - Weltordner <level-name>/dimensions/freimarken/<von> -> <nach> (samt uid.dat), die
+#     BlueMap-Karte (dimension und Datei) und die Merker des Managers - bei jedem Start,
+#     solange noch etwas unter dem alten Namen liegt.
+weltumzug:
+  - von: marktstadt  # UMZUG-ALT
+    nach: markstadt
+    anzeigename-von: "Marktstadt"  # UMZUG-ALT

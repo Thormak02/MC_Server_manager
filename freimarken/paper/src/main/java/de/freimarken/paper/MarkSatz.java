@@ -661,6 +661,19 @@ enum MarkSatz implements Satz {
     VERLAUF_GRUND_STADTKASSE_FEST("mark.verlauf.grund.stadtkasse-fest", Art.WORT),
     VERLAUF_GRUND_STADTKASSE_FEST_ZURUECK("mark.verlauf.grund.stadtkasse-fest-zurueck", Art.WORT),
     // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+    VERLAUF_GRUND_AUKTION_EINSTELLGEBUEHR("mark.verlauf.grund.auktion-einstellgebuehr",
+            Art.WORT),
+    VERLAUF_GRUND_AUKTION_GEBOT("mark.verlauf.grund.auktion-gebot", Art.WORT),
+    VERLAUF_GRUND_AUKTION_UEBERBOTEN("mark.verlauf.grund.auktion-ueberboten", Art.WORT),
+    VERLAUF_GRUND_AUKTION_ERLOES("mark.verlauf.grund.auktion-erloes", Art.WORT),
+    VERLAUF_GRUND_AUKTION_GEBUEHR("mark.verlauf.grund.auktion-gebuehr", Art.WORT),
+    // BAHN-H44: neue Eintraege direkt UEBER dieser Zeile
+    VERLAUF_GRUND_GEGNER_BEUTE("mark.verlauf.grund.gegner-beute", Art.WORT),
+    VERLAUF_GRUND_GEGNER_LOCKMITTEL("mark.verlauf.grund.gegner-lockmittel", Art.WORT),
+    VERLAUF_GRUND_GEGNER_ERSTATTET("mark.verlauf.grund.gegner-erstattet", Art.WORT),
+    // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
+    VERLAUF_GRUND_HOCHWALD_SICHERUNG("mark.verlauf.grund.hochwald-sicherung", Art.WORT),
+    // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
 
     /**
      * Die Tafel des Muenzhauses - der Kopf von {@code /mark muenzhaus} [Teil G].
@@ -832,6 +845,10 @@ enum MarkSatz implements Satz {
     MUENZHAUS_BEDINGUNG_RUNDGANG("mark.muenzhaus.bedingung.rundgang", Art.GEZAEHLT,
             "zahl"),
 
+    /** Siehe {@link #MUENZHAUS_BEDINGUNG_TAETIGE_STUNDEN} [K44, 12.12.2026]. */
+    MUENZHAUS_BEDINGUNG_PARZELLE_BEBAUT("mark.muenzhaus.bedingung.parzelle-bebaut",
+            Art.GEZAEHLT, "zahl"),
+
     /**
      * Das Wort fuer einen Betrag in GOLDMARK - zum Beispiel {@code "{zahl} Goldmark"}.
      *
@@ -908,6 +925,7 @@ enum MarkSatz implements Satz {
             case BERUF -> MUENZHAUS_BEDINGUNG_BERUF;
             case GUTHABEN -> MUENZHAUS_BEDINGUNG_GUTHABEN;
             case RUNDGANG -> MUENZHAUS_BEDINGUNG_RUNDGANG;
+            case PARZELLE_BEBAUT -> MUENZHAUS_BEDINGUNG_PARZELLE_BEBAUT;
         };
     }
 }

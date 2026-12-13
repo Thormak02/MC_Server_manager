@@ -135,6 +135,9 @@ class SchutzBahnD40Test {
         assertTrue(w.ambossDarfSagen(ANNA));
     }
 
+    // [43f] Die Ereignis-Konstruktoren sind in Paper als Entfernung markiert; die Probe
+    // braucht genau sie, weil es ohne Server keinen anderen Weg zu einem Ereignis gibt.
+    @SuppressWarnings("removal")
     @Test
     @DisplayName("40d-15 Adresswache: Schild mit Adresse ueber den Zeilenumbruch nach dem"
             + " Punkt wird abgewiesen, ein harmloses Schild nicht")
@@ -156,6 +159,7 @@ class SchutzBahnD40Test {
         assertFalse(harmlos.isCancelled());
     }
 
+    @SuppressWarnings("removal")
     @Test
     @DisplayName("40d-16 Adresswache: wer geht, verliert seinen Amboss-Zeitstempel")
     void ambossVergessen() {
@@ -193,7 +197,7 @@ class SchutzBahnD40Test {
         int fenster = plugin.split("new Dialogeingabe\\(", -1).length - 1;
         int gesperrt = plugin.split("getLogger\\(\\)\\)\\.mitSperre\\(this::adresssperre\\)",
                 -1).length - 1;
-        assertEquals(7, fenster);
+        assertEquals(8, fenster);
         assertEquals(fenster, gesperrt);
         assertTrue(plugin.contains(".zweitkonten(),"));
         // Nach der Strafwache angemeldet: eine stumme Zeile ist dann schon abgesagt.

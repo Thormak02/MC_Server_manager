@@ -43,7 +43,7 @@ liegen lokal unter `data/lumia-archiv/`.
 | Gesamtgebiet | **Der Freimarkenbund** |
 | Hauptstadt (Welt mit Spawn) | **Altfurt** |
 | Hauptspawn (Platz in Altfurt) | **Bundesmarkt** |
-| Grundstücksstadt (Raster) | **Marktstadt** |
+| Grundstücksstadt (Raster) | **Markstadt** |
 | Spielergründungen | **Freistädte** |
 | Farmwelt | **Kornmark** |
 | Wildnis / Freibau | **Hochwald** |
@@ -100,7 +100,7 @@ Gateway (25565, Hostname-Routing, Wake-on-Join)          ← bestehend
  ├── Haupt-Lobby ──Transfer──► freimarken.<domain>        ← führt auch zu 26.3-Paper, ATM10 …
  └── freimarken.<domain> ──► Freimarken (Paper 26.3)
       ├── altfurt        Hauptstadt: Bundesmarkt, Bundesratshaus, Markthalle, …
-      ├── marktstadt     Rasterparzellen 64×64, zusammenlegbar
+      ├── markstadt     Rasterparzellen 64×64, zusammenlegbar
       ├── freistaedte    Spielergründungen, natürliches Gelände
       ├── hafenwerder    Inseln im Meer
       ├── wolkenwerder   Skyblock
@@ -135,7 +135,7 @@ beachten:
 
 **Geteiltes Inventar gilt im gesamten Freimarkenbund einschließlich Bundesmarkt, aber nicht
 darüber hinaus** [entschieden]. Damit funktionieren Events, die Freie Truhe und Geschäfte am
-Spawn mit demselben Inventar wie das Bauen in der Marktstadt. Die Lobby ist davon ohnehin
+Spawn mit demselben Inventar wie das Bauen in der Markstadt. Die Lobby ist davon ohnehin
 getrennt — sie führt auch zu ganz anderen Servern.
 
 ---
@@ -148,7 +148,7 @@ schieben, nach innen nicht — deshalb jetzt etwas Luft.
 | Welt | Radius | Kante | Spielmodus | Besonderheit |
 |---|---|---|---|---|
 | `altfurt` | 400 | 800 | Abenteuer | Gebaut: Bundesmarkt und die Gebäude aus [2.1](#21-die-gebäude-in-altfurt), Farmen, Mine |
-| `marktstadt` | 1.494,5 | 2.989* | Überleben | 1.764 Parzellen zu 64×64, Weg 7, Nummern −21 bis 20 |
+| `markstadt` | 1.494,5 | 2.989* | Überleben | 1.764 Parzellen zu 64×64, Weg 7, Nummern −21 bis 20 |
 | `freistaedte` | 3.000 | 6.000 | Überleben | **Flaches Raster**: Stadtfelder zu 256×256, durch Leere getrennt — siehe [6.4](#64-wie-eine-freistadt-im-gelände-liegt-entschieden-11112026) |
 | `hafenwerder` | 2.500 | 5.000 | Überleben | Archipel, **eigenes Angelgut** |
 | `wolkenwerder` | Raster | — | Überleben | Leerwelt, **eigene Skyblock-Mechaniken** |
@@ -163,12 +163,12 @@ Rasterzellen ab (71 = 64 + 7) und auf eine gerade Zellenzahl. Daraus werden 42 P
 je Achse und eine Kante von 42 × 71 + 7 = **2.989** um die Mitte **−3,5/−3,5** — genau die
 Außenkante des umlaufenden Mauer-Weg-Rings. Die runden 3.000 dürfen nicht als Kante
 gesetzt werden: Sie schlössen Bauland der Parzellen 21 und −22 ein, die es nicht gibt.
-Die Grenze steht in `welten.marktstadt.kante`, wird bei **jedem** Start neu gesetzt und
+Die Grenze steht in `welten.markstadt.kante`, wird bei **jedem** Start neu gesetzt und
 wandert nur nach außen — beim Start gilt immer der größere Wert aus Einstellung und
 Welt. Ein Sprung über das Doppelte braucht eine zweite Bestätigung ([12a.6](#12a6-was-anpassbar-ist--und-was-nicht)).
 
 Vorgenerierung grob 3–4 Stunden, Platzbedarf 15–20 GB. **Erst Grenze setzen, dann
-vorgenerieren** — nie umgekehrt. Für die Marktstadt: Mitte −3,5/−3,5, Radius 1.495,
+vorgenerieren** — nie umgekehrt. Für die Markstadt: Mitte −3,5/−3,5, Radius 1.495,
 35.344 Chunks (−94…93 je Achse), 36 Regionen. Ein spawnzentriertes Werkzeug bräuchte um
 32/32 den Radius 1.530, sonst fehlt der ganze Westring.
 
@@ -180,7 +180,7 @@ Nachrechnen und aus einer Messung:
   berührt. Auf der Platte liegen mehr, weil ein Chunk am Rand seine Nachbarn braucht und
   eine Regionsdatei entsteht, sobald ein einziger Chunk in ihr angefasst wird. Gemessen an
   Altfurt: Zielchunks −25…25, 4 Regionen im Feld, **16 Dateien** auf der Platte. Für die
-  Marktstadt sind rund 64 zu erwarten. Wer die Dateizahl als Prüfung auf Vollständigkeit
+  Markstadt sind rund 64 zu erwarten. Wer die Dateizahl als Prüfung auf Vollständigkeit
   nimmt, bekommt einen Fehlalarm.
 - **Die Summe über alle acht Welten: 424.040 Chunks, 432 Regionen im Feld.** Davon tragen
   Freistädte, Hafenwerder und Hochwald allein 338.568 — sie bestimmen das Zeitfenster, die
@@ -207,7 +207,7 @@ statt nur anders auszusehen. [empfohlen]
 - Welten kommen aus einer **Konfigurationsliste**, nicht aus dem Code. Eine neue Welt ist
   ein Eintrag plus Generator, kein Umbau. **Gebaut am 01.11.2026**: Je Eintrag `art`
   (`raster`, `gewoehnlich`, `leer`), `umgebung` (`normal`, `nether`, `ende`) und `kante`.
-  Die Reihenfolge in der Datei ist die Reihenfolge beim Anlegen — die Marktstadt steht
+  Die Reihenfolge in der Datei ist die Reihenfolge beim Anlegen — die Markstadt steht
   oben, damit ein Fehlschlag an ihr auffällt, bevor Minuten in die übrigen Welten
   geflossen sind.
 
@@ -215,23 +215,23 @@ statt nur anders auszusehen. [empfohlen]
   nicht zurückzunehmen:
 
   - **`art` wird nie geraten, und sie hängt am Namen — in beide Richtungen.** Das Raster
-    trägt allein `marktstadt`, und `marktstadt` trägt nichts anderes. Eine Vorgabe
-    `gewoehnlich` machte aus der Marktstadt beim nächsten Start eine Welt mit Hügeln und
+    trägt allein `markstadt`, und `markstadt` trägt nichts anderes. Eine Vorgabe
+    `gewoehnlich` machte aus der Markstadt beim nächsten Start eine Welt mit Hügeln und
     Bäumen, mitten in den bezahlten Parzellen; eine *zweite* Rasterwelt bekäme Mauern und
     Wege, aber kein Besitzbuch und keine Schutzwache — eine Parzellenstadt, in der jeder
-    überall baut. Steht beim Raster etwas anderes, entsteht die Marktstadt **gar nicht**
+    überall baut. Steht beim Raster etwas anderes, entsteht die Markstadt **gar nicht**
     und Freimarken bleibt aus. Das ist hier das mildere Ende: Ein Plugin, das nicht
-    startet, ist zu reparieren; eine Marktstadt mit Bäumen in den Parzellen nicht.
+    startet, ist zu reparieren; eine Markstadt mit Bäumen in den Parzellen nicht.
   - **Ein Tippfehler kostet eine Welt, nicht alle.** Statt einer Ausnahme mitten im Start
     sammelt das Lesen Klagen; was klagt, wird übersprungen, der Rest entsteht. Dasselbe
     beim Anlegen: Fällt eine Welt um, wird sie benannt und übersprungen. Flog es vorher
-    durch, kam der Start nie bis zur Schutzwache — und die Marktstadt stand geladen da,
+    durch, kam der Start nie bis zur Schutzwache — und die Markstadt stand geladen da,
     voller Parzellen, in denen jeder bauen durfte.
   - **Die Grenzregel gilt jetzt für jede Welt.** Sie stand in `Stadtgrenze` und damit am
-    Raster der Marktstadt; Altfurt, Kornmark und die Werder haben dieselbe Frage und kein
-    Raster. Jetzt steht sie einmal im Kern (`Grenzregel`), und die Marktstadt legt nur
+    Raster der Markstadt; Altfurt, Kornmark und die Werder haben dieselbe Frage und kein
+    Raster. Jetzt steht sie einmal im Kern (`Grenzregel`), und die Markstadt legt nur
     noch ihre Rundung auf ganze Rasterzellen darüber. Dort steht auch das Mindestmaß und
-    die Klage — **eine Einstellung, ein Leser**: Die Kante der Marktstadt wurde vorher an
+    die Klage — **eine Einstellung, ein Leser**: Die Kante der Markstadt wurde vorher an
     zwei Stellen mit zwei Rückfällen gelesen, und bei einem Vertipper standen zwei
     widersprüchliche Meldungen desselben Starts untereinander.
   - **Jede Welt trägt ihren Ausweis.** Diese Welten stehen in keiner Serverliste, sie
@@ -253,27 +253,27 @@ statt nur anders auszusehen. [empfohlen]
   - **Was das Plugin mitbringt und in der Datei fehlt, wird benannt.** Eine vorhandene
     `config.yml` wird beim Update nie überschrieben, und Bukkit mischt die Vorgaben aus der
     Jar beim Zählen der Einträge nicht ein — beim Lesen eines einzelnen Schlüssels aber
-    doch. Auf einem Server, der schon lief, entstand damit genau die Marktstadt und sonst
+    doch. Auf einem Server, der schon lief, entstand damit genau die Markstadt und sonst
     nichts, ohne eine Zeile im Protokoll.
 
   Nicht in der ausgelieferten Liste: **Wolkenwerder**. Eine Welt aus Leere, in der jeder
   Ankommende fällt — die Startinsel kommt mit Schritt 11.
 - **Kornmark wird bei jeder neuen Minecraft-Version zurückgesetzt** und mit neuem Startwert
   vorgeneriert — so kommen neue Blöcke und Biome ins Spiel, ohne gebaute Welten anzufassen.
-- Gebaute Welten (Altfurt, Marktstadt, Freistädte, beide Werder) werden **nie**
+- Gebaute Welten (Altfurt, Markstadt, Freistädte, beide Werder) werden **nie**
   zurückgesetzt.
 - **Weltordner seit Paper 26.1**: Eine zur Laufzeit erzeugte Welt liegt **nicht** im
   Serverwurzelverzeichnis. Gemessen am Testserver:
 
   ```
-  world/dimensions/freimarken/marktstadt/
+  world/dimensions/freimarken/markstadt/
   ```
 
   Der Namensraum ist der Plugin-Name, der Schlüssel der Weltname. Das trifft deinen
   Manager unmittelbar: Sicherung, Dateieditor, Größenanzeige und ein Zurücksetzen einzelner
-  Welten müssen dort hineinsehen. Ein Sicherungsmuster, das `marktstadt` im
+  Welten müssen dort hineinsehen. Ein Sicherungsmuster, das `markstadt` im
   Wurzelverzeichnis erwartet, sichert **nichts**.
-- Deshalb gehört in die Datenbank der **Weltschlüssel** (`freimarken:marktstadt`), nicht
+- Deshalb gehört in die Datenbank der **Weltschlüssel** (`freimarken:markstadt`), nicht
   der Weltname — sonst wandert später jeder Fremdschlüssel mit.
 - **Die Weltgrenze liegt nicht in der `level.dat`**, sondern in
   `<level-name>/dimensions/<namensraum>/<welt>/data/minecraft/world_border.dat`. Ein
@@ -372,7 +372,7 @@ Ankunftspunkten wäre eine zweite Wahrheit.
   Altfurt zum Erscheinungsort für jeden, der neu ist. Der Aufruf muss *hinter* den
   Weltenbau, sonst fällt die Dimensionssuche auf die Überwelt zurück. Er ist dauerhaft (er
   schreibt in die `level.dat` der Hauptwelt), also nennt das Protokoll die vorige Welt —
-  gemessen stand sie auf `freimarken:marktstadt`.
+  gemessen stand sie auf `freimarken:markstadt`.
 - **Einen Zuhörer braucht nur der Fall daneben**: Wer in einer Welt ausgeloggt war, die es
   nicht mehr gibt, bekommt von Paper hart `minecraft:overworld` eingesetzt — mit den *alten*
   Koordinaten. `PlayerJoinEvent` käme dafür zu spät, `PlayerLoginEvent` hat keinen
@@ -579,7 +579,7 @@ Zeile beim Start die Welten, die nicht vorgeneriert sind, und zeigt auf den Befe
 `/freimarken vorgenerieren` gibt je Welt eine Zeile zum Kopieren. Drei Gründe, jeder ein
 Fehler, der sonst unbemerkt bliebe:
 
-- **Die Mitte ist nicht der Spawn.** Mit Radius 1.495 um 32/32 fehlen der Marktstadt die
+- **Die Mitte ist nicht der Spawn.** Mit Radius 1.495 um 32/32 fehlen der Markstadt die
   Chunkspalten −94 und −93 — der Westring plus 28 Blöcke der Parzellenspalte −21. Das
   sieht man erst, wenn ein Spieler hinläuft und Gelände während des Spiels entsteht.
 - **Die Zahl in der Datei ist nicht die Grenze.** `config.yml` sagt 3.000, wirksam sind
@@ -587,7 +587,7 @@ Fehler, der sonst unbemerkt bliebe:
   Mitte und Radius kommen deshalb aus der **gemessenen** `WorldBorder`.
 - **Chunky kennt keine Namensräume.** Es gibt den Weltnamen roh an
   `Server#getWorld(String)`. Der Bukkit-Name einer namensräumigen Welt ist
-  `freimarken_marktstadt` mit Unterstrich, nicht `freimarken:marktstadt` mit Doppelpunkt —
+  `freimarken_markstadt` mit Unterstrich, nicht `freimarken:markstadt` mit Doppelpunkt —
   am 02.11.2026 am Probeserver gemessen. Das Plugin prüft zur Laufzeit, dass der Name
   wirklich dieselbe Welt zurückliefert, und zeigt sonst **keine** Zeile. Ein Befehl, der
   ins Leere läuft oder die falsche Welt trifft, ist schlimmer als keiner.
@@ -711,7 +711,7 @@ Besitz
 ```
 
 `eltern_id` ist der Trick: Ein Grundstück in einer Freistadt ist derselbe Datensatz wie eine
-Parzelle in der Marktstadt, nur mit Elternteil. Der Spielermarkt — Stadtbesitzer vergeben
+Parzelle in der Markstadt, nur mit Elternteil. Der Spielermarkt — Stadtbesitzer vergeben
 eigene Grundstücke zu eigenen Preisen — fällt damit aus dem Modell heraus und ist keine
 Sonderlocke. [empfohlen]
 
@@ -742,11 +742,11 @@ Preise in **Mark**. Verhältnisse an Lumia angelehnt [belegt], Beträge modernis
 
 | Stufe | Welt | Größe | Preis |
 |---|---|---|---|
-| **1. Parzelle** | Marktstadt | 64×64 | **gratis** |
-| 2. Parzelle | Marktstadt | 64×64 | 25.000 |
-| 3. Parzelle | Marktstadt | 64×64 | 50.000 |
-| jede weitere | Marktstadt | 64×64 | Verdopplung, Obergrenze je Rang |
-| **Zusammenlegen** | Marktstadt | — | 10.000 × Felderzahl der neuen Gruppe |
+| **1. Parzelle** | Markstadt | 64×64 | **gratis** |
+| 2. Parzelle | Markstadt | 64×64 | 25.000 |
+| 3. Parzelle | Markstadt | 64×64 | 50.000 |
+| jede weitere | Markstadt | 64×64 | Verdopplung, Obergrenze je Rang |
+| **Zusammenlegen** | Markstadt | — | 10.000 × Felderzahl der neuen Gruppe |
 | **Skyblock-Insel** | Wolkenwerder | Raster | **gratis** |
 | **Meerinsel** | Hafenwerder | ~128×128 | 75.000 |
 | **Freistadt** | Freistädte | ~256×256 | 400.000 |
@@ -761,7 +761,7 @@ lizenzieren. Das verhindert Geisterstädte, die Fläche blockieren.
 
 ### 6.4 Wie eine Freistadt im Gelände liegt [entschieden 11.11.2026]
 
-**Ein festes Raster auf einer flachen Welt**, wie die Marktstadt ihr Parzellenraster hat:
+**Ein festes Raster auf einer flachen Welt**, wie die Markstadt ihr Parzellenraster hat:
 eine Kachel von 256×256 ist eine Stadt. **Zwischen den Kacheln liegt Leere** — man kann
 nicht von einer Stadt zur nächsten laufen. Hinein kommt man nur mit `/warp freistadt
 <name>`.
@@ -774,14 +774,14 @@ Das ersetzt das „natürliche Gelände“, das hier vorher stand. Drei Gründe:
   ohnehin vorsieht.
 - **Die Zugehörigkeit eines Blocks wird eine Punktabfrage**, genau wie bei den Parzellen
   — `darfBauen` läuft bei jedem gesetzten Block, und ein Quadervergleich wäre dort
-  spürbar teurer ([6.1](#61-modell) sagt das schon für das Raster der Marktstadt).
+  spürbar teurer ([6.1](#61-modell) sagt das schon für das Raster der Markstadt).
   Überschneidung zweier Städte ist damit nicht möglich, nicht nur verboten.
 - **Flach statt gewachsen**, weil jede Stadt sonst eine andere wäre: Die eine läge im Tal,
   die nächste halb im Berg, und der Preis von 400.000 Mark könnte für beide nicht
   derselbe sein. Wer Gelände will, baut es — das ist der Zweck einer eigenen Stadt.
 
 Was daraus folgt und beim Bauen zu entscheiden ist: der Weltgenerator (ein Geschwister des
-`MarktstadtGenerator`), die Breite der Leere zwischen den Feldern, und wohin das **Tor in
+`MarkstadtGenerator`), die Breite der Leere zwischen den Feldern, und wohin das **Tor in
 Altfurt** führt — ein Tor braucht ein Ziel, und „irgendwo in der Leere“ ist keins.
 
 ### 6.3 Zusammenlegen [entschieden]
@@ -907,7 +907,7 @@ Bestätigung samt Parzellennummer, und die Wegfläche wird gefüllt bzw. zurück
     heraus: `Material.isAir()` geht über die Blockregistrierung und wirft ohne Server,
     also fragt `Stadtboden.istLuft` die drei Luftarten direkt ab.
   - `Wegbau` erreicht die Welt jetzt über den **`Weltgriff`** — vier Methoden:
-    Unterkante, höchster Block, lesen, setzen. Damit lässt sich die Marktstadt in einer
+    Unterkante, höchster Block, lesen, setzen. Damit lässt sich die Markstadt in einer
     Map nachstellen (`Probewelt`), und die Blockzahlen sind vorrechenbar statt
     ablesbar. Die Abstraktion existiert allein für diese Prüfbarkeit, und sie ist es
     wert: Die stärkste Probe vergleicht nicht Zahlen, sondern die Welt — was gefüllt
@@ -1093,7 +1093,7 @@ bleibt ein Grundstück. `/parzelle auftrennen alles` trennt wie bisher die ganze
     und was sich nicht zurückverwandeln lässt, bleibt liegen und steht im Protokoll.
 - **Der Ladenschutz** [erledigt 08.11.2026]. Bis dahin waren die Ladeneinheiten reine
   Geometrie: Jeder konnte in jedem Stand bauen und jede Ladentruhe leerräumen, denn die
-  `Schutzwache` gilt nur für die Marktstadt und Altfurt ist eine andere Welt. Damit war
+  `Schutzwache` gilt nur für die Markstadt und Altfurt ist eine andere Welt. Damit war
   das Mieten eine Buchung ohne Wirkung. Gebaut als **zweite Frage an `darfHandeln`** und
   nicht als eigene Wache: Jene deckt fünfzehn Ereignisarten ab — Blöcke setzen und
   abbauen, Eimer, Feuer, Bilderrahmen, Rüstungsständer, Fahrzeuge, Leinen, Türklinken,
@@ -1109,7 +1109,7 @@ bleibt ein Grundstück. `/parzelle auftrennen alles` trennt wie bisher die ganze
   - **Das Teamrecht `freimarken.bauen.ueberall` gilt auch im Laden** — sonst müsste ein
     Betreiber kündigen, um aufzuräumen.
   - **Das Erlaubnis-Urteil der Ortsregel ist in ihrer Welt endgültig.** Steht die
-    Markthalle in der Marktstadt — `laeden.welt` erlaubt das —, liegt eine Ladeneinheit
+    Markthalle in der Markstadt — `laeden.welt` erlaubt das —, liegt eine Ladeneinheit
     auf einer Parzelle, und zwei Regeln sagen etwas über dieselbe Stelle. Dann gilt die
     Einheit: Der Betreiber hat sie dort hingesetzt.
 - ~~**Noch offen: die Truhe beim VERMIETEN leeren.**~~ **Gebaut** (`Mietbuch`, leert nach dem Löschen des Vertrags). Das schließt das letzte
@@ -1891,7 +1891,7 @@ Besitz. Sobald einer dieser Punkte dazukäme, wäre es Pay-to-Win — unabhängi
 
 **Der eine Punkt, an dem sich das reiben kann** — hier festgehalten, damit er nicht
 verloren geht: Heimatpunkte und Warps lassen sich beliebig vermehren, Fläche nicht. Die
-Marktstadt hat 1.764 Parzellen, siehe [4](#4-welten); was ein Zahler bindet, steht keinem
+Markstadt hat 1.764 Parzellen, siehe [4](#4-welten); was ein Zahler bindet, steht keinem
 anderen mehr zur Verfügung, und ein Stifter bindet mit 8 Parzellen doppelt so viel wie ein
 Bürger ohne Mitgliedschaft. Solange die Stadt halb leer ist, merkt das niemand — wird sie
 voll, ist das die erste Stelle zum Nachjustieren. Sie lässt sich nachjustieren, weil die
@@ -2411,7 +2411,7 @@ Auslaufen passiert, steht in [8.4](#84-warum-das-die-zusage-nicht-bricht) und
 | **Reisender** | beim ersten Beitritt | 1 Parzelle, 1 Heimatpunkt, Markthalle besuchen |
 | **Siedler** | ~5 h Spielzeit + Rundgang abgeschlossen | 2 Parzellen, 3 Heimatpunkte, eigener Warp, Laden mieten, Zusammenlegen bis 2 Felder |
 | **Bürger** | ~40 h + eigene Parzelle bebaut | 4 Parzellen, 5 Heimatpunkte, 3 Warps, Freistadt gründen, Zusammenlegen bis 4 Felder |
-| **Förderer** | Mitgliedschaft, 10 € für 30 Tage | Rangfarbe, Haustier, Partikel, +2 Heimatpunkte, Kornmark-Vorabzugang, **+2 Parzellen, +1 Feld je Grundstück** — Kosmetik auch einzeln für Goldmark; Zuschlag, Heimatpunkte und Warps nur hier |
+| **Förderer** | Mitgliedschaft, 10 € für 30 Tage | Rangfarbe, Haustier, Partikel, +2 Heimatpunkte, **+2 Parzellen, +1 Feld je Grundstück** — Kosmetik auch einzeln für Goldmark; Zuschlag, Heimatpunkte und Warps nur hier |
 | **Stifter** | Mitgliedschaft, 20 € für 30 Tage | wie Förderer, aber **+4 Parzellen und +2 Felder je Grundstück**, dazu Abzeichen, Namensanzeige, Platz auf der Stiftertafel in Altfurt |
 
 > Mitgliedschaften gibt es seit dem 28.11.2026 für **feste 30 Tage ohne Abo**, siehe
@@ -2476,7 +2476,7 @@ Aus dem Konzept-PDF, hier auf die Umsetzung übersetzt:
    historische Name steht am Gebäude und im Menütitel, die *Erklärung* steht direkt
    darunter in Alltagssprache. Befehle bleiben sachlich (`/freistadt gruenden`), nicht
    altertümelnd.
-2. **Städte als Mittelpunkt.** Marktstadt ist der direkte Einstieg, Freistädte sind das
+2. **Städte als Mittelpunkt.** Markstadt ist der direkte Einstieg, Freistädte sind das
    langfristige Ziel. Jede Funktion, die nicht auf dieses Gefälle einzahlt, ist Beiwerk.
 3. **Eine gemeinsame visuelle Identität.** Die vier Farben aus [2.2](#22-farbwelt-entschieden)
    überall — auch in Menüs und Rangfarben.
@@ -2498,12 +2498,12 @@ Das war Lumias Selbstbeschreibung [belegt] und wird hier zur Bauregel.
    gleichzeitig die Aufnahme in den Bund — Fiktion und Technik fallen zusammen.
 2. **Der Rundgang durch Altfurt.** Ein Weg mit Stationen: Bürgeramt, Zunfthaus (Beruf
    wählen), Markthalle mit Freier Truhe, Münzhaus, Bundesratshaus, dann durch das Stadttor
-   in die Marktstadt. Am Ende: die erste Parzelle und ein Startguthaben. Ein Ort, kein
+   in die Markstadt. Am Ende: die erste Parzelle und ein Startguthaben. Ein Ort, kein
    Textfenster.
 3. **Die erste Parzelle ist gratis und in fünf Minuten erreicht** — ohne Team, ohne Ticket,
    ohne Wartezeit. Genau hier scheiterte das Vorbild: dort legte ein Teammitglied jede Region
    von Hand an [belegt].
-4. **Kein Diebstahl, kein PvP** in Marktstadt, Freistädten und auf den Werdern. Nur Hochwald
+4. **Kein Diebstahl, kein PvP** in Markstadt, Freistädten und auf den Werdern. Nur Hochwald
    und Arena.
 5. **Ein sichtbares nächstes Ziel** — Seitenleiste mit Kontostand, Beruf und dem nächsten
    Schritt.
@@ -3078,7 +3078,7 @@ Geldmenge je Spieler über Monate steigt, greifen die Senken aus
 
 - **BlueMap 5.29** (Paper 26.1.1 bis 26.3, MIT), installiert über die Inhalte-Seite des
   Managers. `accept-download: true` — zugestimmt am 28.11. Gerendert werden `altfurt`,
-  `marktstadt`, `freistaedte`, `hafenwerder`, `wolkenwerder` und `hochwald`. Die
+  `markstadt`, `freistaedte`, `hafenwerder`, `wolkenwerder` und `hochwald`. Die
   **Live-Spielermarker sind an**, und das steht in der Datenschutzerklärung. Der
   Webserver von BlueMap lauscht nur auf `127.0.0.1:8100`.
 - **Freistädte auf der Karte ohne Abhängigkeit** [entschieden 12.12.2026, Bahn H42]:
@@ -3369,7 +3369,7 @@ Jeder Schritt endet mit etwas, in dem man herumlaufen kann. Keine Fristen.
 | 1 | ~~Paper 26.3, Java 25, Gradle-Gerüst, leeres Plugin mit einem Befehl~~ **erledigt 31.10.2026** | ~~Server startet und der Befehl antwortet~~ — Plugin lädt auf Build 231, `/freimarken preis 5` antwortet „400.000 Mark" aus dem Kernmodul |
 | 2 | ~~MariaDB, Schema, Migrationen, Datenzugriff hinter Schnittstelle~~ **erledigt 31.10.2026** | ~~ein Testdatensatz übersteht einen Neustart~~ — MariaDB als Dienst auf dem Server-PC, Zugriff aus dem LAN; `Datenbank` mit nummerierten Schema-Schritten, `MariaLager` und `MariaKasse` hinter `BesitzLager`/`Kasse`. 26 Tests gegen die echte Datenbank, darunter Überleben eines Verbindungsabbruchs, der eindeutige Schlüssel gegen Doppelvergabe und UTC-Rückgabe. Am 31.10. auch im Plugin gelaufen: Paper 26.3/231 lädt den mitgelieferten Treiber im Plugin-Klassenlader, `migriere()` läuft, `/freimarken` meldet „Ablage MariaDB". Tests liegen seither in einem eigenen Schema `freimarken_test`; `leereAlles()` verweigert jedes andere |
 | 3 | ~~Welten anlegen, Grenzen, Reisen~~ **erledigt 02.11.2026** — Vorgenerierung angestoßen, Gebäude aus [2.1](#21-die-gebäude-in-altfurt) von Hand | ~~man kann durch alle Welten laufen~~ — Acht Welten aus der `config.yml` ([4.2](#42-erweiterbar-und-portierbar-entschieden)), Grenzen aus einer Regel im Kern, Vorgenerierung mit Chunky samt gerechneten Befehlen ([4.4](#44-wie-vorgeneriert-wird-entschieden-02112026)), Reisen über sieben Tore und `/warp` ([4.3](#43-wie-man-zwischen-den-welten-reist-entschieden-02112026)), Sterben, `/zurueck` und `/tpa` ([4.3a](#43a-sterben-zurückkehren-besuchen-entschieden-02112026)), Spielmodus je Welt. Drei adversariale Prüfläufe mit 88 Agenten: 28 bestätigte Befunde in Teil A, alle behoben; die übrigen zwei lieferten Baupläne, die zwei eigene Entwürfe korrigiert haben (ringweise Suche am festen Zielort; eine zweite Tauschmethode im Rückweg). 342 Tests. *Offen ist nur Handarbeit: die acht Generierläufe auf dem Spielserver;* ~~*die zehn Platzhalterbauten in Altfurt*~~ **gebaut 04./05.12.2026** |
-| 4 | ~~**Weltgenerator für die Marktstadt** — Raster, Wege, Grenzen~~ **erledigt 31.10.2026** | ~~das Raster steht~~ — `Rasterplan` im Kern (8 Tests ohne Server), `MarktstadtGenerator` im Plugin; am Testserver geprüft: Parzellenmitte Gras, Mauer Steinziegel, Weg glatter Stein, Krone Halbstufe |
+| 4 | ~~**Weltgenerator für die Markstadt** — Raster, Wege, Grenzen~~ **erledigt 31.10.2026** | ~~das Raster steht~~ — `Rasterplan` im Kern (8 Tests ohne Server), `MarkstadtGenerator` im Plugin; am Testserver geprüft: Parzellenmitte Gras, Mauer Steinziegel, Weg glatter Stein, Krone Halbstufe |
 | 5 | Besitz-Kern: Parzelle nehmen, Schutz, Mitbauer — **fertig 31.10.2026** | zwei Spieler, einer baut, der andere nicht — *Code steht: `Besitzbuch` mit allen Regeln (Preisstaffel, Obergrenze, Mitbauer, Aufgeben ohne Rückzahlung), `Schutzwache` mit einer Regel für alle 14 Schutzereignisse, `/parzelle` und `/mark`. 89 Tests grün, Startprobe auf einem echten Paper-26.3-Server durch. Danach eine adversariale Prüfung mit 41 Agenten: 9 bestätigte Befunde, alle behoben — darunter fehlender Schutz gegen Schaden an Rüstungsständern und Rahmeninhalt, Kisten-Loren, ein Besitzschutz, der bei Datenbankausfall nach außen offen scheiterte, und Tests, die das Spielschema leerten. Durchgang mit zwei Spielern am 31.10. gelaufen: Der Schutz greift auf fremdem Grund und sagt es in der Aktionsleiste, Mitbauer schaltet frei und wieder zu, die zweite Parzelle wurde fuer 25.000 Mark bezahlt, und Parzelle -1/0 beweist die negative Seite der Rasterrechnung. Jeder Schritt in der Datenbank gegengeprueft* |
 | 6 | ~~Zusammenlegen und Auftrennen mit Gebühr~~ **erledigt 01.11.2026** | ~~zwei Parzellen werden eine, der Weg verschwindet~~ — `/parzelle zusammenlegen <richtung>` und `/parzelle auftrennen [alles]`, Gebühr 10.000 je Feld der neuen Gruppe. Die Geometrie liegt im Kern (`Gruppenflaeche`), die Blocktabelle an einer Stelle (`Stadtboden`), die Weltarbeit hinter einem 4-Methoden-Griff (`Weltgriff`), damit sie ohne Server prüfbar ist. Vier Runden Fix-und-Nachweis mit je einem adversarialen Prüflauf: elf bestätigte Befunde, alle behoben, jeder mit Probe und Mutationsnachweis. Drei Spieltests am 1.11. bestanden — zuletzt das Quadrat mit 19 von 19 nachgemessenen Koordinaten. 231 Tests |
 | 7 | ~~Wirtschaft: Berufe, Bundesmarkt-Ankauf, Tagesbonus~~ **erledigt 07.11.2026** — in ACHT Teilen und nicht sieben: A Buchungsbuch und B Stammwerte (02.11.), C Spielzeit und Tagesgrenze (03.11.), D Berufe waehlen (06.11.), E Verdienen samt Blockmarken (06.11.), F Bundesmarkt-Ankauf, G Messstelle und H Tagesbonus (07.11.). Siehe [8.6](#86-das-buchungsbuch-erledigt-02112026), [8.7](#87-die-stammwerte-und-das-neuladen-erledigt-02112026), [8.8](#88-die-spielzeit-und-die-tagesgrenze-erledigt-03112026) und [9.1](#91-berufe-im-zunfthaus-entschieden) | ~~man kann Mark verdienen und ausgeben~~ — 154 Lohnsaetze mit drei Bremsen (Stufenminderung, harte Stundenmenge, Tagesdeckel), 56 Ankaufpreise am Bundesmarkt mit eigenem Deckel, eine Messstelle, die neben der Anwesenheit die TAETIGE Zeit zaehlt, und ein Tagesbonus mit Serie. 1.662 Proben; 117 Einspritzungen, alle gefangen. Spieltest am 07.11. bestanden: Kontostand 50.548 Mark, und die Summe aller Buchungen ergibt ihn genau |
@@ -3403,7 +3403,7 @@ Zwei Kleinigkeiten habe ich entschieden statt nachzufragen, weil beide **umkehrb
 widersprich, wenn du es anders willst:
 
 - **Kein Preisdeckel in Freistädten** [empfohlen]. Der Stadtbesitzer setzt seine Preise
-  frei; Wucher regelt sich von selbst, weil daneben die Marktstadt mit gratis erster
+  frei; Wucher regelt sich von selbst, weil daneben die Markstadt mit gratis erster
   Parzelle liegt. Statt eines Deckels zeigt das Bürgeramt **alle** Angebote mit Preis — wer
   zu teuer ist, steht sichtbar unten. Ein Deckel wäre leicht nachzurüsten, eine zerstörte
   Preisfreiheit nicht.

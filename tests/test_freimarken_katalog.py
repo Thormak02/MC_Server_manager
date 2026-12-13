@@ -20,6 +20,7 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from app.services import freimarken_service as fs
 from app.services import yaml_assistant_service as ya
@@ -57,7 +58,8 @@ def abschnitte(felder: dict) -> set[str]:
 
 def test_jeder_abschnitt_ist_verortet_oder_begruendet_ausgenommen(abschnitte):
     """Kein Abschnitt faellt stumm durch - er steht auf einer Seite oder mit Grund daneben."""
-    verortet = {str(block) for seite in fs.seiten()
+    # [Q45] Seiten mit eigener Datei (gegner.yml) zaehlen hier nicht - siehe unten.
+    verortet = {str(block) for seite in fs.seiten() if not seite.get("datei")
                 for block in (seite.get("bloecke") or [])}
     ausgenommen = set((fs.katalog().get("nicht-im-dashboard") or {}).keys())
     vergessen = sorted(abschnitte - verortet - ausgenommen)
@@ -70,7 +72,8 @@ def test_jeder_abschnitt_ist_verortet_oder_begruendet_ausgenommen(abschnitte):
 
 def test_kein_abschnitt_im_katalog_den_es_nicht_gibt(abschnitte):
     """Die Gegenrichtung: ein Tippfehler im Katalog ist eine Seite, die leer bleibt."""
-    verortet = {str(block) for seite in fs.seiten()
+    # [Q45] Seiten mit eigener Datei (gegner.yml) zaehlen hier nicht - siehe unten.
+    verortet = {str(block) for seite in fs.seiten() if not seite.get("datei")
                 for block in (seite.get("bloecke") or [])}
     ausgenommen = set((fs.katalog().get("nicht-im-dashboard") or {}).keys())
     erfunden = sorted((verortet | ausgenommen) - abschnitte)
@@ -278,12 +281,12 @@ def test_ausgenommene_abschnitte_haben_eine_begruendung():
 # ------------------------------------------------------- Der Musterabgleich selbst
 
 @pytest.mark.parametrize("muster,pfad,erwartet", [
-    ("welten.*.art", "welten.marktstadt.art", True),
+    ("welten.*.art", "welten.markstadt.art", True),
     ("welten.*.art", "welten.altfurt.art", True),
     # Der Stern steht fuer GENAU EINEN Abschnitt. Liefe er ueber Punkte hinweg, traefe
     # das Muster auch tiefer liegende Felder - und spaerrte Dinge, die niemand sperren
     # wollte.
-    ("welten.*.art", "welten.marktstadt.tor.art", False),
+    ("welten.*.art", "welten.markstadt.tor.art", False),
     ("welten.*.art", "welten.art", False),
     ("laeden.miete-je-tag", "laeden.miete-je-tag", True),
     ("laeden.miete-je-tag", "laeden.miete-je-tag.extra", False),
@@ -381,3 +384,88 @@ def test_gedenken_plaetze_gesperrt_preise_frei():
     felder = ya.felder_nach_pfad(BEISPIEL_GEDENKEN)
     offen = sorted(p for p in felder if not fs.sperrgrund(p))
     assert offen == ["gedenken.erstatten-bei-ablehnung", "gedenken.statue-preis"], offen
+
+
+def test_jede_plugin_tabelle_ist_verortet_oder_begruendet():
+    """Die Tafel der TABELLEN [43g]: wie die der Abschnitte, nur fuer die Datenbank.
+
+    Gelesen wird Datenbank.java des Plugins. Jede dort angelegte Tabelle steht in
+    tabellen-seiten (mit einer Seite, die es gibt) oder in tabellen-ohne-seite (mit Grund) -
+    und nicht in beiden. Ein Eintrag fuer eine Tabelle, die es nicht gibt, faellt ebenfalls auf.
+    """
+    quelle = (VORLAGE.parents[4] / "daten" / "src" / "main" / "java" / "de" / "freimarken"
+              / "daten" / "Datenbank.java")
+    if not quelle.is_file():
+        pytest.skip("Das Plugin liegt nicht in diesem Baum: " + str(quelle))
+    tabellen = set(re.findall(r"CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+`?(\w+)",
+                              quelle.read_text(encoding="utf-8")))
+    assert len(tabellen) > 50, "die Tabellen wurden nicht gefunden: " + str(sorted(tabellen))
+    mit = fs.katalog().get("tabellen-seiten") or {}
+    ohne = fs.katalog().get("tabellen-ohne-seite") or {}
+    assert not set(mit) & set(ohne), "in beiden Listen: " + ", ".join(sorted(set(mit) & set(ohne)))
+    vergessen = sorted(tabellen - set(mit) - set(ohne))
+    assert not vergessen, (
+        "Diese Tabellen des Plugins stehen weder in tabellen-seiten noch in tabellen-ohne-seite "
+        "(app/assets/freimarken_felder.yml): " + ", ".join(vergessen))
+    erfunden = sorted((set(mit) | set(ohne)) - tabellen)
+    assert not erfunden, "Tabellen im Katalog, die es nicht gibt: " + ", ".join(erfunden)
+    seitenschluessel = {seite["schluessel"] for seite in fs.seiten()}
+    for tabelle, seite in mit.items():
+        assert seite in seitenschluessel, tabelle + " nennt eine Seite, die es nicht gibt: " + seite
+    for tabelle, grund in ohne.items():
+        assert str(grund).strip(), tabelle + " steht ohne Begruendung da"
+
+
+# ------------------------------------------------------- [Q45] Seiten mit eigener Datei
+
+def _eigene_dateien() -> list[dict]:
+    return [s for s in fs.seiten() if s.get("datei")]
+
+
+def test_45q_seite_mit_eigener_datei_deckt_deren_abschnitte_genau():
+    """Die Gegner-Seite liest gegner.yml: jeder Abschnitt der ausgelieferten Datei steht in
+    ihren bloecken, und kein Block ist erfunden - beide Richtungen."""
+    seiten = _eigene_dateien()
+    assert [s["schluessel"] for s in seiten] == ["gegner"]
+    for s in seiten:
+        name = Path(s["datei"]).name
+        datei = VORLAGE.parent / name
+        assert datei.is_file(), name
+        oben = set(yaml.safe_load(datei.read_text(encoding="utf-8")).keys())
+        assert set(map(str, s["bloecke"])) == oben, name
+
+
+def test_45q_eigene_datei_liegt_unter_plugins_freimarken():
+    for s in _eigene_dateien():
+        assert s["datei"].startswith("plugins/Freimarken/") and ".." not in s["datei"]
+        assert fs.datei_der_seite(s) == s["datei"]
+    assert fs.datei_der_seite(fs.seite("wirtschaft")) == fs.PFAD_CONFIG
+
+
+def _gegner_server(tmp_path):
+    basis = tmp_path / "45q-seite"
+    (basis / "plugins" / "Freimarken").mkdir(parents=True)
+    (basis / "plugins" / "Freimarken" / "gegner.yml").write_bytes(
+        (VORLAGE.parent / "gegner.yml").read_bytes())
+    (basis / fs.PFAD_CONFIG).write_text("an: true\n", encoding="utf-8")
+    return type("S", (), {"base_path": str(basis), "id": 1, "name": "45q"})()
+
+
+def test_45q_gegner_seite_zeigt_die_datei_und_schreibt_nur_sie(tmp_path):
+    """Die Seite liest gegner.yml (auch Felder in Flow-Zeilen), nichts ist gesperrt, und
+    Speichern schreibt NUR gegner.yml - die config.yml bleibt byte-gleich."""
+    server = _gegner_server(tmp_path)
+    inhalt = fs.felder_der_seite(server, "gegner")
+    pfade = {f["pfad"] for g in inhalt["gruppen"] for f in g["felder"]}
+    for pfad in ("leine", "arten.gorm.topf", "arten.gorm.attribute.max_health",
+                 "welten.hochwald.grauschatten.abklingzeit-minuten",
+                 "beute.gorm.zeilen.zahn.gewicht"):
+        assert pfad in pfade, pfad
+    assert not [f["pfad"] for g in inhalt["gruppen"] for f in g["felder"] if f["gesperrt"]]
+    datei = fs.datei_der_seite(fs.seite("gegner"))
+    vorher = (Path(server.base_path) / fs.PFAD_CONFIG).read_bytes()
+    ergebnis = fs.speichere(server, {"arten.gorm.topf": "1400"}, datei=datei)
+    assert ergebnis["geschrieben"]
+    neu = yaml.safe_load((Path(server.base_path) / datei).read_text(encoding="utf-8"))
+    assert neu["arten"]["gorm"]["topf"] == 1400
+    assert (Path(server.base_path) / fs.PFAD_CONFIG).read_bytes() == vorher

@@ -91,7 +91,7 @@ class SendewegTest {
     /** Eine Parzelle fuer die Liste - ein Satz aus dem Kern, kein Serverobjekt. */
     private static Parzelle feld(int x, int z, long preis, Set<UUID> mitbauer,
                                  boolean inGruppe) {
-        return new Parzelle(1L, "marktstadt", x, z, ANNA, mitbauer, preis, Instant.EPOCH,
+        return new Parzelle(1L, "markstadt", x, z, ANNA, mitbauer, preis, Instant.EPOCH,
                 Art.PARZELLE, inGruppe ? 7L : Parzelle.KEIN_ELTERNTEIL, Zustand.AKTIV);
     }
 
@@ -338,6 +338,11 @@ class SendewegTest {
                 alle.add(Sprachschluessel.auflagenwort(auflage).pfad());
             }
         }
+        // Die drei Worte der verlorenen Auflage [B43], ueber Sprachschluessel.auflagenfolge
+        // gewaehlt; gedeckt in KantenB43Test.
+        for (Freistadtbuch.Gattert gattert : Freistadtbuch.Gattert.values()) {
+            alle.add(Sprachschluessel.auflagenfolge(gattert).pfad());
+        }
         // NEUNTE Familie seit Teil G: die fuenf Worte der BEDINGUNGEN, ueber
         // Sprachschluessel.bedingung gewaehlt. Gedeckt sind sie in MuenztextTest, wo
         // JEDE Bedingungsart durch die echte Zeile der ausgelieferten Vorlage geht, und
@@ -513,7 +518,7 @@ class SendewegTest {
                 == kopf
                 &#c6a15bParzelle 3/-4
                 == ausserhalb
-                &#a5b4bf  ausserhalb der Marktstadt - wird nicht vergeben
+                &#a5b4bf  ausserhalb der Markstadt - wird nicht vergeben
                 == frei-gratis
                 &#a5b4bf  frei · &#73bf96gratis&#6e7a82 · /parzelle nehmen
                 == frei-mit-preis
@@ -576,7 +581,7 @@ class SendewegTest {
         tafel.fall("grenze-eins", ParzellenBefehle.nehmenGrenzeZeilen(sprache, 1, WERBUNG));
         tafel.fall("grenze-ohne-werbung", ParzellenBefehle.nehmenGrenzeZeilen(sprache, 4, ""));
         tafel.fall("zu-wenig", ParzellenBefehle.nehmenZuWenigZeilen(sprache, 25_000L, 1_000L));
-        tafel.fall("ausserhalb", ParzellenBefehle.nehmenAusserhalbZeilen(sprache, -8, 8));
+        tafel.fall("ausserhalb", ParzellenBefehle.nehmenAusserhalbZeilen(sprache, -8, -6, 8, 6));
         tafel.fall("sonst", ParzellenBefehle.nehmenSonstZeilen(sprache,
                 Besitzbuch.Bescheid.SCHON_IN_GRUPPE));
 
@@ -605,7 +610,7 @@ class SendewegTest {
                 == zu-wenig
                 &#d9564dDie kostet &#c6a15b25.000 Mark&#d9564d, du hast 1.000 Mark.
                 == ausserhalb
-                &#d9564dHier endet die Marktstadt. Parzellen gibt es von -8/-8 bis 8/8.
+                &#d9564dHier endet die Markstadt. Parzellen gibt es von -8/-6 bis 8/6.
                 == sonst
                 &#d9564dDas ging nicht: SCHON_IN_GRUPPE
                 """, tafel.ganz());
@@ -985,7 +990,7 @@ class SendewegTest {
                 == SCHON_VERGEBEN
                 &#d9564dDie gehoert schon jemandem.
                 == AUSSERHALB
-                &#d9564dDas liegt ausserhalb der Marktstadt.
+                &#d9564dDas liegt ausserhalb der Markstadt.
                 == GRENZE_ERREICHT
                 &#d9564dDein Rang erlaubt 7 Parzellen, und so viele hast du schon.
                 &#e3c57eMehr erlaubt ein hoeherer Rang.
@@ -1044,7 +1049,7 @@ class SendewegTest {
                 == SCHON_VERGEBEN
                 &#d9564dDie gehoert schon jemandem.
                 == AUSSERHALB
-                &#d9564dDas liegt ausserhalb der Marktstadt.
+                &#d9564dDas liegt ausserhalb der Markstadt.
                 == GRENZE_ERREICHT
                 &#d9564dDein Rang erlaubt 7 Parzellen, und so viele hast du schon.
                 &#e3c57eMehr erlaubt ein hoeherer Rang.
@@ -1122,18 +1127,18 @@ class SendewegTest {
 
     @Test
     @DisplayName("33w - geteilt: Werbung und die eine Weltpruefung")
-    void werbungUndMarktstadtZweig() {
+    void werbungUndMarkstadtZweig() {
         Tafel tafel = new Tafel();
         tafel.fall("werbung-gesetzt", ParzellenBefehle.werbungZeilen(sprache, WERBUNG));
         tafel.fall("werbung-leer", ParzellenBefehle.werbungZeilen(sprache, ""));
-        tafel.fall("nicht-in-der-marktstadt", ParzellenBefehle.nichtInDerMarktstadtZeilen(sprache));
+        tafel.fall("nicht-in-der-markstadt", ParzellenBefehle.nichtInDerMarkstadtZeilen(sprache));
 
         assertEquals("""
                 == werbung-gesetzt
                 &#e3c57eMehr erlaubt ein hoeherer Rang.
                 == werbung-leer
-                == nicht-in-der-marktstadt
-                &#d9564dParzellen gibt es nur in der Marktstadt.
+                == nicht-in-der-markstadt
+                &#d9564dParzellen gibt es nur in der Markstadt.
                 """, tafel.ganz());
     }
 
@@ -1304,18 +1309,17 @@ class SendewegTest {
     //
     // DIE ZWEI ZIELWERTE SIND ABSICHTLICH VERSCHIEDEN GEARTET. Dieselbe Stelle bekommt
     // heute fuenferlei: einen kleingeschriebenen Weltnamen (/warp, Tor), einen
-    // Spielernamen (/tpaccept), die Wendung "deinen letzten Ort" (/zurueck) und die
-    // Aufschrift "Parzelle 3/-4" (/freimarken parzelle). Mit der Wendung liest ein
-    // Spieler heute "geht es nach deinen letzten Ort" - grammatisch schief, aber das ist
-    // der AUSGELIEFERTE Wortlaut. Der Massstab ist zeichengleich, also steht die
-    // Schiefheit hier als Zusicherung: Wer sie beim Umzug stillschweigend begradigt,
-    // aendert das Spielbild, und ohne diese Zeile haette er dafuer keinen Zeugen.
+    // Spielernamen (/tpaccept), die Wendung "dein letzter Ort" (/zurueck) und die
+    // Aufschrift "Parzelle 3/-4" (/freimarken parzelle). Seit 12.12.2026 beginnen die
+    // Saetze mit "Reiseziel {ziel}:" und die Wendung steht im Nominativ - so passt jede
+    // der fuenf Fuellungen. Der Massstab bleibt zeichengleich: Wer die Form aendert,
+    // aendert diese Zeilen mit.
 
     /** Ein Weltname, wie {@code /warp} und das Tor ihn durchgeben - aus der config.yml. */
     private static final String ZIEL_WELT = "kornmark";
 
-    /** Das Satzstueck, das {@code /zurueck} durchgibt. Heute schief, und so bleibt es. */
-    private static final String ZIEL_WENDUNG = "deinen letzten Ort";
+    /** Das Satzstueck, das {@code /zurueck} durchgibt - im Nominativ, seit 12.12.2026. */
+    private static final String ZIEL_WENDUNG = "dein letzter Ort";
 
     @Test
     @DisplayName("33ac - Zweig Reise: JEDES Hindernis, nicht eine Auswahl")
@@ -1369,15 +1373,15 @@ class SendewegTest {
                 == schon-da/welt
                 &#a5b4bfDu bist schon in der Welt kornmark.
                 == schon-da/wendung
-                &#a5b4bfDu bist schon in der Welt deinen letzten Ort.
+                &#a5b4bfDu bist schon in der Welt dein letzter Ort.
                 == kein-platz-am-erscheinungspunkt
                 &#d9564dIn der Welt kornmark ist am Erscheinungspunkt kein Platz zum Stehen. Das ist nichts, was du beheben kannst - melde es.
                 == leine-reisst
                 &#e3c57eAngeleinte Tiere bleiben zurueck - eine Leine reisst beim Weltwechsel.
                 == nicht-geklappt/welt
-                &#d9564dDie Reise nach kornmark hat nicht geklappt.
+                &#d9564dReiseziel kornmark: Die Reise hat nicht geklappt.
                 == nicht-geklappt/wendung
-                &#d9564dDie Reise nach deinen letzten Ort hat nicht geklappt.
+                &#d9564dReiseziel dein letzter Ort: Die Reise hat nicht geklappt.
                 == abklingzeit/eine
                 &#a5b4bfEinen Augenblick - noch 1 Sekunde.
                 == abklingzeit/drei
@@ -1408,26 +1412,26 @@ class SendewegTest {
 
         assertEquals("""
                 == wartezeit/drei-welt
-                &#a5b4bfNach 3 Sekunden geht es nach kornmark - bis dahin stehen bleiben.
+                &#a5b4bfReiseziel kornmark: Nach 3 Sekunden geht es los - bis dahin stehen bleiben.
                 == wartezeit/drei-wendung
-                &#a5b4bfNach 3 Sekunden geht es nach deinen letzten Ort - bis dahin stehen bleiben.
+                &#a5b4bfReiseziel dein letzter Ort: Nach 3 Sekunden geht es los - bis dahin stehen bleiben.
                 == wartezeit/zehn-welt
-                &#a5b4bfNach 10 Sekunden geht es nach kornmark - bis dahin stehen bleiben.
+                &#a5b4bfReiseziel kornmark: Nach 10 Sekunden geht es los - bis dahin stehen bleiben.
                 == abbruch/BEWEGT
-                &#d9564dBewegt - die Reise nach kornmark ist abgebrochen.
+                &#d9564dReiseziel kornmark: Bewegt - die Reise ist abgebrochen.
                 == abbruch/SCHADEN
-                &#d9564dSchaden genommen - die Reise nach kornmark ist abgebrochen.
+                &#d9564dReiseziel kornmark: Schaden genommen - die Reise ist abgebrochen.
                 """, tafel.ganz());
     }
 
     /**
      * Die Weltenliste, wie sie aus der {@code config.yml} kommt.
      *
-     * <p>DREI Namen und die Marktstadt zuerst, denn die Reihenfolge der Datei ist eine
+     * <p>DREI Namen und die Markstadt zuerst, denn die Reihenfolge der Datei ist eine
      * Zusage ({@code Warpverzeichnis}, Plan 4.3) und bleibt im Programm. Mit nur einem
      * Namen waere jeder Trenner gruen, auch ein falscher - darum drei.
      */
-    private static final List<String> WELTEN = List.of("marktstadt", "kornmark", "nether");
+    private static final List<String> WELTEN = List.of("markstadt", "kornmark", "nether");
 
     @Test
     @DisplayName("33af - Zweig /warp: die drei Antworten, mit beiden Trennern")
@@ -1447,11 +1451,11 @@ class SendewegTest {
         assertEquals("""
                 == ziele
                 &#c6a15bReiseziele
-                &#edf1f3marktstadt  kornmark  nether
+                &#edf1f3markstadt  kornmark  nether
                 &#a5b4bf/warp <ziel> - oder durch ein Tor in den Torhaeusern.
                 == kein-ziel
                 &#d9564dDorthin geht keine Reise: mordor
-                &#a5b4bfMoeglich sind: marktstadt, kornmark, nether
+                &#a5b4bfMoeglich sind: markstadt, kornmark, nether
                 == welt-fehlt
                 &#d9564dDie Welt kornmark gibt es gerade nicht.
                 """, tafel.ganz());
@@ -1471,7 +1475,7 @@ class SendewegTest {
                 &#a5b4bfEs ist kein Ort gemerkt - du bist noch nirgends gewesen, wohin es \
                 zurueckgeht.
                 == letzter-ort
-                deinen letzten Ort
+                dein letzter Ort
                 """, tafel.ganz() + "== letzter-ort\n"
                 + RueckwegBefehle.letzterOrtWort(sprache) + "\n");
 
@@ -1500,10 +1504,10 @@ class SendewegTest {
         assertEquals("""
                 == farbtag
                 &#d9564dDorthin geht keine Reise: <red>boese</red>
-                &#a5b4bfMoeglich sind: marktstadt, kornmark, nether
+                &#a5b4bfMoeglich sind: markstadt, kornmark, nether
                 == wertmarke
                 &#d9564dDorthin geht keine Reise: {liste}
-                &#a5b4bfMoeglich sind: marktstadt, kornmark, nether
+                &#a5b4bfMoeglich sind: markstadt, kornmark, nether
                 """, tafel.ganz());
 
         // Die zweite Haelfte, und sie ist ein eigener Riegel: Brigadier laesst die zwei
@@ -1642,7 +1646,7 @@ class SendewegTest {
                 == parzelle-frei
                 &#e3c57eDiese Parzelle ist frei - /parzelle nehmen
                 == ausserhalb
-                &#e3c57eHier endet die Marktstadt
+                &#e3c57eHier endet die Markstadt
                 == fremde-parzelle/name
                 &#d9564dDiese Parzelle gehoert &#edf1f3Bert
                 == fremde-parzelle/unbekannt
@@ -1665,7 +1669,7 @@ class SendewegTest {
                 == kein-spawnpunkt
                 &#a5b4bfHier wird kein Spawnpunkt gesetzt - gestorben wird immer nach Altfurt. Schlafen geht weiter.
                 == abenteuer
-                &#a5b4bfHier ist Abenteuer: ansehen und benutzen, aber nicht abbauen. Gebaut wird in der Marktstadt.
+                &#a5b4bfHier ist Abenteuer: ansehen und benutzen, aber nicht abbauen. Gebaut wird in der Markstadt.
                 """, tafel.ganz());
     }
 
@@ -1792,7 +1796,7 @@ class SendewegTest {
                 &#a5b4bfStand 0.1.0 · Java 25 · 1.21.4
                 &#d9564dAblage fluechtig - nichts ueberlebt den Neustart
                 &#a5b4bf/parzelle · /mark · /freimarken preis <anzahl> · /freimarken spielzeit
-                &#6e7a82/freimarken welt · parzelle <x> <z> · neuladen · messstelle · farben · figuren neu · blockbuch · blockbuch zurueck <radius> <minuten> · geld <spieler> <betrag> · goldgeld <spieler> <betrag> · besitz uebertragen <x> <z> <spieler> · besitz freigeben <x> <z> bestaetigen · altfurt sichern <bau> · chronik
+                &#6e7a82/freimarken welt · parzelle <x> <z> · neuladen · messstelle · farben · figuren neu · blockbuch · blockbuch zurueck <radius> <minuten> (bestaetigen <spieler>) · geld <spieler> <betrag> · goldgeld <spieler> <betrag> · besitz uebertragen <x> <z> <spieler> · besitz freigeben <x> <z> bestaetigen · altfurt sichern <bau> · chronik
                 == stand/mariadb-ohne-recht
                 &#c6a15bDer Freimarkenbund
                 &#a5b4bfStand 0.1.0 · Java 25 · 1.21.4
@@ -1803,7 +1807,7 @@ class SendewegTest {
                 &#a5b4bfStand 0.1.0 · Java 25 · 1.21.4
                 &#6e7a82Ablage MariaDB
                 &#a5b4bf/parzelle · /mark · /freimarken preis <anzahl> · /freimarken spielzeit
-                &#6e7a82/freimarken welt · parzelle <x> <z> · neuladen · messstelle · farben · figuren neu · blockbuch · blockbuch zurueck <radius> <minuten> · geld <spieler> <betrag> · goldgeld <spieler> <betrag> · besitz uebertragen <x> <z> <spieler> · besitz freigeben <x> <z> bestaetigen · altfurt sichern <bau> · chronik
+                &#6e7a82/freimarken welt · parzelle <x> <z> · neuladen · messstelle · farben · figuren neu · blockbuch · blockbuch zurueck <radius> <minuten> (bestaetigen <spieler>) · geld <spieler> <betrag> · goldgeld <spieler> <betrag> · besitz uebertragen <x> <z> <spieler> · besitz freigeben <x> <z> bestaetigen · altfurt sichern <bau> · chronik
                 == preis/gratis
                 &#73bf96Die erste Parzelle ist gratis.
                 &#6e7a82Bisher ausgegeben: 0 Mark

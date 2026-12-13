@@ -108,7 +108,7 @@ def passt_muster(muster: str, pfad: str) -> bool:
     """Ob ``pfad`` auf ``muster`` passt; ``*`` steht fuer GENAU EINEN Abschnitt.
 
     Nicht fnmatch: dort laeuft ``*`` auch ueber Punkte hinweg, und ``welten.*.art`` traefe
-    dann ``welten.marktstadt.tor.art`` mit. Ein Muster fuer eine Ebene soll eine Ebene
+    dann ``welten.markstadt.tor.art`` mit. Ein Muster fuer eine Ebene soll eine Ebene
     treffen.
 
     Ein Abschnitt trifft auch die EINTRAEGE seiner Liste: Der Manager fuehrt jeden Eintrag
@@ -299,7 +299,8 @@ def felder_der_seite(server: Server, schluessel: str) -> dict[str, Any]:
     if eintrag is None:
         raise FreimarkenFehler("Diese Seite gibt es nicht.")
 
-    text = lies_datei(server, PFAD_CONFIG)
+    # [Q45] Eine Seite kann eine EIGENE Datei haben (gegner.yml) - sonst die config.yml.
+    text = lies_datei(server, datei_der_seite(eintrag))
     zeilen = text.splitlines()
     try:
         vorhanden = ya.felder_nach_pfad(text)
@@ -376,13 +377,19 @@ def sprung_text(alt: str, neu: str) -> str:
     return str(alt).strip() + " -> " + str(neu).strip()
 
 
-def pruefe_aenderungen(server: Server, werte: dict[str, str]) -> dict[str, Any]:
+def datei_der_seite(eintrag: dict[str, Any] | None) -> str:
+    """Die Datei einer Seite [Q45]: ``datei:`` im Katalog, sonst die config.yml."""
+    return str((eintrag or {}).get("datei") or PFAD_CONFIG)
+
+
+def pruefe_aenderungen(server: Server, werte: dict[str, str], *,
+                       datei: str = PFAD_CONFIG) -> dict[str, Any]:
     """Was sich aendern wuerde - OHNE zu schreiben.
 
     Liefert die Liste der Aenderungen, die gesperrten darunter und die, die eine zweite
     Bestaetigung brauchen. Die Route zeigt das an; erst der zweite Aufruf schreibt.
     """
-    text = lies_datei(server, PFAD_CONFIG)
+    text = lies_datei(server, datei)
     vorhanden = ya.felder_nach_pfad(text)
     sprung_zu = katalog().get("sprung") or {}
 
@@ -430,20 +437,20 @@ def pruefe_aenderungen(server: Server, werte: dict[str, str]) -> dict[str, Any]:
 
 
 def speichere(server: Server, werte: dict[str, str], *,
-              sprung_bestaetigt: bool = False) -> dict[str, Any]:
+              sprung_bestaetigt: bool = False, datei: str = PFAD_CONFIG) -> dict[str, Any]:
     """Setzt die Werte in die config.yml ein. Gibt zurueck, was geschehen ist.
 
     Ein gesperrtes Feld wird uebergangen und gemeldet, nicht geschrieben. Ist unter den
     Aenderungen ein grosser Sprung und ``sprung_bestaetigt`` ist nicht gesetzt, wird
     NICHTS geschrieben - die Route stellt dann die Rueckfrage.
     """
-    lage = pruefe_aenderungen(server, werte)
+    lage = pruefe_aenderungen(server, werte, datei=datei)
     if lage["spruenge"] and not sprung_bestaetigt:
         return {"geschrieben": False, "warte_auf_bestaetigung": True, **lage}
     if not lage["aenderungen"]:
         return {"geschrieben": False, "warte_auf_bestaetigung": False, **lage}
 
-    text = lies_datei(server, PFAD_CONFIG)
+    text = lies_datei(server, datei)
 
     # Das Formular des Assistenten erwartet "key" -> Wert und ein meta mit dem Pfad. Wir
     # benutzen den Pfad selbst als key; so bleibt das Schreiben an einer Stelle - samt
@@ -486,7 +493,7 @@ def speichere(server: Server, werte: dict[str, str], *,
         raise FreimarkenFehler(str(fehler)) from fehler
 
     if neu_text != text:
-        schreib_datei(server, PFAD_CONFIG, neu_text)
+        schreib_datei(server, datei, neu_text)
 
     return {"geschrieben": neu_text != text, "warte_auf_bestaetigung": False,
             "ohne_schluessel": ohne_schluessel, **lage}
@@ -768,6 +775,7 @@ def speichere_saetze(server: Server, werte: dict[str, str]) -> dict[str, Any]:
     unbekannt: list[str] = []
     hinweise: list[str] = []
     geaendert: list[dict[str, str]] = []
+    abgelehnt: list[str] = []
 
     for pfad, roh in werte.items():
         if pfad not in vorlage:
@@ -790,9 +798,35 @@ def speichere_saetze(server: Server, werte: dict[str, str]) -> dict[str, Any]:
         else:
             anhaengen.append((pfad, neu))
 
+    if anhaengen:
+        # Vor dem Anhaengen: steht der Pfad in IRGENDEINER Form schon in der Datei
+        # (Blockskalar, Liste, doppelter Schluessel, Ober- oder Unterpfad)? Dann wuerde
+        # die angehaengte Zeile den vorhandenen Eintrag still ueberlagern oder von ihm
+        # ueberlagert. Solche Saetze bleiben unberuehrt; bearbeitet werden sie im Dateieditor.
+        try:
+            vorhanden = ya.alle_pfade_mit_art(text) if text else {}
+        except (yaml.YAMLError, RecursionError):
+            vorhanden = {}
+        frei: list[tuple[str, str]] = []
+        for pfad, neu in anhaengen:
+            # Ein Oberpfad, der ein Mapping ist (verschachtelt geschrieben), verhindert
+            # das Anhaengen nicht - nur Skalar/Block/Liste als Oberpfad.
+            if any(v == pfad or v.startswith(pfad + ".")
+                   or (pfad.startswith(v + ".") and not ist_map)
+                   for v, ist_map in vorhanden.items()):
+                hinweise.append(pfad + ": steht in deiner " + PFAD_SPRACHE
+                                + " schon in anderer Form (Blockschreibweise, Liste "
+                                "oder mehrfach) - nicht angehaengt; bitte im Dateieditor "
+                                "aendern.")
+                geaendert[:] = [g for g in geaendert if g["pfad"] != pfad]
+                abgelehnt.append(pfad)
+            else:
+                frei.append((pfad, neu))
+        anhaengen = frei
+
     if not geaendert:
         return {"geschrieben": False, "geaendert": [], "unbekannt": unbekannt,
-                "hinweise": hinweise}
+                "hinweise": hinweise, "abgelehnt": abgelehnt}
 
     neuer_text = text
     if ersetzen:
@@ -815,7 +849,7 @@ def speichere_saetze(server: Server, werte: dict[str, str]) -> dict[str, Any]:
         schreib_datei(server, PFAD_SPRACHE, neuer_text)
 
     return {"geschrieben": neuer_text != text, "geaendert": geaendert,
-            "unbekannt": unbekannt, "hinweise": hinweise,
+            "unbekannt": unbekannt, "hinweise": hinweise, "abgelehnt": abgelehnt,
             "angelegt": [pfad for pfad, _neu in anhaengen]}
 
 

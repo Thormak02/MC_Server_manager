@@ -3,6 +3,9 @@
   "barrel": {
    "name": "Fass"
   },
+  "blaze_powder": {
+   "name": "Lohenstaub"
+  },
   "bolt_armor_trim_smithing_template": {
    "name": "Schmiedevorlage: Bolzen-Rüstungsbesatz"
   },
@@ -12,6 +15,9 @@
   "bundle": {
    "name": "Bündel"
   },
+  "cherry_leaves": {
+   "name": "Kirschlaub"
+  },
   "chest": {
    "name": "Truhe"
   },
@@ -20,6 +26,9 @@
   },
   "coast_armor_trim_smithing_template": {
    "name": "Schmiedevorlage: Küsten-Rüstungsbesatz"
+  },
+  "compass": {
+   "name": "Kompass"
   },
   "crossbow": {
    "name": "Armbrust"
@@ -39,11 +48,17 @@
   "enchanted_book": {
    "name": "Verzaubertes Buch"
   },
+  "ender_pearl": {
+   "name": "Enderperle"
+  },
   "eye_armor_trim_smithing_template": {
    "name": "Schmiedevorlage: Augen-Rüstungsbesatz"
   },
   "feather": {
    "name": "Feder"
+  },
+  "filled_map": {
+   "name": "Karte"
   },
   "firework_rocket": {
    "name": "Feuerwerksrakete"
@@ -63,11 +78,17 @@
   "glass": {
    "name": "Glas"
   },
+  "goat_horn": {
+   "name": "Bockshorn"
+  },
   "gold_ingot": {
    "name": "Goldbarren"
   },
   "gold_nugget": {
    "name": "Goldklumpen"
+  },
+  "golden_apple": {
+   "name": "Goldener Apfel"
   },
   "golden_horse_armor": {
    "name": "Goldener Rossharnisch"
@@ -111,17 +132,38 @@
   "nautilus_shell": {
    "name": "Nautilusschale"
   },
+  "oak_boat": {
+   "name": "Eichenholzboot"
+  },
+  "oak_hanging_sign": {
+   "name": "Eichenholzhängeschild"
+  },
   "oak_leaves": {
    "name": "Eichenlaub"
   },
+  "oak_sign": {
+   "name": "Eichenholzschild"
+  },
+  "paper": {
+   "name": "Papier"
+  },
   "pig_spawn_egg": {
    "name": "Schwein"
+  },
+  "pink_petals": {
+   "name": "Rosa Blütenblätter"
+  },
+  "prismarine": {
+   "name": "Prismarin"
   },
   "rabbit_spawn_egg": {
    "name": "Kaninchen"
   },
   "raiser_armor_trim_smithing_template": {
    "name": "Schmiedevorlage: Aufzieher-Rüstungsbesatz"
+  },
+  "red_bed": {
+   "name": "Rotes Bett"
   },
   "rib_armor_trim_smithing_template": {
    "name": "Schmiedevorlage: Rippen-Rüstungsbesatz"
@@ -131,6 +173,9 @@
   },
   "scaffolding": {
    "name": "Gerüst"
+  },
+  "sea_lantern": {
+   "name": "Seelaterne"
   },
   "sentry_armor_trim_smithing_template": {
    "name": "Schmiedevorlage: Wachen-Rüstungsbesatz"
@@ -150,6 +195,12 @@
   "snout_armor_trim_smithing_template": {
    "name": "Schmiedevorlage: Schnauzen-Rüstungsbesatz"
   },
+  "snowball": {
+   "name": "Schneeball"
+  },
+  "soul_lantern": {
+   "name": "Seelenlaterne"
+  },
   "spire_armor_trim_smithing_template": {
    "name": "Schmiedevorlage: Turmspitzen-Rüstungsbesatz"
   },
@@ -158,6 +209,9 @@
   },
   "stick": {
    "name": "Stock"
+  },
+  "target": {
+   "name": "Zielblock"
   },
   "tide_armor_trim_smithing_template": {
    "name": "Schmiedevorlage: Gezeiten-Rüstungsbesatz"
@@ -177,27 +231,40 @@
   "white_banner": {
    "name": "Weißes Banner"
   },
+  "white_concrete": {
+   "name": "Weißer Beton"
+  },
   "wild_armor_trim_smithing_template": {
    "name": "Schmiedevorlage: Wildnis-Rüstungsbesatz"
+  },
+  "writable_book": {
+   "name": "Buch und Feder"
   }
  },
  "karte": {
+  "Bauhof des Bundes": "bauhof",
   "Bundesratshaus": "bundesratshaus",
   "Bürgeramt": "buergeramt",
+  "Forsttor": "forsttor",
   "Gasthaus Zur Goldenen Glocke": "gasthaus",
   "Gauklerturm": "gauklerturm_start",
   "Gestüt": "gestuet_stall",
+  "Hafenhaus": "hafenhaus",
   "Irrgarten": "irrgarten_eingang",
   "Kaufmannskontor": "kontor",
   "Markthalle": "markthalle",
   "Münzhaus": "muenzhaus",
+  "Nordtor": "nordtor",
   "Osttor": "osttor",
   "Pferderennen auf der Koppel": "koppel_start",
   "Regatta im Hafen": "regatta_start",
   "Ringflug am Wolkenturm": "ringflug_start",
   "Schießstand": "schiessstand_start",
+  "Spendenhalle": "spendenhalle",
   "Stadtkirche": "stadtkirche",
+  "Statuen im Ratsgarten": "ratsgarten_statuen",
   "Westtor": "westtor",
+  "Wolkenturm": "wolkenturm",
   "Zunfthaus": "zunfthaus"
  },
  "orte": {
@@ -206,6 +273,14 @@
    "breite": 1200,
    "hoehe": 744,
    "unterschrift": "Hier kommst du an. Die bunte Tafel zeigt den Weg zu allen Toren.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "bauhof": {
+   "alt": "Der Bauhof des Bundes von außen: ein Fachwerkgiebel mit weißen Gefachen zwischen Backsteinhäusern, davor der gepflasterte Hafenplatz mit Laternen.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Der Bauhof am Hafenplatz.",
    "v_breite": 600,
    "v_hoehe": 372
   },
@@ -222,6 +297,14 @@
    "breite": 1200,
    "hoehe": 744,
    "unterschrift": "Das Bundesratshaus an der Nordseite des Markts.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "forsttor": {
+   "alt": "Das Forsttor: ein Holzbau mit grünem Dach und Geweihschmuck, daneben eine große Eiche und Kopfsteinpflaster.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Durch das Forsttor geht es nach Hochwald.",
    "v_breite": 600,
    "v_hoehe": 372
   },
@@ -257,11 +340,27 @@
    "v_breite": 600,
    "v_hoehe": 372
   },
+  "hafenhaus": {
+   "alt": "Das Hafenhaus am Kai: ein langes Fachwerkhaus mit dunklem Dach und kleinem Dachreiter, davor Pflaster, Laternen und Fahnenmasten.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Im Hafenhaus liegt das Portal nach Hafenwerder.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
   "irrgarten_eingang": {
    "alt": "Der Eingang zum Heckenlabyrinth: ein Torbogen aus Stein mit Laternen in einer hohen Hecke, davor Blumen.",
    "breite": 1200,
    "hoehe": 744,
    "unterschrift": "Wer hineingeht, muss den Weg selbst finden.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "jagd_aushang": {
+   "alt": "Der Markt von Altfurt mit blau-weiß gestreiftem Stand, Holzbuden und der bunten Übersichtstafel im Hintergrund.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Hier beginnt die Schnitzeljagd.",
    "v_breite": 600,
    "v_hoehe": 372
   },
@@ -297,6 +396,22 @@
    "v_breite": 600,
    "v_hoehe": 372
   },
+  "markthalle_laeden": {
+   "alt": "Das Innere der Markthalle: dunkle Holzbalken, Stände mit Theken und Laternen, links die Backsteinwand.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Die Läden in der Markthalle.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "mietshaus": {
+   "alt": "Das Haus zum Goldenen Anker: ein Fachwerkhaus mit gelben Balken und weißem Sockel, davor eine Laterne und ein blau-weißer Marktstand.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Ein Haus zum Mieten in Altfurt.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
   "muenzhaus": {
    "alt": "Das Münzhaus mit goldverzierter Fassade und großer Sonne aus Gold im Giebel, zwischen schmalen Backsteinhäusern.",
    "breite": 1200,
@@ -305,11 +420,27 @@
    "v_breite": 600,
    "v_hoehe": 372
   },
+  "nordtor": {
+   "alt": "Das Nordtor von der Stadtseite: ein hoher Backsteinbau mit rot-schwarzem Rautenmuster und zwei Portalnischen, in der Mitte der Weg hinaus aufs Land.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Durch das Nordtor geht es nach Markstadt und zu den Freistädten.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
   "osttor": {
    "alt": "Das Osttor von außen: Torbau aus Backstein mit Fachwerkerkern in der Stadtmauer, davor ein Pflasterweg und ein Wegweiser mit roter und gelber Fahne.",
    "breite": 1200,
    "hoehe": 744,
    "unterschrift": "Das Osttor im Osten der Stadtmauer.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "ratsgarten_statuen": {
+   "alt": "Der Ratsgarten mit Blumenbeeten, Backsteinwegen und vier steinernen Sockeln, auf denen gestiftete Statuen stehen können.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Auf diesen Sockeln stehen die Statuen im Ratsgarten.",
    "v_breite": 600,
    "v_hoehe": 372
   },
@@ -337,6 +468,22 @@
    "v_breite": 600,
    "v_hoehe": 372
   },
+  "spendenhalle": {
+   "alt": "Die Spendenhalle im Gewölbekeller: Steinwände mit Laternen, ein Läufer in Rot und Gold und davor der hölzerne Spendenstock.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "In der Spendenhalle wirfst du deine Spende ein.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
+  "stadtfuehrerin": {
+   "alt": "Die Marktmitte von Altfurt: eine bunte Übersichtstafel in den Torfarben, ein Sockel mit Laterne und dahinter der belebte Platz mit Marktständen.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Auf dem Markt in Altfurt wartet die Stadtführerin.",
+   "v_breite": 600,
+   "v_hoehe": 372
+  },
   "stadtkirche": {
    "alt": "Die große Stadtkirche mit grünem Dach und hohem Backsteinturm, davor die Stadtmauer, links der weiße Wolkenturm.",
    "breite": 1200,
@@ -345,6 +492,14 @@
    "v_breite": 600,
    "v_hoehe": 372
   },
+  "statuen_vorlagen": {
+   "alt": "Die drei Statuen-Vorlagen nebeneinander: Friedrich der Kaufherr mit Hut, Wilhelm der Seefahrer und Johann der Bergmann.",
+   "breite": 1200,
+   "hoehe": 658,
+   "unterschrift": "Friedrich, Wilhelm und Johann.",
+   "v_breite": 600,
+   "v_hoehe": 329
+  },
   "westtor": {
    "alt": "Das Westtor von außen: die Backsteinmauer mit Torbau, rot-weißen Fahnen und dem Anfang der Holzbrücke.",
    "breite": 1200,
@@ -352,6 +507,14 @@
    "unterschrift": "Das Westtor über dem Fluss.",
    "v_breite": 600,
    "v_hoehe": 235
+  },
+  "wolkenturm": {
+   "alt": "Der Fuß des Wolkenturms von der Gasse aus gesehen: ein Backsteinturm mit weißen Bändern, grünem Zwischendach und dem Eingang, an dem ein blaues Banner hängt.",
+   "breite": 1200,
+   "hoehe": 744,
+   "unterschrift": "Am Fuß des Wolkenturms beginnt der Weg nach Wolkenwerder.",
+   "v_breite": 600,
+   "v_hoehe": 372
   },
   "zunfthaus": {
    "alt": "Das Zunfthaus mit hohem Fachwerkgiebel und großen Fenstern, davor ein kleiner Garten und Laternen.",

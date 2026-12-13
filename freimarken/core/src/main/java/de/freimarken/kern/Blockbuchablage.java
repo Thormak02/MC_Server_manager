@@ -133,7 +133,7 @@ public interface Blockbuchablage {
      * derselbe Grief beim zweiten Aufruf ein zweites Mal zurueck und machte eine
      * Reparatur, die jemand danach gebaut hat, wieder weg.
      *
-     * @param welt       der Schluesseltext der Welt, etwa {@code freimarken:marktstadt}
+     * @param welt       der Schluesseltext der Welt, etwa {@code freimarken:markstadt}
      * @param kasten     der Bereich, beide Ecken eingeschlossen
      * @param von        ab diesem Zeitpunkt, eingeschlossen
      * @param bis        bis zu diesem Zeitpunkt, eingeschlossen
@@ -163,4 +163,23 @@ public interface Blockbuchablage {
      * @throws IllegalStateException wenn nicht geschrieben werden konnte
      */
     int merkeZurueckgenommen(List<Long> nummern);
+
+    /**
+     * Wie viele Bloecke dieser Spieler in diesem Kasten GESETZT hat - hoechstens
+     * {@code hoechstens} [K44, Nutzer 12.12.2026: Rang Buerger "eigene Parzelle bebaut"].
+     *
+     * <p>Gezaehlt werden nur gelungene {@link Blocktat#SETZEN}-Zeilen, die nicht
+     * zurueckgenommen sind: Ein abgewiesener Versuch ist nichts Gebautes, und ein
+     * zurueckgerollter Grief zaehlt nicht fuer den Rang dessen, der ihn gebaut hat.
+     * Abgebaute Bloecke ziehen NICHTS ab - gemessen wird die Arbeit, nicht der Stand.
+     *
+     * <p>Die Grenze ist Pflicht wie bei jeder Lesemethode dieser Tabelle: Der Rang fragt
+     * nur, ob eine Mindestzahl erreicht ist, und mehr als sie braucht niemand zu zaehlen.
+     *
+     * @return die Zahl, hoechstens {@code hoechstens}
+     * @throws IllegalArgumentException wenn etwas {@code null} ist oder die Grenze
+     *         kleiner als 1 ist
+     * @throws IllegalStateException wenn nicht gelesen werden konnte
+     */
+    int gesetztIn(UUID spieler, String welt, Quader kasten, int hoechstens);
 }

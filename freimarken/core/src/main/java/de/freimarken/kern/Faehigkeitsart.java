@@ -242,7 +242,7 @@ public enum Faehigkeitsart {
      * Wolkenwerder. Eine leere Liste in der Datei oeffnet es NICHT weiter (Leser).
      */
     public java.util.Set<String> vorgabeWelten() {
-        return this == GERUEST ? java.util.Set.of("marktstadt", "freistaedte", "hafenwerder")
+        return this == GERUEST ? java.util.Set.of("markstadt", "freistaedte", "hafenwerder")
                 : java.util.Set.of();
     }
 

@@ -127,7 +127,7 @@ class MariaBerichtTest extends BerichtVertrag {
     @Test
     @DisplayName("Gewoehnliches Land hat keine Kasse und nimmt der Geldmenge nichts weg")
     void landOhneKasse() {
-        new MariaLager(datenbank).anlegen("freimarken:marktstadt", 1, 1, new UUID(0L, 1L), 5L);
+        new MariaLager(datenbank).anlegen("freimarken:markstadt", 1, 1, new UUID(0L, 1L), 5L);
         long id = buche(new UUID(0L, 1L), MITTAGS, "eroeffnung", 1_000L);
 
         assertEquals(1_000L, ablage().geldmengeNach(id));

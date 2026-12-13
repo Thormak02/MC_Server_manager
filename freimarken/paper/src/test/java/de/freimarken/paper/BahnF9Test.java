@@ -32,6 +32,9 @@ class BahnF9Test {
             // Hausmiete (an, Ausfaelle, Kaution, hoechstens je Spieler ...). Geblieben sind
             // die Haeuser und ihre Welt - ORTE, nur beim Start gelesen (Hausliste.orte).
             "Hausliste.PFAD_WELT", "Hausliste.PFAD_HAEUSER",
+            // [A43n] Der ganze Abschnitt blockbuch: ist NUR BEIM START gelesen (config.yml
+            // sagt es; Blockwache und Behaelterwache werden einmal angemeldet).
+            "Blockbuchliste.PFAD_TRICHTER",
             // Auftrag an C [C10] erledigt: Stallliste.neuladezeilen nennt jeden Pfad, und
             // uebernimmBahnC gibt die Zeilen in die Antwort; geblieben ist nur
             // der Abschnitt stall.stufenpreis - seine drei Unterpfade haben je eine Zeile.
@@ -48,7 +51,6 @@ class BahnF9Test {
             // NUR BEIM START gelesen (Aufrufer in den richte*Ein-Methoden); der Bericht des
             // Lesers sagt es. Orte, Verzeichnisse und Spielwerte der Orte.
             "Ladenliste.PFAD_EINHEITEN", "Bautenliste.PFAD_HAEUSER",
-            "Torhausliste.PFAD_DIORAMEN",
             // Bahn D [D11]: die Plaetze der Gedenktafeln - nur beim Start (uebernimmGedenken).
             "Gedenkliste.PFAD_TAFELN",
             // D12: die Welt der Gedenktafeln - nur beim Start (richteBahnDEin).

@@ -270,9 +270,9 @@ berufe:
       abbauen:
         amethyst_cluster: 800
 welten:
-  marktstadt:
+  markstadt:
     art: raster
-    anzeigename: "Marktstadt"
+    anzeigename: "Markstadt"
   hochwald:
     art: gewoehnlich
 """
@@ -699,7 +699,7 @@ def test_40a_5_startcheck_nennt_was_fehlt(tmp_path, client):
     finally:
         db.close()
     assert punkte["Welten"]["stufe"] == "warnung" and "hochwald" in punkte["Welten"]["text"]
-    assert "marktstadt" not in punkte["Welten"]["text"]
+    assert "markstadt" not in punkte["Welten"]["text"]
     assert punkte["Operatoren"]["stufe"] == "warnung"
     assert fest + " (fest verdrahtet)" in punkte["Operatoren"]["text"]
     assert "Gast" in punkte["Operatoren"]["text"]

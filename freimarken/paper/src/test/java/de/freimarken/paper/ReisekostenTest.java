@@ -128,7 +128,7 @@ class ReisekostenTest {
                 Reise.NACHHER_NICHTS);
 
         assertEquals(1, cara.chatBild().size(), cara.chatBild().toString());
-        assertTrue(cara.chatBild().get(0).contains("Die Reise nach Die Unterwelt kostet"
+        assertTrue(cara.chatBild().get(0).contains("Reiseziel Die Unterwelt: Die Reise kostet"
                 + " dich 500"), cara.chatBild().get(0));
         assertEquals(400L, kasse.guthaben(cara.kennung()));
     }

@@ -131,18 +131,12 @@ WERKZEUG = {
 # --------------------------------------------------------------------- Eckdaten
 
 def _properties(server: Server) -> dict[str, str]:
+    """server.properties nach Javas Regeln (properties_service) - Werte ohne Rand."""
+    from app.services import properties_service
+
     pfad = Path(server.base_path) / "server.properties"
-    werte: dict[str, str] = {}
-    try:
-        for zeile in pfad.read_text(encoding="utf-8", errors="replace").splitlines():
-            zeile = zeile.strip()
-            if not zeile or zeile.startswith("#") or "=" not in zeile:
-                continue
-            schluessel, wert = zeile.split("=", 1)
-            werte[schluessel.strip()] = wert.strip()
-    except OSError:
-        pass
-    return werte
+    return {schluessel: wert.strip()
+            for schluessel, wert in properties_service.lies_alle(pfad).items()}
 
 
 def _inhalte_zaehlen(db: Session, server: Server) -> dict[str, int]:
@@ -433,14 +427,10 @@ def schlage_vor(db: Session, *, user: User, server: Server, pfad: str, inhalt: s
 def _parse_inhalt(pfad: str, inhalt: str) -> dict[str, str]:
     """Die Schluessel der vorgelegten Datei - gegen diese wird jeder Vorschlag geprueft."""
     if pfad.replace("\\", "/").lower().endswith((".properties", ".txt")):
-        werte: dict[str, str] = {}
-        for zeile in (inhalt or "").splitlines():
-            roh = zeile.strip()
-            if not roh or roh.startswith("#") or "=" not in roh:
-                continue
-            schluessel, wert = roh.split("=", 1)
-            werte[schluessel.strip()] = wert.strip()
-        return werte
+        from app.services import properties_service
+
+        return {schluessel: wert.strip()
+                for schluessel, wert in properties_service.werte_aus_text(inhalt).items()}
     return {}
 
 

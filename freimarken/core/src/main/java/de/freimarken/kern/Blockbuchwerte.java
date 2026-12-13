@@ -23,7 +23,7 @@ import java.util.Set;
  * Dasselbe Muster wie {@code verdienst.spawngruende} und {@code messstelle.arten}.
  *
  * <p><b>Je Welt eine eigene Auswahl, mit Rueckfall auf die Vorgabe.</b> Die drei Welten
- * dieses Servers stellen verschiedene Fragen: In der Marktstadt ist "wer war in meiner
+ * dieses Servers stellen verschiedene Fragen: In der Markstadt ist "wer war in meiner
  * Truhe" der ganze Zweck, im Nether interessiert niemanden, wer eine Tuer geoeffnet hat.
  * Eine einzige Liste fuer alle Welten hiesse, die teuerste Tat ueberall zu schreiben oder
  * nirgends.

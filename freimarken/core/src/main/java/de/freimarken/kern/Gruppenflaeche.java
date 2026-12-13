@@ -208,8 +208,8 @@ public final class Gruppenflaeche {
                              AnDerNaht arbeit) {
         int vonWeltX = plan.ursprungX(vonX) - 1;
         int vonWeltZ = plan.ursprungZ(vonZ) - 1;
-        int bisWeltX = plan.ursprungX(bisX) + plan.parzellenKante();
-        int bisWeltZ = plan.ursprungZ(bisZ) + plan.parzellenKante();
+        int bisWeltX = plan.ursprungX(bisX) + plan.parzellenBreite();
+        int bisWeltZ = plan.ursprungZ(bisZ) + plan.parzellenTiefe();
         for (int x = vonWeltX; x <= bisWeltX; x++) {
             for (int z = vonWeltZ; z <= bisWeltZ; z++) {
                 Rasterplan.Feld feld = plan.feldBei(x, z);
@@ -319,7 +319,7 @@ public final class Gruppenflaeche {
      * Zwei Nummern in einer Zahl - ohne ein Objekt je Zelle.
      *
      * <p>Die Maske ist Pflicht: Ohne sie wuerde das Vorzeichen eines negativen z die
-     * oberen 32 Bit fuellen, und die Zelle -1/-1 waere dieselbe wie 0/-1. Die Marktstadt
+     * oberen 32 Bit fuellen, und die Zelle -1/-1 waere dieselbe wie 0/-1. Die Markstadt
      * hat negative Nummern von -21 an, das traefe also die Haelfte der Stadt.
      */
     private static long schluessel(int zelleX, int zelleZ) {

@@ -98,6 +98,9 @@ class BahnF21Test {
             // Freischaltbeleg: Betrag einer Freischaltung, nur Konsole/Manager, ab 1 im
             // Befehlsbaum.
             "Freischaltbeleg.java -> \" Goldmark ist keine\"",
+            // [Q45] Klagen des Gegnerlesers - Konsole beim Start und Neuladen.
+            "Gegnerleser.java -> \": Goldmark gibt es bei Gegnern nie - der\"",
+            "Gegnerleser.java -> \": Goldmark gibt es bei Gegnern nie -\"",
             // Goldkasse: Startpruefung der Kasse beim Hochfahren (Startmeldung).
             "Goldkasse.java -> \" Goldmark bei ihm ankommt - und zwar lautlos.\"",
             "Goldkasse.java -> \" Goldmark. Sonst\"",

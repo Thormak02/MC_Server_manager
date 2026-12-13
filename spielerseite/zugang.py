@@ -89,6 +89,34 @@ def zerlege_zeile(zeile: str) -> tuple[str, str] | None:
     return schluessel, rest[j:]
 
 
+# Das Geheimnis, mit dem die Seite eingeloeste Codes ablegt (HMAC-SHA256, verknuepfung.py)
+# [M44]. Hexadezimal, mindestens 32 Byte, optional. Fehlt es, wird es aus dem Kennwort
+# derselben Datei ABGELEITET (eigene Kennzeichnung, also nie das Kennwort selbst): So gilt
+# HMAC ab dem ersten Start, ohne dass jemand die Datei anfasst. Ein neues Kennwort aendert
+# die Ablage - das trifft nur Codes, die noch in ihrer Frist von Minuten liegen.
+SCHLUESSEL_CODE_GEHEIMNIS = "code.geheimnis"
+_KENNZEICHEN_ABLEITUNG = b"freimarken-spielerseite/eingeloeste-codes/v1"
+
+
+def code_geheimnis(werte: dict[str, str]) -> bytes | None:
+    """Das Geheimnis aus den Werten der Zugangsdatei: ``code.geheimnis`` (64 und mehr
+    Hexziffern), sonst aus ``passwort`` abgeleitet, sonst None. Kein Wert erscheint in
+    einem Fehlersatz."""
+    import hashlib
+    import hmac
+
+    roh = (werte.get(SCHLUESSEL_CODE_GEHEIMNIS) or "").strip()
+    if len(roh) >= 64 and len(roh) % 2 == 0:
+        try:
+            return bytes.fromhex(roh)
+        except ValueError:
+            pass
+    kennwort = werte.get("passwort") or ""
+    if not kennwort:
+        return None
+    return hmac.new(kennwort.encode("utf-8"), _KENNZEICHEN_ABLEITUNG, hashlib.sha256).digest()
+
+
 def lies_properties(pfad: Path) -> dict[str, str]:
     """Alle Schlüssel einer Properties-Datei. Fehlt sie, kommt ZugangFehlt."""
     try:

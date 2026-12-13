@@ -191,6 +191,24 @@ class LadengebuehrlaufTest {
     }
 
     @Test
+    @DisplayName("43b-11 Abbau wegen Tagesgebuehr gibt das Schild in den Nachzug - genau"
+            + " den abgebauten Shop, einmal; wer zahlt, nicht")
+    void abbauGibtSchildInDenNachzug() {
+        java.util.List<Kistenshop> nachgezogen = new java.util.ArrayList<>();
+        lauf.mitSchildnachzug(nachgezogen::add);
+        Parzelle stadt = gegruendet();
+        schalteEin(10L);
+        Kistenshop shop = shopIn(stadt, BERT);
+        shops.schreibe(shop);
+        geld.abbuchen(BERT, geld.guthaben(BERT), Buchungsgrund.FREISTADT_GEGRUENDET);
+
+        assertEquals(1, lauf.imTakt());
+
+        assertEquals(1, nachgezogen.size(), "das Schild geht in den Nachzug");
+        assertEquals(shop.schluessel(), nachgezogen.get(0).schluessel());
+    }
+
+    @Test
     @DisplayName("Ein BUNDSHOP zahlt nicht und wird nicht abgebaut")
     void bundshopZahltNicht() {
         // Er gehoert niemandem - es gibt niemanden, der zahlen koennte. Ihn abzubauen,

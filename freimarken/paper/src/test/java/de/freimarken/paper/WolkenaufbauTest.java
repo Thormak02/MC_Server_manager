@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * nicht, weil dort ein Weltgenerator setzt.
  *
  * <p><b>Eine eigene Probewelt und nicht {@code Probewelt}</b>: Jene holt ihre Bloecke aus
- * {@code Stadtboden} und ist damit die Marktstadt.
+ * {@code Stadtboden} und ist damit die Markstadt.
  */
 @DisplayName("Das Aufsetzen einer Wolkeninsel")
 class WolkenaufbauTest {

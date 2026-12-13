@@ -312,6 +312,8 @@ class GrenzeTest {
             // ablaeuft.
             "Umbenennbefehl.java",
             "Verfallslauf.java",
+            // [E43n] Der Verteiler: EIN sendMessage - die klickbare Liste nach dem Rechtsklick.
+            "Verteiler.java",
             // F28: /freimarken vorgaben - EIN sende() fuer zeigen, ok und "nicht bereit".
             "Vorgabeabgleich.java",
             // Die taegliche Ladengebuehr [Teil E6]: EINE Sendestelle - die Zeile an
@@ -332,6 +334,13 @@ class GrenzeTest {
             // Drachenfluege [E40, Merge 40]: Flug (Start, Landung, Notlandung, Stoerung,
             // Absage) und das Ortsmenue.
             "Drachenflug.java", "Drachenmenue.java",
+            // Gegner [Q45]: Ankuendigung, Sieg, Rueckzug, Leine, Netz, Lockmittel - alle
+            // durch dasselbe private sende().
+            "Gegnerwache.java",
+            // /lockmittel [Q45 G3]: Preisliste und Kauf - durch ein privates sende().
+            "LockmittelBefehle.java",
+            // [V45] /hochwald.
+            "HochwaldBefehle.java",
             "BundBefehle.java", "LadenBefehle.java", "FreistadtBefehle.java",
             "FreimarkenPlugin.java", "MarktBefehle.java",
             // Teil C: die zwei Beitrittszeilen und die Zeilen des taeglichen
@@ -369,6 +378,8 @@ class GrenzeTest {
             "AuftragBefehle.java",
             // A31: /vorrat und der Sager des Vorratsmenues (Stoerung).
             "VorratBefehle.java",
+            // H44b: /auktion und der Sager des Auktionsmenues (Stoerung).
+            "AuktionBefehle.java", "Auktionmenue.java",
             // A39: /buendnis - Antworten, Einladung und Buendnis-Chat.
             "BuendnisBefehle.java",
             "Vorratmenue.java",
@@ -403,6 +414,9 @@ class GrenzeTest {
             "Shopklick.java",
             // /shop: EINE Sendestelle fuer vier Zweige und alle ihre Absagen.
             "ShopBefehle.java",
+            // Die Shopbesitzer-Meldung [K44 Nacharbeit]: EIN sendMessage fuer die
+            // Sammelzeilen; SOFORT geht ueber Sprache.sende und zaehlt dort.
+            "Shopmeldung.java",
             // Plan 7.2, die Freie Truhe: EINE Sendestelle fuer Oeffnen, Abweisen und
             // Abrechnen. Sie redet im CHAT und nicht im Handbalken, anders als der
             // Handel - eine Rueckgabe ueber dem Tagesdeckel muss lesbar bleiben,
@@ -643,6 +657,9 @@ class GrenzeTest {
             // Drachenfluege [E40, Merge 40].
             Map.entry("Drachenflug.java", 5),
             Map.entry("Drachenmenue.java", 1),
+            // Gegner [Q45]: EINE Sendestelle (sende).
+            Map.entry("Gegnerwache.java", 1),
+            Map.entry("LockmittelBefehle.java", 1),
             // E37 [11.12.2026]: die dritte - /freimarken farben sendet die Palette.
             Map.entry("BundBefehle.java", 3),
             // 44 + 6 fuer besitzzweig() [22.11.2026] + 14 fuer den Altfurtzweig
@@ -662,7 +679,7 @@ class GrenzeTest {
             // + 1 [B9]: der Satz "Rueckbau fertig" an den anwesenden Mieter; - 1 [B13]: er
             // sendet jetzt ueber HausBefehle.rueckbauFertig (dort sende()).
             // + 1 [C9]: der Satz an den Besitzer, wenn sein Pferd stirbt (verletzt).
-            Map.entry("FreimarkenPlugin.java", 77),
+            Map.entry("FreimarkenPlugin.java", 78),
             // EINE Sendestelle, und das BLEIBT so, obwohl Teil B drei Taten dazugebracht
             // hat: Alle vier Zweige von /laden laufen durch dasselbe sende(). Eine Zwei
             // hiesse, dass ein Zweig sich einen eigenen Weg gebaut hat - und der waere
@@ -685,6 +702,8 @@ class GrenzeTest {
             // der Satz.
             Map.entry("Umbenennbefehl.java", 1),
             Map.entry("Verfallslauf.java", 1),
+            // [E43n] Der Verteiler: die klickbare Liste nach dem Rechtsklick.
+            Map.entry("Verteiler.java", 1),
             // F28: /freimarken vorgaben - EIN sende() fuer zeigen, ok und "nicht bereit".
             Map.entry("Vorgabeabgleich.java", 1),
             // EINS im Besuchsstempel: die Wiederbelebung. Das Stempeln sendet nie.
@@ -696,7 +715,7 @@ class GrenzeTest {
             // 47 -> 51 mit dem Muenzhaus [Teil G]: die Tafel, der Goldverlauf, die
             // Rueckfrage und der Kauf. 51 -> 55 mit der Kosmetik [K4]: der Kauf mit der
             // Stadt, die Kosmetiktafel, das Anlegen und das Ablegen.
-            Map.entry("ParzellenBefehle.java", 56),
+            Map.entry("ParzellenBefehle.java", 57),
             Map.entry("Portalwache.java", 1),
             Map.entry("HilfeBefehle.java", 1),
             Map.entry("MenueBefehle.java", 1),
@@ -736,6 +755,8 @@ class GrenzeTest {
             // den Chat gebaut hat - und damit die Entscheidung umgedreht, dass ein
             // Klick im Handbalken antwortet.
             Map.entry("Shopklick.java", 1),
+            // Die Shopbesitzer-Meldung [K44 Nacharbeit]: EIN sendMessage (Sammelzeilen).
+            Map.entry("Shopmeldung.java", 1),
             // Plan 7.2, die Freie Truhe: EINE Sendestelle fuer alle drei Lagen -
             // Oeffnen, Abweisen und Abrechnen laufen durch dasselbe private sende(). Eine
             // Zwei hiesse, dass ein Zweig sich einen eigenen Weg gebaut hat, und der
@@ -746,7 +767,7 @@ class GrenzeTest {
             Map.entry("Einrichtungswache.java", 1),
             Map.entry("Stadtfrieden.java", 1),
             Map.entry("SpielzeitBefehle.java", 4),
-            Map.entry("Sprache.java", 3),
+            Map.entry("Sprache.java", 2),
             // 7 seit Teil E3: der Satz, der eine Stadt ohne erfuellte Auflage
             // abweist. Ohne ihn erschien sie als warp.stadt-unbekannt, also als
             // Tippfehler.
@@ -803,6 +824,11 @@ class GrenzeTest {
             Map.entry("Auftragmenue.java", 1),
             // A14: EINE - /auftrag (Team: streitfaelle, entscheiden).
             Map.entry("AuftragBefehle.java", 1),
+            // H44b: /auktion - antworte (Konsole, Antwort), fragePreis (Konsole, Nutzung,
+            // Antwort nach dem Eingabefenster), stelleEin (Konsole, Antwort). Die Ansage an
+            // den Ueberbotenen sendet das Plugin. Das Menue: EINE - der Sager bei Stoerung.
+            Map.entry("AuktionBefehle.java", 7),
+            Map.entry("Auktionmenue.java", 1),
             // A39: EINE - /buendnis (sende; Chat, Antworten und Einladung gehen dort durch).
             Map.entry("BuendnisBefehle.java", 1),
             // A31: /vorrat - Absage der Konsole und Antwort je Weg (antworte, zuende). Der
@@ -847,6 +873,9 @@ class GrenzeTest {
             // E12: EINE - der Sager des Stadtmenues (Absagen, Antworten der Nahten).
             Map.entry("Stadtmenue.java", 1),
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            // [V45] EINE, in sende() - /hochwald, die Hochwald-Sicherung.
+            Map.entry("HochwaldBefehle.java", 1),
+            // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
             // Punkt 33: EINE, in sende() - nur an den Sprecher, und ohne den Code.
             Map.entry("Gutscheinwache.java", 1));
 
@@ -911,7 +940,7 @@ class GrenzeTest {
                     Map.entry("nehmenSonstZeilen", 1),
                     Map.entry("nehmenZuWenigZeilen", 1),
                     Map.entry("nichtDeineParzelleZeilen", 1),
-                    Map.entry("nichtInDerMarktstadtZeilen", 1),
+                    Map.entry("nichtInDerMarkstadtZeilen", 1),
                     Map.entry("niemandMitDemNamenZeilen", 1),
                     Map.entry("ohneParzelleZeilen", 1),
                     Map.entry("stehtNichtAufZeilen", 1),
@@ -1174,7 +1203,7 @@ class GrenzeTest {
      *
      * <p>Dieselbe Fehlerklasse wie eine Tafel hoeher, und dieselben zwei Saetze, die sich
      * nur im Anfang unterscheiden: Sie teilen die letzten 39 Zeichen
-     * (" die Reise nach {ziel} ist abgebrochen."). Vertauscht liest ein Spieler, der
+     * (" - die Reise ist abgebrochen."). Vertauscht liest ein Spieler, der
      * geschlagen wurde, "Bewegt" - und sucht einen Fehler in der Steuerung, wo ein Kampf
      * war.
      *
@@ -1300,7 +1329,7 @@ class GrenzeTest {
      * Schritt 5.</b> Dort liess sich ein Ternaer drehen, ohne dass eine Probe rot wurde;
      * eine Zeile fuer die Wache allein saehe nur die DANN-Seite. Vertauscht liest ein
      * Spieler auf einer freien Parzelle innerhalb der Stadt "Hier endet die
-     * Marktstadt" - und draussen, wo nie etwas vergeben wird, die Aufforderung, sie
+     * Markstadt" - und draussen, wo nie etwas vergeben wird, die Aufforderung, sie
      * mit {@code /parzelle nehmen} zu holen.
      *
      * <p><b>Die letzte Zeile ist die ANDERE Frage: woher der Name kommt.</b> Der
@@ -1415,6 +1444,8 @@ class GrenzeTest {
             "SCHUTZ_WOLKE_LEERE -> HANDBALKEN",
             "SCHUTZ_WOLKE_ANKUNFT -> HANDBALKEN",
             "SCHUTZ_WOLKE_FREI -> HANDBALKEN",
+            "SCHUTZ_HOCHWALD_FREMD -> HANDBALKEN",
+            "SCHUTZ_HOCHWALD_GESTOERT -> HANDBALKEN",
             "ANKUNFT_KEIN_SPAWNPUNKT -> SATZ",
             "ANKUNFT_ABENTEUER -> SATZ",
             "ANKUNFT_HEIMGEHOLT -> SATZ",
@@ -1498,9 +1529,13 @@ class GrenzeTest {
             "BEFEHL_MITGLIED -> WORT",
             "BEFEHL_AUFTRAG -> WORT",
             "BEFEHL_VORRAT -> WORT",
+            "BEFEHL_AUKTION -> WORT",
             "BEFEHL_ZWEITKONTEN -> WORT",
+            "BEFEHL_HOCHWALD -> WORT",
             "BEFEHL_BUENDNIS -> WORT",
+            "BEFEHL_LOCKMITTEL -> WORT",
             "BEFEHL_WERBUNG -> WORT",
+            "BEFEHL_FERTIGKEITEN -> WORT",
             "STAND_KOPF -> SATZ",
             "STAND_VERSION -> SATZ",
             "STAND_ABLAGE_FLUECHTIG -> SATZ",
@@ -1721,8 +1756,11 @@ class GrenzeTest {
      * {@code deserialize(String)}, Bukkit nennt sie {@code deserializeBytes} - die
      * Klammer trennt beide genau.
      */
+    // [A43n] Geschaerft statt ausgenommen: Der Schildtext im Blockbuch liest eine
+    // JSON-Komponente des SPIELS zurueck (JSONComponentSerializer.json().deserialize),
+    // keinen Satz - genau diese eine Form zaehlt nicht.
     private static final Pattern MINIMESSAGE_LESEN = Pattern.compile(
-            "MiniMessage|deserialize\\(");
+            "MiniMessage|(?<!JSONComponentSerializer\\.json\\(\\)\\.)deserialize\\(");
 
     @Test
     @DisplayName("31w - das Plugin stellt den LADENSCHUTZ ein, nicht die leere Regel")
@@ -2091,7 +2129,7 @@ class GrenzeTest {
                         + " diese Tafel: Es sendet nichts, also sagt SENDESTELLEN (1,"
                         + " vorher wie nachher) darueber nichts, und das Sendemuster"
                         + " sieht es nicht. Faellt sein Aufruf weg, steht die Aufschrift"
-                        + " deinen letzten Ort wieder als Zeichenkette im Programm.");
+                        + " dein letzter Ort wieder als Zeichenkette im Programm.");
     }
 
     @Test
@@ -2193,7 +2231,7 @@ class GrenzeTest {
                 + " Probe gestrichen.");
         assertEquals(REISEPAARE_IN_ANFRAGENBEFEHLE, gefunden, "Gesendet wird an den"
                 + " WANDERNDEN, genannt wird der Name des BLEIBENDEN. Vertauscht liest"
-                + " Anna ihren eigenen Namen in Nach 3 Sekunden geht es nach ... - und"
+                + " Anna ihren eigenen Namen in Reiseziel ...: Nach 3 Sekunden - und"
                 + " teleportiert wird der falsche Spieler. Keine Zaehltafel sieht das:"
                 + " fuehre wird weiter genau einmal gerufen.");
     }
@@ -2242,7 +2280,7 @@ class GrenzeTest {
         assertEquals(WACHENPAARE_IN_SCHUTZWACHE, gefunden, "Vier Wortlaute gehen durch"
                 + " EINE Sendestelle, also bleibt SENDESTELLEN bei einer Eins, was auch"
                 + " vertauscht wird. Vertauscht liest ein Spieler auf einer freien"
-                + " Parzelle mitten in der Stadt, hier ende die Marktstadt - und"
+                + " Parzelle mitten in der Stadt, hier ende die Markstadt - und"
                 + " draussen, er solle sie mit /parzelle nehmen holen. Und in der"
                 + " letzten Zeile steht die andere Frage: Der genannte Name gehoert dem"
                 + " EIGENTUEMER und nicht dem Leser.");
@@ -5095,156 +5133,6 @@ class GrenzeTest {
     }
 
     @Test
-    @DisplayName("31dq - die gerechnete Stadt ist verdrahtet: Plan, Pflaster, Aufbau")
-    void dieStadtIstVerdrahtet() {
-        String plugin = Quellen.text(datei("FreimarkenPlugin.java"));
-
-        // DER PLAN WIRD GELESEN UND BENUTZT. Ein Plan, den niemand ruft, rechnet eine
-        // Stadt, die nicht entsteht.
-        assertTrue(plugin.contains("Stadtliste.ausKonfiguration(getConfig()"),
-                "die Stadt-Einstellungen muessen gelesen werden - sonst sind bauen und"
-                        + " quartiere Schluessel ohne Wirkung");
-        assertTrue(plugin.contains("stadtplan = stadt.plan(masseDerVorlagen("),
-                "der gelesene Plan muss im Feld landen - UND die Masse der Vorlagen"
-                        + " bekommen: Die config.yml kennt nur Namen, und ein Plan, der"
-                        + " die Masse raet, legt Parzellen, in die die Datei nicht"
-                        + " passt");
-        assertTrue(plugin.contains("strukturen.groesse(name)"),
-                "die Masse muessen aus der Strukturverwaltung kommen");
-        assertTrue(plugin.contains("Stadtplan.passtInEineZeile(vorlage)"),
-                "und eine zu tiefe Vorlage muss geklagt werden - mit DERSELBEN Regel,"
-                        + " nach der der Plan sie uebergeht");
-        assertTrue(plugin.contains("Pflasterstoffe.ausKonfiguration(getConfig()"),
-                "das Pflaster muss gelesen werden - sonst ist bauten.pflaster ein"
-                        + " Abschnitt ohne Wirkung");
-        assertTrue(plugin.contains("baueStadt(griff, fein, strukturen)"),
-                "die Stadt muss beim Einrichten Altfurts gebaut werden - sonst ist der"
-                        + " ganze Rechenweg gebaut, gruen geprueft und unsichtbar");
-        assertTrue(plugin.contains("altfurtaufbau.pflastere(stadtplan"),
-                "das Pflaster muss gesetzt werden");
-        assertTrue(plugin.contains("altfurtaufbau.istGepflastert(stadtplan"),
-                "und nur, wenn noch nicht gepflastert ist - sonst setzt jeder Start"
-                        + " dreissigtausend Bloecke neu");
-
-        // DAS PFLASTER KOMMT VOR DEN HAEUSERN. Es schreibt die Bodenebene, und ein Haus
-        // steht darauf: Wer erst die Haeuser setzte, schnitte ihnen die unterste Ebene
-        // weg.
-        // GEMESSEN AN DER SETZENDEN SCHLEIFE und nicht an der ersten, die ueber
-        // haeuser() laeuft: Die erste FILTERT nur (welches Haus trifft Handarbeit)
-        // und muss sogar vor dem Pflaster stehen, denn ihr Ergebnis geht in die
-        // Schutzliste.
-        int pflaster = plugin.indexOf("altfurtaufbau.pflastere(stadtplan");
-        int haeuser = plugin.indexOf("for (Platzhalterbau bau : zuBauen)");
-        int filter = plugin.indexOf("for (Platzhalterbau bau : stadtplan.haeuser())");
-        assertTrue(pflaster > 0 && haeuser > 0 && filter > 0,
-                "alle drei Stellen muessen es geben");
-        assertTrue(pflaster < haeuser,
-                "das Pflaster muss VOR den Haeusern gesetzt werden");
-        assertTrue(filter < pflaster,
-                "und der Filter vor dem Pflaster - aus ihm kommt die Schutzliste");
-
-        // DIE UNBERUEHRTEN QUADER sind dieselben, die schon den Bauten im Weg stehen
-        // duerfen - dazu die Bauten selbst und die Ladeneinheiten. Eine zweite
-        // Zusammenstellung waeren zwei Wahrheiten darueber, was Handarbeit ist.
-        assertTrue(plugin.contains("new ArrayList<>(torquader)"),
-                "die Tore gehoeren zu den unberuehrten Quadern");
-        assertTrue(plugin.contains("platzhalterbauten.alle().forEach(bau ->"
-                        + " unberuehrt.add(bau.bereich()))"),
-                "die eingetragenen Bauten auch");
-        assertTrue(plugin.contains("ladenverzeichnis.alle().forEach(einheit ->"),
-                "und die Ladeneinheiten");
-        assertTrue(plugin.contains("unberuehrteQuader = List.copyOf(unberuehrt)"),
-                "und sie muessen im Feld landen");
-        assertTrue(plugin.contains("pflasterstoffe, griff, schutz"),
-                "das Pflastern muss die Schutzliste bekommen - ohne sie laeuft es"
-                        + " ueber die Handarbeit hinweg");
-        // UND DIE HAEUSER SIND DARIN: Das Pflaster schreibt die Bodenebene, und die
-        // unterste Hausebene IST der Fussboden. Ohne sie bekaeme jedes Zimmer beim
-        // Neu-Pflastern Erde, und stehtSchon baut es nicht neu.
-        assertTrue(plugin.contains("List<Quader> schutz = new ArrayList<>("
-                        + "unberuehrteQuader)")
-                        && plugin.contains("zuBauen.forEach(bau -> "
-                                + "schutz.add(bau.bereich()))"),
-                "die Hausquader muessen zur Schutzliste gehoeren");
-        // EIN HAUS, DAS HANDARBEIT TRIFFT, WIRD NICHT GESETZT.
-        assertTrue(plugin.contains("bau.bereich().schneidet(fest)")
-                        && plugin.contains("imWeg.add(bau.schluessel())"),
-                "ein gerechnetes Haus auf Handarbeit muss wegfallen und gemeldet"
-                        + " werden");
-        // UND EINE AELTERE, GROESSERE STADT MUSS SICH MELDEN.
-        assertTrue(plugin.contains("meldeAltereStadt(griff)"),
-                "eine Einstellung, die nur halb wirkt, muss es sagen");
-        // UND EIN ERSCHEINUNGSPUNKT IM HAUS AUCH: Er liegt ab Werk bei 0/0, und
-        // das ist seit der Ringstadt das aeussere Haeuserband. nenneSchlechteAnkunft
-        // sieht es NICHT - das Innere eines Hauses ist ein Platz zum Stehen.
-        assertTrue(plugin.contains("meldeSpawnImHaus()"),
-                "ein Erscheinungspunkt im Haus muss gemeldet werden");
-        assertTrue(plugin.contains("altfurtFrisch.setSpawnLocation("),
-                "bei einer FRISCH angelegten Welt muss der Punkt auf den Markt"
-                        + " gesetzt werden");
-        assertTrue(plugin.contains("gebaut.neu().contains(bautenwelt)"),
-                "und nur dann - sonst ueberschriebe jeder Start ein"
-                        + " /setworldspawn des Betreibers");
-        // DIE TORHAEUSER WERDEN GESETZT UND IHRE NISCHEN NACHGERECHNET.
-        assertTrue(plugin.contains("baueTorhaeuser(griff, fein)"),
-                "die Torhaeuser muessen gesetzt werden - sonst ist die Mauer"
-                        + " geschlossen und die Portale stecken darin");
-        assertTrue(plugin.contains("pruefeNische(plan, seite, true, tor.links()")
-                        && plugin.contains("pruefeNische(plan, seite, false,"
-                                + " tor.rechts()"),
-                "beide Nischen jedes Torhauses muessen gegen welten:"
-                        + " nachgerechnet werden");
-        // UND DAS PFLASTER KOMMT VOR DEN TORHAEUSERN: Ein Torhaus ersetzt das
-        // Stueck Mauer, auf dem es steht. Umgekehrt waere sein Durchgang danach
-        // wieder zugemauert.
-        int torhaeuser = plugin.indexOf("baueTorhaeuser(griff, fein)");
-        assertTrue(torhaeuser > pflaster,
-                "die Torhaeuser muessen NACH dem Pflaster gesetzt werden");
-
-        // UND DER EINSTIEG HAENGT NICHT MEHR AN DEN EINGETRAGENEN BAUTEN ALLEIN: Eine
-        // leere haeuser-Liste mit eingeschalteter Stadt muss trotzdem bauen.
-        assertTrue(plugin.contains("platzhalterbauten.leer() && stadtplan == null"),
-                "ohne eingetragene Bauten, aber mit Stadt, wird gebaut");
-    }
-
-    @Test
-    @DisplayName("31dr - das Pflaster setzt keine Luft und laeuft nicht ueber Handarbeit")
-    void dasPflasterSetztKeineLuft() {
-        String aufbau = Quellen.text(datei("Altfurtaufbau.java"));
-        String stoffe = Quellen.text(datei("Pflasterstoffe.java"));
-
-        // KEIN EINTRAG FUER AUSSEN: Luft ist ein Block, und auf dem Boden einer Ebene
-        // LOESCHT sie ihn. Wer dann darueber laeuft, faellt ins Leere.
-        assertFalse(stoffe.contains("Lage.AUSSEN, Material."),
-                "AUSSEN darf ab Werk keinen Stoff haben - sonst wird jenseits der Mauer"
-                        + " gepflastert, und mit Luft geloescht");
-        // OHNE ODER: Der Zweig muss in Altfurtaufbau stehen, denn DORT wird gesetzt.
-        // Vorher erfuellte schon der Riegel im Pflasterstoffe-Konstruktor die
-        // Zusage, und der ueberspringt nichts.
-        assertTrue(aufbau.contains("if (boden == null)"),
-                "eine Lage ohne Stoff muss im Pflasterlauf uebersprungen werden");
-        assertTrue(stoffe.contains("Lage.AUSSEN")
-                        && stoffe.contains("keine Wirkung"),
-                "ein Eintrag fuer aussen muss geklagt werden - das Pflaster kommt"
-                        + " dort nie hin");
-
-        // DIE HANDARBEIT WIRD GEFRAGT, BEVOR gesetzt wird.
-        int frage = aufbau.indexOf("liegtIn(unberuehrt, x, y, z)");
-        int setzen = aufbau.indexOf("griff.setze(x, y, z, boden)");
-        assertTrue(frage > 0 && setzen > 0, "beide Stellen muessen es geben");
-        assertTrue(frage < setzen, "erst fragen, dann setzen");
-
-        // NUR DIE BODENEBENE, plus die Mauer: Wer ueber dem Boden pflasterte, loeschte
-        // ein Haus, das darauf steht.
-        assertTrue(aufbau.contains("Math.max(1, plan.mauerhoehe(x, z))"),
-                "die Hoehe kommt aus dem Plan - eine Zahl hier waere eine zweite"
-                        + " Wahrheit ueber die Mauer");
-        assertTrue(aufbau.contains("for (int y = Stadtplan.BODEN_Y;"
-                        + " y < Stadtplan.BODEN_Y + ebenen; y++)"),
-                "gepflastert wird ab der Bodenebene nach oben");
-    }
-
-    @Test
     @DisplayName("31dp - die Naht fuer Tuer und Schild ist verdrahtet und setzt ohne Physik")
     void feingriffIstVerdrahtet() {
         // DER EINE TEIL, DEN KEINE PROBE ERREICHT [23.11.2026]: Was
@@ -5253,14 +5141,12 @@ class GrenzeTest {
         // gegen eine Mitschrift, und die sagt nichts darueber, ob die ECHTE Fassung je
         // gerufen wird. Eine gebaute, gruen geprueefte Naht ohne Verdrahtung waere
         // unsichtbar wirkungslos - dieselbe Gestalt wie bei 31an, 31au, 31cr und 31de.
+        // SEIT 12.12.2026 ohne Rufer im Plugin: Die gerechneten Haeuser sind gestrichen,
+        // die Naht bleibt (Nutzerentscheid) - und mit ihr diese Zusage ueber ihre Physik.
         String plugin = plugintext();
-        assertTrue(plugin.contains("new Altfurtaufbau.Feingriff.AufDerWelt(welt)"),
-                "richteAltfurtEin baut die echte Naht nicht - dann hat jedes Haus ein"
-                        + " Loch in der Wand und kein Schild, und alle Proben bleiben"
-                        + " gruen");
-        assertTrue(plugin.contains("altfurtaufbau.baue(bau, griff, fein,"),
-                "die Naht wird gebaut und nicht weitergegeben");
-        // UND DIE DRITTE NAHT: Ohne sie waere jedes Haus gerechnet, und Handarbeit
+        assertTrue(plugin.contains("altfurtaufbau.baue(bau, strukturen)"),
+                "die Bauhand muss die Strukturnaht bekommen");
+        // UND DIE STRUKTURNAHT: Ohne sie setzte die Bauhand gar nichts, und Handarbeit
         // ueberlebte keinen Weltverlust.
         assertTrue(plugin.contains("new Strukturgriff.AufDerWelt(welt,"),
                 "richteAltfurtEin baut die Strukturnaht nicht - dann gewinnt nie eine"
@@ -5344,22 +5230,6 @@ class GrenzeTest {
                                 + "Bauplan.gegenrichtung(achse)), true)"),
                 "beide Seiten der Wandachse muessen verbunden werden - sonst steht die"
                         + " Glasscheibe als halber Pfosten im Wandfeld");
-        assertTrue(hand.contains("Bauplan.fensterachse(bau, x, y, z)")
-                        && hand.contains("fein.setzeFensterscheibe(x, y, z, achse,"
-                                + " block)"),
-                "die Scheibennaht muss beim Setzen gerufen werden - sonst ist sie gebaut,"
-                        + " gruen geprueft und wirkungslos");
-        assertTrue(hand.contains("Bauplan.balkenachse(bau, x, y, z)")
-                        && hand.contains("fein.setzeBalkenachse(x, y, z, liegend,"
-                                + " block)"),
-                "und die Balkennaht ebenso - ein liegender Balken mit axis=y sieht aus"
-                        + " wie ein gestapelter Pfosten");
-
-        // UND DER SCHILDTEXT KOMMT AUS DER SATZFAMILIE DER STATION und nicht aus einer
-        // fuenften: Die Bauten tragen dieselben Namen wie die Stationen.
-        assertTrue(plugin.contains("new Stationssatz(bau.schluessel(),"),
-                "der Schildtext muss der Stationsname sein - zwei Satzfamilien fuer"
-                        + " denselben Namen waeren zwei Stellen, die auseinanderlaufen");
     }
 
     @Test
@@ -6037,42 +5907,6 @@ class GrenzeTest {
     }
 
     @Test
-    @DisplayName("31ea - die Klage ueber einen Sperrer im Kreuzarm ist verdrahtet")
-    void sperrerImKreuzarmWirdGeklagt() {
-        // DIE GESTALT, GEGEN DIE DIESE TAFEL GEBAUT IST [24.11.2026]: Ein Bau, der
-        // einen Kreuzarm beruehrt, ohne ihn ganz zu ueberspannen, SPERRT den Weg von
-        // der Marktmitte zum Tor - und zwar unsichtbar fuer jede Probe: Stadtplan und
-        // Bauplan rechnen beide richtig, nur die Stadt ist zu. Gemessen in der Welt am
-        // 24.11.2026: Zunfthaus und Kaufmannskontor reichten bis z 3, der Arm braucht
-        // bis z 4. EIN Block, und der Ost- und der Westarm waren versperrt.
-        //
-        // Die Meldung ist der einzige Weg, auf dem der Betreiber davon erfaehrt. Eine
-        // gebaute, gruen geprueefte Meldung ohne Aufruf ist unsichtbar wirkungslos -
-        // dieselbe Gestalt wie bei 31an, 31au, 31cr, 31de und 31dp.
-        String plugin = plugintext();
-        assertTrue(plugin.contains("private void meldeSperrerImKreuzarm()"),
-                "die Meldung ist nicht gebaut");
-        assertTrue(plugin.contains("meldeSperrerImKreuzarm();"),
-                "die Meldung wird nicht gerufen - dann bleibt ein versperrter Weg"
-                        + " stumm, und alle Proben bleiben gruen");
-        // SIE FRAGT BEIDE SEITEN: Ob der Bau den Arm beruehrt UND ob er ihn ueberspannt.
-        // Ohne die zweite Frage klagte sie auch ueber Kirche und Rathaus, die ihn zu
-        // Recht ueberspannen und dafuer eine Laube bekommen.
-        assertTrue(plugin.contains("Stadtplan.imKreuzarm("),
-                "sie fragt nicht, ob der Bau den Arm beruehrt");
-        assertTrue(plugin.contains("Bauplan.ueberspanntKreuzarm(bau)"),
-                "sie fragt nicht, ob er ihn ueberspannt - dann klagt sie auch ueber die"
-                        + " Stadtkirche und das Bundesratshaus");
-        // UND SIE IST EINE KLAGE, kein Hinweis: Ein versperrter Weg zum Tor ist ein
-        // Fehler in der Stadt und gehoert nach severe.
-        int stelle = plugin.indexOf("private void meldeSperrerImKreuzarm()");
-        int ende = plugin.indexOf("private void meldeSpawnImHaus", stelle);
-        assertTrue(ende > stelle, "die Meldung steht vor meldeSpawnImHaus");
-        assertTrue(plugin.substring(stelle, ende).contains("getLogger().severe("),
-                "ein versperrter Weg zum Tor gehoert nach severe, nicht nach info");
-    }
-
-    @Test
     @DisplayName("31eb - die drei Ereigniszweige der Strafwache sind verdrahtet")
     void strafwacheIstVerdrahtet() {
         // DIE GESTALT, GEGEN DIE DIESE TAFEL GEBAUT IST [25.11.2026, Teil B]: Die drei
@@ -6632,7 +6466,8 @@ class GrenzeTest {
                                 + "beruf()>ARGUMENT>STUFE; "
                                 + "beruf()>ARGUMENT>STUFE>KAUFEN; "
                                 + "beruf()>ARGUMENT>STUFE>KAUFEN>BESTAETIGEN; "
-                                + "berufsargument()>ARGUMENT"),
+                                + "berufsargument()>ARGUMENT; "
+                                + "fertigkeiten()>FERTIGKEITEN"),
                 Map.entry("BlockBefehle",
                         "blockbuch()>\"blockbuch\"; "
                                 + "blockbuch()>\"blockbuch\">\"spieler\"; "
@@ -6919,6 +6754,18 @@ class GrenzeTest {
                                 + "shop()>\"shop\">\"freigeben\">\"name\"; "
                                 + "shop()>\"shop\">\"liste\"; "
                                 + "shop()>\"shop\">\"liste\">\"seite\"; "
+                                // /shop loesen [B43 Nacharbeit]: Team-Weg, unerreichbare Kiste
+                                + "shop()>\"shop\">\"loesen\"; "
+                                + "shop()>\"shop\">\"loesen\">\"x\"; "
+                                + "shop()>\"shop\">\"loesen\">\"x\">\"y\"; "
+                                + "shop()>\"shop\">\"loesen\">\"x\">\"y\">\"z\"; "
+                                + "shop()>\"shop\">\"loesen\">\"x\">\"y\">\"z\">\"bes"
+                                + "taetigen\"; "
+                                // Die Shopbesitzer-Meldung [K44 Nacharbeit]
+                                + "shop()>\"shop\">\"meldung\"; "
+                                + "shop()>\"shop\">\"meldung\">\"aus\"; "
+                                + "shop()>\"shop\">\"meldung\">\"sammel\"; "
+                                + "shop()>\"shop\">\"meldung\">\"sofort\"; "
                                 + "shop()>\"shop\">\"sperren\"; "
                                 + "shop()>\"shop\">\"sperren\">\"name\""),
                 Map.entry("SpielzeitBefehle",
@@ -7149,7 +6996,27 @@ class GrenzeTest {
                                 + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"teilen\">\"prozent\"; "
                                 + "auftrag()>\"auftrag\">\"entscheiden\">\"nr\">\"teilen\">\"prozent\">\"vermerk\"; "
                                 + "auftrag()>\"auftrag\">\"streitfaelle\""),
+                // /lockmittel [Q45 G3] - Preisliste, kaufen mit Art und gesehenem Preis.
+                Map.entry("LockmittelBefehle",
+                        "lockmittel()>\"lockmittel\"; "
+                                + "lockmittel()>\"lockmittel\">\"kaufen\"; "
+                                + "lockmittel()>\"lockmittel\">\"kaufen\">\"art\"; "
+                                + "lockmittel()>\"lockmittel\">\"kaufen\">\"art\">\"preis\""),
                 // /vorrat [A31] - Stand, kaufen (Angebot, bestaetigen, mit Preis), feuerwerk.
+                // /auktion [H44b] - Stand, liste, einstellen, bieten, zurueckziehen.
+                Map.entry("AuktionBefehle",
+                        "auktion()>\"auktion\"; "
+                                + "auktion()>\"auktion\">\"bieten\"; "
+                                + "auktion()>\"auktion\">\"bieten\">\"nr\"; "
+                                + "auktion()>\"auktion\">\"bieten\">\"nr\">\"betrag\"; "
+                                + "auktion()>\"auktion\">\"einstellen\"; "
+                                + "auktion()>\"auktion\">\"einstellen\">\"stunden\"; "
+                                + "auktion()>\"auktion\">\"einstellen\">\"stunden\">\"startgebot\"; "
+                                + "auktion()>\"auktion\">\"einstellen\">\"stunden\">\"startgebot\">\"sofortkauf\"; "
+                                + "auktion()>\"auktion\">\"liste\"; "
+                                + "auktion()>\"auktion\">\"liste\">\"seite\"; "
+                                + "auktion()>\"auktion\">\"zurueckziehen\"; "
+                                + "auktion()>\"auktion\">\"zurueckziehen\">\"nr\""),
                 Map.entry("VorratBefehle",
                         "vorrat()>\"vorrat\"; "
                                 + "vorrat()>\"vorrat\">\"ausruf\"; "
@@ -7257,6 +7124,14 @@ class GrenzeTest {
                         "zweitkonten()>\"zweitkonten\"; zweitkonten()>\"zweitkonten\">SPIELER"),
                 // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
                 // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+                // [V45] /hochwald.
+                Map.entry("HochwaldBefehle",
+                        "hochwald()>ARGUMENT; "
+                                + "hochwald()>ARGUMENT>\"aufgeben\"; "
+                                + "hochwald()>ARGUMENT>\"aufgeben\">\"bestaetigen\"; "
+                                + "hochwald()>ARGUMENT>\"liste\"; "
+                                + "hochwald()>ARGUMENT>\"sichern\""),
+                // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
                 Map.entry("WolkeBefehle",
                         "anwesendeNamen()>\"spieler\"; "
                                 + "aufgabenNamen()>\"aufgabe\"; "
@@ -7365,7 +7240,9 @@ class GrenzeTest {
                                 + "beruf()>ARGUMENT>FAEHIGKEIT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT_STUFE); "
                                 + "beruf()>ARGUMENT>STUFE=quelle -> q"
-                                + "uelle.getSender().hasPermission(RECHT_STUFE)"),
+                                + "uelle.getSender().hasPermission(RECHT_STUFE); "
+                                + "fertigkeiten()>FERTIGKEITEN=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
                 Map.entry("BlockBefehle",
                         "blockbuch()>\"blockbuch\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
@@ -7520,7 +7397,11 @@ class GrenzeTest {
                                 + "uelle.getSender().hasPermission(RECHT); "
                                 + "shop()>\"shop\">\"bund\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(Shopwache.RE"
-                                + "CHT_BUNDSHOP)"),
+                                + "CHT_BUNDSHOP); "
+                                // /shop loesen [B43 Nacharbeit]: nur das Team
+                                + "shop()>\"shop\">\"loesen\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(BundBefehle.RE"
+                                + "CHT_VERWALTEN)"),
                 Map.entry("SpielzeitBefehle",
                         "spielzeit()>\"spielzeit\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT); "
@@ -7656,9 +7537,17 @@ class GrenzeTest {
                 Map.entry("AuftragBefehle",
                         "auftrag()>\"auftrag\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
+                // /lockmittel [Q45 G3]: ein Riegel am Baum, fuer jeden (default true).
+                Map.entry("LockmittelBefehle",
+                        "lockmittel()>\"lockmittel\"=q -> q.getExecutor() instanceof Player && q"
+                                + ".getSender().hasPermission(RECHT)"),
                 // /vorrat [A31]: ein Riegel am Baum, fuer jeden (default true).
                 Map.entry("VorratBefehle",
                         "vorrat()>\"vorrat\"=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
+                // /auktion [H44b]: ein Riegel am Baum, fuer jeden (default true).
+                Map.entry("AuktionBefehle",
+                        "auktion()>\"auktion\"=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
                 // /buendnis [A39]: ein Riegel am Baum, fuer jeden (default true).
                 Map.entry("BuendnisBefehle",
@@ -7689,6 +7578,11 @@ class GrenzeTest {
                                 + "uelle.getSender().hasPermission(Zweitkontenwache.RECHT)"),
                 // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
                 // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+                // [V45] /hochwald: ein Riegel am Wurzelknoten.
+                Map.entry("HochwaldBefehle",
+                        "hochwald()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
+                // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
                 Map.entry("WolkeBefehle",
                         "wolke()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT); "
@@ -7837,7 +7731,9 @@ class GrenzeTest {
             "WettbewerbBefehle.RECHT=freimarken.wettbewerb",
             "WolkeBefehle.RECHT=freimarken.wolke",
             "AuftragBefehle.RECHT=freimarken.auftrag.schlichten",
+            "AuktionBefehle.RECHT=freimarken.auktion.nutzen",
             "VorratBefehle.RECHT=freimarken.vorrat.nutzen",
+            "LockmittelBefehle.RECHT=freimarken.lockmittel",
             "BuendnisBefehle.RECHT=freimarken.buendnis",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             "HausBefehle.RECHT=freimarken.haus",
@@ -7849,6 +7745,8 @@ class GrenzeTest {
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            "HochwaldBefehle.RECHT=freimarken.hochwald",
+            // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
             "WolkeBefehle.RECHT_NEHMEN=freimarken.wolke.nehmen");
 
     @Test
@@ -8017,8 +7915,10 @@ class GrenzeTest {
             "freimarken.zuhause=true",
             "freimarken.wappen=true",
             "freimarken.auftrag=true",
+            "freimarken.auktion.nutzen=true",
             "freimarken.auftrag.schlichten=op",
             "freimarken.vorrat.nutzen=true",
+            "freimarken.lockmittel=true",
             "freimarken.buendnis=true",
             // Drachenfluege [E40, Merge 40]: jeder darf fliegen (Freischaltung und Preis
             // regeln den Zugang).
@@ -8036,6 +7936,8 @@ class GrenzeTest {
             "freimarken.zweitkonten=op",
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            "freimarken.hochwald=true",
+            // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
             "freimarken.zurueck=true");
 
     @Test
@@ -8118,6 +8020,7 @@ class GrenzeTest {
             "buendnis()",
             "bundesprojekt()",
             "einsehen()",
+            "fertigkeiten()",
             "freimarken()",
             "freistadt()",
             "funde()",
@@ -8126,6 +8029,7 @@ class GrenzeTest {
             "hilfe()",
             "jagd()",
             "laden()",
+            "lockmittel()",
             "lotterie()",
             "mark()",
             "markt()",
@@ -8159,6 +8063,7 @@ class GrenzeTest {
             "wolke()",
             "zuhause()",
             "auftrag()",
+            "auktion()",
             "vorrat()",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             "haus()",
@@ -8171,6 +8076,8 @@ class GrenzeTest {
             "zweitkonten()",
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            "hochwald()",
+            // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
             "zurueck()");
 
     @Test
@@ -8791,9 +8698,10 @@ class GrenzeTest {
         // DIE ANZAHL UND DIE NAMEN: Ein neuer Zuhoerer macht diese Zeile rot - pruef ihn
         // oben, dann nimm ihn hier dazu.
         assertEquals(List.of("Aufwaermzeit.beiSchaden", "Ausbauwache.wegWesenSchaden",
-                        "Begleiterwache.beimSchaden",
+                        "Begleiterwache.beimSchaden", "Behaelterwache.beimRahmenschlag",
                         "Drachenflug.beimAngriff", "Drachenflug.beimSchaden",
                         "Feuerwerkwache.beimSchaden",
+                        "Gegnerwache.beimSchaden", "Gegnerwache.nachSchaden",
                         "Kampfmerker.beimSchaden",
                         "Leihgaben.beimPferdeschaden",
                         "Messwache.beimSchlagen", "Ortsfiguren.beimSchaden", "Rennleitung.beimSchaden",

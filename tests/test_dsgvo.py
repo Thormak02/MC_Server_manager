@@ -108,10 +108,17 @@ def test_40g_der_plan_ist_gueltig_und_loescht_nie_echtgeld():
     # Merge 40: Adresshashes der Zweitkonten-Wache und der Goldmark-Kauf der Drachenfluege
     assert ds.regel_fuer(plan, "freimarken", "adresskonten")["regel"] == "loeschen"
     assert ds.regel_fuer(plan, "freimarken", "drachenflug_frei")["regel"] == "pseudonymisieren"
+    # H44: eine laufende Auktion haelt fremdes Geld in der Treuhand - nie loeschen
+    assert ds.regel_fuer(plan, "freimarken", "auktionen")["regel"] == "behalten"
+    # [Q45] Gegner: Kaempfe sind Belege (Lockmittel), Anteile Spielstand.
+    assert ds.regel_fuer(plan, "freimarken", "gegner_kampf")["regel"] == "pseudonymisieren"
+    assert ds.regel_fuer(plan, "freimarken", "gegner_anteil")["regel"] == "loeschen"
     # 42j: offene Buendniseinladungen (einladender, besitzer)
     assert ds.regel_fuer(plan, "freimarken", "buendnis_einladung")["regel"] == "loeschen"
     # 42j-n: die Fertigkeitskurve - eine Zeile ohne Spieler
     assert ds.regel_fuer(plan, "freimarken", "fertigkeit_kurve")["regel"] == "behalten"
+    # 44k-n: die Shopbesitzer-Meldung (Schema 119) - Einstellung und offener Umsatz
+    assert ds.regel_fuer(plan, "freimarken", "shop_meldung")["regel"] == "loeschen"
     roh = ds.PLAN_DATEI.read_bytes()
     assert roh == roh.decode("ascii").encode("ascii") and b"\r" not in roh
 

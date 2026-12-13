@@ -37,7 +37,7 @@ def _mit_namen(server, kennung, name):
                      encoding="utf-8")
 
 
-def _horch(monkeypatch, zeilen=None, *, welten=("freimarken:marktstadt",),
+def _horch(monkeypatch, zeilen=None, *, welten=("freimarken:markstadt",),
            taten=("setzen", "abbauen")):
     """``frage`` ersetzen und MITSCHREIBEN, was gefragt wurde.
 
@@ -84,7 +84,7 @@ def _lesegrenzen(mitschrift):
 
 
 def _zeile(nummer, *, wann=None, spieler="aaaaaaaa-1111-4111-8111-111111111111",
-           welt="freimarken:marktstadt", x=10, y=64, z=20, tat="abbauen",
+           welt="freimarken:markstadt", x=10, y=64, z=20, tat="abbauen",
            gelungen=1, block="stone"):
     return {"id": nummer,
             "zeitpunkt": wann or datetime(2026, 11, 28, 10, 0, tzinfo=timezone.utc),
@@ -167,7 +167,7 @@ def test_der_umkreis_gilt_waagrecht_und_nicht_in_der_hoehe(monkeypatch, tmp_path
     server = _server(tmp_path)
     mitschrift = _horch(monkeypatch, [_zeile(1)])
 
-    bb.stand(server, welt="freimarken:marktstadt", x=100, y=64, z=-50, umkreis=8)
+    bb.stand(server, welt="freimarken:markstadt", x=100, y=64, z=-50, umkreis=8)
 
     sql, werte = _hauptfragen(mitschrift)[0]
     assert "x BETWEEN :x_von AND :x_bis" in sql
@@ -346,11 +346,11 @@ def test_die_frage_kommt_mit_zurueck(monkeypatch, tmp_path):
     server = _server(tmp_path)
     _horch(monkeypatch, [_zeile(1)])
 
-    stand = bb.stand(server, welt="freimarken:marktstadt", x=5, z=-7, umkreis=16,
+    stand = bb.stand(server, welt="freimarken:markstadt", x=5, z=-7, umkreis=16,
                      tat="setzen", minuten=60, nur_abgewiesen=True)
 
     gefragt = stand["gefragt"]
-    assert gefragt["welt"] == "freimarken:marktstadt"
+    assert gefragt["welt"] == "freimarken:markstadt"
     assert (gefragt["x"], gefragt["z"], gefragt["umkreis"]) == (5, -7, 16)
     assert gefragt["tat"] == "setzen"
     assert gefragt["minuten"] == 60
@@ -365,7 +365,7 @@ def test_jede_abfrage_ist_ein_select(monkeypatch, tmp_path):
     server = _server(tmp_path)
     mitschrift = _horch(monkeypatch, [_zeile(1)])
 
-    bb.stand(server, welt="freimarken:marktstadt", x=1, y=2, z=3, umkreis=4,
+    bb.stand(server, welt="freimarken:markstadt", x=1, y=2, z=3, umkreis=4,
              tat="setzen", minuten=5, nur_abgewiesen=True)
 
     assert mitschrift, "ohne Abfrage prueft diese Probe nichts"
@@ -397,7 +397,7 @@ def test_eine_gestellte_frage_ohne_treffer_ist_nicht_dasselbe_wie_keine(
     server = _server(tmp_path)
     _horch(monkeypatch, [])
 
-    mit = bb.stand(server, welt="freimarken:marktstadt")
+    mit = bb.stand(server, welt="freimarken:markstadt")
     ohne = bb.stand(server)
 
     assert mit["zeilen"] == [] and mit["gefiltert"] is True
@@ -502,7 +502,7 @@ def test_mit_welt_bleibt_das_fenster_weg(monkeypatch, tmp_path):
     server = _server(tmp_path)
     mitschrift = _horch(monkeypatch, [_zeile(1)])
 
-    stand = bb.stand(server, welt="freimarken:marktstadt", nur_abgewiesen=True)
+    stand = bb.stand(server, welt="freimarken:markstadt", nur_abgewiesen=True)
 
     assert "zeitpunkt >=" not in _hauptfragen(mitschrift)[0][0]
     assert stand["klagen"] == []
@@ -661,14 +661,14 @@ def test_der_block_rendert_und_maskiert(client, tmp_path, monkeypatch):
             "zeilen": [{"id": 7, "zeitpunkt": datetime(2026, 11, 28, 9, 30,
                                                        tzinfo=timezone.utc),
                         "spieler": "aaaaaaaa-1111-4111-8111-111111111111",
-                        "name": boeser, "welt": "freimarken:marktstadt",
+                        "name": boeser, "welt": "freimarken:markstadt",
                         "x": -12, "y": -61, "z": 34, "tat": "kolben",
                         "gelungen": False, "block": "piston",
                         "zurueckgenommen": True}],
             "grenze": 200, "abgeschnitten": True,
             "klagen": ["eine Klage, die dastehen muss"],
             "unaufloesbar": False,
-            "welten": ["freimarken:marktstadt"], "taten": list(dienst.TATEN),
+            "welten": ["freimarken:markstadt"], "taten": list(dienst.TATEN),
             "gefragt": {"welt": "", "x": "", "y": "", "z": "", "umkreis": "",
                         "spieler": "", "tat": "", "minuten": "",
                         "nur_abgewiesen": False},

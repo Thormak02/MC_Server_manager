@@ -369,7 +369,7 @@ def _wochenbericht(server: Server) -> dict[str, Any] | None:
     ``None``, solange es keinen Bericht gibt - auch bei einem aelteren Plugin ohne die
     Tabelle.
     """
-    abfrage = "SELECT bis, geldmenge, aktive FROM wirtschaft_woche"
+    abfrage = "SELECT von, bis, geldmenge, aktive FROM wirtschaft_woche"
     try:
         letzte = fdb.frage(server, abfrage + " ORDER BY bis DESC", grenze=1)
         if not letzte:
@@ -384,6 +384,9 @@ def _wochenbericht(server: Server) -> dict[str, Any] | None:
         "geldmenge": woche["geldmenge"],
         "davor": davor[0]["geldmenge"] if davor else None,
         "je_aktivem": (woche["geldmenge"] // woche["aktive"] if woche["aktive"] else None),
+        # Der allererste Eintrag ist ein Stichtag (von = bis, ein einziger Tag): Die Zahl der
+        # Aktiven umfasst dann nur diesen Tag, nicht eine Woche - der Schnitt faellt zu hoch aus.
+        "je_aktivem_nur_tag": bool(woche.get("von") is not None and woche["von"] == woche["bis"]),
     }
 
 

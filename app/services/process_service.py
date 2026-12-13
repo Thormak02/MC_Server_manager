@@ -401,17 +401,13 @@ def _read_max_players_from_server_properties(base_path: str) -> int | None:
     properties = Path(base_path).expanduser().resolve() / "server.properties"
     if not properties.exists() or not properties.is_file():
         return None
+    from app.services import properties_service
+
     try:
-        for raw in properties.read_text(encoding="utf-8", errors="ignore").splitlines():
-            line = raw.strip()
-            if not line or line.startswith("#"):
-                continue
-            if line.startswith("max-players="):
-                value = line.split("=", 1)[1].strip()
-                return int(value)
+        value = properties_service.lies_wert(properties, "max-players")
+        return int(value.strip()) if value is not None else None
     except Exception:
         return None
-    return None
 
 
 def _command_for_server(server: Server, base_path: Path) -> list[str]:
@@ -2050,6 +2046,22 @@ SUPER_ADMIN_WURZELN: dict[str, str] = {
     for name in ("luckperms", "lp", "perm", "perms", "permission", "permissions")}
 
 
+# DER RUECKWEG DES BLOCKBUCHS IST ADMIN-SACHE [12.12.2026, Entscheidung des Betreibers]:
+# Ein Moderator SUCHT im Blockbuch, zurueckrollen darf nur ein Admin. Die Rueckrollung
+# setzt Bloecke und Truheninhalte, ohne zu fragen, wem sie gehoeren. Im Spiel traegt das
+# ein eigenes Recht (freimarken.blockbuch.zurueck, default op); an der Konsole traegt es
+# keins - und an die Konsole kommt ueber den Manager jeder mit Konsolenrecht. Die
+# Manager-Seite des Blockbuchs sendet ueber denselben Weg, also gilt diese Regel auch dort.
+#
+# DREI WORTE und eine eigene Tafel: "blockbuch" allein ist die SUCHE und bleibt frei,
+# erst "blockbuch zurueck" greift ein. SUPER_ADMIN_ZWEIGE ist die falsche Stufe, und ihre
+# Schluessel liest test_die_tafel_sitzt_an_den_echten_wurzeln als Wurzeln nach.
+ADMIN_UNTERZWEIGE: dict[str, dict[str, dict[str, str]]] = {
+    "freimarken": {"blockbuch": {"zurueck": ("rollt Bloecke und Truheninhalte in einem"
+                                             " Bereich zurueck")}},
+}
+ADMIN_UNTERZWEIGE["fm"] = ADMIN_UNTERZWEIGE["freimarken"]
+
 # Dateien im Serverhauptordner, die Minecraft beim Start liest. Wer sie schreibt, tut
 # dasselbe wie mit dem Konsolenbefehl daneben - nur dauerhaft und ueber einen Neustart
 # hinweg. Zugeordnet wird deshalb der BEFEHL und nicht ein eigener Grund: eine zweite
@@ -2085,14 +2097,12 @@ def datei_braucht_admin(relativer_pfad: str) -> str:
 
 
 def _whitelist_wert(inhalt: str) -> str:
-    for roh in (inhalt or "").splitlines():
-        zeile = roh.strip()
-        if not zeile or zeile.startswith("#") or "=" not in zeile:
-            continue
-        schluessel, wert = zeile.split("=", 1)
-        if schluessel.strip().lower() == WHITELIST_SCHALTER:
-            return wert.strip().lower()
-    return ""
+    """Der Wert von white-list, so wie Minecraft ihn liest (Javas Regeln, der LETZTE
+    Eintrag gilt, "white-list: true" zaehlt mit) - klein, aber NICHT gestutzt: Java
+    nimmt Zwischenraum am Ende in den Wert, und "true " ist fuer Boolean.valueOf falsch."""
+    from app.services import properties_service
+
+    return (properties_service.werte_aus_text(inhalt).get(WHITELIST_SCHALTER) or "").lower()
 
 
 def whitelist_wird_abgeschaltet(relativer_pfad: str, alt: str, neu: str) -> str:
@@ -2105,7 +2115,8 @@ def whitelist_wird_abgeschaltet(relativer_pfad: str, alt: str, neu: str) -> str:
     """
     if _dateiname_im_hauptordner(relativer_pfad) != "server.properties":
         return ""
-    if _whitelist_wert(alt) != "true" or _whitelist_wert(neu) == "true":
+    # Vorsichtig in beide Richtungen: "an" war es schon mit Rand, "an" bleibt es nur ohne.
+    if _whitelist_wert(alt).strip() != "true" or _whitelist_wert(neu) == "true":
         return ""
     return braucht_admin("whitelist off")
 
@@ -2182,7 +2193,7 @@ def stufe_fuer_befehl(command: str) -> tuple[str, str]:
     if not worte:
         return "", ""
 
-    def _pruefe(wort: str, danach: str | None) -> tuple[str, str]:
+    def _pruefe(wort: str, danach: str | None, drittes: str | None) -> tuple[str, str]:
         grund_wurzel = SUPER_ADMIN_WURZELN.get(wort)
         if grund_wurzel:
             return STUFE_SUPER_ADMIN, (
@@ -2193,6 +2204,11 @@ def stufe_fuer_befehl(command: str) -> tuple[str, str]:
             return STUFE_SUPER_ADMIN, (
                 f"'{wort} {danach}' {grund_zweig} und ist "
                 f"Sache des Super-Admins.")
+        grund_unter = ((ADMIN_UNTERZWEIGE.get(wort) or {}).get(danach or "")
+                       or {}).get(drittes or "")
+        if grund_unter:
+            return STUFE_ADMIN, (
+                f"'{wort} {danach} {drittes}' {grund_unter} und ist Admin-Sache.")
         if wort in RECHTE_BEFEHLE:
             return STUFE_ADMIN, (
                 f"'{wort}' vergibt Rechte oder hebt eine Sperre auf und ist "
@@ -2222,7 +2238,8 @@ def stufe_fuer_befehl(command: str) -> tuple[str, str]:
             anfang[i + 1] = True
         if not anfang[i]:
             continue
-        stufe, grund = _pruefe(wort, worte[i + 1] if i + 1 < len(worte) else None)
+        stufe, grund = _pruefe(wort, worte[i + 1] if i + 1 < len(worte) else None,
+                               worte[i + 2] if i + 2 < len(worte) else None)
         if stufe:
             return stufe, grund
         if wort in _WEITERLEITER:

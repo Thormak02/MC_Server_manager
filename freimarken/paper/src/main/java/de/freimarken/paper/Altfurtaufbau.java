@@ -5,7 +5,6 @@ import de.freimarken.kern.Bautenverzeichnis;
 import de.freimarken.kern.Platzhalterbau;
 import de.freimarken.kern.Quader;
 import de.freimarken.kern.Richtung;
-import de.freimarken.kern.Stadtplan;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
@@ -303,28 +302,30 @@ final class Altfurtaufbau {
     enum Weg {
         /** Eine gespeicherte Struktur wurde gesetzt - Handarbeit, die ueberlebt. */
         STRUKTUR,
-        /** Es gab keine Datei: Der gerechnete Bauplan hat gebaut. */
-        GERECHNET
+        /**
+         * Nichts gesetzt: keine Datei, sie passt nicht oder liess sich nicht setzen. Der
+         * gerechnete Rueckfall ist gestrichen [Nutzerentscheid 12.12.2026].
+         */
+        NICHTS
     }
 
     /**
      * Was beim Bauen herauskam.
      *
-     * @param klage eine Zeile fuer den Betreiber, oder {@code null} - sie kommt, wenn es
-     *              eine Datei GIBT, sie aber nicht passt: Dann baut der Rechenweg, und
-     *              der Betreiber muss erfahren, warum seine Handarbeit nicht steht
+     * @param klage eine Zeile fuer den Betreiber, oder {@code null} - sie kommt bei
+     *              {@link Weg#NICHTS}: Der Betreiber muss erfahren, warum der Bau nicht
+     *              steht
      */
     record Ergebnis(Weg weg, int bloecke, String klage) {
     }
 
     /**
-     * Baut diesen Bau - aus der gespeicherten Struktur, wenn es eine gibt, sonst
-     * gerechnet.
+     * Setzt diesen Bau aus seiner gespeicherten Struktur.
      *
-     * <p><b>Die Datei gewinnt</b>, und das ist der ganze Sinn dieser Fassung: Der
-     * gerechnete Bauplan erzeugt neun gleichfoermige Haeuser; ein von Hand gebautes Haus
-     * sieht aus wie ein Haus. Der Rechenweg ist seitdem der RUECKFALL - er haelt die
-     * Stadt am Leben, bis jemand ein Haus gebaut und gesichert hat.
+     * <p><b>Nur die Datei baut</b> [Nutzerentscheid 12.12.2026]: Der gerechnete Bauplan war
+     * der Rueckfall, bis ein Haus gebaut und gesichert war. Altfurt ist gebaut und kommt
+     * als Welt; ein gerechnetes Haus in ihr waere ein Fremdkoerper. Fehlt die Datei, wird
+     * NICHTS gesetzt, und die Klage sagt es.
      *
      * <p><b>Welche Datei</b> entscheidet {@link Bauplan#dateilage}: die eigene oder die
      * Vorlage, ungedreht oder gedreht. Beides aus einer Hand, denn beides haengt
@@ -332,33 +333,31 @@ final class Altfurtaufbau {
      *
      * <p>Passt die Struktur nicht in den Quader, wird sie NICHT gesetzt: Ein Haus, das
      * ueber seinen Quader hinausragt, steht in der Nachbarwand oder im Ankunftsweg - und
-     * genau dagegen ist jeder Quader geprueft. Stattdessen rechnet der Bauplan, und die
-     * Klage nennt beide MaÃŸe.
+     * genau dagegen ist jeder Quader geprueft. Die Klage nennt beide Masse.
      */
-    Ergebnis baue(Platzhalterbau bau, Weltgriff griff, Feingriff fein,
-            List<String> zeilen, Strukturgriff strukturen) {
-        if (bau == null || griff == null || fein == null || strukturen == null) {
-            throw new IllegalArgumentException("Ohne Bau, Welt, Feingriff und"
-                    + " Strukturgriff gibt es nichts zu bauen");
+    Ergebnis baue(Platzhalterbau bau, Strukturgriff strukturen) {
+        if (bau == null || strukturen == null) {
+            throw new IllegalArgumentException("Ohne Bau und Strukturgriff gibt es nichts"
+                    + " zu bauen");
         }
         // WELCHE Datei und WIE gedreht kommt aus EINER Hand - eine eigene Datei steht
         // in der Weltlage und dreht sich nicht, eine Vorlage steht in der Normlage.
         Bauplan.Dateilage lage = Bauplan.dateilage(bau);
         int[] masse = strukturen.groesse(lage.datei());
         if (masse == null) {
-            return new Ergebnis(Weg.GERECHNET, setze(bau, griff, fein, zeilen), null);
+            return new Ergebnis(Weg.NICHTS, 0, bau.schluessel() + ": keine Datei "
+                    + lage.datei() + " - nichts gesetzt. Bauen, mit /freimarken altfurt"
+                    + " sichern, neu starten.");
         }
         String klage = Bauplan.passtNicht(bau, masse[0], masse[1], masse[2]);
         if (klage != null) {
-            return new Ergebnis(Weg.GERECHNET, setze(bau, griff, fein, zeilen),
-                    bau.schluessel() + ": " + klage + " Es wurde gerechnet statt"
-                            + " gesetzt.");
+            return new Ergebnis(Weg.NICHTS, 0, bau.schluessel() + ": " + klage
+                    + " Nichts gesetzt.");
         }
         int gesetzt = strukturen.setze(lage.datei(), bau.bereich(), lage.grad());
         if (gesetzt <= 0) {
-            return new Ergebnis(Weg.GERECHNET, setze(bau, griff, fein, zeilen),
-                    bau.schluessel() + ": die Datei liess sich nicht setzen - es wurde"
-                            + " gerechnet statt gesetzt.");
+            return new Ergebnis(Weg.NICHTS, 0, bau.schluessel() + ": die Datei liess sich"
+                    + " nicht setzen - nichts gesetzt.");
         }
         return new Ergebnis(Weg.STRUKTUR, gesetzt, null);
     }
@@ -381,11 +380,12 @@ final class Altfurtaufbau {
      *
      * <p><b>Der Gegenweg zu {@link #baue}</b>: Dort gewinnt die Datei, hier entsteht sie.
      * Wer ein Haus von Hand in den Quader baut, macht es damit haltbar; beim naechsten
-     * Start wird es gesetzt statt gerechnet.
+     * Start wird es aus der Datei gesetzt; ohne Datei setzt der Start nichts und klagt
+     * [Nutzerentscheid 12.12.2026].
      *
      * <p><b>Eine vorhandene Datei wird NICHT ohne Bestaetigung ueberschrieben.</b> Das ist
-     * der einzige Schritt an Altfurt, den nichts heilt: Ein gerechnetes Haus kann jederzeit
-     * neu gerechnet werden, eine von Hand gebaute Datei nicht wiederhergestellt werden.
+     * der einzige Schritt an Altfurt, den nichts heilt: Ein gerechnetes Haus gibt es nicht mehr,
+     * und eine von Hand gebaute Datei laesst sich nicht wiederherstellen.
      * Steht die Datei schon und fehlt die Bestaetigung, kommt der Name in
      * {@code schonDa} - und der Aufrufer sagt dem Betreiber, wie er sie trotzdem
      * ueberschreibt. Dieselbe Linie wie bei {@code /freimarken besitz freigeben}.
@@ -431,373 +431,4 @@ final class Altfurtaufbau {
                 List.copyOf(klagen), null);
     }
 
-    /**
-     * Was beim Pflastern herauskam.
-     *
-     * @param bloecke       wie viele Bloecke gesetzt wurden
-     * @param uebersprungen wie viele Bloecke unberuehrt blieben, weil dort Handarbeit
-     *                      steht - die Zahl gehoert in den Bericht, denn eine unerwartet
-     *                      grosse Zahl heisst, dass ein Quader im Weg liegt
-     */
-    record Pflasterung(long bloecke, long uebersprungen) {
-    }
-
-    /**
-     * Pflastert den Boden Altfurts und setzt die Stadtmauer.
-     *
-     * <p><b>Das ist der Unterschied zwischen neun Haeusern und einer STADT</b>: Bis zum
-     * 23.11.2026 setzte dieses Programm Bauten auf eine leere Ebene - der Betreiber
-     * nannte sie "viel zu klein und zu dicht beieinander" und verlangte "eine ganze
-     * Stadt, mit Strassen usw.". Strassen sind nicht Haeuser, die anders stehen, sondern
-     * BODEN, der anders aussieht. Woher welcher Boden kommt, rechnet
-     * {@link Stadtplan#lageBei}.
-     *
-     * <p><b>Gesetzt wird NUR die Bodenebene</b> - und auf der Mauer so viele Ebenen, wie
-     * {@link Stadtplan#mauerhoehe} nennt. Altfurt ist {@code art: flach}: Ueber dem Boden
-     * ist Luft, und wer sie ueberschriebe, loeschte ein Haus, das darauf steht.
-     *
-     * <p><b>Die unberuehrten Quader sind die Handarbeit</b>: die neun Bauten der
-     * {@code config.yml}, die Ladeneinheiten und die Torwand. Ihr Boden gehoert ihnen -
-     * das Pflaster laeuft darum herum. Hereingegeben werden sie als Liste und nicht hier
-     * geholt: Diese Klasse kennt die {@code config.yml} nicht, und der Aufrufer weiss,
-     * was es an Handarbeit gibt.
-     *
-     * <p>Ohne Physik, wie alles hier: Dreissigtausend Bloecke, die ihre Nachbarn
-     * benachrichtigen, halten den Server an.
-     */
-    Pflasterung pflastere(Stadtplan plan, Pflasterstoffe pflaster, Weltgriff griff,
-            List<Quader> unberuehrt) {
-        if (plan == null || pflaster == null || griff == null || unberuehrt == null) {
-            throw new IllegalArgumentException("Ohne Plan, Pflaster, Welt und die Liste"
-                    + " der unberuehrten Quader gibt es nichts zu pflastern");
-        }
-        Quader umriss = plan.umriss();
-        long gesetzt = 0L;
-        long uebersprungen = 0L;
-        for (int x = umriss.vonX(); x <= umriss.bisX(); x++) {
-            for (int z = umriss.vonZ(); z <= umriss.bisZ(); z++) {
-                Stadtplan.Lage lage = plan.lageBei(x, z);
-                // DIE STELLE GEHOERT ZUR FRAGE: Das Pflaster ist eine Mischung,
-                // und welcher ihrer Bloecke hier liegt, haengt an x und z.
-                Material boden = pflaster.block(lage, x, z);
-                if (boden == null) {
-                    // Jenseits der Mauer: Dort hat der Weltgenerator gearbeitet.
-                    continue;
-                }
-                // Die Bodenebene immer, die Mauer so hoch wie der Plan sagt.
-                int ebenen = Math.max(1, plan.mauerhoehe(x, z));
-                for (int y = Stadtplan.BODEN_Y; y < Stadtplan.BODEN_Y + ebenen; y++) {
-                    if (liegtIn(unberuehrt, x, y, z)) {
-                        uebersprungen++;
-                        continue;
-                    }
-                    griff.setze(x, y, z, boden);
-                    gesetzt++;
-                }
-            }
-        }
-        return new Pflasterung(gesetzt, uebersprungen);
-    }
-
-    /**
-     * Was auf der Platzkante gewachsen und gegraben wurde.
-     *
-     * @param baeume   wie viele Baeume stehen
-     * @param brunnen  wie viele Brunnen stehen
-     * @param bloecke  wie viele Bloecke dafuer gesetzt wurden
-     */
-    record Platzkante(int baeume, int brunnen, long bloecke) {
-    }
-
-    /**
-     * Ob das Gruen der Platzkante schon steht - gefragt am ERSTEN Standort.
-     *
-     * <p><b>Warum es diese Frage gibt</b> [24.11.2026]: Ohne sie setzt jeder Start die
-     * Baeume neu. Wer einen faellt, findet ihn nach dem naechsten Neustart wieder - und
-     * wer einen umpflanzt, findet zwei. Dieselbe Grenze wie bei
-     * {@link #istGepflastert} und {@link #stehtSchon}: Wer das Gruen neu setzen will,
-     * nimmt den Stamm am ersten Standort weg.
-     *
-     * <p><b>Gefragt wird die ganze MISCHUNG</b> und nicht ihr Block an dieser Stelle -
-     * aus demselben Grund wie beim Pflaster: Wer die Baumart umstellt, hat trotzdem eine
-     * bepflanzte Platzkante.
-     *
-     * <p>Der erste Standort wird GESUCHT und nicht gerechnet: Wo er liegt, haengt an der
-     * Streuung, und eine zweite Rechnung davon liefe irgendwann auseinander.
-     */
-    boolean stehtPlatzgruen(Stadtplan plan, Platzgruen gruen, Weltgriff griff) {
-        if (plan == null || gruen == null || griff == null) {
-            throw new IllegalArgumentException("Ohne Plan, Gruen und Welt gibt es keine"
-                    + " Antwort");
-        }
-        if (!gruen.stehtEtwas()) {
-            // NICHTS ZU SETZEN heisst: Es steht, was stehen soll. Sonst liefe jeder
-            // Start ueber den ganzen Platz, um nichts zu tun.
-            return true;
-        }
-        Quader umriss = plan.umriss();
-        for (int x = umriss.vonX(); x <= umriss.bisX(); x++) {
-            for (int z = umriss.vonZ(); z <= umriss.bisZ(); z++) {
-                Stadtplan.Kantenbau was = Stadtplan.kantenbauBei(x, z);
-                if (was == Stadtplan.Kantenbau.KEINER) {
-                    continue;
-                }
-                Material dort = griff.bei(x, Stadtplan.BODEN_Y + 1, z);
-                return was == Stadtplan.Kantenbau.BRUNNEN && gruen.brunnenMoeglich()
-                        ? dort == gruen.wasser()
-                        : gruen.stamm().contains(dort);
-            }
-        }
-        // KEIN STANDORT: Dann gibt es nichts zu setzen, und es steht alles.
-        return true;
-    }
-
-    /**
-     * Setzt die Baeume und Brunnen auf die Platzkante.
-     *
-     * <p><b>NACH dem Pflaster</b>: Der Stamm steht AUF dem Boden, und wer erst den Baum
-     * setzt und dann pflastert, pflastert ihm den Fuss weg. Die Standorte kommen aus
-     * {@link Stadtplan#kantenbauBei} - diese Klasse entscheidet nicht, WO etwas steht,
-     * sondern nur, WORAUS.
-     *
-     * <p><b>Ohne Physik, wie alles hier</b>: Ein Laubblock, der seine Nachbarn
-     * benachrichtigt, sucht einen Stamm in Reichweite und zerfaellt, wenn er ihn nicht
-     * findet - gesetzt wird von innen nach aussen, und waehrend des Setzens hat das Laub
-     * am Rand noch keinen. Mit {@code setze} faellt das weg.
-     *
-     * <p><b>Das Wasser ist ein Quellblock in einer Fassung</b>: Der Rand steht auf allen
-     * vier Seiten, also fliesst es nicht. Ohne Rand wuerde es sich ueber den ganzen
-     * Marktplatz ergiessen - darum setzt diese Methode einen Brunnen nur, wenn beides
-     * eingetragen ist, und sonst an seiner Stelle einen Baum.
-     */
-    Platzkante setzePlatzgruen(Stadtplan plan, Platzgruen gruen, Weltgriff griff,
-            List<Quader> unberuehrt) {
-        if (plan == null || gruen == null || griff == null || unberuehrt == null) {
-            throw new IllegalArgumentException("Ohne Plan, Gruen, Griff und Liste der"
-                    + " Handarbeit kann auf der Platzkante nichts wachsen");
-        }
-        if (!gruen.stehtEtwas()) {
-            return new Platzkante(0, 0, 0L);
-        }
-        int baeume = 0;
-        int brunnen = 0;
-        long bloecke = 0L;
-        Quader umriss = plan.umriss();
-        for (int x = umriss.vonX(); x <= umriss.bisX(); x++) {
-            for (int z = umriss.vonZ(); z <= umriss.bisZ(); z++) {
-                Stadtplan.Kantenbau was = Stadtplan.kantenbauBei(x, z);
-                if (was == Stadtplan.Kantenbau.KEINER) {
-                    continue;
-                }
-                // EIN BRUNNEN OHNE RAND WIRD EIN BAUM: Die Stelle bleibt besetzt, aber
-                // sie bleibt nicht leer. Ein Loch mitten in der Baumreihe sieht aus wie
-                // ein vergessener Standort.
-                if (was == Stadtplan.Kantenbau.BRUNNEN && gruen.brunnenMoeglich()) {
-                    bloecke += setzeBrunnen(gruen, griff, unberuehrt, x, z);
-                    brunnen++;
-                } else {
-                    bloecke += setzeBaum(gruen, griff, unberuehrt, x, z);
-                    baeume++;
-                }
-            }
-        }
-        return new Platzkante(baeume, brunnen, bloecke);
-    }
-
-    /**
-     * Ein Baum: ein Stamm und eine Laubkrone darum.
-     *
-     * <p>Die Krone ist keine Kugel, sondern vier Ebenen: zwei weite um die oberen
-     * Stammbloecke, eine engere darueber und ein Hut. Die Ecken der weiten Ebenen bleiben
-     * frei - ein voller Quader Laub sieht aus wie eine Kiste.
-     *
-     * <p>Die HOEHE streut um die eingetragene: Zwei gleich hohe Baeume nebeneinander
-     * verraten das Programm.
-     */
-    private long setzeBaum(Platzgruen gruen, Weltgriff griff, List<Quader> unberuehrt,
-            int x, int z) {
-        int hoehe = gruen.baumhoehe()
-                + Stadtplan.mischung(x, z, 3) - 1;
-        int fuss = Stadtplan.BODEN_Y + 1;
-        long gesetzt = 0L;
-        for (int ebene = 0; ebene < hoehe; ebene++) {
-            gesetzt += setzeWenn(griff, unberuehrt, x, fuss + ebene, z,
-                    waehle(gruen.stamm(), x, fuss + ebene, z));
-        }
-        int krone = fuss + hoehe - 2;
-        for (int ebene = 0; ebene < 4; ebene++) {
-            // DIE WEITE KOMMT AUS DEM KERN: Aus ihr folgt der Abstand der Standorte,
-            // und eine zweite Zahl hier liesse die Kronen verwachsen, sobald eine von
-            // beiden sich aendert.
-            int weite = switch (ebene) {
-                case 0, 1 -> Stadtplan.KRONE_WEITE;
-                case 2 -> Stadtplan.KRONE_WEITE - 1;
-                default -> 0;
-            };
-            for (int dx = -weite; dx <= weite; dx++) {
-                for (int dz = -weite; dz <= weite; dz++) {
-                    // DIE ECKEN DER WEITEN EBENEN BLEIBEN FREI.
-                    if (weite == Stadtplan.KRONE_WEITE
-                            && Math.abs(dx) == Stadtplan.KRONE_WEITE
-                            && Math.abs(dz) == Stadtplan.KRONE_WEITE) {
-                        continue;
-                    }
-                    // DER STAMM BLEIBT STAMM.
-                    if (dx == 0 && dz == 0 && ebene < 3) {
-                        continue;
-                    }
-                    int y = krone + ebene;
-                    gesetzt += setzeWenn(griff, unberuehrt, x + dx, y, z + dz,
-                            waehle(gruen.laub(), x + dx, y, z + dz));
-                }
-            }
-        }
-        return gesetzt;
-    }
-
-    /**
-     * Ein Brunnen: eine Fassung aus acht Randbloecken, zwei Ebenen hoch, mit Wasser
-     * darin.
-     *
-     * <p>Das Wasser liegt auf der UNTEREN Ebene, der Rand geht eine hoeher - so sieht man
-     * in den Brunnen hinein, statt auf eine Pfuetze. Die Fassung ist auf allen vier
-     * Seiten geschlossen; nur darum bleibt das Wasser, wo es ist.
-     */
-    private long setzeBrunnen(Platzgruen gruen, Weltgriff griff, List<Quader> unberuehrt,
-            int x, int z) {
-        int fuss = Stadtplan.BODEN_Y + 1;
-        long gesetzt = 0L;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                if (dx == 0 && dz == 0) {
-                    gesetzt += setzeWenn(griff, unberuehrt, x, fuss, z, gruen.wasser());
-                    continue;
-                }
-                for (int ebene = 0; ebene < 2; ebene++) {
-                    gesetzt += setzeWenn(griff, unberuehrt, x + dx, fuss + ebene, z + dz,
-                            waehle(gruen.brunnenrand(), x + dx, fuss + ebene, z + dz));
-                }
-            }
-        }
-        return gesetzt;
-    }
-
-    /** Setzt den Block, wenn dort keine Handarbeit steht - und sagt, ob er gesetzt wurde. */
-    private long setzeWenn(Weltgriff griff, List<Quader> unberuehrt, int x, int y, int z,
-            Material block) {
-        if (liegtIn(unberuehrt, x, y, z)) {
-            return 0L;
-        }
-        griff.setze(x, y, z, block);
-        return 1L;
-    }
-
-    /** Ein Block aus einer Mischung, fest aus der Stelle gewaehlt. */
-    private static Material waehle(List<Material> mischung, int x, int y, int z) {
-        return mischung.get(Stadtplan.mischung(x, z + y * 31, mischung.size()));
-    }
-
-    /** Ob diese Stelle in einem der Quader liegt, die unberuehrt bleiben. */
-    private static boolean liegtIn(List<Quader> quader, int x, int y, int z) {
-        for (Quader einer : quader) {
-            if (einer.enthaelt(x, y, z)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Ob die Stadt schon gepflastert ist - gefragt an EINEM Block.
-     *
-     * <p>Gefragt wird die MITTE des Marktes und nicht ein Rand: Der Rand liegt bei einem
-     * anderen Quartierzuschnitt woanders, die Mitte liegt immer dort. Dieselbe Grenze wie
-     * bei {@link #stehtSchon}: Wer neu pflastern will, nimmt diesen einen Block weg.
-     *
-     * <p><b>Gefragt wird die ganze MISCHUNG und nicht ihr Block an dieser Stelle</b>:
-     * Wer die Mischung des Marktes umstellt, hat trotzdem ein gepflastertes Altfurt -
-     * und wer von einer aelteren Fassung mit einem einzelnen Stoff kommt, soll nicht
-     * ploetzlich dreissigtausend Bloecke neu gesetzt bekommen, nur weil die Streuung
-     * an dieser einen Stelle jetzt einen anderen Block waehlt.
-     *
-     * <p><b>Und die LAGE wird gefragt, nicht angenommen</b> [24.11.2026]: Hier stand
-     * {@code mischung(Lage.MARKT)} - die Mitte des Marktes WAR Marktpflaster. Seit dort
-     * die vier Kreuzarme zusammentreffen, ist sie Fahrbahn, und die Frage haette von da
-     * an bei jedem Start "nein" geantwortet: dreissigtausend Bloecke neu, jedes Mal,
-     * und jede Aenderung eines Spielers am Pflaster wieder zugeschuettet. Wer die Lage
-     * FRAGT, bleibt richtig, was auch immer dort einmal liegen wird.
-     */
-    boolean istGepflastert(Stadtplan plan, Pflasterstoffe pflaster, Weltgriff griff) {
-        if (plan == null || pflaster == null || griff == null) {
-            throw new IllegalArgumentException("Ohne Plan, Pflaster und Welt gibt es"
-                    + " keine Antwort");
-        }
-        Stadtplan.Lage lage = plan.lageBei(Stadtplan.MITTE_X, Stadtplan.MITTE_Z);
-        return pflaster.mischung(lage).contains(
-                griff.bei(Stadtplan.MITTE_X, Stadtplan.BODEN_Y, Stadtplan.MITTE_Z));
-    }
-
-    /**
-     * Setzt diesen Bau - den ganzen Quader, Luft eingerechnet, dann Tuer und Schild.
-     *
-     * <p><b>Die Reihenfolge ist Teil der Sache</b>: Erst die Schale, dann die Tuer, dann
-     * das Schild. Die Schale schreibt an der Tuerstelle Luft und an der Schildstelle
-     * auch - wer die Tuer vorher setzte, haette sie danach weggeraeumt. Dieselbe
-     * Begruendung wie bei der Truhe der Wolkeninsel: "Die Truhe wird erst zur Truhe, wenn
-     * ihr Block steht."
-     *
-     * @param zeilen was auf dem Schild steht - leer heisst: kein Schild
-     * @return wie viele Bloecke gesetzt wurden; Tuer und Schild zaehlen mit
-     */
-    int setze(Platzhalterbau bau, Weltgriff griff, Feingriff fein,
-            List<String> zeilen) {
-        if (bau == null || griff == null || fein == null) {
-            throw new IllegalArgumentException("Ohne Bau, Welt und Feingriff gibt es"
-                    + " nichts zu setzen");
-        }
-        Quader bereich = bau.bereich();
-        int gesetzt = 0;
-        for (int x = bereich.vonX(); x <= bereich.bisX(); x++) {
-            for (int z = bereich.vonZ(); z <= bereich.bisZ(); z++) {
-                for (int y = bereich.vonY(); y <= bereich.bisY(); y++) {
-                    Material block = stoffe.block(bau.stil(), bau.dach(),
-                            Bauplan.stueckBei(bau, x, y, z));
-                    griff.setze(x, y, z, block);
-                    gesetzt++;
-                    // DIE DACHTREPPE BEKOMMT IHRE RICHTUNG gleich danach, nicht in einem
-                    // zweiten Durchgang: Sie liegt auf demselben Block, den der Weltgriff
-                    // eben gesetzt hat - und erst der Block macht die Treppe zur Treppe.
-                    // Dieselbe Reihenfolge wie bei Tuer und Schild.
-                    Richtung bergauf = Bauplan.dachzeigt(bau, x, y, z);
-                    if (bergauf != null) {
-                        fein.setzeDachtreppe(x, y, z, bergauf, block);
-                    }
-                    Richtung achse = Bauplan.fensterachse(bau, x, y, z);
-                    if (achse != null) {
-                        fein.setzeFensterscheibe(x, y, z, achse, block);
-                    }
-                    Richtung liegend = Bauplan.balkenachse(bau, x, y, z);
-                    if (liegend != null) {
-                        fein.setzeBalkenachse(x, y, z, liegend, block);
-                    }
-                    Richtung leiter = Bauplan.leiterzeigt(bau, x, y, z);
-                    if (leiter != null) {
-                        fein.setzeLeiter(x, y, z, leiter, block);
-                    }
-                }
-            }
-        }
-        Bauplan.Stelle tuer = Bauplan.tuer(bau);
-        if (tuer != null && stoffe.tuer() != Material.AIR) {
-            fein.setzeTuer(tuer.x(), tuer.y(), tuer.z(), tuer.zeigt(), stoffe.tuer());
-            gesetzt += 2;
-        }
-        Bauplan.Stelle schild = Bauplan.schild(bau);
-        if (schild != null && !zeilen.isEmpty() && stoffe.schild() != Material.AIR) {
-            fein.setzeSchild(schild.x(), schild.y(), schild.z(), schild.zeigt(),
-                    stoffe.schild(), zeilen);
-            gesetzt++;
-        }
-        return gesetzt;
-    }
 }

@@ -23,7 +23,7 @@ Altfurt ist die Hauptstadt des Freimarkenbunds und der Ort, an dem du ankommst. 
 | **Schmiedehof** | In der Oststadt: Reparatur, Verzierungen, Gravur und Spezialwerkzeuge. Siehe [Schmied](/wiki/schmied). |
 | **Bundesratshaus** | Sitz des Bundes. Im Gewölbekeller darunter liegt die Spendenhalle der [Bundesprojekte](/wiki/bundesprojekte). |
 | **Hafenhaus** | Portal nach Hafenwerder und Anmeldung zum Angelwettbewerb. |
-| **Bauhof des Bundes** | Am Kai. Der Bund verkauft hier Baustoffe: Beton in allen Farben, ![Glas](/statisch/bilder/gegenstand/glass.webp) Glas, Prismarin, Seelaternen und vieles mehr. |
+| **Bauhof des Bundes** | Am Kai. Der Bund verkauft hier Baustoffe: ![Weißer Beton](/statisch/bilder/gegenstand/white_concrete.webp) Beton in allen Farben, ![Glas](/statisch/bilder/gegenstand/glass.webp) Glas, ![Prismarin](/statisch/bilder/gegenstand/prismarine.webp) Prismarin, ![Seelaterne](/statisch/bilder/gegenstand/sea_lantern.webp) Seelaternen und vieles mehr. |
 | **Stadtkirche** | Die Kirche mit dem höchsten Turm der Stadt. |
 
 ![Der Ankunftsplatz in der Marktmitte: bunte Übersichtstafel mit den Torfarben, dahinter das Bundesratshaus mit Freitreppe und die Statue am Markt.](/statisch/bilder/orte/ankunft.webp)
@@ -33,6 +33,8 @@ Altfurt ist die Hauptstadt des Freimarkenbunds und der Ort, an dem du ankommst. 
 ![Das Kaufmannskontor: ein breites Backsteinhaus mit Treppengiebel, gelben Laternen am Eingang und Fachwerknachbarn.](/statisch/bilder/orte/kontor.webp)
 ![Das Zunfthaus mit hohem Fachwerkgiebel und großen Fenstern, davor ein kleiner Garten und Laternen.](/statisch/bilder/orte/zunfthaus.webp)
 ![Die Backsteinfassade des Bundesratshauses mit Arkaden, roten Schmuckziegeln und Wappenfenstern, davor die Statue Friedrichs.](/statisch/bilder/orte/bundesratshaus.webp)
+![Das Hafenhaus am Kai: ein langes Fachwerkhaus mit dunklem Dach und kleinem Dachreiter, davor Pflaster, Laternen und Fahnenmasten.](/statisch/bilder/orte/hafenhaus.webp)
+![Der Bauhof des Bundes von außen: ein Fachwerkgiebel mit weißen Gefachen zwischen Backsteinhäusern, davor der gepflasterte Hafenplatz mit Laternen.](/statisch/bilder/orte/bauhof.webp)
 ![Die große Stadtkirche mit grünem Dach und hohem Backsteinturm, davor die Stadtmauer, links der weiße Wolkenturm.](/statisch/bilder/orte/stadtkirche.webp)
 
 ## Die Portale
@@ -41,14 +43,17 @@ Alle Portale in Altfurt sind **kostenlos**. Jedes Tor hat eine eigene Farbe, und
 
 | Tor | Führt nach | Spur |
 |---|---|---|
-| Nordtor | **Marktstadt** (Parzellen) und **Freistädte** | `/weg marktstadt`, `/weg freistaedte` |
+| Nordtor | **Markstadt** (Parzellen) und **Freistädte** | `/weg markstadt`, `/weg freistaedte` |
 | Hafenhaus | **Hafenwerder** – die Meerinseln | `/weg hafenwerder` |
 | Wolkenturm | **Wolkenwerder** – die Himmelsinseln | `/weg wolkenwerder` |
 | Kornpforte | **Kornmark** – die Farmwelt | `/weg kornmark` |
-| Forsttor | **Hochwald** – freies Bauen in der Wildnis | `/weg hochwald` |
+| Forsttor | **Hochwald** – Freibau in der Wildnis; `/hochwald sichern` (Vorgabe: 5.000 Mark je Feld, bis zu 3 Felder je 32 × 32 Blöcke) schützt ein Feld, dort baut nur der Eigentümer | `/weg hochwald` |
 | Westtor | **Stollenberg** (Bergbau) und die **Vogtei** | `/weg stollenberg`, `/weg vogtei` |
 | Osttor | **Nether** und **das Ende** | `/weg nether`, `/weg ende` |
 
+![Das Nordtor von der Stadtseite: ein hoher Backsteinbau mit rot-schwarzem Rautenmuster und zwei Portalnischen, in der Mitte der Weg hinaus aufs Land.](/statisch/bilder/orte/nordtor.webp)
+![Der Fuß des Wolkenturms von der Gasse aus gesehen: ein Backsteinturm mit weißen Bändern, grünem Zwischendach und dem Eingang, an dem ein blaues Banner hängt.](/statisch/bilder/orte/wolkenturm.webp)
+![Das Forsttor: ein Holzbau mit grünem Dach und Geweihschmuck, daneben eine große Eiche und Kopfsteinpflaster.](/statisch/bilder/orte/forsttor.webp)
 ![Der Hafen von Altfurt: Holzstege mit Laternen, ein Segelschiff mit rot-weiß gestreiftem Segel und die Giebelhäuser am Kai.](/statisch/bilder/orte/hafen.webp)
 ![Das Westtor von außen: die Backsteinmauer mit Torbau, rot-weißen Fahnen und dem Anfang der Holzbrücke.](/statisch/bilder/orte/westtor.webp)
 ![Das Osttor von außen: Torbau aus Backstein mit Fachwerkerkern in der Stadtmauer, davor ein Pflasterweg und ein Wegweiser mit roter und gelber Fahne.](/statisch/bilder/orte/osttor.webp)
@@ -56,6 +61,8 @@ Alle Portale in Altfurt sind **kostenlos**. Jedes Tor hat eine eigene Farbe, und
 ## Die Dorfbewohner
 
 In Altfurt stehen benannte Dorfbewohner. Die mit einem Amt öffnen per **Rechtsklick** ihr Menü – so erledigst du das meiste direkt vor Ort, ohne Befehle zu tippen. Sie stehen still und lassen sich nicht verletzen.
+
+![Die Marktmitte von Altfurt: eine bunte Übersichtstafel in den Torfarben, ein Sockel mit Laterne und dahinter der belebte Platz mit Marktständen.](/statisch/bilder/orte/stadtfuehrerin.webp)
 
 | Wer | Wo | Was er oder sie für dich tut |
 |---|---|---|
@@ -68,12 +75,14 @@ In Altfurt stehen benannte Dorfbewohner. Die mit einem Amt öffnen per **Rechtsk
 | Vorratshändler Wendelin | Münzhaus | Feuerwerk, Ausruf und Konfetti kaufen, siehe [Geld](/wiki/geld#vorrat-feuerwerk-ausruf-und-konfetti) |
 | Marktvogt Arnold | am Markt | Marktwerbung für deinen Laden |
 | Kontorschreiber Anselm | Kaufmannskontor | das [Auftragsbrett](/wiki/auftragsbrett) |
+| Auktionator Hinrich | Kaufmannskontor, auf dem Auktionspodest | die [Auktion](/wiki/auktion): versteigern, bieten, abholen |
 | Hausverwalter Meinhard | Bürgeramt | [Häuser mieten](/wiki/haus-mieten) |
 | Pfarrer Ansgar | Stadtkirche | die Trauung, siehe [Heiraten](/wiki/altfurt#heiraten) |
 | Wappenmeister Hartmut | in der Stadt | die [Wappenrolle](/wiki/wappenrolle) |
 | Stallmeister Ulrich | Gestüt an der Koppel | [Pferd und Stall](/wiki/pferd-und-stall) |
 | Spendenverwalter Albrecht | Spendenhalle | Spenden für Bundesprojekte |
 | Jagdmeister Gottfried | am Aushang der Schnitzeljagd | die Schnitzeljagd der Woche |
+| Lockmittelhändler Hagen | Forsttor | Lockmittel, die einen [Miniboss](/wiki/gegner) rufen |
 | Rennleiter Dietrich | Koppel | Pferderennen |
 | Flugmeister Lambert | Wolkenturm | Ringflug |
 | Schützenmeister Bertram | Schießstand | Schießen gegen die Uhr |

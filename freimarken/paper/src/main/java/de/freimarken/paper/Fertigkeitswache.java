@@ -48,6 +48,10 @@ import org.bukkit.inventory.ItemStack;
  * Behutsamkeit nie (sonst fiele der Erzblock doppelt). Ein Trichter loest kein
  * Spielerabbau-Ereignis aus und bekommt nie etwas dazu.
  *
+ * <p><b>Reiche Beute [P44]:</b> der Wurf faellt NICHT an der Zaehlstelle, sondern in
+ * {@link #wurfBeute} am Toeten-Hoerer der {@link Faehigkeitshand} - dort entscheidet sich,
+ * ob die Saubere Beute aktiv ist (dann gilt nur sie). Ein Stueck mehr, nie das Doppelte.
+ *
  * <p><b>Im Ereignis kein Schreibzug:</b> das Buch zaehlt im Speicher; geschrieben wird im
  * eigenen Takt, beim Abgang und beim Abschalten.
  */
@@ -116,12 +120,59 @@ final class Fertigkeitswache implements Listener {
             int stufe = buch.stufe(wer, beruf);
             Optional<Fertigkeitswerte.Faehigkeit> f = w.wirkende(beruf, stufe, taetigkeit,
                     material);
-            if (f.isPresent() && Fertigkeitsregel.trifft(f.get().chance(stufe), zufall)) {
+            // Genau ein Wurf je Tat [P44]: die Reiche Beute wuerfelt an ihrer Wirkstelle
+            // (wurfBeute), hier nie.
+            if (f.isPresent() && f.get().art().wurfAnDerZaehlstelle()
+                    && Fertigkeitsregel.trifft(f.get().chance(stufe), zufall)) {
                 wuerfe.put(wer, f.get().art());
             }
         } catch (RuntimeException fehler) {
             protokoll.warning("Fertigkeiten: Erfahrung fuer " + wer + " verworfen ("
                     + fehler.getClass().getSimpleName() + ": " + fehler.getMessage() + ")");
+        }
+    }
+
+    /**
+     * Der Wurf der Reichen Beute [13.12.2026, P44] - am Toeten-Hoerer der Faehigkeitshand
+     * (HIGH), hinter denselben Riegeln wie der Lohn. Erfahrung entsteht hier NIE (die kommt
+     * an der Zaehlstelle). Die Stufe ist die vor diesem Kill.
+     *
+     * @return die Beuteliste, wenn der Wurf trifft; sonst leer. Wirft nie.
+     */
+    List<String> wurfBeute(UUID wer, Set<String> berufe, String wesen) {
+        try {
+            Fertigkeitswerte w = werte.get();
+            if (!w.an()) {
+                return List.of();
+            }
+            String beruf = Fertigkeitsregel.erfahrungsberuf(loehne.get(), berufe,
+                    Taetigkeit.TOETEN, wesen, grundberuf);
+            if (beruf == null) {
+                return List.of();
+            }
+            int stufe = buch.stufe(wer, beruf);
+            Optional<Fertigkeitswerte.Faehigkeit> f = w.wirkende(beruf, stufe,
+                    Taetigkeit.TOETEN, wesen);
+            if (f.isPresent() && f.get().art() == Fertigkeitsart.REICHE_BEUTE
+                    && Fertigkeitsregel.trifft(f.get().chance(stufe), zufall)) {
+                return f.get().beute();
+            }
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Fertigkeiten: Reiche Beute fuer " + wer + " verworfen ("
+                    + fehler.getClass().getSimpleName() + ": " + fehler.getMessage() + ")");
+        }
+        return List.of();
+    }
+
+    /**
+     * Der Abklingnachlass einer aktiven Faehigkeit dieses Grundberufs [P44, C3] - aus seiner
+     * Fertigkeitsstufe; 0 bei unbekanntem Stand. Wirft nie.
+     */
+    int abklingNachlass(UUID wer, String beruf) {
+        try {
+            return werte.get().abklingNachlass(buch.stufe(wer, beruf));
+        } catch (RuntimeException fehler) {
+            return 0;
         }
     }
 
@@ -222,6 +273,7 @@ final class Fertigkeitswache implements Listener {
     String artwort(Fertigkeitsart art) {
         return sprache.wort(switch (art) {
             case DOPPELTER_ERTRAG -> BerufSatz.FERTIGKEIT_ART_DOPPELTER_ERTRAG;
+            case REICHE_BEUTE -> BerufSatz.FERTIGKEIT_ART_REICHE_BEUTE;
         }, Einsatz.keine());
     }
 

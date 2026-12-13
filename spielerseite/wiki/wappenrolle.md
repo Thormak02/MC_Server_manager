@@ -6,6 +6,10 @@ kurz: Dein eigenes Wappen entwerfen, in die Rolle eintragen und als Banner trage
 ---
 Beim **Wappenmeister Hartmut** entwirfst du dein persönliches **Wappen**. Rechtsklick öffnet sein Menü. Ein eingetragenes Wappen gehört dir allein: Dasselbe Bild trägt immer nur **ein** Spieler.
 
+Mietest du ein Haus in Altfurt, hängt dein eingetragenes Wappen kostenlos außen an deinem Haus (siehe [Ein Haus in Altfurt mieten](/wiki/haus-mieten)).
+
+![Das Bürgeramt: Backsteinhaus mit Fachwerkgiebel und roten Fahnen vor dem Eingang.](/statisch/bilder/orte/buergeramt.webp)
+
 ## Entwerfen ist gratis
 
 1. Wähle eine **Grundfarbe** (16 Farben stehen zur Wahl).

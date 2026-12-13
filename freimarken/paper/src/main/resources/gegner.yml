@@ -1,0 +1,867 @@
+# ============================================================================
+# DIE GEGNER - MINIBOSSE, BESONDERE MOBS UND GLUECKSTIERE [12.12.2026, Q45]
+# ============================================================================
+# Jeder Gegner ist eine Zeile dieser Datei. Das Plugin kennt keinen Gegnernamen:
+# Was ein Gegner kann, setzt sich aus BAUSTEINEN zusammen (Liste unten).
+#
+# DREI EBENEN
+#   arten:   WAS ein Gegner ist (Stufe, Grundwesen, Werte, Bausteine, Topf, Beute)
+#   welten:  WO und WIE er erscheint - je Welt (Name wie unter welten: der
+#            config.yml) die Arten mit ihren Wegen
+#   beute:   benannte Beutetabellen
+#
+# DIE STUFEN
+#   miniboss     Kampf mit Bossleiste, Ankuendigung, Leine, festem Topf und Beute
+#   elite        besonderer Mob: ein natuerlich entstandenes Wesen wird selten
+#                aufgewertet (Name, Partikel, Werte). Jaeger bekommen den Lohn
+#                der Grundart mal lohn-faktor ueber den normalen Verdienstweg.
+#   glueckstier  flieht, verschwindet nach lebensdauer-sekunden, gibt nur Beute
+#
+# DIE DREI WEGE EINES MINIBOSSES (je Welt und Art)
+#   wild:        ersetzt selten einen natuerlichen Spawn (ersetzt, chance-promille,
+#                biome, hoehe [von, bis], zeit egal/nacht/tag, nur-gewitter)
+#   lockmittel:  true - ein Lockmittel vom Haendler ruft ihn an einen erlaubten
+#                Ort (10 s Vorlauf). Nur, wenn die Art einen lockmittel-preis hat.
+#   truhenwache: das ERSTE Fuellen einer Strukturtruhe (truhen: Beutetabellen-
+#                Schluessel wie chests/nether_bridge) weckt ihn zu prozent.
+#   Wild und Truhenwache teilen EINE Abklingzeit je Art und Welt
+#   (abklingzeit-minuten, Vorgabe 720 = 12 Stunden), serverweit, in der
+#   Datenbank - ein Neustart verkuerzt sie nicht.
+#
+# ORTSREGEL (ort:)
+#   offen           nie auf Parzellen, Grundstuecken, Inseln, Wolken, Sicherungen
+#   meer            nur im offenen Meer nach dem Inselplan (Hafenwerder)
+#   eigene-einheit  nur auf der Insel des Beschwoerers (bei wild: des naechsten
+#                   Spielers), ganz innerhalb der Insel; mindest-inselstufe
+#   Welten der Art raster, flach und stadtfelder und Welten im Frieden haben NIE
+#   Gegner - der Leser klagt und die Welt faellt weg.
+#
+# GELD
+#   topf:             ganze Mark je Sieg, FEST, nach Beitrag geteilt (Schaden,
+#                     Heilung anderer, eingesteckte Treffer). Ein Zweitkonto
+#                     schafft kein Geld. 0 = kein Topf (Vogtei).
+#   lockmittel-gegenstand, lockmittel-name: das Lockmittel als Gegenstand
+#                     (Vanilla-Gegenstand, Vorgabe paper; Name im Inventar, Vorgabe
+#                     die Anzeige der Art). Es traegt eine Marke, die kein Spieler
+#                     setzen kann, und den bezahlten Preis - den erstattet ein
+#                     Neustart mitten im Kampf oder im Vorlauf.
+#   lockmittel-preis: Mark beim Haendler; NIE unter dem Topf (sonst klagt der
+#                     Leser, und es gibt kein Lockmittel).
+#   Goldmark gibt es hier nie: Ein Schluessel, der mit gold beginnt, klagt und
+#   die Zeile faellt weg. Nie als Beute: Mending, Schmiede- und Verzierungs-
+#   vorlagen (*_smithing_template). Beute sind nur Vanilla-Gegenstaende.
+#   Der Startbericht nennt die Obergrenze neuen Geldes je Tag.
+#
+# BAUSTEINE (typ:) - gemeinsame Felder: alle-sekunden, ab-leben-prozent,
+# einmal, reichweite. Kein Baustein veraendert je einen Block.
+#   nahkampf  greift auch als friedliches Grundwesen an (schaden)
+#   treffer   Wirkung beim Schlag/Geschoss (wirkung, dauer-sekunden, staerke,
+#             feuer-sekunden)
+#   sprung    Ansprung auf das Ziel (staerke)
+#   kreis     angekuendigter Flaechentreffer (radius, schaden, vorwarnung-ticks,
+#             feuer-sekunden, blitz = nur Effekt, wirkung, dauer-sekunden,
+#             mitte: ziel/selbst)
+#   wurf      Geschosse (geschoss: snowball, small_fireball, fireball,
+#             wind_charge, arrow, shulker_bullet, llama_spit; anzahl;
+#             ziel: naechster/entferntester)
+#   aura      Trankwirkung im Umkreis (wirkung, dauer-sekunden, staerke, radius,
+#             auf: spieler/gefolge)
+#   ruf       Gefolge (wesen, anzahl, hoechstens, lebensdauer-sekunden, groesse)
+#   blink     Sprung hinter das Ziel
+#   zug       heranziehen (staerke) - mit Rettungsnetz nie ueber einem Abgrund
+#   stoss     wegstossen (staerke) - in Welten mit Rettungsnetz gesperrt
+#   zorn      staerkere Werte ab einem Lebensanteil (attribute)
+#   heilung   heilt sich selbst (menge)
+#   schild    daempft Schaden (prozent, dauer-sekunden, nur-geschosse)
+#   flucht    flieht vor Spielern (staerke) - Glueckstiere
+#   beimtod   Wirkung beim Tod (partikel, wirkung, radius, dauer-sekunden)
+# Die Einzelfaehigkeiten [G47]:
+#   schwaeche    "brennt leichter": Schaden dieser Ursachen mal prozent/100
+#                (ursachen: Liste wie immun:, etwa [fire, fire_tick]; prozent).
+#                Achtung: Brand- und Lavaschaden zaehlt fuer keinen Spieler - eine
+#                hohe Schwaeche kann den Topf unter spieler-schaden-mindest-prozent
+#                druecken; lava darum nicht.
+#   rueckschlag  ein zurueckgeschlagener Feuerball trifft mit grund mal prozent/100
+#                (Vanilla toetet einen Ghast damit sofort - so nicht); seine Explosion
+#                danach zaehlt nicht noch einmal
+#   unsichtbar   unsichtbar, solange kein Spieler naeher als abstand ist (abstand,
+#                dauer-sekunden der kurzen Trankwirkung, reichweite)
+#   gelassen     ein Enderman wird beim Ansehen nicht wuetend
+#   knall        die Explosion macht nur Schaden: kein Block, kein Rueckstoss
+#                (radius, schaden - voll in der Mitte, 0 am Rand; partikel)
+#   boot         zerstoert er (oder sein Gefolge) ein Boot, kommt es als Gegenstand
+#                zum Fahrer zurueck; ein Kistenboot bleibt heil
+# BESONDERE MOBS haben einen eigenen Takt [G47]: Er laeuft nur, wenn ein Spieler
+# naeher als die groesste reichweite ihrer Takt-Bausteine ist (mindestens 16),
+# zeigt dann ihre Partikel und laesst ihre Bausteine wirken - ruf nie (Gefolge
+# haben nur Bosse).
+#
+# Die Datei wird beim Start gelesen und mit /freimarken neuladen neu gelesen.
+# Neue Schluessel eines neuen Jars traegt der Manager vor dem Start nach.
+
+an: true
+# Ein Lauf alle so viele Ticks fuer ALLE laufenden Kaempfe.
+takt-ticks: 10
+# Hoechstens so viele Bosse gleichzeitig, serverweit.
+hoechstens-gleichzeitig: 8
+# Wer so nah ist, liest die Ankuendigung und sieht die Bossleiste.
+ankuendigung-radius: 160
+# Die Leine in Bloecken um den Ort des Bosses. Darueber kehrt er zurueck und
+# heilt sich voll.
+leine: 24
+# Ist so lange kein Spieler in der Naehe, zieht sich der Boss zurueck - ohne
+# Auszahlung, die Abklingzeit bleibt verbraucht.
+rueckzug-sekunden: 60
+# Das Leben waechst je weiterem Teilnehmer um so viel Prozent, bis zu so
+# vielen Teilnehmern. Der Topf bleibt gleich.
+gruppenzuschlag-prozent: 25
+gruppenzuschlag-bis: 4
+# Partikel-Vorlauf eines Lockmittels in Sekunden.
+vorlauf-sekunden: 10
+# Das Rettungsnetz (Welten mit Leere): Wer waehrend eines Kampfes in die
+# Leere stuerzt, landet am Kampfort - mit so viel Schaden (halbe Herzen),
+# nie toedlich, hoechstens so oft; danach scheidet man aus.
+rettungsnetz:
+  welten: [wolkenwerder, end]
+  hoechstens: 3
+  schaden: 2
+# Die Teilung des Topfes.
+anteil:
+  gewicht-schaden: 100
+  gewicht-heilung: 80
+  gewicht-abgewehrt: 40
+  anwesenheit-je-minute: 15
+  anwesenheit-hoechstens-prozent: 15
+  mindest-prozent: 5
+  spieler-schaden-mindest-prozent: 70
+  jaeger-faktor-prozent: 125
+  # Wer diesen Beruf (Schluessel unter berufe: der config.yml) haelt, zaehlt als
+  # Jaeger - seine Punkte mal jaeger-faktor-prozent. Zweitkonten derselben Adresse
+  # (Zweitkonten-Erkennung) zaehlen als EIN Teilnehmer.
+  jaeger-beruf: jaeger
+
+# Die TITELSTUFEN [Q45 G3]: je Welt eine Liste {ab, kosmetik}. Ab Werk eine Stufe je
+# Welt (der erste Sieg); weitere (etwa 10 und 50) sind eine Zeile mehr, brauchen aber
+# einen Posten mehr in der config.yml (die Kosmetik hat hoechstens 64).
+# Wer in einer Welt so viele Minibosse besiegt (Stand
+# SIEG - ein Sieg mit verfallenem Topf zaehlt nicht), bekommt den Titel. kosmetik ist
+# ein Posten unter muenzhaus.kosmetik.posten der config.yml (art: titel, nur-belohnung:
+# true); fehlt er dort, nennt das Protokoll ihn beim ersten Sieg. zaehlt-als: Siege
+# dieser Welt zaehlen fuer jene (Vogtei fuer die Kornmark - kein Titel nur fuer Zahlende).
+titel:
+  zaehlt-als: {vogtei: kornmark}
+  welten:
+    hochwald:
+      - {ab: 1, kosmetik: titel-bezwinger-hochwald}
+    kornmark:
+      - {ab: 1, kosmetik: titel-bezwinger-kornmark}
+    stollenberg:
+      - {ab: 1, kosmetik: titel-bezwinger-stollenberg}
+    nether:
+      - {ab: 1, kosmetik: titel-bezwinger-nether}
+    end:
+      - {ab: 1, kosmetik: titel-bezwinger-end}
+    wolkenwerder:
+      - {ab: 1, kosmetik: titel-bezwinger-wolkenwerder}
+    hafenwerder:
+      - {ab: 1, kosmetik: titel-bezwinger-hafenwerder}
+
+# DIE CHRONIK [Y47]: Ein Sieg ueber einen Miniboss (nicht mit verfallenem Topf) wird
+# eine Zeile der Chronik (/freimarken chronik, Spielerseite /chronik) mit dem
+# Bezwinger - dem Teilnehmer mit den meisten Punkten.
+#   je-tag: hoechstens so viele Zeilen je Gegnerart und Welt an einem Tag (der Tag
+#           des Kampfbeginns); 0 = keine Zeilen. Erlaubt 0 bis 100.
+#   je-tag-gesamt: hoechstens so viele Zeilen an einem Tag ueber ALLE Gegner und
+#           Welten zusammen - die fruehesten Siege des Tages zuerst. Sonst
+#           verdraengten die Siege die Stadtgruendungen und Termine aus der Chronik.
+#           0 = ohne diese Grenze (dann gilt nur je-tag). Erlaubt 0 bis 100.
+#   name:   der Text der Zeile; {gegner} die Anzeige der Art, {welt} der
+#           Anzeigename der Welt (welten.<name>.anzeigename der config.yml). Er wird
+#           beim Schreiben festgehalten und auf 48 Zeichen gekuerzt.
+chronik:
+  je-tag: 1
+  je-tag-gesamt: 3
+  name: "{gegner} ({welt})"
+
+arten:
+  # ------------------------------------------------------------- Hochwald
+  grauschatten:
+    anzeige: "Grauschatten, der Rudelfuehrer"
+    stufe: miniboss
+    basis: wolf
+    attribute: {max_health: 140, attack_damage: 7, movement_speed: 0.36, scale: 1.4, knockback_resistance: 0.6}
+    immun: [fall, suffocation, drowning]
+    topf: 600
+    beute: grauschatten
+    partikel: smoke
+    bausteine:
+      nahkampf: {typ: nahkampf, schaden: 6, alle-sekunden: 1, reichweite: 24}
+      rudel: {typ: ruf, wesen: wolf, anzahl: 2, hoechstens: 8, alle-sekunden: 20, lebensdauer-sekunden: 90}
+      heulen: {typ: aura, auf: gefolge, wirkung: strength, dauer-sekunden: 8, staerke: 0, radius: 16, alle-sekunden: 15}
+      ruecken: {typ: blink, alle-sekunden: 12, reichweite: 16}
+  hirschkoenig:
+    anzeige: "Hirschkoenig"
+    stufe: miniboss
+    basis: horse
+    attribute: {max_health: 230, attack_damage: 8, movement_speed: 0.3, scale: 1.5, knockback_resistance: 0.8}
+    immun: [fall, suffocation, drowning]
+    topf: 900
+    lockmittel-preis: 900
+    lockmittel-gegenstand: goat_horn
+    lockmittel-name: "Waldhorn"
+    beute: hirschkoenig
+    partikel: end_rod
+    bausteine:
+      nahkampf: {typ: nahkampf, schaden: 8, alle-sekunden: 1, reichweite: 24}
+      ansprung: {typ: sprung, staerke: 1.2, alle-sekunden: 9, reichweite: 14}
+      lahm: {typ: treffer, wirkung: slowness, dauer-sekunden: 2, staerke: 1}
+      stampf: {typ: kreis, mitte: selbst, radius: 5, schaden: 7, vorwarnung-ticks: 40, alle-sekunden: 14}
+      waechter1: {typ: ruf, wesen: wolf, anzahl: 3, hoechstens: 6, ab-leben-prozent: 66, einmal: true, lebensdauer-sekunden: 120}
+      waechter2: {typ: ruf, wesen: wolf, anzahl: 3, hoechstens: 6, ab-leben-prozent: 33, einmal: true, lebensdauer-sekunden: 120}
+  moosling:
+    anzeige: "Moosling"
+    stufe: elite
+    basis: zombie
+    attribute: {max_health: 32, armor: 4}
+    ausruestung: {kopf: moss_block}
+    lohn-faktor: 3
+    beute: moosling
+    partikel: spore_blossom_air
+    bausteine:
+      sporen: {typ: beimtod, partikel: spore_blossom_air, radius: 3}
+  nebelspinne:
+    anzeige: "Nebelspinne"
+    stufe: elite
+    basis: spider
+    attribute: {max_health: 26}
+    lohn-faktor: 3
+    beute: nebelspinne
+    partikel: white_ash
+    bausteine:
+      biss: {typ: treffer, wirkung: slowness, dauer-sekunden: 2, staerke: 0}
+
+  # ------------------------------------------------------------- Kornmark
+  borstenvater:
+    anzeige: "Borstenvater"
+    stufe: miniboss
+    basis: hoglin
+    attribute: {max_health: 140, attack_damage: 7, scale: 1.3, knockback_resistance: 0.8}
+    immun: [fall, suffocation, drowning]
+    topf: 600
+    beute: borstenvater
+    partikel: crit
+    bausteine:
+      ramm: {typ: sprung, staerke: 1.4, alle-sekunden: 10, reichweite: 12}
+      saeue: {typ: ruf, wesen: hoglin, anzahl: 2, hoechstens: 4, ab-leben-prozent: 50, einmal: true, groesse: 0.6, lebensdauer-sekunden: 120}
+      wut: {typ: zorn, ab-leben-prozent: 30, attribute: {movement_speed: 0.4, attack_damage: 9}}
+  erntewaechter:
+    anzeige: "Der Erntewaechter"
+    stufe: miniboss
+    basis: husk
+    attribute: {max_health: 220, attack_damage: 8, scale: 1.6, knockback_resistance: 0.7}
+    ausruestung: {kopf: carved_pumpkin, hand: iron_hoe}
+    immun: [fall, suffocation, drowning]
+    topf: 900
+    lockmittel-preis: 900
+    lockmittel-gegenstand: stick
+    lockmittel-name: "Schreckpfahl"
+    beute: erntewaechter
+    partikel: falling_spore_blossom
+    bausteine:
+      kraehen: {typ: ruf, wesen: bat, anzahl: 5, hoechstens: 10, alle-sekunden: 25, lebensdauer-sekunden: 15}
+      staub: {typ: aura, auf: spieler, wirkung: blindness, dauer-sekunden: 2, staerke: 0, radius: 6, alle-sekunden: 16}
+      sturm: {typ: kreis, mitte: ziel, radius: 4, schaden: 7, vorwarnung-ticks: 40, ab-leben-prozent: 50, alle-sekunden: 12}
+      brennt: {typ: schwaeche, ursachen: [fire, fire_tick], prozent: 150}
+  goldenes_huhn:
+    anzeige: "Goldenes Huhn"
+    stufe: glueckstier
+    basis: chicken
+    lebensdauer-sekunden: 180
+    beute: goldenes_huhn
+    partikel: wax_on
+    bausteine:
+      flieht: {typ: flucht, staerke: 0.6, reichweite: 10}
+  heupuppe:
+    anzeige: "Heupuppe"
+    stufe: elite
+    basis: zombie
+    attribute: {max_health: 18, movement_speed: 0.18, scale: 0.7}
+    ausruestung: {kopf: hay_block}
+    lohn-faktor: 3
+    beute: heupuppe
+    partikel: falling_spore_blossom
+
+  # ------------------------------------------------------------- Vogtei
+  vogt:
+    anzeige: "Der Vogt"
+    stufe: miniboss
+    basis: pillager
+    attribute: {max_health: 220, attack_damage: 7, scale: 1.3, knockback_resistance: 0.6}
+    immun: [fall, suffocation, drowning]
+    topf: 0
+    lockmittel-preis: 900
+    lockmittel-gegenstand: paper
+    lockmittel-name: "Vogtsiegel"
+    beute: erntewaechter
+    partikel: enchanted_hit
+    bausteine:
+      knechte: {typ: ruf, wesen: vindicator, anzahl: 3, hoechstens: 3, alle-sekunden: 40, lebensdauer-sekunden: 120}
+      schildwall: {typ: schild, prozent: 60, dauer-sekunden: 5, alle-sekunden: 20}
+      banner: {typ: kreis, mitte: selbst, radius: 5, schaden: 7, vorwarnung-ticks: 40, ab-leben-prozent: 50, alle-sekunden: 12}
+  kornhexe:
+    anzeige: "Kornhexe"
+    stufe: miniboss
+    basis: witch
+    attribute: {max_health: 140, scale: 1.2}
+    immun: [fall, suffocation, drowning]
+    topf: 0
+    beute: borstenvater
+    partikel: witch
+    bausteine:
+      kraut: {typ: aura, auf: spieler, wirkung: poison, dauer-sekunden: 4, staerke: 0, radius: 5, alle-sekunden: 14}
+      saat: {typ: wurf, geschoss: snowball, anzahl: 3, alle-sekunden: 6, reichweite: 16}
+      puppen: {typ: ruf, wesen: zombie, anzahl: 2, hoechstens: 4, alle-sekunden: 30, groesse: 0.7, lebensdauer-sekunden: 90}
+
+  # ------------------------------------------------------------- Stollenberg
+  grubengeist:
+    anzeige: "Grubengeist"
+    stufe: miniboss
+    basis: vex
+    attribute: {max_health: 220, attack_damage: 6, scale: 2.0}
+    immun: [fall, suffocation, drowning, lava, fire, fire_tick]
+    topf: 900
+    beute: grubengeist
+    partikel: soul_fire_flame
+    bausteine:
+      dunkel: {typ: aura, auf: spieler, wirkung: darkness, dauer-sekunden: 4, staerke: 0, radius: 10, alle-sekunden: 15}
+      hinter: {typ: blink, alle-sekunden: 10, reichweite: 16}
+      funken: {typ: wurf, geschoss: small_fireball, anzahl: 2, alle-sekunden: 7, reichweite: 18}
+  stollenkoenig:
+    anzeige: "Stollenkoenig"
+    stufe: miniboss
+    basis: zombie
+    attribute: {max_health: 260, attack_damage: 9, scale: 1.5, knockback_resistance: 0.8}
+    ausruestung: {kopf: lantern, hand: iron_pickaxe}
+    immun: [fall, suffocation, drowning]
+    topf: 900
+    lockmittel-preis: 900
+    lockmittel-gegenstand: gold_nugget
+    lockmittel-name: "Koenigsmarke"
+    beute: stollenkoenig
+    partikel: wax_off
+    bausteine:
+      pickel: {typ: treffer, wirkung: slowness, dauer-sekunden: 3, staerke: 1}
+      einsturz: {typ: kreis, mitte: ziel, radius: 4, schaden: 8, vorwarnung-ticks: 40, alle-sekunden: 13}
+      knappen1: {typ: ruf, wesen: zombie, anzahl: 2, hoechstens: 4, ab-leben-prozent: 60, einmal: true, lebensdauer-sekunden: 120}
+      knappen2: {typ: ruf, wesen: zombie, anzahl: 2, hoechstens: 4, ab-leben-prozent: 30, einmal: true, lebensdauer-sekunden: 120}
+  grubenschuetze:
+    anzeige: "Grubenschuetze"
+    stufe: elite
+    basis: skeleton
+    attribute: {max_health: 28}
+    ausruestung: {kopf: leather_helmet}
+    lohn-faktor: 3
+    beute: grubenschuetze
+    partikel: ash
+    bausteine:
+      pfeil: {typ: treffer, wirkung: slowness, dauer-sekunden: 2, staerke: 0}
+      abstand: {typ: flucht, staerke: 0.35, reichweite: 5, alle-sekunden: 2}
+  schlagwetter:
+    anzeige: "Schlagwetter"
+    stufe: elite
+    basis: creeper
+    attribute: {max_health: 24}
+    lohn-faktor: 3
+    beute: schlagwetter
+    partikel: electric_spark
+
+  # ------------------------------------------------------------- Nether
+  aschenfuerst:
+    anzeige: "Aschenfuerst"
+    stufe: miniboss
+    basis: wither_skeleton
+    attribute: {max_health: 240, attack_damage: 9, scale: 1.6, knockback_resistance: 0.8}
+    ausruestung: {hand: netherite_sword}
+    immun: [fall, suffocation, drowning, lava, fire, fire_tick]
+    topf: 900
+    lockmittel-preis: 900
+    lockmittel-gegenstand: blaze_powder
+    lockmittel-name: "Aschenmarke"
+    beute: aschenfuerst
+    partikel: ash
+    bausteine:
+      aschenschlag: {typ: kreis, mitte: selbst, radius: 5, schaden: 7, feuer-sekunden: 3, vorwarnung-ticks: 40, alle-sekunden: 12}
+      wolke: {typ: aura, auf: spieler, wirkung: blindness, dauer-sekunden: 2, staerke: 0, radius: 8, ab-leben-prozent: 66, alle-sekunden: 15}
+      garde: {typ: ruf, wesen: wither_skeleton, anzahl: 3, hoechstens: 3, ab-leben-prozent: 33, einmal: true, lebensdauer-sekunden: 120}
+  glutmutter:
+    anzeige: "Glutmutter"
+    stufe: miniboss
+    basis: ghast
+    attribute: {max_health: 310, scale: 1.3}
+    immun: [fall, suffocation, drowning, lava, fire, fire_tick]
+    topf: 1300
+    beute: glutmutter
+    partikel: flame
+    bausteine:
+      doppelfeuer: {typ: wurf, geschoss: fireball, anzahl: 2, alle-sekunden: 6, reichweite: 40}
+      zurueck: {typ: rueckschlag, grund: 6, prozent: 200}
+      lavaregen: {typ: kreis, mitte: ziel, radius: 4, schaden: 6, feuer-sekunden: 2, vorwarnung-ticks: 40, ab-leben-prozent: 66, alle-sekunden: 10}
+      lohen: {typ: ruf, wesen: blaze, anzahl: 3, hoechstens: 3, ab-leben-prozent: 33, einmal: true, lebensdauer-sekunden: 120}
+  aschenlohe:
+    anzeige: "Aschenlohe"
+    stufe: elite
+    basis: blaze
+    attribute: {max_health: 30}
+    lohn-faktor: 3
+    beute: aschenlohe
+    partikel: large_smoke
+    bausteine:
+      rauch: {typ: treffer, wirkung: blindness, dauer-sekunden: 2, staerke: 0}
+  magmakoloss:
+    anzeige: "Magmakoloss"
+    stufe: elite
+    basis: magma_cube
+    attribute: {scale: 2.0}
+    lohn-faktor: 3
+    beute: magmakoloss
+    partikel: lava
+    bausteine:
+      stampf: {typ: kreis, mitte: selbst, radius: 3, schaden: 4, wirkung: slowness, dauer-sekunden: 2, staerke: 1, vorwarnung-ticks: 30, alle-sekunden: 10}
+  knochenpilger:
+    anzeige: "Knochenpilger"
+    stufe: elite
+    basis: skeleton
+    attribute: {max_health: 28}
+    lohn-faktor: 3
+    beute: knochenpilger
+    partikel: soul_fire_flame
+    bausteine:
+      verdorren: {typ: treffer, wirkung: wither, dauer-sekunden: 4, staerke: 0}
+      abstand: {typ: flucht, staerke: 0.35, reichweite: 5, alle-sekunden: 2}
+
+  # ------------------------------------------------------------- Ende
+  splittermutter:
+    anzeige: "Splittermutter"
+    stufe: miniboss
+    basis: shulker
+    attribute: {max_health: 220, scale: 1.5}
+    immun: [fall, suffocation, drowning]
+    topf: 900
+    beute: splittermutter
+    partikel: end_rod
+    bausteine:
+      salve: {typ: wurf, geschoss: shulker_bullet, anzahl: 3, alle-sekunden: 7, reichweite: 24}
+      panzer: {typ: schild, prozent: 75, dauer-sekunden: 4, alle-sekunden: 12}
+      brut: {typ: ruf, wesen: shulker, anzahl: 4, hoechstens: 4, ab-leben-prozent: 50, einmal: true, groesse: 0.5, lebensdauer-sekunden: 120}
+  leerenwaechter:
+    anzeige: "Leerenwaechter"
+    stufe: miniboss
+    basis: enderman
+    attribute: {max_health: 310, attack_damage: 10, scale: 1.5, knockback_resistance: 1.0}
+    immun: [fall, suffocation, drowning]
+    topf: 1300
+    lockmittel-preis: 1300
+    lockmittel-gegenstand: ender_eye
+    lockmittel-name: "Leerensiegel"
+    beute: leerenwaechter
+    partikel: portal
+    bausteine:
+      nahkampf: {typ: nahkampf, schaden: 9, alle-sekunden: 1, reichweite: 24}
+      hinter: {typ: blink, alle-sekunden: 8, reichweite: 16}
+      schwaeche: {typ: treffer, wirkung: weakness, dauer-sekunden: 3, staerke: 0}
+      trugbilder: {typ: ruf, wesen: enderman, anzahl: 2, hoechstens: 2, ab-leben-prozent: 33, einmal: true, lebensdauer-sekunden: 30}
+  schattenwanderer:
+    anzeige: "Schattenwanderer"
+    stufe: elite
+    basis: enderman
+    attribute: {max_health: 50, attack_damage: 9}
+    lohn-faktor: 3
+    beute: schattenwanderer
+    partikel: portal
+    bausteine:
+      schatten: {typ: unsichtbar, abstand: 6, dauer-sekunden: 3, alle-sekunden: 1, reichweite: 64}
+      ruhig: {typ: gelassen}
+
+  # ------------------------------------------------------------- Wolkenwerder
+  skarn:
+    anzeige: "Skarn der Sturmvogel"
+    stufe: miniboss
+    basis: phantom
+    attribute: {max_health: 220, attack_damage: 7, scale: 4.0}
+    immun: [fall, suffocation, drowning, fire, fire_tick]
+    topf: 900
+    beute: skarn
+    partikel: cloud
+    bausteine:
+      sturzflug: {typ: kreis, mitte: ziel, radius: 4, schaden: 7, vorwarnung-ticks: 40, alle-sekunden: 12}
+      blitzmarke: {typ: kreis, mitte: ziel, radius: 3, schaden: 5, blitz: true, vorwarnung-ticks: 30, alle-sekunden: 17}
+      gehilfen: {typ: ruf, wesen: phantom, anzahl: 2, hoechstens: 2, ab-leben-prozent: 40, einmal: true, lebensdauer-sekunden: 90}
+  gorm:
+    anzeige: "Gorm der Wolkenriese"
+    stufe: miniboss
+    basis: iron_golem
+    attribute: {max_health: 320, attack_damage: 10, scale: 2.4, knockback_resistance: 1.0}
+    immun: [fall, suffocation, drowning]
+    topf: 1300
+    lockmittel-preis: 1300
+    lockmittel-gegenstand: beetroot_seeds
+    lockmittel-name: "Zauberbohne"
+    beute: gorm
+    partikel: cloud
+    bausteine:
+      nahkampf: {typ: nahkampf, schaden: 10, alle-sekunden: 1, reichweite: 24}
+      bodenschlag: {typ: kreis, mitte: selbst, radius: 5, schaden: 8, vorwarnung-ticks: 30, alle-sekunden: 12}
+      steinwurf: {typ: wurf, geschoss: snowball, ziel: entferntester, anzahl: 1, alle-sekunden: 8, reichweite: 30}
+      wut: {typ: zorn, ab-leben-prozent: 50, attribute: {movement_speed: 0.32}}
+      wichte: {typ: ruf, wesen: vex, anzahl: 2, hoechstens: 2, ab-leben-prozent: 50, einmal: true, lebensdauer-sekunden: 60}
+  wolkenschaf:
+    anzeige: "Wolkenschaf"
+    stufe: glueckstier
+    basis: sheep
+    lebensdauer-sekunden: 180
+    beute: wolkenschaf
+    partikel: cloud
+    bausteine:
+      flieht: {typ: flucht, staerke: 0.5, reichweite: 10}
+  sturmkriecher:
+    anzeige: "Sturmkriecher"
+    stufe: elite
+    basis: creeper
+    attribute: {max_health: 24}
+    lohn-faktor: 3
+    beute: schlagwetter
+    partikel: electric_spark
+    bausteine:
+      knall: {typ: knall, radius: 4, schaden: 8, partikel: electric_spark}
+
+  # ------------------------------------------------------------- Hafenwerder
+  haldor:
+    anzeige: "Kapitaen Haldor"
+    stufe: miniboss
+    basis: drowned
+    attribute: {max_health: 240, attack_damage: 8, scale: 1.6, knockback_resistance: 0.6}
+    ausruestung: {hand: trident, kopf: leather_helmet}
+    immun: [fall, suffocation, drowning]
+    topf: 900
+    lockmittel-preis: 900
+    lockmittel-gegenstand: map
+    lockmittel-name: "Seekarte"
+    beute: haldor
+    partikel: bubble_pop
+    bausteine:
+      kanone: {typ: kreis, mitte: ziel, radius: 4, schaden: 7, vorwarnung-ticks: 40, alle-sekunden: 13}
+      nebel: {typ: aura, auf: spieler, wirkung: blindness, dauer-sekunden: 4, staerke: 0, radius: 8, alle-sekunden: 20}
+      matrosen: {typ: ruf, wesen: drowned, anzahl: 2, hoechstens: 4, alle-sekunden: 25, lebensdauer-sekunden: 90}
+      enterhaken: {typ: zug, staerke: 0.8, alle-sekunden: 11, reichweite: 14}
+      boot: {typ: boot}
+  jormund:
+    anzeige: "Jormund die Seeschlange"
+    stufe: miniboss
+    basis: guardian
+    attribute: {max_health: 310, attack_damage: 8, scale: 2.5}
+    immun: [fall, suffocation, drowning]
+    topf: 1300
+    lockmittel-preis: 1300
+    lockmittel-gegenstand: prismarine_shard
+    lockmittel-name: "Schuppenkoeder"
+    beute: jormund
+    partikel: nautilus
+    bausteine:
+      abtauchen: {typ: schild, prozent: 100, dauer-sekunden: 5, alle-sekunden: 25}
+      wellenring: {typ: kreis, mitte: selbst, radius: 6, schaden: 7, vorwarnung-ticks: 40, alle-sekunden: 14}
+      strudel: {typ: zug, staerke: 0.4, alle-sekunden: 9, reichweite: 16}
+      gefolge: {typ: ruf, wesen: guardian, anzahl: 2, hoechstens: 2, ab-leben-prozent: 50, einmal: true, lebensdauer-sekunden: 120}
+      boot: {typ: boot}
+  perlkalmar:
+    anzeige: "Perlkalmar"
+    stufe: glueckstier
+    basis: squid
+    lebensdauer-sekunden: 180
+    beute: perlkalmar
+    partikel: glow
+    bausteine:
+      flieht: {typ: flucht, staerke: 0.4, reichweite: 10}
+  treibgutwaechter:
+    anzeige: "Treibgutwaechter"
+    stufe: elite
+    basis: drowned
+    attribute: {max_health: 30}
+    ausruestung: {hand: trident}
+    lohn-faktor: 3
+    beute: treibgutwaechter
+    partikel: bubble_pop
+
+welten:
+  hochwald:
+    grauschatten:
+      ort: offen
+      abklingzeit-minuten: 720
+      wild: {ersetzt: [zombie, skeleton, spider], chance-promille: 3, zeit: nacht, biome: [forest, birch_forest, dark_forest, taiga, old_growth_pine_taiga, old_growth_spruce_taiga, snowy_taiga]}
+    hirschkoenig:
+      ort: offen
+      abklingzeit-minuten: 720
+      lockmittel: true
+      wild: {ersetzt: [zombie, skeleton], chance-promille: 2, zeit: nacht, biome: [old_growth_birch_forest, old_growth_pine_taiga, old_growth_spruce_taiga, dark_forest]}
+    moosling:
+      wild: {ersetzt: [zombie], chance-promille: 20, zeit: nacht, biome: [dark_forest]}
+    nebelspinne:
+      wild: {ersetzt: [spider], chance-promille: 20, biome: [forest, birch_forest, dark_forest, taiga, flower_forest]}
+  kornmark:
+    borstenvater:
+      ort: offen
+      abklingzeit-minuten: 720
+      wild: {ersetzt: [zombie, skeleton], chance-promille: 3, zeit: nacht, biome: [plains, sunflower_plains, savanna, savanna_plateau]}
+    erntewaechter:
+      ort: offen
+      abklingzeit-minuten: 720
+      lockmittel: true
+      wild: {ersetzt: [zombie, husk], chance-promille: 1, zeit: nacht}
+    goldenes_huhn:
+      wild: {ersetzt: [chicken], chance-promille: 10}
+    heupuppe:
+      wild: {ersetzt: [zombie], chance-promille: 20, zeit: nacht, biome: [plains, sunflower_plains]}
+  vogtei:
+    vogt:
+      ort: offen
+      abklingzeit-minuten: 720
+      lockmittel: true
+      wild: {ersetzt: [zombie, skeleton], chance-promille: 2, zeit: nacht}
+    kornhexe:
+      ort: offen
+      abklingzeit-minuten: 720
+      wild: {ersetzt: [zombie, witch], chance-promille: 3, zeit: nacht, biome: [plains, sunflower_plains, savanna]}
+    goldenes_huhn:
+      wild: {ersetzt: [chicken], chance-promille: 10}
+    heupuppe:
+      wild: {ersetzt: [zombie], chance-promille: 20, zeit: nacht, biome: [plains, sunflower_plains]}
+  stollenberg:
+    grubengeist:
+      ort: offen
+      abklingzeit-minuten: 720
+      wild: {ersetzt: [zombie, skeleton, creeper], chance-promille: 2, hoehe: [-64, -40]}
+    stollenkoenig:
+      ort: offen
+      abklingzeit-minuten: 720
+      lockmittel: true
+      wild: {ersetzt: [zombie], chance-promille: 1, hoehe: [-64, -20]}
+    grubenschuetze:
+      wild: {ersetzt: [skeleton], chance-promille: 20, hoehe: [-64, 0]}
+    schlagwetter:
+      wild: {ersetzt: [creeper], chance-promille: 20, hoehe: [-64, -30]}
+  nether:
+    aschenfuerst:
+      ort: offen
+      abklingzeit-minuten: 720
+      lockmittel: true
+      truhenwache: {truhen: [chests/nether_bridge], prozent: 25}
+    glutmutter:
+      ort: offen
+      abklingzeit-minuten: 720
+      wild: {ersetzt: [ghast], chance-promille: 5, biome: [nether_wastes, basalt_deltas]}
+    aschenlohe:
+      wild: {ersetzt: [blaze], chance-promille: 20}
+    magmakoloss:
+      wild: {ersetzt: [magma_cube], chance-promille: 20, biome: [basalt_deltas]}
+    knochenpilger:
+      wild: {ersetzt: [skeleton], chance-promille: 20, biome: [soul_sand_valley]}
+  end:
+    splittermutter:
+      ort: offen
+      abklingzeit-minuten: 720
+      truhenwache: {truhen: [chests/end_city_treasure], prozent: 15}
+    leerenwaechter:
+      ort: offen
+      abklingzeit-minuten: 720
+      lockmittel: true
+      truhenwache: {truhen: [chests/end_city_treasure], prozent: 30}
+    schattenwanderer:
+      wild: {ersetzt: [enderman], chance-promille: 20, biome: [end_highlands, end_midlands, small_end_islands, end_barrens]}
+  wolkenwerder:
+    skarn:
+      ort: eigene-einheit
+      abklingzeit-minuten: 720
+      mindest-inselstufe: 3
+      wild: {ersetzt: [zombie, skeleton], chance-promille: 3, nur-gewitter: true}
+    gorm:
+      ort: eigene-einheit
+      abklingzeit-minuten: 720
+      mindest-inselstufe: 3
+      lockmittel: true
+    wolkenschaf:
+      ort: eigene-einheit
+      wild: {ersetzt: [sheep], chance-promille: 10}
+    sturmkriecher:
+      ort: eigene-einheit
+      wild: {ersetzt: [creeper], chance-promille: 20, nur-gewitter: true}
+  hafenwerder:
+    haldor:
+      ort: meer
+      abklingzeit-minuten: 720
+      lockmittel: true
+      wild: {ersetzt: [drowned], chance-promille: 3, zeit: nacht}
+    jormund:
+      ort: meer
+      abklingzeit-minuten: 720
+      lockmittel: true
+    perlkalmar:
+      ort: meer
+      wild: {ersetzt: [squid], chance-promille: 10}
+    treibgutwaechter:
+      ort: meer
+      wild: {ersetzt: [drowned], chance-promille: 20, zeit: nacht}
+
+beute:
+  grauschatten:
+    wuerfe: 2
+    zeilen:
+      fell: {gegenstand: rabbit_hide, anzeige: "Wolfsfell", menge: [1, 3], gewicht: 10}
+      knochen: {gegenstand: bone, menge: [2, 5], gewicht: 10}
+      kopf: {gegenstand: skeleton_skull, anzeige: "Kopf des Grauschatten", gewicht: 1}
+      nichts: {nichts: true, gewicht: 4}
+  hirschkoenig:
+    wuerfe: 2
+    zeilen:
+      leder: {gegenstand: leather, menge: [2, 5], gewicht: 10}
+      geweih: {gegenstand: bone, anzeige: "Hirschgeweih", menge: [1, 2], gewicht: 6}
+      krone: {gegenstand: dead_bush, anzeige: "Geweihkrone", gewicht: 1}
+      nichts: {nichts: true, gewicht: 3}
+  moosling:
+    wuerfe: 1
+    zeilen:
+      moos: {gegenstand: moss_block, menge: [1, 3], gewicht: 6}
+      mehl: {gegenstand: bone_meal, menge: [2, 4], gewicht: 4}
+  nebelspinne:
+    wuerfe: 1
+    zeilen:
+      faden: {gegenstand: string, menge: [2, 4], gewicht: 9}
+      seide: {gegenstand: cobweb, anzeige: "Nebelseide", gewicht: 1}
+  borstenvater:
+    wuerfe: 2
+    zeilen:
+      fleisch: {gegenstand: porkchop, menge: [2, 5], gewicht: 10}
+      leder: {gegenstand: leather, menge: [1, 3], gewicht: 8}
+      kopf: {gegenstand: zombie_head, anzeige: "Keilerkopf", gewicht: 1}
+      nichts: {nichts: true, gewicht: 3}
+  erntewaechter:
+    wuerfe: 2
+    zeilen:
+      weizen: {gegenstand: wheat, menge: [4, 10], gewicht: 10}
+      heu: {gegenstand: hay_block, menge: [1, 3], gewicht: 6}
+      karotte: {gegenstand: golden_carrot, menge: [1, 3], gewicht: 4}
+      kopf: {gegenstand: carved_pumpkin, anzeige: "Kuerbiskopf", gewicht: 1}
+  goldenes_huhn:
+    wuerfe: 1
+    zeilen:
+      nuggets: {gegenstand: gold_nugget, menge: [2, 6], gewicht: 8}
+      ei: {gegenstand: egg, anzeige: "Goldenes Ei", gewicht: 2}
+  heupuppe:
+    wuerfe: 1
+    zeilen:
+      heu: {gegenstand: hay_block, gewicht: 4}
+      samen: {gegenstand: wheat_seeds, menge: [2, 5], gewicht: 6}
+  grubengeist:
+    wuerfe: 2
+    zeilen:
+      staub: {gegenstand: glowstone_dust, menge: [2, 6], gewicht: 10}
+      redstone: {gegenstand: redstone, menge: [3, 8], gewicht: 8}
+      licht: {gegenstand: soul_lantern, anzeige: "Geisterlicht", gewicht: 1}
+      nichts: {nichts: true, gewicht: 3}
+  stollenkoenig:
+    wuerfe: 2
+    zeilen:
+      eisen: {gegenstand: iron_ingot, menge: [2, 5], gewicht: 10}
+      kupfer: {gegenstand: copper_ingot, menge: [3, 8], gewicht: 10}
+      diamant: {gegenstand: diamond, menge: [1, 2], gewicht: 2}
+      krone: {gegenstand: golden_helmet, anzeige: "Koenigskrone", gewicht: 1}
+  grubenschuetze:
+    wuerfe: 1
+    zeilen:
+      mehl: {gegenstand: bone_meal, menge: [2, 4], gewicht: 1}
+  schlagwetter:
+    wuerfe: 1
+    zeilen:
+      pulver: {gegenstand: gunpowder, menge: [2, 4], gewicht: 1}
+  aschenfuerst:
+    wuerfe: 2
+    zeilen:
+      kern: {gegenstand: magma_cream, anzeige: "Aschenkern", gewicht: 8}
+      knochen: {gegenstand: bone, menge: [2, 6], gewicht: 8}
+      schaedel: {gegenstand: wither_skeleton_skull, gewicht: 2}
+      schrott: {gegenstand: netherite_scrap, gewicht: 2}
+      krone: {gegenstand: blackstone, anzeige: "Aschenkrone", gewicht: 1}
+  glutmutter:
+    wuerfe: 2
+    zeilen:
+      traene: {gegenstand: ghast_tear, menge: [1, 3], gewicht: 8}
+      gold: {gegenstand: gold_ingot, menge: [1, 4], gewicht: 8}
+      auge: {gegenstand: fire_charge, anzeige: "Glutauge", gewicht: 1}
+      nichts: {nichts: true, gewicht: 3}
+  aschenlohe:
+    wuerfe: 1
+    zeilen:
+      ruten: {gegenstand: blaze_rod, menge: [1, 2], gewicht: 1}
+  magmakoloss:
+    wuerfe: 1
+    zeilen:
+      creme: {gegenstand: magma_cream, menge: [2, 4], gewicht: 1}
+  knochenpilger:
+    wuerfe: 1
+    zeilen:
+      knochen: {gegenstand: bone, menge: [2, 4], gewicht: 6}
+      sand: {gegenstand: soul_sand, menge: [1, 3], gewicht: 4}
+  splittermutter:
+    wuerfe: 2
+    zeilen:
+      schale: {gegenstand: shulker_shell, gewicht: 4}
+      purpur: {gegenstand: purpur_block, menge: [4, 10], gewicht: 9}
+      herz: {gegenstand: popped_chorus_fruit, anzeige: "Splitterherz", gewicht: 3}
+  leerenwaechter:
+    wuerfe: 2
+    zeilen:
+      perlen: {gegenstand: ender_pearl, menge: [2, 4], gewicht: 10}
+      chorus: {gegenstand: chorus_fruit, menge: [3, 8], gewicht: 8}
+      blick: {gegenstand: ender_eye, anzeige: "Leerenblick", gewicht: 1}
+  schattenwanderer:
+    wuerfe: 1
+    zeilen:
+      perle: {gegenstand: ender_pearl, gewicht: 8}
+      faden: {gegenstand: string, anzeige: "Schattenfaden", gewicht: 2}
+  skarn:
+    wuerfe: 2
+    zeilen:
+      haut: {gegenstand: phantom_membrane, menge: [1, 3], gewicht: 10}
+      feder: {gegenstand: feather, anzeige: "Sturmfeder", menge: [1, 2], gewicht: 6}
+      trophaee: {gegenstand: feather, anzeige: "Skarns Schwinge", gewicht: 1}
+  gorm:
+    wuerfe: 2
+    zeilen:
+      eisen: {gegenstand: iron_ingot, menge: [3, 8], gewicht: 10}
+      zahn: {gegenstand: flint, anzeige: "Gorms Zahn", gewicht: 4}
+      trophaee: {gegenstand: iron_block, anzeige: "Gorms Faust", gewicht: 1}
+  wolkenschaf:
+    wuerfe: 1
+    zeilen:
+      wolle: {gegenstand: white_wool, anzeige: "Wolkenwolle", menge: [1, 3], gewicht: 1}
+  haldor:
+    wuerfe: 2
+    zeilen:
+      gold: {gegenstand: gold_ingot, menge: [1, 3], gewicht: 8}
+      prismarin: {gegenstand: prismarine_shard, menge: [3, 8], gewicht: 10}
+      dreizack: {gegenstand: trident, gewicht: 2}
+      hut: {gegenstand: leather_helmet, anzeige: "Kapitaenshut", gewicht: 1}
+  jormund:
+    wuerfe: 2
+    zeilen:
+      scherben: {gegenstand: prismarine_shard, menge: [4, 10], gewicht: 10}
+      herz: {gegenstand: heart_of_the_sea, gewicht: 2}
+      schuppe: {gegenstand: prismarine_crystals, anzeige: "Jormunds Schuppe", gewicht: 1}
+  perlkalmar:
+    wuerfe: 1
+    zeilen:
+      tinte: {gegenstand: ink_sac, menge: [2, 4], gewicht: 8}
+      perle: {gegenstand: glow_ink_sac, anzeige: "Kalmarperle", gewicht: 2}
+  treibgutwaechter:
+    wuerfe: 1
+    zeilen:
+      tang: {gegenstand: kelp, menge: [2, 5], gewicht: 8}
+      schale: {gegenstand: nautilus_shell, gewicht: 2}

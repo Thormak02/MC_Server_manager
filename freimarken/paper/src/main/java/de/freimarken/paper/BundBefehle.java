@@ -420,7 +420,7 @@ final class BundBefehle {
                                 })))
                 // Rechte je Zweig: Stand und Preise sind fuer alle, Nachsehen und
                 // Versetzen nicht. Ohne das hatte jeder Spieler einen kostenlosen Teleport
-                // quer durch die Marktstadt - und das unterlaeuft die Rangleiter, an der
+                // quer durch die Markstadt - und das unterlaeuft die Rangleiter, an der
                 // Heimatpunkte und Warps spaeter haengen sollen, bevor sie gebaut ist.
                 // Ein Zweig und kein eigener Befehl: Plan 11.1 fuehrt sechzehn Befehle, und
                 // /spielzeit steht nicht darunter. Das eigene Recht steckt im Zweig.

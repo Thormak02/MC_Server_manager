@@ -41,6 +41,24 @@ final class Bautenliste {
     /** Der Block mit den Bauten. */
     static final String PFAD_HAEUSER = "bauten.haeuser";
 
+    /**
+     * Die Anker der gestrichenen gerechneten Stadt [Nutzerentscheid 12.12.2026]. Sie bleiben
+     * in der config.yml - {@code bauen: false} und {@code torhaeuser: {}} -, weil die
+     * Altfurt-Einspielung sie setzt und ohne sie abbricht. Wirken tun sie nicht mehr.
+     */
+    static final String ANKER_STADT_BAUEN = "bauten.stadt.bauen";
+
+    /** Siehe {@link #ANKER_STADT_BAUEN}. */
+    static final String ANKER_TORHAEUSER = "bauten.torhaeuser";
+
+    /**
+     * Abschnitte der gestrichenen gerechneten Stadt, die nur noch beklagt werden. Der
+     * Manager entfernt sie vor dem Start (app/assets/ausgemustert.yml).
+     */
+    static final List<String> GESTRICHEN = List.of("bauten.stadt.quartiere",
+            "bauten.stadt.vorlagen", "bauten.pflaster", "bauten.platzgruen",
+            "bauten.dioramen");
+
     /** Was in der Datei stand - und woran es gehapert hat. */
     record Ergebnis(String welt, Bautenverzeichnis verzeichnis, List<String> klagen,
                     List<String> bericht) {
@@ -66,6 +84,7 @@ final class Bautenliste {
         if (wurzel == null) {
             return new Ergebnis("", Bautenverzeichnis.ohneBauten(), klagen, bericht);
         }
+        klagen.addAll(gestrichen(wurzel));
         String welt = welt(wurzel);
         ConfigurationSection abschnitt = wurzel.getConfigurationSection(PFAD_HAEUSER);
         if (abschnitt == null || abschnitt.getKeys(false).isEmpty()) {
@@ -107,6 +126,34 @@ final class Bautenliste {
             return "";
         }
         return gelesen.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Klagt ueber jede Zeile der gestrichenen gerechneten Stadt, die noch WIRKEN will
+     * [Nutzerentscheid 12.12.2026] - je Zeile ein Satz, wie bei den ausgedienten
+     * Baustoffen. Die Anker {@code bauen: false} und {@code torhaeuser: {}} sind still.
+     */
+    static List<String> gestrichen(ConfigurationSection wurzel) {
+        List<String> klagen = new ArrayList<>();
+        if (wurzel == null) {
+            return klagen;
+        }
+        if (wurzel.getBoolean(ANKER_STADT_BAUEN, false)) {
+            klagen.add(ANKER_STADT_BAUEN + ": true wirkt nicht mehr - die gerechnete Stadt"
+                    + " ist gestrichen, Altfurt kommt als Welt. Auf false stellen.");
+        }
+        ConfigurationSection tore = wurzel.getConfigurationSection(ANKER_TORHAEUSER);
+        if (tore != null && !tore.getKeys(false).isEmpty()) {
+            klagen.add(ANKER_TORHAEUSER + " wirkt nicht mehr - die gerechneten Torhaeuser"
+                    + " sind gestrichen. Auf {} stellen.");
+        }
+        for (String pfad : GESTRICHEN) {
+            if (wurzel.contains(pfad)) {
+                klagen.add(pfad + " wirkt nicht mehr - die gerechnete Stadt ist"
+                        + " gestrichen. Die Zeile kann weg.");
+            }
+        }
+        return klagen;
     }
 
     /** EIN Bau aus seinem Block - oder {@code null}, wenn die Zeilen nicht taugen. */
@@ -356,7 +403,7 @@ final class Bautenliste {
     private static String rechenprobe(String welt, Bautenverzeichnis verzeichnis) {
         return "Platzhalterbauten in " + welt + ": " + verzeichnis.anzahl() + " ("
                 + String.join(", ", verzeichnis.namen()) + "), zusammen "
-                + verzeichnis.bloecke() + " Bloecke. Gesetzt wird beim Start nur, was"
-                + " FEHLT - NUR BEIM START gelesen.";
+                + verzeichnis.bloecke() + " Bloecke. Gesetzt wird beim Start nur aus der Datei"
+                + " des Baus (bauten/<name>.nbt) und nur, was FEHLT - NUR BEIM START gelesen.";
     }
 }

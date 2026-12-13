@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test;
 class HausschutzBahnBTest {
 
     private static final String ALTFURT = "freimarken:altfurt";
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
     private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
     private static final LocalDate TAG = LocalDate.of(2026, 12, 7);
     private static final UUID MIETER = Spielerprobe.kennungAus(31);
@@ -120,7 +120,7 @@ class HausschutzBahnBTest {
         assertEquals(WEG, schutz.pruefe(fritz, Tat.BENUTZEN, ort(ALTFURT, 2, 62, -1)));
         assertEquals(WEG, schutz.pruefe(fritz, Tat.BENUTZEN, ort(ALTFURT, 6, 61, 2)),
                 "neben dem Haus");
-        assertEquals(WEG, schutz.pruefe(fritz, Tat.BENUTZEN, ort(MARKTSTADT, 2, 61, 2)),
+        assertEquals(WEG, schutz.pruefe(fritz, Tat.BENUTZEN, ort(MARKSTADT, 2, 61, 2)),
                 "andere Welt");
         String fremd = Sprachprobe.bild(schutz.grund(fritz, Tat.BENUTZEN,
                 ort(ALTFURT, 2, 61, 2)));
@@ -151,10 +151,10 @@ class HausschutzBahnBTest {
     @DisplayName("31lp - Team immer, ueber die Schutzwache mit der echten Kette")
     void teamImmer() {
         vermiete(0);
-        Schutzwache wache = new Schutzwache(new Besitzbuch(Stadtgrenze.marktstadt(),
+        Schutzwache wache = new Schutzwache(new Besitzbuch(Stadtgrenze.alt(),
                 new SpeicherLager(), new SpeicherKasse(Wirtschaftswerte.VORGABE_STARTGUTHABEN),
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug()),
-                MARKTSTADT, Sprachprobe.spracheAusDemJar(),
+                MARKSTADT, Sprachprobe.spracheAusDemJar(),
                 Schutzwache.Ortsregel.nacheinander(Schutzwache.KEINE_ORTSREGEL, schutz),
                 Schutzwache.KEIN_HANDEL);
         Location tuer = ort(ALTFURT, 2, 60, -1);

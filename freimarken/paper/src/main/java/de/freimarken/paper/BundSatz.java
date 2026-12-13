@@ -188,12 +188,20 @@ enum BundSatz implements Satz {
     BEFEHL_AUFTRAG("befehl.beschreibung.auftrag", Art.WORT),
     /** {@code /vorrat} - die eigene Verbrauchsware [10.12.2026, A31]. Fuer jeden. */
     BEFEHL_VORRAT("befehl.beschreibung.vorrat", Art.WORT),
+    /** {@code /auktion} - die einfache Auktion [12.12.2026, H44b]. Fuer jeden. */
+    BEFEHL_AUKTION("befehl.beschreibung.auktion", Art.WORT),
     /** {@code /zweitkonten} - Konten mit gemeinsamer Adresse [D40]. Nur das Team. */
     BEFEHL_ZWEITKONTEN("befehl.beschreibung.zweitkonten", Art.WORT),
+    /** {@code /hochwald} - die Hochwald-Sicherung [13.12.2026, V45]. Fuer jeden. */
+    BEFEHL_HOCHWALD("befehl.beschreibung.hochwald", Art.WORT),
     // /buendnis [11.12.2026, A39] - Buendnisse zwischen Freistaedten.
     BEFEHL_BUENDNIS("befehl.beschreibung.buendnis", Art.WORT),
+    /** {@code /lockmittel} - Lockmittel fuer Minibosse [13.12.2026, Q45 G3]. Fuer jeden. */
+    BEFEHL_LOCKMITTEL("befehl.beschreibung.lockmittel", Art.WORT),
     /** {@code /werbung} - Marktwerbung [07.12.2026, C4]. Fuer jeden. */
     BEFEHL_WERBUNG("befehl.beschreibung.werbung", Art.WORT),
+    /** {@code /fertigkeiten} - die eigenen Fertigkeiten [P44]. Fuer jeden mit /beruf. */
+    BEFEHL_FERTIGKEITEN("befehl.beschreibung.fertigkeiten", Art.WORT),
 
     // --- Das nackte /freimarken: vier oder fuenf Chatzeilen -----------------
     STAND_KOPF("stand.kopf", Art.SATZ),

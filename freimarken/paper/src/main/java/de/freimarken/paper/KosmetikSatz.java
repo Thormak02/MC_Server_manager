@@ -72,6 +72,9 @@ enum KosmetikSatz implements Satz {
     /** Das Wort fuer das Haustier [C15]. */
     ART_HAUSTIER("kosmetik.art.haustier", Art.WORT),
 
+    /** Das Wort fuer den weiteren Heimatpunkt [I44]. */
+    ART_HEIMATPLATZ("kosmetik.art.heimatplatz", Art.WORT),
+
     /**
      * Die eine Zeile unter der Tafel des Muenzhauses - der Weg zur Kosmetik.
      *
@@ -460,6 +463,7 @@ enum KosmetikSatz implements Satz {
             case PFERDEDECKE -> ART_PFERDEDECKE;
             case PFERDENAMENSFARBE -> ART_PFERDENAMENSFARBE;
             case HAUSTIER -> ART_HAUSTIER;
+            case HEIMATPLATZ -> ART_HEIMATPLATZ;
         };
     }
 

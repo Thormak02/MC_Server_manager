@@ -135,6 +135,47 @@ final class Spielzeitbuch {
     }
 
     /**
+     * Wohin der Stapel hinter der Sperre gesichert wird, damit ein Absturz ihn nicht
+     * mitnimmt [L44] - eine Datei im Plugin-Ordner, keine Tabelle: Die Sperre steht ja
+     * genau dann, wenn die Datenbank nicht antwortet.
+     *
+     * <p>Die Zusage, an der alles haengt: In der Sicherung steht NIE etwas, das schon an
+     * die Ablage gegangen ist oder gegangen sein koennte. Darum wird sie VOR jedem
+     * Schreibzug geleert, genau wie {@link #wartend}, und {@link #nimm} loescht beim Holen -
+     * und gibt NICHTS heraus, wenn das Loeschen scheitert. Sonst zaehlte der naechste Start
+     * dieselben Sekunden ein zweites Mal, und fuer Spielzeit gibt es keine Summenprobe.
+     */
+    interface Stapelsicherung {
+
+        /**
+         * Holt, was ein Absturz liegen liess, und loescht die Sicherung im selben Zug.
+         * Leer, wenn nichts da ist oder das Loeschen scheitert.
+         */
+        List<Spielzeitablage.Zuschlag> nimm();
+
+        /**
+         * Haelt den Stapel fest; eine leere Liste loescht die Sicherung.
+         *
+         * @return ob es gelang
+         */
+        boolean sichere(List<Spielzeitablage.Zuschlag> stapel);
+
+        /** Keine Sicherung - fuer Proben, die vom Absturz nichts wissen. */
+        Stapelsicherung KEINE = new Stapelsicherung() {
+
+            @Override
+            public List<Spielzeitablage.Zuschlag> nimm() {
+                return List.of();
+            }
+
+            @Override
+            public boolean sichere(List<Spielzeitablage.Zuschlag> stapel) {
+                return true;
+            }
+        };
+    }
+
+    /**
      * Wie viele Taktschlaege nach einem Fehlschlag nicht geschrieben werden.
      *
      * <p>Keine Einstellung in der {@code config.yml}, sondern eine Eigenschaft dieses
@@ -186,6 +227,10 @@ final class Spielzeitbuch {
     private final Taetigkeitsquelle taetigkeit;
     private final Clock uhr;
     private final Logger protokoll;
+    private final Stapelsicherung sicherung;
+
+    /** Ob die Sicherung gerade etwas haelt - sonst kostet ein leerer Stapel keinen Plattengang. */
+    private boolean gesichert;
 
     /**
      * Wie viele Taktschlaege noch nicht schreiben - 0, solange die Ablage antwortet.
@@ -205,11 +250,35 @@ final class Spielzeitbuch {
      */
     Spielzeitbuch(Wirtschaftsstand wirtschaft, Spielzeitablage ablage,
                   Taetigkeitsquelle taetigkeit, Clock uhr, Logger protokoll) {
+        this(wirtschaft, ablage, taetigkeit, uhr, protokoll, Stapelsicherung.KEINE);
+    }
+
+    /**
+     * Mit Absturzsicherung [L44]: Was ein Absturz hinter der Sperre liegen liess, liegt
+     * danach wieder auf dem Stapel und geht mit dem ersten Schreibzug mit - und die
+     * Sicherung haelt es sofort wieder fest, bis dahin.
+     */
+    Spielzeitbuch(Wirtschaftsstand wirtschaft, Spielzeitablage ablage,
+                  Taetigkeitsquelle taetigkeit, Clock uhr, Logger protokoll,
+                  Stapelsicherung sicherung) {
         this.wirtschaft = wirtschaft;
         this.ablage = ablage;
         this.taetigkeit = taetigkeit;
         this.uhr = uhr;
         this.protokoll = protokoll;
+        this.sicherung = sicherung;
+        List<Spielzeitablage.Zuschlag> gerettet = sicherung.nimm();
+        if (!gerettet.isEmpty()) {
+            wartend.addAll(gerettet);
+            long sekunden = 0L;
+            for (Spielzeitablage.Zuschlag zuschlag : gerettet) {
+                sekunden += zuschlag.sekunden();
+            }
+            protokoll.info("Spielzeit aus der Absturzsicherung uebernommen: " + sekunden
+                    + " Sekunden von " + betroffene(gerettet).size() + " Spieler(n) - sie"
+                    + " gehen mit dem naechsten Schreibzug mit.");
+            spiegle();
+        }
     }
 
     /**
@@ -256,6 +325,7 @@ final class Spielzeitbuch {
             // Keine Protokollzeile je ausgesetztem Schlag: Die Verlustzeile hat schon
             // gesagt, dass und wie lange nicht geschrieben wird.
             aussetzerUebrig--;
+            spiegle();
             return;
         }
         schreibe();
@@ -288,6 +358,7 @@ final class Spielzeitbuch {
         // Minute wegzuwerfen.
         taetigkeit.vergiss(wer);
         if (aussetzerUebrig > 0) {
+            spiegle();
             return;
         }
         schreibe();
@@ -466,6 +537,9 @@ final class Spielzeitbuch {
     private Set<UUID> schreibe() {
         List<Spielzeitablage.Zuschlag> stapel = List.copyOf(wartend);
         wartend.clear();
+        // Die Sicherung VOR dem Zug leeren [L44] - aus demselben Grund wie den Stapel:
+        // Was an die Ablage geht, darf kein naechster Start noch einmal finden.
+        spiegle();
         try {
             ablage.schreibeFort(stapel);
         } catch (RuntimeException fehler) {
@@ -518,8 +592,33 @@ final class Spielzeitbuch {
                 + " anhaelt; die in dieser Zeit gemessenen Sekunden gehen auf jedem"
                 + " geordneten Weg nicht verloren, sie werden nur spaeter geschrieben."
                 + " Stuerzt der Server in diesem Fenster ab, sind sie weg - dann nicht eine"
-                + " Taktlaenge je Spieler, sondern alle ausgesetzten Schlaege dazu."
+                + " Taktlaenge je Spieler, sondern alle ausgesetzten Schlaege dazu - ausser"
+                + " die Absturzsicherung im Plugin-Ordner haelt sie; dann holt der naechste"
+                + " Start sie nach."
                 + " Grund: " + grund);
+    }
+
+    /**
+     * Haelt die Sicherung gleich dem Stapel [L44]. Im Normalbetrieb ohne Plattengang: Der
+     * Stapel ist nach jedem Takt leer, und eine leere Sicherung muss nicht geleert werden.
+     */
+    private void spiegle() {
+        if (wartend.isEmpty() && !gesichert) {
+            return;
+        }
+        if (sicherung.sichere(List.copyOf(wartend))) {
+            gesichert = !wartend.isEmpty();
+        } else if (wartend.isEmpty()) {
+            // Das Leeren vor dem Schreibzug scheiterte: Die Gefahr ist hier nicht Verlust,
+            // sondern ein DOPPEL - der naechste Start faende Geschriebenes noch einmal.
+            protokoll.severe("Spielzeit: Die Absturzsicherung liess sich vor dem Schreibzug"
+                    + " nicht leeren - die Datei spielzeit-stapel.txt im Plugin-Ordner VOR"
+                    + " dem naechsten Start loeschen, sonst zaehlt ihr Inhalt doppelt.");
+        } else {
+            protokoll.warning("Spielzeit: Die Absturzsicherung des Stapels ("
+                    + wartend.size() + " Zuschlaege) liess sich nicht schreiben - stuerzt"
+                    + " der Server jetzt ab, sind diese Sekunden verloren.");
+        }
     }
 
     /** Wessen Sekunden in dieser Liste stehen - jeder Spieler einmal. */

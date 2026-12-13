@@ -6,7 +6,7 @@ package de.freimarken.kern;
  * <p>Die erste Parzelle ist gratis: Wer nur bauen will, zahlt nie etwas. Jede weitere
  * verdoppelt den Preis. Das ist keine Willkuer, sondern die Bremse gegen Flaechenhorten -
  * die zehnte Parzelle kostet dann mehr, als ein Spieler in absehbarer Zeit verdient, und
- * die Marktstadt laeuft nicht voll, waehrend drei Leute alles halten.
+ * die Markstadt laeuft nicht voll, waehrend drei Leute alles halten.
  *
  * <p>Die Gebuehr fuers Zusammenlegen steigt mit der Gruppengroesse. Sie ist eine der
  * wenigen Senken, die ausschliesslich diejenigen zahlen, die ohnehin viel besitzen.

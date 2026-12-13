@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p><b>Warum das tragbar ist:</b> Shops sind wenige. Eine Markthalle hat achtzig Staende,
  * dazu die Shops auf Parzellen - realistisch bleibt es unter zehntausend Zeilen mit je
- * einigen hundert Zeichen. Parzellen waren anders: Die Marktstadt hat 1.764 Felder, und
+ * einigen hundert Zeichen. Parzellen waren anders: Die Markstadt hat 1.764 Felder, und
  * jedes Blockereignis fragt nach einer anderen Stelle, also kann dort nur ein Cache mit
  * Verfall helfen.
  *

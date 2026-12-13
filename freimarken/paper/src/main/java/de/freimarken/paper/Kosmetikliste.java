@@ -427,6 +427,7 @@ final class Kosmetikliste {
             case Kosmetikposten.Haustierart tier -> Haustier.typ(tier.tier()).isPresent() ? null
                     : "Das Haustier \"" + tier.tier() + "\" kennt dieser Server nicht als"
                     + " zuechtbares Tier.";
+            case Kosmetikposten.Heimatplatz _ -> null;
         };
     }
 
@@ -645,6 +646,7 @@ final class Kosmetikliste {
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_FARBE));
             case HAUSTIER -> new Kosmetikposten.Haustierart(
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_TIER));
+            case HEIMATPLATZ -> new Kosmetikposten.Heimatplatz();
         };
     }
 
@@ -706,6 +708,7 @@ final class Kosmetikliste {
             case STADTBANNER -> List.of(Kosmetikwerte.SCHLUESSEL_GRUND,
                     Kosmetikwerte.SCHLUESSEL_ZEICHEN);
             case HAUSTIER -> List.of(Kosmetikwerte.SCHLUESSEL_TIER);
+            case HEIMATPLATZ -> List.of();
         });
         return List.copyOf(erlaubt);
     }
@@ -938,7 +941,7 @@ final class Kosmetikliste {
         if (roh == null) {
             klagen.add(pfad + " ist keine Liste (" + Wirtschaftsliste.wieGetippt(
                     wurzel.get(pfad)) + ") - verworfen. Erwartet wird eine Liste in eckigen"
-                    + " Klammern, etwa [marktstadt, altfurt]. "
+                    + " Klammern, etwa [markstadt, altfurt]. "
                     + Wirtschaftsliste.esBleibt("[" + String.join(", ", vorgabe) + "]"));
             return vorgabeWelten(pfad, vorgabe, bekannte, bericht);
         }
@@ -1002,7 +1005,7 @@ final class Kosmetikliste {
         return namen;
     }
 
-    /** Welten im Bericht - "in marktstadt, altfurt" oder "in KEINER Welt". */
+    /** Welten im Bericht - "in markstadt, altfurt" oder "in KEINER Welt". */
     private static String weltenText(Set<String> welten) {
         return welten.isEmpty() ? "in KEINER Welt" : "in " + String.join(", ", welten);
     }

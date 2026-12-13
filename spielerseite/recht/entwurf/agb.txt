@@ -29,6 +29,10 @@ Goldmark sind eine Spielwährung. Mit dem Kauf erhalten Sie das Recht, die Goldm
 
 Wir schreiben die Goldmark mit der Freischaltung dem Spielerkonto des Empfängers gut. Was man im Spiel für Goldmark bekommt und zu welchem Preis, kann sich ändern; der Kauf gibt keinen Anspruch auf bestimmte Dinge oder Preise im Spiel.
 
+Schmuck für eine Stadt, den ein Spieler im Spiel mit Goldmark kauft (Stadtschmuck), gehört zu dieser Stadt. Er endet mit der Stadt: Wird sie aufgelöst oder verfällt sie, entfällt auch ihr Schmuck; die dafür ausgegebenen Goldmark werden nicht erstattet.
+
+PRUEFEN LASSEN: Satz zum Stadtschmuck (Ende mit der Stadt, keine Erstattung der Goldmark) - neu in dieser Fassung.
+
 ## § 4 Gutscheincodes
 
 Ein Gutscheincode steht für die beim Artikel genannte Zahl an Goldmark. Wir schicken ihn Ihnen nach der Freischaltung per E-Mail. Eingelöst wird er im Spiel mit dem Befehl /gutschein; die Goldmark gehen auf das Konto des Spielers, der ihn einlöst. Jeder Code lässt sich genau einmal einlösen.
@@ -41,7 +45,9 @@ Behandeln Sie den Code wie Bargeld: Wer ihn kennt, kann ihn einlösen. Löst ein
 
 Eine Mitgliedschaft gibt dem Empfänger für die beim Artikel genannte Zahl von Tagen zusätzliche Rechte im Spiel, etwa einen Zuschlag auf die Zahl seiner Parzellen und auf die Zahl der Felder je Grundstück und den Zugang zur Mitgliederwelt. Welche Rechte genau dazugehören, steht in der Artikelbeschreibung. Dazu kommt das öffentliche Abzeichen nach § 6 dieser AGB.
 
-Die Mitgliedschaft hat eine feste Laufzeit und ist kein Abonnement. Sie beginnt mit der Freischaltung und endet nach Ablauf der Tage von selbst, ohne Kündigung. Sie verlängert sich nicht und wird nicht erneut berechnet. Bestellen Sie eine weitere Mitgliedschaft, während eine läuft, werden ihre Tage an das Ende der laufenden angehängt.
+Die Mitgliedschaft hat eine feste Laufzeit und ist kein Abonnement. Sie beginnt mit der Freischaltung und endet nach Ablauf der Tage von selbst, ohne Kündigung. Sie verlängert sich nicht und wird nicht erneut berechnet. Bestellen Sie eine weitere Mitgliedschaft derselben Stufe, während eine läuft, werden ihre Tage an das Ende der laufenden angehängt. Eine Mitgliedschaft einer anderen Stufe können Sie für denselben Empfänger erst bestellen, wenn die laufende abgelaufen ist; die restlichen Tage einer laufenden Mitgliedschaft werden auf eine andere Stufe nicht angerechnet. Der Shop sagt Ihnen das vor dem Bestellknopf.
+
+PRUEFEN LASSEN: Stufenwechsel erst nach Ablauf, ohne Anrechnung - neu in dieser Fassung.
 
 Sie können eine Mitgliedschaft auch vorzeitig kündigen, über „Verträge hier kündigen“ am Ende jeder Seite der Spielerseite oder per E-Mail. Sie endet dann an dem Tag, den Sie nennen, sonst mit dem Eingang der Kündigung. Für die übrigen Tage erstatten wir bei einer ordentlichen Kündigung nichts. Kündigen Sie aus wichtigem Grund, den wir zu vertreten haben, erstatten wir den Preis für die verbleibenden Tage. Ihr Widerrufsrecht bleibt unberührt.
 
@@ -73,10 +79,17 @@ Die Darstellung der Artikel im Shop ist noch kein verbindliches Angebot. Sie bes
 
 - Sie wählen im Shop einen Artikel und geben im Bestellformular Ihre E-Mail-Adresse an, bei einem Geschenk den Spielernamen des Empfängers und bei der Kaffeekasse den Betrag.
 - Auf der folgenden Übersicht sehen Sie Artikel, Inhalt, Gesamtpreis, bei einer Mitgliedschaft die Laufzeit, den Empfänger und Ihre E-Mail-Adresse. Bevor Sie bestellen, können Sie dort alles prüfen und im Bestellformular berichtigen.
-- Sie bestätigen in eigenen Kästchen, dass Sie diese AGB und die Widerrufsbelehrung zur Kenntnis genommen haben, dass wir vor Ablauf der Widerrufsfrist mit der Leistung beginnen sollen, dass Sie wissen, wie sich das auf Ihr Widerrufsrecht auswirkt, und dass Sie volljährig sind oder Ihre Erziehungsberechtigten einverstanden sind.
+- Sie bestätigen in vier eigenen Kästchen, von denen keines vorangekreuzt ist, dass Sie diese AGB und die Widerrufsbelehrung zur Kenntnis genommen haben, dass wir vor Ablauf der Widerrufsfrist mit der Leistung beginnen sollen, dass Sie wissen, wie sich das auf Ihr Widerrufsrecht auswirkt, und dass Sie volljährig sind oder Ihre Erziehungsberechtigten einverstanden sind. Den Wortlaut der vier Kästchen finden Sie am Ende dieses Paragrafen.
 - Mit dem Klick auf „zahlungspflichtig bestellen“ geben Sie ein verbindliches Angebot ab.
 
 Danach zeigt Ihnen die Spielerseite die Bestellnummer und den Weg zur Zahlung. Per E-Mail bestätigen wir den Eingang Ihrer Bestellung. Diese Eingangsbestätigung ist noch keine Annahme Ihres Angebots.
+
+Die vier Kästchen lauten wörtlich:
+
+- Ich habe die AGB und die Widerrufsbelehrung mit dem Muster-Widerrufsformular zur Kenntnis genommen.
+- Ich verlange ausdrücklich, dass die Leistung vor Ablauf der Widerrufsfrist beginnt – also gleich nach dem Eingang meiner Zahlung freigeschaltet wird.
+- Mir ist bekannt: Bei Goldmark und Gutscheinen erlischt mein Widerrufsrecht, sobald sie freigeschaltet sind; widerrufe ich eine Mitgliedschaft, nachdem sie begonnen hat, schulde ich Wertersatz für die Zeit bis dahin. Eine Mitgliedschaft ist außerdem vollständig erbracht, wenn ihre Laufzeit endet; damit erlischt mein Widerrufsrecht.
+- Ich bin volljährig, oder meine Erziehungsberechtigten sind mit dieser Bestellung einverstanden.
 
 Wir nehmen Ihr Angebot an, indem wir die bestellte Leistung freischalten. Unmittelbar vor der Freischaltung schicken wir Ihnen per E-Mail eine Bestätigung des Vertrags mit seinem Inhalt, diesen AGB, der Widerrufsbelehrung, dem Muster-Widerrufsformular und Ihren Erklärungen aus der Bestellung. Nach der Freischaltung erhalten Sie eine weitere E-Mail; bei einem Gutschein enthält sie den Code.
 

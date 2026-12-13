@@ -8,7 +8,7 @@ package de.freimarken.kern;
  * Obergrenze, und beides steht in der {@code config.yml}.
  *
  * <p><b>Ein FESTPREIS und keine Staffel</b>, wie bei der Freistadt: Die Preisstaffel der
- * Marktstadt verdoppelt mit jeder Parzelle, weil dort das Flaechenhorten gebremst werden
+ * Markstadt verdoppelt mit jeder Parzelle, weil dort das Flaechenhorten gebremst werden
  * soll. Hier bremst die Obergrenze, und 75.000 Mark sind der Preis fuer DIE Insel - nicht
  * fuer die erste von vielen.
  *

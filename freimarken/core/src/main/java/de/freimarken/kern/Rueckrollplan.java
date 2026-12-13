@@ -51,10 +51,19 @@ public final class Rueckrollplan {
      *                 gefuellt, nie leer
      * @param wegnehmen ob dies eine ZURUECKGENOMMENE SETZUNG ist, also etwas
      *                 weggenommen wird. Entscheidet die Reihenfolge, nicht die Wirkung
+     * @param schild   der Schildtext, der nach dem Zustand wieder hineinkommt, oder
+     *                 {@code ""} [A43n] - aus DERSELBEN Zeile wie der Zustand
      */
-    public record Setzung(Blockort ort, String zustand, boolean wegnehmen) {
+    public record Setzung(Blockort ort, String zustand, boolean wegnehmen,
+                          String schild) {
+
+        /** Ohne Schildtext - wie vor Schritt 117. */
+        public Setzung(Blockort ort, String zustand, boolean wegnehmen) {
+            this(ort, zustand, wegnehmen, "");
+        }
 
         public Setzung {
+            schild = schild == null || wegnehmen ? "" : schild;
             if (ort == null) {
                 throw new IllegalArgumentException("Eine Setzung ohne Ort");
             }
@@ -184,7 +193,7 @@ public final class Rueckrollplan {
     private static Setzung setzungFuer(Blockort ort, Blockzeile zeile) {
         boolean wegnehmen = zeile.tat() == Blocktat.SETZEN;
         if (zeile.hatVorzustand()) {
-            return new Setzung(ort, zeile.vorzustand(), wegnehmen);
+            return new Setzung(ort, zeile.vorzustand(), wegnehmen, zeile.schild());
         }
         return new Setzung(ort, wegnehmen ? LUFT : "minecraft:" + zeile.block(),
                 wegnehmen);

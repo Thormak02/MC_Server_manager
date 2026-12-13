@@ -631,6 +631,12 @@ class RueckrollBefehlTest {
             }
 
             @Override
+            public int gesetztIn(java.util.UUID spieler, String welt,
+                    de.freimarken.kern.Quader kasten, int hoechstens) {
+                throw new UnsupportedOperationException("Diese Attrappe zaehlt nicht");
+            }
+
+            @Override
             public int merkeZurueckgenommen(List<Long> nummern) {
                 throw new IllegalStateException("Datenbank weg");
             }

@@ -179,10 +179,13 @@ class BahnE37Test {
             "AnfragenBefehle.tpa", "AnfragenBefehle.tpaccept", "AnfragenBefehle.tpahere",
             "AnfragenBefehle.tpdeny", "AuftragBefehle.auftrag", "BankfachBefehle.bankfach",
             "BuendnisBefehle.buendnis",
-            "BerufeBefehle.beruf", "BundBefehle.freimarken", "EinsichtBefehle.einsehen",
+            "BerufeBefehle.beruf", "BerufeBefehle.fertigkeiten",
+            "BundBefehle.freimarken", "EinsichtBefehle.einsehen",
             "FreistadtBefehle.freistadt", "FundBefehle.funde", "GutscheinBefehle.gutschein",
             "HandelBefehle.handel", "HausBefehle.haus", "HeimatBefehle.zuhause", "HeiratBefehle.heirat",
-            "HilfeBefehle.hilfe", "HilfeBefehle.wiki", "JagdBefehle.jagd",
+            "HilfeBefehle.hilfe", "HilfeBefehle.wiki",
+            // [V45] /hochwald.
+            "HochwaldBefehle.hochwald", "JagdBefehle.jagd",
             "LadenBefehle.laden", "LotterieBefehle.lotterie", "MarktBefehle.markt",
             "MeldeBefehle.melden", "MeldungBefehle.meldung", "MenueBefehle.menu",
             "MitgliedBefehle.mitglied", "ParzellenBefehle.mark", "ParzellenBefehle.parzelle",
@@ -192,6 +195,8 @@ class BahnE37Test {
             "SpendenBefehle.bundesprojekt", "SpendenBefehle.spenden", "SteuerBefehle.steuer",
             "StrafBefehle.bannliste", "StrafBefehle.strafe", "TeamBefehle.team",
             "TerminBefehle.termine", "VerknuepfBefehle.verknuepfen", "VorratBefehle.vorrat",
+            "AuktionBefehle.auktion",
+            "LockmittelBefehle.lockmittel",
             "WarpBefehle.warp", "WegBefehle.weg", "WerbungBefehle.werbung",
             "WerderBefehle.werder", "WettbewerbBefehle.wettbewerb", "WolkeBefehle.wolke",
             // [D40] /zweitkonten - nur das Team.
@@ -381,15 +386,14 @@ class BahnE37Test {
                 treffer.add(zeile.strip());
             }
         }
-        // Aufgeschrieben und nicht gezaehlt: Nur die drei Umzugshinweise (bauten-Kopf,
-        // Stadt, Ladeneinheiten) nennen den alten Rahmen noch, und jeder sagt, dass er
-        // gewandert ist.
+        // Aufgeschrieben und nicht gezaehlt: Nur die Umzugshinweise (bauten-Kopf,
+        // Ladeneinheiten) nennen den alten Rahmen noch, und jeder sagt, dass er
+        // gewandert ist. Der Hinweis im Stadt-Abschnitt ging mit der gerechneten Stadt
+        // [F43, Nutzerentscheid 12.12.2026].
         assertEquals(List.of(
                 "#   Die Koordinaten sind am 24.11.2026 mit der Stadtmitte von 72/13 auf 0/0"
                         + " gewandert;",
                 "#   wer aeltere Notizen liest, zieht dort 72 von x und 13 von z ab.",
-                "# gewandert - wer aeltere Notizen liest, zieht 72 von x und 13 von z ab."
-                        + " Wer die Bauten",
                 "# mit der Stadtmitte von 72/13 auf 0/0 gewandert."), treffer,
                 "Die config.yml beschreibt wieder den Rahmen vor dem 24.11.2026 - wer nach"
                         + " diesen Zahlen baut, setzt seine Quader 72/13 daneben.");

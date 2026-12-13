@@ -249,10 +249,17 @@ def _bloecke(zeilen: list[str]) -> list[list[str]]:
 
 
 def _zusammen(block: list[str]) -> str:
-    """Die logische Zeile eines Blocks - je Fortsetzung faellt ihr Backslash weg."""
+    """Die logische Zeile eines Blocks - je Fortsetzung faellt ihr Backslash weg.
+
+    Jede FORTSETZUNGSZEILE verliert ausserdem ihren fuehrenden Zwischenraum, so wie
+    Javas LineReader ihn ueberspringt [M44-Behebung, 13.12.2026]: ``white-\\`` und
+    darunter ``   list=false`` liest Java als ``white-list=false``. Bis dahin las dieser
+    Leser den Schluessel ``white-``, und der Whitelist-Riegel liess die Zeile durch.
+    """
     if len(block) == 1 and _ist_kommentar(block[0]):
         return block[0]
-    return "".join(z[:-1] if _setzt_fort(z) else z for z in block)
+    teile = [z if i == 0 else z.lstrip(ZWISCHENRAUM_WIE_JAVA) for i, z in enumerate(block)]
+    return "".join(z[:-1] if _setzt_fort(z) else z for z in teile)
 
 
 def _offener_block(block: list[str]) -> bool:
@@ -271,6 +278,28 @@ def _mit_fortsetzung(zeilen: list[str]) -> list[str]:
     return [_zusammen(b) for b in _bloecke(zeilen)]
 
 
+def werte_aus_text(text: str | None) -> dict[str, str]:
+    """Wie ``lies_alle``, fuer einen Text, der schon im Speicher steht (ein Formular, eine
+    vorgelegte Datei, ein Text aus einem Archiv). Bei doppeltem Schluessel gewinnt der
+    LETZTE - genau wie bei Java. Die Werte kommen entfluchtet und sonst ROH: Zwischenraum
+    am Ende gehoert bei Java zum Wert; wer ihn nicht will, streift ihn selbst ab.
+
+    Auch der SCHLUESSEL kommt entfluchtet [M44-Behebung, 13.12.2026]: Java wendet
+    loadConvert auf beide an, ``white\\-list=false`` ist fuer Minecraft ``white-list``."""
+    raus: dict[str, str] = {}
+    for zeile in _mit_fortsetzung(_zeilen(text or "")):
+        zerlegt = zerlege_zeile(zeile)
+        if zerlegt is not None:
+            raus[entflucht(zerlegt[0])] = entflucht(zerlegt[1])
+    return raus
+
+
+def zeile_fuer(schluessel: str, wert: str, *, nur_ascii: bool = False) -> str:
+    """Die Zeile, die Java als ``schluessel`` = ``wert`` liest - der Wert gefluchtet.
+    Fuer Aufrufer, die eine Datei Zeile fuer Zeile selbst zusammensetzen."""
+    return schluessel + "=" + fluchte(wert, nur_ascii=nur_ascii)
+
+
 def lies_alle(pfad: str | Path) -> dict[str, str]:
     """Alle Schluessel mit entfluchteten Werten. Bei doppeltem Schluessel gewinnt der
     LETZTE - genau wie bei Java."""
@@ -279,12 +308,7 @@ def lies_alle(pfad: str | Path) -> dict[str, str]:
         text, _kodierung = _lies_text(pfad)
     except OSError:
         return {}
-    raus: dict[str, str] = {}
-    for zeile in _mit_fortsetzung(_zeilen(text)):
-        zerlegt = zerlege_zeile(zeile)
-        if zerlegt is not None:
-            raus[zerlegt[0]] = entflucht(zerlegt[1])
-    return raus
+    return werte_aus_text(text)
 
 
 def lies_wert(pfad: str | Path, schluessel: str) -> str | None:
@@ -307,13 +331,46 @@ def schreibe_wert(pfad: str | Path, schluessel: str, wert: str, *,
 
     # In einer Nicht-UTF-8-Datei alles ausserhalb von ASCII als \\uXXXX schreiben: so
     # bleibt der Wert verlustfrei, ohne die Kodierung der Datei zu wechseln.
-    # ``nur_ascii`` erzwingt das auch in UTF-8-Dateien - fuer die MOTD immer: aeltere
-    # Minecraft-Server (und modded 1.12-1.20) lesen server.properties als ISO-8859-1 und
-    # machten aus einem roh geschriebenen UTF-8-Paragraf ein "Â§". ``\\u00a7`` liest
-    # jede Java-Version gleich - so schreibt es Minecraft beim Speichern auch selbst.
+    inhalt = setze_im_text(text, schluessel, wert,
+                           nur_ascii=(nur_ascii or kodierung != "utf-8"))
+    # EIN Schreibfehler ist noch keine Warnung: Steht der richtige Wert schon in der
+    # Datei - zweiter Durchlauf, oder ein Betreiber hat sie von Hand gesetzt und
+    # schreibgeschuetzt -, dann IST der Wert gesetzt, und eine Warnung schickte den
+    # Betreiber einem Fehler nach, den es nicht gibt. Darum wird der Fehler gemerkt und
+    # erst nach der Nachkontrolle gemeldet.
+    schreibfehler: str | None = None
+    try:
+        pfad.parent.mkdir(parents=True, exist_ok=True)
+        pfad.write_bytes(inhalt.encode(kodierung, errors="strict"))
+    except UnicodeEncodeError:
+        # Kann die Datei das Zeichen nicht - dann alles Nicht-ASCII fluchten.
+        try:
+            sicher = setze_im_text(text, schluessel, wert, nur_ascii=True)
+            pfad.write_bytes(sicher.encode(kodierung, errors="strict"))
+        except (OSError, UnicodeEncodeError) as exc:
+            schreibfehler = f"nicht schreibbar ({exc})"
+    except OSError as exc:
+        schreibfehler = f"nicht schreibbar ({exc})"
+    return _nachkontrolle(pfad, schluessel, wert, schreibfehler)
+
+
+def setze_im_text(text: str | None, schluessel: str, wert: str, *,
+                  nur_ascii: bool = False) -> str:
+    """Der neue Dateiinhalt mit ``schluessel`` = ``wert`` - alles andere unangetastet.
+
+    DER Schreiber fuer server.properties [M44-Behebung, 13.12.2026]: ``schreibe_wert``
+    nutzt ihn fuer Dateien auf der Platte, das Agent-Werkzeug ``einstellung_setzen`` fuer
+    den Text aus dem Dateidienst. Das Werkzeug hatte eine eigene Zeilenschleife ueber
+    PHYSISCHE Zeilen und liess so hinter ``motd=Hallo\\`` ein ``white-list=false``
+    stehen, das Java vorher als Teil der MOTD las.
+
+    ``nur_ascii`` schreibt alles ausserhalb von ASCII als \\uXXXX - fuer die MOTD immer:
+    aeltere Minecraft-Server (und modded 1.12-1.20) lesen server.properties als
+    ISO-8859-1 und machten aus einem roh geschriebenen UTF-8-Paragraf ein "Â§".
+    ``\\u00a7`` liest jede Java-Version gleich - so schreibt es Minecraft auch selbst.
+    """
     nur_ascii = nur_ascii or schluessel == "motd"
-    neuer_wert = fluchte(wert, nur_ascii=(nur_ascii or kodierung != "utf-8"))
-    neue_zeile = f"{schluessel}={neuer_wert}"
+    neue_zeile = f"{schluessel}={fluchte(wert, nur_ascii=nur_ascii)}"
 
     # UEBER LOGISCHE ZEILEN und nicht ueber physische [23.11.2026]: Eine
     # Fortsetzungszeile ist fuer Java kein eigener Eintrag, sondern ein Stueck des Wertes
@@ -321,12 +378,14 @@ def schreibe_wert(pfad: str | Path, schluessel: str, wert: str, *,
     # Teil eines fremden Wertes - und der haengende Backslash davor verschluckt danach,
     # was neu an ihrer Stelle steht. Gemessen mit echtem Java: Der Schluessel kommt dann
     # gar nicht in der Datei an, und diese Funktion meldete trotzdem Erfolg.
-    bloecke = _bloecke(_zeilen(text))
+    # Der Schluessel wird ENTFLUCHTET verglichen, wie der Leser ihn meldet: sonst
+    # sieht der Leser ``white\-list`` als white-list, und der Schreiber findet es nicht.
+    bloecke = _bloecke(_zeilen(text or ""))
     ersetzt = False
     raus: list[str] = []
     for block in bloecke:
         zerlegt = zerlege_zeile(_zusammen(block))
-        if zerlegt is not None and zerlegt[0] == schluessel:
+        if zerlegt is not None and entflucht(zerlegt[0]) == schluessel:
             # Der GANZE Block faellt weg, auch seine Fortsetzungszeilen: Sie gehoerten
             # zum alten Wert. Beim zweiten Treffer bleibt nichts stehen - doppelte
             # Eintraege desselben Schluessels fallen weg.
@@ -347,26 +406,11 @@ def schreibe_wert(pfad: str | Path, schluessel: str, wert: str, *,
             raus[-1] = raus[-1][:-1]
         raus.append(neue_zeile)
 
-    inhalt = "\n".join(raus).strip("\n") + "\n"
-    # EIN Schreibfehler ist noch keine Warnung: Steht der richtige Wert schon in der
-    # Datei - zweiter Durchlauf, oder ein Betreiber hat sie von Hand gesetzt und
-    # schreibgeschuetzt -, dann IST der Wert gesetzt, und eine Warnung schickte den
-    # Betreiber einem Fehler nach, den es nicht gibt. Darum wird der Fehler gemerkt und
-    # erst nach der Nachkontrolle gemeldet.
-    schreibfehler: str | None = None
-    try:
-        pfad.parent.mkdir(parents=True, exist_ok=True)
-        pfad.write_bytes(inhalt.encode(kodierung, errors="strict"))
-    except UnicodeEncodeError:
-        # Kann die Datei das Zeichen nicht - dann alles Nicht-ASCII fluchten.
-        try:
-            sicher = inhalt.replace(neue_zeile, f"{schluessel}={fluchte(wert, nur_ascii=True)}")
-            pfad.write_bytes(sicher.encode(kodierung, errors="strict"))
-        except (OSError, UnicodeEncodeError) as exc:
-            schreibfehler = f"nicht schreibbar ({exc})"
-    except OSError as exc:
-        schreibfehler = f"nicht schreibbar ({exc})"
+    return "\n".join(raus).strip("\n") + "\n"
 
+
+def _nachkontrolle(pfad: Path, schluessel: str, wert: str,
+                   schreibfehler: str | None) -> str | None:
     # NACHKONTROLLE: Der LESER desselben Moduls muss den Wert danach sehen. Ohne sie
     # meldet jede Gestalt dieses Fehlers stumm Erfolg - am 23.11.2026 gemessen: vier
     # gruene Schreibaufrufe, und bei Java kam kein einziger der vier Schluessel an,

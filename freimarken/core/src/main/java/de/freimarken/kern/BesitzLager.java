@@ -173,7 +173,7 @@ public interface BesitzLager {
      * daneben ein Entfernen, und zwei Wege zu einer Menge sind zwei Wege, auf denen sie
      * auseinanderlaufen kann.
      *
-     * <p><b>Nur eine Freistadt hat Buergerrechte.</b> Auf einer Marktstadtparzelle wirft
+     * <p><b>Nur eine Freistadt hat Buergerrechte.</b> Auf einer Markstadtparzelle wirft
      * das - nicht, weil es technisch nicht gehen wuerde, sondern weil es dort nie eine
      * Wirkung haette: Buerger hat nur eine Stadt. Ein stilles Hinnehmen waere eine
      * Einstellung, die der Betreiber setzt und die lautlos nichts tut.
@@ -234,7 +234,7 @@ public interface BesitzLager {
      * die Tagesgrenze in die Datenbanksitzung - und die steht auf UTC, also naennte sie
      * zwischen Mitternacht und ein Uhr Ortszeit noch den Vortag.
      *
-     * <p><b>Nur fuer eine Freistadt</b>, wie {@code regelnSetzen}: Eine Marktstadtzeile
+     * <p><b>Nur fuer eine Freistadt</b>, wie {@code regelnSetzen}: Eine Markstadtzeile
      * wird nicht besucht, und ein Stempel darauf waere ein Tag, den niemand liest.
      * Jede Umsetzung wirft fuer eine andere Art.
      *
@@ -251,7 +251,7 @@ public interface BesitzLager {
      * {@link Zustand#VERFALLEN} setzt, und vom Besuchsstempel, der sie wieder belebt.
      *
      * <p><b>Nur fuer eine Freistadt</b>, wie die zwei Setzer darueber - und das ist
-     * hier eine Einschraenkung mit Grund: Marktstadtparzellen haben einen Zustand, aber
+     * hier eine Einschraenkung mit Grund: Markstadtparzellen haben einen Zustand, aber
      * ihren setzt der MIETLAUF ueber eine ganz andere Tabelle. Zwei Schreibwege auf
      * dieselbe Spalte liefen auseinander, und der eine wuerde dem anderen seine
      * gekuendigten Laeden wieder aufwecken.

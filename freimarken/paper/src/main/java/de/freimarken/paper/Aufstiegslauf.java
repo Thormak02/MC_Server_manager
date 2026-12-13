@@ -113,7 +113,7 @@ final class Aufstiegslauf {
      * <p><b>Der Weltschluessel ist der Riegel und nicht die Art</b> - das ist eine Zusage
      * von {@code BesitzLager.anzahlVon} und steht in {@code BesitzLagerVertrag}: Gezaehlt
      * wird jede Zeile dieses Eigentuemers in DIESER Welt, die auf dem Raster liegt. In der
-     * Marktstadt sind das die Parzellen und die Felder ihrer Gruppen; eine Meerinsel oder
+     * Markstadt sind das die Parzellen und die Felder ihrer Gruppen; eine Meerinsel oder
      * eine Wolkeninsel liegt in einer anderen Welt und zaehlt hier nicht mit. Genau diese
      * Zahl begrenzt auch {@code ParzellenBefehle} - zwei verschiedene Zaehlungen fuer
      * "eigene Parzellen" waeren ein Rang, der an einer Zahl haengt, die der Spieler
@@ -134,10 +134,31 @@ final class Aufstiegslauf {
 
     private final Logger protokoll;
 
+    /**
+     * "Eigene Parzelle bebaut" [K44]: die Zahl selbst gesetzter Bloecke auf eigenen
+     * Parzellen. Der Plugin-Aufbau reicht {@link de.freimarken.kern.Bauzaehlung} herein;
+     * der kurze Aufbau ohne sie misst 0 - dann ist eine Stufe, die es verlangt, nicht
+     * erreichbar, und nichts wird verschenkt.
+     */
+    private final java.util.function.ToLongFunction<UUID> bebaut;
+
     Aufstiegslauf(Wirtschaftsstand wirtschaft, Rangablage raenge,
                   Spielzeitablage spielzeit, BesitzLager lager, Berufsablage berufe,
                   Kasse kasse, Rundgang rundgang, String marktwelt, Clock uhr,
                   Logger protokoll) {
+        this(wirtschaft, raenge, spielzeit, lager, berufe, kasse, rundgang, marktwelt,
+                uhr, protokoll, wer -> 0L);
+    }
+
+    Aufstiegslauf(Wirtschaftsstand wirtschaft, Rangablage raenge,
+                  Spielzeitablage spielzeit, BesitzLager lager, Berufsablage berufe,
+                  Kasse kasse, Rundgang rundgang, String marktwelt, Clock uhr,
+                  Logger protokoll, java.util.function.ToLongFunction<UUID> bebaut) {
+        if (bebaut == null) {
+            throw new IllegalArgumentException("Ohne Bauzaehlung ist \"eigene Parzelle"
+                    + " bebaut\" nicht zu messen");
+        }
+        this.bebaut = bebaut;
         if (wirtschaft == null || raenge == null || spielzeit == null || lager == null
                 || berufe == null || kasse == null || rundgang == null || uhr == null
                 || protokoll == null) {
@@ -321,6 +342,7 @@ final class Aufstiegslauf {
                 // Frage mit ja oder nein. Ohne Stationen ist die Antwort 0 - dann ist
                 // die Stufe nicht erreichbar, und das ist richtig.
                 case RUNDGANG -> rundgang.abgeschlossen(wer) ? 1L : 0L;
+                case PARZELLE_BEBAUT -> bebaut.applyAsLong(wer);
             });
         }
         return gemessen;

@@ -29,6 +29,7 @@ einen Code je gab.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import math
 import re
 from dataclasses import dataclass
@@ -60,6 +61,11 @@ EIGEN_CODE_EINTRAGEN = ("INSERT INTO eingeloeste_codes (code_hash, spieler, eing
 # Strikt kleiner: Ein Hash genau an der Frist bleibt noch.
 EIGEN_CODES_AUFRAEUMEN = "DELETE FROM eingeloeste_codes WHERE eingeloest_am < :grenze"
 EIGEN_CODE_ZURUECKNEHMEN = "DELETE FROM eingeloeste_codes WHERE code_hash = :h"
+# Der Umstieg [M44]: Eine Einloesung aus der Zeit vor dem Geheimnis steht als SHA-256 da.
+# Beim naechsten Versuch mit demselben Code wird sie auf die HMAC-Form umgeschrieben -
+# danach scheitert das INSERT am Primaerschluessel wie immer. Ohne diesen Schritt waere
+# ein vor dem Umstieg eingeloester Code ein zweites Mal einloesbar.
+EIGEN_CODE_UMSCHREIBEN = "UPDATE eingeloeste_codes SET code_hash = :neu WHERE code_hash = :alt"
 
 SATZ_FORMAT = ("Ein Code hat acht Zeichen wie ABCD-2345 (ohne 0, O, 1 und I) – tippe ihn "
                "so ab, wie das Spiel ihn zeigt.")
@@ -103,6 +109,18 @@ def code_hash(eingabe: str) -> str:
     return hashlib.sha256(code.encode("ascii")).hexdigest()
 
 
+def ablage_hash(code: str, geheimnis: bytes | None) -> str:
+    """Wie die SEITE einen eingeloesten Code in ``eingeloeste_codes`` ablegt [M44].
+
+    Mit Geheimnis HMAC-SHA256 (dieselbe Technik wie ``shop.nummernzeichen``): Wer eine
+    Sicherung des eigenen Schemas hat, kann die 2^40 Codes dann nicht durchprobieren. Ohne
+    Geheimnis SHA-256 wie bisher. Beide Formen sind 64 Hexziffern - kein Schemaschritt.
+    Die Frage an ``verknuepfcodes`` bleibt SHA-256: Diese Tabelle schreibt das PLUGIN."""
+    if not geheimnis:
+        return hashlib.sha256(code.encode("ascii")).hexdigest()
+    return hmac.new(geheimnis, code.encode("ascii"), hashlib.sha256).hexdigest()
+
+
 class Ausgang(Enum):
     VERKNUEPFT = "verknuepft"
     FORMAT = "format"
@@ -120,7 +138,7 @@ class Ergebnis:
 
 
 def loese_ein(eingabe: str | None, adresse: str, *, quelle: Quelle, bremse: Bremse,
-              uhr: Uhr) -> Ergebnis:
+              uhr: Uhr, geheimnis: bytes | None = None) -> Ergebnis:
     """Löst einen Code ein. Datenbankfehler gehen als DatenFehler an den Aufrufer."""
     code = normalisiere(eingabe)
     if code is None:
@@ -141,13 +159,16 @@ def loese_ein(eingabe: str | None, adresse: str, *, quelle: Quelle, bremse: Brem
             fehlschlag = True
             return Ergebnis(Ausgang.UNGUELTIG, satz=SATZ_UNGUELTIG)
 
+        abgelegt = ablage_hash(code, geheimnis)
         try:
+            if abgelegt != h:
+                quelle.schreibe_eigen(EIGEN_CODE_UMSCHREIBEN, {"alt": h, "neu": abgelegt})
             quelle.schreibe_eigen(EIGEN_CODE_EINTRAGEN,
-                                  {"h": h, "spieler": spieler, "jetzt": jetzt})
+                                  {"h": abgelegt, "spieler": spieler, "jetzt": jetzt})
         except Doppelt:
             fehlschlag = True
             return Ergebnis(Ausgang.UNGUELTIG, satz=SATZ_UNGUELTIG)
-        return Ergebnis(Ausgang.VERKNUEPFT, spieler=spieler, code_hash=h)
+        return Ergebnis(Ausgang.VERKNUEPFT, spieler=spieler, code_hash=abgelegt)
     finally:
         # Genau einmal je durchgelassenem Versuch - auch wenn die Datenbank wirft.
         bremse.fertig(adresse, fehlschlag)

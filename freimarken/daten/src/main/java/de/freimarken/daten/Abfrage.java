@@ -41,16 +41,22 @@ final class Abfrage {
         }
     }
 
+    /** Mit der Lesewiederholung aus {@link Datenbank#mitLesewiederholung} [L44]. */
     <T> List<T> lies(Leser<T> leser, String sql, Object... werte) {
-        try (PreparedStatement satz = datenbank.verbindung().prepareStatement(sql)) {
-            setze(satz, werte);
-            List<T> gelesen = new ArrayList<>();
-            try (ResultSet zeilen = satz.executeQuery()) {
-                while (zeilen.next()) {
-                    gelesen.add(leser.lies(zeilen));
+        try {
+            return datenbank.mitLesewiederholung(c -> {
+                try (PreparedStatement satz = c.prepareStatement(sql)) {
+                    setze(satz, werte);
+                    // Je Versuch eine frische Liste - ein halber erster Versuch liest nicht mit.
+                    List<T> gelesen = new ArrayList<>();
+                    try (ResultSet zeilen = satz.executeQuery()) {
+                        while (zeilen.next()) {
+                            gelesen.add(leser.lies(zeilen));
+                        }
+                    }
+                    return List.copyOf(gelesen);
                 }
-            }
-            return List.copyOf(gelesen);
+            });
         } catch (SQLException fehler) {
             throw gestoert(sql, fehler);
         }

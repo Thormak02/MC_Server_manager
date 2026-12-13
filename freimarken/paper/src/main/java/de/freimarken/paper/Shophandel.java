@@ -295,6 +295,29 @@ final class Shophandel {
     /** Die Neukaufsperre der Grundsteuer - ab Werk nie gesperrt [08.12.2026, F3]. */
     private volatile Steuersperre steuersperre = Steuersperre.NIE;
 
+    /**
+     * Wer erfaehrt, dass an einem SPIELERSHOP gehandelt wurde [13.12.2026, K44 Nacharbeit] -
+     * die Shopbesitzer-Meldung. Gerufen an der EINEN Stelle, an der ein Handel vollzogen
+     * ist, und nur fuer {@link Sorte#SHOP}: Bundshop und Bundesmarkt haben keinen Besitzer,
+     * der davon hoeren muesste. Der Melder darf die Datenbank nicht fragen (Hauptfaden).
+     */
+    interface Handelsmelder {
+        /** Meldet nichts - ab Werk, bis das Plugin den echten hereingibt. */
+        Handelsmelder STUMM = (shop, kunde, art, handel) -> { };
+
+        void gehandelt(Kistenshop shop, UUID kunde, Handelsart art, Shopregel.Handel handel);
+    }
+
+    private volatile Handelsmelder melder = Handelsmelder.STUMM;
+
+    /** Den echten Melder hereingeben - einmal beim Start. */
+    void gibMelder(Handelsmelder melder) {
+        if (melder == null) {
+            throw new IllegalArgumentException("Kein Melder ist Handelsmelder.STUMM, nicht null");
+        }
+        this.melder = melder;
+    }
+
     /** Die echte Sperre hereingeben - einmal beim Start. */
     public void gibSteuersperre(Steuersperre sperre) {
         this.steuersperre = Steuersperre.pruefe(sperre);
@@ -466,7 +489,12 @@ final class Shophandel {
                 List.of(new Weg(zahler, empfaenger, handel.preis(), handel.gebuehr())),
                 () -> uebergib(kunde, shop, gibt, nimmt, handel.stueck()));
         return switch (ausgang.ergebnis()) {
-            case VOLLZOGEN -> new Ausgang(Bescheid.GEHANDELT, art, shop, handel, stufenpreis);
+            case VOLLZOGEN -> {
+                if (sorte == Sorte.SHOP) {
+                    melde(shop, kunde, art, handel);
+                }
+                yield new Ausgang(Bescheid.GEHANDELT, art, shop, handel, stufenpreis);
+            }
             case NICHT_GEDECKT -> absage(art == Handelsart.KUNDE_KAUFT
                     ? Bescheid.KEIN_GELD : Bescheid.SHOP_PLEITE, art, shop);
             case GESTOERT -> {
@@ -482,6 +510,20 @@ final class Shophandel {
                 yield absage(Bescheid.UNGEWISS, art, shop);
             }
         };
+    }
+
+    /**
+     * Die Shopbesitzer-Meldung [K44 Nacharbeit] - NACH dem Vollzug, darum faengt sie selbst:
+     * Ein Wurf hier machte aus einem gebuchten Handel ein GESTOERT.
+     */
+    private void melde(Kistenshop shop, UUID kunde, Handelsart art, Shopregel.Handel handel) {
+        try {
+            melder.gehandelt(shop, kunde, art, handel);
+        } catch (RuntimeException fehler) {
+            protokoll.log(Level.WARNING, "Shopmeldung zu " + shop.schluessel()
+                    + " liess sich nicht vermerken (" + fehler.getClass().getSimpleName()
+                    + ") - der Handel selbst ist gebucht", fehler);
+        }
     }
 
     /** Die ganze Ware oder keine: Kommt sie nicht an, liegt sie wieder, wo sie war. */

@@ -396,6 +396,33 @@ public final class Kosmetikhaus {
     private volatile Predicate<UUID> mitglied = wer -> false;
 
     /**
+     * Welche TITEL-Posten ein Teamrollen-Wort tragen [K44] - nach Postenname. Ein solcher
+     * Titel ist fuer Spieler UNBEKANNT: nicht in der Tafel, nicht kaufbar, nicht
+     * anlegbar. Ohne Quelle ist nichts gesperrt; der Plugin-Aufbau reicht
+     * {@link Titelsperre} herein.
+     */
+    private volatile Predicate<String> titelGesperrt = schluessel -> false;
+
+    /** Siehe {@link #titelGesperrt}. */
+    public void gibTitelsperre(Predicate<String> frage) {
+        if (frage == null) {
+            throw new IllegalArgumentException("Ohne Frage heisst: kein Titel gesperrt");
+        }
+        this.titelGesperrt = frage;
+    }
+
+    /** Ob dieser Posten ein gesperrter Titel ist [K44]. */
+    private boolean gesperrt(Kosmetikposten posten) {
+        return posten.art() == Kosmetikart.TITEL && titelGesperrt.test(posten.schluessel());
+    }
+
+    /** Der Posten, wie ein SPIELER ihn sieht - ein gesperrter Titel fehlt [K44]. */
+    private static Optional<Kosmetikposten> ohneSperre(Optional<Kosmetikposten> gefunden,
+                                                       Kosmetikhaus haus) {
+        return gefunden.filter(posten -> !haus.gesperrt(posten));
+    }
+
+    /**
      * Die Mitgliedsfrage hereingeben - einmal beim Start [09.12.2026, C11]. Ohne sie legt
      * niemand einen Posten mit {@code nur-mitglied} an.
      */
@@ -415,12 +442,69 @@ public final class Kosmetikhaus {
     }
 
     /**
+     * Wie viele weitere Heimatpunkte dieser Spieler im Muenzhaus besitzt [12.12.2026, I44] -
+     * DIE Stelle, die {@code Heimatbuch.plaetze} fragt.
+     *
+     * <p>Gezaehlt wird BESITZ (nicht die Auswahl) unter der Art
+     * {@link Kosmetikart#HEIMATPLATZ}, und nur Posten, die heute so in der Datei stehen:
+     * Ein gestrichener Posten ruht wie jede andere unbrauchbare Kosmetik. Eine stoerende
+     * Ablage zaehlt null - dann ruhen die Plaetze, statt den Heimweg zu werfen.
+     *
+     * <p>Ein Posten mit {@code nur-mitglied} zaehlt nur, solange der Spieler eine Stufe hat
+     * [I44-Behebung] - dieselbe Frage wie bei {@code trage}; ohne Stufe ruht sein Platz
+     * (Entscheidung 07.12.: Plaetze ueber der Grenze ruhen nach Mitgliedsverlust). Eine
+     * stoerende Mitgliedsfrage zaehlt wie "keine Stufe".
+     */
+    public int heimatplaetze(UUID spieler) {
+        if (spieler == null) {
+            return 0;
+        }
+        List<Kosmetikstueck> besitz;
+        try {
+            besitz = ablage.besitz(spieler);
+        } catch (RuntimeException fehler) {
+            return 0;
+        }
+        int zahl = 0;
+        Boolean mitStufe = null;
+        for (Kosmetikstueck stueck : besitz) {
+            if (stueck.art() != Kosmetikart.HEIMATPLATZ) {
+                continue;
+            }
+            Optional<Kosmetikposten> posten = haus.werte().kosmetik().posten(stueck.posten())
+                    .filter(p -> p.art() == Kosmetikart.HEIMATPLATZ);
+            if (posten.isEmpty()) {
+                continue;
+            }
+            if (posten.get().nurMitglied()) {
+                if (mitStufe == null) {
+                    mitStufe = hatStufe(spieler);
+                }
+                if (!mitStufe) {
+                    continue;
+                }
+            }
+            zahl++;
+        }
+        return zahl;
+    }
+
+    /** Die Mitgliedsfrage fuer {@link #heimatplaetze} - eine Stoerung heisst: keine Stufe. */
+    private boolean hatStufe(UUID spieler) {
+        try {
+            return mitglied.test(spieler);
+        } catch (RuntimeException fehler) {
+            return false;
+        }
+    }
+
+    /**
      * Ob dieser Schluessel ein Kosmetikposten ist - die Weiche im Kaufbefehl.
      *
      * <p>Gefragt bei jedem Gebrauch, damit {@code /freimarken neuladen} die Weiche erreicht.
      */
     public boolean kennt(String posten) {
-        return haus.werte().kosmetik().posten(posten).isPresent();
+        return ohneSperre(haus.werte().kosmetik().posten(posten), this).isPresent();
     }
 
     /**
@@ -540,7 +624,8 @@ public final class Kosmetikhaus {
      */
     public Entscheid trage(UUID spieler, String schluessel, Optional<Parzelle> stadtHier) {
         pruefePflichten(spieler, stadtHier);
-        Optional<Kosmetikposten> gesucht = haus.werte().kosmetik().posten(schluessel);
+        Optional<Kosmetikposten> gesucht =
+                ohneSperre(haus.werte().kosmetik().posten(schluessel), this);
         if (gesucht.isEmpty()) {
             return Entscheid.nein(Bescheid.UNBEKANNT);
         }
@@ -576,7 +661,8 @@ public final class Kosmetikhaus {
      */
     public Entscheid lege(UUID spieler, String schluessel, Optional<Parzelle> stadtHier) {
         pruefePflichten(spieler, stadtHier);
-        Optional<Kosmetikposten> gesucht = haus.werte().kosmetik().posten(schluessel);
+        Optional<Kosmetikposten> gesucht =
+                ohneSperre(haus.werte().kosmetik().posten(schluessel), this);
         if (gesucht.isEmpty()) {
             return Entscheid.nein(Bescheid.UNBEKANNT);
         }
@@ -634,6 +720,9 @@ public final class Kosmetikhaus {
             }
             List<Zeile> zeilen = new ArrayList<>();
             for (Kosmetikposten posten : kosmetik.posten()) {
+                if (gesperrt(posten)) {
+                    continue;
+                }
                 boolean stadtart = posten.art().traeger() == Kosmetikart.Traeger.STADT;
                 List<Kosmetikstueck> besitz = stadtart ? stadtBesitz : spielerBesitz;
                 Map<Kosmetikart, String> auswahl = stadtart ? stadtAuswahl : spielerAuswahl;
@@ -676,7 +765,8 @@ public final class Kosmetikhaus {
             // Kosmetik nicht.
             return Entscheid.nein(Bescheid.AUS);
         }
-        Optional<Kosmetikposten> gesucht = werte.kosmetik().posten(schluessel);
+        Optional<Kosmetikposten> gesucht =
+                ohneSperre(werte.kosmetik().posten(schluessel), this);
         if (gesucht.isEmpty()) {
             return Entscheid.nein(Bescheid.UNBEKANNT);
         }

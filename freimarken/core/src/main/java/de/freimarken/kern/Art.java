@@ -10,7 +10,7 @@ import java.util.stream.Stream;
  *
  * <p>Alle Arten liegen in derselben Tabelle. Das ist der Kniff aus Plan 6.1: Ein
  * Grundstueck in einer Freistadt ist derselbe Datensatz wie eine Parzelle in der
- * Marktstadt, nur mit einem Elternteil. Dadurch faellt der Spielermarkt - Stadtbesitzer
+ * Markstadt, nur mit einem Elternteil. Dadurch faellt der Spielermarkt - Stadtbesitzer
  * vergeben eigene Grundstuecke zu eigenen Preisen - aus dem Modell heraus, statt eine
  * Sonderlocke zu brauchen.
  *
@@ -31,7 +31,7 @@ import java.util.stream.Stream;
  */
 public enum Art {
 
-    /** Ein Feld im Raster der Marktstadt. Das einzige, was heute entsteht. */
+    /** Ein Feld im Raster der Markstadt. Das einzige, was heute entsteht. */
     PARZELLE("parzelle"),
 
     /** Mehrere zusammengelegte Felder. Hat selbst keine Rasterzelle - siehe Plan 6.3. */

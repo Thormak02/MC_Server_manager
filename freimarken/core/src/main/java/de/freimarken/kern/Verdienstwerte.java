@@ -80,7 +80,8 @@ import java.util.Set;
 public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int faktorProzent,
                              int bodenProzent, Map<Taetigkeit, Integer> stundenmengen,
                              Set<String> spawngruende, Set<String> saatgut,
-                             Lohntafel loehne, Map<String, Integer> inselbonus) {
+                             Lohntafel loehne, Map<String, Integer> inselbonus,
+                             Set<String> generator, Set<String> vorrat) {
 
     public static final String PFAD_TAGESDECKEL = "verdienst.tagesdeckel";
 
@@ -100,6 +101,30 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
 
     /** Die Bloecke, die beim Setzen KEINE Marke bekommen - Saatgut waechst nach. */
     public static final String PFAD_SAATGUT = "verdienst.saatgut";
+
+    /**
+     * Was ein Lava-Wasser-Generator formt und darum eine Marke bekommt [J44, Weltregeln
+     * Berufe, Entscheid 12.12.2026] - der geformte Block zahlt beim Abbauen nichts.
+     */
+    public static final String PFAD_GENERATOR = "verdienst.generator";
+
+    /**
+     * Was als Vorrat zaehlt [J44-Behebung, Verdienst-Ereignis vorratshaltung]: Wer einen
+     * Lieferauftrag des Auftragsbretts mit einer dieser Waren ERFUELLT (die letzte
+     * Lieferung), verdient das Ereignis. Leer = das Ereignis zahlt nie.
+     */
+    public static final String PFAD_VORRAT = "verdienst.vorrat";
+
+    /**
+     * Die Verdienst-Ereignisse, die das Programm kennt [J44] - je eines hat einen Haken
+     * in seinem System (Rennleitung, Auftragsbuch, Seehandel; vorratshaltung = ein erfuellter
+     * Lieferauftrag mit Ware aus {@link #PFAD_VORRAT}). Ein anderer Name unter
+     * {@code ereignis} in der Lohnliste waere eine Zeile, die nie wirkt, und wird
+     * beklagt. Kein Einstellwert: Ein neues Ereignis braucht seinen Haken im Programm.
+     */
+    public static final Set<String> EREIGNISSE = Set.of("bootsrennen", "auftragsbau",
+            "vorratshaltung",
+            "seehandel");
 
     /** Der Abschnitt mit den Loehnen - je Beruf, Taetigkeit und Name. */
     public static final String PFAD_LOEHNE = "verdienst.loehne";
@@ -195,7 +220,8 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
             Taetigkeit.ERNTEN, 2_000,
             Taetigkeit.FISCHEN, 300,
             Taetigkeit.TOETEN, 300,
-            Taetigkeit.ZUECHTEN, 150);
+            Taetigkeit.ZUECHTEN, 150,
+            Taetigkeit.EREIGNIS, 30);
 
     /**
      * Die Entstehungsgruende, aus denen ein getoetetes Wesen zahlt.
@@ -256,6 +282,22 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
     public static final Map<String, Integer> VORGABE_INSELBONUS = Map.of("fischer", 50);
 
     /**
+     * Die ausgelieferte Generatorliste [J44]: was Lava und Wasser formen. Ein
+     * Pflastersteingenerator liefert sonst endlos Stein an derselben Stelle, den kein
+     * Spieler gesetzt hat - und jeder Brocken zahlte als Bergbau.
+     */
+    public static final Set<String> VORGABE_GENERATOR = Set.of(
+            "cobblestone", "stone", "basalt", "obsidian");
+
+    /**
+     * Die ausgelieferte Vorratsliste [J44-Behebung]: haltbare Nahrung und ihre Grundstoffe -
+     * was ein Mueller fuer andere einlagert.
+     */
+    public static final Set<String> VORGABE_VORRAT = Set.of("wheat", "bread", "hay_block",
+            "potato", "baked_potato", "carrot", "beetroot", "apple", "pumpkin_pie", "cookie",
+            "cake", "dried_kelp_block", "sugar", "cocoa_beans", "sweet_berries");
+
+    /**
      * Die Vorgabe traegt eine LEERE Lohntafel - und das ist Absicht.
      *
      * <p>Jede andere Vorgabe dieses Projekts steht im Programm, damit sie nicht fehlen
@@ -271,7 +313,8 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
     public static final Verdienstwerte VORGABE = new Verdienstwerte(VORGABE_TAGESDECKEL,
             VORGABE_VOLL_BIS, VORGABE_STUFE, VORGABE_FAKTOR_PROZENT,
             VORGABE_BODEN_PROZENT, VORGABE_STUNDENMENGEN, VORGABE_SPAWNGRUENDE,
-            VORGABE_SAATGUT, Lohntafel.ausLoehnen(List.of()), VORGABE_INSELBONUS);
+            VORGABE_SAATGUT, Lohntafel.ausLoehnen(List.of()), VORGABE_INSELBONUS,
+            VORGABE_GENERATOR, VORGABE_VORRAT);
 
     public Verdienstwerte {
         if (inselbonus == null) {
@@ -328,6 +371,8 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
         stundenmengen = gepruefteMengen(stundenmengen);
         spawngruende = kleineMenge(spawngruende, "spawngruende");
         saatgut = kleineMenge(saatgut, "saatgut");
+        generator = kleineMenge(generator, "generator");
+        vorrat = kleineMenge(vorrat, "vorrat");
     }
 
     /**
@@ -400,6 +445,38 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
                 && saatgut.contains(material.trim().toLowerCase(Locale.ROOT));
     }
 
+    /**
+     * Ob dieser GEFORMTE Block eine Marke bekommt [J44] - Lava und Wasser haben ihn
+     * gemacht, kein Spieler und keine Welt. Er zahlt dann beim Abbauen nichts.
+     */
+    public boolean istGeneratorblock(String material) {
+        return material != null
+                && generator.contains(material.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Ob eine Ware als Vorrat zaehlt [J44-Behebung] - der nackte Materialname, ohne
+     * {@code minecraft:}, Gross-/Kleinschreibung egal.
+     */
+    public boolean istVorratsware(String material) {
+        return material != null
+                && vorrat.contains(material.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /** Dieselben Werte mit einer anderen Vorratsliste [J44-Behebung]. */
+    public Verdienstwerte mitVorrat(Set<String> andere) {
+        return new Verdienstwerte(tagesdeckel, vollBis, stufe, faktorProzent,
+                bodenProzent, stundenmengen, spawngruende, saatgut, loehne, inselbonus,
+                generator, andere);
+    }
+
+    /** Dieselben Werte mit einer anderen Generatorliste [J44]. */
+    public Verdienstwerte mitGenerator(Set<String> andere) {
+        return new Verdienstwerte(tagesdeckel, vollBis, stufe, faktorProzent,
+                bodenProzent, stundenmengen, spawngruende, saatgut, loehne, inselbonus,
+                andere, vorrat);
+    }
+
     /** Ob ein Wesen aus diesem Grund entstanden beim Toeten zahlt. */
     public boolean zahltAusGrund(String spawngrund) {
         return spawngrund != null
@@ -418,13 +495,15 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
     public Verdienstwerte mitMinderung(long deckel, int bisVoll, int breite,
                                        int faktor, int boden) {
         return new Verdienstwerte(deckel, bisVoll, breite, faktor, boden, stundenmengen,
-                spawngruende, saatgut, loehne, inselbonus);
+                spawngruende, saatgut, loehne, inselbonus,
+                generator, vorrat);
     }
 
     /** Dieselben Werte mit einer anderen Lohntafel. */
     public Verdienstwerte mitLoehnen(Lohntafel andere) {
         return new Verdienstwerte(tagesdeckel, vollBis, stufe, faktorProzent,
-                bodenProzent, stundenmengen, spawngruende, saatgut, andere, inselbonus);
+                bodenProzent, stundenmengen, spawngruende, saatgut, andere, inselbonus,
+                generator, vorrat);
     }
 
     /** Dieselben Werte mit einer anderen Stundenmenge fuer EINE Taetigkeit. */
@@ -432,13 +511,15 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
         Map<Taetigkeit, Integer> geaendert = new LinkedHashMap<>(stundenmengen);
         geaendert.put(taetigkeit, menge);
         return new Verdienstwerte(tagesdeckel, vollBis, stufe, faktorProzent,
-                bodenProzent, geaendert, spawngruende, saatgut, loehne, inselbonus);
+                bodenProzent, geaendert, spawngruende, saatgut, loehne, inselbonus,
+                generator, vorrat);
     }
 
     /** Dieselben Werte mit einer anderen Weissliste der Entstehungsgruende. */
     public Verdienstwerte mitSpawngruenden(Set<String> andere) {
         return new Verdienstwerte(tagesdeckel, vollBis, stufe, faktorProzent,
-                bodenProzent, stundenmengen, andere, saatgut, loehne, inselbonus);
+                bodenProzent, stundenmengen, andere, saatgut, loehne, inselbonus,
+                generator, vorrat);
     }
 
     /**
@@ -459,13 +540,15 @@ public record Verdienstwerte(long tagesdeckel, int vollBis, int stufe, int fakto
     /** Dieselben Werte mit einem anderen Inselbonus. */
     public Verdienstwerte mitInselbonus(Map<String, Integer> andere) {
         return new Verdienstwerte(tagesdeckel, vollBis, stufe, faktorProzent,
-                bodenProzent, stundenmengen, spawngruende, saatgut, loehne, andere);
+                bodenProzent, stundenmengen, spawngruende, saatgut, loehne, andere,
+                generator, vorrat);
     }
 
     /** Dieselben Werte mit einer anderen Saatgutliste. */
     public Verdienstwerte mitSaatgut(Set<String> andere) {
         return new Verdienstwerte(tagesdeckel, vollBis, stufe, faktorProzent,
-                bodenProzent, stundenmengen, spawngruende, andere, loehne, inselbonus);
+                bodenProzent, stundenmengen, spawngruende, andere, loehne, inselbonus,
+                generator, vorrat);
     }
 
     /**

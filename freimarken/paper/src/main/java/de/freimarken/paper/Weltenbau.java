@@ -27,10 +27,10 @@ import org.bukkit.plugin.java.JavaPlugin;
  * Legt die Welten aus der Liste an und setzt ihre Grenzen.
  *
  * <p>Die Reihenfolge der Datei bleibt die Reihenfolge der Erzeugung. Das ist kein Zufall:
- * Die Marktstadt steht oben, und wenn an ihr etwas schiefgeht, faellt es auf, bevor
+ * Die Markstadt steht oben, und wenn an ihr etwas schiefgeht, faellt es auf, bevor
  * Minuten in die uebrigen Welten geflossen sind.
  *
- * <p>Die Grenze der Marktstadt setzt diese Klasse NICHT. Sie rundet auf ganze Rasterzellen
+ * <p>Die Grenze der Markstadt setzt diese Klasse NICHT. Sie rundet auf ganze Rasterzellen
  * und liefert die {@code Stadtgrenze}, aus der die Parzellennummern kommen - das bleibt im
  * Plugin, wo auch das Besitzbuch entsteht. Hier steht die Grenze fuer alle anderen, und
  * dafuer gilt dieselbe Regel ohne die Rundung.
@@ -46,13 +46,13 @@ final class Weltenbau {
     private static final String AUSWEIS = "ausweis";
 
     private final JavaPlugin plugin;
-    private final MarktstadtGenerator raster;
+    private final MarkstadtGenerator raster;
     private final StadtfelderGenerator stadtfelder;
     private final InselnGenerator inseln;
     private final WolkenGenerator wolken;
     private final Logger protokoll;
 
-    Weltenbau(JavaPlugin plugin, MarktstadtGenerator raster,
+    Weltenbau(JavaPlugin plugin, MarkstadtGenerator raster,
               StadtfelderGenerator stadtfelder, InselnGenerator inseln,
               WolkenGenerator wolken, Logger protokoll) {
         this.plugin = plugin;
@@ -154,7 +154,7 @@ final class Weltenbau {
             } catch (RuntimeException fehler) {
                 // Eine Welt reisst die anderen nicht mit - und vor allem nicht den Rest
                 // des Starts. Flog hier etwas, kam onEnable nie bis zur Schutzwache: Die
-                // Marktstadt stand geladen da, voller Parzellen, und jeder durfte
+                // Markstadt stand geladen da, voller Parzellen, und jeder durfte
                 // ueberall bauen. Sieben Welten weiter unten in der Liste reichen dafuer.
                 protokoll.log(Level.SEVERE, "Welt " + angabe.name() + " konnte nicht"
                         + " angelegt werden - uebersprungen.", fehler);
@@ -231,7 +231,7 @@ final class Weltenbau {
         if (!stand.equals(soll)) {
             // Mehr als klagen ist von hier aus nicht moeglich: Der Ausweis liegt in der
             // level.dat und ist erst lesbar, wenn die Welt geladen IST. Den teuren Fall -
-            // die Marktstadt als gewoehnliche Welt - fange deshalb nicht ich ab, sondern
+            // die Markstadt als gewoehnliche Welt - fange deshalb nicht ich ab, sondern
             // Weltenliste, bevor hier eine Welt angefasst wird.
             protokoll.severe("Welt " + angabe.name() + " wurde als " + stand + " angelegt,"
                     + " die Liste sagt " + soll + ". Was im Boden liegt, bleibt wie es"
@@ -296,7 +296,7 @@ final class Weltenbau {
     }
 
     /**
-     * Setzt die Grenze einer gewoehnlichen Welt - nach derselben Regel wie die Marktstadt.
+     * Setzt die Grenze einer gewoehnlichen Welt - nach derselben Regel wie die Markstadt.
      *
      * <p>Bei jedem Start neu, aus demselben Grund: Die Grenze steht nicht in der level.dat,
      * sondern in einer eigenen Datei unter {@code data/minecraft/world_border.dat}. Ein
@@ -315,7 +315,7 @@ final class Weltenbau {
         }
         // Bei den Stadtfeldern und bei den Inseln ist die Zahl in der Datei ein WUNSCH
         // und kein Mass [11.11.2026]: Sie wird auf ganze Felder abgerundet, genau wie die
-        // Marktstadt ihre Kante aus dem Parzellenraster ableitet. 6000 ist kein Vielfaches
+        // Markstadt ihre Kante aus dem Parzellenraster ableitet. 6000 ist kein Vielfaches
         // von 288 - eine Grenze von 6000 um 0/0 schnitt 84 Felder an und lief mitten durch
         // Feld 10, dessen Mitte bei 3007 liegt. Ein Warp dorthin haette den Spieler VOR
         // die eigene Weltgrenze gesetzt. Bei Hafenwerder ist es 5000 zu 256.

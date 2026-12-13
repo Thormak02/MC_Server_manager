@@ -53,7 +53,7 @@ class InselwacheTest {
 
     private static final String HAFENWERDER = "freimarken:hafenwerder";
 
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
 
     private static final UUID ANNA = Spielerprobe.kennungAus(1);
 
@@ -95,13 +95,13 @@ class InselwacheTest {
         // Blockereignis des Servers, und in jeder anderen Welt soll sie nach einem
         // Zeichenkettenvergleich fertig sein - ohne Plan und ohne Datenbank.
         //
-        // DIESELBEN Koordinaten wie ein Inselfeld, nur in der Marktstadt: Faellt die
+        // DIESELBEN Koordinaten wie ein Inselfeld, nur in der Markstadt: Faellt die
         // Weltpruefung weg, saehe die Regel hier eine Insel.
         Inselwache wache = wache();
 
         assertEquals(Schutzwache.Ortsregel.Urteil.NICHT_ZUSTAENDIG,
-                wache.pruefe(bert.spieler(), BAUEN, ort(MARKTSTADT, 319, 64, 319)));
-        assertTrue(!wache.zustaendig(ort(MARKTSTADT, 319, 64, 319)),
+                wache.pruefe(bert.spieler(), BAUEN, ort(MARKSTADT, 319, 64, 319)));
+        assertTrue(!wache.zustaendig(ort(MARKSTADT, 319, 64, 319)),
                 "und sie haelt sich dort auch nicht fuer zustaendig");
     }
 
@@ -110,7 +110,7 @@ class InselwacheTest {
     void inHafenwerderImmerZustaendig() {
         // Der Unterschied zum Ladenschutz, und er ist die Sache selbst: Dort entscheidet
         // die EINHEIT, hier die WELT. Waere das Meer nicht zustaendig, fiele es an das
-        // Besitzbuch der Marktstadt durch - und das rechnete mit floorDiv(x, 71) eine
+        // Besitzbuch der Markstadt durch - und das rechnete mit floorDiv(x, 71) eine
         // Parzellennummer aus einer Koordinate von Hafenwerder.
         Inselwache wache = wache();
         int imMeer = buch.plan().feldAnfang(1) + Inselplan.INSEL_KANTE + 5;
@@ -256,9 +256,9 @@ class InselwacheTest {
     void grundNachWeltwechsel() {
         // Zwischen dem Urteil und dieser Frage kann der Spieler die Welt gewechselt
         // haben. Dann ist der allgemeine Satz die ehrlichere Auskunft - eine Antwort
-        // ueber ein Inselfeld in der Marktstadt waere eine Erfindung.
+        // ueber ein Inselfeld in der Markstadt waere eine Erfindung.
         String balken = Sprachprobe.bild(wache().grund(anna.spieler(), BAUEN,
-                ort(MARKTSTADT, 319, 64, 319)));
+                ort(MARKSTADT, 319, 64, 319)));
 
         assertTrue(balken.contains("nicht nachsehbar"), balken);
     }

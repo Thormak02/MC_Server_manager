@@ -66,11 +66,11 @@ import org.bukkit.event.player.PlayerQuitEvent;
  * genau der Fehler, gegen den der Zwischenspeicher vor dem Lager schon gebaut ist. Dass
  * ein {@code /beruf waehlen} sofort wirkt, besorgt dessen Leerung bei jedem Schreibzug.
  *
- * <p><b>Was NICHT hier haengt</b>, benannt statt stillschweigend offen: Der Reeder soll
- * laut Plan 9.1 an Seehandel und Bootsrennen verdienen, der Mueller an Vorratshaltung, der
- * Gerber an Ruestung und der Architekt am Auftragsbau. Das sind keine Ereignisse, sondern
- * eigene Systeme - sie kommen mit ihrem eigenen Bauschritt. Bis dahin verdienen diese vier
- * an den Taetigkeiten, die es gibt.
+ * <p><b>Verdienst-Ereignisse [J44]</b>: Seehandel und Bootsrennen (Reeder) und Auftragsbau
+ * (Architekt) sind eigene Systeme; sie rufen {@link #verdieneEreignis} mit ihrem Namen,
+ * und gezahlt wird ueber dieselbe Lohnliste (Taetigkeit {@code ereignis}). Offen bleiben
+ * die Vorratshaltung des Muellers und die Ruestung des Gerbers - sie verdienen an den
+ * Taetigkeiten, die es gibt.
  */
 final class Verdienstwache implements Listener {
 
@@ -362,7 +362,10 @@ final class Verdienstwache implements Listener {
             // Haustier (zahm, benannt, angeleint) - siehe zahltWesen.
             return;
         }
-        verdiene(toeter, null, Taetigkeit.TOETEN, namenVon(gefallen.getType()), 1);
+        // [Q45] Wie oft der Lohn der Grundart zaehlt - Gegnermarke.lohnfaktor: 1 gewoehnlich,
+        // der Faktor der Art fuer besondere Mobs (durch Minderung und Stundenmenge).
+        verdiene(toeter, null, Taetigkeit.TOETEN, namenVon(gefallen.getType()),
+                Gegnermarke.lohnfaktor(gefallen));
     }
 
     /**
@@ -427,6 +430,45 @@ final class Verdienstwache implements Listener {
         // Der Ort wird hier NICHT gebraucht: Die Setzwache hat die Marke schon gesetzt
         // und sagt mit ihrer Zahl, dass diese Positionen noch nie bezahlt wurden.
         verdiene(wer, null, Taetigkeit.SETZEN, namenVon(art), neueMarken);
+    }
+
+    /**
+     * Ein Verdienst-Ereignis [J44, Entscheid 12.12.2026] - ein beendetes Bootsrennen, ein
+     * abgenommener Auftragsbau, eine Seehandelsfahrt. Derselbe Lohnweg wie jede andere
+     * Taetigkeit (Lohnliste, Minderung, Stundenmenge, Buchung im Takt), aber ohne Welt und
+     * ohne Marke: Das Ereignis hat keinen Block, und sein System hat schon geprueft, dass
+     * es stattfand. Kein Tagesdeckel ausser dem allgemeinen (Entscheid 06.12.2026).
+     *
+     * @param kennung  wer es vollbracht hat
+     * @param online   der Spieler, wenn er da ist (fuer den Handbalken) - sonst {@code null};
+     *                 gebucht wird dann trotzdem, im naechsten Takt
+     * @param ereignis der Name aus {@link Verdienstwerte#EREIGNISSE}
+     * @return ob etwas gezaehlt wurde (Beruf mit Lohnzeile)
+     */
+    boolean verdieneEreignis(UUID kennung, Player online, String ereignis) {
+        if (kennung == null || ereignis == null) {
+            return false;
+        }
+        Set<String> gehalten = gehaltene(kennung);
+        if (gehalten.isEmpty()) {
+            return false;
+        }
+        long gezaehlt;
+        try {
+            gezaehlt = buch.verdiene(kennung, gehalten, Taetigkeit.EREIGNIS, ereignis, false,
+                    zuschlaege(kennung, gehalten), 100);
+        } catch (RuntimeException fehler) {
+            // Der Haken sitzt nach einer fertigen Buchung des Systems (Rennen, Auftrag) -
+            // ein Wurf hier darf sie nicht nachtraeglich als gescheitert erscheinen lassen.
+            protokoll.log(Level.WARNING, "Verdienst-Ereignis " + ereignis + " fuer "
+                    + kennung + " nicht gezaehlt (" + fehler.getClass().getSimpleName()
+                    + ")", fehler);
+            return false;
+        }
+        if (online != null) {
+            zeige(online, kennung);
+        }
+        return gezaehlt > 0L;
     }
 
     /**
@@ -533,7 +575,11 @@ final class Verdienstwache implements Listener {
      * zahlte obendrein.
      */
     static boolean zahltWesen(de.freimarken.kern.Verdienstwerte v, LivingEntity wesen) {
-        return v.zahltAusGrund(grundVon(wesen)) && !istHaustier(wesen);
+        // [Q45] Boss und Gefolge zahlen nie (der Topf zahlt), Glueckstiere auch nicht; ein
+        // besonderer Mob traegt seinen Namen und ist trotzdem kein Haustier (die Gegnerwache
+        // sperrt Zaehmen und Anleinen).
+        return Gegnermarke.lohnfaktor(wesen) > 0 && v.zahltAusGrund(grundVon(wesen))
+                && (Gegnermarke.istElite(wesen) || !istHaustier(wesen));
     }
 
     /** Gezaehmt, benannt oder angeleint. */

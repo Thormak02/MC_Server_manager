@@ -493,3 +493,22 @@ def test_ausgeblendete_kennungen_kommen_als_komma_liste_aus_der_umgebung(monkeyp
     monkeypatch.setenv("FMS_ABZEICHEN_AUSGEBLENDET", SPIELER_A + ",Anna")
     with pytest.raises(ValidationError, match="FMS_ABZEICHEN_AUSGEBLENDET"):
         Einstellungen(_env_file=None)
+
+
+def test_44m_kaestchen_stehen_woertlich_im_entwurf():
+    """Die vier Kästchen der Übersicht stehen wörtlich in der AGB-Fassung [M44]: Die
+    Vertragsbestätigung schickt die AGB mit, und damit den Wortlaut, dem zugestimmt wurde.
+    Ändert jemand ein Kästchen, ohne den Entwurf nachzuziehen, wird diese Probe rot."""
+    import re
+    from pathlib import Path
+
+    wurzel = Path(__file__).resolve().parents[1]
+    vorlage = (wurzel / "vorlagen" / "shop_uebersicht.html").read_text(encoding="utf-8")
+    agb = " ".join((wurzel / "recht" / "entwurf" / "agb.txt").read_text(
+        encoding="utf-8").split())
+    kaestchen = re.findall(r'<input type="checkbox"[^>]*required>(.*?)</label>', vorlage,
+                           flags=re.S)
+    assert len(kaestchen) == 4
+    for roh in kaestchen:
+        text = " ".join(re.sub(r"<[^>]+>|\{\{[^}]*\}\}", "", roh).split())
+        assert "- " + text in agb, text

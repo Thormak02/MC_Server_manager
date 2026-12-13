@@ -40,7 +40,7 @@ class ZurueckBefehlTest {
     private static final Reise.Zutritt ALLES_OFFEN =
             (wer, welt) -> java.util.Optional.empty();
 
-    private static final String WELT = "minecraft:marktstadt";
+    private static final String WELT = "minecraft:markstadt";
 
     private World welt;
     private Rueckweg rueckweg;

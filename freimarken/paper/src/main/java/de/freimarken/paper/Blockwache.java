@@ -4,11 +4,22 @@ import de.freimarken.kern.Blockbuchwerte;
 import de.freimarken.kern.Blockort;
 import de.freimarken.kern.Blocktat;
 import de.freimarken.kern.Blockzeile;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.logging.Logger;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.json.JSONComponentSerializer;
+import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.Sign;
+import org.bukkit.block.sign.Side;
+import org.bukkit.block.sign.SignSide;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -163,6 +174,8 @@ final class Blockwache implements Listener {
             abmelden.run();
             abmelden = null;
         }
+        // Das letzte Trichterfenster zuerst [A43n] - sonst ginge es beim Abschalten verloren.
+        buch.schliesseTrichter(uhr.instant(), true);
         int offen = buch.imStapel();
         int geschrieben = buch.gibAb();
         if (offen > 0) {
@@ -172,6 +185,7 @@ final class Blockwache implements Listener {
     }
 
     private void schlag() {
+        buch.schliesseTrichter(uhr.instant(), false);
         buch.gibAb();
     }
 
@@ -412,9 +426,12 @@ final class Blockwache implements Listener {
         if (!werte.schreibt(welt, tat, gelungen, name)) {
             return;
         }
+        // Der Schildtext [A43n, Schritt 117]: nur wenn ein Schild wirklich geht (Abbau,
+        // Sprengung, Feuer ...) - bei einer Setzung steht dort das NEUE, leere Schild.
+        String schild = gelungen && tat != Blocktat.SETZEN ? Schildtext.vonBlock(block) : "";
         buch.merke(Blockzeile.neu(uhr.instant(), wer,
                 new Blockort(welt, block.getX(), block.getY(), block.getZ()),
-                tat, gelungen, name, vorzustand));
+                tat, gelungen, name, vorzustand).mitSchild(schild));
     }
 
     /** Der Name des Blocks, kleingeschrieben - wie in der Lohnliste. */
@@ -433,8 +450,9 @@ final class Blockwache implements Listener {
      * <p>IM EREIGNIS gelesen, wie der Name: Nach einem Abbau steht dort Luft, und
      * deren Zustand stellt keine Treppe wieder her.
      *
-     * <p>Was hier NICHT mitkommt: der Inhalt von Behaeltern, Schildzeilen und
-     * alles andere, was in Minecraft am Blockzustand (NBT) haengt. Der Rueckweg
+     * <p>Was hier NICHT mitkommt: der Inhalt von Behaeltern und alles andere, was in
+     * Minecraft am Blockzustand (NBT) haengt. Schildzeilen gehen seit Schritt 117 einen
+     * eigenen Weg ({@link Schildtext}, Spalte {@code schild}) [A43n]. Der Rueckweg
      * stellt darum eine leere Truhe an der richtigen Stelle wieder her und nicht
      * ihren Inhalt - das ist ausdruecklich entschieden und steht im Bauplan.
      */
@@ -557,6 +575,160 @@ final class Blockwache implements Listener {
         for (Block block : bloecke) {
             halteFest(Blockzeile.NIEMAND, block, Blocktat.KOLBEN, gelungen,
                     zustandVon(block));
+        }
+    }
+
+    /**
+     * Der Schildtext im Blockbuch [A43n, Schritt 117] - beide Seiten, Farbe, Leuchten und
+     * Wachs als EIN Text.
+     *
+     * <p><b>Zwei Lagen:</b> {@link #alsText}/{@link #aus} sind rein (Text rein, Text raus)
+     * und ohne Server pruefbar; {@link #vonBlock}/{@link #schreibe} sind die Bukkit-Naht.
+     * Jede Zeile als JSON-Komponente (verlustfrei, wie das Spiel sie speichert) - damit
+     * kommen Farben und Auszeichnungen eines Schildes mit. Die Felder sind URL-kodiert und mit {@code ;}
+     * getrennt: kein Zeichen eines Spielertextes kann das Format brechen.
+     *
+     * <p><b>Laenger als {@link #HOECHSTENS} Zeichen wird leer</b>: Die Zeile soll im
+     * Sammelschreiben nie an der Spalte scheitern; ein so langer Text ist ohnehin kein
+     * Schild, das ein Spieler beschriftet hat.
+     */
+    static final class Schildtext {
+
+        /** Obergrenze des Textes; TEXT fasst 65535 Bytes, UTF-8 hoechstens 4 je Zeichen. */
+        static final int HOECHSTENS = 8000;
+
+        /** Kennung der Fassung - eine spaetere Fassung kann die alte noch lesen. */
+        static final String FASSUNG = "s1";
+
+        /** Zeilen je Seite - auch beim Haengeschild. */
+        static final int ZEILEN = 4;
+
+        /** Eine Seite: Farbe (DyeColor-Name), Leuchten, vier Zeilen als JSON-Komponente. */
+        record Seite(String farbe, boolean leuchtet, List<String> zeilen) {
+            Seite {
+                farbe = farbe == null || farbe.isBlank() ? "BLACK" : farbe;
+                List<String> vier = new ArrayList<>();
+                for (int i = 0; i < ZEILEN; i++) {
+                    String z = zeilen != null && i < zeilen.size() ? zeilen.get(i) : "";
+                    vier.add(z == null ? "" : z);
+                }
+                zeilen = List.copyOf(vier);
+            }
+
+            boolean leer() {
+                return zeilen.stream().allMatch(String::isBlank);
+            }
+        }
+
+        /** Das ganze Schild. */
+        record Schrift(Seite vorn, Seite hinten, boolean gewachst) {
+            boolean leer() {
+                return vorn.leer() && hinten.leer() && !gewachst;
+            }
+        }
+
+        private Schildtext() {
+        }
+
+        /** Der Text fuer die Spalte - {@code ""} bei leerem Schild oder ueber der Grenze. */
+        static String alsText(Schrift schrift) {
+            if (schrift == null || schrift.leer()) {
+                return "";
+            }
+            List<String> felder = new ArrayList<>();
+            felder.add(FASSUNG);
+            for (Seite seite : List.of(schrift.vorn(), schrift.hinten())) {
+                felder.add(seite.farbe());
+                felder.add(seite.leuchtet() ? "1" : "0");
+                felder.addAll(seite.zeilen());
+            }
+            felder.add(schrift.gewachst() ? "1" : "0");
+            StringBuilder text = new StringBuilder();
+            for (String feld : felder) {
+                if (!text.isEmpty()) {
+                    text.append(';');
+                }
+                text.append(URLEncoder.encode(feld, StandardCharsets.UTF_8));
+            }
+            return text.length() > HOECHSTENS ? "" : text.toString();
+        }
+
+        /** Das Schild aus der Spalte - oder {@code null}, wenn der Text keins ist. */
+        static Schrift aus(String text) {
+            if (text == null || text.isBlank()) {
+                return null;
+            }
+            String[] roh = text.split(";", -1);
+            int seite = 2 + ZEILEN;
+            if (roh.length != 2 + 2 * seite || !FASSUNG.equals(roh[0])) {
+                return null;
+            }
+            try {
+                List<String> f = new ArrayList<>();
+                for (String teil : roh) {
+                    f.add(URLDecoder.decode(teil, StandardCharsets.UTF_8));
+                }
+                return new Schrift(seite(f, 1), seite(f, 1 + seite),
+                        "1".equals(f.get(f.size() - 1)));
+            } catch (IllegalArgumentException kaputt) {
+                return null;
+            }
+        }
+
+        private static Seite seite(List<String> f, int ab) {
+            return new Seite(f.get(ab), "1".equals(f.get(ab + 1)),
+                    f.subList(ab + 2, ab + 2 + ZEILEN));
+        }
+
+        /**
+         * Der Text des Schildes, das an dieser Stelle STEHT - {@code ""} bei jedem
+         * anderen Block. Erst der Name (billig), dann der Zustand.
+         */
+        static String vonBlock(Block block) {
+            if (!block.getType().name().endsWith("_SIGN")
+                    || !(block.getState(false) instanceof Sign schild)) {
+                return "";
+            }
+            return alsText(new Schrift(lies(schild.getSide(Side.FRONT)),
+                    lies(schild.getSide(Side.BACK)), schild.isWaxed()));
+        }
+
+        private static Seite lies(SignSide seite) {
+            List<String> zeilen = new ArrayList<>();
+            for (Component zeile : seite.lines()) {
+                // Leere Zeile bleibt "" - sonst waere jedes leere Schild ein Text.
+                zeilen.add(Component.empty().equals(zeile) ? ""
+                        : JSONComponentSerializer.json().serialize(zeile));
+            }
+            DyeColor farbe = seite.getColor();
+            return new Seite(farbe == null ? "BLACK" : farbe.name(), seite.isGlowingText(),
+                    zeilen);
+        }
+
+        /** Schreibt den Text in das Schild an dieser Stelle; {@code false}, wenn keins. */
+        static boolean schreibe(Block block, String text) {
+            Schrift schrift = aus(text);
+            if (schrift == null || !(block.getState() instanceof Sign schild)) {
+                return false;
+            }
+            setze(schild.getSide(Side.FRONT), schrift.vorn());
+            setze(schild.getSide(Side.BACK), schrift.hinten());
+            schild.setWaxed(schrift.gewachst());
+            return schild.update(true, false);
+        }
+
+        private static void setze(SignSide seite, Seite gemerkt) {
+            for (int i = 0; i < ZEILEN; i++) {
+                String zeile = gemerkt.zeilen().get(i);
+                seite.line(i, zeile.isBlank() ? Component.empty()
+                        : JSONComponentSerializer.json().deserialize(zeile));
+            }
+            try {
+                seite.setColor(DyeColor.valueOf(gemerkt.farbe()));
+            } catch (IllegalArgumentException unbekannt) {
+                // Eine Farbe aus einer anderen Spielfassung: Text ja, Farbe Werkswert.
+            }
+            seite.setGlowingText(gemerkt.leuchtet());
         }
     }
 }

@@ -40,6 +40,16 @@ PROBE_TABELLE = "probezeilen"
 PROBE_CODEHASH = "c0de" * 16
 
 
+@pytest.fixture(autouse=True)
+def _eigener_datenordner(tmp_path, monkeypatch):
+    """Die Sicherungsarchive dieser Datei landen im Wegwerfordner, nicht in data/backups."""
+    monkeypatch.setenv("MCSM_DATA_DIR", str(tmp_path / "mcsm-data"))
+    from app.core import config
+    config.get_settings.cache_clear()
+    yield
+    config.get_settings.cache_clear()
+
+
 # --------------------------------------------------------------- ohne Datenbank
 
 def test_der_abzug_enthaelt_kein_create_database():

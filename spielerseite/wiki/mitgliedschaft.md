@@ -12,8 +12,8 @@ Jede Stufe leiht dir Kosmetik, **ohne dass du sie kaufst** – so lange die Stuf
 
 | Stufe | Namensfarbe | Laufspur |
 |---|---|---|
-| **Förderer** | Grün | Glut (orangefarbener Staub) |
-| **Stifter** | Gold | Glut (orangefarbener Staub) |
+| **Förderer** | Grün | ![Lohenstaub](/statisch/bilder/gegenstand/blaze_powder.webp) Glut (orangefarbener Staub) |
+| **Stifter** | Gold | ![Lohenstaub](/statisch/bilder/gegenstand/blaze_powder.webp) Glut (orangefarbener Staub) |
 
 - Je Art trägst du eine. **Dein eigener Besitz geht vor**: Hast du schon eine Namensfarbe oder Laufspur gekauft und angelegt, siehst du die, nicht die geliehene.
 - Läuft die Mitgliedschaft ab, **ruht die Leihe**. Was du selbst gekauft hast, bleibt dir. Mit der nächsten Stufe ist die Leihe wieder da.
@@ -49,3 +49,7 @@ Endet deine Mitgliedschaft in weniger als **7 Tagen**, erinnert dich das Spiel b
 Eine eigene Tafel mit deinem Text kann jeder stiften, nicht nur Mitglieder, siehe [Gedenktafeln stiften](/wiki/gedenktafeln).
 
 Mehr zu Farben und Spuren steht bei [Geld](/wiki/geld).
+
+## Deine Bestellung als Beleg
+
+Eine bezahlte Bestellung ist ein Beleg und bleibt so lange gespeichert, wie das Steuerrecht es verlangt: ab Werk **10 Jahre nach dem Ende des Jahres**, in dem du bezahlt hast. Danach löscht die Seite deine Spielerkennung, den Namen des Empfängers und deine Mailadresse aus der Bestellung, ebenso aus einem Widerruf oder einer Kündigung. Die Verwaltung des Servers löscht dann auch deine Spielerkennung und deinen Namen aus ihrer Liste der Mitgliedschaften, frühestens einen Monat nach dem Ende der Mitgliedschaft. Übrig bleiben Bestellnummer, Artikel, Preis und Datum. Mehr dazu steht in der Datenschutzerklärung.

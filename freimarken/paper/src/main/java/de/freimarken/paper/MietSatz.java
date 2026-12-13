@@ -106,6 +106,12 @@ enum MietSatz implements Satz {
     ABSAGE_GESTOERT("laden.absage.gestoert", Art.SATZ),
 
     /**
+     * Die Kuendigung bleibt aus, weil in der Einheit noch Kistenshops stehen [B43] -
+     * WELCHE und WO, statt der allgemeinen Stoerung.
+     */
+    ABSAGE_SHOPS_STEHEN("laden.absage.shops-stehen", Art.SATZ, "laden", "orte"),
+
+    /**
      * Die Miete konnte nicht abgebucht werden - die Warnung [Teil C].
      *
      * <p>Vier Werte, und {@code ausfall} und {@code schranke} stehen BEIDE darin: "Das

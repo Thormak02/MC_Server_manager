@@ -20,7 +20,9 @@ class WirtschaftsgruppeTest {
     /** Wie es der Entwurf festlegt - aufgeschrieben und nicht aus dem Programm geholt. */
     private static final Map<String, String> TAFEL = Map.ofEntries(
             Map.entry("arbeit", "beruf_verlassen beruf_erstattet beruf_verdienst berufsstufe"),
-            Map.entry("bonus", "tagesbonus fundstueck rennen_belohnung jagd_belohnung"),
+            Map.entry("bonus", "tagesbonus fundstueck rennen_belohnung jagd_belohnung"
+                    // [Q45] der Topf der Minibosse
+                    + " gegner_beute"),
             Map.entry("bundesmarkt", "bundesmarkt_verkauf"),
             Map.entry("handel", "bundshop_gekauft bundshop_erstattet shop_gebuehr"
                     + " handel_gebuehr reisekosten reisekosten_erstattet"
@@ -31,7 +33,11 @@ class WirtschaftsgruppeTest {
                     + " pferd_tierarzt"
                     + " auftrag_gebuehr buendnis_gruendung buendnis_umbenennung"
                     // [B39] die Gebuehren der Heirat
-                    + " trauung scheidung"),
+                    + " trauung scheidung"
+                    // [H44] die Gebuehren der Auktion - Senken
+                    + " auktion_einstellgebuehr auktion_gebuehr"
+                    // [Q45] Lockmittel und seine Erstattung
+                    + " gegner_lockmittel gegner_erstattet"),
             Map.entry("spenden", "spende spende_erstattet gedenken gedenken_erstattet"),
             // Genau die, deren Gegenseite auch ein Konto ist.
             Map.entry("umlauf", "shop_gekauft shop_verkauft shop_erstattet handel_gezahlt"
@@ -39,11 +45,15 @@ class WirtschaftsgruppeTest {
                     + " grundstueck_verkauft grundstueck_erstattet grundstueck_gebuehr"
                     + " freistadt_ladengebuehr stadtkasse_ausgezahlt"
                     + " auftrag_hinterlegt auftrag_belohnung auftrag_erstattet"
-                    + " buendnis_spende"),
+                    + " buendnis_spende"
+                    // [H44] Gebot, Rueckgabe beim Ueberbieten, Erloes - Gegenseite Treuhand/Konto
+                    + " auktion_gebot auktion_ueberboten auktion_erloes"),
             Map.entry("boden", "parzelle_gekauft parzelle_erstattet zusammenlegung"
                     + " zusammenlegung_erstattet freistadt_gegruendet freistadt_erstattet"
                     + " freistadt_aufgegeben werder_gekauft werder_erstattet wolke_genommen"
-                    + " wolke_erstattet wolke_aufgabe wolke_biom wolke_biom_erstattet grundsteuer"),
+                    + " wolke_erstattet wolke_aufgabe wolke_biom wolke_biom_erstattet grundsteuer"
+                    // [V45] die Hochwald-Sicherung - eine Senke wie der Grundstueckskauf.
+                    + " hochwald_sicherung"),
             Map.entry("kaution", "laden_kaution laden_kaution_zurueck laden_erstattet"
                     + " haus_kaution haus_kaution_zurueck"),
             Map.entry("laeden", "laden_lizenz laden_miete bankfach_miete werbung haus_miete"),

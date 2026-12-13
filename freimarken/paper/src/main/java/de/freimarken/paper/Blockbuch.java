@@ -1,13 +1,19 @@
 package de.freimarken.paper;
 
 import de.freimarken.kern.Blockbuchablage;
+import de.freimarken.kern.Blockort;
 import de.freimarken.kern.Blockzeile;
 import de.freimarken.kern.Truhenbuchablage;
 import de.freimarken.kern.Truhenzeile;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.bukkit.inventory.ItemStack;
 
 /**
  * Sammelt Blockzeilen und schreibt sie gesammelt - nie im Ereignis.
@@ -182,6 +188,83 @@ final class Blockbuch {
                     + " Zeilen verworfen", fehler);
             return 0;
         }
+    }
+
+    /**
+     * Vorsilbe der Ware einer Trichterzeile [A43n] - steht hinter {@code unsicher:}, damit
+     * die Anzeige ohne neuen Satz "trichter/minecraft:..." zeigt.
+     */
+    static final String TRICHTER = "trichter/";
+
+    /** Werkswert des Sammelfensters in Sekunden; 0 schaltet die Trichterzeilen ab. */
+    static final int VORGABE_TRICHTER_SEKUNDEN = 60;
+
+    /** Je Behaelter und Gestalt EINE Summe je Fenster [A43n, Variante A]. */
+    private record Trichterposten(Blockort ort, ItemStack einzeln) {
+    }
+
+    private final Map<Trichterposten, Integer> trichter = new LinkedHashMap<>();
+    private Instant trichterSeit;
+    private int trichterSekunden = VORGABE_TRICHTER_SEKUNDEN;
+
+    /** Das Sammelfenster aus {@code blockbuch.trichter-sammeln-sekunden} [A43n]. */
+    void trichterSekunden(int sekunden) {
+        this.trichterSekunden = Math.max(0, sekunden);
+    }
+
+    /** Ob Trichter, die aus Lagerbehaeltern saugen, ins Truhenbuch kommen [A43n]. */
+    boolean trichterAn() {
+        return truhen != null && trichterSekunden > 0;
+    }
+
+    /**
+     * Ein Trichter hat aus diesem Lagerbehaelter gesaugt [A43n].
+     *
+     * <p>Nur gezaehlt - keine Gestalt (Base64) und keine Zeile je Ereignis: Das Ereignis
+     * kommt bei jeder Sortieranlage mehrmals je Sekunde. Die Gestalt entsteht erst beim
+     * Abschliessen, einmal je Posten.
+     */
+    void sammleTrichter(Instant jetzt, Blockort ort, ItemStack ware) {
+        if (!trichterAn() || ware == null || ware.getAmount() < 1) {
+            return;
+        }
+        Trichterposten posten = new Trichterposten(ort, ware.asOne());
+        if (trichter.size() >= HOECHSTER_STAPEL && !trichter.containsKey(posten)) {
+            return;
+        }
+        if (trichter.isEmpty()) {
+            trichterSeit = jetzt;
+        }
+        trichter.merge(posten, ware.getAmount(), Integer::sum);
+    }
+
+    /**
+     * Schliesst das Sammelfenster ab: je Posten EINE Entnahme-Zeile, Taeter
+     * {@link Blockzeile#NIEMAND}, immer unsicher (Anzeige ja, Rueckweg nein) [A43n].
+     *
+     * <p>Aufgerufen vom Takt der Blockwache (nur wenn das Fenster um ist) und beim
+     * Abschalten ({@code alles}) - sonst ginge das letzte Fenster verloren.
+     *
+     * @return wie viele Zeilen entstanden
+     */
+    int schliesseTrichter(Instant jetzt, boolean alles) {
+        if (trichter.isEmpty()) {
+            return 0;
+        }
+        if (!alles && jetzt.isBefore(trichterSeit.plus(Duration.ofSeconds(
+                Math.max(1, trichterSekunden))))) {
+            return 0;
+        }
+        int zeilen = 0;
+        for (Map.Entry<Trichterposten, Integer> eintrag : trichter.entrySet()) {
+            ItemStack ware = eintrag.getKey().einzeln();
+            merke(Truhenzeile.neu(jetzt, Blockzeile.NIEMAND, eintrag.getKey().ort(),
+                    Truhenzeile.unsicher(TRICHTER + ware.getType().getKey()),
+                    Behaelterwache.gestalt(ware), -eintrag.getValue()));
+            zeilen++;
+        }
+        trichter.clear();
+        return zeilen;
     }
 
     /** Wie viele Zeilen auf dem Stapel liegen - fuer die Proben und fuer das Abschalten. */

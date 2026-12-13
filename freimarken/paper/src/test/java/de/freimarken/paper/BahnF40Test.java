@@ -60,7 +60,7 @@ class BahnF40Test {
         assertFalse(rumpf.contains("getNearbyEntities"), "getNearbyEntities laedt nichts");
     }
 
-    private static final Set<String> WELTEN = Set.of("marktstadt", "altfurt", "kornmark");
+    private static final Set<String> WELTEN = Set.of("markstadt", "altfurt", "kornmark");
 
     private static Chunkgrenze.Ergebnis lies(String yaml) throws Exception {
         YamlConfiguration y = new YamlConfiguration();
@@ -88,7 +88,7 @@ class BahnF40Test {
         assertNull(w.gruppe("stone"));
         assertEquals(60, w.wesenHoechstens());
         assertFalse(w.wesenGruende().contains("custom"));
-        assertTrue(w.zaehlt("freimarken:marktstadt"));
+        assertTrue(w.zaehlt("freimarken:markstadt"));
         assertTrue(w.zaehlt("freimarken:altfurt"), "Altfurt: Mieter bauen dort");
         assertTrue(w.wesenGruende().containsAll(Set.of("village_defense", "nether_portal",
                 "slime_split", "duplication", "beehive", "ocelot_baby")));
@@ -109,7 +109,7 @@ class BahnF40Test {
     @DisplayName("40f-8 Chunkgrenze Wesen: sperrt erst AB der Grenze, nur bei den Gruenden,"
             + " nie bei custom, nie bei Grenze 0 oder aus")
     void chunkgrenzeWesen() throws Exception {
-        Chunkgrenze.Werte w = lies("chunkgrenzen:\n  welten: [marktstadt]\n"
+        Chunkgrenze.Werte w = lies("chunkgrenzen:\n  welten: [markstadt]\n"
                 + "  wesen-hoechstens: 10\n  wesen-gruende: [breeding, custom]\n").werte();
         assertFalse(w.wesenGesperrt("breeding", 9));
         assertTrue(w.wesenGesperrt("breeding", 10));
@@ -117,19 +117,19 @@ class BahnF40Test {
         assertFalse(w.wesenGesperrt("custom", 50));
         assertFalse(lies("chunkgrenzen:\n  wesen-hoechstens: 0\n"
                 + "  wesen-gruende: [breeding]\n").werte().wesenGesperrt("breeding", 500));
-        Chunkgrenze.Werte aus = lies("chunkgrenzen:\n  an: false\n  welten: [marktstadt]\n"
+        Chunkgrenze.Werte aus = lies("chunkgrenzen:\n  an: false\n  welten: [markstadt]\n"
                 + "  wesen-hoechstens: 1\n  wesen-gruende: [breeding]\n"
                 + "  gruppen:\n    t:\n      hoechstens: 1\n      arten: [hopper]\n").werte();
         assertFalse(aus.wesenGesperrt("breeding", 5));
         assertNull(aus.gruppe("hopper"));
-        assertFalse(aus.zaehlt("freimarken:marktstadt"));
+        assertFalse(aus.zaehlt("freimarken:markstadt"));
     }
 
     @Test
     @DisplayName("40f-9 Chunkgrenze Klagen: fremde Welt, doppelte Art, Gruppe ohne arten oder"
             + " hoechstens, custom unter den Gruenden - je eine Zeile, der Rest gilt")
     void chunkgrenzeKlagen() throws Exception {
-        Chunkgrenze.Ergebnis e = lies("chunkgrenzen:\n  welten: [marktstadt, mond]\n"
+        Chunkgrenze.Ergebnis e = lies("chunkgrenzen:\n  welten: [markstadt, mond]\n"
                 + "  wesen-gruende: [custom, breeding]\n  gruppen:\n"
                 + "    a:\n      hoechstens: 4\n      arten: [hopper]\n"
                 + "    b:\n      hoechstens: 4\n      arten: [hopper, observer]\n"
@@ -143,7 +143,7 @@ class BahnF40Test {
                 "chunkgrenzen.gruppen.d hat kein gueltiges hoechstens - die Gruppe faellt weg.",
                 "chunkgrenzen.wesen-gruende: \"custom\" setzt das Plugin selbst (Figuren,"
                         + " Statuen, Pferde) - es faellt weg."), e.klagen());
-        assertEquals(Set.of("freimarken:marktstadt"), e.werte().welten());
+        assertEquals(Set.of("freimarken:markstadt"), e.werte().welten());
         assertEquals("a", e.werte().gruppe("hopper").schluessel());
         assertEquals("b", e.werte().gruppe("observer").schluessel());
         assertNull(e.werte().gruppe("piston"));

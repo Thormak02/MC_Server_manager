@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
 
 /**
@@ -73,6 +74,20 @@ public final class Heimatbuch {
     }
 
     /**
+     * Die Heimatplaetze aus dem Muenzhaus je Spieler [12.12.2026, I44] - ohne Quelle keine.
+     * Sie zaehlen UEBER der Grenze der Rangstufe und nur bei {@link Heimatwerte.Art#HEIM}.
+     */
+    private volatile ToIntFunction<UUID> zusatzplaetze = wer -> 0;
+
+    /** Die Quelle der Goldmark-Heimatplaetze hereingeben - einmal beim Start [I44]. */
+    public void gibZusatzplaetze(ToIntFunction<UUID> quelle) {
+        if (quelle == null) {
+            throw new IllegalArgumentException("Ohne Quelle heisst: keine Zusatzplaetze");
+        }
+        this.zusatzplaetze = quelle;
+    }
+
+    /**
      * @param reserviert die Weltnamen, die kein eigener Warp tragen darf - {@code null}
      *                   heisst keine
      */
@@ -110,6 +125,10 @@ public final class Heimatbuch {
             gekauft = Math.min(gekauft, grenze);
         }
         long summe = (long) werte.get().frei(art) + gekauft;
+        // Die Goldmark-Plaetze [I44]: UEBER der Grenze, nie unter null.
+        if (art == Heimatwerte.Art.HEIM) {
+            summe += Math.max(0, zusatzplaetze.applyAsInt(spieler));
+        }
         return (int) Math.min(summe, Integer.MAX_VALUE);
     }
 

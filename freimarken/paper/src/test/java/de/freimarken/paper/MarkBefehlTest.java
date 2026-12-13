@@ -74,7 +74,7 @@ import java.util.logging.LogRecord;
  */
 class MarkBefehlTest {
 
-    private static final String WELT = "minecraft:marktstadt";
+    private static final String WELT = "minecraft:markstadt";
 
     @BeforeAll
     static void serverStellen() {
@@ -127,7 +127,7 @@ class MarkBefehlTest {
     /** Derselbe Stand mit eigenen Werten des Muenzhauses - etwa mit Stadtschmuck. */
     private static Stand stand(Map<Bedingungsart, Long> gemessen, Muenzwerte muenzwerte) {
         SpeicherKasse kasse = new SpeicherKasse(Wirtschaftswerte.VORGABE_STARTGUTHABEN, UHR);
-        Besitzbuch buch = new Besitzbuch(Stadtgrenze.marktstadt(), new SpeicherLager(),
+        Besitzbuch buch = new Besitzbuch(Stadtgrenze.alt(), new SpeicherLager(),
                 kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
         Schaltkasse goldbuch = new Schaltkasse();
         Goldkasse gold = new Goldkasse(goldbuch);
@@ -538,7 +538,8 @@ class MarkBefehlTest {
                         "chatfarbe-rose", "feuerwerk-blaukugel", "feuerwerk-goldstern",
                         "feuerwerk-rotgold", "feuerwerk-silvester", "flugspur-wolke",
                         "haustier-ferkel", "haustier-fuchswelpe", "haustier-hase",
-                        "haustier-kueken", "haustier-lamm", "kartenfarbe-forst",
+                        "haustier-kueken", "haustier-lamm", "heimatplatz-eins",
+                        "heimatplatz-zwei", "kartenfarbe-forst",
                         "kartenfarbe-meer", "kuerbishut", "laufspur-bluete", "laufspur-glut",
                         "laufspur-herzen", "laufspur-irrlicht", "laufspur-noten",
                         "laufspur-schnee", "laufspur-zauber", "musikscheibe",
@@ -558,6 +559,7 @@ class MarkBefehlTest {
                 "feuerwerk-blaukugel", "feuerwerk-goldstern", "feuerwerk-rotgold",
                 "feuerwerk-silvester", "flugspur-wolke", "haustier-ferkel",
                 "haustier-fuchswelpe", "haustier-hase", "haustier-kueken", "haustier-lamm",
+                "heimatplatz-eins", "heimatplatz-zwei",
                 "kartenfarbe-forst", "kartenfarbe-meer",
                 "laufspur-bluete", "laufspur-glut", "laufspur-herzen", "laufspur-irrlicht",
                 "laufspur-noten", "laufspur-schnee", "laufspur-zauber", "namensfarbe-aqua",
@@ -565,7 +567,12 @@ class MarkBefehlTest {
                 "namensfarbe-rot", "pfeilspur-funken", "pfeilspur-sternschnuppe",
                 "pferdedecke-weinrot", "pferdename-gold", "reitspur-staub",
                 "stadtbanner-kreuz", "stadtbanner-schraegkreuz",
-                "titel-baumeister", "titel-entdecker", "titel-erntedank",
+                "titel-baumeister",
+                // [Q45 G3] die Titel der Minibosse
+                "titel-bezwinger-end", "titel-bezwinger-hafenwerder", "titel-bezwinger-hochwald",
+                "titel-bezwinger-kornmark", "titel-bezwinger-nether",
+                "titel-bezwinger-stollenberg", "titel-bezwinger-wolkenwerder",
+                "titel-entdecker", "titel-erntedank",
                 "titel-faehrtenleser", "titel-goenner", "titel-hafenkapitaen",
                 "titel-himmelsstuermer", "titel-kaufherr", "titel-maezen", "titel-maienkoenig",
                 "titel-meisterschuetze", "titel-reiter", "titel-seefahrer",
@@ -754,6 +761,10 @@ class MarkBefehlTest {
                         "&#a5b4bf  - &#edf1f3Lamm&#a5b4bf fuer &#c6a15b3 Goldmark",
                         "&#a5b4bf  - &#edf1f3Fuchswelpe&#a5b4bf fuer &#c6a15b3 Goldmark",
                         "&#a5b4bf  - &#edf1f3Hase&#a5b4bf fuer &#c6a15b3 Goldmark",
+                        // [12.12.2026, I44] weitere Heimatpunkte - zu teuer bei 3 Goldmark
+                        "&#a5b4bfWeiterer Heimatpunkt (wirkt ab Kauf):",
+                        "&#6e7a82  - Heimatplatz I fuer 5 Goldmark",
+                        "&#6e7a82  - Heimatplatz II fuer 8 Goldmark",
                         // [08.12.2026, A2/E7] die Spuren fuer Pfeil, Flug und Ritt
                         "&#a5b4bfPfeilspur:",
                         "&#6e7a82  - Funkenpfeil fuer 5 Goldmark",

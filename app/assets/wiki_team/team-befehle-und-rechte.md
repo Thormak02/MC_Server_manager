@@ -11,7 +11,7 @@ Die Rollen sind eine **Liste in der config.yml**, keine festen Rollen im Program
 - `/team gib <spieler> <rolle>` / `/team nimm <spieler> <rolle>` - Recht `freimarken.team.vergeben`. **Riegel:** Eine Rolle vergibt nur, wer jedes ihrer Rechte selbst hat. Ein Moderator kann also keinen Verwalter machen.
 - Den ersten Verwalter setzt ein Operator oder die Konsole ein; die Rolle verwalter hat `team.vergeben` und kann die uebrigen ernennen.
 - Der Abschnitt `team` wird **nur beim Start gelesen** - Rollen aendern braucht einen Neustart.
-- **Neue Rechte kommen nicht von selbst.** Eine bestehende Server-`config.yml` mit eigenem `team.rollen` bekommt Rechte, die das Programm einer Rolle neu mitgibt (zuletzt `auftrag.schlichten` fuer moderator und verwalter, Merge 16), **nicht**: Bukkit ersetzt Listen, es mischt sie nicht. Nachtragen in der config unter `rechte:` der Rolle (`/team` aendert keine Rollenrechte, nur wer welche Rolle hat). Dasselbe gilt fuer `werbung.verwalten` bei moderator und verwalter: die Vorgabe hat es, eine aeltere eigene `team.rollen` nicht. Nur wenn das `team:` ganz fehlt, gilt die Programmvorgabe.
+- **Neue Rechte kommen nicht von selbst.** Eine bestehende Server-`config.yml` mit eigenem `team.rollen` bekommt Rechte, die das Programm einer Rolle neu mitgibt (zuletzt `auftrag.schlichten` fuer moderator und verwalter, Merge 16), **nicht**: Bukkit ersetzt Listen, es mischt sie nicht. Nachtragen in der config unter `rechte:` der Rolle (`/team` aendert keine Rollenrechte, nur wer welche Rolle hat). Dasselbe gilt fuer `werbung.verwalten` bei moderator und verwalter und fuer `blockbuch.zurueck` beim verwalter (seit 12.12.): die Vorgabe hat es, eine aeltere eigene `team.rollen` nicht. Nur wenn das `team:` ganz fehlt, gilt die Programmvorgabe.
 - **Rollen-Hinweis im Protokoll (seit Merge 17):** Beim Start und beim Neuladen meldet das Protokoll je Rolle die Rechte, die eine eigene `team.rollen` gegenueber der Vorgabe nicht hat, als Listenzeilen zum Kopieren unter `rechte:`. Das Programm schreibt nichts in die Datei; verglichen werden nur Rollen, die in der Vorgabe und in der eigenen `team.rollen` stehen.
 - **Tab-Vorschlaege von `/meldung`:** immer die 20 neuesten offenen Nummern, unabhaengig von `zeilen-je-seite`; die Liste `/meldung` zeigt `zeilen-je-seite` Zeilen, aelteste zuerst.
 
@@ -29,7 +29,7 @@ Die Rollen sind eine **Liste in der config.yml**, keine festen Rollen im Program
 | - | `freimarken.strafen.team` | Teammitglieder strafen |
 | `/einsehen` | `freimarken.einsehen` | In fremde Behaelter sehen, ohne etwas zu nehmen |
 | `/freimarken blockbuch` | `freimarken.blockbuch` | Wer wann wo was getan hat |
-| `/freimarken blockbuch zurueck <radius> <minuten>` | `freimarken.blockbuch.zurueck` | Zuruecksetzen auf einen frueheren Stand |
+| `/freimarken blockbuch zurueck <radius> <minuten>` | `freimarken.blockbuch.zurueck` | Zuruecksetzen auf einen frueheren Stand - ab Werk nur Rolle **verwalter** (und op), nicht moderator (seit 12.12.) |
 | `/freimarken welt`, `parzelle <x> <z>`, `neuladen`, `messstelle`, `farben`, `boden <x> <z> [ok]`, `figuren neu`, `chronik` | `freimarken.verwalten` | Welt nachsehen, zu einer Parzelle, Einstellungen neu laden, Farbpalette der Sprachdatei mit Probe zeigen (farben), Boden nach einem abgebrochenen Auftrennen nachziehen (boden, siehe [[ungewiss-faelle]]), Figuren neu setzen |
 | `/freimarken besitz uebertragen <x> <z> <spieler>`, `besitz freigeben <x> <z> bestaetigen` | `freimarken.besitz` | Besitz uebertragen oder freigeben |
 | `/freimarken geld`, `goldgeld <spieler> <betrag>` | Verwaltungszweig von `/freimarken` | Kontokorrektur - nur nach Absprache mit dem Super-Admin; jede Buchung steht im Buchungsbuch |
@@ -49,6 +49,7 @@ Die Rollen sind eine **Liste in der config.yml**, keine festen Rollen im Program
 | Stadtmenue, Seite **Ratsherr** | nur der Besitzer der Stadt | Ratsherr hierher, abschalten, zeigen; das Team stellt nur die Vorgabe (`ratsherr`), siehe "Moderation - Ablauf und Faelle" |
 | `/haus raeumen <haus> <grund>` | `freimarken.haus.raeumen` (op) | Ein vermietetes Haus sofort raeumen: die Kaution verfaellt, die offene Miete wird Hausschuld, der Mieter liest den Grund |
 | (nur Konsole) | `freimarken.freischaltung` | Bezahlte Shop-Bestellungen freischalten - macht der Manager-Takt |
+| `/shop loesen <x> <y> <z>`, dann `... bestaetigen` | `freimarken.verwalten` (op) | Kistenshop loesen, dessen Kiste nicht mehr erreichbar ist (Hinweis im Serverprotokoll: "Shopabbau ... /shop loesen x y z"). Stelle = Schild oder Kiste, in der eigenen Welt. Erreichbare Kiste: normaler Abbau, Inhalt ins Abholfach des Besitzers. Fehlende Kiste: Eintraege geloescht, kein Inhalt (nicht nachweisbar); Besitzer, Ware, Preise im Serverprotokoll |
 
 ## Rechte fuer alle Spieler (kein Team-Recht)
 Diese Rechte stehen ab Werk auf **true** - jeder darf, bedient wird am Ort per Menue:
@@ -61,11 +62,14 @@ Diese Rechte stehen ab Werk auf **true** - jeder darf, bedient wird am Ort per M
 | `freimarken.pferd` | Stallmeister Ulrich (Menue `gestuet`, Knopf Pferd rufen) | `/pferd`, `/pferd rufen`, `/pferd heim` |
 | `freimarken.mitglied` | eigener Mitgliedsstand | `/mitglied`, `/mitglied abzeichen an\|aus`, `/mitglied tafel an\|aus` |
 | `freimarken.freistadt` | Stadtmenue der Freistadt, in der man steht | `/freistadt` ohne Argument (Besitzer-Taten laufen ueber Besitz und Kassenrecht) |
+| `freimarken.lockmittel` | Lockmittelhaendler Hagen im Forsttor (Menue `lockmittel`, siehe [[altfurt-pflege]]) | `/lockmittel` (Preisliste), `/lockmittel kaufen <art> <preis>` (der Ja-Knopf tippt genau das; ein geaenderter Preis bucht nicht) |
 | `freimarken.vorrat.nutzen` | Vorratshaendler Wendelin (Menue `vorrat`) | `/vorrat`, `/vorrat kaufen <ware> [bestaetigen [preis [ladungen]]]`, `/vorrat feuerwerk`, `/vorrat ausruf [text]`, `/vorrat konfetti [an\|aus]` |
+| `freimarken.auktion.nutzen` | Auktionator Hinrich im Kaufmannskontor (Menue `auktion`, siehe [[altfurt-pflege]]) | `/auktion`, `/auktion liste [seite]`, `/auktion einstellen <stunden> [startgebot [sofortkauf]]`, `/auktion bieten <nr> [betrag]`, `/auktion zurueckziehen <nr>` |
 | `freimarken.buendnis` | Ratsherr der eigenen Stadt, Knopf Buendnis (Auskunft; Besitzer: Name zum Gruenden/Umbenennen per Eingabefenster, danach die Rueckfrage im Chat) | `/buendnis` (liste, gruenden, umbenennen, einladen, annehmen, ablehnen, austreten, aufloesen, fuehrung, chat, kasse, einzahlen, spenden, auszahlen, reise); einzahlen = aus der Stadtkasse (nur Besitzer, Stadtsteuerschuld sperrt), spenden = privat (eigene Steuerschuld sperrt), auszahlen nur die fuehrende Stadt in eine Mitgliedsstadtkasse; reise = derselbe Weg wie `/warp freistadt` mit der Auflage der Zielstadt und braucht zusaetzlich `freimarken.reisen`; der eigentliche Riegel ist der Besitz der Stadt, Einladen/Umbenennen/Aufloesen/Fuehrung nur die fuehrende Stadt; Gruenden, Umbenennen, Austreten und Aufloesen erst mit `bestaetigen` |
 | `freimarken.heirat` | Menue `trauung` (gebaut; eine Figur mit `menue: trauung` steht noch aus) | `/heirat` (antrag, annehmen, ablehnen, trauung [bestaetigen <anteil>], scheidung [bestaetigen <preis> \| zuruecknehmen], zuhause [setzen]) |
-| `freimarken.beruf` | Zunftmeister Ludwig, Meisterbuch (Fertigkeitsstufe auf der Berufseite) | `/beruf fertigkeiten` - Erfahrung, Stufe und freie Faehigkeiten je Grundberuf |
+| `freimarken.beruf` | Zunftmeister Ludwig, Meisterbuch (Fertigkeitsstufe auf der Berufseite) | `/fertigkeiten` oder `/beruf fertigkeiten` - Erfahrung, Stufe und freie Faehigkeiten je Grundberuf |
 | `freimarken.wiki` | Hauptmenue, Knopf Das Wiki | `/wiki [thema]` (`/hilfe` ist das Mini-Wiki, `/hilfe befehle` die Befehlsliste) |
+| `freimarken.hochwald` | im Hochwald am Standort (kein Menue) | `/hochwald` (Feld ansehen, Grenze leuchtet), `/hochwald sichern`, `/hochwald liste`, `/hochwald aufgeben [bestaetigen]` - ohne Erstattung |
 
 Nimmt man einem Spieler eines davon, verliert er genau diese Funktion; die Sperre bei Steuerschuld gilt unabhaengig davon.
 

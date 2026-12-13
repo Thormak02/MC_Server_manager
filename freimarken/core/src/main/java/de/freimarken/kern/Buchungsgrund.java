@@ -499,8 +499,8 @@ public enum Buchungsgrund {
      * Laufspur, Feuerwerk, Stadtschmuck -, und nie ein Recht oder eine Zahl. Die Kosmetik
      * liegt danach als Besitz in der Kosmetikablage; bei Stadtkosmetik zahlt der Besitzer
      * und der Besitz gehoert der Stadt. Derselbe Grund fuer beides: Niemand liest ihn als
-     * Marke, und eine Summe darueber gibt es nicht. Was Plan 8.1 sonst nennt - Haustier,
-     * Rangfarbe, ein weiterer Heimatpunkt -, hat weiterhin keine Mechanik.
+     * Marke, und eine Summe darueber gibt es nicht. Haustier und weiterer Heimatpunkt
+     * [I44] sind Kosmetik; der Heimatpunkt wirkt durch Besitz.
      *
      * <p><b>Abgebucht wird erst, wenn der PLATZ sicher ist.</b> Das ist die Reihenfolge
      * des Kistenshops ({@code Shophandel}: erst der Vorrat, dann der Platz, dann das
@@ -971,6 +971,39 @@ public enum Buchungsgrund {
     /** Ein Teil des Festpreises zurueck in die Stadtkasse - rechtzeitige Absage [E17]. */
     STADTKASSE_FEST_ZURUECK("stadtkasse_fest_zurueck", Richtung.EINNAHME),
     // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+    /** Die Einstellgebuehr einer Auktion [12.12.2026, H44] - eine Senke. */
+    AUKTION_EINSTELLGEBUEHR("auktion_einstellgebuehr", Richtung.AUSGABE),
+
+    /** Ein Gebot (oder ein Sofortkauf) - die Mark geht in die Treuhand [H44]. */
+    AUKTION_GEBOT("auktion_gebot", Richtung.AUSGABE),
+
+    /** Ueberboten: das Gebot aus der Treuhand zurueck, genau einmal [H44]. */
+    AUKTION_UEBERBOTEN("auktion_ueberboten", Richtung.EINNAHME),
+
+    /** Der Erloes einer Auktion an den Einsteller [H44]. */
+    AUKTION_ERLOES("auktion_erloes", Richtung.EINNAHME),
+
+    /** Die Marktgebuehr auf den Erloes - zahlt der Einsteller, eigene Zeile [H44]. */
+    AUKTION_GEBUEHR("auktion_gebuehr", Richtung.AUSGABE),
+    // BAHN-H44: neue Eintraege direkt UEBER dieser Zeile
+    /**
+     * Ein Anteil am festen Topf eines besiegten Minibosses [12.12.2026, Q45] - neues Geld,
+     * nach Beitrag geteilt; die Summe je Sieg ist genau der Topf (Gegnertopf).
+     */
+    GEGNER_BEUTE("gegner_beute", Richtung.EINNAHME),
+
+    /** Ein Lockmittel beim Haendler gekauft [Q45] - Senke, Preis wie der Topf. */
+    GEGNER_LOCKMITTEL("gegner_lockmittel", Richtung.AUSGABE),
+
+    /** Der Lockmittelpreis zurueck: der Server endete mitten im Kampf [Q45]. */
+    GEGNER_ERSTATTET("gegner_erstattet", Richtung.EINNAHME),
+    // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
+    /**
+     * Eine Hochwald-Sicherung gekauft [13.12.2026, V45] - Plan 8.2, einmalig, eine Senke.
+     * Aufgeben erstattet nichts, darum gibt es keinen Gegengrund.
+     */
+    HOCHWALD_SICHERUNG("hochwald_sicherung", Richtung.AUSGABE),
+    // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
     ;
 
     /** Ob Geld zum Spieler hin oder von ihm weg fliesst. */
@@ -1092,6 +1125,13 @@ public enum Buchungsgrund {
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             case STADTKASSE_FEST, STADTKASSE_FEST_ZURUECK -> Buch.MARK;
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            case AUKTION_EINSTELLGEBUEHR, AUKTION_GEBOT, AUKTION_UEBERBOTEN, AUKTION_ERLOES,
+                     AUKTION_GEBUEHR -> Buch.MARK;
+            // BAHN-H44: neue Eintraege direkt UEBER dieser Zeile
+            case GEGNER_BEUTE, GEGNER_LOCKMITTEL, GEGNER_ERSTATTET -> Buch.MARK;
+            // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
+            case HOCHWALD_SICHERUNG -> Buch.MARK;
+            // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
         };
     }
 
@@ -1168,6 +1208,14 @@ public enum Buchungsgrund {
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             // [Merge 17] STADTKASSEN bleibt EINE case-Zeile (die Manager-Probe liest genau eine).
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            case AUKTION_GEBOT, AUKTION_UEBERBOTEN, AUKTION_ERLOES -> Wirtschaftsgruppe.UMLAUF;
+            case AUKTION_EINSTELLGEBUEHR, AUKTION_GEBUEHR -> Wirtschaftsgruppe.HANDEL;
+            // BAHN-H44: neue Eintraege direkt UEBER dieser Zeile
+            case GEGNER_BEUTE -> Wirtschaftsgruppe.BONUS;
+            case GEGNER_LOCKMITTEL, GEGNER_ERSTATTET -> Wirtschaftsgruppe.HANDEL;
+            // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
+            case HOCHWALD_SICHERUNG -> Wirtschaftsgruppe.BODEN;
+            // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
         };
     }
 

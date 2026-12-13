@@ -42,7 +42,8 @@ final class Shopabbauwelt implements Shopabbau.Welt {
         Inventory inventar = block == null ? null : Ladenware.inventarAn(block);
         if (inventar == null) {
             protokoll.warning("Shopabbau: bei " + welt + " " + x + "/" + y + "/" + z
-                    + " ist keine Kiste zu erreichen - der Shop bleibt stehen.");
+                    + " ist keine Kiste zu erreichen - der Shop bleibt stehen. Ist die"
+                    + " Kiste weg: /shop loesen " + x + " " + y + " " + z + " (Team).");
             return null;
         }
         List<Abholgut> inhalt = new ArrayList<>();

@@ -111,7 +111,13 @@ final class Mietbuch {
      * @param kautionZurueck was zurueckgegeben wurde - die HINTERLEGTE Kaution aus der
      *                       Vertragszeile und nicht die aus der {@code config.yml}
      */
-    record Kuendigung(Bescheid bescheid, String einheit, long kautionZurueck) {
+    record Kuendigung(Bescheid bescheid, String einheit, long kautionZurueck,
+                      String stehendeShops) {
+
+        /** Ohne stehende Shops - jede Kuendigung ausser der an Shops gescheiterten. */
+        Kuendigung(Bescheid bescheid, String einheit, long kautionZurueck) {
+            this(bescheid, einheit, kautionZurueck, "");
+        }
     }
 
     private final Wirtschaftsstand wirtschaft;
@@ -404,7 +410,10 @@ final class Mietbuch {
             // Bleibt ein Shop stehen, bleibt der Vertrag [Prueferbefund I42].
             Ladenshops shops = ladenshops;
             if (shops != null && !shops.raeume(alter.einheit())) {
-                return new Kuendigung(Bescheid.GESTOERT, null, 0L);
+                // WELCHE und WO [B43]: leer, wenn die Shops nicht lesbar sind - dann
+                // bleibt die allgemeine Stoerungsmeldung.
+                return new Kuendigung(Bescheid.GESTOERT, alter.einheit(), 0L,
+                        Ladenshops.orte(shops.stehend(alter.einheit())));
             }
             // Die LADENTRUHE geht ins Fach [I42 Nacharbeit], wie beim Mietende im Lauf:
             // nach den Shops (eine Shopkiste als Truhe ist dann schon leer), Fach und

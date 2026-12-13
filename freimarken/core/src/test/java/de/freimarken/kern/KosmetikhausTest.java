@@ -1334,4 +1334,32 @@ class KosmetikhausTest {
         }
         return zeilen;
     }
+
+    @Test
+    @DisplayName("44k-8 - ein gesperrter Titel ist unbekannt: nicht in der Tafel, nicht kaufbar, nicht anlegbar")
+    void gesperrterTitelIstUnbekannt() {
+        Aufbau a = new Aufbau(true);
+        a.gib(ANNA, 10L);
+        a.besitzt(ANNA, Kosmetikart.TITEL, "titel-fund");
+        a.haus.gibTitelsperre(schluessel -> schluessel.equals("titel-wanderer")
+                || schluessel.equals("titel-fund"));
+
+        assertEquals(Kosmetikhaus.Bescheid.UNBEKANNT,
+                a.haus.pruefe(ANNA, "titel-wanderer", KEINE).bescheid());
+        assertEquals(Kosmetikhaus.Bescheid.UNBEKANNT,
+                a.haus.kaufe(ANNA, "titel-wanderer", KEINE).bescheid());
+        assertEquals(Kosmetikhaus.Bescheid.UNBEKANNT,
+                a.haus.trage(ANNA, "titel-fund", KEINE).bescheid(),
+                "auch ein schon besessener gesperrter Titel ist nicht anlegbar");
+        assertFalse(a.haus.kennt("titel-wanderer"));
+        List<String> tafel = zeilen(a.haus.tafel(ANNA, KEINE).orElseThrow());
+        assertFalse(tafel.stream().anyMatch(zeile -> zeile.startsWith("titel-wanderer")),
+                tafel.toString());
+        // Gegenprobe: ein nicht gesperrter Titel bleibt kaufbar und in der Tafel.
+        assertTrue(a.haus.kennt("titel-baumeister"));
+        assertTrue(tafel.stream().anyMatch(zeile -> zeile.startsWith("titel-gratis")),
+                tafel.toString());
+        assertEquals(10L, a.gold.guthaben(ANNA), "nichts bezahlt");
+        assertThrows(IllegalArgumentException.class, () -> a.haus.gibTitelsperre(null));
+    }
 }

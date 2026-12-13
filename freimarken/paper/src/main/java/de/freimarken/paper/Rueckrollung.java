@@ -91,13 +91,29 @@ final class Rueckrollung {
          * <p><b>Der Inhalt kommt bewusst nicht zurueck</b>: Beim Abbau und bei einer
          * Sprengung faellt er heraus und ist laengst weitergewandert, in ein Inventar
          * oder in eine andere Truhe. Ihn wieder hineinzulegen hiesse ihn zu
-         * verdoppeln. Ein Schildtext haengt nicht am Zustandstext im Blockbuch. Der Lauf
+         * verdoppeln. Ein Schildtext kommt seit Schritt 117 ueber {@link #beschrifte}
+         * zurueck; gefragt wird hier nur noch ein Schild ohne gemerkten Text. Der Lauf
          * nennt darum die Zahl, und das Team ersetzt von Hand, was noetig ist.
          *
          * <p>Eine Frage an den Server und keine Namensliste: Ob ein Block Inhalt traegt,
          * ist eine Eigenschaft des Spiels und kein Wert des Betreibers.
          */
         default boolean ohneInhalt(Blockort ort) {
+            return false;
+        }
+
+        /**
+         * Schreibt den Schildtext aus dem Blockbuch in das eben gesetzte Schild [A43n,
+         * Schritt 117].
+         *
+         * <p>Kein Dupe: Ein Schildtext ist kein Gegenstand, er faellt beim Abbau nicht
+         * heraus. Shops und andere Schilder des Plugins haengen an ihrer Zeile in der
+         * Datenbank und nicht am Text - ein zurueckgeschriebenes Shopschild ohne Zeile
+         * ist nur ein beschriftetes Schild.
+         *
+         * @return ob der Text steht; {@code false} zaehlt das Schild unter "leer zurueck"
+         */
+        default boolean beschrifte(Blockort ort, String schild) {
             return false;
         }
     }
@@ -241,7 +257,12 @@ final class Rueckrollung {
         for (Rueckrollplan.Setzung setzung : schau.plan().setzungen()) {
             if (hand.setze(setzung.ort(), setzung.zustand())) {
                 gesetzt++;
-                if (!setzung.wegnehmen() && hand.ohneInhalt(setzung.ort())) {
+                // Der Schildtext kommt aus DERSELBEN Zeile wie der Zustand [A43n]; ein
+                // beschriftetes Schild ist nicht "leer zurueck".
+                boolean beschriftet = !setzung.schild().isEmpty()
+                        && hand.beschrifte(setzung.ort(), setzung.schild());
+                if (!setzung.wegnehmen() && !beschriftet
+                        && hand.ohneInhalt(setzung.ort())) {
                     ohneInhalt++;
                 }
             } else {
@@ -352,6 +373,22 @@ final class Rueckrollung {
                 }
                 BlockState zustand = welt.getBlockAt(ort.x(), ort.y(), ort.z()).getState();
                 return zustand instanceof BlockInventoryHolder || zustand instanceof Sign;
+            }
+
+            @Override
+            public boolean beschrifte(Blockort ort, String schild) {
+                World welt = gesucht(ort.welt());
+                if (welt == null) {
+                    return false;
+                }
+                try {
+                    return Blockwache.Schildtext.schreibe(
+                            welt.getBlockAt(ort.x(), ort.y(), ort.z()), schild);
+                } catch (RuntimeException fehler) {
+                    // Wie bei setze: keine Zeile je Block; der Lauf zaehlt das Schild
+                    // dann unter "leer zurueck".
+                    return false;
+                }
             }
 
             @Override

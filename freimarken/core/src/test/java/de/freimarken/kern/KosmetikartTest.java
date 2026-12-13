@@ -34,7 +34,9 @@ class KosmetikartTest {
                 // [09.12.2026, C14] die Pferdekosmetik
                 "pferdedecke", "pferdename",
                 // [09.12.2026, C15] das Haustier
-                "haustier"), woerter);
+                "haustier",
+                // [12.12.2026, I44] der weitere Heimatpunkt
+                "heimatplatz"), woerter);
     }
 
     @Test

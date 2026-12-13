@@ -13,7 +13,7 @@ import org.bukkit.Material;
  * zurueckgesetzte Insel, die anders aussieht als eine neue.
  *
  * <p><b>Die Hoehe 64 ist die einzige Zahl dieser Welt ohne Zwang.</b> In Hafenwerder
- * folgt der Boden aus der Wasserlinie, in der Marktstadt aus dem Gelaende; hier gibt es
+ * folgt der Boden aus der Wasserlinie, in der Markstadt aus dem Gelaende; hier gibt es
  * weder Wasser noch Gelaende. Gewaehlt ist darum die Mitte: 384 Bloecke hat die Welt in
  * der Hoehe, und von 64 aus sind es 128 nach unten und 256 nach oben - Platz fuer einen
  * Turm und Platz fuer das, was darunter haengt. Wer die Zahl aendert, verschiebt jede
@@ -87,7 +87,7 @@ final class Wolkenboden {
      *
      * <p>Stein und nicht Gras, und das ist eine Nachricht an den Ankommenden: Dies ist
      * ein Platz und keine Insel. Steinziegel sind dasselbe Material wie die Mauern der
-     * Marktstadt ({@link Stadtboden}) - was in Freimarken gebaut und nicht gewachsen ist,
+     * Markstadt ({@link Stadtboden}) - was in Freimarken gebaut und nicht gewachsen ist,
      * sieht gleich aus.
      */
     private static Material aufDemAnkunftsfeld(Wolkenplan.Stueck stueck) {

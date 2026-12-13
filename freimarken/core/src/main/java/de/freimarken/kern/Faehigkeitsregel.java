@@ -136,8 +136,19 @@ public final class Faehigkeitsregel {
         }
     }
 
-    /** Ab wann sie nach einer Aktivierung jetzt wieder bereit ist. */
+    /** Ab wann sie nach einer Aktivierung jetzt wieder bereit ist (ohne Nachlass). */
     public static Instant bereitAb(Faehigkeitswerte werte, Faehigkeitsart art, Instant jetzt) {
-        return jetzt.plusSeconds(werte.einstellung(art).abklingzeit());
+        return bereitAb(werte, art, jetzt, 0);
+    }
+
+    /**
+     * Ab wann sie wieder bereit ist - die Abklingzeit um {@code nachlassPromille} gekuerzt
+     * [P44, C3: Fertigkeitsstufe ihres Berufs], auf ganze Sekunden abgerundet.
+     */
+    public static Instant bereitAb(Faehigkeitswerte werte, Faehigkeitsart art, Instant jetzt,
+                                   int nachlassPromille) {
+        long sekunden = werte.einstellung(art).abklingzeit();
+        int n = Math.max(0, Math.min(Fertigkeitswerte.VOLL, nachlassPromille));
+        return jetzt.plusSeconds(sekunden * (Fertigkeitswerte.VOLL - n) / Fertigkeitswerte.VOLL);
     }
 }

@@ -138,6 +138,52 @@ class ShophandelTest {
         assertEquals(START - 80L, echteKasse.guthaben(BESITZER));
     }
 
+    // ================================================== die Shopbesitzer-Meldung [K44 Nacharbeit]
+
+    /** Ein Handel mit Melder: Shop ablegen, Stand voll, Melder hereingeben, handeln. */
+    private Shophandel.Ausgang handleMitMelder(Kistenshop shop, Handelsart art, UUID wer,
+            Shophandel.Handelsmelder melder) {
+        ablage.schreibe(shop);
+        neuerStand();
+        Shophandel handel = handel(OHNE_GEBUEHR);
+        handel.gibMelder(melder);
+        return handel.handle(wer, WELT, 60, 71, 6, art, false);
+    }
+
+    @Test
+    @DisplayName("44k-n8 Melder: Spielershop beide Richtungen; Bundshop, Ankaufstand und eigener Shop nie")
+    void melderNurAmSpielershop() {
+        List<String> gemeldet = new ArrayList<>();
+        Shophandel.Handelsmelder melder = (shop, kunde, art, h) -> gemeldet.add(art + " "
+                + (kunde.equals(KUNDE) ? "KUNDE" : kunde) + " " + h.stueck() + " " + h.preis());
+        assertEquals(Shophandel.Bescheid.GEHANDELT, handleMitMelder(spielershop(),
+                Handelsart.KUNDE_KAUFT, KUNDE, melder).bescheid());
+        assertEquals(Shophandel.Bescheid.GEHANDELT, handleMitMelder(spielershop(),
+                Handelsart.KUNDE_VERKAUFT, KUNDE, melder).bescheid());
+        assertEquals(Shophandel.Bescheid.GEHANDELT, handleMitMelder(bundladen(),
+                Handelsart.KUNDE_KAUFT, KUNDE, melder).bescheid());
+        assertEquals(Shophandel.Bescheid.EIGENER_SHOP, handleMitMelder(spielershop(),
+                Handelsart.KUNDE_KAUFT, BESITZER, melder).bescheid());
+        assertEquals(Shophandel.Bescheid.GEHANDELT, handleMitMelder(bundstand(),
+                Handelsart.KUNDE_VERKAUFT, KUNDE, melder).bescheid(),
+                "der Ankaufstand des Bundes (BUNDESMARKT) handelt - und meldet nicht");
+        assertEquals(List.of("KUNDE_KAUFT KUNDE 16 100", "KUNDE_VERKAUFT KUNDE 16 80"),
+                gemeldet);
+    }
+
+    @Test
+    @DisplayName("44k-n8b ein werfender Melder macht aus dem gebuchten Handel KEIN Gestoert")
+    void werfenderMelderBleibtGehandelt() {
+        var ausgang = handleMitMelder(spielershop(), Handelsart.KUNDE_KAUFT, KUNDE,
+                (shop, kunde, art, h) -> {
+                    throw new IllegalStateException("Probe: Melder kaputt");
+                });
+        assertEquals(Shophandel.Bescheid.GEHANDELT, ausgang.bescheid());
+        assertEquals(START - 100L, echteKasse.guthaben(KUNDE));
+        assertTrue(protokollzeilen.stream().anyMatch(z -> z.contains("Shopmeldung")),
+                String.join("\n", protokollzeilen));
+    }
+
     // ================================================== die drei Buchungen
 
     @Test

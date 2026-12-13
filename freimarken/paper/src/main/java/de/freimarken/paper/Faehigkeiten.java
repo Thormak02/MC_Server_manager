@@ -103,6 +103,18 @@ final class Faehigkeiten {
     private final Map<UUID, Map<Faehigkeitsart, Instant>> aktiv = new ConcurrentHashMap<>();
 
     /**
+     * [P44, C3] Der Abklingnachlass in Promille je (Spieler, Grundberuf) - aus der
+     * Fertigkeitsstufe; ohne Fertigkeiten (Proben, kein Verdienst) 0.
+     */
+    private volatile java.util.function.ToIntBiFunction<UUID, String> abklingNachlass =
+            (wer, beruf) -> 0;
+
+    /** Setzt den Abklingnachlass [P44] - einmal beim Start; null = keiner. */
+    void setzeAbklingNachlass(java.util.function.ToIntBiFunction<UUID, String> nachlass) {
+        this.abklingNachlass = nachlass == null ? (wer, beruf) -> 0 : nachlass;
+    }
+
+    /**
      * @param berufe       die gehaltenen Berufe - wirft, wenn die Ablage schweigt
      * @param stufen       die Stufe je Grundberuf
      * @param imWettbewerb ob er gerade in einem offenen Angelwettbewerb mitmacht
@@ -141,6 +153,15 @@ final class Faehigkeiten {
     static boolean stummBeiGeste(Faehigkeitsregel.Grund grund) {
         return grund == Faehigkeitsregel.Grund.STUFE_FEHLT
                 || grund == Faehigkeitsregel.Grund.NICHT_GEBAUT;
+    }
+
+    /** Der Nachlass fuer diese Stelle - wirft nie (ein Fehler kostet nur den Nachlass). */
+    private int nachlass(UUID wer, Faehigkeitswerte.Stelle stelle) {
+        try {
+            return stelle == null ? 0 : abklingNachlass.applyAsInt(wer, stelle.beruf());
+        } catch (RuntimeException fehler) {
+            return 0;
+        }
     }
 
     /**
@@ -184,7 +205,10 @@ final class Faehigkeiten {
             sende(wer, sprache.bau(nein, 1L, Einsatz.von("name", name(art, u.stelle()))));
             return null;
         }
-        hand.merkeBereitAb(wer, art, Faehigkeitsregel.bereitAb(w, art, jetzt));
+        // Die Abklingzeit sinkt mit der Fertigkeitsstufe des Berufs, dem die Faehigkeit
+        // gehoert [P44, C3] - EINE Rechnung (Fertigkeitswerte.abklingNachlass).
+        hand.merkeBereitAb(wer, art, Faehigkeitsregel.bereitAb(w, art, jetzt,
+                nachlass(id, u.stelle())));
         if (e.dauer() == 0) {
             // Sofort (Giesskanne, Erntesegen): kein Eintrag, kein Ablauf, kein "vorbei".
             hand.starte(wer, art, e);

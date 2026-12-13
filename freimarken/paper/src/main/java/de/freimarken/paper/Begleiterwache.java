@@ -723,7 +723,10 @@ final class Begleiterwache implements Listener {
      */
     record Rufwerte(long preis, long abklingzeitSekunden, List<String> welten,
                     int haustierAbstand, int leerlaufMinuten, int abstandBloecke,
-                    int kampfSekunden) {
+                    int kampfSekunden, int hofAbstand) {
+
+        /** Ab Werk [O44n]: 16 Bloecke um den Stallplatz des eigenen Hofs; 0 = Hof-Stall aus. */
+        static final int VORGABE_HOF_ABSTAND = 16;
 
         /** Ab Werk [C17]: 5 Minuten ohne Reiter, 64 Bloecke Abstand, 15 s nach dem Kampf. */
         static final int VORGABE_LEERLAUF = 5;
@@ -749,10 +752,18 @@ final class Begleiterwache implements Listener {
                     VORGABE_ABSTAND, VORGABE_KAMPF);
         }
 
+        /** Die Form vor dem Hof-Stall [C17] - Hof-Abstand ab Werk. */
+        Rufwerte(long preis, long abklingzeitSekunden, List<String> welten,
+                 int haustierAbstand, int leerlaufMinuten, int abstandBloecke,
+                 int kampfSekunden) {
+            this(preis, abklingzeitSekunden, welten, haustierAbstand, leerlaufMinuten,
+                    abstandBloecke, kampfSekunden, VORGABE_HOF_ABSTAND);
+        }
+
         Rufwerte {
             if (preis < 0L || abklingzeitSekunden < 0L || welten == null || welten.isEmpty()
                     || haustierAbstand < 1 || leerlaufMinuten < 0 || abstandBloecke < 1
-                    || kampfSekunden < 0) {
+                    || kampfSekunden < 0 || hofAbstand < 0) {
                 throw new IllegalArgumentException("Rufwerte: Preis, Abklingzeit, Leerlauf und"
                         + " Kampf ab 0, mindestens eine Welt, Abstaende ab 1");
             }
@@ -822,6 +833,30 @@ final class Begleiterwache implements Listener {
     }
 
     /**
+     * Ob der Spieler am Stall seines eigenen Hofs steht [O44n] - ohne Anschluss nie. Die
+     * Regel steht in {@link de.freimarken.kern.Hofstall#amStall}; hier nur die Naht.
+     */
+    private volatile Predicate<Player> hofstall = wer -> false;
+
+    /** Schliesst den Hof-Stall an - einmal beim Start (richteBahnCEin). */
+    void gibHofstall(Predicate<Player> amEigenenStall) {
+        if (amEigenenStall != null) {
+            this.hofstall = amEigenenStall;
+        }
+    }
+
+    /** Die Hof-Stall-Frage - ein Fehler heisst "kein Stall" und haelt den Ruf nie auf. */
+    private boolean amEigenenStall(Player spieler) {
+        try {
+            return hofstall.test(spieler);
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Hof-Stall von " + spieler.getUniqueId() + " nicht gefragt ("
+                    + fehler.getClass().getSimpleName() + "): " + fehler.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Die Rufwelten als SCHLUESSEL - DIE EINE Umrechnung fuer Pferd und Haustier [C17].
      * Die Datei nennt Namen, die Welt traegt Schluessel; ohne Rufanschluss keine Welt.
      */
@@ -884,8 +919,10 @@ final class Begleiterwache implements Listener {
         if (imKampf.isPresent()) {
             return new Rufantwort(Rufbescheid.KAMPF, w.preis(), imKampf.get());
         }
+        // Am Stall des eigenen Hofs [O44n]: das Pferd steht ja hier - keine Abklingzeit.
+        // NUR diese Pruefung faellt; Preis, Reihenfolge, Buchung und sperre bleiben.
         Optional<Duration> warten = wartezeit(wer);
-        if (warten.isPresent()) {
+        if (warten.isPresent() && !amEigenenStall(spieler)) {
             return new Rufantwort(Rufbescheid.WARTEN, w.preis(), warten.get());
         }
         long preis = w.preis();

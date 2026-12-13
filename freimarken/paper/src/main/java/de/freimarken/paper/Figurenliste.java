@@ -48,6 +48,10 @@ final class Figurenliste {
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             "drachenflug",
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+            "lockmittel",
+            // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
+            "auktion",
+            // BAHN-W45: neue Eintraege direkt UEBER dieser Zeile
             "keins");
     /**
      * Die Menues, die schon gebaut sind - die anderen sagen "kommt bald". Seit R0 [08.12.2026]

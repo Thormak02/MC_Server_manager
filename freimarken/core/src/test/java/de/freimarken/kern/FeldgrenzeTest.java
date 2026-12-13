@@ -166,7 +166,7 @@ class FeldgrenzeTest {
     @Test
     @DisplayName("Eine kleiner gemachte Zahl verkleinert die Welt nicht")
     void kleinerMachenWirktNicht() {
-        // Dieselbe Regel wie bei der Marktstadt: Eine bezahlte Stadt darf nicht vor die
+        // Dieselbe Regel wie bei der Markstadt: Eine bezahlte Stadt darf nicht vor die
         // Tuer geraten, weil jemand eine Zahl in einer Datei aendert.
         assertEquals(6000, Feldgrenze.wirksameKante(plan, 3000, 6000.0, false),
                 "in der Welt steht 6000, die Einstellung sagt 3000 - es bleibt 6000");

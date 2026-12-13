@@ -49,7 +49,7 @@ import org.bukkit.event.inventory.InventoryOpenEvent;
  * ersten Umsortieren haette ein Baumeister Baurecht ohne Kistenrecht.
  *
  * <p><b>Nur die LADENWELT.</b> Sie ist die Welt, die von Hand gebaut wird und in der
- * nichts einem Spieler gehoert. Die Marktstadt deckt der Besitzschutz, die Wildnis deckt
+ * nichts einem Spieler gehoert. Die Markstadt deckt der Besitzschutz, die Wildnis deckt
  * niemand - dort ist eine Kiste die Kiste dessen, der sie hingestellt hat, und das regelt
  * der Kistenshop oder gar nichts.
  */

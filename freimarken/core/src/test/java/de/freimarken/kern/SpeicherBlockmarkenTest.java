@@ -30,11 +30,11 @@ class SpeicherBlockmarkenTest {
     @DisplayName("Eine zweite Marke an derselben Stelle legt nichts an")
     void zweiteMarkeLegtNichtsAn() {
         SpeicherBlockmarken marken = new SpeicherBlockmarken();
-        Blockort ort = new Blockort("freimarken:marktstadt", 7, 71, 13);
+        Blockort ort = new Blockort("freimarken:markstadt", 7, 71, 13);
 
         marken.markiere(ort);
         marken.markiere(ort);
-        marken.markiere(new Blockort("freimarken:marktstadt", 7, 71, 13));
+        marken.markiere(new Blockort("freimarken:markstadt", 7, 71, 13));
 
         // Dreimal dieselbe Position, und zwar zweimal ueber dasselbe Objekt und einmal
         // ueber ein gleiches: Ein Blockort muss ein WERT sein. Waere er es nicht - etwa

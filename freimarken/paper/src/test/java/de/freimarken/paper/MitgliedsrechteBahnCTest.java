@@ -444,7 +444,7 @@ class MitgliedsrechteBahnCTest {
     @DisplayName("C3: holeHeim - offene Welt bleibt, Premiumwelt ohne Recht kommt heim")
     void holeHeimNurInDerPremiumwelt() {
         Ankunftswache wache = new Ankunftswache(Serverprobe.welt("minecraft:altfurt"), Map.of(
-                "minecraft:marktstadt", new Weltangabe("marktstadt",
+                "minecraft:markstadt", new Weltangabe("markstadt",
                         org.bukkit.World.Environment.NORMAL, Weltangabe.Art.GEWOEHNLICH, null,
                         0, null, org.bukkit.GameMode.SURVIVAL, false, "", false),
                 "minecraft:vogtei", new Weltangabe("vogtei",
@@ -453,8 +453,8 @@ class MitgliedsrechteBahnCTest {
                 new SpeicherKasse(0L), Logger.getLogger("MitgliedsrechteBahnCTest"),
                 Sprachprobe.spracheAusDemJar(), Runnable::run);
         Spielerprobe offen = new Spielerprobe("Olaf", Spielerprobe.kennungAus(301))
-                .inWelt("minecraft:marktstadt")
-                .anOrt(new org.bukkit.Location(Serverprobe.welt("minecraft:marktstadt"),
+                .inWelt("minecraft:markstadt")
+                .anOrt(new org.bukkit.Location(Serverprobe.welt("minecraft:markstadt"),
                         0.5, 64, 0.5));
         Spielerprobe premium = new Spielerprobe("Pia", Spielerprobe.kennungAus(302))
                 .inWelt("minecraft:vogtei")
@@ -464,7 +464,7 @@ class MitgliedsrechteBahnCTest {
         wache.holeHeim(offen.spieler());
         wache.holeHeim(premium.spieler());
 
-        assertEquals("minecraft:marktstadt",
+        assertEquals("minecraft:markstadt",
                 offen.spieler().getLocation().getWorld().key().asString());
         assertEquals(List.of(), offen.chatBild());
         assertEquals("minecraft:altfurt",
@@ -505,7 +505,7 @@ class MitgliedsrechteBahnCTest {
                 new de.freimarken.kern.Rundgang(new de.freimarken.kern.SpeicherRundgang(),
                         de.freimarken.kern.Rundgangsverzeichnis.ohneStationen(),
                         java.time.Clock.systemUTC()),
-                "freimarken:marktstadt", java.time.Clock.systemUTC(),
+                "freimarken:markstadt", java.time.Clock.systemUTC(),
                 Logger.getLogger("C2Lauf"));
         Rangwache wache = new Rangwache(raenge, new SpeicherTeam(), wirtschaft, griff, lauf,
                 Sprachprobe.spracheAusDemJar(), Logger.getLogger("C2Wache"));

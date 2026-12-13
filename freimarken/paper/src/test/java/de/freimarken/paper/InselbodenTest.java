@@ -75,7 +75,7 @@ class InselbodenTest {
             }
         }
 
-        assertEquals(3, erde, "wie in der Marktstadt und auf einem Stadtfeld");
+        assertEquals(3, erde, "wie in der Markstadt und auf einem Stadtfeld");
     }
 
     @Test

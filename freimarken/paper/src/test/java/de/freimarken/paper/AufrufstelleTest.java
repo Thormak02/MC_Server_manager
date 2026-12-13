@@ -80,7 +80,7 @@ import java.util.Optional;
  *
  * <p><b>Ohne Server, ohne Bukkit-Laufzeit.</b> Das Besitzbuch ist das ECHTE, ueber
  * {@code SpeicherLager} und {@code SpeicherKasse}; die Welt ist {@link Probewelt},
- * dieselbe Marktstadt in einer Map, mit der {@code WegbauTest} rechnet. Nur
+ * dieselbe Markstadt in einer Map, mit der {@code WegbauTest} rechnet. Nur
  * {@code World}, {@code Block} und {@code Player} sind Stellvertreter: Es sind
  * Schnittstellen, und die paar Methoden, die diese Zweige von ihnen brauchen,
  * stehen in {@link Serverprobe} und {@link Spielerprobe}. Ein Aufruf, der dort
@@ -138,7 +138,7 @@ class AufrufstelleTest {
     /** Die Weltunterkante, wie in {@code WegbauTest}. */
     private static final int UNTEN = -64;
 
-    private final Rasterplan plan = Rasterplan.marktstadt();
+    private final Rasterplan plan = Rasterplan.alt();
     private final Probewelt boden = new Probewelt(plan, UNTEN);
 
     private final List<Component> gesendet = new ArrayList<>();
@@ -166,7 +166,7 @@ class AufrufstelleTest {
     void vorher() {
         welt = weltDoppel();
         kasse = new SpeicherKasse(REICH);
-        buch = new Besitzbuch(Stadtgrenze.marktstadt(), new SpeicherLager(), kasse,
+        buch = new Besitzbuch(Stadtgrenze.alt(), new SpeicherLager(), kasse,
                 new Wirtschaftsstand(Wirtschaftswerte.VORGABE
                         .mitStartguthaben(REICH).mitHoechstzahl(HOECHSTZAHL)
                         .mitGruppenFeldern(GRUPPENFELDER)), new Speicherzug());
@@ -216,7 +216,7 @@ class AufrufstelleTest {
      * denken. Jetzt gibt es nur noch einen, und was diese Probe braucht, steht dort.
      */
     private World weltDoppel() {
-        return Serverprobe.welt("freimarken:marktstadt", boden);
+        return Serverprobe.welt("freimarken:markstadt", boden);
     }
 
     /**
@@ -265,7 +265,7 @@ class AufrufstelleTest {
     /** Ein Ort auf dem Weg zwischen zwei Parzellen. */
     private Location aufDemWeg(int px, int pz) {
         return new Location(welt,
-                plan.ursprungX(px) + plan.parzellenKante() + plan.wegBreite() / 2,
+                plan.ursprungX(px) + plan.parzellenBreite() + plan.wegBreite() / 2,
                 70, plan.ursprungZ(pz) + 1);
     }
 
@@ -316,7 +316,7 @@ class AufrufstelleTest {
         // Component.text(...) ohne Farbe laesst sich hier senden, ohne dass eines der
         // Tore in GrenzeTest rot wird - dieser Vergleich faengt es, weil er das Bild
         // nennt und nicht nur die Zahl.
-        assertEquals("&#d9564dParzellen gibt es nur in der Marktstadt.\n", mitschrift());
+        assertEquals("&#d9564dParzellen gibt es nur in der Markstadt.\n", mitschrift());
     }
 
     @Test
@@ -784,9 +784,9 @@ class AufrufstelleTest {
 
         // Aus dem Rueckruf von teleportAsync - aus allen fuenf Aufrufern erreichbar, und
         // darum mit der Wendung von /zurueck geprueft.
-        Reise.sendeNichtGeklappt(sprache, anna, "deinen letzten Ort");
+        Reise.sendeNichtGeklappt(sprache, anna, "dein letzter Ort");
 
-        assertEquals("&#d9564dDie Reise nach deinen letzten Ort hat nicht geklappt.\n",
+        assertEquals("&#d9564dReiseziel dein letzter Ort: Die Reise hat nicht geklappt.\n",
                 mitschrift(annaLiest));
         assertEquals("", mitschrift(bertLiest));
 
@@ -812,13 +812,13 @@ class AufrufstelleTest {
         Aufwaermzeit.sendeWartezeit(sprache, anna, Aufwaermzeit.DAUER.toSeconds(),
                 NAME_BERT);
 
-        assertEquals("&#a5b4bfNach 3 Sekunden geht es nach Bert - bis dahin stehen bleiben.\n",
+        assertEquals("&#a5b4bfReiseziel Bert: Nach 3 Sekunden geht es los - bis dahin stehen bleiben.\n",
                 mitschrift(annaLiest));
         assertEquals("", mitschrift(bertLiest));
 
         Aufwaermzeit.sendeWartezeit(sprache, anna, 10L, NAME_BERT);
 
-        assertEquals("&#a5b4bfNach 10 Sekunden geht es nach Bert - bis dahin stehen bleiben.\n",
+        assertEquals("&#a5b4bfReiseziel Bert: Nach 10 Sekunden geht es los - bis dahin stehen bleiben.\n",
                 mitschrift(annaLiest));
 
         // Beide Abbruchgruende, und beide an den Reisenden. Der Bleibende erfaehrt nichts
@@ -826,14 +826,14 @@ class AufrufstelleTest {
         Aufwaermzeit.sendeAbbruch(sprache, anna, Aufwaermzeit.Abbruchgrund.BEWEGT,
                 NAME_BERT);
 
-        assertEquals("&#d9564dBewegt - die Reise nach Bert ist abgebrochen.\n",
+        assertEquals("&#d9564dReiseziel Bert: Bewegt - die Reise ist abgebrochen.\n",
                 mitschrift(annaLiest));
         assertEquals("", mitschrift(bertLiest));
 
         Aufwaermzeit.sendeAbbruch(sprache, anna, Aufwaermzeit.Abbruchgrund.SCHADEN,
                 NAME_BERT);
 
-        assertEquals("&#d9564dSchaden genommen - die Reise nach Bert ist abgebrochen.\n",
+        assertEquals("&#d9564dReiseziel Bert: Schaden genommen - die Reise ist abgebrochen.\n",
                 mitschrift(annaLiest));
         assertEquals("", mitschrift(bertLiest));
 
@@ -841,7 +841,7 @@ class AufrufstelleTest {
         Aufwaermzeit.sendeAbbruch(sprache, bert, Aufwaermzeit.Abbruchgrund.SCHADEN,
                 NAME_ANNA);
 
-        assertEquals("&#d9564dSchaden genommen - die Reise nach Anna ist abgebrochen.\n",
+        assertEquals("&#d9564dReiseziel Anna: Schaden genommen - die Reise ist abgebrochen.\n",
                 mitschrift(bertLiest));
         assertEquals("", mitschrift(annaLiest));
     }
@@ -861,7 +861,7 @@ class AufrufstelleTest {
     void warpZweigeSendenAnDenTipper() {
         Sprache sprache = Sprachprobe.spracheAusDemJar();
         var verzeichnis = Warpverzeichnis.ausWelten(
-                List.of("marktstadt", "kornmark", "nether"));
+                List.of("markstadt", "kornmark", "nether"));
         // Die Weltenkarte ist LEER, die Liste nicht: Genau die Lage des dritten Zweiges -
         // der Name steht in der config.yml, die Welt ist nicht entstanden. reise bleibt
         // null, weil kein Zweig dieser Probe sie anfasst; ein Stellvertreter fuer eine
@@ -876,14 +876,14 @@ class AufrufstelleTest {
         befehle.zeigeZiele(anna);
 
         assertEquals("&#c6a15bReiseziele\n"
-                + "&#edf1f3marktstadt  kornmark  nether\n"
+                + "&#edf1f3markstadt  kornmark  nether\n"
                 + "&#a5b4bf/warp <ziel> - oder durch ein Tor in den Torhaeusern.\n",
                 mitschrift());
 
         befehle.reiseAn(anna, "mordor");
 
         assertEquals("&#d9564dDorthin geht keine Reise: mordor\n"
-                + "&#a5b4bfMoeglich sind: marktstadt, kornmark, nether\n", mitschrift());
+                + "&#a5b4bfMoeglich sind: markstadt, kornmark, nether\n", mitschrift());
 
         // GROSS getippt, und das ist der Zweck dieser Zeile: aufgeloest() nimmt jede
         // Schreibweise an und gibt den KLEINEN Namen aus der config.yml zurueck. Im

@@ -118,11 +118,17 @@ class RangregelTest {
                         gemessen(Bedingungsart.TAETIGE_STUNDEN, 5 * STUNDE,
                                 Bedingungsart.PARZELLEN, 1, Bedingungsart.RUNDGANG, 1))
                 .orElseThrow().schluessel());
+        // [K44] Der Buerger verlangt ab Werk auch 500 selbst gesetzte Bloecke.
         assertEquals("buerger", Rangregel.zustehend(werte,
                         gemessen(Bedingungsart.TAETIGE_STUNDEN, 40 * STUNDE,
                                 Bedingungsart.PARZELLEN, 1, Bedingungsart.BERUF, 1,
-                                Bedingungsart.RUNDGANG, 1))
+                                Bedingungsart.RUNDGANG, 1, Bedingungsart.PARZELLE_BEBAUT, 500))
                 .orElseThrow().schluessel());
+        assertEquals("siedler", Rangregel.zustehend(werte,
+                        gemessen(Bedingungsart.TAETIGE_STUNDEN, 40 * STUNDE,
+                                Bedingungsart.PARZELLEN, 1, Bedingungsart.BERUF, 1,
+                                Bedingungsart.RUNDGANG, 1, Bedingungsart.PARZELLE_BEBAUT, 499))
+                .orElseThrow().schluessel(), "44k-13 - 499 Bloecke reichen nicht");
     }
 
     @Test
@@ -278,7 +284,9 @@ class RangregelTest {
                         // Die sechste Art [21.11.2026]. Diese Probe laeuft ueber
                         // values(), also zieht sie jede neue Art mit - und sie VERLANGT
                         // damit, dass die Karte hier alle nennt.
-                        Bedingungsart.RUNDGANG, 1L),
+                        Bedingungsart.RUNDGANG, 1L,
+                        // Die siebte Art [K44]: eigene Parzelle bebaut.
+                        Bedingungsart.PARZELLE_BEBAUT, 1L),
                 Map.of(), List.of());
 
         var offen = Rangregel.fehlend(stufe, Map.of());
@@ -294,7 +302,8 @@ class RangregelTest {
         // Wer misst, soll nicht alles messen muessen: Steht nirgends eine Bedingung auf
         // das Guthaben, braucht der Takt die Kasse nicht zu fragen.
         assertEquals(List.of(Bedingungsart.TAETIGE_STUNDEN, Bedingungsart.PARZELLEN,
-                        Bedingungsart.BERUF, Bedingungsart.RUNDGANG),
+                        Bedingungsart.BERUF, Bedingungsart.RUNDGANG,
+                        Bedingungsart.PARZELLE_BEBAUT),
                 Rangregel.gebraucht(Rangwerte.VORGABE));
         assertEquals(List.of(), Rangregel.gebraucht(Rangwerte.VORGABE.mitAn(false)));
         assertEquals(List.of(), Rangregel.gebraucht(null));

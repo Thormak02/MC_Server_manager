@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
  */
 class BlockortTest {
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
 
     private static Blockort ort(int x, int y, int z) {
         return new Blockort(WELT, x, y, z);
@@ -43,7 +43,7 @@ class BlockortTest {
         assertEquals(0, ort(0, 0, 0).abschnittY());
         assertEquals(0, ort(0, 15, 0).abschnittY());
         assertEquals(1, ort(0, 16, 0).abschnittY());
-        assertEquals(4, ort(0, 71, 0).abschnittY(), "Bauhoehe der Marktstadt");
+        assertEquals(4, ort(0, 71, 0).abschnittY(), "Bauhoehe der Markstadt");
         // Die tiefste Blockschicht der Welt. Mit / statt floorDiv waere das Abschnitt 0,
         // also derselbe wie fuer y=0 - eine Marke entwertete dann zwei Bloecke.
         assertEquals(-4, ort(0, -64, 0).abschnittY());
@@ -123,7 +123,7 @@ class BlockortTest {
         // Er kommt aus World.key().asString() und ist dort schon kleingeschrieben. Ein
         // zweiter Ort, der ihn zurechtbiegt, biegt ihn eines Tages anders - und dann
         // liegt die Marke in einer Welt, die niemand fragt.
-        assertEquals(" Freimarken:Marktstadt ",
-                new Blockort(" Freimarken:Marktstadt ", 0, 0, 0).welt());
+        assertEquals(" Freimarken:Markstadt ",
+                new Blockort(" Freimarken:Markstadt ", 0, 0, 0).welt());
     }
 }

@@ -54,7 +54,7 @@ class FeuerwerkregelTest {
     @Test
     @DisplayName("2 - nur in einer der Welten, und verglichen wird der SCHLUESSEL")
     void welt() {
-        assertFalse(zuende(new Effektlage("freimarken:marktstadt", false, false, false)));
+        assertFalse(zuende(new Effektlage("freimarken:markstadt", false, false, false)));
         assertFalse(zuende(new Effektlage("altfurt", false, false, false)),
                 "der NAME ist nicht der Schluessel");
         assertFalse(Feuerwerkregel.zuende(OFFEN, JETZT, Optional.empty(), Optional.empty(),

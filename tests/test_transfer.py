@@ -1109,19 +1109,13 @@ def test_weltname_folgt_javas_regeln(tmp_path, client):
 # diese Probe hat ihn als fuenfzehnten gefangen. Jetzt ruft jene Funktion
 # properties_service.zerlege_zeile und traegt kein eigenes Trennzeichen mehr.
 # Von vierzehn auf dreizehn: So soll diese Liste sich bewegen.
+# AM 12.12.2026 [M44] VON ZWOELF AUF ZWEI: Zehn Leser rufen jetzt properties_service
+# (lies_alle, lies_wert, werte_aus_text, zerlege_zeile). Uebrig sind zwei, und beide mit
+# Grund: _dump_properties SCHREIBT (kein Leser), und variables.txt eines Serverpacks ist
+# keine Java-Properties-Datei, sondern ein Shell-Skript mit Anfuehrungszeichen.
 EIGENE_PROPERTIES_ZERLEGER = {
-    ("ai_agent_service.py", "_tue_einstellung"),
-    ("ai_config_service.py", "_properties"),
-    ("ai_config_service.py", "_parse_inhalt"),             # bekommt den Text als Parameter
     ("file_service.py", "_dump_properties"),               # schreibt, mit demselben Trenner
-    ("file_service.py", "get_assistant_payload"),
-    ("hub_capture_service.py", "_read_property"),
-    ("modpack_service.py", "_read_server_pack_variables"),  # bekommt den Pfad als Parameter
-    ("process_service.py", "_read_max_players_from_server_properties"),
-    ("process_service.py", "_whitelist_wert"),             # bekommt den Pfad als Parameter
-    ("server_import_service.py", "detect_server_port"),
-    ("server_service.py", "cleanup_velocity_leftovers"),
-    ("transfer_service.py", "_kopiere_properties"),
+    ("modpack_service.py", "_read_server_pack_variables"),  # variables.txt, Shell-Stil
 }
 
 
@@ -1246,7 +1240,7 @@ def test_kein_neuer_eigener_properties_zerleger(client):
     #
     # Die Zahl soll NUR in diese Richtung wandern; waechst sie, ist ein neuer
     # Nachbau dazugekommen.
-    assert len(gefunden) == 12, (f"Erwartet waren 12 eigene Zerleger, gefunden "
+    assert len(gefunden) == 2, (f"Erwartet waren 2 eigene Zerleger, gefunden "
                                  f"{len(gefunden)}: {sorted(gefunden)}. Stimmt das "
                                  f"Muster noch?")
     neu = gefunden - EIGENE_PROPERTIES_ZERLEGER

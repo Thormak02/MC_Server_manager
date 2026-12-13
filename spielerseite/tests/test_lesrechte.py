@@ -129,7 +129,8 @@ def test_jeder_lesesatz_wird_zerlegt():
     saetze = _saetze()
     # Gegen die NAMEN und gegen die ZAHL - eine Tafel, die nichts sieht, wäre sonst grün.
     assert set(saetze) == ERWARTETE_SQL
-    assert len(saetze) == 58
+    # Y47-B: 60 - chronik.SQL_CHRONIK_SIEGE (die Siege mit eigener Grenze).
+    assert len(saetze) == 60
     gestalten = {"JOIN": 0, "Unterabfrage": 0, "mehrere Tabellen": 0}
     for satz in saetze.values():
         z = zerlege(satz)
@@ -142,7 +143,7 @@ def test_jeder_lesesatz_wird_zerlegt():
     # 41c: profil.SQL_EHE (JOIN) und staedte.SQL_STADT_BUENDNIS (JOIN und Unterabfrage).
     # 42j: staedte.SQL_STAEDTE_BUENDNIS (JOIN, zwei Tabellen) - der Bündnisname je Stadt,
     # aus SQL_STAEDTE herausgezogen; dessen Unterabfrage auf buendnis_mitglied fiel weg.
-    assert gestalten == {"JOIN": 9, "Unterabfrage": 8, "mehrere Tabellen": 14}
+    assert gestalten == {"JOIN": 10, "Unterabfrage": 8, "mehrere Tabellen": 15}
 
 
 def test_nichts_wird_gelesen_was_nicht_in_der_liste_steht():
@@ -192,7 +193,7 @@ def test_kein_satz_nennt_eine_gesperrte_spalte_oder_tabelle():
         gelesen += 1
         treffer += [name + ": " + w for w in sorted(woerter & verboten)]
     assert treffer == []
-    assert gelesen == 58
+    assert gelesen == 60
 
 
 # --- die Datei selbst ---------------------------------------------------------------------

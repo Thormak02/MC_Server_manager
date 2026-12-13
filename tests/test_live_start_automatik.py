@@ -21,10 +21,10 @@ lotterie:
       art: mark
       menge: 900
 welten:
-  marktstadt:
+  markstadt:
     art: flach
     # Wie die Welt im Menue heisst.
-    anzeigename: "Marktstadt"
+    anzeigename: "Markstadt"
   hochwald:
     art: gewoehnlich
     anzeigename: "Hochwald"
@@ -45,7 +45,7 @@ lotterie:
       art: goldmark
       menge: 1
 welten:
-  marktstadt:
+  markstadt:
     art: flach
   hochwald:
     art: gewoehnlich
@@ -56,11 +56,11 @@ welten:
 def test_41e_fehlende_schluessel_kommen_samt_kommentar_werte_bleiben():
     neu, dazu = L.ergaenze_schluessel(LIVE, VORGABE, set())
     assert sorted(dazu) == ["lotterie.gewinne.topf", "neuteil",
-                            "welten.marktstadt.anzeigename"]
+                            "welten.markstadt.anzeigename"]
     daten = yaml.safe_load(neu)
     assert daten["lotterie"]["an"] is False and daten["lotterie"]["gewinne"]["niete"]["menge"] == 70
     assert daten["welten"]["hochwald"]["anzeigename"] == "Mein Wald"
-    assert daten["welten"]["marktstadt"]["anzeigename"] == "Marktstadt"
+    assert daten["welten"]["markstadt"]["anzeigename"] == "Markstadt"
     assert "    # Der grosse Topf.\n    topf:" in neu
     assert "    # Wie die Welt im Menue heisst.\n    anzeigename:" in neu
     # Ein zweiter Lauf findet nichts mehr.
@@ -69,7 +69,7 @@ def test_41e_fehlende_schluessel_kommen_samt_kommentar_werte_bleiben():
 
 def test_41e_einmal_angebotene_schluessel_kommen_nicht_wieder():
     neu, dazu = L.ergaenze_schluessel(LIVE, VORGABE, {"neuteil", "lotterie.gewinne.topf"})
-    assert dazu == ["welten.marktstadt.anzeigename"]
+    assert dazu == ["welten.markstadt.anzeigename"]
     assert "neuteil" not in yaml.safe_load(neu)
 
 
@@ -128,7 +128,7 @@ def test_41e_vor_dem_start_schreibt_mit_sicherung_und_crlf(tmp_path, monkeypatch
     # lotterie.gewinne ist eine Sammlung (Vorgabeabgleich.SAMMLUNGEN): kein ganzer Eintrag.
     # anzeigename kommt ueber den Einmal-Nachtrag (welten.*.anzeigename) [K42].
     assert any("1 neue Schluessel" in z for z in zeilen)
-    assert any("einmal nachgetragen welten.marktstadt.anzeigename: Marktstadt" in z
+    assert any("einmal nachgetragen welten.markstadt.anzeigename: Markstadt" in z
                for z in zeilen)
     assert "topf" not in yaml.safe_load(roh)["lotterie"]["gewinne"]
     assert any("ausgemustert" in z for z in zeilen)
@@ -432,12 +432,12 @@ def test_41e_erster_abgleich_friert_keine_vorgaben_ein(tmp_path, monkeypatch):
     assert "neuteil" not in daten
     # [K42, Nutzerentscheid 12.12.] Was ausgemustert.yml einmal nachtraegt, kommt auch beim
     # ersten Lauf - mit dem Wert des Jars; ein Wert des Betreibers bleibt.
-    assert daten["welten"]["marktstadt"]["anzeigename"] == "Marktstadt"
+    assert daten["welten"]["markstadt"]["anzeigename"] == "Markstadt"
     assert daten["welten"]["hochwald"]["anzeigename"] == "Mein Wald"
-    assert any("einmal nachgetragen welten.marktstadt.anzeigename" in z for z in zeilen)
+    assert any("einmal nachgetragen welten.markstadt.anzeigename" in z for z in zeilen)
     assert "goldmark" not in daten["lotterie"]["gewinne"]  # ausgemustert: weg wie bisher
     gemerkt = (basis / L.SCHLUESSEL_DATEI).read_text(encoding="utf-8").split()
-    assert "neuteil" in gemerkt and "welten.marktstadt.anzeigename" in gemerkt
+    assert "neuteil" in gemerkt and "welten.markstadt.anzeigename" in gemerkt
     # Das naechste Jar bringt einen wirklich neuen Schluessel: nur der kommt.
     with zipfile.ZipFile(basis / L.JAR, "w") as jar:
         jar.writestr("config.yml", VORGABE + "ganzneu: 41\n")
@@ -571,7 +571,7 @@ def test_m41_gesetzter_wert_bleibt_und_wird_nur_vermerkt(tmp_path, monkeypatch):
     server, basis = _rang_server(tmp_path, monkeypatch, live=live)
     vorher = (basis / L.CONFIG).read_bytes()
     zeilen = L.vor_dem_start(None, server)
-    assert not any("nachgetragen" in z for z in zeilen)
+    assert not any("einmal nachgetragen" in z for z in zeilen)
     assert (basis / L.CONFIG).read_bytes() == vorher
     assert not list((basis / "plugins" / "Freimarken").glob("config.yml.vor-nachtrag-*"))
     assert RUNDGANG in (basis / L.NACHTRAG_DATEI).read_text(encoding="utf-8").split()
@@ -617,10 +617,10 @@ STERN = [{"pfad": "welten.*.anzeigename", "aus-vorgabe": True, "im-eintrag": "we
 def test_42k_stern_entfaltet_gegen_die_vorgabe_des_jars():
     liste = L.entfalte_nachtraege(STERN, VORGABE)
     pfade = {e["pfad"]: e for e in liste}
-    assert set(pfade) == {"welten.marktstadt.anzeigename", "welten.hochwald.anzeigename",
+    assert set(pfade) == {"welten.markstadt.anzeigename", "welten.hochwald.anzeigename",
                           "lotterie.gewinne"}
-    assert pfade["welten.marktstadt.anzeigename"]["wert"] == "Marktstadt"
-    assert pfade["welten.marktstadt.anzeigename"]["im-eintrag"] == "welten.marktstadt"
+    assert pfade["welten.markstadt.anzeigename"]["wert"] == "Markstadt"
+    assert pfade["welten.markstadt.anzeigename"]["im-eintrag"] == "welten.markstadt"
     assert L.entfalte_nachtraege(STERN, None) == []  # kein Jar: diesmal nichts
 
 
@@ -629,8 +629,8 @@ def test_42k_gestrichene_welt_still_vermerkt_betreiberwert_bleibt():
     vorgabe = VORGABE.replace("welten:\n", "welten:\n  vogtei:\n    anzeigename: \"Vogtei\"\n")
     liste = L.entfalte_nachtraege(STERN[:1], vorgabe)
     neu, dazu, meldungen, vermerkt = L.nachtrage_einmalig(live, liste, set())
-    assert dazu == ["welten.marktstadt.anzeigename"] and meldungen == []
-    assert set(vermerkt) == {"welten.marktstadt.anzeigename", "welten.hochwald.anzeigename",
+    assert dazu == ["welten.markstadt.anzeigename"] and meldungen == []
+    assert set(vermerkt) == {"welten.markstadt.anzeigename", "welten.hochwald.anzeigename",
                              "welten.vogtei.anzeigename"}
     daten = yaml.safe_load(neu)
     assert "hochwald" not in daten["welten"] and "vogtei" not in daten["welten"]
@@ -662,7 +662,7 @@ def test_42k_liste_im_repo_nimmt_die_werte_aus_dem_jar():
     echte = (Path(__file__).resolve().parents[1] / "freimarken" / "paper" / "src" / "main"
              / "resources" / "config.yml").read_text(encoding="utf-8")
     konkret = {e["pfad"] for e in L.entfalte_nachtraege(list(eintraege.values()), echte)}
-    assert {"welten.marktstadt.anzeigename", "welten.altfurt.anzeigename",
+    assert {"welten.markstadt.anzeigename", "welten.altfurt.anzeigename",
             "bundesmarkt.herkunft", "bundesmarkt.ankauf-hoechstens-lohn-prozent"} <= konkret
 
 
@@ -672,7 +672,7 @@ def test_42k_besitzsperre_zaehlt_miete_nur_in_altfurt(tmp_path, monkeypatch):
     fragen = []
     monkeypatch.setattr(freimarken_db_service, "frage",
                         lambda server, sql, werte=None: fragen.append(sql) or [{"n": 1}])
-    anders = LIVE + "laeden:\n  welt: marktstadt\nhausmiete:\n  welt: wildnis\n"
+    anders = LIVE + "laeden:\n  welt: markstadt\nhausmiete:\n  welt: wildnis\n"
     server = _server(tmp_path, live=anders)
     assert L._bauseite_besitz(server) == len(L.VERGEBEN_TABELLEN)
     assert not any("ladenmiete" in f or "hausmiete" in f for f in fragen)
@@ -700,4 +700,306 @@ def test_42k_besitzsperre_liest_den_weltnamen_wie_das_plugin(tmp_path, monkeypat
                          live=LIVE + "laeden:\n  welt: " + laeden
                          + "\nhausmiete:\n  welt: " + haus + "\n")
         assert L._bauseite_besitz(server) == len(L.VERGEBEN_TABELLEN) + 2, (laeden, haus)
-    assert L._nennt_bauseite("marktstadt") is False
+    assert L._nennt_bauseite("markstadt") is False
+
+
+def test_43b_einladungsfrist_live_umgestellt():
+    """[B43] Ein Live-Server mit dem Jar vor J42: einladung-minuten steht, einladung-tage
+    fehlt. Der Abgleich traegt die Tage ein (neu seit dem zuletzt gesehenen Jar) und
+    nimmt die Minutenzeile heraus - gegen die ECHTE config.yml und die echte Liste."""
+    text = Path("freimarken/paper/src/main/resources/config.yml").read_text(encoding="utf-8")
+    assert "  einladung-tage: 7\n" in text
+    live = text.replace("  einladung-tage: 7\n", "  einladung-minuten: 30\n", 1)
+    assert "einladung-tage" not in live
+    neu, dazu = L.ergaenze_schluessel(live, text, set())
+    assert dazu == ["buendnisse.einladung-tage"]
+    assert yaml.safe_load(neu)["buendnisse"]["einladung-tage"] == 7
+    ohne, weg = L.entferne_ausgemustert(neu, text, L.lies_ausgemustert())
+    assert weg == ["buendnisse.einladung-minuten"]
+    assert "einladung-minuten" not in yaml.safe_load(ohne)["buendnisse"]
+    assert yaml.safe_load(ohne) == yaml.safe_load(text)
+    # Gegenrichtung: schon bekannt (einmal angeboten, vom Betreiber gestrichen) - bleibt aus.
+    assert L.ergaenze_schluessel(live, text, {"buendnisse.einladung-tage"})[1] == []
+
+
+def test_43f_n10_gerechnete_altfurt_ausgemustert_anker_bleiben():
+    """43f-n10 [F43, Nutzerentscheid 12.12.2026]: Der Manager entfernt die Abschnitte der
+    gerechneten Stadt aus einer laufenden config.yml - die Anker bauten.stadt.bauen und
+    bauten.torhaeuser bleiben, denn die Altfurt-Einspielung setzt sie."""
+    live = (
+        "bauten:\n"
+        "  welt: altfurt\n"
+        "  # Kommentar ueber den Haeusern\n"
+        "  haeuser:\n"
+        "    buergeramt:\n"
+        "      tuer: ost\n"
+        "  # Kommentar ueber den Torhaeusern\n"
+        "  torhaeuser:\n"
+        "    nord:\n"
+        "      links: hochwald\n"
+        "  dioramen:\n"
+        "    hochwald:\n"
+        "      boden: [grass_block]\n"
+        "  # Kommentar ueber der Stadt\n"
+        "  stadt:\n"
+        "    bauen: true\n"
+        "    quartiere: 2\n"
+        "    vorlagen: []\n"
+        "  pflaster:\n"
+        "    markt: [stone]\n"
+        "  platzgruen:\n"
+        "    baumhoehe: 5\n"
+        "rundgang:\n"
+        "  welt: altfurt\n"
+    )
+    vorgabe = (
+        "bauten:\n  welt: altfurt\n  haeuser:\n    buergeramt:\n      tuer: ost\n"
+        "  stadt:\n    bauen: false\n  torhaeuser: {}\nrundgang:\n  welt: altfurt\n"
+    )
+    neu, weg = L.entferne_ausgemustert(live, vorgabe, L.lies_ausgemustert())
+    assert weg == ["bauten.stadt.quartiere", "bauten.stadt.vorlagen", "bauten.pflaster",
+                   "bauten.platzgruen", "bauten.dioramen"]
+    daten = yaml.safe_load(neu)
+    assert daten["bauten"]["stadt"] == {"bauen": True}
+    assert daten["bauten"]["torhaeuser"] == {"nord": {"links": "hochwald"}}
+    assert daten["bauten"]["haeuser"] == {"buergeramt": {"tuer": "ost"}}
+    assert daten["rundgang"] == {"welt": "altfurt"}
+
+
+# ------------------------------------------------------------ [Q45] gegner.yml
+
+GEGNER_VORGABE = """\
+# Kopf der Gegner
+an: true
+leine: 24
+arten:
+  grauschatten:
+    stufe: miniboss
+    topf: 600
+  # Neu in diesem Jar.
+  gorm:
+    stufe: miniboss
+    topf: 1300
+"""
+
+
+def _gegner_server(tmp_path, live=None):
+    basis = tmp_path / "45q-server"
+    (basis / "plugins" / "Freimarken").mkdir(parents=True)
+    if live is not None:
+        (basis / L.GEGNER).write_bytes(live.encode("utf-8"))
+    with zipfile.ZipFile(basis / L.JAR, "w") as jar:
+        jar.writestr("config.yml", "an: true\n")
+        jar.writestr("gegner.yml", GEGNER_VORGABE)
+    return type("S", (), {"base_path": str(basis), "name": "45q-server",
+                          "freimarken_enabled": True})()
+
+
+def test_45q_gegner_fehlt_und_wird_aus_dem_jar_angelegt(tmp_path):
+    server = _gegner_server(tmp_path)
+    zeilen = L.gegner_vor_dem_start(server)
+    basis = Path(server.base_path)
+    assert zeilen == ["gegner.yml: aus dem Jar angelegt."]
+    assert (basis / L.GEGNER).read_text(encoding="utf-8") == GEGNER_VORGABE
+    assert "arten.gorm" in (basis / L.GEGNER_SCHLUESSEL).read_text(encoding="utf-8").split()
+
+
+def test_45q_neue_art_kommt_nach_geloeschte_nicht_wieder(tmp_path):
+    live = "# Kopf der Gegner\nan: false\nleine: 30\narten:\n  grauschatten:\n    stufe: miniboss\n    topf: 500\n"
+    server = _gegner_server(tmp_path, live)
+    basis = Path(server.base_path)
+    (basis / L.GEGNER_SCHLUESSEL).write_text("an\nleine\narten\narten.grauschatten\n"
+                                             "arten.grauschatten.stufe\n"
+                                             "arten.grauschatten.topf\n", encoding="utf-8")
+    zeilen = L.gegner_vor_dem_start(server)
+    daten = yaml.safe_load((basis / L.GEGNER).read_text(encoding="utf-8"))
+    assert daten["arten"]["gorm"] == {"stufe": "miniboss", "topf": 1300}
+    assert daten["arten"]["grauschatten"]["topf"] == 500 and daten["leine"] == 30
+    assert any("neue Schluessel" in z and "arten.gorm" in z for z in zeilen)
+    # Der Betreiber loescht gorm wieder: Es kommt nicht wieder.
+    (basis / L.GEGNER).write_text(live, encoding="utf-8")
+    assert L.gegner_vor_dem_start(server) == []
+    assert "gorm" not in yaml.safe_load((basis / L.GEGNER).read_text(encoding="utf-8"))["arten"]
+
+
+def test_45q_jar_ohne_gegner_tut_nichts(tmp_path):
+    server = _server(tmp_path)
+    assert L.gegner_vor_dem_start(server) == []
+    assert not (Path(server.base_path) / L.GEGNER).exists()
+
+
+def test_45q_echte_gegner_yml_neue_art_kommt(tmp_path):
+    """Mit der ECHTEN gegner.yml als Vorgabe (Flow-Zeilen): eine Art fehlt live und ist
+    nie angeboten - sie kommt samt Flow-Zeilen, nichts scheitert."""
+    echt = (Path(__file__).resolve().parents[1] / "freimarken" / "paper" / "src" / "main"
+            / "resources" / "gegner.yml").read_text(encoding="utf-8")
+    daten = yaml.safe_load(echt)
+    live = echt.replace("  gorm:\n", "  gorm_alt:\n", 1)
+    server = _gegner_server(tmp_path, live)
+    basis = Path(server.base_path)
+    with zipfile.ZipFile(basis / L.JAR, "w") as jar:
+        jar.writestr("gegner.yml", echt)
+    alle = set(L._alle_pfade(yaml.compose(echt), []))
+    bekannt = {p for p in alle if not p.startswith("arten.gorm")}
+    (basis / L.GEGNER_SCHLUESSEL).write_text("\n".join(sorted(bekannt)) + "\n",
+                                             encoding="utf-8")
+    zeilen = L.gegner_vor_dem_start(server)
+    neu = yaml.safe_load((basis / L.GEGNER).read_text(encoding="utf-8"))
+    assert not any("nicht eingetragen" in z for z in zeilen), zeilen
+    assert neu["arten"]["gorm"] == daten["arten"]["gorm"]
+
+
+# --- Merge 45: Verteiler, Ereignisloehne, Titel-Posten und Rechte-Listeneintraege --------
+
+ECHTE_VORGABE = (Path(__file__).resolve().parents[1] / "freimarken" / "paper" / "src" / "main"
+                 / "resources" / "config.yml").read_text(encoding="utf-8")
+
+TEAM_LIVE = """\
+freistaedte:
+  an: true
+  # Zeile nach dem Verteiler
+raenge:
+  leiter:
+    buerger:
+      bedingungen:
+        taetige-stunden: 40
+verdienst:
+  loehne:
+    mueller:
+      ernten:
+        wheat: 10
+    reeder:
+      fischen:
+        cod: 5
+team:
+  rollen:
+    moderator:
+      beschreibung: "Mod"
+      rechte:
+        # Eigene Rechte
+        - strafen.stumm   # wie bisher
+        - melden.sehen
+
+      weiter: 1
+    verwalter:
+      rechte:
+      - strafen.stumm
+      - melden.sehen
+    helfer:
+      rechte: [melden.sehen]
+    eventleiter:
+      rechte: []
+    baumeister:
+      beschreibung: "ohne Rechte"
+"""
+
+MODERATOR = {"pfad": "team.rollen.moderator.rechte", "dazu": "werbung.verwalten"}
+
+
+def test_m45_verteiler_ereignis_und_titel_aus_der_vorgabe_des_jars():
+    eintraege = {L._vermerk(e): e for e in L.lies_nachtraege()}
+    live = TEAM_LIVE + "muenzhaus:\n  kosmetik:\n    posten:\n      x:\n        art: titel\n"
+    liste = L.entfalte_nachtraege(list(eintraege.values()), ECHTE_VORGABE)
+    namen = {L._vermerk(e) for e in liste}
+    assert {"freistaedte.verteiler", "raenge.leiter.buerger.bedingungen.parzelle-bebaut",
+            "verdienst.loehne.mueller.ereignis", "verdienst.loehne.reeder.ereignis",
+            "verdienst.loehne.architekt.ereignis"} <= namen
+    assert {n for n in namen if "titel-bezwinger" in n} == {
+        "muenzhaus.kosmetik.posten.titel-bezwinger-" + w for w in (
+            "hochwald", "kornmark", "stollenberg", "nether", "end", "wolkenwerder",
+            "hafenwerder")}
+    neu, dazu, meldungen, vermerkt = L.nachtrage_einmalig(live, liste, set())
+    daten = yaml.safe_load(neu)
+    vorgabe = yaml.safe_load(ECHTE_VORGABE)
+    assert daten["freistaedte"]["verteiler"] == vorgabe["freistaedte"]["verteiler"] == [0, 0, 6]
+    assert daten["raenge"]["leiter"]["buerger"]["bedingungen"]["parzelle-bebaut"] == 500
+    assert daten["verdienst"]["loehne"]["mueller"]["ereignis"] == {"vorratshaltung": 4000}
+    assert daten["verdienst"]["loehne"]["reeder"]["ereignis"]["seehandel"] == 15000
+    assert "architekt" not in daten["verdienst"]["loehne"]  # fehlender Beruf: still vermerkt
+    assert "verdienst.loehne.architekt.ereignis" in vermerkt
+    assert daten["muenzhaus"]["kosmetik"]["posten"]["titel-bezwinger-end"] == {
+        "art": "titel", "nur-belohnung": True}
+    assert not any("architekt" in m for m in meldungen)
+    assert "# Zeile nach dem Verteiler" in neu
+
+
+def test_m45_rechte_der_vorgabe_stehen_in_der_liste_im_repo():
+    vorgabe = yaml.safe_load(ECHTE_VORGABE)["team"]["rollen"]
+    for eintrag in L.lies_nachtraege():
+        if eintrag.get("dazu") is None:
+            continue
+        rolle = str(eintrag["pfad"]).split(".")[2]
+        assert eintrag["dazu"] in vorgabe[rolle]["rechte"], eintrag
+
+
+def test_m45_listeneintrag_wird_angehaengt_zweiter_lauf_aendert_nichts():
+    neu, dazu, meldungen, vermerkt = L.nachtrage_einmalig(TEAM_LIVE, [MODERATOR], set())
+    name = "team.rollen.moderator.rechte[werbung.verwalten]"
+    assert dazu == [name] and vermerkt == [name] and meldungen == []
+    daten = yaml.safe_load(neu)
+    assert daten["team"]["rollen"]["moderator"]["rechte"] == [
+        "strafen.stumm", "melden.sehen", "werbung.verwalten"]
+    # Nur dieser Wert hat sich geaendert; Kommentare und das Folgende bleiben.
+    alt = yaml.safe_load(TEAM_LIVE)
+    alt["team"]["rollen"]["moderator"]["rechte"].append("werbung.verwalten")
+    assert daten == alt
+    assert "# Eigene Rechte" in neu and "# wie bisher" in neu and "weiter: 1" in neu
+    assert "        - werbung.verwalten\n\n      weiter: 1" in neu  # Einzug der Eintraege
+    # Zweiter Lauf mit dem Vermerk: nichts mehr.
+    neu2, dazu2, meldungen2, vermerkt2 = L.nachtrage_einmalig(neu, [MODERATOR], set(vermerkt))
+    assert (neu2, dazu2, meldungen2, vermerkt2) == (neu, [], [], [])
+
+
+def test_m45_listeneintrag_ohne_einzug_und_am_dateiende():
+    # verwalter steht ohne Einzug unter rechte: ("- " in der Spalte des Schluessels).
+    eintrag = {"pfad": "team.rollen.verwalter.rechte", "dazu": "blockbuch.zurueck"}
+    neu, dazu, meldungen, vermerkt = L.nachtrage_einmalig(TEAM_LIVE, [eintrag], set())
+    assert "      - blockbuch.zurueck\n    helfer:" in neu
+    assert yaml.safe_load(neu)["team"]["rollen"]["verwalter"]["rechte"][-1] == "blockbuch.zurueck"
+    ende = "team:\n  rollen:\n    verwalter:\n      rechte:\n        - a"  # ohne Zeilenende
+    neu, dazu, meldungen, vermerkt = L.nachtrage_einmalig(ende, [eintrag], set())
+    assert yaml.safe_load(neu)["team"]["rollen"]["verwalter"]["rechte"] == ["a", "blockbuch.zurueck"]
+
+
+def test_m45_gestrichener_listeneintrag_kommt_nie_wieder(tmp_path, monkeypatch):
+    monkeypatch.setattr(L, "bauseite_vor_dem_start", lambda server: [])
+    server = _server(tmp_path, live=TEAM_LIVE)
+    basis = Path(server.base_path)
+    zeilen = L.nachtrag_vor_dem_start(server, liste=[MODERATOR])
+    assert any("einmal nachgetragen team.rollen.moderator.rechte[werbung.verwalten]" in z
+               for z in zeilen)
+    text = (basis / L.CONFIG).read_bytes().decode("utf-8")
+    assert "werbung.verwalten" in text
+    assert "team.rollen.moderator.rechte[werbung.verwalten]" in (
+        basis / L.NACHTRAG_DATEI).read_text(encoding="utf-8").split()
+    # Der Betreiber streicht das Recht wieder.
+    ohne = "\n".join(z for z in text.split("\n")
+                     if "werbung.verwalten" not in z and "einmal nachgetragen" not in z)
+    (basis / L.CONFIG).write_bytes(ohne.encode("utf-8"))
+    assert L.nachtrag_vor_dem_start(server, liste=[MODERATOR]) == []
+    assert (basis / L.CONFIG).read_bytes().decode("utf-8") == ohne
+
+
+def test_m45_flow_liste_leer_oder_fehlend_gibt_eine_meldung_und_keine_aenderung():
+    for rolle in ("helfer", "eventleiter", "baumeister", "gibtsnicht"):
+        eintrag = {"pfad": "team.rollen." + rolle + ".rechte", "dazu": "werbung.verwalten"}
+        neu, dazu, meldungen, vermerkt = L.nachtrage_einmalig(TEAM_LIVE, [eintrag], set())
+        assert neu == TEAM_LIVE and dazu == [], rolle
+        assert len(meldungen) == 1 and "keine Blockliste" in meldungen[0], rolle
+        assert vermerkt == ["team.rollen." + rolle + ".rechte[werbung.verwalten]"]
+    # Zwei Werte derselben Rolle: je eine Meldung, einmal vermerkt.
+    zwei = [{"pfad": "team.rollen.helfer.rechte", "dazu": "a"},
+            {"pfad": "team.rollen.helfer.rechte", "dazu": "b"}]
+    neu, dazu, meldungen, vermerkt = L.nachtrage_einmalig(TEAM_LIVE, zwei, set())
+    assert neu == TEAM_LIVE and len(meldungen) == 2 and len(vermerkt) == 2
+
+
+def test_m45_vorhandener_listenwert_wird_nur_vermerkt():
+    eintrag = {"pfad": "team.rollen.moderator.rechte", "dazu": "melden.sehen"}
+    neu, dazu, meldungen, vermerkt = L.nachtrage_einmalig(TEAM_LIVE, [eintrag], set())
+    assert neu == TEAM_LIVE and dazu == [] and meldungen == []
+    assert vermerkt == ["team.rollen.moderator.rechte[melden.sehen]"]
+
+
+def test_m45_listeneintrag_nicht_im_allgemeinen_ausschluss():
+    assert L._einmal_pfade([MODERATOR]) == set()

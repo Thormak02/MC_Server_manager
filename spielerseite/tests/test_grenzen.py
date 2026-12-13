@@ -51,10 +51,14 @@ ERWARTETE_SQL = {
     # Kalender, Chronik und Wirtschaftsbericht.
     "termine.SQL_TERMINE", "termine.SQL_TERMINE_VERGANGEN", "termine.SQL_TERMIN_PREISE",
     "termine.SQL_ANGELSIEGER", "chronik.SQL_CHRONIK", "wirtschaft.SQL_GELDMENGE",
+    # [Y47-B] Die Siege über Gegner mit eigener Grenze, damit sie die Chronik nicht füllen.
+    "chronik.SQL_CHRONIK_SIEGE",
     "wirtschaft.SQL_GRUPPEN", "wirtschaft.SQL_WARENPREISE",
     # Die Bundesprojekte und ihre Gönnerliste.
     "bundesprojekte.SQL_BUNDESPROJEKTE", "bundesprojekte.SQL_SPENDER",
     "ranglisten.SQL_RANG_GOENNER",
+    # Die Bezwinger (Q45 G3): Siege über Minibosse.
+    "ranglisten.SQL_RANG_BEZWINGER",
     # Das Wappen (Schritt 89): Vorhandensein im Profil, das PNG an eigenem Pfad.
     "profil.SQL_WAPPEN", "wappen.SQL_WAPPEN_BILD",
     # Teil 5/6 P2: Haus, Gestiftetes und Stiftertafel im Profil, das öffentliche Auftragsbrett.
@@ -73,6 +77,8 @@ ERWARTETE_EIGEN = {
     "sitzung.EIGEN_SITZUNGEN_AUFRAEUMEN",
     "verknuepfung.EIGEN_CODE_EINTRAGEN", "verknuepfung.EIGEN_CODES_AUFRAEUMEN",
     "verknuepfung.EIGEN_CODE_ZURUECKNEHMEN",
+    # M44: der Umstieg einer alten SHA-256-Einloesung auf HMAC (UPDATE, eigene Tabelle).
+    "verknuepfung.EIGEN_CODE_UMSCHREIBEN",
     "allgemein.EIGEN_IMPRESSUM",
     "vertrag.EIGEN_ERKLAERUNG_ANLEGEN", "vertrag.EIGEN_ERKLAERT_AM",
     "vertrag.EIGEN_VERWAISTE_ERKLAERUNGEN_LOESCHEN",
@@ -81,6 +87,8 @@ ERWARTETE_EIGEN = {
     "shop.EIGEN_SHOP_EINSTELLUNGEN", "shop.EIGEN_SORTIMENT", "shop.EIGEN_ARTIKEL",
     "shop.EIGEN_LETZTE_MAIL", "shop.EIGEN_EIGENE_BESTELLUNGEN", "shop.EIGEN_MONAT_BEZAHLT",
     "shop.EIGEN_QR", "shop.EIGEN_BESTELLUNG_ANLEGEN", "shop.EIGEN_STORNIERTE_LOESCHEN",
+    # 44m-n: Loeschweg 3a - bezahlte Belege nach der Aufbewahrung leeren.
+    "shop.EIGEN_BELEGE_LEEREN", "shop.EIGEN_ERKLAERUNGEN_LEEREN",
     # Stufenwechsel vorab und die zweimal geschickte Übersicht (Reparaturrunde 1).
     "shop.EIGEN_LAUFENDE_ANDERE_STUFE", "shop.EIGEN_BESTELLTE_ANDERE_STUFE",
     "shop.EIGEN_EIGENE_NUMMER",
@@ -462,7 +470,11 @@ def test_jeder_aufruf_nennt_eine_konstante():
     # (staedte.SQL_STADT_BUENDNIS), weitergereicht 19 (_eine(SQL_EHE), _liste(SQL_FERTIGKEITEN) im Profil).
     # 42j: frage +1 (staedte.SQL_STAEDTE_BUENDNIS, getrennt von SQL_STAEDTE).
     # 42j-n: weitergereicht +1 (_eine(SQL_FERTIGKEIT_KURVE) im Profil).
-    assert befund.gezaehlt == {"frage": 43, "frage_eigen": 22, "schreibe_eigen": 16}
+    # M44: schreibe_eigen +1 (verknuepfung.EIGEN_CODE_UMSCHREIBEN, Umstieg auf HMAC).
+    # 44m-n: schreibe_eigen +2 (shop.EIGEN_BELEGE_LEEREN, shop.EIGEN_ERKLAERUNGEN_LEEREN).
+    # 45q: frage +1 (ranglisten.SQL_RANG_BEZWINGER) - Merge 45.
+    # Y47-B: frage +1 (chronik.SQL_CHRONIK_SIEGE, die Siege mit eigener Grenze).
+    assert befund.gezaehlt == {"frage": 45, "frage_eigen": 22, "schreibe_eigen": 19}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
     assert befund.weitergereicht == 20
     assert befund.durchreicher == ["zwischenspeicher.py:frage",

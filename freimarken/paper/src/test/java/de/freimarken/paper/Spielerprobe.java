@@ -60,11 +60,11 @@ final class Spielerprobe {
     /**
      * In welcher Welt er steht - und zwar als OBJEKT, einmal gebaut.
      *
-     * <p>Das ist nicht Sparsamkeit: {@code ParzellenBefehle.inDerMarktstadt}
+     * <p>Das ist nicht Sparsamkeit: {@code ParzellenBefehle.inDerMarkstadt}
      * vergleicht die Welt des Spielers mit {@code equals} gegen die Welt, die der
      * Befehl im Konstruktor bekam. Ein Stellvertreter antwortet darauf mit
      * Identitaet - gaebe {@code getWorld()} bei jedem Aufruf ein neues Exemplar,
-     * stuende der Spieler nie in der Marktstadt, und der Zweig kehrte stumm um.
+     * stuende der Spieler nie in der Markstadt, und der Zweig kehrte stumm um.
      */
     private World welt;
 

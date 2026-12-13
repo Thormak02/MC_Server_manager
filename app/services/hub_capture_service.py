@@ -205,15 +205,12 @@ def record_capture(listen_port: int, backend_host: str, backend_port: int, out_p
 # Orchestrierung (Property-Flip + Restart + Record + Restore)
 # --------------------------------------------------------------------------- #
 def _read_property(base_path: str, key: str) -> str | None:
+    from app.services import properties_service
+
     p = Path(base_path).expanduser() / "server.properties"
     if not p.exists():
         return None
-    prefix = f"{key}="
-    for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
-        s = line.strip()
-        if s.startswith(prefix):
-            return s[len(prefix):]
-    return None
+    return properties_service.lies_wert(p, key)
 
 
 def _prepare(server_id: int, user_id: int | None):

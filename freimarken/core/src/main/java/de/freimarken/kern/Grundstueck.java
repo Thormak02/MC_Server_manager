@@ -10,7 +10,7 @@ import java.util.UUID;
  * <p><b>Eine EIGENE Tabelle und nicht {@code parzellen}</b>, und das ist eine Abweichung
  * von Plan 6.1, die aufgeschrieben gehoert. Jener Plan sagt: "eltern_id ist der Trick -
  * ein Grundstueck in einer Freistadt ist derselbe Datensatz wie eine Parzelle in der
- * Marktstadt, nur mit Elternteil." Das traegt nicht mehr, sobald der Zuschnitt FREI ist
+ * Markstadt, nur mit Elternteil." Das traegt nicht mehr, sobald der Zuschnitt FREI ist
  * (entschieden am 11.11.2026), und zwar aus fuenf gemessenen Gruenden:
  *
  * <ul>

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Das Chunkfeld - und vor allem die Zahlen, die Plan Abschnitt 4 nennt.
  *
- * <p>Die Probe hat einen zweiten Zweck: Der Plan behauptet vier Zahlen zur Marktstadt
+ * <p>Die Probe hat einen zweiten Zweck: Der Plan behauptet vier Zahlen zur Markstadt
  * (Radius 1.495, 35.344 Chunks, -94..93 je Achse, 36 Regionsdateien). Sie standen bisher
  * nur im Text. Hier rechnet sie der Rechner nach, und wenn jemand die Rasterweite oder die
  * Kante aendert, fallen sie zusammen auf.
@@ -18,9 +18,9 @@ import org.junit.jupiter.api.Test;
 class ChunkfeldTest {
 
     @Test
-    @DisplayName("Die Marktstadt ergibt die Chunks, die Plan 4 nennt")
-    void marktstadtWieImPlan() {
-        Chunkfeld feld = Chunkfeld.ausStadtgrenze(Stadtgrenze.marktstadt());
+    @DisplayName("Die Markstadt ergibt die Chunks, die Plan 4 nennt")
+    void markstadtWieImPlan() {
+        Chunkfeld feld = Chunkfeld.ausStadtgrenze(Stadtgrenze.alt());
 
         // Grenze 2989 um -3,5: Bloecke -1498 bis 1490 - die Aussenflaechen des
         // umlaufenden Mauer-Weg-Rings.
@@ -40,7 +40,7 @@ class ChunkfeldTest {
         // Befehl die Zahlen ausgibt, statt sie dem Betreiber zu ueberlassen: Wer Mitte und
         // Radius vom Spawn nimmt, laesst im Westen 72 Bloecke aus - und das faellt erst
         // auf, wenn ein Spieler hinlaeuft.
-        Chunkfeld feld = Chunkfeld.ausStadtgrenze(Stadtgrenze.marktstadt());
+        Chunkfeld feld = Chunkfeld.ausStadtgrenze(Stadtgrenze.alt());
 
         assertEquals(1530, feld.radiusUm(32, 32), "Plan 4 nennt 1.530");
         assertEquals(1494, feld.empfohlenerRadius(), "um -4/-4 liegt es symmetrisch");
@@ -54,7 +54,7 @@ class ChunkfeldTest {
         // Math.round(-3.5) ist in Java -3, nicht -4. Mit -3 kostet der Westen zwei
         // Bloecke Radius mehr - deshalb nimmt empfohleneMitte die Mitte des
         // BLOCKBEREICHS und nicht die gerundete Grenzmitte.
-        Chunkfeld feld = Chunkfeld.ausStadtgrenze(Stadtgrenze.marktstadt());
+        Chunkfeld feld = Chunkfeld.ausStadtgrenze(Stadtgrenze.alt());
 
         assertEquals(-3, Math.round(-3.5), "so rundet Java");
         assertEquals(1495, feld.radiusUm(-3, -3));
@@ -118,7 +118,7 @@ class ChunkfeldTest {
         // Die Ecken sind der Zweck: Ein Werkzeug, das einen KREIS erzeugt statt eines
         // Quadrats, sieht in der Mitte und an den Kantenmitten fertig aus. Bei Chunky ist
         // das eine Einstellung und damit ein Vertipper weit.
-        Chunkfeld feld = Chunkfeld.ausStadtgrenze(Stadtgrenze.marktstadt());
+        Chunkfeld feld = Chunkfeld.ausStadtgrenze(Stadtgrenze.alt());
         var punkte = feld.stichprobe();
 
         assertEquals(9, punkte.size());

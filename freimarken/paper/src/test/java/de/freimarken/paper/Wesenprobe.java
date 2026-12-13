@@ -320,6 +320,30 @@ final class Wesenprobe {
     }
 
     /**
+     * Die Marken eines Wesens [Q45]: leer - ausser bei den Merkmalen {@code elite:<faktor>}
+     * (besonderer Mob) und {@code boss} (Gegner). Nur has und get, alles andere wirft.
+     */
+    static org.bukkit.persistence.PersistentDataContainer marken(String merkmal) {
+        java.util.Map<org.bukkit.NamespacedKey, Object> werte = new java.util.HashMap<>();
+        if (merkmal.startsWith("elite:")) {
+            werte.put(Gegnermarke.ELITE, "moosling");
+            werte.put(Gegnermarke.FAKTOR, Integer.parseInt(merkmal.substring(6)));
+        } else if (merkmal.equals("boss")) {
+            werte.put(Gegnermarke.GEGNER, "grauschatten:probe");
+        }
+        return (org.bukkit.persistence.PersistentDataContainer) Proxy.newProxyInstance(
+                Wesenprobe.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.persistence.PersistentDataContainer.class},
+                (eigen, methode, a) -> switch (methode.getName()) {
+                    case "has" -> werte.containsKey(a[0]);
+                    case "get" -> werte.get(a[0]);
+                    default -> throw new UnsupportedOperationException(
+                            "Wesenprobe beantwortet PersistentDataContainer."
+                                    + methode.getName() + " nicht");
+                });
+    }
+
+    /**
      * Ein Wesen mit EINEM Haustier-Merkmal [J4]: {@code zahm} (ein Tameable, gezaehmt),
      * {@code name} (traegt einen Namen), {@code leine} (angeleint) - oder {@code ""} fuer
      * keines. Sonst gleich: So unterscheidet sich das Gegenbeispiel nur im Merkmal.
@@ -336,10 +360,11 @@ final class Wesenprobe {
                     case "getType" -> art;
                     case "getKiller" -> toeter;
                     case "getEntitySpawnReason" -> grund;
-                    case "customName" -> merkmal.equals("name")
+                    case "customName" -> merkmal.equals("name") || merkmal.startsWith("elite:")
                             ? net.kyori.adventure.text.Component.text("Bello") : null;
                     case "isLeashed" -> merkmal.equals("leine");
                     case "isTamed" -> merkmal.equals("zahm");
+                    case "getPersistentDataContainer" -> marken(merkmal);
                     case "getUniqueId" -> kennung;
                     case "getName" -> art.name();
                     case "toString" -> "Wesenprobe " + art;

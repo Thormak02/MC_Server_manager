@@ -110,7 +110,7 @@ class BildGleichTest {
                 new Zeile(ParzellenSatz.INFO_KOPF, 1L, Einsatz.von("x", "3").mit("z", "-4"),
                         "&#c6a15bParzelle 3/-4"),
                 new Zeile(ParzellenSatz.INFO_AUSSERHALB, 1L, Einsatz.keine(),
-                        "&#a5b4bf  ausserhalb der Marktstadt - wird nicht vergeben"),
+                        "&#a5b4bf  ausserhalb der Markstadt - wird nicht vergeben"),
                 new Zeile(ParzellenSatz.INFO_FREI, 1L, Einsatz.von("preis", sprache.betrag(25_000L)),
                         "&#a5b4bf  frei · &#73bf9625.000 Mark&#6e7a82 · /parzelle nehmen"),
                 new Zeile(ParzellenSatz.INFO_FREI_AM_LIMIT, 1L, Einsatz.von("preis", sprache.betrag(25_000L)),
@@ -151,9 +151,9 @@ class BildGleichTest {
                         "&#d9564dDu hast schon 0 Parzellen - mehr erlaubt dein Rang nicht."),
                 new Zeile(ParzellenSatz.NEHMEN_ZU_WENIG, 1L, Einsatz.von("betrag", sprache.betrag(25_000L)).mit("guthaben", sprache.betrag(1_000L)),
                         "&#d9564dDie kostet &#c6a15b25.000 Mark&#d9564d, du hast 1.000 Mark."),
-                new Zeile(ParzellenSatz.NEHMEN_AUSSERHALB, 1L, Einsatz.von("von", "-8").mit("bis", "8"),
-                        "&#d9564dHier endet die Marktstadt. Parzellen gibt es von -8/-8 bis 8"
-                                + "/8."),
+                new Zeile(ParzellenSatz.NEHMEN_AUSSERHALB, 1L, Einsatz.von("von", "-8").mit("bis", "8").mit("vonz", "-6").mit("bisz", "6"),
+                        "&#d9564dHier endet die Markstadt. Parzellen gibt es von -8/-6 bis 8"
+                                + "/6."),
                 new Zeile(ParzellenSatz.NEHMEN_SONST, 1L, Einsatz.von("bescheid", Besitzbuch.Bescheid.SCHON_IN_GRUPPE.name()),
                         "&#d9564dDas ging nicht: SCHON_IN_GRUPPE"),
 
@@ -195,7 +195,7 @@ class BildGleichTest {
                 new Zeile(ParzellenSatz.BESCHEID_SCHON_VERGEBEN, 1L, Einsatz.keine(),
                         "&#d9564dDie gehoert schon jemandem."),
                 new Zeile(ParzellenSatz.BESCHEID_AUSSERHALB, 1L, Einsatz.keine(),
-                        "&#d9564dDas liegt ausserhalb der Marktstadt."),
+                        "&#d9564dDas liegt ausserhalb der Markstadt."),
                 new Zeile(ParzellenSatz.BESCHEID_GRENZE_ERREICHT, 1L, Einsatz.von("anzahl", "1"),
                         "&#d9564dDein Rang erlaubt 1 Parzelle, und so viele hast du schon."),
                 new Zeile(ParzellenSatz.BESCHEID_GRENZE_ERREICHT, 2L, Einsatz.von("anzahl", "2"),
@@ -317,8 +317,8 @@ class BildGleichTest {
                 // Was mehrere Zweige von /parzelle teilen. Die vier Taten kommen
                 // ueber Sprache.wort aus der Datei - damit haengen auch sie an
                 // einer Bildprobe, obwohl ein Art.WORT selbst keine Zeile hat.
-                new Zeile(ParzellenSatz.NICHT_IN_DER_MARKTSTADT, 1L, Einsatz.keine(),
-                        "&#d9564dParzellen gibt es nur in der Marktstadt."),
+                new Zeile(ParzellenSatz.NICHT_IN_DER_MARKSTADT, 1L, Einsatz.keine(),
+                        "&#d9564dParzellen gibt es nur in der Markstadt."),
                 new Zeile(ParzellenSatz.STEHT_NICHT_AUF, 1L, Einsatz.von("x", "3").mit("z", "-4").mit("tat",
                         sprache.wort(ParzellenSatz.TAT_NICHTS_AUFGEGEBEN, Einsatz.keine())),
                         "&#d9564dDu stehst nicht auf Parzelle 3/-4. Nichts aufgegeben."),
@@ -616,11 +616,11 @@ class BildGleichTest {
                                 + " Shop der Spielerseite."),
                 new Zeile(ReiseSatz.ZUTRITT_RANG_ZU_NIEDRIG, 1L,
                         Einsatz.von("ziel", "Bert").mit("rang", "siedler"),
-                        "&#d9564dDie Reise nach Bert geht noch nicht - diese Welt verlangt den Rang siedler."),
+                        "&#d9564dReiseziel Bert: Das geht noch nicht - diese Welt verlangt den Rang siedler."),
                 new Zeile(ReiseSatz.LEINE_REISST, 1L, Einsatz.keine(),
                         "&#e3c57eAngeleinte Tiere bleiben zurueck - eine Leine reisst beim Weltwechsel."),
                 new Zeile(ReiseSatz.NICHT_GEKLAPPT, 1L, Einsatz.von("ziel", "Bert"),
-                        "&#d9564dDie Reise nach Bert hat nicht geklappt."),
+                        "&#d9564dReiseziel Bert: Die Reise hat nicht geklappt."),
                 // Die Abklingzeit ist der EINZIGE gezaehlte Satz dieses Bereichs. Die
                 // Mehrzahlform steht mit der DREI da und nicht mit einer groesseren
                 // Zahl: ZWISCHEN_ZWEI_REISEN sind drei Sekunden, mehr kann der
@@ -637,7 +637,7 @@ class BildGleichTest {
                 // Die Reisekosten [06.12.2026]: {preis} kommt fertig mit Waehrung.
                 new Zeile(ReiseSatz.KOSTEN_ZU_WENIG_GELD, 1L,
                         Einsatz.von("preis", "250 Mark").mit("ziel", "Kornmark"),
-                        "&#d9564dDie Reise nach Kornmark kostet dich 250 Mark - so viel"
+                        "&#d9564dReiseziel Kornmark: Die Reise kostet dich 250 Mark - so viel"
                                 + " hast du nicht."),
                 new Zeile(ReiseSatz.KOSTEN_ANDERER_ZAHLT_NICHT, 1L,
                         Einsatz.von("wer", "Bert"), "&#d9564dDie Reise geht nicht los -"
@@ -651,11 +651,11 @@ class BildGleichTest {
                 // eingesetzter Wert und nicht als Wort im erwarteten Bild.
                 new Zeile(ReiseSatz.WARTEZEIT, 1L,
                         Einsatz.von("sekunden", "3").mit("ziel", "Bert"),
-                        "&#a5b4bfNach 3 Sekunden geht es nach Bert - bis dahin stehen bleiben."),
+                        "&#a5b4bfReiseziel Bert: Nach 3 Sekunden geht es los - bis dahin stehen bleiben."),
                 new Zeile(ReiseSatz.ABBRUCH_BEWEGT, 1L, Einsatz.von("ziel", "Bert"),
-                        "&#d9564dBewegt - die Reise nach Bert ist abgebrochen."),
+                        "&#d9564dReiseziel Bert: Bewegt - die Reise ist abgebrochen."),
                 new Zeile(ReiseSatz.ABBRUCH_SCHADEN, 1L, Einsatz.von("ziel", "Bert"),
-                        "&#d9564dSchaden genommen - die Reise nach Bert ist abgebrochen."),
+                        "&#d9564dReiseziel Bert: Schaden genommen - die Reise ist abgebrochen."),
 
                 // Bauschritt 5, zweiter Teil: die zwei BEFEHLE des Reisens. Die
                 // erwarteten Bilder kommen aus dem ROTEN Lauf von SendewegTest 33af und
@@ -673,8 +673,8 @@ class BildGleichTest {
                 // aus der Datei kommen, haelt SendewegTest 33af - es ruft die reine
                 // Methode, die sie holt.
                 new Zeile(ReiseSatz.WARP_ZIELE, 1L,
-                        Einsatz.von("liste", "marktstadt  kornmark  nether"),
-                        "&#c6a15bReiseziele\n&#edf1f3marktstadt  kornmark  nether\n&#a5b4bf/warp <ziel> - "
+                        Einsatz.von("liste", "markstadt  kornmark  nether"),
+                        "&#c6a15bReiseziele\n&#edf1f3markstadt  kornmark  nether\n&#a5b4bf/warp <ziel> - "
                                 + "oder durch ein Tor in den Torhaeusern."),
                 // {eingabe} ist der GETIPPTE Name. Hier steht ein Farbtag darin, und
                 // genau das ist die Zusicherung: Er kommt als TEXT an. Wuerde der Wert
@@ -683,9 +683,9 @@ class BildGleichTest {
                 // faerben.
                 new Zeile(ReiseSatz.WARP_KEIN_ZIEL, 1L,
                         Einsatz.von("eingabe", "<red>boese</red>")
-                        .mit("liste", "marktstadt, kornmark, nether"),
+                        .mit("liste", "markstadt, kornmark, nether"),
                         "&#d9564dDorthin geht keine Reise: <red>boese</red>\n&#a5b4bfMoeglich sind: "
-                                + "marktstadt, kornmark, nether"),
+                                + "markstadt, kornmark, nether"),
                 // KLEIN geschrieben, und das ist Absicht: Hier kommt der AUFGELOESTE Name
                 // an und nicht die Eingabe. Dass der Zweig wirklich den aufgeloesten
                 // uebergibt, haelt AufrufstelleTest 34r mit /warp KORNMARK.
@@ -709,7 +709,7 @@ class BildGleichTest {
                 new Zeile(WacheSatz.SCHUTZ_PARZELLE_FREI, 1L, Einsatz.keine(),
                         "&#e3c57eDiese Parzelle ist frei - /parzelle nehmen"),
                 new Zeile(WacheSatz.SCHUTZ_AUSSERHALB, 1L, Einsatz.keine(),
-                        "&#e3c57eHier endet die Marktstadt"),
+                        "&#e3c57eHier endet die Markstadt"),
                 // Der Farbwechsel MITTEN im Satz, und das Leerzeichen davor: Es
                 // gehoert zum roten Stueck. Hinter dem Wechsel saehe der Spieler
                 // dasselbe, diese Zeile aber nicht - genau dafuer vergleicht sie
@@ -811,7 +811,7 @@ class BildGleichTest {
                                 + " Altfurt. Schlafen geht weiter."),
                 new Zeile(WacheSatz.ANKUNFT_ABENTEUER, 1L, Einsatz.keine(),
                         "&#a5b4bfHier ist Abenteuer: ansehen und benutzen, aber nicht abbauen."
-                                + " Gebaut wird in der Marktstadt."),
+                                + " Gebaut wird in der Markstadt."),
                 // Die Rettung: EIN Satz fuer beide Gruende, und darum nennt er
                 // keinen. Welcher es war, steht im Serverprotokoll.
                 new Zeile(WacheSatz.ANKUNFT_HEIMGEHOLT, 1L,
@@ -856,7 +856,8 @@ class BildGleichTest {
                 new Zeile(BundSatz.STAND_BEFEHLE_VERWALTUNG, 1L, Einsatz.keine(),
                         "&#6e7a82/freimarken welt · parzelle <x> <z> · neuladen"
                                 + " · messstelle · farben · figuren neu · blockbuch · blockbuch"
-                                + " zurueck <radius> <minuten> · geld <spieler>"
+                                + " zurueck <radius> <minuten> (bestaetigen <spieler>)"
+                                + " · geld <spieler>"
                                 + " <betrag> · goldgeld <spieler> <betrag>"
                                 + " · besitz uebertragen <x> <z> <spieler>"
                                 + " · besitz freigeben <x> <z> bestaetigen"
@@ -1734,11 +1735,11 @@ class BildGleichTest {
                 new Zeile(BlockSatz.ZEILE_MIT_ORT_ABGEWIESEN, 1L,
                         Einsatz.von("zeit", sprache.muster(BlockSatz.ZEIT_MUSTER)
                                         .format(BLOCKBUCH_ZEIT))
-                                .mit("ort", "marktstadt 7/71/13")
+                                .mit("ort", "markstadt 7/71/13")
                                 .mit("tat", sprache.wort(BlockSatz.TAT_BENUTZEN,
                                         Einsatz.keine()))
                                 .mit("block", "chest"),
-                        "&#6e7a82  09.11.2026 14:30&#d9564d  x marktstadt 7/71/13 benutzte chest"),
+                        "&#6e7a82  09.11.2026 14:30&#d9564d  x markstadt 7/71/13 benutzte chest"),
                 // SAGT, WARUM nichts da sein kann. Ohne den Hinweis sucht der Moderator
                 // den Fehler im Plugin, obwohl die Welt abgewaehlt oder die Frist um
                 // sein kann.
@@ -1756,9 +1757,10 @@ class BildGleichTest {
                                 + " spieler <name>."),
                 // "Nichts aufgeschrieben" ist NICHT "nichts geschehen" - genau den
                 // Unterschied muss ein Moderator kennen, bevor er jemanden freispricht.
-                new Zeile(BlockSatz.AUS, 1L, Einsatz.keine(), "&#e3c57eIn dieser Welt schreibt das Blockbuch nichts&#a5b4bf - was hier"
-                                + " geschah, steht nirgends. Einstellbar unter"
-                                + " blockbuch.welten in der config.yml."),
+                new Zeile(BlockSatz.AUS, 1L, Einsatz.keine(), "&#e3c57eIn dieser Welt schreibt das Blockbuch nichts&#a5b4bf - welche"
+                                + " Bloecke hier gesetzt oder abgebaut wurden, steht"
+                                + " nirgends (Behaelter stehen trotzdem im Truhenbuch)."
+                                + " Einstellbar unter blockbuch.welten in der config.yml."),
                 // Und ein Netzfehler darf nicht aussehen wie ein Freispruch.
                 new Zeile(BlockSatz.GESTOERT, 1L, Einsatz.keine(), "&#d9564dDas Blockbuch antwortet nicht&#a5b4bf - der Grund steht im"
                                 + " Serverprotokoll. Das ist KEIN Freispruch."),
@@ -5237,10 +5239,10 @@ class BildGleichTest {
                 new Zeile(PortalSatz.LISTE_KOPF, 0L, Einsatz.von("anzahl", 0L),
                         "&#a5b4bfIn den Torhaeusern stehen 0 Tore:"),
                 new Zeile(PortalSatz.LISTE_ZEILE, 1L,
-                        Einsatz.von("welt", "marktstadt").mit("von", "106/-60/-4")
+                        Einsatz.von("welt", "markstadt").mit("von", "106/-60/-4")
                                 .mit("bis", "108/-58/-4")
                                 .mit("wo", "Osttorhaus, nordliche Nische"),
-                        "&#a5b4bfmarktstadt&#6e7a82 - 106/-60/-4 bis 108/-58/-4 (Osttorhaus, nordliche Nische)"),
+                        "&#a5b4bfmarkstadt&#6e7a82 - 106/-60/-4 bis 108/-58/-4 (Osttorhaus, nordliche Nische)"),
                 new Zeile(PortalSatz.LISTE_LEER, 1L, Einsatz.keine(),
                         "&#a5b4bfIn den Torhaeusern steht kein Tor - gereist wird nur mit /warp."),
                 new Zeile(PortalSatz.ENTFERNT, 1L, Einsatz.von("welt", "vogtei"),
@@ -7534,6 +7536,59 @@ class BildGleichTest {
                         "&#edf1f3Stadtfest in eins - noch 5 Min."));
     }
 
+    /** Stehende Shops und verlorene Auflage [B43] - eigene Methode, tabelle() steht an der 64-KB-Grenze. */
+    private static List<Zeile> tabelleKantenB43() {
+        return List.of(
+                new Zeile(MietSatz.ABSAGE_SHOPS_STEHEN, 1L,
+                        Einsatz.von("laden", "halle-1").mit("orte", "3/71/5, 9/71/5"),
+                        "&#d9564dhalle-1 ist noch nicht gekuendigt - dort stehen noch Kistenshops,"
+                                + " die sich nicht abbauen liessen: 3/71/5, 9/71/5.\n"
+                                + "&#a5b4bfNichts ist verloren. Versuch es spaeter noch einmal oder"
+                                + " sag es dem Team."),
+                new Zeile(FreistadtSatz.AUFLAGE_VERLOREN, 1L,
+                        Einsatz.von("stadt", "annastadt").mit("was", "ein vergebenes Grundstueck")
+                                .mit("folge", "der Teleporter fuer Fremde"),
+                        "&#d9564dannastadt erfuellt die Auflage nicht mehr.\n"
+                                + "&#a5b4bfEs fehlt: ein vergebenes Grundstueck. Solange ruht der"
+                                + " Teleporter fuer Fremde; bestehende Kistenshops handeln weiter."),
+                // Nacharbeit B43: stehende Shops bei Stadt/Grundstueck/Parzelle, /shop loesen.
+                new Zeile(FreistadtSatz.SHOPS_STEHEN, 1L,
+                        Einsatz.von("orte", "3/71/5, 9/71/5"), "&#d9564dEs ist nichts geschehen - auf dem Grund stehen noch Kistenshops, die sich nicht abbauen liessen: 3/71/5, 9/71/5.\n&#a5b4bfNichts ist verloren. Versuch es spaeter noch einmal oder sag es dem Team."),
+                new Zeile(ParzellenSatz.AUFGEBEN_SHOPS_STEHEN, 1L,
+                        Einsatz.von("x", 2).mit("z", -1).mit("orte", "3/71/5"), "&#d9564dParzelle 2/-1 ist nicht aufgegeben - dort stehen noch Kistenshops, die sich nicht abbauen liessen: 3/71/5.\n&#a5b4bfNichts ist verloren. Versuch es spaeter noch einmal oder sag es dem Team."),
+                new Zeile(ShopSatz.SHOP_LOESEN_KEINER, 1L,
+                        Einsatz.von("x", "4").mit("y", "71").mit("z", "5"), "&#d9564dBei 4 71 5 steht kein Spielershop (weder Schild noch Kiste)."),
+                new Zeile(ShopSatz.SHOP_LOESEN_FRAGE, 1L,
+                        Einsatz.von("x", "4").mit("y", "71").mit("z", "5")
+                                .mit("orte", "3/71/5"), "&#e3c57eKistenshops bei 4 71 5 loesen? Betroffen (Schilder): 3/71/5.\n&#a5b4bf  Ist die Kiste erreichbar, geht ihr Inhalt wie beim Mietende ins Abholfach des Besitzers. Sonst werden die Eintraege ohne Inhalt geloescht - der ist nicht nachweisbar.\n&#d9564d  /shop loesen 4 71 5 bestaetigen"),
+                new Zeile(ShopSatz.SHOP_LOESEN_ERGEBNIS, 1L,
+                        Einsatz.von("abgebaut", "0").mit("geloest", "2").mit("stehen", "0"),
+                        "&#73bf96Erledigt: 0 regulaer abgebaut, 2 ohne Kiste geloescht, 0 stehen noch.\n&#a5b4bfBesitzer, Ware und Preise stehen im Serverprotokoll."),
+                new Zeile(ShopSatz.SHOP_LOESEN_GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDie Kistenshops liessen sich gerade nicht lesen - es ist nichts geschehen.&#a5b4bf Der Grund steht im Serverprotokoll."));
+    }
+
+    /** [43d] Die Rastersperre von /parzelle. */
+    private static List<Zeile> tabelleRaster43d() {
+        return List.of(
+                new Zeile(ParzellenSatz.RASTER_GESPERRT, 1L, Einsatz.keine(),
+                        "&#d9564d  Parzellen sind gerade gesperrt: Das Raster der Markstadt"
+                                + " wird geprueft. Bitte melde dich beim Team."));
+    }
+
+    /** Der Verteiler auf dem Ankunftsfeld [E43n] - eigene Methode, tabelle() steht an der 64-KB-Grenze (Merge 43). */
+    private static List<Zeile> tabelleVerteilerE43() {
+        return List.of(
+                new Zeile(FreistadtSatz.VERTEILER_KOPF, 1L, Einsatz.keine(),
+                        "&#c6a15bOffene Freistaedte"),
+                new Zeile(FreistadtSatz.VERTEILER_ZEILE, 1L, Einsatz.von("name", "neustadt"),
+                        "&#a5b4bf  neustadt"),
+                new Zeile(FreistadtSatz.VERTEILER_LEER, 1L, Einsatz.keine(),
+                        "&#6e7a82  Noch hat keine Stadt einen Teleporter."),
+                new Zeile(FreistadtSatz.VERTEILER_HINWEIS, 1L, Einsatz.keine(),
+                        "&#6e7a82Rechtsklick: Liste zum Anklicken"));
+    }
+
     /** Die Suchzeile von /markt suchen [I42] - eigene Methode, tabelle() steht an der 64-KB-Grenze. */
     private static List<Zeile> tabelleMarktI42() {
         return List.of(
@@ -7546,6 +7601,232 @@ class BildGleichTest {
                                 .mit("verkauf", ""),
                         "&#a5b4bf  &#edf1f3Anna&#a5b4bf freimarken:altfurt 100/-60/19 · 5x"
                                 + " STONE (mit Besonderheit) · Kauf 2 Mark"));
+    }
+
+    /** Die Auktion [H44b] - eigene Methode, tabelle() steht an der 64-KB-Grenze. */
+    private static List<Zeile> tabelleAuktion() {
+        return List.of(
+                new Zeile(AuktionSatz.NUTZUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfBeim Auktionator oder mit /auktion liste ansehen, /auktion einstellen Stunden Startgebot und wahlweise Sofortkaufpreis (Stapel in der Hand), /auktion bieten Nummer Betrag, /auktion zurueckziehen Nummer. Gewonnene Ware holst du mit /laden abholfach."),
+                new Zeile(AuktionSatz.NUR_SPIELER, 1L, Einsatz.keine(),
+                        "&#a5b4bf/auktion gehoert einem Spieler - die Konsole bietet nicht."),
+                new Zeile(AuktionSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDas Auktionshaus ist gerade nicht erreichbar - nichts gebucht. Versuche es gleich noch einmal."),
+                new Zeile(AuktionSatz.STEUERSCHULD, 1L, Einsatz.keine(),
+                        "&#d9564dDu hast Grundsteuerschuld - bis sie bezahlt ist, stellst du nichts ein und bietest nicht.\n&#a5b4bfZurueckziehen und Abholen gehen weiter. Begleichen: /steuer zahlen"),
+                new Zeile(AuktionSatz.STAND_EIGENE, 1L, Einsatz.keine(),
+                        "&#c6a15bDeine Auktionen"),
+                new Zeile(AuktionSatz.STAND_GEBOTE, 1L, Einsatz.keine(),
+                        "&#c6a15bHier bietest du am hoechsten"),
+                new Zeile(AuktionSatz.STAND_LEER, 1L, Einsatz.keine(),
+                        "&#a5b4bfDu hast keine laufende Auktion und kein Hoechstgebot."),
+                new Zeile(AuktionSatz.LISTE_KOPF, 1L, Einsatz.von("seite", 2L),
+                        "&#c6a15bLaufende Auktionen, Seite 2"),
+                new Zeile(AuktionSatz.LISTE_LEER, 1L, Einsatz.keine(),
+                        "&#a5b4bfGerade laeuft keine Auktion."),
+                new Zeile(AuktionSatz.ZEILE, 1L, Einsatz.von("nr", "a1b2c3d4").mit("ware", "16x Diamant").mit("gebot", "120 Mark").mit("naechstes", "126 Mark").mit("stunden", 5L),
+                        "&#a5b4bf - a1b2c3d4: 16x Diamant, Gebot 120 Mark, naechstes ab 126 Mark, noch 5 Std."),
+                new Zeile(AuktionSatz.ZEILE_SOFORT, 1L, Einsatz.von("nr", "a1b2c3d4").mit("ware", "16x Diamant").mit("gebot", "120 Mark").mit("naechstes", "126 Mark").mit("stunden", 5L).mit("sofort", "500 Mark"),
+                        "&#a5b4bf - a1b2c3d4: 16x Diamant, Gebot 120 Mark, naechstes ab 126 Mark, Sofortkauf 500 Mark, noch 5 Std."),
+                new Zeile(AuktionSatz.UNBEKANNT, 1L, Einsatz.von("nr", "a1b2c3d4"),
+                        "&#d9564dEine laufende Auktion a1b2c3d4 gibt es nicht - die Nummer steht in /auktion liste."),
+                new Zeile(AuktionSatz.AUS, 1L, Einsatz.keine(),
+                        "&#d9564dDas Auktionshaus hat geschlossen - laufende Auktionen werden trotzdem abgerechnet."),
+                new Zeile(AuktionSatz.LEERE_HAND, 1L, Einsatz.keine(),
+                        "&#d9564dNimm den Stapel, den du versteigern willst, in die Hand."),
+                new Zeile(AuktionSatz.NICHT_NEHMBAR, 1L, Einsatz.keine(),
+                        "&#d9564dLeihgaben und gebundene Werkzeuge lassen sich nicht versteigern."),
+                new Zeile(AuktionSatz.EINGESTELLT, 1L, Einsatz.von("nr", "a1b2c3d4").mit("ware", "16x Diamant").mit("start", "10 Mark").mit("stunden", 5L).mit("gebuehr", "10 Mark"),
+                        "&#73bf96Eingestellt als a1b2c3d4: 16x Diamant, Startgebot 10 Mark, 5 Std.&#a5b4bf Die Einstellgebuehr von 10 Mark ist bezahlt."),
+                new Zeile(AuktionSatz.VERBOTEN, 1L, Einsatz.von("ware", "16x Diamant"),
+                        "&#d9564d16x Diamant darf nicht versteigert werden - der Stapel bleibt bei dir."),
+                new Zeile(AuktionSatz.LAUFZEIT, 1L, Einsatz.von("laufzeiten", "12, 24, 48, 72"),
+                        "&#d9564dWaehle eine dieser Laufzeiten in Stunden: 12, 24, 48, 72. Der Stapel bleibt bei dir."),
+                new Zeile(AuktionSatz.STARTGEBOT, 1L, Einsatz.von("mindestens", "15 Mark"),
+                        "&#d9564dDas Startgebot muss mindestens 15 Mark sein. Der Stapel bleibt bei dir."),
+                new Zeile(AuktionSatz.SOFORTKAUF, 1L, Einsatz.keine(),
+                        "&#d9564dDer Sofortkaufpreis muss ueber dem Startgebot liegen. Der Stapel bleibt bei dir."),
+                new Zeile(AuktionSatz.SOFORTKAUF_AUS, 1L, Einsatz.keine(),
+                        "&#d9564dEinen Sofortkaufpreis gibt es gerade nicht - stelle ohne ihn ein. Der Stapel bleibt bei dir."),
+                new Zeile(AuktionSatz.ZU_VIELE, 1L, Einsatz.von("hoechstens", 5L),
+                        "&#d9564dDu hast schon 5 laufende Auktionen - mehr gehen nicht. Der Stapel bleibt bei dir."),
+                new Zeile(AuktionSatz.EINSTELLGEBUEHR_FEHLT, 1L, Einsatz.von("gebuehr", "10 Mark"),
+                        "&#d9564dDas Einstellen kostet 10 Mark - so viel hast du nicht. Der Stapel bleibt bei dir."),
+                new Zeile(AuktionSatz.ABGELEGT, 1L, Einsatz.von("ware", "16x Diamant"),
+                        "&#d9564dOb die Auktion ankam, war unklar - sie steht nicht.&#a5b4bf 16x Diamant liegt in deinem Abholfach (/laden abholfach), die Gebuehr ist nicht bezahlt."),
+                new Zeile(AuktionSatz.NICHT_EINGESTELLT, 1L, Einsatz.keine(),
+                        "&#d9564dDas Auktionshaus antwortete nicht - nichts gebucht, der Stapel ist zurueck bei dir."),
+                new Zeile(AuktionSatz.EINSTELLEN_UNGEWISS, 1L, Einsatz.von("ware", "16x Diamant"),
+                        "&#d9564dOb die Auktion fuer 16x Diamant ankam, liess sich nicht feststellen.&#a5b4bf Die Ware ist beim Auktionshaus. Schau mit /auktion und im Abholfach nach, bevor du etwas wiederholst - sonst melde dich beim Team."),
+                new Zeile(AuktionSatz.GEBOTEN, 1L, Einsatz.von("nr", "a1b2c3d4").mit("ware", "16x Diamant").mit("gebot", "120 Mark"),
+                        "&#73bf96Dein Gebot von 120 Mark auf 16x Diamant (a1b2c3d4) steht.&#a5b4bf Das Geld liegt in der Treuhand; wirst du ueberboten, kommt es zurueck."),
+                new Zeile(AuktionSatz.SOFORT_GEKAUFT, 1L, Einsatz.von("nr", "a1b2c3d4").mit("ware", "16x Diamant").mit("preis", "500 Mark"),
+                        "&#73bf96Sofort gekauft: 16x Diamant (a1b2c3d4) fuer 500 Mark.&#a5b4bf Die Ware liegt in deinem Abholfach (/laden abholfach)."),
+                new Zeile(AuktionSatz.VORBEI, 1L, Einsatz.von("nr", "a1b2c3d4"),
+                        "&#d9564dDie Auktion a1b2c3d4 ist schon zu Ende - abgerechnet wird gleich."),
+                new Zeile(AuktionSatz.EIGENE, 1L, Einsatz.keine(),
+                        "&#d9564dAuf die eigene Auktion bietest du nicht."),
+                new Zeile(AuktionSatz.ZWEITKONTO, 1L, Einsatz.keine(),
+                        "&#d9564dDu teilst eine Adresse mit dem Einsteller - darum bietest du hier nicht."),
+                new Zeile(AuktionSatz.SCHON_HOECHSTER, 1L, Einsatz.keine(),
+                        "&#d9564dDu bietest hier schon am hoechsten."),
+                new Zeile(AuktionSatz.ZU_NIEDRIG, 1L, Einsatz.von("mindestens", "15 Mark"),
+                        "&#d9564dDas naechste Gebot muss mindestens 15 Mark sein."),
+                new Zeile(AuktionSatz.GEBOT_NICHT_GEDECKT, 1L, Einsatz.von("gebot", "120 Mark"),
+                        "&#d9564dSo viel hast du nicht (120 Mark) - nichts gebucht."),
+                new Zeile(AuktionSatz.VERALTET, 1L, Einsatz.keine(),
+                        "&#d9564dJemand war schneller - nichts gebucht. Sieh dir das neue Gebot an."),
+                new Zeile(AuktionSatz.NICHT_GEBOTEN, 1L, Einsatz.keine(),
+                        "&#d9564dDas Auktionshaus antwortete nicht - nichts gebucht. Versuche es gleich noch einmal."),
+                new Zeile(AuktionSatz.BIETEN_UNGEWISS, 1L, Einsatz.von("nr", "a1b2c3d4"),
+                        "&#d9564dOb dein Gebot auf a1b2c3d4 ankam, liess sich nicht feststellen - vielleicht gebucht.&#a5b4bf Schau mit /auktion nach, bevor du nochmal bietest."),
+                new Zeile(AuktionSatz.UEBERBOTEN, 1L, Einsatz.von("ware", "16x Diamant").mit("gebot", "120 Mark"),
+                        "&#d9564dDu bist ueberboten: 16x Diamant steht jetzt bei 120 Mark.&#a5b4bf Dein Gebot ist zurueck auf deinem Konto."),
+                new Zeile(AuktionSatz.ZURUECKGEZOGEN, 1L, Einsatz.von("nr", "a1b2c3d4").mit("ware", "16x Diamant"),
+                        "&#73bf96Zurueckgezogen: 16x Diamant (a1b2c3d4).&#a5b4bf Die Ware liegt in deinem Abholfach (/laden abholfach); die Einstellgebuehr bleibt bezahlt."),
+                new Zeile(AuktionSatz.FREMD, 1L, Einsatz.keine(),
+                        "&#d9564dDas ist nicht deine Auktion."),
+                new Zeile(AuktionSatz.HAT_GEBOT, 1L, Einsatz.keine(),
+                        "&#d9564dAuf diese Auktion wurde schon geboten - zurueckziehen geht nicht mehr."),
+                new Zeile(AuktionSatz.NICHT_ZURUECKGEZOGEN, 1L, Einsatz.keine(),
+                        "&#d9564dDas Auktionshaus antwortete nicht - nichts geaendert. Versuche es gleich noch einmal."),
+                new Zeile(AuktionSatz.RUECKZUG_UNGEWISS, 1L, Einsatz.von("nr", "a1b2c3d4"),
+                        "&#d9564dOb a1b2c3d4 zurueckgezogen ist, liess sich nicht feststellen.&#a5b4bf Schau mit /auktion und im Abholfach nach."),
+                new Zeile(AuktionSatz.ENDE_VERKAUFT, 1L, Einsatz.von("ware", "16x Diamant").mit("gebot", "120 Mark").mit("gebuehr", "10 Mark"),
+                        "&#73bf96Versteigert: 16x Diamant fuer 120 Mark.&#a5b4bf Der Erloes ist auf deinem Konto, abzueglich 10 Mark Marktgebuehr."),
+                new Zeile(AuktionSatz.ENDE_GEWONNEN, 1L, Einsatz.von("ware", "16x Diamant").mit("gebot", "120 Mark"),
+                        "&#73bf96Ersteigert: 16x Diamant fuer 120 Mark.&#a5b4bf Die Ware liegt in deinem Abholfach (/laden abholfach)."),
+                new Zeile(AuktionSatz.ENDE_ZURUECK, 1L, Einsatz.von("ware", "16x Diamant"),
+                        "&#a5b4bfAuf 16x Diamant hat niemand geboten - die Ware liegt wieder in deinem Abholfach (/laden abholfach)."),
+                new Zeile(AuktionSatz.MENUE_TITEL, 1L, Einsatz.keine(),
+                        "Auktionshaus"),
+                new Zeile(AuktionSatz.MENUE_AUKTION_NAME, 1L, Einsatz.von("ware", "16x Diamant"),
+                        "&#c6a15b16x Diamant"),
+                new Zeile(AuktionSatz.MENUE_AUKTION_ERKLAERUNG, 1L, Einsatz.von("nr", "a1b2c3d4").mit("gebot", "120 Mark").mit("naechstes", "126 Mark").mit("stunden", 5L),
+                        "&#a5b4bfa1b2c3d4 - Gebot 120 Mark, naechstes ab 126 Mark, noch 5 Std."),
+                new Zeile(AuktionSatz.MENUE_AUKTION_SOFORT_ERKLAERUNG, 1L, Einsatz.von("nr", "a1b2c3d4").mit("gebot", "120 Mark").mit("naechstes", "126 Mark").mit("stunden", 5L).mit("sofort", "500 Mark"),
+                        "&#a5b4bfa1b2c3d4 - Gebot 120 Mark, naechstes ab 126 Mark, Sofortkauf 500 Mark, noch 5 Std."),
+                new Zeile(AuktionSatz.MENUE_LEER_NAME, 1L, Einsatz.keine(),
+                        "&#6e7a82Nichts im Angebot"),
+                new Zeile(AuktionSatz.MENUE_LEER_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#6e7a82Hier laeuft gerade keine Auktion."),
+                new Zeile(AuktionSatz.MENUE_LAUFEND_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Laufende Auktionen"),
+                new Zeile(AuktionSatz.MENUE_LAUFEND_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfAlles, was gerade versteigert wird"),
+                new Zeile(AuktionSatz.MENUE_EIGENE_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Meine Auktionen"),
+                new Zeile(AuktionSatz.MENUE_EIGENE_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfWas du eingestellt hast"),
+                new Zeile(AuktionSatz.MENUE_GEBOTE_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Meine Gebote"),
+                new Zeile(AuktionSatz.MENUE_GEBOTE_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfWo du am hoechsten bietest"),
+                new Zeile(AuktionSatz.MENUE_EINSTELLEN_NAME, 1L, Einsatz.von("stunden", 5L),
+                        "&#73bf96Einstellen fuer 5 Std."),
+                new Zeile(AuktionSatz.MENUE_EINSTELLEN_ERKLAERUNG, 1L, Einsatz.von("gebuehr", "10 Mark"),
+                        "&#a5b4bfDen Stapel in deiner Hand - Gebuehr 10 Mark. Klick: Preis eingeben"),
+                new Zeile(AuktionSatz.MENUE_ABHOLEN_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Abholen"),
+                new Zeile(AuktionSatz.MENUE_ABHOLEN_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfGewonnene und zurueckgegebene Ware"),
+                new Zeile(AuktionSatz.MENUE_BIETEN_NAME, 1L, Einsatz.von("gebot", "120 Mark"),
+                        "&#73bf96120 Mark bieten"),
+                new Zeile(AuktionSatz.MENUE_BIETEN_ERKLAERUNG, 1L, Einsatz.von("ware", "16x Diamant"),
+                        "&#a5b4bfDas naechste Mindestgebot auf 16x Diamant. Klick: bieten"),
+                new Zeile(AuktionSatz.MENUE_SOFORT_NAME, 1L, Einsatz.von("sofort", "500 Mark"),
+                        "&#73bf96Sofort kaufen fuer 500 Mark"),
+                new Zeile(AuktionSatz.MENUE_SOFORT_ERKLAERUNG, 1L, Einsatz.von("ware", "16x Diamant"),
+                        "&#a5b4bf16x Diamant gehoert dir sofort. Klick: kaufen"),
+                new Zeile(AuktionSatz.MENUE_RUECKZUG_NAME, 1L, Einsatz.keine(),
+                        "&#d9564dZurueckziehen"),
+                new Zeile(AuktionSatz.MENUE_RUECKZUG_ERKLAERUNG, 1L, Einsatz.von("ware", "16x Diamant"),
+                        "&#a5b4bf16x Diamant geht in dein Abholfach; die Gebuehr bleibt bezahlt."),
+                new Zeile(AuktionSatz.MENUE_WEITER_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Weiter"),
+                new Zeile(AuktionSatz.MENUE_VORHER_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Zurueck"),
+                new Zeile(AuktionSatz.MENUE_ZURUECK_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Zur Liste"),
+                new Zeile(AuktionSatz.MENUE_BLAETTERN_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#6e7a82Blaettern"),
+                new Zeile(AuktionSatz.EINGABE_TITEL, 1L, Einsatz.keine(),
+                        "&#c6a15bAuktion einstellen"),
+                new Zeile(AuktionSatz.EINGABE_PREIS, 1L, Einsatz.von("mindestens", "15 Mark").mit("stunden", 5L),
+                        "&#a5b4bfStartgebot (mindestens 15 Mark), wahlweise ein Leerzeichen und der Sofortkaufpreis - 5 Std."));
+    }
+
+    /** Die Gegner [12.12.2026, Q45] - eigene Methode. */
+    private static List<Zeile> tabelleGegnerQ45() {
+        return List.of(
+                new Zeile(GegnerSatz.ANKUENDIGUNG, 1L, Einsatz.von("name", "Hirschkoenig"),
+                        "&#d9564dHirschkoenig ist erschienen!&#a5b4bf Wer mitkaempft, teilt den Topf nach Beitrag."),
+                new Zeile(GegnerSatz.SIEG, 1L, Einsatz.von("name", "Hirschkoenig").mit("mark", "300 Mark"),
+                        "&#73bf96Hirschkoenig ist besiegt.&#a5b4bf Dein Anteil: 300 Mark. Deine Beute liegt in deinem Inventar."),
+                new Zeile(GegnerSatz.SIEG_OHNE_GELD, 1L, Einsatz.von("name", "Der Vogt"),
+                        "&#73bf96Der Vogt ist besiegt.&#a5b4bf Deine Beute liegt in deinem Inventar."),
+                new Zeile(GegnerSatz.RUECKZUG, 1L, Einsatz.von("name", "Hirschkoenig"),
+                        "&#e3c57eHirschkoenig zieht sich zurueck - niemand war mehr in der Naehe."),
+                new Zeile(GegnerSatz.LEINE, 1L, Einsatz.von("name", "Hirschkoenig"),
+                        "&#e3c57eHirschkoenig kehrt an seinen Ort zurueck und heilt sich."),
+                new Zeile(GegnerSatz.NETZ, 1L, Einsatz.von("rest", 2L),
+                        "&#d9564dDas Rettungsnetz hat dich aufgefangen.&#a5b4bf Noch 2-mal in diesem Kampf."),
+                new Zeile(GegnerSatz.NETZ_AUS, 1L, Einsatz.keine(),
+                        "&#d9564dDas Rettungsnetz traegt dich in diesem Kampf nicht mehr."),
+                new Zeile(GegnerSatz.BEUTE_VOLL, 1L, Einsatz.keine(),
+                        "&#e3c57eDein Inventar ist voll - der Rest der Beute liegt in deinem Abholfach."),
+                new Zeile(GegnerSatz.LOCKMITTEL_VORLAUF, 1L, Einsatz.von("name", "Gorm der Wolkenriese").mit("sekunden", 10L),
+                        "&#d9564dGorm der Wolkenriese naht - noch 10 Sekunden."),
+                new Zeile(GegnerSatz.LOCKMITTEL_ORT, 1L, Einsatz.keine(),
+                        "&#d9564dHier kann das Lockmittel nicht wirken - nicht auf fremdem Grund, nicht in der Stadt."),
+                new Zeile(GegnerSatz.LOCKMITTEL_WELT, 1L, Einsatz.keine(),
+                        "&#d9564dDieses Lockmittel wirkt in dieser Welt nicht."),
+                new Zeile(GegnerSatz.LOCKMITTEL_VOLL, 1L, Einsatz.keine(),
+                        "&#d9564dZu viele Gegner gleichzeitig - versuche es gleich noch einmal."),
+                new Zeile(GegnerSatz.LOCKMITTEL_INSELSTUFE, 1L, Einsatz.von("stufe", 3L),
+                        "&#d9564dErst ab Insel-Stufe 3 ist deine Insel gross genug fuer diesen Kampf."),
+                new Zeile(GegnerSatz.TITEL_NEU, 1L, Einsatz.von("siege", 1L),
+                        "&#73bf96Ein neuer Titel ist dein!&#a5b4bf Siege in dieser Welt: 1. Anlegen kannst du ihn bei deiner Kosmetik."),
+                new Zeile(GegnerSatz.BEUTE_BODEN, 1L, Einsatz.keine(),
+                        "&#e3c57eDein Inventar ist voll - ein Teil der Beute liegt zu deinen Fuessen."),
+                new Zeile(GegnerSatz.LOCKMITTEL_STOERUNG, 1L, Einsatz.keine(),
+                        "&#d9564dDas Lockmittel wirkt gerade nicht - versuche es gleich noch einmal. Es ist nichts verbraucht."),
+                new Zeile(GegnerSatz.LOCKMITTEL_LAEUFT, 1L, Einsatz.keine(),
+                        "&#d9564dDein Lockmittel wirkt schon - warte, bis der Gegner da ist. Es ist nichts verbraucht."),
+                new Zeile(GegnerSatz.HAENDLER_ZEILE, 1L, Einsatz.von("name", "Waldhorn").mit("gegner", "Hirschkoenig").mit("art", "hirschkoenig").mit("preis", "900 Mark"),
+                        "&#c6a15bWaldhorn&#a5b4bf ruft Hirschkoenig - 900 Mark (/lockmittel kaufen hirschkoenig und der Preis als Zahl)"),
+                new Zeile(GegnerSatz.HAENDLER_HINWEIS, 1L, Einsatz.keine(),
+                        "&#6e7a82Ein Lockmittel wirkt mit Rechtsklick an einem erlaubten Ort. Lockmittel erzeugen kein Geld - sie kosten so viel wie der Topf."),
+                new Zeile(GegnerSatz.HAENDLER_LEER, 1L, Einsatz.keine(),
+                        "&#e3c57eGerade gibt es keine Lockmittel."),
+                new Zeile(GegnerSatz.HAENDLER_UNBEKANNT, 1L, Einsatz.von("art", "drache"),
+                        "&#d9564dEin Lockmittel drache gibt es nicht. /lockmittel zeigt die Liste."),
+                new Zeile(GegnerSatz.HAENDLER_PREIS, 1L, Einsatz.von("preis", "1.300 Mark"),
+                        "&#d9564dDer Preis hat sich gerade geaendert - jetzt 1.300 Mark. Es ist nichts gebucht."),
+                new Zeile(GegnerSatz.HAENDLER_PLATZ, 1L, Einsatz.keine(),
+                        "&#d9564dDein Inventar ist voll - mach ein Fach frei. Es ist nichts gebucht."),
+                new Zeile(GegnerSatz.HAENDLER_GELD, 1L, Einsatz.von("preis", "900 Mark"),
+                        "&#d9564dDafuer reicht dein Geld nicht (900 Mark)."),
+                new Zeile(GegnerSatz.HAENDLER_UNGEWISS, 1L, Einsatz.keine(),
+                        "&#d9564dUnklar, ob der Kauf gebucht ist - bitte nicht noch einmal kaufen und dem Team Bescheid geben."),
+                new Zeile(GegnerSatz.HAENDLER_STOERUNG, 1L, Einsatz.keine(),
+                        "&#d9564dDer Haendler ist gerade gestoert. Es ist nichts gebucht."),
+                new Zeile(GegnerSatz.HAENDLER_GEKAUFT, 1L, Einsatz.von("name", "Waldhorn").mit("preis", "900 Mark"),
+                        "&#73bf96Waldhorn gekauft fuer 900 Mark.&#a5b4bf Rechtsklick an einem erlaubten Ort ruft den Gegner."),
+                new Zeile(GegnerSatz.MENUE_TITEL, 1L, Einsatz.keine(),
+                        "Lockmittel-Haendler"),
+                new Zeile(GegnerSatz.MENUE_ART_NAME, 1L, Einsatz.von("name", "Waldhorn"),
+                        "&#c6a15bWaldhorn"),
+                new Zeile(GegnerSatz.MENUE_ART_ERKLAERUNG, 1L, Einsatz.von("gegner", "Hirschkoenig").mit("preis", "900 Mark"),
+                        "&#a5b4bfRuft Hirschkoenig - 900 Mark. Klick: kaufen"),
+                new Zeile(GegnerSatz.MENUE_JA_NAME, 1L, Einsatz.von("name", "Waldhorn"),
+                        "&#73bf96Waldhorn kaufen"),
+                new Zeile(GegnerSatz.MENUE_JA_ERKLAERUNG, 1L, Einsatz.von("gegner", "Hirschkoenig").mit("preis", "900 Mark"),
+                        "&#a5b4bfFuer 900 Mark - ruft Hirschkoenig."),
+                new Zeile(GegnerSatz.MENUE_ZURUECK_NAME, 1L, Einsatz.keine(),
+                        "&#6e7a82Zurueck"),
+                new Zeile(GegnerSatz.MENUE_ZURUECK_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfZur Liste"));
     }
 
     /** Die Drachenfluege [E40, Merge 40] - eigene Methode, tabelle() steht an der 64-KB-Grenze. */
@@ -7614,7 +7895,7 @@ class BildGleichTest {
                         Einsatz.von("gruppe", "Trichter").mit("hoechstens", 32L),
                         "&#d9564dIn diesem Chunk stehen schon 32 Trichter - mehr laesst die Stadt nicht zu. Bau den Rest im Nachbarchunk."),
                 new Zeile(BodennachzugSatz.NICHT_BEREIT, 1L, Einsatz.keine(),
-                        "&#a5b4bf/freimarken boden ist nicht bereit - ohne Marktstadt gibt es keinen Weg nachzuziehen."),
+                        "&#a5b4bf/freimarken boden ist nicht bereit - ohne Markstadt gibt es keinen Weg nachzuziehen."),
                 new Zeile(BodennachzugSatz.HILFE, 1L, Einsatz.keine(),
                         "&#a5b4bfBenutzung: /freimarken boden x z zeigt, was am Weg um Parzelle x/z nicht zur Ablage passt; mit ok dahinter wird nachgezogen."),
                 new Zeile(BodennachzugSatz.NACHGEZOGEN, 1L,
@@ -7652,10 +7933,165 @@ class BildGleichTest {
                                 + " an den Behaeltern wurde NICHTS getan."));
     }
 
+    /** Rang Buerger "eigene Parzelle bebaut" [K44] - eigene Tafel wegen der Methodengroesse. */
+    private static List<Zeile> tabelleBahnK44() {
+        return List.of(
+                new Zeile(MarkSatz.MUENZHAUS_BEDINGUNG_PARZELLE_BEBAUT, 1L,
+                        Einsatz.von("zahl", 1L),
+                        "&#a5b4bf- 1 selbst gesetzter Block auf deiner Parzelle"),
+                new Zeile(MarkSatz.MUENZHAUS_BEDINGUNG_PARZELLE_BEBAUT, 2L,
+                        Einsatz.von("zahl", 500L),
+                        "&#a5b4bf- 500 selbst gesetzte Bloecke auf deiner Parzelle"),
+                new Zeile(MarkSatz.MUENZHAUS_BEDINGUNG_PARZELLE_BEBAUT, 0L,
+                        Einsatz.von("zahl", 0L),
+                        "&#a5b4bf- 0 selbst gesetzte Bloecke auf deiner Parzelle"));
+    }
+
+    /** Die Shopbesitzer-Meldung [13.12.2026, K44 Nacharbeit]: fuenfzehn Saetze, alle SATZ. */
+    private static List<Zeile> tabelleShopmeldungK44() {
+        return List.of(
+                new Zeile(ShopSatz.SHOP_MELDUNG_SOFORT_VERKAUFT, 1L,
+                        Einsatz.von("kunde", "Anna").mit("stueck", 16L).mit("ware", "Diamant").mit("betrag", "95 Mark"),
+                        "&#a5b4bfAnna hat an deinem Shop 16x Diamant gekauft - &#c6a15b+95 Mark"),
+                new Zeile(ShopSatz.SHOP_MELDUNG_SOFORT_ANGEKAUFT, 1L,
+                        Einsatz.von("kunde", "Anna").mit("stueck", 16L).mit("ware", "Diamant").mit("betrag", "80 Mark"),
+                        "&#a5b4bfAnna hat deinem Shop 16x Diamant verkauft - &#c6a15b-80 Mark"),
+                new Zeile(ShopSatz.SHOP_MELDUNG_SAMMEL_VERKAUFT, 1L,
+                        Einsatz.von("stueck", 32L).mit("betrag", "190 Mark"),
+                        "&#a5b4bfDeine Shops haben seit der letzten Meldung 32 Stueck verkauft - &#c6a15b+190 Mark"),
+                new Zeile(ShopSatz.SHOP_MELDUNG_SAMMEL_ANGEKAUFT, 1L,
+                        Einsatz.von("stueck", 64L).mit("betrag", "160 Mark"),
+                        "&#a5b4bfDeine Shops haben seit der letzten Meldung 64 Stueck angekauft - &#c6a15b-160 Mark"),
+                new Zeile(ShopSatz.SHOP_MELDUNG_GESETZT_SAMMEL, 1L,
+                        Einsatz.keine(),
+                        "&#73bf96Shopmeldung: gesammelt&#a5b4bf - beim Einloggen und regelmaessig eine Zeile je Richtung."),
+                new Zeile(ShopSatz.SHOP_MELDUNG_GESETZT_SOFORT, 1L,
+                        Einsatz.keine(),
+                        "&#73bf96Shopmeldung: sofort&#a5b4bf - jeder Handel eine Zeile, solange du online bist; sonst gesammelt."),
+                new Zeile(ShopSatz.SHOP_MELDUNG_GESETZT_AUS, 1L,
+                        Einsatz.keine(),
+                        "&#73bf96Shopmeldung: aus&#a5b4bf - du bekommst keine Meldung mehr ueber deine Shops."),
+                new Zeile(ShopSatz.SHOP_MELDUNG_GESTOERT, 1L,
+                        Einsatz.keine(),
+                        "&#d9564dDie Shopmeldung liess sich nicht speichern&#a5b4bf - es bleibt die alte. Der Grund steht im Serverprotokoll."),
+                new Zeile(ShopSatz.SHOP_MELDUNG_MENUE_TITEL, 1L,
+                        Einsatz.keine(),
+                        "&#c6a15bShopmeldung"),
+                new Zeile(ShopSatz.SHOP_MELDUNG_MENUE_SAMMEL, 1L,
+                        Einsatz.keine(),
+                        "&#edf1f3Gesammelt"),
+                new Zeile(ShopSatz.SHOP_MELDUNG_MENUE_SAMMEL_ERKLAERUNG, 1L,
+                        Einsatz.keine(),
+                        "&#a5b4bfBeim Einloggen und regelmaessig eine Zeile"),
+                new Zeile(ShopSatz.SHOP_MELDUNG_MENUE_SOFORT, 1L,
+                        Einsatz.keine(),
+                        "&#edf1f3Sofort"),
+                new Zeile(ShopSatz.SHOP_MELDUNG_MENUE_SOFORT_ERKLAERUNG, 1L,
+                        Einsatz.keine(),
+                        "&#a5b4bfJeder Handel eine Zeile, solange du online bist"),
+                new Zeile(ShopSatz.SHOP_MELDUNG_MENUE_AUS, 1L,
+                        Einsatz.keine(),
+                        "&#edf1f3Aus"),
+                new Zeile(ShopSatz.SHOP_MELDUNG_MENUE_AUS_ERKLAERUNG, 1L,
+                        Einsatz.keine(),
+                        "&#a5b4bfKeine Meldung ueber deine Shops"));
+    }
+
+    @Test
+    @DisplayName("11k44n - die Tafel der Shopmeldung haelt fuenfzehn Zeilen")
+    void tabelleShopmeldungK44HatFuenfzehnZeilen() {
+        assertEquals(15, tabelleShopmeldungK44().size());
+    }
+
+    @Test
+    @DisplayName("11k44 - die Tafel K44 haelt drei Zeilen (Anzahl 1, 2 und 0)")
+    void tabelleK44HatDreiZeilen() {
+        assertEquals(3, tabelleBahnK44().size());
+    }
+
+    /** Die Hochwald-Sicherung [13.12.2026, V45]: zwei Handbalken und neunzehn Saetze, alle SATZ. */
+    private static List<Zeile> tabelleBahnV45() {
+        return List.of(
+                new Zeile(WacheSatz.SCHUTZ_HOCHWALD_FREMD, 1L,
+                        Einsatz.von("eigentuemer", "Anna"),
+                        "&#d9564dDieses Feld ist gesichert - es gehoert &#edf1f3Anna"),
+                new Zeile(WacheSatz.SCHUTZ_HOCHWALD_GESTOERT, 1L,
+                        Einsatz.keine(),
+                        "&#d9564dDie Hochwald-Sicherungen sind gerade nicht nachsehbar - hier wird nichts veraendert."),
+                new Zeile(HochwaldSatz.HIER_FREI, 1L,
+                        Einsatz.von("feld", "32..63 / -32..-1").mit("preis", "5.000 Mark"),
+                        "&#a5b4bfFeld &#edf1f332..63 / -32..-1&#a5b4bf ist frei. Fuer &#c6a15b5.000 Mark&#a5b4bf sicherst du es mit /hochwald sichern - dann baust und oeffnest nur du darin."),
+                new Zeile(HochwaldSatz.HIER_EIGENE, 1L,
+                        Einsatz.von("feld", "32..63 / -32..-1"),
+                        "&#73bf96Feld 32..63 / -32..-1 ist deine Sicherung."),
+                new Zeile(HochwaldSatz.HIER_FREMD, 1L,
+                        Einsatz.von("feld", "32..63 / -32..-1").mit("besitzer", "Anna"),
+                        "&#d9564dFeld 32..63 / -32..-1 ist gesichert - es gehoert &#edf1f3Anna&#d9564d."),
+                new Zeile(HochwaldSatz.HIER_ANKUNFT, 1L,
+                        Einsatz.von("abstand", 48L),
+                        "&#e3c57eSo nah an der Ankunft wird nichts gesichert - geh mindestens 48 Bloecke weiter."),
+                new Zeile(HochwaldSatz.GESICHERT, 1L,
+                        Einsatz.von("feld", "32..63 / -32..-1").mit("preis", "5.000 Mark"),
+                        "&#73bf96Feld 32..63 / -32..-1 ist jetzt deine Sicherung - bezahlt: &#c6a15b5.000 Mark&#73bf96. Die Grenze leuchtet kurz auf."),
+                new Zeile(HochwaldSatz.ABSAGE_AUS, 1L,
+                        Einsatz.keine(),
+                        "&#d9564dHochwald-Sicherungen sind gerade nicht zu kaufen."),
+                new Zeile(HochwaldSatz.ABSAGE_GENUG, 1L,
+                        Einsatz.von("hoechstzahl", 3L),
+                        "&#d9564dDu hast schon 3 Sicherungen - gib erst eine auf (/hochwald aufgeben)."),
+                new Zeile(HochwaldSatz.ABSAGE_STEUERSCHULD, 1L,
+                        Einsatz.keine(),
+                        "&#d9564dMit offener Steuerschuld kaufst du nichts Neues - erst /steuer bezahlen."),
+                new Zeile(HochwaldSatz.ABSAGE_FREMDER_BAU, 1L,
+                        Einsatz.keine(),
+                        "&#d9564dIn diesem Feld steht noch, was ein anderer Spieler gebaut hat - das sicherst du nicht. Ist es dein Bau an der Feldkante, sichere das Feld, in dem er steht."),
+                new Zeile(HochwaldSatz.ABSAGE_ZU_WENIG, 1L,
+                        Einsatz.von("preis", "5.000 Mark"),
+                        "&#d9564dEine Sicherung kostet &#c6a15b5.000 Mark&#d9564d - so viel hast du nicht."),
+                new Zeile(HochwaldSatz.ABSAGE_UNGEWISS, 1L,
+                        Einsatz.keine(),
+                        "&#d9564dUnklar, ob der Kauf angekommen ist - vielleicht ist er gebucht. Sieh mit /hochwald nach, bevor du es noch einmal versuchst."),
+                new Zeile(HochwaldSatz.ABSAGE_GESTOERT, 1L,
+                        Einsatz.keine(),
+                        "&#d9564dDie Sicherungen sind gerade nicht erreichbar - nichts gebucht. Versuche es gleich noch einmal."),
+                new Zeile(HochwaldSatz.ABSAGE_FALSCHE_WELT, 1L,
+                        Einsatz.keine(),
+                        "&#d9564dSichern geht nur im Hochwald - durchs Forsttor in Altfurt."),
+                new Zeile(HochwaldSatz.ABSAGE_KEINE_WELT, 1L,
+                        Einsatz.keine(),
+                        "&#d9564dAuf diesem Server gibt es keinen Hochwald."),
+                new Zeile(HochwaldSatz.LISTE_KOPF, 1L,
+                        Einsatz.von("anzahl", 2L).mit("preis", "5.000 Mark"),
+                        "&#c6a15bDeine Hochwald-Sicherungen: 2 &#a5b4bf(eine weitere: &#c6a15b5.000 Mark&#a5b4bf)"),
+                new Zeile(HochwaldSatz.LISTE_ZEILE, 1L,
+                        Einsatz.von("feld", "32..63 / -32..-1"),
+                        "&#a5b4bf  Feld 32..63 / -32..-1"),
+                new Zeile(HochwaldSatz.LISTE_LEER, 1L,
+                        Einsatz.von("preis", "5.000 Mark"),
+                        "&#a5b4bfDu hast im Hochwald nichts gesichert. Stell dich auf ein Feld und sichere es mit /hochwald sichern (&#c6a15b5.000 Mark&#a5b4bf)."),
+                new Zeile(HochwaldSatz.AUFGEBEN_FRAGE, 1L,
+                        Einsatz.von("feld", "32..63 / -32..-1"),
+                        "&#d9564dFeld 32..63 / -32..-1 aufgeben? Es gibt KEIN Geld zurueck, und danach darf hier jeder bauen. Bestaetigen: /hochwald aufgeben bestaetigen"),
+                new Zeile(HochwaldSatz.AUFGEGEBEN, 1L,
+                        Einsatz.von("feld", "32..63 / -32..-1"),
+                        "&#73bf96Feld 32..63 / -32..-1 ist aufgegeben - hier ist wieder Freibau."),
+                new Zeile(HochwaldSatz.AUFGEBEN_KEINE, 1L,
+                        Einsatz.keine(),
+                        "&#e3c57eHier liegt keine Sicherung."));
+    }
+
+    @Test
+    @DisplayName("11v45 - die Tafel V45 haelt zweiundzwanzig Zeilen")
+    void tabelleV45HatEinundzwanzigZeilen() {
+        assertEquals(22, tabelleBahnV45().size());
+    }
+
     @ParameterizedTest(name = "11 - {0}")
     @MethodSource({"tabelle", "tabelleBahnA", "tabelleGedenken", "tabelleBahnE", "tabelleBahnB",
             "tabelleHeirat", "tabelleBuendnisKasse", "tabelleSchutz", "tabelleBahnF40",
-            "tabelleDrachen", "tabelleBahnG42", "tabelleMarktI42"})
+            "tabelleDrachen", "tabelleBahnG42", "tabelleMarktI42", "tabelleKantenB43",
+            "tabelleRaster43d", "tabelleVerteilerE43", "tabelleAuktion",
+            "tabelleBahnK44", "tabelleShopmeldungK44", "tabelleGegnerQ45", "tabelleBahnV45"})
     @DisplayName("11 - jede Zeile der Tabelle ist zeichengleich dem heutigen Bild")
     void bildIstZeichengleich(Zeile zeile) {
         Sprache sprache = Sprachprobe.spracheAusDemJar();
@@ -7690,6 +8126,7 @@ class BildGleichTest {
         tabelleBahnA().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleGedenken().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleBahnE().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleBahnV45().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleBahnB().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleHeirat().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleBuendnisKasse().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
@@ -7698,6 +8135,13 @@ class BildGleichTest {
         tabelleDrachen().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleBahnG42().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleMarktI42().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleKantenB43().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleRaster43d().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleVerteilerE43().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleAuktion().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleBahnK44().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleShopmeldungK44().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleGegnerQ45().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         // assertEquals auf die MENGE und nicht contains: Rot, wenn ein Schluessel keine
         // Zeile hat (Menge zu klein) UND wenn eine Zeile zu einem Schluessel steht, den es
         // nicht mehr gibt (Menge zu gross). Ohne das rutscht im Spiel eine Spalte, und

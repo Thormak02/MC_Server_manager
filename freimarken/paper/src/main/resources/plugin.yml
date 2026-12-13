@@ -491,7 +491,7 @@ permissions:
     description: Darf in fremde Behaelter sehen, ohne etwas zu nehmen
     default: op
   freimarken.portal:
-    # DIE TORE AM BUNDESMARKT [25.11.2026]: /portal ecke merkt zwei Ecken,
+    # DIE TORE IN ALTFURT [25.11.2026]: /portal ecke merkt zwei Ecken,
     # /portal setzen <welt> macht daraus das Tor dorthin, und das Plugin
     # schreibt tore.yml. Vor dem Schreiben laeuft DIESELBE Pruefung wie beim
     # Start - was der Start verwerfen wuerde, kommt nicht in die Datei.
@@ -558,6 +558,11 @@ permissions:
   freimarken.vorrat.nutzen:
     description: Den eigenen Vorrat an Verbrauchsware ansehen, kaufen und zuenden (/vorrat)
     default: true
+  # Die einfache Auktion: einstellen, bieten, zurueckziehen (/auktion, Auktionator)
+  # [12.12.2026, H44b]. Fuer JEDEN - bezahlt wird in Mark.
+  freimarken.auktion.nutzen:
+    description: Auktionen einstellen, bieten und zurueckziehen (/auktion)
+    default: true
   # Buendnisse zwischen Freistaedten und der Buendnis-Chat (/buendnis) [11.12.2026, A39].
   # Fuer JEDEN; der Riegel ist der Besitz der Stadt.
   freimarken.buendnis:
@@ -602,6 +607,18 @@ permissions:
     description: Beim Drachenwart die Drachenfluege freischalten und fliegen
     default: true
   # BAHN-E: neue Rechte direkt UEBER dieser Zeile
+  # Lockmittel fuer Minibosse kaufen (/lockmittel, Lockmittel-Haendler) [13.12.2026, Q45 G3].
+  # Fuer JEDEN; bezahlt wird in Mark (so viel wie der Topf).
+  freimarken.lockmittel:
+    description: Lockmittel fuer Minibosse beim Haendler kaufen (/lockmittel)
+    default: true
+  # BAHN-Q45: neue Rechte direkt UEBER dieser Zeile
+  # Die Hochwald-Sicherung [13.12.2026, V45]: ansehen, sichern (Geld), Liste, aufgeben.
+  # Fuer JEDEN; der Riegel ist der Preis und hochwald.sicherung.hoechstzahl.
+  freimarken.hochwald:
+    description: Im Hochwald ein Feld sichern, die eigenen Sicherungen sehen und aufgeben
+    default: true
+  # BAHN-V45: neue Rechte direkt UEBER dieser Zeile
   # SIEBEN Obergrenzen kommen ueber ein Recht mit Zahl: freimarken.parzellen.8 erlaubt
   # acht Parzellen, freimarken.gruppe.4 vier Felder je zusammengelegter Gruppe,
   # freimarken.inseln.2 zwei Meerinseln, freimarken.wolken.2 zwei Wolkeninseln,

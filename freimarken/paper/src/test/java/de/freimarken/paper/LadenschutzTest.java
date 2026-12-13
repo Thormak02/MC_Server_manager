@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
  *
  * <p>Die Probe zu der Luecke, die seit Teil A offen stand: Die Ladeneinheiten waren reine
  * Geometrie, jeder konnte in jedem Stand bauen und jede Ladentruhe leerraeumen. Die
- * {@link Schutzwache} gilt nur fuer die Marktstadt, und Altfurt ist eine andere Welt -
+ * {@link Schutzwache} gilt nur fuer die Markstadt, und Altfurt ist eine andere Welt -
  * damit war das Mieten eine Buchung ohne Wirkung.
  *
  * <p>Geprueft wird die REGEL, nicht die fuenfzehn Ereignisarten der Wache. Dass jede von
@@ -55,7 +55,7 @@ class LadenschutzTest {
 
     private static final String ALTFURT = "freimarken:altfurt";
 
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
 
     private static final UUID ANNA = Spielerprobe.kennungAus(1);
 
@@ -99,12 +99,12 @@ class LadenschutzTest {
         // Blockereignis des Servers, und in jeder anderen Welt soll sie nach einem
         // Zeichenkettenvergleich fertig sein - ohne Verzeichnis und ohne Datenbank.
         //
-        // Dieselben Koordinaten wie die Einheit, nur in der Marktstadt: Waere die
+        // Dieselben Koordinaten wie die Einheit, nur in der Markstadt: Waere die
         // Weltpruefung weg, saehe die Regel hier einen Laden.
         Ladenschutz schutz = schutz();
 
         assertEquals(Schutzwache.Ortsregel.Urteil.NICHT_ZUSTAENDIG,
-                schutz.pruefe(bert.spieler(), BAUEN, ort(MARKTSTADT, 62, 71, 6)));
+                schutz.pruefe(bert.spieler(), BAUEN, ort(MARKSTADT, 62, 71, 6)));
     }
 
     @Test
@@ -277,7 +277,7 @@ class LadenschutzTest {
     @DisplayName("Ohne Welt ist der Ladenschutz keine Regel")
     void ohneWeltKeineRegel() {
         // Ohne Weltschluessel suchte diese Regel in JEDER Welt nach Ladeneinheiten - und
-        // sperrte dann in der Marktstadt einen Quader, der dort nicht steht.
+        // sperrte dann in der Markstadt einen Quader, der dort nicht steht.
         assertThrows(IllegalArgumentException.class, () -> new Ladenschutz(verzeichnis(),
                 ablage, null, Sprachprobe.spracheAusDemJar(), protokoll));
         assertThrows(IllegalArgumentException.class, () -> new Ladenschutz(verzeichnis(),

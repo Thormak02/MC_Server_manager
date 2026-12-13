@@ -30,10 +30,10 @@ import org.junit.jupiter.api.Test;
  */
 class WegbauTest {
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
     private static final int UNTEN = -64;
 
-    private final Rasterplan plan = Rasterplan.marktstadt();
+    private final Rasterplan plan = Rasterplan.alt();
     private final Probewelt welt = new Probewelt(plan, UNTEN);
     private final Wegbau wegbau = new Wegbau(plan, welt);
     private final UUID anna = UUID.randomUUID();

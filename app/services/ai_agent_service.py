@@ -546,13 +546,18 @@ def _pruefe_einstellung_rechte(db: Session, user: User, server: Server, p: dict)
     gesichert. Das Werkzeug ``einstellung_setzen`` schreibt aber ebenfalls in
     server.properties und verlangte bisher nur das Dateirecht.
     """
-    from app.core.constants import UserRole
     from app.services.process_service import whitelist_wird_abgeschaltet
 
     schluessel = str(p.get("schluessel") or "").strip().lower()
     wert = str(p.get("wert") if p.get("wert") is not None else "").strip()
-    grund = whitelist_wird_abgeschaltet("server.properties",
-                                        f"{schluessel}=true", f"{schluessel}={wert}")
+    _whitelist_riegel(user, whitelist_wird_abgeschaltet(
+        "server.properties", f"{schluessel}=true", f"{schluessel}={wert}"))
+
+
+def _whitelist_riegel(user: User | None, grund: str) -> None:
+    """Abweisen, wenn ``grund`` gesetzt ist und ``user`` kein Admin ist."""
+    from app.core.constants import UserRole
+
     if not grund:
         return
     if (getattr(user, "role", "") or "") in {UserRole.SUPER_ADMIN.value,
@@ -580,22 +585,26 @@ def _tue_einstellung(db: Session, user: User, server: Server, p: dict) -> dict:
     if not geprueft["aenderungen"]:
         grund = (geprueft["abgelehnt"][0]["grund"] if geprueft["abgelehnt"]
                  else "nicht uebernehmbar")
-        raise AgentFehler(f"'{schluessel}={wert}' wurde nicht gesetzt: {grund}.")
+        raise AgentFehler(f"'{schluessel}' auf '{wert}' wurde nicht gesetzt: {grund}.")
 
-    zeilen = []
-    gesetzt = False
-    for roh in (datei.content or "").splitlines():
-        if roh.strip() and not roh.lstrip().startswith("#") and "=" in roh:
-            k = roh.split("=", 1)[0].strip()
-            if k == schluessel:
-                zeilen.append(f"{schluessel}={wert}")
-                gesetzt = True
-                continue
-        zeilen.append(roh)
-    if not gesetzt:   # kann nicht passieren, pruefe_vorschlaege haette abgelehnt
+    # DER Schreiber aus properties_service [M44-Behebung, 13.12.2026]: ueber LOGISCHE
+    # Zeilen wie Java. Die eigene Schleife ueber physische Zeilen ersetzte bei
+    # "motd=Hallo\" nur diese Zeile und liess die Fortsetzung "white-list=false" als
+    # eigenen Eintrag stehen - die Whitelist war danach ohne Admin aus.
+    from app.services import properties_service
+    from app.services.process_service import whitelist_wird_abgeschaltet
+
+    alt_inhalt = datei.content or ""
+    if schluessel not in properties_service.werte_aus_text(alt_inhalt):
+        # kann nicht passieren, pruefe_vorschlaege haette abgelehnt
         raise AgentFehler(f"'{schluessel}' steht nicht in server.properties.")
+    neuer_inhalt = properties_service.setze_im_text(alt_inhalt, schluessel, wert)
+    # Der Riegel fragt die GANZE Datei, nicht nur die eine Zeile: Was immer der Schreiber
+    # daraus macht, schaltet es die Whitelist ab, braucht es den Admin - wie im Editor.
+    _whitelist_riegel(user, whitelist_wird_abgeschaltet("server.properties", alt_inhalt,
+                                                        neuer_inhalt))
 
-    write_text_file(server, "server.properties", "\n".join(zeilen) + "\n")
+    write_text_file(server, "server.properties", neuer_inhalt)
     alt = geprueft["aenderungen"][0]["alt"]
     return {"meldung": f"server.properties: {schluessel} von '{alt}' auf '{wert}' "
                        f"gesetzt. Wirksam wird das beim naechsten Start.",

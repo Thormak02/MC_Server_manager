@@ -49,6 +49,9 @@ final class Stallliste {
     static final String PFAD_LEERLAUF = PFAD + ".leerlauf-minuten";
     static final String PFAD_ABSTAND = PFAD + ".abstand-bloecke";
     static final String PFAD_KAMPF = PFAD + ".kampf-sekunden";
+    /** Der Hof-Stall [O44n]: so nah am Stallplatz des eigenen Hofs ruft man ohne Abklingzeit. */
+    static final String PFAD_HOF_ABSTAND = PFAD + ".hof-abstand";
+    static final int HOECHSTER_HOF_ABSTAND = 64;
     /** Hoechste Abklingzeit des Rufens - ein Tag. */
     static final int HOECHSTE_ABKLINGZEIT = 86_400;
     private static final String WELTWORT = "[a-z0-9_-]{1,32}";
@@ -168,8 +171,11 @@ final class Stallliste {
                 bericht);
         int kampf = Jagdliste.ganz(wurzel, PFAD_KAMPF, v.kampfSekunden(), 0, 120, klagen,
                 bericht);
+        // Der Hof-Stall [O44n]: 0 = aus, sonst so nah am Stallplatz des eigenen Hofs.
+        int hof = Jagdliste.ganz(wurzel, PFAD_HOF_ABSTAND, v.hofAbstand(), 0,
+                HOECHSTER_HOF_ABSTAND, klagen, bericht);
         return new Begleiterwache.Rufwerte(preis, abklingzeit, welten, abstand, leerlauf, fern,
-                kampf);
+                kampf, hof);
     }
 
     /** Die Startberichtzeile des Rufens - bei jedem Start und Neuladen. */
@@ -368,6 +374,7 @@ final class Stallliste {
         nenne(zeilen, PFAD_LEERLAUF, altRuf.leerlaufMinuten(), neuRuf.leerlaufMinuten());
         nenne(zeilen, PFAD_ABSTAND, altRuf.abstandBloecke(), neuRuf.abstandBloecke());
         nenne(zeilen, PFAD_KAMPF, altRuf.kampfSekunden(), neuRuf.kampfSekunden());
+        nenne(zeilen, PFAD_HOF_ABSTAND, altRuf.hofAbstand(), neuRuf.hofAbstand());
         return zeilen;
     }
 

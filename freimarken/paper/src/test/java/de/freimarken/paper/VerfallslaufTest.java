@@ -374,6 +374,101 @@ class VerfallslaufTest {
     }
 
     @Test
+    @DisplayName("43c-1 Warf das Raeumen des Schmucks beim Verfall, holt der Lauf es je Takt"
+            + " nach, bis es gelingt - aber nie bei einer Stadt, die inzwischen wach ist")
+    void schmuckWirdNachgeholt() {
+        // Die Gegenrichtung ist die tragende: Eine geweckte Stadt hat ihren alten Schmuck
+        // schon beim Wecken verloren [37d]; was sie jetzt traegt, ist neu gekauft.
+        for (boolean wach : List.of(false, true)) {
+            vorher();
+            de.freimarken.kern.Kosmetikattrappe kosmetik =
+                    new de.freimarken.kern.Kosmetikattrappe();
+            kosmetik.wirft(de.freimarken.kern.Kosmetikattrappe.Methode.BEENDE_STADT,
+                    new IllegalStateException("Probe"));
+            Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
+                    new SpeicherKasse(10_000_000L), new Stadtkasse(new SpeicherKasse(0L)),
+                    Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
+                    wirtschaft, kosmetik, new Speicherzug());
+            eigenes.gibGrundstuecke(grundstuecke);
+            java.util.logging.Logger still = java.util.logging.Logger.getAnonymousLogger();
+            still.setUseParentHandlers(false);
+            Verfallslauf eigener = new Verfallslauf(eigenes, STADTWELT, uhr, wirtschaft,
+                    Sprachprobe.spracheAusDemJar(), still);
+            Parzelle stadt = gegruendet("annastadt", ANNA);
+            lager.besuchSetzen(stadt.id(), LocalDate.of(2025, 1, 1));
+            java.util.function.LongSupplier raeumen = () -> kosmetik.mitschrift().stream()
+                    .filter(z -> z.equals("beendeStadt " + stadt.kasse())).count();
+
+            assertEquals(1, eigener.imTakt(), "verfallen ist sie so oder so");
+            assertEquals(1, raeumen.getAsLong(), "beim Verfall einmal versucht");
+            assertEquals(0, eigener.imTakt(), "derselbe Tag");
+            assertEquals(2, raeumen.getAsLong(), "der naechste Takt versucht es erneut");
+            eigener.imTakt();
+            assertEquals(2, raeumen.getAsLong(), "[43c-n] vergeblich: ein Takt Abstand");
+            if (wach) {
+                lager.zustandSetzen(stadt.id(), Zustand.AKTIV);
+            }
+            kosmetik.wirftNichtMehr(de.freimarken.kern.Kosmetikattrappe.Methode.BEENDE_STADT);
+            eigener.imTakt();
+            assertEquals(wach ? 2 : 3, raeumen.getAsLong(),
+                    wach ? "eine wache Stadt raeumt kein Nachholen" : "jetzt gelingt es");
+            eigener.imTakt();
+            assertEquals(wach ? 2 : 3, raeumen.getAsLong(), "danach steht nichts mehr aus");
+        }
+    }
+
+    @Test
+    @DisplayName("47z-1 Bleibt das Nachholen des Schmucks vergeblich, steht beim Deckel des"
+            + " Abstands genau EINE Warnung mit Fehlertyp - und der Wortlaut nennt den"
+            + " wachsenden Abstand")
+    void deckelzeileImVerfallslauf() {
+        vorher();
+        de.freimarken.kern.Kosmetikattrappe kosmetik = new de.freimarken.kern.Kosmetikattrappe();
+        kosmetik.wirft(de.freimarken.kern.Kosmetikattrappe.Methode.BEENDE_STADT,
+                new IllegalStateException("Probe"));
+        Freistadtbuch eigenes = new Freistadtbuch(Feldgrenze.freistaedte(), lager,
+                new SpeicherKasse(10_000_000L), new Stadtkasse(new SpeicherKasse(0L)),
+                Warpverzeichnis.ausWelten(List.of("altfurt", "freistaedte")),
+                wirtschaft, kosmetik, new Speicherzug());
+        eigenes.gibGrundstuecke(grundstuecke);
+        List<java.util.logging.LogRecord> zeilen = new java.util.ArrayList<>();
+        java.util.logging.Logger protokoll = java.util.logging.Logger.getAnonymousLogger();
+        protokoll.setUseParentHandlers(false);
+        protokoll.addHandler(new java.util.logging.Handler() {
+            @Override
+            public void publish(java.util.logging.LogRecord satz) {
+                zeilen.add(satz);
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        });
+        Verfallslauf eigener = new Verfallslauf(eigenes, STADTWELT, uhr, wirtschaft,
+                Sprachprobe.spracheAusDemJar(), protokoll);
+        Parzelle stadt = gegruendet("annastadt", ANNA);
+        lager.besuchSetzen(stadt.id(), LocalDate.of(2025, 1, 1));
+        for (int takt = 0; takt < 60; takt++) {
+            eigener.imTakt();
+        }
+        List<String> warnungen = zeilen.stream()
+                .filter(satz -> satz.getLevel() == java.util.logging.Level.WARNING)
+                .map(java.util.logging.LogRecord::getMessage).toList();
+        assertEquals(2, warnungen.size(), "die beim Verfall und die EINE am Deckel: "
+                + warnungen);
+        assertTrue(warnungen.get(0).contains("mit wachsendem Abstand erneut"), warnungen.get(0));
+        assertFalse(warnungen.get(0).contains("jeden Takt"), warnungen.get(0));
+        assertTrue(warnungen.get(1).contains("bleibt vergeblich"), warnungen.get(1));
+        assertTrue(warnungen.get(1).contains("IllegalStateException"), warnungen.get(1));
+        assertTrue(warnungen.get(1).contains("alle " + (Wachsabstand.HOECHSTENS + 1)
+                + " Takte"), warnungen.get(1));
+    }
+
+    @Test
     @DisplayName("Die Zeile des Verfalls nennt die GEMESSENE Zeit ohne Besuch, nicht die Schwelle - am Tag der eingestellten Zone")
     void verfallszeileNenntDieGemesseneZeit() {
         // [R4, Messung M7] Bis R4 setzte die Zeile unbesucht-tage ein (ab Werk 365): Eine

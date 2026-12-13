@@ -137,6 +137,9 @@ public final class Buendnisbuch {
     private record Einladung(String name, UUID besitzer, Instant ablauf) {
     }
 
+    /** Ein Leser hat eine abgelaufene aus dem Abbild genommen - die Ablage hat sie noch. */
+    private boolean ablageHatAbgelaufene;
+
     /** Je eingeladener Stadt: Buendnis -> Einladung. */
     private final Map<UUID, Map<UUID, Einladung>> einladungen = new HashMap<>();
 
@@ -806,8 +809,63 @@ public final class Buendnisbuch {
 
     private synchronized void raeumeAbgelaufene() {
         Instant jetzt = uhr.get();
-        einladungen.values().forEach(offen -> offen.values().removeIf(
-                e -> !e.ablauf().isAfter(jetzt)));
+        einladungen.values().forEach(offen -> {
+            if (offen.values().removeIf(e -> !e.ablauf().isAfter(jetzt))) {
+                ablageHatAbgelaufene = true;
+            }
+        });
         einladungen.values().removeIf(Map::isEmpty);
+    }
+
+    /**
+     * Abgelaufene Einladungen auch in der ABLAGE abraeumen [B43] - im Takt, nicht nur beim
+     * Start und beim Einladen. Geht nur dann zur Ablage, wenn im Abbild eine abgelaufen
+     * ist (oder ein Leser sie schon aus dem Abbild genommen hat): Ohne Ablauf kein
+     * Datenbankgang je Takt. Hauptfaden. Wirft bei einer Stoerung; der Merker bleibt
+     * dann, und der naechste Takt versucht es wieder.
+     *
+     * @return ob die Ablage gefragt wurde
+     */
+    public synchronized boolean raeumeAbgelaufeneAb() {
+        raeumeAbgelaufene();
+        if (!ablageHatAbgelaufene) {
+            return false;
+        }
+        ablage.loescheAbgelaufene(uhr.get());
+        ablageHatAbgelaufene = false;
+        return true;
+    }
+
+    /**
+     * Die offenen Einladungen an diese Staedte gelten fuer ihren JETZIGEN Besitzer [B43] -
+     * das Abbild zieht ihn nach, damit auch die Vervollstaendigung von annehmen und
+     * ablehnen (Nebenfaden, nur Abbild) ihn kennt, wenn die Stadt seit dem Einladen den
+     * Besitzer gewechselt hat. Gerufen beim Beitritt mit den Staedten, die das
+     * Freistadtbuch ihm JETZT zuordnet. Nur das Abbild: Die Spalte {@code besitzer}
+     * (Schritt 115) bleibt; nach einem Neustart zieht der naechste Beitritt wieder nach.
+     * Annehmen und Ablehnen pruefen ohnehin den jetzigen Besitzer.
+     *
+     * @return wie viele Einladungen nachgezogen wurden
+     */
+    public synchronized int besitzerNachziehen(java.util.Collection<UUID> staedte,
+                                               UUID besitzer) {
+        if (staedte == null || besitzer == null) {
+            return 0;
+        }
+        int gezogen = 0;
+        for (UUID ziel : staedte) {
+            Map<UUID, Einladung> offen = einladungen.get(ziel);
+            if (offen == null) {
+                continue;
+            }
+            for (Map.Entry<UUID, Einladung> e : offen.entrySet()) {
+                if (!besitzer.equals(e.getValue().besitzer())) {
+                    e.setValue(new Einladung(e.getValue().name(), besitzer,
+                            e.getValue().ablauf()));
+                    gezogen++;
+                }
+            }
+        }
+        return gezogen;
     }
 }

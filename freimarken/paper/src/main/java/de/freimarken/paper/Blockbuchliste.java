@@ -85,10 +85,18 @@ final class Blockbuchliste {
      * <p>Die Grenzen des Rueckwegs stehen NEBEN den Werten und nicht darin - die
      * Begruendung steht im Kopf von {@link Rueckweggrenzen}: Jene Werte fragt die
      * Wache bei jedem Blockereignis, diese liest ein Befehl.
+     *
+     * @param trichterSekunden das Sammelfenster fuer saugende Trichter [A43n], 0 = aus
      */
     record Ergebnis(Blockbuchwerte werte, Rueckweggrenzen grenzen,
-                    List<String> klagen, List<String> bericht) {
+                    List<String> klagen, List<String> bericht, int trichterSekunden) {
     }
+
+    /** Sammelfenster der Trichterzeilen im Truhenbuch [A43n]; 0 schaltet sie ab. */
+    static final String PFAD_TRICHTER = "blockbuch.trichter-sammeln-sekunden";
+
+    /** Obergrenze des Sammelfensters: eine Stunde. */
+    static final int HOECHSTE_TRICHTER_SEKUNDEN = 3600;
 
     private Blockbuchliste() {
     }
@@ -109,7 +117,8 @@ final class Blockbuchliste {
         List<String> bericht = new ArrayList<>();
         if (wurzel == null) {
             return new Ergebnis(Blockbuchwerte.VORGABE,
-                    Rueckweggrenzen.VORGABE, klagen, bericht);
+                    Rueckweggrenzen.VORGABE, klagen, bericht,
+                    Blockbuch.VORGABE_TRICHTER_SEKUNDEN);
         }
         if (macher == null) {
             throw new IllegalArgumentException("Ohne Schluesselmacher waere jede Auswahl"
@@ -142,6 +151,11 @@ final class Blockbuchliste {
                 "Zeilen", Blockbuchwerte::brauchbareZeilen,
                 "Eine 0 waere die stille Form von \"der Befehl findet nie etwas\".",
                 klagen, bericht);
+        int trichter = zahl(wurzel, PFAD_TRICHTER, Blockbuch.VORGABE_TRICHTER_SEKUNDEN,
+                HOECHSTE_TRICHTER_SEKUNDEN, "Sekunden",
+                gelesen -> gelesen >= 0 && gelesen <= HOECHSTE_TRICHTER_SEKUNDEN,
+                "Erlaubt ist hier AUCH 0 - sie schaltet die Trichterzeilen im Truhenbuch"
+                        + " ab.", klagen, bericht);
         Blockbuchwerte.Auswahl vorgabe = auswahl(wurzel, Blockbuchwerte.PFAD_TATEN,
                 Blockbuchwerte.PFAD_TATEN, Blockbuchwerte.VORGABE_AUSWAHL, klagen,
                 bericht);
@@ -155,7 +169,7 @@ final class Blockbuchliste {
                 benutzbar, reichweite, zeilen);
         Rueckweggrenzen grenzen = grenzen(wurzel, klagen, bericht);
         nenneWasGilt(werte, grenzen, bericht);
-        return new Ergebnis(werte, grenzen, klagen, bericht);
+        return new Ergebnis(werte, grenzen, klagen, bericht, trichter);
     }
 
     /** Ob eine gelesene Zahl im erlaubten Bereich liegt. */

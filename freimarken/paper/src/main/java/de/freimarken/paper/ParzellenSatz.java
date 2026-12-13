@@ -49,6 +49,12 @@ enum ParzellenSatz implements Satz {
      */
     GRATIS("parzelle.gratis", Art.WORT),
 
+    /**
+     * [43d] Antwort auf jeden /parzelle-Befehl, solange das Raster der Markstadt
+     * ungeklaert ist (Rasterwahl.nachDemLaden) - kein Kauf unter einem geratenen Raster.
+     */
+    RASTER_GESPERRT("parzelle.raster-gesperrt", Art.SATZ),
+
     /** Dasselbe fuer die erste Parzelle, die ihren Preis mit erklaert. */
     GRATIS_DIE_ERSTE("parzelle.gratis-die-erste", Art.WORT),
 
@@ -74,11 +80,11 @@ enum ParzellenSatz implements Satz {
     /**
      * Parzellen gibt es nur in einer Welt - die eine Weltpruefung aller Zweige.
      *
-     * <p>Sie steht an EINER Stelle im Quelltext ({@code ortInMarktstadt}), weil sie
+     * <p>Sie steht an EINER Stelle im Quelltext ({@code ortInMarkstadt}), weil sie
      * vorher eine freiwillige Zeile am Anfang jeder Methode war und zwei von sieben sie
      * nicht hatten.
      */
-    NICHT_IN_DER_MARKTSTADT("parzelle.nicht-in-der-marktstadt", Art.SATZ),
+    NICHT_IN_DER_MARKSTADT("parzelle.nicht-in-der-markstadt", Art.SATZ),
 
     /**
      * Er steht auf einer anderen Zelle, als der Befehl nennt - mit der Tat, die ausblieb.
@@ -166,8 +172,11 @@ enum ParzellenSatz implements Satz {
     NEHMEN_GRENZE("parzelle.nehmen.grenze", Art.GEZAEHLT, "anzahl"),
     NEHMEN_ZU_WENIG("parzelle.nehmen.zu-wenig", Art.SATZ, "betrag", "guthaben"),
 
-    /** {@code {von}} und {@code {bis}} kommen zweimal vor - das ist erlaubt und Absicht. */
-    NEHMEN_AUSSERHALB("parzelle.nehmen.ausserhalb", Art.SATZ, "von", "bis"),
+    /**
+     * {@code {von}}/{@code {bis}} sind die X-Nummern, {@code {vonz}}/{@code {bisz}} die
+     * Z-Nummern [43d]: Seit die Parzelle ein Rechteck ist, sind die Bereiche verschieden.
+     */
+    NEHMEN_AUSSERHALB("parzelle.nehmen.ausserhalb", Art.SATZ, "von", "bis", "vonz", "bisz"),
 
     /**
      * Der Rest, den dieser Zweig nicht eigens benennt - mit dem Namen des Bescheids.
@@ -291,6 +300,12 @@ enum ParzellenSatz implements Satz {
     AUFGEBEN_WARNUNG("parzelle.aufgeben.warnung", Art.SATZ, "x", "z"),
 
     AUFGEBEN_ERTEILT("parzelle.aufgeben.erteilt", Art.SATZ, "x", "z"),
+
+    /**
+     * Das Aufgeben scheiterte an stehenden Kistenshops [B43 Nacharbeit] - {@code orte}
+     * sind die Schildstellen. Ohne Orte bleibt der allgemeine Fehlerweg.
+     */
+    AUFGEBEN_SHOPS_STEHEN("parzelle.aufgeben.shops-stehen", Art.SATZ, "x", "z", "orte"),
 
     // --- /parzelle zusammenlegen ----------------------------------------------
 

@@ -591,7 +591,7 @@
         Geld der Spieler beim letzten Wirtschaftsbericht ({{ woche.bis.strftime("%d.%m.%Y") }}):
         {{ woche.geldmenge }} Mark.
         {% if woche.davor is not none %}Vier Wochen davor: {{ woche.davor }} Mark.{% endif %}
-        {% if woche.je_aktivem is not none %}Je aktivem Spieler: {{ woche.je_aktivem }} Mark.{% endif %}
+        {% if woche.je_aktivem is not none %}Je aktivem Spieler: {{ woche.je_aktivem }} Mark{% if woche.je_aktivem_nur_tag %} (nur ein Anhalt: der erste Bericht zaehlt die Aktiven eines einzigen Tages, der Schnitt faellt zu hoch aus){% endif %}.{% endif %}
     </p>
     {% endif %}
     {% endwith %}
@@ -795,11 +795,12 @@
 <section class="card">
     <h2>Blockbuch</h2>
     <p class="hint">
-        Alles auf dieser Seite ist <strong>nur zur Anzeige</strong>. Zurueckgesetzt
-        wird ueber <code>/freimarken blockbuch zurueck &lt;radius&gt;
-        &lt;minuten&gt;</code> am laufenden Server &ndash; dort haengen
-        Rueckfrage, Rechteriegel und Protokollzeile daran. Ein Knopf hier daneben
-        waere der eine Weg, der daran vorbeigeht.
+        Suchen darf jeder Moderator. <strong>Zurueckrollen nur ein Admin</strong>
+        mit Konsolenrecht an diesem Server &ndash; der Knopf unten sendet
+        <code>/freimarken blockbuch zurueck &lt;radius&gt; &lt;minuten&gt; bei
+        &lt;welt&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt;</code> an den laufenden Server.
+        Rueckfrage, Grenzen und Protokollzeile bleiben dort: erst die Vorschau,
+        dann mit Haken bestaetigen. Der Ausgang steht in der Serverkonsole.
     </p>
     <p class="hint">
         Gefragt wird wie im Spiel: nach einem <strong>Ort</strong>, nach einem
@@ -872,6 +873,48 @@
         ist der Haken die ganze Liste.
     </p>
 </section>
+
+{% if darf_zurueckrollen %}
+<section class="card">
+    <h2>Zurueckrollen</h2>
+    <form method="post" action="/freimarken/{{ server.id }}/blockbuch/zurueck"
+          class="form-grid">
+        <label>Welt
+            <select name="welt" required>
+                {% for eine in blockbuch.welten %}
+                <option value="{{ eine }}"
+                        {% if eine == blockbuch.gefragt.welt %}selected{% endif %}>
+                    {{ eine }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>X <input type="text" name="x" required
+                       value="{{ blockbuch.gefragt.x }}"></label>
+        <label>Y <input type="text" name="y" required
+                       value="{{ blockbuch.gefragt.y }}"></label>
+        <label>Z <input type="text" name="z" required
+                       value="{{ blockbuch.gefragt.z }}"></label>
+        <label>Radius
+            <input type="text" name="radius" inputmode="numeric" required
+                   value="{{ blockbuch.gefragt.umkreis }}">
+        </label>
+        <label>Letzte Minuten
+            <input type="text" name="minuten" inputmode="numeric" required
+                   value="{{ blockbuch.gefragt.minuten }}">
+        </label>
+        <label>Nur dieser Spieler (nur beim Bestaetigen)
+            <input type="text" name="spieler" maxlength="36"
+                   value="{{ blockbuch.gefragt.spieler }}">
+        </label>
+        <label>Grund <input type="text" name="grund" maxlength="200"></label>
+        <label>
+            <input type="checkbox" name="bestaetigen" value="1">
+            bestaetigen (ohne Haken nur die Vorschau)
+        </label>
+        <button type="submit">An den Server senden</button>
+    </form>
+</section>
+{% endif %}
 
 {% if blockbuch.klagen %}
 <section class="card">

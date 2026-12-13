@@ -26,6 +26,22 @@ public interface Truhenbuchablage {
     /** Was an diesem Behaelter geschah, neueste zuerst. */
     List<Truhenzeile> amOrt(Blockort ort, int hoechstens);
 
+    /**
+     * Wie {@link #amOrt(Blockort, int)}, aber getrennt nach Taeter [A43n-Behebung]:
+     * {@code ohneTaeter} liest nur die Zeilen ohne Spieler ({@link Blockzeile#NIEMAND},
+     * die gebuendelten Trichterzeilen), sonst nur die Zeilen von Spielern. So verdraengen
+     * laufende Trichterzeilen keine Diebstahlzeile aus der Anzeige am Ort.
+     *
+     * <p>Der Rueckfall hier ist nur fuer Proben-Ablagen da (er siebt aus den neuesten
+     * {@code hoechstens} Zeilen, kann also zu wenige liefern); Speicher und MariaDB
+     * lesen genau.
+     */
+    default List<Truhenzeile> amOrt(Blockort ort, int hoechstens, boolean ohneTaeter) {
+        return amOrt(ort, hoechstens).stream()
+                .filter(zeile -> zeile.spieler().equals(Blockzeile.NIEMAND) == ohneTaeter)
+                .toList();
+    }
+
     /** Was dieser Spieler an Behaeltern getan hat, neueste zuerst. */
     List<Truhenzeile> vonSpieler(UUID spieler, int hoechstens);
 

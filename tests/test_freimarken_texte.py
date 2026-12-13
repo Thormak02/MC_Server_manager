@@ -430,3 +430,50 @@ def test_kaputte_betreiberdatei_wird_gemeldet(client, tmp_path):
     assert antwort.status_code == 200
     assert "kein gueltiges YAML" in antwort.text
     assert (ordner / "sprache.yml").read_bytes() == vorher
+
+
+def test_43g_satz_in_blockschreibweise_wird_nicht_ein_zweites_mal_angehaengt(client, tmp_path):
+    """Ein Satz als Blockskalar fehlt in felder_nach_pfad - und steht doch in der Datei.
+
+    Haengte der Manager dafuer eine flache Zeile an, stuenden zwei Formen desselben Pfads
+    da, und eine ueberschriebe die andere stumm (siehe oben, gemessen am 22.11.2026).
+    """
+    eigene = 'mark:\n  verlauf:\n    kopf: >\n      <kopf>Aus der Hand,\n      mehrzeilig</kopf>\n'
+    server_id, ordner = _aufbau(client, tmp_path, name="blockform", port=25891,
+                                eigene=eigene)
+    antwort = _speichern(client, server_id, **{"feld:mark.verlauf.kopf": "<kopf>NEU</kopf>"})
+    assert antwort.status_code == 303
+    assert (ordner / "sprache.yml").read_text(encoding="utf-8") == eigene, \
+        "die Datei bleibt unberuehrt"
+
+
+def test_43g_alle_pfade_sieht_auch_bloecke_listen_und_doppelte(client):
+    from app.services import yaml_assistant_service as ya
+
+    pfade = ya.alle_pfade('a:\n  b: >\n    text\n  c: [1, 2]\nd.e: 1\nd.e: 2\n')
+    assert {"a", "a.b", "a.c", "d.e"} <= pfade
+
+
+def test_43g_n_oberschluessel_als_mapping_verhindert_das_anhaengen_nicht(client, tmp_path):
+    """Steht `verlauf:` verschachtelt in der Datei, ist `verlauf.kopf` trotzdem neu.
+
+    Ein Oberpfad, der ein Mapping ist, ist kein Hindernis; nur Skalar/Block/Liste ist es.
+    """
+    import yaml
+
+    eigene = 'mark:\n  verlauf:\n    leer: "<fliesstext>Nichts.</fliesstext>"\n'
+    server_id, ordner = _aufbau(client, tmp_path, name="obermap", port=25892,
+                                eigene=eigene)
+    antwort = _speichern(client, server_id, **{"feld:mark.verlauf.kopf": "<kopf>NEU</kopf>"})
+    assert antwort.status_code == 303
+    geladen = yaml.safe_load((ordner / "sprache.yml").read_text(encoding="utf-8"))
+    assert geladen["mark"]["verlauf"]["leer"] == "<fliesstext>Nichts.</fliesstext>"
+    assert geladen.get("mark.verlauf.kopf") == "<kopf>NEU</kopf>"
+
+
+def test_43g_n_oberschluessel_als_skalar_verhindert_das_anhaengen_weiterhin(client, tmp_path):
+    eigene = 'mark:\n  verlauf: "Text"\n'
+    server_id, ordner = _aufbau(client, tmp_path, name="oberskalar", port=25893,
+                                eigene=eigene)
+    _speichern(client, server_id, **{"feld:mark.verlauf.kopf": "<kopf>NEU</kopf>"})
+    assert (ordner / "sprache.yml").read_text(encoding="utf-8") == eigene

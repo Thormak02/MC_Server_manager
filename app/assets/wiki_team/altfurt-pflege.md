@@ -32,5 +32,13 @@ Wo ein Haus ein Wappen hat, gilt: **Wappenplatz und Stuetze** (der Block hinter 
 - `/warp altfurt` und alle Portale/Tore in Altfurt sind kostenlos (Anreiz, die Stadt zu erkunden). `/tpa` und `/zurueck` kosten immer.
 - `/weg <ziel>` fuehrt zu den Zielen der Stadt.
 
+## Auktionator (seit H44b, Figur seit X47)
+- Die Figur **Auktionator Hinrich** (`figuren.auktionator`, `menue: auktion`) steht im Kaufmannskontor auf dem Auktionspodest hinter dem Tisch und schaut zum Eingang. Rechtsklick oeffnet das Auktionsmenue; `/auktion` bleibt der Rueckfall.
+- Abgerechnet wird jede Minute, unabhaengig von der Figur; Ware liegt immer im Abholfach. Ohne Abholfach bleibt das Menue ungemeldet, und die Figur sagt "kommt bald" (Startprotokoll: "Auktionen: kein Abholfach").
+
+## Lockmittel-Haendler (Minibosse, Figur seit X47)
+- Die Figur **Lockmittelhaendler Hagen** (`figuren.lockmittelhaendler`, `menue: lockmittel`) steht im Forsttor an der Werkzeugwand vor dem Pfeilmachertisch und schaut zum Eingang. Sie verkauft die Lockmittel aus `gegner.yml` (je Art `lockmittel-preis`, `lockmittel-gegenstand`, `lockmittel-name`); `/lockmittel` bleibt der Rueckfall. Menue und Befehl buchen ueber denselben Kauf (Buchungsgrund `gegner_lockmittel`).
+- Laufen die Gegner ohne Kasse oder Zug nicht an, bleibt das Menue ungemeldet, und die Figur sagt "kommt bald".
+
 ## Vorratshaendler
 - Die Figur **Vorratshaendler Wendelin** steht im Muenzhaus und hat `menue: vorrat` in der Figurenliste (config-altfurt). Das Menue und `/vorrat` fragen dieselbe Kaufregel. Wird die Figur versetzt oder ersetzt, bleibt der Vorrat der Spieler unberuehrt; er haengt am Spieler, nicht an der Figur.

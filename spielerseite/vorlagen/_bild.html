@@ -1,0 +1,10 @@
+{# Ein Ortsbild als flaches Band unter der Ueberschrift; ohne Bild im Bestand steht nichts da. #}
+{% macro ort_figur(schluessel) %}
+{% set b = ortsbild(schluessel) %}
+{% if b %}
+<figure class="ortsbild">
+  <img src="/statisch/bilder/{{ b.pfad }}" srcset="/statisch/bilder/{{ b.vorschau }} {{ b.v_breite }}w, /statisch/bilder/{{ b.pfad }} {{ b.breite }}w" sizes="(max-width: 62rem) 100vw, 62rem" width="{{ b.breite }}" height="{{ b.hoehe }}" alt="{{ b.alt }}" loading="lazy" decoding="async">
+  {% if b.unterschrift %}<figcaption>{{ b.unterschrift }}</figcaption>{% endif %}
+</figure>
+{% endif %}
+{% endmacro %}

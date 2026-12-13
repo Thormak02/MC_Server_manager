@@ -20,6 +20,8 @@ enum ChronikSatz implements Satz {
     ANGELSIEGER("chronik.art.angelsieger", Art.WORT),
     ANGELREKORD("chronik.art.angelrekord", Art.WORT),
     INSELSPITZE("chronik.art.inselspitze", Art.WORT),
+    /** Ein besiegter Miniboss [Y47]: {gegner} ist der Text aus gegner.yml chronik.name. */
+    GEGNER_SIEG("chronik.art.gegner-sieg", Art.WORT, "gegner"),
 
     ZEIT_MUSTER("chronik.zeit-muster", Art.MUSTER);
 

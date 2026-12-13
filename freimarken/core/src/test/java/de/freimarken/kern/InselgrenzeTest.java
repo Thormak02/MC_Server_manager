@@ -176,7 +176,7 @@ class InselgrenzeTest {
     @Test
     @DisplayName("Eine kleiner gemachte Zahl verkleinert die Welt nicht")
     void kleinerMachenWirktNicht() {
-        // Dieselbe Regel wie bei den Freistaedten und der Marktstadt: Eine bezahlte Insel
+        // Dieselbe Regel wie bei den Freistaedten und der Markstadt: Eine bezahlte Insel
         // darf nicht vor die Tuer geraten, weil jemand eine Zahl in einer Datei aendert.
         assertEquals(5000, Inselgrenze.wirksameKante(plan, 2500, 5000.0, false),
                 "in der Welt stehen 5000, die Einstellung sagt 2500 - es bleiben 5000");

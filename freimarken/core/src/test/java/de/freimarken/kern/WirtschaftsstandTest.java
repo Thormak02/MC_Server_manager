@@ -99,8 +99,11 @@ class WirtschaftsstandTest {
                 .mitStundenmenge(Taetigkeit.FISCHEN, 126)
                 .mitStundenmenge(Taetigkeit.TOETEN, 127)
                 .mitStundenmenge(Taetigkeit.ZUECHTEN, 128)
+                .mitStundenmenge(Taetigkeit.EREIGNIS, 129)
                 .mitSpawngruenden(java.util.Set.of("natural", "raid"))
                 .mitSaatgut(java.util.Set.of("wheat"))
+                .mitGenerator(java.util.Set.of("basalt"))
+                .mitVorrat(java.util.Set.of("bread"))
                 .mitLoehnen(Lohntafel.ausLoehnen(java.util.List.of(
                         new Lohntafel.Lohn("bergmann", Taetigkeit.ABBAUEN, "stone",
                                 99L))));
@@ -246,6 +249,17 @@ class WirtschaftsstandTest {
                 uebernahme.geaendert().toString());
         assertTrue(uebernahme.geaendert().stream().anyMatch(zeile
                         -> zeile.startsWith(Verdienstwerte.PFAD_SAATGUT + ":")
+                        && zeile.contains("weg: ")),
+                uebernahme.geaendert().toString());
+        // [J44] Die Generatorliste - an ihr haengt, ob Generatorstein zahlt.
+        assertTrue(uebernahme.geaendert().stream().anyMatch(zeile
+                        -> zeile.startsWith(Verdienstwerte.PFAD_GENERATOR + ":")
+                        && zeile.contains("weg: ")),
+                uebernahme.geaendert().toString());
+        // [44j-21] Die Vorratsliste - an ihr haengt, ob ein Lieferauftrag als
+        // Vorratshaltung zahlt.
+        assertTrue(uebernahme.geaendert().stream().anyMatch(zeile
+                        -> zeile.startsWith(Verdienstwerte.PFAD_VORRAT + ":")
                         && zeile.contains("weg: ")),
                 uebernahme.geaendert().toString());
         // Die Tafel wird VERGLICHEN und nicht gezaehlt: Eine Zeile mit einem anderen Lohn
@@ -637,12 +651,15 @@ class WirtschaftsstandTest {
         for (String zeile : List.of(
                 // [08.12.2026] 48 Posten in der Vorgabe (A4/E9, A2/E7).
                 // [09.12.2026, C14] +2 Pferdekosmetik.
-                "muenzhaus.kosmetik.posten: 55 -> 4 Namen, dazu: titel-neu, weg:"
+                // [12.12.2026, I44] +2 weitere Heimatpunkte.
+                // [Q45 G3] +7 Titel der Minibosse (Merge 45: 55 + 2 + 7 = 64).
+                "muenzhaus.kosmetik.posten: 64 -> 4 Namen, dazu: titel-neu, weg:"
                         + " chatfarbe-himmel, chatfarbe-moos, chatfarbe-rose,"
                         + " feuerwerk-blaukugel, feuerwerk-goldstern, feuerwerk-rotgold,"
                         + " feuerwerk-silvester, flugspur-wolke, haustier-ferkel,"
                         + " haustier-fuchswelpe, haustier-hase, haustier-kueken,"
-                        + " haustier-lamm, kartenfarbe-forst,"
+                        + " haustier-lamm, heimatplatz-eins, heimatplatz-zwei,"
+                        + " kartenfarbe-forst,"
                         + " kartenfarbe-meer,"
                         + " laufspur-bluete, laufspur-glut, laufspur-herzen,"
                         + " laufspur-irrlicht, laufspur-noten, laufspur-schnee,"
@@ -650,7 +667,13 @@ class WirtschaftsstandTest {
                         + " namensfarbe-purpur, namensfarbe-rot, pfeilspur-funken,"
                         + " pfeilspur-sternschnuppe, pferdedecke-weinrot, pferdename-gold,"
                         + " reitspur-staub, stadtbanner-kreuz,"
-                        + " stadtbanner-schraegkreuz, titel-entdecker, titel-erntedank,"
+                        + " stadtbanner-schraegkreuz,"
+                        // [Q45 G3] die Titel der Minibosse
+                        + " titel-bezwinger-end, titel-bezwinger-hafenwerder,"
+                        + " titel-bezwinger-hochwald, titel-bezwinger-kornmark,"
+                        + " titel-bezwinger-nether, titel-bezwinger-stollenberg,"
+                        + " titel-bezwinger-wolkenwerder,"
+                        + " titel-entdecker, titel-erntedank,"
                         + " titel-faehrtenleser, titel-goenner, titel-hafenkapitaen,"
                         + " titel-himmelsstuermer, titel-kaufherr, titel-maezen,"
                         + " titel-maienkoenig, titel-meisterschuetze, titel-reiter,"
@@ -693,12 +716,12 @@ class WirtschaftsstandTest {
                 "muenzhaus.kosmetik.laufspur.sichtweite: 32 -> 16",
                 "muenzhaus.kosmetik.laufspur.anzahl: 2 -> 4",
                 "muenzhaus.kosmetik.laufspur.welten: 5 -> 1 Namen, weg: freistaedte,"
-                        + " hafenwerder, marktstadt, wolkenwerder",
+                        + " hafenwerder, markstadt, wolkenwerder",
                 "muenzhaus.kosmetik.feuerwerk.verzoegerung-ticks: 40 -> 60",
                 "muenzhaus.kosmetik.feuerwerk.pause-minuten: 30 -> 0",
                 "muenzhaus.kosmetik.feuerwerk.abstand-sekunden: 5 -> 10",
                 "muenzhaus.kosmetik.feuerwerk.welten: 5 -> 0 Namen, weg: altfurt,"
-                        + " freistaedte, hafenwerder, marktstadt, wolkenwerder",
+                        + " freistaedte, hafenwerder, markstadt, wolkenwerder",
                 "muenzhaus.kosmetik.karte.an: true -> false",
                 "muenzhaus.kosmetik.karte.vorgabe-farbe: \"#9aa5ab\" -> \"#000000\"",
                 "muenzhaus.kosmetik.karte.deckkraft: 35 -> 50",

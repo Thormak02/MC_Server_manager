@@ -293,6 +293,46 @@ def felder_nach_pfad(text: str) -> dict[str, dict]:
     return {eintrag["label"]: eintrag for eintrag in raus}
 
 
+def alle_pfade(text: str) -> set[str]:
+    """JEDER Schluesselpfad der Datei (Punktform), gleich welcher Art sein Wert ist.
+
+    ``felder_nach_pfad`` kennt nur einzeilig ersetzbare Skalare. Ein Satz als Blockskalar
+    (``>``/``|``), als Fliesstext ueber mehrere Zeilen, mit doppeltem Schluessel oder als
+    Liste fehlt dort - steht aber trotzdem in der Datei. Wer eine Zeile anhaengen will,
+    muss auch SOLCHE Pfade sehen, sonst legt er einen zweiten Eintrag neben den ersten,
+    und welcher gilt, entscheidet die Lesereihenfolge des Plugins.
+    """
+    return set(alle_pfade_mit_art(text))
+
+
+def alle_pfade_mit_art(text: str) -> dict[str, bool]:
+    """Wie ``alle_pfade``, mit der Knotenart je Pfad: True = Mapping (hat Kinder).
+
+    Ein Oberschluessel, der ein Mapping ist, darf ein Anhaengen darunter nicht
+    verhindern; nur ein Skalar, Block oder eine Liste tut das.
+    """
+    wurzel = yaml.compose(text)
+    pfade: dict[str, bool] = {}
+    gesehen: set[int] = set()
+
+    def gehe(knoten: Any, pfad: list[str]) -> None:
+        if id(knoten) in gesehen:
+            return
+        gesehen.add(id(knoten))
+        if not isinstance(knoten, yaml.MappingNode):
+            return
+        for schluessel, wert in knoten.value:
+            if not isinstance(schluessel, yaml.ScalarNode):
+                continue
+            ziel = pfad + [str(schluessel.value)]
+            pfade[".".join(ziel)] = isinstance(wert, yaml.MappingNode)
+            gehe(wert, ziel)
+
+    if wurzel is not None:
+        gehe(wurzel, [])
+    return pfade
+
+
 # -------------------------------------------------------------------- Schreiben
 
 

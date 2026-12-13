@@ -14,8 +14,8 @@ package de.freimarken.kern;
  * und belegt Platte - und braucht deshalb eine zweite Bestaetigung.
  *
  * <p>Die Regel stand bis zum 01.11.2026 in {@link Stadtgrenze} und damit am Rasterplan der
- * Marktstadt. Sie gilt aber fuer jede Welt; Altfurt, Kornmark und die Werder haben
- * dieselbe Frage und kein Raster. Jetzt steht sie einmal hier, und die Marktstadt legt nur
+ * Markstadt. Sie gilt aber fuer jede Welt; Altfurt, Kornmark und die Werder haben
+ * dieselbe Frage und kein Raster. Jetzt steht sie einmal hier, und die Markstadt legt nur
  * noch ihre Rundung auf ganze Rasterzellen darueber.
  */
 public final class Grenzregel {
@@ -28,7 +28,7 @@ public final class Grenzregel {
      *
      * <p>Nicht 0: Eine Grenze von 8 Bloecken waere ein eingesperrter Spieler, und das
      * sieht in der Einstellungsdatei aus wie ein Tippfehler, weil es einer ist. Die
-     * Marktstadt hat ein eigenes, groesseres Mindestmass - eine Rasterzelle, sonst gaebe
+     * Markstadt hat ein eigenes, groesseres Mindestmass - eine Rasterzelle, sonst gaebe
      * es keine Parzelle; siehe {@link Stadtgrenze#mindestKante}.
      */
     public static final long MINDESTKANTE = 32;

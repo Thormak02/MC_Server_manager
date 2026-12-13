@@ -236,9 +236,28 @@ final class Hausliste {
             haeuser.add(new Haus(schluessel, stufe, h.getString("name", schluessel), welt,
                     tueren, bauraum, s == null ? null : new Haus.Punkt(s[0], s[1], s[2]),
                     heim == null ? null : new Haus.Punkt(heim[0], heim[1], heim[2]),
-                    heim == null ? 0 : heim[3], wappenort(h.get("wappen"), pfad, klagen)));
+                    heim == null ? 0 : heim[3], wappenort(h.get("wappen"), pfad, klagen),
+                    stallort(h.get("stall"), pfad, klagen)));
         }
         return new Orte(List.copyOf(haeuser), List.copyOf(klagen));
+    }
+
+    /**
+     * Der Hof-Stall [13.12.2026, O44n]: {@code stall: [x, y, z]}, der Standplatz vor dem
+     * Hof. Fehlt er, hat das Haus keinen Stall und es gibt keine Klage; eine falsche Form
+     * klagt, und das Haus bleibt ohne Stall (es selbst wird nicht verworfen).
+     */
+    static Haus.Punkt stallort(Object roh, String pfad, List<String> klagen) {
+        if (roh == null) {
+            return null;
+        }
+        int[] s = zahlen(roh, 3);
+        if (s == null) {
+            klagen.add(pfad + ".stall: erwartet [x, y, z] aus drei ganzen Zahlen - das Haus"
+                    + " bleibt ohne Stall.");
+            return null;
+        }
+        return new Haus.Punkt(s[0], s[1], s[2]);
     }
 
     /**

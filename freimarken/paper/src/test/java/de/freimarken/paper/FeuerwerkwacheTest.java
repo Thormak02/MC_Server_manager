@@ -199,7 +199,7 @@ class FeuerwerkwacheTest {
 
         Spielerprobe bert = mitStern("Bert", 2004);
         tritt(bert);
-        bert.inWelt("freimarken:marktstadt");
+        bert.inWelt("freimarken:markstadt");
         zuende();
         assertEquals(List.of(), gezuendet, "heimgeholt in eine Welt ohne Feuerwerk");
 

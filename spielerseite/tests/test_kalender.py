@@ -213,7 +213,13 @@ def _chronik() -> Probenbank:
          "wert": 7777},
         {**zeile, "nummer": 7, "art": "termin", "am": naiv(2026, 3, 8), "name": "Entfernt",
          "verborgen": 1},
-        {**zeile, "nummer": 8, "art": "gibt_es_noch_nicht", "am": naiv(2026, 3, 8), "name": "Neu"})
+        {**zeile, "nummer": 8, "art": "gibt_es_noch_nicht", "am": naiv(2026, 3, 8), "name": "Neu"},
+        # [Y47] Ein besiegter Gegner: der Gegner im Text, der Bezwinger als Name; ohne
+        # Kennung bleibt der Name leer (nie der Gegner als Bezwinger).
+        {**zeile, "nummer": 9, "art": "gegner_sieg", "am": naiv(2026, 3, 3),
+         "name": "Hirschkoenig <b>(Hochwald)</b>", "spieler": K[2]},
+        {**zeile, "nummer": 10, "art": "gegner_sieg", "am": naiv(2026, 3, 3, 1),
+         "name": "Vogt (Vogtei)", "spieler": None})
     return bank
 
 
@@ -227,6 +233,8 @@ def test_chronik_nach_monaten_das_neueste_zuerst():
     assert _zeitstrahl(seite) == [
         "März 2026",
         "04.03.2026 Zum ersten Mal an der Spitze von Wolkenwerder: Clara (1 Punkt)",
+        "03.03.2026 Vogt (Vogtei) bezwungen:",
+        "03.03.2026 Hirschkoenig <b>(Hochwald)</b> bezwungen: Berta",
         "02.03.2026 Neuer Rekord im Angelwettbewerb: Berta (1.234 Punkte)",
         "01.03.2026 Freistadt aufgelöst: Zollburg",
         "Februar 2026",
@@ -234,14 +242,44 @@ def test_chronik_nach_monaten_das_neueste_zuerst():
         "03.02.2026 Freistadt gegründet: <i>Au</i>",
     ]
     assert "&lt;i&gt;Au" in seite and "<i>Au" not in seite
+    assert "&lt;b&gt;(Hochwald)" in seite and "<b>(Hochwald)" not in seite
     assert "Höchstens" not in seite
 
 
 def test_chronik_gekuerzt():
     seite = baue(quelle=_chronik(), chronik_eintraege=2).client.get("/chronik").text
-    # Die unbekannte Art zählt in der Grenze mit und fehlt auf der Seite.
-    assert len(_zeitstrahl(seite)) == 2 and "Clara" in seite
-    assert "Höchstens 2 Einträge" in seite
+    # Die unbekannte Art zählt in der Grenze mit und fehlt auf der Seite. Die Siege über
+    # Gegner zählen nicht mit - sie haben ihre eigene Grenze (chronik_siege) [Y47-B].
+    strahl = _zeitstrahl(seite)
+    assert len([z for z in strahl if "bezwungen" not in z]) == 2 and "Clara" in seite
+    assert len([z for z in strahl if "bezwungen" in z]) == 2
+    assert "Höchstens 2 Einträge" in seite and "besiegten Gegnern" not in seite
+    seite = baue(quelle=_chronik(), chronik_siege=1).client.get("/chronik").text
+    assert [z for z in _zeitstrahl(seite) if "bezwungen" in z] == ["03.03.2026 Vogt (Vogtei) bezwungen:"]
+    assert "Von den besiegten Gegnern stehen hier die letzten 1." in seite
+    assert "Höchstens" not in seite
+
+
+def test_chronik_besiegte_gegner_verdraengen_den_rest_nicht():
+    """[Y47-B] Bis zu 16 Bosssiege am Tag: Sie haben ihre eigene Grenze (chronik_siege),
+    damit die 200 Plätze der Chronik den Städten, Terminen und Rekorden bleiben."""
+    bank = _bank(K1="Clara")
+    zeile = {"verborgen": 0, "spieler": K[1]}
+    bank.lege("chronik", {**zeile, "nummer": 1, "art": "stadt_gegruendet",
+                          "am": naiv(2026, 1, 5), "name": "Au", "spieler": None})
+    bank.lege("chronik", *({**zeile, "nummer": 10 + i, "art": "gegner_sieg",
+                            "am": naiv(2026, 2, 1) + timedelta(hours=i), "name": f"Boss {i}"}
+                           for i in range(205)))
+    # Verborgen und neuer als alle anderen: steht nicht da und nimmt keinen Platz.
+    bank.lege("chronik", {**zeile, "nummer": 999, "art": "gegner_sieg",
+                          "am": naiv(2026, 3, 1), "name": "Entfernt", "verborgen": 1})
+    seite = baue(quelle=bank).client.get("/chronik").text
+    strahl = _zeitstrahl(seite)
+    assert "05.01.2026 Freistadt gegründet: Au" in strahl
+    siege = [z for z in strahl if "bezwungen" in z]
+    assert len(siege) == 30 and siege[0].startswith("09.02.2026 Boss 204 bezwungen: Clara")
+    assert "Entfernt" not in seite and "Höchstens" not in seite
+    assert "Von den besiegten Gegnern stehen hier die letzten 30." in seite
 
 
 # --- Wirtschaft ------------------------------------------------------------------------------
@@ -366,7 +404,8 @@ def test_leere_tabellen_haben_einen_satz(pfad, saetze):
 @pytest.mark.parametrize("pfad, sql", [
     ("/termine", T.SQL_TERMINE), ("/termine", T.SQL_TERMINE_VERGANGEN),
     ("/termine", T.SQL_TERMIN_PREISE), ("/termine", T.SQL_ANGELSIEGER),
-    ("/chronik", C.SQL_CHRONIK), ("/chronik/wirtschaft", W.SQL_GELDMENGE),
+    ("/chronik", C.SQL_CHRONIK), ("/chronik", C.SQL_CHRONIK_SIEGE),
+    ("/chronik/wirtschaft", W.SQL_GELDMENGE),
     ("/chronik/wirtschaft", W.SQL_GRUPPEN), ("/chronik/wirtschaft", W.SQL_WARENPREISE)])
 def test_fehlt_eine_tabelle_zeigt_nur_diese_seite_den_satz(pfad, sql):
     bank = _wirtschaft()
@@ -382,12 +421,13 @@ def test_fehlt_eine_tabelle_zeigt_nur_diese_seite_den_satz(pfad, sql):
 @pytest.mark.parametrize("pfad, sql, grenze", [
     ("/termine", T.SQL_TERMINE, 10), ("/termine", T.SQL_TERMINE_VERGANGEN, 5),
     ("/termine", T.SQL_TERMIN_PREISE, 10), ("/termine", T.SQL_ANGELSIEGER, 3),
-    ("/chronik", C.SQL_CHRONIK, 6), ("/chronik/wirtschaft", W.SQL_GELDMENGE, 2),
+    ("/chronik", C.SQL_CHRONIK, 6), ("/chronik", C.SQL_CHRONIK_SIEGE, 4),
+    ("/chronik/wirtschaft", W.SQL_GELDMENGE, 2),
     ("/chronik/wirtschaft", W.SQL_GRUPPEN, 9), ("/chronik/wirtschaft", W.SQL_WARENPREISE, 63)])
 def test_dieselbe_grenze_im_limit_und_in_der_lesefunktion(pfad, sql, grenze):
     bank = _wirtschaft()
     a = baue(quelle=bank, listen_hoechstens=9, termine_vergangene=4, angelsieger_zeilen=3,
-             chronik_eintraege=5, wirtschaft_berichte=2)
+             chronik_eintraege=5, chronik_siege=3, wirtschaft_berichte=2)
     for _ in range(2):                           # der zweite Aufruf kommt aus dem Zwischenspeicher
         a.client.get(pfad)
         a.uhr.vor(seconds=20)

@@ -11,7 +11,7 @@ import org.bukkit.World;
  * nicht aus dem Code. Eine neue Welt ist ein Eintrag plus Generator, kein Umbau." Bis zum
  * 01.11.2026 stand genau eine Welt im Quelltext, mit dem Schluessel fest verdrahtet.
  *
- * @param name             der Schluessel unter {@code freimarken:}, etwa {@code marktstadt}
+ * @param name             der Schluessel unter {@code freimarken:}, etwa {@code markstadt}
  * @param umgebung         Oberwelt, Nether oder Ende
  * @param art              woher die Bloecke kommen
  * @param startwert        der Startwert des Gelaendes, oder {@code null} fuer einen
@@ -62,7 +62,7 @@ record Weltangabe(String name, World.Environment umgebung, Weltangabe.Art art,
      * deshalb nennt die Liste die Arten, nicht Klassennamen.
      */
     enum Art {
-        /** Das Parzellenraster der Marktstadt. */
+        /** Das Parzellenraster der Markstadt. */
         RASTER,
         /** Gewoehnliches Minecraft - Gelaende, Erze, Baeume, Tiere. */
         GEWOEHNLICH,

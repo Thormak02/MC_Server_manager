@@ -27,9 +27,9 @@ import org.junit.jupiter.api.Test;
  */
 class GruppenflaecheTest {
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
 
-    private final Rasterplan plan = Rasterplan.marktstadt();
+    private final Rasterplan plan = Rasterplan.alt();
     private final UUID anna = UUID.randomUUID();
 
     private Parzelle feld(int x, int z) {
@@ -412,8 +412,8 @@ class GruppenflaecheTest {
             vonZelleZ = Math.min(vonZelleZ, xz[i + 1]);
             bisZelleZ = Math.max(bisZelleZ, xz[i + 1]);
         }
-        int bisWeltX = plan.ursprungX(bisZelleX) + plan.parzellenKante() - 1;
-        int bisWeltZ = plan.ursprungZ(bisZelleZ) + plan.parzellenKante() - 1;
+        int bisWeltX = plan.ursprungX(bisZelleX) + plan.parzellenBreite() - 1;
+        int bisWeltZ = plan.ursprungZ(bisZelleZ) + plan.parzellenTiefe() - 1;
         for (int x = plan.ursprungX(vonZelleX); x <= bisWeltX; x++) {
             for (int z = plan.ursprungZ(vonZelleZ); z <= bisWeltZ; z++) {
                 if (!istGruppenland(flaeche, naht, x, z)) {

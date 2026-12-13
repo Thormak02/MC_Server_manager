@@ -20,14 +20,33 @@ public enum Fertigkeitsart {
      * Taetigkeiten, an denen die Wirkung gebaut ist (Block faellt, Fang kommt an).
      */
     DOPPELTER_ERTRAG("doppelter-ertrag",
-            Set.of(Taetigkeit.ABBAUEN, Taetigkeit.ERNTEN, Taetigkeit.FISCHEN));
+            Set.of(Taetigkeit.ABBAUEN, Taetigkeit.ERNTEN, Taetigkeit.FISCHEN), true),
+
+    /**
+     * Reiche Beute [13.12.2026, P44]: ein erlegtes Wesen gibt EIN Stueck mehr eines schon
+     * fallenden Drops der Liste {@code beute} - nie eine Verdopplung (Getragenes und
+     * Aufgesammeltes faellt mit). Der Wurf faellt am Toeten-Hoerer, nicht an der Zaehlstelle;
+     * eine aktive Saubere Beute geht vor.
+     */
+    REICHE_BEUTE("reiche-beute", Set.of(Taetigkeit.TOETEN), false);
 
     private final String schluessel;
     private final Set<Taetigkeit> taetigkeiten;
+    private final boolean wurfAnDerZaehlstelle;
 
-    Fertigkeitsart(String schluessel, Set<Taetigkeit> taetigkeiten) {
+    Fertigkeitsart(String schluessel, Set<Taetigkeit> taetigkeiten,
+                   boolean wurfAnDerZaehlstelle) {
         this.schluessel = schluessel;
         this.taetigkeiten = Set.copyOf(taetigkeiten);
+        this.wurfAnDerZaehlstelle = wurfAnDerZaehlstelle;
+    }
+
+    /**
+     * Ob der Wurf an der Zaehlstelle des Lohns faellt (doppelter Ertrag) - sonst an der
+     * Wirkstelle der Art (Reiche Beute: Toeten-Hoerer). Genau ein Wurf je Tat.
+     */
+    public boolean wurfAnDerZaehlstelle() {
+        return wurfAnDerZaehlstelle;
     }
 
     /** Der Name in der config.yml. */

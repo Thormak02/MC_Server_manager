@@ -304,6 +304,10 @@ public final class Wirtschaftsstand {
                 alt.verdienst().spawngruende(), neu.verdienst().spawngruende());
         nenneMenge(geaendert, Verdienstwerte.PFAD_SAATGUT,
                 alt.verdienst().saatgut(), neu.verdienst().saatgut());
+        nenneMenge(geaendert, Verdienstwerte.PFAD_GENERATOR,
+                alt.verdienst().generator(), neu.verdienst().generator());
+        nenneMenge(geaendert, Verdienstwerte.PFAD_VORRAT,
+                alt.verdienst().vorrat(), neu.verdienst().vorrat());
         // Die Tafel selbst wird VERGLICHEN und nicht gezaehlt: Eine Zeile mit einem
         // anderen Lohn laesst die Zeilenzahl gleich, und genau das ist die Aenderung, die
         // der Betreiber gerade gemacht hat. Genannt wird die Zahl der Zeilen - vierzig
@@ -550,7 +554,7 @@ public final class Wirtschaftsstand {
         //
         // DREI NENNUNGEN, und die dritte ist die, die man vergisst: die Vorgabe,
         // die LISTE der Welten, und je Welt ihre Regeln. Ohne die dritte saehe ein
-        // Betreiber, der marktstadt von [explosion] auf [explosion, feuer] aendert,
+        // Betreiber, der markstadt von [explosion] auf [explosion, feuer] aendert,
         // keine Zeile - die Menge der Welten ist ja dieselbe geblieben. Dasselbe
         // Muster wie bei den Teamrollen.
         //

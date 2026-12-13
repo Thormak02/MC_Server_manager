@@ -55,6 +55,7 @@ Dein Pferd wartet im Stall, bis du es rufst. Am einfachsten geht das im Gestüt:
 
 - Knopf und Befehl haben dieselben Regeln: Bezahlt wird erst, wenn das Pferd erschienen ist und du aufsitzt.
 - Nach jedem Ruf und nach dem Tod deines Pferdes muss es sich ausruhen (Vorgabe: 120 Sekunden), bevor du es wieder rufen kannst.
+- Am Stall deines gemieteten **Hofs** gibt es keine Wartezeit, siehe [Haus mieten](/wiki/haus-mieten). Ein verletztes Pferd muss trotzdem erst zum Tierarzt.
 - Rufen geht nur in bestimmten Welten: in Altfurt, auf den Grundstücken und in den Freistädten sowie in Kornmark, Vogtei und Stollenberg.
 - Wer **kämpft**, ruft sein Pferd erst nach einer Wartezeit (Vorgabe: 15 Sekunden nach dem letzten Schaden, den du oder ein Monster erlitten oder ausgeteilt hat). Die Absage sagt dir das, und es wird nichts abgebucht. Ausloggen beendet den Kampf nicht: Wer in dieser Frist geht und wiederkommt, wartet weiter.
 - **Nicht** rufen kannst du im Wasser, aus einem Fahrzeug, während eines Rennens, ohne freien Platz um dich und bei einem verletzten Pferd (der Knopf sagt dir dann, dass es zum Tierarzt muss).
@@ -70,7 +71,7 @@ Das kostet nichts; du kannst es danach wieder rufen.
 
 ## Verletzt und der Tierarzt
 
-Stirbt dein gerufenes Pferd, kehrt es **verletzt** in den Stall zurück. Es lässt sich dann nicht mehr rufen, bis der **Tierarzt** im Gestüt es behandelt hat. Die Behandlung kostet 1.000 Mark plus 400 Mark für jede Stufe, die dein Pferd insgesamt hat. Ein Pferd auf Stufe 3 in allen drei Werten kostet also 4.600 Mark.
+Stirbt dein gerufenes Pferd, kehrt es **verletzt** in den Stall zurück. Es lässt sich dann nicht mehr rufen, bis der ![Goldener Apfel](/statisch/bilder/gegenstand/golden_apple.webp) **Tierarzt** im Gestüt es behandelt hat. Die Behandlung kostet 1.000 Mark plus 400 Mark für jede Stufe, die dein Pferd insgesamt hat. Ein Pferd auf Stufe 3 in allen drei Werten kostet also 4.600 Mark.
 
 ## Mit dem eigenen Pferd im Rennen
 

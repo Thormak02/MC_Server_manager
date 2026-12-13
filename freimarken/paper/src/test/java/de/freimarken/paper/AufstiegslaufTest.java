@@ -55,7 +55,7 @@ class AufstiegslaufTest {
 
     private static final LocalDate HEUTE = LocalDate.of(2026, 11, 19);
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
 
     /** Fuenf Stunden taetige Zeit in Sekunden - die Schwelle der Probenleiter. */
     private static final long FUENF_STUNDEN = 5L * 3_600L;
@@ -284,7 +284,7 @@ class AufstiegslaufTest {
         taetig(anna, 100L * 3_600L);
         // Dieselbe Bauart, nur in einer anderen Welt. Der Weltschluessel IST der Riegel -
         // eine Zaehlung ohne ihn machte aus einer Meerinsel eine Parzelle, und ein
-        // Spieler stiege auf, ohne in der Marktstadt je etwas zu besitzen.
+        // Spieler stiege auf, ohne in der Markstadt je etwas zu besitzen.
         lager.anlegen("freimarken:hafenwerder", 0, 0, anna, 0L);
 
         assertEquals("siedler", lauf(leiter()).pruefe(anna).orElseThrow().nachher(),
@@ -597,5 +597,24 @@ class AufstiegslaufTest {
             gelesen++;
             return echt.alleStaende(heute);
         }
+    }
+
+    @Test
+    @DisplayName("44k-5 - parzelle-bebaut misst ueber die hereingereichte Bauzaehlung, der kurze Aufbau misst 0")
+    void parzelleBebautMisstUeberDieZaehlung() {
+        java.util.UUID anna = java.util.UUID.randomUUID();
+        java.util.UUID bert = java.util.UUID.randomUUID();
+        var lang = new Aufstiegslauf(stand(leiter()), raenge, zeit, lager, berufe, kasse,
+                rundgangLeer(), WELT, uhr(), stumm(), wer -> wer.equals(anna) ? 777L : 3L);
+        assertEquals(777L, lang.messeFuer(anna, List.of(Bedingungsart.PARZELLE_BEBAUT))
+                .get(Bedingungsart.PARZELLE_BEBAUT));
+        assertEquals(3L, lang.messeFuer(bert, List.of(Bedingungsart.PARZELLE_BEBAUT))
+                .get(Bedingungsart.PARZELLE_BEBAUT));
+        // Der kurze Aufbau (ohne Zaehlung) verschenkt nichts: 0.
+        assertEquals(0L, lauf(leiter()).messeFuer(anna,
+                List.of(Bedingungsart.PARZELLE_BEBAUT)).get(Bedingungsart.PARZELLE_BEBAUT));
+        assertThrows(IllegalArgumentException.class, () -> new Aufstiegslauf(
+                stand(leiter()), raenge, zeit, lager, berufe, kasse, rundgangLeer(), WELT,
+                uhr(), stumm(), null));
     }
 }

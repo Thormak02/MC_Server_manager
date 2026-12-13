@@ -1806,7 +1806,7 @@ def test_eine_leere_kassentabelle_gibt_null_und_nicht_none(monkeypatch, tmp_path
         "SELECT COUNT(*) AS zahl FROM kassen": [{"zahl": 0}],
         "SELECT COUNT(*) AS zahl FROM goldkassen": [{"zahl": 0}],
         "SELECT SUM(CASE": [{"summe": None, "treuhand": None}],
-        "SELECT bis, geldmenge, aktive": [],
+        "SELECT von, bis, geldmenge, aktive": [],
     })
 
     server = Server(name="z", slug="z", server_type="paper", mc_version="26.3",
@@ -1830,7 +1830,7 @@ def test_die_markssumme_nimmt_das_treuhandkonto_aus_und_zeigt_es_getrennt(plugin
 
     _fuelle(plugindb, kassen=[(MENSCH, 500), (ALTE_STADT, 40),
                               (TREUHAND_KENNUNG.upper(), 7000)])
-    plugindb.execute("CREATE TABLE wirtschaft_woche (bis TEXT, geldmenge INTEGER, aktive INTEGER)")
+    plugindb.execute("CREATE TABLE wirtschaft_woche (von TEXT, bis TEXT, geldmenge INTEGER, aktive INTEGER)")
 
     ergebnis = zusammenfassung(_kontenserver(tmp_path, 25641))
     assert ergebnis["mark_gesamt"] == 540, "ohne das Treuhandkonto"
@@ -1860,12 +1860,28 @@ def test_der_wochenbericht_vergleicht_mit_der_woche_vier_wochen_davor(monkeypatc
 
     monkeypatch.setattr(sp.fdb, "frage", frage)
     assert sp._wochenbericht(None) == {"bis": date(2026, 12, 27), "geldmenge": 1000,
-                                       "davor": 800, "je_aktivem": 333}
+                                       "davor": 800, "je_aktivem": 333,
+                                       "je_aktivem_nur_tag": False}
 
     del wochen[1:]
     wochen[0]["aktive"] = 0
     assert sp._wochenbericht(None) == {"bis": date(2026, 12, 27), "geldmenge": 1000,
-                                       "davor": None, "je_aktivem": None}
+                                       "davor": None, "je_aktivem": None,
+                                       "je_aktivem_nur_tag": False}
+
+
+def test_43g_der_erste_bericht_ist_ein_stichtag_und_wird_so_gekennzeichnet(monkeypatch):
+    """von = bis heisst: Die Aktiven sind die eines Tages - der Schnitt faellt zu hoch aus."""
+    from datetime import date
+
+    from app.services import freimarken_spieldaten_service as sp
+
+    zeilen = [{"von": date(2026, 12, 12), "bis": date(2026, 12, 12),
+               "geldmenge": 900, "aktive": 3}]
+    monkeypatch.setattr(sp.fdb, "frage", lambda s, sql, w=None, *, grenze=500: zeilen)
+    assert sp._wochenbericht(None)["je_aktivem_nur_tag"] is True
+    zeilen[0]["von"] = date(2026, 12, 6)
+    assert sp._wochenbericht(None)["je_aktivem_nur_tag"] is False
 
 
 def test_ohne_die_berichtstabelle_bleibt_die_kontenseite_stehen(monkeypatch):

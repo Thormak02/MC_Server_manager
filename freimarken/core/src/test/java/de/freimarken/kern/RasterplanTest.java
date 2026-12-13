@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
  */
 class RasterplanTest {
 
-    private final Rasterplan plan = Rasterplan.marktstadt();
+    private final Rasterplan plan = Rasterplan.alt();
 
     // --- Das Innere einer Gruppe ------------------------------------------------
 
@@ -29,14 +29,14 @@ class RasterplanTest {
     @Test
     @DisplayName("Zwischen zwei Zellen liegt das Band aus Mauer und Weg")
     void zwischenZellen() {
-        assertFalse(plan.zwischenZellen(0));
-        assertFalse(plan.zwischenZellen(63), "63 ist der letzte Baulandblock");
-        assertTrue(plan.zwischenZellen(64), "64 ist die Mauer");
-        assertTrue(plan.zwischenZellen(70), "70 ist die zweite Mauer");
-        assertFalse(plan.zwischenZellen(71), "71 ist wieder Bauland");
+        assertFalse(plan.zwischenZellenX(0));
+        assertFalse(plan.zwischenZellenX(63), "63 ist der letzte Baulandblock");
+        assertTrue(plan.zwischenZellenX(64), "64 ist die Mauer");
+        assertTrue(plan.zwischenZellenX(70), "70 ist die zweite Mauer");
+        assertFalse(plan.zwischenZellenX(71), "71 ist wieder Bauland");
         // Auch auf der negativen Seite - dort rechnet floorMod, nicht der Rest.
-        assertFalse(plan.zwischenZellen(-71));
-        assertTrue(plan.zwischenZellen(-1), "-1 ist die Mauer der Zelle -1");
+        assertFalse(plan.zwischenZellenX(-71));
+        assertTrue(plan.zwischenZellenX(-1), "-1 ist die Mauer der Zelle -1");
     }
 
     @Test
@@ -93,11 +93,11 @@ class RasterplanTest {
     }
 
     @Test
-    @DisplayName("Die Marktstadt hat 64er Parzellen und 7 Bloecke Weg")
+    @DisplayName("Die Markstadt hat 64er Parzellen und 7 Bloecke Weg")
     void masze() {
-        assertEquals(64, plan.parzellenKante());
+        assertEquals(64, plan.parzellenBreite());
         assertEquals(7, plan.wegBreite());
-        assertEquals(71, plan.rasterWeite());
+        assertEquals(71, plan.rasterWeiteX());
         assertEquals(4096L, plan.flaeche());
     }
 

@@ -23,11 +23,29 @@ Mit einem Beruf verdienst du Mark mit dem, was du ohnehin tust. Jeder Block, den
 - Einen Beruf aufzugeben kostet eine Gebühr (Vorgabe: 5.000 Mark), und danach musst du eine Weile warten, bis du wieder wechseln kannst (Vorgabe: 24 Stunden).
 - Dieselbe Tätigkeit zahlt innerhalb einer Stunde allmählich weniger. Wechsle ab – etwas anderes zahlt weiter.
 
+## Lohn für besondere Unternehmungen
+
+Manche Spezialisierungen verdienen nicht nur an Blöcken, sondern an ganzen Unternehmungen:
+
+| Unternehmung | Wer verdient | Wann (Vorgabe) |
+|---|---|---|
+| **Seehandel** | Reeder | Du fährst ein **Kistenboot** mit mindestens 64 Gegenständen an Bord von einem Hafen zu einem anderen, mindestens 300 Blöcke entfernt. Steigst du unterwegs aus, zählt die Fahrt nicht. Höchstens eine bezahlte Fahrt alle 10 Minuten. |
+| **Bootsrennen** | Reeder | Du kommst bei einem Bootsrennen ins Ziel. Fällt das Rennen aus, gibt es keinen Lohn. |
+| **Auftragsbau** | Architekt | Ein Dienstauftrag vom Auftragsbrett, den du erledigt hast, wird abgenommen. |
+| **Vorratshaltung** | Müller | Du erfüllst einen Lieferauftrag vom Auftragsbrett mit Nahrung (zum Beispiel Weizen, Brot, Kartoffeln, Heuballen) – mit der Lieferung, die den Auftrag vollmacht. |
+
+Der Lohn kommt wie jeder andere über deiner Handleiste – zusätzlich zur Belohnung oder zum Preisgeld.
+
+## Was keinen Lohn bringt
+
+- **Selbst gesetzte Blöcke** bringen beim Abbauen nichts – auch nicht, wenn ein Kolben sie weitergeschoben hat.
+- **Stein aus einem Generator** (Lava trifft Wasser: Pflasterstein, Stein, Basalt, Obsidian) bringt keinen Bergbau-Lohn.
+
 ## Meisterbriefe – die Berufsstufen
 
 ![Das Zunfthaus mit hohem Fachwerkgiebel und großen Fenstern, davor ein kleiner Garten und Laternen.](/statisch/bilder/orte/zunfthaus.webp "Im Zunfthaus führt der Zunftmeister das Meisterbuch.")
 
-Jeder Grundberuf hat drei Stufen. Jede Stufe erhöht deinen Lohn und schaltet eine neue Fähigkeit frei. Die Meisterbriefe stellt **Zunftmeister Ludwig** im Zunfthaus aus – sprich ihn mit Rechtsklick an. Deinen Stand siehst du überall mit `/beruf stufe`.
+Jeder Grundberuf hat drei Stufen. Jede Stufe erhöht deinen Lohn und schaltet eine neue Fähigkeit frei. Die ![Buch und Feder](/statisch/bilder/gegenstand/writable_book.webp) Meisterbriefe stellt **Zunftmeister Ludwig** im Zunfthaus aus – sprich ihn mit Rechtsklick an. Deinen Stand siehst du überall mit `/beruf stufe`.
 
 | Stufe | Preis (Vorgabe) | Lohn | Fähigkeit |
 |---|---|---|---|
@@ -73,11 +91,14 @@ Wer in seinem Beruf arbeitet, sammelt Erfahrung – genau bei der Arbeit, die au
 
 Bergmann, Holzfäller, Bauer und Fischer haben ab Stufe 1 eine Fähigkeit, die von selbst wirkt: **Doppelter Ertrag** – bei Erzen, Stämmen, reifer Ernte und Fisch. Mit etwas Glück fällt der Block oder der Fang doppelt – am Anfang selten, mit jeder Stufe öfter. Mit Behutsamkeit wirkt sie nicht.
 
-Deinen Stand zeigt `/beruf fertigkeiten` – und der Zunftmeister im Zunfthaus: Im Meisterbuch steht auf der Seite deines Berufs deine Fertigkeitsstufe mit Erfahrung und freien Fähigkeiten. Legst du einen Beruf ab, bleibt deine Erfahrung erhalten; sie wächst erst wieder, wenn du ihn erneut wählst.
+Der Jäger hat ab Stufe 1 die **Reiche Beute**: Ein erlegtes Monster, das dir Lohn bringt, gibt mit etwas Glück ein Stück mehr von seiner Beute – Knochen, Faden, verrottetes Fleisch, Schwarzpulver und Ähnliches. Es ist immer genau ein Stück, nie das Doppelte. Hast du gerade die **Saubere Beute** aktiv, gilt nur sie. Wesen aus Spawnern oder aus der Zucht, Kills auf fremdem Grund und Kills in Welten ohne Lohn bringen nichts.
+
+Deinen Stand zeigt `/fertigkeiten` (gleichwertig: `/beruf fertigkeiten`) – und der Zunftmeister im Zunfthaus: Im Meisterbuch steht auf der Seite deines Berufs deine Fertigkeitsstufe mit Erfahrung und freien Fähigkeiten. Legst du einen Beruf ab, bleibt deine Erfahrung erhalten; sie wächst erst wieder, wenn du ihn erneut wählst.
 
 ## Gut zu wissen
 
 - Jede Fähigkeit wirkt eine Weile und braucht danach eine **Abklingzeit**, bevor du sie wieder nutzen kannst. Die verbleibende Zeit siehst du über deiner Handleiste. Die Abklingzeiten der Fähigkeiten laufen unabhängig voneinander.
+- Je höher deine **Fertigkeitsstufe** in einem Beruf, desto kürzer die Abklingzeit seiner Fähigkeiten – ein wenig mit jeder Stufe, bis zu einer Obergrenze (ab Werk 0,5 % je Stufe, höchstens 30 %).
 - Fähigkeiten brauchen einen aktiven Beruf und die passende Stufe.
 - In **Altfurt ruhen alle Fähigkeiten** – dort gilt der Stadtfrieden.
 - Fähigkeiten wirken nur dort, wo du auch abbauen oder bauen darfst. Fremde Grundstücke und gebaute Häuser bleiben unberührt; ein Holzfäller fällt nur echte Bäume, kein Fachwerk.

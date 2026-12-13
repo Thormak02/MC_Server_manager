@@ -381,3 +381,57 @@ def stand(server: Server, *, welt: str = "", x: Any = None, y: Any = None,
         },
         "gefiltert": bool(bedingungen),
     }
+
+
+# ------------------------------------------------------------------ Rueckweg
+# [12.12.2026, Entscheidung des Betreibers] Moderator sucht, nur ein Admin rollt zurueck.
+# Der Manager rollt NICHT selbst zurueck, sondern sendet den Befehl des Plugins
+# (RueckrollBefehle, Zweig "bei <welt> <x> <y> <z>") an die Konsole - durch
+# process_service.send_console_command, wo ADMIN_UNTERZWEIGE die Stufe traegt. Rueckfrage
+# (erst Vorschau, dann bestaetigen), Grenzen und Protokollzeile bleiben damit im Plugin.
+AKTION_ZURUECK = "freimarken.blockbuch_zurueck"
+
+# Ein Brigadier-Wort (StringArgumentType.word): nur diese Zeichen, kein Doppelpunkt.
+_BRIGADIER_WORT = frozenset("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_.+-")
+
+
+class RueckwegFehler(ValueError):
+    """Eine Eingabe, die das Plugin nicht annaehme - der Text ist fuer den Betreiber."""
+
+
+def _ganz(roh: Any, name: str) -> int:
+    try:
+        return int(_wort(roh))
+    except ValueError:
+        raise RueckwegFehler(name + " muss eine ganze Zahl sein.") from None
+
+
+def rueckroll_befehl(*, welt: Any, x: Any, y: Any, z: Any, radius: Any, minuten: Any,
+                     bestaetigen: bool = False, spieler: Any = "") -> str:
+    """Die Konsolenzeile fuer ``/freimarken blockbuch zurueck`` - Vorschau oder Ausfuehrung.
+
+    Die Welt kommt als KURZER Name: Die Seite fuehrt sie lang (``freimarken:altfurt``), der
+    Befehl nimmt nur ein Brigadier-Wort, und ein Doppelpunkt braeche es ab. Die Grenzen
+    von Radius und Minuten prueft das PLUGIN gegen seine Einstellungen - hier nur, was es
+    gar nicht erst lesen koennte.
+    """
+    name = _wort(welt).split(":")[-1]
+    if not name or any(zeichen not in _BRIGADIER_WORT for zeichen in name):
+        raise RueckwegFehler("Bitte eine Welt aus der Liste waehlen.")
+    zahlen = [str(_ganz(roh, feld)) for roh, feld in
+              ((radius, "Der Radius"), (minuten, "Die Minutenzahl"),
+               (x, "x"), (y, "y"), (z, "z"))]
+    if int(zahlen[0]) <= 0 or int(zahlen[1]) <= 0:
+        raise RueckwegFehler("Radius und Minuten muessen groesser als null sein.")
+    befehl = ("freimarken blockbuch zurueck " + zahlen[0] + " " + zahlen[1] + " bei "
+              + name + " " + " ".join(zahlen[2:]))
+    if not bestaetigen:
+        return befehl
+    befehl += " bestaetigen"
+    wer = _wort(spieler)
+    if wer:
+        if len(wer) > 36 or any(zeichen not in _BRIGADIER_WORT for zeichen in wer):
+            raise RueckwegFehler("Ein Spielername oder eine Kennung hat keine Leerzeichen "
+                                 "und hoechstens 36 Zeichen.")
+        befehl += " " + wer
+    return befehl

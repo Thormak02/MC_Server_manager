@@ -81,7 +81,7 @@ final class ParzellenBefehle {
     private final Besitzbuch buch;
 
     /** Die Welt, in der Bloecke stehen - fuer das Fuellen und Zurueckbauen des Weges. */
-    private final World marktstadt;
+    private final World markstadt;
 
     /** Die Welt als Schluesseltext - aus demselben Grund wie in {@link Schutzwache}. */
     private final String welt;
@@ -211,7 +211,7 @@ final class ParzellenBefehle {
         this.traegtLeder = frage;
     }
 
-    ParzellenBefehle(Besitzbuch buch, World marktstadt, Wirtschaftsstand wirtschaft,
+    ParzellenBefehle(Besitzbuch buch, World markstadt, Wirtschaftsstand wirtschaft,
                      Logger protokoll, Sprache sprache, Bonusauskunft bonusauskunft,
                      Wechselbuch wechselbuch, Muenzhaus muenzhaus,
                      Function<Player, Vorrat> vorrat, Kosmetikhaus kosmetikhaus,
@@ -224,12 +224,12 @@ final class ParzellenBefehle {
         this.kosmetikhaus = kosmetikhaus;
         this.stadtHier = stadtHier;
         this.buch = buch;
-        this.marktstadt = marktstadt;
+        this.markstadt = markstadt;
         // Aus der Welt gelesen und nicht daneben uebergeben: Zwei Angaben fuer dieselbe
         // Welt koennen auseinanderlaufen, und der Fehler faellt erst auf, wenn ein Befehl
         // in der Ablage nichts findet, obwohl der Spieler richtig steht.
-        this.welt = marktstadt.key().asString();
-        this.wegbau = new Wegbau(buch.plan(), new Weltgriff.AufDerWelt(marktstadt));
+        this.welt = markstadt.key().asString();
+        this.wegbau = new Wegbau(buch.plan(), new Weltgriff.AufDerWelt(markstadt));
         this.bodenlauf = new Bodenlauf(wegbau, protokoll);
         this.wirtschaft = wirtschaft;
         this.protokoll = protokoll;
@@ -240,22 +240,22 @@ final class ParzellenBefehle {
     LiteralCommandNode<CommandSourceStack> parzelle() {
         return Commands.literal("parzelle")
                 .requires(quelle -> quelle.getExecutor() instanceof Player)
-                .executes(fuerSpieler(this::zeigeInfo))
-                .then(Commands.literal("info").executes(fuerSpieler(this::zeigeInfo)))
-                .then(Commands.literal("nehmen").executes(fuerSpieler(this::nehmen)))
-                .then(Commands.literal("liste").executes(fuerSpieler(this::zeigeListe)))
+                .executes(fuerParzelle(this::zeigeInfo))
+                .then(Commands.literal("info").executes(fuerParzelle(this::zeigeInfo)))
+                .then(Commands.literal("nehmen").executes(fuerParzelle(this::nehmen)))
+                .then(Commands.literal("liste").executes(fuerParzelle(this::zeigeListe)))
                 .then(Commands.literal("mitbauer")
-                        .executes(fuerSpieler(this::zeigeMitbauer))
+                        .executes(fuerParzelle(this::zeigeMitbauer))
                         .then(Commands.literal("hinzu")
                                 .then(anwesendeNamen()
-                                        .executes(z -> mitOrtUndName(z, this::mitbauerHinzu))))
+                                        .executes(z -> gesperrt(z) ? Command.SINGLE_SUCCESS : mitOrtUndName(z, this::mitbauerHinzu))))
                         // Eigener Vorschlagsgeber: Zum Austragen sind die Namen auf der
                         // Parzelle gefragt, nicht die aller Anwesenden.
                         .then(Commands.literal("weg")
                                 .then(mitbauerNamen()
-                                        .executes(z -> mitOrtUndName(z, this::mitbauerWeg)))))
+                                        .executes(z -> gesperrt(z) ? Command.SINGLE_SUCCESS : mitOrtUndName(z, this::mitbauerWeg)))))
                 .then(Commands.literal("aufgeben")
-                        .executes(fuerSpieler(this::warneVorAufgeben))
+                        .executes(fuerParzelle(this::warneVorAufgeben))
                         // Das zweite Wort ist die Sicherung. Aufgeben zahlt nichts zurueck,
                         // und ein Vertipper darf keine bezahlte Parzelle kosten.
                         //
@@ -268,7 +268,7 @@ final class ParzellenBefehle {
                                 .then(Commands.argument("x", IntegerArgumentType.integer())
                                         .then(Commands.argument("z",
                                                         IntegerArgumentType.integer())
-                                                .executes(z -> mitNummer(z,
+                                                .executes(z -> gesperrt(z) ? Command.SINGLE_SUCCESS : mitNummer(z,
                                                         this::aufgeben))))))
                 .then(zusammenlegenZweig())
                 .then(Commands.literal("auftrennen")
@@ -276,30 +276,30 @@ final class ParzellenBefehle {
                         // Spieler steht. Das ist der haeufige Fall: Wer vier Felder
                         // verbunden hat und eines abgeben will, will nicht alle Wege
                         // dazwischen verlieren und dreimal neu zusammenlegen.
-                        .executes(fuerSpieler(this::warneVorHerausloesen))
+                        .executes(fuerParzelle(this::warneVorHerausloesen))
                         // Zweites Wort und Nummer wie beim Aufgeben: Auftrennen raeumt den
                         // Weg, und was dort stand, ist danach weg.
                         .then(Commands.literal("bestaetigen")
                                 .then(Commands.argument("x", IntegerArgumentType.integer())
                                         .then(Commands.argument("z",
                                                         IntegerArgumentType.integer())
-                                                .executes(z -> mitNummer(z,
+                                                .executes(z -> gesperrt(z) ? Command.SINGLE_SUCCESS : mitNummer(z,
                                                         this::herausloesen)))))
                         // Bei grossen Fugen zaehlt die Abschaetzung erst auf Wunsch [F37].
                         .then(Commands.literal("abschaetzen")
-                                .executes(fuerSpieler(spieler ->
+                                .executes(fuerParzelle(spieler ->
                                         warneVorHerausloesen(spieler, true))))
                         .then(Commands.literal("alles")
-                                .executes(fuerSpieler(this::warneVorAuftrennen))
+                                .executes(fuerParzelle(this::warneVorAuftrennen))
                                 .then(Commands.literal("abschaetzen")
-                                        .executes(fuerSpieler(spieler ->
+                                        .executes(fuerParzelle(spieler ->
                                                 warneVorAuftrennen(spieler, true))))
                                 .then(Commands.literal("bestaetigen")
                                         .then(Commands.argument("x",
                                                         IntegerArgumentType.integer())
                                                 .then(Commands.argument("z",
                                                                 IntegerArgumentType.integer())
-                                                        .executes(z -> mitNummer(z,
+                                                        .executes(z -> gesperrt(z) ? Command.SINGLE_SUCCESS : mitNummer(z,
                                                                 this::auftrennen)))))))
                 .build();
     }
@@ -644,7 +644,7 @@ final class ParzellenBefehle {
     // wieder privat macht, nimmt dieser Probe ihren Griff.
 
     void zeigeInfo(Player spieler) {
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return;
         }
@@ -813,7 +813,7 @@ final class ParzellenBefehle {
     }
 
     void nehmen(Player spieler) {
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return;
         }
@@ -842,8 +842,9 @@ final class ParzellenBefehle {
             case ZU_WENIG_MARK -> nehmenZuWenigZeilen(sprache, entscheid.kosten(),
                     buch.kasse().guthaben(spieler.getUniqueId()))
                     .forEach(spieler::sendMessage);
-            case AUSSERHALB -> nehmenAusserhalbZeilen(sprache, buch.grenze().von(),
-                    buch.grenze().bis()).forEach(spieler::sendMessage);
+            case AUSSERHALB -> nehmenAusserhalbZeilen(sprache, buch.grenze().vonX(),
+                    buch.grenze().vonZ(), buch.grenze().bisX(), buch.grenze().bisZ())
+                    .forEach(spieler::sendMessage);
             default -> nehmenSonstZeilen(sprache, entscheid.bescheid())
                     .forEach(spieler::sendMessage);
         }
@@ -916,10 +917,13 @@ final class ParzellenBefehle {
     }
 
     /** Hinter der Stadtgrenze - mit den Nummern, die es gibt. */
-    static List<Component> nehmenAusserhalbZeilen(Sprache sprache, int von, int bis) {
+    static List<Component> nehmenAusserhalbZeilen(Sprache sprache, int vonX, int vonZ,
+                                                  int bisX, int bisZ) {
         return sprache.bau(ParzellenSatz.NEHMEN_AUSSERHALB, 1L,
-                Einsatz.von("von", String.valueOf(von))
-                        .mit("bis", String.valueOf(bis)));
+                Einsatz.von("von", String.valueOf(vonX))
+                        .mit("bis", String.valueOf(bisX))
+                        .mit("vonz", String.valueOf(vonZ))
+                        .mit("bisz", String.valueOf(bisZ)));
     }
 
     /** Der Rest, den dieser Zweig nicht eigens benennt. */
@@ -979,7 +983,7 @@ final class ParzellenBefehle {
     }
 
     void zeigeMitbauer(Player spieler) {
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return;
         }
@@ -1117,7 +1121,7 @@ final class ParzellenBefehle {
     }
 
     void warneVorAufgeben(Player spieler) {
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return;
         }
@@ -1169,7 +1173,7 @@ final class ParzellenBefehle {
      * es muss auch dieselbe sein, die im Befehl steht.
      */
     void aufgeben(Player spieler, int gemeintX, int gemeintZ) {
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return;
         }
@@ -1178,8 +1182,26 @@ final class ParzellenBefehle {
                 ParzellenSatz.TAT_NICHTS_AUFGEGEBEN)) {
             return;
         }
-        var entscheid = buch.aufgeben(welt, spieler.getUniqueId(),
-                ort.getBlockX(), ort.getBlockZ());
+        Besitzbuch.Entscheid entscheid;
+        try {
+            entscheid = buch.aufgeben(welt, spieler.getUniqueId(),
+                    ort.getBlockX(), ort.getBlockZ());
+        } catch (RuntimeException fehler) {
+            // Hielten Kistenshops die Parzelle [B43 Nacharbeit], NENNT der Satz sie; jede
+            // andere Stoerung geht ihren bisherigen Weg.
+            String orte = Ladenshops.orte(buch.stehendeShops(welt, ort.getBlockX(),
+                    ort.getBlockZ()));
+            if (orte.isEmpty()) {
+                throw fehler;
+            }
+            protokoll.log(Level.WARNING, "Parzelle " + gemeintX + "/" + gemeintZ
+                    + ": Aufgeben gescheitert, Kistenshops stehen bei " + orte + " ("
+                    + fehler.getClass().getSimpleName() + ").");
+            sprache.bau(ParzellenSatz.AUFGEBEN_SHOPS_STEHEN, 1L,
+                    nummer(gemeintX, gemeintZ).mit("orte", orte))
+                    .forEach(spieler::sendMessage);
+            return;
+        }
         if (entscheid.erteilt()) {
             Parzelle weg = entscheid.parzelle().orElseThrow();
             aufgegebenZeilen(sprache, weg.x(), weg.z()).forEach(spieler::sendMessage);
@@ -1234,7 +1256,7 @@ final class ParzellenBefehle {
      * selben Tat, und einer von beiden nennt irgendwann einen anderen Betrag.
      */
     void warneVorZusammenlegen(Player spieler, Richtung richtung) {
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return;
         }
@@ -1316,7 +1338,7 @@ final class ParzellenBefehle {
     }
 
     void zusammenlegen(Player spieler, Richtung richtung, int gemeintX, int gemeintZ) {
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return;
         }
@@ -1387,7 +1409,7 @@ final class ParzellenBefehle {
      * abschaetzen}) [F37].
      */
     void warneVorAuftrennen(Player spieler, boolean abschaetzen) {
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return;
         }
@@ -1542,7 +1564,7 @@ final class ParzellenBefehle {
      * Abschaetzung auch bei grossen Fugen ({@code /parzelle auftrennen abschaetzen}) [F37].
      */
     void warneVorHerausloesen(Player spieler, boolean abschaetzen) {
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return;
         }
@@ -1717,7 +1739,7 @@ final class ParzellenBefehle {
      * einzelnes Feld, und eine Gruppe aus einem Feld gibt es nicht.
      */
     void herausloesen(Player spieler, int gemeintX, int gemeintZ) {
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return;
         }
@@ -1762,7 +1784,7 @@ final class ParzellenBefehle {
     }
 
     void auftrennen(Player spieler, int gemeintX, int gemeintZ) {
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return;
         }
@@ -1885,9 +1907,9 @@ final class ParzellenBefehle {
                 nummer(gemeintX, gemeintZ).mit("tat", nichtsPassiert));
     }
 
-    /** Ob dieser Ort in der Marktstadt liegt - der eine Vergleich dafuer. */
-    private boolean inDerMarktstadt(Location ort) {
-        return marktstadt.equals(ort.getWorld());
+    /** Ob dieser Ort in der Markstadt liegt - der eine Vergleich dafuer. */
+    private boolean inDerMarkstadt(Location ort) {
+        return markstadt.equals(ort.getWorld());
     }
 
     /**
@@ -1971,27 +1993,27 @@ final class ParzellenBefehle {
     }
 
     /**
-     * Wo der Spieler steht - aber nur, wenn er in der Marktstadt steht.
+     * Wo der Spieler steht - aber nur, wenn er in der Markstadt steht.
      *
      * <p>Das ist bewusst die EINZIGE Stelle, an der ein Befehl an Koordinaten kommt. Vorher
      * war die Weltpruefung eine freiwillige Zeile am Anfang jeder Methode, und zwei von
      * sieben hatten sie nicht: Wer in einer anderen Welt stand, veraenderte damit die
-     * Marktstadt-Parzelle an genau diesen Koordinaten - fremden Besitz, aus einer Welt
+     * Markstadt-Parzelle an genau diesen Koordinaten - fremden Besitz, aus einer Welt
      * heraus, in der es keine Parzellen gibt. Jetzt gibt es ohne diese Pruefung keinen Ort,
      * mit dem sich etwas anstellen liesse.
      */
-    private Optional<Location> ortInMarktstadt(Player spieler) {
+    private Optional<Location> ortInMarkstadt(Player spieler) {
         Location ort = spieler.getLocation();
-        if (inDerMarktstadt(ort)) {
+        if (inDerMarkstadt(ort)) {
             return Optional.of(ort);
         }
-        nichtInDerMarktstadtZeilen(sprache).forEach(spieler::sendMessage);
+        nichtInDerMarkstadtZeilen(sprache).forEach(spieler::sendMessage);
         return Optional.empty();
     }
 
     /** Parzellen gibt es nur in der einen Welt. */
-    static List<Component> nichtInDerMarktstadtZeilen(Sprache sprache) {
-        return sprache.bau(ParzellenSatz.NICHT_IN_DER_MARKTSTADT, 1L, Einsatz.keine());
+    static List<Component> nichtInDerMarkstadtZeilen(Sprache sprache) {
+        return sprache.bau(ParzellenSatz.NICHT_IN_DER_MARKSTADT, 1L, Einsatz.keine());
     }
 
     private int anzahl(Player spieler) {
@@ -2081,7 +2103,7 @@ final class ParzellenBefehle {
     /**
      * Zum Austragen: wer auf dieser Parzelle steht.
      *
-     * <p>Ohne Meldung und ohne {@link #ortInMarktstadt}: Ein Vorschlagsgeber laeuft bei
+     * <p>Ohne Meldung und ohne {@link #ortInMarkstadt}: Ein Vorschlagsgeber laeuft bei
      * jedem Tastendruck. Eine Absage im Chat waere dort kein Hinweis, sondern Laerm.
      */
     private RequiredArgumentBuilder<CommandSourceStack, String> mitbauerNamen() {
@@ -2089,7 +2111,7 @@ final class ParzellenBefehle {
                 .suggests((zusammenhang, bauer) -> {
                     if (zusammenhang.getSource().getExecutor() instanceof Player spieler) {
                         Location ort = spieler.getLocation();
-                        if (inDerMarktstadt(ort)) {
+                        if (inDerMarkstadt(ort)) {
                             buch.zustaendigerBesitz(welt, ort.getBlockX(), ort.getBlockZ())
                                     .ifPresent(parzelle -> parzelle.mitbauer().stream()
                                             .map(ParzellenBefehle::namen)
@@ -2378,6 +2400,38 @@ final class ParzellenBefehle {
                 .forEach(spieler::sendMessage);
     }
 
+    /**
+     * [43d] Grund der Rastersperre (Rasterwahl.nachDemLaden), sonst {@code null}. Gesetzt
+     * EINMAL beim Start; solange er steht, antwortet jeder /parzelle-Zweig mit der Sperre.
+     */
+    private volatile String rasterSperre;
+
+    /** [43d] Sperrt /parzelle fuer diesen Lauf. */
+    void sperren(String grund) {
+        this.rasterSperre = grund;
+    }
+
+    /** [43d] Wie {@link #fuerSpieler}, aber gesperrt, solange das Raster ungeklaert ist. */
+    private Command<CommandSourceStack> fuerParzelle(Consumer<Player> tat) {
+        return fuerSpieler(spieler -> {
+            if (rasterSperre != null) {
+                sprache.sende(spieler, ParzellenSatz.RASTER_GESPERRT, Einsatz.keine());
+                return;
+            }
+            tat.accept(spieler);
+        });
+    }
+
+    /** [43d] Die Sperre fuer die Zweige mit Nummer oder Name - meldet sie und sagt ja. */
+    private boolean gesperrt(CommandContext<CommandSourceStack> zusammenhang) {
+        if (rasterSperre == null) {
+            return false;
+        }
+        sprache.sende(zusammenhang.getSource().getSender(), ParzellenSatz.RASTER_GESPERRT,
+                Einsatz.keine());
+        return true;
+    }
+
     /** Hebt den Spieler aus der Befehlsquelle - alle Zweige hier sind spielerpflichtig. */
     private Command<CommandSourceStack> fuerSpieler(Consumer<Player> tat) {
         return zusammenhang -> {
@@ -2400,7 +2454,7 @@ final class ParzellenBefehle {
         if (!(zusammenhang.getSource().getExecutor() instanceof Player spieler)) {
             return Command.SINGLE_SUCCESS;
         }
-        Optional<Location> hier = ortInMarktstadt(spieler);
+        Optional<Location> hier = ortInMarkstadt(spieler);
         if (hier.isEmpty()) {
             return Command.SINGLE_SUCCESS;
         }

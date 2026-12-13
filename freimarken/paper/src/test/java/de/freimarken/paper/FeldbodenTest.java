@@ -87,6 +87,6 @@ class FeldbodenTest {
             }
         }
 
-        assertEquals(3, erde, "wie in der Marktstadt");
+        assertEquals(3, erde, "wie in der Markstadt");
     }
 }

@@ -180,7 +180,7 @@ class FundlisteTest {
         var ohneWelt = Fundliste.ausKonfiguration(mitStellen(
                 "    nah: { art: klick, stufe: leicht, bereich: umland,"
                         + " block: [-50, -60, -50], titel: B }"),
-                Map.of("marktstadt", 200), Kosmetikwerte.VORGABE);
+                Map.of("markstadt", 200), Kosmetikwerte.VORGABE);
 
         assertTrue(ohneWelt.verzeichnis().leer());
         assertTrue(ohneWelt.klagen().getFirst().startsWith("fundstuecke.welt ist \"altfurt\""),

@@ -34,7 +34,7 @@ class KosmetiklisteTest {
     /** Zwei Welten, gegen die die Welten der Laufspur und des Feuerwerks geprueft werden. */
     private static final String WELTEN = """
             welten:
-              marktstadt:
+              markstadt:
                 art: raster
               altfurt:
                 art: flach
@@ -83,24 +83,30 @@ class KosmetiklisteTest {
                 // [09.12.2026, C14] +2 Pferdekosmetik (Decke, Namensfarbe).
                 // [08.12.2026] 48 Posten mit den neuen, den Saisonposten (A4/E9) und den
                 // Spuren fuer Pfeil, Flug und Ritt (A2/E7).
-                "Kosmetik: 55 Posten (je Art: titel 20, namensfarbe 5, chatfarbe 4, laufspur 7,"
+                // [12.12.2026, I44] +2 weitere Heimatpunkte (5 und 8 Goldmark).
+                // [Q45 G3] +7 Titel der Minibosse (Merge 45).
+                "Kosmetik: 64 Posten (je Art: titel 27, namensfarbe 5, chatfarbe 4, laufspur 7,"
                         + " feuerwerk 4, stadtbanner 2, kartenfarbe 2, pfeilspur 2, flugspur 1,"
-                        + " reitspur 1, pferdedecke 1, pferdename 1, haustier 5) von 2 Goldmark (2000"
-                        + " Mark) bis 6 Goldmark (6000"
-                        + " Mark); der teuerste ist laufspur-schnee. Nur als Belohnung:"
+                        + " reitspur 1, pferdedecke 1, pferdename 1, haustier 5, heimatplatz 2)"
+                        + " von 2 Goldmark (2000 Mark) bis 8 Goldmark (8000"
+                        + " Mark); der teuerste ist heimatplatz-zwei. Nur als Belohnung:"
                         + " titel-spurensucher, titel-entdecker, titel-hafenkapitaen,"
                         + " titel-turmlaeufer, titel-reiter, titel-himmelsstuermer,"
                         + " titel-meisterschuetze, titel-faehrtenleser, titel-goenner,"
-                        + " titel-maezen, titel-stadtvater. Saison: 8 Posten (laufspur-schnee"
+                        + " titel-maezen, titel-stadtvater, titel-bezwinger-hochwald,"
+                        + " titel-bezwinger-kornmark, titel-bezwinger-stollenberg,"
+                        + " titel-bezwinger-nether, titel-bezwinger-end,"
+                        + " titel-bezwinger-wolkenwerder, titel-bezwinger-hafenwerder."
+                        + " Saison: 8 Posten (laufspur-schnee"
                         + " 12/1, titel-winterwanderer 12, feuerwerk-silvester 12/1,"
                         + " laufspur-bluete 4/5, titel-maienkoenig 5, laufspur-irrlicht 10,"
                         + " titel-erntedank 9/10, pfeilspur-sternschnuppe 8), gerade gueltig: 3.",
                 "Kosmetik im Betrieb: Titel und Namensfarbe im Chat ja, in der Tabliste ja,"
                         + " ueber dem Kopf ja; Laufspur alle 150 ms mit 2 Partikeln, sichtbar"
-                        + " bis 32 Bloecke, in marktstadt, altfurt, freistaedte, hafenwerder,"
+                        + " bis 32 Bloecke, in markstadt, altfurt, freistaedte, hafenwerder,"
                         + " wolkenwerder; Feuerwerk 40 Ticks nach dem Beitritt, je Spieler"
                         + " hoechstens alle 30 Minuten, fuer alle hoechstens alle 5 Sekunden,"
-                        + " in marktstadt, altfurt, freistaedte, hafenwerder, wolkenwerder;"
+                        + " in markstadt, altfurt, freistaedte, hafenwerder, wolkenwerder;"
                         + " Karte an, Vorgabefarbe #9aa5ab, Flaeche 35 %, Rand 80 %, Banner"
                         + " 2fach; Pfeilspur alle 2 Ticks mit 2 Partikeln, hoechstens 100 Ticks je"
                         + " Pfeil; Flugspur alle 4 Ticks mit 3 Partikeln ab 0.5 Bloecken Weg;"
@@ -321,7 +327,7 @@ class KosmetiklisteTest {
         assertEquals(List.of(), ergebnis.klagen());
         assertFalse(ergebnis.werte().schluessel().contains("titel-wanderer"),
                 ergebnis.werte().schluessel().toString());
-        assertEquals(54, ergebnis.werte().posten().size());
+        assertEquals(63, ergebnis.werte().posten().size());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten.titel-wanderer"
                 + " steht auch unter muenzhaus.katalog.titel-wanderer"),
                 ergebnis.bericht().toString());
@@ -358,7 +364,8 @@ class KosmetiklisteTest {
     void zuVielePosten() {
         StringBuilder datei = new StringBuilder("muenzhaus:\n  kosmetik:\n"
                 + "    laufspur:\n      anzahl: 7\n    posten:\n");
-        for (int nummer = 0; nummer <= 64; nummer++) {
+        // Eine Zeile ueber der Grenze (Merge 45: 80 statt 64).
+        for (int nummer = 0; nummer <= de.freimarken.kern.Muenzwerte.HOECHSTE_POSTENZAHL; nummer++) {
             datei.append("      titel-").append(nummer)
                     .append(":\n        art: titel\n        preis: 2\n");
         }
@@ -378,7 +385,7 @@ class KosmetiklisteTest {
                 muenzhaus:
                   kosmetik:
                     laufspur:
-                      welten: [marktstadt, Altfurt, mondbasis]
+                      welten: [markstadt, Altfurt, mondbasis]
                     feuerwerk:
                       welten: []
                 """);
@@ -386,7 +393,7 @@ class KosmetiklisteTest {
         assertEquals(1, ergebnis.klagen().size(), ergebnis.klagen().toString());
         assertTrue(klagtUeber(ergebnis, "muenzhaus.kosmetik.laufspur.welten: Die Welt"
                 + " \"mondbasis\" steht nicht in welten:"), ergebnis.klagen().toString());
-        assertEquals(List.of("marktstadt", "altfurt"),
+        assertEquals(List.of("markstadt", "altfurt"),
                 List.copyOf(ergebnis.werte().spur().welten()));
         assertEquals(Set.of(), ergebnis.werte().feuerwerk().welten(),
                 "eine leere Liste GILT - in keiner Welt");
@@ -398,12 +405,12 @@ class KosmetiklisteTest {
     @Test
     @DisplayName("11 - die Welten ab Werk: eine, die es nicht gibt, faellt weg - im Bericht")
     void vorgabeweltenGeprueft() {
-        // Der Abschnitt welten: kennt nur marktstadt und altfurt; die Vorgabe nennt fuenf.
+        // Der Abschnitt welten: kennt nur markstadt und altfurt; die Vorgabe nennt fuenf.
         var ergebnis = lies(WELTEN + "muenzhaus:\n  kosmetik:\n    anzeige:\n"
                 + "      chat: true\n");
 
         assertEquals(List.of(), ergebnis.klagen());
-        assertEquals(List.of("marktstadt", "altfurt"),
+        assertEquals(List.of("markstadt", "altfurt"),
                 List.copyOf(ergebnis.werte().spur().welten()));
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.laufspur.welten: Die"
                 + " ausgelieferte Welt \"hafenwerder\" steht nicht in welten: - sie faellt"
@@ -498,7 +505,7 @@ class KosmetiklisteTest {
                       verzoegerung-ticks: 2
                       pause-minuten: 1440
                       abstand-sekunden: 0
-                      welten: [marktstadt]
+                      welten: [markstadt]
                     karte:
                       an: false
                       vorgabe-farbe: "#ABCDEF"
@@ -511,14 +518,14 @@ class KosmetiklisteTest {
         var werte = ergebnis.werte();
         assertEquals(new Kosmetikwerte.Anzeige(false, true, false), werte.anzeige());
         assertEquals(new Kosmetikwerte.Spurwerte(50, 32, 10, Set.of("altfurt")), werte.spur());
-        assertEquals(new Kosmetikwerte.Feuerwerkwerte(2, 1440, 0, Set.of("marktstadt")),
+        assertEquals(new Kosmetikwerte.Feuerwerkwerte(2, 1440, 0, Set.of("markstadt")),
                 werte.feuerwerk());
         assertEquals(new Kosmetikwerte.Kartenwerte(false, "#abcdef", 0, 100, 4),
                 werte.karte());
         assertTrue(berichtetUeber(ergebnis, "Laufspur alle 50 ms mit 10 Partikeln, sichtbar"
                 + " bis 32 Bloecke, in altfurt; Feuerwerk 2 Ticks nach dem Beitritt, je"
                 + " Spieler hoechstens alle 1440 Minuten, fuer alle hoechstens alle 0"
-                + " Sekunden, in marktstadt; Karte AUS (Stadtschmuck ist nicht zu kaufen),"
+                + " Sekunden, in markstadt; Karte AUS (Stadtschmuck ist nicht zu kaufen),"
                 + " Vorgabefarbe #abcdef, Flaeche 0 %, Rand 100 %, Banner 4fach; Pfeilspur"),
                 ergebnis.bericht().toString());
     }
@@ -532,7 +539,7 @@ class KosmetiklisteTest {
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.anzeige.kopf steht nicht in"
                 + " deiner config.yml - es gilt true."), ergebnis.bericht().toString());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten steht nicht in deiner"
-                + " config.yml - es gilt 55 Posten."), ergebnis.bericht().toString());
+                + " config.yml - es gilt 64 Posten."), ergebnis.bericht().toString());
         assertEquals(Kosmetikwerte.VORGABE_POSTEN, ergebnis.werte().posten());
     }
 

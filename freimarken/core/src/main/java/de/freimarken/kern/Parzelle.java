@@ -6,7 +6,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Ein Stueck vergebener Besitz - eine Parzelle in der Marktstadt oder eine Freistadt.
+ * Ein Stueck vergebener Besitz - eine Parzelle in der Markstadt oder eine Freistadt.
  *
  * <p>Der Name sagt heute weniger, als die Zeile traegt, und das ist Absicht: Alle Arten
  * liegen in derselben Tabelle, siehe {@link Art}. Umbenennen hiesse, 14 Aufrufstellen in
@@ -17,12 +17,12 @@ import java.util.UUID;
  * Stelle, die weiss, wie gross eine Parzelle ist, und ein spaeteres Umstellen des Rasters
  * laesst bestehende Datensaetze unberuehrt.
  *
- * <p>Die Welt steht als SCHLUESSEL (``freimarken:marktstadt``), nicht als Name. Namen sind
+ * <p>Die Welt steht als SCHLUESSEL (``freimarken:markstadt``), nicht als Name. Namen sind
  * in Paper seit 26.1 nicht mehr der Bezugspunkt, und ein Fremdschluessel auf einen Namen
  * muss spaeter wandern.
  *
  * @param id          laufende Nummer, vom Lager vergeben
- * @param welt        Weltschluessel, z.B. {@code freimarken:marktstadt}
+ * @param welt        Weltschluessel, z.B. {@code freimarken:markstadt}
  * @param x           Parzellennummer auf der X-Achse
  * @param z           Parzellennummer auf der Z-Achse
  * @param eigentuemer wem sie gehoert
@@ -164,7 +164,7 @@ public record Parzelle(
                     + " einen Namen, nicht " + art.schluessel() + ": " + name);
         }
         // DIE BUERGERRECHTE GEHOEREN ZUR ART, genau wie der Name: Buerger hat nur eine
-        // Freistadt. Ein Recht an einer Marktstadtparzelle waere eine Zeile in
+        // Freistadt. Ein Recht an einer Markstadtparzelle waere eine Zeile in
         // freistadt_rechte, die niemand je liest - und ein Betreiber, der sie dort
         // findet, sucht nach einer Wirkung, die es nicht gibt.
         //
@@ -204,7 +204,7 @@ public record Parzelle(
         // jede frisch gegruendete hat keine, und genau daran haengt die Auflage aus
         // Plan 16. Eine Parzelle MIT Regeln dagegen waere ein Text, den niemand je
         // liest: Angezeigt wird er beim Betreten einer Stadt, und auf einer
-        // Marktstadtparzelle betritt man keine.
+        // Markstadtparzelle betritt man keine.
         if (art != Art.FREISTADT && regeln != null) {
             throw new IllegalArgumentException("Nur eine Freistadt hat Regeln, nicht "
                     + art.schluessel() + ": " + regeln);
@@ -272,10 +272,10 @@ public record Parzelle(
      *
      * <p>Die Gegenfrage zu {@link #istFreistadt}, und beide zusammen machen die Zeile
      * dreiwertig: Bis zum 18.11.2026 war alles, was keine Freistadt war, eine
-     * Marktstadtparzelle - sieben Riegel in dieser Klasse fragen so. Eine Insel traegt
+     * Markstadtparzelle - sieben Riegel in dieser Klasse fragen so. Eine Insel traegt
      * genauso wenig Namen, Kasse, Regeln und Besuchstag wie eine Parzelle, also mussten
      * jene Riegel NICHT angefasst werden; wer hier aber etwas baut, das nur fuer die
-     * Marktstadt gilt, fragt ab jetzt diese Methode und nicht mehr {@code !istFreistadt}.
+     * Markstadt gilt, fragt ab jetzt diese Methode und nicht mehr {@code !istFreistadt}.
      */
     public boolean istWerder() {
         return art == Art.WERDER;

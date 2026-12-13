@@ -81,7 +81,7 @@ class WolkenbodenTest {
                 Wolkenplan.Stueck.GELAENDER));
         assertEquals(Stadtboden.oberflaeche(de.freimarken.kern.Rasterplan.Feld.MAUER),
                 block(Wolkenplan.Insel.ANKUNFT, Wolkenplan.Stueck.WIESE),
-                "dasselbe Material wie die Mauern der Marktstadt - was in Freimarken"
+                "dasselbe Material wie die Mauern der Markstadt - was in Freimarken"
                         + " gebaut und nicht gewachsen ist, sieht gleich aus");
     }
 

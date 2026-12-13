@@ -1,5 +1,5 @@
 # ============================================================================
-# DIE TORE AM BUNDESMARKT
+# DIE TORE IN ALTFURT
 # ============================================================================
 # Jedes Tor ist ein Quader in der Ankunftswelt (reisen.ankunftswelt, also
 # Altfurt). Wer hineintritt, reist in die Welt, deren Namen der Eintrag traegt.
@@ -22,10 +22,16 @@
 # verloren. Eine eigene Datei kann das Plugin verantworten.
 #
 # WO DIE ACHT AUSGELIEFERTEN TORE STEHEN: Es sind die Nischen der vier
-# Torhaeuser, je zwei - sie stehen in der config.yml unter bauten.torhaeuser,
-# und Torhausplan rechnet daraus die Quader. Altfurt ist art: flach, der Boden
+# Torhaeuser, je zwei - ihre Quader stehen unten als Eintraege. Ein Torhausplan
+# rechnet seit dem 12.12.2026 nichts mehr. Altfurt ist art: flach, der Boden
 # also ueberall auf y -61 und der erste freie Block auf y -60. Darum ist jeder
 # Torquader drei Bloecke hoch von y -60 bis -58.
+#
+# MIT DER GEBAUTEN STADT [12.12.2026]: Das Einspielen der Altfurt-Lieferung
+# ersetzt die Eintraege durch die zehn Tore der Torbauten - die Tore nach
+# Vogtei und Stollenberg stehen dort im Westtor - und leert bauten.torhaeuser.
+# Die acht Nischen oben gelten nur fuer die flache Ankunftswelt ohne
+# Lieferung; dort fuehrt /warp nach Vogtei und Stollenberg.
 #
 # DAS MAUERWERK IST VON HAND ZU BAUEN (Plan 2.1 nennt die Gebaeude). Bis dahin
 # ist ein Tor eine unsichtbare Tuer; das Protokoll sagt beim Start, durch welche
@@ -34,7 +40,7 @@
 # ZU JEDEM EINTRAG:
 #   wo:   eine Notiz, die das Plugin nicht auswertet - bei den ausgelieferten
 #         Toren ist es die Nische, aus der der Quader gerechnet ist. Die
-#         Nischen selbst stehen in der config.yml unter bauten.torhaeuser.
+#         Nischen selbst standen bis zum 12.12.2026 unter bauten.torhaeuser.
 #   von:  die eine Ecke, drei ganze Zahlen [x, y, z], eingeschlossen
 #   bis:  die andere Ecke, ebenso eingeschlossen
 #
@@ -52,7 +58,7 @@
 # ============================================================================
 
 tore:
-  marktstadt:
+  markstadt:
     wo: "Osttorhaus, nordliche Nische - gerechnet von Torhausplan"
     von: [106, -60, -4]
     bis: [108, -58, -4]

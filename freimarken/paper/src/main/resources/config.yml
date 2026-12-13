@@ -20,6 +20,17 @@ datenbank:
   url: ""
   benutzer: ""
   passwort: ""
+  # Antwortfrist waehrend der Schemaschritte beim Start, in Sekunden (5 bis 86400, ab
+  # Werk 600). Sonst gilt fuer jede Anweisung die Antwortfrist von 5 s, und ein ALTER ueber
+  # eine grosse Tabelle braeche den Start mittendrin ab. Nur beim Start gelesen.
+  schema-frist-sekunden: 600
+  # Wie oft eine Lesung versucht wird, die an einer abgerissenen Verbindung scheitert -
+  # jeder weitere Versuch auf einer neuen (1 bis 5, ab Werk 2, 1 = nie wiederholen). Nie in
+  # einer Buchung, nie nach abgelaufener Antwortfrist. Nur beim Start gelesen.
+  lese-versuche: 2
+  # Abstand vor einer solchen Wiederholung in Millisekunden (0 bis 2000, ab Werk 100).
+  # Nur beim Start gelesen.
+  lese-abstand-ms: 100
 
 # Was Grund und Boden kosten. Plan 12a.6: "Alles, was sich sinnvoll anpassen laesst, ist
 # im Dashboard anpassbar." Diese Datei ist die Zwischenstufe dorthin - was dort spaeter
@@ -241,6 +252,7 @@ wirtschaft:
     # drachenfluege.preis-vorgabe.
     drachenflug-freischaltung: ""
     drachenflug-preis: ""
+    hochwald-sicherung: ""
 
 parzellen:
   # Wie viele Parzellen ein Spieler ohne besonderes Recht haben darf.
@@ -267,7 +279,10 @@ parzellen:
   # Das ist eine eigene Grenze und nicht dieselbe wie hoechstzahl: Wie viele Parzellen
   # jemand besitzt, bremst das Flaechenhorten; wie viele davon er zu EINEM Grundstueck
   # verbinden darf, entscheidet, wie gross ein einzelnes Bauwerk werden kann. Vier Felder
-  # im Quadrat sind 135 x 135 Bloecke.
+  # im Quadrat sind beim Raster 24 x 32 x 7 (welten.markstadt.raster) 55 x 71 Bloecke
+  # (24 + 7 + 24 auf X, 32 + 7 + 32 auf Z); beim alten Raster 64 x 64 x 7 waren es
+  # 135 x 135. Die Zahlen hier zaehlen Felder, nicht Bloecke - ein kleineres Raster
+  # macht jede Gruppe kleiner, ohne dass sich hier etwas aendert.
   #
   # AUCH HIER DIE REISENDENZAHL: Eine Gruppe aus EINEM Feld ist keine Gruppe - der
   # Reisende kann also gar nicht zusammenlegen, und genau das ist der erste Rangvorteil
@@ -324,7 +339,9 @@ raenge:
   #
   # Je Stufe drei Tabellen, alle drei duerfen fehlen:
   #   bedingungen: - was erfuellt sein muss. Es gibt taetige-stunden,
-  #     anwesenheit-stunden, parzellen, beruf, guthaben und rundgang. Eine 0 ist keine Bedingung,
+  #     anwesenheit-stunden, parzellen, beruf, guthaben, rundgang und parzelle-bebaut
+  #     (selbst gesetzte Bloecke auf eigenen Parzellen laut Blockbuch; zaehlt nur, was
+  #     noch im Blockbuch steht, siehe blockbuch.frist-tage). Eine 0 ist keine Bedingung,
   #     sondern eine Zeile, die nie wirkt - wer keine will, laesst die Zeile weg.
   #   zahlen:      - welche Obergrenze der Rang hebt. Es gibt parzellen, gruppe, inseln,
   #     wolken und freistaedte; jede wird zu freimarken.<name>.<zahl>. Heimatpunkte und
@@ -372,6 +389,9 @@ raenge:
         taetige-stunden: 40
         parzellen: 1
         beruf: 1
+        # "Eigene Parzelle bebaut" [Nutzer 12.12.2026]: so viele Bloecke selbst auf
+        # eigenen Parzellen gesetzt (laut Blockbuch). Hoechstens 10000.
+        parzelle-bebaut: 500
       zahlen:
         parzellen: 4
         gruppe: 4
@@ -506,9 +526,8 @@ wechsel:
 # Beitrittsfeuerwerk und Schmuck fuer Freistaedte. Gekauft wird beides mit demselben
 # Befehl, /mark muenzhaus kaufen und dem Namen - darum darf kein Name in beiden Teilen
 # stehen. Ein Kosmetikposten mit dem Namen eines Katalogpostens faellt beim Start weg, und
-# die Klage nennt beide Stellen. Haustiere, Rangfarben und weitere Heimatpunkte aus Plan
-# 8.3 gibt es weiterhin nicht: Ein Posten darauf waere echte Goldmark fuer ein Recht, das
-# niemand liest.
+# die Klage nennt beide Stellen. Rangfarbe ist die Namensfarbe, die Namensanzeige der
+# Titel; Haustiere und weitere Heimatpunkte (Art heimatplatz) sind Kosmetikarten.
 #
 # KAUFEN, ANLEGEN, ABLEGEN: /mark muenzhaus kosmetik zeigt die Kosmetik, /mark muenzhaus
 # kaufen mit dem Namen kauft sie (wie den Katalog), /mark muenzhaus tragen und ablegen
@@ -678,9 +697,9 @@ bauten:
     schild: oak_wall_sign
 
   # Je Bau ein Block mit von, bis, tuer, stil und dach. Die Tuerseite ist ein WORT - nord,
-  # ost, sued oder west -, und wo die Oeffnung in dieser Wand sitzt, rechnet das Programm
-  # aus der Mitte. Eine Koordinate hier waere eine zweite Wahrheit: Sie muesste mit dem
-  # Quader wandern.
+  # ost, sued oder west -, und wo die Oeffnung in dieser Wand sitzt, steht in der
+  # gesicherten Datei des Baus. Eine Koordinate hier waere eine zweite Wahrheit: Sie
+  # muesste mit dem Quader wandern.
   #
   # GIEBELSTAENDIG, und das ist der Baustil und keine Laune [23.11.2026]: Ein Hansehaus
   # steht mit dem GIEBEL zur Gasse - schmal vorn, tief nach hinten, hoch. Die Tuerseite ist
@@ -708,7 +727,7 @@ bauten:
   # seiner eigenen Tuerseite.
   #   Am laufenden Server gemessen, warum das zwei Faelle sein muessen: Ein gesicherter
   #   Quader von 11x14x7, nochmals gedreht, ist 7x14x11 - er passt nicht mehr in seinen
-  #   eigenen Quader, und das Haus wird stattdessen gerechnet.
+  #   eigenen Quader, und das Haus wird nicht gesetzt (beklagt).
   # Erlaubt sind dieselben Zeichen wie in einem Namen, denn daraus wird ein Dateiname.
   #
   # Beide Ecken sind EINGESCHLOSSEN. Vertauschst du von und bis, wird sortiert statt
@@ -717,492 +736,35 @@ bauten:
   # Rundgangsstation, damit jeder Bau eine werden kann), mindestens 3 - darunter hat ein Haus kein Inneres.
   #
   # NUR BEIM START GELESEN.
-  haeuser:
-    # DIE SECHS BAUTEN RAHMEN DIE PLAETZE [umgezogen 23.11.2026]. Vorher standen sie
-    # mitten auf einem Platz von 25 x 25; der Betreiber nannte ihn "zu klein und zu
-    # eng". Der Platz ist jetzt 81 x 81, und die Bauten bilden seine Kanten - sie
-    # liegen alle im Band von Ring 41 bis 51 um die Mitte 0 / 0 (den Spawn).
-    #
-    # DIE VIER TORTUERME SIND KEINE HAEUSER MEHR: Sie stehen als TORHAEUSER in der
-    # Stadtmauer, mit den Weltportalen darin - siehe Abschnitt torhaeuser: weiter unten.
-    #
-    # WEST UND OST, giebelstaendig: elf breit zur Gasse, elf tief, vierzehn hoch. Ihre
-    # Tueren zeigen auf den Platz - die westlichen nach OST, die oestlichen nach WEST.
-    buergeramt:
-      von: [-51, -61, -23]
-      bis: [-41, -48, -13]
-      tuer: ost
-      stil: backstein
-      dach: ziegel
-    zunfthaus:
-      von: [-51, -61, 13]
-      bis: [-41, -48, 23]
-      tuer: ost
-      stil: fachwerk
-      dach: ziegel
-    muenzhaus:
-      von: [41, -61, -23]
-      bis: [51, -48, -13]
-      tuer: west
-      stil: gold
-      dach: kupfer
-    kaufmannskontor:
-      von: [41, -61, 13]
-      bis: [51, -48, 23]
-      tuer: west
-      stil: backstein
-      dach: ziegel
-    # DAS RATHAUS ist traufstaendig und breit - sein First laeuft parallel zum Platz.
-    # Es schliesst den Rathausplatz im Sueden ab, mittig auf der Achse.
-    bundesratshaus:
-      von: [7, -61, 41]
-      bis: [39, -46, 51]
-      tuer: nord
-      stil: backstein
-      dach: kupfer
-    # DIE STADTKIRCHE schliesst den Kirchplatz im Norden ab. Schmal und HOCH -
-    # sechsundzwanzig Ebenen, der hoechste Bau der Stadt. Damit hat der Kirchplatz,
-    # was ihm den Namen gibt.
-    stadtkirche:
-      von: [-19, -61, -51]
-      bis: [-7, -36, -41]
-      tuer: sued
-      stil: schiefer
-      dach: kupfer
+  # AB WERK LEER [13.12.2026]: Altfurt ist gebaut und kommt als Welt; ohne
+  # Lieferung gaebe es sechs Klagen je Start, weil die Dateien bauten/<name>.nbt
+  # fehlen. Die Altfurt-Einspielung setzt haeuser: {} ohnehin - wer einen Bau
+  # trotzdem setzen lassen will, traegt ihn so ein und sichert ihn mit
+  # /freimarken altfurt sichern:
+  #   buergeramt:
+  #     von: [-51, -61, -23]
+  #     bis: [-41, -48, -13]
+  #     tuer: ost
+  #     stil: backstein
+  #     dach: ziegel
+  haeuser: {}
 
-  # DIE VIER TORHAEUSER IN DER STADTMAUER [23.11.2026].
-  #
-  # Je Seite der Stadt eines, mittig auf der Achse, im aeusseren Mauerring. 15 Bloecke
-  # breit, 9 tief, 11 hoch: zwei Tuerme von vier Bloecken, dazwischen ein Durchgang von
-  # sieben, darueber ein Giebeldach, und die Tuerme ragen mit ihrer Brustwehr darueber.
-  #
-  # DER DURCHGANG ENDET AN DER MAUER, und das ist der Sinn: Die Stadtmauer ist
-  # GESCHLOSSEN. Man geht in das Torhaus hinein, nicht hindurch - und findet darin links
-  # und rechts je eine Nische mit einem Portal in eine andere Welt. Hinter dem Portal
-  # steht eine Glasscheibe, dahinter das Diorama der Zielwelt: Man SIEHT, wohin man geht.
-  #
-  # KEINE KOORDINATEN HIER: Der Ort eines Torhauses folgt aus der Stadt. Was du
-  # einstellst, ist, WELCHE WELT hinter welcher Nische liegt. "links" ist die Nische auf
-  # der Seite des kleineren Laengsmasses - an Nord und Sued also die westliche, an Ost
-  # und West die noerdliche.
-  #
-  # DIE NISCHE IST DAS TOR: Ihr Quader muss mit dem Eintrag tore.<welt> in tore.yml
-  # uebereinstimmen (bis zum 25.11.2026 war das welten.<welt>.tor). Der
-  # Start rechnet ihn nach und KLAGT mit den richtigen Zahlen, wenn er abweicht - die
-  # Datei bleibt die Wahrheit, du bekommst nur gesagt, was dort stehen muesste.
-  #
-  # NUR BEIM START GELESEN.
-  torhaeuser:
-    nord:
-      links: hochwald
-      rechts: kornmark
-    ost:
-      links: marktstadt
-      rechts: freistaedte
-    sued:
-      links: hafenwerder
-      rechts: wolkenwerder
-    west:
-      links: nether
-      rechts: end
-
-  # WAS HINTER EINEM PORTAL ZU SEHEN IST - je Welt eine Mischung von Bloecken.
-  #
-  # Drei mal drei Bloecke hinter einer Glasscheibe, eine Ebene tief. Das ist kein
-  # Landschaftsbau, sondern ein BLICK: Netherrack mit Magma und Glut sagt in drei
-  # Bloecken mehr als eine Tafel mit Aufschrift.
-  #
-  # Die Gewichtung steckt in der Liste, wie beim Pflaster: Wer einen Block dreimal
-  # eintraegt, bekommt ihn dreimal so oft.
-  #
-  # LAVA UND FEUER SIND ERLAUBT: Das Diorama ist von Mauerwerk und Glas vollstaendig
-  # eingeschlossen - nach aussen liegt noch eine Ebene Stein, damit nichts in die Gasse
-  # am Wehrgang laeuft. air wird GEKLAGT: Luft waere ein Loch in der Stadtmauer.
-  #
-  # Eine Welt ohne Eintrag bekommt Mauerwerk hinter ihrem Portal. Das ist kein Fehler.
-  #
-  # NUR BEIM START GELESEN.
-  dioramen:
-    marktstadt:
-      - stone_bricks
-      - stone_bricks
-      - cobblestone
-      - oak_planks
-      - bricks
-      - glass
-    freistaedte:
-      - grass_block
-      - grass_block
-      - oak_log
-      - stone_bricks
-      - cobblestone
-    hafenwerder:
-      - water
-      - water
-      - sand
-      - sand
-      - oak_log
-      - gravel
-    wolkenwerder:
-      - white_wool
-      - white_wool
-      - white_wool
-      - light_blue_wool
-      - quartz_block
-      - glass
-    hochwald:
-      - spruce_log
-      - spruce_leaves
-      - spruce_leaves
-      - podzol
-      - moss_block
-      - fern
-    kornmark:
-      - hay_block
-      - hay_block
-      - wheat
-      - farmland
-      - oak_fence
-      - dirt
-    nether:
-      - netherrack
-      - netherrack
-      - netherrack
-      - magma_block
-      - lava
-      - nether_bricks
-      - fire
-    end:
-      - end_stone
-      - end_stone
-      - end_stone
-      - obsidian
-      - purpur_block
-      - black_concrete
-
-  # DIE GERECHNETE STADT ALTFURT [23.11.2026].
-  #
-  # Die Bauten oben sind Handarbeit: Jeder hat einen Namen, eine Aufgabe und seine
-  # Baustoffe. Eine STADT hat das nicht - sie hat Gassen, Plaetze und Haeuserzeilen, in
-  # denen ein Haus einfach nur ein Haus ist. Darum wird sie GERECHNET und nicht
-  # eingetragen: Zweihundert Quader von Hand waeren nicht nur Arbeit, sondern eine
-  # Fehlerquelle - du muesstest jeden gegen jeden anderen auf gemeinsame Bloecke pruefen,
-  # und zwei Bauten, die sich Bloecke teilen, werden BEIDE verworfen.
-  #
-  # WAS ENTSTEHT, von der Mitte des Marktes (0 / 0, der Spawn) nach aussen:
-  #
-  #       0 ..  40   die drei Plaetze, zusammen 81 x 81 Bloecke
-  #      41 ..  51   der Kern - die Bauten oben RAHMEN die Plaetze, UNBERUEHRT
-  #      52 ..  56   die erste Ringgasse, fuenf breit
-  #      57 ..  67   eine Haeuserzeile, Tueren zur Ringgasse
-  #      68 ..  78   eine Haeuserzeile, Tueren zur naechsten Gasse
-  #      79 ..  83   die zweite Ringgasse
-  #      84 ..  94   eine Haeuserzeile
-  #      95 .. 105   eine Haeuserzeile
-  #     106 .. 110   die Gasse am Wehrgang
-  #     111 .. 113   die Stadtmauer, drei dick, sechs hoch und GESCHLOSSEN
-  #
-  # DIE PLAETZE, von Nord nach Sued:
-  #
-  #     -27 .. -10   Kirchplatz vor der Stadtkirche, 18 tief
-  #      -9 ..  -7   Platzkante: Baumreihe und Brunnen, 3 breit
-  #      -6 ..  26   der Marktplatz selbst, 33 tief - hier kommt man an
-  #      27 ..  29   Platzkante
-  #      30 ..  53   Rathausplatz vor dem Bundesratshaus, 24 tief
-  #
-  # Ein Platz von 81 x 81 ist als EINE Flaeche ein Feld und kein Platz - darum die
-  # Dreiteilung. Die Kanten sind keine Mauern, sondern Bepflanzung: Man geht
-  # hindurch, aber man sieht, dass der Platz hier aufhoert.
-  #
-  # Dazu vier Radialgassen auf den Achsen der Mitte - sie schneiden jede Zeile und
-  # enden an einem TORHAUS. DIE MAUER IST GESCHLOSSEN: Die Portale in die anderen
-  # Welten stehen in den Torhaeusern, und ein Torhaus ist ein Bau aus der Liste
-  # haeuser: oben - es wird nach dem Pflaster gesetzt und ersetzt das Stueck Mauer,
-  # auf dem es steht.
-  #
-  # DIE ECKEN BLEIBEN FREI: Dort stiessen die Zeile der Nordseite und die der Westseite
-  # aufeinander. Statt sie zu verzahnen, bleibt die Ecke ein kleiner Platz.
-  #
-  # DIE MITTE IST DER SPAWN, 0 / 0: Die Bauten oben rahmen den Platz von x -40..40 und
-  # z -40..40 im Band von Ring 41 bis 51 um ihn. Gemessen wurde sie im alten Rahmen
-  # zwischen den damaligen Flankenhaeusern; am 24.11.2026 ist die ganze Stadt auf 0/0
-  # gewandert - wer aeltere Notizen liest, zieht 72 von x und 13 von z ab. Wer die Bauten
-  # oben verschiebt, verschiebt die Stadt NICHT mit: Ihre Mitte steht im Programm, weil
-  # an ihr jeder Ring haengt.
-  #
-  # WAS DIE STADT NICHT ANFASST: die Bauten oben, die Ladeneinheiten und die Tore. Ihr
-  # Boden gehoert ihnen, das Pflaster laeuft darum herum. Der Startbericht nennt, wie
-  # viele Bloecke das waren - eine unerwartet grosse Zahl heisst, dass ein Quader im Weg
-  # liegt.
-  #
-  # NUR BEIM START GELESEN, wie alles an Altfurt.
+  # DIE GERECHNETE STADT IST GESTRICHEN [Nutzerentscheid 12.12.2026]: Altfurt ist gebaut
+  # und kommt als Welt (Altfurt-Einspielung). Stadtplan, Torhaeuser, Dioramen, Pflaster
+  # und Platzgruen rechnet das Plugin nicht mehr. Die zwei Zeilen darunter bleiben nur
+  # als Anker fuer die Altfurt-Einspielung, die sie setzt - wirken tun sie nicht. Steht
+  # bauen auf true oder ein Eintrag unter torhaeuser, klagt der Start; ebenso je Zeile
+  # ueber stadt.quartiere, stadt.vorlagen, pflaster, platzgruen und dioramen.
   stadt:
-    # Ob die Stadt ueberhaupt entsteht.
-    #
-    # false heisst: Es stehen nur die Bauten oben, und der Boden bleibt, wie der
-    # Weltgenerator ihn gemacht hat. Wer Altfurt von Hand bauen will, stellt das hier ab.
-    #
-    # GEBAUT WIRD NUR, WAS FEHLT: Das Pflaster wird an EINEM Block erkannt (der Mitte des
-    # Marktes), jedes Haus an seiner Wandecke eine Ebene ueber dem Boden. Ein Start, der
-    # jedes Mal zweihunderttausend Bloecke neu setzt, raeumte jede Einrichtung ab. Wer ein
-    # Haus neu setzen will, nimmt seine Wandecke weg; wer neu pflastern will, den Block in
-    # der Mitte des Marktes.
-    bauen: true
-    # Wie viele Quartiere um den Kern liegen - ein Quartier ist eine Gasse und zwei
-    # Zeilen, zusammen 27 Bloecke tief.
-    #
-    # Zwei ab Werk: Das sind rund 180 Haeuser und eine Kante von 175 Bloecken. Eins waere
-    # wieder nur ein Ring um einen Platz; zwei sind eine Stadt mit einer Gasse darin, die
-    # nicht am Rand liegt.
-    #
-    # HOECHSTENS NEUN, und das ist Arbeit, nicht Platz: Neun Quartiere sind eine gute
-    # Viertelminute Serverstillstand beim Start. Platz waere fuer mehr - seit die Mitte
-    # auf 0/0 liegt, passen zwoelf in kante: 800. Reicht die Stadt doch ueber die
-    # Weltgrenze, wird ein Quartier weniger gebaut. Eine groessere Zahl als neun wird
-    # geklagt, und es gilt die Zwei.
-    #
-    # DIE STADT WAECHST SCHNELLER ALS DIE ZAHL, denn jeder Ring ist laenger als der
-    # vorige. Gemessen am 23.11.2026, Haeuser und Bloecke zusammen mit dem Pflaster:
-    #
-    #   1 Quartier    60 Haeuser      74 000 Bloecke    Kante 121
-    #   2 Quartiere  180 Haeuser     206 000 Bloecke    Kante 175
-    #   3 Quartiere  365 Haeuser     402 000 Bloecke    Kante 229
-    #   5 Quartiere  894 Haeuser     993 000 Bloecke    Kante 337
-    #  10 Quartiere 3347 Haeuser   3 657 000 Bloecke    Kante 607
-    #
-    # Rechne mit etwa einer Sekunde Bauzeit je zweihunderttausend Bloecke - EINMAL,
-    # beim ersten Start. Zehn Quartiere halten den Server also eine gute
-    # Viertelminute an; darum ist bei zehn Schluss, unabhaengig von der Weltgroesse.
-    #
-    # UND DIE WELTKANTE GILT AUSSERDEM: Passt die Stadt nicht in welten.<welt>.kante,
-    # wird je Quartier eine Klage geschrieben und eines weniger gebaut - hinter der
-    # Weltgrenze kommt niemand hin.
-    #
-    # EINE ZAHL ZU AENDERN WIRKT AUF EINER BESTEHENDEN WELT NUR HALB: Verkleinern
-    # laesst die alte Mauer mitten in der Stadt stehen (das Pflaster schreibt nur die
-    # Bodenebene und kann sie nicht abtragen) - der Start MELDET das mit dem Ring,
-    # auf dem sie steht. Vergroessern pflastert die neuen Baender nicht, solange der
-    # Block in der Mitte des Marktes liegt; nimm ihn weg, dann wird neu gepflastert.
-    quartiere: 2
-    # DIE VORLAGEN, aus denen die Zeilenhaeuser gesetzt werden.
-    #
-    # LEER heisst: Die Haeuser werden GERECHNET - Breite 5, 7 oder 9 zur Gasse, Tiefe 9
-    # bis 11, Hoehe 12 bis 16, Fachwerk ueber steinernem Erdgeschoss. Das ist die
-    # Rueckfallform, und sie bleibt es: Sie braucht keine Datei und sieht ueberall gleich
-    # gut (und gleich) aus.
-    #
-    # STEHT HIER EIN NAME, wird stattdessen die Datei bauten/<name>.nbt gesetzt - so oft,
-    # wie die Stadt sie braucht, gedreht nach der Tuerseite. Die Stadt legt die Parzellen
-    # dann GENAU nach den Massen der Dateien; sie erfindet keine mehr.
-    #
-    # SO KOMMST DU ZU EINER VORLAGE:
-    #   1. Bau das Haus irgendwo in Altfurt, mit der Tuer nach NORDEN (Normlage - gedreht
-    #      wird beim Setzen).
-    #   2. Trag seinen Quader unter haeuser: ein, mit einem Namen.
-    #   3. /freimarken altfurt sichern <name> - das schreibt bauten/<name>.nbt.
-    #   4. Trag den Namen hier ein. Den Eintrag unter haeuser: kannst du danach
-    #      herausnehmen; die Datei bleibt.
-    #
-    # WAS GEPRUEFT WIRD, je Name und mit eigener Klage:
-    #   - Gibt es die Datei? Fehlt sie, wird der Name uebersprungen.
-    #   - Ist sie hoechstens 11 Bloecke tief? Tiefer passt in kein Band.
-    #   - Ist sie tiefer als breit? Nur dann steht sie GIEBELSTAENDIG, also mit der
-    #     Schmalseite zur Gasse - so wie eine Hansezeile aussieht. Breitere werden
-    #     gesetzt, aber es wird gesagt.
-    #
-    # EINE FEHLENDE ODER KAPUTTE DATEI KOSTET KEIN HAUS: Dann rechnet der Bauplan fuer
-    # dieses eine Haus. Lieber ein gerechnetes Haus als ein Loch in der Zeile.
-    #
-    # Mehrere Namen sind BESSER als einer: Die Stadt verteilt sie fest ueber die
-    # Parzellen, und drei verschiedene Haeuser in einer Zeile sehen aus wie eine Stadt.
-    vorlagen: []
-
-  # WOMIT DER BODEN ALTFURTS BELEGT WIRD - je Lage ein Block.
-  #
-  # Die Lagen sind die Baender der Tafel oben: markt, kern, ringgasse, radialgasse,
-  # eckplatz, zeile, mauer, aussen.
-  #
-  # WAS HIER FEHLT, BLEIBT BEIM WERK - du musst nicht die ganze Tafel abschreiben, um
-  # eine Gasse umzustellen. Ein unbekannter Blockname wird geklagt, und es gilt der
-  # Werkstoff: Ein Tippfehler, der ein graues Pflaster macht, sieht sonst aus wie eine
-  # Entscheidung.
-  #
-  # "aussen" GIBT ES NICHT als Schluessel, und ein Eintrag dort wird geklagt: Jenseits
-  # der Mauer wird nicht gepflastert. Das Pflaster geht genau den Umriss der Stadt ab,
-  # und dessen Weite IST der aeussere Ring - die Lage "aussen" beginnt erst dahinter
-  # und kommt im Pflasterlauf nie vor. Ein Schluessel, der gelesen wird, im
-  # Startbericht steht und doch keinen Block setzt, ist schlimmer als keiner.
-  #
-  # JE LAGE EINE MISCHUNG, und das ist der Unterschied zwischen einem Weg und einer
-  # FLAECHE: Eine Gasse aus einem einzigen Block sieht aus wie ein Fussboden. Welcher
-  # Block einer Mischung an einer Stelle liegt, ist fest gerechnet - dieselbe Stelle
-  # bekommt nach jedem Neustart denselben Block.
-  #
-  # DIE GEWICHTUNG STECKT IN DER LISTE: Wer einen Block dreimal eintraegt, bekommt ihn
-  # dreimal so oft. Keine zweite Zahl, keine Prozente - du siehst in der Datei, was du
-  # meinst. Ein einzelner Wert statt einer Liste gilt weiter und heisst "nur dieser".
-  #
-  # DIE BLOECKE EINER MISCHUNG MUESSEN ZUSAMMENPASSEN: gleicher Grauwert, nur andere
-  # Koernung. Kopfstein mit Andesit und Kies ist ein Weg; Kopfstein mit Sandstein sind
-  # zwei Staedte in einer.
-  #
-  # air WIRD GEKLAGT UND NICHT GESETZT: Luft ist ein Block, und auf dem Boden einer
-  # Ebene LOESCHT sie ihn - wer dann darueber laeuft, faellt ins Leere. Ein unbekannter
-  # Blockname wird ebenfalls geklagt und FEHLT dann in der Mischung; bleibt davon nichts
-  # uebrig, gilt die Mischung ab Werk.
-  #
-  # NUR BEIM START GELESEN.
-  pflaster:
-    # Der Kirchplatz - der aelteste der drei Plaetze. Ein Kirchhof wird nicht neu
-    # gepflastert, darum ist die Haelfte bemoost.
-    kirchplatz:
-      - stone_bricks
-      - stone_bricks
-      - mossy_stone_bricks
-      - mossy_stone_bricks
-      - cobblestone
-      - andesite
-    # Der Rathausplatz - der gerichtete. Hier zeigt die Stadt, was sie sich leisten
-    # kann.
-    rathausplatz:
-      - smooth_stone
-      - smooth_stone
-      - polished_andesite
-      - polished_andesite
-      - stone_bricks
-      - chiseled_stone_bricks
-    # Die Platzkante - Stein mit Erdinseln, in die Baeume und Brunnen kommen.
-    platzkante:
-      - cobblestone
-      - cobblestone
-      - andesite
-      - podzol
-      - podzol
-      - coarse_dirt
-    # Der Marktplatz - gerichtet und ueber Jahrhunderte geflickt.
-    markt:
-      - polished_andesite
-      - polished_andesite
-      - polished_andesite
-      - smooth_stone
-      - stone_bricks
-      - andesite
-    # Der Platz um die eingetragenen Bauten.
-    kern:
-      - cobblestone
-      - cobblestone
-      - cobblestone
-      - andesite
-      - stone
-      - mossy_cobblestone
-    # Die Ringgassen - ueberwiegend Kopfstein, dazwischen Andesit, Stein und Kies.
-    ringgasse:
-      - cobblestone
-      - cobblestone
-      - cobblestone
-      - cobblestone
-      - andesite
-      - stone
-      - gravel
-      - mossy_cobblestone
-    # Die Gassen von der Mitte nach aussen - die VIER KREUZARME. Sie laufen von der
-    # Marktmitte bis an die Mauer und sind so breit wie der Torhausdurchgang, man geht
-    # also ohne Sprung ins Tor. Wo ein eingetragener Bau einen Arm ueberspannt, fuehrt er
-    # als LAUBE durch ihn hindurch.
-    radialgasse:
-      - cobblestone
-      - cobblestone
-      - cobblestone
-      - stone
-      - andesite
-      - gravel
-    # DIE KANTE DES KREUZARMS - ein Block je Seite, und zwar UNGEMISCHT [24.11.2026].
-    #
-    # Sie ist das einzige Pflaster Altfurts ohne Mischung, und das ist Absicht: Eine
-    # Kante soll eine LINIE sein. Der Arm laeuft ueber fuenf verschiedene Gruende -
-    # Markt, Kirchplatz, Rathausplatz, Platzkante und Kern -, und ohne diese Linie
-    # verschwindet er dort, wo der Grund ihm aehnlich sieht. Eine gemischte Linie liest
-    # das Auge nicht als Linie.
-    #
-    # Nimm hier einen Stoff, der auf keinem der fuenf Plaetze vorkommt. Ab Werk ist das
-    # geschliffener Diorit - der helle, der sonst nirgends in der Stadt liegt.
-    #
-    # Mehrere Eintraege sind erlaubt, machen die Kante aber wieder zu einer Flaeche.
-    bordstein:
-      - polished_diorite
-    # Die Ecke eines Quartiers - dort geht niemand, zwischen den Steinen waechst etwas.
-    eckplatz:
-      - mossy_cobblestone
-      - mossy_cobblestone
-      - cobblestone
-      - gravel
-      - coarse_dirt
-    # Der Hof hinter den Haeusern. Karg und nicht Gras, weil Gras sich ausbreitet und in
-    # die Gassen kriecht.
-    zeile:
-      - coarse_dirt
-      - coarse_dirt
-      - coarse_dirt
-      - gravel
-      - cobblestone
-    # Die Stadtmauer - alter Stein mit Rissen und Flickstellen. Die TUERME sind aus
-    # derselben Mischung: Sie sind Mauerwerk, nur hoeher und vorgetreten.
-    mauer:
-      - deepslate_bricks
-      - deepslate_bricks
-      - deepslate_bricks
-      - deepslate_bricks
-      - cracked_deepslate_bricks
-      - cobbled_deepslate
-      - deepslate_tiles
-
-  # WORAUS DIE BAEUME UND BRUNNEN DER PLATZKANTE SIND [24.11.2026].
-  #
-  # Die Platzkante ist der drei Bloecke breite Streifen zwischen Kirchplatz und Markt und
-  # zwischen Markt und Rathausplatz. Bis zum 24.11.2026 versprach der Abschnitt
-  # pflaster.platzkante dort "Baeume und Brunnen" - und es stand nichts. Jetzt stehen sie.
-  #
-  # WO einer steht, rechnet das Programm: je neun Bloecke ein Standort, die Stelle darin
-  #   gestreut, und um die Mittelachse bleiben fuenf Bloecke frei - dort kommt an, wer die
-  #   Welt betritt, und dort geht er nach Norden und Sueden. Jeder vierte Standort ist ein
-  #   Brunnen. Was du einstellst, ist, WORAUS sie sind.
-  #
-  # stamm und laub sind MISCHUNGEN wie das Pflaster: Die Gewichtung kommt aus der
-  #   Wiederholung. Laub aus genau einem Block sieht aus wie eine gestrichene Kugel.
-  #
-  # FAELLT DER ABSCHNITT WEG, bleibt die Kante Pflaster - ohne Klage. Wer einen durchweg
-  #   steinernen Platz will, loescht ihn.
-  #
-  # NUR BEIM START GELESEN.
-  platzgruen:
-    stamm:
-      - oak_log
-    laub:
-      - oak_leaves
-      - oak_leaves
-      - azalea_leaves
-    # Der Brunnenrand - acht Bloecke Fassung, zwei Ebenen hoch. Sie ist auf allen vier
-    # Seiten geschlossen; nur darum bleibt das Wasser, wo es ist.
-    brunnenrand:
-      - cobblestone
-      - cobblestone
-      - mossy_cobblestone
-      - stone_bricks
-    # Das Wasser darin. Nur der ERSTE Eintrag wird genommen - einen Brunnen aus zwei
-    # Fluessigkeiten gibt es nicht.
-    brunnenwasser:
-      - water
-    # Wie hoch ein Baum wird, in Ebenen (3 bis 10). Die wirkliche Hoehe streut um diesen
-    # Wert einen Block nach oben und unten - zwei gleich hohe Baeume nebeneinander
-    # verraten das Programm.
-    baumhoehe: 5
+    bauen: false
+  torhaeuser: {}
 
 
 
 # DER RUNDGANG DURCH ALTFURT - Plan 10.2 [Schritt 13 Teil D, 21.11.2026].
 #
 # EIN WEG MIT STATIONEN: Plan 10.2 nennt sechs - Buergeramt, Zunfthaus, Markthalle mit
-#   der Freien Truhe, Muenzhaus, Bundesratshaus und das Stadttor in die Marktstadt. Wer
+#   der Freien Truhe, Muenzhaus, Bundesratshaus und das Stadttor in die Markstadt. Wer
 #   eine Station BETRITT, liest zum ersten Mal, was man dort tut; beim zweiten Mal nichts.
 #   Plan 10.2 verlangt "ein Ort, kein Textfenster".
 #
@@ -1836,7 +1398,8 @@ muenzhaus:
     # DIE POSTEN. Je Posten ein Abschnitt, und darin:
     #   art:          titel, namensfarbe, chatfarbe, laufspur, feuerwerk, stadtbanner,
     #                 kartenfarbe, pfeilspur, flugspur, reitspur, pferdedecke,
-    #                 pferdename (Namensfarbe des Pferdes) oder haustier. Alle ausser
+    #                 pferdename (Namensfarbe des Pferdes), haustier oder heimatplatz
+    #                 (ein weiterer Heimatpunkt). Alle ausser
     #                 stadtbanner und kartenfarbe gehoeren dem SPIELER und bleiben bei
     #                 ihm. stadtbanner und kartenfarbe gehoeren der FREISTADT, in der der
     #                 Kaeufer steht - nur ihr Besitzer kauft sie, und sie enden mit ihr.
@@ -1875,6 +1438,13 @@ muenzhaus:
     #                 und Papagei nicht). Ein JUNGTIER folgt dem Spieler, solange es
     #                 angelegt ist. Haustiere sind Kosmetik: sie folgen, kaempfen nicht,
     #                 vermehren sich nicht und lassen nichts fallen. Rufen kostet nichts.
+    #   heimatplatz:  nichts weiter. Ein WEITERER HEIMATPUNKT: Je gekauftem Posten dieser
+    #                 Art hat der Spieler einen Heimatplatz mehr - ueber der Grenze seiner
+    #                 Rangstufe (heimat.plaetze-hoechstens / raenge.leiter) und ohne Mark.
+    #                 Er wirkt ab dem Kauf; Anlegen und Ablegen aendern nichts. Wer mehrere
+    #                 erlauben will, legt mehrere Posten an. Faellt ein Posten weg, ruht
+    #                 sein Platz (der zuletzt gesetzte Heimatpunkt ruht zuerst). Mit
+    #                 nur-mitglied: true zaehlt er nur, solange die Mitgliedschaft laeuft.
     #   feuerwerk:    form (small_ball, large_ball, star, burst oder creeper), farben (1 bis
     #                 8), verblassen (0 bis 8, darf fehlen), funkeln und schweif (true oder
     #                 false; fehlen sie, heissen sie false).
@@ -1957,6 +1527,37 @@ muenzhaus:
         nur-belohnung: true
 
       titel-stadtvater:
+        art: titel
+        nur-belohnung: true
+
+      # Die Titel der MINIBOSSE [Q45 G3] (gegner.yml titel:): je Welt der erste Sieg.
+      # Vogtei-Siege zaehlen zur Kornmark. NUR ALS BELOHNUNG. Weitere Stufen (10, 50)
+      # gehen in gegner.yml, sobald die Postengrenze (64) Platz laesst.
+      titel-bezwinger-hochwald:
+        art: titel
+        nur-belohnung: true
+
+      titel-bezwinger-kornmark:
+        art: titel
+        nur-belohnung: true
+
+      titel-bezwinger-stollenberg:
+        art: titel
+        nur-belohnung: true
+
+      titel-bezwinger-nether:
+        art: titel
+        nur-belohnung: true
+
+      titel-bezwinger-end:
+        art: titel
+        nur-belohnung: true
+
+      titel-bezwinger-wolkenwerder:
+        art: titel
+        nur-belohnung: true
+
+      titel-bezwinger-hafenwerder:
         art: titel
         nur-belohnung: true
 
@@ -2179,6 +1780,17 @@ muenzhaus:
         tier: rabbit
         preis: 3
 
+      # WEITERE HEIMATPUNKTE [12.12.2026] - in Goldmark: je gekauftem Posten ein Platz ueber
+      # der Rangleiter (5 Goldmark sind der Preis des ersten Markplatzes, 5.000 Mark). Den
+      # Namen dazu unter muenzhaus.posten in der sprache.yml.
+      heimatplatz-eins:
+        art: heimatplatz
+        preis: 5
+
+      heimatplatz-zwei:
+        art: heimatplatz
+        preis: 8
+
       # DIE SPUREN FUER PFEIL, FLUG UND RITT [08.12.2026] - in Goldmark. Je Art traegt ein
       # Spieler hoechstens eine, alle vier Spurarten zusammen gehen. Die Sternschnuppe gibt
       # es nur im August zu kaufen.
@@ -2266,7 +1878,7 @@ muenzhaus:
       abstand-ms: 150
       sichtweite: 32
       anzahl: 2
-      welten: [marktstadt, altfurt, freistaedte, hafenwerder, wolkenwerder]
+      welten: [markstadt, altfurt, freistaedte, hafenwerder, wolkenwerder]
 
     # DIE SPUREN FUER PFEIL, FLUG UND RITT [08.12.2026] - Partikel hinter einem Pfeil, beim
     # Gleiten mit Elytren und beim Reiten. Sichtweite und Welten nehmen sie von laufspur:
@@ -2329,7 +1941,7 @@ muenzhaus:
       verzoegerung-ticks: 40
       pause-minuten: 30
       abstand-sekunden: 5
-      welten: [marktstadt, altfurt, freistaedte, hafenwerder, wolkenwerder]
+      welten: [markstadt, altfurt, freistaedte, hafenwerder, wolkenwerder]
 
     # DIE FREISTAEDTE AUF DER KARTE (BlueMap) - je Stadt eine Flaeche, und ein Banner, wenn
     # die Stadt eines traegt.
@@ -2489,18 +2101,20 @@ berufe:
     # Holz und Aufforstung - der Zimmermann an Balken, Tueren, Fachwerk.
     holzfaeller:
       spezialisierungen: [zimmermann]
-    # Acker, Tiere, Zucht - der Mueller an Nahrung und Vorratshaltung.
+    # Acker, Tiere, Zucht - der Mueller an Nahrung und Vorratshaltung (Verdienst-Ereignis:
+    # ein erfuellter Lieferauftrag mit Ware aus verdienst.vorrat).
     bauer:
       spezialisierungen: [mueller]
-    # Fang, mit einem Bonus auf Hafenwerder - der Reeder an Seehandel und Bootsrennen.
+    # Fang, mit einem Bonus auf Hafenwerder - der Reeder an Seehandel und Bootsrennen
+    # (Verdienst-Ereignisse, siehe verdienst.loehne.reeder.ereignis).
     fischer:
       spezialisierungen: [reeder]
     # Monster und Beute - der Gerber an Leder und Ruestung.
     jaeger:
       spezialisierungen: [gerber]
-    # GESETZTE Bloecke, und nur die: Ein Block zahlt nur einmal, und die Markierung dafuer
-    # kommt mit ihrem eigenen Bauschritt. Der Architekt verdient an grossen Bauten und am
-    # Auftragsbau.
+    # GESETZTE Bloecke, und nur die: Ein Block zahlt nur einmal (Blockmarke). Der Architekt
+    # verdient an grossen Bauten und am Auftragsbau (Verdienst-Ereignis: ein abgenommener
+    # Dienstauftrag vom Auftragsbrett).
     baumeister:
       spezialisierungen: [architekt]
 
@@ -2613,6 +2227,10 @@ verdienst:
       fischen: 300
       toeten: 300
       zuechten: 150
+      # ereignis 30 [J44] - Verdienst-Ereignisse (Seehandel, Bootsrennen, Auftragsbau) je
+      #         Stunde UEBER ALLE drei. Ein Mensch schafft weit weniger; die Zahl ist der
+      #         Riegel gegen eine Pendelmaschine, nicht die Kalibrierung.
+      ereignis: 30
 
   # AUS WELCHEN GRUENDEN ein getoetetes Wesen zahlt - die Marke fuer Wesen.
   #
@@ -2654,6 +2272,28 @@ verdienst:
             bamboo_sapling, bamboo, cactus, kelp, cocoa, nether_wart, sweet_berry_bush,
             torchflower_crop, pitcher_crop]
 
+  # WAS EIN LAVA-WASSER-GENERATOR FORMT - Weltregel der Berufe [J44, Entscheid 12.12.2026].
+  #
+  # Ein Pflastersteingenerator liefert an derselben Stelle endlos Stein, den kein Spieler
+  # gesetzt hat. Was Lava und Wasser formen und hier steht, bekommt an seiner Stelle eine
+  # MARKE - wie ein gesetzter Block - und zahlt beim Abbauen nichts (kein Bergbau-Lohn,
+  # keine Fertigkeits-Erfahrung). Die Marke bleibt: Auch der naechste Brocken an derselben
+  # Stelle zahlt nicht.
+  #
+  # Es sind BLOCKNAMEN: cobblestone (fliessende Lava trifft Wasser), stone (Lava fliesst
+  # auf Wasser), basalt (Basaltgenerator), obsidian. Eine LEERE Liste schaltet die Regel
+  # ab - dann zahlt Generatorstein wie gewachsener Stein, gedaempft nur von der Minderung.
+  #
+  # Dazu, ohne Einstellung: Ein KOLBEN, der einen gesetzten (markierten) Block schiebt
+  # oder zieht, nimmt die Marke mit - ein geschobener Block wird nicht zu gewachsenem.
+  generator: [cobblestone, stone, basalt, obsidian]
+  # VORRAT [J44-Behebung, Entscheid 12.12.2026]: Wer am Auftragsbrett einen LIEFERAUFTRAG
+  # mit einer dieser Waren ERFUELLT (die letzte Lieferung), verdient das Ereignis
+  # vorratshaltung (Lohn unter verdienst.loehne.mueller.ereignis). Materialnamen ohne
+  # minecraft:. Eine LEERE Liste schaltet das Ereignis ab.
+  vorrat: [wheat, bread, hay_block, potato, baked_potato, carrot, beetroot, apple,
+    pumpkin_pie, cookie, cake, dried_kelp_block, sugar, cocoa_beans, sweet_berries]
+
     # DIE LOHNLISTE: Beruf, dann Taetigkeit, dann Material, dann Pfennige.
     #
     # ES GIBT KEINEN RUECKFALL IM PROGRAMM. Fehlt dieser Abschnitt, verdient niemand
@@ -2663,9 +2303,12 @@ verdienst:
     #   auseinander. Ausserdem ist das die sichere Richtung: Ein geratener Lohn macht
     #   Geld, das keine Ruecksicherung zurueckholt.
     #
-    # TAETIGKEITEN: abbauen und setzen. Mehr gibt es noch nicht - fangen, toeten,
-    #   zuechten und ernten brauchen je ein eigenes Ereignis im Programm und kommen mit
-    #   ihrem eigenen Bauschritt. Eine unbekannte Taetigkeit ist eine Klage mit Zeile.
+    # TAETIGKEITEN: abbauen, setzen, ernten, fischen, toeten, zuechten und ereignis.
+    #   Unter ereignis steht statt eines Materials ein VERDIENST-EREIGNIS [J44]:
+    #   seehandel (eine Kistenboot-Fahrt zwischen zwei Haefen, siehe seehandel:),
+    #   bootsrennen (im Ziel eines abgerechneten Bootsrennens) und auftragsbau (ein
+    #   abgenommener Dienstauftrag vom Auftragsbrett, gezahlt an den Nehmer). Ein anderer
+    #   Name ist eine Klage. Eine unbekannte Taetigkeit ist eine Klage mit Zeile.
     #
     # DER BERUF muss in berufe.liste stehen, sonst ist der ganze Block uebersprungen -
     #   ein Lohn fuer einen Beruf, den es nicht gibt, ist eine Zeile, die nie wirkt.
@@ -2830,7 +2473,14 @@ verdienst:
         armadillo: 4000
     # Nahrung und Vorratshaltung. Spezialisierung des Bauern - sie zahlt auf ANDERE
     # Namen als er, nicht mehr fuer dieselben.
+    #
+    # vorratshaltung [J44-Behebung]: je erfuelltem Lieferauftrag mit Ware aus
+    # verdienst.vorrat, an den, der die LETZTE Lieferung bringt. 40 Mark - UNTER der
+    # Mindestgebuehr des Auftragsbretts (auftraege.gebuehr-mindestens, 100): Zwei Konten,
+    # die sich gegenseitig Brot bestellen, verlieren dabei Geld.
     mueller:
+      ereignis:
+        vorratshaltung: 4000
       ernten:
         nether_wart: 200
         sweet_berry_bush: 180
@@ -2862,10 +2512,13 @@ verdienst:
     # Seehandel und Bootsrennen. Spezialisierung des Fischers - sie zahlt die SCHAETZE,
     # nicht die Fische.
     #
-    # Seehandel und Bootsrennen selbst sind keine Ereignisse, sondern eigene Systeme; sie
-    # kommen mit ihrem eigenen Bauschritt. Bis dahin verdient der Reeder an dem, was das
-    # Meer hergibt.
+    # Dazu die Verdienst-Ereignisse [J44]: eine Seehandelsfahrt und ein Bootsrennen im
+    # Ziel. Gerechnet: Mit 10 Minuten Abklingzeit sind es hoechstens sechs Fahrten je
+    # Stunde, also bis 900 Mark; ein Bootsrennen gibt es nur zu den geplanten Terminen.
     reeder:
+      ereignis:
+        seehandel: 15000
+        bootsrennen: 8000
       fischen:
         nautilus_shell: 3000
         enchanted_book: 4000
@@ -2951,11 +2604,43 @@ verdienst:
         terracotta: 25
         copper_block: 60
     # Grosse Bauten und Auftragsbau. Spezialisierung des Baumeisters.
+    #
+    # auftragsbau [J44]: je abgenommenem Dienstauftrag, an den Nehmer. 50 Mark - UNTER der
+    # Mindestgebuehr des Auftragsbretts (auftraege.gebuehr-mindestens, 100): Zwei Konten,
+    # die sich gegenseitig Dienste geben, verlieren dabei Geld.
     architekt:
+      ereignis:
+        auftragsbau: 5000
       setzen:
         chiseled_quartz_block: 70
         polished_blackstone_bricks: 70
         copper_grate: 80
+
+# DER SEEHANDEL [J44, Entscheid 12.12.2026] - ein Verdienst-Ereignis des Reeders.
+#
+# Wer in einem KISTENBOOT mit mindestens mindest-ladung Gegenstaenden an Bord von einem
+# Hafen ablegt und einen ANDEREN Hafen derselben Welt erreicht, der mindestens
+# mindest-abstand Bloecke entfernt liegt, hat eine Fahrt geliefert. Gezahlt wird ueber
+# die Lohnliste (verdienst.loehne.<beruf>.ereignis.seehandel) - nur wer den Beruf haelt.
+# Wer unterwegs aussteigt, verliert die Fahrt.
+#
+# /freimarken neuladen uebernimmt alles hier.
+seehandel:
+  # true oder false.
+  an: true
+  # So viele Gegenstaende muessen beim Ablegen UND beim Anlegen im Boot liegen. 1 bis 1728.
+  mindest-ladung: 64
+  # So weit muessen zwei Haefen auseinander liegen (Bloecke, waagerecht). 16 bis 100000.
+  mindest-abstand: 300
+  # So lange nach einer bezahlten Fahrt zahlt die naechste nicht (Minuten, je Spieler).
+  # 0 bis 1440. Gegen zwei Haefen als Pendelmaschine; dazu die Stundenmenge ereignis.
+  abklingzeit-minuten: 10
+  # DIE HAEFEN - eine Bauseite: Name, dann welt (wie unter welten:), x, z und radius
+  # (1 bis 256, ohne Angabe 16). Unter zwei Haefen gibt es keinen Seehandel.
+  #   haefen:
+  #     nordkai: {welt: hafenwerder, x: 120, z: -340, radius: 20}
+  #     suedkai: {welt: hafenwerder, x: -80, z: 610, radius: 20}
+  haefen: {}
 
 # DER BUNDESMARKT - was der Bund ankauft und zu welchem Preis.
 #
@@ -3354,6 +3039,15 @@ freistaedte:
   # NUR BEIM START GELESEN.
   welt: freistaedte
 
+  # DER VERTEILER auf dem Ankunftsfeld [E43n]: eine schwebende Tafel mit den Staedten,
+  # die einen Teleporter haben; ein Rechtsklick darauf schickt die Liste klickbar in den
+  # Chat (/warp freistadt NAME). [dx, dy, dz] ist der ABSTAND zum Erscheinungspunkt der
+  # Welt (Mitte des Ankunftsfeldes), keine feste Koordinate. Die Liste kommt aus der
+  # Datenbank und wird alle fuenf Minuten neu gelesen. Zeile loeschen = keine Tafel.
+  #
+  # NUR BEIM START GELESEN.
+  verteiler: [0, 0, 6]
+
   # Was eine Freistadt kostet. Plan 6.2 nennt 400.000 Mark, und die Zahl steht dort neben
   # der Preisstaffel: Die sechste Parzelle kostet genau so viel. Eine Stadt ist damit ein
   # Ziel fuer achtzig bis zweihundert Spielstunden und nicht fuer einen Nachmittag.
@@ -3691,7 +3385,7 @@ inseln:
   # Insel das, was Plan 4.1 von ihr sagt: ein "ruhiger Rueckzug mit Status" und kein
   # Lebenswerk.
   #
-  # Ein FESTPREIS und keine Staffel: Die Staffel der Marktstadt verdoppelt mit jeder
+  # Ein FESTPREIS und keine Staffel: Die Staffel der Markstadt verdoppelt mit jeder
   # Parzelle, weil dort das Flaechenhorten gebremst werden soll. Hier bremst die
   # hoechstzahl, und 75.000 sind der Preis fuer DIE Insel - nicht fuer die erste von
   # vielen.
@@ -4976,13 +4670,13 @@ weltregeln:
   # Welt, die es laut welten: nicht gibt, wird beklagt - eine Zeile, die nie wirkt,
   # sieht man an der Datei nicht.
   welten:
-    # DIE MARKTSTADT bekommt alles: Hier stehen die Parzellen, die Laeden und die
+    # DIE MARKSTADT bekommt alles: Hier stehen die Parzellen, die Laeden und die
     # Markthalle. Ein Krater im Stadtbild ist der Schaden, den niemand zurueckbaut.
-    marktstadt: [explosion, feuer, wesen, kolben, fluessigkeit]
+    markstadt: [explosion, feuer, wesen, kolben, fluessigkeit]
     # ALTFURT ist die gebaute Stadt - dort soll nichts von allein kaputtgehen.
     #
     # MIT kolben und fluessigkeit, und sie wirken hier ANDERS als in der
-    # Marktstadt: Altfurt hat keine Besitzeinheiten (art: flach, Spielmodus
+    # Markstadt: Altfurt hat keine Besitzeinheiten (art: flach, Spielmodus
     # Abenteuer), also gibt es keine Grenze, die ueberschritten werden koennte -
     # und darum verbieten die zwei hier schlicht. Kein Kolben bewegt einen Block,
     # kein Wasser laeuft weiter. Das ist gewollt: Jeder Block in Altfurt ist
@@ -4994,7 +4688,7 @@ weltregeln:
     # anderen Raster. Eine Freistadt hat Stadtfelder und darin Grundstuecke, ein
     # Werder hat Inselfelder, Wolkenwerder Wolkenfelder - alle drei sind
     # Besitzeinheiten, und damit haben Kolben und Fluessigkeit hier eine Grenze,
-    # die sie ueberschreiten koennen. Sie wirken also wie in der Marktstadt: nur
+    # die sie ueberschreiten koennen. Sie wirken also wie in der Markstadt: nur
     # der Uebergriff wird abgebrochen, auf dem eigenen Grund nichts.
     freistaedte: [explosion, feuer, wesen, kolben, fluessigkeit]
     hafenwerder: [explosion, feuer, wesen, kolben, fluessigkeit]
@@ -5400,6 +5094,8 @@ fertigkeiten:
     fischen: 10
     toeten: 5
     zuechten: 3
+    # Verdienst-Ereignisse [J44] geben keine Erfahrung - sie sind kein Handwerk.
+    ereignis: 0
   # Die Kurve: Stufe 1 kostet basis, jede weitere Stufe zuwachs mehr als die vorige.
   # Mit 100/50: Stufe 1 bei 100, Stufe 2 bei 250, Stufe 10 bei 3.250, Stufe 50 bei 66.250
   # Erfahrung. hoechststufe 1 bis 1000.
@@ -5407,12 +5103,24 @@ fertigkeiten:
     basis: 100
     zuwachs: 50
     hoechststufe: 100
+  # Die aktiven Faehigkeiten (berufsstufen.faehigkeiten) klingen schneller ab, je hoeher die
+  # Fertigkeitsstufe des Berufs ist, dem sie gehoeren: je Stufe um je-stufe-promille
+  # kuerzer, hoechstens um hoechstens-promille (300 = 30 % kuerzer, ab Stufe 60). Ganze
+  # Zahlen 0 bis 1000; 0 = kein Nachlass. Mit an: false gilt die volle Abklingzeit.
+  abklingzeit:
+    je-stufe-promille: 5
+    hoechstens-promille: 300
   # Je Grundberuf eine LISTE von Faehigkeiten (leere Liste [] = keine). Je Eintrag:
   #   art: doppelter-ertrag - der Abbau, die Ernte oder der Fang faellt doppelt. Nur
   #        natuerliche Bloecke (Blockmarke), nie mit Behutsamkeit, nie fuer einen
   #        Zusatzblock aus Aderabbau, Ganzem Stamm oder Erntesichel. Verdoppelt wird die
   #        Menge der fallenden Stapel (Glueck ist darin schon enthalten), hoechstens bis
   #        zur Stapelgroesse - es entsteht kein neuer Gegenstand.
+  #   art: reiche-beute - ein erlegtes Wesen gibt EIN Stueck mehr eines schon fallenden
+  #        Drops der Liste beute (nie das Doppelte: auch Getragenes und Aufgesammeltes
+  #        faellt mit). Dieselben Riegel wie der Lohn (Welt ohne Verdienst, Spawner, Zucht,
+  #        Haustier, volle Stunde, fremder Grund: nie). Ist die Saubere Beute aktiv, gilt
+  #        nur sie.
   #   an: der Abschalter je Faehigkeit (true/false).
   #   ab-stufe: ab dieser Fertigkeitsstufe frei (0 bis 1000).
   #   chance-start-promille: die Chance bei ab-stufe, in Promille (1000 = immer).
@@ -5421,10 +5129,11 @@ fertigkeiten:
   #   materialien: wofuer sie gilt - Namen wie in der Lohnliste (Block, Fang). Es wirkt
   #        NUR ein Material mit Lohnsatz in DIESEM Beruf: Erfahrung und Wurf entstehen an
   #        der Zaehlstelle des Lohns. Ohne Satz (z.B. pale_oak_log, nether_wart) nie.
+  #   beute: nur bei reiche-beute und dort Pflicht - welche Drops (Gegenstandsnamen) ein
+  #        Stueck mehr bekommen duerfen.
   # Ein falscher Eintrag faellt weg (Klage im Protokoll), die anderen gelten. Ein
   # Schluessel, der kein Grundberuf ist, klagt und faellt weg; ein fehlender Grundberuf
   # behaelt die Vorgabe (abschalten mit [] oder an: false).
-  # Jaeger: keine - die Saubere Beute (berufsstufen) deckt das schon ab.
   # Baumeister: keine - er verdient am Setzen, dort gibt es keinen Ertrag.
   berufe:
     bergmann:
@@ -5464,7 +5173,19 @@ fertigkeiten:
         chance-je-stufe-promille: 5
         chance-hoechstens-promille: 500
         materialien: [cod, salmon, tropical_fish, pufferfish]
-    jaeger: []
+    jaeger:
+      - art: reiche-beute
+        an: true
+        ab-stufe: 1
+        chance-start-promille: 10
+        chance-je-stufe-promille: 5
+        chance-hoechstens-promille: 500
+        materialien: [zombie, skeleton, spider, cave_spider, creeper, husk, stray, bogged,
+          drowned, witch, enderman, blaze, wither_skeleton, ghast, magma_cube, slime,
+          phantom, pillager, vindicator, evoker, ravager, guardian, elder_guardian,
+          piglin_brute, shulker, breeze, creaking, warden]
+        beute: [rotten_flesh, bone, arrow, string, spider_eye, gunpowder, slime_ball,
+          magma_cream, phantom_membrane, prismarine_shard]
     baumeister: []
 
 # DIE BERUFSSTUFEN [08.12.2026, E2, J1]: Geselle, Meister, Altmeister je GRUNDBERUF, gekauft
@@ -5747,7 +5468,7 @@ berufsstufen:
     #   Stapel traegt, oeffnet ein Rechtsklick keine Tueren und Truhen (Leihgabe).
     #   welten ENG halten: nie Farmwelten (kornmark, hochwald, stollenberg, nether, end,
     #   vogtei), nie wolkenwerder; Altfurt ist ohnehin gesperrt. Eine leere Liste gilt
-    #   NICHT als "ueberall" - dann gilt die Vorgabe [marktstadt, freistaedte, hafenwerder].
+    #   NICHT als "ueberall" - dann gilt die Vorgabe [markstadt, freistaedte, hafenwerder].
     geruest:
       dauer: 600
       abklingzeit: 900
@@ -5755,7 +5476,7 @@ berufsstufen:
       lebenszeit: 600
       rueckgabe-beim-abbau: 1
       sanfter-fall: 6
-      welten: [marktstadt, freistaedte, hafenwerder]
+      welten: [markstadt, freistaedte, hafenwerder]
     # Messband (Baumeister Stufe 2): Schleichen + Linksklick auf einen Block mit leerer
     #   Hand = Punkt A, Rechtsklick = Punkt B. Dann Masse im Chat und ein Kasten nur fuer
     #   ihn. Liest nur.
@@ -5865,6 +5586,13 @@ blockbuch:
   # Zeilen laufen nicht weg.
   je-aufraeumen: 500
 
+  # Wie lange die Zahl "eigene Parzelle bebaut" je Spieler gemerkt wird, in Minuten.
+  # Erlaubt ist 0 bis 1440, 0 = jedes Mal neu zaehlen.
+  #
+  # Die Rangwache fragt jede Minute je Spieler, und jede Zaehlung ist eine Abfrage je
+  # Parzelle im Hauptfaden. Ein paar Minuten Verzug beim Aufstieg kosten nichts.
+  bauzaehlung-minuten: 10
+
   # DIE VORGABE: Was eine Welt aufschreibt, die unten keine eigene Liste hat.
   #
   # Erlaubt sind vier Namen:
@@ -5954,13 +5682,26 @@ blockbuch:
   # Spieler fragt /freimarken blockbuch spieler <name> - das geht auch von der Konsole.
   reichweite: 6
 
-  # Wie viele Zeilen EINE Abfrage hoechstens zeigt. Erlaubt ist 1 bis 100.
+  # Wie viele Zeilen EINE Abfrage hoechstens zeigt. Erlaubt ist 1 bis 100. Die Zahl gilt
+  # je Art von Zeile: An einem Behaelter (Truhe ...) zeigt die Abfrage die Zeilen des
+  # Blocks, dazu die Spieler- und die Trichterzeilen seines Inhalts, also bis zu
+  # 3 x zeilen-je-abfrage Zeilen.
   #
   # Zehn ist, was der Chat auf einen Blick zeigt. Mehr hiesse, dass die ersten Zeilen
   # nach oben herauslaufen - und das sind bei "neueste zuerst" genau die, auf die es
   # ankommt. Die Ueberschrift nennt die Zahl der GEZEIGTEN Zeilen, nicht die aller
   # vorhandenen.
   zeilen-je-abfrage: 10
+
+  # TRICHTER UNTER LAGERBEHAELTERN [A43n]: Saugt ein Trichter oder eine Trichterlore
+  # aus einer Truhe, einem Fass oder einer Shulkerkiste, schreibt das Truhenbuch je
+  # Behaelter und Ware EINE Zeile je Fenster (Taeter niemand, Ware "trichter/...",
+  # immer unsicher - Anzeige ja, Rueckweg nein). Den Setzer des Trichters zeigt das
+  # Blockbuch am Trichter. Erlaubt ist 0 bis 3600 Sekunden; 0 schaltet es ab.
+  #
+  # Kleiner heisst mehr Zeilen: Eine Sortieranlage saugt staendig. Groesser heisst,
+  # beim Absturz geht mehr verloren (beim geordneten Abschalten wird geschrieben).
+  trichter-sammeln-sekunden: 60
 
   # DER RUECKWEG: /freimarken blockbuch zurueck <radius> <minuten>
   #
@@ -6034,16 +5775,16 @@ blockbuch:
   # nicht gibt, wird beklagt - eine Auswahl fuer eine Welt, die es nicht gibt, ist eine
   # Zeile, die nie wirkt.
   welten:
-    # Die Marktstadt ist die eine Welt, in der die Truhenfrage wirklich gestellt wird:
+    # Die Markstadt ist die eine Welt, in der die Truhenfrage wirklich gestellt wird:
     # Hier stehen die Laeden, hier liegt fremde Ware, und hier ist "wer war in meiner
     # Kiste" der ganze Zweck des Buchs.
-    # DIE MARKTSTADT schreibt ALLES mit, auch benutzen: Hier stehen die Parzellen und
+    # DIE MARKSTADT schreibt ALLES mit, auch benutzen: Hier stehen die Parzellen und
     # die Laeden, hier wird gehandelt, und hier wird gefragt "wer war in meiner Truhe".
     #
     # Die vier Weltursachen stehen ausdruecklich dabei. Eine Zeile je Welt gilt STATT
     # der Vorgabe und nicht zusaetzlich - ohne sie schriebe genau die wichtigste Welt
     # kein Feuer, kein Wesen und keinen angehaltenen Kolben auf.
-    marktstadt: [setzen, abbauen, benutzen, sprengen, feuer, wesen, kolben, fluessigkeit, abgewiesen]
+    markstadt: [setzen, abbauen, benutzen, sprengen, feuer, wesen, kolben, fluessigkeit, abgewiesen]
     # NETHER UND END: gewoehnliches Minecraft, niemand baut dort dauerhaft - also
     # kein setzen und kein abbauen, sonst steht dort die haelfte der Tabelle.
     # Aber die WELTURSACHEN schreiben mit: Wer einen Krater findet, will auch
@@ -6058,7 +5799,7 @@ welten:
   #
   # Eine Welt je Eintrag - die Reihenfolge hier ist die Reihenfolge beim Anlegen.
   #
-  # art:      raster      das Parzellenraster der Marktstadt
+  # art:      raster      das Parzellenraster der Markstadt
   #           gewoehnlich gewoehnliches Minecraft: Gelaende, Erze, Baeume, Tiere
   #           leer        Leere, ohne einen einzigen Block
   #           flach       Superflach - eine Grasebene ohne Berge, Hoehlen und
@@ -6104,11 +5845,11 @@ welten:
   #                       trotzdem nicht - das verbietet die Schutzwache.
   #                       Der startwert wirkt auch hier nicht; es gibt kein Gelaende.
   #           Pflichtangabe. Eine fehlende Art wird NICHT geraten: "gewoehnlich" als
-  #           Vorgabe wuerde aus der Marktstadt beim naechsten Start eine Welt mit
+  #           Vorgabe wuerde aus der Markstadt beim naechsten Start eine Welt mit
   #           Huegeln und Baeumen machen, mitten in den bezahlten Parzellen.
-  #           raster traegt allein marktstadt, und marktstadt traegt nichts anderes.
+  #           raster traegt allein markstadt, und markstadt traegt nichts anderes.
   #           Steht dort etwas anderes, startet Freimarken nicht - das ist Absicht: So
-  #           wird die Marktstadt nicht als falsche Welt angelegt. Und eine ZWEITE
+  #           wird die Markstadt nicht als falsche Welt angelegt. Und eine ZWEITE
   #           Rasterwelt bekaeme Mauern und Wege, aber kein Besitzbuch und keinen
   #           Schutz; dort duerfte jeder ueberall bauen.
   # umgebung: normal (Vorgabe), nether, ende
@@ -6116,7 +5857,7 @@ welten:
   #           geaenderte Zeile landet nur im Protokoll.
   # kante:    Wunschkante der Weltgrenze in Bloecken, eine ganze Zahl von 32 bis
   #           59999968. Fehlt sie oder ist sie 0, wird keine gesetzt - ausser bei der
-  #           Marktstadt, die ohne Grenze keine Parzellennummern hat und dann auf den
+  #           Markstadt, die ohne Grenze keine Parzellennummern hat und dann auf den
   #           Planwert 3000 zurueckfaellt. Die Grenze waechst nur nach aussen, nie nach
   #           innen. Ein Punkt trennt hier keine Tausender: 6.000 liest YAML als 6.
   # spielmodus: ueberleben (Vorgabe), abenteuer, kreativ, zuschauer
@@ -6178,17 +5919,42 @@ welten:
   # Neue Welten kommen beim Update NICHT von selbst in diese Datei - eine vorhandene
   # config.yml wird nie ueberschrieben. Was hier fehlt, nennt das Protokoll beim Start
   # einzeln; der Block muss dann von Hand hierher.
-  marktstadt:
+  markstadt:
     art: raster
-    anzeigename: "Marktstadt"
+    anzeigename: "Markstadt"
+    # Das Raster der Parzellen [Nutzerentscheid 12.12.2026: 24 x 32 statt 64 x 64, Weg 7].
+    #   parzelle-breite: Bauland auf der X-Achse (Ost-West), 1 bis 256
+    #   parzelle-tiefe:  Bauland auf der Z-Achse (Nord-Sued), 1 bis 256
+    #   weg:             Weg samt beider Mauern, 2 bis 32 (bei 7 sind 5 begehbar)
+    # Fehlt der Block oder ist er kaputt, gilt 24 x 32 x 7 (und das Protokoll sagt es).
+    #
+    # EINE ERZEUGTE WELT BEHAELT IHR RASTER. Sie traegt es als Rasterstempel
+    # (freimarken-raster.txt in ihrem Ordner); eine Welt OHNE Stempel hat das alte Raster
+    # 64 x 64 x 7. Weicht dieser Block davon ab, klagt der Start, und es gilt das Raster
+    # der Welt - nie liegt ein neues Raster quer ueber verkauften Parzellen. Neu erzeugt
+    # wird die Welt nur, wenn dort NICHTS vergeben ist: Dann legt der Manager den alten
+    # Ordner vor dem naechsten Start beiseite (raster-alt-<welt>-<zeit> im Serverordner,
+    # geloescht wird nichts), und das Plugin erzeugt sie mit diesem Raster neu. Sind dort
+    # Parzellen vergeben, bleibt alles, wie es ist - dann diesen Block zuruecknehmen.
+    raster:
+      parzelle-breite: 24
+      parzelle-tiefe: 32
+      weg: 7
+
     # Wunschkante der Weltgrenze in Bloecken; Plan Abschnitt 4 nennt 3.000.
     #
-    # Gerechnet wird daraus ABGERUNDET auf ganze Rasterzellen (64 Parzelle + 7 Weg = 71)
-    # und auf eine gerade Zellenzahl: Aus 3.000 werden 42 Parzellen je Achse mit den
-    # Nummern -21 bis 20, zusammen 1.764. Die Grenze wird dann 2.989 Bloecke breit
-    # (42 x 71 + 7) und liegt um -3,5/-3,5 - genau auf der Aussenkante des umlaufenden
-    # Mauer-Weg-Rings. So kann eine Grenze nie mitten durch eine Parzelle laufen.
-    # Ohne Rest gehen Kanten der Form 142 x n + 7 auf: 2.989, 3.131, 4.267.
+    # Gerechnet wird daraus ABGERUNDET auf ganze Rasterzellen, JE ACHSE: Die Zelle ist
+    # 24 + 7 = 31 breit (X) und 32 + 7 = 39 tief (Z), und auf jeder Achse gilt eine gerade
+    # Zellenzahl. Aus 3.000 werden 96 Zellen auf X (Nummern -48 bis 47) und 76 auf Z
+    # (-38 bis 37), zusammen 7.296 Parzellen. Die Weltgrenze ist ein QUADRAT: Ihre Kante
+    # ist die laengere Ausdehnung plus Weg, 96 x 31 + 7 = 2.983, um -3,5/-3,5. Auf X liegt
+    # sie genau auf der Aussenkante des umlaufenden Mauer-Weg-Rings; auf Z bleibt bis zur
+    # Grenze ein Streifen von 6 Bloecken je Seite, der zu keiner vergebbaren Parzelle
+    # gehoert. Vergeben wird nur eine Parzelle, die GANZ innen liegt - so kann eine
+    # Grenze nie mitten durch eine verkaufte Parzelle laufen.
+    # Auf BEIDEN Achsen ohne Rest gehen Kanten der Form 2.418 x n + 7 auf: 2.425 (78 x 62
+    # Zellen, 4.836 Parzellen), 4.843 (156 x 124, 19.344). 2.418 ist das kleinste
+    # gemeinsame Vielfache von 2 x 31 und 2 x 39.
     #
     # GROESSER geht jederzeit, KLEINER NICHT: Beim Start gilt immer der groessere Wert aus
     # dieser Zeile und der Grenze, die schon in der Welt steht. Ein kleinerer Wert hier
@@ -6198,14 +5964,14 @@ welten:
     # Nur noetig, wenn die Kante auf mehr als das Doppelte steigen soll - weil Kleiner
     # nicht geht, ist auch ein zu grosser Wert nicht zurueckzunehmen. Hier gehoert dann
     # genau der Text hin, den das Protokoll beim letzten Start genannt hat, etwa
-    # "2989 -> 8000". Steht etwas anderes, bleibt die Grenze, die in der Welt steht.
+    # "2983 -> 8000". Steht etwas anderes, bleibt die Grenze, die in der Welt steht.
     sprung-bestaetigt: ""
 
   # Gebaut, nicht gewachsen: Hier stehen Bundesmarkt und die Gebaeude aus Plan 2.1.
   # Spielmodus Abenteuer setzt Schritt 3, Teil C.
   #
   # EINE EBENE UND KEINE LANDSCHAFT [entschieden 18.11.2026]: Altfurt ist
-  #   art: flach. Jeder von Hand eingemessene Quader - die acht Tore in tore.yml,
+  #   art: flach. Jeder von Hand eingemessene Quader - die Tore in tore.yml,
   #   die Ladeneinheiten weiter oben - ist eine feste Zahl in einer Datei, und auf
   #   gewachsenem Gelaende ist jede davon ein Glueckstreffer. Zweimal ist das
   #   schiefgegangen: Am 09.11.2026 war die am 02.11. eingemessene Welt weg und
@@ -6232,12 +5998,12 @@ welten:
   #   Minecraft rechnet im Menue Woerter selbst in Zahlen um, hier wird das nicht
   #   nachgebaut - weicht die Rechnung eines Tages ab, liegt jeder eingemessene
   #   Quader daneben. Und kein Punkt als Tausendertrenner: YAML liest 1.000 als 1.0.
-  # Die Marktstadt hat KEINEN: Ihr Gelaende kommt aus dem Parzellengenerator, ein
+  # Die Markstadt hat KEINEN: Ihr Gelaende kommt aus dem Parzellengenerator, ein
   #   Startwert waere dort eine Zahl, die nie wirkt.
   altfurt:
     # FLACH und nicht gewoehnlich [entschieden 18.11.2026]. Altfurt ist
     # eine GEBAUTE Stadt und keine gewachsene Landschaft: Jeder Quader
-    # hier - acht Tore, drei Ladeneinheiten - ist eine Zahl in dieser
+    # hier - die Tore, die Ladeneinheiten - ist eine Zahl in dieser
     # Datei, und auf gewachsenem Gelaende ist jede davon ein
     # Glueckstreffer. Gemessen am 18.11.2026 im Altfurt des Startwerts
     # 110926001: 73 Prozent der Umgebung des Nullpunkts ist Meer, die
@@ -6331,7 +6097,7 @@ welten:
     anzeigename: "Wolkenwerder"
     kante: 20000
 
-  # Freibau; eine Sicherung kostet 5.000 Mark.
+  # Freibau; eine Sicherung kostet 5.000 Mark - Abschnitt hochwald.sicherung unten.
   hochwald:
     art: gewoehnlich
     anzeigename: "Hochwald"
@@ -6374,7 +6140,9 @@ welten:
   # Farmwelt fuer Mitglieder. Wie kornmark ohne Besitz und bei jeder neuen
   # Minecraft-Version zurueckgesetzt - deshalb haengt an ihr kein Grundstueck.
   # Das Vogtei-Tor steht in tore.yml (gesetzt mit /portal setzen vogtei), nicht
-  # hier; daneben fuehrt /warp vogtei hierher.
+  # hier; daneben fuehrt /warp vogtei hierher. In der gebauten Stadt Altfurt
+  # stehen die Tore nach Vogtei und Stollenberg im Westtor; der Zutritt am Tor
+  # fragt dieselbe Regel wie /warp (premium unten).
   vogtei:
     art: gewoehnlich
     startwert: 110926008
@@ -6529,6 +6297,9 @@ team:
         - termine.leiten
         # Streit um Dienstauftraege entscheiden, wie beim Moderator [A16].
         - auftrag.schlichten
+        # Mit dem Blockbuch ZURUECKROLLEN - nur der Verwalter, der Moderator sucht und
+        # liest nur (blockbuch) [Nutzer 12.12.2026].
+        - blockbuch.zurueck
 
     # Termine anlegen und Preise ausschuetten (/termine). Wie viel Preisgeld es gibt,
     # steht unter kalender.preisgeld-je-tag.
@@ -6547,6 +6318,47 @@ team:
         - tpa
         - sofort
         - bauen.ueberall
+
+# ============================================================================
+# TITELSPERRE [Nutzer 12.12.2026]: Titel mit Teamrollen-Woertern sind NICHT waehlbar und
+# NICHT kaufbar - ein Spieler mit "Admin" am Namen gaebe sich als Team aus. Geprueft
+# werden der Postenname (kosmetik.posten) und das Titelwort aus der sprache.yml
+# (muenzhaus.posten.<name>), ohne Gross-/Kleinschreibung. Ein Wort mit mindestens vier
+# Zeichen trifft auch als Teil ("Oberadmin", "Teamleiter"), ein kuerzeres ("mod", "op")
+# nur als ganzes Wort. Ein gesperrter Titel fehlt in der Tafel, ist nicht kaufbar und
+# nicht anlegbar und steht auch dann nicht am Namen, wenn er vorher angelegt war.
+# Eine LEERE Liste sperrt nichts; fehlt der Schluessel ganz, gilt die Liste des Programms.
+#
+# VORSICHT bei verkauften Titeln: Ein Wort, das einen Posten unter kosmetik.posten
+# trifft, nimmt ihn auch denen weg, die ihn schon bezahlt haben - ohne Erstattung.
+# Darum steht "baumeister" NICHT hier (Beruf, und titel-baumeister wird verkauft).
+titelsperre:
+  woerter:
+    - admin
+    - administrator
+    - moderator
+    - mod
+    - team
+    - support
+    - supporter
+    - helfer
+    - verwalter
+    - betreiber
+    - owner
+    - staff
+    - op
+    - eventleiter
+
+# ============================================================================
+# SHOPMELDUNG [Nutzer 12.12.2026, K44 Nacharbeit]: Was Shopbesitzer ueber die Handel an
+# ihren Kistenshops lesen. Jeder Spieler waehlt selbst mit /shop meldung: gesammelt (ab
+# Werk) - beim Einloggen und alle takt-minuten eine Zeile je Richtung, gesamt ueber alle
+# seine Shops -, sofort (je Handel eine Zeile, solange er online ist; offline gesammelt)
+# oder aus. Bundshops melden nie. Die Wahl steht in der Datenbank (shop_meldung).
+#
+# takt-minuten: 0 bis 1440, 0 = nur beim Einloggen. Ab Werk 10. Wirkt beim Neuladen.
+shopmeldung:
+  takt-minuten: 10
 
 # ============================================================================
 # DIE MODERATION (Plan 12c, Schritt 16a)
@@ -6865,6 +6677,8 @@ hilfe:
     freistaedte: [freistadt]
     bankfach: [bankfach]
     auftragsbrett: []
+    # Minibosse und besondere Wesen [Q45 G3] - Wiki-Seite gegner.
+    gegner: [lockmittel]
 
 # Die Gutscheinwache - kein Gutscheincode im Chat (Plan 12b.7).
 #
@@ -7075,6 +6889,39 @@ vorrat:
     ladungen: 5
     hoechstvorrat: 25
 
+# DIE AUKTION [12.12.2026, H44b] - einfache Auktion: ein Stapel aus der Hand, ein Startgebot,
+# eine Laufzeit aus der Liste, wahlweise ein Sofortkaufpreis. Bedient beim Auktionator (Figur
+# mit menue: auktion), Rueckfall /auktion. Gebote liegen in der Treuhand; wer ueberboten wird,
+# bekommt sein Gebot im selben Zug zurueck. Am Ende geht der Erloes an den Einsteller,
+# abzueglich der Marktgebuehr des Spielerhandels (spielerhandel.marktgebuehr-prozent - KEIN
+# eigener Satz hier), und die Ware IMMER ins Abholfach (/laden abholfach): an den Gewinner,
+# ohne Gebot an den Einsteller. Abgerechnet wird jede Minute, auch bei an: false - sonst
+# laegen Ware und Gebote fest. Leihgaben und gebundene Werkzeuge lassen sich nicht
+# einstellen; Grundsteuerschuld sperrt Einstellen und Bieten, nicht Zurueckziehen.
+# Ein falscher Wert ergibt eine Klage, und es gilt die Vorgabe. Neuladen nennt jede Aenderung.
+auktionen:
+  # false: niemand stellt ein oder bietet; laufende Auktionen werden weiter abgerechnet.
+  an: true
+  # Was das Einstellen kostet, in Mark (0 bis 1000000000) - eine Senke, auch beim Zurueckziehen
+  # bleibt sie bezahlt. 0 = kostenlos (dann stellt jeder beliebig oft ein und zieht zurueck).
+  einstellgebuehr: 10
+  # Das kleinste erlaubte Startgebot, in Mark (1 bis 1000000000).
+  mindest-startgebot: 1
+  # Die waehlbaren Laufzeiten in Stunden - 1 bis 9 Eintraege, je 1 bis 168. Je Eintrag ein
+  # Knopf beim Auktionator.
+  laufzeiten-stunden: [12, 24, 48, 72]
+  # Der Mindestschritt beim Ueberbieten: der GROESSERE aus Prozent des Hoechstgebots
+  # (aufgerundet, 0 bis 100) und Mark (1 bis 1000000000).
+  mindestschritt-prozent: 5
+  mindestschritt-mark: 1
+  # Wie viele laufende Auktionen ein Spieler zugleich haben darf (1 bis 100).
+  hoechstens-je-spieler: 5
+  # true: beim Einstellen darf ein Sofortkaufpreis (ueber dem Startgebot) gesetzt werden.
+  sofortkauf: true
+  # Materialnamen, die nicht versteigert werden duerfen, etwa [bedrock, command_block].
+  # Ein Tippfehler verbietet nichts - der Name wird nicht geprueft.
+  verbotene-gegenstaende: []
+
 # DIE BUENDNISSE [11.12.2026, A39] - Freistaedte schliessen sich zusammen (/buendnis, auch beim
 # Ratsherrn). Gruenden und Umbenennen zahlt der Stadtbesitzer; das Geld verschwindet (Senke).
 # Jede Stadt ist hoechstens in einem Buendnis; verfaellt oder endet sie, tritt sie aus.
@@ -7157,7 +7004,7 @@ hausmiete:
     hof:
       miete-je-woche: 35000
   # BAUSEITE: Der Installer setzt welt und haeuser aus config-altfurt.yml (je Haus stufe,
-  # name, tueren, bauraum, schild, heim); die Werte oben bleiben.
+  # name, tueren, bauraum, schild, heim, wappen und bei Hoefen stall); die Werte oben bleiben.
   welt: ""
   haeuser: {}
 # DIE HEIRAT [11.12.2026, B39]: /heirat antrag <spieler> (beide online), annehmen oder ablehnen;
@@ -7287,6 +7134,10 @@ stall:
   leerlauf-minuten: 5
   abstand-bloecke: 64
   kampf-sekunden: 15
+  # Der Hof-Stall: Wer einen Hof mit Stallplatz mietet (hausmiete.haeuser.<hof>.stall, setzt
+  # der Installer) und so nah daran steht (Bloecke, 0 bis 64, 0 = aus), ruft sein Pferd ohne
+  # Abklingzeit. Preis und Buchung bleiben wie oben; Gast oder gesperrte Miete zaehlt nicht.
+  hof-abstand: 16
   # BAUSEITE: Der Installer setzt welt, theke, tafel, boxen und auslauf aus
   # config-altfurt.yml - nur beim Start, der Leser klagt nicht darueber.
   welt: ""
@@ -7461,6 +7312,32 @@ drachenfluege:
   # "Kein Flug von hier".
   routen: {}
 # BAHN-E: neue Abschnitte direkt UEBER dieser Zeile
+# DIE HOCHWALD-SICHERUNG [13.12.2026, V45, Plan 8.2 "Hochwald-Sicherung 5.000 einmalig"]:
+# Der Hochwald ist Freibau - ausser in gesicherten Feldern. Eine Sicherung ist ein Feld
+# eines FESTEN Rasters (feldgroesse x feldgroesse Bloecke, ganze Hoehe), gekauft am
+# Standort mit /hochwald sichern (Buchungsgrund hochwald_sicherung). Darin baut, baut ab
+# und oeffnet nur der Eigentuemer - geprueft von der Schutzwache wie jedes Grundstueck.
+# Einmalig bezahlt, ohne Laufzeit und ohne Verfall; /hochwald aufgeben gibt das Feld
+# OHNE Erstattung zurueck. Die Steuerschuld sperrt den Kauf wie jeden Neukauf.
+# Was ein falscher Wert anrichtet: preis 0 verschenkt Schutz (keine Senke mehr);
+# hoechstzahl 0 heisst unbegrenzt; ankunftsabstand 0 laesst Felder am Forsttor-Ankunfts-
+# punkt zu - ein Spieler koennte die Ankunft zubauen.
+hochwald:
+  sicherung:
+    # Der Schluessel der Welt unter welten: - NUR BEIM START gelesen.
+    welt: hochwald
+    # false: keine NEUEN Sicherungen; bestehende schuetzen weiter.
+    an: true
+    # Mark je Sicherung, einmalig, 0 bis 10000000 (Sprungschluessel hochwald-sicherung).
+    preis: 5000
+    # Sicherungen je Spieler, 0 bis 1000; 0 = unbegrenzt.
+    hoechstzahl: 3
+    # Kante eines Feldes in Bloecken, 8 bis 256. NUR BEIM START gelesen und nach dem
+    # ersten Verkauf NICHT mehr aendern: Eine andere Zahl verschiebt jedes verkaufte Feld.
+    feldgroesse: 32
+    # So viele Bloecke um den Ankunftspunkt der Welt wird kein Feld gesichert, 0 bis 1000.
+    ankunftsabstand: 48
+# BAHN-V45: neue Abschnitte direkt UEBER dieser Zeile
 # DIE GRENZEN JE CHUNK [11.12.2026, F40] - gegen Redstone- und Trichterlawinen (Plan 13).
 #
 # Setzt ein Spieler in einer der welten einen Block, der zu einer gruppe gehoert, und
@@ -7480,7 +7357,7 @@ chunkgrenzen:
   # false = keine Grenze, weder fuer Bloecke noch fuer Wesen.
   an: true
   # Die Weltnamen aus welten:; eine Welt, die hier fehlt, kennt keine Grenze.
-  welten: [altfurt, marktstadt, freistaedte, hafenwerder, wolkenwerder, hochwald, kornmark, vogtei, stollenberg, nether, end]
+  welten: [altfurt, markstadt, freistaedte, hafenwerder, wolkenwerder, hochwald, kornmark, vogtei, stollenberg, nether, end]
   # Je Gruppe: anzeige (das Wort im Satz an den Spieler), hoechstens (1 bis 4096) und die
   # Blockarten (Minecraft-Namen, klein; Redstone-Staub heisst als Block redstone_wire).
   gruppen:

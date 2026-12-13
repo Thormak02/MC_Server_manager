@@ -60,7 +60,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.models.shop_bestellung import ShopBestellung
@@ -1921,6 +1921,7 @@ def _raeume_auf(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -
     Den Bestellstand einer stornierten Bestellung loescht der Manager erst, wenn die
     Seite ihre Bestellung geloescht hat: Vorher zeigt die Seite ihn noch an.
     """
+    _leere_alte_belege(db)
     grenze = _jetzt() - timedelta(days=shop.frist_storniert_tage())
     # "fetch" und nicht der Abgleich in Python: Haelt die Sitzung noch einen Beleg (etwa
     # den einer eben gescheiterten Stornomail), verglich der sein storniert_am ohne Zone
@@ -1941,15 +1942,128 @@ def _raeume_auf(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -
                  "(SELECT nummer FROM bestellungen)")
 
 
+# [44m-n] Der Ersatz fuer jede geleerte Angabe zur Person. Die Kennungsspalten sind NOT
+# NULL; eine echte Bestellung traegt dort immer eine UUID, "" also nie.
+ANONYM = ""
+# Ein Beleg, dessen Mitgliedschaft so lange vorbei ist, bekommt keine Mail mehr
+# (fristen.ablaufmail_hoechstens_tage ist hoechstens 30).
+_NACH_DEM_ENDE = timedelta(days=31)
+
+
+def _alte_belege(jetzt: datetime):
+    """[44m-n] Die Nummern der bezahlten Belege nach der Aufbewahrung, die noch Angaben zur
+    Person tragen - oder None, wenn das Leeren aus ist (``fristen.belege_aufbewahren_jahre``
+    0).
+
+    NUR FERTIGE: Die Bedingung ist die Umkehrung der Auswahl in ``_bearbeite_bezahlte``
+    (storniert, zurueckgenommen, aufgegeben oder freigeschaltet samt Fertigmail), dazu eine
+    Mitgliedschaft, deren Ende laenger zurueckliegt als jede Mail danach. An einem Beleg,
+    an dem der Takt noch arbeitet, schickte er sonst Mails an eine leere Adresse. Ein
+    solcher Beleg behaelt seine Angaben, bis er fertig ist."""
+    jahre = shop.frist_belege_jahre()
+    if jahre <= 0:
+        return None
+    b = ShopBestellung
+    return select(b.nummer).where(
+        b.bezahlt_am.is_not(None),
+        b.bezahlt_am < shop.belege_grenze(jetzt, jahre),
+        (b.spieler != ANONYM) | (b.empfaenger != ANONYM) | (b.empfaenger_name != ANONYM)
+        | (b.mail != ANONYM),
+        b.storniert_am.is_not(None) | b.zurueckgenommen_am.is_not(None)
+        | (b.fehlversuche >= GRENZE_VERSUCHE)
+        | (b.freigeschaltet_am.is_not(None) & b.fertigmail_am.is_not(None)),
+        b.mitglied_bis.is_(None) | (b.mitglied_bis < jetzt - _NACH_DEM_ENDE))
+
+
+def _leere_alte_belege(db: Session) -> int:
+    """[44m-n] Loeschweg fuer bezahlte Belege (DSGVO Art. 17 nach Ablauf der Pflicht aus
+    Paragraf 147 AO / 257 HGB): leert Kennungen, Empfaengername, Mail, Fehler- und
+    Hinweistext und wer bezahlt oder storniert hat; in der Kopie der Erklaerungen Name, Mail
+    und Grund. Nummer, Artikel, Preis, Fassung, Zustimmungen und Zeiten bleiben
+    (Statistik). Die Seite leert ihre Zeilen in ihrem eigenen Takt (eine Tabelle, ein
+    Schreiber). Die Nummer bleibt: So liest ``_lies_neue`` die Bestellung nie neu ein."""
+    jetzt = _jetzt()
+    auswahl = _alte_belege(jetzt)
+    if auswahl is None:
+        return 0
+    nummern = list(db.scalars(auswahl.limit(500)))
+    if nummern:
+        db.execute(update(ShopBestellung).where(ShopBestellung.nummer.in_(nummern)).values(
+            spieler=ANONYM, empfaenger=ANONYM, empfaenger_name=ANONYM, mail=ANONYM,
+            letzter_fehler="", hinweis="", bezahlt_von_user_id=None,
+            storniert_von_user_id=None).execution_options(synchronize_session="fetch"))
+        db.execute(update(ShopErklaerung).where(ShopErklaerung.nummer.in_(nummern)).values(
+            name="", mail="", grund="").execution_options(synchronize_session="fetch"))
+        db.commit()
+    return len(nummern) + _leere_alte_mitgliedszeilen(db, jetzt)
+
+
+def _alte_mitgliedszeilen(jetzt: datetime):
+    """[44m-n Nacharbeit] Die Zeilen der Mitgliederliste (``freimarken_mitgliedschaften``),
+    die ueber ``zahlung_beleg`` an einem SCHON GELEERTEN Beleg haengen und noch Kennung,
+    Name oder Anleger tragen - oder None, wenn das Leeren aus ist.
+
+    Ueber die Nummer hingen sonst UUID und Name weiter an Nummer, Artikel und Preis. Die
+    Zeile selbst muss seit mehr als ``_NACH_DEM_ENDE`` zu Ende sein: Eine Zeile, die eine
+    Kette noch laufen laesst, braucht ``soll_ende``, ``_plan_mitglied`` und die Ruecknahme
+    mit Kennung. Sie kommt in einem spaeteren Lauf dran - darum haengt die Auswahl am
+    geleerten Beleg und nicht an den Nummern dieses Laufs."""
+    from app.models.freimarken_mitgliedschaft import FreimarkenMitgliedschaft as M
+
+    jahre = shop.frist_belege_jahre()
+    if jahre <= 0:
+        return None
+    b = ShopBestellung
+    geleert = select(b.nummer).where(
+        b.bezahlt_am.is_not(None),
+        b.bezahlt_am < shop.belege_grenze(jetzt, jahre),
+        b.spieler == ANONYM, b.empfaenger == ANONYM, b.empfaenger_name == ANONYM,
+        b.mail == ANONYM)
+    return select(M.id).where(
+        M.zahlung_beleg.in_(geleert),
+        M.bis.is_not(None),
+        M.bis < jetzt - _NACH_DEM_ENDE,
+        (M.spieler_kennung != ANONYM) | (M.spieler_name != ANONYM)
+        | M.angelegt_von_user_id.is_not(None))
+
+
+def _leere_alte_mitgliedszeilen(db: Session, jetzt: datetime) -> int:
+    """[44m-n Nacharbeit] Leert Kennung, Name und Anleger der Zeilen aus
+    ``_alte_mitgliedszeilen``. Zuschlag, Zeiten, Herkunft, Nummer und Grund ("Shop-Bestellung
+    <nummer>") bleiben - wie am Beleg. ``fms.beende`` nimmt eine solche Zeile nicht mehr."""
+    from app.models.freimarken_mitgliedschaft import FreimarkenMitgliedschaft as M
+
+    auswahl = _alte_mitgliedszeilen(jetzt)
+    if auswahl is None:
+        return 0
+    kennungen = list(db.scalars(auswahl.limit(500)))
+    if not kennungen:
+        return 0
+    db.execute(update(M).where(M.id.in_(kennungen)).values(
+        spieler_kennung=ANONYM, spieler_name=ANONYM, angelegt_von_user_id=None)
+        .execution_options(synchronize_session="fetch"))
+    db.commit()
+    return len(kennungen)
+
+
 def _gibt_aufzuraeumen(db: Session) -> bool:
     """Gibt es einen stornierten, nie bezahlten Beleg? Nur dann laeuft das Aufraeumen bei
     ausgeschaltetem Takt - ohne ihn haette es nichts zu loeschen, und ab Werk fragte es
     sonst jede Minute die Datenbank der Seite. Einer, dessen Stornomail noch aussteht,
     zaehlt mit: Die eigene Frist laesst ihn stehen, die Seite kann ihn dennoch geloescht
     haben."""
-    return db.scalars(select(ShopBestellung.nummer).where(
-        ShopBestellung.storniert_am.is_not(None),
-        ShopBestellung.bezahlt_am.is_(None)).limit(1)).first() is not None
+    if db.scalars(select(ShopBestellung.nummer).where(
+            ShopBestellung.storniert_am.is_not(None),
+            ShopBestellung.bezahlt_am.is_(None)).limit(1)).first() is not None:
+        return True
+    # [44m-n] Auch ein alter Beleg zum Leeren - die Frist laeuft ohne den Takt weiter.
+    jetzt = _jetzt()
+    alte = _alte_belege(jetzt)
+    if alte is not None and db.scalars(alte.limit(1)).first() is not None:
+        return True
+    # Nacharbeit: eine Mitgliedszeile, die erst nach ihrem Beleg zu Ende ging.
+    zeilen = _alte_mitgliedszeilen(jetzt)
+    return zeilen is not None and db.scalars(zeilen.limit(1)).first() is not None
 
 
 def _raeume_von_der_seite_geloeschte(db: Session) -> None:

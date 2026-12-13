@@ -383,12 +383,18 @@ class VorlageTest {
                 "StiftertafelSatz",
                 // 10.12.2026, A31: die Verbrauchsware.
                 "VorratSatz",
+                // 12.12.2026, H44b: die Auktion.
+                "AuktionSatz",
                 // 11.12.2026, A39: die Buendnisse.
                 "BuendnisSatz",
                 // 11.12.2026, F40: Grenze je Chunk und /freimarken boden.
                 "ChunkgrenzeSatz", "BodennachzugSatz",
                 // 11.12.2026, E40: die Drachenfluege.
-                "DrachenSatz"));
+                "DrachenSatz",
+                // 12.12.2026, Q45: die Gegner.
+                "GegnerSatz",
+                // 13.12.2026, V45: die Hochwald-Sicherung.
+                "HochwaldSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));
@@ -1091,6 +1097,9 @@ class VorlageTest {
             "Fundliste.java -> \" Mark\"",
             "Fundwache.java -> \" Mark\"",
             "Fundwache.java -> \" Mark\"",
+            // [Q45] Gegner: Startbericht und Neuladezeilen - Konsole und Betreiber.
+            "Gegnerwerk.java -> \" Mark an \"",
+            "Gegnerwerk.java -> \" Mark\"",
             // Die Rechenprobe des direkten Handels - Startbericht, also der Betreiber.
             "Handelsliste.java -> \"Direkter Handel: Von 1.000 Mark bleiben dem, der"
                     + " sie bekommt, \"",
@@ -1321,6 +1330,8 @@ class VorlageTest {
             "Gedenkliste.java -> \"Mark\"",
             "Gedenkliste.java -> \" Mark, Ablehnung \"",
             "Gedenkliste.java -> \" Mark.\"",
+            // [V45] Hochwald-Sicherung: Einheit der Klagen - an den Betreiber.
+            "Hochwaldliste.java -> \"Mark\"",
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             // Das Stadtfest [E17]: Einheit des Sprungschutzes und Rechenprobe des Lesers -
             // an den Betreiber.
@@ -1334,7 +1345,7 @@ class VorlageTest {
      * Das Geldwort in einem Zeichenkettenliteral - und nur dort.
      *
      * <p>Die Wortgrenzen sind die Sache selbst: Ohne sie traefe die Suche
-     * {@code Marktstadt}, {@code Marke} und {@code Markierung}, und die Tafel
+     * {@code Markstadt}, {@code Marke} und {@code Markierung}, und die Tafel
      * stuende voller Stellen, die mit Geld nichts zu tun haben. Kommentare liest
      * {@link Quellen#text} ohnehin nicht mit.
      */

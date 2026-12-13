@@ -101,7 +101,7 @@ public final class Schutzwache implements Listener {
      * Eine zweite Frage zu einem Ort - heute der Ladenschutz [08.11.2026].
      *
      * <p>Sie wird VOR dem Besitzbuch gestellt und ist in ihrer Welt das letzte Wort. Das
-     * ist kein Vorrang aus Bequemlichkeit: Steht die Markthalle in der Marktstadt - und
+     * ist kein Vorrang aus Bequemlichkeit: Steht die Markthalle in der Markstadt - und
      * {@code laeden.welt} erlaubt das -, dann liegt eine Ladeneinheit auf einer Parzelle,
      * und zwei Regeln sagen etwas ueber dieselbe Stelle. Dann gilt die Einheit, denn der
      * Betreiber hat sie dort hingesetzt; die Parzelle regelt, was AUSSERHALB von ihr
@@ -394,7 +394,7 @@ public final class Schutzwache implements Listener {
     private final Besitzbuch buch;
 
     /**
-     * Die Welt als Schluesseltext, etwa {@code freimarken:marktstadt}.
+     * Die Welt als Schluesseltext, etwa {@code freimarken:markstadt}.
      *
      * <p>Bewusst als Text und nicht als {@code NamespacedKey}: {@code World.key()} liefert
      * ein {@code Key}, und {@code NamespacedKey.equals(Key)} ist immer falsch. Dieser
@@ -468,7 +468,7 @@ public final class Schutzwache implements Listener {
      * nicht zustaendig, und "nicht zustaendig" heisst nicht "verboten".
      *
      * <p><b>Die {@link Tat} geht nur an die {@link Ortsregel}</b> [12.11.2026]. Das
-     * Besitzbuch der Marktstadt bekommt sie nicht, und das ist keine Luecke: Auf einer
+     * Besitzbuch der Markstadt bekommt sie nicht, und das ist keine Luecke: Auf einer
      * fremden Parzelle ist alle drei dasselbe Nein, und ein Durchreichen waere eine
      * Abstufung, die dort niemand einstellen kann. Wer sie eines Tages auch bei den
      * Parzellen will, aendert EINE Zeile - und muss dann jede Tat beantworten.

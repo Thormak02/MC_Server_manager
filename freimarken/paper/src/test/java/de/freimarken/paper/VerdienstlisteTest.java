@@ -418,7 +418,7 @@ class VerdienstlisteTest {
 
         assertTrue(ergebnis.klagen().isEmpty(), ergebnis.klagen().toString());
         assertTrue(ergebnis.bericht().stream().anyMatch(zeile ->
-                        zeile.startsWith("10 von 10 Verdienstzeilen")),
+                        zeile.startsWith("12 von 12 Verdienstzeilen")),
                 ergebnis.bericht().toString());
         // Jeder Schluessel muss NAMENTLICH dastehen - eine Zahl allein sagt dem
         // Betreiber nicht, welche Zeile er nachtragen soll.
@@ -677,12 +677,12 @@ class VerdienstlisteTest {
         assertTrue(ergebnis.klagen().isEmpty(), ergebnis.klagen().toString());
         assertEquals(1234, ergebnis.werte().stundenmenge(Taetigkeit.ABBAUEN));
         assertEquals(7, ergebnis.werte().stundenmenge(Taetigkeit.TOETEN));
-        // Die vier fehlenden bekommen die Zahl aus dem Programm, und es steht im
+        // Die fuenf fehlenden (mit ereignis [J44]) bekommen die Zahl aus dem Programm, und es steht im
         // Bericht: Eine Taetigkeit ohne Obergrenze waere die eine ohne Bremse.
         assertEquals(Verdienstwerte.VORGABE_STUNDENMENGEN.get(Taetigkeit.FISCHEN),
                 ergebnis.werte().stundenmenge(Taetigkeit.FISCHEN));
         assertTrue(ergebnis.bericht().stream().anyMatch(zeile ->
-                        zeile.startsWith("4 Stundenmengen stehen nicht")),
+                        zeile.startsWith("5 Stundenmengen stehen nicht")),
                 ergebnis.bericht().toString());
     }
 
@@ -820,8 +820,8 @@ class VerdienstlisteTest {
             Lohntafel tafel = ergebnis.werte().loehne();
             assertFalse(tafel.leer(),
                     "die ausgelieferte config.yml muss eine Lohnliste tragen");
-            assertEquals(154, tafel.anzahl(),
-                    "einhundertvierundfuenfzig Saetze - jede Zahl darin ist gegen 2.000"
+            assertEquals(158, tafel.anzahl(),
+                    "einhundertachtundfuenfzig Saetze (vier Verdienst-Ereignisse J44) - jede Zahl darin ist gegen 2.000"
                             + " bis 5.000 Mark je Spielstunde gerechnet, und zwar gegen"
                             + " die MENSCHLICHE Rate; die Maschine faengt die"
                             + " Stundenmenge");
@@ -967,4 +967,62 @@ class VerdienstlisteTest {
                 "fehlt der ganze Abschnitt, gilt der Fischer des Programms");
     }
 
+    @Test
+    @DisplayName("44j-17 Unter ereignis gelten nur die bekannten Verdienst-Ereignisse")
+    void ereignisNamen() {
+        var ergebnis = lies("""
+                verdienst:
+                  loehne:
+                    bergmann:
+                      ereignis:
+                        bootsrennen: 100
+                        stone: 50
+                """);
+
+        assertTrue(klagtUeber(ergebnis, Verdienstwerte.PFAD_LOEHNE
+                + ".bergmann.ereignis"), ergebnis.klagen().toString());
+        assertTrue(ergebnis.klagen().get(0).contains("stone"), ergebnis.klagen().get(0));
+        assertEquals(1, ergebnis.werte().loehne().anzahl(), "nur bootsrennen bleibt");
+        assertEquals(1, ergebnis.klagen().size(), ergebnis.klagen().toString());
+    }
+
+    @Test
+    @DisplayName("44j-18 Die Generatorliste wird gegen Material geprueft und gelesen")
+    void generatorliste() {
+        var ergebnis = lies("""
+                verdienst:
+                  generator: [cobblestone, kein_block_44j]
+                """);
+
+        assertTrue(klagtUeber(ergebnis, Verdienstwerte.PFAD_GENERATOR),
+                ergebnis.klagen().toString());
+        assertEquals(java.util.Set.of("cobblestone"), ergebnis.werte().generator());
+        assertTrue(ergebnis.werte().istGeneratorblock("COBBLESTONE"));
+        assertFalse(ergebnis.werte().istGeneratorblock("stone"));
+    }
+
+    @Test
+    @DisplayName("44j-22 Vorratshaltung: das Ereignis gilt unter ereignis, die Vorratsliste"
+            + " wird gegen Material geprueft und gelesen")
+    void vorratsliste() {
+        var ergebnis = lies("""
+                verdienst:
+                  vorrat: [bread, kein_brot_44j]
+                  loehne:
+                    bergmann:
+                      ereignis:
+                        vorratshaltung: 100
+                """);
+
+        assertTrue(klagtUeber(ergebnis, Verdienstwerte.PFAD_VORRAT),
+                ergebnis.klagen().toString());
+        assertEquals(1, ergebnis.klagen().size(), "vorratshaltung ist ein bekanntes Ereignis: "
+                + ergebnis.klagen());
+        assertEquals(1, ergebnis.werte().loehne().anzahl());
+        assertEquals(java.util.Set.of("bread"), ergebnis.werte().vorrat());
+        assertTrue(ergebnis.werte().istVorratsware("BREAD"));
+        assertFalse(ergebnis.werte().istVorratsware("stone"));
+        assertFalse(lies("verdienst:\n  vorrat: []\n").werte().istVorratsware("bread"),
+                "eine leere Liste schaltet das Ereignis ab");
+    }
 }

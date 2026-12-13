@@ -19,17 +19,17 @@ import org.junit.jupiter.api.Test;
 class VorgenerierungTest {
 
     @Test
-    @DisplayName("Die Marktstadt ergibt genau die Zahlen aus Plan Abschnitt 4")
-    void marktstadtWieImPlan() {
-        // Plan 4: "Fuer die Marktstadt: Mitte -3,5/-3,5, Radius 1.495, 35.344 Chunks
+    @DisplayName("Die Markstadt ergibt genau die Zahlen aus Plan Abschnitt 4")
+    void markstadtWieImPlan() {
+        // Plan 4: "Fuer die Markstadt: Mitte -3,5/-3,5, Radius 1.495, 35.344 Chunks
         // (-94...93 je Achse), 36 Regionsdateien."
-        Stadtgrenze grenze = Stadtgrenze.marktstadt();
+        Stadtgrenze grenze = Stadtgrenze.alt();
         Chunkfeld feld = Chunkfeld.ausStadtgrenze(grenze);
 
-        String befehl = Vorgenerierung.chunkyBefehl("marktstadt", feld,
+        String befehl = Vorgenerierung.chunkyBefehl("markstadt", feld,
                 grenze.mitte(), grenze.mitte());
 
-        assertEquals("/chunky start marktstadt square -3.5 -3.5 1495", befehl);
+        assertEquals("/chunky start markstadt square -3.5 -3.5 1495", befehl);
     }
 
     @Test
@@ -51,7 +51,7 @@ class VorgenerierungTest {
         // scheiterte - mit einer Fehlermeldung ueber den Radius, nicht ueber das Komma.
         Chunkfeld feld = Chunkfeld.ausGrenze(-3.5, -3.5, 2989);
 
-        String befehl = Vorgenerierung.chunkyBefehl("marktstadt", feld, -3.5, -3.5);
+        String befehl = Vorgenerierung.chunkyBefehl("markstadt", feld, -3.5, -3.5);
 
         assertTrue(befehl.contains("-3.5 -3.5"), befehl);
         assertTrue(!befehl.contains(","), "kein Komma in der Zeile: " + befehl);
@@ -64,11 +64,11 @@ class VorgenerierungTest {
         // der Befehl gerechnet und nicht getippt wird: Mit dem Spawn als Mittelpunkt und
         // dem Radius der Grenzmitte fehlt der Westring, und das sieht man erst, wenn ein
         // Spieler hinlaeuft.
-        Chunkfeld feld = Chunkfeld.ausStadtgrenze(Stadtgrenze.marktstadt());
+        Chunkfeld feld = Chunkfeld.ausStadtgrenze(Stadtgrenze.alt());
 
-        assertTrue(Vorgenerierung.chunkyBefehl("marktstadt", feld, -3.5, -3.5)
+        assertTrue(Vorgenerierung.chunkyBefehl("markstadt", feld, -3.5, -3.5)
                 .endsWith(" 1495"));
-        assertTrue(Vorgenerierung.chunkyBefehl("marktstadt", feld, 32, 32)
+        assertTrue(Vorgenerierung.chunkyBefehl("markstadt", feld, 32, 32)
                 .endsWith(" 1530"));
     }
 

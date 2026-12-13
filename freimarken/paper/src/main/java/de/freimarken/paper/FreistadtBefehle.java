@@ -111,7 +111,7 @@ final class FreistadtBefehle {
      * STADTBUERGER wird. Mit dem Gatter koennte ein Siedler kein Grundstueck kaufen, und
      * das verschenkte Grundstueck fuer angeworbene Buerger (Teil C3) haette keinen
      * Adressaten mehr: Wer vierzig Stunden gespielt hat, nimmt eher die gratis erste
-     * Parzelle in der Marktstadt.
+     * Parzelle in der Markstadt.
      *
      * <p>Zwei Buerger, zwei Dinge: Der RANG kommt aus Spielzeit (Schritt 12), der
      * STADTBUERGER aus Grundbesitz (Teil D). Sie haben nichts miteinander zu tun, und
@@ -844,7 +844,8 @@ final class FreistadtBefehle {
         if (figurenNachEnde(entscheid.bescheid())) {
             stadtfigurenNeu();
         }
-        sende(spieler, Freistadttext.endeZeilen(sprache, entscheid, ""));
+        sende(spieler, Freistadttext.endeZeilen(sprache, entscheid, "",
+                stehendeOrte(entscheid)));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -1022,8 +1023,21 @@ final class FreistadtBefehle {
         if (figurenNachEnde(entscheid.bescheid())) {
             stadtfigurenNeu();
         }
-        sende(spieler, Freistadttext.endeZeilen(sprache, entscheid, getippt));
+        sende(spieler, Freistadttext.endeZeilen(sprache, entscheid, getippt,
+                stehendeOrte(entscheid)));
         return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * Die Kistenshops, die ein gestoertes Ende aufhielten [B43 Nacharbeit] - fuer
+     * aufgeben UND raeumen derselbe Weg; leer, wenn es nicht an ihnen lag.
+     */
+    private String stehendeOrte(Freistadtbuch.Endeentscheid entscheid) {
+        if (entscheid.bescheid() != Freistadtbuch.Endebescheid.GESTOERT
+                || entscheid.stadt().isEmpty()) {
+            return "";
+        }
+        return Ladenshops.orte(buch.stehendeShops(entscheid.stadt().get()));
     }
 
     // ------------------------------------ Angebot und Verkauf [Teil C3]
@@ -1083,6 +1097,8 @@ final class FreistadtBefehle {
         // waere nicht mehr zu sagen, wem die Meldung gilt.
         var vorher = grundstuecksbuch.anStelle(weltschluessel,
                 kaeufer.getLocation().getBlockX(), kaeufer.getLocation().getBlockZ());
+        Optional<Parzelle> auflageVorher = auflageVorher(kaeufer.getLocation().getBlockX(),
+                kaeufer.getLocation().getBlockZ());
         long guthaben = kasse.guthaben(kaeufer.getUniqueId());
         Grundstuecksbuch.Entscheid entscheid = grundstuecksbuch.kaufe(weltschluessel,
                 kaeufer.getUniqueId(), kaeufer.getLocation().getBlockX(),
@@ -1129,7 +1145,60 @@ final class FreistadtBefehle {
                         kaeufer.getName(), entscheid.prozent()));
             }
         }
+        if (entscheid.bescheid() == Grundstuecksbuch.Bescheid.GEKAUFT) {
+            meldeAuflageVerloren(auflageVorher);
+        }
         return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * Die Freistadt an dieser Stelle, wenn ihre Auflage HEUTE wirkt und erfuellt ist
+     * [B43] - der Stand vor einem Kauf oder Aufloesen. Leer bei einer Stoerung: Dann
+     * fehlt nur die Nachricht, die Tat selbst haengt nicht daran.
+     */
+    private Optional<Parzelle> auflageVorher(int blockX, int blockZ) {
+        try {
+            return buch.stadtAn(weltschluessel, blockX, blockZ)
+                    .filter(buch::auflageWirktUndErfuellt);
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Auflage vor der Tat nicht lesbar ("
+                    + fehler.getClass().getSimpleName() + ") - keine Nachricht danach.");
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * DIE EINE STELLE [B43] fuer beide Wege, auf denen eine Freistadt ihren letzten
+     * Stadtbuerger verliert ({@link #kaufe} - der Rueckkauf - und {@link #loeseAuf}):
+     * War die Auflage vorher erfuellt und ist sie es jetzt nicht mehr, erfaehrt es der
+     * Stadtbesitzer, wenn er online ist (Nachrichten an Abwesende gibt es nicht), und das
+     * Protokoll. Sonst fielen Teleporter und Ladenrecht wortlos weg.
+     */
+    private void meldeAuflageVerloren(Optional<Parzelle> vorher) {
+        if (vorher.isEmpty()) {
+            return;
+        }
+        Parzelle stadt = vorher.get();
+        Freistadtbuch.Auflage jetzt;
+        Optional<Freistadtbuch.Gattert> gattert;
+        try {
+            jetzt = buch.auflage(stadt);
+            gattert = buch.gattert();
+        } catch (RuntimeException fehler) {
+            protokoll.warning("Freistadt " + stadt.name() + ": Auflage nach der Tat nicht"
+                    + " lesbar (" + fehler.getClass().getSimpleName() + ").");
+            return;
+        }
+        if (jetzt.erfuellt() || gattert.isEmpty()) {
+            return;
+        }
+        protokoll.info("Freistadt " + stadt.name() + ": Auflage nicht mehr erfuellt ("
+                + jetzt + ", gattert " + gattert.get() + ").");
+        Player besitzer = org.bukkit.Bukkit.getPlayer(stadt.eigentuemer());
+        if (besitzer != null) {
+            sende(besitzer, Freistadttext.auflageVerlorenZeilen(sprache, stadt.name(),
+                    jetzt, gattert.get()));
+        }
     }
 
     /** Alle Angebote dieser Welt - ueber alle Staedte. */
@@ -1231,12 +1300,23 @@ final class FreistadtBefehle {
             sende(spieler, Freistadttext.keineWeltZeilen(sprache));
             return Command.SINGLE_SUCCESS;
         }
+        Optional<Parzelle> auflageVorher = auflageVorher(spieler.getLocation().getBlockX(),
+                spieler.getLocation().getBlockZ());
         Grundstuecksbuch.Entscheid entscheid = grundstuecksbuch.loeseAuf(weltschluessel,
                 spieler.getUniqueId(), spieler.getLocation().getBlockX(),
                 spieler.getLocation().getBlockZ());
+        // Die Kistenshops, die das Aufloesen aufhielten [B43 Nacharbeit].
+        String stehend = entscheid.bescheid() == Grundstuecksbuch.Bescheid.GESTOERT
+                ? Ladenshops.orte(grundstuecksbuch.stehendeShops(weltschluessel,
+                        spieler.getLocation().getBlockX(),
+                        spieler.getLocation().getBlockZ()))
+                : "";
         sende(spieler, Freistadttext.aufgeloestZeilen(sprache, entscheid,
                 grundstuecksbuch.hoechstzellen(),
-                kasse.guthaben(spieler.getUniqueId())));
+                kasse.guthaben(spieler.getUniqueId()), stehend));
+        if (entscheid.bescheid() == Grundstuecksbuch.Bescheid.ERTEILT) {
+            meldeAuflageVerloren(auflageVorher);
+        }
         return Command.SINGLE_SUCCESS;
     }
 

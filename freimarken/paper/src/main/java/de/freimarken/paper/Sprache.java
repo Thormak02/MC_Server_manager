@@ -106,10 +106,6 @@ final class Sprache {
         bau(schluessel, 1L, werte).forEach(an::sendMessage);
     }
 
-    void sendeGezaehlt(Audience an, Satz schluessel, long anzahl, Einsatz werte) {
-        bau(schluessel, anzahl, werte).forEach(an::sendMessage);
-    }
-
     /**
      * Der Handbalken ueber dem Gegenstandsgurt - genau eine Zeile.
      *

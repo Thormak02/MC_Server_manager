@@ -47,16 +47,16 @@ import de.freimarken.kern.Vorrat;
  *
  * <p><b>Der Boden kommt aus {@link Probewelt}</b> und damit aus derselben Tabelle, aus
  * der auch der Weltgenerator schreibt - kein zweites Blockmodell. Die Welt ist EIN
- * Exemplar fuer Befehl und Spieler, weil {@code inDerMarktstadt} sie mit {@code equals}
+ * Exemplar fuer Befehl und Spieler, weil {@code inDerMarkstadt} sie mit {@code equals}
  * vergleicht.
  */
 class ParzelleBefehlTest {
 
-    private static final String WELT = "freimarken:marktstadt";
+    private static final String WELT = "freimarken:markstadt";
     private static final int UNTEN = -64;
     private static final long REICH = 10_000_000L;
 
-    private final Rasterplan plan = Rasterplan.marktstadt();
+    private final Rasterplan plan = Rasterplan.alt();
     private final Probewelt boden = new Probewelt(plan, UNTEN);
 
     private World welt;
@@ -73,7 +73,7 @@ class ParzelleBefehlTest {
     void vorher() {
         welt = Serverprobe.welt(WELT, boden);
         kasse = new SpeicherKasse(REICH);
-        buch = new Besitzbuch(Stadtgrenze.marktstadt(), new SpeicherLager(),
+        buch = new Besitzbuch(Stadtgrenze.alt(), new SpeicherLager(),
                 kasse, new Wirtschaftsstand(Wirtschaftswerte.VORGABE), new Speicherzug());
         Goldkasse gold = new Goldkasse(new SpeicherKasse(0L));
         Wirtschaftsstand stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);

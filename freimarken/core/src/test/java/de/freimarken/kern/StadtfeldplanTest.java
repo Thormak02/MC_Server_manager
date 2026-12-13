@@ -25,7 +25,7 @@ class StadtfeldplanTest {
     @Test
     @DisplayName("Ein Stadtfeld ist volle 256 Bloecke breit - die Barriere steht daneben")
     void feldBleibtVoll() {
-        // DIESELBE ENTSCHEIDUNG WIE BEI DER MAUER DER MARKTSTADT: Sie steht auf dem Weg
+        // DIESELBE ENTSCHEIDUNG WIE BEI DER MAUER DER MARKSTADT: Sie steht auf dem Weg
         // und nicht auf der Parzelle. Wer 256 verspricht, liefert 256 - eine Barriere auf
         // dem Bauland naehme der Stadt einen Ring von 1.020 Bloecken, und zwar genau den,
         // an dem jeder bauen will.
@@ -77,7 +77,7 @@ class StadtfeldplanTest {
     void negativeSeite() {
         // Math.floorMod und nicht der Rest-Operator: Jener gibt bei -1 die -1, und dann
         // laege westlich des Nullpunktes alles um ein Feld verschoben. Derselbe Fund wie
-        // beim Raster der Marktstadt.
+        // beim Raster der Markstadt.
         assertEquals(Stadtfeldplan.Feld.BARRIERE, plan.feldBei(-1, 0),
                 "unmittelbar westlich von Feld 0 steht dessen eigener Rand");
         assertEquals(Stadtfeldplan.Feld.LEERE, plan.feldBei(-16, 0),

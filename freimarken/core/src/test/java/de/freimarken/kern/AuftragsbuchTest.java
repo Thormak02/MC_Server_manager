@@ -324,4 +324,41 @@ class AuftragsbuchTest {
         assertEquals(List.of(), buch.ablaufen(a.frist()), "ein zweiter Lauf zahlt nichts");
         treuhandStimmt();
     }
+
+    @Test
+    @DisplayName("44j-21 - Verdienst-Haken vorratshaltung: genau einmal je ERFUELLTEM"
+            + " Lieferauftrag, mit dem Lieferer der letzten Lieferung; Teillieferung,"
+            + " Fehlversuch und ein werfender Haken aendern nichts")
+    void erfuellungshaken() {
+        List<UUID> gerufen = new java.util.ArrayList<>();
+        List<String> waren = new java.util.ArrayList<>();
+        buch.gibErfuellungshaken((lieferer, auftrag) -> {
+            gerufen.add(lieferer);
+            waren.add(auftrag.muster());
+        });
+        Auftrag a = stelleEin(3, 1_000L);
+        assertEquals(Bescheid.GUT, buch.liefern(BERT, a.id(), WEIZEN, 1).bescheid());
+        assertEquals(List.of(), gerufen, "eine Teillieferung erfuellt nichts");
+        assertEquals(Bescheid.FALSCHE_WARE, buch.liefern(CARL, a.id(), "stone|Stein", 2)
+                .bescheid());
+        assertEquals(Bescheid.EIGENER, buch.liefern(GEBER, a.id(), WEIZEN, 2).bescheid());
+        assertEquals(List.of(), gerufen, "Fehlversuche rufen nicht");
+
+        assertEquals(Bescheid.GUT, buch.liefern(CARL, a.id(), WEIZEN, 64).bescheid());
+        assertEquals(List.of(CARL), gerufen, "einmal, mit dem Lieferer der letzten Lieferung");
+        assertEquals(List.of(WEIZEN), waren, "der Haken sieht die Ware");
+        assertEquals(Bescheid.NICHT_OFFEN, buch.liefern(BERT, a.id(), WEIZEN, 1).bescheid());
+        assertEquals(List.of(CARL), gerufen, "ein erledigter Auftrag ruft nicht noch einmal");
+
+        buch.gibErfuellungshaken((lieferer, auftrag) -> {
+            throw new IllegalStateException("44j");
+        });
+        Auftrag b = stelleEin(1, 1_000L);
+        Ergebnis e = buch.liefern(BERT, b.id(), WEIZEN, 1);
+        assertEquals(Bescheid.GUT, e.bescheid(), "der Wurf des Hakens aendert nichts");
+        assertEquals(1_000L, e.betrag());
+        assertEquals(START + 333L + 1_000L, kasse.guthaben(BERT));
+        assertEquals(Auftrag.Zustand.ERLEDIGT, echt.hole(b.id()).orElseThrow().zustand());
+        treuhandStimmt();
+    }
 }

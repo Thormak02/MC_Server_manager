@@ -256,7 +256,7 @@ class MariaLagerTest extends BesitzLagerVertrag {
         // Eine Zeile, die behauptet, eine Parzelle zu sein, aber keine Rasterzelle hat.
         // So etwas kann kein Schreibweg des Programms erzeugen - wohl aber eine Hand an
         // der Datenbank. Ohne den Riegel in lies() gaebe getInt("x") hier lautlos 0
-        // zurueck, also die Parzelle 0/0 mitten in der Marktstadt, mit dem Eigentuemer
+        // zurueck, also die Parzelle 0/0 mitten in der Markstadt, mit dem Eigentuemer
         // dieser Zeile. 0/0 ist in der Spieldatenbank vergeben.
         try (var anweisung = datenbank.verbindung().createStatement()) {
             anweisung.execute("INSERT INTO parzellen "

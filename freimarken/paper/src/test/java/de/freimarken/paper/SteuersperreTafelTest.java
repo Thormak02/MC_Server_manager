@@ -36,6 +36,8 @@ class SteuersperreTafelTest {
             Map.entry("Hausbuch", "hausbuch"),
             Map.entry("Berufsstufenbuch", "berufsstufenbuch"),
             Map.entry("Heimatbuch", "heimatbuch"),
+            // [V45] Die Hochwald-Sicherung - ein Kauf im Freibau.
+            Map.entry("Hochwaldbuch", "hochwaldbuch"),
             Map.entry("Stallbuch", "stallbuch"),
             Map.entry("Auftragsbuch", "auftragsbuch"),
             Map.entry("Werkzeugbuch", "werkzeugbuch"),

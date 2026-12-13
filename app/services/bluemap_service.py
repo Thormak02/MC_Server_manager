@@ -554,10 +554,25 @@ def _farbe(hexwert: str, deckkraft) -> str:
     return f"{{ r: {r}, g: {g}, b: {b}, a: {_zahl(deckkraft)} }}"
 
 
+def nur_text_detail(detail) -> str:
+    """Das Detail als REINER TEXT mit Zeilenumbruechen [12.12.2026, M44].
+
+    Das Plugin maskiert jede Zeile (Kartentext.html) und verbindet sie mit ``<br>``. Hier
+    wird das nicht geglaubt, sondern erzwungen: je Zeile zurueck in Klartext und wieder
+    maskiert. Damit ist ``<br>`` das EINZIGE Markup, das die Karte je sieht - auch wenn die
+    Datei von Hand, von einem alten Plugin oder von jemand anderem geschrieben wurde. Fuer
+    die Ausgabe des Plugins aendert sich nichts (doppelt maskiert wird nicht)."""
+    from html import escape, unescape
+
+    return "<br>".join(escape(unescape(zeile), quote=True)
+                       for zeile in str(detail if detail is not None else "").split("<br>"))
+
+
 def markersatz(stand: dict) -> str:
     """Der ``marker-sets``-Block fuer die Karte - leer, wenn die Ebene aus ist.
     Die Beschriftung kommt roh aus dem Plugin und wird HIER maskiert (Spielernamen von
-    Staedten); das Detail kommt schon zeilenweise maskiert."""
+    Staedten); das Detail kommt schon zeilenweise maskiert und wird hier noch einmal
+    auf reinen Text gezwungen (``nur_text_detail``)."""
     from html import escape
 
     if not stand.get("an"):
@@ -573,7 +588,7 @@ def markersatz(stand: dict) -> str:
                 continue
             x1, z1, x2, z2 = (int(stadt[k]) for k in ("x1", "z1", "x2", "z2"))
             name = _q(escape(str(stadt.get("name", "")), quote=False))
-            detail = _q(stadt.get("detail", ""))
+            detail = _q(nur_text_detail(stadt.get("detail", "")))
             zeilen += [f"      {kennung}: {{", '        type: "shape"',
                        f"        label: {name}", f"        detail: {detail}",
                        f"        position: {{ x: {_zahl((x1 + x2) / 2)}, y: {hoehe}, "
@@ -600,17 +615,25 @@ def markersatz(stand: dict) -> str:
     return "\n".join(zeilen) + "\n"
 
 
+class MarkerFehler(ValueError):
+    """Der Block des Managers in einer Kartendatei ist beschaedigt (Endmarke fehlt)."""
+
+
 def mit_markersatz(text: str, block: str) -> str:
-    """Setzt den Block ans Ende der Kartendatei, ersetzt einen alten oder nimmt ihn weg."""
+    """Setzt den Block ans Ende der Kartendatei, ersetzt einen alten oder nimmt ihn weg.
+
+    Fehlt die Endmarke eines vorhandenen Blocks, wird NICHT geschnitten [43g]: Alles hinter
+    der Anfangsmarke bis Dateiende zu entfernen, nahme auch Zeilen des Betreibers mit.
+    """
     anfang = text.find(_BLOCK_ANFANG)
     if anfang >= 0:
         ende = text.find(_BLOCK_ENDE, anfang)
         if ende < 0:
-            ende = len(text)
-        else:
-            ende += len(_BLOCK_ENDE)
-            while ende < len(text) and text[ende] in "\r\n":
-                ende += 1
+            raise MarkerFehler(f"Endmarke '{_BLOCK_ENDE}' fehlt - Datei bleibt unveraendert; "
+                               "bitte den Block von Hand zu Ende bringen oder entfernen")
+        ende += len(_BLOCK_ENDE)
+        while ende < len(text) and text[ende] in "\r\n":
+            ende += 1
         text = text[:anfang] + text[ende:]
     if not block:
         return text
@@ -632,7 +655,11 @@ def uebertrage_stadtkarte(server, ordner: Path, ergebnis: "Ergebnis") -> None:
     for datei in sorted(karten.glob("*.conf")):
         text = _lies(datei)
         soll = block if dimension and dimension_aus(text) == dimension else ""
-        neu = mit_markersatz(text, soll)
+        try:
+            neu = mit_markersatz(text, soll)
+        except MarkerFehler as fehler:
+            ergebnis.fehler.append(f"plugins/BlueMap/maps/{datei.name}: {fehler}")
+            continue
         if neu != text:
             _schreibe(datei, neu)
             ergebnis.neu_laden = True
@@ -791,7 +818,9 @@ def _richte_ein(server, ergebnis: Ergebnis, *, laeuft: bool, karte: bool,
         if not ziel.is_file() or ziel.read_bytes() != inhalt:
             ziel_ordner.mkdir(parents=True, exist_ok=True)
             zwischen = ziel.with_name(ziel.name + ".manager-neu")
-            zwischen.write_bytes(inhalt)
+            zwischen.unlink(missing_ok=True)
+            with open(zwischen, "xb") as offen:  # nie durch einen vorher gelegten Verweis
+                offen.write(inhalt)
             os.replace(zwischen, ziel)
             ergebnis.zeilen.append(f"{HINWEIS_DATEI.name} nach {WEBROOT}/ gelegt")
     except Exception as fehler:  # noqa: BLE001

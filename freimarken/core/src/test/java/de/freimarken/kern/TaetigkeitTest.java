@@ -19,19 +19,21 @@ import org.junit.jupiter.api.Test;
 class TaetigkeitTest {
 
     @Test
-    @DisplayName("Sechs Taetigkeiten mit ihrem Schluessel")
+    @DisplayName("Sieben Taetigkeiten mit ihrem Schluessel - mit ereignis [J44]")
     void sechsTaetigkeiten() {
         // Eine Zahl, die mitwachsen MUSS: Jede Taetigkeit braucht einen eigenen
         // Ereigniszweig in der Verdienstwache, ein Wort in der Sprachdatei, eine
         // Stundenmenge und Lohnzeilen in der ausgelieferten Datei. Wer hier eine
         // hinzufuegt, laeuft auf - und das ist der Zweck.
-        assertEquals(6, Taetigkeit.values().length);
+        assertEquals(7, Taetigkeit.values().length);
         assertEquals("abbauen", Taetigkeit.ABBAUEN.schluessel());
         assertEquals("setzen", Taetigkeit.SETZEN.schluessel());
         assertEquals("ernten", Taetigkeit.ERNTEN.schluessel());
         assertEquals("fischen", Taetigkeit.FISCHEN.schluessel());
         assertEquals("toeten", Taetigkeit.TOETEN.schluessel());
         assertEquals("zuechten", Taetigkeit.ZUECHTEN.schluessel());
+        assertEquals("ereignis", Taetigkeit.EREIGNIS.schluessel());
+        assertEquals(Taetigkeit.Namensart.EREIGNIS, Taetigkeit.EREIGNIS.namensart());
     }
 
     @Test

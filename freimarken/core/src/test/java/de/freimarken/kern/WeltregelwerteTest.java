@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Weltregelwerte")
 class WeltregelwerteTest {
 
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
     private static final String KORNMARK = "freimarken:kornmark";
 
     @Test
@@ -35,7 +35,7 @@ class WeltregelwerteTest {
         assertTrue(Weltregelwerte.VORGABE.vorgabe().isEmpty());
         assertFalse(Weltregelwerte.VORGABE.greiftIrgendwo());
         for (Weltregel regel : Weltregel.values()) {
-            assertFalse(Weltregelwerte.VORGABE.greift(MARKTSTADT, regel), regel.name());
+            assertFalse(Weltregelwerte.VORGABE.greift(MARKSTADT, regel), regel.name());
         }
     }
 
@@ -78,7 +78,7 @@ class WeltregelwerteTest {
                 EnumSet.of(Weltregel.EXPLOSION),
                 Map.of(KORNMARK, Set.of()));
 
-        assertTrue(werte.greift(MARKTSTADT, Weltregel.EXPLOSION),
+        assertTrue(werte.greift(MARKSTADT, Weltregel.EXPLOSION),
                 "eine Welt ohne eigene Zeile folgt der Vorgabe");
         assertFalse(werte.greift(KORNMARK, Weltregel.EXPLOSION),
                 "eine LEERE Liste heisst \"hier nicht\" und ist kein Rueckfall auf die"
@@ -94,11 +94,11 @@ class WeltregelwerteTest {
         // World.key().asString() ist einfach immer ungleich.
         var fehler = assertThrows(IllegalArgumentException.class,
                 () -> new Weltregelwerte(Set.of(),
-                        Map.of("marktstadt", Set.of(Weltregel.EXPLOSION))));
+                        Map.of("markstadt", Set.of(Weltregel.EXPLOSION))));
 
-        assertTrue(fehler.getMessage().contains("marktstadt"),
+        assertTrue(fehler.getMessage().contains("markstadt"),
                 "die Meldung muss den Namen nennen: " + fehler.getMessage());
-        assertTrue(fehler.getMessage().contains("freimarken:marktstadt"),
+        assertTrue(fehler.getMessage().contains("freimarken:markstadt"),
                 "und die erwartete Form zeigen: " + fehler.getMessage());
     }
 
@@ -184,7 +184,7 @@ class WeltregelwerteTest {
                 () -> new Weltregelwerte(Set.of(), null));
         // Eine Welt MIT Namen, aber ohne Auswahl: Fuer "nichts" steht die leere Liste.
         var karte = new java.util.HashMap<String, Set<Weltregel>>();
-        karte.put(MARKTSTADT, null);
+        karte.put(MARKSTADT, null);
         assertThrows(IllegalArgumentException.class,
                 () -> new Weltregelwerte(Set.of(), karte));
     }
@@ -200,7 +200,7 @@ class WeltregelwerteTest {
         assertTrue(werte.greift("freimarken:gibtsnochnicht", Weltregel.EXPLOSION));
         assertTrue(werte.fuerWelt(null).contains(Weltregel.EXPLOSION),
                 "auch ohne Welt die Vorgabe - ein null kommt von einer entladenen Welt");
-        assertFalse(werte.greift(MARKTSTADT, null),
+        assertFalse(werte.greift(MARKSTADT, null),
                 "ohne Regel greift nichts, und das wirft nicht");
     }
 }

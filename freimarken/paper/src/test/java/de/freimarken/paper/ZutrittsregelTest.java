@@ -160,9 +160,9 @@ class ZutrittsregelTest {
                 + " Mitgliedern offen"), chat.get(0));
         assertFalse(chat.get(0).contains("vogtei"), "der Schluessel steht nicht mehr im"
                 + " Satz, und der Anzeigename nur einmal: " + chat.get(0));
-        assertTrue(chat.get(1).contains("Die Reise nach Die Unterwelt geht noch nicht"),
+        assertTrue(chat.get(1).contains("Reiseziel Die Unterwelt: Das geht noch nicht"),
                 chat.get(1));
-        assertTrue(chat.get(2).contains("Die Reise nach Anna geht noch nicht"), chat.get(2));
+        assertTrue(chat.get(2).contains("Reiseziel Anna: Das geht noch nicht"), chat.get(2));
         // Ohne Anzeigenamen (fremde Welt) bleibt der uebergebene Name.
         assertEquals("osttor", reise.weltname(null, "osttor"));
     }
@@ -309,7 +309,7 @@ class ZutrittsregelTest {
     @DisplayName("11d - der Startbericht nennt JEDE Schranke und ihr Recht")
     void berichtNenntJedeSchranke() {
         List<String> bericht = Zutrittsregel.bericht(List.of(
-                angabe("marktstadt", false, ""),
+                angabe("markstadt", false, ""),
                 angabe("nether", false, "siedler"),
                 angabe("end", false, "buerger"),
                 angabe("vogtei", true, ""),
@@ -326,7 +326,7 @@ class ZutrittsregelTest {
                         + " freimarken.welt.sonderwelt UND ab Stufe buerger"),
                 "beides gesetzt heisst BEIDES - und der Bericht muss es sagen: "
                         + bericht.get(0));
-        assertTrue(!bericht.get(0).contains("marktstadt"),
+        assertTrue(!bericht.get(0).contains("markstadt"),
                 "die offene Welt gehoert nicht in die Zeile: " + bericht.get(0));
     }
 
@@ -336,7 +336,7 @@ class ZutrittsregelTest {
         // Eine Zeile "keine Schranken" bei jedem Start waere eine Zeile, die niemand
         // mehr liest - und dann faellt auch die eine nicht auf, die etwas sagt.
         assertEquals(List.of(), Zutrittsregel.bericht(List.of(
-                angabe("marktstadt", false, ""), angabe("altfurt", false, ""))));
+                angabe("markstadt", false, ""), angabe("altfurt", false, ""))));
     }
 
     // -------------------------------------------------- Die WIRKUNG, durch Reise

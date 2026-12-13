@@ -106,7 +106,8 @@ def test_es_gibt_lesesaetze_zu_pruefen():
     # Ohne Sätze liefe die Probe unten null Mal und meldete trotzdem grün. Gegen die NAMEN
     # und nicht nur gegen eine Zahl: Ein umbenannter Satz fiele sonst unbemerkt heraus.
     assert set(SAETZE) == ERWARTETE_SQL
-    assert len(SAETZE) == 58
+    # Y47-B: 60 - chronik.SQL_CHRONIK_SIEGE (die Siege mit eigener Grenze).
+    assert len(SAETZE) == 60
 
 
 def test_leseliste_steht_im_probenschema(probenschema):

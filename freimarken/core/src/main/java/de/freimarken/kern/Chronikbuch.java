@@ -7,11 +7,13 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 
 /**
@@ -131,6 +133,93 @@ public final class Chronikbuch {
                 ? List.of(Chronikzeile.mitPerson(Chronikart.INSELSPITZE, bezug, jetzt,
                         insel.eigentuemer(), erster.punkte()))
                 : List.of();
+    }
+
+    /**
+     * Besiegte Minibosse [Y47]: je Kampf im Stand SIEG eine Zeile, aber hoechstens
+     * {@code chronik.je-tag} je Gegnerart, Welt und Tag (der Tag des Beginns), dazu
+     * hoechstens {@code chronik.je-tag-gesamt} je Tag ueber alle Gegner und Welten (0 = ohne
+     * diese Grenze) - die fruehesten zuerst. Was schon in der Chronik steht - auch
+     * verborgen -, belegt seinen Platz in beiden; ein Kampf ohne Anteil (der Bezwinger wurde
+     * geloescht) wird uebergangen und belegt keinen.
+     *
+     * @param siege       {@link Gegnerablage#siegeSeit}
+     * @param anteile     {@link Gegnerablage#anteile}, gefragt nur fuer neue Zeilen
+     * @param weltanzeige Weltname (wie in gegner.yml) -> Anzeigename
+     */
+    public List<Chronikzeile> gegnerSiege(List<Gegnerablage.Kampf> siege,
+                                          Function<UUID, List<Gegnertopf.Anteil>> anteile,
+                                          Gegnerwerte werte,
+                                          Function<String, String> weltanzeige, ZoneId zone) {
+        int jeTag = werte.chronik().jeTag();
+        int gesamt = werte.chronik().jeTagGesamt();
+        if (jeTag <= 0 || siege.isEmpty()) {
+            return List.of();
+        }
+        List<Gegnerablage.Kampf> sortiert = siege.stream()
+                .filter(k -> k.stand() == Gegnerablage.Stand.SIEG)
+                .sorted(Comparator.comparing(Gegnerablage.Kampf::begonnen)
+                        .thenComparing(k -> k.id().toString()))
+                .toList();
+        Map<String, Integer> belegt = new HashMap<>();
+        Map<LocalDate, Integer> amTag = new HashMap<>();
+        for (Gegnerablage.Kampf k : sortiert) {
+            if (!fehlt(Chronikart.GEGNER_SIEG, k.id().toString())) {
+                belegt.merge(gruppe(k, zone), 1, Integer::sum);
+                amTag.merge(Tagesgrenze.tagVon(k.begonnen(), zone), 1, Integer::sum);
+            }
+        }
+        List<Chronikzeile> neue = new ArrayList<>();
+        for (Gegnerablage.Kampf k : sortiert) {
+            String bezug = k.id().toString();
+            String gruppe = gruppe(k, zone);
+            LocalDate tag = Tagesgrenze.tagVon(k.begonnen(), zone);
+            if (!fehlt(Chronikart.GEGNER_SIEG, bezug) || belegt.getOrDefault(gruppe, 0) >= jeTag
+                    || (gesamt > 0 && amTag.getOrDefault(tag, 0) >= gesamt)) {
+                continue;
+            }
+            UUID bezwinger = bezwinger(anteile.apply(k.id()));
+            if (bezwinger == null) {
+                continue;
+            }
+            neue.add(new Chronikzeile(Chronikzeile.KEINE_NUMMER, Chronikart.GEGNER_SIEG, bezug,
+                    k.begonnen(), siegname(k, werte, weltanzeige), k.welt(), bezwinger, null,
+                    false));
+            belegt.merge(gruppe, 1, Integer::sum);
+            amTag.merge(tag, 1, Integer::sum);
+        }
+        return neue;
+    }
+
+    /** Wer die meisten Punkte hat; bei Gleichstand die kleinere Kennung - oder null. */
+    static UUID bezwinger(List<Gegnertopf.Anteil> anteile) {
+        return anteile.stream()
+                .max(Comparator.comparingLong(Gegnertopf.Anteil::punkte)
+                        .thenComparing(a -> a.spieler().toString(), Comparator.reverseOrder()))
+                .map(Gegnertopf.Anteil::spieler).orElse(null);
+    }
+
+    /** Der Text der Zeile aus {@code chronik.name}, auf die Spalte gekuerzt. */
+    public static String siegname(Gegnerablage.Kampf k, Gegnerwerte werte,
+                           Function<String, String> weltanzeige) {
+        Gegnerwerte.Art art = werte.arten().get(k.art());
+        String gegner = art == null || art.anzeige().isBlank() ? k.art() : art.anzeige();
+        String welt = weltanzeige.apply(k.welt());
+        String text = werte.chronik().name().replace("{gegner}", gegner)
+                .replace("{welt}", welt == null || welt.isBlank() ? k.welt() : welt).trim();
+        if (text.length() > Chronikzeile.NAME_HOECHSTENS) {
+            text = text.substring(0, Chronikzeile.NAME_HOECHSTENS).trim();
+        }
+        if (Klartext.brauchbar(text, 1, Chronikzeile.NAME_HOECHSTENS)) {
+            return text;
+        }
+        String ersatz = k.art().length() > Chronikzeile.NAME_HOECHSTENS
+                ? k.art().substring(0, Chronikzeile.NAME_HOECHSTENS) : k.art();
+        return Klartext.brauchbar(ersatz, 1, Chronikzeile.NAME_HOECHSTENS) ? ersatz : "?";
+    }
+
+    private static String gruppe(Gegnerablage.Kampf k, ZoneId zone) {
+        return k.welt() + "|" + k.art() + "|" + Tagesgrenze.tagVon(k.begonnen(), zone);
     }
 
     /** Was der Betreiber durchblaettert und entfernen kann - das Neueste zuerst. */

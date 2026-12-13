@@ -17,7 +17,7 @@ import java.util.Optional;
  * nicht im Befehl: Was das Plugin anbietet und in welcher Reihenfolge, ist damit belegt und
  * nicht eine Eigenschaft von Brigadier.
  *
- * <p>Die Reihenfolge der Datei bleibt die Reihenfolge der Vorschlaege. Die Marktstadt steht
+ * <p>Die Reihenfolge der Datei bleibt die Reihenfolge der Vorschlaege. Die Markstadt steht
  * oben, und wer {@code /warp m} tippt, meint fast immer sie.
  */
 public final class Warpverzeichnis {

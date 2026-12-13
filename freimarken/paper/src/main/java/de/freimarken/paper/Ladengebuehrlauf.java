@@ -9,6 +9,7 @@ import de.freimarken.kern.Wirtschaftsstand;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.Server;
@@ -51,6 +52,12 @@ final class Ladengebuehrlauf {
     private final Logger protokoll;
 
     /**
+     * Wohin ein in der Ablage abgebautes Shopschild zum Nachziehen geht [B43] - gesetzt
+     * mit {@link #mitSchildnachzug} (Shopfolge: Datei, beim Chunkladen oder sofort).
+     */
+    private Consumer<Kistenshop> schildnachzug;
+
+    /**
      * An welchem Tag der Lauf zuletzt DURCH war - nur im Arbeitsspeicher.
      *
      * <p>Dieselbe Bauart und dieselbe Begruendung wie bei {@code Mietlauf.zuletzt}: Eine
@@ -86,6 +93,12 @@ final class Ladengebuehrlauf {
         this.server = server;
         this.sprache = sprache;
         this.protokoll = protokoll;
+    }
+
+    /** Setzt den Schildnachzug [B43] - ohne ihn bleibt das Schild in der Welt stehen. */
+    Ladengebuehrlauf mitSchildnachzug(Consumer<Kistenshop> nachzug) {
+        this.schildnachzug = nachzug;
+        return this;
     }
 
     /**
@@ -147,12 +160,10 @@ final class Ladengebuehrlauf {
      * verliert sein Schild und nicht seine Waren - und er kann ein neues setzen, sobald
      * er zahlen kann (dann faellt die Anlagegebuehr erneut, und das ist richtig).
      *
-     * <p><b>Das Schild in der WELT bleibt stehen</b>, und das ist eine ehrliche Grenze
-     * dieses Laufs: Er laeuft, ohne dass jemand in der Nahe sein muss, und einen Block
-     * in einem nicht geladenen Chunk zu entfernen hiesse, ihn zu laden - fuer jeden
-     * Shop einzeln. Das Schild ist danach gewoehnliches Holz: Es handelt nicht mehr,
-     * denn gehandelt wird ueber die ABLAGE und nicht ueber den Text. Wer es abbaut, hat
-     * ein Schild.
+     * <p><b>Das Schild in der WELT geht in den Schildnachzug</b> [B43]: Der Lauf laedt
+     * keinen Chunk. Ist er geladen, verschwindet das Schild sofort; sonst beim naechsten
+     * Laden des Chunks oder Start - auch ueber einen Neustart (Datei). Gehandelt wird
+     * ohnehin ueber die ABLAGE und nicht ueber den Text.
      */
     private boolean baueAb(Kistenshop shop, Parzelle stadt, long betrag) {
         Shopbuch.Bescheid bescheid = shopbuch.baueAb(shop.schildWelt(), shop.schildX(),
@@ -166,9 +177,18 @@ final class Ladengebuehrlauf {
         protokoll.info("Shop an " + shop.schluessel() + " abgebaut: Die Ladengebuehr"
                 + " von " + betrag + " Mark war nicht zu zahlen. Die Ware bleibt in"
                 + " der Kiste.");
+        if (schildnachzug != null) {
+            try {
+                schildnachzug.accept(shop);
+            } catch (RuntimeException fehler) {
+                protokoll.log(Level.WARNING, "Das Schild des Shops an " + shop.schluessel()
+                        + " liess sich nicht zum Nachziehen vormerken ("
+                        + fehler.getClass().getSimpleName() + ").", fehler);
+            }
+        }
         // GESENDET, WENN ER DA IST - wie bei der Ladenmiete: Ein abwesender Spieler
         // bekommt nichts, und das ist hier vertretbar, weil seine Ware nicht weg ist.
-        // Er findet ein gewoehnliches Schild und eine volle Kiste.
+        // Er findet sein Schild weg (oder bald weg) und eine volle Kiste.
         Player besitzer = server.getPlayer(shop.besitzer());
         if (besitzer != null) {
             Shoptext.ladenGebuehrWegZeilen(sprache, stadt.name(), betrag)

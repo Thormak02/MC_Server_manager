@@ -27,10 +27,13 @@ class HandelsklaerungTest {
 
     private final List<LogRecord> protokoll = new ArrayList<>();
     private boolean stumm;
+    /** [43c] Wie oft eine Klaerung die stumme Datenbank fragte. */
+    private int fragen;
     private final Kassenattrappe kasse = new Kassenattrappe(1_000L) {
         @Override
         public boolean eroeffne(UUID spieler) {
             if (stumm) {
+                fragen++;
                 throw new IllegalStateException("keine Verbindung");
             }
             return super.eroeffne(spieler);
@@ -95,6 +98,53 @@ class HandelsklaerungTest {
         assertEquals(List.of(1_000L, 1_000L),
                 List.of(kasse.guthaben(ANNA), kasse.guthaben(BEN)));
         eineZeile(Level.INFO, "Der ungewisse Handel ist geklaert");
+    }
+
+    @Test
+    @DisplayName("43c-3 Bleibt die Datenbank stumm, fragt der Takt mit wachsendem Abstand -"
+            + " 1, 2, 4, 8, dann hoechstens 15 Takte ausgelassen; das Abschalten fragt immer")
+    void wachsenderAbstand() {
+        fragen = 0;
+        List<Integer> gefragt = new ArrayList<>();
+        for (int takt = 1; takt <= 80; takt++) {
+            int vorher = fragen;
+            klaerung.imTakt();
+            if (fragen > vorher) {
+                gefragt.add(takt);
+            }
+        }
+        assertEquals(List.of(1, 3, 6, 11, 20, 36, 52, 68), gefragt);
+        assertEquals(List.of(), protokoll);
+
+        stumm = false;
+        klaerung.imTakt();
+        assertTrue(handelskasse.offen().isPresent(), "noch im Abstand - nicht gefragt");
+        klaerung.beende();
+        assertEquals(Optional.empty(), handelskasse.offen());
+        assertEquals(List.of(1_000L, 1_000L),
+                List.of(kasse.guthaben(ANNA), kasse.guthaben(BEN)));
+        eineZeile(Level.INFO, "Der ungewisse Handel ist geklaert");
+    }
+
+    @Test
+    @DisplayName("47z-2 Ein NEUER Handelsfall ohne Abstand: der Abstand des alten gilt nicht fuer ihn")
+    void neuerFallOhneAbstand() {
+        // Der alte Fall wird stumm vergeblich gefragt; sein Abstand waechst.
+        for (int takt = 1; takt <= 6; takt++) {
+            klaerung.imTakt();
+        }
+        // Ihn klaert ein anderer Handel (am Takt vorbei: die Merkung des Abstands bleibt) ...
+        stumm = false;
+        handelskasse.handle(ANNA, 0L, BEN, 5L, 10, () -> { });
+        assertEquals(Optional.empty(), handelskasse.offen());
+        // ... und gleich danach reisst der naechste, ein anderer Fall.
+        reisst = true;
+        assertEquals(Ergebnis.UNGEWISS,
+                handelskasse.handle(ANNA, 300L, BEN, 7L, 10, () -> { }).ergebnis());
+        assertTrue(handelskasse.offen().isPresent());
+        fragen = 0;
+        klaerung.imTakt();
+        assertEquals(1, fragen, "der neue Fall wird im ersten Takt gefragt, ohne Abstand");
     }
 
     @Test

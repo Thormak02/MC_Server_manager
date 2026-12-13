@@ -6,7 +6,7 @@ import java.util.Map;
 import org.bukkit.Material;
 
 /**
- * Die Marktstadt in einer Map - der Weltgriff fuer die Proben.
+ * Die Markstadt in einer Map - der Weltgriff fuer die Proben.
  *
  * <p>Was nie gesetzt wurde, liefert dieselbe Tabelle, aus der auch der Weltgenerator
  * schreibt. Die Stadt ist damit genau so, wie sie nach dem Erzeugen daliegt, und jede
@@ -14,7 +14,7 @@ import org.bukkit.Material;
  */
 final class Probewelt implements Weltgriff {
 
-    /** Die Bauhoehe der Marktstadt - so hoch sucht {@link #oben} nach einem Block. */
+    /** Die Bauhoehe der Markstadt - so hoch sucht {@link #oben} nach einem Block. */
     private static final int HIMMEL = 320;
 
     /** Eine Stelle in der Welt. */

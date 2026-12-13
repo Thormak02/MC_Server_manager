@@ -8,8 +8,10 @@ Eine **Gedenktafel** ist eine Tafel mit deinem eigenen Text, die in der Spendenh
 
 ## So stiftest du
 
+![Die Spendenhalle im Gewölbekeller: Steinwände mit Laternen, ein Läufer in Rot und Gold und davor der hölzerne Spendenstock.](/statisch/bilder/orte/spendenhalle.webp)
+
 1. Geh zum **Spendenverwalter Albrecht** in der Spendenhalle, siehe [Bundesprojekte und Spenden](/wiki/bundesprojekte). Rechtsklick öffnet sein Menü.
-2. Klick auf **Gedenktafel stiften**. Der Knopf nennt den Preis und wie viele Plätze noch frei sind. Steht dort „Die Gedenktafeln kommen bald“, ist gerade keine Tafel aufgestellt, und es lässt sich nichts stiften.
+2. Klick auf ![Eichenholzhängeschild](/statisch/bilder/gegenstand/oak_hanging_sign.webp) **Gedenktafel stiften**. Der Knopf nennt den Preis und wie viele Plätze noch frei sind. Steht dort „Die Gedenktafeln kommen bald“, ist gerade keine Tafel aufgestellt, und es lässt sich nichts stiften.
 3. Im Eingabefenster tippst du deinen **Text**. Er darf **höchstens 4 Zeilen zu je 24 Zeichen** haben. Ein senkrechter Strich `|` trennt die Zeilen. Das Paragraphzeichen und Steuerzeichen sind nicht erlaubt. Mindestens eine Zeile muss etwas zeigen: Ein Text aus lauter Leerzeichen oder unsichtbaren Zeichen wird abgewiesen.
 4. Eine Bestätigungsseite zeigt den Text und den Preis. Erst mit **Ja** wird gezahlt.
 5. Dein Antrag liegt jetzt beim Team. Der Preis ist sofort abgebucht (Vorgabe: **50.000 Mark**, einmalig).
@@ -23,6 +25,9 @@ Dein Text erscheint so, wie du ihn tippst. Eine spitze Klammer wie `<red>` wird 
 - **Entfernen:** Das Team kann eine stehende Tafel wieder abnehmen, etwa bei einem Regelverstoß. Der Preis kommt dann nicht zurück (Vorgabe). Du erfährst es sofort im Chat oder beim nächsten Beitritt. Die Meldung nennt den Text deiner Tafel (bei einer Statue die Figur) und den Grund; ob etwas zurückkam, zeigt `/mark verlauf`.
 
 ## Eine Statue stiften
+
+![Die drei Statuen-Vorlagen nebeneinander: Friedrich der Kaufherr mit Hut, Wilhelm der Seefahrer und Johann der Bergmann.](/statisch/bilder/orte/statuen_vorlagen.webp)
+![Der Ratsgarten mit Blumenbeeten, Backsteinwegen und vier steinernen Sockeln, auf denen gestiftete Statuen stehen können.](/statisch/bilder/orte/ratsgarten_statuen.webp)
 
 Wer mehr will als eine Tafel, stiftet eine **Statue**: eine große Figur auf einem Sockel im **Ratsgarten**, mit deinem Namen auf der Inschrift. Sie läuft über denselben Weg wie die Tafel, kostet aber deutlich mehr (Vorgabe: **750.000 Mark**, einmalig).
 

@@ -51,7 +51,7 @@ class WolkenwacheTest {
 
     private static final String WOLKENWERDER = "freimarken:wolkenwerder";
 
-    private static final String MARKTSTADT = "freimarken:marktstadt";
+    private static final String MARKSTADT = "freimarken:markstadt";
 
     private static final UUID ANNA = Spielerprobe.kennungAus(1);
 
@@ -91,19 +91,19 @@ class WolkenwacheTest {
     void fremdeWeltIstNichtZustaendig() {
         // Die billigste Frage und darum die erste: Diese Regel laeuft bei JEDEM
         // Blockereignis des Servers. DIESELBEN Koordinaten wie ein Wolkenfeld, nur in
-        // der Marktstadt - faellt die Weltpruefung weg, saehe die Regel hier eine Insel.
+        // der Markstadt - faellt die Weltpruefung weg, saehe die Regel hier eine Insel.
         Wolkenwache wache = wache();
 
         assertEquals(Schutzwache.Ortsregel.Urteil.NICHT_ZUSTAENDIG,
-                wache.pruefe(bert.spieler(), BAUEN, ort(MARKTSTADT, 63, 64, 63)));
-        assertFalse(wache.zustaendig(ort(MARKTSTADT, 63, 64, 63)));
+                wache.pruefe(bert.spieler(), BAUEN, ort(MARKSTADT, 63, 64, 63)));
+        assertFalse(wache.zustaendig(ort(MARKSTADT, 63, 64, 63)));
     }
 
     @Test
     @DisplayName("In Wolkenwerder ist sie UEBERALL zustaendig - auch in der Leere")
     void inWolkenwerderImmerZustaendig() {
         // Der Grund steht in der Sache: Waere die Leere nicht zustaendig, fiele sie an
-        // das Besitzbuch der Marktstadt durch - und das rechnete mit floorDiv(x, 71)
+        // das Besitzbuch der Markstadt durch - und das rechnete mit floorDiv(x, 71)
         // eine Parzellennummer aus einer Koordinate von Wolkenwerder. Schlimmer: Ein
         // Block in der Leere ist der erste Block einer Bruecke zum Nachbarn.
         Wolkenwache wache = wache();
@@ -213,7 +213,7 @@ class WolkenwacheTest {
         // haben. Dann ist der allgemeine Satz die ehrlichere Auskunft - und kein Wurf.
         assertEquals(
                 Schutztext.inselGestoertBalken(Sprachprobe.spracheAusDemJar()),
-                wache().grund(bert.spieler(), BAUEN, ort(MARKTSTADT, 0, 64, 0)));
+                wache().grund(bert.spieler(), BAUEN, ort(MARKSTADT, 0, 64, 0)));
     }
 
     // ============================================================ der Ausfall

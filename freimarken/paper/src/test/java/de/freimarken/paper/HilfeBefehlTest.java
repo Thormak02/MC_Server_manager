@@ -51,8 +51,11 @@ class HilfeBefehlTest {
                                 + "tauschen - Gegenstaende und Mark",
                         "&#e3c57e/markt&#6e7a82 - &#a5b4bfWas der Bundesmarkt ankauft - "
                                 + "verkauft wird an seinen Schildern",
-                        "&#e3c57e/shop&#6e7a82 - &#a5b4bfDeine Kistenshops auflisten und fuer "
-                                + "andere freigeben",
+                        "&#e3c57e/shop&#6e7a82 - &#a5b4bfDeine Kistenshops auflisten, freigeben und die "
+                                + "Shopmeldung waehlen - gesammelt, sofort oder aus",
+                        // 13.12.2026, Q45 G3: /lockmittel fuer jeden (freimarken.lockmittel).
+                        "&#e3c57e/lockmittel&#6e7a82 - &#a5b4bfLockmittel fuer Minibosse - "
+                                + "Preisliste und Kauf, wie beim Lockmittel-Haendler",
                         // 07.12.2026: /steuer - am eigenen Recht (default true).
                         "&#e3c57e/steuer&#6e7a82 - &#a5b4bfDeine Grundsteuer je Art, deine "
                                 + "Schuld und die deiner Staedte - und begleichen",
@@ -61,6 +64,9 @@ class HilfeBefehlTest {
                                 + "ganze Leiter",
                         "&#e3c57e/beruf&#6e7a82 - &#a5b4bfDeinen Beruf waehlen, ansehen und "
                                 + "aufgeben",
+                        // 12.12.2026, P44: /fertigkeiten mit dem Recht von /beruf.
+                        "&#e3c57e/fertigkeiten&#6e7a82 - &#a5b4bfDeine Fertigkeiten - Stufe, "
+                                + "Erfahrung und Faehigkeiten je Beruf",
                         // 05.12.2026: /rundgang haengt an freimarken.rundgang (default
                         // true) und nicht an JEDER - wie /rang.
                         "&#e3c57e/rundgang&#6e7a82 - &#a5b4bfDein Rundgang durch Altfurt - "
@@ -69,6 +75,9 @@ class HilfeBefehlTest {
                         "&#e3c57e/vorrat&#6e7a82 - &#a5b4bfDein Vorrat an Feuerwerk und "
                                 + "anderer Verbrauchsware - kaufen im Muenzhaus, zuenden,"
                                 + " ausrufen",
+                        // 12.12.2026, H44b: /auktion fuer jeden (freimarken.auktion.nutzen).
+                        "&#e3c57e/auktion&#6e7a82 - &#a5b4bfAuktionen ansehen, einstellen, "
+                                + "bieten und zurueckziehen - beim Auktionator oder hier",
                         // 09.12.2026, C12: /mitglied fuer jeden (freimarken.mitglied).
                         "&#e3c57e/mitglied&#6e7a82 - &#a5b4bfDeine Mitgliedschaft - Stand, "
                                 + "Abzeichen an/aus, Stiftertafel an/aus",
@@ -100,6 +109,9 @@ class HilfeBefehlTest {
                         // 11.12.2026, A39: /buendnis fuer jeden (freimarken.buendnis).
                         "&#e3c57e/buendnis&#6e7a82 - &#a5b4bfBuendnisse zwischen Freistaedten - "
                                 + "gruenden, einladen, Buendnis-Chat",
+                        // 13.12.2026, V45: /hochwald fuer jeden (freimarken.hochwald).
+                        "&#e3c57e/hochwald&#6e7a82 - &#a5b4bfIm Hochwald ein Feld sichern - "
+                                + "nur du baust und oeffnest darin",
                         "&#e3c57e/wolke&#6e7a82 - &#a5b4bfdie eigenen Wolkeninseln, eine "
                                 + "nehmen, heimreisen",
                         "&#edf1f3Kleine Spiele in Altfurt",
@@ -326,7 +338,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(63, ALLES.size());
+        assertEquals(67, ALLES.size()); // Merge 44/45: H44 /auktion + P44 /fertigkeiten + Q45 /lockmittel + V45 /hochwald
     }
 
     @Test

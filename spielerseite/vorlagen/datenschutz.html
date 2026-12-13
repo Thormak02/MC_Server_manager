@@ -331,10 +331,16 @@
       hinaus keine weitere an. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte
       Interesse ist ein Shop, der für alle bedienbar bleibt.</li>
     <li><strong>Speicherdauer:</strong> Eine bezahlte Bestellung ist ein Beleg. Sie bleibt
-      gespeichert, solange die Aufbewahrungspflicht des Steuerrechts läuft (Art. 6 Abs. 1
-      lit. c DSGVO in Verbindung mit § 147 AO); das gilt auch, wenn sie danach storniert
-      wurde. Von selbst löscht die Seite sie nicht – nach Ablauf der Pflicht löscht sie der
-      Betreiber. Eine nicht bezahlte Bestellung bleibt bestehen, bis der Betreiber sie
+      gespeichert, solange die Aufbewahrungspflicht des Steuer- und Handelsrechts läuft
+      (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 147 AO und § 257 HGB); das gilt auch,
+      wenn sie danach storniert wurde.{% if belege_jahre %} Die Pflicht endet {{ belege_jahre }}
+      nach dem Ende des Jahres der Zahlung. Dann löscht die Seite Ihre Spielerkennung, den
+      Namen des Empfängers und Ihre Mailadresse aus der Bestellung, dazu Name, Mailadresse
+      und Grund aus Ihrem Widerruf oder Ihrer Kündigung – spätestens {{ eigen_takt }}
+      danach; die Verwaltung des Servers tut dasselbe mit ihrer Kopie. Es bleiben
+      Bestellnummer, Artikel, Preis und Zeitpunkte. Was der Spielserver zur Freischaltung
+      festhält, löscht der Betreiber.{% else %} Nach Ablauf der Pflicht löscht der Betreiber
+      die Angaben zu Ihrer Person.{% endif %} Eine nicht bezahlte Bestellung bleibt bestehen, bis der Betreiber sie
       storniert; die Seite löscht sie {{ stornierte_tage }} nach der Stornierung aus ihrer
       Datenbank, spätestens {{ eigen_takt }} danach. Die Kopie in der Verwaltung des Servers
       löscht der Betreiber nach derselben Frist, frühestens aber, nachdem die Verwaltung

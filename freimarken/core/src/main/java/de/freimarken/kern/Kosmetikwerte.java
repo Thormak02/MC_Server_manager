@@ -403,7 +403,7 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
 
     /** Die Welten, in denen Laufspur und Feuerwerk ab Werk erscheinen. */
     private static final List<String> VORGABE_WELTEN = List.of(
-            "marktstadt", "altfurt", "freistaedte", "hafenwerder", "wolkenwerder");
+            "markstadt", "altfurt", "freistaedte", "hafenwerder", "wolkenwerder");
 
     /** Pfeilspur ab Werk - gleich der ausgelieferten {@code config.yml}. */
     public static final Pfeilspurwerte VORGABE_PFEILSPUR = new Pfeilspurwerte(2, 2, 100);
@@ -465,6 +465,22 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
             Kosmetikposten.nurAlsBelohnung("titel-maezen", Kosmetikart.TITEL,
                     new Kosmetikposten.Titel()),
             Kosmetikposten.nurAlsBelohnung("titel-stadtvater", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            // Die Titel der MINIBOSSE [Q45 G3] (gegner.yml titel:): je Welt der erste Sieg,
+            // Vogtei zaehlt zur Kornmark. NUR ALS BELOHNUNG.
+            Kosmetikposten.nurAlsBelohnung("titel-bezwinger-hochwald", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-bezwinger-kornmark", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-bezwinger-stollenberg", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-bezwinger-nether", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-bezwinger-end", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-bezwinger-wolkenwerder", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-bezwinger-hafenwerder", Kosmetikart.TITEL,
                     new Kosmetikposten.Titel()),
             new Kosmetikposten("namensfarbe-gold", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
                     new Kosmetikposten.Namensfarbe("gold")),
@@ -565,6 +581,13 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
                     new Kosmetikposten.Haustierart("fox")),
             new Kosmetikposten("haustier-hase", Kosmetikart.HAUSTIER, 3L, Map.of(),
                     new Kosmetikposten.Haustierart("rabbit")),
+            // WEITERE HEIMATPUNKTE [12.12.2026, I44], in GOLDMARK: je besessenem Posten ein
+            // Platz ueber der Rangsgrenze (Kosmetikhaus.heimatplaetze). 5 Goldmark sind der
+            // Preis des ersten Markplatzes (5.000 Mark).
+            new Kosmetikposten("heimatplatz-eins", Kosmetikart.HEIMATPLATZ, 5L, Map.of(),
+                    new Kosmetikposten.Heimatplatz()),
+            new Kosmetikposten("heimatplatz-zwei", Kosmetikart.HEIMATPLATZ, 8L, Map.of(),
+                    new Kosmetikposten.Heimatplatz()),
             // DIE NEUEN SPUREN [08.12.2026, E7], in GOLDMARK: Pfeil, Flug, Ritt - und die
             // Sternschnuppe nur im August (Perseiden).
             new Kosmetikposten("pfeilspur-funken", Kosmetikart.PFEILSPUR, 5L, Map.of(),

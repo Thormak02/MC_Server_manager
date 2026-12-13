@@ -161,9 +161,9 @@ def _zwei_spieler() -> Probenbank:
               {"spieler": a, "beruf": "angler", "stufe": 2},
               {"spieler": a, "beruf": "koch", "stufe": 1})
     bank.lege("parzellen",
-              {"id": 11, "art": "parzelle", "welt": "marktstadt", "x": 7, "z": 8,
+              {"id": 11, "art": "parzelle", "welt": "markstadt", "x": 7, "z": 8,
                "eigentuemer": b, "erworben_am": _utc(2026, 1, 1, 12)},
-              {"id": 10, "art": "parzelle", "welt": "marktstadt", "x": 1, "z": 2,
+              {"id": 10, "art": "parzelle", "welt": "markstadt", "x": 1, "z": 2,
                "eigentuemer": a, "erworben_am": _utc(2026, 1, 3, 12)},
               {"id": 21, "art": "freistadt", "welt": "freistaedte", "name": "Fremdheim",
                "zustand": "aktiv", "eigentuemer": b, "erworben_am": _utc(2026, 1, 1, 12)},
@@ -326,7 +326,7 @@ def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
         "Berufe": ["Angler seit 02.01.2026", "Angler: Meister",
                    "Koch: Geselle (ruht, der Beruf ist abgelegt)",
                    "Angler: Stufe 2 (250 Erfahrung)", "Koch: Stufe 0 (99 Erfahrung)"],
-        "Parzellen": [["marktstadt", "Parzelle", "1/2", "03.01.2026"]],
+        "Parzellen": [["markstadt", "Parzelle", "1/2", "03.01.2026"]],
         "Freistädte": ["Eichhafen gegründet 04.01.2026"],
         "Grundstücke": [["Eichhafen", "6 Zellen", "07.01.2026"]],
         "Inseln": [["Wolkenwerder", "2", "1.500", "06.01.2026"]],
@@ -463,13 +463,13 @@ def test_kinder_einer_gruppe_zaehlen_zur_gruppe():
     verknuepfe(a, SPIELER_A)
     zeit = datetime(2026, 1, 1)
     html = _profil(a, SQL_PARZELLEN=[
-        {"id": 10, "welt": "marktstadt", "x": None, "z": None, "art": "gruppe",
+        {"id": 10, "welt": "markstadt", "x": None, "z": None, "art": "gruppe",
          "eltern_id": None, "name": None, "erworben_am": zeit},
-        {"id": 11, "welt": "marktstadt", "x": 1, "z": 2, "art": "parzelle",
+        {"id": 11, "welt": "markstadt", "x": 1, "z": 2, "art": "parzelle",
          "eltern_id": 10, "name": None, "erworben_am": zeit},
-        {"id": 12, "welt": "marktstadt", "x": 1, "z": 3, "art": "parzelle",
+        {"id": 12, "welt": "markstadt", "x": 1, "z": 3, "art": "parzelle",
          "eltern_id": 10, "name": None, "erworben_am": zeit},
-        {"id": 13, "welt": "marktstadt", "x": 5, "z": 6, "art": "parzelle",
+        {"id": 13, "welt": "markstadt", "x": 5, "z": 6, "art": "parzelle",
          "eltern_id": None, "name": None, "erworben_am": zeit},
     ])
     assert "Gruppe aus 2 Feldern" in html

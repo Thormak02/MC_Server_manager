@@ -120,4 +120,13 @@ class BankfachAngebotBahnBTest {
         assertEquals(2, faecher(), "das ersetzte Angebot bucht: " + ersetzt);
         assertEquals(3_500L, kasse.guthaben(ANNA));
     }
+
+    @Test
+    @DisplayName("43f-1 - /bankfach: die Wurzel haengt im echten Befehlsbaum, und Wurzel und liste laufen ihre Zweige")
+    void wurzelDispatcht() throws Exception {
+        Befehlsprobe baum = new Befehlsprobe(java.util.List.of(befehle.bankfach()));
+        Spielerprobe wer = new Spielerprobe("Anna", ANNA, BankfachBefehle.RECHT);
+        Befehlsdeckung.jederZweig(b -> baum.tippe(b, wer),
+                "bankfach", "bankfach", "bankfach liste", "bankfach liste");
+    }
 }
