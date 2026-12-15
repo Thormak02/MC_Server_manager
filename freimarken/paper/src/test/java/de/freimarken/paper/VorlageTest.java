@@ -389,12 +389,20 @@ class VorlageTest {
                 "BuendnisSatz",
                 // 11.12.2026, F40: Grenze je Chunk und /freimarken boden.
                 "ChunkgrenzeSatz", "BodennachzugSatz",
+                // 13.12.2026, R49 Bahn D: der Farmschutz beim Entstehen und beim Dorf.
+                "FarmwesenSatz", "DorfschutzSatz",
                 // 11.12.2026, E40: die Drachenfluege.
                 "DrachenSatz",
                 // 12.12.2026, Q45: die Gegner.
                 "GegnerSatz",
                 // 13.12.2026, V45: die Hochwald-Sicherung.
-                "HochwaldSatz"));
+                "HochwaldSatz",
+                // 13.12.2026, R49 E: der Pflanzenschutz.
+                "PflanzenschutzSatz",
+                // 13.12.2026, R49 Bahn C: der Farmschutz-Kern (Ertrag, Dichte, Herkunft).
+                "FarmschutzSatz",
+                // 13.12.2026, R49 Bahn G: die Ueberfaelle.
+                "UeberfallSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));
@@ -790,6 +798,9 @@ class VorlageTest {
             // Die Feldwerkbank [J4b]: der Titel ihrer Ansicht aus knopf(art) - nur die drei
             // einzeiligen Saetze FAEHIGKEIT_FELDWERKBANK_WERKBANK/STEINSAEGE/WEBSTUHL.
             "Faehigkeitswirkung.java -> knopf(art)",
+            // Der Farmschutz [R49 Bahn C]: melde bringt den Satz der fragenden Wache mit und
+            // holt eineZeile NUR fuer Art.HANDBALKEN - die ist beim Laden einzeilig.
+            "Farmschutz.java -> satz",
             // Die Knoepfe des direkten Handels: Durch beide laufen nur die Saetze, die
             // Handelsbild setzt, und Tafel 10j haelt sie gegen Einzeiler.UEBER_VARIABLE.
             "Handelsfenster.java -> knopf.name()",
@@ -999,6 +1010,8 @@ class VorlageTest {
             "Bankfachliste.java -> \"Mark\"",
             "Bankfachliste.java -> \" Mark. Groesse \"",
             "Berichtslauf.java -> \" Mark ohne\"",
+            // [B48] Der Wochenbeste Bezwinger: die Protokollzeile nennt den Preis - Konsole.
+            "Bezwingertakt.java -> \" Mark\"",
             // Die Einheit in der Klage ueber eine unbrauchbare Wechselgebuehr. Sie geht
             // an den Betreiber und in die Konsole, nie an einen Spieler - wie die drei
             // Stellen in Wirtschaftsliste, deren Helfer sie benutzt.

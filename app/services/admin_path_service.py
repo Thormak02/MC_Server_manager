@@ -96,6 +96,13 @@ _GEHEIME_NAMEN = {
     "id_dsa": "Das ist ein privater Schluessel.",
     "id_ecdsa": "Das ist ein privater Schluessel.",
     "id_ed25519": "Das ist ein privater Schluessel.",
+    # [S48] Das gemeinsame Geheimnis der Codes (code_geheimnis_service.DATEINAME) - in
+    # data/freimarken/ und in plugins/Freimarken/ jedes Freimarken-Servers.
+    "code.geheimnis": "Das ist das Geheimnis der Verknuepf- und Gutscheincodes.",
+    # Zugangsdateien der Datenbanken: Kennwort im Klartext (und code.geheimnis der Seite).
+    "zugang.properties": "Darin stehen Zugangsdaten der Spielerseite im Klartext.",
+    "manager_zugang.properties": "Darin stehen Zugangsdaten des Managers im Klartext.",
+    "datenbank.properties": "Darin stehen Zugangsdaten der Datenbank im Klartext.",
 }
 _GEHEIME_ENDUNGEN = {
     ".pem": "Das ist ein privater Schluessel.",

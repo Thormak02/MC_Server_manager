@@ -113,6 +113,8 @@ def test_40g_der_plan_ist_gueltig_und_loescht_nie_echtgeld():
     # [Q45] Gegner: Kaempfe sind Belege (Lockmittel), Anteile Spielstand.
     assert ds.regel_fuer(plan, "freimarken", "gegner_kampf")["regel"] == "pseudonymisieren"
     assert ds.regel_fuer(plan, "freimarken", "gegner_anteil")["regel"] == "loeschen"
+    # [B48] Der Riegel des Wochenbesten Bezwingers bleibt - sonst zahlte die Woche erneut.
+    assert ds.regel_fuer(plan, "freimarken", "gegner_wochenpreis")["regel"] == "pseudonymisieren"
     # 42j: offene Buendniseinladungen (einladender, besitzer)
     assert ds.regel_fuer(plan, "freimarken", "buendnis_einladung")["regel"] == "loeschen"
     # 42j-n: die Fertigkeitskurve - eine Zeile ohne Spieler

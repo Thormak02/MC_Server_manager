@@ -1,12 +1,14 @@
 package de.freimarken.paper;
 
 import de.freimarken.kern.Buchungsgrund;
+import de.freimarken.kern.Codegeheimnis;
 import de.freimarken.kern.Freischaltablage;
 import de.freimarken.kern.Goldkasse;
 import de.freimarken.kern.Gutschein;
 import de.freimarken.kern.Gutscheincode;
 import de.freimarken.kern.Zug;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -71,6 +73,16 @@ final class Gutscheinregel {
      */
     static Ergebnis loeseEin(Freischaltablage ablage, Goldkasse kasse, Zug zug, UUID spieler,
                              String eingabe, Instant jetzt) {
+        return loeseEin(ablage, kasse, zug, spieler, eingabe, jetzt, Codegeheimnis.OHNE);
+    }
+
+    /**
+     * Mit dem gemeinsamen Geheimnis [S48]: gesucht wird erst nach HMAC-SHA256, dann nach
+     * SHA-256 - ein Gutschein aus der Zeit vor dem Geheimnis bleibt einloesbar. Beansprucht
+     * wird genau die Form, die gefunden wurde.
+     */
+    static Ergebnis loeseEin(Freischaltablage ablage, Goldkasse kasse, Zug zug, UUID spieler,
+                             String eingabe, Instant jetzt, Codegeheimnis geheimnis) {
         if (ablage == null || kasse == null || spieler == null || jetzt == null) {
             throw new IllegalArgumentException("Ohne Ablage, Goldkasse, Spieler und"
                     + " Zeitpunkt gibt es kein Einloesen");
@@ -78,7 +90,8 @@ final class Gutscheinregel {
         if (Gutscheincode.normalisiere(eingabe).isEmpty()) {
             return Ergebnis.von(Ausgang.UNGUELTIG);
         }
-        String hash = Gutscheincode.hash(eingabe);
+        List<String> formen = Gutscheincode.formen(eingabe,
+                geheimnis == null ? Codegeheimnis.OHNE : geheimnis);
         // ERST LESEN, DANN GREIFEN: Der Betrag eines Gutscheins aendert sich nach dem
         // Anlegen nie, also darf er vor dem Griff gelesen werden. Andersherum stuende
         // nach einem Lesefehler NACH dem Griff ein eingeloester Gutschein ohne Gold da,
@@ -87,10 +100,19 @@ final class Gutscheinregel {
         // Gutschein, den das Lesen schon eingeloest zeigt: Eine zweite Frage nach
         // eingeloest() davor waere ein Riegel fuer denselben Fall, und der Griff
         // dahinter liesse sich mit keiner Probe mehr erreichen.
-        Optional<Gutschein> gelesen = ablage.gutschein(hash);
+        String gefunden = null;
+        Optional<Gutschein> gelesen = Optional.empty();
+        for (String form : formen) {
+            gelesen = ablage.gutschein(form);
+            if (gelesen.isPresent()) {
+                gefunden = form;
+                break;
+            }
+        }
         if (gelesen.isEmpty()) {
             return Ergebnis.von(Ausgang.UNBEKANNT);
         }
+        String hash = gefunden;
         Gutschein gutschein = gelesen.get();
         boolean neu = zug.fuehreAus(() -> {
             if (!ablage.beanspruche(hash, spieler, jetzt)) {

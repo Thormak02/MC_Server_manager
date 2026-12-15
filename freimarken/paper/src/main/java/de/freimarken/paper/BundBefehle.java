@@ -124,6 +124,16 @@ final class BundBefehle {
     }
 
     /**
+     * Der Team-Zweig {@code /freimarken spawner <wesen>} [13.12.2026, R49 Bahn D]: setzt in
+     * einem Farmgebiet einen Server-Spawner der Wesenart auf den Block, auf den das Team
+     * schaut. Der Befehl ist der RUECKFALL; ein Menue folgt. Eingehaengt ueber
+     * {@link #spawnerEinhaengen}; bis dahin zeigt er die Benutzung.
+     */
+    interface Spawnerzweig {
+        void tue(Audience empfaenger, String wesen);
+    }
+
+    /**
      * Der Team-Zweig {@code /freimarken werkzeug geben|ersetzen <spieler> <art>} [08.12.2026,
      * F5] - ohne Geld; {@code wer} gehoert in das Protokoll. Eingehaengt ueber
      * {@link #werkzeugEinhaengen}; bis dahin zeigt jede Form nur die Benutzung.
@@ -325,6 +335,7 @@ final class BundBefehle {
         this.chronik = chronik;
         this.sprache = sprache;
         this.boden = Bodennachzug.nichtBereit(() -> sprache);
+        this.spawner = (an, wesen) -> spawnerHilfe(an);
         this.stand = stand;
         this.wirtschaft = wirtschaft;
         this.spielzeit = spielzeit;
@@ -373,6 +384,23 @@ final class BundBefehle {
         }
         if (ok != null) {
             this.vorgabenOk = ok;
+        }
+        return this;
+    }
+
+    /** {@code /freimarken spawner} [R49 D] - bis zum Einhaengen die Benutzung. */
+    private volatile Spawnerzweig spawner;
+
+    /**
+     * Haengt den Zweig von {@code /freimarken spawner} ein [13.12.2026, R49 Bahn D] -
+     * dieselbe Bauart wie {@link #bodenEinhaengen}; {@code null} laesst ihn bei der
+     * Benutzung.
+     *
+     * @return dieselben Befehle, fuer den Aufruf am Ende des Baus
+     */
+    BundBefehle spawnerEinhaengen(Spawnerzweig zweig) {
+        if (zweig != null) {
+            this.spawner = zweig;
         }
         return this;
     }
@@ -708,6 +736,16 @@ final class BundBefehle {
                                         .executes(z -> rufeBoden(z, false))
                                         .then(Commands.literal("ok")
                                                 .executes(z -> rufeBoden(z, true))))))
+                // EINEN SERVER-SPAWNER SETZEN [13.12.2026, R49 Bahn D]: nur in einem Farmgebiet
+                // (config.yml farmschutz.farmgebiete). Beim Verwalter, denn der Zweig SETZT
+                // einen Block. Der Befehl ist der Rueckfall - ein Menue folgt. Jede
+                // unvollstaendige Form hat ihr eigenes .executes (Benutzung).
+                .then(Commands.literal("spawner")
+                        .requires(darfVerwalten())
+                        .executes(z -> rufeSpawner(z, null))
+                        .then(Commands.argument("wesen", StringArgumentType.word())
+                                .executes(z -> rufeSpawner(z,
+                                        StringArgumentType.getString(z, "wesen")))))
                 .build();
     }
 
@@ -938,5 +976,21 @@ final class BundBefehle {
         Bundtext.preisZeilen(sprache, besessen, preise.preisFuerNaechste(besessen),
                         preise.gesamtpreisFuer(besessen))
                 .forEach(empfaenger::sendMessage);
+    }
+
+    private int rufeSpawner(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z, String wesen) {
+        Spawnerzweig zweig = spawner;
+        if (wesen == null) {
+            spawnerHilfe(z.getSource().getSender());
+        } else {
+            zweig.tue(z.getSource().getSender(), wesen);
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Die Benutzung von {@code /freimarken spawner} - die EINE Sendestelle dafuer. */
+    private void spawnerHilfe(Audience an) {
+        sprache.sende(an, FarmwesenSatz.BEFEHL_HILFE, Einsatz.keine());
     }
 }

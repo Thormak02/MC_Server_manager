@@ -1,9 +1,5 @@
 package de.freimarken.kern;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -19,7 +15,9 @@ import java.util.Optional;
  *       Grossbuchstaben ohne I und O. Was sich verwechseln laesst, fehlt.</li>
  *   <li>Acht Zeichen ({@link #LAENGE}), gezeigt als {@code XXXX-XXXX}.</li>
  *   <li>Gespeichert wird SHA-256 ueber die acht Zeichen in Grossbuchstaben OHNE Strich,
- *       als ASCII-Bytes, hexadezimal in Kleinbuchstaben - 64 Zeichen.</li>
+ *       als ASCII-Bytes, hexadezimal in Kleinbuchstaben - 64 Zeichen. Mit dem
+ *       gemeinsamen {@link Codegeheimnis} [S48] HMAC-SHA256 statt SHA-256; die Seite
+ *       sucht nach beiden Formen.</li>
  *   <li>Eingabe: Leerzeichen und Striche weg, in Grossbuchstaben; sind es danach nicht
  *       genau acht Zeichen aus dem Alphabet, ist sie ungueltig.</li>
  * </ul>
@@ -134,19 +132,20 @@ public final class Verknuepfcode {
      * @throws IllegalArgumentException wenn {@code code} kein gueltiger Code ist
      */
     public static String hash(String code) {
+        return hash(code, Codegeheimnis.OHNE);
+    }
+
+    /**
+     * Der Hash mit dem gemeinsamen Geheimnis [S48]: HMAC-SHA256, wenn es da ist, sonst
+     * SHA-256 wie {@link #hash(String)}. Die Spielerseite sucht nach beiden Formen.
+     *
+     * @throws IllegalArgumentException wenn {@code code} kein gueltiger Code ist
+     */
+    public static String hash(String code, Codegeheimnis geheimnis) {
         String rein = normalisiere(code).orElseThrow(() -> new IllegalArgumentException(
                 "Kein gueltiger Code - erwartet werden " + LAENGE + " Zeichen aus "
                         + ALPHABET));
-        try {
-            byte[] summe = MessageDigest.getInstance("SHA-256")
-                    .digest(rein.getBytes(StandardCharsets.US_ASCII));
-            return HexFormat.of().formatHex(summe);
-        } catch (NoSuchAlgorithmException fehlt) {
-            // Jede Java-Laufzeit muss SHA-256 kennen; fehlt es, ist die Laufzeit kaputt
-            // und nicht der Code.
-            throw new IllegalStateException("Diese Java-Laufzeit kennt kein SHA-256",
-                    fehlt);
-        }
+        return (geheimnis == null ? Codegeheimnis.OHNE : geheimnis).hash(rein);
     }
 
     /** Ob dieser Text die Form eines gespeicherten Hashes hat - 64 Zeichen 0-9 und a-f. */

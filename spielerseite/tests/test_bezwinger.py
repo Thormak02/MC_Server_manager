@@ -25,10 +25,10 @@ def _zeilen(seite: str) -> list[list[str]]:
     return raus
 
 
-def _kampf(bank: Probenbank, nr: int, stand: str, *sieger: int) -> None:
+def _kampf(bank: Probenbank, nr: int, stand: str, *sieger: int, weg: str = "WILD") -> None:
     kennung = f"0000000{nr}-45aa-4000-8000-000000000000"
     # Die Probenbank kennt nur die Spalten der Leseliste.
-    bank.lege("gegner_kampf", {"id": kennung, "stand": stand})
+    bank.lege("gegner_kampf", {"id": kennung, "stand": stand, "weg": weg})
     for s in sieger:
         bank.lege("gegner_anteil", {"kampf": kennung, "spieler": K[s]})
 
@@ -65,3 +65,18 @@ def test_45q_r3_traegt_dieselbe_grenze():
     assert a.client.get("/ranglisten?liste=bezwinger").status_code == 200
     [aufruf] = a.quelle.gefragt(R.SQL_RANG_BEZWINGER)
     assert aufruf[2]["grenze"] == aufruf[3] == 7
+
+
+def test_49g_r4_ueberfaelle_zaehlen_nie():
+    """[R49 G] Ein Überfall (Weg UEBERFALL) zählt nie - auch im Stand SIEG; Vanilla-Bosse
+    (UEBERNAHME) und Lockmittel zählen wie jeder Sieg."""
+    bank = Probenbank()
+    _namen(bank, K1="Anton", K2="Berta", K3="Clara")
+    _kampf(bank, 1, "SIEG", 1, weg="UEBERFALL")
+    _kampf(bank, 2, "SIEG", 1, weg="UEBERFALL")
+    _kampf(bank, 3, "SIEG", 1, 3, weg="UEBERFALL")
+    _kampf(bank, 4, "SIEG", 2, weg="UEBERNAHME")
+    _kampf(bank, 5, "SIEG", 3, weg="LOCKMITTEL")
+    _kampf(bank, 6, "SIEG", 3)
+    seite = baue(quelle=bank).client.get("/ranglisten?liste=bezwinger").text
+    assert _zeilen(seite) == [["1", "Clara", "2"], ["2", "Berta", "1"]]

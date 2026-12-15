@@ -1,9 +1,6 @@
 package de.freimarken.kern;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -88,17 +85,22 @@ public final class Gutscheincode {
      *                                  Protokoll landen
      */
     public static String hash(String code) {
+        return formen(code, Codegeheimnis.OHNE).get(0);
+    }
+
+    /**
+     * Die Formen, nach denen {@code /gutschein} sucht [S48]: mit Geheimnis erst
+     * HMAC-SHA256, dann SHA-256 - ein Gutschein, den der Manager vor dem Geheimnis
+     * angelegt hat, bleibt so einloesbar. Ohne Geheimnis nur SHA-256.
+     *
+     * @throws IllegalArgumentException wenn {@code code} kein gueltiger Code ist. Die
+     *                                  Meldung nennt den Code NICHT
+     */
+    public static List<String> formen(String code, Codegeheimnis geheimnis) {
         String rein = normalisiere(code).orElseThrow(() -> new IllegalArgumentException(
                 "Kein gueltiger Gutscheincode - erwartet werden " + LAENGE
                         + " Zeichen aus " + ALPHABET));
-        try {
-            byte[] summe = MessageDigest.getInstance("SHA-256")
-                    .digest(rein.getBytes(StandardCharsets.US_ASCII));
-            return HexFormat.of().formatHex(summe);
-        } catch (NoSuchAlgorithmException fehlt) {
-            throw new IllegalStateException("Diese Java-Laufzeit kennt kein SHA-256",
-                    fehlt);
-        }
+        return (geheimnis == null ? Codegeheimnis.OHNE : geheimnis).formen(rein);
     }
 
     /** Ob dieser Text die Form eines gespeicherten Hashes hat - 64 Zeichen 0-9 und a-f. */

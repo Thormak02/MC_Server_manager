@@ -56,6 +56,9 @@ class HilfeBefehlTest {
                         // 13.12.2026, Q45 G3: /lockmittel fuer jeden (freimarken.lockmittel).
                         "&#e3c57e/lockmittel&#6e7a82 - &#a5b4bfLockmittel fuer Minibosse - "
                                 + "Preisliste und Kauf, wie beim Lockmittel-Haendler",
+                        // [R49b G49b] /ueberfall fuer jeden (freimarken.ueberfall).
+                        "&#e3c57e/ueberfall&#6e7a82 - &#a5b4bfUeberfaelle - wo sie erlaubt sind, "
+                                + "wie die Regeln stehen und dein Dorfretter-Stand",
                         // 07.12.2026: /steuer - am eigenen Recht (default true).
                         "&#e3c57e/steuer&#6e7a82 - &#a5b4bfDeine Grundsteuer je Art, deine "
                                 + "Schuld und die deiner Staedte - und begleichen",
@@ -338,7 +341,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(67, ALLES.size()); // Merge 44/45: H44 /auktion + P44 /fertigkeiten + Q45 /lockmittel + V45 /hochwald
+        assertEquals(68, ALLES.size()); // [G49b: 67 -> 68, /ueberfall] Merge 44/45: H44 /auktion + P44 /fertigkeiten + Q45 /lockmittel + V45 /hochwald
     }
 
     @Test

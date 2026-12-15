@@ -231,14 +231,32 @@ final class Kosmetikliste {
                     reittiere(wurzel, reitspur.reittiere(), klagen, bericht));
         }
 
+        // DIE POSTENGRENZE AUS DER DATEI [R49 A]: Was darueber steht, faellt von HINTEN weg -
+        // mit einer Klage, die jeden Namen nennt. Frueher verwarf ein Posten zu viel die
+        // GANZE Liste (Kosmetikwerte:630), und mit ihr jeden Titel eines Spielers.
+        int grenze = abWerk ? Kosmetikwerte.POSTENGRENZE_VORGABE
+                : zahl(wurzel, Kosmetikwerte.PFAD_HOECHSTENS_POSTEN,
+                        Kosmetikwerte.POSTENGRENZE_VORGABE, 1, Kosmetikwerte.HOECHSTE_POSTENZAHL,
+                        "Posten", klagen, bericht);
+        if (posten.size() > grenze) {
+            List<String> weg = new ArrayList<>();
+            for (Kosmetikposten zuviel : posten.subList(grenze, posten.size())) {
+                weg.add(zuviel.schluessel());
+            }
+            klagen.add(Kosmetikwerte.PFAD_POSTEN + ": " + posten.size() + " Posten, erlaubt sind "
+                    + grenze + " (" + Kosmetikwerte.PFAD_HOECHSTENS_POSTEN + "). Es fallen die"
+                    + " letzten " + weg.size() + " weg: " + String.join(", ", weg)
+                    + ". Die uebrigen gelten.");
+            posten = List.copyOf(posten.subList(0, grenze));
+        }
         Kosmetikwerte werte;
         try {
             werte = new Kosmetikwerte(posten, anzeige, spur, feuerwerk, karte, pfeilspur,
                     flugspur, reitspur);
         } catch (IllegalArgumentException unbrauchbar) {
             // Der Leser wirft NIE, der record sehr wohl. Hierher kommt nur, was die Posten
-            // ZUSAMMEN verletzen koennen: zu viele, oder zwei Namen, die erst klein
-            // geschrieben gleich sind.
+            // ZUSAMMEN verletzen koennen: zwei Namen, die erst klein geschrieben gleich sind
+            // (zu viele schneidet die Postengrenze oben schon ab [R49 A]).
             klagen.add(Kosmetikwerte.PFAD_POSTEN + ": " + unbrauchbar.getMessage()
                     + " Die ganze Postenliste ist verworfen; es gelten die ausgelieferten"
                     + " Posten.");

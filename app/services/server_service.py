@@ -419,6 +419,8 @@ def _robust_copy_tree(src, dst, *, on_file=None, is_cancelled=None, skip=None) -
     import shutil
     import time
 
+    from app.services.code_geheimnis_service import ist_geheimnisdatei
+
     src = Path(src)
     dst = Path(dst)
     skipped: list[str] = []
@@ -439,6 +441,11 @@ def _robust_copy_tree(src, dst, *, on_file=None, is_cancelled=None, skip=None) -
             if is_cancelled and is_cancelled():
                 raise _DuplicationCancelled()
             if skip is not None and skip(rel / name):
+                continue
+            if ist_geheimnisdatei(name):
+                # [S48] Das Codegeheimnis wandert nie mit (Duplikat, Transfer, Weltkopie):
+                # Der Live-Start legt es dem Ziel aus der Quelle hin - und ersetzt dabei
+                # nie eine vorhandene Abschrift.
                 continue
             source_file = Path(root) / name
             dest_file = target_dir / name

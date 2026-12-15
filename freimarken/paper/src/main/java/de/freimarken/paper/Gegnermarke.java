@@ -37,6 +37,15 @@ final class Gegnermarke {
      * und damit der Riegel "kein Block" und der Rueckschlag-Baustein.
      */
     static final NamespacedKey GESCHOSS = new NamespacedKey("freimarken", "gegner_geschoss");
+    /**
+     * Ein UEBERNOMMENER Vanilla-Boss [R49 F] haelt seinen Platz (Topf): dann zahlt er keinen
+     * Jaegerlohn (Topf ODER Lohn, nie beides). Ohne diese Marke zahlt ein uebernommener
+     * Waerter den Jaegerlohn wie ein gewoehnlicher.
+     */
+    static final NamespacedKey VANILLA_TOPF = new NamespacedKey("freimarken", "vanilla_topf");
+    /** Das Grundleben eines uebernommenen Vanilla-Bosses [R49 F] - fuer den Rueckweg. */
+    static final NamespacedKey VANILLA_LEBEN = new NamespacedKey("freimarken",
+            "vanilla_grundleben");
 
     private Gegnermarke() {
     }
@@ -51,9 +60,56 @@ final class Gegnermarke {
         return e != null && e.getPersistentDataContainer().has(ELITE, PersistentDataType.STRING);
     }
 
+    /**
+     * Ein uebernommener Vanilla-Boss [R49 F]: die Marke {@link Farmschutz#VANILLA} (Wert: die
+     * Art) - OHNE Generation, damit das Laden ihn nie als Waise entfernt.
+     */
+    static boolean istVanilla(Entity e) {
+        return e != null && e.getPersistentDataContainer().has(Farmschutz.VANILLA,
+                PersistentDataType.STRING);
+    }
+
+    /** Die Art eines uebernommenen Vanilla-Bosses - oder null [R49 F]. */
+    static String vanilla(Entity e) {
+        return e == null ? null
+                : e.getPersistentDataContainer().get(Farmschutz.VANILLA, PersistentDataType.STRING);
+    }
+
+    /** Markiert einen uebernommenen Vanilla-Boss [R49 F] - VOR jedem Tod (Farmschutz FREI). */
+    static void markiereVanilla(Entity e, String art, boolean topf, double grundleben) {
+        PersistentDataContainer pdc = e.getPersistentDataContainer();
+        pdc.set(Farmschutz.VANILLA, PersistentDataType.STRING, art);
+        pdc.set(VANILLA_LEBEN, PersistentDataType.DOUBLE, grundleben);
+        setzeTopf(e, topf);
+    }
+
+    /** Ob er den Platz (Topf) haelt - faellt der Platz weg, zahlt er wieder Jaegerlohn. */
+    static void setzeTopf(Entity e, boolean topf) {
+        if (topf) {
+            e.getPersistentDataContainer().set(VANILLA_TOPF, PersistentDataType.BYTE, (byte) 1);
+        } else {
+            e.getPersistentDataContainer().remove(VANILLA_TOPF);
+        }
+    }
+
+    /** Das gemerkte Grundleben - oder -1 [R49 F]. */
+    static double vanillaLeben(Entity e) {
+        Double d = e == null ? null
+                : e.getPersistentDataContainer().get(VANILLA_LEBEN, PersistentDataType.DOUBLE);
+        return d == null ? -1.0 : d;
+    }
+
+    /** Nimmt die Vanilla-Marken wieder ab [R49 F] - das Wesen ist wieder ganz Vanilla. */
+    static void loeseVanilla(Entity e) {
+        PersistentDataContainer pdc = e.getPersistentDataContainer();
+        pdc.remove(Farmschutz.VANILLA);
+        pdc.remove(VANILLA_TOPF);
+        pdc.remove(VANILLA_LEBEN);
+    }
+
     /** Irgendein markiertes Wesen - die Frage der Zaehm-, Zucht- und Blocksperren. */
     static boolean markiert(Entity e) {
-        return istGegner(e) || istElite(e);
+        return istGegner(e) || istElite(e) || istVanilla(e);
     }
 
     /** Das Wesen hinter einem Geschoss (oder das Wesen selbst) - markiert? */
@@ -119,11 +175,37 @@ final class Gegnermarke {
         if (istGegner(e)) {
             return 0;
         }
+        // [R49 F] Ein uebernommener Vanilla-Boss mit Platz zahlt den Topf, keinen Lohn; ohne
+        // Platz (zweiter Kampf, Hoechstdauer vorbei) den Jaegerlohn wie ein gewoehnlicher.
+        if (e != null && (e.getPersistentDataContainer().has(VANILLA_TOPF,
+                PersistentDataType.BYTE) || ohneLohn(e))) {
+            return 0;
+        }
         if (istElite(e)) {
             Integer f = e.getPersistentDataContainer().get(FAKTOR, PersistentDataType.INTEGER);
             return f == null ? 0 : Math.max(0, f);
         }
         return 1;
+    }
+
+    /**
+     * [R49b F49c] Ein Vanilla-Sieg unter dem Gegner-Urteil (VERFALLEN, unter 70 %): kein
+     * Jaegerlohn - auch ohne Platz (Plan 1.4: fuer einen uebernommenen Boss gilt das
+     * Gegner-Urteil). Gesetzt in der Gegnerwache (HIGH), gelesen von der Verdienstwache
+     * (MONITOR) ueber {@link #lohnfaktor}.
+     */
+    static final NamespacedKey VANILLA_OHNE_LOHN = new NamespacedKey("freimarken",
+            "vanilla_ohne_lohn");
+
+    /** Setzt "kein Jaegerlohn" [R49b F49c]. */
+    static void setzeOhneLohn(Entity e) {
+        e.getPersistentDataContainer().set(VANILLA_OHNE_LOHN, PersistentDataType.BYTE, (byte) 1);
+    }
+
+    /** Ob dieses Wesen keinen Jaegerlohn zahlt [R49b F49c]. */
+    static boolean ohneLohn(Entity e) {
+        return e != null && e.getPersistentDataContainer().has(VANILLA_OHNE_LOHN,
+                PersistentDataType.BYTE);
     }
 
     /** Der bezahlte Preis eines Lockmittels [Q45 G3] - Grundlage der Neustart-Erstattung. */

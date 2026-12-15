@@ -20,8 +20,10 @@ DER GUTSCHEINCODE STEHT IN KEINER TABELLE
 Er wird aus der Bestellnummer ABGELEITET: HMAC-SHA256 mit einem Geheimnis, das per DPAPI
 in app_settings liegt, auf 16 Zeichen des Alphabets (80 Bit). Damit ist er jederzeit
 neu herzustellen - fuer die Mail -, und weder Audit noch Plugin-Tabelle noch Sicherung
-tragen ihn. Was das Plugin bekommt, ist sein SHA-256; zurueckrechnen laesst sich ein
-Hash ueber 80 Bit nicht.
+tragen ihn. Was das Plugin bekommt, ist sein Hash; zurueckrechnen laesst sich ein Hash
+ueber 80 Bit nicht. Seit S48 (13.12.2026) ist das HMAC-SHA256 mit dem gemeinsamen
+Codegeheimnis (``code_geheimnis_service``), sobald das Plugin des Servers es hat - sonst
+SHA-256 wie bisher. Ein gestohlener Abzug der Plugin-Tabelle hilft dann gar nichts mehr.
 """
 from __future__ import annotations
 
@@ -281,12 +283,34 @@ def ist_code(code: str) -> bool:
     return len(code) == CODE_LAENGE and all(z in ALPHABET for z in code)
 
 
-def code_hash(code: str) -> str:
-    """SHA-256 ueber die ASCII-Form des normalisierten Codes, hex klein (Vertrag 10)."""
+def code_hash(code: str, geheimnis: bytes | None = None) -> str:
+    """Der Hash, den das Plugin bekommt (Vertrag 10): ueber die ASCII-Form des
+    normalisierten Codes, hex klein - mit dem Codegeheimnis des Servers HMAC-SHA256 [S48],
+    ohne SHA-256 wie bisher."""
+    from app.services import code_geheimnis_service
+
     normal = normalisiere_code(code)
     if not ist_code(normal):
         raise ShopFehler("Ein Gutscheincode hat 16 Zeichen aus dem Alphabet.")
-    return hashlib.sha256(normal.encode("ascii")).hexdigest()
+    return code_geheimnis_service.hash_hex(geheimnis, normal)
+
+
+def code_formen(code: str, geheimnis: bytes | None = None) -> list[str]:
+    """Jede Form, in der der Hash beim Plugin stehen darf - erst die neue, dann SHA-256.
+    Ein Beleg aus der Zeit vor dem Geheimnis bleibt so gueltig [S48]."""
+    formen = [code_hash(code, geheimnis)]
+    if geheimnis:
+        formen.append(code_hash(code))
+    return formen
+
+
+def passt_code_hash(vorhanden, code: str, geheimnis: bytes | None = None) -> bool:
+    """Steht beim Plugin der Hash dieses Codes - in einer seiner Formen? Zeitkonstant."""
+    from app.services import code_geheimnis_service
+
+    treffer = [code_geheimnis_service.gleich(vorhanden, form)
+               for form in code_formen(code, geheimnis)]
+    return any(treffer)
 
 
 def anzeigeform(code: str) -> str:

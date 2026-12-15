@@ -20,7 +20,8 @@ import java.util.UUID;
  * {@code mindest-prozent} liegt, faellt heraus; der Rest wird auf 100 % hochgerechnet. Mark
  * sind ganze Mark, der Rundungsrest geht an den groessten Anteil: die Summe ist GENAU der
  * Topf. Kommt weniger als {@code spieler-schaden-mindest-prozent} des Schadens von
- * Spielern (Lava, Leere, Golem, Haustier), zahlt der Topf nichts.
+ * Spielern (Lava, Leere, Golem, Haustier), zahlt der Topf nichts. Brandschaden zaehlt
+ * fuer den Spieler, der zuletzt selbst traf, innerhalb einer Frist [G48, {@link #brandVon}].
  */
 public final class Gegnertopf {
 
@@ -29,7 +30,8 @@ public final class Gegnertopf {
 
     /**
      * Ein Beitrag zum Kampf. Schaden von Haustieren und Golems steht NICHT hier - er zaehlt
-     * nur in {@code schadenGesamt}.
+     * nur in {@code schadenGesamt}. Brandschaden steht beim letzten eigenen Schlag in der
+     * Frist ({@link #brandVon}) [G48].
      *
      * @param gruppe die Adressgruppe (sonst die Kennung selbst als Text)
      */
@@ -180,5 +182,55 @@ public final class Gegnertopf {
                     groesster.promille(), groesster.mark() + rest));
         }
         return new Teilung(anteile, verfallen);
+    }
+
+    /**
+     * IST DAS EIN EIGENER SCHLAG [G48]? Nur ein Treffer, der Schaden macht und dessen
+     * Ursache in {@code anteil.schlag-ursachen} steht (ab Werk Nahkampf, Rundumschlag,
+     * eigenes Geschoss). Dornen-Rueckschaden (thorns) ist Einstecken, ein Schneeball, Ei
+     * oder eine Enderperle ohne Schaden kein Schlag - beide uebernaehmen sonst den Brand
+     * eines anderen. Nur ein eigener Schlag setzt den Vermerk fuer {@link #brandVon}.
+     *
+     * @param ursache die Ursache klein (wie {@code immun:})
+     * @param schaden der Schaden nach allen Entscheidungen
+     */
+    public static boolean eigenerSchlag(String ursache, double schaden, Anteilwerte w) {
+        return schaden > 0.0 && ursache != null && w.schlagUrsachen().contains(ursache);
+    }
+
+    /**
+     * WEM GEHOERT DIESER BRANDSCHADEN [13.12.2026, G48, Nutzerentscheid]? Schaden einer
+     * Ursache aus {@code anteil.brand-ursachen} (ab Werk nur fire_tick, das Nachbrennen)
+     * zaehlt fuer den Spieler, der den Boss ZULETZT SELBST getroffen hat
+     * ({@link #eigenerSchlag}) - wenn das hoechstens {@code brand-frist-sekunden} her ist.
+     * Sonst fuer niemanden ({@code null}): Feuerblock (fire), Lava, Blitz, Sonne, Umgebung
+     * zaehlen wie vor G48 nur in {@code schadenGesamt}. Der Schaden wird nie geteilt und nie
+     * verdoppelt - genau EIN Spieler oder keiner; bei gleicher Zeit der zuerst eingetragene.
+     *
+     * @param ursache        die Ursache klein (wie {@code immun:})
+     * @param letzteSchlaege je Spieler die Uhrzeit (ms) seines letzten EIGENEN Schlags -
+     *                       nur Spieler, die selbst trafen (nicht: eingesteckt, geheilt)
+     * @param nunMs          die Uhr der Wache
+     */
+    public static UUID brandVon(String ursache, Map<UUID, Long> letzteSchlaege, long nunMs,
+                                Anteilwerte w) {
+        if (ursache == null || w.brandFristSekunden() <= 0
+                || !w.brandUrsachen().contains(ursache)) {
+            return null;
+        }
+        long frist = w.brandFristSekunden() * 1000L;
+        UUID wer = null;
+        long zuletzt = 0L;
+        for (Map.Entry<UUID, Long> e : letzteSchlaege.entrySet()) {
+            Long ms = e.getValue();
+            if (e.getKey() == null || ms == null || nunMs - ms > frist) {
+                continue;
+            }
+            if (wer == null || ms > zuletzt) {
+                wer = e.getKey();
+                zuletzt = ms;
+            }
+        }
+        return wer;
     }
 }

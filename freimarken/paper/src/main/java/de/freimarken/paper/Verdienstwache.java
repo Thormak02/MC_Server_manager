@@ -344,7 +344,9 @@ final class Verdienstwache implements Listener {
      * <p>Der Toeter kommt aus {@code getEntity().getKiller()} und NICHT aus der
      * Schadensquelle, und das ist mehr als Bequemlichkeit: Es ist dieselbe Zuschreibung,
      * nach der das Spiel selbst Beute und Erfahrung verteilt - ein Pfeil und ein Trank mit
-     * Spielerbesitzer sind drin, Fall, Lava und der Riss eines zahmen Wolfs nicht.
+     * Spielerbesitzer sind drin, Fall und Lava nicht. Der Riss eines zahmen Wolfs ist DRIN:
+     * Laut Spielcode setzt der Wolf seinen Besitzer als Toeter [R49, berichtigt] - wie beim
+     * Farmschutz, der den Wolf als seinen Besitzer zaehlt.
      * {@code getDamageSource().getDamageType()} waere ausserdem ohne laufenden Server nicht
      * zu lesen (die Konstanten schlagen in der Registry nach und werfen), und dann liesse
      * sich genau dieser Zweig nicht pruefen.
@@ -573,13 +575,19 @@ final class Verdienstwache implements Listener {
      * gezaehmtes Pferd traegt weiter den Grund {@code natural} - ohne diese Frage fuehrte
      * die Faehrte einen Jaeger durch Waende zum Pferd eines anderen Spielers, und das Toeten
      * zahlte obendrein.
+     *
+     * <p>Dazu das Urteil des Farmschutzes [R49 Plan 2.3]: Steht am gestorbenen Wesen "kein
+     * Ertrag" ({@link Farmschutz#ohneErtrag}), zahlt es nichts - und mit dieser Frage auch
+     * keine Saubere und Reiche Beute. Ein lebendes Wesen traegt nie ein Urteil; die Faehrte
+     * bleibt also, wie sie war.
      */
     static boolean zahltWesen(de.freimarken.kern.Verdienstwerte v, LivingEntity wesen) {
         // [Q45] Boss und Gefolge zahlen nie (der Topf zahlt), Glueckstiere auch nicht; ein
         // besonderer Mob traegt seinen Namen und ist trotzdem kein Haustier (die Gegnerwache
         // sperrt Zaehmen und Anleinen).
         return Gegnermarke.lohnfaktor(wesen) > 0 && v.zahltAusGrund(grundVon(wesen))
-                && (Gegnermarke.istElite(wesen) || !istHaustier(wesen));
+                && (Gegnermarke.istElite(wesen) || !istHaustier(wesen))
+                && !Farmschutz.ohneErtrag(wesen);
     }
 
     /** Gezaehmt, benannt oder angeleint. */

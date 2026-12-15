@@ -99,7 +99,10 @@ class BahnF13Test {
             // [K44 Nacharbeit] die Shopmeldung (runTaskAsynchronously): liest ueber die
             // lesende, schreibt ueber die Schreibverbindung (MariaShopmeldungen), sendet per
             // runTask im Hauptfaden.
-            Map.entry("FreimarkenPlugin.java", "Executors Thread runTaskAsynchronously"));
+            Map.entry("FreimarkenPlugin.java", "Executors Thread runTaskAsynchronously"),
+            // [H49] Der Spielzeit-Zwischenstand: EIN Faden, schreibt nur ueber die eigene
+            // Spielzeitverbindung (MariaSpielzeit.nebenfaden), liest keine Ablage.
+            Map.entry("Spielzeitnebenzug.java", "Executors Thread"));
 
     @Test
     @DisplayName("F13-7 - Tafel der Nebenfaeden: jede Datei mit Async-Ereignis, Async-Takt oder"
@@ -260,6 +263,8 @@ class BahnF13Test {
                 // beim Besitzwechsel (Shops Dritter) - beides holt man mit /laden abholfach.
                 new String[] {"Shopabbau.java | herkunft", "ALLGEMEIN", "Laden halle-1"},
                 // Q45 G4: Bossbeute, die nicht passte, und ein Lockmittel aus dem Vorlauf.
+                new String[] {"FreimarkenPlugin.java | \"gegner\"", "ALLGEMEIN", "gegner"},
+                // [R49b F49c] Die Wither-Erstattung nach einem Absturz (Gegnerwerk.baue).
                 new String[] {"FreimarkenPlugin.java | \"gegner\"", "ALLGEMEIN", "gegner"});
     }
 

@@ -99,6 +99,9 @@ $freimarkenZugang = Join-Path $repoWurzel "data\freimarken\datenbank.properties"
 $zugangsOrdner    = Join-Path $repoWurzel "data\spielerseite"
 $zugangsDatei     = Join-Path $zugangsOrdner "zugang.properties"
 $managerDatei     = Join-Path $zugangsOrdner "manager_zugang.properties"
+# [S48] Das gemeinsame Geheimnis der Codes (Plugin, Seite, Manager) - die Quelle, die auch
+# der Manager vor jedem Spielserverstart liest (app/services/code_geheimnis_service.py).
+$codeDatei        = Join-Path $repoWurzel "data\freimarken\code.geheimnis"
 
 # Die zwei Konten dieses Laufs - die Seite zuerst: Erst mit ihren Rechten kann sie die
 # Tabellen anlegen, auf die der Manager Rechte bekommt.
@@ -118,6 +121,44 @@ function Verdecke([string]$text) {
         if (-not [string]::IsNullOrEmpty($g)) { $text = $text.Replace($g, "***") }
     }
     return $text
+}
+
+function Ist-CodeGeheimnis([string]$wert) {
+    # Dieselbe Form wie im Plugin, in der Seite und im Manager: nur Hexziffern, mindestens
+    # 64, gerade Anzahl; Zwischenraum nur am Rand.
+    if ($null -eq $wert) { return $false }
+    $rein = $wert.Trim()
+    return ($rein -cmatch '^[0-9a-fA-F]{64,}\z') -and ($rein.Length % 2 -eq 0)
+}
+
+function Hole-CodeGeheimnis {
+    # [S48] Der Wert aus data\freimarken\code.geheimnis. Fehlt die Datei, wird er EINMAL
+    # erzeugt und dort angelegt (CreateNew: nie ersetzt). Ist sie unbrauchbar: $null - dann
+    # bleibt es bei der Ableitung aus dem Kennwort, und nichts wird ueberschrieben.
+    if (Test-Path -LiteralPath $codeDatei) {
+        $text = [System.IO.File]::ReadAllText($codeDatei)
+        if (Ist-CodeGeheimnis $text) { return $text.Trim().ToLowerInvariant() }
+        return $null
+    }
+    $roh = New-Object byte[] 32
+    $zufall = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $zufall.GetBytes($roh) } finally { $zufall.Dispose() }
+    $hex = -join ($roh | ForEach-Object { $_.ToString("x2") })
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $codeDatei) | Out-Null
+    try {
+        $strom = [System.IO.File]::Open($codeDatei, [System.IO.FileMode]::CreateNew,
+            [System.IO.FileAccess]::Write)
+        try {
+            $bytes = [System.Text.Encoding]::ASCII.GetBytes($hex + "`n")
+            $strom.Write($bytes, 0, $bytes.Length)
+        } finally { $strom.Dispose() }
+    } catch [System.IO.IOException] {
+        # Der Manager war schneller - sein Wert gilt.
+        $text = [System.IO.File]::ReadAllText($codeDatei)
+        if (Ist-CodeGeheimnis $text) { return $text.Trim().ToLowerInvariant() }
+        return $null
+    }
+    return $hex
 }
 
 function Lege-Seitentabellen-An {
@@ -368,6 +409,26 @@ foreach ($rolle in $ROLLEN) {
     }
     $script:geheimnisse.Add($kennwort)
 
+    # --- a2. Codegeheimnis [S48]: nur fuer die Seite, nur bei Fehlen, nie ersetzt ----------
+    # Ein vorhandenes code.geheimnis bleibt (auch wenn die Datei unten neu geschrieben wird);
+    # fehlt es, kommt derselbe Wert wie beim Plugin aus data\freimarken\code.geheimnis.
+    $codeGeheimnis = $null
+    $codeFehlt = $false
+    if ($rolle.Rolle -eq "seite") {
+        if ($null -ne $vorhandeneWerte -and (Ist-CodeGeheimnis $vorhandeneWerte["code.geheimnis"])) {
+            $codeGeheimnis = $vorhandeneWerte["code.geheimnis"].Trim()
+        } elseif ($null -ne $vorhandeneWerte -and $vorhandeneWerte.ContainsKey("code.geheimnis")) {
+            Hinweis "code.geheimnis in $zugang ist unbrauchbar - nicht ersetzt; von Hand pruefen."
+        } else {
+            $codeGeheimnis = Hole-CodeGeheimnis
+            $codeFehlt = ($null -ne $codeGeheimnis)
+            if ($null -eq $codeGeheimnis) {
+                Hinweis "data\freimarken\code.geheimnis ist unbrauchbar - die Seite bleibt bei der Ableitung aus dem Kennwort."
+            }
+        }
+        if ($null -ne $codeGeheimnis) { $script:geheimnisse.Add($codeGeheimnis) }
+    }
+
     # --- b. Zugangsdatei ZUERST ablegen ----------------------------------------------------
     Schritt "Zugangsdaten ablegen (vor dem Anlegen des Benutzers)"
     $fehlendeSchluessel = @()
@@ -377,9 +438,26 @@ foreach ($rolle in $ROLLEN) {
         }
     }
     if ($null -ne $vorhandeneWerte -and $fehlendeSchluessel.Count -eq 0) {
-        Gut "vorhanden und vollstaendig, unveraendert: $zugang"
+        if ($codeFehlt) {
+            # Anhaengen statt neu schreiben: Die Datei behaelt ihre Dateirechte.
+            try {
+                $vorher = [System.IO.File]::ReadAllText($zugang)
+                $anhang = ""
+                if ($vorher.Length -gt 0 -and -not $vorher.EndsWith("`n")) { $anhang = "`n" }
+                $anhang += "# Gemeinsames Geheimnis der Codes mit Plugin und Manager [S48].`ncode.geheimnis=$codeGeheimnis`n"
+                [System.IO.File]::AppendAllText($zugang, $anhang, (New-Object System.Text.UTF8Encoding($false)))
+                Gut "code.geheimnis ergaenzt (derselbe Wert wie beim Plugin): $zugang"
+            } catch {
+                Schlecht "Konnte code.geheimnis nicht in $zugang eintragen: $($_.Exception.Message)"
+            }
+        } else {
+            Gut "vorhanden und vollstaendig, unveraendert: $zugang"
+        }
     } else {
         $inhalt = Baue-Zugangsinhalt -Benutzer $BENUTZER -Kennwort $kennwort -EigeneSchemata $EIGENE -Rechner $env:COMPUTERNAME
+        if ($null -ne $codeGeheimnis) {
+            $inhalt += "# Gemeinsames Geheimnis der Codes mit Plugin und Manager [S48].`ncode.geheimnis=$codeGeheimnis`n"
+        }
         try {
             New-Item -ItemType Directory -Force -Path $zugangsOrdner | Out-Null
             # Die Dateirechte VOR dem Geheimnis: Eine neue Datei erbt von data\spielerseite das

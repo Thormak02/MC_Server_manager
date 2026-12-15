@@ -36,6 +36,17 @@ public final class MariaGegner implements Gegnerablage {
             + " punkte, promille, mark) VALUES (?, ?, ?, ?, ?)";
     private static final String ANTEIL_LESEN = "SELECT spieler, punkte, promille, mark"
             + " FROM gegner_anteil WHERE kampf = ? ORDER BY spieler";
+    // [B48] Die Wochenrangliste Bezwinger und ihr Riegel (gegner_wochenpreis).
+    private static final String WOCHE_BESTE = "SELECT a.spieler, COUNT(a.kampf) AS siege,"
+            + " MAX(k.begonnen) AS zuletzt FROM gegner_anteil a JOIN gegner_kampf k"
+            + " ON k.id = a.kampf WHERE k.stand = 'SIEG' AND k.weg <> 'UEBERFALL'"
+            + " AND k.begonnen >= ?"
+            + " AND k.begonnen < ? GROUP BY a.spieler"
+            + " ORDER BY siege DESC, zuletzt, a.spieler LIMIT ?";
+    private static final String WOCHENPREIS_DA = "SELECT 1 FROM gegner_wochenpreis"
+            + " WHERE woche = ?";
+    private static final String WOCHENPREIS_MERKEN = "INSERT IGNORE INTO gegner_wochenpreis"
+            + " (woche, spieler, siege, vergeben_am) VALUES (?, ?, ?, ?)";
 
     private final Datenbank datenbank;
 
@@ -133,7 +144,8 @@ public final class MariaGegner implements Gegnerablage {
     @Override
     public List<Kampf> siegeSeit(Instant seit) {
         try (PreparedStatement a = datenbank.verbindung().prepareStatement(KAMPF_SPALTEN
-                + " WHERE stand = 'SIEG' AND begonnen >= ? ORDER BY begonnen, id")) {
+                + " WHERE stand IN ('SIEG', 'SIEG_OHNE_PLATZ') AND begonnen >= ?"
+                + " ORDER BY begonnen, id")) {
             a.setTimestamp(1, Timestamp.from(seit), Datenbank.utcKalender());
             return kaempfe(a);
         } catch (SQLException fehler) {
@@ -188,8 +200,8 @@ public final class MariaGegner implements Gegnerablage {
         }
         String fragen = String.join(", ", java.util.Collections.nCopies(welten.size(), "?"));
         String sql = "SELECT COUNT(*) FROM gegner_anteil a JOIN gegner_kampf k ON k.id ="
-                + " a.kampf WHERE a.spieler = ? AND k.stand = 'SIEG' AND k.welt IN (" + fragen
-                + ")";
+                + " a.kampf WHERE a.spieler = ? AND k.stand IN ('SIEG', 'SIEG_OHNE_PLATZ')"
+                + " AND k.weg <> 'UEBERFALL' AND k.welt IN (" + fragen + ")";
         try (PreparedStatement a = datenbank.verbindung().prepareStatement(sql)) {
             a.setString(1, spieler.toString());
             int i = 2;
@@ -201,6 +213,30 @@ public final class MariaGegner implements Gegnerablage {
             }
         } catch (SQLException fehler) {
             throw new IllegalStateException("Gegner-Siege nicht lesbar: " + spieler, fehler);
+        }
+    }
+
+    @Override
+    public int siegeArten(UUID spieler, java.util.Set<String> arten) {
+        if (arten.isEmpty()) {
+            return 0;
+        }
+        String fragen = String.join(", ", java.util.Collections.nCopies(arten.size(), "?"));
+        String sql = "SELECT COUNT(*) FROM gegner_anteil a JOIN gegner_kampf k ON k.id ="
+                + " a.kampf WHERE a.spieler = ? AND k.stand IN ('SIEG', 'SIEG_OHNE_PLATZ')"
+                + " AND k.art IN (" + fragen + ")";
+        try (PreparedStatement a = datenbank.verbindung().prepareStatement(sql)) {
+            a.setString(1, spieler.toString());
+            int i = 2;
+            for (String art : arten) {
+                a.setString(i++, art);
+            }
+            try (ResultSet e = a.executeQuery()) {
+                return e.next() ? e.getInt(1) : 0;
+            }
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Gegner-Siege je Art nicht lesbar: " + spieler,
+                    fehler);
         }
     }
 
@@ -219,5 +255,62 @@ public final class MariaGegner implements Gegnerablage {
         } catch (SQLException fehler) {
             throw new IllegalStateException("Gegner-Anteile nicht lesbar: " + kampf, fehler);
         }
+    }
+
+    @Override
+    public List<Wochenplatz> wochenbeste(Instant von, Instant bis, int hoechstens) {
+        try (PreparedStatement a = datenbank.verbindung().prepareStatement(WOCHE_BESTE)) {
+            a.setTimestamp(1, Timestamp.from(von), Datenbank.utcKalender());
+            a.setTimestamp(2, Timestamp.from(bis), Datenbank.utcKalender());
+            a.setInt(3, Math.max(0, hoechstens));
+            List<Wochenplatz> aus = new ArrayList<>();
+            try (ResultSet e = a.executeQuery()) {
+                while (e.next()) {
+                    aus.add(new Wochenplatz(UUID.fromString(e.getString(1)), e.getInt(2),
+                            e.getTimestamp(3, Datenbank.utcKalender()).toInstant()));
+                }
+            }
+            return aus;
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Gegner-Wochenrangliste nicht lesbar: " + von,
+                    fehler);
+        }
+    }
+
+    @Override
+    public boolean wochenpreisVergeben(java.time.LocalDate woche) {
+        try (PreparedStatement a = datenbank.verbindung().prepareStatement(WOCHENPREIS_DA)) {
+            a.setObject(1, woche);
+            try (ResultSet e = a.executeQuery()) {
+                return e.next();
+            }
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Gegner-Wochenpreis nicht lesbar: " + woche, fehler);
+        }
+    }
+
+    @Override
+    public boolean merkeWochenpreis(java.time.LocalDate woche, UUID spieler, int siege,
+                                    Instant jetzt) {
+        if (woche == null || spieler == null || jetzt == null) {
+            throw new IllegalArgumentException("Ein Wochenpreis braucht Woche, Spieler und Zeit");
+        }
+        try (PreparedStatement a = datenbank.verbindung().prepareStatement(WOCHENPREIS_MERKEN)) {
+            a.setObject(1, woche);
+            a.setString(2, spieler.toString());
+            a.setInt(3, siege);
+            a.setTimestamp(4, Timestamp.from(jetzt), Datenbank.utcKalender());
+            if (a.executeUpdate() == 1) {
+                return true;
+            }
+        } catch (SQLException fehler) {
+            throw new IllegalStateException("Gegner-Wochenpreis nicht schreibbar: " + woche,
+                    fehler);
+        }
+        if (!wochenpreisVergeben(woche)) {
+            throw new IllegalStateException("Gegner-Wochenpreis nicht schreibbar - null Zeilen"
+                    + " geschrieben, und die Zeile steht trotzdem nicht da: " + woche);
+        }
+        return false;
     }
 }

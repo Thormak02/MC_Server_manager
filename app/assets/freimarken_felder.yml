@@ -317,6 +317,51 @@ seiten:
       - stadtfest
       # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
       - chunkgrenzen
+      #
+      # Bahn B (R49): Spielregeln je Welt, falls ein neuer Abschnitt entsteht.
+      #
+      - weltschutz
+      # BAHN-B-R49: neue Eintraege direkt UEBER dieser Zeile
+      #
+      # Bahn F (R49): End-Portale stehen unter reisen - nur ein neuer Abschnitt kommt hierher.
+      #
+      # BAHN-F-R49: neue Eintraege direkt UEBER dieser Zeile
+
+  - schluessel: farmschutz
+    name: Farmschutz
+    hinweis: >-
+      Farmen umgehen das Spielprinzip [Nutzerentscheide 13.12.2026]: Ertrag gibt es nur
+      von Spielerhand, und was Farmen speist, entsteht nicht. regeln ist die Vorgabe fuer
+      jede Welt, je Regel ein NAME (die Namen stehen in der Erklaerung am Feld); welten
+      gibt einer Welt eine eigene Liste STATT der Vorgabe, eine leere Liste schaltet den
+      Farmschutz dort ab. Ab Werk aus und per Name einschaltbar: herkunft, spawner-ertrag
+      und beim Dorf alles ausser rabatt (zucht, nachschub, neuwurf, handel, heilen,
+      handels-xp, wanderhaendler). spawner.vorrat: so viele Wesen gibt ein natuerlicher
+      Spawner, dann ist er erschoepft; Server-Spawner in den farmgebieten (ab Werk keine)
+      erschoepfen nie. hinweis: wie eine Sperre am Ort zu sehen ist. Neuladbar - eine
+      neue Regel vorher den Spielern ankuendigen.
+
+      Oben auf der Seite stehen die SCHALTER JE REGEL (ein Haken schreibt den Namen in die
+      Liste regeln, ohne Haken faellt er heraus - die Reihenfolge der Liste gibt die Tafel
+      vor) und die Liste der FARMGEBIETE (Name, Welt, zwei Ecken); beide speichern eigenstaendig
+      und bewahren den Rest der Datei Byte fuer Byte. Eigene Listen je Welt (welten) pflegt der
+      Dateieditor. pflanzen: die geschuetzten Arten, was ein Spender nicht ausgeben darf, die
+      Handspur (wie lange und wie weit der Nachbruch nach einer Spielerhandlung als Spielerhand
+      zaehlt - mehr Weite oeffnet mehr der Umgebung) und der Bauhinweis.
+    bloecke:
+      - farmschutz
+      #
+      # Bahn C (R49): ertrag, dichte, herkunft stehen unter farmschutz.
+      #
+      # BAHN-C-R49: neue Eintraege direkt UEBER dieser Zeile
+      #
+      # Bahn D (R49): entstehen, waerter, Dorf, Spawner und farmgebiete unter farmschutz.
+      #
+      # BAHN-D-R49: neue Eintraege direkt UEBER dieser Zeile
+      #
+      # Bahn E (R49): pflanzen unter farmschutz; den hinweis dieser Seite schreibt E.
+      #
+      # BAHN-E-R49: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: betrieb
     name: Betrieb
@@ -340,6 +385,10 @@ seiten:
       # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-D: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
+      #
+      # Bahn H (R49): zeit steht schon hier - nur ein neuer Abschnitt kommt hierher.
+      #
+      # BAHN-H-R49: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: spiele
     name: Spiele
@@ -615,8 +664,23 @@ seiten:
       neuen Geldes je Tag. titel: die Titelstufen je Welt nach Siegen (Posten unter
       muenzhaus.kosmetik.posten, Vogtei zaehlt zur Kornmark); anteil.jaeger-beruf: wer als
       Jaeger zaehlt. chronik: wie viele Siege je Gegnerart, Welt und Tag (je-tag) und je
-      Tag insgesamt (je-tag-gesamt) in die Chronik kommen und mit welchem Text. Wirksam
-      mit /freimarken neuladen (takt-ticks erst nach einem Neustart).
+      Tag insgesamt (je-tag-gesamt) in die Chronik kommen und mit welchem Text. Vanilla-Bosse
+      (Stufe vanilla: Wither, Waerter, Enderdrache, Grosser Waechter) werden uebernommen,
+      nie erzeugt; je Welt genau ein Takt (abklingzeit-minuten, toepfe-je-tag oder termin
+      mit wochentag und uhrzeit in Anfuehrungszeichen), dazu kampf-hoechstens-minuten und
+      die Schalter je Art (leine, leine-tiefe, gruppenzuschlag, leiste, bloecke,
+      vanilla-beute, erfahrung, mindest-prozent). titel.arten: Titelleitern je Art (auch
+      der Dorfretter). ueberfall: wo Ueberfaelle beginnen duerfen, Pruefumkreis, Grenze,
+      Hauptleute - kein Topf, der Jaegerlohn bleibt. leine-tiefe: wie tief ein Boss unter
+      seinen Ort darf. Wirksam mit /freimarken neuladen (takt-ticks erst nach einem
+      Neustart).
+
+      Wie ein Kampf begann, steht in der Tabelle gegner_kampf (Spalte weg): WILD,
+      LOCKMITTEL und TRUHENWACHE bei den Minibossen, UEBERNAHME bei einem uebernommenen
+      Vanilla-Boss (Wither, Waerter, Grosser Waechter, Drache) und UEBERFALL bei einem
+      Raid. Die Tabelle selbst ist eine Laufzeitdatei des Plugins ohne eigene
+      Managerseite; die Werte dieser beiden Wege stellen die Abschnitte der Vanilla-Bosse
+      und des Ueberfalls in gegner.yml ein.
     bloecke:
       - an
       - takt-ticks
@@ -634,6 +698,16 @@ seiten:
       - arten
       - welten
       - beute
+      #
+      # Bahn A (R49): neue Abschnitte der gegner.yml (etwa ueberfall).
+      #
+      - leine-tiefe
+      - ueberfall
+      # BAHN-A-R49: neue Eintraege direkt UEBER dieser Zeile
+      #
+      # Bahn G (R49): Ueberfaelle - nur falls ein weiterer Abschnitt entsteht.
+      #
+      # BAHN-G-R49: neue Eintraege direkt UEBER dieser Zeile
   # BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
 
 # Abschnitte, die in der AUSGELIEFERTEN config.yml leer stehen ("name: {}") und erst auf dem
@@ -1135,6 +1209,8 @@ tabellen-ohne-seite:
     Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
   haus_hinweise: >-
     Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
+  stadt_hinweise: >-
+    Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
   haus_rueckbau: >-
     Persoenlicher Spielzustand je Spieler oder Grundstueck (Auswahl, Besitz, Einstellungen, Familie, Buendnisse). Nur das Plugin schreibt, im Spiel einsehbar; personenbezogen, daher keine Managerseite. Gesichert in der Datenbanksicherung.
   hausmiete_gaeste: >-
@@ -1224,4 +1300,6 @@ tabellen-ohne-seite:
   gegner_kampf: >-
     Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
   gegner_anteil: >-
+    Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  gegner_wochenpreis: >-
     Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.

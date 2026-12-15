@@ -85,7 +85,9 @@ class KosmetiklisteTest {
                 // Spuren fuer Pfeil, Flug und Ritt (A2/E7).
                 // [12.12.2026, I44] +2 weitere Heimatpunkte (5 und 8 Goldmark).
                 // [Q45 G3] +7 Titel der Minibosse (Merge 45).
-                "Kosmetik: 64 Posten (je Art: titel 27, namensfarbe 5, chatfarbe 4, laufspur 7,"
+                // [B48] +14 Titelstufen 10/50, +1 Wochenbester Bezwinger: 79, titel 42.
+                // [R49 A] +10 Titelleitern der Vanilla-Bosse und Dorfretter: 89, titel 52.
+                "Kosmetik: 89 Posten (je Art: titel 52, namensfarbe 5, chatfarbe 4, laufspur 7,"
                         + " feuerwerk 4, stadtbanner 2, kartenfarbe 2, pfeilspur 2, flugspur 1,"
                         + " reitspur 1, pferdedecke 1, pferdename 1, haustier 5, heimatplatz 2)"
                         + " von 2 Goldmark (2000 Mark) bis 8 Goldmark (8000"
@@ -96,7 +98,19 @@ class KosmetiklisteTest {
                         + " titel-maezen, titel-stadtvater, titel-bezwinger-hochwald,"
                         + " titel-bezwinger-kornmark, titel-bezwinger-stollenberg,"
                         + " titel-bezwinger-nether, titel-bezwinger-end,"
-                        + " titel-bezwinger-wolkenwerder, titel-bezwinger-hafenwerder."
+                        + " titel-bezwinger-wolkenwerder, titel-bezwinger-hafenwerder,"
+                        + " titel-held-hochwald, titel-legende-hochwald,"
+                        + " titel-held-kornmark, titel-legende-kornmark,"
+                        + " titel-held-stollenberg, titel-legende-stollenberg,"
+                        + " titel-held-nether, titel-legende-nether, titel-held-end,"
+                        + " titel-legende-end, titel-held-wolkenwerder,"
+                        + " titel-legende-wolkenwerder, titel-held-hafenwerder,"
+                        + " titel-legende-hafenwerder, titel-bezwinger-der-woche,"
+                        + " titel-witherbezwinger, titel-seelenfuerst,"
+                        + " titel-witherlegende, titel-waerterbezwinger,"
+                        + " titel-stille-der-tiefe, titel-tiefenlegende,"
+                        + " titel-drachentoeter, titel-drachenbann,"
+                        + " titel-herr-des-endes, titel-dorfretter."
                         + " Saison: 8 Posten (laufspur-schnee"
                         + " 12/1, titel-winterwanderer 12, feuerwerk-silvester 12/1,"
                         + " laufspur-bluete 4/5, titel-maienkoenig 5, laufspur-irrlicht 10,"
@@ -327,7 +341,7 @@ class KosmetiklisteTest {
         assertEquals(List.of(), ergebnis.klagen());
         assertFalse(ergebnis.werte().schluessel().contains("titel-wanderer"),
                 ergebnis.werte().schluessel().toString());
-        assertEquals(63, ergebnis.werte().posten().size());
+        assertEquals(88, ergebnis.werte().posten().size()); // [B48] 63 + 15, [R49] + 10
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten.titel-wanderer"
                 + " steht auch unter muenzhaus.katalog.titel-wanderer"),
                 ergebnis.bericht().toString());
@@ -360,22 +374,48 @@ class KosmetiklisteTest {
     }
 
     @Test
-    @DisplayName("9 - zu viele Posten verwerfen die ganze Liste, die Betriebswerte bleiben")
+    @DisplayName("9 - zu viele Posten: die letzten fallen weg (R49), nie die ganze Liste;"
+            + " die Betriebswerte bleiben")
     void zuVielePosten() {
         StringBuilder datei = new StringBuilder("muenzhaus:\n  kosmetik:\n"
                 + "    laufspur:\n      anzahl: 7\n    posten:\n");
-        // Eine Zeile ueber der Grenze (Merge 45: 80 statt 64).
-        for (int nummer = 0; nummer <= de.freimarken.kern.Muenzwerte.HOECHSTE_POSTENZAHL; nummer++) {
+        // Eine Zeile ueber der Grenze ab Werk (R49: 100 aus der Datei, frueher fest 80).
+        for (int nummer = 0; nummer <= Kosmetikwerte.POSTENGRENZE_VORGABE; nummer++) {
             datei.append("      titel-").append(nummer)
                     .append(":\n        art: titel\n        preis: 2\n");
         }
 
         var ergebnis = lies(datei.toString());
 
-        assertTrue(klagtUeber(ergebnis, "Die ganze Postenliste ist verworfen"),
+        assertTrue(klagtUeber(ergebnis, "Es fallen die letzten 1 weg: titel-100"),
                 ergebnis.klagen().toString());
-        assertEquals(Kosmetikwerte.VORGABE_POSTEN, ergebnis.werte().posten());
+        assertFalse(klagtUeber(ergebnis, "Die ganze Postenliste ist verworfen"),
+                ergebnis.klagen().toString());
+        assertEquals(Kosmetikwerte.POSTENGRENZE_VORGABE, ergebnis.werte().posten().size());
+        assertEquals("titel-99", ergebnis.werte().posten().getLast().schluessel());
         assertEquals(7, ergebnis.werte().spur().anzahl(), "die Laufspur stand ja richtig da");
+    }
+
+    @Test
+    @DisplayName("9b - die Postengrenze steht in der Datei (R49): hoechstens-posten 3 laesst"
+            + " drei Posten, ein Wert ueber 200 klagt und es gilt 100")
+    void postengrenzeAusDerDatei() {
+        StringBuilder datei = new StringBuilder("muenzhaus:\n  kosmetik:\n"
+                + "    hoechstens-posten: 3\n    posten:\n");
+        for (int nummer = 0; nummer < 5; nummer++) {
+            datei.append("      titel-").append(nummer)
+                    .append(":\n        art: titel\n        preis: 2\n");
+        }
+        var ergebnis = lies(datei.toString());
+        assertEquals(List.of("titel-0", "titel-1", "titel-2"), ergebnis.werte().posten()
+                .stream().map(Kosmetikposten::schluessel).toList());
+        assertTrue(klagtUeber(ergebnis, "titel-3, titel-4"), ergebnis.klagen().toString());
+
+        var zuHoch = lies("muenzhaus:\n  kosmetik:\n    hoechstens-posten: 1000\n"
+                + "    posten:\n      titel-a:\n        art: titel\n        preis: 2\n");
+        assertTrue(klagtUeber(zuHoch, "muenzhaus.kosmetik.hoechstens-posten ist 1000"),
+                zuHoch.klagen().toString());
+        assertEquals(1, zuHoch.werte().posten().size());
     }
 
     @Test
@@ -539,7 +579,7 @@ class KosmetiklisteTest {
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.anzeige.kopf steht nicht in"
                 + " deiner config.yml - es gilt true."), ergebnis.bericht().toString());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten steht nicht in deiner"
-                + " config.yml - es gilt 64 Posten."), ergebnis.bericht().toString());
+                + " config.yml - es gilt 89 Posten."), ergebnis.bericht().toString());
         assertEquals(Kosmetikwerte.VORGABE_POSTEN, ergebnis.werte().posten());
     }
 

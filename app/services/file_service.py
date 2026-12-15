@@ -160,6 +160,12 @@ def _nicht_im_managerordner(base: Path, resolved: Path) -> None:
     if teile and teile[0].lower() == ORDNER_IM_ARCHIV.lower():
         raise ValueError("Der Ordner " + ORDNER_IM_ARCHIV + " ist im Dateimanager gesperrt "
                          "(Datenbankabzuege mit Spielerdaten).")
+    # [S48] Das Codegeheimnis des Plugins - wie .env: nicht lesen, nicht laden, nicht
+    # ueberschreiben, nicht loeschen. Es legt der Live-Start hin.
+    from app.services.code_geheimnis_service import DATEINAME, ist_geheimnisdatei
+
+    if ist_geheimnisdatei(resolved):
+        raise ValueError(DATEINAME + " ist im Dateimanager gesperrt (Geheimnis der Codes).")
 
 
 def resolve_server_path(
@@ -203,6 +209,8 @@ def validate_server_relative_path(server: Server, relative_path: str) -> Path:
 def list_files(server: Server, max_files: int = 500) -> list[str]:
     """Bearbeitbare Dateien des Servers. ``max_files=0`` hebt die Begrenzung auf -
     das braucht die Suche, die ueber ALLE Dateien gehen soll."""
+    from app.services.code_geheimnis_service import ist_geheimnisdatei
+
     base = _server_base_path(server)
     if not base.exists() or not base.is_dir():
         return []
@@ -221,6 +229,8 @@ def list_files(server: Server, max_files: int = 500) -> list[str]:
             continue
         for file in root.rglob("*"):
             if not file.is_file() or not _is_text_file(file):
+                continue
+            if ist_geheimnisdatei(file):
                 continue
             relative = file.relative_to(base).as_posix()
             found.add(relative)
@@ -318,6 +328,11 @@ def upload_file(
     safe_name = Path(original_filename or "").name.strip()
     if not safe_name or safe_name in {".", ".."}:
         raise ValueError("Ungueltiger Dateiname.")
+    from app.services.code_geheimnis_service import DATEINAME, ist_geheimnisdatei
+
+    if ist_geheimnisdatei(safe_name):
+        # [S48] Ein Hochladen waere ein Ersetzen - das Geheimnis legt nur der Live-Start hin.
+        raise ValueError(DATEINAME + " ist im Dateimanager gesperrt (Geheimnis der Codes).")
 
     target = (directory / safe_name).resolve()
     if not _is_inside_base(_server_base_path(server), target):

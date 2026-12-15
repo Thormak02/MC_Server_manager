@@ -110,11 +110,25 @@ public record Zeitwerte(ZoneId zone, Duration takt, Duration untaetigNach) {
      * tauscht: bei 60 verliert ein Absturz bis zu 1 Minute je Spieler, bei 600 bis zu 10.
      *
      * <p>Das gilt, solange die Ablage annimmt. Scheitert ein Schreibzug, setzt der Takt das
-     * Schreiben mehrere Schlaege lang aus - gerechnet wird weiter, geschrieben nicht -, und ein
-     * Absturz in diesem Fenster kostet ein Mehrfaches dieser Zusage. Wie viele Schlaege das
+     * Schreiben mehrere Schlaege lang aus - gerechnet wird weiter, geschrieben nicht. Seit L44
+     * haelt die Absturzsicherung ({@code spielzeit-stapel.txt}) die wartenden Sekunden
+     * ZWISCHEN den Schlaegen fest; ein Absturz dort kostet wie sonst eine Taktlaenge. Der
+     * Schreibversuch am Ende des Fensters leert sie vorher - scheitert er oder stirbt der
+     * Server waehrenddessen, kostet es ein Mehrfaches dieser Zusage. Wie viele Schlaege das
      * sind, entscheidet {@code Spielzeitbuch.AUSSETZER_NACH_FEHLSCHLAG} im Paper-Modul; wer die
      * Zahl dort aendert, aendert diese Zusage mit - und die gleichlautende im Absatz zu
      * {@link #PFAD_TAKT} in der ausgelieferten {@code config.yml}.
+     *
+     * <p>Seit H49 (13.12.2026) gilt mit {@code zeit.zwischenstand-minuten} (ab Werk 5, im
+     * Paper-Modul) eine engere Zusage: Ein Absturz kostet hoechstens diesen Abstand je
+     * Spieler - auch bei einem Takt darueber (der Zeitgeber wird geteilt) und in der Sperre
+     * (der Stapel geht in diesem Abstand an einen eigenen Faden). Die Zahlen oben gelten
+     * nur noch bei {@code zeit.zwischenstand-minuten: 0} oder ohne Datenbank. Ist die
+     * Datenbank ganz weg, bekommt der Faden keine Verbindung und gibt den Stapel zurueck
+     * (H49-Behebung): Er waechst dann wie vor H49, steht aber zwischen der Rueckgabe und dem
+     * naechsten Versuch nur im Arbeitsspeicher - ein Absturz mitten in einem langen Ausfall
+     * kann ihn ganz kosten. Ein Ausfall OHNE Absturz kostet dafuer nichts mehr, wenn die
+     * Datenbank vor dem Schreibversuch am Ende der Sperre zurueck ist.
      */
     public static final long LAENGSTER_TAKT_SEKUNDEN = 600L;
 

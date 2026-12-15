@@ -243,8 +243,28 @@ final class Spielzeitwache implements Listener {
     private final Wirtschaftsstand wirtschaft;
     private final Logger protokoll;
 
+    /**
+     * Spaete Mitfahrer [B48]: was erst nach dem Bau dieser Wache entsteht (der Wochenbeste
+     * Bezwinger braucht das Gegnerbuch, das viel spaeter gebaut wird). Je Eintrag fangt
+     * {@link Mitfahrer#versuche} seine Fehler; laufen nach allen festen Mitfahrern.
+     */
+    private final java.util.List<Runnable> spaete = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     /** Der laufende Zeitgeber - {@code null}, solange keiner steht. */
     private BukkitTask zeitgeber;
+
+    /**
+     * In wie viele Teilschlaege der Takt geteilt ist [13.12.2026, H49] - 1 ohne Teilung.
+     *
+     * <p>Kein zweiter Zeitgeber: Ist der Takt laenger als {@code zeit.zwischenstand-minuten},
+     * schlaegt DERSELBE Zeitgeber oefter, und nur jeder {@code teile}-te Schlag ist ein
+     * Taktschlag mit allen Mitfahrern; die anderen sind Zwischenschlaege
+     * ({@link Spielzeitbuch#zwischenstand}). Gerechnet wird ohnehin die Uhr, nicht die Ticks.
+     */
+    private int teile = 1;
+
+    /** Der wievielte Teilschlag seit dem letzten Taktschlag. */
+    private int teilschlag;
 
     Spielzeitwache(JavaPlugin plugin, Spielzeitbuch buch, Bonuswache bonuswache,
                    Rangwache rangwache, Mietwache mietwache,
@@ -293,6 +313,25 @@ final class Spielzeitwache implements Listener {
     }
 
     /**
+     * Teilt den Takt in so viele Schlaege [H49] - VOR {@link #starte()}, danach wirkt es nicht
+     * mehr (der Zeitgeber steht).
+     */
+    void teileTakt(int anzahl) {
+        if (anzahl < 1) {
+            throw new IllegalArgumentException("Ein Takt hat mindestens einen Schlag");
+        }
+        teile = anzahl;
+    }
+
+    /** Nimmt einen spaeten Mitfahrer auf [B48] - {@code was} nennt ihn im Protokoll. */
+    void fahreMit(String was, Runnable tat) {
+        if (was == null || tat == null) {
+            throw new IllegalArgumentException("Ein Mitfahrer braucht Namen und Tat");
+        }
+        spaete.add(() -> Mitfahrer.versuche(protokoll, was, tat));
+    }
+
+    /**
      * Der eingestellte Takt in Serverticks.
      *
      * <p>Eine eigene Methode, damit die Umrechnung geprueft werden kann, ohne einen Server
@@ -324,8 +363,11 @@ final class Spielzeitwache implements Listener {
         }
         Zeitwerte zeit = zeitwerte();
         long takte = ticks(zeit.takt());
+        // [H49] Bei geteiltem Takt schlaegt derselbe Zeitgeber oefter; abgerundet, weil
+        // gerechnet wird die Uhr - ein Taktschlag kommt so hoechstens ein paar Ticks frueher.
+        long abstand = Math.max(1L, takte / teile);
         zeitgeber = plugin.getServer().getScheduler()
-                .runTaskTimer(plugin, this::schlag, takte, takte);
+                .runTaskTimer(plugin, this::teilschlag, abstand, abstand);
         protokoll.info("Spielzeittakt steht: alle " + zeit.taktSekunden() + " s ("
                 + takte + " Ticks) im Hauptfaden, " + buch.offeneMarken()
                 + " Spieler schon anwesend. Untaetigkeit zaehlt nicht mehr ab "
@@ -402,6 +444,27 @@ final class Spielzeitwache implements Listener {
      */
     static Duration untaetigkeitVon(Player spieler) {
         return spieler.getIdleDuration();
+    }
+
+    /**
+     * Was der Zeitgeber ruft [H49]: jeder {@code teile}-te Schlag ist ein Taktschlag, die
+     * anderen sind Zwischenschlaege. Ohne Teilung ist jeder Schlag ein Taktschlag - wie vorher.
+     */
+    private void teilschlag() {
+        teilschlag++;
+        if (teilschlag < teile) {
+            try {
+                buch.zwischenstand(untaetigkeiten());
+            } catch (Throwable fehler) {
+                // Derselbe Fang wie im Taktschlag, aus demselben Grund: Eine durchgelassene
+                // Ausnahme kann den wiederkehrenden Zeitgeber beenden.
+                protokoll.log(Level.SEVERE, "Der Spielzeit-Zwischenschlag ist in einen Fehler"
+                        + " gelaufen; der Zeitgeber laeuft weiter.", fehler);
+            }
+            return;
+        }
+        teilschlag = 0;
+        schlag();
     }
 
     /**
@@ -530,6 +593,9 @@ final class Spielzeitwache implements Listener {
             chroniklauf.imTakt();
             berichtslauf.imTakt();
             renntakt.imTakt();
+            for (Runnable mitfahrer : spaete) {
+                mitfahrer.run();
+            }
         } catch (Throwable fehler) {
             protokoll.log(Level.SEVERE, "Der Spielzeittakt ist in einen Fehler gelaufen."
                     + " Die Zeit dieses Taktes ist verloren; der Zeitgeber laeuft weiter.",

@@ -14,6 +14,7 @@ ZWEI WEGE IN DIE DATENBANK, UND WER WELCHEN NIMMT
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
@@ -48,6 +49,15 @@ class Laufzeit:
     # Anders als ``schluessel`` NICHT je Lauf neu: Abgelegte Werte muessen den Neustart
     # ueberleben. None heisst: wie bisher SHA-256 (verknuepfung.ablage_hash).
     code_geheimnis: bytes | None = None
+    # [S48] Liest die Geheimnisse bei jeder Aenderung der Zugangsdatei neu; None nur in
+    # Proben (dann gilt code_geheimnis fuer die Ablage und es gibt kein gemeinsames).
+    codegeheimnisse: Any = None
+
+    def geheimnisse(self) -> tuple[bytes | None, bytes | None, tuple[bytes, ...]]:
+        """(ablage, geteilt, frueher) - siehe zugang.Codegeheimnisse."""
+        if self.codegeheimnisse is not None:
+            return self.codegeheimnisse.stand()
+        return self.code_geheimnis, None, ()
 
 
 def von(request: Request) -> Laufzeit:

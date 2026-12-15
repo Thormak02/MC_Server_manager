@@ -76,6 +76,8 @@ import de.freimarken.kern.Wettbewerbsablage;
 import de.freimarken.kern.Wettbewerbsbuch;
 import de.freimarken.kern.Bundankauf;
 import de.freimarken.kern.Chunkfeld;
+import de.freimarken.kern.Dorfwerte;
+import de.freimarken.kern.Farmentstehwerte;
 import de.freimarken.kern.Feldgrenze;
 import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Grenzregel;
@@ -94,6 +96,7 @@ import de.freimarken.kern.Muenzwerte;
 import de.freimarken.kern.Messwerte;
 import de.freimarken.kern.Mietablage;
 import de.freimarken.kern.Parzelle;
+import de.freimarken.kern.Pflanzenwerte;
 import de.freimarken.kern.Punktebuch;
 import de.freimarken.kern.Preisstaffel;
 import de.freimarken.kern.Platzhalterbau;
@@ -117,6 +120,7 @@ import de.freimarken.kern.Kosmetikart;
 import de.freimarken.kern.Kosmetikhaus;
 import de.freimarken.kern.SpeicherKosmetik;
 import de.freimarken.kern.Verknuepfung;
+import de.freimarken.kern.Codegeheimnis;
 import de.freimarken.kern.SpeicherRundgang;
 import de.freimarken.kern.SpeicherRaenge;
 import de.freimarken.kern.SpeicherTeam;
@@ -1294,6 +1298,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * vorher abgebrochen ist.
      */
     private Verknuepfung verknuepfung;
+    // [S48] Das gemeinsame Geheimnis der Codes - einmal je Start gelesen (codegeheimnis()).
+    private Codegeheimnis codegeheimnis;
 
     /**
      * Die EINE Stelle, die sagt, ob ein Spieler noch annehmen muss.
@@ -1991,6 +1997,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private Gegnerwerk gegnerwerk;
     /** Die Gegnerwache [Q45] - Takt, Erscheinen, Kampf; in onDisable beendet. */
     private Gegnerwache gegnerwache;
+    /**
+     * Der Wochenbeste Bezwinger [B48] - gebaut in richteGegnerEin(), das VOR dem Bau der
+     * Spielzeitwache laeuft; aufgenommen wird er gleich nach deren Bau. null ohne Gegnerbuch.
+     */
+    private Bezwingertakt bezwingertakt;
     // BAHN-Q45-FELDER: neue Eintraege direkt UEBER dieser Zeile
     // BAHN-V45-FELDER [13.12.2026]: die Hochwald-Sicherung (Plan 8.2).
     /** {@code hochwald.sicherung} - beim Neuladen ersetzt, die Feldgroesse bleibt. */
@@ -2003,6 +2014,94 @@ public final class FreimarkenPlugin extends JavaPlugin {
     /** {@code /hochwald} - immer gebaut, ohne Welt sagt er es. */
     private HochwaldBefehle hochwaldBefehle;
     // BAHN-V45-FELDER-ENDE
+    // RUNDE 49 [13.12.2026, N49] - die Felder. Je Bahn UEBER ihrem Anker; die Zeilen
+    // zwischen zwei Ankern fasst keine Bahn an.
+    /**
+     * Der Farmschutz [R49 Plan 2.2] - die Fassade, die alle Wachen fragen; nie null.
+     * Bahn C FUELLT sie (gib-Methoden) und ersetzt sie nie: Wer sie frueher bekam
+     * (Verdienst, Blockbuch, Gegner), fragte sonst weiter das Geruest. Geruest N49:
+     * antwortet so, dass alles wie vor R49 laeuft.
+     */
+    private final Farmschutz farmschutz = new Farmschutz();
+    /**
+     * Der Elite-Haken [R49] - Bahn F setzt ihn, Bahn G fragt ihn beim GEBRAUCH
+     * ({@code () -> elitehaken}). Bis F: {@link Elitehaken#KEINER}, tut nichts.
+     */
+    private volatile Elitehaken elitehaken = Elitehaken.KEINER;
+    //
+    // Bahn A - Vanilla-Kern und Dateien (gegner.yml: Stufe vanilla, Takt, Toepfe, Titel).
+    //
+    // BAHN-A-R49: Felder direkt UEBER dieser Zeile
+    //
+    // Bahn B - Weltschutz (Weltwache, Hochwaldwache, Ortsfiguren, Spielregeln je Welt).
+    //
+    /** [R49 Bahn B] weltschutz: Besitzschutz und Spielregeln je Welt - neuladbar. */
+    private volatile Weltschutzliste.Werte weltschutzwerte = Weltschutzliste.Werte.VORGABE;
+    /** [R49 Bahn B] Die zuletzt geschriebenen Spielregeln je Welt - fuer den Bericht. */
+    private volatile List<String> weltschutzgeschrieben = List.of();
+    // BAHN-B-R49: Felder direkt UEBER dieser Zeile
+    //
+    // Bahn C - Farmschutz-Kern und Ertrag (die Fassade farmschutz, Verdienst, Blockbuch).
+    //
+    // BAHN-C-R49: Felder direkt UEBER dieser Zeile
+    //
+    // Bahn D - Farmschutz Entstehen und Dorf (Farmwesenwache, Dorfwache).
+    //
+    /**
+     * Die Farmwesenwache [13.12.2026, R49 Bahn D]: Entstehen, Boden, Spawner, Kreischer,
+     * Schur, Piglin. Entsteht in {@code richteFarmwesenEin}; vor dem Anmelden und nach dem
+     * Beenden {@code null}.
+     */
+    private volatile Farmwesenwache farmwesenwache;
+    /** Die Dorfwache [R49 D]: Zucht, Rabatt, Nachschub, Neuwurf, Handel, Heilen. */
+    private volatile Dorfwache dorfwache;
+    /** {@code farmschutz.entstehen/spawner/waerter} [R49 D] - neuladbar. */
+    private volatile Farmentstehwerte farmentstehwerte = Farmentstehwerte.VORGABE;
+    /** {@code farmschutz.dorf} [R49 D] - neuladbar. */
+    private volatile Dorfwerte dorfwerte = Dorfwerte.VORGABE;
+    // BAHN-D-R49: Felder direkt UEBER dieser Zeile
+    //
+    // Bahn E - Farmschutz Pflanzen (Pflanzenwache).
+    //
+    /**
+     * DIE PFLANZENWACHE [13.12.2026, R49 E]: Kolben, Wasser, Spender und Bauern ernten
+     * nicht. Gebaut beim Start; Beenden und Neuladen pruefen auf {@code null}.
+     */
+    private volatile Pflanzenwache pflanzenwache;
+    // BAHN-E-R49: Felder direkt UEBER dieser Zeile
+    //
+    // Bahn F - Vanilla-Laufzeit (Bosse in der Gegnerwache, Drachenwache, Elitehaken).
+    //
+    /** [R49 F] Der Drachenabend - null, bis richteVanillaEin lief. */
+    private Drachenwache drachenwache;
+    /** [R49b F49c] Die Monument-Zeile im Startbericht - einmal je Welt und Lauf gefragt. */
+    private final Monumentzeile monumentzeile = new Monumentzeile();
+    // BAHN-F-R49: Felder direkt UEBER dieser Zeile
+    //
+    // Bahn G - Ueberfaelle (Ueberfallwache, Ueberfallseite).
+    //
+    /**
+     * Die Ueberfallwache [13.12.2026, R49 G]: Ort, Abweisung mit Flasche, Blockriegel,
+     * Beitrag, Dorfretter. Entsteht in {@code richteUeberfallEin}; vorher und nach dem
+     * Beenden {@code null}.
+     */
+    private volatile Ueberfallwache ueberfallwache;
+    /**
+     * Die Seite "Ueberfaelle" [R49b G49b]: an der Jaeger-Figur und im Chat ({@code /ueberfall},
+     * der Rueckfall). Entsteht in {@code richteUeberfallEin}.
+     */
+    private volatile Ueberfallseite ueberfallseite;
+    // BAHN-G-R49: Felder direkt UEBER dieser Zeile
+    //
+    // Bahn H - Spielzeit-Sicherung (Zwischenstand der Spielzeit).
+    //
+    /** Der Zwischenstand der Spielzeit [13.12.2026, H49] - null ohne Datenbank oder bei 0. */
+    private Spielzeitnebenzug spielzeitnebenzug;
+    /** Der beim Start gelesene Abstand in Minuten [H49] - -1, solange nichts gelesen ist. */
+    private long zwischenstandMinuten = -1L;
+    /** Die Zeile des Startberichts [H49] - null, solange nichts eingerichtet ist. */
+    private String zwischenstandBericht;
+    // BAHN-H-R49: Felder direkt UEBER dieser Zeile
     /** {@code chunkgrenzen:} [11.12.2026, F40] - beim Start und bei jedem Neuladen. */
     private volatile Chunkgrenze.Werte chunkgrenzwerte = Chunkgrenze.Werte.VORGABE;
 
@@ -2479,10 +2578,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 // lange nach diesen Befehlen, und ohne Freistaedtewelt gar nicht - dann
                 // steht niemand in einer Stadt. Der SCHLUESSEL der Welt und nicht ihr Name,
                 // wie beim Besuchslauf: Das Lager fuehrt die Welt unter ihrem Schluessel.
-                spieler -> freistadtbuch == null ? java.util.Optional.empty()
-                        : freistadtbuch.stadtAn(spieler.getWorld().key().asString(),
-                                spieler.getLocation().getBlockX(),
-                                spieler.getLocation().getBlockZ()));
+                this::stadtAn);
         if (parzellenSperre != null) {
             befehle.sperren(parzellenSperre);
         }
@@ -2569,7 +2665,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Blockwache, die beim Start einmal entschieden wird.
         getServer().getPluginManager().registerEvents(
                 new Weltwache(() -> wirtschaft.werte().weltregeln(),
-                        bauwelten, getLogger()), this);
+                        bauwelten, besitzschutz(), getLogger()), this);
         getLogger().info("Ladenschutz aktiv: " + ladenverzeichnis.anzahl()
                 + " Einheiten in " + ladenwelt + " - darin baut, bearbeitet und oeffnet"
                 + " Kisten nur der Mieter. Ein freier Stand ist fuer JEDEN gesperrt."
@@ -2708,6 +2804,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         nennePostenOhneWort(Audience.empty());
         nenneVerwaisteKosmetik(Audience.empty());
         nenneUnlieferbarePosten();
+        berichtRunde49().forEach(getLogger()::info); // Runde 49 [N49]
         vorgabeluecken().ifPresent(getLogger()::info);
         registriereBefehle();
 
@@ -2926,6 +3023,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 this::beendeBahnC,
                 this::beendeBahnD,
                 this::beendeBahnE,
+                this::beendeRunde49, // Runde 49 [N49]
                 this::beendeAuktion)) { // BAHN-H44 [H44b]
             try {
                 beende.run();
@@ -3517,6 +3615,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteHochwaldEin();
         // Die Grenzen je Chunk [F40]: Trichter, Kolben, Redstone, Wesen.
         richteChunkgrenzeEin();
+        // Die Runde 49 [13.12.2026, N49]: Farmschutz, Vanilla-Bosse, Ueberfaelle - NACH
+        // den Gegnern, dem Hochwald und den Chunkgrenzen. Gebaut wird in den Bahnen.
+        richteRunde49Ein();
         // Hilfe und Wiki [10.12.2026, F32]: hilfe: lesen, /help umlenken.
         richteHilfeEin();
         // Die Rangwache [Schritt 12 Teil C/D]. OHNE DIESE ZWEI ZEILEN ist die ganze
@@ -3723,7 +3824,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // zum Konto eines anderen. Die Werte werden beim Gebrauch gefragt, damit ein
         // Neuladen die Frist sofort aendert.
         verknuepfung = new Verknuepfung(verknuepfablage,
-                () -> wirtschaft.werte().verknuepfung(), new SecureRandom()::nextInt);
+                () -> wirtschaft.werte().verknuepfung(), new SecureRandom()::nextInt,
+                codegeheimnis());
         Verknuepfraeumung verknuepfraeumung = new Verknuepfraeumung(verknuepfung,
                 wirtschaft, uhr, getLogger());
         // blockraeumung darf null sein - ohne Datenbank gibt es kein Blockbuch und
@@ -3735,6 +3837,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 handelsklaerung, terminwache, chroniklauf, berichtslauf, renntakt, wirtschaft,
                 getLogger());
         getServer().getPluginManager().registerEvents(spielzeitwache, this);
+        // [B48] Der Wochenbeste Bezwinger - gebaut in richteGegnerEin() (davor gelaufen).
+        if (bezwingertakt != null) {
+            spielzeitwache.fahreMit("Der Wochenbeste Bezwinger", bezwingertakt::imTakt);
+        }
+        richteZwischenstandEin(buch); // BAHN-H49: Spielzeit-Zwischenstand
+        // BAHN-H-R49: Anmeldung der Spielzeit-Sicherung (Spielzeitwache steht, laeuft noch nicht) - direkt UEBER dieser Zeile
         spielzeitwache.starte();
         // DIE NACHSTUFUNG, und zwar NACH starte(): Jener Aufruf oeffnet die Zeitmarken
         // der Anwesenden, dieser liest Summen. Die Reihenfolge entscheidet nichts
@@ -5271,7 +5379,31 @@ public final class FreimarkenPlugin extends JavaPlugin {
      */
     private GutscheinBefehle gutscheinBefehle() {
         return new GutscheinBefehle(freischaltablage, goldkasse, sprache, uhr::instant,
-                System::nanoTime, getLogger(), zug);
+                System::nanoTime, getLogger(), zug, codegeheimnis());
+    }
+
+    /**
+     * Das gemeinsame Geheimnis der Verknuepf- und Gutscheincodes [S48] - EINMAL je Start
+     * aus {@code plugins/Freimarken/code.geheimnis} gelesen. Die Datei legt der Manager vor
+     * dem Start hin; sie steht mit Absicht NICHT in der config.yml, die der Manager an vielen
+     * Stellen zeigt. Fehlt sie, bleibt es bei SHA-256 wie bisher - eine Warnzeile, kein
+     * Abbruch. Der Inhalt steht in keiner Zeile.
+     */
+    private Codegeheimnis codegeheimnis() {
+        if (codegeheimnis == null) {
+            java.io.File datei = new java.io.File(getDataFolder(), Codegeheimnis.DATEI);
+            codegeheimnis = Codegeheimnis.lies(datei.toPath());
+            if (codegeheimnis.da()) {
+                getLogger().info("Codegeheimnis geladen: Verknuepf- und Gutscheincodes"
+                        + " mit HMAC-SHA256.");
+            } else {
+                getLogger().warning("Kein brauchbares Codegeheimnis (" + Codegeheimnis.DATEI
+                        + (datei.isFile() ? " unbrauchbar" : " fehlt") + ") - Verknuepf-"
+                        + " und Gutscheincodes wie bisher mit SHA-256. Der Manager legt die"
+                        + " Datei vor dem naechsten Start hin.");
+            }
+        }
+        return codegeheimnis;
     }
 
     /**
@@ -5866,6 +5998,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
                             getLogger()).lockmittel(),
                     sprache.wort(BundSatz.BEFEHL_LOCKMITTEL, Einsatz.keine()),
                     List.of()));
+            // /ueberfall [R49b G49b] - der Rueckfall zur Seite Ueberfaelle beim Jaeger. Die
+            // Seite entsteht erst in richteUeberfallEin und wird beim Gebrauch gefragt.
+            angemeldet.addAll(verzeichnis.register(
+                    new UeberfallBefehle(() -> ueberfallseite, sprache).ueberfall(),
+                    sprache.wort(BundSatz.BEFEHL_UEBERFALL, Einsatz.keine()),
+                    List.of()));
             // BAHN-Q45-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
             // /hochwald [13.12.2026, V45] - die Hochwald-Sicherung.
             if (hochwaldBefehle != null) {
@@ -5976,6 +6114,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     }
                     parzellen.bodenNachziehen(an, wer, x, z, ok);
                 })
+                // [R49 D] /freimarken spawner: die Werte beim Aufruf lesen.
+                .spawnerEinhaengen(new Farmspawnerzweig(farmschutz::werte,
+                        () -> sprache))
                 .werkzeugEinhaengen(werkzeugzweig());
     }
 
@@ -6013,6 +6154,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
         };
     }
 
+    /**
+     * Die Antwort ohne Bauten [N48, Z47-Rest] - fuer Hilfe UND Sichern, ein Wortlaut. Der
+     * Abschnitt bauten: steht ab Werk da, nur haeuser ist leer (47z); "kein Abschnitt" stimmte
+     * darum nie.
+     */
+    static final String ALTFURT_OHNE_BAUTEN = "In der config.yml stehen unter "
+            + Bautenliste.PFAD_HAEUSER + " keine Bauten - es gibt nichts zu sichern.";
+
     /** Die Benutzung von {@code /freimarken altfurt} - fuer jede unvollstaendige Form. */
     private void zeigeAltfurtHilfe(Audience empfaenger) {
         empfaenger.sendMessage(Component.text("Altfurt sichern", NamedTextColor.GOLD));
@@ -6032,9 +6181,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         + " der einzige Schritt hier, den nichts heilt: Eine ersetzte"
                         + " Handarbeit kommt nicht zurueck.", NamedTextColor.GRAY)));
         if (platzhalterbauten.leer()) {
-            empfaenger.sendMessage(Component.text("In der config.yml steht kein"
-                    + " Abschnitt bauten: - es gibt nichts zu sichern.",
-                    NamedTextColor.RED));
+            empfaenger.sendMessage(Component.text(ALTFURT_OHNE_BAUTEN, NamedTextColor.RED));
             return;
         }
         empfaenger.sendMessage(Component.text("Bauten in \"" + bautenwelt + "\": ",
@@ -6052,8 +6199,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private void sichereAltfurt(Audience empfaenger, String wer, String name,
             boolean bestaetigt) {
         if (platzhalterbauten.leer()) {
-            empfaenger.sendMessage(Component.text("In der config.yml steht kein Abschnitt"
-                    + " bauten: - es gibt nichts zu sichern.", NamedTextColor.RED));
+            empfaenger.sendMessage(Component.text(ALTFURT_OHNE_BAUTEN, NamedTextColor.RED));
             return;
         }
         World welt = welten.get(bautenwelt);
@@ -6610,6 +6756,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         geaendert.addAll(uebernimmHochwald(getConfig()));
         geaendert.addAll(uebernimmChunkgrenze(getConfig(), false));
         geaendert.addAll(uebernimmHilfe(getConfig()));
+        geaendert.addAll(uebernimmRunde49(getConfig())); // Runde 49 [N49]
         if (geaendert.isEmpty()) {
             empfaenger.sendMessage(Component.text(
                     "Gelesen - an den Wirtschaftswerten hat sich nichts geaendert.",
@@ -6625,6 +6772,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         List<String> bericht = new java.util.ArrayList<>(gelesen.bericht());
         vorgabeluecken().ifPresent(bericht::add);
         bericht.addAll(arbeitsbericht());
+        bericht.addAll(berichtRunde49()); // Runde 49 [N49]
         // [Q45] Die Gegner: Umfang und Obergrenze neuen Geldes - auch beim Neuladen.
         if (gegnerwerk != null) {
             bericht.addAll(de.freimarken.kern.Gegnerleser.bericht(gegnerwerk.werte()));
@@ -7125,8 +7273,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
         Set<String> eigene = welten.values().stream()
                 .map(w -> w.key().asString())
                 .collect(java.util.stream.Collectors.toSet());
-        getServer().getPluginManager().registerEvents(
-                new Portalwache(eigene, sprache), this);
+        Portalwache portalwache = new Portalwache(eigene, sprache);
+        richteEndportaleEin(portalwache); // [R49b F49c]
+        getServer().getPluginManager().registerEvents(portalwache, this);
 
         World ankunftswelt = welten.get(ankunftsweltName);
         if (ankunftswelt == null) {
@@ -7272,6 +7421,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
             grundstuecksbuch = new Grundstuecksbuch(grenze, lager, grundstuecksablage,
                     kasse, stadtkasse, wirtschaft, zug);
             freistadtbuch.gibGrundstuecke(grundstuecksablage);
+            // [N48] DIE VERLORENE AUFLAGE: Kauf und Aufloesen fragen das Freistadtbuch vor
+            // und nach der Tat (EINE Stelle); ohne diese Zeile fielen Teleporter und
+            // Ladenrecht wieder wortlos weg.
+            grundstuecksbuch.gibAuflagenwache(freistadtbuch.auflagenwache());
+            richteStadthinweiseEin();
             // DIE AUSBAUSTUFEN [07.12.2026, C1] - in BEIDE Buecher, dasselbe Stueck. Ohne
             // diese Zeilen waere das ganze Feld nutzbar und /freistadt ausbau sagte "aus".
             try {
@@ -9055,6 +9209,19 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     /**
+     * Die Freistadt am Standort des Spielers [K48] - EINE Stelle fuer die Befehle des
+     * Muenzhauses und das Menue "Meine Kosmetik". Das Freistadtbuch wird beim Aufruf
+     * gelesen (es entsteht spaeter als die Befehle, und ohne Freistaedtewelt gar nicht).
+     */
+    private java.util.Optional<de.freimarken.kern.Parzelle> stadtAn(
+            org.bukkit.entity.Player spieler) {
+        return freistadtbuch == null ? java.util.Optional.empty()
+                : freistadtbuch.stadtAn(spieler.getWorld().key().asString(),
+                        spieler.getLocation().getBlockX(),
+                        spieler.getLocation().getBlockZ());
+    }
+
+    /**
      * Die Verbrauchsware [10.12.2026, A31, A7 Stufe 2]: Werte aus vorrat:, Ablage (MariaDB
      * oder Speicher), der Kauf auf DERSELBEN Goldkasse und demselben Zug wie Kosmetik und
      * Verzierung, die Steuerschuld, und das Menue des Vorratshaendlers (menue: vorrat).
@@ -9082,8 +9249,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     + " /vorrat geht weiter.");
             return;
         }
-        ortsmenues.melde("vorrat", new Vorratmenue(() -> vorratskauf, sprache).alsOrtsseite(),
-                VorratBefehle.RECHT);
+        ortsmenues.melde("vorrat", new Vorratmenue(() -> vorratskauf, sprache,
+                new Kosmetikmenue(() -> kosmetikhausFuerAusbau, sprache), this::stadtAn)
+                .alsOrtsseite(), VorratBefehle.RECHT);
     }
 
     /**
@@ -9419,6 +9587,39 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Ein gescheiterter Hinweis klagt hier [B13] - vorher ging er still verloren.
         hausbuch.gibWarnung(getLogger()::warning);
         getServer().getPluginManager().registerEvents(new Haushinweiswache(befehle), this);
+    }
+
+    /**
+     * DIE STADTHINWEISE [13.12.2026, N48, Nutzerentscheid]: Verliert eine Freistadt ihr letztes
+     * vergebenes Grundstueck, legt das Freistadtbuch einen Hinweis in stadt_hinweise. Der
+     * Besitzer liest ihn sofort, wenn er online ist, sonst beim naechsten Beitritt - beides
+     * ueber EINEN Sendeweg (FreistadtBefehle.liefereStadthinweise; lesen, senden, DANACH
+     * vermerken). Ohne Datenbank im Speicher (nach einem Neustart weg).
+     */
+    private void richteStadthinweiseEin() {
+        Freistadtbuch buch = freistadtbuch;
+        if (buch == null) {
+            return;
+        }
+        buch.gibStadthinweise(datenbank != null
+                        ? new de.freimarken.daten.MariaStadthinweise(datenbank)
+                        : new de.freimarken.kern.SpeicherStadthinweise(),
+                uhr::instant, wer -> {
+                    Player da = getServer().getPlayer(wer);
+                    FreistadtBefehle befehle = freistadtBefehle;
+                    if (da != null && befehle != null) {
+                        befehle.liefereStadthinweise(da);
+                    }
+                }, getLogger()::info, getLogger()::warning);
+        getServer().getPluginManager().registerEvent(
+                org.bukkit.event.player.PlayerJoinEvent.class, new org.bukkit.event.Listener() {
+                }, org.bukkit.event.EventPriority.MONITOR, (zuhoerer, ereignis) -> {
+                    FreistadtBefehle befehle = freistadtBefehle;
+                    if (ereignis instanceof org.bukkit.event.player.PlayerJoinEvent da
+                            && befehle != null) {
+                        befehle.liefereStadthinweise(da.getPlayer());
+                    }
+                }, this);
     }
 
     /**
@@ -11200,7 +11401,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 return new de.freimarken.kern.Gegnerort.Lage() {
                     @Override
                     public java.util.Optional<Einheit> einheit(int x, int z) {
-                        return wer == null ? java.util.Optional.empty()
+                        return wer == null ? sicherungAn(schluessel, x, z)
                                 : wer.fuer(schluessel, x, z);
                     }
 
@@ -11245,6 +11446,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 }
             }
         };
+        // [R49b F49c] Das Abholfach fuer die Wither-Erstattung nach einem Absturz - baue
+        // erstattet schon beim Start, vor der Anbindung der Wache.
+        gegnerwerk.gibFach(this::legeGegnererstattung);
         gegnerwache = gegnerwerk.baue(ablage, kasse, zug, () -> sprache,
                 w -> namen.get(w.key().asString()), frage, uhr::millis, uhr::instant);
         // Zweitkonten, Jaeger und Abholfach [Q45 G4] - dieselben Ablagen wie ueberall.
@@ -11302,6 +11506,23 @@ public final class FreimarkenPlugin extends JavaPlugin {
         });
         getServer().getPluginManager().registerEvents(gegnerwache, this);
         gegnerwache.starte();
+        // [B48] Der Wochenbeste Bezwinger - ein spaeter Mitfahrer im Spielzeittakt; dieselbe
+        // Ablage, Kasse und derselbe Zug wie die Siege, Titel ueber dieselbe Anbindung. Die
+        // Spielzeitwache entsteht erst NACH dieser Methode (richteSpielzeitEin) - sie nimmt
+        // ihn gleich nach ihrem Bau auf.
+        if (gegnerwerk.buch() != null) {
+            Gegnerwerk werk = gegnerwerk;
+            Gegnerwache.Anbindung titelweg = gegnerwache.anbindung();
+            bezwingertakt = new Bezwingertakt(
+                    new de.freimarken.kern.Bezwingerwoche(werk.buch().ablage(), kasse, zug),
+                    werk::werte, () -> wirtschaft.werte().zeit().zone(), titelweg::verleihe,
+                    schluessel -> wirtschaft.werte().muenzhaus().kosmetik().posten(schluessel)
+                            .filter(p -> p.art().traeger()
+                                    == de.freimarken.kern.Kosmetikart.Traeger.SPIELER)
+                            .isPresent(),
+                    () -> sprache, uhr, getServer()::getOnlinePlayers,
+                    wer -> getServer().getPlayer(wer), Spielername::von, getLogger());
+        }
         // [Y47] Die Chronik liest die Siege - dieselbe Ablage, die Werte von jetzt.
         if (chroniklauf != null) {
             Gegnerwerk werk = gegnerwerk;
@@ -11323,29 +11544,43 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
     /**
      * Die Ankaufschilder des Bundes [Y47]: Material (wie in /give) -> der beste Preis je
-     * Stueck. Ware mit Besonderheit (Name, Verzauberung) hat kein Material und faellt weg;
-     * eine unlesbare Ware ebenso. Leer, solange die Shops nicht gelesen sind.
+     * Stueck. Leer, solange die Shops nicht gelesen sind.
      */
     private Map<String, de.freimarken.kern.Gegnerankauf.Preis> bundankaufpreise() {
-        Map<String, de.freimarken.kern.Gegnerankauf.Preis> aus = new java.util.TreeMap<>();
         if (shopablage == null || !shopablage.istGefuellt()) {
-            return aus;
+            return new java.util.TreeMap<>();
         }
-        for (Kistenshop shop : shopablage.alle()) {
+        return bundankaufpreise(shopablage.alle(), Shopware::materialVon,
+                shop -> getLogger().fine("Gegner: Bundschild " + shop.schluessel()
+                        + " nicht lesbar - nicht verglichen."));
+    }
+
+    /**
+     * Die Ankaufpreise des Bundes aus diesen Shops [G48]: das MATERIAL der Ware zaehlt, auch
+     * bei einer Besonderheit (Name, Verzauberung) - ein Bundschild fuer ein verzaubertes
+     * Schwert kauft ein Schwert. Eine unlesbare Ware (Material {@code null}) faellt weg und
+     * wird gemeldet.
+     *
+     * @param material die Ware als Material ({@code Shopware::materialVon}), in den Proben
+     *                 eine Tafel
+     */
+    static Map<String, de.freimarken.kern.Gegnerankauf.Preis> bundankaufpreise(
+            Iterable<Kistenshop> shops,
+            java.util.function.Function<de.freimarken.kern.Warenprobe, String> material,
+            java.util.function.Consumer<Kistenshop> unlesbar) {
+        Map<String, de.freimarken.kern.Gegnerankauf.Preis> aus = new java.util.TreeMap<>();
+        for (Kistenshop shop : shops) {
             if (!Bundankauf.istAnkaufstand(shop, Handelsart.KUNDE_VERKAUFT)
                     || !shop.kauftWare()) {
                 continue;
             }
-            try {
-                Shopware.gegenstand(shop.ware()).ifPresent(g -> aus.merge(
-                        de.freimarken.kern.Gegnerankauf.material(g),
-                        new de.freimarken.kern.Gegnerankauf.Preis(shop.verkaufpreis(),
-                                shop.menge()),
-                        de.freimarken.kern.Gegnerankauf.Preis::hoeher));
-            } catch (RuntimeException unlesbar) {
-                getLogger().fine("Gegner: Bundschild " + shop.schluessel()
-                        + " nicht lesbar - nicht verglichen.");
+            String m = de.freimarken.kern.Gegnerankauf.material(material.apply(shop.ware()));
+            if (m == null) {
+                unlesbar.accept(shop);
+                continue;
             }
+            aus.merge(m, new de.freimarken.kern.Gegnerankauf.Preis(shop.verkaufpreis(),
+                    shop.menge()), de.freimarken.kern.Gegnerankauf.Preis::hoeher);
         }
         return aus;
     }
@@ -11384,4 +11619,891 @@ public final class FreimarkenPlugin extends JavaPlugin {
         chunkgrenzwerte = liste.werte();
         return antwort;
     }
+
+    // ==================================================== RUNDE 49 [13.12.2026, N49]
+    // Die Naehte der Runde 49 (Plan entwurf_r49_plan.md 3.2): Anmeldung, Leser, Bericht
+    // und Beenden je Bahn UEBER ihrem Anker. Das Geruest tut nichts.
+
+    /**
+     * DIE ANMELDUNG DER RUNDE 49 - einmal beim Start, nach den Gegnern (richteGegnerEin),
+     * dem Hochwald und den Chunkgrenzen, VOR dem Bau der Spielzeitwache. Je Bahn ein
+     * Aufruf ihrer eigenen Methode UEBER ihrem Anker (Muster richteBahnAEin). C steht vor
+     * D und E: deren Wachen fragen die Fassade {@code farmschutz}. Bahn H meldet sich
+     * hinter dem Bau der Spielzeitwache an (eigener Anker in richteSpielzeitEin).
+     */
+    private void richteRunde49Ein() {
+        //
+        // Bahn A - Vanilla-Kern und Dateien (gegner.yml: Stufe vanilla, Takt, Toepfe, Titel).
+        //
+        // BAHN-A-R49: Anmeldung - ein Aufruf je Zeile - direkt UEBER dieser Zeile
+        //
+        // Bahn B - Weltschutz (Weltwache, Hochwaldwache, Ortsfiguren, Spielregeln je Welt).
+        //
+        richteWeltschutzEin();
+        // BAHN-B-R49: Anmeldung - ein Aufruf je Zeile - direkt UEBER dieser Zeile
+        //
+        // Bahn C - Farmschutz-Kern und Ertrag (die Fassade farmschutz, Verdienst, Blockbuch).
+        //
+        richteFarmschutzEin();
+        // BAHN-C-R49: Anmeldung - ein Aufruf je Zeile - direkt UEBER dieser Zeile
+        //
+        // Bahn D - Farmschutz Entstehen und Dorf (Farmwesenwache, Dorfwache).
+        //
+        richteFarmwesenEin();
+        // BAHN-D-R49: Anmeldung - ein Aufruf je Zeile - direkt UEBER dieser Zeile
+        //
+        // Bahn E - Farmschutz Pflanzen (Pflanzenwache).
+        //
+        richtePflanzenwacheEin();
+        // BAHN-E-R49: Anmeldung - ein Aufruf je Zeile - direkt UEBER dieser Zeile
+        //
+        // Bahn F - Vanilla-Laufzeit (Bosse in der Gegnerwache, Drachenwache, Elitehaken).
+        //
+        richteVanillaEin();
+        // BAHN-F-R49: Anmeldung - ein Aufruf je Zeile - direkt UEBER dieser Zeile
+        //
+        // Bahn G - Ueberfaelle (Ueberfallwache, Ueberfallseite).
+        //
+        richteUeberfallEin();
+        // BAHN-G-R49: Anmeldung - ein Aufruf je Zeile - direkt UEBER dieser Zeile
+    }
+
+    /**
+     * DAS NEULADEN DER RUNDE 49 - je Bahn ihre Zeilen UEBER ihrem Anker, etwa
+     * {@code geaendert.addAll(uebernimmFarmschutz(datei));}. Was beim START gilt, liest
+     * die Bahn in ihrer Anmeldung. Geruest: nichts geaendert.
+     */
+    private List<String> uebernimmRunde49(org.bukkit.configuration.ConfigurationSection datei) {
+        List<String> geaendert = new java.util.ArrayList<>();
+        //
+        // Bahn A - Vanilla-Kern und Dateien (gegner.yml: Stufe vanilla, Takt, Toepfe, Titel).
+        //
+        // BAHN-A-R49: Leser beim Neuladen - direkt UEBER dieser Zeile
+        //
+        // Bahn B - Weltschutz (Weltwache, Hochwaldwache, Ortsfiguren, Spielregeln je Welt).
+        //
+        geaendert.addAll(uebernimmWeltschutz(datei));
+        // BAHN-B-R49: Leser beim Neuladen - direkt UEBER dieser Zeile
+        //
+        // Bahn C - Farmschutz-Kern und Ertrag (die Fassade farmschutz, Verdienst, Blockbuch).
+        //
+        geaendert.addAll(uebernimmFarmschutz(datei, false));
+        // BAHN-C-R49: Leser beim Neuladen - direkt UEBER dieser Zeile
+        //
+        // Bahn D - Farmschutz Entstehen und Dorf (Farmwesenwache, Dorfwache).
+        //
+        geaendert.addAll(uebernimmFarmwesen(datei, false));
+        // BAHN-D-R49: Leser beim Neuladen - direkt UEBER dieser Zeile
+        //
+        // Bahn E - Farmschutz Pflanzen (Pflanzenwache).
+        //
+        geaendert.addAll(uebernimmPflanzenwerte(datei));
+        // BAHN-E-R49: Leser beim Neuladen - direkt UEBER dieser Zeile
+        //
+        // Bahn F - Vanilla-Laufzeit (Bosse in der Gegnerwache, Drachenwache, Elitehaken).
+        //
+        // BAHN-F-R49: Leser beim Neuladen - direkt UEBER dieser Zeile
+        //
+        // Bahn G - Ueberfaelle (Ueberfallwache, Ueberfallseite).
+        //
+        // BAHN-G-R49: Leser beim Neuladen - direkt UEBER dieser Zeile
+        //
+        // Bahn H - Spielzeit-Sicherung (Zwischenstand der Spielzeit).
+        //
+        geaendert.addAll(uebernimmZwischenstand(datei)); // BAHN-H49
+        // BAHN-H-R49: Leser beim Neuladen - direkt UEBER dieser Zeile
+        return geaendert;
+    }
+
+    /**
+     * DER BERICHT DER RUNDE 49 - beim Start ins Protokoll, beim Neuladen an den Rufer.
+     * Je Bahn ihre Zeilen UEBER ihrem Anker (etwa "Farmschutz je Welt: ..." oder
+     * "Drache: 1.300 je Woche"). Geruest: leer.
+     */
+    private List<String> berichtRunde49() {
+        List<String> zeilen = new java.util.ArrayList<>();
+        //
+        // Bahn A - Vanilla-Kern und Dateien (gegner.yml: Stufe vanilla, Takt, Toepfe, Titel).
+        //
+        zeilen.addAll(berichtVanillaTermine());
+        // BAHN-A-R49: Startbericht - direkt UEBER dieser Zeile
+        //
+        // Bahn B - Weltschutz (Weltwache, Hochwaldwache, Ortsfiguren, Spielregeln je Welt).
+        //
+        zeilen.addAll(Weltschutzliste.bericht(weltschutzwerte, weltschutzgeschrieben));
+        // BAHN-B-R49: Startbericht - direkt UEBER dieser Zeile
+        //
+        // Bahn C - Farmschutz-Kern und Ertrag (die Fassade farmschutz, Verdienst, Blockbuch).
+        //
+        zeilen.addAll(farmschutz.bericht());
+        // BAHN-C-R49: Startbericht - direkt UEBER dieser Zeile
+        //
+        // Bahn D - Farmschutz Entstehen und Dorf (Farmwesenwache, Dorfwache).
+        //
+        zeilen.add(Farmentstehliste.probe(farmentstehwerte));
+        zeilen.add(Dorfliste.probe(dorfwerte));
+        // BAHN-D-R49: Startbericht - direkt UEBER dieser Zeile
+        //
+        // Bahn E - Farmschutz Pflanzen (Pflanzenwache).
+        //
+        zeilen.addAll(berichtPflanzenwache());
+        // BAHN-E-R49: Startbericht - direkt UEBER dieser Zeile
+        //
+        // Bahn F - Vanilla-Laufzeit (Bosse in der Gegnerwache, Drachenwache, Elitehaken).
+        //
+        zeilen.addAll(berichtVanilla());
+        zeilen.addAll(berichtMonumente()); // [R49b F49c]
+        // BAHN-F-R49: Startbericht - direkt UEBER dieser Zeile
+        //
+        // Bahn G - Ueberfaelle (Ueberfallwache, Ueberfallseite).
+        //
+        zeilen.addAll(berichtUeberfall());
+        // BAHN-G-R49: Startbericht - direkt UEBER dieser Zeile
+        //
+        // Bahn H - Spielzeit-Sicherung (Zwischenstand der Spielzeit).
+        //
+        if (zwischenstandBericht != null) { // BAHN-H49
+            zeilen.add(zwischenstandBericht);
+        }
+        // BAHN-H-R49: Startbericht - direkt UEBER dieser Zeile
+        return zeilen;
+    }
+
+    /**
+     * DAS BEENDEN DER RUNDE 49 - in onDisable mit den Bahnen, solange die Datenbank
+     * steht. Je Bahn ihre Zeilen UEBER ihrem Anker (Laeufe stoppen, Stand abgeben).
+     * Geruest: nichts.
+     */
+    private void beendeRunde49() {
+        //
+        // Bahn A - Vanilla-Kern und Dateien (gegner.yml: Stufe vanilla, Takt, Toepfe, Titel).
+        //
+        // BAHN-A-R49: Beenden - direkt UEBER dieser Zeile
+        //
+        // Bahn B - Weltschutz (Weltwache, Hochwaldwache, Ortsfiguren, Spielregeln je Welt).
+        //
+        // BAHN-B-R49: Beenden - direkt UEBER dieser Zeile
+        //
+        // Bahn C - Farmschutz-Kern und Ertrag (die Fassade farmschutz, Verdienst, Blockbuch).
+        //
+        farmschutz.vergiss();
+        // BAHN-C-R49: Beenden - direkt UEBER dieser Zeile
+        //
+        // Bahn D - Farmschutz Entstehen und Dorf (Farmwesenwache, Dorfwache).
+        //
+        Werkstattwache.handelsXpSperre = null;
+        Chunkgrenzwache.vollMelder = null;
+        farmwesenwache = null;
+        dorfwache = null;
+        // BAHN-D-R49: Beenden - direkt UEBER dieser Zeile
+        //
+        // Bahn E - Farmschutz Pflanzen (Pflanzenwache).
+        //
+        pflanzenwache = null;
+        // BAHN-E-R49: Beenden - direkt UEBER dieser Zeile
+        //
+        // Bahn F - Vanilla-Laufzeit (Bosse in der Gegnerwache, Drachenwache, Elitehaken).
+        //
+        if (drachenwache != null) {
+            drachenwache.beende();
+        }
+        drachenwache = null;
+        elitehaken = Elitehaken.KEINER;
+        // BAHN-F-R49: Beenden - direkt UEBER dieser Zeile
+        //
+        // Bahn G - Ueberfaelle (Ueberfallwache, Ueberfallseite).
+        //
+        Ueberfallwache uw = ueberfallwache;
+        if (uw != null) {
+            uw.vergiss();
+        }
+        ueberfallwache = null;
+        ueberfallseite = null;
+        // BAHN-G-R49: Beenden - direkt UEBER dieser Zeile
+        //
+        // Bahn H - Spielzeit-Sicherung (Zwischenstand der Spielzeit).
+        //
+        beendeZwischenstand(); // BAHN-H49
+        // BAHN-H-R49: Beenden - direkt UEBER dieser Zeile
+    }
+
+    // RUNDE 49 - die eigenen Methoden der Bahnen, je Bahn UEBER ihrem Anker.
+    //
+    // Bahn A - Vanilla-Kern und Dateien (gegner.yml: Stufe vanilla, Takt, Toepfe, Titel).
+    //
+    /**
+     * Die Startberichtzeilen der Termine [R49 A]: je Vanilla-Boss mit Termin (Drachenabend)
+     * der naechste Termin in Ortszeit (zeit.zone) und sein Topf je Woche. Null-sicher: Lief
+     * der Start nicht bis zu den Gegnern, gibt es keine Zeile.
+     */
+    private List<String> berichtVanillaTermine() {
+        Gegnerwerk werk = gegnerwerk;
+        if (werk == null || wirtschaft == null) {
+            return List.of();
+        }
+        try {
+            return de.freimarken.kern.Gegnerleser.terminzeilen(werk.werte(), uhr.instant(),
+                    wirtschaft.werte().zeit().zone());
+        } catch (RuntimeException stoerung) {
+            return List.of("Gegner: Termine nicht lesbar (" + stoerung.getClass().getSimpleName()
+                    + ").");
+        }
+    }
+
+    // BAHN-A-R49: Methoden - direkt UEBER dieser Zeile
+    //
+    // Bahn B - Weltschutz (Weltwache, Hochwaldwache, Ortsfiguren, Spielregeln je Welt).
+    //
+
+    /**
+     * DER WELTSCHUTZ [13.12.2026, R49 Bahn B] beim Start: weltschutz lesen und die
+     * Spielregeln je Welt schreiben. Den Besitzschutz traegt die Weltwache (angemeldet neben
+     * der Schutzwache); sie liest {@link #weltschutzwerte} und die Hochwaldwache erst im
+     * Ereignis - beide stehen, wenn das erste Ereignis kommt.
+     */
+    private void richteWeltschutzEin() {
+        Weltschutzliste.Ergebnis gelesen = Weltschutzliste.aus(getConfig(), angaben.keySet());
+        gelesen.klagen().forEach(getLogger()::warning);
+        weltschutzwerte = gelesen.werte();
+        weltschutzgeschrieben = schreibeWeltspielregeln(gelesen.werte());
+    }
+
+    /** weltschutz beim Neuladen - der Besitzschutz wirkt sofort, Spielregeln neu geschrieben. */
+    private List<String> uebernimmWeltschutz(
+            org.bukkit.configuration.ConfigurationSection datei) {
+        Weltschutzliste.Ergebnis neu = Weltschutzliste.aus(datei, angaben.keySet());
+        List<String> zeilen = new java.util.ArrayList<>(neu.klagen());
+        Weltschutzliste.Werte alt = weltschutzwerte;
+        zeilen.addAll(Weltschutzliste.neuladezeilen(alt, neu.werte()));
+        weltschutzwerte = neu.werte();
+        if (!neu.werte().spielregeln().equals(alt.spielregeln())) {
+            weltschutzgeschrieben = schreibeWeltspielregeln(neu.werte());
+        }
+        return zeilen;
+    }
+
+    /** Schreibt die Spielregeln je Welt - dieselbe Hand wie beim Stadtfrieden. */
+    private List<String> schreibeWeltspielregeln(Weltschutzliste.Werte werte) {
+        List<String> geschrieben = new java.util.ArrayList<>();
+        for (Map.Entry<String, Map<String, Object>> eintrag : werte.spielregeln().entrySet()) {
+            World welt = welten.get(eintrag.getKey());
+            if (welt == null) {
+                getLogger().warning("[Weltschutz] Welt " + eintrag.getKey() + " ist nicht"
+                        + " geladen - ihre Spielregeln schreibt erst der naechste Start.");
+                continue;
+            }
+            geschrieben.add(eintrag.getKey() + " " + Stadtfrieden.setzeSpielregeln(welt,
+                    eintrag.getValue(), getLogger()));
+        }
+        return List.copyOf(geschrieben);
+    }
+
+    /**
+     * Der Besitzschutz der Weltwache: die Regeln aus {@link #weltschutzwerte}, und als
+     * Besitz ausserhalb der Bauwelten die Hochwald-Sicherungen. Beides gelesen im Ereignis:
+     * Die Weltwache entsteht im Start VOR der Hochwaldwache.
+     */
+    private Weltwache.Besitzschutz besitzschutz() {
+        return new Weltwache.Besitzschutz() {
+            @Override
+            public Set<de.freimarken.kern.Weltregel> regeln() {
+                return weltschutzwerte.besitz();
+            }
+
+            @Override
+            public Zustaendigkeit ausserhalb(String weltschluessel) {
+                Hochwaldwache wache = hochwaldwache;
+                return wache != null && wache.weltschluessel().equals(weltschluessel)
+                        ? wache.alsZustaendigkeit() : null;
+            }
+
+            @Override
+            public Set<String> wesenFrei() {
+                return weltschutzwerte.wesenFrei();
+            }
+
+            // Schuetze oder Fahrer: DIESELBE Kette wie beim Bauen (Ladenschutz, Haeuser,
+            // Sicherung, Stadtfelder, Inseln, Wolken, Parzellen) - keine zweite Eigentumsfrage.
+            @Override
+            public boolean darfBauen(Player spieler, Location ort) {
+                Schutzwache wache = schutzwache;
+                return wache != null
+                        && wache.darfHandeln(spieler, de.freimarken.kern.Tat.BAUEN, ort);
+            }
+        };
+    }
+
+    /**
+     * Die Hochwald-Sicherung als Einheit - fuer die Ortsregel der Gegner (Gegnerort) und den
+     * Besitzdienst. Leer ohne Hochwald; WIRFT, wenn das Buch nicht laden konnte (die Ortsregel
+     * faengt und sagt NEIN).
+     */
+    private java.util.Optional<Einheit> sicherungAn(String weltschluessel, int x, int z) {
+        Hochwaldwache wache = hochwaldwache;
+        return wache == null ? java.util.Optional.empty()
+                : wache.einheitAn(weltschluessel, x, z);
+    }
+
+    /**
+     * FREMDER BESITZ IM UMKREIS [R49 Bahn B - die Naht fuer Bahn G, Ueberfaelle]: Liegt im
+     * Quadrat {@code mitte +- radius} (x und z) eine Einheit - Parzelle, Grundstueck, Insel,
+     * Wolke, Hochwald-Sicherung -, auf der dieser Spieler nicht Eigentuemer ist? Die EIGENE
+     * Sicherung und die eigene Wolke sind nicht fremd; jede andere Einheit schon (die
+     * strenge Richtung - Ueberfaelle gibt es nur in den Farmwelten). Eine ganz gebaute Welt,
+     * eine Welt im Frieden und jede Stoerung heissen JA. Die Rechnung steht in
+     * {@link de.freimarken.kern.Gegnerort#fremderBesitz}.
+     */
+    private boolean fremderBesitzImUmkreis(Location mitte, int radius, java.util.UUID spieler) {
+        if (mitte == null || mitte.getWorld() == null) {
+            return true;
+        }
+        World welt = mitte.getWorld();
+        String schluessel = welt.key().asString();
+        Zustaendigkeit wer = bauwelten.get(schluessel);
+        Hochwaldwache wache = hochwaldwache;
+        Stadtfrieden frieden = stadtfrieden;
+        de.freimarken.kern.Gegnerort.Lage lage = new de.freimarken.kern.Gegnerort.Lage() {
+            @Override
+            public java.util.Optional<Einheit> einheit(int x, int z) {
+                return wer == null ? sicherungAn(schluessel, x, z) : wer.fuer(schluessel, x, z);
+            }
+
+            @Override
+            public boolean ganzGebaut() {
+                return wer != null && wer.ganzGebaut();
+            }
+
+            @Override
+            public boolean imFrieden() {
+                return frieden != null && frieden.imFrieden(welt);
+            }
+
+            @Override
+            public boolean istEigen(Einheit e, java.util.UUID wem, int x, int z) {
+                if (Hochwaldwache.ART.equals(e.art())) {
+                    return wache != null && wache.istEigen(wem, schluessel, x, z);
+                }
+                Wolkenbuch wb = wolkenbuch;
+                return "wolke".equals(e.art()) && wb != null
+                        && wb.darfBauen(schluessel, wem, x, z);
+            }
+
+            @Override
+            public boolean offenesMeer(int x, int z) {
+                return false;
+            }
+
+            @Override
+            public int abtastschritt() {
+                return wer == null && wache != null
+                        && wache.weltschluessel().equals(schluessel)
+                        ? wache.feldgroesse() : de.freimarken.kern.Gegnerort.SCHRITT;
+            }
+        };
+        return de.freimarken.kern.Gegnerort.fremderBesitz(lage, mitte.getBlockX(),
+                mitte.getBlockZ(), radius, spieler);
+    }
+    // BAHN-B-R49: Methoden - direkt UEBER dieser Zeile
+    //
+    // Bahn C - Farmschutz-Kern und Ertrag (die Fassade farmschutz, Verdienst, Blockbuch).
+    //
+
+    /**
+     * DER FARMSCHUTZ [13.12.2026, R49 Bahn C]: liest {@code farmschutz:}, gibt der Fassade
+     * Sprache, Takt und Uhr und meldet sie an - IMMER, auch wenn keine Regel gilt: Ein
+     * Neuladen kann eine einschalten. Dazu bekommt das Blockbuch die Fassade (angehaltene
+     * Kolben, Fluesse und Wesenbloecke schreiben keine Zeile). Der Lohn fragt das Urteil
+     * ueber die Marke am Wesen und braucht keine Anbindung.
+     */
+    private void richteFarmschutzEin() {
+        uebernimmFarmschutz(getConfig(), true);
+        farmschutz.gibSprache(() -> sprache);
+        farmschutz.gibTakt(() -> getServer().getCurrentTick());
+        farmschutz.gibUhr(uhr::millis);
+        getServer().getPluginManager().registerEvents(farmschutz, this);
+        if (blockwache != null) {
+            blockwache.gibFarmschutz(farmschutz);
+        }
+    }
+
+    /**
+     * Liest {@code farmschutz:} [R49 Bahn C] - beim Start und bei jedem Neuladen. Klagen
+     * und Bericht ins Protokoll; beim Neuladen je geaendertem Teil eine Zeile und die
+     * Klagen in die Antwort.
+     */
+    private List<String> uebernimmFarmschutz(
+            org.bukkit.configuration.ConfigurationSection datei, boolean start) {
+        de.freimarken.kern.Farmschutzleser.Ergebnis gelesen =
+                Farmschutz.lies(datei, this::weltschluessel);
+        gelesen.klagen().forEach(getLogger()::severe);
+        gelesen.bericht().forEach(getLogger()::info);
+        List<String> antwort = new java.util.ArrayList<>();
+        if (!start) {
+            List<String> neu = de.freimarken.kern.Farmschutzwerte.neuladezeilen(
+                    farmschutz.werte(), gelesen.werte());
+            neu.forEach(getLogger()::info);
+            antwort.addAll(neu);
+            antwort.addAll(gelesen.klagen());
+        }
+        farmschutz.setzeWerte(gelesen.werte());
+        return antwort;
+    }
+    // BAHN-C-R49: Methoden - direkt UEBER dieser Zeile
+    //
+    // Bahn D - Farmschutz Entstehen und Dorf (Farmwesenwache, Dorfwache).
+    //
+    /**
+     * DAS FARMSCHUTZ-ENTSTEHEN UND DAS DORF [13.12.2026, R49 Bahn D]: liest die Werte und
+     * meldet die Farmwesenwache und die Dorfwache an. Beide fragen die Fassade
+     * {@code farmschutz} (gilt, melde) und nie selbst, welche Regel wo gilt.
+     */
+    private void richteFarmwesenEin() {
+        uebernimmFarmwesen(getConfig(), true);
+        farmwesenwache = new Farmwesenwache(() -> farmentstehwerte, farmschutz::werte, farmschutz::gilt,
+                farmschutz::melde, Ortsfiguren::istFigur, block -> {
+                    Blockmarken gemerkt = marken;
+                    return gemerkt != null && gemerkt.istMarkiert(new Blockort(
+                            block.getWorld().key().asString(), block.getX(), block.getY(),
+                            block.getZ()));
+                }, () -> getServer().getWorlds(), System::currentTimeMillis);
+        getServer().getPluginManager().registerEvents(farmwesenwache, this);
+        dorfwache = new Dorfwache(() -> dorfwerte, farmschutz::gilt, farmschutz::melde,
+                Ortsfiguren::istFigur);
+        getServer().getPluginManager().registerEvents(dorfwache, this);
+        // Zwei Hoerer, die es schon gibt, fragen uns - kein zweiter Hoerer am Handel und an
+        // der Wesengrenze: die Erfahrung des Kaufs und die Meldung des Abbruchs.
+        Werkstattwache.handelsXpSperre = dorfwache::sperrtHandelsXp;
+        Chunkgrenzwache.vollMelder = farmschutz::melde;
+    }
+
+    /**
+     * Liest {@code farmschutz.entstehen/spawner/waerter} und {@code
+     * farmschutz.dorf} [R49 D] - beim Start und bei jedem Neuladen. Klagen und Bericht ins
+     * Protokoll; beim Neuladen je geaendertem Wert eine Zeile in der Antwort, und die
+     * stillen Spawner der geladenen Chunks sehen nach (Regel oder Vorrat koennen sich
+     * geaendert haben).
+     */
+    private List<String> uebernimmFarmwesen(
+            org.bukkit.configuration.ConfigurationSection datei, boolean start) {
+        Farmentstehliste.Ergebnis entstehen = Farmentstehliste.ausKonfiguration(datei);
+        Dorfliste.Ergebnis dorf = Dorfliste.ausKonfiguration(datei);
+        entstehen.klagen().forEach(getLogger()::severe);
+        dorf.klagen().forEach(getLogger()::severe);
+        List<String> antwort = new java.util.ArrayList<>();
+        if (!start) {
+            List<String> neu = new java.util.ArrayList<>(
+                    Farmentstehliste.neuladezeilen(farmentstehwerte, entstehen.werte()));
+            neu.addAll(Dorfliste.neuladezeilen(dorfwerte, dorf.werte()));
+            neu.forEach(getLogger()::info);
+            antwort.addAll(neu);
+            antwort.addAll(entstehen.klagen());
+            antwort.addAll(dorf.klagen());
+        }
+        farmentstehwerte = entstehen.werte();
+        dorfwerte = dorf.werte();
+        Farmwesenwache wache = farmwesenwache;
+        if (!start && wache != null) {
+            wache.sieheGeladeneNach();
+        }
+        return antwort;
+    }
+
+    /**
+     * Die geltenden Werte des Entstehens [R49 D] - fuer Bahn C: Die Fangbremse (dichte)
+     * nimmt Farmgebiete aus ({@code farmschutz.werte().istServerSpawner(welt, x, y, z)});
+     * die Gebiete stehen nur im Farmschutzleser. Nie {@code null}.
+     */
+    Farmentstehwerte farmentstehwerte() {
+        return farmentstehwerte;
+    }
+
+    // BAHN-D-R49: Methoden - direkt UEBER dieser Zeile
+    //
+    // Bahn E - Farmschutz Pflanzen (Pflanzenwache).
+    //
+    /**
+     * DIE PFLANZENWACHE [13.12.2026, R49 E]: liest {@code farmschutz.pflanzen} und meldet die
+     * Wache an. Ob eine Regel in einer Welt gilt, fragt sie die Fassade {@code farmschutz}.
+     */
+    private void richtePflanzenwacheEin() {
+        pflanzenwache = new Pflanzenwache(farmschutz, () -> sprache);
+        Pflanzenwerte.Ergebnis gelesen = Pflanzenwerte.lies(
+                pflanzenAbschnitt(getConfig()));
+        List<String> klagen = new java.util.ArrayList<>(gelesen.klagen());
+        pflanzenwache.setze(gelesen.werte(), klagen);
+        klagen.forEach(getLogger()::severe);
+        getServer().getPluginManager().registerEvents(pflanzenwache, this);
+    }
+
+    /** Neuladen: liest {@code farmschutz.pflanzen} neu und meldet, was sich geaendert hat. */
+    private List<String> uebernimmPflanzenwerte(
+            org.bukkit.configuration.ConfigurationSection datei) {
+        List<String> antwort = new java.util.ArrayList<>();
+        Pflanzenwache wache = pflanzenwache;
+        if (wache == null) {
+            return antwort;
+        }
+        Pflanzenwerte.Ergebnis gelesen = Pflanzenwerte.lies(pflanzenAbschnitt(datei));
+        List<String> klagen = new java.util.ArrayList<>(gelesen.klagen());
+        Pflanzenwerte alt = wache.stand().werte();
+        wache.setze(gelesen.werte(), klagen);
+        klagen.forEach(getLogger()::severe);
+        if (!alt.equals(gelesen.werte())) {
+            String zeile = "Farmschutz Pflanzen neu gelesen: " + wache.artenZahl()
+                    + " Arten, Handspur " + gelesen.werte().handspurTicks() + " Ticks.";
+            getLogger().info(zeile);
+            antwort.add(zeile);
+        }
+        antwort.addAll(klagen);
+        return antwort;
+    }
+
+    /** Die Berichtzeilen der Pflanzenwache fuer den Start und das Neuladen. */
+    private List<String> berichtPflanzenwache() {
+        Pflanzenwache wache = pflanzenwache;
+        if (wache == null) {
+            return List.of();
+        }
+        return List.of("Farmschutz Pflanzen: " + wache.artenZahl() + " geschuetzte Arten,"
+                + " Handspur " + wache.stand().werte().handspurTicks() + " Ticks / "
+                + wache.stand().werte().handspurHoehe() + " Bloecke, Bauhinweis alle "
+                + wache.stand().werte().bauhinweisMinuten() + " Minuten.");
+    }
+
+    /** {@code farmschutz.pflanzen} als einfache Maps und Listen fuer den Kern - oder null. */
+    private static java.util.Map<String, Object> pflanzenAbschnitt(
+            org.bukkit.configuration.ConfigurationSection datei) {
+        org.bukkit.configuration.ConfigurationSection s = datei == null ? null
+                : datei.getConfigurationSection(Pflanzenwerte.PFAD);
+        return s == null ? null : pflanzenAlsMap(s);
+    }
+
+    private static java.util.Map<String, Object> pflanzenAlsMap(
+            org.bukkit.configuration.ConfigurationSection s) {
+        java.util.Map<String, Object> raus = new java.util.LinkedHashMap<>();
+        for (String schluessel : s.getKeys(false)) {
+            Object wert = s.get(schluessel);
+            raus.put(schluessel, wert instanceof org.bukkit.configuration.ConfigurationSection
+                    sub ? pflanzenAlsMap(sub) : wert);
+        }
+        return raus;
+    }
+    // BAHN-E-R49: Methoden - direkt UEBER dieser Zeile
+    //
+    // Bahn F - Vanilla-Laufzeit (Bosse in der Gegnerwache, Drachenwache, Elitehaken).
+    //
+    /**
+     * [R49 F] Die Vanilla-Laufzeit: das Urteil des Farmschutzes (Elite-Beute) und die Zone
+     * der Termine an die Gegnerwache, der Elite-Haken (fuer die Ueberfaelle), die
+     * Drachenwache (Drachenabend, Ritual-Sperre, Sieg ueber DYING).
+     */
+    private void richteVanillaEin() {
+        if (gegnerwache == null || gegnerwerk == null || gegnerwerk.buch() == null) {
+            return;
+        }
+        gegnerwache.gibFarmschutz(farmschutz::erlaubt);
+        gegnerwache.gibZone(() -> wirtschaft.werte().zeit().zone());
+        // [F49 Behebung] Die Gegnerwache leert die Drops des Grossen Waechters und gibt die
+        // Beute direkt - die Werkstatt-Sperre vorlagen-mobs gilt dort ebenso (nur beim Start).
+        boolean vorlagenGesperrt = Werkstattwache.werteAus(getConfig()
+                .getConfigurationSection("werkstatt"), new ArrayList<>())
+                .sperrt(de.freimarken.kern.Werkstattregel.Weg.VORLAGEN_MOBS);
+        gegnerwache.gibVorlagenSperre(stueck -> vorlagenGesperrt && stueck != null
+                && de.freimarken.kern.Werkstattregel.istVerzierungsvorlage(
+                        stueck.getType().getKey().getKey()));
+        elitehaken = gegnerwache.elitehaken();
+        drachenwache = new Drachenwache(gegnerwache, gegnerwerk::werte, gegnerwerk.buch(),
+                gegnerwache::weltVon, uhr::instant, () -> wirtschaft.werte().zeit().zone(),
+                getLogger());
+        getServer().getPluginManager().registerEvents(drachenwache, this);
+        drachenwache.starte(this);
+        // [R49b F49b] Die Zeile in /termine und die Seite "Drachenabend" der Drachenwartin.
+        Drachenwache dw = drachenwache;
+        if (terminBefehle != null) {
+            terminBefehle.gibDrachenabend(dw::terminZeile);
+        }
+        if (ortsmenues == null || !ortsmenues.gibDrachenabendseite("drachenflug",
+                new Drachenabendseite(dw::abendstand, () -> wirtschaft.werte().zeit().zone(),
+                        sprache::betrag))) {
+            getLogger().warning("Drachenabend: keine Drachenwartin (menue drachenflug) - die"
+                    + " Seite Drachenabend fehlt.");
+        }
+    }
+
+    /** [R49 F] Der Live-Zustand des Endes im Startbericht (V49 2) - null-sicher. */
+    private java.util.List<String> berichtVanilla() {
+        try {
+            return drachenwache == null ? java.util.List.of() : drachenwache.bericht();
+        } catch (RuntimeException fehler) {
+            return java.util.List.of("Drachenabend: Zustand nicht lesbar ("
+                    + fehler.getClass().getSimpleName() + ")");
+        }
+    }
+
+    /**
+     * [R49b F49c] Die End-Portale (config.yml reisen.end-portale): welche Welten und Arten
+     * Spieler durchlassen - NUR BEIM START gelesen, wie die Ankunftswelt. Unbekannte Namen:
+     * eine Warnzeile, sie gelten nicht.
+     */
+    private void richteEndportaleEin(Portalwache portalwache) {
+        Set<String> weltschluessel = new java.util.LinkedHashSet<>();
+        for (String name : getConfig().getStringList("reisen.end-portale.welten")) {
+            World w = welten.get(name.trim());
+            if (w == null || w.getEnvironment() != World.Environment.THE_END) {
+                // Nur ein Ende: In Bau-, Farm- und Netherwelten fuehrte ein Endportal
+                // (Festung) ins Haupt-Ende des Servers - dort bleibt jedes Portal zu.
+                getLogger().warning("config.yml reisen.end-portale.welten: " + name
+                        + " ist kein geladenes Ende - dort bleiben die Portale zu.");
+                continue;
+            }
+            weltschluessel.add(w.key().asString());
+        }
+        Set<String> arten = new java.util.LinkedHashSet<>();
+        for (String art : getConfig().getStringList("reisen.end-portale.arten")) {
+            String a = art.trim().toLowerCase(java.util.Locale.ROOT);
+            if (Portalwache.ARTEN.contains(a)) {
+                arten.add(a);
+            } else {
+                getLogger().warning("config.yml reisen.end-portale.arten: unbekannt " + art
+                        + " - erlaubt: " + new java.util.TreeSet<>(Portalwache.ARTEN));
+            }
+        }
+        portalwache.gibEndportale(weltschluessel, arten);
+        if (!weltschluessel.isEmpty() && !arten.isEmpty()) {
+            getLogger().info("End-Portale offen: " + arten + " in " + weltschluessel
+                    + " (nur in Freimarken-Welten, nur innerhalb der Weltgrenze).");
+        }
+    }
+
+    /**
+     * [R49b F49c] Je Welt mit Monument-Auftritt (gegner.yml struktur): liegt das naechste
+     * innerhalb der Weltgrenze (V49 1)? Einmal je Welt und Lauf, null-sicher.
+     */
+    private java.util.List<String> berichtMonumente() {
+        if (gegnerwerk == null) {
+            return java.util.List.of();
+        }
+        try {
+            return monumentzeile.bericht(gegnerwerk.werte(), welten::get);
+        } catch (RuntimeException fehler) {
+            return java.util.List.of("Monument-Zeile nicht gefragt ("
+                    + fehler.getClass().getSimpleName() + ")");
+        }
+    }
+
+    /**
+     * [R49b F49c] Eine Erstattung (Gegenstand -> Menge) ins Abholfach - fuer die
+     * Wither-Erstattung nach einem Absturz (Gegnerwerk.baue). Wirft bei einer Stoerung.
+     */
+    private void legeGegnererstattung(java.util.UUID spieler, Map<String, Integer> stuecke) {
+        Abholablage fach = abholablage;
+        if (fach == null) {
+            throw new IllegalStateException("kein Abholfach");
+        }
+        List<de.freimarken.kern.Abholgut> gut = new java.util.ArrayList<>();
+        for (Map.Entry<String, Integer> e : stuecke.entrySet()) {
+            org.bukkit.Material m = org.bukkit.Material.matchMaterial(e.getKey());
+            if (m != null && e.getValue() != null && e.getValue() > 0) {
+                org.bukkit.inventory.ItemStack s = new org.bukkit.inventory.ItemStack(m,
+                        e.getValue());
+                gut.add(new de.freimarken.kern.Abholgut(Ladenware.beschriftung(s),
+                        Ladenware.alsText(s)));
+            }
+        }
+        fach.lege(spieler, "gegner", uhr.instant(), gut);
+    }
+
+    // BAHN-F-R49: Methoden - direkt UEBER dieser Zeile
+    //
+    // Bahn G - Ueberfaelle (Ueberfallwache, Ueberfallseite).
+    //
+    /**
+     * DIE UEBERFAELLE [13.12.2026, R49 G] beim Start: die Ueberfallwache anmelden (auch ohne
+     * Datenbank - Ort, Flasche und Blockriegel gelten dann, gewertet wird nicht) und die
+     * Seite "Ueberfaelle" an die Jaeger-Figur (menue: lockmittel) haengen. Die Werte liest
+     * sie bei jedem Ereignis aus gegner.yml (Neuladen ohne eigene Zeile).
+     */
+    private void richteUeberfallEin() {
+        Gegnerwerk werk = gegnerwerk;
+        if (werk == null) {
+            getLogger().warning("Ueberfaelle: ohne gegner.yml keine Ueberfallwache - Raids"
+                    + " bleiben Vanilla.");
+            return;
+        }
+        Map<String, String> namen = new java.util.HashMap<>();
+        for (String name : angaben.keySet()) {
+            namen.put(weltschluessel(name), name);
+        }
+        Ueberfallwache.Welten welten = new Ueberfallwache.Welten() {
+            @Override
+            public String name(World welt) {
+                return welt == null ? null : namen.get(welt.key().asString());
+            }
+
+            @Override
+            public String anzeige(String welt) {
+                Weltangabe angabe = angaben.get(welt);
+                return angabe == null || angabe.anzeigename() == null
+                        || angabe.anzeigename().isBlank() ? welt : angabe.anzeigename();
+            }
+
+            @Override
+            public boolean fremderBesitz(Location mitte, int radius, java.util.UUID spieler) {
+                return fremderBesitzImUmkreis(mitte, radius, spieler);
+            }
+
+            @Override
+            public int laufende(java.util.Set<java.util.UUID> gewertet) {
+                int n = 0;
+                for (World w : getServer().getWorlds()) {
+                    for (org.bukkit.Raid r : w.getRaids()) {
+                        Location m = r.getLocation();
+                        java.util.UUID marke = Ueberfallwache.marke(r);
+                        if (r.getStatus() == org.bukkit.Raid.RaidStatus.ONGOING
+                                && (marke == null || !gewertet.contains(marke))
+                                && w.isChunkLoaded(m.getBlockX() >> 4, m.getBlockZ() >> 4)) {
+                            n++;
+                        }
+                    }
+                }
+                return n;
+            }
+
+            @Override
+            public java.util.Collection<? extends Player> nahe(Location mitte, int radius) {
+                if (mitte == null || mitte.getWorld() == null) {
+                    return List.of();
+                }
+                double r2 = (double) radius * radius;
+                return mitte.getWorld().getPlayers().stream()
+                        .filter(p -> p.getLocation().distanceSquared(mitte) <= r2).toList();
+            }
+
+            @Override
+            public Player spieler(java.util.UUID kennung) {
+                return kennung == null ? null : getServer().getPlayer(kennung);
+            }
+        };
+        java.util.function.Supplier<java.time.ZoneId> zone = () -> wirtschaft == null
+                ? java.time.ZoneId.of("Europe/Berlin") : wirtschaft.werte().zeit().zone();
+        Ueberfallwache.Planer planer = new Ueberfallwache.Planer() {
+            @Override
+            public void nebenher(Runnable tat) {
+                getServer().getScheduler().runTaskAsynchronously(FreimarkenPlugin.this, tat);
+            }
+
+            @Override
+            public void danach(Runnable tat) {
+                // [R49b G49b] Ein spaeter Rueckruf nach dem Abschalten ist kein Fehler.
+                if (isEnabled()) {
+                    getServer().getScheduler().runTask(FreimarkenPlugin.this, tat);
+                }
+            }
+        };
+        Ueberfallwache ueberfallwache = new Ueberfallwache(werk::werte, werk::buch, () -> sprache,
+                () -> elitehaken, () -> gegnerwache == null ? null : gegnerwache.anbindung(),
+                welten, new Ueberfallwache.Bukkithand(
+                        () -> gegnerwache == null ? null : gegnerwache.anbindung(),
+                        getLogger()),
+                planer, uhr::instant, zone, uhr::millis, getLogger());
+        getServer().getPluginManager().registerEvents(ueberfallwache, this);
+        this.ueberfallwache = ueberfallwache;
+        Ueberfallseite seite = new Ueberfallseite(werk::werte, werk::buch, welten,
+                ueberfallwache::laeuftIn, ueberfallwache::zahl, planer, uhr::instant, zone,
+                getLogger());
+        this.ueberfallseite = seite;
+        if (ortsmenues == null || !ortsmenues.gibUeberfallseite("lockmittel", seite)) {
+            getLogger().warning("Ueberfaelle: kein Lockmittel-Haendler im Ortsmenue - die"
+                    + " Seite Ueberfaelle fehlt.");
+        }
+    }
+
+    /** Die Startberichtzeile der Ueberfaelle [R49 G] - null-sicher. */
+    private List<String> berichtUeberfall() {
+        Ueberfallwache uw = ueberfallwache;
+        if (uw == null) {
+            return List.of("Ueberfaelle: keine Ueberfallwache - Raids bleiben Vanilla.");
+        }
+        return List.of("Ueberfaelle: Wache an, gewertet laufen " + uw.gewertet()
+                + "; Hauptleute ueber den Elitehaken"
+                + (elitehaken == Elitehaken.KEINER ? " (noch keiner gesetzt)" : "") + ".");
+    }
+
+    // BAHN-G-R49: Methoden - direkt UEBER dieser Zeile
+    //
+    // Bahn H - Spielzeit-Sicherung (Zwischenstand der Spielzeit).
+    //
+    // BAHN-H49-METHODEN (Spielzeit-Zwischenstand) ----------------------------------------
+
+    /**
+     * DER SPIELZEIT-ZWISCHENSTAND [13.12.2026, H49] - an der Spielzeitwache, VOR ihrem
+     * starte(): liest {@code zeit.zwischenstand-minuten}, baut den eigenen Faden mit der
+     * eigenen Spielzeitverbindung, gibt ihn dem Buch und teilt den Takt, wenn er laenger ist
+     * als der Abstand. Ohne Datenbank gibt es nichts zu sichern - die Spielzeit lebt dann
+     * ohnehin nur im Arbeitsspeicher.
+     */
+    private void richteZwischenstandEin(Spielzeitbuch buch) {
+        Zwischenstand.Ergebnis gelesen = Zwischenstand.ausKonfiguration(getConfig());
+        gelesen.klagen().forEach(getLogger()::warning);
+        gelesen.bericht().forEach(getLogger()::warning);
+        zwischenstandMinuten = gelesen.minuten();
+        long takt = wirtschaft.werte().zeit().taktSekunden();
+        if (zwischenstandMinuten == 0L) {
+            zwischenstandBericht = "Spielzeit-Zwischenstand: aus (" + Zwischenstand.PFAD
+                    + ": 0) - ein Absturz kostet bis zu einem Takt von " + takt
+                    + " s je Spieler, in der Sperre nach einem Fehlschlag mehr.";
+            return;
+        }
+        if (datenbank == null || !(spielzeit instanceof MariaSpielzeit)) {
+            zwischenstandBericht = "Spielzeit-Zwischenstand: ohne Datenbank nicht noetig -"
+                    + " die Spielzeit steht dann nur im Arbeitsspeicher.";
+            return;
+        }
+        spielzeitnebenzug = new Spielzeitnebenzug(MariaSpielzeit.nebenfaden(datenbank),
+                getLogger());
+        buch.gibNebenzug(spielzeitnebenzug,
+                Zwischenstand.schlaegeJeZug(takt, zwischenstandMinuten));
+        int teile = Zwischenstand.teileJeTakt(takt, zwischenstandMinuten);
+        spielzeitwache.teileTakt(teile);
+        zwischenstandBericht = "Spielzeit-Zwischenstand: alle " + zwischenstandMinuten
+                + " min ueber einen eigenen Faden - ein Absturz kostet hoechstens so viel je"
+                + " Spieler" + (teile > 1 ? "; der Takt von " + takt + " s ist dafuer in "
+                + teile + " Schlaege geteilt (derselbe Zeitgeber)." : ".");
+    }
+
+    /** Beim Neuladen [H49]: nur vergleichen - der Abstand gilt ab dem naechsten Start. */
+    private List<String> uebernimmZwischenstand(
+            org.bukkit.configuration.ConfigurationSection datei) {
+        List<String> zeilen = new java.util.ArrayList<>();
+        if (zwischenstandMinuten < 0L) {
+            return zeilen;
+        }
+        Zwischenstand.Ergebnis gelesen = Zwischenstand.ausKonfiguration(datei);
+        zeilen.addAll(gelesen.klagen());
+        zeilen.addAll(gelesen.bericht());
+        if (gelesen.minuten() != zwischenstandMinuten) {
+            zeilen.add(Zwischenstand.PFAD + ": laeuft mit " + zwischenstandMinuten
+                    + ", die Datei sagt " + gelesen.minuten() + " - NICHT uebernommen, gilt"
+                    + " erst nach dem naechsten Start (der Zeitgeber steht).");
+        }
+        return zeilen;
+    }
+
+    /**
+     * Im Abschalten [H49], VOR dem Spielzeittakt: keinen Zug mehr annehmen, begrenzt auf den
+     * unterwegs warten, dann seine Verbindung schliessen. Den Rest schreibt danach
+     * Spielzeitwache.beende() im Hauptfaden - oder laesst ihn, haengt der Zug noch, in der
+     * Absturzsicherung.
+     */
+    private void beendeZwischenstand() {
+        if (spielzeitnebenzug == null) {
+            return;
+        }
+        spielzeitnebenzug.beende(Spielzeitnebenzug.FRIST_BEIM_ABSCHALTEN);
+        spielzeitnebenzug = null;
+        if (datenbank != null) {
+            datenbank.schliesseSpielzeitverbindung();
+        }
+    }
+    // BAHN-H-R49: Methoden - direkt UEBER dieser Zeile
 }

@@ -6,6 +6,8 @@ GEMEINSAME FESTLEGUNG MIT DEM PLUGIN (beide Seiten setzen sie gleich um):
 - In ``verknuepfcodes`` steht nie der Klartext, sondern ``code_hash``: SHA-256 über die 8
   Zeichen in Großbuchstaben OHNE Strich, als ASCII, hexadezimal in Kleinbuchstaben.
   Festes Beispiel: ``ABCD-2345`` ergibt sha256("ABCD2345").
+  [S48] Mit dem gemeinsamen Geheimnis (``code.geheimnis``) legt das Plugin HMAC-SHA256 ab;
+  die Seite fragt erst nach dieser Form, dann nach SHA-256 (``frageformen``).
 
 EINLÖSEN (POST /verknuepfen)
 1. Normalisieren: Zwischenraum und Striche heraus, Großbuchstaben. Sind es danach nicht
@@ -115,10 +117,21 @@ def ablage_hash(code: str, geheimnis: bytes | None) -> str:
     Mit Geheimnis HMAC-SHA256 (dieselbe Technik wie ``shop.nummernzeichen``): Wer eine
     Sicherung des eigenen Schemas hat, kann die 2^40 Codes dann nicht durchprobieren. Ohne
     Geheimnis SHA-256 wie bisher. Beide Formen sind 64 Hexziffern - kein Schemaschritt.
-    Die Frage an ``verknuepfcodes`` bleibt SHA-256: Diese Tabelle schreibt das PLUGIN."""
+    Fuer die Frage an ``verknuepfcodes`` (schreibt das PLUGIN) siehe ``frageformen``."""
     if not geheimnis:
         return hashlib.sha256(code.encode("ascii")).hexdigest()
     return hmac.new(geheimnis, code.encode("ascii"), hashlib.sha256).hexdigest()
+
+
+def frageformen(code: str, geteilt: bytes | None) -> list[str]:
+    """Nach welchen Hashes ``verknuepfcodes`` gefragt wird [S48]: mit dem gemeinsamen
+    Geheimnis erst HMAC-SHA256 (so legt das Plugin seit S48 ab), dann SHA-256 - ein Code,
+    den das Plugin vor dem Geheimnis ausgestellt hat (Frist etwa 10 Minuten), oder ein
+    Plugin ohne Geheimnis. Ohne gemeinsames Geheimnis nur SHA-256."""
+    formen = [hashlib.sha256(code.encode("ascii")).hexdigest()]
+    if geteilt:
+        formen.insert(0, hmac.new(geteilt, code.encode("ascii"), hashlib.sha256).hexdigest())
+    return formen
 
 
 class Ausgang(Enum):
@@ -138,8 +151,13 @@ class Ergebnis:
 
 
 def loese_ein(eingabe: str | None, adresse: str, *, quelle: Quelle, bremse: Bremse,
-              uhr: Uhr, geheimnis: bytes | None = None) -> Ergebnis:
-    """Löst einen Code ein. Datenbankfehler gehen als DatenFehler an den Aufrufer."""
+              uhr: Uhr, geheimnis: bytes | None = None, geteilt: bytes | None = None,
+              frueher: tuple[bytes, ...] = ()) -> Ergebnis:
+    """Löst einen Code ein. Datenbankfehler gehen als DatenFehler an den Aufrufer.
+
+    ``geheimnis``: Ablage in ``eingeloeste_codes``. ``geteilt``: das gemeinsame Geheimnis
+    mit dem Plugin, fuer die Frage an ``verknuepfcodes`` [S48]. ``frueher``: fruehere
+    Ablage-Geheimnisse, deren Zeilen umgeschrieben werden (Kennwort-Ableitung)."""
     code = normalisiere(eingabe)
     if code is None:
         return Ergebnis(Ausgang.FORMAT, satz=SATZ_FORMAT)
@@ -153,16 +171,22 @@ def loese_ein(eingabe: str | None, adresse: str, *, quelle: Quelle, bremse: Brem
     try:
         h = hashlib.sha256(code.encode("ascii")).hexdigest()
         jetzt = fuer_datenbank(uhr())
-        zeilen = quelle.frage(SQL_CODE_PRUEFEN, {"h": h, "jetzt": jetzt}, grenze=1)
-        spieler = str(zeilen[0].get("spieler") or "") if zeilen else ""
+        spieler = ""
+        for form in frageformen(code, geteilt):
+            zeilen = quelle.frage(SQL_CODE_PRUEFEN, {"h": form, "jetzt": jetzt}, grenze=1)
+            spieler = str(zeilen[0].get("spieler") or "") if zeilen else ""
+            if spieler:
+                break
         if not MUSTER_KENNUNG.match(spieler):
             fehlschlag = True
             return Ergebnis(Ausgang.UNGUELTIG, satz=SATZ_UNGUELTIG)
 
         abgelegt = ablage_hash(code, geheimnis)
+        alte = [h] + [ablage_hash(code, k) for k in frueher if k]
         try:
-            if abgelegt != h:
-                quelle.schreibe_eigen(EIGEN_CODE_UMSCHREIBEN, {"alt": h, "neu": abgelegt})
+            for alt in dict.fromkeys(alte):
+                if alt != abgelegt:
+                    quelle.schreibe_eigen(EIGEN_CODE_UMSCHREIBEN, {"alt": alt, "neu": abgelegt})
             quelle.schreibe_eigen(EIGEN_CODE_EINTRAGEN,
                                   {"h": abgelegt, "spieler": spieler, "jetzt": jetzt})
         except Doppelt:

@@ -100,12 +100,16 @@ final class Sprachschluessel {
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             MitgliedSatz.class,
             StallSatz.class,
+            FarmschutzSatz.class,
             // BAHN-C: neue Eintraege direkt UEBER dieser Zeile
             GedenkSatz.class,
             SchutzSatz.class,
+            FarmwesenSatz.class,
+            DorfschutzSatz.class,
             // BAHN-D: neue Eintraege direkt UEBER dieser Zeile
             StadtmenueSatz.class,
             DrachenSatz.class,
+            PflanzenschutzSatz.class,
             // BAHN-E: neue Eintraege direkt UEBER dieser Zeile
             GegnerSatz.class,
             // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
@@ -113,7 +117,9 @@ final class Sprachschluessel {
             // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
             ChunkgrenzeSatz.class,
             BodennachzugSatz.class,
-            SchmiedSatz.class);
+            SchmiedSatz.class,
+            // [R49 G] Die Ueberfaelle.
+            UeberfallSatz.class);
 
     /** Alle Saetze, aus ALLEN Bereichen - einmal gebaut, unveraenderlich. */
     private static final List<Satz> ALLE = sammle();

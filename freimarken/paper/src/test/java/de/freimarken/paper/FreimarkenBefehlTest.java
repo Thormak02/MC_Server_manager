@@ -672,6 +672,10 @@ class FreimarkenBefehlTest {
             "boden", "Erst gebraucht, wenn ein Zurueckbau abbricht [11.12.2026, F37]: Dann"
                     + " nennt ihn die Klage des Bodenlaufs im Protokoll - dort, wo er"
                     + " gebraucht wird.",
+            "spawner", "Rueckfall fuer das Team [13.12.2026, R49 Bahn D]: setzt einen"
+                    + " Server-Spawner in einem Farmgebiet. Ein Menue am Ort folgt; bis"
+                    + " dahin nennt ihn die Beschreibung von farmschutz.farmgebiete in der"
+                    + " config.yml - dort, wo das Team die Gebiete anlegt.",
             "werkzeug", "Eigenes Team-Recht, nicht verwalten [08.12.2026, F5]: der Weg nach"
                     + " einem ungewissen Werkzeugkauf. Die Protokollzeile des Schmieds nennt"
                     + " ihn dort, wo er gebraucht wird; die Verwaltungszeile liest, wer ihn"

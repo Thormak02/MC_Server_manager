@@ -90,6 +90,16 @@ final class Bausteintafel {
         }
 
         /**
+         * Dieser Treffer zaehlt gar nicht - die Wache sagt das Ereignis ab, VOR
+         * {@link #getroffen} [G48]. Eine Absage statt Schaden 0: Paper setzte nach einem
+         * Treffer mit 0 Schaden {@code lastHurt} auf 0, und der Trefferschutz fiele fuer den
+         * Rest des Fensters weg.
+         */
+        default boolean sagtAb(Gegnerwerte.Baustein b, Schlag schlag) {
+            return false;
+        }
+
+        /**
          * Ersetzt die Vanilla-Explosion dieses Wesens [G47] - dann sagt die Wache sie ab,
          * ruft {@link #explosion} und entfernt das Wesen.
          */
@@ -158,6 +168,45 @@ final class Bausteintafel {
     private Bausteintafel() {
     }
 
+    // ------------------------------------------- [R49b F49c] Drachen-Bausteine
+
+    /**
+     * Der Mittelpunkt eines Rufs [R49b F49c]: {@code mitte: portal} = ueber dem Ausgangsportal
+     * des Endes ({@code getEndPortalLocation}, ein Block hoeher), sonst - und ohne Drachenkampf
+     * in der Welt - der Boss selbst.
+     */
+    static Location rufmitte(Gegnerkampf k, Gegnerwerte.Baustein b) {
+        if ("portal".equals(b.text("mitte", "selbst")) && k.boss.getWorld() != null
+                && k.boss.getWorld().getEnderDragonBattle() != null) {
+            Location portal = k.boss.getWorld().getEnderDragonBattle().getEndPortalLocation();
+            if (portal != null) {
+                return portal.clone().add(0.5, 1.0, 0.5);
+            }
+        }
+        return k.boss.getLocation();
+    }
+
+    /**
+     * Ob ein Baustein in dieser Drachenphase feuern darf [R49b F49c] - rein. Ohne
+     * {@code bei-phase} immer; mit {@code bei-phase} nur in einer der Phasen (klein). Ein
+     * Wesen ohne Drachenphase ({@code phase} null) feuert einen solchen Baustein nie.
+     */
+    static boolean phasePasst(Gegnerwerte.Baustein b, String phase) {
+        List<String> phasen = liste(b, "bei-phase");
+        if (phasen.isEmpty() && !b.werte().containsKey("bei-phase")) {
+            return true;
+        }
+        return phase != null && phasen.contains(phase);
+    }
+
+    /** Die Phase eines Enderdrachen (klein) - sonst null [R49b F49c]. */
+    static String drachenphase(org.bukkit.entity.Entity wesen) {
+        if (wesen instanceof org.bukkit.entity.EnderDragon drache && drache.getPhase() != null) {
+            return drache.getPhase().name().toLowerCase(Locale.ROOT);
+        }
+        return null;
+    }
+
     /** Der erste Baustein dieser Art, dessen Wirkung das kann - oder null [G47]. */
     static Gegnerwerte.Baustein erster(Gegnerwerte.Art art, Predicate<Wirkung> kann) {
         if (art == null) {
@@ -170,6 +219,17 @@ final class Bausteintafel {
             }
         }
         return null;
+    }
+
+    /** Die Typen, die Gefolge rufen - fuer die Klagen des Lesers [G48]. */
+    static java.util.Set<String> gefolgeTypen() {
+        java.util.Set<String> aus = new java.util.TreeSet<>();
+        TAFEL.forEach((typ, w) -> {
+            if (w.ruftGefolge()) {
+                aus.add(typ);
+            }
+        });
+        return aus;
     }
 
     /** Die Takt-Bausteine dieser Art (ohne Ereignis-Bausteine) [G47]. */
@@ -387,6 +447,7 @@ final class Bausteintafel {
                 case "arrow" -> Arrow.class;
                 case "shulker_bullet" -> ShulkerBullet.class;
                 case "llama_spit" -> LlamaSpit.class;
+                case "dragon_fireball" -> org.bukkit.entity.DragonFireball.class; // [R49b F49c]
                 default -> Snowball.class;
             };
             int anzahl = Math.max(1, Math.min(5, b.zahl("anzahl", 1)));
@@ -448,10 +509,12 @@ final class Bausteintafel {
             }
             int hoechstens = b.zahl("hoechstens", 6);
             int anzahl = Math.max(1, b.zahl("anzahl", 1));
+            Location mitte = rufmitte(k, b); // [R49b F49c] mitte: selbst | portal
+            double abstand = Math.max(0.0, b.kommazahl("abstand", 2.0));
             for (int i = 0; i < anzahl && k.gefolge.size() < hoechstens; i++) {
                 double winkel = Math.PI * 2.0 * i / anzahl;
-                Location wo = k.boss.getLocation().clone().add(Math.cos(winkel) * 2.0, 0.0,
-                        Math.sin(winkel) * 2.0);
+                Location wo = mitte.clone().add(Math.cos(winkel) * abstand, 0.0,
+                        Math.sin(winkel) * abstand);
                 h.rufe(k, typ, wo, b.kommazahl("groesse", 1.0),
                         b.zahl("lebensdauer-sekunden", 90));
             }
@@ -638,11 +701,17 @@ final class Bausteintafel {
     /**
      * Ein zurueckgeschlagener Feuerball trifft doppelt [G47, Glutmutter]: statt der 1000
      * Vanilla-Schaden (Ghast sofort tot) genau {@code grund} mal {@code prozent}/100. Seine
-     * Explosion danach traegt bei Vanilla ebenfalls 1000 - sie zaehlt nicht noch einmal (0).
+     * Explosion danach traegt bei Vanilla ebenfalls 1000 - sie zaehlt nicht noch einmal: Die
+     * Wache sagt sie ab ({@link #sagtAb}, G48), der Trefferschutz des Aufpralls bleibt.
      */
     static final class Rueckschlag implements Wirkung {
         /** Die Ursache der Explosion, klein wie {@link Schlag#ursache()}. */
         static final String EXPLOSION = "entity_explosion";
+
+        @Override
+        public boolean sagtAb(Gegnerwerte.Baustein b, Schlag schlag) {
+            return schlag.zurueckgeschlagen() && EXPLOSION.equals(schlag.ursache());
+        }
 
         @Override
         public double getroffen(Gegnerkampf k, Gegnerwerte.Baustein b, double schaden,
@@ -650,7 +719,8 @@ final class Bausteintafel {
             if (!schlag.zurueckgeschlagen()) {
                 return schaden;
             }
-            if (EXPLOSION.equals(schlag.ursache())) {
+            if (sagtAb(b, schlag)) {
+                // Nie erreicht - die Wache hat abgesagt; zaehlt ein Aufrufer doch: nichts.
                 return 0.0;
             }
             return Bausteinrechnung.rueckschlag(b.kommazahl("grund", 6.0), b.zahl("prozent", 200));

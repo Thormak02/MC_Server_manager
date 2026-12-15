@@ -15,7 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Schemaschritt 124 [U44, Bahnnummer 126]: der Weltname der Grundstuecksstadt zieht in jeder Spalte um.
+ * Schemaschritt 126 (bis Merge 48: 124) [U44, Bahnnummer 126]: der Weltname der Grundstuecksstadt zieht in jeder Spalte um.
  *
  * <p>UMZUG-ALT-DATEI: Diese Probe nennt den alten Namen als QUELLE - die mechanische
  * Umbenennung laesst die ganze Datei aus, sonst stuende hier neu gegen neu und die Probe

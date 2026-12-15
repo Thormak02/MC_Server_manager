@@ -21,8 +21,10 @@ import java.util.TreeSet;
  * nimmt der Amboss, die Verzauberung der Schleifstein wieder ab.
  *
  * <p>Die hoechstmoegliche Tagesbeute gilt nur fuer wilde Bosse und Truhenwachen (Abklingzeit
- * je Art und Welt): je Runde hoechstens {@code 100 / anteil.mindest-prozent} Empfaenger, je
- * Empfaenger {@code wuerfe} Wuerfe, je Wurf die teuerste Zeile mit ihrer Hoechstmenge.
+ * je Art und Welt) und [R49 A] fuer Vanilla-Bosse (Toepfe je Tag nach ihrem Takt, wie die
+ * Obergrenze): je Runde hoechstens {@code 100 / anteil.mindest-prozent} Empfaenger (beim
+ * eigenen Mindestanteil der Art dieser), je Empfaenger {@code wuerfe} Wuerfe, je Wurf die
+ * teuerste Zeile mit ihrer Hoechstmenge. Persoenliche Beute gibt es nur mit Platz.
  * Lockmittel-Kaempfe, besondere Mobs und Glueckstiere haben KEINE Tagesgrenze.
  */
 public final class Gegnerankauf {
@@ -98,19 +100,20 @@ public final class Gegnerankauf {
             if (jeEmpfaenger <= 0L) {
                 continue;
             }
-            if (!art.stufe().istBoss()) {
+            if (!art.stufe().hatKampf()) {
                 ohneGrenze.add(art.name());
                 continue;
             }
-            long jeSieg = Math.multiplyExact(jeEmpfaenger, empfaenger);
+            int artMindest = art.mindestProzent(mindest);
+            long artEmpfaenger = artMindest > 0 ? 100L / artMindest : 1L;
+            long jeSieg = Math.multiplyExact(jeEmpfaenger, artEmpfaenger);
             for (Map<String, Auftritt> liste : w.welten().values()) {
                 Auftritt a = liste.get(art.name());
                 if (a == null) {
                     continue;
                 }
-                if (a.wild() != null || a.truhenwache() != null) {
-                    long minuten = Math.max(1L, a.abklingzeitMinuten());
-                    long runden = (1440L + minuten - 1L) / minuten;
+                long runden = Gegnerleser.toepfeJeTag(art, a);
+                if (runden > 0L) {
                     tagesbeute = Math.addExact(tagesbeute, Math.multiplyExact(jeSieg, runden));
                 }
                 if (a.lockmittel() && art.hatLockmittel()) {
@@ -121,7 +124,8 @@ public final class Gegnerankauf {
         long topf = Gegnerleser.obergrenzeJeTag(w);
         StringBuilder satz = new StringBuilder("Gegner: mit Beute im Bundesmarkt-Ankauf"
                 + " hoechstens " + Math.addExact(topf, tagesbeute) + " Mark neues Geld je Tag"
-                + " (Topf " + topf + ", Beute " + tagesbeute + "; wild und Truhenwache, bis "
+                + " (Topf " + topf + ", Beute " + tagesbeute + "; wild, Truhenwache und"
+                + " Vanilla-Bosse, bis "
                 + empfaenger + " Empfaenger je Sieg");
         if (mindest <= 0) {
             satz.append(" - anteil.mindest-prozent 0: Empfaenger UNBEGRENZT, gerechnet mit 1");

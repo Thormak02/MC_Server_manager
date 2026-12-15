@@ -612,6 +612,10 @@ permissions:
   freimarken.lockmittel:
     description: Lockmittel fuer Minibosse beim Haendler kaufen (/lockmittel)
     default: true
+  # Die Seite Ueberfaelle im Chat (/ueberfall) [R49b G49b]. Fuer JEDEN; nur lesen.
+  freimarken.ueberfall:
+    description: Wo Ueberfaelle erlaubt sind, die Regeln und den eigenen Dorfretter-Stand sehen (/ueberfall)
+    default: true
   # BAHN-Q45: neue Rechte direkt UEBER dieser Zeile
   # Die Hochwald-Sicherung [13.12.2026, V45]: ansehen, sichern (Geld), Liste, aufgeben.
   # Fuer JEDEN; der Riegel ist der Preis und hochwald.sicherung.hoechstzahl.

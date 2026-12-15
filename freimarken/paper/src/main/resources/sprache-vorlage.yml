@@ -364,6 +364,8 @@ mark:
       # BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
       hochwald-sicherung: "Hochwald-Sicherung"
       # BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
+      gegner-wochenbester: "Bezwinger der Woche"
+      # BAHN-B48: neue Eintraege direkt UEBER dieser Zeile
       # DER HANDEL AN KISTENSHOPS: drei Zeilen fuer EINEN Handel, weil drei verschiedene
       #   Fluesse laufen - aber zwischen ZWEI Konten und einer Senke. Was gezahlt wurde,
       #   steht in der Zeile des Zahlers; was ankam, in der des Empfaengers; was der
@@ -745,6 +747,8 @@ befehl:
     fertigkeiten: "Deine Fertigkeiten - Stufe, Erfahrung und Faehigkeiten je Beruf"
     # 13.12.2026, Q45 G3: Lockmittel fuer Minibosse kaufen. Fuer JEDEN (freimarken.lockmittel).
     lockmittel: "Lockmittel fuer Minibosse - Preisliste und Kauf, wie beim Lockmittel-Haendler"
+    # [R49b G49b] /ueberfall: der Rueckfall zur Seite Ueberfaelle beim Jaeger im Forsttor.
+    ueberfall: "Ueberfaelle - wo sie erlaubt sind, wie die Regeln stehen und dein Dorfretter-Stand"
 
 parzelle:
   # Das Wort fuer den Preis 0 - es wird in info.frei, info.frei-am-limit und
@@ -2780,12 +2784,13 @@ freistadt:
 
   # {stadt} {was} {folge} - die Stadt hat ihren letzten Stadtbuerger verloren (Rueckkauf
   #   oder Aufloesen eines Grundstuecks) und erfuellt die Auflage nicht mehr [B43]. Geht
-  #   an den Stadtbesitzer, wenn er online ist. {was} ist eines der Worte unter auflage,
+  #   an den Stadtbesitzer - sofort, wenn er online ist, sonst beim naechsten Beitritt
+  #   [N48]; dann mit dem Stand von heute. {was} ist eines der Worte unter auflage,
   #   {folge} eines der drei unter auflage-folge - je nachdem, welche der Schalter
   #   freistaedte.auflage.teleporter/ladenrecht an sind.
   # {orte} - Kistenshops (Schildstellen x/y/z), die ein Ende oder Aufloesen aufhielten.
   shops-stehen: "<warnung>Es ist nichts geschehen - auf dem Grund stehen noch Kistenshops, die sich nicht abbauen liessen: {orte}.</warnung>\n<fliesstext>Nichts ist verloren. Versuch es spaeter noch einmal oder sag es dem Team.</fliesstext>"
-  auflage-verloren: "<warnung>{stadt} erfuellt die Auflage nicht mehr.</warnung>\n<fliesstext>Es fehlt: {was}. Solange ruht {folge}; bestehende Kistenshops handeln weiter.</fliesstext>"
+  auflage-verloren: "<warnung>{stadt} erfuellt die Auflage nicht mehr.</warnung>\n<fliesstext>Es fehlt: {was}. Solange ruht {folge}; bestehende Kistenshops handeln weiter. Ist es wieder da, gilt alles von selbst: Ein Grundstueck bietest du mit /freistadt grundstueck anbieten an, Regeln setzt du mit /freistadt regeln.</fliesstext>"
   # KEIN FARBTAG - Werte fuer {folge} in auflage-verloren.
   auflage-folge:
     teleporter: "der Teleporter fuer Fremde"
@@ -5250,6 +5255,34 @@ muenzhaus:
     titel-bezwinger-end: "Bezwinger des Endes"
     titel-bezwinger-wolkenwerder: "Bezwinger von Wolkenwerder"
     titel-bezwinger-hafenwerder: "Bezwinger von Hafenwerder"
+    # Die Stufen 10 und 50 je Welt [B48] und der Wochenbeste Bezwinger.
+    titel-held-hochwald: "Held des Hochwalds"
+    titel-legende-hochwald: "Legende des Hochwalds"
+    titel-held-kornmark: "Held der Kornmark"
+    titel-legende-kornmark: "Legende der Kornmark"
+    titel-held-stollenberg: "Held des Stollenbergs"
+    titel-legende-stollenberg: "Legende des Stollenbergs"
+    titel-held-nether: "Held des Nethers"
+    titel-legende-nether: "Legende des Nethers"
+    titel-held-end: "Held des Endes"
+    titel-legende-end: "Legende des Endes"
+    titel-held-wolkenwerder: "Held von Wolkenwerder"
+    titel-legende-wolkenwerder: "Legende von Wolkenwerder"
+    titel-held-hafenwerder: "Held von Hafenwerder"
+    titel-legende-hafenwerder: "Legende von Hafenwerder"
+    titel-bezwinger-der-woche: "Bezwinger der Woche"
+    # Die Titelleitern der Vanilla-Bosse und der Dorfretter [R49].
+    titel-witherbezwinger: "Witherbezwinger"
+    titel-seelenfuerst: "Seelenfuerst"
+    titel-witherlegende: "Legende der Seelen"
+    titel-waerterbezwinger: "Waerterbezwinger"
+    titel-stille-der-tiefe: "Stille der Tiefe"
+    titel-tiefenlegende: "Legende der Tiefe"
+    titel-drachentoeter: "Drachentoeter"
+    titel-drachenbann: "Drachenbann"
+    titel-herr-des-endes: "Herr des Endes"
+    titel-dorfretter: "Dorfretter"
+    # BAHN-A-R49: neue Titelnamen (muenzhaus.posten.titel-*) direkt UEBER dieser Zeile
     namensfarbe-gold: "Gold"
     namensfarbe-aqua: "Aqua"
     chatfarbe-himmel: "Himmelblau"
@@ -5502,6 +5535,35 @@ kosmetik:
     # [41c] Die Zeile darunter, wenn die Stadt in einem Buendnis ist. {buendnis} sein Name.
     # Ohne Buendnis steht sie nicht da. KEIN FARBTAG - auch sie geht als Klartext hinaus.
     buendnis: "Buendnis {buendnis}"
+  # DAS MENUE "MEINE KOSMETIK" [13.12.2026, K48]: eine Seite im Menue der Muenzhaus-Figur
+  # (menue: vorrat). Es zeigt, was du besitzt; ein Klick tippt /mark muenzhaus tragen bzw.
+  # ablegen - die Regel steht dort, nicht im Menue.
+  menue:
+    titel: "Meine Kosmetik"
+    knopf:
+      name: "<bestaetigung>Meine Kosmetik</bestaetigung>"
+      erklaerung: "<fliesstext>Titel, Farben und mehr, die du besitzt - anlegen und ablegen.</fliesstext>"
+    posten:
+      # {name}
+      name: "<kopf>{name}</kopf>"
+      # {art} - Klick: anlegen.
+      erklaerung: "<fliesstext>{art} - Klick: anlegen</fliesstext>"
+      # {art} - Klick: ablegen.
+      angelegt: "<bestaetigung>{art} - angelegt. Klick: ablegen</bestaetigung>"
+      # {art} - gekauft, aber gerade nicht anlegbar (frueheres Angebot, Stufe, Ort der Stadt).
+      ruht: "<gedaempft>{art} - gerade nicht anlegbar</gedaempft>"
+      # {art} - wirkt durch den Besitz.
+      besitz: "<gedaempft>{art} - wirkt durch den Besitz, nichts anzulegen</gedaempft>"
+    leer:
+      name: "<gedaempft>Noch nichts gekauft</gedaempft>"
+      erklaerung: "<fliesstext>Das Angebot zeigt /mark muenzhaus kosmetik.</fliesstext>"
+    weiter:
+      name: "<bestaetigung>Weiter</bestaetigung>"
+    vorher:
+      name: "<bestaetigung>Zurueck blaettern</bestaetigung>"
+    # {seite} von {seiten}
+    blaettern:
+      erklaerung: "<gedaempft>Seite {seite} von {seiten}</gedaempft>"
 
 # DIE LOTTERIE IN ALTFURT - /lotterie [22.11.2026, Schritt 14].
 #
@@ -7839,6 +7901,10 @@ gegner:
   beute-voll: "<hinweis>Dein Inventar ist voll - der Rest der Beute liegt in deinem Abholfach.</hinweis>"
   # Eine neue Titelstufe [Q45 G3]. {siege} die Siege in dieser Welt (Vogtei zaehlt zur Kornmark).
   titel-neu: "<bestaetigung>Ein neuer Titel ist dein!</bestaetigung><fliesstext> Siege in dieser Welt: {siege}. Anlegen kannst du ihn bei deiner Kosmetik.</fliesstext>"
+  # Der Wochenbeste Bezwinger [B48] - an alle. {name} der Spieler, {siege} seine Siege der Woche.
+  wochenbester-ansage: "<bestaetigung>Bezwinger der Woche: </bestaetigung><betont>{name}</betont><gedaempft> - Siege ueber Minibosse: {siege}</gedaempft>"
+  # Und an ihn selbst: {betrag} der Preis (gegner.yml titel.wochenbester).
+  wochenbester-du: "<bestaetigung>Du warst der Bezwinger der Woche (Siege: {siege}):</bestaetigung> <geld>{betrag}</geld><fliesstext> Den Titel legst du bei deiner Kosmetik an.</fliesstext>"
   # Nur wenn das Abholfach gestoert ist: der Rest liegt am Boden.
   beute-boden: "<hinweis>Dein Inventar ist voll - ein Teil der Beute liegt zu deinen Fuessen.</hinweis>"
   lockmittel:
@@ -7885,6 +7951,60 @@ gegner:
     zurueck:
       name: "<gedaempft>Zurueck</gedaempft>"
       erklaerung: "<fliesstext>Zur Liste</fliesstext>"
+  # Vanilla-Bosse [R49 F]: der Wither, der Waerter, der Grosse Waechter, der Enderdrache.
+  vanilla:
+    # Ein zweiter Kampf, solange der Platz belegt oder verbraucht ist. {name} der Boss.
+    ohne-topf: "<hinweis>{name} kaempft - diesmal ohne Topf und ohne persoenliche Beute. Titel und Chronik zaehlen trotzdem.</hinweis>"
+    # Ein Witherbau ausserhalb des Nethers, zu nah an der Ankunft oder ohne Erbauer. {abstand} Bloecke.
+    wither-ort: "<warnung>Ein Wither erwacht nur im Nether, mindestens {abstand} Bloecke von der Ankunft - und nur von Hand gebaut.</warnung>"
+    # Der Erbauer hat schon so viele Wither in der Luft, wie je-erbauer erlaubt. {anzahl} = je-erbauer.
+    wither-grenze: "<warnung>Du hast schon {anzahl} Wither in der Luft - mehr gibt es je Erbauer nicht. Erst nach dem Kampf.</warnung>"
+    # [R49b F49c] Wie wither-ort, aber ohne Mindestabstand (ankunft-abstand 0) oder in einer Welt ohne Wither.
+    wither-ort-frei: "<warnung>Ein Wither erwacht nur im Nether - und nur von Hand gebaut.</warnung>"
+    # [R49b F49c] Die Welt hat schon so viele Wither, wie hoechstens-je-welt erlaubt. {anzahl} = hoechstens-je-welt.
+    wither-grenze-welt: "<warnung>Hier fliegen schon {anzahl} Wither - mehr erlaubt diese Welt nicht. Erst nach dem Kampf.</warnung>"
+    # Beim Erwachen an alle in der Naehe. {erbauer} der Spieler, der ihn gebaut hat.
+    wither-krater: "<warnung>Der Wither reisst Krater - {erbauer} steht im Blockbuch.</warnung>"
+  drache:
+    # Ein Endkristall am Portal. {termin} der naechste Drachenabend (Ortszeit).
+    ritual: "<warnung>Der Drache erwacht nur am Drachenabend - naechster Termin {termin}.</warnung>"
+    # Die Ansage vor dem Drachenabend, an alle. {minuten} bis zum Beginn.
+    vorlauf: "<hinweis>In {minuten} Minuten beginnt der Drachenabend - der Enderdrache erwacht im Ende.</hinweis>"
+    erwacht: "<bestaetigung>Der Drachenabend beginnt - der Enderdrache erwacht!</bestaetigung>"
+    # Am Termin lebt der Drache noch (Erstdrache oder nicht besiegt).
+    wartet: "<hinweis>Der Drachenabend beginnt - der Drache wartet schon im Ende.</hinweis>"
+    # [R49b F49b] Am Termin lebt noch der ERSTE Drache (nie besiegt) - das Plugin weckt
+    # keinen, er wartet; im Fenster zaehlt sein Sieg mit Topf wie jeder andere.
+    erstdrache: "<hinweis>Der Drachenabend beginnt - der erste Enderdrache lebt noch und wartet im Ende. Wer ihn heute besiegt, teilt den Topf.</hinweis>"
+    # [R49b F49b] An den Bezwinger des ersten Sieges (gegner.yml erstsieg-ei: bezwinger).
+    ei: "<bestaetigung>Das Drachenei des ersten Sieges gehoert dir - im Inventar oder im Abholfach.</bestaetigung>"
+    # [R49b F49b] Ein Bett, ein Seelenanker oder ein eigener Endkristall traf den Drachen im
+    # Kampfgebiet - kein Schaden (nur bei gegner.yml explosionen: gesperrt, am Abend). An
+    # Spieler nahe der Explosion, hoechstens alle 30 Sekunden.
+    explosion: "<warnung>Betten, Seelenanker und eigene Endkristalle schaden dem Drachen hier nicht - nur Waffen und die Heilkristalle der Saeulen.</warnung>"
+    # [R49b F49b] Die Zeile in /termine (nicht in der Datenbank). {termin} Tag und Uhrzeit
+    # in Ortszeit (zeit.zone).
+    termine: "<fliesstext><betont>Drachenabend</betont> - {termin}, im Ende. Jede Woche, ohne Anmeldung.</fliesstext>"
+    # [R49b F49b] Die Seite "Drachenabend" an der Drachenwartin (menue: drachenflug).
+    menue:
+      titel: "<kopf>Drachenabend</kopf>"
+      knopf:
+        name: "<kopf>Drachenabend</kopf>"
+        erklaerung: "<gedaempft>Naechster Termin: {termin}. Topf und Regeln.</gedaempft>"
+      termin:
+        name: "<kopf>Naechster Drachenabend</kopf>"
+        erklaerung: "<fliesstext>{termin} im Ende, {minuten} Minuten lang. Ein Endkristall am Portal weckt den Drachen nicht - das tut der Abend.</fliesstext>"
+        laeuft: "<fliesstext>Der Drachenabend laeuft - bis {bis}. Geh ins Ende!</fliesstext>"
+      topf:
+        name: "<kopf>Der Topf</kopf>"
+        erklaerung: "<fliesstext>{topf} fuer den Sieg am Abend, geteilt nach Anteil - mindestens {mindest} % des Schadens von Spielern. Ein zerstoerter Heilkristall der Saeulen zaehlt als Beitrag. Ausserhalb des Abends bleibt der Drache Vanilla, ohne Topf.</fliesstext>"
+      regel:
+        name: "<kopf>Regeln</kopf>"
+        erklaerung: "<fliesstext>Betten und Seelenanker zaehlen nie als Spielerschaden, ein Endkristall fuer den, der ihn zuendet. Wer in die Leere faellt, landet hoechstens {netz} Mal am Portal.</fliesstext>"
+  # [R49b F49c] Die Ansage eines Bausteins (gegner.yml ansage:), einmal je Kampf, wenn er zum
+  # ersten Mal wirkt - an die Teilnehmer. {name} der Boss, {text} die Zeile aus gegner.yml.
+  phase: "<warnung>{name}: {text}</warnung>"
+  # BAHN-A-R49: neue gegner.*-Saetze (Vanilla-Bosse, Takt, Titel) direkt UEBER dieser Zeile
 
 # BAHN-Q45: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
 
@@ -7941,3 +8061,189 @@ boden-nachzug:
   vorschau: "<fliesstext>Boden um Parzelle {x}/{z}: {spalten} Spalten passen nicht zur Ablage.\nBetroffen: x {von-x} bis {bis-x}, z {von-z} bis {bis-z} - Weg-Schmuck der Stadt dort wuerde mit geraeumt.\nDabei verschwinden {verschwindet} Bloecke, {verfuellt} Fehlstellen werden gefuellt.\nNachziehen mit /freimarken boden {x} {z} ok</fliesstext>"
   # {x}/{z} die Parzelle.
   abgebrochen: "<fliesstext>Boden um Parzelle {x}/{z}: abgebrochen, siehe Serverprotokoll.</fliesstext>"
+
+# RUNDE 49 [13.12.2026, N49]: Je Bahn ein eigener Top-Level-Block, direkt UEBER ihrem
+# Anker. Ihren Satzbereich (enum ... implements Satz) traegt die Bahn selbst in
+# Sprachschluessel.BEREICHE und in VorlageTest 9 nach.
+# Bahn B - Weltschutz: ein eigener Block, falls die Bahn Saetze braucht.
+
+# BAHN-B-R49: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+#
+# Bahn C - Farmschutz-Kern: Block farmschutz (kein-ertrag, kein-ertrag-umgebung, ...).
+
+# DER FARMSCHUTZ [13.12.2026, R49] - config.yml farmschutz (ertrag, dichte, herkunft).
+# Jeder Satz kommt hoechstens einmal je farmschutz.hinweis.spieler-sekunden je Spieler.
+farmschutz:
+  # An den Toeter: Er hat zu wenig selbst genommen (Fallturm, Lava, Ertrinken ...).
+  #   {anteil} - sein Anteil am Leben des Wesens in Prozent, {mindest} - die Schwelle
+  #   (farmschutz.ertrag.spieler-schaden-mindest-prozent).
+  kein-ertrag: "<warnung>Kein Ertrag: Nur was du selbst erlegst, bringt Beute, Erfahrung und Lohn. Dein Anteil: {anteil} % (noetig {mindest} %).</warnung>"
+  # An die Spieler im Umkreis (farmschutz.hinweis.umkreis): Ein Wesen ohne Spieler als
+  #   Toeter ist gestorben und hat nichts gegeben.
+  kein-ertrag-umgebung: "<hinweis>Hier faellt keine Beute - Wesen, die kein Spieler erlegt, geben auf Freimarken nichts.</hinweis>"
+  # An den Toeter: ein Wesen aus einem Spawner ausserhalb eines Farmgebiets (Regel spawner-ertrag).
+  spawner-ertrag: "<hinweis>Wesen aus einem Spawner geben hier keinen Ertrag - Farmen sind auf Freimarken nicht moeglich.</hinweis>"
+  # An den Toeter: Das Wesen fiel zu weit von seinem Ursprung (Regel herkunft).
+  #   {bloecke} - farmschutz.herkunft.bloecke.
+  herkunft: "<hinweis>Kein Ertrag: Dieses Wesen fiel mehr als {bloecke} Bloecke von seinem Ursprung - Fangfarmen sind auf Freimarken nicht moeglich.</hinweis>"
+  # An den Toeter: zu viele Tode derselben Art an einem Ort (Regel dichte). {art} - die
+  #   Wesensart (Minecraft-Name, etwa zombie).
+  dichte: "<hinweis>Hier ruht der Ertrag - zu viele Wesen der Art {art} an einem Ort. Jage woanders.</hinweis>"
+
+# BAHN-C-R49: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+#
+# Bahn D - Entstehen und Dorf: eigene Bloecke (etwa farmwesen, dorfschutz).
+
+# DER FARMSCHUTZ BEIM ENTSTEHEN [13.12.2026, R49 Bahn D] - config.yml farmschutz.entstehen,
+# .spawner, .waerter. Jede Sperre ist am Ort zu sehen: Rauch und dieser Satz.
+farmwesen:
+  # Ein Spawngrund sperrt die Art. {art} - die Wesenart.
+  entstehen: "<hinweis>Hier entsteht kein {art} - Farmen sind auf Freimarken nicht moeglich.</hinweis>"
+  boden: "<hinweis>Auf gebautem Boden entstehen keine Monster.</hinweis>"
+  spawner-leer: "<hinweis>Dieser Spawner ist erschoepft.</hinweis>"
+  # {minuten} - so lange ruht die Tiefe noch.
+  kreischer: "<hinweis>Die Tiefe ruht - hier ist vor Kurzem ein Waerter gefallen. Fruehestens in {minuten} Minuten erwacht wieder einer.</hinweis>"
+  spawner-kein-ertrag: "<hinweis>Wesen aus Spawnern geben hier keinen Ertrag.</hinweis>"
+  schur: "<hinweis>Spender scheren hier keine Tiere.</hinweis>"
+  piglin-hand: "<hinweis>Piglins tauschen nur Gold aus Spielerhand.</hinweis>"
+  # Die Wesengrenze der Chunkgrenzen hat ein Entstehen abgewiesen.
+  chunk-voll: "<hinweis>Hier ist kein Platz fuer weitere Wesen - der Chunk ist voll.</hinweis>"
+  befehl:
+    hilfe: "<fliesstext>Benutzung: /freimarken spawner WESENART setzt (etwa zombie) einen Spawner dieser Art auf den Block, auf den du schaust - nur in einem Farmgebiet (config.yml farmschutz.farmgebiete). Server-Spawner erschoepfen nie.</fliesstext>"
+    # {wesen} die Art, {gebiet} das Farmgebiet.
+    gesetzt: "<bestaetigung>Spawner gesetzt: {wesen} im Farmgebiet {gebiet}.</bestaetigung>"
+    kein-gebiet: "<warnung>Dieser Ort liegt in keinem Farmgebiet - Server-Spawner stehen nur dort. Die Gebiete stehen in der config.yml unter farmschutz.farmgebiete.</warnung>"
+    # {wesen} - was getippt wurde.
+    unbekannt: "<warnung>\"{wesen}\" ist keine Wesenart, die ein Spawner erzeugen kann.</warnung>"
+    kein-ort: "<warnung>Schau auf einen Block (hoechstens sechs Bloecke weit); der Platz davor muss frei sein, oder du schaust auf einen Spawner.</warnung>"
+    nur-spieler: "<warnung>Das geht nur im Spiel - der Spawner steht dort, wohin du schaust.</warnung>"
+
+# DER FARMSCHUTZ BEIM DORF [13.12.2026, R49 Bahn D] - config.yml farmschutz.regeln (Dorf)
+# und farmschutz.dorf. Ab Werk gilt nur rabatt; die uebrigen Regeln sind gebaut und aus.
+dorfschutz:
+  zucht: "<hinweis>Dorfbewohner vermehren sich hier nicht - Farmen sind auf Freimarken gesperrt.</hinweis>"
+  rabatt: "<hinweis>Keine Rabatte: Ruf, Heilung und Held des Dorfes senken hier keine Preise.</hinweis>"
+  nachschub: "<hinweis>Ausverkauft bleibt ausverkauft - Dorfbewohner fuellen hier nicht nach.</hinweis>"
+  neuwurf: "<hinweis>Dieser Dorfbewohner behaelt Beruf und Angebote.</hinweis>"
+  handel: "<hinweis>Mit Dorfbewohnern wird hier nicht gehandelt - Waren gibt es in den Laeden und am Bundesmarkt.</hinweis>"
+  heilen: "<hinweis>Zombie-Dorfbewohner lassen sich hier nicht heilen - dein Apfel bleibt dir.</hinweis>"
+  handels-xp: "<hinweis>Tauschen gibt hier keine Erfahrung.</hinweis>"
+  wanderhaendler: "<hinweis>Fahrende Haendler handeln hier nicht.</hinweis>"
+
+# BAHN-D-R49: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+#
+# Bahn E - Pflanzen: ein eigener Block (etwa pflanzenschutz).
+
+# DER PFLANZENSCHUTZ [13.12.2026, R49] - config.yml farmschutz.pflanzen. Wo eine Sperre
+# greift, steht am Ort Rauch, und der Satz geht an den, der in der Naehe ist (gedrosselt
+# je Chunk und Spieler). Kein Satz hat einen Platzhalter.
+pflanzenschutz:
+  # Ein Kolbenhub wurde angehalten, weil er Pflanzen geerntet haette.
+  kolben: "<warnung>Kolben ernten in Freimarken nicht - dieser Kolben bleibt stehen. Geerntet wird von Hand.</warnung>"
+  # Das Wasser macht vor einer Pflanze halt.
+  wasser: "<warnung>Wasser erntet hier nicht - es macht vor dem Feld halt.</warnung>"
+  # Ein Nachbruch ohne Spielerhand fiel ohne Beute.
+  zerfall: "<warnung>Was ohne Spielerhand abbricht, gibt hier nichts her.</warnung>"
+  # Ein Kaktus wuchs nicht an einen Block heran.
+  kaktus: "<warnung>Kakteen wachsen nicht an Bloecke heran - eine Kaktusfarm bringt hier nichts.</warnung>"
+  # Ein Spender gab Knochenmehl nicht aus.
+  spender: "<warnung>Spender duengen nicht - das Knochenmehl bleibt drin. Duengen geht von Hand.</warnung>"
+  # Ein Spender durfte am Bienenstock nicht scheren oder fuellen.
+  bienenstock: "<warnung>Spender ernten keinen Bienenstock - Schere und Flasche nimmst du selbst.</warnung>"
+  # Ein Dorfbewohner erntete oder pflanzte nicht.
+  dorfbewohner: "<warnung>Dorfbewohner bestellen hier keine Felder - das ist Spielerarbeit.</warnung>"
+  # Ein Fuchs pflueckte keine Beeren.
+  fuchs: "<warnung>Fuechse pfluecken hier keine Beeren - Beerenernte ist Spielerarbeit.</warnung>"
+  # Ein Pfeil aus dem Spender traf eine Chorusbluete.
+  spenderpfeil: "<warnung>Pfeile aus dem Spender knicken hier keinen Chorus - das ist Spielerarbeit.</warnung>"
+  # Eine Sprengung ohne Spieler traf Pflanzen.
+  sprengernte: "<warnung>Was eine Sprengung ohne Spieler trifft, gibt hier nichts her.</warnung>"
+  # Beim Bauen einer Maschine neben Pflanzen, hoechstens einmal je bauhinweis-minuten.
+  bauhinweis: "<hinweis>Gut zu wissen: Kolben, Wasser, Spender und Dorfbewohner ernten in Freimarken nichts. Ertrag und Lohn gibt es nur fuer die Ernte von Hand.</hinweis>"
+
+# BAHN-E-R49: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+#
+# Bahn F - Vanilla-Laufzeit: Drachenabend, Wither, Waerter, Grosser Waechter.
+
+# BAHN-F-R49: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+#
+# Bahn G - Ueberfaelle: Block ueberfall.
+
+ueberfall:
+  # [R49 G] Ein Ueberfall (Raid) wurde abgewiesen - gegner.yml ueberfall. Danach folgt
+  # die Flasche, wenn eine zurueckgeht.
+  abgewiesen:
+    # {welt} der Anzeigename der Welt.
+    welt: "<warnung>Hier gibt es keinen Ueberfall - in {welt} sind Ueberfaelle nicht erlaubt.</warnung>"
+    # {umkreis} pruef-radius in Bloecken.
+    besitz: "<warnung>Hier gibt es keinen Ueberfall - im Umkreis von {umkreis} Bloecken liegt fremder Besitz.</warnung>"
+    # {zahl} hoechstens-gleichzeitig.
+    zahl: "<warnung>Gerade gibt es keinen weiteren Ueberfall - es laufen schon {zahl}. Versuche es spaeter.</warnung>"
+    stoerung: "<warnung>Gerade gibt es keinen Ueberfall - die Pruefung ist gestoert.</warnung>"
+  # {stufe} die Stufe des Omens (1 bis 5).
+  flasche: "<bestaetigung>Deine Unheilvolle Flasche (Stufe {stufe}) ist zurueck.</bestaetigung>"
+  fach: "<hinweis>Dein Inventar ist voll - der Rest liegt in deinem Abholfach.</hinweis>"
+  boden: "<hinweis>Dein Inventar ist voll - ein Teil liegt zu deinen Fuessen.</hinweis>"
+  # Die erste Welle, an alle im Umkreis pruef-radius. {x} {z} die Mitte, {welt}, {wellen}.
+  beginn: "<warnung>Ueberfall auf das Dorf bei {x} / {z} ({welt})! {wellen} Wellen.</warnung>"
+  # Jede Welle, an alle im Umkreis. {welle} {wellen}.
+  welle: "<warnung>Welle {welle} von {wellen} greift an.</warnung>"
+  # Sieg mit Platz - dazu die persoenliche Beute. {anteil} in Prozent.
+  sieg: "<bestaetigung>Das Dorf ist gerettet!</bestaetigung><fliesstext> Dein Anteil: {anteil} %.</fliesstext>"
+  # Sieg ohne Platz (abklingzeit-minuten laeuft noch). {anteil} in Prozent.
+  sieg-ohne-platz: "<bestaetigung>Das Dorf ist gerettet!</bestaetigung><fliesstext> Dein Anteil: {anteil} %. Persoenliche Beute gibt es in dieser Welt erst spaeter wieder - fuer den Titel zaehlt der Sieg.</fliesstext>"
+  # Zu wenig Spielerschaden. {anteil} der Spieleranteil, {mindest} spieler-schaden-mindest-prozent.
+  verfallen: "<warnung>Das Dorf ist gerettet - aber nur {anteil} % des Schadens kam von Spielern (noetig {mindest} %). Der Sieg zaehlt nicht fuer Titel und Beute.</warnung>"
+  ohne-wertung: "<hinweis>Das Dorf ist gerettet - dieser Ueberfall lief ueber einen Neustart und zaehlt nicht fuer Titel und Beute.</hinweis>"
+  niederlage: "<warnung>Das Dorf ist gefallen.</warnung>"
+  abgezogen: "<hinweis>Die Angreifer sind abgezogen - der Ueberfall ist vorbei.</hinweis>"
+  # Eine neue Stufe der Leiter titel.arten.ueberfall. {siege} abgewehrte Ueberfaelle.
+  titel-neu: "<bestaetigung>Ein neuer Titel ist dein!</bestaetigung><fliesstext> Abgewehrte Ueberfaelle: {siege}. Anlegen kannst du ihn bei deiner Kosmetik.</fliesstext>"
+  # Die Seite "Ueberfaelle" an der Jaeger-Figur (Lockmittel-Haendler).
+  menue:
+    titel: "Ueberfaelle"
+    knopf:
+      name: "<kopf>Ueberfaelle</kopf>"
+      erklaerung: "<fliesstext>Wo sie erlaubt sind und ob die Beute bereit ist. Klick: ansehen</fliesstext>"
+    welt:
+      # {welt} der Anzeigename.
+      name: "<kopf>{welt}</kopf>"
+      bereit: "<fliesstext>Persoenliche Beute bereit.</fliesstext>"
+      ruht: "<fliesstext>Die persoenliche Beute ruht noch - fuer den Titel zaehlt jeder Sieg.</fliesstext>"
+      belegt: "<fliesstext>Hier laeuft gerade ein Ueberfall.</fliesstext>"
+    regel:
+      name: "<kopf>So beginnt ein Ueberfall</kopf>"
+      # {umkreis} {hoechstens} {laufen} (jetzt) {mindest} in Prozent.
+      erklaerung: "<fliesstext>Unheilvolle Flasche trinken, ein Dorf betreten. Kein fremder Besitz im Umkreis von {umkreis} Bloecken, hoechstens {hoechstens} zugleich (jetzt {laufen}), mindestens {mindest} % des Schadens von Spielern.</fliesstext>"
+    zurueck:
+      name: "<kopf>Zurueck</kopf>"
+      erklaerung: "<fliesstext>Zur Startseite</fliesstext>"
+    # [R49b G49b] Dein Dorfretter-Stand (Siege aus der Ablage, im Nebenfaden gelesen).
+    stand:
+      name: "<kopf>Dein Dorfretter-Stand</kopf>"
+      liest: "<fliesstext>Dein Stand wird gelesen - oeffne die Seite gleich noch einmal.</fliesstext>"
+      # {siege} abgewehrte Ueberfaelle, {ab} Siege der naechsten Stufe, {noch} so viele fehlen.
+      naechste: "<fliesstext>Abgewehrte Ueberfaelle: {siege}. Die naechste Titelstufe gibt es bei {ab} - noch {noch}.</fliesstext>"
+      hoechste: "<fliesstext>Abgewehrte Ueberfaelle: {siege}. Du hast die hoechste Titelstufe.</fliesstext>"
+  # [R49b G49b] /ueberfall im Chat: dieselbe Seite wie beim Jaeger im Forsttor.
+  chat:
+    kopf: "<kopf>Ueberfaelle</kopf><fliesstext> - dieselbe Seite wie beim Jaeger im Forsttor.</fliesstext>"
+    welt:
+      # {welt} der Anzeigename.
+      bereit: "<fliesstext>{welt}: persoenliche Beute bereit.</fliesstext>"
+      ruht: "<fliesstext>{welt}: die persoenliche Beute ruht - fuer den Titel zaehlt jeder Sieg.</fliesstext>"
+      belegt: "<fliesstext>{welt}: hier laeuft gerade ein Ueberfall.</fliesstext>"
+    # {umkreis} {hoechstens} {laufen} (jetzt) {mindest} in Prozent.
+    regel: "<fliesstext>Unheilvolle Flasche trinken, ein Dorf betreten. Kein fremder Besitz im Umkreis von {umkreis} Bloecken, hoechstens {hoechstens} zugleich (jetzt {laufen}), mindestens {mindest} % des Schadens von Spielern.</fliesstext>"
+    stand:
+      # {siege} {ab} {noch} wie auf der Seite.
+      naechste: "<fliesstext>Dein Dorfretter-Stand: {siege} abgewehrt, die naechste Titelstufe bei {ab} (noch {noch}).</fliesstext>"
+      hoechste: "<fliesstext>Dein Dorfretter-Stand: {siege} abgewehrt - hoechste Titelstufe.</fliesstext>"
+      stoerung: "<warnung>Dein Dorfretter-Stand liess sich gerade nicht lesen.</warnung>"
+    leer: "<hinweis>Zurzeit sind in keiner Welt Ueberfaelle erlaubt.</hinweis>"
+
+# BAHN-G-R49: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+#
+# Bahn H - Spielzeit-Sicherung: ein eigener Block, falls die Bahn Saetze braucht.
+
+# BAHN-H-R49: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile

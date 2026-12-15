@@ -114,6 +114,7 @@ class SprachstandTest {
                 "befehl.beschreibung.auktion",
                 "befehl.beschreibung.buendnis",
                 "befehl.beschreibung.lockmittel",
+                "befehl.beschreibung.ueberfall",
                 // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                 "befehl.beschreibung.haus",
                 "befehl.beschreibung.heirat",
@@ -176,7 +177,7 @@ class SprachstandTest {
         // die Zeile - der Betreiber sieht daran, ob seine Aenderung dabei ist. Hier ist
         // die Zahl eine Zusicherung ueber die Zeile und keine Ueberschrift: Sie steht im
         // Text, den er liest.
-        assertTrue(ohne.get(0).contains("58 Saetze"), ohne.get(0)); // Merge 44/45: H44 + P44 + Q45 + V45
+        assertTrue(ohne.get(0).contains("59 Saetze"), ohne.get(0)); // Merge 44/45: H44 + P44 + Q45 + V45; [G49b: 58 -> 59, /ueberfall]
         // BEIDE LESER [21.11.2026]: Seit es /hilfe gibt, liest ein zweiter Befehl
         // dieselben Saetze aus demselben Buch. Nannte die Zeile nur /help, verbesserte
         // der Betreiber eine Beschreibung, las die Einschraenkung - und tippte dann

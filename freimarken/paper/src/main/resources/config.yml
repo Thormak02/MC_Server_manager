@@ -1352,7 +1352,7 @@ muenzhaus:
   # Der Name links darf hoechstens 32 Zeichen lang sein, Kleinbuchstaben, Ziffern,
   # Unterstrich und Bindestrich - er steht in der sprache.yml und im getippten Befehl.
   #
-  # Hoechstens 64 Posten: Die Tafel ist eine Chatliste, und mehr findet dort niemand.
+  # Hoechstens 80 Posten: Die Tafel ist eine Chatliste, und mehr findet dort niemand.
   katalog:
     # Ein Hut, der die Sicht verdeckt und sonst nichts kann - Kosmetik im Wortsinn.
     # Plan 8.1 nennt fuer einen Hut 2 bis 5 Goldmark.
@@ -1395,6 +1395,10 @@ muenzhaus:
   # FARBEN WIE "#9fd3ff" STEHEN IMMER IN ANFUEHRUNGSZEICHEN: Ohne sie liest YAML ab der
   # Raute einen Kommentar, und die Zeile ist leer.
   kosmetik:
+    # DIE POSTENGRENZE [R49]: hoechstens so viele Posten (1 bis 200). Was darueber steht,
+    # faellt von HINTEN weg - mit einer Klage im Protokoll, die jeden Namen nennt; die
+    # uebrigen gelten (frueher fiel die ganze Liste). Die Vorgabe hat 89 Posten.
+    hoechstens-posten: 100
     # DIE POSTEN. Je Posten ein Abschnitt, und darin:
     #   art:          titel, namensfarbe, chatfarbe, laufspur, feuerwerk, stadtbanner,
     #                 kartenfarbe, pfeilspur, flugspur, reitspur, pferdedecke,
@@ -1459,7 +1463,8 @@ muenzhaus:
     # eine falsche Farbe lassen den GANZEN Posten wegfallen - die uebrigen gelten.
     #
     # Fuer die Namen links gilt dieselbe Regel wie beim Katalog: hoechstens 32 Zeichen,
-    # Kleinbuchstaben, Ziffern, Unterstrich und Bindestrich. Hoechstens 64 Posten.
+    # Kleinbuchstaben, Ziffern, Unterstrich und Bindestrich. Hoechstens hoechstens-posten
+    # Posten (oben).
     posten:
       # Ein Titel fuer alle, die schon eine Weile mitbauen - darum die Bedingung. Sie steht
       # hier auch als Beispiel, wie eine Bedingung bei der Kosmetik aussieht.
@@ -1531,8 +1536,7 @@ muenzhaus:
         nur-belohnung: true
 
       # Die Titel der MINIBOSSE [Q45 G3] (gegner.yml titel:): je Welt der erste Sieg.
-      # Vogtei-Siege zaehlen zur Kornmark. NUR ALS BELOHNUNG. Weitere Stufen (10, 50)
-      # gehen in gegner.yml, sobald die Postengrenze (64) Platz laesst.
+      # Vogtei-Siege zaehlen zur Kornmark. NUR ALS BELOHNUNG.
       titel-bezwinger-hochwald:
         art: titel
         nur-belohnung: true
@@ -1560,6 +1564,115 @@ muenzhaus:
       titel-bezwinger-hafenwerder:
         art: titel
         nur-belohnung: true
+
+      # Die Stufen 10 (Held) und 50 (Legende) je Welt [B48] (gegner.yml titel:).
+      # NUR ALS BELOHNUNG.
+      titel-held-hochwald:
+        art: titel
+        nur-belohnung: true
+
+      titel-legende-hochwald:
+        art: titel
+        nur-belohnung: true
+
+      titel-held-kornmark:
+        art: titel
+        nur-belohnung: true
+
+      titel-legende-kornmark:
+        art: titel
+        nur-belohnung: true
+
+      titel-held-stollenberg:
+        art: titel
+        nur-belohnung: true
+
+      titel-legende-stollenberg:
+        art: titel
+        nur-belohnung: true
+
+      titel-held-nether:
+        art: titel
+        nur-belohnung: true
+
+      titel-legende-nether:
+        art: titel
+        nur-belohnung: true
+
+      titel-held-end:
+        art: titel
+        nur-belohnung: true
+
+      titel-legende-end:
+        art: titel
+        nur-belohnung: true
+
+      titel-held-wolkenwerder:
+        art: titel
+        nur-belohnung: true
+
+      titel-legende-wolkenwerder:
+        art: titel
+        nur-belohnung: true
+
+      titel-held-hafenwerder:
+        art: titel
+        nur-belohnung: true
+
+      titel-legende-hafenwerder:
+        art: titel
+        nur-belohnung: true
+
+      # Der Titel des WOCHENBESTEN BEZWINGERS [B48] (gegner.yml titel.wochenbester).
+      # NUR ALS BELOHNUNG.
+      titel-bezwinger-der-woche:
+        art: titel
+        nur-belohnung: true
+
+      # Die Titelleitern der Vanilla-Bosse [R49] (gegner.yml titel.arten): 1, 10 und 50
+      # Siege ueber Wither, Waerter und Drache, dazu der Dorfretter (Ueberfaelle).
+      # NUR ALS BELOHNUNG.
+      titel-witherbezwinger:
+        art: titel
+        nur-belohnung: true
+
+      titel-seelenfuerst:
+        art: titel
+        nur-belohnung: true
+
+      titel-witherlegende:
+        art: titel
+        nur-belohnung: true
+
+      titel-waerterbezwinger:
+        art: titel
+        nur-belohnung: true
+
+      titel-stille-der-tiefe:
+        art: titel
+        nur-belohnung: true
+
+      titel-tiefenlegende:
+        art: titel
+        nur-belohnung: true
+
+      titel-drachentoeter:
+        art: titel
+        nur-belohnung: true
+
+      titel-drachenbann:
+        art: titel
+        nur-belohnung: true
+
+      titel-herr-des-endes:
+        art: titel
+        nur-belohnung: true
+
+      titel-dorfretter:
+        art: titel
+        nur-belohnung: true
+
+      # BAHN-A-R49: neue Titel-Posten (Leitern Wither, Waerter, Drache; Dorfretter) direkt UEBER dieser Zeile
 
       namensfarbe-gold:
         art: namensfarbe
@@ -2151,8 +2264,10 @@ verdienst:
   # gebucht ist: Die Summe steht im Kontobuch, es gibt keine zweite Liste daneben.
   #
   # 0 HEISST: KEIN DECKEL - und so steht es ab Werk [Entscheidung 06.12.2026: keine
-  # Tagesdeckel, die Vielspieler bremsen]. Gegen Farmen wirken die Minderung und die
-  # Stundenmenge darunter; sie wachsen mit der Spielzeit mit.
+  # Tagesdeckel, die Vielspieler bremsen]. Gegen Farmen wirkt der Farmschutz
+  # (farmschutz:, R49): Lohn fuer ein Wesen gibt es nur von Spielerhand, eine Mobfarm
+  # zahlt nichts. Gegen Fleiss an der Maschine wirken die Minderung und die Stundenmenge
+  # darunter; sie wachsen mit der Spielzeit mit.
   #
   # Mit einem Deckel (Zahl ab 1) VERFAELLT, was darueber anfaellt; es wandert nicht in
   # den naechsten Tag. Der Spieler erfaehrt es ueber dem Gegenstandsgurt.
@@ -2163,7 +2278,8 @@ verdienst:
   tagesdeckel: 0
 
   # DER ABNEHMENDE ERTRAG. Derselbe Block bringt innerhalb einer Stunde immer weniger -
-  # ohne das ist jede Mobfarm eine Gelddruckmaschine.
+  # ohne das waere jede Maschine eine Gelddruckmaschine. (Mobfarmen nimmt seit R49 schon
+  # der Farmschutz: farmschutz.regeln, Regel ertrag.)
   #
   # Gezaehlt wird je Spieler und je BLOCKART, nicht je Ort: Eine Farm liefert immer
   # dieselbe Art an wechselnden Stellen, und genau sie ist der Grund fuer die Regel.
@@ -2197,7 +2313,7 @@ verdienst:
     # Sie ist die einzige der drei Bremsen, die eine Farm wirklich anhaelt. Die Stufen
     # darueber DAEMPFEN nur: Mit 200/200/50/10 ist die Summe der ersten 800 Ereignisse
     # eine feste Pauschale von 374 vollen Saetzen, und danach zahlt jedes weitere
-    # unbegrenzt ein Zehntel. Eine Mobfarm nimmt beides mit.
+    # unbegrenzt ein Zehntel. Eine Mobfarm zahlt seit dem Farmschutz (R49) gar nicht.
     #
     # UEBER ALLE NAMEN, und das ist der Kern: Sonst vervielfacht eine Farm ihre Pauschale
     # durch Artenvielfalt - fuenf Monsterarten waeren fuenf Pauschalen, ein Dutzend
@@ -2213,7 +2329,8 @@ verdienst:
     #           den Fischer verdienen und laesst den Automaten nach einer halben Stunde
     #           leerlaufen.
     #   toeten 300 - im Hoehlengang faellt ein Mob alle halbe Minute, also 60 bis 150 je
-    #           Stunde. Eine natuerliche Mobfarm liegt um Zehnerpotenzen darueber.
+    #           Stunde. Eine Mobfarm laege um Zehnerpotenzen darueber - sie zahlt
+    #           seit dem Farmschutz (farmschutz:, Regel ertrag) aber nichts.
     #   zuechten 150 - die Abklingzeit je Elterntier sind fuenf Minuten, also zwoelf
     #           Zuchten je Stunde und Paar. 150 sind rund ein Dutzend Paare.
     #
@@ -2531,8 +2648,10 @@ verdienst:
     # Monster und Beute.
     #
     # Gerechnet: Im Hoehlengang faellt ein Mob alle halbe Minute, also 60 bis 150 je
-    # Stunde. Bei 2.500 Pfennigen im Mittel sind das 1.500 bis 3.750 Mark - und die
-    # Stundenmenge von 300 deckelt die natuerliche Mobfarm bei gut 7.500.
+    # Stunde. Bei 2.500 Pfennigen im Mittel sind das 1.500 bis 3.750 Mark. Eine Mobfarm
+    # zahlt nichts [R49, Nutzerentscheid 13.12.2026]: Lohn gibt es nur, wenn der Spieler
+    # selbst erlegt (farmschutz.ertrag); die Stundenmenge von 300 bleibt der Riegel
+    # gegen alles, was trotzdem durchkaeme (gut 7.500).
     #
     # Nur ein NATUERLICH entstandenes Wesen zahlt (siehe spawngruende): Eine Spawnerfarm
     # bringt nichts, und ein gezuechtetes Tier ist schon bei der Zucht bezahlt worden.
@@ -2785,7 +2904,8 @@ zeit:
   # nicht wie viel gezaehlt wird. Er ist damit die eine Zahl, mit der Schreiblast gegen
   # Verlust bei einem Absturz getauscht wird: Bei 60 verliert ein Absturz bis zu 1 Minute je
   # anwesendem Spieler, bei 600 bis zu 10 - solange die Datenbank annimmt. Nach einem
-  # Fehlschlag ist es ein Mehrfaches davon, siehe den Absatz zum Stillstand weiter unten.
+  # Fehlschlag kann es ein Mehrfaches davon sein, siehe den Absatz zum Stillstand weiter
+  # unten.
   # Ein geordneter Neustart und ein Abmelden verlieren nichts - dort wird abgerechnet.
   #
   # Unter 10 Sekunden schreibt der Takt oefter, als jede Anzeige unterscheidet - zehn
@@ -2802,9 +2922,14 @@ zeit:
   # Herunterfahren, beim Neustart des Plugins. Verloren ist allein der eine Takt, der
   # wirklich versucht wurde - und genau den nennt die Zeile.
   #
-  # Der Preis dieses Fensters: Stuerzt der Server darin ab oder schiesst ein Waechter ihn
-  # ab, sind nicht die Sekunden EINER Taktlaenge je Spieler weg, sondern auch die aller
-  # ausgesetzten Schlaege davor. Darum ist ein grosser Takt zweimal teuer.
+  # Die Absturzsicherung dieses Fensters [L44, N48 nachgezogen]: Zwischen den Schlaegen
+  # stehen die wartenden Sekunden auch in der Datei spielzeit-stapel.txt im Plugin-Ordner,
+  # und der naechste Start holt sie genau einmal nach. Ein Absturz ZWISCHEN zwei Schlaegen
+  # kostet darum wie sonst hoechstens eine Taktlaenge je Spieler. Der Schreibversuch am Ende
+  # des Fensters leert die Datei aber VORHER (sonst zaehlte der naechste Start doppelt):
+  # Scheitert er, oder schiesst ein Waechter den Server ab, waehrend er an der toten
+  # Datenbank haengt, sind die Sekunden aller ausgesetzten Schlaege weg - bei 600 bis zu
+  # einer Stunde je Spieler. Darum ist ein grosser Takt zweimal teuer.
   #
   # Diese Zahl ist zugleich die Untergrenze fuer untaetig-minuten weiter unten: Die
   # Untaetigkeitsgrenze darf nicht kuerzer sein als der Takt (aufgerundet auf ganze
@@ -2814,6 +2939,31 @@ zeit:
   # Zeitgeber. Ihn beim Neuladen neu zu stellen hiesse, dass nach zwei Neuladen drei
   # Zeitgeber dieselbe Spielzeit dreifach schreiben.
   takt-sekunden: 60
+
+  # Der Zwischenstand der Spielzeit [H49]: In diesem Abstand geht die gemessene Zeit
+  # NEBEN dem Hauptfaden an die Datenbank, damit ein Absturz hoechstens so viel je
+  # anwesendem Spieler kostet.
+  #
+  # Ganze Zahl von 0 bis 60 Minuten, ab Werk 5. 0 schaltet es ab - dann gilt, was im
+  # Absatz zu takt-sekunden darueber steht. Mit dem Zwischenstand gilt statt der Zahlen
+  # dort: Ein Absturz kostet hoechstens diesen Abstand je Spieler, auch
+  #  - bei einem Takt ueber dem Abstand: Der EINE Zeitgeber schlaegt dann oefter, die
+  #    Zwischenschlaege rechnen ab und schicken; Bonus, Miete und die anderen Laeufe
+  #    bleiben beim eingestellten Takt.
+  #  - im Stillstand nach einem Fehlschlag: Die ausgesetzten Sekunden gehen in diesem
+  #    Abstand an die Datenbank, statt sich bis zum Schreibversuch am Ende zu stapeln.
+  # Ein Zwischenstand, der an der Datenbank scheitert, ist verloren und steht im Protokoll
+  # ("Spielzeit-Zwischenstand nicht geschrieben") - wiederholt wird nie, ein zweiter Versuch
+  # zaehlte doppelt. Ausnahme: Kam gar keine Verbindung zustande, ist nichts geschrieben;
+  # dann geht die Zeit zurueck auf den Stapel und mit dem naechsten Schreibzug mit
+  # ("Spielzeit-Zwischenstand ohne Verbindung zur Datenbank"). Fuer diesen Fall gilt die
+  # Zusage oben nicht: Stuerzt der Server mitten in einem solchen Ausfall ab, kann die
+  # ganze seit dem Ausfall gemessene Zeit fehlen. Ohne Datenbank tut der Schluessel nichts.
+  #
+  # NUR BEIM START GELESEN, aus demselben Grund wie takt-sekunden: Er kann den Zeitgeber
+  # teilen. /freimarken neuladen meldet eine Abweichung.
+  zwischenstand-minuten: 5
+  # BAHN-H-R49: Spielzeit-Sicherung (zeit.*) - neue Schluessel direkt UEBER dieser Zeile
 
   # Ab welcher Untaetigkeit ein Takt nicht mehr zaehlt.
   #
@@ -4620,6 +4770,19 @@ reisen:
   # Ankunftswache und das Warpverzeichnis daran. Weltnamen sind nach Plan 12a.6 ohnehin
   # nur lesbar.
   ankunftswelt: altfurt
+  # [R49b F49c] END-PORTALE: In diesen Welten (Namen wie unter welten:) lassen die
+  # End-Portale Spieler durch - sonst bleibt JEDES Portal in Freimarken-Welten zu
+  # (Nether- und Farmwelten immer). Arten:
+  #   end_gateway  das Endtransitportal (je Drachensieg eins) - die Reise bleibt in der
+  #                Welt; ein Ziel hinter der Weltgrenze bleibt zu (mit Satz)
+  #   end_portal   das Ausgangsportal nach dem Sieg - fuehrt zum Spawnpunkt des
+  #                Spielers; nur in eine Freimarken-Welt. Ab Werk aus: [Probe], wohin es
+  #                auf diesem Server fuehrt.
+  # NUR BEIM START GELESEN. welten: [] = alle zu.
+  end-portale:
+    welten: [end]
+    arten: [end_gateway]
+  # BAHN-F-R49: End-Portale (reisen.*) - neue Schluessel direkt UEBER dieser Zeile
 
 # WELTREGELN: was eine Welt an Zerstoerung OHNE SPIELER zulaesst.
 #
@@ -4703,6 +4866,55 @@ weltregeln:
     nether: []
     end: []
 
+# DER WELTSCHUTZ [13.12.2026, R49 Bahn B] - Besitz ohne Spieler und Spielregeln je Welt.
+#
+# besitz: Welche weltweiten Regeln (explosion, feuer, wesen - die Namen von weltregeln)
+#   BESITZ auch dort schuetzen, wo die Regel NICHT fuer die ganze Welt eingetragen ist. Ein
+#   Block, der einer Einheit gehoert - Parzelle, Grundstueck, Insel, Wolke und die
+#   Hochwald-Sicherung -, bleibt dann stehen: Creeper, TNT und Wither sprengen ihn nicht,
+#   Feuer und Sculk ersetzen ihn nicht, kein Wesen (Enderman, Verwuester, Schaf ...)
+#   aendert ihn. Gras, Ranken und Pilze wachsen nur nicht von aussen hinein. Wichtig vor
+#   allem im Hochwald: Dort ist weltregeln leer (Freibau), die Sicherungen bleiben heil -
+#   auch eigenes TNT sprengt in der eigenen Sicherung nichts. Die ganz gebaute Welt
+#   (Altfurt) schaltet weiter nur ueber weltregeln. [] = aus. Neuladbar.
+#
+# wesen-frei: Wesen (Namen wie bei /summon, ohne minecraft:), die trotz wesen auch im
+#   Besitz Bloecke aendern duerfen - Zucht statt Schaden: Schildkroeten legen Eier,
+#   Froesche Laich, Bienen lassen Felder wachsen. Frei ist ausserdem immer das Geschoss
+#   oder Fahrzeug eines Spielers, der dort bauen darf (eigener Pfeil auf eigenes TNT,
+#   eigenes Boot auf der Seerose); ein fremder Schuetze bleibt gesperrt. [] = keine
+#   Ausnahme ausser Schuetze und Fahrer. Neuladbar.
+#
+# spielregeln: je Welt (kurze Namen wie unter welten:) die Spielregeln, die beim Start und
+#   beim Neuladen in die Welt geschrieben werden - Namen wie bei /gamerule, Werte true/false
+#   oder Zahlen. Ab Werk: keine Patrouillen ausserhalb der vier Farmwelten (hochwald,
+#   kornmark, stollenberg, vogtei) und keine Waerter in den Bauwelten; Altfurt steht unter
+#   frieden.spielregeln. raids bleibt UEBERALL an: Mit raids false verliert ein Spieler sein
+#   Boeses Omen stumm - einen unerlaubten Ueberfall sagt das Plugin mit Satz ab und gibt
+#   die Flasche zurueck. Eine Welt, die hier fehlt, behaelt ihre Spielregeln.
+weltschutz:
+  besitz: [explosion, feuer, wesen]
+  wesen-frei: [turtle, frog, bee, sniffer]
+  spielregeln:
+    markstadt:
+      spawn_patrols: false
+      spawn_wardens: false
+    freistaedte:
+      spawn_patrols: false
+      spawn_wardens: false
+    hafenwerder:
+      spawn_patrols: false
+      spawn_wardens: false
+    wolkenwerder:
+      spawn_patrols: false
+      spawn_wardens: false
+    nether:
+      spawn_patrols: false
+    end:
+      spawn_patrols: false
+
+# BAHN-B-R49: neue Abschnitte (Spielregeln je Welt) direkt UEBER dieser Zeile
+
 # DER STADTFRIEDEN [06.12.2026] - der Spawn ist ein Ort ohne Gefahr und ohne Eingriff.
 #
 # In jeder Welt aus welten gilt fuer SPIELER: kein Schaden und kein Tod (jede Ursache;
@@ -4753,6 +4965,10 @@ frieden:
     spawn_monsters: false
     keep_inventory: true
     advance_weather: false
+    # [R49 Bahn B] Keine Patrouillen und keine Waerter. raids bleibt an - siehe weltschutz.
+    spawn_patrols: false
+    spawn_wardens: false
+    # BAHN-B-R49: Spielregeln der Friedenswelten (raids, spawn_patrols) direkt UEBER dieser Zeile
 
 # DER SCHMIED in Altfurt [07.12.2026, C2]: Reparatur und das Zuruecksetzen des
 # "Zu teuer"-Zaehlers. Die Theke ist ein Amboss im Schmiedehof; ein Rechtsklick darauf
@@ -7337,6 +7553,179 @@ hochwald:
     feldgroesse: 32
     # So viele Bloecke um den Ankunftspunkt der Welt wird kein Feld gesichert, 0 bis 1000.
     ankunftsabstand: 48
+# DER FARMSCHUTZ [13.12.2026, R49; Nutzerentscheide 13.12.2026] - Farmen umgehen das
+# Spielprinzip. Die Regel: Ertrag (Beute, Erfahrung, Lohn, Ernte) gibt es nur von
+# Spielerhand, und was Farmen speist, entsteht nicht. Jede Sperre ist am Ort zu sehen.
+#
+# NAMEN statt true/false, wie bei weltregeln: Bukkit liest jedes Wort ausser true stumm
+# als false. Ein unbekannter Name wird beklagt und wirkt nicht. NEULADBAR.
+#
+# Wer eine Regel einschaltet, sagt es den Spielern VORHER - eine stehende Farm bleibt
+# stehen und liefert ab dann nichts mehr.
+farmschutz:
+  # Die Vorgabe fuer jede Welt, die unter welten nicht steht - je Regel ein Name:
+  #   Wesen:    ertrag, dichte, herkunft, entstehen, boden, spawner, spawner-ertrag,
+  #             kreischer, schur, piglin-hand
+  #   Dorf:     zucht, rabatt, nachschub, neuwurf, handel, heilen, handels-xp,
+  #             wanderhaendler
+  #   Pflanzen: kolbenernte, wasserernte, kaktusfarm, spenderduenger, spenderstock,
+  #             bauern, fuchs, spenderpfeil, sprengernte, zerfall, bauhinweis
+  # AB WERK AUS (Schalter aus - wer eine davon will, schreibt ihren Namen in die Liste):
+  #   herkunft, spawner-ertrag, zucht, nachschub, neuwurf, handel, heilen, handels-xp,
+  #   wanderhaendler. Beim Dorf gilt ab Werk NUR rabatt [Nutzerentscheid 13.12.2026].
+  regeln: [ertrag, dichte, entstehen, boden, spawner, kreischer, schur, piglin-hand,
+           rabatt,
+           kolbenernte, wasserernte, kaktusfarm, spenderduenger, spenderstock, bauern,
+           fuchs, spenderpfeil, sprengernte, zerfall, bauhinweis]
+  # JE WELT eine eigene Liste (Weltname wie unter welten:) - sie gilt STATT der Vorgabe
+  # und nicht zusaetzlich. Eine Welt, die hier fehlt, folgt der Vorgabe; eine leere
+  # Liste [] schaltet den Farmschutz dort ganz ab. Beispiel: nether: [ertrag, boden]
+  welten: {}
+  # Wie eine Sperre am Ort zu sehen ist: Der Satz geht an den Taeter, sonst an die
+  # Spieler im umkreis (Bloecke) - hoechstens einmal je chunk-sekunden je Chunk und
+  # einmal je spieler-sekunden je Spieler und Regel. partikel ist der Rauch am Ort (ein
+  # Name aus /particle).
+  hinweis:
+    umkreis: 24
+    chunk-sekunden: 60
+    spieler-sekunden: 120
+    partikel: poof
+  # DIE ERTRAGSREGEL (Regel ertrag): Beute, Erfahrung und Lohn gibt es nur, wenn ein
+  # Spieler das Wesen selbst erlegt UND selbst mindestens spieler-schaden-mindest-prozent
+  # seines vollen Lebens genommen hat (0 bis 100). Sonst fallen die Drops weg - getragener
+  # Besitz (aufgehobene Stuecke, Sattel, Pferdetruhe) faellt immer -, die Erfahrung ist
+  # 0, es raucht, und ein Satz sagt warum. Gezaehlt wird je Treffer hoechstens das Leben
+  # vor dem Treffer; Schaden ohne Spieler VOR dem ersten Spielertreffer zaehlt nie
+  # (Fallturm mit einem Schlag: nichts). Ein zahmer Wolf zaehlt als sein Besitzer.
+  # Nach dem eigenen Treffer zaehlen die nachwirkung-ursachen noch nachwirkung-ticks lang
+  # (20 Ticks = 1 Sekunde) fuer den Spieler: Feueraspekt, Flamme, in Lava gestossen.
+  # frei-arten werden nie geleert (Minecraft-Namen), frei-gegenstaende fallen immer.
+  # nie-besitz nennt je Wesensart, was trotz sicherem Fall KEIN Besitz ist, weil das
+  # Spiel es schon beim Entstehen mitgibt: die Nautilusschale des Drowned, das Banner des
+  # Hauptmanns. Ohne diese Liste lieferte eine Drowned-Farm weiter Schalen. {} = aus.
+  # Nie betroffen: Spieler, Ruestungsstaender, zahme Tiere, Figuren, Gegner, uebernommene
+  # Vanilla-Bosse, Begleiter und Leihgaben.
+  ertrag:
+    spieler-schaden-mindest-prozent: 50
+    nachwirkung-ticks: 60
+    nachwirkung-ursachen: [fire_tick, fire, lava, fall, void, drowning, poison, wither, magic, freeze, hot_floor, contact]
+    frei-arten: [ender_dragon, wither]
+    frei-gegenstaende: []
+    nie-besitz:
+      drowned: [nautilus_shell]
+      pillager: [white_banner]
+      vindicator: [white_banner]
+      evoker: [white_banner]
+      illusioner: [white_banner]
+  # DIE FANGBREMSE (Regel dichte) [Nutzerentscheid 13.12.2026]: Fallen MEHR als tode
+  # Wesen derselben Art von Spielerhand im umkreis (Bloecke, waagerecht) binnen minuten,
+  # ruht der Ertrag dort - der 41. Tod bei 40 gibt nichts, mit Satz. Eine Ortsbremse,
+  # kein Deckel je Spieler. In den farmgebieten gilt sie nicht. Von Hand gezuechtete
+  # Tiere zaehlen nicht und ruhen nie (Kueken aus Eiern zaehlen); bei Schleim und
+  # Magmawuerfel zaehlt nur der Stamm (auch ohne Spieler), seine Sprosse ruhen mit ihm
+  # (Stamm ruhte oder sein Ort ist voll). Stirbt ein Spross weiter als umkreis vom
+  # Todesort seines Stammes (eine Farm traegt die kleinen weg), zaehlt er selbst.
+  dichte:
+    tode: 40
+    umkreis: 32
+    minuten: 10
+  # DIE HERKUNFT (Regel herkunft, ab Werk AUS): Ein Wesen, das mehr als bloecke von
+  # seinem Entstehungsort stirbt, gibt nichts. Unscharf bei langer Verfolgung - darum
+  # nur, wer es will.
+  herkunft:
+    bloecke: 48
+  #
+  # BAHN-C-R49: farmschutz - neue Schluessel direkt UEBER dieser Zeile
+  #
+  # Das ENTSTEHEN [13.12.2026, R49 Bahn D]: Was Farmen speist, entsteht nicht.
+  # gruende: ein Spawngrund (Minecraft-Name, klein) auf die Wesenarten, die er nicht
+  # mehr erzeugt - [] heisst: ALLE Arten dieses Grundes. Was das Plugin selbst setzt
+  # (custom: Figuren, Statuen, Pferde), wird nie gesperrt. Regel: entstehen.
+  #   village_defense = Eisenfarm, nether_portal = Goldfarm am Portal, breeding:
+  #   [shulker] = Shulker-Kopie, dispense_egg = Huehner-Kocher (Spawn-Eier UND
+  #   geworfene Eier aus dem Werfer; ein Ei aus Spielerhand schluepft weiter).
+  # boden-gruende und boden-kategorien: Auf einem Block, den ein Spieler gesetzt hat
+  # (Blockmarke), entsteht nichts dieser Kategorie aus diesem Grund. Regel: boden.
+  entstehen:
+    gruende:
+      village_defense: [iron_golem]
+      nether_portal: []
+      breeding: [shulker]
+      dispense_egg: []
+    boden-gruende: [natural]
+    boden-kategorien: [monster]
+  # Die Spawner [Nutzerentscheid 13.12.2026]: Ein natuerlicher Spawner gibt vorrat Wesen
+  # und ist danach erschoepft (stillgelegt: Reichweite 0, sichtbar an den fehlenden
+  # Flammen). Vom Team gesetzte Server-Spawner in den farmgebieten erschoepfen nie - fuer
+  # die Farm des Servers. Probekammer-Spawner bleiben Vanilla. Regel: spawner.
+  # Eine Aenderung der Regel oder des Vorrats holt einen stillen Spawner beim naechsten
+  # Laden seines Chunks zurueck (und beim Neuladen in den geladenen Chunks).
+  spawner:
+    vorrat: 64
+  # Die Waerter [Nutzerentscheid 13.12.2026]: Stirbt im umkreis (Bloecke) ein Waerter,
+  # erwacht dort ruhe-minuten Minuten lang keiner. Regel: kreischer.
+  waerter:
+    ruhe-minuten: 30
+    umkreis: 128
+  # Das DORF [13.12.2026]: Die Gewichte des Rufs (Vanilla-Konstanten, damit die Regel
+  # rabatt den Aufschlag bei schlechtem Ruf stehen laesst) und die Erfahrung, die einem
+  # Dorfbewohner das Neuwuerfeln nimmt (Regel neuwurf).
+  dorf:
+    ruf-gewichte:
+      major_negative: -5
+      minor_negative: -1
+      minor_positive: 1
+      major_positive: 5
+      trading: 1
+    neuwurf-erfahrung: 1
+  # Die FARMGEBIETE des Servers - je Gebiet ein Name. Nur dort stehen Server-Spawner
+  # (jeder Spawner in einem Gebiet ist einer: ohne Vorrat, nie still; dichte und
+  # spawner-ertrag gelten dort nicht, die Ertragsregel von Spielerhand schon). LEER ab
+  # Werk; das Team traegt sie ein (ein Server-Spawner entsteht mit /freimarken spawner).
+  # Je Gebiet: welt (Name aus welten:), von und bis ([x, y, z], die Ecken zaehlen mit, in
+  # beliebiger Reihenfolge; [x, z] reicht ueber die ganze Hoehe). Zwei Gebiete, die einander
+  # schneiden, werden beim Start und beim Neuladen beklagt. EINE Quelle, zwei Leser: das
+  # Entstehen (Spawner: nie stillgelegt, Farmwesenwache und Farmspawnerzweig) und der Ertrag
+  # (dichte und spawner-ertrag gelten dort nicht). Das Dorf liest sie nicht. Ein Gebiet ohne
+  # Namen (nur Leerzeichen) wird beklagt und uebersprungen. Beispiel:
+  #   farmgebiete:
+  #     eisenfarm: {welt: hochwald, von: [100, 60, 100], bis: [140, 90, 140]}
+  farmgebiete: {}
+  # BAHN-D-R49: farmschutz - neue Schluessel direkt UEBER dieser Zeile
+  #
+  # Die Pflanzen: welche Arten geschuetzt sind, was ein Spender nicht darf, und die
+  # Handspur (der Nachbruch nach einer Spielerhandlung zaehlt als Spielerhand).
+  # Die PFLANZEN [Nutzerentscheid 13.12.2026]: Ernte per Kolben, Wasser, Spender, Bauer
+  # oder Sprengung gibt es hier nicht - Handanbau, Erntesichel, Giesskanne, Kettenabbau und
+  # Stein-Generatoren bleiben. Welche Sperre gilt, steht in regeln (kolbenernte, wasserernte,
+  # kaktusfarm, spenderduenger, spenderstock, bauern, fuchs, spenderpfeil, sprengernte,
+  # zerfall, bauhinweis) - hier stehen nur ihre Werte. NEULADBAR.
+  pflanzen:
+    # Die geschuetzten Pflanzen: Blocknamen von Minecraft, dazu das Sammelwort crops
+    # (Weizen, Karotten, Kartoffeln, Rote Bete, Stiele ...). Gras, Farn und Blumen stehen
+    # NICHT hier - sonst hielte jede Kolbentuer mit einer Blume davor an. Ein unbekannter
+    # Name faellt weg und wird beim Start und beim Neuladen beklagt.
+    arten: [crops, sugar_cane, bamboo, cactus, cactus_flower, kelp, kelp_plant, pumpkin,
+            melon, cocoa, nether_wart, sweet_berry_bush, chorus_plant, chorus_flower,
+            cave_vines, cave_vines_plant, twisting_vines, twisting_vines_plant,
+            weeping_vines, weeping_vines_plant, brown_mushroom, red_mushroom, sea_pickle]
+    # Was ein Spender nicht an Pflanzen ausgeben darf (spenderduenger) - das Mehl bleibt drin.
+    spender-gegenstaende: [bone_meal]
+    # Was ein Spender am Bienenstock nicht benutzen darf (spenderstock).
+    stock-gegenstaende: [shears, glass_bottle]
+    # Die HANDSPUR: Bricht ein Spieler eine Pflanze, faellt der Nachbruch derselben Saeule
+    # (Zuckerrohr, Bambus, Chorus, Kakao) einen Tick spaeter ohne Spieler. Die Spur legt ihn
+    # als Spielerhand aus: ticks lang, hoehe Bloecke nach oben und unten, seitlich weite
+    # (0 = nur die Saeule), beim Chorus chorus-weite (ganze Baeume fallen). Kolbenbrueche
+    # fragen die Spur nie. Mehr Weite oeffnet einem Spieler mehr der Umgebung.
+    handspur: {ticks: 60, hoehe: 32, weite: 0, chorus-weite: 8}
+    # Beim Bau einer Maschine (bauhinweis-bloecke) bis bauhinweis-abstand Bloecke neben einer
+    # Pflanze bekommt der Spieler einen Satz, hoechstens alle bauhinweis-minuten Minuten.
+    # Nichts wird abgebrochen.
+    bauhinweis-minuten: 30
+    bauhinweis-bloecke: [piston, sticky_piston, observer, dispenser]
+    bauhinweis-abstand: 2
+  # BAHN-E-R49: farmschutz - neue Schluessel direkt UEBER dieser Zeile
 # BAHN-V45: neue Abschnitte direkt UEBER dieser Zeile
 # DIE GRENZEN JE CHUNK [11.12.2026, F40] - gegen Redstone- und Trichterlawinen (Plan 13).
 #
@@ -7383,3 +7772,5 @@ chunkgrenzen:
   # unbekannter Grund gibt eine Klage). village_defense = Eisengolem aus Dorf-Farmen,
   # nether_portal = Goldfarm, slime_split, duplication (Allay), beehive, ocelot_baby.
   wesen-gruende: [breeding, spawner_egg, dispense_egg, egg, spawner, build_irongolem, build_snowman, build_wither, bucket, village_defense, nether_portal, slime_split, duplication, beehive, ocelot_baby]
+
+# BAHN-G-R49: neue Abschnitte (Ueberfaelle, nur falls die config.yml etwas braucht) direkt UEBER dieser Zeile

@@ -4,16 +4,24 @@ import de.freimarken.kern.Einheit;
 import de.freimarken.kern.Weltregel;
 import de.freimarken.kern.Weltregelwerte;
 import de.freimarken.kern.Zustaendigkeit;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Vehicle;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBurnEvent;
@@ -73,6 +81,27 @@ import org.bukkit.event.hanging.HangingBreakEvent;
  * Ein Abbild im Feld waere ein Schutz, der sich erst beim naechsten Serverstart aendert -
  * und genau dann braucht man ihn, wenn gerade etwas passiert.
  *
+ * <p><b>DER BESITZSCHUTZ [13.12.2026, R49 Bahn B]</b> - die zweite Haelfte der drei
+ * weltweiten Regeln. Greift {@code explosion}, {@code feuer} oder {@code wesen} in einer
+ * Welt NICHT weltweit, fragen die sechs weltweiten Zuhoerer zusaetzlich den BESITZ: Steht
+ * die Regel in {@code weltschutz.besitz}, bleibt jeder Block, der einer Einheit gehoert,
+ * stehen - Parzelle, Grundstueck, Insel, Wolke und die Hochwald-Sicherung (die zweite
+ * Quelle, {@link Besitzschutz#ausserhalb}). Anlass: Im Hochwald sprengten Creeper, TNT und
+ * Wither gesicherte Felder, Verwuester frassen dort Laub und Felder - die feste Regel
+ * "in einer Sicherung baut nur der Eigentuemer" galt nur fuer Spieler.
+ * <ul>
+ *   <li>Explosion, Wesen, Bilderrahmen: entschieden wird nach dem ZIEL. Ein Creeper, der
+ *       IN der Sicherung steht, ist kein Eigentuemer. Frei bleiben nur die Wesen aus
+ *       {@code weltschutz.wesen-frei} und Geschoss oder Fahrzeug eines Spielers, der dort
+ *       bauen darf ({@link #besitzAusnahme}).</li>
+ *   <li>Ausbreitung: Feuer und Sculk nach dem Ziel (sie ersetzen Bloecke), alles andere
+ *       (Gras, Ranken, Pilze) nur als Uebergriff von aussen - wie {@link #uebergriff}.</li>
+ *   <li>Die ganz gebaute Welt (Altfurt) zaehlt hier NICHT als Besitz: Dort bleibt ihre
+ *       Zeile unter {@code weltregeln} der Schalter.</li>
+ *   <li>Eine Welt ohne Besitzquelle (Nether, End, Farmwelten) kostet nur einen Vergleich -
+ *       die Krater des Withers im Nether bleiben unberuehrt.</li>
+ * </ul>
+ *
  * <p><b>Alle Zuhoerer laufen auf HOCH und mit {@code ignoreCancelled}</b>, nicht auf
  * MONITOR: Diese Wache ENTSCHEIDET, sie beobachtet nicht. Auf MONITOR waere die
  * Entscheidung schon gefallen - das ist die Ebene, auf der das Blockbuch mitschreibt
@@ -85,6 +114,7 @@ public final class Weltwache implements Listener {
 
     private final Supplier<Weltregelwerte> werte;
     private final Map<String, Zustaendigkeit> bauwelten;
+    private final Besitzschutz besitz;
     private final Logger protokoll;
 
     private long letzteKlage;
@@ -100,6 +130,23 @@ public final class Weltwache implements Listener {
      */
     public Weltwache(Supplier<Weltregelwerte> werte,
                      Map<String, Zustaendigkeit> bauwelten, Logger protokoll) {
+        this(werte, bauwelten, Besitzschutz.KEINER, protokoll);
+    }
+
+    /**
+     * Mit dem Besitzschutz [R49 Bahn B] - siehe den Kopf.
+     *
+     * @param besitz welche weltweiten Regeln Besitz schuetzen, und die zweite Besitzquelle
+     *               (Hochwald-Sicherungen). Beides wird im Ereignis gefragt, nicht hier -
+     *               ein Neuladen wirkt also sofort.
+     */
+    public Weltwache(Supplier<Weltregelwerte> werte,
+                     Map<String, Zustaendigkeit> bauwelten, Besitzschutz besitz,
+                     Logger protokoll) {
+        if (besitz == null) {
+            throw new IllegalArgumentException("Ohne Besitzschutz - fuer keinen steht"
+                    + " Besitzschutz.KEINER");
+        }
         if (werte == null || bauwelten == null || protokoll == null) {
             throw new IllegalArgumentException("Werte, Bauwelten und Protokoll"
                     + " sind Pflicht");
@@ -124,7 +171,55 @@ public final class Weltwache implements Listener {
         }
         this.werte = werte;
         this.bauwelten = Map.copyOf(bauwelten);
+        this.besitz = besitz;
         this.protokoll = protokoll;
+    }
+
+    /**
+     * DER BESITZSCHUTZ als Naht [R49 Bahn B]: welche Regeln ihn tragen und wo Besitz
+     * AUSSERHALB der Bauwelten liegt. Das Plugin liest beides im Ereignis aus seinen
+     * Feldern (Neuladen wirkt, die Hochwaldwache entsteht erst nach dieser Wache).
+     */
+    interface Besitzschutz {
+
+        /** Welche weltweiten Regeln Besitz schuetzen ({@code weltschutz.besitz}). */
+        Set<Weltregel> regeln();
+
+        /**
+         * Besitz in einer Welt, die KEINE Bauwelt ist - heute die Hochwald-Sicherungen.
+         * {@code null} heisst: dort gehoert niemandem etwas.
+         */
+        Zustaendigkeit ausserhalb(String weltschluessel);
+
+        /**
+         * Wesensarten, deren Blockaenderung auch IM Besitz frei ist ({@code
+         * weltschutz.wesen-frei}, Namen wie {@code turtle}) - Zucht statt Schaden:
+         * Schildkroetenei, Froschlaich, Bienen am Feld. Ohne Eintrag: keine.
+         */
+        default Set<String> wesenFrei() {
+            return Set.of();
+        }
+
+        /**
+         * Darf dieser Spieler hier bauen? Gefragt fuer den SCHUETZEN eines Geschosses und den
+         * FAHRER eines Fahrzeugs - dieselbe Kette wie die Schutzwache. Ohne Antwort: nein.
+         */
+        default boolean darfBauen(Player spieler, Location ort) {
+            return false;
+        }
+
+        /** Kein Besitzschutz - die Wache verhaelt sich wie vor R49. */
+        Besitzschutz KEINER = new Besitzschutz() {
+            @Override
+            public Set<Weltregel> regeln() {
+                return Set.of();
+            }
+
+            @Override
+            public Zustaendigkeit ausserhalb(String weltschluessel) {
+                return null;
+            }
+        };
     }
 
     // === Die drei weltweiten Regeln =========================================
@@ -143,6 +238,8 @@ public final class Weltwache implements Listener {
     public void beimSprengen(EntityExplodeEvent ereignis) {
         if (weltweitGreift(ereignis.getLocation(), Weltregel.EXPLOSION)) {
             ereignis.blockList().clear();
+        } else if (besitzGreift(ereignis.getLocation(), Weltregel.EXPLOSION)) {
+            nimmBesitzHeraus(ereignis.getLocation().getWorld(), ereignis.blockList());
         }
     }
 
@@ -156,9 +253,11 @@ public final class Weltwache implements Listener {
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGH,
             ignoreCancelled = true)
     public void beimBlocksprengen(BlockExplodeEvent ereignis) {
-        if (weltweitGreift(ereignis.getBlock().getLocation(),
-                Weltregel.EXPLOSION)) {
+        Location ort = ereignis.getBlock().getLocation();
+        if (weltweitGreift(ort, Weltregel.EXPLOSION)) {
             ereignis.blockList().clear();
+        } else if (besitzGreift(ort, Weltregel.EXPLOSION)) {
+            nimmBesitzHeraus(ort.getWorld(), ereignis.blockList());
         }
     }
 
@@ -166,8 +265,10 @@ public final class Weltwache implements Listener {
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGH,
             ignoreCancelled = true)
     public void beimAbbrennen(BlockBurnEvent ereignis) {
-        if (weltweitGreift(ereignis.getBlock().getLocation(),
-                Weltregel.FEUER)) {
+        Location ort = ereignis.getBlock().getLocation();
+        if (weltweitGreift(ort, Weltregel.FEUER)) {
+            ereignis.setCancelled(true);
+        } else if (besitzGreift(ort, Weltregel.FEUER) && imBesitz(ort)) {
             ereignis.setCancelled(true);
         }
     }
@@ -185,8 +286,12 @@ public final class Weltwache implements Listener {
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGH,
             ignoreCancelled = true)
     public void beimAusbreiten(BlockSpreadEvent ereignis) {
-        if (weltweitGreift(ereignis.getBlock().getLocation(),
-                Weltregel.FEUER)) {
+        Location ort = ereignis.getBlock().getLocation();
+        if (weltweitGreift(ort, Weltregel.FEUER)) {
+            ereignis.setCancelled(true);
+        } else if (besitzGreift(ort, Weltregel.FEUER)
+                && ausbreitungTrifftBesitz(ereignis.getSource().getLocation(), ort,
+                        ereignis.getNewState().getType())) {
             ereignis.setCancelled(true);
         }
     }
@@ -212,9 +317,61 @@ public final class Weltwache implements Listener {
         if (!wesenZaehlt(ereignis.getEntityType())) {
             return;
         }
-        if (weltweitGreift(ereignis.getBlock().getLocation(), Weltregel.WESEN)) {
+        Location ort = ereignis.getBlock().getLocation();
+        if (weltweitGreift(ort, Weltregel.WESEN)) {
+            ereignis.setCancelled(true);
+        } else if (!(ereignis.getEntity() instanceof Player)
+                && besitzGreift(ort, Weltregel.WESEN) && imBesitz(ort)
+                && !besitzAusnahme(ereignis.getEntity(), ort)) {
+            // Der SPIELER ist Sache der Schutzwache (darfHandeln) - hier nur Wesen.
             ereignis.setCancelled(true);
         }
+    }
+
+    /**
+     * Die Ausnahmen im Besitz [R49 Bahn B, Behebung]: Was hier frei bleibt, ist Spiel und
+     * kein Schaden. Erst gefragt, wenn der Block einer Einheit gehoert.
+     * <ul>
+     *   <li>Eine Wesensart aus {@code weltschutz.wesen-frei} (ab Werk Schildkroete, Frosch,
+     *       Biene, Schnueffler) - sonst legt die Schildkroete in der eigenen Sicherung nie
+     *       ein Ei.</li>
+     *   <li>Das Geschoss eines Spielers (Pfeil, Dreizack auf TNT, Krug, Chorusbluete) und das
+     *       Fahrzeug, das ein Spieler lenkt (Boot auf der Seerose) - aber nur, wenn DIESER
+     *       Spieler dort bauen darf. Ein fremder Schuetze, ein Skelett, ein Werfer und ein
+     *       leeres Boot bleiben gesperrt.</li>
+     * </ul>
+     */
+    boolean besitzAusnahme(Entity wesen, Location ort) {
+        if (wesen == null) {
+            return false;
+        }
+        if (wesenFrei(besitz.wesenFrei(), wesen.getType())) {
+            return true;
+        }
+        Player hand = spielerhand(wesen);
+        return hand != null && besitz.darfBauen(hand, ort);
+    }
+
+    /** Steht diese Wesensart in der Liste? Namen klein, wie in der Datei. */
+    static boolean wesenFrei(Set<String> frei, EntityType art) {
+        return art != null && !frei.isEmpty()
+                && frei.contains(art.name().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Der Spieler hinter einem Geschoss (Schuetze) oder Fahrzeug (der erste Mitfahrer lenkt).
+     * {@code null}, wenn keiner dahintersteht - Werfer, Skelett, leeres Boot.
+     */
+    static Player spielerhand(Entity wesen) {
+        if (wesen instanceof Projectile geschoss) {
+            return geschoss.getShooter() instanceof Player schuetze ? schuetze : null;
+        }
+        if (wesen instanceof Vehicle) {
+            List<Entity> mitfahrer = wesen.getPassengers();
+            return !mitfahrer.isEmpty() && mitfahrer.get(0) instanceof Player fahrer
+                    ? fahrer : null;
+        }
+        return null;
     }
 
     // === Die zwei Grenzregeln ===============================================
@@ -309,8 +466,10 @@ public final class Weltwache implements Listener {
         if (!istSprengursache(ereignis.getCause())) {
             return;
         }
-        if (weltweitGreift(ereignis.getEntity().getLocation(),
-                Weltregel.EXPLOSION)) {
+        Location ort = ereignis.getEntity().getLocation();
+        if (weltweitGreift(ort, Weltregel.EXPLOSION)) {
+            ereignis.setCancelled(true);
+        } else if (besitzGreift(ort, Weltregel.EXPLOSION) && imBesitz(ort)) {
             ereignis.setCancelled(true);
         }
     }
@@ -488,6 +647,113 @@ public final class Weltwache implements Listener {
                     + " fremdem Grund greifen und auf freiem Grund nicht.");
         }
         return greift(ort, regel);
+    }
+
+    // === Der Besitzschutz [R49 Bahn B] - siehe den Kopf =======================
+
+    /**
+     * Greift der Besitzschutz dieser Regel an diesem Ort? Erst die Regel (ein Mengenblick),
+     * dann die Welt (ein Kartenblick) - eine Welt ohne Besitzquelle fragt nie ein Buch.
+     */
+    boolean besitzGreift(Location ort, Weltregel regel) {
+        if (!regel.giltWeltweit()) {
+            throw new IllegalArgumentException(regel.schluessel() + " ist eine Grenzregel"
+                    + " - der Besitzschutz gehoert zu den weltweiten Regeln.");
+        }
+        if (ort == null || !besitz.regeln().contains(regel)) {
+            return false;
+        }
+        World welt = ort.getWorld();
+        return welt != null && besitzquelle(welt.key().asString()) != null;
+    }
+
+    /**
+     * Wer in dieser Welt Besitz kennt: die Bauwelt mit Einheiten, sonst die zweite Quelle.
+     * Die ganz gebaute Welt NICHT - dort schaltet {@code weltregeln} (siehe Kopf).
+     */
+    Zustaendigkeit besitzquelle(String weltschluessel) {
+        Zustaendigkeit wer = bauwelten.get(weltschluessel);
+        if (wer != null) {
+            return wer.ganzGebaut() ? null : wer;
+        }
+        return besitz.ausserhalb(weltschluessel);
+    }
+
+    /** Gehoert der Block an diesem Ort einer Einheit? Eine Stoerung heisst JA (streng). */
+    boolean imBesitz(Location ort) {
+        World welt = ort.getWorld();
+        if (welt == null) {
+            return false;
+        }
+        String schluessel = welt.key().asString();
+        Zustaendigkeit wer = besitzquelle(schluessel);
+        return wer != null && imBesitz(wer, schluessel, ort.getBlockX(), ort.getBlockZ());
+    }
+
+    private boolean imBesitz(Zustaendigkeit wer, String schluessel, int x, int z) {
+        try {
+            return wer.fuer(schluessel, x, z).isPresent();
+        } catch (RuntimeException fehler) {
+            klageUeberAblage(fehler);
+            return true;
+        }
+    }
+
+    /**
+     * Nimmt aus einer Sprengliste jeden Block, der einer Einheit gehoert. Gefragt wird je
+     * SPALTE einmal - ein Krater hat Hunderte Bloecke, aber nur wenige Dutzend Spalten.
+     */
+    void nimmBesitzHeraus(World welt, List<Block> bloecke) {
+        if (welt == null || bloecke.isEmpty()) {
+            return;
+        }
+        String schluessel = welt.key().asString();
+        Zustaendigkeit wer = besitzquelle(schluessel);
+        if (wer == null) {
+            return;
+        }
+        Map<Long, Boolean> spalten = new HashMap<>();
+        bloecke.removeIf(block -> spalten.computeIfAbsent(
+                ((long) block.getX() << 32) ^ (block.getZ() & 0xffffffffL),
+                spalte -> imBesitz(wer, schluessel, block.getX(), block.getZ())));
+    }
+
+    /**
+     * Trifft diese Ausbreitung Besitz? Feuer und Sculk ERSETZEN Bloecke: nach dem Ziel.
+     * Gras, Ranken und Pilze nur als Uebergriff von aussen (oder aus einer anderen Einheit).
+     */
+    boolean ausbreitungTrifftBesitz(Location von, Location nach, Material neu) {
+        if (zerstoerendeAusbreitung(neu)) {
+            return imBesitz(nach);
+        }
+        World welt = nach.getWorld();
+        if (welt == null) {
+            return false;
+        }
+        String schluessel = welt.key().asString();
+        Zustaendigkeit wer = besitzquelle(schluessel);
+        if (wer == null) {
+            return false;
+        }
+        try {
+            Optional<Einheit> ziel = wer.fuer(schluessel, nach.getBlockX(), nach.getBlockZ());
+            if (ziel.isEmpty()) {
+                return false;
+            }
+            Optional<Einheit> quelle = von == null ? Optional.empty()
+                    : wer.fuer(schluessel, von.getBlockX(), von.getBlockZ());
+            return quelle.isEmpty() || !quelle.get().equals(ziel.get());
+        } catch (RuntimeException fehler) {
+            klageUeberAblage(fehler);
+            return true;
+        }
+    }
+
+    /** Feuer und Sculk - die Ausbreitung, die einen Block ERSETZT statt Luft zu fuellen. */
+    static boolean zerstoerendeAusbreitung(Material neu) {
+        return neu == Material.FIRE || neu == Material.SOUL_FIRE || neu == Material.SCULK
+                || neu == Material.SCULK_VEIN || neu == Material.SCULK_SENSOR
+                || neu == Material.SCULK_SHRIEKER || neu == Material.SCULK_CATALYST;
     }
 
     /**

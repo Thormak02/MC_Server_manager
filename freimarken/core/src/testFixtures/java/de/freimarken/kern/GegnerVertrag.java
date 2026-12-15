@@ -152,4 +152,108 @@ public abstract class GegnerVertrag {
         assertEquals(3, a.siegeSeit(T0.minusSeconds(3600L)).size());
         assertEquals(List.of(), a.siegeSeit(T0.plusSeconds(3600L)));
     }
+
+    /** Ein Sieg (oder anderer Stand) in Woche [B48] mit diesen Anteilen. */
+    private static void kampfMit(Gegnerablage a, Instant beginn, Stand stand, UUID... wer) {
+        UUID id = UUID.randomUUID();
+        a.beginne(new Kampf(id, "hochwald", "grauschatten", Weg.WILD, null, 0L, beginn,
+                Stand.OFFEN));
+        for (UUID s : wer) {
+            a.legeAnteil(id, new Gegnertopf.Anteil(s, 10L, 500, 0L));
+        }
+        if (stand != Stand.OFFEN) {
+            assertTrue(a.schliesse(id, stand));
+        }
+    }
+
+    @Test
+    @DisplayName("48b-v1 Bezwinger der Woche: nur SIEG im Zeitraum, meiste Siege, Gleichstand"
+            + " - wer zuerst, dann Kennung [B48]")
+    void wochenbeste() {
+        Gegnerablage a = ablage();
+        UUID cora = UUID.fromString("00000000-0000-0000-0000-000000045003");
+        Instant von = T0;
+        Instant bis = T0.plusSeconds(7L * 86_400L);
+        // Anna 2 Siege (letzter +2h), Bert 2 Siege (letzter +1h) - Bert war zuerst bei 2.
+        kampfMit(a, T0.plusSeconds(600L), Stand.SIEG, ANNA, BERT);
+        kampfMit(a, T0.plusSeconds(3600L), Stand.SIEG, BERT);
+        kampfMit(a, T0.plusSeconds(7200L), Stand.SIEG, ANNA);
+        // Zaehlt nicht: verfallen, offen, Rueckzug, vor und nach der Woche (bis exklusiv).
+        kampfMit(a, T0.plusSeconds(60L), Stand.VERFALLEN, ANNA, cora);
+        kampfMit(a, T0.plusSeconds(60L), Stand.OFFEN, ANNA);
+        kampfMit(a, T0.plusSeconds(60L), Stand.RUECKZUG, ANNA);
+        kampfMit(a, T0.minusSeconds(1L), Stand.SIEG, ANNA);
+        kampfMit(a, bis, Stand.SIEG, ANNA);
+        // Cora 1 Sieg genau am Anfang (von inklusive).
+        kampfMit(a, von, Stand.SIEG, cora);
+        List<Gegnerablage.Wochenplatz> beste = a.wochenbeste(von, bis, 10);
+        assertEquals(List.of(BERT, ANNA, cora), beste.stream()
+                .map(Gegnerablage.Wochenplatz::spieler).toList());
+        assertEquals(List.of(2, 2, 1), beste.stream()
+                .map(Gegnerablage.Wochenplatz::siege).toList());
+        assertEquals(T0.plusSeconds(3600L), beste.getFirst().zuletzt());
+        assertEquals(1, a.wochenbeste(von, bis, 1).size());
+        assertEquals(List.of(), a.wochenbeste(bis.plusSeconds(1L), bis.plusSeconds(60L), 5));
+        // Gleich viele Siege zur selben Zeit (eine spaetere Woche): die Kennung entscheidet.
+        Instant spaeter = T0.plusSeconds(30L * 86_400L);
+        kampfMit(a, spaeter.plusSeconds(10L), Stand.SIEG, BERT, ANNA);
+        assertEquals(List.of(ANNA, BERT), a.wochenbeste(spaeter, spaeter.plusSeconds(86_400L),
+                5).stream().map(Gegnerablage.Wochenplatz::spieler).toList());
+    }
+
+    @Test
+    @DisplayName("49a-v1 Vanilla [R49 A]: Siege je Art zaehlen SIEG und SIEG_OHNE_PLATZ;"
+            + " Ueberfaelle nie fuer Welttitel und Rangliste, wohl fuer ihre Leiter")
+    void siegeJeArtUndUeberfall() {
+        Gegnerablage a = ablage();
+        UUID mitPlatz = UUID.randomUUID();
+        UUID ohnePlatz = UUID.randomUUID();
+        UUID verfallen = UUID.randomUUID();
+        UUID ueberfall = UUID.randomUUID();
+        a.beginne(new Kampf(mitPlatz, "nether", "wither", Weg.UEBERNAHME, null, 0L, T0,
+                Stand.OFFEN));
+        a.beginne(new Kampf(ohnePlatz, "nether", "wither", Weg.UEBERNAHME, null, 0L,
+                T0.plusSeconds(60), Stand.OFFEN));
+        a.beginne(new Kampf(verfallen, "nether", "wither", Weg.UEBERNAHME, null, 0L,
+                T0.plusSeconds(120), Stand.OFFEN));
+        a.beginne(new Kampf(ueberfall, "hochwald", "ueberfall", Weg.UEBERFALL, null, 0L,
+                T0.plusSeconds(180), Stand.OFFEN));
+        for (UUID k : List.of(mitPlatz, ohnePlatz, verfallen, ueberfall)) {
+            a.legeAnteil(k, new Gegnertopf.Anteil(ANNA, 10L, 1000, 0L));
+        }
+        assertTrue(a.schliesse(mitPlatz, Stand.SIEG));
+        assertTrue(a.schliesse(ohnePlatz, Stand.SIEG_OHNE_PLATZ));
+        assertTrue(a.schliesse(verfallen, Stand.VERFALLEN));
+        assertTrue(a.schliesse(ueberfall, Stand.SIEG));
+        assertEquals(Stand.SIEG_OHNE_PLATZ, a.kampf(ohnePlatz).stand());
+        assertEquals(Weg.UEBERNAHME, a.kampf(mitPlatz).weg());
+        // Titelleiter je Art: mit und ohne Platz, nicht verfallen.
+        assertEquals(2, a.siegeArten(ANNA, java.util.Set.of("wither")));
+        assertEquals(1, a.siegeArten(ANNA, java.util.Set.of("ueberfall")));
+        assertEquals(0, a.siegeArten(BERT, java.util.Set.of("wither")));
+        assertEquals(0, a.siegeArten(ANNA, java.util.Set.of()));
+        // Welttitel: der Vanilla-Sieg zaehlt (auch ohne Platz), der Ueberfall nicht.
+        assertEquals(2, a.siege(ANNA, java.util.Set.of("nether")));
+        assertEquals(0, a.siege(ANNA, java.util.Set.of("hochwald")));
+        // Chronik: beide Siege, kein Ueberfall-Ausschluss (der Ueberfall IST ein Sieg).
+        assertEquals(List.of(mitPlatz, ohnePlatz, ueberfall),
+                a.siegeSeit(T0).stream().map(Kampf::id).toList());
+        // Rangliste: nur SIEG, kein Ueberfall.
+        List<Gegnerablage.Wochenplatz> woche = a.wochenbeste(T0, T0.plusSeconds(3600), 10);
+        assertEquals(1, woche.size());
+        assertEquals(1, woche.getFirst().siege());
+    }
+
+    @Test
+    @DisplayName("48b-v2 Bezwinger der Woche: der Riegel haelt GENAU EINMAL je Woche [B48]")
+    void wochenpreisEinmal() {
+        Gegnerablage a = ablage();
+        java.time.LocalDate woche = java.time.LocalDate.of(2026, 12, 7);
+        assertFalse(a.wochenpreisVergeben(woche));
+        assertTrue(a.merkeWochenpreis(woche, ANNA, 3, T0));
+        assertTrue(a.wochenpreisVergeben(woche));
+        assertFalse(a.merkeWochenpreis(woche, BERT, 5, T0.plusSeconds(60L)));
+        assertFalse(a.wochenpreisVergeben(woche.plusWeeks(1)));
+        assertTrue(a.merkeWochenpreis(woche.plusWeeks(1), BERT, 1, T0));
+    }
 }

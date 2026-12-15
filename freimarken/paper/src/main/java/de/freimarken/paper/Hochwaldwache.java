@@ -1,9 +1,12 @@
 package de.freimarken.paper;
 
+import de.freimarken.kern.Einheit;
 import de.freimarken.kern.Hochwaldbuch;
 import de.freimarken.kern.Sicherung;
 import de.freimarken.kern.Tat;
+import de.freimarken.kern.Zustaendigkeit;
 import java.util.Optional;
+import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -66,6 +69,51 @@ final class Hochwaldwache implements Schutzwache.Ortsregel {
                 : "-";
         return sprache.eineZeile(WacheSatz.SCHUTZ_HOCHWALD_FREMD,
                 Einsatz.von("eigentuemer", wem));
+    }
+
+    // === Die Sicherung als BESITZ ohne Spieler [13.12.2026, R49 Bahn B] ==========
+    //
+    // Die Schutzwache fragt "darf DIESER SPIELER hier bauen". Die Weltwache (Creeper, TNT,
+    // Verwuester, Feuer, Sculk) und die Ortsregel der Gegner fragen "gehoert dieser Block
+    // jemandem" - ohne Spieler. Beide Antworten kommen aus DEMSELBEN Buch.
+
+    /** Die Art der Einheit einer Hochwald-Sicherung - neben parzelle, insel, wolke ... */
+    static final String ART = "sicherung";
+
+    /** Der Weltschluessel des Hochwalds (namensraum:name). */
+    String weltschluessel() {
+        return weltschluessel;
+    }
+
+    /**
+     * Die Sicherung an dieser Stelle als {@link Einheit} - leer in jeder anderen Welt und
+     * auf Freibau. WIRFT, wenn das Buch beim Start nicht laden konnte: Der Aufrufer faengt
+     * und waehlt die strenge Richtung (Muster {@link Zustaendigkeit}).
+     */
+    Optional<Einheit> einheitAn(String welt, int x, int z) {
+        if (!weltschluessel.equals(welt)) {
+            return Optional.empty();
+        }
+        if (buch == null) {
+            throw new IllegalStateException("Die Hochwald-Sicherungen sind nicht geladen");
+        }
+        return buch.an(welt, x, z).map(s -> new Einheit(ART, s.id()));
+    }
+
+    /** Dieselbe Frage als Zustaendigkeit - fuer die Weltwache. */
+    Zustaendigkeit alsZustaendigkeit() {
+        return this::einheitAn;
+    }
+
+    /** Ob dieser Spieler an dieser Stelle Eigentuemer der Sicherung ist (ohne Buch: nein). */
+    boolean istEigen(UUID spieler, String welt, int x, int z) {
+        return spieler != null && buch != null && weltschluessel.equals(welt)
+                && buch.an(welt, x, z).map(s -> s.darfBauen(spieler)).orElse(false);
+    }
+
+    /** Die Kante eines Feldes - der Abtastschritt fuer Rechteckfragen (ohne Buch: 1). */
+    int feldgroesse() {
+        return buch == null ? 1 : buch.feldgroesse();
     }
 
     /** Die WELT entscheidet - ob dort eine Sicherung liegt, sagt erst {@link #pruefe}. */

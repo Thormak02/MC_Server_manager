@@ -1924,8 +1924,15 @@ def _befunde_plugin(q: dict[str, str]) -> list[str]:
             and "zuletzt = heute;" in im_takt):
         befunde.append("raeumung: nicht nach jedem Start")
     takt = q["takt"]
+    # Seit H49 (Spielzeit-Zwischenstand) ruft der Zeitgeber teilschlag, und jeder
+    # teile-te Teilschlag ist der volle schlag() - derselbe Zeitgeber, derselbe Faden.
+    starte = _rumpf(takt, "    void starte() {")
+    teil = _rumpf(takt, "    private void teilschlag() {")
+    zeitgeber_schlaegt = (".runTaskTimer(plugin, this::schlag" in starte
+                          or (".runTaskTimer(plugin, this::teilschlag" in starte
+                              and (chr(10) + "        schlag();") in teil))
     if not ("verknuepfraeumung.imTakt();" in _rumpf(takt, "    private void schlag() {")
-            and ".runTaskTimer(plugin, this::schlag" in _rumpf(takt, "    void starte() {")
+            and zeitgeber_schlaegt
             and "zeitgeber.cancel();" in _rumpf(takt, "    void beende() {")):
         befunde.append("takt: nicht im Takt des laufenden Servers")
     return befunde
@@ -1966,6 +1973,9 @@ def test_code_beim_spielserver_wie_das_plugin_ihn_ersetzt_und_raeumt():
                  "raeumung: nicht nach jedem Start", id="merker_mit_startwert"),
     pytest.param("takt", "                verknuepfraeumung.imTakt();", "",
                  "takt: nicht im Takt des laufenden Servers", id="nicht_im_takt"),
+    pytest.param("takt", "        teilschlag = 0;" + chr(10) + "        schlag();",
+                 "        teilschlag = 0;",
+                 "takt: nicht im Takt des laufenden Servers", id="teilschlag_ohne_schlag"),
 ])
 def test_pluginpruefung_schlaegt_an_jeder_stelle_an(datei, alt, neu, befund):
     """Gegenprobe: Jede Prüfung in ``_befunde_plugin`` meldet ihre verdorbene Abschrift -

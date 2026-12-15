@@ -36,6 +36,7 @@ regeln:
   freimarken.gegner_abklingzeit: {regel: behalten, grund: "Keine Personendaten - Abklingzeit je Welt und Gegnerart"}
   freimarken.gegner_kampf: {regel: pseudonymisieren, grund: "Beleg zu Lockmittel-Kauf und -Erstattung (Buchhaltung des Spiels) - Kennung des Beschwoerers ersetzen"}
   freimarken.gegner_anteil: {regel: loeschen, grund: "Spielstand (Siege und Anteile; das Geld steht im Buchungsbuch)"}
+  freimarken.gegner_wochenpreis: {regel: pseudonymisieren, grund: "Riegel des Wochenbesten Bezwingers (B48): je Woche EINE Zeile - geloescht zahlte die Woche ein zweites Mal; Kennung ersetzen, das Geld steht im Buchungsbuch"}
   freimarken.adresskonten: {regel: loeschen, grund: "Missbrauchsabwehr - bei laufendem Bann erst nach dessen Ende"}
   spielerseite.entbannungsantraege: {regel: loeschen, grund: "Zweck entfaellt"}
   spielerseite.entbannungsstand: {regel: loeschen, grund: "geht mit dem Antrag"}
@@ -61,6 +62,8 @@ regeln:
   freimarken.rennen_wochenzeit: {regel: loeschen, grund: "Rangliste"}
   freimarken.termin_anmeldungen: {regel: loeschen, grund: "Anmeldung"}
   freimarken.ehe: {regel: loeschen, grund: "Spielstand (Partner bekommt Hinweis)"}
+  # [N48] Beitrittshinweis an den Stadtbesitzer (letztes vergebenes Grundstueck weg).
+  freimarken.stadt_hinweise: {regel: loeschen, grund: "Hinweis an den Spieler selbst - ohne Folgen fuer andere"}
   freimarken.buendnis_mitglied: {regel: loeschen, grund: "Mitgliedschaft"}
   # --- Besitz mit Folgen fuer andere: erst uebergeben oder verfallen lassen ---
   freimarken.grundstuecke: {regel: pseudonymisieren, grund: "Besitz - Mitbauer und Stadt haengen daran"}

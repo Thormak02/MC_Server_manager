@@ -273,7 +273,7 @@ final class Stadtfrieden implements Listener {
     }
 
     /** Schreibt die Spielregeln in eine Welt und gibt "name=wert" je gesetzter Regel. */
-    private static List<String> setzeSpielregeln(World welt, Map<String, Object> regeln,
+    static List<String> setzeSpielregeln(World welt, Map<String, Object> regeln,
             Logger protokoll) {
         List<String> gesetzt = new ArrayList<>();
         for (Map.Entry<String, Object> eintrag : regeln.entrySet()) {

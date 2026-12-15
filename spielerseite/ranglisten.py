@@ -110,12 +110,14 @@ SQL_RANG_GOENNER = (
 
 # BEZWINGER [Q45 G3]: Siege über Minibosse je Spieler (Plugin: ``gegner_kampf``,
 # ``gegner_anteil``). Gezählt wird ein Kampf nur im Stand SIEG - ein Sieg mit verfallenem
-# Topf (Lava, Leere, Golem) steht als VERFALLEN und zählt nicht. Eine Zeile in
+# Topf (Lava, Leere, Golem) steht als VERFALLEN und zählt nicht. Ein Überfall (Weg
+# UEBERFALL, R49) zählt nie, auch im Stand SIEG - wie Wochenbester und Welttitel im
+# Plugin (Gegnerablage.wochenbeste). Eine Zeile in
 # ``gegner_anteil`` hat nur, wer über dem Mindestanteil lag; Zweitkonten einer Adresse
 # haben dort zusammen EINE Zeile.
 SQL_RANG_BEZWINGER = (
     "SELECT a.spieler, COUNT(a.kampf) AS wert FROM gegner_anteil a "
-    "JOIN gegner_kampf k ON k.id = a.kampf WHERE k.stand = 'SIEG' "
+    "JOIN gegner_kampf k ON k.id = a.kampf WHERE k.stand = 'SIEG' AND k.weg <> 'UEBERFALL' "
     "GROUP BY a.spieler HAVING wert > 0 ORDER BY wert DESC, a.spieler LIMIT :grenze")
 
 

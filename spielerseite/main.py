@@ -100,29 +100,27 @@ BIBLIOTHEKEN_GROESSE = 1_000_000
 BIBLIOTHEKEN_VORGAENGER = 1
 
 
-def _code_geheimnis(einstellungen: Einstellungen) -> bytes | None:
-    """Das Geheimnis der Codeablage aus der Zugangsdatei - None, wenn es fehlt (dann
-    legt die Seite wie bisher SHA-256 ab; EINE Zeile im Protokoll sagt es)."""
-    from spielerseite.zugang import SCHLUESSEL_CODE_GEHEIMNIS, ZugangFehlt, code_geheimnis, \
-        lies_properties
+def _codegeheimnisse(einstellungen: Einstellungen):
+    """[S48] Die Geheimnisse der Codes, neu gelesen bei jeder Aenderung der Zugangsdatei.
+    Fehlt das gemeinsame, sagt es EINE Zeile je Stand (ohne Wert)."""
+    from spielerseite.zugang import SCHLUESSEL_CODE_GEHEIMNIS, Codegeheimnisse
 
-    try:
-        geheimnis = code_geheimnis(lies_properties(einstellungen.zugang_datei))
-    except ZugangFehlt:
-        geheimnis = None
-    if geheimnis is None:
-        log.warning("Weder %s noch ein Kennwort in der Zugangsdatei - eingeloeste "
-                    "Codes werden ohne Geheimnis (SHA-256) abgelegt.",
+    def melde() -> None:
+        log.warning("Kein %s in der Zugangsdatei - Verknuepfcodes nur in der alten Form "
+                    "(SHA-256); der Manager traegt es vor dem naechsten Spielserverstart ein.",
                     SCHLUESSEL_CODE_GEHEIMNIS)
-    return geheimnis
+
+    geheimnisse = Codegeheimnisse(einstellungen.zugang_datei, melde)
+    geheimnisse.stand()  # Die Warnzeile schon beim Start, nicht erst beim ersten Versuch.
+    return geheimnisse
 
 
 def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | None = None,
                uhr: Uhr | None = None, schluessel: bytes | None = None,
                code_geheimnis: bytes | None = None) -> FastAPI:
     """``schluessel`` und ``code_geheimnis`` setzen nur die Proben; sonst zieht jeder Lauf
-    seinen eigenen Schluessel (``Laufzeit.schluessel``), und das Geheimnis der Codeablage
-    kommt aus der Zugangsdatei (``zugang.SCHLUESSEL_CODE_GEHEIMNIS``)."""
+    seinen eigenen Schluessel (``Laufzeit.schluessel``), und die Geheimnisse der Codes
+    kommen aus der Zugangsdatei (``zugang.Codegeheimnisse``, neu gelesen bei Aenderung)."""
     einstellungen = einstellungen or Einstellungen()
     uhr = uhr or systemuhr
     eigene_quelle = quelle is None
@@ -157,8 +155,9 @@ def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | N
         quelle=quelle,
         uhr=uhr,
         schluessel=schluessel if schluessel is not None else secrets.token_bytes(32),
-        code_geheimnis=(code_geheimnis if code_geheimnis is not None
-                        else (_code_geheimnis(einstellungen) if eigene_quelle else None)),
+        code_geheimnis=code_geheimnis,
+        codegeheimnisse=(_codegeheimnisse(einstellungen)
+                         if code_geheimnis is None and eigene_quelle else None),
         bremse=Bremse(fenster_sekunden=einstellungen.bremse_fenster_sekunden,
                       je_adresse=einstellungen.bremse_je_adresse,
                       gesamt=einstellungen.bremse_gesamt,

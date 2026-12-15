@@ -29,19 +29,23 @@ class GedenkBahnDTest {
             Map.entry("daten/src/test/java/de/freimarken/daten/SchemaTest.java", 1),
             Map.entry("paper/src/main/java/de/freimarken/paper/Einzeiler.java", 2),
             Map.entry("paper/src/main/java/de/freimarken/paper/Figurenliste.java", 1),
-            Map.entry("paper/src/main/java/de/freimarken/paper/FreimarkenPlugin.java", 4),
+            // [N49] +6 R49-Anker (Felder, Anmeldung, Leser, Bericht, Beenden, Methoden).
+            Map.entry("paper/src/main/java/de/freimarken/paper/FreimarkenPlugin.java", 10),
             Map.entry("paper/src/main/java/de/freimarken/paper/Hilfeplan.java", 7),
             Map.entry("paper/src/main/java/de/freimarken/paper/MarkSatz.java", 1),
             Map.entry("paper/src/main/java/de/freimarken/paper/Sprachschluessel.java", 1),
-            Map.entry("paper/src/main/resources/config.yml", 1),
+            // [N49] +1 R49-Anker im Abschnitt farmschutz.
+            Map.entry("paper/src/main/resources/config.yml", 2),
             Map.entry("paper/src/main/resources/plugin.yml", 1),
-            Map.entry("paper/src/main/resources/sprache-vorlage.yml", 2),
+            // [N49] +1 R49-Anker (eigener Satzbereich je Bahn).
+            Map.entry("paper/src/main/resources/sprache-vorlage.yml", 3),
             Map.entry("paper/src/test/java/de/freimarken/paper/BildGleichTest.java", 1),
             Map.entry("paper/src/test/java/de/freimarken/paper/GrenzeTest.java", 8),
             Map.entry("paper/src/test/java/de/freimarken/paper/HilfeBefehlTest.java", 3),
             Map.entry("paper/src/test/java/de/freimarken/paper/SprachstandTest.java", 1),
             Map.entry("paper/src/test/java/de/freimarken/paper/VorlageTest.java", 2),
-            Map.entry("../app/assets/freimarken_felder.yml", 14));
+            // [N49] +1 R49-Anker auf der Seite farmschutz.
+            Map.entry("../app/assets/freimarken_felder.yml", 15));
 
     /**
      * Die Ankerworte zusammengesetzt: Stuende das Wort im Klartext hier, faende die

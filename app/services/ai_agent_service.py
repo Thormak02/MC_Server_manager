@@ -1055,6 +1055,10 @@ def _tue_archiv_ansehen(db: Session, user: User, server: Server | None, p: dict)
 
     pfad = str(p.get("pfad") or "").strip()
     eintrag = str(p.get("eintrag") or "").strip().replace(chr(92), "/")
+    from app.services.code_geheimnis_service import DATEINAME, ist_geheimnisdatei
+
+    if eintrag and ist_geheimnisdatei(eintrag):
+        raise AgentFehler(DATEINAME + " bleibt zu - das ist das Geheimnis der Codes.")
     if not pfad:
         if server is None:
             raise AgentFehler("Ohne server_id braucht es den vollen Pfad des Archivs.")

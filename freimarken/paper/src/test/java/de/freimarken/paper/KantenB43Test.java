@@ -63,12 +63,17 @@ class KantenB43Test {
         int stelle = plugin.indexOf("neu.raeumeAbgelaufeneAb()");
         assertTrue(plugin.substring(Math.max(0, stelle - 120), stelle)
                 .contains("runTaskTimer(this, () -> {"), "im runTaskTimer");
+        // [N48] Die verlorene Auflage erkennt seit dem 13.12.2026 das Freistadtbuch an EINER
+        // Stelle: Grundstuecksbuch.kaufe und loeseAuf fragen seine Wache vor und nach der Tat
+        // (Proben in StadthinweisBahnN48Test), das Plugin haengt sie ein. Die Befehle haben
+        // keinen eigenen Weg mehr dazu.
         String freistadt = Quellen.ohneKommentare(Quellen.text(
                 ordner.resolve("FreistadtBefehle.java")));
-        assertEquals(3, zaehle(freistadt, "meldeAuflageVerloren("),
-                "Definition + Kauf + Aufloesen");
-        assertEquals(3, zaehle(freistadt, "auflageVorher("),
-                "Definition + Kauf + Aufloesen");
+        assertEquals(0, zaehle(freistadt, "meldeAuflageVerloren("), "kein zweiter Weg");
+        assertEquals(0, zaehle(freistadt, "auflageVorher("), "kein zweiter Weg");
+        assertEquals(1, zaehle(plugin,
+                "grundstuecksbuch.gibAuflagenwache(freistadtbuch.auflagenwache())"),
+                "die Wache haengt am Grundstuecksbuch");
         String buendnis = Quellen.ohneKommentare(Quellen.text(
                 ordner.resolve("BuendnisBefehle.java")));
         assertEquals(1, zaehle(buendnis, "b.besitzerNachziehen(staedte, wer)"));

@@ -569,15 +569,28 @@ class MarkBefehlTest {
                 "stadtbanner-kreuz", "stadtbanner-schraegkreuz",
                 "titel-baumeister",
                 // [Q45 G3] die Titel der Minibosse
+                "titel-bezwinger-der-woche",
                 "titel-bezwinger-end", "titel-bezwinger-hafenwerder", "titel-bezwinger-hochwald",
                 "titel-bezwinger-kornmark", "titel-bezwinger-nether",
                 "titel-bezwinger-stollenberg", "titel-bezwinger-wolkenwerder",
+                // [R49 A] die Titelleitern der Vanilla-Bosse und der Dorfretter
+                "titel-dorfretter", "titel-drachenbann", "titel-drachentoeter",
                 "titel-entdecker", "titel-erntedank",
                 "titel-faehrtenleser", "titel-goenner", "titel-hafenkapitaen",
-                "titel-himmelsstuermer", "titel-kaufherr", "titel-maezen", "titel-maienkoenig",
+                // [B48] die Stufen 10 (Held) und 50 (Legende)
+                "titel-held-end", "titel-held-hafenwerder", "titel-held-hochwald",
+                "titel-held-kornmark", "titel-held-nether", "titel-held-stollenberg",
+                "titel-held-wolkenwerder", "titel-herr-des-endes",
+                "titel-himmelsstuermer", "titel-kaufherr",
+                "titel-legende-end", "titel-legende-hafenwerder", "titel-legende-hochwald",
+                "titel-legende-kornmark", "titel-legende-nether",
+                "titel-legende-stollenberg", "titel-legende-wolkenwerder",
+                "titel-maezen", "titel-maienkoenig",
                 "titel-meisterschuetze", "titel-reiter", "titel-seefahrer",
-                "titel-spurensucher", "titel-stadtvater", "titel-turmlaeufer",
-                "titel-wanderer", "titel-weltenbummler", "titel-winterwanderer",
+                "titel-seelenfuerst", "titel-spurensucher", "titel-stadtvater",
+                "titel-stille-der-tiefe", "titel-tiefenlegende", "titel-turmlaeufer",
+                "titel-waerterbezwinger", "titel-wanderer", "titel-weltenbummler",
+                "titel-winterwanderer", "titel-witherbezwinger", "titel-witherlegende",
                 "titel-zunftbruder");
         assertEquals(kosmetik, stand.baum().vorschlaege("mark muenzhaus tragen ", spieler));
         assertEquals(kosmetik, stand.baum().vorschlaege("mark muenzhaus ablegen ", spieler));

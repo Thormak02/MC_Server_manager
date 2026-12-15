@@ -88,10 +88,14 @@ final class Bautenliste {
         String welt = welt(wurzel);
         ConfigurationSection abschnitt = wurzel.getConfigurationSection(PFAD_HAEUSER);
         if (abschnitt == null || abschnitt.getKeys(false).isEmpty()) {
+            // [N48, Z47-Rest] Der Start setzt nur, was als Datei unter plugins/Freimarken/
+            // bauten/ liegt - ein Eintrag allein setzt nichts (Altfurtaufbau: ohne Datei
+            // klagt der Start und laesst die Stelle stehen).
             bericht.add("Keine Platzhalterbauten: " + PFAD_HAEUSER + " ist leer. Wer"
                     + " Altfurt von Hand gebaut hat, laesst das so - sonst traegst du je"
-                    + " Gebaeude zwei Ecken und die Tuerseite ein, und der naechste Start"
-                    + " setzt es.");
+                    + " Gebaeude zwei Ecken und die Tuerseite ein und sicherst es mit"
+                    + " /freimarken altfurt sichern; gesetzt wird beim Start nur, was als"
+                    + " Datei in plugins/Freimarken/" + Strukturgriff.ORDNER + "/ liegt.");
             return new Ergebnis(welt, Bautenverzeichnis.ohneBauten(), klagen, bericht);
         }
 

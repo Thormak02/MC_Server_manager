@@ -41,6 +41,23 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
 
     /** Der Unterabschnitt selbst - kein Wert, sondern der Ort, an dem die Werte stehen. */
     public static final String PFAD_KOSMETIK = "muenzhaus.kosmetik";
+    /**
+     * Wie viele Posten die Kosmetik hoechstens hat - DIE DATEI [R49 A, "alles variabel"]:
+     * {@code muenzhaus.kosmetik.hoechstens-posten}. Mehr Posten fallen von hinten weg (mit
+     * Klage, die sie nennt) - nie die ganze Liste.
+     */
+    public static final String PFAD_HOECHSTENS_POSTEN = PFAD_KOSMETIK + ".hoechstens-posten";
+    /**
+     * Die Postengrenze ab Werk [R49 A]: 100. Die Vorgabe hat 89 Posten (79 nach B48, dazu
+     * die Titelleitern der Vanilla-Bosse 1/10/50 und der Dorfretter) - es bleiben 11 Plaetze
+     * fuer eigene Posten des Betreibers. Das Kosmetik-Menue (R48) traegt sie seitenweise.
+     */
+    public static final int POSTENGRENZE_VORGABE = 100;
+    /**
+     * Der Riegel UEBER der Datei [R49 A]: hoeher laesst sich hoechstens-posten nicht setzen -
+     * ein vertippter Wert ("1000") soll keine Liste ohne Ende erlauben.
+     */
+    public static final int HOECHSTE_POSTENZAHL = 200;
 
     /** Die Posten - je Posten ein Abschnitt. */
     public static final String PFAD_POSTEN = PFAD_KOSMETIK + ".posten";
@@ -482,6 +499,60 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
                     new Kosmetikposten.Titel()),
             Kosmetikposten.nurAlsBelohnung("titel-bezwinger-hafenwerder", Kosmetikart.TITEL,
                     new Kosmetikposten.Titel()),
+            // Die Stufen 10 und 50 je Welt und der Wochenbeste Bezwinger [B48]. NUR ALS
+            // BELOHNUNG.
+            Kosmetikposten.nurAlsBelohnung("titel-held-hochwald", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-legende-hochwald", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-held-kornmark", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-legende-kornmark", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-held-stollenberg", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-legende-stollenberg", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-held-nether", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-legende-nether", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-held-end", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-legende-end", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-held-wolkenwerder", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-legende-wolkenwerder", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-held-hafenwerder", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-legende-hafenwerder", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-bezwinger-der-woche", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            // DIE TITELLEITERN DER VANILLA-BOSSE [R49 A] (gegner.yml titel.arten): 1/10/50
+            // Siege ueber Wither, Waerter und Drache, dazu der Dorfretter (Ueberfaelle).
+            Kosmetikposten.nurAlsBelohnung("titel-witherbezwinger", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-seelenfuerst", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-witherlegende", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-waerterbezwinger", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-stille-der-tiefe", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-tiefenlegende", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-drachentoeter", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-drachenbann", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-herr-des-endes", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
+            Kosmetikposten.nurAlsBelohnung("titel-dorfretter", Kosmetikart.TITEL,
+                    new Kosmetikposten.Titel()),
             new Kosmetikposten("namensfarbe-gold", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
                     new Kosmetikposten.Namensfarbe("gold")),
             new Kosmetikposten("namensfarbe-aqua", Kosmetikart.NAMENSFARBE, 4L, Map.of(),
@@ -627,9 +698,9 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
             throw new IllegalArgumentException("Kosmetik ohne Postenliste gibt es nicht -"
                     + " eine LEERE Liste ist erlaubt, null nicht");
         }
-        if (posten.size() > Muenzwerte.HOECHSTE_POSTENZAHL) {
+        if (posten.size() > HOECHSTE_POSTENZAHL) {
             throw new IllegalArgumentException("Die Kosmetik hat " + posten.size()
-                    + " Posten, erlaubt sind " + Muenzwerte.HOECHSTE_POSTENZAHL + ".");
+                    + " Posten, erlaubt sind " + HOECHSTE_POSTENZAHL + ".");
         }
         var gesehen = new LinkedHashSet<String>();
         for (Kosmetikposten eines : posten) {

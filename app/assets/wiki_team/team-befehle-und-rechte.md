@@ -62,6 +62,7 @@ Diese Rechte stehen ab Werk auf **true** - jeder darf, bedient wird am Ort per M
 | `freimarken.pferd` | Stallmeister Ulrich (Menue `gestuet`, Knopf Pferd rufen) | `/pferd`, `/pferd rufen`, `/pferd heim` |
 | `freimarken.mitglied` | eigener Mitgliedsstand | `/mitglied`, `/mitglied abzeichen an\|aus`, `/mitglied tafel an\|aus` |
 | `freimarken.freistadt` | Stadtmenue der Freistadt, in der man steht | `/freistadt` ohne Argument (Besitzer-Taten laufen ueber Besitz und Kassenrecht) |
+| `freimarken.ueberfall` | Seite Ueberfaelle im Chat (dieselbe wie beim Jaeger im Forsttor) | `/ueberfall` (Welten, Regeln, eigener Dorfretter-Stand; nur lesen) |
 | `freimarken.lockmittel` | Lockmittelhaendler Hagen im Forsttor (Menue `lockmittel`, siehe [[altfurt-pflege]]) | `/lockmittel` (Preisliste), `/lockmittel kaufen <art> <preis>` (der Ja-Knopf tippt genau das; ein geaenderter Preis bucht nicht) |
 | `freimarken.vorrat.nutzen` | Vorratshaendler Wendelin (Menue `vorrat`) | `/vorrat`, `/vorrat kaufen <ware> [bestaetigen [preis [ladungen]]]`, `/vorrat feuerwerk`, `/vorrat ausruf [text]`, `/vorrat konfetti [an\|aus]` |
 | `freimarken.auktion.nutzen` | Auktionator Hinrich im Kaufmannskontor (Menue `auktion`, siehe [[altfurt-pflege]]) | `/auktion`, `/auktion liste [seite]`, `/auktion einstellen <stunden> [startgebot [sofortkauf]]`, `/auktion bieten <nr> [betrag]`, `/auktion zurueckziehen <nr>` |

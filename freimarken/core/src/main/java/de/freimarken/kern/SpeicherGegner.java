@@ -13,6 +13,7 @@ public final class SpeicherGegner implements Gegnerablage {
     private final Map<String, Instant> abkling = new LinkedHashMap<>();
     private final Map<UUID, Kampf> kaempfe = new LinkedHashMap<>();
     private final Map<UUID, Map<UUID, Gegnertopf.Anteil>> anteile = new LinkedHashMap<>();
+    private final Map<java.time.LocalDate, UUID> wochenpreise = new LinkedHashMap<>();
 
     @Override
     public synchronized Map<String, Instant> abklingzeiten() {
@@ -66,7 +67,7 @@ public final class SpeicherGegner implements Gegnerablage {
     public synchronized List<Kampf> siegeSeit(Instant seit) {
         List<Kampf> aus = new ArrayList<>();
         for (Kampf k : kaempfe.values()) {
-            if (k.stand() == Stand.SIEG && !k.begonnen().isBefore(seit)) {
+            if (k.stand().istSieg() && !k.begonnen().isBefore(seit)) {
                 aus.add(k);
             }
         }
@@ -99,11 +100,64 @@ public final class SpeicherGegner implements Gegnerablage {
         int n = 0;
         for (Map.Entry<UUID, Map<UUID, Gegnertopf.Anteil>> e : anteile.entrySet()) {
             Kampf k = kaempfe.get(e.getKey());
-            if (k != null && k.stand() == Stand.SIEG && welten.contains(k.welt())
+            if (k != null && k.stand().istSieg() && k.weg() != Weg.UEBERFALL
+                    && welten.contains(k.welt()) && e.getValue().containsKey(spieler)) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    @Override
+    public synchronized int siegeArten(UUID spieler, java.util.Set<String> arten) {
+        int n = 0;
+        for (Map.Entry<UUID, Map<UUID, Gegnertopf.Anteil>> e : anteile.entrySet()) {
+            Kampf k = kaempfe.get(e.getKey());
+            if (k != null && k.stand().istSieg() && arten.contains(k.art())
                     && e.getValue().containsKey(spieler)) {
                 n++;
             }
         }
         return n;
+    }
+
+    @Override
+    public synchronized List<Wochenplatz> wochenbeste(Instant von, Instant bis,
+                                                      int hoechstens) {
+        Map<UUID, Integer> siege = new LinkedHashMap<>();
+        Map<UUID, Instant> zuletzt = new LinkedHashMap<>();
+        for (Map.Entry<UUID, Map<UUID, Gegnertopf.Anteil>> e : anteile.entrySet()) {
+            Kampf k = kaempfe.get(e.getKey());
+            if (k == null || k.stand() != Stand.SIEG || k.weg() == Weg.UEBERFALL
+                    || k.begonnen().isBefore(von)
+                    || !k.begonnen().isBefore(bis)) {
+                continue;
+            }
+            for (UUID spieler : e.getValue().keySet()) {
+                siege.merge(spieler, 1, Integer::sum);
+                zuletzt.merge(spieler, k.begonnen(), (a, b) -> a.isAfter(b) ? a : b);
+            }
+        }
+        List<Wochenplatz> aus = new ArrayList<>();
+        siege.forEach((spieler, n) -> aus.add(new Wochenplatz(spieler, n,
+                zuletzt.get(spieler))));
+        aus.sort(java.util.Comparator.comparingInt(Wochenplatz::siege).reversed()
+                .thenComparing(Wochenplatz::zuletzt)
+                .thenComparing(p -> p.spieler().toString()));
+        return List.copyOf(aus.subList(0, Math.min(Math.max(0, hoechstens), aus.size())));
+    }
+
+    @Override
+    public synchronized boolean wochenpreisVergeben(java.time.LocalDate woche) {
+        return wochenpreise.containsKey(woche);
+    }
+
+    @Override
+    public synchronized boolean merkeWochenpreis(java.time.LocalDate woche, UUID spieler,
+                                                 int siege, Instant jetzt) {
+        if (woche == null || spieler == null || jetzt == null) {
+            throw new IllegalArgumentException("Ein Wochenpreis braucht Woche, Spieler und Zeit");
+        }
+        return wochenpreise.putIfAbsent(woche, spieler) == null;
     }
 }

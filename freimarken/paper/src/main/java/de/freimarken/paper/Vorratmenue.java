@@ -1,5 +1,6 @@
 package de.freimarken.paper;
 
+import de.freimarken.kern.Parzelle;
 import de.freimarken.kern.Vorratsart;
 import de.freimarken.kern.Vorratskauf;
 import de.freimarken.kern.Vorratswerte;
@@ -7,7 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import org.bukkit.entity.Player;
 
 /**
  * Das Menue des Vorratshaendlers im Muenzhaus [10.12.2026, A31, A7 Stufe 2] - die Figur mit
@@ -25,20 +28,42 @@ final class Vorratmenue {
     /** Die Ja-Seite einer Ware: {@code vk:<posten>}. */
     static final String KAUF = "vk:";
 
+    /** Das Fach des Knopfes "Meine Kosmetik" auf der Startseite [K48]. */
+    static final int FACH_KOSMETIK = 18;
+
     private final Supplier<Vorratskauf> kauf;
     private final Sprache sprache;
+    /** Die Seite "Meine Kosmetik" [K48]; null = ohne Kosmetikseite (die Proben vor K48). */
+    private final Kosmetikmenue kosmetik;
+    private final Function<Player, Optional<Parzelle>> stadtHier;
 
     Vorratmenue(Supplier<Vorratskauf> kauf, Sprache sprache) {
+        this(kauf, sprache, null, null);
+    }
+
+    Vorratmenue(Supplier<Vorratskauf> kauf, Sprache sprache, Kosmetikmenue kosmetik,
+                Function<Player, Optional<Parzelle>> stadtHier) {
         if (kauf == null || sprache == null) {
             throw new IllegalArgumentException("Das Vorratsmenue braucht Kauf und Sprache");
         }
         this.kauf = kauf;
         this.sprache = sprache;
+        this.kosmetik = kosmetik;
+        this.stadtHier = stadtHier == null ? wer -> Optional.empty() : stadtHier;
     }
 
     /** Die Naht zum Ortsmenue: Zeichnen oder - bei Stoerung - eine Zeile im Chat. */
     Ortsmenues.Ortsseite alsOrtsseite() {
         return (wer, figur, seite) -> {
+            if (kosmetik != null && Kosmetikmenue.istSeite(seite)) {
+                Optional<Menuetafel> meine = kosmetik.seite(wer.getUniqueId(),
+                        stadtHier.apply(wer), seite);
+                if (meine.isEmpty()) {
+                    Kosmetiktext.gestoertZeilen(sprache).forEach(wer::sendMessage);
+                    return null;
+                }
+                return meine.get();
+            }
             Optional<Menuetafel> tafel = seite(wer.getUniqueId(), seite);
             if (tafel.isEmpty()) {
                 sprache.bau(VorratSatz.GESTOERT, 1L, Einsatz.keine()).forEach(wer::sendMessage);
@@ -108,6 +133,9 @@ final class Vorratmenue {
                 new Menuetafel.Ziel.Befehl(konfettiAn ? "vorrat konfetti aus"
                         : "vorrat konfetti an"),
                 Einsatz.von("bestand", k.buch().ladungen(wer, Vorratsart.KONFETTI))));
+        if (kosmetik != null) {
+            eintraege.add(Kosmetikmenue.knopf(FACH_KOSMETIK));
+        }
         return new Menuetafel(VorratSatz.MENUE_TITEL, 3, eintraege);
     }
 

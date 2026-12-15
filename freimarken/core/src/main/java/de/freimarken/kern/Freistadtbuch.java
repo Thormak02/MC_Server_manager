@@ -330,6 +330,58 @@ public final class Freistadtbuch {
         }
     }
 
+    /**
+     * Die Beitrittshinweise an Stadtbesitzer [13.12.2026, N48] - ohne Ablage entsteht
+     * keiner (Proben, ein Lauf ohne Freistaedte).
+     */
+    private volatile Stadthinweisablage stadthinweise;
+
+    /** Woher der Zeitpunkt eines Hinweises kommt - dieses Buch hat sonst keine Uhr. */
+    private java.util.function.Supplier<java.time.Instant> hinweisuhr =
+            java.time.Instant::now;
+
+    /** Wer gleich liefert, wenn der Besitzer online ist [N48] - ab Werk niemand. */
+    private java.util.function.Consumer<UUID> hinweisGelegt = wer -> { };
+
+    /** Wohin eine Klage zur verlorenen Auflage geht [N48] - ab Werk nirgends. */
+    private java.util.function.Consumer<String> auflagenprotokoll = zeile -> { };
+
+    /** Wohin die gewoehnliche Zeile "Auflage nicht mehr erfuellt" geht - ab Werk nirgends. */
+    private java.util.function.Consumer<String> auflagenbericht = zeile -> { };
+
+    /**
+     * Ablage, Uhr, Sofortlieferung und Protokoll der Stadthinweise hereingeben [N48] -
+     * einmal beim Start.
+     *
+     * @param gelegt  bekommt den Besitzer, sobald ein Hinweis liegt - der Aufrufer liefert,
+     *                wenn er online ist (lesen, senden, DANACH vermerken)
+     * @param bericht die gewoehnliche Zeile zur verlorenen Auflage (im Plugin info)
+     * @param protokoll eine Klage - Lese- oder Schreibfehler (im Plugin warning)
+     */
+    public void gibStadthinweise(Stadthinweisablage ablage,
+                                 java.util.function.Supplier<java.time.Instant> uhr,
+                                 java.util.function.Consumer<UUID> gelegt,
+                                 java.util.function.Consumer<String> bericht,
+                                 java.util.function.Consumer<String> protokoll) {
+        this.stadthinweise = ablage;
+        this.hinweisuhr = uhr == null ? java.time.Instant::now : uhr;
+        this.hinweisGelegt = gelegt == null ? wer -> { } : gelegt;
+        this.auflagenbericht = bericht == null ? zeile -> { } : bericht;
+        this.auflagenprotokoll = protokoll == null ? zeile -> { } : protokoll;
+    }
+
+    /** Die ungelesenen Stadthinweise eines Spielers - leer ohne Ablage. */
+    public List<Stadthinweis> stadthinweise(UUID spieler) {
+        Stadthinweisablage ablage = stadthinweise;
+        return ablage == null ? List.of() : ablage.ungelesen(spieler);
+    }
+
+    /** Vermerkt Stadthinweise als gelesen - erst NACH dem Senden rufen. */
+    public int vermerkeStadthinweise(UUID spieler, List<Long> ids) {
+        Stadthinweisablage ablage = stadthinweise;
+        return ablage == null || ids.isEmpty() ? 0 : ablage.vermerkeGelesen(spieler, ids);
+    }
+
     /** Den Stadtende-Haken hereingeben - einmal beim Start (richteBahnEEin). */
     public void gibStadtende(java.util.function.Consumer<Parzelle> haken) {
         this.stadtende = haken == null ? stadt -> { } : haken;
@@ -1027,6 +1079,91 @@ public final class Freistadtbuch {
     public boolean auflageWirktUndErfuellt(Parzelle stadt) {
         return stadt != null && stadt.istFreistadt() && gattert().isPresent()
                 && auflage(stadt).erfuellt();
+    }
+
+    /**
+     * Die Wache fuer das {@link Grundstuecksbuch} [13.12.2026, N48]: Kauf und Aufloesen
+     * fragen VOR der Tat {@link #auflageVorDerTat} und NACH der gelungenen Tat
+     * {@link #auflageNachDerTat} - so erkennt DIESES Buch jeden Weg, auf dem eine Freistadt
+     * ihr letztes vergebenes Grundstueck verliert, an einer Stelle.
+     */
+    public Grundstuecksbuch.Auflagenwache auflagenwache() {
+        return new Grundstuecksbuch.Auflagenwache() {
+
+            @Override
+            public Optional<Parzelle> vorDerTat(String welt, int blockX, int blockZ) {
+                return auflageVorDerTat(welt, blockX, blockZ);
+            }
+
+            @Override
+            public void nachDerTat(Parzelle vorher) {
+                auflageNachDerTat(vorher);
+            }
+        };
+    }
+
+    /**
+     * Die Freistadt an dieser Stelle, wenn ihre Auflage HEUTE wirkt und erfuellt ist [B43,
+     * N48] - der Stand VOR einer Tat, die ihr den letzten Stadtbuerger kosten kann. Leer bei
+     * einer Stoerung: Dann fehlt nur der Hinweis, die Tat haengt nicht daran.
+     */
+    public Optional<Parzelle> auflageVorDerTat(String welt, int blockX, int blockZ) {
+        try {
+            return stadtAn(welt, blockX, blockZ).filter(this::auflageWirktUndErfuellt);
+        } catch (RuntimeException fehler) {
+            auflagenprotokoll.accept("Auflage vor der Tat nicht lesbar ("
+                    + fehler.getClass().getSimpleName() + ") - kein Hinweis danach.");
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * DIE EINE STELLE [B43, N48 Nutzerentscheid 13.12.2026]: War die Auflage vorher erfuellt
+     * und ist sie es jetzt nicht mehr, liegt fuer den Stadtbesitzer ein Hinweis in der Ablage
+     * (Art {@link Stadthinweis.Art#AUFLAGE}) - er liest ihn sofort, wenn er online ist, sonst
+     * beim naechsten Beitritt. Sonst fielen Teleporter und Ladenrecht wortlos weg. Wirft nie.
+     *
+     * @return der Grund, warum die Auflage jetzt fehlt - leer, wenn nichts wegfiel
+     */
+    public Optional<Auflage> auflageNachDerTat(Parzelle vorher) {
+        if (vorher == null) {
+            return Optional.empty();
+        }
+        Auflage jetzt;
+        Optional<Gattert> was;
+        try {
+            jetzt = auflage(vorher);
+            was = gattert();
+        } catch (RuntimeException fehler) {
+            auflagenprotokoll.accept("Freistadt " + vorher.name() + ": Auflage nach der Tat"
+                    + " nicht lesbar (" + fehler.getClass().getSimpleName() + ").");
+            return Optional.empty();
+        }
+        if (jetzt.erfuellt() || was.isEmpty()) {
+            return Optional.empty();
+        }
+        auflagenbericht.accept("Freistadt " + vorher.name() + ": Auflage nicht mehr"
+                + " erfuellt (" + jetzt + ", gattert " + was.get() + ").");
+        Stadthinweisablage ablage = stadthinweise;
+        if (ablage != null) {
+            try {
+                ablage.lege(vorher.eigentuemer(), vorher.id(), vorher.name(),
+                        Stadthinweis.Art.AUFLAGE, hinweisuhr.get());
+            } catch (RuntimeException fehler) {
+                auflagenprotokoll.accept("Freistadt " + vorher.name() + ": Hinweis an den"
+                        + " Besitzer " + vorher.eigentuemer() + " nicht gelegt ("
+                        + fehler.getClass().getSimpleName() + ") - er liest es nicht.");
+                return Optional.of(jetzt);
+            }
+            try {
+                hinweisGelegt.accept(vorher.eigentuemer());
+            } catch (RuntimeException fehler) {
+                auflagenprotokoll.accept("Freistadt " + vorher.name() + ": Hinweis nicht"
+                        + " sofort zugestellt (" + fehler.getClass().getSimpleName()
+                        + ") - er kommt beim naechsten Beitritt.");
+            }
+        }
+        return Optional.of(jetzt);
     }
 
     /** Warum eine Stadt die Auflage nicht erfuellt - oder dass sie es tut. */

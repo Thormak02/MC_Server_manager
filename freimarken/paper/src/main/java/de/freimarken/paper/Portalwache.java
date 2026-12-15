@@ -10,6 +10,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPortalEnterEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.world.PortalCreateEvent;
 
 /**
@@ -84,6 +85,9 @@ final class Portalwache implements Listener {
                 || !gehoertUns(spieler.getWorld())) {
             return;
         }
+        if (endFrei(spieler.getWorld(), art(ereignis.getPortalType()))) {
+            return; // [R49b F49c] End-Portale per Schluessel
+        }
         ereignis.setCancelled(true);
         erklaere(spieler);
     }
@@ -107,8 +111,83 @@ final class Portalwache implements Listener {
         if (!gehoertUns(ereignis.getPlayer().getWorld())) {
             return;
         }
+        if (endFrei(ereignis.getPlayer().getWorld(), art(ereignis.getCause()))
+                && zielErlaubt(ereignis.getTo())) {
+            return; // [R49b F49c] End-Portale per Schluessel
+        }
         ereignis.setCancelled(true);
         erklaere(ereignis.getPlayer());
+    }
+
+    // ------------------------------------------- [R49b F49c] End-Portale per Schluessel
+
+    /**
+     * Die End-Portale, die Spieler durchlassen (config.yml {@code reisen.end-portale}):
+     * Weltschluessel (wie {@code eigeneWelten}) und Arten ({@link #ARTEN}). Leer = alle zu.
+     */
+    private volatile Set<String> endWelten = Set.of();
+    private volatile Set<String> endArten = Set.of();
+
+    /** Die Namen der End-Portale: das Endtransitportal und das Ausgangsportal. */
+    static final Set<String> ARTEN = Set.of("end_gateway", "end_portal");
+
+    /** [R49b F49c] Einmal beim Start (Weltschluessel, Arten). */
+    void gibEndportale(Set<String> weltschluessel, Set<String> arten) {
+        endWelten = Set.copyOf(weltschluessel);
+        endArten = Set.copyOf(arten);
+    }
+
+    /** Darf diese Portalart in dieser Welt (Schluesseltext) durch [R49b F49c] - rein. */
+    static boolean endFrei(Set<String> welten, Set<String> arten, String welt, String art) {
+        return art != null && welt != null && welten.contains(welt) && arten.contains(art);
+    }
+
+    private boolean endFrei(World welt, String art) {
+        return welt != null && endFrei(endWelten, endArten, welt.key().asString(), art);
+    }
+
+    /** Der Name einer Portalart beim Betreten - nur die beiden End-Portale, sonst null. */
+    static String art(org.bukkit.PortalType typ) {
+        if (typ == org.bukkit.PortalType.END_GATEWAY) {
+            return "end_gateway";
+        }
+        return typ == org.bukkit.PortalType.ENDER ? "end_portal" : null;
+    }
+
+    /** Der Name einer Portalreise - nur die beiden End-Portale, sonst null. */
+    static String art(PlayerTeleportEvent.TeleportCause grund) {
+        if (grund == PlayerTeleportEvent.TeleportCause.END_GATEWAY) {
+            return "end_gateway";
+        }
+        return grund == PlayerTeleportEvent.TeleportCause.END_PORTAL ? "end_portal" : null;
+    }
+
+    /**
+     * Das Ziel einer freigegebenen End-Reise: nur in eine Freimarken-Welt und innerhalb ihrer
+     * Weltgrenze (ein Endtransitportal fuehrt 768 bis 1.280 Bloecke hinaus - die Grenze des
+     * Endes kann naeher liegen).
+     */
+    private boolean zielErlaubt(org.bukkit.Location ziel) {
+        return ziel != null && ziel.getWorld() != null && gehoertUns(ziel.getWorld())
+                && ziel.getWorld().getWorldBorder().isInside(ziel);
+    }
+
+    /**
+     * Die Reise durch ein freigegebenes End-Portal [R49b F49c] - Paper meldet sie als
+     * Teleport (javap: {@code EndGatewayBlock}/{@code EndPortalBlock} setzen nur die Ursache).
+     * Ein Ziel ausserhalb einer Freimarken-Welt oder hinter der Grenze bleibt zu.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void beiDerEndreise(PlayerTeleportEvent ereignis) {
+        String art = art(ereignis.getCause());
+        if (art == null || !gehoertUns(ereignis.getFrom().getWorld())
+                || !endFrei(ereignis.getFrom().getWorld(), art)) {
+            return;
+        }
+        if (!zielErlaubt(ereignis.getTo())) {
+            ereignis.setCancelled(true);
+            erklaere(ereignis.getPlayer());
+        }
     }
 
     private boolean gehoertUns(World welt) {

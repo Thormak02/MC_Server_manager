@@ -6,6 +6,7 @@ import de.freimarken.kern.Bausteintakt;
 import de.freimarken.kern.Gegnerablage;
 import de.freimarken.kern.Gegnerbeute;
 import de.freimarken.kern.Gegnerbuch;
+import de.freimarken.kern.Gegnerleser;
 import de.freimarken.kern.Gegnerort;
 import de.freimarken.kern.Gegnertopf;
 import de.freimarken.kern.Gegnerwerte;
@@ -15,6 +16,7 @@ import de.freimarken.kern.Gegnerwerte.Ortsregel;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -25,6 +27,7 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -56,12 +59,15 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.EntityBlockFormEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityDropItemEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntityTameEvent;
@@ -83,6 +89,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -181,6 +188,24 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
     /** Nur fuer Proben: plant statt des Bukkit-Planers (null = Bukkit). */
     private java.util.function.ObjLongConsumer<Runnable> planer;
     private BukkitTask takt;
+    /** [R49 F] Das Ertragsurteil des Farmschutzes (LOWEST) - die Elite-Beute fragt es. */
+    private volatile Predicate<LivingEntity> ertragErlaubt = l -> true;
+    /**
+     * [F49 Behebung] Die Werkstatt-Sperre vorlagen-mobs: welche Vanilla-Beute nie zum
+     * Bezwinger geht (Proben: keine). Die Werkstattwache filtert nur die Drops - die
+     * Gegnerwache leert sie vorher und gibt die Beute direkt.
+     */
+    private volatile Predicate<ItemStack> beuteGesperrt = s -> false;
+    /** [R49 F] Die Zone der Termine und Tagestoepfe (config.yml zeit.zone). */
+    private volatile Supplier<ZoneId> zone = () -> ZoneId.of("Europe/Berlin");
+    /** [R49 F] Die zuletzt gesetzten Witherschaedel - daraus der Erbauer eines Withers. */
+    private final java.util.ArrayDeque<Schaedel> schaedel = new java.util.ArrayDeque<>();
+    /** [R49 F] Ein Wither, dessen Bau HIGH erlaubt hat - sein Erbauer bis MONITOR. */
+    private final Map<UUID, UUID> witherErbauer = new HashMap<>();
+
+    /** Ein gesetzter Witherschaedel [R49 F]. */
+    private record Schaedel(UUID welt, int x, int y, int z, UUID wer, long ms) {
+    }
 
     Gegnerwache(Plugin plugin, Supplier<Gegnerwerte> werte, Gegnerbuch buch,
                 Supplier<Sprache> sprache, Function<World, String> weltname,
@@ -203,6 +228,39 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         }
     }
 
+    /** [R49 F] Das Urteil des Farmschutzes - einmal beim Start (Proben: jedes erlaubt). */
+    void gibFarmschutz(Predicate<LivingEntity> urteil) {
+        if (urteil != null) {
+            ertragErlaubt = urteil;
+        }
+    }
+
+    /** [F49 Behebung] Die Vorlagen-Sperre der Werkstatt - einmal beim Start. */
+    void gibVorlagenSperre(Predicate<ItemStack> gesperrt) {
+        if (gesperrt != null) {
+            beuteGesperrt = gesperrt;
+        }
+    }
+
+    /** Die Vanilla-Beute ohne gesperrte Stuecke [F49 Behebung] - neu, die Drops bleiben. */
+    static <T> List<T> ohneGesperrte(List<T> drops, Predicate<? super T> gesperrt) {
+        List<T> aus = new ArrayList<>(drops);
+        aus.removeIf(gesperrt);
+        return aus;
+    }
+
+    /** [R49 F] Die Zone der Termine - einmal beim Start. */
+    void gibZone(Supplier<ZoneId> neu) {
+        if (neu != null) {
+            zone = neu;
+        }
+    }
+
+    /** Die Anbindung - fuer den Wochenbesten Bezwinger, der Titel ebenso verleiht [B48]. */
+    Anbindung anbindung() {
+        return anbindung;
+    }
+
     /** Startet den Takt - einmal. */
     void starte() {
         long ticks = Math.max(1, werte.get().taktTicks());
@@ -219,6 +277,7 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             takt = null;
         }
         for (Gegnerkampf k : new ArrayList<>(kaempfe.values())) {
+            erstatteBeimAbschalten(k);
             entferne(k);
         }
         kaempfe.clear();
@@ -258,7 +317,7 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
     @Override
     public List<Player> teilnehmer(Gegnerkampf k) {
         Location hier = k.boss.getLocation();
-        double r = werte.get().leine() * 2.0;
+        double r = kampfweite(k, werte.get());
         double r2 = r * r;
         List<Player> aus = new ArrayList<>();
         for (Player p : hier.getWorld().getPlayers()) {
@@ -325,6 +384,10 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
     /** WILD: ein natuerlicher Spawn wird selten ersetzt (Boss) oder aufgewertet (Elite). */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void beimErscheinen(CreatureSpawnEvent ereignis) {
+        if (ereignis.getSpawnReason() == CreatureSpawnEvent.SpawnReason.BUILD_WITHER) {
+            witherBau(ereignis);
+            return;
+        }
         if (ereignis.getSpawnReason() != CreatureSpawnEvent.SpawnReason.NATURAL) {
             return;
         }
@@ -824,6 +887,12 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             beende(k);
             return;
         }
+        // [R49 F] Die Hoechstdauer ist um: Der Kampf laeuft ohne Topf weiter - dann zahlt der
+        // Boss wieder Jaegerlohn (Topf ODER Lohn).
+        if (k.mitPlatz && !buch.haeltPlatz(k.id, jetzt.get())) {
+            k.mitPlatz = false;
+            Gegnermarke.setzeTopf(k.boss, false);
+        }
         List<Player> dabei = teilnehmer(k);
         if (dabei.isEmpty()) {
             if (nun - k.letzterSpielerMs > 1000L * w.rueckzugSekunden()) {
@@ -838,12 +907,14 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             Gegnerkampf.Beitrag b = k.von(p.getUniqueId());
             b.anwesendMs += taktMs;
             b.anwesendMinuten = (int) (b.anwesendMs / 60_000L);
-            p.showBossBar(k.leiste);
+            if (k.art.schalter().leiste() != Gegnerwerte.Leiste.VANILLA) {
+                p.showBossBar(k.leiste);
+            }
         }
         // Gruppenzuschlag: mehr Leben je weiterem Teilnehmer, der Topf bleibt.
         int n = Math.min(dabei.size(), Math.max(1, w.gruppenzuschlagBis()));
         AttributeInstance max = k.boss.getAttribute(Attribute.MAX_HEALTH);
-        if (max != null && n > k.teilnehmerFuerLeben) {
+        if (max != null && n > k.teilnehmerFuerLeben && k.art.schalter().gruppenzuschlag()) {
             double neu = k.grundleben * (1.0 + w.gruppenzuschlagProzent() * (n - 1) / 100.0);
             double dazu = neu - max.getBaseValue();
             if (dazu > 0.0) {
@@ -852,13 +923,18 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             }
             k.teilnehmerFuerLeben = n;
         }
-        // Die Leine: zu weit weg -> zurueck an den Ort, voll geheilt.
+        // Die Leine: zu weit weg -> zurueck an den Ort, voll geheilt. [R49 F] Leine und Tiefe
+        // je Art (0 = keine Leine, der Drache), die Tiefe aus der Datei statt fest 20.
+        int leine = k.art.leine(w.leine());
+        int tiefe = k.art.leineTiefe(w.leineTiefe());
         Location hier = k.boss.getLocation();
         double dx = hier.getX() - k.anker.getX();
         double dz = hier.getZ() - k.anker.getZ();
-        if (!hier.getWorld().equals(k.anker.getWorld())
-                || dx * dx + dz * dz > (double) w.leine() * w.leine()
-                || hier.getY() < k.anker.getY() - 20.0) {
+        if (leine <= 0) {
+            // keine Leine: der Kampf bleibt im Kampfgebiet (Kampfradius), der Boss fliegt frei
+        } else if (!hier.getWorld().equals(k.anker.getWorld())
+                || dx * dx + dz * dz > (double) leine * leine
+                || hier.getY() < k.anker.getY() - tiefe) {
             k.boss.teleport(k.anker);
             if (max != null) {
                 k.boss.setHealth(max.getValue());
@@ -874,7 +950,7 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         }
         // Das Rettungsnetz: wer tief unter den Kampfort faellt, landet am Kampfort.
         if (k.netz) {
-            double r = w.leine() * 2.0;
+            double r = kampfweite(k, w);
             for (Player p : k.anker.getWorld().getPlayers()) {
                 Location pl = p.getLocation();
                 double hx = pl.getX() - k.anker.getX();
@@ -908,8 +984,9 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             Location gl = e.getLocation();
             double gx = gl.getX() - k.anker.getX();
             double gz = gl.getZ() - k.anker.getZ();
+            double gleine = leine > 0 ? leine : kampfweite(k, w) / 2.0;
             if (!gl.getWorld().equals(k.anker.getWorld())
-                    || gx * gx + gz * gz > (double) w.leine() * w.leine()
+                    || gx * gx + gz * gz > gleine * gleine
                     || !bleibt(k, gl)) {
                 e.teleport(k.anker);
             }
@@ -959,6 +1036,10 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
                     || (!mitGefolge && wirkung.ruftGefolge())) {
                 continue;
             }
+            // [R49b F49c] bei-phase: VOR dem Merken - ein einmal-Baustein brennt sonst ab.
+            if (!Bausteintafel.phasePasst(b, Bausteintafel.drachenphase(k.boss))) {
+                continue;
+            }
             long letzte = k.zuletzt.getOrDefault(b.name(), -1L);
             if (!Bausteintakt.faellig(nun, letzte, b, prozent)) {
                 continue;
@@ -966,6 +1047,9 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             k.zuletzt.put(b.name(), nun);
             try {
                 wirkung.takt(this, k, b);
+                if (mitGefolge && letzte < 0L) {
+                    sagAn(k, b); // [R49b F49c] ansage: beim ersten Wirken je Kampf
+                }
             } catch (RuntimeException fehler) {
                 log.log(Level.FINE, "Gegner: Baustein " + b.typ() + " gestoert", fehler);
             }
@@ -981,8 +1065,8 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
 
     private void rette(Gegnerwerte w, Gegnerkampf k, Player p) {
         int mal = k.netzZaehler.merge(p.getUniqueId(), 1, Integer::sum);
-        if (mal > w.netzHoechstens()) {
-            if (mal == w.netzHoechstens() + 1) {
+        if (mal > netzHoechstens(k, w)) {
+            if (mal == netzHoechstens(k, w) + 1) {
                 sende(p, GegnerSatz.NETZ_AUS, Einsatz.keine());
             }
             return;
@@ -996,7 +1080,126 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         p.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
         p.teleport(ziel);
         p.setHealth(Math.max(1.0, p.getHealth() - w.netzSchaden()));
-        sende(p, GegnerSatz.NETZ, Einsatz.von("rest", w.netzHoechstens() - mal));
+        sende(p, GegnerSatz.NETZ, Einsatz.von("rest", netzHoechstens(k, w) - mal));
+    }
+
+    /**
+     * Was ein Kampf beim Abschalten seinem Erbauer erstattet [F49 Behebung]: nur eine
+     * Uebernahme ohne {@code bleibt} (der Wither verschwindet) mit Erbauer - die
+     * {@code erstattung} der Auftrittszeile. Sonst leer.
+     */
+    static Map<String, Integer> erstattungBeimAbschalten(Gegnerkampf k) {
+        if (k == null || k.weg != Gegnerablage.Weg.UEBERNAHME || k.beschwoerer == null
+                || k.art.schalter().bleibt() || k.auftritt == null
+                || k.auftritt.uebernahme() == null) {
+            return Map.of();
+        }
+        return k.auftritt.uebernahme().erstattung();
+    }
+
+    private void erstatteBeimAbschalten(Gegnerkampf k) {
+        Map<String, Integer> erstattung = erstattungBeimAbschalten(k);
+        if (erstattung.isEmpty() || !schliesseErstattet(k)) {
+            return;
+        }
+        // Alles im try: ein Fehler hier darf das Abschalten der uebrigen Kaempfe nie stoppen.
+        try {
+            List<ItemStack> stuecke = new ArrayList<>();
+            for (Map.Entry<String, Integer> e : erstattung.entrySet()) {
+                Material m = Material.matchMaterial(e.getKey());
+                if (m != null && e.getValue() != null && e.getValue() > 0) {
+                    stuecke.add(new ItemStack(m, e.getValue()));
+                }
+            }
+            anbindung.insFach(k.beschwoerer, stuecke);
+            log.info("Gegner: Erstattung fuer " + k.art.name() + " an " + k.beschwoerer
+                    + " ins Abholfach (Abschalten).");
+        } catch (RuntimeException fehler) {
+            log.log(Level.SEVERE, "Gegner: Erstattung fuer " + k.art.name() + " an "
+                    + k.beschwoerer + " kam nicht ins Abholfach (" + fehler.getClass()
+                    .getSimpleName() + ") - bitte von Hand: " + erstattung, fehler);
+        }
+    }
+
+    /**
+     * [R49b F49c] Schliesst die Kampfzeile ERSTATTET, BEVOR die Erstattung ins Fach geht -
+     * true nur, wenn sie eben noch OFFEN war. Dann erstattet der naechste Start
+     * ({@code Gegnerwerk.erstatteNachAbsturz}) sie nicht noch einmal. Eine Stoerung: nichts
+     * jetzt - die Zeile bleibt offen, der naechste Start erstattet.
+     */
+    private boolean schliesseErstattet(Gegnerkampf k) {
+        try {
+            return buch.ablage().schliesse(k.id, Gegnerablage.Stand.ERSTATTET);
+        } catch (RuntimeException fehler) {
+            log.log(Level.WARNING, "Gegner: Erstattung fuer " + k.art.name() + " nicht vermerkt ("
+                    + fehler.getClass().getSimpleName() + ") - der naechste Start erstattet.",
+                    fehler);
+            return false;
+        }
+    }
+
+    /**
+     * [R49b F49c] Die Ansage eines Bausteins ({@code ansage:} in gegner.yml, wie geschrieben -
+     * nicht klein) - oder null.
+     */
+    static String ansage(Gegnerwerte.Baustein b) {
+        Object roh = b == null ? null : b.werte().get("ansage");
+        if (roh == null || String.valueOf(roh).isBlank()) {
+            return null;
+        }
+        return String.valueOf(roh).trim();
+    }
+
+    /** [R49b F49c] Sagt die Ansage eines Bausteins den Teilnehmern - ohne Ansage nichts. */
+    private void sagAn(Gegnerkampf k, Gegnerwerte.Baustein b) {
+        String text = ansage(b);
+        if (text == null) {
+            return;
+        }
+        for (Player p : teilnehmer(k)) {
+            sende(p, GegnerSatz.PHASE, Einsatz.von("name", k.art.anzeige()).mit("text", text));
+        }
+    }
+
+    /**
+     * [R49b F49c] Der Satz zu einem abgesagten Witherbau mit den Werten aus gegner.yml: ohne
+     * Mindestabstand (oder ohne Wither in der Welt) kein "mindestens 0 Bloecke"; die Grenze
+     * nennt je-erbauer bzw. hoechstens-je-welt statt fester Zahlen.
+     */
+    static Satz witherSatz(Satz grund, Auftritt a, boolean erbauerVoll) {
+        if (grund == GegnerSatz.VANILLA_WITHER_ORT
+                && (a == null || a.uebernahme() == null || a.uebernahme().ankunftAbstand() <= 0)) {
+            return GegnerSatz.VANILLA_WITHER_ORT_FREI;
+        }
+        if (grund == GegnerSatz.VANILLA_WITHER_GRENZE && !erbauerVoll) {
+            return GegnerSatz.VANILLA_WITHER_GRENZE_WELT;
+        }
+        return grund;
+    }
+
+    private void sendeWitherGrund(Player p, Satz grund, Auftritt a, String welt, UUID erbauer) {
+        boolean erbauerVoll = false;
+        if (grund == GegnerSatz.VANILLA_WITHER_GRENZE && a != null && a.uebernahme() != null
+                && a.uebernahme().jeErbauer() > 0) {
+            int n = 0;
+            for (Gegnerkampf k : kaempfe.values()) {
+                if (k.art.name().equals(a.art()) && welt != null && welt.equals(k.welt)
+                        && erbauer != null && erbauer.equals(k.beschwoerer)) {
+                    n++;
+                }
+            }
+            erbauerVoll = n >= a.uebernahme().jeErbauer();
+        }
+        Satz satz = witherSatz(grund, a, erbauerVoll);
+        if (satz == GegnerSatz.VANILLA_WITHER_ORT) {
+            sende(p, satz, Einsatz.von("abstand", (long) a.uebernahme().ankunftAbstand()));
+        } else if (satz == GegnerSatz.VANILLA_WITHER_GRENZE
+                || satz == GegnerSatz.VANILLA_WITHER_GRENZE_WELT) {
+            sende(p, satz, Einsatz.von("anzahl", (long) (erbauerVoll
+                    ? a.uebernahme().jeErbauer() : a.uebernahme().hoechstensJeWelt())));
+        } else {
+            sende(p, satz, Einsatz.keine());
+        }
     }
 
     /** Rueckzug ohne Auszahlung - die Abklingzeit bleibt verbraucht. */
@@ -1027,6 +1230,16 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
 
     /** Boss, Gefolge und Bossleiste weg - ohne Buchung. */
     private void entferne(Gegnerkampf k) {
+        entferne(k, false);
+    }
+
+    /**
+     * Gefolge und Bossleiste weg; der Boss selbst [R49 F]: ein Miniboss immer, ein
+     * Vanilla-Boss NIE beim Sieg (er stirbt selbst - Portal, Ei, Schwamm), sonst nur ohne
+     * {@code bleibt}. Ein bleibender Vanilla-Boss (Drache, Grosser Waechter) wird wieder
+     * ganz Vanilla: Marken ab, Grundleben zurueck, voll geheilt - nie {@code remove()}.
+     */
+    private void entferne(Gegnerkampf k, boolean sieg) {
         for (UUID g : k.gefolge) {
             Entity e = Bukkit.getEntity(g);
             if (e != null) {
@@ -1038,8 +1251,35 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         for (Player p : Bukkit.getOnlinePlayers()) {
             p.hideBossBar(k.leiste);
         }
+        if (k.art.stufe().istVanilla()) {
+            if (sieg) {
+                return;
+            }
+            if (k.art.schalter().bleibt()) {
+                gibFrei(k.boss, k.grundleben, k.art.anzeige());
+                return;
+            }
+        }
         if (k.boss.isValid()) {
             k.boss.remove();
+        }
+    }
+
+    /**
+     * Der Rueckweg eines bleibenden Vanilla-Bosses [R49 F]: Marken ab, Grundleben zurueck,
+     * voll geheilt, der Name der Vanilla-Leiste weg. Nie {@code remove()}.
+     */
+    static void gibFrei(LivingEntity l, double grundleben, String anzeige) {
+        Gegnermarke.loeseVanilla(l);
+        if (grundleben > 0.0) {
+            AttributeInstance max = l.getAttribute(Attribute.MAX_HEALTH);
+            if (max != null) {
+                max.setBaseValue(grundleben);
+                l.setHealth(max.getValue());
+            }
+        }
+        if (anzeige != null && Component.text(anzeige).equals(l.customName())) {
+            l.customName(null);
         }
     }
 
@@ -1070,6 +1310,14 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
                 Bausteintafel.Schlag schlag = new Bausteintafel.Schlag(ursache,
                         von instanceof Projectile, zurueckgeschlagen(von),
                         jetztMs());
+                // Absage vor allem anderen [G48]: Schaden 0 setzte lastHurt auf 0.
+                for (Gegnerwerte.Baustein b : art.bausteine()) {
+                    Bausteintafel.Wirkung wirkung = Bausteintafel.TAFEL.get(b.typ());
+                    if (wirkung != null && wirkung.sagtAb(b, schlag)) {
+                        ereignis.setCancelled(true);
+                        return;
+                    }
+                }
                 double schaden = ereignis.getDamage();
                 for (Gegnerwerte.Baustein b : art.bausteine()) {
                     Bausteintafel.Wirkung wirkung = Bausteintafel.TAFEL.get(b.typ());
@@ -1085,7 +1333,7 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             Gegnerwerte w = werte.get();
             for (Gegnerkampf k : kaempfe.values()) {
                 if (k.netz && k.beitraege.containsKey(p.getUniqueId())
-                        && k.netzZaehler.getOrDefault(p.getUniqueId(), 0) < w.netzHoechstens()) {
+                        && k.netzZaehler.getOrDefault(p.getUniqueId(), 0) < netzHoechstens(k, w)) {
                     ereignis.setCancelled(true);
                     rette(w, k, p);
                     return;
@@ -1100,17 +1348,30 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         Entity opfer = ereignis.getEntity();
         double schaden = ereignis.getFinalDamage();
         Gegnerkampf k = kaempfe.get(opfer.getUniqueId());
-        if (k != null) {
-            k.schadenGesamt += schaden;
-            if (ereignis instanceof EntityDamageByEntityEvent d) {
-                Player wer = spielerHinter(d.getDamager());
-                if (wer != null) {
-                    frageAdressen(k, wer.getUniqueId());
-                    Gegnerkampf.Beitrag b = k.von(wer.getUniqueId());
-                    b.schaden += schaden;
-                    b.letzterTrefferMs = jetztMs();
-                }
+        if (k == null && opfer instanceof LivingEntity lv && !(opfer instanceof Player)
+                && ereignis instanceof EntityDamageByEntityEvent erst) {
+            // [R49 F] Die Uebernahme beim ersten Spielertreffer (Waerter, Grosser Waechter,
+            // Drache im Fenster) - der Treffer zaehlt schon.
+            Player erster = spielerHinter(erst.getDamager());
+            if (erster != null) {
+                k = versucheUebernahme(lv, erster);
             }
+        }
+        if (k != null) {
+            Player wer = ereignis instanceof EntityDamageByEntityEvent d
+                    ? spielerHinter(d.getDamager()) : null;
+            if (wer == null && ereignis instanceof EntityDamageByEntityEvent d
+                    && kristallAmDrachen(k.boss, d.getDamager())) {
+                // [R49b F49d] Plan: Explosionsschaden zaehlt fuer den Ausloeser, wenn Paper ihn
+                // nennt - beim Endkristall ist das der Zuender (Bett und Anker nennen keinen).
+                DamageSource q = ereignis.getDamageSource();
+                wer = q != null && q.getCausingEntity() instanceof Player p ? p : null;
+            }
+            if (wer != null) {
+                frageAdressen(k, wer.getUniqueId());
+            }
+            zaehle(k, schaden, ereignis.getCause().name().toLowerCase(Locale.ROOT),
+                    wer == null ? null : wer.getUniqueId(), jetztMs(), werte.get().anteil());
             return;
         }
         if (!(opfer instanceof Player p) || !(ereignis instanceof EntityDamageByEntityEvent d)) {
@@ -1138,6 +1399,35 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
                     wirkung.treffer(l, bs, p);
                 }
             }
+        }
+    }
+
+    /**
+     * Ein Treffer am Boss zaehlt [G48]: immer in {@code schadenGesamt}; ein Spieler dahinter
+     * ({@code wer}: Nahkampf, eigenes Geschoss, auch Dornen) bekommt ihn als Beitrag. Nur
+     * ein EIGENER Schlag ({@link Gegnertopf#eigenerSchlag}: mit Schaden, Ursache aus
+     * {@code anteil.schlag-ursachen} - nicht Dornen, nicht ein Ei ohne Schaden) wird
+     * vermerkt ({@code letzterSchlagMs} - nicht {@code letzterTrefferMs}, den auch Einstecken
+     * setzt). Ohne Spieler zaehlt Brandschaden fuer den, der zuletzt selbst traf
+     * ({@link Gegnertopf#brandVon}) - ohne neuen Beitrag, ohne neuen Vermerk; sonst fuer
+     * niemanden.
+     */
+    static void zaehle(Gegnerkampf k, double schaden, String ursache, UUID wer, long nun,
+                       Gegnerwerte.Anteilwerte w) {
+        k.schadenGesamt += schaden;
+        if (wer != null) {
+            Gegnerkampf.Beitrag b = k.von(wer);
+            b.schaden += schaden;
+            b.letzterTrefferMs = nun;
+            if (Gegnertopf.eigenerSchlag(ursache, schaden, w)) {
+                k.letzterSchlagMs.put(wer, nun);
+            }
+            return;
+        }
+        UUID brand = Gegnertopf.brandVon(ursache, k.letzterSchlagMs, nun, w);
+        Gegnerkampf.Beitrag b = brand == null ? null : k.beitraege.get(brand);
+        if (b != null) {
+            b.schaden += schaden;
         }
     }
 
@@ -1208,6 +1498,8 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
                 // Gefolge: kein Immun- und Bausteinschutz des Bosses.
                 return null;
             }
+        } else if (Gegnermarke.istVanilla(e)) {
+            name = Gegnermarke.vanilla(e);
         } else if (Gegnermarke.istElite(e)) {
             name = e.getPersistentDataContainer().get(Gegnermarke.ELITE,
                     org.bukkit.persistence.PersistentDataType.STRING);
@@ -1223,15 +1515,37 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         UUID u = tot.getUniqueId();
         Gegnerkampf k = kaempfe.remove(u);
         if (k != null) {
+            // [R49 F] Die Vanilla-Beute und -Erfahrung VOR dem Leeren merken - sie gibt es
+            // nur bei einem gueltigen Sieg, ins Inventar oder Abholfach.
+            boolean vanilla = k.art.stufe().istVanilla();
+            // [F49 Behebung] Ohne die von der Werkstatt gesperrten Vorlagen (vorlagen-mobs).
+            List<ItemStack> vanillaBeute = vanilla
+                    ? ohneGesperrte(ereignis.getDrops(), beuteGesperrt) : List.of();
+            int vanillaXp = vanilla ? ereignis.getDroppedExp() : 0;
             ereignis.getDrops().clear();
             ereignis.setDroppedExp(0);
             try {
-                sieg(k);
+                boolean gueltig = sieg(k, vanillaBeute, vanillaXp, tot.getKiller());
+                if (vanilla && gueltig) {
+                    if (k.art.schalter().vanillaBeute() == Gegnerwerte.Vanillabeute.BODEN) {
+                        ereignis.getDrops().addAll(vanillaBeute);
+                    }
+                    if (k.art.schalter().erfahrung() == Gegnerwerte.Erfahrung.VANILLA) {
+                        ereignis.setDroppedExp(vanillaXp);
+                    }
+                }
             } catch (RuntimeException fehler) {
                 log.log(Level.SEVERE, "Gegner: Sieg ueber " + k.art.name() + " nicht ausgezahlt ("
                         + fehler.getClass().getSimpleName() + ") - die Kampfzeile bleibt OFFEN.",
                         fehler);
             }
+            return;
+        }
+        if (Gegnermarke.istVanilla(tot)) {
+            // [R49 F] Uebernommen, aber ohne laufenden Kampf (Absturz, Neustart): kein
+            // gueltiger Sieg - keine Vanilla-Beute (Schwamm, Netherstern), keine Erfahrung.
+            ereignis.getDrops().clear();
+            ereignis.setDroppedExp(0);
             return;
         }
         Gegnerkampf von = gefolgeZu.remove(u);
@@ -1254,6 +1568,11 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
                     wirkung.tod(tot, b);
                 }
             }
+            // [R49 F] Die Elite-Beute fragt das Urteil des Farmschutzes (LOWEST): Elite in
+            // Lava oder im Fallturm gibt nichts - sonst kaeme sie hier zurueck.
+            if (!ertragErlaubt.test(tot)) {
+                return;
+            }
             for (Gegnerbeute.Fund f : Gegnerbeute.wirf(werte.get().beute().get(art.beute()),
                     zufall::nextInt)) {
                 ItemStack s = stueck(f);
@@ -1266,8 +1585,22 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
 
     /** Der Sieg: Topf teilen, im Zug auszahlen, persoenliche Beute. */
     private void sieg(Gegnerkampf k) {
+        sieg(k, List.of(), 0, null);
+    }
+
+    /**
+     * Der Sieg [R49 F, mit Vanilla-Bossen]: Topf teilen, im Zug auszahlen, persoenliche
+     * Beute. Ein Vanilla-Boss geht den Ablauf von A49: erst {@code verbrauchePlatz}, dann
+     * SIEG (mit Topf und persoenlicher Beute) oder SIEG_OHNE_PLATZ (0 Mark, keine
+     * persoenliche Beute); unter 70 % VERFALLEN (der Takt bleibt frei). Die Vanilla-Beute
+     * und -Erfahrung nur bei einem gueltigen Sieg.
+     *
+     * @return ob der Sieg gueltig war (gebucht und nicht verfallen)
+     */
+    private boolean sieg(Gegnerkampf k, List<ItemStack> vanillaBeute, int vanillaXp,
+                         Player toeter) {
         Gegnerwerte w = werte.get();
-        entferne(k);
+        entferne(k, true);
         List<Gegnertopf.Beitrag> liste = new ArrayList<>();
         // Zweitkonten als EINE Gruppe, Jaeger mit Faktor [Q45 G4].
         Map<UUID, String> gruppe = Gegnertopf.gruppen(k.beitraege.keySet(), k.adressen);
@@ -1276,12 +1609,32 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         k.beitraege.forEach((spieler, b) -> liste.add(new Gegnertopf.Beitrag(spieler,
                 gruppe.get(spieler), b.schaden, b.heilung, b.abgewehrt, b.anwesendMinuten,
                 jaeger(an, spieler, jaegerBeruf))));
-        Gegnertopf.Teilung t = Gegnertopf.teile(liste, k.schadenGesamt, k.art.topf(), w.anteil());
-        if (!buch.sieg(k.id, t.anteile(), t.verfallen())) {
-            return;
+        Gegnertopf.Teilung t = Gegnertopf.teile(liste, k.schadenGesamt, k.art.topf(),
+                anteilwerte(w, k.art));
+        boolean vanilla = k.art.stufe().istVanilla();
+        boolean mitPlatz = true;
+        List<Gegnertopf.Anteil> anteile = t.anteile();
+        if (vanilla) {
+            if (t.verfallen()) {
+                Gegnermarke.setzeOhneLohn(k.boss); // [R49b F49c] unter 70 %: kein Jaegerlohn
+                if (!buch.sieg(k.id, anteile, Gegnerablage.Stand.VERFALLEN)) {
+                    return false;
+                }
+            } else {
+                mitPlatz = buch.verbrauchePlatz(k.id, jetzt.get(), zone.get());
+                if (!mitPlatz) {
+                    anteile = ohneMark(anteile);
+                }
+                if (!buch.sieg(k.id, anteile, mitPlatz ? Gegnerablage.Stand.SIEG
+                        : Gegnerablage.Stand.SIEG_OHNE_PLATZ)) {
+                    return false;
+                }
+            }
+        } else if (!buch.sieg(k.id, t.anteile(), t.verfallen())) {
+            return false;
         }
         Gegnerwerte.Beutetabelle tabelle = w.beute().get(k.art.beute());
-        for (Gegnertopf.Anteil a : t.anteile()) {
+        for (Gegnertopf.Anteil a : anteile) {
             Player p = Bukkit.getPlayer(a.spieler());
             if (p == null) {
                 continue;
@@ -1292,6 +1645,10 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             } else {
                 sende(p, GegnerSatz.SIEG_OHNE_GELD, Einsatz.von("name", k.art.anzeige()));
             }
+            if (vanilla && (!mitPlatz || t.verfallen())) {
+                // [R49 F] Ohne Platz und unter 70 %: keine persoenliche Beute.
+                continue;
+            }
             List<ItemStack> beute = new ArrayList<>();
             for (Gegnerbeute.Fund f : Gegnerbeute.wirf(tabelle, zufall::nextInt)) {
                 ItemStack s = stueck(f);
@@ -1301,9 +1658,95 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             }
             gib(p, beute);
         }
-        if (!t.verfallen()) {
-            titel(k, t.anteile());
+        if (vanilla && !t.verfallen()) {
+            vanillaLohn(k, anteile, vanillaBeute, vanillaXp, toeter);
         }
+        if (!t.verfallen()) {
+            titel(k, anteile);
+        }
+        return !t.verfallen();
+    }
+
+    /** Die Anteilwerte mit dem Mindestanteil der Art [R49 F] (Drache 1 %). */
+    private static Gegnerwerte.Anteilwerte anteilwerte(Gegnerwerte w, Art art) {
+        Gegnerwerte.Anteilwerte a = w.anteil();
+        int mindest = art.mindestProzent(a.mindestProzent());
+        if (mindest == a.mindestProzent()) {
+            return a;
+        }
+        return new Gegnerwerte.Anteilwerte(a.gewichtSchaden(), a.gewichtHeilung(),
+                a.gewichtAbgewehrt(), a.anwesenheitJeMinute(), a.anwesenheitHoechstensProzent(),
+                mindest, a.spielerSchadenMindestProzent(), a.jaegerFaktorProzent(),
+                a.jaegerBeruf(), a.brandFristSekunden(), a.brandUrsachen(), a.schlagUrsachen());
+    }
+
+    /** Dieselben Anteile mit 0 Mark [R49 F] - fuer SIEG_OHNE_PLATZ. */
+    static List<Gegnertopf.Anteil> ohneMark(List<Gegnertopf.Anteil> anteile) {
+        List<Gegnertopf.Anteil> aus = new ArrayList<>();
+        for (Gegnertopf.Anteil a : anteile) {
+            aus.add(new Gegnertopf.Anteil(a.spieler(), a.punkte(), a.promille(), 0L));
+        }
+        return aus;
+    }
+
+    /**
+     * Wer die Vanilla-Beute bekommt [R49 F]: ERBAUER - der Erbauer, wenn er einen Anteil
+     * hat; sonst (und bei BEZWINGER) der Toeter, wenn er einen Anteil hat, sonst der
+     * groesste Anteil. Null ohne Anteile.
+     */
+    static UUID beuteFuer(Gegnerwerte.Vanillabeute wohin, UUID erbauer, UUID toeter,
+                          List<Gegnertopf.Anteil> anteile) {
+        java.util.Set<UUID> dabei = new java.util.HashSet<>();
+        Gegnertopf.Anteil groesster = null;
+        for (Gegnertopf.Anteil a : anteile) {
+            dabei.add(a.spieler());
+            if (groesster == null || a.punkte() > groesster.punkte()) {
+                groesster = a;
+            }
+        }
+        if (wohin == Gegnerwerte.Vanillabeute.ERBAUER && erbauer != null && dabei.contains(erbauer)) {
+            return erbauer;
+        }
+        if (toeter != null && dabei.contains(toeter)) {
+            return toeter;
+        }
+        return groesster == null ? null : groesster.spieler();
+    }
+
+    /** Vanilla-Beute und Erfahrung nach den Schaltern der Art [R49 F]. */
+    private void vanillaLohn(Gegnerkampf k, List<Gegnertopf.Anteil> anteile,
+                             List<ItemStack> vanillaBeute, int vanillaXp, Player toeter) {
+        Gegnerwerte.Schalter s = k.art.schalter();
+        if (s.vanillaBeute() != Gegnerwerte.Vanillabeute.BODEN && !vanillaBeute.isEmpty()) {
+            UUID an = beuteFuer(s.vanillaBeute(), k.beschwoerer,
+                    toeter == null ? null : toeter.getUniqueId(), anteile);
+            if (an != null) {
+                Player p = Bukkit.getPlayer(an);
+                if (p != null) {
+                    gib(p, vanillaBeute);
+                } else {
+                    try {
+                        anbindung.insFach(an, vanillaBeute);
+                    } catch (RuntimeException fehler) {
+                        log.log(Level.SEVERE, "Gegner: Vanilla-Beute von " + k.art.name()
+                                + " fuer " + an + " kam nicht ins Abholfach ("
+                                + fehler.getClass().getSimpleName() + ") - bitte von Hand.",
+                                fehler);
+                    }
+                }
+            }
+        }
+        if (s.erfahrung() == Gegnerwerte.Erfahrung.ANTEIL && vanillaXp > 0) {
+            for (Gegnertopf.Anteil a : anteile) {
+                Player p = Bukkit.getPlayer(a.spieler());
+                int xp = (int) Math.round(vanillaXp * a.promille() / 1000.0);
+                if (p != null && xp > 0) {
+                    p.giveExp(xp);
+                }
+            }
+        }
+        // [R49b F49b] Das Drachenei des Erstsiegs: Empfaenger merken, das Ei entsteht spaeter.
+        merkeErstsiegEi(k, anteile, toeter);
     }
 
     /**
@@ -1313,7 +1756,10 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
     private void titel(Gegnerkampf k, List<Gegnertopf.Anteil> anteile) {
         Gegnerwerte.Titelwerte tw = werte.get().titel();
         String titelwelt = tw.titelwelt(k.welt);
-        if (plugin == null || tw.welten().getOrDefault(titelwelt, List.of()).isEmpty()) {
+        boolean weltTitel = !tw.welten().getOrDefault(titelwelt, List.of()).isEmpty();
+        // [R49 F] Die Titelleiter je Art (1/10/50, titel.arten) neben den Welttiteln.
+        boolean artTitel = !tw.zustehendArt(k.art.name(), Integer.MAX_VALUE).isEmpty();
+        if (plugin == null || (!weltTitel && !artTitel)) {
             return;
         }
         java.util.Set<String> welten = tw.weltenFuer(titelwelt);
@@ -1322,18 +1768,28 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             UUID wer = a.spieler();
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 int siege;
+                List<String> zu = new ArrayList<>();
                 try {
-                    siege = buch.ablage().siege(wer, welten);
+                    siege = weltTitel ? buch.ablage().siege(wer, welten) : 0;
+                    if (weltTitel) {
+                        zu.addAll(tw.zustehend(titelwelt, siege));
+                    }
+                    if (artTitel) {
+                        int artSiege = buch.ablage().siegeArten(wer,
+                                java.util.Set.of(k.art.name()));
+                        zu.addAll(tw.zustehendArt(k.art.name(), artSiege));
+                        siege = weltTitel ? siege : artSiege;
+                    }
                 } catch (RuntimeException fehler) {
                     log.log(Level.WARNING, "Gegner: Siege von " + wer + " nicht gelesen ("
                             + fehler.getClass().getSimpleName() + ") - Titel beim naechsten"
                             + " Sieg.", fehler);
                     return;
                 }
-                List<String> zu = tw.zustehend(titelwelt, siege);
                 if (zu.isEmpty()) {
                     return;
                 }
+                int gezaehlt = siege;
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     List<String> neu;
                     try {
@@ -1346,7 +1802,7 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
                     }
                     Player p = Bukkit.getPlayer(wer);
                     if (p != null && !neu.isEmpty()) {
-                        sende(p, GegnerSatz.TITEL_NEU, Einsatz.von("siege", (long) siege));
+                        sende(p, GegnerSatz.TITEL_NEU, Einsatz.von("siege", (long) gezaehlt));
                     }
                 });
             });
@@ -1470,6 +1926,9 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void beimExplodieren(EntityExplodeEvent ereignis) {
+        if (laesstBloecke(ereignis.getEntity())) {
+            return;
+        }
         if (Gegnermarke.markiertOderGeschoss(ereignis.getEntity())) {
             ereignis.blockList().clear();
         }
@@ -1482,6 +1941,10 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             return;
         }
         ereignis.setFire(false);
+        if (laesstBloecke(e)) {
+            // [R49 F] bloecke: vanilla - die Explosion wie in Vanilla, aber ohne Feuer.
+            return;
+        }
         // Der Knall ohne Rueckstoss [G47]: KEINE Vanilla-Explosion - Schaden ohne Explosion,
         // dann ist das Wesen weg (wie ein Creeper nach dem Knall).
         if (e instanceof LivingEntity l) {
@@ -1584,6 +2047,9 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void beimBlockAendern(EntityChangeBlockEvent ereignis) {
+        if (laesstBloecke(ereignis.getEntity())) {
+            return;
+        }
         if (Gegnermarke.markiertOderGeschoss(ereignis.getEntity())) {
             ereignis.setCancelled(true);
         }
@@ -1606,6 +2072,11 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             String wert = Gegnermarke.gegner(e);
             if (wert != null && !generation.equals(Gegnermarke.generation(wert))) {
                 e.remove();
+                continue;
+            }
+            if (e instanceof LivingEntity lv && Gegnermarke.istVanilla(e)
+                    && !kaempfe.containsKey(e.getUniqueId())) {
+                ladeVanilla(lv);
                 continue;
             }
             // Ein gespeicherter besonderer Mob kommt zurueck in den Elite-Takt [G47]. Ob er
@@ -1635,10 +2106,635 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         }
     }
 
+    // ------------------------------------------------------------------ Vanilla-Bosse [R49 F]
+
+    /**
+     * Wie weit ein Kampf reicht [R49 F]: die doppelte Leine der Art; ohne Leine (Drache) der
+     * Kampfradius der Uebernahme, sonst die doppelte allgemeine Leine.
+     */
+    static double kampfweite(Gegnerkampf k, Gegnerwerte w) {
+        int leine = k.art.leine(w.leine());
+        if (leine > 0) {
+            return leine * 2.0;
+        }
+        Gegnerwerte.Uebernahme u = k.auftritt == null ? null : k.auftritt.uebernahme();
+        return u != null && u.kampfRadius() > 0 ? u.kampfRadius() : w.leine() * 2.0;
+    }
+
+    /** Gibt es eine Vanilla-Art mit dieser Basis [R49 F]? */
+    static boolean gibtVanilla(Gegnerwerte w, String basis) {
+        for (Art a : w.arten().values()) {
+            if (a.stufe().istVanilla() && basis.equals(a.basis())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Der Auftritt einer Vanilla-Art dieser Basis in dieser Welt - oder null [R49 F]. */
+    static Auftritt vanillaAuftritt(Gegnerwerte w, String welt, String basis) {
+        Map<String, Auftritt> liste = welt == null ? null : w.welten().get(welt);
+        if (liste == null) {
+            return null;
+        }
+        for (Auftritt a : liste.values()) {
+            Art art = w.arten().get(a.art());
+            if (art != null && art.stufe().istVanilla() && basis.equals(art.basis())
+                    && a.uebernahme() != null) {
+                return a;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Uebernimmt einen Vanilla-Boss [R49 F] - die EINE Stelle fuer alle vier. Ausserhalb
+     * des Termins (AUSSERHALB) gibt es keinen Kampf (Nutzerentscheid: kein beginne()). Sonst:
+     * Kampfzeile, Platz belegen (sonst "ohne Topf"), Marken VOR jedem Tod (Farmschutz FREI),
+     * nie {@code remove()} ausser ohne {@code bleibt} beim Rueckzug.
+     *
+     * @return der Kampf - oder null (ausserhalb, Stoerung)
+     */
+    Gegnerkampf uebernimm(LivingEntity l, Art art, Auftritt a, String welt, UUID beschwoerer) {
+        Gegnerwerte w = werte.get();
+        Instant nun = jetzt.get();
+        ZoneId z = zone.get();
+        if (buch.platz(a, nun, z) == Gegnerbuch.Platzstand.AUSSERHALB) {
+            return null;
+        }
+        UUID id;
+        try {
+            id = buch.beginne(welt, art.name(), Gegnerablage.Weg.UEBERNAHME, beschwoerer, 0L,
+                    nun);
+        } catch (RuntimeException fehler) {
+            log.log(Level.WARNING, "Gegner: Uebernahme von " + art.name() + " nicht angelegt ("
+                    + fehler.getClass().getSimpleName() + ") - er bleibt Vanilla.", fehler);
+            return null;
+        }
+        boolean platz = buch.belege(id, a, nun, z);
+        AttributeInstance max = l.getAttribute(Attribute.MAX_HEALTH);
+        double grund = max == null ? l.getHealth() : max.getBaseValue();
+        Gegnermarke.markiereVanilla(l, art.name(), platz, grund);
+        l.setRemoveWhenFarAway(false);
+        if (!art.schalter().bleibt()) {
+            l.setPersistent(false);
+        }
+        if (art.schalter().leiste() == Gegnerwerte.Leiste.VANILLA && l.customName() == null) {
+            l.customName(Component.text(art.anzeige()));
+        }
+        BossBar leiste = BossBar.bossBar(Component.text(art.anzeige()), 1.0F,
+                BossBar.Color.RED, BossBar.Overlay.PROGRESS);
+        Gegnerkampf k = new Gegnerkampf(id, art, a, welt, Gegnerablage.Weg.UEBERNAHME,
+                beschwoerer, l, vanillaAnker(l, a), leiste, w.netzWelten().contains(welt),
+                jetztMs());
+        k.grundleben = grund;
+        k.mitPlatz = platz;
+        kaempfe.put(l.getUniqueId(), k);
+        if (l.getWorld() != null) {
+            double r = kampfweite(k, w);
+            Location hier = l.getLocation();
+            for (Player p : l.getWorld().getPlayers()) {
+                if (p.getLocation().distanceSquared(hier) <= r * r) {
+                    sende(p, platz ? GegnerSatz.ANKUENDIGUNG : GegnerSatz.VANILLA_OHNE_TOPF,
+                            Einsatz.von("name", art.anzeige()));
+                }
+            }
+        }
+        return k;
+    }
+
+    /** Der Anker eines Vanilla-Kampfes [R49 F]: am End-Portal (Drache), sonst am Boden. */
+    private static Location vanillaAnker(LivingEntity l, Auftritt a) {
+        World welt = l.getWorld();
+        if (welt != null && a.uebernahme() != null && a.uebernahme().kampfRadius() > 0
+                && welt.getEnvironment() == World.Environment.THE_END
+                && welt.getEnderDragonBattle() != null
+                && welt.getEnderDragonBattle().getEndPortalLocation() != null) {
+            return welt.getEnderDragonBattle().getEndPortalLocation().clone().add(0.5, 1.0, 0.5);
+        }
+        return l.getLocation() == null ? null : aufBoden(l.getLocation());
+    }
+
+    /**
+     * Die Uebernahme beim ersten Spielertreffer [R49 F]: Auftritt dieser Basis in dieser
+     * Welt, Spawngrund aus {@code gruende} (leer = jeder), im Bauwerk aus {@code struktur}
+     * (Monument), Ortsregel samt Leinenkreis. Der Wither wird beim Bau uebernommen, nicht hier
+     * (sein Grund build_wither steht nur dort).
+     */
+    private Gegnerkampf versucheUebernahme(LivingEntity l, Player wer) {
+        if (Gegnermarke.markiert(l)) {
+            return null;
+        }
+        Gegnerwerte w = werte.get();
+        if (!w.an()) {
+            return null;
+        }
+        String welt = weltname.apply(l.getWorld());
+        Auftritt a = vanillaAuftritt(w, welt, l.getType().getKey().getKey());
+        if (a == null) {
+            return null;
+        }
+        Art art = w.arten().get(a.art());
+        Gegnerwerte.Uebernahme u = a.uebernahme();
+        if (!u.gruende().isEmpty() && !u.gruende().contains(
+                l.getEntitySpawnReason().name().toLowerCase(Locale.ROOT))) {
+            return null;
+        }
+        Location wo = l.getLocation();
+        if (u.struktur() != null && !u.struktur().isBlank() && !imBauwerk(wo, u.struktur())) {
+            return null;
+        }
+        if (ortsfrage != null && !Gegnerort.erlaubt(ortsfrage.lage(welt), wo.getBlockX(),
+                wo.getBlockZ(), Math.max(0, art.leine(w.leine())), a.ort(), wer.getUniqueId())) {
+            return null;
+        }
+        Gegnerkampf k = uebernimm(l, art, a, welt, null);
+        if (k != null) {
+            // [F49 Behebung] Was vor dem ersten Spielertreffer schon fehlt (Betten, TNT, Lava),
+            // zaehlt als Schaden ohne Spieler - sonst umgeht ein letzter Pfeil die 70-%-Regel.
+            AttributeInstance max = l.getAttribute(Attribute.MAX_HEALTH);
+            k.schadenGesamt += vorschaden(max == null ? k.grundleben : max.getValue(),
+                    l.getHealth());
+        }
+        return k;
+    }
+
+    /** Das schon fehlende Leben bei der Uebernahme [F49 Behebung] - nie negativ. */
+    static double vorschaden(double maxLeben, double leben) {
+        return Math.max(0.0, maxLeben - leben);
+    }
+
+    /** Steht der Ort in einem Bauwerk dieses Schluessels (z. B. monument) [R49 F]? */
+    private static boolean imBauwerk(Location wo, String struktur) {
+        try {
+            for (org.bukkit.generator.structure.GeneratedStructure s : wo.getWorld()
+                    .getStructures(wo.getBlockX() >> 4, wo.getBlockZ() >> 4)) {
+                NamespacedKey key = RegistryAccess.registryAccess()
+                        .getRegistry(RegistryKey.STRUCTURE).getKey(s.getStructure());
+                if (key != null && key.getKey().equals(struktur)
+                        && s.getBoundingBox().clone().expand(8.0).contains(wo.toVector())) {
+                    return true;
+                }
+            }
+        } catch (RuntimeException fehler) {
+            return false;
+        }
+        return false;
+    }
+
+    /** Ein Witherschaedel wurde gesetzt - der moegliche Erbauer [R49 F]. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void beimSchaedel(BlockPlaceEvent ereignis) {
+        Material m = ereignis.getBlockPlaced().getType();
+        if (m != Material.WITHER_SKELETON_SKULL && m != Material.WITHER_SKELETON_WALL_SKULL) {
+            return;
+        }
+        merkeSchaedel(ereignis.getBlockPlaced().getWorld().getUID(),
+                ereignis.getBlockPlaced().getX(), ereignis.getBlockPlaced().getY(),
+                ereignis.getBlockPlaced().getZ(), ereignis.getPlayer().getUniqueId());
+    }
+
+    void merkeSchaedel(UUID welt, int x, int y, int z, UUID wer) {
+        schaedel.addFirst(new Schaedel(welt, x, y, z, wer, jetztMs()));
+        while (schaedel.size() > 32) {
+            schaedel.removeLast();
+        }
+    }
+
+    /** Der Erbauer: der letzte Schaedel derselben Welt, hoechstens 3 Bloecke, 1 s alt. */
+    UUID erbauer(UUID welt, int x, int y, int z) {
+        long nun = jetztMs();
+        for (Schaedel s : schaedel) {
+            if (s.welt().equals(welt) && Math.abs(s.x() - x) <= 3 && Math.abs(s.y() - y) <= 3
+                    && Math.abs(s.z() - z) <= 3 && nun - s.ms() <= 1000L) {
+                return s.wer();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Der Witherbau [R49 F], HIGH: nur in der Welt seines Auftritts (Nether), ab
+     * {@code ankunft-abstand} Bloecken von der Ankunft, mit Erbauer (kein Werfer), unter den
+     * Grenzen je Erbauer und je Welt. Abgesagt bleiben Seelensand und Schaedel stehen (V49).
+     * Ohne Vanilla-Wither in der gegner.yml bleibt der Bau Vanilla.
+     */
+    private void witherBau(CreatureSpawnEvent ereignis) {
+        Gegnerwerte w = werte.get();
+        if (!w.an() || !gibtVanilla(w, "wither")) {
+            return;
+        }
+        Location wo = ereignis.getLocation();
+        String welt = weltname.apply(wo.getWorld());
+        Auftritt a = vanillaAuftritt(w, welt, "wither");
+        UUID erbauer = erbauer(wo.getWorld().getUID(), wo.getBlockX(), wo.getBlockY(),
+                wo.getBlockZ());
+        Satz grund = witherGrund(w, a, welt, wo, erbauer);
+        if (grund != null) {
+            ereignis.setCancelled(true);
+            Player p = erbauer == null ? null : Bukkit.getPlayer(erbauer);
+            if (p != null) {
+                sendeWitherGrund(p, grund, a, welt, erbauer); // [R49b F49c]
+            }
+            return;
+        }
+        if (witherErbauer.size() > 64) {
+            witherErbauer.clear();
+        }
+        witherErbauer.put(ereignis.getEntity().getUniqueId(), erbauer);
+    }
+
+    /** Warum ein Witherbau abgesagt wird - oder null [R49 F]. */
+    Satz witherGrund(Gegnerwerte w, Auftritt a, String welt, Location wo, UUID erbauer) {
+        if (a == null || (!a.uebernahme().gruende().isEmpty()
+                && !a.uebernahme().gruende().contains("build_wither"))) {
+            return GegnerSatz.VANILLA_WITHER_ORT;
+        }
+        Location ankunft = wo.getWorld().getSpawnLocation();
+        double dx = wo.getX() - ankunft.getX();
+        double dz = wo.getZ() - ankunft.getZ();
+        int abstand = a.uebernahme().ankunftAbstand();
+        if (dx * dx + dz * dz < (double) abstand * abstand) {
+            return GegnerSatz.VANILLA_WITHER_ORT;
+        }
+        if (erbauer == null) {
+            return GegnerSatz.VANILLA_WITHER_ORT;
+        }
+        if (ortsfrage != null && !ortErlaubt(w, welt, a, wo, erbauer)) {
+            return GegnerSatz.VANILLA_WITHER_ORT;
+        }
+        int jeErbauer = 0;
+        int jeWelt = 0;
+        for (Gegnerkampf k : kaempfe.values()) {
+            if (k.art.name().equals(a.art()) && welt.equals(k.welt)) {
+                jeWelt++;
+                if (erbauer.equals(k.beschwoerer)) {
+                    jeErbauer++;
+                }
+            }
+        }
+        if ((a.uebernahme().jeErbauer() > 0 && jeErbauer >= a.uebernahme().jeErbauer())
+                || (a.uebernahme().hoechstensJeWelt() > 0
+                && jeWelt >= a.uebernahme().hoechstensJeWelt())) {
+            return GegnerSatz.VANILLA_WITHER_GRENZE;
+        }
+        return null;
+    }
+
+    /** Der erlaubte Witherbau steht [R49 F], MONITOR: Erbauer-Marke und Uebernahme. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void nachWitherBau(CreatureSpawnEvent ereignis) {
+        if (ereignis.getSpawnReason() != CreatureSpawnEvent.SpawnReason.BUILD_WITHER) {
+            return;
+        }
+        LivingEntity l = ereignis.getEntity();
+        UUID erbauer = witherErbauer.remove(l.getUniqueId());
+        if (erbauer == null) {
+            return;
+        }
+        l.getPersistentDataContainer().set(Farmschutz.ERBAUER, PersistentDataType.STRING,
+                erbauer.toString());
+        Gegnerwerte w = werte.get();
+        String welt = weltname.apply(l.getWorld());
+        Auftritt a = vanillaAuftritt(w, welt, "wither");
+        Art art = a == null ? null : w.arten().get(a.art());
+        if (art == null || uebernimm(l, art, a, welt, erbauer) == null) {
+            return;
+        }
+        if (art.schalter().bloecke() == Gegnerwerte.Bloecke.VANILLA) {
+            Player p = Bukkit.getPlayer(erbauer);
+            String name = p == null ? erbauer.toString() : p.getName();
+            double r = kampfweite(kaempfe.get(l.getUniqueId()), w);
+            for (Player q : l.getWorld().getPlayers()) {
+                if (q.getLocation().distanceSquared(l.getLocation()) <= r * r) {
+                    sende(q, GegnerSatz.VANILLA_WITHER_KRATER, Einsatz.von("erbauer", name));
+                }
+            }
+        }
+    }
+
+    /**
+     * {@code bloecke: vanilla} [R49 F]: der Wither (oder sein Schaedel, ueber den Schuetzen)
+     * eines LAUFENDEN Kampfes darf Bloecke aendern. Sonst - und ohne Kampf - gilt nie.
+     */
+    boolean laesstBloecke(Entity e) {
+        Entity wer = e instanceof Projectile pr && pr.getShooter() instanceof Entity s ? s : e;
+        if (wer == null) {
+            return false;
+        }
+        Gegnerkampf k = kaempfe.get(wer.getUniqueId());
+        return k != null && k.art.stufe().istVanilla()
+                && k.art.schalter().bloecke() == Gegnerwerte.Bloecke.VANILLA;
+    }
+
+    /** Die Witherrose als Block [R49 F, V49 6]: nie - die Rosenfarm ist eine Witherfarm. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void beimRosenblock(EntityBlockFormEvent ereignis) {
+        if (ereignis.getNewState().getType() == Material.WITHER_ROSE && rosenSperre()) {
+            ereignis.setCancelled(true);
+        }
+    }
+
+    /**
+     * Die Witherrose als Gegenstand [R49 F, V49 6]: das sterbende Opfer laesst keine fallen
+     * (auch nicht nach einem abgesagten Block). Ein Fuchs, der eine Rose fallen laesst, lebt.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void beimRosenfall(EntityDropItemEvent ereignis) {
+        if (ereignis.getItemDrop().getItemStack().getType() == Material.WITHER_ROSE
+                && ereignis.getEntity() instanceof LivingEntity l
+                && (l.isDead() || l.getHealth() <= 0.0) && rosenSperre()) {
+            ereignis.setCancelled(true);
+        }
+    }
+
+    private boolean rosenSperre() {
+        Gegnerwerte w = werte.get();
+        return w.an() && gibtVanilla(w, "wither");
+    }
+
+    /**
+     * Ein Vanilla-Boss mit Marke, aber ohne Kampf, wird geladen [R49 F] (Absturz, Neustart):
+     * mit {@code bleibt} wieder ganz Vanilla (nie entfernt), ohne - er waere nie gespeichert
+     * worden - weg.
+     */
+    private void ladeVanilla(LivingEntity l) {
+        Art art = artVon(l);
+        if (art != null && !art.schalter().bleibt()) {
+            l.remove();
+            return;
+        }
+        gibFrei(l, Gegnermarke.vanillaLeben(l), art == null ? null : art.anzeige());
+    }
+
+    /**
+     * Ein Sieg ohne Tod [R49 F]: der Drache in der Phase DYING (Portal, Tor und Ei entstehen
+     * danach selbst). Nie {@code remove()}; die Marken gehen ab, ein spaeteres Todesereignis
+     * sieht einen gewoehnlichen Drachen.
+     */
+    void siegOhneTod(LivingEntity l) {
+        Gegnerkampf k = kaempfe.remove(l.getUniqueId());
+        if (k == null) {
+            return;
+        }
+        try {
+            sieg(k, List.of(), 0, l.getKiller());
+        } catch (RuntimeException fehler) {
+            log.log(Level.SEVERE, "Gegner: Sieg ueber " + k.art.name() + " nicht ausgezahlt ("
+                    + fehler.getClass().getSimpleName() + ") - die Kampfzeile bleibt OFFEN.",
+                    fehler);
+        }
+        Gegnermarke.loeseVanilla(l);
+    }
+
+    /** Der Name einer Welt wie unter welten: - oder null [R49 F]. */
+    String weltVon(World w) {
+        return w == null ? null : weltname.apply(w);
+    }
+
+    /** Ob dieses Wesen gerade einen Kampf hat [R49 F]. */
+    boolean imKampf(UUID wesen) {
+        return kaempfe.containsKey(wesen);
+    }
+
+    /** Ein Satz an einen Spieler [R49 F] - die Drachenwache sendet ueber diese Stelle. */
+    void sendeAn(Player p, Satz satz, Einsatz einsatz) {
+        sende(p, satz, einsatz);
+    }
+
+    /**
+     * DER ELITE-HAKEN [R49 F]: wertet ein lebendes Wesen zur Elite-Art auf (Hauptleute
+     * eines Ueberfalls) - nur Stufe elite, nur die Basis der Art, nie ein markiertes Wesen.
+     */
+    boolean werteAufHaken(LivingEntity wesen, String artName, String welt) {
+        Gegnerwerte w = werte.get();
+        Art art = artName == null ? null : w.arten().get(artName);
+        if (wesen == null || !wesen.isValid() || art == null
+                || art.stufe() != Gegnerwerte.Stufe.ELITE || Gegnermarke.markiert(wesen)) {
+            return false;
+        }
+        EntityType typ = EntityType.fromName(art.basis());
+        if (typ != null && typ != wesen.getType()) {
+            return false;
+        }
+        werteAuf(wesen, art, welt);
+        return true;
+    }
+
+    /** Der Elite-Haken fuer das Plugin-Feld {@code elitehaken} [R49 F]. */
+    Elitehaken elitehaken() {
+        return new Elitehaken() {
+            @Override
+            public boolean werteAuf(LivingEntity wesen, String art, String welt) {
+                return werteAufHaken(wesen, art, welt);
+            }
+        };
+    }
+
     private void sende(Player p, Satz satz, Einsatz einsatz) {
         Sprache s = sprache.get();
         if (s != null) {
             s.bau(satz, 1L, einsatz).forEach(p::sendMessage);
         }
+    }
+
+    // ------------------------------------------------------------------ [R49b F49b]
+    // Der Rand des Drachenabends: Rettungsnetz je Uebernahme, Drachenei des Erstsiegs,
+    // zerstoerter Heilkristall als Beitrag.
+
+    /**
+     * Ein zerstoerter Heilkristall der Saeulen als Beitrag [R49b F49b]: so viel
+     * "abgewehrt" - mal {@code anteil.gewicht-abgewehrt} (ab Werk 40) sind das 1000 Punkte,
+     * so viel wie 10 Schaden mal {@code gewicht-schaden} 100 (Plan: "gewicht-kristall
+     * 1000"). Abgewehrt, nicht Schaden: die 70-%-Regel zaehlt nur Schaden.
+     */
+    static final double KRISTALL_ABGEWEHRT = Gegnerleser.KRISTALL_BEITRAG;
+
+    /**
+     * Ob ein Endkristall den Drachen traf [R49b F49d] - nur dann zaehlt der Zuender aus der
+     * Schadensquelle (Plan: "nur beim Drachen"). Bett und Seelenanker sind Blockexplosionen
+     * ohne Wesen und kommen hier nicht an; TNT und andere Wesen bleiben wie bisher.
+     */
+    static boolean kristallAmDrachen(Entity boss, Entity schaediger) {
+        return boss instanceof org.bukkit.entity.EnderDragon
+                && schaediger instanceof org.bukkit.entity.EnderCrystal;
+    }
+
+    /** "abgewehrt" je Heilkristall in diesem Kampf [R49b F49d] - aus gegner.yml. */
+    static double kristallMenge(Gegnerkampf k) {
+        return k.auftritt == null || k.auftritt.uebernahme() == null ? KRISTALL_ABGEWEHRT
+                : k.auftritt.uebernahme().kristallBeitrag();
+    }
+    /** Wie lange ein gemerkter Ei-Empfaenger gilt [R49b F49b] - das Ei entsteht 10 s nach DYING. */
+    static final long EI_FRIST_MS = 120_000L;
+
+    /** Wer das Drachenei einer Welt bekommt [R49b F49b], bis wann. */
+    private record Eiempfang(UUID spieler, long bisMs) {
+    }
+
+    /** Je Welt (UID) der Empfaenger des Erstsieg-Eies [R49b F49b]. */
+    private final Map<UUID, Eiempfang> eiFuer = new HashMap<>();
+    /** Schon gezaehlte Heilkristalle [R49b F49b] - einer zaehlt einmal. */
+    private final java.util.Set<UUID> gezaehlteKristalle = new java.util.LinkedHashSet<>();
+
+    /**
+     * Wie oft das Rettungsnetz in DIESEM Kampf faengt [R49b F49b]: bei einer Uebernahme
+     * {@code netz-hoechstens} der Auftrittszeile, 0 (oder ohne Zeile) =
+     * {@code rettungsnetz.hoechstens}.
+     */
+    static int netzHoechstens(Gegnerkampf k, Gegnerwerte w) {
+        if (k != null && k.weg == Gegnerablage.Weg.UEBERNAHME && k.auftritt != null
+                && k.auftritt.uebernahme() != null
+                && k.auftritt.uebernahme().netzHoechstens() > 0) {
+            return k.auftritt.uebernahme().netzHoechstens();
+        }
+        return w.netzHoechstens();
+    }
+
+    /**
+     * Wer das Ei des ERSTEN Sieges bekommt [R49b F49b] - rein. Nur bei {@code bezwinger} und
+     * nur, solange der Drache nie besiegt war; dann der Toeter mit Anteil, sonst der
+     * groesste Anteil ({@link #beuteFuer}). Sonst null: das Ei bleibt am Portal (vanilla;
+     * ausstellen hat noch kein Podest).
+     */
+    static UUID eiEmpfaenger(Gegnerwerte.Erstsiegei modus, boolean vorherBesiegt, UUID toeter,
+                             List<Gegnertopf.Anteil> anteile) {
+        if (modus != Gegnerwerte.Erstsiegei.BEZWINGER || vorherBesiegt || anteile == null
+                || anteile.isEmpty()) {
+            return null;
+        }
+        return beuteFuer(Gegnerwerte.Vanillabeute.BEZWINGER, null, toeter, anteile);
+    }
+
+    /** Merkt beim gueltigen Drachensieg den Empfaenger des Eies [R49b F49b]. */
+    private void merkeErstsiegEi(Gegnerkampf k, List<Gegnertopf.Anteil> anteile, Player toeter) {
+        if (k.boss == null || k.boss.getType() != EntityType.ENDER_DRAGON || k.auftritt == null
+                || k.auftritt.uebernahme() == null || k.boss.getWorld() == null) {
+            return;
+        }
+        org.bukkit.boss.DragonBattle kampf = k.boss.getWorld().getEnderDragonBattle();
+        if (kampf == null) {
+            return;
+        }
+        UUID an = eiEmpfaenger(k.auftritt.uebernahme().erstsiegEi(),
+                kampf.hasBeenPreviouslyKilled(), toeter == null ? null : toeter.getUniqueId(),
+                anteile);
+        if (an != null) {
+            merkeEiFuer(k.boss.getWorld().getUID(), an);
+        }
+    }
+
+    /** Merkt den Ei-Empfaenger einer Welt fuer {@link #EI_FRIST_MS} [R49b F49b]. */
+    void merkeEiFuer(UUID welt, UUID spieler) {
+        eiFuer.put(welt, new Eiempfang(spieler, jetztMs() + EI_FRIST_MS));
+    }
+
+    /**
+     * Gibt das Ei des Erstsiegs in dieser Welt an den gemerkten Bezwinger [R49b F49b] -
+     * Inventar, sonst Abholfach. Ohne Empfaenger, nach der Frist oder bei einer Stoerung:
+     * false - dann bleibt das Ei am Portal (kein Ei-Verlust). Einmal je Sieg.
+     */
+    boolean gibErstsiegEi(UUID welt, ItemStack ei) {
+        Eiempfang e = eiFuer.remove(welt);
+        if (e == null || ei == null || e.bisMs() < jetztMs()) {
+            return false;
+        }
+        Player p = Bukkit.getPlayer(e.spieler());
+        if (!uebergibEi(p, e.spieler(), ei)) {
+            return false;
+        }
+        if (p != null) {
+            try {
+                sende(p, GegnerSatz.DRACHE_EI, Einsatz.keine());
+            } catch (RuntimeException fehler) {
+                log.log(Level.FINE, "Gegner: Satz zum Drachenei nicht gesendet", fehler);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Das Ei selbst [R49b F49b]: ins Inventar (online), was nicht passt oder wer offline ist,
+     * ins Abholfach - nie auf den Boden (im Ende waere das die Leere). Ein Ei ist ein
+     * Stapel: entweder ganz im Inventar oder ganz im Rest. False nur, wenn es nirgends
+     * ankam - dann entsteht es am Portal.
+     */
+    private boolean uebergibEi(Player p, UUID an, ItemStack ei) {
+        try {
+            List<ItemStack> rest = p == null ? List.of(ei)
+                    : new ArrayList<>(p.getInventory().addItem(ei.clone()).values());
+            if (!rest.isEmpty()) {
+                anbindung.insFach(an, rest);
+            }
+            return true;
+        } catch (RuntimeException fehler) {
+            log.log(Level.SEVERE, "Gegner: Drachenei fuer " + an + " nicht gegeben ("
+                    + fehler.getClass().getSimpleName() + ") - es bleibt am Portal.", fehler);
+            return false;
+        }
+    }
+
+    /** Ob fuer diese Welt ein Ei-Empfaenger gemerkt ist [R49b F49b] (Probe, Startbericht). */
+    boolean eiGemerkt(UUID welt) {
+        return eiFuer.containsKey(welt);
+    }
+
+    /**
+     * Ein Spieler zerstoerte einen Heilkristall der Saeulen [R49b F49b]: Beitrag im
+     * uebernommenen Kampf des Drachen. Ohne Kampf versucht er die Uebernahme wie ein erster
+     * Treffer (ausserhalb des Termins gibt es keine - dann zaehlt nichts). Einmal je Kristall.
+     */
+    void heilkristallZerstoert(LivingEntity drache, Player wer, UUID kristall) {
+        if (drache == null || wer == null || kristall == null
+                || !gezaehlteKristalle.add(kristall)) {
+            return;
+        }
+        while (gezaehlteKristalle.size() > 64) {
+            gezaehlteKristalle.remove(gezaehlteKristalle.iterator().next());
+        }
+        Gegnerkampf k = kaempfe.get(drache.getUniqueId());
+        if (k == null) {
+            k = versucheUebernahme(drache, wer);
+        }
+        if (k == null || !kristallFrei(drache.getUniqueId())) {
+            return;
+        }
+        frageAdressen(k, wer.getUniqueId());
+        kristallBeitrag(k, wer.getUniqueId(), jetztMs());
+    }
+
+    /**
+     * Hoechstens so viele Heilkristalle zaehlen je Drache [R49b F49b Behebung] - die
+     * End-Insel hat 10 Saeulen mit je einem Kristall. Zweite Sperre hinter der Marke
+     * "selbst gesetzt": was davor auf einer Saeule stand, bringt nie mehr als die Saeulen.
+     */
+    static final int KRISTALLE_JE_DRACHE = 10;
+    /** Gezaehlte Heilkristalle je Drache (Kennung) [R49b F49b Behebung]. */
+    private final Map<UUID, Integer> kristalleJeDrache = new LinkedHashMap<>();
+
+    /**
+     * Darf fuer diesen Drachen noch ein Heilkristall zaehlen [R49b F49b Behebung]? Zaehlt
+     * mit, wenn ja. Gemerkt werden hoechstens 16 Drachen (die aeltesten fallen heraus).
+     */
+    boolean kristallFrei(UUID drache) {
+        int bisher = kristalleJeDrache.getOrDefault(drache, 0);
+        if (bisher >= KRISTALLE_JE_DRACHE) {
+            return false;
+        }
+        kristalleJeDrache.put(drache, bisher + 1);
+        while (kristalleJeDrache.size() > 16) {
+            kristalleJeDrache.remove(kristalleJeDrache.keySet().iterator().next());
+        }
+        return true;
+    }
+
+    /**
+     * Der Beitrag fuer einen Heilkristall [R49b F49b] - abgewehrt, nie Schaden. Wie viel:
+     * {@code kristall-beitrag} der Auftrittszeile [R49b F49d], ohne Zeile die Vorgabe.
+     */
+    static void kristallBeitrag(Gegnerkampf k, UUID wer, long nun) {
+        Gegnerkampf.Beitrag b = k.von(wer);
+        b.abgewehrt += kristallMenge(k);
+        b.letzterTrefferMs = nun;
     }
 }

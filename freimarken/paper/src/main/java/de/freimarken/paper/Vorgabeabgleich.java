@@ -335,7 +335,9 @@ final class Vorgabeabgleich {
             // Das Stadtfest [E17]: die Pakete.
             "stadtfest.pakete", "chunkgrenzen.gruppen",
             // Die Themen des Mini-Wikis [F32]: ein fehlendes Thema ist kein Fehler.
-            "hilfe.themen");
+            "hilfe.themen",
+            // [R49 Bahn B] Spielregeln je Welt: eine gestrichene Welt behaelt ihre Regeln.
+            "weltschutz.spielregeln");
 
     private Vorgabeabgleich() {
     }

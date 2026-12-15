@@ -146,6 +146,9 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // /lockmittel [13.12.2026, Q45 G3] - Lockmittel fuer Minibosse.
                     new Eintrag("lockmittel", LockmittelBefehle.RECHT,
                             BundSatz.BEFEHL_LOCKMITTEL),
+                    // /ueberfall [R49b G49b] - die Seite Ueberfaelle im Chat.
+                    new Eintrag("ueberfall", UeberfallBefehle.RECHT,
+                            BundSatz.BEFEHL_UEBERFALL),
                     // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
                     // /steuer [07.12.2026] - die Grundsteuer, beim Geld. Mit dem Recht
                     // davor: default true.

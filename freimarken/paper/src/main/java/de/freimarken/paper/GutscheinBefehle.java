@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import de.freimarken.kern.Codegeheimnis;
 import de.freimarken.kern.Freischaltablage;
 import de.freimarken.kern.Goldkasse;
 import de.freimarken.kern.Gutscheinwerte;
@@ -94,9 +95,16 @@ final class GutscheinBefehle {
     private final Logger protokoll;
     private final Abklingzeit bremse = new Abklingzeit(ZWISCHEN_ZWEI_VERSUCHEN);
     private final Zug zug;
+    private final Codegeheimnis geheimnis;
 
     GutscheinBefehle(Freischaltablage ablage, Goldkasse kasse, Sprache sprache, Uhr uhr,
                      Messuhr messuhr, Logger protokoll, Zug zug) {
+        this(ablage, kasse, sprache, uhr, messuhr, protokoll, zug, Codegeheimnis.OHNE);
+    }
+
+    /** Mit dem gemeinsamen Geheimnis der Codes [S48] - OHNE heisst SHA-256 wie bisher. */
+    GutscheinBefehle(Freischaltablage ablage, Goldkasse kasse, Sprache sprache, Uhr uhr,
+                     Messuhr messuhr, Logger protokoll, Zug zug, Codegeheimnis geheimnis) {
         if (ablage == null || kasse == null || sprache == null || uhr == null
                 || messuhr == null || protokoll == null) {
             throw new IllegalArgumentException("/gutschein braucht die Ablage, die"
@@ -109,6 +117,7 @@ final class GutscheinBefehle {
         this.messuhr = messuhr;
         this.protokoll = protokoll;
         this.zug = zug;
+        this.geheimnis = geheimnis == null ? Codegeheimnis.OHNE : geheimnis;
     }
 
     /**
@@ -153,7 +162,7 @@ final class GutscheinBefehle {
         Gutscheinregel.Ergebnis ergebnis;
         try {
             ergebnis = Gutscheinregel.loeseEin(ablage, kasse, zug, wer.getUniqueId(),
-                    StringArgumentType.getString(z, CODE), uhr.jetzt());
+                    StringArgumentType.getString(z, CODE), uhr.jetzt(), geheimnis);
         } catch (RuntimeException | LinkageError gestoert) {
             // Den TYP in die Zeile - ein Programmfehler saehe sonst aus wie ein
             // Datenbankausfall. Weder Code noch Hash stehen in der Meldung der Ablage.

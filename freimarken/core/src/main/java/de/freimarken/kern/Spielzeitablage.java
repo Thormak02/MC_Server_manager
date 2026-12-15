@@ -52,6 +52,28 @@ import java.util.UUID;
 public interface Spielzeitablage {
 
     /**
+     * Der Fehlschlag, bei dem BEWEISBAR nichts geschrieben ist: Die Ablage kam gar nicht
+     * erst an ihre Verbindung [13.12.2026, H49-Behebung].
+     *
+     * <p>Nur dieser Fall darf noch einmal geschickt werden - eine Liste, die keine Zeile
+     * erreicht hat, kann nicht doppelt zaehlen. Jeder spaetere Fehler (Anweisung, Commit,
+     * Zuruecksetzen) bleibt die gewoehnliche {@link IllegalStateException} und gilt als
+     * unklar: nie wiederholt, als Verlust protokolliert.
+     *
+     * <p>Eine Unterklasse und kein eigener Typ daneben: Die Zusage unten ("JEDE Umsetzung
+     * wirft {@link IllegalStateException}") bleibt wahr, und wer den Unterschied nicht
+     * braucht, faengt weiter nur den Oberbegriff.
+     */
+    final class OhneVerbindung extends IllegalStateException {
+
+        private static final long serialVersionUID = 1L;
+
+        public OhneVerbindung(String nachricht, Throwable ursache) {
+            super(nachricht, ursache);
+        }
+    }
+
+    /**
      * Was einem Spieler an EINEM Tag zugeschlagen wird.
      *
      * <p>Der Tag ist Pflicht und kommt aus {@link Tagesgrenze#tagVon} - nie aus der
@@ -128,7 +150,9 @@ public interface Spielzeitablage {
      *         gerade hergibt - sonst muesste der Aufrufer wissen, welche Fassung hinter der
      *         Schnittstelle steht. Geprueft in {@code SpielzeitVertrag.ueberlaufBrichtAb}.
      *         Der Aufrufer faengt den Fehlschlag, protokolliert die verlorenen Sekunden und
-     *         wiederholt NICHT - siehe die zweite Zusage oben
+     *         wiederholt NICHT - siehe die zweite Zusage oben. Einzige Ausnahme ist die
+     *         Unterklasse {@link OhneVerbindung}: Da kam keine Verbindung zustande, und
+     *         die Liste darf ein zweites Mal geschickt werden
      */
     void schreibeFort(List<Zuschlag> zuschlaege);
 

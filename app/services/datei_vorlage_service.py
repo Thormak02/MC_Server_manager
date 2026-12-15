@@ -113,6 +113,10 @@ def normalisiere_pfad(roh: str | None) -> str:
             f"'{text}': nur Konfigurationsdateien ({', '.join(sorted(ERLAUBTE_ENDUNGEN))}).")
     if text.lower() in VERWALTETE_DATEIEN:
         raise DateiVorlageFehler(f"'{text}' schreibt der Manager selbst.")
+    from app.services.code_geheimnis_service import ist_geheimnisdatei
+
+    if ist_geheimnisdatei(text):
+        raise DateiVorlageFehler(f"'{text}' legt der Manager selbst hin (Geheimnis).")
     return text
 
 

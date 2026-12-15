@@ -152,6 +152,86 @@ einmalig-nachtragen:
   - pfad: muenzhaus.kosmetik.posten.titel-bezwinger-hafenwerder
     aus-vorgabe: true
     im-eintrag: muenzhaus.kosmetik.posten
+  # B48: die Titelstufen 10/50 der Minibosse und der Wochenbeste Bezwinger (gegner.yml
+  # titel:). Posten sind eine Sammlung, der Abgleich laesst sie aus. Gestrichen bleibt
+  # gestrichen.
+  - pfad: muenzhaus.kosmetik.posten.titel-held-hochwald
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-legende-hochwald
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-held-kornmark
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-legende-kornmark
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-held-stollenberg
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-legende-stollenberg
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-held-nether
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-legende-nether
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-held-end
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-legende-end
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-held-wolkenwerder
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-legende-wolkenwerder
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-held-hafenwerder
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-legende-hafenwerder
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-bezwinger-der-woche
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  # R49: die Titelleitern der Vanilla-Bosse und der Dorfretter (gegner.yml titel.arten).
+  # Posten sind eine Sammlung, der Abgleich laesst sie aus. Gestrichen bleibt gestrichen.
+  - pfad: muenzhaus.kosmetik.posten.titel-witherbezwinger
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-seelenfuerst
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-witherlegende
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-waerterbezwinger
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-stille-der-tiefe
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-tiefenlegende
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-drachentoeter
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-drachenbann
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-herr-des-endes
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
+  - pfad: muenzhaus.kosmetik.posten.titel-dorfretter
+    aus-vorgabe: true
+    im-eintrag: muenzhaus.kosmetik.posten
   # Merge 45: Rechte der Teamrollen, die das Jar neu vergibt (Plugin-Warnung "fehlt ...,
   # Vorgabe hat sie"). Listeneintraege: dazu statt wert, ein Wert je Eintrag.
   - pfad: team.rollen.moderator.rechte

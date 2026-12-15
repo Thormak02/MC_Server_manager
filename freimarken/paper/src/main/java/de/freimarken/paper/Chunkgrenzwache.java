@@ -35,6 +35,13 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
  */
 final class Chunkgrenzwache implements Listener {
 
+    /**
+     * Wohin die Wesengrenze ihren Abbruch meldet [13.12.2026, R49 Bahn D]: {@code
+     * farmschutz::melde}, gesetzt bei der Anmeldung der Runde 49, geleert beim Beenden. Ohne
+     * ihn bricht die Grenze wie bisher still ab.
+     */
+    static volatile Farmmelder vollMelder;
+
     private final Supplier<Chunkgrenze.Werte> werte;
     private final Supplier<Sprache> sprache;
 
@@ -92,6 +99,12 @@ final class Chunkgrenzwache implements Listener {
         }
         if (w.wesenGesperrt(grund, anzahl)) {
             ereignis.setCancelled(true);
+            // [R49 Bahn D] Die Sperre ist nicht mehr stumm: Der Farmschutz zeigt sie am Ort.
+            Farmmelder melder = vollMelder;
+            if (melder != null) {
+                melder.melde(de.freimarken.kern.Farmregel.ENTSTEHEN, FarmwesenSatz.CHUNK_VOLL,
+                        Einsatz.keine(), neu.getLocation(), null);
+            }
         }
     }
 

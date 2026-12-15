@@ -39,6 +39,7 @@ from app.services import (
     freimarken_blockbuch_service,
     freimarken_db_service,
     freimarken_einrichtung_service,
+    freimarken_farmschutz_service,
     freimarken_mitglied_service,
     freimarken_moderation_service,
     freimarken_service,
@@ -259,6 +260,7 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
     moderation: dict = {}
     blockbuch: dict = {}
     vorgaenge: dict = {}
+    farm: dict = {}
 
     if beschreibung.get("quelle") == "audit":
         # Diese Seite liest nicht die config.yml, sondern das Protokoll des Managers.
@@ -379,6 +381,11 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
         except (OSError, ValueError):
             fehler = ("Die Datei " + freimarken_service.PFAD_CONFIG + " ist auf diesem "
                       "Server nicht lesbar. Laeuft dort ueberhaupt Freimarken?")
+        if seite == "farmschutz" and not fehler:
+            # Schalter je Regel und die Farmgebiete haben ihren eigenen Schreiber; das
+            # Feldformular zeigt davon nur, was ein einzeiliger Wert ist.
+            inhalt = freimarken_farmschutz_service.ohne_sonderfelder(inhalt)
+            farm = freimarken_farmschutz_service.seite_dazu(server)
 
     return templates.TemplateResponse(
         "freimarken_seite.html",
@@ -389,7 +396,7 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
                       sprache=sprache, abschnitt=abschnitt,
                       spieldaten=spieldaten, mitglieder=mitglieder,
                       moderation=moderation, blockbuch=blockbuch,
-                      vorgaenge=vorgaenge,
+                      vorgaenge=vorgaenge, farm=farm,
                       darf_aendern=(has_minimum_role(current_user.role,
                                                      UserRole.ADMIN.value)
                                     and can_edit_server_files(db, current_user, server)),
@@ -924,6 +931,115 @@ async def freimarken_satz_zuruecknehmen(request: Request, server_id: int,
                + ". Es gilt wieder der ausgelieferte Wortlaut, wirksam mit"
                " /freimarken neuladen.", "success")
     return RedirectResponse(url=ziel, status_code=303)
+
+
+def _farmschutz_zurueck(request: Request, ziel: str, ergebnis: dict, was: str,
+                        grund: str, current_user: User, server: Server,
+                        db: Session, alt_text: str, neu_text: str, pfad: str) -> RedirectResponse:
+    """Protokoll und Meldung nach einer Farmschutz-Aenderung - an EINER Stelle."""
+    if ergebnis["geschrieben"]:
+        audit_service.log_action(
+            db,
+            action=freimarken_service.AKTION_STAMMDATEN,
+            user_id=current_user.id,
+            server_id=server.id,
+            details=freimarken_service.protokoll_text(
+                [{"pfad": pfad, "alt": alt_text, "neu": neu_text}], grund),
+        )
+        push_flash(request, "Gespeichert: " + was + " in "
+                   + freimarken_service.PFAD_CONFIG + ". Wirksam mit /freimarken neuladen -"
+                   " eine neue Regel vorher den Spielern ankuendigen.", "success")
+    else:
+        push_flash(request, "Es hat sich nichts geaendert.", "info")
+    return RedirectResponse(url=ziel, status_code=303)
+
+
+@router.post("/freimarken/{server_id}/farmschutz/regeln")
+async def freimarken_farmschutz_regeln(request: Request, server_id: int,
+                                       db: Session = Depends(get_db)):
+    """Die Schalter je Farmregel: schreibt die Liste farmschutz.regeln [R49, Bahn E].
+
+    Eigene Route, weil es ein anderer Schreiber ist als der der Einstellungen (er setzt eine
+    ganze Liste und nicht einen Skalar). Dieselben drei Tore davor (_fuer_schreiben).
+    """
+    current_user, server = _fuer_schreiben(request, db, server_id, "farmschutz")
+    if current_user is None or server is None:
+        return RedirectResponse(url="/login", status_code=303)
+    ziel = "/freimarken/" + str(server_id) + "/farmschutz"
+    form = await request.form()
+    grund = str(form.get("grund") or "").strip()
+    an = [schluessel[len("regel:"):] for schluessel, wert in form.multi_items()
+          if schluessel.startswith("regel:") and str(wert) in {"on", "1", "true"}]
+    try:
+        ergebnis = freimarken_farmschutz_service.setze_regeln(
+            server, an, stand=str(form.get("stand") or ""))
+    except freimarken_service.FreimarkenFehler as problem:
+        push_flash(request, str(problem), "error")
+        return RedirectResponse(url=ziel, status_code=303)
+    except (OSError, ValueError) as problem:
+        push_flash(request, "Gespeichert wurde nichts: " + str(problem), "error")
+        return RedirectResponse(url=ziel, status_code=303)
+    teile = []
+    if ergebnis["geschrieben"]:
+        if ergebnis["eingeschaltet"]:
+            teile.append("an: " + ", ".join(ergebnis["eingeschaltet"]))
+        if ergebnis["ausgeschaltet"]:
+            teile.append("aus: " + ", ".join(ergebnis["ausgeschaltet"]))
+        if ergebnis["verworfen"]:
+            teile.append("unbekannte Namen entfernt: " + ", ".join(ergebnis["verworfen"]))
+    return _farmschutz_zurueck(
+        request, ziel, ergebnis, "Regeln " + "; ".join(teile), grund, current_user, server,
+        db, "[" + ", ".join(ergebnis["alt"]) + "]", "[" + ", ".join(ergebnis["neu"]) + "]",
+        freimarken_farmschutz_service.PFAD_PROTOKOLL_REGELN)
+
+
+@router.post("/freimarken/{server_id}/farmschutz/gebiete")
+async def freimarken_farmschutz_gebiete(request: Request, server_id: int,
+                                        db: Session = Depends(get_db)):
+    """Die Liste der Farmgebiete (Name, Welt, Ecken) bearbeiten [R49, Bahn E]."""
+    current_user, server = _fuer_schreiben(request, db, server_id, "farmschutz")
+    if current_user is None or server is None:
+        return RedirectResponse(url="/login", status_code=303)
+    ziel = "/freimarken/" + str(server_id) + "/farmschutz"
+    form = await request.form()
+    grund = str(form.get("grund") or "").strip()
+    namen = [str(w) for w in form.getlist("gebiet_name")]
+    welten = [str(w) for w in form.getlist("gebiet_welt")]
+    von = [str(w) for w in form.getlist("gebiet_von")]
+    bis = [str(w) for w in form.getlist("gebiet_bis")]
+    loeschen = {str(w) for w in form.getlist("loeschen")}
+    if not (len(namen) == len(welten) == len(von) == len(bis)):
+        push_flash(request, "Die Formulardaten sind unvollstaendig - bitte die Seite neu"
+                   " laden.", "error")
+        return RedirectResponse(url=ziel, status_code=303)
+    gebiete = []
+    try:
+        for index, name in enumerate(namen):
+            if str(index) in loeschen:
+                continue
+            if not name.strip() and not von[index].strip() and not bis[index].strip():
+                continue    # die leere Zeile zum Anfuegen
+            bezeichnung = "Gebiet \"" + name.strip() + "\""
+            gebiete.append({
+                "name": name, "welt": welten[index],
+                "von": freimarken_farmschutz_service.parse_punkt(
+                    von[index], bezeichnung + ", von", flach=True),
+                "bis": freimarken_farmschutz_service.parse_punkt(
+                    bis[index], bezeichnung + ", bis", flach=True)})
+        alt = freimarken_farmschutz_service.lies_gebiete(server)
+        ergebnis = freimarken_farmschutz_service.setze_gebiete(
+            server, gebiete, stand=str(form.get("stand") or ""))
+    except freimarken_service.FreimarkenFehler as problem:
+        push_flash(request, str(problem), "error")
+        return RedirectResponse(url=ziel, status_code=303)
+    except (OSError, ValueError) as problem:
+        push_flash(request, "Gespeichert wurde nichts: " + str(problem), "error")
+        return RedirectResponse(url=ziel, status_code=303)
+    return _farmschutz_zurueck(
+        request, ziel, ergebnis, "Farmgebiete", grund, current_user, server, db,
+        freimarken_farmschutz_service.gebiete_text(alt["gebiete"]),
+        freimarken_farmschutz_service.gebiete_text(ergebnis["neu"]),
+        freimarken_farmschutz_service.PFAD_PROTOKOLL_GEBIETE)
 
 
 @router.post("/freimarken/{server_id}/{seite}")

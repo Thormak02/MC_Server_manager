@@ -301,6 +301,11 @@ class GrenzeTest {
             // Die Berufsfaehigkeiten [J2]: EIN sende() fuer Geste und Befehl - beide gehen
             // durch Faehigkeiten.aktiviere.
             "Faehigkeiten.java",
+            // Der Farmschutz [R49 Bahn C]: EIN sende() in melde - jede Wache gibt ihren
+            // Satz dort hinein (Handbalken ueber sendActionBar daneben).
+            "Farmschutz.java",
+            // Die Ueberfaelle [R49 G]: EIN sende() in der Ueberfallwache.
+            "Ueberfallwache.java",
             // Die Festansage [E18]: Beginn und Ende des Stadtfests an alle, EIN sende().
             "Festansage.java",
             // Der Hinweis an den Stadtbesitzer [Abschluss 34]: EIN Sendeweg (liefere) fuer
@@ -324,6 +329,8 @@ class GrenzeTest {
             // Stadt wieder aufgewacht ist, oder (einmal am Tag) dass sie es gerade nicht
             // kann [37d]. Das Stempeln selbst sendet nie; es faellt 1.440 Mal am Tag.
             "Besuchslauf.java",
+            // Der Wochenbeste Bezwinger [B48]: EINE Sendestelle - Ansage an alle, Zeile an ihn.
+            "Bezwingertakt.java",
             // Das Blockbuch: EINE Sendestelle fuer beide Zweige und jede Absage. Sie
             // antwortet dem SENDER und nicht dem Executor - bei
             // /execute as <spieler> run freimarken blockbuch schaut der Spieler den
@@ -339,6 +346,8 @@ class GrenzeTest {
             "Gegnerwache.java",
             // /lockmittel [Q45 G3]: Preisliste und Kauf - durch ein privates sende().
             "LockmittelBefehle.java",
+            // /ueberfall [R49b G49b]: die Seite im Chat - durch ein privates sende().
+            "UeberfallBefehle.java",
             // [V45] /hochwald.
             "HochwaldBefehle.java",
             "BundBefehle.java", "LadenBefehle.java", "FreistadtBefehle.java",
@@ -630,6 +639,11 @@ class GrenzeTest {
             Map.entry("BerufeBefehle.java", 1),
             // Faehigkeiten [J2]: alle Saetze durch EIN privates sende().
             Map.entry("Faehigkeiten.java", 1),
+            // Farmschutz [R49 Bahn C]: EIN sende() in melde.
+            Map.entry("Farmschutz.java", 1),
+            // Die Ueberfaelle [R49 G]: EIN privates sende() fuer Absage, Flasche, Wellen,
+            // Sieg, Niederlage und Titel.
+            Map.entry("Ueberfallwache.java", 1),
             // Die Festansage [E18]: EIN sende() fuer Beginn und Ende.
             Map.entry("Festansage.java", 1),
             // Der Hinweis an den Stadtbesitzer [Abschluss 34]: EIN sendMessage in liefere.
@@ -660,6 +674,7 @@ class GrenzeTest {
             // Gegner [Q45]: EINE Sendestelle (sende).
             Map.entry("Gegnerwache.java", 1),
             Map.entry("LockmittelBefehle.java", 1),
+            Map.entry("UeberfallBefehle.java", 1),
             // E37 [11.12.2026]: die dritte - /freimarken farben sendet die Palette.
             Map.entry("BundBefehle.java", 3),
             // 44 + 6 fuer besitzzweig() [22.11.2026] + 14 fuer den Altfurtzweig
@@ -708,6 +723,7 @@ class GrenzeTest {
             Map.entry("Vorgabeabgleich.java", 1),
             // EINS im Besuchsstempel: die Wiederbelebung. Das Stempeln sendet nie.
             Map.entry("Besuchslauf.java", 1),
+            Map.entry("Bezwingertakt.java", 1),
             // EINS im Tageslauf der Ladengebuehr: die Zeile an den Haendler. Das
             // ZAHLEN sendet nie - es faellt taeglich und waere eine Durchsage ohne
             // Anlass.
@@ -834,8 +850,8 @@ class GrenzeTest {
             // A31: /vorrat - Absage der Konsole und Antwort je Weg (antworte, zuende). Der
             // Ausruf an alle sendet seit dem A32-Befund ueber Festansage (Fang je Empfaenger).
             Map.entry("VorratBefehle.java", 8),
-            // A31: EINE - der Sager des Vorratsmenues (Stoerung).
-            Map.entry("Vorratmenue.java", 1),
+            // A31: der Sager des Vorratsmenues (Stoerung); K48: die Zeile der Kosmetikseite (Stoerung).
+            Map.entry("Vorratmenue.java", 2),
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             // /haus [08.12.2026, B2]: eine Sendestelle fuer die Befehle, eine fuer die
             // Meldungen an den Anwesenden (Wochenlauf, Raeumung).
@@ -1534,6 +1550,7 @@ class GrenzeTest {
             "BEFEHL_HOCHWALD -> WORT",
             "BEFEHL_BUENDNIS -> WORT",
             "BEFEHL_LOCKMITTEL -> WORT",
+            "BEFEHL_UEBERFALL -> WORT",
             "BEFEHL_WERBUNG -> WORT",
             "BEFEHL_FERTIGKEITEN -> WORT",
             "STAND_KOPF -> SATZ",
@@ -5702,6 +5719,9 @@ class GrenzeTest {
             "Kosmetikwerte.SCHLUESSEL_FORM", "Kosmetikwerte.SCHLUESSEL_FEUERWERKSFARBEN",
             "Kosmetikwerte.SCHLUESSEL_VERBLASSEN", "Kosmetikwerte.SCHLUESSEL_FUNKELN",
             "Kosmetikwerte.SCHLUESSEL_SCHWEIF", "Kosmetikwerte.SCHLUESSEL_GRUND",
+            // [R49 A] Die Postengrenze ist kein eigener Wert der Kosmetik: Sie schneidet die
+            // Postenliste beim Lesen ab, und eine geaenderte Liste nennt deren Zeile.
+            "Kosmetikwerte.PFAD_HOECHSTENS_POSTEN",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
             // [C15] das Tier des Haustiers - in derselben Merkmalszeile.
@@ -6540,6 +6560,9 @@ class GrenzeTest {
                                 + "; freimarken()>\"freimarken\">\"preis\"; "
                                 + "freimarken()>\"freimarken\">\"preis\">\"besessen\""
                                 + "; "
+                                // R49 Bahn D: der Team-Zweig /freimarken spawner <wesen>.
+                                + "freimarken()>\"freimarken\">\"spawner\"; "
+                                + "freimarken()>\"freimarken\">\"spawner\">\"wesen\"; "
                                 // F28: Vorgaben zeigen und bestaetigen.
                                 + "freimarken()>\"freimarken\">\"vorgaben\"; "
                                 + "freimarken()>\"freimarken\">\"vorgaben\">\"ok\"; "
@@ -7002,6 +7025,8 @@ class GrenzeTest {
                                 + "lockmittel()>\"lockmittel\">\"kaufen\"; "
                                 + "lockmittel()>\"lockmittel\">\"kaufen\">\"art\"; "
                                 + "lockmittel()>\"lockmittel\">\"kaufen\">\"art\">\"preis\""),
+                // /ueberfall [R49b G49b] - ohne Wort: die Seite im Chat.
+                Map.entry("UeberfallBefehle", "ueberfall()>\"ueberfall\""),
                 // /vorrat [A31] - Stand, kaufen (Angebot, bestaetigen, mit Preis), feuerwerk.
                 // /auktion [H44b] - Stand, liste, einstellen, bieten, zurueckziehen.
                 Map.entry("AuktionBefehle",
@@ -7268,6 +7293,8 @@ class GrenzeTest {
                                 + "walten(); "
                                 + "freimarken()>\"freimarken\">\"parzelle\"=darfVer"
                                 + "walten(); "
+                                // R49 Bahn D: der Team-Zweig spawner, Recht wie boden.
+                                + "freimarken()>\"freimarken\">\"spawner\"=darfVerwalten(); "
                                 // F28: Vorgaben zeigen und bestaetigen, Recht wie neuladen.
                                 + "freimarken()>\"freimarken\">\"vorgaben\"=darfVerwalten(); "
                                 + "freimarken()>\"freimarken\">\"vorgenerieren\"=da"
@@ -7541,6 +7568,10 @@ class GrenzeTest {
                 Map.entry("LockmittelBefehle",
                         "lockmittel()>\"lockmittel\"=q -> q.getExecutor() instanceof Player && q"
                                 + ".getSender().hasPermission(RECHT)"),
+                // /ueberfall [R49b G49b]: ein Riegel am Baum, fuer jeden (default true).
+                Map.entry("UeberfallBefehle",
+                        "ueberfall()>\"ueberfall\"=q -> q.getExecutor() instanceof Player && q"
+                                + ".getSender().hasPermission(RECHT)"),
                 // /vorrat [A31]: ein Riegel am Baum, fuer jeden (default true).
                 Map.entry("VorratBefehle",
                         "vorrat()>\"vorrat\"=quelle -> q"
@@ -7734,6 +7765,7 @@ class GrenzeTest {
             "AuktionBefehle.RECHT=freimarken.auktion.nutzen",
             "VorratBefehle.RECHT=freimarken.vorrat.nutzen",
             "LockmittelBefehle.RECHT=freimarken.lockmittel",
+            "UeberfallBefehle.RECHT=freimarken.ueberfall",
             "BuendnisBefehle.RECHT=freimarken.buendnis",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             "HausBefehle.RECHT=freimarken.haus",
@@ -7919,6 +7951,7 @@ class GrenzeTest {
             "freimarken.auftrag.schlichten=op",
             "freimarken.vorrat.nutzen=true",
             "freimarken.lockmittel=true",
+            "freimarken.ueberfall=true",
             "freimarken.buendnis=true",
             // Drachenfluege [E40, Merge 40]: jeder darf fliegen (Freischaltung und Preis
             // regeln den Zugang).
@@ -8049,6 +8082,7 @@ class GrenzeTest {
             "strafe()",
             "team()",
             "termine()",
+            "ueberfall()",
             "tpa()",
             "tpaccept()",
             "tpahere()",
@@ -8412,13 +8446,21 @@ class GrenzeTest {
                 + " nichts");
         String argumente = argumenttext(plugin, bau + "new ParzellenBefehle(".length(),
                 false);
-        assertTrue(argumente.endsWith("kosmetikhaus, spieler -> freistadtbuch == null"
-                        + " ? java.util.Optional.empty() : freistadtbuch.stadtAn("
-                        + "spieler.getWorld().key().asString(),"
-                        + " spieler.getLocation().getBlockX(),"
-                        + " spieler.getLocation().getBlockZ())"),
-                "der Standort im Plugin fragt nicht das Freistadtbuch am Ort des Spielers: "
+        // K48: Die Frage steht in EINER Methode (stadtAn), die auch das Menue "Meine
+        // Kosmetik" nutzt - die Befehle bekommen sie als this::stadtAn.
+        assertTrue(argumente.endsWith("kosmetikhaus, this::stadtAn"),
+                "der Standort im Plugin kommt nicht aus stadtAn: "
                         + argumente.substring(Math.max(0, argumente.length() - 300)));
+        int stelle = plugin.indexOf("stadtAn(\n            org.bukkit.entity.Player spieler) {");
+        assertTrue(stelle >= 0, "die Methode stadtAn fehlt");
+        String koerper = plugin.substring(stelle, plugin.indexOf("\n    }\n", stelle))
+                .replaceAll("\\s+", " ");
+        assertTrue(koerper.contains("return freistadtbuch == null ? java.util.Optional.empty()"
+                        + " : freistadtbuch.stadtAn(spieler.getWorld().key().asString(),"
+                        + " spieler.getLocation().getBlockX(),"
+                        + " spieler.getLocation().getBlockZ());"),
+                "der Standort im Plugin fragt nicht das Freistadtbuch am Ort des Spielers: "
+                        + koerper);
     }
 
     @Test
@@ -8700,13 +8742,20 @@ class GrenzeTest {
         assertEquals(List.of("Aufwaermzeit.beiSchaden", "Ausbauwache.wegWesenSchaden",
                         "Begleiterwache.beimSchaden", "Behaelterwache.beimRahmenschlag",
                         "Drachenflug.beimAngriff", "Drachenflug.beimSchaden",
+                        // [R49b F49b] Sperre der Bett-/Anker-/Kristallexplosion am Drachen
+                        // (HIGH, ignoreCancelled) und Heilkristall-Beitrag (MONITOR).
+                        "Drachenwache.beimExplosionAmDrachen",
+                        "Drachenwache.beimKristallschaden",
+                        "Farmschutz.nachSchaden",
                         "Feuerwerkwache.beimSchaden",
                         "Gegnerwache.beimSchaden", "Gegnerwache.nachSchaden",
                         "Kampfmerker.beimSchaden",
                         "Leihgaben.beimPferdeschaden",
                         "Messwache.beimSchlagen", "Ortsfiguren.beimSchaden", "Rennleitung.beimSchaden",
                         "Schutzwache.beimWesenSchaden", "Stadtfrieden.beimSchaden",
-                        "Stadtfrieden.beimWesenSchaden"),
+                        "Stadtfrieden.beimWesenSchaden",
+                        // [R49 G] zaehlt nur (MONITOR, ignoreCancelled).
+                        "Ueberfallwache.nachSchaden"),
                 gefunden.stream().sorted().toList(),
                 "die Zuhoerer auf EntityDamageEvent und seine Unterklassen");
     }

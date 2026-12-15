@@ -197,6 +197,7 @@ class BahnE37Test {
             "TerminBefehle.termine", "VerknuepfBefehle.verknuepfen", "VorratBefehle.vorrat",
             "AuktionBefehle.auktion",
             "LockmittelBefehle.lockmittel",
+            "UeberfallBefehle.ueberfall", // [R49b G49b]
             "WarpBefehle.warp", "WegBefehle.weg", "WerbungBefehle.werbung",
             "WerderBefehle.werder", "WettbewerbBefehle.wettbewerb", "WolkeBefehle.wolke",
             // [D40] /zweitkonten - nur das Team.

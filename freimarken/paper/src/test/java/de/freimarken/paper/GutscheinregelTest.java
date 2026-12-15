@@ -167,4 +167,53 @@ class GutscheinregelTest {
 
         assertTrue(!bild.contains("EFGH") && !bild.contains(HASH.substring(0, 12)), bild);
     }
+
+    // ------------------------------------------------ [S48] das gemeinsame Geheimnis
+
+    /** Das Testgeheimnis der Absprache - dasselbe wie in tests/test_code_geheimnis.py. */
+    private static final String TESTGEHEIMNIS =
+            "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+
+    /** HMAC-SHA256(TESTGEHEIMNIS, "ABCDEFGHJKLMNPQR") - so schickt der Manager ihn. */
+    private static final String HMAC =
+            "9cf698be3ccfc5b167671fac48c49ccaf3bdd1a8ab9fba350d27a8aeeaef22e5";
+
+    @Test
+    @DisplayName("48s-7 - Ende-zu-Ende: Manager-Gutschein als HMAC, das Plugin loest mit Geheimnis ein")
+    void hmacGutscheinMitGeheimnis() {
+        ablage.belege(Freischaltbeleg.gutschein("FM-ABCD2345", HMAC, 40L, MITTAGS));
+
+        Gutscheinregel.Ergebnis ergebnis = Gutscheinregel.loeseEin(ablage, kasse,
+                new Speicherzug(), BERT, "abcd efgh jklm npqr", MITTAGS,
+                de.freimarken.kern.Codegeheimnis.aus(TESTGEHEIMNIS));
+
+        assertEquals(Gutscheinregel.Ausgang.EINGELOEST, ergebnis.ausgang());
+        assertEquals("FM-ABCD2345", ergebnis.bestellung());
+        assertEquals(40L, kasse.guthaben(BERT));
+        assertEquals(BERT, ablage.gutschein(HMAC).orElseThrow().eingeloestVon());
+        assertTrue(ablage.gutschein(HASH).orElseThrow().eingeloestVon() == null,
+                "die alte Form desselben Codes bleibt unberuehrt - beansprucht wird die gefundene");
+    }
+
+    @Test
+    @DisplayName("48s-8 - Uebergang: ein alter SHA-256-Gutschein bleibt mit Geheimnis einloesbar, einmal")
+    void alterGutscheinMitGeheimnis() {
+        var g = de.freimarken.kern.Codegeheimnis.aus(TESTGEHEIMNIS);
+
+        assertEquals(Gutscheinregel.Ausgang.EINGELOEST, Gutscheinregel.loeseEin(ablage, kasse,
+                new Speicherzug(), ANNA, "ABCD-EFGH-JKLM-NPQR", MITTAGS, g).ausgang());
+        assertEquals(Gutscheinregel.Ausgang.SCHON_EINGELOEST, Gutscheinregel.loeseEin(ablage,
+                kasse, new Speicherzug(), BERT, "ABCD-EFGH-JKLM-NPQR", MITTAGS, g).ausgang());
+        assertEquals(25L, kasse.guthaben(ANNA));
+    }
+
+    @Test
+    @DisplayName("48s-9 - ohne Geheimnis findet /gutschein einen HMAC-Gutschein nicht: der Manager schickt HMAC nur, wo das Plugin es hat")
+    void hmacOhneGeheimnis() {
+        var leer = new SpeicherFreischaltungen();
+        leer.belege(Freischaltbeleg.gutschein("FM-ABCD2345", HMAC, 40L, MITTAGS));
+
+        assertEquals(Gutscheinregel.Ausgang.UNBEKANNT, Gutscheinregel.loeseEin(leer, kasse,
+                new Speicherzug(), ANNA, "ABCD-EFGH-JKLM-NPQR", MITTAGS).ausgang());
+    }
 }

@@ -55,16 +55,27 @@ public final class Verknuepfung {
     private final Verknuepfablage ablage;
     private final Supplier<Verknuepfwerte> werte;
     private final Verknuepfcode.Zufall zufall;
+    private final Codegeheimnis geheimnis;
 
     public Verknuepfung(Verknuepfablage ablage, Supplier<Verknuepfwerte> werte,
                         Verknuepfcode.Zufall zufall) {
-        if (ablage == null || werte == null || zufall == null) {
+        this(ablage, werte, zufall, Codegeheimnis.OHNE);
+    }
+
+    /**
+     * Mit dem gemeinsamen Geheimnis [S48]: abgelegt wird dann HMAC-SHA256 statt SHA-256.
+     * {@link Codegeheimnis#OHNE} heisst: wie bisher.
+     */
+    public Verknuepfung(Verknuepfablage ablage, Supplier<Verknuepfwerte> werte,
+                        Verknuepfcode.Zufall zufall, Codegeheimnis geheimnis) {
+        if (ablage == null || werte == null || zufall == null || geheimnis == null) {
             throw new IllegalArgumentException("Die Verknuepfung braucht die Ablage, die"
                     + " Werte und einen Zufall");
         }
         this.ablage = ablage;
         this.werte = werte;
         this.zufall = zufall;
+        this.geheimnis = geheimnis;
     }
 
     /**
@@ -83,7 +94,7 @@ public final class Verknuepfung {
         Verknuepfwerte stand = werte.get();
         String code = Verknuepfcode.ziehe(zufall);
         Instant bis = giltBis(jetzt, stand.fristMinuten());
-        ablage.ersetze(new Verknuepfeintrag(Verknuepfcode.hash(code), spieler, jetzt,
+        ablage.ersetze(new Verknuepfeintrag(Verknuepfcode.hash(code, geheimnis), spieler, jetzt,
                 bis));
         return new Ausstellung(code, bis, stand.fristMinuten(), stand.adresse());
     }

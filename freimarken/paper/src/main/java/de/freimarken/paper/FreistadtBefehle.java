@@ -1097,8 +1097,6 @@ final class FreistadtBefehle {
         // waere nicht mehr zu sagen, wem die Meldung gilt.
         var vorher = grundstuecksbuch.anStelle(weltschluessel,
                 kaeufer.getLocation().getBlockX(), kaeufer.getLocation().getBlockZ());
-        Optional<Parzelle> auflageVorher = auflageVorher(kaeufer.getLocation().getBlockX(),
-                kaeufer.getLocation().getBlockZ());
         long guthaben = kasse.guthaben(kaeufer.getUniqueId());
         Grundstuecksbuch.Entscheid entscheid = grundstuecksbuch.kaufe(weltschluessel,
                 kaeufer.getUniqueId(), kaeufer.getLocation().getBlockX(),
@@ -1145,59 +1143,71 @@ final class FreistadtBefehle {
                         kaeufer.getName(), entscheid.prozent()));
             }
         }
-        if (entscheid.bescheid() == Grundstuecksbuch.Bescheid.GEKAUFT) {
-            meldeAuflageVerloren(auflageVorher);
-        }
+        // [N48] Die verlorene Auflage meldet Grundstuecksbuch.kaufe selbst ueber die
+        // Wache des Freistadtbuchs - hier steht kein zweiter Weg dazu.
         return Command.SINGLE_SUCCESS;
     }
 
     /**
-     * Die Freistadt an dieser Stelle, wenn ihre Auflage HEUTE wirkt und erfuellt ist
-     * [B43] - der Stand vor einem Kauf oder Aufloesen. Leer bei einer Stoerung: Dann
-     * fehlt nur die Nachricht, die Tat selbst haengt nicht daran.
+     * DER EINE SENDEWEG der Stadthinweise [13.12.2026, N48, Nutzerentscheid]: Verlor eine
+     * Freistadt ihr letztes vergebenes Grundstueck (erkannt im Freistadtbuch, an EINER Stelle
+     * fuer Rueckkauf und Aufloesen), liest der Besitzer es hier - sofort, wenn er online ist,
+     * sonst beim naechsten Beitritt. Lesen, senden, DANACH vermerken; scheitert etwas, bleibt
+     * der Hinweis ungelesen und kommt wieder. Der Beitritt haengt nie daran.
+     *
+     * <p>Gesendet wird der HEUTIGE Stand (Name, Mangel, was ruht). Ist die Stadt sicher weg,
+     * gehoert sie einem anderen oder ist die Auflage wieder erfuellt (oder gattert nichts
+     * mehr), wird der Hinweis ohne Senden erledigt - es gibt nichts mehr zu melden. Unklar
+     * (kein Weltschluessel, keine einzige Stadt lesbar) bleibt er wartend, wie beim
+     * Festhinweis [43c-n]. Je Stadt hoechstens EINE Meldung, auch bei mehreren Hinweisen.
+     *
+     * @return wie viele Meldungen hinausgingen
      */
-    private Optional<Parzelle> auflageVorher(int blockX, int blockZ) {
+    int liefereStadthinweise(Player wer) {
+        if (wer == null) {
+            return 0;
+        }
+        UUID kennung = wer.getUniqueId();
         try {
-            return buch.stadtAn(weltschluessel, blockX, blockZ)
-                    .filter(buch::auflageWirktUndErfuellt);
+            List<de.freimarken.kern.Stadthinweis> warten = buch.stadthinweise(kennung);
+            if (warten.isEmpty() || weltschluessel.isEmpty()) {
+                return 0;
+            }
+            List<Parzelle> staedte = buch.staedte(weltschluessel);
+            if (staedte.isEmpty()) {
+                return 0;
+            }
+            Optional<Freistadtbuch.Gattert> gattert = buch.gattert();
+            List<Component> zeilen = new java.util.ArrayList<>();
+            List<Long> erledigt = new java.util.ArrayList<>();
+            java.util.Set<Long> gemeldet = new java.util.HashSet<>();
+            int meldungen = 0;
+            for (de.freimarken.kern.Stadthinweis h : warten) {
+                erledigt.add(h.id());
+                Optional<Parzelle> stadt = staedte.stream()
+                        .filter(s -> s.id() == h.stadt()).findFirst();
+                if (stadt.isEmpty() || !stadt.get().gehoert(kennung) || gattert.isEmpty()
+                        || !gemeldet.add(h.stadt())) {
+                    continue;
+                }
+                Freistadtbuch.Auflage jetzt = buch.auflage(stadt.get());
+                if (jetzt.erfuellt()) {
+                    continue;
+                }
+                zeilen.addAll(Freistadttext.auflageVerlorenZeilen(sprache, stadt.get().name(),
+                        jetzt, gattert.get()));
+                meldungen++;
+            }
+            if (!zeilen.isEmpty()) {
+                sende(wer, zeilen);
+            }
+            buch.vermerkeStadthinweise(kennung, erledigt);
+            return meldungen;
         } catch (RuntimeException fehler) {
-            protokoll.warning("Auflage vor der Tat nicht lesbar ("
-                    + fehler.getClass().getSimpleName() + ") - keine Nachricht danach.");
-            return Optional.empty();
-        }
-    }
-
-    /**
-     * DIE EINE STELLE [B43] fuer beide Wege, auf denen eine Freistadt ihren letzten
-     * Stadtbuerger verliert ({@link #kaufe} - der Rueckkauf - und {@link #loeseAuf}):
-     * War die Auflage vorher erfuellt und ist sie es jetzt nicht mehr, erfaehrt es der
-     * Stadtbesitzer, wenn er online ist (Nachrichten an Abwesende gibt es nicht), und das
-     * Protokoll. Sonst fielen Teleporter und Ladenrecht wortlos weg.
-     */
-    private void meldeAuflageVerloren(Optional<Parzelle> vorher) {
-        if (vorher.isEmpty()) {
-            return;
-        }
-        Parzelle stadt = vorher.get();
-        Freistadtbuch.Auflage jetzt;
-        Optional<Freistadtbuch.Gattert> gattert;
-        try {
-            jetzt = buch.auflage(stadt);
-            gattert = buch.gattert();
-        } catch (RuntimeException fehler) {
-            protokoll.warning("Freistadt " + stadt.name() + ": Auflage nach der Tat nicht"
-                    + " lesbar (" + fehler.getClass().getSimpleName() + ").");
-            return;
-        }
-        if (jetzt.erfuellt() || gattert.isEmpty()) {
-            return;
-        }
-        protokoll.info("Freistadt " + stadt.name() + ": Auflage nicht mehr erfuellt ("
-                + jetzt + ", gattert " + gattert.get() + ").");
-        Player besitzer = org.bukkit.Bukkit.getPlayer(stadt.eigentuemer());
-        if (besitzer != null) {
-            sende(besitzer, Freistadttext.auflageVerlorenZeilen(sprache, stadt.name(),
-                    jetzt, gattert.get()));
+            protokoll.warning("Stadthinweis an " + kennung + " nicht zugestellt ("
+                    + fehler.getClass().getSimpleName() + ") - er kommt beim naechsten"
+                    + " Beitritt wieder.");
+            return 0;
         }
     }
 
@@ -1300,8 +1310,6 @@ final class FreistadtBefehle {
             sende(spieler, Freistadttext.keineWeltZeilen(sprache));
             return Command.SINGLE_SUCCESS;
         }
-        Optional<Parzelle> auflageVorher = auflageVorher(spieler.getLocation().getBlockX(),
-                spieler.getLocation().getBlockZ());
         Grundstuecksbuch.Entscheid entscheid = grundstuecksbuch.loeseAuf(weltschluessel,
                 spieler.getUniqueId(), spieler.getLocation().getBlockX(),
                 spieler.getLocation().getBlockZ());
@@ -1314,9 +1322,6 @@ final class FreistadtBefehle {
         sende(spieler, Freistadttext.aufgeloestZeilen(sprache, entscheid,
                 grundstuecksbuch.hoechstzellen(),
                 kasse.guthaben(spieler.getUniqueId()), stehend));
-        if (entscheid.bescheid() == Grundstuecksbuch.Bescheid.ERTEILT) {
-            meldeAuflageVerloren(auflageVorher);
-        }
         return Command.SINGLE_SUCCESS;
     }
 

@@ -35,6 +35,7 @@ Ein Boss erscheint nie auf Parzellen, Grundstücken, fremden Inseln oder in Sich
 
 - Ein fester **Topf** Mark je Sieg wird nach **Beitrag** geteilt: Schaden, Heilung anderer und eingesteckte Treffer zählen. Wer nur dabeisteht, bekommt wenig. Jäger zählen etwas mehr.
 - Konten von derselben Adresse zählen zusammen als **ein** Teilnehmer.
+- Brennt der Boss nach deinem Schlag – Feueraspekt, Flammenpfeil –, zählt der Brandschaden für dich, solange dein letzter eigener Treffer nur wenige Sekunden her ist. Haben andere inzwischen zugeschlagen, zählt er für den, der zuletzt traf.
 - Fällt der Boss vor allem durch Lava, Leere oder Golems, gibt es Beute, aber keine Mark.
 - Jeder Beteiligte bekommt **eigene Beute** ins Inventar. Was nicht passt, liegt im **Abholfach**.
 - In der Vogtei gibt es keinen Topf, nur Beute.
@@ -57,7 +58,8 @@ Manche Minibosse zeigen sich nie von selbst. Welche, und wie man sie ruft, finde
 ## Ehre
 
 - Die Rangliste **Bezwinger** auf der Seite Ranglisten zählt deine Siege über Minibosse.
-- Der erste Sieg in einer Welt bringt einen Titel, etwa „Bezwinger des Hochwalds“. Siege in der Vogtei zählen für die Kornmark.
+- Der erste Sieg in einer Welt bringt einen Titel, etwa „Bezwinger des Hochwalds“. Mit 10 Siegen in derselben Welt wirst du „Held“, mit 50 „Legende“ (etwa „Legende des Hochwalds“). Siege in der Vogtei zählen für die Kornmark.
+- Wer in einer Woche (Montag bis Sonntag) die meisten Minibosse besiegt, ist **Bezwinger der Woche**: 1.500 Mark und der Titel „Bezwinger der Woche“. Bei Gleichstand gewinnt, wer die Zahl zuerst erreicht hat.
 
 ## Was es nicht gibt
 

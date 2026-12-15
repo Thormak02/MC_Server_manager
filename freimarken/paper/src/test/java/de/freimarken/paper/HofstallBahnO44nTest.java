@@ -211,7 +211,8 @@ class HofstallBahnO44nTest {
             + " (nur, wo data/altfurt/config-altfurt.yml liegt)")
     void echteBauseiteTraegtDieStaelle() throws Exception {
         // Merge-Waechter wie 44o-c: data/ ist gitignored, die 4 Zeilen kommen als Fremdzeile
-        // (scratchpad o44n/einsetzen_stall.py). Fehlen sie, verspricht das Spieler-Wiki einen
+        // (beim Merge von einem Hilfsskript in die Bauseite eingesetzt, nicht aus dem Repo).
+        // Fehlen sie, verspricht das Spieler-Wiki einen
         // Hof-Stall, den es nicht gibt.
         Path bauseite = HausWappenortBahnO44Test.echteBauseite();
         Assumptions.assumeTrue(bauseite != null && Files.isRegularFile(bauseite),

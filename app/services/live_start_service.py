@@ -35,6 +35,10 @@ schreibt eine Zeile in die Konsole und ins Protokoll ``data/logs/live-start.log`
    ``ausgemustert.yml`` nennt, zieht um - config.yml, tore.yml und sprache.yml textweise
    (Kommentare bleiben), dazu Weltordner, BlueMap-Karte und die Merker des Managers. Nur
    wenn das Jar die Welt schon unter dem neuen Namen fuehrt.
+3. CODEGEHEIMNIS [S48, Nutzerentscheid 13.12.2026]: das gemeinsame Geheimnis der Verknuepf-
+   und Gutscheincodes (``code_geheimnis_service``) - einmal angelegt, nie ersetzt, vor jedem
+   Start nach ``plugins/Freimarken/code.geheimnis`` und in die Zugangsdatei der Spielerseite.
+   Das Protokoll nennt den Wert nie.
 2c. GEGNER.YML [Q45]: Die Gegner stehen in einer eigenen Datei. Fehlt sie, legt der Manager
    sie aus dem Jar an; sonst kommen neue Schluessel eines neuen Jars dazu wie bei der
    config.yml (eigener Merker ``GEGNER_SCHLUESSEL``: geloeschte Arten kommen nicht wieder).
@@ -940,7 +944,7 @@ def _vergeben(server, welt: str) -> int:
     """Grundstuecke und Parzellen in dieser Welt - wirft, wenn die Datenbank nicht antwortet.
 
     Zaehlt auch unter jedem FRUEHEREN Namen [Merge 45]: Die Datenbank benennt erst das Plugin
-    beim Start um (Schritt 124), also nach diesem Haken; beim Umzugsstart traegt sie noch den
+    beim Start um (Schritt 126, bis Merge 48 124), also nach diesem Haken; beim Umzugsstart traegt sie noch den
     alten Namen. Platzhalter :name - ``frage`` nimmt SQLAlchemy-text, %(..)s bindet dort nicht.
     """
     from app.services import freimarken_db_service
@@ -1369,6 +1373,15 @@ def weltumzug_vor_dem_start(server, *, umzuege=None) -> list[str]:
     return zeilen
 
 
+# --------------------------------------------------------------- 3. Codegeheimnis
+
+def code_geheimnis_vor_dem_start(server) -> list[str]:
+    """[S48] Das gemeinsame Geheimnis der Codes fuer Plugin und Spielerseite."""
+    from app.services import code_geheimnis_service
+
+    return code_geheimnis_service.vor_dem_start(server)
+
+
 # ------------------------------------------------------------------- Der Haken
 
 def vor_dem_start(db, server) -> list[str]:
@@ -1386,7 +1399,7 @@ def vor_dem_start(db, server) -> list[str]:
     offen = False
     for schritt in (weltumzug_vor_dem_start, bauseite_vor_dem_start, schluessel_vor_dem_start,
                     nachtrag_vor_dem_start, gegner_vor_dem_start, weltart_vor_dem_start,
-                    raster_vor_dem_start):
+                    raster_vor_dem_start, code_geheimnis_vor_dem_start):
         if offen and schritt in (schluessel_vor_dem_start, nachtrag_vor_dem_start):
             zeilen.append(schritt.__name__ + " ausgesetzt - erst muss der Weltumzug gelingen.")
             continue
@@ -1424,6 +1437,13 @@ def stand(server) -> list[tuple[str, str]]:
     welten = ("Art je Welt gemerkt; ein Wechsel legt den alten Ordner vor dem Start "
               "beiseite (nur ohne vergebene Grundstuecke)"
               if (basis / WELTARTEN).is_file() else "wird vor dem naechsten Start geprueft")
+    from app.services import code_geheimnis_service
+
+    try:
+        geheimnis = code_geheimnis_service.stand(server)
+    except Exception:  # noqa: BLE001 - nur eine Anzeige
+        geheimnis = "nicht pruefbar"
     return [("Bauseite", bau), ("Neue config-Schluessel", schluessel), ("Weltarten", welten),
+            ("Codegeheimnis", geheimnis),
             ("Raster", "Rasterwelt mit anderem Raster als die config.yml: Ordner vor dem Start "
                        "beiseite (nur ohne vergebene Grundstuecke), sonst bleibt ihr Raster")]

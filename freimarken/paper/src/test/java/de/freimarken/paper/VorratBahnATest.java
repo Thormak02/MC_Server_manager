@@ -236,6 +236,22 @@ class VorratBahnATest {
     }
 
     @Test
+    @DisplayName("48k-6 Menue: mit Kosmetikseite hat die Startseite den Knopf Meine Kosmetik,"
+            + " ohne sie nicht")
+    void menueMitKosmetikknopf() {
+        Kosmetikmenue meine = new Kosmetikmenue(() -> null, sprache);
+        Menuetafel mit = new Vorratmenue(this::kaufOhneKonfetti, sprache, meine,
+                wer -> java.util.Optional.empty()).seite(ANNA, Vorratmenue.START)
+                .orElseThrow();
+        Menuetafel.Eintrag knopf = mit.eintraege().get(mit.eintraege().size() - 1);
+        assertEquals(Vorratmenue.FACH_KOSMETIK, knopf.fach());
+        assertEquals(new Menuetafel.Ziel.Seite("km:0"), knopf.ziel());
+        assertEquals(6, new Vorratmenue(this::kaufOhneKonfetti, sprache)
+                .seite(ANNA, Vorratmenue.START).orElseThrow().eintraege().size());
+        assertEquals(7, mit.eintraege().size());
+    }
+
+    @Test
     @DisplayName("31kd-15 Menue: Startseite je Ware, Ja-Knopf tippt /vorrat mit Preis, Ware aus"
             + " ohne Klick; Feuerwerksknopf tippt /vorrat feuerwerk")
     void menue() {
@@ -278,7 +294,11 @@ class VorratBahnATest {
         assertEquals(1, Quellen.zaehle(plugin, "vorratskaufNeu.gibSteuersperre(steuerweiche);"));
         assertEquals(1, Quellen.zaehle(plugin, "vorratskauf = vorratskaufNeu;"));
         assertEquals(1, Quellen.zaehle(plugin, "ortsmenues.melde(\"vorrat\", new Vorratmenue("
-                + "() -> vorratskauf, sprache).alsOrtsseite(),"));
+                + "() -> vorratskauf, sprache,"));
+        // K48: die Kosmetikseite hinter demselben Menue, der Standort ueber die EINE Stelle.
+        assertEquals(1, Quellen.zaehle(plugin, "new Kosmetikmenue(() -> kosmetikhausFuerAusbau,"
+                + " sprache), this::stadtAn)"));
+        assertEquals(2, Quellen.zaehle(plugin, "this::stadtAn"));
         assertEquals(1, Quellen.zaehle(plugin, "new VorratBefehle(() -> vorratskauf, sprache,"
                 + " getLogger(),"));
         assertEquals(1, Quellen.zaehle(plugin,

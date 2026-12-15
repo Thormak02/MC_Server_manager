@@ -147,7 +147,10 @@ final class TerminBefehle {
                 zeilen.addAll(satz(termin.abgesagt() ? TerminSatz.ZEILE_ABGESAGT
                         : TerminSatz.ZEILE, werte(termin)));
             }
-            if (termine.isEmpty()) {
+            // [R49b F49b] Der Drachenabend - aus gegner.yml, nicht aus der Datenbank.
+            List<Component> drache = drachenabendZeilen();
+            zeilen.addAll(drache);
+            if (termine.isEmpty() && drache.isEmpty()) {
                 zeilen.addAll(satz(TerminSatz.LEER, Einsatz.keine()));
             }
             termine.stream().filter(termin -> !termin.fest()).findFirst().ifPresent(termin ->
@@ -347,5 +350,27 @@ final class TerminBefehle {
 
     private static void sende(Audience an, List<Component> zeilen) {
         zeilen.forEach(an::sendMessage);
+    }
+
+    // ------------------------------------------------------------------ [R49b F49b]
+
+    /** Der naechste Drachenabend als Text (Ortszeit) - oder null ohne Drachenabend. */
+    private volatile Supplier<String> drachenabend = () -> null;
+
+    /** Die Zeile "Drachenabend" [R49b F49b] - vom Plugin nach dem Start der Drachenwache. */
+    void gibDrachenabend(Supplier<String> termin) {
+        this.drachenabend = termin == null ? () -> null : termin;
+    }
+
+    /** Die Zeile "Drachenabend" fuer /termine [R49b F49b] - leer ohne Drachenabend. */
+    List<Component> drachenabendZeilen() {
+        String termin;
+        try {
+            termin = drachenabend.get();
+        } catch (RuntimeException fehler) {
+            return List.of();
+        }
+        return termin == null || termin.isBlank() ? List.of()
+                : sprache.bau(GegnerSatz.DRACHE_TERMINE, 1L, Einsatz.von("termin", termin));
     }
 }

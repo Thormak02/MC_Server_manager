@@ -196,6 +196,73 @@ public final class Grundstuecksbuch {
         this.steuersperre = Steuersperre.pruefe(sperre);
     }
 
+    /**
+     * Wer erfaehrt, dass eine Tat einer Freistadt das letzte vergebene Grundstueck kostete
+     * [13.12.2026, N48, Nutzerentscheid] - das {@link Freistadtbuch} ({@link
+     * Freistadtbuch#auflagenwache()}). Die zwei Taten, die einen Stadtbuerger kosten koennen,
+     * stehen in DIESEM Buch ({@link #kaufe} - der Rueckkauf durch den Stadtbesitzer - und
+     * {@link #loeseAuf}); darum fragen sie hier und nicht ihre Befehle, und ein neuer Weg zu
+     * derselben Tat kann sie nicht vergessen. Das Ende einer ganzen Stadt braucht keinen
+     * Hinweis - die Stadt ist dann weg.
+     */
+    public interface Auflagenwache {
+
+        /**
+         * Die Freistadt an dieser Stelle, wenn ihre Auflage HEUTE wirkt und erfuellt ist -
+         * VOR der Tat gefragt. Leer, wenn nichts wegfallen kann. Wirft nie.
+         */
+        Optional<Parzelle> vorDerTat(String welt, int blockX, int blockZ);
+
+        /** Nach der GELUNGENEN Tat: ist die Auflage jetzt verloren, erfaehrt es der Besitzer. */
+        void nachDerTat(Parzelle vorher);
+
+        /** Keine Wache - ab Werk und fuer Proben ohne Freistaedte. */
+        Auflagenwache KEINE = new Auflagenwache() {
+
+            @Override
+            public Optional<Parzelle> vorDerTat(String welt, int blockX, int blockZ) {
+                return Optional.empty();
+            }
+
+            @Override
+            public void nachDerTat(Parzelle vorher) {
+            }
+        };
+    }
+
+    /** Die Wache ueber die Auflage [N48] - ab Werk keine. */
+    private Auflagenwache auflagenwache = Auflagenwache.KEINE;
+
+    /** Die Wache hereingeben - einmal beim Start, wie die Steuersperre. */
+    public void gibAuflagenwache(Auflagenwache wache) {
+        this.auflagenwache = wache == null ? Auflagenwache.KEINE : wache;
+    }
+
+    /**
+     * Fragt die Wache nach der Tat - mit eigenem Fang: Die Tat ist geschehen und bezahlt,
+     * und ein Fehler im Hinweis darf sie nicht in einen Fehlschlag verwandeln.
+     */
+    private void meldeNachDerTat(Optional<Parzelle> vorher) {
+        if (vorher.isEmpty()) {
+            return;
+        }
+        try {
+            auflagenwache.nachDerTat(vorher.get());
+        } catch (RuntimeException fehler) {
+            // Die Wache klagt selbst; hier bleibt nur, die Tat zu schuetzen.
+        }
+    }
+
+    /** Fragt die Wache vor der Tat - ein Wurf heisst "nichts kann wegfallen". */
+    private Optional<Parzelle> auflageVorDerTat(String welt, int blockX, int blockZ) {
+        try {
+            Optional<Parzelle> vorher = auflagenwache.vorDerTat(welt, blockX, blockZ);
+            return vorher == null ? Optional.empty() : vorher;
+        } catch (RuntimeException fehler) {
+            return Optional.empty();
+        }
+    }
+
     /** Die Ausbaustufen [07.12.2026, C1] - bis dahin ist das ganze Feld nutzbar. */
     private Stadtausbau ausbau;
 
@@ -413,11 +480,15 @@ public final class Grundstuecksbuch {
         } catch (RuntimeException fehler) {
             return Entscheid.nein(Bescheid.GESTOERT, eines.flaeche().zellen());
         }
+        // [N48] Der Stand der Auflage VOR dem Entfernen - danach fragt die Wache, ob der
+        // letzte Stadtbuerger mit diesem Grundstueck ging.
+        Optional<Parzelle> auflageVorher = auflageVorDerTat(welt, blockX, blockZ);
         try {
             ablage.entfernen(eines.id());
         } catch (RuntimeException fehler) {
             return Entscheid.nein(Bescheid.GESTOERT, eines.flaeche().zellen());
         }
+        meldeNachDerTat(auflageVorher);
         return Entscheid.ja(Bescheid.ERTEILT, eines, eines.flaeche().zellen());
     }
 
@@ -557,13 +628,22 @@ public final class Grundstuecksbuch {
             return Entscheid.geworfen(Bescheid.GESTOERT, zellen, 0L, fehler);
         }
         long preis = eines.angebotspreis();
+        // [N48] Der Stand der Auflage VOR dem Zug und nie darin: Der Hinweis danach hat
+        // seinen eigenen Fang, und ein Kauf haengt nie an ihm.
+        Optional<Parzelle> auflageVorher = auflageVorDerTat(welt, blockX, blockZ);
+        Entscheid gekauft;
         try {
-            return zug.fuehreAus(() -> kaufeImZug(stadt.get(), eines, kaeufer));
+            gekauft = zug.fuehreAus(() -> kaufeImZug(stadt.get(), eines, kaeufer));
         } catch (Zug.Ungewiss fehler) {
             return Entscheid.geworfen(Bescheid.UNGEWISS, zellen, preis, fehler);
         } catch (RuntimeException | LinkageError fehler) {
             return Entscheid.geworfen(Bescheid.GESTOERT, zellen, preis, fehler);
         }
+        // NACH dem Zug und ausserhalb seines Fangs: Der Kauf ist geschehen.
+        if (gekauft.bescheid() == Bescheid.GEKAUFT) {
+            meldeNachDerTat(auflageVorher);
+        }
+        return gekauft;
     }
 
     private Entscheid kaufeImZug(Parzelle stadt, Grundstueck eines, UUID kaeufer) {

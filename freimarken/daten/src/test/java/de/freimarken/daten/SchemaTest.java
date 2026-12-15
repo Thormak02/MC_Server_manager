@@ -189,7 +189,11 @@ class SchemaTest {
         // BAHN-Q45-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         1009524615, // Schritt 123 - Tabelle hochwald_sicherung [13.12.2026, V45, Merge 45] (Bahnnummer 132)
         // BAHN-V45-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
-        -1826487871, // Schritt 124 - Weltname der Grundstuecksstadt [12.12.2026, U44, Merge 45 + Q45/V45-Spalten] (Bahnnummer 126)
+        -408020358, // Schritt 124 - Tabelle gegner_wochenpreis [13.12.2026, B48]
+        // BAHN-B48-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        -2051394041, // Schritt 125 - Tabelle stadt_hinweise [13.12.2026, N48; Merge 48: 125]
+        // BAHN-N48-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        -1826487871, // Schritt 126 - Weltname der Grundstuecksstadt [12.12.2026, U44, Merge 45 + Q45/V45-Spalten; Merge 48: 124 -> 126] (Bahnnummer 126)
         // BAHN-U-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
     };
 

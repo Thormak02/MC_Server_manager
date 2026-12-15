@@ -7550,7 +7550,11 @@ class BildGleichTest {
                                 .mit("folge", "der Teleporter fuer Fremde"),
                         "&#d9564dannastadt erfuellt die Auflage nicht mehr.\n"
                                 + "&#a5b4bfEs fehlt: ein vergebenes Grundstueck. Solange ruht der"
-                                + " Teleporter fuer Fremde; bestehende Kistenshops handeln weiter."),
+                                + " Teleporter fuer Fremde; bestehende Kistenshops handeln weiter."
+                                // [N48] und wie er es zurueckbekommt
+                                + " Ist es wieder da, gilt alles von selbst: Ein Grundstueck"
+                                + " bietest du mit /freistadt grundstueck anbieten an, Regeln"
+                                + " setzt du mit /freistadt regeln."),
                 // Nacharbeit B43: stehende Shops bei Stadt/Grundstueck/Parzelle, /shop loesen.
                 new Zeile(FreistadtSatz.SHOPS_STEHEN, 1L,
                         Einsatz.von("orte", "3/71/5, 9/71/5"), "&#d9564dEs ist nichts geschehen - auf dem Grund stehen noch Kistenshops, die sich nicht abbauen liessen: 3/71/5, 9/71/5.\n&#a5b4bfNichts ist verloren. Versuch es spaeter noch einmal oder sag es dem Team."),
@@ -8080,10 +8084,368 @@ class BildGleichTest {
                         "&#e3c57eHier liegt keine Sicherung."));
     }
 
+    /** Der Pflanzenschutz [R49 Bahn E] - eigene Methode, tabelle() steht an der 64-KB-Grenze. */
+    private static List<Zeile> tabelleE49() {
+        return List.of(
+                new Zeile(PflanzenschutzSatz.KOLBEN, 1L, Einsatz.keine(),
+                        "&#d9564dKolben ernten in Freimarken nicht - dieser Kolben bleibt stehen. Geerntet wird von Hand."),
+                new Zeile(PflanzenschutzSatz.WASSER, 1L, Einsatz.keine(),
+                        "&#d9564dWasser erntet hier nicht - es macht vor dem Feld halt."),
+                new Zeile(PflanzenschutzSatz.ZERFALL, 1L, Einsatz.keine(),
+                        "&#d9564dWas ohne Spielerhand abbricht, gibt hier nichts her."),
+                new Zeile(PflanzenschutzSatz.KAKTUS, 1L, Einsatz.keine(),
+                        "&#d9564dKakteen wachsen nicht an Bloecke heran - eine Kaktusfarm bringt hier nichts."),
+                new Zeile(PflanzenschutzSatz.SPENDER, 1L, Einsatz.keine(),
+                        "&#d9564dSpender duengen nicht - das Knochenmehl bleibt drin. Duengen geht von Hand."),
+                new Zeile(PflanzenschutzSatz.BIENENSTOCK, 1L, Einsatz.keine(),
+                        "&#d9564dSpender ernten keinen Bienenstock - Schere und Flasche nimmst du selbst."),
+                new Zeile(PflanzenschutzSatz.DORFBEWOHNER, 1L, Einsatz.keine(),
+                        "&#d9564dDorfbewohner bestellen hier keine Felder - das ist Spielerarbeit."),
+                new Zeile(PflanzenschutzSatz.FUCHS, 1L, Einsatz.keine(),
+                        "&#d9564dFuechse pfluecken hier keine Beeren - Beerenernte ist Spielerarbeit."),
+                new Zeile(PflanzenschutzSatz.SPENDERPFEIL, 1L, Einsatz.keine(),
+                        "&#d9564dPfeile aus dem Spender knicken hier keinen Chorus - das ist Spielerarbeit."),
+                new Zeile(PflanzenschutzSatz.SPRENGERNTE, 1L, Einsatz.keine(),
+                        "&#d9564dWas eine Sprengung ohne Spieler trifft, gibt hier nichts her."),
+                new Zeile(PflanzenschutzSatz.BAUHINWEIS, 1L, Einsatz.keine(),
+                        "&#e3c57eGut zu wissen: Kolben, Wasser, Spender und Dorfbewohner ernten in Freimarken nichts. Ertrag und Lohn gibt es nur fuer die Ernte von Hand."));
+    }
+
+    @Test
+    @DisplayName("11e49 - die Tafel E49 haelt elf Zeilen")
+    void tabelleE49HatElfZeilen() {
+        assertEquals(11, tabelleE49().size());
+    }
+
+    /** Der Wochenbeste Bezwinger [13.12.2026, B48] - eigene Methode. */
+    private static List<Zeile> tabelleB48() {
+        return List.of(
+                new Zeile(GegnerSatz.WOCHENBESTER, 1L, Einsatz.von("name", "Anna").mit("siege", 7L),
+                        "&#73bf96Bezwinger der Woche: &#edf1f3Anna&#6e7a82 - Siege ueber Minibosse: 7"),
+                new Zeile(GegnerSatz.WOCHENBESTER_DU, 1L, Einsatz.von("siege", 7L).mit("betrag", "1.500 Mark"),
+                        "&#73bf96Du warst der Bezwinger der Woche (Siege: 7): &#c6a15b1.500 Mark&#a5b4bf Den Titel legst du bei deiner Kosmetik an."));
+    }
+
+    /** Vanilla-Bosse und Drachenabend [13.12.2026, R49 Bahn F] - acht Saetze, alle SATZ. */
+    private static List<Zeile> tabelleF49() {
+        return List.of(
+                new Zeile(GegnerSatz.VANILLA_OHNE_TOPF, 1L, Einsatz.von("name", "Der Waerter"),
+                        "&#e3c57eDer Waerter kaempft - diesmal ohne Topf und ohne persoenliche Beute. Titel und Chronik zaehlen trotzdem."),
+                new Zeile(GegnerSatz.VANILLA_WITHER_ORT, 1L, Einsatz.von("abstand", 128L),
+                        "&#d9564dEin Wither erwacht nur im Nether, mindestens 128 Bloecke von der Ankunft - und nur von Hand gebaut."),
+                new Zeile(GegnerSatz.VANILLA_WITHER_GRENZE, 1L, Einsatz.von("anzahl", 1L),
+                        "&#d9564dDu hast schon 1 Wither in der Luft - mehr gibt es je Erbauer nicht. Erst nach dem Kampf."),
+                new Zeile(GegnerSatz.VANILLA_WITHER_KRATER, 1L, Einsatz.von("erbauer", "Friedrich"),
+                        "&#d9564dDer Wither reisst Krater - Friedrich steht im Blockbuch."),
+                new Zeile(GegnerSatz.DRACHE_RITUAL, 1L, Einsatz.von("termin", "Samstag, 20:00"),
+                        "&#d9564dDer Drache erwacht nur am Drachenabend - naechster Termin Samstag, 20:00."),
+                new Zeile(GegnerSatz.DRACHE_VORLAUF, 1L, Einsatz.von("minuten", 10L),
+                        "&#e3c57eIn 10 Minuten beginnt der Drachenabend - der Enderdrache erwacht im Ende."),
+                new Zeile(GegnerSatz.DRACHE_ERWACHT, 1L, Einsatz.keine(),
+                        "&#73bf96Der Drachenabend beginnt - der Enderdrache erwacht!"),
+                new Zeile(GegnerSatz.DRACHE_WARTET, 1L, Einsatz.keine(),
+                        "&#e3c57eDer Drachenabend beginnt - der Drache wartet schon im Ende."));
+    }
+
+    @Test
+    @DisplayName("11f49 - die Tafel F49 haelt acht Zeilen")
+    void tabelleF49HatAchtZeilen() {
+        assertEquals(8, tabelleF49().size());
+    }
+
+    /**
+     * [R49b F49b] Der Rand des Drachenabends - Erstdrache, Ei, Explosion, /termine und die
+     * Seite der Drachenwartin: vierzehn Saetze, alle SATZ.
+     */
+    private static List<Zeile> tabelleF49b() {
+        return List.of(
+                new Zeile(GegnerSatz.DRACHE_ERSTDRACHE, 1L, Einsatz.keine(),
+                        "&#e3c57eDer Drachenabend beginnt - der erste Enderdrache lebt noch und wartet im Ende. Wer ihn heute besiegt, teilt den Topf."),
+                new Zeile(GegnerSatz.DRACHE_EI, 1L, Einsatz.keine(),
+                        "&#73bf96Das Drachenei des ersten Sieges gehoert dir - im Inventar oder im Abholfach."),
+                new Zeile(GegnerSatz.DRACHE_EXPLOSION, 1L, Einsatz.keine(),
+                        "&#d9564dBetten, Seelenanker und eigene Endkristalle schaden dem Drachen hier nicht - nur Waffen und die Heilkristalle der Saeulen."),
+                new Zeile(GegnerSatz.DRACHE_TERMINE, 1L, Einsatz.von("termin", "Samstag, 19.12., 20:00"),
+                        "&#edf1f3Drachenabend&#a5b4bf - Samstag, 19.12., 20:00, im Ende. Jede Woche, ohne Anmeldung."),
+                new Zeile(GegnerSatz.DRACHE_MENUE_TITEL, 1L, Einsatz.keine(),
+                        "&#c6a15bDrachenabend"),
+                new Zeile(GegnerSatz.DRACHE_MENUE_KNOPF_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bDrachenabend"),
+                new Zeile(GegnerSatz.DRACHE_MENUE_KNOPF_ERKLAERUNG, 1L, Einsatz.von("termin", "Samstag, 19.12., 20:00"),
+                        "&#6e7a82Naechster Termin: Samstag, 19.12., 20:00. Topf und Regeln."),
+                new Zeile(GegnerSatz.DRACHE_MENUE_TERMIN_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bNaechster Drachenabend"),
+                new Zeile(GegnerSatz.DRACHE_MENUE_TERMIN_ERKLAERUNG, 1L, Einsatz.von("termin", "Samstag, 19.12., 20:00").mit("minuten", 60L),
+                        "&#a5b4bfSamstag, 19.12., 20:00 im Ende, 60 Minuten lang. Ein Endkristall am Portal weckt den Drachen nicht - das tut der Abend."),
+                new Zeile(GegnerSatz.DRACHE_MENUE_LAEUFT_ERKLAERUNG, 1L, Einsatz.von("bis", "21:00"),
+                        "&#a5b4bfDer Drachenabend laeuft - bis 21:00. Geh ins Ende!"),
+                new Zeile(GegnerSatz.DRACHE_MENUE_TOPF_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bDer Topf"),
+                new Zeile(GegnerSatz.DRACHE_MENUE_TOPF_ERKLAERUNG, 1L, Einsatz.von("topf", "1.300 Mark").mit("mindest", 70L),
+                        "&#a5b4bf1.300 Mark fuer den Sieg am Abend, geteilt nach Anteil - mindestens 70 % des Schadens von Spielern. Ein zerstoerter Heilkristall der Saeulen zaehlt als Beitrag. Ausserhalb des Abends bleibt der Drache Vanilla, ohne Topf."),
+                new Zeile(GegnerSatz.DRACHE_MENUE_REGEL_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bRegeln"),
+                new Zeile(GegnerSatz.DRACHE_MENUE_REGEL_ERKLAERUNG, 1L, Einsatz.von("netz", 5L),
+                        "&#a5b4bfBetten und Seelenanker zaehlen nie als Spielerschaden, ein Endkristall fuer den, der ihn zuendet. Wer in die Leere faellt, landet hoechstens 5 Mal am Portal."));
+    }
+
+    @Test
+    @DisplayName("11f49b - die Tafel F49b haelt vierzehn Zeilen")
+    void tabelleF49bHatVierzehnZeilen() {
+        assertEquals(14, tabelleF49b().size());
+    }
+
+    /** Der Farmschutz-Kern [13.12.2026, R49 Bahn C] - fuenf Saetze, alle SATZ. */
+    private static List<Zeile> tabelleC49() {
+        return List.of(
+                new Zeile(FarmschutzSatz.KEIN_ERTRAG, 1L,
+                        Einsatz.von("anteil", 5L).mit("mindest", 50L),
+                        "&#d9564dKein Ertrag: Nur was du selbst erlegst, bringt Beute, Erfahrung und Lohn. Dein Anteil: 5 % (noetig 50 %)."),
+                new Zeile(FarmschutzSatz.KEIN_ERTRAG_UMGEBUNG, 1L, Einsatz.keine(),
+                        "&#e3c57eHier faellt keine Beute - Wesen, die kein Spieler erlegt, geben auf Freimarken nichts."),
+                new Zeile(FarmschutzSatz.SPAWNER_ERTRAG, 1L, Einsatz.keine(),
+                        "&#e3c57eWesen aus einem Spawner geben hier keinen Ertrag - Farmen sind auf Freimarken nicht moeglich."),
+                new Zeile(FarmschutzSatz.HERKUNFT, 1L, Einsatz.von("bloecke", 48L),
+                        "&#e3c57eKein Ertrag: Dieses Wesen fiel mehr als 48 Bloecke von seinem Ursprung - Fangfarmen sind auf Freimarken nicht moeglich."),
+                new Zeile(FarmschutzSatz.DICHTE, 1L, Einsatz.von("art", "zombie"),
+                        "&#e3c57eHier ruht der Ertrag - zu viele Wesen der Art zombie an einem Ort. Jage woanders."));
+    }
+
+    /** Die Ueberfaelle [13.12.2026, R49 Bahn G] - eigene Tafel. */
+    private static List<Zeile> tabelleG49() {
+        return List.of(
+                new Zeile(UeberfallSatz.ABGEWIESEN_WELT, 1L, Einsatz.von("welt", "Markstadt"),
+                        "&#d9564dHier gibt es keinen Ueberfall - in Markstadt sind Ueberfaelle nicht erlaubt."),
+                new Zeile(UeberfallSatz.ABGEWIESEN_BESITZ, 1L, Einsatz.von("umkreis", 112L),
+                        "&#d9564dHier gibt es keinen Ueberfall - im Umkreis von 112 Bloecken liegt fremder Besitz."),
+                new Zeile(UeberfallSatz.ABGEWIESEN_ZAHL, 1L, Einsatz.von("zahl", 3L),
+                        "&#d9564dGerade gibt es keinen weiteren Ueberfall - es laufen schon 3. Versuche es spaeter."),
+                new Zeile(UeberfallSatz.ABGEWIESEN_STOERUNG, 1L, Einsatz.keine(),
+                        "&#d9564dGerade gibt es keinen Ueberfall - die Pruefung ist gestoert."),
+                new Zeile(UeberfallSatz.FLASCHE, 1L, Einsatz.von("stufe", 3L),
+                        "&#73bf96Deine Unheilvolle Flasche (Stufe 3) ist zurueck."),
+                new Zeile(UeberfallSatz.FACH, 1L, Einsatz.keine(),
+                        "&#e3c57eDein Inventar ist voll - der Rest liegt in deinem Abholfach."),
+                new Zeile(UeberfallSatz.BODEN, 1L, Einsatz.keine(),
+                        "&#e3c57eDein Inventar ist voll - ein Teil liegt zu deinen Fuessen."),
+                new Zeile(UeberfallSatz.BEGINN, 1L, Einsatz.von("x", "812").mit("z", "-340").mit("welt", "Kornmark").mit("wellen", 5L),
+                        "&#d9564dUeberfall auf das Dorf bei 812 / -340 (Kornmark)! 5 Wellen."),
+                new Zeile(UeberfallSatz.WELLE, 1L, Einsatz.von("welle", 2L).mit("wellen", 5L),
+                        "&#d9564dWelle 2 von 5 greift an."),
+                new Zeile(UeberfallSatz.SIEG, 1L, Einsatz.von("anteil", 34L),
+                        "&#73bf96Das Dorf ist gerettet!&#a5b4bf Dein Anteil: 34 %."),
+                new Zeile(UeberfallSatz.SIEG_OHNE_PLATZ, 1L, Einsatz.von("anteil", 34L),
+                        "&#73bf96Das Dorf ist gerettet!&#a5b4bf Dein Anteil: 34 %. Persoenliche Beute gibt es in dieser Welt erst spaeter wieder - fuer den Titel zaehlt der Sieg."),
+                new Zeile(UeberfallSatz.VERFALLEN, 1L, Einsatz.von("anteil", 60L).mit("mindest", 70L),
+                        "&#d9564dDas Dorf ist gerettet - aber nur 60 % des Schadens kam von Spielern (noetig 70 %). Der Sieg zaehlt nicht fuer Titel und Beute."),
+                new Zeile(UeberfallSatz.OHNE_WERTUNG, 1L, Einsatz.keine(),
+                        "&#e3c57eDas Dorf ist gerettet - dieser Ueberfall lief ueber einen Neustart und zaehlt nicht fuer Titel und Beute."),
+                new Zeile(UeberfallSatz.NIEDERLAGE, 1L, Einsatz.keine(),
+                        "&#d9564dDas Dorf ist gefallen."),
+                new Zeile(UeberfallSatz.ABGEZOGEN, 1L, Einsatz.keine(),
+                        "&#e3c57eDie Angreifer sind abgezogen - der Ueberfall ist vorbei."),
+                new Zeile(UeberfallSatz.TITEL_NEU, 1L, Einsatz.von("siege", 1L),
+                        "&#73bf96Ein neuer Titel ist dein!&#a5b4bf Abgewehrte Ueberfaelle: 1. Anlegen kannst du ihn bei deiner Kosmetik."),
+                new Zeile(UeberfallSatz.MENUE_TITEL, 1L, Einsatz.keine(),
+                        "Ueberfaelle"),
+                new Zeile(UeberfallSatz.MENUE_KNOPF_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bUeberfaelle"),
+                new Zeile(UeberfallSatz.MENUE_KNOPF_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfWo sie erlaubt sind und ob die Beute bereit ist. Klick: ansehen"),
+                new Zeile(UeberfallSatz.MENUE_WELT_NAME, 1L, Einsatz.von("welt", "Kornmark"),
+                        "&#c6a15bKornmark"),
+                new Zeile(UeberfallSatz.MENUE_WELT_BEREIT, 1L, Einsatz.keine(),
+                        "&#a5b4bfPersoenliche Beute bereit."),
+                new Zeile(UeberfallSatz.MENUE_WELT_RUHT, 1L, Einsatz.keine(),
+                        "&#a5b4bfDie persoenliche Beute ruht noch - fuer den Titel zaehlt jeder Sieg."),
+                new Zeile(UeberfallSatz.MENUE_WELT_BELEGT, 1L, Einsatz.keine(),
+                        "&#a5b4bfHier laeuft gerade ein Ueberfall."),
+                new Zeile(UeberfallSatz.MENUE_REGEL_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bSo beginnt ein Ueberfall"),
+                new Zeile(UeberfallSatz.MENUE_REGEL_ERKLAERUNG, 1L, Einsatz.von("umkreis", 112L).mit("hoechstens", 3L).mit("laufen", 1L).mit("mindest", 70L),
+                        "&#a5b4bfUnheilvolle Flasche trinken, ein Dorf betreten. Kein fremder Besitz im Umkreis von 112 Bloecken, hoechstens 3 zugleich (jetzt 1), mindestens 70 % des Schadens von Spielern."),
+                new Zeile(UeberfallSatz.MENUE_ZURUECK_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bZurueck"),
+                new Zeile(UeberfallSatz.MENUE_ZURUECK_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfZur Startseite"));
+    }
+
+    /** Der Rand der Vanilla-Bosse [14.12.2026, R49b Bahn F49c] - drei Saetze, alle SATZ. */
+    private static List<Zeile> tabelleF49c() {
+        return List.of(
+                new Zeile(GegnerSatz.VANILLA_WITHER_ORT_FREI, 1L, Einsatz.keine(),
+                        "&#d9564dEin Wither erwacht nur im Nether - und nur von Hand gebaut."),
+                new Zeile(GegnerSatz.VANILLA_WITHER_GRENZE_WELT, 1L, Einsatz.von("anzahl", 2L),
+                        "&#d9564dHier fliegen schon 2 Wither - mehr erlaubt diese Welt nicht. Erst nach dem Kampf."),
+                new Zeile(GegnerSatz.PHASE, 1L, Einsatz.von("name", "Wither")
+                        .mit("text", "Der Wither legt seine Panzerung an - Pfeile prallen ab!"),
+                        "&#d9564dWither: Der Wither legt seine Panzerung an - Pfeile prallen ab!"));
+    }
+
+    @Test
+    @DisplayName("11f49c - die Tafel F49c haelt drei Zeilen")
+    void tabelleF49cHatDreiZeilen() {
+        assertEquals(3, tabelleF49c().size());
+    }
+
+    /** Dorfretter-Stand und /ueberfall im Chat [R49b G49b] - eigene Tafel. */
+    private static List<Zeile> tabelleG49b() {
+        return List.of(
+                new Zeile(UeberfallSatz.MENUE_STAND_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bDein Dorfretter-Stand"),
+                new Zeile(UeberfallSatz.MENUE_STAND_LIEST, 1L, Einsatz.keine(),
+                        "&#a5b4bfDein Stand wird gelesen - oeffne die Seite gleich noch einmal."),
+                new Zeile(UeberfallSatz.MENUE_STAND_NAECHSTE, 1L, Einsatz.von("siege", 2L).mit("ab", 3L).mit("noch", 1L),
+                        "&#a5b4bfAbgewehrte Ueberfaelle: 2. Die naechste Titelstufe gibt es bei 3 - noch 1."),
+                new Zeile(UeberfallSatz.MENUE_STAND_HOECHSTE, 1L, Einsatz.von("siege", 3L),
+                        "&#a5b4bfAbgewehrte Ueberfaelle: 3. Du hast die hoechste Titelstufe."),
+                new Zeile(UeberfallSatz.CHAT_KOPF, 1L, Einsatz.keine(),
+                        "&#c6a15bUeberfaelle&#a5b4bf - dieselbe Seite wie beim Jaeger im Forsttor."),
+                new Zeile(UeberfallSatz.CHAT_WELT_BEREIT, 1L, Einsatz.von("welt", "Kornmark"),
+                        "&#a5b4bfKornmark: persoenliche Beute bereit."),
+                new Zeile(UeberfallSatz.CHAT_WELT_RUHT, 1L, Einsatz.von("welt", "Kornmark"),
+                        "&#a5b4bfKornmark: die persoenliche Beute ruht - fuer den Titel zaehlt jeder Sieg."),
+                new Zeile(UeberfallSatz.CHAT_WELT_BELEGT, 1L, Einsatz.von("welt", "Kornmark"),
+                        "&#a5b4bfKornmark: hier laeuft gerade ein Ueberfall."),
+                new Zeile(UeberfallSatz.CHAT_REGEL, 1L, Einsatz.von("umkreis", 112L).mit("hoechstens", 3L).mit("laufen", 1L).mit("mindest", 70L),
+                        "&#a5b4bfUnheilvolle Flasche trinken, ein Dorf betreten. Kein fremder Besitz im Umkreis von 112 Bloecken, hoechstens 3 zugleich (jetzt 1), mindestens 70 % des Schadens von Spielern."),
+                new Zeile(UeberfallSatz.CHAT_STAND_NAECHSTE, 1L, Einsatz.von("siege", 2L).mit("ab", 3L).mit("noch", 1L),
+                        "&#a5b4bfDein Dorfretter-Stand: 2 abgewehrt, die naechste Titelstufe bei 3 (noch 1)."),
+                new Zeile(UeberfallSatz.CHAT_STAND_HOECHSTE, 1L, Einsatz.von("siege", 3L),
+                        "&#a5b4bfDein Dorfretter-Stand: 3 abgewehrt - hoechste Titelstufe."),
+                new Zeile(UeberfallSatz.CHAT_STAND_STOERUNG, 1L, Einsatz.keine(),
+                        "&#d9564dDein Dorfretter-Stand liess sich gerade nicht lesen."),
+                new Zeile(UeberfallSatz.CHAT_LEER, 1L, Einsatz.keine(),
+                        "&#e3c57eZurzeit sind in keiner Welt Ueberfaelle erlaubt."));
+    }
+
+    @Test
+    @DisplayName("11g49b - die Tafel G49b haelt 13 Zeilen")
+    void tabelleG49bHatAlleZeilen() {
+        assertEquals(13, tabelleG49b().size());
+    }
+
+    @Test
+    @DisplayName("11g49 - die Tafel G49 haelt 27 Zeilen")
+    void tabelleG49HatAlleZeilen() {
+        assertEquals(27, tabelleG49().size());
+    }
+
+    @Test
+    @DisplayName("11c49 - die Tafel C49 haelt fuenf Zeilen")
+    void tabelleC49HatFuenfZeilen() {
+        assertEquals(5, tabelleC49().size());
+    }
+
+    @Test
+    @DisplayName("11b48 - die Tafel B48 haelt zwei Zeilen")
+    void tabelleB48HatZweiZeilen() {
+        assertEquals(2, tabelleB48().size());
+    }
+
     @Test
     @DisplayName("11v45 - die Tafel V45 haelt zweiundzwanzig Zeilen")
     void tabelleV45HatEinundzwanzigZeilen() {
         assertEquals(22, tabelleBahnV45().size());
+    }
+
+    /** Der Farmschutz beim Entstehen und beim Dorf [13.12.2026, R49 Bahn D] - eigene Tafel. */
+    private static List<Zeile> tabelleD49() {
+        return List.of(
+                new Zeile(FarmwesenSatz.ENTSTEHEN, 1L, Einsatz.von("art", "iron golem"),
+                        "&#e3c57eHier entsteht kein iron golem - Farmen sind auf Freimarken nicht moeglich."),
+                new Zeile(FarmwesenSatz.BODEN, 1L, Einsatz.keine(),
+                        "&#e3c57eAuf gebautem Boden entstehen keine Monster."),
+                new Zeile(FarmwesenSatz.SPAWNER_LEER, 1L, Einsatz.keine(),
+                        "&#e3c57eDieser Spawner ist erschoepft."),
+                new Zeile(FarmwesenSatz.KREISCHER, 1L, Einsatz.von("minuten", 12L),
+                        "&#e3c57eDie Tiefe ruht - hier ist vor Kurzem ein Waerter gefallen. Fruehestens in 12 Minuten erwacht wieder einer."),
+                new Zeile(FarmwesenSatz.SPAWNER_KEIN_ERTRAG, 1L, Einsatz.keine(),
+                        "&#e3c57eWesen aus Spawnern geben hier keinen Ertrag."),
+                new Zeile(FarmwesenSatz.SCHUR, 1L, Einsatz.keine(),
+                        "&#e3c57eSpender scheren hier keine Tiere."),
+                new Zeile(FarmwesenSatz.PIGLIN_HAND, 1L, Einsatz.keine(),
+                        "&#e3c57ePiglins tauschen nur Gold aus Spielerhand."),
+                new Zeile(FarmwesenSatz.CHUNK_VOLL, 1L, Einsatz.keine(),
+                        "&#e3c57eHier ist kein Platz fuer weitere Wesen - der Chunk ist voll."),
+                new Zeile(FarmwesenSatz.BEFEHL_HILFE, 1L, Einsatz.keine(),
+                        "&#a5b4bfBenutzung: /freimarken spawner WESENART setzt (etwa zombie) einen Spawner dieser Art auf den Block, auf den du schaust - nur in einem Farmgebiet (config.yml farmschutz.farmgebiete). Server-Spawner erschoepfen nie."),
+                new Zeile(FarmwesenSatz.BEFEHL_GESETZT, 1L,
+                        Einsatz.von("wesen", "zombie").mit("gebiet", "eisenfarm"),
+                        "&#73bf96Spawner gesetzt: zombie im Farmgebiet eisenfarm."),
+                new Zeile(FarmwesenSatz.BEFEHL_KEIN_GEBIET, 1L, Einsatz.keine(),
+                        "&#d9564dDieser Ort liegt in keinem Farmgebiet - Server-Spawner stehen nur dort. Die Gebiete stehen in der config.yml unter farmschutz.farmgebiete."),
+                new Zeile(FarmwesenSatz.BEFEHL_UNBEKANNT, 1L, Einsatz.von("wesen", "keinwesen"),
+                        "&#d9564d\"keinwesen\" ist keine Wesenart, die ein Spawner erzeugen kann."),
+                new Zeile(FarmwesenSatz.BEFEHL_KEIN_ORT, 1L, Einsatz.keine(),
+                        "&#d9564dSchau auf einen Block (hoechstens sechs Bloecke weit); der Platz davor muss frei sein, oder du schaust auf einen Spawner."),
+                new Zeile(FarmwesenSatz.BEFEHL_NUR_SPIELER, 1L, Einsatz.keine(),
+                        "&#d9564dDas geht nur im Spiel - der Spawner steht dort, wohin du schaust."),
+                new Zeile(DorfschutzSatz.ZUCHT, 1L, Einsatz.keine(),
+                        "&#e3c57eDorfbewohner vermehren sich hier nicht - Farmen sind auf Freimarken gesperrt."),
+                new Zeile(DorfschutzSatz.RABATT, 1L, Einsatz.keine(),
+                        "&#e3c57eKeine Rabatte: Ruf, Heilung und Held des Dorfes senken hier keine Preise."),
+                new Zeile(DorfschutzSatz.NACHSCHUB, 1L, Einsatz.keine(),
+                        "&#e3c57eAusverkauft bleibt ausverkauft - Dorfbewohner fuellen hier nicht nach."),
+                new Zeile(DorfschutzSatz.NEUWURF, 1L, Einsatz.keine(),
+                        "&#e3c57eDieser Dorfbewohner behaelt Beruf und Angebote."),
+                new Zeile(DorfschutzSatz.HANDEL, 1L, Einsatz.keine(),
+                        "&#e3c57eMit Dorfbewohnern wird hier nicht gehandelt - Waren gibt es in den Laeden und am Bundesmarkt."),
+                new Zeile(DorfschutzSatz.HEILEN, 1L, Einsatz.keine(),
+                        "&#e3c57eZombie-Dorfbewohner lassen sich hier nicht heilen - dein Apfel bleibt dir."),
+                new Zeile(DorfschutzSatz.HANDELS_XP, 1L, Einsatz.keine(),
+                        "&#e3c57eTauschen gibt hier keine Erfahrung."),
+                new Zeile(DorfschutzSatz.WANDERHAENDLER, 1L, Einsatz.keine(),
+                        "&#e3c57eFahrende Haendler handeln hier nicht."));
+    }
+
+    @Test
+    @DisplayName("11d49 - die Tafel D49 haelt zweiundzwanzig Zeilen")
+    void tabelleD49HatZweiundzwanzigZeilen() {
+        assertEquals(22, tabelleD49().size());
+    }
+
+    /** Meine Kosmetik am Muenzhaus [13.12.2026, K48]: dreizehn Saetze, alle SATZ. */
+    private static List<Zeile> tabelleK48() {
+        return List.of(
+                new Zeile(KosmetikSatz.MENUE_TITEL, 1L, Einsatz.keine(),
+                        "Meine Kosmetik"),
+                new Zeile(KosmetikSatz.MENUE_KNOPF_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Meine Kosmetik"),
+                new Zeile(KosmetikSatz.MENUE_KNOPF_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfTitel, Farben und mehr, die du besitzt - anlegen und ablegen."),
+                new Zeile(KosmetikSatz.MENUE_POSTEN_NAME, 1L,
+                        Einsatz.von("name", "Winterwanderer"),
+                        "&#c6a15bWinterwanderer"),
+                new Zeile(KosmetikSatz.MENUE_POSTEN_ERKLAERUNG, 1L,
+                        Einsatz.von("art", "Titel"),
+                        "&#a5b4bfTitel - Klick: anlegen"),
+                new Zeile(KosmetikSatz.MENUE_POSTEN_ANGELEGT_ERKLAERUNG, 1L,
+                        Einsatz.von("art", "Titel"),
+                        "&#73bf96Titel - angelegt. Klick: ablegen"),
+                new Zeile(KosmetikSatz.MENUE_POSTEN_RUHT_ERKLAERUNG, 1L,
+                        Einsatz.von("art", "Titel"),
+                        "&#6e7a82Titel - gerade nicht anlegbar"),
+                new Zeile(KosmetikSatz.MENUE_POSTEN_BESITZ_ERKLAERUNG, 1L,
+                        Einsatz.von("art", "Haustier"),
+                        "&#6e7a82Haustier - wirkt durch den Besitz, nichts anzulegen"),
+                new Zeile(KosmetikSatz.MENUE_LEER_NAME, 1L, Einsatz.keine(),
+                        "&#6e7a82Noch nichts gekauft"),
+                new Zeile(KosmetikSatz.MENUE_LEER_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfDas Angebot zeigt /mark muenzhaus kosmetik."),
+                new Zeile(KosmetikSatz.MENUE_WEITER_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Weiter"),
+                new Zeile(KosmetikSatz.MENUE_VORHER_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Zurueck blaettern"),
+                new Zeile(KosmetikSatz.MENUE_BLAETTERN_ERKLAERUNG, 1L,
+                        Einsatz.von("seite", 2L).mit("seiten", 3L),
+                        "&#6e7a82Seite 2 von 3"));
+    }
+
+    @Test
+    @DisplayName("11k48 - die Tafel K48 haelt dreizehn Zeilen")
+    void tabelleK48HatDreizehnZeilen() {
+        assertEquals(13, tabelleK48().size());
     }
 
     @ParameterizedTest(name = "11 - {0}")
@@ -8091,7 +8453,9 @@ class BildGleichTest {
             "tabelleHeirat", "tabelleBuendnisKasse", "tabelleSchutz", "tabelleBahnF40",
             "tabelleDrachen", "tabelleBahnG42", "tabelleMarktI42", "tabelleKantenB43",
             "tabelleRaster43d", "tabelleVerteilerE43", "tabelleAuktion",
-            "tabelleBahnK44", "tabelleShopmeldungK44", "tabelleGegnerQ45", "tabelleBahnV45"})
+            "tabelleBahnK44", "tabelleShopmeldungK44", "tabelleGegnerQ45", "tabelleBahnV45",
+            "tabelleK48", "tabelleB48", "tabelleD49", "tabelleE49", "tabelleC49", "tabelleF49",
+            "tabelleG49", "tabelleF49b", "tabelleF49c", "tabelleG49b"})
     @DisplayName("11 - jede Zeile der Tabelle ist zeichengleich dem heutigen Bild")
     void bildIstZeichengleich(Zeile zeile) {
         Sprache sprache = Sprachprobe.spracheAusDemJar();
@@ -8142,6 +8506,16 @@ class BildGleichTest {
         tabelleBahnK44().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleShopmeldungK44().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleGegnerQ45().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleK48().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleB48().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleD49().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleE49().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleC49().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleF49().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleG49().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleF49b().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleF49c().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R49b F49c]
+        tabelleG49b().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         // assertEquals auf die MENGE und nicht contains: Rot, wenn ein Schluessel keine
         // Zeile hat (Menge zu klein) UND wenn eine Zeile zu einem Schluessel steht, den es
         // nicht mehr gibt (Menge zu gross). Ohne das rutscht im Spiel eine Spalte, und

@@ -16,6 +16,11 @@
 #                aufgewertet (Name, Partikel, Werte). Jaeger bekommen den Lohn
 #                der Grundart mal lohn-faktor ueber den normalen Verdienstweg.
 #   glueckstier  flieht, verschwindet nach lebensdauer-sekunden, gibt nur Beute
+#   vanilla      [R49] ein Vanilla-Boss (Wither, Waerter, Enderdrache, Grosser
+#                Waechter): das Plugin erzeugt ihn NIE, es UEBERNIMMT das Wesen, das
+#                das Spiel erzeugt, und fuehrt den Kampf mit (Topf, Beute, Titel,
+#                Chronik). Kein Lockmittel, kein wild:. Schalter und Takt unten bei
+#                den Arten und Welten der Vanilla-Bosse.
 #
 # DIE DREI WEGE EINES MINIBOSSES (je Welt und Art)
 #   wild:        ersetzt selten einen natuerlichen Spawn (ersetzt, chance-promille,
@@ -27,6 +32,19 @@
 #   Wild und Truhenwache teilen EINE Abklingzeit je Art und Welt
 #   (abklingzeit-minuten, Vorgabe 720 = 12 Stunden), serverweit, in der
 #   Datenbank - ein Neustart verkuerzt sie nicht.
+#
+# DER PLATZ EINES VANILLA-BOSSES [R49] (je Welt und Art, genau EINE Form):
+#   abklingzeit-minuten: nach einem Sieg mit Topf so lange kein Topf
+#   toepfe-je-tag:       so viele Siege mit Topf je Welt und Tag (Ortszeit)
+#   termin:              nur im Fenster eines Wochentermins {wochentag, uhrzeit
+#                        "HH:MM" in Anfuehrungszeichen, vorlauf-minuten}; ausserhalb
+#                        zaehlt ein Kampf gar nicht (Drachenabend)
+#   Zwei Formen zugleich klagen, die Zeile faellt weg. Der erste Kampf BELEGT den
+#   Platz, der Sieg VERBRAUCHT ihn; Rueckzug, Niederlage und Neustart geben ihn
+#   frei, nach kampf-hoechstens-minuten VERFAELLT er (der Kampf laeuft ohne Topf
+#   weiter). Ein Sieg ohne Platz zaehlt fuer Titel und Chronik - kein Topf, keine
+#   persoenliche Beute, keine Rangliste. Gespeichert in der Datenbank, ein
+#   Neustart im Fenster zahlt keinen zweiten Topf.
 #
 # ORTSREGEL (ort:)
 #   offen           nie auf Parzellen, Grundstuecken, Inseln, Wolken, Sicherungen
@@ -54,6 +72,12 @@
 #
 # BAUSTEINE (typ:) - gemeinsame Felder: alle-sekunden, ab-leben-prozent,
 # einmal, reichweite. Kein Baustein veraendert je einen Block.
+#   ansage:    eine Zeile an die Teilnehmer, wenn der Baustein im Kampf zum ersten
+#              Mal wirkt (Satz gegner.phase) [R49b F49c]
+#   bei-phase: nur beim Enderdrachen - der Baustein wirkt nur in diesen Drachenphasen
+#              (circling, strafing, fly_to_portal, land_on_portal, leave_portal,
+#              breath_attack, search_for_breath_attack_target, roar_before_attack,
+#              charge_player, dying, hover); sonst klagt der Leser [R49b F49c]
 #   nahkampf  greift auch als friedliches Grundwesen an (schaden)
 #   treffer   Wirkung beim Schlag/Geschoss (wirkung, dauer-sekunden, staerke,
 #             feuer-sekunden)
@@ -62,11 +86,15 @@
 #             feuer-sekunden, blitz = nur Effekt, wirkung, dauer-sekunden,
 #             mitte: ziel/selbst)
 #   wurf      Geschosse (geschoss: snowball, small_fireball, fireball,
-#             wind_charge, arrow, shulker_bullet, llama_spit; anzahl;
-#             ziel: naechster/entferntester)
+#             wind_charge, arrow, shulker_bullet, llama_spit, dragon_fireball;
+#             anzahl; ziel: naechster/entferntester) - ein unbekanntes geschoss
+#             klagt, die Zeile faellt weg
 #   aura      Trankwirkung im Umkreis (wirkung, dauer-sekunden, staerke, radius,
 #             auf: spieler/gefolge)
-#   ruf       Gefolge (wesen, anzahl, hoechstens, lebensdauer-sekunden, groesse)
+#   ruf       Gefolge (wesen, anzahl, hoechstens, lebensdauer-sekunden, groesse) -
+#             nur Minibosse; ein unbekanntes wesen klagt, die Zeile faellt weg;
+#             mitte: selbst (am Boss) oder portal (nur Enderdrache: ueber dem
+#             Ausgangsportal), abstand: Bloecke vom Mittelpunkt (Vorgabe 2)
 #   blink     Sprung hinter das Ziel
 #   zug       heranziehen (staerke) - mit Rettungsnetz nie ueber einem Abgrund
 #   stoss     wegstossen (staerke) - in Welten mit Rettungsnetz gesperrt
@@ -78,9 +106,10 @@
 # Die Einzelfaehigkeiten [G47]:
 #   schwaeche    "brennt leichter": Schaden dieser Ursachen mal prozent/100
 #                (ursachen: Liste wie immun:, etwa [fire, fire_tick]; prozent).
-#                Achtung: Brand- und Lavaschaden zaehlt fuer keinen Spieler - eine
-#                hohe Schwaeche kann den Topf unter spieler-schaden-mindest-prozent
-#                druecken; lava darum nicht.
+#                Nachbrennen (fire_tick) zaehlt fuer den Spieler, der zuletzt selbst traf
+#                (anteil.brand-ursachen, brand-frist-sekunden). Feuerblock (fire) und
+#                Lava zaehlen fuer keinen Spieler - eine Schwaeche dafuer kann den Topf
+#                unter spieler-schaden-mindest-prozent druecken; lava darum nicht.
 #   rueckschlag  ein zurueckgeschlagener Feuerball trifft mit grund mal prozent/100
 #                (Vanilla toetet einen Ghast damit sofort - so nicht); seine Explosion
 #                danach zaehlt nicht noch einmal
@@ -94,7 +123,8 @@
 # BESONDERE MOBS haben einen eigenen Takt [G47]: Er laeuft nur, wenn ein Spieler
 # naeher als die groesste reichweite ihrer Takt-Bausteine ist (mindestens 16),
 # zeigt dann ihre Partikel und laesst ihre Bausteine wirken - ruf nie (Gefolge
-# haben nur Bosse).
+# haben nur Bosse; ein ruf an einem besonderen Mob oder Glueckstier klagt [G48]).
+# Eine unbekannte Ursache unter immun: klagt und faellt weg [G48].
 #
 # Die Datei wird beim Start gelesen und mit /freimarken neuladen neu gelesen.
 # Neue Schluessel eines neuen Jars traegt der Manager vor dem Start nach.
@@ -109,6 +139,10 @@ ankuendigung-radius: 160
 # Die Leine in Bloecken um den Ort des Bosses. Darueber kehrt er zurueck und
 # heilt sich voll.
 leine: 24
+# Die Leinentiefe [R49]: so viele Bloecke darf ein Boss unter seinen Ort, bevor er
+# zurueckkehrt (frueher fest 20 im Programm). Je Art ueberschreibbar (leine-tiefe:
+# unter arten:). Erlaubt 1 bis 64.
+leine-tiefe: 20
 # Ist so lange kein Spieler in der Naehe, zieht sich der Boss zurueck - ohne
 # Auszahlung, die Abklingzeit bleibt verbraucht.
 rueckzug-sekunden: 60
@@ -139,10 +173,28 @@ anteil:
   # Jaeger - seine Punkte mal jaeger-faktor-prozent. Zweitkonten derselben Adresse
   # (Zweitkonten-Erkennung) zaehlen als EIN Teilnehmer.
   jaeger-beruf: jaeger
+  # BRAND [G48]: Schaden dieser Ursachen (Namen wie unter immun:) zaehlt fuer den
+  # Spieler, der den Boss hoechstens brand-frist-sekunden vorher zuletzt SELBST traf
+  # (ein Schlag aus schlag-ursachen - Feueraspekt, Flamme). Ab Werk 10: Feueraspekt II
+  # brennt 8 Sekunden, Flamme 5, dazu Luft fuer einen langsamen Takt. Traf in der
+  # Frist kein Spieler (Sonne, Blitz, Umgebung), zaehlt er fuer niemanden - wie Lava,
+  # Leere, Golems und Haustiere. Ab Werk nur fire_tick (das Nachbrennen). fire (Stehen
+  # im Feuerblock) und lava stehen hier bewusst nicht: Sie sind Umgebung, kein Schlag -
+  # sonst bezahlte eine Feuergrube den Topf. 0 Sekunden = Brand zaehlt fuer niemanden.
+  # Eine unbekannte Ursache klagt.
+  brand-frist-sekunden: 10
+  brand-ursachen: [fire_tick]
+  # Was als eigener SCHLAG zaehlt (nur er bekommt den Brand danach): ein Treffer mit
+  # Schaden aus diesen Ursachen. Ab Werk Nahkampf, Rundumschlag und eigenes Geschoss.
+  # thorns (Dornen) steht bewusst nicht: Das ist Einstecken. Ein Wurf ohne Schaden
+  # (Schneeball, Ei, Enderperle) ist nie ein Schlag. Leer = Brand fuer niemanden.
+  schlag-ursachen: [entity_attack, entity_sweep_attack, projectile]
 
-# Die TITELSTUFEN [Q45 G3]: je Welt eine Liste {ab, kosmetik}. Ab Werk eine Stufe je
-# Welt (der erste Sieg); weitere (etwa 10 und 50) sind eine Zeile mehr, brauchen aber
-# einen Posten mehr in der config.yml (die Kosmetik hat hoechstens 64).
+# Die TITELSTUFEN [Q45 G3, B48]: je Welt eine Liste {ab, kosmetik}. Ab Werk drei Stufen je
+# Welt: 1, 10 und 50 Siege (Bezwinger, Held, Legende). Eine weitere Stufe ist eine Zeile
+# mehr, braucht aber einen Posten mehr in der config.yml (hoechstens
+# muenzhaus.kosmetik.hoechstens-posten, ab Werk 100).
+# Wer eine Schwelle schon ueberschritten hat, bekommt die Stufe mit dem naechsten Sieg.
 # Wer in einer Welt so viele Minibosse besiegt (Stand
 # SIEG - ein Sieg mit verfallenem Topf zaehlt nicht), bekommt den Titel. kosmetik ist
 # ein Posten unter muenzhaus.kosmetik.posten der config.yml (art: titel, nur-belohnung:
@@ -153,18 +205,59 @@ titel:
   welten:
     hochwald:
       - {ab: 1, kosmetik: titel-bezwinger-hochwald}
+      - {ab: 10, kosmetik: titel-held-hochwald}
+      - {ab: 50, kosmetik: titel-legende-hochwald}
     kornmark:
       - {ab: 1, kosmetik: titel-bezwinger-kornmark}
+      - {ab: 10, kosmetik: titel-held-kornmark}
+      - {ab: 50, kosmetik: titel-legende-kornmark}
     stollenberg:
       - {ab: 1, kosmetik: titel-bezwinger-stollenberg}
+      - {ab: 10, kosmetik: titel-held-stollenberg}
+      - {ab: 50, kosmetik: titel-legende-stollenberg}
     nether:
       - {ab: 1, kosmetik: titel-bezwinger-nether}
+      - {ab: 10, kosmetik: titel-held-nether}
+      - {ab: 50, kosmetik: titel-legende-nether}
     end:
       - {ab: 1, kosmetik: titel-bezwinger-end}
+      - {ab: 10, kosmetik: titel-held-end}
+      - {ab: 50, kosmetik: titel-legende-end}
     wolkenwerder:
       - {ab: 1, kosmetik: titel-bezwinger-wolkenwerder}
+      - {ab: 10, kosmetik: titel-held-wolkenwerder}
+      - {ab: 50, kosmetik: titel-legende-wolkenwerder}
     hafenwerder:
       - {ab: 1, kosmetik: titel-bezwinger-hafenwerder}
+      - {ab: 10, kosmetik: titel-held-hafenwerder}
+      - {ab: 50, kosmetik: titel-legende-hafenwerder}
+  # DER WOCHENBESTE BEZWINGER [B48]: wer von Montag bis Sonntag (zeit.zone der config.yml)
+  # die meisten Siege hat (Stand SIEG in Kaempfen, die in der Woche begannen - wie die
+  # Rangliste Bezwinger), bekommt im ersten Takt der neuen Woche EINMAL mark (neues Geld,
+  # 0 bis 100000; im Startbericht als Obergrenze je Woche) und den Posten kosmetik (art:
+  # titel, nur-belohnung: true unter muenzhaus.kosmetik.posten). Gleichstand: wer seine
+  # Zahl zuerst erreichte. Fehlt der Abschnitt, gibt es keinen Wochenbesten.
+  wochenbester: {mark: 1500, kosmetik: titel-bezwinger-der-woche}
+  # DIE TITELLEITERN JE ART [R49]: Siege ueber diese Art (ein Name unter arten: mit
+  # Kampf, oder ueberfall.art fuer die Ueberfaelle) in jeder Welt - mit und ohne Platz,
+  # nicht mit verfallenem Topf. Sie kommen ZU den Welttiteln dazu; Ueberfaelle zaehlen
+  # nur hier (nie fuer Welttitel und Rangliste). Posten wie bei den Welten.
+  arten:
+    wither:
+      - {ab: 1, kosmetik: titel-witherbezwinger}
+      - {ab: 10, kosmetik: titel-seelenfuerst}
+      - {ab: 50, kosmetik: titel-witherlegende}
+    waerter:
+      - {ab: 1, kosmetik: titel-waerterbezwinger}
+      - {ab: 10, kosmetik: titel-stille-der-tiefe}
+      - {ab: 50, kosmetik: titel-tiefenlegende}
+    enderdrache:
+      - {ab: 1, kosmetik: titel-drachentoeter}
+      - {ab: 10, kosmetik: titel-drachenbann}
+      - {ab: 50, kosmetik: titel-herr-des-endes}
+    ueberfall:
+      - {ab: 1, kosmetik: titel-dorfretter}
+  # BAHN-A-R49: titel.arten (Leitern 1/10/50, Dorfretter) direkt UEBER dieser Zeile
 
 # DIE CHRONIK [Y47]: Ein Sieg ueber einen Miniboss (nicht mit verfallenem Topf) wird
 # eine Zeile der Chronik (/freimarken chronik, Spielerseite /chronik) mit dem
@@ -182,6 +275,42 @@ chronik:
   je-tag: 1
   je-tag-gesamt: 3
   name: "{gegner} ({welt})"
+
+# DIE UEBERFAELLE [R49, Nutzerentscheid 13.12.2026]: Ein Ueberfall (Raid) beginnt nur in
+# diesen welten und nur, wenn im Umkreis pruef-radius um seine Mitte keine fremde
+# Einheit und keine fremde Sicherung liegt (in der eigenen Sicherung nur Eigentuemer
+# oder Mitglied). Sonst sagt die Ueberfallwache ab und gibt eine Unheilvolle Flasche
+# derselben Stufe zurueck (flasche-zurueck). Die Spielregel raids bleibt ueberall an -
+# bei false verloere der Spieler sein Omen stumm.
+#   hoechstens-gleichzeitig: so viele Ueberfaelle serverweit zugleich
+#   spieler-schaden-mindest-prozent: so viel des Schadens an den Raidern muss von
+#           Spielern kommen, damit der Sieg fuer Titel und Beute zaehlt (Golems und
+#           Haustiere zaehlen nie)
+#   abklingzeit-minuten: der Platz der persoenlichen Beute je Welt
+#   kampf-hoechstens-minuten: so lange haelt ein Ueberfall seinen Platz
+#   art:    der Name in der Kampfliste und unter titel.arten (Dorfretter) - kein Name
+#           unter arten:
+#   beute:  Tabelle unter beute: (persoenliche Beute, nur mit Platz)
+#   hauptmann, bannerherr: Elite-Arten unter arten: fuer den Hauptmann jeder Welle und
+#           den der letzten Welle; leer = Vanilla
+# KEIN TOPF: Der Jaegerlohn je Raider bleibt der Geldweg (Topf oder Lohn, nie beides).
+# Den Ertrag einzelner Raider regelt der Farmschutz der config.yml.
+ueberfall:
+  an: true
+  welten: [hochwald, kornmark, stollenberg, vogtei]
+  pruef-radius: 112
+  hoechstens-gleichzeitig: 3
+  spieler-schaden-mindest-prozent: 70
+  abklingzeit-minuten: 720
+  kampf-hoechstens-minuten: 60
+  art: ueberfall
+  anzeige: "Ueberfall"
+  beute: ueberfall
+  hauptmann: hauptmann
+  bannerherr: bannerherr
+  flasche-zurueck: true
+
+# BAHN-A-R49: neue Abschnitte (ueberfall) direkt UEBER dieser Zeile
 
 arten:
   # ------------------------------------------------------------- Hochwald
@@ -590,6 +719,130 @@ arten:
     lohn-faktor: 3
     beute: treibgutwaechter
     partikel: bubble_pop
+  # ------------------------------------------------------------- Vanilla-Bosse [R49]
+  # Stufe vanilla: Das Plugin UEBERNIMMT ein Wesen, das das Spiel erzeugt (Bau,
+  # Kreischer, Drachenabend, Monument). Die Schalter (alle duerfen fehlen):
+  #   bleibt:          true = nie entfernen (Rueckzug, Neustart); false = nicht gespeichert
+  #   leine:           Bloecke, 0 = keine Leine; fehlt = leine oben
+  #   leine-tiefe:     Bloecke unter dem Ort; fehlt = leine-tiefe oben
+  #   gruppenzuschlag: true = mehr Leben je Teilnehmer (gruppenzuschlag-prozent oben)
+  #   leiste:          vanilla (die Leiste des Wesens, umbenannt) oder eigene
+  #   bloecke:         nie oder vanilla - vanilla nur beim Wither und nur in einer Welt
+  #                    ohne Besitzeinheiten (Krater wie im Spiel, das Blockbuch nennt
+  #                    den Erbauer)
+  #   vanilla-beute:   bezwinger, erbauer (nur Wither: an den Erbauer, wenn er den
+  #                    Mindestanteil hat, sonst an den Bezwinger) oder boden. Ausser bei
+  #                    boden ins Inventar oder Abholfach.
+  #   erfahrung:       anteil (nach Anteil an die Teilnehmer), vanilla oder keine
+  #   mindest-prozent: eigener Mindestanteil fuer Topf und Beute (0 bis 50)
+  # Kein Lockmittel. Die Wither-Bausteine wirken wie bei Minibossen (ansage: die Zeile
+  # beim Einsetzen).
+  wither:
+    anzeige: "Wither"
+    stufe: vanilla
+    basis: wither
+    immun: [fall, suffocation, drowning, lava, fire, fire_tick]
+    topf: 1300
+    beute: wither
+    partikel: soul
+    bleibt: false
+    leine: 40
+    leine-tiefe: 20
+    gruppenzuschlag: true
+    leiste: vanilla
+    bloecke: vanilla
+    vanilla-beute: erbauer
+    erfahrung: anteil
+    bausteine:
+      seelensturm: {typ: kreis, mitte: ziel, radius: 4, schaden: 6, vorwarnung-ticks: 40, alle-sekunden: 14}
+      garde: {typ: ruf, wesen: wither_skeleton, anzahl: 3, hoechstens: 3, ab-leben-prozent: 50, einmal: true, lebensdauer-sekunden: 120, ansage: "Der Wither legt seine Panzerung an - Pfeile prallen ab!"}
+      wut: {typ: zorn, ab-leben-prozent: 50, attribute: {flying_speed: 0.8}}
+  waerter:
+    anzeige: "Der Waerter"
+    stufe: vanilla
+    basis: warden
+    immun: [fall, suffocation, drowning]
+    topf: 1300
+    beute: waerter
+    partikel: sculk_soul
+    bleibt: false
+    leine: 40
+    leine-tiefe: 32
+    gruppenzuschlag: true
+    leiste: eigene
+    bloecke: nie
+    vanilla-beute: bezwinger
+    erfahrung: anteil
+    bausteine:
+      wut: {typ: zorn, ab-leben-prozent: 33, attribute: {movement_speed: 0.36}}
+  enderdrache:
+    anzeige: "Enderdrache"
+    stufe: vanilla
+    basis: ender_dragon
+    topf: 1300
+    beute: enderdrache
+    bleibt: true
+    leine: 0
+    gruppenzuschlag: false
+    leiste: vanilla
+    bloecke: nie
+    vanilla-beute: bezwinger
+    erfahrung: anteil
+    mindest-prozent: 1
+  grosser_waechter:
+    anzeige: "Grosser Waechter"
+    stufe: vanilla
+    basis: elder_guardian
+    topf: 300
+    beute: grosser_waechter
+    bleibt: true
+    leine: 24
+    leine-tiefe: 20
+    gruppenzuschlag: true
+    leiste: eigene
+    bloecke: nie
+    vanilla-beute: bezwinger
+    erfahrung: anteil
+  # Die Vogtei zahlt keinen Topf (Nutzerentscheid 12.12.) - ihre Siege zaehlen fuer die
+  # Kornmark-Titel (titel.zaehlt-als).
+  grosser_waechter_vogtei:
+    anzeige: "Grosser Waechter"
+    stufe: vanilla
+    basis: elder_guardian
+    topf: 0
+    beute: grosser_waechter
+    bleibt: true
+    leine: 24
+    leine-tiefe: 20
+    gruppenzuschlag: true
+    leiste: eigene
+    bloecke: nie
+    vanilla-beute: bezwinger
+    erfahrung: anteil
+  # ------------------------------------------------------------- Hauptleute [R49]
+  # Besondere Mobs fuer die Ueberfaelle (ueberfall.hauptmann, ueberfall.bannerherr):
+  # der Hauptmann jeder Welle und der der letzten Welle. Kein wild: - die Ueberfallwache
+  # wertet den Hauptmann auf. Jaegerlohn der Grundart mal lohn-faktor.
+  hauptmann:
+    anzeige: "Hauptmann der Pluenderer"
+    stufe: elite
+    basis: pillager
+    attribute: {max_health: 48}
+    lohn-faktor: 2
+    partikel: enchanted_hit
+    bausteine:
+      pfeil: {typ: treffer, wirkung: slowness, dauer-sekunden: 2, staerke: 0}
+  bannerherr:
+    anzeige: "Bannerherr"
+    stufe: elite
+    basis: vindicator
+    attribute: {max_health: 60}
+    lohn-faktor: 3
+    partikel: enchanted_hit
+    bausteine:
+      schild: {typ: schild, prozent: 50, dauer-sekunden: 4, alle-sekunden: 15, nur-geschosse: true}
+      wut: {typ: zorn, ab-leben-prozent: 40, attribute: {movement_speed: 0.4}}
+  # BAHN-A-R49: neue Arten (Vanilla-Bosse, Hauptleute) direkt UEBER dieser Zeile
 
 welten:
   hochwald:
@@ -606,6 +859,14 @@ welten:
       wild: {ersetzt: [zombie], chance-promille: 20, zeit: nacht, biome: [dark_forest]}
     nebelspinne:
       wild: {ersetzt: [spider], chance-promille: 20, biome: [forest, birch_forest, dark_forest, taiga, flower_forest]}
+    grosser_waechter:
+      # [R49] Vanilla-Boss: uebernommen beim ersten Spielertreffer, nur im Monument;
+      # zwei Toepfe je Welt und Tag (drei Waechter je Monument, man trifft sie in
+      # einem Zug). gruende leer = jeder Spawngrund (der Monument-Quader ist das Tor).
+      ort: offen
+      toepfe-je-tag: 2
+      kampf-hoechstens-minuten: 30
+      struktur: monument
   kornmark:
     borstenvater:
       ort: offen
@@ -620,6 +881,14 @@ welten:
       wild: {ersetzt: [chicken], chance-promille: 10}
     heupuppe:
       wild: {ersetzt: [zombie], chance-promille: 20, zeit: nacht, biome: [plains, sunflower_plains]}
+    grosser_waechter:
+      # [R49] Vanilla-Boss: uebernommen beim ersten Spielertreffer, nur im Monument;
+      # zwei Toepfe je Welt und Tag (drei Waechter je Monument, man trifft sie in
+      # einem Zug). gruende leer = jeder Spawngrund (der Monument-Quader ist das Tor).
+      ort: offen
+      toepfe-je-tag: 2
+      kampf-hoechstens-minuten: 30
+      struktur: monument
   vogtei:
     vogt:
       ort: offen
@@ -634,6 +903,12 @@ welten:
       wild: {ersetzt: [chicken], chance-promille: 10}
     heupuppe:
       wild: {ersetzt: [zombie], chance-promille: 20, zeit: nacht, biome: [plains, sunflower_plains]}
+    grosser_waechter_vogtei:
+      # [R49] wie in der Kornmark, ohne Topf.
+      ort: offen
+      toepfe-je-tag: 2
+      kampf-hoechstens-minuten: 30
+      struktur: monument
   stollenberg:
     grubengeist:
       ort: offen
@@ -648,6 +923,21 @@ welten:
       wild: {ersetzt: [skeleton], chance-promille: 20, hoehe: [-64, 0]}
     schlagwetter:
       wild: {ersetzt: [creeper], chance-promille: 20, hoehe: [-64, -30]}
+    waerter:
+      # [R49] Vanilla-Boss: uebernommen beim ersten Spielertreffer, nur ein Waerter aus
+      # einem Kreischer (Spawngrund natural). Platz alle 720 Minuten.
+      ort: offen
+      abklingzeit-minuten: 720
+      kampf-hoechstens-minuten: 30
+      gruende: [natural]
+    grosser_waechter:
+      # [R49] Vanilla-Boss: uebernommen beim ersten Spielertreffer, nur im Monument;
+      # zwei Toepfe je Welt und Tag (drei Waechter je Monument, man trifft sie in
+      # einem Zug). gruende leer = jeder Spawngrund (der Monument-Quader ist das Tor).
+      ort: offen
+      toepfe-je-tag: 2
+      kampf-hoechstens-minuten: 30
+      struktur: monument
   nether:
     aschenfuerst:
       ort: offen
@@ -664,6 +954,21 @@ welten:
       wild: {ersetzt: [magma_cube], chance-promille: 20, biome: [basalt_deltas]}
     knochenpilger:
       wild: {ersetzt: [skeleton], chance-promille: 20, biome: [soul_sand_valley]}
+    wither:
+      # [R49] Vanilla-Boss: uebernommen beim Erscheinen (Bau, Spawngrund build_wither),
+      # nur ab ankunft-abstand Bloecken von der Ankunft; je-erbauer und
+      # hoechstens-je-welt laufende Wither (0 = ohne Grenze). Sonst bleibt der Bau
+      # stehen. Endet der Kampf mit dem Server, bekommt der Erbauer die erstattung
+      # EINMAL ins Abholfach: beim geordneten Abschalten sofort, nach einem Absturz
+      # beim naechsten Start (Rueckzug und Sieg erstatten nichts).
+      ort: offen
+      abklingzeit-minuten: 720
+      kampf-hoechstens-minuten: 30
+      gruende: [build_wither]
+      ankunft-abstand: 128
+      je-erbauer: 1
+      hoechstens-je-welt: 2
+      erstattung: {wither_skeleton_skull: 3, soul_sand: 4}
   end:
     splittermutter:
       ort: offen
@@ -676,6 +981,40 @@ welten:
       truhenwache: {truhen: [chests/end_city_treasure], prozent: 30}
     schattenwanderer:
       wild: {ersetzt: [enderman], chance-promille: 20, biome: [end_highlands, end_midlands, small_end_islands, end_barrens]}
+    enderdrache:
+      # [R49] DER DRACHENABEND: Das Plugin weckt den Drachen zum termin (Zone zeit.zone
+      # der config.yml), das Fenster dauert kampf-hoechstens-minuten. wecken: abend (das
+      # Plugin weckt) und/oder ritual (die vier Kristalle der Spieler); ohne ritual ist
+      # das Kristallritual im Umkreis ritual-radius um das Portal gesperrt. Ausserhalb
+      # des Fensters bleibt ein lebender Drache Vanilla: kein Platz, kein Topf, der Kampf
+      # zaehlt nicht. kampf-radius: das Kampfgebiet um das Portal; netz-hoechstens: das
+      # Rettungsnetz hier (0 = rettungsnetz.hoechstens); erstsieg-ei: bezwinger, vanilla
+      # oder ausstellen.
+      # [R49b F49b] erstsieg-ei bezwinger: das Ei des ERSTEN Sieges geht an den Bezwinger
+      # (Toeter mit Anteil, sonst groesster Anteil), ins Inventar oder Abholfach - nur nach
+      # einem gueltigen Sieg im Fenster, sonst bleibt es wie in Minecraft am Portal.
+      # vanilla: wie in Minecraft. ausstellen: wirkt noch wie vanilla (kein Podest).
+      # [R49b F49d] explosionen: vanilla (ab Werk) - Betten, Seelenanker und selbst
+      # gesetzte Endkristalle schaden dem Drachen wie in Minecraft. Bett und Anker zaehlen
+      # dabei nie als Spielerschaden (Paper nennt keinen Ausloeser; Topf-Regel: mindestens
+      # 70 % von Spielern), ein Endkristall fuer den, der ihn zuendet. gesperrt - im
+      # Kampfgebiet (kampf-radius) schaden sie ihm am Abend nicht (gegen Betten-Kaese und
+      # gegen Sprengen, um den Topf verfallen zu lassen); ausserhalb des Abends gilt immer
+      # Vanilla. Die Heilkristalle der Saeulen schaden immer. Wer einen Heilkristall
+      # zerstoert, bekommt Beitrag: kristall-beitrag abgewehrt (mal anteil.gewicht-abgewehrt,
+      # ab Werk 25 x 40 = so viel wie 10 Schaden), hoechstens 10 Kristalle je Drache (so
+      # viele Saeulen) - im Fenster startet das den Kampf wie ein erster Treffer. Die
+      # Erfahrung (erfahrung: anteil) verteilt der Sieg nach Anteil.
+      ort: offen
+      termin: {wochentag: samstag, uhrzeit: "20:00", vorlauf-minuten: 10}
+      kampf-hoechstens-minuten: 60
+      wecken: [abend]
+      ritual-radius: 4
+      kampf-radius: 150
+      netz-hoechstens: 5
+      erstsieg-ei: bezwinger
+      explosionen: vanilla
+      kristall-beitrag: 25
   wolkenwerder:
     skarn:
       ort: eigene-einheit
@@ -709,6 +1048,7 @@ welten:
     treibgutwaechter:
       ort: meer
       wild: {ersetzt: [drowned], chance-promille: 20, zeit: nacht}
+  # BAHN-A-R49: neue Auftritte je Welt direkt UEBER dieser Zeile
 
 beute:
   grauschatten:
@@ -865,3 +1205,43 @@ beute:
     zeilen:
       tang: {gegenstand: kelp, menge: [2, 5], gewicht: 8}
       schale: {gegenstand: nautilus_shell, gewicht: 2}
+  # ------------------------------------------------------------- [R49]
+  # Persoenliche Beute der Vanilla-Bosse und Ueberfaelle - nur mit Platz. Die
+  # Vanilla-Beute (Netherstern, Katalysator, Schwamm) regelt vanilla-beute.
+  wither:
+    wuerfe: 1
+    zeilen:
+      kohle: {gegenstand: coal, menge: [2, 6], gewicht: 6}
+      knochen: {gegenstand: bone, menge: [2, 5], gewicht: 6}
+      seelensand: {gegenstand: soul_sand, menge: [2, 4], gewicht: 4}
+      rose: {gegenstand: wither_rose, gewicht: 1}
+      nichts: {nichts: true, gewicht: 4}
+  waerter:
+    wuerfe: 2
+    zeilen:
+      echo: {gegenstand: echo_shard, menge: [1, 2], gewicht: 6}
+      sensor: {gegenstand: sculk_sensor, gewicht: 4}
+      sculk: {gegenstand: sculk, menge: [4, 8], gewicht: 8}
+      fuehler: {gegenstand: sculk_vein, anzeige: "Fuehler des Waerters", gewicht: 1}
+      nichts: {nichts: true, gewicht: 3}
+  enderdrache:
+    wuerfe: 2
+    zeilen:
+      atem: {gegenstand: dragon_breath, menge: [2, 4], gewicht: 10}
+      perlen: {gegenstand: ender_pearl, menge: [4, 8], gewicht: 8}
+      schale: {gegenstand: shulker_shell, gewicht: 3}
+      schuppe: {gegenstand: phantom_membrane, anzeige: "Drachenschuppe", gewicht: 1}
+  grosser_waechter:
+    wuerfe: 1
+    zeilen:
+      scherben: {gegenstand: prismarine_shard, menge: [1, 3], gewicht: 10}
+      kristalle: {gegenstand: prismarine_crystals, menge: [1, 2], gewicht: 6}
+      auge: {gegenstand: prismarine_crystals, anzeige: "Waechterauge", gewicht: 1}
+      nichts: {nichts: true, gewicht: 6}
+  ueberfall:
+    wuerfe: 1
+    zeilen:
+      bolzen: {gegenstand: arrow, anzeige: "Armbrustbolzen", menge: [4, 12], gewicht: 8}
+      banner: {gegenstand: white_banner, anzeige: "Hauptmannsbanner", gewicht: 1}
+      nichts: {nichts: true, gewicht: 4}
+  # BAHN-A-R49: neue Beutetabellen direkt UEBER dieser Zeile

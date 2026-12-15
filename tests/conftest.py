@@ -310,6 +310,16 @@ def _keine_echte_bauseite(monkeypatch, tmp_path):
                         lambda: tmp_path / "41e-keine-bauseite")
     monkeypatch.setattr(live_start_service, "protokoll_datei",
                         lambda: tmp_path / "41e-live-start.log")
+    # [S48] Das Codegeheimnis nie im ECHTEN data/ anlegen, und kein Probenstart legt es
+    # in einen Serverordner (die Proben in test_code_geheimnis.py rufen den Schritt selbst).
+    from app.services import code_geheimnis_service
+
+    monkeypatch.setattr(code_geheimnis_service, "ablage_datei",
+                        lambda: tmp_path / "s48-daten" / "freimarken" / "code.geheimnis")
+    monkeypatch.setattr(code_geheimnis_service, "seiten_zugang",
+                        lambda: tmp_path / "s48-daten" / "spielerseite" / "zugang.properties")
+    monkeypatch.setattr(live_start_service, "code_geheimnis_vor_dem_start",
+                        lambda server: [])
     # [Merge 41] Die Ausgabe des Skripts ging sonst ins ECHTE data/logs.
     monkeypatch.setattr(live_start_service, "_bauseite_protokoll",
                         lambda ausgabe: (tmp_path / "41e-bauseite.log").write_text(

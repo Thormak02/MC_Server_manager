@@ -47,6 +47,11 @@ final class Gegnerkampf {
     /** Zweitkonten je Teilnehmer, asynchron gefragt [Q45 G4]; fehlt einer: eigene Gruppe. */
     final Map<UUID, Set<UUID>> adressen = new HashMap<>();
     final Set<UUID> angefragt = new LinkedHashSet<>();
+    /**
+     * Der letzte EIGENE Schlag je Spieler (ms; Nahkampf oder eigenes Geschoss) [G48] - fuer
+     * den Brandschaden. Nicht {@link Beitrag#letzterTrefferMs}: den setzt auch Einstecken.
+     */
+    final Map<UUID, Long> letzterSchlagMs = new LinkedHashMap<>();
     double schadenGesamt;
     double grundleben;
     int teilnehmerFuerLeben = 1;
@@ -54,6 +59,8 @@ final class Gegnerkampf {
     double schildProzent;
     boolean schildNurGeschosse;
     long letzterSpielerMs;
+    /** [R49 F] Ob dieser Vanilla-Kampf einen Platz (Topf) haelt. */
+    boolean mitPlatz;
 
     Gegnerkampf(UUID id, Gegnerwerte.Art art, Gegnerwerte.Auftritt auftritt, String welt,
                 Gegnerablage.Weg weg, UUID beschwoerer, LivingEntity boss, Location anker,

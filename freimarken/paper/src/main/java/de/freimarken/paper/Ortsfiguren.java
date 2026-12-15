@@ -19,6 +19,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.entity.PlayerLeashEntityEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
@@ -323,6 +324,25 @@ final class Ortsfiguren implements Listener {
         if (istFigur(ereignis.getEntity())) {
             ereignis.setCancelled(true);
         }
+    }
+
+    /**
+     * DIE ZIELSPERRE [13.12.2026, R49 Bahn B]: Kein Wesen nimmt eine Figur ins Ziel -
+     * Pluenderer und Verwuester eines Ueberfalls, Gefolge eines Bosses, kuenftige Gegner.
+     * Die Unverwundbarkeit ({@link #beimSchaden}) bleibt der Grundschutz; diese Sperre
+     * nimmt ihr den Anlass. Auf HIGHEST: gefragt wird das Ziel, das nach allen anderen
+     * Zuhoerern steht. Die Unterart fuer lebende Ziele teilt die Hoererliste.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void beimZielen(EntityTargetEvent ereignis) {
+        if (zielIstFigur(ereignis.getTarget())) {
+            ereignis.setCancelled(true);
+        }
+    }
+
+    /** Ob dieses Ziel eine Figur ist - null (kein Ziel, Ziel verloren) ist keine. */
+    static boolean zielIstFigur(Entity ziel) {
+        return ziel != null && istFigur(ziel);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = false)

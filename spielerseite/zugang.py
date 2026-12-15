@@ -98,23 +98,75 @@ SCHLUESSEL_CODE_GEHEIMNIS = "code.geheimnis"
 _KENNZEICHEN_ABLEITUNG = b"freimarken-spielerseite/eingeloeste-codes/v1"
 
 
-def code_geheimnis(werte: dict[str, str]) -> bytes | None:
-    """Das Geheimnis aus den Werten der Zugangsdatei: ``code.geheimnis`` (64 und mehr
-    Hexziffern), sonst aus ``passwort`` abgeleitet, sonst None. Kein Wert erscheint in
-    einem Fehlersatz."""
+# [S48] code.geheimnis ist seit dem 13.12.2026 das GEMEINSAME Geheimnis mit Plugin und
+# Manager: Das Plugin legt Verknuepfcodes damit als HMAC ab. Der Manager traegt es hier ein
+# (oder datenbank_einrichten.ps1); dieselbe Form wie dort: Rand weg, nur Hexziffern,
+# mindestens 64, gerade Anzahl.
+_NUR_HEX = re.compile(r"[0-9a-fA-F]+")
+
+
+def geteiltes_geheimnis(werte: dict[str, str]) -> bytes | None:
+    """NUR ``code.geheimnis`` - das Geheimnis, das auch das Plugin kennt [S48]. Die
+    Ableitung aus dem Kennwort kennt das Plugin nicht; sie zaehlt hier nicht."""
+    roh = (werte.get(SCHLUESSEL_CODE_GEHEIMNIS) or "").strip()
+    if len(roh) < 64 or len(roh) % 2 or not _NUR_HEX.fullmatch(roh):
+        return None
+    return bytes.fromhex(roh)
+
+
+def abgeleitetes_geheimnis(werte: dict[str, str]) -> bytes | None:
+    """Aus ``passwort`` abgeleitet (M44, Rueckfall der Seite) - nie das Kennwort selbst."""
     import hashlib
     import hmac
 
-    roh = (werte.get(SCHLUESSEL_CODE_GEHEIMNIS) or "").strip()
-    if len(roh) >= 64 and len(roh) % 2 == 0:
-        try:
-            return bytes.fromhex(roh)
-        except ValueError:
-            pass
     kennwort = werte.get("passwort") or ""
     if not kennwort:
         return None
     return hmac.new(kennwort.encode("utf-8"), _KENNZEICHEN_ABLEITUNG, hashlib.sha256).digest()
+
+
+def code_geheimnis(werte: dict[str, str]) -> bytes | None:
+    """Das Geheimnis der Ablage eingeloester Codes: ``code.geheimnis`` (64 und mehr
+    Hexziffern), sonst aus ``passwort`` abgeleitet, sonst None. Kein Wert erscheint in
+    einem Fehlersatz."""
+    return geteiltes_geheimnis(werte) or abgeleitetes_geheimnis(werte)
+
+
+class Codegeheimnisse:
+    """Die Geheimnisse der Codes aus der Zugangsdatei - NEU gelesen, sobald sie sich
+    aendert [S48]. Der Manager traegt ``code.geheimnis`` waehrend des Betriebs ein; ohne
+    erneutes Lesen faende die Seite bis zu ihrem Neustart keinen HMAC-Verknuepfcode.
+
+    ``stand()`` gibt (ablage, geteilt, frueher): ``ablage`` fuer ``eingeloeste_codes``,
+    ``geteilt`` fuer die Frage an ``verknuepfcodes``, ``frueher`` die Ablage-Geheimnisse
+    davor (aus dem Kennwort abgeleitet), deren Zeilen beim naechsten Versuch umgeschrieben
+    werden. Der Wert steht in keiner Meldung."""
+
+    def __init__(self, datei: Path, melde=None) -> None:
+        self._datei = Path(datei)
+        self._melde = melde
+        self._stempel: tuple[int, int] | None | bool = False
+        self._stand: tuple[bytes | None, bytes | None, tuple[bytes, ...]] = (None, None, ())
+
+    def stand(self) -> tuple[bytes | None, bytes | None, tuple[bytes, ...]]:
+        try:
+            angaben = self._datei.stat()
+            stempel: tuple[int, int] | None = (angaben.st_mtime_ns, angaben.st_size)
+        except OSError:
+            stempel = None
+        if stempel != self._stempel:
+            try:
+                werte = lies_properties(self._datei)
+            except ZugangFehlt:
+                werte = {}
+            geteilt = geteiltes_geheimnis(werte)
+            abgeleitet = abgeleitetes_geheimnis(werte)
+            frueher = (abgeleitet,) if geteilt is not None and abgeleitet is not None else ()
+            self._stand = (geteilt or abgeleitet, geteilt, frueher)
+            self._stempel = stempel
+            if geteilt is None and callable(self._melde):
+                self._melde()
+        return self._stand
 
 
 def lies_properties(pfad: Path) -> dict[str, str]:

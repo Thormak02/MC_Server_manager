@@ -6,7 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Schemaschritt 124 [U44, Bahnnummer 126] ohne Datenbank: jede Weltspalte steht im Umzug.
+ * Schemaschritt 126 (bis Merge 48: 124) [U44, Bahnnummer 126] ohne Datenbank: jede Weltspalte steht im Umzug.
  *
  * <p>UMZUG-ALT-DATEI: nennt den alten Namen als Quelle; die mechanische Umbenennung
  * laesst die Datei aus.

@@ -3418,6 +3418,12 @@ Echte offene Punkte bleiben damit nur noch inhaltliche beim Bauen:
 - ~~**Startguthaben** für einen neuen Reisenden — Vorschlag beim Bau von Schritt 13.~~ **Steht:** `kasse.startguthaben` 50.000 Mark in der `config.yml`.
 - **Verdienstsätze je Beruf** im Einzelnen — Vorschlag beim Bau von Schritt 7, kalibriert
   auf 2.000–5.000 Mark je Spielstunde.
+- **Vorgemerkt für später [13.12.2026]: KI-Assistent für Spieler** — stark eingeschränkt und
+  begrenzt, auf der Spielerseite und im Spielchat, nur für Fragen zum Spiel (Regeln, Befehle,
+  Orte, Wirtschaft). Noch nicht entworfen; beim Entwurf festlegen: Wissen nur aus Spieler-Wiki,
+  Hilfetexten und öffentlichen Einstellungen (keine Spieler-, Konto- oder Teamdaten, führt
+  nichts aus), Grenze je Spieler und Tag plus Monatsdeckel aus dem KI-Guthaben, im Manager
+  abschaltbar, Schutz gegen Anweisungen im Chattext.
 
 ---
 

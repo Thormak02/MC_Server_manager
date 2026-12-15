@@ -58,6 +58,18 @@ class KosmetikwerteTest {
                 "titel-bezwinger-hochwald", "titel-bezwinger-kornmark",
                 "titel-bezwinger-stollenberg", "titel-bezwinger-nether", "titel-bezwinger-end",
                 "titel-bezwinger-wolkenwerder", "titel-bezwinger-hafenwerder",
+                // Die Stufen 10/50 und der Wochenbeste Bezwinger [B48].
+                "titel-held-hochwald", "titel-legende-hochwald", "titel-held-kornmark",
+                "titel-legende-kornmark", "titel-held-stollenberg", "titel-legende-stollenberg",
+                "titel-held-nether", "titel-legende-nether", "titel-held-end",
+                "titel-legende-end", "titel-held-wolkenwerder", "titel-legende-wolkenwerder",
+                "titel-held-hafenwerder", "titel-legende-hafenwerder",
+                "titel-bezwinger-der-woche",
+                // Die Titelleitern der Vanilla-Bosse und der Dorfretter [R49 A].
+                "titel-witherbezwinger", "titel-seelenfuerst", "titel-witherlegende",
+                "titel-waerterbezwinger", "titel-stille-der-tiefe", "titel-tiefenlegende",
+                "titel-drachentoeter", "titel-drachenbann", "titel-herr-des-endes",
+                "titel-dorfretter",
                 "namensfarbe-gold", "namensfarbe-aqua", "chatfarbe-himmel", "chatfarbe-gold", "laufspur-herzen",
                 "laufspur-glut", "feuerwerk-goldstern", "stadtbanner-kreuz",
                 "kartenfarbe-forst",
@@ -89,6 +101,10 @@ class KosmetikwerteTest {
         assertEquals(List.of(3L, 2L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L,
                 // [Q45 G3] die Titel der Minibosse - nur als Belohnung
                 0L, 0L, 0L, 0L, 0L, 0L, 0L,
+                // [B48] die Stufen 10/50 und der Wochenbeste - nur als Belohnung
+                0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L,
+                // [R49 A] die Titelleitern der Vanilla-Bosse und der Dorfretter
+                0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L,
                 4L, 4L, 3L, 3L, 5L, 5L, 5L, 5L,
                 4L,
                 // [08.12.2026] die neuen Posten, dann die Saisonposten
@@ -107,7 +123,9 @@ class KosmetikwerteTest {
                 "titel-hafenkapitaen", "titel-turmlaeufer", "titel-reiter",
                 "titel-himmelsstuermer", "titel-meisterschuetze", "titel-faehrtenleser",
                 "titel-goenner", "titel-maezen", "titel-stadtvater",
-                "titel-bezwinger-hochwald", "titel-bezwinger-hafenwerder")) {
+                "titel-bezwinger-hochwald", "titel-bezwinger-hafenwerder",
+                "titel-held-hochwald", "titel-legende-end", "titel-bezwinger-der-woche",
+                "titel-witherbezwinger", "titel-herr-des-endes", "titel-dorfretter")) {
             Kosmetikposten posten = Kosmetikwerte.VORGABE.posten(fundtitel).orElseThrow();
             assertTrue(posten.nurBelohnung(), fundtitel + " gibt es nur als Belohnung");
             assertEquals(Map.of(), posten.bedingungen(), fundtitel);
@@ -135,6 +153,13 @@ class KosmetikwerteTest {
                 "titel|", "titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
                 // [Q45 G3] die Titel der Minibosse
                 "titel|", "titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
+                // [B48] die Stufen 10/50 und der Wochenbeste Bezwinger
+                "titel|", "titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
+                "titel|", "titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
+                "titel|",
+                // [R49 A] die Titelleitern der Vanilla-Bosse und der Dorfretter
+                "titel|", "titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
+                "titel|", "titel|", "titel|",
                 "namensfarbe|farbe: gold",
                 "namensfarbe|farbe: aqua", "chatfarbe|farbe: #9fd3ff",
                 "chatfarbe|farbe: gold", "laufspur|partikel: heart",
@@ -250,17 +275,22 @@ class KosmetikwerteTest {
     }
 
     @Test
-    @DisplayName("6 - hoechstens 80 Posten (Merge 45), kein Schluessel zweimal, keine leere Zeile")
+    @DisplayName("6 - hoechstens 200 Posten im record (R49: die Datei sagt 100), kein"
+            + " Schluessel zweimal, keine leere Zeile")
     void grenzenPosten() {
-        assertEquals(80, Muenzwerte.HOECHSTE_POSTENZAHL, "die Grenze steht bewusst bei 80");
+        assertEquals(200, Kosmetikwerte.HOECHSTE_POSTENZAHL, "der Riegel ueber der Datei");
+        assertEquals(100, Kosmetikwerte.POSTENGRENZE_VORGABE, "die Grenze ab Werk [R49]");
+        assertEquals(80, Muenzwerte.HOECHSTE_POSTENZAHL, "der Katalog bleibt bei 80");
+        assertTrue(Kosmetikwerte.VORGABE_POSTEN.size() <= Kosmetikwerte.POSTENGRENZE_VORGABE,
+                "die Vorgabe passt unter ihre eigene Grenze");
         List<Kosmetikposten> viele = new ArrayList<>();
-        for (int nummer = 0; nummer < 80; nummer++) {
+        for (int nummer = 0; nummer < 200; nummer++) {
             viele.add(titel("titel-" + nummer));
         }
-        assertDoesNotThrow(() -> mitPosten(viele), "80 Posten sind erlaubt");
-        viele.add(titel("titel-80"));
+        assertDoesNotThrow(() -> mitPosten(viele), "200 Posten sind erlaubt");
+        viele.add(titel("titel-200"));
         assertThrows(IllegalArgumentException.class, () -> mitPosten(viele),
-                "81 Posten sind zu viele");
+                "201 Posten sind zu viele");
 
         var doppelt = assertThrows(IllegalArgumentException.class,
                 () -> mitPosten(List.of(titel("titel-a"), titel("Titel-A"))));

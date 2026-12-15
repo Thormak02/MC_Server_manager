@@ -422,7 +422,50 @@ enum KosmetikSatz implements Satz {
      *
      * <p>Geht als KLARTEXT auf die Karte wie die Zeile darueber.
      */
-    KARTE_BUENDNIS("kosmetik.karte.buendnis", Art.SATZ, "buendnis");
+    KARTE_BUENDNIS("kosmetik.karte.buendnis", Art.SATZ, "buendnis"),
+
+    /**
+     * DAS MENUE "MEINE KOSMETIK" [13.12.2026, K48] - eine Seite im Menue der Muenzhaus-Figur
+     * (menue: vorrat). Der Titel der Seite.
+     */
+    MENUE_TITEL("kosmetik.menue.titel", Art.SATZ),
+
+    /** Der Knopf auf der Startseite des Vorrats - Name und Erklaerung. */
+    MENUE_KNOPF_NAME("kosmetik.menue.knopf.name", Art.SATZ),
+
+    /** Siehe {@link #MENUE_KNOPF_NAME}. */
+    MENUE_KNOPF_ERKLAERUNG("kosmetik.menue.knopf.erklaerung", Art.SATZ),
+
+    /** Ein Posten des Spielers - {@code {name}}. */
+    MENUE_POSTEN_NAME("kosmetik.menue.posten.name", Art.SATZ, "name"),
+
+    /** Ein Posten, der angelegt werden kann - {@code {art}} ihr Wort. Klick: anlegen. */
+    MENUE_POSTEN_ERKLAERUNG("kosmetik.menue.posten.erklaerung", Art.SATZ, "art"),
+
+    /** Ein angelegter Posten. Klick: ablegen. */
+    MENUE_POSTEN_ANGELEGT_ERKLAERUNG("kosmetik.menue.posten.angelegt", Art.SATZ, "art"),
+
+    /** Ein Posten, der gerade nicht anlegbar ist (frueheres Angebot, Stufe, Ort der Stadt). */
+    MENUE_POSTEN_RUHT_ERKLAERUNG("kosmetik.menue.posten.ruht", Art.SATZ, "art"),
+
+    /** Ein Posten, der durch den Besitz wirkt - nichts anzulegen. */
+    MENUE_POSTEN_BESITZ_ERKLAERUNG("kosmetik.menue.posten.besitz", Art.SATZ, "art"),
+
+    /** Der Hinweis, wenn der Spieler nichts besitzt. */
+    MENUE_LEER_NAME("kosmetik.menue.leer.name", Art.SATZ),
+
+    /** Siehe {@link #MENUE_LEER_NAME}. */
+    MENUE_LEER_ERKLAERUNG("kosmetik.menue.leer.erklaerung", Art.SATZ),
+
+    /** Blaettern vor. */
+    MENUE_WEITER_NAME("kosmetik.menue.weiter.name", Art.SATZ),
+
+    /** Blaettern zurueck. */
+    MENUE_VORHER_NAME("kosmetik.menue.vorher.name", Art.SATZ),
+
+    /** Die Erklaerung beider Blaetterknoepfe - {@code {seite}} von {@code {seiten}}. */
+    MENUE_BLAETTERN_ERKLAERUNG("kosmetik.menue.blaettern.erklaerung", Art.SATZ, "seite",
+            "seiten");
 
     private final String pfad;
     private final Art art;

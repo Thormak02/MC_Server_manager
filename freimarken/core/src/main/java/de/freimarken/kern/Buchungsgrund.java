@@ -1004,6 +1004,12 @@ public enum Buchungsgrund {
      */
     HOCHWALD_SICHERUNG("hochwald_sicherung", Richtung.AUSGABE),
     // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
+    /**
+     * Der Wochenbeste der Rangliste Bezwinger [13.12.2026, B48] - neues Geld, einmal je
+     * Woche (Riegel gegner_wochenpreis), hoechstens titel.wochenbester.mark der gegner.yml.
+     */
+    GEGNER_WOCHENBESTER("gegner_wochenbester", Richtung.EINNAHME),
+    // BAHN-B48: neue Eintraege direkt UEBER dieser Zeile
     ;
 
     /** Ob Geld zum Spieler hin oder von ihm weg fliesst. */
@@ -1132,6 +1138,8 @@ public enum Buchungsgrund {
             // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
             case HOCHWALD_SICHERUNG -> Buch.MARK;
             // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
+            case GEGNER_WOCHENBESTER -> Buch.MARK;
+            // BAHN-B48: neue Eintraege direkt UEBER dieser Zeile
         };
     }
 
@@ -1216,6 +1224,8 @@ public enum Buchungsgrund {
             // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
             case HOCHWALD_SICHERUNG -> Wirtschaftsgruppe.BODEN;
             // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
+            case GEGNER_WOCHENBESTER -> Wirtschaftsgruppe.BONUS;
+            // BAHN-B48: neue Eintraege direkt UEBER dieser Zeile
         };
     }
 

@@ -243,6 +243,9 @@ public record Muenzwerte(boolean an, List<Muenzwerte.Posten> katalog,
      * selbst 64 Posten (55 + 2 Heimatplaetze I44 + 7 Bezwinger-Titel Q45). Bei einer Grenze
      * von 64 verwuerfe schon der erste eigene Posten des Betreibers die GANZE Liste. Achtzig
      * laesst Platz fuer eigene Posten und die Titelstufen 10/50 (14 Posten).
+     *
+     * <p>[B48] Die Vorgabe hat jetzt 79 Posten (64 + 14 Titelstufen + 1 Wochenbester
+     * Bezwinger) - bis zur Grenze bleibt EIN Platz fuer eigene Posten des Betreibers.
      */
     public static final int HOECHSTE_POSTENZAHL = 80;
 

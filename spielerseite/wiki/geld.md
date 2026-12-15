@@ -40,7 +40,7 @@ Bei jedem Handel nimmt der Bund eine kleine Marktgebühr (Vorgabe: 5 %) – beim
 
 ![Das Münzhaus mit goldverzierter Fassade und großer Sonne aus Gold im Giebel, zwischen schmalen Backsteinhäusern.](/statisch/bilder/orte/muenzhaus.webp)
 
-Beim **Vorratshändler Wendelin** im Münzhaus kaufst du Ladungen für kleine Freuden. Bezahlt wird in **Goldmark**. Rechtsklick auf Wendelin öffnet sein Menü; `/vorrat` zeigt deinen Stand und ist der Notweg (`/vorrat kaufen <Ware>` nennt das Angebot, `/vorrat kaufen <Ware> bestaetigen` kauft).
+Beim **Vorratshändler Wendelin** im Münzhaus kaufst du Ladungen für kleine Freuden. Bezahlt wird in **Goldmark**. Rechtsklick auf Wendelin öffnet sein Menü; `/vorrat` zeigt deinen Stand und ist der Notweg (`/vorrat kaufen <Ware>` nennt das Angebot, `/vorrat kaufen <Ware> bestaetigen` kauft). Im selben Menü öffnet der Knopf **Meine Kosmetik** eine Seite mit allem, was du im Münzhaus gekauft hast: Ein Klick legt einen Posten an, ein Klick auf den markierten legt ihn wieder ab (bei vielen Posten blätterst du). Es gilt dieselbe Regel wie bei `/mark muenzhaus tragen` und `/mark muenzhaus ablegen`, die der Notweg bleiben; Stadtschmuck zeigt die Seite nur in deiner eigenen Freistadt.
 
 | Ware | Eine Packung (Vorgabe) | Höchstvorrat (Vorgabe) |
 |---|---|---|

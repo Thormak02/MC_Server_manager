@@ -71,6 +71,23 @@ import java.util.logging.Logger;
  * <p>Das Abschalten setzt die Sperre ausdruecklich beiseite: Es ist der letzte Schreibzug,
  * und ist die Datenbank dann wieder da, waere eine Sperre genau der Verlust, den sie
  * verhindern soll.
+ *
+ * <p><b>Der Zwischenstand [13.12.2026, H49]</b>: Damit ein Absturz hoechstens
+ * {@code zeit.zwischenstand-minuten} (ab Werk 5) je Spieler kostet - auch bei einem Takt
+ * ueber 5 Minuten und in der Sperre -, geht der Stapel in diesem Abstand an einen
+ * {@link Nebenzug}, der ihn NEBEN dem Hauptfaden schreibt. Der Zustand bleibt dabei ganz im
+ * Hauptfaden: Der Stapel wird HIER geleert und die Sicherung HIER gespiegelt, bevor der Zug
+ * abgeht; der Zug bekommt eine fertige Liste. Ein gescheiterter Zug ist verloren und steht
+ * in seiner eigenen Verlustzeile - wiederholt wird auch er nie. Die eine Ausnahme
+ * [H49-Behebung]: Kam seine Verbindung gar nicht zustande, ist beweisbar nichts geschrieben,
+ * und er gibt die Liste zurueck ({@link Nebenzug#zurueck}). Der Hauptfaden legt sie beim
+ * naechsten Schlag wieder auf den Stapel und in die Sicherung - eine tote Datenbank kostet
+ * so nicht jeden Zwischenstand, sondern der Stapel wartet wie vor H49 auf den ersten
+ * Schreibzug, der ankommt. Der Preis: Zwischen Rueckgabe und naechstem Schlag und waehrend
+ * jedes weiteren Versuchs steht der gewachsene Stapel nur im Arbeitsspeicher, ein Absturz
+ * mitten in einem langen Ausfall kann ihn ganz kosten.
+ * Solange ein Zug unterwegs ist, schreibt der Hauptfaden nicht: zwei Zuege an denselben
+ * Zeilen gleichzeitig waeren zwei Transaktionen, die aufeinander warten.
  */
 final class Spielzeitbuch {
 
@@ -176,12 +193,82 @@ final class Spielzeitbuch {
     }
 
     /**
+     * Der Weg eines Zwischenstands an die Ablage, NEBEN dem Hauptfaden [13.12.2026, H49].
+     *
+     * <p>Gefragt wird nur im Hauptfaden. Was der Zug bekommt, ist schon vom Stapel und aus
+     * der Sicherung genommen; er schreibt es einmal und meldet einen Fehlschlag selbst. Der
+     * Hauptfaden wartet nie auf ihn: Zurueck kommt nur, was ohne Verbindung beweisbar nicht
+     * geschrieben ist, und das holt der Hauptfaden selbst ab ({@link #zurueck}).
+     */
+    interface Nebenzug {
+
+        /** Ob gerade ein Zug unterwegs ist - dann schreibt auch der Hauptfaden nicht. */
+        boolean unterwegs();
+
+        /** Ob ein Zug abgehen darf: keiner unterwegs, der Weg nicht beendet. */
+        boolean bereit();
+
+        /**
+         * Schickt diese Liste ab und kehrt sofort zurueck.
+         *
+         * @return ob sie angenommen wurde. {@code false} heisst: Sie ist NICHT unterwegs und
+         *         gehoert zurueck auf den Stapel - doppelt zaehlen kann sie dann nicht
+         */
+        boolean schicke(List<Spielzeitablage.Zuschlag> stapel);
+
+        /**
+         * Gibt heraus, was ein Zug OHNE Verbindung zurueckgab, und leert die Rueckgabe
+         * [H49-Behebung] - jede Liste genau einmal.
+         *
+         * <p>Ein Zug legt zurueck, BEVOR er {@link #unterwegs} loescht. Wer erst
+         * "nicht unterwegs" liest und dann abholt, findet also alles.
+         *
+         * @param zuletzt das letzte Abholen (Abschalten): Danach nimmt die Rueckgabe nichts
+         *                mehr an, und ein Zug, der spaeter ohne Verbindung scheitert, meldet
+         *                seinen Verlust selbst - sonst laege die Liste ungelesen herum
+         */
+        List<Spielzeitablage.Zuschlag> zurueck(boolean zuletzt);
+
+        /** Kein Weg - ohne Datenbank oder bei {@code zeit.zwischenstand-minuten: 0}. */
+        Nebenzug KEINER = new Nebenzug() {
+
+            @Override
+            public boolean unterwegs() {
+                return false;
+            }
+
+            @Override
+            public boolean bereit() {
+                return false;
+            }
+
+            @Override
+            public boolean schicke(List<Spielzeitablage.Zuschlag> stapel) {
+                return false;
+            }
+
+            @Override
+            public List<Spielzeitablage.Zuschlag> zurueck(boolean zuletzt) {
+                return List.of();
+            }
+        };
+    }
+
+    /**
      * Wie viele Taktschlaege nach einem Fehlschlag nicht geschrieben werden.
      *
      * <p>Keine Einstellung in der {@code config.yml}, sondern eine Eigenschaft dieses
      * Schutzes. Die Zahl tauscht Schreiblast gegen das ALTER der Messung: Waehrend der
      * Sperre wird weitergerechnet, aber nicht geschrieben, ein Absturz in diesem Fenster
      * kostet also nicht eine Taktlaenge je Spieler, sondern bis zu dieser Zahl plus eins.
+     * Die {@link Stapelsicherung} [L44] deckt einen Absturz ZWISCHEN den Schlaegen (dann ist
+     * es wie sonst eine Taktlaenge), nicht aber den Schreibversuch selbst: {@link #schreibe}
+     * leert sie vorher, und scheitert der Zug oder stirbt der Server darin, ist der ganze
+     * Stapel weg. Seit H49 ist dieser Stapel nicht mehr aelter als
+     * {@code zeit.zwischenstand-minuten}: In diesem Abstand geht er schon IN der Sperre an den
+     * {@link Nebenzug}, und der Schreibversuch am Ende traegt nur noch den Rest - ausser
+     * der Zug bekam keine Verbindung und gab ihn zurueck [H49-Behebung]; dann traegt der
+     * Schreibversuch am Ende wieder den ganzen Stapel, wie vor H49.
      * Darum nicht beliebig gross - und darum abgeleitet statt getippt: Die Klemme in
      * {@link Spielzeitregel#KLEMME_IN_TAKTEN} ist die andere Zahl des Programms, die sagt,
      * ueber wie viele Taktlaengen eine Messung noch glaubwuerdig ist. Liefen die beiden
@@ -231,6 +318,19 @@ final class Spielzeitbuch {
 
     /** Ob die Sicherung gerade etwas haelt - sonst kostet ein leerer Stapel keinen Plattengang. */
     private boolean gesichert;
+
+    /** Der Weg der Zwischenstaende [H49] - {@link Nebenzug#KEINER}, bis einer gegeben wird. */
+    private Nebenzug nebenzug = Nebenzug.KEINER;
+
+    /**
+     * Nach wie vielen Schlaegen ohne Schreibzug ein Zwischenstand abgeht [H49]; 0 = nie.
+     * Der Zwischenschlag ({@link #zwischenstand}) schickt immer - er kommt nur, wenn der
+     * Takt laenger ist als der Abstand.
+     */
+    private int schlaegeJeZug;
+
+    /** Wie viele Schlaege seit dem letzten Schreibzug oder Zwischenstand nichts schrieben. */
+    private int ohneZug;
 
     /**
      * Wie viele Taktschlaege noch nicht schreiben - 0, solange die Ablage antwortet.
@@ -282,6 +382,42 @@ final class Spielzeitbuch {
     }
 
     /**
+     * Gibt den Weg der Zwischenstaende [13.12.2026, H49] - einmal beim Start, vor dem ersten
+     * Takt.
+     *
+     * @param schlaegeJeZug nach wie vielen Taktschlaegen ohne Schreibzug (die Sperre, ein
+     *                      Zug unterwegs) der Stapel an den Zug geht - mindestens 1
+     */
+    void gibNebenzug(Nebenzug zug, int schlaegeJeZug) {
+        if (zug == null || schlaegeJeZug < 1) {
+            throw new IllegalArgumentException("Ein Nebenzug braucht einen Weg und einen"
+                    + " Abstand von mindestens einem Schlag");
+        }
+        this.nebenzug = zug;
+        this.schlaegeJeZug = schlaegeJeZug;
+    }
+
+    /**
+     * Ein ZWISCHENSCHLAG [H49]: rechnet die genannten Spieler ab wie ein Takt und schickt den
+     * Stapel an den {@link Nebenzug} - nur gerufen, wenn der Takt laenger ist als
+     * {@code zeit.zwischenstand-minuten}, damit auch dann hoechstens dieser Abstand je
+     * Spieler offen ist.
+     *
+     * <p>Kein Taktschlag: Die Sperre zaehlt er NICHT herunter, die Mitfahrer der Wache laufen
+     * nicht, und im Hauptfaden wird nicht geschrieben. Ist der Zug noch unterwegs oder gibt
+     * es keinen, bleibt der Stapel liegen und steht in der Sicherung.
+     */
+    void zwischenstand(Map<UUID, Duration> untaetigkeiten) {
+        nimmZurueck(false);
+        Zeitwerte zeit = wirtschaft.werte().zeit();
+        Instant jetzt = uhr.instant();
+        untaetigkeiten.forEach((wer, untaetig) -> rechneFort(wer, untaetig, jetzt, zeit));
+        if (!schickeZwischenstand()) {
+            spiegle();
+        }
+    }
+
+    /**
      * Setzt die Marke eines Spielers auf jetzt - beim Beitritt und beim Start des Plugins.
      *
      * <p>Ein zweiter Aufruf setzt die Marke neu, und das ist die sichere Richtung.
@@ -318,6 +454,7 @@ final class Spielzeitbuch {
      * @param untaetigkeiten wer anwesend ist und wie lange er schon untaetig ist
      */
     void schreibeFort(Map<UUID, Duration> untaetigkeiten) {
+        nimmZurueck(false);
         Zeitwerte zeit = wirtschaft.werte().zeit();
         Instant jetzt = uhr.instant();
         untaetigkeiten.forEach((wer, untaetig) -> rechneFort(wer, untaetig, jetzt, zeit));
@@ -325,10 +462,67 @@ final class Spielzeitbuch {
             // Keine Protokollzeile je ausgesetztem Schlag: Die Verlustzeile hat schon
             // gesagt, dass und wie lange nicht geschrieben wird.
             aussetzerUebrig--;
-            spiegle();
+            wartetOhneZug();
+            return;
+        }
+        if (nebenzug.unterwegs()) {
+            // [H49] Der Zwischenstand schreibt noch - kein zweiter Zug daneben. Der Stapel
+            // wartet in der Sicherung und geht mit dem naechsten Schreibzug mit.
+            wartetOhneZug();
             return;
         }
         schreibe();
+    }
+
+    /**
+     * Ein Schlag, der nicht schreibt [H49]: Ist der Abstand erreicht, geht der Stapel an den
+     * Zwischenstand-Zug; sonst wartet er in der Sicherung [L44].
+     */
+    private void wartetOhneZug() {
+        ohneZug++;
+        if (schlaegeJeZug > 0 && ohneZug >= schlaegeJeZug && schickeZwischenstand()) {
+            return;
+        }
+        spiegle();
+    }
+
+    /**
+     * Legt zurueck, was ein Zug ohne Verbindung zurueckgab [H49-Behebung] - auf den Stapel
+     * UND in die Sicherung. Nichts davon kann schon in der Ablage sein: Die Verbindung kam
+     * gar nicht zustande. Zu Beginn jedes Schlags und jedes Abgangs; was ein Zug erst danach
+     * zurueckgibt, holt der naechste ab.
+     */
+    private void nimmZurueck(boolean zuletzt) {
+        List<Spielzeitablage.Zuschlag> zurueck = nebenzug.zurueck(zuletzt);
+        if (!zurueck.isEmpty()) {
+            wartend.addAll(zurueck);
+            spiegle();
+        }
+    }
+
+    /**
+     * Gibt den Stapel an den Zug [H49] - in derselben Reihenfolge wie {@link #schreibe}:
+     * erst vom Stapel nehmen, dann die Sicherung leeren, DANN abschicken. Was unterwegs ist,
+     * steht so nirgends mehr, und kein naechster Start und kein naechster Schlag zaehlt es
+     * ein zweites Mal.
+     *
+     * @return ob ein Zug abging. Nimmt der Zug nicht an, liegt der Stapel wieder da, wie er
+     *         war - nichts davon ist unterwegs
+     */
+    private boolean schickeZwischenstand() {
+        if (wartend.isEmpty() || !nebenzug.bereit()) {
+            return false;
+        }
+        List<Spielzeitablage.Zuschlag> stapel = List.copyOf(wartend);
+        wartend.clear();
+        spiegle();
+        if (!nebenzug.schicke(stapel)) {
+            wartend.addAll(stapel);
+            spiegle();
+            return false;
+        }
+        ohneZug = 0;
+        return true;
     }
 
     /**
@@ -350,6 +544,7 @@ final class Spielzeitbuch {
      * mehr, als der Serverwaechter zulaesst.
      */
     void schliesse(UUID wer, Duration untaetig) {
+        nimmZurueck(false);
         Zeitwerte zeit = wirtschaft.werte().zeit();
         rechneFort(wer, untaetig, uhr.instant(), zeit);
         marken.remove(wer);
@@ -357,7 +552,8 @@ final class Spielzeitbuch {
         // rechneFort fragt die Quelle. Davor vergessen hiesse, die Zeichen der letzten
         // Minute wegzuwerfen.
         taetigkeit.vergiss(wer);
-        if (aussetzerUebrig > 0) {
+        // [H49] Auch ein Abgang schreibt nicht neben einem Zug, der noch unterwegs ist.
+        if (aussetzerUebrig > 0 || nebenzug.unterwegs()) {
             spiegle();
             return;
         }
@@ -402,6 +598,22 @@ final class Spielzeitbuch {
         // dann waere ein stehengebliebener Ort der Anfang eines Schlages, den es nie gab.
         for (UUID wer : offene) {
             taetigkeit.vergiss(wer);
+        }
+        // [H49-Behebung] ERST fragen, DANN zum letzten Mal abholen: Ein Zug legt zurueck,
+        // bevor er "unterwegs" loescht. Umgekehrt koennte er genau dazwischen zurueckgeben,
+        // und die Liste laege in einer Rueckgabe, die niemand mehr liest. Was ein haengender
+        // Zug NACH diesem Abholen zurueckgaebe, meldet er selbst als Verlust.
+        boolean haengt = nebenzug.unterwegs();
+        nimmZurueck(true);
+        if (haengt) {
+            // [H49] Der Zwischenstand kam in der Frist des Abschaltens nicht an. Daneben zu
+            // schreiben hiesse, an seiner Transaktion zu warten - die Sicherung haelt den
+            // Stapel, und der naechste Start holt ihn genau einmal nach.
+            spiegle();
+            protokoll.warning("Spielzeit: Ein Zwischenstand ist beim Abschalten noch"
+                    + " unterwegs - die " + wartend.size() + " wartenden Zuschlaege stehen in"
+                    + " spielzeit-stapel.txt und gehen mit dem naechsten Start mit.");
+            return 0;
         }
         Set<UUID> geschrieben = schreibe();
         geschrieben.retainAll(offene);
@@ -537,6 +749,7 @@ final class Spielzeitbuch {
     private Set<UUID> schreibe() {
         List<Spielzeitablage.Zuschlag> stapel = List.copyOf(wartend);
         wartend.clear();
+        ohneZug = 0;
         // Die Sicherung VOR dem Zug leeren [L44] - aus demselben Grund wie den Stapel:
         // Was an die Ablage geht, darf kein naechster Start noch einmal finden.
         spiegle();
@@ -571,7 +784,8 @@ final class Spielzeitbuch {
      * <p>Die Zusage zur Sperre nennt den Absturz ausdruecklich, und das ist keine Floskel:
      * Eine unbedingte Zeile ("gehen nicht verloren") liesse den Betreiber, der mitten im
      * Ausfall nach seinem Schaden sucht, aufhoeren zu suchen - und gerade in diesem Fenster
-     * liegen die Sekunden MEHRERER Taktlaengen je Spieler nur im Arbeitsspeicher. Das ist
+     * liegen die Sekunden MEHRERER Taktlaengen je Spieler im Arbeitsspeicher - zwischen den
+     * Schlaegen auch in der Absturzsicherung [L44], waehrend des Schreibversuchs nicht. Das ist
      * die Stelle, an der diese Zahl entsteht; {@link #AUSSETZER_NACH_FEHLSCHLAG} nennt die
      * zwei anderen Stellen, die dieselbe Zusage machen.
      */

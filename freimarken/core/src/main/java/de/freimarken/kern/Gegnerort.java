@@ -1,7 +1,9 @@
 package de.freimarken.kern;
 
 import de.freimarken.kern.Gegnerwerte.Ortsregel;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -13,8 +15,8 @@ import java.util.UUID;
  * eines Grundstuecks laeuft sonst mit seiner Leine hinein.
  * <ul>
  *   <li>{@code OFFEN}: kein Punkt gehoert einer Einheit (Parzelle, Grundstueck, Insel,
- *       Wolke, spaeter Sicherung - sie meldet sich als Zustaendigkeit an und ist dann von
- *       selbst ausgeschlossen).</li>
+ *       Wolke und seit R49 die Hochwald-Sicherung - die Bukkit-Seite meldet sie ueber
+ *       {@link Lage#einheit}, Art {@code sicherung}).</li>
  *   <li>{@code MEER}: alle Punkte liegen im offenen Meer nach der Inselplan-GEOMETRIE, nicht
  *       nach dem Besitz - ein unverkauftes Inselfeld ist morgen verkauft.</li>
  *   <li>{@code EIGENE_EINHEIT}: alle Punkte gehoeren DERSELBEN Einheit, und der Beschwoerer
@@ -44,7 +46,19 @@ public final class Gegnerort {
 
         /** Liegt dieser Punkt im offenen Meer (Inselplan)? */
         boolean offenesMeer(int x, int z);
+
+        /**
+         * Der Abtastschritt fuer {@link #fremderBesitz} [R49 Bahn B]: hoechstens die
+         * kleinste Kante einer Einheit in dieser Welt (im Hochwald die Feldgroesse). Dann
+         * trifft das Raster jede Einheit, die das Rechteck schneidet.
+         */
+        default int abtastschritt() {
+            return SCHRITT;
+        }
     }
+
+    /** Der Abtastschritt ab Werk - kleiner als jede Einheit der Bauwelten. */
+    public static final int SCHRITT = 8;
 
     /** Die neun Punkte: Mittelpunkt und acht auf dem Kreis mit diesem Radius. */
     public static int[][] punkte(int x, int z, int radius) {
@@ -112,6 +126,52 @@ public final class Gegnerort {
             };
         } catch (RuntimeException stoerung) {
             return false;
+        }
+    }
+
+    /**
+     * FREMDER BESITZ IM RECHTECK [13.12.2026, R49 Bahn B - die Naht fuer die Ueberfaelle]:
+     * Liegt im Quadrat {@code x +- radius, z +- radius} eine Einheit, auf der dieser Spieler
+     * NICHT Eigentuemer oder Mitglied ist?
+     *
+     * <p>Kein Kreis aus neun Punkten wie bei {@link #erlaubt} - zwischen ihnen laege bei
+     * Umkreis 112 ein ganzes Feld. Abgetastet wird ein Raster im {@link Lage#abtastschritt}
+     * samt beiden Raendern: Ist der Schritt hoechstens die kleinste Kante einer Einheit,
+     * liegt in jeder Einheit, die das Quadrat schneidet, mindestens ein Punkt. Jede Einheit
+     * wird EINMAL nach dem Eigentum gefragt.
+     *
+     * <p>Die EIGENE Einheit ist nicht fremd. Eine ganz gebaute Welt, eine Welt im Frieden,
+     * kein Spieler, keine Lage und eine Stoerung heissen JA - die strenge Richtung.
+     */
+    public static boolean fremderBesitz(Lage lage, int x, int z, int radius, UUID spieler) {
+        if (lage == null || spieler == null || radius < 0) {
+            return true;
+        }
+        try {
+            if (lage.ganzGebaut() || lage.imFrieden()) {
+                return true;
+            }
+            int schritt = Math.max(1, lage.abtastschritt());
+            Set<Einheit> geprueft = new HashSet<>();
+            for (long px = (long) x - radius; ; px = Math.min(px + schritt, (long) x + radius)) {
+                for (long pz = (long) z - radius; ; pz = Math.min(pz + schritt,
+                        (long) z + radius)) {
+                    Optional<Einheit> e = lage.einheit((int) px, (int) pz);
+                    if (e.isPresent() && geprueft.add(e.get())
+                            && !lage.istEigen(e.get(), spieler, (int) px, (int) pz)) {
+                        return true;
+                    }
+                    if (pz >= (long) z + radius) {
+                        break;
+                    }
+                }
+                if (px >= (long) x + radius) {
+                    break;
+                }
+            }
+            return false;
+        } catch (RuntimeException stoerung) {
+            return true;
         }
     }
 

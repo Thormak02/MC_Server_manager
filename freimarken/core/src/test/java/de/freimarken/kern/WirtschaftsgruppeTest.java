@@ -22,7 +22,9 @@ class WirtschaftsgruppeTest {
             Map.entry("arbeit", "beruf_verlassen beruf_erstattet beruf_verdienst berufsstufe"),
             Map.entry("bonus", "tagesbonus fundstueck rennen_belohnung jagd_belohnung"
                     // [Q45] der Topf der Minibosse
-                    + " gegner_beute"),
+                    + " gegner_beute"
+                    // [B48] der Wochenbeste Bezwinger
+                    + " gegner_wochenbester"),
             Map.entry("bundesmarkt", "bundesmarkt_verkauf"),
             Map.entry("handel", "bundshop_gekauft bundshop_erstattet shop_gebuehr"
                     + " handel_gebuehr reisekosten reisekosten_erstattet"

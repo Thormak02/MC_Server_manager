@@ -2977,9 +2977,46 @@ public final class Datenbank implements AutoCloseable {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
             // BAHN-V45-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 124 - GEGNER: WOCHENPREIS DER BEZWINGER [13.12.2026, B48]: der Riegel
+            // "einmal je Woche" des Wochenbesten der Rangliste Bezwinger, EINE Zeile je Woche
+            // (ihr Montag in zeit.zone), geschrieben mit INSERT IGNORE im selben Zug wie Geld
+            // und Titel. Ohne Weltspalte (der Weltumzug bleibt unberuehrt). Die Spielerseite
+            // liest diese Tabelle nicht. Datenschutz: die Zeile bleibt (sonst zahlte die
+            // Woche erneut), die Kennung wird pseudonymisiert.
+            """
+            CREATE TABLE IF NOT EXISTS gegner_wochenpreis (
+              woche       DATE        NOT NULL,
+              spieler     CHAR(36)    NOT NULL,
+              siege       INT         NOT NULL,
+              vergeben_am DATETIME(3) NOT NULL,
+              PRIMARY KEY (woche)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // BAHN-B48-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 125 - STADT_HINWEISE [13.12.2026, N48, Nutzerentscheid; Merge 48: 125]: der
+            // Beitrittshinweis an den Stadtbesitzer, wenn seine Freistadt ihr letztes
+            // vergebenes Grundstueck verlor (art auflage). Angelegt beim Ereignis, gelesen
+            // erst NACH dem Senden vermerkt (Muster haus_hinweise). Die Stadt als Nummer, ohne
+            // Weltspalte - der Weltumzug muss die Tabelle nicht kennen. Die Spielerseite
+            // liest sie nicht.
+            """
+            CREATE TABLE IF NOT EXISTS stadt_hinweise (
+              id      BIGINT      NOT NULL AUTO_INCREMENT,
+              spieler CHAR(36)    NOT NULL,
+              stadt   BIGINT      NOT NULL,
+              name    VARCHAR(32) NOT NULL,
+              art     VARCHAR(16) NOT NULL,
+              am      DATETIME(3) NOT NULL,
+              gelesen BOOLEAN     NOT NULL DEFAULT FALSE,
+              PRIMARY KEY (id),
+              KEY ix_stadt_hinweise_spieler (spieler, gelesen)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            // BAHN-N48-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // UMZUG-ALT-ANFANG [U44]: Quelle des Umzugs - die mechanische Umbenennung
             // laesst diesen Block aus (Pruefsumme, und der alte Name ist hier gewollt).
-            // Schritt 124 - WELTNAME MARKSTADT [12.12.2026, U44, Bahn 126; Merge 45: + Q45/V45]:
+            // Schritt 126 - WELTNAME MARKSTADT [12.12.2026, U44, Bahn 126; Merge 45: + Q45/V45;
+            // Merge 48: B48 (124) und N48 (125) davor, von 124 auf 126 gerueckt, bleibt LETZTER]:
             // Die Grundstuecksstadt heisst nach dem Nutzerentscheid vom 12.12.2026 Markstadt
             // (Waehrung Mark), auch als Weltschluessel. Jede Spalte mit einem Weltnamen zieht
             // um, in beiden gespeicherten Formen (mit Namensraum und kurz), nur bei GENAUEM
@@ -3134,6 +3171,12 @@ public final class Datenbank implements AutoCloseable {
     private final Eigenleitung lesend = new Eigenleitung("lesende Verbindung");
 
     /**
+     * Die eigene Verbindung des Spielzeit-Zwischenstands [13.12.2026, H49] - siehe
+     * {@link #spielzeitverbindung()}. Ebenso mit eigenem Riegel.
+     */
+    private final Eigenleitung spielzeitlich = new Eigenleitung("Spielzeitverbindung");
+
+    /**
      * Der Faden, dem die gemeinsame Verbindung gehoert [F13] - im Plugin der Hauptfaden,
      * siehe {@link #setzeHauptfaden}. {@code null}, solange keiner gesetzt ist (Proben,
      * Werkzeuge): Dann gilt wie bisher jeder Faden als Hauptfaden.
@@ -3258,7 +3301,8 @@ public final class Datenbank implements AutoCloseable {
      * ({@code AsyncPlayerPreLoginEvent}) und jeder Chatzeile ({@code AsyncChatEvent}) ueber
      * MariaStrafen.geltende. Die anderen Nebenfaeden fragen keine Ablage (Chat-, Gutschein-,
      * Mess-, Namens- und Ankunftswache, Karte, Vorgenerierung) oder schreiben ueber
-     * {@link #schreibverbindung()} (Rueckbau-Journal).
+     * {@link #schreibverbindung()} (Rueckbau-Journal) oder {@link #spielzeitverbindung()}
+     * (Spielzeit-Zwischenstand, H49).
      *
      * <p>Wie die Schreibverbindung: immer autoCommit=true, eigene Pruefung, eigener
      * Wiederaufbau, eigener Riegel - ein Nebenfaden, der sie verwirft oder neu baut, trifft
@@ -3269,6 +3313,40 @@ public final class Datenbank implements AutoCloseable {
      */
     Connection leseverbindung() throws SQLException {
         return lesend.hole();
+    }
+
+    /**
+     * Die eigene Verbindung des Spielzeit-Zwischenstands [13.12.2026, H49] - NUR von dessen
+     * EINEM Faden zu benutzen ({@code Spielzeitnebenzug} im Paper-Modul).
+     *
+     * <p>Eine dritte Eigenleitung und nicht die {@link #leseverbindung() lesende}: Der
+     * Zwischenstand schreibt seine Liste in EINER Transaktion ({@code MariaSpielzeit}), und
+     * die lesende ist geteilt - die Strafwache faende sie mitten darin auf autoCommit=false
+     * und schloesse sie unter der Hand. Und nicht die {@link #schreibverbindung()}: Die
+     * gehoert dem Rueckbau-Faden und wird beim Abschalten vor dem Spielzeittakt geschlossen.
+     *
+     * <p>Die Transaktion geht hier, weil nur EIN Faden die Verbindung haelt: Er stellt
+     * autoCommit=false, schreibt, committet und stellt autoCommit=true zurueck, bevor er sie
+     * wieder holt. Bleibt sie doch auf false stehen, verwirft der naechste Zugriff sie (das
+     * Schliessen rollt die halbe Liste zurueck) - doppelt landet so nichts.
+     *
+     * <p>Nie im Zug (dort wirft sie); {@link #verwerfen()} laesst sie stehen; geschlossen wird
+     * sie in {@link #schliesseSpielzeitverbindung()} und als Rueckhalt in {@link #close()}.
+     */
+    public Connection spielzeitverbindung() throws SQLException {
+        if (zugsicht.get() != null) {
+            throw new IllegalStateException("Die Spielzeitverbindung gehoert nie in einen Zug");
+        }
+        return spielzeitlich.hole();
+    }
+
+    /**
+     * Schliesst die Spielzeitverbindung [H49] - im Abschalten NACH dem Ende des
+     * Zwischenstand-Fadens und VOR {@link #close()}; auch nach einem verstellten autoCommit,
+     * damit der naechste Zugriff eine frische baut. Nach {@link #close()} baut sie keiner neu.
+     */
+    public void schliesseSpielzeitverbindung() {
+        spielzeitlich.schliesse();
     }
 
     /**
@@ -3754,6 +3832,8 @@ public final class Datenbank implements AutoCloseable {
             // Tabellen der Bahnen zuerst [08.12.2026, R0]: Kinder vor allen alten Tabellen.
             anweisung.execute("DELETE FROM auktionen");
             // BAHN-H44-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM gegner_wochenpreis");
+            // BAHN-B48-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM gegner_anteil");
             anweisung.execute("DELETE FROM gegner_kampf");
             anweisung.execute("DELETE FROM gegner_abklingzeit");
@@ -3780,6 +3860,8 @@ public final class Datenbank implements AutoCloseable {
             // BAHN-E-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM hochwald_sicherung");
             // BAHN-V45-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM stadt_hinweise");
+            // BAHN-N48-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM stadtfeste");
             anweisung.execute("DELETE FROM mitglied_einstellung");
             anweisung.execute("DELETE FROM gedenken");
@@ -4081,8 +4163,9 @@ public final class Datenbank implements AutoCloseable {
 
     /**
      * Schliesst alle Verbindungen - die Schreibverbindung als Rueckhalt [F12], die lesende
-     * der Nebenfaeden [F13]. Danach baut keine der beiden eigenen mehr neu auf
-     * ({@link #geschlossen}, VOR dem Schliessen gesetzt); die gemeinsame schon.
+     * der Nebenfaeden [F13], die des Spielzeit-Zwischenstands [H49]. Danach baut keine der
+     * drei eigenen mehr neu auf ({@link #geschlossen}, VOR dem Schliessen gesetzt); die
+     * gemeinsame schon.
      */
     @Override
     public synchronized void close() {
@@ -4090,5 +4173,6 @@ public final class Datenbank implements AutoCloseable {
         schliesseLeise();
         schreibend.schliesse();
         lesend.schliesse();
+        spielzeitlich.schliesse();
     }
 }

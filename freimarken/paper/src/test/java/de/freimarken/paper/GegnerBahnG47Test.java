@@ -319,7 +319,7 @@ class GegnerBahnG47Test {
     }
 
     @Test
-    @DisplayName("47g-p7 Explosion nach Rueckschlag: die 1000 von Vanilla werden 0, der Aufprall bleibt 12")
+    @DisplayName("47g-p7 Explosion nach Rueckschlag: abgesagt statt 0 (G48), der Aufprall bleibt 12")
     void explosionNachRueckschlag() {
         // Vanilla (Ghast.isReflectedFireball): auch die Explosion eines zurueckgeschlagenen
         // Feuerballs traegt den Ball als direkte Quelle und den Spieler als Verursacher - also
@@ -341,10 +341,13 @@ class GegnerBahnG47Test {
         String geschoss = DamageCause.PROJECTILE.name().toLowerCase(Locale.ROOT);
         Bausteintafel.Schlag knall = new Bausteintafel.Schlag(explosion, true,
                 Gegnerwache.zurueckgeschlagen(markiert), 0L);
-        assertEquals(0.0, rueckschlag.getroffen(null, zurueck, 1000.0, knall), 1e-9,
+        // [G48] Abgesagt statt 0: Schaden 0 setzte bei Paper lastHurt auf 0 - der
+        // Trefferschutz des Aufpralls fiele weg.
+        assertTrue(rueckschlag.sagtAb(zurueck, knall),
                 "die Explosion des zurueckgeschlagenen Balls zaehlt nicht noch einmal");
         Bausteintafel.Schlag aufprall = new Bausteintafel.Schlag(geschoss, true,
                 Gegnerwache.zurueckgeschlagen(markiert), 0L);
+        assertFalse(rueckschlag.sagtAb(zurueck, aufprall), "der Aufprall zaehlt");
         assertEquals(12.0, rueckschlag.getroffen(null, zurueck, 1000.0, aufprall), 1e-9,
                 "der Aufprall trifft doppelt: 2 x 6");
         // Gegenproben: Explosionen, die kein zurueckgeschlagener Ball des Gegners sind,
@@ -352,11 +355,26 @@ class GegnerBahnG47Test {
         for (Fireball ball : List.of(eigen, fremd)) {
             Bausteintafel.Schlag anderer = new Bausteintafel.Schlag(explosion, true,
                     Gegnerwache.zurueckgeschlagen(ball), 0L);
+            assertFalse(rueckschlag.sagtAb(zurueck, anderer));
             assertEquals(9.0, rueckschlag.getroffen(null, zurueck, 9.0, anderer), 1e-9,
                     ball == eigen ? "noch vom Ghast" : "ohne Marke");
         }
-        assertEquals(9.0, rueckschlag.getroffen(null, zurueck, 9.0, new Bausteintafel.Schlag(
-                explosion, false, Gegnerwache.zurueckgeschlagen(null), 0L)), 1e-9,
+        Bausteintafel.Schlag creeper = new Bausteintafel.Schlag(explosion, false,
+                Gegnerwache.zurueckgeschlagen(null), 0L);
+        assertFalse(rueckschlag.sagtAb(zurueck, creeper));
+        assertEquals(9.0, rueckschlag.getroffen(null, zurueck, 9.0, creeper), 1e-9,
                 "ein Creeper o. ae.");
+        // Die Wache sagt ab, BEVOR ein Baustein den Schaden setzt [G48].
+        String wache = Quellen.text(Quellen.ordner().resolve("Gegnerwache.java"));
+        int absage = wache.indexOf("wirkung.sagtAb(b, schlag)");
+        assertTrue(absage > 0 && wache.indexOf("ereignis.setCancelled(true);", absage)
+                < wache.indexOf("ereignis.setDamage(Math.max(0.0, schaden));", absage));
+        assertEquals(1, Quellen.zaehle(wache, ".sagtAb("));
+        // Kein anderer Baustein sagt eine Explosion oder einen Aufprall ab.
+        for (Map.Entry<String, Bausteintafel.Wirkung> e : Bausteintafel.TAFEL.entrySet()) {
+            if (!e.getKey().equals("rueckschlag")) {
+                assertFalse(e.getValue().sagtAb(zurueck, knall), e.getKey());
+            }
+        }
     }
 }

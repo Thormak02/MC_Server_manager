@@ -329,6 +329,17 @@ class BautenlisteTest {
         assertTrue(ergebnis.verzeichnis().leer());
         assertTrue(ergebnis.bericht().get(0).contains("Keine Platzhalterbauten"),
                 ergebnis.bericht().toString());
+        // [N48, Z47-Rest] Der Bericht verspricht nicht mehr, dass "der naechste Start es
+        // setzt" - ohne gesicherte Datei setzt der Start nichts. Er nennt den Weg dorthin.
+        String zeile = ergebnis.bericht().get(0);
+        assertFalse(zeile.contains("naechste Start setzt"), zeile);
+        assertTrue(zeile.contains("/freimarken altfurt sichern")
+                && zeile.contains("plugins/Freimarken/" + Strukturgriff.ORDNER + "/"), zeile);
+        // Dieselbe Lage am Befehl: Der Abschnitt bauten: steht da, nur haeuser ist leer.
+        assertFalse(FreimarkenPlugin.ALTFURT_OHNE_BAUTEN.contains("kein Abschnitt"),
+                FreimarkenPlugin.ALTFURT_OHNE_BAUTEN);
+        assertTrue(FreimarkenPlugin.ALTFURT_OHNE_BAUTEN.contains(Bautenliste.PFAD_HAEUSER),
+                FreimarkenPlugin.ALTFURT_OHNE_BAUTEN);
     }
 
     /**

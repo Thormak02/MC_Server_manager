@@ -111,9 +111,16 @@ def _ohne_manager_ordner(server_base: Path, paths: list[Path]) -> list[Path]:
     AM ENDE DER SAMMLUNG und nicht in einem Zweig: Der Ausschluss gilt fuer
     jeden Umfang, auch fuer den naechsten, den jemand dazubaut.
     """
+    from app.services.code_geheimnis_service import ist_geheimnisdatei
+
     ordner = (server_base / datenbanksicherung_service.ORDNER_IM_ARCHIV).resolve()
     behalten = []
     for file in paths:
+        # [S48] Das Codegeheimnis nie in eine Sicherung: Daneben liegt der Abzug der
+        # Datenbank, und beides zusammen machte die Codes wieder durchprobierbar. Nach einer
+        # Wiederherstellung legt der Live-Start es aus data/freimarken/ wieder hin.
+        if ist_geheimnisdatei(file):
+            continue
         try:
             if file.resolve().is_relative_to(ordner):
                 continue

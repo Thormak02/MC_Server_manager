@@ -904,7 +904,8 @@ def test_m45_verteiler_ereignis_und_titel_aus_der_vorgabe_des_jars():
     assert {"freistaedte.verteiler", "raenge.leiter.buerger.bedingungen.parzelle-bebaut",
             "verdienst.loehne.mueller.ereignis", "verdienst.loehne.reeder.ereignis",
             "verdienst.loehne.architekt.ereignis"} <= namen
-    assert {n for n in namen if "titel-bezwinger" in n} == {
+    # [B48] titel-bezwinger-der-woche hat seine eigene Probe (test_b48_...).
+    assert {n for n in namen if "titel-bezwinger" in n and "der-woche" not in n} == {
         "muenzhaus.kosmetik.posten.titel-bezwinger-" + w for w in (
             "hochwald", "kornmark", "stollenberg", "nether", "end", "wolkenwerder",
             "hafenwerder")}
@@ -921,6 +922,97 @@ def test_m45_verteiler_ereignis_und_titel_aus_der_vorgabe_des_jars():
         "art": "titel", "nur-belohnung": True}
     assert not any("architekt" in m for m in meldungen)
     assert "# Zeile nach dem Verteiler" in neu
+
+
+B48_WELTEN = ("hochwald", "kornmark", "stollenberg", "nether", "end", "wolkenwerder",
+              "hafenwerder")
+B48_POSTEN = ({"titel-held-" + w for w in B48_WELTEN} | {"titel-legende-" + w for w in B48_WELTEN}
+              | {"titel-bezwinger-der-woche"})
+
+
+def test_b48_titelstufen_und_wochenbester_kommen_einmal_aus_der_vorgabe_des_jars():
+    """[B48] Die 15 neuen Titelposten (Stufen 10/50 je Welt, Wochenbester) kommen ueber den
+    Einmal-Nachtrag, nicht ueber den Schluesselabgleich (Posten sind eine Sammlung). Ein
+    zweiter Lauf aendert nichts; gestrichen bleibt gestrichen."""
+    liste = L.entfalte_nachtraege(L.lies_nachtraege(), ECHTE_VORGABE)
+    b48 = [e for e in liste if L._vermerk(e).rsplit(".", 1)[-1] in B48_POSTEN]
+    assert {L._vermerk(e) for e in b48} == {"muenzhaus.kosmetik.posten." + p
+                                             for p in B48_POSTEN}
+    live = "muenzhaus:\n  kosmetik:\n    posten:\n      x:\n        art: titel\n"
+    neu, dazu, meldungen, vermerkt = L.nachtrage_einmalig(live, b48, set())
+    posten = yaml.safe_load(neu)["muenzhaus"]["kosmetik"]["posten"]
+    vorgabe = yaml.safe_load(ECHTE_VORGABE)["muenzhaus"]["kosmetik"]["posten"]
+    for p in B48_POSTEN:
+        assert posten[p] == vorgabe[p] == {"art": "titel", "nur-belohnung": True}, p
+    assert posten["x"] == {"art": "titel"} and meldungen == []
+    assert len(dazu) == 15 and set(vermerkt) == {L._vermerk(e) for e in b48}
+    assert L.nachtrage_einmalig(neu, b48, set(vermerkt))[:2] == (neu, [])
+    # Der Betreiber streicht einen Posten wieder: Er kommt nicht wieder.
+    ohne = neu.replace("      titel-held-end:\n        art: titel\n        nur-belohnung: true\n",
+                       "", 1)
+    assert "titel-held-end" not in ohne
+    assert L.nachtrage_einmalig(ohne, b48, set(vermerkt))[:2] == (ohne, [])
+
+
+R49_POSTEN = {"titel-witherbezwinger", "titel-seelenfuerst", "titel-witherlegende",
+              "titel-waerterbezwinger", "titel-stille-der-tiefe", "titel-tiefenlegende",
+              "titel-drachentoeter", "titel-drachenbann", "titel-herr-des-endes",
+              "titel-dorfretter"}
+
+
+def test_r49_titelleitern_kommen_einmal_aus_der_vorgabe_des_jars():
+    """[R49 A] Die 10 Titelposten der Vanilla-Bosse und des Dorfretters kommen ueber den
+    Einmal-Nachtrag (Posten sind eine Sammlung). Zweiter Lauf: nichts; gestrichen bleibt
+    gestrichen. Die Postengrenze (hoechstens-posten) ist ein Blatt: Sie bringt der
+    Schluesselabgleich, kein Nachtrag."""
+    liste = L.entfalte_nachtraege(L.lies_nachtraege(), ECHTE_VORGABE)
+    r49 = [e for e in liste if L._vermerk(e).rsplit(".", 1)[-1] in R49_POSTEN]
+    assert {L._vermerk(e) for e in r49} == {"muenzhaus.kosmetik.posten." + p
+                                             for p in R49_POSTEN}
+    live = "muenzhaus:\n  kosmetik:\n    posten:\n      x:\n        art: titel\n"
+    neu, dazu, meldungen, vermerkt = L.nachtrage_einmalig(live, r49, set())
+    posten = yaml.safe_load(neu)["muenzhaus"]["kosmetik"]["posten"]
+    vorgabe = yaml.safe_load(ECHTE_VORGABE)["muenzhaus"]["kosmetik"]
+    for p in R49_POSTEN:
+        assert posten[p] == vorgabe["posten"][p] == {"art": "titel", "nur-belohnung": True}, p
+    assert meldungen == [] and len(dazu) == 10
+    assert L.nachtrage_einmalig(neu, r49, set(vermerkt))[:2] == (neu, [])
+    ohne = neu.replace("      titel-dorfretter:\n        art: titel\n        nur-belohnung: true\n",
+                       "", 1)
+    assert "titel-dorfretter" not in ohne
+    assert L.nachtrage_einmalig(ohne, r49, set(vermerkt))[:2] == (ohne, [])
+    assert vorgabe["hoechstens-posten"] == 100
+    assert not any("hoechstens-posten" in L._vermerk(e) for e in liste)
+
+
+def test_b48_gegner_yml_bringt_den_wochenbesten_aber_keine_listenzeilen(tmp_path):
+    """[B48] Eine live gegner.yml aus Merge 45 (je Welt nur die Stufe 1) bekommt
+    titel.wochenbester ueber den Schluesselabgleich - die Stufen 10/50 aber NICHT: Der
+    Abgleich steigt in keine Liste. Sie sind Live-Handarbeit (Startbericht nennt die Stufen)."""
+    echt = (Path(__file__).resolve().parents[1] / "freimarken" / "paper" / "src" / "main"
+            / "resources" / "gegner.yml").read_text(encoding="utf-8")
+    alt = echt
+    for w in B48_WELTEN:
+        alt = alt.replace("      - {ab: 10, kosmetik: titel-held-" + w + "}\n", "", 1)
+        alt = alt.replace("      - {ab: 50, kosmetik: titel-legende-" + w + "}\n", "", 1)
+    anfang = alt.index("  # DER WOCHENBESTE BEZWINGER")
+    ende = alt.index("  wochenbester:")
+    alt = alt[:anfang] + alt[ende:]
+    alt = alt.replace("  wochenbester: {mark: 1500, kosmetik: titel-bezwinger-der-woche}\n", "",
+                      1)
+    assert "wochenbester" not in alt and "titel-held" not in alt
+    server = _gegner_server(tmp_path, alt)
+    basis = Path(server.base_path)
+    with zipfile.ZipFile(basis / L.JAR, "w") as jar:
+        jar.writestr("gegner.yml", echt)
+    bekannt = set(L._alle_pfade(yaml.compose(alt), []))
+    (basis / L.GEGNER_SCHLUESSEL).write_text("\n".join(sorted(bekannt)) + "\n",
+                                             encoding="utf-8")
+    zeilen = L.gegner_vor_dem_start(server)
+    neu = yaml.safe_load((basis / L.GEGNER).read_text(encoding="utf-8"))
+    assert any("titel.wochenbester" in z for z in zeilen), zeilen
+    assert neu["titel"]["wochenbester"] == {"mark": 1500, "kosmetik": "titel-bezwinger-der-woche"}
+    assert neu["titel"]["welten"]["hochwald"] == [{"ab": 1, "kosmetik": "titel-bezwinger-hochwald"}]
 
 
 def test_m45_rechte_der_vorgabe_stehen_in_der_liste_im_repo():

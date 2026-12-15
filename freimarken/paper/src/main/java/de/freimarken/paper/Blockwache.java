@@ -123,6 +123,12 @@ final class Blockwache implements Listener {
     /** Was den laufenden Zeitgeber abmeldet - und zugleich, DASS einer laeuft. */
     private Runnable abmelden;
 
+    /**
+     * Der Farmschutz [R49 Plan 2.9] - was er anhaelt, schreibt keine Zeile. Gesetzt vom
+     * Plugin beim Start; ohne ihn (Proben, Start abgebrochen) wird nichts ausgenommen.
+     */
+    private volatile Farmschutz farmschutz;
+
     Blockwache(Taktquelle taktquelle, Blockbuch buch, Blockbuchwerte werte, Clock uhr,
                Logger protokoll) {
         if (taktquelle == null || buch == null || werte == null || uhr == null
@@ -187,6 +193,17 @@ final class Blockwache implements Listener {
     private void schlag() {
         buch.schliesseTrichter(uhr.instant(), false);
         buch.gibAb();
+    }
+
+    /** Den Farmschutz hereingeben [R49] - seine angehaltenen Ereignisse bleiben aus dem Buch. */
+    void gibFarmschutz(Farmschutz fassade) {
+        farmschutz = fassade;
+    }
+
+    /** Ob der Farmschutz dieses Ereignis angehalten hat - dann keine Zeile [R49 Plan 2.9]. */
+    private boolean vomFarmschutz(org.bukkit.event.Event ereignis) {
+        Farmschutz f = farmschutz;
+        return f != null && f.hatAngehalten(ereignis);
     }
 
     /** Ein gesetzter Block - der GESETZTE zaehlt, nicht der, auf den geklickt wurde. */
@@ -375,8 +392,14 @@ final class Blockwache implements Listener {
      * sprengende Wesen sein (eine Feuerkugel, die er geworfen hat, ist keines -
      * aber ein Spieler mit einem Kristall in der Hand kommt als Wesen daher), und
      * ein geschuerter TNT-Block kennt seinen Zuender.
+     *
+     * <p>Dazu der ERBAUER [R49 Plan 1.1]: Ein Wither traegt die Marke
+     * {@link Farmschutz#ERBAUER} (die UUID dessen, der ihn baute). Gelesen wird sie am
+     * Wesen selbst (Erwach-Explosion, Brechen nach Treffer) oder am Schuetzen eines
+     * Geschosses (Schaedel - Wither - Erbauer). So steht jeder Krater mit seinem Erbauer
+     * im Buch, und der Rueckweg findet ihn.
      */
-    private static java.util.UUID taeterVon(org.bukkit.entity.Entity wesen) {
+    static java.util.UUID taeterVon(org.bukkit.entity.Entity wesen) {
         if (wesen instanceof Player spieler) {
             return spieler.getUniqueId();
         }
@@ -384,7 +407,29 @@ final class Blockwache implements Listener {
                 && tnt.getSource() instanceof Player zuender) {
             return zuender.getUniqueId();
         }
-        return Blockzeile.NIEMAND;
+        java.util.UUID erbauer = erbauerVon(wesen);
+        if (erbauer == null && wesen instanceof org.bukkit.entity.Projectile geschoss
+                && geschoss.getShooter() instanceof org.bukkit.entity.Entity schuetze) {
+            erbauer = erbauerVon(schuetze);
+        }
+        return erbauer == null ? Blockzeile.NIEMAND : erbauer;
+    }
+
+    /** Die Marke {@link Farmschutz#ERBAUER} an einem Wesen - oder {@code null}. */
+    private static java.util.UUID erbauerVon(org.bukkit.entity.Entity wesen) {
+        if (wesen == null) {
+            return null;
+        }
+        String text = wesen.getPersistentDataContainer().get(Farmschutz.ERBAUER,
+                org.bukkit.persistence.PersistentDataType.STRING);
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            return java.util.UUID.fromString(text.trim());
+        } catch (IllegalArgumentException kaputt) {
+            return null;
+        }
     }
 
     /**
@@ -524,7 +569,7 @@ final class Blockwache implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimWesenblock(EntityChangeBlockEvent ereignis) {
-        if (!Weltwache.wesenZaehlt(ereignis.getEntityType())) {
+        if (!Weltwache.wesenZaehlt(ereignis.getEntityType()) || vomFarmschutz(ereignis)) {
             return;
         }
         halteFest(taeterVon(ereignis.getEntity()), ereignis.getBlock(),
@@ -546,12 +591,18 @@ final class Blockwache implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimKolbenSchieben(BlockPistonExtendEvent ereignis) {
+        if (vomFarmschutz(ereignis)) {
+            return;
+        }
         halteBewegungFest(ereignis.getBlocks(), !ereignis.isCancelled());
     }
 
     /** Ein Kolben zieht - siehe {@link #beimKolbenSchieben}. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimKolbenZiehen(BlockPistonRetractEvent ereignis) {
+        if (vomFarmschutz(ereignis)) {
+            return;
+        }
         halteBewegungFest(ereignis.getBlocks(), !ereignis.isCancelled());
     }
 
@@ -564,6 +615,9 @@ final class Blockwache implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void beimFliessen(BlockFromToEvent ereignis) {
+        if (vomFarmschutz(ereignis)) {
+            return;
+        }
         halteFest(Blockzeile.NIEMAND, ereignis.getToBlock(),
                 Blocktat.FLUESSIGKEIT, !ereignis.isCancelled(),
                 zustandVon(ereignis.getToBlock()));

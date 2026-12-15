@@ -51,9 +51,11 @@ class StadtfriedenTest {
         assertEquals(List.of("doors", "fence_gates"), werte.erlaubt());
         assertEquals(List.of("kill"), werte.schadenErlaubt());
         assertTrue(werte.wegwerfenGesperrt());
+        // [R49 Bahn B] dazu keine Patrouillen und keine Waerter; raids bleibt an.
         assertEquals(Map.of("pvp", false, "fall_damage", false, "drowning_damage", false,
                 "spawn_mobs", false, "spawn_monsters", false, "keep_inventory", true,
-                "advance_weather", false), werte.spielregeln());
+                "advance_weather", false, "spawn_patrols", false, "spawn_wardens", false),
+                werte.spielregeln());
         // VOID steht NICHT in der Ausnahme - sonst fiele der Spieler zu Tode statt zum Spawn.
         assertFalse(werte.schadenErlaubt().contains("void"));
     }

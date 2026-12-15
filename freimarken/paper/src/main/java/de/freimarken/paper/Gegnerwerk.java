@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -54,6 +55,8 @@ final class Gegnerwerk {
     private volatile Supplier<Map<String, Gegnerankauf.Preis>> ankauf = Map::of;
     /** Welt -> Name wie in gegner.yml [Y47] - aus baue, fuer die Warnzeile beim Neuladen. */
     private volatile Function<World, String> weltname;
+    /** [R49b F49c] Das Abholfach fuer die Erstattung nach einem Absturz - null = keins. */
+    private volatile Fach fach;
 
     Gegnerbuch buch() {
         return buch;
@@ -82,6 +85,8 @@ final class Gegnerwerk {
         umfeld().forEach(log::warning);
         Gegnerbuch buch = new Gegnerbuch(ablage, kasse, zug);
         this.buch = buch;
+        // [R49b F49c] VOR erstatteNachNeustart: das schliesst offene Uebernahmen still.
+        erstatteNachAbsturz(werte, ablage, zug, fach, log);
         try {
             for (Gegnerablage.Kampf k : buch.erstatteNachNeustart()) {
                 log.info("Gegner: Lockmittel erstattet (Kampf endete mit dem Server): " + k.art()
@@ -94,6 +99,104 @@ final class Gegnerwerk {
         leereNeueWelten(buch, weltname);
         return new Gegnerwache(plugin, () -> werte, buch, sprache, weltname, ort, millis,
                 jetzt, log);
+    }
+
+    // ------------------------------------------- [R49b F49c] Erstattung nach einem Absturz
+
+    /** Legt Gegenstaende (Name -> Menge) ins Abholfach eines Spielers - wirft bei einer Stoerung. */
+    interface Fach {
+        void lege(UUID spieler, Map<String, Integer> stuecke);
+    }
+
+    /** [R49b F49c] Das Abholfach - vor {@link #baue} (das Plugin; Proben: keins). */
+    void gibFach(Fach neu) {
+        fach = neu;
+    }
+
+    /**
+     * Was ein OFFENER Kampf nach einem Absturz seinem Erbauer erstattet [R49b F49c]: nur
+     * eine Uebernahme mit Erbauer einer Vanilla-Art ohne {@code bleibt} (der Wither wird nie
+     * gespeichert - nach dem Start ist er weg; ein doch geladener faellt beim Laden weg) -
+     * die {@code erstattung} ihrer Auftrittszeile, wie sie JETZT in gegner.yml steht.
+     */
+    static Map<String, Integer> erstattungNachAbsturz(Gegnerwerte w, Gegnerablage.Kampf k) {
+        if (w == null || k == null || k.weg() != Gegnerablage.Weg.UEBERNAHME
+                || k.beschwoerer() == null) {
+            return Map.of();
+        }
+        Gegnerwerte.Art art = w.arten().get(k.art());
+        if (art == null || !art.stufe().istVanilla() || art.schalter().bleibt()) {
+            return Map.of();
+        }
+        Map<String, Gegnerwerte.Auftritt> liste = w.welten().get(k.welt());
+        if (liste == null) {
+            return Map.of();
+        }
+        for (Gegnerwerte.Auftritt a : liste.values()) {
+            if (k.art().equals(a.art()) && a.uebernahme() != null) {
+                return a.uebernahme().erstattung();
+            }
+        }
+        return Map.of();
+    }
+
+    /**
+     * DIE WITHER-ERSTATTUNG NACH EINEM ABSTURZ [R49b F49c]: Jeder noch OFFENE Kampf mit
+     * {@link #erstattungNachAbsturz} wird ERSTATTET geschlossen - und nur wer ihn eben noch
+     * OFFEN sah, legt die Erstattung ins Fach. Nie doppelt: Das geordnete Abschalten
+     * ({@code Gegnerwache.beende}) schliesst die Zeile schon beim Erstatten, sie ist dann
+     * nicht mehr offen. Kein Fach oder eine Stoerung beim Legen: SEVERE "bitte von Hand".
+     *
+     * @return wie viele Kaempfe erstattet wurden
+     */
+    static int erstatteNachAbsturz(Gegnerwerte w, Gegnerablage ablage, Zug zug, Fach fach,
+                                   Logger log) {
+        List<Gegnerablage.Kampf> offen;
+        try {
+            offen = ablage.offene();
+        } catch (RuntimeException fehler) {
+            log.warning("Gegner: Erstattung nach Absturz nicht geprueft (" + fehler.getClass()
+                    .getSimpleName() + ") - der naechste Start versucht es erneut.");
+            return 0;
+        }
+        int erstattet = 0;
+        for (Gegnerablage.Kampf k : offen) {
+            Map<String, Integer> stuecke = erstattungNachAbsturz(w, k);
+            if (stuecke.isEmpty()) {
+                continue;
+            }
+            if (fach == null) {
+                log.severe("Gegner: " + k.art() + " in " + k.welt() + " endete mit dem Server,"
+                        + " aber es gibt kein Abholfach - bitte von Hand an " + k.beschwoerer()
+                        + ": " + stuecke);
+                continue;
+            }
+            boolean geschlossen;
+            try {
+                geschlossen = zug.fuehreAus(() -> ablage.schliesse(k.id(),
+                        Gegnerablage.Stand.ERSTATTET));
+            } catch (RuntimeException fehler) {
+                log.severe("Gegner: Erstattung fuer " + k.art() + " an " + k.beschwoerer()
+                        + " nicht vermerkt (" + fehler.getClass().getSimpleName() + ") - bitte"
+                        + " pruefen: " + stuecke);
+                continue;
+            }
+            if (!geschlossen) {
+                continue;
+            }
+            try {
+                fach.lege(k.beschwoerer(), stuecke);
+                erstattet++;
+                log.info("Gegner: " + k.art() + " in " + k.welt() + " endete mit dem Server"
+                        + " (Absturz) - Erstattung " + stuecke + " ins Abholfach von "
+                        + k.beschwoerer() + ".");
+            } catch (RuntimeException fehler) {
+                log.severe("Gegner: Erstattung fuer " + k.art() + " an " + k.beschwoerer()
+                        + " kam nicht ins Abholfach (" + fehler.getClass().getSimpleName()
+                        + ") - bitte von Hand: " + stuecke);
+            }
+        }
+        return erstattet;
     }
 
     /** Der Merker der Weltkennungen [Q45 G4] - im Pluginordner, eine Zeile je Welt. */
@@ -210,8 +313,9 @@ final class Gegnerwerk {
         }
         Gegnerwerte ohneListenAlt = ohneListen(alt);
         if (!ohneListenAlt.equals(ohneListen(neu))) {
-            z.add("gegner.yml Grundwerte (Takt, Leine, Topfteilung, Rettungsnetz, Chronik)"
-                    + " geaendert; takt-ticks wirkt erst nach einem Neustart.");
+            z.add("gegner.yml Grundwerte (Takt, Leine, Topfteilung, Rettungsnetz, Chronik,"
+                    + " Titel, Ueberfaelle) geaendert; takt-ticks wirkt erst nach einem"
+                    + " Neustart.");
         }
         if (Gegnerleser.obergrenzeJeTag(alt) != Gegnerleser.obergrenzeJeTag(neu)) {
             z.add("gegner.yml Obergrenze neuen Geldes je Tag: "
@@ -226,7 +330,7 @@ final class Gegnerwerk {
                 w.ankuendigungRadius(), w.leine(), w.rueckzugSekunden(),
                 w.gruppenzuschlagProzent(), w.gruppenzuschlagBis(), w.netzHoechstens(),
                 w.netzSchaden(), w.netzWelten(), w.vorlaufSekunden(), w.anteil(), Map.of(),
-                Map.of(), Map.of(), w.titel(), w.chronik());
+                Map.of(), Map.of(), w.titel(), w.chronik(), w.leineTiefe(), w.ueberfall());
     }
 
     /** Liest die Datei - legt sie aus dem Jar an, wenn sie fehlt; nennt fehlende Schluessel. */
@@ -296,8 +400,34 @@ final class Gegnerwerk {
      */
     static Gegnerleser.Ergebnis lies(Gegnerleser.Weltlage lage, ConfigurationSection datei) {
         return Gegnerleser.lies(alsMap(datei), lage, Bausteintafel.TAFEL.keySet(),
-                Gegnerwerk::wesenBekannt, Gegnerwerk::gegenstandBekannt,
-                name -> Bausteintafel.partikel(name) != null);
+                Bausteintafel.gefolgeTypen(), Gegnerwerk::wesenBekannt,
+                Gegnerwerk::gegenstandBekannt, name -> Bausteintafel.partikel(name) != null,
+                Gegnerwerk::ursacheBekannt, Gegnerwerk::grundBekannt);
+    }
+
+    /** Ein Spawngrund (klein, wie Bukkit) [R49 A] - fuer welten.<w>.<art>.gruende. */
+    static boolean grundBekannt(String name) {
+        for (org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason g
+                : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.values()) {
+            if (g.name().toLowerCase(Locale.ROOT).equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Eine Schadensursache (klein, wie {@code immun:})? Dieselbe Schreibweise wie in der
+     * Wache: der Name der Bukkit-Ursache, klein [G48].
+     */
+    static boolean ursacheBekannt(String name) {
+        for (org.bukkit.event.entity.EntityDamageEvent.DamageCause c
+                : org.bukkit.event.entity.EntityDamageEvent.DamageCause.values()) {
+            if (c.name().toLowerCase(Locale.ROOT).equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Ein lebendes Vanilla-Wesen? ({@code fromName} geht ohne Server.) */
@@ -336,6 +466,20 @@ final class Gegnerwerk {
         for (String w : config.getStringList("frieden.welten")) {
             frieden.add(w.trim());
         }
-        return new Gegnerleser.Weltlage(arten, frieden);
+        // [R49 A] Besitz ausser nach der Weltart: die Welt der Hochwald-Sicherungen; dazu
+        // die Umgebung je Welt (der Drache nur im Ende).
+        Set<String> besitz = new LinkedHashSet<>();
+        String sicherung = config.getString("hochwald.sicherung.welt", "");
+        if (!sicherung.isBlank() && config.getBoolean("hochwald.sicherung.an", true)) {
+            besitz.add(sicherung.trim());
+        }
+        Map<String, String> umgebung = new LinkedHashMap<>();
+        if (welten != null) {
+            for (String name : welten.getKeys(false)) {
+                umgebung.put(name, welten.getString(name + ".umgebung", "normal").trim()
+                        .toLowerCase(Locale.ROOT));
+            }
+        }
+        return new Gegnerleser.Weltlage(arten, frieden, besitz, umgebung);
     }
 }

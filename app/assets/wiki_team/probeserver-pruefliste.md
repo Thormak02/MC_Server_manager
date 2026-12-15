@@ -417,6 +417,9 @@ Reihenfolge, wenn der Live-Test mit dem Freund ansteht:
 - [ ] **Jaeger:** Mit Beruf Jaeger und ohne gleich viel Schaden - der Jaeger bekommt den groesseren Anteil (125 %).
 - [ ] **Weltreset:** Kornmark-Ordner neu anlegen lassen, Start - Zeile "kornmark ist neu angelegt - n Abklingzeiten geleert".
 - [ ] **Lava-Sieg:** Boss ueberwiegend mit Lava toeten - Beute ja, kein Geld, Kampfzeile VERFALLEN.
+- [ ] **Brand-Sieg (G48):** Den Erntewaechter (Kornmark) allein mit Feueraspekt II oder Flammenpfeilen besiegen, zwischen den Schlaegen ruhig ein paar Sekunden brennen lassen - Topf ausgezahlt (Kampfzeile SIEG), nicht VERFALLEN. Gegenprobe: einmal schlagen, dann den Boss nur noch in Lava brennen lassen - VERFALLEN. Zu zweit: wer zuletzt traf, bekommt den Brand (Anteile im Verlauf vergleichen).
+- [ ] **Glutmutter-Rueckschlag (G48):** Einen Feuerball der Glutmutter zurueckschlagen - der Aufprall zieht 12 ab, die Explosion nichts; direkt danach ein Pfeil oder Schlag innerhalb einer halben Sekunde zaehlt nur ueber dem Aufprall (Trefferschutz bleibt), die Glutmutter faellt nicht auf einen Schlag.
+- [ ] **Leser-Klagen (G48):** In der Live-`gegner.yml` unter einer Art `immun: [fal]` und bei einem `ruf` `wesen: wolff` eintragen, `/freimarken neuladen` - beide Zeilen stehen als Klage im Protokoll; zuruecksetzen und neu laden.
 
 ## Dialogeingabe (W45 und H44, Bahn Z47)
 - [ ] **Eingabefenster und Tod/Weltwechsel (W45):** Ein Eingabefenster (zum Beispiel Namensschild oder Gast einladen) offen lassen, sterben und respawnen, in einem zweiten Durchgang die Welt wechseln (Portal), dann [Weiter] klicken: der Text MUSS ankommen. Gemessen werden soll, dass Paper dem Rueckruf dasselbe Spielerobjekt gibt wie `Bukkit.getPlayer`; sonst verwirft der Riegel jede Texteingabe still und das Protokoll hat eine Warnzeile. Danach ein Fenster offen lassen, ab- und wieder anmelden und [Weiter] klicken: der Text darf NICHT ankommen.

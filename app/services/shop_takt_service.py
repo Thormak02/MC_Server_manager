@@ -1066,8 +1066,14 @@ def _satz_wartet(beleg: ShopBestellung, vorige: ShopBestellung) -> str:
     return satz
 
 
-def _befehl_und_erwartung(db: Session, beleg: ShopBestellung) -> tuple[str, dict[str, Any]]:
-    """Die Konsolenzeile - NUR aus geprueften Teilen - und was der Beleg tragen muss."""
+def _befehl_und_erwartung(db: Session, beleg: ShopBestellung,
+                          server=None) -> tuple[str, dict[str, Any]]:
+    """Die Konsolenzeile - NUR aus geprueften Teilen - und was der Beleg tragen muss.
+
+    Der Gutscheinhash: HMAC mit dem Codegeheimnis, das das Plugin DIESES Servers hat
+    (``code_geheimnis_service.fuer_server``), sonst SHA-256 [S48]. Ein Beleg in einer
+    anderen gueltigen Form passt weiter (``code_hash_alt``, siehe ``_annehmbar``) - eine
+    Nummer wird nie in der anderen Form neu gesendet."""
     nummer = beleg.nummer
     if not shop.MUSTER_NUMMER.match(nummer):
         raise shop.ShopFehler("Die Bestellnummer hat nicht die Form FM-XXXXXXXX.")
@@ -1080,12 +1086,35 @@ def _befehl_und_erwartung(db: Session, beleg: ShopBestellung) -> tuple[str, dict
             raise shop.ShopFehler("Der Empfaenger ist keine UUID.")
         return ("freimarken freischaltung gold " + nummer + " " + beleg.empfaenger + " "
                 + str(gold), {"art": "gold", "spieler": beleg.empfaenger, "goldmark": gold})
+    from app.services import code_geheimnis_service
+
     code = shop.leite_code_ab(shop.gutschein_geheimnis(db), nummer)
-    pruefsumme = shop.code_hash(code)
+    geheimnis = code_geheimnis_service.fuer_server(server) if server is not None else None
+    pruefsumme = shop.code_hash(code, geheimnis)
     if not shop.MUSTER_HASH.match(pruefsumme):
         raise shop.ShopFehler("Der Hash hat nicht die Form von 64 Hexzeichen.")
+    erwartet: dict[str, Any] = {"art": "gutschein", "code_hash": pruefsumme, "goldmark": gold}
+    alt = [form for form in _annehmbar(code, server) if form != pruefsumme]
+    if alt:
+        erwartet["code_hash_alt"] = alt
     return ("freimarken freischaltung gutschein " + nummer + " " + pruefsumme + " "
-            + str(gold), {"art": "gutschein", "code_hash": pruefsumme, "goldmark": gold})
+            + str(gold), erwartet)
+
+
+def _annehmbar(code: str, server) -> list[str]:
+    """Jede Form, in der der Gutscheinbeleg beim Plugin stehen darf [S48]: mit der Abschrift
+    des Servers, mit der Quelle (die Abschrift fehlt etwa nach einer Wiederherstellung -
+    Sicherungen tragen sie nie) und SHA-256 (Belege von vor dem Geheimnis). Gesendet wird
+    trotzdem nur die Form der Abschrift."""
+    from app.services import code_geheimnis_service
+
+    formen: list[str] = []
+    eigen = code_geheimnis_service.fuer_server(server) if server is not None else None
+    for geheimnis in (eigen, code_geheimnis_service.lies()):
+        for form in shop.code_formen(code, geheimnis):
+            if form not in formen:
+                formen.append(form)
+    return formen
 
 
 def _passt(vorhanden: dict[str, Any], erwartet: dict[str, Any]) -> bool:
@@ -1097,8 +1126,17 @@ def _passt(vorhanden: dict[str, Any], erwartet: dict[str, Any]) -> bool:
             return False
     except (TypeError, ValueError):
         return False
-    for feld in ("spieler", "code_hash"):
-        if feld in erwartet and str(vorhanden.get(feld) or "").lower() != erwartet[feld]:
+    from app.services import code_geheimnis_service
+
+    if "spieler" in erwartet and str(vorhanden.get("spieler") or "").lower() != erwartet[
+            "spieler"]:
+        return False
+    if "code_hash" in erwartet:
+        # Zeitkonstant und in jeder Form, die gelten darf [S48].
+        steht = vorhanden.get("code_hash")
+        formen = [erwartet["code_hash"]] + list(erwartet.get("code_hash_alt") or [])
+        treffer = [code_geheimnis_service.gleich(steht, form) for form in formen]
+        if not any(treffer):
             return False
     return True
 
@@ -1168,7 +1206,7 @@ def _sende(db: Session, beleg: ShopBestellung, server, befehl: str) -> bool:
 
 
 def _freischalten_beleg(db: Session, beleg: ShopBestellung, server) -> bool:
-    befehl, erwartet = _befehl_und_erwartung(db, beleg)
+    befehl, erwartet = _befehl_und_erwartung(db, beleg, server)
     # Ob eine Goldbestellung auf eine vorige wartet, fragt _bearbeite_eine schon VOR der
     # Vertragsbestaetigung - hier ein zweites Mal verdeckte es jene Stelle.
     vorhanden = _beleg_beim_plugin(server, beleg.nummer)
@@ -1211,9 +1249,13 @@ def _code_fuer_mail(db: Session, beleg: ShopBestellung, server) -> str:
     Neu abgeleitet und gegen den Beleg gehalten: Hat sich das Geheimnis geaendert,
     verspraeche die Mail einen Code, den /gutschein nicht kennt.
     """
+    from app.services import code_geheimnis_service
+
     code = shop.leite_code_ab(shop.gutschein_geheimnis(db), beleg.nummer)
     vorhanden = _beleg_beim_plugin(server, beleg.nummer) if server is not None else None
-    if vorhanden is None or str(vorhanden.get("code_hash") or "").lower() != shop.code_hash(code):
+    steht = vorhanden.get("code_hash") if vorhanden is not None else None
+    treffer = [code_geheimnis_service.gleich(steht, form) for form in _annehmbar(code, server)]
+    if vorhanden is None or not any(treffer):
         _halte_an(db, beleg, "Der Gutscheincode passt nicht zum Beleg beim Plugin - die "
                              "Mail mit dem Code ist angehalten.")
         return ""

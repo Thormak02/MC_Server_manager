@@ -126,7 +126,8 @@ class BahnF8Test {
     private static final Set<String> KEINE_SAMMLUNG = Set.of(
             "wirtschaft", "moderation", "team", "ortsmenue",   // feste Oberabschnitte
             "freistaedte.ausbau",                              // nur ausbau.stufen darunter
-            "muenzhaus.kosmetik",                              // nur posten (JE_BLATT) darunter
+            // [R49 A] muenzhaus.kosmetik traegt jetzt das Blatt hoechstens-posten - kein
+            // Abschnitt nur aus Abschnitten mehr.
             "vorrat",                                          // feste Waren (Vorratsart) [A31]
             "hochwald",                                        // nur sicherung darunter [V45]
             "jagd.belohnung",                                  // geschafft, wochenbester

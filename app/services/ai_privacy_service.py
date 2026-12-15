@@ -83,7 +83,7 @@ _NAME_MUSTER = [
 # "auth" ohne "author": Jede fabric.mod.json und jede plugin.yml traegt "authors", und
 # ein Name dort ist kein Geheimnis. "authorization" und "authorisation" bleiben drin.
 _GEHEIM_STARK = (r"(?:secret|passwor[dt]|passwd|api[_-]?key|apikey|access[_-]?key|"
-                 r"private[_-]?key|credential|auth(?!or(?!i[sz]))|bearer)")
+                 r"private[_-]?key|credential|auth(?!or(?!i[sz]))|bearer|geheimnis)")
 _GEHEIM_ZAEHLBAR = r"(?:token)"
 _GEHEIM_WORT = r"(?:" + _GEHEIM_STARK + r"|" + _GEHEIM_ZAEHLBAR + r")"
 

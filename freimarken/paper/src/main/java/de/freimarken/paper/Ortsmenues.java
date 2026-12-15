@@ -153,6 +153,60 @@ final class Ortsmenues implements Menuewache.Seitenwechsel {
         this.hausschuld = seiten;
     }
 
+    // RUNDE 49 [13.12.2026, N49]: Felder und gib-Methoden der Seiten, je Bahn UEBER ihrem
+    // Anker. Einen neuen Ort meldet die Bahn in FreimarkenPlugin (ihre Anmeldung) ueber
+    // melde(...), nicht in meldeAlteOrte.
+    /**
+     * Haengt die Seite "Drachenabend" an den gemeldeten Ort {@code menue} [14.12.2026, R49b
+     * F49b] - die Drachenwartin ({@code menue: drachenflug}). Seiten mit
+     * {@link Drachenabendseite#SEITE} zeichnet die Drachenabendseite, alle anderen der Ort
+     * wie bisher; seine Startseite bekommt den Knopf (eine Reihe mehr). Recht und Seiten des
+     * Ortes bleiben.
+     *
+     * @return ob der Ort gemeldet war (sonst bleibt alles unveraendert)
+     */
+    boolean gibDrachenabendseite(String menue, Drachenabendseite seite) {
+        Eintrag alt = register.get(menue);
+        if (alt == null || seite == null) {
+            return false;
+        }
+        register.put(menue, new Eintrag((wer, figur, s) -> {
+            if (s != null && s.startsWith(Drachenabendseite.SEITE)) {
+                return seite.seite(s);
+            }
+            Menuetafel tafel = alt.seite().seite(wer, figur, s);
+            return s == null || Figurmenue.START.equals(s) ? seite.mitKnopf(tafel) : tafel;
+        }, alt.recht()));
+        return true;
+    }
+    // BAHN-F-R49: Drachenwaerter-Seite (naechster Drachenabend) - Felder direkt UEBER dieser Zeile
+    //
+    // Bahn G: die Seite "Ueberfaelle" an der Jaeger-Figur.
+    //
+    /**
+     * Haengt die Seite "Ueberfaelle" an den gemeldeten Ort {@code menue} [13.12.2026, R49
+     * G] - die Jaeger-Figur (Lockmittel-Haendler). Seiten mit {@link Ueberfallseite#SEITE}
+     * zeichnet die Ueberfallseite, alle anderen der Ort wie bisher; seine Startseite bekommt
+     * den Knopf. Recht und Seiten des Ortes bleiben, wie sie sind.
+     *
+     * @return ob der Ort gemeldet war (sonst bleibt alles unveraendert)
+     */
+    boolean gibUeberfallseite(String menue, Ueberfallseite seite) {
+        Eintrag alt = register.get(menue);
+        if (alt == null || seite == null) {
+            return false;
+        }
+        register.put(menue, new Eintrag((wer, figur, s) -> {
+            if (s != null && s.startsWith(Ueberfallseite.SEITE)) {
+                return seite.seite(wer, s);
+            }
+            Menuetafel tafel = alt.seite().seite(wer, figur, s);
+            return s == null || Figurmenue.START.equals(s) ? seite.mitKnopf(tafel, wer) : tafel;
+        }, alt.recht()));
+        return true;
+    }
+    // BAHN-G-R49: Ueberfall-Seite - Felder und gib-Methoden direkt UEBER dieser Zeile
+
     /**
      * Meldet ein Ortsmenue an [08.12.2026, R0] - die EINE Stelle, an der ein neuer Ort
      * dazukommt. Danach oeffnet die Figur mit diesem {@code menue} die Seiten, aber nur
@@ -865,6 +919,13 @@ final class Ortsmenues implements Menuewache.Seitenwechsel {
                 Einsatz.von("befehl", befehl))
                 .clickEvent(ClickEvent.suggestCommand("/" + befehl + " ")));
     }
+
+    // RUNDE 49 [13.12.2026, N49]: die Seiten-Methoden, je Bahn UEBER ihrem Anker.
+    // BAHN-F-R49: Drachenwaerter-Seite - Methoden direkt UEBER dieser Zeile
+    //
+    // Bahn G: die Ueberfall-Seite (Ueberfallseite baut die Tafel).
+    //
+    // BAHN-G-R49: Ueberfall-Seite - Methoden direkt UEBER dieser Zeile
 
     /** Spielt einen Klang nur fuer diesen Spieler - leer oder unbekannt: still. */
     static void klinge(Player wer, String schluessel) {

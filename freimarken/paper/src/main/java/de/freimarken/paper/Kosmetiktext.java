@@ -332,4 +332,9 @@ final class Kosmetiktext {
     private static String name(Sprache sprache, Kosmetikposten posten) {
         return sprache.wort(new Muenzname(posten.schluessel()), Einsatz.keine());
     }
+
+    /** Der Name eines Postens fuer das Menue [K48] - derselbe wie in den Saetzen der Befehle. */
+    static String postenname(Sprache sprache, Kosmetikposten posten) {
+        return name(sprache, posten);
+    }
 }

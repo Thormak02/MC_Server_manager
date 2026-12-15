@@ -14,6 +14,9 @@ enum GegnerSatz implements Satz {
     BEUTE_VOLL("gegner.beute-voll", Art.SATZ),
     BEUTE_BODEN("gegner.beute-boden", Art.SATZ),
     TITEL_NEU("gegner.titel-neu", Art.SATZ, "siege"),
+    // Der Wochenbeste Bezwinger [B48]: an alle, und an ihn selbst.
+    WOCHENBESTER("gegner.wochenbester-ansage", Art.SATZ, "name", "siege"),
+    WOCHENBESTER_DU("gegner.wochenbester-du", Art.SATZ, "siege", "betrag"),
     LOCKMITTEL_VORLAUF("gegner.lockmittel.vorlauf", Art.SATZ, "name", "sekunden"),
     LOCKMITTEL_ORT("gegner.lockmittel.ort", Art.SATZ),
     LOCKMITTEL_WELT("gegner.lockmittel.welt", Art.SATZ),
@@ -38,7 +41,38 @@ enum GegnerSatz implements Satz {
     MENUE_JA_NAME("gegner.menue.ja.name", Art.SATZ, "name"),
     MENUE_JA_ERKLAERUNG("gegner.menue.ja.erklaerung", Art.SATZ, "gegner", "preis"),
     MENUE_ZURUECK_NAME("gegner.menue.zurueck.name", Art.SATZ),
-    MENUE_ZURUECK_ERKLAERUNG("gegner.menue.zurueck.erklaerung", Art.SATZ);
+    MENUE_ZURUECK_ERKLAERUNG("gegner.menue.zurueck.erklaerung", Art.SATZ),
+    // [R49 F] Vanilla-Bosse und Drachenabend
+    VANILLA_OHNE_TOPF("gegner.vanilla.ohne-topf", Art.SATZ, "name"),
+    VANILLA_WITHER_ORT("gegner.vanilla.wither-ort", Art.SATZ, "abstand"),
+    VANILLA_WITHER_GRENZE("gegner.vanilla.wither-grenze", Art.SATZ, "anzahl"),
+    VANILLA_WITHER_KRATER("gegner.vanilla.wither-krater", Art.SATZ, "erbauer"),
+    DRACHE_RITUAL("gegner.drache.ritual", Art.SATZ, "termin"),
+    DRACHE_VORLAUF("gegner.drache.vorlauf", Art.SATZ, "minuten"),
+    DRACHE_ERWACHT("gegner.drache.erwacht", Art.SATZ),
+    DRACHE_WARTET("gegner.drache.wartet", Art.SATZ),
+    // [R49b F49b] Rand des Drachenabends: Erstdrache, Ei, Explosionen, /termine, Seite
+    // der Drachenwartin.
+    DRACHE_ERSTDRACHE("gegner.drache.erstdrache", Art.SATZ),
+    DRACHE_EI("gegner.drache.ei", Art.SATZ),
+    DRACHE_EXPLOSION("gegner.drache.explosion", Art.SATZ),
+    DRACHE_TERMINE("gegner.drache.termine", Art.SATZ, "termin"),
+    DRACHE_MENUE_TITEL("gegner.drache.menue.titel", Art.SATZ),
+    DRACHE_MENUE_KNOPF_NAME("gegner.drache.menue.knopf.name", Art.SATZ),
+    DRACHE_MENUE_KNOPF_ERKLAERUNG("gegner.drache.menue.knopf.erklaerung", Art.SATZ, "termin"),
+    DRACHE_MENUE_TERMIN_NAME("gegner.drache.menue.termin.name", Art.SATZ),
+    DRACHE_MENUE_TERMIN_ERKLAERUNG("gegner.drache.menue.termin.erklaerung", Art.SATZ,
+            "termin", "minuten"),
+    DRACHE_MENUE_LAEUFT_ERKLAERUNG("gegner.drache.menue.termin.laeuft", Art.SATZ, "bis"),
+    DRACHE_MENUE_TOPF_NAME("gegner.drache.menue.topf.name", Art.SATZ),
+    DRACHE_MENUE_TOPF_ERKLAERUNG("gegner.drache.menue.topf.erklaerung", Art.SATZ, "topf",
+            "mindest"),
+    DRACHE_MENUE_REGEL_NAME("gegner.drache.menue.regel.name", Art.SATZ),
+    DRACHE_MENUE_REGEL_ERKLAERUNG("gegner.drache.menue.regel.erklaerung", Art.SATZ, "netz"),
+    // [R49b F49c] Wither ohne Abstand, Grenze der Welt; die Ansage eines Bausteins
+    VANILLA_WITHER_ORT_FREI("gegner.vanilla.wither-ort-frei", Art.SATZ),
+    VANILLA_WITHER_GRENZE_WELT("gegner.vanilla.wither-grenze-welt", Art.SATZ, "anzahl"),
+    PHASE("gegner.phase", Art.SATZ, "name", "text");
 
     private final String pfad;
     private final Art art;

@@ -1311,6 +1311,129 @@
 </section>
 {% else %}
 
+{% if farm %}
+{# DER FARMSCHUTZ [R49, Bahn E]: Schalter je Regel und die Liste der Farmgebiete. Jedes hat
+   sein eigenes Formular - eine ganze Liste schreibt ein anderer Schreiber als der Skalar der
+   Felder darunter. #}
+<section class="card" id="farm-regeln">
+    <h2>Schalter je Regel</h2>
+    {% for meldung in farm.fehler %}<p><strong>{{ meldung }}</strong></p>{% endfor %}
+    {% if farm.regeln %}
+    <p class="muted">
+        Ein Haken schaltet die Regel ein, ohne Haken ist sie aus. Gespeichert wird die Liste
+        <code>farmschutz.regeln</code>; wirksam wird sie mit <code>/freimarken neuladen</code>.
+        Eine neue Regel vorher den Spielern ankuendigen &ndash; bestehende Farmen bleiben
+        stehen und liefern danach nichts.
+    </p>
+    <form method="post" action="/freimarken/{{ server.id }}/farmschutz/regeln">
+        <input type="hidden" name="stand" value="{{ farm.regeln.stand }}">
+        <table>
+            <thead>
+                <tr><th>An</th><th>Regel</th><th>Bereich</th><th>Ab Werk</th><th>Was sie tut</th></tr>
+            </thead>
+            <tbody>
+                {% for s in farm.regeln.schalter %}
+                <tr>
+                    <td><input type="checkbox" name="regel:{{ s.name }}" value="on"
+                               {% if s.an %}checked{% endif %}
+                               {% if not darf_aendern %}disabled{% endif %}></td>
+                    <td><code>{{ s.name }}</code></td>
+                    <td>{{ s.bereich }}</td>
+                    <td>{% if s.ab_werk %}an{% else %}aus{% endif %}</td>
+                    <td class="muted">{{ s.erklaerung }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if farm.regeln.unbekannt %}
+        <p><strong>Namen in der Liste, die das Plugin nicht kennt:</strong>
+            {% for n in farm.regeln.unbekannt %}<code>{{ n }}</code> {% endfor %}
+            &ndash; sie werden beim Speichern entfernt.</p>
+        {% endif %}
+        {% if farm.regeln.welten %}
+        <p class="muted">Eigene Listen je Welt (<code>farmschutz.welten</code>) gelten STATT
+            dieser Liste und werden im Dateieditor gepflegt:
+            {% for welt, namen in farm.regeln.welten.items() %}
+            <code>{{ welt }}</code> ({{ namen|length }} Regeln){% if not loop.last %}, {% endif %}
+            {% endfor %}.</p>
+        {% endif %}
+        {% if darf_aendern %}
+        <label for="grund-regeln">Grund der Aenderung (steht im Protokoll)</label>
+        <input type="text" id="grund-regeln" name="grund" maxlength="500"
+               placeholder="z.B. Dorf-Regel zucht eingeschaltet">
+        <button type="submit">Regeln speichern</button>
+        {% endif %}
+    </form>
+    {% endif %}
+</section>
+
+<section class="card" id="farm-gebiete">
+    <h2>Farmgebiete</h2>
+    {% if farm.gebiete %}
+    <p class="muted">
+        Nur in diesen Gebieten stehen Server-Spawner, die nie erschoepfen. Ein Gebiet hat einen
+        Namen (Kleinbuchstaben, Ziffern, - und _), eine Welt und zwei Ecken
+        <code>x y z</code> (oder <code>x z</code> fuer ein Rechteck ueber die ganze Hoehe); die Ecken werden geordnet gespeichert. Ab Werk gibt es keines.
+        Zum Entfernen den Haken setzen, zum Anfuegen die leere Zeile ausfuellen.
+    </p>
+    <form method="post" action="/freimarken/{{ server.id }}/farmschutz/gebiete">
+        <input type="hidden" name="stand" value="{{ farm.gebiete.stand }}">
+        <table>
+            <thead>
+                <tr><th>Name</th><th>Welt</th><th>Ecke von (x y z)</th><th>Ecke bis (x y z)</th><th>Entfernen</th></tr>
+            </thead>
+            <tbody>
+                {% for g in farm.gebiete.gebiete %}
+                <tr>
+                    <td><input type="text" name="gebiet_name" value="{{ g.name }}" maxlength="40"
+                               {% if not darf_aendern %}disabled{% endif %}></td>
+                    <td><select name="gebiet_welt" {% if not darf_aendern %}disabled{% endif %}>
+                        {% for w in farm.gebiete.welten %}
+                        <option value="{{ w }}" {% if w == g.welt %}selected{% endif %}>{{ w }}</option>
+                        {% endfor %}
+                        {% if g.welt not in farm.gebiete.welten %}
+                        <option value="{{ g.welt }}" selected>{{ g.welt }} (unbekannt)</option>
+                        {% endif %}
+                    </select></td>
+                    <td><input type="text" name="gebiet_von" value="{{ g.von|join(' ') }}"
+                               {% if not darf_aendern %}disabled{% endif %}></td>
+                    <td><input type="text" name="gebiet_bis" value="{{ g.bis|join(' ') }}"
+                               {% if not darf_aendern %}disabled{% endif %}></td>
+                    <td><input type="checkbox" name="loeschen" value="{{ loop.index0 }}"
+                               {% if not darf_aendern %}disabled{% endif %}></td>
+                </tr>
+                {% endfor %}
+                {% if darf_aendern %}
+                <tr>
+                    <td><input type="text" name="gebiet_name" value="" maxlength="40"
+                               placeholder="neues-gebiet"></td>
+                    <td><select name="gebiet_welt">
+                        {% for w in farm.gebiete.welten %}<option value="{{ w }}">{{ w }}</option>{% endfor %}
+                    </select></td>
+                    <td><input type="text" name="gebiet_von" value="" placeholder="x y z"></td>
+                    <td><input type="text" name="gebiet_bis" value="" placeholder="x y z"></td>
+                    <td></td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+        {% if farm.gebiete.unlesbar %}
+        <p><strong>Nicht lesbare Eintraege in der Datei:</strong>
+            {% for n in farm.gebiete.unlesbar %}<code>{{ n }}</code> {% endfor %}
+            &ndash; sie werden beim Speichern entfernt (Welt, von und bis fehlen oder sind keine
+            Zahlen).</p>
+        {% endif %}
+        {% if darf_aendern %}
+        <label for="grund-gebiete">Grund der Aenderung (steht im Protokoll)</label>
+        <input type="text" id="grund-gebiete" name="grund" maxlength="500"
+               placeholder="z.B. Gebiet Eisenfarm angelegt">
+        <button type="submit">Farmgebiete speichern</button>
+        {% endif %}
+    </form>
+    {% endif %}
+</section>
+{% endif %}
+
 <form method="post" action="/freimarken/{{ server.id }}/{{ aktiv }}">
     {% for gruppe in inhalt.gruppen %}
     <section class="card">

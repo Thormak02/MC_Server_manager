@@ -674,6 +674,8 @@ enum MarkSatz implements Satz {
     // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
     VERLAUF_GRUND_HOCHWALD_SICHERUNG("mark.verlauf.grund.hochwald-sicherung", Art.WORT),
     // BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
+    VERLAUF_GRUND_GEGNER_WOCHENBESTER("mark.verlauf.grund.gegner-wochenbester", Art.WORT),
+    // BAHN-B48: neue Eintraege direkt UEBER dieser Zeile
 
     /**
      * Die Tafel des Muenzhauses - der Kopf von {@code /mark muenzhaus} [Teil G].

@@ -313,13 +313,29 @@ final class Werkstattwache implements Listener {
         }
     }
 
-    /** Handel: ein Angebot mit Mending wird nicht verkauft. */
+    /**
+     * Die Frage der Dorfwache [13.12.2026, R49 Bahn D]: Gibt dieser Kauf dem Spieler keine
+     * Erfahrung (Regel handels-xp)? Gesetzt bei der Anmeldung der Runde 49, geleert beim
+     * Beenden; ohne sie bleibt der Handel, wie er war. Eine Naht und kein zweiter Hoerer:
+     * Dieser Riegel ist der eine am Handel.
+     */
+    static volatile java.util.function.Predicate<PlayerPurchaseEvent> handelsXpSperre;
+
+    /**
+     * Handel: ein Angebot mit Mending wird nicht verkauft. Dazu, wenn die Dorfwache es
+     * verlangt (handels-xp), faellt die Erfahrung des Kaufs weg.
+     */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void beimHandel(PlayerPurchaseEvent ereignis) {
         if (werte.sperrt(Weg.MENDING_HANDEL)
                 && hand.lies(ereignis.getTrade().getResult()).mending()) {
             ereignis.setCancelled(true);
             melde(ereignis.getPlayer(), WacheSatz.WERKSTATT_MENDING, MELDEPAUSE_MS);
+            return;
+        }
+        java.util.function.Predicate<PlayerPurchaseEvent> ohneErfahrung = handelsXpSperre;
+        if (ohneErfahrung != null && ohneErfahrung.test(ereignis)) {
+            ereignis.setRewardExp(false);
         }
     }
 

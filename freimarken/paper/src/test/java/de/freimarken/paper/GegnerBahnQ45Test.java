@@ -56,16 +56,17 @@ class GegnerBahnQ45Test {
     void ausgelieferteDatei() {
         Gegnerleser.Ergebnis e = ausgeliefert();
         assertEquals(List.of(), e.klagen());
-        assertEquals(30, e.werte().arten().size());
+        assertEquals(37, e.werte().arten().size()); // [R49 A] + 5 Vanilla-Bosse, 2 Hauptleute
         assertEquals(new TreeSet<>(Set.of("hochwald", "kornmark", "vogtei", "stollenberg",
                 "nether", "end", "wolkenwerder", "hafenwerder")),
                 new TreeSet<>(e.werte().welten().keySet()));
     }
 
     @Test
-    @DisplayName("45q-p2 Obergrenze der Vorgabe: 11.000 Mark je Runde, 2 Runden - 22.000 Mark je Tag")
+    @DisplayName("45q-p2 Obergrenze der Vorgabe: Minibosse 22.000 Mark je Tag, dazu die"
+            + " Vanilla-Bosse 8.300 [R49 A] - 30.300")
     void obergrenzeVorgabe() {
-        assertEquals(22_000L, Gegnerleser.obergrenzeJeTag(ausgeliefert().werte()));
+        assertEquals(30_300L, Gegnerleser.obergrenzeJeTag(ausgeliefert().werte()));
     }
 
     @Test
@@ -277,8 +278,14 @@ class GegnerBahnQ45Test {
                 n++;
             }
         }
-        assertEquals(7, n);
+        assertEquals(21, n); // [B48] je Welt 1, 10 und 50 Siege: 7 + 14
         assertEquals("kornmark", gegner.getString("titel.zaehlt-als.vogtei"));
+        // [B48] Der Wochenbeste Bezwinger: ein Titel nur-belohnung, 1500 Mark.
+        String woche = "muenzhaus.kosmetik.posten."
+                + gegner.getString("titel.wochenbester.kosmetik");
+        assertEquals("titel", config.getString(woche + ".art"), woche);
+        assertTrue(config.getBoolean(woche + ".nur-belohnung"), woche);
+        assertEquals(1500, gegner.getInt("titel.wochenbester.mark"));
     }
 
     @Test

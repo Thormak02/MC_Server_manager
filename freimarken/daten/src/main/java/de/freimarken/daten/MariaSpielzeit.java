@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -135,10 +136,74 @@ public final class MariaSpielzeit implements Spielzeitablage {
                     + " COALESCE(SUM(taetig_sekunden), 0) AS taetig_gesamt"
                     + " FROM spielzeit GROUP BY spieler ORDER BY spieler";
 
-    private final Datenbank datenbank;
+    /**
+     * Woher der Schreibzug seine Verbindung nimmt - und wie er eine verstellte loswird
+     * [13.12.2026, H49].
+     *
+     * <p>Zwei Wege, und sie duerfen sich nicht kreuzen. Der Hauptfaden schreibt ueber die
+     * gemeinsame Verbindung und verwirft sie mit {@link Datenbank#verwerfen()}. Der
+     * Zwischenstand-Faden schreibt ueber {@link Datenbank#spielzeitverbindung()} - auf ihm
+     * gaebe {@link Datenbank#verbindung()} die LESENDE Verbindung der Strafwache, und
+     * {@link Datenbank#verwerfen()} schloesse genau die.
+     */
+    interface Leitung {
 
+        Connection hole() throws SQLException;
+
+        /** Nach einem gescheiterten Zuruecksetzen von autoCommit: weg damit. */
+        void verwirf();
+    }
+
+    /**
+     * Die Reihenfolge der Zeilen im Stapel: nach Spieler, dann Tag [H49]. Seit es zwei
+     * Schreibwege gibt, koennen sich zwei Zuege derselben Zeilen annehmen; in derselben
+     * Reihenfolge gesperrt, warten sie aufeinander statt sich zu verklemmen. Am Ergebnis
+     * aendert die Reihenfolge nichts - Fortschreiben ist additiv.
+     */
+    private static final Comparator<Zuschlag> ZEILENFOLGE = Comparator
+            .comparing((Zuschlag zuschlag) -> zuschlag.spieler().toString())
+            .thenComparing(Zuschlag::tag);
+
+    private final Datenbank datenbank;
+    private final Leitung leitung;
+
+    /** Der Hauptfaden: geschrieben und gelesen wird ueber {@link Datenbank#verbindung()}. */
     public MariaSpielzeit(Datenbank datenbank) {
+        this(datenbank, new Leitung() {
+            @Override
+            public Connection hole() throws SQLException {
+                return datenbank.verbindung();
+            }
+
+            @Override
+            public void verwirf() {
+                datenbank.verwerfen();
+            }
+        });
+    }
+
+    private MariaSpielzeit(Datenbank datenbank, Leitung leitung) {
         this.datenbank = datenbank;
+        this.leitung = leitung;
+    }
+
+    /**
+     * Die Fassung fuer den Zwischenstand-Faden [13.12.2026, H49]: Sie SCHREIBT ueber die
+     * eigene {@link Datenbank#spielzeitverbindung() Spielzeitverbindung} und verwirft nur
+     * diese. Gelesen wird wie in der Hauptfassung (der Faden liest nicht).
+     */
+    public static MariaSpielzeit nebenfaden(Datenbank datenbank) {
+        return new MariaSpielzeit(datenbank, new Leitung() {
+            @Override
+            public Connection hole() throws SQLException {
+                return datenbank.spielzeitverbindung();
+            }
+
+            @Override
+            public void verwirf() {
+                datenbank.schliesseSpielzeitverbindung();
+            }
+        });
     }
 
     @Override
@@ -161,13 +226,25 @@ public final class MariaSpielzeit implements Spielzeitablage {
             // und keine leere Transaktion - das laeuft im Hauptfaden des Spielservers.
             return;
         }
+        Connection c;
         try {
-            Connection c = datenbank.verbindung();
+            c = leitung.hole();
+        } catch (SQLException | RuntimeException keine) {
+            // [H49-Behebung] Keine Verbindung, also auch keine Anweisung: BEWEISBAR nichts
+            // geschrieben. Nur dieser eine Aufruf - ab getAutoCommit ist die Verbindung da,
+            // und was danach scheitert, bleibt unklar (ein Commit kann angekommen sein).
+            throw new Spielzeitablage.OhneVerbindung("Spielzeit nicht fortschreibbar ("
+                    + zuschlaege.size() + " Zuschlaege, keine Verbindung - nichts"
+                    + " geschrieben)", keine);
+        }
+        try {
             boolean vorherAutomatisch = c.getAutoCommit();
             c.setAutoCommit(false);
             try {
                 try (PreparedStatement anfrage = c.prepareStatement(FORTSCHREIBEN)) {
-                    for (Zuschlag zuschlag : zuschlaege) {
+                    List<Zuschlag> geordnet = new ArrayList<>(zuschlaege);
+                    geordnet.sort(ZEILENFOLGE);
+                    for (Zuschlag zuschlag : geordnet) {
                         anfrage.setString(1, zuschlag.spieler().toString());
                         // setObject mit LocalDate und nicht java.sql.Date.valueOf: Ein
                         // java.sql.Date ist ein Millisekundenwert um Mitternacht ORTSZEIT,
@@ -210,7 +287,7 @@ public final class MariaSpielzeit implements Spielzeitablage {
                     // Bliebe autoCommit auf false stehen, landete jeder weitere
                     // Schreibvorgang in einer Transaktion, die niemand mehr committet -
                     // also lieber weg damit, der naechste Zugriff baut eine frische auf.
-                    datenbank.verwerfen();
+                    leitung.verwirf();
                 }
             }
         } catch (SQLException fehler) {

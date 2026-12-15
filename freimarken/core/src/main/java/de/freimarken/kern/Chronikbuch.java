@@ -157,7 +157,7 @@ public final class Chronikbuch {
             return List.of();
         }
         List<Gegnerablage.Kampf> sortiert = siege.stream()
-                .filter(k -> k.stand() == Gegnerablage.Stand.SIEG)
+                .filter(k -> k.stand().istSieg())
                 .sorted(Comparator.comparing(Gegnerablage.Kampf::begonnen)
                         .thenComparing(k -> k.id().toString()))
                 .toList();
@@ -203,7 +203,10 @@ public final class Chronikbuch {
     public static String siegname(Gegnerablage.Kampf k, Gegnerwerte werte,
                            Function<String, String> weltanzeige) {
         Gegnerwerte.Art art = werte.arten().get(k.art());
-        String gegner = art == null || art.anzeige().isBlank() ? k.art() : art.anzeige();
+        // [R49 A] Ein Ueberfall ist keine Art unter arten: - er traegt ueberfall.anzeige.
+        String gegner = art != null && !art.anzeige().isBlank() ? art.anzeige()
+                : k.art().equals(werte.ueberfall().art()) ? werte.ueberfall().anzeige()
+                : k.art();
         String welt = weltanzeige.apply(k.welt());
         String text = werte.chronik().name().replace("{gegner}", gegner)
                 .replace("{welt}", welt == null || welt.isBlank() ? k.welt() : welt).trim();

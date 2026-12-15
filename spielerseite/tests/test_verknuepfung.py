@@ -390,3 +390,89 @@ def test_44m_das_geheimnis_kommt_nur_in_brauchbarer_form():
     assert aus_a != code_geheimnis({"passwort": "44m-probe-b"})
     assert code_geheimnis({"passwort": "x", SCHLUESSEL_CODE_GEHEIMNIS: "cd" * 32}) == \
         bytes([0xCD]) * 32
+
+
+# ------------------------------------------------- [S48] das gemeinsame Geheimnis
+
+# Dieselben festen Werte wie im Plugin (freimarken/core/.../CodegeheimnisTest.java).
+TESTGEHEIMNIS = bytes.fromhex(
+    "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff")
+# HMAC-SHA256(TESTGEHEIMNIS, "ABCD2345") - so legt das Plugin den Code mit Geheimnis ab.
+HMAC_ABCD2345 = "677ea3ef5eda5632820e0f54fd7b495b16054eff9d973139b449edccb48e18da"
+
+
+def test_48s_plugin_schreibt_hmac_seite_findet_ihn():
+    """Ende-zu-Ende ueber den festen Wert: Was das Plugin mit Geheimnis in verknuepfcodes
+    schreibt, findet die Seite mit demselben Geheimnis - und nur damit."""
+    assert V.frageformen("ABCD2345", TESTGEHEIMNIS) == [HMAC_ABCD2345, FESTER_HASH]
+    assert V.frageformen("ABCD2345", None) == [FESTER_HASH]
+
+    a = baue(quelle=Probenbank())
+    lege_code(a.quelle, SPIELER_A, START + timedelta(minutes=5), h=HMAC_ABCD2345)
+    ohne = V.loese_ein(CODE, "203.0.113.7", quelle=a.quelle, bremse=a.laufzeit.bremse,
+                       uhr=a.uhr)
+    assert ohne.ausgang is V.Ausgang.UNGUELTIG
+    mit = V.loese_ein(CODE, "203.0.113.8", quelle=a.quelle, bremse=a.laufzeit.bremse,
+                      uhr=a.uhr, geheimnis=TESTGEHEIMNIS, geteilt=TESTGEHEIMNIS)
+    assert mit.ausgang is V.Ausgang.VERKNUEPFT and mit.spieler == SPIELER_A
+    assert set(a.quelle.eingeloest) == {HMAC_ABCD2345}
+
+
+def test_48s_alte_sha_zeile_des_plugins_gilt_weiter():
+    """Uebergang: Ein Code, den das Plugin VOR dem Geheimnis ausgestellt hat, steht noch
+    bis zu seiner Frist als SHA-256 da - die Seite findet ihn trotzdem."""
+    a = baue(quelle=Probenbank())
+    lege_code(a.quelle, SPIELER_B, START + timedelta(minutes=5))
+    mit = V.loese_ein(CODE, "203.0.113.7", quelle=a.quelle, bremse=a.laufzeit.bremse,
+                      uhr=a.uhr, geheimnis=TESTGEHEIMNIS, geteilt=TESTGEHEIMNIS)
+    assert mit.ausgang is V.Ausgang.VERKNUEPFT and mit.spieler == SPIELER_B
+
+
+def test_48s_einloesung_mit_kennwort_ableitung_bleibt_verbraucht():
+    """Wechselt die Ablage von der Kennwort-Ableitung (M44) auf das gemeinsame Geheimnis,
+    wird die alte Zeile umgeschrieben - der Code ist nicht ein zweites Mal einloesbar."""
+    from spielerseite.zugang import abgeleitetes_geheimnis
+
+    abgeleitet = abgeleitetes_geheimnis({"passwort": "48s-probe"})
+    b = baue()
+    b.quelle.eingeloest[V.ablage_hash("ABCD2345", abgeleitet)] = {
+        "spieler": SPIELER_A, "eingeloest_am": naiv(START)}
+    b.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
+    alt = V.loese_ein(CODE, "203.0.113.7", quelle=b.quelle, bremse=b.laufzeit.bremse,
+                      uhr=b.uhr, geheimnis=TESTGEHEIMNIS, geteilt=TESTGEHEIMNIS,
+                      frueher=(abgeleitet,))
+    assert alt.ausgang is V.Ausgang.UNGUELTIG
+    assert set(b.quelle.eingeloest) == {HMAC_ABCD2345}
+
+
+def test_48s_die_geheimnisse_werden_neu_gelesen_wenn_die_datei_sich_aendert(tmp_path):
+    """Der Manager traegt code.geheimnis waehrend des Betriebs ein - die Seite merkt es
+    beim naechsten Versuch, ohne Neustart. Ohne gemeinsames Geheimnis EINE Meldung."""
+    from spielerseite.zugang import Codegeheimnisse, abgeleitetes_geheimnis
+
+    datei = tmp_path / "zugang.properties"
+    datei.write_text("benutzer=spielerseite" + chr(10) + "passwort=48s-probe" + chr(10),
+                     encoding="utf-8", newline=chr(10))
+    gemeldet: list[int] = []
+    quelle = Codegeheimnisse(datei, lambda: gemeldet.append(1))
+    abgeleitet = abgeleitetes_geheimnis({"passwort": "48s-probe"})
+    assert quelle.stand() == (abgeleitet, None, ())
+    assert quelle.stand() == (abgeleitet, None, ()) and gemeldet == [1]
+
+    with datei.open("a", encoding="utf-8", newline=chr(10)) as aus:
+        aus.write("code.geheimnis=" + TESTGEHEIMNIS.hex() + chr(10))
+    assert quelle.stand() == (TESTGEHEIMNIS, TESTGEHEIMNIS, (abgeleitet,))
+    assert gemeldet == [1]
+    assert "0011" not in repr(quelle) and "48s-probe" not in repr(quelle)
+
+
+def test_48s_das_gemeinsame_geheimnis_hat_dieselbe_form_wie_im_plugin():
+    from spielerseite.zugang import SCHLUESSEL_CODE_GEHEIMNIS, geteiltes_geheimnis
+
+    hexa = TESTGEHEIMNIS.hex()
+    assert geteiltes_geheimnis({SCHLUESSEL_CODE_GEHEIMNIS: " " + hexa.upper() + " "}) == \
+        TESTGEHEIMNIS
+    for roh in (hexa[:62], hexa + "a", hexa[:2] + "  " + hexa[2:], "zz" * 32):
+        assert geteiltes_geheimnis({SCHLUESSEL_CODE_GEHEIMNIS: roh}) is None, roh
+    # Die Kennwort-Ableitung kennt das Plugin nicht - sie ist nie das gemeinsame.
+    assert geteiltes_geheimnis({"passwort": "x"}) is None

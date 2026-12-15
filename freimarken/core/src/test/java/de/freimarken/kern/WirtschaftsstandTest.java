@@ -653,7 +653,9 @@ class WirtschaftsstandTest {
                 // [09.12.2026, C14] +2 Pferdekosmetik.
                 // [12.12.2026, I44] +2 weitere Heimatpunkte.
                 // [Q45 G3] +7 Titel der Minibosse (Merge 45: 55 + 2 + 7 = 64).
-                "muenzhaus.kosmetik.posten: 64 -> 4 Namen, dazu: titel-neu, weg:"
+                // [B48] +14 Titelstufen 10/50 und +1 Wochenbester Bezwinger: 79.
+                // [R49 A] +10 Titelleitern der Vanilla-Bosse und Dorfretter: 89.
+                "muenzhaus.kosmetik.posten: 89 -> 4 Namen, dazu: titel-neu, weg:"
                         + " chatfarbe-himmel, chatfarbe-moos, chatfarbe-rose,"
                         + " feuerwerk-blaukugel, feuerwerk-goldstern, feuerwerk-rotgold,"
                         + " feuerwerk-silvester, flugspur-wolke, haustier-ferkel,"
@@ -669,17 +671,31 @@ class WirtschaftsstandTest {
                         + " reitspur-staub, stadtbanner-kreuz,"
                         + " stadtbanner-schraegkreuz,"
                         // [Q45 G3] die Titel der Minibosse
+                        + " titel-bezwinger-der-woche,"
                         + " titel-bezwinger-end, titel-bezwinger-hafenwerder,"
                         + " titel-bezwinger-hochwald, titel-bezwinger-kornmark,"
                         + " titel-bezwinger-nether, titel-bezwinger-stollenberg,"
                         + " titel-bezwinger-wolkenwerder,"
+                        // [R49 A] die Titelleitern der Vanilla-Bosse und der Dorfretter
+                        + " titel-dorfretter, titel-drachenbann, titel-drachentoeter,"
                         + " titel-entdecker, titel-erntedank,"
                         + " titel-faehrtenleser, titel-goenner, titel-hafenkapitaen,"
-                        + " titel-himmelsstuermer, titel-kaufherr, titel-maezen,"
+                        // [B48] die Stufen 10 (Held) und 50 (Legende)
+                        + " titel-held-end, titel-held-hafenwerder, titel-held-hochwald,"
+                        + " titel-held-kornmark, titel-held-nether, titel-held-stollenberg,"
+                        + " titel-held-wolkenwerder, titel-herr-des-endes,"
+                        + " titel-himmelsstuermer, titel-kaufherr,"
+                        + " titel-legende-end, titel-legende-hafenwerder,"
+                        + " titel-legende-hochwald, titel-legende-kornmark,"
+                        + " titel-legende-nether, titel-legende-stollenberg,"
+                        + " titel-legende-wolkenwerder,"
+                        + " titel-maezen,"
                         + " titel-maienkoenig, titel-meisterschuetze, titel-reiter,"
-                        + " titel-seefahrer, titel-spurensucher, titel-stadtvater,"
-                        + " titel-turmlaeufer, titel-wanderer, titel-weltenbummler,"
-                        + " titel-winterwanderer, titel-zunftbruder",
+                        + " titel-seefahrer, titel-seelenfuerst, titel-spurensucher,"
+                        + " titel-stadtvater, titel-stille-der-tiefe, titel-tiefenlegende,"
+                        + " titel-turmlaeufer, titel-waerterbezwinger, titel-wanderer,"
+                        + " titel-weltenbummler, titel-winterwanderer, titel-witherbezwinger,"
+                        + " titel-witherlegende, titel-zunftbruder",
                 "muenzhaus.kosmetik.posten.titel-baumeister.preis: 3 -> 5",
                 "muenzhaus.kosmetik.posten.titel-baumeister.bedingungen: 1 -> 1 Zeilen"
                         + " (geaendert)",

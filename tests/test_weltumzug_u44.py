@@ -248,7 +248,7 @@ def test_44u_p9_kaputte_config_ohne_alten_namen_bleibt_stumm(tmp_path):
 def test_44u_p11_raster_zaehlt_parzellen_unter_dem_alten_namen(tmp_path, monkeypatch):
     # [Merge 45, Befund Schluss] Erster Start mit neuem Jar: Der Umzug benennt den Ordner um,
     # der Nachtrag traegt das neue Raster ein - die Datenbank fuehrt die Parzellen aber noch
-    # unter dem ALTEN Namen (Schritt 124 laeuft erst im Plugin, nach diesem Haken). Die
+    # unter dem ALTEN Namen (Schritt 126 laeuft erst im Plugin, nach diesem Haken). Die
     # bewohnte Stadt darf darum nicht beiseitegelegt werden. Gefaelscht ist nur frage (nicht
     # _vergeben, dort liegt die Behebung); die Attrappe bindet die Werte wie SQLAlchemy.
     from sqlalchemy import text
@@ -263,7 +263,7 @@ def test_44u_p11_raster_zaehlt_parzellen_unter_dem_alten_namen(tmp_path, monkeyp
     server, basis = _server(tmp_path, vorgabe=vorgabe)
     alt = basis / "44u-welt" / "dimensions" / "freimarken" / ALT
     (alt / "region").mkdir(parents=True)  # ohne Rasterstempel: die alte 64er-Welt
-    db = [("parzellen", "freimarken:" + ALT)]  # was die Datenbank vor Schritt 124 fuehrt
+    db = [("parzellen", "freimarken:" + ALT)]  # was die Datenbank vor Schritt 126 fuehrt
     fragen = []
 
     def frage(server, sql, werte=None):
