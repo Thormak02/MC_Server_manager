@@ -30,8 +30,8 @@ public enum Meldestand {
      * 11.12.2026 <b>zurueckgeben</b> ({@code Meldebuch#gibZurueck}), zurueck nach
      * {@link #OFFEN}. Vorher war das eine benannte Luecke: Ein Moderator, der aufhoerte,
      * liess die Meldung in Arbeit stehen, und niemand sonst konnte sie nehmen.
-     * Zurueckgeben darf nur der Bearbeiter selbst oder wer im Team UEBER ihm steht -
-     * sonst nimmt ein Gleichrangiger dem anderen die Meldung aus der Hand.
+     * Zurueckgeben und Erledigen darf seit dem 18.12.2026 (Betreiberentscheid) jeder mit
+     * dem Bearbeiten-Recht, auch bei einer Meldung, die ein anderer hat.
      */
     IN_ARBEIT,
 

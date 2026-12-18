@@ -12,7 +12,6 @@ import de.freimarken.kern.Meldestand;
 import de.freimarken.kern.Meldewerte;
 import de.freimarken.kern.Meldung;
 import de.freimarken.kern.SpeicherMeldungen;
-import de.freimarken.kern.Teamwerte;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -354,23 +353,20 @@ class MeldungBefehlTest {
         Meldetext.Namensgeber namen = wer -> "x";
         MeldungBefehle.Reisehand reise = (a, b, c, d, e, f) -> true;
         MeldungBefehle.Uhr uhr = () -> MITTAGS;
-        MeldungBefehle.Teamrechte team = wer -> Set.of();
         Logger stumm = Logger.getLogger("MeldungBefehlRiegel");
 
         assertThrows(IllegalArgumentException.class,
-                () -> new MeldungBefehle(null, sprache, namen, reise, uhr, team, stumm));
+                () -> new MeldungBefehle(null, sprache, namen, reise, uhr, stumm));
         assertThrows(IllegalArgumentException.class,
-                () -> new MeldungBefehle(buch, null, namen, reise, uhr, team, stumm));
+                () -> new MeldungBefehle(buch, null, namen, reise, uhr, stumm));
         assertThrows(IllegalArgumentException.class,
-                () -> new MeldungBefehle(buch, sprache, null, reise, uhr, team, stumm));
+                () -> new MeldungBefehle(buch, sprache, null, reise, uhr, stumm));
         assertThrows(IllegalArgumentException.class,
-                () -> new MeldungBefehle(buch, sprache, namen, null, uhr, team, stumm));
+                () -> new MeldungBefehle(buch, sprache, namen, null, uhr, stumm));
         assertThrows(IllegalArgumentException.class,
-                () -> new MeldungBefehle(buch, sprache, namen, reise, null, team, stumm));
+                () -> new MeldungBefehle(buch, sprache, namen, reise, null, stumm));
         assertThrows(IllegalArgumentException.class,
-                () -> new MeldungBefehle(buch, sprache, namen, reise, uhr, null, stumm));
-        assertThrows(IllegalArgumentException.class,
-                () -> new MeldungBefehle(buch, sprache, namen, reise, uhr, team, null));
+                () -> new MeldungBefehle(buch, sprache, namen, reise, uhr, null));
     }
 
     // ---------------------------------------------------- zurueckgeben [37c]
@@ -395,22 +391,25 @@ class MeldungBefehlTest {
     }
 
     @Test
-    @DisplayName("37c-17 - zurueckgeben: ein Gleichrangiger liest den NAMEN, der Verwalter darf")
-    void gleichrangigerUndVerwalter() throws CommandSyntaxException {
+    @DisplayName("54m-6 - zurueckgeben: ein Gleichrangiger darf jetzt, auch ohne Teamrolle [umgedreht aus 37c-17]")
+    void gleichrangigerGibtZurueck() throws CommandSyntaxException {
         long nummer = lege("Vorfall", MITTAGS).nummer();
         tippe("meldung " + nummer + " annehmen");
 
-        List<String> fremd = tippe("meldung " + nummer + " zurueckgeben",
+        List<String> frei = tippe("meldung " + nummer + " zurueckgeben",
                 zweiterModerator());
-        assertEquals(1, fremd.size(), fremd.toString());
-        assertTrue(fremd.get(0).contains("Chef"), fremd.get(0));
-        assertEquals(Meldestand.IN_ARBEIT, ablage.lies(nummer).orElseThrow().stand(),
-                "der Gleichrangige nimmt sie ihm nicht aus der Hand");
+        assertEquals(1, frei.size(), frei.toString());
+        assertTrue(frei.get(0).contains("wieder offen"), frei.get(0));
+        assertEquals(Meldestand.OFFEN, ablage.lies(nummer).orElseThrow().stand(),
+                "der Gleichrangige gibt sie frei");
+        assertTrue(ablage.lies(nummer).orElseThrow().wirdBearbeitetVon().isEmpty());
 
-        Spielerprobe verwalter = new Spielerprobe("Verwalter",
-                Spielerprobe.kennungAus(805), MeldungBefehle.RECHT);
-        List<String> frei = tippe("meldung " + nummer + " zurueckgeben", verwalter);
-        assertTrue(frei.get(0).contains("wieder offen"), frei.toString());
+        // Auch ein Niedrigerer: ein Spieler ohne jede Teamrolle, nur mit dem Recht.
+        tippe("meldung " + nummer + " annehmen");
+        Spielerprobe ohneRolle = new Spielerprobe("Neuling", Spielerprobe.kennungAus(806),
+                MeldungBefehle.RECHT);
+        List<String> nochmal = tippe("meldung " + nummer + " zurueckgeben", ohneRolle);
+        assertTrue(nochmal.get(0).contains("wieder offen"), nochmal.toString());
         assertEquals(Meldestand.OFFEN, ablage.lies(nummer).orElseThrow().stand());
     }
 
@@ -430,23 +429,24 @@ class MeldungBefehlTest {
     }
 
     @Test
-    @DisplayName("37c-25 - abweisen einer fremden Meldung in Arbeit: ein Gleichrangiger liest den NAMEN, der Verwalter darf")
+    @DisplayName("54m-7 - abweisen/abschliessen einer fremden Meldung in Arbeit: Gleichrangiger und Niedrigerer duerfen [umgedreht aus 37c-25]")
     void erledigenFremderMeldung() throws CommandSyntaxException {
-        // Pruefer 37c: Dieselbe Teamnaht wie beim Zurueckgeben muss auch am Erledigen
-        // haengen - sonst ist der staerkere Eingriff offen und der schwaechere verriegelt.
+        // Betreiberentscheid 18.12.2026: dieselbe Freigabe wie beim Zurueckgeben.
         long nummer = lege("Vorfall", MITTAGS).nummer();
         tippe("meldung " + nummer + " annehmen");
 
-        List<String> fremd = tippe("meldung " + nummer + " abweisen", zweiterModerator());
-        assertEquals(1, fremd.size(), fremd.toString());
-        assertTrue(fremd.get(0).contains("Chef"), fremd.get(0));
-        assertEquals(Meldestand.IN_ARBEIT, ablage.lies(nummer).orElseThrow().stand(),
-                "der Gleichrangige weist sie nicht ab");
+        List<String> zeilen = tippe("meldung " + nummer + " abweisen", zweiterModerator());
+        assertEquals(1, zeilen.size(), zeilen.toString());
+        assertTrue(zeilen.get(0).contains("abgewiesen"), zeilen.get(0));
+        assertEquals(Meldestand.ABGEWIESEN, ablage.lies(nummer).orElseThrow().stand(),
+                "der Gleichrangige weist sie ab");
 
-        Spielerprobe verwalter = new Spielerprobe("Verwalter",
-                Spielerprobe.kennungAus(805), MeldungBefehle.RECHT);
-        tippe("meldung " + nummer + " abweisen", verwalter);
-        assertEquals(Meldestand.ABGEWIESEN, ablage.lies(nummer).orElseThrow().stand());
+        long zweite = lege("Zweiter Vorfall", MITTAGS.plusSeconds(3600)).nummer();
+        tippe("meldung " + zweite + " annehmen");
+        Spielerprobe ohneRolle = new Spielerprobe("Neuling", Spielerprobe.kennungAus(806),
+                MeldungBefehle.RECHT);
+        tippe("meldung " + zweite + " abschliessen", ohneRolle);
+        assertEquals(Meldestand.ABGESCHLOSSEN, ablage.lies(zweite).orElseThrow().stand());
     }
 
     /** Ein zweiter MODERATOR - gleichrangig mit Chef. */
@@ -459,19 +459,6 @@ class MeldungBefehlTest {
     private static Spielerprobe frischerChef() {
         return new Spielerprobe("Chef", Spielerprobe.kennungAus(803),
                 MeldungBefehle.RECHT);
-    }
-
-    /**
-     * Die Teamnaht: Chef (803) und Zweiter (804) sind Moderatoren, 805 ist Verwalter,
-     * alle anderen sind nicht im Team. Die Rechte kommen aus der VORGABE - so wie die
-     * Teamablage sie im Betrieb aus der Datei liest.
-     */
-    private static Set<String> teamrechte(UUID wer) {
-        String rolle = Spielerprobe.kennungAus(803).equals(wer)
-                || Spielerprobe.kennungAus(804).equals(wer) ? "moderator"
-                : Spielerprobe.kennungAus(805).equals(wer) ? "verwalter" : null;
-        return rolle == null ? Set.of()
-                : Teamwerte.VORGABE.rechteFuer(List.of(rolle));
     }
 
     /**
@@ -520,7 +507,7 @@ class MeldungBefehlTest {
                     gereist.add(welt + " " + x + "/" + y + "/" + z);
                     return true;
                 },
-                () -> MITTAGS, MeldungBefehlTest::teamrechte,
+                () -> MITTAGS,
                 Logger.getLogger("MeldungBefehlProbe-" + UUID.randomUUID())).meldung()));
     }
 

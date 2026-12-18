@@ -5301,24 +5301,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                             z + 0.5), ziel);
                     return true;
                 },
-                uhr::instant, this::teamrechteVon, getLogger());
-    }
-
-    /**
-     * Die TEAMrechte eines Spielers fuer {@code /meldung zurueckgeben} [11.12.2026] -
-     * aus seinen Rollen, MIT Vorsilbe.
-     *
-     * <p><b>Ohne Teamablage WIRFT sie</b> und gibt keine leere Menge: Eine leere Menge
-     * hiesse "nicht im Team", und dann stuende jeder mit einer Rolle ueber dem
-     * Bearbeiter. Der Wurf wird im Kern zu einem gestoerten Bescheid - von zwei Fehlern
-     * der, der nichts aus der Hand nimmt. Dieselbe Richtung wie {@link #imTeam}.
-     */
-    private java.util.Set<String> teamrechteVon(java.util.UUID wer) {
-        if (teamablage == null) {
-            throw new IllegalStateException("Die Teamablage ist nicht da - der Start ist"
-                    + " vorher abgebrochen");
-        }
-        return wirtschaft.werte().team().rechteFuer(teamablage.lies(wer).rollen());
+                uhr::instant, getLogger());
     }
 
     /**

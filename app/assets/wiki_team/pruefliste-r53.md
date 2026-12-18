@@ -24,3 +24,8 @@ Fuer den Probeserver nach dem Einspielen der Bahn R53. Ergaenzt die [[probeserve
 - [ ] Tor im Sattel (z. B. Westtor nach Vogtei): in den Torquader reiten und darin weiterreiten - die Wartezeit bricht NICHT ab, und das Pferd kommt mit. Aus dem Quader hinaus reiten: Abbruch "bewegt". Loest der Quader im Sattel gar nicht aus (die Torwache hoert auf Schritte), notieren und melden - dann geht das Tor nur zu Fuss.
 - [ ] Haustier: reist wie bisher und ist nach dem Weltwechsel einen Takt spaeter wieder da.
 - [ ] Serverprotokoll nach allen Punkten: keine Warnung "Pferd von ... kam nach der Reise nicht" und keine Ausnahme aus `Reise` oder `Begleiterwache`.
+
+## [R54 M54] Meldungen erledigen
+- [ ] Zwei Teammitglieder mit gleicher Rolle (z. B. zwei Moderatoren): A nimmt eine Meldung mit `/meldung <nr> annehmen`, B tippt `/meldung <nr> abweisen` (oder `abschliessen`): Es geht durch, die Meldung steht als abgewiesen/abgeschlossen da, der Melder bekommt Bescheid. Die frueheren Absage "hat <Name> - kann nur er oder wer ueber ihm steht" darf nicht mehr kommen.
+- [ ] Dasselbe mit `zurueckgeben` durch B (oder einen Helfer unter A): "wieder offen", A hat sie nicht mehr. Ohne das Recht `freimarken.meldungen` gibt es den Befehl weiter nicht.
+- [ ] Gleichzeitig: A und B tippen im selben Augenblick `/meldung <nr> zurueckgeben` bzw. `abweisen` - einer gewinnt, der andere liest "Meldung <nr> hat schon <Name>" oder "ist schon erledigt"; nichts wird doppelt gebucht.

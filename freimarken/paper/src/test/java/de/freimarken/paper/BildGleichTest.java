@@ -5061,8 +5061,6 @@ class BildGleichTest {
                         .mit("bearbeiter", "Chef"), "&#e3c57eMeldung 7 hat schon Chef."),
                 new Zeile(MeldeSatz.ZURUECKGEGEBEN, 1L, Einsatz.von("nummer", 7L), "&#73bf96Meldung 7 ist wieder offen."),
                 new Zeile(MeldeSatz.NICHT_IN_ARBEIT, 1L, Einsatz.von("nummer", 7L), "&#e3c57eMeldung 7 ist offen - es gibt nichts zurueckzugeben."),
-                new Zeile(MeldeSatz.FREMD, 1L, Einsatz.von("nummer", 7L)
-                        .mit("bearbeiter", "Chef"), "&#e3c57eMeldung 7 hat Chef - zurueckgeben oder erledigen kann nur er oder wer im Team ueber ihm steht."),
                 new Zeile(MeldeSatz.ABGESCHLOSSEN, 1L, Einsatz.von("nummer", 7L)
                         .mit("melder", "Anna"), "&#73bf96Meldung 7 ist abgeschlossen - Anna bekommt Bescheid."),
                 new Zeile(MeldeSatz.ABGEWIESEN, 1L, Einsatz.von("nummer", 7L)

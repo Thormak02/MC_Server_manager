@@ -221,7 +221,7 @@ class MeldebuchTest {
                 WELT, 0, -60, 0, MITTAGS).bescheid(), "die Vorbereitung");
 
         buch.erledige(erste, Meldestand.ABGESCHLOSSEN, MODERATOR, "erledigt", MITTAGS,
-                DARF, MeldebuchTest::teamrechte);
+                DARF);
 
         // DAS IST DIE BOTSCHAFT DER ABSAGE: Die vierte Meldung wird nicht verweigert,
         // sondern verschoben. Sie geht, sobald eine der drei bearbeitet ist - und genau
@@ -293,7 +293,7 @@ class MeldebuchTest {
         // beantwortet, und ein Pflichtschritt dazwischen waere einer, den man umgeht -
         // indem man gar nicht bearbeitet.
         Meldebuch.Entscheid entscheid = buch.erledige(nummer, Meldestand.ABGEWIESEN,
-                MODERATOR, "kein Verstoss", MITTAGS, DARF, MeldebuchTest::teamrechte);
+                MODERATOR, "kein Verstoss", MITTAGS, DARF);
 
         assertEquals(Meldebuch.Bescheid.ERLEDIGT, entscheid.bescheid());
         assertEquals(Meldestand.ABGEWIESEN, ablage.lies(nummer).orElseThrow().stand());
@@ -307,13 +307,13 @@ class MeldebuchTest {
         long nummer = buch.melde(ANNA, BERT, "Vorfall", WELT, 0, -60, 0, MITTAGS)
                 .meldung().orElseThrow().nummer();
         buch.erledige(nummer, Meldestand.ABGESCHLOSSEN, MODERATOR, "fertig", MITTAGS,
-                DARF, MeldebuchTest::teamrechte);
+                DARF);
 
         assertEquals(Meldebuch.Bescheid.SCHON_ERLEDIGT,
                 buch.nimm(nummer, ZWEITER, MITTAGS, DARF).bescheid());
         assertEquals(Meldebuch.Bescheid.SCHON_ERLEDIGT,
                 buch.erledige(nummer, Meldestand.ABGEWIESEN, ZWEITER, "doch nicht",
-                        MITTAGS, DARF, MeldebuchTest::teamrechte).bescheid());
+                        MITTAGS, DARF).bescheid());
     }
 
     @Test
@@ -325,7 +325,7 @@ class MeldebuchTest {
                 buch.nimm(4711L, MODERATOR, MITTAGS, DARF).bescheid());
         assertEquals(Meldebuch.Bescheid.UNBEKANNT,
                 buch.erledige(4711L, Meldestand.ABGESCHLOSSEN, MODERATOR, "x", MITTAGS,
-                        DARF, MeldebuchTest::teamrechte).bescheid());
+                        DARF).bescheid());
     }
 
     @Test
@@ -342,7 +342,7 @@ class MeldebuchTest {
                 buch.nimm(nummer, ANNA, MITTAGS, DARF_NICHT).bescheid());
         assertEquals(Meldebuch.Bescheid.OHNE_RECHT,
                 buch.erledige(nummer, Meldestand.ABGEWIESEN, ANNA, "weg damit", MITTAGS,
-                        DARF_NICHT, MeldebuchTest::teamrechte).bescheid());
+                        DARF_NICHT).bescheid());
         assertEquals(Meldestand.OFFEN, ablage.lies(nummer).orElseThrow().stand(),
                 "und es ist NICHTS passiert");
     }
@@ -373,8 +373,7 @@ class MeldebuchTest {
         // jetzt an niemanden - DAS ist der Satz, mit dem der Plan das Meldewesen
         // begruendet: "sonst meldet beim zweiten Mal niemand mehr".
         buch.erledige(nummer, Meldestand.ABGESCHLOSSEN, MODERATOR,
-                "angesprochen, hat aufgehoert", MITTAGS.plusSeconds(3600L), DARF,
-                MeldebuchTest::teamrechte);
+                "angesprochen, hat aufgehoert", MITTAGS.plusSeconds(3600L), DARF);
 
         List<Meldung> antworten = buch.holeAntworten(ANNA);
 
@@ -391,7 +390,7 @@ class MeldebuchTest {
         long nummer = buch.melde(ANNA, BERT, "Vorfall", WELT, 0, -60, 0, MITTAGS)
                 .meldung().orElseThrow().nummer();
         buch.erledige(nummer, Meldestand.ABGEWIESEN, MODERATOR, "nichts dran", MITTAGS,
-                DARF, MeldebuchTest::teamrechte);
+                DARF);
         assertEquals(1, buch.holeAntworten(ANNA).size(), "die Vorbereitung");
 
         // Sonst lase der Melder dieselbe Antwort bei JEDEM Beitritt erneut - und eine
@@ -437,7 +436,7 @@ class MeldebuchTest {
                 gestoert.nimm(1L, MODERATOR, MITTAGS, DARF).bescheid());
         assertEquals(Meldebuch.Bescheid.GESTOERT,
                 gestoert.erledige(1L, Meldestand.ABGESCHLOSSEN, MODERATOR, "x", MITTAGS,
-                        DARF, MeldebuchTest::teamrechte).bescheid());
+                        DARF).bescheid());
     }
 
     @Test
@@ -471,8 +470,7 @@ class MeldebuchTest {
 
         assertEquals(Meldebuch.Bescheid.GRUND_UNBRAUCHBAR,
                 buch.erledige(nummer, Meldestand.ABGESCHLOSSEN, MODERATOR,
-                        "x".repeat(Meldung.LAENGSTER_VERMERK + 1), MITTAGS, DARF,
-                        MeldebuchTest::teamrechte)
+                        "x".repeat(Meldung.LAENGSTER_VERMERK + 1), MITTAGS, DARF)
                         .bescheid());
         assertEquals(Meldestand.OFFEN, ablage.lies(nummer).orElseThrow().stand(),
                 "und die Meldung ist unangetastet");
@@ -513,10 +511,10 @@ class MeldebuchTest {
                 () -> buch.nimm(1L, null, MITTAGS, DARF));
         assertThrows(IllegalArgumentException.class,
                 () -> buch.erledige(1L, Meldestand.ABGESCHLOSSEN, null, "x", MITTAGS,
-                        DARF, MeldebuchTest::teamrechte));
+                        DARF));
         assertThrows(IllegalArgumentException.class,
                 () -> buch.erledige(1L, Meldestand.OFFEN, MODERATOR, "x", MITTAGS,
-                        DARF, MeldebuchTest::teamrechte));
+                        DARF));
         assertThrows(IllegalArgumentException.class, () -> buch.holeAntworten(null));
     }
 
@@ -535,21 +533,12 @@ class MeldebuchTest {
 
     // ------------------------------------------------ zurueckgeben [37c]
 
-    /** Ein Helfer, ein Moderator und ein Verwalter - Teamrechte aus der Vorgabe. */
+    /** Ein Helfer und ein Verwalter - Teamrollen ohne Bedeutung fuer das Buch seit 18.12.2026. */
     private static final UUID HELFER = UUID.fromString(
             "00000000-0000-0000-0000-0000000000e1");
 
     private static final UUID VERWALTER = UUID.fromString(
             "00000000-0000-0000-0000-0000000000e3");
-
-    /** Die Teamnaht: wer welche Rolle hat, wie die Teamablage es sagen wuerde. */
-    private static Set<String> teamrechte(UUID wer) {
-        String rolle = HELFER.equals(wer) ? "helfer"
-                : MODERATOR.equals(wer) || ZWEITER.equals(wer) ? "moderator"
-                : VERWALTER.equals(wer) ? "verwalter" : null;
-        return rolle == null ? Set.of()
-                : Teamwerte.VORGABE.rechteFuer(List.of(rolle));
-    }
 
     /** Eine Meldung, die dieser Bearbeiter in Arbeit hat. */
     private static Meldung inArbeitBei(Meldeablage ablage, UUID bearbeiter) {
@@ -568,7 +557,7 @@ class MeldebuchTest {
         Meldung eine = inArbeitBei(ablage, MODERATOR);
 
         Meldebuch.Entscheid entscheid = buch(ablage).gibZurueck(eine.nummer(), MODERATOR,
-                DARF, MeldebuchTest::teamrechte);
+                DARF);
 
         assertEquals(Meldebuch.Bescheid.ZURUECKGEGEBEN, entscheid.bescheid());
         assertTrue(entscheid.geaendert(), "das Protokoll muss es sehen");
@@ -581,35 +570,37 @@ class MeldebuchTest {
     }
 
     @Test
-    @DisplayName("37c-10 - ein GLEICHRANGIGER darf nicht, ein HOEHERER darf, ein NIEDRIGERER nicht")
-    void nurHoeheresTeam() {
+    @DisplayName("54m-1 - zurueckgeben: Gleichrangiger, Niedrigerer UND Hoeherer duerfen eine fremde Meldung [umgedreht aus 37c-10]")
+    void jederMitRechtGibtZurueck() {
+        // Betreiberentscheid 18.12.2026: Wer das Bearbeiten-Recht hat, darf - gleich wo er
+        // im Team steht. Die strenge Fassung (nur Hoehere) entfaellt.
         Meldeablage ablage = new SpeicherMeldungen();
         Meldung beimModerator = inArbeitBei(ablage, MODERATOR);
 
-        // Zwei Moderatoren: Der eine naehme dem anderen die Meldung aus der Hand.
+        // Ein Gleichrangiger (zweiter Moderator).
         Meldebuch.Entscheid gleich = buch(ablage).gibZurueck(beimModerator.nummer(),
-                ZWEITER, DARF, MeldebuchTest::teamrechte);
-        assertEquals(Meldebuch.Bescheid.FREMD, gleich.bescheid());
+                ZWEITER, DARF);
+        assertEquals(Meldebuch.Bescheid.ZURUECKGEGEBEN, gleich.bescheid());
+        assertTrue(gleich.geaendert(), "das Protokoll muss es sehen");
         assertEquals(MODERATOR, gleich.meldung().orElseThrow().bearbeiter(),
-                "die Antwort nennt den, der sie hat");
-        assertFalse(gleich.geaendert());
-        // Der Helfer steht UNTER dem Moderator.
-        assertEquals(Meldebuch.Bescheid.FREMD, buch(ablage).gibZurueck(
-                beimModerator.nummer(), HELFER, DARF, MeldebuchTest::teamrechte)
-                .bescheid());
-        assertEquals(Meldestand.IN_ARBEIT,
-                ablage.lies(beimModerator.nummer()).orElseThrow().stand(),
-                "nach zwei Absagen ist sie unveraendert in Arbeit");
-        // Der Verwalter steht darueber.
-        assertEquals(Meldebuch.Bescheid.ZURUECKGEGEBEN, buch(ablage).gibZurueck(
-                beimModerator.nummer(), VERWALTER, DARF, MeldebuchTest::teamrechte)
-                .bescheid());
+                "die Antwort traegt die Fassung VOR dem Zurueckgeben");
+        assertEquals(Meldestand.OFFEN,
+                ablage.lies(beimModerator.nummer()).orElseThrow().stand());
 
-        // Und die Gegenrichtung: Der Moderator steht ueber dem Helfer.
+        // Ein Niedrigerer (Helfer).
+        Meldung nochmal = inArbeitBei(ablage, MODERATOR);
+        assertEquals(Meldebuch.Bescheid.ZURUECKGEGEBEN, buch(ablage).gibZurueck(
+                nochmal.nummer(), HELFER, DARF).bescheid());
+
+        // Ein Hoeherer (Verwalter) - wie bisher.
+        Meldung drittens = inArbeitBei(ablage, MODERATOR);
+        assertEquals(Meldebuch.Bescheid.ZURUECKGEGEBEN, buch(ablage).gibZurueck(
+                drittens.nummer(), VERWALTER, DARF).bescheid());
+
+        // Und die Gegenrichtung: Der Moderator nimmt dem Helfer eine ab.
         Meldung beimHelfer = inArbeitBei(ablage, HELFER);
         assertEquals(Meldebuch.Bescheid.ZURUECKGEGEBEN, buch(ablage).gibZurueck(
-                beimHelfer.nummer(), MODERATOR, DARF, MeldebuchTest::teamrechte)
-                .bescheid());
+                beimHelfer.nummer(), MODERATOR, DARF).bescheid());
     }
 
     @Test
@@ -619,53 +610,55 @@ class MeldebuchTest {
         Meldung eine = inArbeitBei(ablage, MODERATOR);
 
         assertEquals(Meldebuch.Bescheid.OHNE_RECHT, buch(ablage).gibZurueck(
-                eine.nummer(), MODERATOR, DARF_NICHT, MeldebuchTest::teamrechte)
+                eine.nummer(), MODERATOR, DARF_NICHT)
                 .bescheid(), "ohne das Recht zum Bearbeiten - auch nicht die eigene");
         assertEquals(Meldebuch.Bescheid.UNBEKANNT, buch(ablage).gibZurueck(4711L,
-                MODERATOR, DARF, MeldebuchTest::teamrechte).bescheid());
+                MODERATOR, DARF).bescheid());
         assertEquals(Meldebuch.Bescheid.ZURUECKGEGEBEN, buch(ablage).gibZurueck(
-                eine.nummer(), null, null, MeldebuchTest::teamrechte).bescheid(),
+                eine.nummer(), null, null).bescheid(),
                 "die Konsole");
         assertEquals(Meldebuch.Bescheid.NICHT_IN_ARBEIT, buch(ablage).gibZurueck(
-                eine.nummer(), MODERATOR, DARF, MeldebuchTest::teamrechte).bescheid(),
+                eine.nummer(), MODERATOR, DARF).bescheid(),
                 "eine OFFENE hat niemand");
 
         Meldung erledigt = inArbeitBei(ablage, MODERATOR);
         buch(ablage).erledige(erledigt.nummer(), Meldestand.ABGESCHLOSSEN, MODERATOR,
-                "erledigt", MITTAGS, DARF, MeldebuchTest::teamrechte);
+                "erledigt", MITTAGS, DARF);
         assertEquals(Meldebuch.Bescheid.SCHON_ERLEDIGT, buch(ablage).gibZurueck(
-                erledigt.nummer(), MODERATOR, DARF, MeldebuchTest::teamrechte)
+                erledigt.nummer(), MODERATOR, DARF)
                 .bescheid(), "eine Antwort wird nicht still zurueckgenommen");
         assertThrows(IllegalArgumentException.class, () -> buch(ablage).gibZurueck(
-                erledigt.nummer(), MODERATOR, DARF, null));
+                erledigt.nummer(), null, DARF));
     }
 
     @Test
-    @DisplayName("37c-12 - die Teamnaht wird nur fuer FREMDE gefragt, und ihr Wurf ist GESTOERT")
-    void teamnahtWirft() {
+    @DisplayName("54m-2 - ohne Teamrolle (nur op) darf eine fremde Meldung zurueckgeben, ohne Recht nicht [ersetzt 37c-12, die Teamnaht wird nicht mehr gefragt]")
+    void ohneTeamnaht() {
+        // Es gibt keine Teamnaht mehr: Das Buch kennt nur das Recht. Wer nie in der
+        // Teamablage stand, aber das Recht hat, darf - und wer es nicht hat, auch als
+        // Verwalter nicht.
         Meldeablage ablage = new SpeicherMeldungen();
-        Meldung eine = inArbeitBei(ablage, MODERATOR);
-        java.util.function.Function<UUID, Set<String>> werfend = wer -> {
-            throw new IllegalStateException("die Teamablage antwortet nicht");
-        };
+        Meldung eine = inArbeitBei(ablage, VERWALTER);
 
-        // Fuer einen Fremden: Ein Wurf ist keine Erlaubnis.
-        assertEquals(Meldebuch.Bescheid.GESTOERT, buch(ablage).gibZurueck(eine.nummer(),
-                VERWALTER, DARF, werfend).bescheid());
+        assertEquals(Meldebuch.Bescheid.OHNE_RECHT, buch(ablage).gibZurueck(
+                eine.nummer(), MODERATOR, DARF_NICHT).bescheid());
         assertEquals(Meldestand.IN_ARBEIT,
                 ablage.lies(eine.nummer()).orElseThrow().stand());
-        // Der Bearbeiter selbst braucht die Teamablage nicht.
+        UUID betreiber = UUID.fromString("00000000-0000-0000-0000-0000000000e9");
         assertEquals(Meldebuch.Bescheid.ZURUECKGEGEBEN, buch(ablage).gibZurueck(
-                eine.nummer(), MODERATOR, DARF, werfend).bescheid());
+                eine.nummer(), betreiber, DARF).bescheid());
+        assertThrows(IllegalArgumentException.class, () -> buch(ablage).gibZurueck(
+                eine.nummer(), null, DARF), "ein Spieler mit Rechten braucht eine Kennung");
     }
 
     @Test
-    @DisplayName("37c-22 - zwischen Lesen und Schreiben gibt H zurueck und M2 nimmt: M1 trifft M2 NICHT")
+    @DisplayName("54m-3 - zwischen Lesen und Schreiben gibt H zurueck und M2 nimmt: M1 trifft M2 NICHT [SCHON_GENOMMEN bleibt, vorher 37c-22]")
     void zurueckgebenTrifftNichtDenNeuen() {
-        // Pruefer 37c [11.12.2026], das ABA-Fenster: Der Moderator steht ueber dem
-        // Helfer und darf dessen Meldung zurueckgeben. Im Augenblick dazwischen gibt der
-        // Helfer selbst zurueck, und der ZWEITE Moderator nimmt sie. Ein Riegel nur am
-        // Stand liesse das Schreiben durch - der Gleichrangige verloere die Meldung.
+        // Pruefer 37c [11.12.2026], das ABA-Fenster, gilt auch nach der Freigabe vom
+        // 18.12.2026: Der Moderator darf die Meldung des Helfers zurueckgeben. Im
+        // Augenblick dazwischen gibt der Helfer selbst zurueck, und der ZWEITE Moderator
+        // nimmt sie. Ein Riegel nur am Stand liesse das Schreiben durch - der zweite
+        // Moderator verloere die Meldung, die er soeben genommen hat.
         SpeicherMeldungen echt = new SpeicherMeldungen();
         Meldung beimHelfer = inArbeitBei(echt, HELFER);
         long nummer = beimHelfer.nummer();
@@ -675,8 +668,7 @@ class MeldebuchTest {
             assertTrue(echt.schreibe(offen.inArbeitVon(ZWEITER, MITTAGS), offen));
         });
 
-        Meldebuch.Entscheid entscheid = buch(ablage).gibZurueck(nummer, MODERATOR, DARF,
-                MeldebuchTest::teamrechte);
+        Meldebuch.Entscheid entscheid = buch(ablage).gibZurueck(nummer, MODERATOR, DARF);
 
         Meldung jetzt = echt.lies(nummer).orElseThrow();
         assertEquals(Meldestand.IN_ARBEIT, jetzt.stand());
@@ -688,62 +680,64 @@ class MeldebuchTest {
     }
 
     @Test
-    @DisplayName("37c-23 - ERLEDIGEN einer fremden Meldung in Arbeit: dieselbe Regel wie zurueckgeben")
-    void erledigenNurBearbeiterOderHoeher() {
-        // Pruefer 37c [11.12.2026], alle Wege zur selben Tat: Abweisen nimmt die Meldung
-        // endgueltig aus der Hand - es darf nicht offen sein, wo Zurueckgeben verriegelt
-        // ist.
+    @DisplayName("54m-4 - ERLEDIGEN einer fremden Meldung in Arbeit: Niedrigerer und Gleichrangiger duerfen, ohne Recht nicht [umgedreht aus 37c-23]")
+    void erledigenJederMitRecht() {
         Meldeablage ablage = new SpeicherMeldungen();
         Meldung beimVerwalter = inArbeitBei(ablage, VERWALTER);
 
-        Meldebuch.Entscheid helfer = buch(ablage).erledige(beimVerwalter.nummer(),
-                Meldestand.ABGEWIESEN, HELFER, "weg damit", MITTAGS, DARF,
-                MeldebuchTest::teamrechte);
-        assertEquals(Meldebuch.Bescheid.FREMD, helfer.bescheid());
-        assertEquals(VERWALTER, helfer.meldung().orElseThrow().bearbeiter());
-        assertFalse(helfer.geaendert());
-        // Ein Gleichrangiger auch nicht.
-        Meldung beimModerator = inArbeitBei(ablage, MODERATOR);
-        assertEquals(Meldebuch.Bescheid.FREMD, buch(ablage).erledige(
-                beimModerator.nummer(), Meldestand.ABGESCHLOSSEN, ZWEITER, "", MITTAGS,
-                DARF, MeldebuchTest::teamrechte).bescheid());
+        // Ohne das Recht bleibt es OHNE_RECHT, die Meldung steht unveraendert.
+        assertEquals(Meldebuch.Bescheid.OHNE_RECHT, buch(ablage).erledige(
+                beimVerwalter.nummer(), Meldestand.ABGEWIESEN, HELFER, "weg damit",
+                MITTAGS, DARF_NICHT).bescheid());
         assertEquals(Meldestand.IN_ARBEIT,
                 ablage.lies(beimVerwalter.nummer()).orElseThrow().stand());
-        assertEquals(Meldestand.IN_ARBEIT,
-                ablage.lies(beimModerator.nummer()).orElseThrow().stand());
 
-        // Der Hoehere darf, der Bearbeiter selbst auch.
+        // Der Helfer (UNTER dem Verwalter) weist sie ab.
+        Meldebuch.Entscheid helfer = buch(ablage).erledige(beimVerwalter.nummer(),
+                Meldestand.ABGEWIESEN, HELFER, "weg damit", MITTAGS, DARF);
+        assertEquals(Meldebuch.Bescheid.ERLEDIGT, helfer.bescheid());
+        assertTrue(helfer.geaendert());
+        Meldung weg = ablage.lies(beimVerwalter.nummer()).orElseThrow();
+        assertEquals(Meldestand.ABGEWIESEN, weg.stand());
+        assertEquals(HELFER, weg.bearbeiter(), "der Erledigende steht jetzt dabei");
+
+        // Ein Gleichrangiger schliesst ab.
+        Meldung beimModerator = inArbeitBei(ablage, MODERATOR);
         assertEquals(Meldebuch.Bescheid.ERLEDIGT, buch(ablage).erledige(
-                beimModerator.nummer(), Meldestand.ABGESCHLOSSEN, VERWALTER, "", MITTAGS,
-                DARF, MeldebuchTest::teamrechte).bescheid());
+                beimModerator.nummer(), Meldestand.ABGESCHLOSSEN, ZWEITER, "", MITTAGS,
+                DARF).bescheid());
+        // Der Hoehere und der Bearbeiter selbst wie bisher.
+        Meldung nochmal = inArbeitBei(ablage, MODERATOR);
         assertEquals(Meldebuch.Bescheid.ERLEDIGT, buch(ablage).erledige(
-                beimVerwalter.nummer(), Meldestand.ABGEWIESEN, VERWALTER, "", MITTAGS,
-                DARF, MeldebuchTest::teamrechte).bescheid());
+                nochmal.nummer(), Meldestand.ABGESCHLOSSEN, VERWALTER, "", MITTAGS,
+                DARF).bescheid());
+        Meldung eigene = inArbeitBei(ablage, VERWALTER);
+        assertEquals(Meldebuch.Bescheid.ERLEDIGT, buch(ablage).erledige(
+                eigene.nummer(), Meldestand.ABGEWIESEN, VERWALTER, "", MITTAGS,
+                DARF).bescheid());
     }
 
     @Test
-    @DisplayName("37c-24 - erledigen: die Teamnaht nur fuer FREMDE in Arbeit, ihr Wurf ist GESTOERT")
-    void erledigenTeamnahtWirft() {
-        Meldeablage ablage = new SpeicherMeldungen();
-        java.util.function.Function<UUID, Set<String>> werfend = wer -> {
-            throw new IllegalStateException("die Teamablage antwortet nicht");
-        };
-        Meldung eine = inArbeitBei(ablage, MODERATOR);
+    @DisplayName("54m-5 - erledigen: zwischen Lesen und Schreiben nimmt ein anderer - SCHON_GENOMMEN, nichts ueberschrieben [Riegel bleibt]")
+    void erledigenTrifftNichtDenNeuen() {
+        SpeicherMeldungen echt = new SpeicherMeldungen();
+        Meldung beimHelfer = inArbeitBei(echt, HELFER);
+        long nummer = beimHelfer.nummer();
+        Meldeablage ablage = new Zwischenrufer(echt, () -> {
+            assertTrue(echt.schreibe(beimHelfer.zurueckgegeben(), beimHelfer));
+            Meldung offen = echt.lies(nummer).orElseThrow();
+            assertTrue(echt.schreibe(offen.inArbeitVon(ZWEITER, MITTAGS), offen));
+        });
 
-        assertEquals(Meldebuch.Bescheid.GESTOERT, buch(ablage).erledige(eine.nummer(),
-                Meldestand.ABGEWIESEN, VERWALTER, "", MITTAGS, DARF, werfend).bescheid(),
-                "ein Wurf ist keine Erlaubnis");
-        assertEquals(Meldestand.IN_ARBEIT,
-                ablage.lies(eine.nummer()).orElseThrow().stand());
-        // Eine OFFENE und die eigene brauchen die Teamablage nicht.
-        Meldung offen = ablage.lege(ANNA, BERT, "Vorfall", WELT, 0, -60, 0, MITTAGS);
-        assertEquals(Meldebuch.Bescheid.ERLEDIGT, buch(ablage).erledige(offen.nummer(),
-                Meldestand.ABGEWIESEN, HELFER, "", MITTAGS, DARF, werfend).bescheid());
-        assertEquals(Meldebuch.Bescheid.ERLEDIGT, buch(ablage).erledige(eine.nummer(),
-                Meldestand.ABGESCHLOSSEN, MODERATOR, "", MITTAGS, DARF, werfend)
-                .bescheid());
-        assertThrows(IllegalArgumentException.class, () -> buch(ablage).erledige(
-                offen.nummer(), Meldestand.ABGEWIESEN, HELFER, "", MITTAGS, DARF, null));
+        Meldebuch.Entscheid entscheid = buch(ablage).erledige(nummer,
+                Meldestand.ABGEWIESEN, MODERATOR, "", MITTAGS, DARF);
+
+        assertEquals(Meldebuch.Bescheid.SCHON_GENOMMEN, entscheid.bescheid());
+        assertFalse(entscheid.geaendert());
+        Meldung jetzt = echt.lies(nummer).orElseThrow();
+        assertEquals(Meldestand.IN_ARBEIT, jetzt.stand());
+        assertEquals(ZWEITER, jetzt.bearbeiter());
+        assertEquals(ZWEITER, entscheid.meldung().orElseThrow().bearbeiter());
     }
 
     /**

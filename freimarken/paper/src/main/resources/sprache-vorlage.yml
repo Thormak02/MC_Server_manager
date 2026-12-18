@@ -6046,9 +6046,6 @@ meldung:
   # zurueckgeben: wieder offen - jeder aus dem Team kann sie jetzt nehmen.
   zurueckgegeben: "<bestaetigung>Meldung {nummer} ist wieder offen.</bestaetigung>"
   nicht-in-arbeit: "<hinweis>Meldung {nummer} ist offen - es gibt nichts zurueckzugeben.</hinweis>"
-  # {bearbeiter} hat sie. Zurueckgeben und erledigen darf nur er selbst oder wer
-  #   im Team ueber ihm steht - der NAME sagt, wen man ansprechen kann.
-  fremd: "<hinweis>Meldung {nummer} hat {bearbeiter} - zurueckgeben oder erledigen kann nur er oder wer im Team ueber ihm steht.</hinweis>"
   abgeschlossen: "<bestaetigung>Meldung {nummer} ist abgeschlossen - {melder} bekommt Bescheid.</bestaetigung>"
   abgewiesen: "<bestaetigung>Meldung {nummer} ist abgewiesen - {melder} bekommt Bescheid.</bestaetigung>"
   schon-erledigt: "<hinweis>Meldung {nummer} ist schon {stand}.</hinweis>"

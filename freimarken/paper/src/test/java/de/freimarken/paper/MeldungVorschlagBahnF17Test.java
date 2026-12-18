@@ -120,11 +120,6 @@ class MeldungVorschlagBahnF17Test {
                 wer -> ANNA.equals(wer) ? "Anna" : "Bert",
                 (wer, welt, x, y, z, ziel) -> true,
                 () -> MITTAGS,
-                // Die Teamnaht wird von der Vervollstaendigung nie gefragt - ein Wurf
-                // macht das sichtbar, falls sie es je tut.
-                wer -> {
-                    throw new AssertionError("die Vervollstaendigung fragt kein Team");
-                },
                 Logger.getLogger("MeldungVorschlagF17-" + UUID.randomUUID())).meldung()));
     }
 

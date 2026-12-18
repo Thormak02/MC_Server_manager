@@ -64,9 +64,9 @@ final class MeldungBefehle {
     static final String ANNEHMEN = "annehmen";
 
     /**
-     * Eine Meldung in Arbeit wieder freigeben [11.12.2026] - der Bearbeiter selbst oder
-     * wer im Team ueber ihm steht. Der Riegel steht im Kern
-     * ({@code Meldebuch#gibZurueck}).
+     * Eine Meldung in Arbeit wieder freigeben [11.12.2026] - seit dem 18.12.2026
+     * (Betreiberentscheid) jeder mit dem Bearbeiten-Recht, auch bei einer Meldung, die
+     * ein anderer hat. Der Riegel steht im Kern ({@code Meldebuch#gibZurueck}).
      */
     static final String ZURUECKGEBEN = "zurueckgeben";
 
@@ -95,43 +95,25 @@ final class MeldungBefehle {
         Instant jetzt();
     }
 
-    /**
-     * Die TEAMrechte eines Spielers, MIT Vorsilbe - die Naht zur Teamablage.
-     *
-     * <p>Fuer {@code zurueckgeben}: Wer im Team ueber dem Bearbeiter steht, darf ihm die
-     * Meldung abnehmen. Gefragt werden die Rechte aus den ROLLEN und nicht die
-     * wirksamen eines Spielers - der Bearbeiter ist vielleicht nicht da, und die
-     * wirksamen enthalten alles, was ein Server sonst vergibt.
-     *
-     * @throws IllegalStateException wenn die Teamablage nicht antwortet; der Kern
-     *         macht daraus einen gestoerten Bescheid und keine Erlaubnis
-     */
-    interface Teamrechte {
-        Set<String> von(UUID spieler);
-    }
-
     private final Meldebuch buch;
     private final Sprache sprache;
     private final Meldetext.Namensgeber namen;
     private final Reisehand reise;
     private final Uhr uhr;
-    private final Teamrechte team;
     private final Logger protokoll;
 
     MeldungBefehle(Meldebuch buch, Sprache sprache, Meldetext.Namensgeber namen,
-                   Reisehand reise, Uhr uhr, Teamrechte team, Logger protokoll) {
+                   Reisehand reise, Uhr uhr, Logger protokoll) {
         if (buch == null || sprache == null || namen == null || reise == null
-                || uhr == null || team == null || protokoll == null) {
+                || uhr == null || protokoll == null) {
             throw new IllegalArgumentException("/meldung braucht das Meldebuch, Sprache,"
-                    + " Namensgeber, Reisehand, eine Uhr, die Teamrechte und das"
-                    + " Protokoll");
+                    + " Namensgeber, Reisehand, eine Uhr und das Protokoll");
         }
         this.buch = buch;
         this.sprache = sprache;
         this.namen = namen;
         this.reise = reise;
         this.uhr = uhr;
-        this.team = team;
         this.protokoll = protokoll;
     }
 
@@ -284,7 +266,7 @@ final class MeldungBefehle {
         Audience wer = z.getSource().getSender();
         long nummer = LongArgumentType.getLong(z, "nummer");
         Meldebuch.Entscheid entscheid = buch.gibZurueck(nummer, kennungVon(z),
-                rechteVon(z), team::von);
+                rechteVon(z));
         if (entscheid.geaendert()) {
             protokoll.info(nameVon(z) + " hat die Meldung " + nummer
                     + " zurueckgegeben - sie war bei " + entscheid.meldung()
@@ -318,7 +300,7 @@ final class MeldungBefehle {
             return Command.SINGLE_SUCCESS;
         }
         Meldebuch.Entscheid entscheid = buch.erledige(nummer, ziel, bearbeiter, vermerk,
-                uhr.jetzt(), rechteVon(z), team::von);
+                uhr.jetzt(), rechteVon(z));
         if (entscheid.geaendert()) {
             protokoll.info(nameVon(z) + " hat die Meldung " + nummer + " "
                     + (ziel == Meldestand.ABGESCHLOSSEN ? "abgeschlossen" : "abgewiesen")
@@ -387,12 +369,6 @@ final class MeldungBefehle {
                     Einsatz.von("nummer", nummer));
             case NICHT_IN_ARBEIT -> sprache.bau(MeldeSatz.NICHT_IN_ARBEIT, 1L,
                     Einsatz.von("nummer", nummer));
-            case FREMD -> sprache.bau(MeldeSatz.FREMD, 1L,
-                    Einsatz.von("nummer", nummer)
-                            .mit("bearbeiter", entscheid.meldung()
-                                    .flatMap(Meldung::wirdBearbeitetVon)
-                                    .map(namen::nameVon)
-                                    .orElse("?")));
             case SCHON_ERLEDIGT -> sprache.bau(MeldeSatz.SCHON_ERLEDIGT, 1L,
                     Einsatz.von("nummer", nummer)
                             .mit("stand", entscheid.meldung()
