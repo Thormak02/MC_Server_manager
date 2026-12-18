@@ -6,8 +6,11 @@ import de.freimarken.kern.Reisekostenwerte;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -160,6 +163,117 @@ final class Reise {
     void gibWeltnamen(Function<World, String> frage) {
         this.weltnamen = frage == null ? OHNE_WELTNAMEN : frage;
     }
+
+    /**
+     * Das eigene Stallpferd unter dem Reisenden [18.12.2026, R53] - die Naht zur
+     * {@code Begleiterwache}. Die Reise weiss nicht, was ein Begleiter ist; sie fragt nur.
+     *
+     * <p>Eingestallt und neu gerufen wird ueber die EINEN Wege der Wache (heim, Erscheinen),
+     * nicht hier: Hier faellt allein die Entscheidung {@link #mitreise(boolean, boolean,
+     * boolean, boolean)} und die Reihenfolge im Sprung.
+     */
+    interface Stallpferd {
+        /** Sitzt er auf seinem EIGENEN, gerufenen Pferd? */
+        boolean reitetEigenes(Player spieler);
+
+        /** Darf in dieser Welt das Pferd gerufen werden? */
+        boolean stallwelt(World welt);
+
+        /** Faehrt er gerade ein Rennen? */
+        boolean imRennen(Player spieler);
+
+        /** Absteigen und einstallen - das Leben des Pferdes zurueck (NaN ohne Pferd). */
+        double stalleEin(Player spieler);
+
+        /** Das Pferd neben ihm erscheinen lassen und ihn aufsitzen - ohne Preis. Gelungen? */
+        boolean holeHervor(Player spieler, double leben);
+    }
+
+    /** Ab Werk: kein Stall - jedes Reittier ist ein Hindernis, wie vor R53. */
+    static final Stallpferd OHNE_STALL = new Stallpferd() {
+        @Override
+        public boolean reitetEigenes(Player spieler) {
+            return false;
+        }
+
+        @Override
+        public boolean stallwelt(World welt) {
+            return false;
+        }
+
+        @Override
+        public boolean imRennen(Player spieler) {
+            return false;
+        }
+
+        @Override
+        public double stalleEin(Player spieler) {
+            return Double.NaN;
+        }
+
+        @Override
+        public boolean holeHervor(Player spieler, double leben) {
+            return false;
+        }
+    };
+
+    private volatile Stallpferd stallpferd = OHNE_STALL;
+
+    /** Das Stallpferd hereingeben - einmal beim Start (richteBahnCEin); {@code null}: keins. */
+    void gibStallpferd(Stallpferd pferd) {
+        this.stallpferd = pferd == null ? OHNE_STALL : pferd;
+    }
+
+    /**
+     * Was mit dem Reittier unter dem Reisenden geschieht [R53] - ohne ein einziges Wort.
+     *
+     * <p>{@link #ZU_FUSS}: nichts. {@link #ABLEHNEN}: ein fremdes Reittier, die Absage
+     * {@link Hindernis#ZU_PFERD} wie bisher. {@link #MITNEHMEN}: das eigene Pferd in eine
+     * Ruf-Welt. {@link #EINSTALLEN}: das eigene Pferd, aber das Ziel ist keine Ruf-Welt oder
+     * er faehrt ein Rennen - er reist ohne, das Pferd steht im Stall.
+     */
+    enum Mitreise { ZU_FUSS, MITNEHMEN, EINSTALLEN, ABLEHNEN }
+
+    /**
+     * Die Entscheidung als Tafel [R53] - rein, ohne Server pruefbar.
+     *
+     * @param sitzt         sitzt er auf irgendetwas?
+     * @param eigenesPferd  ist es sein eigenes, gerufenes Pferd?
+     * @param zielStallwelt darf am Ziel gerufen werden?
+     * @param imRennen      faehrt er ein Rennen? Dort ruft niemand sein Pferd - also kommt
+     *                      es auch per Reise nicht.
+     */
+    static Mitreise mitreise(boolean sitzt, boolean eigenesPferd, boolean zielStallwelt,
+                             boolean imRennen) {
+        if (!sitzt) {
+            return Mitreise.ZU_FUSS;
+        }
+        if (!eigenesPferd) {
+            return Mitreise.ABLEHNEN;
+        }
+        return zielStallwelt && !imRennen ? Mitreise.MITNEHMEN : Mitreise.EINSTALLEN;
+    }
+
+    /** Die Tafel fuer diesen Spieler und dieses Ziel - gefragt bei der Naht. */
+    private Mitreise mitreise(Player spieler, World ziel) {
+        Stallpferd pferd = stallpferd;
+        boolean sitzt = spieler.getVehicle() != null;
+        boolean eigenes = sitzt && pferd.reitetEigenes(spieler);
+        return mitreise(sitzt, eigenes, eigenes && pferd.stallwelt(ziel),
+                eigenes && pferd.imRennen(spieler));
+    }
+
+    /** Was der Sprung mitnimmt: den Plan und das Leben des eingestallten Pferdes. */
+    private record Pferdegepaeck(Mitreise plan, double leben) {
+    }
+
+    /**
+     * Wessen Pferd fuer GENAU EINEN Sprung im Stall steht [R53] - gesetzt in
+     * {@link #vorDemSprung}, genommen in {@link #nachDemSprung}. Jeder Sprung setzt oder
+     * raeumt seinen Eintrag, bevor er springt: Ein alter Eintrag gilt nie fuer eine spaetere
+     * Reise zu Fuss.
+     */
+    private final Map<UUID, Pferdegepaeck> unterwegs = new ConcurrentHashMap<>();
 
     /**
      * Der Name einer Welt fuer die Saetze der Reise: ihr Anzeigename, sonst {@code name}.
@@ -396,6 +510,14 @@ final class Reise {
         if (!welt.equals(spieler.getWorld()) && fuehrtEinTier(spieler)) {
             leineReisstZeilen(sprache).forEach(spieler::sendMessage);
         }
+        // [R53] Im Sattel des eigenen Pferdes sagt die Reise VOR der Wartezeit, was mit ihm
+        // geschieht - wie bei der Leine: Wer es nicht in den Stall schicken will, reitet
+        // weiter, und die Reise bricht ab. Entschieden wird im Sprung (vorDemSprung).
+        Mitreise plan = mitreise(spieler, welt);
+        if (plan == Mitreise.MITNEHMEN || plan == Mitreise.EINSTALLEN) {
+            pferdZeilen(sprache, plan, weltname(welt, welt.key().value()))
+                    .forEach(spieler::sendMessage);
+        }
         Quader bereich = bleibeIn != null ? bleibeIn : Aufwaermzeit.seinBlock(spieler);
         aufwaermzeit.beginne(spieler, name, bereich,
                 () -> springe(spieler, ziel, name, anteile, sprung, nachher));
@@ -415,8 +537,10 @@ final class Reise {
         World welt = ziel.getWorld();
         // Zu Pferd geht es nicht, und das sagt man besser vorher als nachher:
         // teleportAsync gibt ueber Weltgrenzen hinweg false zurueck, und RETAIN_VEHICLE
-        // ist seit 1.21.10 abgekuendigt und wirkt nicht.
-        if (spieler.getVehicle() != null) {
+        // ist seit 1.21.10 abgekuendigt und wirkt nicht. Ausgenommen allein das EIGENE
+        // Stallpferd [R53]: Es reitet nicht mit, es geht im Sprung in den Stall und kommt
+        // am Ziel neu (vorDemSprung, nachDemSprung) - der Spieler springt zu Fuss.
+        if (spieler.getVehicle() != null && mitreise(spieler, welt) == Mitreise.ABLEHNEN) {
             return Optional.of(Hindernis.ZU_PFERD);
         }
         // Zwei Pruefungen gegen PaperMC/Paper#13186: Ein Teleport jenseits der
@@ -452,12 +576,71 @@ final class Reise {
         if (!bezahle(anteile, name)) {
             return;
         }
+        // [R53] Das eigene Pferd geht JETZT in den Stall - absteigen, einstallen -, nach dem
+        // Bezahlen (was davor scheitert, laesst es, wo es ist) und vor dem Rueckweg: So merkt
+        // er den Platz am Boden und nicht den im Sattel. Zurueck kommt es in nachDemSprung.
+        vorDemSprung(spieler, ziel.getWorld());
         // Der Rueckweg, an der einen Stelle, an der jeder Teleport vorbeikommt - und erst
         // hier: Ein abgebrochenes Aufwaermen soll keinen Rueckweg hinterlassen.
         rueckweg.merken(spieler.getUniqueId(), spieler.getLocation());
         String weltschluessel = ziel.getWorld().key().asString();
         werteAus(sprung.springe(spieler, ziel),
                 spieler, name, weltschluessel, anteile, nachher);
+    }
+
+    /**
+     * Das eigene Pferd vor dem Sprung [R53]: entschieden mit derselben Tafel wie in
+     * {@link #pruefe}, aber JETZT - in den drei Sekunden kann er abgestiegen sein. Zu Fuss
+     * raeumt es einen alten Eintrag; mit eigenem Pferd stallt die Wache es ein (absteigen,
+     * heim) und der Plan wartet auf {@link #nachDemSprung}. Paketsichtbar, weil
+     * {@link #springe} hinter {@link #pruefe} liegt und keine Probe dorthin kommt.
+     */
+    Mitreise vorDemSprung(Player spieler, World ziel) {
+        Mitreise plan = mitreise(spieler, ziel);
+        UUID wer = spieler.getUniqueId();
+        if (plan != Mitreise.MITNEHMEN && plan != Mitreise.EINSTALLEN) {
+            unterwegs.remove(wer);
+            return plan;
+        }
+        double leben = stallpferd.stalleEin(spieler);
+        unterwegs.put(wer, new Pferdegepaeck(plan, leben));
+        return plan;
+    }
+
+    /**
+     * Das Pferd nach dem Sprung [R53] - nur fuer den Sprung, der es eingestallt hat.
+     *
+     * <p>Gelungen und {@link Mitreise#MITNEHMEN}: Es kommt am Ziel neben ihm wieder. Gelungen
+     * und {@link Mitreise#EINSTALLEN}: Es bleibt im Stall - gesagt hat das die Reise vor der
+     * Wartezeit. Abgelehnt: Er steht noch am Start, und es kommt dort wieder. Kommt es nicht
+     * (kein Platz, Wasser, Rennen, verletzt, ein Wurf), steht es im Stall, und er liest, wie
+     * er es ruft - verloren ist es nie, verdoppelt auch nicht: Eingestallt wurde ueber heim,
+     * gerufen wird ueber das eine Erscheinen der Wache. Wer inzwischen gegangen ist, bekommt
+     * nichts - sein Pferd steht im Stall.
+     */
+    private void pferdNachDemSprung(boolean geklappt, Player spieler) {
+        if (unterwegs.isEmpty()) {
+            return;
+        }
+        Pferdegepaeck gepaeck = unterwegs.remove(spieler.getUniqueId());
+        if (gepaeck == null || !spieler.isOnline()) {
+            return;
+        }
+        if (geklappt && gepaeck.plan() != Mitreise.MITNEHMEN) {
+            return;
+        }
+        boolean da;
+        try {
+            da = stallpferd.holeHervor(spieler, gepaeck.leben());
+        } catch (RuntimeException | LinkageError fehler) {
+            protokoll.log(Level.WARNING, "Pferd von " + spieler.getName() + " kam nach der"
+                    + " Reise nicht (" + fehler.getClass().getSimpleName() + ") - es steht im"
+                    + " Stall.", fehler);
+            da = false;
+        }
+        if (!da) {
+            pferdImStallZeilen(sprache).forEach(spieler::sendMessage);
+        }
     }
 
     /**
@@ -547,9 +730,22 @@ final class Reise {
      * <p>Herausgezogen und paketsichtbar, weil {@link #springe} hinter {@link #pruefe}
      * liegt und keine Probe dorthin kommt. Hier kann eine Probe beide Ausgaenge mit
      * Stellvertretern aufrufen.
+     *
+     * <p>Danach das eigene Pferd [R53], und zwar auch dann, wenn Quittung oder Erstattung
+     * warfen: Ein eingestalltes Pferd ohne Bescheid saehe aus wie ein verlorenes.
      */
     void nachDemSprung(Boolean geklappt, Player spieler, String name, String weltschluessel,
                        List<Anteil> anteile) {
+        try {
+            quittiere(geklappt, spieler, name, weltschluessel, anteile);
+        } finally {
+            pferdNachDemSprung(Boolean.TRUE.equals(geklappt), spieler);
+        }
+    }
+
+    /** Quittung - oder Absage und Erstattung: der Rumpf von nachDemSprung bis R53. */
+    private void quittiere(Boolean geklappt, Player spieler, String name, String weltschluessel,
+                           List<Anteil> anteile) {
         if (!Boolean.TRUE.equals(geklappt)) {
             // Ohne diese Auswertung bliebe der Spieler stehen und haette "stehen
             // bleiben" gelesen.
@@ -765,7 +961,7 @@ final class Reise {
     enum Hindernis {
         /** Die Welt ist entladen. Der Satz sagt „nicht mehr" - sie WAR da. */
         WELT_NICHT_GELADEN,
-        /** Der Spieler sitzt auf etwas. */
+        /** Der Spieler sitzt auf etwas, das nicht sein eigenes Stallpferd ist [R53]. */
         ZU_PFERD,
         /** Ueber oder unter der Welthoehe - EIN Satz fuer beide Richtungen. */
         AUSSERHALB_DER_WELTHOEHE,
@@ -842,6 +1038,28 @@ final class Reise {
     /** Keine Absage - die Reise laeuft danach weiter. Nur bei Weltwechsel MIT Tier. */
     static List<Component> leineReisstZeilen(Sprache sprache) {
         return sprache.bau(ReiseSatz.LEINE_REISST, 1L, Einsatz.keine());
+    }
+
+    /**
+     * Was die Reise VOR der Wartezeit ueber das eigene Pferd sagt [R53] - keine Absage, die
+     * Reise laeuft weiter. Zu Fuss und bei einem fremden Reittier nichts (dort spricht
+     * {@link #hindernisZeilen}).
+     *
+     * @param welt wie die Zielwelt heisst - ihr Anzeigename, sonst ihr Schluessel; NICHT
+     *             das Reiseziel, das bei {@code /tpaccept} ein Spielername ist
+     */
+    static List<Component> pferdZeilen(Sprache sprache, Mitreise plan, String welt) {
+        return switch (plan) {
+            case MITNEHMEN -> sprache.bau(ReiseSatz.PFERD_KOMMT_MIT, 1L, Einsatz.keine());
+            case EINSTALLEN -> sprache.bau(ReiseSatz.PFERD_BLEIBT_IM_STALL, 1L,
+                    Einsatz.von("welt", welt));
+            case ZU_FUSS, ABLEHNEN -> List.of();
+        };
+    }
+
+    /** Nach dem Sprung: Das Pferd kam nicht wieder und steht im Stall [R53]. */
+    static List<Component> pferdImStallZeilen(Sprache sprache) {
+        return sprache.bau(ReiseSatz.PFERD_IM_STALL, 1L, Einsatz.keine());
     }
 
     /** {@link ReiseSatz#KOSTEN_ZU_WENIG_GELD} - an den, der nicht zahlen kann. */

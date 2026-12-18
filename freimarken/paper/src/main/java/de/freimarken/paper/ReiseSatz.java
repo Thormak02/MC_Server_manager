@@ -109,7 +109,10 @@ enum ReiseSatz implements Satz {
      */
     HINDERNIS_WELT_NICHT_GELADEN("reise.hindernis.welt-nicht-geladen", Art.SATZ),
 
-    /** Er sitzt auf einem Reittier - an den Reisenden. */
+    /**
+     * Er sitzt auf einem Reittier, das nicht sein eigenes Stallpferd ist - an den
+     * Reisenden. Das eigene reist mit [R53]; der Satz sagt darum, welches.
+     */
     HINDERNIS_ZU_PFERD("reise.hindernis.zu-pferd", Art.SATZ),
 
     /**
@@ -183,6 +186,24 @@ enum ReiseSatz implements Satz {
      * niemand etwas.
      */
     LEINE_REISST("reise.leine-reisst", Art.SATZ),
+
+    // --- Das eigene Pferd im Sattel [18.12.2026, R53] ---------------------------
+
+    /** Er reist im Sattel seines Stallpferdes in eine Ruf-Welt - es kommt mit. */
+    PFERD_KOMMT_MIT("reise.pferd.kommt-mit", Art.SATZ),
+
+    /**
+     * Er reist im Sattel in eine Welt ohne Pferderuf (oder im Rennen) - das Pferd geht in
+     * den Stall, er reist ohne. {@code {welt}} ist die ZIELWELT (Anzeigename, sonst
+     * Schluessel) und nicht {@code {ziel}}: Das ist bei {@code /tpaccept} ein Spielername.
+     */
+    PFERD_BLEIBT_IM_STALL("reise.pferd.bleibt-im-stall", Art.SATZ, "welt"),
+
+    /**
+     * Nach dem Sprung kam das Pferd nicht wieder (kein Platz, Wasser, Absage) - es steht im
+     * Stall, und der Satz sagt, wie er es ruft.
+     */
+    PFERD_IM_STALL("reise.pferd.im-stall", Art.SATZ),
 
     /**
      * Der Server hat den Teleport abgelehnt - an den Reisenden.

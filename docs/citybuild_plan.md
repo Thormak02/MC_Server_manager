@@ -1042,12 +1042,15 @@ bleibt ein Grundstück. `/parzelle auftrennen alles` trennt wie bisher die ganze
   aus der Welt fällt. Nach unten bricht die Schleife jetzt ab, sobald sie findet, was
   dort hingehört — nicht beim ersten festen Block. Sonst blieb hinter einer Glasplatte
   im Schacht ein Hohlraum unter einer Straße, die niemand mehr aufgraben darf.
-- **Offen: ein abgebrochener Zurückbau lässt sich nicht nachholen.** Beim Füllen ist
+- ~~**Offen: ein abgebrochener Zurückbau lässt sich nicht nachholen.** Beim Füllen ist
   ein Abbruch die harmlose Hälfte — die Ablage führt, der Spieler darf bauen, es sieht
   nur noch nicht danach aus. Beim Auftrennen ist die Gruppe in der Ablage schon
   aufgelöst: Bleibt die Welt stehen, liegt Gras auf öffentlichem Weg, und kein Befehl
   schreibt es zurück. Das wäre ein Befehl, der die Welt der Ablage nachzieht — eine
-  eigene Entscheidung, nicht Teil dieses Schritts.
+  eigene Entscheidung, nicht Teil dieses Schritts.~~ **Erledigt in F37 (11.12.2026):**
+  `/freimarken boden <x> <z> [ok]` (Recht `freimarken.verwalten`) zeigt, was am Weg um
+  die Parzelle nicht zur Ablage passt, und zieht es mit `ok` über denselben Zurückbau nach;
+  Bauland fasst er nie an. Proben 37f und seit R53 53n-1 bis 53n-5.
 - **Derselbe Leseweg überall**: `/parzelle info` und die Begründung der Schutzwache
   lasen die Rasterzelle und hätten auf gefülltem Weg „gehört allen" gesagt — während
   dieselbe Wache die fremde Hand gerade abgewiesen hatte. Beide lesen jetzt

@@ -7,12 +7,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -129,6 +132,36 @@ final class Aufwaermzeit implements Listener {
             return;
         }
         brichAb(ereignis.getPlayer(), Abbruchgrund.BEWEGT);
+    }
+
+    /**
+     * Im Sattel [18.12.2026, R53]: Seit das eigene Pferd mitreist, wartet man auch reitend.
+     * Ein Reiter bewegt sich ueber sein Pferd, und das meldet Paper am FAHRZEUG
+     * ({@link VehicleMoveEvent}); ob dazu ein {@link PlayerMoveEvent} kommt, ist ungemessen
+     * (Probeserver). Dieselbe Regel wie beim Schritt, gemessen am Block des PFERDES: Verlaesst
+     * es den Bereich, bricht die Wartezeit ab - sonst saesse man die drei Sekunden im Galopp
+     * ab. Nach einem Befehl ist der Bereich der eigene Block, also bricht jeder Schritt des
+     * Pferdes zur Seite ab; im Torquader darf es sich bewegen wie ein Fussgaenger. Ein
+     * doppeltes Abbrechen gibt es nicht - {@link #brichAb} nimmt den Lauf heraus.
+     */
+    @EventHandler
+    public void beimReiten(VehicleMoveEvent ereignis) {
+        Location von = ereignis.getFrom();
+        Location zu = ereignis.getTo();
+        if (von.getBlockX() == zu.getBlockX() && von.getBlockY() == zu.getBlockY()
+                && von.getBlockZ() == zu.getBlockZ()) {
+            return;
+        }
+        for (Entity reiter : ereignis.getVehicle().getPassengers()) {
+            if (!(reiter instanceof Player spieler)) {
+                continue;
+            }
+            Lauf lauf = laufende.get(spieler.getUniqueId());
+            if (lauf != null && !lauf.bleibeIn().enthaelt(zu.getBlockX(), zu.getBlockY(),
+                    zu.getBlockZ())) {
+                brichAb(spieler, Abbruchgrund.BEWEGT);
+            }
+        }
     }
 
     /**

@@ -594,8 +594,9 @@ class BildGleichTest {
                 // stillschweigend angleicht.
                 new Zeile(ReiseSatz.HINDERNIS_WELT_NICHT_GELADEN, 1L, Einsatz.keine(),
                         "&#d9564dDorthin geht es nicht mehr - die Welt ist nicht geladen."),
+                // [R53] Nur noch FREMDE Reittiere - das eigene Stallpferd reist mit.
                 new Zeile(ReiseSatz.HINDERNIS_ZU_PFERD, 1L, Einsatz.keine(),
-                        "&#d9564dNicht zu Pferd - absteigen, dann reisen. Das Reittier bleibt zurueck."),
+                        "&#d9564dSteig erst ab - mitreisen kann nur dein eigenes Pferd aus dem Stall."),
                 new Zeile(ReiseSatz.HINDERNIS_AUSSERHALB_DER_WELTHOEHE, 1L,
                         Einsatz.keine(),
                         "&#d9564dDorthin geht es nicht - der Ort liegt ausserhalb der Welthoehe."),
@@ -8441,6 +8442,26 @@ class BildGleichTest {
         assertEquals(2, tabelleB52().size());
     }
 
+    /**
+     * Das Stallpferd reist mit [R53] - eigene Tafel. {welt} ist die ZIELWELT mit ihrem
+     * Anzeigenamen (nicht das Reiseziel, das bei /tpaccept ein Spielername ist).
+     */
+    private static List<Zeile> tabelleR53() {
+        return List.of(
+                new Zeile(ReiseSatz.PFERD_KOMMT_MIT, 1L, Einsatz.keine(),
+                        "&#a5b4bfDein Pferd kommt mit."),
+                new Zeile(ReiseSatz.PFERD_BLEIBT_IM_STALL, 1L, Einsatz.von("welt", "Hochwald"),
+                        "&#e3c57eDein Pferd bleibt im Stall - in Hochwald kannst du es nicht rufen."),
+                new Zeile(ReiseSatz.PFERD_IM_STALL, 1L, Einsatz.keine(),
+                        "&#e3c57eDein Pferd ist im Stall - rufe es mit /pferd rufen."));
+    }
+
+    @Test
+    @DisplayName("11r53 - die Tafel R53 haelt drei Zeilen")
+    void tabelleR53HatDreiZeilen() {
+        assertEquals(3, tabelleR53().size());
+    }
+
     @Test
     @DisplayName("11g49 - die Tafel G49 haelt 27 Zeilen")
     void tabelleG49HatAlleZeilen() {
@@ -8572,7 +8593,7 @@ class BildGleichTest {
             "tabelleBahnK44", "tabelleShopmeldungK44", "tabelleGegnerQ45", "tabelleBahnV45",
             "tabelleK48", "tabelleB48", "tabelleD49", "tabelleE49", "tabelleC49", "tabelleF49",
             "tabelleG49", "tabelleF49b", "tabelleF49c", "tabelleG49b", "tabelleA50", "tabelleB50",
-            "tabelleF50", "tabelleB52"})
+            "tabelleF50", "tabelleB52", "tabelleR53"})
     @DisplayName("11 - jede Zeile der Tabelle ist zeichengleich dem heutigen Bild")
     void bildIstZeichengleich(Zeile zeile) {
         Sprache sprache = Sprachprobe.spracheAusDemJar();
@@ -8636,6 +8657,7 @@ class BildGleichTest {
         tabelleA50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 A50]
         tabelleB50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 B50]
         tabelleB52().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R52 B52]
+        tabelleR53().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R53 R53]
         tabelleF50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 F50]
         // assertEquals auf die MENGE und nicht contains: Rot, wenn ein Schluessel keine
         // Zeile hat (Menge zu klein) UND wenn eine Zeile zu einem Schluessel steht, den es

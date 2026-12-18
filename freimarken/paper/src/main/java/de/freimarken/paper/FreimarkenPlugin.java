@@ -9930,6 +9930,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Je Ruf gelesen (Hausbuch und Verzeichnis entstehen womoeglich spaeter); nur die
         // Haeuser mit stall, nur der Vertrag aus dem Speicher, nur in hausmiete.welt.
         begleiterwache.gibHofstall(this::amEigenenStall);
+        // DAS STALLPFERD REIST MIT [18.12.2026, R53]: Die Reise (richteReisenEin, vorher) fragt
+        // die Wache, ob er auf seinem eigenen Pferd sitzt; im Sprung stallt die Wache es ein
+        // und laesst es am Ziel ohne Preis neu erscheinen - nur in die Ruf-Welten. Ohne Reise
+        // (keine Ankunftswelt) gibt es nichts zu verdrahten.
+        if (reise != null) {
+            reise.gibStallpferd(begleiterwache);
+        }
         pferdBefehle = new PferdBefehle(begleiterwache, () -> rufwerte, sprache);
         // DAS RENNEN MIT EIGENEM PFERD [C10]: der Stand je Start (Bonus, Fell, Abzeichen,
         // Stufe an der Zeit), und der Begleiter geht beim Rennstart heim.

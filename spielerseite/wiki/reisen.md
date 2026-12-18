@@ -29,6 +29,8 @@ Darum lohnt es sich, die Portale zu nutzen: Altfurt ist der Knotenpunkt, und auf
 | zu einem eigenen Warp | zu deinem Warp | 200 Mark |
 | `/wolke heim` | auf deine Wolkeninsel | 150 Mark |
 
+Sitzt du dabei auf deinem eigenen Pferd aus dem Stall, kommt es mit, wenn du es am Ziel auch rufen könntest; sonst bleibt es im Stall. Mehr unter [Pferd und Stall](/wiki/pferd-und-stall#mit-dem-pferd-reisen). Auf jedem anderen Reittier steigst du vor der Reise ab.
+
 Eine Anfrage nimmst du mit `/tpaccept` an oder lehnst sie mit `/tpdeny` ab. Auch `/tpa` und `/zurueck` kosten immer – selbst wenn das Ziel in Altfurt liegt. Der Preis steht da, bevor du zahlst.
 
 ## Heimatpunkte

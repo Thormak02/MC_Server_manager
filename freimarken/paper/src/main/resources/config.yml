@@ -7325,6 +7325,8 @@ stall:
   # erst, wenn das Pferd erschienen ist und der Spieler aufsitzt; die Steuerschuld sperrt nicht.
   rufen: { preis: 50, abklingzeit-sekunden: 120 }
   # In diesen Welten (Namen wie unter welten:) darf gerufen werden. Leer: Klage, es gilt die Vorgabe.
+  # Nur in diese Welten reist das gerufene Pferd im Sattel mit (/warp, /tpa, /zurueck ...);
+  # in jede andere geht es vor dem Sprung in den Stall.
   ruf-welten: [altfurt, grundstuecke, freistaedte, kornmark, vogtei, stollenberg]
   # Das Haustier (Kosmetik, muenzhaus.kosmetik): folgt dem Spieler; ist es weiter weg als so
   # viele Bloecke (4 bis 64), steht es neben ihm neu.

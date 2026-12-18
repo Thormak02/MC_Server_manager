@@ -751,7 +751,9 @@ class GrenzeTest {
             // Raenge" gehen durch dasselbe private sende(). Eine Zwei hier heisst, dass
             // sich ein Zweig seinen eigenen Weg gebaut hat.
             Map.entry("RangBefehle.java", 1),
-            Map.entry("Reise.java", 13),
+            // + 2 [R53]: der Satz zum eigenen Pferd VOR der Wartezeit (kommt mit / bleibt im
+            // Stall) und der Bescheid nach dem Sprung, wenn es nicht wiederkam.
+            Map.entry("Reise.java", 15),
             // Der RUECKWEG des Blockbuchs: EINE Sendestelle, und das ist die
             // Entscheidung dieses Zweiges. Elf Absagen und zwei Ergebniszeilen gehen
             // alle durch dasselbe private sende() - eine Zwei hier heisst, dass sich
@@ -1126,7 +1128,11 @@ class GrenzeTest {
             Map.entry("andererZahltNichtZeilen", 1),
             Map.entry("sendeZuWenig", 1),
             Map.entry("bezahltZeilen", 1),
-            Map.entry("erstattetZeilen", 1));
+            Map.entry("erstattetZeilen", 1),
+            // Das eigene Pferd [R53]: EIN Satz vor der Wartezeit (je Plan einer, gewaehlt in
+            // der Methode) und EINER nach dem Sprung, wenn es nicht wiederkam.
+            Map.entry("pferdZeilen", 1),
+            Map.entry("pferdImStallZeilen", 1));
 
     /** Dasselbe fuer {@code Aufwaermzeit} - zwei Saetze, zwei Sendewege. */
     private static final Map<String, Integer> AUFRUFE_IN_AUFWAERMZEIT = Map.ofEntries(
@@ -1228,9 +1234,15 @@ class GrenzeTest {
      * Meldung ab - es liest sie niemand mehr -, und dass dort kein dritter Grund
      * auftaucht, ist damit festgenagelt. Wer einen hinzufuegt, aendert das Spielbild und
      * bekommt eine rote Probe statt eines stummen Satzes an einen abgemeldeten Spieler.
+     *
+     * <p><b>Seit R53 DREI Paare bei vier Zweigen:</b> {@code beimReiten} - wer im Sattel
+     * seines eigenen Pferdes wartet, bewegt sich ueber das Fahrzeug - ist derselbe
+     * Sachverhalt wie der Schritt und waehlt darum BEWEGT. SCHADEN dort hiesse, ein Reiter,
+     * der lostrabt, laese, er sei geschlagen worden.
      */
     private static final List<String> ABBRUCHPAARE_IN_AUFWAERMZEIT = List.of(
             "beimSchritt -> BEWEGT",
+            "beimReiten -> BEWEGT",
             "beiSchaden -> SCHADEN");
 
     /**

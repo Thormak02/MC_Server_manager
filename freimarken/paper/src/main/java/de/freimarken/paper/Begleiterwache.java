@@ -92,9 +92,14 @@ import org.bukkit.persistence.PersistentDataType;
  * ist ein Jungtier fuer immer, unverwundbar, nie dauerhaft; beim Tod nur heim (kein Stand,
  * nichts verletzt), kein Aufsitzen, nichts fallen lassen.
  *
+ * <p><b>Die Mitreise [18.12.2026, R53]</b> ist kein dritter Weg: Vor dem Sprung geht das
+ * Pferd ueber {@link #heim} in den Stall, am Ziel erscheint es ueber dasselbe Erscheinen
+ * wie beim Ruf ({@link #holeHervor}) - mit denselben Riegeln bis zum Stand, aber ohne Preis
+ * und ohne Abklingzeit, denn es war schon draussen.
+ *
  * <p>Diese Klasse sendet nichts - sie weist ab, traegt aus und raeumt.
  */
-final class Begleiterwache implements Listener {
+final class Begleiterwache implements Listener, Reise.Stallpferd {
 
     /** Die Marke jedes gerufenen Begleiters - Wert {@code besitzer:generation}. */
     static final NamespacedKey MARKE = new NamespacedKey("freimarken", "begleiter");
@@ -114,7 +119,9 @@ final class Begleiterwache implements Listener {
         /** Niemand ritt es {@code stall.leerlauf-minuten} lang [C17]. */
         LEERLAUF,
         /** Der Besitzer ist fort, in fremder Welt oder weiter als {@code stall.abstand-bloecke}. */
-        FERN
+        FERN,
+        /** Der Besitzer reist im Sattel [R53]: vor dem Sprung eingestallt, am Ziel neu. */
+        REISE
     }
 
     /** Ein aktiver Begleiter - das Wesen und seine volle Marke. */
@@ -886,31 +893,11 @@ final class Begleiterwache implements Listener {
         }
         UUID wer = spieler.getUniqueId();
         Rufwerte w = a.rufwerte().get();
-        World welt = spieler.getWorld();
-        String hier = welt == null ? null : welt.getKey().asString();
-        if (hier == null || !rufschluessel().contains(hier)) {
-            return Rufantwort.nur(Rufbescheid.FALSCHE_WELT);
-        }
-        if (spieler.isInWater()) {
-            return Rufantwort.nur(Rufbescheid.WASSER);
-        }
-        // Im Fahrzeug nur auf dem EIGENEN aktiven Begleiter - sonst ist Ersetzen unerreichbar.
-        Entity fahrzeug = spieler.getVehicle();
-        if (fahrzeug != null && !(istAktiv(fahrzeug)
-                && begleiterVon(wer).map(e -> e == fahrzeug).orElse(false))) {
-            return Rufantwort.nur(Rufbescheid.FAHRZEUG);
-        }
-        if (a.imRennen().test(wer)) {
-            return Rufantwort.nur(Rufbescheid.RENNEN);
-        }
-        Optional<Pferdestand> stand = a.stand().apply(wer);
-        if (stand.isEmpty()) {
-            return Rufantwort.nur(Rufbescheid.KEIN_PFERD);
-        }
-        // Verletzt VOR der Abklingzeit [C9]: Nach dem Tod gelten beide - der Spieler soll
-        // zuerst vom Tierarzt hoeren, nicht "erschoepft".
-        if (stand.get().istVerletzt()) {
-            return Rufantwort.nur(Rufbescheid.VERLETZT);
+        // Welt, Wasser, Fahrzeug, Rennen, Stand, verletzt - an EINER Stelle, die auch die
+        // Mitreise fragt [R53]. Was danach kommt (Kampf, Abklingzeit, Kasse), gilt nur hier.
+        Vorpruefung vor = vorpruefe(a, spieler);
+        if (vor.absage() != null) {
+            return Rufantwort.nur(vor.absage());
         }
         // Im Kampf VOR Abklingzeit und Kasse [C17]: nichts gebucht, die Abklingzeit bleibt.
         Kampfmerker merker = kampf;
@@ -929,22 +916,9 @@ final class Begleiterwache implements Listener {
         if (preis > 0L && a.kasse().guthaben(wer) < preis) {
             return new Rufantwort(Rufbescheid.ZU_WENIG_GELD, preis, Duration.ZERO);
         }
-        String marke = marke(wer, neueGeneration());
-        Pferdestand st = stand.get();
-        Pferdewerte.Wirkung wirkung = a.werte().get().werteFuer(st);
-        Pferdekosmetik.Stand schmuck = schmuckVon(wer);
-        Entity pferd = a.erscheinen().erscheine(spieler, neu -> {
-            statte(neu, spieler, st, wirkung, marke);
-            Pferdekosmetik.trageAuf(neu, schmuck);
-        });
-        if (pferd == null) {
-            return Rufantwort.nur(Rufbescheid.KEIN_PLATZ);
-        }
-        // VOR dem Aufsitzen eintragen: Riegel 8 sperrt jedes nicht aktive Wesen.
-        trageEin(wer, pferd, marke);
-        if (!pferd.addPassenger(spieler)) {
-            heim(wer, Grund.RUF_GESCHEITERT);
-            return Rufantwort.nur(Rufbescheid.AUFSITZEN_GESCHEITERT);
+        Rufbescheid erschienen = erscheineUndSitzeAuf(a, spieler, vor.stand(), VOLLES_LEBEN);
+        if (erschienen != Rufbescheid.GERUFEN) {
+            return Rufantwort.nur(erschienen);
         }
         if (preis > 0L) {
             boolean bezahlt;
@@ -971,6 +945,160 @@ final class Begleiterwache implements Listener {
         }
         sperre(wer);
         return new Rufantwort(Rufbescheid.GERUFEN, preis, Duration.ZERO);
+    }
+
+    /** Was die Riegel vor dem Erscheinen ergeben - eine Absage ODER den Stand [R53]. */
+    private record Vorpruefung(Rufbescheid absage, Pferdestand stand) {
+
+        static Vorpruefung nein(Rufbescheid absage) {
+            return new Vorpruefung(absage, null);
+        }
+    }
+
+    /**
+     * Die Riegel vor dem Erscheinen - fuer {@link #rufe} UND die Mitreise ({@link #holeHervor}),
+     * an EINER Stelle [C8, R53]: Ruf-Welt, Wasser, fremdes Fahrzeug, Rennen, kein Pferd,
+     * verletzt. Ein verletztes Pferd kommt also auch nach einer Reise nicht.
+     */
+    private Vorpruefung vorpruefe(Rufanschluss a, Player spieler) {
+        UUID wer = spieler.getUniqueId();
+        if (!stallwelt(spieler.getWorld())) {
+            return Vorpruefung.nein(Rufbescheid.FALSCHE_WELT);
+        }
+        if (spieler.isInWater()) {
+            return Vorpruefung.nein(Rufbescheid.WASSER);
+        }
+        // Im Fahrzeug nur auf dem EIGENEN aktiven Begleiter - sonst ist Ersetzen unerreichbar.
+        if (spieler.getVehicle() != null && !reitetEigenes(spieler)) {
+            return Vorpruefung.nein(Rufbescheid.FAHRZEUG);
+        }
+        if (a.imRennen().test(wer)) {
+            return Vorpruefung.nein(Rufbescheid.RENNEN);
+        }
+        Optional<Pferdestand> stand = a.stand().apply(wer);
+        if (stand.isEmpty()) {
+            return Vorpruefung.nein(Rufbescheid.KEIN_PFERD);
+        }
+        // Verletzt VOR der Abklingzeit [C9]: Nach dem Tod gelten beide - der Spieler soll
+        // zuerst vom Tierarzt hoeren, nicht "erschoepft".
+        if (stand.get().istVerletzt()) {
+            return Vorpruefung.nein(Rufbescheid.VERLETZT);
+        }
+        return new Vorpruefung(null, stand.get());
+    }
+
+    /** Beim Ruf bleibt das Leben, wie {@link #statte} es setzt: voll. */
+    private static final double VOLLES_LEBEN = Double.NaN;
+
+    /**
+     * Erscheinen, eintragen, aufsitzen - fuer {@link #rufe} und die Mitreise [R53]. Die
+     * Reihenfolge ist die aus rufe: markiert erscheinen, VOR dem Aufsitzen eintragen
+     * (Riegel 8 sperrt jedes nicht aktive Wesen), scheitert das Aufsitzen, geht es heim.
+     *
+     * @param leben das Leben nach dem Erscheinen - nur, wenn es kleiner ist als das volle
+     *              (nach einer Reise, sonst heilte jedes Tor); {@link #VOLLES_LEBEN} beim Ruf
+     */
+    private Rufbescheid erscheineUndSitzeAuf(Rufanschluss a, Player spieler, Pferdestand st,
+                                             double leben) {
+        UUID wer = spieler.getUniqueId();
+        String marke = marke(wer, neueGeneration());
+        Pferdewerte.Wirkung wirkung = a.werte().get().werteFuer(st);
+        Pferdekosmetik.Stand schmuck = schmuckVon(wer);
+        Entity pferd = a.erscheinen().erscheine(spieler, neu -> {
+            statte(neu, spieler, st, wirkung, marke);
+            Pferdekosmetik.trageAuf(neu, schmuck);
+            lebenNachReise(neu, leben, wirkung.leben());
+        });
+        if (pferd == null) {
+            return Rufbescheid.KEIN_PLATZ;
+        }
+        // VOR dem Aufsitzen eintragen: Riegel 8 sperrt jedes nicht aktive Wesen.
+        trageEin(wer, pferd, marke);
+        if (!pferd.addPassenger(spieler)) {
+            heim(wer, Grund.RUF_GESCHEITERT);
+            return Rufbescheid.AUFSITZEN_GESCHEITERT;
+        }
+        return Rufbescheid.GERUFEN;
+    }
+
+    /**
+     * Das Leben nach einer Reise [R53]: das von vorher, wenn es kleiner ist als das volle -
+     * sonst bleibt, was {@link #statte} gesetzt hat. Ein Pferd mit drei Herzen kommt mit drei
+     * Herzen an; ohne Wert (NaN beim Ruf, 0, mehr als voll) nichts.
+     */
+    static void lebenNachReise(Horse neu, double leben, double voll) {
+        if (leben > 0.0 && leben < voll) {
+            neu.setHealth(leben);
+        }
+    }
+
+    // --- Die Mitreise [18.12.2026, R53] - die Naht fuer Reise ---------------------------
+
+    /** Sitzt er auf seinem EIGENEN, gerufenen Pferd? Dieselbe Frage wie im Ruf (Fahrzeug). */
+    @Override
+    public boolean reitetEigenes(Player spieler) {
+        Entity fahrzeug = spieler == null ? null : spieler.getVehicle();
+        return fahrzeug != null && istAktiv(fahrzeug)
+                && begleiterVon(spieler.getUniqueId()).map(e -> e == fahrzeug).orElse(false);
+    }
+
+    /** Darf in dieser Welt gerufen werden ({@code stall.rufen.welten})? */
+    @Override
+    public boolean stallwelt(World welt) {
+        String hier = welt == null ? null : welt.getKey().asString();
+        return hier != null && rufschluessel().contains(hier);
+    }
+
+    /** Ist er gerade im Rennen? Ohne Rufanschluss nie. */
+    @Override
+    public boolean imRennen(Player spieler) {
+        Rufanschluss a = ruf;
+        return a != null && spieler != null && a.imRennen().test(spieler.getUniqueId());
+    }
+
+    /**
+     * Vor dem Sprung: absteigen und einstallen [R53]. Das Absteigen ist dasselbe wie von
+     * Hand - Riegel 16 ({@link #beimAbsteigen}) stallt ein. Kam das Ereignis nicht an
+     * (abgesagt, Probe), stallt {@link #heim} es hier ein; ein zweites heim ist leer. Der
+     * Stand im Stall bleibt, wie er ist - heim schreibt keinen.
+     *
+     * @return das Leben des Pferdes, damit es am Ziel nicht geheilt wiederkommt; NaN ohne Pferd
+     */
+    @Override
+    public double stalleEin(Player spieler) {
+        UUID wer = spieler.getUniqueId();
+        double leben = begleiterVon(wer).filter(LivingEntity.class::isInstance)
+                .map(e -> ((LivingEntity) e).getHealth()).orElse(Double.NaN);
+        spieler.leaveVehicle();
+        heim(wer, Grund.REISE);
+        return leben;
+    }
+
+    /** Nach dem Sprung: Kam das Pferd wieder? Siehe {@link #begleite}. */
+    @Override
+    public boolean holeHervor(Player spieler, double leben) {
+        return begleite(spieler, leben) == Rufbescheid.GERUFEN;
+    }
+
+    /**
+     * Das Pferd kommt nach der Reise wieder [R53] - neben ihm, und er sitzt auf. Dieselben
+     * Riegel wie {@link #rufe} bis zum Stand ({@link #vorpruefe}: Ruf-Welt, Wasser, Fahrzeug,
+     * Rennen, kein Pferd, verletzt) und dasselbe Erscheinen; KEIN Preis, keine Abklingzeit
+     * und keine Kampfsperre: Es ist kein neuer Ruf - das Pferd war schon draussen, und es
+     * kommt mit dem Leben von vorher. Was hier absagt, laesst es im Stall.
+     */
+    Rufbescheid begleite(Player spieler, double leben) {
+        Rufanschluss a = ruf;
+        if (a == null || spieler == null) {
+            return Rufbescheid.AUS;
+        }
+        Vorpruefung vor = vorpruefe(a, spieler);
+        if (vor.absage() != null) {
+            protokoll.fine("Pferd von " + spieler.getUniqueId() + " bleibt nach der Reise im"
+                    + " Stall (" + vor.absage() + ").");
+            return vor.absage();
+        }
+        return erscheineUndSitzeAuf(a, spieler, vor.stand(), leben);
     }
 
     /**

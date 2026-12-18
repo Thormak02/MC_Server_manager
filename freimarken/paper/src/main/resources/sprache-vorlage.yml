@@ -1628,9 +1628,12 @@ reise:
     # Die Welt ist entladen. Das Wort "mehr" ist Absicht: Sie WAR da, als der Ort
     # gemerkt wurde - anders als bei den zwei Zeilen darunter.
     welt-nicht-geladen: "<warnung>Dorthin geht es nicht mehr - die Welt ist nicht geladen.</warnung>"
-    # Er sitzt auf einem Reittier. Gesagt wird es vorher und nicht nachher, weil ein
-    # Teleport mit Reittier ueber Weltgrenzen hinweg ohnehin fehlschlaegt.
-    zu-pferd: "<warnung>Nicht zu Pferd - absteigen, dann reisen. Das Reittier bleibt zurueck.</warnung>"
+    # Er sitzt auf einem Reittier, das NICHT sein eigenes Pferd aus dem Stall ist (ein
+    # fremdes, wildes oder gezaehmtes Pferd, Esel, Kamel, Schwein, Strider, Boot ...).
+    # Gesagt wird es vorher und nicht nachher, weil ein Teleport mit Reittier ueber
+    # Weltgrenzen hinweg ohnehin fehlschlaegt. Das eigene, mit /pferd rufen gerufene
+    # Pferd reist dagegen mit - siehe pferd weiter unten.
+    zu-pferd: "<warnung>Steig erst ab - mitreisen kann nur dein eigenes Pferd aus dem Stall.</warnung>"
     # Ueber ODER unter der Welthoehe - EIN Satz fuer beide Richtungen, weil "zu tief"
     # und "zu hoch" heute zeichengleich dasselbe lesen. Zwei Zeilen daraus zu machen
     # waere ein Satz, den das Spiel nicht hat.
@@ -1669,6 +1672,20 @@ reise:
   # Reise laeuft danach durch. Nur bei einem Weltwechsel mit einem angeleinten Tier -
   # ohne Weltwechsel und ohne Tier sagt niemand etwas.
   leine-reisst: "<hinweis>Angeleinte Tiere bleiben zurueck - eine Leine reisst beim Weltwechsel.</hinweis>"
+  # DAS EIGENE PFERD IM SATTEL [18.12.2026]. Wer auf seinem mit /pferd rufen gerufenen
+  # Pferd reist, steigt im Sprung ab, das Pferd geht in den Stall und erscheint am Ziel
+  # neu - ohne Ruf-Preis und ohne Abklingzeit, mit dem Leben von vorher. Nur in die
+  # Welten aus stall.ruf-welten der config.yml; sonst bleibt es im Stall.
+  pferd:
+    # Vor der Wartezeit, das Ziel ist eine Ruf-Welt. Keine Absage - die Reise laeuft.
+    kommt-mit: "<fliesstext>Dein Pferd kommt mit.</fliesstext>"
+    # {welt} - die ZIELWELT (welten.<w>.anzeigename, fehlt er: der Weltschluessel), nicht
+    # das Reiseziel: Das ist bei /tpaccept ein Spielername. Vor der Wartezeit; die Reise
+    # laeuft, das Pferd geht beim Sprung in den Stall. Auch waehrend eines Rennens.
+    bleibt-im-stall: "<hinweis>Dein Pferd bleibt im Stall - in {welt} kannst du es nicht rufen.</hinweis>"
+    # Nach dem Sprung (oder nach einem abgelehnten Teleport): Das Pferd fand keinen Platz,
+    # stand im Wasser oder durfte nicht kommen. Es steht im Stall, nichts ist verloren.
+    im-stall: "<hinweis>Dein Pferd ist im Stall - rufe es mit /pferd rufen.</hinweis>"
   # {ziel} - der Server hat den Teleport abgelehnt, nachdem der Spieler brav
   # stillgestanden hat. Daneben geht eine Zeile ins Serverprotokoll. Teilt die Form
   # "Reiseziel {ziel}: ..." mit den zwei Zeilen unter abbruch, ist aber ein anderer Fall:

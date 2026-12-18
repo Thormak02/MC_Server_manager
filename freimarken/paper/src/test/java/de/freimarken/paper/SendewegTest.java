@@ -1338,7 +1338,7 @@ class SendewegTest {
                 == WELT_NICHT_GELADEN
                 &#d9564dDorthin geht es nicht mehr - die Welt ist nicht geladen.
                 == ZU_PFERD
-                &#d9564dNicht zu Pferd - absteigen, dann reisen. Das Reittier bleibt zurueck.
+                &#d9564dSteig erst ab - mitreisen kann nur dein eigenes Pferd aus dem Stall.
                 == AUSSERHALB_DER_WELTHOEHE
                 &#d9564dDorthin geht es nicht - der Ort liegt ausserhalb der Welthoehe.
                 == AUSSERHALB_DER_WELTGRENZE

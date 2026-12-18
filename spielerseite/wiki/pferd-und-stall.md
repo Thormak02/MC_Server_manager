@@ -65,7 +65,17 @@ Dein Pferd wartet im Stall, bis du es rufst. Am einfachsten geht das im Gestüt:
 Ein gerufenes Pferd geht von selbst zurück in den Stall (Vorgabe):
 
 - wenn es **5 Minuten** ohne Reiter dasteht,
-- wenn du dich **mehr als 64 Blöcke** von ihm entfernst oder in eine andere Welt gehst.
+- wenn du dich **mehr als 64 Blöcke** von ihm entfernst oder ohne es in eine andere Welt gehst.
+
+## Mit dem Pferd reisen
+
+Sitzt du auf deinem eigenen, gerufenen Pferd und reist per Teleport (zum Beispiel mit `/warp`, `/zurueck` oder `/tpaccept`), kommt es mit: Beim Sprung steigst du kurz ab, dein Pferd geht in den Stall und steht am Ziel wieder neben dir, du sitzt gleich wieder auf. Das kostet keinen Ruf-Preis und keine Wartezeit, und dein Pferd kommt so an, wie es war, auch mit seinen Lebenspunkten.
+
+- Mit kommt es nur in die Welten, in denen du es auch rufen kannst (siehe oben). Reist du woanders hin, bleibt es im Stall; das steht vor der Reise im Chat.
+- Während eines Rennens kommt es nicht mit.
+- Ist am Ziel kein Platz für dein Pferd oder stehst du im Wasser, bleibt es im Stall. Dann rufst du es mit `/pferd rufen`.
+- Bleib vor der Reise wie immer kurz stehen: Reitest du los, bricht die Reise ab.
+- Auf einem anderen Reittier (einem fremden Pferd, Esel, Kamel oder in einem Boot) reist du nicht; steig vorher ab.
 
 Das kostet nichts; du kannst es danach wieder rufen.
 
