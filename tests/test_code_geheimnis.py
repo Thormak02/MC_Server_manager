@@ -386,3 +386,63 @@ def test_48s_der_assistent_liest_sie_nicht_aus_einem_archiv(tmp_path):
     with pytest.raises(aas.AgentFehler, match="bleibt zu"):
         aas._tue_archiv_ansehen(None, None, None, {"pfad": str(tmp_path / "x.zip"),
                                                    "eintrag": G.PLUGIN_DATEI})
+
+
+# ---------------------------------------------------------------- [R50 E50] Punkt am Ende
+
+@pytest.mark.parametrize("name", ["code.geheimnis.", "code.geheimnis..", "CODE.GEHEIMNIS. ",
+                                  "code.geheimnis ::$DATA", "code.geheimnis::$DATA"])
+def test_r50_e50_name_mit_punkt_am_ende_ist_dieselbe_datei(name):
+    # Windows legt "code.geheimnis." unter "code.geheimnis" ab - ein Upload darunter
+    # haette das Geheimnis ersetzt. Ohne die Namensnormalisierung ist diese Probe rot.
+    assert G.ist_geheimnisdatei(name)
+    assert G.ist_geheimnisdatei("plugins/Freimarken/" + name)
+
+
+def test_r50_e50_aehnliche_namen_bleiben_frei():
+    for name in ("code.geheimnis.bak", "mein.code.geheimnis", "code.geheimnisse", "code"):
+        assert not G.ist_geheimnisdatei(name)
+
+
+def test_r50_e50_upload_mit_punktname_wird_abgewiesen(tmp_path):
+    from app.services import file_service
+
+    server = _server(tmp_path)
+    _abschrift(server).write_text(TESTGEHEIMNIS.hex() + LF, encoding="ascii")
+    for name in ("code.geheimnis.", "code.geheimnis. "):
+        with pytest.raises(ValueError, match="gesperrt"):
+            file_service.upload_file(server, target_dir="plugins/Freimarken",
+                                     original_filename=name, content_bytes=b"ab",
+                                     overwrite=True)
+    assert _abschrift(server).read_text(encoding="ascii") == TESTGEHEIMNIS.hex() + LF
+
+
+def _kurzname(pfad: Path) -> str | None:
+    """Der 8.3-Kurzname der Datei (nur Windows, nur wenn das Volume ihn fuehrt)."""
+    import sys
+
+    if sys.platform != "win32":
+        return None
+    import ctypes
+
+    puffer = ctypes.create_unicode_buffer(520)
+    n = ctypes.windll.kernel32.GetShortPathNameW(str(pfad), puffer, 520)
+    kurz = Path(puffer.value).name if n else ""
+    return kurz if kurz and kurz.lower() != pfad.name.lower() else None
+
+
+def test_r50_e50_upload_mit_8_3_kurzname_ersetzt_die_abschrift_nicht(tmp_path):
+    # Der rohe Name "CODE~1.GEH" besteht die Namenspruefung; erst das aufgeloeste Ziel
+    # ist die Geheimnisdatei. Ohne die Pruefung nach resolve() ist diese Probe rot.
+    from app.services import file_service
+
+    server = _server(tmp_path)
+    _abschrift(server).write_text(TESTGEHEIMNIS.hex() + LF, encoding="ascii")
+    kurz = _kurzname(_abschrift(server))
+    if kurz is None:
+        pytest.skip("Das Volume fuehrt keine 8.3-Kurznamen")
+    with pytest.raises(ValueError, match="gesperrt"):
+        file_service.upload_file(server, target_dir="plugins/Freimarken",
+                                 original_filename=kurz, content_bytes=b"ab",
+                                 overwrite=True)
+    assert _abschrift(server).read_text(encoding="ascii") == TESTGEHEIMNIS.hex() + LF

@@ -8319,10 +8319,126 @@ class BildGleichTest {
                         "&#e3c57eZurzeit sind in keiner Welt Ueberfaelle erlaubt."));
     }
 
+    /** [R50 A50] Hoechstdauer, leere Titelleiter, /ueberfall ohne Wache - eigene Tafel. */
+    private static List<Zeile> tabelleA50() {
+        return List.of(
+                new Zeile(UeberfallSatz.VERFALLEN_ZEIT, 1L, Einsatz.von("minuten", 60L),
+                        "&#d9564dDas Dorf ist gerettet - aber der Ueberfall dauerte laenger als 60 Minuten. Der Sieg zaehlt nicht fuer Titel und Beute."),
+                new Zeile(UeberfallSatz.MENUE_STAND_OHNE, 1L, Einsatz.von("siege", 0L),
+                        "&#a5b4bfAbgewehrte Ueberfaelle: 0. Fuer Ueberfaelle gibt es keine Titelstufen."),
+                new Zeile(UeberfallSatz.CHAT_STAND_OHNE, 1L, Einsatz.von("siege", 0L),
+                        "&#a5b4bfDein Dorfretter-Stand: 0 abgewehrt - fuer Ueberfaelle gibt es keine Titelstufen."),
+                new Zeile(UeberfallSatz.CHAT_AUS, 1L, Einsatz.keine(),
+                        "&#e3c57eUeberfaelle sind auf diesem Server aus."));
+    }
+
+    @Test
+    @DisplayName("11a50 - die Tafel A50 haelt vier Zeilen")
+    void tabelleA50HatVierZeilen() {
+        assertEquals(4, tabelleA50().size());
+    }
+
+    /** Orts-Menues Lotterie und Angelwettbewerb [R50 F50] - eigene Tafel. */
+    private static List<Zeile> tabelleF50() {
+        return List.of(
+                new Zeile(LotterieSatz.MENUE_TITEL, 1L, Einsatz.keine(),
+                        "Die Lotterie"),
+                new Zeile(LotterieSatz.MENUE_KNOPF_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bLotterie"),
+                new Zeile(LotterieSatz.MENUE_KNOPF_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfDas erste Los am Tag ist gratis. Klick: ansehen"),
+                new Zeile(LotterieSatz.MENUE_LOS_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bDein naechstes Los"),
+                new Zeile(LotterieSatz.MENUE_LOS_GRATIS, 1L, Einsatz.von("gezogen", 0L).mit("hoechste", 20L),
+                        "&#a5b4bfDein naechstes Los ist gratis. Heute gezogen: 0 von 20."),
+                new Zeile(LotterieSatz.MENUE_LOS_PREIS, 1L, Einsatz.von("preis", "500 Mark").mit("gezogen", 1L).mit("hoechste", 20L),
+                        "&#a5b4bfDein naechstes Los kostet 500 Mark. Heute gezogen: 1 von 20."),
+                new Zeile(LotterieSatz.MENUE_LOS_GENUG, 1L, Einsatz.von("hoechste", 20L),
+                        "&#a5b4bfDu hast heute alle 20 Lose gezogen - morgen ist wieder eines gratis."),
+                new Zeile(LotterieSatz.MENUE_LOS_AUS, 1L, Einsatz.keine(),
+                        "&#a5b4bfIn Altfurt wird gerade nicht gezogen."),
+                new Zeile(LotterieSatz.MENUE_LOS_STOERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfDie Lotterie antwortet gerade nicht - versuch es gleich noch einmal."),
+                new Zeile(LotterieSatz.MENUE_GEWINNE_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bDas gibt es zu gewinnen"),
+                new Zeile(LotterieSatz.MENUE_GEWINNE_ERKLAERUNG, 1L, Einsatz.von("liste", "700 Mark, 4 x Schoener Stein"),
+                        "&#a5b4bf700 Mark, 4 x Schoener Stein"),
+                new Zeile(LotterieSatz.MENUE_ZIEHEN_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bLos ziehen"),
+                new Zeile(LotterieSatz.MENUE_ZIEHEN_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfKlick: ein Los ziehen. Der Preis steht links - es gilt derselbe Weg wie bei /lotterie ziehen."),
+                new Zeile(WettbewerbSatz.MENUE_TITEL, 1L, Einsatz.keine(),
+                        "Der Angelwettbewerb"),
+                new Zeile(WettbewerbSatz.MENUE_STOERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfDer Wettbewerb antwortet gerade nicht - versuch es gleich noch einmal."),
+                new Zeile(WettbewerbSatz.MENUE_FENSTER_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bDas Fenster heute"),
+                new Zeile(WettbewerbSatz.MENUE_FENSTER_OFFEN, 1L, Einsatz.von("bis", "19:00"),
+                        "&#a5b4bfDer Wettbewerb laeuft bis 19:00."),
+                new Zeile(WettbewerbSatz.MENUE_FENSTER_GESCHLOSSEN, 1L, Einsatz.von("beginn", "18:00"),
+                        "&#a5b4bfGerade laeuft keiner. Der naechste beginnt um 18:00."),
+                new Zeile(WettbewerbSatz.MENUE_FENSTER_AUS, 1L, Einsatz.keine(),
+                        "&#a5b4bfIn Altfurt wird gerade nicht gewertet."),
+                new Zeile(WettbewerbSatz.MENUE_TOPF_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bStartgeld und Topf"),
+                new Zeile(WettbewerbSatz.MENUE_TOPF_ERKLAERUNG, 1L, Einsatz.von("startgeld", "250 Mark").mit("topf", "500 Mark").mit("teilnehmer", 2L),
+                        "&#a5b4bfStartgeld 250 Mark. Im Topf liegen 500 Mark, dabei sind 2."),
+                new Zeile(WettbewerbSatz.MENUE_ANMELDEN_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bAnmelden"),
+                new Zeile(WettbewerbSatz.MENUE_ANMELDEN_ERKLAERUNG, 1L, Einsatz.von("startgeld", "250 Mark"),
+                        "&#a5b4bfKlick: mitmachen und 250 Mark Startgeld zahlen."),
+                new Zeile(WettbewerbSatz.MENUE_DABEI_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bDu bist dabei"),
+                new Zeile(WettbewerbSatz.MENUE_DABEI_ERKLAERUNG, 1L, Einsatz.von("punkte", 100L).mit("platz", 1L),
+                        "&#a5b4bfPlatz 1, Punkte: 100."),
+                new Zeile(WettbewerbSatz.MENUE_RANG_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bDie Rangliste"),
+                new Zeile(WettbewerbSatz.MENUE_RANG_ERKLAERUNG, 1L, Einsatz.von("liste", "1. Anna (100), 2. Bert (0)"),
+                        "&#a5b4bf1. Anna (100), 2. Bert (0)"),
+                new Zeile(WettbewerbSatz.MENUE_RANG_LEER, 1L, Einsatz.keine(),
+                        "&#a5b4bfNoch ist niemand dabei."));
+    }
+
+    @Test
+    @DisplayName("11f50 - die Tafel F50 haelt 28 Zeilen")
+    void tabelleF50HatAlleZeilen() {
+        assertEquals(28, tabelleF50().size());
+    }
+
     @Test
     @DisplayName("11g49b - die Tafel G49b haelt 13 Zeilen")
     void tabelleG49bHatAlleZeilen() {
         assertEquals(13, tabelleG49b().size());
+    }
+
+    /** Drachenabend nach dem Sieg [R50 B50] - eigene Tafel. */
+    private static List<Zeile> tabelleB50() {
+        return List.of(
+                new Zeile(GegnerSatz.DRACHE_TERMINE_BESIEGT, 1L, Einsatz.von("termin", "Samstag, 26.12., 20:00"),
+                        "&#edf1f3Drachenabend&#a5b4bf - heute schon besiegt. Naechster Drachenabend Samstag, 26.12., 20:00, im Ende."),
+                new Zeile(GegnerSatz.DRACHE_MENUE_BESIEGT_ERKLAERUNG, 1L, Einsatz.von("termin", "Samstag, 26.12., 20:00"),
+                        "&#a5b4bfHeute schon besiegt - der Topf ist vergeben. Naechster Drachenabend Samstag, 26.12., 20:00."));
+    }
+
+    @Test
+    @DisplayName("11b50 - die Tafel B50 haelt zwei Zeilen")
+    void tabelleB50HatZweiZeilen() {
+        assertEquals(2, tabelleB50().size());
+    }
+
+    /** Drachenabend nach dem verfallenen Sieg [R52 B52] - eigene Tafel. */
+    private static List<Zeile> tabelleB52() {
+        return List.of(
+                new Zeile(GegnerSatz.DRACHE_TERMINE_VORBEI, 1L, Einsatz.von("termin", "Samstag, 26.12., 20:00"),
+                        "&#edf1f3Drachenabend&#a5b4bf - heute vorbei: der Drache ist gefallen, der Topf verfallen. Naechster Drachenabend Samstag, 26.12., 20:00, im Ende."),
+                new Zeile(GegnerSatz.DRACHE_MENUE_VORBEI_ERKLAERUNG, 1L, Einsatz.von("termin", "Samstag, 26.12., 20:00"),
+                        "&#a5b4bfHeute vorbei - der Drache ist gefallen, der Topf verfallen (unter dem Mindestanteil). Naechster Drachenabend Samstag, 26.12., 20:00."));
+    }
+
+    @Test
+    @DisplayName("11b52 - die Tafel B52 haelt zwei Zeilen")
+    void tabelleB52HatZweiZeilen() {
+        assertEquals(2, tabelleB52().size());
     }
 
     @Test
@@ -8455,7 +8571,8 @@ class BildGleichTest {
             "tabelleRaster43d", "tabelleVerteilerE43", "tabelleAuktion",
             "tabelleBahnK44", "tabelleShopmeldungK44", "tabelleGegnerQ45", "tabelleBahnV45",
             "tabelleK48", "tabelleB48", "tabelleD49", "tabelleE49", "tabelleC49", "tabelleF49",
-            "tabelleG49", "tabelleF49b", "tabelleF49c", "tabelleG49b"})
+            "tabelleG49", "tabelleF49b", "tabelleF49c", "tabelleG49b", "tabelleA50", "tabelleB50",
+            "tabelleF50", "tabelleB52"})
     @DisplayName("11 - jede Zeile der Tabelle ist zeichengleich dem heutigen Bild")
     void bildIstZeichengleich(Zeile zeile) {
         Sprache sprache = Sprachprobe.spracheAusDemJar();
@@ -8516,6 +8633,10 @@ class BildGleichTest {
         tabelleF49b().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleF49c().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R49b F49c]
         tabelleG49b().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleA50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 A50]
+        tabelleB50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 B50]
+        tabelleB52().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R52 B52]
+        tabelleF50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 F50]
         // assertEquals auf die MENGE und nicht contains: Rot, wenn ein Schluessel keine
         // Zeile hat (Menge zu klein) UND wenn eine Zeile zu einem Schluessel steht, den es
         // nicht mehr gibt (Menge zu gross). Ohne das rutscht im Spiel eine Spalte, und

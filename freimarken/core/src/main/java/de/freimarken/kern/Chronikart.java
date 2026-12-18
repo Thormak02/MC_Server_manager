@@ -17,7 +17,12 @@ public enum Chronikart {
     ANGELREKORD("angelrekord"),
     INSELSPITZE("inselspitze"),
     /** Ein Miniboss besiegt (Stand SIEG), gedrosselt je Art, Welt und Tag [Y47]. */
-    GEGNER_SIEG("gegner_sieg");
+    GEGNER_SIEG("gegner_sieg"),
+    /**
+     * [R50 B50] Der Enderdrache zum ersten Mal besiegt (gueltiger Sieg am Drachenabend, vorher
+     * nie besiegt) - einmal, mit dem Bezwinger; ausserhalb der Grenzen der Gegner-Siege.
+     */
+    ERSTBEZWINGUNG("erstbezwingung");
 
     private final String schluessel;
 
@@ -36,7 +41,7 @@ public enum Chronikart {
             case STADT_AUFGELOEST -> STADT_GEGRUENDET;
             case ANGELSIEGER -> ANGELREKORD;
             case ANGELREKORD -> ANGELSIEGER;
-            case TERMIN, INSELSPITZE, GEGNER_SIEG -> this;
+            case TERMIN, INSELSPITZE, GEGNER_SIEG, ERSTBEZWINGUNG -> this;
         };
     }
 

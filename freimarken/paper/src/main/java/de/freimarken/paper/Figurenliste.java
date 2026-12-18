@@ -52,6 +52,9 @@ final class Figurenliste {
             // BAHN-Q45: neue Eintraege direkt UEBER dieser Zeile
             "auktion",
             // BAHN-W45: neue Eintraege direkt UEBER dieser Zeile
+            // [R50 F50] Orts-Menues fuer die Spiele: Lotterie und Angelwettbewerb.
+            "lotterie",
+            "wettbewerb",
             "keins");
     /**
      * Die Menues, die schon gebaut sind - die anderen sagen "kommt bald". Seit R0 [08.12.2026]

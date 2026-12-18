@@ -333,3 +333,90 @@ def test_agent_darf_andere_einstellungen_weiterhin_setzen(client, tmp_path):
 
     assert ergebnis
     assert "motd=Neuer Tag" in (basis / "server.properties").read_text(encoding="utf-8")
+
+
+# ------------------------------------------------ [R50 E50] Schranke am aufgeloesten Pfad
+
+@pytest.mark.parametrize("name,ordner", [("ops.json.", "."), ("ops.json", "plugins/.."),
+                                         ("OPS.JSON ", "."), ("ops.json", "./backups/..")])
+def test_r50_e50_upload_ueber_umweg_ueberschreibt_ops_json_nicht(client, tmp_path, name,
+                                                                  ordner):
+    # Der Rohtext "ops.json." oder "plugins/../ops.json" besteht die Namenspruefung, trifft
+    # aber dieselbe Datei. Ohne die Pruefung am aufgeloesten Pfad ist diese Probe rot.
+    server_id, basis = _aufbau(client, tmp_path, name="e50-umweg", port=25930)
+    (basis / "plugins").mkdir(exist_ok=True)
+    (basis / "backups").mkdir(exist_ok=True)
+
+    antwort = client.post(f"/servers/{server_id}/files/upload",
+                          files={"upload": (name, OP_EINTRAG.encode("utf-8"),
+                                            "application/json")},
+                          data={"target_dir": ordner, "overwrite": "true"},
+                          follow_redirects=False)
+
+    assert antwort.status_code == 303
+    assert "Thormak02" not in (basis / "ops.json").read_text(encoding="utf-8")
+
+
+def test_r50_e50_api_upload_ueber_ordnerumweg_ist_403(client, tmp_path):
+    server_id, basis = _aufbau(client, tmp_path, name="e50-api", port=25931)
+    (basis / "plugins").mkdir(exist_ok=True)
+
+    antwort = client.post(f"/api/servers/{server_id}/files/upload",
+                          files={"upload": ("banned-players.json", b"[]", "application/json")},
+                          data={"target_dir": "plugins/..", "overwrite": "true"})
+
+    assert antwort.status_code == 403
+    assert "Stoerer" in (basis / "banned-players.json").read_text(encoding="utf-8")
+
+
+def test_r50_e50_whitelist_bleibt_an_auch_ueber_den_umweg(client, tmp_path):
+    server_id, basis = _aufbau(client, tmp_path, name="e50-wl", port=25932)
+    (basis / "plugins").mkdir(exist_ok=True)
+
+    antwort = client.post(f"/servers/{server_id}/files/upload",
+                          files={"upload": ("server.properties",
+                                            b"white-list=false\nmotd=Hallo\n", "text/plain")},
+                          data={"target_dir": "plugins/..", "overwrite": "true"},
+                          follow_redirects=False)
+
+    assert antwort.status_code == 303
+    assert "white-list=true" in (basis / "server.properties").read_text(encoding="utf-8")
+
+
+def test_r50_e50_ein_admin_darf_den_umweg_weiterhin(client, tmp_path):
+    server_id, basis = _aufbau(client, tmp_path, name="e50-admin", port=25933, rolle="admin")
+    (basis / "plugins").mkdir(exist_ok=True)
+
+    antwort = client.post(f"/servers/{server_id}/files/upload",
+                          files={"upload": ("ops.json", OP_EINTRAG.encode("utf-8"),
+                                            "application/json")},
+                          data={"target_dir": "plugins/..", "overwrite": "true"},
+                          follow_redirects=False)
+
+    assert antwort.status_code == 303
+    assert "Thormak02" in (basis / "ops.json").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("pfad", ["ops.json.", "ops.json::$DATA", "ops.json. .",
+                                  "./banned-players.json.", "BANNED-IPS.JSON:x"])
+def test_r50_schreibweisen_ohne_vorhandene_datei_sind_admin_sache(pfad):
+    # Fehlt die Datei, bringt resolve() den Namen nicht auf den Langnamen - die Regel
+    # selbst muss die Windows-Schreibweisen kennen.
+    from app.services.process_service import datei_braucht_admin
+
+    assert datei_braucht_admin(pfad), f"{pfad!r} muesste gesperrt sein"
+
+
+@pytest.mark.parametrize("name", ["ops.json.", "ops.json::$DATA"])
+def test_r50_upload_legt_fehlende_ops_json_nicht_an(client, tmp_path, name):
+    server_id, basis = _aufbau(client, tmp_path, name="r50-neu", port=25934)
+    (basis / "ops.json").unlink()
+
+    antwort = client.post(f"/servers/{server_id}/files/upload",
+                          files={"upload": (name, OP_EINTRAG.encode("utf-8"),
+                                            "application/json")},
+                          data={"target_dir": ".", "overwrite": "true"},
+                          follow_redirects=False)
+
+    assert antwort.status_code == 303
+    assert not (basis / "ops.json").exists()

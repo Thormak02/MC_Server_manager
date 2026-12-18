@@ -214,6 +214,8 @@ public record Gegnerwerte(boolean an, int taktTicks, int hoechstensGleichzeitig,
     /**
      * Ob ein Vanilla-Boss Bloecke aendert [R49 A]: {@code NIE} (die Riegel der Gegnerwache)
      * oder {@code VANILLA} (nur Wither in einer Welt ohne Besitzeinheiten - der Leser prueft).
+     * [R50 B50] Beim Enderdrachen ebenso erlaubt: NIE = Blockschutz im Kampfgebiet, VANILLA =
+     * aus (alles wie in Minecraft).
      */
     public enum Bloecke { NIE, VANILLA }
 
@@ -232,6 +234,24 @@ public record Gegnerwerte(boolean an, int taktTicks, int hoechstensGleichzeitig,
 
     /** Das Drachenei beim ersten Sieg [R49 A]: an den Bezwinger, wie Vanilla, oder ausgestellt. */
     public enum Erstsiegei { BEZWINGER, VANILLA, AUSSTELLEN }
+
+    /**
+     * [R51 E51] Das EI-PODEST ({@code ei-podest: {welt, x, y, z}}): der Block, auf dem das Ei
+     * des ersten Sieges bei {@code erstsieg-ei: ausstellen} steht. {@code welt} ist der Name
+     * wie unter {@code welten:} der config.yml (nicht der Weltschluessel).
+     */
+    public record Eipodest(String welt, int x, int y, int z) {
+        public Eipodest {
+            if (welt == null || welt.isBlank()) {
+                throw new IllegalArgumentException("Ein Ei-Podest ohne Welt");
+            }
+        }
+
+        /** "altfurt 10 -60 20" - fuer Bericht und Protokoll. */
+        public String text() {
+            return welt + " " + x + " " + y + " " + z;
+        }
+    }
 
     /**
      * Bett-, Seelenanker- und eigene Kristallexplosionen am Drachen im Kampfgebiet [R49b F49d]:
@@ -347,13 +367,15 @@ public record Gegnerwerte(boolean an, int taktTicks, int hoechstensGleichzeitig,
      * (abend, ritual), {@code ritualRadius}, {@code erstsiegEi}, {@code netzHoechstens} (0 =
      * die allgemeine Zahl), {@code explosionen} (Betten und Anker am Abend), {@code
      * kristallBeitrag} ("abgewehrt" je zerstoertem Heilkristall) [R49b F49d]. Grosser
-     * Waechter: {@code struktur} (Paper-Strukturschluessel, leer = ueberall).
+     * Waechter: {@code struktur} (Paper-Strukturschluessel, leer = ueberall). [R51 E51]
+     * {@code eiPodest}: wo das Ei bei {@code erstsieg-ei: ausstellen} steht (null = keins).
      */
     public record Uebernahme(Set<String> gruende, int ankunftAbstand, int jeErbauer,
                              int hoechstensJeWelt, Map<String, Integer> erstattung,
                              int kampfRadius, Set<String> wecken, int ritualRadius,
                              Erstsiegei erstsiegEi, int netzHoechstens, String struktur,
-                             Explosionen explosionen, int kristallBeitrag) {
+                             Explosionen explosionen, int kristallBeitrag,
+                             Eipodest eiPodest) {
         /** Die Wecken-Namen [R49 A]: der Drachenabend des Plugins, das Kristallritual. */
         public static final Set<String> WECKEN_NAMEN = Set.of("abend", "ritual");
 
@@ -367,6 +389,17 @@ public record Gegnerwerte(boolean an, int taktTicks, int hoechstensGleichzeitig,
             if (explosionen == null) {
                 explosionen = Explosionen.VANILLA;
             }
+        }
+
+        /** [R51 E51] Ohne Ei-Podest - wie bisher. */
+        public Uebernahme(Set<String> gruende, int ankunftAbstand, int jeErbauer,
+                          int hoechstensJeWelt, Map<String, Integer> erstattung,
+                          int kampfRadius, Set<String> wecken, int ritualRadius,
+                          Erstsiegei erstsiegEi, int netzHoechstens, String struktur,
+                          Explosionen explosionen, int kristallBeitrag) {
+            this(gruende, ankunftAbstand, jeErbauer, hoechstensJeWelt, erstattung, kampfRadius,
+                    wecken, ritualRadius, erstsiegEi, netzHoechstens, struktur, explosionen,
+                    kristallBeitrag, null);
         }
 
         /** Ob das Kristallritual der Spieler den Drachen wecken darf. */
@@ -391,12 +424,37 @@ public record Gegnerwerte(boolean an, int taktTicks, int hoechstensGleichzeitig,
                                  int hoechstensGleichzeitig, int spielerSchadenMindestProzent,
                                  int abklingzeitMinuten, int kampfHoechstensMinuten,
                                  String art, String anzeige, String beute, String hauptmann,
-                                 String bannerherr, boolean flascheZurueck) {
+                                 String bannerherr, boolean flascheZurueck,
+                                 int hoechstensMinuten) {
+        /** [R50 A50] So lange zaehlt ein Ueberfall hoechstens gegen die Grenze (Vorgabe). */
+        public static final int HOECHSTENS_MINUTEN_VORGABE = 60;
+
         public static final Ueberfallwerte AUS = new Ueberfallwerte(false, Set.of(), 112, 3, 70,
                 720, 60, "ueberfall", "Ueberfall", null, null, null, true);
 
         public Ueberfallwerte {
             welten = Set.copyOf(welten);
+        }
+
+        /** Ohne die Hoechstdauer [R50 A50]: es gilt die Vorgabe (60 Minuten). */
+        public Ueberfallwerte(boolean an, Set<String> welten, int pruefRadius,
+                              int hoechstensGleichzeitig, int spielerSchadenMindestProzent,
+                              int abklingzeitMinuten, int kampfHoechstensMinuten,
+                              String art, String anzeige, String beute, String hauptmann,
+                              String bannerherr, boolean flascheZurueck) {
+            this(an, welten, pruefRadius, hoechstensGleichzeitig, spielerSchadenMindestProzent,
+                    abklingzeitMinuten, kampfHoechstensMinuten, art, anzeige, beute, hauptmann,
+                    bannerherr, flascheZurueck, HOECHSTENS_MINUTEN_VORGABE);
+        }
+
+        /**
+         * [R50 A50] Ob ein Ueberfall, der seit {@code startMs} besteht, noch gegen die Grenze
+         * {@code hoechstens-gleichzeitig} zaehlt: ohne Hoechstdauer (0) oder ohne bekannten
+         * Beginn (0) immer; sonst nur, solange er nicht LAENGER als die Hoechstdauer besteht.
+         */
+        public boolean zaehlt(long startMs, long nunMs) {
+            return hoechstensMinuten <= 0 || startMs <= 0L
+                    || nunMs - startMs <= hoechstensMinuten * 60_000L;
         }
 
         /** Ob in dieser Welt ein Ueberfall beginnen darf. */

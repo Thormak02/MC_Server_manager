@@ -61,7 +61,13 @@ final class Ueberfallseite {
     /** Mehr Spieler merkt sich die Seite nicht - dann beginnt sie von vorn. */
     static final int SPEICHER = 512;
 
-    /** Der Dorfretter-Stand: Siege und die naechste Stufe ({@code ab}, 0 = keine mehr). */
+    /** [R50 A50] {@code ab} im Stand, wenn die Leiter fuer Ueberfaelle keine Stufe hat. */
+    static final int OHNE_LEITER = -1;
+
+    /**
+     * Der Dorfretter-Stand: Siege und die naechste Stufe ({@code ab}, 0 = keine mehr,
+     * {@link #OHNE_LEITER} = es gibt gar keine).
+     */
     record Stand(int siege, int ab, Instant gelesen) {
         int noch() {
             return Math.max(0, ab - siege);
@@ -110,6 +116,7 @@ final class Ueberfallseite {
             auffrischen(wer.getUniqueId(), null);
             eintraege.add(new Menuetafel.Eintrag(STAND, UeberfallSatz.MENUE_STAND_NAME,
                     s == null ? UeberfallSatz.MENUE_STAND_LIEST
+                            : s.ab() < 0 ? UeberfallSatz.MENUE_STAND_OHNE
                             : s.ab() > 0 ? UeberfallSatz.MENUE_STAND_NAECHSTE
                             : UeberfallSatz.MENUE_STAND_HOECHSTE,
                     "emerald", new Menuetafel.Ziel.Nichts(),
@@ -160,8 +167,15 @@ final class Ueberfallseite {
 
     // ------------------------------------------------------------------ Stand [R49b G49b]
 
-    /** Die Leiter {@code titel.arten.<ueberfall.art>}: die kleinste Stufe ueber {@code siege}. */
+    /**
+     * Die Leiter {@code titel.arten.<ueberfall.art>}: die kleinste Stufe ueber {@code siege},
+     * 0 = keine weitere (die hoechste ist erreicht). [R50 A50] {@link #OHNE_LEITER} (-1), wenn
+     * es gar keine Stufe gibt - das ist nicht "hoechste Stufe".
+     */
     static int naechsteStufe(Gegnerwerte w, int siege) {
+        if (w.titel().arten().getOrDefault(w.ueberfall().art(), List.of()).isEmpty()) {
+            return OHNE_LEITER;
+        }
         int ab = 0;
         for (Gegnerwerte.Titelstufe s : w.titel().arten()
                 .getOrDefault(w.ueberfall().art(), List.of())) {
@@ -245,6 +259,7 @@ final class Ueberfallseite {
         staende.remove(wer);
         auffrischen(wer, s -> {
             Satz zeile = s == null ? UeberfallSatz.CHAT_STAND_STOERUNG
+                    : s.ab() < 0 ? UeberfallSatz.CHAT_STAND_OHNE
                     : s.ab() > 0 ? UeberfallSatz.CHAT_STAND_NAECHSTE
                     : UeberfallSatz.CHAT_STAND_HOECHSTE;
             senden.accept(zeile, s == null ? Einsatz.keine() : Einsatz.von("siege", s.siege())

@@ -52,11 +52,11 @@ Einmal in der Woche (Vorgabe: samstags am Abend) startet das große Bootsrennen 
 
 ## Der Angelwettbewerb
 
-Am Hafenhaus meldest du dich zum ![Angel](/statisch/bilder/gegenstand/fishing_rod.webp) Angelwettbewerb an (`/wettbewerb`). Wer in der Zeit die meisten Punkte fängt, gewinnt. Die letzten Sieger stehen unter [Termine](/termine). Während des Wettbewerbs ruhen die Fähigkeiten der Fischer für alle Teilnehmer.
+Beim Fischer Gunther südlich des Hafens meldest du dich zum ![Angel](/statisch/bilder/gegenstand/fishing_rod.webp) Angelwettbewerb an: Sprich ihn an, dort stehen Zeitfenster, Topf und Rangliste, und im Zeitfenster gibt es den Knopf **Anmelden**. Dasselbe geht mit `/wettbewerb anmelden`; Stand und Rangliste zeigt auch `/wettbewerb`. Wer in der Zeit die meisten Punkte fängt, gewinnt. Die letzten Sieger stehen unter [Termine](/termine). Während des Wettbewerbs ruhen die Fähigkeiten der Fischer für alle Teilnehmer.
 
 ## Lotterie
 
-Im Kaufmannskontor ziehst du ![Papier](/statisch/bilder/gegenstand/paper.webp) Lose (`/lotterie`). Das **erste Los am Tag ist gratis**, jedes weitere kostet etwas mehr. Gewinnen kannst du Mark oder Gegenstände – Goldmark gibt es in der Lotterie nicht.
+Im Kaufmannskontor ziehst du ![Papier](/statisch/bilder/gegenstand/paper.webp) Lose: Sprich den Kontorschreiber an und wähle den Knopf **Lotterie** – dort siehst du, ob heute noch ein Gratislos da ist, was das nächste Los kostet und was es zu gewinnen gibt, und ziehst mit einem Klick. Dasselbe geht mit `/lotterie ziehen`. Das **erste Los am Tag ist gratis**, jedes weitere kostet etwas mehr. Gewinnen kannst du Mark oder Gegenstände – Goldmark gibt es in der Lotterie nicht.
 
 ## Termine
 

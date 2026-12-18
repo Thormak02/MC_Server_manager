@@ -49,6 +49,19 @@ final class Kosmetikmenue {
         return seite != null && seite.startsWith(SEITE);
     }
 
+    /**
+     * Ob die Seite ueberhaupt etwas zeigen kann [R50 C50]: ohne Kosmetikhaus (der Start brach
+     * davor ab) bliebe der Knopf tot - ein Klick gaebe nur die Stoerzeile. Dann steht er nicht
+     * auf der Startseite.
+     */
+    boolean wirkt() {
+        try {
+            return haus.get() != null;
+        } catch (RuntimeException fehler) {
+            return false;
+        }
+    }
+
     /** Der Knopf auf der Startseite des Vorrats - fuehrt zur ersten Seite. */
     static Menuetafel.Eintrag knopf(int fach) {
         return new Menuetafel.Eintrag(fach, KosmetikSatz.MENUE_KNOPF_NAME,

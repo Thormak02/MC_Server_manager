@@ -95,6 +95,36 @@ def test_41e_liste_im_repo_nennt_den_goldmark_gewinn():
         assert L._hole(vorgabe, pfad.split(".")) is None, pfad
 
 
+def test_50g_baustoffe_tuer_und_schild_ausgemustert():
+    """[R50 G50] bauten.baustoffe.tuer/schild hatten keinen Verbraucher mehr: Der Manager
+    entfernt sie aus einer laufenden config.yml, und die Vorgabe fuehrt sie nicht mehr."""
+    pfade = [e["pfad"] for e in L.lies_ausgemustert()]
+    assert "bauten.baustoffe.tuer" in pfade and "bauten.baustoffe.schild" in pfade
+    live = "bauten:\n  welt: altfurt\n  baustoffe:\n    tuer: spruce_door\n    schild: oak_wall_sign\n"
+    vorgabe = "bauten:\n  welt: altfurt\n"
+    neu, weg = L.entferne_ausgemustert(live, vorgabe, L.lies_ausgemustert())
+    # [R50] Der ganze Abschnitt geht zuerst - die Einzelzeilen haben dann nichts mehr.
+    assert "bauten.baustoffe" in weg
+    assert "baustoffe" not in yaml.safe_load(neu)["bauten"]
+
+
+def test_r50_baustoffe_abschnitt_geht_samt_altem_kommentar():
+    """[R50] Vorher blieb ein leeres 'baustoffe:' mit dem Kommentar 'hier sind NUR tuer
+    und schild einstellbar' stehen - wer ihm folgte, bekam eine Klage und verlor die Zeile."""
+    live = ("bauten:\n  welt: altfurt\n"
+            "  # Woraus gebaut wird - hier sind NUR tuer und schild einstellbar.\n"
+            "  baustoffe:\n    tuer: spruce_door\n    schild: oak_wall_sign\n"
+            "  stadt:\n    bauen: true\n")
+    vorgabe = "bauten:\n  welt: altfurt\n  stadt:\n    bauen: true\n"
+    neu, weg = L.entferne_ausgemustert(live, vorgabe, L.lies_ausgemustert())
+    assert "bauten.baustoffe" in weg
+    assert "baustoffe" not in neu and "NUR tuer und schild" not in neu
+    assert yaml.safe_load(neu)["bauten"] == {"welt": "altfurt", "stadt": {"bauen": True}}
+    # Ein zweiter Lauf hat nichts mehr zu tun.
+    _, weg2 = L.entferne_ausgemustert(neu, vorgabe, L.lies_ausgemustert())
+    assert weg2 == []
+
+
 def test_41e_echte_vorgabe_gegen_sich_selbst_ohne_zeilen():
     text = Path("freimarken/paper/src/main/resources/config.yml").read_text(encoding="utf-8")
     assert L.fehlende_schluessel(text, text) == []

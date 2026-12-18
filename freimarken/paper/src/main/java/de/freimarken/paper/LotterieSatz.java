@@ -116,7 +116,37 @@ enum LotterieSatz implements Satz {
      * Betreiber, der den Zweig nicht findet, weil sein Knoten verborgen ist, sucht an der
      * falschen Stelle.
      */
-    NUR_SPIELER("lotterie.nur-spieler", Art.SATZ);
+    NUR_SPIELER("lotterie.nur-spieler", Art.SATZ),
+
+    // [R50 F50] Die Seite "Lotterie" (Lotterieseite): Titel, Knopf beim Kontorschreiber,
+    // der Stand des naechsten Loses, der Auszug der Gewinne und der Knopf "Los ziehen".
+    /** Der Titel der Seite. */
+    MENUE_TITEL("lotterie.menue.titel", Art.SATZ),
+
+    /** Der Knopf auf der Liste des Kontorschreibers. */
+    MENUE_KNOPF_NAME("lotterie.menue.knopf.name", Art.SATZ),
+    MENUE_KNOPF_ERKLAERUNG("lotterie.menue.knopf.erklaerung", Art.SATZ),
+
+    /** Der Name des Standes - darunter eine der fuenf Zeilen. */
+    MENUE_LOS_NAME("lotterie.menue.los.name", Art.SATZ),
+    /** Das naechste Los ist gratis. {gezogen} heute, {hoechste} die Tagesgrenze. */
+    MENUE_LOS_GRATIS("lotterie.menue.los.gratis", Art.SATZ, "gezogen", "hoechste"),
+    /** Das naechste Los kostet. {preis} mit Einheit. */
+    MENUE_LOS_PREIS("lotterie.menue.los.preis", Art.SATZ, "preis", "gezogen", "hoechste"),
+    /** Die Tagesgrenze ist erreicht. */
+    MENUE_LOS_GENUG("lotterie.menue.los.genug", Art.SATZ, "hoechste"),
+    /** Die Lotterie laeuft nicht. */
+    MENUE_LOS_AUS("lotterie.menue.los.aus", Art.SATZ),
+    /** Der Stand liess sich nicht lesen. */
+    MENUE_LOS_STOERUNG("lotterie.menue.los.stoerung", Art.SATZ),
+
+    /** Der Auszug der Gewinne. {liste} die haeufigsten, kommagetrennt. */
+    MENUE_GEWINNE_NAME("lotterie.menue.gewinne.name", Art.SATZ),
+    MENUE_GEWINNE_ERKLAERUNG("lotterie.menue.gewinne.erklaerung", Art.SATZ, "liste"),
+
+    /** Der Knopf: tippt {@code /lotterie ziehen}. */
+    MENUE_ZIEHEN_NAME("lotterie.menue.ziehen.name", Art.SATZ),
+    MENUE_ZIEHEN_ERKLAERUNG("lotterie.menue.ziehen.erklaerung", Art.SATZ);
 
     private final String pfad;
     private final Art art;

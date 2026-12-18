@@ -120,6 +120,23 @@ def _als_text(rohdaten: bytes) -> str:
         return ""
 
 
+def _aufgeloester_pfad(server, pfad: str) -> str:
+    """[R50 E50] Der Pfad, so wie das Dateisystem ihn trifft - relativ zum Serverordner.
+
+    Die Schranke darf nicht den Rohtext lesen: "ops.json." (Windows streicht den Punkt),
+    "plugins/../ops.json" und 8.3-Kurznamen zeigen alle auf dieselbe Datei. Nicht
+    aufloesbar (ausserhalb, gesperrter Ordner) bleibt der Rohtext - den weist der
+    Dateiservice ohnehin ab.
+    """
+    from app.services.file_service import _server_base_path, resolve_server_path
+
+    try:
+        voll = resolve_server_path(server, pfad, must_exist=False)
+        return voll.relative_to(_server_base_path(server)).as_posix()
+    except ValueError:
+        return pfad
+
+
 def _dauerhafte_sperre(db: Session, current_user, server, pfad: str,
                        *, neuer_inhalt: str | None = None) -> str:
     """Braucht diese Dateiaenderung Admin-Rechte? Rueckgabe: der Grund, sonst "".
@@ -133,6 +150,7 @@ def _dauerhafte_sperre(db: Session, current_user, server, pfad: str,
     from app.core.constants import UserRole
     from app.services.process_service import datei_braucht_admin, whitelist_wird_abgeschaltet
 
+    pfad = _aufgeloester_pfad(server, pfad)   # [R50 E50]
     grund = datei_braucht_admin(pfad)
     ist_properties = Path((pfad or "").replace("\\", "/")).name.lower() == "server.properties"
     if not grund and neuer_inhalt is not None and ist_properties:

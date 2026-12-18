@@ -484,10 +484,14 @@ final class Farmschutz implements Listener {
         Player toeter = wesen.getKiller();
         int anteil = Farmurteil.anteilProzent(tr == null ? 0.0 : tr.spielerSchaden(),
                 vollesLeben.applyAsDouble(wesen));
-        boolean imGebiet = (dichteGilt || spawnerGilt)
+        boolean imGebiet = dichteGilt
                 && w.farmgebiet(ws, ort.getBlockX(), ort.getBlockY(), ort.getBlockZ()) != null;
-        boolean ausSpawner = spawnerGilt && !imGebiet
-                && wesen.getEntitySpawnReason() == CreatureSpawnEvent.SpawnReason.SPAWNER;
+        // [R50 C50] spawner-ertrag wertet die HERKUNFT (Marke vom Entstehen), nicht den
+        // Todesort: ein Wesen aus einem Farmgebiets-Spawner gibt Ertrag, wo es auch stirbt;
+        // eines aus einem anderen Spawner nie, auch nicht im Farmgebiet.
+        // [R52 H52] "aus dem Spawner" auch nach einer Verwandlung (Herkunftsmarke).
+        boolean ausSpawner = spawnerGilt && Farmwesenwache.ausSpawner(wesen)
+                && !Farmwesenwache.herkunftImFarmgebiet(wesen, w);
         boolean zuWeit = herkunftGilt && zuWeit(wesen.getOrigin(), ort,
                 w.herkunft().bloecke());
         String art = wesen.getType().name().toLowerCase(Locale.ROOT);

@@ -173,6 +173,12 @@ class UeberfallBahnG49Test {
                 "kornmark", "freimarken:markstadt", "markstadt"));
         boolean fremd;
         int laufende;
+        /** [R50 A50] Die Raids der Welten (wie World.getRaids()); loese() traegt neue ein. */
+        final List<Raid> raids = new ArrayList<>();
+        /** [R50 A50] Ob die Mitten geladen sind (false: alle eingefroren). */
+        boolean geladen = true;
+        /** [R50 A50] Die Uhr der Wache - die Probe stellt sie vor. */
+        Instant uhr = NUN;
         boolean stoerung;
         final Map<UUID, Player> online = new HashMap<>();
         final List<String> flaschen = new ArrayList<>();
@@ -209,8 +215,15 @@ class UeberfallBahnG49Test {
                 }
 
                 @Override
-                public int laufende(Set<UUID> gewertet) {
-                    return laufende;
+                public List<Ueberfallwache.Raidstand> raids() {
+                    // [R50 A50] Die Welten sehen die Raids selbst (wie getRaids() im Spiel);
+                    // dazu "laufende" Raids ohne Marke (vor dem Update).
+                    List<Ueberfallwache.Raidstand> alle = new ArrayList<>(
+                            Ueberfallwache.raidstaende(raids, m -> geladen, uhr.toEpochMilli()));
+                    for (int i = 0; i < laufende; i++) {
+                        alle.add(new Ueberfallwache.Raidstand(null, 0L, true));
+                    }
+                    return alle;
                 }
 
                 @Override
@@ -261,7 +274,7 @@ class UeberfallBahnG49Test {
             };
             Sprache sprache = Sprachprobe.spracheAusDemJar();
             return new Ueberfallwache(() -> werte, () -> buch, () -> sprache, () -> attrappe,
-                    () -> an, welten, hand, Ueberfallwache.Planer.SOFORT, () -> NUN,
+                    () -> an, welten, hand, Ueberfallwache.Planer.SOFORT, () -> uhr,
                     () -> ZONE, () -> 1_000L, Logger.getLogger("probe"));
         }
 
@@ -270,6 +283,9 @@ class UeberfallBahnG49Test {
             RaidTriggerEvent e = new RaidTriggerEvent(raid, w, wer);
             wache.beimAusloesen(e);
             wache.nachAusloesen(e);
+            if (!e.isCancelled() && !raids.contains(raid)) {
+                raids.add(raid);
+            }
             return e;
         }
     }
@@ -596,8 +612,8 @@ class UeberfallBahnG49Test {
             }
 
             @Override
-            public int laufende(Set<UUID> gewertet) {
-                return 1;
+            public List<Ueberfallwache.Raidstand> raids() {
+                return List.of(new Ueberfallwache.Raidstand(null, 0L, true));
             }
 
             @Override
@@ -660,8 +676,9 @@ class UeberfallBahnG49Test {
             }
 
             @Override
-            public int laufende(Set<UUID> gewertet) {
-                return laufen;
+            public List<Ueberfallwache.Raidstand> raids() {
+                return java.util.Collections.nCopies(laufen,
+                        new Ueberfallwache.Raidstand(null, 0L, true));
             }
 
             @Override
@@ -689,8 +706,8 @@ class UeberfallBahnG49Test {
         pr.laufende = 0;
         Raid.RaidStatus[] erster = {Raid.RaidStatus.ONGOING};
         Raid r1 = raid(-1, erster, new int[] {0, 3}, korn);
-        Raid r2 = raid(-1, new Raid.RaidStatus[] {Raid.RaidStatus.ONGOING}, new int[] {0, 3},
-                korn);
+        Raid.RaidStatus[] zweiterStatus = {Raid.RaidStatus.ONGOING};
+        Raid r2 = raid(-1, zweiterStatus, new int[] {0, 3}, korn);
         Raid r3 = raid(-1, new Raid.RaidStatus[] {Raid.RaidStatus.ONGOING}, new int[] {0, 3},
                 korn);
         for (Raid r : List.of(r1, r2, r3)) {
@@ -709,6 +726,7 @@ class UeberfallBahnG49Test {
                 new int[] {1, 3}, korn);
         assertNull(pr.wache.pruefe(verlaengert, korn, p));
         // Abgebrochen: faellt heraus.
+        erster[0] = Raid.RaidStatus.STOPPED;
         pr.wache.beimAbbruch(new RaidStopEvent(r1, korn, RaidStopEvent.Reason.TIMEOUT));
         assertEquals(2, pr.wache.zahl());
         assertNull(pr.wache.pruefe(vierter, korn, p));
@@ -717,6 +735,7 @@ class UeberfallBahnG49Test {
         assertEquals(3, pr.wache.zahl());
         Raid.RaidStatus[] status = {Raid.RaidStatus.LOSS};
         Raid zweiter = r2;
+        zweiterStatus[0] = Raid.RaidStatus.LOSS;
         pr.wache.beimEnde(new RaidFinishEvent(zweiter, korn, List.of()));
         assertEquals(2, pr.wache.zahl());
         // Ein Raid ohne Marke, den nur die Welten sehen (vor dem Update), zaehlt dazu.
@@ -1016,5 +1035,260 @@ class UeberfallBahnG49Test {
                 .tippe("ueberfall", new Spielerprobe("Anna", anna, UeberfallBefehle.RECHT)
                         .schreibtNach(las2));
         assertEquals(1, las2.size());
+    }
+
+    // ------------------------------------------------------------------ [R50 A50]
+
+    /** Drei laufende Ueberfaelle in der Kornmark (durch den echten Zuhoerer). */
+    private static List<Raid> drei(Probe pr, Player p) {
+        World korn = welt("freimarken:kornmark");
+        List<Raid> alle = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            Raid r = raid(-1, new Raid.RaidStatus[] {Raid.RaidStatus.ONGOING},
+                    new int[] {0, 3}, korn);
+            assertFalse(pr.loese(r, korn, p).isCancelled());
+            alle.add(r);
+        }
+        return alle;
+    }
+
+    private static Gegnerwerte mitHoechstens(Gegnerwerte w, int minuten) {
+        Gegnerwerte.Ueberfallwerte u = w.ueberfall();
+        return mitUeberfall(w, new Gegnerwerte.Ueberfallwerte(u.an(), u.welten(),
+                u.pruefRadius(), u.hoechstensGleichzeitig(), u.spielerSchadenMindestProzent(),
+                u.abklingzeitMinuten(), u.kampfHoechstensMinuten(), u.art(), u.anzeige(),
+                u.beute(), u.hauptmann(), u.bannerherr(), u.flascheZurueck(), minuten));
+    }
+
+    @Test
+    @DisplayName("A50-1 Die Grenze zaehlt aus den Raids: nach einem Neustart (leere Liste der"
+            + " Wache) stehen die drei Ueberfaelle weiter in der Zahl")
+    void grenzeUeberlebtNeustart() {
+        Probe pr = new Probe(jarWerte(), new SpeicherGegner());
+        Player p = spieler(UUID.randomUUID(), new ArrayList<>(), new int[] {0});
+        pr.online.put(p.getUniqueId(), p);
+        List<Raid> raids = drei(pr, p);
+        assertEquals(3, pr.wache.zahl());
+        // Neustart: eine neue Wache mit leerer Liste, die Raids (samt PDC) bleiben.
+        pr.wache = pr.baue();
+        assertEquals(0, pr.wache.gewertet(), "die Liste ist leer");
+        assertEquals(3, pr.wache.zahl(), "die Raids tragen Marke und Beginn");
+        World korn = welt("freimarken:kornmark");
+        Raid vierter = raid(-1, new Raid.RaidStatus[] {Raid.RaidStatus.ONGOING},
+                new int[] {0, 3}, korn);
+        assertEquals(Ueberfallwache.Grund.ZAHL, pr.wache.pruefe(vierter, korn, p));
+        assertNotNull(Ueberfallwache.marke(raids.get(0)));
+        assertTrue(Ueberfallwache.start(raids.get(0)) > 0L, "der Beginn steht im Raid");
+    }
+
+    @Test
+    @DisplayName("A50-2 Verwaiste Eintraege: ein Lauf ohne laufenden Raid (ohne Ereignis"
+            + " beendet, Welt entladen) faellt heraus und sein Kampf wird geschlossen")
+    void verwaisterLaufFaelltHeraus() {
+        Probe pr = new Probe(jarWerte(), new SpeicherGegner());
+        Player p = spieler(UUID.randomUUID(), new ArrayList<>(), new int[] {0});
+        pr.online.put(p.getUniqueId(), p);
+        List<Raid> raids = drei(pr, p);
+        assertEquals(3, pr.wache.gewertet());
+        assertEquals(3, pr.ablage.offene().size());
+        pr.raids.remove(raids.get(0));
+        assertEquals(2, pr.wache.zahl(), "ohne Raid kein Platz");
+        assertEquals(2, pr.wache.gewertet(), "der Eintrag ist abgeglichen");
+        assertEquals(2, pr.ablage.offene().size(), "sein Kampf ist als Rueckzug geschlossen");
+        // Ein beendeter Raid (Status VICTORY ohne Ereignis) zaehlt ebenso nicht mehr.
+        Raid.RaidStatus[] st = {Raid.RaidStatus.VICTORY};
+        pr.raids.remove(raids.get(1));
+        pr.raids.add(raid(raids.get(1).getId(), st, new int[] {3, 3},
+                welt("freimarken:kornmark")));
+        assertEquals(1, pr.wache.zahl());
+    }
+
+    @Test
+    @DisplayName("A50-3 Eingefroren: ein Raid mit Marke zaehlt auch ohne geladene Mitte; ein"
+            + " Raid ohne Marke nur mit geladener Mitte")
+    void eingefrorenZaehlt() {
+        Probe pr = new Probe(jarWerte(), new SpeicherGegner());
+        Player p = spieler(UUID.randomUUID(), new ArrayList<>(), new int[] {0});
+        pr.online.put(p.getUniqueId(), p);
+        drei(pr, p);
+        pr.geladen = false;
+        assertEquals(3, pr.wache.zahl(), "gewertet und eingefroren zaehlt");
+        pr.raids.add(raid(9, new Raid.RaidStatus[] {Raid.RaidStatus.ONGOING}, new int[] {1, 3},
+                welt("freimarken:kornmark")));
+        assertEquals(3, pr.wache.zahl(), "ohne Marke und eingefroren: nicht");
+        pr.geladen = true;
+        assertEquals(4, pr.wache.zahl(), "ohne Marke und geladen: ja");
+    }
+
+    @Test
+    @DisplayName("A50-4 Hoechstdauer: wer laenger als hoechstens-minuten besteht, zaehlt nicht"
+            + " mehr (auch eingefroren, auch nach einem Neustart); 0 = ohne Hoechstdauer")
+    void hoechstdauerZaehltNichtMehr() {
+        Probe pr = new Probe(jarWerte(), new SpeicherGegner());
+        assertEquals(60, pr.werte.ueberfall().hoechstensMinuten(), "Vorgabe der gegner.yml");
+        Player p = spieler(UUID.randomUUID(), new ArrayList<>(), new int[] {0});
+        pr.online.put(p.getUniqueId(), p);
+        drei(pr, p);
+        pr.geladen = false;
+        pr.uhr = NUN.plusSeconds(60 * 60);
+        assertEquals(3, pr.wache.zahl(), "genau 60 Minuten: noch drin");
+        pr.uhr = NUN.plusSeconds(60 * 60 + 1);
+        assertEquals(0, pr.wache.zahl(), "eine Sekunde ueber 60 Minuten: raus");
+        pr.wache = pr.baue();
+        assertEquals(0, pr.wache.zahl(), "auch nach einem Neustart (Beginn im Raid)");
+        World korn = welt("freimarken:kornmark");
+        Raid neu = raid(-1, new Raid.RaidStatus[] {Raid.RaidStatus.ONGOING}, new int[] {0, 3},
+                korn);
+        assertNull(pr.wache.pruefe(neu, korn, p), "die Plaetze sind wieder frei");
+        // Ohne Hoechstdauer (0) zaehlt es immer.
+        Probe ohne = new Probe(mitHoechstens(jarWerte(), 0), new SpeicherGegner());
+        ohne.online.put(p.getUniqueId(), p);
+        drei(ohne, p);
+        ohne.uhr = NUN.plusSeconds(100L * 24 * 3600);
+        assertEquals(3, ohne.wache.zahl());
+    }
+
+    @Test
+    @DisplayName("A50-5 Hoechstdauer: ein Sieg nach laenger als hoechstens-minuten VERFAELLT -"
+            + " keine Beute, kein Titel; kurz davor zaehlt er")
+    void siegNachHoechstdauerVerfaellt() {
+        for (int min : new int[] {59, 61}) {
+            Probe pr = new Probe(jarWerte(), new SpeicherGegner());
+            UUID anna = UUID.randomUUID();
+            List<String> zeilen = new ArrayList<>();
+            World korn = welt("freimarken:kornmark");
+            Raid.RaidStatus[] status = {Raid.RaidStatus.ONGOING};
+            Raid raid = raid(-1, status, new int[] {0, 3}, korn);
+            Player p = spieler(anna, zeilen, new int[] {0});
+            pr.online.put(anna, p);
+            assertFalse(pr.loese(raid, korn, p).isCancelled());
+            Ueberfallwache.Lauf l = pr.wache.lauf(raid);
+            Ueberfallwache.zaehle(l, UUID.randomUUID(), 90.0, "entity_attack", anna, 1_000L,
+                    pr.werte.anteil());
+            pr.uhr = NUN.plusSeconds(min * 60L);
+            status[0] = Raid.RaidStatus.VICTORY;
+            pr.wache.beimEnde(new RaidFinishEvent(raid, korn, List.of(p)));
+            Gegnerablage.Stand stand = pr.ablage.kampf(Ueberfallwache.marke(raid)).stand();
+            if (min < 60) {
+                assertEquals(Gegnerablage.Stand.SIEG, stand);
+                assertEquals(List.of("titel-dorfretter"), pr.verliehen);
+            } else {
+                assertEquals(Gegnerablage.Stand.VERFALLEN, stand);
+                assertTrue(pr.beute.isEmpty(), "keine Beute");
+                assertTrue(pr.verliehen.isEmpty(), "kein Titel");
+                assertTrue(zeilen.stream().anyMatch(z -> z.contains("laenger als 60 Minuten")),
+                        "" + zeilen);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("A50-6 raidstaende (die Stelle, die das Plugin aus World.getRaids() fuellt):"
+            + " nur ONGOING, Marke und Beginn aus dem PDC, ein fehlender Beginn wird gestempelt")
+    void raidstaendeLiestDieRaids() {
+        World korn = welt("freimarken:kornmark");
+        Raid lauft = raid(1, new Raid.RaidStatus[] {Raid.RaidStatus.ONGOING}, new int[] {1, 3},
+                korn);
+        Raid vorbei = raid(2, new Raid.RaidStatus[] {Raid.RaidStatus.VICTORY}, new int[] {3, 3},
+                korn);
+        Raid gestoppt = raid(3, new Raid.RaidStatus[] {Raid.RaidStatus.STOPPED},
+                new int[] {1, 3}, korn);
+        Raid alt = raid(4, new Raid.RaidStatus[] {Raid.RaidStatus.ONGOING}, new int[] {1, 3},
+                korn);
+        UUID kampf = UUID.randomUUID();
+        alt.getPersistentDataContainer().set(Ueberfallwache.MARKE,
+                org.bukkit.persistence.PersistentDataType.STRING, kampf.toString());
+        Raid neu = raid(5, new Raid.RaidStatus[] {Raid.RaidStatus.ONGOING}, new int[] {1, 3},
+                korn);
+        neu.getPersistentDataContainer().set(Ueberfallwache.MARKE,
+                org.bukkit.persistence.PersistentDataType.STRING, kampf.toString());
+        neu.getPersistentDataContainer().set(Ueberfallwache.START,
+                org.bukkit.persistence.PersistentDataType.LONG, 777L);
+        List<Ueberfallwache.Raidstand> aus = Ueberfallwache.raidstaende(
+                List.of(lauft, vorbei, gestoppt, alt, neu), m -> false, 5_000L);
+        assertEquals(List.of(new Ueberfallwache.Raidstand(null, 0L, false),
+                new Ueberfallwache.Raidstand(kampf, 5_000L, false),
+                new Ueberfallwache.Raidstand(kampf, 777L, false)), aus);
+        assertEquals(5_000L, Ueberfallwache.start(alt), "gestempelt, damit er verfaellt");
+        assertEquals(0L, Ueberfallwache.start(lauft), "ohne Marke kein Stempel");
+    }
+
+    @Test
+    @DisplayName("A50-7 Das Plugin fuellt Welten.raids() ueber raidstaende aus World.getRaids()"
+            + " - die alte Liste-Zaehlung ist weg")
+    void pluginRuftRaidstaende() {
+        String plugin = Quellen.text(Quellen.ordner().resolve("FreimarkenPlugin.java"));
+        assertTrue(plugin.contains("Ueberfallwache.raidstaende(w.getRaids()"),
+                "Welten.raids liest die Raids der Welt");
+        assertFalse(plugin.contains("laufende(java.util.Set"), "keine Zaehlung nach Liste mehr");
+        String wache = Quellen.text(Quellen.ordner().resolve("Ueberfallwache.java"));
+        assertTrue(wache.contains("welten.raids()"), "zahl() fragt die Raids");
+        assertFalse(wache.contains("laeufe.size() + "), "nie wieder die Liste plus Rest");
+    }
+
+    @Test
+    @DisplayName("A50-8 gegner.yml: hoechstens-minuten (Vorgabe 60, 0 = ohne), Unsinn klagt")
+    void leserHoechstensMinuten() {
+        YamlConfiguration y = lade("gegner.yml");
+        Gegnerleser.Ergebnis vorgabe = Gegnerwerk.lies(Gegnerwerk.weltlage(lade("config.yml")), y);
+        assertEquals(60, vorgabe.werte().ueberfall().hoechstensMinuten());
+        for (Object schlecht : new Object[] {-5, 10_081, "viel", 1.5}) {
+            YamlConfiguration k = lade("gegner.yml");
+            k.set("ueberfall.hoechstens-minuten", schlecht);
+            Gegnerleser.Ergebnis e = Gegnerwerk.lies(Gegnerwerk.weltlage(lade("config.yml")), k);
+            assertTrue(e.klagen().stream().anyMatch(z -> z.contains("hoechstens-minuten")),
+                    schlecht + ": " + e.klagen());
+            assertEquals(60, e.werte().ueberfall().hoechstensMinuten(), "Vorgabe bei Unsinn");
+        }
+        for (int gut : new int[] {0, 90, 10_080}) {
+            YamlConfiguration k = lade("gegner.yml");
+            k.set("ueberfall.hoechstens-minuten", gut);
+            Gegnerleser.Ergebnis e = Gegnerwerk.lies(Gegnerwerk.weltlage(lade("config.yml")), k);
+            assertTrue(e.klagen().stream().noneMatch(z -> z.contains("hoechstens-minuten")),
+                    "" + e.klagen());
+            assertEquals(gut, e.werte().ueberfall().hoechstensMinuten());
+        }
+    }
+
+    @Test
+    @DisplayName("A50-9 /ueberfall ohne Ueberfallwache: eigener Satz, nicht \"Pruefung gestoert\"")
+    void befehlOhneWache() {
+        Sprache sprache = Sprachprobe.spracheAusDemJar();
+        List<String> zeilen = new ArrayList<>();
+        Player p = spieler(UUID.randomUUID(), zeilen, new int[] {0});
+        new UeberfallBefehle(() -> null, sprache).zeige(p);
+        assertEquals(1, zeilen.size(), "" + zeilen);
+        assertTrue(zeilen.get(0).contains("auf diesem Server aus"), zeilen.get(0));
+        assertFalse(zeilen.get(0).contains("gestoert"), zeilen.get(0));
+    }
+
+    @Test
+    @DisplayName("A50-10 Leere Titelleiter: eigener Fall auf Seite und im Chat - nicht"
+            + " \"hoechste Titelstufe\" bei 0 Siegen")
+    void leereLeiterIstKeineHoechsteStufe() {
+        Probe pr = new Probe(mitLeiter(jarWerte()), new SpeicherGegner());
+        assertEquals(Ueberfallseite.OHNE_LEITER, Ueberfallseite.naechsteStufe(pr.werte, 0));
+        assertEquals(0, Ueberfallseite.naechsteStufe(mitLeiter(jarWerte(), 1, 2), 5),
+                "echte hoechste Stufe bleibt hoechste Stufe");
+        Ueberfallseite seite = new Ueberfallseite(() -> pr.werte, () -> pr.buch,
+                einfacheWelten(0), welt -> false, () -> 0, Ueberfallwache.Planer.SOFORT,
+                () -> NUN, () -> ZONE, Logger.getLogger("probe"));
+        UUID anna = UUID.randomUUID();
+        Player p = spieler(anna, new ArrayList<>(), new int[] {0});
+        seite.auffrischen(anna, null);
+        assertEquals(UeberfallSatz.MENUE_STAND_OHNE,
+                standEintrag(seite.seite(p, Ueberfallseite.START)).erklaerung());
+        List<Satz> gesendet = new ArrayList<>();
+        seite.imChat(anna, (satz, e) -> gesendet.add(satz));
+        assertTrue(gesendet.contains(UeberfallSatz.CHAT_STAND_OHNE), "" + gesendet);
+        assertFalse(gesendet.contains(UeberfallSatz.CHAT_STAND_HOECHSTE), "" + gesendet);
+        // Mit Leiter bleibt es beim alten Bild.
+        Probe mit = new Probe(mitLeiter(jarWerte(), 1, 3), new SpeicherGegner());
+        Ueberfallseite s2 = new Ueberfallseite(() -> mit.werte, () -> mit.buch,
+                einfacheWelten(0), welt -> false, () -> 0, Ueberfallwache.Planer.SOFORT,
+                () -> NUN, () -> ZONE, Logger.getLogger("probe"));
+        List<Satz> g2 = new ArrayList<>();
+        s2.imChat(anna, (satz, e) -> g2.add(satz));
+        assertTrue(g2.contains(UeberfallSatz.CHAT_STAND_NAECHSTE), "" + g2);
     }
 }

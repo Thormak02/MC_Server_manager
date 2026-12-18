@@ -41,8 +41,8 @@ class BahnE37Test {
     }
 
     @Test
-    @DisplayName("37e-1 boden, wand und dach unter bauten.baustoffe werden je Zeile beklagt"
-            + " - tuer und schild wirken weiter")
+    @DisplayName("37e-1 boden, wand, dach, tuer und schild unter bauten.baustoffe werden je"
+            + " Zeile beklagt [R50 G50: tuer/schild ohne Verbraucher]")
     void ausgedienteZeilenKlagen() throws Exception {
         List<String> klagen = new ArrayList<>();
         Baustoffe stoffe = Baustoffe.ausKonfiguration(datei("""
@@ -55,34 +55,28 @@ class BahnE37Test {
                     schild: spruce_wall_sign
                 """), klagen);
 
-        assertEquals(List.of(
-                "bauten.baustoffe.boden wirkt nicht mehr - die Bloecke der Haeuser stehen je"
-                        + " Stil im Programm, einstellbar sind nur tuer und schild. Zeile"
-                        + " loeschen.",
-                "bauten.baustoffe.wand wirkt nicht mehr - die Bloecke der Haeuser stehen je"
-                        + " Stil im Programm, einstellbar sind nur tuer und schild. Zeile"
-                        + " loeschen.",
-                "bauten.baustoffe.dach wirkt nicht mehr - die Bloecke der Haeuser stehen je"
-                        + " Stil im Programm, einstellbar sind nur tuer und schild. Zeile"
-                        + " loeschen."), klagen);
-        assertEquals(Material.SPRUCE_DOOR, stoffe.tuer());
-        assertEquals(Material.SPRUCE_WALL_SIGN, stoffe.schild());
-        // Die Klage ist eine Klage und kein Lesen: Die Paletten bleiben die ab Werk.
-        assertEquals(Baustoffe.abWerk().paletten(), stoffe.paletten());
+        assertEquals(List.of("boden", "wand", "dach", "tuer", "schild").stream()
+                .map(n -> "bauten.baustoffe." + n + " wirkt nicht mehr - die Bloecke der"
+                        + " Haeuser stehen je Stil im Programm, Tuer und Schild stehen in der"
+                        + " Strukturdatei des Hauses. Zeile loeschen.")
+                .toList(), klagen);
+        // Die Klage ist eine Klage und kein Lesen: alles bleibt ab Werk - auch die Tuer.
+        assertEquals(Baustoffe.abWerk(), stoffe);
+        assertEquals(Material.OAK_DOOR, stoffe.tuer());
+        assertEquals(Material.OAK_WALL_SIGN, stoffe.schild());
     }
 
     @Test
-    @DisplayName("37e-2 ohne die drei Zeilen keine Klage - und die ausgelieferte config.yml"
-            + " hat sie nicht mehr")
+    @DisplayName("37e-2 ohne die Zeilen keine Klage - und die ausgelieferte config.yml hat"
+            + " sie nicht mehr")
     void ohneZeilenStill() throws Exception {
         List<String> klagen = new ArrayList<>();
         Baustoffe stoffe = Baustoffe.ausKonfiguration(datei("""
                 bauten:
-                  baustoffe:
-                    tuer: spruce_door
+                  baustoffe: {}
                 """), klagen);
         assertEquals(List.of(), klagen);
-        assertEquals(Material.SPRUCE_DOOR, stoffe.tuer());
+        assertEquals(Baustoffe.abWerk(), stoffe);
 
         YamlConfiguration ausgeliefert;
         try (InputStream roh = BahnE37Test.class.getResourceAsStream("/config.yml")) {
@@ -90,12 +84,11 @@ class BahnE37Test {
             ausgeliefert = YamlConfiguration.loadConfiguration(
                     new InputStreamReader(roh, StandardCharsets.UTF_8));
         }
-        assertTrue(ausgeliefert.isConfigurationSection(Baustoffe.PFAD),
-                "der Abschnitt selbst bleibt - tuer und schild stehen darin");
         for (String alt : Baustoffe.AUSGEDIENT) {
             assertTrue(!ausgeliefert.contains(Baustoffe.PFAD + "." + alt),
                     Baustoffe.PFAD + "." + alt + " steht wieder in der ausgelieferten Datei");
         }
+        assertEquals(List.of("boden", "wand", "dach", "tuer", "schild"), Baustoffe.AUSGEDIENT);
         List<String> werkKlagen = new ArrayList<>();
         Baustoffe.ausKonfiguration(ausgeliefert, werkKlagen);
         assertEquals(List.of(), werkKlagen, "die Datei ab Werk beklagt sich selbst");

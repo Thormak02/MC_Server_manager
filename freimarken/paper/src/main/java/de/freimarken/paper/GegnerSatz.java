@@ -72,6 +72,12 @@ enum GegnerSatz implements Satz {
     // [R49b F49c] Wither ohne Abstand, Grenze der Welt; die Ansage eines Bausteins
     VANILLA_WITHER_ORT_FREI("gegner.vanilla.wither-ort-frei", Art.SATZ),
     VANILLA_WITHER_GRENZE_WELT("gegner.vanilla.wither-grenze-welt", Art.SATZ, "anzahl"),
+    // [R50 B50] Drachenabend nach dem Sieg (heute schon besiegt)
+    DRACHE_TERMINE_BESIEGT("gegner.drache.termine-besiegt", Art.SATZ, "termin"),
+    DRACHE_MENUE_BESIEGT_ERKLAERUNG("gegner.drache.menue.termin.besiegt", Art.SATZ, "termin"),
+    // [R52 B52] Drachenabend nach dem verfallenen Sieg (heute vorbei)
+    DRACHE_TERMINE_VORBEI("gegner.drache.termine-vorbei", Art.SATZ, "termin"),
+    DRACHE_MENUE_VORBEI_ERKLAERUNG("gegner.drache.menue.termin.vorbei", Art.SATZ, "termin"),
     PHASE("gegner.phase", Art.SATZ, "name", "text");
 
     private final String pfad;

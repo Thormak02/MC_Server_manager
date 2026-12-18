@@ -18,11 +18,11 @@ Altfurt ist die Hauptstadt des Freimarkenbunds und der Ort, an dem du ankommst. 
 | **Bürgeramt** | Anmeldung und Regeln – die erste Station des Rundgangs. |
 | **Münzhaus** | Kontostand, Wechselstube für Mark und Goldmark, Kosmetik, der Vorrat für Feuerwerk, Ausruf und Konfetti und im Tresor die [Bankfächer](/wiki/bankfach). |
 | **Markthalle** | Läden von Spielern für Spieler, dazu die Freie Truhe und das Abholfach. Siehe [Läden und Markt](/wiki/laeden-und-markt). |
-| **Kaufmannskontor** | Ankaufpreise des Bundes (`/markt`), Lotterie, Termine und der Aushang für Marktwerbung. |
+| **Kaufmannskontor** | Ankaufpreise des Bundes (`/markt`), Lotterie (beim Kontorschreiber, Knopf **Lotterie**), Termine und der Aushang für Marktwerbung. |
 | **Zunfthaus** | Berufe und Meisterbriefe beim Zunftmeister. Siehe [Berufe](/wiki/berufe). |
 | **Schmiedehof** | In der Oststadt: Reparatur, Verzierungen, Gravur und Spezialwerkzeuge. Siehe [Schmied](/wiki/schmied). |
 | **Bundesratshaus** | Sitz des Bundes. Im Gewölbekeller darunter liegt die Spendenhalle der [Bundesprojekte](/wiki/bundesprojekte). |
-| **Hafenhaus** | Portal nach Hafenwerder und Anmeldung zum Angelwettbewerb. |
+| **Hafenhaus** | Portal nach Hafenwerder. Zum Angelwettbewerb meldest du dich beim Fischer Gunther südlich des Hafens an. |
 | **Bauhof des Bundes** | Am Kai. Der Bund verkauft hier Baustoffe: ![Weißer Beton](/statisch/bilder/gegenstand/white_concrete.webp) Beton in allen Farben, ![Glas](/statisch/bilder/gegenstand/glass.webp) Glas, ![Prismarin](/statisch/bilder/gegenstand/prismarine.webp) Prismarin, ![Seelaterne](/statisch/bilder/gegenstand/sea_lantern.webp) Seelaternen und vieles mehr. |
 | **Stadtkirche** | Die Kirche mit dem höchsten Turm der Stadt. |
 
@@ -74,7 +74,8 @@ In Altfurt stehen benannte Dorfbewohner. Die mit einem Amt öffnen per **Rechtsk
 | Kämmerer Eberhard | Münzhaus | Bankfächer mieten, öffnen, Miete zahlen |
 | Vorratshändler Wendelin | Münzhaus | Feuerwerk, Ausruf und Konfetti kaufen, siehe [Geld](/wiki/geld#vorrat-feuerwerk-ausruf-und-konfetti) |
 | Marktvogt Arnold | am Markt | Marktwerbung für deinen Laden |
-| Kontorschreiber Anselm | Kaufmannskontor | das [Auftragsbrett](/wiki/auftragsbrett) |
+| Kontorschreiber Anselm | Kaufmannskontor | das [Auftragsbrett](/wiki/auftragsbrett) und die [Lotterie](/wiki/spiele#lotterie) |
+| Fischer Gunther | südlich des Hafens | der [Angelwettbewerb](/wiki/spiele#der-angelwettbewerb): Stand, Rangliste und Anmeldung |
 | Auktionator Hinrich | Kaufmannskontor, auf dem Auktionspodest | die [Auktion](/wiki/auktion): versteigern, bieten, abholen |
 | Hausverwalter Meinhard | Bürgeramt | [Häuser mieten](/wiki/haus-mieten) |
 | Pfarrer Ansgar | Stadtkirche | die Trauung, siehe [Heiraten](/wiki/altfurt#heiraten) |
@@ -90,7 +91,7 @@ In Altfurt stehen benannte Dorfbewohner. Die mit einem Amt öffnen per **Rechtsk
 | Gauklermeister Rüdiger | Gauklerturm | Jump and Run |
 | Regattameister Volkmar | Hafen | Regatta mit dem Boot |
 
-Dazu kommen viele Bewohner, die einfach zur Stadt gehören: Händler an den Ständen, der Hafenmeister, der Fährmann, Torwächter, der Nachtwächter, der Wirt und seine Schankmagd, Müller, Fischer, Schäferin und Ziegler. Sprich sie ruhig an – manche haben etwas zu erzählen.
+Dazu kommen viele Bewohner, die einfach zur Stadt gehören: Händler an den Ständen, der Hafenmeister, der Fährmann, Torwächter, der Nachtwächter, der Wirt und seine Schankmagd, Müller, Schäferin und Ziegler. Sprich sie ruhig an – manche haben etwas zu erzählen.
 
 ## Heiraten
 

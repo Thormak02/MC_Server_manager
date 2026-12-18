@@ -21,7 +21,7 @@ Neben der Laufspur gibt es Spuren für den **Pfeil** (hinter deinem Geschoss), d
 | **An den Bund verkaufen** | Die Stände am Bundesmarkt kaufen Waren an. `/markt` zeigt, was der Bund gerade ankauft und zu welchem Preis. |
 | **Handel mit Spielern** | Eigener Laden, eigene Kistenshops oder direkter Tausch mit `/handel`. Siehe [Läden und Markt](/wiki/laeden-und-markt). Versteigern und mitbieten: [Auktion](/wiki/auktion). |
 | **Tagesbonus** | Wer an vielen Tagen hintereinander vorbeischaut, bekommt jeden Tag etwas mehr (Vorgabe: 500 Mark, je Serientag +100, höchstens 2.000). |
-| ![Papier](/statisch/bilder/gegenstand/paper.webp) **Lotterie** | Im Kontor: Das erste Los am Tag ist gratis (`/lotterie`). |
+| ![Papier](/statisch/bilder/gegenstand/paper.webp) **Lotterie** | Im Kontor beim Kontorschreiber (Knopf **Lotterie**): Das erste Los am Tag ist gratis (`/lotterie`). |
 | **Spiele und Wettbewerbe** | Rennen, Angelwettbewerb, Schnitzeljagd, Fundstücke und Termine mit Preisgeld. Siehe [Spiele](/wiki/spiele). |
 
 Damit niemand mit einer einzigen Tätigkeit Mark wie am Fließband macht, wird der Lohn für dieselbe Arbeit innerhalb einer Stunde allmählich kleiner. Wechsle einfach ab – etwas anderes zahlt weiter. Einen Tagesdeckel, der Vielspieler bremst, gibt es nicht.

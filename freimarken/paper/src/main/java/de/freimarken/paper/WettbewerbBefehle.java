@@ -216,7 +216,7 @@ final class WettbewerbBefehle {
      * ganze Auskunft. Laeuft er an einzelnen Tagen, gehoert der Tag dazu - sonst wartet
      * jemand am Montag auf einen Wettbewerb, der erst am Freitag ist.
      */
-    private String naechsterBeginn(Wettbewerbswerte werte) {
+    String naechsterBeginn(Wettbewerbswerte werte) {
         LocalTime beginn = werte.beginn();
         if (werte.tage().size() == 7) {
             return beginn.toString();
@@ -256,7 +256,7 @@ final class WettbewerbBefehle {
     }
 
     /** Ein Zeitpunkt als Ortszeit - dieselbe Zone, in der das Fenster liegt. */
-    private String uhrzeit(Instant augenblick) {
+    String uhrzeit(Instant augenblick) {
         ZoneId zone = buch.zone();
         return augenblick.atZone(zone).toLocalTime().toString();
     }

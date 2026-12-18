@@ -72,6 +72,9 @@
 #
 # BAUSTEINE (typ:) - gemeinsame Felder: alle-sekunden, ab-leben-prozent,
 # einmal, reichweite. Kein Baustein veraendert je einen Block.
+#   [R50 B50] ansage und bei-phase wirken nur bei Bausteinen im Takt - nicht bei
+#              treffer, beimtod, schwaeche, rueckschlag, gelassen, knall, boot (dort
+#              klagt der Leser; bei-phase: die Zeile faellt weg, ansage: nur die Klage)
 #   ansage:    eine Zeile an die Teilnehmer, wenn der Baustein im Kampf zum ersten
 #              Mal wirkt (Satz gegner.phase) [R49b F49c]
 #   bei-phase: nur beim Enderdrachen - der Baustein wirkt nur in diesen Drachenphasen
@@ -105,7 +108,8 @@
 #   beimtod   Wirkung beim Tod (partikel, wirkung, radius, dauer-sekunden)
 # Die Einzelfaehigkeiten [G47]:
 #   schwaeche    "brennt leichter": Schaden dieser Ursachen mal prozent/100
-#                (ursachen: Liste wie immun:, etwa [fire, fire_tick]; prozent).
+#                (ursachen: Liste wie immun:, etwa [fire, fire_tick]; prozent). Eine
+#                unbekannte Ursache klagt beim Laden und faellt weg [R50 C50].
 #                Nachbrennen (fire_tick) zaehlt fuer den Spieler, der zuletzt selbst traf
 #                (anteil.brand-ursachen, brand-frist-sekunden). Feuerblock (fire) und
 #                Lava zaehlen fuer keinen Spieler - eine Schwaeche dafuer kann den Topf
@@ -282,7 +286,17 @@ chronik:
 # oder Mitglied). Sonst sagt die Ueberfallwache ab und gibt eine Unheilvolle Flasche
 # derselben Stufe zurueck (flasche-zurueck). Die Spielregel raids bleibt ueberall an -
 # bei false verloere der Spieler sein Omen stumm.
-#   hoechstens-gleichzeitig: so viele Ueberfaelle serverweit zugleich
+#   hoechstens-gleichzeitig: so viele Ueberfaelle serverweit zugleich. Gezaehlt wird aus den
+#           laufenden Raids selbst (Status ONGOING, Marke der Ueberfallwache am Raid) - auch
+#           ein stillstehender Raid (Mitte nicht geladen) und auch nach einem Neustart; ein
+#           Raid ohne Marke (vor dem Update) zaehlt nur mit geladener Mitte. [R50 A50]
+#   hoechstens-minuten: [R50 A50] so lange zaehlt ein gewerteter Ueberfall hoechstens gegen
+#           diese Grenze (0 = ohne Hoechstdauer, Vorgabe 60; 0 bis 10080). Besteht er laenger
+#           - auch eingefroren -, belegt er keinen Platz mehr, und sein Sieg VERFAELLT fuer
+#           Beute und Titel (wie ein Boss nach kampf-hoechstens-minuten). Der Raid selbst
+#           bleibt Vanilla: kein Abbruch, kein Entfernen. Der Beginn steht im Raid (PDC),
+#           ueberlebt also einen Neustart. NICHT zu verwechseln mit kampf-hoechstens-minuten
+#           (so lange haelt der Ueberfall den Platz der persoenlichen Beute).
 #   spieler-schaden-mindest-prozent: so viel des Schadens an den Raidern muss von
 #           Spielern kommen, damit der Sieg fuer Titel und Beute zaehlt (Golems und
 #           Haustiere zaehlen nie)
@@ -300,6 +314,7 @@ ueberfall:
   welten: [hochwald, kornmark, stollenberg, vogtei]
   pruef-radius: 112
   hoechstens-gleichzeitig: 3
+  hoechstens-minuten: 60
   spieler-schaden-mindest-prozent: 70
   abklingzeit-minuten: 720
   kampf-hoechstens-minuten: 60
@@ -729,7 +744,9 @@ arten:
   #   leiste:          vanilla (die Leiste des Wesens, umbenannt) oder eigene
   #   bloecke:         nie oder vanilla - vanilla nur beim Wither und nur in einer Welt
   #                    ohne Besitzeinheiten (Krater wie im Spiel, das Blockbuch nennt
-  #                    den Erbauer)
+  #                    den Erbauer). [R50 B50] Beim Enderdrachen: nie = Blockschutz im
+  #                    Kampfgebiet (siehe welten.end.enderdrache), vanilla = aus (alles
+  #                    wie in Minecraft, auch der Flug des Drachen im Kampf).
   #   vanilla-beute:   bezwinger, erbauer (nur Wither: an den Erbauer, wenn er den
   #                    Mindestanteil hat, sonst an den Bezwinger) oder boden. Ausser bei
   #                    boden ins Inventar oder Abholfach.
@@ -960,7 +977,9 @@ welten:
       # hoechstens-je-welt laufende Wither (0 = ohne Grenze). Sonst bleibt der Bau
       # stehen. Endet der Kampf mit dem Server, bekommt der Erbauer die erstattung
       # EINMAL ins Abholfach: beim geordneten Abschalten sofort, nach einem Absturz
-      # beim naechsten Start (Rueckzug und Sieg erstatten nichts).
+      # beim naechsten Start (Rueckzug und Sieg erstatten nichts). [R50 B50] Konnte
+      # ein Rueckzug oder Sieg wegen einer Stoerung nicht gebucht werden, bleibt die
+      # Zeile offen, und der naechste Start erstattet wie nach einem Absturz.
       ort: offen
       abklingzeit-minuten: 720
       kampf-hoechstens-minuten: 30
@@ -993,7 +1012,14 @@ welten:
       # [R49b F49b] erstsieg-ei bezwinger: das Ei des ERSTEN Sieges geht an den Bezwinger
       # (Toeter mit Anteil, sonst groesster Anteil), ins Inventar oder Abholfach - nur nach
       # einem gueltigen Sieg im Fenster, sonst bleibt es wie in Minecraft am Portal.
-      # vanilla: wie in Minecraft. ausstellen: wirkt noch wie vanilla (kein Podest).
+      # vanilla: wie in Minecraft. [R51 E51] ausstellen: das Ei des ALLERERSTEN Sieges steht
+      # - nur wenn genau dieser Sieg gueltig ist - auf dem ei-podest ({welt, x, y, z}; welt
+      # ein Name unter welten: der config.yml, y ab -63) statt am Portal. Verfaellt der
+      # allererste Sieg, bleibt das Ei am Portal und spaeter gibt es keins mehr. Nur wenn
+      # dort Luft ist, darunter ein fester Block und die Welt geladen; sonst bleibt es am
+      # Portal (WARNING im Protokoll). Ohne gueltiges ei-podest gilt vanilla (Klage beim
+      # Start); ei-podest wirkt nur bei ausstellen und nur beim Enderdrachen.
+      # Ein Klick auf das Ei teleportiert es - das Podest einzaeunen oder schuetzen.
       # [R49b F49d] explosionen: vanilla (ab Werk) - Betten, Seelenanker und selbst
       # gesetzte Endkristalle schaden dem Drachen wie in Minecraft. Bett und Anker zaehlen
       # dabei nie als Spielerschaden (Paper nennt keinen Ausloeser; Topf-Regel: mindestens
@@ -1005,6 +1031,15 @@ welten:
       # ab Werk 25 x 40 = so viel wie 10 Schaden), hoechstens 10 Kristalle je Drache (so
       # viele Saeulen) - im Fenster startet das den Kampf wie ein erster Treffer. Die
       # Erfahrung (erfahrung: anteil) verteilt der Sieg nach Anteil.
+      # [R50 B50] BLOCKSCHUTZ im Kampfgebiet (kampf-radius um das Portal): Explosionen
+      # von Betten, Seelenankern und Endkristallen zerstoeren dort keine Bloecke und
+      # setzen kein Feuer - immer, auch ausserhalb des Abends (Weltschutz); der Schaden
+      # an Spielern und am Drachen bleibt. Schalter: arten.enderdrache.bloecke (nie = an,
+      # vanilla = aus). Ein Endkristall, den ein Spieler am Drachen zuendet, startet im
+      # Fenster den Kampf wie ein erster Treffer. Nach dem gueltigen Sieg im Fenster
+      # zeigen /termine und die Drachenwartin "heute schon besiegt" und den naechsten
+      # Termin. Der erste gueltige Sieg (vorher nie besiegt) kommt einmal als "Erste
+      # Bezwingung des Enderdrachen" in die Chronik, mit dem Bezwinger wie beim Ei.
       ort: offen
       termin: {wochentag: samstag, uhrzeit: "20:00", vorlauf-minuten: 10}
       kampf-hoechstens-minuten: 60
@@ -1013,6 +1048,8 @@ welten:
       kampf-radius: 150
       netz-hoechstens: 5
       erstsieg-ei: bezwinger
+      # [R51 E51] Beispiel (ab Werk aus): erstsieg-ei: ausstellen und
+      # ei-podest: {welt: altfurt, x: 0, y: -60, z: 0}
       explosionen: vanilla
       kristall-beitrag: 25
   wolkenwerder:

@@ -1681,6 +1681,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * dann "ist abgeschaltet" sagen koennen, und dafuer braucht er die Werte.
      */
     private Blockbuchwerte blockbuchwerte = Blockbuchwerte.VORGABE;
+    /** [R50 G50] Der Abschnitt blockbuch beim Start - das Neuladen sagt, wenn er abweicht. */
+    private Map<String, Object> blockbuchstart = Map.of();
 
     /**
      * Was eine Rueckrollung hoechstens anfassen darf - Schritt 16c.
@@ -2899,6 +2901,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // sonst unloeschbar, weil niemand mehr aufraeumt. Sie haengt am Spielzeittakt und
         // nicht an der Wache darunter, genau aus diesem Grund.
         blockbuchwerte = gelesen.werte();
+        blockbuchstart = Blockbuchstand.abbild(getConfig()); // [R50 G50]
         rueckweggrenzen = gelesen.grenzen();
         blockraeumung = new Blockraeumung(blockbuchablage, behaelterbuch, gelesen.werte(),
                 wirtschaft,
@@ -2963,7 +2966,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
             }
         }
         var regeln = Weltregelliste.ausKonfiguration(getConfig(), namen,
-                this::weltschluessel, bauwelten);
+                this::weltschluessel,
+                // [R50 G50] der Hochwald traegt gesicherte Felder: Grenzregeln wirken dort
+                Weltregelliste.mitHochwald(bauwelten, getConfig(), this::weltschluessel));
         var klagen = new java.util.ArrayList<>(gelesen.klagen());
         klagen.addAll(regeln.klagen());
         var bericht = new java.util.ArrayList<>(gelesen.bericht());
@@ -3008,7 +3013,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         // DIE GEGNER ZUERST [Q45]: Bosse und Gefolge weg; die Kampfzeilen bleiben OFFEN, der
-        // naechste Start erstattet die Lockmittel. Eigener Block - ein Wurf haelt nichts auf.
+        // naechste Start erstattet die Lockmittel. [R50 B50] Ausnahme: ein Wither mit Erbauer
+        // wird schon hier ERSTATTET geschlossen (Erstattung ins Fach, Gegnerwache.beende).
+        // Eigener Block - ein Wurf haelt nichts auf.
         if (gegnerwache != null) {
             try {
                 gegnerwache.beende();
@@ -5484,7 +5491,23 @@ public final class FreimarkenPlugin extends JavaPlugin {
      */
     private MarktBefehle marktBefehle() {
         return new MarktBefehle(shopablage, wirtschaft, kasse, uhr, sprache,
-                getLogger(), () -> werbebuch);
+                getLogger(), () -> werbebuch).mitWeltnamen(this::weltAnzeigeFuer);
+    }
+
+    /**
+     * [R50 D50] Wie eine Welt in einer Zeile fuer Spieler heisst: ihr
+     * {@code welten.<welt>.anzeigename}, sonst der Weltname ohne Namensraum. Vorher zeigten
+     * {@code /markt} und {@code /shop liste} den Schluessel mit Namensraum
+     * ({@code freimarken:markstadt}). Die Welten stehen erst nach dem Start; gefragt wird
+     * beim Gebrauch.
+     */
+    private String weltAnzeigeFuer(String schluessel) {
+        for (Map.Entry<String, Weltangabe> e : angaben.entrySet()) {
+            if (weltschluessel(e.getKey()).equals(schluessel)) {
+                return Ankunftswache.weltanzeige(e.getValue(), schluessel);
+            }
+        }
+        return Ankunftswache.weltanzeige(null, schluessel);
     }
 
     /**
@@ -5857,6 +5880,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                                     : ladenshopsTeam.loese(w, x, y, z, wer))
                             // Die Shopbesitzer-Meldung [K44 Nacharbeit]: als Halter, sie
                             // entsteht erst mit den Shops.
+                            .mitWeltnamen(this::weltAnzeigeFuer)
                             .mitMeldung(() -> shopmeldung,
                                     new Menuehand(sprache, getLogger())::oeffne)
                             .shop(),
@@ -6757,6 +6781,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         geaendert.addAll(uebernimmChunkgrenze(getConfig(), false));
         geaendert.addAll(uebernimmHilfe(getConfig()));
         geaendert.addAll(uebernimmRunde49(getConfig())); // Runde 49 [N49]
+        geaendert.addAll(Blockbuchstand.hinweis(blockbuchstart, getConfig())); // [R50 G50]
         if (geaendert.isEmpty()) {
             empfaenger.sendMessage(Component.text(
                     "Gelesen - an den Wirtschaftswerten hat sich nichts geaendert.",
@@ -11666,6 +11691,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
         //
         richteUeberfallEin();
         // BAHN-G-R49: Anmeldung - ein Aufruf je Zeile - direkt UEBER dieser Zeile
+        //
+        // [R50 F50] Orts-Menues fuer Lotterie und Angelwettbewerb.
+        //
+        richteSpielseitenEin();
+        // BAHN-F50: Anmeldung - ein Aufruf je Zeile - direkt UEBER dieser Zeile
     }
 
     /**
@@ -12222,6 +12252,34 @@ public final class FreimarkenPlugin extends JavaPlugin {
         if (terminBefehle != null) {
             terminBefehle.gibDrachenabend(dw::terminZeile);
         }
+        // [R50 B50] Die Chronikzeile "Erste Bezwingung des Enderdrachen" - geschrieben,
+        // sobald der Sieg feststeht (die stuendliche Chronik kennt den Erstsieg nicht:
+        // hasBeenPreviouslyKilled gibt es nur im Augenblick des Sieges). Im Hauptfaden wie
+        // die Buchung des Sieges und der Chroniklauf: Nebenfaeden schreiben nicht ueber die
+        // gemeinsame Verbindung (Datenbank.verbindung - dort nur die lesende). Ein INSERT
+        // IGNORE, einmal je Erstdrache.
+        Chronikablage erstChronik = chronikablage;
+        if (erstChronik != null) {
+            gegnerwache.gibErstbezwingung(zeile -> {
+                try {
+                    erstChronik.merke(zeile);
+                    getLogger().info("Chronik: Erste Bezwingung des Enderdrachen ("
+                            + zeile.spieler() + ").");
+                } catch (RuntimeException fehler) {
+                    getLogger().log(java.util.logging.Level.SEVERE, "Chronik: Erste"
+                            + " Bezwingung des Enderdrachen nicht geschrieben ("
+                            + fehler.getClass().getSimpleName() + ", Bezwinger "
+                            + zeile.spieler() + ", Kampf " + zeile.bezug()
+                            + ") - bitte von Hand.", fehler);
+                }
+            });
+        }
+        // [R50 B50] Nach dem Sieg im Fenster: "heute schon besiegt" statt "laeuft".
+        if (terminBefehle != null) {
+            terminBefehle.gibDrachenBesiegt(dw::heuteBesiegt);
+            // [R52 B52] Gefallen, Topf verfallen: "heute vorbei" - dieselbe Lage wie die Wartin.
+            terminBefehle.gibDrachenVorbei(dw::heuteVorbei);
+        }
         if (ortsmenues == null || !ortsmenues.gibDrachenabendseite("drachenflug",
                 new Drachenabendseite(dw::abendstand, () -> wirtschaft.werte().zeit().zone(),
                         sprache::betrag))) {
@@ -12353,20 +12411,19 @@ public final class FreimarkenPlugin extends JavaPlugin {
             }
 
             @Override
-            public int laufende(java.util.Set<java.util.UUID> gewertet) {
-                int n = 0;
+            public List<Ueberfallwache.Raidstand> raids() {
+                // [R50 A50] Alle laufenden Raids der Freimarken-Welten - auch mit entladener Mitte
+                // (getRaids() liefert die ganze Raid-Karte der Welt, nicht nur die geladenen).
+                long nun = uhr.instant().toEpochMilli();
+                List<Ueberfallwache.Raidstand> alle = new ArrayList<>();
                 for (World w : getServer().getWorlds()) {
-                    for (org.bukkit.Raid r : w.getRaids()) {
-                        Location m = r.getLocation();
-                        java.util.UUID marke = Ueberfallwache.marke(r);
-                        if (r.getStatus() == org.bukkit.Raid.RaidStatus.ONGOING
-                                && (marke == null || !gewertet.contains(marke))
-                                && w.isChunkLoaded(m.getBlockX() >> 4, m.getBlockZ() >> 4)) {
-                            n++;
-                        }
+                    if (namen.get(w.key().asString()) == null) {
+                        continue;
                     }
+                    alle.addAll(Ueberfallwache.raidstaende(w.getRaids(),
+                            m -> w.isChunkLoaded(m.getBlockX() >> 4, m.getBlockZ() >> 4), nun));
                 }
-                return n;
+                return alle;
             }
 
             @Override
@@ -12430,6 +12487,39 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     // BAHN-G-R49: Methoden - direkt UEBER dieser Zeile
+
+    /**
+     * [R50 F50] DIE ORTS-MENUES DER SPIELE: {@code menue: lotterie} und {@code menue:
+     * wettbewerb} (Figuren in data/altfurt/config-altfurt.yml) und der Knopf "Lotterie" auf der
+     * Liste des Kontorschreibers ({@code menue: auftragsbrett}). Die Knoepfe tippen
+     * {@code lotterie ziehen} und {@code wettbewerb anmelden} - die Befehle bleiben der einzige Weg.
+     */
+    private void richteSpielseitenEin() {
+        if (ortsmenues == null) {
+            getLogger().warning("Spielseiten: kein Ortsmenue - Lotterie und Angelwettbewerb"
+                    + " bleiben ohne Menue.");
+            return;
+        }
+        Lotterieseite lotterie = new Lotterieseite(() -> lotteriebuch, uhr::instant,
+                sprache::betrag);
+        ortsmenues.melde("lotterie", (wer, figur, seite) ->
+                lotterie.seite(wer.getUniqueId(), false), LotterieBefehle.RECHT);
+        if (!ortsmenues.gibLotterieseite("auftragsbrett", lotterie)) {
+            getLogger().warning("Spielseiten: kein Kontorschreiber (menue auftragsbrett) -"
+                    + " der Knopf Lotterie fehlt.");
+        }
+        WettbewerbBefehle wb = wettbewerbBefehle;
+        if (wb == null) {
+            getLogger().warning("Spielseiten: kein /wettbewerb - die Seite Angelwettbewerb"
+                    + " fehlt.");
+            return;
+        }
+        Wettbewerbsseite angeln = new Wettbewerbsseite(() -> wettbewerbsbuch, uhr::instant,
+                sprache::betrag, wb::naechsterBeginn, wb::uhrzeit, Spielername::von);
+        ortsmenues.melde("wettbewerb", (wer, figur, seite) -> angeln.seite(wer.getUniqueId()),
+                WettbewerbBefehle.RECHT);
+    }
+    // BAHN-F50: Methoden - direkt UEBER dieser Zeile
     //
     // Bahn H - Spielzeit-Sicherung (Zwischenstand der Spielzeit).
     //

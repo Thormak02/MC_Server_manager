@@ -446,6 +446,14 @@ def lies_ausgemustert(datei: Path = AUSGEMUSTERT) -> list[dict[str, Any]]:
     return [e for e in (daten.get("schluessel") or []) if isinstance(e, dict) and e.get("pfad")]
 
 
+def _ohne_leere(wert: Any) -> Any:
+    """Leere Abschnitte ({} und null) gelten als gleich - nur zum Vergleichen."""
+    if isinstance(wert, dict):
+        rest = {k: _ohne_leere(v) for k, v in wert.items()}
+        return {k: v for k, v in rest.items() if v not in (None, {})}
+    return wert
+
+
 def entferne_ausgemustert(live: str, vorgabe: str,
                           liste: list[dict[str, Any]]) -> tuple[str, list[str]]:
     """Entfernt jeden gelisteten Schluessel, den die Vorgabe nicht mehr kennt und dessen
@@ -469,7 +477,9 @@ def entferne_ausgemustert(live: str, vorgabe: str,
         erwartet = daten
         eltern = _hole(erwartet, pfad[:-1]) if pfad[:-1] else erwartet
         del eltern[pfad[-1]]
-        if yaml.safe_load(kandidat) != erwartet:
+        # [R50 G50] Bleibt der Abschnitt leer zurueck, liest YAML ihn als null statt {}:
+        # dasselbe, nur anders geschrieben - kein Grund abzubrechen.
+        if _ohne_leere(yaml.safe_load(kandidat)) != _ohne_leere(erwartet):
             raise ValueError("Die config.yml haette danach einen anderen Inhalt")
         neu = kandidat
         weg.append(".".join(pfad))

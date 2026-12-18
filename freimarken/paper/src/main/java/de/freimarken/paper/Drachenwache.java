@@ -213,6 +213,12 @@ final class Drachenwache implements Listener {
             return;
         }
         boolean lebt = kampf.getEnderDragon() != null && !kampf.getEnderDragon().isDead();
+        // [R52 B52] Fuer /termine und die Drachenwartin: ein kampffaehiger Drache (nicht im
+        // Sterben) oder ein Weckablauf - dann heisst es nach einem Fall wieder "laeuft".
+        boolean kampffaehig = lebt
+                && kampf.getEnderDragon().getPhase() != EnderDragon.Phase.DYING;
+        merkeDrachenDa(name, kampffaehig
+                || kampf.getRespawnPhase() != DragonBattle.RespawnPhase.NONE, fenster.ende());
         if (lebt) {
             EnderDragon drache = kampf.getEnderDragon();
             if (!schonGeweckt(buch, name, a.art(), nun)
@@ -314,6 +320,7 @@ final class Drachenwache implements Listener {
     public void beimPhasenwechsel(EnderDragonChangePhaseEvent ereignis) {
         if (ereignis.getNewPhase() == EnderDragon.Phase.DYING) {
             gegnerwache.siegOhneTod(ereignis.getEntity());
+            merkeGefallen(ereignis.getEntity().getWorld()); // [R52 B52]
         }
     }
 
@@ -544,15 +551,111 @@ final class Drachenwache implements Listener {
      * Das Drachenei des ERSTEN Sieges [R49b F49b]. Paper ruft das Ereignis bei jedem Sieg,
      * bei spaeteren schon abgebrochen - {@code ignoreCancelled} laesst also nur das Ei des
      * Erstsiegs durch. Ist ein Bezwinger gemerkt (erstsieg-ei: bezwinger, gueltiger Sieg),
-     * bekommt er es (Inventar, sonst Abholfach) und am Portal entsteht keins. Sonst bleibt
-     * es am Portal - nie verloren, nie doppelt.
+     * bekommt er es (Inventar, sonst Abholfach) und am Portal entsteht keins. [R51 E51] Ist
+     * ein Podest gemerkt (erstsieg-ei: ausstellen, gueltiger Sieg), steht das Ei ERST auf dem
+     * Podest, DANN entsteht keins am Portal. Sonst bleibt es am Portal - nie verloren, nie
+     * doppelt.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void beimEi(io.papermc.paper.event.block.DragonEggFormEvent ereignis) {
         if (gegnerwache.gibErstsiegEi(ereignis.getBlock().getWorld().getUID(),
                 new ItemStack(Material.DRAGON_EGG))) {
             ereignis.setCancelled(true);
+        } else if (stelleAus(gegnerwache.nimmPodest(ereignis.getBlock().getWorld().getUID()))) {
+            ereignis.setCancelled(true);
         }
+    }
+
+    // ------------------------------------------------- [R51 E51] Das Ei auf dem Podest
+
+    /**
+     * Setzt das Ei auf das Podest [R51 E51] - null, wenn es dort steht, sonst der Grund.
+     * Die Probe gibt eine Attrappe herein; im Spiel {@link #setzeEiAufPodest}.
+     */
+    interface Podestsetzer {
+        String setze(Gegnerwerte.Eipodest podest);
+    }
+
+    private Podestsetzer podestsetzer = this::setzeEiAufPodest;
+
+    /** Fuer die Probe [R51 E51]: ein anderer Podestsetzer. */
+    void gibPodestsetzer(Podestsetzer setzer) {
+        this.podestsetzer = setzer;
+    }
+
+    /**
+     * Stellt das Ei des Erstsiegs auf das Podest [R51 E51]. True nur, wenn es DORT steht -
+     * erst dann bricht {@link #beimEi} das Ei am Portal ab. Ohne Podest: false. Scheitert das
+     * Setzen: false und WARNING mit Grund - das Ei bleibt am Portal.
+     */
+    boolean stelleAus(Gegnerwerte.Eipodest podest) {
+        if (podest == null) {
+            return false;
+        }
+        String grund;
+        try {
+            grund = podestsetzer.setze(podest);
+        } catch (RuntimeException fehler) {
+            grund = "Stoerung " + fehler.getClass().getSimpleName();
+        }
+        if (grund != null) {
+            log.warning("Drachenabend: Drachenei des Erstsiegs NICHT ausgestellt auf "
+                    + podest.text() + " (" + grund + ") - es bleibt am Portal.");
+            return false;
+        }
+        log.info("Drachenabend: Drachenei des Erstsiegs ausgestellt auf " + podest.text()
+                + ".");
+        return true;
+    }
+
+    /**
+     * Das Ei auf das Podest [R51 E51]: Welt nach dem Namen (geladen), Hoehe und Weltgrenze,
+     * der Block Luft (laedt den Chunk), darunter ein tragender Block (sonst fiele das Ei),
+     * dann setzen und nachlesen. Null, wenn das Ei dort steht, sonst der Grund.
+     */
+    private String setzeEiAufPodest(Gegnerwerte.Eipodest p) {
+        World welt = null;
+        for (World w : Bukkit.getWorlds()) {
+            if (p.welt().equals(weltname.apply(w))) {
+                welt = w;
+                break;
+            }
+        }
+        if (welt == null) {
+            return "Welt " + p.welt() + " nicht geladen";
+        }
+        if (p.y() <= welt.getMinHeight() || p.y() >= welt.getMaxHeight()) {
+            return "Hoehe " + p.y() + " ausserhalb der Welt";
+        }
+        if (!welt.getWorldBorder().isInside(new Location(welt, p.x() + 0.5, p.y(),
+                p.z() + 0.5))) {
+            return "ausserhalb der Weltgrenze";
+        }
+        org.bukkit.block.Block block = welt.getBlockAt(p.x(), p.y(), p.z());
+        if (!block.isEmpty()) {
+            return "dort steht " + block.getType().getKey().getKey() + ", keine Luft";
+        }
+        org.bukkit.block.Block unten = block.getRelative(org.bukkit.block.BlockFace.DOWN);
+        if (unten.isEmpty() || unten.isLiquid() || unten.isReplaceable()) {
+            return "darunter " + unten.getType().getKey().getKey() + " - das Ei fiele";
+        }
+        RuntimeException stoerung = null;
+        try {
+            block.setType(Material.DRAGON_EGG);
+        } catch (RuntimeException fehler) {
+            // [R51 Nachlese] Wirft es erst NACH dem Schreiben, steht das Ei schon - dann gilt
+            // es als gesetzt, sonst bliebe auch das Portal-Ei (zwei Eier).
+            stoerung = fehler;
+        }
+        if (block.getType() == Material.DRAGON_EGG) {
+            if (stoerung != null) {
+                log.warning("Drachenabend: Stoerung " + stoerung.getClass().getSimpleName()
+                        + " beim Setzen des Eies auf " + p.text() + " - es steht trotzdem.");
+            }
+            return null;
+        }
+        return stoerung == null ? "Block nicht gesetzt"
+                : "Stoerung " + stoerung.getClass().getSimpleName();
     }
 
     /**
@@ -561,7 +664,18 @@ final class Drachenwache implements Listener {
      * Fenster (oder null), Dauer, Topf, Mindestanteil und Rettungsnetz.
      */
     record Abendstand(Instant termin, Gegnerwerte.Fenster laeuft, int minuten, long topf,
-                      int mindestProzent, int netz) {
+                      int mindestProzent, int netz, boolean besiegt, boolean vorbei) {
+        /** [R50 B50] Ohne "heute schon besiegt" - wie bisher. */
+        Abendstand(Instant termin, Gegnerwerte.Fenster laeuft, int minuten, long topf,
+                   int mindestProzent, int netz) {
+            this(termin, laeuft, minuten, topf, mindestProzent, netz, false, false);
+        }
+
+        /** [R52 B52] Ohne "heute vorbei" (Drache gefallen, Topf verfallen) - wie in R50. */
+        Abendstand(Instant termin, Gegnerwerte.Fenster laeuft, int minuten, long topf,
+                   int mindestProzent, int netz, boolean besiegt) {
+            this(termin, laeuft, minuten, topf, mindestProzent, netz, besiegt, false);
+        }
     }
 
     /** Der Stand aus gegner.yml [R49b F49b] - rein; null ohne Drachenabend. */
@@ -586,9 +700,21 @@ final class Drachenwache implements Listener {
         return null;
     }
 
-    /** Der Stand jetzt [R49b F49b]. */
+    /**
+     * Der Stand jetzt [R49b F49b] - [R50 B50] mit "heute schon besiegt": der Platz im
+     * Gegnerbuch ist im Fenster VERBRAUCHT (Speicher, keine Datenbank). [R52 B52] Mit "heute
+     * vorbei": geweckt, gefallen, kein Kampf (Platz nicht BELEGT), kein Drache da - alles
+     * aus dem Speicher (Gegnerbuch und Takt), die Welt wird hier nicht gefragt.
+     */
     Abendstand abendstand() {
-        return abendstand(werte.get(), jetzt.get(), zone.get());
+        Instant nun = jetzt.get();
+        ZoneId z = zone.get();
+        return stand(werte.get(), nun, z, a -> new Abendwissen(
+                buch.platz(a, nun, z) == Gegnerbuch.Platzstand.VERBRAUCHT,
+                schonGeweckt(buch, a.welt(), a.art(), nun),
+                schonGefallen(buch, a.welt(), a.art(), nun),
+                buch.platz(a, nun, z) == Gegnerbuch.Platzstand.BELEGT,
+                drachenDa(a.welt(), nun)));
     }
 
     /** "Samstag, 19.12., 20:00" in Ortszeit [R49b F49b]. */
@@ -605,5 +731,254 @@ final class Drachenwache implements Listener {
     String terminZeile() {
         Abendstand a = abendstand();
         return a == null ? null : terminText(a.termin(), zone.get());
+    }
+
+    // ------------------------------------------------------------------ [R50 B50]
+    // Der Rest des Drachenabends: "heute schon besiegt", Blockschutz im Kampfgebiet,
+    // das Ei auf dem Podest.
+
+    /** Der Drachenauftritt mit Termin [R50 B50] - wie {@link #abendstand(Gegnerwerte,
+     * Instant, ZoneId)} ihn waehlt (erste Welt nach Namen); null ohne Drachenabend. */
+    static Gegnerwerte.Auftritt abendAuftritt(Gegnerwerte w) {
+        if (w == null || !w.an()) {
+            return null;
+        }
+        for (String welt : new java.util.TreeSet<>(w.welten().keySet())) {
+            Gegnerwerte.Auftritt a = Gegnerwache.vanillaAuftritt(w, welt, "ender_dragon");
+            if (a != null && a.takt().form() == Gegnerwerte.Taktform.TERMIN) {
+                return a;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Der Stand mit "heute schon besiegt" [R50 B50] - rein. Ist der Platz im laufenden
+     * Fenster verbraucht ({@code verbraucht}: ein gueltiger Sieg mit Topf), laeuft nichts
+     * mehr: kein "Geh ins Ende!", sondern der NAECHSTE Termin und {@code besiegt}. Ein Sieg
+     * unter 70 % (VERFALLEN) verbraucht den Platz nicht und zaehlt hier nicht (dafuer
+     * [R52 B52] {@link #stand}: "heute vorbei").
+     */
+    static Abendstand abendstand(Gegnerwerte w, Instant nun, ZoneId z,
+                                 java.util.function.Predicate<Gegnerwerte.Auftritt> verbraucht) {
+        return verbraucht == null ? abendstand(w, nun, z) : stand(w, nun, z,
+                a -> new Abendwissen(verbraucht.test(a), false, false, false, false));
+    }
+
+    /** Ob der Drachenabend heute schon besiegt ist [R50 B50] - fuer /termine. */
+    boolean heuteBesiegt() {
+        Abendstand a = abendstand();
+        return a != null && a.besiegt();
+    }
+
+    // ------------------------------------------------------------------ [R52 B52]
+    // Der Drachenabend nach einem VERFALLENEN Sieg: "heute vorbei" statt "Geh ins Ende!".
+
+    /** Was /termine und die Drachenwartin zeigen [R52 B52] - siehe {@link #lage}. */
+    enum Abendlage { KEIN_FENSTER, LAEUFT, BESIEGT, VORBEI }
+
+    /**
+     * Die Lage des Drachenabends [R52 B52] - rein, fuer /termine und die Drachenwartin.
+     * Ausserhalb des Fensters: KEIN_FENSTER (der naechste Termin). Platz verbraucht (ein
+     * gueltiger Sieg mit Topf): BESIEGT. In diesem Fenster geweckt UND gefallen (Phase DYING),
+     * kein Kampf haelt den Platz und kein Drache ist da (lebend oder im Weckablauf): VORBEI -
+     * der Takt weckt an diesem Abend keinen zweiten (der Topf ist verfallen). Sonst LAEUFT:
+     * solange ein Drache lebt oder ein Kampf laeuft, und nach einer Flucht (der Drache lebt,
+     * nur gefallen zaehlt).
+     */
+    static Abendlage lage(boolean fensterOffen, boolean verbraucht, boolean geweckt,
+                          boolean gefallen, boolean kampfLaeuft, boolean drachenDa) {
+        if (!fensterOffen) {
+            return Abendlage.KEIN_FENSTER;
+        }
+        if (verbraucht) {
+            return Abendlage.BESIEGT;
+        }
+        if (geweckt && gefallen && !kampfLaeuft && !drachenDa) {
+            return Abendlage.VORBEI;
+        }
+        return Abendlage.LAEUFT;
+    }
+
+    /**
+     * Was der Speicher im offenen Fenster weiss [R52 B52]: Platz VERBRAUCHT, schon geweckt
+     * ({@link #schonGeweckt}), schon gefallen ({@link #schonGefallen}), ein Kampf haelt den
+     * Platz (BELEGT), ein Drache da (der letzte Takt, {@link #drachenDa}).
+     */
+    record Abendwissen(boolean verbraucht, boolean geweckt, boolean gefallen,
+                       boolean kampfLaeuft, boolean drachenDa) {
+    }
+
+    /**
+     * Der Stand mit "heute schon besiegt" und "heute vorbei" [R52 B52] - rein. Nur im
+     * offenen Fenster fragt er {@code wissen}; BESIEGT und VORBEI zeigen den NAECHSTEN Termin
+     * (laeuft = null), damit nennen /termine und der Knopf der Wartin ihn von selbst.
+     */
+    static Abendstand stand(Gegnerwerte w, Instant nun, ZoneId z,
+                            Function<Gegnerwerte.Auftritt, Abendwissen> wissen) {
+        Abendstand a = abendstand(w, nun, z);
+        if (a == null || a.laeuft() == null || wissen == null) {
+            return a;
+        }
+        Gegnerwerte.Auftritt auf = abendAuftritt(w);
+        Abendwissen s = auf == null ? null : wissen.apply(auf);
+        Abendlage l = s == null ? Abendlage.LAEUFT : lage(true, s.verbraucht(), s.geweckt(),
+                s.gefallen(), s.kampfLaeuft(), s.drachenDa());
+        if (l != Abendlage.BESIEGT && l != Abendlage.VORBEI) {
+            return a;
+        }
+        return new Abendstand(auf.takt().termin().naechsterBeginn(nun, z), null, a.minuten(),
+                a.topf(), a.mindestProzent(), a.netz(), l == Abendlage.BESIEGT,
+                l == Abendlage.VORBEI);
+    }
+
+    /** Ob der Drachenabend heute vorbei ist [R52 B52] - gefallen, Topf verfallen; /termine. */
+    boolean heuteVorbei() {
+        Abendstand a = abendstand();
+        return a != null && a.vorbei();
+    }
+
+    /** Der Schluessel der Zeile "in diesem Fenster fiel der Drache" [R52 B52]. */
+    static String gefallen(String art) {
+        return art + "#gefallen";
+    }
+
+    /**
+     * Merkt neustartfest (Abklingzeile bis Fensterende), dass der Drache in diesem Fenster
+     * gefallen ist [R52 B52] - wie {@link #merkeDrache}. Gelesen wird nur der Speicher.
+     */
+    static void merkeGefallen(Gegnerbuch buch, String welt, String art, Instant nun,
+                              Instant fensterEnde) {
+        if (!buch.frei(welt, gefallen(art), nun)) {
+            return;
+        }
+        long sekunden = Math.max(60L, fensterEnde.getEpochSecond() - nun.getEpochSecond());
+        buch.verbrauche(welt, gefallen(art), nun, (int) Math.min(Integer.MAX_VALUE,
+                (sekunden + 59L) / 60L));
+    }
+
+    /** Ob der Drache in diesem Fenster schon gefallen ist [R52 B52]. */
+    static boolean schonGefallen(Gegnerbuch buch, String welt, String art, Instant nun) {
+        return !buch.frei(welt, gefallen(art), nun);
+    }
+
+    /**
+     * Der Drache dieser Welt erreicht die Phase DYING [R52 B52]: gleich ob gueltig, verfallen
+     * oder ohne Kampf - im offenen Fenster gemerkt (VERBRAUCHT geht in {@link #lage} vor).
+     * Der Sterbende zaehlt ab jetzt nicht mehr als "Drache da". Ausserhalb des Fensters nichts.
+     */
+    void merkeGefallen(World welt) {
+        Gegnerwerte w = werte.get();
+        Gegnerwerte.Auftritt a = welt == null || w == null || !w.an() ? null : auftritt(w, welt);
+        if (a == null || a.takt().form() != Gegnerwerte.Taktform.TERMIN) {
+            return;
+        }
+        Instant nun = jetzt.get();
+        Gegnerwerte.Fenster f = a.takt().termin().fenster(nun, zone.get(),
+                a.kampfHoechstensMinuten());
+        if (f == null) {
+            return;
+        }
+        String name = weltname.apply(welt);
+        drachenDaBis.remove(name);
+        merkeGefallen(buch, name, a.art(), nun, f.ende());
+    }
+
+    /**
+     * Je Welt: bis wann (Fensterende) der letzte Takt einen kampffaehigen Drachen oder einen
+     * Weckablauf sah [R52 B52] - nur im Speicher, fuer {@link #lage}.
+     */
+    private final Map<String, Instant> drachenDaBis =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Was der Takt sah [R52 B52]: ein Drache da (bis Fensterende) - oder keiner. */
+    void merkeDrachenDa(String welt, boolean da, Instant fensterEnde) {
+        if (welt == null) {
+            return;
+        }
+        if (da && fensterEnde != null) {
+            drachenDaBis.put(welt, fensterEnde);
+        } else {
+            drachenDaBis.remove(welt);
+        }
+    }
+
+    /** Ob der letzte Takt in diesem Fenster einen Drachen sah [R52 B52]. */
+    boolean drachenDa(String welt, Instant nun) {
+        Instant bis = welt == null ? null : drachenDaBis.get(welt);
+        return bis != null && nun.isBefore(bis);
+    }
+
+    /**
+     * Ob die Bloecke hier heil bleiben [R50 B50] - rein: Schalter {@code bloecke} der Art
+     * enderdrache nicht {@code vanilla} (ab Werk {@code nie}) und der Ort im Kampfgebiet.
+     */
+    static boolean schuetzt(Gegnerwerte.Bloecke schalter, boolean imKampfgebiet) {
+        return imKampfgebiet && schalter != Gegnerwerte.Bloecke.VANILLA;
+    }
+
+    /**
+     * Der Blockschutz im Kampfgebiet [R50 B50] - WELTSCHUTZ, keine Kampfregel: immer, auch
+     * ausserhalb des Abends und ohne lebenden Drachen. Kampfgebiet = {@code kampf-radius}
+     * (waagerecht) um das End-Portal einer Welt mit Drachenauftritt.
+     */
+    boolean blockschutz(Location wo) {
+        if (wo == null || wo.getWorld() == null) {
+            return false;
+        }
+        Gegnerwerte w = werte.get();
+        if (w == null || !w.an()) {
+            return false;
+        }
+        World welt = wo.getWorld();
+        Gegnerwerte.Auftritt a = auftritt(w, welt);
+        Gegnerwerte.Art art = a == null ? null : w.arten().get(a.art());
+        DragonBattle kampf = welt.getEnderDragonBattle();
+        if (art == null || a.uebernahme() == null || kampf == null
+                || kampf.getEndPortalLocation() == null) {
+            return false;
+        }
+        Location portal = kampf.getEndPortalLocation();
+        return schuetzt(art.schalter().bloecke(), amPortal(portal.getX(), portal.getZ(),
+                wo.getX(), wo.getZ(), Math.max(1, a.uebernahme().kampfRadius())));
+    }
+
+    /**
+     * Bett und Seelenanker im Kampfgebiet [R50 B50]: eine Explosion ohne Wesen als Quelle
+     * ist ein BlockExplodeEvent (javap ServerExplosion: ohne source callBlockExplodeEvent).
+     * Die Bloecke bleiben heil (Liste leeren, nicht abbrechen) - der Schaden an Spielern und
+     * am Drachen bleibt.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void beimBlockKnall(org.bukkit.event.block.BlockExplodeEvent ereignis) {
+        if (blockschutz(ereignis.getBlock().getLocation())) {
+            ereignis.blockList().clear();
+        }
+    }
+
+    /**
+     * Endkristalle im Kampfgebiet [R50 B50] - selbst gesetzte wie die der Saeulen: ihre
+     * Explosion hat den Kristall als Quelle (EntityExplodeEvent). Bloecke heil, Schaden bleibt.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void beimKristallKnall(org.bukkit.event.entity.EntityExplodeEvent ereignis) {
+        if (ereignis.getEntity() instanceof EnderCrystal
+                && blockschutz(ereignis.getLocation())) {
+            ereignis.blockList().clear();
+        }
+    }
+
+    /**
+     * Kein Explosionsfeuer im Kampfgebiet [R50 B50]: Ursache EXPLOSION (javap
+     * CraftEventFactory.callBlockIgniteEvent(Level, BlockPos, Explosion) aus
+     * ServerExplosion.createFire) - Bettfeuer. Das Feuer der Saeulenkristalle (Ursache
+     * ENDER_CRYSTAL) bleibt wie in Minecraft.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void beimKnallfeuer(org.bukkit.event.block.BlockIgniteEvent ereignis) {
+        if (ereignis.getCause() == org.bukkit.event.block.BlockIgniteEvent.IgniteCause.EXPLOSION
+                && blockschutz(ereignis.getBlock().getLocation())) {
+            ereignis.setCancelled(true);
+        }
     }
 }

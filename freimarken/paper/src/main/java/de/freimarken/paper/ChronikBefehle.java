@@ -110,6 +110,7 @@ final class ChronikBefehle {
             case ANGELREKORD -> ChronikSatz.ANGELREKORD;
             case INSELSPITZE -> ChronikSatz.INSELSPITZE;
             case GEGNER_SIEG -> ChronikSatz.GEGNER_SIEG;
+            case ERSTBEZWINGUNG -> ChronikSatz.ERSTBEZWINGUNG; // [R50 B50]
         };
     }
 

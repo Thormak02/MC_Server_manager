@@ -38,6 +38,8 @@ ARTEN = {
     # [Y47] ``name`` ist hier der Gegner samt Welt (vom Plugin aus gegner.yml chronik.name
     # gebaut), der Name hinter dem Doppelpunkt der Bezwinger.
     "gegner_sieg": "{gegner} bezwungen",
+    # [R50 B50] Einmal: der Enderdrache zum ersten Mal besiegt, der Name ist der Bezwinger.
+    "erstbezwingung": "Erste Bezwingung des Enderdrachen",
 }
 
 MONATE = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",

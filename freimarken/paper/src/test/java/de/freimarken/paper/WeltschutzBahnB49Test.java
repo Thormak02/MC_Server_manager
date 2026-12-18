@@ -259,7 +259,7 @@ class WeltschutzBahnB49Test {
                 "beimAusbreiten", "Weltregel.FEUER",
                 "beimWesenblock", "Weltregel.WESEN");
         String[] stuecke = Quellen.text(datei("Weltwache.java")).split("@EventHandler");
-        assertEquals(10, stuecke.length);
+        assertEquals(11, stuecke.length); // [R50 G50] +beimAusgeben (Werfer mit Eimer)
         int gefunden = 0;
         for (int nummer = 1; nummer < stuecke.length; nummer++) {
             String rumpf = stuecke[nummer].substring(0, stuecke[nummer].indexOf("\n    }"));
@@ -314,7 +314,10 @@ class WeltschutzBahnB49Test {
         assertFalse(wache.istEigen(bert, HOCHWALD, 5, 5));
         assertFalse(wache.istEigen(anna, HOCHWALD, 20, 5), "Freibau ist niemandes");
         assertEquals(16, wache.feldgroesse());
-        assertEquals(drin, wache.alsZustaendigkeit().fuer(HOCHWALD, 15, 0));
+        // [R50 G50] Die Weltwache fragt je EIGENTUEMER, nicht je Feld.
+        assertEquals(Hochwaldwache.ART_EIGENTUEMER,
+                wache.alsZustaendigkeit().fuer(HOCHWALD, 15, 0).orElseThrow().art());
+        assertTrue(wache.alsZustaendigkeit().fuer(HOCHWALD, 16, 0).isEmpty());
 
         // Die Weltwache mit DIESER Wache als zweiter Quelle.
         Weltwache weltwache = new Weltwache(() -> Weltregelwerte.VORGABE, Map.of(),

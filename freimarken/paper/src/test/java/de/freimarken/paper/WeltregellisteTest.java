@@ -321,7 +321,9 @@ class WeltregellisteTest {
             assertTrue(welten != null, "der Abschnitt welten: fehlt");
 
             var gelesen = Weltregelliste.ausKonfiguration(datei,
-                    welten.getKeys(false), MACHER, bauweltenAus(welten));
+                    welten.getKeys(false), MACHER,
+                    // [R50 G50] wie das Plugin: der Hochwald traegt gesicherte Felder
+                    Weltregelliste.mitHochwald(bauweltenAus(welten), datei, MACHER));
 
             assertEquals(List.of(), gelesen.klagen(),
                     "die ausgelieferte Datei klagt: " + gelesen.klagen());

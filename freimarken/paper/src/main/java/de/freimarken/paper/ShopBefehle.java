@@ -142,6 +142,17 @@ final class ShopBefehle {
 
     private volatile Loeser loeser;
 
+    /** [R50 D50] Schluessel der Welt zu ihrem Anzeigenamen - einmal beim Start hereingegeben. */
+    private volatile java.util.function.Function<String, String> weltname = welt -> welt;
+
+    /** [R50 D50] Die Anzeigenamen der Welten hereingeben. */
+    ShopBefehle mitWeltnamen(java.util.function.Function<String, String> weltname) {
+        if (weltname != null) {
+            this.weltname = weltname;
+        }
+        return this;
+    }
+
     /** Den Team-Weg hereingeben - einmal beim Start. */
     ShopBefehle mitLoeser(Loeser loeser) {
         this.loeser = loeser;
@@ -556,7 +567,7 @@ final class ShopBefehle {
      */
     private Component zeileFuer(Kistenshop shop) {
         return sprache.eineZeile(ShopSatz.SHOP_LISTE_ZEILE,
-                Einsatz.von("welt", shop.schildWelt())
+                Einsatz.von("welt", weltname.apply(shop.schildWelt()))
                         .mit("x", shop.schildX())
                         .mit("y", shop.schildY())
                         .mit("z", shop.schildZ())

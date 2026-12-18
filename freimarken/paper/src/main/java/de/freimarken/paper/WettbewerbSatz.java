@@ -113,7 +113,39 @@ enum WettbewerbSatz implements Satz {
     TAG_DONNERSTAG("wettbewerb.tag.donnerstag", Art.WORT),
     TAG_FREITAG("wettbewerb.tag.freitag", Art.WORT),
     TAG_SAMSTAG("wettbewerb.tag.samstag", Art.WORT),
-    TAG_SONNTAG("wettbewerb.tag.sonntag", Art.WORT);
+    TAG_SONNTAG("wettbewerb.tag.sonntag", Art.WORT),
+
+    // [R50 F50] Die Seite "Angelwettbewerb" (Wettbewerbsseite) an der Figur mit menue wettbewerb.
+    /** Der Titel der Seite. */
+    MENUE_TITEL("wettbewerb.menue.titel", Art.SATZ),
+
+    /** Das Fenster heute: Name, dann offen / geschlossen / aus / gestoert. */
+    MENUE_FENSTER_NAME("wettbewerb.menue.fenster.name", Art.SATZ),
+    /** {bis} wann das Fenster zugeht (Ortszeit). */
+    MENUE_FENSTER_OFFEN("wettbewerb.menue.fenster.offen", Art.SATZ, "bis"),
+    /** {beginn} wann der naechste aufgeht. */
+    MENUE_FENSTER_GESCHLOSSEN("wettbewerb.menue.fenster.geschlossen", Art.SATZ, "beginn"),
+    MENUE_FENSTER_AUS("wettbewerb.menue.fenster.aus", Art.SATZ),
+    /** Der Stand liess sich nicht lesen. */
+    MENUE_STOERUNG("wettbewerb.menue.stoerung", Art.SATZ),
+
+    /** Startgeld und Topf. {startgeld} {topf} mit Einheit, {teilnehmer} eine Zahl. */
+    MENUE_TOPF_NAME("wettbewerb.menue.topf.name", Art.SATZ),
+    MENUE_TOPF_ERKLAERUNG("wettbewerb.menue.topf.erklaerung", Art.SATZ, "startgeld", "topf",
+            "teilnehmer"),
+
+    /** Der Knopf: tippt {@code /wettbewerb anmelden}. {startgeld} mit Einheit. */
+    MENUE_ANMELDEN_NAME("wettbewerb.menue.anmelden.name", Art.SATZ),
+    MENUE_ANMELDEN_ERKLAERUNG("wettbewerb.menue.anmelden.erklaerung", Art.SATZ, "startgeld"),
+
+    /** Statt des Knopfes, wenn man schon dabei ist. {punkte} {platz}. */
+    MENUE_DABEI_NAME("wettbewerb.menue.dabei.name", Art.SATZ),
+    MENUE_DABEI_ERKLAERUNG("wettbewerb.menue.dabei.erklaerung", Art.SATZ, "punkte", "platz"),
+
+    /** Die Rangliste in Kurzform. {liste} "1. Anna (12), 2. Bert (7)". */
+    MENUE_RANG_NAME("wettbewerb.menue.rang.name", Art.SATZ),
+    MENUE_RANG_ERKLAERUNG("wettbewerb.menue.rang.erklaerung", Art.SATZ, "liste"),
+    MENUE_RANG_LEER("wettbewerb.menue.rang.leer", Art.SATZ);
 
 
     private final String pfad;

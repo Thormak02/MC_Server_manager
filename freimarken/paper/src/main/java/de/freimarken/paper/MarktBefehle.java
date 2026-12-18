@@ -86,6 +86,20 @@ final class MarktBefehle {
     private final Function<java.util.UUID, String> anbieter;
     /** Ob eine Ware eine Besonderheit hat (Name, Verzauberung) [12.12.2026]. */
     private final java.util.function.Predicate<Warenprobe> besonders;
+    /**
+     * [R50 D50] Wie eine Welt in einer Zeile heisst: Schluessel (freimarken:markstadt) zu
+     * {@code welten.WELT.anzeigename}. Ohne Hereingabe der Schluessel selbst; die Anmeldung gibt
+     * ihn beim Start herein.
+     */
+    private volatile Function<String, String> weltname = welt -> welt;
+
+    /** [R50 D50] Die Anzeigenamen der Welten hereingeben - einmal beim Start. */
+    MarktBefehle mitWeltnamen(Function<String, String> weltname) {
+        if (weltname != null) {
+            this.weltname = weltname;
+        }
+        return this;
+    }
 
     /**
      * @param shops die Shopablage - der Bundesmarkt steht darin, nicht in der Datei.
@@ -272,7 +286,7 @@ final class MarktBefehle {
         String wort = gesucht.toLowerCase(Locale.ROOT);
         for (Component zeile : Markttext.suchZeilen(sprache, wort, treffer,
                 wirtschaft.werte().handel().zeilenJeSeite(), anbieter,
-                wirtschaft.werte().handel().bundWort(), besonders)) {
+                wirtschaft.werte().handel().bundWort(), besonders, weltname)) {
             wer.sendMessage(zeile);
         }
         return Command.SINGLE_SUCCESS;
@@ -330,14 +344,14 @@ final class MarktBefehle {
         // Eigener Fang: Eine Werbestoerung nimmt die Bundliste nicht weg.
         if (seite == 1) {
             try {
-                sende(wer, Markttext.tippZeilen(sprache, tipps()));
+                sende(wer, Markttext.tippZeilen(sprache, tipps(), weltname));
             } catch (RuntimeException stoerung) {
                 protokoll.log(Level.WARNING, "Die Haendler-Tipps sind nicht lesbar - "
                         + wer.getName() + " bekommt die Liste ohne sie.", stoerung);
             }
         }
         sende(wer, Markttext.listeZeilen(sprache, staende, seite,
-                wirtschaft.werte().handel().zeilenJeSeite(), markt, heuteSchon));
+                wirtschaft.werte().handel().zeilenJeSeite(), markt, heuteSchon, weltname));
         return Command.SINGLE_SUCCESS;
     }
 

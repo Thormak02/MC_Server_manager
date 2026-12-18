@@ -371,6 +371,46 @@ final class TerminBefehle {
             return List.of();
         }
         return termin == null || termin.isBlank() ? List.of()
-                : sprache.bau(GegnerSatz.DRACHE_TERMINE, 1L, Einsatz.von("termin", termin));
+                : sprache.bau(heuteBesiegt() ? GegnerSatz.DRACHE_TERMINE_BESIEGT
+                        : heuteVorbei() ? GegnerSatz.DRACHE_TERMINE_VORBEI // [R52 B52]
+                        : GegnerSatz.DRACHE_TERMINE, 1L, Einsatz.von("termin", termin));
+    }
+
+    // ------------------------------------------------------------------ [R50 B50]
+
+    /** Ob der Drachenabend heute schon besiegt ist - vom Plugin (Drachenwache, Speicher). */
+    private volatile java.util.function.BooleanSupplier drachenBesiegt = () -> false;
+
+    /** "Heute schon besiegt" [R50 B50] - vom Plugin nach dem Start der Drachenwache. */
+    void gibDrachenBesiegt(java.util.function.BooleanSupplier besiegt) {
+        this.drachenBesiegt = besiegt == null ? () -> false : besiegt;
+    }
+
+    /** Eine Stoerung heisst "nicht besiegt" - die Zeile bleibt dann die alte [R50 B50]. */
+    private boolean heuteBesiegt() {
+        try {
+            return drachenBesiegt.getAsBoolean();
+        } catch (RuntimeException fehler) {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ [R52 B52]
+
+    /** Ob der Drachenabend heute vorbei ist (gefallen, Topf verfallen) - vom Plugin. */
+    private volatile java.util.function.BooleanSupplier drachenVorbei = () -> false;
+
+    /** "Heute vorbei" [R52 B52] - vom Plugin, dieselbe Drachenwache wie die Wartin. */
+    void gibDrachenVorbei(java.util.function.BooleanSupplier vorbei) {
+        this.drachenVorbei = vorbei == null ? () -> false : vorbei;
+    }
+
+    /** Eine Stoerung heisst "nicht vorbei" - die Zeile bleibt dann die alte [R52 B52]. */
+    private boolean heuteVorbei() {
+        try {
+            return drachenVorbei.getAsBoolean();
+        } catch (RuntimeException fehler) {
+            return false;
+        }
     }
 }

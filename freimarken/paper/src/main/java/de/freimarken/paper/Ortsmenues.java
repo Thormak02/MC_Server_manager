@@ -208,6 +208,32 @@ final class Ortsmenues implements Menuewache.Seitenwechsel {
     // BAHN-G-R49: Ueberfall-Seite - Felder und gib-Methoden direkt UEBER dieser Zeile
 
     /**
+     * [R50 F50] Haengt die Seite "Lotterie" an den gemeldeten Ort {@code menue} - den
+     * Kontorschreiber ({@code menue: auftragsbrett}). Seiten mit {@link Lotterieseite#SEITE}
+     * zeichnet die Lotterieseite (mit "Zurueck" zur Liste); die Liste des Ortes - Startseite
+     * und {@code al:}-Seiten - bekommt den Knopf "Lotterie", solange die Lotterie greift
+     * (gelesen bei jedem Zeichnen). Recht und Seiten des Ortes bleiben.
+     *
+     * @return ob der Ort gemeldet war (sonst bleibt alles unveraendert)
+     */
+    boolean gibLotterieseite(String menue, Lotterieseite seite) {
+        Eintrag alt = register.get(menue);
+        if (alt == null || seite == null) {
+            return false;
+        }
+        register.put(menue, new Eintrag((wer, figur, s) -> {
+            if (s != null && s.startsWith(Lotterieseite.SEITE)) {
+                return seite.seite(wer.getUniqueId(), true);
+            }
+            Menuetafel tafel = alt.seite().seite(wer, figur, s);
+            return s == null || Figurmenue.START.equals(s) || s.startsWith(Auftragmenue.LISTE)
+                    ? seite.mitKnopf(tafel) : tafel;
+        }, alt.recht()));
+        return true;
+    }
+    // BAHN-F50: Lotterie-Seite - gib-Methode direkt UEBER dieser Zeile
+
+    /**
      * Meldet ein Ortsmenue an [08.12.2026, R0] - die EINE Stelle, an der ein neuer Ort
      * dazukommt. Danach oeffnet die Figur mit diesem {@code menue} die Seiten, aber nur
      * fuer den, der {@code recht} hat (wie die Theke des Ortes).

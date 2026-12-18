@@ -41,7 +41,19 @@ final class Drachenabendseite {
         List<Menuetafel.Eintrag> e = new ArrayList<>();
         if (a != null) {
             ZoneId z = zone.get();
-            e.add(a.laeuft() != null
+            // [R50 B50] Nach dem Sieg im Fenster: "heute schon besiegt" und der naechste.
+            e.add(a.besiegt()
+                    ? new Menuetafel.Eintrag(TERMIN, GegnerSatz.DRACHE_MENUE_TERMIN_NAME,
+                            GegnerSatz.DRACHE_MENUE_BESIEGT_ERKLAERUNG, "dragon_egg",
+                            new Menuetafel.Ziel.Nichts(), Einsatz.von("termin",
+                            Drachenwache.terminText(a.termin(), z)))
+                    // [R52 B52] Gefallen, Topf verfallen: heute kein zweiter Drache.
+                    : a.vorbei()
+                    ? new Menuetafel.Eintrag(TERMIN, GegnerSatz.DRACHE_MENUE_TERMIN_NAME,
+                            GegnerSatz.DRACHE_MENUE_VORBEI_ERKLAERUNG, "skeleton_skull",
+                            new Menuetafel.Ziel.Nichts(), Einsatz.von("termin",
+                            Drachenwache.terminText(a.termin(), z)))
+                    : a.laeuft() != null
                     ? new Menuetafel.Eintrag(TERMIN, GegnerSatz.DRACHE_MENUE_TERMIN_NAME,
                             GegnerSatz.DRACHE_MENUE_LAEUFT_ERKLAERUNG, "dragon_head",
                             new Menuetafel.Ziel.Nichts(), Einsatz.von("bis",

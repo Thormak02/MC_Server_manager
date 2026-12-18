@@ -133,7 +133,7 @@ final class Vorratmenue {
                 new Menuetafel.Ziel.Befehl(konfettiAn ? "vorrat konfetti aus"
                         : "vorrat konfetti an"),
                 Einsatz.von("bestand", k.buch().ladungen(wer, Vorratsart.KONFETTI))));
-        if (kosmetik != null) {
+        if (kosmetik != null && kosmetik.wirkt()) {
             eintraege.add(Kosmetikmenue.knopf(FACH_KOSMETIK));
         }
         return new Menuetafel(VorratSatz.MENUE_TITEL, 3, eintraege);

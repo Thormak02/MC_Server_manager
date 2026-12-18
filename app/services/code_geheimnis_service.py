@@ -66,6 +66,13 @@ def seiten_zugang() -> Path:
 def ist_geheimnisdatei(pfad) -> bool:
     """Ist das die Geheimnisdatei (gleich wo)? Die EINE Regel fuer jede Ansicht."""
     name = PurePath(str(pfad or "").replace(chr(92), "/")).name
+    # [R50 E50] Windows streicht Punkte und Leerzeichen am Ende ("code.geheimnis." ist
+    # dort DIESELBE Datei) und kennt Datenstroeme ("code.geheimnis::$DATA"). Der blanke
+    # Namensvergleich liess beides durch: ein Upload unter dem Punktnamen haette die
+    # Geheimnisdatei ueberschrieben. Das faengt Schreibweisen ab; einen 8.3-Kurznamen
+    # (CODE~1.GEH) erkennt erst der Vergleich am AUFGELOESTEN Pfad (resolve liefert den
+    # Langnamen) - darum pruefen Upload und resolve_server_path nach dem Aufloesen.
+    name = name.split(":", 1)[0].rstrip(". ")
     return name.lower() == DATEINAME
 
 

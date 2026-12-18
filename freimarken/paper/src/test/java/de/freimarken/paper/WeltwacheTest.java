@@ -481,8 +481,8 @@ class WeltwacheTest {
                             + " Besitzbuch fuer nichts.");
         }
 
-        assertEquals(9, gefunden,
-                "erwartet werden NEUN Haken. Weniger heisst, dass ein Zweig nicht"
+        assertEquals(10, gefunden,
+                "erwartet werden ZEHN Haken. [R50 G50: +beimAusgeben] Weniger heisst, dass ein Zweig nicht"
                         + " verdrahtet ist; mehr heisst, dass einer dazugekommen ist"
                         + " und hier mitgezaehlt werden muss. Gefunden: "
                         + ereignisse);
@@ -493,6 +493,7 @@ class WeltwacheTest {
         // oben nennt bestimmte EREIGNISSE - also muss die Tafel sie auch pruefen.
         assertEquals(java.util.Set.of(
                         "BlockBurnEvent",
+                        "BlockDispenseEvent",
                         "BlockExplodeEvent",
                         "BlockFromToEvent",
                         "BlockPistonExtendEvent",
@@ -536,12 +537,13 @@ class WeltwacheTest {
                 "beimWesenblock", "Weltregel.WESEN",
                 "beimFliessen", "Weltregel.FLUESSIGKEIT",
                 "beimKolbenSchieben", "kolbenUeberschreitet(",
-                "beimKolbenZiehen", "kolbenUeberschreitet(");
+                "beimKolbenZiehen", "kolbenUeberschreitet(",
+                "beimAusgeben", "eimerUeberschreitet(");
 
         String[] stuecke = Quellen.text(wachenDatei()).split("@EventHandler");
 
-        assertEquals(10, stuecke.length,
-                "neun Anmerkungen ergeben zehn Stuecke - gefunden: "
+        assertEquals(11, stuecke.length,
+                "zehn Anmerkungen ergeben elf Stuecke - gefunden: "
                         + (stuecke.length - 1));
         var gesehen = new java.util.TreeSet<String>();
         for (int nummer = 1; nummer < stuecke.length; nummer++) {

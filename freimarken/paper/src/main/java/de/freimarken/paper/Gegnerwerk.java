@@ -143,7 +143,9 @@ final class Gegnerwerk {
     /**
      * DIE WITHER-ERSTATTUNG NACH EINEM ABSTURZ [R49b F49c]: Jeder noch OFFENE Kampf mit
      * {@link #erstattungNachAbsturz} wird ERSTATTET geschlossen - und nur wer ihn eben noch
-     * OFFEN sah, legt die Erstattung ins Fach. Nie doppelt: Das geordnete Abschalten
+     * OFFEN sah, legt die Erstattung ins Fach. [R50 B50] Offen ist auch ein Kampf, dessen
+     * Rueckzug oder Sieg nicht gebucht werden konnte (Stoerung): er wird ebenso erstattet -
+     * gewollt als Ausgleich, der Erbauer geht nie leer aus. Nie doppelt: Das geordnete Abschalten
      * ({@code Gegnerwache.beende}) schliesst die Zeile schon beim Erstatten, sie ist dann
      * nicht mehr offen. Kein Fach oder eine Stoerung beim Legen: SEVERE "bitte von Hand".
      *
@@ -155,8 +157,12 @@ final class Gegnerwerk {
         try {
             offen = ablage.offene();
         } catch (RuntimeException fehler) {
-            log.warning("Gegner: Erstattung nach Absturz nicht geprueft (" + fehler.getClass()
-                    .getSimpleName() + ") - der naechste Start versucht es erneut.");
+            // [R50 B50] Nicht "der naechste Start": erstatteNachNeustart laeuft gleich danach
+            // und schliesst offene Uebernahmen still als RUECKZUG.
+            log.severe("Gegner: Erstattung nach Absturz nicht geprueft (" + fehler.getClass()
+                    .getSimpleName() + ") - offene Wither-Kaempfe schliesst gleich danach die"
+                    + " Neustart-Erstattung OHNE Erstattung; bitte im Kampfbuch nachsehen und"
+                    + " von Hand erstatten.");
             return 0;
         }
         int erstattet = 0;

@@ -25,6 +25,7 @@ import org.bukkit.entity.Vehicle;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
@@ -442,6 +443,48 @@ public final class Weltwache implements Listener {
     }
 
     /**
+     * Ein Werfer mit Eimer an der Grenze - [R50 G50] die Luecke neben {@link #beimFliessen}:
+     * Der Werfer setzt die Quelle SELBST in das fremde Feld ab (kein {@code BlockFromToEvent}),
+     * und das Fliessen danach gilt als "im selben Feld". Gefragt wird derselbe Riegel
+     * (FLUESSIGKEIT) und dieselbe Grenze wie beim Fliessen; Eimer leer (Abschoepfen) zaehlt
+     * mit, denn auch das greift in fremdes Wasser.
+     */
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGH,
+            ignoreCancelled = true)
+    public void beimAusgeben(BlockDispenseEvent ereignis) {
+        if (ereignis.getBlock().getType() != Material.DISPENSER
+                || !istEimer(ereignis.getItem().getType())) {
+            return;
+        }
+        if (!(ereignis.getBlock().getBlockData()
+                instanceof org.bukkit.block.data.Directional richtung)) {
+            return;
+        }
+        if (eimerUeberschreitet(ereignis.getBlock(), ereignis.getItem().getType(),
+                richtung.getFacing())) {
+            ereignis.setCancelled(true);
+        }
+    }
+
+    private static boolean istEimer(Material art) {
+        // [R50] Wie die Schutzwache: jeder Eimer ausser Milch. Fisch-, Axolotl- und
+        // Kaulquappeneimer setzen aus dem Werfer eine Wasserquelle wie der Wassereimer.
+        return art == Material.BUCKET
+                || (art != Material.MILK_BUCKET && art.name().endsWith("_BUCKET"));
+    }
+
+    /** Setzt oder schoepft dieser Werfer ueber eine Besitzgrenze hinweg? */
+    boolean eimerUeberschreitet(Block werfer, Material eimer,
+                                org.bukkit.block.BlockFace richtung) {
+        if (!istEimer(eimer) || !anGrenzenGreift(werfer.getLocation(),
+                Weltregel.FLUESSIGKEIT)) {
+            return false;
+        }
+        return uebergriff(werfer.getLocation(),
+                werfer.getRelative(richtung).getLocation());
+    }
+
+    /**
      * Bilderrahmen, Gemaelde und Leinen - Wesen, die in keiner blockList stehen.
      *
      * <p><b>Der neunte Zuhoerer, und er schliesst ein Loch im achten:</b> Die zwei
@@ -547,9 +590,17 @@ public final class Weltwache implements Listener {
         String schluessel = welt.key().asString();
         Zustaendigkeit wer = bauwelten.get(schluessel);
         if (wer == null) {
-            // KEINE BAUWELT. In einer Farmwelt gehoert kein Block jemandem, also
-            // gibt es keine Grenze zu ueberschreiten. Die weltweiten Regeln
-            // greifen trotzdem - wer dort keine Krater will, traegt explosion
+            // [R50 G50] KEINE BAUWELT - aber vielleicht mit Besitz: Im Hochwald
+            // liegen die gesicherten Felder (zweite Besitzquelle). Kolben und
+            // Fluessigkeit von draussen greifen sonst in ein fremdes Feld; EIN
+            // Hashkartenblick je Ort, ohne Sicherung an der Stelle (Freibau) heisst es
+            // wie bisher "keine Grenze".
+            wer = besitz.ausserhalb(schluessel);
+        }
+        if (wer == null) {
+            // KEINE BAUWELT und kein Besitz. In einer Farmwelt gehoert kein Block
+            // jemandem, also gibt es keine Grenze zu ueberschreiten. Die weltweiten
+            // Regeln greifen trotzdem - wer dort keine Krater will, traegt explosion
             // ein.
             return false;
         }

@@ -89,6 +89,19 @@ final class Ueberfallwache implements Listener {
      */
     static final NamespacedKey MARKE = new NamespacedKey("freimarken", "ueberfall");
 
+    /**
+     * [R50 A50] Der Beginn des Ueberfalls (Epoch-ms, Long) neben der {@link #MARKE} im Raid-PDC -
+     * so ueberlebt er einen Neustart (Paper speichert die PDC mit raids.dat).
+     */
+    static final NamespacedKey START = new NamespacedKey("freimarken", "ueberfall_start");
+
+    /**
+     * [R50 A50] Ein laufender Raid, wie ihn die Grenze zaehlt: die Kampfkennung ({@code null}:
+     * ohne Marke, vor dem Update), sein Beginn (0: unbekannt) und ob seine Mitte geladen ist.
+     */
+    record Raidstand(UUID marke, long startMs, boolean geladen) {
+    }
+
     /** Warum ein Ueberfall abgewiesen wurde. */
     enum Grund { WELT, ZAHL, BESITZ, STOERUNG }
 
@@ -107,13 +120,11 @@ final class Ueberfallwache implements Listener {
         boolean fremderBesitz(Location mitte, int radius, UUID spieler);
 
         /**
-         * [R49b G49b] Wie viele Raids serverweit laufen, die NICHT in {@code gewertet} stehen
-         * (Marke = Kampfkennung im Raid-PDC): Status ONGOING mit geladener Mitte. Das sind
-         * Raids ohne Marke (vor dem Update) und solche, deren Lauf ein Neustart vergass. Die
-         * gewerteten zaehlt die Wache selbst ({@link Ueberfallwache#zahl()}) - EINGEFROREN
-         * (Mitte nicht geladen) oder nicht.
+         * [R50 A50] ALLE laufenden Raids (Status ONGOING) der Freimarken-Welten, auch die mit
+         * entladener Mitte (die ticken nicht, bleiben aber ONGOING und gespeichert) - als
+         * {@link Raidstand}. Die Grenze zaehlt aus DIESER Liste, nicht aus einer eigenen.
          */
-        int laufende(Set<UUID> gewertet);
+        List<Raidstand> raids();
 
         /** Die Spieler im Umkreis (gleiche Welt). */
         Collection<? extends Player> nahe(Location mitte, int radius);
@@ -240,6 +251,8 @@ final class Ueberfallwache implements Listener {
         final UUID kampf;
         final String welt;
         final boolean platz;
+        /** [R50 A50] Beginn in Epoch-ms - 0: unbekannt (zaehlt nie als zu lang). */
+        final long startMs;
         double gesamt;
         final Map<UUID, Beitrag> beitraege = new ConcurrentHashMap<>();
         final Map<UUID, Set<UUID>> adressen = new ConcurrentHashMap<>();
@@ -247,9 +260,14 @@ final class Ueberfallwache implements Listener {
         final Map<UUID, Map<UUID, Long>> schlaege = new ConcurrentHashMap<>();
 
         Lauf(UUID kampf, String welt, boolean platz) {
+            this(kampf, welt, platz, 0L);
+        }
+
+        Lauf(UUID kampf, String welt, boolean platz, long startMs) {
             this.kampf = kampf;
             this.welt = welt;
             this.platz = platz;
+            this.startMs = startMs;
         }
 
         Beitrag von(UUID spieler) {
@@ -337,14 +355,77 @@ final class Ueberfallwache implements Listener {
     }
 
     /**
-     * [R49b G49b] Wie viele Ueberfaelle zugleich zaehlen: die gewerteten dieser Wache (eine
-     * eigene Liste, Kampfkennung im Raid-PDC - auch ein EINGEFRORENER Raid, dessen Mitte nicht
-     * geladen ist und der ONGOING bleibt, belegt seinen Platz; beendete und abgebrochene
-     * fallen heraus, {@code beimEnde} und {@code beimAbbruch}) plus die laufenden ohne
-     * Wertung ({@link Welten#laufende}).
+     * [R50 A50] Wie viele Ueberfaelle zugleich zaehlen - gezaehlt aus den RAIDS selbst
+     * ({@link Welten#raids()}), nicht aus der Liste {@code laeufe}: Ein Raid mit Marke zaehlt,
+     * solange er ONGOING ist - auch EINGEFROREN (Mitte entladen) und auch nach einem Neustart
+     * (Marke und Beginn stehen im Raid-PDC) -, es sei denn, er besteht laenger als
+     * {@code ueberfall.hoechstens-minuten} ({@link Gegnerwerte.Ueberfallwerte#zaehlt}). Ein
+     * Raid ohne Marke (vor dem Update) zaehlt nur mit geladener Mitte. Dabei wird die Liste
+     * {@code laeufe} abgeglichen: Ein Eintrag, zu dem es keinen laufenden Raid mehr gibt (Raid
+     * ohne Ereignis beendet, Welt entladen), faellt heraus und sein Kampf wird als Rueckzug
+     * geschlossen - er belegt keinen Platz bis zum Neustart.
      */
     int zahl() {
-        return laeufe.size() + welten.laufende(java.util.Set.copyOf(laeufe.keySet()));
+        Gegnerwerte.Ueberfallwerte u = werte.get().ueberfall();
+        long nun = jetzt.get().toEpochMilli();
+        Set<UUID> markiert = new java.util.HashSet<>();
+        int n = 0;
+        for (Raidstand r : welten.raids()) {
+            if (r.marke() == null) {
+                if (r.geladen()) {
+                    n++;
+                }
+                continue;
+            }
+            markiert.add(r.marke());
+            if (u.zaehlt(r.startMs(), nun)) {
+                n++;
+            }
+        }
+        for (Lauf l : List.copyOf(laeufe.values())) {
+            if (!markiert.contains(l.kampf) && laeufe.remove(l.kampf, l)) {
+                schliesse(l);
+            }
+        }
+        return n;
+    }
+
+    /**
+     * [R50 A50] Die laufenden Raids dieser Liste als {@link Raidstand}: Status ONGOING, ob die
+     * Mitte geladen ist, Marke und Beginn aus dem PDC. Ein Raid mit Marke, aber ohne Beginn
+     * (aus der Zeit vor dem Update) bekommt hier {@code nunMs} als Beginn gestempelt - er
+     * verfaellt dann nach der Hoechstdauer wie jeder andere. Die EINE Stelle, die das
+     * Plugin aus {@code World.getRaids()} fuellt (Welten.raids).
+     */
+    static List<Raidstand> raidstaende(Collection<? extends Raid> raids,
+                                       java.util.function.Predicate<Location> geladen,
+                                       long nunMs) {
+        List<Raidstand> aus = new ArrayList<>();
+        for (Raid r : raids) {
+            if (r.getStatus() != Raid.RaidStatus.ONGOING) {
+                continue;
+            }
+            UUID marke = marke(r);
+            long start = 0L;
+            if (marke != null) {
+                start = start(r);
+                if (start <= 0L) {
+                    start = nunMs;
+                    r.getPersistentDataContainer().set(START, PersistentDataType.LONG, start);
+                }
+            }
+            aus.add(new Raidstand(marke, start, geladen.test(r.getLocation())));
+        }
+        return aus;
+    }
+
+    /** Der Beginn des Ueberfalls (Epoch-ms) am Raid - oder 0 (nicht gestempelt). */
+    static long start(Raid raid) {
+        if (raid == null) {
+            return 0L;
+        }
+        Long ms = raid.getPersistentDataContainer().get(START, PersistentDataType.LONG);
+        return ms == null ? 0L : ms;
     }
 
     /** Ein neuer Raid: noch ohne Kennung im Raid-Verzeichnis und ohne Marke. */
@@ -420,7 +501,10 @@ final class Ueberfallwache implements Listener {
         boolean platz = b.belege(kampf, auftritt(name, u), nun, zone.get());
         raid.getPersistentDataContainer().set(MARKE, PersistentDataType.STRING,
                 kampf.toString());
-        laeufe.put(kampf, new Lauf(kampf, name, platz));
+        // [R50 A50] Der Beginn steht neben der Marke im Raid (neustartfest).
+        raid.getPersistentDataContainer().set(START, PersistentDataType.LONG,
+                nun.toEpochMilli());
+        laeufe.put(kampf, new Lauf(kampf, name, platz, nun.toEpochMilli()));
     }
 
     /** Der Platz der persoenlichen Beute je Welt - ein eigener Auftritt (A49). */
@@ -708,6 +792,21 @@ final class Ueberfallwache implements Listener {
         boolean verfallen = l.gesamt > 0.0
                 && l.spielerSchaden() * 100.0 < l.gesamt * u.spielerSchadenMindestProzent();
         Instant nun = jetzt.get();
+        // [R50 A50] Ein Ueberfall, der laenger bestand als die Hoechstdauer, verfaellt fuer
+        // Beute und Titel (wie ein Boss nach kampf-hoechstens-minuten) - der Raid selbst bleibt
+        // Vanilla. Vor dem Spielerschaden-Satz: der Grund "zu lang" ist der klarere.
+        if (!u.zaehlt(l.startMs, nun.toEpochMilli())) {
+            if (b.sieg(l.kampf, t.anteile(), Gegnerablage.Stand.VERFALLEN)) {
+                for (Gegnertopf.Anteil a : t.anteile()) {
+                    Player p = welten.spieler(a.spieler());
+                    if (p != null) {
+                        sende(p, UeberfallSatz.VERFALLEN_ZEIT, Einsatz.von("minuten",
+                                u.hoechstensMinuten()));
+                    }
+                }
+            }
+            return;
+        }
         if (verfallen) {
             if (b.sieg(l.kampf, t.anteile(), Gegnerablage.Stand.VERFALLEN)) {
                 for (Gegnertopf.Anteil a : t.anteile()) {

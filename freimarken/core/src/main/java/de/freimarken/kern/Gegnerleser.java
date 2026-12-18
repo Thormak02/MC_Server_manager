@@ -72,7 +72,7 @@ public final class Gegnerleser {
     static final List<String> UEBERNAHME_SCHLUESSEL = List.of("gruende", "ankunft-abstand",
             "je-erbauer", "hoechstens-je-welt", "erstattung", "kampf-radius", "wecken",
             "ritual-radius", "erstsieg-ei", "netz-hoechstens", "struktur", "explosionen",
-            "kristall-beitrag");
+            "kristall-beitrag", "ei-podest");
     /**
      * "abgewehrt" je zerstoertem Heilkristall, wenn {@code kristall-beitrag} fehlt [R49b F49d]
      * - mal {@code anteil.gewicht-abgewehrt} (ab Werk 40) so viel wie 10 Schaden.
@@ -649,7 +649,8 @@ public final class Gegnerleser {
                 art, anzeige.isEmpty() ? v.anzeige() : anzeige, beute,
                 eliteArt(m.get("hauptmann"), pfad + ".hauptmann", arten, klagen),
                 eliteArt(m.get("bannerherr"), pfad + ".bannerherr", arten, klagen),
-                jaNein(m.get("flasche-zurueck"), true));
+                jaNein(m.get("flasche-zurueck"), true),
+                zahl(m, "hoechstens-minuten", v.hoechstensMinuten(), 0, 10_080, klagen));
     }
 
     /** Eine Elite-Art unter arten: (leer = aus) [R49 A] - sonst Klage und aus. */
@@ -922,10 +923,27 @@ public final class Gegnerleser {
                         + " oder braucht Daten - es gilt die Vorgabe des Bausteins.");
                 werte.remove("partikel");
             }
+            // [R50 C50] schwaeche.ursachen wie immun/brand-ursachen: eine unbekannte Ursache
+            // klagt und faellt weg (ein Tippfehler wirkte sonst stumm - die Schwaeche
+            // griffe nie); die Liste im Baustein ist die bereinigte.
+            if ("schwaeche".equals(typ) && werte.get("ursachen") != null) {
+                werte.put("ursachen", new ArrayList<>(ursachen(werte.get("ursachen"),
+                        pfad + ".bausteine." + bname + ".ursachen", ursacheBekannt, klagen)));
+            }
             String drachenklage = drachenklage(typ, basis, b); // [R49b F49c]
             if (drachenklage != null) {
                 klagen.add(pfad + ".bausteine." + bname + drachenklage);
                 return;
+            }
+            // [R50 B50] bei-phase und ansage wirken nur bei Bausteinen im Takt.
+            String phasenklage = phasenklage(typ, b);
+            if (phasenklage != null) {
+                klagen.add(pfad + ".bausteine." + bname + phasenklage);
+                return;
+            }
+            String ansageklage = ansageklage(typ, b);
+            if (ansageklage != null) {
+                klagen.add(pfad + ".bausteine." + bname + ansageklage);
             }
             bausteine.add(new Baustein(bname, typ, werte));
         });
@@ -938,7 +956,8 @@ public final class Gegnerleser {
      * Die Schalter je Art [R49 A]: leine (0 bis 128, 0 = keine), leine-tiefe (1 bis 64),
      * gruppenzuschlag, mindest-prozent (0 bis 50) gelten fuer jede Art mit Kampf; bleibt,
      * leiste, bloecke, vanilla-beute und erfahrung nur bei Stufe vanilla. bloecke: vanilla
-     * nur beim Wither (die Welt prueft der Auftritt), vanilla-beute: erbauer nur beim Wither.
+     * nur beim Wither und [R50 B50] beim Enderdrachen (die Welt prueft der Auftritt),
+     * vanilla-beute: erbauer nur beim Wither.
      */
     private static Gegnerwerte.Schalter schalter(String pfad, Map<String, Object> m, Stufe stufe,
                                                  String basis, List<String> klagen) {
@@ -965,9 +984,11 @@ public final class Gegnerleser {
                 Gegnerwerte.Leiste.EIGENE, pfad + ".leiste", klagen);
         Gegnerwerte.Bloecke bloecke = wahl(m.get("bloecke"), Gegnerwerte.Bloecke.class,
                 Gegnerwerte.Bloecke.NIE, pfad + ".bloecke", klagen);
-        if (bloecke == Gegnerwerte.Bloecke.VANILLA && !"wither".equals(basis)) {
-            klagen.add(pfad + ".bloecke: vanilla gibt es nur beim Wither (der Drache braeche"
-                    + " Spielerbauten im Kampfgebiet) - es gilt nie.");
+        // [R50 B50] Beim Enderdrachen schaltet vanilla den Blockschutz im Kampfgebiet aus.
+        if (bloecke == Gegnerwerte.Bloecke.VANILLA && !"wither".equals(basis)
+                && !"ender_dragon".equals(basis)) {
+            klagen.add(pfad + ".bloecke: vanilla gibt es nur beim Wither und beim Enderdrachen"
+                    + " - es gilt nie.");
             bloecke = Gegnerwerte.Bloecke.NIE;
         }
         Gegnerwerte.Vanillabeute vb = wahl(m.get("vanilla-beute"), Gegnerwerte.Vanillabeute.class,
@@ -1172,7 +1193,8 @@ public final class Gegnerleser {
         }
         int dauer = zahl(m, "kampf-hoechstens-minuten", vorgabeDauer, 1, 1440, klagen);
         return new Auftritt(welt, artname, ort, abkling, null, false, null, 0, takt, dauer,
-                uebernahme(pfad, m, gegenstandBekannt, grundBekannt, klagen));
+                uebernahme(pfad, m, lage, "ender_dragon".equals(art.basis()), gegenstandBekannt,
+                        grundBekannt, klagen));
     }
 
     /**
@@ -1210,6 +1232,7 @@ public final class Gegnerleser {
 
     /** Die Uebernahme eines Vanilla-Bosses [R49 A] - jeder Schluessel darf fehlen. */
     private static Gegnerwerte.Uebernahme uebernahme(String pfad, Map<String, Object> m,
+                                                     Weltlage lage, boolean drache,
                                                      Predicate<String> gegenstandBekannt,
                                                      Predicate<String> grundBekannt,
                                                      List<String> klagen) {
@@ -1249,6 +1272,30 @@ public final class Gegnerleser {
                     + " ueberall.");
             struktur = null;
         }
+        // [R51 E51] ausstellen braucht ein gueltiges Podest - sonst gilt vanilla (mit Klage);
+        // ein Podest ohne ausstellen wirkt nicht. Beides nur beim Enderdrachen (nur er
+        // bildet ein Ei) - an einem anderen Vanilla-Boss mit Klage verworfen.
+        Gegnerwerte.Erstsiegei ei = wahl(m.get("erstsieg-ei"), Gegnerwerte.Erstsiegei.class,
+                Gegnerwerte.Erstsiegei.BEZWINGER, pfad + ".erstsieg-ei", klagen);
+        Gegnerwerte.Eipodest podest = null;
+        if (!drache && (m.get("ei-podest") != null || ei == Gegnerwerte.Erstsiegei.AUSSTELLEN)) {
+            klagen.add(pfad + ": erstsieg-ei: ausstellen und ei-podest gibt es nur beim"
+                    + " Enderdrachen (basis ender_dragon) - wirkt nicht.");
+            if (ei == Gegnerwerte.Erstsiegei.AUSSTELLEN) {
+                ei = Gegnerwerte.Erstsiegei.BEZWINGER;
+            }
+        } else {
+            podest = eiPodest(pfad + ".ei-podest", m.get("ei-podest"), lage, klagen);
+        }
+        if (ei == Gegnerwerte.Erstsiegei.AUSSTELLEN && podest == null) {
+            klagen.add(pfad + ".erstsieg-ei: ausstellen ohne gueltiges ei-podest - es gilt"
+                    + " vanilla (das Ei bleibt am Portal).");
+            ei = Gegnerwerte.Erstsiegei.VANILLA;
+        } else if (ei != Gegnerwerte.Erstsiegei.AUSSTELLEN && podest != null) {
+            klagen.add(pfad + ".ei-podest: wirkt nur bei erstsieg-ei: ausstellen - wirkt"
+                    + " nicht.");
+            podest = null;
+        }
         return new Gegnerwerte.Uebernahme(gruende,
                 zahl(m, "ankunft-abstand", 0, 0, 100_000, klagen),
                 zahl(m, "je-erbauer", 0, 0, 10, klagen),
@@ -1257,13 +1304,62 @@ public final class Gegnerleser {
                 zahl(m, "kampf-radius", 0, 0, 1024, klagen),
                 wecken,
                 zahl(m, "ritual-radius", 4, 0, 64, klagen),
-                wahl(m.get("erstsieg-ei"), Gegnerwerte.Erstsiegei.class,
-                        Gegnerwerte.Erstsiegei.BEZWINGER, pfad + ".erstsieg-ei", klagen),
+                ei,
                 zahl(m, "netz-hoechstens", 0, 0, 20, klagen),
                 struktur,
                 wahl(m.get("explosionen"), Gegnerwerte.Explosionen.class,
                         Gegnerwerte.Explosionen.VANILLA, pfad + ".explosionen", klagen),
-                zahl(m, "kristall-beitrag", KRISTALL_BEITRAG, 0, 1000, klagen));
+                zahl(m, "kristall-beitrag", KRISTALL_BEITRAG, 0, 1000, klagen),
+                podest);
+    }
+
+    /**
+     * [R51 E51] Das Ei-Podest {@code {welt, x, y, z}}: alle vier Pflicht, x/y/z ganze Zahlen
+     * (auch negativ; y von -63 bis 319 - auf -64 fehlte der Traeger), welt ein Name unter
+     * welten: der config.yml. Fehlt
+     * der Schluessel: null ohne Klage; unvollstaendig oder ungueltig: null mit Klage.
+     */
+    private static Gegnerwerte.Eipodest eiPodest(String pfad, Object roh, Weltlage lage,
+                                                 List<String> klagen) {
+        if (roh == null) {
+            return null;
+        }
+        if (!(roh instanceof Map<?, ?>)) {
+            klagen.add(pfad + ": " + roh + " ist kein Abschnitt {welt, x, y, z} - kein"
+                    + " Podest.");
+            return null;
+        }
+        Map<String, Object> p = map(roh);
+        String welt = p.get("welt") instanceof String s && !s.isBlank() ? s.trim() : null;
+        List<String> falsch = new ArrayList<>();
+        if (welt == null) {
+            falsch.add("welt");
+        }
+        int[] xyz = new int[3];
+        String[] achsen = {"x", "y", "z"};
+        for (int i = 0; i < 3; i++) {
+            Object o = p.get(achsen[i]);
+            boolean ganz = o instanceof Number n && n.doubleValue() == Math.rint(n.doubleValue());
+            long wert = ganz ? ((Number) o).longValue() : 0L;
+            long von = i == 1 ? -63L : -30_000_000L;
+            long bis = i == 1 ? 319L : 30_000_000L;
+            if (ganz && wert >= von && wert <= bis) {
+                xyz[i] = (int) wert;
+            } else {
+                falsch.add(achsen[i]);
+            }
+        }
+        if (!falsch.isEmpty()) {
+            klagen.add(pfad + ": braucht welt, x, y (-63 bis 319) und z als ganze Zahlen -"
+                    + " fehlt oder ungueltig: " + String.join(", ", falsch) + "; kein Podest.");
+            return null;
+        }
+        if (!lage.arten().isEmpty() && !lage.arten().containsKey(welt)) {
+            klagen.add(pfad + ".welt: " + welt + " ist keine Welt unter welten: der"
+                    + " config.yml - kein Podest.");
+            return null;
+        }
+        return new Gegnerwerte.Eipodest(welt, xyz[0], xyz[1], xyz[2]);
     }
 
     // ------------------------------------------------------------------ Helfer
@@ -1326,6 +1422,35 @@ public final class Gegnerleser {
             "fly_to_portal", "land_on_portal", "leave_portal", "breath_attack",
             "search_for_breath_attack_target", "roar_before_attack", "charge_player", "dying",
             "hover");
+
+    /**
+     * Die Bausteine, die NICHT im Takt wirken [R50 B50], sondern nur ueber Ereignisse (Schlag,
+     * Schaden, Tod, Explosion, Anstarren, Boot) - gleich den Eintraegen der Bausteintafel mit
+     * {@code imTakt() == false} (Probe B50-6). Dort fragt niemand {@code bei-phase}, und eine
+     * {@code ansage} erscheint nie.
+     */
+    public static final Set<String> NICHT_IM_TAKT = Set.of("treffer", "beimtod", "schwaeche",
+            "rueckschlag", "gelassen", "knall", "boot");
+
+    /**
+     * {@code bei-phase} an einem Baustein, der nicht im Takt wirkt [R50 B50]: er wirkte in
+     * JEDER Phase - die Zeile faellt weg (wie jeder andere Fehler in {@code bei-phase}).
+     */
+    static String phasenklage(String typ, Map<String, Object> b) {
+        return b.get("bei-phase") != null && NICHT_IM_TAKT.contains(typ)
+                ? ".bei-phase: " + typ + " wirkt nicht im Takt, sondern bei jedem Ereignis -"
+                + " Drachenphasen gelten dort nicht; die Zeile faellt weg." : null;
+    }
+
+    /**
+     * {@code ansage} an einem Baustein, der nicht im Takt wirkt [R50 B50]: sie erschiene nie.
+     * Nur die Klage - der Baustein selbst bleibt.
+     */
+    static String ansageklage(String typ, Map<String, Object> b) {
+        return b.get("ansage") != null && NICHT_IM_TAKT.contains(typ)
+                ? ".ansage: " + typ + " wirkt nicht im Takt - die Ansage erscheint nie (der"
+                + " Baustein bleibt)." : null;
+    }
 
     /** Die Geschosse des Bausteins {@code wurf} - jedes hat einen Zweig in der Bausteintafel. */
     public static final Set<String> GESCHOSSE = Set.of("snowball", "small_fireball",

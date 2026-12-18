@@ -5628,6 +5628,27 @@ lotterie:
   gestoert: "<warnung>Die Lotterie antwortet gerade nicht - es ist nichts passiert.</warnung>"
   aus: "<hinweis>In Altfurt wird gerade nicht gezogen.</hinweis>"
   nur-spieler: "<warnung>Ein Los zieht ein Spieler. Von der Konsole geht das nicht.</warnung>"
+  # [R50 F50] Die Seite "Lotterie" (Ortsmenue am Kontorschreiber und an einer Figur mit menue: lotterie).
+  menue:
+    titel: "Die Lotterie"
+    knopf:
+      name: "<kopf>Lotterie</kopf>"
+      erklaerung: "<fliesstext>Das erste Los am Tag ist gratis. Klick: ansehen</fliesstext>"
+    los:
+      name: "<kopf>Dein naechstes Los</kopf>"
+      # {gezogen} heute gezogen, {hoechste} die Tagesgrenze, {preis} mit Einheit.
+      gratis: "<fliesstext>Dein naechstes Los ist gratis. Heute gezogen: {gezogen} von {hoechste}.</fliesstext>"
+      preis: "<fliesstext>Dein naechstes Los kostet {preis}. Heute gezogen: {gezogen} von {hoechste}.</fliesstext>"
+      genug: "<fliesstext>Du hast heute alle {hoechste} Lose gezogen - morgen ist wieder eines gratis.</fliesstext>"
+      aus: "<fliesstext>In Altfurt wird gerade nicht gezogen.</fliesstext>"
+      stoerung: "<fliesstext>Die Lotterie antwortet gerade nicht - versuch es gleich noch einmal.</fliesstext>"
+    gewinne:
+      name: "<kopf>Das gibt es zu gewinnen</kopf>"
+      # {liste} die haeufigsten Gewinne; "..." heisst: es gibt noch mehr.
+      erklaerung: "<fliesstext>{liste}</fliesstext>"
+    ziehen:
+      name: "<kopf>Los ziehen</kopf>"
+      erklaerung: "<fliesstext>Klick: ein Los ziehen. Der Preis steht links - es gilt derselbe Weg wie bei /lotterie ziehen.</fliesstext>"
 
 # DER ANGELWETTBEWERB IN ALTFURT - /wettbewerb [22.11.2026, Schritt 14].
 #
@@ -5671,6 +5692,30 @@ wettbewerb:
   aus: "<hinweis>In Altfurt wird gerade nicht gewertet.</hinweis>"
   gestoert: "<warnung>Der Wettbewerb antwortet gerade nicht - es ist nichts passiert.</warnung>"
   nur-spieler: "<warnung>Anmelden kann ein Spieler. Von der Konsole geht das nicht.</warnung>"
+  # [R50 F50] Die Seite "Angelwettbewerb" (Ortsmenue an einer Figur mit menue: wettbewerb).
+  menue:
+    titel: "Der Angelwettbewerb"
+    stoerung: "<fliesstext>Der Wettbewerb antwortet gerade nicht - versuch es gleich noch einmal.</fliesstext>"
+    fenster:
+      name: "<kopf>Das Fenster heute</kopf>"
+      # {bis} und {beginn} sind Ortszeit.
+      offen: "<fliesstext>Der Wettbewerb laeuft bis {bis}.</fliesstext>"
+      geschlossen: "<fliesstext>Gerade laeuft keiner. Der naechste beginnt um {beginn}.</fliesstext>"
+      aus: "<fliesstext>In Altfurt wird gerade nicht gewertet.</fliesstext>"
+    topf:
+      name: "<kopf>Startgeld und Topf</kopf>"
+      erklaerung: "<fliesstext>Startgeld {startgeld}. Im Topf liegen {topf}, dabei sind {teilnehmer}.</fliesstext>"
+    anmelden:
+      name: "<kopf>Anmelden</kopf>"
+      erklaerung: "<fliesstext>Klick: mitmachen und {startgeld} Startgeld zahlen.</fliesstext>"
+    dabei:
+      name: "<kopf>Du bist dabei</kopf>"
+      erklaerung: "<fliesstext>Platz {platz}, Punkte: {punkte}.</fliesstext>"
+    rang:
+      name: "<kopf>Die Rangliste</kopf>"
+      # {liste} die ersten drei Plaetze in einer Zeile.
+      erklaerung: "<fliesstext>{liste}</fliesstext>"
+      leer: "<fliesstext>Noch ist niemand dabei.</fliesstext>"
   ansage:
     # AN ALLE, wenn das Fenster aufgeht. Darf leer bleiben: beginn: ""
     beginn: "<kopf>Der Angelwettbewerb hat begonnen!</kopf> <fliesstext>Bis {bis}, Startgeld {startgeld} - /wettbewerb anmelden</fliesstext>"
@@ -5795,6 +5840,8 @@ chronik:
     #   Punkte). {gegner} ist der Text aus chronik.name der gegner.yml, ab Werk
     #   Gegner und Welt, etwa "Hirschkoenig (Hochwald)".
     gegner-sieg: "{gegner} bezwungen"
+    # [R50 B50] Der Enderdrache zum ersten Mal besiegt (einmal); {name} ist der Bezwinger.
+    erstbezwingung: "Erste Bezwingung des Enderdrachen"
   # Tag.Monat.Jahr
   zeit-muster: "dd.MM.yyyy"
 
@@ -7985,6 +8032,13 @@ gegner:
     # [R49b F49b] Die Zeile in /termine (nicht in der Datenbank). {termin} Tag und Uhrzeit
     # in Ortszeit (zeit.zone).
     termine: "<fliesstext><betont>Drachenabend</betont> - {termin}, im Ende. Jede Woche, ohne Anmeldung.</fliesstext>"
+    # [R50 B50] Dieselbe Zeile, wenn der Drache im laufenden Fenster schon gueltig besiegt
+    # ist (Topf vergeben). {termin} der NAECHSTE Drachenabend (Ortszeit).
+    termine-besiegt: "<fliesstext><betont>Drachenabend</betont> - heute schon besiegt. Naechster Drachenabend {termin}, im Ende.</fliesstext>"
+    # [R52 B52] Dieselbe Zeile, wenn der Drache im laufenden Fenster gefallen ist, der Sieg
+    # aber verfallen (unter dem Mindestanteil, kein Topf) - an diesem Abend kommt kein
+    # zweiter Drache. {termin} der NAECHSTE Drachenabend (Ortszeit).
+    termine-vorbei: "<fliesstext><betont>Drachenabend</betont> - heute vorbei: der Drache ist gefallen, der Topf verfallen. Naechster Drachenabend {termin}, im Ende.</fliesstext>"
     # [R49b F49b] Die Seite "Drachenabend" an der Drachenwartin (menue: drachenflug).
     menue:
       titel: "<kopf>Drachenabend</kopf>"
@@ -7995,6 +8049,11 @@ gegner:
         name: "<kopf>Naechster Drachenabend</kopf>"
         erklaerung: "<fliesstext>{termin} im Ende, {minuten} Minuten lang. Ein Endkristall am Portal weckt den Drachen nicht - das tut der Abend.</fliesstext>"
         laeuft: "<fliesstext>Der Drachenabend laeuft - bis {bis}. Geh ins Ende!</fliesstext>"
+        # [R50 B50] Nach dem gueltigen Sieg im Fenster. {termin} der naechste Drachenabend.
+        besiegt: "<fliesstext>Heute schon besiegt - der Topf ist vergeben. Naechster Drachenabend {termin}.</fliesstext>"
+        # [R52 B52] Der Drache ist im Fenster gefallen, der Topf verfallen (unter dem
+        # Mindestanteil) - heute kein zweiter. {termin} der naechste Drachenabend.
+        vorbei: "<fliesstext>Heute vorbei - der Drache ist gefallen, der Topf verfallen (unter dem Mindestanteil). Naechster Drachenabend {termin}.</fliesstext>"
       topf:
         name: "<kopf>Der Topf</kopf>"
         erklaerung: "<fliesstext>{topf} fuer den Sieg am Abend, geteilt nach Anteil - mindestens {mindest} % des Schadens von Spielern. Ein zerstoerter Heilkristall der Saeulen zaehlt als Beitrag. Ausserhalb des Abends bleibt der Drache Vanilla, ohne Topf.</fliesstext>"
@@ -8194,6 +8253,9 @@ ueberfall:
   sieg-ohne-platz: "<bestaetigung>Das Dorf ist gerettet!</bestaetigung><fliesstext> Dein Anteil: {anteil} %. Persoenliche Beute gibt es in dieser Welt erst spaeter wieder - fuer den Titel zaehlt der Sieg.</fliesstext>"
   # Zu wenig Spielerschaden. {anteil} der Spieleranteil, {mindest} spieler-schaden-mindest-prozent.
   verfallen: "<warnung>Das Dorf ist gerettet - aber nur {anteil} % des Schadens kam von Spielern (noetig {mindest} %). Der Sieg zaehlt nicht fuer Titel und Beute.</warnung>"
+  # [R50 A50] Der Ueberfall dauerte laenger als gegner.yml ueberfall.hoechstens-minuten.
+  # {minuten} diese Hoechstdauer.
+  verfallen-zeit: "<warnung>Das Dorf ist gerettet - aber der Ueberfall dauerte laenger als {minuten} Minuten. Der Sieg zaehlt nicht fuer Titel und Beute.</warnung>"
   ohne-wertung: "<hinweis>Das Dorf ist gerettet - dieser Ueberfall lief ueber einen Neustart und zaehlt nicht fuer Titel und Beute.</hinweis>"
   niederlage: "<warnung>Das Dorf ist gefallen.</warnung>"
   abgezogen: "<hinweis>Die Angreifer sind abgezogen - der Ueberfall ist vorbei.</hinweis>"
@@ -8225,6 +8287,8 @@ ueberfall:
       # {siege} abgewehrte Ueberfaelle, {ab} Siege der naechsten Stufe, {noch} so viele fehlen.
       naechste: "<fliesstext>Abgewehrte Ueberfaelle: {siege}. Die naechste Titelstufe gibt es bei {ab} - noch {noch}.</fliesstext>"
       hoechste: "<fliesstext>Abgewehrte Ueberfaelle: {siege}. Du hast die hoechste Titelstufe.</fliesstext>"
+      # [R50 A50] Keine Titelleiter fuer Ueberfaelle (titel.arten ohne Stufen). {siege} wie oben.
+      ohne: "<fliesstext>Abgewehrte Ueberfaelle: {siege}. Fuer Ueberfaelle gibt es keine Titelstufen.</fliesstext>"
   # [R49b G49b] /ueberfall im Chat: dieselbe Seite wie beim Jaeger im Forsttor.
   chat:
     kopf: "<kopf>Ueberfaelle</kopf><fliesstext> - dieselbe Seite wie beim Jaeger im Forsttor.</fliesstext>"
@@ -8239,8 +8303,12 @@ ueberfall:
       # {siege} {ab} {noch} wie auf der Seite.
       naechste: "<fliesstext>Dein Dorfretter-Stand: {siege} abgewehrt, die naechste Titelstufe bei {ab} (noch {noch}).</fliesstext>"
       hoechste: "<fliesstext>Dein Dorfretter-Stand: {siege} abgewehrt - hoechste Titelstufe.</fliesstext>"
+      # [R50 A50] Keine Titelleiter fuer Ueberfaelle. {siege} wie oben.
+      ohne: "<fliesstext>Dein Dorfretter-Stand: {siege} abgewehrt - fuer Ueberfaelle gibt es keine Titelstufen.</fliesstext>"
       stoerung: "<warnung>Dein Dorfretter-Stand liess sich gerade nicht lesen.</warnung>"
     leer: "<hinweis>Zurzeit sind in keiner Welt Ueberfaelle erlaubt.</hinweis>"
+    # [R50 A50] Es laeuft keine Ueberfallwache (keine gegner.yml): der Befehl sagt es klar.
+    aus: "<hinweis>Ueberfaelle sind auf diesem Server aus.</hinweis>"
 
 # BAHN-G-R49: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
 #

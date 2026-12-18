@@ -239,7 +239,8 @@ class VorratBahnATest {
     @DisplayName("48k-6 Menue: mit Kosmetikseite hat die Startseite den Knopf Meine Kosmetik,"
             + " ohne sie nicht")
     void menueMitKosmetikknopf() {
-        Kosmetikmenue meine = new Kosmetikmenue(() -> null, sprache);
+        Kosmetikmenue meine = new Kosmetikmenue(() -> KosmetikmenueK48Test.haus(
+                new de.freimarken.kern.Kosmetikattrappe(), java.util.List.of()), sprache);
         Menuetafel mit = new Vorratmenue(this::kaufOhneKonfetti, sprache, meine,
                 wer -> java.util.Optional.empty()).seite(ANNA, Vorratmenue.START)
                 .orElseThrow();
@@ -249,6 +250,17 @@ class VorratBahnATest {
         assertEquals(6, new Vorratmenue(this::kaufOhneKonfetti, sprache)
                 .seite(ANNA, Vorratmenue.START).orElseThrow().eintraege().size());
         assertEquals(7, mit.eintraege().size());
+    }
+
+    @Test
+    @DisplayName("50c-2 Menue: Kosmetikseite ohne Haus - der Knopf fehlt (kein toter Knopf)")
+    void menueOhneKosmetikhausKeinKnopf() {
+        Kosmetikmenue ohneHaus = new Kosmetikmenue(() -> null, sprache);
+        Menuetafel t = new Vorratmenue(this::kaufOhneKonfetti, sprache, ohneHaus,
+                wer -> java.util.Optional.empty()).seite(ANNA, Vorratmenue.START)
+                .orElseThrow();
+        assertEquals(6, t.eintraege().size());
+        assertTrue(t.eintraege().stream().noneMatch(e -> e.fach() == Vorratmenue.FACH_KOSMETIK));
     }
 
     @Test

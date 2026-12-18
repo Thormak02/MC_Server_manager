@@ -39,6 +39,25 @@ final class Weltregelliste {
     }
 
     /**
+     * [R50 G50] Die Bauwelten PLUS die Hochwald-Welt: Dort liegen die gesicherten Felder
+     * (die zweite Besitzquelle der Weltwache), und {@code kolben} und {@code fluessigkeit}
+     * koennen dort wirken. Ohne diesen Zusatz nimmt {@link #ausKonfiguration} die zwei
+     * Regeln aus der Hochwald-Zeile heraus und klagt - die Wache bekaeme sie nie.
+     *
+     * <p>Der Name der Welt kommt aus {@code hochwald.sicherung.welt}, vom selben Leser wie beim
+     * Anmelden der Hochwaldwache ({@link Hochwaldliste}): eine Frage, eine Antwort.
+     */
+    static Set<String> mitHochwald(Set<String> bauwelten, ConfigurationSection wurzel,
+                                   Blockbuchliste.Schluesselmacher macher) {
+        if (bauwelten == null || bauwelten.isEmpty() || macher == null) {
+            return bauwelten;
+        }
+        Set<String> alle = new java.util.LinkedHashSet<>(bauwelten);
+        alle.add(macher.fuer(Hochwaldliste.ausKonfiguration(wurzel).welt()));
+        return alle;
+    }
+
+    /**
      * Der ganze Abschnitt {@code weltregeln:}.
      *
      * @param wurzel         die ganze Konfiguration, darf {@code null} sein

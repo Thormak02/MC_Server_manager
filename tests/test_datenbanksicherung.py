@@ -983,3 +983,13 @@ def test_die_tabellen_mit_zeilen_gibt_es_im_plugin():
                   ).read_text(encoding="utf-8")
     for tabelle in d.TABELLEN_MIT_ZEILEN:
         assert "CREATE TABLE IF NOT EXISTS " + tabelle + " (" in schema, tabelle
+
+
+def test_r50_e50_die_sicherungen_dieser_datei_landen_im_wegwerfordner(tmp_path):
+    """Testhygiene: Die Vorgabe der Sicherungsablage haengt an data_dir. Ohne die
+    autouse-Weiche oben laege sie im ECHTEN data/backups und jede Vollsicherung dieser
+    Datei legte dort ein Archiv ab."""
+    from app.services import app_setting_service
+
+    ziel = app_setting_service._default_backup_storage_path()
+    assert str(ziel).startswith(str((tmp_path / "mcsm-data").resolve())), ziel

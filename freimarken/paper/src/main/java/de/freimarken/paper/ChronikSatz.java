@@ -22,6 +22,8 @@ enum ChronikSatz implements Satz {
     INSELSPITZE("chronik.art.inselspitze", Art.WORT),
     /** Ein besiegter Miniboss [Y47]: {gegner} ist der Text aus gegner.yml chronik.name. */
     GEGNER_SIEG("chronik.art.gegner-sieg", Art.WORT, "gegner"),
+    /** [R50 B50] Der Enderdrache zum ersten Mal besiegt - der Name ist der Bezwinger. */
+    ERSTBEZWINGUNG("chronik.art.erstbezwingung", Art.WORT),
 
     ZEIT_MUSTER("chronik.zeit-muster", Art.MUSTER);
 

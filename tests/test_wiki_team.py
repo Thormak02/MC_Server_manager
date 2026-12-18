@@ -529,3 +529,21 @@ def test_strafkatalog_nennt_gebaute_werkzeuge_nicht_als_offen():
             if "noch nicht" in zeile:
                 assert "Werbebremse/" not in zeile and "Werbebremse (" not in zeile, zeile
                 assert "Erkennungsmittel fuer Zweitkonten" not in zeile, zeile
+
+
+def test_pruefliste_r50_fischer_handarbeit_stimmt_mit_dem_plugin():
+    """[R50 F50] Figuren liest das Plugin nur beim Start und bei `/freimarken figuren neu`,
+    nie bei `neuladen`; config-altfurt.yml ist nur die Lieferdatei. Die Pruefliste darf den
+    Fischer-Wechsel nicht als 'bearbeiten + neuladen' beschreiben."""
+    from app.services import wiki_service as ws
+
+    text = (ws.PAKET_ORDNER / "pruefliste-r50.md").read_text(encoding="utf-8")
+    zeile = next(z for z in text.splitlines() if "Fischer Gunther" in z)
+    assert "danach `/freimarken neuladen`" not in zeile
+    assert "neu starten" in zeile and "liest Figuren NICHT" in zeile
+    # [R50] Der Weg ueber die config.yml des Servers ist Pflicht, kein "Schnelltest":
+    # mit Mietern in Altfurt spielt der Manager die Lieferdatei nicht mehr ein.
+    assert "`config.yml` des Servers" in zeile and "Schnell" not in text
+    assert "nicht eingespielt" in text
+    assert "figuren.fischer.menue" in text and "/freimarken figuren neu" in text
+    assert "ueberschreibt den Block `figuren`" in text

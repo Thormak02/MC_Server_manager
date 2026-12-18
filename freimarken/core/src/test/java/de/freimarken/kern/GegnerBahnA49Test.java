@@ -152,16 +152,23 @@ class GegnerBahnA49Test {
         drache.put("lockmittel-preis", 2000);
         Gegnerleser.Ergebnis e = lies(datei(
                 m("enderdrache", drache, "wither", wither(),
-                        "zombieboss", m("stufe", "vanilla", "basis", "zombie", "topf", 10)),
+                        "zombieboss", m("stufe", "vanilla", "basis", "zombie", "topf", 10),
+                        "waerter", m("stufe", "vanilla", "basis", "warden", "topf", 10,
+                                "bloecke", "vanilla")),
                 m("end", m("enderdrache", m("abklingzeit-minuten", 720, "toepfe-je-tag", 1)),
                         "hochwald", m("wither", m("abklingzeit-minuten", 720),
                                 "enderdrache", m("abklingzeit-minuten", 720)),
                         "nether", m("wither", m("termin", m("wochentag", "samstag",
                                 "uhrzeit", 1200))))));
-        assertTrue(klagt(e, "arten.enderdrache.bloecke: vanilla gibt es nur beim Wither"),
-                e.klagen().toString());
-        assertEquals(Gegnerwerte.Bloecke.NIE,
+        // [R50 B50] Beim Drachen ist vanilla erlaubt: es schaltet den Blockschutz im
+        // Kampfgebiet aus. Jede andere Art (hier der Waerter) klagt weiter und bekommt nie.
+        assertFalse(klagt(e, "arten.enderdrache.bloecke"), e.klagen().toString());
+        assertEquals(Gegnerwerte.Bloecke.VANILLA,
                 e.werte().arten().get("enderdrache").schalter().bloecke());
+        assertTrue(klagt(e, "arten.waerter.bloecke: vanilla gibt es nur beim Wither und beim"
+                + " Enderdrachen"), e.klagen().toString());
+        assertEquals(Gegnerwerte.Bloecke.NIE,
+                e.werte().arten().get("waerter").schalter().bloecke());
         assertTrue(klagt(e, "Vanilla-Bosse ruft man wie im Spiel"), e.klagen().toString());
         assertEquals(0L, e.werte().arten().get("enderdrache").lockmittelPreis());
         assertTrue(klagt(e, "arten.zombieboss.basis"), e.klagen().toString());

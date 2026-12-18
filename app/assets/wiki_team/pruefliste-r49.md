@@ -42,8 +42,11 @@ Fuer den Probeserver nach dem Einspielen der Runde 49. Ergaenzt die [[probeserve
 - [ ] Wither nur im Nether; Krater wie Vanilla; das Blockbuch nennt den Erbauer.
 - [ ] Topf: Wither, Waerter, Drache 1.300 Mark, Grosser Waechter 300 Mark; Titelleitern 1/10/50.
 - [ ] Ueberfall nur in Hochwald, Kornmark, Stollenberg, Vogtei und ohne fremden Besitz im Umkreis 112; sonst abgesagt, die Flasche kommt zurueck (nicht doppelt).
+- [ ] [R50] Grenze `ueberfall.hoechstens-gleichzeitig` zaehlt aus den Raids selbst: Drei Ueberfaelle laufen, Server neu starten - der vierte Versuch wird weiter abgewiesen (Zahl 3), solange keiner laenger als `ueberfall.hoechstens-minuten` laeuft. Ein Ueberfall, dessen Dorf entladen ist (niemand in der Naehe), belegt seinen Platz weiter.
+- [ ] [R50] `ueberfall.hoechstens-minuten` (Vorgabe 60, 0 = ohne): `hoechstens-gleichzeitig: 1` und `hoechstens-minuten: 1` setzen, `/freimarken neuladen`, einen Ueberfall beginnen, eine Minute warten - die Grenze ist wieder frei: ein zweiter Ueberfall an einem ANDEREN Dorf beginnt; gewinnst du den alten, steht "dauerte laenger als 1 Minuten", keine Beute, kein Titel. Der Raid selbst laeuft weiter (kein Abbruch). Danach wieder auf 60.
+- [ ] [R50] `/ueberfall` ohne Ueberfallwache (gegner.yml fehlt) sagt "Ueberfaelle sind auf diesem Server aus."
 - [ ] `/ueberfall` im Chat: Kopf, je Ueberfallwelt eine Zeile (bereit/ruht/laeuft), Regeln, zuletzt der eigene Dorfretter-Stand (Siege, naechste Titelstufe); dieselben Angaben wie die Seite Ueberfaelle beim Jaeger (Hagen, Forsttor). `/hilfe` nennt den Befehl.
-- [ ] Dorfretter-Stand auf der Seite: erst "wird gelesen", beim zweiten Oeffnen Siege und naechste Stufe (nie ein Ruckeln beim Oeffnen).
+- [ ] Dorfretter-Stand auf der Seite: Der Stand wird schon beim Oeffnen der Startseite der Figur geholt - die Seite zeigt Siege und naechste Stufe meist gleich beim ersten Klick (nie ein Ruckeln beim Oeffnen). Nur bei einem Klick, der schneller ist als das Lesen, steht kurz "wird gelesen"; beim naechsten Oeffnen steht der Stand da. Ohne Titelstufen fuer Ueberfaelle steht "keine Titelstufen" (nicht "hoechste Titelstufe").
 - [ ] Hoechstens 3 Ueberfaelle: drei laufen lassen, bei einem die Mitte entladen (weit weglaufen); ein vierter wird abgesagt, bis einer endet oder abzieht.
 - [ ] Totem nur von Hand: Magier vom Eisengolem erschlagen lassen - kein Totem; selbst erschlagen - Totem.
 - [ ] Zweitkonto nur als Opfer: ein zweites Konto derselben Adresse steckt nur Treffer ein - die Beute geht trotzdem nur einmal je Adresse.
@@ -54,7 +57,7 @@ Fuer den Probeserver nach dem Einspielen der Runde 49. Ergaenzt die [[probeserve
 - [ ] Erstdrache am Termin: Ansage "der erste Enderdrache lebt noch und wartet im Ende"; erster Sieg am Abend -> Drachenei ins Inventar des Bezwingers (volles Inventar: Abholfach), am Portal kein Ei.
 - [ ] Bett, Seelenanker oder selbst gesetzter Endkristall am Drachen im Kampfgebiet: ab Werk (gegner.yml explosionen: vanilla) Schaden wie in Minecraft - Bett und Anker fuer niemanden, ein Endkristall fuer den Zuender (Beitrag im Kampf); mit explosionen: gesperrt am Abend kein Schaden und Hinweis im Chat, ausserhalb des Abends immer Schaden. Heilkristall auf der Saeule: Schaden wie gewohnt, Beitrag (kristall-beitrag) fuer den Zerstoerer.
 - [ ] Drachenabend, Drache sitzt auf dem Portal: eigenen Endkristall daneben setzen und mit dem Bogen zuenden - der Zuender steht danach mit Anteil im Kampf (Messung, bisher nur aus dem Bytecode geschlossen).
-- [ ] Drachenabend: den Drachen nur mit Betten toeten - der Topf VERFAELLT (Betten zaehlen fuer niemanden, 70-%-Regel); Bloecke um die Explosion gehen im End wie in Minecraft kaputt.
+- [ ] Drachenabend: den Drachen nur mit Betten toeten - der Topf VERFAELLT (Betten zaehlen fuer niemanden, 70-%-Regel); Bloecke um die Explosion bleiben im Kampfgebiet heil (seit B50, arten.enderdrache bloecke: nie).
 - [ ] Rettungsnetz am Drachen: fuenfmal (netz-hoechstens), dann "kein Netz mehr"; Erfahrung nach Anteil, keine Kugeln am Portal.
 
 ## Rand der Vanilla-Bosse (Bahn F49c)
@@ -67,5 +70,17 @@ Fuer den Probeserver nach dem Einspielen der Runde 49. Ergaenzt die [[probeserve
 - [ ] Ende nach einem Drachensieg: Endtransitportal betreten -> Reise innerhalb der Grenze; ein Ziel hinter der Grenze bleibt zu (Satz). Ausgangsportal: zu (`end_portal` ab Werk aus - erst pruefen, wohin es fuehrt). Netherportal und Portale in den Farmwelten: weiter zu.
 - [ ] Bausteintafel (nur Probe, gegner.yml danach zuruecksetzen): am Enderdrachen `brut: {typ: ruf, wesen: endermite, anzahl: 4, mitte: portal, abstand: 5, bei-phase: [land_on_portal, hover]}` und `feuer: {typ: wurf, geschoss: dragon_fireball, alle-sekunden: 10, reichweite: 60}`, neu laden: keine Klage; Endermiten nur in diesen Phasen am Portal; Drachenfeuerball ohne Blockschaden. `mitte: portal` am Wither: Klage, die Zeile faellt weg.
 
+## Rest des Drachenabends (Bahn B50)
+- [ ] Drachenabend: Drache im Fenster gueltig besiegen (>= 70 %), dann `/termine`: "Drachenabend - heute schon besiegt. Naechster Drachenabend <Datum in einer Woche>, 20:00, im Ende."; Drachenwartin, Seite Drachenabend: "Heute schon besiegt - der Topf ist vergeben. Naechster Drachenabend ..."; nach dem Fensterende wieder der normale Termin.
+- [ ] Erstdrache am Abend gueltig besiegen: `/freimarken chronik` und die Spielerseite (Chronik) zeigen einmal "Erste Bezwingung des Enderdrachen" mit dem Namen dessen, der das Ei bekam; im Serverprotokoll beim Sieg "Chronik: Erste Bezwingung des Enderdrachen". Spaetere Siege: keine zweite Zeile.
+- [ ] Drachenabend, noch kein Kampf: als ERSTE Handlung einen eigenen Endkristall neben dem Drachen mit dem Bogen zuenden (explosionen: vanilla) - der Kampf beginnt (Ansage), der Zuender steht mit Anteil in der Teilung.
+- [ ] Kampfgebiet (150 um das Portal), AUSSERHALB des Abends: Bett im Ende schlafen (Explosion) neben eigenen Bloecken - Bloecke heil, kein Feuer, Schaden am Spieler wie gewohnt. Dasselbe mit Seelenanker (geladen) und mit einem selbst gesetzten Endkristall. Ausserhalb des Kampfgebiets (> 150): Bloecke gehen wie in Minecraft kaputt.
+- [ ] Heilkristall auf der Saeule zerstoeren: das Feuer auf dem Grundgestein der Saeule bleibt wie in Minecraft.
+- [ ] gegner.yml `arten.enderdrache.bloecke: vanilla`, neu laden: keine Klage; Bett im Kampfgebiet reisst wieder Bloecke weg (Schutz aus). Danach zuruecksetzen (nie).
+- [ ] gegner.yml Probe: am Wither `r: {typ: rueckschlag, ansage: "x"}` -> Klage "ansage: rueckschlag wirkt nicht im Takt", der Baustein bleibt; am Drachen `r: {typ: rueckschlag, bei-phase: [hover]}` -> Klage, die Zeile faellt weg. Danach zuruecksetzen.
+
 ## Spielerseite
 - [ ] Wiki-Seiten Farmschutz, Vanilla-Bosse, Ueberfaelle, Drachenabend oeffnen sich; keine Zusage fuer Kornmark-Monument oder Stollenberg-Dorf.
+
+## Weltnamen in Markt- und Shopzeilen [R50 D50]
+- [ ] `/markt`, `/markt suchen <ware>` und `/shop liste`: in jeder Zeile steht der Anzeigename der Welt (`welten.<welt>.anzeigename`), nicht `freimarken:altfurt`. Eine Welt ohne Anzeigenamen zeigt ihren Namen ohne Namensraum.

@@ -34,6 +34,8 @@ enum UeberfallSatz implements Satz {
     SIEG_OHNE_PLATZ("ueberfall.sieg-ohne-platz", "anteil"),
     /** Sieg mit zu wenig Spielerschaden. {anteil} {mindest} in Prozent. */
     VERFALLEN("ueberfall.verfallen", "anteil", "mindest"),
+    /** [R50 A50] Sieg eines Ueberfalls, der laenger als die Hoechstdauer bestand. {minuten}. */
+    VERFALLEN_ZEIT("ueberfall.verfallen-zeit", "minuten"),
     /** Sieg ueber einen Neustart hinweg - ohne Wertung. */
     OHNE_WERTUNG("ueberfall.ohne-wertung"),
     /** Das Dorf ist gefallen. */
@@ -68,6 +70,8 @@ enum UeberfallSatz implements Satz {
     MENUE_STAND_NAECHSTE("ueberfall.menue.stand.naechste", "siege", "ab", "noch"),
     /** {siege} abgewehrt, keine weitere Stufe. */
     MENUE_STAND_HOECHSTE("ueberfall.menue.stand.hoechste", "siege"),
+    /** [R50 A50] {siege} abgewehrt, aber die Leiter fuer Ueberfaelle hat keine Stufe. */
+    MENUE_STAND_OHNE("ueberfall.menue.stand.ohne", "siege"),
     /** Der Rueckfall-Befehl: Kopf, je Welt eine Zeile, Regeln, eigener Stand. */
     CHAT_KOPF("ueberfall.chat.kopf"),
     CHAT_WELT_BEREIT("ueberfall.chat.welt.bereit", "welt"),
@@ -76,10 +80,14 @@ enum UeberfallSatz implements Satz {
     CHAT_REGEL("ueberfall.chat.regel", "umkreis", "hoechstens", "laufen", "mindest"),
     CHAT_STAND_NAECHSTE("ueberfall.chat.stand.naechste", "siege", "ab", "noch"),
     CHAT_STAND_HOECHSTE("ueberfall.chat.stand.hoechste", "siege"),
+    /** [R50 A50] {siege} abgewehrt, aber die Leiter fuer Ueberfaelle hat keine Stufe. */
+    CHAT_STAND_OHNE("ueberfall.chat.stand.ohne", "siege"),
     /** Der Stand liess sich nicht lesen (Datenbank gestoert). */
     CHAT_STAND_STOERUNG("ueberfall.chat.stand.stoerung"),
     /** Es gibt keine Ueberfallwelt (an: false oder leere Liste). */
-    CHAT_LEER("ueberfall.chat.leer");
+    CHAT_LEER("ueberfall.chat.leer"),
+    /** [R50 A50] Es laeuft keine Ueberfallwache - der Befehl sagt es klar. */
+    CHAT_AUS("ueberfall.chat.aus");
 
     private final String pfad;
     private final Set<String> platzhalter;

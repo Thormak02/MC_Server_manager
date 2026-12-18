@@ -63,11 +63,15 @@ record Baustoffe(Map<Baustil, Map<Bauplan.Stueck, Material>> paletten,
         }
     }
 
-    /** Der Abschnitt, in dem der Betreiber einzelne Bloecke austauschen kann. */
+    /** Der fruehere Abschnitt der Baustoffe - nur noch beklagt, nichts ist einstellbar. */
     static final String PFAD = "bauten.baustoffe";
 
-    /** Die Schluessel bis E37 [11.12.2026] - ausgeliefert, nie gelesen; jetzt beklagt. */
-    static final List<String> AUSGEDIENT = List.of("boden", "wand", "dach");
+    /**
+     * Die Schluessel, die nichts bewirken - jetzt beklagt. boden, wand, dach: bis E37
+     * [11.12.2026] ausgeliefert und nie gelesen. [R50 G50] tuer und schild: gelesen, aber
+     * ohne Verbraucher, seit baue() nur noch Strukturdateien setzt (12.12.2026).
+     */
+    static final List<String> AUSGEDIENT = List.of("boden", "wand", "dach", "tuer", "schild");
 
     /**
      * Die Tuer ab Werk.
@@ -187,7 +191,7 @@ record Baustoffe(Map<Baustil, Map<Bauplan.Stueck, Material>> paletten,
     }
 
     /**
-     * Liest {@code bauten.baustoffe} - nur Tuer und Schild sind einstellbar.
+     * Liest {@code bauten.baustoffe} - NICHTS ist einstellbar; die Zeilen werden nur beklagt.
      *
      * <p>Die fuenf Paletten stehen NICHT in der Datei: Das waeren fuenf mal elf Zeilen,
      * also fuenfundfuenfzig Gelegenheiten, eine Stadt uneinheitlich zu machen - und
@@ -212,30 +216,11 @@ record Baustoffe(Map<Baustil, Map<Bauplan.Stueck, Material>> paletten,
         for (String alt : AUSGEDIENT) {
             if (abschnitt.contains(alt, true)) {
                 klagen.add(PFAD + "." + alt + " wirkt nicht mehr - die Bloecke der Haeuser"
-                        + " stehen je Stil im Programm, einstellbar sind nur tuer und"
-                        + " schild. Zeile loeschen.");
+                        + " stehen je Stil im Programm, Tuer und Schild"
+                        + " stehen in der Strukturdatei des Hauses. Zeile loeschen.");
             }
         }
-        return new Baustoffe(werk.paletten(), werk.daecher(),
-                block(abschnitt, "tuer", TUER_AB_WERK, klagen),
-                block(abschnitt, "schild", SCHILD_AB_WERK, klagen));
-    }
-
-    private static Material block(ConfigurationSection abschnitt, String schluessel,
-            Material abWerk, List<String> klagen) {
-        String gelesen = abschnitt.getString(schluessel);
-        if (gelesen == null || gelesen.isBlank()) {
-            return abWerk;
-        }
-        Material gefunden = Material.getMaterial(
-                gelesen.trim().toUpperCase(Locale.ROOT).replace("MINECRAFT:", ""));
-        if (gefunden == null) {
-            klagen.add(PFAD + "." + schluessel + " ist \"" + gelesen + "\" - diesen Block"
-                    + " gibt es nicht. Es gilt " + abWerk.name().toLowerCase(Locale.ROOT)
-                    + ".");
-            return abWerk;
-        }
-        return gefunden;
+        return werk;
     }
 
     /**

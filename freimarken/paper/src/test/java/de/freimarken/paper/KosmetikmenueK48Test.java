@@ -47,7 +47,7 @@ class KosmetikmenueK48Test {
                 new Kosmetikposten.Titel());
     }
 
-    private static Kosmetikhaus haus(Kosmetikattrappe ablage, List<Kosmetikposten> posten) {
+    static Kosmetikhaus haus(Kosmetikattrappe ablage, List<Kosmetikposten> posten) {
         var werte = Muenzwerte.VORGABE.mitKosmetik(
                 Muenzwerte.VORGABE.kosmetik().mitPosten(posten));
         var stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitMuenzhaus(werte));
@@ -154,5 +154,23 @@ class KosmetikmenueK48Test {
         assertTrue(Kosmetikmenue.istSeite("km:3"));
         assertFalse(Kosmetikmenue.istSeite("vk:feuerwerkskiste"));
         assertFalse(Kosmetikmenue.istSeite(null));
+    }
+
+    /**
+     * [R50 C50] Ein toter Knopf: ohne Kosmetikhaus steht "Meine Kosmetik" nicht auf der
+     * Startseite des Vorrats; mit Haus steht er da. Ohne die Aenderung stuende er in beiden
+     * Faellen.
+     */
+    @Test
+    @DisplayName("50c-1 - ohne Kosmetikhaus kein Knopf, mit Haus der Knopf")
+    void knopfNurWennErWirkt() {
+        Kosmetikmenue ohne = new Kosmetikmenue(() -> null, SPRACHE);
+        assertFalse(ohne.wirkt());
+        Kosmetikmenue mit = new Kosmetikmenue(
+                () -> haus(new Kosmetikattrappe(), List.of()), SPRACHE);
+        assertTrue(mit.wirkt());
+        assertFalse(new Kosmetikmenue(() -> {
+            throw new IllegalStateException("boom");
+        }, SPRACHE).wirkt());
     }
 }

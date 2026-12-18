@@ -862,4 +862,42 @@ class FarmschutzBahnC49Test {
         assertFalse(Strukturgriff.vomPlugin(Set.of(),
                 Set.of(Farmschutz.STAMMORT.getNamespace())), "kein Merkzeichen des Plugins");
     }
+
+    // ------------------------------------------------------------------ [R50 C50]
+
+    private Farmurteil.Grund spawnerTodC50(double x, Byte marke, Location herkunft,
+                                           Player spieler) {
+        Wesen w = new Wesen();
+        w.toeter = spieler;
+        w.grund = CreatureSpawnEvent.SpawnReason.SPAWNER;
+        w.x = x;
+        w.herkunft = herkunft;
+        if (marke != null) {
+            w.pdc.put(Farmwesenwache.HERKUNFTSMARKE, marke);
+        }
+        LivingEntity wesen = w.bau();
+        schutz.zaehle(wesen, spieler, EntityDamageEvent.DamageCause.ENTITY_ATTACK, 20.0);
+        return schutz.richte(new EntityDeathEvent(wesen, null, drops(), 5));
+    }
+
+    @Test
+    @DisplayName("C50-1: spawner-ertrag wertet die HERKUNFT - nicht den Todesort")
+    void spawnerErtragNachHerkunft() {
+        Player spieler = cara();
+        // Das Farmgebiet liegt bei x 0..20 (z 0..20); gestorben wird drinnen (10) oder
+        // draussen (500).
+        schutz.setzeWerte(werteMit(Set.of(Farmregel.SPAWNER_ERTRAG),
+                List.of(new Farmschutzwerte.Farmgebiet("xp", HOCHWALD, 0, 0, 0, 20, 0, 20,
+                        false))));
+        // Aus einem Farmgebiets-Spawner (Marke 1), draussen gestorben: Ertrag bleibt.
+        assertEquals(Farmurteil.Grund.ERLAUBT, spawnerTodC50(500.5, (byte) 1, null, spieler));
+        // Aus einem Spawner ausserhalb (Marke 0), im Farmgebiet gestorben: kein Ertrag.
+        assertEquals(Farmurteil.Grund.SPAWNER, spawnerTodC50(10.5, (byte) 0, null, spieler));
+        // Ohne Marke zaehlt der Ursprungsort: draussen entstanden, im Gebiet gestorben.
+        assertEquals(Farmurteil.Grund.SPAWNER, spawnerTodC50(10.5, null,
+                new Location(welt, 500, 64, 500), spieler));
+        // Im Gebiet entstanden, draussen gestorben.
+        assertEquals(Farmurteil.Grund.ERLAUBT, spawnerTodC50(500.5, null,
+                new Location(welt, 10, 64, 10), spieler));
+    }
 }

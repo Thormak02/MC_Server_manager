@@ -12,10 +12,17 @@ schluessel:
   # Keine Goldmark-Gewinne in der Lotterie [entschieden 11.12.2026].
   - pfad: lotterie.gewinne.goldmark
     nur-wenn: {art: goldmark}
+  # [R50] Der ganze Abschnitt zuerst: solange er noch ein Abschnitt ist, geht er samt
+  # seinem alten Kopfkommentar weg. Die Einzelzeilen darunter greifen, falls ein
+  # Betreiber den Abschnitt anders gebaut hat.
+  - pfad: bauten.baustoffe
   # bauten.baustoffe.boden/wand/dach wirkten nie; der Start klagt je Zeile (Merge 37).
   - pfad: bauten.baustoffe.boden
   - pfad: bauten.baustoffe.wand
   - pfad: bauten.baustoffe.dach
+  # [R50 G50] tuer/schild hatten seit 12.12.2026 keinen Verbraucher mehr.
+  - pfad: bauten.baustoffe.tuer
+  - pfad: bauten.baustoffe.schild
   # Die Annahmefrist einer Buendnis-Einladung zaehlt seit J42 in Tagen
   #   (buendnisse.einladung-tage, traegt der Abgleich als neuen Schluessel ein); die alte
   #   Minutenzeile wirkt nicht mehr [B43].
@@ -244,6 +251,13 @@ einmalig-nachtragen:
     dazu: auftrag.schlichten
   - pfad: team.rollen.verwalter.rechte
     dazu: blockbuch.zurueck
+  # [R50 G50] Hochwald-Sicherungen gegen Kolben und Fluessigkeit von aussen: Das Jar fuehrt
+  # weltregeln.welten.hochwald jetzt mit [kolben, fluessigkeit]. Die Lieferung davor trug
+  # hochwald: [] - dieses [] wird einmal ersetzt; wer dort etwas Eigenes hat, behaelt es.
+  - pfad: weltregeln.welten.hochwald
+    aus-vorgabe: true
+    im-eintrag: weltregeln.welten
+    auch-wenn-leer: true
 
 # Weltumzug [U44, Nutzerentscheid 12.12.2026]: Eine Welt bekommt einen neuen Schluessel.
 # Vor jedem Start eines Freimarken-Servers - und NUR, wenn die config.yml des Jars die Welt

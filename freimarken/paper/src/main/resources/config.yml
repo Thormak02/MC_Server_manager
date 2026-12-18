@@ -670,31 +670,11 @@ bauten:
   # NUR BEIM START GELESEN.
   welt: altfurt
 
-  # Woraus gebaut wird - hier sind NUR tuer und schild einstellbar. Ein unbekannter
-  # Block wird beklagt, und der Wert ab Werk gilt.
-  #
-  # WAND, BODEN UND DACH STEHEN NICHT HIER, sondern je Stil im Programm (stil: und
-  # dach: am einzelnen Bau waehlen daraus): Fuenf Stile mit je elf Bloecken waeren
-  # fuenfundfuenfzig Gelegenheiten, eine Stadt uneinheitlich zu machen. Bis zum
-  # 11.12.2026 standen hier noch boden, wand und dach - gelesen wurden sie nie. Wer
-  # sie in seiner config.yml noch hat, bekommt beim Start je Zeile eine Klage; die
-  # Zeilen koennen weg.
-  #
-  # NUR BEIM START GELESEN.
-  baustoffe:
-    # Die Tuer: Eichenholz und kein Eisen - eine Eisentuer braucht einen Hebel,
-    # und ein Platzhalter mit einer Tuer, die niemand aufbekommt, ist schlimmer
-    # als einer mit einem Loch in der Wand. Ist der Bau nur drei Bloecke
-    # hoch, bleibt die Oeffnung ein Loch: Eine Tuer braucht ZWEI Ebenen,
-    # und die zweite waere dort das Dach.
-    tuer: oak_door
-    # Das Namensschild. Es ist ein WANDschild und haengt INNEN ueber der Tuer -
-    # aussen laege es einen Block jenseits des Quaders und damit ausserhalb von
-    # allem, was gegen Tore, Ladeneinheiten und Nachbarbauten geprueft ist.
-    # Darauf steht der Name der Station aus der sprache.yml
-    # (rundgang.station.<name>.name) - fehlt die Zeile, steht dort ihr Pfad,
-    # genau wie der Rundgang es heute tut.
-    schild: oak_wall_sign
+  # [R50 G50] Woraus gebaut wird, steht NICHT hier: Waende, Boeden und Daecher je Stil im
+  # Programm, Tuer und Schild in der Strukturdatei des Hauses. bauten.baustoffe.boden,
+  # wand und dach wirkten nie, tuer und schild seit dem 12.12.2026 nicht mehr; wer sie
+  # noch hat, bekommt beim Start je Zeile eine Klage, und der Manager entfernt den
+  # Abschnitt vor dem Start (app/assets/ausgemustert.yml).
 
   # Je Bau ein Block mit von, bis, tuer, stil und dach. Die Tuerseite ist ein WORT - nord,
   # ost, sued oder west -, und wo die Oeffnung in dieser Wand sitzt, steht in der
@@ -4861,7 +4841,11 @@ weltregeln:
     kornmark: []
     vogtei: []
     stollenberg: []
-    hochwald: []
+    # [R50 G50] DER HOCHWALD: nur die zwei GRENZREGELN. Ein Kolben oder Wasser/Lava von
+    # AUSSEN darf kein Feld bewegen oder fluten, das jemand gesichert hat (Hochwald-Sicherung);
+    # im Freibau und innerhalb desselben Feldes bleibt alles erlaubt, Explosion/Feuer/Wesen
+    # schuetzt weiter weltschutz.besitz. Abgewiesenes steht im Blockbuch. [] = wie vorher.
+    hochwald: [kolben, fluessigkeit]
     # Nether und End: gewoehnliches Minecraft, und niemand baut dort dauerhaft.
     nether: []
     end: []
@@ -5775,7 +5759,9 @@ werkstatt:
 
 # Das Blockbuch (Moderation): wer wann wo was getan hat.
 #
-# NUR BEIM START GELESEN - /freimarken neuladen aendert hier nichts. Was aufgeschrieben
+# NUR BEIM START GELESEN - /freimarken neuladen aendert hier nichts und sagt es
+# [R50 G50]: Weicht dieser Abschnitt vom Start ab, meldet es "nicht neuladbar: blockbuch"
+# und der Stand vom Start gilt bis zum Neustart. Was aufgeschrieben
 # wird, aendert sich im Betrieb nicht sinnvoll: Ein Umschalten mitten im Lauf
 # hinterliesse ein Buch, dessen Luecken niemand mehr erklaeren kann. Das Protokoll nennt
 # beim Start, was WIRKLICH gilt - je Welt eine Zeile.
@@ -7687,7 +7673,10 @@ farmschutz:
   # schneiden, werden beim Start und beim Neuladen beklagt. EINE Quelle, zwei Leser: das
   # Entstehen (Spawner: nie stillgelegt, Farmwesenwache und Farmspawnerzweig) und der Ertrag
   # (dichte und spawner-ertrag gelten dort nicht). Das Dorf liest sie nicht. Ein Gebiet ohne
-  # Namen (nur Leerzeichen) wird beklagt und uebersprungen. Beispiel:
+  # Namen (nur Leerzeichen) wird beklagt und uebersprungen. spawner-ertrag wertet die
+  # HERKUNFT [R50 C50]: Ein Wesen traegt vom Entstehen an die Marke, ob sein Spawner in
+  # einem Farmgebiet stand - wo es stirbt, gilt nicht. (Ein Wesen von vor dieser Marke:
+  # sein Ursprungsort.) Beispiel:
   #   farmgebiete:
   #     eisenfarm: {welt: hochwald, von: [100, 60, 100], bis: [140, 90, 140]}
   farmgebiete: {}

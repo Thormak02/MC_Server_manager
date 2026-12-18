@@ -670,7 +670,7 @@ seiten:
       mit wochentag und uhrzeit in Anfuehrungszeichen), dazu kampf-hoechstens-minuten und
       die Schalter je Art (leine, leine-tiefe, gruppenzuschlag, leiste, bloecke,
       vanilla-beute, erfahrung, mindest-prozent). titel.arten: Titelleitern je Art (auch
-      der Dorfretter). ueberfall: wo Ueberfaelle beginnen duerfen, Pruefumkreis, Grenze,
+      der Dorfretter). ueberfall: wo Ueberfaelle beginnen duerfen, Pruefumkreis, Grenze (hoechstens-gleichzeitig, dazu hoechstens-minuten: so lange zaehlt ein Ueberfall gegen sie, 0 = ohne),
       Hauptleute - kein Topf, der Jaegerlohn bleibt. leine-tiefe: wie tief ein Boss unter
       seinen Ort darf. Wirksam mit /freimarken neuladen (takt-ticks erst nach einem
       Neustart).

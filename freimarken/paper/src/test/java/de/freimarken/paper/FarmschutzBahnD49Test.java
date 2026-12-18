@@ -1228,4 +1228,166 @@ class FarmschutzBahnD49Test {
             assertFalse(text.replaceAll("(?s)/\\*.*?\\*/", "").contains("vomPlugin"), name);
         }
     }
+
+    // ------------------------------------------------------------------ [R50 C50] Herkunft
+
+    private static org.bukkit.persistence.PersistentDataContainer pdcC50(
+            Map<NamespacedKey, Object> werte) {
+        return (org.bukkit.persistence.PersistentDataContainer) Proxy.newProxyInstance(
+                FarmschutzBahnD49Test.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.persistence.PersistentDataContainer.class},
+                (eigen, m, a) -> switch (m.getName()) {
+                    case "get" -> werte.get(a[0]);
+                    case "set" -> {
+                        werte.put((NamespacedKey) a[0], a[2]);
+                        yield null;
+                    }
+                    default -> throw new UnsupportedOperationException(m.getName());
+                });
+    }
+
+    /** Ein Spawner-Zombie, gestorben bei (x, z), mit gesetzter Herkunftsmarke. */
+    private LivingEntity spawnerZombieC50(int x, int z, Byte marke, Location herkunft) {
+        Map<NamespacedKey, Object> pdc = new HashMap<>();
+        if (marke != null) {
+            pdc.put(Farmwesenwache.HERKUNFTSMARKE, marke);
+        }
+        return wesen(LivingEntity.class, EntityType.ZOMBIE, x, z, Map.of(
+                "getEntitySpawnReason", a -> SpawnReason.SPAWNER,
+                "getPersistentDataContainer", a -> pdcC50(pdc),
+                "getOrigin", a -> herkunft));
+    }
+
+    private int beuteNachTodC50(LivingEntity wesen) {
+        EntityDeathEvent e = new EntityDeathEvent(wesen, null, new ArrayList<>(List.of(
+                new Wesenprobe.Probestapel(Material.ROTTEN_FLESH))), 7);
+        wache().beimTod(e);
+        return e.getDrops().size();
+    }
+
+    @Test
+    @DisplayName("50c-3: spawner-ertrag - die HERKUNFT (Marke vom Entstehen) entscheidet,"
+            + " nicht der Todesort und nicht der Ursprungsort")
+    void spawnerErtragHerkunftC50() {
+        an.add(Farmregel.SPAWNER_ERTRAG);
+        gebiete = Farmschutzwerte.AUS.mitFarmgebieten(
+                List.of(new Farmgebiet("g", HOCHWALD, 0, 0, 0, 10, 100, 10)));
+        // Aus dem Farmgebiets-Spawner, gestorben weit draussen, Ursprung am Rand draussen:
+        // Marke 1 - Ertrag wie in der Ertragsregel (die Beute bleibt).
+        assertEquals(1, beuteNachTodC50(spawnerZombieC50(500, 500, (byte) 1,
+                new Location(welt, 12, 65, 12))));
+        // Aus einem Spawner AUSSERHALB, gestorben im Gebiet, Ursprung am Rand im Gebiet:
+        // Marke 0 - kein Ertrag.
+        assertEquals(0, beuteNachTodC50(spawnerZombieC50(5, 5, (byte) 0,
+                new Location(welt, 5, 65, 5))));
+        // Ohne Marke (Wesen von vorher): der Ursprungsort gilt, nie der Todesort.
+        assertEquals(1, beuteNachTodC50(spawnerZombieC50(500, 500, null,
+                new Location(welt, 5, 65, 5))));
+        assertEquals(0, beuteNachTodC50(spawnerZombieC50(5, 5, null,
+                new Location(welt, 500, 65, 500))));
+    }
+
+    @Test
+    @DisplayName("50c-4: die Marke wird beim Entstehen geschrieben - und der Spawnerlauf ruft"
+            + " sie, auch wenn die Regeln nicht gelten")
+    void herkunftsmarkeWirdGeschriebenC50() throws Exception {
+        Map<NamespacedKey, Object> pdc = new HashMap<>();
+        Entity wesen = wesen(LivingEntity.class, EntityType.ZOMBIE, 0, 0, Map.of(
+                "getPersistentDataContainer", a -> pdcC50(pdc)));
+        wache().markiereHerkunft(wesen, true);
+        assertEquals((byte) 1, pdc.get(Farmwesenwache.HERKUNFTSMARKE));
+        wache().markiereHerkunft(wesen, false);
+        assertEquals((byte) 0, pdc.get(Farmwesenwache.HERKUNFTSMARKE));
+        String quelle = Quellen.text(java.nio.file.Path.of(
+                "src/main/java/de/freimarken/paper/Farmwesenwache.java"));
+        int a = quelle.indexOf("public void beimSpawnerWesen(");
+        int b = quelle.indexOf("markiereHerkunft(ereignis.getEntity(), serverSpawner)", a);
+        int c = quelle.indexOf("!gilt.test(welt, Farmregel.SPAWNER)", a);
+        assertTrue(a > 0 && b > a && c > b,
+                "die Marke steht VOR dem Regel-Riegel des Spawnerlaufs");
+    }
+
+    // ------------------------------------------------------------------ [R52 H52] Verwandlung
+
+    /** Ein Wesen mit eigener Markenablage und Entstehungsgrund [R52 H52]. */
+    private LivingEntity mitMarkeH52(EntityType art, int x, int z, SpawnReason grund,
+                                     Map<NamespacedKey, Object> pdc) {
+        return wesen(LivingEntity.class, art, x, z, Map.of(
+                "getEntitySpawnReason", a -> grund,
+                "getPersistentDataContainer", a -> pdcC50(pdc),
+                "getOrigin", a -> new Location(welt, x + 0.5, 65, z + 0.5)));
+    }
+
+    @Test
+    @DisplayName("52h-1: die Herkunftsmarke geht bei jeder Verwandlung mit - der ertrunkene"
+            + " Spawner-Zombie und die Sprosse eines Spawner-Magmawuerfels geben keinen Ertrag")
+    void verwandlungTraegtHerkunftH52() {
+        an.add(Farmregel.SPAWNER_ERTRAG);
+        gebiete = Farmschutzwerte.AUS.mitFarmgebieten(
+                List.of(new Farmgebiet("g", HOCHWALD, 0, 0, 0, 10, 100, 10)));
+        for (byte marke : new byte[] {0, 1}) {
+            Map<NamespacedKey, Object> zombiePdc = new HashMap<>();
+            zombiePdc.put(Farmwesenwache.HERKUNFTSMARKE, marke);
+            LivingEntity zombie = mitMarkeH52(EntityType.ZOMBIE, 500, 500, SpawnReason.SPAWNER,
+                    zombiePdc);
+            Map<NamespacedKey, Object> ertrunkenPdc = new HashMap<>();
+            LivingEntity ertrunken = mitMarkeH52(EntityType.DROWNED, 500, 500,
+                    SpawnReason.DROWNED, ertrunkenPdc);
+            wache().beimVerwandeln(new org.bukkit.event.entity.EntityTransformEvent(zombie,
+                    List.of(ertrunken),
+                    org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED));
+            assertEquals(marke, ertrunkenPdc.get(Farmwesenwache.HERKUNFTSMARKE));
+            assertTrue(Farmwesenwache.ausSpawner(ertrunken));
+            // Marke 0 (fremder Spawner): kein Ertrag; Marke 1 (Farmgebiets-Spawner): Ertrag.
+            assertEquals(marke == 1 ? 1 : 0, beuteNachTodC50(ertrunken), "Marke " + marke);
+        }
+        // Teilung: jeder Spross bekommt die Marke des Elters.
+        Map<NamespacedKey, Object> elterPdc = new HashMap<>();
+        elterPdc.put(Farmwesenwache.HERKUNFTSMARKE, (byte) 0);
+        LivingEntity elter = mitMarkeH52(EntityType.MAGMA_CUBE, 500, 500, SpawnReason.SPAWNER,
+                elterPdc);
+        List<Map<NamespacedKey, Object>> sprossPdc = new ArrayList<>();
+        List<Entity> sprosse = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            Map<NamespacedKey, Object> p = new HashMap<>();
+            sprossPdc.add(p);
+            sprosse.add(mitMarkeH52(EntityType.MAGMA_CUBE, 500, 500, SpawnReason.SLIME_SPLIT,
+                    p));
+        }
+        wache().beimVerwandeln(new org.bukkit.event.entity.EntityTransformEvent(elter, sprosse,
+                org.bukkit.event.entity.EntityTransformEvent.TransformReason.SPLIT));
+        for (Map<NamespacedKey, Object> p : sprossPdc) {
+            assertEquals((byte) 0, p.get(Farmwesenwache.HERKUNFTSMARKE));
+        }
+        assertEquals(0, beuteNachTodC50((LivingEntity) sprosse.get(0)));
+        // Ohne Marke (kein Spawner-Wesen): nichts geschrieben, volle Beute wie bisher.
+        Map<NamespacedKey, Object> wildPdc = new HashMap<>();
+        LivingEntity wild = mitMarkeH52(EntityType.ZOMBIE, 500, 500, SpawnReason.NATURAL,
+                wildPdc);
+        Map<NamespacedKey, Object> wildNeuPdc = new HashMap<>();
+        LivingEntity wildNeu = mitMarkeH52(EntityType.DROWNED, 500, 500, SpawnReason.DROWNED,
+                wildNeuPdc);
+        wache().beimVerwandeln(new org.bukkit.event.entity.EntityTransformEvent(wild,
+                List.of(wildNeu),
+                org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED));
+        assertTrue(wildNeuPdc.isEmpty());
+        assertFalse(Farmwesenwache.ausSpawner(wildNeu));
+        assertEquals(1, beuteNachTodC50(wildNeu));
+    }
+
+    @Test
+    @DisplayName("52h-2: Farmschutz und Farmwesenwache fragen dieselbe Spawnerfrage, der"
+            + " Verwandlungshoerer ist ein MONITOR")
+    void eineSpawnerfrageH52() throws Exception {
+        String schutz = Quellen.text(java.nio.file.Path.of(
+                "src/main/java/de/freimarken/paper/Farmschutz.java"));
+        assertTrue(schutz.contains("spawnerGilt && Farmwesenwache.ausSpawner(wesen)"));
+        assertFalse(schutz.contains("SpawnReason.SPAWNER"));
+        String wache = Quellen.text(java.nio.file.Path.of(
+                "src/main/java/de/freimarken/paper/Farmwesenwache.java"));
+        assertEquals(1, Quellen.zaehle(wache, "SpawnReason.SPAWNER"), "nur in ausSpawner");
+        assertTrue(wache.contains("if (!ausSpawner(wesen)) {"));
+        assertTrue(wache.contains("@EventHandler(priority = EventPriority.MONITOR,"
+                + " ignoreCancelled = true)\n    public void beimVerwandeln("));
+    }
 }

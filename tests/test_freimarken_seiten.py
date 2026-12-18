@@ -127,6 +127,30 @@ def test_die_kontenseite_nennt_die_geldmenge_der_spieler(client, tmp_path, monke
     assert "beim letzten Wirtschaftsbericht" not in seite
 
 
+def test_r50_e50_der_erste_bericht_wird_auf_der_kontenseite_als_anhalt_gezeigt(
+        client, tmp_path, monkeypatch):
+    """Bis zum ersten Wochenabschluss zaehlt der Bericht die Aktiven EINES Tages; die Seite
+    muss das sagen (Flagge je_aktivem_nur_tag) und nach dem Abschluss wieder schweigen."""
+    from datetime import date
+
+    from app.services import freimarken_spieldaten_service as sp
+
+    woche = {"bis": date(2026, 12, 27), "geldmenge": 1000, "davor": None,
+             "je_aktivem": 333, "je_aktivem_nur_tag": True}
+    zusammen = {"konten": 4, "goldkonten": 0, "mark_gesamt": 1700, "wochenbericht": woche}
+    monkeypatch.setattr(sp, "konten", lambda server: [])
+    monkeypatch.setattr(sp, "zusammenfassung", lambda server: zusammen)
+    server_id = _aufbau(client, tmp_path, name="stichtag", port=25679)
+
+    seite = " ".join(client.get("/freimarken/" + str(server_id) + "/konten").text.split())
+    assert "Je aktivem Spieler: 333 Mark (nur ein Anhalt: der erste Bericht zaehlt" in seite
+
+    woche["je_aktivem_nur_tag"] = False
+    seite = " ".join(client.get("/freimarken/" + str(server_id) + "/konten").text.split())
+    assert "Je aktivem Spieler: 333 Mark." in seite
+    assert "nur ein Anhalt" not in seite
+
+
 def test_die_drei_seiten_stehen_im_menue(client, tmp_path):
     server_id = _aufbau(client, tmp_path, name="menue", port=25672)
 

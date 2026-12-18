@@ -10,7 +10,8 @@ Ein **Überfall** beginnt, wenn du mit dem Bösen Omen ein Dorf betrittst. Auf d
 
 - Nur in den Farmwelten **Hochwald, Kornmark, Stollenberg und Vogtei**.
 - Nur an einem Dorf, in dessen Umkreis von 112 Blöcken **kein fremder Besitz** liegt. In der eigenen Sicherung darf nur der Eigentümer oder ein Mitglied ihn auslösen.
-- Höchstens 3 Überfälle zugleich (Vorgabe). Es zählt jeder Überfall, der läuft – auch einer in einem Dorf, das gerade niemand sieht und in dem die Angreifer stillstehen. Nach einem Neustart des Servers zählen solche stillstehenden Überfälle erst wieder, wenn jemand in ihre Nähe kommt. Der Platz wird frei, wenn der Überfall endet oder die Angreifer abziehen.
+- Höchstens 3 Überfälle zugleich (Vorgabe). Es zählt jeder Überfall, der läuft – auch einer in einem Dorf, das gerade niemand sieht und in dem die Angreifer stillstehen, und auch nach einem Neustart des Servers. Der Platz wird frei, wenn der Überfall endet oder die Angreifer abziehen.
+- Ein Überfall zählt höchstens **60 Minuten** (Vorgabe) gegen diese Grenze. Steht er länger still oder zieht sich hin, gibt er seinen Platz wieder frei und es kann ein neuer beginnen. Sein Sieg zählt dann nicht mehr für Beute und Titel – der Überfall selbst läuft ganz normal weiter.
 - Nicht jede Welt hat ein Dorf – wo keines steht, gibt es nur Überfälle an Dörfern, die Spieler selbst erschaffen haben.
 
 Ist ein Überfall nicht erlaubt, wird er **abgesagt**: Du bekommst die Unheilvolle Flasche zurück und liest den Grund.
@@ -25,7 +26,7 @@ Ist ein Überfall nicht erlaubt, wird er **abgesagt**: Du bekommst die Unheilvol
 
 ## Der Lohn
 
-- Wer mitgeholfen hat, erhält die **persönliche Beute** und den Titel **Dorfretter** (bei einem Sieg mit mindestens 70 % des Schadens von Spielerhand).
+- Wer mitgeholfen hat, erhält die **persönliche Beute** und den Titel **Dorfretter** (bei einem Sieg mit mindestens 70 % des Schadens von Spielerhand und innerhalb der 60 Minuten).
 - Der Sieg steht in deiner Chronik.
 - Eine Rangliste gibt es dafür nicht.
 - **Dein Stand:** Wie viele Überfälle du abgewehrt hast und bei wie vielen die nächste Titelstufe kommt, steht auf der Seite „Überfälle“ beim Jäger im Forsttor – oder im Chat mit `/ueberfall`.

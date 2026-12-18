@@ -38,14 +38,14 @@ final class UeberfallBefehle {
                 .build();
     }
 
-    /** Die Seite im Chat; ohne Ueberfallwache der Satz "gestoert". */
+    /** Die Seite im Chat; ohne Ueberfallwache der Satz "Ueberfaelle sind auf diesem Server aus". */
     void zeige(Object wer) {
         if (!(wer instanceof Player p)) {
             return;
         }
         Ueberfallseite s = seite.get();
         if (s == null) {
-            sende(p, UeberfallSatz.ABGEWIESEN_STOERUNG, Einsatz.keine());
+            sende(p, UeberfallSatz.CHAT_AUS, Einsatz.keine());
             return;
         }
         s.imChat(p.getUniqueId(), (satz, einsatz) -> sende(p, satz, einsatz));

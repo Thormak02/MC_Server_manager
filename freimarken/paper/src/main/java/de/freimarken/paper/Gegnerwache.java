@@ -268,8 +268,10 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
     }
 
     /**
-     * Beendet alles - Bosse und Gefolge verschwinden, die Kampfzeilen bleiben OFFEN (der
-     * naechste Start erstattet Lockmittel).
+     * Beendet alles - Bosse und Gefolge verschwinden. [R50 B50] Ein Kampf mit
+     * {@code erstattung} (Wither mit Erbauer) wird dabei ERSTATTET geschlossen und die
+     * Erstattung geht ins Fach ({@code erstatteBeimAbschalten}); alle anderen Kampfzeilen
+     * bleiben OFFEN (der naechste Start erstattet Lockmittel, der Rest geht auf RUECKZUG).
      */
     void beende() {
         if (takt != null) {
@@ -1212,8 +1214,12 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         try {
             buch.rueckzug(k.id);
         } catch (RuntimeException fehler) {
+            // [R50 B50] Der naechste Start schliesst die Zeile - wie nach einem Absturz: ein
+            // Wither mit Erbauer wird dann erstattet, ein Lockmittel ebenso.
             log.log(Level.WARNING, "Gegner: Rueckzug nicht vermerkt (" + fehler.getClass()
-                    .getSimpleName() + ") - der naechste Start schliesst die Zeile.", fehler);
+                    .getSimpleName() + ") - die Zeile bleibt OFFEN; der naechste Start schliesst"
+                    + " sie wie nach einem Absturz (ein Wither mit Erbauer wird dann erstattet).",
+                    fehler);
         }
     }
 
@@ -1352,7 +1358,8 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
                 && ereignis instanceof EntityDamageByEntityEvent erst) {
             // [R49 F] Die Uebernahme beim ersten Spielertreffer (Waerter, Grosser Waechter,
             // Drache im Fenster) - der Treffer zaehlt schon.
-            Player erster = spielerHinter(erst.getDamager());
+            // [R50 B50] auch der Zuender eines Endkristalls am Drachen (ersterAusloeser).
+            Player erster = ersterAusloeser(lv, erst.getDamager(), ereignis.getDamageSource());
             if (erster != null) {
                 k = versucheUebernahme(lv, erster);
             }
@@ -1536,7 +1543,8 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
                 }
             } catch (RuntimeException fehler) {
                 log.log(Level.SEVERE, "Gegner: Sieg ueber " + k.art.name() + " nicht ausgezahlt ("
-                        + fehler.getClass().getSimpleName() + ") - die Kampfzeile bleibt OFFEN.",
+                        + fehler.getClass().getSimpleName() + ") - die Kampfzeile bleibt OFFEN;"
+                        + " der naechste Start schliesst sie wie nach einem Absturz.", // [R50 B50]
                         fehler);
             }
             return;
@@ -1747,6 +1755,8 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         }
         // [R49b F49b] Das Drachenei des Erstsiegs: Empfaenger merken, das Ei entsteht spaeter.
         merkeErstsiegEi(k, anteile, toeter);
+        // [R50 B50] Die Chronikzeile "Erste Bezwingung des Enderdrachen" - einmal.
+        meldeErstbezwingung(k, anteile, toeter);
     }
 
     /**
@@ -2415,7 +2425,8 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
 
     /**
      * {@code bloecke: vanilla} [R49 F]: der Wither (oder sein Schaedel, ueber den Schuetzen)
-     * eines LAUFENDEN Kampfes darf Bloecke aendern. Sonst - und ohne Kampf - gilt nie.
+     * eines LAUFENDEN Kampfes darf Bloecke aendern - [R50 B50] ebenso der uebernommene
+     * Enderdrache (sein Flug). Sonst - und ohne Kampf - gilt nie.
      */
     boolean laesstBloecke(Entity e) {
         Entity wer = e instanceof Projectile pr && pr.getShooter() instanceof Entity s ? s : e;
@@ -2481,7 +2492,8 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             sieg(k, List.of(), 0, l.getKiller());
         } catch (RuntimeException fehler) {
             log.log(Level.SEVERE, "Gegner: Sieg ueber " + k.art.name() + " nicht ausgezahlt ("
-                    + fehler.getClass().getSimpleName() + ") - die Kampfzeile bleibt OFFEN.",
+                    + fehler.getClass().getSimpleName() + ") - die Kampfzeile bleibt OFFEN;"
+                    + " der naechste Start schliesst sie wie nach einem Absturz.", // [R50 B50]
                     fehler);
         }
         Gegnermarke.loeseVanilla(l);
@@ -2594,8 +2606,8 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
     /**
      * Wer das Ei des ERSTEN Sieges bekommt [R49b F49b] - rein. Nur bei {@code bezwinger} und
      * nur, solange der Drache nie besiegt war; dann der Toeter mit Anteil, sonst der
-     * groesste Anteil ({@link #beuteFuer}). Sonst null: das Ei bleibt am Portal (vanilla;
-     * ausstellen hat noch kein Podest).
+     * groesste Anteil ({@link #beuteFuer}). Sonst null: das Ei bleibt am Portal (vanilla) -
+     * [R51 E51] bei ausstellen entscheidet {@link #eiAusstellen}.
      */
     static UUID eiEmpfaenger(Gegnerwerte.Erstsiegei modus, boolean vorherBesiegt, UUID toeter,
                              List<Gegnertopf.Anteil> anteile) {
@@ -2621,7 +2633,44 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
                 anteile);
         if (an != null) {
             merkeEiFuer(k.boss.getWorld().getUID(), an);
+        } else if (eiAusstellen(k.auftritt.uebernahme().erstsiegEi(),
+                k.auftritt.uebernahme().eiPodest(), kampf.hasBeenPreviouslyKilled(), anteile)) {
+            // [R51 E51] Das Ei kommt auf das Podest - gemerkt bis zum Ei-Ereignis.
+            merkePodestFuer(k.boss.getWorld().getUID(), k.auftritt.uebernahme().eiPodest());
         }
+    }
+
+    // ------------------------------------------------- [R51 E51] Das Ei auf dem Podest
+
+    /**
+     * Ob das Ei des ERSTEN Sieges auf das Podest kommt [R51 E51] - rein. Dieselbe Bedingung
+     * wie das Ei an den Bezwinger ({@link #eiEmpfaenger}): gueltiger Sieg (Anteile),
+     * vorher nie besiegt; dazu {@code ausstellen} mit Podest.
+     */
+    static boolean eiAusstellen(Gegnerwerte.Erstsiegei modus, Gegnerwerte.Eipodest podest,
+                                boolean vorherBesiegt, List<Gegnertopf.Anteil> anteile) {
+        return modus == Gegnerwerte.Erstsiegei.AUSSTELLEN && podest != null && !vorherBesiegt
+                && anteile != null && !anteile.isEmpty();
+    }
+
+    /** Je Welt (UID) das Podest des Erstsieg-Eies [R51 E51], bis wann. */
+    private record Podestmerk(Gegnerwerte.Eipodest podest, long bisMs) {
+    }
+
+    private final Map<UUID, Podestmerk> podestFuer = new HashMap<>();
+
+    /** Merkt das Podest einer Welt fuer {@link #EI_FRIST_MS} [R51 E51]. */
+    void merkePodestFuer(UUID welt, Gegnerwerte.Eipodest podest) {
+        podestFuer.put(welt, new Podestmerk(podest, jetztMs() + EI_FRIST_MS));
+    }
+
+    /**
+     * Nimmt das gemerkte Podest einer Welt [R51 E51] - einmal je Sieg; null ohne Merker oder
+     * nach der Frist. Das Ei setzt die Drachenwache (keine Wache der Gegner setzt Bloecke).
+     */
+    Gegnerwerte.Eipodest nimmPodest(UUID welt) {
+        Podestmerk m = podestFuer.remove(welt);
+        return m == null || m.bisMs() < jetztMs() ? null : m.podest();
     }
 
     /** Merkt den Ei-Empfaenger einer Welt fuer {@link #EI_FRIST_MS} [R49b F49b]. */
@@ -2736,5 +2785,84 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         Gegnerkampf.Beitrag b = k.von(wer);
         b.abgewehrt += kristallMenge(k);
         b.letzterTrefferMs = nun;
+    }
+
+    // ------------------------------------------------------------------ [R50 B50]
+    // Erste Bezwingung des Enderdrachen in der Chronik; der Zuender eines Endkristalls
+    // uebernimmt den Kampf wie ein erster Treffer.
+
+    /**
+     * Wer den Kampf mit dem ersten Treffer uebernimmt [R50 B50]: der Spieler hinter dem
+     * Schaediger (Nahkampf, eigenes Geschoss) - beim Drachen auch der Zuender eines
+     * Endkristalls, wie ihn Paper in der Schadensquelle nennt (Bett und Seelenanker nennen
+     * keinen). Sonst null.
+     */
+    static Player ersterAusloeser(Entity opfer, Entity schaediger, DamageSource quelle) {
+        Player p = spielerHinter(schaediger);
+        if (p != null) {
+            return p;
+        }
+        return kristallAmDrachen(opfer, schaediger) && quelle != null
+                && quelle.getCausingEntity() instanceof Player zuender ? zuender : null;
+    }
+
+    /** Nimmt die Chronikzeile der ersten Bezwingung (Hauptfaden, vom Plugin) [R50 B50]. */
+    private volatile java.util.function.Consumer<de.freimarken.kern.Chronikzeile>
+            erstbezwingung = zeile -> { };
+
+    /** Der Weg in die Chronik fuer die erste Bezwingung [R50 B50] - vom Plugin. */
+    void gibErstbezwingung(java.util.function.Consumer<de.freimarken.kern.Chronikzeile> weg) {
+        this.erstbezwingung = weg == null ? zeile -> { } : weg;
+    }
+
+    /**
+     * Die Zeile "Erste Bezwingung des Enderdrachen" [R50 B50] - rein. Nur beim Drachen und
+     * nur, wenn er vor diesem Sieg nie besiegt war ({@code hasBeenPreviouslyKilled} false);
+     * mit dem Bezwinger (Toeter mit Anteil, sonst der groesste Anteil - wie das Ei). Bezug
+     * ist der Kampf: Die Ablage nimmt dieselbe Zeile nie zweimal. Sonst null.
+     */
+    static de.freimarken.kern.Chronikzeile erstbezwingung(boolean drache, boolean vorherBesiegt,
+                                                          UUID kampf, UUID toeter,
+                                                          List<Gegnertopf.Anteil> anteile,
+                                                          Instant am) {
+        if (!drache || vorherBesiegt || kampf == null || anteile == null || anteile.isEmpty()
+                || am == null) {
+            return null;
+        }
+        UUID wer = beuteFuer(Gegnerwerte.Vanillabeute.BEZWINGER, null, toeter, anteile);
+        return wer == null ? null : new de.freimarken.kern.Chronikzeile(
+                de.freimarken.kern.Chronikzeile.KEINE_NUMMER,
+                de.freimarken.kern.Chronikart.ERSTBEZWINGUNG, kampf.toString(), am, "", null,
+                wer, null, false);
+    }
+
+    /**
+     * Beim gueltigen Drachensieg (dieselbe Stelle und Bedingung wie das Ei des Erstsiegs)
+     * [R50 B50]: vor dem Sieg nie besiegt -> die Zeile an den Weg des Plugins. Eine Stoerung
+     * kostet nur die Zeile, nie den Sieg.
+     */
+    private void meldeErstbezwingung(Gegnerkampf k, List<Gegnertopf.Anteil> anteile,
+                                     Player toeter) {
+        if (k.boss == null || k.boss.getType() != EntityType.ENDER_DRAGON
+                || k.boss.getWorld() == null) {
+            return;
+        }
+        org.bukkit.boss.DragonBattle kampf = k.boss.getWorld().getEnderDragonBattle();
+        if (kampf == null) {
+            return;
+        }
+        de.freimarken.kern.Chronikzeile zeile = erstbezwingung(true,
+                kampf.hasBeenPreviouslyKilled(), k.id,
+                toeter == null ? null : toeter.getUniqueId(), anteile, jetzt.get());
+        if (zeile == null) {
+            return;
+        }
+        try {
+            erstbezwingung.accept(zeile);
+        } catch (RuntimeException fehler) {
+            log.log(Level.SEVERE, "Gegner: Chronikzeile 'Erste Bezwingung' fuer " + zeile.spieler()
+                    + " nicht weitergegeben (" + fehler.getClass().getSimpleName()
+                    + ") - bitte von Hand.", fehler);
+        }
     }
 }

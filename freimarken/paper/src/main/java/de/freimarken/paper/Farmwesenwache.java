@@ -37,6 +37,7 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.entity.ItemMergeEvent;
 import org.bukkit.event.entity.SpawnerSpawnEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
@@ -70,6 +71,14 @@ final class Farmwesenwache implements Listener {
     /** Im Chunk: der Fingerabdruck der Werte, mit denen ein Spawner still wurde. */
     static final NamespacedKey CHUNKMARKE = new NamespacedKey("farmschutz",
             "stille-spawner");
+
+    /**
+     * Am Wesen: ob sein Spawner in einem Farmgebiet stand, gesetzt BEIM ENTSTEHEN [R50 C50]
+     * (1 = Farmgebiet, 0 = nicht). Der Spawner-Block ist die Herkunft, nicht der Ort des
+     * Wesens: Es entsteht bis zu vier Bloecke daneben und stirbt irgendwo.
+     */
+    static final NamespacedKey HERKUNFTSMARKE = new NamespacedKey("farmschutz",
+            "spawner-im-farmgebiet");
 
     private final Supplier<Farmentstehwerte> werte;
     private final Supplier<Farmschutzwerte> gebiete;
@@ -188,7 +197,7 @@ final class Farmwesenwache implements Listener {
             }
             return;
         }
-        if (wesen.getEntitySpawnReason() != SpawnReason.SPAWNER) {
+        if (!ausSpawner(wesen)) {
             return;
         }
         World welt = wesen.getWorld();
@@ -201,11 +210,76 @@ final class Farmwesenwache implements Listener {
                 Einsatz.keine(), wesen.getLocation(), wesen.getKiller());
     }
 
-    /** Ein Wesen aus einem Spawner im Farmgebiet - dort gilt spawner-ertrag nie. */
+    /**
+     * Ein Wesen aus einem Spawner im Farmgebiet - dort gilt spawner-ertrag nie. Die HERKUNFT
+     * entscheidet [R50 C50]: erst die Marke vom Entstehen (Ort des Spawner-Blocks), nur ohne
+     * Marke (Wesen von vor dieser Fassung) der Ursprungsort des Wesens - nie der Todesort.
+     */
     private boolean imFarmgebiet(LivingEntity wesen) {
+        return herkunftImFarmgebiet(wesen, gebiete.get());
+    }
+
+    /**
+     * Die EINE Frage "kommt dieses Spawner-Wesen aus einem Farmgebiet?" [R50 C50] - fuer
+     * dieses Urteil und fuer {@link Farmschutz}: die Marke vom Entstehen, sonst der
+     * Ursprungsort, sonst (ohne beides) der Ort des Wesens.
+     */
+    static boolean herkunftImFarmgebiet(LivingEntity wesen, Farmschutzwerte gebiete) {
+        org.bukkit.persistence.PersistentDataContainer marken =
+                wesen.getPersistentDataContainer();
+        if (marken != null) {
+            Byte marke = marken.get(HERKUNFTSMARKE, PersistentDataType.BYTE);
+            if (marke != null) {
+                return marke == 1;
+            }
+        }
         Location ort = wesen.getOrigin() != null ? wesen.getOrigin() : wesen.getLocation();
-        return gebiete.get().istServerSpawner(wesen.getWorld().key().asString(),
+        return gebiete.istServerSpawner(wesen.getWorld().key().asString(),
                 ort.getBlockX(), ort.getBlockY(), ort.getBlockZ());
+    }
+
+    /**
+     * Ob ein Wesen aus einem Spawner stammt [R52 H52]: selbst aus ihm entstanden (Grund
+     * SPAWNER) oder mit der Herkunftsmarke - die bekommt jedes Spawner-Wesen beim Entstehen,
+     * und sie geht bei jeder Verwandlung mit ({@link #beimVerwandeln}). Sonst entkam ein
+     * Spawner-Zombie, im Wasser zum Ertrunkenen geworden (Grund DROWNED), oder ein geteilter
+     * Spawner-Magmawuerfel (SLIME_SPLIT) dem spawner-ertrag und gab volle Beute.
+     */
+    static boolean ausSpawner(LivingEntity wesen) {
+        if (wesen.getEntitySpawnReason() == SpawnReason.SPAWNER) {
+            return true;
+        }
+        org.bukkit.persistence.PersistentDataContainer marken =
+                wesen.getPersistentDataContainer();
+        return marken != null && marken.get(HERKUNFTSMARKE, PersistentDataType.BYTE) != null;
+    }
+
+    /**
+     * Die Herkunftsmarke geht bei JEDER Verwandlung mit [R52 H52] - Teilung, Ertrinken,
+     * Blitz, Zombifizierung: Das neue Wesen stammt aus demselben Spawner. MONITOR und nur
+     * was geschah: eine abgebrochene Verwandlung bringt keine neuen Wesen.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void beimVerwandeln(EntityTransformEvent ereignis) {
+        org.bukkit.persistence.PersistentDataContainer marken =
+                ereignis.getEntity().getPersistentDataContainer();
+        Byte marke = marken == null ? null : marken.get(HERKUNFTSMARKE, PersistentDataType.BYTE);
+        if (marke == null) {
+            return;
+        }
+        for (Entity neu : ereignis.getTransformedEntities()) {
+            neu.getPersistentDataContainer().set(HERKUNFTSMARKE, PersistentDataType.BYTE,
+                    marke);
+        }
+    }
+
+    /** Schreibt die Herkunftsmarke ans frisch entstandene Wesen [R50 C50]. */
+    void markiereHerkunft(Entity wesen, boolean imFarmgebiet) {
+        if (wesen == null) {
+            return;
+        }
+        wesen.getPersistentDataContainer().set(HERKUNFTSMARKE, PersistentDataType.BYTE,
+                (byte) (imFarmgebiet ? 1 : 0));
     }
 
     /** Leert die Beute, ausser getragenem Besitz; Erfahrung 0; kein Killer. */
@@ -240,8 +314,12 @@ final class Farmwesenwache implements Listener {
         Location ort = angabe.getLocation();
         World welt = ort.getWorld();
         Farmentstehwerte w = werte.get();
-        if (gebiete.get().istServerSpawner(welt.key().asString(), ort.getBlockX(),
-                ort.getBlockY(), ort.getBlockZ()) || !gilt.test(welt, Farmregel.SPAWNER)) {
+        boolean serverSpawner = gebiete.get().istServerSpawner(welt.key().asString(),
+                ort.getBlockX(), ort.getBlockY(), ort.getBlockZ());
+        // [R50 C50] Die Herkunft ans Wesen, ob die Regeln gelten oder nicht: spawner-ertrag
+        // kann spaeter eingeschaltet werden, das Wesen lebt dann schon.
+        markiereHerkunft(ereignis.getEntity(), serverSpawner);
+        if (serverSpawner || !gilt.test(welt, Farmregel.SPAWNER)) {
             return;
         }
         // Der LEBENDE Block und nicht die Angabe des Ereignisses: Nur er nimmt das

@@ -337,6 +337,10 @@ def upload_file(
     target = (directory / safe_name).resolve()
     if not _is_inside_base(_server_base_path(server), target):
         raise ValueError("Dateizugriff ausserhalb des Serverordners ist nicht erlaubt.")
+    if ist_geheimnisdatei(target):
+        # [R50 E50] Am AUFGELOESTEN Ziel: ein 8.3-Kurzname (CODE~1.GEH) loest unter
+        # Windows auf die Geheimnisdatei auf, der rohe Name oben sieht davon nichts.
+        raise ValueError(DATEINAME + " ist im Dateimanager gesperrt (Geheimnis der Codes).")
     if target.exists() and target.is_dir():
         raise ValueError("Unter diesem Namen existiert bereits ein Ordner.")
     if target.exists() and not overwrite:

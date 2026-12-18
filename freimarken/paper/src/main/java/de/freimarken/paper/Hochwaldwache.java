@@ -100,9 +100,37 @@ final class Hochwaldwache implements Schutzwache.Ortsregel {
         return buch.an(welt, x, z).map(s -> new Einheit(ART, s.id()));
     }
 
-    /** Dieselbe Frage als Zustaendigkeit - fuer die Weltwache. */
+    /**
+     * Dieselbe Frage als Zustaendigkeit - fuer die Weltwache. [R50 G50] EIN Objekt: Die
+     * Weltwache fragt es bei jedem Fliess- und Kolbenereignis im Hochwald, und ein
+     * frisches Lambda je Frage waere Muell auf dem heissesten Weg.
+     *
+     * <p>Die Einheit ist hier der EIGENTUEMER, nicht das Feld: Das 32er-Raster des Hochwalds
+     * hat keine Luecke, und wer zwei Felder nebeneinander sichert, baut eine Wasserfarm oder
+     * Kolbentuer ueber die innere Grenze - fuer ihn bleibt alles erlaubt. Die Nummer ist der
+     * Eigentuemer-Schluessel (64 Bit aus der UUID, ohne Suche im Buch), die Art eine eigene,
+     * damit sie nie mit einer Feldnummer verwechselt wird.
+     */
     Zustaendigkeit alsZustaendigkeit() {
-        return this::einheitAn;
+        return zustaendigkeit;
+    }
+
+    private final Zustaendigkeit zustaendigkeit = this::eigentuemerAn;
+
+    /** Art der Eigentuemer-Einheit fuer die Weltwache [R50 G50]. */
+    static final String ART_EIGENTUEMER = "sicherung-eigentuemer";
+
+    /** Wie {@link #einheitAn}, nur je Eigentuemer statt je Feld. Wirft wie jene. */
+    Optional<Einheit> eigentuemerAn(String welt, int x, int z) {
+        if (!weltschluessel.equals(welt)) {
+            return Optional.empty();
+        }
+        if (buch == null) {
+            throw new IllegalStateException("Die Hochwald-Sicherungen sind nicht geladen");
+        }
+        return buch.an(welt, x, z).map(s -> new Einheit(ART_EIGENTUEMER,
+                s.eigentuemer().getMostSignificantBits()
+                        ^ s.eigentuemer().getLeastSignificantBits()));
     }
 
     /** Ob dieser Spieler an dieser Stelle Eigentuemer der Sicherung ist (ohne Buch: nein). */

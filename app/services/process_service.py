@@ -2086,7 +2086,12 @@ def _dateiname_im_hauptordner(relativer_pfad: str) -> str:
     while pfad.startswith("./"):
         pfad = pfad[2:]
     pfad = pfad.strip("/")
-    return pfad.lower() if pfad and "/" not in pfad else ""
+    if not pfad or "/" in pfad:
+        return ""
+    # [R50] Windows legt "ops.json." und "ops.json::$DATA" als ops.json ab. Fehlt die
+    # Datei noch, kann resolve() den Namen nicht auf den Langnamen bringen - darum hier
+    # dieselbe Schreibweisen-Regel wie bei der Geheimnisdatei.
+    return pfad.split(":", 1)[0].rstrip(". ").lower()
 
 
 def datei_braucht_admin(relativer_pfad: str) -> str:

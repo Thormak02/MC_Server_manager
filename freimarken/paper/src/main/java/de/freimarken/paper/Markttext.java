@@ -45,7 +45,8 @@ final class Markttext {
      * @param heuteSchon was dieser Spieler heute schon aus Verkaeufen bekommen hat
      */
     static List<Component> listeZeilen(Sprache sprache, List<Kistenshop> staende,
-            int seite, int jeSeite, Marktwerte werte, OptionalLong heuteSchon) {
+            int seite, int jeSeite, Marktwerte werte, OptionalLong heuteSchon,
+            java.util.function.Function<String, String> weltname) {
         List<Component> zeilen = new ArrayList<>();
         if (staende.isEmpty()) {
             zeilen.add(sprache.eineZeile(MarktSatz.LEER, Einsatz.keine()));
@@ -63,7 +64,7 @@ final class Markttext {
         int von = Seitenregel.ersteZeile(seite, staende.size(), jeSeite);
         int bis = Seitenregel.letzteZeile(seite, staende.size(), jeSeite);
         for (Kistenshop stand : staende.subList(von, bis)) {
-            zeilen.add(sprache.eineZeile(MarktSatz.ZEILE, zeilenwerte(sprache, stand)));
+            zeilen.add(sprache.eineZeile(MarktSatz.ZEILE, zeilenwerte(sprache, stand, weltname)));
         }
         if (Seitenregel.gehtWeiter(seite, staende.size(), jeSeite)) {
             zeilen.add(sprache.eineZeile(MarktSatz.WEITER,
@@ -97,7 +98,7 @@ final class Markttext {
     static List<Component> suchZeilen(Sprache sprache, String gesucht,
             List<Kistenshop> treffer, int hoechstens) {
         return suchZeilen(sprache, gesucht, treffer, hoechstens, wer -> "?", "",
-                ware -> false);
+                ware -> false, w -> w);
     }
 
     /**
@@ -106,11 +107,13 @@ final class Markttext {
      * @param namen      Spielername zu einer Kennung - im Spiel {@code Spielername::von}
      * @param bundWort   was beim Bundshop als Anbieter steht - das Wort vom Bundschild
      * @param besonders  ob die Ware eine Besonderheit hat (Name, Verzauberung)
+     * @param weltname   Schluessel der Welt zu ihrem Anzeigenamen [R50 D50]
      */
     static List<Component> suchZeilen(Sprache sprache, String gesucht,
             List<Kistenshop> treffer, int hoechstens,
             java.util.function.Function<java.util.UUID, String> namen, String bundWort,
-            java.util.function.Predicate<de.freimarken.kern.Warenprobe> besonders) {
+            java.util.function.Predicate<de.freimarken.kern.Warenprobe> besonders,
+            java.util.function.Function<String, String> weltname) {
         List<Component> zeilen = new ArrayList<>();
         if (treffer.isEmpty()) {
             zeilen.add(sprache.eineZeile(MarktSatz.SUCHE_LEER,
@@ -121,7 +124,7 @@ final class Markttext {
                 Einsatz.von("gegenstand", gesucht).mit("anzahl", treffer.size())));
         int zeigen = Math.min(treffer.size(), Math.max(1, hoechstens));
         for (Kistenshop shop : treffer.subList(0, zeigen)) {
-            zeilen.add(sprache.eineZeile(MarktSatz.SUCHE_ZEILE, zeilenwerte(sprache, shop)
+            zeilen.add(sprache.eineZeile(MarktSatz.SUCHE_ZEILE, zeilenwerte(sprache, shop, weltname)
                     .mit("anbieter", shop.demBund() ? bundWort : namen.apply(shop.besitzer()))
                     .mit("besonders", besonders.test(shop.ware())
                             ? sprache.wort(MarktSatz.BESONDERS, Einsatz.keine()) : "")));
@@ -138,21 +141,25 @@ final class Markttext {
      * stehender Spielershops, Zeilen wie die Bundzeilen. Ohne Tipp gibt es keinen Block -
      * auch keinen Kopf. Welche Shops noch stehen, entscheidet der Aufrufer.
      */
-    static List<Component> tippZeilen(Sprache sprache, List<Kistenshop> tipps) {
+    static List<Component> tippZeilen(Sprache sprache, List<Kistenshop> tipps,
+            java.util.function.Function<String, String> weltname) {
         List<Component> zeilen = new ArrayList<>();
         if (tipps.isEmpty()) {
             return zeilen;
         }
         zeilen.add(sprache.eineZeile(MarktSatz.TIPPS_KOPF, Einsatz.keine()));
         for (Kistenshop shop : tipps) {
-            zeilen.add(sprache.eineZeile(MarktSatz.ZEILE, zeilenwerte(sprache, shop)));
+            zeilen.add(sprache.eineZeile(MarktSatz.ZEILE, zeilenwerte(sprache, shop, weltname)));
         }
         return zeilen;
     }
 
     /** Die acht Werte einer Standzeile - die zwei Preisstuecke eingesetzt. */
-    private static Einsatz zeilenwerte(Sprache sprache, Kistenshop stand) {
-        return Einsatz.von("welt", stand.schildWelt())
+    private static Einsatz zeilenwerte(Sprache sprache, Kistenshop stand,
+            java.util.function.Function<String, String> weltname) {
+        // [R50 D50] Der Anzeigename der Welt (welten.<welt>.anzeigename), nicht ihr Schluessel
+        // mit Namensraum: "freimarken:markstadt" liest kein Spieler.
+        return Einsatz.von("welt", weltname.apply(stand.schildWelt()))
                 .mit("x", stand.schildX())
                 .mit("y", stand.schildY())
                 .mit("z", stand.schildZ())
