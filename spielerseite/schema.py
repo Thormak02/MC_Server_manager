@@ -208,6 +208,46 @@ SCHRITTE: tuple[str, ...] = (
       PRIMARY KEY (nummer)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """.strip(),
+    # Schritte 12 bis 14: die Auskunft (KI-Fragen, auskunft.py; Entwurf
+    # docs/entwurf_ki_assistent.md 10.1, eingefroren). Die Seite hat keinen Schlüssel und
+    # keinen HTTP-Client: Sie stellt Fragen ein, der Manager beantwortet sie.
+    #
+    # Schritt 12: die Fragen. Schreiber: die Seite, der Manager liest. Nummer wie
+    # entbannung.neue_nummer. Nach 30 Tagen löscht der Takt die Zeile (aufraeumen.py).
+    """
+    CREATE TABLE IF NOT EXISTS ki_fragen (
+      nummer      VARCHAR(16)  NOT NULL,
+      spieler     CHAR(36)     NOT NULL,
+      text        VARCHAR(500) NOT NULL,
+      gestellt_am DATETIME(3)  NOT NULL,
+      PRIMARY KEY (nummer),
+      KEY ix_ki_fragen_spieler (spieler, gestellt_am),
+      KEY ix_ki_fragen_zeit (gestellt_am)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 13: die Antworten. Schreiber: der Manager. Fehlt die Zeile, ist die Frage
+    # offen. antwort ist leer außer bei 'beantwortet'; seiten sind bis zu 3 Wiki-Namen,
+    # durch Komma getrennt, oder leer.
+    """
+    CREATE TABLE IF NOT EXISTS ki_antworten (
+      nummer         VARCHAR(16)   NOT NULL,
+      zustand        VARCHAR(16)   NOT NULL,
+      antwort        VARCHAR(1500) NOT NULL,
+      seiten         VARCHAR(200)  NOT NULL,
+      beantwortet_am DATETIME(3)   NOT NULL,
+      PRIMARY KEY (nummer)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 14: die Schalter und Grenzen (an, tagesgrenze, tagesgrenze_mitglied, pause).
+    # Schreiber: der Manager. Fehlende Zeile = aus bzw. Vorgabe.
+    """
+    CREATE TABLE IF NOT EXISTS ki_einstellungen (
+      schluessel   VARCHAR(40)  NOT NULL,
+      wert         VARCHAR(200) NOT NULL,
+      geaendert_am DATETIME(3)  NOT NULL,
+      PRIMARY KEY (schluessel)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
 )
 
 

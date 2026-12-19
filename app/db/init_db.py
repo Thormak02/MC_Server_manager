@@ -17,6 +17,9 @@ from app.models.freimarken_mitgliedschaft import (  # noqa: F401
 from app.models.global_access import GlobalAccessEntry  # noqa: F401
 from app.models.installed_content import InstalledContent  # noqa: F401
 from app.models.java_profile import JavaProfile  # noqa: F401
+# Neue Tabelle ki_spieler_vorgaenge (Spieler-Auskunft): legt create_all an; Spalten fuer
+# einen spaeteren Nachtrag bekaemen hier ein _ensure_...-Muster wie die anderen.
+from app.models.ki_spieler_vorgang import KiSpielerVorgang  # noqa: F401
 from app.models.job_history import JobHistory  # noqa: F401
 from app.models.pending_modpack_install import PendingModpackInstall  # noqa: F401
 from app.models.platform_setting import PlatformSetting  # noqa: F401

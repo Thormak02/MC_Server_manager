@@ -7794,3 +7794,43 @@ chunkgrenzen:
   wesen-gruende: [breeding, spawner_egg, dispense_egg, egg, spawner, build_irongolem, build_snowman, build_wither, bucket, village_defense, nether_portal, slime_split, duplication, beehive, ocelot_baby]
 
 # BAHN-G-R49: neue Abschnitte (Ueberfaelle, nur falls die config.yml etwas braucht) direkt UEBER dieser Zeile
+
+# Die Auskunft im Chat - /frage [19.12.2026, R56 J56, Entwurf KI-Assistent 10.5].
+#
+# Spieler fragen die Auskunft, eine KI, nach Regeln, Befehlen, Orten und Wirtschaft. Das
+# Plugin legt die Frage in der Datenbank ab (Tabelle ki_fragen); der Manager fragt das
+# Modell und schickt die Antwort ueber die Konsole zurueck. Sie geht NUR an den Fragenden.
+# Nur der Text der Frage geht an Anthropic (USA) - vor der ersten Frage liest jeder Spieler
+# einmal einen Hinweis und bestaetigt ihn mit einem Klick.
+#
+# Die Werte hier sind nur die VORABPRUEFUNG im Spiel. Massgeblich sind die Grenzen im
+# Manager (Einstellungen -> KI); er zaehlt Spielerseite und Chat zusammen und schreibt
+# diesen Abschnitt. Ohne Datenbank bleibt die Auskunft zu.
+#
+# /freimarken neuladen uebernimmt alle Werte sofort.
+ki_assistent:
+  # Ob /frage Fragen annimmt. AB WERK AUS - erst anschalten, wenn der Auftragsverarbeitungs-
+  # vertrag mit Anthropic angenommen und die Datenschutzerklaerung geprueft ist. Aus heisst:
+  # /frage antwortet "Die Auskunft ist gerade geschlossen"; bereits gestellte Fragen werden
+  # noch beantwortet und zugestellt.
+  an: false
+
+  # Hoechstens so viele Zeichen je Frage, 1 bis 200.
+  laenge: 200
+
+  # So viele Sekunden muss ein Spieler zwischen zwei Fragen warten, 0 bis 3600.
+  abklingzeit-sekunden: 30
+
+  # Fragen je Spieler und Kalendertag (zeit.zone), 1 bis 1000. Gezaehlt werden beantwortete,
+  # themenfremde, abgelehnte und noch offene Fragen - Stoerungen und Absagen nicht.
+  tagesgrenze: 20
+
+  # Dasselbe fuer Spieler mit laufender Mitgliedsstufe (Recht freimarken.mitgliedsstufe.*),
+  # 1 bis 1000.
+  tagesgrenze-mitglied: 40
+
+  # So viele Stunden nach dem Eintreffen wird eine Antwort noch zugestellt, wenn der Spieler
+  # erst spaeter wiederkommt, 1 bis 168. Danach verfaellt sie.
+  zustellung-stunden: 24
+
+# BAHN-J56: neue Abschnitte direkt UEBER dieser Zeile

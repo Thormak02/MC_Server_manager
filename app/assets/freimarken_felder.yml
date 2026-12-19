@@ -372,6 +372,13 @@ seiten:
       Dazu /hilfe und /wiki (hilfe): die Adresse des Spieler-Wikis, ob /help auf /hilfe
       umgelenkt wird, und die Themen des Mini-Wikis - je Thema der Name einer Wiki-Seite
       und bis zu vier Befehle; Name und Text eines Themas stehen in der Sprachdatei.
+      Dazu /frage, die Auskunft im Chat (ki_assistent): an (ab Werk aus - erst nach
+      angenommenem Auftragsverarbeitungsvertrag und gepruefter Datenschutzerklaerung),
+      laenge (1 bis 200 Zeichen je Frage), abklingzeit-sekunden, tagesgrenze und
+      tagesgrenze-mitglied (Fragen je Spieler und Tag, mit laufender Mitgliedsstufe) und
+      zustellung-stunden (so lange wird eine Antwort beim Betreten noch zugestellt). Das ist
+      nur die Vorabpruefung im Spiel; massgeblich sind die Grenzen unter Einstellungen -> KI.
+      /freimarken neuladen uebernimmt alles sofort.
     bloecke:
       - zeit
       - messstelle
@@ -380,6 +387,7 @@ seiten:
       - ortsmenue
       - figuren
       - hilfe
+      - ki_assistent
       # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
       # BAHN-C: neue Eintraege direkt UEBER dieser Zeile
@@ -1304,3 +1312,11 @@ tabellen-ohne-seite:
     Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
   gegner_wochenpreis: >-
     Wettbewerbe, Rennen, Jagd, Termine und Lotterie: Laufzeitdaten, die das Plugin selbst abrechnet. Die Ergebnisse stehen im Spiel (Ranglisten, Tafeln), eine Managerseite dafuer ist nicht gebaut.
+  ki_fragen: >-
+    Die Fragen an die Auskunft (/frage) mit Antwort, 30 Tage. Schreiber ist das Plugin; der
+    Manager liest sie fuer die KI und zeigt die letzten Fragen nur Admins unter Einstellungen
+    -> KI. Personenbezogen, daher keine Freimarken-Seite.
+  ki_hinweis: >-
+    Der Vermerk "Hinweis zur Auskunft gelesen" je Spieler (vor der ersten Frage). Nur das
+    Plugin schreibt; personenbezogen, daher keine Managerseite. Bleibt bis zur Loeschung des
+    Spielers.

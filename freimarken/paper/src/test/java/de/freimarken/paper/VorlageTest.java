@@ -402,7 +402,9 @@ class VorlageTest {
                 // 13.12.2026, R49 Bahn C: der Farmschutz-Kern (Ertrag, Dichte, Herkunft).
                 "FarmschutzSatz",
                 // 13.12.2026, R49 Bahn G: die Ueberfaelle.
-                "UeberfallSatz"));
+                "UeberfallSatz",
+                // 19.12.2026, R56 J56: die Auskunft (/frage).
+                "KiSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));

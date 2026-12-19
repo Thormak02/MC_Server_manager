@@ -922,7 +922,7 @@
 
     <article class="card">
         <h3>Funktionen, Modelle und Grenzen</h3>
-        <form method="post" action="/settings/ki" class="stack">
+        <form method="post" action="/settings/ki" class="stack" id="ki-einstellungen">
             <div class="toggle-field">
                 <label><input type="checkbox" name="aktiv" value="true"
                               {% if ki.aktiv %}checked{% endif %}>
@@ -931,7 +931,8 @@
             </div>
 
             <h4>Je Funktion</h4>
-            {% for schluessel, bezeichnung in ki_funktionen.items() %}
+            {# Die Spieler-Auskunft hat einen eigenen Block weiter unten (nur Haiku/Sonnet). #}
+            {% for schluessel, bezeichnung in ki_funktionen.items() if schluessel != 'spieler_assistent' %}
             <div class="grid settings-grid ki-funktion">
                 <div>
                     <div class="toggle-field">
@@ -1026,6 +1027,208 @@
 
             <button type="submit">Einstellungen speichern</button>
         </form>
+    </article>
+
+    {# Spieler-Auskunft: die Felder gehoeren per form= zum Formular oben (ein Speichern fuer
+       den ganzen Reiter). Fragetexte nur ueber Autoescape, nie |safe. #}
+    {% set auskunft = ki_auskunft %}
+    <article class="card" id="ki-auskunft">
+        <h3>Spieler-Auskunft</h3>
+        <p class="muted">Beantwortet Fragen von Spielern zum Server &ndash; auf der Spielerseite
+            und im Chat (<code>/frage</code>) &ndash; aus dem Spieler-Wiki und freigegebenen
+            Einstellwerten. Ab Werk aus.</p>
+        <p class="transfer-warnung"><strong>Vor dem Einschalten:</strong> den
+            Auftragsverarbeitungsvertrag (DPA) in der Anthropic Console annehmen und die
+            Rechtstexte pruefen lassen. Die Datenschutz-Abschnitte der Spielerseite erscheinen
+            von selbst, sobald ein Kanal an ist oder Fragen gespeichert sind.</p>
+        <p class="transfer-hinweis"><strong>Der Chat braucht zwei Schalter:</strong> hier
+            &bdquo;Kanal Chat&ldquo; UND im Plugin <code>ki_assistent.an</code> (Freimarken
+            &rarr; Server &rarr; Betrieb bzw. <code>config.yml</code>, danach
+            <code>/freimarken neuladen</code>). Der Manager schreibt den Plugin-Schalter nicht.</p>
+        {% if not ki.aktiv %}
+        <p class="muted">Der Hauptschalter &bdquo;KI-Funktionen aktiv&ldquo; ist aus &ndash;
+            solange laeuft auch die Auskunft nicht.</p>
+        {% endif %}
+
+        <h4>Schalter und Modell</h4>
+        <div class="grid settings-grid ki-funktion">
+            <div>
+                <div class="toggle-field">
+                    <label><input type="checkbox" form="ki-einstellungen"
+                                  name="funktion_spieler_assistent" value="true"
+                                  {% if ki.funktionen.get('spieler_assistent') %}checked{% endif %}>
+                        <strong>Spieler-Auskunft an</strong></label>
+                </div>
+                <div class="toggle-field">
+                    <label><input type="checkbox" form="ki-einstellungen"
+                                  name="spieler_assistent_kanal_seite" value="true"
+                                  {% if auskunft.werte.kanal_seite %}checked{% endif %}>
+                        Kanal Seite <span class="muted">&ndash; Fragen auf der Spielerseite
+                        (nur verknuepfte Spieler)</span></label>
+                </div>
+                <div class="toggle-field">
+                    <label><input type="checkbox" form="ki-einstellungen"
+                                  name="spieler_assistent_kanal_chat" value="true"
+                                  {% if auskunft.werte.kanal_chat %}checked{% endif %}>
+                        Kanal Chat <span class="muted">&ndash; <code>/frage</code> im Spiel,
+                        nur zusammen mit dem Plugin-Schalter</span></label>
+                </div>
+            </div>
+            <div>
+                <label for="ki-modell-spieler_assistent">Modell</label>
+                <select id="ki-modell-spieler_assistent" form="ki-einstellungen"
+                        name="modell_spieler_assistent">
+                    {% for name, angabe in auskunft.modelle.items() %}
+                    <option value="{{ name }}"
+                            {% if auskunft.modell == name %}selected{% endif %}>{{ angabe.anzeige }}</option>
+                    {% endfor %}
+                </select>
+                <p class="muted">Haiku ab Werk, Sonnet zum Vergleich. Opus ist fuer die
+                    Auskunft gesperrt.</p>
+            </div>
+        </div>
+
+        <h4>Grenzen und Deckel</h4>
+        <div class="grid settings-grid">
+            <div>
+                <label for="ki-auskunft-tag">Fragen je Spieler und Tag</label>
+                <input id="ki-auskunft-tag" form="ki-einstellungen"
+                       name="spieler_assistent_tagesgrenze" type="number" min="1" max="1000"
+                       value="{{ auskunft.werte.tagesgrenze }}">
+                <p class="muted">Seite und Chat zusammen. Vorgabe 20.</p>
+            </div>
+            <div>
+                <label for="ki-auskunft-mitglied">Fragen je Mitglied und Tag</label>
+                <input id="ki-auskunft-mitglied" form="ki-einstellungen"
+                       name="spieler_assistent_tagesgrenze_mitglied" type="number" min="1"
+                       max="2000" value="{{ auskunft.werte.tagesgrenze_mitglied }}">
+                <p class="muted">Mit laufender Mitgliedsstufe (Foerderer, Stifter). Vorgabe 40.</p>
+            </div>
+            <div>
+                <label for="ki-auskunft-alle">Fragen am Tag fuer alle zusammen</label>
+                <input id="ki-auskunft-alle" form="ki-einstellungen"
+                       name="spieler_assistent_tagesdeckel_alle" type="number" min="1"
+                       value="{{ auskunft.werte.tagesdeckel_alle }}">
+                <p class="muted">Tagesdeckel ueber alle Spieler. Vorgabe 1000.</p>
+            </div>
+            <div>
+                <label for="ki-auskunft-deckel">Monatsdeckel der Auskunft in US-Dollar</label>
+                <input id="ki-auskunft-deckel" form="ki-einstellungen"
+                       name="spieler_assistent_deckel_dollar" type="number" min="0" step="1"
+                       value="{{ (auskunft.werte.deckel_cent / 100)|round|int }}">
+                <p class="muted">Vorgabe 25. 0 = Pause: die Auskunft antwortet nicht. Anders als
+                    beim Monatsbudget oben heisst 0 hier NICHT &bdquo;kein Deckel&ldquo;. Das
+                    Monatsbudget gilt zusaetzlich.</p>
+            </div>
+        </div>
+        <button type="submit" form="ki-einstellungen">Einstellungen speichern</button>
+        <p class="muted">Speichert den ganzen Reiter KI zusammen.</p>
+
+        <h4>Stand</h4>
+        <table class="ki-tabelle">
+            <tbody>
+                <tr>
+                    <th>Verbrauch im Monat</th>
+                    <td>{% if auskunft.verbrauch is none %}nicht lesbar{% else %}
+                        <strong>{{ '%.2f'|format(auskunft.verbrauch.cent / 100) }} $</strong>
+                        von {{ '%.2f'|format(auskunft.verbrauch.deckel_cent / 100) }} $
+                        {% if auskunft.verbrauch.deckel_cent > 0 %}({{ (auskunft.verbrauch.anteil * 100)|round|int }} %){% else %}&ndash; Deckel 0: Pause{% endif %},
+                        {{ auskunft.verbrauch.aufrufe }} Aufrufe{% endif %}</td>
+                </tr>
+                <tr>
+                    <th>Fragen heute</th>
+                    <td>{% if auskunft.heute is none %}nicht lesbar{% else %}
+                        {{ auskunft.heute.gesamt }} (Seite {{ auskunft.heute.seite }},
+                        Chat {{ auskunft.heute.chat }}), davon zaehlen
+                        {{ auskunft.heute.zaehlend }} gegen die Grenzen{% endif %}</td>
+                </tr>
+                <tr>
+                    <th>Cache-Trefferquote (30 Tage)</th>
+                    <td>{% if auskunft.cache is none %}nicht lesbar{% elif not auskunft.cache.aufrufe %}noch
+                        keine Aufrufe{% else %}
+                        {{ auskunft.cache.mit_treffer }} von {{ auskunft.cache.aufrufe }} Aufrufen
+                        mit Treffer{% if auskunft.cache.anteil_aufrufe is not none %}
+                        ({{ (auskunft.cache.anteil_aufrufe * 100)|round|int }} %){% endif %}{% if auskunft.cache.anteil_token is not none %},
+                        {{ (auskunft.cache.anteil_token * 100)|round|int }} % der Cache-Token
+                        gelesen{% endif %}{% endif %}</td>
+                </tr>
+                <tr>
+                    <th>Wissensstand</th>
+                    <td>{% if auskunft.wissen is none %}nicht lesbar{% elif auskunft.wissen.fehler %}<span class="transfer-warnung">Fehler:
+                        {{ auskunft.wissen.fehler }}</span>{% elif auskunft.wissen.token is none %}noch
+                        nicht gebaut (die Auskunft ist aus oder hatte noch keine Frage){% else %}
+                        etwa {{ '{:,}'.format(auskunft.wissen.token)|replace(',', '.') }} Token,
+                        {{ auskunft.wissen.seiten }} Wiki-Seiten, Stand
+                        {{ auskunft.wissen.gebaut_text or '-' }}
+                        {% for hinweis in auskunft.wissen.hinweise or [] %}<br><span class="muted">{{ hinweis }}</span>{% endfor %}
+                        {% endif %}</td>
+                </tr>
+                <tr>
+                    <th>Plugin-Schalter <code>ki_assistent.an</code></th>
+                    <td>{% if auskunft.plugin is none %}nicht lesbar{% elif not auskunft.plugin %}kein
+                        Freimarken-Server{% else %}{% for zeile in auskunft.plugin %}{{ zeile.server }}:
+                        {% if zeile.an is none %}nicht lesbar{% elif zeile.an %}an{% else %}aus{% endif %}{% if not loop.last %};
+                        {% endif %}{% endfor %}
+                        <br><span class="muted">laut config.yml; wirkt erst nach
+                        <code>/freimarken neuladen</code></span>{% endif %}</td>
+                </tr>
+            </tbody>
+        </table>
+        {% for zeile in auskunft.plugin or [] if zeile.ungleich %}
+        <p class="transfer-warnung">Ungleiche Schalter auf {{ zeile.server }}:
+            {% if zeile.an %}im Plugin ist <code>ki_assistent.an</code> an, im Manager der Chat
+            aus &ndash; <code>/frage</code> nimmt Fragen an, die keine Antwort der Auskunft
+            bekommen.{% else %}im Manager ist der Chat an, im Plugin
+            <code>ki_assistent.an</code> aus &ndash; im Spiel gibt es keine Auskunft.{% endif %}</p>
+        {% endfor %}
+
+        <h4>Mitgliedschaft: Plugin und Manager</h4>
+        <p class="muted">Fuer die Grenze der Mitglieder zaehlt der Manager. Sieht das Plugin
+            einen Spieler anders (etwa eine von Hand gesetzte Stufe), gilt der Manager; die
+            Abweichung steht hier.</p>
+        {% if auskunft.abweichungen is none %}
+        <p>nicht lesbar</p>
+        {% elif auskunft.abweichungen.aus %}
+        <p class="muted">Auskunft aus &ndash; nicht abgefragt.</p>
+        {% elif auskunft.abweichungen.server is none %}
+        <p class="muted">Kein Freimarken-Server &ndash; kein Abgleich.</p>
+        {% elif not auskunft.abweichungen.liste %}
+        <p class="muted">Keine Abweichung ({{ auskunft.abweichungen.server }}).</p>
+        {% else %}
+        <table class="ki-tabelle">
+            <thead><tr><th>Spieler</th><th>Plugin</th><th>Manager</th></tr></thead>
+            <tbody>
+                {% for zeile in auskunft.abweichungen.liste %}
+                <tr><td>{{ zeile.spieler }}</td><td>{{ zeile.plugin or '-' }}</td><td>{{ zeile.manager or '-' }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        {% if auskunft.darf_fragen %}
+        <h4>Letzte Fragen (nur Admins)</h4>
+        <p class="muted">Die letzten 20 aus 30 Tagen; danach werden sie geloescht.</p>
+        {% if auskunft.fragen is none %}
+        <p>nicht lesbar</p>
+        {% elif not auskunft.fragen %}
+        <p class="muted">Keine Fragen in den letzten 30 Tagen.</p>
+        {% else %}
+        <table class="ki-tabelle" id="ki-auskunft-fragen">
+            <thead><tr><th>Zeit</th><th>Kanal</th><th>Zustand</th><th>Frage</th></tr></thead>
+            <tbody>
+                {% for eintrag in auskunft.fragen %}
+                <tr>
+                    <td>{{ eintrag.zeit }}</td>
+                    <td>{{ 'Chat' if eintrag.kanal == 'chat' else 'Seite' }}</td>
+                    <td>{{ eintrag.zustand }}</td>
+                    <td>{% if eintrag.frage is none %}<span class="muted">Text nicht
+                        lesbar</span>{% else %}{{ eintrag.frage }}{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+        {% endif %}
     </article>
 
     {% if ki_aufrufe %}

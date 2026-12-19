@@ -21,9 +21,10 @@ es im Manager nicht. Der Name ist aelter als Regel 3 - sie schwaerzt jede Zeile.
 
 Zeilen mit der Marke (ohne Gross/Klein), wortgleich mit dem Plugin:
 
-* Regel 1: Steht dort der Befehl gutschein (auch mit Namensraum) und folgt
-  danach noch etwas, wird alles hinter dem Befehlswort durch " ****" ersetzt.
-  Der Befehl allein bleibt stehen.
+* Regel 1: Steht dort der Befehl gutschein oder frage (auch mit Namensraum)
+  und folgt danach noch etwas, wird alles hinter dem Befehlswort durch " ****"
+  ersetzt. Der Befehl allein bleibt stehen. /frage traegt den Fragetext an die
+  Auskunft [19.12.2026, R56].
 * Regel 2: Danach wird im Rest der Zeile (hinter der Marke) jeder Block, der
   wie ein Code aussieht, durch "****" ersetzt: 16 Zeichen aus dem ALPHABET
   in Vierergruppen mit bis zu drei Leerzeichen oder Strichen dazwischen. Das
@@ -77,9 +78,12 @@ MASKE = "****"
 # Die Marke, an der eine Befehlszeile erkannt wird.
 _MARKE = re.compile(r"issued server command:", re.IGNORECASE | re.ASCII)
 
-# Regel 1 (abgeschrieben aus dem Reparaturvertrag).
+# Regel 1 (abgeschrieben aus dem Reparaturvertrag): /gutschein und, seit dem 19.12.2026
+# (R56), /frage - deren Text ist die Frage an die Auskunft und gehoert nicht ins Protokoll.
+# Der Name ist aelter als /frage.
 _GUTSCHEINBEFEHL = re.compile(
-    r"(?i)(issued server command: /(?:[a-z0-9_.\-]+:)?gutschein)(?=\s|$)", re.ASCII)
+    r"(?i)(issued server command: /(?:[a-z0-9_.\-]+:)?(?:gutschein|frage))(?=\s|$)",
+    re.ASCII)
 
 # Regel 2 und 3: der Block, der wie ein Code aussieht. WORTGLEICH mit CODEMUSTER in
 # Befehlszeile.java; die Proben lesen jene Zeile und vergleichen. Getrennt wird nur mit

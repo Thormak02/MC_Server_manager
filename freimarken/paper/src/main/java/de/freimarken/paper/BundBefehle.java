@@ -237,6 +237,26 @@ final class BundBefehle {
         void nurKonsole(Audience empfaenger, String wer);
     }
 
+    /**
+     * Der Rueckweg der Auskunft [19.12.2026, R56 Bahn J56, Entwurf 10.3]:
+     * {@code freimarken ki-antwort <nummer> <nutzlast>} - nur die Konsole, gesendet vom
+     * Manager. Eingehaengt ueber {@link #kiAntwortEinhaengen}; bis dahin "nicht bereit".
+     *
+     * <p><b>Fuer jeden anderen Absender gibt es den Zweig nicht</b> (requires auf
+     * {@code ConsoleCommandSender}): Er antwortet wie ein unbekannter Befehl, auch einem
+     * Operator - anders als Freischaltung und Mitglied, die einem Berechtigten im Spiel
+     * sagen, warum es nicht geht. Hier gibt es im Spiel nichts zu erklaeren, und die
+     * Nutzlast laege sonst als Vorschlag im Tab-Fenster offen.
+     */
+    interface KiAntwortzweig {
+
+        /** Nummer und Nutzlast ROH - die Pruefung steht im Zweig. */
+        void antworte(Audience empfaenger, String nummer, String nutzlast);
+
+        /** Die Benutzung - fuer jede unvollstaendige Form des Zweigs. */
+        void hilfe(Audience empfaenger);
+    }
+
     /** Das letzte darstellbare Ende einer DATETIME-Spalte, in Epochsekunden. */
     static final long MITGLIED_BIS_HOECHSTENS = 253402300799L;
 
@@ -363,6 +383,22 @@ final class BundBefehle {
     BundBefehle mitgliedEinhaengen(Mitgliedszweig zweig) {
         if (zweig != null) {
             this.mitglied = zweig;
+        }
+        return this;
+    }
+
+    /** Der Zweig {@code ki-antwort} [R56 J56] - bis zum Einhaengen "nicht bereit". */
+    private volatile KiAntwortzweig kiAntwort = Kiauskunft.NICHT_BEREIT;
+
+    /**
+     * Haengt den Rueckweg der Auskunft ein [19.12.2026, R56 Bahn J56] - dieselbe Bauart wie
+     * {@link #mitgliedEinhaengen}; {@code null} laesst den Zweig "nicht bereit".
+     *
+     * @return dieselben Befehle, fuer den Aufruf am Ende des Baus
+     */
+    BundBefehle kiAntwortEinhaengen(KiAntwortzweig zweig) {
+        if (zweig != null) {
+            this.kiAntwort = zweig;
         }
         return this;
     }
@@ -705,6 +741,19 @@ final class BundBefehle {
                                                                                 0L,
                                                                                 MITGLIED_BIS_HOECHSTENS))
                                                                 .executes(this::mitgliedSetzen)))))))
+                // DER RUECKWEG DER AUSKUNFT [19.12.2026, R56 Bahn J56, Entwurf 10.3]: nur die
+                // Konsole - fuer jeden anderen gibt es den Zweig nicht. Die Nutzlast als
+                // greedyString und erst im Zweig geprueft: Brigadier zeigte bei einem
+                // Fehler ein Stueck davon, und eine kaputte Nutzlast soll nur eine Zeile
+                // ohne Inhalt ins Protokoll schreiben.
+                .then(Commands.literal("ki-antwort")
+                        .requires(quelle -> quelle.getSender() instanceof ConsoleCommandSender)
+                        .executes(z -> kiAntwortHilfe(z))
+                        .then(Commands.argument("nummer", StringArgumentType.word())
+                                .executes(z -> kiAntwortHilfe(z))
+                                .then(Commands.argument("nutzlast",
+                                                StringArgumentType.greedyString())
+                                        .executes(this::kiAntworten))))
                 // DER TEAM-WEG DER SPEZIALWERKZEUGE [08.12.2026, F5]: ohne Geld, eigenes
                 // Recht. Jede unvollstaendige Form hat ihr eigenes .executes (Benutzung).
                 .then(werkzeugbaum())
@@ -890,6 +939,22 @@ final class BundBefehle {
                 StringArgumentType.getString(z, "uuid"),
                 StringArgumentType.getString(z, "knoten"),
                 LongArgumentType.getLong(z, "bis")));
+    }
+
+    /** {@code ki-antwort} ohne Nutzlast - die Benutzung (nur die Konsole kommt hierher). */
+    private int kiAntwortHilfe(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
+        kiAntwort.hilfe(z.getSource().getSender());
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** {@code ki-antwort <nummer> <nutzlast>} - nur die Konsole (requires am Literal). */
+    private int kiAntworten(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
+        kiAntwort.antworte(z.getSource().getSender(),
+                StringArgumentType.getString(z, "nummer"),
+                StringArgumentType.getString(z, "nutzlast"));
+        return Command.SINGLE_SUCCESS;
     }
 
     /** {@code werkzeug geben|ersetzen <spieler> <art>} - Recht {@link #RECHT_WERKZEUG}. */

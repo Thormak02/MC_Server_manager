@@ -14,3 +14,7 @@ managed_servers/
 Anforderungen
 Uni
 code.geheimnis
+# IDE-Dateien der Java-Erweiterung von VS Code (Buildship)
+.classpath
+.project
+.settings/

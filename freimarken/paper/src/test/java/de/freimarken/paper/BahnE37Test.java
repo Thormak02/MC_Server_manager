@@ -191,6 +191,7 @@ class BahnE37Test {
             "AuktionBefehle.auktion",
             "LockmittelBefehle.lockmittel",
             "UeberfallBefehle.ueberfall", // [R49b G49b]
+            "KiFrageBefehle.frage", // [R56 J56] die Auskunft
             "WarpBefehle.warp", "WegBefehle.weg", "WerbungBefehle.werbung",
             "WerderBefehle.werder", "WettbewerbBefehle.wettbewerb", "WolkeBefehle.wolke",
             // [D40] /zweitkonten - nur das Team.

@@ -203,6 +203,7 @@ class HilfeplanTest {
                         Map.entry("auktion", AuktionBefehle.RECHT),
                         Map.entry("lockmittel", LockmittelBefehle.RECHT),
                         Map.entry("ueberfall", UeberfallBefehle.RECHT),
+                        Map.entry("frage", KiFrageBefehle.RECHT), // [R56 J56]
                         Map.entry("weg", WegBefehle.RECHT),
                         Map.entry("steuer", SteuerBefehle.RECHT),
                         Map.entry("bankfach", BankfachBefehle.RECHT),

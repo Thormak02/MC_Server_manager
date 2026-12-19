@@ -11,7 +11,10 @@
    was der Spielserver mit dem Code tut, dem Plugin (Verknuepfraeumung); was in den
    Protokollen steht, dem Starter und spielerseite/main.py. Die Nahtproben in
    test_datenschutz.py halten jeden dieser Sätze gegen seine Stelle. Hat eine Datei keine
-   Grenze, steht dort ein eigener Satz, der sich nicht auf die Grenze einer anderen stützt. #}
+   Grenze, steht dort ein eigener Satz, der sich nicht auf die Grenze einer anderen stützt.
+   Die Auskunft (KI-Fragen, auskunft.py) steht nur im Text, solange sie an ist
+   (auskunft_an, aus ki_einstellungen): Abschnitt 16 und je ein Satz in den Abschnitten 2,
+   8, 9 und 10. Ist sie aus, ist der Text derselbe wie ohne Auskunft (test_fragen.py). #}
 {% block inhalt %}
 <article class="blatt text">
   <h1>Datenschutzerklärung</h1>
@@ -39,6 +42,10 @@
       Ihrem Browser ab (Abschnitt 7).</li>
     <li>Die Seite verlangt kein Passwort. Eine Mailadresse verlangt sie nur, wenn Sie im Shop
       bestellen oder einen Vertrag widerrufen oder kündigen (Abschnitt 14).</li>
+    {% if auskunft_an %}
+    <li>Verknüpfte Spieler können der Auskunft Fragen zum Spiel stellen. Die Antwort schreibt
+      eine KI; dafür geht nur der Fragetext an einen Dienst in den USA (Abschnitt 16).</li>
+    {% endif %}
   </ul>
 
   <h2>3. Betrieb, Protokolle und Schutz vor Missbrauch</h2>
@@ -222,6 +229,9 @@
       lässt (Abschnitt 3).</li>
     <li>Shop und Bestellungen: wie in Abschnitt 14 beschrieben.</li>
     <li>Entbannungsantrag: wie in Abschnitt 15 beschrieben.</li>
+    {% if auskunft_an %}
+    <li>Fragen an die Auskunft: wie in Abschnitt 16 beschrieben.</li>
+    {% endif %}
     <li>Kopfbilder der Karte: ohne Frist. BlueMap ersetzt ein Kopfbild bei einem späteren
       Beitritt des Spielers und entfernt es von sich aus nur, wenn es dabei von Mojang keinen
       Skin bekommt. Auf Wunsch löscht der Betreiber es (Abschnitt 11).</li>
@@ -245,15 +255,19 @@
   </ul>
 
   <h2>9. Empfänger und Drittländer</h2>
-  <p>Außer beim Shop gibt die Seite keine Daten an Dritte weiter. Beteiligt sind sonst nur
+  <p>Außer beim Shop{% if auskunft_an %} und bei der Auskunft{% endif %} gibt die Seite keine Daten an Dritte weiter. Beteiligt sind sonst nur
     die Namensauflösung (Abschnitt 4) und, für die Kopfbilder der Karte, Mojang (Mojang AB,
     Schweden, ein Unternehmen von Microsoft): Tritt ein Spieler bei, übermittelt der Server
     dorthin seine Minecraft-Kennung, um den Skin abzurufen (Abschnitt 7, dort auch
     Rechtsgrundlage und berechtigtes Interesse). Beim Shop kommen PayPal und der
-    Mailanbieter des Betreibers hinzu (Abschnitt 14).</p>
+    Mailanbieter des Betreibers hinzu (Abschnitt 14).{% if auskunft_an %} Bei der Auskunft
+    kommt Anthropic (USA) hinzu, das den Fragetext ohne Angaben zu Ihrer Person erhält
+    (Abschnitt 16).{% endif %}</p>
 
   <h2>10. Keine automatisierte Entscheidungsfindung</h2>
-  <p>Die Seite trifft keine Entscheidungen im Sinne von Art. 22 DSGVO.</p>
+  <p>Die Seite trifft keine Entscheidungen im Sinne von Art. 22 DSGVO.{% if auskunft_an %}
+    Auch eine Antwort der Auskunft (Abschnitt 16) ist keine: Sie beantwortet nur Ihre Frage
+    und bewirkt nichts im Spiel.{% endif %}</p>
 
   <h2>11. Ihre Rechte</h2>
   <p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16),
@@ -366,6 +380,57 @@
       Team als fremd verwirft, löscht die Seite sofort – jeweils spätestens
       {{ eigen_takt }} danach.</li>
   </ul>
-  <p class="leise">Stand: 12.12.2026</p>
+  {% if auskunft_an %}
+
+  {# PRUEFEN LASSEN (Entwurf docs/entwurf_ki_assistent.md, Abschnitt 7) vor dem Start:
+     - Ist der Auftragsverarbeitungsvertrag (DPA) von Anthropic in der Console angenommen?
+     - Trägt die Übermittlung in die USA noch (Standardvertragsklauseln oder Data Privacy
+       Framework)? Der Satz unten nennt die Standardvertragsklauseln wie die Erklärung des
+       Spielservers.
+     - Wie lange bewahrt Anthropic API-Ein- und -Ausgaben auf? Der Text sagt dazu nichts.
+     - Rechtsgrundlage lit. f auch bei minderjährigen Spielern (Art. 8 DSGVO)?
+     - Gesundheits- oder andere Art.-9-Angaben, die jemand in die Frage tippt: Reicht der
+       Hinweis neben dem Eingabefeld?
+     - KI-Kennzeichnung: Transparenzpflicht nach Art. 50 KI-Verordnung (ab wann sie gilt;
+       der Betreiber baut den Assistenten selbst und ist womöglich "Anbieter").
+     - Eintrag im Verzeichnis der Verarbeitungstätigkeiten. #}
+  <h2>16. Fragen an die Auskunft (KI)</h2>
+  <p>Verknüpfte Spieler können auf der Seite unter <a href="/fragen">Auskunft</a> – und im
+    Spiel mit <code>/frage</code> – Fragen zu Regeln, Befehlen, Orten und Wirtschaft des
+    Servers stellen. Die Antwort schreibt ein KI-Modell; jede Antwort ist als Antwort einer KI
+    gekennzeichnet. Verbindlich sind die Regeln und das Team.</p>
+  <ul>
+    <li><strong>Was gespeichert wird:</strong> je Frage eine Fragenummer, Ihre
+      Minecraft-Kennung (UUID), der Fragetext und der Zeitpunkt; dazu die Antwort mit ihrem
+      Zustand, ihren Verweisen ins Wiki und dem Zeitpunkt der Antwort. Mit der Kennung zeigt
+      die Seite Ihnen Ihre Fragen und zählt, wie viele Sie an einem Tag stellen. Zum Schutz
+      vor Missbrauch zählt sie Fragen außerdem je IP-Adresse, nur im Arbeitsspeicher und wie
+      bei der Code-Eingabe (Abschnitt 3): bis Ihre letzte Frage {{ bremse_fenster }}
+      zurückliegt, gelöscht spätestens {{ bremse_takt }} danach.</li>
+    <li><strong>Was hinausgeht und was nicht:</strong> Die Fragen beantwortet die Verwaltung
+      des Servers, die auf demselben Rechner läuft. Sie schickt dafür nur den Fragetext an
+      die Anthropic, PBC (USA), die das KI-Modell betreibt und den Text in unserem Auftrag
+      verarbeitet (Auftragsverarbeiter nach Art. 28 DSGVO). Vorher ersetzt sie die Namen
+      bekannter Spieler, soweit sie sie erkennt, durch „ein Spieler“ und entfernt
+      IP-Adressen. Ihr Spielername, Ihre Minecraft-Kennung, Ihre IP-Adresse und Ihre
+      Spieldaten gehen nicht hinaus. Was Sie selbst in die Frage schreiben, geht aber mit
+      hinaus – schreiben Sie darum keine persönlichen Angaben hinein. Die Übermittlung in
+      die USA stützt sich auf die Standardvertragsklauseln der EU (Art. 46 DSGVO).</li>
+    <li><strong>Zweck und Rechtsgrundlage:</strong> Hilfe zum Spiel, nur auf Ihre Frage hin.
+      Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse ist, Spielern
+      Fragen zu Regeln und Bedienung des Servers schnell zu beantworten, ohne dass sie auf
+      das Team warten. Sie können widersprechen (Abschnitt 11); fragen Sie nicht, wird auch
+      nichts verarbeitet.</li>
+    <li><strong>Wer sie liest:</strong> Die Antwort sehen nur Sie. Die Administratoren des
+      Servers können Fragen und Antworten während der Speicherdauer in der Verwaltung
+      nachlesen, etwa um eine gemeldete Antwort zu prüfen.</li>
+    <li><strong>Speicherdauer:</strong> Die Seite löscht eine Frage {{ auskunft_tage }} nach
+      der Frage, spätestens {{ eigen_takt }} danach; die Verwaltung des Servers löscht die
+      Antwort nach derselben Frist.</li>
+    <li><strong>Keine automatisierte Entscheidung:</strong> Eine Antwort ist eine Auskunft,
+      keine Entscheidung über Sie im Sinne von Art. 22 DSGVO.</li>
+  </ul>
+  {% endif %}
+  <p class="leise">Stand: {% if auskunft_an %}19.12.2026{% else %}12.12.2026{% endif %}</p>
 </article>
 {% endblock %}

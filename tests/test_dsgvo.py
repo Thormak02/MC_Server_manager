@@ -121,6 +121,11 @@ def test_40g_der_plan_ist_gueltig_und_loescht_nie_echtgeld():
     assert ds.regel_fuer(plan, "freimarken", "fertigkeit_kurve")["regel"] == "behalten"
     # 44k-n: die Shopbesitzer-Meldung (Schema 119) - Einstellung und offener Umsatz
     assert ds.regel_fuer(plan, "freimarken", "shop_meldung")["regel"] == "loeschen"
+    # [R56] Die Auskunft (KI): Plugin-Schritt 127, Seiten-Schritte 12-14, Manager-Arbeitsbuch.
+    for schema, tabelle in (("freimarken", "ki_fragen"), ("freimarken", "ki_hinweis"),
+                            ("spielerseite", "ki_fragen"), ("spielerseite", "ki_antworten"),
+                            ("manager", "ki_spieler_vorgaenge")):
+        assert ds.regel_fuer(plan, schema, tabelle)["regel"] == "loeschen", tabelle
     roh = ds.PLAN_DATEI.read_bytes()
     assert roh == roh.decode("ascii").encode("ascii") and b"\r" not in roh
 

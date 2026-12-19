@@ -1,7 +1,7 @@
-"""Der einzige Weg zu einem KI-Aufruf - hier laufen alle Schranken zusammen.
+"""Der Weg zu einem KI-Aufruf fuer Manager-Nutzer - hier laufen alle Schranken zusammen.
 
-Keine Funktion ruft den Anbieter selbst auf. Alles geht durch ``frage()``, und zwar in
-dieser Reihenfolge:
+Keine Funktion fuer Manager-Nutzer ruft den Anbieter selbst auf. Alles geht durch
+``frage()``, und zwar in dieser Reihenfolge:
 
 1. **Darf das sein?** Abschaltung, Rolle, Rate Limit, Monatsdeckel
    (``ai_budget_service.pruefe_erlaubt``). Scheitert das, kostet der Aufruf nichts.
@@ -16,6 +16,14 @@ Werkzeuge (der freie Agent) werden hier als Absicht zurueckgegeben, nicht ausgef
 Entscheidung des Nutzers ist "Vorschlagen, du bestaetigst". ``frage()`` liefert in
 ``werkzeug_aufrufe``, was die KI TUN will; ausgefuehrt wird das erst von der Oberflaeche,
 nach einem Klick und durch dieselben Rechtepruefungen wie ein normaler Klick.
+
+DER ZWEITE WEG: die Spieler-Auskunft (``ki_spieler_service``, gerufen vom Takt
+``ki_spieler_takt_service``). Sie laeuft BEWUSST NEBEN ``frage()``: Hier braucht es einen
+Manager-``User`` mit Rolle, und der Systemauftrag ist der des Server-Admins - Spieler haben
+weder das eine noch duerfen sie das andere bekommen. Gemeinsam sind der Anbieter
+(``ai_provider_service``), das Budget (``ai_budget_service.pruefe_deckel_und_reserviere``,
+``buche_ab``; Funktion ``spieler_assistent`` ohne ``user_id``) und ``ai_privacy_service``.
+Einen dritten Weg gibt es nicht.
 """
 
 from __future__ import annotations

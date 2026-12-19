@@ -42,6 +42,9 @@ class Laufzeit:
     vertragsbremse: Bremse
     # Fuer den Entbannungsantrag eine eigene, nur je Adresse: Jede Abgabe zaehlt.
     antragsbremse: Bremse
+    # Fuer die Auskunft (KI-Fragen, auskunft.py) eine eigene, nur je Adresse: Jede Frage
+    # zaehlt. Eine gemeinsame mit der Code-Eingabe sperrte deren Gesamtgrenze fuer alle.
+    fragebremse: Bremse
     sitzungen: Sitzungen
     vorlagen: Jinja2Templates
     oeffentlich: Zwischenspeicher
@@ -52,6 +55,14 @@ class Laufzeit:
     # [S48] Liest die Geheimnisse bei jeder Aenderung der Zugangsdatei neu; None nur in
     # Proben (dann gilt code_geheimnis fuer die Ablage und es gibt kein gemeinsames).
     codegeheimnisse: Any = None
+    # Ist die Auskunft an (ki_einstellungen, Schreiber Manager)? Der zuletzt gelesene Stand -
+    # NUR fuer den Eintrag in der Navigation: ``darstellung.zeige`` fragt dafuer keine
+    # Datenbank. Aufgefrischt im Takt (aufraeumen.py) und bei jedem Lesen der Schalter auf
+    # /fragen und den Datenschutzseiten. Ab dem Start aus, bis der erste Lauf ihn gelesen hat.
+    auskunft_an: bool = False
+    # Nennen die Datenschutzerklaerungen die Auskunft (Schalter.in_erklaerung)? Der zuletzt
+    # gelesene Stand - nur, wenn die Datenbank beim Rendern nicht antwortet.
+    auskunft_erklaerung: bool = False
 
     def geheimnisse(self) -> tuple[bytes | None, bytes | None, tuple[bytes, ...]]:
         """(ablage, geteilt, frueher) - siehe zugang.Codegeheimnisse."""

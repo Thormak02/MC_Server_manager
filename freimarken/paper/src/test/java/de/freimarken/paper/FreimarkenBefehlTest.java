@@ -681,6 +681,10 @@ class FreimarkenBefehlTest {
                     + " einem ungewissen Werkzeugkauf. Die Protokollzeile des Schmieds nennt"
                     + " ihn dort, wo er gebraucht wird; die Verwaltungszeile liest, wer ihn"
                     + " gar nicht benutzen darf.",
+            "ki-antwort", "Nur fuer den MANAGER an der Konsole [19.12.2026, R56 J56]:"
+                    + " der Rueckweg der Auskunft. Fuer jeden anderen Absender gibt"
+                    + " es den Zweig nicht - in einer Zeile, die Menschen lesen,"
+                    + " waere er ein Befehl, der ihnen nie gelingt.",
             "freischaltung","Nur fuer den MANAGER an der Konsole [Plan 12b.7]:"
                     + " Er sendet ihn nach der bestaetigten Zahlung, und im Spiel"
                     + " sagt der Zweig jedem ab. Die Verwaltungszeile liest ein"

@@ -8461,6 +8461,64 @@ class BildGleichTest {
         assertEquals(3, tabelleR53().size());
     }
 
+    /**
+     * Die Auskunft im Chat [19.12.2026, R56 J56] - eigene Tafel. {text} in ki.antwort.text
+     * ist die Modellantwort: Sie bleibt Text, ein Tag darin wirkt nicht.
+     */
+    private static List<Zeile> tabelleJ56() {
+        return List.of(
+                new Zeile(KiSatz.GESCHLOSSEN, 1L, Einsatz.keine(),
+                        "&#e3c57eDie Auskunft ist gerade geschlossen."),
+                new Zeile(KiSatz.BENUTZUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfFrag die Auskunft: &#edf1f3/frage <deine Frage>&#a5b4bf - zu Regeln, Befehlen, Orten und Wirtschaft."),
+                new Zeile(KiSatz.ZU_LANG, 1L, Einsatz.von("laenge", 200L),
+                        "&#d9564dBitte kuerzer fragen - hoechstens 200 Zeichen."),
+                new Zeile(KiSatz.ABKLINGZEIT, 0L, Einsatz.von("sekunden", 0L),
+                        "&#e3c57eEinen Moment - deine naechste Frage geht in 0 Sekunden."),
+                new Zeile(KiSatz.ABKLINGZEIT, 1L, Einsatz.von("sekunden", 1L),
+                        "&#e3c57eEinen Moment - deine naechste Frage geht in 1 Sekunde."),
+                new Zeile(KiSatz.ABKLINGZEIT, 2L, Einsatz.von("sekunden", 20L),
+                        "&#e3c57eEinen Moment - deine naechste Frage geht in 20 Sekunden."),
+                new Zeile(KiSatz.TAGESGRENZE, 1L, Einsatz.von("grenze", 20L),
+                        "&#e3c57eDu hast heute schon 20 Fragen gestellt (Seite und Chat zusammen). Morgen geht es weiter - bis dahin helfen /hilfe und das Wiki."),
+                new Zeile(KiSatz.UNTERWEGS, 1L, Einsatz.von("nr", 3L).mit("grenze", 20L),
+                        "&#73bf96Deine Frage ist unterwegs - Frage 3 von 20 heute."),
+                new Zeile(KiSatz.HINWEIS, 1L, Einsatz.keine(),
+                        "&#c6a15bDie Auskunft ist eine KI.\n&#a5b4bfNur der Text deiner Frage geht an Anthropic in den USA - ohne deinen Namen und ohne Daten ueber dich. Schreib bitte keine persoenlichen Angaben in die Frage."),
+                new Zeile(KiSatz.HINWEIS_DATENSCHUTZ, 1L, Einsatz.von("adresse", "https://die-freimarken.mc.friedrich-dietrich.de/datenschutz/spielserver"),
+                        "&#a5b4bfMehr dazu in der Datenschutzerklaerung: &#edf1f3https://die-freimarken.mc.friedrich-dietrich.de/datenschutz/spielserver"),
+                new Zeile(KiSatz.HINWEIS_VERSTANDEN, 1L, Einsatz.keine(),
+                        "&#73bf96[Verstanden]&#6e7a82 - danach stell deine Frage noch einmal."),
+                new Zeile(KiSatz.KLICK_VERSTANDEN, 1L, Einsatz.keine(),
+                        "&#a5b4bfKlick: Hinweis bestaetigen (/frage ok)"),
+                new Zeile(KiSatz.BESTAETIGT, 1L, Einsatz.keine(),
+                        "&#73bf96Danke. Jetzt kannst du fragen: /frage <deine Frage>"),
+                new Zeile(KiSatz.ANTWORT, 1L, Einsatz.von("text", "Mit /parzelle nehmen <red>rot</red>."),
+                        "&#e3c57e[Auskunft] &#a5b4bfMit /parzelle nehmen <red>rot</red>."),
+                new Zeile(KiSatz.WIKI, 1L, Einsatz.von("seite", "grundstuecke"),
+                        "&#a5b4bfMehr im Wiki: &#edf1f3grundstuecke"),
+                new Zeile(KiSatz.FUSS, 1L, Einsatz.keine(),
+                        "&#6e7a82KI-Antwort, ohne Gewaehr"),
+                new Zeile(KiSatz.FEST_FREMD, 1L, Einsatz.keine(),
+                        "&#e3c57e[Auskunft] &#a5b4bfIch beantworte nur Fragen zum Freimarkenbund: Regeln, Befehle, Orte, Wirtschaft."),
+                new Zeile(KiSatz.FEST_ABGELEHNT, 1L, Einsatz.keine(),
+                        "&#e3c57e[Auskunft] &#a5b4bfDazu kann ich nichts sagen."),
+                new Zeile(KiSatz.FEST_ALLE_GRENZE, 1L, Einsatz.keine(),
+                        "&#e3c57e[Auskunft] &#a5b4bfHeute sind schon sehr viele Fragen gestellt worden. Morgen geht es weiter - bis dahin helfen /hilfe und das Wiki."),
+                new Zeile(KiSatz.FEST_PAUSE, 1L, Einsatz.keine(),
+                        "&#e3c57e[Auskunft] &#a5b4bfDie Auskunft macht fuer diesen Monat Pause. /hilfe und das Wiki helfen weiter."),
+                new Zeile(KiSatz.FEST_ZU_LANG, 1L, Einsatz.keine(),
+                        "&#e3c57e[Auskunft] &#a5b4bfDie Antwort wurde zu lang - frag bitte genauer."),
+                new Zeile(KiSatz.FEST_STOERUNG, 1L, Einsatz.keine(),
+                        "&#e3c57e[Auskunft] &#a5b4bfGerade keine Antwort moeglich - versuch es spaeter. Die Frage zaehlt nicht."));
+    }
+
+    @Test
+    @DisplayName("11j56 - die Tafel J56 haelt 22 Zeilen")
+    void tabelleJ56HatAlleZeilen() {
+        assertEquals(22, tabelleJ56().size());
+    }
+
     @Test
     @DisplayName("11g49 - die Tafel G49 haelt 27 Zeilen")
     void tabelleG49HatAlleZeilen() {
@@ -8592,7 +8650,7 @@ class BildGleichTest {
             "tabelleBahnK44", "tabelleShopmeldungK44", "tabelleGegnerQ45", "tabelleBahnV45",
             "tabelleK48", "tabelleB48", "tabelleD49", "tabelleE49", "tabelleC49", "tabelleF49",
             "tabelleG49", "tabelleF49b", "tabelleF49c", "tabelleG49b", "tabelleA50", "tabelleB50",
-            "tabelleF50", "tabelleB52", "tabelleR53"})
+            "tabelleF50", "tabelleB52", "tabelleR53", "tabelleJ56"})
     @DisplayName("11 - jede Zeile der Tabelle ist zeichengleich dem heutigen Bild")
     void bildIstZeichengleich(Zeile zeile) {
         Sprache sprache = Sprachprobe.spracheAusDemJar();
@@ -8657,6 +8715,7 @@ class BildGleichTest {
         tabelleB50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 B50]
         tabelleB52().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R52 B52]
         tabelleR53().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R53 R53]
+        tabelleJ56().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R56 J56]
         tabelleF50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 F50]
         // assertEquals auf die MENGE und nicht contains: Rot, wenn ein Schluessel keine
         // Zeile hat (Menge zu klein) UND wenn eine Zeile zu einem Schluessel steht, den es

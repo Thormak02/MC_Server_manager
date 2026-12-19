@@ -3627,6 +3627,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteRunde49Ein();
         // Hilfe und Wiki [10.12.2026, F32]: hilfe: lesen, /help umlenken.
         richteHilfeEin();
+        // Die Auskunft im Chat [R56 J56]: ki_assistent: lesen, offene Fragen verfallen,
+        // Zustellung beim Betreten, stuendlicher Aufraeumlauf. NACH der Hilfe (Wiki-Adresse).
+        richteKiAuskunftEin();
         // Die Rangwache [Schritt 12 Teil C/D]. OHNE DIESE ZWEI ZEILEN ist die ganze
         // Leiter unsichtbar wirkungslos: Teil A rechnet, Teil B liest, Teil C legt
         // ab - und kein Spieler merkt davon etwas. Tafel 31cr haelt sie fest.
@@ -6019,6 +6022,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         List.of()));
             }
             // BAHN-V45-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
+            // /frage [R56 J56] - die Auskunft. Immer angemeldet; ohne Auskunft oder bei
+            // ki_assistent.an: false antwortet sie "geschlossen".
+            angemeldet.addAll(verzeichnis.register(
+                    new KiFrageBefehle(() -> kiauskunft, sprache).frage(),
+                    sprache.wort(BundSatz.BEFEHL_FRAGE, Einsatz.keine()),
+                    List.of()));
+            // BAHN-J56-BEFEHLE: neue Eintraege direkt UEBER dieser Zeile
 
             // Diese Zeile ist nicht Zierde. /parzelle und /mark sind spielerpflichtig, und
             // auf der Konsole antwortet ein spielerpflichtiger Befehl wortgleich wie ein
@@ -6110,6 +6120,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 freischaltzweig(),
                 grenze.vonNummer(), grenze.bisNummer(), this::stelleFigurenNeu)
                 .mitgliedEinhaengen(mitgliedszweig)
+                // [R56 J56] freimarken ki-antwort - nur die Konsole.
+                .kiAntwortEinhaengen(kiauskunft)
                 .vorgabenEinhaengen(Vorgabeabgleich.zeigezweig(this),
                         Vorgabeabgleich.okzweig(this))
                 // [F37] Das FELD beim Aufruf lesen: ohne Markstadt keine Parzellenbefehle.
@@ -6763,6 +6775,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         geaendert.addAll(uebernimmHochwald(getConfig()));
         geaendert.addAll(uebernimmChunkgrenze(getConfig(), false));
         geaendert.addAll(uebernimmHilfe(getConfig()));
+        geaendert.addAll(uebernimmKiAssistent(getConfig())); // [R56 J56]
         geaendert.addAll(uebernimmRunde49(getConfig())); // Runde 49 [N49]
         geaendert.addAll(Blockbuchstand.hinweis(blockbuchstart, getConfig())); // [R50 G50]
         if (geaendert.isEmpty()) {
@@ -10767,6 +10780,67 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     + " Zeilen (ohne Namen zeigt /hilfe den Schluessel, ohne Text nur die"
                     + " Befehle): " + String.join(", ", fehlen));
         }
+    }
+
+    // --- Die Auskunft im Chat [19.12.2026, R56 J56] ----------------------------------------
+
+    /** {@code ki_assistent:} [R56 J56] - beim Start und bei jedem Neuladen gelesen. */
+    private volatile Kiwerte kiwerte = Kiwerte.VORGABE;
+
+    /** Die Auskunft - {@code null} bis richteKiAuskunftEin (dann "geschlossen"). */
+    private Kiauskunft kiauskunft;
+
+    /**
+     * DIE AUSKUNFT IM CHAT [R56 J56, Entwurf KI-Assistent 2.2 und 10]: liest
+     * {@code ki_assistent:}, baut die Auskunft (OHNE Datenbank ohne Ablage - dann bleibt sie
+     * zu, denn der Manager liest die Fragen aus dem Spielschema), laesst offene Fragen des
+     * letzten Laufs verfallen, meldet die Zustellung beim Betreten an und den stuendlichen
+     * Aufraeumlauf (eine Minute nach dem Start, dann stuendlich). Die Datenbank arbeitet im
+     * Hintergrund, gesendet wird im Hauptfaden.
+     */
+    private void richteKiAuskunftEin() {
+        Kiliste.Ergebnis gelesen = Kiliste.ausKonfiguration(getConfig());
+        gelesen.klagen().forEach(getLogger()::severe);
+        kiwerte = gelesen.werte();
+        de.freimarken.kern.Kifrageablage ablage = datenbank == null ? null
+                : new de.freimarken.daten.MariaKiFragen(datenbank);
+        kiauskunft = new Kiauskunft(ablage, () -> kiwerte, () -> hilfewerte.wikiAdresse(),
+                sprache, wer -> getServer().getPlayer(wer), Mitgliedsfrage::istMitglied,
+                new Kiauskunft.Faeden() {
+                    @Override
+                    public void hintergrund(Runnable arbeit) {
+                        if (isEnabled()) {
+                            getServer().getScheduler().runTaskAsynchronously(
+                                    FreimarkenPlugin.this, arbeit);
+                        }
+                    }
+
+                    @Override
+                    public void haupt(Runnable arbeit) {
+                        // Ein spaeter Rueckruf nach dem Abschalten ist kein Fehler.
+                        if (isEnabled()) {
+                            getServer().getScheduler().runTask(FreimarkenPlugin.this, arbeit);
+                        }
+                    }
+                }, uhr::instant, System::nanoTime,
+                () -> wirtschaft == null ? java.time.ZoneId.of("Europe/Berlin")
+                        : wirtschaft.werte().zeit().zone(), getLogger());
+        kiauskunft.beimStart();
+        getServer().getPluginManager().registerEvents(kiauskunft, this);
+        getServer().getScheduler().runTaskTimer(this, kiauskunft::takt, 1_200L, 72_000L);
+        getLogger().info("Auskunft (/frage): " + (kiauskunft.offen() ? "an" : "aus")
+                + (ablage == null ? " - ohne Datenbank bleibt sie zu" : "") + ".");
+    }
+
+    /** Uebernimmt {@code ki_assistent:} beim Neuladen - je geaendertem Wert eine Zeile. */
+    private List<String> uebernimmKiAssistent(
+            org.bukkit.configuration.ConfigurationSection datei) {
+        Kiliste.Ergebnis gelesen = Kiliste.ausKonfiguration(datei);
+        gelesen.klagen().forEach(getLogger()::severe);
+        List<String> zeilen = new ArrayList<>(Kiwerte.neuladezeilen(kiwerte, gelesen.werte()));
+        zeilen.addAll(gelesen.klagen());
+        kiwerte = gelesen.werte();
+        return zeilen;
     }
 
     // --- Bahn E [09.12.2026, R12] ---------------------------------------------------------

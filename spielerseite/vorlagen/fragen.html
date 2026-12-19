@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{# Die Auskunft (seiten/fragen.py, auskunft.py). Fragetext und Antwort sind fremder Text -
+   die Frage vom Spieler, die Antwort von einer KI - und werden maskiert eingesetzt, nie als
+   HTML oder Markdown gedeutet. Die Antwort steht in Absätzen (auskunft.absaetze); Verweise
+   nur auf Wiki-Seiten, die es gibt (auskunft.wiki_verweise), gebaut wie jeder Wiki-Link.
+   Eine offene Frage lädt sich ohne Skript neu (meta refresh), bis auskunft.GEDULD vorbei
+   ist. #}
+{% block kopf %}
+{% if neu_laden %}
+<meta http-equiv="refresh" content="{{ neu_laden }}">
+{% endif %}
+{% endblock %}
+{% block inhalt %}
+<section class="blatt schmal">
+  <h1>Auskunft</h1>
+  {% if fehler %}
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% endif %}
+
+  {% if frage %}
+  <p class="vorzeile"><a href="/fragen">Alle deine Fragen</a></p>
+  <p class="leise">Deine Frage vom {{ frage.gestellt_am|zeit }}:</p>
+  <p class="grund">{{ frage.text }}</p>
+  {% if frage.zustand == "beantwortet" %}
+  <div class="hinweis" role="status">
+    {% for absatz in frage.absaetze %}
+    <p>{{ absatz }}</p>
+    {% endfor %}
+    {% if frage.verweise %}
+    <p>Mehr im Wiki:
+      {% for v in frage.verweise %}
+      <a href="/wiki/{{ v.name }}">{{ v.titel }}</a>{% if not loop.last %} · {% endif %}
+      {% endfor %}
+    </p>
+    {% endif %}
+    <p class="leise">{{ fusszeile }}</p>
+  </div>
+  {% elif frage.offen %}
+  {% if dauert %}
+  <p class="hinweis" role="status">{{ satz_dauert }}</p>
+  {% else %}
+  <p class="hinweis" role="status">{{ satz_wartet }} Die Seite lädt sich von selbst neu.</p>
+  {% endif %}
+  {% else %}
+  <p class="hinweis" role="status">{{ frage.satz }}</p>
+  {% endif %}
+
+  {% elif besucher %}
+  {% if not fehler %}
+  {% if schalter and not schalter.offen %}
+  <p class="hinweis" role="status">{{ geschlossen if not schalter.an else pause }}</p>
+  {% endif %}
+  <p>Die Auskunft beantwortet Fragen zu Regeln, Befehlen, Orten und Wirtschaft im
+    Freimarkenbund. Fragen kann, wer sein Minecraft-Konto
+    <a href="/verknuepfen">mit der Seite verknüpft</a> hat.</p>
+  <p>Viele Antworten stehen schon im <a href="/wiki">Wiki</a>.</p>
+  {% endif %}
+
+  {% elif schalter %}
+  <p>Frag die Auskunft nach Regeln, Befehlen, Orten und Wirtschaft im Freimarkenbund. Jede
+    Frage steht für sich; die Antwort kommt nach wenigen Sekunden. Viele Antworten stehen
+    auch im <a href="/wiki">Wiki</a>.</p>
+  {% if not schalter.an %}
+  <p class="hinweis" role="status">{{ geschlossen }}</p>
+  {% elif schalter.pause %}
+  <p class="hinweis" role="status">{{ pause }}</p>
+  {% elif stand.rest == 0 %}
+  {% if absage and absage != tagesgrenze %}
+  <p class="hinweis warnung" role="alert">{{ absage }}</p>
+  {% endif %}
+  <p class="hinweis" role="status">{{ tagesgrenze }}</p>
+  {% else %}
+  {% if absage %}
+  <p class="hinweis warnung" role="alert">{{ absage }}</p>
+  {% endif %}
+  <form method="post" action="/fragen" class="bestellformular">
+    <label for="text">Deine Frage (höchstens {{ hoechstens }} Zeichen)</label>
+    <textarea id="text" name="text" rows="4" maxlength="{{ hoechstens }}"
+              required>{{ text }}</textarea>
+    <p class="leise">Die Antwort schreibt eine KI. Dafür geht nur dein Fragetext an Anthropic
+      in den USA – dein Name und deine Kennung nicht. Schreib keine persönlichen Angaben in
+      die Frage. Mehr in der <a href="/datenschutz">Datenschutzerklärung</a>.</p>
+    <p>{% if stand.rest == 1 %}Heute noch 1 Frage.{% else %}Heute noch {{ stand.rest }} Fragen.{% endif %}</p>
+    <button type="submit">Frage stellen</button>
+  </form>
+  {% endif %}
+
+  <h2>Meine Fragen</h2>
+  {% if not meine %}
+  <p class="leise">Du hast in den letzten {{ aufbewahrung_tage }} Tagen nichts gefragt.</p>
+  {% else %}
+  <p class="leise">Die Fragen der letzten {{ aufbewahrung_tage }} Tage, neueste zuerst;
+    danach werden sie gelöscht.{% if meine|length >= meine_hoechstens %} Gezeigt sind die
+    neuesten {{ meine_hoechstens }}.{% endif %}</p>
+  <ol class="meldungen">
+    {% for m in meine %}
+    <li class="meldung">
+      <div class="meldung-kopf">
+        <a class="nummer" href="/fragen/{{ m.nummer }}">{{ m.nummer }}</a>
+        <span class="stand">{{ kurz.get(m.zustand, kurz["stoerung"]) }}</span>
+      </div>
+      <p class="grund">{{ m.text }}</p>
+      <p class="leise">gefragt {{ m.gestellt_am|zeit }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

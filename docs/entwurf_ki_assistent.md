@@ -42,7 +42,7 @@ Manager-Takt (alle 3 s) ── liest neue Fragen ──► Schranken ──► C
   Verweise prüft der Manager gegen den Wiki-Ordner, die Seite baut den Link wie jeden anderen
   Wiki-Link. Das Modell liefert kein HTML und kein Markdown, die Seite setzt alles mit
   Autoescape ein. Feste Fußzeile: „Antwort einer KI – verbindlich sind Regeln und Team."
-- „Meine Fragen" zeigt die eigenen Fragen der letzten 7 Tage.
+- „Meine Fragen" zeigt die eigenen Fragen der letzten 30 Tage.
 - Die Seite funktioniert auch, wenn der Spielserver schläft (Manager und Datenbank laufen).
 - Dauer: Takt bis 3 s plus Modell 1–3 s, zusammen etwa 2–6 s bei leerer Warteschlange.
   Gleichzeitige Fragen arbeitet der Takt mit bis zu 3 Aufrufen nebeneinander ab. Jeder Aufruf
@@ -220,12 +220,15 @@ prüfen dieselben Werte vorab, damit der Spieler sofort Bescheid bekommt.
    - `ai.aktiv` (global, gibt es schon)
    - `ai.funktion.spieler_assistent` (neuer Eintrag in `FUNKTIONEN`)
    - je Kanal „Seite" und „Chat" (neu)
-   - Plugin: `ki_assistent.an` in der `config.yml`. Das sind Stammdaten: Der Manager schreibt
-     sie, sie gelten nach `/freimarken neuladen`.
+   - Plugin: `ki_assistent.an` in der `config.yml`. Gebaut (R56): Der Manager schreibt ihn
+     NICHT; der Betreiber setzt ihn im Freimarken-Konfigurationseditor (oder von Hand), er
+     gilt nach `/freimarken neuladen`. Der Reiter KI zeigt ihn je Server und warnt, wenn er
+     nicht zum Manager-Schalter „Kanal Chat“ passt.
 2. **Länge:** Seite 500, Chat 200 Zeichen.
 3. **Abklingzeit:** im Chat 30 s, auf der Seite die vorhandene `Bremse` je Adresse.
-4. **Je Spieler und Kalendertag** (`zeit.zone`, Europe/Berlin): **10 Fragen**, beide Kanäle
-   zusammen.
+4. **Je Spieler und Kalendertag** (`zeit.zone`, Europe/Berlin): **20 Fragen**, für Mitglieder
+   (laufende Stufe Förderer oder Stifter, siehe 10.6) **40**, beide Kanäle zusammen. Beide
+   Werte im Manager änderbar.
    - Gezählt wird nach UUID in den Fragetabellen und **nicht** über `ai_usages`.
      `pruefe_erlaubt` lehnt jede Rolle unter Moderator ab, und `aufrufe_seit(None)` liefert 0.
    - Beide Kanäle zusammen zählt **nur der Manager**, denn er liest beide Schemata. Seite und
@@ -233,7 +236,7 @@ prüfen dieselben Werte vorab, damit der Spieler sofort Bescheid bekommt.
      jemand sein Kontingent im anderen Kanal verbraucht, lehnt der Manager ab, und der
      Spieler liest den Tagesgrenzen-Satz mit dem Zusatz „Seite und Chat zusammen".
    - Themenfremde Fragen zählen mit, gescheiterte Aufrufe nicht.
-5. **Alle Spieler je Tag:** 1.000 Fragen. Das schützt gegen Zweitkonten und Fluten.
+5. **Alle Spieler je Tag:** 1.000 Fragen (Vorgabe, im Manager änderbar). Das schützt gegen Zweitkonten und Fluten.
 6. **Unterdeckel der Funktion:** 25 $ im Monat (`ai.spieler_assistent.deckel_cent`, neu),
    summiert aus `ai_usages` mit `funktion = spieler_assistent`.
 7. **Monatsdeckel:** 200 $ (gibt es schon). Es greift, was zuerst erreicht ist.
@@ -249,20 +252,20 @@ prüfen dieselben Werte vorab, damit der Spieler sofort Bescheid bekommt.
 
 | Lage | Text |
 |---|---|
-| Tagesgrenze | „Du hast heute schon 10 Fragen gestellt. Morgen geht es weiter – bis dahin helfen `/hilfe` und das Wiki." |
+| Tagesgrenze | „Du hast heute schon {grenze} Fragen gestellt. Morgen geht es weiter – bis dahin helfen `/hilfe` und das Wiki." |
 | Unterdeckel/Monatsdeckel | „Die Auskunft macht für diesen Monat Pause. `/hilfe` und das Wiki helfen weiter." |
 | abgeschaltet | Chat: „Die Auskunft ist gerade geschlossen." · Seite: Formular weg, Satz an seiner Stelle |
 | Abklingzeit | „Einen Moment – deine nächste Frage geht in 20 Sekunden." |
 | zu lang | „Bitte kürzer fragen – höchstens 200 Zeichen." |
 | themenfremd | „Ich beantworte nur Fragen zum Freimarkenbund: Regeln, Befehle, Orte, Wirtschaft." |
 | Störung | „Gerade keine Antwort möglich – versuch es später. Die Frage zählt nicht." |
-| Tagesrest | Seite: „Heute noch 7 Fragen." · Chat: in der Bestätigung „Frage 3 von 10 heute" |
+| Tagesrest | Seite: „Heute noch {rest} Fragen." · Chat: in der Bestätigung „Frage {nr} von {grenze} heute" |
 
 **Im Manager** (Einstellungen → KI):
 - Schalter, Grenzen, Unterdeckel
 - Verbrauch im Monat (`verbrauch_je_funktion` gibt es schon), Fragen heute, Cache-Trefferquote
 - Wissensstand (Hash, Token, Datum)
-- die letzten 20 Fragen, nur für Admin und nur 7 Tage
+- die letzten 20 Fragen, nur für Admins (aus den 30 Tagen)
 
 ---
 
@@ -276,7 +279,7 @@ prüfen dieselben Werte vorab, damit der Spieler sofort Bescheid bekommt.
 | Prompt wird ausgelesen | Er enthält nichts Geheimes, nur öffentliches Wiki und öffentliche Werte. Ein Leck schadet nicht. |
 | Klickbare Befehle oder Links im Chat | Nur reiner Text. `§`-Codes und `<…>` werden entfernt. Links kommen nur aus einem Wiki-Schlüssel, die URL baut das Plugin. |
 | HTML/JS auf der Seite | Autoescape (vorhanden), kein Markdown aus der Modellausgabe. |
-| Beleidigende oder falsche Aussagen | Antwort nur an den Fragenden, feste Fußzeile „KI, ohne Gewähr". Das Team kann die Antworten 7 Tage nachlesen (Meldung). |
+| Beleidigende oder falsche Aussagen | Antwort nur an den Fragenden, feste Fußzeile „KI, ohne Gewähr". Admins können die Antworten 30 Tage nachlesen (Meldung). |
 | Kosten durch Fluten, lange Texte, Zweitkonten | Abschnitt 5: Länge, Abklingzeit, je Spieler, alle Spieler, Unterdeckel. |
 | Indirekte Injektion über das Wissen | Nur Quellen des Teams (Wiki im Repo, Sprachdatei, Allow-Liste), keine Spielertexte. |
 | Konsolen-Injektion über die Antwort | Base64URL in einer Zeile. `_darf_befehl` bleibt unverändert. |
@@ -317,8 +320,8 @@ prüfen dieselben Werte vorab, damit der Spieler sofort Bescheid bekommt.
 
 | Was | Wo | Dauer |
 |---|---|---|
-| Frage- und Antworttext | `ki_fragen`/`ki_antworten` (Seitenschema) und `ki_fragen` (Spielschema) | **7 Tage**, dann wird der Text geleert |
-| Zeile ohne Text (UUID, Zeit, Kanal, Status) | dieselben | 30 Tage (Tagesgrenze, Missbrauch), dann gelöscht |
+| Frage- und Antworttext | `ki_fragen`/`ki_antworten` (Seitenschema) und `ki_fragen` (Spielschema) | **30 Tage**, dann wird die ganze Zeile gelöscht |
+| Zeile (UUID, Zeit, Kanal, Status) | dieselben | 30 Tage, zusammen mit dem Text |
 | Aufruf (Modell, Token, Cent, Status), ohne Spieler und ohne Text | `ai_usages` (Manager) | wie die übrigen KI-Aufrufe |
 | Audit und Konsolen-Echo | Manager | nur „ki-antwort #nr", kein Text |
 | Vermerk „Hinweis gelesen" (UUID, Datum) | Spielschema | bis zur Löschung des Spielers (DSGVO-Werkzeug) |
@@ -352,7 +355,7 @@ DSGVO-Werkzeug (`dsgvo_service`) müssen die neuen Tabellen erfassen.
       von IPs
     - was nicht hinausgeht: Name, UUID, IP, Spieldaten
     - Zweck, Empfänger (Anthropic, USA) und Grundlage der Übermittlung
-    - Rechtsgrundlage, Speicherdauer (7/30 Tage)
+    - Rechtsgrundlage, Speicherdauer (30 Tage)
     - der Hinweis „keine persönlichen Angaben"
     - keine automatisierte Entscheidung
   - Abschnitt 9 sagt „Außer beim Shop gibt die Seite keine Daten an Dritte weiter". Das wird
@@ -401,9 +404,9 @@ vorhandenen Paketen.
 | 5 | **Weg Chat** | Plugin: neu `KiFrageBefehle.java` (`/frage`, `/frage ok`), nächster freier Schemaschritt (`ki_fragen`, `ki_hinweis`), Konsolenzweig `freimarken ki-antwort` (nur Konsole), Zustellung als reiner Text und beim Betreten, Aufräumen, `sprache-vorlage.yml` (`ki:`), `config.yml` (`ki_assistent:`), Hilfethema. Manager: derselbe Takt liest das Spielschema (nur `SELECT`), merkt Erledigtes in einer eigenen Tabelle, `process_service.send_console_command` mit leiser Variante | Java: Base64 und Grenzen, doppelte oder fremde Nummer ignoriert, MiniMessage-Tags erscheinen wörtlich, offline → beim Betreten. Python: Server gestoppt → wartet; Audit ohne Text; nur `[A-Za-z0-9_-]` in der Zeile | L |
 | 6 | **Manager-Oberfläche** | Einstellungsseite KI (Router und Vorlage beim Bau festlegen): Schalter, Grenzen, Verbrauch, Trefferquote, Wissensstand, letzte Fragen | Rechte: Moderator sieht keine Fragetexte; Werte werden geprüft | M |
 | 7 | **Rechtstexte und DSGVO-Werkzeug** | `vorlagen/datenschutz.html`, `vorlagen/datenschutz_spielserver.html`, `app/services/dsgvo_service.py` (neue Tabellen), Zeilen `PRUEFEN LASSEN` | vorhandene Seitenproben; DSGVO-Probe für die neuen Tabellen | S–M |
-| 8 | **Live-Probe** | – | `count_tokens`; 30 typische und 20 Angriffsfragen auf Haiku (zusammen < 10 Cent); Trefferquote prüfen; eine Woche nur die Seite, dann der Chat | S |
+| 8 | **Live-Probe** | – | `count_tokens`; 30 typische und 20 Angriffsfragen auf Haiku (zusammen < 10 Cent); Trefferquote prüfen; beide Kanäle zugleich (9.1/6). Nur mit Freigabe des Nutzers (sein Schlüssel, Kosten, Inhalte gehen hinaus) | S |
 
-Reihenfolge: 1 → 2 → 3 → 4 → Live-Betrieb der Seite → 5. Schritt 6 und 7 können parallel zu 4
+Reihenfolge: 1 → 2 → 3 → 4 und 5 → gemeinsamer Start (9.1/6). Schritt 6 und 7 können parallel zu 4
 und 5 laufen. **Gesamt etwa 8–10 Arbeitstage.**
 
 Live-Handarbeit:
@@ -441,3 +444,170 @@ Antwortlänge 350 Zeichen im Chat und 1.200 auf der Seite, Abklingzeit 30 s, Tag
 10. **Name und Befehl:** (a) „Auskunft", `/frage` *(empfohlen)* · (b) `/auskunft` · (c)
     zusätzlich später eine Figur in Altfurt
 11. **Zeitpunkt:** (a) nach dem Live-Test von R49 und dem Start *(empfohlen)* · (b) sofort
+
+### 9.1 Entscheidungen des Nutzers (19.12.2026)
+
+Einzeln durchgegangen. Wo eine Antwort vom Entwurf abweicht, gilt die Antwort; die Abschnitte
+oben werden beim Bau angepasst.
+
+| # | Frage | Entscheidung | Folgen für den Entwurf |
+|---|---|---|---|
+| 1 | Modell | Haiku 5.5 ab Werk, Sonnet 5.5 in der vorhandenen Modellwahl wählbar, Opus gesperrt | wie Abschnitt 4 |
+| 2 | Unterdeckel | 25 $ im Monat als Standard, im Manager frei änderbar | wie Abschnitt 5.6 |
+| 3 | Fragen je Spieler und Tag | **20**, Seite und Chat zusammen, im Manager änderbar | Abschnitt 5.4 und Texte: 20 statt 10 |
+| 4 | Mitglieder | **doppelt**: Förderer und Stifter 40 am Tag | Der Manager zählt nach laufender Mitgliedschaft (`freimarken_mitglied_service.laeuft`); Wiki „Mitgliedschaft“ und Shoptext nennen es |
+| 5 | Rückweg im Chat | Konsolenbefehl `freimarken ki-antwort <nr> <Base64URL>` mit leisem Audit | wie Abschnitt 2.2 |
+| 6 | Reihenfolge | **Seite und Chat zugleich** | keine Woche „nur Seite“; ein gemeinsamer Starttermin |
+| 7 | Wer fragt auf der Seite | nur verknüpfte Spieler | wie Abschnitt 2.1 |
+| 8 | Aufbewahrung | **30 Tage, nur Admins** lesen | Abschnitt 6.4: Texte 30 statt 7 Tage; Manager zeigt die letzten Fragen nur Admins |
+| 9 | Rechtsgrundlage | berechtigtes Interesse (Art. 6 Abs. 1 lit. f) mit einmaligem Hinweis | vor dem Start prüfen lassen |
+| 10 | Name und Befehl | „Auskunft“, `/frage`; **später** eine Auskunfts-Figur in Altfurt | Figur ist eine eigene spätere Aufgabe |
+| 11 | Zeitpunkt | **sofort bauen** | `ki_assistent.an` und der Manager-Schalter bleiben aus, bis der DPA angenommen und die Rechtstexte geprüft sind |
+
+---
+
+## 10. Schnittstellen für den Bau (R56, eingefroren)
+
+Alle Bahnen bauen gegen diese Festlegungen. Eine Abweichung ist ein Fehler, keine Auslegung.
+Zeiten sind überall naives UTC in `DATETIME(3)` (wie `Datenbank.utcKalender` und
+`spielerseite/uhr.py`); der Kalendertag für Grenzen ist Europe/Berlin.
+
+### 10.1 Seitenschema (`spielerseite/schema.py`, Schritte 12–14)
+
+```sql
+-- Schritt 12. Schreiber: Seite, der Manager liest. Nummer wie entbannung.neue_nummer.
+CREATE TABLE IF NOT EXISTS ki_fragen (
+  nummer      VARCHAR(16)  NOT NULL,
+  spieler     CHAR(36)     NOT NULL,
+  text        VARCHAR(500) NOT NULL,
+  gestellt_am DATETIME(3)  NOT NULL,
+  PRIMARY KEY (nummer),
+  KEY ix_ki_fragen_spieler (spieler, gestellt_am),
+  KEY ix_ki_fragen_zeit (gestellt_am)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+-- Schritt 13. Schreiber: Manager. Fehlt die Zeile, ist die Frage offen.
+CREATE TABLE IF NOT EXISTS ki_antworten (
+  nummer         VARCHAR(16)   NOT NULL,
+  zustand        VARCHAR(16)   NOT NULL,
+  antwort        VARCHAR(1500) NOT NULL,
+  seiten         VARCHAR(200)  NOT NULL,
+  beantwortet_am DATETIME(3)   NOT NULL,
+  PRIMARY KEY (nummer)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+-- Schritt 14. Schreiber: Manager. Fehlende Zeile = aus bzw. Vorgabe.
+CREATE TABLE IF NOT EXISTS ki_einstellungen (
+  schluessel   VARCHAR(40)  NOT NULL,
+  wert         VARCHAR(200) NOT NULL,
+  geaendert_am DATETIME(3)  NOT NULL,
+  PRIMARY KEY (schluessel)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+```
+
+- `ki_antworten.antwort` ist leer außer bei `beantwortet`; `seiten` sind bis zu 3 Wiki-Namen,
+  durch Komma getrennt, oder leer.
+- `ki_einstellungen`-Schlüssel: `an` (`1` nur wenn global, Funktion und Kanal Seite an),
+  `tagesgrenze` (`20`), `tagesgrenze_mitglied` (`40`), `pause` (`1` bei erreichtem Unter-
+  oder Monatsdeckel), `erklaerung` (`1`, solange ein Kanal an ist oder noch Fragen in einem
+  der beiden Schemata gespeichert sind; nachgetragen beim Bau R56: Die Datenschutzerklärungen
+  der Seite nennen die Auskunft bei `an` oder `erklaerung`). Der Manager schreibt nur, was
+  abweicht (Soll gegen Ist).
+
+### 10.2 Spielschema (`Datenbank.java`, Schritt 127)
+
+```sql
+CREATE TABLE IF NOT EXISTS ki_fragen (
+  nummer         BIGINT        NOT NULL AUTO_INCREMENT,
+  spieler        CHAR(36)      NOT NULL,
+  text           VARCHAR(200)  NOT NULL,
+  gestellt_am    DATETIME(3)   NOT NULL,
+  zustand        VARCHAR(16)   NOT NULL,
+  antwort        VARCHAR(1000) NULL,
+  seite          VARCHAR(64)   NULL,
+  beantwortet_am DATETIME(3)   NULL,
+  zugestellt_am  DATETIME(3)   NULL,
+  PRIMARY KEY (nummer),
+  KEY ix_ki_fragen_spieler (spieler, gestellt_am),
+  KEY ix_ki_fragen_zustand (zustand, nummer)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+CREATE TABLE IF NOT EXISTS ki_hinweis (
+  spieler       CHAR(36)    NOT NULL,
+  bestaetigt_am DATETIME(3) NOT NULL,
+  PRIMARY KEY (spieler)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+```
+
+- Das Plugin legt eine Frage mit `zustand = 'offen'` an. Der Manager liest nur
+  (`SELECT nummer, spieler, text, gestellt_am, zustand FROM ki_fragen …`) und merkt sich
+  Erledigtes in einer eigenen Manager-Tabelle.
+- Kommt die Antwort, setzt das Plugin `zustand`, `antwort` (dekodiert, nur bei
+  `beantwortet`), `seite` und `beantwortet_am`; nach der Zustellung `zugestellt_am`.
+- Offene Fragen beim Start und nicht zugestellte Antworten nach `zustellung-stunden` werden
+  `verfallen`. Nach 30 Tagen löscht das Plugin die Zeile.
+
+### 10.3 Rückweg im Chat (Konsole)
+
+```
+freimarken ki-antwort <nummer> <nutzlast>
+```
+
+- Nur von der Konsole (`ConsoleCommandSender`), sonst „unbekannter Befehl“ wie bei den
+  übrigen Konsolenzweigen.
+- `<nutzlast>` = Base64URL ohne Auffüllung (RFC 4648 §5, nur `[A-Za-z0-9_-]`, höchstens 2.000
+  Zeichen) der UTF-8-Zeichenkette `<zustand>\n<seite>\n<antwort>`.
+  - `<seite>` ist leer oder ein Wiki-Name `[a-z0-9-]{1,64}`.
+  - `<antwort>` ist leer außer bei `beantwortet` und hat höchstens 350 Zeichen.
+- Unbekannte Nummer, Zustand nicht `offen` (doppelt) oder kaputte Nutzlast: Das Plugin ändert
+  nichts. Bei kaputter Nutzlast schreibt es eine Warnung ins Log, ohne den Inhalt.
+- Der Manager sendet mit der leisen Variante: Audit nur `ki-antwort #<nummer>`, Echo gekürzt.
+
+### 10.4 Zustände (beide Kanäle)
+
+| Zustand | Bedeutung | zählt gegen die Tagesgrenze |
+|---|---|---|
+| `beantwortet` | Modellantwort, geprüft | ja |
+| `fremd` | themenfremd, fester Text | ja |
+| `abgelehnt` | `stop_reason: refusal`, fester Text (kein Fallback-Modell) | ja |
+| `tagesgrenze` | Grenze je Spieler erreicht (Seite und Chat zusammen) | nein |
+| `alle_grenze` | Tagesdeckel für alle erreicht | nein |
+| `pause` | Unter- oder Monatsdeckel erreicht | nein |
+| `geschlossen` | Funktion oder Kanal aus | nein |
+| `zu_lang` | `stop_reason: max_tokens` | nein |
+| `stoerung` | Fehler, Zeitlimit, kaputtes JSON | nein |
+| `offen` / `verfallen` | nur Spielschema: wartet / nie zugestellt | `offen` ja (vorläufig), `verfallen` nein |
+
+Seite und Plugin zählen für ihre Vorabprüfung die eigenen Fragen des Tages, deren Zustand
+zählt oder noch offen ist. Maßgeblich ist der Manager.
+
+### 10.5 Plugin-Einstellungen (`config.yml`, Abschnitt `ki_assistent`)
+
+`an: false`, `laenge: 200`, `abklingzeit-sekunden: 30`, `tagesgrenze: 20`,
+`tagesgrenze-mitglied: 40`, `zustellung-stunden: 24`. Live-Start trägt den Abschnitt in
+vorhandene Konfigurationen nach; `an` bleibt aus. Die Werte sind nur die Vorabprüfung im Spiel.
+
+### 10.6 Wer als Mitglied zählt
+
+Eine **laufende Mitgliedsstufe** (Förderer oder Stifter), kein einzelner Zuschlag
+`freimarken.extra.*`.
+- Seite: `abzeichen.mitgliedschaft` (`mitglieder_spiegel`, `bis` in der Zukunft)
+- Manager: dieselbe Zeile in `mitglieder_spiegel`
+- Plugin: ein Recht `freimarken.mitgliedsstufe.<stufe>` (`Mitgliedsfrage`)
+
+Weicht eine Quelle ab (etwa eine von Hand vergebene Stufe), gilt der Manager; die Abweichung
+wird gemeldet, nicht verdeckt.
+
+### 10.7 Manager-Einstellungen (`ai_settings_service`)
+
+- Funktion `spieler_assistent` („Spieler-Auskunft“), ab Werk **aus**.
+- Modell ab Werk `claude-haiku-5-5`, wählbar nur Haiku 5.5 und Sonnet 5.5.
+- Werte: `kanal_seite` aus, `kanal_chat` aus, `tagesgrenze` 20, `tagesgrenze_mitglied` 40,
+  `tagesdeckel_alle` 1.000, `deckel_cent` 2.500.
+- Anfrage modellneutral: nie `thinking` senden, `output_config.effort` immer ausdrücklich
+  (`low`), kein `tools`/`tool_choice`.
+
+### 10.8 Wem welche Datei gehört (R56)
+
+| Bahn | Dateien |
+|---|---|
+| Manager-Kern | `app/services/ai_*.py`, neue `ki_wissen_service.py`, `ki_spieler_service.py`, `ki_spieler_takt_service.py`, `process_service.py` (leise Variante), Manager-Modell und -Migration, `dsgvo_service.py`, `app/main.py`, `tests/test_ki_*`, `tests/test_ai_provider_cache.py` |
+| Spielerseite | `spielerseite/**` außer `spielerseite/recht/**` (unberührt) |
+| Plugin | `freimarken/**`, `app/assets/freimarken_felder.yml` (nur Abschnitt `ki_assistent`) |

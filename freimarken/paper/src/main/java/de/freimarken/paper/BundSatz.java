@@ -200,6 +200,8 @@ enum BundSatz implements Satz {
     BEFEHL_LOCKMITTEL("befehl.beschreibung.lockmittel", Art.WORT),
     /** {@code /ueberfall} - die Seite Ueberfaelle im Chat [R49b G49b]. Fuer jeden. */
     BEFEHL_UEBERFALL("befehl.beschreibung.ueberfall", Art.WORT),
+    /** {@code /frage} - die Auskunft, eine KI [R56 J56]. Fuer jeden. */
+    BEFEHL_FRAGE("befehl.beschreibung.frage", Art.WORT),
     /** {@code /werbung} - Marktwerbung [07.12.2026, C4]. Fuer jeden. */
     BEFEHL_WERBUNG("befehl.beschreibung.werbung", Art.WORT),
     /** {@code /fertigkeiten} - die eigenen Fertigkeiten [P44]. Fuer jeden mit /beruf. */

@@ -51,6 +51,19 @@
     "entbannungsstand": {
       "schreiber": "manager",
       "spalten": ["nummer", "zustand", "antwort", "bearbeiter", "geaendert_am"]
+    },
+    "ki_fragen": {
+      "schreiber": "seite",
+      "manager_liest": true,
+      "spalten": ["nummer", "spieler", "text", "gestellt_am"]
+    },
+    "ki_antworten": {
+      "schreiber": "manager",
+      "spalten": ["nummer", "zustand", "antwort", "seiten", "beantwortet_am"]
+    },
+    "ki_einstellungen": {
+      "schreiber": "manager",
+      "spalten": ["schluessel", "wert", "geaendert_am"]
     }
   }
 }

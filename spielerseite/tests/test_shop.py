@@ -1650,9 +1650,9 @@ def test_tabellenliste_ist_das_schema():
     assert {name: list(t.spalten) for name, t in tabellen.items()} == eigen.spalten
     assert {name for name, t in tabellen.items() if t.schreiber == "seite"} == {
         "schema_stand", "sitzungen", "eingeloeste_codes", "bestellungen",
-        "vertragserklaerungen", "entbannungsantraege"}
+        "vertragserklaerungen", "entbannungsantraege", "ki_fragen"}
     assert [name for name, t in tabellen.items() if t.manager_liest] == [
-        "bestellungen", "vertragserklaerungen", "entbannungsantraege"]
+        "bestellungen", "vertragserklaerungen", "entbannungsantraege", "ki_fragen"]
     # Jede Tabelle hat einen Schritt, und kein Schritt legt eine fremde an.
     angelegt = {re.match(r"CREATE TABLE IF NOT EXISTS ([a-z_]+)", s).group(1)
                 for s in (schema.STAND_ANLEGEN, *schema.SCHRITTE)}
@@ -1668,13 +1668,16 @@ def test_rechte_je_konto_von_hand():
                       "bestellstand": ("SELECT", "CREATE"),
                       "mitglieder_spiegel": ("SELECT", "CREATE"),
                       "vertragserklaerungen": voll, "impressum": ("SELECT", "CREATE"),
-                      "entbannungsantraege": voll, "entbannungsstand": ("SELECT", "CREATE")}
+                      "entbannungsantraege": voll, "entbannungsstand": ("SELECT", "CREATE"),
+                      "ki_fragen": voll, "ki_antworten": ("SELECT", "CREATE"),
+                      "ki_einstellungen": ("SELECT", "CREATE")}
     schreiben = ("SELECT", "INSERT", "UPDATE", "DELETE")
     assert ET.rechte(ET.lade(), "manager") == {
         "shop_einstellungen": schreiben, "shop_sortiment": schreiben,
         "bestellungen": ("SELECT",), "bestellstand": schreiben, "mitglieder_spiegel": schreiben,
         "vertragserklaerungen": ("SELECT",), "impressum": schreiben,
-        "entbannungsantraege": ("SELECT",), "entbannungsstand": schreiben}
+        "entbannungsantraege": ("SELECT",), "entbannungsstand": schreiben,
+        "ki_fragen": ("SELECT",), "ki_antworten": schreiben, "ki_einstellungen": schreiben}
 
 
 def test_tabellenliste_ist_einfaches_json_fuer_powershell():

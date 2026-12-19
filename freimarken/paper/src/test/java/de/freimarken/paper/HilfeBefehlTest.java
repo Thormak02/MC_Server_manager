@@ -136,6 +136,9 @@ class HilfeBefehlTest {
                                 + "/hilfe befehle zeigt alle Befehle",
                         "&#e3c57e/wiki&#6e7a82 - &#a5b4bfDer Link auf das Spieler-Wiki - mit "
                                 + "einem Thema auf genau dessen Seite",
+                        // 19.12.2026, R56 J56: /frage fuer jeden (freimarken.frage).
+                        "&#e3c57e/frage&#6e7a82 - &#a5b4bfDie Auskunft fragen - eine KI "
+                                + "antwortet zu Regeln, Befehlen, Orten und Wirtschaft",
                         "&#e3c57e/regeln&#6e7a82 - &#a5b4bfWas auf diesem Server gilt - mit /regeln chat im Chat",
                         "&#e3c57e/freimarken&#6e7a82 - &#a5b4bfStand, Preise und Welt des "
                                 + "Freimarkenbunds",
@@ -341,7 +344,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(68, ALLES.size()); // [G49b: 67 -> 68, /ueberfall] Merge 44/45: H44 /auktion + P44 /fertigkeiten + Q45 /lockmittel + V45 /hochwald
+        assertEquals(69, ALLES.size()); // [R56 J56: 68 -> 69, /frage] [G49b: 67 -> 68, /ueberfall] Merge 44/45: H44 /auktion + P44 /fertigkeiten + Q45 /lockmittel + V45 /hochwald
     }
 
     @Test

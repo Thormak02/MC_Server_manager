@@ -70,6 +70,12 @@ async def lifespan(app: FastAPI):
     from app.services import bundesprojekte_takt_service
 
     bundesprojekte_takt_service.melde_beim_planer_an()
+    # Die Spieler-Auskunft (alle 3 s): Fragen von Spielerseite und Chat an die KI. Ab Werk
+    # aus (ai.funktion.spieler_assistent und beide Kanaele) - dann fragt sie keine
+    # Datenbank der Seite oder des Plugins ab.
+    from app.services import ki_spieler_takt_service
+
+    ki_spieler_takt_service.melde_beim_planer_an()
     # Die Karte (BlueMap) der Freimarken-Server: setzt ihre Dateien nach dem ersten Start
     # und laedt sie neu (alle 5 Minuten, sonst tut er nichts).
     from app.services import bluemap_service

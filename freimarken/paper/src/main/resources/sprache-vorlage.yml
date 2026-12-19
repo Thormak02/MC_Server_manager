@@ -679,6 +679,8 @@ befehl:
     hilfe: "Das Mini-Wiki mit den Themen - /hilfe befehle zeigt alle Befehle"
     # 10.12.2026: der Link aufs Spieler-Wiki.
     wiki: "Der Link auf das Spieler-Wiki - mit einem Thema auf genau dessen Seite"
+    # [R56 J56] /frage: die Auskunft, eine KI.
+    frage: "Die Auskunft fragen - eine KI antwortet zu Regeln, Befehlen, Orten und Wirtschaft"
     shop: "Deine Kistenshops auflisten, freigeben und die Shopmeldung waehlen - gesammelt, sofort oder aus"
     handel: "Mit einem anderen Spieler direkt tauschen - Gegenstaende und Mark"
     termine: "Was der Server plant - ansehen und anmelden"
@@ -8334,3 +8336,53 @@ ueberfall:
 # Bahn H - Spielzeit-Sicherung: ein eigener Block, falls die Bahn Saetze braucht.
 
 # BAHN-H-R49: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile
+
+# Die Auskunft im Chat: /frage [19.12.2026, R56 J56]. Eine KI beantwortet Fragen zu Regeln,
+# Befehlen, Orten und Wirtschaft; der Manager fragt das Modell, das Plugin stellt zu.
+# DER TEXT EINER ANTWORT STEHT NIE IN DIESER DATEI: Er kommt als {text} in ki.antwort.text
+# und wird woertlich gezeigt - ein Tag darin wirkt nicht. Klick und Hover setzt das
+# Programm: den Link zur Datenschutzerklaerung, "Verstanden" (/frage ok) und den Link ins
+# Wiki. Die Antwort sieht nur, wer gefragt hat.
+ki:
+  # Die Auskunft ist aus (ki_assistent.an) - auch der feste Text, wenn der Manager die
+  # Funktion oder den Chat abgeschaltet hat.
+  geschlossen: "<hinweis>Die Auskunft ist gerade geschlossen.</hinweis>"
+  # /frage ohne Text.
+  benutzung: "<fliesstext>Frag die Auskunft: </fliesstext><betont>/frage \\<deine Frage></betont><fliesstext> - zu Regeln, Befehlen, Orten und Wirtschaft.</fliesstext>"
+  # {laenge} die hoechste Zahl Zeichen (ki_assistent.laenge).
+  zu-lang: "<warnung>Bitte kuerzer fragen - hoechstens {laenge} Zeichen.</warnung>"
+  # {sekunden} bis zur naechsten Frage (ki_assistent.abklingzeit-sekunden).
+  abklingzeit:
+    eins: "<hinweis>Einen Moment - deine naechste Frage geht in {sekunden} Sekunde.</hinweis>"
+    viele: "<hinweis>Einen Moment - deine naechste Frage geht in {sekunden} Sekunden.</hinweis>"
+  # {grenze} Fragen je Tag - die Grenze gilt fuer Spielerseite und Chat zusammen.
+  tagesgrenze: "<hinweis>Du hast heute schon {grenze} Fragen gestellt (Seite und Chat zusammen). Morgen geht es weiter - bis dahin helfen /hilfe und das Wiki.</hinweis>"
+  # {nr} die wievielte Frage heute, {grenze} wie viele am Tag gehen.
+  unterwegs: "<bestaetigung>Deine Frage ist unterwegs - Frage {nr} von {grenze} heute.</bestaetigung>"
+  # Der einmalige Hinweis vor der ersten Frage. Ohne "Verstanden" nimmt die Auskunft keine
+  # Frage an.
+  hinweis:
+    text: "<kopf>Die Auskunft ist eine KI.</kopf>\n<fliesstext>Nur der Text deiner Frage geht an Anthropic in den USA - ohne deinen Namen und ohne Daten ueber dich. Schreib bitte keine persoenlichen Angaben in die Frage.</fliesstext>"
+    # {adresse} die Datenschutzerklaerung des Spielservers; die ganze Zeile oeffnet sie.
+    datenschutz: "<fliesstext>Mehr dazu in der Datenschutzerklaerung: </fliesstext><betont>{adresse}</betont>"
+    # Der Klick fuehrt /frage ok aus.
+    verstanden: "<bestaetigung>[Verstanden]</bestaetigung><gedaempft> - danach stell deine Frage noch einmal.</gedaempft>"
+    # Der Hover ueber "Verstanden".
+    klick-verstanden: "<fliesstext>Klick: Hinweis bestaetigen (/frage ok)</fliesstext>"
+    bestaetigt: "<bestaetigung>Danke. Jetzt kannst du fragen: /frage \\<deine Frage></bestaetigung>"
+  antwort:
+    # {text} die Antwort - woertlich, ohne Farbcodes.
+    text: "<hinweis>[Auskunft]</hinweis> <fliesstext>{text}</fliesstext>"
+    # {seite} der Name der Wiki-Seite; die ganze Zeile oeffnet sie.
+    wiki: "<fliesstext>Mehr im Wiki: </fliesstext><betont>{seite}</betont>"
+    fuss: "<gedaempft>KI-Antwort, ohne Gewaehr</gedaempft>"
+  # Die festen Saetze an Stelle einer Modellantwort.
+  fest:
+    fremd: "<hinweis>[Auskunft]</hinweis> <fliesstext>Ich beantworte nur Fragen zum Freimarkenbund: Regeln, Befehle, Orte, Wirtschaft.</fliesstext>"
+    abgelehnt: "<hinweis>[Auskunft]</hinweis> <fliesstext>Dazu kann ich nichts sagen.</fliesstext>"
+    alle-grenze: "<hinweis>[Auskunft]</hinweis> <fliesstext>Heute sind schon sehr viele Fragen gestellt worden. Morgen geht es weiter - bis dahin helfen /hilfe und das Wiki.</fliesstext>"
+    pause: "<hinweis>[Auskunft]</hinweis> <fliesstext>Die Auskunft macht fuer diesen Monat Pause. /hilfe und das Wiki helfen weiter.</fliesstext>"
+    zu-lang: "<hinweis>[Auskunft]</hinweis> <fliesstext>Die Antwort wurde zu lang - frag bitte genauer.</fliesstext>"
+    stoerung: "<hinweis>[Auskunft]</hinweis> <fliesstext>Gerade keine Antwort moeglich - versuch es spaeter. Die Frage zaehlt nicht.</fliesstext>"
+
+# BAHN-J56: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile

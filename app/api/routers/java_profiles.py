@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
@@ -63,6 +64,7 @@ from app.web.routes.pages import build_context, push_flash, templates
 
 
 router = APIRouter(include_in_schema=False)
+log = logging.getLogger(__name__)
 
 
 def _require_super_admin(request: Request, db: Session):
@@ -80,6 +82,114 @@ def _to_bool(raw: str | bool | None) -> bool:
     if raw is None:
         return False
     return raw.strip().lower() in {"1", "true", "on", "yes"}
+
+
+# ------------------------------------------------------- Spieler-Auskunft (Reiter KI)
+
+def _ki_teil(db: Session, name: str, aufruf):
+    """Ein Dienstaufruf fuer den Block Spieler-Auskunft - oder None, wenn er scheitert.
+
+    Die Seite schreibt dann "nicht lesbar" statt eines 500. Der Fehlertext geht weder an
+    die Seite noch ins Log, nur seine Art: Er kann aus einer fremden Datenbank stammen.
+    """
+    try:
+        return aufruf()
+    except Exception as fehler:  # noqa: BLE001 - jeder Grund fuehrt zur gleichen Zeile
+        db.rollback()
+        log.warning("Spieler-Auskunft: %s nicht lesbar (%s).", name, type(fehler).__name__)
+        return None
+
+
+def _plugin_ki_schalter(server) -> bool | None:
+    """``ki_assistent.an`` laut config.yml dieses Servers: True, False - oder None (nicht
+    lesbar oder nicht gesetzt).
+
+    Die Datei traegt die Zugangsdaten der Spieldatenbank. Gelesen wird sie mit dem Leser
+    des Konfigurationseditors (wie ``lies_zugang`` es bei jeder Abfrage tut); weiter geht
+    NUR dieser eine Wahrheitswert - kein anderer Wert und kein Fehlertext (eine Meldung
+    des YAML-Lesers zitiert Zeilen der Datei).
+    """
+    import yaml
+
+    from app.services import freimarken_service
+
+    try:
+        geladen = yaml.safe_load(freimarken_service.lies_datei(
+            server, freimarken_service.PFAD_CONFIG))
+    except Exception:  # noqa: BLE001 - fehlt, gesperrt, kaputt: alles "nicht lesbar"
+        return None
+    abschnitt = geladen.get("ki_assistent") if isinstance(geladen, dict) else None
+    wert = abschnitt.get("an") if isinstance(abschnitt, dict) else None
+    return wert if isinstance(wert, bool) else None
+
+
+def _berlin(zeit) -> str:
+    from app.services import ki_spieler_service
+
+    if zeit is None:
+        return "-"
+    return ki_spieler_service.utc(zeit).astimezone(ki_spieler_service.ZONE).strftime(
+        "%d.%m. %H:%M")
+
+
+def _ki_auskunft(db: Session, current_user, einstellungen: dict) -> dict:
+    """Was der Block Spieler-Auskunft zeigt. Jeder Teil fuer sich: Scheitert ein Dienst
+    (Datenbank der Seite nicht erreichbar o. ae.), steht dort None - "nicht lesbar".
+
+    Die letzten Fragen (mit Fragetext) holt NUR diese Seite, und nur fuer Admins
+    (Entscheidung 9.1/8); sie gehen in kein Flash, kein Audit und kein Log.
+    """
+    from app.services import ki_spieler_service as kss
+    from app.services import ki_wissen_service, shop_service
+
+    werte = kss.werte(einstellungen)
+    chat_an = kss.kanal_an(einstellungen, "chat")
+    auskunft_an = _ki_teil(db, "Schalter",
+                           lambda: ai_settings_service.spieler_auskunft_an(db)) is True
+
+    def wissen() -> dict:
+        stand = dict(ki_wissen_service.stand())
+        stand["gebaut_text"] = _berlin(stand.get("gebaut_am")) if stand.get("gebaut_am") \
+            else None
+        return stand
+
+    def abweichungen() -> dict:
+        server = ki_wissen_service.wissens_server(db)
+        if server is None:
+            return {"server": None, "liste": []}
+        return {"server": server.name, "liste": kss.mitglieds_abweichungen(server)}
+
+    def plugin() -> list[dict]:
+        zeilen = []
+        for server in shop_service.freimarken_server(db):
+            an = _plugin_ki_schalter(server)
+            zeilen.append({"server": server.name, "an": an,
+                           "ungleich": an is not None and an != chat_an})
+        return zeilen
+
+    def fragen() -> list[dict]:
+        return [{"zeit": _berlin(f.get("gestellt_am")), "kanal": f.get("kanal"),
+                 "zustand": f.get("zustand"), "frage": f.get("frage")}
+                for f in kss.letzte_fragen(db, grenze=20)]
+
+    darf_fragen = current_user.role in {UserRole.SUPER_ADMIN.value, UserRole.ADMIN.value}
+    return {
+        "werte": werte,
+        "chat_an": chat_an,
+        "modelle": ai_settings_service.modelle_fuer(kss.FUNKTION),
+        "modell": ai_settings_service.modell_fuer(einstellungen, kss.FUNKTION),
+        "verbrauch": _ki_teil(db, "Verbrauch", lambda: kss.verbrauch_monat(db, einstellungen)),
+        "heute": _ki_teil(db, "Fragen heute", lambda: kss.fragen_heute(db)),
+        "cache": _ki_teil(db, "Cache", lambda: kss.cache_trefferquote(db)),
+        "wissen": _ki_teil(db, "Wissensstand", wissen),
+        # Der Abgleich fragt Spiel- UND Seiten-Datenbank - nur bei eingeschalteter Auskunft
+        # (ab Werk aus heisst: keine Abfrage fremder Datenbanken, auch nicht von hier).
+        "abweichungen": (_ki_teil(db, "Mitglieds-Abweichungen", abweichungen)
+                         if auskunft_an else {"aus": True}),
+        "plugin": _ki_teil(db, "Plugin-Schalter", plugin),
+        "darf_fragen": darf_fragen,
+        "fragen": _ki_teil(db, "Letzte Fragen", fragen) if darf_fragen else None,
+    }
 
 
 @router.get("/settings", response_class=HTMLResponse)
@@ -169,6 +279,8 @@ def settings_page(
     # ist davon unabhaengig, den uebergeht verbrauch_monat_cent ohnehin.
     ai_budget_service.raeume_haengende_auf(db)
     ki_aufrufe = ai_budget_service.letzte_aufrufe(db, grenze=25)
+    ki_einstellungen = ai_settings_service.hole_einstellungen(db)
+    ki_auskunft = _ki_auskunft(db, current_user, ki_einstellungen)
     return templates.TemplateResponse(
         request,
         "settings.html",
@@ -202,6 +314,7 @@ def settings_page(
             ki_modelle=ai_provider_service.MODELLE,
             ki_anbieter_hinweis=ai_provider_service.hole_anbieter().schluessel_hinweis,
             ki_aufrufe=ki_aufrufe,
+            ki_auskunft=ki_auskunft,
             velocity_running=velocity_running,
             velocity_version=velocity_version,
             velocity_installed_version=velocity_installed_version,
@@ -1302,6 +1415,14 @@ def settings_ki_speichern(
     modell_config_assistent: Annotated[str | None, Form()] = None,
     modell_changelog: Annotated[str | None, Form()] = None,
     modell_agent: Annotated[str | None, Form()] = None,
+    funktion_spieler_assistent: Annotated[str | None, Form()] = None,
+    modell_spieler_assistent: Annotated[str | None, Form()] = None,
+    spieler_assistent_kanal_seite: Annotated[str | None, Form()] = None,
+    spieler_assistent_kanal_chat: Annotated[str | None, Form()] = None,
+    spieler_assistent_tagesgrenze: Annotated[str | None, Form()] = None,
+    spieler_assistent_tagesgrenze_mitglied: Annotated[str | None, Form()] = None,
+    spieler_assistent_tagesdeckel_alle: Annotated[str | None, Form()] = None,
+    spieler_assistent_deckel_dollar: Annotated[str | None, Form()] = None,
     db: Session = Depends(get_db),
 ):
     """KI-Einstellungen speichern. Nur Super-Admin: hier haengt echtes Geld dran."""
@@ -1314,6 +1435,30 @@ def settings_ki_speichern(
             return int(str(rohwert).strip())
         except (TypeError, ValueError):
             return standard
+
+    def _ganz(rohwert: str | None) -> int | None:
+        # Leer oder unlesbar -> None: dann bleibt der gespeicherte Wert stehen. Die 0
+        # bleibt eine 0 (beim Deckel der Auskunft heisst sie Pause).
+        try:
+            return int(str(rohwert).strip())
+        except (TypeError, ValueError):
+            return None
+
+    # Spieler-Auskunft: nur die Modelle aus modelle_fuer. Ein gesperrtes (Opus) oder
+    # unbekanntes wird abgewiesen und nie gespeichert; das bisherige Modell bleibt. Der
+    # Name einer unbekannten Eingabe geht nicht in die Meldung.
+    vorab: list[str] = []
+    auskunft_modelle = ai_settings_service.modelle_fuer("spieler_assistent")
+    auskunft_modell = (modell_spieler_assistent or "").strip() or None
+    if auskunft_modell is not None and auskunft_modell not in auskunft_modelle:
+        bekannt = ai_provider_service.MODELLE.get(auskunft_modell)
+        vorab.append(
+            "Spieler-Auskunft: " + (bekannt["anzeige"] + " ist fuer diese Funktion gesperrt"
+                                    if bekannt else "unbekanntes Modell abgewiesen")
+            + " (waehlbar: " + ", ".join(a["anzeige"] for a in auskunft_modelle.values())
+            + ") - das bisherige Modell bleibt.")
+        auskunft_modell = None
+    deckel_dollar = _ganz(spieler_assistent_deckel_dollar)
 
     werte = {
         "aktiv": _to_bool(aktiv),
@@ -1335,11 +1480,28 @@ def settings_ki_speichern(
         "modell_config_assistent": modell_config_assistent,
         "modell_changelog": modell_changelog,
         "modell_agent": modell_agent,
+        "funktion_spieler_assistent": _to_bool(funktion_spieler_assistent),
+        "modell_spieler_assistent": auskunft_modell,
+        "spieler_assistent_kanal_seite": _to_bool(spieler_assistent_kanal_seite),
+        "spieler_assistent_kanal_chat": _to_bool(spieler_assistent_kanal_chat),
+        "spieler_assistent_tagesgrenze": _ganz(spieler_assistent_tagesgrenze),
+        "spieler_assistent_tagesgrenze_mitglied": _ganz(spieler_assistent_tagesgrenze_mitglied),
+        "spieler_assistent_tagesdeckel_alle": _ganz(spieler_assistent_tagesdeckel_alle),
+        "spieler_assistent_deckel_cent": None if deckel_dollar is None else deckel_dollar * 100,
     }
-    meldungen = ai_settings_service.speichere(db, werte)
+    meldungen = vorab + ai_settings_service.speichere(db, werte)
+    # Ins Audit nur Schalter, Zahlen und ein geprueftes Modell - nie ein Fragetext.
     audit_service.log_action(db, action="settings.ai_update", user_id=current_user.id,
                              details=f"aktiv={werte['aktiv']} "
-                                     f"budget_cent={werte['monatsbudget_cent']}")
+                                     f"budget_cent={werte['monatsbudget_cent']} "
+                                     f"auskunft={werte['funktion_spieler_assistent']} "
+                                     f"seite={werte['spieler_assistent_kanal_seite']} "
+                                     f"chat={werte['spieler_assistent_kanal_chat']} "
+                                     f"modell={auskunft_modell or '-'} "
+                                     f"grenzen={werte['spieler_assistent_tagesgrenze']}/"
+                                     f"{werte['spieler_assistent_tagesgrenze_mitglied']}/"
+                                     f"{werte['spieler_assistent_tagesdeckel_alle']} "
+                                     f"deckel_cent={werte['spieler_assistent_deckel_cent']}")
     push_flash(request, "KI-Einstellungen gespeichert." + (" " + " ".join(meldungen)
                                                            if meldungen else ""),
                "warning" if meldungen else "success")

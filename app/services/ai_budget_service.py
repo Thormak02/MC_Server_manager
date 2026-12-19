@@ -283,15 +283,20 @@ _BUCHUNG_SPERRE = Lock()
 
 
 def schaetze_cent(modell: str, zeichen_ein: int, max_tokens: int,
-                  preise: dict | None = None) -> float:
+                  preise: dict | None = None, *, cache_tokens: int = 0) -> float:
     """Was wird dieser Aufruf hoechstens kosten?
 
     Grob, aber in die richtige Richtung: Eingabe aus der Zeichenzahl (etwa vier Zeichen
     je Token), Ausgabe mit der vollen Laengengrenze. Eine Schaetzung, die zu NIEDRIG
     liegt, waere nutzlos - sie soll den Deckel halten, nicht die Rechnung vorhersagen.
+
+    ``cache_tokens`` ist der Wissensblock mit Cache-Marke (Spieler-Auskunft). Er wird als
+    SCHREIBVORGANG mit 1 h Lebensdauer geschaetzt (2x Eingabe) - der teuerste Fall; ob es
+    ein billiger Treffer wird, weiss erst die Antwort. Ohne ihn: wie bisher.
     """
     tokens_ein = max(0, int(zeichen_ein / 4) + 1)
-    return kosten_cent(modell, tokens_ein, max(0, int(max_tokens)), preise)
+    return kosten_cent(modell, tokens_ein, max(0, int(max_tokens)), preise,
+                       cache_schreiben=max(0, int(cache_tokens or 0)))
 
 
 def reserviere(db: Session, *, user_id: int | None, server_id: int | None, funktion: str,
@@ -336,6 +341,57 @@ def pruefe_und_reserviere(db: Session, *, user: User, funktion: str, einstellung
         return reserviere(db, user_id=getattr(user, "id", None), server_id=None,
                           funktion=FOLGERUNDE if folgerunde else funktion, modell=modell,
                           geschaetzt_cent=geschaetzt_cent)
+
+
+def verbrauch_funktion_monat_cent(db: Session, funktion: str, *,
+                                  jetzt: datetime | None = None) -> float:
+    """Was EINE Funktion in diesem Kalendermonat verbraucht hat - Grundlage eines
+    Unterdeckels. Dieselben Regeln wie ``verbrauch_monat_cent``: laufende Vorbuchungen
+    zaehlen mit ihrer Schaetzung, haengengebliebene nicht."""
+    bezug = jetzt or datetime.now(timezone.utc)
+    schwelle = bezug - timedelta(minutes=LAEUFT_MAX_MINUTEN)
+    summe = db.scalar(
+        select(func.coalesce(func.sum(AiUsage.kosten_cent), 0.0))
+        .where(AiUsage.funktion == funktion)
+        .where(AiUsage.created_at >= _monatsbeginn(jetzt))
+        .where((AiUsage.status != STATUS_LAEUFT)
+               | (AiUsage.created_at >= schwelle))
+    )
+    return float(summe or 0.0)
+
+
+class DeckelErreicht(BudgetGesperrt):
+    """Unter- oder Monatsdeckel erreicht - fuer die Spieler-Auskunft der Zustand "pause"."""
+
+
+def pruefe_deckel_und_reserviere(db: Session, *, funktion: str, einstellungen: dict,
+                                 modell: str, geschaetzt_cent: float,
+                                 unterdeckel_cent: int | None = None) -> int:
+    """Deckel pruefen und vorbuchen in EINEM Schritt - fuer Aufrufe OHNE Manager-Nutzer.
+
+    Die Spieler-Auskunft hat keinen ``User``: ``pruefe_erlaubt`` wiese jede Rolle unter
+    Moderator ab, und ``aufrufe_seit(None)`` liefert 0. Ihre Grenzen je Spieler zaehlt sie
+    selbst (ki_spieler_service). Hier bleiben die beiden Deckel: der Unterdeckel der
+    Funktion und der Monatsdeckel aller KI-Funktionen - es greift, was zuerst erreicht ist.
+    Unter ``_BUCHUNG_SPERRE``, damit gleichzeitige Aufrufe ihre Vorbuchungen sehen.
+    Gebucht wird ohne ``user_id``. Wirft ``DeckelErreicht`` oder ``BudgetGesperrt``.
+    """
+    werte = einstellungen or {}
+    with _BUCHUNG_SPERRE:
+        if unterdeckel_cent is not None:
+            verbraucht = verbrauch_funktion_monat_cent(db, funktion)
+            if verbraucht >= max(0, int(unterdeckel_cent)):
+                raise DeckelErreicht(
+                    f"Der Unterdeckel der Funktion '{funktion}' ist erreicht "
+                    f"({verbraucht / 100:.2f} von {int(unterdeckel_cent) / 100:.2f} "
+                    f"US-Dollar).")
+        stand = budget_stand(db, werte)
+        if stand["gesperrt"]:
+            raise DeckelErreicht(
+                f"Das Monatsbudget ist ausgeschoepft ({stand['verbraucht_cent'] / 100:.2f} "
+                f"von {stand['deckel_cent'] / 100:.2f} US-Dollar).")
+        return reserviere(db, user_id=None, server_id=None, funktion=funktion,
+                          modell=modell, geschaetzt_cent=geschaetzt_cent)
 
 
 def buche_ab(db: Session, zeile_id: int | None, *, modell: str, server_id: int | None = None,

@@ -27,7 +27,7 @@ from fastapi import APIRouter
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 
-from spielerseite import aufraeumen, bremse
+from spielerseite import aufraeumen, auskunft, bremse
 from spielerseite.anzeige import zahl
 from spielerseite.darstellung import zeige
 from spielerseite.datenbank import DatenFehler
@@ -54,11 +54,30 @@ def start(request: Request) -> HTMLResponse:
                  spieladresse=laufzeit.einstellungen.spieladresse)
 
 
+def auskunft_an(request: Request) -> bool:
+    """Nennen die Datenschutzerklärungen die Auskunft (KI-Fragen)? Ja, solange die Seite
+    fragt ODER der Manager ``erklaerung`` setzt - auch wenn nur der Chat an ist oder nach
+    dem Abschalten noch Fragen gespeichert sind (``Schalter.in_erklaerung``). Sonst bleibt
+    ihr Text, wie er ohne Auskunft ist. Gelesen über den Zwischenspeicher wie jede
+    öffentliche Seite; antwortet die Datenbank nicht, gilt der zuletzt frisch gelesene Stand
+    (``Laufzeit.auskunft_erklaerung``) - eine Störung schaltet den Abschnitt weder ein noch
+    aus. Der Wert aus dem Zwischenspeicher kann eine Frist alt sein; er überschreibt den
+    gemerkten Stand darum nicht."""
+    laufzeit = von(request)
+    try:
+        return auskunft.lies_schalter(laufzeit.oeffentlich).in_erklaerung
+    except DatenFehler as fehler:
+        log.warning("Schalter der Auskunft nicht lesbar, es gilt der letzte Stand: %s",
+                    fehler.genauer)
+        return laufzeit.auskunft_erklaerung
+
+
 @router.get("/datenschutz", response_class=HTMLResponse)
 def datenschutz(request: Request) -> HTMLResponse:
     einstellungen = von(request).einstellungen
     return zeige(request, "datenschutz.html", titel="Datenschutz",
-                 adresse=einstellungen.adresse, **fristen(einstellungen))
+                 adresse=einstellungen.adresse, auskunft_an=auskunft_an(request),
+                 **fristen(einstellungen))
 
 
 # 'seite' (eigener Text) vor 'haupt' (Kopie der Hauptseite) - absteigend sortiert.
@@ -83,7 +102,8 @@ def impressum(request: Request) -> Response:
 
 @router.get("/datenschutz/spielserver", response_class=HTMLResponse)
 def datenschutz_spielserver(request: Request) -> HTMLResponse:
-    return zeige(request, "datenschutz_spielserver.html", titel="Datenschutz auf dem Server")
+    return zeige(request, "datenschutz_spielserver.html", titel="Datenschutz auf dem Server",
+                 auskunft_an=auskunft_an(request))
 
 
 @router.get("/regeln", response_class=HTMLResponse)
@@ -162,6 +182,9 @@ def fristen(einstellungen: Einstellungen) -> dict[str, Any]:
         "belege_jahre": (None if e.belege_aufbewahren_jahre <= 0 else
                          _menge(e.belege_aufbewahren_jahre, "Jahr", "Jahre")),
         "entbannung_tage": tage(e.entbannung_antwort_tage),
+        # Die Fragen an die Auskunft (auskunft.py); der Abschnitt steht nur, wenn sie an ist.
+        "auskunft_tage": tage(auskunft.AUFBEWAHRUNG.days),
+        "auskunft_tagen": tagen(auskunft.AUFBEWAHRUNG.days),
         "entbannung_offen": e.entbannung_offen,
         "bremse_fenster": dauer(e.bremse_fenster_sekunden),
         "bremse_takt": dauer(aufraeumen.BREMSE_TAKT_SEKUNDEN),

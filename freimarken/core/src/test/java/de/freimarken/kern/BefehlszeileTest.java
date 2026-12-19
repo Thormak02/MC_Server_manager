@@ -34,6 +34,12 @@ class BefehlszeileTest {
         {ANNA + "/GUTSCHEIN abcd efgh jklm npqr", ANNA + "/GUTSCHEIN ****"},
         {ANNA + "/freimarken:gutschein 23456789WXYZ2345", ANNA + "/freimarken:gutschein ****"},
         {ANNA + "/gutscheine ABCD-EFGH-JKLM-NPQR", ANNA + "/gutscheine ****"},
+        // /frage traegt den Fragetext an die Auskunft [19.12.2026, R56] - nie ins Protokoll.
+        {ANNA + "/frage Wie kaufe ich eine Parzelle?", ANNA + "/frage ****"},
+        {ANNA + "/freimarken:frage ok", ANNA + "/freimarken:frage ****"},
+        {ANNA + "/FRAGE wo wohnt Bob?", ANNA + "/FRAGE ****"},
+        {ANNA + "/frage", ANNA + "/frage"},
+        {ANNA + "/fragen Bob", ANNA + "/fragen Bob"},
         // Nur Leerzeichen und Strich trennen [01.12.2026]: Mit Punkten nimmt /gutschein
         // den Code nicht an, und die Zeile bleibt stehen.
         {ANNA + "/msg Bob ABCD.EFGH.JKLM.NPQR", ANNA + "/msg Bob ABCD.EFGH.JKLM.NPQR"},

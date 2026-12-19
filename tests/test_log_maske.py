@@ -45,6 +45,15 @@ BEISPIELE = [
      "Anna issued server command: /freimarken:gutschein ****"),
     ("Anna issued server command: /gutscheine ABCD-EFGH-JKLM-NPQR",
      "Anna issued server command: /gutscheine ****"),
+    # /frage traegt den Fragetext an die Auskunft [19.12.2026, R56] - nie ins Protokoll.
+    ("Anna issued server command: /frage Wie kaufe ich eine Parzelle?",
+     "Anna issued server command: /frage ****"),
+    ("Anna issued server command: /freimarken:frage ok",
+     "Anna issued server command: /freimarken:frage ****"),
+    ("Anna issued server command: /FRAGE wo wohnt Bob?",
+     "Anna issued server command: /FRAGE ****"),
+    ("Anna issued server command: /frage", "Anna issued server command: /frage"),
+    ("Anna issued server command: /fragen Bob", "Anna issued server command: /fragen Bob"),
     # Seit dem 01.12.2026 trennen nur Leerzeichen und Strich - die zwei Zeichen, die
     # /gutschein herausnimmt. Mit Punkten nimmt /gutschein den Code nicht an.
     ("Anna issued server command: /msg Bob ABCD.EFGH.JKLM.NPQR",
@@ -279,7 +288,7 @@ def test_die_befehlszeilen_wie_im_plugin():
         assert ein == aus, "das Plugin laesst eine Zeile ohne Marke stehen: " + ein
     # Dieselben Befehlszeilen in beiden Suiten, in derselben Reihenfolge.
     assert [ein for ein, _ in mit] == [ein for ein, _ in BEISPIELE if _mit_marke(ein)]
-    assert len(mit) == 13 and len(ohne) == 1, (len(mit), len(ohne))
+    assert len(mit) == 18 and len(ohne) == 1, (len(mit), len(ohne))
 
 
 # Regel 3 (Zeilen ohne Marke, 01.12.2026) - Ausgabe ausgeschrieben.

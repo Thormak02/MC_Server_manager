@@ -42,6 +42,10 @@ def test_die_eigenen_tabellen_kommen_aus_den_schemaschritten(monkeypatch):
                                  "eingegangen_am"],
         "entbannungsantraege": ["nummer", "spieler", "name", "strafe", "text", "eingegangen_am"],
         "entbannungsstand": ["nummer", "zustand", "antwort", "bearbeiter", "geaendert_am"],
+        # Die Auskunft (Schritte 12 bis 14).
+        "ki_fragen": ["nummer", "spieler", "text", "gestellt_am"],
+        "ki_antworten": ["nummer", "zustand", "antwort", "seiten", "beantwortet_am"],
+        "ki_einstellungen": ["schluessel", "wert", "geaendert_am"],
     }
     assert eigen.schluessel == {"bestellstand": "nummer", "bestellungen": "nummer",
                                 "eingeloeste_codes": "code_hash", "mitglieder_spiegel": "spieler",
@@ -49,7 +53,8 @@ def test_die_eigenen_tabellen_kommen_aus_den_schemaschritten(monkeypatch):
                                 "shop_sortiment": "artikel", "sitzungen": "token_hash",
                                 "vertragserklaerungen": "nummer, art",
                                 "impressum": "schluessel", "entbannungsantraege": "nummer",
-                                "entbannungsstand": "nummer"}
+                                "entbannungsstand": "nummer", "ki_fragen": "nummer",
+                                "ki_antworten": "nummer", "ki_einstellungen": "schluessel"}
     # Ein neuer Schritt der Seite kommt von selbst mit - es gibt keine zweite Liste.
     neu = ("CREATE TABLE IF NOT EXISTS merkzettel (\n  nummer INT NOT NULL,\n"
            "  text CHAR(10) NOT NULL,\n  PRIMARY KEY (nummer),\n  KEY ix_text (text)\n"

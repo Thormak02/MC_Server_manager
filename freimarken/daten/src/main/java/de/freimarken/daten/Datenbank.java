@@ -3084,6 +3084,38 @@ public final class Datenbank implements AutoCloseable {
             """,
             // UMZUG-ALT-ENDE
             // BAHN-U-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 127 - KI_FRAGEN UND KI_HINWEIS [19.12.2026, R56 Bahn J56, Entwurf
+            // entwurf_ki_assistent.md 10.2, eingefroren]: die Fragen an die Auskunft (/frage)
+            // und der Vermerk "Hinweis gelesen". Schreiber ist allein das Plugin; der Manager
+            // liest ki_fragen nur und meldet die Antwort ueber die Konsole (freimarken
+            // ki-antwort). EIN Schritt mit zwei Tabellen, darum als Block wie Schritt 126:
+            // migriere() fuehrt je Schritt genau eine Anweisung aus. Nach 30 Tagen loescht das
+            // Plugin die ganze Fragezeile; ki_hinweis bleibt bis zur Loeschung des Spielers.
+            // Ohne Weltspalte - der Weltumzug muss die Tabellen nicht kennen.
+            """
+            BEGIN NOT ATOMIC
+              CREATE TABLE IF NOT EXISTS ki_fragen (
+                nummer         BIGINT        NOT NULL AUTO_INCREMENT,
+                spieler        CHAR(36)      NOT NULL,
+                text           VARCHAR(200)  NOT NULL,
+                gestellt_am    DATETIME(3)   NOT NULL,
+                zustand        VARCHAR(16)   NOT NULL,
+                antwort        VARCHAR(1000) NULL,
+                seite          VARCHAR(64)   NULL,
+                beantwortet_am DATETIME(3)   NULL,
+                zugestellt_am  DATETIME(3)   NULL,
+                PRIMARY KEY (nummer),
+                KEY ix_ki_fragen_spieler (spieler, gestellt_am),
+                KEY ix_ki_fragen_zustand (zustand, nummer)
+              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+              CREATE TABLE IF NOT EXISTS ki_hinweis (
+                spieler       CHAR(36)    NOT NULL,
+                bestaetigt_am DATETIME(3) NOT NULL,
+                PRIMARY KEY (spieler)
+              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+            END
+            """,
+            // BAHN-J56-SCHEMA: neue Schritte direkt UEBER dieser Zeile
             // ENDWAECHTER [08.12.2026, R0]: der leere Text haelt das Listenende fest, damit
             // keine Bahn die Schlusszeile aendert; der Filter nimmt ihn wieder heraus, die
             // Nummern der Schritte bleiben ihre Positionen.
@@ -3862,6 +3894,9 @@ public final class Datenbank implements AutoCloseable {
             // BAHN-V45-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM stadt_hinweise");
             // BAHN-N48-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM ki_fragen");
+            anweisung.execute("DELETE FROM ki_hinweis");
+            // BAHN-J56-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM stadtfeste");
             anweisung.execute("DELETE FROM mitglied_einstellung");
             anweisung.execute("DELETE FROM gedenken");

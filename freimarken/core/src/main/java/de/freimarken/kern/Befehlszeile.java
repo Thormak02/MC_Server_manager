@@ -20,9 +20,11 @@ import java.util.regex.Pattern;
  * bleibt, wie es ist.
  *
  * <ol>
- *   <li>{@link #GUTSCHEINBEFEHL}: Ist es {@code /gutschein} (auch mit Namensraum) und
- *       folgt danach noch etwas, wird ALLES dahinter durch {@code " ****"} ersetzt.
- *       {@code /gutschein} allein bleibt stehen.</li>
+ *   <li>{@link #GUTSCHEINBEFEHL}: Ist es {@code /gutschein} oder {@code /frage} (auch mit
+ *       Namensraum) und folgt danach noch etwas, wird ALLES dahinter durch
+ *       {@code " ****"} ersetzt. Der Befehl allein bleibt stehen. {@code /frage} traegt den
+ *       Fragetext an die Auskunft [19.12.2026, R56] - der gehoert nicht ins Protokoll
+ *       (Entwurf KI-Assistent 6.4).</li>
  *   <li>{@link #CODEBLOCK}: Danach wird im Rest der Zeile - hinter der ERSTEN
  *       Befehlsmarke, der Spielername davor bleibt stehen - jeder Block, der aussieht wie
  *       ein Code, durch {@code "****"} ersetzt: sechzehn Zeichen aus dem
@@ -75,7 +77,8 @@ public final class Befehlszeile {
             Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
 
     /**
-     * Regel 1 - der Befehl {@code /gutschein}, auch {@code /freimarken:gutschein}.
+     * Regel 1 - die Befehle {@code /gutschein} und {@code /frage}, auch mit Namensraum
+     * ({@code /freimarken:gutschein}). Der Name ist aelter als {@code /frage}.
      *
      * <p>{@link Pattern#UNIX_LINES}, und der Mustertext bleibt wortgleich: Ohne den
      * Schalter passt Javas {@code $} auch vor einem abschliessenden U+0085, U+2028 oder
@@ -85,7 +88,7 @@ public final class Befehlszeile {
      * durch, aber die zwei Fassungen sollen dieselbe Zeile ergeben.
      */
     static final Pattern GUTSCHEINBEFEHL = Pattern.compile(
-            "(?i)(issued server command: /(?:[a-z0-9_.\\-]+:)?gutschein)(?=\\s|$)",
+            "(?i)(issued server command: /(?:[a-z0-9_.\\-]+:)?(?:gutschein|frage))(?=\\s|$)",
             Pattern.UNIX_LINES);
 
     /**

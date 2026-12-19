@@ -7,7 +7,8 @@ verlassen. Eine Probe hält fest, dass keine Vorlage ``|safe`` oder ``autoescape
 benutzt.
 
 Jede Seite rendert über ``zeige``; dort kommen die Werte hinein, die der Rahmen
-(``base.html``) braucht: Seitenname, Impressum, ob ein Sitzungscookie da ist.
+(``base.html``) braucht: Seitenname, Impressum, ob ein Sitzungscookie da ist und ob die
+Auskunft an ist (der gemerkte Stand ``Laufzeit.auskunft_an``, keine Abfrage).
 """
 from __future__ import annotations
 
@@ -64,6 +65,8 @@ def zeige(request: Request, vorlage: str, *, status_code: int = 200,
         "seitenname": einstellungen.seitenname,
         "impressum": "/impressum",
         "angemeldet": bool(request.cookies.get(COOKIE)),
+        # Der Eintrag "Auskunft" in der Navigation - aus dem Arbeitsspeicher, nie eine Abfrage.
+        "auskunft_an": laufzeit.auskunft_an,
         "pfad": request.url.path,
         "titel": "",
         "fehler": "",

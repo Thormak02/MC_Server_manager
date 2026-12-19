@@ -16,8 +16,14 @@ keiner, bliebe alles stehen - länger, als die Datenschutzerklärung zusagt.
   ``FMS_BELEGE_AUFBEWAHREN_JAHRE`` die Angaben zur Person (``shop.leere_alte_belege``),
   dazu die Entbannungsantraege: unbeantwortete, deren
   Bann nicht mehr gilt, beantwortete nach ``FMS_ENTBANNUNG_ANTWORT_TAGE``, verworfene sofort
-  (``entbannung.raeume_auf``). Eine Zeile steht also höchstens so lange über ihre
+  (``entbannung.raeume_auf``), dazu die Fragen an die Auskunft nach
+  ``auskunft.AUFBEWAHRUNG`` (``auskunft.raeume_auf``; ihre Antworten löscht der Manager,
+  ihr Schreiber). Eine Zeile steht also höchstens so lange über ihre
   Frist hinaus in der Datenbank.
+- Gleich nach dem Start und dann alle ``SCHALTER_TAKT`` liest er, ob die Auskunft an ist
+  (``auskunft.lies_schalter``), und merkt es in ``Laufzeit.auskunft_an`` - für den Eintrag in
+  der Navigation, damit ``darstellung.zeige`` keine Datenbank fragt. Kein Aufräumen, aber
+  derselbe Ort für die Takte der Seite. Scheitert das Lesen, bleibt der alte Stand.
 
 Das ist der EINZIGE Weg dieser Fristen: Das Anlegen einer Sitzung und das Einlösen eines
 Codes räumen nichts weg. Ein Fehler im Takt wird protokolliert (mit seinem Typ, ohne
@@ -31,13 +37,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import timedelta
 from functools import partial
 from pathlib import Path
 from typing import Callable
 
 from starlette.concurrency import run_in_threadpool
 
-from spielerseite import entbannung
+from spielerseite import auskunft, entbannung
 from spielerseite.datenbank import DatenFehler
 from spielerseite.laufzeit import Laufzeit
 from spielerseite.shop import leere_alte_belege, raeume_stornierte_auf
@@ -50,12 +57,17 @@ log = logging.getLogger("spielerseite.aufraeumen")
 BREMSE_TAKT_SEKUNDEN = 60
 # Vier DELETE im eigenen Schema; die Fristen dort zählen in Tagen.
 EIGEN_TAKT_SEKUNDEN = 3600
+# So oft liest die Seite den Schalter der Auskunft (eine Zeile, ein SELECT) - so lange steht
+# der Navigationseintrag nach dem Ein- oder Ausschalten im Manager höchstens falsch. Ohne
+# Einheit im Namen: keine Frist über Daten, die Datenschutzerklärung nennt sie nicht.
+SCHALTER_TAKT = timedelta(minutes=1)
 
 
 def starte(laufzeit: Laufzeit) -> list[asyncio.Task[None]]:
-    """Startet beide Takte im laufenden Eventloop - aus ``main.lebenslauf``."""
+    """Startet die drei Takte im laufenden Eventloop - aus ``main.lebenslauf``."""
     return [asyncio.create_task(_bremse_takt(laufzeit), name="aufraeumen-bremse"),
-            asyncio.create_task(_eigen_takt(laufzeit), name="aufraeumen-eigen")]
+            asyncio.create_task(_eigen_takt(laufzeit), name="aufraeumen-eigen"),
+            asyncio.create_task(_schalter_takt(laufzeit), name="auskunft-schalter")]
 
 
 async def beende(aufgaben: list[asyncio.Task[None]]) -> None:
@@ -71,6 +83,7 @@ async def _bremse_takt(laufzeit: Laufzeit) -> None:
         await _einmal("der Bremse", laufzeit.bremse.raeume_auf, im_faden=False)
         await _einmal("der Vertragsbremse", laufzeit.vertragsbremse.raeume_auf, im_faden=False)
         await _einmal("der Antragsbremse", laufzeit.antragsbremse.raeume_auf, im_faden=False)
+        await _einmal("der Fragebremse", laufzeit.fragebremse.raeume_auf, im_faden=False)
 
 
 async def _eigen_takt(laufzeit: Laufzeit) -> None:
@@ -83,6 +96,7 @@ async def _eigen_takt(laufzeit: Laufzeit) -> None:
                      laufzeit.einstellungen.belege_aufbewahren_jahre)
     antraege = partial(entbannung.raeume_auf, laufzeit.quelle, laufzeit.uhr,
                        laufzeit.einstellungen.entbannung_antwort_tage)
+    fragen = partial(auskunft.raeume_auf, laufzeit.quelle, laufzeit.uhr)
     while True:
         # Erst räumen, dann schlafen: der erste Lauf kommt gleich nach dem Start.
         await _einmal("der Sitzungen", laufzeit.sitzungen.raeume_auf, im_faden=True)
@@ -91,7 +105,22 @@ async def _eigen_takt(laufzeit: Laufzeit) -> None:
         await _einmal("der verwaisten Erklaerungen", verwaiste, im_faden=True)
         await _einmal("der alten Belege", belege, im_faden=True)
         await _einmal("der Entbannungsantraege", antraege, im_faden=True)
+        await _einmal("der Fragen an die Auskunft", fragen, im_faden=True)
         await asyncio.sleep(EIGEN_TAKT_SEKUNDEN)
+
+
+def merke_schalter(laufzeit: Laufzeit) -> None:
+    """Liest, ob die Auskunft an ist, und merkt es für die Navigation."""
+    schalter = auskunft.lies_schalter(laufzeit.quelle)
+    laufzeit.auskunft_an = schalter.an
+    laufzeit.auskunft_erklaerung = schalter.in_erklaerung
+
+
+async def _schalter_takt(laufzeit: Laufzeit) -> None:
+    while True:
+        await _einmal("(Schalter der Auskunft lesen)", partial(merke_schalter, laufzeit),
+                      im_faden=True)
+        await asyncio.sleep(SCHALTER_TAKT.total_seconds())
 
 
 async def _einmal(was: str, arbeit: Callable[[], object], *, im_faden: bool) -> None:

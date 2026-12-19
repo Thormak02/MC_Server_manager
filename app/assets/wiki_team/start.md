@@ -20,6 +20,7 @@ Dieses Wiki ist nur fuer das Team: **lesen ab Moderator, bearbeiten ab Admin** (
 - [[plugin-rueckweg]] - Rueckweg nach fehlgeschlagenem Plugin-Update (altes Jar + Abzug)
 - [[bankfach-abgleich]] - was tun bei SEVERE-Zeilen zum Bankfach
 - [[mitgliedschaft-verwalten]] - Mitgliedschaft freischalten, Erinnerungsmail, Leistung zuruecknehmen
+- [[ki-auskunft]] - Spieler-Auskunft (KI): einschalten, Grenzen und Deckel, letzte Fragen, abschalten
 - [[ungewiss-faelle]] - "Ob das geklappt hat, liess sich nicht feststellen" - wo nachsehen
 - [[probeserver-pruefliste]] - Pruefliste vor dem Einspielen einer neuen Fassung
 - [[altfurt-pflege]] - Figuren, Fundstuecke, Rennen, Schnitzeljagd

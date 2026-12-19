@@ -119,7 +119,9 @@ final class Sprachschluessel {
             BodennachzugSatz.class,
             SchmiedSatz.class,
             // [R49 G] Die Ueberfaelle.
-            UeberfallSatz.class);
+            UeberfallSatz.class,
+            // [R56 J56] Die Auskunft (/frage).
+            KiSatz.class);
 
     /** Alle Saetze, aus ALLEN Bereichen - einmal gebaut, unveraenderlich. */
     private static final List<Satz> ALLE = sammle();

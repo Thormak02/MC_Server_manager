@@ -1,0 +1,263 @@
+{
+ "anfragen": {
+  "bloecke": {
+   "body": {
+    "max_tokens": 16000,
+    "messages": [
+     {
+      "content": [
+       {
+        "text": "erste",
+        "type": "text"
+       }
+      ],
+      "role": "user"
+     },
+     {
+      "content": [
+       {
+        "signature": "s",
+        "thinking": "",
+        "type": "thinking"
+       },
+       {
+        "id": "t1",
+        "input": {},
+        "name": "w",
+        "type": "tool_use"
+       }
+      ],
+      "role": "assistant"
+     },
+     {
+      "content": [
+       {
+        "content": "x",
+        "tool_use_id": "t1",
+        "type": "tool_result"
+       }
+      ],
+      "role": "user"
+     },
+     {
+      "content": "",
+      "role": "assistant"
+     }
+    ],
+    "model": "claude-opus-5-5",
+    "system": "A"
+   },
+   "kopf": {
+    "anthropic-version": "2023-06-01",
+    "content-type": "application/json"
+   },
+   "roh": "{\"model\": \"claude-opus-5-5\", \"max_tokens\": 16000, \"system\": \"A\", \"messages\": [{\"role\": \"user\", \"content\": [{\"type\": \"text\", \"text\": \"erste\"}]}, {\"role\": \"assistant\", \"content\": [{\"type\": \"thinking\", \"thinking\": \"\", \"signature\": \"s\"}, {\"type\": \"tool_use\", \"id\": \"t1\", \"name\": \"w\", \"input\": {}}]}, {\"role\": \"user\", \"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"t1\", \"content\": \"x\"}]}, {\"role\": \"assistant\", \"content\": \"\"}]}",
+   "timeout": 12.0
+  },
+  "temperatur": {
+   "body": {
+    "max_tokens": 16000,
+    "messages": [
+     {
+      "content": [
+       {
+        "text": "F",
+        "type": "text"
+       }
+      ],
+      "role": "user"
+     }
+    ],
+    "model": "claude-opus-5-5",
+    "system": "A",
+    "temperature": 0.2
+   },
+   "kopf": {
+    "anthropic-version": "2023-06-01",
+    "content-type": "application/json"
+   },
+   "roh": "{\"model\": \"claude-opus-5-5\", \"max_tokens\": 16000, \"system\": \"A\", \"messages\": [{\"role\": \"user\", \"content\": [{\"type\": \"text\", \"text\": \"F\"}]}], \"temperature\": 0.2}",
+   "timeout": 12.0
+  },
+  "text": {
+   "body": {
+    "max_tokens": 2048,
+    "messages": [
+     {
+      "content": [
+       {
+        "text": "Frage",
+        "type": "text"
+       }
+      ],
+      "role": "user"
+     }
+    ],
+    "model": "claude-sonnet-5-5",
+    "system": "Auftrag"
+   },
+   "kopf": {
+    "anthropic-version": "2023-06-01",
+    "content-type": "application/json"
+   },
+   "roh": "{\"model\": \"claude-sonnet-5-5\", \"max_tokens\": 2048, \"system\": \"Auftrag\", \"messages\": [{\"role\": \"user\", \"content\": [{\"type\": \"text\", \"text\": \"Frage\"}]}]}",
+   "timeout": 12.0
+  },
+  "zwang": {
+   "body": {
+    "max_tokens": 3072,
+    "messages": [
+     {
+      "content": [
+       {
+        "text": "F",
+        "type": "text"
+       }
+      ],
+      "role": "user"
+     }
+    ],
+    "model": "claude-haiku-5-5",
+    "system": "A",
+    "tool_choice": {
+     "name": "w",
+     "type": "tool"
+    },
+    "tools": [
+     {
+      "description": "d",
+      "input_schema": {
+       "properties": {},
+       "type": "object"
+      },
+      "name": "w"
+     }
+    ]
+   },
+   "kopf": {
+    "anthropic-version": "2023-06-01",
+    "content-type": "application/json"
+   },
+   "roh": "{\"model\": \"claude-haiku-5-5\", \"max_tokens\": 3072, \"system\": \"A\", \"messages\": [{\"role\": \"user\", \"content\": [{\"type\": \"text\", \"text\": \"F\"}]}], \"tools\": [{\"name\": \"w\", \"description\": \"d\", \"input_schema\": {\"type\": \"object\", \"properties\": {}}}], \"tool_choice\": {\"type\": \"tool\", \"name\": \"w\"}}",
+   "timeout": 12.0
+  }
+ },
+ "auswertung": {
+  "ende": {
+   "abbruchgrund": "ende",
+   "bloecke": [
+    {
+     "signature": "sig",
+     "thinking": "",
+     "type": "thinking"
+    },
+    {
+     "text": "Hallo",
+     "type": "text"
+    },
+    {
+     "text": "Welt",
+     "type": "text"
+    }
+   ],
+   "modell": "claude-sonnet-5-5",
+   "text": "Hallo\nWelt",
+   "tokens_aus": 567,
+   "tokens_ein": 1234,
+   "werkzeug_aufrufe": []
+  },
+  "laenge": {
+   "abbruchgrund": "laenge",
+   "bloecke": [
+    {
+     "text": "abgeschn",
+     "type": "text"
+    }
+   ],
+   "modell": "claude-opus-5-5",
+   "text": "abgeschn",
+   "tokens_aus": 2048,
+   "tokens_ein": 5,
+   "werkzeug_aufrufe": []
+  },
+  "refusal": {
+   "abbruchgrund": "refusal",
+   "bloecke": [],
+   "modell": "claude-opus-5-5",
+   "text": "",
+   "tokens_aus": 0,
+   "tokens_ein": 7,
+   "werkzeug_aufrufe": []
+  },
+  "werkzeug": {
+   "abbruchgrund": "werkzeug",
+   "bloecke": [
+    {
+     "id": "t1",
+     "input": {
+      "a": 1
+     },
+     "name": "w",
+     "type": "tool_use"
+    }
+   ],
+   "modell": "claude-haiku-5-5",
+   "text": "",
+   "tokens_aus": 20,
+   "tokens_ein": 10,
+   "werkzeug_aufrufe": [
+    {
+     "eingabe": {
+      "a": 1
+     },
+     "id": "t1",
+     "name": "w"
+    }
+   ]
+  }
+ },
+ "kosten": {
+  "claude-haiku-5-5": [
+   0.035,
+   0.0,
+   1.6,
+   0.0115
+  ],
+  "claude-opus-5-5": [
+   1.4,
+   0.0,
+   64.0,
+   0.0115
+  ],
+  "claude-sonnet-5-5": [
+   0.7,
+   0.0,
+   32.0,
+   0.0115
+  ],
+  "gibt-es-nicht": [
+   0.0,
+   0.0,
+   0.0,
+   0.0115
+  ]
+ },
+ "schaetzung": {
+  "claude-haiku-5-5": [
+   0.11241000000000001,
+   0.048001
+  ],
+  "claude-opus-5-5": [
+   4.4964,
+   0.048001
+  ],
+  "claude-sonnet-5-5": [
+   2.2482,
+   0.048001
+  ],
+  "gibt-es-nicht": [
+   0.0,
+   0.048001
+  ]
+ }
+}

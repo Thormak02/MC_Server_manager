@@ -2343,10 +2343,25 @@ def send_console_command(
     initiated_by_user_id: int | None,
     *,
     system_fallback: bool = True,
+    leise: str = "",
 ) -> tuple[bool, str]:
+    """Eine Zeile an die Konsole des Servers.
+
+    ``leise`` (Spieler-Auskunft, Entwurf 2.2/10.3): Die Zeile traegt eine Nutzlast, die
+    nicht ins Buch gehoert - den Antworttext an einen Spieler, Base64URL-kodiert. Mit
+    ``leise`` steht im Audit NUR dieser Text (etwa "ki-antwort #17"), das Konsolen-Echo
+    zeigt die ersten drei Woerter und "...", und auf die Antwort des Servers wird nicht
+    gewartet (sie wird nicht ausgewertet, und der Takt soll nicht je Antwort eine Sekunde
+    stehen). Bei 250 Antworten am Tag stuenden sonst die Antworttexte dauerhaft im Audit
+    und verdraengten die echten Eintraege. Die Pruefung ``_darf_befehl`` laeuft unveraendert
+    mit der vollen Zeile.
+    """
     normalized = command.strip()
     if not normalized:
         return False, "Leerer Befehl."
+    # Was ins Audit kommt: die Zeile - oder bei ``leise`` nur ihr Kurzname.
+    eintrag = str(leise or "").strip()
+    buchzeile = eintrag if eintrag else f"command={normalized}"
 
     # EIN BEFEHL IST EINE ZEILE, und die Rechte: Beides beantwortet ``_darf_befehl`` -
     # dieselbe Funktion, die die Vorpruefungen fragen, hier mit genau der Zeile, die
@@ -2362,7 +2377,7 @@ def send_console_command(
         audit_service.log_action(
             db, action="server.console_command_denied",
             user_id=initiated_by_user_id, server_id=server.id,
-            details=f"command={normalized}")
+            details=buchzeile)
         return False, absage
 
     if normalized.lower() in {"/restart", "restart"}:
@@ -2400,14 +2415,20 @@ def send_console_command(
     except Exception as exc:
         return False, f"Befehl konnte nicht gesendet werden: {exc}"
 
-    console_service.append_output(server.id, f"> {normalized}")
+    if eintrag:
+        console_service.append_output(
+            server.id, "> " + " ".join(normalized.split()[:3]) + " ...")
+    else:
+        console_service.append_output(server.id, f"> {normalized}")
     audit_service.log_action(
         db,
         action="server.console_command",
         user_id=initiated_by_user_id,
         server_id=server.id,
-        details=f"command={normalized}",
+        details=buchzeile,
     )
+    if eintrag:
+        return True, "Gesendet."
     return True, _antwort_abwarten(server.id, marke)
 
 

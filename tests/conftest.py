@@ -209,6 +209,10 @@ def _nie_wirklich_melden(monkeypatch, request):
     from app.services import bundesprojekte_takt_service
 
     monkeypatch.setattr(bundesprojekte_takt_service, "planer_takt", nur_planer_merken)
+    # Die Spieler-Auskunft laeuft alle 3 s - ohne dieses Netz in JEDER client-Probe.
+    from app.services import ki_spieler_takt_service
+
+    monkeypatch.setattr(ki_spieler_takt_service, "planer_takt", nur_planer_merken)
     return mitschrift
 
 

@@ -72,6 +72,12 @@ regeln:
   freimarken.chronik: {regel: pseudonymisieren, grund: "Oeffentliche Chronik - Name entfernen"}
   freimarken.gedenken: {regel: pseudonymisieren, grund: "Gestiftete Tafel - Name entfernen"}
   spielerseite.mitglieder_spiegel: {regel: loeschen, grund: "Abzeichen"}
+  # [R56] Spieler-Auskunft (KI): Fragen und Antworten leben ohnehin nur 30 Tage.
+  spielerseite.ki_fragen: {regel: loeschen, grund: "Frage an die Auskunft - sonst nach 30 Tagen"}
+  spielerseite.ki_antworten: {regel: loeschen, grund: "geht mit der Frage (Schreiber: Manager)"}
+  freimarken.ki_fragen: {regel: loeschen, grund: "Frage an die Auskunft im Chat - sonst nach 30 Tagen"}
+  freimarken.ki_hinweis: {regel: loeschen, grund: "Vermerk Hinweis gelesen"}
+  manager.ki_spieler_vorgaenge: {regel: loeschen, grund: "Arbeitsbuch der Auskunft ohne Text - sonst nach 30 Tagen"}
 
 # Drittdaten (Art. 15 Abs. 4 DSGVO) - die Auskunft gibt keine Daten anderer Personen heraus:
 # - Jede Spielerkennung (UUID) ausser der angefragten wird geschwaerzt (Melder, Bearbeiter,

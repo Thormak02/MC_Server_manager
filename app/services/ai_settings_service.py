@@ -64,7 +64,50 @@ FUNKTIONEN: dict[str, str] = {
     "config_assistent": "Konfigurationsassistent",
     "changelog": "Changelog-Zusammenfassung",
     "agent": "Freier Agent",
+    "spieler_assistent": "Spieler-Auskunft",
 }
+
+# Funktionen, die ab Werk AUS sind. Die Spieler-Auskunft schickt Fragen von Spielern an
+# einen Anbieter in den USA; sie bleibt aus, bis der DPA angenommen und die Rechtstexte
+# geprueft sind (Entscheidung 9.1/11). Die uebrigen sind ab Werk an (wie bisher).
+AB_WERK_AUS: frozenset[str] = frozenset({"spieler_assistent"})
+
+# Welche Modelle eine Funktion ueberhaupt waehlen darf. Fehlt sie hier, gilt MODELLE.
+# Spieler-Auskunft: Haiku ab Werk, Sonnet nur als Qualitaetsvergleich; Opus ist gesperrt,
+# denn die Funktion laeuft fuer jeden Spieler und teilt sich den Topf mit allen anderen
+# (Entwurf Abschnitt 4, Entscheidung 9.1/1).
+ERLAUBTE_MODELLE: dict[str, tuple[str, ...]] = {
+    "spieler_assistent": ("claude-haiku-5-5", "claude-sonnet-5-5"),
+}
+
+# Die Werte der Spieler-Auskunft (Entwurf 10.7), gespeichert unter ``ai.spieler_assistent.*``.
+# Schalter je Kanal ab Werk AUS. Grenzen: (Vorgabe, kleinster, groesster Wert).
+SPIELER_SCHALTER: dict[str, bool] = {"kanal_seite": False, "kanal_chat": False}
+SPIELER_GRENZEN: dict[str, tuple[int, int, int]] = {
+    "tagesgrenze": (20, 1, 1000),
+    "tagesgrenze_mitglied": (40, 1, 2000),
+    "tagesdeckel_alle": (1000, 1, 1_000_000),
+    # 0 heisst hier NICHT "kein Deckel" wie beim Monatsbudget, sondern Pause: Ein
+    # Unterdeckel, der sich mit einer Null abschalten liesse, waere keiner.
+    "deckel_cent": (2500, 0, 1_000_000),
+}
+
+
+def modelle_fuer(funktion: str) -> dict[str, dict]:
+    """Die waehlbaren Modelle einer Funktion - fuer die Auswahl in der Oberflaeche."""
+    erlaubt = ERLAUBTE_MODELLE.get(funktion)
+    if erlaubt is None:
+        return dict(MODELLE)
+    return {name: MODELLE[name] for name in erlaubt if name in MODELLE}
+
+
+def _spieler_grenze(roh: str, name: str) -> int:
+    standard, kleinster, groesster = SPIELER_GRENZEN[name]
+    try:
+        wert = int(str(roh).strip())
+    except (TypeError, ValueError):
+        return standard
+    return min(groesster, max(kleinster, wert))
 
 
 def _zeile(db: Session, key: str) -> AppSetting | None:
@@ -117,7 +160,14 @@ def hole_einstellungen(db: Session) -> dict:
 
     funktionen = {}
     for name in FUNKTIONEN:
-        funktionen[name] = _bool(_lies(db, f"{PRAEFIX}funktion.{name}"), True)
+        funktionen[name] = _bool(_lies(db, f"{PRAEFIX}funktion.{name}"),
+                                 name not in AB_WERK_AUS)
+    spieler: dict = {
+        name: _bool(_lies(db, f"{PRAEFIX}spieler_assistent.{name}"), vorgabe)
+        for name, vorgabe in SPIELER_SCHALTER.items()}
+    for name, werte in SPIELER_GRENZEN.items():
+        spieler[name] = _spieler_grenze(
+            _lies(db, f"{PRAEFIX}spieler_assistent.{name}", str(werte[0])), name)
 
     return {
         "aktiv": _bool(_lies(db, f"{PRAEFIX}aktiv"), False),
@@ -139,7 +189,23 @@ def hole_einstellungen(db: Session) -> dict:
         "funktionen": funktionen,
         "modelle": {**STANDARD_MODELLE, **modelle},
         "preise": {**MODELLE, **preise},
+        "spieler_assistent": spieler,
     }
+
+
+def spieler_auskunft_an(db: Session) -> bool:
+    """Ist die Spieler-Auskunft an - global, Funktion und mindestens ein Kanal?
+
+    Fuer den Takt, der alle 3 s fragt: vier kurze Lesezugriffe statt aller Einstellungen.
+    Dieselben Vorgaben wie ``hole_einstellungen`` (global aus, Funktion und Kanaele aus).
+    """
+    if not _bool(_lies(db, f"{PRAEFIX}aktiv"), False):
+        return False
+    if not _bool(_lies(db, f"{PRAEFIX}funktion.spieler_assistent"),
+                 "spieler_assistent" not in AB_WERK_AUS):
+        return False
+    return any(_bool(_lies(db, f"{PRAEFIX}spieler_assistent.{name}"), vorgabe)
+               for name, vorgabe in SPIELER_SCHALTER.items())
 
 
 def setze_schluessel(db: Session, klartext: str) -> str:
@@ -205,13 +271,35 @@ def speichere(db: Session, werte: dict) -> list[str]:
         if str(werte.get(name) if werte.get(name) is not None else "").strip():
             _schreib(db, f"{PRAEFIX}{name}", str(_grenzwert(werte[name], name)))
 
+    # Spieler-Auskunft: Schalter je Kanal ("spieler_assistent_kanal_seite") und Grenzen
+    # ("spieler_assistent_tagesgrenze"). Fehlt ein Feld, bleibt der gespeicherte Wert.
+    for name in SPIELER_SCHALTER:
+        feld = f"spieler_assistent_{name}"
+        if feld in werte:
+            _schreib(db, f"{PRAEFIX}spieler_assistent.{name}",
+                     "true" if werte[feld] else "false")
+    for name in SPIELER_GRENZEN:
+        roh = werte.get(f"spieler_assistent_{name}")
+        if roh is not None and str(roh).strip():
+            _schreib(db, f"{PRAEFIX}spieler_assistent.{name}",
+                     str(_spieler_grenze(roh, name)))
+
     modelle = {}
     for name in FUNKTIONEN:
         gewaehlt = (werte.get(f"modell_{name}") or "").strip()
-        if gewaehlt and gewaehlt in MODELLE:
+        if gewaehlt and gewaehlt in modelle_fuer(name):
             modelle[name] = gewaehlt
+        elif gewaehlt and gewaehlt in MODELLE:
+            meldungen.append(f"{FUNKTIONEN[name]}: {gewaehlt} ist fuer diese Funktion "
+                             f"nicht waehlbar - das bisherige Modell bleibt.")
     if modelle:
-        _schreib(db, f"{PRAEFIX}modelle", json.dumps(modelle))
+        # Zusammenfuehren statt ersetzen: Ein Formular, das nur einen Teil der Funktionen
+        # schickt, loescht sonst die Wahl der uebrigen.
+        try:
+            bisher = json.loads(_lies(db, f"{PRAEFIX}modelle", "{}")) or {}
+        except Exception:  # noqa: BLE001
+            bisher = {}
+        _schreib(db, f"{PRAEFIX}modelle", json.dumps({**bisher, **modelle}))
 
     if werte.get("preise"):
         _schreib(db, f"{PRAEFIX}preise", json.dumps(werte["preise"]))
@@ -220,7 +308,16 @@ def speichere(db: Session, werte: dict) -> list[str]:
 
 
 def modell_fuer(einstellungen: dict, funktion: str) -> str:
-    """Welches Modell diese Funktion benutzt."""
-    return ((einstellungen.get("modelle") or {}).get(funktion)
-            or STANDARD_MODELLE.get(funktion)
-            or "claude-sonnet-5-5")
+    """Welches Modell diese Funktion benutzt.
+
+    Die Sperre aus ERLAUBTE_MODELLE gilt HIER, nicht nur beim Speichern: Ein Wert, der
+    an der Oberflaeche vorbei in ``ai.modelle`` geriet (von Hand, aus einer alten
+    Sicherung), faellt auf die Vorgabe zurueck, statt Opus fuer jeden Spieler zu rufen.
+    """
+    gewaehlt = ((einstellungen.get("modelle") or {}).get(funktion)
+                or STANDARD_MODELLE.get(funktion)
+                or "claude-sonnet-5-5")
+    erlaubt = ERLAUBTE_MODELLE.get(funktion)
+    if erlaubt is not None and gewaehlt not in erlaubt:
+        return STANDARD_MODELLE.get(funktion) or erlaubt[0]
+    return gewaehlt

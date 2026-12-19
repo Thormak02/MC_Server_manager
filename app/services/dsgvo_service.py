@@ -18,6 +18,10 @@ LOESCHPLAN (Art. 17): Je gefundener Tabelle die Regel aus ``app/assets/dsgvo_loe
 fuer die Tabellen der Seite einen Loeschauftrag, den die Seite selbst ausfuehrt (eine
 Tabelle, ein Schreiber). Beides ist noch nicht gebaut.
 
+SPIELER-AUSKUNFT (KI): Plugin ``ki_fragen``/``ki_hinweis`` kommen ueber ihre char(36)-Spalte
+von selbst mit; die Seite (``ki_fragen``, ``ki_antworten`` ueber die Nummer) und das
+Arbeitsbuch des Managers (``ki_spieler_vorgaenge``) stehen hier ausdruecklich.
+
 Nicht erfasst und darum als Hinweis in jeder Auskunft: Serverprotokolle und Chat (Name und
 Adresse in den Logdateien des Servers, auch in deren Sicherungen), die Sitzungen und
 eingeloesten Codes der Seite (nur Hashes, der Manager liest sie nicht) und das Audit-Log des
@@ -65,6 +69,14 @@ SQL_SEITE_ERKLAERUNGEN = (
 SQL_SEITE_ENTBANNUNGSSTAND = (
     "SELECT s.* FROM entbannungsstand s JOIN entbannungsantraege a ON a.nummer = s.nummer "
     "WHERE a.spieler = :k LIMIT :grenze")
+# Spieler-Auskunft (Seitenschema, Schritte 12-13): die Fragen tragen die Kennung, die
+# Antworten nur die Nummer. JEDE fuer sich und ZULETZT gefragt: Fehlen die Schritte noch
+# (aelteres Schema), soll das nicht die uebrigen Seitendaten der Auskunft kosten.
+SEITE_KI: tuple[tuple[str, str], ...] = (
+    ("ki_fragen", "SELECT * FROM ki_fragen WHERE spieler = :k LIMIT :grenze"),
+    ("ki_antworten", "SELECT a.* FROM ki_antworten a JOIN ki_fragen f ON f.nummer = a.nummer "
+                     "WHERE f.spieler = :k LIMIT :grenze"),
+)
 
 HINWEISE = (
     "Serverprotokolle (logs/ des Servers und ihre Sicherungen) enthalten Name, Chat und "
@@ -198,6 +210,15 @@ def _seite(kennung: str, dritte: dict[str, Any],
                                             wo="spielerseite." + tabelle, stoerungen=stoerungen)
     except sdb.SpielerseiteDbFehler as fehler:
         return gefunden, str(fehler)
+    for tabelle, satz in SEITE_KI:
+        try:
+            zeilen = sdb.lies(satz, {"k": kennung, "grenze": GRENZE}, grenze=GRENZE)
+        except sdb.SpielerseiteDbFehler as fehler:
+            stoerungen.append("Spielerseite " + tabelle + ": " + str(fehler))
+            continue
+        if zeilen:
+            gefunden[tabelle] = _zeilen(zeilen, kennung, dritte,
+                                        wo="spielerseite." + tabelle, stoerungen=stoerungen)
     return gefunden, ""
 
 
@@ -206,14 +227,25 @@ def _manager(db, kennung: str, dritte: dict[str, Any]) -> dict[str, list]:
 
     from app.models.shop_bestellung import ShopBestellung
 
+    from app.models.ki_spieler_vorgang import KiSpielerVorgang
+
+    gefunden: dict[str, list] = {}
     belege = db.query(ShopBestellung).filter(or_(ShopBestellung.spieler == kennung,
                                                  ShopBestellung.empfaenger == kennung)).all()
-    if not belege:
-        return {}
-    spalten = [c.name for c in ShopBestellung.__table__.columns]
-    return {"shop_bestellungen": [schwaerze({s: _wert(getattr(b, s)) for s in spalten},
-                                            kennung, dritte, "shop_bestellungen")
-                                  for b in belege]}
+    if belege:
+        spalten = [c.name for c in ShopBestellung.__table__.columns]
+        gefunden["shop_bestellungen"] = [
+            schwaerze({s: _wert(getattr(b, s)) for s in spalten}, kennung, dritte,
+                      "shop_bestellungen") for b in belege]
+    # Das Arbeitsbuch der Spieler-Auskunft: Kennung, Zeiten, Zustand, Verbrauch - kein Text.
+    vorgaenge = db.query(KiSpielerVorgang).filter(
+        KiSpielerVorgang.spieler == kennung).limit(GRENZE).all()
+    if vorgaenge:
+        spalten = [c.name for c in KiSpielerVorgang.__table__.columns]
+        gefunden["ki_spieler_vorgaenge"] = [
+            schwaerze({s: _wert(getattr(v, s)) for s in spalten}, kennung, dritte,
+                      "ki_spieler_vorgaenge") for v in vorgaenge]
+    return gefunden
 
 
 def auskunft(db, server, eingabe: str, *, plan: dict | None = None) -> dict[str, Any]:

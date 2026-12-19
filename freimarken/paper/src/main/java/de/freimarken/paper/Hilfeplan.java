@@ -237,6 +237,8 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // /wiki [10.12.2026, F32] neben /hilfe: der Link aufs Spieler-Wiki,
                     // fuer jeden.
                     new Eintrag("wiki", HilfeBefehle.RECHT_WIKI, BundSatz.BEFEHL_WIKI),
+                    // [R56 J56] /frage - die Auskunft, fuer jeden.
+                    new Eintrag("frage", KiFrageBefehle.RECHT, BundSatz.BEFEHL_FRAGE),
                     new Eintrag("regeln", RegelnBefehle.RECHT, BundSatz.BEFEHL_REGELN),
                     new Eintrag("freimarken", JEDER, BundSatz.BEFEHL_FREIMARKEN),
                     // /verknuepfen [Schritt 17] mit seinem Recht davor, wie /rang und

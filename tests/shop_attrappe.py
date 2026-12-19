@@ -57,6 +57,13 @@ SCHEMA_SEITE = (
     " text TEXT NOT NULL, eingegangen_am TEXT NOT NULL)",
     "CREATE TABLE entbannungsstand (nummer TEXT NOT NULL PRIMARY KEY, zustand TEXT NOT NULL,"
     " antwort TEXT NOT NULL, bearbeiter TEXT NOT NULL, geaendert_am TEXT NOT NULL)",
+    # Spieler-Auskunft, Schritte 12-14 (docs/entwurf_ki_assistent.md 10.1).
+    "CREATE TABLE ki_fragen (nummer TEXT NOT NULL PRIMARY KEY, spieler TEXT NOT NULL,"
+    " text TEXT NOT NULL, gestellt_am TEXT NOT NULL)",
+    "CREATE TABLE ki_antworten (nummer TEXT NOT NULL PRIMARY KEY, zustand TEXT NOT NULL,"
+    " antwort TEXT NOT NULL, seiten TEXT NOT NULL, beantwortet_am TEXT NOT NULL)",
+    "CREATE TABLE ki_einstellungen (schluessel TEXT NOT NULL PRIMARY KEY,"
+    " wert TEXT NOT NULL, geaendert_am TEXT NOT NULL)",
 )
 
 SCHEMA_PLUGIN = (

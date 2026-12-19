@@ -34,8 +34,9 @@ GET_SEITEN = {"/", "/datenschutz", "/verknuepfen", "/profil", "/meldungen",
               "/widerruf", "/widerruf/formular", "/regeln", "/datenschutz/spielserver", "/impressum",
               "/vertrag/widerrufen", "/vertrag/kuendigen", "/altfurt", "/bundesprojekte",
               "/wiki", "/wiki/{seite}", "/profil/wappen.png", "/auftragsbrett", "/markt",
-              "/karte-nicht-erreichbar", "/entbannung"}
-BEISPIEL_PFAD = {"/staedte/{nummer}": "/staedte/1", "/wiki/{seite}": "/wiki/erste-schritte"}
+              "/karte-nicht-erreichbar", "/entbannung", "/fragen", "/fragen/{nummer}"}
+BEISPIEL_PFAD = {"/staedte/{nummer}": "/staedte/1", "/wiki/{seite}": "/wiki/erste-schritte",
+                 "/fragen/{nummer}": "/fragen/KI-ABCDEFGH"}
 
 
 def _kopf_pruefen(antwort, was: str) -> None:
@@ -96,10 +97,11 @@ def test_kopfzeilen_auf_403_und_auf_einem_programmfehler():
 def test_private_seiten_werden_nie_zwischengespeichert():
     a = baue()
     for pfad in ("/profil", "/meldungen", "/verknuepfen", "/shop/bestellen",
-                 "/shop/bestellungen", "/vertrag/widerrufen", "/vertrag/kuendigen"):                              # ohne Sitzung
+                 "/shop/bestellungen", "/vertrag/widerrufen", "/vertrag/kuendigen",
+                 "/fragen", "/fragen/KI-ABCDEFGH"):                              # ohne Sitzung
         assert a.client.get(pfad).headers.get("cache-control") == "private, no-store", pfad
     verknuepfe(a, SPIELER_A)
-    for pfad in ("/profil", "/meldungen", "/shop/bestellungen"):     # mit Sitzung
+    for pfad in ("/profil", "/meldungen", "/shop/bestellungen", "/fragen"):     # mit Sitzung
         antwort = a.client.get(pfad)
         assert antwort.status_code == 200
         assert antwort.headers.get("cache-control") == "private, no-store", pfad

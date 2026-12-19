@@ -6,6 +6,8 @@ kurz: Was Förderer und Stifter im Spiel bekommen: geliehene Namensfarbe und Lau
 ---
 Wer den Freimarkenbund unterstützt, bekommt eine **Mitgliedsstufe**: **Förderer** oder **Stifter**. Die Mitgliedschaft verlängerst du im [Shop](/shop) der Spielerseite.
 
+Mit einer laufenden Stufe hast du **doppelt so viele Fragen** an die [Auskunft](/wiki/auskunft): 40 statt 20 am Tag (Vorgabe), Seite und Chat zusammen.
+
 ## Was du geliehen bekommst
 
 Jede Stufe leiht dir Kosmetik, **ohne dass du sie kaufst** – so lange die Stufe gilt:

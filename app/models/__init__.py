@@ -4,6 +4,7 @@ from app.models.audit_log import AuditLog
 from app.models.freimarken_mitgliedschaft import FreimarkenMitgliedschaft
 from app.models.installed_content import InstalledContent
 from app.models.java_profile import JavaProfile
+from app.models.ki_spieler_vorgang import KiSpielerVorgang
 from app.models.job_history import JobHistory
 from app.models.pending_modpack_install import PendingModpackInstall
 from app.models.platform_setting import PlatformSetting
@@ -30,6 +31,7 @@ __all__ = [
     "InstalledContent",
     "AppSetting",
     "FreimarkenMitgliedschaft",
+    "KiSpielerVorgang",
     "Backup",
     "RestoreHistory",
     "JobHistory",

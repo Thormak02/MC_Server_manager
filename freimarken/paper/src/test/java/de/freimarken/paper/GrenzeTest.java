@@ -348,6 +348,9 @@ class GrenzeTest {
             "LockmittelBefehle.java",
             // /ueberfall [R49b G49b]: die Seite im Chat - durch ein privates sende().
             "UeberfallBefehle.java",
+            // [R56 J56] Die Auskunft: Befehl (Absage ohne Einrichtung) und Zustellung.
+            "KiFrageBefehle.java",
+            "Kiauskunft.java",
             // [V45] /hochwald.
             "HochwaldBefehle.java",
             "BundBefehle.java", "LadenBefehle.java", "FreistadtBefehle.java",
@@ -675,6 +678,10 @@ class GrenzeTest {
             Map.entry("Gegnerwache.java", 1),
             Map.entry("LockmittelBefehle.java", 1),
             Map.entry("UeberfallBefehle.java", 1),
+            // [R56 J56] Je EINE Sendestelle: die Absage "geschlossen" ohne Auskunft und
+            // die eine Stelle der Auskunft (Spieler und Konsole).
+            Map.entry("KiFrageBefehle.java", 1),
+            Map.entry("Kiauskunft.java", 1),
             // E37 [11.12.2026]: die dritte - /freimarken farben sendet die Palette.
             Map.entry("BundBefehle.java", 3),
             // 44 + 6 fuer besitzzweig() [22.11.2026] + 14 fuer den Altfurtzweig
@@ -1563,6 +1570,7 @@ class GrenzeTest {
             "BEFEHL_BUENDNIS -> WORT",
             "BEFEHL_LOCKMITTEL -> WORT",
             "BEFEHL_UEBERFALL -> WORT",
+            "BEFEHL_FRAGE -> WORT",
             "BEFEHL_WERBUNG -> WORT",
             "BEFEHL_FERTIGKEITEN -> WORT",
             "STAND_KOPF -> SATZ",
@@ -6517,6 +6525,11 @@ class GrenzeTest {
                                 + "hein\">\"bestellung\">\"hash\"; "
                                 + "freimarken()>\"freimarken\">\"freischaltung\">\"gutsc"
                                 + "hein\">\"bestellung\">\"hash\">\"goldmark\"; "
+                                // [R56 J56] Der Rueckweg der Auskunft - nur die Konsole.
+                                + "freimarken()>\"freimarken\">\"ki-antwort\"; "
+                                + "freimarken()>\"freimarken\">\"ki-antwort\">\"nummer\"; "
+                                + "freimarken()>\"freimarken\">\"ki-antwort\">\"nummer\""
+                                + ">\"nutzlast\"; "
                                 + "freimarken()>\"freimarken\">\"messstelle\"; "
                                 + "freimarken()>\"freimarken\">\"mitglied\"; "
                                 + "freimarken()>\"freimarken\">\"mitglied\">\"setze\"; "
@@ -7001,6 +7014,8 @@ class GrenzeTest {
                                 + "lockmittel()>\"lockmittel\">\"kaufen\">\"art\">\"preis\""),
                 // /ueberfall [R49b G49b] - ohne Wort: die Seite im Chat.
                 Map.entry("UeberfallBefehle", "ueberfall()>\"ueberfall\""),
+                // /frage [R56 J56] - ohne Text die Benutzung, mit Text die Frage (auch ok).
+                Map.entry("KiFrageBefehle", "frage()>NAME; frage()>NAME>TEXT"),
                 // /vorrat [A31] - Stand, kaufen (Angebot, bestaetigen, mit Preis), feuerwerk.
                 // /auktion [H44b] - Stand, liste, einstellen, bieten, zurueckziehen.
                 Map.entry("AuktionBefehle",
@@ -7259,6 +7274,10 @@ class GrenzeTest {
                                 + "q"
                                 + "uelle.getSender().hasPermission(RECHT_FREISCHALTUNG)"
                                 + "; "
+                                // [R56 J56] ki-antwort: nur die Konsole, fuer jeden
+                                // anderen Absender gibt es den Zweig nicht.
+                                + "freimarken()>\"freimarken\">\"ki-antwort\"=quelle -> q"
+                                + "uelle.getSender() instanceof ConsoleCommandSender; "
                                 + "freimarken()>\"freimarken\">\"messstelle\"=darfV"
                                 + "erwalten(); "
                                 + "freimarken()>\"freimarken\">\"mitglied\"=quelle -> q"
@@ -7546,6 +7565,10 @@ class GrenzeTest {
                 Map.entry("UeberfallBefehle",
                         "ueberfall()>\"ueberfall\"=q -> q.getExecutor() instanceof Player && q"
                                 + ".getSender().hasPermission(RECHT)"),
+                // /frage [R56 J56]: ein Riegel am Baum, fuer jeden (default true).
+                Map.entry("KiFrageBefehle",
+                        "frage()>NAME=q -> q.getExecutor() instanceof Player && q"
+                                + ".getSender().hasPermission(RECHT)"),
                 // /vorrat [A31]: ein Riegel am Baum, fuer jeden (default true).
                 Map.entry("VorratBefehle",
                         "vorrat()>\"vorrat\"=quelle -> q"
@@ -7740,6 +7763,7 @@ class GrenzeTest {
             "VorratBefehle.RECHT=freimarken.vorrat.nutzen",
             "LockmittelBefehle.RECHT=freimarken.lockmittel",
             "UeberfallBefehle.RECHT=freimarken.ueberfall",
+            "KiFrageBefehle.RECHT=freimarken.frage", // [R56 J56]
             "BuendnisBefehle.RECHT=freimarken.buendnis",
             // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
             "HausBefehle.RECHT=freimarken.haus",
@@ -7926,6 +7950,8 @@ class GrenzeTest {
             "freimarken.vorrat.nutzen=true",
             "freimarken.lockmittel=true",
             "freimarken.ueberfall=true",
+            // [R56 J56] /frage fuer jeden; der Schalter ki_assistent.an ist ab Werk aus.
+            "freimarken.frage=true",
             "freimarken.buendnis=true",
             // Drachenfluege [E40, Merge 40]: jeder darf fliegen (Freischaltung und Preis
             // regeln den Zugang).
@@ -8057,6 +8083,7 @@ class GrenzeTest {
             "team()",
             "termine()",
             "ueberfall()",
+            "frage()", // [R56 J56]
             "tpa()",
             "tpaccept()",
             "tpahere()",

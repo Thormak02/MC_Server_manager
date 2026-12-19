@@ -195,6 +195,8 @@ class SchemaTest {
         // BAHN-N48-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         -1826487871, // Schritt 126 - Weltname der Grundstuecksstadt [12.12.2026, U44, Merge 45 + Q45/V45-Spalten; Merge 48: 124 -> 126] (Bahnnummer 126)
         // BAHN-U-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        -37937968, // Schritt 127 - Tabellen ki_fragen und ki_hinweis [19.12.2026, R56 Bahn J56, Entwurf KI 10.2]
+        // BAHN-J56-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
     };
 
     private static String datenbanktext() {

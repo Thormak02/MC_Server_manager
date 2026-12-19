@@ -101,10 +101,15 @@ ERWARTETE_EIGEN = {
     "entbannung.EIGEN_ANTRAG_ANLEGEN", "entbannung.EIGEN_ANTRAG_STAND",
     "entbannung.EIGEN_BANNE_DER_ANTRAEGE", "entbannung.EIGEN_ANTRAEGE_ZUM_BANN_LOESCHEN",
     "entbannung.EIGEN_BEANTWORTETE_LOESCHEN",
+    # Die Auskunft (KI-Fragen, auskunft.py): Schalter, Tageszähler, Anlegen mit Schalter und
+    # Grenze im selben Satz, Meine Fragen, die eigene Frage, Löschen nach der Frist.
+    "auskunft.EIGEN_SCHALTER", "auskunft.EIGEN_HEUTE_GEZAEHLT", "auskunft.EIGEN_FRAGE_ANLEGEN",
+    "auskunft.EIGEN_MEINE_FRAGEN", "auskunft.EIGEN_FRAGE", "auskunft.EIGEN_ALTE_FRAGEN_LOESCHEN",
 }
 EIGENE_TABELLEN = {"sitzungen", "eingeloeste_codes", "shop_einstellungen", "shop_sortiment",
                    "bestellungen", "bestellstand", "mitglieder_spiegel", "vertragserklaerungen",
-                   "impressum", "entbannungsantraege", "entbannungsstand"}
+                   "impressum", "entbannungsantraege", "entbannungsstand", "ki_fragen",
+                   "ki_antworten", "ki_einstellungen"}
 
 
 def _dateien(*endungen: str, mit_proben: bool = True):
@@ -474,7 +479,9 @@ def test_jeder_aufruf_nennt_eine_konstante():
     # 44m-n: schreibe_eigen +2 (shop.EIGEN_BELEGE_LEEREN, shop.EIGEN_ERKLAERUNGEN_LEEREN).
     # 45q: frage +1 (ranglisten.SQL_RANG_BEZWINGER) - Merge 45.
     # Y47-B: frage +1 (chronik.SQL_CHRONIK_SIEGE, die Siege mit eigener Grenze).
-    assert befund.gezaehlt == {"frage": 45, "frage_eigen": 22, "schreibe_eigen": 19}
+    # R56 Auskunft (auskunft.py): frage_eigen +4 (Schalter, Tageszaehler, eigene Frage, Meine
+    # Fragen), schreibe_eigen +2 (Frage anlegen, alte Fragen loeschen).
+    assert befund.gezaehlt == {"frage": 45, "frage_eigen": 26, "schreibe_eigen": 21}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
     assert befund.weitergereicht == 20
     assert befund.durchreicher == ["zwischenspeicher.py:frage",

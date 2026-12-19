@@ -623,6 +623,13 @@ permissions:
     description: Im Hochwald ein Feld sichern, die eigenen Sicherungen sehen und aufgeben
     default: true
   # BAHN-V45: neue Rechte direkt UEBER dieser Zeile
+  # Die Auskunft im Chat (/frage) [19.12.2026, R56 J56]. Fuer JEDEN; die Grenzen stehen in
+  # ki_assistent (Laenge, Abklingzeit, Fragen je Tag), der Schalter ki_assistent.an ist ab
+  # Werk aus.
+  freimarken.frage:
+    description: Der Auskunft (KI) eine Frage zu Regeln, Befehlen, Orten und Wirtschaft stellen (/frage)
+    default: true
+  # BAHN-J56: neue Rechte direkt UEBER dieser Zeile
   # SIEBEN Obergrenzen kommen ueber ein Recht mit Zahl: freimarken.parzellen.8 erlaubt
   # acht Parzellen, freimarken.gruppe.4 vier Felder je zusammengelegter Gruppe,
   # freimarken.inseln.2 zwei Meerinseln, freimarken.wolken.2 zwei Wolkeninseln,

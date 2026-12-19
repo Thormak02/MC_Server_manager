@@ -239,7 +239,8 @@ def test_der_lebenslauf_raeumt_gleich_nach_dem_start_auf_ohne_verknuepfung():
     with a.client:
         assert warte_bis(lambda: a.quelle.geschrieben(V.EIGEN_CODES_AUFRAEUMEN))
         aufgaben = list(a.app.state.aufraeumen)
-        assert len(aufgaben) == 2 and not any(t.done() for t in aufgaben)
+        # Bremse, eigenes Schema und der Schalter der Auskunft (aufraeumen.starte).
+        assert len(aufgaben) == 3 and not any(t.done() for t in aufgaben)
     [sitzungen] = a.quelle.geschrieben(S.EIGEN_SITZUNGEN_AUFRAEUMEN)
     assert sitzungen[2] == {"leerlauf_grenze": naiv(START - timedelta(days=14)),
                             "hoechst_grenze": naiv(START - timedelta(days=60))}
