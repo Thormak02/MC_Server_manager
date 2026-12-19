@@ -5162,16 +5162,14 @@ class GrenzeTest {
     }
 
     @Test
-    @DisplayName("31dp - die Naht fuer Tuer und Schild ist verdrahtet und setzt ohne Physik")
-    void feingriffIstVerdrahtet() {
+    @DisplayName("31dp - die Strukturnaht ist verdrahtet und rechnet den Versatz im Kern")
+    void strukturnahtIstVerdrahtet() {
         // DER EINE TEIL, DEN KEINE PROBE ERREICHT [23.11.2026]: Was
-        // Altfurtaufbau.Feingriff.AufDerWelt mit Bukkit tut, laeuft nur auf einem Server -
-        // createBlockData() geht ueber Bukkit.getServer(). AltfurtaufbauTest prueft darum
-        // gegen eine Mitschrift, und die sagt nichts darueber, ob die ECHTE Fassung je
-        // gerufen wird. Eine gebaute, gruen geprueefte Naht ohne Verdrahtung waere
-        // unsichtbar wirkungslos - dieselbe Gestalt wie bei 31an, 31au, 31cr und 31de.
-        // SEIT 12.12.2026 ohne Rufer im Plugin: Die gerechneten Haeuser sind gestrichen,
-        // die Naht bleibt (Nutzerentscheid) - und mit ihr diese Zusage ueber ihre Physik.
+        // Strukturgriff.AufDerWelt mit Bukkit tut, laeuft nur auf einem Server. Eine
+        // gebaute, gruen geprueefte Naht ohne Verdrahtung waere unsichtbar wirkungslos
+        // - dieselbe Gestalt wie bei 31an, 31au, 31cr und 31de.
+        // SEIT 12.12.2026 ohne gerechnete Haeuser; die Feingriff-Naht fuer Tuer und
+        // Schild ist mit ihnen gegangen (55k), die Strukturnaht bleibt.
         String plugin = plugintext();
         assertTrue(plugin.contains("altfurtaufbau.baue(bau, strukturen)"),
                 "die Bauhand muss die Strukturnaht bekommen");
@@ -5223,42 +5221,6 @@ class GrenzeTest {
         assertFalse(aufbau.contains("Bauplan.drehungsgrade("),
                 "die blosse Zuordnung Richtung-zu-Grad darf hier nicht gerufen werden -"
                         + " sie weiss nicht, ob dieser Bau sich ueberhaupt dreht");
-
-        String hand = Quellen.text(datei("Altfurtaufbau.java"));
-        // OHNE PHYSIK, beide Male. Mit Nachbarschaftsmeldungen fiele die Tuer, noch
-        // waehrend die Wand daneben entsteht, und das Schild fiele von der Wand.
-        assertEquals(7,
-                hand.split(java.util.regex.Pattern.quote("setBlockData("), -1)
-                        .length - 1,
-                "sieben Stellen setzen Blockdaten: die zwei Tuerhaelften, das Schild, die"
-                        + " Dachtreppe, die Glasscheibe, der liegende Balken und die"
-                        + " Leiter");
-        assertFalse(hand.contains("setBlockData(unten)")
-                        || hand.contains("setBlockData(oben)")
-                        || hand.contains("setBlockData(treppe)")
-                        || hand.contains("setBlockData(scheibe)")
-                        || hand.contains("setBlockData(balken)")
-                        || hand.contains("setBlockData(leiter)")
-                        || hand.contains("setBlockData(wandschild)"),
-                "setBlockData OHNE das zweite Argument wendet Physik an - dann faellt die"
-                        + " Tuer, noch waehrend die Wand daneben entsteht");
-        assertTrue(hand.contains("schild.update(true, false)"),
-                "das Schild braucht update(force, applyPhysics=false) - sonst steht der"
-                        + " Text nicht in der Welt, oder die Physik laesst es fallen");
-        // BEIDE Haelften, und zwar als EIGENE Blockdaten: setBlockData kopiert nicht
-        // zwingend, und eine geteilte Fassung haette am Ende zwei obere Haelften.
-        assertTrue(hand.contains("Bisected.Half.BOTTOM")
-                        && hand.contains("Bisected.Half.TOP"),
-                "eine halbe Tuer ist nichts, was Minecraft stehen laesst");
-
-        // DIE SCHEIBE WIRD NACH BEIDEN SEITEN VERBUNDEN: Eine Scheibe, die nur eine
-        // Seite gesetzt bekommt, endet mitten in der Fuge - und die Mitschrift in
-        // AltfurtaufbauTest sieht nur den RUF, nicht die zwei Seiten darin.
-        assertTrue(hand.contains("scheibe.setFace(blockseite(achse), true)")
-                        && hand.contains("scheibe.setFace(blockseite("
-                                + "Bauplan.gegenrichtung(achse)), true)"),
-                "beide Seiten der Wandachse muessen verbunden werden - sonst steht die"
-                        + " Glasscheibe als halber Pfosten im Wandfeld");
     }
 
     @Test

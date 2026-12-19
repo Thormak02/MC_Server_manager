@@ -655,7 +655,9 @@ class WirtschaftsstandTest {
                 // [Q45 G3] +7 Titel der Minibosse (Merge 45: 55 + 2 + 7 = 64).
                 // [B48] +14 Titelstufen 10/50 und +1 Wochenbester Bezwinger: 79.
                 // [R49 A] +10 Titelleitern der Vanilla-Bosse und Dorfretter: 89.
-                "muenzhaus.kosmetik.posten: 89 -> 4 Namen, dazu: titel-neu, weg:"
+                // [R55 A55] +1 Aura im Stand: 90.
+                "muenzhaus.kosmetik.posten: 90 -> 4 Namen, dazu: titel-neu, weg:"
+                        + " aura-funken,"
                         + " chatfarbe-himmel, chatfarbe-moos, chatfarbe-rose,"
                         + " feuerwerk-blaukugel, feuerwerk-goldstern, feuerwerk-rotgold,"
                         + " feuerwerk-silvester, flugspur-wolke, haustier-ferkel,"
@@ -745,6 +747,30 @@ class WirtschaftsstandTest {
                 "muenzhaus.kosmetik.karte.banner-groesse: 2 -> 3"),
                 geaendert.stream().filter(zeile -> zeile.startsWith("muenzhaus.kosmetik"))
                         .toList());
+    }
+
+    @Test
+    @DisplayName("55a-6 - die Werte der Aura werden beim Neuladen genannt, jeder einzeln"
+            + " [R55 A55]")
+    void auraGenannt() {
+        var stand = new Wirtschaftsstand(Wirtschaftswerte.VORGABE);
+        var v = Kosmetikwerte.VORGABE;
+        var anders = new Kosmetikwerte(v.posten(), v.anzeige(), v.spur(), v.feuerwerk(),
+                v.karte(), v.pfeilspur(), v.flugspur(), v.reitspur(),
+                new Kosmetikwerte.Aurawerte(6, 5, 2500));
+
+        var geaendert = stand.uebernimm(mitKosmetik(anders)).geaendert();
+
+        assertEquals(List.of(
+                "muenzhaus.kosmetik.aura.anzahl: 4 -> 6",
+                "muenzhaus.kosmetik.aura.takt-ticks: 10 -> 5",
+                "muenzhaus.kosmetik.aura.stillstand-ms: 1000 -> 2500"),
+                geaendert.stream().filter(zeile -> zeile.startsWith("muenzhaus.kosmetik"))
+                        .toList());
+        // DIE GEGENRICHTUNG: dieselben Werte schweigen.
+        assertTrue(new Wirtschaftsstand(Wirtschaftswerte.VORGABE)
+                .uebernimm(mitKosmetik(v)).geaendert().stream()
+                .noneMatch(zeile -> zeile.startsWith("muenzhaus.kosmetik.aura")));
     }
 
     @Test

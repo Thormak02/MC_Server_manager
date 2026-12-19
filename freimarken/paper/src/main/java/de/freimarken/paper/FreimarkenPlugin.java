@@ -8882,13 +8882,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     /**
-     * Pfeil-, Flug- und Reitspur [08.12.2026, E7]: zwei Laeufe je Tick und ihre Zuhoerer.
+     * Pfeil-, Flug- und Reitspur [08.12.2026, E7] und die Aura im Stand [R55 A55]: zwei
+     * Laeufe je Tick und ihre Zuhoerer.
      *
      * <p>Der Kosmetikstand entsteht erst NACH den Bahnen (in richteSpielzeitEin weiter
      * unten) - darum bekommen Takt und Wache ihn als Lieferanten, der beim Aufruf liest.
      * Die Werte kommen ebenso aus der geltenden Wirtschaft: Ein Neuladen wirkt im naechsten
      * Tick, ohne dass uebernimmBahnA etwas tun muss. Die Rennleitung fragt der Takt nur bei
-     * in-rennen: false, und null heisst "faehrt nicht".
+     * in-rennen: false, und null heisst "faehrt nicht". Den Stillstand der Aura misst der
+     * Takt an derselben stetigen Uhr wie die Spurwache.
      */
     private void richteSpurenEin() {
         Spurtakt spurtakt = new Spurtakt(() -> kosmetikstand,
@@ -8896,7 +8898,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 this::weltschluessel, getServer()::getPlayer, wer -> {
                     Rennleitung leitung = rennleitung;
                     return leitung != null && leitung.faehrt(wer);
-                }, getLogger());
+                }, () -> System.nanoTime() / 1_000_000L, getLogger());
         Pfeilwache pfeilwache = new Pfeilwache(() -> kosmetikstand,
                 () -> wirtschaft.werte().muenzhaus().kosmetik(), () -> spurhand,
                 this::weltschluessel, getServer()::getEntity, getServer()::getPlayer,
@@ -8905,7 +8907,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(pfeilwache, this);
         spurtaktLauf = getServer().getScheduler().runTaskTimer(this, spurtakt, 1L, 1L);
         pfeilwacheLauf = getServer().getScheduler().runTaskTimer(this, pfeilwache, 1L, 1L);
-        getLogger().info("Kosmetik: Pfeil-, Flug- und Reitspur angemeldet.");
+        getLogger().info("Kosmetik: Pfeil-, Flug-, Reitspur und Aura angemeldet.");
     }
 
     /** Stoppt die Laeufe der Spuren - die Zuhoerer nimmt das Abschalten des Plugins mit. */

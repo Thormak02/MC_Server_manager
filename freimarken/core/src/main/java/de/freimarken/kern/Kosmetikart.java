@@ -5,7 +5,8 @@ import java.util.Optional;
 
 /**
  * Welche Arten Kosmetik es im Muenzhaus gibt - acht fuer den Spieler, zwei fuer seine
- * Freistadt (Plan 15 Zeile 18a; die drei Spuren fuer Pfeil, Flug und Ritt seit 08.12.2026, E7).
+ * Freistadt (Plan 15 Zeile 18a; die drei Spuren fuer Pfeil, Flug und Ritt seit 08.12.2026, E7;
+ * die Aura im Stand seit 18.12.2026, R55 A55).
  *
  * <p><b>Die Arten sind Mechanik und keine Einstellung.</b> Jede braucht eine Stelle, die
  * sie ZEIGT - der Titel das Namensbild, die Laufspur eine Wache, die Kartenfarbe die
@@ -76,7 +77,14 @@ public enum Kosmetikart {
      * Anlegen: Je gekauftem Posten dieser Art hat der Spieler einen Heimatplatz mehr, ueber
      * der Rangleiter und ohne Mark. Gezaehlt in {@code Kosmetikhaus.heimatplaetze}.
      */
-    HEIMATPLATZ("heimatplatz", Traeger.SPIELER);
+    HEIMATPLATZ("heimatplatz", Traeger.SPIELER),
+
+    /**
+     * Partikel rund um den Spieler, NUR IM STAND [18.12.2026, R55 A55] - gezeigt vom
+     * Spurtakt, sobald er {@code stillstand-ms} lang still steht und weder gleitet noch
+     * reitet. Beim Gehen, Gleiten und Reiten zieht die passende Spur, nie beides.
+     */
+    AURA("aura", Traeger.SPIELER);
 
     /**
      * Wem die Kosmetik gehoert.
@@ -115,11 +123,13 @@ public enum Kosmetikart {
     }
 
     /**
-     * Ob diese Art eine Spur ist - Laufspur, Pfeilspur, Flugspur oder Reitspur. Alle vier
-     * beschreibt dasselbe Merkmal ({@code Kosmetikposten.Laufspur}: Partikel und Farbe).
+     * Ob diese Art eine Spur ist - Laufspur, Pfeilspur, Flugspur, Reitspur und seit
+     * 18.12.2026 die Aura [R55 A55]. Alle fuenf beschreibt dasselbe Merkmal
+     * ({@code Kosmetikposten.Laufspur}: Partikel und Farbe).
      */
     public boolean istSpur() {
-        return this == LAUFSPUR || this == PFEILSPUR || this == FLUGSPUR || this == REITSPUR;
+        return this == LAUFSPUR || this == PFEILSPUR || this == FLUGSPUR || this == REITSPUR
+                || this == AURA;
     }
 
     /**

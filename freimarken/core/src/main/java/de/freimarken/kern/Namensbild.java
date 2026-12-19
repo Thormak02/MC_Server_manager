@@ -35,18 +35,20 @@ import java.util.Optional;
  * @param pfeilspur   die angelegte Pfeilspur [08.12.2026, E7]
  * @param flugspur    die angelegte Flugspur
  * @param reitspur    die angelegte Reitspur
+ * @param aura        die angelegte Aura im Stand [18.12.2026, R55 A55]
  */
 public record Namensbild(Optional<Kosmetikposten> titel, Optional<Kosmetikposten> namensfarbe,
                          Optional<Kosmetikposten> chatfarbe, Optional<Kosmetikposten> laufspur,
                          Optional<Kosmetikposten> feuerwerk, Optional<Kosmetikposten> pfeilspur,
-                         Optional<Kosmetikposten> flugspur, Optional<Kosmetikposten> reitspur) {
+                         Optional<Kosmetikposten> flugspur, Optional<Kosmetikposten> reitspur,
+                         Optional<Kosmetikposten> aura) {
 
-    /** Ein Bild ohne die drei neuen Spuren. */
+    /** Ein Bild ohne die drei neuen Spuren und ohne Aura. */
     public Namensbild(Optional<Kosmetikposten> titel, Optional<Kosmetikposten> namensfarbe,
                       Optional<Kosmetikposten> chatfarbe, Optional<Kosmetikposten> laufspur,
                       Optional<Kosmetikposten> feuerwerk) {
         this(titel, namensfarbe, chatfarbe, laufspur, feuerwerk, Optional.empty(),
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** Wer nichts traegt - oder nichts, was die Datei noch so kennt. */
@@ -56,7 +58,7 @@ public record Namensbild(Optional<Kosmetikposten> titel, Optional<Kosmetikposten
     public Namensbild {
         if (titel == null || namensfarbe == null || chatfarbe == null || laufspur == null
                 || feuerwerk == null || pfeilspur == null || flugspur == null
-                || reitspur == null) {
+                || reitspur == null || aura == null) {
             throw new IllegalArgumentException("Ein Namensbild ohne einen seiner fuenf"
                     + " Teile gibt es nicht - NICHTS ist Optional.empty(), null nicht");
         }
@@ -93,7 +95,8 @@ public record Namensbild(Optional<Kosmetikposten> titel, Optional<Kosmetikposten
                 teil(auswahl, werte, stufe, Kosmetikart.FEUERWERK),
                 teil(auswahl, werte, stufe, Kosmetikart.PFEILSPUR),
                 teil(auswahl, werte, stufe, Kosmetikart.FLUGSPUR),
-                teil(auswahl, werte, stufe, Kosmetikart.REITSPUR));
+                teil(auswahl, werte, stufe, Kosmetikart.REITSPUR),
+                teil(auswahl, werte, stufe, Kosmetikart.AURA));
     }
 
     /**
@@ -166,7 +169,7 @@ public record Namensbild(Optional<Kosmetikposten> titel, Optional<Kosmetikposten
     public boolean leer() {
         return titel.isEmpty() && namensfarbe.isEmpty() && chatfarbe.isEmpty()
                 && laufspur.isEmpty() && feuerwerk.isEmpty() && pfeilspur.isEmpty()
-                && flugspur.isEmpty() && reitspur.isEmpty();
+                && flugspur.isEmpty() && reitspur.isEmpty() && aura.isEmpty();
     }
 
     /** Der Farbname der Namensfarbe, etwa {@code gold} - leer ohne Namensfarbe. */
@@ -191,14 +194,15 @@ public record Namensbild(Optional<Kosmetikposten> titel, Optional<Kosmetikposten
     }
 
     /**
-     * Die Spur dieser Art, wie sie gezeichnet wird - Pfeil-, Flug- oder Reitspur; leer ohne
-     * sie. Die Laufspur fragt {@link #merkmalDerSpur()}.
+     * Die Spur dieser Art, wie sie gezeichnet wird - Pfeil-, Flug-, Reitspur oder Aura [R55
+     * A55]; leer ohne sie. Die Laufspur fragt {@link #merkmalDerSpur()}.
      */
     public Optional<Kosmetikposten.Laufspur> merkmalDerSpur(Kosmetikart art) {
         Optional<Kosmetikposten> posten = switch (art) {
             case PFEILSPUR -> pfeilspur;
             case FLUGSPUR -> flugspur;
             case REITSPUR -> reitspur;
+            case AURA -> aura;
             default -> Optional.empty();
         };
         return posten.flatMap(eines -> eines.merkmal()

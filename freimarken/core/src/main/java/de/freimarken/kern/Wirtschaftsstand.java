@@ -703,6 +703,15 @@ public final class Wirtschaftsstand {
                 reitJetzt.inRennen());
         nenneMenge(geaendert, Kosmetikwerte.PFAD_REITSPUR_REITTIERE, reitVorher.reittiere(),
                 reitJetzt.reittiere());
+        // Die Aura im Stand [18.12.2026, R55 A55].
+        var auraVorher = kosmetikVorher.aura();
+        var auraJetzt = kosmetikJetzt.aura();
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_AURA_ANZAHL, auraVorher.anzahl(),
+                auraJetzt.anzahl());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_AURA_TAKT, auraVorher.taktTicks(),
+                auraJetzt.taktTicks());
+        nenneZahl(geaendert, Kosmetikwerte.PFAD_AURA_STILLSTAND, auraVorher.stillstandMs(),
+                auraJetzt.stillstandMs());
         nenneZahl(geaendert, Kosmetikwerte.PFAD_FEUERWERK_VERZOEGERUNG,
                 kosmetikVorher.feuerwerk().verzoegerungTicks(),
                 kosmetikJetzt.feuerwerk().verzoegerungTicks());

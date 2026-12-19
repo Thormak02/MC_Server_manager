@@ -70,7 +70,8 @@ final class Kosmetikliste {
             elternpfad(Kosmetikwerte.PFAD_KARTE_AN),
             elternpfad(Kosmetikwerte.PFAD_PFEILSPUR_ANZAHL),
             elternpfad(Kosmetikwerte.PFAD_FLUGSPUR_ANZAHL),
-            elternpfad(Kosmetikwerte.PFAD_REITSPUR_ANZAHL));
+            elternpfad(Kosmetikwerte.PFAD_REITSPUR_ANZAHL),
+            elternpfad(Kosmetikwerte.PFAD_AURA_ANZAHL));
 
     /** Was in der Datei stand - und woran es gehapert hat. */
     record Ergebnis(Kosmetikwerte werte, List<String> klagen, List<String> bericht) {
@@ -111,6 +112,7 @@ final class Kosmetikliste {
         Kosmetikwerte.Pfeilspurwerte pfeilspur = vorgabe.pfeilspur();
         Kosmetikwerte.Flugspurwerte flugspur = vorgabe.flugspur();
         Kosmetikwerte.Reitspurwerte reitspur = vorgabe.reitspur();
+        Kosmetikwerte.Aurawerte aura = vorgabe.aura();
         boolean abWerk = wurzel == null || !wurzel.contains(Kosmetikwerte.PFAD_KOSMETIK, true);
         if (!abWerk && keinAbschnitt(wurzel, Kosmetikwerte.PFAD_KOSMETIK,
                 " Wer keine Kosmetik verkaufen will, schreibt darunter posten: {}.",
@@ -229,6 +231,17 @@ final class Kosmetikliste {
                     jaNein(wurzel, Kosmetikwerte.PFAD_REITSPUR_IN_RENNEN, reitspur.inRennen(),
                             klagen, bericht),
                     reittiere(wurzel, reitspur.reittiere(), klagen, bericht));
+            // DIE AURA IM STAND [18.12.2026, R55 A55]: dieselben Riegel wie die Spuren.
+            aura = new Kosmetikwerte.Aurawerte(
+                    zahl(wurzel, Kosmetikwerte.PFAD_AURA_ANZAHL, aura.anzahl(),
+                            Kosmetikwerte.SPUR_ANZAHL_VON, Kosmetikwerte.SPUR_ANZAHL_BIS,
+                            "Partikel je Takt", klagen, bericht),
+                    zahl(wurzel, Kosmetikwerte.PFAD_AURA_TAKT, aura.taktTicks(),
+                            Kosmetikwerte.SPURTAKT_VON, Kosmetikwerte.SPURTAKT_BIS, "Ticks",
+                            klagen, bericht),
+                    zahl(wurzel, Kosmetikwerte.PFAD_AURA_STILLSTAND, aura.stillstandMs(),
+                            Kosmetikwerte.AURA_STILLSTAND_VON, Kosmetikwerte.AURA_STILLSTAND_BIS,
+                            "Millisekunden", klagen, bericht));
         }
 
         // DIE POSTENGRENZE AUS DER DATEI [R49 A]: Was darueber steht, faellt von HINTEN weg -
@@ -252,7 +265,7 @@ final class Kosmetikliste {
         Kosmetikwerte werte;
         try {
             werte = new Kosmetikwerte(posten, anzeige, spur, feuerwerk, karte, pfeilspur,
-                    flugspur, reitspur);
+                    flugspur, reitspur, aura);
         } catch (IllegalArgumentException unbrauchbar) {
             // Der Leser wirft NIE, der record sehr wohl. Hierher kommt nur, was die Posten
             // ZUSAMMEN verletzen koennen: zwei Namen, die erst klein geschrieben gleich sind
@@ -261,7 +274,7 @@ final class Kosmetikliste {
                     + " Die ganze Postenliste ist verworfen; es gelten die ausgelieferten"
                     + " Posten.");
             werte = new Kosmetikwerte(ohneKatalog(vorgabe.posten(), katalog, bericht),
-                    anzeige, spur, feuerwerk, karte, pfeilspur, flugspur, reitspur);
+                    anzeige, spur, feuerwerk, karte, pfeilspur, flugspur, reitspur, aura);
         }
         bericht.add(rechenprobe(werte, kurs) + saison(werte, heute));
         bericht.add(betrieb(werte));
@@ -408,7 +421,9 @@ final class Kosmetikliste {
                 + werte.reitspur().taktTicks() + " Ticks mit " + werte.reitspur().anzahl()
                 + " Partikeln ab " + werte.reitspur().mindestweg() + " Bloecken Weg, im Rennen "
                 + jaNein(werte.reitspur().inRennen()) + ", auf "
-                + werte.reitspur().reittiere().size() + " Reittierarten.";
+                + werte.reitspur().reittiere().size() + " Reittierarten; Aura alle "
+                + werte.aura().taktTicks() + " Ticks mit " + werte.aura().anzahl()
+                + " Partikeln nach " + werte.aura().stillstandMs() + " ms Stillstand.";
     }
 
     /**
@@ -645,7 +660,7 @@ final class Kosmetikliste {
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_FARBE));
             case CHATFARBE -> new Kosmetikposten.Chatfarbe(
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_FARBE));
-            case LAUFSPUR, PFEILSPUR, FLUGSPUR, REITSPUR -> new Kosmetikposten.Laufspur(art,
+            case LAUFSPUR, PFEILSPUR, FLUGSPUR, REITSPUR, AURA -> new Kosmetikposten.Laufspur(art,
                     text(eintrag, Kosmetikwerte.SCHLUESSEL_PARTIKEL),
                     eintrag.contains(Kosmetikwerte.SCHLUESSEL_FARBE, true)
                             ? Optional.of(text(eintrag, Kosmetikwerte.SCHLUESSEL_FARBE))
@@ -717,7 +732,7 @@ final class Kosmetikliste {
             case TITEL -> List.of();
             case NAMENSFARBE, CHATFARBE, KARTENFARBE, PFERDEDECKE, PFERDENAMENSFARBE ->
                     List.of(Kosmetikwerte.SCHLUESSEL_FARBE);
-            case LAUFSPUR, PFEILSPUR, FLUGSPUR, REITSPUR -> List.of(
+            case LAUFSPUR, PFEILSPUR, FLUGSPUR, REITSPUR, AURA -> List.of(
                     Kosmetikwerte.SCHLUESSEL_PARTIKEL, Kosmetikwerte.SCHLUESSEL_FARBE);
             case FEUERWERK -> List.of(Kosmetikwerte.SCHLUESSEL_FORM,
                     Kosmetikwerte.SCHLUESSEL_FEUERWERKSFARBEN,

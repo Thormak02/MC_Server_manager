@@ -75,11 +75,15 @@ import org.bukkit.potion.PotionEffectType;
  *       den {@link Elitehaken} (Bahn F), gefragt beim Gebrauch.</li>
  * </ul>
  *
- * <p><b>Neustart</b>: Der Kampf bleibt OFFEN und der naechste Start schliesst ihn als
- * Rueckzug (Gegnerbuch.erstatteNachNeustart, ohne Geld). Der Raid laeuft weiter und traegt
- * seine Marke - sein Sieg zaehlt dann nicht mehr ({@link UeberfallSatz#OHNE_WERTUNG}); ein
- * zweiter Kampf wird nie angelegt. Der Ertrag einzelner Angreifer laeuft nur ueber den
- * Farmschutz (Regel ertrag), nie hier.
+ * <p><b>Neustart und Abgleich</b>: Nach einem Neustart bleibt der Kampf OFFEN und der
+ * naechste Start schliesst ihn als Rueckzug (Gegnerbuch.erstatteNachNeustart, ohne Geld).
+ * [R55 G55] Auch ohne Neustart kann der Lauf vor dem Raid enden: Der Abgleich in
+ * {@link #zahl()} schliesst einen Lauf, zu dem es gerade keinen laufenden Raid gibt (Welt
+ * entladen, Raid ohne Ereignis beendet), als Rueckzug. In beiden Faellen kann der Raid
+ * weiterlaufen (die Welt wird wieder geladen) und traegt seine Marke - sein Sieg zaehlt dann
+ * nicht mehr ({@link UeberfallSatz#OHNE_WERTUNG}; der Satz nennt darum beide Faelle:
+ * "unterwegs unterbrochen (etwa durch einen Neustart)"); ein zweiter Kampf wird nie angelegt.
+ * Der Ertrag einzelner Angreifer laeuft nur ueber den Farmschutz (Regel ertrag), nie hier.
  */
 final class Ueberfallwache implements Listener {
 
@@ -360,10 +364,16 @@ final class Ueberfallwache implements Listener {
      * solange er ONGOING ist - auch EINGEFROREN (Mitte entladen) und auch nach einem Neustart
      * (Marke und Beginn stehen im Raid-PDC) -, es sei denn, er besteht laenger als
      * {@code ueberfall.hoechstens-minuten} ({@link Gegnerwerte.Ueberfallwerte#zaehlt}). Ein
-     * Raid ohne Marke (vor dem Update) zaehlt nur mit geladener Mitte. Dabei wird die Liste
-     * {@code laeufe} abgeglichen: Ein Eintrag, zu dem es keinen laufenden Raid mehr gibt (Raid
-     * ohne Ereignis beendet, Welt entladen), faellt heraus und sein Kampf wird als Rueckzug
-     * geschlossen - er belegt keinen Platz bis zum Neustart.
+     * Raid ohne Marke (vor dem Update) zaehlt nur mit geladener Mitte.
+     *
+     * <p>SEITENEFFEKT [R55 G55]: Dabei wird die Liste {@code laeufe} abgeglichen - ein
+     * Eintrag, zu dem es keinen laufenden Raid mehr gibt (Raid ohne Ereignis beendet, Welt
+     * entladen), faellt heraus und sein Kampf wird als Rueckzug geschlossen; er belegt keinen
+     * Platz bis zum Neustart. Gerufen aus {@code pruefe} (ein neuer Raid) UND beim Aufbau der
+     * Seite "Ueberfaelle" am Lockmittel-Haendler (Ueberfallseite, "laufen") - auch ein Blick
+     * ins Menue kann also einen Lauf schliessen. Siegt ein so geschlossener Raid spaeter doch
+     * (seine Welt wieder geladen), findet {@link #beimEnde} keinen Lauf mehr und sagt
+     * {@link UeberfallSatz#OHNE_WERTUNG} - wie nach einem Neustart.
      */
     int zahl() {
         Gegnerwerte.Ueberfallwerte u = werte.get().ueberfall();
@@ -696,7 +706,10 @@ final class Ueberfallwache implements Listener {
         });
     }
 
-    /** Der laufende Ueberfall dieses Raids - oder null (ohne Marke, nach einem Neustart). */
+    /**
+     * Der laufende Ueberfall dieses Raids - oder null (ohne Marke, nach einem Neustart oder
+     * [R55 G55] nach dem Abgleich in {@link #zahl()}).
+     */
     Lauf lauf(Raid raid) {
         UUID kampf = marke(raid);
         return kampf == null ? null : laeufe.get(kampf);

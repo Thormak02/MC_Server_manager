@@ -31,7 +31,7 @@ import org.bukkit.configuration.ConfigurationSection;
  * oxidiertes Kupfer als Dach, Kupfergitter als Fenstergitter.
  *
  * <p><b>TUER und LUFT sind Luft</b>: Der {@code Weltgriff} setzt einen Block und keine
- * Blockdaten - die echte Tuer setzt der {@code Feingriff} danach in dieselbe Oeffnung.
+ * Blockdaten - die Tuerstelle bleibt darum eine Oeffnung.
  * Dass die Tuerstelle im Plan ein eigenes Stueck ist und nicht einfach Luft, hat seinen
  * Grund: So steht im Bauplan, WO sie ist.
  *

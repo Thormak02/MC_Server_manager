@@ -534,7 +534,9 @@ class MarkBefehlTest {
         Spielerprobe spieler = spieler(79, stand.kasse());
 
         // [08.12.2026] mit den neuen Posten und den Saisonposten (A4/E9)
-        assertEquals(List.of("blumenkiste", "chatfarbe-gold", "chatfarbe-himmel", "chatfarbe-moos",
+        // [R55 A55] mit der Aura im Stand
+        assertEquals(List.of("aura-funken", "blumenkiste", "chatfarbe-gold", "chatfarbe-himmel",
+                        "chatfarbe-moos",
                         "chatfarbe-rose", "feuerwerk-blaukugel", "feuerwerk-goldstern",
                         "feuerwerk-rotgold", "feuerwerk-silvester", "flugspur-wolke",
                         "haustier-ferkel", "haustier-fuchswelpe", "haustier-hase",
@@ -555,7 +557,8 @@ class MarkBefehlTest {
                 "ohne die zwei Titel NUR ALS BELOHNUNG - sie werden nicht verkauft");
         // Zum Anlegen und Ablegen NUR die Kosmetik - einen Hut legt man nicht an. Und es
         // wird keine Ablage gefragt: Was einer besitzt, steht in der Datenbank.
-        List<String> kosmetik = List.of("chatfarbe-gold", "chatfarbe-himmel", "chatfarbe-moos", "chatfarbe-rose",
+        List<String> kosmetik = List.of("aura-funken", "chatfarbe-gold", "chatfarbe-himmel",
+                "chatfarbe-moos", "chatfarbe-rose",
                 "feuerwerk-blaukugel", "feuerwerk-goldstern", "feuerwerk-rotgold",
                 "feuerwerk-silvester", "flugspur-wolke", "haustier-ferkel",
                 "haustier-fuchswelpe", "haustier-hase", "haustier-kueken", "haustier-lamm",
@@ -787,6 +790,9 @@ class MarkBefehlTest {
                         "&#6e7a82  - Wolkenflug fuer 6 Goldmark",
                         "&#a5b4bfReitspur:",
                         "&#6e7a82  - Staubfahne fuer 5 Goldmark",
+                        // [R55 A55] die Aura im Stand - zu teuer bei 3 Goldmark
+                        "&#a5b4bfAura (im Stand):",
+                        "&#6e7a82  - Funkenkranz fuer 5 Goldmark",
                         "&#6e7a82Kaufen: /mark muenzhaus kaufen [name] - anlegen: /mark"
                                 + " muenzhaus tragen [name] - ablegen: /mark muenzhaus"
                                 + " ablegen [name]"),

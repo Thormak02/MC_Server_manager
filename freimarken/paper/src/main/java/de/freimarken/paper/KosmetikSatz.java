@@ -75,6 +75,9 @@ enum KosmetikSatz implements Satz {
     /** Das Wort fuer den weiteren Heimatpunkt [I44]. */
     ART_HEIMATPLATZ("kosmetik.art.heimatplatz", Art.WORT),
 
+    /** Das Wort fuer die Aura im Stand [18.12.2026, R55 A55]. */
+    ART_AURA("kosmetik.art.aura", Art.WORT),
+
     /**
      * Die eine Zeile unter der Tafel des Muenzhauses - der Weg zur Kosmetik.
      *
@@ -507,6 +510,7 @@ enum KosmetikSatz implements Satz {
             case PFERDENAMENSFARBE -> ART_PFERDENAMENSFARBE;
             case HAUSTIER -> ART_HAUSTIER;
             case HEIMATPLATZ -> ART_HEIMATPLATZ;
+            case AURA -> ART_AURA;
         };
     }
 

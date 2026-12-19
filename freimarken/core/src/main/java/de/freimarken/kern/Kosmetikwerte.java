@@ -33,11 +33,12 @@ import java.util.Set;
  * @param pfeilspur wie die Pfeilspur gezeichnet wird [08.12.2026, E7]
  * @param flugspur  wie die Flugspur gezeichnet wird
  * @param reitspur  wie die Reitspur gezeichnet wird
+ * @param aura      wann und wie die Aura im Stand erscheint [18.12.2026, R55 A55]
  */
 public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwerte spur,
                             Feuerwerkwerte feuerwerk, Kartenwerte karte,
                             Pfeilspurwerte pfeilspur, Flugspurwerte flugspur,
-                            Reitspurwerte reitspur) {
+                            Reitspurwerte reitspur, Aurawerte aura) {
 
     /** Der Unterabschnitt selbst - kein Wert, sondern der Ort, an dem die Werte stehen. */
     public static final String PFAD_KOSMETIK = "muenzhaus.kosmetik";
@@ -48,9 +49,10 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
      */
     public static final String PFAD_HOECHSTENS_POSTEN = PFAD_KOSMETIK + ".hoechstens-posten";
     /**
-     * Die Postengrenze ab Werk [R49 A]: 100. Die Vorgabe hat 89 Posten (79 nach B48, dazu
-     * die Titelleitern der Vanilla-Bosse 1/10/50 und der Dorfretter) - es bleiben 11 Plaetze
-     * fuer eigene Posten des Betreibers. Das Kosmetik-Menue (R48) traegt sie seitenweise.
+     * Die Postengrenze ab Werk [R49 A]: 100. Die Vorgabe hat 90 Posten (79 nach B48, dazu
+     * die Titelleitern der Vanilla-Bosse 1/10/50 und der Dorfretter, und die Aura R55) - es
+     * bleiben 10 Plaetze fuer eigene Posten des Betreibers. Das Kosmetik-Menue (R48) traegt
+     * sie seitenweise.
      */
     public static final int POSTENGRENZE_VORGABE = 100;
     /**
@@ -178,11 +180,29 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
     /** Reitspur: auf welchen Tieren - Namen aus /summon, ohne minecraft: davor. */
     public static final String PFAD_REITSPUR_REITTIERE = PFAD_KOSMETIK + ".reitspur.reittiere";
 
-    /** Pfeil-, Flug- und Reitspur: wenigstens ein Takt-Tick. */
+    // DIE AURA IM STAND [18.12.2026, R55 A55]. Sichtweite und Welten teilt sie ebenso mit
+    // der Laufspur - aus demselben Grund wie die drei Spuren oben.
+
+    /** Aura: wie viele Partikel je Takt - sie stehen im Kreis um den Spieler. */
+    public static final String PFAD_AURA_ANZAHL = PFAD_KOSMETIK + ".aura.anzahl";
+
+    /** Aura: alle wie viele Ticks gezeichnet wird. */
+    public static final String PFAD_AURA_TAKT = PFAD_KOSMETIK + ".aura.takt-ticks";
+
+    /** Aura: wie viele Millisekunden er still stehen muss, bevor sie erscheint. */
+    public static final String PFAD_AURA_STILLSTAND = PFAD_KOSMETIK + ".aura.stillstand-ms";
+
+    /** Pfeil-, Flug-, Reitspur und Aura: wenigstens ein Takt-Tick. */
     public static final int SPURTAKT_VON = 1;
 
-    /** Pfeil-, Flug- und Reitspur: hoechstens eine Sekunde zwischen zwei Takten. */
+    /** Pfeil-, Flug-, Reitspur und Aura: hoechstens eine Sekunde zwischen zwei Takten. */
     public static final int SPURTAKT_BIS = 20;
+
+    /** Aura: kein Warten - dann erscheint sie beim ersten Takt, der ihn still sieht. */
+    public static final int AURA_STILLSTAND_VON = 0;
+
+    /** Aura: hoechstens zehn Sekunden Warten - laenger merkt niemand mehr, dass sie kommt. */
+    public static final int AURA_STILLSTAND_BIS = 10_000;
 
     /** Pfeilspur: wenigstens eine Sekunde Verfolgung. */
     public static final int PFEIL_HOECHSTENS_VON = 20;
@@ -373,6 +393,23 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
     }
 
     /**
+     * Wann und wie die Aura im Stand erscheint [18.12.2026, R55 A55].
+     *
+     * @param anzahl       Partikel je Takt, im Kreis um den Spieler
+     * @param taktTicks    alle wie viele Ticks
+     * @param stillstandMs wie lange er still stehen muss, bevor sie erscheint
+     */
+    public record Aurawerte(int anzahl, int taktTicks, int stillstandMs) {
+
+        public Aurawerte {
+            bereich(PFAD_AURA_ANZAHL, anzahl, SPUR_ANZAHL_VON, SPUR_ANZAHL_BIS);
+            bereich(PFAD_AURA_TAKT, taktTicks, SPURTAKT_VON, SPURTAKT_BIS);
+            bereich(PFAD_AURA_STILLSTAND, stillstandMs, AURA_STILLSTAND_VON,
+                    AURA_STILLSTAND_BIS);
+        }
+    }
+
+    /**
      * Wann das Beitrittsfeuerwerk zuendet.
      *
      * @param verzoegerungTicks Ticks nach dem Beitritt
@@ -432,6 +469,12 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
     public static final Reitspurwerte VORGABE_REITSPUR = new Reitspurwerte(2, 4, 0.5, true,
             new LinkedHashSet<>(List.of("horse", "donkey", "mule", "camel", "skeleton_horse",
                     "zombie_horse", "pig", "strider", "happy_ghast")));
+
+    /**
+     * Aura ab Werk [R55 A55] - dezent: vier Partikel alle halbe Sekunde, nach einer Sekunde
+     * Stillstand.
+     */
+    public static final Aurawerte VORGABE_AURA = new Aurawerte(4, 10, 1000);
 
     /**
      * Die ausgelieferten Posten - Titel, Namens- und Chatfarben, Laufspuren, ein
@@ -673,7 +716,12 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
             new Kosmetikposten("pfeilspur-sternschnuppe", Kosmetikart.PFEILSPUR, 6L,
                     Map.of(), new Kosmetikposten.Laufspur(Kosmetikart.PFEILSPUR, "end_rod",
                             Optional.empty()), false,
-                    monate(8)));
+                    monate(8)),
+            // DIE AURA IM STAND [18.12.2026, R55 A55], in GOLDMARK zum Preis der Laufspuren.
+            // NICHT in der Leihe einer Mitgliedsstufe - nur einzeln zu kaufen.
+            new Kosmetikposten("aura-funken", Kosmetikart.AURA, 5L, Map.of(),
+                    new Kosmetikposten.Laufspur(Kosmetikart.AURA, "electric_spark",
+                            Optional.empty())));
 
     /** Was ohne Datei gilt - gleich der ausgelieferten {@code config.yml}. */
     public static final Kosmetikwerte VORGABE = new Kosmetikwerte(VORGABE_POSTEN,
@@ -681,16 +729,28 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
             new Spurwerte(150, 32, 2, new LinkedHashSet<>(VORGABE_WELTEN)),
             new Feuerwerkwerte(40, 30, 5, new LinkedHashSet<>(VORGABE_WELTEN)),
             new Kartenwerte(true, "#9aa5ab", 35, 80, 2), VORGABE_PFEILSPUR, VORGABE_FLUGSPUR,
-            VORGABE_REITSPUR);
+            VORGABE_REITSPUR, VORGABE_AURA);
 
     /**
-     * Die Werte mit den drei neuen Spuren ab Werk - fuer jede Stelle, die nur die fuenf
-     * alten Teile kennt.
+     * Die Werte mit den drei neuen Spuren und der Aura ab Werk - fuer jede Stelle, die nur
+     * die fuenf alten Teile kennt.
      */
     public Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwerte spur,
                          Feuerwerkwerte feuerwerk, Kartenwerte karte) {
         this(posten, anzeige, spur, feuerwerk, karte, VORGABE_PFEILSPUR, VORGABE_FLUGSPUR,
-                VORGABE_REITSPUR);
+                VORGABE_REITSPUR, VORGABE_AURA);
+    }
+
+    /**
+     * Die Werte mit der Aura ab Werk [R55 A55] - fuer jede Stelle, die die drei Spuren
+     * kennt, aber die Aura nicht.
+     */
+    public Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwerte spur,
+                         Feuerwerkwerte feuerwerk, Kartenwerte karte,
+                         Pfeilspurwerte pfeilspur, Flugspurwerte flugspur,
+                         Reitspurwerte reitspur) {
+        this(posten, anzeige, spur, feuerwerk, karte, pfeilspur, flugspur, reitspur,
+                VORGABE_AURA);
     }
 
     public Kosmetikwerte {
@@ -714,10 +774,11 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
         }
         posten = List.copyOf(posten);
         if (anzeige == null || spur == null || feuerwerk == null || karte == null
-                || pfeilspur == null || flugspur == null || reitspur == null) {
+                || pfeilspur == null || flugspur == null || reitspur == null
+                || aura == null) {
             throw new IllegalArgumentException("Kosmetik ohne Anzeige, Laufspur,"
-                    + " Feuerwerk, Karte oder eine der drei Spuren - jeder Teil braucht"
-                    + " seine Werte");
+                    + " Feuerwerk, Karte, eine der drei Spuren oder die Aura - jeder Teil"
+                    + " braucht seine Werte");
         }
     }
 
@@ -781,7 +842,7 @@ public record Kosmetikwerte(List<Kosmetikposten> posten, Anzeige anzeige, Spurwe
     /** Dieselben Werte mit anderen Posten. */
     public Kosmetikwerte mitPosten(List<Kosmetikposten> andere) {
         return new Kosmetikwerte(andere, anzeige, spur, feuerwerk, karte, pfeilspur, flugspur,
-                reitspur);
+                reitspur, aura);
     }
 
     /** Monate in der Reihenfolge der Datei - {@code Set.of} waere ungeordnet. */

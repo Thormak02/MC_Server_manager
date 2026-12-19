@@ -692,6 +692,58 @@ class RueckrollBefehlTest {
                         + vorschlaege);
     }
 
+    // === Die Verwaltungszeile gegen den echten Baum ==========================
+
+    @Test
+    @DisplayName("55k-1 - Die Verwaltungszeile nennt die Woerter von zurueck in der Reihenfolge des echten Baums")
+    void verwaltungszeileFolgtDemEchtenBaum() {
+        // ALLE BISHERIGEN PINS VERGLICHEN TEXT MIT TEXT. Die Zeile sagte lange
+        // "zurueck <radius> <minuten> (bestaetigen <spieler>)", und jede Tafel blieb
+        // gruen, weil jede nur die Zeile mit sich selbst verglich. Hier wird der
+        // Pfad der Zeile durch den ECHTEN Knoten von zurueck() getragen: Jedes Wort
+        // muss ein Kind des vorigen sein, und der Pfad muss bis zum letzten Blatt
+        // reichen - "bestaetigen" liegt nur unter z.
+        Rueckrollung rollung = new Rueckrollung(buch, Rueckweggrenzen.VORGABE, hand,
+                Logger.getLogger("Probe"));
+        com.mojang.brigadier.tree.CommandNode<?> knoten = new RueckrollBefehle(rollung,
+                werte(), Sprachprobe.spracheAusDemJar(), () -> JETZT,
+                Logger.getLogger("Probe")).zurueck().build();
+
+        String zeile = Sprachprobe.nurText(Sprachprobe.spracheAusDemJar().eineZeile(
+                BundSatz.STAND_BEFEHLE_VERWALTUNG, Einsatz.keine()));
+        int von = zeile.indexOf("blockbuch zurueck ");
+        assertTrue(von >= 0, "die Zeile nennt blockbuch zurueck: " + zeile);
+        int bis = zeile.indexOf(" \u00b7 ", von);
+        String teil = zeile.substring(von + "blockbuch zurueck ".length(),
+                bis < 0 ? zeile.length() : bis);
+
+        List<String> woerter = new ArrayList<>(List.of("zurueck"));
+        for (String wort : teil.replace("(", " ").replace(")", " ").trim()
+                .split("\\s+")) {
+            woerter.add(wort.startsWith("<") ? wort.substring(1, wort.length() - 1)
+                    : wort);
+        }
+        assertEquals(List.of("zurueck", "radius", "minuten", "bei", "welt", "x", "y",
+                "z", "bestaetigen", "spieler"), woerter,
+                "die Zeile nennt die Woerter in dieser Reihenfolge: " + teil);
+
+        for (int i = 1; i < woerter.size(); i++) {
+            com.mojang.brigadier.tree.CommandNode<?> weiter = null;
+            for (com.mojang.brigadier.tree.CommandNode<?> kind : knoten.getChildren()) {
+                if (kind.getName().equals(woerter.get(i))) {
+                    weiter = kind;
+                }
+            }
+            assertTrue(weiter != null, "\"" + woerter.get(i) + "\" ist kein Kind von \""
+                    + knoten.getName() + "\" im echten Baum - die Zeile steht dem"
+                    + " Baum im Weg: " + teil);
+            knoten = weiter;
+        }
+        assertTrue(knoten.getChildren().isEmpty(),
+                "der Pfad der Zeile endet am letzten Blatt des Baums, nicht davor: "
+                        + knoten.getName());
+    }
+
     // === Die Werte ==========================================================
 
     @Test

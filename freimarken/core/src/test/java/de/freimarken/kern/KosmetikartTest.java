@@ -36,7 +36,9 @@ class KosmetikartTest {
                 // [09.12.2026, C15] das Haustier
                 "haustier",
                 // [12.12.2026, I44] der weitere Heimatpunkt
-                "heimatplatz"), woerter);
+                "heimatplatz",
+                // [18.12.2026, R55 A55] die Aura im Stand
+                "aura"), woerter);
     }
 
     @Test

@@ -75,7 +75,7 @@ final class Kosmetikstand {
                     beitrittsfeuerwerk, Map.of());
         }
 
-        /** Die Pfeil-, Flug- oder Reitspur, die er traegt - leer ohne [08.12.2026, E7]. */
+        /** Die Pfeil-, Flug-, Reitspur oder Aura, die er traegt - leer ohne [08.12.2026, E7]. */
         Optional<Kosmetikposten.Laufspur> spur(Kosmetikart art) {
             return Optional.ofNullable(spuren.get(art));
         }
@@ -387,12 +387,12 @@ final class Kosmetikstand {
                 gezeigt.merkmalDesFeuerwerks(), spuren(gezeigt)));
     }
 
-    /** Pfeil-, Flug- und Reitspur aus dem Bild - nur die angelegten. */
+    /** Pfeil-, Flug-, Reitspur und Aura [R55 A55] aus dem Bild - nur die angelegten. */
     private static Map<Kosmetikart, Kosmetikposten.Laufspur> spuren(Namensbild gezeigt) {
         Map<Kosmetikart, Kosmetikposten.Laufspur> spuren =
                 new java.util.EnumMap<>(Kosmetikart.class);
         for (Kosmetikart art : List.of(Kosmetikart.PFEILSPUR, Kosmetikart.FLUGSPUR,
-                Kosmetikart.REITSPUR)) {
+                Kosmetikart.REITSPUR, Kosmetikart.AURA)) {
             gezeigt.merkmalDerSpur(art).ifPresent(spur -> spuren.put(art, spur));
         }
         return Map.copyOf(spuren);

@@ -64,6 +64,105 @@ public final class Spurregel {
     }
 
     /**
+     * Welche Spur zur Lage gehoert, mit dem STAND [18.12.2026, R55 A55] - die Aura steht an
+     * derselben Stelle wie der Vorrang der Spuren.
+     *
+     * <p>Wer gleitet oder sitzt, bekommt seine Spur wie oben - auch still auf dem Pferd keine
+     * Aura. Nur wer zu Fuss lange genug still steht ({@link Stillstandmerker}), bekommt die
+     * Aura, wer geht, die Laufspur. So doppelt sich nie etwas.
+     *
+     * @param gleitet    ob er mit Elytren gleitet
+     * @param sitzt      ob er auf etwas sitzt - Tier, Boot, Lore
+     * @param stehtStill ob er lange genug still steht
+     */
+    public static Kosmetikart welcheArt(boolean gleitet, boolean sitzt, boolean stehtStill) {
+        Kosmetikart bewegung = welcheArt(gleitet, sitzt);
+        if (bewegung == Kosmetikart.LAUFSPUR && stehtStill) {
+            return Kosmetikart.AURA;
+        }
+        return bewegung;
+    }
+
+    /** Die Aura: wie weit ihr Kreis um die Mitte des Spielers reicht, in Bloecken [R55 A55]. */
+    public static final double AURA_HALBMESSER = 0.6;
+
+    /** Die Aura: wie hoch ueber den Fuessen ihr Kreis liegt - auf Hoehe des Rumpfes. */
+    public static final double AURA_HOEHE = 1.0;
+
+    /** Die Aura: um wie viel sich ihr Kreis je Takt weiterdreht - ein Sechzehntel. */
+    public static final double AURA_DREHUNG = Math.PI / 8;
+
+    /**
+     * Wo der Partikel {@code nummer} von {@code anzahl} der Aura liegt - sein Versatz zur
+     * Mitte des Spielers in x und z, gleich verteilt auf einem Kreis und je Takt
+     * ({@code runde}) ein Stueck weitergedreht.
+     */
+    public static double[] auraVersatz(int nummer, int anzahl, long runde) {
+        if (anzahl < 1 || nummer < 0 || nummer >= anzahl) {
+            throw new IllegalArgumentException("Den Partikel " + nummer + " von " + anzahl
+                    + " gibt es nicht.");
+        }
+        double winkel = 2 * Math.PI * nummer / anzahl + runde * AURA_DREHUNG;
+        return new double[] {AURA_HALBMESSER * Math.cos(winkel),
+                AURA_HALBMESSER * Math.sin(winkel)};
+    }
+
+    /**
+     * Seit wann ein Spieler STILL steht [18.12.2026, R55 A55] - je Spieler der Ort, an dem
+     * er zuletzt ankam, und wann.
+     *
+     * <p>Gefragt nur im Takt der Aura und nur fuer ihre Traeger, nie je Bewegung. Eine
+     * Kopfdrehung ist kein Schritt; ein Weltwechsel und jeder Weg ueber {@link #TOLERANZ}
+     * vom gemerkten Ort beginnen den Stillstand neu. Der erste Blick auf einen Spieler
+     * zaehlt nicht als Stillstand - erst der zweite Takt am selben Ort. Nicht threadsicher -
+     * nur der Haupttakt ruft.
+     */
+    public static final class Stillstandmerker {
+
+        /** Wie weit er sich ruehren darf und doch still steht, in Bloecken. */
+        public static final double TOLERANZ = 0.1;
+
+        private record Stand(String welt, double x, double y, double z, long seitMs) {
+        }
+
+        private final Map<UUID, Stand> letzte = new HashMap<>();
+
+        /**
+         * Ob er jetzt lange genug still steht - und wenn er sich bewegt hat, ist dieser Ort
+         * der neue Anfang.
+         *
+         * @param jetztMs      die stetige Uhr in Millisekunden
+         * @param stillstandMs wie lange er still stehen muss
+         */
+        public boolean stehtStill(UUID wer, String welt, double x, double y, double z,
+                                  long jetztMs, long stillstandMs) {
+            Stand vorher = letzte.get(wer);
+            if (vorher == null || !vorher.welt().equals(welt)) {
+                letzte.put(wer, new Stand(welt, x, y, z, jetztMs));
+                return false;
+            }
+            double dx = x - vorher.x();
+            double dy = y - vorher.y();
+            double dz = z - vorher.z();
+            if (dx * dx + dy * dy + dz * dz > TOLERANZ * TOLERANZ) {
+                letzte.put(wer, new Stand(welt, x, y, z, jetztMs));
+                return false;
+            }
+            return jetztMs - vorher.seitMs() >= stillstandMs;
+        }
+
+        /** Vergisst einen Spieler - beim Verlassen. */
+        public void vergiss(UUID wer) {
+            letzte.remove(wer);
+        }
+
+        /** Wie viele Spieler gemerkt sind - fuer Proben. */
+        public int gemerkt() {
+            return letzte.size();
+        }
+    }
+
+    /**
      * Die Drossel des Spurtakts nach dem WEG, je Spieler UND Art getrennt.
      *
      * <p>Getrennt, weil ein Spieler vom Pferd steigt und losgleitet: Die Flugspur misst ab

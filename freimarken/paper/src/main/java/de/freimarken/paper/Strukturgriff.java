@@ -39,8 +39,7 @@ import org.bukkit.util.BoundingBox;
  *
  * <p><b>Die Naht ist noetig, weil nichts davon ohne Server geht</b>: {@code loadStructure}
  * liest eine Datei ueber den Server, {@code place} setzt Bloecke und Blockwesen. Dieselbe
- * Lage wie beim {@code Truhengriff} der Wolkeninsel und beim {@code Feingriff} fuer Tuer
- * und Schild.
+ * Lage wie beim {@code Truhengriff} der Wolkeninsel.
  *
  * <p><b>Hereingegeben werden NAMEN, ein Quader und GRADE</b> - keine Datei, keine
  * {@code Location} und keine {@code StructureRotation}. Alles andere zoege Bukkit in die

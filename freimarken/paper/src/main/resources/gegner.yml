@@ -1017,8 +1017,11 @@ welten:
       # ein Name unter welten: der config.yml, y ab -63) statt am Portal. Verfaellt der
       # allererste Sieg, bleibt das Ei am Portal und spaeter gibt es keins mehr. Nur wenn
       # dort Luft ist, darunter ein fester Block und die Welt geladen; sonst bleibt es am
-      # Portal (WARNING im Protokoll). Ohne gueltiges ei-podest gilt vanilla (Klage beim
-      # Start); ei-podest wirkt nur bei ausstellen und nur beim Enderdrachen.
+      # Portal (WARNING im Protokoll). [R55 G55] Das prueft schon der Start und jedes
+      # /freimarken neuladen, solange der Drache nie besiegt war: im Bericht "Ei-Podest ...
+      # bereit", sonst der Grund und eine WARNING - ein belegtes Podest faellt so vor dem
+      # Erstsieg auf. Ohne gueltiges ei-podest gilt vanilla (Klage beim Start); ei-podest
+      # wirkt nur bei ausstellen und nur beim Enderdrachen.
       # Ein Klick auf das Ei teleportiert es - das Podest einzaeunen oder schuetzen.
       # [R49b F49d] explosionen: vanilla (ab Werk) - Betten, Seelenanker und selbst
       # gesetzte Endkristalle schaden dem Drachen wie in Minecraft. Bett und Anker zaehlen

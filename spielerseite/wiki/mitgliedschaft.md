@@ -16,6 +16,7 @@ Jede Stufe leiht dir Kosmetik, **ohne dass du sie kaufst** – so lange die Stuf
 | **Stifter** | Gold | ![Lohenstaub](/statisch/bilder/gegenstand/blaze_powder.webp) Glut (orangefarbener Staub) |
 
 - Je Art trägst du eine. **Dein eigener Besitz geht vor**: Hast du schon eine Namensfarbe oder Laufspur gekauft und angelegt, siehst du die, nicht die geliehene.
+- Die anderen Spuren (Pfeil, Flug, Ritt) und die **Aura** im Stand sind nicht geliehen – die kaufst du einzeln im Münzhaus, siehe [Geld](/wiki/geld).
 - Läuft die Mitgliedschaft ab, **ruht die Leihe**. Was du selbst gekauft hast, bleibt dir. Mit der nächsten Stufe ist die Leihe wieder da.
 - Bekommst du eine Stufe oder läuft sie ab, wird dein Name kurz darauf neu gezeichnet, du musst dich nicht neu anmelden.
 

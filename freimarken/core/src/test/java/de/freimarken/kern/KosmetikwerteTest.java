@@ -90,7 +90,9 @@ class KosmetikwerteTest {
                 "heimatplatz-eins", "heimatplatz-zwei",
                 // Die Spuren fuer Pfeil, Flug und Ritt [08.12.2026, A2/E7].
                 "pfeilspur-funken", "flugspur-wolke", "reitspur-staub",
-                "pfeilspur-sternschnuppe"),
+                "pfeilspur-sternschnuppe",
+                // Die Aura im Stand [18.12.2026, R55 A55].
+                "aura-funken"),
                 Kosmetikwerte.VORGABE.schluessel());
         List<Long> preise = new ArrayList<>();
         List<String> merkmale = new ArrayList<>();
@@ -117,7 +119,9 @@ class KosmetikwerteTest {
                 // [12.12.2026, I44] weitere Heimatpunkte
                 5L, 8L,
                 // [08.12.2026, A2] die Spuren
-                5L, 6L, 5L, 6L),
+                5L, 6L, 5L, 6L,
+                // [R55 A55] die Aura - zum Preis der Laufspuren
+                5L),
                 preise);
         for (String fundtitel : List.of("titel-spurensucher", "titel-entdecker",
                 "titel-hafenkapitaen", "titel-turmlaeufer", "titel-reiter",
@@ -147,7 +151,8 @@ class KosmetikwerteTest {
                 "haustier-fuchswelpe", "haustier-hase",
                 "heimatplatz-eins", "heimatplatz-zwei",
                 "pfeilspur-funken", "flugspur-wolke", "reitspur-staub",
-                "pfeilspur-sternschnuppe"), Kosmetikwerte.VORGABE.kaeuflicheSchluessel(),
+                "pfeilspur-sternschnuppe", "aura-funken"),
+                Kosmetikwerte.VORGABE.kaeuflicheSchluessel(),
                 "verkauft wird alles ausser den Belohnungen");
         assertEquals(List.of("titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
                 "titel|", "titel|", "titel|", "titel|", "titel|", "titel|", "titel|",
@@ -189,7 +194,8 @@ class KosmetikwerteTest {
                 "haustier|tier: fox", "haustier|tier: rabbit",
                 "heimatplatz|", "heimatplatz|",
                 "pfeilspur|partikel: crit", "flugspur|partikel: cloud",
-                "reitspur|partikel: dust, farbe: #8b6b4a", "pfeilspur|partikel: end_rod"),
+                "reitspur|partikel: dust, farbe: #8b6b4a", "pfeilspur|partikel: end_rod",
+                "aura|partikel: electric_spark"),
                 merkmale);
         assertEquals(Map.of(Bedingungsart.TAETIGE_STUNDEN, 10L),
                 Kosmetikwerte.VORGABE.posten("titel-baumeister").orElseThrow().bedingungen());
@@ -349,7 +355,7 @@ class KosmetikwerteTest {
             case STADTBANNER -> new Kosmetikposten.Stadtbanner("#8c3431",
                     List.of(Kosmetikposten.Zeichen.ausText("kreuz #c6a15b")));
             case KARTENFARBE -> new Kosmetikposten.Kartenfarbe("#395948");
-            case PFEILSPUR, FLUGSPUR, REITSPUR -> new Kosmetikposten.Laufspur(art, "crit",
+            case PFEILSPUR, FLUGSPUR, REITSPUR, AURA -> new Kosmetikposten.Laufspur(art, "crit",
                     Optional.empty());
             case PFERDEDECKE, PFERDENAMENSFARBE -> new Kosmetikposten.Pferdefarbe(art, "#7b2335");
             case HAUSTIER -> new Kosmetikposten.Haustierart("pig");

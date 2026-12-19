@@ -533,8 +533,9 @@ wechsel:
 # kaufen mit dem Namen kauft sie (wie den Katalog), /mark muenzhaus tragen und ablegen
 # legen sie an und ab. Titel, Namens- und Chatfarbe erscheinen sofort am Namen - im Chat,
 # in der Tabliste und ueber dem Kopf; wo genau, schaltest du unten unter anzeige:. Eine
-# Laufspur erscheint beim Gehen, ein Beitrittsfeuerwerk kurz nach dem Beitritt - in
-# welchen Welten und wie oft, steht unten unter laufspur: und feuerwerk:. Banner und
+# Laufspur erscheint beim Gehen, eine Aura im Stand, ein Beitrittsfeuerwerk kurz nach dem
+# Beitritt - in welchen Welten und wie oft, steht unten unter laufspur:, aura: und
+# feuerwerk:. Banner und
 # Kartenfarbe einer Freistadt erscheinen auf der Karte (BlueMap) - wie, steht unten unter
 # karte:; solange keine Karte sie zeigt (kein BlueMap, oder karte.an: false), sind sie
 # nicht zu kaufen.
@@ -554,7 +555,7 @@ wechsel:
 # steht das Gekaufte nicht mehr am Namen und laesst sich nicht anlegen; die Tafel zeigt es
 # als Kauf aus einem frueheren Angebot. Ein zweiter Kauf desselben Namens wird
 # abgewiesen - auch wenn die Art zwischen SPIELER (titel, namensfarbe, chatfarbe,
-# laufspur, pfeilspur, flugspur, reitspur, feuerwerk) und STADT (stadtbanner,
+# laufspur, pfeilspur, flugspur, reitspur, aura, feuerwerk) und STADT (stadtbanner,
 # kartenfarbe) wechselt: Dann zaehlt, was der Kaeufer selbst schon bezahlt hat. Helfen
 # kann in beiden Faellen nur das Team. Ein geaendertes MERKMAL - farbe und die anderen Zeilen je Art -
 # trifft rueckwirkend jeden, der den Posten schon gekauft hat; wer eine andere Ware
@@ -1377,13 +1378,13 @@ muenzhaus:
   kosmetik:
     # DIE POSTENGRENZE [R49]: hoechstens so viele Posten (1 bis 200). Was darueber steht,
     # faellt von HINTEN weg - mit einer Klage im Protokoll, die jeden Namen nennt; die
-    # uebrigen gelten (frueher fiel die ganze Liste). Die Vorgabe hat 89 Posten.
+    # uebrigen gelten (frueher fiel die ganze Liste). Die Vorgabe hat 90 Posten.
     hoechstens-posten: 100
     # DIE POSTEN. Je Posten ein Abschnitt, und darin:
     #   art:          titel, namensfarbe, chatfarbe, laufspur, feuerwerk, stadtbanner,
     #                 kartenfarbe, pfeilspur, flugspur, reitspur, pferdedecke,
-    #                 pferdename (Namensfarbe des Pferdes), haustier oder heimatplatz
-    #                 (ein weiterer Heimatpunkt). Alle ausser
+    #                 pferdename (Namensfarbe des Pferdes), haustier, heimatplatz
+    #                 (ein weiterer Heimatpunkt) oder aura (Partikel im Stand). Alle ausser
     #                 stadtbanner und kartenfarbe gehoeren dem SPIELER und bleiben bei
     #                 ihm. stadtbanner und kartenfarbe gehoeren der FREISTADT, in der der
     #                 Kaeufer steht - nur ihr Besitzer kauft sie, und sie enden mit ihr.
@@ -1413,6 +1414,8 @@ muenzhaus:
     #   laufspur:     partikel - ein Name aus /particle, ohne minecraft: davor. Nur dust
     #                 braucht dazu eine farbe wie "#ff7a1a"; alle anderen haben keine.
     #   pfeilspur, flugspur, reitspur: wie laufspur - partikel, bei dust auch farbe.
+    #   aura:         wie laufspur - partikel, bei dust auch farbe. Die Partikel stehen im
+    #                 Kreis um den Spieler, NUR IM STAND (siehe aura: unten).
     #   pferdedecke:  farbe - ein Farbname oder "#rrggbb". Faerbt die LEDER-Ruestung des
     #                 gerufenen Pferdes; ohne Lederruestung (auch im Rennen) ruht sie.
     #                 Das Fell waehlt man beim Kauf im Stall, nicht hier.
@@ -1885,8 +1888,8 @@ muenzhaus:
         preis: 8
 
       # DIE SPUREN FUER PFEIL, FLUG UND RITT [08.12.2026] - in Goldmark. Je Art traegt ein
-      # Spieler hoechstens eine, alle vier Spurarten zusammen gehen. Die Sternschnuppe gibt
-      # es nur im August zu kaufen.
+      # Spieler hoechstens eine, alle Spurarten und die Aura zusammen gehen. Die
+      # Sternschnuppe gibt es nur im August zu kaufen.
       pfeilspur-funken:
         art: pfeilspur
         partikel: crit
@@ -1908,6 +1911,13 @@ muenzhaus:
         partikel: end_rod
         preis: 6
         monate: [8]
+
+      # DIE AURA IM STAND [18.12.2026] - in Goldmark, zum Preis einer Laufspur. Funken im
+      # Kreis um den Spieler, solange er still steht; beim Gehen zieht seine Laufspur.
+      aura-funken:
+        art: aura
+        partikel: electric_spark
+        preis: 5
 
     # WO TITEL UND NAMENSFARBE ERSCHEINEN - je Ort ein Schalter, true oder false. Wer ein
     # eigenes Chat- oder Tablisten-Plugin hat, schaltet genau diesen Ort ab und behaelt die
@@ -2013,6 +2023,25 @@ muenzhaus:
       in-rennen: true
       reittiere: [horse, donkey, mule, camel, skeleton_horse, zombie_horse, pig, strider,
                   happy_ghast]
+
+    # DIE AURA IM STAND [18.12.2026] - Partikel im Kreis um den Spieler, auf Hoehe des
+    # Rumpfes, NUR solange er still steht und weder gleitet noch reitet. Beim Gehen zieht
+    # die Laufspur, beim Gleiten die Flugspur, beim Reiten die Reitspur - nie die Aura dazu.
+    # Sichtweite und Welten nimmt sie von laufspur: oben; auch hier zeigt nichts, wer
+    # zusieht, unsichtbar oder versteckt ist. Gemessen wird nur im Takt, nicht je Schritt.
+    #   anzahl:        1 bis 10 Partikel je Takt, gleich verteilt im Kreis.
+    #   takt-ticks:    1 bis 20 - alle wie viele Ticks gezeichnet wird (20 Ticks sind eine
+    #                  Sekunde). Je Takt dreht sich der Kreis ein Stueck weiter.
+    #   stillstand-ms: 0 bis 10000 Millisekunden - so lange muss er still stehen, bevor
+    #                  sie erscheint. 0 heisst: beim ersten Takt, der ihn still sieht. Ein
+    #                  Schritt (mehr als ein Zehntel Block) beginnt die Zeit neu; den Kopf
+    #                  drehen nicht.
+    # Ein Wert ausserhalb seines Bereichs wird beklagt; dann gilt der ausgelieferte. Ein
+    # geaenderter Wert wirkt mit dem naechsten /freimarken neuladen.
+    aura:
+      anzahl: 4
+      takt-ticks: 10
+      stillstand-ms: 1000
 
     # DAS BEITRITTSFEUERWERK - ein Feuerwerk ueber dem Kopf eines Spielers, der eines
     # angelegt hat, kurz nach seinem Beitritt.

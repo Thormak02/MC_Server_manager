@@ -331,9 +331,10 @@ public record Kosmetikposten(String schluessel, Kosmetikart art, long preis,
     }
 
     /**
-     * Eine Spur - die Laufspur und seit 08.12.2026 (E7) auch Pfeil-, Flug- und Reitspur.
+     * Eine Spur - die Laufspur und seit 08.12.2026 (E7) auch Pfeil-, Flug- und Reitspur,
+     * seit 18.12.2026 die Aura im Stand [R55 A55].
      *
-     * <p>EIN Merkmal fuer alle vier: Gezeichnet wird ueberall dasselbe, ein Partikel mit
+     * <p>EIN Merkmal fuer alle fuenf: Gezeichnet wird ueberall dasselbe, ein Partikel mit
      * hoechstens einer Farbe. Nur WANN, entscheidet die Art - und die steht darum hier mit
      * im Merkmal, sonst passten Art und Merkmal eines Postens nicht zusammen.
      *

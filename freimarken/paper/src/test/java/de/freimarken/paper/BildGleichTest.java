@@ -857,7 +857,8 @@ class BildGleichTest {
                 new Zeile(BundSatz.STAND_BEFEHLE_VERWALTUNG, 1L, Einsatz.keine(),
                         "&#6e7a82/freimarken welt · parzelle <x> <z> · neuladen"
                                 + " · messstelle · farben · figuren neu · blockbuch · blockbuch"
-                                + " zurueck <radius> <minuten> (bestaetigen <spieler>)"
+                                + " zurueck <radius> <minuten> (bei <welt> <x> <y> <z>"
+                                + " (bestaetigen (<spieler>)))"
                                 + " · geld <spieler>"
                                 + " <betrag> · goldgeld <spieler> <betrag>"
                                 + " · besitz uebertragen <x> <z> <spieler>"
@@ -8238,7 +8239,7 @@ class BildGleichTest {
                 new Zeile(UeberfallSatz.VERFALLEN, 1L, Einsatz.von("anteil", 60L).mit("mindest", 70L),
                         "&#d9564dDas Dorf ist gerettet - aber nur 60 % des Schadens kam von Spielern (noetig 70 %). Der Sieg zaehlt nicht fuer Titel und Beute."),
                 new Zeile(UeberfallSatz.OHNE_WERTUNG, 1L, Einsatz.keine(),
-                        "&#e3c57eDas Dorf ist gerettet - dieser Ueberfall lief ueber einen Neustart und zaehlt nicht fuer Titel und Beute."),
+                        "&#e3c57eDas Dorf ist gerettet - dieser Ueberfall wurde unterwegs unterbrochen (etwa durch einen Neustart) und zaehlt nicht fuer Titel und Beute."),
                 new Zeile(UeberfallSatz.NIEDERLAGE, 1L, Einsatz.keine(),
                         "&#d9564dDas Dorf ist gefallen."),
                 new Zeile(UeberfallSatz.ABGEZOGEN, 1L, Einsatz.keine(),

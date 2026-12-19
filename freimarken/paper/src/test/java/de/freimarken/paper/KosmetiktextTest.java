@@ -98,6 +98,7 @@ class KosmetiktextTest {
         worte.put(Kosmetikart.PFERDENAMENSFARBE, "Namensfarbe des Pferdes");
         worte.put(Kosmetikart.HAUSTIER, "Haustier");
         worte.put(Kosmetikart.HEIMATPLATZ, "Weiterer Heimatpunkt (wirkt ab Kauf)");
+        worte.put(Kosmetikart.AURA, "Aura (im Stand)");
         assertEquals(Kosmetikart.values().length, worte.size(), "jede Art steht hier");
         for (Kosmetikart art : Kosmetikart.values()) {
             assertEquals("kosmetik.art." + art.schluessel(),

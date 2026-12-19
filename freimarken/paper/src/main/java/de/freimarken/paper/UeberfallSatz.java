@@ -36,7 +36,10 @@ enum UeberfallSatz implements Satz {
     VERFALLEN("ueberfall.verfallen", "anteil", "mindest"),
     /** [R50 A50] Sieg eines Ueberfalls, der laenger als die Hoechstdauer bestand. {minuten}. */
     VERFALLEN_ZEIT("ueberfall.verfallen-zeit", "minuten"),
-    /** Sieg ueber einen Neustart hinweg - ohne Wertung. */
+    /**
+     * Sieg ohne laufende Wertung [R55 G55]: ueber einen Neustart hinweg oder nach dem Abgleich
+     * in Ueberfallwache.zahl (Welt entladen) als Rueckzug geschlossen - ohne Wertung.
+     */
     OHNE_WERTUNG("ueberfall.ohne-wertung"),
     /** Das Dorf ist gefallen. */
     NIEDERLAGE("ueberfall.niederlage"),

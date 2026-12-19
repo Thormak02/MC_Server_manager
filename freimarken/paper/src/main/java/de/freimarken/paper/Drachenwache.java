@@ -217,8 +217,10 @@ final class Drachenwache implements Listener {
         // Sterben) oder ein Weckablauf - dann heisst es nach einem Fall wieder "laeuft".
         boolean kampffaehig = lebt
                 && kampf.getEnderDragon().getPhase() != EnderDragon.Phase.DYING;
-        merkeDrachenDa(name, kampffaehig
-                || kampf.getRespawnPhase() != DragonBattle.RespawnPhase.NONE, fenster.ende());
+        // [R55 G55] Ohne Spieler im Ende ist das Drachenwesen entladen (getEnderDragon null,
+        // auch wenn er lebt) - dann bleibt der Merker, wie er ist (drachenSicht).
+        merkeDrachenDa(name, arenaGeladen(welt, kampf.getEndPortalLocation()), kampffaehig,
+                kampf.getRespawnPhase() != DragonBattle.RespawnPhase.NONE, fenster.ende());
         if (lebt) {
             EnderDragon drache = kampf.getEnderDragon();
             if (!schonGeweckt(buch, name, a.art(), nun)
@@ -326,13 +328,17 @@ final class Drachenwache implements Listener {
 
     /**
      * Die Zeilen fuer den Startbericht [R49 F, V49 2]: je Drachenwelt der Live-Zustand -
-     * Erstdrache lebt, besiegt, Phase, Tore. Null-sicher.
+     * Erstdrache lebt, besiegt, Phase, Tore. Null-sicher. [R55 G55] Dazu bei
+     * {@code erstsieg-ei: ausstellen} das Ei-Podest ({@link #podestBericht}) - beim Start und
+     * bei {@code /freimarken neuladen} (FreimarkenPlugin.berichtRunde49 laeuft an beiden
+     * Stellen).
      */
     List<String> bericht() {
         java.util.ArrayList<String> aus = new java.util.ArrayList<>();
         Gegnerwerte w = werte.get();
         for (World welt : Bukkit.getWorlds()) {
-            if (auftritt(w, welt) == null) {
+            Gegnerwerte.Auftritt a = auftritt(w, welt);
+            if (a == null) {
                 continue;
             }
             DragonBattle kampf = welt.getEnderDragonBattle();
@@ -347,6 +353,13 @@ final class Drachenwache implements Listener {
                     : "besiegt" + (lebt ? ", ein Drache ist geladen" : ""))
                     + ", Phase " + kampf.getRespawnPhase() + ", Tore " + kampf.getGatewayCount()
                     + "/20");
+            if (a.uebernahme() != null) {
+                String podest = podestBericht(welt.getName(), a.uebernahme().erstsiegEi(),
+                        a.uebernahme().eiPodest(), kampf.hasBeenPreviouslyKilled());
+                if (podest != null) {
+                    aus.add(podest);
+                }
+            }
         }
         return aus;
     }
@@ -609,11 +622,40 @@ final class Drachenwache implements Listener {
     }
 
     /**
-     * Das Ei auf das Podest [R51 E51]: Welt nach dem Namen (geladen), Hoehe und Weltgrenze,
-     * der Block Luft (laedt den Chunk), darunter ein tragender Block (sonst fiele das Ei),
-     * dann setzen und nachlesen. Null, wenn das Ei dort steht, sonst der Grund.
+     * Was die Pruefung des Podests ergab [R55 G55]: {@code grund} null - bereit, {@code block}
+     * ist der Platz des Eies (Luft, darunter tragend). Sonst der Grund; {@code weltFehlt}: die
+     * Welt ist (noch) nicht geladen - im Bericht kein Fehlalarm, geprueft wird beim Erstsieg.
      */
-    private String setzeEiAufPodest(Gegnerwerte.Eipodest p) {
+    record Podestbefund(org.bukkit.block.Block block, String grund, boolean weltFehlt) {
+        /** Ein Hindernis an einer geladenen Welt (oder eine Stoerung). */
+        static Podestbefund hindernis(String grund) {
+            return new Podestbefund(null, grund, false);
+        }
+    }
+
+    /**
+     * Prueft das Podest, OHNE etwas zu setzen [R55 G55] - fuer den Bericht bei Start und
+     * {@code /freimarken neuladen}. Die Probe gibt eine Attrappe herein; im Spiel
+     * {@link #pruefePodest}.
+     */
+    interface Podestpruefer {
+        Podestbefund pruefe(Gegnerwerte.Eipodest podest);
+    }
+
+    private Podestpruefer podestpruefer = this::pruefePodest;
+
+    /** Fuer die Probe [R55 G55]: ein anderer Podestpruefer. */
+    void gibPodestpruefer(Podestpruefer pruefer) {
+        this.podestpruefer = pruefer;
+    }
+
+    /**
+     * Die Pruefung des Podests [R51 E51, R55 G55 herausgezogen] - setzt nichts: Welt nach dem
+     * Namen (geladen), Hoehe und Weltgrenze, der Block Luft (laedt den Chunk), darunter ein
+     * tragender Block (sonst fiele das Ei). Beim Erstsieg aus {@link #setzeEiAufPodest}, fuer
+     * den Bericht ueber {@link #podestBericht}.
+     */
+    Podestbefund pruefePodest(Gegnerwerte.Eipodest p) {
         World welt = null;
         for (World w : Bukkit.getWorlds()) {
             if (p.welt().equals(weltname.apply(w))) {
@@ -622,23 +664,38 @@ final class Drachenwache implements Listener {
             }
         }
         if (welt == null) {
-            return "Welt " + p.welt() + " nicht geladen";
+            return new Podestbefund(null, "Welt " + p.welt() + " nicht geladen", true);
         }
         if (p.y() <= welt.getMinHeight() || p.y() >= welt.getMaxHeight()) {
-            return "Hoehe " + p.y() + " ausserhalb der Welt";
+            return Podestbefund.hindernis("Hoehe " + p.y() + " ausserhalb der Welt");
         }
         if (!welt.getWorldBorder().isInside(new Location(welt, p.x() + 0.5, p.y(),
                 p.z() + 0.5))) {
-            return "ausserhalb der Weltgrenze";
+            return Podestbefund.hindernis("ausserhalb der Weltgrenze");
         }
         org.bukkit.block.Block block = welt.getBlockAt(p.x(), p.y(), p.z());
         if (!block.isEmpty()) {
-            return "dort steht " + block.getType().getKey().getKey() + ", keine Luft";
+            return Podestbefund.hindernis("dort steht " + block.getType().getKey().getKey()
+                    + ", keine Luft");
         }
         org.bukkit.block.Block unten = block.getRelative(org.bukkit.block.BlockFace.DOWN);
         if (unten.isEmpty() || unten.isLiquid() || unten.isReplaceable()) {
-            return "darunter " + unten.getType().getKey().getKey() + " - das Ei fiele";
+            return Podestbefund.hindernis("darunter " + unten.getType().getKey().getKey()
+                    + " - das Ei fiele");
         }
+        return new Podestbefund(block, null, false);
+    }
+
+    /**
+     * Das Ei auf das Podest [R51 E51]: erst {@link #pruefePodest} [R55 G55], dann setzen und
+     * nachlesen. Null, wenn das Ei dort steht, sonst der Grund.
+     */
+    private String setzeEiAufPodest(Gegnerwerte.Eipodest p) {
+        Podestbefund befund = pruefePodest(p);
+        if (befund.grund() != null) {
+            return befund.grund();
+        }
+        org.bukkit.block.Block block = befund.block();
         RuntimeException stoerung = null;
         try {
             block.setType(Material.DRAGON_EGG);
@@ -656,6 +713,56 @@ final class Drachenwache implements Listener {
         }
         return stoerung == null ? "Block nicht gesetzt"
                 : "Stoerung " + stoerung.getClass().getSimpleName();
+    }
+
+    /**
+     * Ob der Bericht das Podest prueft [R55 G55] - rein. Dieselbe Bedingung wie
+     * {@link Gegnerwache#eiAusstellen} ohne den Sieg: {@code ausstellen}, ein Podest, der
+     * Drache nie besiegt (danach gibt es kein Ei mehr).
+     */
+    static boolean podestGefragt(Gegnerwerte.Erstsiegei modus, Gegnerwerte.Eipodest podest,
+                                 boolean vorherBesiegt) {
+        return modus == Gegnerwerte.Erstsiegei.AUSSTELLEN && podest != null && !vorherBesiegt;
+    }
+
+    /**
+     * Die Zeile zum Ei-Podest im Bericht [R55 G55] - rein. Bereit; die Welt (noch) nicht
+     * geladen: ein neutraler Hinweis, kein Fehlalarm (geprueft wird beim Erstsieg); sonst der
+     * Grund und dass das Ei beim Erstsieg am Portal bliebe.
+     */
+    static String podestZeile(String drachenwelt, Gegnerwerte.Eipodest p, Podestbefund b) {
+        String kopf = "Drachenabend " + drachenwelt + ": Ei-Podest " + p.text();
+        if (b.grund() == null) {
+            return kopf + " bereit";
+        }
+        if (b.weltFehlt()) {
+            return kopf + " - " + b.grund() + ", geprueft wird beim Erstsieg";
+        }
+        return kopf + " NICHT bereit (" + b.grund() + ") - beim Erstsieg bliebe das Ei am Portal";
+    }
+
+    /**
+     * Das Ei-Podest im Bericht [R55 G55] - beim Start und bei {@code /freimarken neuladen}
+     * (beide rufen {@link #bericht}), nicht erst beim Erstsieg. Null, wenn nicht gefragt
+     * ({@link #podestGefragt}). Setzt nichts. Ein echtes Hindernis zusaetzlich als WARNING;
+     * fehlt nur die Welt, keins. Eine Stoerung beim Pruefen gilt als Hindernis.
+     */
+    String podestBericht(String drachenwelt, Gegnerwerte.Erstsiegei modus,
+                         Gegnerwerte.Eipodest podest, boolean vorherBesiegt) {
+        if (!podestGefragt(modus, podest, vorherBesiegt)) {
+            return null;
+        }
+        Podestbefund befund;
+        try {
+            befund = podestpruefer.pruefe(podest);
+        } catch (RuntimeException fehler) {
+            befund = Podestbefund.hindernis("Stoerung " + fehler.getClass().getSimpleName());
+        }
+        String zeile = podestZeile(drachenwelt, podest, befund);
+        if (befund.grund() != null && !befund.weltFehlt()) {
+            log.warning(zeile + " (gegner.yml ei-podest pruefen).");
+        }
+        return zeile;
     }
 
     /**
@@ -891,9 +998,49 @@ final class Drachenwache implements Listener {
     private final Map<String, Instant> drachenDaBis =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** Was der Takt sah [R52 B52]: ein Drache da (bis Fensterende) - oder keiner. */
-    void merkeDrachenDa(String welt, boolean da, Instant fensterEnde) {
-        if (welt == null) {
+    /**
+     * Was der Takt ueber den Drachen weiss [R55 G55] - rein. Ein kampffaehiger Drache (nicht
+     * im Sterben) oder ein Weckablauf: TRUE, da. Sonst nur bei geladener Arena
+     * ({@link #arenaGeladen}) FALSE, keiner da. Ist die Arena entladen (niemand im Ende),
+     * gibt {@code getEnderDragon()} null, auch wenn der Drache lebt: null - unbekannt, der
+     * Merker bleibt, wie er ist. Den Fall merkt weiter {@link #merkeGefallen(World)} (DYING).
+     *
+     * <p>Bekannte Grenzen: Verschwindet der Drache OHNE die Phase DYING (etwa {@code /kill})
+     * oder bricht ein Weckablauf ab, merkt das niemand als Fall; verlassen danach alle das Ende
+     * vor dem naechsten Takt, bleibt "da" bis Fensterende. Der Merker liegt nur im Speicher:
+     * Neustart im Fenster, ein zweiter Drache lebt, niemand im Ende - dann zeigen /termine und
+     * die Wartin "heute vorbei", bis jemand das Ende betritt und ein Takt ihn sieht.
+     */
+    static Boolean drachenSicht(boolean arenaGeladen, boolean kampffaehig, boolean weckablauf) {
+        if (kampffaehig || weckablauf) {
+            return Boolean.TRUE;
+        }
+        return arenaGeladen ? Boolean.FALSE : null;
+    }
+
+    /**
+     * Ob die Arena geladen ist [R55 G55]: der Chunk des End-Portals (ohne Portal: Chunk 0,0)
+     * UND seine Wesen. Erst {@code isChunkLoaded}, dann {@code getChunkAt} - umgekehrt laede
+     * schon die Frage den Chunk.
+     */
+    static boolean arenaGeladen(World welt, Location portal) {
+        int cx = portal == null ? 0 : portal.getBlockX() >> 4;
+        int cz = portal == null ? 0 : portal.getBlockZ() >> 4;
+        return welt.isChunkLoaded(cx, cz) && welt.getChunkAt(cx, cz).isEntitiesLoaded();
+    }
+
+    /** Was der Takt sah [R55 G55]: Arena, Drache, Weckablauf - siehe {@link #drachenSicht}. */
+    void merkeDrachenDa(String welt, boolean arenaGeladen, boolean kampffaehig,
+                        boolean weckablauf, Instant fensterEnde) {
+        merkeDrachenDa(welt, drachenSicht(arenaGeladen, kampffaehig, weckablauf), fensterEnde);
+    }
+
+    /**
+     * Was der Takt sah [R52 B52]: ein Drache da (bis Fensterende) - oder keiner. [R55 G55]
+     * null: unbekannt (Arena entladen) - der Merker bleibt, wie er ist.
+     */
+    void merkeDrachenDa(String welt, Boolean da, Instant fensterEnde) {
+        if (welt == null || da == null) {
             return;
         }
         if (da && fensterEnde != null) {

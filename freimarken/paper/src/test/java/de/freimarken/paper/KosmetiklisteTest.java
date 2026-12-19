@@ -87,9 +87,11 @@ class KosmetiklisteTest {
                 // [Q45 G3] +7 Titel der Minibosse (Merge 45).
                 // [B48] +14 Titelstufen 10/50, +1 Wochenbester Bezwinger: 79, titel 42.
                 // [R49 A] +10 Titelleitern der Vanilla-Bosse und Dorfretter: 89, titel 52.
-                "Kosmetik: 89 Posten (je Art: titel 52, namensfarbe 5, chatfarbe 4, laufspur 7,"
+                // [R55 A55] +1 Aura im Stand: 90, aura 1.
+                "Kosmetik: 90 Posten (je Art: titel 52, namensfarbe 5, chatfarbe 4, laufspur 7,"
                         + " feuerwerk 4, stadtbanner 2, kartenfarbe 2, pfeilspur 2, flugspur 1,"
-                        + " reitspur 1, pferdedecke 1, pferdename 1, haustier 5, heimatplatz 2)"
+                        + " reitspur 1, pferdedecke 1, pferdename 1, haustier 5, heimatplatz 2,"
+                        + " aura 1)"
                         + " von 2 Goldmark (2000 Mark) bis 8 Goldmark (8000"
                         + " Mark); der teuerste ist heimatplatz-zwei. Nur als Belohnung:"
                         + " titel-spurensucher, titel-entdecker, titel-hafenkapitaen,"
@@ -125,7 +127,8 @@ class KosmetiklisteTest {
                         + " 2fach; Pfeilspur alle 2 Ticks mit 2 Partikeln, hoechstens 100 Ticks je"
                         + " Pfeil; Flugspur alle 4 Ticks mit 3 Partikeln ab 0.5 Bloecken Weg;"
                         + " Reitspur alle 4 Ticks mit 2 Partikeln ab 0.5 Bloecken Weg, im"
-                        + " Rennen ja, auf 9 Reittierarten."),
+                        + " Rennen ja, auf 9 Reittierarten; Aura alle 10 Ticks mit 4 Partikeln"
+                        + " nach 1000 ms Stillstand."),
                 ergebnis.bericht(), "nur die zwei Rechenproben - sonst fehlte eine Zeile");
     }
 
@@ -341,7 +344,7 @@ class KosmetiklisteTest {
         assertEquals(List.of(), ergebnis.klagen());
         assertFalse(ergebnis.werte().schluessel().contains("titel-wanderer"),
                 ergebnis.werte().schluessel().toString());
-        assertEquals(88, ergebnis.werte().posten().size()); // [B48] 63 + 15, [R49] + 10
+        assertEquals(89, ergebnis.werte().posten().size()); // [B48] 63 + 15, [R49] + 10, [R55] + 1
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten.titel-wanderer"
                 + " steht auch unter muenzhaus.katalog.titel-wanderer"),
                 ergebnis.bericht().toString());
@@ -579,7 +582,7 @@ class KosmetiklisteTest {
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.anzeige.kopf steht nicht in"
                 + " deiner config.yml - es gilt true."), ergebnis.bericht().toString());
         assertTrue(berichtetUeber(ergebnis, "muenzhaus.kosmetik.posten steht nicht in deiner"
-                + " config.yml - es gilt 89 Posten."), ergebnis.bericht().toString());
+                + " config.yml - es gilt 90 Posten."), ergebnis.bericht().toString());
         assertEquals(Kosmetikwerte.VORGABE_POSTEN, ergebnis.werte().posten());
     }
 

@@ -205,15 +205,23 @@ class GegnerBahnE51Test {
         String dw = Quellen.text(Quellen.ordner().resolve("Drachenwache.java"));
         int setzer = dw.indexOf("private String setzeEiAufPodest(");
         String s = dw.substring(setzer, dw.indexOf("\n    }\n", setzer));
-        int welt = s.indexOf("p.welt().equals(weltname.apply(w))");
-        int luft = s.indexOf("if (!block.isEmpty()) {");
-        int traegt = s.indexOf("if (unten.isEmpty() || unten.isLiquid() || unten.isReplaceable())");
+        // [R55 G55] Die Pruefung steht in pruefePodest (auch fuer den Bericht bei Start und
+        // Neuladen) - dort in derselben Reihenfolge; der Setzer ruft sie VOR dem Setzen.
+        int pruefung = dw.indexOf("Podestbefund pruefePodest(Gegnerwerte.Eipodest p) {");
+        assertTrue(pruefung > 0);
+        String pr = dw.substring(pruefung, dw.indexOf("\n    }\n", pruefung));
+        int welt = pr.indexOf("p.welt().equals(weltname.apply(w))");
+        int luft = pr.indexOf("if (!block.isEmpty()) {");
+        int traegt = pr.indexOf("if (unten.isEmpty() || unten.isLiquid() || unten.isReplaceable())");
+        assertTrue(welt > 0 && luft > welt && traegt > luft, pr);
+        int vorher = s.indexOf("Podestbefund befund = pruefePodest(p);");
+        int abbruch = s.indexOf("if (befund.grund() != null) {\n            return befund.grund();");
         int setzen = s.indexOf("try {\n            block.setType(Material.DRAGON_EGG);");
         // [R51 Nachlese] Nachlesen auch nach einem Wurf: steht das Ei, gilt es (nie doppelt).
         int nachlesen = s.indexOf("if (block.getType() == Material.DRAGON_EGG) {");
         int erfolg = s.indexOf("return null;", nachlesen);
         int grund = s.indexOf("return stoerung == null ? \"Block nicht gesetzt\"");
-        assertTrue(welt > 0 && luft > welt && traegt > luft && setzen > traegt
+        assertTrue(vorher > 0 && abbruch > vorher && setzen > abbruch
                 && nachlesen > setzen && erfolg > nachlesen && grund > erfolg, s);
         // [R51 Nachlese] Die Ausnahme von 45q-p5/47g-p3 ausdruecklich: die Drachenwache setzt
         // genau EINEN Block (das Ei in setzeEiAufPodest) und bricht, sprengt, zuendet keinen.

@@ -173,6 +173,7 @@ final class Kosmetikmenue {
             case PFERDENAMENSFARBE -> "lead";
             case HAUSTIER -> "bone";
             case HEIMATPLATZ -> "red_bed";
+            case AURA -> "glowstone_dust";
         };
     }
 }

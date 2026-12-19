@@ -29,7 +29,7 @@ Die Rollen sind eine **Liste in der config.yml**, keine festen Rollen im Program
 | - | `freimarken.strafen.team` | Teammitglieder strafen |
 | `/einsehen` | `freimarken.einsehen` | In fremde Behaelter sehen, ohne etwas zu nehmen |
 | `/freimarken blockbuch` | `freimarken.blockbuch` | Wer wann wo was getan hat |
-| `/freimarken blockbuch zurueck <radius> <minuten>` | `freimarken.blockbuch.zurueck` | Zuruecksetzen auf einen frueheren Stand - ab Werk nur Rolle **verwalter** (und op), nicht moderator (seit 12.12.) |
+| `/freimarken blockbuch zurueck <radius> <minuten> [bei <welt> <x> <y> <z> [bestaetigen [<spieler>]]]` | `freimarken.blockbuch.zurueck` | Zuruecksetzen auf einen frueheren Stand (mit `bei <welt> <x> <y> <z>` an einem anderen Ort, auch von der Konsole; `bestaetigen` gibt es nur dahinter) - ab Werk nur Rolle **verwalter** (und op), nicht moderator (seit 12.12.) |
 | `/freimarken welt`, `parzelle <x> <z>`, `neuladen`, `messstelle`, `farben`, `boden <x> <z> [ok]`, `figuren neu`, `chronik` | `freimarken.verwalten` | Welt nachsehen, zu einer Parzelle, Einstellungen neu laden, Farbpalette der Sprachdatei mit Probe zeigen (farben), Boden nach einem abgebrochenen Auftrennen nachziehen (boden, siehe [[ungewiss-faelle]]), Figuren neu setzen |
 | `/freimarken besitz uebertragen <x> <z> <spieler>`, `besitz freigeben <x> <z> bestaetigen` | `freimarken.besitz` | Besitz uebertragen oder freigeben |
 | `/freimarken geld`, `goldgeld <spieler> <betrag>` | Verwaltungszweig von `/freimarken` | Kontokorrektur - nur nach Absprache mit dem Super-Admin; jede Buchung steht im Buchungsbuch |
