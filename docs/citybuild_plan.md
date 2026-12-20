@@ -3027,8 +3027,9 @@ Geldmenge je Spieler über Monate steigt, greifen die Senken aus
     Tabelle zeigt jede Liste der Seite nur Kennungen, denn keine Plugin-Tabelle führt
     einen Namen.
   - `verknuepfcodes` (code_hash, spieler, ausgestellt_am, gilt_bis). `/verknuepfen`
-    schreibt den SHA-256 des Codes, **nie den Klartext**. Der Hash schützt nur gegen
-    beiläufiges Lesen (der Manager liest mit vollen Rechten mit); die harte Grenze sind
+    schreibt den HMAC-SHA256 des Codes (Schlüssel `code.geheimnis`, nicht in der Datenbank;
+    seit S48, 13.12.2026), **nie den Klartext**. Ein gestohlener Datenbankabzug lässt sich
+    damit nicht durchprobieren; die harte Grenze sind
     die kurze Frist, das einmalige Einlösen und dass die Datenbanksicherung nur das
     Gerüst der Tabelle enthält, keine Zeilen. Ein neuer Code ersetzt den alten desselben
     Spielers, der Tageslauf räumt abgelaufene.
@@ -3211,7 +3212,8 @@ Microsoft betrieben wird.
   Datenschutz nennen es als Teil der Leistung.
 - *Gutscheincode* = HMAC-SHA256 aus einem Geheimnis (DPAPI) und der Bestellnummer, 16
   Zeichen. Er steht in keiner Tabelle und lässt sich jederzeit neu ableiten; das Plugin
-  kennt nur den SHA-256.
+  kennt nur seinen HMAC-SHA256 mit dem Schlüssel `code.geheimnis` (seit S48, 13.12.2026;
+  ein Jar von vorher bekommt weiter den SHA-256).
 - *Rechtstexte* in `spielerseite/recht/`: Entwurf in `entwurf/`, jede freigegebene Fassung
   ein eigener, nie mehr geänderter Ordner mit SHA-256 je Datei in einer Tafel der Seite.
   Die geltende Fassung wählt der Betreiber im Manager. Seite und Vertragsmail lesen

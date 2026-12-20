@@ -175,7 +175,7 @@ Fassung, Ablauf in [spielerseite/recht/LIESMICH.md](../spielerseite/recht/LIESMI
      10 Minuten: So zählt keine Gutschrift der vorigen, auch keine von Hand nachgebuchte,
      für die wartende. Solange sie wartet, lässt sie sich stornieren.
    - Gutschein: Code aus Geheimnis und Bestellnummer abgeleitet; das Plugin bekommt nur
-     den Hash.
+     den Hash (HMAC-SHA256 mit dem Schlüssel `code.geheimnis`, seit S48).
    - Mitgliedschaft: Mitgliedszeilen je Zuschlag, je Knoten (samt Stufenknoten
      `freimarken.mitgliedsstufe.<stufe>`) `freimarken mitglied setze <nummer> <uuid> <knoten>
      <bis>` an die Konsole - das Plugin führt die Rechte selbst, kein LuckPerms; gebucht
