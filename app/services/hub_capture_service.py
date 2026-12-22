@@ -231,7 +231,8 @@ def _prepare(server_id: int, user_id: int | None):
         }
         server_service._upsert_server_property(srv, "online-mode", "false")
         server_service._upsert_server_property(srv, "network-compression-threshold", "-1")
-        process_service.restart_server(db, srv, user_id)
+        # Teil der Aufnahme, kein Start von Hand: in einer Wartungspause bleibt er aus [R58].
+        process_service.restart_server(db, srv, user_id, von_hand=False)
     return slug, base_path, int(backend_port or 0), old
 
 
@@ -248,7 +249,8 @@ def _restore(server_id: int, old: dict, user_id: int | None) -> None:
             if val is None:  # war nicht gesetzt -> sinnvoller Default
                 val = "true" if key == "online-mode" else "256"
             server_service._upsert_server_property(srv, key, val)
-        process_service.restart_server(db, srv, user_id)
+        # Teil der Aufnahme, kein Start von Hand: in einer Wartungspause bleibt er aus [R58].
+        process_service.restart_server(db, srv, user_id, von_hand=False)
 
 
 def _set_status(server_id: int, status: str, message: str, *,

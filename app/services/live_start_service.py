@@ -45,7 +45,6 @@ schreibt eine Zeile in die Konsole und ins Protokoll ``data/logs/live-start.log`
 """
 from __future__ import annotations
 
-import hashlib
 import re
 import shutil
 import subprocess
@@ -78,8 +77,6 @@ BAUSEITE_WELT = "altfurt"
 # lesbar = zaehlt) [K42, Befund E41]. Mit Spalte welt zaehlt VERGEBEN_TABELLEN
 # (Weltartwechsel) - eine Regel.
 BAUSEITE_MIETE = {"ladenmiete": "laeden.welt", "hausmiete": "hausmiete.welt"}
-# Werkzeug und Zwischenstaende der Lieferung zaehlen nicht zum Abdruck.
-BAUSEITE_OHNE = ("werkzeug", "__pycache__")
 FRIST_BAUSEITE = 15 * 60
 AUSGEMUSTERT = Path(__file__).resolve().parents[1] / "assets" / "ausgemustert.yml"
 
@@ -120,19 +117,14 @@ def bauseite_ordner() -> Path:
 
 def bauseite_abdruck(ordner: Path) -> str | None:
     """Pfad und Inhalt jeder Datei der Lieferung - None, wenn es keine gibt. Inhalt, nicht
-    Zeitstempel: Eine neu kopierte, gleiche Lieferung ersetzt die Welt altfurt nicht."""
+    Zeitstempel: Eine neu kopierte, gleiche Lieferung ersetzt die Welt altfurt nicht. Die
+    Regel steht EINMAL in ``eingang_service.ordner_abdruck`` [R58]: Werkzeug, Zwischenstaende
+    und die Fertig-Marke des Eingangs zaehlen nicht."""
+    from app.services import eingang_service
+
     if not (ordner / BAUSEITE_SKRIPT).is_file():
         return None
-    summe = hashlib.sha256()
-    for datei in sorted(p for p in ordner.rglob("*") if p.is_file()):
-        teile = datei.relative_to(ordner).parts
-        if any(t in BAUSEITE_OHNE for t in teile) or datei.suffix == ".pyc":
-            continue
-        summe.update(("/".join(teile) + "|").encode("utf-8"))
-        with datei.open("rb") as rein:
-            for stueck in iter(lambda: rein.read(1 << 20), b""):
-                summe.update(stueck)
-    return summe.hexdigest()
+    return eingang_service.ordner_abdruck(ordner)
 
 
 def _bauseite_besitz(server) -> int:
@@ -1392,6 +1384,13 @@ def code_geheimnis_vor_dem_start(server) -> list[str]:
     return code_geheimnis_service.vor_dem_start(server)
 
 
+def eingang_vor_dem_start() -> list[str]:
+    """[R58] Die Altfurt-Lieferung aus ``data/eingang/altfurt`` uebernehmen."""
+    from app.services import eingang_service
+
+    return eingang_service.uebernimm_bauseite()
+
+
 # ------------------------------------------------------------------- Der Haken
 
 def vor_dem_start(db, server) -> list[str]:
@@ -1407,6 +1406,12 @@ def vor_dem_start(db, server) -> list[str]:
     # Nachtrag aus: Sie truegen sonst Vorgaben unter dem neuen Namen neben die alten Eintraege
     # des Betreibers, und der Umzug fande danach fuer immer beide vor.
     offen = False
+    # [R58] Ganz zuerst: Eine fertige Lieferung aus dem NAS-Eingang wird zur Bauseite, bevor
+    # der Weltumzug und die Bauseite sie ansehen. Wirft nie.
+    try:
+        zeilen += eingang_vor_dem_start()
+    except Exception as fehler:  # noqa: BLE001
+        zeilen.append("eingang_vor_dem_start gescheitert (" + type(fehler).__name__ + ").")
     for schritt in (weltumzug_vor_dem_start, bauseite_vor_dem_start, schluessel_vor_dem_start,
                     nachtrag_vor_dem_start, gegner_vor_dem_start, weltart_vor_dem_start,
                     raster_vor_dem_start, code_geheimnis_vor_dem_start):
@@ -1453,7 +1458,20 @@ def stand(server) -> list[tuple[str, str]]:
         geheimnis = code_geheimnis_service.stand(server)
     except Exception:  # noqa: BLE001 - nur eine Anzeige
         geheimnis = "nicht pruefbar"
-    return [("Bauseite", bau), ("Neue config-Schluessel", schluessel), ("Weltarten", welten),
+    from app.services import eingang_service
+
+    eing = eingang_service.eingang_ordner() / BAUSEITE_ORDNER
+    if not eing.is_dir():
+        eingang = "keine Lieferung unter data/eingang/" + BAUSEITE_ORDNER + "/"
+    elif (marke := eingang_service.vollstaendig(eing)) is not None:
+        eingang = ("Lieferung gleich der Bauseite" if marke["abdruck"] == abdruck else
+                   "bereit - wird beim naechsten Start uebernommen")
+    elif eingang_service.lies_marke(eing) is None:
+        eingang = "Lieferung ohne Fertig-Marke - wird nicht uebernommen"
+    else:
+        eingang = "Lieferung unvollstaendig (Spiegel laeuft) - bisherige bleibt"
+    return [("Eingang", eingang), ("Bauseite", bau), ("Neue config-Schluessel", schluessel),
+            ("Weltarten", welten),
             ("Codegeheimnis", geheimnis),
             ("Raster", "Rasterwelt mit anderem Raster als die config.yml: Ordner vor dem Start "
                        "beiseite (nur ohne vergebene Grundstuecke), sonst bleibt ihr Raster")]

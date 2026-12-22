@@ -40,6 +40,48 @@
     {% endif %}
 </section>
 
+{#
+  WARTUNGSPAUSE [R58]: Warnen, stoppen, Altfurt nach data/backups/wartung exportieren
+  (NAS-Abgleich), Spielern "Wartungspause" zeigen. Die Ruecklieferung spielt erst der
+  naechste Start VON HAND ein. Ablauf: Team-Wiki wartungspause.
+#}
+{% for server, w in wartung %}
+<section class="card">
+    <h2>Wartungspause: {{ server.name }}</h2>
+    <table>
+        <tbody>
+        <tr><th>Stand</th><td>{% if w.aktiv %}in Wartung - {{ w.phase_text }}{% else %}keine Wartungspause{% endif %}</td></tr>
+        {% if w.aktiv %}
+        <tr><th>Seit</th><td>{{ w.seit or "-" }}</td></tr>
+        <tr><th>Exportordner</th><td>{% if w.export %}<code>{{ w.export }}</code> (im Datenordner und auf dem NAS){% else %}noch keiner{% endif %}</td></tr>
+        {% if w.fehler %}<tr class="betrieb-fehler"><th>Fehler</th><td>{{ w.fehler }}</td></tr>{% endif %}
+        {% endif %}
+        <tr><th>Ruecklieferung</th><td>{{ w.ruecklieferung.text }}</td></tr>
+        </tbody>
+    </table>
+    {% if darf_aendern %}
+    {% if not w.aktiv %}
+    <form method="post" action="/freimarken/betrieb/wartung/{{ server.id }}/beginnen" class="inline-form"
+          onsubmit="return confirm('Wartungspause beginnen? Die Spieler werden gewarnt, dann stoppt der Server.');">
+        <label for="wartung-minuten-{{ server.id }}">Vorlauf in Minuten</label>
+        <input id="wartung-minuten-{{ server.id }}" name="minuten" type="number" min="0" max="120"
+            value="{{ werte['wartung_vorlauf_minuten'] }}">
+        <button type="submit">Wartungspause beginnen</button>
+    </form>
+    {% elif not w.einspielen %}
+    <form method="post" action="/freimarken/betrieb/wartung/{{ server.id }}/beenden" class="inline-form"
+          onsubmit="return confirm('Wartungspause beenden, ohne etwas einzuspielen? Der Server bleibt aus.');">
+        <button type="submit">Wartungspause beenden ohne Ruecklieferung</button>
+    </form>
+    {% endif %}
+    {% if w.aktiv %}<p class="muted">Gestartet wird von Hand (Server-Seite). Erst dieser Start spielt
+        eine bereite Ruecklieferung ein und beendet die Wartungspause.</p>{% endif %}
+    {% else %}
+    <p class="muted">Beginnen und beenden nur Super-Admin.</p>
+    {% endif %}
+</section>
+{% endfor %}
+
 <section class="card">
     <h2>Einstellungen</h2>
     <p class="muted">Anti-Xray und log-ips setzt der Manager vor jedem Start eines

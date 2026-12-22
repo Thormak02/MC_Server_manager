@@ -112,6 +112,12 @@ async def lifespan(app: FastAPI):
     if not plugin_build_service.warte_auf_build():
         print("[plugin-build] Build dauert ungewoehnlich lange - die Server starten mit dem "
               "vorhandenen Jar. Die Lobby braucht danach einen Neustart.")
+    # Wartungspause [R58]: Anzeige (MOTD, Trennmeldung) fuer Server in Wartung wieder an,
+    # eine unterbrochene Vorbereitung fortsetzen - vor dem Autostart, den die Startsperre
+    # fuer diese Server abweist.
+    from app.services import wartung_service
+
+    wartung_service.anzeigen_beim_start()
     start_servers_marked_for_manager_startup()
     sleep_proxy_service.reconcile_proxies()
     sleep_proxy_service.start_idle_monitor()
@@ -138,6 +144,7 @@ async def lifespan(app: FastAPI):
         presence_bridge_service.stop_plugin_server()
         lobby_api_service.stop_server()
         sleep_proxy_service.shutdown_all()
+        wartung_service.anzeigen_alle_aus()
         shutdown_all_managed_processes(preserve_for_restart=True)
         shutdown_scheduler()
 

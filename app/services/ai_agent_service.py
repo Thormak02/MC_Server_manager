@@ -367,7 +367,9 @@ def _tue_backup(db: Session, user: User, server: Server, p: dict) -> dict:
 def _tue_start(db: Session, user: User, server: Server, _p: dict) -> dict:
     from app.services.process_service import start_server
 
-    ok, meldung = start_server(db, server, user.id)
+    # Der Agent startet nicht "von Hand im Manager": in einer Wartungspause bleibt der Server
+    # aus, bis der Betreiber selbst startet [R58].
+    ok, meldung = start_server(db, server, user.id, von_hand=False)
     if not ok:
         raise AgentFehler(meldung)
     return {"meldung": meldung}
@@ -385,7 +387,7 @@ def _tue_stop(db: Session, user: User, server: Server, _p: dict) -> dict:
 def _tue_neustart(db: Session, user: User, server: Server, _p: dict) -> dict:
     from app.services.process_service import restart_server
 
-    ok, meldung = restart_server(db, server, user.id)
+    ok, meldung = restart_server(db, server, user.id, von_hand=False)
     if not ok:
         raise AgentFehler(meldung)
     return {"meldung": meldung}

@@ -321,10 +321,19 @@ def request_wake(server_id: int) -> tuple[bool, str]:
         # ein unbekannter Server soll sofort als Fehler zurueckkommen und nicht
         # erst ueber die Warteschleife auffallen.
         with SessionLocal() as db:
-            if db.get(Server, server_id) is None:
+            ziel = db.get(Server, server_id)
+            if ziel is None:
                 with _IDLE_LOCK:
                     _WAKE_PENDING.discard(server_id)
                 return False, "Server nicht gefunden."
+            # Wartungspause [R58]: kein Weckversuch, die Startsperre wiese ihn ohnehin ab.
+            # Der Satz geht an den Spieler (_wake_server trennt mit ihm).
+            from app.services import wartung_service
+
+            if wartung_service.in_wartung(ziel):
+                with _IDLE_LOCK:
+                    _WAKE_PENDING.discard(server_id)
+                return False, wartung_service.meldung_fuer(server_id)
     except Exception as exc:  # noqa: BLE001 - DB-Fehler darf den Proxy nicht toeten
         with _IDLE_LOCK:
             _WAKE_PENDING.discard(server_id)
@@ -474,6 +483,15 @@ def _handle_connection(listener: _ProxyListener, client: socket.socket) -> None:
                 return
 
         running = process_service.is_running(server_id)
+        if not running:
+            # Wartungspause [R58]: nie wecken - MOTD und Trennmeldung wie der Antwort-Faden
+            # eines Servers ohne Sleep-Modus. Lazy, wartung_service fragt process_service.
+            from app.services import wartung_service
+
+            texte = wartung_service.anzeige_texte(server_id)
+            if texte is not None:
+                wartung_service.beantworte(client, bytes(buffer), handshake, *texte)
+                return
         join = handshake.next_state in mc_protocol.JOIN_NEXT_STATES
         if handshake.next_state == mc_protocol.NEXT_STATE_STATUS and not running:
             _respond_sleeping_status(client, buffer, handshake)
@@ -812,6 +830,13 @@ def _idle_tick() -> None:
 
         central_storage_service.maybe_snapshot_db()  # naht-live, nur bei DB-Aenderung
         central_storage_service.maybe_prune_logs()    # alte Session-Logs entfernen (gedrosselt)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        # Wartungspause [R58]: eine Anzeige, deren Port belegt war, noch einmal binden.
+        from app.services import wartung_service
+
+        wartung_service.anzeigen_abgleichen()
     except Exception:  # noqa: BLE001
         pass
     try:

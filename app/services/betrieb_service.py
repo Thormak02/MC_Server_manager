@@ -73,6 +73,15 @@ EINSTELLUNGEN: dict[str, tuple[str, Any, int, int, str]] = {
     "jar_abzug": ("schalter", True, 0, 1,
                   "Vor einem neuen Freimarken-Jar: Datenbankabzug und altes Jar aufheben"),
     "jar_abzug_behalten": ("zahl", 3, 1, 50, "So viele Rueckweg-Staende behalten"),
+    # Wartungspause [R58]: was Spieler sehen, solange der Server fuer Arbeiten an Altfurt
+    # aus ist, und wie lange vorher gewarnt wird (wartung_service).
+    "wartung_motd": ("text", "Wartungspause - wir sind bald zurueck", 0, 0,
+                     "Wartungspause: Text in der Serverliste (MOTD)"),
+    "wartung_meldung": ("text", "Wartungspause - der Server ist bald wieder da. Bitte "
+                        "spaeter erneut verbinden.", 0, 0,
+                        "Wartungspause: Trennmeldung beim Beitreten"),
+    "wartung_vorlauf_minuten": ("zahl", 5, 0, 120,
+                                "Wartungspause: Warnung so viele Minuten vor dem Stopp"),
 }
 
 # Die Erze, falls die Lohntafel keines nennt oder nicht lesbar ist.

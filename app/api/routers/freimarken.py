@@ -45,6 +45,7 @@ from app.services import (
     freimarken_service,
     freimarken_spieldaten_service,
     freimarken_vorgaenge_service,
+    wartung_service,
 )
 from app.services.auth_service import get_current_user_from_session
 from app.services.server_service import (
@@ -194,11 +195,14 @@ def freimarken_betrieb(request: Request, db: Session = Depends(get_db)):
     pruefen = request.query_params.get("pruefen") == "1"
     pruefung = ([(server, betrieb_service.startcheck(db, server)) for server in server_liste]
                 if pruefen else [])
+    # Wartungspause [R58]: liest nur Zustand und Eingang; eine Welt hasht sie nur in der
+    # Pause und nur nach geaenderten Dateien.
+    wartung = [(server, wartung_service.uebersicht(server)) for server in server_liste]
     return templates.TemplateResponse(
         "freimarken_betrieb.html",
         build_context(request, current_user=current_user, server_liste=server_liste,
                       pruefen=pruefen, pruefung=pruefung, werte=betrieb_service.alle(db),
-                      felder=betrieb_service.EINSTELLUNGEN,
+                      felder=betrieb_service.EINSTELLUNGEN, wartung=wartung,
                       darf_aendern=(current_user.role == UserRole.SUPER_ADMIN.value)),
     )
 
@@ -219,6 +223,50 @@ async def freimarken_betrieb_speichern(request: Request, db: Session = Depends(g
         db, action="freimarken.betrieb", user_id=current_user.id,
         details=", ".join(f"{name}={wert}" for name, wert in betrieb_service.alle(db).items()))
     push_flash(request, satz, "success")
+    return RedirectResponse(url="/freimarken/betrieb", status_code=303)
+
+
+def _wartung_server(request: Request, db: Session,
+                    server_id: int) -> tuple[User | None, Server | None]:
+    """Dieselben Tore wie die Einstellungen des Betriebs: nur Super-Admin; CSRF prueft die
+    Middleware (gleiche Herkunft). Nur Freimarken-Server haben eine Wartungspause."""
+    current_user = _require_stufe(request, db, UserRole.SUPER_ADMIN.value)
+    if current_user is None:
+        return None, None
+    server = _server_oder_404(db, server_id)
+    if not server.freimarken_enabled:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Server not found")
+    return current_user, server
+
+
+@router.post("/freimarken/betrieb/wartung/{server_id}/beginnen")
+async def freimarken_wartung_beginnen(request: Request, server_id: int,
+                                      db: Session = Depends(get_db)):
+    """Wartungspause beginnen [R58]: warnen, stoppen, Altfurt exportieren - im Hintergrund."""
+    current_user, server = _wartung_server(request, db, server_id)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    form = await request.form()
+    roh = str(form.get("minuten") or "").strip()
+    minuten = roh if roh else betrieb_service.lies(db, "wartung_vorlauf_minuten")
+    ok, satz = wartung_service.beginne(db, server, minuten=minuten, user_id=current_user.id)
+    audit_service.log_action(db, action="freimarken.wartung_beginn", user_id=current_user.id,
+                             server_id=server.id, details=f"ok={ok} minuten={minuten}")
+    push_flash(request, satz, "success" if ok else "error")
+    return RedirectResponse(url="/freimarken/betrieb", status_code=303)
+
+
+@router.post("/freimarken/betrieb/wartung/{server_id}/beenden")
+async def freimarken_wartung_beenden(request: Request, server_id: int,
+                                     db: Session = Depends(get_db)):
+    """Wartungspause beenden ohne Ruecklieferung [R58]. Der Server bleibt aus."""
+    current_user, server = _wartung_server(request, db, server_id)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    ok, satz = wartung_service.beende_ohne_ruecklieferung(server)
+    audit_service.log_action(db, action="freimarken.wartung_ende", user_id=current_user.id,
+                             server_id=server.id, details=f"ok={ok} ohne Ruecklieferung")
+    push_flash(request, satz, "success" if ok else "error")
     return RedirectResponse(url="/freimarken/betrieb", status_code=303)
 
 

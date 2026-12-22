@@ -508,7 +508,8 @@ def create_backup(
         with _SCHREIBT_SCHLOSS:
             _SCHREIBT.discard(register_id)
         if action == "stop_start" and was_running and not is_running(server.id):
-            start_server(db, server, initiated_by_user_id)
+            # Wiederanlauf, kein Start von Hand: in einer Wartungspause bleibt er aus [R58].
+            start_server(db, server, initiated_by_user_id, von_hand=False)
         if server.status == "backup_running":
             server.status = previous_status if previous_status != "backup_running" else "stopped"
             db.add(server)
@@ -677,7 +678,8 @@ def restore_backup(
         db.refresh(restore_row)
 
         if start_after_restore and (was_running or stop_if_running):
-            start_server(db, server, initiated_by_user_id)
+            # Wiederanlauf, kein Start von Hand: in einer Wartungspause bleibt er aus [R58].
+            start_server(db, server, initiated_by_user_id, von_hand=False)
 
         audit_service.log_action(
             db,

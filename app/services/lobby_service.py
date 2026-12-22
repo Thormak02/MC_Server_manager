@@ -1156,6 +1156,17 @@ def _hard_join_verdict(server, player_name: str) -> JoinVerdict:
     # Offline UND kein Sleep-Wake -> Transfer wuerde ins Leere laufen. Dieser Zweig
     # bleibt HART: ohne sleep_enabled gibt es keinen Weck-Pfad, wer solche Server in
     # eine Warteschleife schickt, laesst den Spieler endlos warten.
+    # Wartungspause [R58]: nicht wecken und den Spieler nicht in der Lobby warten lassen -
+    # gestartet wird nur von Hand, das kann dauern.
+    if not running:
+        try:
+            from app.services import wartung_service
+
+            if wartung_service.in_wartung(server):
+                return JoinVerdict(False, wartung_service.meldung_fuer(server.id),
+                                   code="wartung")
+        except Exception:  # noqa: BLE001 - fail-open wie die uebrigen Gruende
+            pass
     sleeping = not running and bool(getattr(server, "sleep_enabled", False))
     if not running and not sleeping:
         return JoinVerdict(False, f"{server.name} ist offline.", code="offline")

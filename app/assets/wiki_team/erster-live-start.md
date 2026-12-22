@@ -20,6 +20,8 @@ Manager -> Freimarken -> **Betrieb** -> "Startcheck ausfuehren". Er liest je Fre
 - Vor jedem Start eines Freimarken-Servers vergleicht der Manager die Altfurt-Lieferung unter `data/altfurt/` mit dem letzten gelungenen Lauf. Hat sie sich geaendert, laeuft `altfurt_einspielen.py` gegen den Server.
 - Vorher legt er eine Sicherung der `config.yml` an.
 - Ein neues Jar allein loest keinen Lauf aus, denn das Skript ersetzt die Welt altfurt. Neue Schluessel eines Jars kommen ueber Schritt 4.
+- Die Lieferung kommt ueber den NAS-Eingang (`<NAS-Logordner>\eingang\altfurt` -> `data/eingang/altfurt`). Der Manager uebernimmt sie vor dem Start nur mit gueltiger Fertig-Marke (`fertig.txt` nennt den Abdruck genau des Inhalts) nach `data/altfurt`; die bisherige bleibt als `data/altfurt-vorher` (nur eine Vorfassung). Ohne Marke oder bei halbem Spiegel bleibt die bisherige Lieferung.
+- Einmalig nach dem Update `scripts/setup_nas_sync.ps1` als Administrator neu ausfuehren (legt `data/eingang` an, Schreibrecht fuer den Task-Benutzer, neues Loop-Skript).
 - Fehlt die Lieferung, steht nur ein Hinweis im Startlauf.
 - Das Skript ersetzt die Welt altfurt und setzt Werte der `config.yml` hart. Darum laeuft es nur, solange in Altfurt nichts Spielern gehoert: keine Laden- oder Hausmiete (gezaehlt nur, wenn `laeden.welt` bzw. `hausmiete.welt` auf Altfurt steht; nicht lesbar = zaehlt), keine Kistenshops, Grundstuecke, Parzellen oder Heimatpunkte dort. Antwortet die Datenbank nicht, laeuft es auch nicht. Dann steht im Startlauf eine Meldung, und du entscheidest von Hand.
 

@@ -1341,7 +1341,12 @@ def start_server(
     initiated_by_user_id: int | None,
     *,
     allow_restarting: bool = False,
+    von_hand: bool | None = None,
 ) -> tuple[bool, str]:
+    """``von_hand``: Ohne Angabe gilt ein Start mit Nutzer-ID als von Hand. Wege, die eine
+    Nutzer-ID mitgeben und trotzdem automatisch starten (Wiederanlauf nach einer Sicherung,
+    KI-Agent, Hub-Aufnahme), setzen ``von_hand=False`` - das zaehlt nur in einer
+    Wartungspause [R58]."""
     with _START_LOCK:
         if server.id in _START_SLOTS:
             return False, "Startvorgang laeuft bereits."
@@ -1434,6 +1439,47 @@ def start_server(
                 percent=100,
             )
             return False, message
+
+        # Wartungspause [R58]: VOR dem Status "starting" und den Freimarken-Haken. Automatische
+        # Starts (Autostart, Sleep-Proxy, Zeitplan, Lobby, /restart, Wiederanlauf) bleiben
+        # aus; von Hand spielt wartung_service vorher die Ruecklieferung ein. Eine Absage
+        # laesst den Server "stopped" - restart_server hat vorher "restarting" gesetzt, und
+        # das sperrte sonst den naechsten Start von Hand.
+        from app.services import wartung_service
+
+        if wartung_service.in_wartung(server):
+            if von_hand is None:
+                von_hand = initiated_by_user_id is not None
+            if not von_hand:
+                darf, zeilen, satz = False, [], wartung_service.SPERRE
+                wartung_service.protokolliere(server, ["Start abgewiesen (automatisch): "
+                                                       + satz])
+            else:
+                _set_start_progress(server.id, active=True, stage="starting",
+                                    message="Wartungspause: Ruecklieferung wird geprueft ...",
+                                    percent=8)
+                try:
+                    darf, zeilen, satz = wartung_service.vor_dem_start(server)
+                except Exception as exc:  # noqa: BLE001 - im Zweifel NICHT starten
+                    darf, zeilen = False, []
+                    satz = ("Wartungspause: Pruefung gescheitert (" + type(exc).__name__
+                            + ") - nicht gestartet.")
+                    wartung_service.protokolliere(server, [satz])
+            for zeile in zeilen:
+                console_service.append_output(server.id, zeile)
+            if not darf:
+                if server.status in {"restarting", "starting"}:
+                    server.status = "stopped"
+                    db.add(server)
+                    db.commit()
+                if satz not in zeilen:
+                    console_service.append_output(server.id, satz)
+                _set_start_progress(server.id, active=False, stage="stopped", message=satz,
+                                    percent=0)
+                return False, satz
+        # Der Antwort-Faden der Wartungsanzeige haelt den Port: vor JEDEM Start weg, auch wenn
+        # der Zustand von Hand geloescht wurde.
+        wartung_service.anzeige_aus(server.id)
 
         server.status = "starting"
         db.add(server)
@@ -2630,7 +2676,10 @@ def terminate_processes_for_server_path(base_path: Path | str) -> int:
     return terminated
 
 
-def restart_server(db: Session, server: Server, initiated_by_user_id: int | None) -> tuple[bool, str]:
+def restart_server(db: Session, server: Server, initiated_by_user_id: int | None, *,
+                   von_hand: bool | None = None) -> tuple[bool, str]:
+    # von_hand nur weiterreichen, wenn gesetzt: Probe-Attrappen von start_server kennen es nicht.
+    wie = {} if von_hand is None else {"von_hand": von_hand}
     server.status = "restarting"
     db.add(server)
     db.commit()
@@ -2649,6 +2698,7 @@ def restart_server(db: Session, server: Server, initiated_by_user_id: int | None
         server,
         initiated_by_user_id,
         allow_restarting=True,
+        **wie,
     )
 
 
