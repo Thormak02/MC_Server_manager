@@ -541,11 +541,23 @@ def _text(werte: dict[str, Any], feld: str, laenge: int, wort: str, *,
     return inhalt
 
 
+# Haeufige Schreibweisen DERSELBEN Adresse paypal.me/<name> (www., http, ohne Schema,
+# Schraegstrich am Ende) werden zur erlaubten Form - der Betreiber soll nicht an einem "www."
+# scheitern [22.12.2026]. Nur der Rechner paypal.me, der Name bleibt wie getippt.
+_PAYPAL_SCHREIBWEISE = re.compile(
+    r"^(?:https?://)?(?:www\.)?paypal\.me/([A-Za-z0-9]{1,64})/?$", re.IGNORECASE)
+
+
+def _paypal_glaetten(link: str) -> str:
+    treffer = _PAYPAL_SCHREIBWEISE.match(link or "")
+    return "https://paypal.me/" + treffer.group(1) if treffer else link
+
+
 def pruefe_shop_einstellungen(werte: dict[str, Any]) -> dict[str, Any]:
     """Die Felder des Formulars als fertige Spaltenwerte. Wirft mit einem Satz."""
     from app.services.meldung_service import ist_mailadresse
 
-    paypal = _text(werte, "paypal_link", 200, "Der PayPal-Link")
+    paypal = _paypal_glaetten(_text(werte, "paypal_link", 200, "Der PayPal-Link"))
     if paypal and paypal_name(paypal) is None:
         raise ShopFehler("Der PayPal-Link hat nur zwei erlaubte Formen: "
                          "https://paypal.me/<name> oder https://www.paypal.com/paypalme/<name>,"
