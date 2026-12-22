@@ -42,6 +42,18 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Erst pruefen, dann schreiben: Ein falsches Konto (etwa ein stehengebliebener Platzhalter)
+# darf weder das Loop-Skript ueberschreiben noch einen "registriert"-Satz erzeugen.
+foreach ($wert in @($NasUser, $NasPassword, $RunAsUser)) {
+    if ($wert -match '^<.*>$') { throw "Platzhalter '$wert' ersetzen - echte Werte eintragen." }
+}
+try {
+    (New-Object System.Security.Principal.NTAccount($RunAsUser)).Translate(
+        [System.Security.Principal.SecurityIdentifier]) | Out-Null
+} catch {
+    throw "Windows-Konto '$RunAsUser' gibt es auf diesem PC nicht (whoami zeigt den eigenen Namen)."
+}
+
 # Loop-Skript schreiben. $LocalData/$NasPath/... werden JETZT eingesetzt; nur Laufzeit-
 # Variablen (`$deadline, `$null) sind mit Backtick escaped und werden erst im Loop ausgewertet.
 $loopPath = Join-Path $env:ProgramData "mcsm_nas_sync.ps1"
@@ -76,6 +88,7 @@ Write-Host "Sync-Loop-Skript geschrieben: $loopPath"
 $eingang = Join-Path $LocalData "eingang"
 New-Item -ItemType Directory -Force -Path $eingang | Out-Null
 icacls $eingang /grant "${RunAsUser}:(OI)(CI)M" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "icacls gescheitert (Code $LASTEXITCODE) - Eingang ohne Schreibrecht." }
 Write-Host "Eingang bereit: $eingang (Aendern-Recht fuer $RunAsUser)"
 
 if (-not $RunAsPassword) {
@@ -88,6 +101,7 @@ if (-not $RunAsPassword) {
 $ps = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
 $tr = "`"$ps`" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$loopPath`""
 schtasks /create /tn $TaskName /tr $tr /sc minute /mo 1 /ru $RunAsUser /rp $RunAsPassword /rl LIMITED /f | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "schtasks /create gescheitert (Code $LASTEXITCODE) - Task NICHT registriert." }
 schtasks /run /tn $TaskName | Out-Null
 
 Write-Host ""
